@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Algebra.Order.BigOperators.Ring.List
 public import TauCeti.Data.List.Chain
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Comparison of Dirichlet forms by paths
@@ -61,6 +61,12 @@ theorem IsChainPath.getLast?_eq {κ : Kernel S S} {π : Measure S} {x y : S} {l 
 theorem IsChainPath.isChain {κ : Kernel S S} {π : Measure S} {x y : S} {l : List S}
     (hl : IsChainPath κ π x y l) :
     l.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v}) := (isChainPath_iff.mp hl).2.2
+
+/-- An empty list cannot join two endpoints. -/
+@[simp]
+theorem not_isChainPath_nil (κ : Kernel S S) (π : Measure S) (x y : S) :
+    ¬ IsChainPath κ π x y [] := by
+  simp [isChainPath_iff]
 
 /-- A singleton path has equal endpoints, both given by its only vertex. -/
 @[simp]
@@ -187,8 +193,9 @@ theorem edgeLoad_nonneg {κ' : Kernel S S} {π' : Measure S}
     exact Finsupp.sum_nonneg fun l hl => mul_nonneg
       (mul_nonneg (hnonneg x y hpos l hl) (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
 
-/-- The load vanishes away from the source edges, even if flow data on uncharged target pairs
-are arbitrary. Neither endpoints, nonnegative weights nor total mass are required. -/
+/-- If every supported path on a charged target pair follows positive-conductance source
+transitions, its load vanishes on zero-conductance source edges. Flow data on uncharged target
+pairs are arbitrary; neither endpoints, nonnegative weights nor total mass are required. -/
 theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
     {ν : S → S → List S →₀ ℝ}
     (hchain : ∀ x y, 0 < π'.real {x} * (κ' x).real {y} →
@@ -202,6 +209,7 @@ theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S}
   · simp [← hxy]
   · have hsum : (ν x y).sum (fun l r =>
         r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ)) = 0 := by
+      rw [Finsupp.sum]
       apply Finset.sum_eq_zero
       intro l hl
       have hnot : (z, w) ∉ l.consecutivePairs := fun he => by
@@ -209,6 +217,20 @@ theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S}
         simp only [hzw, lt_self_iff_false] at h
       simp [List.count_eq_zero_of_not_mem hnot]
     rw [hsum, mul_zero]
+
+/-- Every path flow has nonnegative edge load. -/
+theorem IsPathFlow.edgeLoad_nonneg {κ κ' : Kernel S S} {π π' : Measure S}
+    {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) (z w : S) :
+    0 ≤ edgeLoad κ' π' ν z w :=
+  ProbabilityTheory.Kernel.edgeLoad_nonneg (fun _ _ hxy _ hl => hν.nonneg hxy hl) z w
+
+/-- A path flow has zero load on every zero-conductance source edge. -/
+theorem IsPathFlow.edgeLoad_eq_zero_of_conductance_eq_zero
+    {κ κ' : Kernel S S} {π π' : Measure S} {ν : S → S → List S →₀ ℝ}
+    (hν : IsPathFlow κ π κ' π' ν) {z w : S}
+    (hzw : π.real {z} * (κ z).real {w} = 0) : edgeLoad κ' π' ν z w = 0 :=
+  edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero
+    (fun _ _ hxy _ hl => (hν.isChainPath hxy hl).isChain) hzw
 
 private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
     (ν : S → S → List S →₀ ℝ) (f : S → ℝ) :
@@ -232,12 +254,10 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
         apply Finsupp.sum_congr
         intro l _
         congr 1
-        rw [Finset.sum_list_map_count]
-        simp only [nsmul_eq_mul]
-        apply Finset.sum_subset (Finset.subset_univ _)
-        intro e _ he
-        rw [List.mem_toFinset] at he
-        simp [List.count_eq_zero_of_not_mem he]
+        have hcount := Multiset.finsum_count_nsmul_eq_sum_map
+          (↑l.consecutivePairs : Multiset (S × S)) (fun e => (f e.2 - f e.1) ^ 2)
+        simpa only [finsum_eq_sum_of_fintype, Multiset.coe_count, nsmul_eq_mul,
+          Multiset.map_coe, Multiset.sum_coe] using hcount.symm
       _ = _ := by
         simp only [Fintype.sum_prod_type, Finset.mul_sum,
           (Finsupp.sum_finsetSum_comm (N := ℝ)), Finsupp.mul_sum]
