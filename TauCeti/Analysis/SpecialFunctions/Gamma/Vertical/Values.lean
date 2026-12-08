@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
-import TauCeti.Analysis.SpecialFunctions.Gamma.CriticalLine.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
@@ -20,12 +19,16 @@ conjugate of `z`, of `z + 1/2` and of `z + 1`, give closed forms in the hyperbol
 
 ## Main results
 
-* `Complex.Gamma_half_add_mul_I`: `Γ(1/2 + i y) Γ(1/2 - i y) = |Γ(1/2 + i y)|² = π / cosh (π y)`.
 * `Complex.Gamma_quarter_add_mul_I`:
   `Γ(1/4 + i y) Γ(3/4 - i y) = π √2 / (cosh (π y) + i sinh (π y))`.
 * `Complex.im_digamma_mul_I`: `Im ψ(i y) = 1 / (2 y) + (π / 2) coth (π y)`.
 * `Complex.im_digamma_half_add_mul_I`: `Im ψ(1/2 + i y) = (π / 2) tanh (π y)`.
 * `Complex.im_digamma_one_add_mul_I`: `Im ψ(1 + i y) = -1 / (2 y) + (π / 2) coth (π y)`.
+
+The half-line Gamma norm formula (DLMF 5.4.4) is already provided by
+`Complex.norm_Gamma_sq_of_re_eq_one_half` in
+`TauCeti.Analysis.SpecialFunctions.Gamma.CriticalLine.Basic`. Its product form follows from
+`Complex.Gamma_conj`, `Complex.mul_conj` and `Complex.normSq_eq_norm_sq`.
 
 The two formulas with `coth (π y)`, written `cosh (π y) / sinh (π y)`, also hold at `y = 0`, where
 both sides are `0`: `ψ(0) = 0` is the value of Mathlib's `Complex.digamma` at the pole, `ψ(1)` is
@@ -33,7 +36,7 @@ real, and division by zero is `0`.
 
 The statements and proofs are adapted from B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), `DLMF/Gamma/SpecialValues.lean`
-(`Gamma_half_add_mul_I`, `Gamma_quarter_mul_I`, `digamma_mul_I_im`, `digamma_half_add_mul_I_im`,
+(`Gamma_quarter_mul_I`, `digamma_mul_I_im`, `digamma_half_add_mul_I_im`,
 `digamma_one_add_mul_I_im`).
 
 ## References
@@ -49,18 +52,6 @@ open scoped Real ComplexConjugate
 
 namespace Complex
 
-/-- **The Gamma function on the line `Re z = 1/2`** (DLMF 5.4.4): for real `y`,
-`Γ(1/2 + i y) Γ(1/2 - i y) = |Γ(1/2 + i y)|² = π / cosh (π y)`. -/
-theorem Gamma_half_add_mul_I (y : ℝ) :
-    Gamma (1 / 2 + I * y) * Gamma (1 / 2 - I * y) = ((‖Gamma (1 / 2 + I * y)‖ ^ 2 : ℝ) : ℂ) ∧
-      ‖Gamma (1 / 2 + I * y)‖ ^ 2 = π / Real.cosh (π * y) := by
-  have hconj : (1 / 2 - I * y : ℂ) = conj (1 / 2 + I * y) := by
-    simp only [map_add, map_mul, map_div₀, map_one, map_ofNat, conj_I, conj_ofReal]
-    ring
-  refine ⟨?_, ?_⟩
-  · rw [hconj, Gamma_conj, mul_conj, normSq_eq_norm_sq]
-  · simpa using norm_Gamma_sq_of_re_eq_one_half (z := 1 / 2 + I * y) (by simp)
-
 /-- **The Gamma function on the lines `Re z = 1/4` and `Re z = 3/4`** (DLMF 5.4.5): for real `y`,
 `Γ(1/4 + i y) Γ(3/4 - i y) = π √2 / (cosh (π y) + i sinh (π y))`. -/
 theorem Gamma_quarter_add_mul_I (y : ℝ) :
@@ -68,15 +59,23 @@ theorem Gamma_quarter_add_mul_I (y : ℝ) :
       (π * Real.sqrt 2 : ℝ) / ((Real.cosh (π * y) : ℂ) + I * Real.sinh (π * y)) := by
   have hsin : sin (π * (1 / 4 + I * y)) =
       (Real.sqrt 2 : ℂ) / 2 * ((Real.cosh (π * y) : ℂ) + I * Real.sinh (π * y)) := by
-    rw [show (π : ℂ) * (1 / 4 + I * y) = ((π / 4 : ℝ) : ℂ) + ((π * y : ℝ) : ℂ) * I by
+    -- `sin_add_mul_I` needs a sum with the imaginary factor on the right;
+    -- rewriting alone does not distribute π or commute I past y.
+    have harg : (π : ℂ) * (1 / 4 + I * y) =
+        ((π / 4 : ℝ) : ℂ) + ((π * y : ℝ) : ℂ) * I := by
       push_cast
-      ring, sin_add_mul_I, ← ofReal_sin, ← ofReal_cos, Real.sin_pi_div_four,
+      ring
+    rw [harg, sin_add_mul_I]
+    simp only [← ofReal_sin, ← ofReal_cos, Real.sin_pi_div_four,
       Real.cos_pi_div_four, ← ofReal_cosh, ← ofReal_sinh]
     push_cast
     ring
   have hsqrt : (Real.sqrt 2 : ℂ) * Real.sqrt 2 = 2 := mod_cast Real.mul_self_sqrt zero_le_two
   have hsqrt0 : (Real.sqrt 2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 zero_lt_two)
-  rw [show (3 / 4 - I * y : ℂ) = 1 - (1 / 4 + I * y) by ring, Gamma_mul_Gamma_one_sub, hsin,
+  -- Express the second argument as the reflection partner; `rw` does not
+  -- normalize the rational constants in this affine expression.
+  have hreflect : (3 / 4 - I * y : ℂ) = 1 - (1 / 4 + I * y) := by ring
+  rw [hreflect, Gamma_mul_Gamma_one_sub, hsin,
     ← div_div, ofReal_mul]
   congr 1
   field_simp
@@ -103,9 +102,12 @@ theorem im_digamma_mul_I (y : ℝ) :
     push_cast
     ring
   have hcot : cot (π * (I * y)) = -((Real.cosh (π * y) / Real.sinh (π * y) : ℝ) : ℂ) * I := by
-    rw [show (π : ℂ) * (I * y) = ((π * y : ℝ) : ℂ) * I by
+    -- `cot_mul_I` needs I on the right, which requires commutative-ring normalization.
+    have harg : (π : ℂ) * (I * y) = ((π * y : ℝ) : ℂ) * I := by
       push_cast
-      ring, cot_mul_I, ofReal_div, ofReal_cosh, ofReal_sinh]
+      ring
+    rw [harg, cot_mul_I]
+    simp
   have hkey : conj (digamma (I * y)) - digamma (I * y) =
       ((-(π * (Real.cosh (π * y) / Real.sinh (π * y))) - 1 / y : ℝ) : ℂ) * I := by
     rw [← h3, ofReal_sub, ofReal_neg, ofReal_mul]
@@ -131,10 +133,15 @@ theorem im_digamma_half_add_mul_I (y : ℝ) :
   have h1 := digamma_one_sub hint
   rw [← hconj, digamma_conj] at h1
   have hcot : cot (π * (1 / 2 + I * y)) = -((Real.tanh (π * y) : ℝ) : ℂ) * I := by
-    rw [cot_eq_cos_div_sin, show (π : ℂ) * (1 / 2 + I * y) = (π : ℂ) / 2 + ((π * y : ℝ) : ℂ) * I by
+    -- The addition formulas need π / 2 + t * I; rewriting alone does not
+    -- distribute π or commute I past y in the original argument.
+    have harg : (π : ℂ) * (1 / 2 + I * y) =
+        (π : ℂ) / 2 + ((π * y : ℝ) : ℂ) * I := by
       push_cast
-      ring, sin_add_mul_I, cos_add_mul_I, sin_pi_div_two, cos_pi_div_two, ofReal_tanh,
-      tanh_eq_sinh_div_cosh, zero_mul, zero_mul, zero_mul, one_mul, one_mul, add_zero, zero_sub]
+      ring
+    rw [cot_eq_cos_div_sin, harg, sin_add_mul_I, cos_add_mul_I]
+    simp only [sin_pi_div_two, cos_pi_div_two, ofReal_tanh, tanh_eq_sinh_div_cosh,
+      zero_mul, one_mul, add_zero, zero_sub]
     ring
   have hkey : conj (digamma (1 / 2 + I * y)) - digamma (1 / 2 + I * y) =
       ((-(π * Real.tanh (π * y)) : ℝ) : ℂ) * I := by
