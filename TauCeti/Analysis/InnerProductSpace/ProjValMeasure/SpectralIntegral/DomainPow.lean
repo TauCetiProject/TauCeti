@@ -64,7 +64,7 @@ theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
 /-- The intersection of all natural iterated domains is dense. -/
 theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
-    Dense ((⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) : Set H) := fun x =>
+    Dense (((⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) : Submodule ℂ H) : Set H) := fun x =>
   mem_closure_of_tendsto (P.tendsto_proj_norm_le_apply hf x)
     (Eventually.of_forall fun M : ℝ => (Submodule.mem_iInf _).mpr fun n =>
       P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x)
