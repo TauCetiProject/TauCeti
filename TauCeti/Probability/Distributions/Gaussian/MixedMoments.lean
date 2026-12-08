@@ -20,9 +20,9 @@ For a multivariate Gaussian this gives the coordinate identity
 
 The linear-observable result is proved for Gaussian measures on real Banach spaces, then
 specialized to the multivariate law and to standard Gaussian inner-product observables (mean
-zero, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and finite `Lᵖ` membership). Finite products
-of affine linear observables are integrable. Polarizing the existing scalar fourth-moment formula
-avoids any invertibility requirement.
+zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and
+finite `Lᵖ` membership). Finite products of affine linear observables are integrable. Polarizing
+the existing scalar fourth-moment formula avoids any invertibility requirement.
 
 ## References
 
@@ -182,6 +182,18 @@ theorem memLp_inner_stdGaussian (x : E) (p : ℝ≥0∞) (hp : p ≠ ∞) :
 @[simp]
 theorem integral_inner_stdGaussian (x : E) : (∫ y, ⟪x, y⟫_ℝ ∂stdGaussian E) = 0 := by
   simpa using integral_strongDual_stdGaussian (innerSL ℝ x)
+
+/-- The mean absolute value of a standard Gaussian linear observable. -/
+theorem integral_abs_inner_stdGaussian (x : E) :
+    (∫ y, |(⟪x, y⟫_ℝ)| ∂stdGaussian E) = Real.sqrt (2 / Real.pi) * ‖x‖ := by
+  have h := IsGaussian.map_eq_gaussianReal (μ := stdGaussian E) (innerSL ℝ x)
+  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
+  have h' := integral_map (μ := stdGaussian E) (f := fun t : ℝ ↦ |t|)
+    (by fun_prop : AEMeasurable (innerSL ℝ x) _) (by fun_prop)
+  rw [h, integral_abs_gaussianReal, Real.coe_toNNReal _ (sq_nonneg _)] at h'
+  simp only [innerSL_apply_apply] at h'
+  rw [← h', mul_comm 2, mul_div_assoc, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
+    mul_comm]
 
 /-- The even moments of a standard Gaussian linear observable. -/
 theorem integral_pow_two_mul_inner_stdGaussian (x : E) (n : ℕ) :
