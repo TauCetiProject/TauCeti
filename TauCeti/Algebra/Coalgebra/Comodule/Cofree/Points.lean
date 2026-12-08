@@ -66,6 +66,7 @@ variable [Semiring C] [Bialgebra R C]
 
 /-- **Evaluation at the identity.** The value of an `M`-valued function `F : M ⊗[R] C` at the
 identity point is its counit projection `(id ⊗ ε) F`, extended to the value algebra. -/
+@[simp]
 theorem pointCochain_convOne (F : M ⊗[R] C) :
     pointCochain M (1 : WithConv (C →ₐ[R] A)).ofConv F = 1 ⊗ₜ[R] cofreeCounit R C M F := by
   induction F using TensorProduct.inductionOn with

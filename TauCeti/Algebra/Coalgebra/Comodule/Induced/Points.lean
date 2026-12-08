@@ -154,9 +154,8 @@ theorem mem_induced_iff_pointCochain_of_injective (h : WithConv (D →ₐ[R] A))
     t ∈ induced f.toCoalgHom M ↔
       pointCochain M (f.mapDomain h * g).ofConv t =
         endOfPoint M h.ofConv (pointCochain M g.ofConv t) := by
-  rw [pointCochain_mapDomain_convMul, endOfPoint_pointCochain, pointCochain_apply,
-    pointCochain_apply, (TensorProduct.comm R M A).injective.eq_iff, hinj.eq_iff, mem_induced_iff,
-    LinearEquiv.eq_symm_apply, eq_comm]
+  rw [pointCochain_mapDomain_convMul, endOfPoint_pointCochain, mem_induced_iff]
+  simp [pointCochain_apply, hinj.eq_iff, LinearEquiv.eq_symm_apply, eq_comm]
 
 end Equivariance
 
