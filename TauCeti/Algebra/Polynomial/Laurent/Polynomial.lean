@@ -49,6 +49,8 @@ of `T⁻¹`.
   `f - f₋₁ T⁻¹` is.
 * `LaurentPolynomial.nontrivial_quotient_range_algebraLinearMap`: the quotient of the Laurent
   polynomials by the polynomials is nontrivial.
+* `LaurentPolynomial.X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one`: in this quotient, the
+  kernel of multiplication by `X` is spanned by the class of `T⁻¹`.
 -/
 
 public section
@@ -186,5 +188,34 @@ instance nontrivial_quotient_range_algebraLinearMap {K : Type*} [CommRing K] [No
   obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0
   exact T_notMem_range_toLaurent (n := -1) neg_one_lt_zero
     ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩
+
+/-- **The kernel of `X` on the principal parts `K[T;T⁻¹] ⧸ K[X]` is spanned by the class of
+`T⁻¹`**: a class killed by `X` is the class of `a T⁻¹` for some `a : K`. If `T f` is a polynomial
+then `f` is a polynomial plus `f₋₁ T⁻¹`. -/
+theorem X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one {K : Type*} [CommRing K]
+    {t : K[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap K[X] K[T;T⁻¹])} :
+    (X : K[X]) • t = 0 ↔ ∃ a : K, t = (Polynomial.C a : K[X]) • Submodule.Quotient.mk (T (-1)) := by
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ t
+  have hmem {g : K[T;T⁻¹]} :
+      g ∈ LinearMap.range (Algebra.linearMap K[X] K[T;T⁻¹]) ↔
+        g ∈ Set.range (toLaurent : K[X] → K[T;T⁻¹]) := by
+    rw [LinearMap.mem_range, coe_algebraLinearMap_eq_toLaurent, Set.mem_range]
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, X_smul_eq_T_one_mul, hmem,
+    T_one_mul_mem_range_toLaurent_iff]
+  constructor
+  · rintro ⟨p, hp⟩
+    refine ⟨f.coeff (-1), ?_⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, smul_eq_toLaurent_mul, toLaurent_C,
+      hmem]
+    exact ⟨p, eq_sub_of_add_eq hp⟩
+  · rintro ⟨a, ha⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, smul_eq_toLaurent_mul, toLaurent_C,
+      hmem] at ha
+    obtain ⟨p, hp⟩ := ha
+    have hcoeff : f.coeff (-1) = a := by
+      have := congrArg (fun g : K[T;T⁻¹] => g.coeff (-1)) hp
+      simp [Finsupp.mapDomain_of_notMem_range] at this
+      exact (sub_eq_zero.mp this.symm)
+    exact ⟨p, by rw [hcoeff, hp, sub_add_cancel]⟩
 
 end LaurentPolynomial

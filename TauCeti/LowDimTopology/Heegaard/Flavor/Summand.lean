@@ -31,7 +31,7 @@ correction term `d(Y, s)` is the bottom of the tower in the summand of `s`, not 
   `TauCeti.HeegaardRegionSystem.infinityHomologyProjection`,
   `TauCeti.HeegaardRegionSystem.plusHomologyProjection`), compatible with `HF⁻ → HF^∞ → HF⁺`. The
   projections of each homology are idempotent, pairwise orthogonal and add up to the identity, and
-  those of `HF⁺` preserve degrees for every Maslov grading.
+  they preserve degrees for every Maslov grading.
 * **The summands.** The summands `HF⁻(c)`, `HF^∞(c)` and `HF⁺(c)` of `c` are the images of these
   projections (`TauCeti.HeegaardRegionSystem.minusHomologySummand`,
   `TauCeti.HeegaardRegionSystem.infinityHomologySummand`,
@@ -94,8 +94,10 @@ the complexes count domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   with `HF⁻ → HF^∞`.
 * `TauCeti.HeegaardRegionSystem.infinityToPlus_infinityHomologyProjection`: the projections
   commute with `HF^∞ → HF⁺`.
-* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusHomologyProjection`: the
-  projections of `HF⁺` preserve degrees.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_minusHomologyProjection`,
+  `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_infinityHomologyProjection` and
+  `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusHomologyProjection`: the
+  projections of `HF⁻`, `HF^∞` and `HF⁺` preserve degrees.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.iUnion_epsilonTowerDegrees`: the towers of the
   classes make up the tower of `HF⁺`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_nonempty_iff`: the tower of
@@ -145,6 +147,17 @@ theorem epsilonProjection_mem_minusLattice {c : H.EpsilonClass}
   split_ifs
   · exact hv x
   · exact ⟨0, map_zero _⟩
+
+/-- The projection of `CF⁻` onto the summand of an `ε`-class preserves degrees. -/
+theorem epsilonProjection_mem_minusGradedPiece {gr : H.Generator → ℚ} {c : H.EpsilonClass}
+    {q : ℚ} {v : H.Generator →₀ (ZMod 2)[X]} (hv : v ∈ H.minusGradedPiece (ZMod 2) gr q) :
+    H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X] c v ∈ H.minusGradedPiece (ZMod 2) gr q := by
+  rw [mem_minusGradedPiece_iff] at hv ⊢
+  intro x k hk
+  rw [epsilonProjection_apply, Finsupp.filter_apply] at hk
+  split_ifs at hk
+  · exact hv x k hk
+  · simp at hk
 
 /-- The projection of `CF^∞` onto the summand of an `ε`-class preserves degrees. -/
 theorem epsilonProjection_mem_infinityGradedPiece {gr : H.Generator → ℚ} {c : H.EpsilonClass}
@@ -588,6 +601,29 @@ theorem isHomogeneous_plusHomologyProjection (h : H.IsMaslovGrading χ gr) (c : 
     refine h.mem_plusHomologyGrading_piece_iff.mpr ⟨_, ?_, rfl⟩
     rw [Subtype.coe_mk, ← hvw, plusEpsilonProjection_mk]
     exact mk_mem_plusGrading_piece (epsilonProjection_mem_infinityGradedPiece hv)
+
+/-- **The projections of `HF⁻` preserve degrees**: the projection of `CF⁻` onto the summand of a
+class preserves degrees. -/
+theorem isHomogeneous_minusHomologyProjection (h : H.IsMaslovGrading χ gr) (c : H.EpsilonClass) :
+    LinearMap.IsHomogeneous (H.minusHomologyProjection hd c) (h.minusHomologyGrading hd).piece
+      (h.minusHomologyGrading hd).piece 0 :=
+  LinearMap.isHomogeneous_def.2 fun _ _ ha => by
+    obtain ⟨z, hz, rfl⟩ := h.mem_minusHomologyGrading_piece_iff.mp ha
+    rw [add_zero, minusHomologyProjection_homologyπ]
+    exact h.mem_minusHomologyGrading_piece_iff.mpr
+      ⟨_, epsilonProjection_mem_minusGradedPiece hz, rfl⟩
+
+/-- **The projections of `HF^∞` preserve degrees**: the projection of `CF^∞` onto the summand of
+a class preserves degrees. -/
+theorem isHomogeneous_infinityHomologyProjection (h : H.IsMaslovGrading χ gr)
+    (c : H.EpsilonClass) :
+    LinearMap.IsHomogeneous (H.infinityHomologyProjection hd c)
+      (h.infinityHomologyGrading hd).piece (h.infinityHomologyGrading hd).piece 0 :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hb => by
+    obtain ⟨z, hz, rfl⟩ := h.mem_infinityHomologyGrading_piece_iff.mp hb
+    rw [add_zero, infinityHomologyProjection_homologyπ]
+    exact h.mem_infinityHomologyGrading_piece_iff.mpr
+      ⟨_, epsilonProjection_mem_infinityGradedPiece hz, rfl⟩
 
 /-- The summands of `HF⁺` are homogeneous submodules. -/
 theorem isHomogeneous_plusHomologySummand (h : H.IsMaslovGrading χ gr) (c : H.EpsilonClass) :

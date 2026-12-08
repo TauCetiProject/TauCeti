@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.LocalizedModule.Idempotent
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Summand
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # The towers of the `ε`-class summands of `HF⁺`
@@ -48,6 +49,11 @@ grading, a normalization that is not part of this file.
   (`HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_nonempty_iff_finrank_ne_zero`),
   and only then is the bottom `IsMaslovGrading.epsilonTowerBottom` of the tower of `c` the least
   degree of an actual class.
+* **Rank one.** When `HF⁻(c)` has rank one, as for a rational homology sphere, the image is a
+  single tower, whose classes killed by `U` are `0` and the class of `U⁻¹`
+  (`TauCeti.HeegaardRegionSystem.eq_of_X_smul_eq_zero_of_finrank_eq_one`). The degrees of the
+  tower and of the non-torsion classes of `HF⁻(c)` are computed from this in
+  `TauCeti.LowDimTopology.Heegaard.Flavor.NonTorsion`.
 
 As in `TauCeti.LowDimTopology.Heegaard.Flavor.Homology`, the complexes count domains, and
 `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
@@ -65,6 +71,8 @@ As in `TauCeti.LowDimTopology.Heegaard.Flavor.Homology`, the complexes count dom
   `HF^∞(c)`.
 * `HeegaardRegionSystem.nonempty_range_infinityToPlus_inf_plusHomologySummand_linearEquiv_pi`:
   the image of `HF^∞` in `HF⁺(c)` is a direct sum of towers, one for each unit of rank of `HF⁻(c)`.
+* `TauCeti.HeegaardRegionSystem.eq_of_X_smul_eq_zero_of_finrank_eq_one`: when `HF⁻(c)` has rank
+  one, the classes of this tower killed by `U` form a line.
 * `TauCeti.HeegaardRegionSystem.range_infinityToPlus_inf_plusHomologySummand_eq_bot_iff` and
   `HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_nonempty_iff_finrank_ne_zero`: the
   tower of `c` is empty exactly when `HF⁻(c)` has rank zero.
@@ -183,6 +191,34 @@ theorem range_infinityToPlus_inf_plusHomologySummand_eq_bot_iff (c : H.EpsilonCl
   exact IsLocalizedModule.range_eq_bot_iff_of_exact irreducible_X _
     (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
     (exact_minusToInfinitySummand_infinityToPlusSummand hd c)
+
+/-- **The tower of a class of rank one has a one-dimensional `U`-kernel.** If `HF⁻(c)` has rank
+one over `(ZMod 2)[U]`, two nonzero classes of `HF⁺(c)` coming from `HF^∞` and killed by `U` are
+equal: these classes form a single tower `(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]`, in which the classes
+killed by `U` are the multiples of the class of `U⁻¹`. -/
+theorem eq_of_X_smul_eq_zero_of_finrank_eq_one {c : H.EpsilonClass}
+    (hc : Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) = 1)
+    {y₁ y₂ : H.plusHomology χ hd}
+    (hy₁ : y₁ ∈ LinearMap.range (H.infinityToPlus hd) ⊓ H.plusHomologySummand hd c)
+    (hy₂ : y₂ ∈ LinearMap.range (H.infinityToPlus hd) ⊓ H.plusHomologySummand hd c)
+    (hX₁ : (X : (ZMod 2)[X]) • y₁ = 0) (hX₂ : (X : (ZMod 2)[X]) • y₂ = 0) (h₁ : y₁ ≠ 0)
+    (h₂ : y₂ ≠ 0) : y₁ = y₂ := by
+  obtain ⟨e⟩ := nonempty_range_infinityToPlus_inf_plusHomologySummand_linearEquiv_pi hd c
+  rw [hc] at e
+  let e' := e.trans (LinearEquiv.funUnique (Fin 1) (ZMod 2)[X] _)
+  -- A nonzero class killed by `U` corresponds to the class of `U⁻¹`, the only nonzero multiple.
+  have key (y : ↥(LinearMap.range (H.infinityToPlus hd) ⊓ H.plusHomologySummand hd c))
+      (hX : (X : (ZMod 2)[X]) • y = 0) (h0 : y ≠ 0) :
+      e' y = Submodule.Quotient.mk (T (-1)) := by
+    obtain ⟨a, ha⟩ :=
+      (LaurentPolynomial.X_smul_eq_zero_iff_exists_eq_C_smul_mk_T_neg_one (t := e' y)).mp
+        (by rw [← map_smul, hX, map_zero])
+    obtain rfl | rfl := (by decide : ∀ a : ZMod 2, a = 0 ∨ a = 1) a
+    · exact absurd (e'.injective (by rw [ha, map_zero, zero_smul, map_zero])) h0
+    · rwa [map_one, one_smul] at ha
+  exact congrArg Subtype.val (e'.injective <|
+    (key ⟨y₁, hy₁⟩ (Subtype.ext hX₁) (by simpa using h₁)).trans
+      (key ⟨y₂, hy₂⟩ (Subtype.ext hX₂) (by simpa using h₂)).symm)
 
 namespace IsMaslovGrading
 
