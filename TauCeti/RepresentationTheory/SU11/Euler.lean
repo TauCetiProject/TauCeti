@@ -246,11 +246,10 @@ private theorem norm_entryA_euler_mul_euler_sq (α₁ t₁ γ₁ α₂ t₂ γ�
           Complex.exp (((α₁ + γ₁) / 2 + (α₂ + γ₂) / 2 : ℝ) * Complex.I) +
         ((sinh (t₁ / 2) * sinh (t₂ / 2) : ℝ) : ℂ) *
           Complex.exp (((α₁ - γ₁) / 2 + -((α₂ - γ₂) / 2) : ℝ) * Complex.I) := by
-    rw [entryA_mul, entryA_euler, entryA_euler, entryB_euler, entryB_euler, Complex.star_def,
-      map_mul, Complex.conj_ofReal, ← Circle.coe_inv_eq_conj, ← Circle.exp_neg,
-      mul_mul_mul_comm, mul_mul_mul_comm (sinh (t₁ / 2) : ℂ), ← Circle.coe_mul, ← Circle.coe_mul,
-      ← Circle.exp_add, ← Circle.exp_add, Circle.coe_exp, Circle.coe_exp, Complex.ofReal_mul,
-      Complex.ofReal_mul]
+    simp only [entryA_mul, entryA_euler, entryB_euler, ← Circle.coe_exp, Circle.exp_add,
+      Circle.exp_neg, Circle.coe_mul, Circle.coe_inv_eq_conj, Complex.ofReal_mul,
+      Complex.star_def, map_mul, Complex.conj_ofReal]
+    ring
   have hφ : γ₁ + α₂ = (α₁ + γ₁) / 2 + (α₂ + γ₂) / 2 - ((α₁ - γ₁) / 2 + -((α₂ - γ₂) / 2)) := by
     ring
   rw [hA, Complex.sq_norm, Complex.normSq_apply, hφ, cos_sub]

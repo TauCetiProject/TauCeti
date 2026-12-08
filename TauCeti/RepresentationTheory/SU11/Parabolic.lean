@@ -98,11 +98,10 @@ theorem parabolic_eq_euler (s : ℝ) :
     parabolic s = euler (arctan (s / 2)) (2 * arsinh (s / 2)) (arctan (s / 2)) := by
   have hr : √(1 + (s / 2) ^ 2) ≠ 0 := (sqrt_pos_of_pos (by positivity)).ne'
   ext
-  · rw [entryA_parabolic, entryA_euler, mul_div_cancel_left₀ _ two_ne_zero, cosh_arsinh,
-      add_self_div_two, Circle.coe_exp, Complex.exp_ofReal_mul_I, cos_arctan, sin_arctan,
-      mul_add, ← Complex.ofReal_mul, ← mul_assoc, ← Complex.ofReal_mul, mul_one_div_cancel hr,
-      mul_div_cancel₀ _ hr, Complex.ofReal_one]
-  · rw [entryB_parabolic, entryB_euler, mul_div_cancel_left₀ _ two_ne_zero, sinh_arsinh, sub_self,
-      zero_div, Circle.exp_zero, Circle.coe_one, mul_one]
+  · rw [entryA_parabolic, entryA_euler, mul_div_cancel_left₀ _ two_ne_zero, cosh_arsinh]
+    simp only [add_self_div_two, Circle.coe_exp, Complex.exp_ofReal_mul_I, cos_arctan, sin_arctan,
+      Complex.ofReal_div, Complex.ofReal_one]
+    field_simp [Complex.ofReal_ne_zero.mpr hr]
+  · simp [entryB_euler]
 
 end TauCeti.SU11
