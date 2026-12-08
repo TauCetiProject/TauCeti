@@ -49,8 +49,8 @@ the root graph of `q` and eventually every point of `Z i` has second coordinate 
 `a`, so does every point of the root graph
 (`Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`). If eventually some point of
 `Z i` has second coordinate of norm exactly `a`, so does some point of the root graph
-(`Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`); for `a ≠ 0` the root
-graph is then not the zero section: some `q x` has a nonzero root, so `q x ≠ Xⁿ`
+(`Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`). For `a ≠ 0` that point
+is a nonzero root of some `q x`, so the root graph is not the zero section: some `q x ≠ Xⁿ`
 (`Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
 
 ## Main results
@@ -334,7 +334,7 @@ omit [IsAlgClosed K] in
 /-- **The limit root graph is not the zero section.** If sets `Z i` converge to the root graph of
 `q` over a compact set `s` in the Hausdorff extended distance and eventually some point of `Z i`
 has second coordinate of a fixed nonzero norm, then over some parameter `x ∈ s` the polynomial
-`q x` is not `Xⁿ`: it has a nonzero root. -/
+`q x` is not `Xⁿ`. -/
 theorem exists_ne_X_pow_of_tendsto_hausdorffEDist [PseudoEMetricSpace X] [T2Space X] [l.NeBot]
     {Z : ι → Set (X × K)} (hs : IsCompact s) (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = n)
     (hqc : ∀ k < n, ContinuousOn (fun x ↦ (q x).coeff k) s)

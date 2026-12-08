@@ -58,8 +58,9 @@ root graph (`Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`)
 some point of `Z i` has normal modulus exactly `a`, then so does some point of the limiting root
 graph (`Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`). When the normal
 coordinate is dilated so that the zeros farthest from the curve have modulus one, a maximal zero
-thus keeps normal modulus one, and the limiting multigraph is not the zero section: some `q x`
-has a nonzero root, so `q x ≠ Vᵐ` (`Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
+thus keeps normal modulus one. That point is a nonzero root of some `q x`, so the limiting
+multigraph is not the zero section: some `q x ≠ Vᵐ`
+(`Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
 
 The inputs that the coupled equations have to supply are hypotheses here, as in
 `TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support`: the smallness of the Newton variance,
