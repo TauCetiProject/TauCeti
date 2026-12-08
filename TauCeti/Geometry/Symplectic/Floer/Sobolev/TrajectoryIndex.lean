@@ -212,20 +212,15 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
   have hinvp := (ContinuousLinearMap.isInvertible_I_smul_iff _).2
     ((ω.isInvertible_loopOperator_iff_isNondegenerateFixedPt hXp (hHp.of_le (by norm_num)) hHpper
       hxp hxpper hSp).2 hndp)
-  obtain ⟨c, hc⟩ :=
-    CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1 hS hbot htop Sp
-  obtain ⟨c₀, hc₀⟩ :=
-    CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1 hS₀c hbot₀ htop₀ Sp
   exact (WeakDerivStep.index_familyDomainTrajectoryOperator_eq
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one) hsymm hinvm hsymp hinvp hAL
     (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
     (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
-    (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ by
-      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s x⟩) hm₀.coeFn_toLp
+    (Floer.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le hS hbot htop Sp)
+    hm₀.coeFn_toLp
     (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot₀)
     (CircleSobolev.tendsto_I_smul_loopOperator 1 htop₀)
-    (fun _ ↦ ⟨c₀, ae_of_all _ fun s _ x ↦ by
-      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc₀ s x⟩)).symm
+    (Floer.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le hS₀c hbot₀ htop₀ Sp)).symm
 
 /-! ### The index of the linearized Floer operator -/
 

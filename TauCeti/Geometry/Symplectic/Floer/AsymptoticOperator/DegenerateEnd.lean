@@ -53,17 +53,18 @@ This file computes the index of these weighted realizations. All names below are
   (`index_familyDomainTrajectoryOperator_sub_smul_eq_of_forall_isInvertible`), so neither index
   depends on the choice of `ε` in the gaps.
 
-These are the index comparisons at degenerate ends of the bifurcation analysis of Floer–Novikov
+These are the index comparisons at degenerate ends of Lee's bifurcation analysis of Floer–Novikov
 torsion. Put `ν(A) = c - CZ(A)` for a reference constant `c`, and `ind₊ = ν(A - ε)`,
 `ind₋ = ν(A + ε)` at an end. The scalar crossing
 (`conleyZehnderIndex_sub_conleyZehnderIndex_eq_neg_finrank_eigenspace`) gives
 `ind₊ - ind₋ = dim ker A`. The growth index is the upper relative index `ind₊(x₋) - ind₋(x₊)` of
 the ends `x₋` at `-∞` and `x₊` at `∞`, and the decay index is `ind₋(x₋) - ind₊(x₊)`, the upper
-relative index minus the degeneracies of the ends. In particular, if some end is degenerate and the
-upper relative index is at most `1`, the decay index is less than `1`
-(`index_familyDomainTrajectoryOperator_sub_smul_lt_one`): the quotient by the free translation of
-the cylinder has negative expected dimension. Turning this into the emptiness of a space of
-trajectories needs transversality, which is not part of these statements.
+relative index minus the degeneracies of the ends. In particular, if some end is degenerate, the
+decay index is less than the growth index
+(`index_familyDomainTrajectoryOperator_sub_smul_lt_index`), so when the upper relative index is at
+most `1` the quotient by the free translation of the cylinder has negative expected dimension.
+Turning this into the emptiness of a space of trajectories needs transversality, which is not part
+of these statements.
 
 ## Main results
 
@@ -74,8 +75,8 @@ trajectories needs transversality, which is not part of these statements.
   does not depend on the weights within the spectral gaps of the ends.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_sub_finrank`: decay weights lower
   the index of growth weights by the degeneracies of the ends.
-* `index_familyDomainTrajectoryOperator_sub_smul_lt_one`: if some end is degenerate and the growth
-  index is at most `1`, the decay index is less than `1`.
+* `index_familyDomainTrajectoryOperator_sub_smul_lt_index`: if some end is degenerate, the decay
+  index is less than the growth index.
 
 ## References
 
@@ -87,6 +88,9 @@ trajectories needs transversality, which is not part of these statements.
   Ann. Scuola Norm. Sup. Pisa Cl. Sci. (4) **12** (1985), 409–447 (the index on weighted spaces
   changes only at the exceptional weights, by the dimension of the crossed asymptotic
   eigenspace).
+* Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
+  I*, arXiv:math/0111313, §§5–6, and *II*, arXiv:math/0505013 (degenerate ends at birth–death
+  points and the index bookkeeping of the bifurcation analysis).
 -/
 
 public section
@@ -165,18 +169,6 @@ section Weights
 
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
 
-/-- The asymptotic operators of a path of loops are bounded through `ι` relative to the operator
-of the limit at `∞`, uniformly in the parameter. -/
-private theorem forall_exists_ae_norm_sub_apply_le (hSc : Continuous S)
-    (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp)) (T : ℝ) :
-    ∃ C, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x : CircleSobolev 1 F,
-      ‖(I • CircleSobolev.loopOperator 1 (S s) - I • CircleSobolev.loopOperator 1 Sp) x‖ ≤
-        C * ‖ι x‖ := by
-  obtain ⟨C, hC⟩ := CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot
-    htop Sp
-  exact ⟨C, ae_of_all _ fun s _ x ↦ by
-    rw [ContinuousLinearMap.coe_restrictScalars']; exact hC s x⟩
-
 /-- The asymptotic operators of two loops differ by an operator bounded through `ι`. -/
 private theorem exists_norm_sub_apply_le (Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)) :
     ∃ C, ∀ x : CircleSobolev 1 F,
@@ -185,6 +177,42 @@ private theorem exists_norm_sub_apply_le (Sm Sp : C(AddCircle (1 : ℝ), F →L[
   obtain ⟨C, hC⟩ := CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1
     (S := fun _ : ℝ ↦ Sm) continuous_const tendsto_const_nhds tendsto_const_nhds Sp
   exact ⟨C, fun x ↦ by rw [ContinuousLinearMap.coe_restrictScalars']; exact hC 0 x⟩
+
+/-- The weight-crossing formula for a path of loops: moving the limits of the slope changes the
+index by the signed eigenvalue counts of the asymptotic operators of the ends. -/
+private theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum
+    (hSc : Continuous S) (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp))
+    (hSm : ∀ t v w, (⟪Sm t v, w⟫_ℂ).im + (⟪v, Sm t w⟫_ℂ).im = 0)
+    (hSp : ∀ t v w, (⟪Sp t v, w⟫_ℂ).im + (⟪v, Sp t w⟫_ℂ).im = 0)
+    {lam lam' : ℝ → ℝ} (hlam : Continuous lam) (hlam' : Continuous lam')
+    {cbot cbot' ctop ctop' : ℝ} (hlbot : Tendsto lam atBot (𝓝 cbot))
+    (hlbot' : Tendsto lam' atBot (𝓝 cbot')) (hltop : Tendsto lam atTop (𝓝 ctop))
+    (hltop' : Tendsto lam' atTop (𝓝 ctop'))
+    (hm : (I • CircleSobolev.loopOperator 1 Sm - cbot • ι).IsInvertible)
+    (hm' : (I • CircleSobolev.loopOperator 1 Sm - cbot' • ι).IsInvertible)
+    (hp : (I • CircleSobolev.loopOperator 1 Sp - ctop • ι).IsInvertible)
+    (hp' : (I • CircleSobolev.loopOperator 1 Sp - ctop' • ι).IsInvertible)
+    {AL AL' : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
+    (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s) - lam s • ι)
+    (hAL' : AL' =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s) - lam' s • ι) :
+    (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL').index =
+      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index +
+        (∑ᶠ c ∈ Ioo cbot cbot',
+            (finrank ℝ (I • CircleSobolev.loopOperator 1 Sm - c • ι).ker : ℤ) -
+          ∑ᶠ c ∈ Ioo cbot' cbot,
+            (finrank ℝ (I • CircleSobolev.loopOperator 1 Sm - c • ι).ker : ℤ)) +
+        (∑ᶠ c ∈ Ioo ctop' ctop,
+            (finrank ℝ (I • CircleSobolev.loopOperator 1 Sp - c • ι).ker : ℤ) -
+          ∑ᶠ c ∈ Ioo ctop ctop',
+            (finrank ℝ (I • CircleSobolev.loopOperator 1 Sp - c • ι).ker : ℤ)) :=
+  WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum
+    (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
+    (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sm hSm)
+    (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sp hSp) (exists_norm_sub_apply_le Sm Sp)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
+    (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
+    (forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le hSc hbot htop Sp) hlam hlam' hlbot
+    hlbot' hltop hltop' hm hm' hp hp' hAL hAL'
 
 /-- **The weighted index is constant within the spectral gaps.** In the setting of
 `index_familyDomainTrajectoryOperator_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub`,
@@ -209,26 +237,17 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_of_forall_isInvertible
     (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL').index =
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index := by
   -- No eigenvalue lies strictly between the limits at either end, in either order.
-  have hzero {B : CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F} {x y : ℝ}
-      (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
-      ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
-    finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ by
-      rw [LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
-        finrank_bot, Nat.cast_zero]
-  have hzero' {B : CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F} {x y : ℝ}
-      (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
-      ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
-    hzero fun c hc ↦ h c (uIcc_comm x y ▸ hc)
-  rw [WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum
-      (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
-      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sm hSm)
-      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sp hSp) (exists_norm_sub_apply_le Sm Sp)
-      (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
-      (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
-      (forall_exists_ae_norm_sub_apply_le hSc hbot htop) hlam hlam' hlbot hlbot' hltop hltop'
-      (hgapm cbot left_mem_uIcc) (hgapm cbot' right_mem_uIcc) (hgapp ctop left_mem_uIcc)
-      (hgapp ctop' right_mem_uIcc) hAL hAL',
-    hzero hgapm, hzero' hgapm, hzero' hgapp, hzero hgapp]
+  rw [index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum hSc hbot htop hSm hSp
+      hlam hlam' hlbot hlbot' hltop hltop' (hgapm cbot left_mem_uIcc) (hgapm cbot' right_mem_uIcc)
+      (hgapp ctop left_mem_uIcc) (hgapp ctop' right_mem_uIcc) hAL hAL',
+    ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (hgapm c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
+    ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (hgapm c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)).injective,
+    ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (hgapp c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)).injective,
+    ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (hgapp c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective]
   simp
 
 /-- **Decay weights at the ends lower the index by the degeneracies of the ends.** In the setting
@@ -270,9 +289,8 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_sub_finrank
           F →ₗ[ℝ] F) 1) := by
     rw [ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank h0 fun c hc hne ↦
         LinearMap.ker_eq_bot.2 (hgap c (Ioo_subset_Icc_self hc) hne).injective,
-      finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace,
-      show (fun r : ℝ ↦ S' r - (0 : ℝ) • J₀) = fun r : ℝ ↦ S' r from
-        funext fun r ↦ by rw [zero_smul, sub_zero]]
+      finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace, ← coe_sub_smul_const_I,
+      zero_smul ℝ K₀, sub_zero]
   have hinv {S' : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
       (hgap : ∀ c ∈ Icc (-ε) ε, c ≠ 0 →
         (I • CircleSobolev.loopOperator 1 S' - c • ι).IsInvertible) (c : ℝ) (hc : c = ε ∨ c = -ε) :
@@ -280,26 +298,21 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_sub_finrank
     rcases hc with rfl | rfl
     · exact hgap _ (right_mem_Icc.2 hle) hε.ne'
     · exact hgap _ (left_mem_Icc.2 hle) (neg_ne_zero.2 hε.ne')
-  rw [WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum
-      (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
-      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sm hSm)
-      (CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sp hSp) (exists_norm_sub_apply_le Sm Sp)
-      (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
-      (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
-      (forall_exists_ae_norm_sub_apply_le hSc hbot htop) hlam hlam' hlbot hlbot' hltop hltop'
-      (hinv hgapm ε (.inl rfl)) (hinv hgapm (-ε) (.inr rfl)) (hinv hgapp (-ε) (.inr rfl))
-      (hinv hgapp ε (.inl rfl)) hAL hAL',
+  rw [index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum hSc hbot htop hSm hSp
+      hlam hlam' hlbot hlbot' hltop hltop' (hinv hgapm ε (.inl rfl)) (hinv hgapm (-ε) (.inr rfl))
+      (hinv hgapp (-ε) (.inr rfl)) (hinv hgapp ε (.inl rfl)) hAL hAL',
     Ioo_eq_empty_of_le hle, finsum_mem_empty, finsum_mem_empty, hsum hgapm, hsum hgapp]
   ring
 
-/-- **At degenerate ends, a growth index at most `1` leaves a decay index below `1`.** In the
-setting of `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_sub_finrank`, if the
-growth realization has index at most `1` and at least one end is degenerate, then the decay
-realization has index less than `1`. So the quotient by the free translation of the cylinder, of
-expected dimension the index minus `1`, has negative expected dimension. This is the index count
-behind the absence of trajectories with strong exponential decay at their degenerate ends in this
-index window; the absence itself needs transversality, which is not part of this statement. -/
-theorem index_familyDomainTrajectoryOperator_sub_smul_lt_one (hSc : Continuous S)
+/-- **At a degenerate end, decay weights strictly lower the index.** In the setting of
+`index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_sub_finrank`, if at least one end
+is degenerate, then the decay realization has smaller index than the growth realization. So if the
+growth index is at most `1`, the quotient of the decay realization by the free translation of the
+cylinder, of expected dimension the index minus `1`, has negative expected dimension. This is the
+index count behind the absence of trajectories with strong exponential decay at their degenerate
+ends in this index window; the absence itself needs transversality, which is not part of this
+statement. -/
+theorem index_familyDomainTrajectoryOperator_sub_smul_lt_index (hSc : Continuous S)
     (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp))
     (hSm : ∀ t v w, (⟪Sm t v, w⟫_ℂ).im + (⟪v, Sm t w⟫_ℂ).im = 0)
     (hSp : ∀ t v w, (⟪Sp t v, w⟫_ℂ).im + (⟪v, Sp t w⟫_ℂ).im = 0) {ε : ℝ} (hε : 0 < ε)
@@ -311,11 +324,11 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_lt_one (hSc : Continuous S
     {AL AL' : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
     (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s) - lam s • ι)
     (hAL' : AL' =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s) - lam' s • ι)
-    (hr : (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index ≤ 1)
     (hdeg : End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ Sm r) 1 : F →L[ℝ] F) :
         F →ₗ[ℝ] F) 1 ∨
       End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ Sp r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) :
-    (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL').index < 1 := by
+    (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL').index <
+      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index := by
   rw [index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_sub_finrank hSc hbot htop hSm
     hSp hε hgapm hgapp hlam hlam' hlbot hltop hlbot' hltop' hAL hAL']
   -- A degenerate end has a nonzero fixed space.
