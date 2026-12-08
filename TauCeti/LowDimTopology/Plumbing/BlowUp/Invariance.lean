@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Plumbing.ChainComplex
 public import TauCeti.LowDimTopology.Plumbing.Cube.BlowUp
+import TauCeti.Data.Int.MulPred
 public import TauCeti.LowDimTopology.Plumbing.Filtration.Lift
 public import TauCeti.LowDimTopology.Plumbing.Weight.BlowUp
 
@@ -75,18 +76,6 @@ variable {V : Type u} [DecidableEq V] [Fintype V] (P : PlumbingGraph V) (v : V)
   (k : P.characteristicVectors) (m : ℤ)
 
 /-! ### Weight bounds -/
-
--- Convexity of `s ↦ s (s - 2 m - 1)` on the integers: between one of its two minima `m`, `m + 1`
--- and a point `b`, it is at most its value at `b`.
-private theorem mul_sub_le_mul_sub_of_between {a b s : ℤ} (ha : a = m ∨ a = m + 1)
-    (h₁ : min a b ≤ s) (h₂ : s ≤ max a b) :
-    s * (s - (2 * m + 1)) ≤ b * (b - (2 * m + 1)) := by
-  have hcases : s = b ∨ (s ≤ b ∧ 2 * m + 1 ≤ b + s) ∨ (b ≤ s ∧ b + s ≤ 2 * m + 1) := by
-    rcases ha with rfl | rfl <;> omega
-  rcases hcases with rfl | ⟨h3, h4⟩ | ⟨h3, h4⟩
-  · exact le_rfl
-  · nlinarith [mul_nonneg (sub_nonneg.mpr h3) (by linarith : (0 : ℤ) ≤ b + s - 2 * m - 1)]
-  · nlinarith [mul_nonneg (sub_nonneg.mpr h3) (by linarith : (0 : ℤ) ≤ 2 * m + 1 - b - s)]
 
 -- A cube of the blow-up all of whose vertices have exceptional multiplicity `m` or `m + 1` and lie
 -- over vertices of the cube `(x, I)` has weight at most `w(x, I) - m (m + 1) / 2`.
@@ -199,7 +188,7 @@ theorem blowUpHomotopy_single_mem_sublevelCubeChains (C : PlumbingCube (Option V
     simp
   rw [hsome] at hw
   have hbetween := cubeVertex_none_sub_some_between v (T := T) hj
-  have key := mul_sub_le_mul_sub_of_between m
+  have key := Int.mul_sub_le_mul_sub_of_between m
     (by simp only [cubeVertex_apply]; split_ifs <;> omega) hbetween.1 hbetween.2
   simp only [cubeVertex_apply, Function.update_of_ne (Option.some_ne_none v)] at hw hw' key ⊢
   linarith
@@ -368,7 +357,7 @@ theorem coe_blowUpVertexHomotopyEquiv_inv_f_apply (q : ℕ) (c : (P.latticeChain
 /-- The homotopy inverse of `TauCeti.PlumbingGraph.blowUpVertexHomotopyEquiv` is a right inverse on
 the nose: the section followed by the projection is the identity of the lattice complex of `P`. -/
 @[simp]
-theorem blowUpVertexHomotopyEquiv_inv_comp_hom :
+theorem blowUpVertexHomotopyEquiv_inv_hom_id :
     (P.blowUpVertexHomotopyEquiv v k m).inv ≫ (P.blowUpVertexHomotopyEquiv v k m).hom =
       𝟙 (P.latticeChainComplex k) := by
   rw [blowUpVertexHomotopyEquiv, latticeChainMap_comp]

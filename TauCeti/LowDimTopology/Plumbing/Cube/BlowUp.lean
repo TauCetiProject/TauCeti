@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Option
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.BigOperators.Intervals.ZModTwo
+import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Data.Finset.Option
 public import TauCeti.LowDimTopology.Plumbing.BlowUp
 public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
 public import TauCeti.LowDimTopology.Plumbing.Cube.Option
@@ -100,25 +102,6 @@ theorem dropNoneChain_single_of_none_mem {C : PlumbingCube (Option V)}
     dropNoneChain V (Finsupp.single C a) = 0 := by
   simp [dropNoneChain, dropNoneCube, h]
 
-omit [DecidableEq V] in
--- The projection of a cube given by its base point and directions.
-private theorem dropNone_mk (x : Option V → ℤ) (S : Finset (Option V)) :
-    dropNone ⟨x, S⟩ = ⟨fun w => x (some w), S.eraseNone⟩ :=
-  PlumbingCube.ext (funext fun _ => dropNone_base _ _) (dropNone_directions _)
-
--- Erasing an old direction commutes with forgetting `none`.
-private theorem eraseNone_erase_some (S : Finset (Option V)) (w : V) :
-    (S.erase (some w)).eraseNone = S.eraseNone.erase w := by
-  ext u
-  simp
-
--- Translating along an old direction commutes with forgetting `none`.
-private theorem comp_some_add_single_some (x : Option V → ℤ) (w : V) :
-    (fun u => (x + Pi.single (some w) 1 : Option V → ℤ) (some u)) =
-      (fun u => x (some u)) + Pi.single w 1 := by
-  funext u
-  simp [Pi.single_apply]
-
 /-- **The projection is a cubical chain map.** The two faces of a cube in the direction `none`
 have the same projection and cancel over `𝔽₂`; the faces in the other directions project to the
 faces of the projected cube. -/
@@ -146,7 +129,9 @@ theorem dropNoneChain_comp_cubicalBoundary :
     have hw : none ∉ J.erase (some w) := fun hn => h (Finset.mem_of_mem_erase hn)
     rw [Function.Embedding.some_apply, dropNoneChain_single_of_none_notMem hw,
       dropNoneChain_single_of_none_notMem hw, dropNone_mk, dropNone_mk, dropNone_mk,
-      eraseNone_erase_some, comp_some_add_single_some]
+      Finset.eraseNone_erase_some]
+    congr 2
+    exact PlumbingCube.ext (funext fun u => by simp [Pi.single_apply]) rfl
 
 /-- The projection preserves the dimension of cubes. -/
 theorem dimension_of_mem_support_dropNoneChain_single {C : PlumbingCube (Option V)}
@@ -238,26 +223,6 @@ private theorem blowUpVertexEquiv_add_single_self (v : V) (x : V → ℤ) (c : �
   | none => simp; ring
   | some u => simp [Pi.single_apply]
 
--- Erasing an old direction from a lifted direction set.
-private theorem insertNone_erase_some (S : Finset V) (w : V) :
-    (Finset.insertNone S).erase (some w) = Finset.insertNone (S.erase w) := by
-  ext (_ | u) <;> simp
-
--- Lifting the old directions of a direction set with `v` erased, and adding `none`.
-private theorem insertNone_erase_eraseNone (S : Finset (Option V)) (v : V) :
-    Finset.insertNone (S.eraseNone.erase v) = insert none (S.erase (some v)) := by
-  ext (_ | u) <;> simp
-
--- Erasing a lifted direction from a lifted direction set.
-private theorem map_some_erase_some (S : Finset V) (w : V) :
-    (S.map Function.Embedding.some).erase (some w) = (S.erase w).map Function.Embedding.some :=
-  (Finset.map_erase _ _ _).symm
-
--- Erasing the new direction from a lifted direction set.
-private theorem insertNone_erase_none (S : Finset V) :
-    (Finset.insertNone S).erase none = S.map Function.Embedding.some := by
-  ext (_ | u) <;> simp
-
 /-- **The section is a cubical chain map.** -/
 theorem blowUpSection_comp_cubicalBoundary (v : V) (c : ℤ) :
     blowUpSection v c ∘ₗ cubicalBoundary V = cubicalBoundary (Option V) ∘ₗ blowUpSection v c := by
@@ -267,10 +232,11 @@ theorem blowUpSection_comp_cubicalBoundary (v : V) (c : ℤ) :
     faceSum_eq_sum, map_sum, map_add, blowUpSection_single]
   set φ := blowUpVertexEquiv v (x, c)
   rw [Finset.sum_map]
-  simp only [Function.Embedding.some_apply, map_some_erase_some]
+  simp only [← Finset.map_erase]
+  simp only [Function.Embedding.some_apply]
   by_cases hv : v ∈ I
   · simp only [hv, ↓reduceIte, cubicalBoundary_single, one_smul, faceSum_eq_sum,
-      Finset.sum_insertNone, insertNone_erase_none, insertNone_erase_some]
+      Finset.sum_insertNone, Finset.insertNone_erase_none, Finset.insertNone_erase_some]
     rw [← Finset.add_sum_erase I _ hv, ← Finset.add_sum_erase I _ hv]
     conv_rhs => rw [add_add_add_comm, ZModModule.add_add_add_cancel, ← Finset.sum_add_distrib]
     congr 1
@@ -329,25 +295,6 @@ theorem dimension_of_mem_support_blowUpHomotopy_single (v : V) (c : ℤ)
     rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hj)]
     exact Finset.card_insert_of_notMem h
 
--- Translating along `none` does not change the points of the fibre over the same old point.
-private theorem update_add_single_none (y : Option V → ℤ) (j : ℤ) :
-    Function.update (y + Pi.single none 1) none j = Function.update y none j := by
-  funext a
-  cases a <;> simp
-
--- Moving up the fibre by one.
-private theorem update_none_add_single_none (y : Option V → ℤ) (j : ℤ) :
-    Function.update y none j + Pi.single none 1 = Function.update y none (j + 1) := by
-  funext a
-  cases a <;> simp
-
--- Translating along an old direction commutes with moving in the fibre.
-private theorem update_add_single_some (y : Option V → ℤ) (w : V) (j : ℤ) :
-    Function.update (y + Pi.single (some w) 1) none j =
-      Function.update y none j + Pi.single (some w) 1 := by
-  funext a
-  cases a <;> simp [Pi.single_apply]
-
 -- The section point over the projection of `y` is `y` moved to the section level in its fibre.
 private theorem blowUpVertexEquiv_comp_some (v : V) (y : Option V → ℤ) (c : ℤ) :
     blowUpVertexEquiv v (fun w => y (some w), c) = Function.update y none (y (some v) + c) := by
@@ -371,7 +318,7 @@ private theorem sum_faces_add_blowUpHomotopy_faces (v : V) (c : ℤ) {y : Option
   have hw : none ∉ J.erase (some w) := fun hn => h (Finset.mem_of_mem_erase hn)
   rw [blowUpHomotopy_single_of_none_notMem v c hw, blowUpHomotopy_single_of_none_notMem v c hw,
     Finset.erase_insert_of_ne (Option.some_ne_none w).symm, Finset.sum_add_distrib]
-  simp only [update_add_single_some]
+  simp only [Function.update_add_single_of_ne _ (Option.some_ne_none w)]
   simp only [Pi.add_apply, Pi.single_apply, Option.some_inj, reduceCtorEq, ite_false, add_zero]
   rw [add_add_add_comm, ZModModule.add_self, zero_add]
   by_cases hwv : w = v
@@ -418,7 +365,8 @@ theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V
       ← Finset.add_sum_erase _ _ h, Finset.sum_eq_zero fun a ha => ?_, add_zero]
     · rw [map_add, blowUpHomotopy_single_of_none_notMem v c (Finset.notMem_erase none J),
         blowUpHomotopy_single_of_none_notMem v c (Finset.notMem_erase none J)]
-      simp only [Pi.add_apply, Pi.single_eq_same, update_add_single_none, Finset.insert_erase h]
+      simp only [Pi.add_apply, Pi.single_eq_same, Function.update_add_single_self,
+        Finset.insert_erase h]
       simp only [Pi.single_apply, reduceCtorEq, ite_false, add_zero]
       rw [Finset.sum_Ico_min_max_add_sum_Ico_min_max_add_one_right (fun j => Finsupp.single
         (⟨Function.update y none j, J⟩ : PlumbingCube (Option V)) (1 : ZMod 2)),
@@ -429,7 +377,7 @@ theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V
   · rw [blowUpHomotopy_single_of_none_notMem v c h, map_sum, dropNoneChain_single_of_none_notMem h,
       blowUpSection_single, dropNone_mk]
     simp only [cubicalBoundary_single, one_smul, faceSum_eq_sum, Finset.sum_insert h,
-      Finset.erase_insert h, update_none_add_single_none]
+      Finset.erase_insert h, Function.update_add_single_eq_update_add]
     -- The two faces of the strip in the direction `none` telescope: what is left is the cube
     -- `(y, J)` itself and the cube at the section level.
     have hnone := Finset.sum_Ico_min_max_add_add_one (fun j => Finsupp.single
@@ -441,7 +389,7 @@ theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V
     rw [Finset.sum_add_distrib, hnone, add_assoc, sum_sum_faces_add_blowUpHomotopy_faces v c h,
       Finset.sum_ite_eq',
       blowUpVertexEquiv_comp_some, Finset.map_some_eraseNone, Finset.erase_eq_of_notMem h]
-    simp only [Finset.mem_eraseNone, insertNone_erase_eraseNone]
+    simp only [Finset.mem_eraseNone, Finset.insertNone_erase_eraseNone]
     abel
 
 end PlumbingCube
