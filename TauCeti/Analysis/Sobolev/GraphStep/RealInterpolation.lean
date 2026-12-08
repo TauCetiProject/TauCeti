@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Convolution.Oscillation
-import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
 import TauCeti.Analysis.Sobolev.GraphStep.Translation
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
