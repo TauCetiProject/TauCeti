@@ -162,7 +162,8 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
   have hFx : F (ψ (κ x)) = κ x :=
     calc F (ψ (κ x)) = κ (κ.symm (F (ψ (κ x)))) := (κ.right_inv hmem).symm
       _ = κ x := by
-        rw [show F (ψ (κ x)) = κ (φ^[k] (κ.symm (ψ (κ x)))) from rfl, ← hx]
+        simp only [F]
+        rw [← hx]
         exact congrArg κ hfix
   have hG' := hnd (κ x) (mem_image_of_mem κ hxK) (by rw [iterate_one]; exact hFx)
   rw [iterate_one] at hG'
