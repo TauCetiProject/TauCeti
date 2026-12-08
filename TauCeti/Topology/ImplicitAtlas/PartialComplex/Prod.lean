@@ -158,7 +158,8 @@ theorem deformationPairProd_smul (g₁ : (a : B.toLeft) → Γ₁ a) (g₂ : (b 
     deformationSpaceProdHomeomorph_deformationAction, Homeomorph.apply_symm_apply,
     deformationSpace_smul_def, deformationSpace_smul_def]
 
-/-- The deformation pair functor is `TopPair.ofSubsetActionFunctor`, which is how
+/-- The deformation pair functor is `TopPair.ofSubsetActionFunctor`
+(`TauCeti.ImplicitAtlas.Core.deformationPairFunctor_def`), which is how
 `TopPair.invariantShufflePair` takes its factors, so the limit of the invariant chains of a
 deformation pair also exists in that form. -/
 private theorem hasLimit_diagonalChainAction_ofSubsetActionFunctor {C : Type*} [Category* C]
@@ -167,8 +168,9 @@ private theorem hasLimit_diagonalChainAction_ofSubsetActionFunctor {C : Type*} [
     [HasLimit (TopPair.diagonalChainAction L (𝒜₁.deformationPairFunctor I' h K))] :
     HasLimit (TopPair.diagonalChainAction L (TopPair.ofSubsetActionFunctor
       (TopCat.of (𝒜₁.deformationSpace I' h)) _ (𝒜₁.deformationSupport I' h K)ᶜ
-      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) :=
-  ‹_›
+      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) := by
+  rw [← deformationPairFunctor_def]
+  infer_instance
 
 section Shuffle
 

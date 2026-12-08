@@ -33,7 +33,8 @@ and on a coefficient object `L`, and let `φ₁ : G →* G₁` and `φ₂ : G �
 of the shuffle map, the coefficient map of `c` and the chain map of `m`. If `c` and `m` are
 equivariant for `g ↦ (φ₁ g, φ₂ g)`, so is this composite
 (`TopPair.shufflePairMap_diagonalChainAction_map`). An invariant chain is invariant under the image
-of `G` (`TopPair.limit_π_comp_eqToHom_comp_diagonalChainAction`), so the composite induces the
+of `G` (`TopPair.limit_π_comp_eqToHom_comp_diagonalChainAction`), so the composite is invariant on
+invariant chains (`TopPair.limit_π_tensor_shufflePairMap_comp_diagonalChainAction`) and induces the
 **shuffle product of invariant chains** (`TopPair.invariantShufflePair`)
 
 `C(X₁, S₁; L₁)^(G₁) ⊗ C(X₂, S₂; L₂)^(G₂) ⟶ C(P; L)^G`,
@@ -57,6 +58,8 @@ pairs of the factors (`TauCeti.Topology.ImplicitAtlas.PartialComplex.Prod`).
 ## Main results
 
 * `TopPair.shufflePairMap_diagonalChainAction_map`: equivariance of `TopPair.shufflePairMap`.
+* `TopPair.limit_π_tensor_shufflePairMap_comp_diagonalChainAction`: on invariant chains,
+  `TopPair.shufflePairMap` lands in the invariant chains.
 * `TopPair.invariantShufflePair_π`: the characterization of the shuffle product of invariant
   chains.
 
@@ -97,23 +100,37 @@ private lemma mapsTo_smul_tensorHom_smul_preimage_union (g₁ : G₁) (g₂ : G�
       (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' S₁ ∪ CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' S₂) :=
   TopCat.mapsTo_tensorHom_preimage_union _ _ (hS₁ g₁) (hS₂ g₂)
 
+-- The tensor product `⊗ₘ` of chain maps is `HomologicalComplex.mapBifunctorMap` only after
+-- unfolding the instance, so `rw` cannot use `HomologicalComplex.mapBifunctorMap_comp` directly.
+omit [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
+  [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)] in
+/-- The tensor product of chain maps is compatible with composition in both variables. -/
+@[reassoc]
+private lemma chainComplex_tensorHom_comp_tensorHom {K₁ K₁' K₁'' K₂ K₂' K₂'' : ChainComplex C ℕ}
+    (f₁ : K₁ ⟶ K₁') (g₁ : K₁' ⟶ K₁'') (f₂ : K₂ ⟶ K₂') (g₂ : K₂' ⟶ K₂'') :
+    (f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂) = (f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂) :=
+  (HomologicalComplex.mapBifunctorMap_comp _ _ _ _ _ _).symm
+
 variable (L₁ : SingleObj G₁ ⥤ C) (L₂ : SingleObj G₂ ⥤ C)
 
 /-- **The shuffle map is equivariant.** The shuffle map of the product of the pairs `(X₁, S₁)` and
 `(X₂, S₂)` intertwines the actions of `g₁` and `g₂` on the relative chains with coefficients in
 `L₁` and `L₂`, each its action on coefficients followed by the map of pairs `gᵢ • ·`, with the
 action of `(g₁, g₂)` on the relative chains of the product with coefficients in `L₁ ⊗ L₂`. -/
+@[reassoc]
 private theorem shufflePair_diagonalChainAction_map (g₁ : G₁) (g₂ : G₂) :
     ((((SSetPair.chainComplexFunctor C).map
           (L₁.map (X := SingleObj.star G₁) (Y := SingleObj.star G₁) g₁)).app
           (toSSetPair.obj (ofSubset S₁)) ≫
-        singularChainComplexMap ((ofSubsetActionFunctor X₁ G₁ S₁ hS₁).map
-          (X := SingleObj.star G₁) (Y := SingleObj.star G₁) g₁) (L₁.obj (SingleObj.star G₁))) ⊗ₘ
+        singularChainComplexMap (ofSubsetMap
+          (TopCat.ofHom ⟨(g₁ • · : X₁ → X₁), continuous_const_smul g₁⟩) (hS₁ g₁))
+          (L₁.obj (SingleObj.star G₁))) ⊗ₘ
       (((SSetPair.chainComplexFunctor C).map
           (L₂.map (X := SingleObj.star G₂) (Y := SingleObj.star G₂) g₂)).app
           (toSSetPair.obj (ofSubset S₂)) ≫
-        singularChainComplexMap ((ofSubsetActionFunctor X₂ G₂ S₂ hS₂).map
-          (X := SingleObj.star G₂) (Y := SingleObj.star G₂) g₂) (L₂.obj (SingleObj.star G₂)))) ≫
+        singularChainComplexMap (ofSubsetMap
+          (TopCat.ofHom ⟨(g₂ • · : X₂ → X₂), continuous_const_smul g₂⟩) (hS₂ g₂))
+          (L₂.obj (SingleObj.star G₂)))) ≫
       TopCat.shufflePair X₁ X₂ S₁ S₂ (L₁.obj (SingleObj.star G₁)) (L₂.obj (SingleObj.star G₂)) =
     TopCat.shufflePair X₁ X₂ S₁ S₂ (L₁.obj (SingleObj.star G₁)) (L₂.obj (SingleObj.star G₂)) ≫
       ((SSetPair.chainComplexFunctor C).map
@@ -124,17 +141,11 @@ private theorem shufflePair_diagonalChainAction_map (g₁ : G₁) (g₂ : G₂) 
       singularChainComplexMap (ofSubsetMap _
         (mapsTo_smul_tensorHom_smul_preimage_union hS₁ hS₂ g₁ g₂))
         (L₁.obj (SingleObj.star G₁) ⊗ L₂.obj (SingleObj.star G₂)) := by
-  -- The tensor product of chain maps is `mapBifunctorMap`, which splits the two composites into
-  -- the coefficient maps followed by the maps of pairs. The maps of pairs pass through the shuffle
-  -- map by its naturality in pairs, and then the coefficient maps by its naturality in
-  -- coefficients.
-  refine (congrArg (· ≫ _) (HomologicalComplex.mapBifunctorMap_comp _ _ _ _ _ _)).trans
-    ((Category.assoc _ _ _).trans ?_)
-  refine (congrArg (_ ≫ ·) (TopCat.shufflePair_naturality X₁ X₂ S₁ S₂ _ _
-    (TopCat.ofHom ⟨(g₁ • · : X₁ → X₁), continuous_const_smul g₁⟩) (hS₁ g₁)
-    (TopCat.ofHom ⟨(g₂ • · : X₂ → X₂), continuous_const_smul g₂⟩) (hS₂ g₂))).trans ?_
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
-    (TopCat.shufflePair_coefficient_naturality X₁ X₂ S₁ S₂ _ _ _ _)).trans (Category.assoc _ _ _))
+  -- The tensor product splits the two composites into the coefficient maps followed by the maps
+  -- of pairs. The maps of pairs pass through the shuffle map by its naturality in pairs, and then
+  -- the coefficient maps by its naturality in coefficients.
+  rw [← chainComplex_tensorHom_comp_tensorHom_assoc, TopCat.shufflePair_naturality,
+    reassoc_of% TopCat.shufflePair_coefficient_naturality]
 
 section Map
 
@@ -179,7 +190,7 @@ on a coefficient object `L`, and let `φ₁ : G →* G₁` and `φ₂ : G →* G
 `c : L₁ ⊗ L₂ ⟶ L` and the map of pairs `m : (X₁ × X₂, S₁ × X₂ ∪ X₁ × S₂) ⟶ P` intertwine the
 actions of `(φ₁ g, φ₂ g)` with that of `g`, then so does `TopPair.shufflePairMap S₁ S₂ c m`, for
 the actions on relative chains by the coefficient map of the action on coefficients followed by
-the chain map of the action on the pair. -/
+the chain map of the action on the pair (on `(Xᵢ, Sᵢ)`, the map of pairs `φᵢ g • ·`). -/
 @[reassoc]
 theorem shufflePairMap_diagonalChainAction_map
     (c : L₁.obj (SingleObj.star G₁) ⊗ L₂.obj (SingleObj.star G₂) ⟶ L.obj (SingleObj.star G))
@@ -194,14 +205,14 @@ theorem shufflePairMap_diagonalChainAction_map
     ((((SSetPair.chainComplexFunctor C).map
           (L₁.map (X := SingleObj.star G₁) (Y := SingleObj.star G₁) (φ₁ g))).app
           (toSSetPair.obj (ofSubset S₁)) ≫
-        singularChainComplexMap ((ofSubsetActionFunctor X₁ G₁ S₁ hS₁).map
-          (X := SingleObj.star G₁) (Y := SingleObj.star G₁) (φ₁ g))
+        singularChainComplexMap (ofSubsetMap
+          (TopCat.ofHom ⟨(φ₁ g • · : X₁ → X₁), continuous_const_smul (φ₁ g)⟩) (hS₁ (φ₁ g)))
           (L₁.obj (SingleObj.star G₁))) ⊗ₘ
       (((SSetPair.chainComplexFunctor C).map
           (L₂.map (X := SingleObj.star G₂) (Y := SingleObj.star G₂) (φ₂ g))).app
           (toSSetPair.obj (ofSubset S₂)) ≫
-        singularChainComplexMap ((ofSubsetActionFunctor X₂ G₂ S₂ hS₂).map
-          (X := SingleObj.star G₂) (Y := SingleObj.star G₂) (φ₂ g))
+        singularChainComplexMap (ofSubsetMap
+          (TopCat.ofHom ⟨(φ₂ g • · : X₂ → X₂), continuous_const_smul (φ₂ g)⟩) (hS₂ (φ₂ g)))
           (L₂.obj (SingleObj.star G₂)))) ≫ shufflePairMap S₁ S₂ c m =
     shufflePairMap S₁ S₂ c m ≫
       ((SSetPair.chainComplexFunctor C).map
@@ -209,14 +220,9 @@ theorem shufflePairMap_diagonalChainAction_map
         (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
       singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
         (L.obj (SingleObj.star G)) := by
-  rw [shufflePairMap_def]
-  refine ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _)
-    (shufflePair_diagonalChainAction_map hS₁ hS₂ L₁ L₂ (φ₁ g) (φ₂ g)))).trans ?_
-  refine (Category.assoc _ _ _).trans (Eq.trans (congrArg (_ ≫ ·) ?_) (Category.assoc _ _ _).symm)
-  -- The remaining square is the interchange law of the relative chain bifunctor, together with
-  -- the equivariance of `c` and of `m`. The chain complexes of the pairs appear both as values of
-  -- the bifunctor and as relative chain complexes, which agree only up to unfolding, so the
-  -- composites are reassociated by hand.
+  rw [shufflePairMap_def, shufflePair_diagonalChainAction_map_assoc]
+  -- The rest is the naturality of the coefficient maps of `c` and of `L.map g` in maps of pairs,
+  -- together with the equivariance of `c` and of `m`.
   have hc' := congrArg (fun f ↦ ((SSetPair.chainComplexFunctor C).map f).app
     (toSSetPair.obj (ofSubset (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' S₁ ∪
       CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' S₂)))) (hc g)
@@ -232,21 +238,50 @@ theorem shufflePairMap_diagonalChainAction_map
       -- underlying space is `X₁ ⊗ X₂` only up to unfolding.
       exact (congrArg (ConcreteCategory.hom (Hom.fst m)) (TopCat.tensor_apply _ _ p)).trans
         (hm g p.1 p.2))
-  have hm' := (singularChainComplexMap_comp _ _ _).symm.trans
-    ((congrArg (fun f ↦ singularChainComplexMap f (L.obj (SingleObj.star G))) hmg).trans
-      (singularChainComplexMap_comp _ _ _))
+  have hm' := congrArg (fun f ↦ ((SSetPair.chainComplexFunctor C).obj
+    (L.obj (SingleObj.star G))).map (toSSetPair.map f)) hmg
+  simp only [Functor.map_comp] at hm'
   have hnat₁ := ((SSetPair.chainComplexFunctor C).map c).naturality (toSSetPair.map (ofSubsetMap _
     (mapsTo_smul_tensorHom_smul_preimage_union hS₁ hS₂ (φ₁ g) (φ₂ g))))
   have hnat₂ := ((SSetPair.chainComplexFunctor C).map
     (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).naturality (toSSetPair.map m)
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  exact (Category.assoc _ _ _).trans <| (whisker_eq _ ((Category.assoc _ _ _).symm.trans
-    ((eq_whisker hnat₁ _).trans (Category.assoc _ _ _)))).trans <|
-    (Category.assoc _ _ _).symm.trans <| (eq_whisker hc' _).trans <|
-    (Category.assoc _ _ _).trans <| whisker_eq _ <| (whisker_eq _ hm').trans <|
-    (Category.assoc _ _ _).symm.trans <| (eq_whisker hnat₂.symm _).trans (Category.assoc _ _ _)
+  simp only [Category.assoc]
+  rw [reassoc_of% hnat₁, reassoc_of% hc', hm', ← reassoc_of% hnat₂]
 
 end Equivariance
+
+section OfSubsetAction
+
+omit [MonoidalCategory C] [MonoidalPreadditive C]
+  [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
+  [∀ (T : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight T)]
+
+/-- The relative chains on which `G₁` acts diagonally through `TopPair.ofSubsetActionFunctor` are
+the relative chains `C(X₁, S₁; L₁)` of the pair `(X₁, S₁)`. -/
+lemma diagonalChainAction_ofSubsetActionFunctor_obj (Y : SingleObj G₁) :
+    (diagonalChainAction L₁ (ofSubsetActionFunctor X₁ G₁ S₁ hS₁)).obj Y =
+      (ofSubset S₁).singularChainComplex (L₁.obj Y) :=
+  diagonalChainAction_obj_eq L₁ Y
+
+/-- `TopPair.limit_π_comp_eqToHom_comp_diagonalChainAction` for the action on `(X₁, S₁)`, read in
+the relative chains of `(X₁, S₁)`, where `g` acts by the map of pairs `g • ·`. -/
+private lemma limit_π_comp_eqToHom_comp_ofSubsetMap
+    [HasLimit (diagonalChainAction L₁ (ofSubsetActionFunctor X₁ G₁ S₁ hS₁))] (g : G₁) :
+    (limit.π (diagonalChainAction L₁ (ofSubsetActionFunctor X₁ G₁ S₁ hS₁)) (SingleObj.star G₁) ≫
+        eqToHom (diagonalChainAction_ofSubsetActionFunctor_obj hS₁ L₁ (SingleObj.star G₁))) ≫
+      (((SSetPair.chainComplexFunctor C).map
+          (L₁.map (X := SingleObj.star G₁) (Y := SingleObj.star G₁) g)).app
+          (toSSetPair.obj (ofSubset S₁)) ≫
+        singularChainComplexMap (ofSubsetMap
+          (TopCat.ofHom ⟨(g • · : X₁ → X₁), continuous_const_smul g⟩) (hS₁ g))
+          (L₁.obj (SingleObj.star G₁))) =
+    limit.π (diagonalChainAction L₁ (ofSubsetActionFunctor X₁ G₁ S₁ hS₁)) (SingleObj.star G₁) ≫
+      eqToHom (diagonalChainAction_ofSubsetActionFunctor_obj hS₁ L₁ (SingleObj.star G₁)) :=
+  -- The values and maps of `ofSubsetActionFunctor` are `ofSubset S₁` and the maps of pairs
+  -- `g • ·` by definition (`ofSubsetActionFunctor_obj`, `ofSubsetActionFunctor_map`).
+  (Category.assoc _ _ _).trans (limit_π_comp_eqToHom_comp_diagonalChainAction L₁ g)
+
+end OfSubsetAction
 
 section Invariants
 
@@ -264,12 +299,41 @@ variable {L₁ L₂} (L : SingleObj G ⥤ C) (P : SingleObj G ⥤ TopPair.{w}) {
   [HasLimit (diagonalChainAction L₂ (ofSubsetActionFunctor X₂ G₂ S₂ hS₂))]
   [HasLimit (diagonalChainAction L P)]
 
+omit [HasLimit (diagonalChainAction L P)] in
+include hc hm in
+/-- **The shuffle map of invariant chains is invariant**: read in the relative chain complexes, the
+tensor product of the inclusions of the `G₁`- and `G₂`-invariant chains followed by
+`TopPair.shufflePairMap S₁ S₂ c m` is fixed by the action of every `g : G`, by the coefficient map
+of its action on `L` followed by the chain map of its action on `P`. -/
+@[reassoc]
+theorem limit_π_tensor_shufflePairMap_comp_diagonalChainAction (g : G) :
+    ((limit.π _ (SingleObj.star G₁) ≫ eqToHom
+          (diagonalChainAction_ofSubsetActionFunctor_obj hS₁ L₁ (SingleObj.star G₁))) ⊗ₘ
+        (limit.π _ (SingleObj.star G₂) ≫ eqToHom
+          (diagonalChainAction_ofSubsetActionFunctor_obj hS₂ L₂ (SingleObj.star G₂)))) ≫
+        shufflePairMap S₁ S₂ c m ≫
+        ((SSetPair.chainComplexFunctor C).map
+            (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
+          (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
+        singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
+          (L.obj (SingleObj.star G)) =
+      ((limit.π _ (SingleObj.star G₁) ≫ eqToHom
+          (diagonalChainAction_ofSubsetActionFunctor_obj hS₁ L₁ (SingleObj.star G₁))) ⊗ₘ
+        (limit.π _ (SingleObj.star G₂) ≫ eqToHom
+          (diagonalChainAction_ofSubsetActionFunctor_obj hS₂ L₂ (SingleObj.star G₂)))) ≫
+        shufflePairMap S₁ S₂ c m := by
+  -- The action of `g` passes through `TopPair.shufflePairMap S₁ S₂ c m` to the actions of `φ₁ g`
+  -- and `φ₂ g`, which the inclusions of the invariant chains absorb.
+  rw [← shufflePairMap_diagonalChainAction_map hS₁ hS₂ L P φ₁ φ₂ c hc m hm g, ← Category.assoc,
+    chainComplex_tensorHom_comp_tensorHom, limit_π_comp_eqToHom_comp_ofSubsetMap,
+    limit_π_comp_eqToHom_comp_ofSubsetMap]
+
 include hc hm in
 /-- **The shuffle product of invariant chains**,
 `C(X₁, S₁; L₁)^(G₁) ⊗ C(X₂, S₂; L₂)^(G₂) ⟶ C(P; L)^G`: the composite of the inclusions of the
 invariant chains with `TopPair.shufflePairMap S₁ S₂ c m`, which lands in the `G`-invariant chains
 because `c` and `m` are equivariant for `g ↦ (φ₁ g, φ₂ g)`
-(`TopPair.shufflePairMap_diagonalChainAction_map`). -/
+(`TopPair.limit_π_tensor_shufflePairMap_comp_diagonalChainAction`). -/
 def invariantShufflePair :
     limit (diagonalChainAction L₁ (ofSubsetActionFunctor X₁ G₁ S₁ hS₁)) ⊗
         limit (diagonalChainAction L₂ (ofSubsetActionFunctor X₂ G₂ S₂ hS₂)) ⟶
@@ -277,41 +341,17 @@ def invariantShufflePair :
   limit.lift _
     { pt := _
       π :=
-        { app _ := ((limit.π _ (SingleObj.star G₁) ≫ eqToHom (diagonalChainAction_obj_eq L₁
-              (P := ofSubsetActionFunctor X₁ G₁ S₁ hS₁) (SingleObj.star G₁))) ⊗ₘ
-            (limit.π _ (SingleObj.star G₂) ≫ eqToHom (diagonalChainAction_obj_eq L₂
-              (P := ofSubsetActionFunctor X₂ G₂ S₂ hS₂) (SingleObj.star G₂)))) ≫
+        { app _ := ((limit.π _ (SingleObj.star G₁) ≫ eqToHom
+              (diagonalChainAction_ofSubsetActionFunctor_obj hS₁ L₁ (SingleObj.star G₁))) ⊗ₘ
+            (limit.π _ (SingleObj.star G₂) ≫ eqToHom
+              (diagonalChainAction_ofSubsetActionFunctor_obj hS₂ L₂ (SingleObj.star G₂)))) ≫
             shufflePairMap S₁ S₂ c m ≫
             eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm
           naturality _ _ g := by
-            -- The inclusions of the invariant chains absorb the actions of `φ₁ g` and `φ₂ g`, which
-            -- pass through `shufflePairMap S₁ S₂ c m` to the action of `g`.
-            have hT := (HomologicalComplex.mapBifunctorMap_comp _ _
-              (limit.π _ (SingleObj.star G₁) ≫ eqToHom (diagonalChainAction_obj_eq L₁
-                (P := ofSubsetActionFunctor X₁ G₁ S₁ hS₁) (SingleObj.star G₁))) _
-              (limit.π _ (SingleObj.star G₂) ≫ eqToHom (diagonalChainAction_obj_eq L₂
-                (P := ofSubsetActionFunctor X₂ G₂ S₂ hS₂) (SingleObj.star G₂))) _).symm.trans
-              (congrArg₂ (· ⊗ₘ ·)
-                ((Category.assoc _ _ _).trans (limit_π_comp_eqToHom_comp_diagonalChainAction L₁
-                  (P := ofSubsetActionFunctor X₁ G₁ S₁ hS₁) (φ₁ g)))
-                ((Category.assoc _ _ _).trans (limit_π_comp_eqToHom_comp_diagonalChainAction L₂
-                  (P := ofSubsetActionFunctor X₂ G₂ S₂ hS₂) (φ₂ g))))
-            have hD : eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm ≫
-                (diagonalChainAction L P).map (X := SingleObj.star G) (Y := SingleObj.star G) g =
-                (((SSetPair.chainComplexFunctor C).map
-                    (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
-                  (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
-                  singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
-                    (L.obj (SingleObj.star G))) ≫
-                eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm := by
-              rw [(comp_eqToHom_iff _ _ _).1 (diagonalChainAction_map_comp_eqToHom L (P := P) g)]
-              simp
-            refine (Category.id_comp _).trans (Eq.symm ?_)
-            exact (Category.assoc _ _ _).trans <| (whisker_eq _ <| (Category.assoc _ _ _).trans <|
-              (whisker_eq _ hD).trans <| (Category.assoc _ _ _).symm.trans <|
-              (eq_whisker (shufflePairMap_diagonalChainAction_map hS₁ hS₂ L P φ₁ φ₂ c hc m hm
-                g).symm _).trans (Category.assoc _ _ _)).trans <|
-              (Category.assoc _ _ _).symm.trans (eq_whisker hT _) } }
+            simp only [Functor.const_obj_map, Category.assoc]
+            rw [eqToHom_comp_diagonalChainAction_map,
+              limit_π_tensor_shufflePairMap_comp_diagonalChainAction_assoc hS₁ hS₂ L P hc hm]
+            exact Category.id_comp _ } }
 
 /-- **The shuffle product of invariant chains is the shuffle map on the invariant chains**: read
 in the relative chain complexes, the inclusion of the `G`-invariant chains after
@@ -321,15 +361,14 @@ in the relative chain complexes, the inclusion of the `G`-invariant chains after
 theorem invariantShufflePair_π :
     invariantShufflePair hS₁ hS₂ L P hc hm ≫ limit.π (diagonalChainAction L P) (SingleObj.star G) ≫
         eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) =
-      ((limit.π _ (SingleObj.star G₁) ≫ eqToHom (diagonalChainAction_obj_eq L₁
-          (P := ofSubsetActionFunctor X₁ G₁ S₁ hS₁) (SingleObj.star G₁))) ⊗ₘ
-        (limit.π _ (SingleObj.star G₂) ≫ eqToHom (diagonalChainAction_obj_eq L₂
-          (P := ofSubsetActionFunctor X₂ G₂ S₂ hS₂) (SingleObj.star G₂)))) ≫
+      ((limit.π _ (SingleObj.star G₁) ≫ eqToHom
+          (diagonalChainAction_ofSubsetActionFunctor_obj hS₁ L₁ (SingleObj.star G₁))) ⊗ₘ
+        (limit.π _ (SingleObj.star G₂) ≫ eqToHom
+          (diagonalChainAction_ofSubsetActionFunctor_obj hS₂ L₂ (SingleObj.star G₂)))) ≫
         shufflePairMap S₁ S₂ c m := by
-  rw [invariantShufflePair, limit.lift_π_assoc]
   -- The `eqToHom` back to the limit diagram and the `eqToHom` out of it cancel.
-  exact (Category.assoc _ _ _).trans (whisker_eq _ ((Category.assoc _ _ _).trans
-    ((whisker_eq _ ((eqToHom_trans _ _).trans (eqToHom_refl _ _))).trans (Category.comp_id _))))
+  rw [invariantShufflePair, limit.lift_π_assoc]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
 
 end Invariants
 

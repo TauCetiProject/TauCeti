@@ -52,6 +52,7 @@ line of a representation, `n` is the sign of a determinant.
 * `TopPair.diagonalChainAction_map_comp_eqToHom`: on the underlying relative chain complex, an
   element acts by the coefficient map of its action on coefficients followed by the chain map of
   its action on the pair.
+* `TopPair.eqToHom_comp_diagonalChainAction_map`: the same, read back in the values of the action.
 * `TopPair.limit_π_comp_eqToHom_comp_diagonalChainAction`: invariant chains are fixed by that
   action.
 
@@ -167,6 +168,16 @@ lemma diagonalChainAction_obj_eq (Y : SingleObj G) :
     (diagonalChainAction L P).obj Y = (P.obj Y).singularChainComplex (L.obj Y) :=
   singularChainComplexFunctor_obj_obj _ _
 
+/-- `TopPair.diagonalChainAction_map`, with the values of the action and of the bifunctor identified
+by `eqToHom`, so that the composites on both sides are taken in the same objects. -/
+lemma diagonalChainAction_map_eq_eqToHom {Y Y' : SingleObj G} (g : Y ⟶ Y') :
+    (diagonalChainAction L P).map g = eqToHom (diagonalChainAction_obj L P Y) ≫
+      (((singularChainComplexFunctor C).map (L.map g)).app (P.obj Y) ≫
+        ((singularChainComplexFunctor C).obj (L.obj Y')).map (P.map g)) ≫
+          eqToHom (diagonalChainAction_obj L P Y').symm :=
+  (conj_eqToHom_iff_heq _ _ _ (diagonalChainAction_obj L P Y')).2
+    (heq_of_eq (diagonalChainAction_map L P g))
+
 /-- **The diagonal action, read in the relative chain complex**: an element `g` acts on the
 relative singular chains `C(P; L)` by the coefficient map of its action on `L`, followed by the
 chain map of its action on the pair. -/
@@ -180,20 +191,25 @@ lemma diagonalChainAction_map_comp_eqToHom (g : G) :
           (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
         singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
           (L.obj (SingleObj.star G)) := by
-  have h : ((singularChainComplexFunctor C).map
-        (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app (P.obj (SingleObj.star G)) ≫
-        eqToHom (singularChainComplexFunctor_obj_obj _ _) =
-      eqToHom (singularChainComplexFunctor_obj_obj _ _) ≫ ((SSetPair.chainComplexFunctor C).map
-        (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
-          (toSSetPair.obj (P.obj (SingleObj.star G))) := by
-    simp [singularChainComplexFunctor_map_app]
-  -- The action on coefficients and the action on the pair pass the comparison `eqToHom`s one at a
-  -- time; the composites are reassociated by hand, as the relative chain complexes appear both as
-  -- values of the bifunctor and in their unfolded form.
-  rw [diagonalChainAction_map]
-  exact (Category.assoc _ _ _).trans ((whisker_eq _
-    (singularChainComplexFunctor_obj_map_comp_eqToHom _ _)).trans
-      ((Category.assoc _ _ _).symm.trans ((eq_whisker h _).trans (Category.assoc _ _ _))))
+  rw [diagonalChainAction_map_eq_eqToHom]
+  simp [singularChainComplexFunctor_obj_map]
+
+/-- `TopPair.diagonalChainAction_map_comp_eqToHom`, read back in the values of the action: the
+action of `g` after the identification of the relative chain complex with the value of the action
+is the coefficient map of `g` followed by the chain map of `g` on the pair, then that
+identification. -/
+@[reassoc]
+lemma eqToHom_comp_diagonalChainAction_map (g : G) :
+    eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm ≫
+        (diagonalChainAction L P).map (X := SingleObj.star G) (Y := SingleObj.star G) g =
+      ((SSetPair.chainComplexFunctor C).map
+            (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
+          (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
+        singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
+          (L.obj (SingleObj.star G)) ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm := by
+  rw [(comp_eqToHom_iff _ _ _).1 (diagonalChainAction_map_comp_eqToHom L (P := P) g)]
+  simp
 
 /-- An invariant chain, read in the relative chain complex, is fixed by the action of every
 element: the inclusion of the invariant chains followed by the coefficient map of `g` and the
