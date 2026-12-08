@@ -53,71 +53,41 @@ variable {C : Type u} [Category.{v} C] [IsCofilteredOrEmpty C] {D : Type*} [Cate
 
 section StageLimits
 
-section Restriction
-
-variable (F : C ⥤ D) {s t : Set (Arrow C)} (h : s ⊆ t)
-  [HasLimit (s.cofilteredArrowClosureι ⋙ F)] [HasLimit (t.cofilteredArrowClosureι ⋙ F)]
-
-/-- The restriction of compatible families of `F` from the subcategory spanned by the closure of
-`t` to the subcategory spanned by the closure of `s ⊆ t`. -/
-noncomputable def stageRestriction :
-    limit (t.cofilteredArrowClosureι ⋙ F) ⟶ limit (s.cofilteredArrowClosureι ⋙ F) :=
-  limit.lift _
-    { pt := limit (t.cofilteredArrowClosureι ⋙ F)
-      π :=
-        { app X := limit.π _ ((Set.cofilteredArrowClosureιOfLE h).obj X)
-          naturality _ _ f := (Category.id_comp _).trans
-            (limit.w (t.cofilteredArrowClosureι ⋙ F)
-              ((Set.cofilteredArrowClosureιOfLE h).map f)).symm } }
-
-/-- The restriction keeps the coordinate at every object of the smaller subcategory. -/
-@[reassoc (attr := simp)]
-theorem stageRestriction_π (X : s.CofilteredArrowClosureCat) :
-    stageRestriction F h ≫ limit.π (s.cofilteredArrowClosureι ⋙ F) X =
-      limit.π (t.cofilteredArrowClosureι ⋙ F) ((Set.cofilteredArrowClosureιOfLE h).obj X) :=
-  limit.lift_π _ _
-
-/-- The restriction from the subcategory spanned by the closure of `s` to itself is the
-identity. -/
-@[simp]
-theorem stageRestriction_refl : stageRestriction F (subset_refl s) = 𝟙 _ :=
-  limit.hom_ext fun X ↦ by simp
-
-/-- Restrictions compose. -/
-@[reassoc (attr := simp)]
-theorem stageRestriction_comp {r : Set (Arrow C)} (h' : r ⊆ s)
-    [HasLimit (r.cofilteredArrowClosureι ⋙ F)] :
-    stageRestriction F h ≫ stageRestriction F h' = stageRestriction F (h'.trans h) :=
-  limit.hom_ext fun X ↦ by
-    rw [Category.assoc, stageRestriction_π, stageRestriction_π, stageRestriction_π]
-
-/-- The restriction from the limit of `F` over `C` to the subcategory spanned by the closure of
-`t`, followed by the restriction to `s ⊆ t`, is the restriction to `s`. -/
-@[reassoc (attr := simp)]
-theorem limit_pre_comp_stageRestriction [HasLimit F] :
-    limit.pre F t.cofilteredArrowClosureι ≫ stageRestriction F h =
-      limit.pre F s.cofilteredArrowClosureι :=
-  limit.hom_ext fun X ↦ by
-    rw [Category.assoc, stageRestriction_π, limit.pre_π, limit.pre_π]
-
-end Restriction
+/-- Restricting `F` from the subcategory spanned by the closure of `t` to the one spanned by the
+closure of `s ⊆ t` is restricting it to the latter directly, so it has a limit whenever the
+latter does. -/
+instance hasLimit_cofilteredArrowClosureιOfLE_comp {s t : Set (Arrow C)} (h : s ⊆ t) (F : C ⥤ D)
+    [HasLimit (s.cofilteredArrowClosureι ⋙ F)] :
+    HasLimit (Set.cofilteredArrowClosureιOfLE h ⋙ t.cofilteredArrowClosureι ⋙ F) :=
+  ‹HasLimit (s.cofilteredArrowClosureι ⋙ F)›
 
 variable [Preorder ι] (s : ι →o Set (Arrow C)) (F : C ⥤ D)
   [∀ i, HasLimit ((s i).cofilteredArrowClosureι ⋙ F)]
 
 /-- The diagram of limits of `F` over the subcategories spanned by the closures of the `s i`.
-For `i ≤ j`, its transition restricts a compatible family over stage `j` to stage `i`. -/
+For `i ≤ j`, its transition `limit.pre` restricts a compatible family over stage `j` to stage
+`i`. -/
 -- Reducible, so that `(stageLimits s F).obj i` is seen as a limit when rewriting with `limit.π`.
 @[simps obj]
 noncomputable abbrev stageLimits : ιᵒᵖ ⥤ D where
   obj i := limit ((s i.unop).cofilteredArrowClosureι ⋙ F)
-  map h := stageRestriction F (s.apply_mono le_rfl h.unop.le)
+  map h := limit.pre _ (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h.unop.le))
+  map_id i := limit.hom_ext (F := (s i.unop).cofilteredArrowClosureι ⋙ F) fun X ↦
+    (limit.pre_π _ _ X).trans (Category.id_comp _).symm
+  map_comp {i _ k} h h' :=
+    (limit.pre_pre (h := (inferInstance : HasLimit ((s k.unop).cofilteredArrowClosureι ⋙ F)))
+      ((s i.unop).cofilteredArrowClosureι ⋙ F)
+      (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h.unop.le))
+      (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h'.unop.le))).symm
 
-/-- The transitions of the stage limits are restrictions. -/
-@[simp]
-theorem stageLimits_map {i j : ιᵒᵖ} (h : i ⟶ j) :
-    (stageLimits s F).map h = stageRestriction F (s.apply_mono le_rfl h.unop.le) :=
-  rfl
+/-- The transitions of the stage limits keep the coordinate at every object of the smaller
+stage. -/
+@[simp, reassoc]
+theorem stageLimits_map_π {i j : ιᵒᵖ} (h : i ⟶ j) (X : (s j.unop).CofilteredArrowClosureCat) :
+    (stageLimits s F).map h ≫ limit.π ((s j.unop).cofilteredArrowClosureι ⋙ F) X =
+      limit.π ((s i.unop).cofilteredArrowClosureι ⋙ F)
+        ((Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h.unop.le)).obj X) :=
+  limit.pre_π _ _ X
 
 /-- The cone over the stage limits whose vertex is the limit of `F` and whose legs restrict a
 compatible family over `C` to each stage. -/
@@ -127,8 +97,9 @@ noncomputable abbrev assemblyCone [HasLimit F] : Cone (stageLimits s F) where
   pt := limit F
   π :=
     { app i := limit.pre F (s i.unop).cofilteredArrowClosureι
-      naturality _ _ h := (Category.id_comp _).trans
-        (limit_pre_comp_stageRestriction F (s.apply_mono le_rfl h.unop.le)).symm }
+      naturality i _ h := (Category.id_comp _).trans (limit.pre_pre F
+        (s i.unop).cofilteredArrowClosureι
+        (Set.cofilteredArrowClosureιOfLE (s.apply_mono le_rfl h.unop.le))).symm }
 
 variable {s F}
 
@@ -145,7 +116,7 @@ theorem π_app_comp_limit_π_eq [IsDirectedOrder ι] (c : Cone (stageLimits s F)
       c.π.app (op l) ≫ limit.π ((s l).cofilteredArrowClosureι ⋙ F) (.mk X hX) = c.π.app (op k) ≫
         limit.π ((s k).cofilteredArrowClosureι ⋙ F)
           (.mk X (Set.cofilteredArrowClosure_mono (s.apply_mono le_rfl hl) hX)) := by
-    rw [← c.w (homOfLE hl).op, Category.assoc, stageLimits_map, stageRestriction_π]
+    rw [← c.w (homOfLE hl).op, Category.assoc, stageLimits_map_π]
   rw [key i hik, key j hjk]
 
 variable (s F)
@@ -189,7 +160,7 @@ noncomputable def assemblyIsLimit [IsDirectedOrder ι]
   lift c := limit.lift F (liftCone s F hs c)
   fac c i := limit.hom_ext fun X ↦ by
     rw [assemblyCone_π_app, Category.assoc, limit.pre_π, limit.lift_π, liftCone_π_app]
-    exact π_app_comp_limit_π_eq c _ X.obj.property
+    exact π_app_comp_limit_π_eq c _ X.arrow_mk_id_mem
   uniq c m hm := limit.hom_ext fun X ↦ by
     rw [limit.lift_π, liftCone_π_app, ← hm, Category.assoc, assemblyCone_π_app, limit.pre_π]
 

@@ -266,15 +266,25 @@ section Subcategory
 variable (s) {t : Set (Arrow C)}
 
 /-- The objects of `C` whose identity arrow lies in the cofiltered arrow closure of `s`. -/
-@[expose]
 def cofilteredArrowClosureObj : ObjectProperty C :=
   fun X ↦ Arrow.mk (𝟙 X) ∈ s.cofilteredArrowClosure
 
 /-- The morphisms between objects of `s.cofilteredArrowClosureObj` lying in the cofiltered arrow
 closure of `s`. -/
-@[expose]
 def cofilteredArrowClosureHom : MorphismProperty s.cofilteredArrowClosureObj.FullSubcategory :=
   fun _ _ f ↦ Arrow.mk f.hom ∈ s.cofilteredArrowClosure
+
+/-- An object lies in `s.cofilteredArrowClosureObj` when its identity lies in the closure. -/
+@[simp]
+theorem mem_cofilteredArrowClosureObj_iff {X : C} :
+    s.cofilteredArrowClosureObj X ↔ Arrow.mk (𝟙 X) ∈ s.cofilteredArrowClosure :=
+  Iff.rfl
+
+/-- A morphism satisfies `s.cofilteredArrowClosureHom` when it lies in the closure. -/
+@[simp]
+theorem cofilteredArrowClosureHom_iff {X Y : s.cofilteredArrowClosureObj.FullSubcategory}
+    (f : X ⟶ Y) : s.cofilteredArrowClosureHom f ↔ Arrow.mk f.hom ∈ s.cofilteredArrowClosure :=
+  Iff.rfl
 
 instance : s.cofilteredArrowClosureHom.IsMultiplicative where
   id_mem X := X.property
@@ -286,14 +296,18 @@ closure; it is in general not a full subcategory. -/
 abbrev CofilteredArrowClosureCat : Type _ :=
   WideSubcategory s.cofilteredArrowClosureHom
 
-/-- The inclusion of the subcategory spanned by the cofiltered arrow closure of `s`. -/
+/-- The inclusion of the subcategory spanned by the cofiltered arrow closure of `s`. It is
+definitionally the composite `wideSubcategoryInclusion _ ⋙ ObjectProperty.ι _`. -/
+-- Written out as a reducible structure: through the semireducible `wideSubcategoryInclusion`,
+-- `(s.cofilteredArrowClosureι ⋙ F).obj X` is not seen as `F.obj X.obj.obj` when rewriting.
 @[simps]
 abbrev cofilteredArrowClosureι : s.CofilteredArrowClosureCat ⥤ C where
   obj X := X.obj.obj
   map f := f.hom.hom
 
-instance : s.cofilteredArrowClosureι.Faithful where
-  map_injective h := WideSubcategory.hom_ext _ (ObjectProperty.hom_ext _ h)
+instance : s.cofilteredArrowClosureι.Faithful :=
+  inferInstanceAs
+    (wideSubcategoryInclusion s.cofilteredArrowClosureHom ⋙ s.cofilteredArrowClosureObj.ι).Faithful
 
 variable {s}
 
@@ -302,7 +316,7 @@ the closure. -/
 @[simps! obj_obj]
 abbrev CofilteredArrowClosureCat.mk (X : C) (hX : Arrow.mk (𝟙 X) ∈ s.cofilteredArrowClosure) :
     s.CofilteredArrowClosureCat :=
-  ⟨⟨X, hX⟩⟩
+  ⟨⟨X, (mem_cofilteredArrowClosureObj_iff s).2 hX⟩⟩
 
 /-- Every object of `s.CofilteredArrowClosureCat` is built by `CofilteredArrowClosureCat.mk` from
 its underlying object. -/
@@ -315,7 +329,12 @@ theorem CofilteredArrowClosureCat.mk_eta (X : s.CofilteredArrowClosureCat)
 @[simps! hom_hom]
 abbrev CofilteredArrowClosureCat.homMk {X Y : s.CofilteredArrowClosureCat}
     (f : X.obj.obj ⟶ Y.obj.obj) (hf : Arrow.mk f ∈ s.cofilteredArrowClosure) : X ⟶ Y :=
-  ⟨ObjectProperty.homMk f, hf⟩
+  ⟨ObjectProperty.homMk f, (cofilteredArrowClosureHom_iff s _).2 hf⟩
+
+/-- The identity arrows of the objects of the subcategory lie in the closure. -/
+theorem CofilteredArrowClosureCat.arrow_mk_id_mem (X : s.CofilteredArrowClosureCat) :
+    Arrow.mk (𝟙 X.obj.obj) ∈ s.cofilteredArrowClosure :=
+  (mem_cofilteredArrowClosureObj_iff s).1 X.obj.property
 
 /-- The arrows of the subcategory lie in the closure. -/
 theorem arrow_mk_map_cofilteredArrowClosureι_mem {X Y : s.CofilteredArrowClosureCat}
@@ -326,13 +345,14 @@ theorem arrow_mk_map_cofilteredArrowClosureι_mem {X Y : s.CofilteredArrowClosur
 subcategory spanned by the larger one. -/
 abbrev cofilteredArrowClosureιOfLE (h : s ⊆ t) :
     s.CofilteredArrowClosureCat ⥤ t.CofilteredArrowClosureCat where
-  obj X := .mk X.obj.obj (cofilteredArrowClosure_mono h X.obj.property)
-  map f := CofilteredArrowClosureCat.homMk f.hom.hom (cofilteredArrowClosure_mono h f.property)
+  obj X := .mk X.obj.obj (cofilteredArrowClosure_mono h X.arrow_mk_id_mem)
+  map f := CofilteredArrowClosureCat.homMk f.hom.hom
+    (cofilteredArrowClosure_mono h (arrow_mk_map_cofilteredArrowClosureι_mem f))
 
 @[simp]
 theorem cofilteredArrowClosureιOfLE_obj (h : s ⊆ t) (X : s.CofilteredArrowClosureCat) :
     (cofilteredArrowClosureιOfLE h).obj X =
-      .mk X.obj.obj (cofilteredArrowClosure_mono h X.obj.property) :=
+      .mk X.obj.obj (cofilteredArrowClosure_mono h X.arrow_mk_id_mem) :=
   rfl
 
 @[simp]
@@ -349,8 +369,8 @@ theorem cofilteredArrowClosureιOfLE_comp_ι (h : s ⊆ t) :
 
 instance : IsCofilteredOrEmpty s.CofilteredArrowClosureCat where
   cone_objs X Y := by
-    have hl := minToLeft_mem_cofilteredArrowClosure X.obj.property Y.obj.property
-    have hr := minToRight_mem_cofilteredArrowClosure X.obj.property Y.obj.property
+    have hl := minToLeft_mem_cofilteredArrowClosure X.arrow_mk_id_mem Y.arrow_mk_id_mem
+    have hr := minToRight_mem_cofilteredArrowClosure X.arrow_mk_id_mem Y.arrow_mk_id_mem
     exact ⟨.mk _ (id_left_mem_cofilteredArrowClosure hl), CofilteredArrowClosureCat.homMk _ hl,
       CofilteredArrowClosureCat.homMk _ hr, trivial⟩
   cone_maps X Y f g := by
