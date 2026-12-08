@@ -189,8 +189,8 @@ theorem markedLineEvalNormalEquiv_apply (hvw : LinearIndependent 𝕜 ![v, w]) (
   simp only [markedLineEvalNormalEquiv, LinearEquiv.trans_apply]
   -- `erw`: the tangent spaces of the derivative are its model spaces only up to unfolding.
   erw [quotEquivOfEqBot_symm_apply, LinearMap.quotientComapEquivOfSupEqTop_mk,
-    quotientProdEquiv_apply_mk]
-  rfl
+    quotientProdEquiv_apply_mk, ContinuousLinearMap.coe_coe]
+  simp only [LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, quotEquivOfEqBot_apply_mk]
 
 /-- **The two normal derivatives agree.** Along the derivative of the projection
 `𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹` at `v₀`, the normal derivative of the evaluation on `ℙ²ⁿ⁺¹` is the normal
