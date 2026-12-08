@@ -7,11 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.HomotopyGroup
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Thom
 
-import Mathlib.Algebra.Field.ZMod
-import TauCeti.AlgebraicTopology.Singular.Coefficients.PrimeField
-import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
+import TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence
 
 /-!
 # The hypotheses of Theorem C on even-dimensional real projective spaces
@@ -30,13 +27,15 @@ homology with coefficients in the integer module `ℤ/2`, in the degree
 
 * **`ℝPᴺ` is not orientable**: it has no homological orientation
   (`TauCeti.Examples.RealProjectiveAlmostExistence.isEmpty_homologicalOrientation`).
-* **Squaring is not surjective on `π_N(ℝPᴺ) ≅ ℤ`** for `N ≥ 2`
-  (`TauCeti.Examples.RealProjectiveAlmostExistence.not_surjective_sq_homotopyGroup`), read off
-  the antipodal model `TauCeti.RealProjectiveSpace` of `ℝPᴺ`.
+* **Squaring is not surjective on `π_N(ℝPᴺ) ≅ ℤ`** for `N ≥ 2`: this is the case `d = 2` of
+  `TauCeti.RealProjectiveSpace.not_surjective_pow_homotopyGroup_projectivization`, checked by an
+  `example` below.
 * **The mod-two degree is nonzero** as soon as `π ∘ φ` has a continuous right inverse
   (`TauCeti.Examples.RealProjectiveAlmostExistence.map_proj_comp_ne_zero_of_comp_eq_id`), since
-  `H_N(ℝPᴺ; ℤ/2) ≅ ℤ/2` is not zero. In particular it holds for `S = ℝPᴺ` and every section `φ`
-  of `T*ℝPᴺ`, such as the zero section or the graph of a one-form
+  `H_N(ℝPᴺ; ℤ/2) ≅ ℤ/2` is not zero (by
+  `TauCeti.RealProjectiveSpace.not_isZero_singularHomology_projectivization_zmod_two`). In
+  particular it holds for `S = ℝPᴺ` and every section `φ` of `T*ℝPᴺ`, such as the zero section or
+  the graph of a one-form
   (`TauCeti.Examples.RealProjectiveAlmostExistence.map_proj_comp_ne_zero_of_proj_eq`). So every
   bounded domain of `T*ℝPᴺ` containing the zero section is in the scope of Theorem C.
 
@@ -84,32 +83,10 @@ theorem isEmpty_homologicalOrientation (hN : Even N) (hN0 : N ≠ 0) :
   rw [Module.finrank_fin_fun]
   exact RealProjectiveSpace.isEmpty_homologicalOrientation_projectivization_of_even hN hN0
 
-/-- **Squaring is not surjective on `π_N(ℝPᴺ)`** for `N ≥ 2`, since `π_N(ℝPᴺ) ≅ ℤ`: `ℝPᴺ` is not a
-`ℤ/2`-`K(π, 1)`. -/
-theorem not_surjective_sq_homotopyGroup (n : ℕ) (q : ℙ ℝ (Fin (n + 2 + 1) → ℝ)) :
-    ¬ Function.Surjective fun a : π_ (n + 2) (ℙ ℝ (Fin (n + 2 + 1) → ℝ)) q ↦ a ^ 2 := by
-  intro h
-  let e := RealProjectiveSpace.homeomorphProjectivization (n + 2)
-  obtain ⟨φ⟩ := nonempty_homotopyGroupMulEquiv_of_homotopyEquiv (N := Fin (n + 2))
-    e.toHomotopyEquiv (e.symm q) q
-  refine RealProjectiveSpace.not_surjective_pow_homotopyGroup n (e.symm q) (d := 2) (by decide)
-    fun a ↦ ?_
-  obtain ⟨b, hb⟩ := h (φ a)
-  exact ⟨φ.symm b, by simp only [← map_pow, hb, MulEquiv.symm_apply_apply]⟩
-
-/-- `H_N(ℝPᴺ; ℤ/2)`, with coefficients in the integer module `ℤ/2`, is not zero. -/
-theorem not_isZero_singularHomology_zmod_two :
-    ¬ IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) (Module.finrank ℝ (Fin N → ℝ))).obj
-      (ModuleCat.of ℤ (ZMod 2))).obj (TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))) := by
-  rw [Module.finrank_fin_fun,
-    Iso.isZero_iff (((singularHomologyFunctor (ModuleCat.{0} ℤ) N).mapIso
-      (AddEquiv.ulift.{0, 0} (α := ZMod 2)).toIntLinearEquiv.toModuleIso).app _).symm,
-    TopCat.isZero_singularHomology_zmod_iff_of_ringEquiv _ 2 (RingEquiv.refl (ZMod 2)) N]
-  intro hZ
-  have h := RealProjectiveSpace.finrank_singularHomology_projectivization_of_two_eq_zero
-    (N := N) (R := ZMod 2) (by decide) N
-  rw [ModuleCat.finrank_eq_zero_of_isZero hZ] at h
-  simp at h
+-- Squaring is not surjective on `π_N(ℝPᴺ) ≅ ℤ` for `N ≥ 2`: `ℝPᴺ` is not a `ℤ/2`-`K(π, 1)`.
+example (n : ℕ) (q : ℙ ℝ (Fin (n + 2 + 1) → ℝ)) :
+    ¬ Function.Surjective fun a : π_ (n + 2) (ℙ ℝ (Fin (n + 2 + 1) → ℝ)) q ↦ a ^ 2 :=
+  RealProjectiveSpace.not_surjective_pow_homotopyGroup_projectivization n q (by decide)
 
 /-- **The mod-two degree hypothesis of Theorem C** holds for `φ : S → T*ℝPᴺ` as soon as
 `π ∘ φ : S → ℝPᴺ` has a continuous right inverse `j`, since `H_N(ℝPᴺ; ℤ/2)` is not zero. -/
@@ -123,8 +100,9 @@ theorem map_proj_comp_ne_zero_of_comp_eq_id {S : Type} [TopologicalSpace S]
         ((⟨TotalSpace.proj, FiberBundle.continuous_proj _ _⟩ :
           C(CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ)),
             ℙ ℝ (Fin (N + 1) → ℝ))).comp φ)) ≠ 0 := by
+  rw [Module.finrank_fin_fun]
   intro h
-  apply not_isZero_singularHomology_zmod_two (N := N)
+  apply RealProjectiveSpace.not_isZero_singularHomology_projectivization_zmod_two (N := N)
   rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id, ← TopCat.ofHom_id, ← hj,
     TopCat.ofHom_comp, Functor.map_comp, h, comp_zero]
 
@@ -162,10 +140,8 @@ theorem map_proj_comp_eq_zero_int (hN : Even N) (hN0 : N ≠ 0) {S : Type} [Topo
           C(CotangentBundle 𝓘(ℝ, Fin N → ℝ) (ℙ ℝ (Fin (N + 1) → ℝ)),
             ℙ ℝ (Fin (N + 1) → ℝ))).comp φ)) = 0 := by
   rw [Module.finrank_fin_fun]
-  exact (Iso.isZero_iff
-    (RealProjectiveSpace.singularHomologyProjectivizationIso (R := ℤ) (N := N) N)).1
-      (RealProjectiveSpace.isZero_singularHomology_of_even ℤ
-        (isRegular_iff_ne_zero.2 two_ne_zero).right hN hN0) |>.eq_of_tgt _ _
+  exact (RealProjectiveSpace.isZero_singularHomology_projectivization_of_even ℤ
+    (isRegular_iff_ne_zero.2 two_ne_zero).right hN hN0).eq_of_tgt _ _
 
 /-! ### Two copies of `ℝPᴺ` -/
 

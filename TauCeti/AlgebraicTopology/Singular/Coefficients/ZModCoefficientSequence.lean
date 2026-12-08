@@ -60,17 +60,17 @@ theorem zsmul_eq_zero_singularHomology_of_forall_zsmul_eq_zero {M : Type u} [Add
   have h : m • 𝟙 (ModuleCat.of ℤ M) = 0 := by
     ext a
     exact hM a
-  -- Mathlib's `singularHomologyFunctor` is by definition singular chains followed by homology,
-  -- and singular chains are additive in the coefficients
-  have key : (HomologicalComplex.homologyMap (((singularChainComplexFunctor (ModuleCat.{u} ℤ)).map
-      (m • 𝟙 (ModuleCat.of ℤ M))).app X) n).hom x = m • x := by
-    simp only [Functor.map_zsmul, CategoryTheory.Functor.map_id, NatTrans.app_zsmul,
-      NatTrans.id_app, HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id,
-      ModuleCat.hom_zsmul, ModuleCat.hom_id]
-    -- `ℤ` acts on linear maps pointwise
-    rfl
-  rw [← key, h, Functor.map_zero, NatTrans.app_zero, HomologicalComplex.homologyMap_zero]
-  -- the zero linear map vanishes pointwise
-  rfl
+  -- Mathlib's `singularHomologyFunctor` is by definition singular chains followed by homology
+  suffices hy : ∀ y : (((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
+      (ModuleCat.of ℤ M)).obj X).homology n, m • y = 0 from hy x
+  intro y
+  -- singular chains are additive in the coefficients, so `m` acts on homology through `m • 𝟙 M`
+  have key : m • 𝟙 ((((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
+      (ModuleCat.of ℤ M)).obj X).homology n) = 0 := by
+    rw [← HomologicalComplex.homologyMap_id, ← HomologicalComplex.homologyMap_smul,
+      ← NatTrans.id_app, ← NatTrans.app_zsmul, ← CategoryTheory.Functor.map_id,
+      ← Functor.map_zsmul, h, Functor.map_zero, NatTrans.app_zero,
+      HomologicalComplex.homologyMap_zero]
+  simpa using congrArg (fun f ↦ f.hom y) key
 
 end TopCat
