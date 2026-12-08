@@ -61,7 +61,7 @@ theorem energyFormH1_eq_one_and_eq_neg_one {u v : W1p volume (boxDomain (0 : Fin
     (by fun_prop : ContDiff ℝ 1 fun x : EuclideanSpace ℝ (Fin 2) ↦ x i).contDiffOn
   have hgrad : ∀ i : Fin 2, ∇ (fun x : EuclideanSpace ℝ (Fin 2) ↦ x i) =
       fun _ ↦ EuclideanSpace.single i 1 := fun i ↦
-    funext fun x ↦ (hasGradientAt_euclideanSpace_apply i x).gradient
+    funext (gradient_euclideanSpace_apply i)
   have hu' := W1p.gradient_ae_eq_of_contDiffOn u (hcoord 0) hu
   have hv' := W1p.gradient_ae_eq_of_contDiffOn v (hcoord 1) hv
   rw [hgrad] at hu' hv'
