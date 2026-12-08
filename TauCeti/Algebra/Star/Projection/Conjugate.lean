@@ -35,7 +35,7 @@ open scoped StarRing
 
 variable {R : Type*}
 
-/-- **The conjugate of a star projection by a partial isometry on its range is a star
+/-- **The conjugate of a star projection by an element isometric on its range is a star
 projection**: if `p * (star u * u) = p`, for instance if `star u * u = 1`, then `u * p * star u`
 is a star projection. -/
 theorem IsStarProjection.conjugate [Monoid R] [StarMul R] {p u : R} (hp : IsStarProjection p)
