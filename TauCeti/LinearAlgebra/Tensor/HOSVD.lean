@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.EckartYoung
 public import TauCeti.LinearAlgebra.Tensor.Tucker
-import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.StarProjection
 
 /-!
@@ -31,8 +30,6 @@ higher-order singular value decomposition, `TauCeti.hosvd_projection_error_sq_le
 
 ## Main results
 
-* `TauCeti.sqDist_eq_frobenius_norm_modeUnfold_sub_sq`: the squared Frobenius distance of two
-  tensors is that of their mode-`j` unfoldings.
 * `TauCeti.sqDist_modeApply_le`: `‖T - P ×ⱼ W‖² ≤ ‖T - P ×ⱼ T‖² + ‖T - W‖²` for a star
   projection `P`.
 * `TauCeti.sqDist_kronApply_le_of_isStarProjection`, `TauCeti.sqDist_kronApply_le`: simultaneous
@@ -62,15 +59,6 @@ open scoped Matrix.Norms.Frobenius
 namespace TauCeti
 
 variable {𝕜 : Type*} {d : ℕ} {n : Fin d → ℕ}
-
-/-- The squared Frobenius distance of two tensors is the squared Frobenius norm of the difference
-of their mode-`j` unfoldings, for every mode `j`. -/
-theorem sqDist_eq_frobenius_norm_modeUnfold_sub_sq [SeminormedAddCommGroup 𝕜]
-    (T u : (∀ i, Fin (n i)) → 𝕜) (j : Fin d) :
-    sqDist T u = ‖modeUnfold T j - modeUnfold u j‖ ^ 2 := by
-  rw [sqDist_def, frobenius_norm_sq_eq_sum_norm_sq,
-    ← (Equiv.piSplitAt j fun i ↦ Fin (n i)).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [Matrix.sub_apply, modeUnfold_apply]
 
 variable [RCLike 𝕜]
 

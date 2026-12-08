@@ -351,34 +351,28 @@ theorem frobenius_norm_sub_mul_conjTranspose_mul_sq (A : Matrix m n 𝕜) {r : �
       (((toEuclideanLin A).singularValues i ^ 2 : ℝ) : 𝕜)) :
     ‖A - U * Uᴴ * A‖ ^ 2 = tailSq A r := by
   have hP := U.isStarProjection_mul_conjTranspose_of_conjTranspose_mul_self_eq_one hU
-  have hP' : (U * Uᴴ)ᴴ = U * Uᴴ := hP.isSelfAdjoint
   -- The projected part has squared norm `tr (Uᴴ A Aᴴ U)`, the sum of the first `r` values.
   have htr : ((U * Uᴴ * A)ᴴ * (U * Uᴴ * A)).trace = (Uᴴ * (A * Aᴴ * U)).trace := by
-    rw [conjTranspose_mul, hP', Matrix.mul_assoc Aᴴ, ← Matrix.mul_assoc (U * Uᴴ),
-      hP.isIdempotentElem.eq, Matrix.mul_assoc U, ← Matrix.mul_assoc Aᴴ, Matrix.trace_mul_comm,
-      Matrix.mul_assoc, Matrix.mul_assoc]
+    have hU' (X : Matrix (Fin r) n 𝕜) : Uᴴ * (U * X) = X := by
+      simp only [← Matrix.mul_assoc, hU, Matrix.one_mul]
+    simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, hU']
+    rw [← Matrix.mul_assoc, Matrix.trace_mul_comm]
+    simp only [Matrix.mul_assoc]
   have hhead : ‖U * Uᴴ * A‖ ^ 2 =
       ∑ i ∈ Finset.range r, (toEuclideanLin A).singularValues i ^ 2 := by
     rw [← re_trace_conjTranspose_mul_self, htr, hA, ← Matrix.mul_assoc, hU, Matrix.one_mul,
       trace_diagonal, map_sum, ← Fin.sum_univ_eq_sum_range
         (fun i ↦ (toEuclideanLin A).singularValues i ^ 2)]
     exact Finset.sum_congr rfl fun i _ ↦ RCLike.ofReal_re _
-  have htot : ‖A‖ ^ 2 =
-      ∑ i ∈ Finset.range (Fintype.card n), (toEuclideanLin A).singularValues i ^ 2 := by
-    rw [← frobenius_toEuclideanLin, LinearMap.sq_frobenius_apply_eq_sum_sq_singularValues,
-      Fin.sum_univ_eq_sum_range (fun i ↦ (toEuclideanLin A).singularValues i ^ 2),
-      finrank_euclideanSpace]
   have hsplit := hP.frobenius_norm_sq_eq_add A
-  rw [tailSq_def]
   rcases le_total r (Fintype.card n) with hr | hr
-  · rw [← Finset.sum_range_add_sum_Ico _ hr] at htot
+  · have htot := frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le A (min_le_right _ _)
+    rw [← Finset.sum_range_add_sum_Ico _ hr] at htot
+    rw [tailSq_def]
     linarith
-  · have hzero : ∑ i ∈ Finset.range r, (toEuclideanLin A).singularValues i ^ 2 =
-        ∑ i ∈ Finset.range (Fintype.card n), (toEuclideanLin A).singularValues i ^ 2 := by
-      refine (Finset.sum_subset (Finset.range_subset_range.2 hr) fun i _ hi ↦ ?_).symm
-      rw [LinearMap.singularValues_of_finrank_le _ (by
-        simpa only [finrank_euclideanSpace, Finset.mem_range, not_lt] using hi), sq, mul_zero]
-    rw [Finset.Ico_eq_empty_of_le hr, Finset.sum_empty]
+  · rw [tailSq_eq_zero_of_card_le A hr]
+    rw [← frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le A
+      ((min_le_right _ _).trans hr)] at hhead
     linarith
 
 end Frobenius

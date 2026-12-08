@@ -370,18 +370,25 @@ section Frobenius
 
 open scoped Matrix.Norms.Frobenius
 
+/-- The squared Frobenius norm of `A` is the sum of its first `k` squared singular values
+whenever `k` is at least the smaller matrix dimension. -/
+theorem frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le (A : Matrix m n 𝕜) {k : ℕ}
+    (hk : min (Fintype.card m) (Fintype.card n) ≤ k) :
+    ‖A‖ ^ 2 = ∑ i ∈ Finset.range k, (toEuclideanLin A).singularValues i ^ 2 := by
+  rw [← frobenius_toEuclideanLin, LinearMap.sq_frobenius_apply_eq_sum_sq_singularValues,
+    (toEuclideanLin A).sum_fin_singularValues (· ^ 2) (by simp)]
+  refine Finsupp.sum_of_support_subset _ ?_ _ (by simp)
+  intro i hi
+  by_contra hik
+  exact (Finsupp.mem_support_iff.mp hi) (singularValues_toEuclideanLin_eq_zero_of_min_le A
+    (hk.trans (by simpa only [Finset.mem_range, not_lt] using hik)))
+
 /-- **Frobenius norm.** The squared Frobenius norm of `A` is the sum of its squared singular
 values `σ₀² + ⋯ + σ_{min m n - 1}²`. -/
 theorem frobenius_norm_sq_eq_sum_sq_singularValues (A : Matrix m n 𝕜) :
     ‖A‖ ^ 2 = ∑ i ∈ Finset.range (min (Fintype.card m) (Fintype.card n)),
-      (toEuclideanLin A).singularValues i ^ 2 := by
-  rw [← frobenius_toEuclideanLin, LinearMap.sq_frobenius_apply_eq_sum_sq_singularValues,
-    Fin.sum_univ_eq_sum_range (fun i ↦ (toEuclideanLin A).singularValues i ^ 2),
-    finrank_euclideanSpace]
-  refine (Finset.sum_subset (Finset.range_subset_range.2 (min_le_right _ _))
-    fun i _ hi ↦ ?_).symm
-  rw [singularValues_toEuclideanLin_eq_zero_of_min_le A
-    (by simpa only [Finset.mem_range, not_lt] using hi), sq, mul_zero]
+      (toEuclideanLin A).singularValues i ^ 2 :=
+  frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le A le_rfl
 
 end Frobenius
 
