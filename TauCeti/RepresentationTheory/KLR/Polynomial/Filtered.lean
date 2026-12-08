@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Braid
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
 public import TauCeti.RepresentationTheory.KLR.Filtered
-public import TauCeti.RingTheory.MvPolynomial.Demazure.Filtered
 
 /-!
 # Symbols of filtered polynomial crossings
@@ -103,11 +102,8 @@ theorem IsFiltered.polynomialCrossing_mem_weightFiltration_of_ne (hP : P.IsFilte
   rw [polynomialCrossing_apply_of_ne _ hc]
   apply SetLike.mul_mem_graded
   · exact crossingFactor_rename_mem_weightFiltration hP c a b
-  · rw [rename_eq_aeval]
-    apply MvPolynomial.aeval_mem_weightFiltration _ hf
-    intro t
-    simpa using MvPolynomial.X_mem_weightFiltration
-      (w := fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) (Equiv.swap a b t)
+  · simpa [Function.comp_def] using
+      MvPolynomial.rename_mem_weightFiltration hf (Equiv.swap a b)
 
 /-- On the top polynomial components a filtered distinct-colour crossing is the crossing
 for the homogeneous parameters. The input may contain arbitrary lower-weight terms. -/
@@ -125,11 +121,8 @@ theorem IsFiltered.weightedHomogeneousComponent_polynomialCrossing_of_ne
   rw [polynomialCrossing_apply_of_ne _ hc, polynomialCrossing_apply_of_ne _ hc]
   have hf' : rename (Equiv.swap a b) f ∈ MvPolynomial.weightFiltration k
       (fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) d := by
-    rw [rename_eq_aeval]
-    apply MvPolynomial.aeval_mem_weightFiltration _ hf
-    intro t
-    simpa using MvPolynomial.X_mem_weightFiltration
-      (w := fun t ↦ 2 * A.symmetrizer ((c ∘ Equiv.swap a b) t)) (Equiv.swap a b t)
+    simpa [Function.comp_def] using
+      MvPolynomial.rename_mem_weightFiltration hf (Equiv.swap a b)
   rw [MvPolynomial.weightedHomogeneousComponent_mul_of_mem_weightFiltration
     (crossingFactor_rename_mem_weightFiltration hP c a b) hf']
   simp only [rename_eq_aeval]
