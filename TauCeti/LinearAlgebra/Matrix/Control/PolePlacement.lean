@@ -26,8 +26,9 @@ So for a polynomial `p` of degree at most `N`, the row `q ᵥ* p(A + vecMulVec b
 `q ᵥ* p(A) + p.coeff N • f`. The rows `q ᵥ* A ^ j`, `j < N`, are linearly independent: a
 nonzero `p` of degree less than `N` has `q ⬝ᵥ (p(A) A ^ (N - 1 - deg p) b)` equal to the
 leading coefficient of `p`. With the Cayley-Hamilton theorem this identifies the characteristic
-polynomial. These comparison lemmas hold over a commutative semiring; the statements about
-characteristic polynomials and controllability are over a commutative ring.
+polynomial. The comparison lemmas for powers hold over a semiring, those for polynomials over a
+commutative semiring, and the statements about characteristic polynomials and controllability
+over a commutative ring.
 
 When the pair `(A, b)` is controllable, the vectors `A ^ j b`, `j < N`, form a basis of `n → R`,
 and the last vector of the dual basis is such a `q`. This gives single-input pole placement: every
@@ -39,11 +40,11 @@ one row `f`.
 * `Matrix.vecMul_aeval_add_vecMulVec`: `q ᵥ* p(A + vecMulVec b f)` in terms of `q ᵥ* p(A)`.
 * `Matrix.eq_zero_of_vecMul_aeval_eq_zero`: if `q ⬝ᵥ A ^ i b = 0` for `i < d` and
   `q ⬝ᵥ A ^ d b` is right regular, the rows `q ᵥ* A ^ j`, `j ≤ d`, are linearly independent.
+* `Matrix.vecMul_aeval_charpoly_add_vecMulVec`: `q ᵥ* χ(A) = -f` for the characteristic
+  polynomial `χ` of `A + vecMulVec b f`.
 * `Matrix.charpoly_add_vecMulVec_neg_vecMul_aeval`: Ackermann's formula.
 * `Matrix.charpoly_add_vecMulVec_eq_iff`: under the same hypothesis on `q`, the row
   `-(q ᵥ* χ(A))` is the only row that gives the characteristic polynomial `χ`.
-* `Matrix.reachableSubspace_replicateCol`: the reachable subspace of a single-input pair is the
-  span of `A ^ j b`, `j < N`.
 * `Matrix.IsControllable.exists_dotProduct_pow_mulVec_eq`: a controllable single-input pair has
   a row `q` as in Ackermann's formula.
 * `Matrix.existsUnique_charpoly_add_vecMulVec`: single-input pole placement.
@@ -63,9 +64,9 @@ namespace Matrix
 
 variable {R : Type*} {n : Type*} [Fintype n] [DecidableEq n]
 
-section CommSemiring
+section Semiring
 
-variable [CommSemiring R] {A : Matrix n n R} {b q f : n → R}
+variable [Semiring R] {A : Matrix n n R} {b q f : n → R}
 
 /-- One step of the comparison of `q ᵥ* (A + vecMulVec b f) ^ j` with `q ᵥ* A ^ j`. -/
 private theorem vecMul_add_vecMulVec_pow_succ_of_eq {j : ℕ}
@@ -89,6 +90,12 @@ theorem vecMul_add_vecMulVec_pow {j : ℕ} (h : ∀ i < j, q ⬝ᵥ (A ^ i *ᵥ 
 theorem vecMul_add_vecMulVec_pow_succ {j : ℕ} (h : ∀ i < j, q ⬝ᵥ (A ^ i *ᵥ b) = 0) :
     q ᵥ* (A + vecMulVec b f) ^ (j + 1) = q ᵥ* A ^ (j + 1) + (q ⬝ᵥ (A ^ j *ᵥ b)) • f :=
   vecMul_add_vecMulVec_pow_succ_of_eq (vecMul_add_vecMulVec_pow h)
+
+end Semiring
+
+section CommSemiring
+
+variable [CommSemiring R] {A : Matrix n n R} {b q f : n → R}
 
 /-- If `q ⬝ᵥ A ^ i b = 0` for `i < d`, then for every polynomial `p` of degree at most `d + 1`
 the feedback `vecMulVec b f` changes the row `q ᵥ* p(A)` by
@@ -148,6 +155,24 @@ private theorem exists_card_eq_succ_of_dotProduct_pow_mulVec_eq [Nonempty n]
   exact ⟨d, hd, fun i hi => by simpa [hd, show i ≠ d by omega] using hq i (by omega),
     by simpa [hd] using hq d (by omega)⟩
 
+/-- Under the hypothesis of Ackermann's formula on `q`, the Cayley-Hamilton theorem for the
+closed loop `A + vecMulVec b f` gives `q ᵥ* χ(A) = -f`, where `χ` is the characteristic
+polynomial of the closed loop. -/
+theorem vecMul_aeval_charpoly_add_vecMulVec
+    (hq : ∀ j < Fintype.card n,
+      q ⬝ᵥ (A ^ j *ᵥ b) = if j + 1 = Fintype.card n then 1 else 0) :
+    q ᵥ* aeval A (A + vecMulVec b f).charpoly = -f := by
+  nontriviality R
+  cases isEmpty_or_nonempty n with
+  | inl _ => exact Subsingleton.elim _ _
+  | inr _ =>
+    obtain ⟨d, hd, hlt, hone⟩ := exists_card_eq_succ_of_dotProduct_pow_mulVec_eq hq
+    have hcomp := vecMul_aeval_add_vecMulVec (f := f) hlt (p := (A + vecMulVec b f).charpoly)
+      (by rw [charpoly_natDegree_eq_dim, hd])
+    rw [aeval_self_charpoly, vecMul_zero, ← hd, ← charpoly_natDegree_eq_dim (A + vecMulVec b f),
+      (charpoly_monic _).coeff_natDegree, hone, one_mul, one_smul] at hcomp
+    exact eq_neg_of_add_eq_zero_left hcomp.symm
+
 /-- **Ackermann's formula**, without inverses. Let `q ⬝ᵥ A ^ j b = 0` for `j + 1 < N` and
 `q ⬝ᵥ A ^ (N - 1) b = 1`, where `N = Fintype.card n`. Then for every monic `χ` of degree `N` the
 feedback row `f = -(q ᵥ* χ(A))` gives `charpoly (A + vecMulVec b f) = χ`. -/
@@ -163,14 +188,10 @@ theorem charpoly_add_vecMulVec_neg_vecMul_aeval (A : Matrix n n R) (b q : n → 
     obtain ⟨d, hd, hlt, hone⟩ := exists_card_eq_succ_of_dotProduct_pow_mulVec_eq hq
     have hχ' : (A + vecMulVec b (-(q ᵥ* aeval A χ))).charpoly.IsMonicOfDegree (d + 1) :=
       ⟨by rw [charpoly_natDegree_eq_dim, hd], charpoly_monic _⟩
-    -- Cayley-Hamilton for the closed loop, compared with `A`.
-    have hcomp := vecMul_aeval_add_vecMulVec (f := -(q ᵥ* aeval A χ)) hlt hχ'.natDegree_eq.le
-    rw [aeval_self_charpoly, vecMul_zero, ← hχ'.natDegree_eq, hχ'.monic.coeff_natDegree, hone,
-      one_mul, one_smul] at hcomp
+    -- The difference of the two polynomials has degree at most `d` and is killed by `q`.
     refine sub_eq_zero.1 (eq_zero_of_vecMul_aeval_eq_zero hlt (hone ▸ isRegular_one.right)
       (Nat.lt_succ_iff.1 (hχ'.natDegree_sub_lt (by omega) ⟨hdeg.trans hd, hχ⟩)) ?_)
-    rw [map_sub, vecMul_sub, sub_eq_add_neg]
-    exact hcomp.symm
+    rw [map_sub, vecMul_sub, vecMul_aeval_charpoly_add_vecMulVec hq, neg_neg, sub_self]
 
 /-- Under the hypothesis of Ackermann's formula on `q`, the row `-(q ᵥ* χ(A))` is the only row
 `f` with `charpoly (A + vecMulVec b f) = χ`. -/
@@ -180,28 +201,7 @@ theorem charpoly_add_vecMulVec_eq_iff
     {χ : R[X]} (hχ : χ.Monic) (hdeg : χ.natDegree = Fintype.card n) :
     (A + vecMulVec b f).charpoly = χ ↔ f = -(q ᵥ* aeval A χ) := by
   refine ⟨fun h => ?_, fun h => h ▸ charpoly_add_vecMulVec_neg_vecMul_aeval A b q hq χ hχ hdeg⟩
-  cases isEmpty_or_nonempty n with
-  | inl _ => exact Subsingleton.elim _ _
-  | inr _ =>
-    obtain ⟨d, hd, hlt, hone⟩ := exists_card_eq_succ_of_dotProduct_pow_mulVec_eq hq
-    have hcomp := vecMul_aeval_add_vecMulVec (f := f) hlt (p := (A + vecMulVec b f).charpoly)
-      (by rw [h, hdeg, hd])
-    rw [aeval_self_charpoly, vecMul_zero, h, ← hd, ← hdeg, hχ.coeff_natDegree, hone, one_mul,
-      one_smul] at hcomp
-    exact eq_neg_of_add_eq_zero_right hcomp.symm
-
-/-- The reachable subspace of a single-input pair `(A, b)` is the span of the vectors `A ^ j b`
-with `j < Fintype.card n`. -/
-theorem reachableSubspace_replicateCol (A : Matrix n n R) (b : n → R) :
-    reachableSubspace A (replicateCol Unit b) =
-      Submodule.span R (Set.range fun j : Fin (Fintype.card n) => A ^ (j : ℕ) *ᵥ b) := by
-  rw [reachableSubspace_eq_iSup_fin_card, Submodule.span_range_eq_iSup]
-  refine iSup_congr fun j => ?_
-  rw [← replicateCol_mulVec, range_mulVecLin]
-  congr 1
-  ext x
-  -- The column `(replicateCol Unit w).col ()` is `w` by definition of `col` and `replicateCol`.
-  exact ⟨fun ⟨_, hy⟩ => hy.symm, fun hx => ⟨(), hx.symm⟩⟩
+  rw [← h, vecMul_aeval_charpoly_add_vecMulVec hq, neg_neg]
 
 /-- A controllable single-input pair `(A, b)` has a row `q` with `q ⬝ᵥ A ^ j b = 0` for
 `j + 1 < N` and `q ⬝ᵥ A ^ (N - 1) b = 1`, where `N = Fintype.card n`: the last vector of the
@@ -226,8 +226,7 @@ theorem IsControllable.exists_dotProduct_pow_mulVec_eq
     rw [hB, ← dotProductEquiv_apply_apply, LinearEquiv.apply_symm_apply, Basis.coord_apply,
       Basis.repr_self, Finsupp.single_apply]
     simp only [Fin.ext_iff]
-    congr 1
-    exact propext ⟨fun h => by omega, fun h => by omega⟩
+    exact if_congr ⟨fun h => by omega, fun h => by omega⟩ rfl rfl
 
 /-- **Single-input pole placement.** If the pair `(A, b)` is controllable, then every monic
 polynomial of degree `Fintype.card n` is the characteristic polynomial of `A + vecMulVec b f` for
