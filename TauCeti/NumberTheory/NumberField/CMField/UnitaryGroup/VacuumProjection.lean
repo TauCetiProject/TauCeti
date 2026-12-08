@@ -20,17 +20,17 @@ inner product `⟨·, ·⟩` and its finite Heisenberg operators `ϱ_f(z) = semi
 `z ∈ 𝔸_fⁿ`. Write `Ô` for the integral finite adeles, `λ` for the Haar measure on `𝔸_fⁿ` giving
 `Ôⁿ` mass one, and `ψ₀` for the self-dual character of `𝔸_f`.
 
-For a set `S` of finite places of `E`, let `S̄ = conj S` and let `e_{S ∪ S̄} y` be the vector equal
-to `y` at the places of `S ∪ S̄` and to `0` elsewhere (`projectPlaces`). The **vacuum projection**
-above `S` is the mean
+For a set `S` of finite places of `E`, let `e_{S ∪ conj S} y` be the vector equal to `y` at the
+places of `S ∪ conj S` and to `0` elsewhere (`projectPlaces`). The **vacuum projection** above `S`
+is the mean
 
-`P^S f = ∫_{Ôⁿ} ϱ_f(e_{S ∪ S̄} y) f dλ(y)`.
+`P^S f = ∫_{Ôⁿ} ϱ_f(e_{S ∪ conj S} y) f dλ(y)`.
 
 On `Ôⁿ` the operators `ϱ_f` form a representation of the compact group `Ôⁿ`
 (`TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_of_mem`), by unitary operators, so their mean
 `P^S` is a bounded self-adjoint idempotent. As a function on `𝔸ⁿ`, `P^S f` is `f` times the
 indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral at every place of
-`S ∪ S̄`.
+`S ∪ conj S`.
 
 ## Main definitions
 
@@ -40,12 +40,12 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 
 * `TauCeti.WeilData.innerSL_projOn`: `P^S` is self-adjoint.
 * `TauCeti.WeilData.projOn_apply_apply`: `(P^S f)(x) = f(x)` if `α⁻¹ x_f` is integral at every
-  place of `S ∪ S̄`, and `0` otherwise.
+  place of `S ∪ conj S`, and `0` otherwise.
 * `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_union`,
   `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent, `P^{S ∪ S'} = P^S P^{S'}`, and
   `P^∅ = 1`.
 * `TauCeti.WeilData.projOn_finHeisenbergOp_of_projOn_eq`: if `P^S f = f`, then `P^S ϱ_f(z) f` is
-  `ϱ_f(z) f` when `z` is integral at every place of `S ∪ S̄`, and `0` otherwise.
+  `ϱ_f(z) f` when `z` is integral at every place of `S ∪ conj S`, and `0` otherwise.
 
 ## Attribution
 
@@ -84,13 +84,13 @@ theorem integrableOn_finHeisenbergOp_projectPlaces (T : Set (HeightOneSpectrum (
     IntegrableOn (fun y ↦ W.finHeisenbergOp s (projectPlaces T y) f)
       (piIntegralAdeles (𝓞 E) E n) (finiteVectorMeasure (𝓞 E) E n) :=
   Measure.integrableOn_of_bounded (M := ‖f‖)
-    (finiteVectorMeasure_piIntegralAdeles.trans_ne ENNReal.one_ne_top)
+    ((finiteVectorMeasure_piIntegralAdeles _ _ _).trans_ne ENNReal.one_ne_top)
     ((W.continuous_finHeisenbergOp_apply s f).comp
       (continuous_projectPlaces T)).aestronglyMeasurable
     (Filter.Eventually.of_forall fun _ ↦ (W.norm_finHeisenbergOp_apply s _ f).le)
 
 /-- The **vacuum projection** `P^S` above a set `S` of finite places: the mean
-`P^S f = ∫_{Ôⁿ} ϱ_f(e_{S ∪ S̄} y) f dλ(y)` of the finite Heisenberg operators at the parts above
+`P^S f = ∫_{Ôⁿ} ϱ_f(e_{S ∪ conj S} y) f dλ(y)` of the finite Heisenberg operators at the parts above
 `S ∪ conj S` of the integral vectors. -/
 def projOn (S : Set (HeightOneSpectrum (𝓞 E))) : W.spaceOfData s →L[ℂ] W.spaceOfData s :=
   LinearMap.mkContinuous
@@ -106,7 +106,7 @@ def projOn (S : Set (HeightOneSpectrum (𝓞 E))) : W.spaceOfData s →L[ℂ] W.
         exact integral_smul c _ }
     1 fun f ↦ by
       refine (norm_setIntegral_le_of_norm_le_const (C := ‖f‖)
-        (finiteVectorMeasure_piIntegralAdeles.trans_lt ENNReal.one_lt_top) fun y _ ↦
+        ((finiteVectorMeasure_piIntegralAdeles _ _ _).trans_lt ENNReal.one_lt_top) fun y _ ↦
           (W.norm_finHeisenbergOp_apply s _ f).le).trans_eq ?_
       rw [measureReal_piIntegralAdeles, mul_one, one_mul]
 
@@ -127,7 +127,7 @@ theorem map_projOn (L : W.spaceOfData s →L[ℂ] Y) (f : W.spaceOfData s) :
         ∂finiteVectorMeasure (𝓞 E) E n := by
   rw [projOn_apply, L.integral_comp_comm (W.integrableOn_finHeisenbergOp_projectPlaces s _ f)]
 
-/-- If a bounded linear map `L` takes a constant value `c` on the vectors `ϱ_f(e_{S ∪ S̄} y) f`,
+/-- If a bounded linear map `L` takes a constant value `c` on the vectors `ϱ_f(e_{S ∪ conj S} y) f`,
 `y ∈ Ôⁿ`, then `L (P^S f) = c`. -/
 theorem map_projOn_eq_const (L : W.spaceOfData s →L[ℂ] Y) {f : W.spaceOfData s} {c : Y}
     (hc : ∀ y ∈ piIntegralAdeles (𝓞 E) E n,
@@ -183,8 +183,8 @@ theorem projOn_dataHeisenbergRep_realVec (y : InfinitePlace E × n → ℂ) (f :
 
 omit [DecidableEq n] in
 open scoped Classical in
-/-- **The mean of a character of `Ôⁿ`**: the mean over `Ôⁿ` of `x ↦ ψ₀(z* e_{S ∪ S̄} x)` is `1`
-if `z` is integral at every place of `S ∪ S̄`, and `0` otherwise. -/
+/-- **The mean of a character of `Ôⁿ`**: the mean over `Ôⁿ` of `x ↦ ψ₀(z* e_{S ∪ conj S} x)` is `1`
+if `z` is integral at every place of `S ∪ conj S`, and `0` otherwise. -/
 theorem setIntegral_selfDualAddChar_star_dotProduct_projectPlaces
     (z : n → 𝔸ᶠ[E]) :
     ∫ x in (piIntegralAdeles (𝓞 E) E n : Set (n → 𝔸ᶠ[E])),
@@ -197,16 +197,18 @@ theorem setIntegral_selfDualAddChar_star_dotProduct_projectPlaces
     { toFun x := star (projectPlaces T z) ⬝ᵥ x
       map_zero' := dotProduct_zero _
       map_add' := dotProduct_add _ }
+  have hχ' (x : n → 𝔸ᶠ[E]) : χ x = W.selfDualAddChar (star (projectPlaces T z) ⬝ᵥ x) := by
+    rw [AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
   have hχ (x : n → 𝔸ᶠ[E]) :
       W.selfDualAddChar (star z ⬝ᵥ projectPlaces T x) = χ x := by
-    rw [star_dotProduct_projectPlaces, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mk,
-      ZeroHom.coe_mk]
+    rw [star_dotProduct_projectPlaces, hχ']
   simp_rw [hχ]
   rw [mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles,
     ← W.forall_selfDualAddChar_star_dotProduct_eq_one_iff]
+  simp_rw [← hχ']
   split_ifs with h
   · exact setIntegral_piIntegralAdeles_of_forall_eq fun x hx ↦ by
-      rw [show χ x = 1 from h x hx, Circle.coe_one]
+      rw [h x hx, Circle.coe_one]
   · push Not at h
     obtain ⟨v, hv, hχv⟩ := h
     simpa using χ.setIntegral_vadd_addSubgroup_eq_zero (finiteVectorMeasure (𝓞 E) E n)
@@ -257,15 +259,12 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
     rw [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul,
       inv_mul_cancel, Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
       adelicHeisenbergDatum_realVec_finVec, one_smul, realVec_add_finVec]
-  have hval (u : W.spaceOfData s) (a : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
-      u a = ReproducingModel.innerSL (W.dataHeisenbergRep s a (W.dataVacuum s)) u := by
-    rw [dataVacuum_eq, dataHeisenbergRep_eq, ReproducingModel.innerSL_heisenbergRep_vacuum]
   have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
-  rw [hval, ← innerSL_projOn, hx, map_smul, projOn_dataHeisenbergRep_realVec,
-    projOn_finHeisenbergOp_dataVacuum, hz]
+  rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
+    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, hz]
   split_ifs
-  · rw [← hx, ← hval]
+  · rw [← hx, innerSL_dataHeisenbergRep_dataVacuum]
   · simp
 
 /-- **The vacuum projections compose**: `P^{S ∪ S'} = P^S P^{S'}`. -/

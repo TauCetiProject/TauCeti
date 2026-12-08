@@ -11,17 +11,17 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 /-!
 # Conjugation and projection onto conjugation-stable sets of places
 
-Let `E` be a CM field and `S` a set of finite places of `E`, and write `S̄ = conj S`. The set
-`S ∪ S̄` is stable under complex conjugation, so its indicator `e_{S ∪ S̄}` is self-adjoint in the
-finite adeles. Hence the projection `e_{S ∪ S̄}` of finite adelic vectors onto the places of
-`S ∪ S̄` is self-adjoint for the form `(z, x) ↦ z* x = Σ_i conj z_i x_i`.
+Let `E` be a CM field and `S` a set of finite places of `E`. The set `S ∪ conj S` is stable under
+complex conjugation, so its indicator `e_{S ∪ conj S}` is self-adjoint in the finite adeles. Hence
+the projection `e_{S ∪ conj S}` of finite adelic vectors onto the places of `S ∪ conj S` is
+self-adjoint for the form `(z, x) ↦ z* x = Σ_i conj z_i x_i`.
 
 ## Main results
 
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne_union_preimage_conjPlace`: the indicator
-  of `S ∪ S̄` is self-adjoint.
+  of `S ∪ conj S` is self-adjoint.
 * `IsDedekindDomain.FiniteAdeleRing.star_dotProduct_projectPlaces`:
-  `z* (e_{S ∪ S̄} x) = (e_{S ∪ S̄} z)* x`.
+  `z* (e_{S ∪ conj S} x) = (e_{S ∪ conj S} z)* x`.
 -/
 
 public section
@@ -42,7 +42,7 @@ theorem star_indicatorOne_union_preimage_conjPlace :
   ext w
   simp [HeightOneSpectrum.conjPlace_conjPlace, or_comm]
 
-/-- `z* (e_{S ∪ S̄} x) = (e_{S ∪ S̄} z)* x`: the projection onto the places of the
+/-- `z* (e_{S ∪ conj S} x) = (e_{S ∪ conj S} z)* x`: the projection onto the places of the
 conjugation-stable set `S ∪ conj S` is self-adjoint. -/
 theorem star_dotProduct_projectPlaces {n : Type*} [Fintype n] (z x : n → 𝔸ᶠ[E]) :
     star z ⬝ᵥ projectPlaces (S ∪ HeightOneSpectrum.conjPlace ⁻¹' S) x =

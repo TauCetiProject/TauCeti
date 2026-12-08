@@ -190,6 +190,12 @@ theorem dataHeisenbergRep_eq (s : n → ℤˣ) :
 theorem dataVacuum_eq (s : n → ℤˣ) : W.dataVacuum s = ReproducingModel.vacuum :=
   ReproducingModel.ext fun x ↦ by rw [dataVacuum_apply, ReproducingModel.vacuum_apply]
 
+/-- **The reproducing property** of the space of data: `⟨ϱ(a) vac, u⟩ = u a`. -/
+theorem innerSL_dataHeisenbergRep_dataVacuum (s : n → ℤˣ)
+    (a : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) (u : W.spaceOfData s) :
+    ReproducingModel.innerSL (W.dataHeisenbergRep s a (W.dataVacuum s)) u = u a := by
+  rw [dataVacuum_eq, dataHeisenbergRep_eq, ReproducingModel.innerSL_heisenbergRep_vacuum]
+
 /-- The adelic Heisenberg datum on two finite vectors is the finite datum:
 `β_s(finVec x, finVec y) = β_f(x, y) = ψ₀(½ y* x)`. -/
 theorem adelicHeisenbergDatum_finVec_finVec (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E]) :
@@ -303,8 +309,8 @@ theorem innerSL_finHeisenbergOp_dataVacuum (s : n → ℤˣ) (y : n → 𝔸ᶠ[
   have hval : W.dataVacuum s (W.finVec y) = W.finiteVacuum n y := by
     rw [dataVacuum_apply, finVec_eq_coordEquiv, W.adelicVacuum_coordEquiv,
       (Fock.isVacuum_gaussian (ε := Fock.blockSign (InfinitePlace E) s)).apply_zero, one_mul]
-  rw [finHeisenbergOp_apply, map_smulₛₗ, smul_apply, smul_eq_mul, dataVacuum_eq,
-    dataHeisenbergRep_eq, ReproducingModel.innerSL_heisenbergRep_vacuum, ← dataVacuum_eq, hval]
+  rw [finHeisenbergOp_apply, map_smulₛₗ, smul_apply, smul_eq_mul,
+    innerSL_dataHeisenbergRep_dataVacuum, hval]
   split_ifs with hy
   · rw [W.finiteVacuum_of_mem hy, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel,
       Circle.coe_one]
