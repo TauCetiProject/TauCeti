@@ -74,7 +74,11 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_zero`) and under every
   pushforward (`TauCeti.SmoothTwoForm.norm_mvfderiv_hamiltonianVectorField_zero_le_zero`). The
   Hamiltonian vector field in the chart of the rescaled family `ε K(c + ε w)` is `ε` times that of
-  `K` at `c + ε w` (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_rescale`), and that of
+  `K` at `c + ε w` (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_rescale`). So the
+  rescaled data `J_p(z + ε v)`, `ε K_p(z + ε v)`, as one family over the parameters `((p, z), ε)`,
+  are as regular in the chart as the data `J_p(z)`, `K_p(z)`
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_rescale`,
+  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_rescale`). That of
   `-K(f(w))` is minus that of `K` at `f(w)`
   (`TauCeti.SmoothTwoForm.hamiltonianVectorFieldInChartAt_neg_comp`).
 * `TauCeti.SmoothTwoForm.associatedBilinFormInChartAt ω α J` is the bilinear form
@@ -215,6 +219,12 @@ theorem almostComplexInChartAt_apply_apply {y : E} (hy : y ∈ (extChartAt I α)
     Trivialization.symmL_continuousLinearMapAt _ hx, AlmostComplexStructure.apply_apply, map_neg,
     Trivialization.continuousLinearMapAt_symmL _ hx]
 
+/-- On the chart target, the structure in the chart squares to `-1`, as an operator. -/
+theorem almostComplexInChartAt_comp_self {y : E} (hy : y ∈ (extChartAt I α).target) (z : P) :
+    almostComplexInChartAt I α J (z, y) ∘L almostComplexInChartAt I α J (z, y) =
+      -ContinuousLinearMap.id ℝ E :=
+  ContinuousLinearMap.ext fun v ↦ by simpa using almostComplexInChartAt_apply_apply hy z v
+
 /-- Reparametrizing a family of structures reparametrizes the family read in the chart. -/
 theorem almostComplexInChartAt_comp {Q : Type*} (f : Q → P) (p : Q × E) :
     almostComplexInChartAt I α (fun z ↦ J (f z)) p = almostComplexInChartAt I α J (f p.1, p.2) :=
@@ -239,6 +249,16 @@ theorem contDiffOn_almostComplexInChartAt_of_uncurry {Q : Type*} [NormedAddCommG
   (hJ.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun _ _ ↦ (almostComplexInChartAt_uncurry _ _ _ _).symm
 
+/-- A family of structures reparametrized by a `Cⁿ` map `f` of the parameter, read in the chart, is
+as regular as the family read in the chart. -/
+theorem contDiffOn_almostComplexInChartAt_comp {Q : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞} {f : Q → P}
+    {S : Set (Q × E)} {T : Set (P × E)} (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α J) T)
+    (hf : ContDiff ℝ n f) (hS : MapsTo (fun q : Q × E ↦ (f q.1, q.2)) S T) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun q ↦ J (f q)) S :=
+  (hJ.comp ((hf.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun p _ ↦ almostComplexInChartAt_comp f p
+
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
 `r` is continuous wherever the family `J` read in the chart is, after forgetting `r`. -/
 theorem continuousOn_almostComplexInChartAt_uncurry_const {R : Type*} [TopologicalSpace P]
@@ -259,6 +279,22 @@ theorem contDiffOn_almostComplexInChartAt_uncurry_const {R : Type*} [NormedAddCo
     ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry fun (_ : R) ↦ J)) T :=
   (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hT).congr
     fun _ _ ↦ almostComplexInChartAt_uncurry _ _ _ _
+
+/-- **The structures of rescaled maps form one family.** For a family `J_p(z)` of structures over
+parameters `p` and domain points `z`, the structures `J_p(z + ε v)` of the rescaled maps, as one
+family over the parameters `((p, z), ε)` and the points `v`, read in the chart are as regular as
+the family `J_p(z)` read in the chart, at the parameters `(p, z + ε v)`. -/
+theorem contDiffOn_almostComplexInChartAt_rescale [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : WithTop ℕ∞} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {S : Set ((((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E)} {T : Set ((P × (ℝ × ℝ)) × E)}
+    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry J)) T)
+    (hS : MapsTo (fun q : (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E ↦
+      ((q.1.1.1.1, q.1.1.1.2 + q.1.1.2 • q.1.2), q.2)) S T) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α
+      (Function.uncurry fun (q : (P × (ℝ × ℝ)) × ℝ) (v : ℝ × ℝ) ↦ J q.1.1 (q.1.2 + q.2 • v))) S :=
+  (hJ.comp (by fun_prop) hS).congr fun ⟨⟨q, v⟩, x⟩ _ ↦ by
+    simp only [Function.comp_apply, almostComplexInChartAt_uncurry]
+    exact almostComplexInChartAt_comp (f := fun v ↦ q.1.2 + q.2 • v) (v, x)
 
 /-- For a jointly regular family of structures over the domain `ℝ × ℝ`, the structure in the chart
 is the coordinate expression of the family in the product chart at `(p, α)`, whatever `p`. In
@@ -439,6 +475,18 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
     fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
 
 omit [FiniteDimensional ℝ E] in
+/-- The Hamiltonian vector field of a family of Hamiltonians reparametrized by a `Cⁿ` map `f` of
+the parameter, read in the chart, is as regular as that of the family read in the chart. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_comp {P Q : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞} {K : P → M → ℝ}
+    {f : Q → P} {S : Set (Q × E)} {T : Set (P × E)}
+    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α K) T) (hf : ContDiff ℝ n f)
+    (hS : MapsTo (fun q : Q × E ↦ (f q.1, q.2)) S T) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun q ↦ K (f q)) S :=
+  (hX.comp ((hf.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun p _ ↦ ω.hamiltonianVectorFieldInChartAt_comp α K f p
+
+omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field read in the chart of the constant family `(r, q) ↦ K q` over a
 further parameter `r` is continuous wherever that of `K` is, after forgetting `r`. -/
 theorem continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const {Q R : Type*}
@@ -530,6 +578,25 @@ theorem hamiltonianVectorFieldInChartAt_rescale (ω : SmoothTwoForm I M) (α : M
       ε • ω.hamiltonianVectorFieldInChartAt α K (c + ε • w, y) := by
   rw [hamiltonianVectorFieldInChartAt_apply, hamiltonianVectorFieldInChartAt_apply, ← map_smul]
   exact congrArg _ (ω.hamiltonianVectorField_const_smul (f := K (c + ε • w)) ε _)
+
+omit [FiniteDimensional ℝ E] in
+/-- **The rescaled Hamiltonians form one family.** For a family `K_p(z)` of Hamiltonians over
+parameters `p` and domain points `z`, the Hamiltonian vector fields of the rescaled Hamiltonians
+`ε K_p(z + ε v)`, as one family over the parameters `((p, z), ε)` and the points `v`, read in the
+chart are as regular as those of `K_p(z)` read in the chart, at the parameters `(p, z + ε v)`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_rescale {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {n : WithTop ℕ∞} {K : P → ℝ × ℝ → M → ℝ}
+    {S : Set ((((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E)} {T : Set ((P × (ℝ × ℝ)) × E)}
+    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K)) T)
+    (hS : MapsTo (fun q : (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E ↦
+      ((q.1.1.1.1, q.1.1.1.2 + q.1.1.2 • q.1.2), q.2)) S T) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      (Function.uncurry fun (q : (P × (ℝ × ℝ)) × ℝ) (v : ℝ × ℝ) (x : M) ↦
+        q.2 * K q.1.1 (q.1.2 + q.2 • v) x)) S :=
+  ((contDiff_fst.fst.snd.contDiffOn).smul (hX.comp (by fun_prop) hS)).congr
+    fun ⟨⟨q, v⟩, x⟩ _ ↦ by
+      rw [hamiltonianVectorFieldInChartAt_uncurry, hamiltonianVectorFieldInChartAt_rescale]
+      simp only [Pi.smul_apply', Function.comp_apply, hamiltonianVectorFieldInChartAt_uncurry]
 
 omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field of the family `-K(f(w))`, read in a chart, is minus that of `K` at
@@ -737,8 +804,7 @@ theorem contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub (ω : Smoot
           (fderiv ℝ (extChartAt I α ∘ u) z stdComplexLineReal -
             ω.hamiltonianOneFormInChartAt α Ks Kt (z, (extChartAt I α ∘ u) z)
               stdComplexLineReal) := by
-  refine ⟨contMDiffOn_iff_contDiffOn.1 <| (contMDiffOn_extChartAt (n := n)).comp hu
-    fun z hz ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hus hz, fun z hz ↦ ?_⟩
+  refine ⟨hu.contDiffOn_extChartAt_comp hus, fun z hz ↦ ?_⟩
   simpa only [hamiltonianOneFormInChartAt_stdComplexLineReal,
     hamiltonianOneFormInChartAt_stdComplexLineImag, Function.comp_apply] using
     (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub

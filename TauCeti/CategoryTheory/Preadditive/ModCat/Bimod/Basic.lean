@@ -199,6 +199,21 @@ variable {D : Type u₁} [Category.{v₁} D] [Preadditive D]
   {C : Type u₂} [Category.{v₂} C] [Preadditive C]
   {E : Type u₃} [Category.{v₃} E] [Preadditive E]
 
+/-- Two morphisms of bimodules agree if their components at every `(d, c)` agree. -/
+theorem hom_ext {M N : Bimod.{w} D C} {f g : M ⟶ N}
+    (h : ∀ (d : D) (c : C), f.hom.app (op ⟨d, op c⟩) = g.hom.app (op ⟨d, op c⟩)) : f = g := by
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext q
+  rcases q with ⟨⟨d, ⟨c⟩⟩⟩
+  exact h d c
+
+/-- A bimodule is zero if all of its values are zero. -/
+theorem isZero_of_isZero_eval (M : Bimod.{w} D C) (h : ∀ d c, IsZero (M.eval d c)) :
+    IsZero M :=
+  IsZero.of_full_of_faithful_of_isZero (additiveFunctor _ _).ι M
+    (Functor.isZero _ fun ⟨⟨d, ⟨c⟩⟩⟩ ↦ h d c)
+
 /-- The right slices `M(d, -)` of a `(D, C)`-bimodule `M`, as a functor in the left
 variable `d`, obtained by currying the underlying two-variable functor. -/
 -- Expose the construction so the component formulas have the original source and target.

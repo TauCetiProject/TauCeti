@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Coeff
 public import Mathlib.Topology.Compactness.LocallyFinite
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Topology.LocallyFinite.Basic

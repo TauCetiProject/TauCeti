@@ -11,6 +11,7 @@ public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes.Winding
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 
 /-!
@@ -98,43 +99,19 @@ private theorem mvfderiv_apply_mfderiv_orthonormalBasisOneI_repr {g : EuclideanS
     Complex.orthonormalBasisOneI.repr.toContinuousLinearEquiv.hasMFDerivAt)).mfderiv.symm.trans
       mfderiv_eq_fderiv)
 
-omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
-/-- Where `ψ` is locally constant, `dψ ∧ (z₀ dz₁ - z₁ dz₀)` vanishes. -/
-private theorem wedge_angleForm_eq_zero {ψ : M → ℝ} (z₀ z₁ : M → ℝ) {y : M}
-    (h : ∀ᶠ y' in 𝓝 y, ψ y' = ψ y) :
-    (mextDeriv (RoughForm.ofFunction I ψ)).wedge (fun x ↦
-        z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
-          z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x) y = 0 := by
-  have hdψ : mextDeriv (RoughForm.ofFunction I ψ) y = 0 :=
-    mextDeriv_ofFunction_apply_eq_zero_iff.2
-      ((hasMFDerivAt_const (ψ y) y).congr_of_eventuallyEq h).mfderiv
-  rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', hdψ,
-    ContinuousAlternatingMap.pairedWedge_zero_left]
-
 omit [FiniteDimensional ℝ E] in
-/-- `dψ ∧ (z₀ dz₁ - z₁ dz₀)` is continuous when `ψ` is `C¹`, provided that at every point either
-`ψ` is locally constant or `z₀` and `z₁` are `C²`. -/
-private theorem isSmoothForm_wedge_angleForm {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ)
-    (h : ∀ y, (∀ᶠ y' in 𝓝 y, ψ y' = ψ y) ∨
-      (ContMDiffAt I 𝓘(ℝ) 2 z₀ y ∧ ContMDiffAt I 𝓘(ℝ) 2 z₁ y)) :
-    IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I ψ)).wedge (fun x ↦
-        z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
-          z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x)) := by
-  rw [isSmoothForm_def]
-  intro y
-  rcases h y with hy | ⟨hz₀, hz₁⟩
-  · refine (Bundle.contMDiffAt_zeroSection ..).congr_of_eventuallyEq ?_
-    filter_upwards [hy.eventually_nhds, hy] with y' hy' hy'y
-    rw [wedge_angleForm_eq_zero z₀ z₁ (hy'.mono fun _ h ↦ h.trans hy'y.symm)]
-    -- The zero section is `y ↦ (y, 0)`.
-    rfl
-  · have : IsManifold I (1 + 1) M := inferInstanceAs (IsManifold I 2 M)
-    have hdz (j : M → ℝ) (hj : ContMDiffAt I 𝓘(ℝ) 2 j y) :=
-      (hj.contMDiffAt_mextDeriv_ofFunction (n := 1)).of_le zero_le_one
-    rw [RoughForm.wedge_def]
-    exact ((IsSmoothForm.continuous_mextDeriv (isSmoothForm_ofFunction_iff.2 hψ)).contMDiff
-      y).wedgeWith_form _ (((hz₀.of_le (by norm_num)).smul_section (hdz z₁ hz₁)).sub_section
-        ((hz₁.of_le (by norm_num)).smul_section (hdz z₀ hz₀)))
+/-- The angle form `z₀ dz₁ - z₁ dz₀` is continuous at a point where `z₀` and `z₁` are `C²`. -/
+theorem contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv {z₀ z₁ : M → ℝ} {y : M}
+    (hz₀ : ContMDiffAt I 𝓘(ℝ) 2 z₀ y) (hz₁ : ContMDiffAt I 𝓘(ℝ) 2 z₁ y) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+      (fun x ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) x
+        (z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
+          z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x)) y := by
+  have : IsManifold I (1 + 1) M := inferInstanceAs (IsManifold I 2 M)
+  have hdz (j : M → ℝ) (hj : ContMDiffAt I 𝓘(ℝ) 2 j y) :=
+    (hj.contMDiffAt_mextDeriv_ofFunction (n := 1)).of_le zero_le_one
+  exact ((hz₀.of_le (by norm_num)).smul_section (hdz z₁ hz₁)).sub_section
+    ((hz₁.of_le (by norm_num)).smul_section (hdz z₀ hz₀))
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- **The angle-form integrand in the plane.** Read through `g` and `Complex.orthonormalBasisOneI`,
@@ -274,11 +251,14 @@ private theorem eventually_eq_of_mem_image_ball {U : Opens (EuclideanSpace ℝ (
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- A function supported in `g (ball 0 b)` and equal to `1` on `g (closedBall 0 r)`, for `r > 0`
-and `g` injective on a set containing `closedBall 0 b`, forces `r < b`. -/
-private theorem lt_of_forall_mem_closedBall_eq_one {U : Set (EuclideanSpace ℝ (Fin 2))}
-    {g : EuclideanSpace ℝ (Fin 2) → M} (hginj : InjOn g U) {r b : ℝ} (hr : 0 < r)
+and `g` an open embedding of an open set containing `closedBall 0 b`, forces `r < b`. -/
+private theorem lt_of_forall_mem_closedBall_eq_one {U : Opens (EuclideanSpace ℝ (Fin 2))}
+    {g : EuclideanSpace ℝ (Fin 2) → M}
+    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
     (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
     (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) : r < b := by
+  have hginj : InjOn g U := fun x hx y hy h ↦
+    congrArg Subtype.val (hg.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) h)
   have hlt {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ U) (h : ψ (g x) = 1) : ‖x‖ < b := by
     obtain ⟨y, hy, hyx⟩ := hψb (subset_tsupport _ (Function.mem_support.2 (h.trans_ne one_ne_zero)))
     rw [← hginj (hbU (ball_subset_closedBall hy)) hx hyx]
@@ -294,6 +274,52 @@ private theorem lt_of_forall_mem_closedBall_eq_one {U : Set (EuclideanSpace ℝ 
   exact (hlt (hbU (mem_closedBall_zero_iff.2 hx.le))
     (hψr _ (mem_closedBall_zero_iff.2 (hx.le.trans (not_lt.1 hbr))))).ne hx
 
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
+/-- A cutoff `ψ` equal to `1` on `g (closedBall 0 r)` and supported in `g (ball 0 b)`, for `r > 0`
+and `g` an open embedding of an open set containing `closedBall 0 b`, is locally constant at every
+point of `g (ball 0 r)`. -/
+theorem eventually_eq_of_mem_ball_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
+    {g : EuclideanSpace ℝ (Fin 2) → M}
+    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
+    (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
+    (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b)
+    {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ ball 0 r) : ∀ᶠ y in 𝓝 (g x), ψ y = ψ (g x) := by
+  have hrU : ball (0 : EuclideanSpace ℝ (Fin 2)) r ⊆ U := ball_subset_closedBall.trans
+    ((closedBall_subset_closedBall (lt_of_forall_mem_closedBall_eq_one hg hr hbU hψr
+      hψb).le).trans hbU)
+  exact eventually_eq_of_mem_image_ball hg hrU (fun x hx ↦ hψr x (ball_subset_closedBall hx))
+    ⟨x, hx, rfl⟩
+
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
+/-- A cutoff `ψ` as in `TauCeti.eventually_eq_of_mem_ball_of_cutoff` is `1` near `g 0`. -/
+theorem eventually_eq_one_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
+    {g : EuclideanSpace ℝ (Fin 2) → M}
+    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
+    (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
+    (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) :
+    ∀ᶠ y in 𝓝 (g 0), ψ y = 1 :=
+  (eventually_eq_of_mem_ball_of_cutoff hg hr hbU hψr hψb (mem_ball_self hr)).mono fun _ hy ↦
+    hy.trans (hψr 0 (mem_closedBall_self hr.le))
+
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
+/-- For a cutoff `ψ` as in `TauCeti.eventually_eq_of_mem_ball_of_cutoff`, every point is one where
+`ψ` is locally constant, or a point `g x` with `x ∈ closedBall 0 b \ {0}`. -/
+theorem eventually_eq_or_exists_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
+    {g : EuclideanSpace ℝ (Fin 2) → M}
+    (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
+    (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
+    (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) (y : M) :
+    (∀ᶠ y' in 𝓝 y, ψ y' = ψ y) ∨
+      ∃ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, x ≠ 0 ∧ g x = y := by
+  by_cases hy : y ∈ tsupport ψ
+  · obtain ⟨x, hx, rfl⟩ := hψb hy
+    by_cases hxr : x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r
+    · exact .inl (eventually_eq_of_mem_ball_of_cutoff hg hr hbU hψr hψb hxr)
+    · exact .inr ⟨x, ball_subset_closedBall hx, fun hx0 ↦ hxr (hx0 ▸ mem_ball_self hr), rfl⟩
+  · refine .inl ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hy] with y' hy'
+    simp [hy', image_eq_zero_of_notMem_tsupport hy]
+
 /-- Through an oriented parametrization `g` of a neighbourhood of its support, the integral of
 `dψ ∧ (z₀ dz₁ - z₁ dz₀)` is the planar integral of its pullback, read on `ℂ`. -/
 private theorem integralTopForm_wedge_angleForm_eq_setIntegral
@@ -302,10 +328,10 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
     (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2))))
     (ho : ∀ x ∈ U, Manifold.Orientation.IsOrientationPreservingAt
       (Manifold.Orientation.euclideanSpace 2) o g x)
-    {r b : ℝ} (hr : 0 < r) (hrb : r < b) (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U)
+    {r b : ℝ} (hr : 0 < r) (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U)
     (hg₂ : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b,
       ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I 2 g x)
-    {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ) (hψr : ∀ x ∈ ball 0 r, ψ (g x) = 1)
+    {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ) (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1)
     (hψb : tsupport ψ ⊆ g '' ball 0 b)
     (hz₀ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
     (hz₁ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x)) :
@@ -320,25 +346,12 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
   set e : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
   set β := (mextDeriv (RoughForm.ofFunction I ψ)).wedge fun x ↦
     z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x - z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x
-  have hψ₁ {y : M} (hy : y ∈ g '' ball 0 r) := eventually_eq_of_mem_image_ball hg
-    ((ball_subset_ball hrb.le).trans (ball_subset_closedBall.trans hbU)) hψr hy
-  have hψ₀ {y : M} (hy : y ∉ tsupport ψ) : ∀ᶠ y' in 𝓝 y, ψ y' = ψ y := by
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hy] with y' hy'
-    rw [hy', image_eq_zero_of_notMem_tsupport hy, Pi.zero_apply]
   -- `β` is continuous with compact support in `g (closedBall 0 b)`, hence integrable.
-  have hβc : IsSmoothForm I 0 β := isSmoothForm_wedge_angleForm hψ fun y ↦ by
-    by_cases h₁ : y ∈ g '' ball 0 r
-    · exact Or.inl (hψ₁ h₁)
-    by_cases h₂ : y ∈ tsupport ψ
-    · obtain ⟨x, hxb, rfl⟩ := hψb h₂
-      have hx0 : x ≠ 0 := by
-        rintro rfl
-        exact h₁ ⟨0, mem_ball_self hr, rfl⟩
-      exact Or.inr ⟨hz₀ x (ball_subset_closedBall hxb) hx0, hz₁ x (ball_subset_closedBall hxb) hx0⟩
-    · exact Or.inl (hψ₀ h₂)
+  have hβc : IsSmoothForm I 0 β := isSmoothForm_mextDeriv_ofFunction_wedge hψ fun y ↦
+    (eventually_eq_or_exists_of_cutoff hg hr hbU hψr hψb y).imp id fun ⟨x, hx, hx0, hxy⟩ ↦
+      hxy ▸ contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv (hz₀ x hx hx0) (hz₁ x hx hx0)
   have htsβ : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ tsupport ψ :=
-    closure_minimal (fun y hy ↦ by_contra fun h ↦ hy (wedge_angleForm_eq_zero z₀ z₁ (hψ₀ h)))
-      (isClosed_tsupport ψ)
+    tsupport_mextDeriv_ofFunction_wedge_subset ψ _
   have hsupp : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ g '' closedBall 0 b :=
     htsβ.trans (hψb.trans (image_mono ball_subset_closedBall))
   have hβi : IntegrableTopForm β := hβc.integrableTopForm
@@ -381,15 +394,7 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree
           z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x) =
       -(2 * π * Circle.degree d.toBasedLoop) := by
   set e : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
-  have hginj {x y : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ U) (hy : y ∈ U) (h : g x = g y) :
-      x = y :=
-    congrArg Subtype.val (hg.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) h)
-  have hbU' : ball (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U := ball_subset_closedBall.trans hbU
-  have hrb : r < b := lt_of_forall_mem_closedBall_eq_one (fun _ hx _ hy h ↦ hginj hx hy h) hr hbU
-    hψr hψb
-  have hψr' (x) (hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r) :=
-    hψr x (ball_subset_closedBall hx)
-  rw [integralTopForm_wedge_angleForm_eq_setIntegral o hg ho hr hrb hbU hg₂ hψ hψr' hψb hz₀ hz₁]
+  rw [integralTopForm_wedge_angleForm_eq_setIntegral o hg ho hr hbU hg₂ hψ hψr hψb hz₀ hz₁]
   -- Off the annulus `r ≤ ‖w‖ ≤ b` the integrand vanishes, since `ψ` is `1` on `g (ball 0 r)`.
   set A : Set ℂ := {w | r ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ b}
   have hvan (w : ℂ) (hw : w ∈ closedBall 0 b \ A) :
@@ -402,8 +407,8 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree
       by_contra h
       exact hw.2 ⟨by simpa using not_lt.1 h, by simpa using hw.1⟩
     refine (mpullback_apply _ _ _ _).trans ?_
-    rw [wedge_angleForm_eq_zero z₀ z₁ (eventually_eq_of_mem_image_ball hg
-      ((ball_subset_ball hrb.le).trans hbU') hψr' ⟨e w, by simpa using hwr, rfl⟩)]
+    rw [mextDeriv_ofFunction_wedge_apply_eq_zero
+      (eventually_eq_of_mem_ball_of_cutoff hg hr hbU hψr hψb (x := e w) (by simpa using hwr))]
     -- The zero alternating map vanishes on the basis vectors read as tangent vectors.
     rfl
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_closedBall
@@ -421,7 +426,8 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree
   have hpt (w : ℂ) (hw : w ∈ A) := mpullback_wedge_angleForm_apply (hg₂ _ (hAb hw))
     hψ.contMDiffAt (hz₀ _ (hAb hw) (hA0 hw)) (hz₁ _ (hAb hw) (hA0 hw)) (hz _ (hAb hw) (hA0 hw))
   refine (setIntegral_congr_fun hAm hpt).trans ?_
-  exact setIntegral_annulus_angleForm_eq (fun x hx y hy h ↦ hginj (hbU hx) (hbU hy) h) hg₂ hr
-    hrb.le hψ hψr hψb hz₀ hz₁ hz d hd
+  exact setIntegral_annulus_angleForm_eq (fun x hx y hy h ↦ congrArg Subtype.val
+      (hg.injective (a₁ := ⟨x, hbU hx⟩) (a₂ := ⟨y, hbU hy⟩) h)) hg₂ hr
+    (lt_of_forall_mem_closedBall_eq_one hg hr hbU hψr hψb).le hψ hψr hψb hz₀ hz₁ hz d hd
 
 end TauCeti

@@ -61,8 +61,10 @@ the zero section.
 ## Main results
 
 * `TauCeti.FlatLine.contMDiff_proj`: the projection is holomorphic.
-* `TauCeti.FlatLine.contMDiffAt_fiberCoord`: the fibre coordinate over a fixed lift of the base
-  point is as regular as the map into the flat line.
+* `TauCeti.FlatLine.contMDiffAt_fiberCoord`: the fibre coordinate over a continuous lift of the
+  base point is as regular as the map into the flat line.
+* `TauCeti.FlatLine.contDiff_fiberCoord_self`: the fibre coordinate of a `C^n` map lying over the
+  projection `ℂ → ℂ / L` is `C^n`.
 * `TauCeti.FlatLine.exists_eq_mk_zero_of_mdifferentiable`: compact holomorphic curves in a flat
   line of infinite order lie on the zero section.
 
@@ -314,16 +316,19 @@ private theorem mdifferentiableAt_fiberCoord {X : Type*} [TopologicalSpace X] [C
   exact (DifferentiableAt.mdifferentiableAt ((differentiableAt_const _).mul
     differentiableAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
 
-/-- **The fibre coordinate over a fixed lift is smooth.** Let `u` be a map into the flat line lying
-over the point `[z₀]` of the torus near `x`. If `u` is `C^n` at `x` for the underlying real
-manifold structure, so is its fibre coordinate over the lift `z₀`: near `x` it is `ψ ω` times the
-second coordinate of `u` in a chart of the flat line, for a fixed lattice vector `ω`. -/
+/-- **The fibre coordinate over a continuous lift is smooth.** Let `u` be a map into the flat line
+and `z` a lift of its base point near `x`, continuous at `x`, such as a fixed lift `z₀` of a
+constant base point or the identity lift of a map lying over the projection `ℂ → ℂ / L`. If `u` is
+`C^n` at `x` for the underlying real manifold structure, so is its fibre coordinate over the lift
+`z`: near `x` it is `ψ ω` times the second coordinate of `u` in a chart of the flat line, for a
+fixed lattice vector `ω`. -/
 theorem contMDiffAt_fiberCoord {X EX HX : Type*} [TopologicalSpace X] [NormedAddCommGroup EX]
     [NormedSpace ℝ EX] [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [ChartedSpace HX X]
-    {n : WithTop ℕ∞} {u : X → FlatLine ψ} {z₀ : ℂ} {x : X} (hu : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n u x)
-    (hb : ∀ᶠ x' in 𝓝 x, proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) z₀) :
-    ContMDiffAt IX 𝓘(ℝ, ℂ) n (fun x' ↦ fiberCoord z₀ (u x')) x := by
-  obtain ⟨ω, hω⟩ := exists_eventually_fiberCoord_eq hu.continuousAt continuousAt_const hb
+    {n : WithTop ℕ∞} {u : X → FlatLine ψ} {z : X → ℂ} {x : X}
+    (hu : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n u x) (hz : ContinuousAt z x)
+    (hb : ∀ᶠ x' in 𝓝 x, proj (u x') = Quotient.mk (AddAction.orbitRel L ℂ) (z x')) :
+    ContMDiffAt IX 𝓘(ℝ, ℂ) n (fun x' ↦ fiberCoord (z x') (u x')) x := by
+  obtain ⟨ω, hω⟩ := exists_eventually_fiberCoord_eq hu.continuousAt hz hb
   -- A smooth lift of `u` near `x`, through the chart of the flat line at `u x`.
   have hlift : ContMDiffAt IX 𝓘(ℝ, ℂ × ℂ) n (fun x' ↦ chartAt (ℂ × ℂ) (u x) (u x')) x :=
     (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas _)
@@ -331,6 +336,17 @@ theorem contMDiffAt_fiberCoord {X EX HX : Type*} [TopologicalSpace X] [NormedAdd
   refine ContMDiffAt.congr_of_eventuallyEq ?_ hω
   exact (contMDiffAt_iff_contDiffAt.2 ((contDiffAt_const (c := (ψ ω : ℂ))).mul
     contDiffAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
+
+/-- **The fibre coordinate of a map over the projection is as regular as the map.** If
+`u : ℂ → N` is `C^n` for the real manifold structures and lies over the projection `ℂ → ℂ / L`,
+`proj (u z) = [z]`, then its fibre coordinate `z ↦ fiberCoord z (u z)` over the identity lift is
+`C^n`. -/
+theorem contDiff_fiberCoord_self {n : WithTop ℕ∞} {u : ℂ → FlatLine ψ}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) n u)
+    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) :
+    ContDiff ℝ n fun z ↦ fiberCoord z (u z) :=
+  contMDiff_iff_contDiff.1 fun z ↦
+    contMDiffAt_fiberCoord (z := id) (hu z) continuousAt_id (.of_forall hb)
 
 /-! ### Compact holomorphic curves lie on the zero section -/
 

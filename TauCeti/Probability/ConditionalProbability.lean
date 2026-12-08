@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Data.Set.Pi
 
 /-!
 # Conditional measures and the law of total probability
@@ -139,6 +140,20 @@ be measurable. -/
 theorem cond_apply_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s : Set Ω) (y : Ω)
     [Decidable (y ∈ s)] : μ[{y} | s] = if y ∈ s then (μ s)⁻¹ * μ {y} else 0 := by
   split_ifs with hy <;> simp [cond_apply' (measurableSet_singleton y), hy]
+
+/-- Conditioning on agreement on a set of coordinates satisfies detailed balance for singleton
+masses. This holds for every measure, including boxes of zero or infinite mass. -/
+theorem _root_.MeasureTheory.Measure.mul_cond_apply_singleton_pi {ι : Type*} {α : ι → Type*}
+    [MeasurableSpace (∀ i, α i)] [MeasurableSingletonClass (∀ i, α i)]
+    (μ : Measure (∀ i, α i)) (s : Set ι) (x y : ∀ i, α i) :
+    μ {x} * μ[{y} | s.pi fun i ↦ {x i}] =
+      μ {y} * μ[{x} | s.pi fun i ↦ {y i}] := by
+  classical
+  by_cases hy : y ∈ s.pi fun i ↦ {x i}
+  · simp only [cond_apply_singleton, hy, mem_pi_singleton_comm.1 hy, ite_true]
+    rw [pi_singleton_eq_of_mem hy]
+    simp only [mul_comm, mul_left_comm]
+  · simp [cond_apply_singleton, hy, mem_pi_singleton_comm.not.1 hy]
 
 /-- The integral of a function against the conditional measure `μ[|s]` is its average over `s`
 with respect to `μ`. No measurability or finiteness assumption on `s` is needed. -/

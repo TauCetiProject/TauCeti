@@ -71,6 +71,8 @@ unnormalised form needs no invertibility where none is used.
   is invertible, and likewise with `3`).
 * `TauCeti.End.range_one_sub_le_ker_one_add`, `TauCeti.End.range_one_sub_le_ker_one_add_add_sq`:
   dually, `1 + σ` kills `range (1 - σ)` and `1 + υ + υ ^ 2` kills `range (1 - υ)`.
+* `TauCeti.End.disjoint_ker_one_sub_ker_one_add`: when `2` is invertible, the fixed vectors and
+  the negated vectors of any endomorphism `σ` meet only in `0`.
 * `TauCeti.End.rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one`: over a domain in which
   `2 ≠ 0`, the ranks of `ker (1 - σ)` and `ker (1 + σ)` add up to the rank of `M`, for every module
   `M`; `TauCeti.End.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one` is the same identity
@@ -162,6 +164,17 @@ theorem inf_ker_one_sub_le_map_one_add [Invertible (2 : R)] (Y : Submodule R M) 
 theorem range_one_add_eq_ker_one_sub [Invertible (2 : R)] (hσ : σ ^ 2 = 1) :
     range (1 + σ) = ker (1 - σ) :=
   (range_one_add_le_ker_one_sub hσ).antisymm <| by simpa using inf_ker_one_sub_le_map_one_add ⊤
+
+/-- When `2` is invertible, no nonzero vector is both fixed and negated by `σ`. -/
+theorem disjoint_ker_one_sub_ker_one_add [Invertible (2 : R)] :
+    Disjoint (ker (1 - σ)) (ker (1 + σ)) := by
+  rw [Submodule.disjoint_def]
+  intro x hx hx'
+  have h₁ : σ x = x := (sub_eq_zero.1 (by simpa using hx)).symm
+  have h₂ : (2 : R) • x = 0 := by
+    rw [two_smul]
+    simpa [h₁] using hx'
+  simpa [smul_smul] using congrArg ((⅟2 : R) • ·) h₂
 
 /-- When `3` is invertible, a vector `y ∈ Y` fixed by `υ` is `(1 + υ + υ²) (y / 3)`. -/
 theorem inf_ker_one_sub_le_map_one_add_add_sq [Invertible (3 : R)] (Y : Submodule R M) :

@@ -226,6 +226,15 @@ theorem testLocalization_apply_eq_zero (i : ι) (j : Fin (Module.finrank ℝ F))
   · rw [A.testLocalization_apply_of_mem i j s hyc, hy hyc, zero_mul, Complex.ofReal_zero]
   · exact A.testLocalization_apply_of_notMem i j s hyc
 
+open scoped ComplexConjugate in
+/-- The localizations of bundle tests take real values. -/
+@[simp]
+theorem conj_testLocalization_apply (i : ι) (j : Fin (Module.finrank ℝ F)) (s : BundleTest I F V)
+    (y : E) : conj (A.testLocalization i j s y) = A.testLocalization i j s y := by
+  by_cases hy : y ∈ (A.chartData i).chart.target
+  · rw [A.testLocalization_apply_of_mem i j s hy, Complex.conj_ofReal]
+  · rw [A.testLocalization_apply_of_notMem i j s hy, map_zero]
+
 /-- The functional `s ↦ ∑ᵢⱼ Re vᵢⱼ (sᵢⱼ)` on bundle tests. -/
 private def reconstructionCLM (v : ι × Fin (Module.finrank ℝ F) → 𝓢'(E, ℂ)) :
     BundleTest I F V →L_c[ℝ] ℝ where

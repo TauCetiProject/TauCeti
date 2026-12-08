@@ -97,7 +97,7 @@ theorem eq_smul_value_frozenSolution_iff
   have key : θ • W1p.value (frozenSolution A g ℓ v) =
       W1p.value (frozenSolution A (θ • g) (θ • ℓ) v) := by
     rw [← smul_frozenSolution hA hAm hAc hΩ g ℓ θ hv]
-    exact (W1p.value_smul θ _).symm
+    exact (map_smul W1p.value θ _).symm
   constructor
   · intro h
     replace h := h.trans key

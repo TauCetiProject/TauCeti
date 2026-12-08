@@ -47,6 +47,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   isometric equivalence of `Lᵖ`.
 * `MeasureTheory.Measure.coeFn_translateLp`, `MeasureTheory.MemLp.coeFn_translateLp_toLp`:
   translation is almost everywhere precomposition by addition.
+* `MeasureTheory.Measure.coeFn_translateLp_ae_eq`: translates of almost everywhere equal
+  functions are almost everywhere equal, also between different exponents.
 * `MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`: the translate
   `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for `t₀ ≥ 0`, of a function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on
   `[0, ∞)`.
@@ -77,6 +79,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
+  `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
 * `TauCeti.eLpNorm_sum_comp_add_le`: a sum of translates `∑_{i ∈ s} g(· + v i)` has `Lᵖ` seminorm
@@ -149,6 +153,16 @@ theorem coeFn_translateLp (h : E) (f : Lp F p mu) :
     ⇑(translateLp mu p h f) =ᵐ[mu] ⇑f ∘ (· + h) := by
   rw [translateLp]
   exact Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
+
+/-- Translations of almost everywhere equal functions are almost everywhere equal, also between
+different exponents. -/
+theorem coeFn_translateLp_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] (h : E) {f : Lp F p mu}
+    {g : Lp F q mu} (hfg : ⇑f =ᵐ[mu] ⇑g) :
+    ⇑(translateLp mu p h f) =ᵐ[mu] ⇑(translateLp mu q h g) := by
+  filter_upwards [coeFn_translateLp (mu := mu) h f, coeFn_translateLp (mu := mu) h g,
+    (measurePreserving_add_right mu h).quasiMeasurePreserving.ae_eq_comp hfg] with z h₁ h₂ h₃
+  rw [h₁, h₂]
+  exact h₃
 
 /-- Translation commutes with postcomposition by a continuous linear map. -/
 theorem _root_.ContinuousLinearMap.compLpL_translateLp {G : Type*} [NormedAddCommGroup G]
@@ -465,6 +479,15 @@ theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     {p : ℝ≥0∞} (f : E → ε) (h : E) :
     eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
   simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
+
+/-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
+`‖f (· + h)‖_q = ‖f‖_q`. -/
+@[simp]
+theorem Measure.eLpNorm_translateLp {E F : Type*} [AddGroup E] [MeasurableSpace E]
+    [MeasurableAdd E] [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E}
+    [mu.IsAddRightInvariant] {p : ℝ≥0∞} [Fact (1 ≤ p)] (h : E) (f : Lp F p mu) (q : ℝ≥0∞) :
+    eLpNorm (mu.translateLp p h f) q mu = eLpNorm f q mu := by
+  rw [eLpNorm_congr_ae (coeFn_translateLp h f), Function.comp_def, eLpNorm_comp_add_right]
 
 /-- A translation increment is at most twice the function: `‖u(· + h) - u‖_p ≤ 2 ‖u‖_p` for
 `1 ≤ p` and a right-invariant measure. -/

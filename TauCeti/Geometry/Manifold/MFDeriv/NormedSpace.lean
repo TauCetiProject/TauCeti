@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -37,9 +37,9 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `TauCeti.mvfderiv_comp_chartAt_apply`: the chain rule through a chart, with the tangent vector
   read in the tangent trivialization.
 * `TauCeti.mvfderiv_scalar_comp`: the chain rule `d(φ ∘ g) = φ'(g x) • dg` for scalar `φ`.
-* `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
-  linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
-  requires no differentiability hypothesis.
+* `ContinuousLinearMap.mvfderiv_comp` and `ContinuousLinearMap.mvfderiv_comp_apply`: the chain
+  rule when the outer map is continuous linear. For a continuous linear equivalence,
+  `ContinuousLinearEquiv.mvfderiv_comp_apply` requires no differentiability hypothesis.
 * `ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply`: the derivative of a continuous linear
   map `L` composed with a model with corners is `L`.
 * `ContinuousLinearMap.mfderiv_iterate`, `ContinuousLinearMap.mfderiv_iterate_apply`: the
@@ -280,6 +280,12 @@ theorem _root_.ContinuousLinearMap.mvfderiv_comp_apply (L : F →L[𝕜] F') {g 
     (hg : MDiffAt g x) (v : TangentSpace I x) :
     mvfderiv I (L ∘ g) x v = L (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hg, ContinuousLinearMap.fderiv]
+
+/-- The chain rule for a vector-valued function on a manifold followed by a continuous linear map:
+the derivative of `L ∘ g` is `L` composed with the derivative of `g`. -/
+theorem _root_.ContinuousLinearMap.mvfderiv_comp (L : F →L[𝕜] F') {g : M → F} {x : M}
+    (hg : MDiffAt g x) : mvfderiv I (L ∘ g) x = L.comp (mvfderiv I g x) :=
+  ContinuousLinearMap.ext (L.mvfderiv_comp_apply hg)
 
 /-- The derivative of a continuous linear map `L` composed with a model with corners `I` is `L` at
 every point, including the points of the boundary of the range of `I`. -/

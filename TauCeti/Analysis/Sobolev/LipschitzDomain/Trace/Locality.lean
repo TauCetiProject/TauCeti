@@ -30,7 +30,8 @@ function continuous up to the boundary to its restriction
 `TauCeti.Analysis.Sobolev.W1p.Locality`. This file applies them to the trace in the model space
 `ℝ × E` (`TauCeti.W1p.frontierTrace`), the trace on a bounded Lipschitz domain of a Euclidean space
 for an arbitrary Haar measure (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`), and the trace at
-the infinite exponent (`TauCeti.W1p.frontierTraceTop`).
+the infinite exponent in both settings (`TauCeti.W1p.frontierTraceTop`,
+`TauCeti.W1p.frontierTraceTopOfIsLipschitzDomain`).
 
 ## The argument
 
@@ -50,6 +51,9 @@ vanishes off `U`, so `ψ T u = T (ψ u) = T (ψ v) = ψ T v`, and `T u = T v` on
   bounded Lipschitz domain of a Euclidean space.
 * `TauCeti.W1p.frontierTraceTop_ae_eq_of_value_ae_eq_inter`,
   `TauCeti.W1p.frontierTraceTop_ae_eq_of_continuousOn_inter`: the trace at the infinite exponent.
+* `TauCeti.W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter`,
+  `TauCeti.W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn_inter`: the trace at the
+  infinite exponent on a bounded Lipschitz domain of a Euclidean space.
 
 ## References
 
@@ -140,9 +144,12 @@ end ModelSpace
 section Intrinsic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {mu : Measure F} [mu.IsAddHaarMeasure]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens F} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {U : Set F}
+  [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens F} {U : Set F}
+
+section Finite
+
+variable [Nontrivial F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The trace is local.** On a bounded Lipschitz domain of a Euclidean space, for an additive Haar
 measure and `1 ≤ p < ∞`, if `u = v` almost everywhere on `Ω ∩ U`, for an open set `U`, then their
@@ -168,6 +175,35 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn_inter (hp : p
   W1p.apply_ae_eq_of_continuousOn_inter (fun _ hψ _ hM hψM hgM u =>
       W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u)
     (fun _ _ hf hu => W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb hf hu)
+    hU hf hu
+
+end Finite
+
+/-- **The trace at the infinite exponent is local.** On a bounded Lipschitz domain of a Euclidean
+space, for an additive Haar measure, if `u, v ∈ W^{1,∞}(Ω)` agree almost everywhere on `Ω ∩ U`, for
+an open set `U`, then their traces agree almost everywhere on `frontier Ω ∩ U`. -/
+theorem W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) (hU : IsOpen U)
+    {u v : W1p mu Ω ∞} (huv : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] W1p.value v) :
+    W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u =ᵐ[
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))).restrict U]
+      W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb v :=
+  W1p.apply_ae_eq_of_value_ae_eq_inter (fun _ hψ _ hM hψM hgM u =>
+    W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae hΩ hb hψ hM hψM hgM u) hU huv
+
+/-- **Local boundary values at the infinite exponent.** On a bounded Lipschitz domain of a
+Euclidean space, for an additive Haar measure, if `u ∈ W^{1,∞}(Ω)` agrees almost everywhere on
+`Ω ∩ U`, for an open set `U`, with a function `f` continuous on `closure Ω ∩ U`, then the trace of
+`u` is `f` almost everywhere on `frontier Ω ∩ U`. -/
+theorem W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn_inter
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) (hU : IsOpen U)
+    {u : W1p mu Ω ∞} {f : F → ℝ} (hf : ContinuousOn f (closure (Ω : Set F) ∩ U))
+    (hu : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] f) :
+    W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u =ᵐ[
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))).restrict U] f :=
+  W1p.apply_ae_eq_of_continuousOn_inter (fun _ hψ _ hM hψM hgM u =>
+      W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae hΩ hb hψ hM hψM hgM u)
+    (fun _ _ hf hu => W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb hf hu)
     hU hf hu
 
 end Intrinsic

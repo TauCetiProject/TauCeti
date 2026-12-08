@@ -34,6 +34,7 @@ nondegenerate bilinear form over a fraction field.
   the ambient finite-dimensional space and lies in its own dual is finitely generated.
 
 * `LinearMap.BilinForm.dualSubmodule_anti`: dualizing reverses inclusions.
+* `LinearMap.BilinForm.dualSubmodule_neg`: the dual for `-B` is the dual for `B`.
 * `LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem`: if `L₀ ⊇ n⁻¹ L`, then the dual of `L₀` for
   `n • B` lies in the dual of `L` for `B`.
 * `LinearMap.BilinForm.det_toMatrix_smul_mem_span`: Cramer's rule for dual lattices; if the Gram
@@ -58,6 +59,14 @@ variable [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
 theorem dualSubmodule_anti (B : LinearMap.BilinForm K V) :
     Antitone (B.dualSubmodule (R := R)) :=
   fun _ _ h _ hx y hy => hx y (h hy)
+
+/-- The dual of a submodule for `-B` is its dual for `B`, the submodule `1` of integral scalars
+being closed under negation. -/
+@[simp]
+theorem dualSubmodule_neg (B : LinearMap.BilinForm K V) (N : Submodule R V) :
+    (-B).dualSubmodule N = B.dualSubmodule N := by
+  ext x
+  simp only [mem_dualSubmodule, LinearMap.neg_apply, neg_mem_iff]
 
 /-- If `(n : K) ≠ 0` and `L₀` contains every `u` with `n • u ∈ L`, then the dual of `L₀` for
 `n • B` lies in the dual of `L` for `B`. -/

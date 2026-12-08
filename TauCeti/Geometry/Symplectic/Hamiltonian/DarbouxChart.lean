@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Canonical conjugate variables in a Darboux chart
@@ -39,6 +41,14 @@ functions that are only known to be coordinates of some Darboux chart, such as t
 functions of the Carathéodory–Jacobi–Lie theorem
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_snd_castAdd_eq`). No completeness of the
 Hamiltonian vector fields is needed.
+
+More generally, in any partial diffeomorphism `κ` to a vector space pulling a constant symplectic
+form `ω₀` back to `σ`, such as the charts of
+`TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart`, the Poisson bracket of two functions is
+the Poisson bracket for `ω₀` of their coordinate expressions
+(`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_symm`), so functions which
+Poisson-commute near a point have coordinate expressions which Poisson-commute for `ω₀` near its
+image (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_symm_eventuallyEq_zero`).
 
 ## References
 
@@ -186,6 +196,60 @@ theorem apply_eq_add_smul_single_of_isMIntegralCurveOn_hamiltonianVectorField
     (fun u hu ↦ hform.mvfderiv_hamiltonianVectorField_eq_of_eqOn_snd hf (hγs u hu)) ht₀ ht
 
 end IsDarbouxChart
+
+/-! ### Poisson brackets in a chart pulling a constant form back -/
+
+namespace IsNondegenerate
+
+variable [FiniteDimensional ℝ E] {n : WithTop ℕ∞} {κ : PartialDiffeomorph I 𝓘(ℝ, E) M E n}
+  {ω₀ : SymplecticForm E}
+
+/-- **Poisson brackets in a chart pulling a constant form back.** Let `κ` be a partial
+diffeomorphism from `M` to `E`, of nonzero regularity, pulling a constant symplectic form `ω₀`
+back to a nondegenerate form `σ` on its source, as a Darboux chart does. At a point `z` of its
+target, the Poisson bracket for `ω₀` of the coordinate expressions `f ∘ κ⁻¹` and `g ∘ κ⁻¹` is the
+Poisson bracket of `f` and `g` at `κ⁻¹ z`. -/
+theorem poissonBracket_comp_symm (hσ : σ.IsNondegenerate) (hn : n ≠ 0)
+    (hκσ : ∀ y ∈ κ.source, ∀ v w : TangentSpace I y,
+      σ.eval₂ y v w = ω₀ (mvfderiv I κ y v) (mvfderiv I κ y w))
+    {f g : M → ℝ} {z : E} (hz : z ∈ κ.target) (hf : MDifferentiableAt I 𝓘(ℝ) f (κ.symm z))
+    (hg : MDifferentiableAt I 𝓘(ℝ) g (κ.symm z)) :
+    ω₀.poissonBracket (f ∘ κ.symm) (g ∘ κ.symm) z = σ.poissonBracket f g (κ.symm z) := by
+  have hy : κ.symm z ∈ κ.source := κ.map_target hz
+  have hφ : MDifferentiableAt 𝓘(ℝ, E) I κ.symm z := κ.symm.mdifferentiableAt hn hz
+  -- The differential of `κ⁻¹` carries the Hamiltonian vector of `g ∘ κ⁻¹` to that of `g`.
+  have hX : mfderiv 𝓘(ℝ, E) I κ.symm z (ω₀.constSmooth.hamiltonianVectorField (g ∘ κ.symm) z) =
+      σ.hamiltonianVectorField g (κ.symm z) := by
+    refine (SymplecticForm.isNondegenerate_constSmooth ω₀).map_hamiltonianVectorField_of_eval₂ hσ
+      (LinearMap.mem_range.2 ((κ.symm.isInvertible_mfderiv hn hz).surjective _))
+      (fun u v ↦ ?_) fun u ↦ (mvfderiv_comp_apply z hg hφ u).symm
+    rw [hκσ _ hy, SymplecticForm.fromTangentSpace_constSmooth_apply,
+      mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+      κ.mfderiv_apply_mfderiv_symm_apply hn hz, κ.mfderiv_apply_mfderiv_symm_apply hn hz]
+    simp only [NormedSpace.fromTangentSpace_apply]
+  rw [← SymplecticForm.poissonBracket_constSmooth, poissonBracket_eq_mvfderiv,
+    mvfderiv_comp_apply z hf hφ, hX, poissonBracket_eq_mvfderiv]
+
+/-- **Poisson-commuting functions in a chart pulling a constant form back.** Let `κ` be a partial
+diffeomorphism from `M` to `E`, of nonzero regularity, pulling a constant symplectic form `ω₀`
+back to a nondegenerate form `σ` on its source. If `f` and `g` are differentiable near a point `x`
+of the source and Poisson-commute near `x`, their coordinate expressions `f ∘ κ⁻¹` and `g ∘ κ⁻¹`
+Poisson-commute for `ω₀` near `κ x`. -/
+theorem poissonBracket_comp_symm_eventuallyEq_zero (hσ : σ.IsNondegenerate) (hn : n ≠ 0)
+    (hκσ : ∀ y ∈ κ.source, ∀ v w : TangentSpace I y,
+      σ.eval₂ y v w = ω₀ (mvfderiv I κ y v) (mvfderiv I κ y w))
+    {x : M} (hx : x ∈ κ.source) {f g : M → ℝ} (hf : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) f y)
+    (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) g y) (hfg : σ.poissonBracket f g =ᶠ[𝓝 x] 0) :
+    ω₀.poissonBracket (f ∘ κ.symm) (g ∘ κ.symm) =ᶠ[𝓝 (κ x)] 0 := by
+  have hz : κ x ∈ κ.target := κ.map_source hx
+  -- Pull the conditions at points near `x` back along `κ⁻¹`, continuous at `κ x`.
+  have hev :=
+    (κ.symm.contMDiffOn.contMDiffAt (κ.open_target.mem_nhds hz)).continuousAt.eventually
+    ((κ.left_inv hx).symm ▸ (hfg.and (hf.and hg)))
+  filter_upwards [hev, κ.open_target.mem_nhds hz] with z ⟨h0, hfz, hgz⟩ hz'
+  rw [hσ.poissonBracket_comp_symm hn hκσ hz' hfz hgz, h0, Pi.zero_apply, Pi.zero_apply]
+
+end IsNondegenerate
 
 end SmoothTwoForm
 

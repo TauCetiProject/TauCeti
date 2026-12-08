@@ -37,6 +37,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.ne_zero_of_det_ne_zero`, `Matrix.fromBlocks_zero_ne_zero_of_det_ne_zero`: a square
+  matrix over a nonempty index type with nonzero determinant, and the degenerate block matrix
+  `fromBlocks D 0 0 0` built from one, are nonzero.
 * `Matrix.det_updateRow_updateRow_swap`: exchanging the vectors in two prescribed rows reverses
   the determinant.
 * `Matrix.det_updateRow_one`: replacing row `k` of the identity matrix by `v` produces determinant
@@ -68,12 +71,15 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `det (1 - A)` divides `det (1 - Aᵏ)` (`Matrix.det_one_sub_dvd_det_one_sub_pow`). Hence
   `det (1 - Aⁿᵏ) ≠ 0` gives `det (1 - Aⁿ) ≠ 0` (`Matrix.det_one_sub_pow_ne_zero_of_mul`) and
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
+* `Matrix.det_one_sub_sub_one_mem`: if the entries of `A` lie in an ideal `I`, then
+  `det (1 - A) - 1 ∈ I`.
 * `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
   non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
   homomorphism to a nontrivial commutative ring has nonzero determinant.
 * `RingHom.det_map_eq_one`: the image of a matrix of determinant one under a ring homomorphism has
   determinant one.
+* `RingHom.map_det_one_sub`: a ring homomorphism sends `det (1 - A)` to `det (1 - f A)`.
 * `Matrix.isUnit_det_one_add_smul`: a matrix congruent to `1` modulo an element of the Jacobson
   radical has unit determinant.
 
@@ -96,6 +102,18 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   obtain ⟨σ, -, hσ⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
+
+/-- A square matrix over a nonempty index type with nonzero determinant is nonzero. -/
+theorem ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    [CommRing R] {A : Matrix n n R} (h : A.det ≠ 0) : A ≠ 0 :=
+  fun h0 ↦ h (by rw [h0, det_zero])
+
+/-- The degenerate block matrix `fromBlocks D 0 0 0`, with `D` square over a nonempty index type
+and `det D ≠ 0`, is nonzero. -/
+theorem fromBlocks_zero_ne_zero_of_det_ne_zero {m n R : Type*} [Fintype m] [DecidableEq m]
+    [Nonempty m] [CommRing R] {D : Matrix m m R} (h : D.det ≠ 0) :
+    fromBlocks D 0 0 (0 : Matrix n n R) ≠ 0 :=
+  fun h0 ↦ ne_zero_of_det_ne_zero h (fromBlocks_inj.mp (h0.trans fromBlocks_zero.symm)).1
 
 variable {m n R : Type*} [Unique m] [Unique n] [DecidableEq m] [DecidableEq n] [Fintype m]
   [Fintype n] [CommRing R]
@@ -233,6 +251,23 @@ theorem det_one_sub_pow_ne_zero_of_mul {n R : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n R} {m k : ℕ} (h : (1 - A ^ (m * k)).det ≠ 0) : (1 - A ^ m).det ≠ 0 := by
   rw [pow_mul] at h
   exact det_one_sub_ne_zero_of_pow h
+
+/-- A ring homomorphism sends `det (1 - A)` to `det (1 - f A)`. -/
+theorem _root_.RingHom.map_det_one_sub {ι R S : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    [CommRing S] (f : R →+* S) (A : Matrix ι ι R) : f (1 - A).det = (1 - A.map f).det := by
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub,
+    Matrix.map_one _ (map_zero _) (map_one _)]
+  exact map_sub _
+
+/-- A matrix congruent to `1` modulo an ideal has determinant congruent to `1`: if every entry of
+`A` lies in the ideal `I`, then `det (1 - A) - 1 ∈ I`. -/
+theorem det_one_sub_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {I : Ideal R} {A : Matrix n n R} (hA : ∀ i j, A i j ∈ I) : (1 - A).det - 1 ∈ I := by
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, RingHom.map_det_one_sub]
+  have : A.map (Ideal.Quotient.mk I) = 0 := by
+    ext i j
+    exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
+  simp [this]
 
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each

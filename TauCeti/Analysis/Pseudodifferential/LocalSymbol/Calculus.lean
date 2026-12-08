@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Basic
 import TauCeti.Algebra.GroupWithZero.Indicator
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Composition and derivatives of symbols on an open set of positions
@@ -23,7 +24,9 @@ and `TauCeti.Analysis.Pseudodifferential.Symbol.Comp` do for symbols on `ℝⁿ 
 
 The derivatives satisfy the Leibniz rules for `comp` (`TauCeti.LocalSymbol.spatialDeriv_comp`,
 `TauCeti.LocalSymbol.frequencyDeriv_comp`) and commute with each other, and composition is
-bilinear and associative. All three operations commute with restriction to smaller open sets and
+bilinear and associative. The smoothing symbols on `U` are a two-sided ideal for the composition
+(`TauCeti.LocalSymbol.IsSmoothing.comp_left`, `TauCeti.LocalSymbol.IsSmoothing.comp_right`). All
+three operations commute with restriction to smaller open sets and
 with restriction of symbols on `ℝⁿ` (`TauCeti.Symbol.restrict_comp`,
 `TauCeti.Symbol.restrict_spatialDeriv`, `TauCeti.Symbol.restrict_frequencyDeriv`), so over `ℝⁿ`
 they are the operations of `TauCeti.Symbol` (`TauCeti.Symbol.restrictTopEquiv_comp`,
@@ -171,6 +174,20 @@ theorem comp_assoc {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] {m'' :
 theorem restrict_comp (h : U' ≤ U) (b : LocalSymbol U W X m') (a : LocalSymbol U V W m) :
     restrict h (b.comp a) = (restrict h b).comp (restrict h a) :=
   ext_of_mem fun y hy η => by simp [hy]
+
+/-- Smoothing symbols on `U` form a right ideal under composition: a smoothing symbol composed on
+the right with any symbol on `U` is smoothing. -/
+theorem IsSmoothing.comp_right {b : LocalSymbol U W X m'} (hb : b.IsSmoothing)
+    (a : LocalSymbol U V W m) : (b.comp a).IsSmoothing := isSmoothing_iff.2 fun m'' => by
+  obtain ⟨b', hb'⟩ := isSmoothing_iff.1 hb (m'' - m)
+  exact ⟨inclusion (by linarith) (b'.comp a), funext fun p => by simp [hb']⟩
+
+/-- Smoothing symbols on `U` form a left ideal under composition: any symbol on `U` composed on
+the right with a smoothing symbol is smoothing. -/
+theorem IsSmoothing.comp_left {a : LocalSymbol U V W m} (ha : a.IsSmoothing)
+    (b : LocalSymbol U W X m') : (b.comp a).IsSmoothing := isSmoothing_iff.2 fun m'' => by
+  obtain ⟨a', ha'⟩ := isSmoothing_iff.1 ha (m'' - m')
+  exact ⟨inclusion (by linarith) (b.comp a'), funext fun p => by simp [ha']⟩
 
 /-- The composition of the cut-off extensions `ψ' b` and `ψ a` is the extension `(ψ' ψ) (b ∘ a)`
 by the product of the cutoffs. -/

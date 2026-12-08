@@ -48,7 +48,8 @@ harmonic top forms form a line.
 The remaining analytic half of the Hodge theorem in the intermediate degrees is that
 `ℋ ⊔ B ⊔ B*` is every smooth form; by the identity for closed forms above it makes every closed
 form harmonic plus exact, so that the map from harmonic forms to de Rham cohomology is also
-surjective.
+surjective. On manifolds modelled on `ℝⁿ` this is proved by elliptic theory in
+`TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`.
 
 ## Main definitions
 
@@ -119,6 +120,13 @@ kernel of the Hodge Laplacian `Δ = d*d + dd*`. -/
 def harmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     Submodule ℝ (SmoothForm I M ℝ k) :=
   LinearMap.ker (SmoothForm.hodgeLaplacian o hkl)
+
+-- Instance search for the additive group of this submodule of forms can time out, so it is
+-- declared directly.
+/-- The additive group of harmonic forms, as a submodule. -/
+instance instAddCommGroupHarmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
+    AddCommGroup (harmonicForms o hkl) :=
+  Submodule.addCommGroup _
 
 /-- A form is harmonic precisely when its Hodge Laplacian vanishes. -/
 @[simp]

@@ -35,6 +35,9 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
   `γ*(a, z) = e^{−z} ∑ zᵏ / Γ(a + k + 1)` (DLMF 8.7.1), for all `a` and `z`;
 * `Complex.tricomiIncompleteGamma_eq_regularizedHGFun` — the Kummer representation
   `γ*(a, z) = 𝐌(a, a + 1, −z)` (DLMF 8.5.2), for all `a` and `z`;
+* `Complex.hasSum_re_tricomiIncompleteGamma_ofReal` — the real form of the first series.
+* `Complex.hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo` — strict parameter comparison
+  of the real series in powers of `−x` within each band between consecutive Gamma poles.
 * `Complex.hasSum_tricomiIncompleteGamma_of_ne_neg_natCast` — the series
   `γ*(a, z) = Γ(a)⁻¹ ∑ (−z)ᵏ / (k! (a + k))` (DLMF 8.7.1), for `a ∉ −ℕ`, and its real form
   `Complex.hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal`;
@@ -115,6 +118,16 @@ theorem ofReal_tricomiIncompleteGamma_ofReal_re (a x : ℝ) :
     refine (hasSum_tricomiIncompleteGamma a x).congr_fun fun k => ?_
     simp [← Gamma_ofReal]
   rw [← (hasSum_ofReal.mpr (summable_ofReal.mp h.summable).hasSum).unique h, ofReal_re]
+
+/-- The real form of the series DLMF 8.7.1: `γ*(a, x) = ∑ e^{−x} xᵏ / Γ(a + k + 1)`. -/
+theorem hasSum_re_tricomiIncompleteGamma_ofReal (a x : ℝ) :
+    HasSum (fun k : ℕ => Real.exp (-x) * x ^ k / Real.Gamma (a + k + 1))
+      (tricomiIncompleteGamma a x).re := by
+  have h : HasSum (fun k : ℕ => ((Real.exp (-x) * x ^ k / Real.Gamma (a + k + 1) : ℝ) : ℂ))
+      (tricomiIncompleteGamma a x) := by
+    refine (hasSum_tricomiIncompleteGamma a x).congr_fun fun k => ?_
+    simp [← Gamma_ofReal]
+  simpa only [ofReal_re] using hasSum_re h
 
 /-- Tricomi's function has vanishing imaginary part for real `a` and `x`. -/
 @[simp]
@@ -313,6 +326,28 @@ theorem hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal {a : ℝ} (ha : ∀ n 
     rw [← mul_assoc, mul_inv_cancel₀ hΓ, one_mul]
   rw [← ofReal_tricomiIncompleteGamma_ofReal_re, Gamma_ofReal, ← ofReal_mul] at h
   exact hasSum_ofReal.mp h
+
+/-- For `x < 0`, the real sum `∑ (−x)ᵏ / (k! (a + k))` is strictly decreasing in `a` on each
+interval `−(k + 1) < a < −k`: every term is a positive multiple of `1 / (a + j)`, and `a + j` keeps
+its sign there. -/
+theorem hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo {x : ℝ} (hx : x < 0) {k : ℕ} {a b : ℝ}
+    (ha : a ∈ Ioo (-(k + 1 : ℝ)) (-k)) (hb : b ∈ Ioo (-(k + 1 : ℝ)) (-k)) (hab : a < b)
+    {sa sb : ℝ} (hsa : HasSum (fun j : ℕ => (-x) ^ j / (j ! * (a + j))) sa)
+    (hsb : HasSum (fun j : ℕ => (-x) ^ j / (j ! * (b + j))) sb) : sb < sa := by
+  have hlt : ∀ j : ℕ, (-x) ^ j / (j ! * (b + j)) < (-x) ^ j / (j ! * (a + j)) := fun j => by
+    have hp : 0 < (a + j) * (b + j) := by
+      rcases le_or_gt j k with hj | hj
+      · have hj' : (j : ℝ) ≤ k := by exact_mod_cast hj
+        exact mul_pos_of_neg_of_neg (by linarith [ha.2]) (by linarith [hb.2])
+      · have hj' : (k : ℝ) + 1 ≤ j := by exact_mod_cast hj
+        exact mul_pos (by linarith [ha.1]) (by linarith [hb.1])
+    have hpow : 0 < (-x) ^ j := pow_pos (by linarith) j
+    rw [← sub_neg, show (-x) ^ j / (j ! * (b + j)) - (-x) ^ j / (j ! * (a + j)) =
+        (-x) ^ j / j ! * ((a - b) / ((a + j) * (b + j))) by
+      field_simp [left_ne_zero_of_mul hp.ne', right_ne_zero_of_mul hp.ne']
+      ring]
+    exact mul_neg_of_pos_of_neg (by positivity) (div_neg_of_neg_of_pos (by linarith) hp)
+  exact hasSum_lt (fun j => (hlt j).le) (hlt 0) hsb hsa
 
 /-- Tricomi's integral (DLMF 8.2.7): for `0 < Re a`,
 `γ*(a, z) = Γ(a)⁻¹ ∫₀¹ t^{a−1} e^{−zt} dt`. It is Kummer's integral for `𝐌(1, a + 1, z)` after

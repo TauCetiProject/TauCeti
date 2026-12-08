@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Infinite sums in `Lᵖ`: pointwise behaviour and absolutely convergent series in `L^r`
@@ -19,6 +21,9 @@ every point. Unlike `MeasureTheory.Lp.hasSum_coeFn_tsum`, this needs neither a c
 type nor summability of the norms `‖u i‖`: it only uses that some sequence of finite partial sums
 converges to `v` almost everywhere. A typical use is a sum of functions with disjoint supports in
 `L²`, whose norms are square-summable but need not be summable.
+
+Countably many integrable functions with summable `L¹` norms have an absolutely convergent
+pointwise series at almost every point.
 
 Conversely, a series `∑ᵢ xᵢ` of `Lᵖ` functions whose `L^r` seminorms are summable has a sum `v` in
 the Banach space `L^r`, even though the `xᵢ` are a priori elements of a different space `Lᵖ`, and
@@ -35,6 +40,10 @@ convergence.
   agrees almost everywhere with the pointwise sum, wherever the latter exists.
 * `MeasureTheory.Lp.ae_hasSum_of_hasSum`: for a countable family in `Lᵖ` with sum `v` and
   summable `Lᵖ` norms, the pointwise series converges absolutely to `v` almost everywhere.
+* `MeasureTheory.ae_summable_norm_of_summable_integral_norm`: countably many integrable functions
+  with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
+* `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
+  functions with summable integrals.
 * `MeasureTheory.exists_eLpNorm_sub_sum_le_tsum_compl`: a series of `Lᵖ` functions whose `L^r`
   seminorms are summable has a sum in `L^r`, with the tail bound
   `‖v - ∑_{i ∈ s} xᵢ‖_{L^r} ≤ ∑_{i ∉ s} ‖xᵢ‖_{L^r}`.
@@ -107,6 +116,25 @@ end Lp
 
 variable {α ι F : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup F]
   {p r : ℝ≥0∞} [Fact (1 ≤ r)]
+
+/-- If countably many integrable functions have summable `L¹` norms `∫ ‖f i‖`, then the pointwise
+series `∑ᵢ ‖f i x‖` converges at almost every point. -/
+theorem ae_summable_norm_of_summable_integral_norm [Countable ι] {f : ι → α → F}
+    (hf : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ) :
+    ∀ᵐ x ∂μ, Summable fun i ↦ ‖f i x‖ := by
+  refine summable_norm_of_tsum_eLpNorm_ne_top le_rfl ?_
+  simp_rw [fun i ↦ (hf i).eLpNorm_one_eq_ofReal_integral_norm,
+    ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hs]
+  exact ENNReal.ofReal_ne_top
+
+/-- If countably many almost everywhere nonnegative integrable real functions have summable
+integrals, then the pointwise series `∑ᵢ f i x` converges at almost every point. -/
+theorem ae_summable_of_summable_integral [Countable ι] {f : ι → α → ℝ} (hf0 : ∀ i, 0 ≤ᵐ[μ] f i)
+    (hf : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, f i x ∂μ) :
+    ∀ᵐ x ∂μ, Summable fun i ↦ f i x := by
+  have hs' : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ := hs.congr fun i ↦ integral_congr_ae <| by
+    filter_upwards [hf0 i] with x hx using (Real.norm_of_nonneg hx).symm
+  filter_upwards [ae_summable_norm_of_summable_integral_norm hf hs'] with x hx using hx.of_norm
 
 /-- **Absolutely convergent series in `L^r`.** If `xᵢ ∈ Lᵖ(μ)` have summable `L^r` seminorms, then
 `∑ᵢ xᵢ` has a sum `v` in `L^r(μ)`: for every finite set `s` of indices,

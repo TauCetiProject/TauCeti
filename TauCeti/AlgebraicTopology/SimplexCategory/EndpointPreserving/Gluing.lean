@@ -139,6 +139,30 @@ theorem gluingInr_map {X X' : TopPreserving} {Y Y' : BotPreserving}
   intro i
   exact mapOrderHom_inr f g i
 
+/-- On vertices in the first block, the glued map evaluates the top-preserving map. -/
+theorem map_toOrderHom_val_of_le {X X' : TopPreserving} {Y Y' : BotPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y') (j : Fin ((X.obj.len + Y.obj.len) + 1))
+    (hj : j.val ≤ X.obj.len) :
+    ((map f g).toOrderHom j).val = (f.hom.toOrderHom ⟨j.val, by omega⟩).val := by
+  have h := congrArg (fun k ↦ (k.toOrderHom ⟨j.val, by omega⟩).val) (gluingInl_map f g)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, gluingInl_apply] at h
+  have hj' : (⟨j.val, by omega⟩ : Fin (X.obj.len + Y.obj.len + 1)) = j := Fin.ext rfl
+  rwa [hj'] at h
+
+/-- On vertices at or after the gluing vertex, the glued map evaluates the shifted
+bottom-preserving map. -/
+theorem map_toOrderHom_val_of_ge {X X' : TopPreserving} {Y Y' : BotPreserving}
+    (f : X ⟶ X') (g : Y ⟶ Y') (j : Fin ((X.obj.len + Y.obj.len) + 1))
+    (hj : X.obj.len ≤ j.val) :
+    ((map f g).toOrderHom j).val =
+      X'.obj.len + (g.hom.toOrderHom ⟨j.val - X.obj.len, by omega⟩).val := by
+  let j₀ : Fin (Y.obj.len + 1) := ⟨j.val - X.obj.len, by omega⟩
+  have h := congrArg (fun k ↦ (k.toOrderHom j₀).val) (gluingInr_map f g)
+  simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, gluingInr_apply] at h
+  have hj' : (⟨X.obj.len + j₀.val, by dsimp [j₀]; omega⟩ :
+      Fin (X.obj.len + Y.obj.len + 1)) = j := Fin.ext (by dsimp [j₀]; omega)
+  rwa [hj'] at h
+
 @[simp]
 theorem map_id (X : TopPreserving) (Y : BotPreserving) : map (𝟙 X) (𝟙 Y) = 𝟙 _ := by
   apply gluing_hom_ext <;> simp
@@ -254,6 +278,16 @@ theorem intervalBot_obj (X : EndpointPreserving) (Y : BotPreserving) :
 theorem topInterval_obj (X : TopPreserving) (Y : EndpointPreserving) :
     topInterval.obj (X, Y) = TopPreserving.mk (X.obj.len + Y.obj.len) := (rfl)
 
+/-- The dimension of a bottom-interval gluing is the sum of the dimensions. -/
+theorem len_intervalBot_obj (I : EndpointPreserving) (X : BotPreserving) :
+    (intervalBot.obj (I, X)).obj.len = I.obj.len + X.obj.len := by
+  simp only [intervalBot_obj, len_mk]
+
+/-- The dimension of a top-interval gluing is the sum of the dimensions. -/
+theorem len_topInterval_obj (X : TopPreserving) (Y : EndpointPreserving) :
+    (topInterval.obj (X, Y)).obj.len = X.obj.len + Y.obj.len := by
+  simp only [topInterval_obj, len_mk]
+
 /-- The bottom-preserving gluing has the same underlying map as endpoint gluing. -/
 @[simp]
 theorem intervalBot_map_hom {X X' : EndpointPreserving} {Y Y' : BotPreserving}
@@ -269,6 +303,60 @@ theorem topInterval_map_hom {X X' : TopPreserving} {Y Y' : EndpointPreserving}
     (topInterval.map (X := (X, Y)) (Y := (X', Y')) (f, g)).hom =
       map f (Y := ⟨Y.obj⟩) (Y' := ⟨Y'.obj⟩)
         ⟨g.hom, ((preservesEndpoints_iff _).1 g.property).1⟩ := (rfl)
+
+/-- On vertices in the interval block, `intervalBot.map` evaluates the first factor. -/
+theorem intervalBot_map_toOrderHom_val_of_le {I I' : EndpointPreserving} {X X' : BotPreserving}
+    (f : I ⟶ I') (g : X ⟶ X') (j : Fin ((intervalBot.obj (I, X)).obj.len + 1))
+    (hj : j.val ≤ I.obj.len) :
+    ((intervalBot.map (X := (I, X)) (Y := (I', X')) (f, g)).hom.toOrderHom j).val =
+      (f.hom.toOrderHom ⟨j.val, by omega⟩).val := by
+  rw [intervalBot_map_hom]
+  -- `intervalBot` is `@[expose]`, so `(intervalBot.obj (I, X)).obj.len` is definitionally
+  -- `I.obj.len + X.obj.len`, matching the vertex domain of `map`.
+  exact map_toOrderHom_val_of_le (X := ⟨I.obj⟩) (X' := ⟨I'.obj⟩)
+    ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g j hj
+
+/-- On vertices at or after the gluing vertex, `intervalBot.map` evaluates the shifted
+bottom-preserving map. -/
+theorem intervalBot_map_toOrderHom_val_of_ge {I I' : EndpointPreserving} {X X' : BotPreserving}
+    (f : I ⟶ I') (g : X ⟶ X') (j : Fin ((intervalBot.obj (I, X)).obj.len + 1))
+    (hj : I.obj.len ≤ j.val) :
+    ((intervalBot.map (X := (I, X)) (Y := (I', X')) (f, g)).hom.toOrderHom j).val =
+      I'.obj.len + (g.hom.toOrderHom ⟨j.val - I.obj.len, by
+        have := lt_of_lt_of_eq j.isLt (congrArg (· + 1) (len_intervalBot_obj I X))
+        omega⟩).val := by
+  rw [intervalBot_map_hom]
+  -- `intervalBot` is `@[expose]`, so `(intervalBot.obj (I, X)).obj.len` is definitionally
+  -- `I.obj.len + X.obj.len`, matching the vertex domain of `map`.
+  exact map_toOrderHom_val_of_ge (X := ⟨I.obj⟩) (X' := ⟨I'.obj⟩)
+    ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g j hj
+
+/-- On vertices in the top-preserving block, `topInterval.map` evaluates the first factor. -/
+theorem topInterval_map_toOrderHom_val_of_le {X X' : TopPreserving} {I I' : EndpointPreserving}
+    (f : X ⟶ X') (g : I ⟶ I') (j : Fin ((topInterval.obj (X, I)).obj.len + 1))
+    (hj : j.val ≤ X.obj.len) :
+    ((topInterval.map (X := (X, I)) (Y := (X', I')) (f, g)).hom.toOrderHom j).val =
+      (f.hom.toOrderHom ⟨j.val, by omega⟩).val := by
+  rw [topInterval_map_hom]
+  -- `topInterval` is `@[expose]`, so `(topInterval.obj (X, I)).obj.len` is definitionally
+  -- `X.obj.len + I.obj.len`, matching the vertex domain of `map`.
+  exact map_toOrderHom_val_of_le f (Y := ⟨I.obj⟩) (Y' := ⟨I'.obj⟩)
+    ⟨g.hom, ((preservesEndpoints_iff _).1 g.property).1⟩ j hj
+
+/-- On vertices at or after the gluing vertex, `topInterval.map` evaluates the shifted
+interval map. -/
+theorem topInterval_map_toOrderHom_val_of_ge {X X' : TopPreserving} {I I' : EndpointPreserving}
+    (f : X ⟶ X') (g : I ⟶ I') (j : Fin ((topInterval.obj (X, I)).obj.len + 1))
+    (hj : X.obj.len ≤ j.val) :
+    ((topInterval.map (X := (X, I)) (Y := (X', I')) (f, g)).hom.toOrderHom j).val =
+      X'.obj.len + (g.hom.toOrderHom ⟨j.val - X.obj.len, by
+        have := lt_of_lt_of_eq j.isLt (congrArg (· + 1) (len_topInterval_obj X I))
+        omega⟩).val := by
+  rw [topInterval_map_hom]
+  -- `topInterval` is `@[expose]`, so `(topInterval.obj (X, I)).obj.len` is definitionally
+  -- `X.obj.len + I.obj.len`, matching the vertex domain of `map`.
+  exact map_toOrderHom_val_of_ge f (Y := ⟨I.obj⟩) (Y' := ⟨I'.obj⟩)
+    ⟨g.hom, ((preservesEndpoints_iff _).1 g.property).1⟩ j hj
 
 /-- A bottom-preserving map is the glued map exactly when its restrictions
 are the given interval and bottom-preserving maps. -/

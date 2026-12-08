@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
+public import Mathlib.Probability.HasLaw
+
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Gaussian laws on coordinate space
@@ -26,6 +29,11 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
   `TauCeti.Probability.covariance_eval_gaussianLaw` — the coordinate means and covariances
   of `N(μ, S)`;
 * `TauCeti.Probability.gaussianLaw_zero_right` — `N(μ, 0)` is the point mass at `μ`;
+* `TauCeti.Probability.hasLaw_toLp_gaussianLaw` and
+  `TauCeti.Probability.hasLaw_toLp_sub_gaussianLaw` — the laws of the Euclidean coordinates
+  and their centered version;
+* `TauCeti.Probability.gaussianLaw_of_not_posSemidef` and
+  `TauCeti.Probability.gaussianLaw_inv_of_not_posDef` — degenerate laws are point masses;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
   positive definite `S`.
 -/
@@ -104,5 +112,42 @@ theorem gaussianLaw_eq_withDensity (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS 
     simp [Matrix.toLpLin_apply, dotProduct_comm]
   simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply, multivariateGaussianPDF_def,
     multivariateGaussianPDFReal_def, hinner]
+
+/-- Under `gaussianLaw μ S`, passing to Euclidean space gives a random vector with law
+`multivariateGaussian (toLp μ) S`. -/
+theorem hasLaw_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (WithLp.toLp 2) (multivariateGaussian (WithLp.toLp 2 μ) S) (gaussianLaw μ S) :=
+  ⟨by fun_prop, map_toLp_gaussianLaw μ S⟩
+
+/-- The centered coordinates of `N(μ, S)` have the law `N(0, S)` on Euclidean space. -/
+theorem hasLaw_toLp_sub_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
+    HasLaw (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) (multivariateGaussian 0 S)
+      (gaussianLaw μ S) := by
+  have he : (fun x : ι → ℝ ↦ WithLp.toLp 2 (x - μ)) = (-WithLp.toLp 2 μ + ·) ∘ WithLp.toLp 2 := by
+    funext x
+    ext i
+    simp [sub_eq_neg_add]
+  rw [he]
+  refine ⟨by fun_prop, ?_⟩
+  rw [← Measure.map_map (by fun_prop) (by fun_prop), map_toLp_gaussianLaw,
+    map_const_add_multivariateGaussian, neg_add_cancel]
+
+/-- The coordinate law `gaussianLaw μ S` is the point mass at `μ` when `S` is not positive
+semidefinite. -/
+theorem gaussianLaw_of_not_posSemidef (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : ¬S.PosSemidef) :
+    gaussianLaw μ S = Measure.dirac μ := by
+  rw [gaussianLaw_def, multivariateGaussian_of_not_posSemidef _ hS,
+    Measure.map_dirac' (WithLp.measurable_ofLp 2 _)]
+
+/-- If `Q` is not positive definite, then `Q⁻¹` is either `0` (for singular `Q`) or not positive
+semidefinite, so in both cases `gaussianLaw μ Q⁻¹` is the point mass at `μ`. -/
+theorem gaussianLaw_inv_of_not_posDef (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : ¬Q.PosDef) :
+    gaussianLaw μ Q⁻¹ = Measure.dirac μ := by
+  by_cases hdet : IsUnit Q.det
+  · refine gaussianLaw_of_not_posSemidef μ fun h ↦ hQ ?_
+    simpa [Matrix.nonsing_inv_nonsing_inv Q hdet] using
+      ((h.posDef_iff_isUnit).2 (Matrix.isUnit_nonsing_inv_det Q hdet |>
+        (Matrix.isUnit_iff_isUnit_det _).2)).inv
+  · rw [Matrix.nonsing_inv_apply_not_isUnit _ hdet, gaussianLaw_zero_right]
 
 end TauCeti.Probability

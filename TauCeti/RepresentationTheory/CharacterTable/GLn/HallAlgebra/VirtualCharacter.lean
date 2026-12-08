@@ -9,9 +9,11 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwi
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 
+import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Data.Fin.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Induction
 import TauCeti.RepresentationTheory.Induction.VirtualCharacter
-import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
 # The virtual-character subring of the Hall algebra of `GL_n(k)`
@@ -33,17 +35,26 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
   `TauCeti.HallAlgebra.pointwiseMul_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.constOne_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.moebius_mem_virtualCharSubring`,
-  `TauCeti.HallAlgebra.greenCuspidal_mem_virtualCharSubring`,
+  `TauCeti.HallAlgebra.greenCuspidal_mem_virtualCharSubring_of_eigenvalueSum_mem`,
   `MulChar.detChar_mem_virtualCharSubring`,
   `MulChar.detTwist_mem_virtualCharSubring`,
-  `MulChar.labelChar_mem_virtualCharSubring`: generators and closure properties.
+  `MulChar.labelChar_mem_virtualCharSubring_of_greenTau_mem`: generators and closure properties.
+* `MulChar.toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters`,
+  `MulChar.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring`: virtual-character membership for
+  the pointwise product `C_θ · μ`.
+* `MulChar.greenCuspidal_mem_virtualCharSubring`,
+  `MulChar.eigenvalueSum_mem_virtualCharSubring`,
+  `MulChar.greenTau_mem_virtualCharSubring`,
+  `MulChar.labelChar_mem_virtualCharSubring`: unconditional virtual-character membership of
+  `C_θ`, `β_θ`, `τ_P`, and `Ξ_c` over an algebraically closed extension `K / k`.
 
 ## References
 
 * J. A. Green, *The characters of the finite general linear groups*, Trans. Amer. Math. Soc. 80
   (1955), 402–447.
-* Adapted from `src/Lib/LocalGL/Green/HallAlgebra.lean` and
-  `src/Lib/LocalGL/Green/LabelCharacters.lean` in grh-lean
+* Adapted from `src/Lib/LocalGL/Green/HallAlgebra.lean`,
+  `src/Lib/LocalGL/Green/LabelCharacters.lean`, and
+  `src/Lib/LocalGL/Shintani/CosetDescent.lean` (`New.exists_lift_brauerLift`) in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
@@ -80,22 +91,17 @@ theorem toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters {F H : HallA
   by_cases hrm : r ≤ m
   · classical
     let _ := Fintype.ofFinite k
-    let b : Fin m → Fin 2 := fun i ↦ if i.val < r then 0 else 1
-    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r := by
-      simp [b, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
-    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r := by
-      have hpred : ∀ i : Fin m, (b i = 1) ↔ ¬ b i = 0 := fun i ↦ by
-        dsimp only [b]; split_ifs <;> simp
-      simp [hpred, Fintype.card_subtype_compl, hcard0]
-    have hind := toClassFunction_prod_rankPart_eq_indClassFun b ![F, H]
+    have hcard0 := card_twoBlockPartition_zero hrm
+    have hcard1 := card_twoBlockPartition_one hrm
+    have hind := toClassFunction_prod_rankPart_eq_indClassFun (twoBlockPartition m r) ![F, H]
       (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
     simp only [Fin.prod_univ_two, hcard0, hcard1, Matrix.cons_val_zero, Matrix.cons_val_one] at hind
     rw [hind]
-    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k b) ?_
+    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k _) ?_
     exact mul_mem_virtualCharacters
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 0)
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock (twoBlockPartition m r) 0)
         (toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFinOfCardEq hcard0) hF))
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 1)
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock (twoBlockPartition m r) 1)
         (toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFinOfCardEq hcard1) hH))
   · rw [← rankPart_mul_rankPart r (m - r) F H,
       toClassFunction_rankPart_of_ne _ (Fin m) (by simp; omega), Submodule.coe_zero]
@@ -198,8 +204,8 @@ theorem moebius_mem_virtualCharSubring : (moebius : HallAlgebra k) ∈ virtualCh
   exact mem_virtualCharSubring_iff.mp hS m
 
 /-- If `eigenvalueSum K η` lies in `virtualCharSubring k`, then so does `greenCuspidal K η`. -/
-theorem greenCuspidal_mem_virtualCharSubring {K : Type*} [Field K] [Algebra k K] {η : K → ℂ}
-    (hη : (eigenvalueSum K η : HallAlgebra k) ∈ virtualCharSubring k) :
+theorem greenCuspidal_mem_virtualCharSubring_of_eigenvalueSum_mem {K : Type*} [Field K]
+    [Algebra k K] {η : K → ℂ} (hη : (eigenvalueSum K η : HallAlgebra k) ∈ virtualCharSubring k) :
     (greenCuspidal K η : HallAlgebra k) ∈ virtualCharSubring k := by
   rw [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
     (fun _ ↦ rfl)]
@@ -237,7 +243,8 @@ theorem detTwist_mem_virtualCharSubring (χ : MulChar k ℂ) {F : HallAlgebra k}
 
 /-- If `greenTau T P ∈ virtualCharSubring k` for every monic irreducible `P : k[X]`, then
 `labelChar T c ∈ virtualCharSubring k` for every `c : k[X]`. -/
-theorem labelChar_mem_virtualCharSubring {K : Type*} [Field K] [Algebra k K] (T : MulChar K ℂ)
+theorem labelChar_mem_virtualCharSubring_of_greenTau_mem {K : Type*} [Field K] [Algebra k K]
+    (T : MulChar K ℂ)
     (hT : ∀ P : k[X], P.Monic → Irreducible P → greenTau T P ∈ virtualCharSubring k)
     (c : k[X]) : labelChar T c ∈ virtualCharSubring k := by
   classical
@@ -248,5 +255,80 @@ theorem labelChar_mem_virtualCharSubring {K : Type*} [Field K] [Algebra k K] (T 
     obtain ⟨P, hP, rfl⟩ := Multiset.mem_map.mp hF
     obtain ⟨hP_irred, hP_monic, -⟩ := (Polynomial.mem_normalizedFactors_iff hc).mp hP
     exact hT P hP_monic hP_irred
+
+section TorusVirtualCharacters
+
+open Module
+
+variable {K : Type*} [Field K] [Algebra k K]
+
+/-- For a finite field extension `L / k` of degree `m` with a `k`-algebra map `φ : L →ₐ[k] K` and
+a multiplicative character `θ : MulChar K ℂ`, the restriction of `C_θ · μ` to `GL_m(k)` is a
+virtual character (it agrees with a character induced from the nonsplit torus `Lˣ ↪ GL_m(k)`). -/
+theorem toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters {L : Type*} [Field L]
+    [Algebra k L] [Finite L] {m : ℕ} (hrank : finrank k L = m) (φ : L →ₐ[k] K)
+    (θ : MulChar K ℂ) :
+    (toClassFunction (fun c ↦ greenCuspidal K θ c * moebius c) (Fin m)).val ∈
+      virtualCharacters ℂ (GL (Fin m) k) := by
+  rw [toClassFunction_greenCuspidal_fun_mul_moebius_eq_character_indFDRep
+    (finBasisOfFinrankEq k L hrank) φ θ]
+  exact character_mem_virtualCharacters _
+
+variable [IsAlgClosed K]
+
+/-- For a multiplicative character `θ : MulChar K ℂ` of an algebraically closed extension `K / k`,
+the pointwise product `C_θ · μ` lies in `virtualCharSubring k`. -/
+theorem greenCuspidal_fun_mul_moebius_mem_virtualCharSubring (θ : MulChar K ℂ) :
+    (fun c ↦ greenCuspidal K θ c * moebius c : HallAlgebra k) ∈ virtualCharSubring k := by
+  rw [mem_virtualCharSubring_iff]
+  rintro (_ | m)
+  · suffices (toClassFunction (fun c ↦ greenCuspidal K θ c * moebius c) (Fin 0)).val = 0 by
+      rw [this]; exact zero_mem _
+    funext g; simp [toClassFunction_apply, greenCuspidal_eq_zero_of_dim_eq_zero K θ]
+  · have : Fact (ringChar k).Prime := ⟨CharP.char_is_prime k _⟩
+    exact θ.toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters
+      (FiniteField.finrank_extension k (ringChar k) (m + 1)) IsAlgClosed.lift
+
+/-- Green's cuspidal function `C_θ` of a multiplicative character `θ : MulChar K ℂ` lies in
+`virtualCharSubring k`. -/
+theorem greenCuspidal_mem_virtualCharSubring (θ : MulChar K ℂ) :
+    (greenCuspidal K θ : HallAlgebra k) ∈ virtualCharSubring k := by
+  rw [mem_virtualCharSubring_iff]
+  intro m
+  obtain ⟨J, hJ, hJ0⟩ := exists_mem_add_apply_eq_zero_of_dim_lt (virtualCharSubring k)
+    constOne_mem_virtualCharSubring
+    (fun _ hG ↦ pointwiseMul_mem_virtualCharSubring hG moebius_mem_virtualCharSubring)
+    (greenCuspidal_mul_constOne K θ) (fun _ ↦ rfl)
+    (greenCuspidal_eq_mul_constOne K θ fun _ ↦ rfl)
+    (θ.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring (k := k)) (m + 1)
+  rw [congrArg Subtype.val (toClassFunction_eq_neg_of_add_apply_eq_zero hJ0)]
+  exact mem_virtualCharSubring_iff.mp (neg_mem hJ) m
+
+/-- **Eigenvalue sums are virtual characters:** for a multiplicative character `θ : MulChar K ℂ`,
+`eigenvalueSum K θ ∈ virtualCharSubring k`. -/
+theorem eigenvalueSum_mem_virtualCharSubring (θ : MulChar K ℂ) :
+    (eigenvalueSum K θ : HallAlgebra k) ∈ virtualCharSubring k := by
+  have h : (eigenvalueSum K θ : HallAlgebra k) = -(greenCuspidal K θ * constOne) := by
+    rw [greenCuspidal_mul_constOne, neg_neg]
+  rw [h]
+  exact neg_mem (mul_mem θ.greenCuspidal_mem_virtualCharSubring constOne_mem_virtualCharSubring)
+
+/-- Green's cuspidal function `τ_P = greenTau T P` of an irreducible polynomial `P` lies in
+`virtualCharSubring k`. -/
+theorem greenTau_mem_virtualCharSubring (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P) :
+    greenTau T P ∈ virtualCharSubring k := by
+  obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne'
+  have h_pow : (((-1 : ℤ) ^ P.natDegree : ℤ) : ℂ) = (-1 : ℂ) ^ P.natDegree := by push_cast; rfl
+  rw [greenTau_eq T hP hx, ← h_pow, Int.cast_smul_eq_zsmul]
+  exact zsmul_mem (rankPart_mem_virtualCharSubring
+    (T.thetaChar _ _).greenCuspidal_mem_virtualCharSubring P.natDegree) _
+
+/-- Green's class function `Ξ_c = labelChar T c` lies in `virtualCharSubring k`. -/
+theorem labelChar_mem_virtualCharSubring (T : MulChar K ℂ) (c : k[X]) :
+    labelChar T c ∈ virtualCharSubring k :=
+  T.labelChar_mem_virtualCharSubring_of_greenTau_mem
+    (fun _ _ hP ↦ T.greenTau_mem_virtualCharSubring hP) c
+
+end TorusVirtualCharacters
 
 end MulChar

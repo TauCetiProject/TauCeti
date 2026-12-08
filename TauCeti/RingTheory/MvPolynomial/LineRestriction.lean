@@ -25,6 +25,11 @@ exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is 
 the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
 The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
 algebra-valued base points and an arbitrary variable type.
+
+Over a domain, a polynomial that vanishes at more points of a line than its total degree
+restricts to zero on the line (`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero`), so it
+vanishes on the whole line (`MvPolynomial.eval_eq_zero_of_eval_eq_zero_on_line`). This is the step
+the polynomial method takes on every line, for example in Dvir's bound for Kakeya sets.
 -/
 
 public section
@@ -220,6 +225,30 @@ theorem derivative_aeval_C_add_C_mul_X [Fintype σ] (p : MvPolynomial σ R) (x a
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Polynomial.smul_eq_C_mul]
   ring
+
+section IsDomain
+
+variable {A : Type*} [CommRing A] [IsDomain A]
+
+/-- A polynomial over a domain that vanishes at the points `z + t • y` of an affine line for more
+parameters `t` than its total degree restricts to zero on that line. -/
+theorem aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero (p : MvPolynomial σ A) (z y : σ → A)
+    (T : Finset A) (hT : p.totalDegree < T.card) (hzero : ∀ t ∈ T, eval (z + t • y) p = 0) :
+    aeval (fun i ↦ Polynomial.C (z i) + Polynomial.C (y i) * Polynomial.X) p = 0 := by
+  refine Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' _ T
+    (fun t ht ↦ by rw [eval_aeval_C_add_C_mul_X]; exact hzero t ht) (lt_of_le_of_lt ?_ hT)
+  simpa [aeval_def, Polynomial.algebraMap_eq] using
+    natDegree_eval₂_C_add_C_mul_X_le p (RingHom.id A) z y
+
+/-- A polynomial over a domain that vanishes at the points `z + t • y` of an affine line for more
+parameters `t` than its total degree vanishes at every point of that line. -/
+theorem eval_eq_zero_of_eval_eq_zero_on_line (p : MvPolynomial σ A) (z y : σ → A)
+    (T : Finset A) (hT : p.totalDegree < T.card) (hzero : ∀ t ∈ T, eval (z + t • y) p = 0)
+    (t : A) : eval (z + t • y) p = 0 := by
+  rw [← eval_aeval_C_add_C_mul_X, p.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero z y T hT hzero,
+    Polynomial.eval_zero]
+
+end IsDomain
 
 section Shear
 

@@ -885,12 +885,21 @@ theorem norm_covariantDeriv_sub_covariantDBar_le (hJ : ∀ v, ‖J v‖ = ‖v�
         · exact ((covariantDeriv b α x).le_opNorm (J v)).trans_eq (by rw [hJ])
     _ = ‖covariantDeriv b α x‖ * ‖v‖ := by ring
 
-/-- `∂bar_a α` of a `C¹` section for a continuous connection form is continuous. -/
-theorem continuous_covariantDBar {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α)
-    (hb : Continuous b) : Continuous (covariantDBar J b α) := by
+omit J in
+/-- `∂bar_a α` of a `C¹` section for a continuous connection form, taken at each point `x` for the
+structure `J x` of a continuous family of almost complex structures, is continuous. -/
+theorem continuous_covariantDBar_of_continuous {J : E → AlmostComplexStructure E}
+    (hJ : Continuous fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap)
+    {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α) (hb : Continuous b) :
+    Continuous fun x ↦ covariantDBar (J x) b α x := by
   have h := continuous_covariantDeriv hα hb
   unfold covariantDBar
   fun_prop
+
+/-- `∂bar_a α` of a `C¹` section for a continuous connection form is continuous. -/
+theorem continuous_covariantDBar {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} (hα : ContDiff ℝ 1 α)
+    (hb : Continuous b) : Continuous (covariantDBar J b α) :=
+  continuous_covariantDBar_of_continuous (J := fun _ ↦ J) continuous_const hα hb
 
 /-- The correction one-form `E = 2 χ(|α|²) Re (α⁻¹ ∂bar_a α) ∘ J`. -/
 def cutoffDBarForm (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :

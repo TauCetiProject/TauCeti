@@ -62,6 +62,9 @@ same way by their entries on and above the diagonal, in every characteristic.
 A symmetric matrix on `ι ⊕ Unit` is the same as a symmetric matrix on `ι` together with a border
 column and a corner, the transpose of the column filling the last row.
 
+Over a commutative star semiring, a star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric
+preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`.
+
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
@@ -96,6 +99,8 @@ column and a corner, the transpose of the column filling the last row.
   bordered by a column, its transpose and a corner.
 * `Matrix.subTransposeEqEquiv`: for an alternating `Q`, the solutions of `S - Sᵀ = Q` are
   parametrized by the functions on `Sym2 n`.
+* `Matrix.dotProduct_mulVec_star_mulVec`: a star-invariant congruence `Jᵀ * G * J = H` with `H`
+  symmetric preserves the star-bilinear pairing.
 -/
 
 public section
@@ -458,5 +463,24 @@ theorem coe_subTransposeEqEquiv_symm_apply (hQ : Qᵀ = -Q) (hQd : ∀ i, Q i i 
   (rfl)
 
 end SubTranspose
+
+/-- A star-invariant congruence `Jᵀ * G * J = H` with `H` symmetric preserves the star-bilinear
+pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v`. -/
+theorem dotProduct_mulVec_star_mulVec {m n R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] [StarRing R]
+    {G : Matrix m m R} {H : Matrix n n R} {J : Matrix m n R}
+    (hJstar : J.map star = J) (hG : Jᵀ * G * J = H) (hH : H.IsSymm) (v : n → R) :
+    (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) = star v ⬝ᵥ H *ᵥ v := by
+  have hstar : star (J *ᵥ v) = J *ᵥ star v := by
+    rw [Matrix.star_mulVec, Matrix.conjTranspose, Matrix.transpose_map, hJstar,
+      Matrix.vecMul_transpose]
+  calc (J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v)
+    _ = (J *ᵥ v) ⬝ᵥ G *ᵥ (J *ᵥ star v) := by rw [hstar]
+    _ = v ⬝ᵥ (Jᵀ * G * J) *ᵥ star v := by
+      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose,
+        Matrix.vecMul_vecMul, ← Matrix.dotProduct_mulVec]
+    _ = star v ⬝ᵥ H *ᵥ v := by
+      rw [hG]
+      exact hH.dotProduct_mulVec_comm ..
 
 end Matrix

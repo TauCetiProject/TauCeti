@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.Adams
+public import TauCeti.RingTheory.LambdaRing.Special
 import TauCeti.RingTheory.Binomial
 
 /-!
 # Examples of pre-λ structures
 
 These examples test the definitions of pre-λ structures, their morphisms, λ-ideals, line
-elements and Adams operations against the standard small cases.
+elements, Adams operations and specialness against the standard small cases.
 
 * In the binomial structure on `ℤ`, `λ² 2 = 1` and `λ² 1 = 0`, so `λ²` is not additive and the
   ideal `(2)` is not a λ-ideal: a quotient structure on `ℤ ⧸ (2)` would identify `λ² 2 = 1` with
@@ -29,7 +30,10 @@ elements and Adams operations against the standard small cases.
 * The integral formula `ψ³ x = x³ - 3 x λ² x + 3 λ³ x` gives `ψ³ 2 = 8 - 6 + 0 = 2` in binomial
   `ℤ`, as it must since the binomial Adams operations are the identity.
 * In the sum-law structure `λ_t m = (1 + t + t²)ᵐ`, `ψ² 1 = 1 - 2 = -1`, so `ψ²` does not fix
-  `1` and is not a ring homomorphism; this structure is not special.
+  `1` and is not a ring homomorphism; this structure is not special, since `λ² 1 = 1` violates the
+  unit axiom `λ_t 1 = 1 + t`.
+* The binomial structure on `ℤ`, and the pointwise binomial structure on locally constant
+  integer-valued functions, are special.
 
 ## References
 
@@ -166,5 +170,23 @@ example : (binomial ℤ).adams 3 2 = 2 := by
 example : sumLaw.adams 2 1 = -1 := by
   rw [adams_two, sumLaw_lambda_two_one]
   norm_num
+
+/-- The sum-law structure on `ℤ` is not special: `λ² 1 = 1`, so `1` is not a line element. -/
+example : ¬ sumLaw.IsSpecial := fun h => by
+  have h1 := h.isLine_one.lambda_eq_zero le_rfl
+  rw [sumLaw_lambda_two_one] at h1
+  exact one_ne_zero h1
+
+/-- The pointwise binomial structure on locally constant integer-valued functions is special. -/
+example (X : Type*) [TopologicalSpace X] : ((binomial ℤ).locallyConstant X).IsSpecial :=
+  isSpecial_binomial_int.locallyConstant X
+
+/-- In binomial `ℤ`, the product identity in degree two at `x = y = 2` reads
+`λ² 4 = 6 = 2² · 1 + 1 · 2² - 2 · 1 · 1`. -/
+example : (binomial ℤ).lambda 2 (2 * 2) =
+    2 ^ 2 * (binomial ℤ).lambda 2 2 + (binomial ℤ).lambda 2 2 * 2 ^ 2 -
+      2 * (binomial ℤ).lambda 2 2 * (binomial ℤ).lambda 2 2 := by
+  rw [isSpecial_binomial_int.lambda_mul, lambdaProductPoly_two]
+  simp
 
 end TauCeti.PreLambdaStructure.Examples

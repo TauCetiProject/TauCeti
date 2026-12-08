@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bastiaan J Braams. All rights reserved.
+Copyright (c) 2026 Bastiaan J Braams and The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bastiaan J Braams
+Authors: Bastiaan J Braams, The Tau Ceti contributors
 -/
 module
 
@@ -15,149 +15,199 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 /-!
 # The Lagrange–Bürmann formula for formal power series
 
-Let `Φ` be a formal power series over a field with nonzero constant coefficient, and let `T` be
-the compositional inverse of `X / Φ`, so that `T (X / Φ) = X`; equivalently `T = X Φ(T)`. The
-Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)` through powers of `Φ`:
-
-`[Xⁿ] G(T) = [Xⁿ] G (1 - X Φ' / Φ) Φⁿ`, and `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for `n ≥ 1`.
-
-The proof expands `G(T)` in powers of `X / Φ` and uses that the logarithmic Jacobian
-`1 - X Φ' / Φ` of `X / Φ` extracts exactly one coefficient from each power. All sums are finite,
-so no convergence assumption enters.
+Let `Φ` and `T` be formal power series over a commutative ring satisfying `T = X Φ(T)`.
+The Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)` through powers of
+`Φ`, even when `Φ` is a nonunit.
 
 ## Main results
 
-* `PowerSeries.constantCoeff_ne_zero_of_subst_X_mul_inv_eq_X`: a compositional inverse of
-  `X / Φ` exists only if `Φ` has nonzero constant coefficient.
-* `PowerSeries.coeff_mul_X_mul_inv_pow_mul_pow`: the logarithmic Jacobian of `X / Φ` against the
-  powers `(X / Φ)ᵏ Φⁿ`.
-* `PowerSeries.coeff_subst_eq_coeff_mul_pow`: the Lagrange–Bürmann formula
-  `[Xⁿ] G(T) = [Xⁿ] G (1 - X Φ' / Φ) Φⁿ`.
-* `PowerSeries.natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow`: the Lagrange inversion
-  formula `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ`.
-* `PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow`: for `Φ = 1 + X C`,
-  `n [Xⁿ] C(T) = [Xⁿ⁺¹] (1 + X C)ⁿ`.
-* `PowerSeries.coeff_subst_X_mul_inv_mul_mul_pow`: the identity behind the formula,
-  `[Xⁿ] A(X / Φ) (1 - X Φ' / Φ) Φⁿ = [Xⁿ] A`.
+* `PowerSeries.eq_X_mul_subst_of_subst_X_mul_inv_eq_X` derives the implicit equation
+  from a compositional inverse of `X / Φ` over a field.
+* `PowerSeries.constantCoeff_eq_zero_of_eq_X_mul_subst` and
+  `PowerSeries.hasSubst_of_eq_X_mul_subst` show that a solution `T` has zero constant coefficient
+  and admits substitution.
+* `PowerSeries.mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst` gives the
+  generating-function identity for `G(T)`.
+* `PowerSeries.coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst` gives the coefficient
+  of `Xⁿ⁺¹` in `G(T)` as `[Xⁿ⁺¹] G Φⁿ⁺¹ - [Xⁿ] G Φ' Φⁿ`.
+* `PowerSeries.natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst` gives
+  `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for `n ≥ 1`.
+* `PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow` gives
+  `n [Xⁿ] C(T) = [Xⁿ⁺¹] (1 + X C)ⁿ` for `Φ = 1 + X C`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press, 1999,
   Theorem 5.4.2 and Corollary 5.4.3.
 
-The proofs are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMFMathlib/RingTheory/PowerSeries/LagrangeBurmann.lean`.
+The specialization to `Φ = 1 + X C` is adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMFMathlib/RingTheory/PowerSeries/LagrangeBurmann.lean`.
 -/
 
 public section
 
-open Finset
-
 namespace PowerSeries
 
-variable {K : Type*} [Field K]
+variable {R : Type*}
 
-/-- If `T (X / Φ) = X` for some series `T`, then `Φ` has nonzero constant coefficient: otherwise
-`Φ⁻¹ = 0` and the substitution would be constant. -/
-theorem constantCoeff_ne_zero_of_subst_X_mul_inv_eq_X {Φ T : K⟦X⟧}
-    (hT : T.subst (X * Φ⁻¹) = X) : constantCoeff Φ ≠ 0 := by
-  intro h
-  have h1 := congrArg (coeff 1) hT
-  rw [coeff_one_subst (by simp) T, PowerSeries.inv_eq_zero.mpr h] at h1
-  simp at h1
-
-/-- The logarithmic Jacobian `1 - X Φ' / Φ` of the coordinate `X / Φ` extracts one coefficient
-from the powers of the coordinate: the coefficient of `Xⁿ` in `(1 - X Φ' / Φ) (X / Φ)ᵏ Φⁿ` is `1`
-if `k = n` and `0` otherwise. -/
-theorem coeff_mul_X_mul_inv_pow_mul_pow {Φ : K⟦X⟧} (hΦ : constantCoeff Φ ≠ 0) (k n : ℕ) :
-    coeff n ((1 - X * d⁄dX Φ * Φ⁻¹) * (X * Φ⁻¹) ^ k * Φ ^ n) = if k = n then 1 else 0 := by
-  rcases lt_or_ge n k with hnk | hkn
-  -- Put X^k at the front so coeff_X_pow_mul' detects that degree n < k vanishes.
-  · rw [mul_pow, show (1 - X * d⁄dX Φ * Φ⁻¹) * (X ^ k * Φ⁻¹ ^ k) * Φ ^ n =
-      X ^ k * ((1 - X * d⁄dX Φ * Φ⁻¹) * Φ⁻¹ ^ k * Φ ^ n) by ring, coeff_X_pow_mul',
-      ite_eq_right (by omega), ite_eq_right (by omega)]
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hkn
-  have hΦk : Φ⁻¹ ^ k * Φ ^ k = 1 := by
-    rw [← mul_pow, PowerSeries.inv_mul_cancel _ hΦ, one_pow]
-  have he : (1 - X * d⁄dX Φ * Φ⁻¹) * (X * Φ⁻¹) ^ k * Φ ^ (k + j) =
-      X ^ k * (Φ ^ j - X * (d⁄dX Φ * (Φ⁻¹ * Φ ^ j))) := by
-    rw [mul_pow, pow_add]
-    linear_combination (X ^ k * (Φ ^ j - X * (d⁄dX Φ * (Φ⁻¹ * Φ ^ j)))) * hΦk
-  rw [he, coeff_X_pow_mul', ite_eq_left (by omega), Nat.add_sub_cancel_left]
-  cases j with
-  | zero => simp
-  | succ j =>
-    have hj : Φ⁻¹ * Φ ^ (j + 1) = Φ ^ j := by
-      rw [pow_succ', ← mul_assoc, PowerSeries.inv_mul_cancel _ hΦ, one_mul]
-    rw [ite_eq_right (by omega), hj, map_sub, coeff_succ_X_mul,
-      coeff_succ_pow_succ_eq_coeff_pow_mul_derivative, mul_comm, sub_self]
-
-/-- Expanding a series `A` in powers of the coordinate `X / Φ` and weighting by the logarithmic
-Jacobian recovers its coefficients: the coefficient of `Xⁿ` in `A(X / Φ) (1 - X Φ' / Φ) Φⁿ` is
-the coefficient of `Xⁿ` in `A`. -/
-theorem coeff_subst_X_mul_inv_mul_mul_pow {Φ : K⟦X⟧} (hΦ : constantCoeff Φ ≠ 0) (A : K⟦X⟧)
-    (n : ℕ) :
-    coeff n (A.subst (X * Φ⁻¹) * (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n) = coeff n A := by
-  have hH : constantCoeff (X * Φ⁻¹) = 0 := by simp
-  have hc (k : ℕ) : (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n * (X * Φ⁻¹) ^ k =
-      (1 - X * d⁄dX Φ * Φ⁻¹) * (X * Φ⁻¹) ^ k * Φ ^ n := by ring
-  -- Put the Jacobian weight before the substitution to match coeff_mul_subst_eq_sum_range.
-  rw [show A.subst (X * Φ⁻¹) * (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n =
-      (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n * A.subst (X * Φ⁻¹) by ring,
-    coeff_mul_subst_eq_sum_range _ _ hH,
-    sum_eq_single n (fun k _ hkn => ?_) (fun hn => absurd (self_mem_range_succ n) hn)]
-  · rw [hc, coeff_mul_X_mul_inv_pow_mul_pow hΦ, ite_eq_left rfl, smul_eq_mul, mul_one]
-  · rw [hc, coeff_mul_X_mul_inv_pow_mul_pow hΦ, ite_eq_right hkn, smul_zero]
-
-/-- **The Lagrange–Bürmann formula.** If `Φ` has nonzero constant coefficient and `T` is the
-compositional inverse of `X / Φ`, in the sense that `T (X / Φ) = X`, then for every series `G`
-the coefficient of `Xⁿ` in `G(T)` is the coefficient of `Xⁿ` in `G (1 - X Φ' / Φ) Φⁿ`. -/
-theorem coeff_subst_eq_coeff_mul_pow {Φ T : K⟦X⟧} (hT : T.subst (X * Φ⁻¹) = X) (G : K⟦X⟧)
-    (n : ℕ) :
-    coeff n (G.subst T) = coeff n (G * (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ n) := by
-  have hΦ := constantCoeff_ne_zero_of_subst_X_mul_inv_eq_X hT
-  have hH : constantCoeff (X * Φ⁻¹) = 0 := by simp
+/-- If `T` is a compositional inverse of `X / Φ` over a field, then `T = X Φ(T)`. -/
+theorem eq_X_mul_subst_of_subst_X_mul_inv_eq_X {K : Type*} [Field K] {Φ T : K⟦X⟧}
+    (hT : T.subst (X * Φ⁻¹) = X) : T = X * Φ.subst T := by
+  have hP0 : constantCoeff (X * Φ⁻¹) = 0 := by simp
   have hT0 : constantCoeff T = 0 := by
-    simpa [constantCoeff_subst_of_constantCoeff_zero' (R := K) hH] using congrArg constantCoeff hT
-  have hcomp : PowerSeries.subst (X * Φ⁻¹ : K⟦X⟧) (G.subst T) = G := by
-    rw [subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hT0)
-      (HasSubst.of_constantCoeff_zero' hH) G, hT, X_subst]
-  rw [← coeff_subst_X_mul_inv_mul_mul_pow hΦ (G.subst T) n, hcomp]
+    simpa [constantCoeff_subst_of_constantCoeff_zero' hP0] using congrArg constantCoeff hT
+  have hlin : coeff 1 T * coeff 1 (X * Φ⁻¹) = 1 := by
+    simpa only [coeff_one_subst hP0, smul_eq_mul, Algebra.algebraMap_self, RingHom.id_apply,
+      coeff_one_X] using congrArg (coeff 1) hT
+  have hΦ : constantCoeff Φ ≠ 0 := by
+    intro h
+    simp [coeff_succ_X_mul, h] at hlin
+  have hS : HasSubst T := .of_constantCoeff_zero' hT0
+  have hT1 : IsUnit (coeff 1 T) :=
+    .of_mul_eq_one_right (coeff 1 (X * Φ⁻¹)) ((mul_comm _ _).trans hlin)
+  have hcoord := T.subst_eq_X_of_subst_eq_X hT0 hT1 (.of_constantCoeff_zero' hP0) hT
+  rw [subst_mul hS, subst_X hS] at hcoord
+  rw [← hcoord, mul_assoc, ← subst_mul hS, PowerSeries.inv_mul_cancel _ hΦ, subst_one, mul_one]
 
-/-- **The Lagrange inversion formula.** If `Φ` has nonzero constant coefficient and `T` is the
-compositional inverse of `X / Φ`, so that `T = X Φ(T)`, then for every series `G` and `n ≥ 1`,
-`n` times the coefficient of `Xⁿ` in `G(T)` is the coefficient of `Xⁿ⁻¹` in `G' Φⁿ`. -/
-theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow {Φ T : K⟦X⟧}
-    (hT : T.subst (X * Φ⁻¹) = X) (G : K⟦X⟧) {n : ℕ} (hn : n ≠ 0) :
-    (n : K) * coeff n (G.subst T) = coeff (n - 1) (d⁄dX G * Φ ^ n) := by
-  have hΦ := constantCoeff_ne_zero_of_subst_X_mul_inv_eq_X hT
+section CommSemiring
+
+variable [CommSemiring R]
+
+/- The coefficient transform and its recursion adapt the proof in Axiom's LogNarayana,
+`LogNarayana/PowerSeries/LagrangeInversion.lean`, lines 68–158 of commit
+`cf3bd805578d9dfb6ce497f38a2751bd47327e2e`
+(<https://github.com/AxiomMath/LogNarayana/blob/cf3bd805578d9dfb6ce497f38a2751bd47327e2e/LogNarayana/PowerSeries/LagrangeInversion.lean#L68-L158>).
+The consecutive-power identity is supplied by the existing power series derivative API. -/
+private noncomputable def coefficientSeries (Φ G : R⟦X⟧) : R⟦X⟧ :=
+  mk fun n => coeff n (G * Φ ^ n)
+
+private theorem coefficientSeries_add (Φ G H : R⟦X⟧) :
+    coefficientSeries Φ (G + H) = coefficientSeries Φ G + coefficientSeries Φ H := by
+  ext n
+  simp [coefficientSeries, add_mul]
+
+private theorem coefficientSeries_C (Φ : R⟦X⟧) (r : R) :
+    coefficientSeries Φ (C r) = C r * coefficientSeries Φ 1 := by
+  ext n
+  simp [coefficientSeries, coeff_C_mul]
+
+private theorem coefficientSeries_X_mul (Φ G : R⟦X⟧) :
+    coefficientSeries Φ (X * G) = X * coefficientSeries Φ (Φ * G) := by
+  ext n
+  cases n with
+  | zero => simp [coefficientSeries]
+  | succ n =>
+    simp only [coefficientSeries, coeff_mk, mul_assoc, coeff_succ_X_mul, pow_succ]
+    ring_nf
+
+end CommSemiring
+
+variable [CommRing R]
+
+/-- A solution of `T = X Φ(T)` has zero constant coefficient. -/
+theorem constantCoeff_eq_zero_of_eq_X_mul_subst {Φ T : R⟦X⟧}
+    (hT : T = X * Φ.subst T) : constantCoeff T = 0 := by
+  simpa using congrArg constantCoeff hT
+
+/-- A solution of `T = X Φ(T)` can be substituted into other power series. -/
+theorem hasSubst_of_eq_X_mul_subst {Φ T : R⟦X⟧}
+    (hT : T = X * Φ.subst T) : HasSubst T :=
+  .of_constantCoeff_zero' (constantCoeff_eq_zero_of_eq_X_mul_subst hT)
+
+private theorem coefficientSeries_eq {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) :
+    coefficientSeries Φ G = coefficientSeries Φ 1 * G.subst T := by
+  have hS := hasSubst_of_eq_X_mul_subst hT
+  let M : R⟦X⟧ → R⟦X⟧ := fun A => coefficientSeries Φ A - coefficientSeries Φ 1 * A.subst T
+  have hsplit (A : R⟦X⟧) :
+      M A = C (constantCoeff A) * M 1 + X * M (Φ * mk (fun n => coeff (n + 1) A)) := by
+    conv_lhs => rw [A.eq_X_mul_shift_add_const]
+    simp only [M, coefficientSeries_add, coefficientSeries_C, coefficientSeries_X_mul,
+      subst_add hS, subst_mul hS, subst_X hS, subst_C, ← C_apply, subst_one T]
+    linear_combination -(coefficientSeries Φ 1 * (mk (fun n => coeff (n + 1) A)).subst T) * hT
+  have hM : ∀ (n : ℕ) (A : R⟦X⟧), coeff n (M A) = 0 := by
+    intro n
+    induction n with
+    | zero =>
+      intro A
+      rw [hsplit]
+      simp [M, subst_one T]
+    | succ n ih =>
+      intro A
+      rw [hsplit, map_add, coeff_succ_X_mul, ih]
+      simp [M, subst_one T]
+  apply sub_eq_zero.mp
+  ext n
+  simpa only [map_zero] using hM n G
+
+private theorem coefficientSeries_one_mul {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) :
+    coefficientSeries Φ 1 * (1 - X * (d⁄dX Φ).subst T) = 1 := by
+  have h : coefficientSeries Φ 1 - X * coefficientSeries Φ (d⁄dX Φ) = 1 := by
+    ext n
+    cases n with
+    | zero => simp [coefficientSeries]
+    | succ n =>
+      rw [map_sub, coeff_succ_X_mul]
+      simp [coefficientSeries, coeff_succ_pow_succ_eq_coeff_pow_mul_derivative, mul_comm]
+  rw [coefficientSeries_eq hT (d⁄dX Φ)] at h
+  linear_combination h
+
+/-- If `T = X Φ(T)`, the series with coefficients `[Xⁿ] G Φⁿ`, multiplied by
+`1 - X Φ'(T)`, equals `G(T)`. -/
+theorem mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst
+    {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) :
+    mk (fun n => coeff n (G * Φ ^ n)) * (1 - X * (d⁄dX Φ).subst T) = G.subst T := by
+  rw [← coefficientSeries, coefficientSeries_eq hT G, mul_right_comm,
+    coefficientSeries_one_mul hT, one_mul]
+
+/-- If `T = X Φ(T)`, the coefficient of `Xⁿ⁺¹` in `G(T)` is the coefficient there of
+`G Φⁿ⁺¹` minus the coefficient of `Xⁿ` in `G Φ' Φⁿ`. -/
+theorem coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst
+    {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) (n : ℕ) :
+    coeff (n + 1) (G.subst T) =
+      coeff (n + 1) (G * Φ ^ (n + 1)) - coeff n (G * d⁄dX Φ * Φ ^ n) := by
+  have hmul :
+      coefficientSeries Φ G * (d⁄dX Φ).subst T = coefficientSeries Φ (G * d⁄dX Φ) := by
+    rw [coefficientSeries_eq hT G, coefficientSeries_eq hT (G * d⁄dX Φ),
+      subst_mul (hasSubst_of_eq_X_mul_subst hT), mul_assoc]
+  have h := mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst hT G
+  rw [← coefficientSeries, mul_sub, mul_one, mul_left_comm, hmul] at h
+  simpa only [map_sub, coeff_succ_X_mul, coefficientSeries, coeff_mk] using
+    congrArg (coeff (n + 1)) h.symm
+
+/-- If `T = X Φ(T)`, then `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for positive `n`. -/
+theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst
+    {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) :
+    (n : R) * coeff n (G.subst T) = coeff (n - 1) (d⁄dX G * Φ ^ n) := by
+  have hS := hasSubst_of_eq_X_mul_subst hT
+  let U := 1 - X * (d⁄dX Φ).subst T
+  have hU : coefficientSeries Φ 1 * U = 1 := coefficientSeries_one_mul hT
+  have hDT : X * (d⁄dX T) * U = T := by
+    have h := congrArg (derivative (R := R)) hT
+    rw [Derivation.leibniz, derivative_X, derivative_subst hS] at h
+    simp only [smul_eq_mul, mul_one] at h
+    dsimp [U]
+    linear_combination X * h - hT
+  have hkey : X * d⁄dX (G.subst T) = coefficientSeries Φ (X * d⁄dX G) := by
+    rw [derivative_subst hS, coefficientSeries_eq hT, subst_mul hS, subst_X hS]
+    linear_combination -(X * (d⁄dX T) * (d⁄dX G).subst T) * hU +
+      (coefficientSeries Φ 1 * (d⁄dX G).subst T) * hDT
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-  have hder := congrArg (coeff m) (Derivation.leibniz (d⁄dX) G (Φ ^ (m + 1)))
-  rw [derivative_pow, Nat.add_sub_cancel, coeff_derivative,
-    ← map_natCast (C (R := K)) (m + 1)] at hder
-  have hΦm : Φ ^ (m + 1) * Φ⁻¹ = Φ ^ m := by
-    rw [pow_succ, mul_assoc, PowerSeries.mul_inv_cancel _ hΦ, mul_one]
-  have he : G * (1 - X * d⁄dX Φ * Φ⁻¹) * Φ ^ (m + 1) =
-      G * Φ ^ (m + 1) - X * (G * Φ ^ m * d⁄dX Φ) := by
-    rw [← hΦm]; ring
-  rw [coeff_subst_eq_coeff_mul_pow hT, he, map_sub, coeff_succ_X_mul, Nat.add_sub_cancel]
-  have h2 : G * (C ((m + 1 : ℕ) : K) * Φ ^ m * d⁄dX Φ) =
-      C ((m + 1 : ℕ) : K) * (G * Φ ^ m * d⁄dX Φ) := by ring
-  simp only [smul_eq_mul] at hder
-  rw [map_add, h2, coeff_C_mul] at hder
-  push_cast at hder ⊢
-  rw [mul_comm (d⁄dX G)]
-  linear_combination hder
+  have hc := congrArg (coeff (m + 1)) hkey
+  rw [coeff_succ_X_mul, coeff_derivative] at hc
+  rw [Nat.add_sub_cancel]
+  simpa only [coefficientSeries, coeff_mk, mul_assoc, coeff_succ_X_mul, Nat.cast_succ,
+    mul_comm (coeff (m + 1) (G.subst T))] using hc
 
-/-- **Lagrange inversion for `Φ = 1 + X C`.** If `T` is the compositional inverse of
-`X / (1 + X C)`, so that `T = X (1 + T C(T))`, then for `n ≥ 1`, `n` times the coefficient of
-`Xⁿ` in `C(T)` is the coefficient of `Xⁿ⁺¹` in `(1 + X C)ⁿ`; for `n = 0` both sides vanish. -/
-theorem natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow {C T : K⟦X⟧}
-    (hT : T.subst (X * (1 + X * C)⁻¹) = X) (n : ℕ) :
-    (n : K) * coeff n (C.subst T) = coeff (n + 1) ((1 + X * C) ^ n) := by
+/-- **Lagrange inversion for `Φ = 1 + X C`.** If `T = X Φ(T)`, then for `n ≥ 1`, `n` times
+the coefficient of `Xⁿ` in `C(T)` is the coefficient of `Xⁿ⁺¹` in `(1 + X C)ⁿ`. For `n = 0` both
+sides vanish. -/
+theorem natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow {C T : R⟦X⟧}
+    (hT : T = X * (1 + X * C).subst T) (n : ℕ) :
+    (n : R) * coeff n (C.subst T) = coeff (n + 1) ((1 + X * C) ^ n) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [coeff_one]
-  rw [natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow hT C hn]
+  rw [natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst hT C hn]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   have h := coeff_succ_pow_succ_eq_coeff_pow_mul_derivative (1 + X * C) (m + 1)
   have hd : d⁄dX (1 + X * C) = C + X * d⁄dX C := by simp [mul_comm]

@@ -69,7 +69,15 @@ fibration comparison is natural in it. So the fibration comparison followed by t
 `E' → E` is a quasi-isomorphism
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`), and the
 homology of `B` with coefficients in the DG local system of `p` is the homology of `E`
-(`TauCeti.BrownModel.fibrationHomologyIso`).
+(`TauCeti.BrownModel.fibrationHomologyIso`). For the inclusion of the point `b`, whose Moore-path
+replacement is the contractible space `P_b B` of Moore paths from `b`, this reads
+`H^{-n}(C_*(Ω_b B) ⊗ K_m) ≅ H_n(P_b B; R)` in singular homology
+(`TauCeti.BrownModel.moorePathFromSingularHomologyIso`).
+
+## Main definitions
+
+* `TauCeti.BrownModel.moorePathFromSingularHomologyIso`: `H^{-n}(C_*(Ω_b B) ⊗ K_m) ≅ H_n(P_b B; R)`
+  for a Brown model of a path-connected space `B` at `b`.
 
 ## Main results
 
@@ -410,6 +418,41 @@ instance quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace
   rw [projFibrationComparisonCochainMap_eq_comp_endpoint,
     ← fibrationComparisonCochainMap_comp_extendMap]
   infer_instance
+
+/-- **The homology of a space with coefficients in its loop chains is that of its based paths.**
+For a Brown model `M` of a path-connected space `B` at `b`, the homology in degree `-n` of the
+twisted complex of `M` with coefficients in the DG local system `C_*(Ω_b B)` of the inclusion of
+`b` (`TauCeti.fibrationLocalSystem`) is isomorphic to the singular homology `H_n(P_b B; R)` of the
+contractible space of Moore paths from `b`. It is Brown's theorem
+(`TauCeti.BrownModel.fibrationHomologyIso`), which gives the homology of a point, followed by the
+cubical–simplicial comparison and the contraction of `P_b B`. -/
+def moorePathFromSingularHomologyIso (M : BrownModel B b H R P ind) (n : ℕ) :
+    (M.cocycle.coefficientCochainComplex
+        (fibrationLocalSystem R (ContinuousMap.const Unit b) b).isDGRightModule).homology (-n) ≅
+      ((singularChains R).obj (TopCat.of (MoorePathFrom B b))).homology n :=
+  M.fibrationHomologyIso (ContinuousMap.const Unit b) n ≪≫
+    (ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv R
+      (ContractibleSpace.hequiv_unit (MoorePathFrom B b)).some.symm).toHomologyIso n ≪≫
+    (singularCubicalHomologyIso R (TopCat.of (MoorePathFrom B b)) n).symm
+
+/-- Followed by the map to a point, `TauCeti.BrownModel.moorePathFromSingularHomologyIso` is
+Brown's theorem `TauCeti.BrownModel.fibrationHomologyIso` followed by the cubical–simplicial
+comparison of the point. -/
+theorem moorePathFromSingularHomologyIso_hom_comp_map (M : BrownModel B b H R P ind) (n : ℕ)
+    (f : C(MoorePathFrom B b, Unit)) :
+    (M.moorePathFromSingularHomologyIso n).hom ≫
+        homologyMap ((singularChains R).map (TopCat.ofHom f)) n =
+      (M.fibrationHomologyIso (ContinuousMap.const Unit b) n).hom ≫
+        (singularCubicalHomologyIso R (TopCat.of Unit) n).inv := by
+  -- The contraction followed by `f` is a map from the point to itself.
+  have hf : TopCat.ofHom (ContractibleSpace.hequiv_unit (MoorePathFrom B b)).some.symm.toFun ≫
+      TopCat.ofHom f = 𝟙 (TopCat.of Unit) :=
+    TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
+  rw [moorePathFromSingularHomologyIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    singularCubicalHomologyIso_inv, singularCubicalHomologyIso_inv, HomotopyEquiv.toHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv_hom]
+  simp only [Category.assoc, ← homologyMap_comp, ← NatTrans.naturality,
+    ← CategoryTheory.Functor.map_comp_assoc, hf, CategoryTheory.Functor.map_id, Category.id_comp]
 
 end PathConnected
 

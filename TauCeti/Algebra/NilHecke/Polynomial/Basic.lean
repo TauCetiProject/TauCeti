@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.NilHecke.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import Mathlib.Algebra.Algebra.Tower
+public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -128,15 +129,9 @@ instance : SMulCommClass (NilHeckeAlgebra R n) (symmetricSubalgebra (Fin n) R)
     simpa only [smul_eq_polynomialRepresentation] using
       (polynomialRepresentation R n a).map_smul s p
 
-open scoped IsMulCommutative in
 /-- Evaluation at the commuting dot generators inside the presented nilHecke algebra. -/
-def polynomialMap : MvPolynomial (Fin n) R →ₐ[R] NilHeckeAlgebra R n := by
-  let S := Algebra.adjoin R (Set.range (x (R := R) (n := n)))
-  haveI : IsMulCommutative S := Algebra.isMulCommutative_adjoin R <| by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _
-    exact commute_x i j
-  exact S.val.comp (MvPolynomial.aeval fun i ↦
-    (⟨x i, Algebra.subset_adjoin (Set.mem_range_self i)⟩ : S))
+def polynomialMap : MvPolynomial (Fin n) R →ₐ[R] NilHeckeAlgebra R n :=
+  aevalOfCommute x commute_x
 
 /-- Evaluation at dots sends each polynomial variable to the corresponding dot. -/
 @[simp]

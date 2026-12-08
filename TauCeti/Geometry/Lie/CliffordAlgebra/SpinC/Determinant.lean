@@ -29,8 +29,11 @@ central circle `t ↦ [1, exp (t i)]` is the linear map `t ↦ ζ_t`
 is `ζ_(a / 2)`
 (`spinCGroup.leftInvariantDerivationLinearIsometryEquivModelVectorSpace_realDetLieLift`).
 Its values are fixed by the adjoint action
-(`CliffordAlgebra.spinCGroup.adjointContinuousLinearMap_realCentralLift`), and on a representation
-on which the central circle acts with weight `k` the vector `ζ_t` acts infinitesimally by `k t i`
+(`CliffordAlgebra.spinCGroup.adjointContinuousLinearMap_realCentralLift`). On a representation
+on which the central circle acts with weight `k`, the image `ι_* ξ` of a tangent vector `ξ` of the
+circle under the central inclusion `ι z = [1, z]` acts by `k` times `ξ` read as a complex number
+(`CliffordAlgebra.spinCGroup.fundamentalLinearMap_mfderiv_ofCircle`), so the vector `ζ_t` acts
+infinitesimally by `k t i`
 (`CliffordAlgebra.spinCGroup.fundamentalLinearMap_realCentralLift`); on the determinant fiber this
 is `2 t i` (`CliffordAlgebra.spinCGroup.fundamentalLinearMap_realCentralLift_detFiber`). These are
 the vectors in which connection forms on principal `Spinᶜ` bundles are translated when the
@@ -251,15 +254,18 @@ theorem adjointContinuousLinearMap_realCentralLift (g : G) (t : ℝ) :
   exact (congrArg (Lie.adjointContinuousLinearMap (I := IC) g) hX.symm).trans
     (((Lie.tangentAd_apply (I := IC) g _).symm.trans h.symm).trans hX)
 
-/-- **The central lift acts with the weight of a representation.** If the central circle acts on
-a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then `ζ_t`
-acts infinitesimally by multiplication by `k t i`. Half-spinors have weight one and the
-determinant line has weight two. -/
-theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
+/-- **The central circle acts with the weight of a representation.** If the central circle acts
+on a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then the
+image `ι_* ξ` of a tangent vector `ξ` of the circle under the differential of the central
+inclusion `ι z = [1, z]` acts infinitesimally by multiplication by `k` times the complex number
+`ξ` represents, its image under the differential of `Circle → ℂ` at `1`. -/
+theorem fundamentalLinearMap_mfderiv_ofCircle {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V] [DistribMulAction G V]
     [SMulCommClass G ℝ V] [ContMDiffSMul IC 𝓘(ℝ, V) 1 G V] (k : ℤ)
-    (hk : ∀ (z : Circle) (v : V), ofCircle _ hQ z • v = ((z : ℂ) ^ k) • v) (t : ℝ) (v : V) :
-    fundamentalLinearMap IC G V (realCentralLift n hQ t) v = ((k : ℂ) * t * Complex.I) • v := by
+    (hk : ∀ (z : Circle) (v : V), ofCircle _ hQ z • v = ((z : ℂ) ^ k) • v)
+    (ξ : GroupLieAlgebra (𝓡 1) Circle) (v : V) :
+    fundamentalLinearMap IC G V (mfderiv (𝓡 1) IC (ofCircle _ hQ) 1 ξ) v =
+      ((k : ℂ) * mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ) • v := by
   -- The orbit map of `v` along the central circle is `z ↦ z ^ k • v`.
   let L : ℂ →L[ℝ] V := (ContinuousLinearMap.id ℝ ℂ).smulRight v
   have horbit : (fun z : Circle ↦ ofCircle _ hQ z • v) =
@@ -278,16 +284,31 @@ theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
   have hLpow := L.hasFDerivAt.comp ((1 : Circle) : ℂ) hpow
   have hofCircle : MDifferentiableAt (𝓡 1) IC (ofCircle _ hQ) 1 :=
     (contMDiff_realOfCircle n hQ).mdifferentiableAt (by simp)
-  have h := mvfderiv_comp_apply_of_differentiableAt hLpow.differentiableAt hcoe
-    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t)
-  rw [hLpow.fderiv, mvfderiv_coe_mfderiv_circleExp_apply] at h
-  rw [realCentralLift_apply]
+  have h := mvfderiv_comp_apply_of_differentiableAt hLpow.differentiableAt hcoe ξ
+  rw [hLpow.fderiv] at h
   -- The tangent spaces are type synonyms and the coercion `Circle → ℂ` is `Subtype.val` through
   -- the definition `Circle`, so the chain rules are joined by transitivity rather than rewriting.
   refine (fundamentalLinearMap_mfderiv_apply hofCircle (map_one _) _ v).trans ?_
   rw [horbit]
   refine h.trans ?_
-  simp [L, mul_assoc]
+  simp only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+    ContinuousLinearMap.smulRight_apply]
+
+/-- **The central lift acts with the weight of a representation.** If the central circle acts on
+a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then `ζ_t`
+acts infinitesimally by multiplication by `k t i`. Half-spinors have weight one and the
+determinant line has weight two. -/
+theorem fundamentalLinearMap_realCentralLift {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V] [DistribMulAction G V]
+    [SMulCommClass G ℝ V] [ContMDiffSMul IC 𝓘(ℝ, V) 1 G V] (k : ℤ)
+    (hk : ∀ (z : Circle) (v : V), ofCircle _ hQ z • v = ((z : ℂ) ^ k) • v) (t : ℝ) (v : V) :
+    fundamentalLinearMap IC G V (realCentralLift n hQ t) v = ((k : ℂ) * t * Complex.I) • v := by
+  rw [realCentralLift_apply]
+  -- The velocity of `Circle.exp` is a tangent vector of the circle at `1`, read in the Lie
+  -- algebra, so the general weight formula is applied by `trans` rather than rewriting.
+  refine (fundamentalLinearMap_mfderiv_ofCircle n hQ k hk _ v).trans ?_
+  rw [mvfderiv_coe_mfderiv_circleExp_apply, mul_assoc]
 
 /-- **The central lift acts on the determinant line by `2 t i`**: the determinant character has
 weight two on the central circle, `det [1, z] = z²`. -/

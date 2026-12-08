@@ -44,6 +44,8 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 * `TauCeti.Place.tameValue_of_add_eq_one`, `TauCeti.Place.tameValue_one_sub`: the Steinberg
   relation.
 * `TauCeti.Place.tameValue_of_ord_eq_zero`: two units at `P` have tame value one.
+* `TauCeti.Place.tameValue_map_algebraMap_left`, `TauCeti.Place.tameValue_map_algebraMap_right`:
+  the tame value of a function `f` against a constant `c` is `c ^ (± ord_P f)`.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
 
 ## References
@@ -159,6 +161,20 @@ theorem tameValue_of_ord_eq_zero_left {u : Kˣ} (hu : P.ord (u : K) = 0) (f : K�
 theorem tameValue_of_ord_eq_zero_right (f : Kˣ) {u : Kˣ} (hu : P.ord (u : K) = 0) :
     P.tameValue f u = P.residueUnit u hu ^ (-P.ord (f : K)) := by
   rw [tameValue_swap, tameValue_of_ord_eq_zero_left P hu, zpow_neg]
+
+/-- The tame value of a nonzero constant `c ∈ kˣ` and any `f` is `c ^ ord_P f`, read in the
+residue field. -/
+theorem tameValue_map_algebraMap_left (c : kˣ) (f : Kˣ) :
+    P.tameValue (Units.map (algebraMap k K : k →* K) c) f =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ P.ord (f : K) := by
+  rw [tameValue_of_ord_eq_zero_left P (by simp), residueUnit_map_algebraMap]
+
+/-- The tame value of any `f` and a nonzero constant `c ∈ kˣ` is `c ^ (-ord_P f)`, read in the
+residue field. -/
+theorem tameValue_map_algebraMap_right (f : Kˣ) (c : kˣ) :
+    P.tameValue f (Units.map (algebraMap k K : k →* K) c) =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ (-P.ord (f : K)) := by
+  rw [tameValue_of_ord_eq_zero_right P f (by simp), residueUnit_map_algebraMap]
 
 /-- **Two functions of order zero have tame value one.** -/
 theorem tameValue_of_ord_eq_zero {f g : Kˣ} (hf : P.ord (f : K) = 0) (hg : P.ord (g : K) = 0) :

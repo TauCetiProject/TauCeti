@@ -22,7 +22,8 @@ the empirical measure `TauCeti.Probability.empiricalFiniteMeasure` of the sample
 measurable in the hypothesis (jointly with the sample, for the empirical risk) when the loss is
 jointly measurable, and that both are integrable against a finite measure on hypotheses when the
 loss is bounded, so that their averages over a posterior are meaningful and the average of their
-difference is the difference of their averages.
+difference is the difference of their averages. Averaged over a distribution on hypotheses fixed
+before the sample, the empirical risk is still an unbiased estimator of the risk.
 
 The definitions live in the namespace `TauCeti.PACBayes`. They are the plain mean and sample mean
 of a loss; the risk of a randomized decision rule, which integrates against the law of an action
@@ -79,6 +80,15 @@ theorem empiricalRisk_le_one {n : ℕ} (h : ∀ z, ℓ θ z ≤ 1) (S : Fin n �
   refine div_le_one_of_le₀ ?_ n.cast_nonneg
   simpa using sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h (S i)
 
+/-- On a nonempty sample, a loss bounded in norm by `C` at `θ` has empirical risk at `θ` bounded in
+norm by `C`. -/
+theorem norm_empiricalRisk_le {n : ℕ} (hn : n ≠ 0) {C : ℝ} (h : ∀ z, ‖ℓ θ z‖ ≤ C)
+    (S : Fin n → Z) : ‖empiricalRisk ℓ S θ‖ ≤ C := by
+  rw [empiricalRisk_def, norm_div, Real.norm_natCast, div_le_iff₀ (by positivity)]
+  calc ‖∑ i, ℓ θ (S i)‖ ≤ ∑ i, ‖ℓ θ (S i)‖ := norm_sum_le _ _
+    _ ≤ ∑ _i : Fin n, C := sum_le_sum fun i _ ↦ h (S i)
+    _ = C * n := by simp [mul_comm]
+
 /-- A loss with values in `[0, 1]` is bounded in norm by `1`. -/
 theorem norm_le_one_of_mem_Icc (hb : ∀ θ z, ℓ θ z ∈ Set.Icc 0 1) (θ : Θ) (z : Z) :
     ‖ℓ θ z‖ ≤ 1 := by
@@ -108,6 +118,28 @@ theorem risk_le_one [IsZeroOrProbabilityMeasure P] (h : ∀ᵐ z ∂P, ℓ θ z 
   by_cases hint : Integrable (ℓ θ) P
   · exact (integral_mono_ae hint (integrable_const (1 : ℝ)) h).trans (by simp)
   · simp [integral_undef hint]
+
+/-- Under a probability law (or the zero measure), a loss with values almost surely in `[0, 1]` at
+`θ` has risk in `[0, 1]` at `θ`. -/
+theorem risk_mem_Icc [IsZeroOrProbabilityMeasure P] (h : ∀ᵐ z ∂P, ℓ θ z ∈ Set.Icc 0 1) :
+    risk P ℓ θ ∈ Set.Icc 0 1 :=
+  ⟨risk_nonneg (h.mono fun _ hz ↦ hz.1), risk_le_one (h.mono fun _ hz ↦ hz.2)⟩
+
+/-- Under a probability law, a loss bounded in norm by `C` almost surely at `θ` has risk at `θ`
+bounded in norm by `C`. -/
+theorem norm_risk_le [IsProbabilityMeasure P] {C : ℝ} (h : ∀ᵐ z ∂P, ‖ℓ θ z‖ ≤ C) :
+    ‖risk P ℓ θ‖ ≤ C := by
+  simpa [risk_def] using norm_integral_le_of_norm_le_const h
+
+/-- Under a probability law (or the zero measure), for a loss with values in `[0, 1]` at `θ`, the
+difference of the risk and the empirical risk at `θ` lies in `[-1, 1]`. -/
+theorem risk_sub_empiricalRisk_mem_Icc [IsZeroOrProbabilityMeasure P]
+    (h : ∀ z, ℓ θ z ∈ Set.Icc 0 1) {n : ℕ} (S : Fin n → Z) :
+    risk P ℓ θ - empiricalRisk ℓ S θ ∈ Set.Icc (-1) 1 := by
+  have hR := risk_mem_Icc (P := P) (ae_of_all _ h)
+  have h0 := empiricalRisk_nonneg (fun z ↦ (h z).1) S
+  have h1 := empiricalRisk_le_one (fun z ↦ (h z).2) S
+  exact ⟨by linarith [hR.1], by linarith [hR.2]⟩
 
 /-- The empirical risk is the risk under the empirical measure of the sample, for a measurable
 loss. -/
@@ -168,5 +200,19 @@ theorem integral_risk_sub_empiricalRisk [MeasurableSpace Θ] [IsFiniteMeasure P]
       ∫ θ, risk P ℓ θ ∂ρ - ∫ θ, empiricalRisk ℓ S θ ∂ρ :=
   integral_sub (integrable_risk hℓ fun θ ↦ ae_of_all _ (hb θ))
     (integrable_empiricalRisk_of_norm_le hℓ hb S)
+
+/-- **Unbiasedness of the average empirical risk.** For a jointly measurable loss bounded in norm by
+`C`, a finite measure `ρ` on hypotheses fixed before the sample and a nonempty sample drawn from the
+product of a probability law `P`, the mean over samples of the empirical risk averaged over `ρ` is
+the risk averaged over `ρ`. -/
+theorem integral_integral_empiricalRisk [MeasurableSpace Θ] [IsProbabilityMeasure P]
+    {ρ : Measure Θ} [IsFiniteMeasure ρ] {n : ℕ} (hn : n ≠ 0) (hℓ : Measurable (uncurry ℓ))
+    {C : ℝ} (hb : ∀ θ z, ‖ℓ θ z‖ ≤ C) :
+    ∫ S, ∫ θ, empiricalRisk ℓ S θ ∂ρ ∂(Measure.pi fun _ : Fin n ↦ P) = ∫ θ, risk P ℓ θ ∂ρ := by
+  rw [integral_integral_swap (.of_bound
+    ((measurable_empiricalRisk hℓ).comp measurable_swap).aestronglyMeasurable C
+    (ae_of_all _ fun p ↦ norm_empiricalRisk_le hn (hb p.2) p.1))]
+  exact integral_congr_ae (ae_of_all _ fun θ ↦ integral_empiricalRisk hn
+    (.of_bound hℓ.of_uncurry_left.aestronglyMeasurable C (ae_of_all _ (hb θ))))
 
 end TauCeti.PACBayes

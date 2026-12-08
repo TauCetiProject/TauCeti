@@ -55,10 +55,17 @@ values act by scalars is `TauCeti.AssociatedBundle.covariantDerivative_add_mpull
 
 ## Main results
 
+* `CliffordAlgebra.spinCGroup.realDetLiftForm_add`,
+  `CliffordAlgebra.spinCGroup.realDetLiftForm_smul`,
+  `CliffordAlgebra.spinCGroup.mpullback_realDetLiftForm`: the central lift is linear and commutes
+  with pullback along smooth maps.
 * `CliffordAlgebra.spinCGroup.fundamentalLinearMap_realDetLiftForm_apply`: on a representation of
   central weight `k`, the central lift of `a` acts by `k i a / 2`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.add_mpullback_proj_realDetLiftForm`: translating a
   connection form by the central lift of a one-form gives a connection form.
+* `CliffordAlgebra.spinCGroup.mpullback_add_mpullback_proj_realDetLiftForm`: pulling back along a
+  map of total spaces covering `f` takes the translate by the central lift of `a` to the translate
+  by the central lift of `f^* a`.
 * `CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`: the
   connection on `L` changes by `i a`.
 * `Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`: the `Spinᶜ`
@@ -115,6 +122,27 @@ theorem realDetLiftForm_apply (a : SmoothForm IB B ℝ 1) (x : B) (v : Fin 1 →
   rw [realDetLiftForm, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply,
     smul_eq_mul]
+
+/-- The central lift is additive. -/
+@[simp]
+theorem realDetLiftForm_add (a b : SmoothForm IB B ℝ 1) :
+    realDetLiftForm n hQ (a + b) = realDetLiftForm n hQ a + realDetLiftForm n hQ b :=
+  map_add _ a b
+
+/-- The central lift commutes with real scalars. -/
+theorem realDetLiftForm_smul (c : ℝ) (a : SmoothForm IB B ℝ 1) :
+    realDetLiftForm n hQ (c • a) = c • realDetLiftForm n hQ a :=
+  map_smul _ c a
+
+/-- The central lift is natural: it commutes with the pullback of forms along smooth maps. -/
+@[simp]
+theorem mpullback_realDetLiftForm {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+    {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+    {B' : Type*} [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B'] (f : B' → B)
+    (hf : ContMDiff IB' IB ∞ f) (a : SmoothForm IB B ℝ 1) :
+    SmoothForm.mpullback f hf (realDetLiftForm n hQ a) =
+      realDetLiftForm n hQ (SmoothForm.mpullback f hf a) :=
+  SmoothForm.mpullback_mapCoeff _ f hf a
 
 /-- The central lift of a one-form takes values fixed by the adjoint action. -/
 theorem adjointContinuousLinearMap_realDetLiftForm_apply (g : G) (a : SmoothForm IB B ℝ 1)
@@ -185,6 +213,55 @@ theorem add_mpullback_proj_realDetLiftForm
     spinCGroup.adjointContinuousLinearMap_realDetLiftForm_apply n hQ g a x v
 
 end TauCeti.PrincipalBundle.IsConnectionForm
+
+/-! ### Pullback of the translated connection form -/
+
+namespace CliffordAlgebra.spinCGroup
+
+variable {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
+  [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
+    (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+  {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+  {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+  {B' : Type*} [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
+  {P' : B' → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P')]
+  [∀ x, TopologicalSpace (P' x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P']
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P' IB'
+    (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+
+/-- **Translates by central lifts are compatible with pullback.** Let `F` be a smooth map from the
+total space of a principal `Spinᶜ(n)`-bundle `P'` over `B'` to that of `P`, covering a smooth map
+`f : B' → B`, such as the canonical map from the pullback bundle `f *ᵖ P`. Pulling back along `F`
+the translate of a form `A` by the central lift of a real one-form `a` gives the translate of
+`F^* A` by the central lift of `f^* a`: `F^* (A + π^* ã) = F^* A + π'^* (f^* a)~`. -/
+theorem mpullback_add_mpullback_proj_realDetLiftForm
+    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
+    (a : SmoothForm IB B ℝ 1) {f : B' → B} (hf : ContMDiff IB' IB ∞ f)
+    {F : ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P' →
+      ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P}
+    (hF : ContMDiff (IB'.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))) ∞ F)
+    (hFf : ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P ∘ F =
+      f ∘ ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P') :
+    SmoothForm.mpullback F hF (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (realDetLiftForm n hQ a)) =
+      SmoothForm.mpullback F hF A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P')
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P' IB' _)
+        (realDetLiftForm n hQ (SmoothForm.mpullback f hf a)) := by
+  rw [map_add, SmoothForm.mpullback_mpullback_of_comp_eq hF
+      (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
+      (ManifoldTotalSpace.contMDiff_proj ∞ _ P' IB' _) hf hFf, mpullback_realDetLiftForm]
+
+end CliffordAlgebra.spinCGroup
 
 /-! ### The connections on the determinant line and on spinors -/
 

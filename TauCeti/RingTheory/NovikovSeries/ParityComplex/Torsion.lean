@@ -89,6 +89,12 @@ parity torsions vanish in the same residue fields of `Q`
 components where the complexes are acyclic
 (`TauCeti.NovikovSeries.parityComplexTorsion_mul_eq_of_homotopyEquiv`).
 
+The parity torsion is natural in ring homomorphisms `Θ` of the Novikov rings on `ker ψ` that carry
+one parity matrix entrywise to another
+(`TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`): a map of reduced Artinian
+algebras compatible with `Θ` sends the one parity torsion to the other, since the two parity
+complexes have the same bases of generators.
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.parityComplexTorsion`: the componentwise torsion of the parity complex.
@@ -124,6 +130,8 @@ components where the complexes are acyclic
   `TauCeti.NovikovSeries.parityComplexTorsion_mul_eq_of_homotopyEquiv`: homotopy equivalent parity
   complexes have parity torsions vanishing in the same components, and products with them are
   determined by the acyclic components.
+* `TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`: naturality of the parity
+  torsion in ring homomorphisms carrying one parity matrix to another.
 
 ## References
 
@@ -654,5 +662,37 @@ theorem parityComplexTorsion_mul_eq_of_homotopyEquiv
   componentwiseParityTorsion_mul_eq_of_homotopyEquiv _ h hζ
 
 end HomotopyEquiv
+
+section Naturality
+
+/-! ### Naturality in the Novikov ring -/
+
+variable {Q} {S : Type*} [CommRing S] {N' : H →+ ℝ} {D' : Matrix ι ι (NovikovSeries S H N')}
+  {hD' : ∀ i k, D' i k ∈ gradeBy S N' ψ (deg i + 1 - deg k)} {hDD' : D' * D' = 0}
+  {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+  [Algebra (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q']
+
+/-- **Naturality of the parity torsion.** Let `Θ : Nov(R, K, N|K) →+* Nov(S, K, N'|K)` be a ring
+homomorphism carrying the parity matrix of `D` entrywise to the parity matrix of `D'`, for the same
+generators and degrees. Then a ring homomorphism `φ : Q →+* Q'` between reduced Artinian algebras
+over the two rings, compatible with `Θ`, sends the parity torsion of `D` to the parity torsion of
+`D'`. -/
+theorem map_parityComplexTorsion_of_parityMatrix_eq
+    (Θ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+*
+      NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype))
+    (hΘ : parityMatrix ψ g deg D' = (parityMatrix ψ g deg D).map Θ) (φ : Q →+* Q')
+    (hφ : φ.comp (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q) =
+      (algebraMap (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q').comp Θ) :
+    φ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
+      parityComplexTorsion ψ g deg D' hg hψ hD' hDD' Q' := by
+  rw [parityComplexTorsion_def, parityComplexTorsion_def, map_componentwiseParityTorsion, hφ]
+  -- In the same bases of generators, the differentials of the parity complex of `D'` are those of
+  -- the parity complex of `D` with `Θ` applied to their entries.
+  refine (componentwiseParityTorsion_eq_of_toMatrix_eq _ (fun a b ↦ ?_) _).symm
+  refine Matrix.ext fun r s ↦ ?_
+  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), map_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), hΘ, map_apply]
+
+end Naturality
 
 end TauCeti.NovikovSeries

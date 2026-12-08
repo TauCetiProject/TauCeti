@@ -19,7 +19,8 @@ import TauCeti.Topology.Instances.Matrix
 This file exposes the topology underlying Mathlib's `L∞` operator norm on finite matrices. Since
 matrix norms are scoped, consumers can select this topology locally without reconstructing the
 instance projection chain. The norm is bounded by a nonnegative uniform bound on the row sums
-of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`).
+of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`), and it bounds each such row sum
+(`Matrix.sum_norm_le_linfty_opNorm`).
 
 Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology. The `L∞`
 operator topology agrees with it definitionally (`Matrix.linftyOpTopologicalSpace_eq`), but it is
@@ -150,6 +151,13 @@ theorem linfty_opNorm_le_of_sum_norm_le {α m n : Type*} [Fintype m] [Fintype n]
   refine Finset.sup_le fun i _ ↦ ?_
   rw [← NNReal.coe_le_coe, NNReal.coe_sum, Real.coe_toNNReal c hc]
   simpa only [coe_nnNorm] using h i
+
+/-- The `L∞` operator norm bounds the sum of the norms of the entries of each row. -/
+theorem sum_norm_le_linfty_opNorm {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] (A : Matrix m n α) (i : m) : ∑ j, ‖A i j‖ ≤ ‖A‖ := by
+  have h := Finset.le_sup (f := fun i ↦ ∑ j, ‖A i j‖₊) (Finset.mem_univ i)
+  rw [← linfty_opNNNorm_def, ← NNReal.coe_le_coe, NNReal.coe_sum] at h
+  simpa only [coe_nnNorm] using h
 
 /-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms. -/
 theorem linfty_opNNNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]

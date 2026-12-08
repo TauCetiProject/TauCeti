@@ -132,6 +132,21 @@ theorem multivariateGaussianPDFReal_def (m : EuclideanSpace ℝ ι) (S : Matrix 
     multivariateGaussianPDFReal m S = fun x => (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) *
       S.det ^ (-(1 : ℝ) / 2) * exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := (rfl)
 
+/-- On the zero-dimensional Euclidean space, the real Gaussian density is identically one. -/
+@[simp]
+theorem multivariateGaussianPDFReal_of_isEmpty [IsEmpty ι]
+    (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal m S x = 1 := by
+  have hx : x - m = 0 := Subsingleton.elim _ _
+  simp [multivariateGaussianPDFReal_def, Matrix.det_isEmpty, hx]
+
+/-- In positive dimension, the real Gaussian density at zero covariance is identically zero. -/
+@[simp]
+theorem multivariateGaussianPDFReal_zero_covariance [Nonempty ι]
+    (m x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal m (0 : Matrix ι ι ℝ) x = 0 := by
+  rw [multivariateGaussianPDFReal_def, Matrix.det_zero, Real.zero_rpow (by norm_num)]
+  ring
+
 /-- The `ℝ≥0∞`-valued density is the `ENNReal.ofReal` lift of the real-valued one. -/
 theorem multivariateGaussianPDF_def (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     multivariateGaussianPDF m S =

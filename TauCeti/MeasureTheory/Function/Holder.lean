@@ -596,6 +596,26 @@ theorem integrable_const_add_norm_mul_norm_mul_norm {α E F G : Type*} [Measurab
     (hd.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hg hfq)).congr
     (ae_of_all _ fun x ↦ by simp only [Pi.add_apply, Pi.mul_apply]; ring)
 
+/-- **An `L^∞ × L²` interpolation.** If `f ∈ L^∞` and `g ∈ L²`, then for `0 ≤ θ ≤ 1` and every
+constant `K`, the function `K ‖f‖^{1 - θ} ‖g‖^{1 + θ}` lies in `L^{2 / (1 + θ)}`. -/
+theorem _root_.MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_rpow {α E F : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {f : α → E} {g : α → F} (hf : MemLp f ∞ μ) (hg : MemLp g 2 μ) (K : ℝ) {θ : ℝ}
+    (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+    MemLp (fun t ↦ K * ‖f t‖ ^ (1 - θ) * ‖g t‖ ^ (1 + θ)) (2 / ENNReal.ofReal (1 + θ)) μ := by
+  have hg' := hg.norm_rpow_div (ENNReal.ofReal (1 + θ))
+  rw [ENNReal.toReal_ofReal (by linarith)] at hg'
+  refine hg'.of_le_mul (c := |K| * lpNorm f ∞ μ ^ (1 - θ)) ?_ ?_
+  · exact (aestronglyMeasurable_const.mul ((continuous_norm.rpow_const
+      fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable hf.aestronglyMeasurable)).mul
+      ((continuous_norm.rpow_const fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable
+        hg.aestronglyMeasurable)
+  · filter_upwards [ae_le_lpNorm_exponent_top hf] with t hM
+    simp only [norm_mul, Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (norm_nonneg _) hM (by linarith)) (abs_nonneg K)) (by positivity)
+
 open scoped InnerProductSpace in
 /-- **Hölder's inequality for a pointwise inner product `⟪U(x) u(x), v(x)⟫`**, for exponents with
 `1/p + 1/s = 1/2`: `|∫ ⟪U(x) u(x), v(x)⟫| ≤ ‖v‖_p ‖U‖₂ ‖u‖_s`, where `‖U‖₂` is the `L²` norm of the

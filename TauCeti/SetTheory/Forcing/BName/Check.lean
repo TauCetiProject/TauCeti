@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.ZFC.PSet
+public import Mathlib.SetTheory.ZFC.Basic
 public import TauCeti.SetTheory.Forcing.BName
 
 /-!
@@ -26,7 +26,10 @@ valuations of the children whose weight lies in `U`. For `U` containing `⊤` th
 canonical name `x.toBName` is equivalent to `x`. In the two-element algebra `Prop`, valuation at
 the ultrafilter `{⊤}` turns Boolean equality and membership into extensional equivalence and
 membership of pre-sets, and every name is Boolean-equal to the canonical name of its valuation:
-the two-valued universe is the ordinary universe of pre-sets.
+the two-valued universe is the ordinary universe of pre-sets. Accordingly a two-valued name `x`
+denotes the set `x.toZFSet = ZFSet.mk (x.val {⊤})`; Boolean equality and membership of names are
+equality and membership of the sets they denote, and the canonical name of a pre-set denotes the
+set it represents, so every set is denoted by a name.
 
 ## Main declarations
 
@@ -37,6 +40,9 @@ the two-valued universe is the ordinary universe of pre-sets.
 * `TauCeti.Forcing.BName.eqVal_toBName_eq_top_iff`,
   `TauCeti.Forcing.BName.memVal_toBName_eq_top_iff`: over a nontrivial frame, canonical names
   reflect equivalence and membership.
+* `TauCeti.Forcing.BName.eqVal_toBName_eq_or_disjoint`: the Boolean equalities of a name with the
+  canonical names of two pre-sets are equal or disjoint, according to whether the pre-sets are
+  equivalent.
 * `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values.
 * `PSet.toBName_val_equiv`: the valuation of `x.toBName` at a set containing `⊤` is equivalent
   to `x`.
@@ -44,6 +50,12 @@ the two-valued universe is the ordinary universe of pre-sets.
   agreement of the two-valued universe with pre-sets.
 * `TauCeti.Forcing.BName.eqVal_toBName_val`: every two-valued name is Boolean-equal to the
   canonical name of its valuation.
+* `TauCeti.Forcing.BName.toZFSet`: the set denoted by a two-valued name, with
+  `TauCeti.Forcing.BName.toZFSet_eq_toZFSet_iff` and
+  `TauCeti.Forcing.BName.toZFSet_mem_toZFSet_iff`.
+* `PSet.toZFSet_toBName`: the canonical name of a pre-set denotes the set it represents; hence
+  `TauCeti.Forcing.BName.surjOn_toZFSet`, a domain containing the canonical names denotes every
+  set.
 
 ## References
 
@@ -196,6 +208,32 @@ theorem memVal_toBName_eq_bot_iff [Nontrivial B] :
   refine ⟨fun h hxy ↦ top_ne_bot ((memVal_toBName_of_mem hxy).symm.trans h),
     memVal_toBName_of_notMem⟩
 
+/-- Equivalent pre-sets give the same Boolean equality with a name `τ`. -/
+theorem eqVal_toBName_eq_of_equiv (τ : BName.{v, w} B) (h : x.Equiv y) :
+    eqVal τ x.toBName = eqVal τ y.toBName :=
+  eqVal_eq_of_eqVal_eq_top (eqVal_self τ) (eqVal_toBName_of_equiv h)
+
+/-- Inequivalent pre-sets give disjoint Boolean equalities with a name `τ`: `τ` cannot equal both
+canonical names at once. -/
+theorem disjoint_eqVal_toBName_of_not_equiv (τ : BName.{v, w} B) (h : ¬x.Equiv y) :
+    Disjoint (eqVal τ x.toBName) (eqVal τ y.toBName) := by
+  rw [disjoint_iff_inf_le, eqVal_comm τ]
+  exact (eqVal_trans _ τ _).trans (eqVal_toBName_of_not_equiv h).le
+
+/-- The Boolean equalities of a name `τ` with the canonical names of two pre-sets are equal or
+disjoint. -/
+theorem eqVal_toBName_eq_or_disjoint (τ : BName.{v, w} B) (x y : PSet.{w}) :
+    eqVal τ x.toBName = eqVal τ y.toBName ∨ Disjoint (eqVal τ x.toBName) (eqVal τ y.toBName) :=
+  (em (x.Equiv y)).imp (eqVal_toBName_eq_of_equiv τ) (disjoint_eqVal_toBName_of_not_equiv τ)
+
+/-- Membership of a name `τ` in canonical names is monotone in the pre-set. -/
+theorem memVal_toBName_mono (τ : BName.{v, w} B) (h : x ⊆ y) :
+    memVal τ x.toBName ≤ memVal τ y.toBName := by
+  rw [memVal_toBName_eq_iSup, memVal_toBName_eq_iSup]
+  refine iSup_le fun a ↦ ?_
+  obtain ⟨a', ha'⟩ := h a
+  exact le_iSup_of_le a' (eqVal_toBName_eq_of_equiv τ ha').le
+
 end Frame
 
 /-! ### Valuations -/
@@ -226,6 +264,13 @@ theorem mem_val_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
   -- The two sides differ only in the index type of the bound variable, written `ι` on the left
   -- and `(mk ι c wt).Index` on the right, which reduces to `ι` (`index_mk`).
   exact Iff.rfl
+
+/-- The valuation of `x` at `U` is a subset of a pre-set `z` exactly when the valuation of each
+child of `x` whose weight lies in `U` is a member of `z`. -/
+theorem val_subset_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
+    x.val U ⊆ z ↔ ∀ i, x.weight i ∈ U → (x.child i).val U ∈ z := by
+  simp only [PSet.subset_iff, mem_val_iff]
+  exact ⟨fun h i hi ↦ h ⟨i, hi, .refl _⟩, fun h _ ⟨i, hi, hw⟩ ↦ (PSet.Mem.congr_left hw).2 (h i hi)⟩
 
 end TauCeti.Forcing.BName
 
@@ -274,5 +319,55 @@ valuation at `{⊤}`. -/
 theorem eqVal_toBName_val (x : BName.{0, w} Prop) : eqVal (x.val {⊤}).toBName x := by
   rw [eqVal_iff_val_equiv]
   exact PSet.toBName_val_equiv _ rfl
+
+/-! ### The set denoted by a two-valued name -/
+
+/-- The set denoted by a name over the two-element algebra: the class of its valuation at the
+ultrafilter `{⊤}`. -/
+def toZFSet (x : BName.{0, w} Prop) : ZFSet.{w} :=
+  ZFSet.mk (x.val {⊤})
+
+theorem toZFSet_def (x : BName.{0, w} Prop) : x.toZFSet = ZFSet.mk (x.val {⊤}) :=
+  (rfl)
+
+/-- Two two-valued names denote the same set exactly when they are Boolean-equal. -/
+@[simp]
+theorem toZFSet_eq_toZFSet_iff {x y : BName.{0, w} Prop} : x.toZFSet = y.toZFSet ↔ eqVal x y := by
+  rw [toZFSet_def, toZFSet_def, ZFSet.eq, eqVal_iff_val_equiv]
+
+/-- The set denoted by one two-valued name is a member of the set denoted by another exactly when
+the first name is a Boolean member of the second. -/
+@[simp]
+theorem toZFSet_mem_toZFSet_iff {x y : BName.{0, w} Prop} :
+    x.toZFSet ∈ y.toZFSet ↔ memVal x y := by
+  rw [toZFSet_def, toZFSet_def, ZFSet.mk_mem_iff, memVal_iff_val_mem]
+
+end TauCeti.Forcing.BName
+
+namespace PSet
+
+/-- The canonical name of a pre-set denotes the set it represents. -/
+@[simp]
+theorem toZFSet_toBName (x : PSet.{w}) : (x.toBName : BName.{0, w} Prop).toZFSet = ZFSet.mk x :=
+  ZFSet.sound (x.toBName_val_equiv (Set.mem_singleton _))
+
+end PSet
+
+namespace TauCeti.Forcing.BName
+
+/-- Choosing a representing pre-set and taking its canonical name is a right inverse of
+`TauCeti.Forcing.BName.toZFSet`: it names every set. -/
+theorem rightInverse_toBName_out :
+    Function.RightInverse (fun z : ZFSet.{w} ↦ (z.out.toBName : BName.{0, w} Prop)) toZFSet :=
+  fun z ↦ by rw [PSet.toZFSet_toBName, ZFSet.mk_out]
+
+/-- A domain of two-valued names containing the canonical names of all pre-sets denotes every
+set. -/
+theorem surjOn_toZFSet {D : Set (BName.{0, w} Prop)} (hD : Set.range PSet.toBName ⊆ D) :
+    Set.SurjOn toZFSet D Set.univ := fun z _ ↦
+  ⟨_, hD (Set.mem_range_self _), rightInverse_toBName_out z⟩
+
+theorem toZFSet_surjective : Function.Surjective (toZFSet : BName.{0, w} Prop → ZFSet.{w}) :=
+  rightInverse_toBName_out.surjective
 
 end TauCeti.Forcing.BName

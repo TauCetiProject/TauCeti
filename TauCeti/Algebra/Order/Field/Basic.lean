@@ -140,6 +140,8 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
+  integer multiple of `p`.
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
 * `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
   `0 ≤ a + k * b ≤ c`.
@@ -601,6 +603,17 @@ theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
     (m : ℤ) : -δ ≠ m := fun hm ↦
   ne_intCast_of_mem_Ioo_zero_one hδ (-m) (by rw [Int.cast_neg, ← hm, neg_neg])
+
+/-- For `0 < p`, an element strictly between the consecutive multiples `p m` and `p (m + 1)` of `p`
+is not an integer multiple of `p`. -/
+theorem ne_mul_intCast_of_mem_Ioo {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {p c : R} (hp : 0 < p) {m : ℤ} (hc : c ∈ Set.Ioo (p * m) (p * (m + 1))) (k : ℤ) :
+    c ≠ p * k := by
+  rintro rfl
+  have h₁ : (m : R) < k := lt_of_mul_lt_mul_left hc.1 hp.le
+  have h₂ : (k : R) < m + 1 := lt_of_mul_lt_mul_left hc.2 hp.le
+  norm_cast at h₁ h₂
+  omega
 
 /-- For any element `r` of a linearly ordered field, there exists `δ ∈ (0, 1)` such that
 `r - δ` is not an integer. -/

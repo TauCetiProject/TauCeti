@@ -126,6 +126,11 @@ theorem gram_stdBasis : Matrix.gram ℝ (stdBasis A) = A.val := by
   ext i j
   simp [Matrix.gram_apply, inner_stdBasis]
 
+/-- `FormSpace A` has dimension `n`. -/
+@[simp]
+theorem finrank_formSpace : finrank ℝ (FormSpace A) = n := by
+  rw [finrank_eq_card_basis (stdBasis A), Fintype.card_fin]
+
 /-- The integral lattice `ℤⁿ` in `FormSpace A`: the `ℤ`-span of the standard basis. -/
 noncomputable def stdLattice : Submodule ℤ (FormSpace A) :=
   span ℤ (Set.range (stdBasis A))

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 public import TauCeti.Algebra.Homology.LinearHomComplex.Bidual
-public import TauCeti.Geometry.Manifold.Morse.Boundary.OrientationSystem
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.TwistedDual
 
 /-!
@@ -388,6 +387,15 @@ variable (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary
   (hsq' : (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg ∘ₗ
     (hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg = 0)
 
+/-- A form on the chains of `f` of index `i`, an element of the term of degree `i` of the dual
+complex, is read as a chain of `-f` of cohomological degree `j`, for `i + (-n) = j`. -/
+private theorem twistedMorseDualToNegChain_comp_mem {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j)
+    (α : (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).X i) :
+    (twistedMorseDualToNegChain hf e hsq i ∘ₗ
+      (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).toLinearMap) α ∈
+        twistedMorseGrading (-f) N j :=
+  twistedMorseDualToNegChain_mem hf e hsq hij _
+
 /-- **Forms on the chains of `f` as chains of `-f`, degreewise.** The map from the term of degree
 `i` of the dual of the Morse complex of `f` with coefficients in `L` to the term of degree `j` of
 the Morse complex of `-f` with coefficients in `N`: when `i + (-n) = j` it is
@@ -396,12 +404,9 @@ the Morse complex of `-f` with coefficients in `N`: when `i + (-n) = j` it is
 noncomputable def twistedMorseLinearDualHom (i j : ℤ) :
     (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).X i ⟶
       ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').X j :=
-  ModuleCat.ofHom <| if hij : i + -(finrank ℝ E : ℤ) = j then
-      (twistedMorseComplexXEquiv hf.neg hsq' j).symm.toLinearMap ∘ₗ
-        ((twistedMorseDualToNegChain hf e hsq i ∘ₗ
-          (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).toLinearMap).codRestrict _
-            fun _ ↦ twistedMorseDualToNegChain_mem hf e hsq hij _)
-    else 0
+  twistedMorseComplexHomOfMem hf.neg hsq' (fun i ↦ twistedMorseDualToNegChain hf e hsq i ∘ₗ
+      (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).toLinearMap)
+    (twistedMorseDualToNegChain_comp_mem hf e hsq) i j
 
 /-- When `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is
 `twistedMorseDualToNegChain`, read through `CochainComplex.linearDualXEquiv` and
@@ -415,15 +420,15 @@ theorem twistedMorseComplexXEquiv_twistedMorseLinearDualHom {i j : ℤ}
           (twistedMorseLinearDualHom hf e hsq hsq' i j).hom α) :
         (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) =
       twistedMorseDualToNegChain hf e hsq i
-        (CochainComplex.linearDualXEquiv _ (neg_add_cancel i) α) := by
-  simp only [twistedMorseLinearDualHom, dite_eq_left hij]
-  exact congrArg Subtype.val ((twistedMorseComplexXEquiv hf.neg hsq' j).apply_symm_apply _)
+        (CochainComplex.linearDualXEquiv _ (neg_add_cancel i) α) :=
+  twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf.neg hsq' _
+    (twistedMorseDualToNegChain_comp_mem hf e hsq) hij α
 
 /-- Outside the degrees `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is zero. -/
 theorem twistedMorseLinearDualHom_eq_zero {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) ≠ j) :
-    twistedMorseLinearDualHom hf e hsq hsq' i j = 0 := by
-  rw [twistedMorseLinearDualHom, dite_eq_right hij]
-  exact ModuleCat.ofHom_zero
+    twistedMorseLinearDualHom hf e hsq hsq' i j = 0 :=
+  twistedMorseComplexHomOfMem_eq_zero hf.neg hsq' _
+    (twistedMorseDualToNegChain_comp_mem hf e hsq) hij
 
 include htr in
 /-- **Reading forms on the chains of `f` as chains of `-f` commutes with the differentials.** The
@@ -435,64 +440,29 @@ theorem linearDual_d_comp_twistedMorseLinearDualHom {i i' j j' : ℤ} (hi : i + 
     (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).d i i' ≫
         twistedMorseLinearDualHom hf e hsq hsq' i' j' =
       twistedMorseLinearDualHom hf e hsq hsq' i j ≫
-        ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').d j j' := by
-  subst hi hj
-  by_cases hij : i + -(finrank ℝ E : ℤ) = j
-  · ext α : 2
-    refine (twistedMorseComplexXEquiv hf.neg hsq' (j + 1)).injective (Subtype.ext ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      twistedMorseComplexXEquiv_d_of_add_one_eq _ _ rfl,
-      twistedMorseComplexXEquiv_twistedMorseLinearDualHom hf e hsq hsq' hij,
-      twistedMorseComplexXEquiv_twistedMorseLinearDualHom hf e hsq hsq' (by omega),
-      twistedMorseBoundary_neg_twistedMorseDualToNegChain hf e htr]
-    congr 1
-    ext x
-    rw [CochainComplex.linearDualXEquiv_d_apply (neg_add_cancel i) (neg_add_cancel (i + 1)),
-      LinearMap.smul_apply, LinearMap.comp_apply]
-  · rw [twistedMorseLinearDualHom_eq_zero hf e hsq hsq' hij,
-      twistedMorseLinearDualHom_eq_zero hf e hsq hsq' (by omega), comp_zero, zero_comp]
+        ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').d j j' :=
+  d_comp_twistedMorseComplexHomOfMem hf.neg hsq' _ (twistedMorseDualToNegChain_comp_mem hf e hsq)
+    (fun i α ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply,
+        twistedMorseBoundary_neg_twistedMorseDualToNegChain hf e htr]
+      congr 1
+      ext x
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+        CochainComplex.linearDualXEquiv_d_apply (neg_add_cancel i) (neg_add_cancel (i + 1)),
+        LinearMap.smul_apply, LinearMap.comp_apply]) hi hj
 
 /-- **Forms on the chains of `f` and chains of `-f` agree in complementary degrees.** When
 `i + (-n) = j`, the degreewise map `twistedMorseLinearDualHom` is an isomorphism. -/
 theorem isIso_twistedMorseLinearDualHom {i j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j) :
-    IsIso (twistedMorseLinearDualHom hf e hsq hsq' i j) := by
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun α β h ↦ ?_, fun y ↦ ?_⟩
-  · refine (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).injective
-      (twistedMorseDualToNegChain_injective hf e hsq i ?_)
-    rw [← twistedMorseComplexXEquiv_twistedMorseLinearDualHom hf e hsq hsq' hij,
-      ← twistedMorseComplexXEquiv_twistedMorseLinearDualHom hf e hsq hsq' hij]
-    exact congrArg (fun z ↦ (twistedMorseComplexXEquiv hf.neg hsq' j z :
-      (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M)))) h
-  · obtain ⟨α, hα⟩ := exists_twistedMorseDualToNegChain_eq hf e hsq hij
-      (twistedMorseComplexXEquiv hf.neg hsq' j y).property
-    refine ⟨(CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).symm α,
-      (twistedMorseComplexXEquiv hf.neg hsq' j).injective (Subtype.ext ?_)⟩
-    rw [twistedMorseComplexXEquiv_twistedMorseLinearDualHom hf e hsq hsq' hij,
-      LinearEquiv.apply_symm_apply, hα]
-
-/-- The morphism of short complexes, from the differentials of the dual complex into and out of
-degree `i` to those of the Morse complex of `-f` into and out of degree `-k`, given by
-`twistedMorseLinearDualHom`. -/
-private noncomputable def twistedMorseLinearDualScMap (i k : ℤ) :
-    (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).sc' (i - 1) i (i + 1) ⟶
-      ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').sc' (-k - 1) (-k) (-k + 1) where
-  τ₁ := twistedMorseLinearDualHom hf e hsq hsq' (i - 1) (-k - 1)
-  τ₂ := twistedMorseLinearDualHom hf e hsq hsq' i (-k)
-  τ₃ := twistedMorseLinearDualHom hf e hsq hsq' (i + 1) (-k + 1)
-  comm₁₂ := (linearDual_d_comp_twistedMorseLinearDualHom hf e htr hsq hsq' (by omega)
-    (by omega)).symm
-  comm₂₃ := (linearDual_d_comp_twistedMorseLinearDualHom hf e htr hsq hsq' rfl rfl).symm
-
-private theorem isIso_twistedMorseLinearDualScMap {i k : ℤ} (hik : i + k = finrank ℝ E) :
-    IsIso (twistedMorseLinearDualScMap hf e htr hsq hsq' i k) := by
-  -- The components are the degreewise maps, which are isomorphisms in complementary degrees.
-  have : IsIso (twistedMorseLinearDualScMap hf e htr hsq hsq' i k).τ₁ :=
-    isIso_twistedMorseLinearDualHom hf e hsq hsq' (by omega)
-  have : IsIso (twistedMorseLinearDualScMap hf e htr hsq hsq' i k).τ₂ :=
-    isIso_twistedMorseLinearDualHom hf e hsq hsq' (by omega)
-  have : IsIso (twistedMorseLinearDualScMap hf e htr hsq hsq' i k).τ₃ :=
-    isIso_twistedMorseLinearDualHom hf e hsq hsq' (by omega)
-  exact ShortComplex.isIso_of_isIso _
+    IsIso (twistedMorseLinearDualHom hf e hsq hsq' i j) :=
+  isIso_twistedMorseComplexHomOfMem hf.neg hsq' _ (twistedMorseDualToNegChain_comp_mem hf e hsq)
+    (fun i ↦ (twistedMorseDualToNegChain_injective hf e hsq i).comp
+      (CochainComplex.linearDualXEquiv _ (neg_add_cancel i)).injective)
+    (fun hij c hc ↦ by
+      obtain ⟨α, hα⟩ := exists_twistedMorseDualToNegChain_eq hf e hsq hij hc
+      exact ⟨(CochainComplex.linearDualXEquiv _ (neg_add_cancel _)).symm α, by
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, hα]⟩)
+    hij
 
 /-- **Poincaré duality for a transposed boundary of `-f`.** If, under identifications `e` of the
 fibres of `N` at the critical points with the dual fibres of `L`, the boundary of `-f` with
@@ -507,9 +477,9 @@ noncomputable def twistedMorseCohomologyEquivNegHomology {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
     (CochainComplex.linearDual S (hX.twistedMorseComplex 𝔬 L hf hsq)).homology i ≃ₗ[S]
       ((hX.neg hf).twistedMorseComplex 𝔬' N hf.neg hsq').homology (-k) :=
-  haveI := isIso_twistedMorseLinearDualScMap hf e htr hsq hsq' hik
-  (HomologicalComplex.homologyIsoOfScMap _ _ (by simp) (by simp) (by simp) (by simp)
-    (twistedMorseLinearDualScMap hf e htr hsq hsq' i k)).toLinearEquiv
+  (CochainComplex.homologyIsoOfOffsetInt _ _ (twistedMorseLinearDualHom hf e hsq hsq')
+    (linearDual_d_comp_twistedMorseLinearDualHom hf e htr hsq hsq')
+    (fun _ _ ↦ isIso_twistedMorseLinearDualHom hf e hsq hsq') (by omega)).toLinearEquiv
 
 /-- **Poincaré duality for a transposed boundary on classes.** For `i + k = n`, the identification
 `twistedMorseCohomologyEquivNegHomology` sends the class of a cocycle `α` of the dual complex to the
@@ -526,11 +496,10 @@ theorem twistedMorseCohomologyEquivNegHomology_homologyπ {i k : ℤ}
           (-k + 1) (by simp)
           (by rw [Category.assoc, ← linearDual_d_comp_twistedMorseLinearDualHom hf e htr hsq hsq'
             rfl rfl, HomologicalComplex.iCycles_d_assoc, zero_comp]) x) := by
-  have := isIso_twistedMorseLinearDualScMap hf e htr hsq hsq' hik
   rw [twistedMorseCohomologyEquivNegHomology, Iso.toLinearEquiv_apply,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
-  exact ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_comp_homologyIsoOfScMap_hom
-    _ _ _ _ _ _ _) x
+  exact ConcreteCategory.congr_hom (CochainComplex.homologyπ_comp_homologyIsoOfOffsetInt_hom
+    _ _ _ _ _ _) x
 
 end Complex
 

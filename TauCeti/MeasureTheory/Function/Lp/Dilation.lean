@@ -67,6 +67,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
+* `MeasureTheory.IntegrableOn.comp_smul_preimage`: dilating by `c ≠ 0` carries integrability on
+  `s` to integrability on `(c • ·) ⁻¹' s`.
 * `MeasureTheory.MemLp.restrict_Ici_comp_mul`: the dilation `f(c ·)`, for `c > 0`, of a function
   in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
 -/
@@ -188,6 +190,17 @@ variable {μ} in
 theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv {p : ℝ≥0∞} {u : E → G}
     (hu : MemLp u p μ) (e : E ≃L[ℝ] E) : MemLp (fun x ↦ u (e x)) p μ := by
   simpa using (hu.restrict Set.univ).comp_continuousLinearEquiv_restrict_preimage e
+
+variable {μ} in
+/-- Dilating the variable by `c ≠ 0` maps a function integrable on a set `s` to a function
+integrable on the preimage `(c • ·) ⁻¹' s`, for an additive Haar measure. The set `s` need not be
+measurable. This is the restricted counterpart of `MeasureTheory.Integrable.comp_smul`. -/
+theorem _root_.MeasureTheory.IntegrableOn.comp_smul_preimage {u : E → G} {s : Set E}
+    (hu : IntegrableOn u s μ) {c : ℝ} (hc : c ≠ 0) :
+    IntegrableOn (fun x ↦ u (c • x)) ((c • ·) ⁻¹' s) μ :=
+  memLp_one_iff_integrable.1 <|
+    (memLp_one_iff_integrable.2 hu).comp_continuousLinearEquiv_restrict_preimage
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
 
 variable {μ} {𝕜 F : Type*} [NormedField 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {p : ℝ≥0∞} [Fact (1 ≤ p)] {r s : ℝ}

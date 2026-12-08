@@ -471,6 +471,18 @@ theorem quotientBaseChangeIso_hom_apply (J : HopfIdeal k H) (y : baseChange (K :
     rw [_root_.CommHopfAlgCat.comp_apply, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
   rw [h, mkQuotient_comp_quotientBaseChangeIso_hom]
 
+/-- The identification `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)` sends the class of `a ⊗ h` to
+`a ⊗` the class of `h`. -/
+@[simp]
+theorem quotientBaseChangeIso_hom_hom_mk_tmul (J : HopfIdeal k H) (a : K) (h : H) :
+    (quotientBaseChangeIso (K := K) J).hom.hom
+        (Ideal.Quotient.mk (baseChangeHopfIdeal (K := K) J).toIdeal (a ⊗ₜ[k] h)) =
+      a ⊗ₜ[k] Ideal.Quotient.mk J.toIdeal h :=
+  -- The isomorphism is applied through its underlying bialgebra map, which agrees with the
+  -- categorical coercion of `quotientBaseChangeIso_hom_apply` only up to unfolding.
+  (quotientBaseChangeIso_hom_apply (K := K) J _).trans (by
+    rw [baseChangeMap_apply_tmul, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk])
+
 /-- A morphism out of `K ⊗[k] H` that kills the base change of a Hopf ideal `I` factors through
 the base change of the quotient `H ⧸ I`: contravariantly, a homomorphism into `G_K` landing in
 the base change of the closed subgroup cut out by `I` is a homomorphism into that base change. -/
