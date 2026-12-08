@@ -70,6 +70,23 @@ theorem initialBlockMap_comp_mkAlgHom {n m : ℕ} (h : n ≤ m) :
       mkAlgHom.comp (blockMap P 0 n m (by omega)) :=
   lift_comp_mkAlgHom _ _
 
+/-- Placing all cyclotomic strands in their original positions is the identity. -/
+@[simp]
+theorem initialBlockMap_self (n : ℕ) :
+    initialBlockMap P Λ n n le_rfl = AlgHom.id k _ := by
+  apply hom_ext
+  simp
+
+/-- Composing initial-block maps agrees with placing the initial block directly. -/
+@[simp]
+theorem initialBlockMap_comp {n m l : ℕ} (h : n ≤ m) (h' : m ≤ l) :
+    (initialBlockMap P Λ m l h').comp (initialBlockMap P Λ n m h) =
+      initialBlockMap P Λ n l (h.trans h') := by
+  apply hom_ext
+  rw [AlgHom.comp_assoc, initialBlockMap_comp_mkAlgHom, ← AlgHom.comp_assoc,
+    initialBlockMap_comp_mkAlgHom, AlgHom.comp_assoc, blockMap_comp]
+  simp
+
 /-- The initial-block map commutes with the image of any quiver Hecke block lying after it. -/
 theorem commute_initialBlockMap_mkAlgHom_blockMap {n n' b m : ℕ} (h : n ≤ m)
     (h' : b + n' ≤ m) (hb : n ≤ b) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
@@ -89,6 +106,21 @@ def concat (n m : ℕ) :
     (mkAlgHom.comp (blockMap P n m (n + m) le_rfl))
     (fun z w ↦ commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl z w)
 
+/-- Restricting cyclotomic concatenation to the left factor gives the initial-block map. -/
+@[simp]
+theorem concat_comp_includeLeft (n m : ℕ) :
+    (concat P Λ n m).comp Algebra.TensorProduct.includeLeft =
+      initialBlockMap P Λ n (n + m) (by omega) :=
+  Algebra.TensorProduct.lift_comp_includeLeft _ _ _
+
+/-- Restricting cyclotomic concatenation to the right factor gives the shifted block map
+followed by the quotient map. -/
+@[simp]
+theorem concat_comp_includeRight (n m : ℕ) :
+    (concat P Λ n m).comp Algebra.TensorProduct.includeRight =
+      mkAlgHom.comp (blockMap P n m (n + m) le_rfl) :=
+  Algebra.TensorProduct.lift_comp_includeRight' _ _ _
+
 /-- Concatenating a pure tensor multiplies its two consecutive-block images. -/
 @[simp]
 theorem concat_tmul (n m : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
@@ -104,6 +136,14 @@ theorem concat_mkAlgHom_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P n)
     concat P Λ n m (mkAlgHom z ⊗ₜ[k] w) =
       mkAlgHom (QuiverHeckeAlgebra.concat P n m (z ⊗ₜ[k] w)) := by
   rw [concat_tmul, initialBlockMap_mkAlgHom, QuiverHeckeAlgebra.concat_tmul, map_mul]
+
+/-- Cyclotomic concatenation sends sequence idempotents to the quotient class of the
+concatenated sequence idempotent. -/
+-- Run before concat_tmul expands the tensor into a product of block-map images.
+@[simp 1100]
+theorem concat_mkAlgHom_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
+    concat P Λ n m (mkAlgHom (e i) ⊗ₜ[k] e j) = mkAlgHom (e (Fin.append i j)) := by
+  rw [concat_mkAlgHom_tmul, QuiverHeckeAlgebra.concat_e_tmul_e]
 
 /-- Cyclotomic concatenation of quotient classes is the quotient of quiver Hecke concatenation,
 as an identity of algebra maps out of the tensor product. -/

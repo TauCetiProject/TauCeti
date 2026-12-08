@@ -137,16 +137,6 @@ namespace Fin
 
 variable {m : ℕ} {α : Sort*}
 
-/-- A tuple is an append exactly when its restrictions to the two blocks are the given tuples. -/
-theorem eq_append_iff {n : ℕ} (l : Fin (m + n) → α) (i : Fin m → α) (j : Fin n → α) :
-    l = append i j ↔
-      (fun r ↦ l (castAdd n r)) = i ∧ (fun r ↦ l (natAdd m r)) = j := by
-  constructor
-  · rintro rfl
-    simp
-  · rintro ⟨hi, hj⟩
-    rw [← append_castAdd_natAdd (f := l), hi, hj]
-
 /-- After inserting at `k.castSucc`, the next position `k.succ` holds the `k`-th entry. -/
 @[simp]
 theorem insertNth_castSucc_apply_succ (k : Fin m) (u : α) (y : Fin m → α) :

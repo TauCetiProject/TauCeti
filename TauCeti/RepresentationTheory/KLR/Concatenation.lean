@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
-public import TauCeti.Data.Fin.Tuple.Basic
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
@@ -286,9 +286,11 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
     concat P n m (e i ⊗ₜ[k] e j) = e (Fin.append i j) := by
   refine eq_of_forall_e_mul_eq fun l ↦ ?_
   rw [concat_tmul, ← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, e_mul_blockMap_e]
+  rw [← funext (Fin.appendEquiv_apply n m (i, j))]
   by_cases h₁ : (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = i <;>
     by_cases h₂ : (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = j <;>
-    simp_all [e_mul_e, Fin.eq_append_iff, Fin.castAdd, Fin.natAdd, Fin.castLE]
+    simp_all [e_mul_e, ← Equiv.symm_apply_eq (Fin.appendEquiv n m),
+      Fin.appendEquiv_symm_apply, Prod.ext_iff, Fin.castAdd, Fin.natAdd, Fin.castLE]
 
 /-- Placing a concatenation inside a larger algebra places the two factors on their
 corresponding consecutive blocks. -/
