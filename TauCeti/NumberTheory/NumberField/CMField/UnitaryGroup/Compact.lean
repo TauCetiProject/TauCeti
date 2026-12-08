@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Field.ProperSpace
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InfinitePlace
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
@@ -63,13 +64,9 @@ has norm at most one at every infinite place `w`: read in `ℂ` through the embe
 (`entry_norm_bound_of_unitary`). -/
 theorem norm_apply_le_one_of_star_mul_self_eq_one {M : Matrix ι ι (InfiniteAdeleRing E)}
     (hM : star M * M = 1) (i j : ι) (w : InfinitePlace E) : ‖M i j w‖ ≤ 1 := by
-  -- Evaluation at `w` followed by the embedding `E_w → ℂ`, as a ring homomorphism.
-  let ψ : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hU : M.map ψ ∈ unitaryGroup ι ℂ :=
-    map_mem_unitary ψ (fun a ↦ InfiniteAdeleRing.extensionEmbedding_star_apply a w)
-      (mem_unitaryGroup_iff'.2 hM)
-  calc ‖M i j w‖ = ‖M.map ψ i j‖ :=
+  have hU : M.map (infiniteAdeleToComplex E w) ∈ unitaryGroup ι ℂ :=
+    map_mem_unitary _ (infiniteAdeleToComplex_star w ·) (mem_unitaryGroup_iff'.2 hM)
+  calc ‖M i j w‖ = ‖M.map (infiniteAdeleToComplex E w) i j‖ :=
         ((InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
           (map_zero _) (M i j w)).symm
     _ ≤ 1 := entry_norm_bound_of_unitary hU i j

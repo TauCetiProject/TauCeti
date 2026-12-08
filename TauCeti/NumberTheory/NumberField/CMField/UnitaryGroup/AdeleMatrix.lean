@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -88,8 +89,7 @@ theorem adelicUnitaryGroup.snd_toAdeleMatrix_apply {s : ι → ℤˣ} (g : adeli
 bundled as a multiplicative homomorphism. -/
 def adelicUnitaryGroup.archMatrixAt {s : ι → ℤˣ} (w : InfinitePlace E) :
     adelicUnitaryGroup E s →* Matrix ι ι ℂ :=
-  ((RingHom.mapMatrix ((InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom _ w))).toMonoidHom.comp
+  ((RingHom.mapMatrix (infiniteAdeleToComplex E w)).toMonoidHom.comp
     (Units.coeHom (Matrix ι ι (InfiniteAdeleRing E)))).comp
     ((MonoidHom.fst (GL ι (InfiniteAdeleRing E)) (GL ι 𝔸ᶠ[E])).comp
       (adelicUnitaryGroup E s).subtype)
