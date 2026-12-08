@@ -46,6 +46,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
 ## Main results
 
 * `nonneg_of_discrim_le_zero`: `0 < a` and `discrim a b c ≤ 0` give `0 ≤ a x² + b x y + c y²`.
+* `nonneg_of_forall_quadratic_nonneg`: a quadratic polynomial over a linearly ordered field which
+  is non-negative everywhere has `0 ≤ a`.
 * `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
   conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
   value.
@@ -111,6 +113,20 @@ theorem nonneg_of_discrim_le_zero {R : Type*} [CommRing R] [LinearOrder R]
   -- The completed square `4a·Q = (2ax + by)² + (4ac − b²)y²` uses no division.
   have hb : 0 ≤ 4 * a * c - b ^ 2 := by rw [discrim] at hd; linarith
   nlinarith [sq_nonneg (2 * a * x + b * y), mul_nonneg hb (sq_nonneg y)]
+
+/-- A quadratic polynomial over a linearly ordered field which is non-negative at every point has
+a non-negative leading coefficient. Together with Mathlib's `discrim_le_zero` this is the full
+content of non-negativity. -/
+theorem nonneg_of_forall_quadratic_nonneg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c : K} (h : ∀ x : K, 0 ≤ a * (x * x) + b * x + c) : 0 ≤ a := by
+  by_contra! ha
+  -- At `±t` with `t ≥ 1` and `t ≥ (|c| + 1) / (-a)` the two values add up to less than zero.
+  have h1 : 1 ≤ max 1 ((|c| + 1) / -a) := le_max_left _ _
+  have h2 : |c| + 1 ≤ max 1 ((|c| + 1) / -a) * -a :=
+    (div_le_iff₀ (neg_pos.2 ha)).1 (le_max_right _ _)
+  have h3 := mul_le_mul_of_nonneg_right h1
+    ((add_nonneg (abs_nonneg c) zero_le_one).trans h2)
+  linarith [h (max 1 ((|c| + 1) / -a)), h (-max 1 ((|c| + 1) / -a)), le_abs_self c]
 
 /-- A homogeneous binary quadratic form which represents both a positive and a negative value
 has positive discriminant. The statement needs no division or nondegeneracy hypothesis. -/
