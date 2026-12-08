@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNo
 
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Nuclear-norm trace duality, orthogonal additivity, and low-rank decomposition
@@ -181,11 +182,9 @@ theorem norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp {φ : (E →L[𝕜
     {G : E →ₗ[𝕜] F}
     (hφ : ∀ Z : E →L[𝕜] F, φ Z = LinearMap.trace 𝕜 E (LinearMap.adjoint G ∘ₗ (Z : E →ₗ[𝕜] F))) :
     ‖φ‖ = nuclear 𝕜 E F G := by
-  have hZ (Z : E →L[𝕜] F) : opNorm 𝕜 E F (Z : E →ₗ[𝕜] F) = ‖Z‖ := by
-    rw [opNorm_apply, ← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
   refine le_antisymm (φ.opNorm_le_bound (apply_nonneg _ _) fun Z ↦ ?_) ?_
-  · rw [hφ, ← hZ]
-    exact norm_trace_adjoint_comp_le_nuclear_mul_opNorm G Z
+  · have h := norm_trace_adjoint_comp_le_nuclear_mul_opNorm G Z
+    rwa [opNorm_apply, LinearMap.toContinuousLinearMap_coe, ← hφ] at h
   · let U := LinearMap.toContinuousLinearMap G.polarFactor
     have hφU : ‖φ U‖ = nuclear 𝕜 E F G := by
       rw [hφ, LinearMap.coe_toContinuousLinearMap, G.trace_adjoint_comp_polarFactor,
@@ -208,12 +207,9 @@ theorem nuclear_rankOne (u : F) (v : E) :
   · simp [hv]
   have hrank : finrank 𝕜 (LinearMap.range (InnerProductSpace.rankOne 𝕜 u v).toLinearMap) ≤ 1 :=
     (Module.rank_eq_one_iff_finrank_eq_one.mp (InnerProductSpace.rank_rankOne hu hv)).le
-  have hclm :
-      LinearMap.toContinuousLinearMap (InnerProductSpace.rankOne 𝕜 u v).toLinearMap =
-        InnerProductSpace.rankOne 𝕜 u v := by
-    rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
   rw [← LinearMap.kyFanSum_eq_nuclear _ hrank, LinearMap.kyFanSum_def, Finset.sum_range_one,
-    ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero, hclm,
+    ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero,
+    LinearMap.toContinuousLinearMap_coe,
     InnerProductSpace.norm_rankOne]
 
 /-- **Attainment of trace duality for the operator norm**: every map `A` admits a map `B` with

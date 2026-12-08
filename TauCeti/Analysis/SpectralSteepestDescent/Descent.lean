@@ -6,23 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.MeanValue
+public import TauCeti.Analysis.InnerProductSpace.Operator.TraceInner
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Nuclear.Basic
 
 /-!
 # Steepest descent under the operator norm
 
 Let `E`, `F` be finite-dimensional real inner product spaces and let `f` be a real function on
-`E →L[ℝ] F`, which carries its operator norm. Its gradient at `W` for the trace pairing is a map
-`G : E →ₗ[ℝ] F` with `fderiv ℝ f W Z = tr (G† Z)` for every `Z`. The dual norm of the derivative
+`E →L[ℝ] F`, which carries its operator norm. Its gradient at `W` for the trace pairing
+`LinearMap.traceInner`, which over `ℝ` is `⟪G, Z⟫ = tr (G† Z)`, is a map `G : E →ₗ[ℝ] F` with
+`fderiv ℝ f W Z = ⟪G, Z⟫` for every `Z`. The dual norm of the derivative
 is then the nuclear seminorm `‖G‖₁`
 (`TauCeti.UnitarilyInvariantSeminorm.norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp`), and
 the steepest-descent direction is the canonical polar factor `U_G`, which is a contraction with
-`tr (G† U_G) = ‖G‖₁`.
+`⟪G, U_G⟫ = ‖G‖₁`.
 
 This file combines that duality with the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz`.
 If the derivative of `f` is `L`-Lipschitz, with `L ≥ 0`, along the segment from `W` to `W - η D`,
 then any step `D` with operator norm at most `ρ` that captures a fraction `κ` of the nuclear
-seminorm, `κ ‖G‖₁ ≤ tr (G† D)`, decreases `f` by the explicit amount
+seminorm, `κ ‖G‖₁ ≤ ⟪G, D⟫`, decreases `f` by the explicit amount
 
 `f (W - η D) ≤ f W - η κ ‖G‖₁ + (L / 2) η² ρ²`
 
@@ -50,14 +52,14 @@ variable {E F : Type*}
   {f : (E →L[ℝ] F) → ℝ} {W : E →L[ℝ] F} {G : E →ₗ[ℝ] F} {L η : ℝ}
 
 /-- **Spectral steepest descent.** Let `G` be the gradient of `f` at `W` for the trace pairing,
-`fderiv ℝ f W Z = tr (G† Z)`, and let the derivative of `f` be `L`-Lipschitz, with `L ≥ 0`,
+`fderiv ℝ f W Z = ⟪G, Z⟫`, and let the derivative of `f` be `L`-Lipschitz, with `L ≥ 0`,
 along the segment from `W` to `W - η D`, for a step size `η ≥ 0`. If `‖D‖ ≤ ρ` and
-`κ ‖G‖₁ ≤ tr (G† D)`, then `f (W - η D) ≤ f W - η κ ‖G‖₁ + (L / 2) η² ρ²`. -/
+`κ ‖G‖₁ ≤ ⟪G, D⟫`, then `f (W - η D) ≤ f W - η κ ‖G‖₁ + (L / 2) η² ρ²`. -/
 theorem spectral_descent {D : E →ₗ[ℝ] F} {κ ρ : ℝ} (hη : 0 ≤ η) (hL₀ : 0 ≤ L)
     (hG : ∀ Z : E →L[ℝ] F,
-      fderiv ℝ f W Z = LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ (Z : E →ₗ[ℝ] F)))
+      fderiv ℝ f W Z = LinearMap.traceInner G (Z : E →ₗ[ℝ] F))
     (hD : opNorm ℝ E F D ≤ ρ)
-    (hκ : κ * nuclear ℝ E F G ≤ LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ D))
+    (hκ : κ * nuclear ℝ E F G ≤ LinearMap.traceInner G D)
     (hf : ∀ y ∈ segment ℝ W (W - η • LinearMap.toContinuousLinearMap D),
       DifferentiableAt ℝ f y)
     (hL : ∀ y ∈ segment ℝ W (W - η • LinearMap.toContinuousLinearMap D),
@@ -67,7 +69,7 @@ theorem spectral_descent {D : E →ₗ[ℝ] F} {κ ρ : ℝ} (hη : 0 ≤ η) (h
   rw [sub_eq_add_neg] at hf hL ⊢
   refine (le_add_fderiv_add_of_lipschitz hf hL).trans ?_
   have hderiv : fderiv ℝ f W (-(η • LinearMap.toContinuousLinearMap D)) =
-      -(η * LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ D)) := by
+      -(η * LinearMap.traceInner G D) := by
     rw [map_neg, map_smul, hG, LinearMap.coe_toContinuousLinearMap, smul_eq_mul]
   have hnorm : ‖-(η • LinearMap.toContinuousLinearMap D)‖ ≤ η * ρ := by
     rw [norm_neg, norm_smul, Real.norm_of_nonneg hη, ← opNorm_apply]
@@ -76,7 +78,7 @@ theorem spectral_descent {D : E →ₗ[ℝ] F} {κ ρ : ℝ} (hη : 0 ≤ η) (h
     rw [← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) hnorm 2
   rw [hderiv]
-  have h₁ : η * (κ * nuclear ℝ E F G) ≤ η * LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ D) :=
+  have h₁ : η * (κ * nuclear ℝ E F G) ≤ η * LinearMap.traceInner G D :=
     mul_le_mul_of_nonneg_left hκ hη
   have h₂ := mul_le_mul_of_nonneg_left hsq (div_nonneg hL₀ zero_le_two)
   linarith
@@ -87,15 +89,15 @@ from `W` to `W - η U_G`, for a step size `η ≥ 0`. Then `f (W - η U_G) ≤ f
 -/
 theorem spectral_descent_polarFactor (hη : 0 ≤ η) (hL₀ : 0 ≤ L)
     (hG : ∀ Z : E →L[ℝ] F,
-      fderiv ℝ f W Z = LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ (Z : E →ₗ[ℝ] F)))
+      fderiv ℝ f W Z = LinearMap.traceInner G (Z : E →ₗ[ℝ] F))
     (hf : ∀ y ∈ segment ℝ W (W - η • LinearMap.toContinuousLinearMap G.polarFactor),
       DifferentiableAt ℝ f y)
     (hL : ∀ y ∈ segment ℝ W (W - η • LinearMap.toContinuousLinearMap G.polarFactor),
       ‖fderiv ℝ f y - fderiv ℝ f W‖ ≤ L * ‖y - W‖) :
     f (W - η • LinearMap.toContinuousLinearMap G.polarFactor) ≤
       f W - η * nuclear ℝ E F G + L / 2 * η ^ 2 := by
-  have hκ : 1 * nuclear ℝ E F G ≤ LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ G.polarFactor) := by
-    simp
+  have hκ : 1 * nuclear ℝ E F G ≤ LinearMap.traceInner G G.polarFactor := by
+    simp [LinearMap.traceInner_def]
   simpa using spectral_descent hη hL₀ hG G.opNorm_polarFactor_le_one hκ hf hL
 
 /-- **Steepest descent with step size `‖G‖₁ / L`.** Let `G` be the gradient of `f` at `W` for the
@@ -103,7 +105,7 @@ trace pairing, let `L > 0`, and let the derivative of `f` be `L`-Lipschitz along
 `W` to `W - (‖G‖₁ / L) U_G`. Then this step decreases `f` by at least `‖G‖₁² / (2 L)`. -/
 theorem spectral_descent_polarFactor_nuclear_div (hL₀ : 0 < L)
     (hG : ∀ Z : E →L[ℝ] F,
-      fderiv ℝ f W Z = LinearMap.trace ℝ E (LinearMap.adjoint G ∘ₗ (Z : E →ₗ[ℝ] F)))
+      fderiv ℝ f W Z = LinearMap.traceInner G (Z : E →ₗ[ℝ] F))
     (hf : ∀ y ∈ segment ℝ W
         (W - (nuclear ℝ E F G / L) • LinearMap.toContinuousLinearMap G.polarFactor),
       DifferentiableAt ℝ f y)
