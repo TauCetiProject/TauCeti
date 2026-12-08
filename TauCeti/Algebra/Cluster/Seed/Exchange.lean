@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Grading
 public import TauCeti.Algebra.Cluster.Seed.Mutation
 public import TauCeti.Algebra.Cluster.BasedChart.Exchange
 
@@ -56,50 +57,28 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
   {s t : Seed c row u B} {k : K}
 
-private noncomputable def latticeMutation (s : Seed c row u B) (k : K) :
-    (I →₀ ℤ) →ₗ[ℤ] (I →₀ ℤ) :=
-  Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
-    (matrixMutationLeft row s.state.exchange.matrix k 1)
-
-omit [DecidableEq K] in
-private theorem latticeMutation_apply (s : Seed c row u B) (k : K) (a : I →₀ ℤ) :
-    latticeMutation s k a = a + a (row k) •
-      (Finsupp.equivFunOnFinite.symm (fun i ↦ (-s.state.exchange.matrix i k)⁺) -
-        (2 : ℤ) • Finsupp.single (row k) 1) := by
-  classical
-  ext i
-  have h := congrFun (Matrix.repr_toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
-    (matrixMutationLeft row s.state.exchange.matrix k 1) a) i
-  simp only [Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply] at h
-  have hcol := congrArg (fun M : Matrix I Unit ℤ ↦ M i ())
-    (Matrix.replicateCol_mulVec (ι := Unit)
-      (matrixMutationLeft row s.state.exchange.matrix k 1) (a : I → ℤ))
-  simp only [Matrix.replicateCol_apply] at hcol
-  rw [latticeMutation, h, hcol, matrixMutationLeft_mul_apply]
-  by_cases hi : i = row k
-  · subst i
-    simp [s.state.exchange.matrix_row_self k]
-    ring
-  · simp [hi, Finsupp.single_eq_of_ne hi, mul_comm]
-
 omit [DecidableEq K] in
 private theorem toMatrix_comp_latticeMutation (s : Seed c row u B) (k : K) :
     LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne
-        (s.form.comp (latticeMutation s k) (latticeMutation s k)) =
+        (s.form.comp (s.state.exchange.latticeMutation k)
+          (s.state.exchange.latticeMutation k)) =
       formMutation row s.state.exchange.matrix s.formMatrix k := by
   rw [LinearMap.BilinForm.toMatrix_comp Finsupp.basisSingleOne Finsupp.basisSingleOne]
-  simp only [← formMatrix_def, latticeMutation, LinearMap.toMatrix_toLin, formMutation_def]
+  simp only [← formMatrix_def, ExchangeMatrix.toMatrix_latticeMutation, formMutation_def]
 
 private theorem mutation_form (h : s.IsMutation k t) :
-    t.form = s.form.comp (latticeMutation s k) (latticeMutation s k) := by
+    t.form = s.form.comp (s.state.exchange.latticeMutation k)
+      (s.state.exchange.latticeMutation k) := by
   apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
   rw [toMatrix_comp_latticeMutation, ← formMatrix_def, h.formMatrix_eq]
 
 omit [DecidableEq K] in
 private theorem comp_latticeMutation_apply_of_apply_eq_zero (s : Seed c row u B) (k : K)
     {a b : I →₀ ℤ} (ha : a (row k) = 0) (hb : b (row k) = 0) :
-    s.form.comp (latticeMutation s k) (latticeMutation s k) a b = s.form a b := by
-  rw [LinearMap.BilinForm.comp_apply, latticeMutation_apply, latticeMutation_apply, ha, hb]
+    s.form.comp (s.state.exchange.latticeMutation k)
+      (s.state.exchange.latticeMutation k) a b = s.form a b := by
+  rw [LinearMap.BilinForm.comp_apply, ExchangeMatrix.latticeMutation_apply,
+    ExchangeMatrix.latticeMutation_apply, ha, hb]
   simp
 
 private theorem mutation_form_off (h : s.IsMutation k t) {a b : I →₀ ℤ}
@@ -160,13 +139,13 @@ private noncomputable def negativeVector (s : Seed c row u B) (k : K) : I →₀
 
 omit [DecidableEq K] in
 private theorem negative_matrix (s : Seed c row u B) (k : K) :
-    Finsupp.equivFunOnFinite.symm (fun i ↦ (-s.state.exchange.matrix i k)⁺) =
+    Finsupp.equivFunOnFinite.symm (fun i ↦ (s.state.exchange.matrix i k)⁻) =
       ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
   ext i
   simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul,
     negativeVector]
   rw [← s.state.mul_dividedColumn k i]
-  simp only [posPart_def, negPart_def, ← mul_neg]
+  simp only [negPart_def, ← mul_neg]
   simpa only [mul_zero] using
     (mul_max_of_nonneg (-s.state.dividedColumn k i) 0 (s.state.degree_pos_int k).le).symm
 
@@ -234,7 +213,8 @@ private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
       (row k) = 0 := by
     simp
   rw [mutation_form h, LinearMap.BilinForm.comp_apply,
-    latticeMutation_apply, latticeMutation_apply, hn, zero_smul, add_zero,
+    ExchangeMatrix.latticeMutation_apply, ExchangeMatrix.latticeMutation_apply, hn, zero_smul,
+    add_zero,
     Finsupp.single_eq_same, one_smul, negative_matrix]
   have he : Finsupp.single (row k) 1 +
       (((s.state.polynomial k).degree : ℤ) • negativeVector s k -
@@ -305,10 +285,25 @@ theorem IsMutation.symm (h : s.IsMutation k t) : t.IsMutation k s := by
 
 omit [DecidableEq K] in
 private theorem latticeMutation_single_row_self (s : Seed c row u B) (k : K) :
-    latticeMutation s k (Finsupp.single (row k) 1) = s.state.exchangeExponent k 0 := by
+    s.state.exchange.latticeMutation k (Finsupp.single (row k) 1) =
+      s.state.exchangeExponent k 0 := by
   have h := numerator_vector s k (Nat.zero_le _)
-  rw [latticeMutation_apply, negative_matrix, Finsupp.single_eq_same, one_smul]
+  rw [ExchangeMatrix.latticeMutation_apply, negative_matrix, Finsupp.single_eq_same, one_smul]
   linear_combination (norm := module) -h
+
+omit [DecidableEq K] in
+/-- All exchange exponents have the degree of the new mutable coordinate when the
+degree map annihilates the divided exchange column. -/
+theorem degree_exchangeExponent {H : Type*} [AddCommGroup H] (s : Seed c row u B)
+    (g : (I →₀ ℤ) →ₗ[ℤ] H) (k : K)
+    (hg : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0)
+    {l : ℕ} (hl : l ≤ (s.state.polynomial k).degree) :
+    g (s.state.exchangeExponent k l) =
+      s.state.exchange.mutateDegree k g (Finsupp.single (row k) 1) := by
+  rw [ExchangeMatrix.mutateDegree_apply, latticeMutation_single_row_self]
+  apply add_right_cancel (b := g (Finsupp.single (row k) 1))
+  rw [← map_add, ← map_add, numerator_vector s k hl, numerator_vector s k (Nat.zero_le _)]
+  simp [dividedVector, hg]
 
 omit [DecidableEq K] in
 /-- The pairing of an exchange exponent with an exponent in the other coordinates does not
@@ -353,14 +348,17 @@ private theorem unit_mul_coordinate_mem (s : Seed c row u B) (k : K)
 omit [DecidableEq K] in
 private theorem comp_latticeMutation_single_row_self (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
     (ha : a (row k) = 0) :
-    s.form.comp (latticeMutation s k) (latticeMutation s k) (Finsupp.single (row k) 1) a =
+    s.form.comp (s.state.exchange.latticeMutation k)
+      (s.state.exchange.latticeMutation k) (Finsupp.single (row k) 1) a =
       s.form (s.state.exchangeExponent k 0) a := by
-  rw [LinearMap.BilinForm.comp_apply, latticeMutation_single_row_self, latticeMutation_apply, ha,
+  rw [LinearMap.BilinForm.comp_apply, latticeMutation_single_row_self,
+    ExchangeMatrix.latticeMutation_apply, ha,
     zero_smul, add_zero]
 
 omit [DecidableEq K] in
 private theorem isAlt_comp_latticeMutation (s : Seed c row u B) (k : K) :
-    (s.form.comp (latticeMutation s k) (latticeMutation s k)).IsAlt := by
+    (s.form.comp (s.state.exchange.latticeMutation k)
+      (s.state.exchange.latticeMutation k)).IsAlt := by
   intro a
   rw [LinearMap.BilinForm.comp_apply]
   exact s.isAlt _
@@ -370,8 +368,9 @@ private theorem unit_mul_monomial (s : Seed c row u B) (k : K)
     (hE : IsUnit (s.exchangeElement k)) {a : I →₀ ℤ} (ha : a (row k) = 0) :
     hE.unit * s.chart.monomial a =
       Units.map (algebraMap R B)
-        (u ^ (2 * s.form.comp (latticeMutation s k) (latticeMutation s k)
-          (Finsupp.single (row k) 1) a)) * (s.chart.monomial a * hE.unit) := by
+        (u ^ (2 * s.form.comp (s.state.exchange.latticeMutation k)
+          (s.state.exchange.latticeMutation k) (Finsupp.single (row k) 1) a)) *
+        (s.chart.monomial a * hE.unit) := by
   apply Units.ext
   simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
     comp_latticeMutation_single_row_self s k ha, IsUnit.unit_spec] using
@@ -384,7 +383,7 @@ noncomputable def mutation (s : Seed c row u B) (k : K) (hE : IsUnit (s.exchange
     Seed c row u B where
   state := s.state.mutation c k
   isNormalized := s.isNormalized.mutation k
-  form := s.form.comp (latticeMutation s k) (latticeMutation s k)
+  form := s.form.comp (s.state.exchange.latticeMutation k) (s.state.exchange.latticeMutation k)
   isAlt := isAlt_comp_latticeMutation s k
   weights := s.weights
   compatibility := by

@@ -149,6 +149,44 @@ theorem matrixMutationRight_neg :
   ext i j
   simp [matrixMutationRight_apply]
 
+namespace ExchangeMatrix
+
+variable {row : K ↪ I} (A : ExchangeMatrix row) (k : K)
+
+/-- The integral left mutation factor with sign `1`, acting on finitely supported exponents. -/
+noncomputable def latticeMutation [Fintype I] : (I →₀ ℤ) →ₗ[ℤ] (I →₀ ℤ) :=
+  Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
+    (matrixMutationLeft row A.matrix k 1)
+
+omit [DecidableEq K] in
+/-- The basis matrix of the exponent-lattice mutation is the left mutation factor. -/
+@[simp]
+theorem toMatrix_latticeMutation [Fintype I] :
+    LinearMap.toMatrix Finsupp.basisSingleOne Finsupp.basisSingleOne (A.latticeMutation k) =
+      matrixMutationLeft row A.matrix k 1 :=
+  LinearMap.toMatrix_toLin _ _ _
+
+omit [DecidableEq K] in
+/-- The coefficient function of a mutated exponent is the matrix-vector product
+by the left mutation factor. -/
+theorem coe_latticeMutation [Fintype I] (a : I →₀ ℤ) :
+    ⇑(A.latticeMutation k a) = matrixMutationLeft row A.matrix k 1 *ᵥ (a : I → ℤ) := by
+  simpa only [latticeMutation, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply] using
+    (Matrix.repr_toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
+      (matrixMutationLeft row A.matrix k 1) a)
+
+omit [DecidableEq K] in
+/-- On a coordinate vector, the exponent-lattice mutation gives the corresponding column
+of the left mutation factor. -/
+theorem latticeMutation_single [Fintype I] (i : I) :
+    A.latticeMutation k (Finsupp.single i 1) =
+      Finsupp.equivFunOnFinite.symm ((matrixMutationLeft row A.matrix k 1).col i) := by
+  ext j
+  simpa only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.single_eq_pi_single,
+    Matrix.mulVec_single_one] using congrFun (A.coe_latticeMutation k (Finsupp.single i 1)) j
+
+end ExchangeMatrix
+
 section Products
 
 variable [Fintype I] [Fintype K]
@@ -166,6 +204,26 @@ theorem matrixMutationLeft_mul_apply {J : Type*} (A : Matrix I J ℤ) (i : I) (j
         (1 : Matrix I I ℤ) i l + if l = row k then (-ε * B i k)⁺ else 0 := by
       by_cases hl : l = row k <;> simp [matrixMutationLeft_apply, hl, hi, Matrix.one_apply]
     simp [Matrix.mul_apply, hrow, add_mul, Finset.sum_add_distrib, ite_mul, hi, Matrix.one_apply]
+
+omit [DecidableEq K] [Fintype K] in
+/-- The left mutation factor updates an exponent using only its component
+in the mutation direction. -/
+theorem ExchangeMatrix.latticeMutation_apply {row : K ↪ I} (A : ExchangeMatrix row)
+    (k : K) (a : I →₀ ℤ) :
+    A.latticeMutation k a = a + a (row k) •
+      (Finsupp.equivFunOnFinite.symm (fun i ↦ (A.matrix i k)⁻) -
+        (2 : ℤ) • Finsupp.single (row k) 1) := by
+  ext i
+  have h := congrFun (A.coe_latticeMutation k a) i
+  have hcol := congrArg (fun M : Matrix I Unit ℤ ↦ M i ())
+    (Matrix.replicateCol_mulVec (ι := Unit) (matrixMutationLeft row A.matrix k 1) (a : I → ℤ))
+  simp only [Matrix.replicateCol_apply] at hcol
+  rw [h, hcol, matrixMutationLeft_mul_apply]
+  by_cases hi : i = row k
+  · subst i
+    simp
+    ring
+  · simp [hi, Finsupp.single_eq_of_ne hi, mul_comm, posPart_neg]
 
 omit [DecidableEq I] [Fintype I] in
 /-- Right multiplication by `Fε` negates the selected column and adds a multiple of that
