@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
-public import Mathlib.Topology.ContinuousMap.CompactlySupported
-public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
-import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Forms of a type and the Petersson product on adelic unitary groups
@@ -29,10 +26,6 @@ measure on `G(s)`), for the Petersson product.
 
 * `TauCeti.adelicUnitaryGroup.infiniteConv μ k F`: right convolution over the real points,
   `R(k)F(g) = ∫ k(z) F(g z) dμ(z)` over `G_∞(s)`.
-* `TauCeti.infiniteAdelicUnitaryGroup.IsCuspKernel B e μ`: `e` is a cusp kernel of order `B` on
-  `G_∞(s)`: an idempotent kernel with a moment of order `B + 1`, decay of order `B` for the
-  product of the operator norms at the infinite places, and reproduced by convolution with a
-  continuous compactly supported function.
 * `TauCeti.FramedHermitianSpace.formsOfType V μ e`: the space `𝒜(V, e)` of forms of type `e`,
   the bounded automorphic functions `F` with `R(e)F = F` when `e` is integrable, as a
   subrepresentation of the right translation action of `G_f`;
@@ -50,14 +43,14 @@ measure on `G(s)`), for the Petersson product.
 * `TauCeti.FramedHermitianSpace.peterssonForm_self_eq_zero_iff`: for finite `ν`, `⟨F, F⟩ = 0`
   exactly when `F` vanishes `ν`-almost everywhere.
 * `TauCeti.FramedHermitianSpace.peterssonForm_boundedAutomorphicRepresentation`: right
-  translation by `G_f` preserves the Petersson product for a right invariant `ν`.
+  translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`, for the cutoff measure
+  `Γ_V.cutoffMeasure μ` of a right invariant `μ`.
 
 ## Attribution
 
 Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/Adelic/AutomorphicForms/Basic.lean` (`New.realConv`, `New.Space.IsForm`,
-`New.Space.petersson`, `New.Space.formSubmodule`, `New.Space.formRep`) and
-`src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` (`New.IsCuspKernel`), which descend from
+`New.Space.petersson`, `New.Space.formSubmodule`, `New.Space.formRep`), which descends from
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0). Here forms of type `e` are a
 subrepresentation of the bounded automorphic functions
 `TauCeti.FramedHermitianSpace.boundedAutomorphicRepresentation`, and the measures are parameters.
@@ -68,7 +61,7 @@ public section
 noncomputable section
 
 open BoundedContinuousFunction MeasureTheory NumberField
-open scoped BoundedContinuousFunction ComplexConjugate Matrix.Norms.L2Operator
+open scoped BoundedContinuousFunction ComplexConjugate
 
 namespace TauCeti
 
@@ -145,33 +138,6 @@ theorem infiniteConv_smul (c : ℂ) (F : adelicUnitaryGroup E s → ℂ) :
     integral_const_mul]
 
 end adelicUnitaryGroup
-
-/-! ### Cusp kernels -/
-
-namespace infiniteAdelicUnitaryGroup
-
-variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-
-/-- A **cusp kernel of order `B`** on `G_∞(s)` for the measure `μ`: an idempotent kernel `e`
-such that, with `‖x‖ = ∏_w ‖x_w‖` the product over the infinite places of the `ℓ²` operator
-norms, `|e(x)| ‖x‖^(B + 1)` is integrable, `α ∗ e = e` for some continuous compactly supported
-`α`, and `|e(x)| ‖x‖^B` is bounded. -/
-structure IsCuspKernel (B : ℕ) (e : infiniteAdelicUnitaryGroup E s → ℂ)
-    (μ : Measure (infiniteAdelicUnitaryGroup E s)) : Prop
-    extends IsIdempotentKernel e μ where
-  /-- The moment of order `B + 1`: `|e(x)| ‖x‖^(B + 1)` is integrable. -/
-  integrable_moment : Integrable (fun x ↦ ‖e x‖ *
-    (∏ w : InfinitePlace E, ‖adelicUnitaryGroup.archMatrixAt w
-      (adelicUnitaryGroup.ofInfinite E s x)‖) ^ (B + 1)) μ
-  /-- Some continuous compactly supported `α` reproduces `e` by convolution: `α ∗ e = e`. -/
-  exists_convolution_eq : ∃ α : CompactlySupportedContinuousMap (infiniteAdelicUnitaryGroup E s) ℂ,
-    ∀ y, ∫ x, α x * e (x⁻¹ * y) ∂μ = e y
-  /-- Decay of order `B`: `|e(x)| ‖x‖^B` is bounded. -/
-  exists_bound : ∃ C : ℝ, ∀ x, ‖e x‖ *
-    (∏ w : InfinitePlace E, ‖adelicUnitaryGroup.archMatrixAt w
-      (adelicUnitaryGroup.ofInfinite E s x)‖) ^ B ≤ C
-
-end infiniteAdelicUnitaryGroup
 
 /-! ### Forms of type `e` -/
 
@@ -335,15 +301,26 @@ theorem peterssonForm_self_eq_zero_iff (F : V.BoundedAutomorphicFunction) :
     integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
   simp [Filter.EventuallyEq]
 
-/-- Right translation by `G_f` preserves the Petersson product for a right invariant `ν`. -/
-theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul (adelicUnitaryGroup E s)]
-    [ν.IsMulRightInvariant] (a : finiteAdelicUnitaryGroup E ι)
+/-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
+taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals
+over `Γ_V \ G(s)`, for a right invariant `μ` on `G(s)` such that `ν` is finite. -/
+theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
+    [μ.IsMulRightInvariant] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (a : finiteAdelicUnitaryGroup E ι)
     (F F' : V.BoundedAutomorphicFunction) :
-    V.peterssonForm ν (V.boundedAutomorphicRepresentation a F)
-      (V.boundedAutomorphicRepresentation a F') = V.peterssonForm ν F F' := by
+    V.peterssonForm (V.rationalPoints.cutoffMeasure μ) (V.boundedAutomorphicRepresentation a F)
+      (V.boundedAutomorphicRepresentation a F') =
+      V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F' := by
   simp only [peterssonForm_apply, adelicUnitaryGroup.petersson_def,
     coe_boundedAutomorphicRepresentation_apply, rightRegular_apply]
-  exact integral_mul_right_eq_self (fun g ↦ conj (F g) * F' g) _
+  have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
+    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
+  refine (identDistrib_cutoffMeasure_mul_right (adelicUnitaryGroup.ofFinite E s a)
+    (by fun_prop : Measurable fun g ↦ conj (F g) * F' g) fun γ g ↦ ?_).integral_eq
+  simp only [Subgroup.smul_def, smul_eq_mul, F.rationalPoint_mul γ.property,
+    F'.rationalPoint_mul γ.property]
 
 end FramedHermitianSpace
 
