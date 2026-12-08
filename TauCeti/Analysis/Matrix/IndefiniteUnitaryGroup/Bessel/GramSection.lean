@@ -83,14 +83,22 @@ noncomputable def besselGramFrame (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1
     Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
   normalizedFrame k (Z⁻¹ (last r)) (Real.sqrt (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2)) * Z
 
+private theorem besselGramFrame_row (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
+    (i : BesselIndex r κ) :
+    (besselGramFrame k Z).row i =
+      (normalizedFrame k (Z⁻¹ (last r))
+        (Real.sqrt (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2))).row i ᵥ* Z := by
+  rw [besselGramFrame, Matrix.row_mul_eq_vecMul_row]
+
 /-- The `e_i` row is the corresponding coefficient row of the normalized frame multiplied
 by `Z`. The coefficient at a non-last index has a factor of `1/2`. -/
 theorem besselGramFrame_apply_inl (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
     (i : Fin r) (j : Fin (r + 1)) :
     besselGramFrame k Z (.inl i) j =
       (lastCases (-star (Z⁻¹ (last r) i.castSucc) * Z⁻¹ (last r) (last r))
-        (fun l ↦ -(star (Z⁻¹ (last r) i.castSucc) * Z⁻¹ (last r) l.castSucc) / 2) ᵥ* Z) j :=
-  (rfl)
+        (fun l ↦ -(star (Z⁻¹ (last r) i.castSucc) * Z⁻¹ (last r) l.castSucc) / 2) ᵥ* Z) j := by
+  simpa only [Matrix.row_apply, normalizedFrame, Matrix.row_of] using
+    congrFun (besselGramFrame_row k Z (.inl i)) j
 
 /-- Only the positive coordinate at `k` can be nonzero; its row is a multiple of the last
 row of `Z`, with coefficient given by the square root of the inverse-corner defect. -/
@@ -98,23 +106,23 @@ row of `Z`, with coefficient given by the square root of the inverse-corner defe
     (i : κ) (j : Fin (r + 1)) :
     besselGramFrame k Z (.inr (.inl (.inl i))) j =
       (if i = k then (Real.sqrt (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2) : ℂ) else 0) * Z (last r) j := by
-  change (Pi.single (last r)
-    (if i = k then (Real.sqrt (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2) : ℂ) else 0) ᵥ* Z) j = _
-  simp [Matrix.single_vecMul]
+  simpa only [Matrix.row_apply, normalizedFrame, Matrix.row_of, Matrix.single_vecMul, Pi.smul_apply,
+    smul_eq_mul] using congrFun (besselGramFrame_row k Z (.inr (.inl (.inl i)))) j
 
 /-- The row at the negative coordinate `z` is the negative of the last row of `Z`. -/
 @[simp] theorem besselGramFrame_apply_z (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
     (j : Fin (r + 1)) :
     besselGramFrame k Z (BesselIndex.z r κ) j = -Z (last r) j := by
-  change (Pi.single (last r) (-1 : ℂ) ᵥ* Z) j = _
-  simp [Matrix.single_vecMul]
+  simpa only [Matrix.row_apply, BesselIndex.z, normalizedFrame, Matrix.row_of, Matrix.single_vecMul,
+    Pi.smul_apply, smul_eq_mul, neg_one_mul] using
+    congrFun (besselGramFrame_row k Z (BesselIndex.z r κ)) j
 
 /-- The row at `e*_i` is row `i.castSucc` of `Z`. -/
 @[simp] theorem besselGramFrame_apply_eStar (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
     (i : Fin r) (j : Fin (r + 1)) :
     besselGramFrame k Z (.inr (.inr i)) j = Z i.castSucc j := by
-  change (Pi.single i.castSucc (1 : ℂ) ᵥ* Z) j = _
-  simp
+  simpa only [Matrix.row_apply, normalizedFrame, Matrix.row_of, Matrix.single_one_vecMul] using
+    congrFun (besselGramFrame_row k Z (.inr (.inr i))) j
 
 /-- The cross Gram with the standard Bessel frame is `Z`, with no restriction on `Z`. -/
 @[simp] theorem besselGramFrame_crossGram [Fintype κ] (k : κ)
@@ -129,21 +137,23 @@ same self-Gram as the standard frame: the last diagonal entry is `-1` and all ot
 theorem besselGramFrame_selfGram [Fintype κ] (k : κ) {Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ}
     (hZ : IsUnit Z) (h : ‖Z⁻¹ (last r) (last r)‖ ≤ 1) :
     (besselGramFrame k Z)ᴴ * J * besselGramFrame k Z = single (last r) (last r) (-1) := by
-  let a := Z⁻¹ (last r)
+  let a := Z⁻¹.row (last r)
   let t := Real.sqrt (1 - ‖a (last r)‖ ^ 2)
   have ht_sq : t ^ 2 = 1 - ‖a (last r)‖ ^ 2 :=
-    Real.sq_sqrt (sub_nonneg.mpr (by simpa using pow_le_pow_left₀ (norm_nonneg _) h 2))
+    Real.sq_sqrt (sub_nonneg.mpr (by
+      simpa [a] using pow_le_pow_left₀ (norm_nonneg _) h 2))
   have ht : star (t : ℂ) * t = 1 - star (a (last r)) * a (last r) := by
     simpa only [Complex.star_def, Complex.conj_ofReal, Complex.conj_mul', Complex.ofReal_sub,
       Complex.ofReal_one, Complex.ofReal_mul, pow_two] using congrArg Complex.ofReal ht_sq
   have hrow : a ᵥ* Z = Pi.single (last r) 1 := by
-    change Z⁻¹.row (last r) ᵥ* Z = _
+    dsimp only [a]
     rw [← Matrix.row_mul_eq_vecMul_row,
       Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hZ)]
-    exact funext fun _ ↦ Matrix.one_eq_pi_single
+    funext j
+    simp only [Matrix.row_apply, Matrix.one_eq_pi_single]
   calc
     _ = Zᴴ * ((normalizedFrame k a t)ᴴ * J * normalizedFrame k a t) * Z := by
-      simp only [besselGramFrame, conjTranspose_mul, Matrix.mul_assoc, a, t]
+      simp only [besselGramFrame, conjTranspose_mul, Matrix.mul_assoc, a, t, Matrix.row_apply']
     _ = -vecMulVec (star (a ᵥ* Z)) (a ᵥ* Z) := by
       rw [normalizedFrame_gram k a t ht]
       simp only [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
