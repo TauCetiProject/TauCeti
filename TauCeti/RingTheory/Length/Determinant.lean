@@ -403,9 +403,11 @@ theorem exists_det_smulOfUnit_mul_eq_algebraMap {g : V ≃ₗ[K] V}
   refine ⟨Units.mk0 _ hϖ0 ^ (-k), u, ?_⟩
   have hs : ((smulOfUnit (Units.mk0 _ hϖ0 ^ (-k)) : V ≃ₗ[K] V) : V →ₗ[K] V) =
       ((Units.mk0 _ hϖ0 ^ (-k) : Kˣ) : K) • LinearMap.id :=
-    LinearMap.ext fun _ => rfl
+    LinearMap.ext fun _ => Units.smul_def _ _
   rw [coe_toLinearMap_mul, map_mul, hs, LinearMap.det_smul, LinearMap.det_id, mul_one, hu]
-  simp [Units.smul_def, Algebra.smul_def, ← zpow_natCast, ← zpow_mul, mul_comm k]
-  field_simp
+  -- The goal is `(ϖ ^ (-k)) ^ n * (u • ϖ ^ (n k)) = u`: the powers of `ϖ` cancel.
+  rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, Units.smul_def, Algebra.smul_def, ← zpow_natCast,
+    ← zpow_mul, mul_left_comm, ← zpow_add₀ hϖ0, neg_mul, mul_comm k, neg_add_cancel, zpow_zero,
+    mul_one]
 
 end LinearEquiv

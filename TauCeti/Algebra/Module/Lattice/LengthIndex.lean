@@ -189,9 +189,12 @@ theorem lengthIndex_add_lengthIndex (A B C : Submodule O V) [A.IsFullLattice K]
 /-- The index of a proper full sublattice `B < A` is positive. -/
 theorem lengthIndex_pos_of_lt {A B : Submodule O V} (hA : A.FG) [B.IsFullLattice K] (h : B < A) :
     0 < lengthIndex A B := by
-  rw [lengthIndex_of_le h.le, Nat.cast_pos, Nat.pos_iff_ne_zero, ne_eq, ENat.toNat_eq_zero,
-    not_or, length_eq_zero_iff, Submodule.Quotient.subsingleton_iff, comap_subtype_eq_top]
-  exact ⟨h.not_ge, length_quotient_comap_subtype_ne_top K hA B⟩
+  rw [lengthIndex_of_le h.le]
+  -- The quotient `A ⧸ B` is nontrivial since `B < A`, and of finite length since `A` is f.g.
+  have h0 : length O (A ⧸ B.comap A.subtype) ≠ 0 := by
+    rw [ne_eq, length_eq_zero_iff, Submodule.Quotient.subsingleton_iff, comap_subtype_eq_top]
+    exact h.not_ge
+  exact_mod_cast ENat.toNat_pos h0 (length_quotient_comap_subtype_ne_top K hA B)
 
 /-- Enlarging the first lattice from `A` to `A' ≥ A` adds `length (A' ⧸ A)` to the index. -/
 theorem lengthIndex_eq_lengthIndex_add {A A' : Submodule O V} (B : Submodule O V)
