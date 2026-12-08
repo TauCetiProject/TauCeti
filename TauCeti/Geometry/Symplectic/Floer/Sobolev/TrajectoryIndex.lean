@@ -216,11 +216,12 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one) hsymm hinvm hsymp hinvp hAL
     (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
     (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
-    (Floer.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le hS hbot htop Sp)
+    (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hS hbot htop Sp)
     hm₀.coeFn_toLp
     (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot₀)
     (CircleSobolev.tendsto_I_smul_loopOperator 1 htop₀)
-    (Floer.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le hS₀c hbot₀ htop₀ Sp)).symm
+    (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hS₀c hbot₀ htop₀
+      Sp)).symm
 
 /-! ### The index of the linearized Floer operator -/
 

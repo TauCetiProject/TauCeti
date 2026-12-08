@@ -591,22 +591,6 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub
       simp [hS', projIcc_of_mem hab hμ]] at key
   exact key
 
-/-- Along a continuous path `S` of loops with limits at both ends, the asymptotic operators
-`J₀ (d/dt - S(s))` differ from `J₀ (d/dt - S')` for a fixed loop `S'` by operators bounded through
-`ι`, uniformly for almost every `s` in each bounded interval: the form of this bound taken by the
-index theorems for trajectory operators. -/
-theorem forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le
-    {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hSc : Continuous S)
-    {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hbot : Tendsto S atBot (𝓝 Sm))
-    (htop : Tendsto S atTop (𝓝 Sp)) (S' : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (T : ℝ) :
-    ∃ C, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x : CircleSobolev 1 F,
-      ‖(I • CircleSobolev.loopOperator 1 (S s) - I • CircleSobolev.loopOperator 1 S') x‖ ≤
-        C * ‖ι x‖ := by
-  obtain ⟨C, hC⟩ := CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot
-    htop S'
-  exact ⟨C, ae_of_all _ fun s _ x ↦ by
-    rw [ContinuousLinearMap.coe_restrictScalars']; exact hC s x⟩
-
 /-- The trajectory operator of a path from `A₋ = J₀ (d/dt - S₋)` to `A₊ = J₀ (d/dt - S₊)`, both
 invertible, has the index of the segment family of any continuous family `T` of infinitesimally
 symplectic loops with `T 0 = S₋` and `T 1 = S₊`: the index depends only on the limits. -/
@@ -631,7 +615,7 @@ private theorem index_familyDomainTrajectoryOperator_eq_segmentIndex (hSc : Cont
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one) (hsymm hT0) hm (hsymm hT1) hp hAL
     (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
     (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
-    (forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le hSc hbot htop Sp)
+    (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot htop Sp)
     (memLp_segmentFamily hTc 0 0 1 0).coeFn_toLp hbot' htop'
     (fun _ ↦ ⟨C, ae_of_all _ fun s _ x ↦ hC s x⟩)
 
