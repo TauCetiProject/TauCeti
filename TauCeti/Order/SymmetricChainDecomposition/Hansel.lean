@@ -9,6 +9,7 @@ public import TauCeti.Order.SymmetricChainDecomposition.Boolean
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Order.Chain
 
 /-!
 # Hansel's complement property and counting argument
@@ -48,20 +49,6 @@ open Finset
 namespace Finpartition
 
 variable {α : Type*} [PartialOrder α] [Fintype α] [DecidableEq α]
-
-omit [Fintype α] [DecidableEq α] in
-/-- On a chain `c`, if `f` is false and `g` is true at some element, then the monotone function
-`g` is false at fewer elements of `c` than `f`. -/
-private theorem card_filter_eq_false_lt {f g : α → Bool} (hf : Monotone f) (hg : Monotone g)
-    {c : Finset α} (hc : IsChain (· ≤ ·) (c : Set α)) {x : α} (hx : x ∈ c) (hfx : f x = false)
-    (hgx : g x = true) : #{y ∈ c | g y = false} < #{y ∈ c | f y = false} := by
-  refine card_lt_card ⟨fun y hy ↦ ?_, fun h ↦ ?_⟩
-  · rw [mem_filter] at hy ⊢
-    refine ⟨hy.1, ?_⟩
-    rcases hc.total hy.1 hx with hyx | hxy
-    · simpa [hfx] using Bool.le_iff_imp.1 (hf hyx)
-    · simpa [hy.2] using Bool.le_iff_imp.1 (hg hxy) hgx
-  · simpa [hgx] using (mem_filter.1 (h (mem_filter.2 ⟨hx, hfx⟩))).2
 
 /-- Let `c` be a part of a chain partition with the abstract complement property, and let `f`
 and `g` be monotone Boolean functions agreeing on every strictly smaller part. Then `g` is false
@@ -144,9 +131,9 @@ theorem natCard_monotone_bool_le_three_pow_card_parts (P : Finpartition (univ : 
       have hx := P.mem_part_self.2 (mem_univ x)
       cases hfx : f.val x <;> cases hgx : g.val x
       · rfl
-      · have := card_filter_eq_false_lt f.property g.property (hchain _ hc) hx hfx hgx
+      · have := (hchain _ hc).card_filter_eq_false_lt f.property g.property hx hfx hgx
         omega
-      · have := card_filter_eq_false_lt g.property f.property (hchain _ hc) hx hgx hfx
+      · have := (hchain _ hc).card_filter_eq_false_lt g.property f.property hx hgx hfx
         omega
       · rfl
   calc Nat.card {f : α → Bool // Monotone f} ≤ Nat.card (P.parts → Fin 3) :=
