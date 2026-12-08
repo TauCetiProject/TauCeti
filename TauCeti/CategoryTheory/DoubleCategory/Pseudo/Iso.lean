@@ -780,9 +780,67 @@ theorem GlobularIso.eqToIso_trans {a b : D} {m n p : Loose a b} (h₁ : m = n) (
   subst h₁ h₂
   exact CellIso.ext_hom (by simp)
 
+/-- An isomorphism in a globular hom-category, regarded as an invertible globular cell. -/
+def _root_.CategoryTheory.Iso.toGlobularIso {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : GlobularIso m n where
+  hom := α.hom
+  inv := α.inv
+  hom_inv_id := by
+    simpa only [LooseHom.comp_def, Globular.comp_def, LooseHom.id_def, Globular.id_def]
+      using α.hom_inv_id
+  inv_hom_id := by
+    simpa only [LooseHom.comp_def, Globular.comp_def, LooseHom.id_def, Globular.id_def]
+      using α.inv_hom_id
+
+@[simp]
+theorem _root_.CategoryTheory.Iso.toGlobularIso_hom {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : α.toGlobularIso.hom = α.hom := (rfl)
+
+@[simp]
+theorem _root_.CategoryTheory.Iso.toGlobularIso_inv {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : α.toGlobularIso.inv = α.inv := (rfl)
+
+@[simp]
+theorem GlobularIso.toIso_toGlobularIso {a b : D} {m n : Loose a b}
+    (α : GlobularIso m n) : α.toIso.toGlobularIso = α :=
+  CellIso.ext_hom (GlobularIso.toIso_hom α)
+
+@[simp]
+theorem _root_.CategoryTheory.Iso.toGlobularIso_toIso {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : α.toGlobularIso.toIso = α :=
+  Iso.ext (Iso.toGlobularIso_hom α)
+
+/-- Globular isomorphisms are exactly the isomorphisms in a globular hom-category. -/
+def GlobularIso.equivIso {a b : D} {m n : Loose a b} :
+    GlobularIso m n ≃ Iso (C := LooseHom a b) m n where
+  toFun := GlobularIso.toIso
+  invFun := Iso.toGlobularIso
+  left_inv := GlobularIso.toIso_toGlobularIso
+  right_inv := Iso.toGlobularIso_toIso
+
+@[simp]
+theorem GlobularIso.equivIso_apply {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
+    GlobularIso.equivIso α = α.toIso := (rfl)
+
+@[simp]
+theorem GlobularIso.equivIso_symm_apply {a b : D} {m n : LooseHom a b} (α : m ≅ n) :
+    GlobularIso.equivIso.symm α = α.toGlobularIso := (rfl)
+
 instance Globular.isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) [IsIsoCell α] :
     IsIso α :=
   (IsIsoCell.toGlobularIso α).toIso.isIso_hom
+
+/-- An invertible morphism of a globular hom-category is an invertible cell.
+This is explicit to avoid a typeclass cycle with `Globular.isIso`. -/
+theorem Globular.isIsoCell_of_isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) [IsIso α] :
+    IsIsoCell α :=
+  (asIso α).toGlobularIso.isIsoCell
+
+/-- The categorical and cellwise notions of invertibility agree on globular cells. -/
+@[simp]
+theorem Globular.isIsoCell_iff_isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
+    IsIsoCell α ↔ IsIso α :=
+  ⟨fun _ ↦ inferInstance, fun _ ↦ Globular.isIsoCell_of_isIso α⟩
 
 /-- The objects of a pseudo double category, with loose arrows as 1-morphisms and globular
 cells as 2-morphisms. The wrapper keeps the tight category structure on `D` separate. -/
