@@ -100,12 +100,14 @@ theorem IsSaturating.span_col_eq (h : IsSaturating S g u) :
   · intro hx
     -- `x = u (u⁻¹ x)` and `g x = (g u) (u⁻¹ x)`.
     refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
-    · simpa [mulVec_mulVec] using Matrix.mulVec_apply_mem h.val_mem hx i
-    · simpa [mulVec_mulVec, Matrix.mul_assoc] using Matrix.mulVec_apply_mem h.mul_val_mem hx i
+    · simpa [mulVec_mulVec] using Matrix.mulVec_apply_mem (s := S) h.val_mem hx i
+    · simpa [mulVec_mulVec, Matrix.mul_assoc] using
+        Matrix.mulVec_apply_mem (s := S) h.mul_val_mem hx i
   · rintro ⟨hx, hgx⟩ i
     -- `u⁻¹ x = l x + m (g x)`.
     rw [hlm, add_mulVec, ← mulVec_mulVec]
-    exact S.add_mem (Matrix.mulVec_apply_mem hl hx i) (Matrix.mulVec_apply_mem hm hgx i)
+    exact S.add_mem (Matrix.mulVec_apply_mem (s := S) hl hx i)
+      (Matrix.mulVec_apply_mem (s := S) hm hgx i)
 
 /-- **Uniqueness of saturating matrices.** Two saturating matrices `u`, `u'` of `g` differ by an
 element of `GL_n(S)`: `u' = u k`. -/
