@@ -597,15 +597,6 @@ theorem eq_zero_of_forall_setIntegral_mul_sin_two_mul_add_one_eq_zero
     (fun (k : ℕ) t => Real.sin ((2 * k + 1) * π * (t - a) / (2 * (b - a))))
     (fun _ hg hgF => ae_eq_zero_of_forall_setIntegral_mul_sin_two_mul_add_one_eq_zero hg hgF) f h
 
-/-- The gradient of `x ↦ g (x 0)` on the Euclidean line is `g' (x 0)` along the unit vector. -/
-private theorem gradient_comp_apply_zero (g : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
-    ∇ (fun y : EuclideanSpace ℝ (Fin 1) => g (y 0)) x = lineEquiv (deriv g (x 0)) := by
-  have h : (fun y : EuclideanSpace ℝ (Fin 1) => g (y 0)) = g ∘ lineEquiv.symm := by
-    funext y
-    simp [lineEquiv_symm_apply]
-  rw [h, gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.symm_symm,
-    gradient_eq_deriv', lineEquiv_symm_apply]
-
 /-- **Integration by parts against a mode.** Let `g` satisfy `g'' = -κ g` on the line and let
 `u ∈ H¹(a, b)` have value `x ↦ g (x 0)`. For a test function `φ` on the line, restricted to
 `(a, b)`, `∫ ∇u · ∇φ = g'(b) φ(b) - g'(a) φ(a) + κ ∫ u φ`. -/
@@ -641,7 +632,7 @@ private theorem inner_gradient_restrictL_ofTestFunctionₗ_eq (hab : a ≤ b) {g
       ← setIntegral_intervalDomain]
     refine integral_congr_ae ?_
     filter_upwards [hgrad, hgφ] with x h1 h2
-    rw [h1, h2, hφ, gradient_comp_apply_zero, gradient_comp_apply_zero, hderiv,
+    rw [h1, h2, hφ, gradient_comp_ofLp_zero, gradient_comp_ofLp_zero, hderiv,
       LinearIsometryEquiv.inner_map_map]
     simp [mul_comm]
   have hval_int : ⟪W1p.value u,
