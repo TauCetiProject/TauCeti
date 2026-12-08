@@ -233,7 +233,7 @@ theorem cotangentRel_smul_smul_iff {R : Type*} [Group R] [MulAction R N]
     ((Diffeomorph.constSmul I ∞ g).mdifferentiable (by simp) _)
     (by
       rw [Diffeomorph.coe_constSmul]
-      exact hfz.of_smul_point_of_apply_smul (n := ∞) (by simp) hf)
+      exact hfz.smul_point_of_apply_smul (n := ∞) (by simp) hf)
   have hright := cotangentRel_comp_iff I J J z (r • w) (f := f) hfz
     ((Diffeomorph.constSmul J ∞ r).mdifferentiable (by simp) _)
   rw [hcomp, hright] at hleft
