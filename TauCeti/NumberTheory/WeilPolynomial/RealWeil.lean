@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
-import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # The real Weil polynomial criterion
@@ -37,7 +36,7 @@ public section
 
 namespace TauCeti
 
-open Polynomial ComplexConjugate
+open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
 
