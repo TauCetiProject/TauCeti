@@ -83,7 +83,7 @@ theorem discriminantExponent_def (ρ : WreathGaloisSet K m n) :
 @[simp]
 theorem discriminantExponent_trivial : (trivial K m n).discriminantExponent = 0 := by
   let := (trivial K m n).mulAction
-  exact orbitDiscriminantExponent_of_trivial K fun σ x ↦ trivial_val_apply σ x
+  exact orbitDiscriminantExponent_of_trivial K fun σ x ↦ by simp
 
 /-- For `m = 1`, `Prod.fst` identifies the action with its base, so the discriminant exponent is
 that of the base. -/
@@ -93,7 +93,7 @@ theorem discriminantExponent_eq_base (ρ : WreathGaloisSet K 1 n) :
   let := ρ.base.mulAction
   rw [discriminantExponent_def, GaloisSet.discriminantExponent_def]
   exact orbitDiscriminantExponent_eq_of_equiv K (Equiv.prodUnique (Fin n) (Fin 1))
-    fun σ x ↦ fst_val_apply ρ σ x
+    fun σ x ↦ by simp
 
 /-- For `n = 1`, `Prod.snd` identifies the action with the action on the only fibre, so the
 discriminant exponent is that of `fiberEquiv ρ`. -/
@@ -147,8 +147,9 @@ variable (K) in
 field `K`, summed over the wreath Galois sets for `S_m ≀ S_n`, where `q` is the residue cardinality
 of `K` and `c` Wood's counting function. It uses Kedlaya's normalization
 ([Kedlaya 2007, Def. 2.2]), dividing by the order `|S_m ≀ S_n| = (m!)^n n!` of the group, which
-[Wood 2008] does not divide by. Since `c` is an Artin conductor only for `m = 2`, it agrees with
-Kedlaya's total mass of `(K, W(B_n))` for `m = 2` ([Kedlaya 2007, Lemma 8.4]). -/
+[Wood 2008] does not divide by. For `m = 2`, `c` is the Artin conductor of the signed permutation
+representation, so `W_{2,n}(K)` is Kedlaya's total mass of `(K, W(B_n))`
+([Kedlaya 2007, Lemma 8.4]). -/
 def wreathMass (m n : ℕ) [NeZero m] : ℝ≥0∞ :=
   ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ *
     ∑' ρ : WreathGaloisSet K m n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.conductor
