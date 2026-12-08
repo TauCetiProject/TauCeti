@@ -51,6 +51,7 @@ quotient of `J_F` by `U_F Fˣ` is its divisor class group.
   (`TauCeti.IdeleGroup.ker_divisorClassHom`).
 * `TauCeti.IdeleGroup.quotientUnitIdelesEquiv`: `J_F / U_F ≃* Div(F)`.
 * `TauCeti.IdeleGroup.quotientClassGroupEquiv`: `J_F / (U_F Fˣ) ≃* Cl(F)`.
+* `TauCeti.IdeleClassGroup`: the idele class group `C_F = J_F / Fˣ`.
 
 ## Main results
 
@@ -357,5 +358,16 @@ theorem quotientClassGroupEquiv_mk (hF : IsFunctionField k F) (x : IdeleGroup k 
   (rfl)
 
 end IdeleGroup
+
+variable {k F}
+
+/-- **The idele class group** `C_F = J_F / Fˣ` of a function field: ideles modulo principal
+ideles. -/
+abbrev IdeleClassGroup (hF : IsFunctionField k F) : Type _ :=
+  IdeleGroup k F ⧸ (IdeleGroup.unitEmbedding hF).range
+
+/-- The idele class group is commutative, so all of its subgroups are normal. -/
+instance (hF : IsFunctionField k F) : IsMulCommutative (IdeleClassGroup hF) :=
+  (QuotientGroup.mk'_surjective (IdeleGroup.unitEmbedding hF).range).isMulCommutative
 
 end TauCeti
