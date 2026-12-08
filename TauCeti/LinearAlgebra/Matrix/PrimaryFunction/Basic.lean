@@ -35,8 +35,8 @@ values below the index on the spectrum.
 
 The primary function is a polynomial in `A`, so it commutes with everything that commutes with
 `A`, and it is transported along algebra isomorphisms of matrix algebras, such as similarity and
-reindexing, and along transposition. Its spectrum is the image of the spectrum of `A` under
-`μ ↦ jet μ 0`.
+reindexing, and along transposition. Over an algebraically closed field of characteristic zero,
+its spectrum is the image of the spectrum of `A` under `μ ↦ jet μ 0`.
 
 ## Main definitions
 
@@ -46,14 +46,18 @@ reindexing, and along transposition. Its spectrum is the image of the spectrum o
 
 ## Main results
 
-* `TauCeti.exists_isHermiteInterpolant`: every jet has an interpolant.
+* `TauCeti.exists_isHermiteInterpolant`: over a field of characteristic zero, every jet has an
+  interpolant.
+* `TauCeti.commute_primaryFunction`, `TauCeti.primaryFunction_conj`,
+  `TauCeti.primaryFunction_transpose`: commutation, similarity and transposition.
+
+Over an algebraically closed field of characteristic zero:
+
 * `TauCeti.primaryFunction_eq_aeval`: every interpolant `r` gives `primaryFunction A jet = r(A)`,
   and `TauCeti.aeval_eq_primaryFunction_iff` is the converse.
 * `TauCeti.primaryFunction_eq_iff`: two jets give the same primary function exactly when they
   agree at every eigenvalue below the index.
-* `TauCeti.commute_primaryFunction`, `TauCeti.primaryFunction_conj`,
-  `TauCeti.primaryFunction_transpose`, `TauCeti.spectrum_primaryFunction`: commutation,
-  similarity, transposition and spectral mapping.
+* `TauCeti.spectrum_primaryFunction`: spectral mapping.
 
 ## References
 
