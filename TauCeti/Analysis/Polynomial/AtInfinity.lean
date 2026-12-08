@@ -308,8 +308,8 @@ theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
     have hzB : ‖A.eval z‖ ≤ B := by
       exact (norm_eval_le_l1Norm_mul A z).trans (by
         dsimp only [B]
-        gcongr
-        exact max_le_max le_rfl hz0)
+        exact mul_le_mul_of_nonneg_left
+          (pow_le_pow_left₀ (by positivity) (max_le_max le_rfl hz0) _) A.l1Norm_nonneg)
     calc ‖A.eval z‖ ≤ B := hzB
       _ ≤ max c B * (1 + ‖Q.eval z‖) := by
         nlinarith [le_max_right c B]
