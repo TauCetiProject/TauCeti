@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
-import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 

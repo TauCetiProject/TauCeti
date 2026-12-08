@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.LowRank
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.TensorProduct
 import TauCeti.FieldTheory.Finite.Nonsquare
-import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Henselian
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
