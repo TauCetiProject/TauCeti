@@ -105,6 +105,8 @@ theorem exists_isOpen_forall_isLocalDiffeomorphAt_smul_of_isotropy_eq_bot {x : M
     simpa using isLocalDiffeomorphAt_smul_extChartAt_symm (G := G) hx hW
   have h1 : IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, F)) I' ∞ (fun p : G × F ↦ p.1 • σ p.2)
       ((1 : G), (0 : F)) :=
+    -- The composite is `fun p ↦ p.1 • σ p.2` by definition: the coercions of `Diffeomorph.refl`
+    -- and `L.toDiffeomorph` unfold to `id` and `L`, and `σ` is a `set` abbreviation.
     IsLocalDiffeomorphAt.comp (hf := hT) (hg := hW1)
   obtain ⟨U, hUg, hU, h0U⟩ := eventually_nhds_iff.1 h1.eventually_forall_smul_slice
   refine ⟨σ, U, hU, ⟨((1 : G), (0 : F)), ⟨mem_univ _, h0U⟩, ?_⟩, hUg⟩
@@ -134,16 +136,19 @@ theorem exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot [SecondCountable
   refine ⟨S, hS, V, fun q ↦ σ q.1 q.2, ?_, fun y ↦ ?_⟩
   · -- On the copy of `G × U z`, the slice map is the slice map of `z`.
     rintro ⟨g, ⟨z, u⟩⟩
+    have hG := (Diffeomorph.refl I G ∞).isLocalDiffeomorph g
     have hs : IsLocalDiffeomorph 𝓘(ℝ, F) 𝓘(ℝ, F) ∞ (Sigma.mk (β := fun z : S ↦ V z) z) :=
       isLocalDiffeomorph_sigmaMk z
     have hj : IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
         (Prod.map id (Sigma.mk (β := fun z : S ↦ V z) z)) (g, u) :=
-      ((Diffeomorph.refl I G ∞).isLocalDiffeomorph g).prodMap (hs u)
+      hG.prodMap (hs u)
     have hcomp : IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, F)) I' ∞
         ((fun p : G × (Σ z : S, V z) ↦ p.1 • σ p.2.1 p.2.2) ∘
           Prod.map id (Sigma.mk (β := fun z : S ↦ V z) z)) (g, u) :=
-      IsLocalDiffeomorphAt.comp (hf := ((Diffeomorph.refl I G ∞).isLocalDiffeomorph g).prodMap
-        (isLocalDiffeomorph_subtype_val u)) (hg := hloc z u u.property g)
+      -- Both sides send `(g, u)` to `g • σ z u` by definition: the coercion of `Diffeomorph.refl`
+      -- unfolds to `id`, and the `Sigma` and `Subtype` projections reduce on constructors.
+      IsLocalDiffeomorphAt.comp (hf := hG.prodMap (isLocalDiffeomorph_subtype_val u))
+        (hg := hloc z u u.property g)
     exact hcomp.of_comp_right hj
   · have hy : y ∈ ⋃ x ∈ S, (fun p : G × F ↦ p.1 • σ x p.2) '' (univ ×ˢ U x) := by
       rw [hSU]

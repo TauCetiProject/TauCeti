@@ -313,6 +313,8 @@ theorem isLocalDiffeomorph_target_of_contMDiff_target
       right_inv a := by cases a; simp
       contMDiff_toFun := hι
       contMDiff_invFun := hι }
+  -- `Quiver.Total.left ∘ ⇑ι` is `Quiver.Total.right` by definition, since the coercion of `ι`
+  -- unfolds to its `toFun`, which swaps the endpoints.
   exact fun a ↦ IsLocalDiffeomorphAt.comp (hf := ι.isLocalDiffeomorph a)
     (hg := hs.isLocalDiffeomorph_chartedSpaceComap (ι a))
 
