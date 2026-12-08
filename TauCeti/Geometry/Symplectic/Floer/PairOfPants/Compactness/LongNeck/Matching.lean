@@ -118,16 +118,6 @@ private theorem neckReading (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames 
     fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_cappedComparison_neck h₀
       hJp hH hHs hR hz (hu.mdifferentiableAt (by norm_num)) (hfl _)⟩
 
-/-- If no energy is lost on the windows `(aₖ + ρ, bₖ - ρ) × T` for large `ρ`, then none is lost on
-the smaller windows `(a'ₖ + ρ, b'ₖ - ρ) × T` with `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. -/
-private theorem exists_eventually_lintegral_Ioo_prod_lt_of_le {ι : Type*} {l : Filter ι}
-    {f : ι → ℝ × ℝ → ℝ≥0∞} {T : Set ℝ} {a b a' b' : ι → ℝ} {C : ℝ} (ha : ∀ k, a k ≤ a' k + C)
-    (hb : ∀ k, b' k ≤ b k + C)
-    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a k + ρ) (b k - ρ) ×ˢ T, f k z < ENNReal.ofReal δ) :
-    ∀ δ > 0, ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a' k + ρ) (b' k - ρ) ×ˢ T, f k z < ENNReal.ofReal δ :=
-  fun δ hδ ↦ (hE δ hδ).elim fun ρ hρ ↦ ⟨ρ + C, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith [ha k]) (by linarith [hb k])) subset_rfl)).trans_lt hk⟩
-
 /-! ### Matching across the necks -/
 
 /-- **Two levels along a neck of the comparison family meet.** Let `ω` be a nondegenerate two-form
@@ -269,7 +259,7 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck hω h₀ hJ
     q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl (a := fun _ ↦ 2) (fun _ ↦ le_rfl) hb
     (tendsto_atTop_add_const_right atTop (-2) hbt)
-    (exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := b) (C := 0)
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := b) (C := 0)
       (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
     (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2)))
     ((tendsto_atTop_add_const_right atTop 2 tendsto_id).eventually hv) hg (x := x)
@@ -326,7 +316,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_p
   have hlev := tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_neck hω h₀ hJ
     q hJp hJs hH hHs hHqs he he_inj hde hnd hu hfl ha (b := fun k ↦ R k + 1) (fun _ ↦ le_rfl)
     (by simpa only [add_sub_right_comm] using tendsto_atTop_add_const_right atTop 1 haR)
-    (exists_eventually_lintegral_Ioo_prod_lt_of_le (C := 1) (fun _ ↦ by linarith)
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (C := 1) (fun _ ↦ by linarith)
       (fun _ ↦ le_rfl) hE)
     hg (g' := fun z ↦ w (z.1 + -2, z.2))
     (((tendsto_atBot_add_const_right atBot (-2) tendsto_id).eventually hw).mono
@@ -391,7 +381,7 @@ theorem tendstoUniformlyOn_positiveEndChart_iff_tendstoUniformlyOn_atBot_cappedC
     (tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_plane hω h₀ hJ q hJp
       hJs hH hHs hHqs he he_inj hde hnd hu hfl (a := fun _ ↦ 2) (fun _ ↦ le_rfl)
       (tendsto_atTop_add_const_right atTop (-2) hR)
-      (exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+      (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
         (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) (by simpa only [zero_add] using hE))
       (g := fun z ↦ v (positiveEndChart q (z.1 + 2, z.2)))
       ((tendsto_atTop_add_const_right atTop 2 tendsto_id).eventually hv) hw)

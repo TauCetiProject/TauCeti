@@ -53,6 +53,8 @@ to the readings `uₖ ∘ φ'_q` beyond the height `max T₀ 2`, where they solv
 end (`TauCeti.SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`).
 The cylindrical data of the end satisfy the hypotheses of these matching conditions
 (`contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian`).
+A no-energy-loss hypothesis on windows `(aₖ + ρ, bₖ - ρ) × T` passes to smaller windows
+(`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`).
 
 ## References
 
@@ -69,6 +71,22 @@ public section
 
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped ENNReal Manifold
+
+namespace TauCeti
+
+/-! ### Shrinking the windows of no energy loss -/
+
+/-- If no energy is lost on the windows `(aₖ + ρ, bₖ - ρ) × T` for large `ρ`, then none is lost on
+the smaller windows `(a'ₖ + ρ, b'ₖ - ρ) × T` with `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. -/
+theorem forall_exists_eventually_lintegral_Ioo_prod_lt_of_le {ι : Type*} {l : Filter ι}
+    {f : ι → ℝ × ℝ → ℝ≥0∞} {T : Set ℝ} {a b a' b' : ι → ℝ} {C : ℝ} (ha : ∀ k, a k ≤ a' k + C)
+    (hb : ∀ k, b' k ≤ b k + C)
+    (hE : ∀ δ > 0, ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a k + ρ) (b k - ρ) ×ˢ T, f k z < ENNReal.ofReal δ) :
+    ∀ δ > 0, ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (a' k + ρ) (b' k - ρ) ×ˢ T, f k z < ENNReal.ofReal δ :=
+  fun δ hδ ↦ (hE δ hδ).elim fun ρ hρ ↦ ⟨ρ + C, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
+    (Ioo_subset_Ioo (by linarith [ha k]) (by linarith [hb k])) subset_rfl)).trans_lt hk⟩
+
+end TauCeti
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -192,14 +210,14 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart (hω : �
     hc hJc hiso (u := fun k ↦ u k ∘ positiveEndChart q) (σ := fun _ ↦ T₁) (σ' := R)
     (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hT₁0.trans_lt hs.1) subset_rfl))
     (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1.le)
-    (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
+    (tendsto_atTop_add_const_right atTop (-T₁) hR)
+    -- No energy is lost on the neck past the height `T₁`.
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+      (fun _ ↦ by simpa only [add_zero] using hT₁0) (fun _ ↦ by norm_num)
+      (by simpa only [zero_add] using hE))
     (g := fun z ↦ v (positiveEndChart q (z.1 + T₁, z.2)))
     ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg
     (hvx.comp_tendsto (tendsto_atTop_add_const_right atTop T₁ tendsto_id))
-  -- No energy is lost on the neck past the height `T₁`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
 
 /-- **The limit along an end of the pair of pants ends at the start of the first level.** Under the
 hypotheses of `tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart`, if the loops of
@@ -252,12 +270,12 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
       hc hJc hiso (u := fun k ↦ u k ∘ positiveEndChart q) (σ := fun _ ↦ T₁) (σ' := R)
       (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hT₁0.trans_lt hs.1) subset_rfl))
       (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1.le)
-      (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
+      (tendsto_atTop_add_const_right atTop (-T₁) hR)
+      (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+        (fun _ ↦ by simpa only [add_zero] using hT₁0) (fun _ ↦ by norm_num)
+        (by simpa only [zero_add] using hE))
       (g := fun z ↦ v (positiveEndChart q (z.1 + T₁, z.2)))
       ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg hgx
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
   exact (tendstoUniformlyOn_comp_add_const_atTop_iff T₁).1 hlev
 
 /-! ### The end orbit of the solutions -/
