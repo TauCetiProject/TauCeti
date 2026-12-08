@@ -16,8 +16,8 @@ sequences under eventual multiplicative step growth, with the comparison of two 
 sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
 below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞`
 of a power series whose coefficients are nonnegative from some index `m` onward and whose
-coefficient at `m` is positive, and with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along
-Euclidean division `n / m`.
+coefficient at `m` is positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along
+Euclidean division `n / m`, and with series dominated by a geometric sequence `b / x ^ e`.
 
 ## Main results
 
@@ -37,6 +37,10 @@ Euclidean division `n / m`.
   `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
   `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
+* `TauCeti.summable_of_le_div_pow`: a nonnegative series with terms at most `b / x ^ e`, where
+  `1 < x`, is summable.
+* `TauCeti.tsum_nat_add_le_of_le_div_pow`: if moreover `2 ≤ x`, its tail from `n` is at most
+  `2 b / x ^ n`.
 -/
 
 public section
@@ -176,5 +180,26 @@ theorem tendsto_inv_smul_natDiv {M : Type*} [Zero M] [MulActionWithZero ℝ M]
   rw [smul_smul]
   congr 1
   field_simp
+
+/-- A nonnegative series whose terms are at most `b / x ^ e`, where `x > 1`, is summable. -/
+theorem summable_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ} (ht : ∀ e, 0 ≤ t e)
+    (htb : ∀ e, t e ≤ b / x ^ e) : Summable t :=
+  ((summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hx)).mul_left
+    b).of_nonneg_of_le ht fun e ↦ by simpa [div_eq_mul_inv] using htb e
+
+/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x ≥ 2`, then its tail
+from `n` adds up to at most `2 b / x ^ n`. -/
+theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 2 ≤ x) {t : ℕ → ℝ}
+    (ht : ∀ e, 0 ≤ t e) (htb : ∀ e, t e ≤ b / x ^ e) (n : ℕ) :
+    ∑' e, t (e + n) ≤ 2 * b / x ^ n := by
+  have hb : 0 ≤ b := by simpa using (ht 0).trans (htb 0)
+  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * (1 / 2) ^ e := calc
+    t (e + n) ≤ b / x ^ (e + n) := htb _
+    _ ≤ b / (2 ^ e * x ^ n) := by grw [pow_add, ← pow_le_pow_left₀ zero_le_two hx e]
+    _ = b / x ^ n * (1 / 2) ^ e := by rw [one_div_pow, mul_one_div, div_div, mul_comm (x ^ n)]
+  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * (1 / 2) ^ e :=
+        ((summable_nat_add_iff n).2 (summable_of_le_div_pow (by linarith) ht htb)).tsum_le_tsum
+          h_geom ((summable_geometric_two).mul_left _)
+    _ = 2 * b / x ^ n := by rw [tsum_mul_left, tsum_geometric_two]; ring
 
 end TauCeti
