@@ -36,6 +36,9 @@ faces splits as in the Leibniz rule for cup products (`Fin.sum_neg_one_pow_zsmul
 Summing a tuple on `Fin (k + 1)` with one index left out, over all choices of the omitted
 index, counts every entry `k` times (`Fin.sum_sum_succAbove`, multiplicatively
 `Fin.prod_prod_succAbove`).
+A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
+numbers is a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`
+(`Fin.prod_prod_Ioi_eq_prod_range_prod_Ico`, additively `Fin.sum_sum_Ioi_eq_sum_range_sum_Ico`).
 The sum `∑ₗ D l ∏_{l' ≠ l} A l'`, which replaces one entry of a product at a time, splits off its
 first index (`Fin.sum_mul_prod_erase_succ`).
 The equivalence omitting the last index also reindexes sums by the preceding indices, and a
@@ -114,6 +117,19 @@ theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M)
     (∏ i, ∏ j ∈ Finset.Ioi i, a i * a j) = (∏ i, a i) ^ (n - 1) := by
   rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
   simp [Finset.card_compl, ← Finset.prod_pow]
+
+/-- A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
+numbers, as a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/
+@[to_additive /-- A sum over the increasing pairs `i < j` of `Fin n` of a function of the
+underlying natural numbers, as a sum over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/]
+theorem prod_prod_Ioi_eq_prod_range_prod_Ico {M : Type*} [CommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → M) :
+    ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, f i j =
+      ∏ i ∈ Finset.range n, ∏ j ∈ Finset.Ico (i + 1) n, f i j := by
+  rw [← Fin.prod_univ_eq_prod_range (fun i => ∏ j ∈ Finset.Ico (i + 1) n, f i j)]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [Finset.Ico_add_one_left_eq_Ioo, ← Fin.map_valEmbedding_Ioi, Finset.prod_map]
+  simp only [Fin.valEmbedding_apply]
 
 /-- Reindex the product omitting an index by the order-preserving map `Fin.succAbove`. -/
 @[to_additive /-- Reindex the sum omitting an index by the order-preserving map
