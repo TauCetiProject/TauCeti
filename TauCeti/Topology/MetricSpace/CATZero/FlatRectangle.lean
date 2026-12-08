@@ -19,13 +19,10 @@ relation, `d(x, v)² = d(y, u)² = δ² + h²`. Then the two segments span a fla
 Under these hypotheses Reshetnyak's quadruple inequality
 `TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le` is an equality for `(x, u, v, y)`. In a CAT(0)
 space such an equality passes to the quadrilateral `(x, γ a, η c, y)` for all `a, c ∈ [0, 1]`;
-this holds without the rectangle hypotheses and is stated separately.
+the proof uses this step for the rectangle.
 
 ## Main statements
 
-* `TauCeti.IsGeodesicSegment.dist_sq_add_dist_sq_eq_of_dist_sq_add_dist_sq_eq`: if Reshetnyak's
-  inequality is an equality for `(x, u, v, y)`, then it is an equality for `(x, γ a, η c, y)` for
-  all `a, c ∈ [0, 1]`.
 * `TauCeti.IsGeodesicSegment.dist_sq_eq_of_isCATZeroSpace`: the flat rectangle theorem,
   `d(γ s, η t)² = d(x, y)² + (s - t)² d(x, u)²` for `s, t ∈ [0, 1]`.
 
@@ -48,7 +45,7 @@ segment from `x` to `u` and `η` one from `y` to `v` in a CAT(0) space. If Reshe
 is an equality for `(x, u, v, y)`, that is
 `d(x, v)² + d(y, u)² = d(x, y)² + d(u, v)² + 2 d(x, u) d(y, v)`, then for `a, c ∈ [0, 1]`,
 `d(x, η c)² + d(γ a, y)² = d(x, y)² + d(γ a, η c)² + 2 a c d(x, u) d(y, v)`. -/
-theorem IsGeodesicSegment.dist_sq_add_dist_sq_eq_of_dist_sq_add_dist_sq_eq
+private theorem IsGeodesicSegment.dist_sq_add_dist_sq_eq_of_dist_sq_add_dist_sq_eq
     (hγ : IsGeodesicSegment γ x u) (hη : IsGeodesicSegment η y v)
     (h : dist x v ^ 2 + dist y u ^ 2 = dist x y ^ 2 + dist u v ^ 2 + 2 * dist x u * dist y v)
     {a c : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hc : c ∈ Icc (0 : ℝ) 1) :
