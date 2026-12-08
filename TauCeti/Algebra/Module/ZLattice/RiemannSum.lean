@@ -10,7 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.Module.ZLattice.GaugeBasis
 import TauCeti.MeasureTheory.Integral.Average.Lipschitz
-import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup.Translate
+import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
 # Riemann sums over a translated lattice
@@ -33,9 +33,9 @@ radius `h` about its sample, but the sample need not lie in the cell, since `F` 
 of `f`; if either of them meets the support, the sample lies in the closed `h`-thickening of the
 support. So the error is counted by the points of `t + L` in that thickening. Apart from this
 count, the bound sees `L` only through the radius `h`. The count is finite because a translate
-of a discrete subgroup meets a bounded set in finitely many points
-(`Submodule.finite_setOf_add_mem`), and the bound for one cell is
-`LipschitzWith.abs_sub_setAverage_le`.
+of a discrete subgroup meets a bounded set in finitely many points: translating by `-t` turns
+them into the points of `L` in a bounded set (`AddSubgroup.finite_inter`). The bound for one cell
+is `LipschitzWith.abs_sub_setAverage_le`.
 
 A fundamental domain of small radius exists as soon as `L` contains `n = dim E` linearly
 independent vectors of norm at most `s`: by Cassels' lemma `ZLattice.exists_basis_gauge_le`,
@@ -123,7 +123,11 @@ theorem abs_tsum_sub_integral_div_covolume_le (L : Submodule ℤ E) [DiscreteTop
   set S := {ℓ : L | t + (ℓ : E) ∈ C}
   have hC : IsBounded C := (hfs.isCompact.isBounded.subset (subset_tsupport f)).cthickening
   -- Only finitely many points of `t + L` lie near the support of `f`.
-  have hS : S.Finite := L.finite_setOf_add_mem hC t
+  -- Translating by `-t` maps them into the points of `L` in the bounded set `-t + C`; the
+  -- discrete topology of `L` is that of `L.toAddSubgroup`, whose carrier type is `↥L`.
+  have hS : S.Finite :=
+    ((L.toAddSubgroup.finite_inter (hC.vadd (-t))).preimage Subtype.val_injective.injOn).subset
+      fun ℓ hℓ ↦ ⟨⟨t + ℓ, hℓ, by simp⟩, ℓ.property⟩
   -- The action of `L` on `E` is that of the additive subgroup `L.toAddSubgroup`.
   have : MeasurableConstVAdd L E := (inferInstance : MeasurableConstVAdd L.toAddSubgroup E)
   have : VAddInvariantMeasure L E μ := (inferInstance : VAddInvariantMeasure L.toAddSubgroup E μ)
