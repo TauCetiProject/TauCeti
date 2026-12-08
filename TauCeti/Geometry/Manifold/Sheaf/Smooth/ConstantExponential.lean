@@ -96,9 +96,10 @@ def constToSmooth :
 
 variable {IM I M A} in
 /-- The component of `constToSmooth` over `U` sends `a` to the constant function `a` on `U`. -/
+@[simp]
 theorem constToSmooth_app_apply (U : (Opens (TopCat.of M))ᵒᵖ) (a : A) (x : U.unop) :
-    @DFunLike.coe (C^∞⟮IM, U.unop; I, A⟯) U.unop (fun _ ↦ A) _
-        ((constToSmooth IM I M A).app U a) x = a :=
+    @DFunLike.coe (no_index C^∞⟮IM, U.unop; I, A⟯) (no_index ↥U.unop) (fun _ ↦ A) _
+        (no_index ((constToSmooth IM I M A).app U a)) x = a :=
   (rfl)
 
 /-- The inclusion of the constant sheaf with value `A` into the sheaf of smooth `A`-valued
@@ -141,13 +142,9 @@ theorem constantSheaf_map_comp_ofConstantSheaf (φ : A →+ A') (hφ : ContMDiff
       ofConstantSheaf IM I M A ≫ smoothSheafAddCommGroup.compLeft IM I I' M A A' φ hφ := by
   ext1
   refine sheafify_hom_ext _ _ _ (smoothSheafAddCommGroup IM I' M A').property ?_
-  -- `constantSheaf` is the constant presheaf functor followed by sheafification.
-  have h : ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).map
-      (AddCommGrpCat.ofHom φ)).hom =
-        sheafifyMap _ ((Functor.const _).map (AddCommGrpCat.ofHom φ)) := rfl
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom, h,
-    ← toSheafify_naturality_assoc,
-    toSheafify_comp_ofConstantSheaf_hom, toSheafify_comp_ofConstantSheaf_hom_assoc]
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    toSheafify_comp_constantSheaf_map_hom_assoc, toSheafify_comp_ofConstantSheaf_hom,
+    toSheafify_comp_ofConstantSheaf_hom_assoc]
   -- Both sides send `a` to the constant function `φ a`.
   ext
   rfl
@@ -169,12 +166,8 @@ theorem constantSheafIsoLocallyConstant_hom_comp_ofLocallyConstant :
           (AddCommGrpCat.ofHom (zmultiplesHom ℝ p)) ≫ ofConstantSheaf IM 𝓘(ℝ) M ℝ := by
   ext1
   refine sheafify_hom_ext _ _ _ (smoothSheafAddCommGroup IM 𝓘(ℝ) M ℝ).property ?_
-  -- `constantSheaf` is the constant presheaf functor followed by sheafification.
-  have h : ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).map
-      (AddCommGrpCat.ofHom (zmultiplesHom ℝ p))).hom =
-        sheafifyMap _ ((Functor.const _).map (AddCommGrpCat.ofHom (zmultiplesHom ℝ p))) := rfl
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom, h,
-    ← toSheafify_naturality_assoc, toSheafify_comp_ofConstantSheaf_hom,
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    toSheafify_comp_constantSheaf_map_hom_assoc, toSheafify_comp_ofConstantSheaf_hom,
     TopCat.constantSheafIsoLocallyConstant_hom,
     TopCat.toSheafify_comp_constantSheafToLocallyConstant_hom_assoc]
   ext U : 2
@@ -197,11 +190,7 @@ def constantAddCircleToExponential :
   τ₃ := ofConstantSheaf IM 𝓘(ℝ) M (AddCircle p)
   comm₁₂ := constantSheafIsoLocallyConstant_hom_comp_ofLocallyConstant IM M p
   comm₂₃ := by
-    have h : coeAddCircle IM M p = smoothSheafAddCommGroup.compLeft IM 𝓘(ℝ) 𝓘(ℝ) M ℝ
-        (AddCircle p) (QuotientAddGroup.mk' _) (AddCircle.contMDiff_coe p ∞) := by
-      ext U : 3
-      exact AddCommGrpCat.ext fun f ↦ ContMDiffMap.ext fun x ↦ coeAddCircle_app_apply f x
-    simp only [exponentialShortComplex_g, h]
+    simp only [exponentialShortComplex_g, coeAddCircle_eq_compLeft]
     exact (constantSheaf_map_comp_ofConstantSheaf IM 𝓘(ℝ) M 𝓘(ℝ) _ _).symm
 
 /-- **The connecting maps of the constant and smooth exponential sequences agree.** For every
