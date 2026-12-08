@@ -46,7 +46,7 @@ diffeomorphisms, pushes such weights forward to their fibre sums
 
 The weighted integral commutes with constant multiples (`TauCeti.Quiver.weightedIntegral_smul`)
 and is additive on continuous forms with coarse-compact support
-(`TauCeti.Quiver.weightedIntegral_add`).
+(`TauCeti.Quiver.weightedIntegral_add`, `TauCeti.Quiver.weightedIntegral_sub`).
 
 ## Main definitions
 
@@ -189,6 +189,19 @@ theorem weightedIntegral_smul (o : Manifold.Orientation I C (Fin k)) (r : ℝ)
     exact congrArg _ (funext fun x ↦ smul_comm (h.choose x) r (ω x))
   · rw [mul_zero]
 
+omit [FiniteDimensional ℝ E'] [IsManifold I 1 C] [T2Space C] [T2Space (Quiver.Total C)] in
+/-- The weighted integral of the zero form is zero. -/
+@[simp]
+theorem weightedIntegral_zero (o : Manifold.Orientation I C (Fin k)) :
+    weightedIntegral o (0 : RoughForm I C ℝ k) = 0 := by
+  simpa using weightedIntegral_smul o 0 (0 : RoughForm I C ℝ k)
+
+omit [FiniteDimensional ℝ E'] [IsManifold I 1 C] [T2Space C] [T2Space (Quiver.Total C)] in
+/-- The weighted integral commutes with negation. -/
+theorem weightedIntegral_neg (o : Manifold.Orientation I C (Fin k)) (ω : RoughForm I C ℝ k) :
+    weightedIntegral o (-ω) = -weightedIntegral o ω := by
+  rw [← neg_one_smul ℝ ω, weightedIntegral_smul, neg_one_mul]
+
 omit [T2Space C] [T2Space (Quiver.Total C)] in
 /-- The weighted integral is additive on continuous top forms with coarse-compact support, for a
 groupoid whose target map is continuous. -/
@@ -210,5 +223,22 @@ theorem weightedIntegral_add (ht : Continuous (Quiver.Total.right : Quiver.Total
       ((hη.fun_smul hcont).integrableTopForm (hc.isCompact_tsupport_smul ht hL hηL) b)]
     exact congrArg _ (funext fun x ↦ smul_add _ _ _)
   · rw [add_zero]
+
+omit [T2Space C] [T2Space (Quiver.Total C)] in
+/-- The weighted integral is subtractive on continuous top forms with coarse-compact support, for
+a groupoid whose target map is continuous. -/
+theorem weightedIntegral_sub (ht : Continuous (Quiver.Total.right : Quiver.Total C → C))
+    (o : Manifold.Orientation I C (Fin k)) {ω η : RoughForm I C ℝ k} (hω : IsSmoothForm I 0 ω)
+    (hη : IsSmoothForm I 0 η) {K L : Set C} (hK : IsCompact K) (hL : IsCompact L)
+    (hωK : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ω ⊆
+      Quiver.Total.right '' (Quiver.Total.left ⁻¹' K))
+    (hηL : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) η ⊆
+      Quiver.Total.right '' (Quiver.Total.left ⁻¹' L)) :
+    weightedIntegral o (ω - η) = weightedIntegral o ω - weightedIntegral o η := by
+  have hηL' : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (-η) ⊆
+      Quiver.Total.right '' (Quiver.Total.left ⁻¹' L) := by
+    exact (tsupport_neg (α := E [⋀^Fin k]→L[ℝ] ℝ) η).trans_subset hηL
+  rw [sub_eq_add_neg, weightedIntegral_add ht o hω hη.neg hK hL hωK hηL', weightedIntegral_neg,
+    ← sub_eq_add_neg]
 
 end TauCeti.Quiver
