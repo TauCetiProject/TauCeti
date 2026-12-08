@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.ParametricSection
 public import TauCeti.Analysis.ODE.TrajectoryOperator.VectorFieldVariation
-import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Local parametric transversality of trajectories of a fixed-base lift
@@ -46,9 +45,6 @@ asserted here.
 
 ## Main results
 
-* `TauCeti.comp_add_sum_smul_eq_comp`: vertical perturbations of a lift lift the same base field.
-* `TauCeti.exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp`: finitely many
-  vertical fields, localized near a once-visited point, make the universal linearization onto.
 * `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_of_comp_eq_comp`:
   local parametric transversality of the trajectories of a lift under vertical variations.
 
@@ -67,63 +63,10 @@ open Filter Function MeasureTheory Set TopologicalSpace
 open scoped ContDiff ENNReal Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] {γ : ℝ → E}
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+  {γ : ℝ → E}
 
 namespace TauCeti
-
-/-! ### Vertical perturbations keep the base field -/
-
-/-- **Vertical perturbations of a lift lift the same base field.** If `π ∘ W = b ∘ π` and the
-fields `Yᵢ` take values in `ker π`, then every perturbation `W + ∑ lᵢ Yᵢ` also satisfies
-`π ∘ (W + ∑ lᵢ Yᵢ) = b ∘ π`. -/
-theorem comp_add_sum_smul_eq_comp {ι : Type*} [Fintype ι] {π : E →L[ℝ] F} {W : E → E}
-    {b : F → F} (hlift : π ∘ W = b ∘ π) {Y : ι → E → E} (hY : ∀ i x, Y i x ∈ π.ker)
-    (l : ι → ℝ) : (π ∘ fun x ↦ W x + ∑ i, l i • Y i x) = b ∘ π := by
-  funext x
-  have hW : π (W x) = b (π x) := congrFun hlift x
-  have hY₀ (i : ι) : π (Y i x) = 0 := hY i x
-  simp [hW, hY₀]
-
-/-! ### Finitely many vertical variations -/
-
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
-
-/-- **Finitely many vertical fields make the linearization of a lift onto.** Let `π : E → F` be
-onto and let the `C¹` vector field `W` on `E` lift the `C¹` vector field `b` on `F`, that is
-`π ∘ W = b ∘ π`. Along a continuous path `γ` passing through `γ s₀` only once, suppose that
-`D_γ ξ = ξ' - DW(γ) ξ` has closed range of finite codimension and that the base operator
-`η ↦ η' - Db(π γ) η` is onto. Then for every neighbourhood `U` of `γ s₀` there are finitely many
-smooth compactly supported fields `Yᵢ` supported in `U` with values in `ker π` such that the range
-of `D_γ` and the classes `gᵢ` of the paths `Yᵢ(γ)` together span `L²(ℝ, E)`. -/
-theorem exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp
-    {π : E →L[ℝ] F} (hπ : Surjective π) {W : E → E} {b : F → F} (hW : ContDiff ℝ 1 W)
-    (hb : ContDiff ℝ 1 b) (hlift : π ∘ W = b ∘ π)
-    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ -fderiv ℝ W (γ s))
-    (hclosed : IsClosed ((WeakDerivStep.trajectoryOperator (p := 2) AL).range :
-      Set (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))))
-    (hcoker : (WeakDerivStep.trajectoryOperator (p := 2) AL).range.CoFG)
-    {BL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
-    (hBL : BL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ -fderiv ℝ b (π (γ s)))
-    (hsurj : Surjective (WeakDerivStep.trajectoryOperator (p := 2) BL))
-    (hγ : Continuous γ) {s₀ : ℝ} (hvisit : comap γ (𝓝 (γ s₀)) ≤ 𝓝 s₀) {U : Set E}
-    (hU : U ∈ 𝓝 (γ s₀)) :
-    ∃ (N : ℕ) (Y : Fin N → E → E) (g : Fin N → Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))),
-      (∀ i, ContDiff ℝ ∞ (Y i) ∧ HasCompactSupport (Y i) ∧ tsupport (Y i) ⊆ U ∧
-        (∀ x, Y i x ∈ π.ker) ∧
-        g i =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ Y i (γ s)) ∧
-      (WeakDerivStep.trajectoryOperator (p := 2) AL).range ⊔ Submodule.span ℝ (range g) = ⊤ := by
-  classical
-  have := hcoker
-  obtain ⟨t, htG, ht⟩ := Submodule.exists_finset_subset_sup_span_eq_top
-    (range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top_of_comp_eq_comp hπ hW hb
-      hlift hAL hclosed hcoker hBL hsurj hγ hvisit hU)
-  -- Each chosen class is the path of a vertical field, by the definition of the variations.
-  choose! Y hY using fun g (hg : g ∈ t) ↦ mem_vectorFieldVariations.1 (htG hg)
-  refine ⟨t.card, fun j ↦ Y (t.equivFin.symm j), fun j ↦ t.equivFin.symm j,
-    fun j ↦ hY _ (t.equivFin.symm j).property, ?_⟩
-  convert ht using 3
-  exact (t.equivFin.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe
 
 /-! ### Local parametric transversality -/
 
@@ -171,14 +114,15 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_of_c
   -- Finitely many vertical fields span the cokernel of `D_γ`.
   obtain ⟨N, Y, g, hY, hspan⟩ := exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp
     hπ hW₁ hb hlift hAL hFred.isClosed_range hFred.finite_coker hBL hsurj hγW.continuous hvisit hU
+  choose hYs hYc hYU hYker hYg using hY
   have hYγ (i : Fin N) : MemLp (fun s ↦ Y i (γ s)) 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
-    (Lp.memLp (g i)).ae_eq (hY i).2.2.2.2
+    (Lp.memLp (g i)).ae_eq (hYg i)
   have hg : (fun i ↦ (hYγ i).toLp _) = g :=
-    funext fun i ↦ Lp.ext (((hYγ i).coeFn_toLp).trans (hY i).2.2.2.2.symm)
+    funext fun i ↦ Lp.ext (((hYγ i).coeFn_toLp).trans (hYg i).symm)
   obtain ⟨Q, hQ, B, hB, hQB⟩ :=
     WeakDerivStep.exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator (p := 2)
       hγW.continuous hbdd ENNReal.ofNat_ne_top hγW hYγ hW
-      (fun i ↦ (hY i).1.of_le (WithTop.coe_le_coe.2 le_top)) hAL hFred (by rwa [hg]) hindex
-  exact ⟨N, Y, fun i ↦ ⟨(hY i).1, (hY i).2.1, (hY i).2.2.1, (hY i).2.2.2.1⟩, Q, hQ, B, hB, hQB⟩
+      (fun i ↦ (hYs i).of_le (WithTop.coe_le_coe.2 le_top)) hAL hFred (by rwa [hg]) hindex
+  exact ⟨N, Y, fun i ↦ ⟨hYs i, hYc i, hYU i, hYker i⟩, Q, hQ, B, hB, hQB⟩
 
 end TauCeti
