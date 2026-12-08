@@ -130,7 +130,7 @@ omit [FiniteDimensional ℝ E] [TopologicalSpace G] [I.Boundaryless] [LieGroup I
 `M₁` and `M₂`, equivariant on an invariant open set `W` of both sources, along which `Ψ^* σ₂` and
 `Φ₁^* σ₁` agree. Then `Ψ ∘ Φ₁⁻¹`, restricted to `Φ₁(W)`, is an equivariant partial diffeomorphism
 pulling `σ₂` back to `σ₁`, whose differential at `Φ₁ y` is `dΨ_y ∘ (dΦ₁_y)⁻¹`. -/
-private theorem exists_partialDiffeomorph_symm_trans {σ₁ : SmoothTwoForm I₁ M₁}
+theorem exists_partialDiffeomorph_symm_trans {σ₁ : SmoothTwoForm I₁ M₁}
     {σ₂ : SmoothTwoForm I₂ M₂} (Φ₁ : PartialDiffeomorph J I₁ Y M₁ ∞)
     (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞) {W : Set Y} (hW : IsOpen W)
     (hW₁ : W ⊆ Φ₁.source) (hWΨ : W ⊆ Ψ.source)
