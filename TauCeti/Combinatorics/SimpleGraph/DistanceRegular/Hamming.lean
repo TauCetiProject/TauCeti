@@ -129,8 +129,11 @@ theorem exists_equiv_hammingDist_eq {x y x' y' : ι → α}
   -- Relabel the coordinates by `Fin n` and use an automorphism of the Hamming graph.
   let e : (ι → α) ≃ (Fin (Fintype.card ι) → α) :=
     (Fintype.equivFin ι).arrowCongr (Equiv.refl α)
-  have he (u v : ι → α) : hammingDist (e u) (e v) = hammingDist u v :=
-    Equiv.hammingDist_comp (Fintype.equivFin ι).symm u v
+  have he_apply (w : ι → α) : e w = w ∘ (Fintype.equivFin ι).symm :=
+    funext fun _ ↦ by simp only [e, Equiv.arrowCongr_apply, Equiv.refl_apply, Function.comp_apply]
+  have he (u v : ι → α) : hammingDist (e u) (e v) = hammingDist u v := by
+    rw [he_apply, he_apply]
+    exact Equiv.hammingDist_comp (Fintype.equivFin ι).symm u v
   have hdist : (SimpleGraph.hammingGraph _ α).dist (e x) (e y) =
       (SimpleGraph.hammingGraph _ α).dist (e x') (e y') := by
     rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he, he, h]
@@ -139,6 +142,7 @@ theorem exists_equiv_hammingDist_eq {x y x' y' : ι → α}
   refine ⟨e.trans (φ.toEquiv.trans e.symm), fun u v ↦ ?_, ?_, ?_⟩
   · have hφ := φ.dist_eq (e u) (e v)
     rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he] at hφ
+    simp only [Equiv.trans_apply, RelIso.coe_fn_toEquiv]
     -- `e` preserves Hamming distances, so conjugating `φ` by `e` does too.
     calc hammingDist (e.symm (φ (e u))) (e.symm (φ (e v)))
         _ = hammingDist (e (e.symm (φ (e u)))) (e (e.symm (φ (e v)))) := (he _ _).symm
