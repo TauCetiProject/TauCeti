@@ -204,7 +204,7 @@ theorem two_sub_pi_sq_div_six_le_riemannZeta_re {s : ℂ} (hs : 2 ≤ s.re) :
   have hs1 : 1 < s.re := one_lt_two.trans_le hs
   have hζ2 : (riemannZeta s.re).re ≤ Real.pi ^ 2 / 6 := by
     have h2 : (riemannZeta ((2 : ℝ) : ℂ)).re = Real.pi ^ 2 / 6 := by
-      rw [ofReal_ofNat, riemannZeta_two, ← ofReal_ofNat, ← ofReal_pow, ← ofReal_div, ofReal_re]
+      rw [ofReal_ofNat, riemannZeta_two]; norm_cast
     rcases hs.eq_or_lt with h | h
     · rw [← h, h2]
     · exact h2 ▸ (strictAntiOn_riemannZeta_re (Set.mem_Ioi.mpr one_lt_two) hs1 h).le

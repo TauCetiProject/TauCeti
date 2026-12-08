@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 # Backlund's bound `S(T) = O(log T)`
 
 Titchmarsh's `S(T)` (`TauCeti.LFunctions.riemannZetaS`) is the error term of the Riemann–von
-Mangoldt formula. At every height `T ≥ 2` that is not the ordinate of a zero of `ζ`,
+Mangoldt formula. At every height `T ≥ 2` at which `ζ` has no zero `σ + iT` with `1/2 ≤ σ < 1`,
 `|S(T)| ≤ 2 + log (12 T + 60) / log (7 / 6)`, and so `S(T) = O(log T)`.
 
 `S(T)` is `π⁻¹` times the variation of a continuous argument of `ζ` along the path
@@ -30,8 +30,10 @@ avoids the pole of `ζ`, and `‖ζ‖ ≤ 4 T + 20` on its boundary circle, by 
 
 ## Main results
 
-* `TauCeti.LFunctions.abs_riemannZetaS_le`: `|S(T)| ≤ 2 + log (12 T + 60) / log (7 / 6)`.
-* `TauCeti.LFunctions.exists_abs_riemannZetaS_le_mul_log`: `|S(T)| ≤ C log T` for `T ≥ 2`.
+* `TauCeti.LFunctions.abs_riemannZetaS_le`: `|S(T)| ≤ 2 + log (12 T + 60) / log (7 / 6)` for
+  `T ≥ 2` such that `ζ(σ + iT) ≠ 0` for `1/2 ≤ σ < 1`.
+* `TauCeti.LFunctions.exists_abs_riemannZetaS_le_mul_log`: `|S(T)| ≤ C log T` for `T ≥ 2` such
+  that `ζ(σ + iT) ≠ 0` for `1/2 ≤ σ < 1`.
 
 ## References
 
@@ -85,7 +87,7 @@ private theorem abs_sub_le_pi_of_riemannZetaSPath {T : ℝ} {θ : ℝ → ℝ}
   have hempty : {x | x ∈ Ioo (0 : ℝ) 1 ∧ Real.cos (θ x) = 0} = ∅ := by
     refine eq_empty_of_forall_notMem fun t ⟨ht, hcos⟩ ↦ ?_
     have h := congrArg re (hlift t ⟨ht.1.le, ht.2.le.trans one_le_two⟩)
-    rw [mul_comm I, re_ofReal_mul, exp_ofReal_mul_I_re, hcos, mul_zero,
+    simp only [mul_comm I, re_ofReal_mul, exp_ofReal_mul_I_re, hcos, mul_zero,
       riemannZetaSPath_of_le_one ht.2.le] at h
     have hpos := two_sub_pi_sq_div_six_le_riemannZeta_re (s := 2 + t * T * I) (by simp)
     nlinarith [Real.pi_lt_d2, Real.pi_pos]
@@ -113,7 +115,8 @@ theorem abs_riemannZetaS_le {T : ℝ} (hT : 2 ≤ T)
     rw [riemannZetaSPath_of_one_le (by linarith [hx.2]),
       show (2 : ℂ) - 3 / 2 * (((7 - 2 * x) / 3 : ℝ) - 1) + T * I = x + T * I by
         push_cast; ring] at h
-    rw [show ((φ x : ℝ) : ℂ) * I = I * (θ ((7 - 2 * x) / 3) : ℝ) from mul_comm _ _]
+    simp only [hφdef]
+    rw [mul_comm (θ _ : ℂ) I]
     exact h.symm
   have hcen : ((2 : ℝ) : ℂ) + T * I = 2 + T * I := by norm_num
   have hre := two_sub_pi_sq_div_six_le_riemannZeta_re (s := 2 + T * I) (by simp)
