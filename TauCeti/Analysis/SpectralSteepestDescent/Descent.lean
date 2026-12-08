@@ -16,8 +16,8 @@ Let `E`, `F` be finite-dimensional real inner product spaces and let `f` be a re
 `E →L[ℝ] F`, which carries its operator norm. Its gradient at `W` for the trace pairing
 `LinearMap.traceInner`, which over `ℝ` is `⟪G, Z⟫ = tr (G† Z)`, is a map `G : E →ₗ[ℝ] F` with
 `fderiv ℝ f W Z = ⟪G, Z⟫` for every `Z`. The dual norm of the derivative
-is then the nuclear seminorm `‖G‖₁`
-(`TauCeti.UnitarilyInvariantSeminorm.norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp`), and
+is then the nuclear seminorm `‖G‖₁` (`TauCeti.norm_fderiv_eq_nuclear`, from the general
+`TauCeti.UnitarilyInvariantSeminorm.norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp`), and
 the steepest-descent direction is the canonical polar factor `U_G`, which is a contraction with
 `⟪G, U_G⟫ = ‖G‖₁`.
 
@@ -50,6 +50,14 @@ variable {E F : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   {f : (E →L[ℝ] F) → ℝ} {W : E →L[ℝ] F} {G : E →ₗ[ℝ] F} {L η : ℝ}
+
+/-- **The dual norm of the derivative is the nuclear seminorm.** If `G` is the gradient of `f` at
+`W` for the trace pairing, `fderiv ℝ f W Z = ⟪G, Z⟫`, then `‖fderiv ℝ f W‖ = ‖G‖₁`. -/
+theorem norm_fderiv_eq_nuclear
+    (hG : ∀ Z : E →L[ℝ] F, fderiv ℝ f W Z = LinearMap.traceInner G (Z : E →ₗ[ℝ] F)) :
+    ‖fderiv ℝ f W‖ = nuclear ℝ E F G :=
+  norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp fun Z ↦ by
+    rw [hG, LinearMap.traceInner_def, RCLike.re_to_real]
 
 /-- **Spectral steepest descent.** Let `G` be the gradient of `f` at `W` for the trace pairing,
 `fderiv ℝ f W Z = ⟪G, Z⟫`, and let the derivative of `f` be `L`-Lipschitz, with `L ≥ 0`,
