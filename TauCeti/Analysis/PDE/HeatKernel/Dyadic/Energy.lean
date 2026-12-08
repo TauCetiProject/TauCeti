@@ -171,8 +171,7 @@ theorem ofReal_dyadicHeatEnergy (N : ℕ) (f : Lp F 2 (volume : Measure E)) :
         rw [← lintegral_finsetSum' _ fun k _ ↦ by fun_prop]
         refine lintegral_congr fun ξ ↦ ?_
         rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun k _ ↦
-          mul_nonneg (by positivity)
-            (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))), dyadicHeatWeight_def]
+          zpow_mul_one_sub_exp_nonneg k ‖ξ‖, dyadicHeatWeight_def]
 
 /-- **The dyadic heat energies are bounded by the `\dot H^{1/2}` seminorm**:
 `Q_N(f) ≤ (2 / π) |f|²_{\dot H^{1/2}}`. -/
@@ -182,8 +181,7 @@ theorem ofReal_dyadicHeatEnergy_le (N : ℕ) (f : Lp F 2 (volume : Measure E)) :
   rw [ofReal_dyadicHeatEnergy, Lp.eHomogeneousSobolevNorm_sq_eq_lintegral,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun ξ ↦ ?_
-  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← rpow_mul_natCast (by positivity),
-    Nat.cast_ofNat, one_div_mul_cancel two_ne_zero, rpow_one]
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← sqrt_eq_rpow, sq_sqrt (by positivity)]
   gcongr ?_ * _
   refine ENNReal.ofReal_le_ofReal ?_
   refine (dyadicHeatWeight_le N (norm_nonneg ξ)).trans_eq ?_
@@ -230,7 +228,7 @@ theorem le_iSup_ofReal_dyadicHeatEnergy (f : Lp F 2 (volume : Measure E)) :
   rw [Lp.eHomogeneousSobolevNorm_sq_eq_lintegral]
   congr 1
   refine lintegral_congr fun ξ ↦ ?_
-  rw [← rpow_mul_natCast (by positivity), Nat.cast_ofNat, one_div_mul_cancel two_ne_zero, rpow_one]
+  rw [← sqrt_eq_rpow, sq_sqrt (by positivity)]
 
 /-- **The dyadic heat difference on the Fourier side**: `(A_N f)^ = w_N(‖ξ‖) f̂`. -/
 theorem coeFn_fourier_dyadicHeatDiff (N : ℕ) (f : Lp F 2 (volume : Measure E)) :
@@ -349,7 +347,7 @@ theorem eHomogeneousSobolevNorm_dyadicHeatDiff_sq_le {ι : Type*} [Fintype ι]
   rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
   gcongr ?_ * _
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [← rpow_mul_natCast (by positivity), Nat.cast_ofNat, one_div_mul_cancel two_ne_zero, rpow_one]
+  rw [← sqrt_eq_rpow, sq_sqrt (by positivity)]
   have h := dyadicHeatWeight_le N (norm_nonneg ξ)
   have h0 := dyadicHeatWeight_nonneg N ‖ξ‖
   have hξ : 0 ≤ 2 * π * ‖ξ‖ := by positivity

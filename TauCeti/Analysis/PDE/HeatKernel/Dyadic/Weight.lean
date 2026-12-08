@@ -61,17 +61,20 @@ theorem continuous_dyadicHeatWeight (N : ℕ) : Continuous fun r ↦ dyadicHeatW
   simp only [dyadicHeatWeight_def]
   fun_prop
 
+/-- Each term `2^k (1 - exp(-(r / 2^k)²))` of the dyadic heat weight is nonnegative. -/
+theorem zpow_mul_one_sub_exp_nonneg (k : ℤ) (r : ℝ) :
+    0 ≤ (2 : ℝ) ^ k * (1 - exp (-(r / 2 ^ k) ^ 2)) :=
+  mul_nonneg (by positivity) (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (by positivity))))
+
 /-- The dyadic heat weight is nonnegative. -/
 theorem dyadicHeatWeight_nonneg (N : ℕ) (r : ℝ) : 0 ≤ dyadicHeatWeight N r :=
-  sum_nonneg fun k _ ↦ mul_nonneg (by positivity)
-    (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (by positivity))))
+  sum_nonneg fun k _ ↦ zpow_mul_one_sub_exp_nonneg k r
 
 /-- The dyadic heat weight increases with `N`. -/
 theorem dyadicHeatWeight_mono (r : ℝ) : Monotone fun N ↦ dyadicHeatWeight N r := by
   intro M N hMN
   refine sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc (by simpa using hMN) (by simpa using hMN))
-    fun k _ _ ↦ mul_nonneg (by positivity)
-      (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (by positivity))))
+    fun k _ _ ↦ zpow_mul_one_sub_exp_nonneg k r
 
 /-- At frequency `0` the dyadic heat weight vanishes. -/
 @[simp]
@@ -115,8 +118,7 @@ theorem exists_le_dyadicHeatWeight {r : ℝ} (hr : 0 < r) :
     have h := Int.le_natAbs (a := -k₀)
     rw [Int.natAbs_neg] at h
     exact ⟨by linarith, Int.le_natAbs⟩
-  refine le_trans ?_ (single_le_sum (fun k _ ↦ mul_nonneg (by positivity)
-    (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (by positivity))))) hmem)
+  refine le_trans ?_ (single_le_sum (fun k _ ↦ zpow_mul_one_sub_exp_nonneg k r) hmem)
   have h2k : (0 : ℝ) < 2 ^ k₀ := by positivity
   have hq : 1 ≤ (r / 2 ^ k₀) ^ 2 := one_le_pow₀ ((one_le_div h2k).2 hk₀)
   have he : exp (-(r / 2 ^ k₀) ^ 2) ≤ exp (-1) := exp_le_exp.2 (by linarith)

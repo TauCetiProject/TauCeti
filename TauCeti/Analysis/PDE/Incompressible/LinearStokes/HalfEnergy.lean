@@ -240,6 +240,17 @@ theorem SolenoidalW1p.eHomogeneousSobolevNorm_dyadicHeatDiff_ne_top (N : ℕ)
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, ENNReal.top_pow, top_le_iff] at h
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top h
 
+/-- Young's inequality with the weight `π ν / 2`: if `x² ≤ c`, then
+`2 |G| x ≤ (2 / π) (G² / ν) + (π ν / 2) c`. -/
+private theorem two_mul_abs_mul_le_of_sq_le (hν : 0 < ν) {G x c : ℝ} (hx : x ^ 2 ≤ c) :
+    2 * |G| * x ≤ 2 / π * (G ^ 2 / ν) + π * ν / 2 * c :=
+  calc 2 * |G| * x ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * x ^ 2 :=
+        two_mul_le_add_mul_sq (by positivity)
+    _ ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * c := by gcongr
+    _ = _ := by
+        rw [sq_abs, inv_inv]
+        field_simp
+
 /-- The pointwise bound on the force term in the dyadic energy identity: if
 `|⟨div F, y⟩| ≤ G (‖y‖₂ + |y|_{\dot H^{1/2}})` for all `y` with `|y|_{\dot H^{1/2}}` finite, then
 `2 ⟨div F, A_N v⟩ ≤ ν ⟪∇v, ∇A_N v⟫ + (2 / π) (ν ‖∇v‖₂² + (2 / ν) G²)`. -/
@@ -276,33 +287,21 @@ private theorem two_mul_divergenceL_dyadicHeatDiff_le (hν : 0 < ν)
   set α := ‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖
   set β := (Lp.eHomogeneousSobolevNorm (complexifyLp E E
     (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal
-  have hl : 0 < π * ν / 2 := by positivity
+  have h₁ := two_mul_abs_mul_le_of_sq_le (G := G) hν hα
+  have h₂ := two_mul_abs_mul_le_of_sq_le (G := G) hν hβ
   have hπ : π ≠ 0 := pi_ne_zero
-  have hν' : ν ≠ 0 := hν.ne'
-  have h₁ : 2 * |G| * α ≤ 2 / π * (G ^ 2 / ν + ν * gradientForm volume v v) :=
-    calc 2 * |G| * α ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * α ^ 2 :=
-          two_mul_le_add_mul_sq (inv_pos.2 hl)
-      _ ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * (4 / π ^ 2 * gradientForm volume v v) := by
-          gcongr
-      _ = _ := by
-          rw [sq_abs]
-          field_simp
-          ring
-  have h₂ : 2 * |G| * β ≤ ν * gradientForm volume v y + 2 / π * (G ^ 2 / ν) :=
-    calc 2 * |G| * β ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * β ^ 2 :=
-          two_mul_le_add_mul_sq (inv_pos.2 hl)
-      _ ≤ (π * ν / 2)⁻¹ * |G| ^ 2 + (π * ν / 2)⁻¹⁻¹ * (2 / π * gradientForm volume v y) := by
-          gcongr
-      _ = _ := by
-          rw [sq_abs]
-          field_simp
-          ring
+  have e₁ : π * ν / 2 * (4 / π ^ 2 * gradientForm volume v v) =
+      2 / π * (ν * gradientForm volume v v) := by
+    field_simp
+    ring
+  have e₂ : π * ν / 2 * (2 / π * gradientForm volume v y) = ν * gradientForm volume v y := by
+    field_simp
   have h₃ : |divergenceL volume F₀ y| ≤ |G| * (α + β) :=
     (hFG y (SolenoidalW1p.eHomogeneousSobolevNorm_dyadicHeatDiff_ne_top N v)).trans
       (mul_le_mul_of_nonneg_right (le_abs_self G)
         (add_nonneg (norm_nonneg _) ENNReal.toReal_nonneg))
   have h₄ := le_abs_self (divergenceL volume F₀ y)
-  have h₆ : 2 / π * (G ^ 2 / ν + ν * gradientForm volume v v) + 2 / π * (G ^ 2 / ν) =
+  have h₆ : 2 / π * (G ^ 2 / ν) + 2 / π * (ν * gradientForm volume v v) + 2 / π * (G ^ 2 / ν) =
       2 / π * (ν * gradientForm volume v v + 2 / ν * G ^ 2) := by ring
   linarith
 
