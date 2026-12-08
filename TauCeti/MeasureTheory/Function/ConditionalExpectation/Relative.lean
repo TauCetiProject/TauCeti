@@ -212,6 +212,12 @@ theorem SigmaIntegrable.congr (hf : SigmaIntegrable m f μ) (hfg : f =ᵐ[μ] g)
 theorem sigmaIntegrable_congr (hfg : f =ᵐ[μ] g) : SigmaIntegrable m f μ ↔ SigmaIntegrable m g μ :=
   ⟨fun hf ↦ hf.congr hfg, fun hg ↦ hg.congr hfg.symm⟩
 
+/-- Enlarging the conditioning σ-algebra preserves σ-integrability. -/
+theorem SigmaIntegrable.mono {m' : MeasurableSpace α} (hf : SigmaIntegrable m f μ)
+    (hmm' : m ≤ m') : SigmaIntegrable m' f μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, fun n ↦ hmm' _ (hA n), hAU, hfA⟩
+
 /-- A function is σ-integrable with respect to `m` if and only if it is integrable on each set of
 a pairwise disjoint sequence of `m`-measurable sets whose union has null complement. -/
 theorem sigmaIntegrable_iff_exists_pairwise_disjoint :
@@ -1239,6 +1245,16 @@ variable {m m₁ m0 : MeasurableSpace α} {μ : Measure α} [NormedSpace ℝ E] 
   {hm : m ≤ m0} {f g : α → E}
 
 namespace IsRelativeCondExp
+
+/-- Conditioning first on `m` and then on a coarser σ-algebra `m₁` gives a relative
+conditional expectation on `m₁` of the original function. -/
+theorem trans {hm₁₀ : m₁ ≤ m0} {k : α → E}
+    (h : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm₁₀ μ g k) (hm₁ : m₁ ≤ m) :
+    IsRelativeCondExp hm₁₀ μ f k := by
+  refine ⟨hk.exists_finStronglyMeasurable_trim_ae_eq, fun s hs hfs hks ↦ ?_⟩
+  have hs' := hm₁ s hs
+  exact (hk.setIntegral_eq hs (h.integrableOn hs' hfs) hks).trans
+    (h.setIntegral_eq_of_integrableOn hs' hfs)
 
 /-- A relative conditional expectation of `f` with respect to `m` is σ-integrable with respect to
 every `m₁ ≤ m` with respect to which `f` is σ-integrable. -/
