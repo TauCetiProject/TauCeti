@@ -48,12 +48,6 @@ private theorem spectralIntegral_inv_mul_eq_proj (P : ProjValMeasure X H)
     _ = (P.proj {t | f t = 0}ᶜ hZ.compl).toPMap ⊤ :=
       P.spectralIntegral_indicator_one hZ.compl
 
-private theorem spectralIntegral_mul_inv_eq_proj (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) :
-    P.spectralIntegral (f * f⁻¹) (hf.mul hf.inv) =
-      (P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl).toPMap ⊤ := by
-  simpa only [mul_comm] using spectralIntegral_inv_mul_eq_proj P hf
-
 /-- The original spectral integral maps its full domain into the reciprocal domain. -/
 theorem spectralIntegral_apply_mem_spectralIntegral_inv_domain (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
@@ -69,9 +63,11 @@ theorem spectralIntegral_inv_apply_mem_spectralIntegral_domain (P : ProjValMeasu
     {f : X → ℂ} (hf : Measurable f)
     (x : (P.spectralIntegral f⁻¹ hf.inv).domain) :
     P.spectralIntegral f⁻¹ hf.inv x ∈ (P.spectralIntegral f hf).domain := by
+  have hproduct := spectralIntegral_inv_mul_eq_proj P hf
+  rw [mul_comm] at hproduct
   apply (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
     (f := f) (g := f⁻¹) hf hf.inv x).2
-  rw [spectralIntegral_mul_inv_eq_proj P hf]
+  rw [hproduct]
   trivial
 
 /-- The reciprocal integral is a left inverse on the original integral's full domain. -/
@@ -101,6 +97,8 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
     P.spectralIntegral f hf
       ⟨P.spectralIntegral f⁻¹ hf.inv x,
         P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x⟩ = x := by
+  have hproduct := spectralIntegral_inv_mul_eq_proj P hf
+  rw [mul_comm] at hproduct
   calc
     _ = P.spectralIntegral (f * f⁻¹) (hf.mul hf.inv)
         ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
@@ -108,7 +106,7 @@ theorem spectralIntegral_apply_spectralIntegral_inv_apply (P : ProjValMeasure X 
           (P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf x)⟩ :=
       P.spectralIntegral_apply_spectralIntegral_apply (f := f) (g := f⁻¹) hf hf.inv x _
     _ = P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl (x : H) :=
-      LinearPMap.congr_fun (spectralIntegral_mul_inv_eq_proj P hf)
+      LinearPMap.congr_fun hproduct
       _ (by trivial)
     _ = (x : H) := by rw [P.proj_compl, hzero, sub_zero]; rfl
 
