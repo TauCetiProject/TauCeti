@@ -25,7 +25,8 @@ sets `TauCeti.relationSet 2 1 g` and `TauCeti.relationSet 2 (-1) g`:
 
 * a tuple of `SO(3)` satisfies the surface relation exactly when it lies in one of the two classes
   (`TauCeti.commutatorProductSO3_eq_one_iff`), and the classes are disjoint
-  (`TauCeti.disjoint_relationSetSO3_one_neg_one`);
+  (`TauCeti.disjoint_relationSetSO3_one_neg_one`, an instance of `TauCeti.disjoint_relationSetSO3`
+  for any two distinct classes);
 * membership can be tested on any lift (`TauCeti.toSO3Tuple_mem_relationSetSO3_iff`), two lifts
   of the same tuple differing by a central twist (`TauCeti.toSO3Tuple_eq_toSO3Tuple_iff`);
 * both classes are invariant under simultaneous conjugation
@@ -107,10 +108,8 @@ theorem toSO3Tuple_apply (x : Fin g → SU2 × SU2) (j : Fin g) :
   (rfl)
 
 /-- Every tuple of `SO(3)` lifts to a tuple of `SU(2)`. -/
-theorem toSO3Tuple_surjective (g : ℕ) : Function.Surjective (toSO3Tuple g) := fun y ↦
-  ⟨fun j ↦ (Function.surjInv SU2.toSO3_surjective (y j).1,
-      Function.surjInv SU2.toSO3_surjective (y j).2),
-    funext fun j ↦ by simp [Function.surjInv_eq SU2.toSO3_surjective]⟩
+theorem toSO3Tuple_surjective (g : ℕ) : Function.Surjective (toSO3Tuple g) :=
+  (Prod.map_surjective.mpr ⟨SU2.toSO3_surjective, SU2.toSO3_surjective⟩).comp_left
 
 /-- Two tuples of `SU(2)` have the same image in `SO(3)` exactly when they differ by a central
 twist, entrywise multiplication by elements of `Z(SU(2)) = {1, -1}`. -/
@@ -208,15 +207,20 @@ theorem commutatorProductSO3_eq_one_iff {y : Fin g → SO3 × SO3} :
   obtain ⟨x, rfl⟩ := toSO3Tuple_surjective g y
   simp [SU2.toSO3_eq_one_iff]
 
-/-- The classes `w₂ = 0` and `w₂ ≠ 0` of flat `SO(3)`-connections are disjoint. -/
-theorem disjoint_relationSetSO3_one_neg_one (g : ℕ) :
-    Disjoint (relationSetSO3 1 g) (relationSetSO3 (-1) g) := by
+/-- The `SO(3)` relation sets of distinct classes `ζ ≠ ζ'` are disjoint: the commutator product
+of a lift does not depend on the lift. -/
+theorem disjoint_relationSetSO3 {ζ ζ' : ℂ} (h : ζ ≠ ζ') (g : ℕ) :
+    Disjoint (relationSetSO3 ζ g) (relationSetSO3 ζ' g) := by
   rw [Set.disjoint_left]
   rintro _ ⟨x, hx, rfl⟩ hx'
   rw [toSO3Tuple_mem_relationSetSO3_iff, mem_relationSet] at hx'
   rw [mem_relationSet] at hx
-  have h := congrFun (congrFun (hx.symm.trans hx') 0) 0
-  norm_num at h
+  exact h (by simpa using congrFun (congrFun (hx.symm.trans hx') 0) 0)
+
+/-- The classes `w₂ = 0` and `w₂ ≠ 0` of flat `SO(3)`-connections are disjoint. -/
+theorem disjoint_relationSetSO3_one_neg_one (g : ℕ) :
+    Disjoint (relationSetSO3 1 g) (relationSetSO3 (-1) g) :=
+  disjoint_relationSetSO3 (by norm_num) g
 
 /-- Simultaneous conjugation in `SO(3)` preserves the relation set of class `ζ`. -/
 theorem conjAct_smul_mem_relationSetSO3 {ζ : ℂ} (R : ConjAct SO3) {y : Fin g → SO3 × SO3}
@@ -355,10 +359,8 @@ theorem stabilizerCenterTwist_injective (hx : x ∈ relationSet 2 (-1) g) :
 
 /-- **Stabilizers in the class `w₂ ≠ 0` are finite.** -/
 theorem finite_stabilizer_toSO3Tuple (hx : x ∈ relationSet 2 (-1) g) :
-    Finite (MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) := by
-  have : Finite (Subgroup.center SU2) :=
-    Finite.of_equiv _ (specialUnitaryGroup.centerEquivRootsOfUnity (n := Fin 2)).toEquiv.symm
-  exact Finite.of_injective _ (stabilizerCenterTwist_injective hx)
+    Finite (MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) :=
+  Finite.of_injective _ (stabilizerCenterTwist_injective hx)
 
 /-- **Stabilizers in the class `w₂ ≠ 0` have exponent two.** Every element of the
 `SO(3)`-stabilizer of the image of `x ∈ relationSet 2 (-1) g` squares to `1`. -/
@@ -435,8 +437,9 @@ theorem exists_mem_relationSetSO3_neg_one_nonempty_stabilizer_mulEquiv (g : ℕ)
     toConjAct_toSO3_mem_stabilizer_toSO3Tuple_iff.mpr fun j ↦ Fin.cases hu₀
       (fun _ ↦ by simp [x, quaternionTuple]) j
   have hφ (u : SU2) (hu₀) : φ ⟨_, hmem u hu₀⟩ = (⟨⁅u, A⁆, hu₀.1⟩, ⟨⁅u, B⁆, hu₀.2⟩) :=
-    Prod.ext (Subtype.ext (coe_fst_stabilizerCenterTwist_apply _ rfl 0))
-      (Subtype.ext (coe_snd_stabilizerCenterTwist_apply _ rfl 0))
+    Prod.ext (Subtype.ext (coe_fst_stabilizerCenterTwist_apply _
+        (ConjAct.ofConjAct_toConjAct _).symm 0))
+      (Subtype.ext (coe_snd_stabilizerCenterTwist_apply _ (ConjAct.ofConjAct_toConjAct _).symm 0))
   obtain ⟨RA, hRA⟩ : ∃ R, φ R = (1, c) := ⟨_, (hφ A ⟨by simp, c.property⟩).trans <| by
     simp [c, A, B]⟩
   obtain ⟨RB, hRB⟩ : ∃ R, φ R = (c⁻¹, 1) := ⟨_, (hφ B ⟨by

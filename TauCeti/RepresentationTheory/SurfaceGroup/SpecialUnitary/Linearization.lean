@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Star.Basic
+import TauCeti.GroupTheory.Commutator
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
@@ -616,7 +617,7 @@ theorem commutatorPrefix_center_mul
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) (j : ℕ) :
     commutatorPrefix (fun i ↦ ((ε i).1.val * (x i).1, (ε i).2.val * (x i).2)) j =
       commutatorPrefix x j := by
-  simp [commutatorPrefix_def]
+  simp [commutatorPrefix_def, commutatorElement_mul_mul_of_mem_center_left]
 
 /-- **Central twists do not change the linearized relation.** Multiplying the entries of a tuple
 by central elements of `SU(r)` leaves `L_x` unchanged: every term of `L_x` is a conjugation by a

@@ -66,7 +66,7 @@ with its commutativity with the `SU(r)` and `PSU(r)` conjugation actions.
 * `TauCeti.commutatorProduct_apply`, `TauCeti.commutatorProduct_conjAct_smul`,
   `TauCeti.commutatorProduct_psu_smul`, `TauCeti.commutatorProduct_center_mul`: evaluation,
   `SU(r)`/`PSU(r)` equivariance, and central-twist invariance of `commutatorProduct`, the last
-  pair by pair by `TauCeti.commutatorElement_center_mul`.
+  pair by pair by `TauCeti.commutatorElement_mul_mul_of_mem_center_left`.
 * `TauCeti.mem_relationSet`, `TauCeti.mem_relationSet_zero_iff`,
   `TauCeti.mem_relationSet_one_iff`, `TauCeti.one_mem_relationSet`,
   `TauCeti.conjAct_smul_mem_relationSet`, `TauCeti.psu_smul_mem_relationSet`,
@@ -139,18 +139,6 @@ theorem commutatorProduct_psu_smul {r g : ℕ}
   obtain ⟨u, rfl⟩ := toPSL.rangeRestrict_surjective p
   rw [toPSL_rangeRestrict_smul_tuple, commutatorProduct_conjAct_smul, toPSL_rangeRestrict_smul]
 
-/-- Multiplying the two entries of a pair by central elements of `SU(r)` does not change their
-commutator. -/
-@[simp]
-theorem commutatorElement_center_mul {r : ℕ}
-    (ε : Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-      Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-    (p : Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    ⁅ε.1.val * p.1, ε.2.val * p.2⁆ = ⁅p.1, p.2⁆ := by
-  rw [(Subgroup.mem_center_iff.mp ε.1.property p.1).symm,
-    (Subgroup.mem_center_iff.mp ε.2.property p.2).symm]
-  exact TauCeti.commutatorElement_mul_mul_of_mem_center ε.1.property ε.2.property
-
 /-- Multiplying the entries of a tuple coordinatewise by central elements of `SU(r)` does not
 change its ordered commutator product. -/
 @[simp]
@@ -160,7 +148,7 @@ theorem commutatorProduct_center_mul {r g : ℕ}
     (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
     commutatorProduct r g (fun j => ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) =
       commutatorProduct r g x := by
-  simp [commutatorProduct_apply]
+  simp [commutatorProduct_apply, commutatorElement_mul_mul_of_mem_center_left]
 
 /-- **The twisted relation set.** The tuples `(A₁, B₁, …, A_g, B_g)` in `SU(r)`, recorded as a
 family of pairs indexed by `Fin g`, whose ordered product of group commutators

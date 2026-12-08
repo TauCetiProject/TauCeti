@@ -44,6 +44,7 @@ When `n` is nonempty, `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity` ident
   `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity_eq_iff`: over `ℂ` with nonempty index
   type `n`, multiplicative identification of `Z(SU(n))` with `rootsOfUnity (card n) ℂ` and its
   scalar-matrix evaluation lemmas.
+* `Matrix.specialUnitaryGroup.finite_center`: over `ℂ`, the center of `SU(n)` is finite.
 -/
 
 public section
@@ -257,6 +258,13 @@ theorem centerEquivRootsOfUnity_eq_iff [Nonempty n]
     exact (scalar_centerEquivRootsOfUnity A).symm
   · rw [← MulEquiv.eq_symm_apply]
     exact Subtype.ext <| Subtype.ext <| by rw [h, coe_centerEquivRootsOfUnity_symm]
+
+/-- Over `ℂ`, the center of `SU(n)` is finite: it is trivial when `n` is empty, and the group of
+`card n`-th roots of unity otherwise. -/
+instance finite_center : Finite (Subgroup.center (specialUnitaryGroup n ℂ)) := by
+  cases isEmpty_or_nonempty n
+  · infer_instance
+  · exact Finite.of_equiv _ centerEquivRootsOfUnity.toEquiv.symm
 
 end Complex
 
