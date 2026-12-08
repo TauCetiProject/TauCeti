@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
-import TauCeti.Combinatorics.SimpleGraph.BipartiteComponents
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
@@ -24,8 +24,8 @@ included.
 ## Main results
 
 * `SimpleGraph.finrank_ker_signlessLapMatrix`: over a linearly and strictly ordered commutative
-  ring, the kernel of the signless Laplacian is free of rank the number of bipartite connected
-  components.
+  ring, the kernel of the signless Laplacian has `finrank` equal to the number of bipartite
+  connected components.
 
 ## References
 
@@ -64,17 +64,22 @@ theorem finrank_ker_signlessLapMatrix (R : Type*) [CommRing R] [LinearOrder R]
   let F : LinearMap.ker (toLin' (G.signlessLapMatrix R)) →ₗ[R]
       ({c : G.ConnectedComponent // (G.induce c.supp).IsBipartite} → R) :=
     LinearMap.funLeft R R (fun c ↦ c.val.nonempty_supp.some) ∘ₗ Submodule.subtype _
+  -- Applying the evaluation map means evaluating the underlying function at the chosen vertex.
+  have hFapply (u) (c) : F u c = u.val c.val.nonempty_supp.some := rfl
   have hF : Function.Injective F := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro u hu0
     exact Subtype.ext (eq_zero_of_forall_adj_add_eq_zero_of_forall_isBipartite
-      ((hker u).1 u.property) (fun c _ ↦ hr c) fun c hc ↦ congrFun hu0 ⟨c, hc⟩)
+      ((hker u).1 u.property) (fun c _ ↦ hr c) fun c hc ↦ by
+        simpa only [hFapply, Pi.zero_apply] using congrFun hu0 ⟨c, hc⟩)
   have hF' : Function.Surjective F := by
     intro a
     obtain ⟨u, hu, hua⟩ := G.exists_forall_adj_add_eq_zero_and_forall_apply_eq
       (fun c _ ↦ hr c) fun c ↦ if h : (G.induce c.supp).IsBipartite then a ⟨c, h⟩ else 0
     exact ⟨⟨u, (hker u).2 hu⟩,
-      funext fun c ↦ (hua c.val c.property).trans (dite_eq_left c.property)⟩
+      funext fun c ↦ by
+        rw [hFapply]
+        exact (hua c.val c.property).trans (dite_eq_left c.property)⟩
   rw [(LinearEquiv.ofBijective F ⟨hF, hF'⟩).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Nat.card_eq_fintype_card]
 

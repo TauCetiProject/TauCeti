@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-public import TauCeti.Combinatorics.SimpleGraph.Bipartite
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Analysis.Normed.Algebra.Spectrum

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -22,7 +22,7 @@ adjacency matrix `A`, the Laplacian `L` and the signless Laplacian `Q = D + A` w
 in nonincreasing order. The adjacency spectrum `adjSpectrum` is the multiset of the adjacency
 eigenvalues; the Laplacian and signless Laplacian spectra `lapSpectrum` and `signlessLapSpectrum`,
 defined in `TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues` and
-`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless`, are likewise the multisets of their
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic`, are likewise the multisets of their
 eigenvalues (`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues`,
 `SimpleGraph.signlessLapSpectrum_eq_map_signlessLapEigenvalues`).
 
