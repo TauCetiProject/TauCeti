@@ -179,52 +179,59 @@ variable {κ : Type*} [LinearOrder κ]
 variable (p q) in
 /-- The **start of the piece of the block `m`** in the stratum of `β`: the moving coordinates of
 the later blocks, traversed before the block `m`, have moved to `q`, and the other coordinates are
-those of `p`. In the stratum of `β` it is the break point at which the piece of every moving
-coordinate `c` with `β c = m` starts (`TauCeti.quarticBreakSource_of_mem_separationStratum`). -/
+those of `p`. It is the break point at the start of a piece whose separations from the moving
+coordinates are `⊤` on the later blocks, `⊥` on the earlier ones and finite on the block `m`. In
+the stratum of `β` it is the break point at which the piece of every moving coordinate `c` with
+`β c = m` starts (`TauCeti.quarticBreakSource_of_mem_separationStratum`). -/
 def quarticStratumSource (β : {i // p i ≠ q i} → κ) (m : κ) : ι → ℝ :=
-  fun i ↦ if h : p i = q i then p i else if m < β ⟨i, h⟩ then q i else p i
+  quarticBreakSource p q fun j ↦ if m < β j then ⊤ else if β j < m then ⊥ else 0
 
 variable (p q) in
 /-- The **end of the piece of the block `m`** in the stratum of `β`: the moving coordinates of the
 earlier blocks, traversed after the block `m`, are those of `p`, and the other coordinates are those
-of `q`. In the stratum of `β` it is the break point at which the piece of every moving coordinate
-`c` with `β c = m` ends (`TauCeti.quarticBreakTarget_of_mem_separationStratum`). -/
+of `q`. It is the break point at the end of the same piece as in
+`TauCeti.quarticStratumSource`. In the stratum of `β` it is the break point at which the piece of
+every moving coordinate `c` with `β c = m` ends
+(`TauCeti.quarticBreakTarget_of_mem_separationStratum`). -/
 def quarticStratumTarget (β : {i // p i ≠ q i} → κ) (m : κ) : ι → ℝ :=
-  fun i ↦ if h : p i = q i then p i else if β ⟨i, h⟩ < m then p i else q i
+  quarticBreakTarget p q fun j ↦ if m < β j then ⊤ else if β j < m then ⊥ else 0
 
 variable {β : {i // p i ≠ q i} → κ} {m : κ}
 
 theorem quarticStratumSource_apply_of_eq {i : ι} (h : p i = q i) :
-    quarticStratumSource p q β m i = p i := by
-  simp [quarticStratumSource, h]
+    quarticStratumSource p q β m i = p i :=
+  quarticBreakSource_apply_of_eq _ h
 
 @[simp]
 theorem quarticStratumSource_apply_coe (j : {i // p i ≠ q i}) :
     quarticStratumSource p q β m j = if m < β j then q j else p j := by
-  simp [quarticStratumSource, j.property]
+  rw [quarticStratumSource, quarticBreakSource_apply_coe]
+  split_ifs <;> simp_all
 
 theorem quarticStratumTarget_apply_of_eq {i : ι} (h : p i = q i) :
-    quarticStratumTarget p q β m i = p i := by
-  simp [quarticStratumTarget, h]
+    quarticStratumTarget p q β m i = p i :=
+  quarticBreakTarget_apply_of_eq _ h
 
 @[simp]
 theorem quarticStratumTarget_apply_coe (j : {i // p i ≠ q i}) :
     quarticStratumTarget p q β m j = if β j < m then p j else q j := by
-  simp [quarticStratumTarget, j.property]
+  rw [quarticStratumTarget, quarticBreakTarget_apply_coe]
+  split_ifs <;> simp_all [not_lt_of_gt]
 
 /-- The moving coordinates of the piece of the block `m` are those of the block. -/
 theorem quarticStratumSource_apply_ne_quarticStratumTarget_apply_iff (j : {i // p i ≠ q i}) :
     quarticStratumSource p q β m j ≠ quarticStratumTarget p q β m j ↔ β j = m := by
-  simp only [quarticStratumSource_apply_coe, quarticStratumTarget_apply_coe]
+  rw [quarticStratumSource, quarticStratumTarget,
+    quarticBreakSource_apply_ne_quarticBreakTarget_apply_iff]
   rcases lt_trichotomy (β j) m with h | h | h
   · simp [h, h.not_gt, h.ne]
-  · simp [h, j.property]
-  · simp [h, h.not_gt, h.ne']
+  · simp [h]
+  · simp [h, h.ne']
 
 /-- The coordinates moving along the piece of a block move from `p` to `q`. -/
 theorem ne_of_quarticStratumSource_ne {i : ι}
-    (h : quarticStratumSource p q β m i ≠ quarticStratumTarget p q β m i) : p i ≠ q i := fun h' ↦
-  h (by rw [quarticStratumSource_apply_of_eq h', quarticStratumTarget_apply_of_eq h'])
+    (h : quarticStratumSource p q β m i ≠ quarticStratumTarget p q β m i) : p i ≠ q i :=
+  ne_of_quarticBreakSource_ne h
 
 /-- The piece of the block `m` is constant exactly when the block is empty. -/
 theorem quarticStratumSource_eq_quarticStratumTarget_iff :
@@ -287,7 +294,8 @@ theorem quarticStratumTarget_eq_quarticStratumSource {m m' : κ} (hm : m < m')
   · rw [quarticStratumTarget_apply_of_eq hi, quarticStratumSource_apply_of_eq hi]
   have key : β ⟨i, hi⟩ < m' ↔ ¬ m < β ⟨i, hi⟩ :=
     ⟨fun h' h'' ↦ (h _ h'').not_gt h', fun h' ↦ (not_lt.1 h').trans_lt hm⟩
-  simp only [quarticStratumTarget, quarticStratumSource, hi, dite_false, key]
+  rw [quarticStratumTarget_apply_coe (j := ⟨i, hi⟩), quarticStratumSource_apply_coe (j := ⟨i, hi⟩),
+    if_congr key rfl rfl]
   split_ifs <;> rfl
 
 section Critical
@@ -298,22 +306,15 @@ include hq hpq
 /-- The end of the piece of a block is a critical point of the quartic. -/
 theorem quarticStratumTarget_eq_neg_one_or_eq_zero_or_eq_one (i : ι) :
     quarticStratumTarget p q β m i = -1 ∨ quarticStratumTarget p q β m i = 0 ∨
-      quarticStratumTarget p q β m i = 1 := by
-  have hp := forall_eq_neg_one_or_eq_zero_or_eq_one_left hq hpq
-  by_cases h : p i = q i
-  · rw [quarticStratumTarget_apply_of_eq h]; exact hp i
-  · simp only [quarticStratumTarget, h, dite_false]
-    split_ifs
-    exacts [hp i, hq i]
+      quarticStratumTarget p q β m i = 1 :=
+  quarticBreakTarget_eq_neg_one_or_eq_zero_or_eq_one hq hpq _ i
 
 omit hq in
 /-- Along the piece of a block only zero coordinates of its start move. -/
 theorem quarticStratumSource_eq_zero_of_ne {i : ι}
     (h : quarticStratumSource p q β m i ≠ quarticStratumTarget p q β m i) :
-    quarticStratumSource p q β m i = 0 := by
-  have hi := ne_of_quarticStratumSource_ne h
-  have hβ := (quarticStratumSource_apply_ne_quarticStratumTarget_apply_iff ⟨i, hi⟩).1 h
-  simpa [quarticStratumSource, hi, hβ] using hpq i hi
+    quarticStratumSource p q β m i = 0 :=
+  quarticBreakSource_eq_zero_of_ne hpq _ h
 
 end Critical
 
@@ -328,8 +329,8 @@ theorem quarticBreakSource_of_mem_separationStratum (hE : E ∈ separationStratu
   funext i
   by_cases h : p i = q i
   · rw [quarticBreakSource_apply_of_eq _ h, quarticStratumSource_apply_of_eq h]
-  · simp [quarticBreakSource_apply_of_ne _ h, quarticStratumSource, h,
-      apply_eq_top_iff_of_mem_separationStratum hE]
+  · rw [quarticBreakSource_apply_of_ne _ h, quarticStratumSource_apply_coe (j := ⟨i, h⟩)]
+    simp [apply_eq_top_iff_of_mem_separationStratum hE]
 
 /-- **The break points depend only on the stratum.** In the stratum of `β`, the piece of the
 moving coordinate `c` ends at the end of the piece of its block, where all the moving coordinates
@@ -340,8 +341,8 @@ theorem quarticBreakTarget_of_mem_separationStratum (hE : E ∈ separationStratu
   funext i
   by_cases h : p i = q i
   · rw [quarticBreakTarget_apply_of_eq _ h, quarticStratumTarget_apply_of_eq h]
-  · simp [quarticBreakTarget_apply_of_ne _ h, quarticStratumTarget, h,
-      apply_eq_bot_iff_of_mem_separationStratum hE]
+  · rw [quarticBreakTarget_apply_of_ne _ h, quarticStratumTarget_apply_coe (j := ⟨i, h⟩)]
+    simp [apply_eq_bot_iff_of_mem_separationStratum hE]
 
 /-- In the stratum of `β`, the coordinates moving along the piece of the moving coordinate `c` are
 the moving coordinates of the fibre of `c`. -/
@@ -391,28 +392,10 @@ theorem quarticBrokenPiece_eq_quarticTrajectoryPoint_of_mem_separationStratum
     quarticBrokenPiece p q (fun j ↦ E j c) t =
       quarticTrajectoryPoint (quarticStratumSource p q β (β c)) (quarticStratumTarget p q β (β c))
         fun i ↦ (E ⟨i, ne_of_quarticStratumSource_ne i.property⟩ c).toReal + t := by
-  funext i
-  by_cases h : p i = q i
-  · rw [quarticBrokenPiece_apply_of_eq _ _ h, quarticTrajectoryPoint_apply_of_eq _
-      (by rw [quarticStratumSource_apply_of_eq h, quarticStratumTarget_apply_of_eq h]),
-      quarticStratumSource_apply_of_eq h]
-  rw [quarticBrokenPiece_apply_of_ne _ _ h]
-  by_cases hβ : β ⟨i, h⟩ = β c
-  · have hs := (quarticStratumSource_apply_ne_quarticStratumTarget_apply_iff
-      (β := β) (m := β c) ⟨i, h⟩).2 hβ
-    have hfin := (apply_ne_top_and_ne_bot_iff_of_mem_separationStratum hE).2 hβ
-    rw [quarticTrajectoryPoint_apply_of_ne _ hs]
-    lift E ⟨i, h⟩ c to ℝ using hfin with x hx
-    simp [quarticStratumTarget, h, hβ, ← EReal.coe_add, intervalBaseOrbitEReal_coe]
-  have hs := not_ne_iff.1 <| mt (quarticStratumSource_apply_ne_quarticStratumTarget_apply_iff
-    (β := β) (m := β c) ⟨i, h⟩).1 hβ
-  rw [quarticTrajectoryPoint_apply_of_eq _ hs]
-  rcases lt_or_gt_of_ne hβ with hβ | hβ
-  · -- A block after that of `c` is still at `p`, where the moving coordinates vanish.
-    simp [(apply_eq_bot_iff_of_mem_separationStratum hE).2 hβ, quarticStratumSource, hβ.not_gt,
-      hpq i h]
-  · -- A block before that of `c` has already moved to `q`.
-    simp [(apply_eq_top_iff_of_mem_separationStratum hE).2 hβ, quarticStratumSource, h, hβ]
+  convert quarticBrokenPiece_eq_quarticTrajectoryPoint hpq (fun j ↦ E j c) t using 2
+  · exact (quarticBreakSource_of_mem_separationStratum hE c).symm
+  · exact (quarticBreakTarget_of_mem_separationStratum hE c).symm
+  · congr!
 
 /-- **The factors of a broken trajectory are its pieces.** The factor at the block of the moving
 coordinate `c` of a broken trajectory `E` in the stratum of `β` is the trajectory of the piece of
@@ -432,9 +415,8 @@ theorem quarticSeparationStratumHomeomorph_apply (hq : ∀ i, q i = -1 ∨ q i =
   rw [quarticBrokenPiece_eq_quarticTrajectoryPoint_of_mem_separationStratum hpq E.property c 0]
   simp only [add_zero]
   refine congrArg (quarticTrajectoryPoint _ _) (funext fun i ↦ ?_)
-  rw [Function.comp_apply, Subtype.ext (a1 := (quarticStratumMovingEquiv p q β (β c) i).val)
-    (a2 := ⟨i, ne_of_quarticStratumSource_ne i.property⟩)
-    (coe_coe_quarticStratumMovingEquiv_apply i)]
+  exact congrArg (fun j ↦ (E.val j c).toReal)
+    (Subtype.ext (coe_coe_quarticStratumMovingEquiv_apply i))
 
 /-- **Gluing pieces into a broken trajectory.** The broken trajectory in the stratum of `β` whose
 piece of each block `m` is the trajectory with time shifts `τ m` on the moving coordinates of the
