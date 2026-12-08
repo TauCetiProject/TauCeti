@@ -54,6 +54,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   injective derivative.
 * `TauCeti.differentiableAt_iterate`: an iterate is differentiable at a point where the map is
   differentiable along its orbit.
+* `TauCeti.differentiableAt_iterate_iterate_apply`: every iterate is differentiable at every point
+  of an orbit along which the map is differentiable.
 * `TauCeti.fderiv_comp_eq_zero_iff_of_isInvertible`: `b` is a critical point of `f ∘ φ` exactly
   when `φ b` is a critical point of `f`, if the differential of `φ` at `b` is invertible.
 * `TauCeti.ker_fderiv_comp_of_injective`: postcomposing `f` with a map whose differential at
@@ -126,6 +128,13 @@ theorem differentiableAt_iterate {f : E → E} {x : E} :
   | n + 1, h => by
     rw [Function.iterate_succ']
     exact (h n (by omega)).comp x (differentiableAt_iterate fun j hj ↦ h j (by omega))
+
+/-- **Iterates are differentiable along a differentiable orbit.** If `f` is differentiable at every
+point `f^[j] x` of the orbit of `x`, then every iterate `f^[k]` is differentiable at every point
+`f^[i] x` of that orbit. -/
+theorem differentiableAt_iterate_iterate_apply {f : E → E} {x : E}
+    (h : ∀ j, DifferentiableAt 𝕜 f (f^[j] x)) (k i : ℕ) : DifferentiableAt 𝕜 f^[k] (f^[i] x) :=
+  differentiableAt_iterate fun j _ ↦ by rw [← Function.iterate_add_apply]; exact h (j + i)
 
 /-- **Criticality does not depend on the coordinates.** If `f` is differentiable at `φ b` and
 the differential of `φ` at `b` is invertible, then `b` is a critical
