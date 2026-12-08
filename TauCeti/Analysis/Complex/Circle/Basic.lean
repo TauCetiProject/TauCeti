@@ -83,6 +83,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
   `Circle.continuousAt_exp_neg_arg`: the phase `x ↦ exp (-i arg x)` is continuous away from `0`.
+* `Circle.exists_coe_add_coe_eq_two_mul`: every point of the closed unit disc is the midpoint of
+  two points of the circle.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
 * `Circle.instInfinite`: the circle is infinite.
@@ -325,6 +327,18 @@ theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
 /-- The phase `x ↦ exp (-i arg x)` is continuous on the punctured plane. -/
 theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
   fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
+
+/-- Every point of the closed unit disc is the midpoint of two points of the circle: for
+`‖z‖ ≤ 1`, the points `exp (i (arg z ± arccos ‖z‖))` sum to `2 z`. -/
+theorem exists_coe_add_coe_eq_two_mul {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ∃ u v : Circle, (u : ℂ) + v = 2 * z := by
+  refine ⟨exp (Complex.arg z + Real.arccos ‖z‖), exp (Complex.arg z - Real.arccos ‖z‖), ?_⟩
+  have hcos : Real.cos (Real.arccos ‖z‖) = ‖z‖ :=
+    Real.cos_arccos (by linarith [norm_nonneg z]) hz
+  conv_rhs => rw [← Complex.norm_mul_exp_arg_mul_I z, ← hcos]
+  simp only [coe_exp, Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_cos, Complex.cos,
+    add_mul, sub_mul, Complex.exp_add, Complex.exp_sub, neg_mul, Complex.exp_neg]
+  field_simp
 
 /-- Every point of the circle is a square on the circle. -/
 theorem isSquare (z : Circle) : IsSquare z :=
