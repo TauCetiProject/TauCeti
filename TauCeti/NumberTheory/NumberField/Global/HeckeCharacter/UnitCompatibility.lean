@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Algebraic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # Unit compatibility for algebraic Hecke characters
@@ -29,8 +30,9 @@ positive elements.
 
 The finite-idele input is `HeckeCharacter.exists_modulus_finitePart_eq_one`; the finite-index
 input is `unitsCongruenceSubgroup_finiteIndex`. The comparison at infinity uses the local character
-classification and groups the complex embeddings into the fibers of `InfinitePlace.mk`, as in
-the signed norm formula in `TauCeti.NumberTheory.NumberField.TotallyPositive`.
+classification and groups the complex embeddings into the fibers of `InfinitePlace.mk`, each
+computed by `TauCeti.NumberField.InfinitePlace.filter_mk_eq_pair`, as in the signed norm formula
+`TauCeti.NumberField.InfinitePlace.ratCast_norm_eq_prod_dite`.
 
 ## References
 
@@ -128,28 +130,16 @@ theorem coe_prod_infiniteComponent_eq_embeddingCharacter_mul_sign (χ : HeckeCha
   rw [hsgn, AlgebraicInfinityType.coe_embeddingCharacter_apply,
     ← Finset.prod_fiberwise Finset.univ InfinitePlace.mk, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
+  -- The embeddings above `w` are `w.embedding` and its conjugate.
+  rw [TauCeti.NumberField.InfinitePlace.filter_mk_eq_pair]
   by_cases hw : w.IsReal
-  · have hfiber : (Finset.univ.filter fun σ : K →+* ℂ ↦ InfinitePlace.mk σ = w) =
-        {w.embedding} := by
-      ext σ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      have h := InfinitePlace.mk_eq_iff (φ := w.embedding) (ψ := σ)
-      rw [InfinitePlace.mk_embedding, InfinitePlace.conjugate_embedding_eq_of_isReal hw,
-        or_self] at h
-      simpa only [eq_comm] using h
-    rw [hfiber, Finset.prod_singleton, coe_infiniteComponent_real χ n e he ⟨w, hw⟩ x]
+  · -- At a real place they coincide.
+    rw [InfinitePlace.conjugate_embedding_eq_of_isReal hw, Finset.pair_eq_singleton,
+      Finset.prod_singleton, coe_infiniteComponent_real χ n e he ⟨w, hw⟩ x]
     simp only [sgn, hw, ↓reduceDIte]
   · have hne : w.embedding ≠ ComplexEmbedding.conjugate w.embedding := fun h ↦
       hw (InfinitePlace.isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm))
-    have hfiber : (Finset.univ.filter fun σ : K →+* ℂ ↦ InfinitePlace.mk σ = w) =
-        {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
-      ext σ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_insert, Finset.mem_singleton]
-      have h := InfinitePlace.mk_eq_iff (φ := w.embedding) (ψ := σ)
-      rw [InfinitePlace.mk_embedding] at h
-      simpa only [eq_comm] using h
-    rw [hfiber, Finset.prod_pair hne, coe_infiniteComponent_complex χ n e he
+    rw [Finset.prod_pair hne, coe_infiniteComponent_complex χ n e he
       ⟨w, InfinitePlace.not_isReal_iff_isComplex.mp hw⟩ x]
     simp only [sgn, hw, ↓reduceDIte, mul_one]
 

@@ -35,6 +35,8 @@ real place contributes the value `τ_w x` of its real embedding and a complex pl
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
   at every complex embedding bounds the field degree times the corresponding root of its absolute
   norm.
+* `TauCeti.NumberField.InfinitePlace.filter_mk_eq_pair`: the complex embeddings above an infinite
+  place `w` are `w.embedding` and its conjugate.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
 * `TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace`: for a totally real field,
@@ -73,6 +75,17 @@ theorem sum_re_embeddings_eq_trace (x : K) :
   exact h.symm
 
 namespace InfinitePlace
+
+open scoped Classical in
+/-- The complex embeddings above an infinite place `w` are `w.embedding` and its conjugate. At a
+real place the two coincide, see `NumberField.InfinitePlace.conjugate_embedding_eq_of_isReal`. -/
+theorem filter_mk_eq_pair (w : InfinitePlace K) :
+    ({φ | InfinitePlace.mk φ = w} : Finset (K →+* ℂ)) =
+      {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
+  ext φ
+  rw [mem_filter, ← mk_embedding w, mk_eq_iff, mk_embedding]
+  simp only [mem_univ, true_and, mem_insert, mem_singleton, ComplexEmbedding.conjugate]
+  exact or_congr_right ((star_eq_iff_star_eq (r := φ)).trans eq_comm)
 
 open scoped Classical in
 /-- **The trace as a sum over the infinite places**: `∑_w mult w * Re (w.embedding x)` is the
@@ -114,19 +127,13 @@ theorem ratCast_norm_eq_prod_dite (x : K) :
     Complex.ofReal_prod, ← Finset.prod_fiberwise univ InfinitePlace.mk]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   -- The embeddings above `w` are `w.embedding` and its conjugate.
-  have hfib : ({φ | InfinitePlace.mk φ = w} : Finset (K →+* ℂ)) =
-      {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
-    ext φ
-    rw [mem_filter, ← mk_embedding w, mk_eq_iff, mk_embedding]
-    simp only [mem_univ, true_and, mem_insert, mem_singleton, ComplexEmbedding.conjugate]
-    exact or_congr_right ((star_eq_iff_star_eq (r := φ)).trans eq_comm)
+  rw [filter_mk_eq_pair]
   by_cases hw : w.IsReal
   · -- At a real place they coincide.
-    rw [hfib, ComplexEmbedding.isReal_iff.mp (isReal_iff.mp hw), pair_eq_singleton,
-      prod_singleton]
+    rw [conjugate_embedding_eq_of_isReal hw, pair_eq_singleton, prod_singleton]
     simp only [hw, ↓reduceDIte, embedding_of_isReal_apply]
   · -- At a complex place they form a conjugate pair, with product `‖w.embedding x‖ ^ 2 = w x ^ 2`.
-    rw [hfib, prod_pair fun h ↦ hw (isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm)),
+    rw [prod_pair fun h ↦ hw (isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm)),
       ComplexEmbedding.conjugate_coe_eq, Complex.mul_conj, Complex.normSq_eq_norm_sq,
       norm_embedding_eq]
     simp only [hw, ↓reduceDIte, Complex.ofReal_pow]
