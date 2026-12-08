@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Gram determinants of pairs
