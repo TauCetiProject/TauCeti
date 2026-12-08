@@ -46,15 +46,11 @@ these finite stabilizers are not erased.
 
 ## Main definitions
 
-* `TauCeti.Toric.weightedSimplexWeight w`: the weights `(1, w)` of `ℙ(1, w)`, indexed by
-  `Option κ`.
 * `TauCeti.Toric.DelzantQuotient.weightedSimplexHomeomorph`: the homeomorphism from the Delzant
   quotient of the weighted simplex onto `ℙ(1, w)`, by `[z] ↦ [z]`.
 
 ## Main results
 
-* `TauCeti.Toric.ker_linearCombination_weightedSimplexNormal`: the relations between the real
-  normals of the weighted simplex are the multiples of `(1, w)`.
 * `TauCeti.Toric.DelzantQuotient.weightedSimplexHomeomorph_mk`: the homeomorphism sends the class of
   `z = q + i p` to the weighted line `[z]`.
 * `TauCeti.Toric.DelzantQuotient.reducedMomentMap_weightedSimplexHomeomorph_symm_mk_apply`: the
@@ -79,40 +75,7 @@ namespace TauCeti.Toric
 
 variable {κ : Type*}
 
-/-- The weights `(1, w)` of the weighted projective space `ℙ(1, w)`, indexed by `Option κ`: the
-weight `1` of the homogeneous coordinate `none` and the weight `w k` of the coordinate `some k`.
--/
-def weightedSimplexWeight (w : κ → ℕ) : Option κ → ℕ
-  | none => 1
-  | some k => w k
-
-@[simp]
-theorem weightedSimplexWeight_none (w : κ → ℕ) : weightedSimplexWeight w none = 1 :=
-  (rfl)
-
-@[simp]
-theorem weightedSimplexWeight_some (w : κ → ℕ) (k : κ) : weightedSimplexWeight w (some k) = w k :=
-  (rfl)
-
-theorem weightedSimplexWeight_ne_zero {w : κ → ℕ} (hw : ∀ k, w k ≠ 0) (o : Option κ) :
-    weightedSimplexWeight w o ≠ 0 := by
-  cases o with
-  | none => exact one_ne_zero
-  | some k => exact hw k
-
 variable [Fintype κ] [DecidableEq κ] {w : κ → ℕ} {a : ℝ}
-
-/-- **The relation between the normals of the weighted simplex.** The relations between the real
-normals `e k` and `-w` of the weighted simplex are the multiples of `-w + ∑ k, w k e k = 0`, with
-the weights `(1, w)`. -/
-theorem ker_linearCombination_weightedSimplexNormal :
-    LinearMap.ker (Fintype.linearCombination ℝ
-        fun o ↦ (Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o)) =
-      ℝ ∙ fun o ↦ (weightedSimplexWeight w o : ℝ) := by
-  refine ker_linearCombination_eq_span_singleton surjective_linearCombination_weightedSimplexNormal
-    (by simp) ?_ fun h ↦ one_ne_zero (congrFun h none)
-  ext k
-  simp [Fintype.sum_option, Pi.single_apply]
 
 namespace DelzantQuotient
 
@@ -184,7 +147,7 @@ theorem reducedMomentMap_weightedSimplexHomeomorph_symm_mk_apply (hw : ∀ k, w 
     surjective_linearCombination_weightedSimplexNormal (weightedSimplexWeight_ne_zero hw) hv ht
     (by simpa [Fintype.sum_option] using hvt) (some k)
   simp only [weightedSimplexNormal_some, AddMonoidHom.compLeft_single, Int.coe_castAddHom,
-    Int.cast_one, simplexSupport_some, add_zero] at h
+    Int.cast_one, simplexSupport_some, add_zero, weightedSimplexWeight_some] at h
   exact h
 
 end DelzantQuotient

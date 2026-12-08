@@ -26,10 +26,11 @@ positive integer weights `W`:
 
 Simplices are presented this way: if the real normals span `V`, there is one more facet than the
 dimension of `V`, and `∑ j, W j • u j = 0` with `W ≠ 0`, then every relation is a multiple of this
-one (`TauCeti.Toric.ker_linearCombination_eq_span_singleton`). Examples are the weighted simplices
-of `TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic`, with `W = (1, w)`, the labeled
-intervals of `TauCeti.Geometry.Toric.Delzant.Quotient.LabeledInterval`, and the labeled
-presentation `m • u` of any of these, whose relation is again single, with other weights.
+one, by rank–nullity (`LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one`). Examples are the
+weighted simplices of `TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic`, with `W = (1, w)`
+(`TauCeti.Toric.ker_linearCombination_weightedSimplexNormal`), the labeled intervals of
+`TauCeti.Geometry.Toric.Delzant.Quotient.LabeledInterval`, and the labeled presentation `m • u` of
+any of these, whose relation is again single, with other weights.
 
 * **The level is a weighted sphere.** The zero level is `∑ j, W j |z_j|² = -2 ∑ j, W j c j`
   (`TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton`,
@@ -53,8 +54,9 @@ presentation `m • u` of any of these, whose relation is again single, with oth
   (`DelzantQuotient.reducedMomentMap_weightedProjectiveSpaceHomeomorph_symm_mk_apply`).
 
 No coprimality of the weights is needed, and none is implied: the homeomorphism records only the
-topology of the quotient. The kernel torus does not act freely on the level, and its finite
-stabilizers, which make the quotient an orbifold, are computed in
+topology of the quotient. In general the kernel torus does not act freely on the level: a point
+has nontrivial finite isotropy when the weights of its nonzero coordinates have a common factor
+greater than `1`. These finite stabilizers, which make the quotient an orbifold, are computed in
 `TauCeti.Geometry.Toric.Delzant.Isotropy`.
 
 The convention is the one of `TauCeti.Toric.DelzantQuotient`: the torus acts by
@@ -62,8 +64,6 @@ The convention is the one of `TauCeti.Toric.DelzantQuotient`: the torus acts by
 
 ## Main results
 
-* `TauCeti.Toric.ker_linearCombination_eq_span_singleton`: the relations between the normals of a
-  presentation with one more facet than the dimension are the multiples of one relation.
 * `TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton`: the level is a weighted sphere.
 * `TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton`: the kernel torus is the
   weighted circle.
@@ -91,39 +91,40 @@ namespace TauCeti.Toric
 
 variable {ι N : Type*} [Fintype ι] [AddCommGroup N] {u : ι → N} {W : ι → ℕ}
 
-/-! ### Presentations with a single relation -/
+/-! ### The kernel torus -/
 
-section Relation
+section KernelTorus
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
-/-- **The relations between the normals of a simplex.** If the real normals `i (u j)` span `V`,
-there is one more facet than the dimension of `V`, and the normals satisfy the relation
-`∑ j, W j • i (u j) = 0` with nonzero weights `W`, then every relation between them is a multiple
-of this one. -/
-theorem ker_linearCombination_eq_span_singleton
-    (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
-    (hcard : Fintype.card ι = Module.finrank ℝ V + 1) (hrel : ∑ j, W j • i (u j) = 0)
-    (hW : W ≠ 0) :
-    LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
-      ℝ ∙ fun j ↦ (W j : ℝ) := by
-  have hWmem : (fun j ↦ (W j : ℝ)) ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) :=
-    by simpa [Fintype.linearCombination_apply, Nat.cast_smul_eq_nsmul] using hrel
-  have hWne : (fun j ↦ (W j : ℝ)) ≠ 0 := fun h ↦
-    hW (funext fun j ↦ by simpa using congrFun h j)
-  -- By rank–nullity the kernel is a line, and it contains the nonzero vector `W`.
-  have hrank := LinearMap.finrank_range_add_finrank_ker
-    (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  rw [LinearMap.range_eq_top.2 hβ, finrank_top, Module.finrank_fintype_fun_eq_card, hcard]
-    at hrank
-  refine (Submodule.eq_of_le_of_finrank_eq ((Submodule.span_singleton_le_iff_mem _ _).2 hWmem)
-    ?_).symm
-  rw [finrank_span_singleton hWne]
-  omega
+variable (hW : LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
+  ℝ ∙ fun j ↦ (W j : ℝ))
+include hW
 
-end Relation
+/-- **The kernel torus of a simplex is the weighted circle.** If the normals generate the lattice
+and the relations between the real normals are the multiples of `W`, an angle `θ ∈ (ℝ / pℤ)^ι`
+lies in the kernel of `facetTorusHom` exactly when `θ = (W j • φ)_j` for some `φ ∈ ℝ / pℤ`. -/
+theorem mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton
+    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) {p : ℝ}
+    {θ : ι → AddCircle p} :
+    θ ∈ (facetTorusHom i u p).ker ↔ ∃ φ : AddCircle p, θ = fun j ↦ W j • φ := by
+  have hcoe (s : ℝ) : (fun j ↦ ((s • fun j ↦ (W j : ℝ)) j : AddCircle p)) =
+      fun j ↦ W j • (s : AddCircle p) := by
+    funext j
+    rw [Pi.smul_apply, smul_eq_mul, mul_comm, ← nsmul_eq_mul, AddCircle.coe_nsmul]
+  rw [← SetLike.mem_coe, coe_ker_facetTorusHom hu, hW]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
+    exact ⟨s, hcoe s⟩
+  · rintro ⟨φ, rfl⟩
+    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective φ
+    exact ⟨s • fun j ↦ (W j : ℝ), Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
+      hcoe s⟩
 
-/-! ### The level and the kernel torus -/
+end KernelTorus
+
+/-! ### The level -/
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V}
 
@@ -150,27 +151,6 @@ theorem mem_delzantLevel_iff_of_ker_eq_span_singleton {c : ι → ℝ}
     obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
     rw [map_smul, hμ, smul_eq_mul, h]
     ring
-
-/-- **The kernel torus of a simplex is the weighted circle.** If the normals generate the lattice
-and the relations between the real normals are the multiples of `W`, an angle `θ ∈ (ℝ / pℤ)^ι`
-lies in the kernel of `facetTorusHom` exactly when `θ = (W j • φ)_j` for some `φ ∈ ℝ / pℤ`. -/
-theorem mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton
-    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) {p : ℝ}
-    {θ : ι → AddCircle p} :
-    θ ∈ (facetTorusHom i u p).ker ↔ ∃ φ : AddCircle p, θ = fun j ↦ W j • φ := by
-  have hcoe (s : ℝ) : (fun j ↦ ((s • fun j ↦ (W j : ℝ)) j : AddCircle p)) =
-      fun j ↦ W j • (s : AddCircle p) := by
-    funext j
-    rw [Pi.smul_apply, smul_eq_mul, mul_comm, ← nsmul_eq_mul, AddCircle.coe_nsmul]
-  rw [← SetLike.mem_coe, coe_ker_facetTorusHom hu, hW]
-  constructor
-  · rintro ⟨t, ht, rfl⟩
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
-    exact ⟨s, hcoe s⟩
-  · rintro ⟨φ, rfl⟩
-    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective φ
-    exact ⟨s • fun j ↦ (W j : ℝ), Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
-      hcoe s⟩
 
 /-- **The level of a simplex in complex coordinates.** If the relations between the real normals are
 the multiples of `W`, a point `z = q + i p` of `ℂ^ι` lies on the level exactly when
