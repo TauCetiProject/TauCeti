@@ -8,9 +8,9 @@ module
 import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
-import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Maps of the strip commuting with the deck translation
@@ -118,7 +118,7 @@ theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : �
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
     (hc : Continuous fun x : ℝ => (F (x, y)).1) :
     Surjective fun x : ℝ => (F (x, y)).1 :=
-  AddCircle.surjective_of_add_period_eq hℓ hc fun x ↦ congrArg Prod.fst (hF (x, y))
+  hc.surjective_of_forall_add_eq_add hℓ fun x ↦ congrArg Prod.fst (hF (x, y))
 
 /-- For a nonzero period, a map of the strip commuting with the deck translation, continuous along
 the horizontal line at height `y` and mapping that line into itself, maps it onto itself. -/
