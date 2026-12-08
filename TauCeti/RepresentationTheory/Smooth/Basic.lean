@@ -44,6 +44,8 @@ case.
   smooth representation into `smoothVectors`.
 * `Representation.IntertwiningMap.restrictSmoothVectors`: restriction of an intertwining map to
   `smoothVectors`.
+* `Representation.invariantsSmoothVectorsEquiv ρ hU`: for an open subgroup `U`, the
+  `U`-invariants of `V^∞` are the `U`-invariants of `V`.
 
 ## Main results
 
@@ -550,6 +552,40 @@ theorem toSubmodule_smoothVectors_eq_iSup_invariants (ρ : Representation A G V)
   · obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mp hv
     exact Submodule.mem_iSup_of_mem U hU
   · exact mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mpr ⟨U, hv⟩
+
+/-- For an open subgroup `U`, every vector of `V^U` is smooth. -/
+theorem invariants_le_toSubmodule_smoothVectors {U : Subgroup G} (hU : IsOpen (U : Set G)) :
+    invariants (ρ.comp U.subtype) ≤ ρ.smoothVectors.toSubmodule := fun _ hv ↦
+  mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mpr ⟨⟨U, hU⟩, hv⟩
+
+variable (ρ) in
+/-- For an open subgroup `U`, the `U`-invariants of the smooth part of `ρ` are the `U`-invariants
+of `ρ`, since every `U`-invariant vector is smooth. -/
+noncomputable def invariantsSmoothVectorsEquiv {U : Subgroup G} (hU : IsOpen (U : Set G)) :
+    invariants (ρ.smoothVectors.toRepresentation.comp U.subtype) ≃ₗ[A]
+      invariants (ρ.comp U.subtype) where
+  toFun v := ⟨v.val.val, fun u ↦ by
+    simpa using congrArg Subtype.val ((mem_invariants _ _).1 v.property u)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun v := ⟨⟨v.val, invariants_le_toSubmodule_smoothVectors hU v.property⟩, fun u ↦
+    Subtype.ext (by simpa using (mem_invariants _ _).1 v.property u)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The isomorphism `invariantsSmoothVectorsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem coe_invariantsSmoothVectorsEquiv_apply {U : Subgroup G} (hU : IsOpen (U : Set G))
+    (v : invariants (ρ.smoothVectors.toRepresentation.comp U.subtype)) :
+    (ρ.invariantsSmoothVectorsEquiv hU v : V) = v.val.val :=
+  (rfl)
+
+/-- The inverse of `invariantsSmoothVectorsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) (v : invariants (ρ.comp U.subtype)) :
+    ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
+  (rfl)
 
 end TopologicalGroup
 
