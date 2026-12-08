@@ -21,6 +21,8 @@ integral is exactly the reciprocal integral's domain.
 If a positive lower-bound sublevel set has zero spectral projection, the
 reciprocal is everywhere defined and bounded by the reciprocal bound.
 
+Without the zero-projection assumption, the two composites are the nonzero-set
+projection restricted to their full right-factor domains.
 The reciprocal is the usual complex inverse, including its value zero at zero.
 The hypothesis concerns the spectral projection of the zero set; pointwise
 nonvanishing is not required.
@@ -232,8 +234,8 @@ theorem spectralIntegral_inv_domain_eq_top (P : ProjValMeasure X H)
   rw [hT]
   exact LinearMap.toPMap_domain _ ⊤
 
-/-- The reciprocal spectral integral is the existing Mathlib partial inverse,
-including equality of its full natural domain. -/
+/-- If the zero-set projection vanishes, the reciprocal integral is the entire
+Mathlib partial inverse, including equality of its full natural domain. -/
 theorem spectralIntegral_inv_eq_inverse (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f)
     (hzero : P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0) :
