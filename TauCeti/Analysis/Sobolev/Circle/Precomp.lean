@@ -208,11 +208,11 @@ private def symmOfLift : AddCircle T ≃ₜ AddCircle T :=
 
 private theorem symmOfLift_apply_apply (x : AddCircle T) :
     symmOfLift hF hper hφ hc hcF (φ x) = x :=
-  homeomorphOfLiftOfDegree_symm_apply_apply _ _ _ _ _ _ x
+  homeomorphOfLift_symm_apply_apply _ _ _ _ _ x
 
 private theorem apply_symmOfLift_apply (x : AddCircle T) :
     φ (symmOfLift hF hper hφ hc hcF x) = x :=
-  apply_homeomorphOfLiftOfDegree_symm_apply _ _ _ _ _ _ x
+  apply_homeomorphOfLift_symm_apply _ _ _ _ _ x
 
 /-- **Circle diffeomorphisms act on `H⁰`.** Let `φ` be the map of the circle with lift `F`, so that
 `F (x + T) = F x + T` and `φ x = F x`, and suppose that `F` is differentiable with
