@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.BasedChart.Laurent
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
@@ -21,7 +22,8 @@ initial coordinates by involutivity. For an arbitrary element of the mutated cha
 the new coordinate clears every occurrence of its inverse into the initial chart.
 For two charts obtained by one mutation each from the initial seed, their intersection lies
 in the initial chart if the first exchange element is prime there and does not divide the
-second.
+second. Each chart algebra is also a skew Laurent extension of its other-coordinate algebra
+in any selected mutable coordinate.
 
 ## Main results
 
@@ -48,6 +50,41 @@ namespace TauCeti.Seed
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
+
+omit [DecidableEq I] [Fintype I] in
+private theorem otherChartExponents_sup_zmultiples (S : Set {i : I // i ∉ Set.range row})
+    (k : K) :
+    otherChartExponents S k ⊔
+      (AddSubgroup.zmultiples (Finsupp.single (row k) (1 : ℤ))).toAddSubmonoid =
+      chartExponents row S := by
+  classical
+  ext a
+  rw [AddSubmonoid.mem_sup]
+  constructor
+  · rintro ⟨b, hb, d, hd, rfl⟩
+    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hd
+    refine add_mem ((mem_otherChartExponents S k).mp hb).1 ((mem_chartExponents S).mpr ?_)
+    intro i hi _
+    have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
+    simp [Finsupp.smul_single, Finsupp.single_eq_of_ne hne]
+  · intro ha
+    refine ⟨a.erase (row k), (mem_otherChartExponents S k).mpr ⟨?_, Finsupp.erase_same⟩,
+      Finsupp.single (row k) (a (row k)), ?_, ?_⟩
+    · refine (mem_chartExponents S).mpr fun i hi hS ↦ ?_
+      have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
+      simpa only [Finsupp.erase_ne hne] using (mem_chartExponents S).mp ha i hi hS
+    · exact AddSubgroup.mem_zmultiples_iff.mpr ⟨a (row k), Finsupp.smul_single_one _ _⟩
+    · rw [add_comm, Finsupp.single_add_erase]
+
+/-- A seed chart is the Laurent extension of its other-coordinate algebra in the
+selected mutable coordinate. -/
+theorem chartAlgebra_toSubsemiring_eq_laurentAdjoin (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    (s.chartAlgebra S).toSubsemiring =
+      (s.otherChartAlgebra S k).toSubsemiring.laurentAdjoin
+        (s.chart.monomial (Finsupp.single (row k) 1)) := by
+  rw [otherChartAlgebra_def, s.chart.laurentAdjoin_toSubsemiring_subalgebra,
+    otherChartExponents_sup_zmultiples, chartAlgebra_eq_subalgebra]
 
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 

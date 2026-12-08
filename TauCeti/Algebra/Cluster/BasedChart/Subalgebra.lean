@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Basic
 public import TauCeti.RingTheory.AlgebraTower
+public import Mathlib.Algebra.Ring.Action.ConjAct
+public import Mathlib.Algebra.Ring.Subsemiring.Pointwise
 
 /-!
 # The subalgebra of a based chart on a set of exponents
@@ -21,7 +23,7 @@ Conjugation by a unit that maps these monomials into the subalgebra maps all of 
 in particular conjugation by any chart monomial or its inverse does, since it rescales each
 monomial by a power of `u`. So does conjugation by a unit `y` commuting with these monomials up
 to scalar units, and by its inverse; hence the product of `y` with a chart monomial normalizes
-the subalgebra. If `N` is a subgroup and no nonzero multiple of `e` lies in `N`, the integer
+the subalgebra. If `N` is a subgroup and `n • e ∈ N` implies `n = 0`, the integer
 powers of the monomial at `e` have unique left coefficients in the subalgebra.
 
 ## Main definitions
@@ -192,6 +194,28 @@ theorem monomial_inv_mul_mul_mem_subalgebra (M : BasedChart u Λ B) {N : S} (b :
   simpa only [mul_smul_comm, ← mul_assoc, Units.inv_mul, one_mul] using
     Subalgebra.smul_mem _ (M.monomial_mem_subalgebra ha) ((u ^ (Λ a b - Λ b a) : Rˣ) : R)
 
+section
+
+open scoped Pointwise
+
+omit [AddSubmonoidClass S L] in
+/-- A chart monomial normalizes every chart subalgebra defined by a set of exponents. -/
+theorem toConjAct_monomial_smul_subalgebra (M : BasedChart u Λ B) (N : S) (e : L) :
+    ConjAct.toConjAct (M.monomial e) • (M.subalgebra N).toSubsemiring =
+      (M.subalgebra N).toSubsemiring := by
+  refine le_antisymm ?_ (Subsemiring.subset_pointwise_smul_iff.mpr ?_)
+  · intro b hb
+    obtain ⟨a, ha, rfl⟩ := Subsemiring.mem_smul_pointwise_iff_exists _ _ _ |>.mp hb
+    simpa only [Subalgebra.mem_toSubsemiring, ConjAct.units_smul_def,
+      ConjAct.ofConjAct_toConjAct] using M.monomial_mul_mul_inv_mem_subalgebra (N := N) e ha
+  · intro b hb
+    obtain ⟨a, ha, rfl⟩ := Subsemiring.mem_smul_pointwise_iff_exists _ _ _ |>.mp hb
+    simpa only [Subalgebra.mem_toSubsemiring, ConjAct.units_smul_def, ConjAct.ofConjAct_inv,
+      ConjAct.ofConjAct_toConjAct, inv_inv] using
+        M.monomial_inv_mul_mul_mem_subalgebra (N := N) e ha
+
+end
+
 omit [AddSubmonoidClass S L] in
 /-- Conjugation by a unit commuting with the monomials of `N` up to scalar units maps the
 subalgebra of `N` into itself. -/
@@ -242,8 +266,8 @@ theorem mul_monomial_mul_mul_inv_mem_subalgebra_iff (M : BasedChart u Λ B) {N :
       M.mul_mul_inv_mem_subalgebra_of_forall_exists hy (M.monomial_mul_mul_inv_mem_subalgebra b hc)
 
 /-- The powers of the monomial at `e` have unique left coefficients in the subalgebra of
-`N` when each exponent has at most one decomposition as an exponent in `N` plus a multiple
-of `e`. The coefficient exponents may form an additive submonoid. -/
+`N` when each exponent is written as `a + n • e` for at most one pair `(a, n) ∈ N × ℤ`.
+The coefficient exponents may form an additive submonoid. -/
 theorem linearIndependent_zpow_monomial_of_injective (M : BasedChart u Λ B) {N : S}
     {e : L} (hinj : Function.Injective fun p : N × ℤ ↦ (p.1 : L) + p.2 • e) :
     LinearIndependent (M.subalgebra N) fun n : ℤ ↦ ((M.monomial e ^ n : Bˣ) : B) := by
@@ -256,9 +280,9 @@ theorem linearIndependent_zpow_monomial_of_injective (M : BasedChart u Λ B) {N 
   simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
 
 omit [AddSubmonoidClass S L] in
-/-- If no nonzero multiple of `e` lies in `N`, the integer powers of the monomial at `e` have
-unique left coefficients in the subalgebra of `N`. Here `N` is closed under subtraction, as a
-subgroup is. -/
+/-- If `n • e ∈ N` implies `n = 0` for `n : ℤ`, the integer powers of the monomial at `e`
+have unique left coefficients in the subalgebra of `N`. Here `N` is closed under subtraction,
+as a subgroup is. -/
 theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u Λ B) {N : S}
     {e : L}
     (he : ∀ n : ℤ, n • e ∈ N → n = 0) :

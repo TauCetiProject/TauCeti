@@ -11,36 +11,17 @@ public import TauCeti.Algebra.Ring.Subsemiring.LaurentAdjoin
 /-!
 # Laurent adjunction in based charts
 
-Normalized monomials act by conjugation on any subalgebra defined by monomial support.
-Adjoining one invertible monomial extends the allowed exponents by all multiples of
-its exponent. These lemmas are used to present a seed chart as a Laurent extension in
-`TauCeti.Algebra.Cluster.Seed.OneExchange`.
+Adjoining one invertible monomial to a chart subalgebra extends the allowed exponents by all
+multiples of its exponent. These lemmas are used to present a seed chart as a Laurent
+extension in `TauCeti.Algebra.Cluster.Seed.Laurent`.
 -/
 
 public section
-
-open scoped Pointwise
 
 namespace TauCeti.BasedChart
 
 variable {R B L : Type*} [CommSemiring R] [Semiring B] [Algebra R B] [AddCommGroup L]
   {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L}
-
-/-- A chart monomial normalizes every chart subalgebra defined by a set of exponents. -/
-theorem toConjAct_monomial_smul_subalgebra (M : BasedChart u Λ B) {S : Type*}
-    [SetLike S L] (N : S) (e : L) :
-    ConjAct.toConjAct (M.monomial e) • (M.subalgebra N).toSubsemiring =
-      (M.subalgebra N).toSubsemiring := by
-  refine le_antisymm ?_ (Subsemiring.subset_pointwise_smul_iff.mpr ?_)
-  · intro b hb
-    obtain ⟨a, ha, rfl⟩ := Subsemiring.mem_smul_pointwise_iff_exists _ _ _ |>.mp hb
-    simpa only [Subalgebra.mem_toSubsemiring, ConjAct.units_smul_def,
-      ConjAct.ofConjAct_toConjAct] using M.monomial_mul_mul_inv_mem_subalgebra (N := N) e ha
-  · intro b hb
-    obtain ⟨a, ha, rfl⟩ := Subsemiring.mem_smul_pointwise_iff_exists _ _ _ |>.mp hb
-    simpa only [Subalgebra.mem_toSubsemiring, ConjAct.units_smul_def, ConjAct.ofConjAct_inv,
-      ConjAct.ofConjAct_toConjAct, inv_inv] using
-        M.monomial_inv_mul_mul_mem_subalgebra (N := N) e ha
 
 /-- Adjoining a monomial and its inverse allows an arbitrary integral multiple of its
 exponent to be added to the coefficient exponents. -/

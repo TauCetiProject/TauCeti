@@ -36,29 +36,19 @@ namespace Subsemiring
 
 variable {B : Type*} [Semiring B] (C : Subsemiring B) {x y : Bˣ}
 
-/-- Ordered exchange products belong to a subsemiring normalized by the old coordinate
-whenever the exchange numerator does. -/
-theorem exchangeProduct_mem_of_toConjAct_smul_eq (hx : toConjAct x • C = C)
-    {E : Bˣ} (hE : (E : B) ∈ C) (n : ℕ) :
-    (↑(TauCeti.exchangeProduct x E n) : B) ∈ C :=
-  TauCeti.exchangeProduct_mem C x E
-    (fun _ hb ↦ by
-      simpa using C.zpow_mul_mul_zpow_neg_mem_of_toConjAct_smul_eq hx (-1) hb) hE n
+private theorem pow_mul_pow_mul_zpow (x y : Bˣ) {N : ℕ} {i : ℤ} (hi : i ≤ N) :
+    (y ^ (N - i).toNat * x ^ (N - i).toNat) * x ^ i = y ^ (-i) * (y ^ N * x ^ N) := by
+  have hd : 0 ≤ (N : ℤ) - i := by omega
+  rw [← zpow_natCast y, ← zpow_natCast x, ← zpow_natCast y, ← zpow_natCast x,
+    Int.toNat_of_nonneg hd]
+  group
 
-private theorem pow_mul_pow_mem_of_mul_mem (hx : toConjAct x • C = C)
-    (hE : ((y * x : Bˣ) : B) ∈ C) (n : ℕ) :
-    (↑(y ^ n * x ^ n) : B) ∈ C := by
-  simpa only [TauCeti.exchangeProduct_def, mul_inv_cancel_right] using
-    C.exchangeProduct_mem_of_toConjAct_smul_eq hx hE n
-
-private noncomputable def mulCoefficients (f : ℤ →₀ C) (p : ℤ → C) : ℤ →₀ C :=
-  onFinset f.support (fun i ↦ f i * p i)
-    (fun i hi ↦ mem_support_iff.mpr (fun h ↦ hi (by simp [h])))
-
-private theorem eval_mulCoefficients (f : ℤ →₀ C) (p : ℤ → C) (v w : ℤ → B)
-    (h : ∀ i ∈ f.support, (p i : B) * v i = w i) :
-    linearCombination C v (C.mulCoefficients f p) = linearCombination C w f := by
-  rw [mulCoefficients, linearCombination_onFinset, linearCombination_apply, Finsupp.sum]
+private theorem sum_mul_eq_linearCombination_mul (f : ℤ →₀ C) (s : Finset ℤ)
+    (hs : f.support ⊆ s) (p : ℤ → C) (v w : ℤ → B) (b : B)
+    (h : ∀ i ∈ f.support, (p i : B) * v i = w i * b) :
+    ∑ i ∈ s, (f i * p i) • v i = linearCombination C w f * b := by
+  rw [← Finset.sum_subset hs (fun i _ hi ↦ by simp [notMem_support_iff.mp hi]),
+    linearCombination_apply, Finsupp.sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   simp only [TauCeti.setLike_smul_def, smul_eq_mul, coe_mul, mul_assoc, h i hi]
 
@@ -79,36 +69,35 @@ theorem coeff_neg_eq_mul_of_linearCombination_eq (hx : toConjAct x • C = C)
     (C.pow_mul_pow_mem_of_mul_mem hx hE N)⟩
   let q (i : ℤ) : C := ⟨P (N - i).toNat, C.pow_mul_pow_mem_of_mul_mem hx hE _⟩
   let g' := equivMapDomain (Equiv.neg ℤ) g
-  have hp := C.eval_mulCoefficients f p (fun i ↦ (↑(x ^ i) : B))
-    (fun i ↦ (↑(x ^ i) : B) * P N) (fun i _ ↦ by
-      simp [p, P, mul_assoc, ← Units.val_mul])
-  have hq := C.eval_mulCoefficients g' q (fun i ↦ (↑(x ^ i) : B))
-    (fun i ↦ (↑(y ^ (-i)) : B) * P N) (fun i hi ↦ by
-      have hN : (-(-i)).toNat ≤ N :=
-        Finset.le_sup (f := fun j : ℤ ↦ (-j).toNat)
-          (by simpa [g', mem_support_iff, equivMapDomain_apply] using hi)
-      have hd : 0 ≤ (N : ℤ) - i := by omega
-      simp only [q, P, ← Units.val_mul, Units.val_inj]
-      rw [← zpow_natCast y, ← zpow_natCast x, ← zpow_natCast y, ← zpow_natCast x,
-        Int.toNat_of_nonneg hd]
-      group)
-  let r := LinearMap.mulRight C (P N : B)
-  have hp' : linearCombination C (fun i : ℤ ↦ (↑(x ^ i) : B)) (C.mulCoefficients f p) =
-      r (linearCombination C (fun i : ℤ ↦ (↑(x ^ i) : B)) f) :=
-    hp.trans (Finsupp.apply_linearCombination C r _ _).symm
-  have hq' : linearCombination C (fun i : ℤ ↦ (↑(x ^ i) : B)) (C.mulCoefficients g' q) =
-      r (linearCombination C (fun i : ℤ ↦ (↑(y ^ i) : B)) g) := by
-    refine hq.trans ((Finsupp.apply_linearCombination C r _ _).symm.trans ?_)
-    simp only [g', linearCombination_equivMapDomain, Function.comp_def, Equiv.neg_apply, neg_neg]
-  have hm := hli (hp'.trans ((congrArg r hfg).trans hq'.symm))
-  have he := congrArg (fun a : ℤ →₀ C ↦ ((a (-(n : ℤ)) : C) : B)) hm
-  simp only [mulCoefficients, onFinset_apply, coe_mul, p, q, g', equivMapDomain_apply,
-    Equiv.neg_symm, Equiv.neg_apply, neg_neg] at he
-  have hcast : ((N : ℤ) - -(n : ℤ)).toNat = n + N := by omega
-  rw [hcast] at he
-  have hP : P (n + N) = P n * (x ^ (-(n : ℤ)) * P N * x ^ (n : ℤ)) := by
-    simp only [P, ← zpow_natCast, Nat.cast_add]
-    group
+  let s := f.support ∪ g'.support
+  have hp := C.sum_mul_eq_linearCombination_mul f s Finset.subset_union_left p
+    (fun i ↦ (↑(x ^ i) : B)) (fun i ↦ (↑(x ^ i) : B)) (P N : B) fun i _ ↦ by
+      simp [p, P, mul_assoc, ← Units.val_mul]
+  have hq : ∑ i ∈ s, (g' i * q i) • (↑(x ^ i) : B) =
+      linearCombination C (fun i ↦ (↑(y ^ i) : B)) g * (P N : B) := by
+    rw [C.sum_mul_eq_linearCombination_mul g' s Finset.subset_union_right q
+      (fun i ↦ (↑(x ^ i) : B)) (fun i ↦ (↑(y ^ (-i)) : B)) (P N : B) fun i hi ↦ ?_]
+    · simp [g', linearCombination_equivMapDomain, Function.comp_def, Equiv.neg_apply]
+    · have hN : (-(-i)).toNat ≤ N := Finset.le_sup (f := fun j : ℤ ↦ (-j).toNat)
+        (by simpa [g', mem_support_iff, equivMapDomain_apply] using hi)
+      have hmul := congrArg Units.val (pow_mul_pow_mul_zpow x y (by omega : i ≤ N))
+      simpa only [q, P, ← Units.val_mul] using hmul
+  have hm := linearIndependent_iff''ₛ.mp hli s (fun i ↦ f i * p i) (fun i ↦ g' i * q i)
+    (fun i hi ↦ by
+      have hfi : i ∉ f.support := fun h ↦ hi (Finset.mem_union_left _ h)
+      have hgi : i ∉ g'.support := fun h ↦ hi (Finset.mem_union_right _ h)
+      simp [notMem_support_iff.mp hfi, notMem_support_iff.mp hgi])
+    (hp.trans ((congrArg (· * (P N : B)) hfg).trans hq.symm)) (-(n : ℤ))
+  have he := congrArg ((↑) : C → B) hm
+  simp only [coe_mul, p, q, g', equivMapDomain_apply, Equiv.neg_symm, Equiv.neg_apply,
+    neg_neg] at he
+  have hP : P (N - -(n : ℤ)).toNat = P n * (x ^ (-(n : ℤ)) * P N * x ^ (n : ℤ)) := by
+    have hmul := pow_mul_pow_mul_zpow x y (by omega : -(n : ℤ) ≤ N)
+    calc P (N - -(n : ℤ)).toNat
+        = (P (N - -(n : ℤ)).toNat * x ^ (-(n : ℤ))) * x ^ (n : ℤ) := by group
+      _ = (y ^ (-(-(n : ℤ))) * P N) * x ^ (n : ℤ) := by rw [hmul]
+      _ = P n * (x ^ (-(n : ℤ)) * P N * x ^ (n : ℤ)) := by
+          simp only [P, neg_neg, zpow_natCast]; group
   rw [hP, Units.val_mul, ← mul_assoc] at he
   exact ((x ^ (-(n : ℤ)) * P N * x ^ (n : ℤ)).isRegular.right) (by
     simpa only [P, Units.val_mul, mul_assoc] using he)
@@ -130,34 +119,42 @@ theorem exchangeNormalMonomial_def (x y : Bˣ) (i : ℤ) :
     exchangeNormalMonomial x y i = if 0 ≤ i then x ^ i else y ^ (-i) := (rfl)
 
 /-- A normal-form exchange monomial at a nonnegative index is a power of the old coordinate. -/
+@[simp, grind =]
 theorem exchangeNormalMonomial_of_nonneg (x y : Bˣ) {i : ℤ} (hi : 0 ≤ i) :
     exchangeNormalMonomial x y i = x ^ i := by
   simp [exchangeNormalMonomial, hi]
 
 /-- A normal-form exchange monomial at a negative index is a positive power of the exchanged
 coordinate. -/
+@[simp, grind =]
 theorem exchangeNormalMonomial_of_neg (x y : Bˣ) {i : ℤ} (hi : i < 0) :
     exchangeNormalMonomial x y i = y ^ (-i) := by
   simp [exchangeNormalMonomial, not_le.mpr hi]
 
 /-- The zeroth normal-form exchange monomial is `1`. -/
-@[simp]
 theorem exchangeNormalMonomial_zero (x y : Bˣ) :
     exchangeNormalMonomial x y 0 = 1 := by
-  simp [exchangeNormalMonomial_of_nonneg]
+  simp
 
 /-- A normal-form exchange monomial at a natural number index is a power of the old coordinate. -/
-@[simp]
 theorem exchangeNormalMonomial_natCast (x y : Bˣ) (n : ℕ) :
     exchangeNormalMonomial x y n = x ^ n := by
-  rw [exchangeNormalMonomial_of_nonneg x y (Int.natCast_nonneg n), zpow_natCast]
+  simp
 
-/-- A normal-form exchange monomial at a negative natural number index is a positive power of
-the exchanged coordinate. -/
+/-- A normal-form exchange monomial at a negative natural number index is a power of the
+exchanged coordinate. -/
 @[simp]
-theorem exchangeNormalMonomial_neg_natCast (x y : Bˣ) {n : ℕ} (hn : 0 < n) :
+theorem exchangeNormalMonomial_neg_natCast (x y : Bˣ) (n : ℕ) :
     exchangeNormalMonomial x y (-(n : ℤ)) = y ^ n := by
-  rw [exchangeNormalMonomial_of_neg x y (by omega), neg_neg, zpow_natCast]
+  cases n with
+  | zero => simp
+  | succ n => rw [exchangeNormalMonomial_of_neg x y (by omega), neg_neg, zpow_natCast]
+
+/-- A negative-index normal-form exchange monomial factors as the ordered exchange product
+times the corresponding negative power of the old coordinate. -/
+theorem exchangeNormalMonomial_eq_mul (x y : Bˣ) (n : ℕ) :
+    exchangeNormalMonomial x y (-(n : ℤ)) = (y ^ n * x ^ n) * x ^ (-(n : ℤ)) := by
+  simp [zpow_neg, mul_assoc]
 
 end TauCeti
 
@@ -166,10 +163,6 @@ namespace Subsemiring
 open TauCeti
 
 variable {B : Type*} [Semiring B] (C : Subsemiring B) {x y : Bˣ}
-
-private theorem exchangeNormalMonomial_eq_mul (n : ℕ) (hn : 0 < n) :
-    exchangeNormalMonomial x y (-(n : ℤ)) = (y ^ n * x ^ n) * x ^ (-(n : ℤ)) := by
-  simp [hn, zpow_neg, mul_assoc]
 
 /-- A skew Laurent exchange gives linearly independent mixed monomials over the coefficient
 subsemiring. The ordered exchange products act on the right of the Laurent coefficients. -/
@@ -188,9 +181,9 @@ theorem linearIndependent_exchangeNormalMonomial (hx : toConjAct x • C = C)
         (by simpa only [p, ite_eq_right hi, coe_mul] using congrArg ((↑) : C → B) hab)
   have he (i : ℤ) : p i • (↑(x ^ i) : B) = (exchangeNormalMonomial x y i : B) := by
     by_cases hi : 0 ≤ i
-    · simp [p, exchangeNormalMonomial_of_nonneg x y hi, hi]
+    · simp [p, hi]
     · have hcast : -(↑((-i).toNat) : ℤ) = i := by omega
-      have hm := exchangeNormalMonomial_eq_mul (x := x) (y := y) _ (by omega : 0 < (-i).toNat)
+      have hm := exchangeNormalMonomial_eq_mul x y (-i).toNat
       rw [hcast] at hm
       rw [hm, Units.val_mul]
       simp only [TauCeti.setLike_smul_def, smul_eq_mul, p, ite_eq_right hi]
@@ -198,20 +191,6 @@ theorem linearIndependent_exchangeNormalMonomial (hx : toConjAct x • C = C)
     funext he
   rw [← he']
   exact hli.smul_of_isRightRegular hp
-
-private theorem exchange_coordinate_mem (hE : ((y * x : Bˣ) : B) ∈ C) :
-    (y : B) ∈ C.laurentAdjoin x := by
-  have h := mul_mem (C.le_laurentAdjoin x hE) (C.inv_mem_laurentAdjoin x)
-  simpa only [← Units.val_mul, mul_inv_cancel_right] using h
-
-private theorem reverse_exchange_numerator_mem (hx : toConjAct x • C = C)
-    (hE : ((y * x : Bˣ) : B) ∈ C) : ((x * y : Bˣ) : B) ∈ C := by
-  simpa [Units.val_mul, mul_assoc] using
-    C.zpow_mul_mul_zpow_neg_mem_of_toConjAct_smul_eq hx 1 hE
-
-private theorem coe_mem_laurentAdjoin_of_mul_mem (hx : toConjAct x • C = C)
-    (hE : ((y * x : Bˣ) : B) ∈ C) : (x : B) ∈ C.laurentAdjoin y :=
-  C.exchange_coordinate_mem (C.reverse_exchange_numerator_mem hx hE)
 
 private theorem span_exchangeNormalMonomial_le {D : Subsemiring B} (hC : C ≤ D)
     (hx : (x : B) ∈ D) (hy : (y : B) ∈ D) (g : ℤ →₀ C) :
@@ -222,11 +201,7 @@ private theorem span_exchangeNormalMonomial_le {D : Subsemiring B} (hC : C ≤ D
   refine mul_mem (hC (g i).property) ?_
   obtain ⟨n, rfl | rfl⟩ := i.eq_nat_or_neg
   · simpa only [exchangeNormalMonomial_natCast, Units.val_pow_eq_pow_val] using pow_mem hx n
-  · cases n with
-    | zero => simp
-    | succ n =>
-      simpa only [exchangeNormalMonomial_neg_natCast _ _ (Nat.succ_pos n), Units.val_pow_eq_pow_val]
-        using pow_mem hy (n + 1)
+  · simpa only [exchangeNormalMonomial_neg_natCast, Units.val_pow_eq_pow_val] using pow_mem hy n
 
 private theorem exists_exchange_expansion_of_coefficients (f : ℤ →₀ C)
     (hf : ∀ n : ℕ, 0 < n → ∃ d : C,
@@ -243,7 +218,7 @@ private theorem exists_exchange_expansion_of_coefficients (f : ℤ →₀ C)
     | succ n =>
       obtain ⟨d, hd⟩ := hf (n + 1) (Nat.succ_pos n)
       refine ⟨single (-(↑(n + 1) : ℤ)) d, ?_⟩
-      rw [linearCombination_single, exchangeNormalMonomial_eq_mul _ (Nat.succ_pos n)]
+      rw [linearCombination_single, exchangeNormalMonomial_eq_mul]
       simp only [TauCeti.setLike_smul_def, smul_eq_mul, Units.val_mul, hd, mul_assoc]
 
 /-- An old Laurent expansion belongs to the exchanged Laurent semiring exactly when each
@@ -261,7 +236,8 @@ theorem linearCombination_mem_laurentAdjoin_iff (hx : toConjAct x • C = C)
     obtain ⟨g, hg⟩ := C.exists_exchange_expansion_of_coefficients f h
     rw [← hg]
     exact C.span_exchangeNormalMonomial_le (C.le_laurentAdjoin y)
-      (C.coe_mem_laurentAdjoin_of_mul_mem hx hE) (C.self_mem_laurentAdjoin y) g
+      (C.mem_laurentAdjoin_of_mul_mem_left (Units.val_mul y x ▸ hE))
+      (C.self_mem_laurentAdjoin y) g
 
 /-- An element belongs to both Laurent semirings precisely when it has a unique mixed
 expansion in nonnegative powers of `x` and positive powers of `y`. -/
@@ -279,9 +255,11 @@ theorem mem_inf_laurentAdjoin_iff (hx : toConjAct x • C = C) (hy : toConjAct y
     exact C.linearIndependent_exchangeNormalMonomial hx hE hli (hg'.trans hg.symm)
   · rintro ⟨g, rfl, _⟩
     exact ⟨C.span_exchangeNormalMonomial_le (C.le_laurentAdjoin x)
-      (C.self_mem_laurentAdjoin x) (C.exchange_coordinate_mem hE) g,
+      (C.self_mem_laurentAdjoin x)
+      (C.mem_laurentAdjoin_of_mul_mem_right (Units.val_mul y x ▸ hE)) g,
       C.span_exchangeNormalMonomial_le (C.le_laurentAdjoin y)
-        (C.coe_mem_laurentAdjoin_of_mul_mem hx hE) (C.self_mem_laurentAdjoin y) g⟩
+        (C.mem_laurentAdjoin_of_mul_mem_left (Units.val_mul y x ▸ hE))
+        (C.self_mem_laurentAdjoin y) g⟩
 
 /-- The intersection of the old and exchanged Laurent semirings is generated by the
 coefficient subsemiring and the two coordinates. -/
@@ -289,8 +267,10 @@ theorem laurentAdjoin_inf (hx : toConjAct x • C = C) (hy : toConjAct y • C =
     (hE : ((y * x : Bˣ) : B) ∈ C)
     (hli : LinearIndependent C (fun i : ℤ ↦ (↑(x ^ i) : B))) :
     C.laurentAdjoin x ⊓ C.laurentAdjoin y = C ⊔ closure ({(x : B), (y : B)} : Set B) := by
-  have hxy : (x : B) ∈ C.laurentAdjoin y := C.coe_mem_laurentAdjoin_of_mul_mem hx hE
-  have hyx : (y : B) ∈ C.laurentAdjoin x := C.exchange_coordinate_mem hE
+  have hxy : (x : B) ∈ C.laurentAdjoin y :=
+    C.mem_laurentAdjoin_of_mul_mem_left (Units.val_mul y x ▸ hE)
+  have hyx : (y : B) ∈ C.laurentAdjoin x :=
+    C.mem_laurentAdjoin_of_mul_mem_right (Units.val_mul y x ▸ hE)
   refine le_antisymm (fun b hb ↦ ?_)
     (sup_le (le_inf (C.le_laurentAdjoin x) (C.le_laurentAdjoin y)) (closure_le.mpr ?_))
   · obtain ⟨g, rfl, _⟩ := (C.mem_inf_laurentAdjoin_iff hx hy hE hli).mp hb

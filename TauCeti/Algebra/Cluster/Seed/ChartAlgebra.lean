@@ -24,7 +24,9 @@ coordinate.
 Increasing the selected frozen set increases the chart algebra. Injective ambient transport
 commutes with its formation. Each element has a unique finite monomial expansion whose
 exponents are nonnegative in every frozen coordinate that is kept polynomial. Inverting all
-frozen coordinates gives the full chart evaluation range.
+frozen coordinates gives the full chart evaluation range. Omitting one mutable coordinate gives
+the other-coordinate coefficient algebra, over which the integer powers of that coordinate are
+left linearly independent.
 -/
 
 public section
@@ -273,5 +275,74 @@ theorem chartAlgebra_univ_eq_range (s : Seed c row u B) :
   rw [← (QuantumTorus.basis u s.form).repr.symm_apply_apply p, s.chart.eval_repr_symm]
   exact Subalgebra.sum_mem _ fun a _ ↦
     (s.chartAlgebra Set.univ).smul_mem (s.monomial_mem_chartAlgebra_univ a) _
+
+section OtherChart
+
+omit [Fintype I] [DecidableEq I] in
+/-- The allowed chart exponents with the mutable coordinate at `row k` omitted. -/
+noncomputable def otherChartExponents (S : Set {i : I // i ∉ Set.range row})
+    (k : K) : AddSubmonoid (I →₀ ℤ) :=
+  chartExponents row S ⊓ (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid
+
+omit [Fintype I] [DecidableEq I] in
+/-- The other-coordinate exponents are the chart exponents whose `row k` entry is zero. -/
+theorem otherChartExponents_def (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    otherChartExponents S k =
+      chartExponents row S ⊓ (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid :=
+  (rfl)
+
+omit [Fintype I] [DecidableEq I] in
+/-- The other-coordinate chart uses the usual frozen restrictions and exponent zero in
+the selected mutable row. -/
+@[simp]
+theorem mem_otherChartExponents (S : Set {i : I // i ∉ Set.range row}) (k : K) {a : I →₀ ℤ} :
+    a ∈ otherChartExponents S k ↔ a ∈ chartExponents row S ∧ a (row k) = 0 := by
+  simp [otherChartExponents]
+
+/-- The common coefficient algebra for exchange at `k`, with the same frozen inverses
+as the full seed chart. -/
+noncomputable def otherChartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) : Subalgebra R B :=
+  s.chart.subalgebra (otherChartExponents S k)
+
+/-- The other-coordinate chart algebra is the based-chart subalgebra on the exponents
+omitting the selected mutable row. -/
+theorem otherChartAlgebra_def (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    s.otherChartAlgebra S k = s.chart.subalgebra (otherChartExponents S k) :=
+  (rfl)
+
+/-- Its generators are precisely the allowed normalized monomials that omit the selected row. -/
+theorem otherChartAlgebra_eq_adjoin (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    s.otherChartAlgebra S k = Algebra.adjoin R
+      ((fun a ↦ (s.chart.monomial a : B)) '' (otherChartExponents S k : Set (I →₀ ℤ))) :=
+  s.chart.subalgebra_eq_adjoin _
+
+/-- Membership in the other-coordinate chart algebra is membership in the `R`-span of its
+allowed monomials. -/
+theorem mem_otherChartAlgebra_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) {b : B} :
+    b ∈ s.otherChartAlgebra S k ↔
+      b ∈ Submodule.span R
+        ((fun a ↦ (s.chart.monomial a : B)) '' (otherChartExponents S k : Set (I →₀ ℤ))) :=
+  s.chart.mem_subalgebra_iff (otherChartExponents S k)
+
+/-- The left Laurent coefficients in the selected mutable coordinate are unique
+over its other-coordinate algebra. -/
+theorem linearIndependent_zpow_coordinate (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    LinearIndependent (s.otherChartAlgebra S k).toSubsemiring
+      (fun i : ℤ ↦ (↑(s.chart.monomial (Finsupp.single (row k) 1) ^ i) : B)) := by
+  apply s.chart.linearIndependent_zpow_monomial_of_injective (N := otherChartExponents S k)
+  rintro ⟨a, n⟩ ⟨b, m⟩ h
+  have hnm : n = m := by
+    simpa [(mem_otherChartExponents S k).mp a.property |>.2,
+      (mem_otherChartExponents S k).mp b.property |>.2, zsmul_eq_mul] using
+      congrArg (fun p : I →₀ ℤ ↦ p (row k)) h
+  subst m
+  exact Prod.ext (Subtype.ext (add_right_cancel h)) rfl
+
+end OtherChart
 
 end TauCeti.Seed
