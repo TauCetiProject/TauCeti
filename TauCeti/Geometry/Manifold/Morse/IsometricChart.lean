@@ -182,27 +182,10 @@ theorem toChart_euclideanChart (y : φ.euclideanChartDomain) :
     φ.toChart (φ.euclideanChart y) = φ.euclideanCoord.symm y :=
   φ.toChart.right_inv (φ.mem_euclideanChartDomain.1 y.property)
 
-/-- The Euclidean coordinates of a point of the Euclidean chart are the point of `ℝⁿ`. -/
-theorem euclideanCoord_toChart_euclideanChart (y : φ.euclideanChartDomain) :
-    φ.euclideanCoord (φ.toChart (φ.euclideanChart y)) = y := by
-  rw [toChart_euclideanChart, ContinuousLinearEquiv.apply_symm_apply]
-
 /-- The Euclidean chart sends the origin to the centre of the Morse–Bott chart. -/
 @[simp]
 theorem euclideanChart_zero : φ.euclideanChart ⟨0, φ.zero_mem_euclideanChartDomain⟩ = x := by
   rw [euclideanChart_apply, map_zero, φ.toChart_symm_zero]
-
-/-- The Euclidean coordinates of a point of the source lie in the domain of the Euclidean
-chart. -/
-theorem euclideanCoord_toChart_mem_euclideanChartDomain {z : M} (hz : z ∈ φ.toChart.source) :
-    φ.euclideanCoord (φ.toChart z) ∈ φ.euclideanChartDomain := by
-  rw [mem_euclideanChartDomain, ContinuousLinearEquiv.symm_apply_apply]
-  exact φ.toChart.map_source hz
-
-/-- The Euclidean chart recovers a point of the source from its Euclidean coordinates. -/
-theorem euclideanChart_euclideanCoord_toChart {z : M} (hz : z ∈ φ.toChart.source) :
-    φ.euclideanChart ⟨_, φ.euclideanCoord_toChart_mem_euclideanChartDomain hz⟩ = z := by
-  rw [euclideanChart_apply, ContinuousLinearEquiv.symm_apply_apply, φ.toChart.left_inv hz]
 
 /-- The Euclidean chart covers exactly the source of the chart. -/
 theorem range_euclideanChart : range φ.euclideanChart = φ.toChart.source :=
