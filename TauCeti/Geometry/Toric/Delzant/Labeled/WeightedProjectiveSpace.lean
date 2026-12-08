@@ -21,28 +21,34 @@ polytope: the label of a facet is the order of the isotropy group of a generic p
 the normal `u j` is its label times the primitive normal. Over a vertex, the orbifold structure
 group is the quotient of `N` by the normals of the facets through the vertex.
 
-This file checks both against the isotropy groups of the weighted scaling, for weights of greatest
-common divisor `1`:
+This file compares two quantities computed from the weights `W`, of greatest common divisor `1`:
+the combinatorial data of any single-relation presentation, and the orders of the isotropy groups
+of the weighted scaling `TauCeti.weightedScale W`.
 
-* **Facet labels.** The normal `u j` is `m` times a primitive vector, where `m` is the order of the
-  stabilizer of any `z` with `z j = 0` and all other coordinates nonzero
-  (`TauCeti.exists_isPrimitive_eq_natCard_weightedScale_nsmul`). Both are the greatest common
-  divisor `gcd {W k | k ≠ j}` of the other weights.
-* **Vertex groups.** The quotient of `N` by the normals `u k`, `k ≠ j`, has as many elements as the
-  stabilizer of a coordinate point with only `z j ≠ 0`
+* **Facet labels.** For normals `u` generating `N` with the single relation, `u j` is `m` times a
+  primitive vector, where `m` is the order of the stabilizer of any `z` with `z j = 0` and all
+  other coordinates nonzero (`TauCeti.exists_isPrimitive_eq_natCard_weightedScale_nsmul`). Both
+  are the greatest common divisor `gcd {W k | k ≠ j}` of the other weights.
+* **Orders of the vertex groups.** The quotient of `N` by the normals `u k`, `k ≠ j`, has as many
+  elements as the stabilizer of a coordinate point with only `z j ≠ 0`
   (`TauCeti.natCard_quotient_span_image_compl_singleton_eq_natCard_weightedScale`). Both are `W j`.
 
-So the finite stabilizers of `ℙ(W)` are recorded by its labeled polytope rather than erased. For
-`W = (1, 2, 2)` the normals `(-2, -2)`, `(1, 0)` and `(0, 1)` of `ℤ²` have labels `2`, `1`, `1`,
-the isotropy orders along the three coordinate lines of `ℙ(1, 2, 2)`, and the vertex groups have
-orders `1`, `2`, `2`.
+The identification of `u` with the facet normals of the moment simplex of `ℙ(W)`, that is, of the
+facet `k` with the coordinate hyperplane `z k = 0`, is the background described above and is not
+proved here. Granting it, the label of each facet is the isotropy order along it and each vertex
+group has the order of the isotropy at its coordinate point, so the finite stabilizers of `ℙ(W)`
+are not erased by the labels. For `W = (1, 2, 2)` the normals `(-2, -2)`, `(1, 0)` and `(0, 1)` of
+`ℤ²` have labels `2`, `1`, `1`, the isotropy orders along the three coordinate lines of
+`ℙ(1, 2, 2)`, and the vertex quotients have orders `1`, `2`, `2`.
 
 ## Main results
 
-* `TauCeti.exists_isPrimitive_eq_natCard_weightedScale_nsmul`: the label of a facet is the order
-  of the isotropy along it.
-* `TauCeti.natCard_quotient_span_image_compl_singleton_eq_natCard_weightedScale`: the structure
-  group over a vertex has the order of the isotropy at the corresponding coordinate point.
+* `TauCeti.exists_isPrimitive_eq_natCard_weightedScale_nsmul`: for a single-relation presentation
+  with weights `W`, the multiplier of `u j` over a primitive vector is the isotropy order of
+  `weightedScale W` along `z j = 0`.
+* `TauCeti.natCard_quotient_span_image_compl_singleton_eq_natCard_weightedScale`: the quotient of
+  `N` by the `u k`, `k ≠ j`, has as many elements as the stabilizer of `weightedScale W` at the
+  coordinate point with only `z j ≠ 0`.
 
 ## References
 
@@ -62,10 +68,12 @@ variable {ι N : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup N] {u : ι �
   (hker : LinearMap.ker (Fintype.linearCombination ℤ u) = ℤ ∙ fun k ↦ (W k : ℤ))
 include hu hker
 
-/-- **The label of a facet of `ℙ(W)` is the order of the isotropy along it.** For normals `u`
-generating `N` with the single relation `∑ k, W k • u k = 0`, weights of greatest common divisor
-`1`, and `gcd {W k | k ≠ j} ≠ 0`, the normal `u j` is a primitive vector times the number of units
-of `ℂ` fixing a vector `z` with `z j = 0` and all other coordinates nonzero. -/
+/-- **The multiplier of a generator is an isotropy order.** For a single-relation presentation
+with weights `W`, that is, normals `u` generating `N` with the single relation
+`∑ k, W k • u k = 0`, weights of greatest common divisor `1`, and `gcd {W k | k ≠ j} ≠ 0`, the
+multiplier of `u j` over a primitive vector is the isotropy order of `weightedScale W` along
+`z j = 0`: `u j` is a primitive vector times the number of units of `ℂ` fixing a vector `z` with
+`z j = 0` and all other coordinates nonzero. -/
 theorem exists_isPrimitive_eq_natCard_weightedScale_nsmul (hW : univ.gcd W = 1) {j : ι}
     (hj : (univ.erase j).gcd W ≠ 0) {z : ι → ℂ} (hzj : z j = 0) (hz : ∀ k, k ≠ j → z k ≠ 0) :
     ∃ p : N, IsPrimitive p ∧ u j = Nat.card {c : ℂˣ // weightedScale W c z = z} • p := by
@@ -73,10 +81,11 @@ theorem exists_isPrimitive_eq_natCard_weightedScale_nsmul (hW : univ.gcd W = 1) 
   exact exists_isPrimitive_eq_gcd_nsmul hu hker hW j hj
 
 omit [DecidableEq ι] in
-/-- **The structure group over a vertex of `ℙ(W)` has the order of the isotropy at it.** For
-normals `u` generating `N` with the single relation `∑ k, W k • u k = 0`, the quotient of `N` by the
-normals `u k`, `k ≠ j`, has as many elements as there are units of `ℂ` fixing a vector whose only
-nonzero coordinate is `z j`. -/
+/-- **The order of the quotient by the other generators is an isotropy order.** For a
+single-relation presentation with weights `W`, that is, normals `u` generating `N` with the single
+relation `∑ k, W k • u k = 0`, the quotient of `N` by the normals `u k`, `k ≠ j`, has as many
+elements as there are units of `ℂ` fixing, under `weightedScale W`, a vector whose only nonzero
+coordinate is `z j`. -/
 theorem natCard_quotient_span_image_compl_singleton_eq_natCard_weightedScale {j : ι} {z : ι → ℂ}
     (hzj : z j ≠ 0) (hz : ∀ k, k ≠ j → z k = 0) :
     Nat.card (N ⧸ Submodule.span ℤ (u '' {j}ᶜ)) =

@@ -9,6 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Topology.Algebra.WeightedProjectiveSpace
 import TauCeti.Algebra.GCDMonoid.Finset
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
@@ -79,9 +80,7 @@ theorem natCard_weightedScale_eq_self {z : ι → ℂ} {s : Finset ι} (hs : ∀
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun c ↦
     weightedScale_eq_self_iff_mem_rootsOfUnity w hs)]
   rcases eq_or_ne (s.gcd w) 0 with h | h
-  · have : Infinite ℂˣ := Infinite.of_injective (fun n : ℕ ↦ Units.mk0 ((n : ℂ) + 1)
-      (Nat.cast_add_one_ne_zero n)) fun m n hmn ↦ by simpa using congrArg Units.val hmn
-    rw [h, rootsOfUnity_zero]
+  · rw [h, rootsOfUnity_zero]
     exact (Subgroup.card_top (G := ℂˣ)).trans Nat.card_eq_zero_of_infinite
   · have : NeZero (s.gcd w) := ⟨h⟩
     exact Complex.card_rootsOfUnity _
