@@ -186,9 +186,10 @@ theorem commensurable_range_map {𝔫 : Ideal A} (h𝔫 : 𝔫 ≠ ⊥) {𝔞 : 
       ← stabilizer_lattice_inf_stabilizer_lattice_inf_range 𝔫 h𝔞, Subgroup.inf_relIndex_right]
     exact hLM.relIndex_ne_zero
   · -- `Γ₀(𝔫, 𝔞)` lies in the stabilizer of `A ⊕ 𝔞`, which has finite index relative to the
-    -- image of `GL₂(A)` by `hL.2`.
-    exact @Subgroup.isFiniteRelIndex_of_le_right _ _ _ _ (stabilizer (GL (Fin 2) K) (lattice 𝔞))
-      (fun γ hγ ↦ MulAction.mem_stabilizer_iff.mpr (smul_lattice hγ)) hL.2
+    -- image of `GL₂(A)` by `hL.2`, supplied below as the `IsFiniteRelIndex` instance.
+    have := hL.2
+    exact Subgroup.isFiniteRelIndex_of_le_right _ (L := stabilizer (GL (Fin 2) K) (lattice 𝔞))
+      fun γ hγ ↦ MulAction.mem_stabilizer_iff.mpr (smul_lattice hγ)
 
 /-- **Any two component groups are commensurable**: `Γ₀(𝔫, 𝔞)` and `Γ₀(𝔪, 𝔟)` are commensurable
 in `GL₂(K)` for nonzero levels `𝔫`, `𝔪` and nonzero fractional ideals `𝔞`, `𝔟`. -/
