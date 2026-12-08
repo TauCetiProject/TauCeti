@@ -49,6 +49,7 @@ variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N
 `det M ⊗ (det N)^* ≃ f.detLine` of `0 → ker f → M → N → coker f → 0`, followed by the
 trivialization `LinearMap.detLineEquivOfBijective` of `f.detLine`, sends `β ⊗ φ` to the value of
 `φ` on the image of `β` under the isomorphism `det M ≃ det N` induced by `f`. -/
+@[simp]
 theorem detLineEquivOfBijective_detLineFourTermEquiv_tmul (f : M →ₗ[K] N)
     (hf : Function.Bijective f) (β : TauCeti.detLine K M) (φ : Dual K (TauCeti.detLine K N)) :
     f.detLineEquivOfBijective hf (TauCeti.detLineFourTermEquiv (ker f).injective_subtype
