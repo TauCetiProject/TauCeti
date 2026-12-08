@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.Topology.Algebra.Module.Alternating.ExteriorPowerDual
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Wedges with a covector
@@ -229,10 +229,8 @@ theorem exists_ne_zero_pairedWedge_eq_zero [IsTopologicalAddGroup E] [Continuous
     rintro rfl
     exact ha (by ext; simp)
   -- Complete `φ` to linearly independent functionals `φ, φ₁, …, φₗ`.
-  have hrank : finrank ℝ (E →L[ℝ] ℝ) = finrank ℝ E :=
-    (LinearMap.toContinuousLinearMap : Dual ℝ E ≃ₗ[ℝ] E →L[ℝ] ℝ).finrank_eq.symm.trans
-      Subspace.dual_finrank_eq
-  obtain ⟨v, hv⟩ := TauCeti.exists_linearIndependent_cons_of_ne_zero_of_lt_finrank hφ₀ (hrank ▸ hl)
+  obtain ⟨v, hv⟩ := TauCeti.exists_linearIndependent_cons_of_ne_zero_of_lt_finrank hφ₀
+    (ContinuousLinearMap.dual_finrank_eq (𝕜 := ℝ) (E := E) ▸ hl)
   refine ⟨exteriorPower.continuousPairingDualEquiv ℝ E (Equiv.refl _)
     (exteriorPower.ιMulti ℝ (l + 1) (Fin.cons φ v)), ?_, ?_⟩
   · rw [ne_eq, LinearEquiv.map_eq_zero_iff]
