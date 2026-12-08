@@ -82,8 +82,11 @@ All declarations are in the namespace `Matrix.GeneralLinearGroup`.
   `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
   descended from https://github.com/lsernau/grh-lean), stated there for CM fields with the
-  constant `(2 f n rd_K) ^ (f n)`. Here they hold for every number field, the volume of the unit
-  ball is used in full, and the constant is smaller by `2 ^ (f n)`.
+  constant `(2 f n rd_K) ^ (f n)`. Here they hold for every number field, and the constant is
+  smaller by `2 ^ (f n)`. The volume of the sup-norm unit ball of `ℝ^{r₁} × ℂ^{r₂}` enters only
+  through the lower bound `2 ^ r₁ · 2 ^ r₂`
+  (`TauCeti.NumberField.mixedEmbedding.two_pow_mul_two_pow_le_volume_real_closedBall`), not
+  through its exact value `2 ^ r₁ · π ^ r₂`.
 -/
 
 public section
