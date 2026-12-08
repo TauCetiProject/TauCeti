@@ -44,7 +44,8 @@ differential of the flow. This file carries the same dictionary to the intrinsic
   trivialization
   (`TauCeti.SmoothTwoForm.floerLinearization_eq_deriv_sectionCoord_of_floerOperator_eq_zero`), and
   since the unperturbed operator vanishes at `a = q`, the variation of the differentials `dφ_t`
-  between the trivializations does not contribute.
+  between the trivializations does not contribute. The argument follows
+  `TauCeti.SmoothTwoForm.floerLinearization_comp`.
 
 So, on the variation fields of untwisted families, the differential of the flow intertwines the
 two linearized operators. This is the pointwise identity behind the comparison of the linearized
@@ -100,7 +101,10 @@ theorem floerOperator_timeDependentFlowOf_comp
     perturbedMFDeriv_timeDependentFlowOf hX hc s hv]
   simp only [perturbedMFDeriv_apply, hamiltonianVectorField_const, Pi.zero_apply, smul_zero,
     sub_zero, map_add, hJ]
-  -- Both sides apply `dφ_t` to the partial derivatives of `v`, once through the composite map.
+  -- What remains is `(dφ_t ∘L dv) e = dφ_t (dv e)` for the two partial directions `e`, which is
+  -- `ContinuousLinearMap.comp_apply`. The composite is typed on the tangent spaces at `w z`, which
+  -- are `E` only up to unfolding `TangentSpace`, so the goal is not type-correct at the
+  -- transparency `rw` and `simp` use; the identification is made by `rfl`.
   rfl
 
 /-- Near a parameter `q`, the Floer operator of the untwisted family `w_a = φ_t ∘ v_a` is `dφ_t`
