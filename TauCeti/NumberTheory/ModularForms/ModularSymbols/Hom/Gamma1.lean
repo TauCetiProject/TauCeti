@@ -8,8 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.CoprimeCosets
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Diamond
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Hecke
-import Mathlib.Tactic.Group
-import TauCeti.GroupTheory.DoubleCoset.Normalizer
+import TauCeti.Data.Nat.Factorization.DvdPow
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.Gamma0Conjugation
 
 /-!
@@ -38,7 +37,8 @@ The diamond operators commute with these Hecke operators. This is an instance of
 principle: if `c ∈ Γ₀(N)` normalises `Γ ≤ Γ₀(N)`, then the slash by `c` preserves `Symb_Γ(V)`,
 and if moreover conjugation by `c` maps a double coset `Γ g Γ` to itself, it permutes the right
 cosets `Γ δᵢ` of `Γ g Γ` up to the right cosets `Γ (c⁻¹ δᵢ c)`, so the slash by `c` commutes with
-the operator `φ ↦ ∑ᵢ φ ∣ δᵢ` of that double coset; this is the modular-symbol form of the
+the operator `φ ↦ ∑ᵢ φ ∣ δᵢ` of that double coset
+(`TauCeti.ModularSymbol.slash_slashSum_of_mem_normalizer`); this is the modular-symbol form of the
 argument of `HeckeRing.GL2.heckeSlashSum_slash_of_mem_normalizer` for modular forms. Conjugation by
 `Γ₀(N)` fixes the double coset `Γ₁(N) diag(1, p) Γ₁(N)` for every prime `p`
 (`HeckeRing.GL2.conj_natDiagGL_mem_doubleCoset_of_prime`), and for every `p` whose prime factors
@@ -53,10 +53,6 @@ divide `N` (`HeckeRing.GL2.conj_natDiagGL_mem_doubleCoset_of_isCoprime`).
 
 ## Main results
 
-* `TauCeti.ModularSymbol.slash_gamma0ToSigma0_mem_symb`: the slash by an element of `Γ₀(N)`
-  normalising `Γ` preserves `Symb_Γ(V)`.
-* `TauCeti.ModularSymbol.slash_slashSum_of_mem_normalizer`: such a slash commutes with the
-  operator of a double coset that conjugation by it fixes.
 * `TauCeti.ModularSymbol.coe_diamondSymb_eq_slash`: the diamond operator `⟨d⟩` is the slash by
   any lift of `d` to `Γ₀(N)`.
 * `TauCeti.ModularSymbol.heckeTGamma1_mem_symb`, `TauCeti.ModularSymbol.heckeU_mem_symb_gamma1`:
@@ -96,72 +92,6 @@ open ModularSymbols
 variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] {N : ℕ}
   {act : Representation R (Sigma0 N)ᵐᵒᵖ V}
 
-/-! ### The slash by an element normalising `Γ` -/
-
-section Normalizer
-
-variable {Γ : Subgroup SL(2, ℤ)} {ρ : Representation R Γ V}
-
-/-- **The slash by a normalising element preserves the modular symbols**: if `c ∈ Γ₀(N)`
-normalises `Γ ≤ Γ₀(N)`, then `φ ↦ φ ∣ c` maps `Symb_Γ(V)` to itself, since `c γ = (c γ c⁻¹) c`
-with `c γ c⁻¹ ∈ Γ`. Only `act` is asked to see `c`: `ρ` is a representation of `Γ` alone. -/
-theorem slash_gamma0ToSigma0_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
-    {c : Gamma0 N} (hc : (c : SL(2, ℤ)) ∈ Subgroup.normalizer (Γ : Set SL(2, ℤ)))
-    {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
-    slash act (gamma0ToSigma0 N c) φ ∈ symb ρ := by
-  refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
-  set γ' : Gamma0 N := Subgroup.inclusion hΓ γ
-  have hmem : ((c * γ' * c⁻¹ : Gamma0 N) : SL(2, ℤ)) ∈ Γ :=
-    (Subgroup.mem_normalizer_iff.mp hc γ).mp γ.property
-  have hmul : gamma0ToSigma0 N c * gamma0ToSigma0 N γ' =
-      gamma0ToSigma0 N (c * γ' * c⁻¹) * gamma0ToSigma0 N c := by
-    rw [← map_mul, ← map_mul, inv_mul_cancel_right]
-  rw [slash_slash, hmul, ← slash_slash, slash_gamma0ToSigma0_eq_self hact hφ hmem]
-
-/-- **The slash by a normalising element commutes with the operator of a double coset it fixes.**
-Let `c ∈ Γ₀(N)` normalise `Γ ≤ Γ₀(N)`, and let `δ` be a finite family in `Σ₀(N)` whose right
-cosets `Γ δᵢ` are pairwise distinct and cover `Γ g Γ`. If `c⁻¹ g c ∈ Γ g Γ`, then
-`(∑ᵢ φ ∣ δᵢ) ∣ c = ∑ᵢ (φ ∣ c) ∣ δᵢ` for every `φ ∈ Symb_Γ(V)`: the conjugates `c⁻¹ δᵢ c` name the
-right cosets of the same double coset, and `δᵢ c = c (c⁻¹ δᵢ c)`. -/
-theorem slash_slashSum_of_mem_normalizer (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
-    {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
-    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
-      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
-    (hinj : Function.Injective fun i ↦
-      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
-    {c : Gamma0 N} (hc : (c : SL(2, ℤ)) ∈ Subgroup.normalizer (Γ : Set SL(2, ℤ)))
-    (hcg : (mapGL ℚ (c : SL(2, ℤ)))⁻¹ * g * mapGL ℚ (c : SL(2, ℤ)) ∈
-      doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)))
-    {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
-    slash act (gamma0ToSigma0 N c) (slashSum act δ φ) =
-      slashSum act δ (slash act (gamma0ToSigma0 N c) φ) := by
-  set C := mapGL ℚ (c : SL(2, ℤ))
-  have hC : C ∈ Subgroup.normalizer (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) :=
-    Subgroup.le_normalizer_map _ (Subgroup.mem_map_of_mem _ hc)
-  -- The conjugated family `c⁻¹ δᵢ c` names the right cosets of the same double coset.
-  set δ' : ι → Sigma0 N := fun i ↦ gamma0ToSigma0 N c⁻¹ * δ i * gamma0ToSigma0 N c
-  have htoGL (i : ι) : Sigma0.toGL N (δ' i) = C⁻¹ * Sigma0.toGL N (δ i) * C := by
-    simp [δ', C]
-  have hcover' : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
-      ⋃ i, op (Sigma0.toGL N (δ' i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
-    simp_rw [htoGL]
-    rw [← doubleCoset_eq_of_mem hcg]
-    exact (doubleCoset_conj_eq_iUnion_rightCosets_conj_iff hC hC _).mpr hcover
-  have hinj' : Function.Injective fun i ↦
-      op (Sigma0.toGL N (δ' i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
-    simp_rw [htoGL]
-    exact (injective_rightCoset_conj_iff _ hC).mpr hinj
-  have hδ' (i : ι) : δ i * gamma0ToSigma0 N c = gamma0ToSigma0 N c * δ' i := by
-    simp only [δ', ← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
-  calc slash act (gamma0ToSigma0 N c) (slashSum act δ φ)
-      = slashSum act δ' (slash act (gamma0ToSigma0 N c) φ) := by
-        simp only [slashSum_apply, map_sum, slash_slash, hδ']
-    _ = slashSum act δ (slash act (gamma0ToSigma0 N c) φ) :=
-        slashSum_eq_of_iUnion_eq hact hΓ (slash_gamma0ToSigma0_mem_symb hact hΓ hc hφ)
-          (hcover'.symm.trans hcover) hinj' hinj
-
-end Normalizer
-
 /-! ### Diamond operators as slashes -/
 
 variable {ρ : Representation R (Gamma0 N) V}
@@ -200,19 +130,47 @@ noncomputable def heckeTGamma1 (p : ℕ) [hp : Fact p.Prime] :
     (degreeZero ℤ →+ V) →ₗ[R] (degreeZero ℤ →+ V) :=
   (if h : p.Coprime N then slash act (twistScale p hp.out.pos h) else 0) + heckeU act p
 
+/-- The defining equation of `heckeTGamma1`. -/
+theorem heckeTGamma1_def (p : ℕ) [hp : Fact p.Prime] :
+    heckeTGamma1 act p =
+      (if h : p.Coprime N then
+        slash act (gamma0ToSigma0 N ⟨gamma0Twist N p h, gamma0Twist_mem_Gamma0 h⟩ *
+          Sigma0.scale N p hp.out.pos h) else 0) + heckeU act p :=
+  (rfl)
+
 /-- The formula for `T_p` of level `Γ₁(N)` when `p` is coprime to `N`:
 `φ ∣ T_p = φ ∣ σ_p diag(p, 1) + φ ∣ U_p`. -/
 theorem heckeTGamma1_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
     heckeTGamma1 act p =
       slash act (gamma0ToSigma0 N ⟨gamma0Twist N p hpN, gamma0Twist_mem_Gamma0 hpN⟩ *
         Sigma0.scale N p hp.out.pos hpN) + heckeU act p := by
-  rw [heckeTGamma1, dite_eq_left hpN, twistScale]
+  rw [heckeTGamma1_def, dite_eq_left hpN]
 
 /-- **`T_p = U_p` at level `Γ₁(N)` for `p ∣ N`**: the diagonal term is absent. -/
 theorem heckeTGamma1_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) :
     heckeTGamma1 act p = heckeU act p := by
   have h : ¬ p.Coprime N := fun h ↦ hp.out.ne_one (Nat.Coprime.eq_one_of_dvd h hpN)
-  rw [heckeTGamma1, dite_eq_right h, zero_add]
+  rw [heckeTGamma1_def, dite_eq_right h, zero_add]
+
+/-- The decomposition of `Γ₁(N) diag(1, q) Γ₁(N)` into the right cosets of the representatives
+`!![1, b; 0, q]` of `heckeU`, for `q > 0` whose prime factors divide `N`. -/
+private theorem doubleCoset_eq_iUnion_upperTri {q : ℕ} (hq : 0 < q)
+    (hqN : q.primeFactors ⊆ N.primeFactors) :
+    doubleCoset (natDiagGL 2 ![1, q]) ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
+        ((Gamma1 N).map (mapGL ℚ)) =
+      ⋃ b, op (Sigma0.toGL N (Sigma0.upperTri N q b)) •
+        ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [doubleCoset_natDiagGL_eq_iUnion_rightCosets hq hqN]
+  simp only [Sigma0.toGL_upperTri]
+
+/-- The right cosets of `Γ₁(N)` of the representatives `!![1, b; 0, q]` of `heckeU` are pairwise
+distinct. -/
+private theorem op_toGL_upperTri_smul_injective (q : ℕ) :
+    Function.Injective fun b ↦ op (Sigma0.toGL N (Sigma0.upperTri N q b)) •
+      ((Gamma1 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  intro i j hij
+  exact op_upperTriRep_smul_injective (G := Gamma1 N)
+    (by simpa only [Sigma0.toGL_upperTri] using hij)
 
 /-- **`U_q` preserves the modular symbols of level `Γ₁(N)`** for every `q > 0` whose prime factors
 divide `N`, in particular for every prime `q ∣ N`. -/
@@ -221,13 +179,8 @@ theorem heckeU_mem_symb_gamma1 (hact : IsSlashExtension act ρ) {q : ℕ} (hq : 
     (hφ : φ ∈ symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))) :
     heckeU act q φ ∈ symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N))) := by
   rw [heckeU_def]
-  refine slashSum_mem_symb (hact.comp_inclusion _) (Gamma1_le_Gamma0 N)
-    (g := natDiagGL 2 ![1, q]) ?_ ?_ hφ
-  · rw [doubleCoset_natDiagGL_eq_iUnion_rightCosets hq hqN]
-    simp only [Sigma0.toGL_upperTri]
-  · intro i j hij
-    exact op_upperTriRep_smul_injective (G := Gamma1 N)
-      (by simpa only [Sigma0.toGL_upperTri] using hij)
+  exact slashSum_mem_symb (hact.comp_inclusion _) (Gamma1_le_Gamma0 N)
+    (doubleCoset_eq_iUnion_upperTri hq hqN) (op_toGL_upperTri_smul_injective q) hφ
 
 /-- `T_p` at a prime `p ∤ N` is the sum of the slashes over the `p + 1` right-coset
 representatives `HeckeRing.GL2.primeRep` of `Γ₁(N) diag(1, p) Γ₁(N)`. -/
@@ -366,25 +319,16 @@ theorem commute_diamondSymb_heckeUGamma1Symb (hact : IsSlashExtension act ρ) (d
   refine LinearMap.ext fun φ ↦ Subtype.ext ?_
   simp only [mul_apply_eq_comp, coe_heckeUGamma1Symb_apply, coe_diamondSymb_eq_slash hact g hg,
     heckeU_def]
-  -- The lower-right entry of `g⁻¹ ∈ Γ₀(N)` is coprime to `N`, hence to `N ^ q`, which `q` divides.
-  have hco : IsCoprime (((g : SL(2, ℤ))⁻¹ : SL(2, ℤ)) 1 1) (q : ℤ) := by
-    have hgN := isCoprime_apply_one_one_of_mem_Gamma0 ((Gamma0 N).inv_mem g.property)
-    rcases eq_or_ne N 0 with rfl | hN
-    · obtain rfl : q = 1 := (Nat.primeFactors_eq_empty.mp
-        (Finset.subset_empty.mp (by simpa using hqN))).resolve_left hq.ne'
-      exact isCoprime_one_right
-    · exact (hgN.pow_right (n := q)).of_isCoprime_of_dvd_right
-        (by exact_mod_cast (Nat.dvd_pow_self_iff hq.ne' hN).mpr hqN)
+  -- The lower-right entry of `g⁻¹ ∈ Γ₀(N)` is coprime to `N`, hence to `q`.
+  have hco : IsCoprime (((g : SL(2, ℤ))⁻¹ : SL(2, ℤ)) 1 1) (q : ℤ) :=
+    (isCoprime_apply_one_one_of_mem_Gamma0 ((Gamma0 N).inv_mem g.property)).of_primeFactors_subset
+      hq hqN
   -- So conjugation by `g` fixes the double coset `Γ₁(N) diag(1, q) Γ₁(N)`.
   have hcg := conj_natDiagGL_mem_doubleCoset_of_isCoprime hq ((Gamma0 N).inv_mem g.property) hco
   rw [map_inv, inv_inv] at hcg
-  refine slash_slashSum_of_mem_normalizer (hact.comp_inclusion _) (Gamma1_le_Gamma0 N)
-    (g := natDiagGL 2 ![1, q]) ?_ ?_ (Gamma0_le_normalizer_Gamma1 N g.property) hcg φ.property
-  · rw [doubleCoset_natDiagGL_eq_iUnion_rightCosets hq hqN]
-    simp only [Sigma0.toGL_upperTri]
-  · intro i j hij
-    exact op_upperTriRep_smul_injective (G := Gamma1 N)
-      (by simpa only [Sigma0.toGL_upperTri] using hij)
+  exact slash_slashSum_of_mem_normalizer (hact.comp_inclusion _) (Gamma1_le_Gamma0 N)
+    (doubleCoset_eq_iUnion_upperTri hq hqN) (op_toGL_upperTri_smul_injective q)
+    (Gamma0_le_normalizer_Gamma1 N g.property) hcg φ.property
 
 /-- **The diamond operators commute with `T_p` of level `Γ₁(N)`**, for every prime `p`. -/
 theorem commute_diamondSymb_heckeTGamma1Symb [NeZero N] (hact : IsSlashExtension act ρ)
