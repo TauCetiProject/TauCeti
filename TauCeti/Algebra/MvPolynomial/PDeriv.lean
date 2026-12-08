@@ -72,6 +72,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
+* `MvPolynomial.exists_forall_pderiv_eq_zero`: partial derivatives vanish above a sufficiently
+  large natural-valued level of the variables.
 * `MvPolynomial.derivation_apply_eq_sum_vars`: every derivation `D` on `MvPolynomial σ R` satisfies
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
@@ -186,6 +188,19 @@ theorem hasFiniteSupport_pderiv {κ M : Type*} [Zero M] {e : κ → σ} (he : Fu
   refine (p.vars.finite_toSet.preimage he.injOn).subset fun k hk ↦ ?_
   by_contra h
   exact hk (by simp only [pderiv_eq_zero_of_notMem_vars h, hφ])
+
+/-- Given any natural-valued level on the variables, all partial derivatives above some
+level vanish on each polynomial. -/
+theorem exists_forall_pderiv_eq_zero (p : MvPolynomial σ R) (level : σ → ℕ) :
+    ∃ N : ℕ, ∀ i : σ, N ≤ level i → pderiv i p = 0 := by
+  classical
+  have hf := hasFiniteSupport_pderiv (e := fun i : σ ↦ i)
+    Function.injective_id p (fun _ q ↦ q) (fun _ ↦ rfl)
+  refine ⟨hf.toFinset.sup level + 1, fun i hi ↦ ?_⟩
+  by_contra hp
+  have hmem : i ∈ hf.toFinset := (Set.Finite.mem_toFinset hf).2 hp
+  have h := Finset.le_sup (f := level) hmem
+  omega
 
 /-- Every `R`-linear derivation `D` on `MvPolynomial σ R` (with `σ` possibly infinite) expands in
 the variables of `p`: `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`. -/
