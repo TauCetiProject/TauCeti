@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.Analytic.Hadamard
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Division by a regular analytic equation on a manifold
@@ -53,10 +54,8 @@ theorem ContMDiffAt.exists_eventuallyEq_smul {f : M → F} {g : M → 𝕜} {y�
   have hsymm : Tendsto e.symm (𝓝 (e y₀)) (𝓝 y₀) := by
     have := (continuousAt_extChartAt_symm (I := I) y₀).tendsto
     rwa [extChartAt_to_inv] at this
-  have hd : fderiv 𝕜 (g ∘ e.symm) (e y₀) ≠ 0 := by
-    rwa [(hg.mdifferentiableAt (by simp)).mvfderiv, I.range_eq_univ, fderivWithin_univ,
-      writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp] at hg'
+  have hd : fderiv 𝕜 (g ∘ e.symm) (e y₀) ≠ 0 :=
+    TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm (I := I) (f := g) ▸ hg'
   obtain ⟨k, hk, hfk⟩ :=
     (TauCeti.contMDiffAt_omega_iff_analyticAt.1 hf).exists_eventuallyEq_smul
       (TauCeti.contMDiffAt_omega_iff_analyticAt.1 hg) hd (hsymm.eventually hfg)

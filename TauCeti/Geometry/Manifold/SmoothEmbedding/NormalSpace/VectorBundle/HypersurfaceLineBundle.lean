@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
-public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.NormalBundle
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.DefiningFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.Algebra.Structures
@@ -19,9 +19,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 Let `S` be a hypersurface of an analytic manifold `M` modelled without boundary over `𝕜 = ℝ` or
 `ℂ`, given by local equations: `L : TauCeti.LocalEquations I S` chooses for every `x : M` an open
 neighbourhood `L.baseSet x` of `x` and a `C^ω` function `L x` on it, whose zero set there is `S`
-and whose differential is nonzero along `S`. Over `ℂ` these are holomorphic local equations, and
-every closed embedded complex hypersurface has them
-(`TauCeti.SmoothEmbedding.nonempty_localEquations`).
+and whose differential is nonzero along `S`; outside its base set `L x` is `0`. Over `ℂ` these are
+holomorphic local equations, and every closed embedded complex hypersurface has them
+(`TauCeti.SmoothEmbedding.nonempty_localEquations`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.NormalBundle`).
 
 Two local equations `L a` and `L b` differ on their common domain by an analytic unit: away from
 `S` it is the quotient `L b / L a`, and along `S` it extends by the ratio of the differentials, the
@@ -41,8 +42,8 @@ is the restriction of `𝒪(S)` to `Z`: the intrinsic normal bundle `i* TM / TZ`
 diffeomorphic over the identity of `Z` to the pullback of `𝒪(S)` along `i`
 (`TauCeti.LocalEquations.normalBundleDiffeomorph`), a normal vector at `z` going to its image under
 the differential of a local equation, that is, under the differential of the canonical section
-along `S`. For a closed complex hypersurface of a complex manifold, with `m = n = ∞`, this is a
-biholomorphism.
+along `S` (`TauCeti.LocalEquations.localTriv_normalBundleDiffeomorph_normalClass`). For a closed
+complex hypersurface of a complex manifold, with `m = n = ∞`, this is a biholomorphism.
 
 ## References
 
@@ -66,8 +67,9 @@ variable {𝕜 E H M : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 
 variable (I) in
 /-- A point-indexed atlas of analytic local equations of a hypersurface `S` of `M`: for every
 `x : M`, a function `L x : M → 𝕜` which is `C^ω` on an open neighbourhood `L.baseSet x` of `x`,
-vanishes there exactly on `S`, and has nonzero differential along `S`. Over `ℂ` the local
-equations are holomorphic. -/
+vanishes there exactly on `S`, and has nonzero differential along `S`. Outside its base set `L x` is
+`0`, so the atlas is determined by its base sets and the values of the equations on them
+(`TauCeti.LocalEquations.ext`). Over `ℂ` the local equations are holomorphic. -/
 structure LocalEquations (S : Set M) where
   /-- The open set of `M` on which the equation chosen at `x` cuts out `S`. -/
   baseSet : M → Set M
@@ -85,6 +87,8 @@ structure LocalEquations (S : Set M) where
   base set. -/
   isRegularPoint (x : M) {y : M} (hy : y ∈ baseSet x) (hyS : y ∈ S) :
     IsRegularPoint I 𝓘(𝕜) (toFun x) y
+  /-- Outside its base set, the local equation chosen at `x` is `0`. -/
+  eq_zero_of_notMem_baseSet (x : M) {y : M} (hy : y ∉ baseSet x) : toFun x y = 0
 
 namespace LocalEquations
 
@@ -94,6 +98,20 @@ attribute [coe] LocalEquations.toFun
 
 instance : CoeFun (LocalEquations I S) (fun _ ↦ M → M → 𝕜) :=
   ⟨LocalEquations.toFun⟩
+
+/-- Two atlases of local equations are equal when they have the same base sets and their
+equations agree on the base sets. -/
+@[ext]
+theorem ext {L₁ L₂ : LocalEquations I S} (hbase : L₁.baseSet = L₂.baseSet)
+    (h : ∀ x, ∀ y ∈ L₁.baseSet x, L₁ x y = L₂ x y) : L₁ = L₂ := by
+  obtain ⟨b, _, _, f, _, _, _, hf⟩ := L₁
+  obtain ⟨b', _, _, f', _, _, _, hf'⟩ := L₂
+  obtain rfl : b = b' := hbase
+  obtain rfl : f = f' := funext₂ fun x y ↦ by
+    by_cases hy : y ∈ b x
+    · exact h x y hy
+    · rw [hf x hy, hf' x hy]
+  rfl
 
 /-- The local equation chosen at `x` is `C^ω` at every point of its base set. -/
 theorem contMDiffAt {x y : M} (hy : y ∈ L.baseSet x) : ContMDiffAt I 𝓘(𝕜) ω (L x) y :=
@@ -225,6 +243,11 @@ theorem core_indexAt (x : M) : L.core.indexAt x = x := (rfl)
 theorem core_coordChange_apply (a b y : M) (w : 𝕜) :
     L.core.coordChange a b y w = L.ratio a b y * w := (rfl)
 
+/-- The chart of the line bundle of a hypersurface at `x` is the one labelled by `x`. -/
+@[simp]
+theorem core_trivializationAt (x : M) : trivializationAt 𝕜 L.core.Fiber x = L.core.localTriv x :=
+  (rfl)
+
 /-- The line bundle of a hypersurface is a `C^ω` line bundle; over `ℂ` it is holomorphic. -/
 instance isContMDiff_core : L.core.IsContMDiff I ω :=
   ⟨fun a b ↦ ((ContinuousLinearMap.toSpanSingleton 𝕜
@@ -246,8 +269,8 @@ theorem localTriv_canonicalSection {a y : M} (ha : y ∈ L.baseSet a) :
     · rw [(L.eq_zero_iff y (L.mem_baseSet y)).2 hyS, (L.eq_zero_iff a ha).2 hyS, mul_zero]
     · have h0 : L y y ≠ 0 := fun h0 ↦ hyS ((L.eq_zero_iff y (L.mem_baseSet y)).1 h0)
       rw [L.ratio_of_ne_zero h0, div_mul_cancel₀ _ h0]
-  rw [VectorBundleCore.localTriv_apply]
-  exact Prod.ext rfl key
+  simp only [VectorBundleCore.localTriv_apply, core_indexAt, core_coordChange_apply,
+    canonicalSection_apply, key]
 
 /-- The canonical section vanishes exactly on the hypersurface. -/
 @[simp]
@@ -265,28 +288,6 @@ theorem contMDiff_canonicalSection :
   exact congrArg Prod.snd (L.localTriv_canonicalSection hy)
 
 end LocalEquations
-
-section Complex
-
-variable {EZ EM Z N : Type*} [NormedAddCommGroup EZ] [NormedSpace ℂ EZ]
-  [NormedAddCommGroup EM] [NormedSpace ℂ EM] [FiniteDimensional ℂ EM]
-  [TopologicalSpace Z] [ChartedSpace EZ Z]
-  [TopologicalSpace N] [ChartedSpace EM N] [IsManifold 𝓘(ℂ, EM) ∞ N]
-
-/-- **Closed complex hypersurfaces have holomorphic local equations.** The image of a closed
-embedding of complex codimension one into a complex manifold admits an atlas of local equations. -/
-theorem SmoothEmbedding.nonempty_localEquations (i : SmoothEmbedding 𝓘(ℂ, EZ) 𝓘(ℂ, EM) ∞ Z N)
-    (hclosed : IsClosed (range i)) (hcodim : finrank ℂ EZ + 1 = finrank ℂ EM) :
-    Nonempty (LocalEquations 𝓘(ℂ, EM) (range i)) := by
-  choose U hU hyU g hg hzero hreg using
-    (i.isClosed_range_iff_forall_exists_mdifferentiableOn_eq_zero hcodim).1 hclosed
-  exact ⟨{ baseSet := U, isOpen_baseSet := hU, mem_baseSet := hyU, toFun := g
-           contMDiffOn x := (contMDiffOn_iff_mdifferentiableOn (by simp) (hU x)).2 (hg x)
-           eq_zero_iff x _ hy := (hzero x _ hy).symm
-           isRegularPoint x _ hy hyS :=
-             isRegularPoint_iff_mvfderiv_ne_zero.2 (hreg x _ ⟨hy, hyS⟩) }⟩
-
-end Complex
 
 namespace LocalEquations
 
@@ -329,10 +330,11 @@ theorem coordChange_definingFunctions {x₀ x₁ y : Z} (h₀ : i y ∈ L.baseSe
   refine ContinuousLinearMap.ext fun w ↦ ?_
   obtain ⟨v, rfl⟩ := isRegularPoint_iff.1 (L.isRegularPoint (i x₀) h₀ (mem_range_self y)) w
   have hd := congrArg (· v) (L.mvfderiv_eq_ratio_smul h₀ h₁ (mem_range_self y))
-  simp only [mvfderiv_apply_eq_mfderiv_apply, smul_apply] at hd
+  have hc := L.definingFunctions.coordChange_mfderiv hn hdim h₀ h₁ v
   -- the defining function chosen at `x` is the local equation chosen at `i x`
-  exact (L.definingFunctions.coordChange_mfderiv hn hdim h₀ h₁ v).trans
-    (hd.trans (L.core_coordChange_apply _ _ _ _).symm)
+  simp only [smul_apply, smul_eq_mul] at hd
+  simp only [definingFunctions_apply, ← mvfderiv_apply_eq_mfderiv_apply, hd] at hc
+  rw [← mvfderiv_apply_eq_mfderiv_apply, hc, core_coordChange_apply]
 
 /-- In the chart of the line bundle of `range i` at `i x₀`, the image under the differential of
 the local equation at `i x` of a normal vector at `x` is read as its image under the differential
@@ -383,10 +385,10 @@ def normalBundleDiffeomorph :
         (FiberBundle.continuous_proj 𝕜 _)).mem_nhds (L.definingFunctions.mem_baseSet p₀.proj)]
         with p hp
       -- both bundles are cores whose chart at a point is labelled by that point
-      rw [Function.comp_apply, Function.comp_apply, VectorBundleCore.trivializationAt,
-        VectorBundleCore.trivializationAt, VectorBundleCore.localTrivAt,
-        VectorBundleCore.localTrivAt, core_indexAt, SmoothEmbedding.DefiningFunctions.core_indexAt,
-        SmoothEmbedding.DefiningFunctions.localTriv_core_normalBundleDiffeomorph _ _ _ _ _ hp]
+      simp only [Function.comp_apply, core_trivializationAt,
+        SmoothEmbedding.DefiningFunctions.core_trivializationAt,
+        SmoothEmbedding.DefiningFunctions.localTriv_core_normalBundleDiffeomorph _ _ _ _ _
+          (mem_preimage.1 hp)]
       exact L.localTriv_normalEquiv hn hdim hp p.snd
 
 /-- The diffeomorphism sends a normal vector at `x` to its image under the differential of the
@@ -414,6 +416,28 @@ theorem normalBundleDiffeomorph_symm_apply
   letI := i.normalSpaceFiberBundle hn (P := 𝕜) (Nat.eq_sub_of_add_eq' hdim)
   letI := i.normalSpaceVectorBundle hn (P := 𝕜) (Nat.eq_sub_of_add_eq' hdim)
   TauCeti.bundleDiffeomorph_symm_apply _ _ q
+
+/-- **The differential of the canonical section identifies the normal bundle.** In the chart of
+the line bundle `𝒪(S)` at any point `a`, the diffeomorphism sends the normal class of an ambient
+tangent vector `v` at `i x` to the differential at `i x` of the canonical section, read in that
+chart, applied to `v`. -/
+theorem localTriv_normalBundleDiffeomorph_normalClass {a : M} {x : Z} (hx : i x ∈ L.baseSet a)
+    (v : TangentSpace I (i x)) :
+    letI := i.normalSpaceFiberBundle hn (P := 𝕜) (Nat.eq_sub_of_add_eq' hdim)
+    (L.core.localTriv a
+      ⟨i x, (L.normalBundleDiffeomorph hn hdim hm ⟨x, i.isImmersion.normalClass x hn v⟩).snd⟩).2 =
+      mvfderiv I (fun y ↦ (L.core.localTriv a ⟨y, L.canonicalSection y⟩).2) (i x) v := by
+  -- in the chart at `a`, the canonical section reads as the local equation at `a`
+  have hS : (fun y ↦ (L.core.localTriv a ⟨y, L.canonicalSection y⟩).2) =ᶠ[𝓝 (i x)] L a := by
+    filter_upwards [(L.isOpen_baseSet a).mem_nhds hx] with y hy
+    exact congrArg Prod.snd (L.localTriv_canonicalSection hy)
+  have hd := congrArg (· v)
+    (L.mvfderiv_eq_ratio_smul (L.mem_baseSet (i x)) hx (mem_range_self x))
+  simp only [smul_apply, smul_eq_mul] at hd
+  rw [hS.mvfderiv_eq, hd, normalBundleDiffeomorph_apply]
+  simp only [VectorBundleCore.localTriv_apply, core_indexAt,
+    SmoothEmbedding.DefiningFunctions.normalEquiv_normalClass, definingFunctions_apply,
+    ← mvfderiv_apply_eq_mfderiv_apply, core_coordChange_apply]
 
 end Embedding
 
