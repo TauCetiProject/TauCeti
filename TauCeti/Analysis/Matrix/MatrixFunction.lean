@@ -43,9 +43,10 @@ variable {𝕜 n : Type*} [NontriviallyNormedField 𝕜] [Fintype n] [DecidableE
 
 /-- The *matrix function* `f(A)` of a scalar function `f`: the primary matrix function of the jet
 of iterated derivatives of `f`, so that `f⁽ʲ⁾(μ)` is used at each eigenvalue `μ` of `A` for every
-`j` below the index of `μ`. It is Higham's matrix function only when `𝕜` is algebraically closed
-of characteristic zero, such as `ℂ`; otherwise the spectrum in `𝕜` can miss eigenvalues and the
-value depends on the choice of interpolant. -/
+`j` below the index of `μ`. It is guaranteed to be Higham's matrix function when `𝕜` is
+algebraically closed of characteristic zero, such as `ℂ`. Over other fields the spectrum in `𝕜`
+can miss eigenvalues of `A`, and then the value depends on the choice of interpolant and need not
+be Higham's. -/
 noncomputable def matrixFunction (f : 𝕜 → 𝕜) (A : Matrix n n 𝕜) : Matrix n n 𝕜 :=
   primaryFunction A fun μ j ↦ iteratedDeriv j f μ
 
