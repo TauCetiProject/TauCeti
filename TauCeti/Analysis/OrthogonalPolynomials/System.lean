@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Algebra.Polynomial.Sequence
-import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Orthogonal systems, their constants and the orthonormal polynomials
@@ -35,8 +33,6 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 
 ## Main results
 
-* `integral_sq_sum_mul_eval`: Parseval's identity for finite orthogonal combinations;
-  `sum_normSq_mul_sq_le_integral_sq`: Bessel's inequality for finite orthogonal families.
 * `IsOrthogonal.pairing_eq`: `⟨p m, p n⟩ = h_n δ_{mn}`, and `IsOrthogonal.tsum_sum_dirac_eq` its
   form for weighted point masses; `normSq_pos_of_natDegree_lt`: `h_n > 0` when `p n ≠ 0` has
   degree less than the number of points of the support, and `IsOrthogonalityMeasure.normSq_pos`
@@ -156,70 +152,6 @@ squared norm `h_n > 0`. -/
 theorem IsOrthogonalityMeasure.normSq_pos (hμ : IsOrthogonalityMeasure μ) {n : ℕ}
     (hn : p n ≠ 0) : 0 < normSq μ p n :=
   hμ.pairing_self_pos hn
-
-/-- **Parseval's identity for a finite combination.** For square-integrable polynomials
-that are pairwise orthogonal on `s`, `∫ (∑ k ∈ s, c_k p_k)² dμ = ∑ k ∈ s, c_k² h_k`. -/
-theorem integral_sq_sum_mul_eval {s : Finset ℕ}
-    (hint : ∀ k ∈ s, MemLp (fun x ↦ (p k).eval x) 2 μ)
-    (hp : Set.Pairwise ↑s fun i j ↦ pairing μ (p i) (p j) = 0) (c : ℕ → ℝ) :
-    ∫ x, (∑ k ∈ s, c k * (p k).eval x) ^ 2 ∂μ = ∑ k ∈ s, c k ^ 2 * normSq μ p k := by
-  rw [TauCeti.integral_sq_sum_of_pairwise_integral_mul_eq_zero
-    (fun k hk ↦ (hint k hk).const_mul (c k)) (fun i hi j hj hij ↦ by
-      simp_rw [mul_mul_mul_comm, integral_const_mul, ← pairing_def, hp hi hj hij, mul_zero])]
-  simp_rw [mul_pow, integral_const_mul, normSq_def, pairing_def, sq]
-
-/-- **Bessel's inequality.** For any finite pairwise orthogonal family of polynomials and
-`f ∈ L²(μ)`, `∑ k ∈ s, h_k ((∫ f p_k dμ) / h_k)² ≤ ∫ f² dμ`
-(Andrews–Askey–Roy, Corollary 5.7.2). No moment hypothesis is needed: when `h_k = 0` its
-summand is zero, and otherwise `p_k` is square integrable. -/
-theorem sum_normSq_mul_sq_le_integral_sq {s : Finset ℕ}
-    (hp : Set.Pairwise ↑s fun i j ↦ pairing μ (p i) (p j) = 0) {f : ℝ → ℝ} (hf : MemLp f 2 μ) :
-    ∑ k ∈ s, normSq μ p k * ((∫ y, f y * (p k).eval y ∂μ) / normSq μ p k) ^ 2 ≤
-      ∫ x, f x ^ 2 ∂μ := by
-  let c := fun k ↦ (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k
-  have hmem (k : ℕ) : MemLp (fun x ↦ c k * (p k).eval x) 2 μ := by
-    by_cases h0 : normSq μ p k = 0
-    · simp [c, h0]
-    · have hpk : MemLp (fun x ↦ (p k).eval x) 2 μ :=
-        (p k).continuous.aestronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero (by
-          simpa only [Real.norm_eq_abs, sq_abs, normSq_def, pairing_def, ← sq] using h0)
-      exact hpk.const_mul (c k)
-  have hc (k : ℕ) : c k * (∫ y, f y * (p k).eval y ∂μ) = normSq μ p k * c k ^ 2 := by
-    dsimp [c]
-    by_cases h0 : normSq μ p k = 0
-    · simp [h0]
-    · field_simp
-  have hS := memLp_finsetSum s fun k _ ↦ hmem k
-  have hparseval := TauCeti.integral_sq_sum_of_pairwise_integral_mul_eq_zero
-    (X := fun k x ↦ c k * (p k).eval x) (s := s) (fun k (_ : k ∈ s) ↦ hmem k)
-    (fun i hi j hj hij ↦ by
-      have horth : pairing μ (C (c i) * p i) (C (c j) * p j) = 0 := by
-        rw [pairing_C_mul_left, pairing_C_mul_right, hp hi hj hij, mul_zero, mul_zero]
-      simpa only [pairing_def, eval_mul, eval_C] using horth)
-  have hnorm : ∫ x, (∑ k ∈ s, c k * (p k).eval x) ^ 2 ∂μ =
-      ∑ k ∈ s, normSq μ p k * c k ^ 2 := by
-    simp_rw [mul_pow, integral_const_mul] at hparseval
-    simpa only [normSq_def, pairing_def, sq, mul_comm] using hparseval
-  have hcross : ∫ x, f x * (∑ k ∈ s, c k * (p k).eval x) ∂μ =
-      ∑ k ∈ s, normSq μ p k * c k ^ 2 := by
-    simp_rw [Finset.mul_sum, mul_left_comm (f _)]
-    rw [integral_finsetSum s fun k _ ↦ by
-      have hi : Integrable (fun x ↦ f x * (c k * (p k).eval x)) μ :=
-        hf.integrable_mul (hmem k)
-      simpa only [mul_left_comm] using hi]
-    simp_rw [integral_const_mul, hc]
-  have hex (x : ℝ) : (f x - ∑ k ∈ s, c k * (p k).eval x) ^ 2 =
-      f x ^ 2 + (∑ k ∈ s, c k * (p k).eval x) ^ 2 -
-        2 * (f x * ∑ k ∈ s, c k * (p k).eval x) := by ring
-  have hnonneg := integral_nonneg (μ := μ) fun x ↦
-    sq_nonneg (f x - ∑ k ∈ s, c k * (p k).eval x)
-  simp_rw [hex] at hnonneg
-  have h12 : Integrable (fun x ↦ f x ^ 2 + (∑ k ∈ s, c k * (p k).eval x) ^ 2) μ :=
-    hf.integrable_sq.add hS.integrable_sq
-  have h3 : Integrable (fun x ↦ f x * ∑ k ∈ s, c k * (p k).eval x) μ := hf.integrable_mul hS
-  rw [integral_sub h12 (h3.const_mul 2), integral_add hf.integrable_sq hS.integrable_sq,
-    integral_const_mul, hnorm, hcross] at hnonneg
-  linarith
 
 namespace IsOrthogonal
 
