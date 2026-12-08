@@ -238,9 +238,9 @@ private theorem continuous_quotientCharacterEquiv_symm_of_compactLifts
   apply ContinuousMap.tendsto_nhds_compactOpen.mpr
   intro K hK U hU hχ
   -- Forgetting the homomorphism structure preserves evaluation of the lifted character.
-  change MapsTo (⇑((quotientCharacterEquiv H).symm χ : (G ⧸ H) →ₜ* Circle).toContinuousMap)
-    K U at hχ
-  rw [ContinuousMonoidHom.coe_toContinuousMap] at hχ
+  change MapsTo (⇑(ContinuousMonoidHom.ofClass
+    ((quotientCharacterEquiv H).symm χ)).toContinuousMap) K U at hχ
+  rw [ContinuousMonoidHom.coe_toContinuousMap, ContinuousMonoidHom.coe_ofClass] at hχ
   obtain ⟨L, hL, hcover⟩ := hcompact K hK
   let ψ := (quotientCharacterEquiv H).symm χ
   let M := L ∩ χ.val ⁻¹' (ψ '' K)
