@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
+import Mathlib.Tactic.Module
 
 /-!
 # The Hochschild complex of a comodule
@@ -40,6 +43,10 @@ its differential come from Mathlib's `AlgebraicTopology.alternatingCofaceMapComp
 * `TauCeti.Comodule.hochschildComplex`: the Hochschild complex.
 * `TauCeti.Comodule.ker_hochschildDifferential_zero`: the cocycles of degree zero are the
   fixed subcomodule.
+* `TauCeti.Comodule.hochschildDifferential_succ_tmul`: the differential in degree `n + 1` on
+  `x ⊗ h`, through the differential in degree `n` and the comultiplication of `h`.
+* `TauCeti.Comodule.exactAt_hochschildComplex_succ_iff`: exactness of the complex in a positive
+  degree, in terms of cochains.
 
 ## References
 
@@ -197,6 +204,7 @@ theorem hochschildDifferential_comp_hochschildDifferential (n : ℕ) :
     ((congrArg ModuleCat.Hom.hom h).trans ModuleCat.hom_zero)
 
 /-- The Hochschild differential in degree zero is `m ↦ ρ(m) - m ⊗ 1`. -/
+@[simp]
 theorem hochschildDifferential_zero_apply (m : M) :
     hochschildDifferential R H M 0 m =
       coact (R := R) (C := H) (M := M) m - m ⊗ₜ[R] (1 : H) := by
@@ -220,6 +228,13 @@ theorem ker_hochschildDifferential_zero :
   rw [LinearMap.mem_ker, hochschildDifferential_zero_apply, sub_eq_zero,
     Subcomodule.mem_toSubmodule, mem_fixedSubcomodule]
 
+variable {R H M} in
+/-- An invariant vector has zero Hochschild differential. -/
+theorem hochschildDifferential_zero_eq_zero_of_mem_fixedSubcomodule {m : M}
+    (hm : m ∈ fixedSubcomodule R H M) : hochschildDifferential R H M 0 m = 0 := by
+  rw [← LinearMap.mem_ker, ker_hochschildDifferential_zero]
+  exact hm
+
 /-- The Hochschild differential in degree one is `x ↦ (ρ ⊗ id) x - (id ⊗ Δ) x + x ⊗ 1`. -/
 theorem hochschildDifferential_one_apply (x : M ⊗[R] H) :
     hochschildDifferential R H M 1 x =
@@ -229,5 +244,38 @@ theorem hochschildDifferential_one_apply (x : M ⊗[R] H) :
     Fin.sum_univ_one, hochschildCoface_succ_castSucc_castSucc, hochschildCoface_zero_castSucc,
     hochschildCoface_succ_castSucc_last, hochschildCoface_last_apply]
   simp [sub_eq_add_neg]
+
+/-- The Hochschild differential in degree `n + 1` is the differential in degree `n` tensored
+with `H`, plus `(-1)ⁿ⁺¹` times the reduced comultiplication `h ↦ Δ h - 1 ⊗ h - h ⊗ 1` of the
+last factor. -/
+theorem hochschildDifferential_succ_tmul (n : ℕ) (x : hochschildCochains R H M n) (h : H) :
+    hochschildDifferential R H M (n + 1) (x ⊗ₜ[R] h) =
+      (hochschildDifferential R H M n x ⊗ₜ[R] h : hochschildCochains R H M (n + 2)) +
+        (-1 : R) ^ (n + 1) • ((TensorProduct.assoc R (hochschildCochains R H M n) H H).symm
+          (x ⊗ₜ[R] Coalgebra.comul h) - (x ⊗ₜ[R] 1) ⊗ₜ[R] h - (x ⊗ₜ[R] h) ⊗ₜ[R] 1 :
+            hochschildCochains R H M (n + 2)) := by
+  rw [hochschildDifferential_apply, hochschildDifferential_apply]
+  -- Take the signs of the alternating sums in `R`, as in the statement.
+  simp only [← Int.cast_smul_eq_zsmul R, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    Fin.sum_univ_castSucc (n := n + 2), Fin.sum_univ_castSucc (n := n + 1),
+    hochschildCoface_succ_castSucc_castSucc, LinearMap.rTensor_tmul, Fin.val_castSucc,
+    Fin.val_last]
+  rw [hochschildCoface_succ_castSucc_last_tmul, hochschildCoface_last_apply R H M (n + 1),
+    hochschildCoface_last_apply, TensorProduct.add_tmul, TensorProduct.sum_tmul,
+    pow_succ (-1 : R) (n + 1)]
+  simp only [← TensorProduct.smul_tmul']
+  module
+
+/-- The Hochschild complex is exact in degree `n + 1` if and only if every cocycle in that
+degree is the differential of a cochain in degree `n`. -/
+theorem exactAt_hochschildComplex_succ_iff (n : ℕ) :
+    (hochschildComplex R H M).ExactAt (n + 1) ↔
+      ∀ z : hochschildCochains R H M (n + 1), hochschildDifferential R H M (n + 1) z = 0 →
+        ∃ w : hochschildCochains R H M n, hochschildDifferential R H M n w = z := by
+  rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff]
+  dsimp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
+  simp only [hochschildComplex_d]
+  exact Iff.rfl
 
 end TauCeti.Comodule
