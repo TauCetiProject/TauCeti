@@ -17,6 +17,9 @@ For a signed Hermitian form over the exchange involution of `F × F`, the two id
 the field `F`, the first component of the form gives a perfect pairing of the two summands.
 Thus a vector has canonical coordinates in `A × Module.Dual F A`, where `A = (1, 0) • V`.
 
+A split-linear map acts independently on the idempotent summands. In dual coordinates it
+acts by a vector map and the transpose of a map in the opposite direction.
+
 In these coordinates the signed Hermitian pairing of `(x, ℓ)` and `(y, k)` is
 `(ℓ y, ε • k x)`. A linear automorphism preserves the pairing precisely when it
 acts by an automorphism on `A` and by its inverse dual on the other summand.
@@ -56,6 +59,70 @@ theorem mem_splitFst_iff {v : V} : v ∈ splitFst F V ↔ ((1, 0) : F × F) • 
 theorem mem_splitSnd_iff {v : V} : v ∈ splitSnd F V ↔ ((0, 1) : F × F) • v = v :=
   IsIdempotentElem.mem_smul_top_iff_smul_eq_self (by
     ext <;> simp)
+
+variable (F V) in
+/-- The two idempotent projections give coordinates on a module over the split algebra. -/
+def splitSummandEquiv : V ≃ₗ[F] splitFst F V × splitSnd F V :=
+  have he : IsIdempotentElem ((1, 0) : F × F) := isIdempotentElem_iff.mpr (by ext <;> simp)
+  he.smulTopProdEquiv (by ext <;> simp)
+
+/-- In idempotent coordinates, each scalar component acts on its own summand. -/
+theorem splitSummandEquiv_smul (a : F × F) (v : V) :
+    splitSummandEquiv F V (a • v) =
+      (a.1 • (splitSummandEquiv F V v).1, a.2 • (splitSummandEquiv F V v).2) := by
+  apply Prod.ext <;> apply Subtype.ext
+  all_goals
+    simp only [splitSummandEquiv, IsIdempotentElem.smulTopProdEquiv_apply,
+      coe_smulTopRetraction_apply, SetLike.val_smul]
+    rw [← IsScalarTower.algebraMap_smul (R := F) (A := F × F), smul_smul, smul_smul]
+    congr 1
+    ext <;> simp
+
+variable {W : Type*} [AddCommGroup W] [Module (F × F) W] [Module F W]
+  [IsScalarTower F (F × F) W]
+
+/-- Linear maps over the split algebra are pairs of linear maps on its idempotent summands.
+The inverse restricts a map to each summand. -/
+def splitSummandHomEquiv :
+    ((splitFst F V →ₗ[F] splitFst F W) × (splitSnd F V →ₗ[F] splitSnd F W)) ≃ₗ[F]
+      (V →ₗ[F × F] W) := by
+  let e := splitSummandEquiv F V
+  let d := splitSummandEquiv F W
+  let lift (p : (splitFst F V →ₗ[F] splitFst F W) × (splitSnd F V →ₗ[F] splitSnd F W)) :
+      V →ₗ[F × F] W :=
+    { (d.symm.toLinearMap ∘ₗ p.1.prodMap p.2 ∘ₗ e.toLinearMap).toAddHom with
+      map_smul' a v := by
+        apply d.injective
+        simp [d, e, splitSummandEquiv_smul, LinearMap.prodMap_apply] }
+  have coord p v : d (lift p v) = (p.1 (e v).1, p.2 (e v).2) := by
+    simp [lift, LinearMap.prodMap_apply]
+  have restrictCoord (X : V →ₗ[F × F] W) (v : V) : d (X v) =
+      (smulTopMap F (1, 0) X (e v).1, smulTopMap F (0, 1) X (e v).2) := by
+    apply Prod.ext <;> apply Subtype.ext <;> simp [e, d, splitSummandEquiv]
+  refine
+    { toFun := lift
+      invFun X := (smulTopMap F (1, 0) X, smulTopMap F (0, 1) X)
+      map_add' p q := LinearMap.ext fun v ↦ d.injective <| by simp [coord]
+      map_smul' c p := LinearMap.ext fun v ↦ d.injective <| by simp [coord]
+      right_inv X := LinearMap.ext fun v ↦ d.injective <|
+        (coord _ v).trans (restrictCoord X v).symm
+      left_inv p := ?_ }
+  have h x := (restrictCoord (lift p) (e.symm x)).symm.trans (coord p (e.symm x))
+  exact Prod.ext (LinearMap.ext fun x ↦ by simpa using congrArg Prod.fst (h (x, 0)))
+    (LinearMap.ext fun y ↦ by simpa using congrArg Prod.snd (h (0, y)))
+
+/-- A split-linear map assembled from two blocks applies them componentwise. -/
+theorem splitSummandEquiv_splitSummandHomEquiv_apply
+    (p : (splitFst F V →ₗ[F] splitFst F W) × (splitSnd F V →ₗ[F] splitSnd F W)) (v : V) :
+    splitSummandEquiv F W (splitSummandHomEquiv p v) =
+      (p.1 (splitSummandEquiv F V v).1, p.2 (splitSummandEquiv F V v).2) :=
+  (splitSummandEquiv F W).apply_symm_apply _
+
+/-- The two inverse Hom coordinates are the restrictions to the idempotent summands. -/
+@[simp]
+theorem splitSummandHomEquiv_symm_apply (X : V →ₗ[F × F] W) :
+    splitSummandHomEquiv.symm X = (smulTopMap F (1, 0) X, smulTopMap F (0, 1) X) := by
+  simp [splitSummandHomEquiv]
 
 variable {ε : ℤˣ}
   (H : SignedHermitianSpace (F × F) V
@@ -129,22 +196,21 @@ first idempotent summand, and the second is a functional on that summand. -/
 noncomputable def splitCoordinates [Module.Finite F V] :
     V ≃ₗ[F] splitFst F V × Dual F (splitFst F V) :=
   letI := H.isPerfPair_splitPairing
-  have h : IsIdempotentElem ((1, 0) : F × F) := isIdempotentElem_iff.mpr (by ext <;> simp)
-  (h.smulTopProdEquiv (f := (0, 1)) (by ext <;> simp)).trans
+  (splitSummandEquiv F V).trans
     ((LinearEquiv.refl F _).prodCongr H.splitPairing.toPerfPair)
 
 /-- The vector coordinate is the projection given by the first idempotent. -/
 @[simp]
 theorem splitCoordinates_fst [Module.Finite F V] (v : V) :
     ((H.splitCoordinates v).1 : V) = ((1, 0) : F × F) • v := by
-  simp [splitCoordinates, LinearEquiv.prodCongr_apply]
+  simp [splitCoordinates, splitSummandEquiv, LinearEquiv.prodCongr_apply]
 
 /-- The functional coordinate evaluates by pairing in the first component. -/
 @[simp]
 theorem splitCoordinates_snd_apply [Module.Finite F V] (v : V) (w : splitFst F V) :
     (H.splitCoordinates v).2 w = (H.form v w).1 := by
   rw [← H.form_fst_smul_idempotents v w, mem_splitFst_iff.mp w.property]
-  simp [splitCoordinates, LinearEquiv.prodCongr_apply]
+  simp [splitCoordinates, splitSummandEquiv, LinearEquiv.prodCongr_apply]
 
 /-- The matrix-free formula for the form in its dual coordinates. -/
 theorem form_eq_splitCoordinates [Module.Finite F V] (v w : V) :
@@ -161,14 +227,7 @@ theorem form_eq_splitCoordinates [Module.Finite F V] (v w : V) :
 theorem splitCoordinates_smul [Module.Finite F V] (a : F × F) (v : V) :
     H.splitCoordinates (a • v) =
       (a.1 • (H.splitCoordinates v).1, a.2 • (H.splitCoordinates v).2) := by
-  refine Prod.ext (Subtype.ext ?_) (LinearMap.ext fun w ↦ ?_)
-  · rw [splitCoordinates_fst, SetLike.val_smul, splitCoordinates_fst,
-      ← IsScalarTower.algebraMap_smul (A := F × F) a.1, smul_smul, smul_smul]
-    congr 1
-    ext <;> simp
-  · simp only [splitCoordinates_snd_apply, LinearMap.smul_apply]
-    rw [H.form.map_smulₛₗ]
-    simp [smul_eq_mul]
+  simp [splitCoordinates, splitSummandEquiv_smul, LinearEquiv.prodCongr_apply]
 
 /-- A finite-dimensional split signed Hermitian space is perfect over the split algebra.
 Every linear functional over the split algebra is obtained by pairing with a unique vector. -/
@@ -191,18 +250,49 @@ theorem split_form_bijective [Module.Finite F V] : Function.Bijective H.form := 
 
 variable [Module.Finite F V]
 
+section Hom
+
+variable {W : Type*} [AddCommGroup W] [Module (F × F) W] [Module F W] [IsScalarTower F (F × F) W]
+  [Module.Finite F W] {ε' : ℤˣ}
+  (J : SignedHermitianSpace (F × F) W (RingEquiv.prodComm : F × F ≃+* F × F) ε')
+
+/-- Split Hom coordinates. The pair `(A,B)` acts by `A` on the vector summand and by the
+transpose of `B` on the functional summand. -/
+noncomputable def splitHomEquiv :
+    ((splitFst F V →ₗ[F] splitFst F W) × (splitFst F W →ₗ[F] splitFst F V)) ≃ₗ[F]
+      (V →ₗ[F × F] W) :=
+  letI := H.isPerfPair_splitPairing
+  letI := J.isPerfPair_splitPairing
+  let transpose : (splitFst F W →ₗ[F] splitFst F V) ≃ₗ[F]
+      (Dual F (splitFst F V) →ₗ[F] Dual F (splitFst F W)) :=
+    ((LinearEquiv.refl F _).arrowCongr (evalEquiv F _)).trans LinearMap.lflip
+  let pairing := H.splitPairing.toPerfPair.arrowCongr J.splitPairing.toPerfPair
+  ((LinearEquiv.refl F _).prodCongr (transpose.trans pairing.symm)).trans splitSummandHomEquiv
+
+/-- Evaluation of a split Hom map in vector and functional coordinates. -/
+@[simp]
+theorem splitCoordinates_splitHomEquiv_apply
+    (p : (splitFst F V →ₗ[F] splitFst F W) × (splitFst F W →ₗ[F] splitFst F V)) (v : V) :
+    J.splitCoordinates (H.splitHomEquiv J p v) =
+      (p.1 (H.splitCoordinates v).1, p.2.dualMap (H.splitCoordinates v).2) := by
+  simp only [splitHomEquiv, splitCoordinates, LinearEquiv.trans_apply,
+    splitSummandEquiv_splitSummandHomEquiv_apply, LinearEquiv.prodCongr_apply,
+    LinearEquiv.arrowCongr_symm_apply, LinearEquiv.apply_symm_apply]
+  rfl
+
+end Hom
+
 private noncomputable def splitIsometry (g : splitFst F V ≃ₗ[F] splitFst F V) :
     V ≃ₗ[F × F] V :=
-  let e := H.splitCoordinates.trans (g.prodCongr g.symm.dualMap) |>.trans H.splitCoordinates.symm
-  { e.toAddEquiv with
-    map_smul' a v := by
-      apply H.splitCoordinates.injective
-      simp [e, LinearEquiv.prodCongr_apply] }
+  LinearEquiv.ofLinearMap (H.splitHomEquiv H (g.toLinearMap, g.symm.toLinearMap))
+    (H.splitHomEquiv H (g.symm.toLinearMap, g.toLinearMap))
+    (LinearMap.ext fun v ↦ H.splitCoordinates.injective <| by ext <;> simp)
+    (LinearMap.ext fun v ↦ H.splitCoordinates.injective <| by ext <;> simp)
 
 private theorem splitCoordinates_splitIsometry (g : splitFst F V ≃ₗ[F] splitFst F V) (v : V) :
     H.splitCoordinates (H.splitIsometry g v) =
-      (g ((H.splitCoordinates v).1), g.symm.dualMap ((H.splitCoordinates v).2)) := by
-  simp [splitIsometry, LinearEquiv.prodCongr_apply]
+      (g ((H.splitCoordinates v).1), g.symm.dualMap ((H.splitCoordinates v).2)) :=
+  H.splitCoordinates_splitHomEquiv_apply H (g.toLinearMap, g.symm.toLinearMap) v
 
 private theorem splitIsometry_mem_isometryGroup (g : splitFst F V ≃ₗ[F] splitFst F V) :
     H.splitIsometry g ∈ H.form.isometryGroup := by
