@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 import TauCeti.Analysis.Complex.RealChart
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -70,7 +69,7 @@ public section
 open Filter Set Function MeasureTheory Real TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal
-open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart)
+open TauCeti.Complex (realChart)
 
 namespace TauCeti.SymplecticForm
 
@@ -338,10 +337,9 @@ theorem
   have hu₂ (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) : ContDiffAt ℝ 2 u
       (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) :=
-    (hu.contDiffAt (hU.mem_nhds fun j ↦ by
-      rw [equivRealProdCLM_symm_realChart]
-      exact add_mul_cylindricalEndLift_ne hsep (ha i) (by simpa using (by linarith : 0 < ζ.1)) j
-      )).of_le (by norm_num)
+    (hu.contDiffAt (hU.mem_nhds
+      (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
+        (by linarith)))).of_le (by norm_num)
   -- The uniform injectivity estimate of the formal adjoint along `w_R`.
   have hunif :=
     eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPerturbation_preglueAffineEnd
