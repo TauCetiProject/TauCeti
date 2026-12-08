@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Ring.Units
+public import TauCeti.FieldTheory.SquareClassGroup.Sign
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Pin.Range
 
 /-!
@@ -28,9 +28,6 @@ reflections, which by the Cartan–Dieudonné theorem determine it.
 
 ## Main definitions and results
 
-* `Units.squareClassSign_squareClassHom_eq_one_iff` and
-  `Units.squareClassSign_squareClassHom_eq_neg_one_iff`: the sign of the square class
-  `squareClassHom u` of a unit `u` is `1` exactly when `0 < u`, and `-1` exactly when `u < 0`.
 * `CliffordAlgebra.realSpinorNorm`: the real spinor norm `O(Q) →* ℤˣ`.
 * `CliffordAlgebra.realSpinorNorm_reflectionOrthogonal`: the real spinor norm of a reflection `τ_v`
   is the sign of the square class `[-Q v]`.
@@ -48,30 +45,6 @@ reflections, which by the Cartan–Dieudonné theorem determine it.
 public section
 
 open QuadraticMap
-
-namespace Units
-
-open TauCeti
-
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-
-/-- The sign of the square class `squareClassHom u` of a unit is its sign, the image under
-`Units.signEquiv` of its class modulo positive units. -/
-theorem squareClassSign_squareClassHom (u : Kˣ) :
-    squareClassSign K (squareClassHom u) = signEquiv K (QuotientGroup.mk u) := by
-  rw [squareClassHom_apply, squareClassSign_mk]
-
-/-- The sign of the square class `squareClassHom u` is `1` exactly when the unit is positive. -/
-@[simp] theorem squareClassSign_squareClassHom_eq_one_iff (u : Kˣ) :
-    squareClassSign K (squareClassHom u) = 1 ↔ (0 : K) < u := by
-  rw [squareClassHom_apply, squareClassSign_mk_eq_one_iff]
-
-/-- The sign of the square class `squareClassHom u` is `-1` exactly when the unit is negative. -/
-@[simp] theorem squareClassSign_squareClassHom_eq_neg_one_iff (u : Kˣ) :
-    squareClassSign K (squareClassHom u) = -1 ↔ (u : K) < 0 := by
-  rw [squareClassHom_apply, squareClassSign_mk_eq_neg_one_iff]
-
-end Units
 
 namespace CliffordAlgebra
 
