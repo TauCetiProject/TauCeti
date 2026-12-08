@@ -28,7 +28,8 @@ The map `r ↦ (φ r, [r, 1])` (`TauCeti.PrincipalBundle.spinCToProdDetCircle`) 
 product `P ×_B Q`
 
 * covers the identity of `B`, being fibrewise;
-* is smooth when `φ` is (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`);
+* is smooth when `φ` is (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`,
+  for any structure group of `P`);
 * is equivariant along the homomorphism `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → SO(n) × U(1)`
   (`TauCeti.PrincipalBundle.spinCToProdDetCircle_op_smul` on fibres,
   `TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul` on total spaces), whose
@@ -155,17 +156,18 @@ theorem snd_spinCToProdDetCircle (b : B) (r : R b) :
 
 section Smooth
 
-variable [TopologicalSpace (TotalSpace (SpecialOrthogonalUnitsRange(n)) P)]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle (SpecialOrthogonalUnitsRange(n)) P]
-  {k : ℕ∞ω} [ENat.LEInfty k]
+variable {H : Type*} [One H] [TopologicalSpace H] {EH : Type*} [NormedAddCommGroup EH]
+  [NormedSpace ℝ EH] {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+  [ChartedSpace HH H] [TopologicalSpace (TotalSpace H P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle H P] {k : ℕ∞ω} [ENat.LEInfty k]
 
-/-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. -/
+/-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. The
+model fibre `H` of `P` is arbitrary: it is `SO(n)` for an oriented frame bundle and `O(n)` for the
+orthonormal frame bundle of a Riemannian vector bundle. -/
 theorem contMDiff_fiberwiseMap_spinCToProdDetCircle_iff :
-    ContMDiff (IB.prod IC) (IB.prod (𝓘(ℝ, SpecialOrthogonalLieModel(n)).prod (𝓡 1))) k
-        (fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n) × Circle)
-          (spinCToProdDetCircle n hQ φ)) ↔
-      ContMDiff (IB.prod IC) (IB.prod ISO) k
-        (fiberwiseMap (F := G) (F' := SpecialOrthogonalUnitsRange(n)) φ) := by
+    ContMDiff (IB.prod IC) (IB.prod (IH.prod (𝓡 1))) k
+        (fiberwiseMap (F := G) (F' := H × Circle) (spinCToProdDetCircle n hQ φ)) ↔
+      ContMDiff (IB.prod IC) (IB.prod IH) k (fiberwiseMap (F := G) (F' := H) φ) := by
   have hinl : ContMDiff (IB.prod IC) (IB.prod (𝓡 1)) k
       (fiberwiseMap (F := G) (F' := Circle) fun b (r : R b) ↦
         Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
