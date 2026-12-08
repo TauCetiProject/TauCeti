@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Cyclotomic
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 public import TauCeti.Algebra.NilHecke.Endomorphisms
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant
 public import Mathlib.RingTheory.SimpleModule.Basic
