@@ -38,6 +38,8 @@ none; the Dirac mass at `m` is the Gaussian field law with mean `m` and covarian
 * `TauCeti.isGaussianFieldLaw_iff_eq_gaussianFieldLaw`: for positive semidefinite `K`, a measure
   is a Gaussian field law with mean `m` and covariance `K` if and only if it is
   `gaussianFieldLaw m K`.
+* `TauCeti.exists_isGaussianFieldLaw_gaussianFieldLaw`: for every `K`, `gaussianFieldLaw m K`
+  is a Gaussian field law with mean `m` and some positive semidefinite covariance.
 * `TauCeti.isGaussianFieldLaw_dirac`, `TauCeti.gaussianFieldLaw_zero`,
   `TauCeti.gaussianFieldLaw_of_not_posSemidef`: the Dirac mass at `m` is the Gaussian field law
   with covariance `0`, and it is the value of `gaussianFieldLaw m K` when `K` is not positive
@@ -148,12 +150,6 @@ theorem isGaussianFieldLaw_gaussianFieldLaw_of_exists (h : ∃ μ, IsGaussianFie
   rw [gaussianFieldLaw_def, dite_eq_left h]
   exact Classical.choose_spec h
 
-/-- For a kernel `K` that is not positive semidefinite, `gaussianFieldLaw m K` is the Dirac mass
-at `m`. -/
-theorem gaussianFieldLaw_of_not_posSemidef (m : D → ℝ) (hK : ¬(Matrix.of K).PosSemidef) :
-    gaussianFieldLaw m K = Measure.dirac m := by
-  rw [gaussianFieldLaw_def, dite_eq_right fun h ↦ hK ((exists_isGaussianFieldLaw_iff m).mp h)]
-
 instance (m : D → ℝ) (K : D → D → ℝ) : IsProbabilityMeasure (gaussianFieldLaw m K) := by
   by_cases h : ∃ μ, IsGaussianFieldLaw m K μ
   · exact (isGaussianFieldLaw_gaussianFieldLaw_of_exists h).isProbabilityMeasure
@@ -194,13 +190,29 @@ theorem isGaussianFieldLaw_dirac (m : D → ℝ) : IsGaussianFieldLaw m 0 (Measu
     ⟨fun I ↦ ⟨I.measurable_restrict.aemeasurable, ?_⟩⟩, hmean, fun s t ↦ ?_⟩
   · rw [Measure.map_dirac' I.measurable_restrict]
     infer_instance
-  · rw [covariance, hmean, hmean, integral_dirac' (fun x : D → ℝ ↦ (x s - m s) * (x t - m t)) m
-      (((hmeas s).sub stronglyMeasurable_const).mul ((hmeas t).sub stronglyMeasurable_const)),
-      sub_self, zero_mul, Pi.zero_apply, Pi.zero_apply]
+  · simp [covariance, hmean, integral_dirac' (fun x : D → ℝ ↦ (x s - m s) * (x t - m t)) m
+      (((hmeas s).sub stronglyMeasurable_const).mul ((hmeas t).sub stronglyMeasurable_const))]
 
 /-- `gaussianFieldLaw m 0` is the Dirac mass at `m`. -/
 @[simp]
 theorem gaussianFieldLaw_zero (m : D → ℝ) : gaussianFieldLaw m 0 = Measure.dirac m :=
   (isGaussianFieldLaw_dirac m).eq_gaussianFieldLaw.symm
+
+/-- For a kernel `K` that is not positive semidefinite, `gaussianFieldLaw m K` is the Gaussian
+field law with mean `m` and zero covariance. -/
+theorem gaussianFieldLaw_of_not_posSemidef (m : D → ℝ) (hK : ¬(Matrix.of K).PosSemidef) :
+    gaussianFieldLaw m K = gaussianFieldLaw m 0 := by
+  rw [gaussianFieldLaw_zero, gaussianFieldLaw_def,
+    dite_eq_right fun h ↦ hK ((exists_isGaussianFieldLaw_iff m).mp h)]
+
+/-- For every kernel `K`, `gaussianFieldLaw m K` is a Gaussian field law with mean `m` and
+some positive semidefinite covariance. -/
+theorem exists_isGaussianFieldLaw_gaussianFieldLaw (m : D → ℝ) (K : D → D → ℝ) :
+    ∃ K', (Matrix.of K').PosSemidef ∧ IsGaussianFieldLaw m K' (gaussianFieldLaw m K) := by
+  by_cases hK : (Matrix.of K).PosSemidef
+  · exact ⟨K, hK, isGaussianFieldLaw_gaussianFieldLaw m hK⟩
+  · refine ⟨0, (isGaussianFieldLaw_dirac m).posSemidef, ?_⟩
+    rw [gaussianFieldLaw_of_not_posSemidef m hK, gaussianFieldLaw_zero]
+    exact isGaussianFieldLaw_dirac m
 
 end TauCeti
