@@ -47,12 +47,12 @@ coroots is decided by computation.
   `TauCeti.PGSp6.simpleReflection_two_apply`.
 * `TauCeti.PGSp6.invariantForm`: the quadratic form `∑ sᵢ² + (∑ sᵢ)²`, preserved by every simple
   reflection (`TauCeti.PGSp6.invariantForm_simpleReflection`).
-* `TauCeti.PGSp6.corootReflection`: the transposed reflections on cocharacters, with
-  `TauCeti.PGSp6.pairing_corootReflection`.
+* `TauCeti.PGSp6.simpleCoreflection`: the transposed reflections on cocharacters, with
+  `TauCeti.PGSp6.pairing_simpleCoreflection`.
 * `TauCeti.PGSp6.positiveCoroots`: the nine positive coroots, listed by
   `TauCeti.PGSp6.mem_positiveCoroots`, natural combinations of the simple coroots
   (`TauCeti.PGSp6.exists_eq_sum_nsmul_simpleCoroot`).
-  `TauCeti.PGSp6.image_corootReflection_erase_simpleCoroot` says that a simple reflection
+  `TauCeti.PGSp6.image_simpleCoreflection_erase_simpleCoroot` says that a simple reflection
   permutes the positive coroots other than its own, which it negates.
 * `TauCeti.PGSp6.rootHyperplanes`: the root hyperplanes of the nine positive coroots
   (`TauCeti.PGSp6.mem_rootHyperplanes`), permuted by every simple reflection
@@ -231,49 +231,49 @@ theorem invariantForm_simpleReflection (j : Fin 3) (s : Fin 3 → R) :
 
 /-- The simple reflection `c ↦ c - ⟨αⱼ, c⟩ αⱼ∨` on integral cocharacters, the transpose of
 `simpleReflection`. -/
-def corootReflection (j : Fin 3) : (Fin 3 → ℤ) ≃ₗ[ℤ] (Fin 3 → ℤ) :=
+def simpleCoreflection (j : Fin 3) : (Fin 3 → ℤ) ≃ₗ[ℤ] (Fin 3 → ℤ) :=
   Module.reflection (f := dotProductEquiv ℤ (Fin 3) (simpleRoot j))
     (simpleRoot_dotProduct_simpleCoroot j)
 
-theorem corootReflection_apply (j : Fin 3) (c : Fin 3 → ℤ) :
-    corootReflection j c = c - (simpleRoot j ⬝ᵥ c) • simpleCoroot j :=
+theorem simpleCoreflection_apply (j : Fin 3) (c : Fin 3 → ℤ) :
+    simpleCoreflection j c = c - (simpleRoot j ⬝ᵥ c) • simpleCoroot j :=
   Module.reflection_apply _ _
 
 @[simp]
-theorem corootReflection_zero_apply (c : Fin 3 → ℤ) :
-    corootReflection 0 c = ![c 0, c 2, c 1] := by
-  ext i; fin_cases i <;> simp [corootReflection_apply, dotProduct, Fin.sum_univ_three]
+theorem simpleCoreflection_zero_apply (c : Fin 3 → ℤ) :
+    simpleCoreflection 0 c = ![c 0, c 2, c 1] := by
+  ext i; fin_cases i <;> simp [simpleCoreflection_apply, dotProduct, Fin.sum_univ_three]
 
 @[simp]
-theorem corootReflection_one_apply (c : Fin 3 → ℤ) :
-    corootReflection 1 c = ![c 1, c 0, c 2] := by
-  ext i; fin_cases i <;> simp [corootReflection_apply, dotProduct, Fin.sum_univ_three]
+theorem simpleCoreflection_one_apply (c : Fin 3 → ℤ) :
+    simpleCoreflection 1 c = ![c 1, c 0, c 2] := by
+  ext i; fin_cases i <;> simp [simpleCoreflection_apply, dotProduct, Fin.sum_univ_three]
 
 @[simp]
-theorem corootReflection_two_apply (c : Fin 3 → ℤ) :
-    corootReflection 2 c = ![c 0, c 0 - c 2, c 0 - c 1] := by
-  ext i; fin_cases i <;> simp [corootReflection_apply, dotProduct, Fin.sum_univ_three] <;> ring
+theorem simpleCoreflection_two_apply (c : Fin 3 → ℤ) :
+    simpleCoreflection 2 c = ![c 0, c 0 - c 2, c 0 - c 1] := by
+  ext i; fin_cases i <;> simp [simpleCoreflection_apply, dotProduct, Fin.sum_univ_three] <;> ring
 
 @[simp]
-theorem corootReflection_corootReflection (j : Fin 3) (c : Fin 3 → ℤ) :
-    corootReflection j (corootReflection j c) = c :=
+theorem simpleCoreflection_simpleCoreflection (j : Fin 3) (c : Fin 3 → ℤ) :
+    simpleCoreflection j (simpleCoreflection j c) = c :=
   Module.involutive_reflection _ c
 
-theorem involutive_corootReflection (j : Fin 3) : Function.Involutive (corootReflection j) :=
-  corootReflection_corootReflection j
+theorem involutive_simpleCoreflection (j : Fin 3) : Function.Involutive (simpleCoreflection j) :=
+  simpleCoreflection_simpleCoreflection j
 
 @[simp]
-theorem corootReflection_symm (j : Fin 3) : (corootReflection j).symm = corootReflection j :=
+theorem simpleCoreflection_symm (j : Fin 3) : (simpleCoreflection j).symm = simpleCoreflection j :=
   Module.reflection_symm _
 
 @[simp]
-theorem corootReflection_simpleCoroot (j : Fin 3) :
-    corootReflection j (simpleCoroot j) = -simpleCoroot j :=
+theorem simpleCoreflection_simpleCoroot (j : Fin 3) :
+    simpleCoreflection j (simpleCoroot j) = -simpleCoroot j :=
   Module.reflection_apply_self _
 
 /-- The reflection of a cocharacter is the transpose of the reflection of characters. -/
-theorem pairing_corootReflection (j : Fin 3) (c : Fin 3 → ℤ) (s : Fin 3 → R) :
-    pairing (corootReflection j c) s = pairing c (simpleReflection j s) := by
+theorem pairing_simpleCoreflection (j : Fin 3) (c : Fin 3 → ℤ) (s : Fin 3 → R) :
+    pairing (simpleCoreflection j c) s = pairing c (simpleReflection j s) := by
   fin_cases j <;> simp [pairing_apply] <;> ring
 
 /-! ### Positive coroots and root hyperplanes -/
@@ -314,19 +314,19 @@ theorem simpleCoroot_mem_positiveCoroots (j : Fin 3) : simpleCoroot j ∈ positi
   fin_cases j <;> decide
 
 /-- A simple reflection permutes the positive coroots other than its own simple coroot. -/
-theorem image_corootReflection_erase_simpleCoroot (j : Fin 3) :
-    (positiveCoroots.erase (simpleCoroot j)).image (corootReflection j) =
+theorem image_simpleCoreflection_erase_simpleCoroot (j : Fin 3) :
+    (positiveCoroots.erase (simpleCoroot j)).image (simpleCoreflection j) =
       positiveCoroots.erase (simpleCoroot j) := by
   match j with
-  | 0 => rw [show ⇑(corootReflection 0) = _ from funext corootReflection_zero_apply]; decide
-  | 1 => rw [show ⇑(corootReflection 1) = _ from funext corootReflection_one_apply]; decide
-  | 2 => rw [show ⇑(corootReflection 2) = _ from funext corootReflection_two_apply]; decide
+  | 0 => rw [show ⇑(simpleCoreflection 0) = _ from funext simpleCoreflection_zero_apply]; decide
+  | 1 => rw [show ⇑(simpleCoreflection 1) = _ from funext simpleCoreflection_one_apply]; decide
+  | 2 => rw [show ⇑(simpleCoreflection 2) = _ from funext simpleCoreflection_two_apply]; decide
 
-theorem corootReflection_mem_positiveCoroots {j : Fin 3} {c : Fin 3 → ℤ}
+theorem simpleCoreflection_mem_positiveCoroots {j : Fin 3} {c : Fin 3 → ℤ}
     (hc : c ∈ positiveCoroots) (hcj : c ≠ simpleCoroot j) :
-    corootReflection j c ∈ positiveCoroots := by
-  have h := image_corootReflection_erase_simpleCoroot j ▸
-    Finset.mem_image_of_mem (corootReflection j) (Finset.mem_erase.2 ⟨hcj, hc⟩)
+    simpleCoreflection j c ∈ positiveCoroots := by
+  have h := image_simpleCoreflection_erase_simpleCoroot j ▸
+    Finset.mem_image_of_mem (simpleCoreflection j) (Finset.mem_erase.2 ⟨hcj, hc⟩)
   exact Finset.mem_of_mem_erase h
 
 /-- The kernel of the pairing with a cocharacter: the root hyperplane of a coroot. -/
@@ -344,10 +344,10 @@ theorem rootHyperplane_neg (c : Fin 3 → ℤ) :
 
 theorem map_simpleReflection_rootHyperplane (j : Fin 3) (c : Fin 3 → ℤ) :
     (rootHyperplane c).map (simpleReflection (R := R) j).toLinearMap =
-      rootHyperplane (corootReflection j c) := by
+      rootHyperplane (simpleCoreflection j c) := by
   ext s
   rw [Submodule.mem_map_equiv, simpleReflection_symm, mem_rootHyperplane, mem_rootHyperplane,
-    pairing_corootReflection]
+    pairing_simpleCoreflection]
 
 /-- The root hyperplanes of the nine positive coroots: `sᵢ - sⱼ = 0` and `sᵢ + sⱼ = 0` for
 `i < j`, and `sᵢ + ∑ⱼ sⱼ = 0`. Over a ring of characteristic `2` some of them coincide. -/
@@ -369,9 +369,9 @@ theorem image_map_simpleReflection_rootHyperplanes (j : Fin 3) :
     rw [map_simpleReflection_rootHyperplane]
     by_cases hcj : c = simpleCoroot j
     · subst hcj
-      rw [corootReflection_simpleCoroot, rootHyperplane_neg]
+      rw [simpleCoreflection_simpleCoroot, rootHyperplane_neg]
       exact Set.mem_image_of_mem _ hc
-    · exact Set.mem_image_of_mem _ (corootReflection_mem_positiveCoroots hc hcj)
+    · exact Set.mem_image_of_mem _ (simpleCoreflection_mem_positiveCoroots hc hcj)
   refine Set.Subset.antisymm ?_ fun H hH ↦ ?_
   · rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩
     exact key c hc
