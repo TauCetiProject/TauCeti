@@ -11,30 +11,38 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Algebra.MvPolynomial.Coeff
-import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.Data.Nat.Choose.Vandermonde
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Pólya's theorem with the Powers–Reznick bound
 
 Let `f` be a form of degree `d` in the variables `x_i`, `i ∈ σ`, over a linearly ordered field,
 written `f = ∑_{|α| = d} a_α (d!/α!) x^α`, with `|a_α| ≤ L` and `f ≥ λ` on the standard simplex
-`{x | x_i ≥ 0, ∑ x_i = 1}`. Pólya's theorem says that if `λ > 0` then for every large `N` all the
-coefficients of `(∑ x_i)^N f` are positive, which certifies the positivity of `f` on the simplex.
-Powers and Reznick made "large" explicit: it suffices that `d (d - 1) / 2 · L < λ (N + d)`
-(`MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_pos`).
+`{x | x_i ≥ 0, ∑ x_i = 1}`. Over the reals, Pólya's theorem says that if `λ > 0` then for every
+large `N` all the coefficients of `(∑ x_i)^N f` are positive, which certifies the positivity of `f`
+on the simplex. Powers and Reznick made "large" explicit: over any linearly ordered field, all
+these coefficients are positive as soon as `d (d - 1) / 2 · L < λ (N + d)`
+(`MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_pos`). Over an Archimedean field such as `ℝ`,
+every large `N` satisfies this bound when `λ > 0`; over a non-Archimedean field it may have no
+solution `N`, for instance when `λ` is infinitesimal compared with `L`.
 
 The coefficient of `x^β` in `(∑ x_i)^N g`, for a form `g` of degree `d` and `|β| = N + d`, is
 `N! / β!` times `∑_α g_α (β)_α`, where `(β)_α = ∏_i β_i (β_i - 1) ⋯ (β_i - α_i + 1)` is a product
 of falling factorials (`MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_mul_prod_factorial`). For
 `g = f` the sum differs from `(N + d)^d f(β / (N + d))` by `∑_α f_α (β^α - (β)_α)`, and the
 falling factorials undershoot the powers by an amount controlled through the case
-`g = (∑ x_i)^d`, where the sum is the falling factorial `(N + d)(N + d - 1) ⋯ (N + 1)`.
+`g = (∑ x_i)^d`, where the sum is the falling factorial `(N + d)(N + d - 1) ⋯ (N + 1)` by the
+falling-factorial form of Vandermonde's identity
+(`Finset.sum_piAntidiag_multinomial_mul_prod_descFactorial`).
 
 ## Main results
 
 * `MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_mul_prod_factorial`: the coefficients of
   `(∑ i, X i) ^ N * g` for a homogeneous `g`, scaled by `∏ i, (β i)!`, as sums of falling
   factorials.
+* `MvPolynomial.IsHomogeneous.sum_pow_mul_le_eval`: a form at least `lam` on the standard simplex
+  is at least `(∑ i, x i) ^ d * lam` at every nonzero point `x` with nonnegative coordinates.
 * `MvPolynomial.IsHomogeneous.coeff_sum_X_pow_mul_pos`: Pólya's theorem with the Powers–Reznick
   bound.
 
@@ -82,25 +90,28 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- For `|β| = N + d`, summing the coefficients of `(∑ i, X i) ^ d` against the products of
 falling factorials `∏ i, (β i).descFactorial (α i)` gives the falling factorial
-`(N + d).descFactorial d`: a multinomial form of Vandermonde's identity. -/
+`(N + d).descFactorial d`: `Finset.sum_piAntidiag_multinomial_mul_prod_descFactorial`, indexed by
+the support of `(∑ i, X i) ^ d`. -/
 private theorem sum_coeff_sum_X_pow_mul_prod_descFactorial (N d : ℕ) {β : σ →₀ ℕ}
     (hβ : ∑ i, β i = N + d) :
     ∑ α ∈ ((∑ i, X i : MvPolynomial σ R) ^ d).support,
         ((∑ i, X i : MvPolynomial σ R) ^ d).coeff α * ∏ i, ((β i).descFactorial (α i) : R) =
       (N + d).descFactorial d := by
-  have hQ : ((∑ i, X i : MvPolynomial σ R) ^ d).IsHomogeneous d := by
-    simpa using (IsHomogeneous.sum univ X 1 fun i _ ↦ isHomogeneous_X R i).pow d
-  have h := hQ.coeff_sum_X_pow_mul_mul_prod_factorial N hβ
-  rw [← pow_add, coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ fun _ ↦ rfl, ite_eq_left hβ,
-    Finsupp.multinomial_eq_of_support_subset (subset_univ _)] at h
-  have hfac : ((N + d)! : R) = N ! * (N + d).descFactorial d := by
-    have := Nat.factorial_mul_descFactorial (Nat.le_add_left d N)
-    rw [Nat.add_sub_cancel] at this
-    exact_mod_cast this.symm
-  have hspec := congrArg (Nat.cast : ℕ → R) (Nat.multinomial_spec univ β)
-  push_cast at hspec
-  rw [mul_comm, hspec, hβ, hfac] at h
-  exact (mul_left_cancel₀ (by positivity) h).symm
+  classical
+  have hQ (α : σ →₀ ℕ) : ((∑ i, X i : MvPolynomial σ R) ^ d).coeff α =
+      if ∑ i, α i = d then (Nat.multinomial univ α : R) else 0 := by
+    rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ fun _ ↦ rfl,
+      Finsupp.multinomial_eq_of_support_subset (subset_univ _)]
+    split_ifs <;> simp
+  rw [← hβ, ← sum_piAntidiag_multinomial_mul_prod_descFactorial, Nat.cast_sum]
+  refine sum_equiv Finsupp.equivFunOnFinite (fun α ↦ ?_) fun α hα ↦ ?_
+  · simp [mem_support_iff, hQ, (Nat.multinomial_pos _ _).ne']
+  · rw [mem_support_iff, hQ] at hα
+    split_ifs at hα with h
+    · rw [hQ, ite_eq_left h]
+      push_cast
+      rfl
+    · exact absurd rfl hα
 
 /-- The pairwise-collision bound, cast to an ordered field and multiplied by `n`:
 `n (n ^ d - (n)_d) ≤ (d choose 2) n ^ d`. -/
@@ -109,16 +120,17 @@ private theorem mul_pow_sub_descFactorial_le (n d : ℕ) :
   cases d with
   | zero => simp
   | succ k =>
-    have h : (n : R) ^ (k + 1) ≤ n.descFactorial (k + 1) + ((k + 1).choose 2 : ℕ) * (n : R) ^ k :=
-      mod_cast Nat.pow_succ_le_descFactorial_succ_add n k
     calc (n : R) * ((n : R) ^ (k + 1) - n.descFactorial (k + 1))
         ≤ n * (((k + 1).choose 2 : ℕ) * (n : R) ^ k) :=
-          mul_le_mul_of_nonneg_left (by linarith) n.cast_nonneg
+          mul_le_mul_of_nonneg_left (Nat.cast_pow_succ_sub_descFactorial_succ_le n k)
+            n.cast_nonneg
       _ = ((k + 1).choose 2 : ℕ) * (n : R) ^ (k + 1) := by ring
 
 /-- A form `f` of degree `d` that is at least `lam` on the standard simplex is at least
-`(∑ i, β i) ^ d * lam` at a point `β ≠ 0` with nonnegative coordinates, by homogeneity. -/
-private theorem pow_mul_le_eval {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsHomogeneous d) {lam : R}
+`(∑ i, β i) ^ d * lam` at a point `β` with nonnegative coordinates and positive coordinate sum,
+by homogeneity. -/
+theorem IsHomogeneous.sum_pow_mul_le_eval {f : MvPolynomial σ R} {d : ℕ}
+    (hf : f.IsHomogeneous d) {lam : R}
     (hmin : ∀ x : σ → R, (∀ i, 0 ≤ x i) → ∑ i, x i = 1 → lam ≤ eval x f) {β : σ → R}
     (hβ : ∀ i, 0 ≤ β i) (hD : 0 < ∑ i, β i) :
     (∑ i, β i) ^ d * lam ≤ eval β f := by
@@ -197,7 +209,7 @@ theorem IsHomogeneous.coeff_sum_X_pow_mul_pos {f : MvPolynomial σ R} {d : ℕ}
   have hβD : ∑ i, (β i : R) = D := by rw [← Nat.cast_sum, hβ]
   -- `f(β)` is at least `D ^ d * lam`, and the falling factorials fall short of the powers by
   -- at most `L (D ^ d - (D)_d) ≤ L (d choose 2) D ^ (d - 1)`.
-  have hev := pow_mul_le_eval hf hmin (fun i ↦ (β i).cast_nonneg) (hβD ▸ hD)
+  have hev := hf.sum_pow_mul_le_eval hmin (fun i ↦ (β i).cast_nonneg) (hβD ▸ hD)
   rw [hβD, eval_eq'] at hev
   have hgap := sum_coeff_mul_prod_pow_sub_prod_descFactorial_le hf hL0 hL N hβ
   have hkey := mul_pow_sub_descFactorial_le (R := R) (N + d) d
