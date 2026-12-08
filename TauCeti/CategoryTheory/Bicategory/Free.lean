@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 /-!
 # Non-strictness of free bicategories
 
-The 1-cells of a free bicategory retain their formal parentheses. Three generating arrows
+The 1-cells of a free bicategory retain their formal parentheses. Three composable 1-cells
 have unequal left- and right-associated composites, although the associator gives an
 isomorphism between them. Every free bicategory with an object fails to be strict:
 even its formal identity does not satisfy the strict left identity law.
@@ -37,17 +37,26 @@ open Bicategory
 
 variable {Q : Type u} [Quiver.{v} Q]
 
-/-- Formal composites of three generators retain their different parentheses. -/
-theorem of_map_comp_assoc_ne {a b c d : Q} {f : a ⟶ b} {g : b ⟶ c} {h : c ⟶ d} :
-    (of.map f ≫ of.map g) ≫ of.map h ≠ of.map f ≫ (of.map g ≫ of.map h) := by
+/-- Formal composites of three 1-cells retain their different parentheses. -/
+theorem Hom.comp_comp_ne_comp_comp {a b c d : FreeBicategory Q}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) : (f ≫ g) ≫ h ≠ f ≫ (g ≫ h) := by
   intro e
-  cases e
+  simp only [← comp_def] at e
+  injection e with _ hbc _ hfg
+  subst c
+  -- Count formal constructors: a composite has more nodes than its left factor.
+  let size : {a b : Q} → Hom a b → ℕ :=
+    Hom.rec (fun _ => 1) (fun _ => 1) (fun _ _ n m => n + m + 1)
+  have hs := congrArg size (eq_of_heq hfg)
+  simp only [size] at hs
+  omega
 
 /-- A free bicategory with an object is not strict: even the formal identity fails the
 strict left identity law. -/
 theorem not_strict (a : FreeBicategory Q) : ¬ Bicategory.Strict (FreeBicategory Q) := by
   intro h
   have e := h.id_comp (𝟙 a)
+  simp only [← comp_def, ← id_def] at e
   cases e
 
 end CategoryTheory.FreeBicategory
