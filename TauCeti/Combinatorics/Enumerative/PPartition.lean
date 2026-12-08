@@ -230,15 +230,16 @@ theorem existsUnique_isPPartition_comp (hγ : Injective γ) {f : P → σ} (hf :
     isPPartition_iff_strictMono_toLex (hγ.comp w.injective)
   let b := (Fintype.equivFin P).symm
   obtain ⟨p, hp, hpu⟩ := Equiv.Perm.existsUnique_strictMono_comp (hkey.comp b.injective)
-  have hw₀ : StrictMono (key ∘ p.trans b) := hp
+  have hw₀ : StrictMono (key ∘ p.trans b) := by
+    simpa only [Equiv.coe_trans, comp_assoc] using hp
   refine ⟨⟨p.trans b, fun s t hst => hw₀.lt_iff_lt.mp ?_⟩, (hcomp _).mpr hw₀, fun w hw => ?_⟩
   · simpa only [comp_apply, Equiv.apply_symm_apply] using
       (isPPartition_iff_strictMono_toLex hγ).mp hf |>.imp hst
   · have hq : w.val.trans b.symm = p := hpu _ <| by
       simpa only [Equiv.coe_trans, comp_assoc, ← comp_assoc b, Equiv.self_comp_symm, id_comp]
         using (hcomp w.val).mp hw
-    exact Subtype.ext (show w.val = p.trans b by
-      rw [← hq, Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl])
+    exact Subtype.ext <| by
+      simp only [← hq, Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl]
 
 /-- **The `(P, γ)`-partitions are the union of the partitions of the chains of the linear
 extensions**: for an injective labelling and values in a linear order, `f` is a
