@@ -212,6 +212,9 @@ theorem single₀_zero : single₀ (0 : G) = 0 := by
 theorem single₀_coe (x : Gˣ) : single₀ (x : G) = single x := by
   simp [single₀]
 
+theorem single₀_of_ne_zero {x : G} (hx : x ≠ 0) : single₀ x = single (Units.mk0 x hx) := by
+  simp [single₀, hx]
+
 @[simp]
 theorem double₀_zero_left (y : G) : double₀ (0 : G) y = 0 := by
   simp [double₀]
@@ -223,6 +226,10 @@ theorem double₀_zero_right (x : G) : double₀ x (0 : G) = 0 := by
 @[simp]
 theorem double₀_coe_coe (x y : Gˣ) : double₀ (x : G) (y : G) = double x y := by
   simp [double₀]
+
+theorem double₀_of_ne_zero {x y : G} (hx : x ≠ 0) (hy : y ≠ 0) :
+    double₀ x y = double (Units.mk0 x hx) (Units.mk0 y hy) := by
+  simp [double₀, hx, hy]
 
 /-- A monoid hom between groups with zero that sends exactly `0` to `0`, for instance a field
 embedding, maps the single symbol of `x` to the single symbol of its image. -/

@@ -35,7 +35,7 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
   order `a` is the order at the place `X = 0`,
   `(TauCeti.Place.adicOfIrreducible Polynomial.irreducible_X).ord`.
-* `TauCeti.RatFunc.algebraMap_mapRingHom`: the Laurent expansion of the image of a rational
+* `RatFunc.algebraMap_mapRingHom`: the Laurent expansion of the image of a rational
   function under a coefficient map `f : K →+* L` is the coefficientwise image of its Laurent
   expansion; consequently `RatFunc.leadingCoeffAtZero_mapRingHom`, the leading coefficient at `0`
   of the image is the image of the leading coefficient.
@@ -85,23 +85,6 @@ instance isScalarTower_laurentSeries : IsScalarTower K (RatFunc K) K⸨X⸩ :=
     rw [Algebra.smul_def, ← IsScalarTower.algebraMap_apply,
       TauCeti.laurentSeries_algebraMap_mul_eq_smul]
 
-/-- The Laurent expansion at `0` commutes with coefficient maps: for a ring hom `f : K →+* L`, the
-Laurent expansion of the image of `x` under the induced map `K(X) → L(X)` is the Laurent expansion
-of `x` with `f` applied to every coefficient. -/
-theorem algebraMap_mapRingHom {L : Type*} [Field L] (f : K →+* L)
-    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
-    algebraMap (RatFunc L) L⸨X⸩ (mapRingHom (Polynomial.mapRingHom f) hf x) =
-      HahnSeries.mapRingHom f (algebraMap (RatFunc K) K⸨X⸩ x) := by
-  have h : (algebraMap (RatFunc L) L⸨X⸩).comp (mapRingHom (Polynomial.mapRingHom f) hf) =
-      (HahnSeries.mapRingHom f).comp (algebraMap (RatFunc K) K⸨X⸩) := by
-    refine IsLocalization.ringHom_ext K[X]⁰ (Polynomial.ringHom_ext' ?_ ?_)
-    · refine RingHom.ext fun a ↦ ?_
-      simp only [RingHom.comp_apply, TauCeti.RatFunc.mapRingHom_algebraMap]
-      simp [HahnSeries.C_apply, HahnSeries.mapRingHom_single]
-    · simp only [RingHom.comp_apply, TauCeti.RatFunc.mapRingHom_algebraMap]
-      simp [HahnSeries.mapRingHom_single]
-  exact RingHom.congr_fun h x
-
 /-- The Laurent expansion at `0` of a nonconstant rational function is transcendental over the
 field of constants. -/
 theorem transcendental_coe {p : RatFunc K} (hp : ¬∃ c, p = C c) :
@@ -139,6 +122,23 @@ theorem units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow {x : (RatFunc K)ˣ} {c :
     Units.map leadingCoeffAtZero.toMonoidHom x = c :=
   Units.ext (by simp [hx])
 
+/-- The Laurent expansion at `0` commutes with coefficient maps: for a ring hom `f : K →+* L`, the
+Laurent expansion of the image of `x` under the induced map `K(X) → L(X)` is the Laurent expansion
+of `x` with `f` applied to every coefficient. -/
+theorem algebraMap_mapRingHom {L : Type*} [Field L] (f : K →+* L)
+    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
+    algebraMap (RatFunc L) L⸨X⸩ (mapRingHom (Polynomial.mapRingHom f) hf x) =
+      HahnSeries.mapRingHom f (algebraMap (RatFunc K) K⸨X⸩ x) := by
+  have h : (algebraMap (RatFunc L) L⸨X⸩).comp (mapRingHom (Polynomial.mapRingHom f) hf) =
+      (HahnSeries.mapRingHom f).comp (algebraMap (RatFunc K) K⸨X⸩) := by
+    refine IsLocalization.ringHom_ext K[X]⁰ (Polynomial.ringHom_ext' ?_ ?_)
+    · refine RingHom.ext fun a ↦ ?_
+      simp only [RingHom.comp_apply, TauCeti.RatFunc.mapRingHom_algebraMap]
+      simp [HahnSeries.C_apply, HahnSeries.mapRingHom_single]
+    · simp only [RingHom.comp_apply, TauCeti.RatFunc.mapRingHom_algebraMap]
+      simp [HahnSeries.mapRingHom_single]
+  exact RingHom.congr_fun h x
+
 /-- The leading coefficient at `0` commutes with the coefficient map `K(X) → L(X)` induced by a
 field embedding `f : K →+* L`. -/
 @[simp]
@@ -146,7 +146,7 @@ theorem leadingCoeffAtZero_mapRingHom {L : Type*} [Field L] (f : K →+* L)
     (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
     leadingCoeffAtZero (mapRingHom (Polynomial.mapRingHom f) hf x) =
       f (leadingCoeffAtZero x) := by
-  rw [leadingCoeffAtZero_apply, leadingCoeffAtZero_apply, TauCeti.RatFunc.algebraMap_mapRingHom]
+  rw [leadingCoeffAtZero_apply, leadingCoeffAtZero_apply, algebraMap_mapRingHom]
   simp [HahnSeries.leadingCoeff_eq, HahnSeries.order_mapRingHom_of_injective _ f.injective]
 
 end RatFunc
