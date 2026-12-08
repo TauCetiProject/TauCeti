@@ -82,14 +82,21 @@ theorem integral_compPMap_spectralIntegral (P : ProjValMeasure X H)
         (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain from
       (inf_eq_left.mpr hle).symm)
   intro x hx hy
+  change x ∈ (P.spectralIntegral f hf).domain at hx
+  change x ∈ (P.spectralIntegral f hf).domain ⊓
+    (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain at hy
   change P.integral b (P.spectralIntegral f hf ⟨x, hx⟩) = _
-  rw [LinearPMap.domRestrict_apply (y := ⟨x, hy.2⟩) rfl]
   have hv : P.spectralIntegral b b.measurable
       ⟨P.spectralIntegral f hf ⟨x, hx⟩, hmem ⟨x, hx⟩⟩ =
         P.integral b (P.spectralIntegral f hf ⟨x, hx⟩) :=
     P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
       b.measurable (Filter.Eventually.of_forall fun _ => rfl)
-  simpa only [hv] using
-    P.spectralIntegral_apply_spectralIntegral_apply b.measurable hf ⟨x, hx⟩ (hmem ⟨x, hx⟩)
+  have hp : P.integral b (P.spectralIntegral f hf ⟨x, hx⟩) =
+      P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf) ⟨x, hy.2⟩ := by
+    simpa only [hv] using
+      P.spectralIntegral_apply_spectralIntegral_apply b.measurable hf ⟨x, hx⟩ (hmem ⟨x, hx⟩)
+  exact hp.trans (LinearPMap.domRestrict_apply
+    (f := P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf))
+    (S := (P.spectralIntegral f hf).domain) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl).symm
 
 end TauCeti.ProjValMeasure
