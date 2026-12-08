@@ -73,7 +73,9 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
   `IsTriangleDomain.weaklyAdmissibleAt_iff_of_sub_mem` and
   `IsAlphaBetaDomainBetween.stronglyAdmissible_add_iff`. By
   `IsTriangleDomain.periodicMaslovIndex_eq_of_isTriangleDomain` it is even the same at all
-  triangle domains with the same corners.
+  triangle domains with the same corners, and so are both admissibility conditions
+  (`IsTriangleDomain.weaklyAdmissibleAt_iff_of_isTriangleDomain` and
+  `IsTriangleDomain.stronglyAdmissible_iff_of_isTriangleDomain`).
 * `WeaklyAdmissible.weaklyAdmissibleAt`, `StronglyAdmissible.weaklyAdmissibleAt` and
   `weaklyAdmissibleAt_iff_weaklyAdmissible`: the comparisons between the conditions.
 * `IsTriangleDomain.weaklyAdmissibleAt_iff_exists_pos_forall_sum_mul_eq_zero` and
@@ -320,6 +322,24 @@ theorem IsTriangleDomain.stronglyAdmissible_iff_of_sub_mem (hE : T.IsTriangleDom
     (h : E' - E ∈ T.doublyPeriodicDomains) :
     T.StronglyAdmissible χ x w E' ↔ T.StronglyAdmissible χ x w E :=
   stronglyAdmissible_iff_of_forall fun _ hP => hE.periodicMaslovIndex_of_sub_mem χ h hP
+
+/-- Weak admissibility at a triangle domain only depends on its corners: it holds at one triangle
+domain with corners `x`, `y`, `w` exactly when it holds at another, whether or not they lie in one
+class. -/
+theorem IsTriangleDomain.weaklyAdmissibleAt_iff_of_isTriangleDomain
+    (hE : T.IsTriangleDomain x y w E) (hE' : T.IsTriangleDomain x y w E') :
+    T.WeaklyAdmissibleAt χ x w E' ↔ T.WeaklyAdmissibleAt χ x w E :=
+  weaklyAdmissibleAt_iff_of_forall fun _ hP =>
+    hE.periodicMaslovIndex_eq_of_isTriangleDomain χ hE' hP
+
+/-- Strong admissibility at a triangle domain only depends on its corners: it holds at one triangle
+domain with corners `x`, `y`, `w` exactly when it holds at another, whether or not they lie in one
+class. -/
+theorem IsTriangleDomain.stronglyAdmissible_iff_of_isTriangleDomain
+    (hE : T.IsTriangleDomain x y w E) (hE' : T.IsTriangleDomain x y w E') :
+    T.StronglyAdmissible χ x w E' ↔ T.StronglyAdmissible χ x w E :=
+  stronglyAdmissible_iff_of_forall fun _ hP =>
+    hE.periodicMaslovIndex_eq_of_isTriangleDomain χ hE' hP
 
 /-- Weak admissibility at a triangle domain is unchanged by juxtaposition with a disk domain of
 `(Σ, α, β)` at its corner `x`. -/
