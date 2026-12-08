@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
-public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -15,14 +14,14 @@ import TauCeti.LinearAlgebra.Complex.Module
 # Charts given by a family of pseudoholomorphic discs
 
 Let `J : V → (V →L[ℝ] V)` be an almost complex structure on a real normed space `V`, written in
-coordinates, and let `N` be a complex normed space. A map `Φ : ℂ × N → V` is a family of
+coordinates, and let `N` be a real normed space. A map `Φ : ℂ × N → V` is a family of
 `J`-holomorphic discs when every slice `z ↦ Φ (z, w)` solves the Cauchy–Riemann equation
 `∂ₛu + J(u) ∂ₜu = 0`. In the local theory of pseudoholomorphic curves in an almost complex
 four-manifold (McDuff–Salamon, Appendix E.6, the block normalization of E.6.2), such a family is
-built from the discs `u_x` with centre `u_x(0) = x`, for `x` running over a complex complement `N`
-of a complex tangent line `ℂ ξ₀`, and with fixed first jet `∂ₛu_x(0) = ξ₀`. The family
-`Φ (z, x) = u_x(z)` is then inverted, and in the coordinates `Ψ = Φ⁻¹` the structure `J` becomes
-block upper triangular:
+built from the discs `u_x` with centre `u_x(0) = x`, for `x` running over a complement `N` of
+the `J`-complex tangent line spanned by `ξ₀` and `J ξ₀`, and with fixed first jet
+`∂ₛu_x(0) = ξ₀`. The family `Φ (z, x) = u_x(z)` is then inverted, and in the coordinates
+`Ψ = Φ⁻¹` the structure `J` becomes block upper triangular:
 
 `Ψ_* J = [[i, J₃], [0, J₄]]`,  `J₃(0) = 0`,  `J₄(0) = i`.
 
@@ -36,9 +35,14 @@ themselves, and the regularity of `Φ`, are inputs.
   complex space and `J(Φ p)` is multiplication by `i`, this is the formula
   `DΦ (ζ, w) = ζ ξ₀ + DΦ (0, w)` with `ξ₀ = ∂ₛΦ(p)` (`TauCeti.fderiv_apply_eq_smul_add`); for
   centres `Φ (0, x) = x` the second term is `x` itself.
-* **The chart.** When the tangent line of the central disc and the derivative of the centre map
-  are complementary, `Φ` restricts to a partial homeomorphism around the base point which is
-  `C^ℓ` with `C^ℓ` inverse (`TauCeti.exists_discFamilyChart`).
+
+When the tangent line of the central disc and the derivative of the centre map are complementary,
+`Φ` restricts to a partial homeomorphism around the base point which is `C^ℓ` with `C^ℓ` inverse
+(`ContDiffOn.exists_openPartialHomeomorph_of_bijective_coprod`), and the derivative of the
+inverse sends the tangent vectors of the central disc onto the horizontal line,
+`DΨ (D(Φ(·, p.2)) ζ) = (ζ, 0)` (`OpenPartialHomeomorph.fderiv_symm_apply_fderiv_slice_left_apply`);
+both are general facts about maps out of a product, proved in
+`TauCeti.Analysis.Calculus.InverseFunctionTheorem.Prod`.
 
 The remaining statements hold for every partial homeomorphism `e` with `⇑e = Φ`, so a consumer may
 shrink the chart freely. The structure `J` read in the chart is
@@ -49,18 +53,17 @@ shrink the chart freely. The structure `J` read in the chart is
   (`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero`), so it is
   `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)` (`OpenPartialHomeomorph.pullbackEnd_apply_mk`), and its normal
   block `J₄ w = (e.pullbackEnd J p (0, w)).2` is an almost complex structure on `N`
-  (`OpenPartialHomeomorph.snd_pullbackEnd_apply_zero_snd_pullbackEnd_apply_zero`).
-* **The base point.** If the derivative of the centre map is complex linear for `J(Φ p₀)`, the
-  structure read in the chart at `p₀` is multiplication by `i`
-  (`OpenPartialHomeomorph.pullbackEnd_eq_I_smul`): `J₃(p₀) = 0` and `J₄(p₀) = i`. The derivative
-  of the inverse sends the complex tangent line of the central disc onto the horizontal line,
-  `DΨ (DΦ (ζ, 0)) = (ζ, 0)` (`OpenPartialHomeomorph.fderiv_symm_apply_fderiv_apply_mk_zero`).
+  (`OpenPartialHomeomorph.snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk`).
+* **The base point.** If `N` is a complex space and the derivative of the centre map is complex
+  linear for `J(Φ p₀)`, the structure read in the chart at `p₀` is multiplication by `i`
+  (`OpenPartialHomeomorph.pullbackEnd_eq_I_smul`): `J₃(p₀) = 0` and `J₄(p₀) = i`.
 * **The normal component of a curve.** For a `J`-holomorphic map `v`, the normal component `b`
   of `Ψ ∘ v = (a, b)` solves the Cauchy–Riemann equation `∂ₛb + J₄(a, b) ∂ₜb = 0`, in which the
   horizontal component `a` enters only through the coefficient
   (`OpenPartialHomeomorph.fderiv_snd_symm_comp_add_snd_pullbackEnd_eq_zero`). This decoupling is
   what the block normalization is for: a second branch through the same point, written in these
-  coordinates, has a normal component that solves a linear Cauchy–Riemann equation of its own.
+  coordinates, has a normal component that solves a Cauchy–Riemann equation of its own, with
+  coefficient `J₄(a, b)` and coupled to `a` only through that coefficient.
 
 ## References
 
@@ -72,13 +75,12 @@ shrink the chart freely. The structure `J` read in the chart is
 
 public noncomputable section
 
-open Complex Set Function Filter
-open scoped ContDiff Topology
+open Complex
 
 namespace TauCeti
 
 variable {V N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup N]
-  [NormedSpace ℂ N] {J : V → V →L[ℝ] V} {Φ : ℂ × N → V} {p : ℂ × N}
+  [NormedSpace ℝ N] {J : V → V →L[ℝ] V} {Φ : ℂ × N → V} {p : ℂ × N}
 
 /-- **A family of discs is complex linear along its discs.** Let `J(Φ p)² = -1`, and let the
 slice `z ↦ Φ (z, p.2)` through `p` solve the Cauchy–Riemann equation `∂ₛu + J(u) ∂ₜu = 0` at
@@ -107,39 +109,13 @@ theorem fderiv_apply_eq_smul_add {V : Type*} [NormedAddCommGroup V] [NormedSpace
     (hCR : fderiv ℝ (fun z ↦ Φ (z, p.2)) p.1 1 +
       J (Φ p) (fderiv ℝ (fun z ↦ Φ (z, p.2)) p.1 I) = 0) (ζ : ℂ) (w : N) :
     fderiv ℝ Φ p (ζ, w) = ζ • fderiv ℝ Φ p (1, 0) + fderiv ℝ Φ p (0, w) := by
-  have hI := fderiv_apply_I_mul_mk_zero (fun v ↦ by simp [hJ, smul_smul]) hCR 1
-  rw [mul_one, hJ] at hI
-  -- Split `(ζ, w)` into its real, imaginary and normal parts.
-  have hsplit : ((ζ, w) : ℂ × N) = ζ.re • ((1 : ℂ), (0 : N)) + ζ.im • (I, 0) + (0, w) := by
-    ext <;> simp
-  rw [hsplit, map_add, map_add, map_smul, map_smul, hI]
-  conv_rhs => rw [← Complex.re_add_im ζ, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-
-/-- **Charts given by a family of discs.** Let `Φ` be `C^ℓ` on an open set `S ∋ p₀`, with
-`1 ≤ ℓ`, let the centre map `w ↦ Φ (p₀.1, w)` have derivative `W` at `p₀.2`, and let the tangent
-map `(ζ, w) ↦ Dₛ ζ + W w` be bijective, where `Dₛ` is the derivative at `p₀.1` of the disc
-`z ↦ Φ (z, p₀.2)`: the tangent line of the central disc is complementary to the image of `W`.
-Then `Φ` restricts to a partial homeomorphism around `p₀` with source in `S`, which is `C^ℓ` with
-`C^ℓ` inverse. -/
-theorem exists_discFamilyChart [CompleteSpace V] [CompleteSpace N] {S : Set (ℂ × N)}
-    {p₀ : ℂ × N} {ℓ : ℕ∞ω} (hS : IsOpen S) (hp₀ : p₀ ∈ S) (hℓ : 1 ≤ ℓ) (hΦ : ContDiffOn ℝ ℓ Φ S)
-    {W : N →L[ℝ] V} (hW : HasFDerivAt (fun w ↦ Φ (p₀.1, w)) W p₀.2)
-    (hbij : Bijective ((fderiv ℝ (fun z ↦ Φ (z, p₀.2)) p₀.1).coprod W)) :
-    ∃ e : OpenPartialHomeomorph (ℂ × N) V, ⇑e = Φ ∧ p₀ ∈ e.source ∧ e.source ⊆ S ∧
-      ContDiffOn ℝ ℓ e e.source ∧ ContDiffOn ℝ ℓ e.symm e.target := by
-  have hℓ0 : ℓ ≠ 0 := by rintro rfl; exact absurd hℓ (by simp)
-  have hd : DifferentiableAt ℝ Φ (p₀.1, p₀.2) :=
-    (hΦ.differentiableOn hℓ0).differentiableAt (hS.mem_nhds hp₀)
-  -- The derivative of `Φ` at `p₀` is the tangent map of the disc family.
-  have hD : fderiv ℝ Φ p₀ = (fderiv ℝ (fun z ↦ Φ (z, p₀.2)) p₀.1).coprod W := by
-    refine ContinuousLinearMap.ext fun q ↦ ?_
-    rw [ContinuousLinearMap.coprod_apply, ← hW.fderiv]
-    exact fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hd q
-  obtain ⟨e, he, hp, hsub, hsymm⟩ := TauCeti.ContDiffOn.exists_openPartialHomeomorph hΦ hS hp₀ hℓ
-    (e := ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.mpr hbij.1)
-      (LinearMap.range_eq_top.mpr hbij.2))
-    (by rw [ContinuousLinearEquiv.coe_ofBijective, hD])
-  exact ⟨e, he, hp, hsub, he ▸ hΦ.mono hsub, hsymm⟩
+  -- On the first factor the derivative commutes with `I`, so it is complex linear there.
+  let L : ℂ →ₗ[ℝ] V := (fderiv ℝ Φ p).toLinearMap.comp (LinearMap.inl ℝ ℂ N)
+  have hL (z : ℂ) : L (I • z) = I • L z := by
+    simpa [L, hJ] using fderiv_apply_I_mul_mk_zero (fun v ↦ by simp [hJ, smul_smul]) hCR z
+  have hζw : ((ζ, w) : ℂ × N) = (ζ, 0) + (0, w) := by simp
+  rw [hζw, map_add]
+  simpa [L] using congrArg (· + fderiv ℝ Φ p (0, w)) (L.map_smul_of_map_I_smul hL ζ 1)
 
 end TauCeti
 
@@ -148,7 +124,7 @@ namespace OpenPartialHomeomorph
 open TauCeti
 
 variable {V N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup N]
-  [NormedSpace ℂ N] {J : V → V →L[ℝ] V} {e : OpenPartialHomeomorph (ℂ × N) V} {p : ℂ × N}
+  [NormedSpace ℝ N] {J : V → V →L[ℝ] V} {e : OpenPartialHomeomorph (ℂ × N) V} {p : ℂ × N}
 
 /-- **The structure read in a disc-family chart is standard on horizontal vectors.** At a point
 `p` of the source of a chart `e` whose slice `z ↦ e (z, p.2)` solves the Cauchy–Riemann equation
@@ -178,7 +154,7 @@ theorem pullbackEnd_apply_mk (hp : p ∈ e.source) (he : DifferentiableAt ℝ e 
 /-- **The normal block is an almost complex structure.** Under the hypotheses of
 `OpenPartialHomeomorph.pullbackEnd_apply_mk_zero`, the normal block
 `J₄ w = (e.pullbackEnd J p (0, w)).2` of the structure read in the chart squares to `-1`. -/
-theorem snd_pullbackEnd_apply_zero_snd_pullbackEnd_apply_zero (hp : p ∈ e.source)
+theorem snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk (hp : p ∈ e.source)
     (he : DifferentiableAt ℝ e p) (hs : DifferentiableAt ℝ e.symm (e p))
     (hsq : ∀ v, J (e p) (J (e p) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ e (z, p.2)) p.1 1 +
@@ -187,13 +163,14 @@ theorem snd_pullbackEnd_apply_zero_snd_pullbackEnd_apply_zero (hp : p ∈ e.sour
   have h := congrArg Prod.snd (e.pullbackEnd_apply_pullbackEnd_apply hp he hs hsq (0, w))
   rwa [pullbackEnd_apply_mk hp he hs hsq hCR] at h
 
-/-- **The structure read in a disc-family chart at its base point.** Let `p₀` lie in the source
-of a chart `e` whose slice `z ↦ e (z, p₀.2)` solves the Cauchy–Riemann equation at `p₀.1`, with
-`J(e p₀)² = -1`, and let the centre map `w ↦ e (p₀.1, w)` have a derivative `W` that is complex
-linear for `J(e p₀)`. Then the structure read in the chart at `p₀` is multiplication by `i`: in
-the block form `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)`, `J₃(p₀) = 0` and `J₄(p₀) = i`. -/
-theorem pullbackEnd_eq_I_smul {p₀ : ℂ × N} (hp₀ : p₀ ∈ e.source)
-    (he : DifferentiableAt ℝ e p₀) (hs : DifferentiableAt ℝ e.symm (e p₀))
+/-- **The structure read in a disc-family chart at its base point.** Let `N` be a complex space,
+let `p₀` lie in the source of a chart `e` whose slice `z ↦ e (z, p₀.2)` solves the Cauchy–Riemann
+equation at `p₀.1`, with `J(e p₀)² = -1`, and let the centre map `w ↦ e (p₀.1, w)` have a
+derivative `W` that is complex linear for `J(e p₀)`. Then the structure read in the chart at `p₀`
+is multiplication by `i`: in the block form `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)`, `J₃(p₀) = 0` and
+`J₄(p₀) = i`. -/
+theorem pullbackEnd_eq_I_smul [NormedSpace ℂ N] [IsScalarTower ℝ ℂ N] {p₀ : ℂ × N}
+    (hp₀ : p₀ ∈ e.source) (he : DifferentiableAt ℝ e p₀) (hs : DifferentiableAt ℝ e.symm (e p₀))
     (hsq : ∀ v, J (e p₀) (J (e p₀) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ e (z, p₀.2)) p₀.1 1 +
       J (e p₀) (fderiv ℝ (fun z ↦ e (z, p₀.2)) p₀.1 I) = 0)
@@ -202,36 +179,14 @@ theorem pullbackEnd_eq_I_smul {p₀ : ℂ × N} (hp₀ : p₀ ∈ e.source)
     e.pullbackEnd J p₀ = I • ContinuousLinearMap.id ℝ (ℂ × N) := by
   have hd : DifferentiableAt ℝ e (p₀.1, p₀.2) := he
   -- On vertical vectors the derivative of `e` is `W`, which is complex linear.
+  have hW' (x : N) : fderiv ℝ e p₀ (0, x) = W x := by
+    simpa [fderiv_slice_right hd] using congrArg (· x) hW.fderiv
   have hvert (w : N) : e.pullbackEnd J p₀ (0, w) = (0, I • w) := by
-    have hw : fderiv ℝ e p₀ (0, w) = W w := by
-      simpa [fderiv_slice_right hd] using congrArg (· w) hW.fderiv
-    have hIw : fderiv ℝ e p₀ (0, I • w) = W (I • w) := by
-      simpa [fderiv_slice_right hd] using congrArg (· (I • w)) hW.fderiv
-    rw [pullbackEnd_apply, hw, hWJ, ← hIw,
+    rw [pullbackEnd_apply, hW' w, hWJ, ← hW' (I • w),
       e.fderiv_symm_apply_fderiv_apply_of_mem_source hp₀ he hs]
   refine ContinuousLinearMap.ext fun q ↦ ?_
   rw [pullbackEnd_apply_mk hp₀ he hs hsq hCR, hvert]
   ext <;> simp
-
-/-- **The inverse chart flattens the tangent line of the central disc.** At a point `p` of the
-source where the disc `z ↦ e (z, p.2)` is differentiable, the derivative of the inverse chart
-sends the derivative `Dₛ ζ` of the disc back to the horizontal vector `(ζ, 0)`. When that disc is
-`J`-holomorphic at `p.1` and `J(e p)² = -1`, its tangent vectors `Dₛ ζ` form the complex line
-`ℂ ξ₀` spanned by its first jet `ξ₀ = Dₛ 1` (`TauCeti.fderiv_apply_I_mul_mk_zero`), so `DΨ` maps
-this complex line onto `ℂ × {0}`. -/
-theorem fderiv_symm_apply_fderiv_apply_mk_zero (hp : p ∈ e.source)
-    (hu : DifferentiableAt ℝ (fun z ↦ e (z, p.2)) p.1) (hs : DifferentiableAt ℝ e.symm (e p))
-    (ζ : ℂ) : fderiv ℝ e.symm (e p) (fderiv ℝ (fun z ↦ e (z, p.2)) p.1 ζ) = (ζ, 0) := by
-  have hs' : DifferentiableAt ℝ e.symm (e (p.1, p.2)) := hs
-  -- The inverse chart undoes the disc near `p.1`, so its derivative undoes the disc's.
-  have hloc : (fun z ↦ e.symm (e (z, p.2))) =ᶠ[𝓝 p.1] fun z ↦ (z, p.2) := by
-    have hmem : ∀ᶠ z in 𝓝 p.1, (z, p.2) ∈ e.source :=
-      (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
-        (e.open_source.mem_nhds hp)
-    exact hmem.mono fun z hz ↦ e.left_inv hz
-  have h := ((hs'.hasFDerivAt.comp p.1 hu.hasFDerivAt).congr_of_eventuallyEq hloc.symm).unique
-    (hasFDerivAt_prodMk_left p.1 p.2)
-  simpa using congrArg (· ζ) h
 
 /-- **The normal component of a curve solves its own Cauchy–Riemann equation.** Let `v : ℂ → V`
 solve the Cauchy–Riemann equation `∂ₛv + J(v) ∂ₜv = 0` at `ζ`, with `v ζ` in the target of a
