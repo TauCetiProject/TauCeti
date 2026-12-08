@@ -318,7 +318,90 @@ theorem two_mul_fockRelWeight (hl : Function.Injective l)
 
 end TauCeti
 
-namespace TauCeti.DiscreteSeries.IsMatching
+namespace TauCeti
+
+/-! ### Termwise comparisons for the weights -/
+
+section Summand
+
+open Finset
+
+variable (e₁ e₂ e₃ e₄ : Bool) {k a b x y : ℤ}
+
+/-- The summands of `TauCeti.two_mul_fockRelWeight` at matched pairs `(r, c)` and `(j, d)` agree.
+Here `e₁`, `e₂` are the signs of the rows `r`, `j`, and `e₃`, `e₄` those of the columns `c`, `d`,
+`a`, `b` the common centred entries of the two pairs. -/
+private theorem matched_summand_eq
+    (ha : 0 < ((blockSign e₁ * blockSign e₃ : ℤˣ) : ℤ) * a)
+    (hb : 0 < ((blockSign e₂ * blockSign e₄ : ℤˣ) : ℤ) * b) :
+    ((blockSign e₃ * blockSign e₄ : ℤˣ) : ℤ) * (b - a).sign +
+        ((blockSign e₁ * blockSign e₄ : ℤˣ) : ℤ) =
+      ((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign +
+        ((blockSign e₃ * blockSign e₂ : ℤˣ) : ℤ) := by
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    cases e₁ <;> cases e₂ <;> cases e₃ <;> cases e₄ <;> simp at ha hb ⊢ <;> omega
+
+/-- The summand of `TauCeti.two_mul_fockRelWeight` at an index of the inner block vanishes. Here
+`e₁` is the sign of the matched index, `e₃` that of its partner and `a` its centred entry, and
+`e₂` is the sign of the inner index and `b` its centred entry. -/
+private theorem inner_summand_eq_zero
+    (h : |b| < ((blockSign e₁ * blockSign e₃ : ℤˣ) : ℤ) * a) :
+    ((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign +
+      ((blockSign e₃ * blockSign e₂ : ℤˣ) : ℤ) = 0 := by
+  rw [abs_lt] at h
+  rcases lt_trichotomy (b - a) 0 with h' | h' | h' <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h', Int.sign_zero] <;>
+    cases e₁ <;> cases e₂ <;> cases e₃ <;> simp at h ⊢ <;> omega
+
+/-- The comparison of summands for `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`
+at a matched pair `(j, d)`. Here `e₁`, `e₂` are the signs of the rows `r`, `j`, and `e₄` that of
+the column `d`, `a`, `b` the centred entries of `r`, `j`, `k = n - n'`, and `s a + k = 2 y + 1`,
+`s b + k = 2 x + 1`. -/
+private theorem matched_summand_le (s : ℤˣ) (ha : -k < s * a)
+    (hb : |k| < ((blockSign e₂ * blockSign e₄ : ℤˣ) : ℤ) * b)
+    (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
+    s * ((blockSign e₁ * blockSign e₄ : ℤˣ) : ℤ) - 1 ≤
+      s * (((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign) +
+        (if x ∈ Icc 0 y then 2 else 0) - 1 := by
+  rw [abs_lt] at hb
+  simp only [mem_Icc]
+  rcases Int.units_eq_one_or s with rfl | rfl <;>
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    cases e₁ <;> cases e₂ <;> cases e₄ <;> simp at ha hb hx hy ⊢ <;> split_ifs <;> omega
+
+/-- The comparison of summands for `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`
+at a row `j` of the inner block. Here `e₁`, `e₂` are the signs of the rows `r`, `j`, `a`, `b` their
+centred entries, `k = n - n'`, rows of different signs have centred entries at least `2 k` apart,
+and `s a + k = 2 y + 1`, `s b + k = 2 x + 1`. -/
+private theorem inner_summand_nonneg (s : ℤˣ) (ha : -k < s * a) (hb : |b| < k)
+    (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|)
+    (hx : s * b + k = 2 * x + 1) (hy : s * a + k = 2 * y + 1) :
+    0 ≤ s * (((blockSign e₁ * blockSign e₂ : ℤˣ) : ℤ) * (b - a).sign) +
+        (if x ∈ Icc 0 y then 2 else 0) - 1 := by
+  rw [abs_lt] at hb
+  rw [le_abs'] at hgap
+  simp only [mem_Icc]
+  rcases Int.units_eq_one_or s with rfl | rfl <;>
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    cases e₁ <;> cases e₂ <;> simp at ha hx hy hgap ⊢ <;> split_ifs <;> omega
+
+/-- A difference of entries is the difference of the centred entries. -/
+private theorem sub_eq_shiftedEntry_sub {ι : Type*} (γ : ℤ) (n : ℕ) (l : ι → ℤ) (i j : ι) :
+    l i - l j = DiscreteSeries.shiftedEntry γ n l i - DiscreteSeries.shiftedEntry γ n l j := by
+  simp only [DiscreteSeries.shiftedEntry_def]
+  ring
+
+/-- An injective map to `ℤ` takes at most `b + 1 - a` of its values in `[a, b]`. -/
+private theorem card_filter_mem_Icc_le {ι : Type*} [Fintype ι] {v : ι → ℤ} (hv : v.Injective)
+    (a b : ℤ) : #{j | v j ∈ Icc a b} ≤ (b + 1 - a).toNat :=
+  Int.card_Icc a b ▸ card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) hv.injOn
+
+end Summand
+
+namespace DiscreteSeries.IsMatching
 
 open Finset Fintype
 
@@ -339,64 +422,14 @@ theorem fockRelWeight_eq {r : I} {c : I'} (hrc : IsMatchedPair ε ε' γ γ' l m
     ((blockSign (ε r) * blockSign (ε' d) : ℤˣ) : ℤ)
   have h_sum : ∑ d, G d = ∑ j, F j := by
     refine hm.sum_eq_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d hd ↦ ?_)
-    · obtain rfl | hjr := eq_or_ne j r
-      · obtain rfl := hm.col_eq_of_isMatchedPair hrc hjd
-        simp [F, G, mul_comm]
-      have h_lr : l j ≠ l r := hm.right.injective.ne hjr
-      have h_diff : m d - m c = l j - l r := by
-        have := hrc.1
-        have := hjd.1
-        simp only [shiftedEntry_def] at *
-        omega
-      have h_r := hrc.2
-      have h_j := hjd.2
-      have h_abs := abs_nonneg ((card I : ℤ) - card I')
-      simp only [F, G, h_diff, coe_blockSign_mul_blockSign, shiftedEntry_def] at *
-      generalize |(card I : ℤ) - card I'| = g at *
-      generalize ε r = e₁ at *
-      generalize ε j = e₂ at *
-      generalize ε' c = e₃ at *
-      generalize ε' d = e₄ at *
-      rcases lt_or_gt_of_ne h_lr with h | h
-      · rw [Int.sign_eq_neg_one_of_neg (by omega)]
-        cases e₁ <;> cases e₂ <;> cases e₃ <;> cases e₄ <;> simp at * <;> omega
-      · rw [Int.sign_eq_one_of_pos (by omega)]
-        cases e₁ <;> cases e₂ <;> cases e₃ <;> cases e₄ <;> simp at * <;> omega
-    · obtain rfl | hjr := eq_or_ne j r
-      · exact absurd hj (not_lt.2 ((le_abs_self _).trans hrc.abs_lt.le))
-      have h_lr : l j ≠ l r := hm.right.injective.ne hjr
-      have h_r := hrc.2
-      have h_abs := abs_lt.1 hj
-      have h_le := le_abs_self ((card I : ℤ) - card I')
-      simp only [F, coe_blockSign_mul_blockSign, shiftedEntry_def] at *
-      generalize |(card I : ℤ) - card I'| = g at *
-      generalize ε r = e₁ at *
-      generalize ε j = e₂ at *
-      generalize ε' c = e₃ at *
-      rcases lt_or_gt_of_ne h_lr with h | h
-      · rw [Int.sign_eq_neg_one_of_neg (by omega)]
-        cases e₁ <;> cases e₂ <;> cases e₃ <;> simp at * <;> omega
-      · rw [Int.sign_eq_one_of_pos (by omega)]
-        cases e₁ <;> cases e₂ <;> cases e₃ <;> simp at * <;> omega
-    · obtain rfl | hdc := eq_or_ne d c
-      · exact absurd hd (not_lt.2 ((le_abs_self _).trans hrc.symm.abs_lt.le))
-      have h_mc : m d ≠ m c := hm.left.injective.ne hdc
-      have h_r := hrc.2
-      have h_eq := hrc.1
-      have h_abs := abs_lt.1 hd
-      have h_le := le_abs_self ((card I' : ℤ) - card I)
-      have h_comm := abs_sub_comm ((card I : ℤ)) (card I')
-      simp only [G, coe_blockSign_mul_blockSign, shiftedEntry_def] at *
-      rw [← h_comm] at h_le
-      generalize |(card I : ℤ) - card I'| = g at *
-      generalize ε r = e₁ at *
-      generalize ε' c = e₃ at *
-      generalize ε' d = e₄ at *
-      rcases lt_or_gt_of_ne h_mc with h | h
-      · rw [Int.sign_eq_neg_one_of_neg (by omega)]
-        cases e₁ <;> cases e₃ <;> cases e₄ <;> simp at * <;> omega
-      · rw [Int.sign_eq_one_of_pos (by omega)]
-        cases e₁ <;> cases e₃ <;> cases e₄ <;> simp at * <;> omega
+    · simp only [F, G, sub_eq_shiftedEntry_sub γ (card I') l, sub_eq_shiftedEntry_sub γ' (card I) m,
+        ← hrc.1, ← hjd.1]
+      exact matched_summand_eq _ _ _ _ ((abs_nonneg _).trans_lt hrc.2)
+        ((abs_nonneg _).trans_lt hjd.2)
+    · simp only [F, sub_eq_shiftedEntry_sub γ (card I') l]
+      exact inner_summand_eq_zero _ _ _ (hj.trans ((le_abs_self _).trans_lt hrc.2))
+    · simp only [G, sub_eq_shiftedEntry_sub γ' (card I) m]
+      exact inner_summand_eq_zero _ _ _ (hd.trans ((le_abs_self _).trans_lt hrc.symm.2))
   have h_row := two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ) hm.right.injective
     hm.right.parity r
   have h_col := two_mul_fockRelWeight (ε := ε') (ε' := ε) (γ := γ') hm.left.injective
@@ -419,87 +452,42 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
   classical
   -- The numbers `s L j + n - n'` are odd and distinct; write them as `2 v j + 1`. At most
   -- `v r + 1` rows have `0 ≤ v j ≤ v r`.
-  let v (j : I) : ℤ := (s * shiftedEntry γ (card I') l j + card I - card I') / 2
-  have h_odd (j : I) : s * shiftedEntry γ (card I') l j + card I - card I' = 2 * v j + 1 := by
+  let v (j : I) : ℤ := (s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I')) / 2
+  have h_odd (j : I) :
+      s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I') = 2 * v j + 1 := by
     obtain ⟨k, hk⟩ := hm.right.parity j
     rcases Int.units_eq_one_or s with h | h <;>
       simp only [v, h, shiftedEntry_def, Units.val_one, Units.val_neg, one_mul, neg_mul] <;> omega
-  have hv_inj : Function.Injective v := fun i j hij ↦ hm.right.injective <| by
-    have hi := h_odd i
-    have hj := h_odd j
-    rcases Int.units_eq_one_or s with h | h <;>
-      simp only [h, shiftedEntry_def, Units.val_one, Units.val_neg, one_mul, neg_mul] at hi hj <;>
-      omega
-  let S : Finset ℤ := Icc 0 (v r)
-  have hvr : 0 ≤ v r := by
+  have hv_inj : Function.Injective v := fun i j hij ↦
+    shiftedEntry_injective (γ := γ) (m := card I') hm.right.injective <|
+      mul_left_cancel₀ s.ne_zero <| by
+        have := h_odd i
+        have := h_odd j
+        omega
+  have h_card : (#{j | v j ∈ Icc 0 (v r)} : ℤ) ≤ v r + 1 := by
+    have := card_filter_mem_Icc_le hv_inj 0 (v r)
     have := h_odd r
     omega
-  have h_card : (#{j | v j ∈ S} : ℤ) ≤ v r + 1 := by
-    have h_le : #{j | v j ∈ S} ≤ #S :=
-      card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) hv_inj.injOn
-    have h_S : (#S : ℤ) = v r + 1 := by simp [S, Int.card_Icc]; omega
-    omega
+  have hr' : -((card I : ℤ) - card I') < s * shiftedEntry γ (card I') l r := by rwa [neg_sub]
   -- Compare `∑ c, η(r, c)` with `∑ j, η(r, j) sign (l j - l r)` along the matching.
   let F (j : I) : ℤ := s * (((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) * (l j - l r).sign) +
-    (if v j ∈ S then 2 else 0) - 1
+    (if v j ∈ Icc 0 (v r) then 2 else 0) - 1
   let G (c : I') : ℤ := s * ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) - 1
   have h_le : ∑ c, G c ≤ ∑ j, F j := by
     refine hm.sum_le_sum F G (fun j d hjd ↦ ?_) (fun j hj ↦ ?_) (fun d _ ↦ ?_)
-    · -- A matched row with `v j` outside `S` lies beyond `r` on the side of its own sign.
-      have h_j := hjd.2
-      have h_vj := h_odd j
-      have h_vr := h_odd r
-      have h_abs := le_abs_self ((card I : ℤ) - card I')
-      have h_abs' := neg_abs_le ((card I : ℤ) - card I')
-      simp only [F, G, S, coe_blockSign_mul_blockSign, shiftedEntry_def] at *
-      clear h_card hv_inj
-      generalize |(card I : ℤ) - card I'| = g at *
-      generalize ε r = e₁ at *
-      generalize ε j = e₂ at *
-      generalize ε' d = e₄ at *
-      rcases lt_trichotomy (l j) (l r) with h | h | h
-      · rw [Int.sign_eq_neg_one_of_neg (by omega)]
-        rcases Int.units_eq_one_or s with hs | hs <;>
-          cases e₁ <;> cases e₂ <;> cases e₄ <;> simp [hs] at * <;> split_ifs at * <;> omega
-      · rw [h, sub_self, Int.sign_zero]
-        rcases Int.units_eq_one_or s with hs | hs <;>
-          cases e₁ <;> cases e₂ <;> cases e₄ <;> simp [hs] at * <;> split_ifs at * <;> omega
-      · rw [Int.sign_eq_one_of_pos (by omega)]
-        rcases Int.units_eq_one_or s with hs | hs <;>
-          cases e₁ <;> cases e₂ <;> cases e₄ <;> simp [hs] at * <;> split_ifs at * <;> omega
-    · -- A row of the inner block beyond `r` is close to `r`, so has its sign by the gap.
-      have h_vj := h_odd j
-      have h_vr := h_odd r
-      have h_gap (h_ne : ε j ≠ ε r) : 2 * (card I : ℤ) ≤ |l j - l r| :=
-        le_trans (by omega) (hm.right.gap_le j r fun h ↦ h_ne (blockSign_injective h))
-      by_cases h_ne : ε j = ε r
-      · clear h_card hv_inj
-        simp only [F, S, mem_Icc, coe_blockSign_mul_blockSign, h_ne, shiftedEntry_def,
-          abs_lt] at *
-        rcases lt_trichotomy (l j) (l r) with h | h | h
-        · rw [Int.sign_eq_neg_one_of_neg (by omega)]
-          rcases Int.units_eq_one_or s with hs | hs <;> simp [hs] at * <;> split_ifs <;> omega
-        · obtain rfl := hm.right.injective h
-          simp [hvr]
-        · rw [Int.sign_eq_one_of_pos (by omega)]
-          rcases Int.units_eq_one_or s with hs | hs <;> simp [hs] at * <;> split_ifs <;> omega
-      · have h_gap := h_gap h_ne
-        clear h_card hv_inj
-        simp only [F, S, mem_Icc, coe_blockSign_mul_blockSign, Ne.symm h_ne, shiftedEntry_def,
-          abs_lt] at *
-        rcases lt_trichotomy (l j) (l r) with h | h | h
-        · rw [Int.sign_eq_neg_one_of_neg (by omega), abs_of_neg (by omega)] at *
-          rcases Int.units_eq_one_or s with hs | hs <;> simp [hs] at * <;> split_ifs <;> omega
-        · exact absurd h (hm.right.injective.ne fun h' ↦ h_ne (h' ▸ rfl))
-        · rw [Int.sign_eq_one_of_pos (by omega), abs_of_pos (by omega)] at *
-          rcases Int.units_eq_one_or s with hs | hs <;> simp [hs] at * <;> split_ifs <;> omega
-    · simp only [G]
-      rcases Int.units_eq_one_or (blockSign (ε r) * blockSign (ε' d)) with h | h <;>
-        rcases Int.units_eq_one_or s with hs | hs <;> simp [h, hs]
-  have h_two := two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ) hm.right.injective
-    hm.right.parity r
+    · simp only [F, G, sub_eq_shiftedEntry_sub γ (card I') l]
+      exact matched_summand_le _ _ _ s hr' hjd.2 (h_odd j) (h_odd r)
+    · -- Rows of different signs are at least `2n` apart by the gap.
+      simp only [F, sub_eq_shiftedEntry_sub γ (card I') l]
+      refine inner_summand_nonneg _ _ s hr' hj (fun h_ne ↦ ?_) (h_odd j) (h_odd r)
+      rw [← sub_eq_shiftedEntry_sub]
+      exact le_trans (by omega) (hm.right.gap_le j r fun h ↦ h_ne (blockSign_injective h).symm)
+    · rcases Int.units_eq_one_or (s * (blockSign (ε r) * blockSign (ε' d))) with h | h <;>
+        simp [G, ← Units.val_mul, h]
+  have h_two := congrArg ((s : ℤ) * ·) <| two_mul_fockRelWeight (ε := ε) (ε' := ε') (γ := γ)
+    hm.right.injective hm.right.parity r
   have h_F : ∑ j, F j = s * ∑ j, ((blockSign (ε r) * blockSign (ε j) : ℤˣ) : ℤ) *
-      (l j - l r).sign + 2 * #{j | v j ∈ S} - card I := by
+      (l j - l r).sign + 2 * #{j | v j ∈ Icc 0 (v r)} - card I := by
     simp only [F, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, card_univ, mul_one,
       sum_ite, nsmul_eq_mul]
     push_cast
@@ -507,10 +495,12 @@ theorem sign_mul_fockRelWeight_nonneg (hgap : card I ≤ gap) (r : I) (s : ℤˣ
   have h_G : ∑ c, G c = s * ∑ c, ((blockSign (ε r) * blockSign (ε' c) : ℤˣ) : ℤ) - card I' := by
     simp [G, sum_sub_distrib, ← mul_sum]
   have h_vr := h_odd r
-  rcases Int.units_eq_one_or s with hs | hs <;> simp only [hs, Units.val_one, Units.val_neg,
-    one_mul, neg_mul] at * <;> omega
+  simp only [mul_add, mul_sub, mul_left_comm (s : ℤ) 2] at h_two
+  omega
 
-end TauCeti.DiscreteSeries.IsMatching
+end DiscreteSeries.IsMatching
+
+end TauCeti
 
 namespace TauCeti
 
@@ -531,9 +521,11 @@ are the numbers of rows and columns. -/
 structure IsJointHarmonic (P : MvPolynomial (I × I') K) : Prop where
   /-- A joint harmonic is not zero. -/
   ne_zero : P ≠ 0
-  /-- No monomial contains two variables of one column from rows of opposite signs. -/
+  /-- The mixed second partials `∂² P / ∂ z a c ∂ z b c` vanish for rows `a`, `b` of opposite
+  signs. -/
   isRowTermwiseHarmonic : IsRowTermwiseHarmonic ε P
-  /-- No monomial contains two variables of one row from columns of opposite signs. -/
+  /-- The mixed second partials `∂² P / ∂ z a c ∂ z a d` vanish for columns `c`, `d` of opposite
+  signs. -/
   isColTermwiseHarmonic : IsColTermwiseHarmonic ε' P
   /-- The weight for the rows is the lowest `K`-type of `l`, shifted by `-γ + n' / 2`. -/
   isKHighest_fockRowHom : IsKHighest (fockRowHom K ε ε') ε l
