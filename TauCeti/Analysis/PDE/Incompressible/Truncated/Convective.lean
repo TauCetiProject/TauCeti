@@ -51,7 +51,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module WithLp TemperedDistribution
-open scoped BesselPotentialSpace InnerProductSpace ENNReal NNReal
+open scoped BesselPotentialSpace InnerProductSpace ENNReal
 
 namespace BesselPotentialSpace
 
@@ -170,7 +170,7 @@ for every band-limited field `u ∈ Hˢ`, `P_N u = u`, whose continuous represen
 complexification of a divergence-free field `U` with `‖∇U‖ ≤ K`,
 `|Re ⟪(u · ∇) P_N u, u⟫_{Hˢ}| ≤ C K ‖u‖²`, where `P_N u ∈ H^{s+1}` is the lift of `u`. -/
 theorem exists_abs_re_inner_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ {N : ℝ} {K : ℝ≥0} {u : H^{s}(E, E_ℂ)} {U : E → E},
+    ∃ C, 0 ≤ C ∧ ∀ {N K : ℝ} {u : H^{s}(E, E_ℂ)} {U : E → E},
       truncationCLM N s s u = u →
       (∀ x, toZeroAtInfty (by linarith) u x = complexificationOfRealₗᵢ E (U x)) →
       (∀ x, ‖fderiv ℝ U x‖ ≤ K) → (∀ x, LinearMap.trace ℝ E (fderiv ℝ U x) = 0) →
@@ -181,6 +181,7 @@ theorem exists_abs_re_inner_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2
   have h0 : 0 ≤ s := hpos.le
   obtain ⟨C, hC, h⟩ := TauCeti.exists_toDistr_eq_and_abs_re_inner_le_of_contDiff (E := E) hpos
   refine ⟨C, hC, fun {N K u U} hN hu hK hdiv ↦ ?_⟩
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
   have hU : ContDiff ℝ 1 U :=
     contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hu
   have hU2 : MemLp U 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu
@@ -198,17 +199,11 @@ theorem exists_abs_re_inner_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2
       (K * ‖toZeroAtInfty hs0 u‖) (.of_forall fun x ↦ ?_)
     rw [LinearIsometry.norm_map]
     exact ((fderiv ℝ U x).le_opNorm _).trans (mul_le_mul (hK x)
-      (norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu x) (norm_nonneg _)
-      K.coe_nonneg)
-  obtain ⟨w', hw'N, hbound⟩ := h hU2 (W := u) (N := hf.toLp f) hU hK hdiv hUi hf.coeFn_toLp
-    (by
-      rw [← toTemperedDistribution_inclusionLp h0 u]
-      congr 1
-      refine Lp.ext ?_
-      filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs0 hu,
-        (complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp (hU2.toLp U),
-        hU2.coeFn_toLp] with x h₁ h₂ h₃
-      rw [h₁, h₂, h₃, LinearIsometry.coe_toContinuousLinearMap])
+      (norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu x) (norm_nonneg _) hK0)
+  obtain ⟨w', hw'N, hbound⟩ := h hU2 (W := u) (N := hf.toLp f) hU
+    (fun x ↦ (hK x).trans (Real.le_coe_toNNReal K)) hdiv hUi hf.coeFn_toLp
+    (by rw [← toTemperedDistribution_inclusionLp h0 u,
+      inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu])
     (hwu ▸ w.memSobolev_toDistr)
   have hB : convectiveCLM (by exact_mod_cast hs0) u w = w' := by
     refine ext ?_
@@ -216,7 +211,7 @@ theorem exists_abs_re_inner_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2
       Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
     filter_upwards [coeFn_inclusionLp_convectiveCLM_ae_eq hs0 hu hw, hf.coeFn_toLp] with x h₁ h₂
     rw [h₁, h₂]
-  rw [hB]
+  rw [hB, ← Real.coe_toNNReal K hK0]
   exact hbound
 
 end BesselPotentialSpace

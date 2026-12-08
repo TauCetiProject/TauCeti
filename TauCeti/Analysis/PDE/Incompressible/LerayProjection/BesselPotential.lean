@@ -251,10 +251,9 @@ theorem trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self
     contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hu
   have hU2 : MemLp U 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu
   have hL : inclusionLp h0 u = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume (hU2.toLp U) := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs0 hu,
-      (complexificationOfRealₗᵢ E).coeFn_compLpₗᵢ (hU2.toLp U), hU2.coeFn_toLp] with y h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
+    rw [inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hu,
+      ← ContinuousLinearMap.compLpL_apply, ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ]
+    rfl
   have hsol : hU2.toLp U ∈ solenoidalLp E 2 volume := by
     rw [← lerayProjection_eq_self_iff]
     apply ((complexificationOfRealₗᵢ E).compLpₗᵢ 2 (volume : Measure E)).injective

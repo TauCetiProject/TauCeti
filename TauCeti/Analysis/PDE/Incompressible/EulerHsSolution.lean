@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.RankOne
+import TauCeti.Analysis.InnerProductSpace.Calculus.NormSq
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
@@ -796,12 +797,8 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
     simpa [g, g', Function.comp_def, BesselPotentialSpace.inclusionLp_inclusion] using this
   -- `‖g‖²` has derivative `2 Re ⟪g, g'⟫ ≤ 2 ‖∇v‖_∞ ‖g‖²`.
   have hφ (τ : ℝ) (hτ : τ ∈ Icc a t) :
-      HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a t) τ := by
-    have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt τ ((hg τ hτ).inner ℂ (hg τ hτ))
-    convert this using 1
-    · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (g σ)).symm
-    · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (g' τ) (g τ), Complex.conj_re]
-      ring
+      HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a t) τ :=
+    (hg τ hτ).norm_sq_re_inner ℂ
   have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
       2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * lpNorm (fderiv ℝ (v τ)) ∞ volume * ‖g τ‖ ^ 2 := by
     rw [inner_inclusionLp_sub_eq hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)

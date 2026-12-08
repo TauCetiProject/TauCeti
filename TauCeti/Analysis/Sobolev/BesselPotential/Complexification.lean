@@ -35,6 +35,8 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
   the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
   integrable;
+* `BesselPotentialSpace.inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal`:
+  the `L²` function of `w` is the complexification of the `L²` class of `U`;
 * `BesselPotentialSpace.norm_le_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is bounded by
   the sup norm of the continuous representative of `w`;
 * `BesselPotentialSpace.inner_inclusionLp_eq_integral_inner`: the complex `L²` inner product of
@@ -133,6 +135,21 @@ theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ 
     MemLp U 2 volume := by
   rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
+
+/-- The `L²` function of `w ∈ Hˢ` is the complexification of the `L²` class of a real field `U`
+whose complexification is the continuous representative of `w`. -/
+theorem inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    inclusionLp (nonneg_of_finrank_lt_two_mul hs) w =
+      (complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp
+        ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hw).toLp U) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw,
+    (complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp
+      ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hw).toLp U),
+    (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hw).coeFn_toLp] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, LinearIsometry.coe_toContinuousLinearMap]
 
 /-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is bounded by
 the sup norm of that representative. -/
