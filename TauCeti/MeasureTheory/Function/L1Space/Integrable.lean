@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
+import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -430,7 +431,7 @@ theorem withDensitySMulLI_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] 
   rcases eq_or_ne (w x) 0 with hx | hx
   · simp [hx]
   · rw [h₁ (ENNReal.coe_ne_zero.2 hx), Pi.smul_apply, NNReal.smul_def, NNReal.smul_def]
-    exact (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) _ _).symm
+    exact smul_comm _ _ _
 
 /-- Multiplication by a weight `w` vanishing only on a `μ`-null set maps `L¹(w μ)` onto `L¹(μ)`:
 the preimage of `f` is `w⁻¹ • f`. -/

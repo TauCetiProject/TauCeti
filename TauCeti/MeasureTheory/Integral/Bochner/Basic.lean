@@ -16,6 +16,8 @@ import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Normed.Module.Basic
 
+import TauCeti.Topology.Instances.RealVectorSpace
+
 /-!
 # Additional lemmas for the Bochner integral
 
@@ -473,9 +475,6 @@ theorem _root_.MeasureTheory.integral_sum_smul_sum {α ι 𝕜 E : Type*} {κ : 
     (hg : ∀ i ∈ s, ∀ k ∈ t i, Integrable (g i k) μ) :
     ∫ y, (∑ i ∈ s, w i • ∑ k ∈ t i, g i k y) ∂μ =
       ∑ i ∈ s, w i • ∑ k ∈ t i, ∫ y, g i k y ∂μ := by
-  -- Each `c • ·` is continuous and additive, hence `ℝ`-linear.
-  have : SMulCommClass ℝ 𝕜 E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
   rw [integral_finsetSum (f := fun i y ↦ w i • ∑ k ∈ t i, g i k y) s fun i hi ↦
     (integrable_finsetSum (t i) fun k hk ↦ hg i hi k hk).smul _]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
