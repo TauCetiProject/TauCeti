@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
@@ -42,6 +43,8 @@ it is natural in `X`: for `h : A ⟶ A'` and any bilinear map `β`,
 
 Combining the two, a sum over a basis of `S ⟶ F.obj B`, for an additive functor `F`, can be
 computed through the simple constituents `T` of `B`, using bases of `S ⟶ F.obj T` and `T ⟶ B`.
+In a monoidal category, taking `F = Y ⊗ -` computes a sum over a basis of `S ⟶ (Y ⊗ Z) ⊗ R`
+through the simple constituents of `Z ⊗ R`.
 
 The representatives of the simple classes form a split simple family in the sense of
 `TauCeti.IsSplitSimpleFamily`, and `TauCeti.homPairing` is the composition pairing
@@ -63,10 +66,14 @@ factorization through simple constituents gives compatibility with tensor produc
   `TauCeti.sum_sum_homDual_comp_eq_id_of_bijective` its version for any finite family of simple
   objects containing each simple class exactly once, such as the right duals of the
   representatives;
-* `Module.Basis.sum_homDual_comp`: naturality of the canonical element, and
-  `Module.Basis.sum_homDual_eq` its independence of the basis;
+* `Module.Basis.sum_homDual_comp`: naturality of the canonical element,
+  `Module.Basis.sum_homDual_eq` its independence of the basis, and
+  `Module.Basis.sum_homDual_eq_of_iso` its value `e.inv ⊗ e.hom` for an isomorphism `e : S ≅ X`,
+  and `Module.Basis.sum_homDual_eq_zero_of_iso` its vanishing when `X` has no nonzero morphisms
+  from `S`;
 * `TauCeti.sum_homDual_eq_sum_map_homDual`: the canonical element computed through the simple
-  constituents of an object;
+  constituents of an object, and `TauCeti.sum_homDual_tensor_eq_sum_whiskerLeft_homDual` its
+  version for `S ⟶ (Y ⊗ Z) ⊗ R` through the simple constituents of `Z ⊗ R`;
 * `TauCeti.homPairing_eq_homPairingOfBijective` and `TauCeti.isSplitSimpleFamily_simpleClasses`:
   the comparison with the split simple families of
   `TauCeti.CategoryTheory.Linear.SplitSimpleFamily`.
@@ -213,6 +220,31 @@ theorem sum_homDual_eq (a : Basis ι k (S ⟶ X)) (a' : Basis ι' k (S ⟶ X))
     ∑ i, β (a.homDual i) (a i) = ∑ j, β (a'.homDual j) (a' j) := by
   simpa using a.sum_homDual_comp a' (𝟙 X) β
 
+/-- If `e : S ≅ X`, the canonical element `∑ i, b.homDual i ⊗ b i` is `e.inv ⊗ e.hom`: by Schur's
+lemma `e.hom` alone is a basis of `S ⟶ X`, with dual basis `e.inv`. -/
+theorem sum_homDual_eq_of_iso (b : Basis ι k (S ⟶ X)) (e : S ≅ X)
+    (β : (X ⟶ S) →ₗ[k] (S ⟶ X) →ₗ[k] M) :
+    ∑ i, β (b.homDual i) (b i) = β e.inv e.hom := by
+  have hv : e.hom ≠ 0 := fun h ↦ id_ne_zero S (by simpa [h] using e.hom_inv_id.symm)
+  let b' : Basis (Fin 1) k (S ⟶ X) :=
+    Basis.mk (v := fun _ ↦ e.hom) (linearIndependent_unique_iff.2 hv) <| by
+      rintro f -
+      obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (f ≫ e.inv)
+      rw [Set.range_const, Submodule.mem_span_singleton]
+      exact ⟨c, by simpa using hc =≫ e.hom⟩
+  have hd : b'.homDual 0 = e.inv :=
+    ((b'.eq_homDual_iff _ 0).2 fun i ↦ by simp [b', Fin.fin_one_eq_zero i]).symm
+  rw [b.sum_homDual_eq b' β, Fin.sum_univ_one, hd, Basis.mk_apply]
+
+/-- If `X` is isomorphic to an object `Y` with no nonzero morphisms from `S`, the canonical element
+`∑ i, b.homDual i ⊗ b i` vanishes. -/
+theorem sum_homDual_eq_zero_of_iso {Y : C} [Subsingleton (S ⟶ Y)] (b : Basis ι k (S ⟶ X))
+    (e : X ≅ Y) (β : (X ⟶ S) →ₗ[k] (S ⟶ X) →ₗ[k] M) :
+    ∑ i, β (b.homDual i) (b i) = 0 :=
+  Finset.sum_eq_zero fun i _ ↦ by
+    rw [← Category.comp_id (b i), ← e.hom_inv_id, ← Category.assoc,
+      Subsingleton.elim (b i ≫ e.hom) 0, zero_comp, map_zero]
+
 end Naturality
 
 end Module.Basis
@@ -303,5 +335,40 @@ theorem sum_homDual_eq_sum_map_homDual [Fintype (SimpleClasses C)] (F : C ⥤ D)
   simpa only [LinearMap.compl₂_apply, Linear.rightComp_apply, Category.assoc] using
     c.sum_homDual_comp (a T) (F.map ((b T).homDual l))
       (β.compl₂ (Linear.rightComp k S (F.map (b T l))))
+
+open MonoidalCategory in
+/-- The canonical element of a simple object `S` and `(Y ⊗ Z) ⊗ R` in a monoidal category,
+computed through the simple constituents `T` of `Z ⊗ R`: the sum over a basis of
+`S ⟶ (Y ⊗ Z) ⊗ R` equals the sum over the simple classes `T` and bases of `T ⟶ Z ⊗ R` and
+`S ⟶ Y ⊗ T` of the composite basis elements and their composite duals, transported along the
+associator. -/
+theorem sum_homDual_tensor_eq_sum_whiskerLeft_homDual [Fintype (SimpleClasses C)]
+    [MonoidalCategory C] [MonoidalPreadditive C] (Y Z R : C) {S : C} [Simple S]
+    [FiniteDimensional k (S ⟶ S)] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (c : Basis κ k (S ⟶ (Y ⊗ Z) ⊗ R))
+    {ι : SimpleClasses C → Type*} [∀ T, Fintype (ι T)] [∀ T, DecidableEq (ι T)]
+    (b : ∀ T : SimpleClasses C, Basis (ι T) k (T.repr ⟶ Z ⊗ R))
+    {κ' : SimpleClasses C → Type*} [∀ T, Fintype (κ' T)] [∀ T, DecidableEq (κ' T)]
+    (a : ∀ T : SimpleClasses C, Basis (κ' T) k (S ⟶ Y ⊗ T.repr))
+    (β : ((Y ⊗ Z) ⊗ R ⟶ S) →ₗ[k] (S ⟶ (Y ⊗ Z) ⊗ R) →ₗ[k] M) :
+    ∑ i, β (c.homDual i) (c i) =
+      ∑ T, ∑ l, ∑ j, β ((α_ Y Z R).hom ≫ Y ◁ (b T).homDual l ≫ (a T).homDual j)
+        (a T j ≫ Y ◁ b T l ≫ (α_ Y Z R).inv) := by
+  have : FiniteDimensional k (S ⟶ (Y ⊗ Z) ⊗ R) := Module.Finite.of_basis c
+  have : FiniteDimensional k (S ⟶ Y ⊗ Z ⊗ R) :=
+    (Linear.homCongr k (Iso.refl S) (α_ Y Z R)).finiteDimensional
+  -- Transport the basis of `S ⟶ (Y ⊗ Z) ⊗ R` to one of `S ⟶ Y ⊗ Z ⊗ R` along the associator.
+  set c' := Module.finBasis k (S ⟶ Y ⊗ Z ⊗ R)
+  have h₁ : ∑ i, β (c.homDual i) (c i) =
+      ∑ j, β ((α_ Y Z R).hom ≫ c'.homDual j) (c' j ≫ (α_ Y Z R).inv) := by
+    simpa using c.sum_homDual_comp c' (α_ Y Z R).hom
+      (β.compl₂ (Linear.rightComp k S (α_ Y Z R).inv))
+  -- Compute the canonical element of `S ⟶ Y ⊗ Z ⊗ R` through the simple constituents of `Z ⊗ R`.
+  rw [h₁]
+  simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, Linear.leftComp_apply,
+    Linear.rightComp_apply, curriedTensor_obj_map, Category.assoc] using
+    sum_homDual_eq_sum_map_homDual (tensorLeft Y) (Z ⊗ R) S c' b a
+      ((β.comp (Linear.leftComp k S (α_ Y Z R).hom)).compl₂
+        (Linear.rightComp k S (α_ Y Z R).inv))
 
 end TauCeti
