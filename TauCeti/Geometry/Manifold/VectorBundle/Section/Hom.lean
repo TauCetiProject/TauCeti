@@ -157,6 +157,7 @@ theorem compContinuousLinearMapLinearMap_clmId [∀ x, IsTopologicalAddGroup (V�
 
 /-- The `C^n`-linear pullback along a composite of bundle maps is the composite of the
 pullbacks, in the opposite order. -/
+@[simp]
 theorem compContinuousLinearMapLinearMap_clmComp (ι : Type*) [Fintype ι]
     (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
     (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :

@@ -365,6 +365,7 @@ theorem cochainMap_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, Continuous
   ext k : 1
   simp [cochainMap_f, LinearMap.restrictScalars_id]
 
+@[reassoc]
 theorem cochainMap_comp (ψ : A₂.Hom A₃) (φ : A₁.Hom A₂) :
     (ψ.comp φ).cochainMap = ψ.cochainMap ≫ φ.cochainMap := by
   ext k : 1
@@ -382,6 +383,7 @@ theorem cohomologyMap_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, Continu
     (k : ℕ) : (Hom.id A₁).cohomologyMap k = 𝟙 (A₁.cohomology k) := by
   simp [cohomologyMap]
 
+@[reassoc]
 theorem cohomologyMap_comp (ψ : A₂.Hom A₃) (φ : A₁.Hom A₂) (k : ℕ) :
     (ψ.comp φ).cohomologyMap k = ψ.cohomologyMap k ≫ φ.cohomologyMap k := by
   simp only [cohomologyMap, cochainMap_comp, HomologicalComplex.homologyMap_comp]
