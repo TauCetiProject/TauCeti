@@ -51,29 +51,15 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {E H M F₁ F₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
 
-namespace SmoothForm
-
-/-- **Graded antisymmetry of a wedge for an antisymmetric pairing.** If `μ a b = -μ b a`, as for
-a Lie bracket, swapping a `k`-form and an `l`-form changes the paired wedge by the sign
-`-(-1) ^ (k * l)`. -/
-theorem wedgeWith_apply_of_antisymm [IsManifold I 1 M] (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
-    (hμ : ∀ a b, μ a b = -μ b a) {k l : ℕ} (φ : SmoothForm I M F₁ k)
-    (ψ : SmoothForm I M F₁ l) (x : M) (v : Fin (k + l) → TangentSpace I x) :
-    (wedgeWith μ φ ψ).val x v =
-      -((-1 : ℝ) ^ (k * l) • (wedgeWith μ ψ φ).val x (v ∘ Fin.cast (Nat.add_comm l k))) := by
-  have hflip : μ.flip = -μ :=
-    ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦ hμ b a
-  rw [wedgeWith_flip, hflip, wedgeWith_apply, wedgeWith_apply]
-  simp [smul_neg]
-
-end SmoothForm
-
-variable {𝔨 : Type*} [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨] [IsManifold I 2 M]
+variable {𝔨 : Type*} [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
   (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) {k : ℕ}
+
+section Jacobi
+
+variable [IsManifold I 1 M]
 
 /-- **The graded Jacobi identity.** For a skew-symmetric bracket satisfying the Jacobi identity,
 a `𝔨`-valued `1`-form `A` and a `𝔨`-valued `k`-form `α`, `[A ∧ [A ∧ α]] = ½ [[A ∧ A] ∧ α]`, the
@@ -105,45 +91,11 @@ theorem wedgeWith_wedgeWith_self (hβ : ∀ a b, β a b = -β b a)
         (RoughForm.mapCoeff β (RoughForm.wedgeWith β A.val A.val)) α.val := by
     rw [RoughForm.wedgeWith_mapCoeff_left, ContinuousLinearMap.id_comp]
   refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [SmoothForm.cast_apply, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-    SmoothForm.coe_wedgeWith, SmoothForm.coe_wedgeWith, SmoothForm.coe_wedgeWith,
-    SmoothForm.coe_wedgeWith, hW, hμ, RoughForm.wedgeWith_smul_left, Pi.smul_apply,
-    _root_.smul_apply, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul,
-    RoughForm.wedgeWith_assoc μ (ContinuousLinearMap.id ℝ (𝔨 →L[ℝ] 𝔨)) β β fun _ _ _ ↦ rfl]
+  -- After `hW` and `hμ` the two sides differ by reassociating the triple wedge.
+  simp only [SmoothForm.cast_apply, Submodule.coe_smul, SmoothForm.coe_wedgeWith, hW, hμ,
+    RoughForm.wedgeWith_smul_left, smul_smul, inv_mul_cancel₀ (two_ne_zero (α := ℝ)), one_smul]
+  rw [RoughForm.wedgeWith_assoc μ (ContinuousLinearMap.id ℝ (𝔨 →L[ℝ] 𝔨)) β β fun _ _ _ ↦ rfl]
   simp only [Function.comp_def, Fin.cast_cast, Fin.cast_refl, id]
-
-/-- **The square of the covariant exterior derivative is the curvature.** For a skew-symmetric
-bracket satisfying the Jacobi identity, `d_A (d_A α) = [F_A ∧ α]` for a `𝔨`-valued form `α` of
-any degree `k`, the wedge transported from degree `2 + k` to degree `k + 1 + 1`. In particular
-`d_A ∘ d_A = 0` when the connection is flat, `F_A = 0`. -/
-theorem gaugeCovariantExtDeriv_gaugeCovariantExtDeriv (hβ : ∀ a b, β a b = -β b a)
-    (hJ : ∀ a b c, β a (β b c) = β (β a b) c + β b (β a c)) (A : SmoothForm I M 𝔨 1)
-    (α : SmoothForm I M 𝔨 k) :
-    gaugeCovariantExtDeriv β A (gaugeCovariantExtDeriv β A α) =
-      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M 𝔨 q)
-        (by omega : 2 + k = k + 1 + 1) (SmoothForm.wedgeWith β (gaugeCurvature β A) α) := by
-  have hcast : ∀ {n m : ℕ} (h : n = m) (ψ : SmoothForm I M 𝔨 n),
-      SmoothForm.wedgeWith β A
-          (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M 𝔨 q) h ψ) =
-        LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M 𝔨 q) (congrArg (1 + ·) h)
-          (SmoothForm.wedgeWith β A ψ) := by
-    intro n m h ψ
-    subst h
-    simp only [LinearEquiv.cast_apply, cast_eq]
-  have hdd : mextDerivₗ I (k + 1) (mextDerivₗ I k α) = 0 :=
-    LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I k) α
-  -- Expand both covariant derivatives and the curvature into exterior derivatives and wedges.
-  rw [gaugeCovariantExtDeriv_def β A (gaugeCovariantExtDeriv β A α),
-    gaugeCovariantExtDeriv_def β A α, map_add, map_add, hdd, zero_add, SmoothForm.mextDerivₗ_cast,
-    SmoothForm.mextDerivₗ_wedgeWith, hcast, wedgeWith_wedgeWith_self β hβ hJ,
-    gaugeCurvature_def]
-  -- Pointwise, `-[A ∧ dα]` from the Leibniz rule cancels `[A ∧ dα]`.
-  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-  simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-    _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, map_add, map_smul,
-    LinearMap.add_apply, LinearMap.smul_apply, Function.comp_def, Fin.cast_cast, pow_one,
-    neg_smul, one_smul, Pi.neg_apply, _root_.neg_apply]
-  abel
 
 /-- **The triple bracket of a `1`-form vanishes.** For a skew-symmetric bracket satisfying the
 Jacobi identity, `[A ∧ [A ∧ A]] = 0` for every `𝔨`-valued `1`-form `A`. -/
@@ -156,10 +108,39 @@ theorem wedgeWith_wedgeWith_self_self (hβ : ∀ a b, β a b = -β b a)
   have h := congrArg (fun φ : SmoothForm I M 𝔨 (1 + (1 + 1)) ↦ φ.val x v)
     (wedgeWith_wedgeWith_self β hβ hJ A A)
   simp only [SmoothForm.cast_apply, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-    SmoothForm.wedgeWith_apply_of_antisymm β hβ (SmoothForm.wedgeWith β A A) A,
+    SmoothForm.wedgeWith_comm_of_antisymm β hβ (SmoothForm.wedgeWith β A A) A,
     Function.comp_def, Fin.cast_refl, id] at h
   rw [ZeroMemClass.coe_zero, Pi.zero_apply, _root_.zero_apply]
   linear_combination (norm := module) (2 / 3 : ℝ) • h
+
+end Jacobi
+
+variable [IsManifold I 2 M]
+
+/-- **The square of the covariant exterior derivative is the curvature.** For a skew-symmetric
+bracket satisfying the Jacobi identity, `d_A (d_A α) = [F_A ∧ α]` for a `𝔨`-valued form `α` of
+any degree `k`, the wedge transported from degree `2 + k` to degree `k + 1 + 1`. In particular
+`d_A ∘ d_A = 0` when the connection is flat, `F_A = 0`. -/
+theorem gaugeCovariantExtDeriv_gaugeCovariantExtDeriv (hβ : ∀ a b, β a b = -β b a)
+    (hJ : ∀ a b c, β a (β b c) = β (β a b) c + β b (β a c)) (A : SmoothForm I M 𝔨 1)
+    (α : SmoothForm I M 𝔨 k) :
+    gaugeCovariantExtDeriv β A (gaugeCovariantExtDeriv β A α) =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M 𝔨 q)
+        (by omega : 2 + k = k + 1 + 1) (SmoothForm.wedgeWith β (gaugeCurvature β A) α) := by
+  have hdd : mextDerivₗ I (k + 1) (mextDerivₗ I k α) = 0 :=
+    LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I k) α
+  -- Expand both covariant derivatives and the curvature into exterior derivatives and wedges.
+  rw [gaugeCovariantExtDeriv_def β A (gaugeCovariantExtDeriv β A α),
+    gaugeCovariantExtDeriv_def β A α, map_add, map_add, hdd, zero_add, SmoothForm.mextDerivₗ_cast,
+    SmoothForm.mextDerivₗ_wedgeWith, SmoothForm.wedgeWith_cast_right,
+    wedgeWith_wedgeWith_self β hβ hJ, gaugeCurvature_def]
+  -- Pointwise, `-[A ∧ dα]` from the Leibniz rule cancels `[A ∧ dα]`.
+  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
+  simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
+    _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, map_add, map_smul,
+    LinearMap.add_apply, LinearMap.smul_apply, Function.comp_def, Fin.cast_cast, pow_one,
+    neg_smul, one_smul, Pi.neg_apply, _root_.neg_apply]
+  abel
 
 /-- **The Bianchi identity.** For a skew-symmetric bracket satisfying the Jacobi identity, the
 curvature `F_A = dA + ½ [A ∧ A]` is covariantly closed: `d_A F_A = dF_A + [A ∧ F_A] = 0`. -/
@@ -177,7 +158,7 @@ theorem gaugeCovariantExtDeriv_gaugeCurvature (hβ : ∀ a b, β a b = -β b a)
   simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
     _root_.add_apply, _root_.smul_apply, SmoothForm.cast_apply, pow_one, neg_smul,
     one_smul, Pi.neg_apply, _root_.neg_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
-    _root_.zero_apply, SmoothForm.wedgeWith_apply_of_antisymm β hβ A (mextDerivₗ I 1 A),
+    _root_.zero_apply, SmoothForm.wedgeWith_comm_of_antisymm β hβ A (mextDerivₗ I 1 A),
     Function.comp_def, Fin.cast_refl, id]
   module
 
