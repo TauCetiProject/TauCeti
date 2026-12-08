@@ -104,14 +104,14 @@ def gromovProkhorovEDist (μ : Measure X) (ν : Measure Y) : ℝ≥0∞ :=
     letI := hf.pseudoEMetricSpace
     levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)
 
-/-- **Upper bounds.** If some metric coupling `f` moves every measurable set `A ⊆ X` into the set
-of points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically, then
-the Gromov–Prokhorov distance is at most `δ`. -/
-theorem gromovProkhorovEDist_le_of_isMetricCoupling (hf : IsMetricCoupling f)
+/-- In the glued space of a metric coupling `f`, the Lévy–Prokhorov edistance between the two
+embedded measures is at most `δ` as soon as `f` moves every measurable set `A ⊆ X` into the set of
+points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically. -/
+theorem levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf : IsMetricCoupling f)
     (h₁ : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, f x y < δ} + δ)
     (h₂ : ∀ C, MeasurableSet C → ν C ≤ μ {x | ∃ y ∈ C, f x y < δ} + δ) :
-    gromovProkhorovEDist μ ν ≤ δ := by
-  refine (iInf₂_le f hf).trans ?_
+    letI := hf.pseudoEMetricSpace
+    levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤ δ := by
   let := hf.pseudoEMetricSpace
   refine levyProkhorovEDist_le_of_forall _ _ δ fun ε B hδε hε hB ↦ ⟨?_, ?_⟩
   · rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply]
@@ -128,6 +128,15 @@ theorem gromovProkhorovEDist_le_of_isMetricCoupling (hf : IsMetricCoupling f)
     refine ⟨.inr y, hy, ?_⟩
     rw [hf.pseudoEMetricSpace_edist_inl_inr, ENNReal.ofReal_toReal hε.ne]
     exact hxy.trans hδε
+
+/-- **Upper bounds.** If some metric coupling `f` moves every measurable set `A ⊆ X` into the set
+of points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically, then
+the Gromov–Prokhorov distance is at most `δ`. -/
+theorem gromovProkhorovEDist_le_of_isMetricCoupling (hf : IsMetricCoupling f)
+    (h₁ : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, f x y < δ} + δ)
+    (h₂ : ∀ C, MeasurableSet C → ν C ≤ μ {x | ∃ y ∈ C, f x y < δ} + δ) :
+    gromovProkhorovEDist μ ν ≤ δ :=
+  (iInf₂_le f hf).trans (levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf h₁ h₂)
 
 /-- **Lower bounds.** If the Gromov–Prokhorov distance is less than `δ`, some metric coupling `f`
 moves every measurable set `A ⊆ X` into the set of points of `Y` at cross distance less than `δ`

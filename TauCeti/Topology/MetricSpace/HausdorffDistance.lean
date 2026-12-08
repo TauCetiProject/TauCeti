@@ -170,6 +170,14 @@ theorem mem_of_tendsto_hausdorffEDist [l.NeBot] {A : ι → Set X} {Z : Set X} (
   exact infEDist_le_edist_add_infEDist.trans
     (add_le_add le_rfl (infEDist_le_hausdorffEDist_of_mem hi))
 
+omit [PseudoEMetricSpace X] in
+/-- The Hausdorff edistance between two ranges, expressed using their cross distances. -/
+theorem hausdorffEDist_range_eq_max {Y Z : Type*} [PseudoEMetricSpace Z] (T : X → Z) (S : Y → Z) :
+    hausdorffEDist (range T) (range S) =
+      max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y)) := by
+  simp only [hausdorffEDist_def, iSup_range, infEDist, iInf_range]
+  simp_rw [edist_comm (S _) (T _)]
+
 /-- The distance functions to two sets differ by at most their Hausdorff distance, when their
 Hausdorff extended distance is finite. -/
 theorem abs_infDist_sub_infDist_le_hausdorffDist {X : Type*} [PseudoMetricSpace X] {s t : Set X}
