@@ -9,13 +9,12 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.Asymptotics.Expansion.Basic
+public import TauCeti.Analysis.Asymptotics.Lemmas
 
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
-import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -45,9 +44,6 @@ a decaying comparison function one integrates over the tail `(x, ∞)`; for a gr
   `Asymptotics.IsEquivalent.intervalIntegral_inv` (it is `∼ log x` if `ν = -1`) and
   `Asymptotics.IsEquivalent.intervalIntegral_cpow` (it is `∼ x ^ (ν + 1) / (ν + 1)` if
   `-1 < Re ν`).
-* `Asymptotics.HasAsymptoticExpansion.integral_Ioi`: a Poincaré expansion `∑ aₛ x⁻ˢ` at `+∞`
-  with `a₀ = a₁ = 0` may be integrated termwise:
-  `∫ t in Ioi x, f t ∼ ∑_{s ≥ 1} (aₛ₊₁ / s) x⁻ˢ`.
 
 The statements of DLMF 2.1.11 and 2.1.12 and the proofs of the comparison of primitives are
 adapted from `DLMFMathlib/Analysis/Asymptotics/IntegralComparison.lean`,
@@ -71,17 +67,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### Tail integrals -/
 
-/-- The tail integral of a function bounded by `C * t ^ r` on `(x, ∞)`, where `r < -1` and
-`0 < x`, is bounded by the tail integral of the bound. No regularity of `f` is needed: if `f` is
-not integrable its integral is `0`. -/
-theorem norm_integral_Ioi_le_of_norm_le_mul_rpow {f : ℝ → E} {C r x : ℝ} (hr : r < -1)
-    (hx : 0 < x) (h : ∀ t, x < t → ‖f t‖ ≤ C * t ^ r) :
-    ‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1)) := by
-  have hb := norm_integral_le_of_norm_le ((integrableOn_Ioi_rpow_of_lt hr hx).const_mul C)
-    ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ h t ht)
-  rwa [integral_const_mul, integral_Ioi_rpow_of_lt hr hx] at hb
-
 namespace Asymptotics
+
+/-- A big-O bound with constant `C` integrates over a tail with constant `C / -(r + 1)`
+when `r < -1`. No regularity of the integrand is needed. -/
+theorem IsBigOWith.integral_Ioi_rpow {f : ℝ → E} {C r : ℝ}
+    (h : IsBigOWith C atTop f (fun t : ℝ ↦ t ^ r)) (hr : r < -1) :
+    IsBigOWith (C / -(r + 1)) atTop (fun x ↦ ∫ t in Ioi x, f t)
+      (fun x : ℝ ↦ x ^ (r + 1)) := by
+  obtain ⟨A, hA⟩ := eventually_atTop.mp h.bound
+  refine .of_bound ?_
+  filter_upwards [eventually_ge_atTop A, eventually_gt_atTop 0] with x hxA hx
+  have hb := TauCeti.norm_integral_Ioi_le_of_norm_le_mul_rpow hr hx
+    ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ by
+      have ht' := hA t (hxA.trans ht.le)
+      rwa [Real.norm_of_nonneg (Real.rpow_nonneg (hx.trans ht).le _)] at ht')
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)]
+  refine hb.trans_eq ?_
+  have hr1 : r + 1 ≠ 0 := by linarith
+  field_simp
 
 /-- **Integration of a big-O relation over a tail**: if `f = O(t ^ r)` at `+∞`, then
 `∫ t in Ioi x, f t = O(x ^ (r + 1))`. No regularity of `f` is needed. The content is in the case
@@ -90,17 +94,8 @@ to `0`. -/
 theorem IsBigO.integral_Ioi_rpow {f : ℝ → E} {r : ℝ} (h : f =O[atTop] fun t : ℝ ↦ t ^ r) :
     (fun x ↦ ∫ t in Ioi x, f t) =O[atTop] fun x : ℝ ↦ x ^ (r + 1) := by
   rcases lt_or_ge r (-1) with hr | hr
-  · obtain ⟨C, hC⟩ := h.bound
-    obtain ⟨A, hA⟩ := eventually_atTop.mp hC
-    refine IsBigO.of_bound (C / (-(r + 1))) ?_
-    filter_upwards [eventually_ge_atTop A, eventually_gt_atTop 0] with x hxA hx
-    have hb := norm_integral_Ioi_le_of_norm_le_mul_rpow hr hx fun t ht ↦ by
-      have ht' := hA t (hxA.trans ht.le)
-      rwa [Real.norm_of_nonneg (Real.rpow_nonneg (hx.trans ht).le _)] at ht'
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)]
-    refine hb.trans_eq ?_
-    have hr1 : r + 1 ≠ 0 := by linarith
-    field_simp
+  · obtain ⟨C, hC⟩ := h.isBigOWith
+    exact (hC.integral_Ioi_rpow hr).isBigO
   · exact ((tendsto_integral_Ioi_zero tendsto_id).isBigO_one ℝ).trans
       ((TauCeti.isBigO_rpow_rpow_atTop_of_le (by linarith : 0 ≤ r + 1)).congr_left
         fun x ↦ Real.rpow_zero x)
@@ -112,35 +107,13 @@ theorem IsBigO.integral_Ioi_rpow {f : ℝ → E} {r : ℝ} (h : f =O[atTop] fun 
 theorem IsLittleO.integral_Ioi_rpow {f : ℝ → E} {r : ℝ} (h : f =o[atTop] fun t : ℝ ↦ t ^ r) :
     (fun x ↦ ∫ t in Ioi x, f t) =o[atTop] fun x : ℝ ↦ x ^ (r + 1) := by
   rcases lt_or_ge r (-1) with hr | hr
-  · refine IsLittleO.of_bound fun ε hε ↦ ?_
-    have hc : 0 < ε * (-(r + 1)) := mul_pos hε (by linarith)
-    obtain ⟨A, hA⟩ := eventually_atTop.mp (h.bound hc)
-    filter_upwards [eventually_ge_atTop A, eventually_gt_atTop 0] with x hxA hx
-    have hb := norm_integral_Ioi_le_of_norm_le_mul_rpow hr hx fun t ht ↦ by
-      have ht' := hA t (hxA.trans ht.le)
-      rwa [Real.norm_of_nonneg (Real.rpow_nonneg (hx.trans ht).le _)] at ht'
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx.le _)]
-    refine hb.trans_eq ?_
-    have hr1 : r + 1 ≠ 0 := by linarith
-    field_simp
+  · refine .of_isBigOWith fun ε hε ↦ ?_
+    have hp : 0 < -(r + 1) := by linarith
+    have hb := (h.forall_isBigOWith (mul_pos hε hp)).integral_Ioi_rpow hr
+    simpa only [mul_div_cancel_right₀ ε hp.ne'] using hb
   · exact ((isLittleO_one_iff ℝ).2 (tendsto_integral_Ioi_zero tendsto_id)).trans_isBigO
       ((TauCeti.isBigO_rpow_rpow_atTop_of_le (by linarith : 0 ≤ r + 1)).congr_left
         fun x ↦ Real.rpow_zero x)
-
-/-- For `ν ≠ -1` the real power `x ^ (Re ν + 1)` is `O(x ^ (ν + 1) / (ν + 1))` at `+∞`. -/
-private theorem isBigO_rpow_ofReal_cpow_div {ν : ℂ} (hn : ν + 1 ≠ 0) :
-    (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
-  refine IsBigO.of_bound ‖ν + 1‖ ?_
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  have hnn : ‖ν + 1‖ ≠ 0 := norm_ne_zero_iff.mpr hn
-  rw [norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hx, Complex.add_re, Complex.one_re,
-    Real.norm_of_nonneg (Real.rpow_nonneg hx.le _), mul_div_cancel₀ _ hnn]
-
-/-- `ν + 1 ≠ 0` when `Re ν ≠ -1`. -/
-private theorem add_one_ne_zero_of_re_ne {ν : ℂ} (hν : ν.re ≠ -1) : ν + 1 ≠ 0 := fun hz ↦ by
-  have hr := congrArg Complex.re hz
-  rw [Complex.add_re, Complex.one_re, Complex.zero_re] at hr
-  exact hν (by linarith)
 
 /-- **DLMF 2.1.11**: if `f(x) ∼ x ^ ν` at `+∞` with `Re ν < -1`, then
 `∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`. For `f` continuous on `[a, ∞)` the measurability
@@ -150,34 +123,24 @@ theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
     (hf : AEStronglyMeasurable f (volume.restrict (Ioi a))) (hν : ν.re < -1) :
     (fun x ↦ ∫ t in Ioi x, f t) ~[atTop] fun x : ℝ ↦ -(x : ℂ) ^ (ν + 1) / (ν + 1) := by
   have hcpow := TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν
-  obtain ⟨C, hC⟩ := (h.isBigO.trans hcpow).bound
-  obtain ⟨A, hA⟩ := eventually_atTop.mp hC
+  have hfi := hasAntitoneBasis_atTop.tendsto_smallSets.eventually
+    ((h.isBigO.trans hcpow).integrableAtFilter
+      ⟨Ioi a, Ioi_mem_atTop a, hf⟩ (integrableAtFilter_rpow_atTop_iff.2 hν)).eventually
   have hO : (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ -(x : ℂ) ^ (ν + 1) / (ν + 1) :=
-    (isBigO_rpow_ofReal_cpow_div (add_one_ne_zero_of_re_ne hν.ne)).neg_right.congr_right
+    (TauCeti.isBigO_rpow_ofReal_cpow_div (by
+      intro hz
+      have hr := congrArg Complex.re hz
+      simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at hr
+      linarith)).neg_right.congr_right
       fun x ↦ (neg_div _ _).symm
   refine ((h.isLittleO.trans_isBigO hcpow).integral_Ioi_rpow.trans_isBigO hO).congr' ?_
     EventuallyEq.rfl
-  filter_upwards [eventually_ge_atTop A, eventually_gt_atTop 0, eventually_ge_atTop a]
-    with x hxA hx hxa
-  -- `f` is integrable on the tail `(x, ∞)`
-  have hfi : IntegrableOn f (Ioi x) :=
-    Integrable.mono' ((integrableOn_Ioi_rpow_of_lt hν hx).const_mul C)
-      (hf.mono_set (Ioi_subset_Ioi hxa))
-      ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ by
-        have ht' := hA t (hxA.trans ht.le)
-        rwa [Real.norm_of_nonneg (Real.rpow_nonneg (hx.trans ht).le _)] at ht')
+  filter_upwards [hfi, eventually_gt_atTop 0] with x hfx hx
   simp only [Pi.sub_apply]
-  rw [integral_sub hfi (integrableOn_Ioi_cpow_of_lt hν hx), integral_Ioi_cpow_of_lt hν hx]
+  rw [integral_sub (hfx.mono_set Ioi_subset_Ici_self) (integrableOn_Ioi_cpow_of_lt hν hx),
+    integral_Ioi_cpow_of_lt hν hx]
 
 /-! ### Primitives -/
-
-/-- If `f` is not interval integrable on `[a, b]`, its primitive from `a` vanishes beyond `b`. -/
-private theorem eventually_intervalIntegral_eq_zero {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
-    (h : ¬IntervalIntegrable f volume a b) : ∀ᶠ x in atTop, ∫ t in a..x, f t = 0 := by
-  filter_upwards [eventually_ge_atTop b] with x hx
-  exact intervalIntegral.integral_undef fun hi ↦ h (hi.mono_set (by
-    rw [uIcc_of_le hab, uIcc_of_le (hab.trans hx)]
-    exact Icc_subset_Icc le_rfl hx))
 
 /-- **DLMF 2.1.12, convergent case**: if `f = O(x ^ ν)` at `+∞` with `Re ν < -1` (in particular
 if `f(x) ∼ x ^ ν`), then the primitive `∫ t in a..x, f t` tends to the constant
@@ -204,16 +167,17 @@ theorem IsBigO.tendsto_intervalIntegral_cpow {f : ℝ → E} {ν : ℂ} {a : ℝ
       hb ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).2 (hi.mono_set Ioc_subset_Ioi_self))
     rw [integral_undef hni]
     exact tendsto_const_nhds.congr'
-      ((eventually_intervalIntegral_eq_zero hab hb).mono fun x hx ↦ hx.symm)
+      ((TauCeti.intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable
+        hab hb).mono fun x hx ↦ hx.symm)
 
-/-- If `u = O(v)` along `l` and `‖u‖` tends to `+∞`, then so does `‖v‖`. This is Mathlib's
-`Asymptotics.IsBigO.trans_tendsto_norm_atTop` for functions into two different normed
-groups. -/
-theorem IsBigO.trans_tendsto_norm_atTop' {α F G : Type*} [SeminormedAddCommGroup F]
-    [SeminormedAddCommGroup G] {u : α → F} {v : α → G} {l : Filter α} (huv : u =O[l] v)
-    (hu : Tendsto (fun x ↦ ‖u x‖) l atTop) : Tendsto (fun x ↦ ‖v x‖) l atTop := by
-  have hu' : Tendsto (fun x ↦ ‖‖u x‖‖) l atTop := by simpa only [_root_.norm_norm] using hu
-  simpa only [_root_.norm_norm] using huv.norm_norm.trans_tendsto_norm_atTop hu'
+private theorem isLittleO_intervalIntegral_of_not_intervalIntegrable {F : Type*}
+    [NormedAddCommGroup F] {f : ℝ → E} {g : ℝ → F} {a b : ℝ} (hab : a ≤ b)
+    (h : ¬IntervalIntegrable f volume a b) :
+    (fun x ↦ ∫ t in a..x, f t) =o[atTop] g :=
+  (isLittleO_zero _ _).congr'
+    ((TauCeti.intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable hab h).mono
+      fun _ hx ↦ hx.symm)
+    EventuallyEq.rfl
 
 /-- **Integration of a little-o relation**: if `f = o(g)` at `+∞`, where `g` is real and
 eventually nonnegative and its primitive `∫ t in a..x, g t` tends to `+∞`, then
@@ -227,13 +191,13 @@ theorem IsLittleO.intervalIntegral_of_tendsto_atTop {f : ℝ → E} {g : ℝ →
   by_cases! hf : ∀ x, a ≤ x → IntervalIntegrable f volume a x
   swap
   · obtain ⟨b, hab, hb⟩ := hf
-    exact (isLittleO_zero _ _).congr'
-      ((eventually_intervalIntegral_eq_zero hab hb).mono fun x hx ↦ hx.symm) EventuallyEq.rfl
+    exact isLittleO_intervalIntegral_of_not_intervalIntegrable hab hb
   by_cases! hg : ∀ x, a ≤ x → IntervalIntegrable g volume a x
   swap
   · obtain ⟨b, hab, hb⟩ := hg
     obtain ⟨x, hx0, hx⟩ :=
-      ((eventually_intervalIntegral_eq_zero hab hb).and (hG.eventually_gt_atTop 0)).exists
+      ((TauCeti.intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable
+        hab hb).and (hG.eventually_gt_atTop 0)).exists
     exact absurd hx0 hx.ne'
   refine IsLittleO.of_bound fun ε hε ↦ ?_
   obtain ⟨A, hA⟩ := eventually_atTop.mp ((h.bound (half_pos hε)).and hg0)
@@ -286,8 +250,7 @@ theorem IsLittleO.intervalIntegral_inv {f : ℝ → E} {a : ℝ}
   by_cases! hf : ∀ x, a ≤ x → IntervalIntegrable f volume a x
   swap
   · obtain ⟨b, hab, hb⟩ := hf
-    exact (isLittleO_zero _ _).congr'
-      ((eventually_intervalIntegral_eq_zero hab hb).mono fun x hx ↦ hx.symm) EventuallyEq.rfl
+    exact isLittleO_intervalIntegral_of_not_intervalIntegrable hab hb
   have hab : a ≤ max a 1 := le_max_left _ _
   have hb : 0 < max a 1 := zero_lt_one.trans_le (le_max_right _ _)
   have hfb (x : ℝ) (hx : max a 1 ≤ x) : IntervalIntegrable f volume (max a 1) x :=
@@ -303,15 +266,14 @@ theorem IsLittleO.intervalIntegral_inv {f : ℝ → E} {a : ℝ}
   have hlog : Tendsto (fun x ↦ Real.log x - Real.log (max a 1)) atTop atTop := by
     simpa only [sub_eq_add_neg] using
       tendsto_atTop_add_const_right atTop (-Real.log (max a 1)) Real.tendsto_log_atTop
-  have hc (c : E) : (fun _ : ℝ ↦ c) =o[atTop] Real.log :=
-    isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp Real.tendsto_log_atTop))
-  have hc' : (fun _ : ℝ ↦ Real.log (max a 1)) =o[atTop] Real.log :=
-    isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp Real.tendsto_log_atTop))
   have h1 : (fun x ↦ ∫ t in max a 1..x, f t) =o[atTop] Real.log :=
     (h.intervalIntegral_of_tendsto_atTop
       ((eventually_ge_atTop 0).mono fun t ht ↦ inv_nonneg.2 ht) (hlog.congr' hGe)).trans_isBigO
-      (((isBigO_refl Real.log atTop).sub hc'.isBigO).congr' hGe EventuallyEq.rfl)
-  refine (h1.add (hc (∫ t in a..max a 1, f t))).congr' ?_ EventuallyEq.rfl
+      (((isBigO_refl Real.log atTop).sub Real.isLittleO_const_log_atTop.isBigO).congr'
+        hGe EventuallyEq.rfl)
+  have hc : (fun _ : ℝ ↦ ∫ t in a..max a 1, f t) =o[atTop] Real.log :=
+    isLittleO_const_left.2 (Or.inr (tendsto_norm_atTop_atTop.comp Real.tendsto_log_atTop))
+  refine (h1.add hc).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (max a 1)] with x hx
   rw [add_comm, intervalIntegral.integral_add_adjacent_intervals (hf _ hab) (hfb x hx)]
 
@@ -321,7 +283,11 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
     (h : f ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν) (hf : LocallyIntegrableOn f (Ici a))
     (hν : -1 < ν.re) :
     (fun x ↦ ∫ t in a..x, f t) ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
-  have hO := isBigO_rpow_ofReal_cpow_div (add_one_ne_zero_of_re_ne hν.ne')
+  have hO := TauCeti.isBigO_rpow_ofReal_cpow_div (by
+    intro hz
+    have hr := congrArg Complex.re hz
+    simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at hr
+    linarith)
   have hfi (x : ℝ) (hx : a ≤ x) : IntervalIntegrable f volume a x :=
     hf.intervalIntegrable (by rw [uIcc_of_le hx]; exact Icc_subset_Ici_self)
   have hgi (x : ℝ) : IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ ν) volume a x :=
@@ -380,64 +346,5 @@ theorem IsEquivalent.intervalIntegral_inv {f : ℝ → ℂ} {a : ℝ}
   simp only [Pi.sub_apply]
   rw [intervalIntegral.integral_sub (hfb x hx) (hgb x hx), hgI x hx, ← hadj]
   ring
-
-/-! ### Termwise integration of a Poincaré expansion -/
-
-/-- The tail integral of the remainder of an inverse-power sum with `a 0 = a 1 = 0`, computed
-term by term. -/
-private theorem integral_Ioi_sub_sum_inv_pow_smul [CompleteSpace E] {f : ℝ → E} {a : ℕ → E}
-    (h0 : a 0 = 0) (h1 : a 1 = 0) {x : ℝ} (hx : 0 < x) (hf : IntegrableOn f (Ioi x)) (N : ℕ) :
-    ∫ t in Ioi x, (f t - ∑ n ∈ range (N + 2), (t ^ n)⁻¹ • a n) =
-      (∫ t in Ioi x, f t) - ∑ n ∈ range (N + 1), (x ^ n)⁻¹ • ((n : ℝ)⁻¹ • a (n + 1)) := by
-  have hsum (t : ℝ) : ∑ n ∈ range (N + 2), (t ^ n)⁻¹ • a n =
-      ∑ m ∈ range N, (t ^ (m + 1 + 1))⁻¹ • a (m + 1 + 1) := by
-    rw [sum_range_succ', sum_range_succ', h0, h1, smul_zero, smul_zero, add_zero, add_zero]
-  have hint (m : ℕ) : IntegrableOn (fun t : ℝ ↦ (t ^ (m + 1 + 1))⁻¹ • a (m + 1 + 1)) (Ioi x) :=
-    (TauCeti.integrableOn_Ioi_inv_pow_succ (Nat.succ_pos m) hx).smul_const _
-  simp only [hsum]
-  rw [integral_sub hf (integrable_finsetSum _ fun m _ ↦ hint m),
-    integral_finsetSum _ fun m _ ↦ hint m, sum_range_succ' _ N]
-  simp only [integral_smul_const, TauCeti.integral_Ioi_inv_pow_succ (Nat.succ_pos _) hx,
-    Nat.cast_zero, inv_zero, zero_smul, smul_zero, add_zero, smul_smul, mul_inv, mul_comm]
-
-/-- **Termwise integration of a Poincaré expansion** (DLMF §2.1(ii)): if `f(x) ∼ ∑ aₛ x⁻ˢ` at
-`+∞` with `a₀ = a₁ = 0`, then `∫ t in Ioi x, f t ∼ ∑_{s ≥ 1} (aₛ₊₁ / s) x⁻ˢ`. The coefficient
-of index `0` of the integrated expansion is `0`. For `f` continuous on `[c, ∞)` the measurability
-hypothesis holds. -/
-theorem HasAsymptoticExpansion.integral_Ioi [CompleteSpace E] {f : ℝ → E} {a : ℕ → E} {c : ℝ}
-    (hf : HasAsymptoticExpansion atTop (fun n (x : ℝ) ↦ (x ^ n)⁻¹) a f)
-    (hfm : AEStronglyMeasurable f (volume.restrict (Ioi c))) (h0 : a 0 = 0) (h1 : a 1 = 0) :
-    HasAsymptoticExpansion atTop (fun n (x : ℝ) ↦ (x ^ n)⁻¹) (fun n ↦ (n : ℝ)⁻¹ • a (n + 1))
-      fun x ↦ ∫ t in Ioi x, f t := by
-  -- `f = O(t⁻²)`, so that `f` is integrable on tails
-  have hf2 : f =O[atTop] fun t : ℝ ↦ (t ^ (1 + 1))⁻¹ := by
-    refine (hf.isBigO 2).congr_left fun t ↦ ?_
-    rw [sum_range_succ, sum_range_one, h0, h1, smul_zero, smul_zero, add_zero, sub_zero]
-  obtain ⟨C, hC⟩ := hf2.bound
-  obtain ⟨A, hA⟩ := eventually_atTop.mp hC
-  refine .of_isLittleO fun N ↦ ?_
-  -- the remainder after `N + 2` terms is `O(t ^ (-(N + 2)))`; integrate it over the tail
-  have hpow : (fun t : ℝ ↦ (t ^ (N + 2))⁻¹) =ᶠ[atTop] fun t : ℝ ↦ t ^ (-((N + 2 : ℕ) : ℝ)) :=
-    (eventually_ge_atTop 0).mono fun t ht ↦ by
-      dsimp only
-      rw [Real.rpow_neg ht, Real.rpow_natCast]
-  have he : -((N + 2 : ℕ) : ℝ) + 1 = -((N + 1 : ℕ) : ℝ) := by
-    push_cast
-    ring
-  have hpow' : (fun x : ℝ ↦ x ^ (-((N + 2 : ℕ) : ℝ) + 1)) =ᶠ[atTop]
-      fun x : ℝ ↦ (x ^ (N + 1))⁻¹ :=
-    (eventually_ge_atTop 0).mono fun x hx ↦ by
-      dsimp only
-      rw [he, Real.rpow_neg hx, Real.rpow_natCast]
-  refine (((hf.isBigO (N + 2)).congr' EventuallyEq.rfl hpow).integral_Ioi_rpow.congr' ?_
-    hpow').trans_isLittleO (isAsymptoticScale_inv_pow_atTop.isLittleO N)
-  filter_upwards [eventually_ge_atTop A, eventually_gt_atTop 0, eventually_ge_atTop c]
-    with x hxA hx hxc
-  refine integral_Ioi_sub_sum_inv_pow_smul h0 h1 hx (Integrable.mono'
-    ((TauCeti.integrableOn_Ioi_inv_pow_succ le_rfl hx).const_mul C)
-    (hfm.mono_set (Ioi_subset_Ioi hxc))
-    ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ ?_)) N
-  have ht' := hA t (hxA.trans ht.le)
-  rwa [Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg (hx.trans ht).le _))] at ht'
 
 end Asymptotics

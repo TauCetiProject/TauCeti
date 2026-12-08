@@ -56,8 +56,6 @@ zero and one.
 
 * `TauCeti.integrableAtFilter_inv_mul_one_add_log_sq`: the function
   `t ↦ (t (1 + log t) ^ 2)⁻¹` is integrable at infinity.
-* `TauCeti.isLittleO_integral_rpow_sub_one_mul`: a remainder `E t = o(t)` has
-  `∫ t in 1..x, t ^ (τ - 1) * E t = o(x ^ (τ + 1))`.
 * `TauCeti.tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero`: if `g t → L` as `t → ∞`, then
   `ε ∫_1^∞ t ^ (-ε - 1) g t → L` as `ε → 0⁺`. Through Mathlib's `LSeries_eq_mul_integral` this
   is the Abelian theorem for Dirichlet series.
@@ -77,6 +75,18 @@ namespace TauCeti
 
 open Asymptotics Filter MeasureTheory Real Set
 open scoped Topology
+
+/-- The tail integral of a function bounded by `C * t ^ r` on `(x, ∞)`, where `r < -1` and
+`0 < x`, almost everywhere, is bounded by the tail integral of the bound. No regularity of `f`
+is needed: if `f` is
+not integrable its integral is `0`. -/
+theorem norm_integral_Ioi_le_of_norm_le_mul_rpow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {C r x : ℝ} (hr : r < -1)
+    (hx : 0 < x) (h : ∀ᵐ t ∂volume.restrict (Ioi x), ‖f t‖ ≤ C * t ^ r) :
+    ‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1)) := by
+  have hb := norm_integral_le_of_norm_le ((integrableOn_Ioi_rpow_of_lt hr hx).const_mul C)
+    h
+  rwa [integral_const_mul, integral_Ioi_rpow_of_lt hr hx] at hb
 
 /-- For `0 < alpha < 1`, the function `x ↦ x ^ (-(alpha + 1)) * sin x` is integrable on the
 positive half-line. -/
@@ -218,53 +228,6 @@ lemma abs_integral_rpow_sub_one_mul_le {E : ℝ → ℝ} {τ c T x : ℝ} (hτ :
               field_simp
     _ = c * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
         rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inr ⟨hτ, h0⟩)]
-
-/-- **A remainder `o(t)` integrates to `o(x ^ (τ + 1))` against `t ^ (τ - 1)`.** If `E` is
-interval integrable above `1` and `E t = o(t)`, then for every exponent `τ > -1` the weighted
-integral `∫ t in 1..x, t ^ (τ - 1) * E t` is `o(x ^ (τ + 1))`. -/
-theorem isLittleO_integral_rpow_sub_one_mul {E : ℝ → ℝ} {τ : ℝ} (hτ : -1 < τ)
-    (hE_int : ∀ x, 1 ≤ x → IntervalIntegrable E volume 1 x) (hE : E =o[atTop] id) :
-    (fun x : ℝ ↦ ∫ t in (1 : ℝ)..x, t ^ (τ - 1) * E t) =o[atTop] fun x ↦ x ^ (τ + 1) := by
-  have hτ1 : 0 < τ + 1 := by linarith
-  have hint {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :=
-    intervalIntegrable_rpow_sub_one_mul τ
-      ((hE_int b (ha.trans hab)).mono_set <| by
-        rw [uIcc_of_le (ha.trans hab), uIcc_of_le hab]
-        exact Icc_subset_Icc ha le_rfl) (zero_lt_one.trans_le ha) hab
-  rw [isLittleO_iff]
-  intro ε hε
-  -- Beyond a cutoff `T`, `|E t| ≤ ε' t` with `ε' = ε (τ + 1) / 2`.
-  set ε' := ε * (τ + 1) / 2 with hε'
-  obtain ⟨T, hT⟩ := eventually_atTop.mp
-    ((isLittleO_iff.mp hE (by positivity : 0 < ε')).and (eventually_ge_atTop (1 : ℝ)))
-  have hT1 : 1 ≤ T := (hT T le_rfl).2
-  have hbound (t : ℝ) (ht : T ≤ t) : |E t| ≤ ε' * t := by
-    have h := (hT t ht).1
-    have ht0 : 0 ≤ t := by linarith [(hT t ht).2]
-    rwa [Real.norm_eq_abs, Real.norm_eq_abs, id, abs_of_nonneg ht0] at h
-  -- The initial segment `∫ t in 1..T` is a constant, eventually below `ε / 2 * x ^ (τ + 1)`.
-  set M := |∫ t in (1 : ℝ)..T, t ^ (τ - 1) * E t|
-  filter_upwards [eventually_ge_atTop T,
-    (tendsto_rpow_atTop hτ1).eventually_ge_atTop (2 * M / ε)] with x hx hxM
-  have hxpow : 0 ≤ x ^ (τ + 1) := Real.rpow_nonneg (by linarith) _
-  have hTpow : 0 ≤ T ^ (τ + 1) := Real.rpow_nonneg (by linarith) _
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hxpow,
-    ← intervalIntegral.integral_add_adjacent_intervals (hint le_rfl hT1) (hint hT1 hx)]
-  have htail := abs_integral_rpow_sub_one_mul_le hτ.ne' (zero_lt_one.trans_le hT1) hx
-    (hint hT1 hx) fun t ht ↦ hbound t ht.1
-  have hM : M ≤ ε / 2 * x ^ (τ + 1) := by
-    rw [div_le_iff₀ hε] at hxM
-    linarith
-  have hε'x : ε' * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) ≤ ε / 2 * x ^ (τ + 1) := by
-    have : ε' * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) =
-        ε / 2 * (x ^ (τ + 1) - T ^ (τ + 1)) := by
-      rw [hε']
-      field_simp
-    rw [this]
-    nlinarith
-  calc |(∫ t in (1 : ℝ)..T, t ^ (τ - 1) * E t) + ∫ t in T..x, t ^ (τ - 1) * E t|
-      ≤ M + |∫ t in T..x, t ^ (τ - 1) * E t| := abs_add_le _ _
-    _ ≤ ε * x ^ (τ + 1) := by linarith
 
 /-- Let `ε > 0`, `c ≥ 0`, and let `g` be locally integrable on `[1, ∞)`. If `‖g t - L‖ ≤ c` for
 all `t > T`, then `t ^ (-ε - 1) • (g t - L)` is integrable on `(1, ∞)`
