@@ -38,8 +38,8 @@ are the generators.
 
 The relations, closed under specialization, are
 `TauCeti.RawPolylogSymbols.specializedRelations` of the generating relations
-`TauCeti.RawPolylogSymbols.weightThreeRelations` in weight three, and `L₃(F)` is the quotient
-`TauCeti.PolylogWeightThree F`, the presented group `TauCeti.PolylogPresentation` of these
+`TauCeti.RawPolylogSymbols.weightThreeGeneratingRelations` in weight three, and `L₃(F)` is the
+quotient `TauCeti.PolylogWeightThree F`, the presented group `TauCeti.PolylogPresentation` of these
 relations. Its API applies to `L₃(F)`: the classes `TauCeti.PolylogPresentation.single x` of
 `S₃(x)` and `TauCeti.PolylogPresentation.double x y` of `D₂₁(x, y)`; a linear map out of `Raw(F)`
 descends to `L₃(F)` exactly when it kills every relation
@@ -47,21 +47,21 @@ descends to `L₃(F)` exactly when it kills every relation
 (`TauCeti.PolylogPresentation.hom_ext`); the `t`-adic specialization descends to a map
 `L₃(F(t)) → L₃(F)` (`TauCeti.PolylogPresentation.specialization`); and a field embedding `f`
 induces the map `TauCeti.PolylogPresentation.map hG f`, where `hG` is
-`TauCeti.RawPolylogSymbols.map_mem_specializedRelations_of_mem_weightThreeRelations`.
+`TauCeti.RawPolylogSymbols.map_mem_specializedRelations_of_mem_weightThreeGeneratingRelations`.
 
 ## Main definitions
 
 * `TauCeti.RawPolylogSymbols.weightThreeGenericRelation x`: the relation `Q₃` of a configuration
   `x` of six points of the projective line.
-* `TauCeti.RawPolylogSymbols.weightThreeRelations F`: the symmetry relations and the relations
-  `Q₃` of configurations of six pairwise distinct points.
+* `TauCeti.RawPolylogSymbols.weightThreeGeneratingRelations F`: the symmetry relations and the
+  relations `Q₃` of configurations of six pairwise distinct points.
 * `TauCeti.PolylogWeightThree F`: the quotient `L₃(F)`.
 
 ## Main results
 
 * `TauCeti.PolylogWeightThree.double_comm`: `D₂₁(x, y) = D₂₁(y, x)` in `L₃(F)`.
 * `TauCeti.PolylogWeightThree.mk_weightThreeGenericRelation`: `Q₃` vanishes in `L₃(F)`.
-* `TauCeti.RawPolylogSymbols.map_mem_specializedRelations_weightThreeRelations`: field
+* `TauCeti.RawPolylogSymbols.map_mem_specializedRelations_weightThreeGeneratingRelations`: field
   embeddings preserve the relations, specializations included.
 
 ## References
@@ -143,42 +143,44 @@ variable {F K : Type u} [Field F] [Field K]
 variable (F) in
 /-- The generating relations of `L₃(F)`: the symmetry relations `D₂₁(x, y) − D₂₁(y, x)` and the
 relations `Q₃` of configurations of six pairwise distinct points of the projective line. -/
-def weightThreeRelations : Set (RawPolylogSymbols F) :=
+def weightThreeGeneratingRelations : Set (RawPolylogSymbols F) :=
   {r | (∃ x y : Fˣ, double x y - double y x = r) ∨
     ∃ p : Fin 6 → ℙ F (Fin 2 → F), Injective p ∧ weightThreeGenericRelation p = r}
 
-theorem mem_weightThreeRelations_iff {r : RawPolylogSymbols F} :
-    r ∈ weightThreeRelations F ↔ (∃ x y : Fˣ, double x y - double y x = r) ∨
+theorem mem_weightThreeGeneratingRelations_iff {r : RawPolylogSymbols F} :
+    r ∈ weightThreeGeneratingRelations F ↔ (∃ x y : Fˣ, double x y - double y x = r) ∨
       ∃ p : Fin 6 → ℙ F (Fin 2 → F), Injective p ∧ weightThreeGenericRelation p = r :=
   Iff.rfl
 
-theorem double_sub_double_mem_weightThreeRelations (x y : Fˣ) :
-    double x y - double y x ∈ weightThreeRelations F :=
+theorem double_sub_double_mem_weightThreeGeneratingRelations (x y : Fˣ) :
+    double x y - double y x ∈ weightThreeGeneratingRelations F :=
   .inl ⟨x, y, rfl⟩
 
-theorem weightThreeGenericRelation_mem_weightThreeRelations {p : Fin 6 → ℙ F (Fin 2 → F)}
-    (hp : Injective p) : weightThreeGenericRelation p ∈ weightThreeRelations F :=
+theorem weightThreeGenericRelation_mem_weightThreeGeneratingRelations {p : Fin 6 → ℙ F (Fin 2 → F)}
+    (hp : Injective p) : weightThreeGenericRelation p ∈ weightThreeGeneratingRelations F :=
   .inr ⟨p, hp, rfl⟩
 
 /-- Field embeddings carry the generating relations of `L₃` to relations: they carry symmetry
 relations to symmetry relations and `Q₃` of distinct points to `Q₃` of their images. This is the
 hypothesis of `TauCeti.PolylogPresentation.map`. -/
-theorem map_mem_specializedRelations_of_mem_weightThreeRelations (f : F →+* K)
-    {r : RawPolylogSymbols F} (hr : r ∈ weightThreeRelations F) :
-    map (f : F →* K) r ∈ specializedRelations .three weightThreeRelations K := by
+theorem map_mem_specializedRelations_of_mem_weightThreeGeneratingRelations (f : F →+* K)
+    {r : RawPolylogSymbols F} (hr : r ∈ weightThreeGeneratingRelations F) :
+    map (f : F →* K) r ∈ specializedRelations .three weightThreeGeneratingRelations K := by
   refine subset_specializedRelations ?_
   obtain ⟨x, y, rfl⟩ | ⟨p, hp, rfl⟩ := hr
-  · simpa using double_sub_double_mem_weightThreeRelations (Units.map f.toMonoidHom x)
+  · simpa using double_sub_double_mem_weightThreeGeneratingRelations (Units.map f.toMonoidHom x)
       (Units.map f.toMonoidHom y)
   · rw [map_weightThreeGenericRelation f p]
-    exact weightThreeGenericRelation_mem_weightThreeRelations
+    exact weightThreeGenericRelation_mem_weightThreeGeneratingRelations
       (f.mapProjective_injective.comp hp)
 
 /-- **Field embeddings preserve the weight-three relations**, specializations included. -/
-theorem map_mem_specializedRelations_weightThreeRelations (f : F →+* K)
-    {r : RawPolylogSymbols F} (hr : r ∈ specializedRelations .three weightThreeRelations F) :
-    map (f : F →* K) r ∈ specializedRelations .three weightThreeRelations K :=
-  specializedRelations_le_comap_map map_mem_specializedRelations_of_mem_weightThreeRelations f hr
+theorem map_mem_specializedRelations_weightThreeGeneratingRelations (f : F →+* K)
+    {r : RawPolylogSymbols F}
+    (hr : r ∈ specializedRelations .three weightThreeGeneratingRelations F) :
+    map (f : F →* K) r ∈ specializedRelations .three weightThreeGeneratingRelations K :=
+  specializedRelations_le_comap_map
+    map_mem_specializedRelations_of_mem_weightThreeGeneratingRelations f hr
 
 end RawPolylogSymbols
 
@@ -188,10 +190,11 @@ open RawPolylogSymbols PolylogPresentation
 module modulo the symmetry of double symbols, the relations `Q₃` of configurations of six distinct
 points of the projective line, and all their iterated specializations. It is the presented group
 `TauCeti.PolylogPresentation` of the generating relations
-`TauCeti.RawPolylogSymbols.weightThreeRelations` in weight three, whose API (classes `single`
-and `double`, descent `lift`, specialization, maps induced by field embeddings) applies to it. -/
+`TauCeti.RawPolylogSymbols.weightThreeGeneratingRelations` in weight three, whose API (classes
+`single` and `double`, descent `lift`, specialization, maps induced by field embeddings) applies to
+it. -/
 abbrev PolylogWeightThree (F : Type u) [Field F] : Type u :=
-  PolylogPresentation .three weightThreeRelations F
+  PolylogPresentation .three weightThreeGeneratingRelations F
 
 namespace PolylogWeightThree
 
@@ -202,15 +205,15 @@ theorem double_comm (x y : Fˣ) :
     (PolylogPresentation.double x y : PolylogWeightThree F) = PolylogPresentation.double y x := by
   rw [← sub_eq_zero, ← mk_double, ← mk_double, ← map_sub]
   exact mk_eq_zero_of_isSpecializedRelation
-    (.of (double_sub_double_mem_weightThreeRelations x y))
+    (.of (double_sub_double_mem_weightThreeGeneratingRelations x y))
 
 /-- The relation `Q₃` of six pairwise distinct points of the projective line vanishes in
 `L₃(F)`. -/
 @[simp]
 theorem mk_weightThreeGenericRelation {p : Fin 6 → ℙ F (Fin 2 → F)} (hp : Injective p) :
-    mk .three weightThreeRelations F (weightThreeGenericRelation p) = 0 :=
+    mk .three weightThreeGeneratingRelations F (weightThreeGenericRelation p) = 0 :=
   mk_eq_zero_of_isSpecializedRelation
-    (.of (weightThreeGenericRelation_mem_weightThreeRelations hp))
+    (.of (weightThreeGenericRelation_mem_weightThreeGeneratingRelations hp))
 
 end PolylogWeightThree
 
