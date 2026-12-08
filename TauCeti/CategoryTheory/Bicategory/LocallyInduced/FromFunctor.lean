@@ -92,11 +92,13 @@ def inducedBicategoryStrictPseudofunctor (F : C ⥤ B) :
 /-- The strict bundle retains the canonical locally induced pseudofunctor. -/
 @[simp]
 theorem inducedBicategoryStrictPseudofunctor_toPseudofunctor (F : C ⥤ B) :
-    F.inducedBicategoryStrictPseudofunctor.toPseudofunctor = F.toBicategoryInductionData.inclusion := (rfl)
+    F.inducedBicategoryStrictPseudofunctor.toPseudofunctor =
+      F.toBicategoryInductionData.inclusion := (rfl)
 
 /-- The strict induced functor is full on each hom-category. -/
 instance instFullInducedBicategoryStrictPseudofunctorMapFunctor (F : C ⥤ B)
-    (a b : F.toBicategoryInductionData.Obj) : (F.inducedBicategoryStrictPseudofunctor.mapFunctor a b).Full := by
+    (a b : F.toBicategoryInductionData.Obj) :
+    (F.inducedBicategoryStrictPseudofunctor.mapFunctor a b).Full := by
   rw [inducedBicategoryStrictPseudofunctor_toPseudofunctor]
   infer_instance
 
