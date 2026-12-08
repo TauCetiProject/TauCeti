@@ -1018,14 +1018,6 @@ section CorrectedFamily
 variable {m : ℕ} [Fact (finrank ℝ V = 4)] {σ : ℂ → Fin m → ℂ}
   {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 
-omit [Fact (finrank ℝ V = 4)] in
-/-- The moving normalized vortices are differentiable over every base point where `σ` is. -/
-private theorem differentiableAt_normalizedVortex_comp {p : ℂ × ℂ}
-    (hσ : DifferentiableAt ℝ σ p.1) :
-    DifferentiableAt ℝ (fun q : ℂ × ℂ ↦ Vortex.normalizedVortex (σ q.1) q.2) p :=
-  (Vortex.contDiff_normalizedVortex_uncurry.differentiable (by simp)).differentiableAt.comp p
-    ((hσ.comp p differentiableAt_fst).prodMk differentiableAt_snd)
-
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
@@ -1070,7 +1062,7 @@ theorem flatDirac_familyNormalModel_normalizedVortex_eq
           normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 3 *
             I)) • ρ (ι Q (e 2)) u₀ := by
   rw [flatDirac_familyNormalModel_eq_add_of_sectionValue_eq_zero hQ h₀ h₂ hu₀
-    (differentiableAt_normalizedVortex_comp hσ) hΗ
+    (Vortex.differentiableAt_normalizedVortex_comp hσ) hΗ
     (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [gaugeFixedAdjoint_add_pairedBaseCoupling_of_eventuallyEq_gaugeVelocityCorrection hm hσ hΗσ,
@@ -1111,7 +1103,7 @@ theorem inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_ze
       normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 1 := by
   rw [inner_sub_left,
     inner_flatCurvature_familyNormalModel_zero_one_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀
-      hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
+      hu₀₁ (Vortex.differentiableAt_normalizedVortex_comp hσ) hΗ
     (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [flatCurvature_normalModel_normalizedVortex hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁]
@@ -1139,7 +1131,7 @@ theorem inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_ze
             ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y) 0 := by
   rw [inner_sub_left,
     inner_flatCurvature_familyNormalModel_zero_two_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀
-      hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
+      hu₀₁ (Vortex.differentiableAt_normalizedVortex_comp hσ) hΗ
     (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [flatCurvature_normalModel_normalizedVortex hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁,
@@ -1168,7 +1160,7 @@ theorem inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_ze
             ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y) 1 := by
   rw [inner_sub_left,
     inner_flatCurvature_familyNormalModel_zero_three_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀
-      hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
+      hu₀₁ (Vortex.differentiableAt_normalizedVortex_comp hσ) hΗ
     (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)]
   dsimp only
   rw [flatCurvature_normalModel_normalizedVortex hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁,
@@ -1206,7 +1198,7 @@ theorem flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocity
         normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 2 = 0 ∧
         normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y)) 3 = 0 := by
   rw [flatDirac_eq_zero_and_flatCurvature_eq_iff_of_sectionValue_eq_zero hQ hkl he h₀ h₂ hρ hu₀ hW
-    hu₀₁ (differentiableAt_normalizedVortex_comp hσ) hΗ
+    hu₀₁ (Vortex.differentiableAt_normalizedVortex_comp hσ) hΗ
     (sectionValue_slice_of_eventuallyEq_gaugeVelocityCorrection hm hΗσ)
     (Vortex.equation_normalizedVortex hm (σ (baseCoord e y)) _)]
   dsimp only
