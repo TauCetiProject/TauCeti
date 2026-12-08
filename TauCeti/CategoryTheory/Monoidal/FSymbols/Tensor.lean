@@ -92,9 +92,11 @@ def tensorHom {X₁ Y₁ X₂ Y₂ : Model P} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ 
     f a ⊗ₖ (g b ⊗ₖ (1 : Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R))
 
 /-- The basis of `(X ⊗ Y) ⊗ Z` in grade `d`, regrouped by the grades `a, b, c` of the three
-factors: a basis vector of each factor and a row index `(e, i, j)` of `F^{abc}_d`. -/
+factors: a basis vector of each factor and a row index `(e, i, j)` of `F^{abc}_d`. The domain is
+the `Σ`-type that `(tensorObj (tensorObj X Y) Z).basis d` unfolds to, spelled out so that `simp`
+lemmas about this bijection apply to basis vectors of `(X ⊗ Y) ⊗ Z`. -/
 def leftEquiv (X Y Z : Model P) (d : ι) :
-    (tensorObj (tensorObj X Y) Z).basis d ≃
+    (Σ e c, (Σ a b, X.basis a × Y.basis b × Fin (N.N a b e)) × Z.basis c × Fin (N.N e c d)) ≃
       Σ t : ι × ι × ι, (X.basis t.1 × Y.basis t.2.1 × Z.basis t.2.2) × N.Left t.1 t.2.1 t.2.2 d
       where
   toFun := fun ⟨e, c, ⟨a, b, x, y, i⟩, z, j⟩ ↦ ⟨(a, b, c), (x, y, z), ⟨e, i, j⟩⟩
@@ -103,39 +105,16 @@ def leftEquiv (X Y Z : Model P) (d : ι) :
   right_inv := fun ⟨(_, _, _), (_, _, _), ⟨_, _, _⟩⟩ ↦ rfl
 
 /-- The basis of `X ⊗ (Y ⊗ Z)` in grade `d`, regrouped by the grades `a, b, c` of the three
-factors: a basis vector of each factor and a column index `(f, k, l)` of `F^{abc}_d`. -/
+factors: a basis vector of each factor and a column index `(f, k, l)` of `F^{abc}_d`. As for
+`TauCeti.FSymbols.Model.leftEquiv`, the domain is spelled out as a `Σ`-type. -/
 def rightEquiv (X Y Z : Model P) (d : ι) :
-    (tensorObj X (tensorObj Y Z)).basis d ≃
+    (Σ a f, X.basis a × (Σ b c, Y.basis b × Z.basis c × Fin (N.N b c f)) × Fin (N.N a f d)) ≃
       Σ t : ι × ι × ι, (X.basis t.1 × Y.basis t.2.1 × Z.basis t.2.2) × N.Right t.1 t.2.1 t.2.2 d
       where
   toFun := fun ⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩ ↦ ⟨(a, b, c), (x, y, z), ⟨f, k, l⟩⟩
   invFun := fun ⟨(a, b, c), (x, y, z), ⟨f, k, l⟩⟩ ↦ ⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩
   left_inv := fun ⟨_, _, _, ⟨_, _, _, _, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨(_, _, _), (_, _, _), ⟨_, _, _⟩⟩ ↦ rfl
-
-@[simp]
-theorem leftEquiv_apply (X Y Z : Model P) {a b c d e : ι} (x : X.basis a) (y : Y.basis b)
-    (z : Z.basis c) (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) :
-    leftEquiv X Y Z d ⟨e, c, ⟨a, b, x, y, i⟩, z, j⟩ = ⟨(a, b, c), (x, y, z), ⟨e, i, j⟩⟩ :=
-  (rfl)
-
-@[simp]
-theorem rightEquiv_apply (X Y Z : Model P) {a b c d f : ι} (x : X.basis a) (y : Y.basis b)
-    (z : Z.basis c) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
-    rightEquiv X Y Z d ⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩ = ⟨(a, b, c), (x, y, z), ⟨f, k, l⟩⟩ :=
-  (rfl)
-
-@[simp]
-theorem leftEquiv_symm_apply (X Y Z : Model P) {a b c d e : ι} (x : X.basis a) (y : Y.basis b)
-    (z : Z.basis c) (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) :
-    (leftEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), ⟨e, i, j⟩⟩ = ⟨e, c, ⟨a, b, x, y, i⟩, z, j⟩ :=
-  (rfl)
-
-@[simp]
-theorem rightEquiv_symm_apply (X Y Z : Model P) {a b c d f : ι} (x : X.basis a) (y : Y.basis b)
-    (z : Z.basis c) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
-    (rightEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), ⟨f, k, l⟩⟩ = ⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩ :=
-  (rfl)
 
 /-- The associator of the model. In grade `d`, after regrouping the bases by
 `TauCeti.FSymbols.Model.leftEquiv` and `TauCeti.FSymbols.Model.rightEquiv`, it is block diagonal
@@ -171,9 +150,11 @@ private theorem eq_of_tensorObj_simple_unit_right {X : Model P} {c : ι}
 
 /-- The basis of `𝟙 ⊗ X` in grade `c` is that of `X`: its basis vectors are the triples of the basis
 vector of the unit object, a basis vector of `X` in grade `c` and the only fusion channel
-`u ⊗ c → c`. -/
+`u ⊗ c → c`. The domain is the `Σ`-type that `(tensorObj (simple P N.unit) X).basis c` unfolds to,
+spelled out so that `simp` lemmas about this bijection apply to basis vectors of `𝟙_ (Model P) ⊗ X`.
+-/
 def leftUnitorEquiv (X : Model P) (c : ι) :
-    (tensorObj (simple P N.unit) X).basis c ≃ X.basis c where
+    (Σ a b, (simple P N.unit).basis a × X.basis b × Fin (N.N a b c)) ≃ X.basis c where
   toFun p := cast (congrArg X.basis (eq_of_tensorObj_simple_unit_left p)) p.2.2.2.1
   invFun x := ⟨N.unit, c, default, x, N.unitLeft c⟩
   left_inv := by
@@ -186,9 +167,10 @@ def leftUnitorEquiv (X : Model P) (c : ι) :
 
 /-- The basis of `X ⊗ 𝟙` in grade `c` is that of `X`: its basis vectors are the triples of a basis
 vector of `X` in grade `c`, the basis vector of the unit object and the only fusion channel
-`c ⊗ u → c`. -/
+`c ⊗ u → c`. As for `TauCeti.FSymbols.Model.leftUnitorEquiv`, the domain is spelled out as a
+`Σ`-type. -/
 def rightUnitorEquiv (X : Model P) (c : ι) :
-    (tensorObj X (simple P N.unit)).basis c ≃ X.basis c where
+    (Σ a b, X.basis a × (simple P N.unit).basis b × Fin (N.N a b c)) ≃ X.basis c where
   toFun p := cast (congrArg X.basis (eq_of_tensorObj_simple_unit_right p)) p.2.2.1
   invFun x := ⟨c, N.unit, x, default, N.unitRight c⟩
   left_inv := by
@@ -198,27 +180,6 @@ def rightUnitorEquiv (X : Model P) (c : ι) :
     rw [Subsingleton.elim s default, Subsingleton.elim i (N.unitRight a)]
     rfl
   right_inv _ := rfl
-
-@[simp]
-theorem leftUnitorEquiv_apply (X : Model P) {c : ι} (s : (simple P N.unit).basis N.unit)
-    (x : X.basis c) (i : Fin (N.N N.unit c c)) : leftUnitorEquiv X c ⟨N.unit, c, s, x, i⟩ = x :=
-  (rfl)
-
-@[simp]
-theorem rightUnitorEquiv_apply (X : Model P) {c : ι} (x : X.basis c)
-    (s : (simple P N.unit).basis N.unit) (i : Fin (N.N c N.unit c)) :
-    rightUnitorEquiv X c ⟨c, N.unit, x, s, i⟩ = x :=
-  (rfl)
-
-@[simp]
-theorem leftUnitorEquiv_symm_apply (X : Model P) (c : ι) (x : X.basis c) :
-    (leftUnitorEquiv X c).symm x = ⟨N.unit, c, default, x, N.unitLeft c⟩ :=
-  (rfl)
-
-@[simp]
-theorem rightUnitorEquiv_symm_apply (X : Model P) (c : ι) (x : X.basis c) :
-    (rightUnitorEquiv X c).symm x = ⟨c, N.unit, x, default, N.unitRight c⟩ :=
-  (rfl)
 
 /-- The tensor product, unit object, associator and unitors of the model. The unit object is the
 simple object of the unit index, the unitors are the bijections of bases
@@ -235,6 +196,62 @@ instance : MonoidalCategoryStruct (Model P) where
   rightUnitor X := isoOfEquiv (rightUnitorEquiv X)
 
 variable {X₁ Y₁ Z₁ X₂ Y₂ Z₂ X₃ Y₃ : Model P}
+
+/-! The bijections of bases evaluated on basis vectors, stated at the types `((X ⊗ Y) ⊗ Z).basis d`,
+`(X ⊗ (Y ⊗ Z)).basis d`, `(𝟙_ (Model P) ⊗ X).basis c` and `(X ⊗ 𝟙_ (Model P)).basis c`, so that
+`simp` uses them on basis vectors of tensor products. -/
+
+@[simp]
+theorem leftEquiv_apply (X Y Z : Model P) {a b c d e : ι} (x : X.basis a) (y : Y.basis b)
+    (z : Z.basis c) (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) :
+    leftEquiv X Y Z d (⟨e, c, ⟨a, b, x, y, i⟩, z, j⟩ : ((X ⊗ Y) ⊗ Z).basis d) =
+      ⟨(a, b, c), (x, y, z), ⟨e, i, j⟩⟩ :=
+  (rfl)
+
+@[simp]
+theorem rightEquiv_apply (X Y Z : Model P) {a b c d f : ι} (x : X.basis a) (y : Y.basis b)
+    (z : Z.basis c) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
+    rightEquiv X Y Z d (⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩ : (X ⊗ (Y ⊗ Z)).basis d) =
+      ⟨(a, b, c), (x, y, z), ⟨f, k, l⟩⟩ :=
+  (rfl)
+
+@[simp]
+theorem leftEquiv_symm_apply (X Y Z : Model P) {a b c d e : ι} (x : X.basis a) (y : Y.basis b)
+    (z : Z.basis c) (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) :
+    (leftEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), ⟨e, i, j⟩⟩ =
+      (⟨e, c, ⟨a, b, x, y, i⟩, z, j⟩ : ((X ⊗ Y) ⊗ Z).basis d) :=
+  (rfl)
+
+@[simp]
+theorem rightEquiv_symm_apply (X Y Z : Model P) {a b c d f : ι} (x : X.basis a) (y : Y.basis b)
+    (z : Z.basis c) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
+    (rightEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), ⟨f, k, l⟩⟩ =
+      (⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩ : (X ⊗ (Y ⊗ Z)).basis d) :=
+  (rfl)
+
+@[simp]
+theorem leftUnitorEquiv_apply (X : Model P) {c : ι} (s : (𝟙_ (Model P)).basis N.unit)
+    (x : X.basis c) (i : Fin (N.N N.unit c c)) :
+    leftUnitorEquiv X c (⟨N.unit, c, s, x, i⟩ : (𝟙_ (Model P) ⊗ X).basis c) = x :=
+  (rfl)
+
+@[simp]
+theorem rightUnitorEquiv_apply (X : Model P) {c : ι} (x : X.basis c)
+    (s : (𝟙_ (Model P)).basis N.unit) (i : Fin (N.N c N.unit c)) :
+    rightUnitorEquiv X c (⟨c, N.unit, x, s, i⟩ : (X ⊗ 𝟙_ (Model P)).basis c) = x :=
+  (rfl)
+
+@[simp]
+theorem leftUnitorEquiv_symm_apply (X : Model P) (c : ι) (x : X.basis c) :
+    (leftUnitorEquiv X c).symm x = (⟨N.unit, c, (default : (simple P N.unit).basis N.unit), x,
+      N.unitLeft c⟩ : (𝟙_ (Model P) ⊗ X).basis c) :=
+  (rfl)
+
+@[simp]
+theorem rightUnitorEquiv_symm_apply (X : Model P) (c : ι) (x : X.basis c) :
+    (rightUnitorEquiv X c).symm x = (⟨c, N.unit, x, (default : (simple P N.unit).basis N.unit),
+      N.unitRight c⟩ : (X ⊗ 𝟙_ (Model P)).basis c) :=
+  (rfl)
 
 @[simp]
 theorem tensorHom_apply (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (c : ι) :
@@ -294,22 +311,22 @@ theorem rightUnitor_eq (X : Model P) : ρ_ X = isoOfEquiv (rightUnitorEquiv X) :
 @[simp]
 theorem leftUnitor_hom_apply (X : Model P) (c : ι) :
     (λ_ X).hom c = (leftUnitorEquiv X c).toPEquiv.toMatrix :=
-  isoOfEquiv_hom_apply (leftUnitorEquiv X) c
+  isoOfEquiv_hom_apply (X := 𝟙_ (Model P) ⊗ X) (leftUnitorEquiv X) c
 
 @[simp]
 theorem leftUnitor_inv_apply (X : Model P) (c : ι) :
     (λ_ X).inv c = (leftUnitorEquiv X c).symm.toPEquiv.toMatrix :=
-  isoOfEquiv_inv_apply (leftUnitorEquiv X) c
+  isoOfEquiv_inv_apply (X := 𝟙_ (Model P) ⊗ X) (leftUnitorEquiv X) c
 
 @[simp]
 theorem rightUnitor_hom_apply (X : Model P) (c : ι) :
     (ρ_ X).hom c = (rightUnitorEquiv X c).toPEquiv.toMatrix :=
-  isoOfEquiv_hom_apply (rightUnitorEquiv X) c
+  isoOfEquiv_hom_apply (X := X ⊗ 𝟙_ (Model P)) (rightUnitorEquiv X) c
 
 @[simp]
 theorem rightUnitor_inv_apply (X : Model P) (c : ι) :
     (ρ_ X).inv c = (rightUnitorEquiv X c).symm.toPEquiv.toMatrix :=
-  isoOfEquiv_inv_apply (rightUnitorEquiv X) c
+  isoOfEquiv_inv_apply (X := X ⊗ 𝟙_ (Model P)) (rightUnitorEquiv X) c
 
 @[simp]
 theorem associator_hom_apply (X Y Z : Model P) (d : ι) :
@@ -389,10 +406,11 @@ theorem leftUnitor_naturality (f : X₁ ⟶ Y₁) :
   ext c p y
   obtain ⟨x, rfl⟩ := (leftUnitorEquiv X₁ c).symm.surjective p
   simp only [comp_apply, leftUnitor_hom_apply, PEquiv.toMatrix_toPEquiv_mul,
-    PEquiv.mul_toMatrix_toPEquiv, submatrix_apply, id, Equiv.apply_symm_apply]
-  -- The two basis vectors are typed with the `Σ`-type of `tensorObj` and with `𝟙_ (Model P) ⊗ _`
-  -- respectively, which `simp` does not match against `leftUnitorEquiv_symm_apply`.
-  rw [leftUnitorEquiv_symm_apply, leftUnitorEquiv_symm_apply]
+    PEquiv.mul_toMatrix_toPEquiv, submatrix_apply, id, leftUnitorEquiv_symm_apply]
+  -- `PEquiv.mul_toMatrix_toPEquiv` types the bijection of the column index at
+  -- `(𝟙_ (Model P) ⊗ Y₁).basis c ≃ Y₁.basis c` rather than at its own type, which `simp` does not
+  -- match against `leftUnitorEquiv_symm_apply`.
+  rw [leftUnitorEquiv_symm_apply]
   simp [tensorHom_apply, kroneckerMap_apply]
 
 /-- The right unitor is natural. -/
@@ -401,10 +419,11 @@ theorem rightUnitor_naturality (f : X₁ ⟶ Y₁) :
   ext c p y
   obtain ⟨x, rfl⟩ := (rightUnitorEquiv X₁ c).symm.surjective p
   simp only [comp_apply, rightUnitor_hom_apply, PEquiv.toMatrix_toPEquiv_mul,
-    PEquiv.mul_toMatrix_toPEquiv, submatrix_apply, id, Equiv.apply_symm_apply]
-  -- The two basis vectors are typed with the `Σ`-type of `tensorObj` and with `𝟙_ (Model P) ⊗ _`
-  -- respectively, which `simp` does not match against `rightUnitorEquiv_symm_apply`.
-  rw [rightUnitorEquiv_symm_apply, rightUnitorEquiv_symm_apply]
+    PEquiv.mul_toMatrix_toPEquiv, submatrix_apply, id, rightUnitorEquiv_symm_apply]
+  -- `PEquiv.mul_toMatrix_toPEquiv` types the bijection of the column index at
+  -- `(Y₁ ⊗ 𝟙_ (Model P)).basis c ≃ Y₁.basis c` rather than at its own type, which `simp` does not
+  -- match against `rightUnitorEquiv_symm_apply`.
+  rw [rightUnitorEquiv_symm_apply]
   simp [tensorHom_apply, kroneckerMap_apply]
 
 /-- Bijections of the bases of two objects in each grade give a bijection of the bases of their
@@ -458,14 +477,15 @@ private theorem associator_hom_tensorUnit (X Y : Model P) :
     Subsingleton.elim (α := (simple P N.unit).basis N.unit) s' default,
     Subsingleton.elim i (N.unitRight a), Subsingleton.elim k (N.unitLeft c')]
   simp only [associator_hom_apply, submatrix_apply, isoOfEquiv_hom_apply,
-    PEquiv.toMatrix_toPEquiv_apply, Equiv.trans_apply, Pi.single_apply]
-  -- These lemmas are stated for `tensorObj` and `simple P N.unit`, while the basis vectors here
-  -- lie in `X ⊗ 𝟙_ (Model P)` and `𝟙_ (Model P) ⊗ Y`, which `simp` does not identify with them.
-  rw [leftEquiv_apply, rightEquiv_apply, tensorEquiv_apply, rightUnitorEquiv_apply,
-    tensorEquiv_symm_apply, leftUnitorEquiv_symm_apply]
+    PEquiv.toMatrix_toPEquiv_apply, Equiv.trans_apply, Pi.single_apply, leftEquiv_apply,
+    rightEquiv_apply]
+  -- `simp` does not match the `tensorEquiv` terms here against their evaluation lemmas, and
+  -- `tensorEquiv` types the unitor bijections at `(X ⊗ 𝟙_ (Model P)).basis a ≃ X.basis a` and
+  -- `(𝟙_ (Model P) ⊗ Y).basis c' ≃ Y.basis c'` rather than at their own types, which `simp` does
+  -- not match against `rightUnitorEquiv_apply` and `leftUnitorEquiv_symm_apply` either.
+  rw [tensorEquiv_apply, rightUnitorEquiv_apply, tensorEquiv_symm_apply, leftUnitorEquiv_symm_apply]
   obtain rfl | ha := eq_or_ne a a' <;> obtain rfl | hc := eq_or_ne c c' <;>
-    simp [blockDiagonal'_apply_ne, kroneckerMap_apply, Matrix.one_apply, P.Finv_triangle,
-      tensorObj_mk_eq_mk_iff (Y := 𝟙_ (Model P) ⊗ Y), *] <;>
+    simp [blockDiagonal'_apply_ne, kroneckerMap_apply, Matrix.one_apply, P.Finv_triangle, *] <;>
     grind
 
 /-- The triangle equation of the model, from the triangle equation of the F-matrices. -/
