@@ -46,11 +46,12 @@ quantities attached to a single cell in finite element analysis:
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
   open set. For a cell of positive dimension spanning the space it is the open simplex
   (`Affine.Simplex.coe_cellOpen_eq_interior`). It is bounded and, in a real normed space, convex
-  (`Affine.Simplex.isBounded_cellOpen`, `Affine.Simplex.convex_cellOpen`); in a real inner product
-  space it then contains the inscribed ball (`Affine.Simplex.ball_subset_cellOpen`), so it is
-  star-shaped with respect to every point of that ball, has the closed cell as closure and has
-  diameter `h_K` (`Affine.Simplex.closure_cellOpen`, `Affine.Simplex.diam_cellOpen`). These are the
-  hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell.
+  (`Affine.Simplex.isBounded_cellOpen`, `Affine.Simplex.convex_cellOpen`); for a cell of positive
+  dimension spanning a real inner product space it then contains the inscribed ball
+  (`Affine.Simplex.ball_subset_cellOpen`), so it is star-shaped with respect to every point of
+  that ball, has the closed cell as closure and has diameter `h_K`
+  (`Affine.Simplex.closure_cellOpen`, `Affine.Simplex.diam_cellOpen`). These are the hypotheses
+  under which Sobolev estimates on star-shaped domains apply to the open cell.
 
 A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
 (`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
