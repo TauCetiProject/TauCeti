@@ -52,7 +52,7 @@ namespace TauCeti
 
 variable {κ ι : Type*}
 
-section Binomial
+section Reachability
 
 /-- The relation "joined by steps of `M`" on exponents, as an additive congruence: adding the
 same exponent to both ends of a path of steps of `M` gives a path of steps of `M`. -/
@@ -111,7 +111,7 @@ theorem monomial_sub_monomial_mem_span_moveBinomial_iff [Nontrivial R] {M : Set 
   ⟨reflTransGen_of_monomial_sub_monomial_mem_span,
     monomial_sub_monomial_mem_span_moveBinomial_of_reflTransGen⟩
 
-end Binomial
+end Reachability
 
 section Toric
 
