@@ -14,7 +14,8 @@ public import Mathlib.LinearAlgebra.Lagrange
 `TauCeti.chebyshevInterp` uses Mathlib’s `Lagrange.basis` at the extrema nodes
 `Polynomial.Chebyshev.node`. It accepts data in any real module. For real data,
 `TauCeti.chebyshevInterp_eq_eval_interpolate` identifies it with Mathlib’s
-`Lagrange.interpolate`; polynomial reproduction uses `Lagrange.eq_interpolate`.
+`Lagrange.interpolate`. Interpolation reproduces every real polynomial of degree at most
+`n`; see also Mathlib’s `Lagrange.eq_interpolate`.
 
 For positive degree `n`, `TauCeti.chebyshevAlias n k` lies in `[0, n]`, and
 `TauCeti.eval_T_node_eq_eval_T_chebyshevAlias_node` states that `T_k` and the aliased
@@ -111,15 +112,10 @@ theorem chebyshevInterp_eq_eval_of_degree_le {f : ℝ → ℝ} {p : ℝ[X]} (n :
       (fun j hj ↦ h j (by simpa using hj))]
 
 /-- Chebyshev interpolation of degree `n` reproduces every real polynomial of degree at most
-`n`, by Mathlib’s `Lagrange.eq_interpolate`. -/
+`n`. -/
 theorem chebyshevInterp_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree ≤ n) :
-    chebyshevInterp (fun x ↦ p.eval x) n = fun x ↦ p.eval x := by
-  have hdeg : p.degree < (Finset.range (n + 1)).card := by
-    simp only [Finset.card_range]
-    exact hp.trans_lt (by exact_mod_cast Nat.lt_succ_self n)
-  funext x
-  rw [chebyshevInterp_eq_eval_interpolate,
-    ← Lagrange.eq_interpolate (Chebyshev.strictAntiOn_node n).injOn hdeg]
+    chebyshevInterp (fun x ↦ p.eval x) n = fun x ↦ p.eval x :=
+  chebyshevInterp_eq_eval_of_degree_le n hp fun _ _ ↦ rfl
 
 /-- The aliased index `m = |(k + n − 1) mod 2n − (n − 1)|` (Trefethen (4.4)): on the `n + 1`
 Chebyshev points, `T_k` agrees with `T_m`. For `n = 0` it is `k`. -/

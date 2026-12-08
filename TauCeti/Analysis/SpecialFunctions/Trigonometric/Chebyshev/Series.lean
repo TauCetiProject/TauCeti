@@ -45,8 +45,7 @@ The integration-free interpolation and aliasing API lives in
 
 ## References
 
-* L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, (3.12) and
-  Theorem 4.1 with (4.4).
+* L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, (3.12).
 -/
 
 public section
@@ -87,8 +86,8 @@ theorem chebyshevCoeff_of_ne_zero (f : ℝ → E) {k : ℕ} (hk : k ≠ 0) :
 
 /-- **The weighted form of the coefficients.** For real `f`, the Chebyshev coefficient is the
 integral of `f T_k` against Mathlib's Chebyshev measure `dx/√(1 - x²)` on `(-1, 1]`, times
-`c_k/π`. This uses Mathlib’s `Polynomial.Chebyshev.integral_measureT_eq_integral_cos`
-and `Polynomial.Chebyshev.T_real_cos`. -/
+`c_k/π`. See also `Polynomial.Chebyshev.integral_measureT_eq_integral_cos` and
+`Polynomial.Chebyshev.T_real_cos`. -/
 theorem chebyshevCoeff_eq_integral_measureT (f : ℝ → ℝ) (k : ℕ) :
     chebyshevCoeff f k =
       (if k = 0 then 1 else 2) / π * ∫ x, f x * (Chebyshev.T ℝ k).eval x ∂Chebyshev.measureT := by
@@ -105,8 +104,7 @@ theorem chebyshevCoeff_congr {f g : ℝ → E} (h : Set.EqOn f g (Set.Icc (-1) 1
   exact intervalIntegral.integral_congr fun θ _ ↦
     congrArg (Real.cos (k * θ) • ·) (h ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩)
 
-/-- The coefficient of `T_m` at mode `k` is the Kronecker delta, by Mathlib’s
-Chebyshev orthogonality relations. -/
+/-- The coefficient of `T_m` at mode `k` is the Kronecker delta. -/
 @[simp]
 theorem chebyshevCoeff_T (m k : ℕ) :
     chebyshevCoeff (fun x ↦ (Chebyshev.T ℝ m).eval x) k = if k = m then 1 else 0 := by
@@ -143,6 +141,12 @@ theorem chebyshevCoeff_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
     [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (k : ℕ) :
     chebyshevCoeff (c • f) k = c • chebyshevCoeff f k := by
   simp only [chebyshevCoeff_def, Pi.smul_apply, smul_comm _ c, intervalIntegral.integral_smul]
+
+/-- Chebyshev coefficients preserve negation without integrability assumptions. -/
+@[simp]
+theorem chebyshevCoeff_neg (f : ℝ → E) (k : ℕ) :
+    chebyshevCoeff (-f) k = -chebyshevCoeff f k := by
+  simp only [chebyshevCoeff_def, Pi.neg_apply, smul_neg, intervalIntegral.integral_neg]
 
 /-- The Chebyshev projection of degree `n`, the truncated Chebyshev series
 `f_n = ∑_{k ≤ n} a_k T_k`, with coefficients as defined by `chebyshevCoeff`.
@@ -199,6 +203,30 @@ theorem chebyshevProj_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜
   funext x
   simp [chebyshevProj_def, chebyshevCoeff_smul, Finset.smul_sum, smul_comm _ c]
 
+/-- Chebyshev projection preserves negation without integrability assumptions. -/
+@[simp]
+theorem chebyshevProj_neg (f : ℝ → E) (n : ℕ) :
+    chebyshevProj (-f) n = -chebyshevProj f n := by
+  funext x
+  simp [chebyshevProj_def, chebyshevCoeff_neg, Finset.sum_neg_distrib]
+
+/-- Every Chebyshev projection is continuous, regardless of integrability of the input. -/
+@[fun_prop]
+theorem continuous_chebyshevProj (f : ℝ → E) (n : ℕ) : Continuous (chebyshevProj f n) := by
+  unfold chebyshevProj
+  fun_prop
+
+/-- Real Chebyshev projection is represented by a polynomial of degree at most `n`. -/
+theorem exists_polynomial_chebyshevProj (f : ℝ → ℝ) (n : ℕ) :
+    ∃ p : ℝ[X], p.degree ≤ n ∧ chebyshevProj f n = fun x ↦ p.eval x := by
+  refine ⟨∑ k ∈ Finset.range (n + 1), chebyshevCoeff f k • Chebyshev.T ℝ k, ?_, ?_⟩
+  · refine (Polynomial.degree_sum_le _ _).trans (Finset.sup_le fun k hk ↦ ?_)
+    refine (Polynomial.degree_smul_le _ _).trans ?_
+    rw [Chebyshev.degree_T, Int.natAbs_natCast]
+    exact_mod_cast Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+  · funext x
+    simp [chebyshevProj_def, eval_finsetSum, mul_comm]
+
 /-- Chebyshev projection depends only on the function on `[-1, 1]`. -/
 theorem chebyshevProj_congr {f g : ℝ → E} (h : Set.EqOn f g (Set.Icc (-1) 1)) (n : ℕ) :
     chebyshevProj f n = chebyshevProj g n := by
@@ -213,19 +241,15 @@ theorem chebyshevProj_T {m n : ℕ} (hm : m ≤ n) :
   funext x
   simp [chebyshevProj_def, chebyshevCoeff_T, Finset.mem_range.mpr (Nat.lt_succ_of_le hm)]
 
-/-- Chebyshev projection reproduces every real polynomial of degree at most `n`.
-The proof uses the bounded-degree span of Mathlib’s `Polynomial.Chebyshev.chebyshevTSequence`.
--/
+/-- Chebyshev projection reproduces every real polynomial of degree at most `n`. -/
 theorem chebyshevProj_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree ≤ n) :
     chebyshevProj (fun x ↦ p.eval x) n = fun x ↦ p.eval x := by
   have hmem : p ∈ Submodule.span ℝ (Chebyshev.chebyshevTSequence ℝ '' Set.Iic n) := by
-    rw [Polynomial.Sequence.span_degreeLE _ (fun i _ ↦ by
-      change IsUnit (Chebyshev.T ℝ (i : ℤ)).leadingCoeff
-      rw [Chebyshev.leadingCoeff_T]
-      exact (isUnit_iff_ne_zero.mpr (by norm_num : (2 : ℝ) ≠ 0)).pow _)]
+    rw [Polynomial.Sequence.span_degreeLE _ (by simp)]
     exact Polynomial.mem_degreeLE.mpr hp
   refine Submodule.span_induction ?_ ?_ ?_ ?_ hmem
   · rintro q ⟨m, hm, rfl⟩
+    simp_rw [Chebyshev.chebyshevTSequence]
     exact chebyshevProj_T hm
   · funext x
     simp [chebyshevProj_def, chebyshevCoeff_def]
