@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 
 import Mathlib.GroupTheory.ArchimedeanDensely
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Microbial
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
@@ -41,8 +42,9 @@ point `z` of `Spa(A, A⁺)` the vertical generizations of `z` form a chain
 (`TauCeti.ValuationSpectrum.specializes_or_specializes_of_supp_eq`), and a nontrivial one of rank
 at most one is unique (`TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne`). So each fibre
 of `h` has at most one discrete and at most one d-analytic point, and at least one point over a
-Huber ring. A discrete point lies over `z` exactly when `z` is not analytic; over an analytic
-point, the rank-one vertical generization of Wedhorn's Remark 7.42 supplies a d-analytic point.
+Huber ring. A discrete point lies over `z` exactly when `z` is not analytic; over a microbial
+point, such as an analytic point (Wedhorn, Remark 7.42), a nontrivial vertical generization of rank
+at most one supplies a d-analytic point.
 Over a Tate ring no point is discrete, `h` is a bijection, and each analytic localization is the
 preimage of the open set `⋃ₙ {z : |b₁ⁿ| ≤ |ϖ b₂ⁿ| ≠ 0}` of `Spa(A, A⁺)` for a pseudouniformizer
 `ϖ`; hence `h` is a homeomorphism (Gleason, Proposition 2.13).
@@ -67,8 +69,8 @@ preimage of the open set `⋃ₙ {z : |b₁ⁿ| ≤ |ϖ b₂ⁿ| ≠ 0}` of `Spa
   most one d-analytic point.
 * `TauCeti.OlivineSpectrum.exists_isDiscrete_iff`: a discrete point lies over `z` exactly when `z`
   is not analytic.
-* `TauCeti.OlivineSpectrum.exists_not_isDiscrete_of_isAnalyticPoint`: over a Huber ring, a
-  d-analytic point lies over every analytic point.
+* `TauCeti.OlivineSpectrum.exists_not_isDiscrete_of_isMicrobial`: over a Huber ring, a
+  d-analytic point lies over every microbial point, in particular over every analytic point.
 * `TauCeti.OlivineSpectrum.isClosed_boundedLocus`: the bounded locus is closed, the complement of
   the analytic localizations `N(1 ≪ b)`.
 * `TauCeti.OlivineSpectrum.continuous_comap`: functoriality is continuous.
@@ -278,26 +280,23 @@ section Huber
 
 variable [IsTopologicalRing A] [IsHuberRing A]
 
-/-- **A d-analytic point lies over every analytic point** of the adic spectrum of a Huber ring.
-Its rank-one component is the coarsening of `z` by a convex subgroup with height-one quotient, which
-exists because continuous analytic points are microbial (Wedhorn, Remarks 7.40(5) and 7.42(2)). -/
-theorem exists_not_isDiscrete_of_isAnalyticPoint (z : spa Aplus) (hana : IsAnalyticPoint z.val) :
+/-- **A d-analytic point lies over every microbial point** of the adic spectrum of a Huber ring.
+Its rank-at-most-one component is a nontrivial vertical generization of `z` of rank at most one,
+which exists because `z` is microbial and lies in `Spa(A, A⁺)` because it is nontrivial. -/
+theorem exists_not_isDiscrete_of_isMicrobial (z : spa Aplus) (hz : z.val.valuation.IsMicrobial) :
     ∃ x : OlivineSpectrum Aplus, x.toSpa = z ∧ ¬ x.IsDiscrete := by
-  -- the rank-one component is the coarsening of `z` by `H`
-  obtain ⟨H, hH, -, hHarch, hsupp, hspec⟩ :=
-    hana.exists_coarsenByUnits ((mem_spa_iff Aplus z.val).mp z.property).1
-  -- the quotient by `H` is archimedean, so the coarsening has rank at most one
-  have := hHarch
-  -- it is d-analytic, since a discrete point lies over a non-analytic point
-  exact ⟨⟨z.val, _, z.property, ofValuation_coarsenByUnits_restrict_mem_spa z.property hH,
-    isRankLeOne_ofValuation _, hspec, hsupp⟩, rfl, fun hd ↦ hd.not_isAnalyticPoint hana⟩
+  obtain ⟨a, h, hsupp, hrank, htriv⟩ := isMicrobial_iff_exists_specializes.mp hz
+  exact ⟨⟨z.val, a, z.property, mem_spa_of_specializes_of_supp_eq z.property h hsupp htriv,
+    hrank, h, hsupp⟩, rfl, (isDiscrete_iff _).not.mpr htriv⟩
 
 /-- **The first projection is surjective** over a Huber ring: a non-analytic point carries the
-discrete point, an analytic one a d-analytic point. -/
+discrete point, an analytic one a d-analytic point, since continuous analytic points are microbial
+(Wedhorn, Remarks 7.40(5) and 7.42(2)). -/
 theorem toSpa_surjective : Function.Surjective (toSpa : OlivineSpectrum Aplus → spa Aplus) := by
   intro z
   by_cases hana : IsAnalyticPoint z.val
-  · obtain ⟨x, hx, -⟩ := exists_not_isDiscrete_of_isAnalyticPoint z hana
+  · obtain ⟨x, hx, -⟩ := exists_not_isDiscrete_of_isMicrobial z
+      (hana.isMicrobial ((mem_spa_iff Aplus z.val).mp z.property).1)
     exact ⟨x, hx⟩
   · exact ⟨discretePoint z hana, rfl⟩
 
