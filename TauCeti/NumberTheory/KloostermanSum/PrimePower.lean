@@ -32,17 +32,18 @@ with `t = p ^ (k - ⌊k / 2⌋)`, so that `t * t = 0`.
 
 ## Main results
 
-* `TauCeti.kloostermanSum_zmod_pow_eq_zero`: `S(m, n; p ^ k) = 0` for `k ≥ 2` when `m n` is not
-  a square modulo `p`, for every primitive additive character of `ZMod (p ^ k)`.
-* `TauCeti.kloostermanSum_zmod_primePow_even`: the even-exponent evaluation
+* `TauCeti.kloostermanSum_one_zmod_pow_eq_zero_of_not_isSquare`: `S(m, n; p ^ k) = 0` for
+  `k ≥ 2` when `m n` is not a square modulo `p`, for every primitive additive character of
+  `ZMod (p ^ k)`.
+* `TauCeti.kloostermanSum_one_zmod_prime_pow_two_mul`: the even-exponent evaluation
   `K(1, ψ; m, n) = p ^ h (ψ(2 ℓ) + ψ(-2 ℓ))` modulo `p ^ (2 h)`, for every primitive `ψ`.
-* `TauCeti.kloostermanSum_zmod_primePow_even_eq_re`: the same evaluation for
+* `TauCeti.kloostermanSum_one_zmod_prime_pow_two_mul_eq_re`: the same evaluation for
   `ψ = ZMod.stdAddChar`, in the form `2 p ^ h Re(ψ(2 ℓ))`.
 
 ## References
 
-* H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium Publications 53, 2004,
-  Chapter 12, §12.3.
+* H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium 53, Ch. 12 §12.3,
+  evaluation (12.39).
 -/
 
 public section
@@ -80,9 +81,9 @@ private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp 
     rw [← Nat.cast_two, ZMod.isUnit_iff_coprime]
     exact Nat.Coprime.pow_right _ ((Nat.coprime_primes Nat.prime_two Fact.out).2 (Ne.symm hp))
   rw [map_sub, map_mul, map_mul, hval, hval, map_inv, ← mul_sub,
-    (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one,
-    Units.ext_iff, Units.val_mul, Units.val_one, IsLocalRing.mul_self_eq_one_iff h2,
-    Units.ext_iff, Units.ext_iff, Units.val_one, Units.val_neg, Units.val_one]
+    (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one]
+  simpa only [Units.ext_iff, Units.val_mul, Units.val_one, Units.val_neg] using
+    IsLocalRing.mul_self_eq_one_iff h2
 
 /-- For `E * E = 1` in `(ZMod (r * r))ˣ`, the sum of `ψ(ℓ x + ℓ x⁻¹)` over the units `x` with
 `x ≡ E (mod r)` is `r ψ(2 E ℓ)`: each such `x` has `x + x⁻¹ = 2 E`. -/
@@ -120,7 +121,7 @@ private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero c] (hc : r * r = c)
 /-- **Salié's evaluation for an even exponent.** For an odd prime `p`, `h ≥ 1`, a primitive
 additive character `ψ` of `ZMod (p ^ (2 h))`, and `m, n, ℓ ∈ ZMod (p ^ (2 h))` with `m n` a unit
 and `ℓ² = m n`: `K(1, ψ; m, n) = p ^ h (ψ(2 ℓ) + ψ(-2 ℓ))`. -/
-theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prime]
+theorem kloostermanSum_one_zmod_prime_pow_two_mul [IsDomain R'] {p h : ℕ} [Fact p.Prime]
     (hp : p ≠ 2) (hh : h ≠ 0) {ψ : AddChar (ZMod (p ^ (2 * h))) R'} (hψ : ψ.IsPrimitive)
     {m n ℓ : ZMod (p ^ (2 * h))}
     (hmn : IsUnit (m * n)) (hℓ : ℓ ^ 2 = m * n) :
@@ -161,11 +162,11 @@ theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prim
 /-- **Salié's evaluation for an even exponent**, against `ZMod.stdAddChar`: for an odd prime
 `p`, `h ≥ 1`, `m n` a unit and `ℓ² = m n` in `ZMod (p ^ (2 h))`,
 `S(m, n; p ^ (2 h)) = 2 p ^ h Re e(2 ℓ / p ^ (2 h))`. -/
-theorem kloostermanSum_zmod_primePow_even_eq_re {p h : ℕ} [Fact p.Prime] (hp : p ≠ 2)
+theorem kloostermanSum_one_zmod_prime_pow_two_mul_eq_re {p h : ℕ} [Fact p.Prime] (hp : p ≠ 2)
     (hh : h ≠ 0) {m n ℓ : ZMod (p ^ (2 * h))} (hmn : IsUnit (m * n)) (hℓ : ℓ ^ 2 = m * n) :
     kloostermanSum (1 : MulChar (ZMod (p ^ (2 * h))) ℂ) ZMod.stdAddChar m n =
-      ((2 * p ^ h * (ZMod.stdAddChar (2 * ℓ)).re : ℝ) : ℂ) := by
-  rw [kloostermanSum_zmod_primePow_even hp hh (ZMod.isPrimitive_stdAddChar _) hmn hℓ,
+      2 * (p : ℂ) ^ h * ((ZMod.stdAddChar (2 * ℓ)).re : ℂ) := by
+  rw [kloostermanSum_one_zmod_prime_pow_two_mul hp hh (ZMod.isPrimitive_stdAddChar _) hmn hℓ,
     AddChar.map_neg_eq_conj, Complex.add_conj]
   push_cast
   ring
@@ -173,8 +174,8 @@ theorem kloostermanSum_zmod_primePow_even_eq_re {p h : ℕ} [Fact p.Prime] (hp :
 /-- **The non-square case.** For `p ≠ 0` (in particular a prime), `k ≥ 2`, a primitive additive
 character `ψ` of `ZMod (p ^ k)`, and `m, n ∈ ZMod (p ^ k)` with `m n` not a square modulo `p`:
 `K(1, ψ; m, n) = 0`. -/
-theorem kloostermanSum_zmod_pow_eq_zero [IsDomain R'] {p k : ℕ} [NeZero p] (hk : 2 ≤ k)
-    {ψ : AddChar (ZMod (p ^ k)) R'} (hψ : ψ.IsPrimitive) {m n : ZMod (p ^ k)}
+theorem kloostermanSum_one_zmod_pow_eq_zero_of_not_isSquare [IsDomain R'] {p k : ℕ} [NeZero p]
+    (hk : 2 ≤ k) {ψ : AddChar (ZMod (p ^ k)) R'} (hψ : ψ.IsPrimitive) {m n : ZMod (p ^ k)}
     (hmn : ¬ IsSquare ((m * n).cast : ZMod p)) :
     kloostermanSum 1 ψ m n = 0 := by
   have hpk : p ∣ p ^ k := dvd_pow_self p (by omega)

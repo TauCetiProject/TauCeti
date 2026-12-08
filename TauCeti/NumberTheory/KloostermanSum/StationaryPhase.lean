@@ -30,8 +30,7 @@ that remain are the solutions of `m x² ≡ n (mod p ^ (k - h))`.
 
 ## References
 
-* H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium Publications 53, 2004,
-  Chapter 12, §12.3.
+* H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium 53, Ch. 12 §12.3.
 -/
 
 public section
