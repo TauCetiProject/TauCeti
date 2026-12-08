@@ -139,6 +139,11 @@ variable {φ : ℝ × ℝ → ℝ}
 private def shear (s : ℝ) : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
   (ContinuousLinearEquiv.refl ℝ ℝ).skewProd (.refl ℝ ℝ) (s • ContinuousLinearMap.id ℝ ℝ)
 
+/-- The coordinates of the shear. -/
+@[simp]
+private theorem shear_apply (s : ℝ) (p : ℝ × ℝ) : shear s p = (p.1, p.2 + s * p.1) := by
+  simp [shear]
+
 /-- A step `x ↦ g x • (l or r)`, against an integrable weight `g` on the half-plane `t > 0`, is
 integrable; here `g` is a partial derivative of a test function. -/
 private theorem integrable_fderiv_smul_step (hφ : ContDiff ℝ 1 φ) (hφs : HasCompactSupport φ)
@@ -207,9 +212,7 @@ private theorem fderiv_comp_shear (s t x : ℝ) :
       s * fderiv ℝ φ (t, x + s * t) (0, 1) ∧
     fderiv ℝ (φ ∘ shear s) (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) := by
   simp only [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, shear, ContinuousLinearEquiv.skewProd_apply,
-    ContinuousLinearEquiv.refl_apply, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-    mul_one, mul_zero, zero_add, add_zero, and_true]
+    ContinuousLinearEquiv.coe_coe, shear_apply, mul_one, mul_zero, zero_add, add_zero, and_true]
   rw [show ((1 : ℝ), s) = ((1 : ℝ), (0 : ℝ)) + s • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_add,
     map_smul, smul_eq_mul]
 
@@ -244,8 +247,8 @@ private theorem integral_jump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
   rw [integral_integral_add (integrable_fderiv_smul_step hψ hψs (1, 0) l r)
       (integrable_fderiv_smul_step hψ hψs (0, 1) (fl - s • l) (fr - s • r)),
     integral_stationaryJump_time hψ hψs, integral_stationaryJump_space hψ hψs]
-  have h₀ (x : ℝ) : ψ (0, x) = φ (0, x) := by simp [ψ, shear]
-  have hs (t : ℝ) : ψ (t, 0) = φ (t, s * t) := by simp [ψ, shear]
+  have h₀ (x : ℝ) : ψ (0, x) = φ (0, x) := by simp [ψ]
+  have hs (t : ℝ) : ψ (t, 0) = φ (t, s * t) := by simp [ψ]
   simp only [h₀, hs, smul_sub]
   abel
 
@@ -267,9 +270,7 @@ private theorem exists_integral_jump_pos (s : ℝ) :
   have hc : c 0 = 1 := c.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [c]))
   have hb : b 1 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [b]))
   have he (t : ℝ) : (ψ ∘ shear (-s)) (t, s * t) = b t := by
-    simp only [Function.comp_apply, shear, ContinuousLinearEquiv.skewProd_apply,
-      ContinuousLinearEquiv.refl_apply, smul_apply,
-      ContinuousLinearMap.id_apply, smul_eq_mul, neg_mul, add_neg_cancel, ψ, hc, mul_one]
+    simp [ψ, hc]
   simp_rw [he]
   have hbi : Integrable b := b.continuous.integrable_of_hasCompactSupport b.hasCompactSupport
   rw [integral_pos_iff_support_of_nonneg b.nonneg' hbi.integrableOn,
