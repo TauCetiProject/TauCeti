@@ -81,7 +81,7 @@ theorem toBicategoryInductionData_mapMul (F : C ⥤ B) {a b c : C}
 
 /-- The locally fully faithful strict 2-functor to the ambient bicategory.
 It need not be injective on objects or 1-morphisms. -/
-def inducedBicategoryFunctor (F : C ⥤ B) :
+def inducedBicategoryStrictPseudofunctor (F : C ⥤ B) :
     StrictPseudofunctor F.toBicategoryInductionData.Obj B where
   toPseudofunctor := F.toBicategoryInductionData.inclusion
   map_id := fun a => F.map_id a.obj
@@ -91,27 +91,27 @@ def inducedBicategoryFunctor (F : C ⥤ B) :
 
 /-- The strict bundle retains the canonical locally induced pseudofunctor. -/
 @[simp]
-theorem inducedBicategoryFunctor_toPseudofunctor (F : C ⥤ B) :
-    F.inducedBicategoryFunctor.toPseudofunctor = F.toBicategoryInductionData.inclusion := (rfl)
+theorem inducedBicategoryStrictPseudofunctor_toPseudofunctor (F : C ⥤ B) :
+    F.inducedBicategoryStrictPseudofunctor.toPseudofunctor = F.toBicategoryInductionData.inclusion := (rfl)
 
 /-- The strict induced functor is full on each hom-category. -/
-instance instFullInducedBicategoryFunctorMapFunctor (F : C ⥤ B)
-    (a b : F.toBicategoryInductionData.Obj) : (F.inducedBicategoryFunctor.mapFunctor a b).Full := by
-  rw [inducedBicategoryFunctor_toPseudofunctor]
+instance instFullInducedBicategoryStrictPseudofunctorMapFunctor (F : C ⥤ B)
+    (a b : F.toBicategoryInductionData.Obj) : (F.inducedBicategoryStrictPseudofunctor.mapFunctor a b).Full := by
+  rw [inducedBicategoryStrictPseudofunctor_toPseudofunctor]
   infer_instance
 
 /-- The strict induced functor is faithful on each hom-category. -/
-instance instFaithfulInducedBicategoryFunctorMapFunctor (F : C ⥤ B)
+instance instFaithfulInducedBicategoryStrictPseudofunctorMapFunctor (F : C ⥤ B)
     (a b : F.toBicategoryInductionData.Obj) :
-    (F.inducedBicategoryFunctor.mapFunctor a b).Faithful := by
-  rw [inducedBicategoryFunctor_toPseudofunctor]
+    (F.inducedBicategoryStrictPseudofunctor.mapFunctor a b).Faithful := by
+  rw [inducedBicategoryStrictPseudofunctor_toPseudofunctor]
   infer_instance
 
 /-- The locally induced bicategory is strict because its generator operations are those of `C`
 and its locally faithful inclusion has equality comparisons into the strict bicategory `B`. -/
 instance instStrictInducedBicategory (F : C ⥤ B) :
     Bicategory.Strict F.toBicategoryInductionData.Obj := by
-  let E := F.inducedBicategoryFunctor
+  let E := F.inducedBicategoryStrictPseudofunctor
   let (a b : F.toBicategoryInductionData.Obj) : (E.mapFunctor a b).Faithful := by
     -- Use the public local-faithfulness instance of the opaque strict bundle.
     infer_instance
