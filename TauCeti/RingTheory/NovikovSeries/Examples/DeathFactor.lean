@@ -16,9 +16,9 @@ When a pair of generators of a Novikov complex dies along a one-parameter family
 the zeta function of the complex each change by a power of a principal unit `1 + b`, where `b` is
 a series of strictly positive periods read off from the local differential of the pair; the
 torsion factor is `(1 + b)^((-1)^(i+1))` and the zeta factor `(1 + b)^((-1)^i)`, so the two cancel
-in their product (Hutchings, §7.5). This file works out the simplest case, a single monomial
-`b = β e^A` with `N A > 0`, and shows that this cancellation is an identity of complete Novikov
-series that cannot be seen to first order.
+in their product (Hutchings, *Lecture notes on Morse homology*, §7.5). This file works out the
+simplest case, a single monomial `b = β e^A` with `N A > 0`, and shows that this cancellation is
+an identity of complete Novikov series that cannot be seen to first order.
 
 * The inverse is the geometric series
   `(1 + β e^A)⁻¹ = ∑ₖ (-β)ᵏ e^(k • A) = 1 - β e^A + β² e^(2A) - ⋯`
@@ -49,8 +49,9 @@ series that cannot be seen to first order.
 
 ## References
 
-* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
-  209–244, §7.5.
+* M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
+  pseudoholomorphic curves)*, 2002, §7.5 (Reidemeister torsion, periodic orbits and the zeta
+  function).
 * M. Hutchings and Y.-J. Lee, *Circle-valued Morse theory and Reidemeister torsion*,
   Geom. Topol. 3 (1999), Section 2.
 -/
