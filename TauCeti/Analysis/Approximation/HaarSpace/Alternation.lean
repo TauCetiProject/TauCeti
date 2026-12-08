@@ -172,7 +172,7 @@ private theorem mul_neg_of_forall_sum_mul_eq_zero (hab : a < b) {n : ℕ}
   have hp' : p ∈ s.erase q := mem_erase.2 ⟨hpq.ne, hp⟩
   -- Some `w ∈ V` is `1` at `p` and vanishes on `s \ {p, q}`.
   obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq hy.injective (s := s.erase q)
-    (by rw [card_erase_of_mem hq, hs]; rfl) fun x ↦ if x = p then 1 else 0
+    (by rw [card_erase_of_mem hq, hs]; omega) fun x ↦ if x = p then 1 else 0
   have hwp : w p = 1 := by simpa using hwy p hp'
   have hw0 (x : Icc a b) (hx : x ∈ (s.erase q).erase p) : w x = 0 := by
     simpa [ne_of_mem_erase hx] using hwy x (mem_of_mem_erase hx)
