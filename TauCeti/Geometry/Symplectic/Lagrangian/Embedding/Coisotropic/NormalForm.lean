@@ -32,7 +32,7 @@ to a neighbourhood of the zero section of the model, by a map sending each point
 covector over `q`. So the germ of a symplectic manifold along a compact coisotropic submanifold
 depends only on the presymplectic form induced on the submanifold, and it is the germ of the
 model along its zero section. Every complement `D` and every neighbourhood of the zero section on
-which the model form is symplectic will do
+which the model form is nondegenerate will do
 (`exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding_of_isCompl`).
 
 The same comparison applies to the zero sections of two models. The model is therefore
@@ -111,9 +111,9 @@ compact boundaryless manifold `Q` with coisotropic tangent images. Let `D` be an
 `Q` complementary to the kernels of the induced form `σ = i^* θ`, whose annihilator bundle
 `D⁰ ≅ (ker σ)*` carries a smooth vector bundle structure with smooth inclusion into `T*Q`, and let
 `U` be an open neighbourhood of the zero section of `D⁰` on which Gotay's coisotropic model form is
-symplectic. Then a neighbourhood `U₀` of `i(Q)` in `M` is symplectomorphic to a neighbourhood
-`U₁ ⊆ U` of the zero section by a diffeomorphism `φ : U₀ → U₁` sending each `i q` to the zero
-covector over `q`. -/
+nondegenerate, hence symplectic since `σ` is closed. Then a neighbourhood `U₀` of `i(Q)` in `M` is
+symplectomorphic to a neighbourhood `U₁ ⊆ U` of the zero section by a diffeomorphism
+`φ : U₀ → U₁` sending each `i q` to the zero covector over `q`. -/
 theorem exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding_of_isCompl
     [I.Boundaryless] [J.Boundaryless] [CompactSpace Q] [T2Space M] [SecondCountableTopology M]
     {θ : SmoothTwoForm J M} (hθ : θ.IsSymplectic) {i : Q → M}
@@ -124,7 +124,7 @@ theorem exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding_
       (LinearMap.ker ((SmoothForm.mpullback i hi.isImmersion.contMDiff θ).bilinFormAt q)))
     {U : Opens Nᴰ}
     (hζU : ∀ q, zeroSection W (fun x ↦ CotangentBundle.annihilatorSpace I D x) q ∈ U)
-    (hU : SmoothTwoForm.IsSymplectic (SmoothForm.mpullback (Subtype.val : U → Nᴰ)
+    (hU : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → Nᴰ)
       contMDiff_subtypeVal (CotangentBundle.coisotropicModelForm
         (SmoothForm.mpullback i hi.isImmersion.contMDiff θ) hι))) :
     ∃ (U₀ : Opens M) (U₁ : Opens U) (φ : U₀ ≃ₘ⟮J, I.prod 𝓘(ℝ, W)⟯ U₁),
@@ -142,13 +142,16 @@ theorem exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding_
   set σ := SmoothForm.mpullback i hi.isImmersion.contMDiff θ
   -- The zero section of the model is a coisotropic embedding pulling the model form back to `σ`,
   -- so the coisotropic embedding theorem compares it with `i`.
-  have hz := CotangentBundle.isCoisotropicEmbedding_zeroSection_coisotropicModelForm σ hι hDC hζU
-    hU.isNondegenerate
+  have hz :=
+    CotangentBundle.isCoisotropicEmbedding_zeroSection_coisotropicModelForm σ hι hDC hζU hU
+  -- The model form is closed because `σ = i^* θ` is.
+  have hUc := ((CotangentBundle.isClosed_coisotropicModelForm_iff σ hι).2
+    (hθ.isClosed.mpullback _ _)).mpullback (Subtype.val : U → Nᴰ) contMDiff_subtypeVal
   let i' : SmoothEmbedding I J ∞ Q M := ⟨⟨i, hi.isImmersion.contMDiff⟩, hi.isSmoothEmbedding⟩
   let z : SmoothEmbedding I (I.prod 𝓘(ℝ, W)) ∞ Q U :=
     ⟨⟨_, hz.isImmersion.contMDiff⟩, hz.isSmoothEmbedding⟩
   obtain ⟨U₀, U₁, φ, hφi, hφ⟩ := SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap
-    hθ.isClosed hU.isClosed i' hi.isCoisotropicMap z hz.isCoisotropicMap
+    hθ.isClosed hUc i' hi.isCoisotropicMap z hz.isCoisotropicMap
     (CotangentBundle.mpullback_zeroSection_mpullback_coisotropicModelForm σ hι hζU _)
   exact ⟨U₀, U₁, φ, fun q ↦ (hφi q).imp fun _ h ↦ congrArg Subtype.val h, hφ⟩
 
@@ -210,7 +213,7 @@ theorem exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding
   let := hD.annihilatorVectorBundle hk
   let := hD.annihilatorContMDiffVectorBundle hk
   exact ⟨U, hU, exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding_of_isCompl
-    hθ hi _ hDC (fun q ↦ hzζ q ▸ (z q).property) hU⟩
+    hθ hi _ hDC (fun q ↦ hzζ q ▸ (z q).property) hU.isNondegenerate⟩
 
 end TauCeti.SmoothTwoForm.IsSymplectic
 

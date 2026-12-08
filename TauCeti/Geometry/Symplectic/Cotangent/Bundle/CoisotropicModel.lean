@@ -66,8 +66,10 @@ coisotropic embedding theorem.
   is nondegenerate the zero section, read in `U`, is a coisotropic embedding
   (`TauCeti.CotangentBundle.isCoisotropicEmbedding_zeroSection_coisotropicModelForm`) pulling the
   restriction of `Ω` back to `σ`
-  (`TauCeti.CotangentBundle.mpullback_zeroSection_mpullback_coisotropicModelForm`). The germ of
-  `Ω` along the zero section therefore does not depend on `D`
+  (`TauCeti.CotangentBundle.mpullback_zeroSection_mpullback_coisotropicModelForm`). Via the
+  coisotropic embedding theorem, for a compact Hausdorff second-countable boundaryless `Q` and
+  neighbourhoods on which the model forms are symplectic (so `σ` is closed), the germ of `Ω` along
+  the zero section therefore does not depend on `D`
   (`TauCeti.CotangentBundle.exists_diffeomorph_opens_coisotropicModelForm`, in
   `TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Coisotropic.NormalForm`).
 * **Gotay's coisotropic embedding theorem.** If `σ` is closed and its kernels have constant
@@ -84,10 +86,13 @@ coisotropic embedding theorem.
   (`TauCeti.CotangentBundle.exists_diffeomorph_coisotropicModelForm_zero`). This is the model of a
   Lagrangian submanifold.
 
-Apart from the last three statements, the results hold for any smooth vector bundle structure on
-the annihilators, with model fibre `F`, for which the inclusion into `T*Q` is smooth. This keeps the
-local bundle instances of `TauCeti.IsContMDiffDistribution.annihilatorFiberBundle` out of the
-statements; the last three statements instantiate them.
+Apart from `TauCeti.CotangentBundle.exists_opens_isSymplectic_mpullback_coisotropicModelForm`,
+`TauCeti.CotangentBundle.exists_isCoisotropicEmbedding_coisotropicModelForm` and
+`TauCeti.CotangentBundle.exists_diffeomorph_coisotropicModelForm_zero`, the results hold for any
+smooth vector bundle structure on the annihilators, with model fibre `F`, for which the inclusion
+into `T*Q` is smooth. This keeps the local bundle instances of
+`TauCeti.IsContMDiffDistribution.annihilatorFiberBundle` out of the statements; those three
+declarations instantiate them.
 
 ## References
 
