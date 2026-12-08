@@ -12,7 +12,7 @@ import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.Algebra.Category.FGModuleCat.Injective
 import TauCeti.Algebra.Category.ModuleCat.MatlisDuality.Projectivization
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.CategoryTheory.Preadditive.Projectivization.SelfInjective
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.Subalgebra

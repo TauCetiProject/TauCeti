@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Subalgebra.CenterDividedCommutator
+public import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Rees.DividedCommutator.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Rees.ZeroFiber
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
@@ -23,8 +23,8 @@ commutative symmetric algebra, yields the **zero-fibre Poisson bracket**
 establishing `exists_reesZeroFiberBracket` and uniqueness of any bilinear map with the same
 divided-commutator property.
 
-Biderivation, alternation, and Jacobi are transported from the canonical center bracket;
-the divided-commutator characterization retains native Rees naturality.
+The bracket is an alternating biderivation satisfying Jacobi and is natural under Lie
+homomorphisms.
 Comparisons with the adjoint Lie-module action, Lie invariants, and degree
 `-1` homogeneity live in `TauCeti.Algebra.Lie.UniversalEnveloping.Rees.PoissonBracket.LieModule`.
 
@@ -66,57 +66,28 @@ section ZeroFiberBracket
 
 variable (R : Type u) (L : Type v) [CommRing R] [LieRing L] [LieAlgebra R L] [Module.Free R L]
 
-/-- The center of the commutative zero fiber is canonically the whole fiber. -/
-private noncomputable def reesZeroCenterEquiv :
-    Subalgebra.center R (SymmetricAlgebra R L) ≃ₐ[R] SymmetricAlgebra R L :=
-  (Subalgebra.equivOfEq _ _ (Subalgebra.center_eq_top R (SymmetricAlgebra R L))).trans
-    Subalgebra.topEquiv
-
-omit [Module.Free R L] in
-/-- The center equivalence evaluates to the canonical subtype inclusion. -/
-private theorem reesZeroCenterEquiv_coe
-    (p : Subalgebra.center R (SymmetricAlgebra R L)) :
-    reesZeroCenterEquiv R L p = (p : SymmetricAlgebra R L) := rfl
-
-omit [Module.Free R L] in
-/-- Coercing the inverse center equivalence returns the original zero-fiber element. -/
-private theorem reesZeroCenterEquiv_symm_coe (p : SymmetricAlgebra R L) :
-    ((reesZeroCenterEquiv R L).symm p : SymmetricAlgebra R L) = p := by
-  rw [← reesZeroCenterEquiv_coe]
-  exact (reesZeroCenterEquiv R L).apply_symm_apply p
-
-omit [Module.Free R L] in
-private theorem reesParameter_mem_center :
-    reesParameter R L ∈ Subalgebra.center R (reesAlgebra R L) :=
-  Subalgebra.mem_center_iff.mpr fun a ↦ (commute_reesParameter R L a).symm.eq
-
-omit [Module.Free R L] in
-private theorem reesParameter_leftRegular : IsLeftRegular (reesParameter R L) :=
-  reesParameter_mul_injective R L
-
-private theorem reesZeroKernel_divisible (a : reesAlgebra R L)
-    (ha : reesSpecializationZero R L a = 0) :
-    ∃ q : reesAlgebra R L, reesParameter R L * q = a :=
-  (reesSpecializationZero_eq_zero_iff_exists_reesParameter_mul R L a).mp ha
-
 /-- The **zero-fibre Poisson bracket** on the symmetric algebra, transported from the
 canonical center bracket for the zero specialization of the PBW Rees algebra. -/
 noncomputable def reesZeroFiberBracket :
     SymmetricAlgebra R L →ₗ[R] SymmetricAlgebra R L →ₗ[R] SymmetricAlgebra R L :=
   (((reesSpecializationZero R L).centerDividedCommutator (reesParameter R L)
     (reesSpecializationZero_surjective R L) (reesParameter_mem_center R L)
-    (reesParameter_leftRegular R L) (reesZeroKernel_divisible R L)).compr₂
-      (reesZeroCenterEquiv R L).toLinearMap).compl₁₂
-        (reesZeroCenterEquiv R L).symm.toLinearMap (reesZeroCenterEquiv R L).symm.toLinearMap
+    (reesParameter_mul_injective R L) (fun a ha ↦
+      (reesSpecializationZero_eq_zero_iff_exists_reesParameter_mul R L a).mp ha)).compr₂
+      (Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).toLinearMap).compl₁₂
+        (Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).symm.toLinearMap
+          (Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).symm.toLinearMap
 
 /-- Evaluate the actual Rees center transport at zero-fiber elements. -/
 private theorem reesZeroFiberBracket_centerEquiv (p q : SymmetricAlgebra R L) :
     reesZeroFiberBracket R L p q =
-      reesZeroCenterEquiv R L
+      Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)
         ((reesSpecializationZero R L).centerDividedCommutator (reesParameter R L)
           (reesSpecializationZero_surjective R L) (reesParameter_mem_center R L)
-          (reesParameter_leftRegular R L) (reesZeroKernel_divisible R L)
-          ((reesZeroCenterEquiv R L).symm p) ((reesZeroCenterEquiv R L).symm q)) := by
+          (reesParameter_mul_injective R L) (fun a ha ↦
+      (reesSpecializationZero_eq_zero_iff_exists_reesParameter_mul R L a).mp ha)
+          ((Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).symm p)
+            ((Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).symm q)) := by
   simp only [reesZeroFiberBracket, LinearMap.compl₁₂_apply, LinearMap.compr₂_apply,
     AlgEquiv.toLinearMap_apply]
 
@@ -125,18 +96,22 @@ private theorem reesZeroFiberBracket_centerEquiv (p q : SymmetricAlgebra R L) :
 theorem reesZeroFiberBracket_reesSpecializationZero (a b : reesAlgebra R L) :
     reesZeroFiberBracket R L (reesSpecializationZero R L a) (reesSpecializationZero R L b) =
       reesSpecializationZero R L (reesDividedCommutator R L a b) := by
-  rw [reesZeroFiberBracket_centerEquiv, reesZeroCenterEquiv_coe]
-  have ha : (reesZeroCenterEquiv R L).symm (reesSpecializationZero R L a) =
+  rw [reesZeroFiberBracket_centerEquiv, Subalgebra.centerEquivSelf_apply]
+  have ha : (Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).symm (reesSpecializationZero R L
+    a) =
       ⟨reesSpecializationZero R L a, by simp⟩ :=
-    Subtype.ext (reesZeroCenterEquiv_symm_coe R L _)
-  have hb : (reesZeroCenterEquiv R L).symm (reesSpecializationZero R L b) =
+    Subtype.ext (Subalgebra.coe_centerEquivSelf_symm_apply R (SymmetricAlgebra R L) _)
+  have hb : (Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)).symm (reesSpecializationZero R L
+    b) =
       ⟨reesSpecializationZero R L b, by simp⟩ :=
-    Subtype.ext (reesZeroCenterEquiv_symm_coe R L _)
+    Subtype.ext (Subalgebra.coe_centerEquivSelf_symm_apply R (SymmetricAlgebra R L) _)
   rw [ha, hb]
   exact (reesSpecializationZero R L).centerDividedCommutator_apply_of_commutator_eq
     (reesParameter R L) (reesSpecializationZero_surjective R L)
-    (reesParameter_mem_center R L) (reesParameter_leftRegular R L)
-    (reesZeroKernel_divisible R L) a b (reesDividedCommutator R L a b)
+    (reesParameter_mem_center R L) (reesParameter_mul_injective R L)
+    (fun a ha ↦
+      (reesSpecializationZero_eq_zero_iff_exists_reesParameter_mul R L a).mp ha) a b
+        (reesDividedCommutator R L a b)
     (by simp) (by simp) (reesParameter_mul_reesDividedCommutator R L a b)
 
 /-- **Divided-commutator characterization of `reesZeroFiberBracket`.** Whenever
@@ -161,8 +136,8 @@ theorem eq_reesZeroFiberBracket_of_commutator_eq {R L} [CommRing R]
       B (reesSpecializationZero R L a) (reesSpecializationZero R L b) =
         reesSpecializationZero R L c) :
     B = reesZeroFiberBracket R L := by
-  let π := reesSpecializationZero R L
-  let e := reesZeroCenterEquiv R L
+  set π := reesSpecializationZero R L with hπ
+  set e := Subalgebra.centerEquivSelf R (SymmetricAlgebra R L) with he
   let f : Subalgebra.center R (SymmetricAlgebra R L) →
       Subalgebra.center R (SymmetricAlgebra R L) →
         Subalgebra.center R (SymmetricAlgebra R L) := fun p q ↦ e.symm (B (e p) (e q))
@@ -171,17 +146,27 @@ theorem eq_reesZeroFiberBracket_of_commutator_eq {R L} [CommRing R]
       (hb : π b ∈ Subalgebra.center R (SymmetricAlgebra R L))
       (hab : reesParameter R L * c = a * b - b * a) :
       (f ⟨π a, ha⟩ ⟨π b, hb⟩ : SymmetricAlgebra R L) = π c := by
-    dsimp only [f, e]
-    rw [reesZeroCenterEquiv_symm_coe, reesZeroCenterEquiv_coe, reesZeroCenterEquiv_coe]
+    dsimp only [f]
+    rw [he, Subalgebra.coe_centerEquivSelf_symm_apply,
+      Subalgebra.centerEquivSelf_apply, Subalgebra.centerEquivSelf_apply]
     exact hB a b c hab.symm
   have heq := π.eq_centerDividedCommutator_of_commutator_eq (reesParameter R L)
     (reesSpecializationZero_surjective R L) (reesParameter_mem_center R L)
-    (reesParameter_leftRegular R L) (reesZeroKernel_divisible R L) f hf
+    (reesParameter_mul_injective R L)
+    (fun a ha ↦ (reesSpecializationZero_eq_zero_iff_exists_reesParameter_mul R L a).mp ha) f hf
   ext p q : 2
-  apply e.symm.injective
   have hp := congrFun (congrFun heq (e.symm p)) (e.symm q)
-  simpa only [f, e, π, AlgEquiv.apply_symm_apply, reesZeroFiberBracket_centerEquiv,
-    AlgEquiv.symm_apply_apply] using hp
+  have hp' : e.symm (B p q) =
+      π.centerDividedCommutator (reesParameter R L)
+        (reesSpecializationZero_surjective R L) (reesParameter_mem_center R L)
+        (reesParameter_mul_injective R L)
+        (fun a ha ↦ (reesSpecializationZero_eq_zero_iff_exists_reesParameter_mul R L a).mp ha)
+        (e.symm p) (e.symm q) := by
+    simpa only [f, AlgEquiv.apply_symm_apply] using hp
+  have hp'' := congrArg e hp'
+  rw [AlgEquiv.apply_symm_apply] at hp''
+  rw [reesZeroFiberBracket_centerEquiv]
+  simpa only [hπ, he] using hp''
 
 /-- On the zero fibre of the PBW Rees algebra of a Lie algebra that is free as a module over a
 commutative ring, the commutator divided by the central parameter defines an `R`-bilinear bracket on
@@ -216,18 +201,20 @@ theorem reesZeroFiberBracket_swap (p q : SymmetricAlgebra R L) :
     reesZeroFiberBracket R L p q = -(reesZeroFiberBracket R L q p) := by
   rw [reesZeroFiberBracket_centerEquiv, reesZeroFiberBracket_centerEquiv,
     AlgHom.centerDividedCommutator_swap]
-  exact _root_.map_neg (reesZeroCenterEquiv R L).toLinearMap _
+  exact _root_.map_neg (Subalgebra.centerEquivSelf R (SymmetricAlgebra R L)) _
 
 @[simp]
 theorem reesZeroFiberBracket_algebraMap_left (r : R) (p : SymmetricAlgebra R L) :
     reesZeroFiberBracket R L (algebraMap R (SymmetricAlgebra R L) r) p = 0 := by
-  rw [reesZeroFiberBracket_centerEquiv, (reesZeroCenterEquiv R L).symm.commutes,
+  rw [reesZeroFiberBracket_centerEquiv, (Subalgebra.centerEquivSelf R (SymmetricAlgebra R
+    L)).symm.commutes,
     AlgHom.centerDividedCommutator_algebraMap_left, map_zero]
 
 @[simp]
 theorem reesZeroFiberBracket_algebraMap_right (p : SymmetricAlgebra R L) (r : R) :
     reesZeroFiberBracket R L p (algebraMap R (SymmetricAlgebra R L) r) = 0 := by
-  rw [reesZeroFiberBracket_centerEquiv, (reesZeroCenterEquiv R L).symm.commutes,
+  rw [reesZeroFiberBracket_centerEquiv, (Subalgebra.centerEquivSelf R (SymmetricAlgebra R
+    L)).symm.commutes,
     AlgHom.centerDividedCommutator_algebraMap_right, map_zero]
 
 @[simp]
