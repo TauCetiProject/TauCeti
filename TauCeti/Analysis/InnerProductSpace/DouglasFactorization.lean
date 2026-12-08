@@ -24,7 +24,7 @@ When they hold, exactly one bounded `S` with `A = B ∘ S` takes its values in `
 The equivalence of the first two conditions, with the uniqueness, needs less: `E` a Banach
 space, `G` a Hilbert space and `F` a Hausdorff topological vector space. The restriction of `B`
 to `(ker B)ᗮ` is injective with the range of `B`, so the closed graph theorem
-(`LinearMap.continuous_of_injective_comp_eq`) gives the factor. For the third
+(`ContinuousLinearMap.exists_comp_eq_of_range_le_range`) gives the factor. For the third
 condition, `A = B ∘ S` gives `A† = S† ∘ B†` and the bound with `K = ‖S†‖`; conversely a bound
 gives `V` with `V ∘ B† = A†` (`ContinuousLinearMap.factorThru`), and `S = V†`.
 
@@ -68,10 +68,9 @@ theorem eq_of_comp_eq_comp_of_forall_mem_orthogonal_ker {B : G →L[𝕜] F} {S�
     (h : B ∘L S₁ = B ∘L S₂) (h₁ : ∀ x, S₁ x ∈ B.kerᗮ) (h₂ : ∀ x, S₂ x ∈ B.kerᗮ) : S₁ = S₂ := by
   ext x
   have hker : S₁ x - S₂ x ∈ B.ker := by
-    rw [LinearMap.mem_ker, coe_coe, map_sub, sub_eq_zero]
-    exact DFunLike.congr_fun h x
-  exact sub_eq_zero.1 (inner_self_eq_zero.1
-    (Submodule.inner_right_of_mem_orthogonal hker (sub_mem (h₁ x) (h₂ x))))
+    simpa [sub_eq_zero] using DFunLike.congr_fun h x
+  exact sub_eq_zero.1 (Submodule.disjoint_def.1 B.ker.orthogonal_disjoint _
+    hker (sub_mem (h₁ x) (h₂ x)))
 
 end Unique
 
@@ -89,28 +88,24 @@ the range of `A` is contained in the range of `B`, then exactly one continuous l
 theorem existsUnique_eq_comp_of_range_le_range {A : E →L[𝕜] F} {B : G →L[𝕜] F}
     (h : A.range ≤ B.range) : ∃! S : E →L[𝕜] G, A = B ∘L S ∧ ∀ x, S x ∈ B.kerᗮ := by
   have hcomplete : CompleteSpace B.ker := B.isClosed_ker.completeSpace_coe
-  -- the restriction `B'` of `B` to `(ker B)ᗮ` is injective and has the range of `B`
-  let B' : B.kerᗮ →ₗ[𝕜] F := (B : G →ₗ[𝕜] F) ∘ₗ B.kerᗮ.subtype
+  -- The restriction of `B` to `(ker B)ᗮ` is injective and has the range of `B`.
+  let B' : B.kerᗮ →L[𝕜] F := B ∘L B.kerᗮ.subtypeL
   have hinj : Function.Injective B' :=
-    (injective_iff_map_eq_zero B').2 fun z hz ↦ Subtype.ext (inner_self_eq_zero.1
-      (Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_ker.2 hz) z.property))
-  have hrange (x : E) : (A : E →ₗ[𝕜] F) x ∈ LinearMap.range B' := by
+    (injective_iff_map_eq_zero B').2 fun z hz ↦ Subtype.ext
+      (Submodule.disjoint_def.1 B.ker.orthogonal_disjoint _
+        (LinearMap.mem_ker.2 hz) z.property)
+  have hrange : A.range ≤ B'.range := by
+    rintro _ ⟨x, rfl⟩
     obtain ⟨w, hw⟩ := h ⟨x, rfl⟩
     obtain ⟨u, hu, v, hv, rfl⟩ := B.ker.exists_add_mem_mem_orthogonal w
-    refine ⟨⟨v, hv⟩, ?_⟩
-    rw [← hw, map_add, LinearMap.mem_ker.1 hu, zero_add, LinearMap.comp_apply,
-      Submodule.subtype_apply]
-  -- `e x` is the point of `(ker B)ᗮ` that `B` sends to `A x`
-  let e : E →ₗ[𝕜] B.kerᗮ := (LinearEquiv.ofInjective B' hinj).symm.toLinearMap ∘ₗ
-    (A : E →ₗ[𝕜] F).codRestrict (LinearMap.range B') hrange
-  have he (x : E) : B (e x) = A x :=
-    LinearEquiv.ofInjective_symm_apply (f := B') (h := hinj) _
-  have hcont : Continuous e := e.continuous_of_injective_comp_eq A.continuous
-    (B.continuous.comp continuous_subtypeVal) hinj he
-  refine ⟨B.kerᗮ.subtypeL ∘L ⟨e, hcont⟩, ⟨ext fun x ↦ (he x).symm, fun x ↦ (e x).property⟩,
-    fun S hS ↦ ?_⟩
-  exact eq_of_comp_eq_comp_of_forall_mem_orthogonal_ker
-    (hS.1.symm.trans (ext fun x ↦ (he x).symm)) hS.2 fun x ↦ (e x).property
+    have hBu : B u = 0 := LinearMap.mem_ker.1 hu
+    exact ⟨⟨v, hv⟩, by simp [B', ← hw, hBu]⟩
+  obtain ⟨e, he⟩ := A.exists_comp_eq_of_range_le_range B' hinj hrange
+  have hfactor : A = B ∘L (B.kerᗮ.subtypeL ∘L e) := by
+    simpa [B', comp_assoc] using he.symm
+  refine ⟨B.kerᗮ.subtypeL ∘L e, ⟨hfactor, fun x ↦ (e x).property⟩, fun S hS ↦ ?_⟩
+  exact eq_of_comp_eq_comp_of_forall_mem_orthogonal_ker (hS.1.symm.trans hfactor) hS.2
+    (fun x ↦ (e x).property)
 
 /-- **Douglas's lemma, range inclusion and factorization.** For continuous linear maps
 `A : E → F` and `B : G → F`, with `E` a Banach space, `G` a Hilbert space and `F` a Hausdorff
