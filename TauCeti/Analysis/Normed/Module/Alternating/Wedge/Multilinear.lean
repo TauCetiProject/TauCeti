@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.Analysis.Normed.Module.Alternating.Alternatization
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 
 /-!
 # Wedges of several forms paired by a multilinear map
@@ -21,7 +23,8 @@ alternating form of degree `nᵢ` with values in `Vᵢ`. Their wedge along `f` i
 the sum running over all permutations `σ` of the `n₁ + ⋯ + n_k` arguments, where block `i`
 consists of the `nᵢ` consecutive arguments after the first `n₁ + ⋯ + nᵢ₋₁`. This extends the
 determinant normalization of `ContinuousAlternatingMap.pairedWedge`, the wedge of two forms paired
-by a bilinear map, to `k` forms.
+by a bilinear map, to `k` forms: for `k = 2` and `f(x₀, x₁) = μ x₀ x₁` it is that paired wedge
+(`ContinuousMultilinearMap.multilinearWedge_apply_eq_pairedWedge`).
 
 For `f` an `Ad`-invariant symmetric multilinear form on a Lie algebra `𝔤` and `𝔤`-valued
 curvature two-forms `Fᵢ`, this is the characteristic form `f(F₁ ∧ ⋯ ∧ F_k)` of Chern–Weil theory;
@@ -45,6 +48,8 @@ is replaced by `Lᵢ ∘ φᵢ`.
 ## Main results
 
 * `ContinuousMultilinearMap.multilinearWedge_apply`: the signed permutation sum formula.
+* `ContinuousMultilinearMap.multilinearWedge_apply_eq_pairedWedge`: for two forms, the wedge
+  along `f` is the paired wedge along the bilinear map `μ` with `f(x₀, x₁) = μ x₀ x₁`.
 * `ContinuousMultilinearMap.norm_multilinearWedge_le`,
   `ContinuousMultilinearMap.norm_multilinearWedge_apply_le`: the multinomial norm bound.
 * `ContinuousMultilinearMap.multilinearWedge_compContinuousAlternatingMap`: values of the forms
@@ -159,6 +164,27 @@ theorem multilinearWedge_apply (f : ContinuousMultilinearMap ℝ V W)
   simp only [multilinearWedge, ContinuousLinearMap.compContinuousMultilinearMap_coe,
     Function.comp_apply, _root_.smul_apply, alternatizationCLM_apply,
     alternatization_apply_apply, wedgeTermL_apply_apply]
+
+/-- For two forms, the wedge along `f` is `ContinuousAlternatingMap.pairedWedge` along a bilinear
+map `μ` with `f(x₀, x₁) = μ x₀ x₁`, after identifying the degree `n₀ + n₁` with `∑ i, n i`. -/
+theorem multilinearWedge_apply_eq_pairedWedge {V : Fin 2 → Type*}
+    [∀ i, SeminormedAddCommGroup (V i)] [∀ i, NormedSpace ℝ (V i)] {n : Fin 2 → ℕ}
+    (f : ContinuousMultilinearMap ℝ V W) (μ : V 0 →L[ℝ] V 1 →L[ℝ] W)
+    (hf : ∀ x, f x = μ (x 0) (x 1)) (φ : ∀ i, E [⋀^Fin (n i)]→L[ℝ] V i)
+    (v : Fin (∑ i, n i) → E) :
+    f.multilinearWedge φ v = ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ (φ 0) (φ 1)
+      (v ∘ Fin.cast (Fin.sum_univ_two n).symm) := by
+  rw [multilinearWedge_apply, ContinuousAlternatingMap.pairedWedge_apply, Fin.prod_univ_two]
+  congr 1
+  refine Fintype.sum_equiv (Equiv.permCongr (finCongr (Fin.sum_univ_two n))) _ _ fun σ ↦ ?_
+  have h₀ (j : Fin (n 0)) : finSigmaFinEquiv ⟨0, j⟩ =
+      Fin.cast (Fin.sum_univ_two n).symm (Fin.castAdd (n 1) j) := by
+    ext; simp [finSigmaFinEquiv_apply]
+  have h₁ (j : Fin (n 1)) : finSigmaFinEquiv ⟨1, j⟩ =
+      Fin.cast (Fin.sum_univ_two n).symm (Fin.natAdd (n 0) j) := by
+    ext; simp [finSigmaFinEquiv_apply]
+  rw [Equiv.Perm.sign_permCongr, hf]
+  simp [Equiv.permCongr_apply, h₀, h₁]
 
 /-- **Norm bound for the wedge along a multilinear map**: its operator norm is at most the
 multinomial coefficient `(n₁ + ⋯ + n_k)! / (n₁! ⋯ n_k!)` times `‖f‖`. -/
