@@ -45,9 +45,10 @@ descents then expresses `r_α` in the `h_β`.
 ## References
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, second edition, Chapter I, §5,
-  Example 21.
+  (5.4).
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
-  §7.23.
+  §7.16, Theorem 7.16.1, and §7.23.
+* D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, arXiv:1409.8356, Exercise 2.9.14.
 -/
 
 public section
