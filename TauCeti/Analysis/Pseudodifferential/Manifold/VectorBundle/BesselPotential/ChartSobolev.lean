@@ -124,10 +124,7 @@ private def dualFrame : Module.Basis (Fin (Module.finrank ℝ (V →L[ℝ] ℝ))
 `V →L[ℝ] ℝ`. -/
 private theorem dualFrame_repr (v : V) (j : Fin (Module.finrank ℝ (V →L[ℝ] ℝ))) :
     (dualFrame V).repr v j = Module.finBasis ℝ (V →L[ℝ] ℝ) j v := by
-  rw [dualFrame, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
-    Module.Basis.dualBasis_repr, Module.evalEquiv_apply, Module.Dual.eval_apply,
-    Module.Basis.map_apply, LinearMap.coe_toContinuousLinearMap_symm,
-    ContinuousLinearMap.coe_coe]
+  simp [dualFrame]
 
 private theorem sum_smul_dualFrame (v : V) :
     ∑ j, Module.finBasis ℝ (V →L[ℝ] ℝ) j v • dualFrame V j = v := by
@@ -420,6 +417,20 @@ private theorem toSobolevSpace_toSectionChartSobolevSpace (P : PreferredPartitio
     P.toSobolev_toSectionChartSobolevSpace hψ hρψ, BesselPotentialSpace.toDistr_smul,
     SchwartzMap.toDistr_toBesselPotentialSpaceCLM, P.localization_ofSection]
 
+omit [T2Space M] [CompactSpace M] in
+/-- At a point `x` of the support of the `i`-th cutoff, `P.localSchwartz i j u` read at the chart
+image of `x` is `χᵢ(x) bⱼ(tᵢ u(x))`. -/
+private theorem localSchwartz_chart_apply (P : PreferredPartition n M V E)
+    (i : Fin P.m) (j : Fin (Module.finrank ℝ (V →L[ℝ] ℝ)))
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {x : M} (hx : x ∈ tsupport (P.A.cutoff i)) :
+    P.localSchwartz i j u ((P.A.chartData i).chart x) = P.A.cutoff i x *
+      (Module.finBasis ℝ (V →L[ℝ] ℝ) j (trivializationAt V E (P.center i) ⟨x, u x⟩).2 : ℂ) := by
+  have hxc := P.A.tsupport_cutoff_subset i hx
+  have hxt := (P.A.chartData i).chart.map_source hxc
+  rw [localSchwartz_apply, SquareChartPartition.chartCutoff_apply_of_mem _ hxt,
+    (P.A.chartData i).chart.left_inv hxc, FirstJetBundle.localRep_apply, ← P.chart_symm_eq i hxt,
+    (P.A.chartData i).chart.left_inv hxc]
+
 /-- The cut-off frame section `x ↦ χᵢ(x) tᵢ⁻¹ wⱼ` of `E` along which the slot `(i, j)` of `H^s(P)`
 is pulled back into `H^s(M; E)`. -/
 private def frameSection (P : PreferredPartition n M V E)
@@ -476,15 +487,10 @@ private theorem pullback_smul_frameSection_apply (P : PreferredPartition n M V E
     rw [SquareChartPartition.coe_chartSupport]
     exact ⟨x, hxs, rfl⟩
   rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem _ _ _ hxc, P.θ_eq_one i _ hcx,
-    one_smul, ContMDiffMap.coe_ofContDiff, localSchwartz_apply,
-    SquareChartPartition.chartCutoff_apply_of_mem _ ((P.A.chartData i).chart.map_source hxc),
-    (P.A.chartData i).chart.left_inv hxc, FirstJetBundle.localRep_apply,
-    ← P.chart_symm_eq i ((P.A.chartData i).chart.map_source hxc),
-    (P.A.chartData i).chart.left_inv hxc]
-  rw [← Trivialization.symmL_apply (R := ℂ) _ hxb, real_smul_symmL_apply hxb,
-    ← map_smul ((trivializationAt V E (P.center i)).symmL ℂ x),
-    ← map_smul ((trivializationAt V E (P.center i)).symmL ℂ x), smul_smul, smul_smul]
-  congr 2
+    one_smul, ContMDiffMap.coe_ofContDiff, P.localSchwartz_chart_apply i j u hxs,
+    ← Trivialization.symmL_apply (R := ℂ) _ hxb, real_smul_symmL_apply hxb]
+  simp only [map_smul, smul_smul]
+  congr 1
   ring
 
 omit [CompactSpace M] in
