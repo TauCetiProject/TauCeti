@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # Flat differential forms on open subsets of normed spaces
@@ -17,6 +19,12 @@ representative. Only values on the open subset matter; no smooth extension acros
 boundary is required. In every degree the flat field is already the underlying function of
 `RoughForm`; in degree one `RoughForm.flatOneFormEquiv` additionally identifies alternating
 maps with continuous linear maps using Mathlib's `ContinuousAlternatingMap.ofSubsingletonLIE`.
+
+The preferred trivializations of the bundle of alternating forms are defined on the whole open
+subset (`TauCeti.mem_trivializationAt_opens_model_space_continuousAlternatingMap_baseSet`) and read
+a form as itself (`TauCeti.trivializationAt_opens_model_space_continuousAlternatingMap_apply_snd`),
+since those of the tangent bundle are the identity
+(`TauCeti.Manifold.trivializationAt_opens_model_space_symmL`).
 
 The main comparisons are `isSmoothForm_opens_iff`,
 `mextDerivWithin_opens_eq_extDerivWithin`, and `mextDeriv_opens_eq_extDeriv`. The last two
@@ -35,6 +43,25 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Opens E} {k : ℕ}
+
+/-- On an open subset of a normed space, every preferred trivialization of the bundle of
+alternating forms is defined on the whole open subset. -/
+theorem mem_trivializationAt_opens_model_space_continuousAlternatingMap_baseSet (x₀ x : U) :
+    x ∈ (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+      (fun y : U ↦ TangentSpace 𝓘(ℝ, E) y [⋀^Fin k]→L[ℝ] F) x₀).baseSet := by
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_baseSet]
+  exact ⟨Manifold.mem_trivializationAt_opens_model_space_baseSet _ x, by simp⟩
+
+/-- On an open subset of a normed space, every preferred trivialization of the bundle of
+alternating forms reads a form as itself. -/
+theorem trivializationAt_opens_model_space_continuousAlternatingMap_apply_snd (x₀ x : U)
+    (α : TangentSpace 𝓘(ℝ, E) x [⋀^Fin k]→L[ℝ] F) :
+    (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+      (fun y : U ↦ TangentSpace 𝓘(ℝ, E) y [⋀^Fin k]→L[ℝ] F) x₀ ⟨x, α⟩).2 = α := by
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd]
+  ext v
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  exact congrArg α (funext fun i ↦ Manifold.trivializationAt_opens_model_space_symmL x₀ x (v i))
 
 /-- The coordinate expression of a form on an open subset agrees locally with any ambient
 representative. -/
