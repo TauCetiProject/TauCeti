@@ -132,7 +132,7 @@ theorem dyadicHeatEnergy_compLpₗᵢ {H : Type*} [NormedAddCommGroup H] [Normed
 /-- The dyadic heat energies are nonnegative. -/
 theorem dyadicHeatEnergy_nonneg (N : ℕ) (f : Lp G 2 (volume : Measure E)) :
     0 ≤ dyadicHeatEnergy N f :=
-  sum_nonneg fun k _ ↦ mul_nonneg (by positivity) (sub_norm_heatSemigroup_sq_nonneg _ _ f)
+  sum_nonneg fun k _ ↦ mul_nonneg (by positivity) (norm_sq_sub_norm_heatSemigroup_sq_nonneg _ _ f)
 
 /-- The dyadic heat energies increase with `N`. -/
 theorem dyadicHeatEnergy_mono (f : Lp G 2 (volume : Measure E)) :
@@ -140,7 +140,7 @@ theorem dyadicHeatEnergy_mono (f : Lp G 2 (volume : Measure E)) :
   intro M N hMN
   simp only [dyadicHeatEnergy_def]
   exact sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc (by simpa using hMN) (by simpa using hMN))
-    fun k _ _ ↦ mul_nonneg (by positivity) (sub_norm_heatSemigroup_sq_nonneg _ _ f)
+    fun k _ _ ↦ mul_nonneg (by positivity) (norm_sq_sub_norm_heatSemigroup_sq_nonneg _ _ f)
 
 end Def
 
@@ -161,7 +161,7 @@ theorem ofReal_dyadicHeatEnergy (N : ℕ) (f : Lp F 2 (volume : Measure E)) :
       = ∑ k ∈ Icc (-(N : ℤ)) N, ∫⁻ ξ, ENNReal.ofReal ((2 : ℝ) ^ k *
           (1 - exp (-(‖ξ‖ / 2 ^ k) ^ 2))) * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
         rw [dyadicHeatEnergy, ENNReal.ofReal_sum_of_nonneg fun k _ ↦
-          mul_nonneg (by positivity) (sub_norm_heatSemigroup_sq_nonneg _ _ f)]
+          mul_nonneg (by positivity) (norm_sq_sub_norm_heatSemigroup_sq_nonneg _ _ f)]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [ENNReal.ofReal_mul (by positivity), ofReal_norm_sq_sub_norm_heatSemigroup_sq,
           ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

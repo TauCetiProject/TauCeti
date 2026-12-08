@@ -227,7 +227,7 @@ theorem compLpₗᵢ_heatSemigroup {G : Type*} [NormedAddCommGroup G] [NormedSpa
     compLpL_heatSemigroup hp t L.toContinuousLinearMap f
 
 /-- The heat flow does not increase the norm: `0 ≤ ‖f‖² - ‖e^{tΔ} f‖²`. -/
-theorem sub_norm_heatSemigroup_sq_nonneg (hp : p ≠ ∞) (t : ℝ≥0)
+theorem norm_sq_sub_norm_heatSemigroup_sq_nonneg (hp : p ≠ ∞) (t : ℝ≥0)
     (f : Lp F p (volume : Measure E)) : 0 ≤ ‖f‖ ^ 2 - ‖heatSemigroup hp t f‖ ^ 2 :=
   sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _)
     (((heatSemigroup hp t).le_of_opNorm_le ((heatSemigroup hp).contracting t) f).trans_eq
