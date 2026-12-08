@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Examples.Geometry.Lie.Subgroup.Torus.Stabilizer
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel.LieAlgebra
-public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
-public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Center
 public import TauCeti.Topology.Algebra.OrthogonalGroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
 # Checks: the ineffective kernel of the gauge action for the structure group `O(2)`
@@ -32,11 +31,11 @@ computes both for `O(2)`, where the answer depends on the topology of `P` and no
 (`Matrix.GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff`). The rotations commute
 with each other, and a reflection does not commute with the quarter turn, so the centralizer
 `C = C(SO(2))` of the identity component, the kernel of the adjoint action, is `SO(2)` itself
-(`TauCeti.Examples.OrthogonalTwo.mem_centralizer_connectedComponent_one_iff`); it is not all of
-`O(2)`, although the Lie algebra `𝔬(2)` is abelian. The centre of `O(2)` is `{1, -1}`
-(`TauCeti.Examples.OrthogonalTwo.mem_center_iff`, `TauCeti.Examples.OrthogonalTwo.nat_card_center`),
-so it is discrete (`TauCeti.Examples.OrthogonalTwo.discreteTopology_center`), and no nonzero
-vector of `𝔬(2)` is fixed by the whole adjoint action
+(`Matrix.GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff`);
+it is not all of `O(2)`, although the Lie algebra `𝔬(2)` is abelian. The centre of `O(2)` is
+`{1, -1}` (`Matrix.GeneralLinearGroup.mem_center_unitarySubgroup_fin_two_iff`,
+`Matrix.GeneralLinearGroup.nat_card_center_unitarySubgroup_fin_two`), so it is finite and hence
+discrete, and no nonzero vector of `𝔬(2)` is fixed by the whole adjoint action
 (`TauCeti.Lie.eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self`): the reflections act on
 the one-dimensional `𝔬(2)` nontrivially.
 
@@ -93,90 +92,6 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContin
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-! ### The group `O(2)` -/
-
-section Group
-
-/-- **The centralizer of `SO(2)` in `O(2)` is `SO(2)`.** An element of `O(2)` commutes with every
-element of the identity component exactly when its determinant is `1`: rotations commute, and an
-element commuting with the quarter turn is a rotation. So the kernel `C(SO(2))` of the adjoint
-action of `O(2)` does not contain the reflections, although `𝔬(2)` is abelian. -/
-theorem mem_centralizer_connectedComponent_one_iff {g : unitarySubgroup (GL (Fin 2) ℝ)} :
-    g ∈ Subgroup.centralizer (connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ))) ↔
-      ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
-  rw [Subgroup.mem_centralizer_iff]
-  refine ⟨fun h ↦ ?_, fun hg k hk ↦ ?_⟩
-  · have hq : unitarySubgroupUnitsEquiv.symm ⟨_, quarterTurn_mem_orthogonalGroup⟩ ∈
-        connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ)) :=
-      GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.2 (by simp [det_fin_two])
-    refine det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute
-      (GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property) ?_
-    have hc := Commute.units_val_iff.2 (Submonoid.commute_coe_coe.2 (h _ hq).symm)
-    rwa [coe_unitarySubgroupUnitsEquiv_symm_apply, Unitary.val_toUnits_apply] at hc
-  · -- Rotations commute (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`).
-    have hk' := GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hk
-    let x : specialOrthogonalGroup (Fin 2) ℝ := ⟨_, mem_specialOrthogonalGroup_iff.2
-      ⟨GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup.1 k.property, hk'⟩⟩
-    let y : specialOrthogonalGroup (Fin 2) ℝ := ⟨_, mem_specialOrthogonalGroup_iff.2
-      ⟨GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property, hg⟩⟩
-    have hxy := congrArg Subtype.val (SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl x y)
-    exact (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1 hxy)).eq
-
-/-- **The centre of `O(2)` is `{1, -1}`**: a central element commutes with the quarter turn and
-with the reflection `!![1, 0; 0, -1]`. -/
-theorem mem_center_iff {g : unitarySubgroup (GL (Fin 2) ℝ)} :
-    g ∈ Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) ↔
-      ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = 1 ∨
-        ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = -1 := by
-  rw [Subgroup.mem_center_iff]
-  refine ⟨fun h ↦ ?_, fun hg k ↦ (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1 ?_)).eq⟩
-  · -- `g` commutes with the element of `O(2)` of each orthogonal matrix `A`.
-    have hA (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A ∈ orthogonalGroup (Fin 2) ℝ) :
-        Commute ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) A := by
-      have hc := Commute.units_val_iff.2
-        (Submonoid.commute_coe_coe.2 (h (unitarySubgroupUnitsEquiv.symm ⟨A, hA⟩)).symm)
-      rwa [coe_unitarySubgroupUnitsEquiv_symm_apply, Unitary.val_toUnits_apply] at hc
-    exact eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute
-      (GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property)
-      (hA _ quarterTurn_mem_orthogonalGroup) (hA _ reflection_mem_orthogonalGroup)
-  · rcases hg with hg | hg <;> rw [hg]
-    · exact Commute.one_right _
-    · exact (Commute.one_right _).neg_right
-
-/-- **The centre of `O(2)` has two elements**, `1` and `-1`. -/
-theorem nat_card_center : Nat.card (Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ))) = 2 := by
-  have hneg : (-1 : Matrix (Fin 2) (Fin 2) ℝ) ∈ orthogonalGroup (Fin 2) ℝ := by
-    rw [mem_orthogonalGroup_iff]
-    simp
-  let m : Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) :=
-    ⟨unitarySubgroupUnitsEquiv.symm ⟨-1, hneg⟩, mem_center_iff.2 (Or.inr (by simp))⟩
-  refine Nat.card_eq_two_iff.2 ⟨1, m, fun h ↦ ?_, Set.eq_univ_of_forall fun c ↦ ?_⟩
-  · have h' := congrArg (fun c : Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) ↦
-      (((c : unitarySubgroup (GL (Fin 2) ℝ)) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) 0 0) h
-    norm_num [m] at h'
-  · rcases mem_center_iff.1 c.property with hc | hc
-    · exact Or.inl (Subtype.ext (Subtype.ext (Units.ext hc)))
-    · exact Or.inr (Set.mem_singleton_iff.2 (Subtype.ext (Subtype.ext (Units.ext hc))))
-
-/-- The centre of `O(2)` is discrete, being finite. So no nonzero vector of `𝔬(2)` is fixed by the
-adjoint action of `O(2)` (`TauCeti.Lie.eq_zero_of_forall_adjointContinuousLinearMap_apply_eq_self`):
-the reflections act on `𝔬(2)` nontrivially. -/
-instance discreteTopology_center :
-    DiscreteTopology (Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ))) := by
-  have : Finite (Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ))) :=
-    Nat.finite_of_card_ne_zero (by rw [nat_card_center]; norm_num)
-  infer_instance
-
-/-- **The rotations act trivially on `𝔬(2)`**: a rotation centralizes the identity component, the
-kernel of the adjoint action. -/
-theorem adjointContinuousLinearMap_eq_id_of_det_eq_one {g : unitarySubgroup (GL (Fin 2) ℝ)}
-    (hg : ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = 1) :
-    adjointContinuousLinearMap (I := 𝓘(ℝ, Model)) g = ContinuousLinearMap.id ℝ _ :=
-  (adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one g).2
-    (mem_centralizer_connectedComponent_one_iff.2 hg)
-
-end Group
-
 /-! ### The ineffective kernel of an `O(2)`-bundle -/
 
 section Bundle
@@ -221,8 +136,9 @@ theorem centralizer_componentStabilizer_of_not_preconnectedSpace
       Set (unitarySubgroup (GL (Fin 2) ℝ))) =
         Subgroup.connectedComponentOfOne (unitarySubgroup (GL (Fin 2) ℝ)) := by
   rw [coe_componentStabilizer_of_not_preconnectedSpace hP x₀]
-  exact SetLike.ext fun c ↦ mem_centralizer_connectedComponent_one_iff.trans
-    GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.symm
+  exact SetLike.ext fun c ↦
+    GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.trans
+      GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.symm
 
 /-- **For a connected total space, `H⁰(𝔷_P) = 0`**: a locally constant section of the adjoint
 bundle vanishes, since its value at a point is fixed by the adjoint action of the component
@@ -258,8 +174,11 @@ theorem exists_isAdTensorialForm_isLocallyConstant_apply_eq_of_not_preconnectedS
   have hs' : s ∈ connectedComponent 1 := by
     rw [← coe_componentStabilizer_of_not_preconnectedSpace hP x₀]
     exact hs
-  rw [adjointContinuousLinearMap_eq_id_of_det_eq_one
-    (GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hs'),
+  -- The rotations act trivially on `𝔬(2)`: they centralize the identity component, the kernel of
+  -- the adjoint action.
+  rw [(adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one s).2
+    (GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.2
+      (GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hs')),
     ContinuousLinearMap.id_apply]
 
 /-! The ineffective kernel itself, over a Hausdorff σ-compact finite-dimensional base of positive
@@ -281,7 +200,8 @@ theorem exists_mem_gaugeIneffectiveKernel_apply_eq_iff_of_preconnectedSpace
       ((c : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = 1 ∨
         ((c : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = -1 := by
   rw [exists_mem_gaugeIneffectiveKernel_apply_eq_iff, componentStabilizer_eq_top,
-    Subgroup.coe_top, Subgroup.centralizer_univ, mem_center_iff]
+    Subgroup.coe_top, Subgroup.centralizer_univ,
+    GeneralLinearGroup.mem_center_unitarySubgroup_fin_two_iff]
 
 /-- **For a connected total space, the ineffective kernel has two elements**: it is isomorphic to
 the centre `{±1}` of `O(2)`. -/
@@ -291,7 +211,8 @@ theorem nat_card_gaugeIneffectiveKernel_of_preconnectedSpace
     Nat.card (gaugeIneffectiveKernel (unitarySubgroup (GL (Fin 2) ℝ)) P IB 𝓘(ℝ, Model)) = 2 := by
   obtain ⟨x₀⟩ := ‹Nonempty (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)›
   rw [Nat.card_congr (gaugeIneffectiveKernelEquivCentralizer _ P IB 𝓘(ℝ, Model) x₀).toEquiv,
-    componentStabilizer_eq_top, Subgroup.coe_top, Subgroup.centralizer_univ, nat_card_center]
+    componentStabilizer_eq_top, Subgroup.coe_top, Subgroup.centralizer_univ,
+    GeneralLinearGroup.nat_card_center_unitarySubgroup_fin_two]
 
 /-- **For a connected total space, the ineffective kernel contains no nonconstant one-parameter
 group**: the gauge functions `exp(t ξ)` of a section `ξ` of the adjoint bundle lie in the
@@ -326,7 +247,7 @@ theorem exists_mem_gaugeIneffectiveKernel_apply_eq_iff_of_not_preconnectedSpace
     𝓘(ℝ, Model)
   rw [exists_mem_gaugeIneffectiveKernel_apply_eq_iff,
     coe_componentStabilizer_of_not_preconnectedSpace hP x₀]
-  exact mem_centralizer_connectedComponent_one_iff
+  exact GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
 
 /-- **For a disconnected total space, the ineffective kernel is `SO(2)`**: evaluation at a point
 `x₀` is an isomorphism onto the identity component of `O(2)`. -/

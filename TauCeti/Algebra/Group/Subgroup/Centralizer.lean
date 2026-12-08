@@ -31,6 +31,8 @@ which is the form every concrete centralizer computation in a matrix group start
 
 * `TauCeti.mem_centralizer_singleton_iff_commute_val`: a unit lies in the centralizer of a unit `g`
   exactly when the two commute as elements of the monoid.
+* `TauCeti.commute_val_coe_iff`: two elements of a subgroup of units commute exactly when their
+  values in the monoid do.
 * `Subgroup.zpowers_le_centralizer_singleton`: an element's cyclic subgroup lies in its
   centralizer.
 * `Subgroup.mem_centralizer_zpowers_iff`: an element centralizes a cyclic subgroup exactly when it
@@ -57,6 +59,12 @@ theorem mem_centralizer_singleton_iff_commute_val {M : Type*} [Monoid M] {g h : 
     h ∈ Subgroup.centralizer {g} ↔ Commute (g : M) (h : M) :=
   ⟨fun hh => Commute.units_val_iff.mpr (Subgroup.mem_centralizer_singleton_iff.mp hh).symm,
     fun hh => Subgroup.mem_centralizer_singleton_iff.mpr (Commute.units_val_iff.mp hh).symm⟩
+
+/-- Two elements of a subgroup, or of any submonoid, of the units of `M` commute exactly when their
+values in `M` do. -/
+theorem commute_val_coe_iff {M S : Type*} [Monoid M] [SetLike S Mˣ] [MulMemClass S Mˣ] {s : S}
+    {g h : s} : Commute ((g : Mˣ) : M) ((h : Mˣ) : M) ↔ Commute g h :=
+  Commute.units_val_iff.trans Submonoid.commute_coe_coe
 
 end TauCeti
 
