@@ -126,6 +126,15 @@ theorem isLagrangeInterpolant_iff {f q : EuclideanSpace ℝ ι → ℝ} :
       q ∈ polynomialsDegLE ι k ∧ ∀ α : LatticeIndex d k, q (K.node k α) = f (K.node k α) :=
   Iff.rfl
 
+variable {K} in
+/-- Subtracting a polynomial of degree at most `k` from both the data and its degree-`k`
+Lagrange interpolant preserves the interpolation relation. -/
+theorem IsLagrangeInterpolant.sub_polynomial {f q a : EuclideanSpace ℝ ι → ℝ}
+    (hq : K.IsLagrangeInterpolant k f q) (ha : a ∈ polynomialsDegLE ι k) :
+    K.IsLagrangeInterpolant k (f - a) (q - a) := by
+  rw [K.isLagrangeInterpolant_iff] at hq ⊢
+  exact ⟨sub_mem hq.1 ha, fun i ↦ by simp [hq.2 i]⟩
+
 end Element
 
 section Basis

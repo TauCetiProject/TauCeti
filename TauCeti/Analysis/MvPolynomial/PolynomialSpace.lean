@@ -478,6 +478,12 @@ theorem contDiff_of_mem_polynomialsDegLE {m : ℕ} {n : WithTop ℕ∞} {f : Euc
 
 end Analytic
 
+/-- Every polynomial function in `polynomialsDegLE ι m` is continuous. -/
+theorem continuous_of_mem_polynomialsDegLE {ι : Type*} [Finite ι] {m : ℕ}
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : f ∈ polynomialsDegLE ι m) : Continuous f := by
+  let := Fintype.ofFinite ι
+  exact (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous
+
 /-! ### Open-set rigidity -/
 
 section Rigidity
