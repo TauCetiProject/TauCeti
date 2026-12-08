@@ -694,7 +694,7 @@ include hi in
 /-- The atlas of the level `Z` of a Delzant polytope, the atlas
 `TauCeti.Toric.delzantLevelChartedSpace` of the level of a simple presentation. It is modelled on
 `Fin (d + n) → ℝ`, where `d` is the number of facets and `n = dim V`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def delzantLevelChartedSpace :
     ChartedSpace (Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c) :=
   Toric.delzantLevelChartedSpace (fun _ ↦ hΔ.isRationalSimple.linearIndepOn_real_activeSet hi)
