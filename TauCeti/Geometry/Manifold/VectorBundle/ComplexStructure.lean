@@ -37,7 +37,9 @@ either total space over `s`, at any point over `b₀`, in both directions; no re
 needed for this chart-local statement. When `J` is a global `C^n` section of the endomorphism
 bundle of `V`, the identity of the fibres is a `C^n` diffeomorphism between the total spaces
 (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`), so it transports `C^n`
-sections both ways; again no regularity of `V` is needed. When moreover `V` is a `C^n` real
+sections both ways and is a `C^n` section of the Hom bundle from `V` to `J.Fiber`
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberEquiv_symm`); again no
+regularity of `V` is needed. When moreover `V` is a `C^n` real
 vector bundle, the induced bundle `J.Fiber`, viewed as a real vector bundle, has `C^n` transition
 operators and so is a `C^n` vector bundle
 (`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`).
@@ -224,6 +226,18 @@ theorem contMDiff_totalSpace_fiberEquiv_symm :
   fun p₀ ↦ contMDiffWithinAt_univ.1 (by
     simpa using
       J.contMDiffWithinAt_totalSpace_fiberEquiv_symm G (s := univ) (hJ p₀.proj).contMDiffWithinAt)
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
+`b ↦ (J.fiberEquiv b).symm`, is a `C^n` section of the bundle of real linear maps from `V` to
+`J.Fiber`. -/
+theorem contMDiff_hom_fiberEquiv_symm :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun b ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun b ↦ V b →L[ℝ] J.Fiber b) b
+        ((J.fiberEquiv b).symm : V b →L[ℝ] J.Fiber b)) :=
+  letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  (contMDiff_hom_bundle_iff _).2 (J.contMDiff_totalSpace_fiberEquiv_symm G hJ)
 
 /-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres is
 a `C^n` diffeomorphism from the total space of `J.Fiber` to that of `V`, whose underlying
