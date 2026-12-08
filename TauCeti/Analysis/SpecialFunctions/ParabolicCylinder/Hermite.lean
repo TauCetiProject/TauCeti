@@ -77,18 +77,17 @@ theorem parabolicCylinderD_natCast (n : ℕ) (z : ℂ) :
     parabolicCylinderD n z = exp (-z ^ 2 / 4) * aeval z (hermite n) := by
   induction n using Nat.twoStepInduction with
   | zero =>
-    rw [parabolicCylinderD_def, Nat.cast_zero, show (-0 - 1 / 2 : ℂ) = -1 / 2 by norm_num,
-      parabolicCylinderU_neg_one_half, hermite_zero, aeval_C, map_one, mul_one]
+    norm_num [parabolicCylinderD_def]
+    rw [← neg_div, parabolicCylinderU_neg_one_half]
   | one =>
-    rw [parabolicCylinderD_def, Nat.cast_one, show (-1 - 1 / 2 : ℂ) = -3 / 2 by norm_num,
-      parabolicCylinderU_neg_three_halves, hermite_one, aeval_X, mul_comm]
+    norm_num [parabolicCylinderD_def, mul_comm]
+    rw [← neg_div, parabolicCylinderU_neg_three_halves]
   | more n h0 h1 =>
     have h := parabolicCylinderU_recurrence (-((n + 1 : ℕ) : ℂ) - 1 / 2) z
-    rw [show -((n + 1 : ℕ) : ℂ) - 1 / 2 - 1 = -((n + 2 : ℕ) : ℂ) - 1 / 2 by push_cast; ring,
-      show -((n + 1 : ℕ) : ℂ) - 1 / 2 + 1 = -(n : ℂ) - 1 / 2 by push_cast; ring] at h
     rw [parabolicCylinderD_def] at h0 h1 ⊢
     rw [aeval_hermite_add_two]
     push_cast at h h1 ⊢
+    ring_nf at h h0 h1 ⊢
     linear_combination -h + z * h1 - (n + 1) * h0
 
 /-- **DLMF 12.7.2**: `U(-n - 1/2, z) = e^{-z²/4} He_n(z)` for `n : ℕ`. -/
@@ -99,18 +98,18 @@ theorem parabolicCylinderU_neg_natCast_sub_one_half (n : ℕ) (z : ℂ) :
 /-! ### The Hermite cases of `V` -/
 
 /-- **DLMF 12.7.3** at `n = 0`: `V(1/2, z) = √(2/π) e^{z²/4}`. -/
+@[simp]
 theorem parabolicCylinderV_one_half (z : ℂ) :
-    parabolicCylinderV (1 / 2) z = √(2 / π) * exp (z ^ 2 / 4) := by
+    parabolicCylinderV 2⁻¹ z = √(2 / π) * exp (z ^ 2 / 4) := by
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hπ2 : (√π : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
-  rw [parabolicCylinderV_def, show (1 / 2 : ℂ) / 2 + 1 / 4 = 1 / 2 by norm_num,
-    show (3 / 4 : ℂ) - 1 / 2 / 2 = 1 / 2 by norm_num,
-    show (1 / 4 : ℂ) + 1 / 2 / 2 = 1 / 2 by norm_num,
-    show (1 / 4 : ℂ) - 1 / 2 / 2 = 0 by norm_num, Gamma_zero, inv_zero, Gamma_one_half_eq_sqrt,
-    ofNat_cpow_one_half, show (1 / 2 : ℂ) = 2⁻¹ by norm_num, parabolicCylinderEven_inv_two,
-    Real.sqrt_div zero_le_two, ofReal_div]
+  rw [parabolicCylinderV_def]
+  norm_num only []
+  rw [Gamma_zero, inv_zero, Gamma_one_half_eq_sqrt, ofNat_cpow_one_half,
+    one_div (2 : ℂ), parabolicCylinderEven_inv_two, Real.sqrt_div zero_le_two, ofReal_div]
+  simp only [zero_pow two_ne_zero, mul_zero, zero_mul, add_zero]
   field_simp
-  linear_combination (-(√2 : ℂ) * exp (z ^ 2 / 4)) * hπ2
+  exact hπ2.symm
 
 /-- **DLMF 12.7.3** at `n = 1`: `V(3/2, z) = √(2/π) z e^{z²/4}`. -/
 @[simp]
@@ -120,7 +119,9 @@ theorem parabolicCylinderV_three_halves (z : ℂ) :
   have hd : HasDerivAt (fun w : ℂ => (√(2 / π) : ℂ) * exp (w ^ 2 / 4))
       (√(2 / π) * (exp (z ^ 2 / 4) * (2 * z / 4))) z := by
     simpa using (((hasDerivAt_pow 2 z).div_const 4).cexp.const_mul ((√(2 / π) : ℝ) : ℂ))
-  rw [funext parabolicCylinderV_one_half, hd.deriv, show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num] at h
+  simp only [one_div] at h
+  rw [funext parabolicCylinderV_one_half, hd.deriv] at h
+  norm_num only [] at h
   linear_combination -h
 
 /-- **DLMF 12.7.3**: `V(n + 1/2, z) = √(2/π) e^{z²/4} (-i)ⁿ He_n(iz)` for `n : ℕ`, with Mathlib's
@@ -130,20 +131,19 @@ theorem parabolicCylinderV_natCast_add_one_half (n : ℕ) (z : ℂ) :
       √(2 / π) * exp (z ^ 2 / 4) * (-I) ^ n * aeval (I * z) (hermite n) := by
   induction n using Nat.twoStepInduction with
   | zero =>
-    rw [Nat.cast_zero, zero_add, parabolicCylinderV_one_half, hermite_zero, aeval_C, map_one,
-      pow_zero, mul_one, mul_one]
+    rw [Nat.cast_zero, zero_add, one_div (2 : ℂ), parabolicCylinderV_one_half, hermite_zero,
+      aeval_C, map_one, pow_zero, mul_one, mul_one]
   | one =>
-    rw [Nat.cast_one, show (1 + 1 / 2 : ℂ) = 3 / 2 by norm_num, parabolicCylinderV_three_halves,
-      hermite_one, aeval_X, pow_one]
+    norm_num only [Nat.cast_one]
+    rw [parabolicCylinderV_three_halves, hermite_one, aeval_X, pow_one]
     linear_combination ((√(2 / π) : ℂ) * z * exp (z ^ 2 / 4)) * I_sq
   | more n h0 h1 =>
     have h := parabolicCylinderV_recurrence (((n + 1 : ℕ) : ℂ) + 1 / 2) z
-    rw [show ((n + 1 : ℕ) : ℂ) + 1 / 2 + 1 = ((n + 2 : ℕ) : ℂ) + 1 / 2 by push_cast; ring,
-      show ((n + 1 : ℕ) : ℂ) + 1 / 2 - 1 = (n : ℂ) + 1 / 2 by push_cast; ring] at h
     rw [aeval_hermite_add_two, pow_succ (-I) (n + 1), pow_succ (-I) n]
     rw [pow_succ (-I) n] at h1
     push_cast at h h1 ⊢
-    linear_combination -h + z * h1 + (n + 1) * h0 +
+    ring_nf at h h0 h1 ⊢
+    linear_combination (norm := ring_nf) -h + z * h1 + (n + 1) * h0 +
       (√(2 / π) * exp (z ^ 2 / 4) * (-I) ^ n * (-(I * z * aeval (I * z) (hermite (n + 1))) +
         (n + 1) * aeval (I * z) (hermite n))) * I_sq
 
@@ -192,8 +192,7 @@ theorem parabolicCylinderOdd_neg_one_half (z : ℂ) :
   have h22 : (√2 : ℂ) ^ 2 = 2 := by exact_mod_cast Real.sq_sqrt zero_le_two
   have h := exp_mul_dawson_eq_mul_parabolicCylinderOdd (c := (√2 : ℂ)⁻¹)
     (by rw [inv_pow, h22, one_div]) z
-  rw [show z / (√2 : ℂ) = (√2 : ℂ)⁻¹ * z from div_eq_inv_mul _ _, mul_assoc, h,
-    mul_inv_cancel_left₀ h2]
+  rw [div_eq_inv_mul z, mul_assoc, h, mul_inv_cancel_left₀ h2]
 
 /-- **DLMF 12.7.4**: `V(-1/2, z) = (2/√π) e^{z²/4} F(z/√2)`, with `F` Dawson's integral. -/
 theorem parabolicCylinderV_neg_one_half (z : ℂ) :
@@ -201,11 +200,11 @@ theorem parabolicCylinderV_neg_one_half (z : ℂ) :
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hπ2 : (√π : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
   have h22 : (√2 : ℂ) ^ 2 = 2 := by exact_mod_cast Real.sq_sqrt zero_le_two
-  rw [parabolicCylinderV_def, show (1 / 4 : ℂ) + -1 / 2 / 2 = 0 by norm_num, Gamma_zero, inv_zero,
-    show (-1 / 2 : ℂ) / 2 + 3 / 4 = 1 / 2 by norm_num,
-    show (1 / 4 : ℂ) - -1 / 2 / 2 = 1 / 2 by norm_num,
-    show (3 / 4 : ℂ) + -1 / 2 / 2 = 1 / 2 by norm_num, Gamma_one_half_eq_sqrt,
-    ofNat_cpow_one_half, parabolicCylinderOdd_neg_one_half, mul_zero, zero_mul, zero_add]
+  rw [parabolicCylinderV_def]
+  norm_num only []
+  simp only [← neg_div]
+  rw [Gamma_zero, inv_zero, Gamma_one_half_eq_sqrt, ofNat_cpow_one_half,
+    parabolicCylinderOdd_neg_one_half, mul_zero, zero_mul, zero_add]
   field_simp
   linear_combination (π * dawson (z / √2)) * h22 - (2 * dawson (z / √2)) * hπ2
 
@@ -237,7 +236,7 @@ theorem parabolicCylinderD_natCast_ofReal_re (n : ℕ) (x : ℝ) :
 theorem hermiteFunction_eq_parabolicCylinderD (n : ℕ) (x : ℝ) :
     hermiteFunction n x = (parabolicCylinderD n (√2 * x)).re / √(n ! * √π) := by
   rw [← ofReal_mul, parabolicCylinderD_natCast_ofReal_re, hermiteFunction_def, mul_pow,
-    Real.sq_sqrt zero_le_two, mul_comm √2 x, mul_comm (Real.exp _),
-    show -(2 * x ^ 2) / 4 = -(x ^ 2 / 2) by ring]
+    Real.sq_sqrt zero_le_two, mul_comm √2 x, mul_comm (Real.exp _)]
+  ring_nf
 
 end TauCeti
