@@ -28,8 +28,7 @@ describe it.
   target is any uniform space, such as a manifold read through an embedding into a normed space.
   If the derivatives of `u i` are bounded near `z₀`, the derivatives of the rescaled maps are `ε i`
   times them and converge uniformly on bounded sets to `0`
-  (`TauCeti.tendstoUniformlyOn_fderiv_comp_add_smul_zero`): the convergence to the constant
-  ghost component is `C¹`.
+  (`TauCeti.tendstoUniformlyOn_fderiv_comp_add_smul_zero`).
 * **Rescaling by the spread of the marks separates them.** Let finitely many marks `z k n`
   converge to `z₀`, two of them, `z k₀ n` and `z k₁ n`, distinct for every `n`. Rescale at the
   centre `z k₀ n` by the spread `ε n = max_k ‖z k n - z k₀ n‖ > 0`, which tends to `0`. The
@@ -88,7 +87,7 @@ theorem tendstoUniformlyOn_fderiv_comp_add_smul_zero {u : ι → E → F} {r M :
   -- The rescaled points eventually lie in the ball where the derivatives are bounded.
   have hin : ∀ᶠ i in l, ∀ w ∈ B, c i + ε i • w ∈ ball z₀ r :=
     eventually_prod_principal_iff.1
-      (tendsto_add_smul_prod_principal hc hε hB (ball_mem_nhds z₀ hr))
+      (hc.add_smul_prod_principal hε hB (ball_mem_nhds z₀ hr))
   rw [Metric.tendstoUniformlyOn_iff]
   intro δ hδ
   have hsmall : ∀ᶠ i in l, ‖ε i‖ * max M 0 < δ := by

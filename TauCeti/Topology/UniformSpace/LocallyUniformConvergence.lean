@@ -174,13 +174,13 @@ theorem TendstoLocallyUniformlyOn.comp_sub_of_tendsto {ι α β : Type*} [AddGro
 
 /-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
 `z₀`, uniformly in `w ∈ B`. -/
-theorem TauCeti.tendsto_add_smul_prod_principal {ι 𝕜 E : Type*} [NormedField 𝕜]
+theorem Filter.Tendsto.add_smul_prod_principal {ι 𝕜 E : Type*} [NormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter ι} {c : ι → E} {ε : ι → 𝕜} {z₀ : E}
     {B : Set E} (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
     (hB : Bornology.IsBounded B) :
     Tendsto (fun q : ι × E ↦ c q.1 + ε q.1 • q.2) (l ×ˢ 𝓟 B) (𝓝 z₀) := by
   obtain ⟨R, hR⟩ := hB.exists_norm_le
-  have hbdd : IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓟 B) (norm ∘ fun q : ι × E ↦ q.2) :=
+  have hbdd : IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓟 B) ((‖·‖) ∘ fun q : ι × E ↦ q.2) :=
     isBoundedUnder_of_eventually_le ((eventually_principal.2 hR).prod_inr l)
   simpa using (hc.comp tendsto_fst).add ((hε.comp tendsto_fst).zero_smul_isBoundedUnder_le hbdd)
 
@@ -195,7 +195,7 @@ theorem TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul {ι 𝕜 E X 
     (hv : ContinuousAt v z₀) (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
     (hB : Bornology.IsBounded B) :
     TendstoUniformlyOn (fun i w ↦ u i (c i + ε i • w)) (fun _ ↦ v z₀) l B := by
-  have hφ := TauCeti.tendsto_add_smul_prod_principal hc hε hB
+  have hφ := hc.add_smul_prod_principal hε hB
   -- Near `z₀` the maps `u i` are uniformly close to `v`, and `v` is close to `v z₀`.
   have h₁ := tendstoLocallyUniformlyOn_iff_forall_tendsto.1 hu z₀ (mem_of_mem_nhds hU)
   rw [nhdsWithin_eq_nhds.2 hU] at h₁
