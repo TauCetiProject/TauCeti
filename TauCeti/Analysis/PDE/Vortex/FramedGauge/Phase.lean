@@ -9,10 +9,12 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Chart
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Lift
+import TauCeti.Topology.Circle.Degree
 
 /-!
 # Every Sobolev framed gauge is the exponential of a phase
@@ -36,11 +38,12 @@ The proof constructs the phase directly.
   `φ : ℂ → ℝ` which is `arg u` outside a disc (`Circle.exists_continuous_exp_eq_and_eq_arg`).
   There `|φ| ≤ (π / 2) |u - 1|`, and `φ` is bounded on the disc, so it is square integrable
   (`TauCeti.Vortex.exists_continuous_exp_eq_and_memLp_of_mem_sobolevGaugeGroup`).
-* **Its regularity.** A continuous phase of the `C¹` gauge `u` is `C¹`
-  (`Circle.contDiff_of_forall_exp_eq`), with derivative the logarithmic derivative
-  `dφ = Im (u⁻¹ du)` of `u` (`TauCeti.Vortex.gaugeForm`), which lies in `H^(s-1)`. A square
-  integrable `C¹` function whose derivatives lie in `H^(t-1)` lies in `H^t`, and by induction on
-  the order a square integrable phase lies in `H^s`
+* **Its regularity.** The `C¹` gauge `u` has a `C¹` phase
+  (`TauCeti.exists_contDiff_eq_exp_ofReal_mul_I`), and a continuous phase differs from it by a
+  constant multiple of `2π` (`Circle.exists_int_forall_eq_add_of_exp_eq`), so it is `C¹`, with
+  derivative the logarithmic derivative `dφ = Im (u⁻¹ du)` of `u` (`TauCeti.Vortex.gaugeForm`),
+  which lies in `H^(s-1)`. A square integrable `C¹` function whose derivatives lie in `H^(t-1)`
+  lies in `H^t`, and by induction on the order a square integrable phase lies in `H^s`
   (`TauCeti.Vortex.mem_realSobolevFunctions_of_exp_eq`).
 
 The hypothesis `s > 2` makes the gauges `C¹`, which the argument uses to differentiate the phase.
@@ -80,8 +83,7 @@ open scoped Real
 variable {s : ℝ} {hs : 1 < s}
 
 /-- **A square integrable continuous phase of a Sobolev gauge.** For `s > 1`, every `u ∈ G_s` is
-`exp (i φ)` for a continuous real function `φ` on the plane which is square integrable. The phase
-is `arg u` outside a disc. -/
+`exp (i φ)` for a continuous real function `φ` on the plane which is square integrable. -/
 theorem exists_continuous_exp_eq_and_memLp_of_mem_sobolevGaugeGroup {u : ℂ → Circle}
     (hu : u ∈ sobolevGaugeGroup hs) :
     ∃ φ : ℂ → ℝ, Continuous φ ∧ (∀ z, Circle.exp (φ z) = u z) ∧ MemLp φ 2 volume := by
@@ -115,9 +117,17 @@ theorem mem_realSobolevFunctions_of_exp_eq (h2 : 2 < s) {u : ℂ → Circle}
     (hu : u ∈ sobolevGaugeGroup hs) {φ : ℂ → ℝ} (hφ : Continuous φ)
     (hexp : ∀ z, Circle.exp (φ z) = u z) (hL2 : MemLp φ 2 volume) :
     φ ∈ realSobolevFunctions ℂ s 2 := by
-  -- `φ` is `C¹`, with derivative the logarithmic derivative `Im (u⁻¹ du)`, in `H^(s - 1)`.
-  have hφ1 : ContDiff ℝ 1 φ := Circle.contDiff_of_forall_exp_eq
-    (contDiff_of_mem_sobolevGaugeGroup (k := 1) (by push_cast; linarith) hu) hφ hexp
+  -- `φ` differs from a `C¹` phase of the `C¹` gauge `u` by a constant, so it is `C¹`, with
+  -- derivative the logarithmic derivative `Im (u⁻¹ du)`, in `H^(s - 1)`.
+  obtain ⟨f, hf, hfu⟩ := exists_contDiff_eq_exp_ofReal_mul_I
+    (contDiff_of_mem_sobolevGaugeGroup (k := 1) (by push_cast; linarith) hu)
+    fun z ↦ Circle.norm_coe (u z)
+  obtain ⟨m, hm⟩ := Circle.exists_int_forall_eq_add_of_exp_eq hφ hf.continuous fun z ↦ by
+    rw [hexp]
+    exact Subtype.ext ((hfu z).trans (Circle.coe_exp (f z)).symm)
+  have hφ1 : ContDiff ℝ 1 φ := by
+    rw [show φ = fun z ↦ f z + m * (2 * π) from funext hm]
+    exact hf.add contDiff_const
   have hdφ (z : ℂ) : fderiv ℝ φ z = gaugeForm u z := by
     rw [← gaugeForm_exp (hφ1.differentiable one_ne_zero z)]
     exact congrArg (gaugeForm · z) (funext hexp)
@@ -191,6 +201,13 @@ theorem expGaugeHomeomorph_apply (hs : 1 < s) (h2 : 2 < s)
 theorem expGauge_expGaugeHomeomorph_symm_apply (hs : 1 < s) (h2 : 2 < s)
     (u : SobolevTopologicalGaugeGroup hs) : expGauge hs ((expGaugeHomeomorph hs h2).symm u) = u :=
   (expGaugeHomeomorph hs h2).apply_symm_apply u
+
+/-- The inverse of the global chart takes the exponential of a phase back to the phase. -/
+@[simp]
+theorem expGaugeHomeomorph_symm_expGauge (hs : 1 < s) (h2 : 2 < s)
+    (F : realSubmodule ℂ (zero_le_one.trans hs.le)) :
+    (expGaugeHomeomorph hs h2).symm (expGauge hs F) = F :=
+  (expGaugeHomeomorph hs h2).symm_apply_apply F
 
 /-- **`G_s` is contractible** for `s > 2`, being homeomorphic to the real vector space of its
 phases. In particular it is path connected. -/

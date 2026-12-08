@@ -5,37 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.LinearAlgebra.Dimension.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Topology.Circle.Degree
 
 /-!
 # Continuous phases of circle-valued maps
 
-The real exponential `Circle.exp t = exp (i t)` is a covering map of the unit circle, and locally
-it has a smooth inverse given by the argument. A *phase* of a circle-valued map `u` is a real
-function `φ` with `u = exp (i φ)`. This file records two properties of continuous phases.
-
-* **Phases vanishing at infinity.** On a real normed space `E` of dimension at least two, a
-  continuous map `u : E → S¹` tending to `1` at infinity has a continuous phase which equals the
-  principal argument `arg u` outside a ball (`Circle.exists_continuous_exp_eq_and_eq_arg`). The
-  space is simply connected, so `u` lifts through the covering; outside a ball where
-  `|u - 1| < 1`, the lift differs from `arg u` by a continuous function with values in `2πℤ` on
-  the connected exterior of the ball, hence by a constant multiple of `2π`, which is subtracted.
-  On the line the statement fails: a map winding once around the circle between `-∞` and `+∞`
-  has no phase tending to `0` at both ends.
-* **Smoothness.** A continuous phase `φ` of a smooth circle-valued map `u` is as smooth as `u`
-  (`Circle.contDiff_of_forall_exp_eq`): near a point `z₀`, the phase stays within `π` of `φ z₀`,
-  where it is `φ z₀ + arg (u / u z₀)`, and the argument is smooth on the slit plane
-  (`Complex.contDiffAt_arg`). Continuity is essential: the phase is only determined up to a
-  locally constant multiple of `2π`, and a discontinuous choice of phases need not be smooth.
+The real exponential `Circle.exp t = exp (i t)` is a covering map of the unit circle. A *phase* of
+a circle-valued map `u` is a real function `φ` with `u = exp (i φ)`. On a real normed space `E` of
+dimension at least two, a continuous map `u : E → S¹` tending to `1` at infinity has a continuous
+phase which equals the principal argument `arg u` outside a ball
+(`Circle.exists_continuous_exp_eq_and_eq_arg`). The space is simply connected, so `u` lifts
+through the covering; outside a ball where `|u - 1| < 1`, the lift and `arg u` are two continuous
+lifts of `u` on the connected exterior of the ball, so they differ by a constant multiple of `2π`
+(`Circle.exists_int_forall_eq_add_of_exp_eq`), which is subtracted. On the line the statement
+fails: a map winding once around the circle between `-∞` and `+∞` has no phase tending to `0` at
+both ends.
 -/
 
 public section
@@ -68,52 +60,24 @@ theorem exists_continuous_exp_eq_and_eq_arg (hE : 1 < Module.rank ℝ E) {u : E 
     obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
     exact ⟨R, fun z hz ↦ Complex.ball_one_subset_slitPlane (hKu fun hzK ↦
       (mem_closedBall_zero_iff.1 (hR hzK)).not_gt hz)⟩
+  -- On the connected exterior `A` of the ball, `ψ` and `arg u` are continuous lifts of `u`, so
+  -- they differ by a constant `m * (2 * π)`, which is subtracted.
   set A : Set E := (Metric.closedBall 0 R)ᶜ
-  have hA (z : E) : z ∈ A ↔ R < ‖z‖ := by simp [A]
-  -- On the exterior `A` of the ball, `ψ - arg u` takes values in `2πℤ`, so it is constant.
-  set d : E → ℝ := fun z ↦ ψ z - Complex.arg (u z)
-  have hdc : ContinuousOn d A := fun z hz ↦
-    (ψ.continuous.continuousAt.sub ((Complex.continuousAt_arg (hR z ((hA z).1 hz))).comp
-      (f := fun z ↦ (u z : ℂ)) (continuous_subtypeVal.comp hu).continuousAt)).continuousWithinAt
-  have hdZ : MapsTo d A (AddSubgroup.zmultiples (2 * π) : Set ℝ) := fun z _ ↦ by
-    obtain ⟨m, hm⟩ := exp_eq_exp.1 ((hψu z).trans (exp_arg (u z)).symm)
-    exact ⟨m, by simp [d, hm, zsmul_eq_mul]⟩
-  have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hE)
-  obtain ⟨z₁, hz₁⟩ := NormedSpace.exists_lt_norm ℝ E R
-  have hdconst (z : E) (hz : z ∈ A) : d z = d z₁ :=
-    (TauCeti.isPreconnected_compl_closedBall hE 0 R).constant_of_mapsTo
-      (isDiscrete_iff_discreteTopology.2 (NormedSpace.discreteTopology_zmultiples (2 * π)))
-      hdc hdZ hz ((hA z₁).2 hz₁)
-  -- Subtracting the constant `d z₁ ∈ 2πℤ` gives the phase.
-  obtain ⟨m, hm⟩ := hdZ ((hA z₁).2 hz₁)
-  refine ⟨fun z ↦ ψ z - d z₁, ψ.continuous.sub continuous_const, fun z ↦ ?_, R, fun z hz ↦ ?_⟩
-  · dsimp only
-    rw [show ψ z - d z₁ = ψ z - m * (2 * π) by simp [← hm, zsmul_eq_mul], exp_sub, hψu,
-      exp_int_mul_two_pi, div_one]
-  · simp only [← hdconst z ((hA z).2 hz), d, sub_sub_cancel]
-
-/-- **A continuous phase of a smooth circle-valued map is smooth.** If `u : E → S¹` is `C^n` as a
-complex-valued map and `φ : E → ℝ` is continuous with `u = exp (i φ)`, then `φ` is `C^n`: near each
-point `z₀` it is `φ z₀ + arg (u / u z₀)`. -/
-theorem contDiff_of_forall_exp_eq {n : WithTop ℕ∞} {u : E → Circle}
-    (hu : ContDiff ℝ n fun z ↦ (u z : ℂ)) {φ : E → ℝ} (hφ : Continuous φ)
-    (hexp : ∀ z, exp (φ z) = u z) : ContDiff ℝ n φ := by
-  refine contDiff_iff_contDiffAt.2 fun z₀ ↦ ?_
-  -- The quotient `g = u / u z₀`, which is `1` at `z₀`.
-  set g : E → ℂ := fun z ↦ (u z : ℂ) * (u z₀ : ℂ)⁻¹
-  have hg : ContDiff ℝ n g := hu.mul contDiff_const
-  have hg₀ : g z₀ ∈ Complex.slitPlane := by
-    simp [g]
-  -- Near `z₀` the phase stays within `π` of `φ z₀`, where it is `φ z₀ + arg g`.
-  have hnear : ∀ᶠ z in 𝓝 z₀, φ z = φ z₀ + Complex.arg (g z) := by
-    have hI : Ioo (φ z₀ - π) (φ z₀ + π) ∈ 𝓝 (φ z₀) :=
-      Ioo_mem_nhds (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
-    filter_upwards [hφ.continuousAt.eventually_mem hI] with z hz
-    have hgz : g z = exp (φ z - φ z₀) := by
-      rw [exp_sub, coe_div, hexp, hexp, div_eq_mul_inv]
-    rw [hgz, arg_exp (by linarith [hz.1]) (by linarith [hz.2])]
-    ring
-  exact (contDiffAt_const.add ((Complex.contDiffAt_arg hg₀).comp z₀ hg.contDiffAt))
-    |>.congr_of_eventuallyEq hnear
+  have hA (z : A) : R < ‖(z : E)‖ :=
+    lt_of_not_ge fun h ↦ z.property (mem_closedBall_zero_iff.2 h)
+  have : PreconnectedSpace A := isPreconnected_iff_preconnectedSpace.1
+    (TauCeti.isPreconnected_compl_closedBall hE 0 R)
+  obtain ⟨m, hm⟩ := exists_int_forall_eq_add_of_exp_eq (G := fun z : A ↦ ψ z)
+    (G' := fun z : A ↦ Complex.arg (u z)) (ψ.continuous.comp continuous_subtypeVal)
+    (continuous_iff_continuousAt.2 fun z ↦ (Complex.continuousAt_arg (hR z (hA z))).comp
+      (f := fun z : A ↦ (u z : ℂ))
+      (continuous_subtypeVal.comp (hu.comp continuous_subtypeVal)).continuousAt)
+    fun z ↦ (hψu z).trans (exp_arg (u z)).symm
+  refine ⟨fun z ↦ ψ z - m * (2 * π), ψ.continuous.sub continuous_const, fun z ↦ ?_, R,
+    fun z hz ↦ ?_⟩
+  · rw [exp_sub, hψu, exp_int_mul_two_pi, div_one]
+  · have := hm ⟨z, fun h ↦ (mem_closedBall_zero_iff.1 h).not_gt hz⟩
+    dsimp only at this ⊢
+    linarith
 
 end Circle
