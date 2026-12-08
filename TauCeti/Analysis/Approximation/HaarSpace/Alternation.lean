@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Approximation.HaarSpace.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Order.Interval.Set.Infinite
-import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Approximation.BestUniformApproximation
 import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The alternation theorem in a Haar space
@@ -84,23 +85,6 @@ private theorem abs_sign_mul_neg_one_pow_mul {σ : ℝ} (hσ : σ = 1 ∨ σ = -
   rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, mul_one]
   rcases hσ with rfl | rfl <;> simp
 
-/-- The intermediate value theorem on `[a, b]`: a continuous function whose values at `p ≤ q` have
-a nonpositive product vanishes somewhere in `[p, q]`. -/
-private theorem exists_eq_zero_of_mul_nonpos {g : C(Icc a b, ℝ)} {p q : Icc a b} (hpq : p ≤ q)
-    (h : g p * g q ≤ 0) : ∃ z, p ≤ z ∧ z ≤ q ∧ g z = 0 := by
-  have hab : a ≤ b := p.property.1.trans p.property.2
-  have hcont : Continuous fun t ↦ g (projIcc a b hab t) := by fun_prop
-  have h0 : (0 : ℝ) ∈ uIcc (g (projIcc a b hab p)) (g (projIcc a b hab q)) := by
-    rw [projIcc_val, projIcc_val, Set.mem_uIcc]
-    rcases mul_nonpos_iff.1 h with h | h
-    · exact Or.inr ⟨h.2, h.1⟩
-    · exact Or.inl ⟨h.1, h.2⟩
-  obtain ⟨t, ht, ht0⟩ := intermediate_value_uIcc hcont.continuousOn h0
-  rw [uIcc_of_le (Subtype.coe_le_coe.2 hpq)] at ht
-  have htab : t ∈ Icc a b := ⟨p.property.1.trans ht.1, ht.2.trans q.property.2⟩
-  simp only [projIcc_of_mem hab htab] at ht0
-  exact ⟨⟨t, htab⟩, ht.1, ht.2, ht0⟩
-
 /-- **de la Vallée Poussin's bound in a Haar space.** Let `V` be a Haar space of dimension `n + 1`
 on `[a, b]` and `v ∈ V`. If `f - v` alternates strictly in sign at `n + 2` increasing points
 `xᵢ`, then the least of the `|(f - v) xᵢ|` is at most the distance from `f` to `V`. -/
@@ -118,17 +102,16 @@ theorem inf'_abs_le_infDist_of_isHaarSpace {n : ℕ} (V : Submodule ℝ C(Icc a 
       (by simpa using (f - w).norm_coe_le_norm (x i) : |(f - w) (x i)| ≤ ‖f - w‖).trans_lt
         (hfw.trans_le (inf'_le _ (mem_univ i)))
     have h2 : (w - v) (x i) = (f - v) (x i) - (f - w) (x i) := by simp
-    rw [h2]
-    nlinarith [sq_abs ((f - v) (x i)), le_abs_self ((f - v) (x i) * (f - w) (x i)),
-      abs_mul ((f - v) (x i)) ((f - w) (x i)), abs_nonneg ((f - w) (x i))]
+    rw [h2, mul_comm]
+    exact mul_sub_pos_of_abs_lt h1
   -- Hence `w - v` changes sign, and vanishes, strictly between consecutive points `xᵢ`.
   have hzero (i : Fin (n + 1)) :
       ∃ z, x i.castSucc < z ∧ z < x i.succ ∧ (w - v) z = 0 := by
     have hneg : (w - v) (x i.castSucc) * (w - v) (x i.succ) < 0 := by
       have := mul_pos (hpos i.castSucc) (hpos i.succ)
       nlinarith [hsign i]
-    obtain ⟨z, hz₁, hz₂, hz⟩ :=
-      exists_eq_zero_of_mul_nonpos (hx.monotone (Fin.castSucc_le_succ i)) hneg.le
+    obtain ⟨z, ⟨hz₁, hz₂⟩, hz⟩ := (w - v).continuous.exists_mem_Icc_eq_zero_of_mul_nonpos
+      (hx.monotone (Fin.castSucc_le_succ i)) hneg.le
     refine ⟨z, hz₁.lt_of_ne ?_, hz₂.lt_of_ne ?_, hz⟩ <;> rintro rfl
     · exact (hpos i.castSucc).ne' (by rw [hz, zero_mul])
     · exact (hpos i.succ).ne' (by rw [hz, zero_mul])
@@ -165,12 +148,6 @@ theorem norm_sub_eq_infDist_of_equioscillates {n : ℕ} {V : Submodule ℝ C(Icc
         simp only [habs', inf'_const]
     _ ≤ _ := inf'_abs_le_infDist_of_isHaarSpace V hV f hv x hx hsign
 
-/-- A Haar space of dimension `n + 1` on a nondegenerate interval has dimension `n + 1`. -/
-private theorem finrank_eq_of_isHaarSpace (hab : a < b) {n : ℕ} {V : Submodule ℝ C(Icc a b, ℝ)}
-    (hV : IsHaarSpace V (n + 1)) : Module.finrank ℝ V = n + 1 := by
-  have := (Icc_infinite hab).to_subtype
-  exact hV.finrank_eq ((Infinite.natEmbedding (Icc a b)).injective.comp Fin.val_injective)
-
 /-- Let `V` be a Haar space of dimension `n + 1` on `[a, b]`, and let positive weights `c` on a
 set `s` of `n + 2` points satisfy `∑ x ∈ s, c x * e x * w x = 0` for every `w ∈ V`. Then `e` has
 opposite signs at any two neighbouring points `p < q` of `s` at which it does not vanish. -/
@@ -184,7 +161,8 @@ private theorem mul_neg_of_forall_sum_mul_eq_zero (hab : a < b) {n : ℕ}
   have := (Icc_infinite hab).to_subtype
   have hp' : p ∈ s.erase q := mem_erase.2 ⟨hpq.ne, hp⟩
   -- Some `w ∈ V` is `1` at `p` and vanishes on `s \ {p, q}`.
-  obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq (s := s.erase q)
+  obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq
+    (Fin.valEmbedding.trans (Infinite.natEmbedding _)).injective (s := s.erase q)
     (by rw [card_erase_of_mem hq, hs]; rfl) fun x ↦ if x = p then 1 else 0
   have hwp : w p = 1 := by simpa using hwy p hp'
   have hw0 (x : Icc a b) (hx : x ∈ (s.erase q).erase p) : w x = 0 := by
@@ -192,7 +170,8 @@ private theorem mul_neg_of_forall_sum_mul_eq_zero (hab : a < b) {n : ℕ}
   -- `w` cannot vanish on `[p, q]`: with `s \ {p, q}` that would be `n + 1` zeros.
   have hwq : 0 < w q := by
     by_contra! hwq
-    obtain ⟨z, hpz, hzq, hz⟩ := exists_eq_zero_of_mul_nonpos hpq.le (by rwa [hwp, one_mul])
+    obtain ⟨z, ⟨hpz, hzq⟩, hz⟩ :=
+      w.continuous.exists_mem_Icc_eq_zero_of_mul_nonpos hpq.le (by rwa [hwp, one_mul])
     have hzs : z ∉ (s.erase q).erase p := fun hzs ↦ ne_of_mem_erase (mem_of_mem_erase hzs)
       (le_antisymm hzq (hnb z (mem_of_mem_erase (mem_of_mem_erase hzs))
         (hpz.lt_of_ne (ne_of_mem_erase hzs).symm)))
@@ -229,9 +208,9 @@ theorem equioscillates_of_norm_sub_eq_infDist (hab : a < b) {n : ℕ}
     Equioscillates (f - v) (n + 2) := by
   classical
   have := (Icc_infinite hab).to_subtype
-  have : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab.le⟩⟩
-  have hdim := finrank_eq_of_isHaarSpace hab hV
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
+  have hx := (Fin.valEmbedding.trans (Infinite.natEmbedding (Icc a b)) : Fin (n + 1) ↪ _).injective
+  have hdim := hV.finrank_eq hx
+  have := hV.finiteDimensional hx
   rcases eq_or_ne (f - v) 0 with he | he
   · rw [he]
     exact equioscillates_zero hab _
@@ -246,7 +225,7 @@ theorem equioscillates_of_norm_sub_eq_infDist (hab : a < b) {n : ℕ}
   -- at all of them but one.
   have hs : s.card = n + 2 := by
     refine le_antisymm (by omega) (not_lt.1 fun hlt ↦ ?_)
-    obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq (s := s) (by omega)
+    obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq hx (s := s) (by omega)
       fun x ↦ if x = x₀ then 1 else 0
     have h0 := hsum w hw
     rw [sum_eq_single_of_mem x₀ hx₀ fun x hx hxx₀ ↦ by simp [hwy x hx, hxx₀], hwy x₀ hx₀,
@@ -292,8 +271,8 @@ approximation from `V`. -/
 theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
     (V : Submodule ℝ C(Icc a b, ℝ)) (hV : IsHaarSpace V (n + 1)) (f : C(Icc a b, ℝ)) :
     ∃! v : V, ‖f - (v : C(Icc a b, ℝ))‖ = infDist f (V : Set C(Icc a b, ℝ)) := by
-  have : FiniteDimensional ℝ V :=
-    Module.finite_of_finrank_pos (by rw [finrank_eq_of_isHaarSpace hab hV]; omega)
+  have := (Icc_infinite hab).to_subtype
+  have := hV.finiteDimensional (Fin.valEmbedding.trans (Infinite.natEmbedding (Icc a b))).injective
   obtain ⟨v, hv, hfv⟩ := V.exists_infDist_eq_dist_of_finiteDimensional f
   rw [dist_eq_norm] at hfv
   refine ⟨⟨v, hv⟩, hfv.symm, fun ⟨w, hw⟩ hfw ↦ Subtype.ext ?_⟩

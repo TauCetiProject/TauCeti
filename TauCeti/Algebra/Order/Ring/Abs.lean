@@ -22,7 +22,8 @@ continuity of multiplication used when a measure is compared with its own square
 `|t| ≤ 1` keeps any bound on `|c|` for `t c`. The bound `|a| ≤ a b`
 with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y` gives `|y| = u y`, as
 for the signs `u = (-1) ^ k`. If `|d| ≤ |c| * x`, the sign of `c` determines whether `|c * x - d|`
-equals `c * x - d` or its negation. With strict inequality, `c * x - d` is nonzero.
+equals `c * x - d` or its negation. With strict inequality, `c * x - d` is nonzero. If
+`|q| < |p|`, then `p - q` has the sign of `p` (`TauCeti.mul_sub_pos_of_abs_lt`).
 
 Two integers whose casts into a strictly ordered ring are closer than
 `1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
@@ -69,6 +70,13 @@ theorem mul_sub_ne_zero_of_abs_lt {c d x : R} (h : |d| < |c| * x) : c * x - d �
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (le_abs_self x) (abs_nonneg c)
   exact sub_ne_zero.mpr (ne_of_apply_ne abs (h.trans_le hcx).ne')
+
+/-- If `|q| < |p|`, then `p - q` has the sign of `p`: `0 < p * (p - q)`. -/
+theorem mul_sub_pos_of_abs_lt {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {p q : R} (h : |q| < |p|) : 0 < p * (p - q) := by
+  rw [mul_sub, sub_pos, ← abs_mul_abs_self p]
+  calc p * q ≤ |p| * |q| := (le_abs_self _).trans_eq (abs_mul p q)
+    _ < |p| * |p| := mul_lt_mul_of_pos_left h ((abs_nonneg q).trans_lt h)
 
 /-- `|x y - q²| ≤ e (2q + e)` when `x` and `y` are each within `e` of `q ≥ 0` and `q e ≤ e q`
 (for instance when `q` and `e` commute); neither `x` nor `y` need be nonnegative. -/

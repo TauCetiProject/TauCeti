@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.ContinuousMap.Polynomial
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -21,8 +22,9 @@ A subspace `V` of `C(K, ℝ)` is a **Haar space of dimension `N`** (`TauCeti.IsH
 data at any `N` distinct points of `K` are interpolated by exactly one element of `V`: evaluation
 at any `N` distinct points, the collocation map `TauCeti.collocationMap V x`, is a bijection
 from `V` onto `ℝᴺ` (`TauCeti.isHaarSpace_iff_bijective`). When `K` has `N` distinct points, `V`
-then has dimension `N` (`TauCeti.IsHaarSpace.finrank_eq`); when `K` has fewer than `N` points,
-every `V` is a Haar space of dimension `N`, vacuously.
+then is finite-dimensional of dimension `N` (`TauCeti.IsHaarSpace.finiteDimensional`,
+`TauCeti.IsHaarSpace.finrank_eq`); when `K` has fewer than `N` points, every `V` is a Haar space
+of dimension `N`, vacuously.
 
 ## Main results
 
@@ -32,8 +34,8 @@ every `V` is a Haar space of dimension `N`, vacuously.
 * `TauCeti.isHaarSpace_iff_det_ne_zero`, the **collocation determinant**: for any basis
   `b₁, …, b_N` of `V`, `V` is a Haar space iff `det (b_j (x_i)) ≠ 0` at all `N` distinct points.
 * `TauCeti.IsHaarSpace.eq_zero_of_card_le`, `TauCeti.IsHaarSpace.exists_mem_forall_eq`: an element
-  of a Haar space of dimension `N` vanishing on at least `N` points is zero, and on an infinite
-  space data on at most `N` points are interpolated.
+  of a Haar space of dimension `N` vanishing on at least `N` points is zero, and on a space with
+  `N` distinct points data on at most `N` points are interpolated.
 * `TauCeti.isHaarSpace_polyRestrict`: on a set `s ⊆ ℝ` with at least `N` points (or infinite),
   the restrictions to `s` of the polynomials of degree less than `N` (`TauCeti.polyRestrict s N`)
   form a Haar space of dimension `N`. They interpolate uniquely on every `s`
@@ -164,17 +166,26 @@ theorem IsHaarSpace.eq_zero_of_card_le {V : Submodule ℝ C(K, ℝ)} {N : ℕ} (
   exact congrArg Subtype.val ((h x 0 hx).unique (y₁ := ⟨v, hv⟩) (y₂ := 0)
     (fun i ↦ h0 _ (hpt i)) fun _ ↦ rfl)
 
-/-- On an infinite space, a Haar space of dimension `N` interpolates arbitrary data on any finite
-set of at most `N` points. -/
-theorem IsHaarSpace.exists_mem_forall_eq [Infinite K] {V : Submodule ℝ C(K, ℝ)} {N : ℕ}
-    (h : IsHaarSpace V N) {s : Finset K} (hs : s.card ≤ N) (y : K → ℝ) :
-    ∃ v ∈ V, ∀ x ∈ s, v x = y x := by
-  obtain ⟨t, hst, ht⟩ := Infinite.exists_superset_card_eq s N hs
+/-- On a space with `N` distinct points, a Haar space of dimension `N` interpolates arbitrary data
+on any finite set of at most `N` points. -/
+theorem IsHaarSpace.exists_mem_forall_eq {V : Submodule ℝ C(K, ℝ)} {N : ℕ} (h : IsHaarSpace V N)
+    {x : Fin N → K} (hx : Function.Injective x) {s : Finset K} (hs : s.card ≤ N) (y : K → ℝ) :
+    ∃ v ∈ V, ∀ z ∈ s, v z = y z := by
+  classical
+  obtain ⟨t, hst, -, ht⟩ := Finset.exists_subsuperset_card_eq
+    (Finset.subset_union_left (s₂ := Finset.univ.image x)) hs
+    (by simpa [Finset.card_image_of_injective _ hx] using
+      Finset.card_le_card (Finset.subset_union_right (s₁ := s) (s₂ := Finset.univ.image x)))
   let e := Finset.equivFinOfCardEq ht
   obtain ⟨⟨v, hv⟩, hvy, -⟩ := h (fun i ↦ e.symm i) (fun i ↦ y (e.symm i))
     (Subtype.val_injective.comp e.symm.injective)
-  refine ⟨v, hv, fun x hx ↦ ?_⟩
-  simpa using hvy (e ⟨x, hst hx⟩)
+  refine ⟨v, hv, fun z hz ↦ ?_⟩
+  simpa using hvy (e ⟨z, hst hz⟩)
+
+/-- A Haar space of dimension `N` on a space with `N` distinct points is finite-dimensional. -/
+theorem IsHaarSpace.finiteDimensional {V : Submodule ℝ C(K, ℝ)} {N : ℕ} (h : IsHaarSpace V N)
+    {x : Fin N → K} (hx : Function.Injective x) : FiniteDimensional ℝ V :=
+  Module.Finite.equiv (LinearEquiv.ofBijective _ (isHaarSpace_iff_bijective.1 h x hx)).symm
 
 end HaarSpace
 

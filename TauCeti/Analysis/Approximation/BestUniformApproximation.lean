@@ -10,6 +10,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Topology.ContinuousMap.Compact
 
@@ -146,8 +147,7 @@ theorem norm_sub_eq_infDist_iff_forall_exists_mul_nonpos [CompactSpace K] [Nonem
       (Real.norm_eq_abs ((f - u) x) ▸ (f - u).norm_coe_le_norm x).trans_lt hfu
     have hux : (u - v) x = (f - v) x - (f - u) x := by simp
     rw [hux] at hxw
-    nlinarith [sq_abs ((f - v) x), le_abs_self ((f - v) x * (f - u) x), abs_mul ((f - v) x)
-      ((f - u) x), abs_nonneg ((f - u) x)]
+    exact (mul_sub_pos_of_abs_lt (hfux.trans_eq hx.symm)).not_ge hxw
 
 /-- If every `w ∈ V` satisfies `e x * w x ≤ 0` at some extremal point `x` of `e`, then `0` lies in
 the convex hull of the vectors `(e x * b j x)ⱼ`, `x` extremal, for any finite basis `b` of `V`. -/
