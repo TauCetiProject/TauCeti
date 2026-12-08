@@ -89,10 +89,7 @@ of `f` exactly when `(A n).indicator g = μ[(A n).indicator f | m]` almost every
 (`TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`); no measurability of `g` is
 assumed. So these identities have a strongly `m`-measurable solution
 (`TauCeti.exists_stronglyMeasurable_forall_indicator_ae_eq_condExp`), and solutions along any two
-such covers agree almost everywhere (`TauCeti.ae_eq_of_forall_indicator_ae_eq_condExp`). For a
-real random variable integrable on the sets of an exhausting cover, the indicator identities define
-the extension of conditional expectation along that cover; relative conditional expectations are
-exactly these extensions.
+such covers agree almost everywhere (`TauCeti.ae_eq_of_forall_indicator_ae_eq_condExp`).
 
 Without σ-finiteness a relative conditional expectation need not exist. For the σ-algebra of a
 countable partition into the fibres of a map `cell`, σ-integrability means integrability on each
@@ -765,9 +762,9 @@ variable [CompleteSpace E] {A B : ℕ → Set α}
 /-- **Relative conditional expectations through indicator identities.** Let `μ.trim hm` be
 σ-finite and let `A n` be `m`-measurable sets, whose union has null complement, on each of which
 `f` is integrable. Then `g` is a relative conditional expectation of `f` if and only if, for every
-`n`, the restriction of `g` to `A n` agrees almost everywhere with Mathlib's conditional
-expectation of the restriction of `f` to `A n`. In particular `g` need not be assumed
-`m`-measurable: the identities force it. -/
+`n`, the indicator of `g` on `A n` agrees almost everywhere with Mathlib's conditional
+expectation of the indicator of `f` on `A n`. No measurability of `g` is assumed: the identities
+force `g` to be `μ`-a.e. equal to a strongly `m`-measurable function. -/
 theorem isRelativeCondExp_iff_forall_indicator_ae_eq_condExp [SigmaFinite (μ.trim hm)]
     (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
     (hfA : ∀ n, IntegrableOn f (A n) μ) :
@@ -806,7 +803,7 @@ theorem exists_stronglyMeasurable_forall_indicator_ae_eq_condExp (hm : m ≤ m0)
 complement, on whose sets `f` is integrable. If `g` satisfies the indicator identities
 `(A n).indicator g = μ[(A n).indicator f | m]` along `A` and `g'` the corresponding identities
 along `B`, then `g` and `g'` agree almost everywhere. -/
-theorem ae_eq_of_forall_indicator_ae_eq_condExp [SigmaFinite (μ.trim hm)]
+theorem ae_eq_of_forall_indicator_ae_eq_condExp (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
     (hA : ∀ n, MeasurableSet[m] (A n)) (hA0 : μ (⋃ n, A n)ᶜ = 0)
     (hfA : ∀ n, IntegrableOn f (A n) μ) (hB : ∀ n, MeasurableSet[m] (B n))
     (hB0 : μ (⋃ n, B n)ᶜ = 0) (hfB : ∀ n, IntegrableOn f (B n) μ)
