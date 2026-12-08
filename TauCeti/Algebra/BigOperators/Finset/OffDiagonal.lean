@@ -166,7 +166,10 @@ theorem sq_sum_eq_sum_sq_add_sum_offDiag {ι R : Type*} [Semiring R] (s : Finset
 
 /-- The change of an off-diagonal quadratic sum when `b` and `b'` agree on `s` away from `i`.
 Only the pairs `(i, k)` and `(k, i)` with `k ∈ s.erase i` contribute, without any symmetry
-assumption on `β`. -/
+assumption on `β`.
+
+Adapted from `sum_interaction_incident` in B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Lattice/MarkovField.lean`. -/
 theorem sum_sum_erase_mul_sub {α R : Type*} [DecidableEq α] [CommRing R] (s : Finset α)
     {β : α → α → R} {i : α} (hi : i ∈ s) {b b' : α → R}
     (hb : ∀ j ∈ s, j ≠ i → b j = b' j) :
