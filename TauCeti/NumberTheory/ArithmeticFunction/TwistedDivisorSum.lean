@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Twisted divisor sums
@@ -336,9 +337,9 @@ theorem linearIndependent_twistedDivisorSum_zero {psi phi : ι → DirichletChar
   -- The multiplicity `ε i χ` of `χ` in the pair `(psi i, phi i)`.
   let ε (i : ι) (χ : DirichletCharacter R N) : R :=
     (if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0
-  -- Summing against `χ⁻¹ ⊗ χ'⁻¹` extracts the coefficient of `χ ⊗ χ'`.
+  -- Extracting the coefficient of `χ ⊗ χ'` by Dedekind linear independence.
   have hcoeff (χ χ' : DirichletCharacter R N) : ∑ i ∈ s, g i * (ε i χ * ε i χ') = 0 :=
-    sum_mul_eq_zero_of_forall_units hunits χ χ'
+    MulChar.sum_mul_eq_zero_of_forall_units hunits χ χ'
   -- A pair of distinct characters has coefficient `1` at its own `χ ⊗ χ'`.
   have hoff (i : ι) (hi : i ∈ s) (hne : psi i ≠ phi i) : g i = 0 := by
     have H := hcoeff (psi i) (phi i)
