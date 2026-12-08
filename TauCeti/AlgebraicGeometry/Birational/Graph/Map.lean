@@ -64,7 +64,7 @@ variable {X Y X' Y' : Scheme.{u}} [IsReduced X'] [PreirreducibleSpace X'] [Nonem
 /-- If `b ∘ f' = f ∘ a` as rational maps, with `X'` reduced and preirreducible and `a` dominant, the
 image of `Γ_{f'}` under `a × b` lies in the graph `Γ_f`: the kernel of `γ_f` is contained in that
 of `(a × b) ∘ (Γ_{f'} → X' × Y')`. -/
-theorem ker_graphLift_le_ker_graphι_comp_map (h : f'.compHom b = a.toRationalMap.comp f) :
+private theorem ker_graphLift_le_ker_graphι_comp_map (h : f'.compHom b = a.toRationalMap.comp f) :
     (graphLift f).ker ≤ (graphι f' ≫
       pullback.map _ _ _ _ a b (𝟙 _) (terminal.hom_ext _ _) (terminal.hom_ext _ _)).ker := by
   rw [Hom.ker_imageι_comp]
