@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Pi.Pullback
 public import TauCeti.Probability.Malliavin.Isonormal
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -22,8 +23,8 @@ When `W` is isonormal and `e` is orthonormal, the coordinates `W (e i)` are inde
 Gaussians (`TauCeti.IsIsonormal.hasLaw_pi`), so on the finitely many coordinates of a support the
 Hermite products are the pullback of the multi-index Gaussian Hermite basis
 `TauCeti.gaussianHermitePiBasis` along `ω ↦ (W (e i) ω)ᵢ`. This gives their orthonormality in
-`L²(P)` and, for every finite set `s` of indices, the expansion of every square-integrable
-functional of the coordinates `W (e i)`, `i ∈ s`, in the Hermite products supported in `s`.
+`L²(P)` and, for every finite set `s` of indices, that every square-integrable functional of the
+coordinates `W (e i)`, `i ∈ s`, lies in the closed span of the Hermite products.
 Along a Hilbert basis `e` the Hermite products form an orthonormal basis of the square-integrable
 functionals of `W` (Nualart, Proposition 1.1.1); that completeness statement additionally needs
 the density of the functionals of finitely many coordinates, which is not proved here.
@@ -42,7 +43,7 @@ the density of the functionals of finitely many coordinates, which is not proved
   `E[Φₐ Φ_b] = 1` if `a = b` and `0` otherwise.
 * `TauCeti.IsIsonormal.orthonormal_hermiteProduct`: for orthonormal `e`, the `L²` classes of the
   Hermite products are orthonormal.
-* `TauCeti.IsIsonormal.mem_closure_span_hermiteProduct_of_aestronglyMeasurable`: for orthonormal
+* `TauCeti.IsIsonormal.mem_topologicalClosure_span_hermiteProduct`: for orthonormal
   `e` and a finite set `s` of indices, every square-integrable functional of the coordinates
   `W (e i)`, `i ∈ s`, lies in the closed span of the Hermite products.
 
@@ -121,7 +122,7 @@ theorem memLp_hermiteProduct (hW : IsIsonormal W P) (e : ι → H) (a : ι →�
     (hp : p ≠ ∞) : MemLp (hermiteProduct W e a) p P := by
   have := hW.isProbabilityMeasure
   -- Each factor lies in every `Lᵖ`; Hölder's inequality with `#support` equal exponents
-  -- `#support * p` then places the product in `Lᵖ`.
+  -- `p * #support` then places the product in `Lᵖ`.
   have hfac (i : ι) {q : ℝ≥0∞} (hq : q ≠ ∞) : MemLp (fun ω ↦
       aeval (W (e i) ω) (hermite (a i)) / Real.sqrt (a i).factorial) q P := by
     have h : MemLp (fun ω ↦ ((hermite (a i)).map (algebraMap ℤ ℝ)).eval (W (e i) ω)) q P :=
@@ -131,16 +132,9 @@ theorem memLp_hermiteProduct (hW : IsIsonormal W P) (e : ι → H) (a : ι →�
   rcases a.support.eq_empty_or_nonempty with ha | ha
   · rw [funext (hermiteProduct_def W e a), ha]
     simpa using memLp_const (1 : ℝ)
-  have hcard : ((a.support.card : ℝ≥0∞)) ≠ 0 := by simpa using ha.card_pos.ne'
-  have hexp : (∑ _i ∈ a.support, ((a.support.card : ℝ≥0∞) * p)⁻¹)⁻¹ = p := by
-    have hc : (a.support.card : ℝ≥0∞) * ((a.support.card : ℝ≥0∞) * p)⁻¹ = p⁻¹ := by
-      rw [ENNReal.mul_inv (.inl hcard) (.inl (ENNReal.natCast_ne_top _)), ← mul_assoc,
-        ENNReal.mul_inv_cancel hcard (ENNReal.natCast_ne_top _), one_mul]
-    rw [Finset.sum_const, nsmul_eq_mul, hc, inv_inv]
-  have := MemLp.fun_prod (s := a.support) (p := fun _ ↦ (a.support.card : ℝ≥0∞) * p)
-    fun i _ ↦ hfac i (ENNReal.mul_ne_top (by simp) hp)
-  rw [hexp] at this
-  exact this
+  rw [funext (hermiteProduct_def W e a)]
+  exact memLp_fun_prod_of_memLp_mul_card ha fun i _ ↦
+    hfac i (ENNReal.mul_ne_top hp (ENNReal.natCast_ne_top _))
 
 /-- The `L²` class of a Hermite product of an isonormal process is a square-integrable functional
 of `W`. -/
@@ -197,7 +191,7 @@ theorem integral_hermiteProduct_mul [DecidableEq ι] (hW : IsIsonormal W P) {e :
 /-- **Expansion of functionals of finitely many coordinates.** For an isonormal `W`, an
 orthonormal family `e` and a finite set `s` of indices, every square-integrable functional of the
 coordinates `W (e i)`, `i ∈ s`, lies in the closed span of the Hermite products. -/
-theorem mem_closure_span_hermiteProduct_of_aestronglyMeasurable (hW : IsIsonormal W P)
+theorem mem_topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
     {e : ι → H} (he : Orthonormal ℝ e) (s : Finset ι) {u : Lp ℝ 2 P}
     (hu : AEStronglyMeasurable[MeasurableSpace.comap (fun ω (i : s) ↦ W (e i) ω) inferInstance]
       u P) :
