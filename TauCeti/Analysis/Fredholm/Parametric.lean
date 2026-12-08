@@ -476,7 +476,8 @@ infinitesimal effect. -/
 theorem parameterToCokerEquiv_apply (h : IsCompl D₁.range D₂.range)
     (hi : Function.Injective D₂) (l : Λ) :
     parameterToCokerEquiv D₁ D₂ h hi l = Submodule.Quotient.mk (D₂ l) :=
-  (rfl)
+  (LinearEquiv.ofBijective_apply _ _).trans
+    ((parameterToCoker_apply D₁ D₂ l).trans (Submodule.mkQ_apply _ _))
 
 /-- The inverse of the isomorphism `Λ ≃ F ⧸ range D₁` sends the class of `D₂ l` to `l`. -/
 @[simp]
