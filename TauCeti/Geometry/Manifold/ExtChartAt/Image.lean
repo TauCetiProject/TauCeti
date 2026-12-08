@@ -28,7 +28,8 @@ the image under the inverse chart of a compact subset of the chart target is clo
 (`IsCompact.isClosed_extChartAt_symm_image`), and so is the set of points of the chart source with
 coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). A continuous map on
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
-closed ball inside the chart target (`exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
+closed ball inside the chart target
+(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
 -/
 
 public section
@@ -87,7 +88,7 @@ pseudometric space and let the closed ball of radius `r` about the chart coordin
 lie in the target of the extended chart at `x`. For every `ε > 0` there is `δ > 0` such that any
 two points of the chart source with coordinates in this ball, whose coordinates are less than `δ`
 apart, have images under `g` less than `ε` apart. -/
-theorem exists_pos_forall_norm_extChartAt_sub_lt_dist_lt [ProperSpace E] {Y : Type*}
+theorem Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt [ProperSpace E] {Y : Type*}
     [PseudoMetricSpace Y]
     {g : M → Y} (hg : Continuous g) (x : M) {y₀ : E} {r : ℝ}
     (hr : Metric.closedBall y₀ r ⊆ (extChartAt I x).target) {ε : ℝ} (hε : 0 < ε) :

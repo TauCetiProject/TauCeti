@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
 import TauCeti.Topology.MetricSpace.Annulus
@@ -277,7 +278,8 @@ annuli `a i / 2 ≤ |w - w₀ i| ≤ ρ i` lie within `r` of `z₁` and are mapp
 within `r` of the coordinates of `q`, then the images through `e` of their middles
 `2 a i ≤ |w - w₀ i| ≤ 4 ρ i / 9` have diameters tending to `0`. This is the chart estimate
 `IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_annulus_inChartAt` for the annuli with
-outer radii `2 ρ i / 3`, read through `e` (`exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`). -/
+outer radii `2 ρ i / 3`, read through `e`
+(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`). -/
 private theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_middle_of_mapsTo
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     {U D : Set (ℝ × ℝ)} (hU : IsOpen U) (hDU : D ⊆ U)
@@ -323,8 +325,8 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_middle_of_m
   refine ⟨min r₀ r₁, lt_min hr₀ hr₁, hrt, ?_⟩
   intro ι l u Ω w₀ a b ρ ha h9 hρb hΩ hΩD hu hfl hAΩ hAz hS hE hb ε hε
   -- On the ball, points close in the chart are close through `e`.
-  obtain ⟨δg, hδg, hg⟩ := exists_pos_forall_norm_extChartAt_sub_lt_dist_lt
-    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) q hrt hε
+  obtain ⟨δg, hδg, hg⟩ := (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt :
+    Continuous e).exists_pos_forall_norm_extChartAt_sub_lt_dist_lt q hrt hε
   have hsub : ∀ᶠ i in l, ∀ w ∈ {w : ℂ | a i / 2 ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ ρ i},
       w ∈ {w : ℂ | a i / 4 ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ 2 * b i} := by
     filter_upwards [ha, hρb] with i ha hρb w hw
@@ -600,34 +602,6 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_of_maps
   rw [dist_eq_norm] at hd
   exact (hzr i hiT).not_gt hd
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- Along a filter, if the points `w₀ i + a i / 2` tend to `z₁`, `a i ≤ 3 b i` and `b i → 0`, then
-the annuli `a i / 2 ≤ |w - w₀ i| ≤ 3 b i / 2` eventually lie within any `r > 0` of `z₁`. -/
-private theorem eventually_forall_mem_closedBall_annulus {ι : Type*} {l : Filter ι}
-    {w₀ : ι → ℂ} {a b : ι → ℝ} {z₁ : ℝ × ℝ} (ha : ∀ᶠ i in l, 0 < a i)
-    (hab : ∀ᶠ i in l, a i ≤ 3 * b i) (hb : Tendsto b l (𝓝 0))
-    (hz : Tendsto (fun i ↦ equivRealProdCLM (w₀ i + ((a i / 2 : ℝ) : ℂ))) l (𝓝 z₁)) {r : ℝ}
-    (hr : 0 < r) :
-    ∀ᶠ i in l, ∀ w ∈ {w : ℂ | a i / 2 ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ 3 * b i / 2},
-      equivRealProdCLM w ∈ closedBall z₁ r := by
-  filter_upwards [ha, hab, hz.eventually (ball_mem_nhds z₁ (half_pos hr)),
-    (by simpa using hb.const_mul 3 : Tendsto (fun i ↦ 3 * b i) l (𝓝 0)).eventually
-      (gt_mem_nhds (half_pos hr))] with i ha hab hzi hbi w hw
-  set p := w₀ i + ((a i / 2 : ℝ) : ℂ)
-  have hp : ‖p - w₀ i‖ = a i / 2 := by simp [p, abs_of_pos ha]
-  -- `‖L' w - L' p‖ ≤ ‖w - p‖ ≤ 3 b i / 2 + a i / 2 ≤ 3 b i`.
-  have h₁ : ‖equivRealProdCLM w - equivRealProdCLM p‖ ≤ 3 * b i := by
-    refine (norm_equivRealProdCLM_sub_le w _).trans ?_
-    rw [ContinuousLinearEquiv.symm_apply_apply]
-    calc ‖w - p‖ ≤ ‖w - w₀ i‖ + ‖p - w₀ i‖ := by
-          simpa only [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub w (w₀ i) p
-      _ ≤ 3 * b i := by linarith [hw.2]
-  rw [mem_closedBall, dist_eq_norm]
-  rw [dist_eq_norm] at hzi
-  calc ‖equivRealProdCLM w - z₁‖ ≤ ‖equivRealProdCLM w - equivRealProdCLM p‖ +
-        ‖equivRealProdCLM p - z₁‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ ≤ r := by linarith
-
 /-- **Long annuli of small energy are mapped into one chart.** Let `q ∈ M` and `z₁ ∈ U`. There is
 a radius `r₀ > 0`, with the closed ball of radius `r₀` about the chart coordinates of `q` inside
 the chart target, such that the following holds for every `0 < r ≤ r₀` along every filter. Let
@@ -701,7 +675,7 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_mapsTo_of_tendsto
     exact (hsmall hΩ hΩD hu hfl hAΩ hEi hbi).2 _ (half_pos ha) le_rfl (by linarith) z (p i) hz
       (by simp [p, abs_of_pos ha])
   filter_upwards [ha, hab, hu, hAΩ, hcirc, hdiam r hr hrr ha hΩ hΩD hu hfl hAΩ
-    (eventually_forall_mem_closedBall_annulus ha hab hb hz hr) hE hb, hq.eventually
+    (eventually_forall_equivRealProdCLM_mem_closedBall_annulus ha hab hb hz hr) hE hb, hq.eventually
     ((hφ.isOpen_inter_preimage (isOpen_extChartAt_source q) isOpen_ball).mem_nhds
       ⟨mem_extChartAt_source q, mem_ball_self (by positivity : 0 < r / 8)⟩)]
     with i ha hab hu hAΩ hcirc hstep hpq
@@ -857,8 +831,8 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto_setIntegral
     (.of_forall fun k ↦ hab _) (.of_forall fun k ↦ hΩ _) (.of_forall fun k ↦ hΩD _)
     (.of_forall fun k ↦ hu _) (.of_forall fun k ↦ hfl _) (.of_forall fun k ↦ hAΩ _) hE' hb' hz
     ((continuous_fst.tendsto _).comp hlim)
-  have hdom := eventually_forall_mem_closedBall_annulus (.of_forall fun k ↦ ha (σ k))
-    (.of_forall fun k ↦ hab (σ k)) hb' hz hr
+  have hdom := eventually_forall_equivRealProdCLM_mem_closedBall_annulus
+    (.of_forall fun k ↦ ha (σ k)) (.of_forall fun k ↦ hab (σ k)) hb' hz hr
   refine ⟨σ, hσ, fun ε hε ↦ hdiam r ((min_le_left _ _).trans (min_le_right _ _)) (l := atTop)
     (u := fun k ↦ u (σ k)) (Ω := fun k ↦ Ω (σ k)) (w₀ := fun k ↦ w₀ (σ k))
     (a := fun k ↦ a (σ k)) (b := fun k ↦ b (σ k)) (ρ := fun k ↦ 3 * b (σ k) / 2)
@@ -868,15 +842,6 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto_setIntegral
   exact hcol r (min_le_right _ _) (.of_forall fun k ↦ ha _) (.of_forall fun k ↦ hΩ _)
     (.of_forall fun k ↦ hΩD _) (.of_forall fun k ↦ hu _) (.of_forall fun k ↦ hfl _)
     (.of_forall fun k ↦ hAΩ _) hdom hmaps hE' hb'
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I (⊤ : ℕ∞) M] [I.Boundaryless] [CompactSpace M] in
-/-- If `0 ≤ bₙ` and `bₙ² < 1 / (n + 1)`, then `bₙ → 0`. -/
-private theorem tendsto_of_sq_lt_one_div {b : ℕ → ℝ} (hb₀ : ∀ n, 0 ≤ b n)
-    (hb : ∀ n, b n ^ 2 < 1 / ((n : ℝ) + 1)) : Tendsto b atTop (𝓝 0) := by
-  have h2 : Tendsto (fun n ↦ b n ^ 2) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ sq_nonneg _) (fun n ↦ (hb n).le) tendsto_one_div_add_atTop_nhds_zero_nat
-  simpa [Real.sqrt_sq (hb₀ _)] using h2.sqrt
 
 /-- **A long annulus of small energy has small image.** Let `ω` be a nondegenerate two-form on a
 compact boundaryless manifold `M`, such as a closed symplectic manifold, and let `e : M → F` be an
@@ -926,7 +891,8 @@ theorem IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_sq_lt
     (squeeze_zero (fun n ↦ (hω.setIntegral_annulus_nonneg_and_le hDU hXs hXt hc hJc (hΩ n) (hΩD n)
       (hu n) (hfl n) (hAΩ n) le_rfl le_rfl).1) (fun n ↦ (hE n).le)
       tendsto_one_div_add_atTop_nhds_zero_nat)
-    (tendsto_of_sq_lt_one_div (fun n ↦ by linarith [ha n, hab n]) hb)
+    (Real.tendsto_sq_nhds_zero_iff.1 (squeeze_zero (fun n ↦ sq_nonneg _) (fun n ↦ (hb n).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat))
   obtain ⟨k, hk⟩ := (hdiam ε hε).exists
   exact (hdist (σ k)).not_gt (hk _ (hw₁ _) _ (hw₂ _))
 
@@ -976,7 +942,8 @@ theorem IsNondegenerate.exists_pos_exists_forall_setIntegral_annulus_le_of_sq_lt
     (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAΩ
     (squeeze_zero (fun n ↦ (hle n le_rfl le_rfl).1) (fun n ↦ (hE n).le)
       tendsto_one_div_add_atTop_nhds_zero_nat)
-    (tendsto_of_sq_lt_one_div (fun n ↦ by linarith [ha n, hab n]) hb)
+    (Real.tendsto_sq_nhds_zero_iff.1 (squeeze_zero (fun n ↦ sq_nonneg _) (fun n ↦ (hb n).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat))
   obtain ⟨k, hk, hkK⟩ := (hK.and (eventually_ge_atTop ⌈K⌉₊)).exists
   have hak := ha (σ k)
   have habk := hab (σ k)

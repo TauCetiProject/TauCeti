@@ -44,7 +44,8 @@ the square of any `a ≥ √(q / p)` gives at most `q`. For `0 ≤ t < √2 - 1`
 For nonnegative `a` and `b`, the geometric mean is at most the arithmetic mean,
 `√(ab) ≤ (a + b) / 2`, as `NNReal.sqrt_mul_le_half_add` states in `ℝ≥0`, and the square of
 `√a - √b` expands to `a + b - 2√(ab)`. An eventually nonnegative function tends to `0` along a
-filter exactly when its square root does.
+filter exactly when its square root does, and any real function exactly when its square does
+(`Real.tendsto_sq_nhds_zero_iff`).
 
 The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, so `HolderWith 1 (1/2)`
 holds for `Real.sqrt`; it is `(2 √ε)⁻¹`-Lipschitz on `[ε, ∞)` for `ε > 0`, and two displacement
@@ -916,6 +917,14 @@ theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
   refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.sqrt⟩
   refine (by simpa using h.pow 2 : Tendsto (fun x ↦ √(f x) ^ 2) l (𝓝 0)).congr' ?_
   filter_upwards [hf] with x hx using sq_sqrt hx
+
+open Filter Topology in
+/-- A real function tends to `0` exactly when its square does. -/
+theorem tendsto_sq_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ} :
+    Tendsto (fun x ↦ f x ^ 2) l (𝓝 0) ↔ Tendsto f l (𝓝 0) := by
+  rw [← tendsto_sqrt_nhds_zero_iff (.of_forall fun x ↦ sq_nonneg (f x))]
+  simp only [sqrt_sq_eq_abs]
+  exact (tendsto_zero_iff_abs_tendsto_zero f).symm
 
 /-- For every real `x`, the natural square root of `⌊x⌋₊` is at most `√x`. For `x < 0` both
 sides are zero. This extends Mathlib's `Real.nat_sqrt_le_real_sqrt` from natural to real `x`. -/

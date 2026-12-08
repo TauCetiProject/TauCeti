@@ -31,7 +31,8 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   `d e (X_{K_t})` of the Hamiltonian vector fields are at most `B`, then at a solution
   `‖d (e ∘ u)‖ ≤ 2 (√(ρ / c) + B)`, where `ρ = ω(∂ₛu - X_{K_s}, ∂ₜu - X_{K_t})` is the Floer energy
   density (`TauCeti.SmoothTwoForm.IsNondegenerate.norm_fderiv_comp_le`). Writing
-  `a = ∂ₛu - X_{K_s}`, the Floer equation says `∂ₜu - X_{K_t} = J a`, and `ρ = ω(a, J a)` bounds
+  `a = ∂ₛu - X_{K_s}`, the Floer equation says `∂ₜu - X_{K_t} = J a`, and `ρ = ω(a, J a)`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt`) bounds
   both `c ‖d e a‖²` and `c ‖d e (J a)‖² ≤ ω(J a, J J a) = ρ`.
 * **Lipschitz bounds where the energy density is bounded.** On a convex set where the density is at
   most `A`, the map `e ∘ u` is Lipschitz with constant `2 (√(A / c) + B)`
@@ -91,6 +92,21 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {e : M → F}
 
+/-- **The energy density of a Floer solution is `ω(a, J a)`.** If `u` solves the Floer equation
+`(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M`, then the Floer energy density
+of `u` at `z` is `ω(a, J a)` for `a = ∂ₛu - X_{K_s}`, since `∂ₜu - X_{K_t} = J a`. -/
+theorem IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt (hω : ω.IsNondegenerate)
+    {J : AlmostComplexStructure (TangentSpace I (u z))}
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    ω.floerEnergyDensity Ks Kt u z = hω.symplecticFormAt (u z)
+      (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal)
+      (J (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal)) := by
+  have him : ω.perturbedMFDeriv Ks Kt u z stdComplexLineImag =
+      J (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal) := by
+    simpa only [ContinuousLinearMap.coe_coe] using h.apply_stdComplexLineImag
+  rw [floerEnergyDensity_def, him, IsNondegenerate.symplecticFormAt_apply]
+
 /-- **The energy density bounds the derivative, measured through `e`.** Let `u` solve the Floer
 equation `(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M` which is uniformly tame
 with respect to `e : M → F`, `c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and let the pushforwards
@@ -110,8 +126,8 @@ theorem IsNondegenerate.norm_fderiv_comp_le (hω : ω.IsNondegenerate)
   have him : ω.perturbedMFDeriv Ks Kt u z stdComplexLineImag = J a := by
     simpa only [ContinuousLinearMap.coe_coe] using h.apply_stdComplexLineImag
   -- The energy density is `ω(a, J a)`, and it also equals `ω(J a, J (J a))`.
-  have hρ : ω.floerEnergyDensity Ks Kt u z = σ a (J a) := by
-    rw [floerEnergyDensity_def, him, IsNondegenerate.symplecticFormAt_apply]
+  have hρ : ω.floerEnergyDensity Ks Kt u z = σ a (J a) :=
+    hω.floerEnergyDensity_eq_symplecticFormAt h
   have hρ' : ω.floerEnergyDensity Ks Kt u z = σ (J a) (J (J a)) := by
     rw [hρ, AlmostComplexStructure.apply_apply, ← σ.neg_eq (J a) a]
     simp
@@ -189,14 +205,8 @@ theorem IsNondegenerate.floerEnergyDensity_nonneg_of_mul_sq_le (hω : ω.IsNonde
     (hJc : ∀ v, c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J v))
     (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
-    0 ≤ ω.floerEnergyDensity Ks Kt u z := by
-  set a := ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal
-  have him : ω.perturbedMFDeriv Ks Kt u z stdComplexLineImag = J a := by
-    simpa only [ContinuousLinearMap.coe_coe] using h.apply_stdComplexLineImag
-  have hρ : ω.floerEnergyDensity Ks Kt u z = hω.symplecticFormAt (u z) a (J a) := by
-    rw [floerEnergyDensity_def, him, IsNondegenerate.symplecticFormAt_apply]
-  rw [hρ]
-  exact (mul_nonneg hc (sq_nonneg _)).trans (hJc a)
+    0 ≤ ω.floerEnergyDensity Ks Kt u z :=
+  hω.floerEnergyDensity_eq_symplecticFormAt h ▸ (mul_nonneg hc (sq_nonneg _)).trans (hJc _)
 
 open Complex in
 open scoped Real in

@@ -35,6 +35,9 @@ corresponding sup-norm balls (`TauCeti.mapsTo_equivRealProdCLM_ball`,
 (`TauCeti.map_equivRealProdCLM_nhdsNE`). The closed sup-norm ball of radius `r` about the real
 coordinates of `w` lies in the annulus `|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real
 coordinates (`TauCeti.closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le`).
+Along a filter, annuli `a i / 2 ≤ |w - w₀ i| ≤ 3 b i / 2` with `a i ≤ 3 b i` and `b i → 0`, whose
+inner circles pass through points tending to `z₁`, eventually lie in any closed ball about `z₁`
+in the real coordinates (`TauCeti.eventually_forall_equivRealProdCLM_mem_closedBall_annulus`).
 
 For a real normed space `E`, `TauCeti.imReProdEquiv E` reads `ℂ × E` in the real coordinates
 `(im z, (re z, y))`, with the imaginary part first, as used for half-space and graph-chart
@@ -173,6 +176,35 @@ theorem closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le (w₀ w
     rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev]
     linarith [norm_sub_equivRealProdCLM_symm_le_two_mul w z]
   exact closedBall_subset_setOf_le_norm_sub_le w₀ w _ hz'
+
+/-- Along a filter, if the points `w₀ i + a i / 2` of the circles `|w - w₀ i| = a i / 2`, read in
+the real coordinates, tend to `z₁`, `a i ≤ 3 b i` and `b i → 0`, then the annuli
+`a i / 2 ≤ |w - w₀ i| ≤ 3 b i / 2`, read in the real coordinates, eventually lie within any `r > 0`
+of `z₁`. -/
+theorem eventually_forall_equivRealProdCLM_mem_closedBall_annulus {ι : Type*} {l : Filter ι}
+    {w₀ : ι → ℂ} {a b : ι → ℝ} {z₁ : ℝ × ℝ} (ha : ∀ᶠ i in l, 0 < a i)
+    (hab : ∀ᶠ i in l, a i ≤ 3 * b i) (hb : Tendsto b l (𝓝 0))
+    (hz : Tendsto (fun i ↦ Complex.equivRealProdCLM (w₀ i + ((a i / 2 : ℝ) : ℂ))) l (𝓝 z₁))
+    {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ i in l, ∀ w ∈ {w : ℂ | a i / 2 ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ 3 * b i / 2},
+      Complex.equivRealProdCLM w ∈ Metric.closedBall z₁ r := by
+  set L := Complex.equivRealProdCLM
+  filter_upwards [ha, hab, hz.eventually (Metric.ball_mem_nhds z₁ (half_pos hr)),
+    (by simpa using hb.const_mul 3 : Tendsto (fun i ↦ 3 * b i) l (𝓝 0)).eventually
+      (gt_mem_nhds (half_pos hr))] with i ha hab hzi hbi w hw
+  set p := w₀ i + ((a i / 2 : ℝ) : ℂ)
+  have hp : ‖p - w₀ i‖ = a i / 2 := by simp [p, abs_of_pos ha]
+  -- `‖L w - L p‖ ≤ ‖w - p‖ ≤ 3 b i / 2 + a i / 2 ≤ 3 b i`.
+  have h₁ : ‖L w - L p‖ ≤ 3 * b i := by
+    refine (norm_equivRealProdCLM_sub_le w _).trans ?_
+    rw [ContinuousLinearEquiv.symm_apply_apply]
+    calc ‖w - p‖ ≤ ‖w - w₀ i‖ + ‖p - w₀ i‖ := by
+          simpa only [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub w (w₀ i) p
+      _ ≤ 3 * b i := by linarith [hw.2]
+  rw [Metric.mem_closedBall, dist_eq_norm]
+  rw [dist_eq_norm] at hzi
+  calc ‖L w - z₁‖ ≤ ‖L w - L p‖ + ‖L p - z₁‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ r := by linarith
 
 section ImReProd
 
