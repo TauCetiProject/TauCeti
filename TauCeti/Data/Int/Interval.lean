@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Lattice.Nat
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -23,7 +25,9 @@ The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCa
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
-have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`).
+have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
+with that greatest index is the least element of the set in its residue class modulo `d`
+(`Int.isLeast_sub_sSup_mul_mem`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -114,6 +118,29 @@ theorem isGreatest_sSup_sub_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd
     have h2 : (k : ℤ) ≤ k * d := le_mul_of_one_le_right (by positivity) hd
     omega
   exact ⟨Nat.sSup_mem hne hbdd', fun _ hk => le_csSup hbdd' hk⟩
+
+/-- For `0 < d` and a set `A` of integers bounded below, if some term `x - k d` with `k : ℕ` lies
+in `A`, then the term with the greatest such `k` is the least element of `A` in its residue class
+modulo `d`. -/
+theorem isLeast_sub_sSup_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : BddBelow A)
+    (hne : {k : ℕ | x - k * d ∈ A}.Nonempty) :
+    IsLeast {y ∈ A | y ≡ x - sSup {k : ℕ | x - k * d ∈ A} * d [ZMOD d]}
+      (x - sSup {k : ℕ | x - k * d ∈ A} * d) := by
+  obtain ⟨hk, hmax⟩ := isGreatest_sSup_sub_mul_mem hd hbdd hne
+  set k := sSup {k : ℕ | x - k * d ∈ A}
+  refine ⟨⟨hk, ModEq.rfl⟩, fun y ⟨hy, hmod⟩ => ?_⟩
+  -- An element of `A` below `x - k d` in its class would be `x - (k + j) d` with `0 < j`.
+  by_contra! hlt
+  obtain ⟨j, hj⟩ := modEq_iff_dvd.mp hmod
+  have hj0 : 0 < j := pos_of_mul_pos_right (hj ▸ sub_pos.mpr hlt) hd.le
+  have hy' : x - ((k + j.toNat : ℕ) : ℤ) * d = y := by
+    push_cast
+    rw [toNat_of_nonneg hj0.le]
+    linear_combination hj
+  have hjk : k + j.toNat ∈ {k : ℕ | x - k * d ∈ A} := by
+    simpa only [Set.mem_ofPred_eq, hy'] using hy
+  have := hmax hjk
+  omega
 
 end Int
 

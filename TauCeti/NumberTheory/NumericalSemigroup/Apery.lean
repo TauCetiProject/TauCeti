@@ -10,8 +10,10 @@ public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Order.Interval.Set.Nat
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.NumberTheory.NumericalSemigroup.ResidueBasis
+public import TauCeti.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Int.CardIntervalMod
+import Mathlib.Data.Nat.Cast.SetInterval
 
 /-!
 # Apéry sets of numerical semigroups
@@ -28,8 +30,9 @@ the Apéry set minus `n`. For `0 < n ∈ S`, the gaps congruent to an element `w
 are the `w / n` numbers `w - n, w - 2 n, …`, which gives Selmer's formula for the genus.
 
 The Apéry set is the set of natural numbers in the residue basis `TauCeti.residueBasis n` of the
-image of `S` in `ℤ`, and its finiteness, its least-element property and the unique decomposition
-`s = k * n + w` are derived from the corresponding results on residue bases.
+image of `S` in `ℤ`, and its description for `S = ℕ`, its finiteness, its least-element property
+and the unique decomposition `s = k * n + w` are derived from the corresponding results on residue
+bases.
 
 ## Main definitions
 
@@ -95,17 +98,11 @@ theorem mem_aperySet_iff_natCast_ne_sub : s ∈ S.aperySet n ↔ s ∈ S ∧ ∀
 /-- The Apéry set of `S` with respect to `n` consists of the natural numbers whose casts lie in
 the residue basis `TauCeti.residueBasis n` of the image of `S` in `ℤ`. -/
 theorem aperySet_eq_preimage_residueBasis :
-    S.aperySet n = Nat.cast ⁻¹' TauCeti.residueBasis n (Nat.cast '' (S : Set ℕ)) := by
+    S.aperySet n = Nat.cast ⁻¹' TauCeti.residueBasis n (S.map (Nat.castAddMonoidHom ℤ)) := by
   ext s
-  rw [mem_aperySet_iff_natCast_ne_sub, Set.mem_preimage, TauCeti.mem_residueBasis,
-    Nat.cast_injective.mem_set_image]
+  rw [mem_aperySet_iff_natCast_ne_sub, Set.mem_preimage, TauCeti.mem_residueBasis, coe_map,
+    Nat.coe_castAddMonoidHom, Nat.cast_injective.mem_set_image]
   simp only [Set.mem_image, SetLike.mem_coe, not_exists, not_and]
-
-/-- For `n ∈ S`, the image of `S` in `ℤ` is stable under adding `n`. -/
-theorem add_mem_natCast_image (hn : n ∈ S) {a : ℤ} (ha : a ∈ Nat.cast '' (S : Set ℕ)) :
-    a + n ∈ Nat.cast '' (S : Set ℕ) := by
-  obtain ⟨s, hs, rfl⟩ := ha
-  exact ⟨s + n, S.add_mem hs hn, Nat.cast_add s n⟩
 
 /-- The Apéry set of `S` is contained in `S`. -/
 theorem aperySet_subset : S.aperySet n ⊆ S := fun _ hs ↦ hs.1
@@ -152,18 +149,10 @@ theorem nonempty_aperySet_iff : (S.aperySet n).Nonempty ↔ n ≠ 0 := by
 /-- The Apéry set of `ℕ` with respect to `n` is `{0, …, n - 1}`. -/
 @[simp]
 theorem aperySet_top : (⊤ : AddSubmonoid ℕ).aperySet n = Set.Iio n := by
+  rw [aperySet_eq_preimage_residueBasis, coe_map, coe_top, Set.image_univ,
+    Nat.coe_castAddMonoidHom, Nat.range_cast_int, TauCeti.residueBasis_Ici, zero_add]
   ext s
-  simp only [mem_aperySet, mem_top, true_and, forall_const, Set.mem_Iio]
-  refine ⟨fun h ↦ ?_, fun h t ht ↦ by omega⟩
-  by_contra! hle
-  exact h (s - n) (Nat.sub_add_cancel hle)
-
-/-- A natural number above an element `w ∈ S` and congruent to it modulo `n ∈ S` lies in `S`. -/
-theorem mem_of_le_of_modEq {m : ℕ} (hn : n ∈ S) (hw : w ∈ S) (hle : w ≤ m)
-    (h : w ≡ m [MOD n]) : m ∈ S :=
-  Nat.cast_injective.mem_set_image.mp <| TauCeti.mem_of_le_of_modEq
-    (fun _ ↦ add_mem_natCast_image hn) ⟨w, hw, rfl⟩ (by exact_mod_cast hle)
-    (Int.natCast_modEq_iff.mpr h)
+  simp
 
 /-- For `n ∈ S`, an element of the Apéry set is at most every element of `S` congruent to it
 modulo `n`. -/
@@ -171,8 +160,9 @@ modulo `n`. -/
 theorem le_of_mem_aperySet_of_modEq (hn : n ∈ S) (hw : w ∈ S.aperySet n) (hs : s ∈ S)
     (h : w ≡ s [MOD n]) : w ≤ s := by
   rw [aperySet_eq_preimage_residueBasis] at hw
-  exact_mod_cast TauCeti.le_of_mem_residueBasis_of_modEq (fun _ ↦ add_mem_natCast_image hn) hw
-    ⟨s, hs, rfl⟩ (Int.natCast_modEq_iff.mpr h)
+  exact_mod_cast TauCeti.le_of_mem_residueBasis_of_modEq (a := s)
+    (fun _ ha ↦ add_mem ha (mem_map_of_mem _ hn)) hw (mem_map_of_mem _ hs)
+    (Int.natCast_modEq_iff.mpr h)
 
 /-- For `n ∈ S` and an element `w` of the Apéry set, a natural number congruent to `w` modulo `n`
 lies in `S` if and only if it is at least `w`. -/
@@ -184,11 +174,13 @@ theorem mem_iff_le_of_mem_aperySet_of_modEq (hn : n ∈ S) (hw : w ∈ S.aperySe
 classes modulo `n`. -/
 theorem mem_aperySet_iff_forall_modEq_le (hn : n ∈ S) (hpos : n ≠ 0) :
     w ∈ S.aperySet n ↔ w ∈ S ∧ ∀ s ∈ S, w ≡ s [MOD n] → w ≤ s := by
-  refine ⟨fun hw ↦ ⟨hw.1, fun s hs h ↦ le_of_mem_aperySet_of_modEq hn hw hs h⟩, ?_⟩
-  rintro ⟨hw, hmin⟩
-  refine ⟨hw, fun t ht hsum ↦ ?_⟩
-  have := hmin t ht (hsum ▸ Nat.add_modulus_modEq_iff.mpr rfl)
-  omega
+  rw [aperySet_eq_preimage_residueBasis, Set.mem_preimage,
+    TauCeti.mem_residueBasis_iff_isLeast (Nat.pos_of_ne_zero hpos)
+      fun _ ha ↦ add_mem ha (mem_map_of_mem _ hn)]
+  simp only [IsLeast, lowerBounds, Set.mem_ofPred_eq, SetLike.mem_coe, mem_map,
+    Nat.coe_castAddMonoidHom, Nat.cast_inj, exists_eq_right, Int.ModEq.rfl, and_true, and_imp,
+    forall_exists_index, forall_apply_eq_imp_iff₂, Nat.cast_le, Int.natCast_modEq_iff]
+  exact and_congr_right fun _ ↦ forall₂_congr fun _ _ ↦ ⟨fun H h ↦ H h.symm, fun H h ↦ H h.symm⟩
 
 /-- For `n ∈ S`, two elements of the Apéry set congruent modulo `n` are equal. -/
 @[grind →]
@@ -204,7 +196,7 @@ theorem injOn_mod_aperySet (hn : n ∈ S) : Set.InjOn (· % n) (S.aperySet n) :=
 /-- For `n ∈ S`, the Apéry set is finite. -/
 theorem finite_aperySet (hn : n ∈ S) : (S.aperySet n).Finite := by
   rw [aperySet_eq_preimage_residueBasis]
-  exact (TauCeti.finite_residueBasis fun _ ↦ add_mem_natCast_image hn).preimage
+  exact (TauCeti.finite_residueBasis fun _ ha ↦ add_mem ha (mem_map_of_mem _ hn)).preimage
     Nat.cast_injective.injOn
 
 /-- For `n ≠ 0`, below every `s ∈ S` there is an element of the Apéry set congruent to `s`
@@ -212,9 +204,10 @@ modulo `n`. -/
 theorem exists_mem_aperySet_modEq_le (hpos : n ≠ 0) (hs : s ∈ S) :
     ∃ w ∈ S.aperySet n, w ≡ s [MOD n] ∧ w ≤ s := by
   obtain ⟨b, hb, k, hbk⟩ := TauCeti.exists_mem_residueBasis_add_mul_eq
-    (A := Nat.cast '' (S : Set ℕ)) (Nat.pos_of_ne_zero hpos)
-    ⟨0, by rintro _ ⟨t, -, rfl⟩; exact Int.natCast_nonneg t⟩ ⟨s, hs, rfl⟩
+    (A := S.map (Nat.castAddMonoidHom ℤ)) (Nat.pos_of_ne_zero hpos)
+    ⟨0, by rintro _ ⟨t, -, rfl⟩; exact Int.natCast_nonneg t⟩ (a := s) (mem_map_of_mem _ hs)
   obtain ⟨w, -, rfl⟩ := TauCeti.residueBasis_subset hb
+  rw [Nat.coe_castAddMonoidHom] at hb hbk
   refine ⟨w, by rwa [aperySet_eq_preimage_residueBasis], ?_, Nat.cast_le.mp
     (hbk ▸ le_add_of_nonneg_right (mul_nonneg (Int.natCast_nonneg k) (Int.natCast_nonneg n)))⟩
   rw [← Int.natCast_modEq_iff, ← hbk]
@@ -253,7 +246,7 @@ theorem mul_add_eq_mul_add_iff_of_mem_aperySet {k₁ k₂ w₁ w₂ : ℕ} (hn :
   rw [aperySet_eq_preimage_residueBasis] at hw₁ hw₂
   have hcast : ((k₁ * n + w₁ : ℕ) : ℤ) = ((k₂ * n + w₂ : ℕ) : ℤ) := congrArg _ h
   push_cast at hcast
-  have := TauCeti.injOn_add_mul_residueBasis (fun _ ↦ add_mem_natCast_image hn)
+  have := TauCeti.injOn_add_mul_residueBasis (fun _ ha ↦ add_mem ha (mem_map_of_mem _ hn))
     (x₁ := ((w₁ : ℤ), k₁)) ⟨hw₁, Set.mem_univ _⟩ (x₂ := ((w₂ : ℤ), k₂)) ⟨hw₂, Set.mem_univ _⟩
     (by dsimp only; linarith)
   simp only [Prod.mk.injEq, Nat.cast_inj] at this

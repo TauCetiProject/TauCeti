@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Init
+public import Mathlib.Data.Int.ModEq
 import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.Data.Int.ModEq
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Quotient and remainder of a successor in `ℤ`, and reflected quotients
@@ -32,6 +34,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
   by a square preserves this property.
 * `TauCeti.natCast_mul_sub_div`: reflecting `x ↦ T - x` reflects the quotient of `b x` by `T`:
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
+* `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
+  above one of its elements and congruent to it modulo `h`.
 -/
 
 public section
@@ -115,5 +119,20 @@ theorem natCast_mul_sub_div {T b x : ℕ} (hx : x ≤ T) (h : ¬ T ∣ b * x) :
   simp only [hdvd, ↓reduceIte,
     Int.sign_natCast_of_ne_zero hT0]
   ring
+
+/-- A set stable under adding `h` contains every integer above one of its elements and congruent
+to it modulo `h`. -/
+theorem mem_of_le_of_modEq {h : ℕ} {A : Set ℤ} {a b : ℤ} (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A)
+    (hb : b ∈ A) (hle : b ≤ a) (hmod : b ≡ a [ZMOD h]) : a ∈ A := by
+  obtain ⟨k, hk⟩ := Int.modEq_iff_dvd.mp hmod
+  have := Set.MapsTo.add_nsmul hA k.toNat hb
+  rw [nsmul_eq_mul] at this
+  convert this using 1
+  rcases (Int.natCast_nonneg h).eq_or_lt with hh | hh
+  · rw [← hh, zero_mul] at hk
+    simp only [← hh, mul_zero, add_zero]
+    omega
+  · rw [Int.toNat_of_nonneg (nonneg_of_mul_nonneg_right (hk ▸ sub_nonneg.mpr hle) hh)]
+    linear_combination hk
 
 end TauCeti
