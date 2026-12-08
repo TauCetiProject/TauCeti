@@ -89,7 +89,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieAlgebra.IsKilling _root_.LieModule Module TauCeti.SymmetricAlgebra
+open _root_.LieAlgebra _root_.LieAlgebra.IsKilling _root_.LieModule Module TauCeti.SymmetricAlgebra
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [IsKilling K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
@@ -266,7 +266,7 @@ namespace TauCeti
 
 section CartanSeparation
 
-open LieAlgebra LieAlgebra.IsKilling _root_.LieModule Module _root_.SymmetricAlgebra
+open _root_.LieAlgebra _root_.LieAlgebra.IsKilling _root_.LieModule Module _root_.SymmetricAlgebra
 open TauCeti.SymmetricAlgebra
 
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]

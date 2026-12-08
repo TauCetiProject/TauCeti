@@ -77,7 +77,7 @@ section Reductive
 variable (K L : Type*) [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   [LieAlgebra.HasCentralRadical K L]
 
-open LieAlgebra
+open _root_.LieAlgebra
 
 /-- **The adjoint invariants of a reductive Lie algebra**,
 `S(L)^L ≃ₐ S(z(L)) ⊗ S([L, L])^{[L, L]}`: transport along the central/derived splitting
@@ -125,7 +125,7 @@ end TauCeti.SymmetricAlgebra
 
 namespace TauCeti
 
-open LieAlgebra TauCeti.SymmetricAlgebra
+open _root_.LieAlgebra TauCeti.SymmetricAlgebra
 
 variable {K : Type*} [Field K] [CharZero K]
   {L : Type*} [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L]

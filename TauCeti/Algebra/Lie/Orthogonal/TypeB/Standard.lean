@@ -33,7 +33,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra
+open _root_.LieAlgebra
 
 variable {K ι : Type*} [Fintype ι] [DecidableEq ι] [Field K] [NeZero (2 : K)]
 

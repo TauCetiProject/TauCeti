@@ -34,7 +34,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra
+open _root_.LieAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
