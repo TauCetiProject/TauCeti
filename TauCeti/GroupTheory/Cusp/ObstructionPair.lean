@@ -61,6 +61,8 @@ these are the automorphisms of the smooth points of the ramification divisor.
   `TauCeti.centralizerQuotientOrder_eq_card_div_orderOf` the quotient form and
   `TauCeti.orderOf_mul_centralizerQuotientOrder_dvd_card` the divisibility into `|G|`.
 * `TauCeti.centralizerQuotientOrder_pos` and `TauCeti.centralizerQuotientOrder_eq_one_iff`.
+* `TauCeti.map_cuspMarkedStabilizer`, `TauCeti.cuspVerticalExponent_map` and
+  `TauCeti.centralizerQuotientOrder_map`: transport along group isomorphisms.
 * `IsConj.cuspVerticalExponent_eq` and `IsConj.centralizerQuotientOrder_eq`: both invariants are
   constant on conjugacy classes.
 
@@ -111,6 +113,15 @@ theorem card_cuspMarkedStabilizer_dvd_orderOf :
     Nat.card (cuspMarkedStabilizer u h) ∣ orderOf ⁅u, h⁆ := by
   rw [← (isConj_commutatorElement_inv_inv u h).orderOf_eq, ← Nat.card_zpowers]
   exact card_dvd_of_le cuspMarkedStabilizer_le_zpowers
+
+/-- A group isomorphism `φ` carries the marked cusp stabilizer of `(u, h)` onto that of
+`(φ u, φ h)`. -/
+@[simp]
+theorem map_cuspMarkedStabilizer {G' : Type*} [Group G'] (φ : G ≃* G') (u h : G) :
+    (cuspMarkedStabilizer u h).map (φ : G →* G') = cuspMarkedStabilizer (φ u) (φ h) := by
+  rw [cuspMarkedStabilizer, cuspMarkedStabilizer, map_inf _ _ _ φ.injective,
+    map_cuspAutomorphismGroup, MonoidHom.map_zpowers]
+  simp only [MonoidHom.coe_ofClass, map_commutatorElement, map_inv]
 
 /-- If `⁅u, h⁆` is conjugate to `c`, then the central powers of `c` are marked cusp automorphisms
 of `(u, h)`. -/
@@ -208,6 +219,29 @@ theorem _root_.IsConj.cuspVerticalExponent_eq {d : G} (hcd : IsConj c d) :
     (cuspVerticalExponent_dvd_iff.mpr fun _ _ hgen hd _ hx =>
       orderOf_dvd_iff_pow_eq_one.mp
         (orderOf_dvd_cuspVerticalExponent hgen (hd.trans hcd.symm) hx))
+
+/-- Transporting the family of `m′_c` along an isomorphism: `m′_{φ c}` divides `m′_c`. -/
+private theorem cuspVerticalExponent_map_dvd {G' : Type*} [Group G'] [Finite G'] (φ : G ≃* G')
+    (c : G) : cuspVerticalExponent (φ c) ∣ cuspVerticalExponent c := by
+  refine cuspVerticalExponent_dvd_iff.mpr fun u h hgen hc x hx => ?_
+  have hgen' : closure ({φ.symm u, φ.symm h} : Set G) = ⊤ := by
+    rw [← Set.image_pair, ← MonoidHom.coe_ofClass, ← MonoidHom.map_closure, hgen,
+      map_top_of_surjective _ φ.symm.surjective]
+  have hc' : IsConj ⁅φ.symm u, φ.symm h⁆ c := by
+    simpa only [map_commutatorElement, MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply] using
+      (φ.symm : G' →* G).map_isConj hc
+  have hx' : φ.symm x ∈ cuspMarkedStabilizer (φ.symm u) (φ.symm h) := by
+    rw [← map_cuspMarkedStabilizer]
+    exact mem_map_of_mem _ hx
+  rw [← φ.symm.injective.eq_iff, map_pow, map_one]
+  exact orderOf_dvd_iff_pow_eq_one.mp (orderOf_dvd_cuspVerticalExponent hgen' hc' hx')
+
+/-- A group isomorphism preserves the cusp vertical exponent. -/
+@[simp]
+theorem cuspVerticalExponent_map {G' : Type*} [Group G'] [Finite G'] (φ : G ≃* G') (c : G) :
+    cuspVerticalExponent (φ c) = cuspVerticalExponent c :=
+  Nat.dvd_antisymm (cuspVerticalExponent_map_dvd φ c)
+    (by simpa only [MulEquiv.symm_apply_apply] using cuspVerticalExponent_map_dvd φ.symm (φ c))
 
 @[simp]
 theorem cuspVerticalExponent_conj (g c : G) :
