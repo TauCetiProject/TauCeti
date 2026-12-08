@@ -42,9 +42,6 @@ These results feed the proof that the cyclotomic period `t` is nonzero in `A_max
   `A_max / p ≃+* (W(S) ⧸ (p, ξ))[X]`.
 * `TauCeti.Perfectoid.AMax.natCast_pow_dvd_of_dvd_aeval_mul`: for monic `F`,
   `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` in `A_max`.
-* `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`,
-  `TauCeti.Perfectoid.BMaxPlus.algebraMap_injective`: `p` is a nonzerodivisor of `A_max`, so
-  `A_max → B⁺_max` is injective.
 * `TauCeti.Perfectoid.AMax.aeval_xiDivP_mem_nonZeroDivisors`,
   `TauCeti.Perfectoid.AMax.xiDivP_mem_nonZeroDivisors`,
   `TauCeti.Perfectoid.AMax.algebraMap_xi_mem_nonZeroDivisors`,
@@ -193,11 +190,6 @@ theorem quotientSpanNatCastEquiv_mk (y : AMax p ε) :
   rw [quotientSpanNatCastEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
     RingHom.quotientKerEquivOfSurjective_apply_mk]
 
-/-- `p` is a nonzerodivisor of `A_max`. -/
-theorem natCast_mem_nonZeroDivisors : (p : AMax p ε) ∈ nonZeroDivisors (AMax p ε) :=
-  mem_nonZeroDivisors_iff_left.mpr fun y hy ↦
-    isSMulRegular_natCast p ε (by simpa only [smul_eq_mul, mul_zero] using hy)
-
 include hξ in
 /-- If `ξ` is regular modulo `p` in `W(S)`, then for a monic polynomial `F` over `W(S)`,
 `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` in `A_max`. -/
@@ -244,10 +236,6 @@ namespace BMaxPlus
 
 variable (ε : S)
   (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε))
-
-/-- The map `A_max → B⁺_max` is injective. -/
-theorem algebraMap_injective : Function.Injective (algebraMap (AMax p ε) (BMaxPlus p ε)) :=
-  IsLocalization.injective _ (Submonoid.powers_le.mpr (AMax.natCast_mem_nonZeroDivisors p ε))
 
 include hξ in
 /-- If `ξ` is regular modulo `p` in `W(S)`, then `ξ` is a nonzerodivisor of `B⁺_max`. -/
