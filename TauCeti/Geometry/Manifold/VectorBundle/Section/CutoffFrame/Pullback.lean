@@ -61,6 +61,8 @@ theorem cutoffFrameCoeff_pullback (hρ : tsupport ρ ⊆ t.baseSet) (ℓ : W →
       t.cutoffFrameCoeff ρ hρ ℓ h (g x) := by
   rw [cutoffFrameCoeff_apply, cutoffFrameCoeff_apply, continuousLinearMapAt_pullback]
   simp only [ContMDiffMap.comp_apply, ContinuousMap.coe_ofClass, ContMDiffSection.pullback_apply]
+  -- The value `(h.pullback g) x` lies in the fibre `(g *ᵖ F) x`, which is `F (g x)` only after
+  -- unfolding `Bundle.Pullback`, so the two coefficients are matched up to that unfolding.
   congr 2
 
 end Bundle.Trivialization

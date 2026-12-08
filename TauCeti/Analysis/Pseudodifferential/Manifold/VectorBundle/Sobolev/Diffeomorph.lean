@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 
 /-!
 # Bundle maps covering diffeomorphisms acting on the Sobolev spaces of sections
@@ -142,6 +143,8 @@ private def pullbackSymmComp :
     rw [map_smul, RingHom.id_apply, ← ContMDiffSection.const_smul_of_normedAlgebra,
       ContMDiffSection.pullback_smul_function_of_normedAlgebra,
       ← ContMDiffSection.const_smul_of_normedAlgebra]
+    -- The constant function `c` composed with `Φ⁻¹` is the constant function `c`, by unfolding
+    -- `ContMDiffMap.comp` and `ContMDiffMap.const`.
     rfl
 
 omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -215,23 +218,7 @@ namespace LinearEquiv
 
 variable {Φ : M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ N}
   {A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)] in
-/-- If a linear equivalence `A` of section spaces satisfies `A (g u) = (g ∘ Φ) A u` for the smooth
-functions `g` on `N`, then its inverse satisfies `A⁻¹ (g u) = (g ∘ Φ⁻¹) A⁻¹ u` for the smooth
-functions `g` on `M`. -/
-theorem symm_map_smul_of_map_smul
-    (hA : ∀ (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) u,
-      A (g • u) = Φ.compRightComplexAlgEquiv g • A u)
-    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    A.symm (g • u) = Φ.symm.compRightComplexAlgEquiv g • A.symm u := by
-  rw [symm_apply_eq, hA, apply_symm_apply]
-  congr 1
-  ext x
-  simp
-
-variable {L : Type*} [TopologicalSpace L] [ChartedSpace (CoordinateSpace n) L]
+  {L : Type*} [TopologicalSpace L] [ChartedSpace (CoordinateSpace n) L]
   {V'' : Type*} [NormedAddCommGroup V''] [NormedSpace ℂ V'']
   {E'' : L → Type*} [TopologicalSpace (TotalSpace V'' E'')] [∀ z, AddCommGroup (E'' z)]
   [∀ z, Module ℝ (E'' z)] [∀ z, Module ℂ (E'' z)] [∀ z, TopologicalSpace (E'' z)]
@@ -239,20 +226,6 @@ variable {L : Type*} [TopologicalSpace L] [ChartedSpace (CoordinateSpace n) L]
   [ContMDiffVectorBundle ∞ V'' E'' 𝓘(ℝ, CoordinateSpace n)]
   {Ψ : L ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M}
   {B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V'', E''⟯}
-
-omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ V'' E'' 𝓘(ℝ, CoordinateSpace n)] in
-/-- If `A` covers `Φ : M → N` and `B` covers `Ψ : L → M`, then `B ∘ A` covers `Φ ∘ Ψ`. -/
-theorem trans_map_smul_of_map_smul
-    (hA : ∀ (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) u,
-      A (g • u) = Φ.compRightComplexAlgEquiv g • A u)
-    (hB : ∀ (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u,
-      B (g • u) = Ψ.compRightComplexAlgEquiv g • B u)
-    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯) :
-    A.trans B (g • u) = (Ψ.trans Φ).compRightComplexAlgEquiv g • A.trans B u := by
-  rw [trans_apply, trans_apply, hA, hB, Diffeomorph.compRightComplexAlgEquiv_trans,
-    AlgEquiv.trans_apply]
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N]
   [T2Space M] [T2Space N] [FiniteDimensional ℂ V] [FiniteDimensional ℂ V']
@@ -294,8 +267,8 @@ def sectionChartSobolevEquiv (s : ℝ) :
     (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure
     (by
       simpa using (exists_norm_sectionChartReading_apply_le_of_map_smul (he := hf) (ψ := φ)
-        (hρ := hχ) (b := b') (A := A.symm.toLinearMap) (A.symm_map_smul_of_map_smul hA) hψ hρψ
-        le_rfl))
+        (hρ := hχ) (b := b') (A := A.symm.toLinearMap)
+        (A.symm_map_smul_compRightComplexAlgEquiv hA) hψ hρψ le_rfl))
 
 /-- On smooth sections the action of `A` on the Sobolev spaces is `A`. -/
 @[simp]
@@ -311,11 +284,21 @@ theorem sectionChartSobolevEquiv_toSectionChartSobolevSpace {s : ℝ}
 theorem sectionChartSobolevEquiv_symm {s : ℝ} :
     (A.sectionChartSobolevEquiv he ψ t ρ hρ b hf φ t' χ hχ b' hA hψ hρψ hφ hχφ s).symm =
       A.symm.sectionChartSobolevEquiv hf φ t' χ hχ b' he ψ t ρ hρ b
-        (A.symm_map_smul_of_map_smul hA) hφ hχφ hψ hρψ s := by
+        (A.symm_map_smul_compRightComplexAlgEquiv hA) hφ hχφ hψ hρψ s := by
   refine ContinuousLinearEquiv.coe_injective (LinearMap.rangeClosure_ext _ fun u ↦ ?_)
   rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
     sectionChartSobolevEquiv_toSectionChartSobolevSpace, ContinuousLinearEquiv.symm_apply_eq,
     sectionChartSobolevEquiv_toSectionChartSobolevSpace, apply_symm_apply]
+
+/-- **The identity acts as the identity.** The identity of the smooth sections of `E`, which covers
+the identity of `M`, acts on the Sobolev spaces of `E` as the identity. -/
+@[simp]
+theorem sectionChartSobolevEquiv_refl {s : ℝ} :
+    (LinearEquiv.refl ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯).sectionChartSobolevEquiv
+        he ψ t ρ hρ b he ψ t ρ hρ b (Φ := Diffeomorph.refl _ M ∞) (fun _ _ ↦ by simp)
+        hψ hρψ hψ hρψ s =
+      ContinuousLinearEquiv.refl ℂ _ :=
+  ContinuousLinearEquiv.coe_injective (LinearMap.rangeClosure_ext _ fun u ↦ by simp)
 
 /-- **The action commutes with the inclusions** `H^s ⊆ H^r` for `r ≤ s`. -/
 theorem sectionChartSobolevInclusion_comp_sectionChartSobolevEquiv {r s : ℝ} (h : r ≤ s) :
@@ -343,7 +326,7 @@ theorem sectionChartSobolevEquiv_trans [IsManifold 𝓘(ℝ, CoordinateSpace n) 
     (A.sectionChartSobolevEquiv he ψ t ρ hρ b hf φ t' χ hχ b' hA hψ hρψ hφ hχφ s).trans
         (B.sectionChartSobolevEquiv hc θ r σ hσ d he ψ t ρ hρ b hB hθ hσθ hψ hρψ s) =
       (A.trans B).sectionChartSobolevEquiv hc θ r σ hσ d hf φ t' χ hχ b'
-        (A.trans_map_smul_of_map_smul hA hB) hθ hσθ hφ hχφ s :=
+        (A.trans_map_smul_compRightComplexAlgEquiv hA hB) hθ hσθ hφ hχφ s :=
   ContinuousLinearEquiv.coe_injective (LinearMap.rangeClosure_ext _ fun u ↦ by simp)
 
 /-! ### Intertwining operators -/
