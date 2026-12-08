@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Differential operators on a manifold in local coordinates
@@ -57,6 +58,20 @@ coefficients are unique.
 
 On `E` itself this is `Module.Basis.mem_differentialOperators_iff_exists_eq_coordinateOperator`.
 
+The principal symbol `TauCeti.smoothPrincipalSymbol`, defined by iterated commutators, is the
+top-order part of the coordinate expression: if `(D f)(x) = ∑_{|α| ≤ m} c_α ∂^α (f ∘ e⁻¹)(e x)` at
+a point `x` of the chart source, then at a covector `ξ` at `x`
+
+`σ(D)(x, ξ) = ∑_{|α| = m} c_α ∏ᵢ ξ(∂ᵢ) ^ αᵢ`,
+
+where `∂ᵢ = d(e⁻¹)(bᵢ)` are the coordinate tangent vectors at `x`
+(`OpenPartialHomeomorph.smoothPrincipalSymbol_eq_sum_mfderiv_symm`). The proof compresses `D` to
+the chart by a cutoff equal to `1` near `e x`: the compression has the same coefficients at `e x`
+(`Module.Basis.coordinateCoeff_apply_eq_of_forall_apply_eq_sum`), so its principal symbol there is
+the polynomial (`Module.Basis.smoothPrincipalSymbol_eq_sum_of_forall_apply_eq_sum`), and it is the
+principal symbol of `D` read through the chart
+(`OpenPartialHomeomorph.smoothPrincipalSymbol_chartCompressionDifferentialOperators`).
+
 ## Main results
 
 * `OpenPartialHomeomorph.exists_contDiffOn_forall_apply_eq_sum`: a differential operator of order
@@ -66,6 +81,9 @@ On `E` itself this is `Module.Basis.mem_differentialOperators_iff_exists_eq_coor
 * `Module.Basis.mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum`: the
   differential operators of order at most `m` on `C^∞(M)` are exactly the operators which are
   coordinate expressions of order `m` with smooth coefficients in every chart.
+* `OpenPartialHomeomorph.smoothPrincipalSymbol_comp_mfderiv_eq_sum`,
+  `OpenPartialHomeomorph.smoothPrincipalSymbol_eq_sum_mfderiv_symm`: the principal symbol is the
+  polynomial `∑_{|α| = m} c_α ξ^α` in the top-order coefficients of the coordinate expression.
 
 ## References
 
@@ -218,9 +236,9 @@ theorem eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq {x : M} (hx : x ∈ e.s
     b.smoothCoord j - algebraMap ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ (b.smoothCoord j y)
   have hdt (i j : Fin n) : lineDerivation ℝ (b i) (t j) = if j = i then 1 else 0 := by
     simp [t, b.lineDerivation_smoothCoord]
-  have ht (j : Fin n) : ContMDiffMap.evalAlgHom y (t j) = 0 := by simp [t]
+  have ht (j : Fin n) : t j y = 0 := by simp [t]
   -- Its chart pullback, cut off near `x`, has `∂^α` equal to `β!` at `y` for `α = β` and to
-  -- `0` otherwise.
+  -- `0` otherwise, since it is the monomial itself near `y`.
   have hmono (c : (Fin n → ℕ) → ℝ) :
       ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
           c α * iteratedFDeriv ℝ (∑ i, α i)
@@ -232,19 +250,88 @@ theorem eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq {x : M} (hx : x ∈ e.s
       filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
       rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz),
         e.right_inv hz, hθz, one_mul]
-    have hα (α : Fin n → ℕ) :
-        iteratedFDeriv ℝ (∑ i, α i)
-            ((e.cutoffPullback he θ (∏ j, t j ^ β j) : M → ℝ) ∘ e.symm) y
-            (b ∘ multiIndexWord α) =
-          if α = β then ((∏ j, (β j)! : ℕ) : ℝ) else 0 := by
-      rw [(hloc.iteratedFDeriv ℝ _).eq_of_nhds,
-        ← multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord, ← ContMDiffMap.evalAlgHom_apply,
-        apply_multiIndexDeriv_prod_pow _ _ _ hdt ht]
-    simp only [hα, mul_ite, mul_zero]
-    simp [Finset.sum_ite_eq', Finset.mem_piAntidiag, Nat.lt_succ_iff.2 hβ]
+    simp only [(hloc.iteratedFDeriv ℝ _).eq_of_nhds,
+      ← multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord]
+    exact sum_mul_multiIndexDeriv_prod_pow_apply _ hdt ht c hβ
   have hβ' := h (e.cutoffPullback he θ (∏ j, t j ^ β j))
   rw [hmono, hmono] at hβ'
   exact mul_right_cancel₀ (by positivity) hβ'
+
+/-! ### The principal symbol in a chart -/
+
+/-- **The principal symbol in local coordinates.** Let `D` be a differential operator of order at
+most `m` on `C^∞(M)`, and let `x` be a point of the source of a chart `e` at which `D` is the
+coordinate expression
+
+`(D f)(x) = ∑_{|α| ≤ m} c_α ∂^α (f ∘ e⁻¹)(e x)`
+
+with numbers `c_α`, as the values at `e x` of the coefficients of
+`OpenPartialHomeomorph.exists_contDiffOn_forall_apply_eq_sum` are. Then the principal symbol of
+`D` at `x`, defined by iterated commutators, is the polynomial in the top-order coefficients
+`η ∘ de_x ↦ ∑_{|α| = m} c_α η^α`, `η^α = ∏ᵢ η(bᵢ) ^ αᵢ`, where `η` is a covector on the model
+space read through the differential of the chart. -/
+theorem smoothPrincipalSymbol_comp_mfderiv_eq_sum {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m)
+    {x : M} (hx : x ∈ e.source) {c : (Fin n → ℕ) → ℝ}
+    (hc : ∀ f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯,
+      (D : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), M; ℝ⟯) f x =
+        ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+          c α * iteratedFDeriv ℝ (∑ i, α i) ((f : M → ℝ) ∘ e.symm) (e x) (b ∘ multiIndexWord α))
+    (η : TangentSpace 𝓘(ℝ, E) (e x) →L[ℝ] ℝ) :
+    smoothPrincipalSymbol 𝓘(ℝ, E) BoundarylessManifold.isInteriorPoint D
+        (η.comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x)) =
+      ∑ α ∈ piAntidiag univ m, c α * ∏ i, η (b i) ^ α i := by
+  have hy : e x ∈ e.target := e.map_source hx
+  obtain ⟨θ, hθ⟩ := TestFunction.exists_eventually_eq_one_nhds (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) hy
+  -- The compression of `D` by `θ` is, at `e x`, the coordinate expression with the numbers `c_α`:
+  -- near `e x` the chart expression of the pullback of `g` by `θ` is `g`.
+  have hC (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+      (e.chartCompressionDifferentialOperators he θ θ m D :
+          C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯) g (e x) =
+        ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+          c α * multiIndexDeriv (fun i ↦ lineDerivation ℝ (b i))
+            (fun i j ↦ commute_lineDerivation (b i) (b j)) α g (e x) := by
+    have hloc : (e.cutoffPullback he θ g : M → ℝ) ∘ e.symm =ᶠ[𝓝 (e x)] g := by
+      filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
+      rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz),
+        e.right_inv hz, hθz, one_mul]
+    rw [chartCompressionDifferentialOperators_apply, hθ.self_of_nhds, one_mul, e.left_inv hx, hc]
+    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun α _ ↦ ?_
+    rw [multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord,
+      (hloc.iteratedFDeriv ℝ _).eq_of_nhds]
+  -- So is its principal symbol, which is that of `D` read through the chart.
+  have h := e.smoothPrincipalSymbol_chartCompressionDifferentialOperators he θ θ D hy η
+  rw [b.smoothPrincipalSymbol_eq_sum_of_forall_apply_eq_sum _ hC, hθ.self_of_nhds, one_mul,
+    one_mul, e.left_inv hx] at h
+  exact h.symm
+
+/-- **The principal symbol in local coordinates**, at every covector. Let `D` be a differential
+operator of order at most `m` on `C^∞(M)`, and let `x` be a point of the source of a chart `e` at
+which `D` is the coordinate expression `(D f)(x) = ∑_{|α| ≤ m} c_α ∂^α (f ∘ e⁻¹)(e x)` with numbers
+`c_α`. Then the principal symbol of `D` at a covector `ξ` at `x` is
+`∑_{|α| = m} c_α ∏ᵢ ξ(∂ᵢ) ^ αᵢ`, where `∂ᵢ = d(e⁻¹)(bᵢ)` are the coordinate tangent vectors of the
+chart at `x`: the covector `ξ` is read in the chart as `ξ ∘ d(e⁻¹)`. -/
+theorem smoothPrincipalSymbol_eq_sum_mfderiv_symm {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m)
+    {x : M} (hx : x ∈ e.source) {c : (Fin n → ℕ) → ℝ}
+    (hc : ∀ f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯,
+      (D : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), M; ℝ⟯) f x =
+        ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+          c α * iteratedFDeriv ℝ (∑ i, α i) ((f : M → ℝ) ∘ e.symm) (e x) (b ∘ multiIndexWord α))
+    (ξ : TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ) :
+    smoothPrincipalSymbol 𝓘(ℝ, E) BoundarylessManifold.isInteriorPoint D ξ =
+      ∑ α ∈ piAntidiag univ m,
+        c α * ∏ i, (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)) (b i) ^ α i := by
+  -- `ξ` is the covector `ξ ∘ d(e⁻¹)` on the model space read through the differential of `e`.
+  have hξ : (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)).comp
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x) = ξ := by
+    ext w
+    exact congr_arg ξ congr($((mdifferentiable_of_mem_maximalAtlas
+      (IsManifold.maximalAtlas_subset_of_le (by simp) he)).symm_comp_deriv hx) w)
+  have h := e.smoothPrincipalSymbol_comp_mfderiv_eq_sum he b D hx hc
+    (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x))
+  rwa [hξ] at h
 
 end OpenPartialHomeomorph
 
