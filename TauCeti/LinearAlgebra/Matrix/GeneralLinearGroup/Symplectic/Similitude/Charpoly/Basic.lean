@@ -61,10 +61,10 @@ theorem charpoly_multiplier_smul_inv (M : GSp l R) :
   set A := ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)
   have h : (multiplier l R M : R) • (((M⁻¹ : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) =
       (J l R * Aᵀ) * -J l R := by
-    rw [coe_inv_eq_neg_smul_J_mul_transpose_mul_J, smul_smul, mul_neg, ← Units.val_mul,
-      mul_inv_cancel, Units.val_one, neg_one_smul, Matrix.mul_neg]
-  rw [h, charpoly_mul_comm, ← Matrix.mul_assoc, Matrix.neg_mul, J_squared, neg_neg,
-    Matrix.one_mul, charpoly_transpose]
+    rw [coe_inv_eq_neg_smul_J_mul_transpose_mul_J]
+    simp [smul_smul, A]
+  rw [h, charpoly_mul_comm]
+  simp [← Matrix.mul_assoc, J_squared, charpoly_transpose]
 
 /-- **The `c`-reciprocity of the characteristic polynomial of a similitude.** For a similitude `γ`
 of multiplier `c` and genus `g = card l`, `c ^ g · det (1 - X γ) = χ(c X)`; equivalently
@@ -81,9 +81,9 @@ theorem C_multiplier_pow_mul_charpolyRev (M : GSp l R) :
       Units.val_one]
   have h := C_det_mul_charpolyRev_of_mul_eq_smul_one hmul
   rw [det_eq_multiplier_pow, charpolyRev_eq_reflect, charpoly_multiplier_smul_inv,
-    ← charpolyRev_eq_reflect, Fintype.card_sum, ← two_mul, pow_mul, neg_one_sq, one_pow,
-    one_mul] at h
-  exact h
+    ← charpolyRev_eq_reflect] at h
+  -- the sign `(-1) ^ (2 g)` is `1`
+  simpa [Fintype.card_sum, ← two_mul, pow_mul] using h
 
 /-- **The coefficients of the characteristic polynomial of a similitude** of multiplier `c` and
 genus `g = card l` satisfy `c ^ g · χ_(2 g - k) = c ^ k · χ_k` for `k ≤ 2 g`. For `k = 0` this

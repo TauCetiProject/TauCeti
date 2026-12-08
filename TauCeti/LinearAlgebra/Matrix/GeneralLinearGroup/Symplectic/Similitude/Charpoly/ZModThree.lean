@@ -79,13 +79,16 @@ theorem charpoly_eq_of_multiplier_eq_neg_one {M : GSp (Fin 2) (ZMod 3)}
   have h := charpoly_of_card_eq_two (Fintype.card_fin 2) M
   set A := ((M : GL (Fin 2 ⊕ Fin 2) (ZMod 3)) : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 3))
   have hcard : Fintype.card (Fin 2 ⊕ Fin 2) = 4 := by simp
-  -- Newton's identity in degree two: `2 χ₂ = t² - tr (γ²)`, read off `det (1 - X γ)`.
-  have hnewton := mul_coeff_charpolyRev_eq_neg_sum A 2
   have h₂ : A.charpolyRev.coeff 2 = A.charpoly.coeff 2 := by
     simpa [hcard] using coeff_charpolyRev_card_sub A (k := 2) (by simp)
   have h₁ : A.charpolyRev.coeff 1 = -A.trace := by
     rw [trace_eq_neg_charpoly_coeff, neg_neg, ← coeff_charpolyRev_card_sub A (by simp), hcard]
-  norm_num [Finset.sum_range_succ, h₁, h₂] at hnewton
+  -- Newton's identity in degree two, read off `det (1 - X γ)`.
+  have hnewton : 2 * A.charpoly.coeff 2 = A.trace ^ 2 - (A ^ 2).trace := by
+    have h := mul_coeff_charpolyRev_eq_neg_sum A 2
+    norm_num [Finset.sum_range_succ, h₁, h₂] at h
+    linear_combination h
+  -- Multiplying by `2` divides by `2`, since `2 * 2 = 1` in `ZMod 3`.
   have hb : A.charpoly.coeff 2 = (A ^ 2).trace - A.trace ^ 2 := by
     linear_combination (norm := ring_nf) 2 * hnewton
     reduce_mod_char
@@ -125,19 +128,11 @@ theorem exists_multiplier_eq_neg_one_charpoly_eq (a b : ZMod 3) :
           Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 3)).charpoly =
         X ^ 4 + C a * X ^ 3 + C b * X ^ 2 - C a * X + 1 := by
   obtain ⟨A, hJ, ht, rfl⟩ := exists_mul_J_mul_transpose_eq_neg a b
-  -- `A⁻¹ = J Aᵀ J`, since `A J Aᵀ = -J` and `J² = -1`
-  have hdet : IsUnit A.det := isUnit_det_of_right_inverse (B := J (Fin 2) (ZMod 3) * Aᵀ *
-    J (Fin 2) (ZMod 3)) (by
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hJ, Matrix.neg_mul, J_squared, neg_neg])
-  have hJ' : (GeneralLinearGroup.mk'' A hdet : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 3)) *
-      J (Fin 2) (ZMod 3) * (GeneralLinearGroup.mk'' A hdet : Matrix _ _ (ZMod 3))ᵀ =
-        ((-1 : (ZMod 3)ˣ) : ZMod 3) • J (Fin 2) (ZMod 3) := by
-    rw [GeneralLinearGroup.val_mk'', hJ, Units.val_neg, Units.val_one, neg_one_smul]
-  have hmem : GeneralLinearGroup.mk'' A hdet ∈ GSp (Fin 2) (ZMod 3) := mem_iff.2 ⟨-1, hJ'⟩
-  have hM : multiplier (Fin 2) (ZMod 3) ⟨_, hmem⟩ = -1 := multiplier_eq_iff.2 hJ'
-  refine ⟨⟨_, hmem⟩, hM, ?_⟩
-  rw [charpoly_eq_of_multiplier_eq_neg_one hM]
-  simp only [GeneralLinearGroup.val_mk'', ht, map_neg]
+  have hJ' : A * J (Fin 2) (ZMod 3) * Aᵀ = ((-1 : (ZMod 3)ˣ) : ZMod 3) • J (Fin 2) (ZMod 3) := by
+    simpa using hJ
+  have hM := multiplier_ofMatrix A (-1) hJ'
+  refine ⟨ofMatrix A (-1) hJ', hM, ?_⟩
+  rw [charpoly_eq_of_multiplier_eq_neg_one hM, coe_ofMatrix, ht, map_neg]
   ring
 
 /-- **The characteristic polynomials of the similitudes of multiplier `-1` in `GSp₄(𝔽₃)`** are
