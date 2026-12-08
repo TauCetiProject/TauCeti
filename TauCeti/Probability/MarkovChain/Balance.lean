@@ -25,6 +25,8 @@ values `0` and `⊤`. No finiteness, summability or regularity of `q` is assumed
 * `TauCeti.Probability.isBalanced_of_reversed`: **Kelly's reversal lemma**. If rates `q'` have
   the out-rates of `q` and `π j * q j k = π k * q' k j` for all `j ≠ k`, then `π` is balanced for
   `q` and for `q'`. Detailed balance is the case `q' = q`.
+* `TauCeti.Probability.IsBalanced.const_mul`: balance passes to a constant multiple of the
+  weights.
 
 ## References
 
@@ -56,6 +58,12 @@ def IsBalanced (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) : Prop :=
 theorem isBalanced_iff {q : S → S → ℝ≥0∞} {π : S → ℝ≥0∞} :
     IsBalanced q π ↔ ∀ j, (∑' i, if i = j then 0 else π i * q i j) = π j * outRate q j :=
   Iff.rfl
+
+/-- Balance passes to a constant multiple of the weights. -/
+theorem IsBalanced.const_mul {q : S → S → ℝ≥0∞} {π : S → ℝ≥0∞} (h : IsBalanced q π)
+    (c : ℝ≥0∞) : IsBalanced q fun i ↦ c * π i := by
+  intro j
+  simp only [mul_assoc, ← h j, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
 
 /-- The inflow at `j` written through rates `q'` that satisfy `π i * q i j = π j * q' j i` for
 `i ≠ j` is `π j * outRate q' j`. -/
