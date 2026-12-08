@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Union
+public import Mathlib.Data.Fintype.Order
 public import Std.Sat.CNF.Literal
 
 /-!
@@ -437,5 +438,45 @@ theorem satisfies_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
 theorem models_image_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
     Models τ (Clause.relabel f '' S) ↔ Models (τ ∘ f) S := by
   simp [models_iff]
+
+/-- The pointwise infimum of all models of a clause set. -/
+noncomputable def infModels (S : Set (Clause V)) : V → Bool :=
+  sInf {τ : V → Bool | Models τ S}
+
+/-- The infimum assignment is the ordinary infimum of the set of models. -/
+theorem infModels_def : infModels S = sInf {τ : V → Bool | Models τ S} := by rfl
+
+/-- A variable is true in the infimum exactly when it is true in every model. -/
+@[simp]
+theorem infModels_eq_true_iff (v : V) :
+    infModels S v = true ↔ ∀ τ, Models τ S → τ v = true := by
+  rw [infModels_def, sInf_apply]
+  constructor
+  · intro h τ hτ
+    have hle := iInf_le (fun σ : {σ : V → Bool | Models σ S} ↦ σ.val v) ⟨τ, hτ⟩
+    rw [h] at hle
+    cases hτv : τ v <;> simp_all [Bool.le_iff_imp]
+  · intro h
+    have hle : true ≤ ⨅ τ : {τ : V → Bool | Models τ S}, τ.val v :=
+      le_iInf fun τ ↦ by simp [h τ.val τ.property]
+    cases hinf : (⨅ τ : {τ : V → Bool | Models τ S}, τ.val v) <;>
+      simp_all [Bool.le_iff_imp]
+
+/-- A variable is false in the infimum exactly when some model makes it false. -/
+theorem infModels_eq_false_iff (v : V) :
+    infModels S v = false ↔ ∃ τ, Models τ S ∧ τ v = false := by
+  rw [← Bool.eq_false_eq_not_eq_true, infModels_eq_true_iff]
+  push Not
+  simp only [Bool.eq_false_eq_not_eq_true]
+
+/-- Every model lies above the pointwise infimum of all models. -/
+theorem infModels_le (hτ : Models τ S) : infModels S ≤ τ :=
+  sInf_le hτ
+
+/-- A lower bound of all models lies below their pointwise infimum. -/
+theorem le_infModels_iff {ρ : V → Bool} :
+    ρ ≤ infModels S ↔ ∀ τ, Models τ S → ρ ≤ τ := by
+  change ρ ≤ sInf {τ : V → Bool | Models τ S} ↔ _
+  exact le_sInf_iff
 
 end TauCeti.Propositional
