@@ -21,7 +21,8 @@ of the homology, with no hereditary-ring or field hypothesis: `H²ⁱ(CPⁿ; R, 
 `i ≤ n`, and every other cohomology module vanishes. With `R = k` this reads
 `H²ⁱ(CPⁿ; k, M) ≃ M`.
 
-This is only the additive computation. The cup-product ring `ℤ[u]/(uⁿ⁺¹)` is not treated here.
+This is only the additive computation. The cup-product ring `k[u]/(uⁿ⁺¹)` is computed in
+`TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ring`.
 
 ## Main declarations
 
