@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.TensorProduct
-public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialInterval
+public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Interval
 
 import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 
