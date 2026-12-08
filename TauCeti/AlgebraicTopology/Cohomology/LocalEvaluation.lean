@@ -61,6 +61,9 @@ are the terms one takes as the local intersection numbers of `g` with `f`.
   neighbourhood.
 * `TauCeti.HomologicalOrientation.localEval_of_mem`: the local evaluation vanishes at points
   that `g` maps into `A`.
+* `TauCeti.HomologicalOrientation.localEval_neg` and
+  `TauCeti.HomologicalOrientation.localEval_neg_class`: reversing the orientation of `N` or
+  negating `c` negates the local evaluation.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval`: the
   evaluation on `g_*[N]` is the sum of the local evaluations over the finite set `g⁻¹(X ∖ A)`.
 
@@ -116,21 +119,11 @@ private def evalOn {z : N} {U : Set N} (hU : IsOpen U) (hz : z ∈ U)
 private theorem evalOn_of_subset {z : N} {U U' : Set N} (hU : IsOpen U) (hU' : IsOpen U')
     (hz : z ∈ U') (hU'U : U' ⊆ U) (hUz : ∀ x ∈ U, g x ∉ A → x = z) :
     evalOn o V c g hU' hz (fun x hx ↦ hUz x (hU'U hx)) = evalOn o V c g hU (hU'U hz) hUz := by
-  let R := ModuleCat.of ℤ (ULift.{0} ℤ)
-  let i : C(U', U) := ⟨inclusion hU'U, continuous_inclusion hU'U⟩
-  have hi : i ⁻¹' {⟨z, hU'U hz⟩} ⊆ {⟨z, hz⟩} :=
+  have hi : ContinuousMap.inclusion hU'U ⁻¹' {⟨z, hU'U hz⟩} ⊆ {⟨z, hz⟩} :=
     fun y hy ↦ Subtype.ext (congrArg Subtype.val hy :)
-  have hj : Topology.IsOpenEmbedding (inclusion hU'U) :=
-    (hU.isOpenEmbedding_subtypeVal.of_comp_iff _).1 hU'.isOpenEmbedding_subtypeVal
   -- The excision isomorphisms of `U'` and `U` are compatible with the inclusion `U' ⊆ U`.
-  have hexc : localHomologyMap R i hi n
-      ((localHomologyIsoOfIsOpenEmbedding R hU'.isOpenEmbedding_subtypeVal ⟨z, hz⟩ n).inv
-        (o z).val) =
-      (localHomologyIsoOfIsOpenEmbedding R hU.isOpenEmbedding_subtypeVal ⟨z, hU'U hz⟩ n).inv
-        (o z).val := by
-    rw [← localHomologyIsoOfIsOpenEmbedding_trans R hj hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩,
-      Iso.trans_inv, ConcreteCategory.comp_apply]
-    exact localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap_apply R hj ⟨z, hz⟩ hi n _
+  have hexc := hU.localHomologyMap_inclusion_localOrientationEquiv_symm hU' hU'U hz (o z) hi
+  simp only [Topology.IsOpenEmbedding.coe_localOrientationEquiv_symm] at hexc
   simp only [evalOn]
   rw [← hexc, localHomologyMap_def]
   conv_rhs => rw [← ModuleCat.comp_apply, ← TopPair.singularKronecker_naturality,
@@ -216,23 +209,23 @@ theorem localEval_of_mem {z : N} (hz : g z ∈ A) : o.localEval V c g z = 0 := b
     simp
   · exact o.localEval_of_not_isolated V c g hU
 
-/-- **Naturality of the pairing for the image of a relative class**,
-`⟨g^* [c], [N]⟩ = ⟨[c], g_*[N]⟩` for the image `[c] ∈ Hⁿ(X; V)` of `c ∈ Hⁿ(X, A; V)`: the case of
-`TauCeti.HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap` stated through
-`TopPair.singularCohomologyπ`, so that it can be rewritten with. -/
-theorem evalFundamentalClass_id_singularCohomologyMap_singularCohomologyπ [CompactSpace N]
-    (hn : finrank ℝ E = n) :
-    o.evalFundamentalClass hn V (ContinuousMap.id N)
-        (TopCat.singularCohomologyMap (TopCat.ofHom g) n
-          ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c)) =
-      o.evalFundamentalClass hn V g
-        ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
-          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c) :=
-  -- Term mode: the image of `c` lies in the cohomology of the ambient space of `(X, A)`, which
-  -- is `TopCat.of X` only after unfolding, so the general lemma cannot be rewritten with here;
-  -- stated through `TopPair.singularCohomologyπ`, this one can.
-  o.evalFundamentalClass_id_singularCohomologyMap hn V g _
+/-- **Reversing the orientation of the manifold negates the local evaluation.** -/
+@[simp]
+theorem localEval_neg (z : N) : (-o).localEval V c g z = -o.localEval V c g z := by
+  by_cases h : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, g x ∉ A → x = z
+  · obtain ⟨U, hU, hz, hUz⟩ := h
+    rw [localEval_eq (-o) V c g hU hz hUz, localEval_eq o V c g hU hz hUz, neg_apply,
+      LocalOrientation.coe_neg, map_neg, map_neg]
+  · rw [localEval_of_not_isolated _ _ _ _ h, localEval_of_not_isolated _ _ _ _ h, neg_zero]
+
+/-- **Negating the class negates the local evaluation.** -/
+@[simp]
+theorem localEval_neg_class (z : N) : o.localEval V (-c) g z = -o.localEval V c g z := by
+  by_cases h : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, g x ∉ A → x = z
+  · obtain ⟨U, hU, hz, hUz⟩ := h
+    rw [localEval_eq o V (-c) g hU hz hUz, localEval_eq o V c g hU hz hUz, map_neg, map_neg,
+      ModuleCat.hom_neg, LinearMap.neg_apply]
+  · rw [localEval_of_not_isolated _ _ _ _ h, localEval_of_not_isolated _ _ _ _ h, neg_zero]
 
 /-- **The evaluation on `g_*[N]` is the sum of the local evaluations.** Let `N` be a compact
 manifold of dimension `n` with orientation `o`, `g : N → X` continuous and `c ∈ Hⁿ(X, A; V)` a

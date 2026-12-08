@@ -143,23 +143,13 @@ theorem sectionIndex_of_ne_zero {z : M} (h : s z ≠ 0) : o.sectionIndex hF oM h
 /-- **Reversing the orientation of the bundle negates the local index.** -/
 @[simp]
 theorem sectionIndex_neg (z : M) : (-o).sectionIndex hF oM hs z = -o.sectionIndex hF oM hs z := by
-  by_cases h : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, s x = 0 → x = z
-  · obtain ⟨U, hU, hz, hUz⟩ := h
-    rw [sectionIndex_eq (-o) hF oM hs hU hz hUz, sectionIndex_eq o hF oM hs hU hz hUz,
-      thomClass_neg, map_neg, map_neg]
-    simp only [ModuleCat.hom_neg, LinearMap.neg_apply, ULift.neg_down]
-  · rw [sectionIndex_of_not_isolated _ _ _ _ h, sectionIndex_of_not_isolated _ _ _ _ h, neg_zero]
+  rw [sectionIndex, sectionIndex, thomClass_neg, oM.localEval_neg_class, ULift.neg_down]
 
 /-- **Reversing the orientation of the manifold negates the local index.** -/
 @[simp]
 theorem sectionIndex_neg_manifold (z : M) :
     o.sectionIndex hF (-oM) hs z = -o.sectionIndex hF oM hs z := by
-  by_cases h : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, s x = 0 → x = z
-  · obtain ⟨U, hU, hz, hUz⟩ := h
-    rw [sectionIndex_eq o hF (-oM) hs hU hz hUz, sectionIndex_eq o hF oM hs hU hz hUz,
-      HomologicalOrientation.neg_apply, LocalOrientation.coe_neg, map_neg, map_neg]
-    simp only [ULift.neg_down]
-  · rw [sectionIndex_of_not_isolated _ _ _ _ h, sectionIndex_of_not_isolated _ _ _ _ h, neg_zero]
+  rw [sectionIndex, sectionIndex, oM.localEval_neg, ULift.neg_down]
 
 /-- **The Euler number is the sum of the local indices.** Let `M` be a compact manifold of
 dimension `n + 1` with orientation `oM`, and let `s` be a continuous section with finitely many
