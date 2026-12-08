@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.OfEndpoints
 public import TauCeti.Combinatorics.Graph.Serre.Iso
 
 /-!
@@ -323,25 +324,19 @@ variable (O : Set Γ.E)
 
 /-- The multigraph on all vertices whose edges are the darts in `O`, each joining its source
 and its target. Loops and parallel darts remain distinct edges. -/
-def endpointGraph : Graph Γ.V Γ.E where
-  vertexSet := Set.univ
-  edgeSet := O
-  IsLink e x y := e ∈ O ∧ s(Γ.src e, Γ.tgt e) = s(x, y)
-  isLink_symm _ _ := ⟨fun _ _ h => ⟨h.1, h.2.trans Sym2.eq_swap⟩⟩
-  eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h k := by
-    rcases Sym2.eq_iff.mp (h.2.symm.trans k.2) with h | h
-    · exact Or.inl h.1
-    · exact Or.inr h.1
-  edge_mem_iff_exists_isLink e := ⟨fun he => ⟨_, _, he, rfl⟩, fun ⟨_, _, he, _⟩ => he⟩
-  left_mem_of_isLink _ _ _ _ := Set.mem_univ _
+def endpointGraph : Graph Γ.V Γ.E :=
+  Graph.ofEndpoints O (fun e => Γ.src e) (fun e => Γ.tgt e)
 
 @[simp, grind =] theorem vertexSet_endpointGraph :
-    (Γ.endpointGraph O).vertexSet = Set.univ := (rfl)
+    (Γ.endpointGraph O).vertexSet = Set.univ :=
+  Graph.vertexSet_ofEndpoints ..
 
-@[simp, grind =] theorem edgeSet_endpointGraph : (Γ.endpointGraph O).edgeSet = O := (rfl)
+@[simp, grind =] theorem edgeSet_endpointGraph : (Γ.endpointGraph O).edgeSet = O :=
+  Graph.edgeSet_ofEndpoints ..
 
 @[simp, grind =] theorem endpointGraph_isLink (e : Γ.E) (x y : Γ.V) :
-    (Γ.endpointGraph O).IsLink e x y ↔ e ∈ O ∧ s(Γ.src e, Γ.tgt e) = s(x, y) := Iff.rfl
+    (Γ.endpointGraph O).IsLink e x y ↔ e ∈ O ∧ s(Γ.src e, Γ.tgt e) = s(x, y) := by
+  simp [endpointGraph]
 
 variable {Γ O} in
 /-- A chosen dart is an edge of the multigraph joining its source and its target. -/

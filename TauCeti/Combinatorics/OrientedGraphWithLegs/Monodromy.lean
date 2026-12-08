@@ -32,7 +32,8 @@ With rational coefficients, bijectivity is the decomposition of the edge cochain
 `OrientedGraphWithLegs.compactGraph` into harmonic and exact ones (`Graph.isCompl_harmonic_exact`):
 multiplication by `μ` carries the cochains of zero divergence onto the cochains of zero
 `μ`-weighted divergence, which are the harmonic cochains. Arbitrary coefficients reduce to the
-rational case through the naturality of both cohomology groups in the coefficients: injectivity by
+rational case through the naturality of the monodromy operator in the coefficients
+(`OrientedGraphWithLegs.monodromy_map`): injectivity by
 applying the `ℚ`-linear functionals of the coefficient module, surjectivity by writing a cochain
 as a sum of cochains supported on single edges.
 
@@ -44,6 +45,7 @@ as a sum of cochains supported on single edges.
 ## Main results
 
 * `OrientedGraphWithLegs.monodromy_smul`: scaling all lengths by `c` scales `N_μ` by `c`.
+* `OrientedGraphWithLegs.monodromy_map`: `N_μ` commutes with linear maps of coefficients.
 * `OrientedGraphWithLegs.monodromy_bijective`: `N_μ` is bijective for a compact graph with
   positive rational lengths and coefficients in a `ℚ`-module.
 
@@ -87,6 +89,18 @@ theorem monodromy_smul (c : R) (μ : G.compactEdges → R) :
   congr 1
   ext a
   simp [mul_smul]
+
+/-- The monodromy operator commutes with linear maps of coefficients: if `N_μ φ` is the class of
+`c`, then `N_μ (f ∘ φ)` is the class of `f ∘ c`. -/
+theorem monodromy_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N)
+    (μ : G.compactEdges → R) {φ : G.H1cDual R M h} {c : G.compactEdges → M}
+    (hφ : G.monodromy R M h μ φ = Submodule.Quotient.mk c) :
+    G.monodromy R N h μ ⟨f ∘ φ, G.comp_mem_H1cDual R M h f φ.property⟩ =
+      Submodule.Quotient.mk (f ∘ c) := by
+  rw [monodromy_apply, Submodule.Quotient.eq] at hφ ⊢
+  convert G.comp_mem_range_coboundary R M f hφ using 1
+  ext a
+  simp
 
 end Monodromy
 
@@ -140,6 +154,18 @@ private theorem edgeDivergence_mul_eq_neg_dualCoboundary [Finite G.Edge]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   simp [tail, head, Equiv.subtypeUnivEquiv, mul_div_cancel_left₀ _ (hμ _)]
 
+/-- On a graph without legs, the cochain `μ • φ` on `compactGraph` is harmonic for the lengths `μ`
+exactly when `φ` has zero divergence. -/
+private theorem mul_mem_harmonicCochains_iff [Finite G.Edge] [Fintype G.compactGraph.edgeSet]
+    (h : G.LocallyFiniteNonLoop) (hleg : ∀ e, e ∈ G.compactEdges) (μ : G.compactEdges → ℚ)
+    (hμ : ∀ a, μ a ≠ 0) (φ : G.Edge → ℚ) :
+    (fun e ↦ μ (G.edgeEquiv e) * φ (G.edgeEquiv e)) ∈
+        Graph.harmonicCochains ℚ G.tail G.head (μ ∘ G.edgeEquiv) ↔
+      φ ∈ G.H1cDual ℚ ℚ h := by
+  simp only [Graph.mem_harmonicCochains_iff, LinearMap.mem_ker, funext_iff, Pi.zero_apply,
+    G.vertexEquiv.symm.surjective.forall,
+    edgeDivergence_mul_eq_neg_dualCoboundary G h hleg μ hμ, neg_eq_zero]
+
 variable {G} {h : G.LocallyFiniteNonLoop}
 
 /-- With rational coefficients, the monodromy operator of a compact graph with positive lengths
@@ -153,14 +179,7 @@ private theorem monodromy_injective_rat [Finite G.Edge] (hleg : ∀ e, e ∈ G.c
   intro φ hφ
   rw [monodromy_apply, Submodule.Quotient.mk_eq_zero,
     mem_range_coboundary_iff_mem_exactCochains] at hφ
-  have hharm : (fun e ↦ μ (G.edgeEquiv e) * (φ : G.Edge → ℚ) (G.edgeEquiv e)) ∈
-      Graph.harmonicCochains ℚ G.tail G.head (μ ∘ G.edgeEquiv) := by
-    rw [Graph.mem_harmonicCochains_iff]
-    ext w
-    obtain ⟨v, rfl⟩ := G.vertexEquiv.symm.surjective w
-    rw [edgeDivergence_mul_eq_neg_dualCoboundary G h hleg μ (fun a ↦ (hμ a).ne'),
-      LinearMap.mem_ker.mp φ.property]
-    simp
+  have hharm := (mul_mem_harmonicCochains_iff G h hleg μ (fun a ↦ (hμ a).ne') φ).mpr φ.property
   have hzero := Submodule.disjoint_def.mp
     (Graph.disjoint_harmonicCochains_exactCochains G.tail G.head (μ ∘ G.edgeEquiv)
       fun e ↦ hμ _) _ hharm hφ
@@ -188,12 +207,8 @@ private theorem monodromy_surjective_rat [Finite G.Edge] (hleg : ∀ e, e ∈ G.
     ext e
     simp [φ, mul_div_cancel₀ _ (hμ _).ne']
   have hφ : φ ∈ G.H1cDual ℚ ℚ h := by
-    rw [LinearMap.mem_ker]
-    ext v
-    have hv := edgeDivergence_mul_eq_neg_dualCoboundary G h hleg μ (fun a ↦ (hμ a).ne') φ v
-    rw [hφy, (Graph.mem_harmonicCochains_iff ℚ _ _ _ y).mp hy, Pi.zero_apply] at hv
-    rw [Pi.zero_apply]
-    exact neg_eq_zero.mp hv.symm
+    rw [← mul_mem_harmonicCochains_iff G h hleg μ (fun a ↦ (hμ a).ne'), hφy]
+    exact hy
   refine ⟨⟨φ, hφ⟩, ?_⟩
   rw [monodromy_apply, Submodule.Quotient.eq, mem_range_coboundary_iff_mem_exactCochains]
   convert neg_mem hz using 1
@@ -212,13 +227,11 @@ theorem monodromy_bijective {L : Type*} [AddCommGroup L] [Module ℚ L] [Finite 
   classical
   refine ⟨(injective_iff_map_eq_zero _).mpr fun φ hφ ↦ ?_, fun x ↦ ?_⟩
   · -- Each `ℚ`-linear functional carries `φ` to a rational cochain in the kernel.
-    rw [monodromy_apply, Submodule.Quotient.mk_eq_zero] at hφ
     have hf (f : Module.Dual ℚ L) :
         (⟨f ∘ φ, G.comp_mem_H1cDual ℚ L h f φ.property⟩ : G.H1cDual ℚ ℚ h) = 0 := by
       refine monodromy_injective_rat hleg μ hμ ?_
-      rw [map_zero, monodromy_apply, Submodule.Quotient.mk_eq_zero]
-      convert G.comp_mem_range_coboundary ℚ L f hφ using 1
-      ext a
+      rw [map_zero, G.monodromy_map ℚ L h f μ (c := 0)
+        (hφ.trans (Submodule.Quotient.mk_zero _).symm)]
       simp
     ext e
     exact (Module.forall_dual_apply_eq_zero_iff ℚ _).mp fun f ↦ congrFun (congrArg Subtype.val
@@ -231,16 +244,15 @@ theorem monodromy_bijective {L : Type*} [AddCommGroup L] [Module ℚ L] [Finite 
         Submodule.Quotient.mk (Pi.single a m) ∈ (G.monodromy ℚ L h μ).range := by
       obtain ⟨φ, hφ⟩ := monodromy_surjective_rat (h := h) hleg μ hμ
         (Submodule.Quotient.mk (Pi.single a 1))
-      rw [monodromy_apply, Submodule.Quotient.eq] at hφ
       let f := LinearMap.toSpanSingleton ℚ L m
       refine ⟨⟨f ∘ φ, G.comp_mem_H1cDual ℚ ℚ h f φ.property⟩, ?_⟩
-      rw [monodromy_apply, Submodule.Quotient.eq]
-      convert G.comp_mem_range_coboundary ℚ ℚ f hφ using 1
+      rw [G.monodromy_map ℚ ℚ h f μ hφ]
+      congr 1
       ext b
       by_cases hb : b = a
       · subst hb
-        simp [f, sub_smul, mul_smul]
-      · simp [f, hb, mul_smul]
+        simp [f]
+      · simp [f, hb]
     have hc : Submodule.Quotient.mk c ∈ (G.monodromy ℚ L h μ).range := by
       rw [← Finset.univ_sum_single c, ← Submodule.mkQ_apply, map_sum]
       exact Submodule.sum_mem _ fun a _ ↦ hsingle a (c a)

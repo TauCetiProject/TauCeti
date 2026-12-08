@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Data.Set.Operations
+public import TauCeti.Combinatorics.Graph.OfEndpoints
 
 /-!
 # Oriented graphs with legs
@@ -107,23 +107,16 @@ theorem locallyFiniteNonLoop_iff :
 
 /-- The multigraph on all vertices whose edges are the relatively compact edges, each joining its
 origin and its end. Legs are discarded; loops and parallel edges remain distinct edges. -/
-def compactGraph : Graph G.Vertex G.Edge where
-  vertexSet := Set.univ
-  edgeSet := G.compactEdges
-  IsLink e x y := ∃ he : e ∈ G.compactEdges, s(G.src ⟨e, he⟩, G.tgt ⟨e, he⟩) = s(x, y)
-  isLink_symm _ _ := ⟨fun _ _ ⟨he, hxy⟩ ↦ ⟨he, hxy.trans Sym2.eq_swap⟩⟩
-  eq_or_eq_of_isLink_of_isLink _ _ _ _ _ := fun ⟨_, hxy⟩ ⟨_, hvw⟩ ↦ by
-    rcases Sym2.eq_iff.mp (hxy.symm.trans hvw) with h | h
-    · exact Or.inl h.1
-    · exact Or.inr h.1
-  edge_mem_iff_exists_isLink _ := ⟨fun he ↦ ⟨_, _, he, rfl⟩, fun ⟨_, _, he, _⟩ ↦ he⟩
-  left_mem_of_isLink _ _ _ _ := Set.mem_univ _
+def compactGraph : Graph G.Vertex G.Edge :=
+  Graph.ofEndpoints G.compactEdges G.src G.tgt
 
 @[simp]
-theorem vertexSet_compactGraph : G.compactGraph.vertexSet = Set.univ := (rfl)
+theorem vertexSet_compactGraph : G.compactGraph.vertexSet = Set.univ :=
+  Graph.vertexSet_ofEndpoints ..
 
 @[simp]
-theorem edgeSet_compactGraph : G.compactGraph.edgeSet = G.compactEdges := (rfl)
+theorem edgeSet_compactGraph : G.compactGraph.edgeSet = G.compactEdges :=
+  Graph.edgeSet_ofEndpoints ..
 
 /-- An edge of `compactGraph` joins `x` and `y` exactly when it is relatively compact and its
 origin and end are `x` and `y` in some order. -/
@@ -131,7 +124,7 @@ origin and end are `x` and `y` in some order. -/
 theorem compactGraph_isLink (e : G.Edge) (x y : G.Vertex) :
     G.compactGraph.IsLink e x y ↔
       ∃ he : e ∈ G.compactEdges, s(G.src ⟨e, he⟩, G.tgt ⟨e, he⟩) = s(x, y) :=
-  Iff.rfl
+  Graph.ofEndpoints_isLink ..
 
 end OrientedGraphWithLegs
 
