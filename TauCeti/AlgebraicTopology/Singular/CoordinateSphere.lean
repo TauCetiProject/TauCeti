@@ -583,8 +583,9 @@ theorem reducedSingularHomologyι_coordinateSphereZeroClass :
       singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) spherePlus (1 : k) -
         singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) sphereMinus
           (1 : k) := by
-  -- The standard generator is stated with the poles' homology over `TopCat.diskBoundary 1`; this
-  -- restates it over `TopCat.sphere 0`, the same space up to unfolding.
+  -- The standard generator is stated with the poles' homology over `TopCat.diskBoundary 1`, the
+  -- type of the poles; this restates it over `TopCat.sphere 0`, the same space up to unfolding,
+  -- and as the negative of `[e₀] - [-e₀]`.
   have hgen : (reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) 0).inv ≫
       (reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0) =
       -(singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) spherePlus -
@@ -606,11 +607,17 @@ private lemma singularHomologyToLocalHomology_sub_singularHomology₀Section {M 
     singularHomologyToLocalHomology (ModuleCat.of k k) x 0
         (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) x (1 : k) -
           singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) y (1 : k)) =
-      localHomologyPointClass (ModuleCat.of k k) {x} x (1 : k) :=
-  ((singularHomologyToLocalHomology _ x 0).map_sub _ _).trans
-    ((congrArg₂ (· - ·) (singularHomologyToLocalHomology_singularHomology₀Section _ x x 1)
-      (singularHomologyToLocalHomology_singularHomology₀Section _ x y 1)).trans
-      (by rw [localHomologyPointClass_eq_zero_of_notMem _ (y := y) hxy]; simp))
+      localHomologyPointClass (ModuleCat.of k k) {x} x (1 : k) := by
+  -- `rw [map_sub]` and `simp` do not see the argument as an element of the domain of
+  -- `singularHomologyToLocalHomology` (the two homology types agree only up to unfolding), so
+  -- `map_sub` is applied explicitly.
+  have h := (singularHomologyToLocalHomology (ModuleCat.of k k) x 0).map_sub
+    (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) x (1 : k))
+    (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) y (1 : k))
+  rw [singularHomologyToLocalHomology_singularHomology₀Section,
+    singularHomologyToLocalHomology_singularHomology₀Section,
+    localHomologyPointClass_eq_zero_of_notMem _ (y := y) hxy] at h
+  exact h.trans (by simp)
 
 /-- **The local image of the zero-sphere class at `e₀`** is the class of the point `e₀`, the
 positive generator of `H₀(S⁰, S⁰ ∖ {e₀}; k)`. -/
@@ -630,11 +637,11 @@ theorem singularHomologyToLocalHomology_sphereMinus_coordinateSphereZeroClass :
           (coordinateSphereZeroClass k)) =
       -localHomologyPointClass (ModuleCat.of k k) {(sphereMinus : TopCat.sphere.{u} 0)}
         sphereMinus (1 : k) := by
-  rw [reducedSingularHomologyι_coordinateSphereZeroClass]
-  exact (congrArg _ (neg_sub _ _).symm).trans
-    (((singularHomologyToLocalHomology _ _ 0).map_neg _).trans (congrArg Neg.neg
-      (singularHomologyToLocalHomology_sub_singularHomology₀Section k
-        sphereMinus_ne_spherePlus.symm)))
+  rw [reducedSingularHomologyι_coordinateSphereZeroClass, ← neg_sub]
+  -- As above, `map_neg` is applied explicitly; then `[-e₀] - [e₀]` has local image `[-e₀]`.
+  refine ((singularHomologyToLocalHomology _ _ 0).map_neg _).trans ?_
+  exact congrArg Neg.neg
+    (singularHomologyToLocalHomology_sub_singularHomology₀Section k sphereMinus_ne_spherePlus.symm)
 
 /-- **The zero-sphere class generates**: `a ↦ a • s₀` is a bijection from `k` onto reduced
 `H₀(S⁰; k)`. -/
@@ -667,11 +674,15 @@ theorem eq_coordinateSphereZeroClass_iff
   let L := (singularHomologyToLocalHomology (ModuleCat.of k k)
     (spherePlus : TopCat.sphere.{u} 0) 0).comp
       ((reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)).hom
-  have hL : L (coordinateSphereZeroClass k) = P 1 :=
-    singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass k
+  -- Unfolding `L` applies the two maps in turn.
+  have hL : L (coordinateSphereZeroClass k) = P 1 := by
+    simp only [L]
+    exact singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass k
   have hz : z = (-e.hom z) • coordinateSphereZeroClass k := by
     rw [← reducedSingularHomologyTopCatSphereIso_inv_apply, Iso.hom_inv_id_apply]
-  have h' : L z = P 1 := h
+  have h' : L z = P 1 := by
+    simp only [L]
+    exact h
   rw [hz, map_smul, hL, ← map_smul, smul_eq_mul, mul_one] at h'
   rw [hz, (ConcreteCategory.bijective_of_isIso P).1 h', one_smul]
 
