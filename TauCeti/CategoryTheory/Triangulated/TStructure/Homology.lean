@@ -302,8 +302,9 @@ lemma epi_homologyZero_map_mor₂_of_isLE (T : Triangle C) (hT : T ∈ distTrian
   -- In the exact sequence `H⁰ Y ⟶ H⁰ Z ⟶ H⁰ (X⟦1⟧)` of the rotated triangle, the last object
   -- is zero because `X⟦1⟧` is in `t.le (-1)`.
   have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) (-1) := t.isLE_shift T.obj₁ 0 1 (-1)
-  have hZ : IsZero (t.homologyZero.obj (T.obj₁⟦(1 : ℤ)⟧)).obj :=
-    t.isZero_truncGE_obj_of_isLE (-1) 0 (by lia) ((t.truncLE 0).obj (T.obj₁⟦(1 : ℤ)⟧))
+  have hZ : IsZero (t.homologyZero.obj (T.obj₁⟦(1 : ℤ)⟧)).obj := by
+    rw [homologyZero_obj_obj, truncGELE, Functor.comp_obj]
+    exact t.isZero_truncGE_obj_of_isLE (-1) 0 (by lia) _
   exact (t.homologyZero.map_distinguished_exact _ (rot_of_distTriang _ hT)).epi_f
     (ObjectProperty.hom_ext _ (hZ.eq_of_tgt _ _))
 
