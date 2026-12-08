@@ -33,14 +33,11 @@ namespace BasedChart
 
 variable {u : Rˣ} {Λ : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)}
   (M : BasedChart u Λ B)
-  (hΛ : ∀ a b, Λ (Finsupp.sumElim 0 b) a = 0)
-  (hscalar : ∀ b : J →₀ ℤ,
-    algebraMap (LaurentRing R J) B (single b (1 : R)) = (M.monomial (Finsupp.sumElim 0 b) : B))
-
-include hΛ hscalar
 
 /-- Multiplication by a scalar monomial inserts its frozen exponent in the chart. -/
-theorem single_smul_monomial_sumElim_zero (a : I →₀ ℤ) (b : J →₀ ℤ) (r : R) :
+theorem single_smul_monomial_sumElim_zero (a : I →₀ ℤ) (b : J →₀ ℤ) (r : R)
+    (hΛ : Λ (Finsupp.sumElim 0 b) (a.sumElim 0) = 0)
+    (hscalar : algebraMap Rz B (single b (1 : R)) = (M.monomial (Finsupp.sumElim 0 b) : B)) :
     (single b r : Rz) • (M.monomial (a.sumElim 0) : B) =
       r • (M.monomial (a.sumElim b) : B) := by
   have hs : single b r = r • (single b 1 : Rz) := by simp
@@ -48,6 +45,12 @@ theorem single_smul_monomial_sumElim_zero (a : I →₀ ℤ) (b : J →₀ ℤ) 
     simpa only [zero_add, add_zero] using (Finsupp.sumElim_add 0 a b 0).symm
   rw [hs, smul_assoc, Algebra.smul_def (R := Rz), hscalar,
     val_monomial_mul, hΛ, zpow_zero, Units.val_one, one_smul, hab]
+
+variable (hΛ : ∀ a b, Λ (Finsupp.sumElim 0 b) a = 0)
+  (hscalar : ∀ b : J →₀ ℤ,
+    algebraMap (LaurentRing R J) B (single b (1 : R)) = (M.monomial (Finsupp.sumElim 0 b) : B))
+
+include hΛ hscalar
 
 /-- Regrouping the coefficients of a linear combination along the two summands gives the
 same ambient element. -/
@@ -62,7 +65,9 @@ private theorem linearCombination_absorbFrozen (f : (I →₀ ℤ) →₀ Lauren
     Finsupp.sum_mapRange_index (fun _ ↦ by simp)]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   conv_lhs => rw [← sum_coeff_single (f a)]
-  simp only [Finsupp.sum, Finset.sum_smul, M.single_smul_monomial_sumElim_zero hΛ hscalar]
+  simp only [Finsupp.sum, Finset.sum_smul]
+  exact Finset.sum_congr rfl fun b _ ↦
+    M.single_smul_monomial_sumElim_zero a b _ (hΛ _ b) (hscalar b)
 
 /-- A based chart over the Laurent coefficient ring obtained by absorbing the right summand.
 The coefficient action must realize the frozen monomials, and that summand must be orthogonal
