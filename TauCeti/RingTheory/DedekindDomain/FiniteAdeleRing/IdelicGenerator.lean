@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
+import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 
 /-!
 # Idelic generators of integral ideals
@@ -84,14 +86,6 @@ theorem exists_toFractionalIdeal_eq_and_apply_eq_one (I : (FractionalIdeal R⁰ 
   · rw [count_coe_toFractionalIdeal] at hv
     simp only [IsUnit.unit_spec, hb, hv, ↓reduceIte]
 
-/-- The multiplicity of a place `v` in a nonzero integral ideal `N` is zero exactly when `N` is
-not contained in `v`. -/
-theorem count_coeIdeal_eq_zero_iff {N : Ideal R} (hN : N ≠ ⊥) (v : HeightOneSpectrum R) :
-    FractionalIdeal.count K v (N : FractionalIdeal R⁰ K) = 0 ↔ ¬N ≤ v.asIdeal := by
-  classical
-  rw [FractionalIdeal.count_coeIdeal K v hN, Nat.cast_eq_zero, ← Ideal.dvd_iff_le,
-    ← Associates.count_ne_zero_iff_dvd hN v.irreducible, not_not]
-
 /-- Every nonzero integral ideal `N` is defined by an integral finite idele `t` with `t_v = 1` at
 the places `v` not dividing `N`. -/
 theorem exists_toIntegralIdeal_eq_and_apply_eq_one (N : (Ideal R)⁰) :
@@ -99,15 +93,15 @@ theorem exists_toIntegralIdeal_eq_and_apply_eq_one (N : (Ideal R)⁰) :
       ∀ v : HeightOneSpectrum R, ¬(N : Ideal R) ≤ v.asIdeal →
         ((t : 𝔸ᶠ[R, K]ˣ) : 𝔸ᶠ[R, K]) v = 1 := by
   obtain ⟨t, ht, ht1⟩ := exists_toFractionalIdeal_eq_and_apply_eq_one (FractionalIdeal.mk0 K N)
-  have hint : t ∈ integralFiniteIdeles R K := by
-    rw [mem_integralFiniteIdeles, ← toFractionalIdeal_le_one_iff, ht, FractionalIdeal.coe_mk0]
-    exact FractionalIdeal.coeIdeal_le_one
+  have hint : t ∈ integralFiniteIdeles R K := mem_integralFiniteIdeles.mpr
+    (coe_mem_integralAdeles_of_toFractionalIdeal_eq (nonZeroDivisors.coe_ne_zero N) ht)
   refine ⟨⟨t, hint⟩, Subtype.ext (FractionalIdeal.coeIdeal_injective (K := K) ?_), fun v hv ↦ ?_⟩
   · dsimp only
     rw [coe_toIntegralIdeal, ht, FractionalIdeal.coe_mk0]
   · refine ht1 v ?_
     rw [FractionalIdeal.coe_mk0]
-    exact (count_coeIdeal_eq_zero_iff (nonZeroDivisors.coe_ne_zero N) v).mpr hv
+    exact (FractionalIdeal.count_coeIdeal_eq_zero_iff (nonZeroDivisors.coe_ne_zero N)).mpr
+      (by rwa [Ideal.dvd_iff_le])
 
 /-- **Idelic generator of an ideal.** If the integral finite idele `t` defines the nonzero ideal
 `N` of `R`, then `NÔ = tÔ` in the integral finite adeles `Ô`. -/
@@ -119,13 +113,7 @@ theorem completedIdeal_toIntegralIdeal (t : integralFiniteIdeles R K) :
   have ht : toFractionalIdeal (t : 𝔸ᶠ[R, K]ˣ) =
       FractionalIdeal.mk0 K ⟨_, mem_nonZeroDivisors_of_ne_zero hN⟩ :=
     Units.ext (by rw [FractionalIdeal.coe_mk0, coe_toIntegralIdeal])
-  ext x
-  rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, mem_finiteAdelicIdeal_iff _ ht,
-    Ideal.mem_span_singleton]
-  refine ⟨fun hx ↦ ⟨⟨_, hx⟩, Subtype.ext ?_⟩, fun ⟨c, hc⟩ ↦ ?_⟩
-  · simp [← mul_assoc]
-  · rw [hc, Subalgebra.coe_mul, ← mul_assoc, Units.inv_mul, one_mul]
-    exact c.property
+  exact completedIdeal_eq_span_singleton hN ht
 
 /-- If the integral finite idele `t` defines the nonzero ideal `N` of `R`, then for a finite adele
 `y`, `c y` is integral for every `c ∈ N` exactly when `t y` is integral. -/
