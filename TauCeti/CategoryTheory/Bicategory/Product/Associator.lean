@@ -195,9 +195,11 @@ theorem associator_comp_inverseAssociator :
     simp only [StrictPseudofunctor.comp_obj, associator_obj, inverseAssociator_obj,
       StrictPseudofunctor.id_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, associator_map, inverseAssociator_map,
       StrictPseudofunctor.id_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, associator_map₂, inverseAssociator_map₂,
       StrictPseudofunctor.id_map₂]
 
@@ -211,9 +213,11 @@ theorem inverseAssociator_comp_associator :
     simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, associator_obj,
       StrictPseudofunctor.id_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, associator_map,
       StrictPseudofunctor.id_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, associator_map₂,
       StrictPseudofunctor.id_map₂]
 
@@ -226,8 +230,10 @@ theorem associator_comp_fst :
   · intro a
     simp only [StrictPseudofunctor.comp_obj, associator_obj, fst_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, associator_map, fst_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, associator_map₂, fst_map₂]
 
 /-- The middle component of rebracketing is the corresponding source projection. -/
@@ -239,8 +245,10 @@ theorem associator_comp_snd_comp_fst :
   · intro a
     simp only [StrictPseudofunctor.comp_obj, associator_obj, snd_obj, fst_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, associator_map, snd_map, fst_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂, fst_map₂]
 
 /-- The last component of rebracketing is the source's last projection. -/
@@ -251,8 +259,10 @@ theorem associator_comp_snd_comp_snd :
   · intro a
     simp only [StrictPseudofunctor.comp_obj, associator_obj, snd_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, associator_map, snd_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, associator_map₂, snd_map₂]
 
 /-- The first component of left rebracketing is the source's first projection. -/
@@ -264,8 +274,10 @@ theorem inverseAssociator_comp_fst_comp_fst :
   · intro a
     simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, fst_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂]
 
 /-- The middle component of left rebracketing is the corresponding source projection. -/
@@ -277,8 +289,10 @@ theorem inverseAssociator_comp_fst_comp_snd :
   · intro a
     simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, fst_obj, snd_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, fst_map, snd_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, fst_map₂, snd_map₂]
 
 /-- The last component of left rebracketing is the source's composite last projection. -/
@@ -290,8 +304,10 @@ theorem inverseAssociator_comp_snd :
   · intro a
     simp only [StrictPseudofunctor.comp_obj, inverseAssociator_obj, snd_obj]
   · intro a b f
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map, inverseAssociator_map, snd_map]
   · intro a b f g η
+    apply heq_of_eq
     simp only [StrictPseudofunctor.comp_map₂, inverseAssociator_map₂, snd_map₂]
 
 end CategoryTheory.Bicategory.Prod
