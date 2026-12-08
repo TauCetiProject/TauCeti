@@ -108,6 +108,20 @@ theorem orderOf_eq_orderOf_absNorm_of_globalArtinMap_prime (ι : E →ₐ[ℚ] S
     orderOf σ = orderOf (Ideal.absNorm v.asIdeal : ZMod m) := by
   rw [← galEquivZMod_globalArtinMap_prime ι v hm hσ, orderOf_units, MulEquiv.orderOf_eq]
 
+/-- In a rational cyclotomic field, an automorphism representing the global Artin symbol at a
+prime of norm `ℓ` not dividing the level raises every root of unity of that level to the power `ℓ`
+and has the order of `ℓ` modulo the level. This is the common step of the numerical checks below. -/
+private theorem globalArtinMap_rat_cyclotomic_prime_apply_and_orderOf
+    (ι : E →ₐ[ℚ] SeparableClosure ℚ) {ζ : E} (hζ : ζ ^ m = 1) (v : HeightOneSpectrum (𝓞 ℚ))
+    {ℓ : ℕ} (hv : Ideal.absNorm v.asIdeal = ℓ) (hℓ : ¬ ℓ ∣ m) {σ : E ≃ₐ[ℚ] E}
+    (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
+      .ofMul (Group.Abelianization.of σ)) :
+    σ ζ = ζ ^ ℓ ∧ orderOf σ = orderOf (ℓ : ZMod m) := by
+  have hm : (m : 𝓞 ℚ) ∉ v.asIdeal := natCast_notMem_asIdeal_of_absNorm_eq m hv hℓ
+  rw [← hv]
+  exact ⟨globalArtinMap_cyclotomic_prime ι hζ v hm hσ,
+    orderOf_eq_orderOf_absNorm_of_globalArtinMap_prime ι v hm hσ⟩
+
 /-- In the fifth cyclotomic field, the global Artin symbol at `2` sends a fifth root of unity
 to its square and has order four. -/
 theorem globalArtinMap_zeta5_two (E : Type) [Field E] [NumberField E]
@@ -117,10 +131,10 @@ theorem globalArtinMap_zeta5_two (E : Type) [Field E] [NumberField E]
     (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
       .ofMul (Group.Abelianization.of σ)) :
     σ ζ = ζ ^ 2 ∧ orderOf σ = 4 := by
-  have hm : (5 : 𝓞 ℚ) ∉ v.asIdeal := natCast_notMem_asIdeal_of_absNorm_eq 5 hv (by norm_num)
-  refine ⟨by simpa only [hv] using globalArtinMap_cyclotomic_prime ι hζ v hm hσ, ?_⟩
-  rw [orderOf_eq_orderOf_absNorm_of_globalArtinMap_prime ι v hm hσ, hv, Nat.cast_ofNat,
-    orderOf_eq_iff (by norm_num)]
+  obtain ⟨hζσ, hord⟩ :=
+    globalArtinMap_rat_cyclotomic_prime_apply_and_orderOf ι hζ v hv (by norm_num) hσ
+  refine ⟨hζσ, ?_⟩
+  rw [hord, Nat.cast_ofNat, orderOf_eq_iff (by norm_num)]
   decide
 
 /-- In the fifth cyclotomic field, the global Artin symbol at `3` sends a fifth root of unity
@@ -134,10 +148,10 @@ theorem globalArtinMap_zeta5_three (E : Type) [Field E] [NumberField E]
     (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
       .ofMul (Group.Abelianization.of σ)) :
     σ ζ = ζ ^ 3 ∧ orderOf σ = 4 := by
-  have hm : (5 : 𝓞 ℚ) ∉ v.asIdeal := natCast_notMem_asIdeal_of_absNorm_eq 5 hv (by norm_num)
-  refine ⟨by simpa only [hv] using globalArtinMap_cyclotomic_prime ι hζ v hm hσ, ?_⟩
-  rw [orderOf_eq_orderOf_absNorm_of_globalArtinMap_prime ι v hm hσ, hv, Nat.cast_ofNat,
-    orderOf_eq_iff (by norm_num)]
+  obtain ⟨hζσ, hord⟩ :=
+    globalArtinMap_rat_cyclotomic_prime_apply_and_orderOf ι hζ v hv (by norm_num) hσ
+  refine ⟨hζσ, ?_⟩
+  rw [hord, Nat.cast_ofNat, orderOf_eq_iff (by norm_num)]
   decide
 
 /-- In the fifth cyclotomic field, the global Artin symbol at `11` is trivial, since
@@ -150,26 +164,6 @@ theorem globalArtinMap_zeta5_eleven (E : Type) [Field E] [NumberField E]
     (natCast_notMem_asIdeal_of_absNorm_eq 5 hv (by norm_num)), hv]
   decide
 
-/-- The global Artin symbol in the eighth cyclotomic field at a prime `ℓ` of order two modulo
-`8` raises an eighth root of unity to the power `ℓ` and has order two. -/
-private theorem globalArtinMap_zeta8_of_orderOf_eq_two (E : Type) [Field E] [NumberField E]
-    [IsCyclotomicExtension {8} ℚ E] [IsGalois ℚ E] (ι : E →ₐ[ℚ] SeparableClosure ℚ)
-    {ζ : E} (hζ : ζ ^ 8 = 1) (v : HeightOneSpectrum (𝓞 ℚ)) {ℓ : ℕ}
-    (hv : Ideal.absNorm v.asIdeal = ℓ) (hord : orderOf (ℓ : ZMod 8) = 2)
-    {σ : E ≃ₐ[ℚ] E}
-    (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
-      .ofMul (Group.Abelianization.of σ)) :
-    σ ζ = ζ ^ ℓ ∧ orderOf σ = 2 := by
-  have hℓ : ¬ ℓ ∣ 8 := fun h ↦ by
-    have hu := ZMod.isUnit_iff_coprime ℓ 8 |>.mp (orderOf_pos_iff.mp (by omega)).isUnit
-    rw [hu.eq_one_of_dvd h, Nat.cast_one, orderOf_one] at hord
-    omega
-  have hm : (8 : 𝓞 ℚ) ∉ v.asIdeal := natCast_notMem_asIdeal_of_absNorm_eq 8 hv hℓ
-  refine ⟨?_, ?_⟩
-  · rw [← hv]
-    exact globalArtinMap_cyclotomic_prime ι hζ v hm hσ
-  · rw [orderOf_eq_orderOf_absNorm_of_globalArtinMap_prime ι v hm hσ, hv, hord]
-
 /-- In the eighth cyclotomic field, the global Artin symbol at `3` sends an eighth root of
 unity to its cube and has order two. -/
 theorem globalArtinMap_zeta8_three (E : Type) [Field E] [NumberField E]
@@ -178,9 +172,10 @@ theorem globalArtinMap_zeta8_three (E : Type) [Field E] [NumberField E]
     (v : HeightOneSpectrum (𝓞 ℚ)) (hv : Ideal.absNorm v.asIdeal = 3) {σ : E ≃ₐ[ℚ] E}
     (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
       .ofMul (Group.Abelianization.of σ)) :
-    σ ζ = ζ ^ 3 ∧ orderOf σ = 2 :=
-  globalArtinMap_zeta8_of_orderOf_eq_two E ι hζ v hv
-    (orderOf_eq_prime_iff.mpr ⟨by decide, by decide⟩) hσ
+    σ ζ = ζ ^ 3 ∧ orderOf σ = 2 := by
+  obtain ⟨hζσ, hord⟩ :=
+    globalArtinMap_rat_cyclotomic_prime_apply_and_orderOf ι hζ v hv (by norm_num) hσ
+  exact ⟨hζσ, hord.trans (orderOf_eq_prime_iff.mpr ⟨by decide, by decide⟩)⟩
 
 /-- In the eighth cyclotomic field, the global Artin symbol at `5` sends an eighth root of
 unity to its fifth power and has order two. -/
@@ -190,9 +185,10 @@ theorem globalArtinMap_zeta8_five (E : Type) [Field E] [NumberField E]
     (v : HeightOneSpectrum (𝓞 ℚ)) (hv : Ideal.absNorm v.asIdeal = 5) {σ : E ≃ₐ[ℚ] E}
     (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
       .ofMul (Group.Abelianization.of σ)) :
-    σ ζ = ζ ^ 5 ∧ orderOf σ = 2 :=
-  globalArtinMap_zeta8_of_orderOf_eq_two E ι hζ v hv
-    (orderOf_eq_prime_iff.mpr ⟨by decide, by decide⟩) hσ
+    σ ζ = ζ ^ 5 ∧ orderOf σ = 2 := by
+  obtain ⟨hζσ, hord⟩ :=
+    globalArtinMap_rat_cyclotomic_prime_apply_and_orderOf ι hζ v hv (by norm_num) hσ
+  exact ⟨hζσ, hord.trans (orderOf_eq_prime_iff.mpr ⟨by decide, by decide⟩)⟩
 
 /-- In the eighth cyclotomic field, the global Artin symbol at `7` sends an eighth root of
 unity to its seventh power, that is, to its inverse, and has order two. -/
@@ -202,9 +198,10 @@ theorem globalArtinMap_zeta8_seven (E : Type) [Field E] [NumberField E]
     (v : HeightOneSpectrum (𝓞 ℚ)) (hv : Ideal.absNorm v.asIdeal = 7) {σ : E ≃ₐ[ℚ] E}
     (hσ : globalArtinMap ℚ E ι (.ofMul (primeIdeleClass ℚ v)) =
       .ofMul (Group.Abelianization.of σ)) :
-    σ ζ = ζ ^ 7 ∧ orderOf σ = 2 :=
-  globalArtinMap_zeta8_of_orderOf_eq_two E ι hζ v hv
-    (orderOf_eq_prime_iff.mpr ⟨by decide, by decide⟩) hσ
+    σ ζ = ζ ^ 7 ∧ orderOf σ = 2 := by
+  obtain ⟨hζσ, hord⟩ :=
+    globalArtinMap_rat_cyclotomic_prime_apply_and_orderOf ι hζ v hv (by norm_num) hσ
+  exact ⟨hζσ, hord.trans (orderOf_eq_prime_iff.mpr ⟨by decide, by decide⟩)⟩
 
 /-- In the eighth cyclotomic field, the product of the global Artin symbols at `3` and `5` is the
 symbol at `7`, as `3 · 5 ≡ 7` modulo `8`. Together with the orders computed in
