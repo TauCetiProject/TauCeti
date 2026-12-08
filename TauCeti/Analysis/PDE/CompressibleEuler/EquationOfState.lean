@@ -200,12 +200,27 @@ theorem densityDerivative_pos (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈
     0 < e.densityDerivative z :=
   e.deriv_density_pos z hz
 
+/-- The derivative of pressure in the entropy variable with density fixed. -/
+noncomputable def entropyDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=
+  deriv (fun s ↦ e.pressure (z.1, s)) z.2
+
+/-- The entropy derivative is computed at fixed density. -/
+theorem entropyDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
+    e.entropyDerivative z = deriv (fun s ↦ e.pressure (z.1, s)) z.2 := (rfl)
+
 /-- Extending a pressure by zero outside an open set keeps its density derivative on the set. -/
 private theorem deriv_indicator_density {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
     {z : ℝ × ℝ} (hz : z ∈ d) :
     deriv (fun ρ ↦ d.indicator p (ρ, z.2)) z.1 = deriv (fun ρ ↦ p (ρ, z.2)) z.1 :=
   EqOn.deriv (s := (·, z.2) ⁻¹' d) (fun _ hρ ↦ indicator_of_mem (s := d) hρ p)
     (hd.preimage (Continuous.prodMk_left z.2)) hz
+
+/-- Extending a pressure by zero outside an open set keeps its entropy derivative on the set. -/
+private theorem deriv_indicator_entropy {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ d) :
+    deriv (fun s ↦ d.indicator p (z.1, s)) z.2 = deriv (fun s ↦ p (z.1, s)) z.2 :=
+  EqOn.deriv (s := (z.1, ·) ⁻¹' d) (fun _ hs ↦ indicator_of_mem (s := d) hs p)
+    (hd.preimage (Continuous.prodMk_right z.1)) hz
 
 /-- The equation of state of a pressure formula that is smooth with positive density derivative
 on an open set of states with positive density. The pressure is extended by zero outside the
@@ -242,6 +257,14 @@ formula. -/
     (ofPressureOn d hd hsub p hp hderiv).densityDerivative z = deriv (fun ρ ↦ p (ρ, z.2)) z.1 :=
   deriv_indicator_density hd p hz
 
+/-- On its set, the law built from a pressure formula has the entropy derivative of that
+formula. -/
+@[simp] theorem entropyDerivative_ofPressureOn (d : Set (ℝ × ℝ)) (hd : IsOpen d)
+    (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
+    (ofPressureOn d hd hsub p hp hderiv).entropyDerivative z = deriv (fun s ↦ p (z.1, s)) z.2 :=
+  deriv_indicator_entropy hd p hz
+
 /-- At every admissible state, the density derivative is the pressure differential applied to
 the density direction. -/
 theorem densityDerivative_eq_fderiv (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
@@ -249,10 +272,33 @@ theorem densityDerivative_eq_fderiv (e : EquationOfState) {z : ℝ × ℝ} (hz :
   (TauCeti.fderiv_apply_mk_one_zero ((e.contDiffOn_pressure.contDiffAt
     (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp))).symm
 
+/-- At every admissible state, the entropy derivative is the pressure differential applied to
+the entropy direction. -/
+theorem entropyDerivative_eq_fderiv (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
+    e.entropyDerivative z = fderiv ℝ e.pressure z (0, 1) :=
+  (TauCeti.hasDerivAt_slice_right ((e.contDiffOn_pressure.contDiffAt
+    (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp))).deriv
+
+/-- At every admissible state, the pressure differential expands in the density and entropy
+partial derivatives. -/
+theorem fderiv_pressure_apply (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain)
+    (w : ℝ × ℝ) :
+    fderiv ℝ e.pressure z w = w.1 * e.densityDerivative z + w.2 * e.entropyDerivative z := by
+  have hw : w = w.1 • ((1 : ℝ), (0 : ℝ)) + w.2 • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp
+  conv_lhs => rw [hw]
+  rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
+    ← e.densityDerivative_eq_fderiv hz, ← e.entropyDerivative_eq_fderiv hz]
+
 /-- The density derivative is smooth on the constitutive domain. -/
 theorem contDiffOn_densityDerivative (e : EquationOfState) :
     ContDiffOn ℝ ∞ e.densityDerivative e.domain := fun z hz ↦
   ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).contDiffAt_deriv_fst
+    (m := ∞) (by simp)).contDiffWithinAt
+
+/-- The entropy derivative is smooth on the constitutive domain. -/
+theorem contDiffOn_entropyDerivative (e : EquationOfState) :
+    ContDiffOn ℝ ∞ e.entropyDerivative e.domain := fun z hz ↦
+  ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).contDiffAt_deriv_snd
     (m := ∞) (by simp)).contDiffWithinAt
 
 /-- The sound speed determined by the density derivative of pressure. -/
@@ -312,6 +358,13 @@ end EquationOfState
 theorem BarotropicEquationOfState.densityDerivative_toEquationOfState
     (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
     e.toEquationOfState.densityDerivative z = deriv e.pressure z.1 := (rfl)
+
+/-- An entropy-independent extension has zero entropy derivative. -/
+@[simp]
+theorem BarotropicEquationOfState.entropyDerivative_toEquationOfState
+    (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
+    e.toEquationOfState.entropyDerivative z = 0 := by
+  simp [EquationOfState.entropyDerivative, toEquationOfState]
 
 /-- An entropy-independent extension keeps the barotropic sound speed. -/
 @[simp]
@@ -382,6 +435,20 @@ theorem soundSpeed_idealGas_sq {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     (idealGas k γ hk hγ).soundSpeed z ^ 2 = k * Real.exp z.2 * γ * z.1 ^ (γ - 1) :=
   -- Holding entropy fixed gives the polytrope with coefficient `k * exp s`.
   BarotropicEquationOfState.soundSpeed_polytropic_sq (mul_pos hk (Real.exp_pos _)) hγ hz
+
+/-- At a positive density, the entropy derivative of the ideal-gas law equals its pressure. -/
+@[simp]
+theorem entropyDerivative_idealGas {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
+    {z : ℝ × ℝ} (hz : 0 < z.1) :
+    (idealGas k γ hk hγ).entropyDerivative z = k * Real.exp z.2 * z.1 ^ γ := by
+  have heq : (fun s ↦ (idealGas k γ hk hγ).pressure (z.1, s)) =
+      fun s ↦ k * Real.exp s * z.1 ^ γ :=
+    funext fun s ↦ BarotropicEquationOfState.polytropic_pressure _ γ
+      (mul_pos hk (Real.exp_pos _)) hγ hz
+  rw [entropyDerivative_def, heq]
+  have hd : HasDerivAt (fun s ↦ k * Real.exp s * z.1 ^ γ) (k * Real.exp z.2 * z.1 ^ γ) z.2 := by
+    simpa [mul_assoc] using ((Real.hasDerivAt_exp z.2).const_mul k).mul_const (z.1 ^ γ)
+  exact hd.deriv
 
 /-- Where the pressure at entropy `s` is `k ρ ^ γ` for every positive density, the density
 derivative at a positive density `ρ` is `k γ ρ ^ (γ - 1)`. -/
