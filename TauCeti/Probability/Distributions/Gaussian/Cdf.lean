@@ -59,6 +59,7 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   increasing.
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal` — the cdf has the Gaussian density as its
   derivative.
+* `TauCeti.Probability.lipschitzWith_cdf_gaussianReal` — the cdf is `(√(2 π v))⁻¹`-Lipschitz.
 * `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal_preimage_Iic`,
   `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal` — as a function of the mean, the mass
   up to an extended bound, and the mass of an interval with extended bounds, have the Gaussian
@@ -282,6 +283,16 @@ theorem hasDerivAt_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : 
   hasDerivAt_cdf_of_eq_withDensity (by rw [gaussianReal_of_var_ne_zero m hv, gaussianPDF_def])
     (measurable_gaussianPDFReal m v).aemeasurable (ae_of_all _ (gaussianPDFReal_nonneg m v))
     (by rw [gaussianPDFReal_def]; fun_prop)
+
+/-- For a nonzero variance `v`, the cumulative distribution function of `N(m, v)` is
+`(√(2 π v))⁻¹`-Lipschitz, the constant being the maximum of the density. -/
+theorem lipschitzWith_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    LipschitzWith (√(2 * π * v))⁻¹.toNNReal (cdf (gaussianReal m v)) := by
+  refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hasDerivAt_cdf_gaussianReal m hv x)
+    |>.differentiableAt) fun x => ?_
+  rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv, ← NNReal.coe_le_coe, coe_nnNorm,
+    Real.norm_of_nonneg (gaussianPDFReal_nonneg m v x), Real.coe_toNNReal _ (by positivity)]
+  exact gaussianPDFReal_le m v x
 
 /-- At positive variance, every set containing the open interval with extended bounds `l < r` has
 positive Gaussian mass. -/
