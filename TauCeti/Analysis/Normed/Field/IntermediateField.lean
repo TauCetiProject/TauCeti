@@ -194,7 +194,9 @@ theorem continuous_extendTopologicalClosure : Continuous (e.extendTopologicalClo
 theorem extendTopologicalClosure_symm :
     (e.extendTopologicalClosure he).symm =
       e.symm.extendTopologicalClosure (e.norm_symm_apply_of_norm_apply he) :=
-  (rfl)
+  -- Both sides are `AlgEquiv.ofAlgHom` with the two extensions swapped; `e.symm.symm` is `e` by
+  -- definition (`AlgEquiv.symm_symm`).
+  AlgEquiv.ofAlgHom_symm _ _ _ _
 
 /-- A continuous `K`-algebra isomorphism between the topological closures that agrees with `e` on
 `A` is the extension of `e`. -/
