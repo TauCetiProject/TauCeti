@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Algebra.Subalgebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Prod
 public import Mathlib.Algebra.Central.Basic
@@ -23,6 +24,8 @@ together with the criterion for a commutative algebra to be central and the ring
 central subalgebra provides. Transport of the center along an algebra equivalence is Mathlib's
 `Subalgebra.centerCongr`.
 
+* `Subalgebra.centerEquivSelf` identifies the center of a commutative algebra with
+  the whole algebra.
 * `Subalgebra.map_center_val` identifies the center of a subalgebra with its intersection
   with its centralizer in the ambient algebra.
 * `TauCeti.bijective_algebraMap_center_of_bijective`: an algebra whose structure map is bijective
@@ -57,6 +60,28 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
 public section
 
 namespace Subalgebra
+
+section Commutative
+
+variable (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- The center of a commutative algebra is canonically equivalent to the whole algebra. -/
+def centerEquivSelf : center R A ≃ₐ[R] A :=
+  (equivOfEq _ _ (center_eq_top R A)).trans topEquiv
+
+/-- The center equivalence is the canonical subtype inclusion. -/
+@[simp]
+theorem centerEquivSelf_apply (a : center R A) : centerEquivSelf R A a = (a : A) := by
+  simp [centerEquivSelf, equivOfEq_apply, topEquiv_apply]
+
+/-- Coercing the inverse center equivalence returns the original element. -/
+@[simp]
+theorem coe_centerEquivSelf_symm_apply (a : A) :
+    ((centerEquivSelf R A).symm a : A) = a := by
+  rw [← centerEquivSelf_apply R A]
+  exact (centerEquivSelf R A).apply_symm_apply a
+
+end Commutative
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
