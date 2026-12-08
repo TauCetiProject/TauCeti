@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.Standard
 public import Mathlib.Algebra.Lie.InvariantForm
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
+import Mathlib.Data.Nat.Factorial.BigOperators
 
 /-!
 # Invariant forms on the standard rank-one modules
@@ -59,36 +60,11 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
       hB (slFinTwoBasis K 1) v w
   have hleft : (lower K n ^ (i : ℕ)) (basis K n 0) =
       (n.descFactorial (i : ℕ) : K) • basis K n i := by
-    funext j
-    by_cases hk : (i : ℕ) ≤ (j : ℕ)
-    · have heq : (⟨(j : ℕ) - (i : ℕ), by omega⟩ : Fin (n + 1)) = 0 ↔ j = i := by
-        simp only [Fin.ext_iff, Fin.val_zero]
-        omega
-      by_cases hj : j = i
-      · subst j; simp [lower_pow_apply, basis_apply,
-          Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
-      · simp [lower_pow_apply, hk, basis_apply, heq, hj]
-    · have hj : j ≠ i := by intro h; subst j; exact hk le_rfl
-      simp [lower_pow_apply, hk, basis_apply, hj]
-  have hright : (lower K n ^ (i : ℕ)) (basis K n i.rev) =
-      ((i : ℕ).factorial : K) • basis K n (Fin.last n) := by
-    funext j
-    by_cases hk : (i : ℕ) ≤ (j : ℕ)
-    · have heq : (⟨(j : ℕ) - (i : ℕ), by omega⟩ : Fin (n + 1)) = i.rev ↔
-          j = Fin.last n := by
-        simp only [Fin.ext_iff, Fin.val_rev, Fin.val_last]
-        have := j.isLt
-        omega
-      by_cases hj : j = Fin.last n
-      · subst j; simp [lower_pow_apply, basis_apply, Fin.ext_iff, Fin.val_rev,
-          Nat.descFactorial_self, Nat.le_of_lt_succ i.isLt]
-      · simp [lower_pow_apply, hk, basis_apply, heq, hj]
-    · have hj : j ≠ Fin.last n := by
-        intro h; subst j; exact hk (Nat.le_of_lt_succ i.isLt)
-      simp [lower_pow_apply, hk, basis_apply, hj]
+    simpa only [Finset.prod_range_natCast_sub, ← Nat.descFactorial_eq_prod_range] using
+      (lower_pow_basis_zero (K := K) i)
   have h := hadj.pow (i : ℕ) (basis K n 0) (basis K n i.rev)
   rw [hleft, ← neg_one_smul K (lower K n), smul_pow] at h
-  simpa only [LinearMap.smul_apply, hright,
+  simpa only [LinearMap.smul_apply, lower_pow_basis_rev,
     map_smul, smul_eq_mul, mul_assoc] using h
 
 /-- This computes `n!` times each antidiagonal entry of any invariant form.
