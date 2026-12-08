@@ -25,6 +25,8 @@ follow from it.
 
 * `CategoryTheory.Sheaf.H.map_injective`, the injectivity of `H⁰(F₁) →+ H⁰(F₂)`, which is where
   the sequence starts;
+* `CategoryTheory.Sheaf.H.map_bijective_of_isIso`, the bijectivity of `Hⁿ(f)` for an
+  isomorphism `f` of abelian sheaves;
 * `CategoryTheory.Sheaf.H.exact_map_map`, `H.exact_map_δ` and `H.exact_δ_map`, the exactness of
   the sequence at `Hⁿ(F₂)`, at `Hⁿ⁰(F₃)` and at `Hⁿ¹(F₁)`;
 * `CategoryTheory.Sheaf.H.map_g_surjective`, `H.subsingleton_X₂`, `H.subsingleton_X₃` and
@@ -78,6 +80,11 @@ theorem map_injective {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) [Mono f] :
   intro x y hxy
   apply (Ext.addEquiv₀ (C := Sheaf J AddCommGrpCat.{w})).injective
   rw [← cancel_mono f, ← addEquiv₀_map, ← addEquiv₀_map, hxy]
+
+/-- An isomorphism of abelian sheaves is bijective on cohomology in every degree. -/
+theorem map_bijective_of_isIso {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) [IsIso f]
+    (n : ℕ) : Function.Bijective (map f n) :=
+  ConcreteCategory.bijective_of_isIso ((functorH J n).map f)
 
 include hS
 

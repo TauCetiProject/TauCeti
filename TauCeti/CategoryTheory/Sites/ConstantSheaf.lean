@@ -44,6 +44,8 @@ Separately, since the constant sheaf functor is left adjoint to sections over a 
   `CategoryTheory.toSheafify_app_const_map_apply`.
 * `CategoryTheory.toSheafify_comp_constantSheaf_map_hom`: the constant sheaf functor on a
   morphism commutes with the canonical maps from the constant presheaves.
+* `CategoryTheory.constantSheaf_hom_ext`: morphisms out of a constant sheaf are determined by
+  their composites with the canonical map from the constant presheaf.
 * `CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`: a constant sheaf with vanishing
   sections over a terminal object is zero.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom`: the comparison `u^* (X_J) ⟶ X_K`.
@@ -104,6 +106,13 @@ theorem toSheafify_comp_constantSheaf_map_hom {A B : D} (f : A ⟶ B) :
   -- `constantSheaf J D` is by definition the constant presheaf functor followed by
   -- sheafification.
   (toSheafify_naturality J ((Functor.const _).map f)).symm
+
+/-- Two morphisms out of the constant sheaf with value `A` are equal if they agree after
+composing with the canonical map from the constant presheaf. -/
+theorem constantSheaf_hom_ext {A : D} {F : Sheaf J D} {f g : (constantSheaf J D).obj A ⟶ F}
+    (h : toSheafify J ((Functor.const _).obj A) ≫ f.hom =
+      toSheafify J ((Functor.const _).obj A) ≫ g.hom) : f = g :=
+  Sheaf.hom_ext (sheafify_hom_ext J _ _ F.property h)
 
 end ConstantPresheafRestriction
 

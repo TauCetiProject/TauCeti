@@ -140,8 +140,7 @@ theorem constantSheaf_map_comp_ofConstantSheaf (φ : A →+ A') (hφ : ContMDiff
     (constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).map
         (AddCommGrpCat.ofHom φ) ≫ ofConstantSheaf IM I' M A' =
       ofConstantSheaf IM I M A ≫ smoothSheafAddCommGroup.compLeft IM I I' M A A' φ hφ := by
-  ext1
-  refine sheafify_hom_ext _ _ _ (smoothSheafAddCommGroup IM I' M A').property ?_
+  refine constantSheaf_hom_ext _ ?_
   rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     toSheafify_comp_constantSheaf_map_hom_assoc, toSheafify_comp_ofConstantSheaf_hom,
     toSheafify_comp_ofConstantSheaf_hom_assoc]
@@ -164,8 +163,7 @@ theorem constantSheafIsoLocallyConstant_hom_comp_ofLocallyConstant :
     (TopCat.constantSheafIsoLocallyConstant (TopCat.of M) ℤ).hom ≫ ofLocallyConstant IM M p =
       (constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).map
           (AddCommGrpCat.ofHom (zmultiplesHom ℝ p)) ≫ ofConstantSheaf IM 𝓘(ℝ) M ℝ := by
-  ext1
-  refine sheafify_hom_ext _ _ _ (smoothSheafAddCommGroup IM 𝓘(ℝ) M ℝ).property ?_
+  refine constantSheaf_hom_ext _ ?_
   rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     toSheafify_comp_constantSheaf_map_hom_assoc, toSheafify_comp_ofConstantSheaf_hom,
     TopCat.constantSheafIsoLocallyConstant_hom,
@@ -238,14 +236,10 @@ theorem map_ofConstantSheaf_eq_zero_iff {n : ℕ} (hn : 0 < n)
     Sheaf.H.map (ofConstantSheaf IM 𝓘(ℝ) M (AddCircle p)) n x = 0 ↔
       Sheaf.H.δ (Sheaf.constantAddCircleShortComplex_shortExact _ (Fact.out : 0 < p).ne') n
         (n + 1) rfl x = 0 := by
-  -- `Hⁿ⁺¹` of the isomorphism between the constant sheaf `ℤ` and `ℤ_M` is injective.
-  have hinj : Function.Injective
-      (Sheaf.H.map (TopCat.constantSheafIsoLocallyConstant (TopCat.of M) ℤ).hom (n + 1)) :=
-    Function.LeftInverse.injective
-      (g := Sheaf.H.map (TopCat.constantSheafIsoLocallyConstant (TopCat.of M) ℤ).inv (n + 1))
-      fun y ↦ by rw [← Sheaf.H.map_comp_apply, Iso.hom_inv_id, Sheaf.H.map_id_apply]
   have key := δ_exponentialShortComplex_map_ofConstantSheaf IM M p n x
-  refine ⟨fun h ↦ hinj ?_, fun h ↦ δ_exponentialShortComplex_injective IM M p hn ?_⟩
+  refine ⟨fun h ↦ (Sheaf.H.map_bijective_of_isIso
+    (TopCat.constantSheafIsoLocallyConstant (TopCat.of M) ℤ).hom (n + 1)).injective ?_,
+    fun h ↦ δ_exponentialShortComplex_injective IM M p hn ?_⟩
   -- The cohomology groups of the smooth sheaves appear both as those of the terms of
   -- `exponentialShortComplex IM M p` and directly; these agree only up to unfolding, so the
   -- final `map_zero` steps are closed by `exact` rather than `rw`.
