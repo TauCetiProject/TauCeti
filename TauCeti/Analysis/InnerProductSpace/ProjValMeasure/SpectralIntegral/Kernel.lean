@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 
 /-!
 # Kernels of unbounded spectral integrals
