@@ -54,6 +54,20 @@ variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
 
 variable {A : E →L[𝕜] E} {D : ℝ → E →L[𝕜] E} {C γ δ s t : ℝ}
 
+/-- The exponential weights `e^{γ x}` and `e^{-γ x}` cancel. -/
+private theorem exp_mul_mul_exp_neg_mul (γ x : ℝ) : exp (γ * x) * exp (-γ * x) = 1 := by
+  rw [← exp_add]
+  simp
+
+/-- The weighted norm `r ↦ e^{γ (r - s)} ‖N(r, s)‖` of the perturbed propagator is continuous
+on `[s, t]`. -/
+private theorem continuousOn_exp_mul_norm_propagator_add (hD : IntegrableOn D (Icc s t))
+    (hst : s ≤ t) :
+    ContinuousOn (fun r ↦ exp (γ * (r - s)) * ‖propagator (fun u ↦ A + D u) r s‖) (Icc s t) :=
+  (by fun_prop : Continuous fun u : ℝ ↦ exp (γ * (u - s))).continuousOn.mul
+    (continuousOn_propagator_left (continuousOn_const.integrableOn_Icc.add hD)
+      ⟨le_rfl, hst⟩).norm
+
 /-- The weighted norm `φ r = e^{γ (r - s)} ‖N(r, s)‖` of the perturbed propagator satisfies the
 integral inequality `φ r ≤ C + C δ ∫ₛʳ φ` on `[s, t]`, by Duhamel's formula
 `N(r, s) = exp ((r - s) A) + ∫ₛʳ exp ((r - u) A) D(u) N(u, s) du`. -/
@@ -65,15 +79,16 @@ private theorem exp_mul_norm_propagator_add_le
       C + C * δ * ∫ u in s..r, exp (γ * (u - s)) * ‖propagator (fun u ↦ A + D u) u s‖ := by
   set N : ℝ → E →L[𝕜] E := fun u ↦ propagator (fun u ↦ A + D u) u s
   set φ : ℝ → ℝ := fun u ↦ exp (γ * (u - s)) * ‖N u‖
-  have hs : s ∈ Icc s t := ⟨le_rfl, hr.1.trans hr.2⟩
   have hsr : Icc s r ⊆ Icc s t := Icc_subset_Icc_right hr.2
-  have hP : IntegrableOn (fun u ↦ A + D u) (Icc s t) := continuousOn_const.integrableOn_Icc.add hD
   have hφ : ContinuousOn φ (Icc s t) :=
-    (by fun_prop : Continuous fun u : ℝ ↦ exp (γ * (u - s))).continuousOn.mul
-      (continuousOn_propagator_left hP hs).norm
-  have hduh := propagator_sub_propagator_eq_integral (P := fun _ ↦ A)
-    continuousOn_const.integrableOn_Icc hP hs hr
-  simp only [propagator_const, add_sub_cancel_left, ← RCLike.real_smul_eq_coe_smul] at hduh
+    continuousOn_exp_mul_norm_propagator_add hD (hr.1.trans hr.2)
+  -- Duhamel's formula, comparing the perturbed propagator with the flow of `A`.
+  have hduh : N r - NormedSpace.exp ((r - s) • A) =
+      ∫ u in s..r, NormedSpace.exp ((r - u) • A) ∘L D u ∘L N u := by
+    simpa only [propagator_const, add_sub_cancel_left, ← RCLike.real_smul_eq_coe_smul] using
+      propagator_sub_propagator_eq_integral (P := fun _ ↦ A) (P' := fun u ↦ A + D u)
+        continuousOn_const.integrableOn_Icc (continuousOn_const.integrableOn_Icc.add hD)
+        ⟨le_rfl, hr.1.trans hr.2⟩ hr
   -- The integrand of Duhamel's formula is at most `e^{-γ (r - s)} C δ φ u`.
   have hbound : ∀ᵐ u ∂volume.restrict (Ioc s r),
       ‖NormedSpace.exp ((r - u) • A) ∘L D u ∘L N u‖ ≤ exp (-γ * (r - s)) * (C * δ * φ u) := by
@@ -93,19 +108,17 @@ private theorem exp_mul_norm_propagator_add_le
           ring
   have hint := norm_integral_le_of_norm_le hr.1 ((ae_restrict_iff' measurableSet_Ioc).1 hbound)
     (((hφ.mono hsr).intervalIntegrable_of_Icc hr.1).const_mul (C * δ) |>.const_mul _)
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at hint
+  rw [← hduh, intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at hint
   have hNr : ‖N r‖ ≤ C * exp (-γ * (r - s)) + exp (-γ * (r - s)) * (C * δ * ∫ u in s..r, φ u) := by
     rw [← add_sub_cancel (NormedSpace.exp ((r - s) • A)) (N r)]
     exact (norm_add_le _ _).trans
-      (add_le_add (hA (r - s) ⟨sub_nonneg.2 hr.1, by linarith [hr.2]⟩) (hduh ▸ hint))
-  have h1 : exp (γ * (r - s)) * exp (-γ * (r - s)) = 1 := by
-    rw [← exp_add, show γ * (r - s) + -γ * (r - s) = 0 by ring, exp_zero]
+      (add_le_add (hA (r - s) ⟨sub_nonneg.2 hr.1, by linarith [hr.2]⟩) hint)
   calc exp (γ * (r - s)) * ‖N r‖
       ≤ exp (γ * (r - s)) *
           (C * exp (-γ * (r - s)) + exp (-γ * (r - s)) * (C * δ * ∫ u in s..r, φ u)) := by
         gcongr
     _ = C + C * δ * ∫ u in s..r, φ u := by
-        linear_combination (C + C * δ * ∫ u in s..r, φ u) * h1
+        linear_combination (C + C * δ * ∫ u in s..r, φ u) * exp_mul_mul_exp_neg_mul γ (r - s)
 
 /-- **Exponential bounds survive bounded time-dependent perturbations.** Let
 `‖exp (σ A)‖ ≤ C e^{-γ σ}` for `σ ∈ [0, t - s]`, and let `D` be integrable on `[s, t]` with
@@ -127,18 +140,14 @@ theorem norm_propagator_add_le (hst : s ≤ t)
     obtain ⟨r, hr⟩ := hδ.exists
     exact (norm_nonneg _).trans hr
   -- Grönwall's inequality for the weighted norm `φ r = e^{γ (r - s)} ‖N(r, s)‖`.
-  have hs : s ∈ Icc s t := ⟨le_rfl, hlt.le⟩
-  have hφ : ContinuousOn (fun r ↦ exp (γ * (r - s)) * ‖N r‖) (Icc s t) :=
-    (by fun_prop : Continuous fun u : ℝ ↦ exp (γ * (u - s))).continuousOn.mul
-      (continuousOn_propagator_left (continuousOn_const.integrableOn_Icc.add hD) hs).norm
-  have hgr := le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc (mul_nonneg hC hδ₀)
+  have hgr := le_mul_exp_of_le_add_mul_integral
+    (continuousOn_exp_mul_norm_propagator_add hD hlt.le).integrableOn_Icc (mul_nonneg hC hδ₀)
     (ae_restrict_of_forall_mem measurableSet_Icc
       fun r hr ↦ exp_mul_norm_propagator_add_le hA hD hδ hr)
     ⟨hlt.le, le_rfl⟩ (exp_mul_norm_propagator_add_le hA hD hδ ⟨hlt.le, le_rfl⟩)
   -- Undo the weight: `‖N(t, s)‖ = e^{-γ (t - s)} φ t`.
   calc ‖N t‖ = exp (-γ * (t - s)) * (exp (γ * (t - s)) * ‖N t‖) := by
-        rw [← mul_assoc, ← exp_add, show -γ * (t - s) + γ * (t - s) = 0 by ring, exp_zero,
-          one_mul]
+        linear_combination -‖N t‖ * exp_mul_mul_exp_neg_mul γ (t - s)
     _ ≤ exp (-γ * (t - s)) * (C * exp (C * δ * (t - s))) := by gcongr
     _ = C * exp ((-γ + C * δ) * (t - s)) := by
         rw [mul_left_comm, ← exp_add, ← add_mul]
