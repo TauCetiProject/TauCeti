@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.FiberScaling
-public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
 import TauCeti.Algebra.Group.Action.Pointwise.Set
