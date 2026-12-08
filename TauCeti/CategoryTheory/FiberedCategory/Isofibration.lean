@@ -17,7 +17,7 @@ Isofibrations are self-dual (`p.op.IsIsofibration ↔ p.IsIsofibration`), includ
 and opfibrations (`IsFibered` and `p.op.IsFibered`), and are closed under identity, composition,
 and products. In the theory of fibered categories and equipments, isofibrations are the natural
 hypothesis under which fibrations and fiberwise equivalences transfer across equivalences over a
-base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence`).
+base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic`).
 
 ## Main definitions and results
 
@@ -157,8 +157,7 @@ instance of_isFibered (p : 𝒳 ⥤ 𝒮) [p.IsFibered] : p.IsIsofibration :=
 
 /-- Every opfibered functor (`p.op.IsFibered`) is an isofibration. -/
 instance of_isFibered_op (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered] : p.IsIsofibration :=
-  (iff_exists_isStronglyCocartesian_iso p).mpr fun _ _ e =>
-    IsFibered.exists_isStronglyCocartesian p rfl e.hom
+  of_op p
 
 /-- The identity functor is an isofibration. -/
 instance id (𝒮 : Type*) [Category* 𝒮] : (𝟭 𝒮).IsIsofibration where

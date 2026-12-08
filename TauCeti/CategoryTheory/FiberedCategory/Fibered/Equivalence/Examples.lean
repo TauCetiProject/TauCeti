@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.CodiscreteCategory
-public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence
+import Mathlib.CategoryTheory.FiberedCategory.HasFibers
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic
 
 /-!
 # Sharpness examples for isofibrations and fibered equivalences
 
 Counterexamples showing that the `IsIsofibration` hypothesis cannot be dropped from the transfer
 and fiberwise equivalence criteria in
-`TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence`:
+`TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic`:
 
 1. The diagonal `Codiscrete Bool ⥤ Codiscrete Bool × Codiscrete Bool` is compatibly equivalent to
    the fibration `Codiscrete Unit ⥤ Codiscrete Unit × Codiscrete Unit`, yet is neither an
-   isofibration nor fibered, and fails to induce an equivalence on the fiber over `(false, true)`.
+   isofibration nor fibered, and the compatible equivalence induces a functor from the empty fiber
+   over `(false, true)` to a nonempty target fiber.
 2. The inclusion `Discrete Unit ⥤ Discrete Bool` at `false` over `Discrete Unit ⥤ Codiscrete Bool`
    has fibered domain, base equivalence, cartesian preservation, and equivalences on all fibers,
    yet `Discrete Bool ⥤ Codiscrete Bool` is not an isofibration and the inclusion is not
@@ -26,9 +28,9 @@ and fiberwise equivalence criteria in
 
 public section
 
-open CategoryTheory Category IsHomLift
+open _root_.CategoryTheory _root_.CategoryTheory.Functor Category IsHomLift
 
-namespace CategoryTheory.Functor
+namespace TauCeti.CategoryTheory.FiberedCategory
 
 private def codiscBoolEquiv : Codiscrete Bool ≌ Codiscrete Unit where
   functor := Codiscrete.functor fun _ => ()
@@ -90,38 +92,54 @@ lemma exists_compatibleEquivalence_diag_codiscreteBool :
     dsimp only [p] at h1 h2
     exact Bool.false_ne_true (h1.symm.trans h2)
 
+private def sharpBaseProj : Discrete Unit ⥤ Discrete Unit :=
+  𝟭 (Discrete Unit)
+
+private def sharpTargetProj : Discrete Bool ⥤ Codiscrete Bool where
+  obj b := Codiscrete.mk b.as
+  map _ := ⟨⟩
+
+private def sharpBaseFunctor : Discrete Unit ⥤ Codiscrete Bool :=
+  Codiscrete.functor fun _ => false
+
+private def sharpTotalFunctor : Discrete Unit ⥤ Discrete Bool where
+  obj _ := ⟨false⟩
+  map _ := 𝟙 _
+
+private lemma sharpSquare :
+    sharpTotalFunctor ⋙ sharpTargetProj = sharpBaseProj ⋙ sharpBaseFunctor :=
+  rfl
+
 private lemma sharpExample_fiber_isEquivalence (S : Discrete Unit) :
-    let p : Discrete Unit ⥤ Discrete Unit := 𝟭 (Discrete Unit)
-    let q : Discrete Bool ⥤ Codiscrete Bool := { obj b := Codiscrete.mk b.as, map _ := ⟨⟩ }
-    let f : Discrete Unit ⥤ Codiscrete Bool := Codiscrete.functor fun _ => false
-    let F : Discrete Unit ⥤ Discrete Bool := { obj _ := ⟨false⟩, map _ := 𝟙 _ }
-    (Fiber.mapSquare (p := p) (q := q) (F := F) (f := f) rfl S).IsEquivalence := by
-  intro p q f F
-  let invS : Fiber q (f.obj S) ⥤ Fiber p S :=
-    { obj _ := Fiber.mk (p := p) (a := S) (Subsingleton.elim _ _), map _ := 𝟙 _ }
-  let mapS := Fiber.mapSquare (p := p) (q := q) (F := F) (f := f) rfl S
-  let eS : Fiber p S ≌ Fiber q (f.obj S) :=
+    (Fiber.mapSquare sharpSquare S).IsEquivalence := by
+  let _inst₁ : HasFibers sharpBaseProj := HasFibers.canonical sharpBaseProj
+  let _inst₂ : HasFibers sharpTargetProj := HasFibers.canonical sharpTargetProj
+  let invS : Fiber sharpTargetProj (sharpBaseFunctor.obj S) ⥤ Fiber sharpBaseProj S :=
+    { obj _ := Fiber.mk (p := sharpBaseProj) (a := S) (Subsingleton.elim _ _), map _ := 𝟙 _ }
+  let mapS := Fiber.mapSquare sharpSquare S
+  let eS : Fiber sharpBaseProj S ≌ Fiber sharpTargetProj (sharpBaseFunctor.obj S) :=
     { functor := mapS, inverse := invS
       unitIso := NatIso.ofComponents (fun x =>
         let iso : Fiber.fiberInclusion.obj x ≅ Fiber.fiberInclusion.obj ((mapS ⋙ invS).obj x) :=
           Discrete.eqToIso (Subsingleton.elim _ _)
-        have : p.IsHomLift (𝟙 S) iso.hom :=
-          IsHomLift.of_fac p _ _ (Subsingleton.elim _ _)
+        have : sharpBaseProj.IsHomLift (𝟙 S) iso.hom :=
+          IsHomLift.of_fac sharpBaseProj _ _ (Subsingleton.elim _ _)
             (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-        Fiber.isoOfIsHomLift iso)
+        HasFibers.Fib.isoMk (p := sharpBaseProj) (S := S) iso inferInstance)
         (fun _ => Fiber.hom_ext (Subsingleton.elim _ _))
       counitIso := NatIso.ofComponents (fun y =>
-        have hy0 : (invS ⋙ mapS).obj y = Fiber.mk (p := q) (a := (⟨false⟩ : Discrete Bool)) rfl :=
+        have hy0 : (invS ⋙ mapS).obj y =
+            Fiber.mk (p := sharpTargetProj) (a := (⟨false⟩ : Discrete Bool)) rfl :=
           Subtype.ext rfl
         have hy : ((invS ⋙ mapS).obj y).val.as = y.val.as :=
-          (congrArg (fun z : q.Fiber (f.obj S) => z.val.as) hy0).trans
-            (congrArg Codiscrete.as y.property).symm
+          (congrArg (fun z : sharpTargetProj.Fiber (sharpBaseFunctor.obj S) => z.val.as)
+            hy0).trans (congrArg Codiscrete.as y.property).symm
         let iso : Fiber.fiberInclusion.obj ((invS ⋙ mapS).obj y) ≅ Fiber.fiberInclusion.obj y :=
           Discrete.eqToIso hy
-        have : q.IsHomLift (𝟙 (f.obj S)) iso.hom :=
-          IsHomLift.of_fac q _ _ ((invS ⋙ mapS).obj y).property y.property
+        have : sharpTargetProj.IsHomLift (𝟙 (sharpBaseFunctor.obj S)) iso.hom :=
+          IsHomLift.of_fac sharpTargetProj _ _ ((invS ⋙ mapS).obj y).property y.property
             (Subsingleton.elim _ _)
-        Fiber.isoOfIsHomLift iso)
+        HasFibers.Fib.isoMk (p := sharpTargetProj) (S := sharpBaseFunctor.obj S) iso inferInstance)
         (fun _ => Fiber.hom_ext (Subsingleton.elim _ _)) }
   exact eS.isEquivalence_functor
 
@@ -129,38 +147,39 @@ private lemma sharpExample_fiber_isEquivalence (S : Discrete Unit) :
 and including `Discrete Unit` at `false` preserves cartesian morphisms and induces an equivalence
 on every fiber over `Discrete Unit`, yet is not essentially surjective. -/
 lemma exists_mapSquare_isEquivalence_not_essSurj :
-    let p : Discrete Unit ⥤ Discrete Unit := 𝟭 (Discrete Unit)
-    let q : Discrete Bool ⥤ Codiscrete Bool := { obj b := Codiscrete.mk b.as, map _ := ⟨⟩ }
-    let f : Discrete Unit ⥤ Codiscrete Bool := Codiscrete.functor fun _ => false
-    let F : Discrete Unit ⥤ Discrete Bool := { obj _ := ⟨false⟩, map _ := 𝟙 _ }
-    ∃ (w : F ⋙ q = p ⋙ f),
+    ∃ (p : Discrete Unit ⥤ Discrete Unit) (q : Discrete Bool ⥤ Codiscrete Bool)
+      (F : Discrete Unit ⥤ Discrete Bool) (f : Discrete Unit ⥤ Codiscrete Bool)
+      (w : F ⋙ q = p ⋙ f),
       p.IsFibered ∧ f.IsEquivalence ∧
         (∀ {R S : Discrete Unit} {a b : Discrete Unit} (u : R ⟶ S) (φ : a ⟶ b)
           [p.IsCartesian u φ], q.IsCartesian (f.map u) (F.map φ)) ∧
         (∀ S : Discrete Unit, (Fiber.mapSquare w S).IsEquivalence) ∧
         ¬ q.IsIsofibration ∧ ¬ F.EssSurj := by
-  let p : Discrete Unit ⥤ Discrete Unit := 𝟭 (Discrete Unit)
-  let q : Discrete Bool ⥤ Codiscrete Bool := { obj b := Codiscrete.mk b.as, map _ := ⟨⟩ }
-  let f : Discrete Unit ⥤ Codiscrete Bool := Codiscrete.functor fun _ => false
-  let F : Discrete Unit ⥤ Discrete Bool := { obj _ := ⟨false⟩, map _ := 𝟙 _ }
-  refine ⟨rfl, ?_, ?_, ?_, sharpExample_fiber_isEquivalence, ?_, ?_⟩
+  refine ⟨sharpBaseProj, sharpTargetProj, sharpTotalFunctor, sharpBaseFunctor, sharpSquare,
+    ?_, ?_, ?_, sharpExample_fiber_isEquivalence, ?_, ?_⟩
   · refine IsFibered.of_exists_isStronglyCartesian fun a R u => ?_
-    have : p.IsHomLift u u := IsHomLift.map (p := p) u
-    exact ⟨R, u, IsStronglyCartesian.of_isIso p u u⟩
+    have : sharpBaseProj.IsHomLift u u := _root_.CategoryTheory.IsHomLift.map (p := sharpBaseProj) u
+    exact ⟨R, u, IsStronglyCartesian.of_isIso sharpBaseProj u u⟩
   · exact
-      ({ functor := f
+      ({ functor := sharpBaseFunctor
          inverse := { obj _ := ⟨()⟩, map _ := 𝟙 _ }
          unitIso := NatIso.ofComponents fun _ => Discrete.eqToIso rfl
-         counitIso := Codiscrete.natIso } : Discrete Unit ≌ Codiscrete Bool).isEquivalence_functor
+         counitIso := Codiscrete.natIso } :
+        Discrete Unit ≌ Codiscrete Bool).isEquivalence_functor
   · intro R S a b u φ _
-    have : q.IsHomLift (f.map u) (F.map φ) := IsHomLift.map_of_comp_eq (p := p) (q := q) rfl u φ
-    have : q.IsStronglyCartesian (f.map u) (F.map φ) :=
-      IsStronglyCartesian.of_isIso q (f.map u) (F.map φ)
-    exact IsStronglyCartesian.isCartesian_of_isStronglyCartesian q (f.map u) (F.map φ)
+    have : sharpTargetProj.IsHomLift (sharpBaseFunctor.map u) (sharpTotalFunctor.map φ) :=
+      IsHomLift.map_of_comp_eq sharpSquare u φ
+    have : sharpTargetProj.IsStronglyCartesian (sharpBaseFunctor.map u)
+        (sharpTotalFunctor.map φ) :=
+      IsStronglyCartesian.of_isIso sharpTargetProj (sharpBaseFunctor.map u)
+        (sharpTotalFunctor.map φ)
+    exact IsStronglyCartesian.isCartesian_of_isStronglyCartesian sharpTargetProj
+      (sharpBaseFunctor.map u) (sharpTotalFunctor.map φ)
   · intro hq
-    let iso : Codiscrete.mk true ≅ q.obj ⟨false⟩ := Codiscrete.iso _ _
-    obtain ⟨b, φ, hφ⟩ := IsIsofibration.exists_iso_lift' (p := q) iso
-    have hdom : b.as = true := congrArg Codiscrete.as (IsHomLift.domain_eq q iso.hom φ.hom)
+    let iso : Codiscrete.mk true ≅ sharpTargetProj.obj ⟨false⟩ := Codiscrete.iso _ _
+    obtain ⟨b, φ, hφ⟩ := IsIsofibration.exists_iso_lift' (p := sharpTargetProj) iso
+    have hdom : b.as = true :=
+      congrArg Codiscrete.as (IsHomLift.domain_eq sharpTargetProj iso.hom φ.hom)
     have hdisc : b = ⟨false⟩ := Discrete.ext (Discrete.eq_of_hom φ.hom)
     subst hdisc
     dsimp only at hdom
@@ -169,4 +188,4 @@ lemma exists_mapSquare_isEquivalence_not_essSurj :
     obtain ⟨x, ⟨hx⟩⟩ := hF.mem_essImage (⟨true⟩ : Discrete Bool)
     exact Bool.false_ne_true (Discrete.eq_of_hom hx.hom)
 
-end CategoryTheory.Functor
+end TauCeti.CategoryTheory.FiberedCategory
