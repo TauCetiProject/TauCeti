@@ -38,7 +38,7 @@ A vector `δ` of `W` defines the **period hyperplane** `H_δ` of periods orthogo
 (`LinearMap.BilinForm.periodHyperplane`), the locus where `δ` becomes a class of type `(1, 1)`. It
 only depends on the line of `δ` (`LinearMap.BilinForm.periodHyperplane_smul`). An isometric
 equivalence `e` of forms carries periods to periods and `H_δ` to `H_{e δ}`
-(`LinearMap.BilinForm.mapProjectivization_baseChange_mem_periodHyperplane_iff`).
+(`LinearMap.BilinForm.IsometryEquiv.mapProjectivization_baseChange_mem_periodHyperplane_iff`).
 
 ## Main definitions
 
@@ -51,14 +51,14 @@ equivalence `e` of forms carries periods to periods and `H_δ` to `H_{e δ}`
 * `LinearMap.BilinForm.mem_periodDomain_iff_realPart_imaginaryPart` and
   `LinearMap.BilinForm.mk_one_tmul_add_I_tmul_mem_periodDomain_iff`: the real description
   `B (x, x) = B (y, y) > 0`, `B (x, y) = 0` for symmetric `B`.
-* `LinearMap.BilinForm.mapProjectivization_baseChange_mem_periodDomain_iff`: isometries act on
-  period domains.
+* `LinearMap.BilinForm.IsometryEquiv.mapProjectivization_baseChange_mem_periodDomain_iff`:
+  isometries act on period domains.
 * `LinearMap.BilinForm.mk_mem_periodHyperplane_iff` and
   `LinearMap.BilinForm.mk_one_tmul_add_I_tmul_mem_periodHyperplane_iff`: membership in `H_δ`.
 * `LinearMap.BilinForm.periodHyperplane_smul`, `LinearMap.BilinForm.periodHyperplane_neg`: `H_δ`
   only depends on the line of `δ`.
-* `LinearMap.BilinForm.mapProjectivization_baseChange_mem_periodHyperplane_iff`: isometries carry
-  `H_δ` to `H_{e δ}`.
+* `LinearMap.BilinForm.IsometryEquiv.mapProjectivization_baseChange_mem_periodHyperplane_iff`:
+  isometries carry `H_δ` to `H_{e δ}`.
 
 ## References
 
@@ -147,7 +147,7 @@ theorem mem_periodDomain_iff_realPart_imaginaryPart (hB : B.IsSymm) (p : ℙ ℂ
 /-- **Isometries act on period domains**: an isometric equivalence `e` from `B` to `B'` carries
 the period domain of `B` onto that of `B'`, through its complexification. -/
 @[simp]
-theorem mapProjectivization_baseChange_mem_periodDomain_iff (e : B.IsometryEquiv B')
+theorem IsometryEquiv.mapProjectivization_baseChange_mem_periodDomain_iff (e : B.IsometryEquiv B')
     (p : ℙ ℂ (ℂ ⊗[ℝ] W)) :
     ((e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W').mapProjectivization p ∈ B'.periodDomain ↔
       p ∈ B.periodDomain := by
@@ -223,8 +223,8 @@ theorem mk_one_tmul_add_I_tmul_mem_periodHyperplane_iff (hB : B.IsSymm) {x y : W
 /-- **Isometries carry period hyperplanes to period hyperplanes**: an isometric equivalence `e`
 from `B` to `B'` carries `H_δ` onto `H_{e δ}`. -/
 @[simp]
-theorem mapProjectivization_baseChange_mem_periodHyperplane_iff (e : B.IsometryEquiv B')
-    (p : ℙ ℂ (ℂ ⊗[ℝ] W)) (δ : W) :
+theorem IsometryEquiv.mapProjectivization_baseChange_mem_periodHyperplane_iff
+    (e : B.IsometryEquiv B') (p : ℙ ℂ (ℂ ⊗[ℝ] W)) (δ : W) :
     ((e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W').mapProjectivization p ∈ B'.periodHyperplane (e δ) ↔
       p ∈ B.periodHyperplane δ := by
   induction p using Projectivization.ind with

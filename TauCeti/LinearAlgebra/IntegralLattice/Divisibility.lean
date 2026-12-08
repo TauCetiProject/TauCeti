@@ -111,25 +111,17 @@ theorem divisibility_zero : L.divisibility 0 = 0 :=
 
 /-- `div_L (-v) = div_L (v)`. -/
 @[simp]
-theorem divisibility_neg (v : L) : L.divisibility (-v) = L.divisibility v := by
-  refine L.divisibility_eq_divisibility_of_range_eq ?_
-  ext n
-  simp only [LinearMap.mem_range, map_neg, LinearMap.neg_apply]
-  constructor <;> rintro ⟨w, rfl⟩ <;> exact ⟨-w, by simp⟩
+theorem divisibility_neg (v : L) : L.divisibility (-v) = L.divisibility v :=
+  L.divisibility_eq_divisibility_of_range_eq (by rw [map_neg, LinearMap.range_neg])
 
 /-- **Isometries preserve divisibility.** -/
 @[simp]
 theorem Isometry.divisibility_carrierEquiv {M : IntegralLattice W} (e : Isometry L M) (v : L) :
     M.divisibility (e.carrierEquiv v) = L.divisibility v := by
+  have h : L.integralForm v = (M.integralForm (e.carrierEquiv v)).comp e.carrierEquiv.toLinearMap :=
+    LinearMap.ext fun w ↦ (e.carrierEquiv_map_integralForm v w).symm
   refine (L.divisibility_eq_divisibility_of_range_eq ?_).symm
-  ext n
-  simp only [LinearMap.mem_range]
-  constructor
-  · rintro ⟨w, rfl⟩
-    exact ⟨e.carrierEquiv w, e.carrierEquiv_map_integralForm v w⟩
-  · rintro ⟨w, rfl⟩
-    exact ⟨e.carrierEquiv.symm w, by
-      rw [← e.carrierEquiv_map_integralForm, LinearEquiv.apply_symm_apply]⟩
+  rw [h, LinearMap.range_comp_of_range_eq_top _ e.carrierEquiv.range]
 
 /-- **Primitive vectors of a unimodular lattice have divisibility one.** -/
 theorem IsUnimodular.divisibility_eq_one {L : IntegralLattice V} (hL : L.IsUnimodular) {v : L}

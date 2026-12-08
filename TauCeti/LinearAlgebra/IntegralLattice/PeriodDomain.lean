@@ -136,8 +136,7 @@ theorem mapProjectivization_mem_periodDomain_iff (e : Isometry L M)
     (p : ℙ ℂ (ℂ ⊗[ℝ] (ℝ ⊗[ℚ] V))) :
     e.mapProjectivization p ∈ (M.form.baseChange ℝ).periodDomain ↔
       p ∈ (L.form.baseChange ℝ).periodDomain :=
-  LinearMap.BilinForm.mapProjectivization_baseChange_mem_periodDomain_iff
-    (e.toIsometryEquiv.baseChange ℝ) p
+  (e.toIsometryEquiv.baseChange ℝ).mapProjectivization_baseChange_mem_periodDomain_iff p
 
 /-- **Isometries carry period hyperplanes to period hyperplanes**: `e` carries `H_δ` onto
 `H_{e δ}`. -/
@@ -146,8 +145,8 @@ theorem mapProjectivization_mem_periodHyperplane_iff (e : Isometry L M)
     (p : ℙ ℂ (ℂ ⊗[ℝ] (ℝ ⊗[ℚ] V))) (δ : V) :
     e.mapProjectivization p ∈ (M.form.baseChange ℝ).periodHyperplane (1 ⊗ₜ[ℚ] e δ) ↔
       p ∈ (L.form.baseChange ℝ).periodHyperplane (1 ⊗ₜ[ℚ] δ) := by
-  have h := LinearMap.BilinForm.mapProjectivization_baseChange_mem_periodHyperplane_iff
-    (e.toIsometryEquiv.baseChange ℝ) p (1 ⊗ₜ[ℚ] δ)
+  have h := (e.toIsometryEquiv.baseChange ℝ).mapProjectivization_baseChange_mem_periodHyperplane_iff
+    p (1 ⊗ₜ[ℚ] δ)
   rwa [LinearMap.BilinForm.IsometryEquiv.baseChange_tmul] at h
 
 end Isometry
