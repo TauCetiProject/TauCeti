@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.PosLog
 
 /-!
@@ -193,18 +194,10 @@ private lemma lintegral_enorm_mul_edist_convolution_comp_le (hφ₁ : MeasurePre
     _ ≤ _ := by
         refine lintegral_mono fun x ↦ mul_le_mul_right ?_ _
         -- Eulerian coordinates for `ω₂`: `z = φ₂ y`.
-        have hg : AEMeasurable (fun z ↦ ‖ω₂ z‖ₑ *
-            ‖o.biotSavartKernel (z - φ₁ x) - o.biotSavartKernel (z - φ₂ x)‖ₑ) :=
-          hω₂.aestronglyMeasurable.eNorm.mul (by fun_prop)
-        calc ∫⁻ y, ‖ω₀ y‖ₑ *
-              ‖o.biotSavartKernel (φ₂ y - φ₁ x) - o.biotSavartKernel (φ₂ y - φ₂ x)‖ₑ
-            = ∫⁻ z, ‖ω₂ z‖ₑ *
-                ‖o.biotSavartKernel (z - φ₁ x) - o.biotSavartKernel (z - φ₂ x)‖ₑ := by
-              rw [← hφ₂.lintegral_comp' hg]
-              refine lintegral_congr_ae (h₂.mono fun y hy ↦ ?_)
-              simp only [Function.comp_apply] at hy
-              simp only [hy]
-          _ ≤ _ := o.lintegral_enorm_mul_enorm_biotSavartKernel_sub_le hω₂ hA₂ hM₂ _ _
+        rw [hφ₂.lintegral_enorm_mul_comp_eq hω₂.aestronglyMeasurable.eNorm h₂
+          (F := fun z ↦ ‖o.biotSavartKernel (z - φ₁ x) - o.biotSavartKernel (z - φ₂ x)‖ₑ)
+          (by fun_prop)]
+        exact o.lintegral_enorm_mul_enorm_biotSavartKernel_sub_le hω₂ hA₂ hM₂ _ _
 
 /-- **The stability estimate at one time.** For two vorticities carried from `ω₀` by
 area-preserving maps `φ₁` and `φ₂`, the velocities along the two families of positions differ,

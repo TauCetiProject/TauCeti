@@ -557,9 +557,8 @@ lemma exists_limit : ∃ v Ψ : ℝ → E → E,
       (.of_forall fun n ↦ logLipschitzWith_iff.1 ((hC n).logLipschitzWith hs) x y hxy)
   have hcont (x : E) : ContinuousOn (v · x) (Ici a) := fun s hs ↦ by
     have hUx : TendstoUniformlyOn (fun n s ↦ U n s x) (v · x) atTop (Icc a (s + 1)) :=
-      Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
-        (Metric.tendstoUniformlyOn_iff.1 (hU (s + 1) (by simp only [mem_Ici] at hs ⊢; linarith))
-          ε hε).mono fun n hn r hr ↦ hn (r, x) ⟨hr, mem_univ _⟩
+      ((hU (s + 1) (by simp only [mem_Ici] at hs ⊢; linarith)).comp (·, x)).mono
+        fun _ hr ↦ ⟨hr, mem_univ _⟩
     refine ((hUx.continuousOn (.of_forall fun n ↦ (hC n).continuousOn_Icc (s + 1) x)) s
       ⟨hs, by linarith⟩).mono_of_mem_nhdsWithin ?_
     exact mem_nhdsWithin.2 ⟨Iio (s + 1), isOpen_Iio, lt_add_one s, fun z hz ↦ ⟨hz.2, hz.1.le⟩⟩
@@ -608,9 +607,8 @@ lemma exists_homeomorph_of_tendstoUniformlyOn {v Ψ : ℝ → E → E}
   rw [he]
   refine MeasurePreserving.of_tendstoUniformly (l := atTop)
     (fun n ↦ (isCarried_picard (o := o) hω₀ hA hM (n + 1)).measurePreserving t ht) ?_
-  exact Metric.tendstoUniformly_iff.2 fun ε hε ↦
-    (Metric.tendstoUniformlyOn_iff.1 (hconv t ht) ε hε).mono
-      fun n hn x ↦ hn (t, x) ⟨⟨ht, le_rfl⟩, mem_univ _⟩
+  exact tendstoUniformlyOn_univ.1 (((hconv t ht).comp (t, ·)).mono
+    fun _ _ ↦ ⟨⟨ht, le_rfl⟩, mem_univ _⟩)
 
 end Convergence
 
