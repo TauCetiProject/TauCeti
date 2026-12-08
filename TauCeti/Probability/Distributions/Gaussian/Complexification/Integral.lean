@@ -56,12 +56,12 @@ theorem integral_gaussianComplexification_eq_zero_iff
 
 end MeasureTheory.Integrable
 
-namespace MeasureTheory.Measure
+namespace Set
 
 /-- On any set of finite measure, Gaussian complexification commutes with taking the kernel
 of the `Lᵖ` set integral. In particular this identifies the complex mean-zero subspace on a
 finite measure space, by taking `s = Set.univ`. Both kernels are closed. -/
-theorem gaussianLp_ker_setIntegralLp (μ : Measure S) (s : Set S) (hs : μ s < ∞) :
+theorem gaussianLp_ker_setIntegralLp (s : Set S) (hs : μ s < ∞) :
     (Set.setIntegralLp (F := X) (p := p) (μ := μ) (𝕜 := ℝ) s hs).ker.gaussianLp =
       (Set.setIntegralLp (F := GaussianComplexification p X) (p := p) (μ := μ)
         (𝕜 := ℂ) s hs).ker := by
@@ -76,4 +76,4 @@ theorem gaussianLp_ker_setIntegralLp (μ : Measure S) (s : Set S) (hs : μ s < �
     integral_congr_ae (ae_restrict_of_ae (imCLM.coeFn_compLp f))]
   exact hf.integral_gaussianComplexification_eq_zero_iff.symm
 
-end MeasureTheory.Measure
+end Set
