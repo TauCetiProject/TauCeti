@@ -116,10 +116,8 @@ theorem mpullback_objectDiffeomorph_mpullback_coe_levelSubMulAction_mem_invarian
     (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
   rw [mpullback_objectDiffeomorph_mem_invariantForms_iff_forall_smul_and_apply_eq_zero
     (J := 𝓘(ℝ, F))]
-  refine ⟨h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG, fun ξ z v j hj ↦ ?_⟩
-  refine h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d z v j ?_
-  rw [hj, ← InfinitesimalAction.fundamental_apply]
-  exact InfinitesimalAction.mem_orbitTangent _ z ξ
+  exact ⟨h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG,
+    h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d⟩
 
 end IsEquivariantMomentMap
 

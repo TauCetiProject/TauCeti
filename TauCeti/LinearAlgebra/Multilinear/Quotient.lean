@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
-import TauCeti.LinearAlgebra.Multilinear.AddVanishing
 
 /-!
 # Multilinear maps on quotient modules
@@ -34,10 +33,18 @@ theorem apply_eq_of_mkQ_eq (f : MultilinearMap (RingHom.id R) M P) (N : ∀ i, S
       x ∈ N i → f (Function.update m i x) = 0)
     {a b : ∀ i, M i} (h : ∀ i, (N i).mkQ (a i) = (N i).mkQ (b i)) : f a = f b := by
   classical
+  let := Fintype.ofFinite ι
   have hab (i : ι) : a i - b i ∈ N i := (Submodule.Quotient.eq _).mp (h i)
-  rw [← sub_add_cancel a b]
-  exact f.map_add_eq_right_of_forall_mem (s := fun i ↦ N i)
-    (fun v i hv ↦ by simpa only [Function.update_eq_self] using hf v i (v i) hv) hab b
+  have heq : a = (a - b) + b := by simp
+  rw [heq, f.map_add_univ, Finset.sum_eq_single ∅]
+  · simp
+  · intro s _ hs
+    obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hs
+    have hi' : (s.piecewise (a - b) b) i = a i - b i :=
+      Finset.piecewise_eq_of_mem s (a - b) b hi
+    simpa only [← hi', Function.update_eq_self] using
+      hf (s.piecewise (a - b) b) i (a i - b i) (hab i)
+  · simp
 
 private theorem apply_update_out_eq (f : MultilinearMap (RingHom.id R) M P)
     (N : ∀ i, Submodule R (M i))

@@ -49,6 +49,8 @@ the tangent map of multiplication, it is differentiable wherever `V` is.
   smooth.
 * `contMDiff_mulInvariantVectorField_modelSpace`: the invariant vector field is jointly `C^m` in
   its model-space generator and group argument when multiplication is `C^n` and `m + 1 ≤ n`.
+* `TauCeti.mfderiv_one_inv_mul_apply`: at the identity, translating back to the identity is the
+  identity map.
 * `TauCeti.mfderiv_inv_mul_mulInvariantVectorField`,
   `TauCeti.mulInvariantVectorField_mfderiv_inv_mul`: translating to the identity and the invariant
   vector field construction are inverse to each other at each point; hence every tangent vector is
@@ -297,6 +299,13 @@ namespace TauCeti
 section Translation
 
 variable [ContMDiffMul I 1 G]
+
+omit [ContMDiffMul I 1 G] in
+/-- At the identity, translating back to the identity is the identity map of `T₁G`. -/
+theorem mfderiv_one_inv_mul_apply (u : TangentSpace I (1 : G)) :
+    mfderiv I I ((1 : G)⁻¹ * ·) 1 u = u := by
+  rw [show ((1 : G)⁻¹ * ·) = id from funext fun _ ↦ by simp, mfderiv_id]
+  exact ContinuousLinearMap.id_apply u
 
 /-- Translating the value at `g` of an invariant vector field back to the identity recovers its
 generator. -/

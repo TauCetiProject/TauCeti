@@ -8,18 +8,18 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 public import TauCeti.Geometry.Manifold.Category.InvariantForm
 public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Product
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.LinearAlgebra.Multilinear.AddVanishing
 
 /-!
 # Invariant differential forms on a Lie action groupoid
 
-Let a Lie group `G` act smoothly on a manifold `X`, and give the total arrows of the action
-groupoid `G ⋉ X` the product atlas of labels and sources (`TauCeti.ActionGroupoid.arrowDiffeomorph`,
-available in the scope `TauCeti.ActionGroupoid`). A form `φ` on the objects is *invariant*,
-`φ ∈ TauCeti.Quiver.invariantForms`, when its pullbacks along the source and the target agree,
-`s^* φ = t^* φ`. For the étale action groupoid of a discrete group this says exactly that every
-element of `G` preserves `φ`
+Let a Lie group `G` act smoothly on a manifold `X`, both modelled on complete spaces, and give
+the total arrows of the action groupoid `G ⋉ X` the product atlas of labels and sources
+(`TauCeti.ActionGroupoid.arrowDiffeomorph`, available in the scope `TauCeti.ActionGroupoid`).
+A form `φ` on the objects is *invariant*, `φ ∈ TauCeti.Quiver.invariantForms`, when its pullbacks
+along the source and the target agree, `s^* φ = t^* φ`. For the étale action groupoid of a
+discrete group this says exactly that every element of `G` preserves `φ`
 (`TauCeti.ActionGroupoid.mpullback_objectDiffeomorph_mem_invariantForms_iff`).
 For a Lie group the arrows near a unit can also move their label, and invariance says more.
 
@@ -36,7 +36,9 @@ source `x`, the differential of the target sends a tangent vector `(v, u)` of `G
 `d(g • ·)_x (ξ_X(x) + u)`, where `ξ = d(L_{g⁻¹})_g v` (`TauCeti.mfderiv_smul_apply`), while the
 differential of the source sends it to `u`. So `t^* α` is `s^* α` with the arguments shifted by
 orbit directions and moved by `g`. Every label is retained, including those acting trivially
-on `X`.
+on `X`. Conversely, invariant forms vanishing on orbit directions do not see the group coordinate
+of a map (`TauCeti.SmoothForm.mpullback_smul_eq_mpullback`), so the projection `(g, x) ↦ x` and the
+action map pull them back to the same form.
 
 ## Main results
 
@@ -59,6 +61,8 @@ open CategoryTheory TauCeti.Quiver
 open scoped Manifold ContDiff
 
 namespace TauCeti.ActionGroupoid
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E H F K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
@@ -103,25 +107,23 @@ private theorem mpullback_smul_eq_of_mpullback_snd_eq {α : SmoothForm I X V k}
   exact hg.symm.trans hid
 
 /-- If the pullbacks of `α` along the projection `G × X → X` and along the action map agree, then
-`α` vanishes at `x` as soon as one of its arguments is `ξ_X(x)`: test both pullbacks at `(1, x)`
-on `(ξ, 0)` in that slot and `(0, v i)` in the others. -/
-private theorem apply_eq_zero_of_mpullback_snd_eq {α : SmoothForm I X V k}
+`α` vanishes at `x` as soon as one of its arguments is an orbit direction `ξ_X(x)`: test both
+pullbacks at `(1, x)` on `(ξ, 0)` in that slot and `(0, v i)` in the others. -/
+private theorem apply_eq_zero_of_mpullback_snd_eq [CompleteSpace E] [CompleteSpace F]
+    {α : SmoothForm I X V k}
     (h : SmoothForm.mpullback (Prod.snd : G × X → X) (contMDiff_snd (I := J) (J := I)) α =
       SmoothForm.mpullback (fun q : G × X ↦ q.1 • q.2) ContMDiffSMul.contMDiff_smul α)
-    (ξ : GroupLieAlgebra J G) (x : X) (v : Fin k → TangentSpace I x) (j : Fin k)
-    (hj : v j = fundamentalVectorField (I := J) (G := G) I ξ x) : α.val x v = 0 := by
+    (x : X) (v : Fin k → TangentSpace I x) (j : Fin k)
+    (hj : v j ∈ (InfinitesimalAction.fundamental J G I X).orbitTangent x) : α.val x v = 0 := by
   classical
+  obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hj
+  rw [InfinitesimalAction.fundamental_apply] at hξ
   let w : Fin k → TangentSpace (J.prod I) ((1 : G), x) := fun i ↦
     if i = j then ((ξ : TangentSpace J (1 : G)), (0 : TangentSpace I x))
     else ((0 : TangentSpace J (1 : G)), v i)
   have hw := congrArg (fun φ : SmoothForm (J.prod I) (G × X) V k ↦ φ.val (1, x) w) h
   rw [mpullback_smul_apply, mpullback_smul_eq_of_mpullback_snd_eq h,
     SmoothForm.mpullback_apply] at hw
-  -- Left translation by `1⁻¹` is the identity.
-  have hL (u : TangentSpace J (1 : G)) : mfderiv J J (fun g' : G ↦ (1 : G)⁻¹ * g') 1 u = u := by
-    have hid : (fun g' : G ↦ (1 : G)⁻¹ * g') = id := funext fun g' ↦ by simp
-    rw [hid, mfderiv_id]
-    exact ContinuousLinearMap.id_apply u
   -- The components of the test vectors.
   have hfst (i : Fin k) : mfderiv (J.prod I) J Prod.fst ((1 : G), x) (w i) =
       (if i = j then ξ else 0 : TangentSpace J (1 : G)) := by
@@ -143,8 +145,8 @@ private theorem apply_eq_zero_of_mpullback_snd_eq {α : SmoothForm I X V k}
     rw [hfst, hsnd]
     split_ifs with hi
     · subst hi
-      rw [hL, add_zero, hj]
-    · rw [hL, h0, zero_add]
+      rw [mfderiv_one_inv_mul_apply, add_zero, hξ]
+    · rw [mfderiv_one_inv_mul_apply, h0, zero_add]
   have hzero : mfderiv (J.prod I) I Prod.snd ((1 : G), x) (w j) = 0 := by
     rw [hsnd]
     simp
@@ -152,38 +154,32 @@ private theorem apply_eq_zero_of_mpullback_snd_eq {α : SmoothForm I X V k}
 
 /-- On `G × X`, the pullbacks of a form `α` along the projection and along the action map agree
 exactly when `α` is invariant and vanishes on the orbit directions. -/
-private theorem mpullback_snd_eq_mpullback_smul_iff {α : SmoothForm I X V k} :
+private theorem mpullback_snd_eq_mpullback_smul_iff [CompleteSpace E] [CompleteSpace F]
+    {α : SmoothForm I X V k} :
     SmoothForm.mpullback (Prod.snd : G × X → X) (contMDiff_snd (I := J) (J := I)) α =
         SmoothForm.mpullback (fun q : G × X ↦ q.1 • q.2) ContMDiffSMul.contMDiff_smul α ↔
       (∀ g : G, SmoothForm.mpullback (fun y : X ↦ g • y)
           (ContMDiffSMul.contMDiff_const_smul (I := J) g) α = α) ∧
-        ∀ (ξ : GroupLieAlgebra J G) (x : X) (v : Fin k → TangentSpace I x) (j : Fin k),
-          v j = fundamentalVectorField (I := J) (G := G) I ξ x → α.val x v = 0 := by
-  refine ⟨fun h ↦ ⟨mpullback_smul_eq_of_mpullback_snd_eq h, apply_eq_zero_of_mpullback_snd_eq h⟩,
-    fun ⟨hG, hξ⟩ ↦ ?_⟩
-  -- Invariance under `g` and the vanishing on orbit directions remove `g` and the orbit components
-  -- `ξ_X(x)` from the arguments of the pullback along the action map.
-  refine Subtype.ext (funext fun q ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
-  obtain ⟨g, x⟩ := q
-  rw [SmoothForm.mpullback_apply, mpullback_smul_apply α g x w, hG]
-  exact ((α.val x).toMultilinearMap.map_add_eq_right_of_forall_mem
-    (s := fun _ ↦ Set.range fun ξ : GroupLieAlgebra J G ↦ fundamentalVectorField I ξ x)
-    (fun v i ⟨ξ, hv⟩ ↦ hξ ξ x v i hv.symm) (fun i ↦ ⟨_, rfl⟩) _).symm
+        ∀ (x : X) (v : Fin k → TangentSpace I x) (j : Fin k),
+          v j ∈ (InfinitesimalAction.fundamental J G I X).orbitTangent x → α.val x v = 0 :=
+  ⟨fun h ↦ ⟨mpullback_smul_eq_of_mpullback_snd_eq h, apply_eq_zero_of_mpullback_snd_eq h⟩,
+    fun ⟨hG, hξ⟩ ↦ (SmoothForm.mpullback_smul_eq_mpullback contMDiff_fst contMDiff_snd hG hξ).symm⟩
 
 /-- **Invariant forms on a Lie action groupoid.** Let a Lie group `G` act smoothly on a manifold
-`X`, and give the total arrows of `G ⋉ X` the product atlas of labels and sources. A form `α` on
-`X`, transported to the objects of `G ⋉ X`, is invariant, `s^* α = t^* α`, exactly when every
-element of `G` preserves `α` and `α` vanishes at each point `x` as soon as one of its arguments is
-the value `ξ_X(x)` of a fundamental vector field. -/
+`X`, both modelled on complete spaces, and give the total arrows of `G ⋉ X` the product atlas of
+labels and sources. A form `α` on `X`, transported to the objects of `G ⋉ X`, is invariant,
+`s^* α = t^* α`, exactly when every element of `G` preserves `α` and `α` vanishes at each point `x`
+as soon as one of its arguments lies in the orbit tangent space `𝔤 · x`, spanned by the values
+`ξ_X(x)` of the fundamental vector fields. -/
 theorem mpullback_objectDiffeomorph_mem_invariantForms_iff_forall_smul_and_apply_eq_zero
-    {α : SmoothForm I X V k} :
+    [CompleteSpace E] [CompleteSpace F] {α : SmoothForm I X V k} :
     SmoothForm.mpullback (objectDiffeomorph I ∞ G X) (objectDiffeomorph I ∞ G X).contMDiff α ∈
         invariantForms I (J.prod I) (contMDiff_productSource J I ∞ G X)
           (contMDiff_productTarget J I ∞ G X) V k ↔
       (∀ g : G, SmoothForm.mpullback (fun y : X ↦ g • y)
           (ContMDiffSMul.contMDiff_const_smul (I := J) g) α = α) ∧
-        ∀ (ξ : GroupLieAlgebra J G) (x : X) (v : Fin k → TangentSpace I x) (j : Fin k),
-          v j = fundamentalVectorField (I := J) (G := G) I ξ x → α.val x v = 0 := by
+        ∀ (x : X) (v : Fin k → TangentSpace I x) (j : Fin k),
+          v j ∈ (InfinitesimalAction.fundamental J G I X).orbitTangent x → α.val x v = 0 := by
   set e := arrowDiffeomorph J I ∞ G X
   -- Read in product coordinates, the source is the projection and the target the action map.
   have hs : (objectDiffeomorph I ∞ G X ∘ Quiver.Total.left :
