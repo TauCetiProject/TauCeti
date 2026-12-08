@@ -345,12 +345,6 @@ theorem homologyIsoOfEquiv_inv (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
     (homologyIsoOfEquiv e hind hm hν hM n).inv = homologyMap (homOfEquivSymm e hind hm hν) hM n :=
   (rfl)
 
-/-- A bijection of the generators preserving all the data induces isomorphisms of cohomology
-functors. -/
-theorem isIso_homologyMap_homOfEquiv (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
-    IsIso (homologyMap (homOfEquiv e hind hm hν) hM n) :=
-  (homologyIsoOfEquiv e hind hm hν hM n).isIso_hom
-
 end Equiv
 
 /-! ### Reindexing -/
