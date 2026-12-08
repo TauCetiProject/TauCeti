@@ -28,6 +28,8 @@ including the empty edge sequence. Reversing every difference reverses the endpo
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
+Read backwards, a sum over `Fin (n + 1)` is the sum over `Finset.range (n + 1)` of the values at
+`n - i` (`Fin.sum_univ_eq_sum_range_sub`, multiplicatively `Fin.prod_univ_eq_prod_range_sub`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
 faces splits as in the Leibniz rule for cup products (`Fin.sum_neg_one_pow_zsmul_mul_succAbove`).
 Summing a tuple on `Fin (k + 1)` with one index left out, over all choices of the omitted
@@ -165,6 +167,18 @@ theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
 theorem prod_univ_finRotate_div {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G) :
     ∏ i, f (finRotate n i) / f i = 1 := by
   rw [Finset.prod_div_distrib, Equiv.prod_comp, div_self']
+
+/-- A product over `Fin (n + 1)` read backwards, as a product over `Finset.range (n + 1)` of the
+values at `n - i`. -/
+@[to_additive /-- A sum over `Fin (n + 1)` read backwards, as a sum over `Finset.range (n + 1)` of
+the values at `n - i`. -/]
+theorem prod_univ_eq_prod_range_sub {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) :
+    ∏ i, f i = ∏ i ∈ Finset.range (n + 1), f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩ := by
+  rw [← prod_univ_eq_prod_range (fun i ↦ f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩),
+    ← Equiv.prod_comp revPerm f]
+  refine Fintype.prod_congr _ _ fun i ↦ congrArg f (Fin.ext ?_)
+  simp only [revPerm_apply, val_rev]
+  omega
 
 /-- A sum of piece-indexed endpoint differences splits into the outer endpoint difference plus the
 sum of interior jumps between consecutive pieces. -/

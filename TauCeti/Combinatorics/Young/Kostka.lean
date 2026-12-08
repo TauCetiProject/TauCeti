@@ -151,13 +151,13 @@ theorem sum_content_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
   exact Finset.card_le_card (filter_entry_lt_subset_filter_fst_lt T k)
 
 /-- In a semistandard tableau of shape `μ` with entries smaller than `N`, the cells carrying an
-entry at least `N - k` are at most as many as the cells in the first `k` rows. Indeed the entries
-strictly increase down a column and stay below `N`, so a cell carrying an entry at least `N - k`
-has fewer than `k` cells below it in its column; reflecting each column of `μ` upside down sends
-these cells injectively into the first `k` rows. -/
+entry at least `N - k` are at most as many as the cells in the first `k` rows. -/
 theorem card_filter_sub_le_entry_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
     {N : ℕ} (hN : ∀ c ∈ μ.cells, T c.1 c.2 < N) (k : ℕ) :
     (μ.cells.filter fun c => N - k ≤ T c.1 c.2).card ≤ (μ.rowLens.take k).sum := by
+  -- the entries strictly increase down a column and stay below `N`, so a cell carrying an entry
+  -- at least `N - k` has fewer than `k` cells below it in its column; reflecting each column of
+  -- `μ` upside down sends these cells injectively into the first `k` rows
   rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst]
   refine Finset.card_le_card_of_injOn (fun c => (μ.colLen c.2 - 1 - c.1, c.2)) ?_ ?_
   · intro c hc

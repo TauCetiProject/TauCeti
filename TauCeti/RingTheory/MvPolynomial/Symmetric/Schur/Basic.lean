@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Combinatorics.Young.Kostka
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Combinatorics.Young.Diagram
 
@@ -137,17 +138,6 @@ theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i �
   rw [weight_apply]
   exact T.val.content_le_rowLen_zero i
 
-/-- A sum over `Fin (n + 1)` read backwards, as a sum over `range (n + 1)` of the values at
-`n - i`. -/
-private theorem sum_fin_succ_eq_sum_range_sub {M : Type*} [AddCommMonoid M] {n : ℕ}
-    (f : Fin (n + 1) → M) :
-    ∑ i, f i = ∑ i ∈ range (n + 1), f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩ := by
-  rw [← Fin.sum_univ_eq_sum_range (fun i => f ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩),
-    ← Equiv.sum_comp Fin.revPerm f]
-  refine Fintype.sum_congr _ _ fun i => congrArg f (Fin.ext ?_)
-  simp only [Fin.revPerm_apply, Fin.val_rev]
-  omega
-
 /-- **The lowest weight minimises the pairing with an antitone vector.** For an antitone
 `c : Fin N → R`, the pairing of `c` with the weight of a bounded tableau of shape `μ` is at least
 its pairing with the lowest weight, the row lengths of `μ` read in reverse order. In other words,
@@ -176,21 +166,26 @@ theorem sum_mul_rowLen_rev_le_sum_mul_weight {R : Type*} [Ring R] [PartialOrder 
     exact Nat.mono_cast h
   have hsum : ∑ i ∈ range (n + 1), f i = ∑ i ∈ range (n + 1), g i := by
     have h := T.sum_weight
-    rw [sum_fin_succ_eq_sum_range_sub] at h
+    rw [Fin.sum_univ_eq_sum_range_sub] at h
     simp only [f, g, ← Nat.cast_sum, ← YoungDiagram.card_eq_sum_range_rowLen μ hμ]
     simpa [weight_apply] using congrArg (Nat.cast (R := R)) h
-  -- the weights `c 0 - c (n - i)` are nonnegative and antitone in `i`
-  have habel := TauCeti.sum_range_smul_le_sum_range_smul (w := fun i =>
-      c 0 - c ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩) hfg
-    (fun i hi => sub_le_sub_left (hc (Fin.mk_le_mk.mpr (by omega))) _) (by simp)
+  -- both sides read backwards, with the weights `w i = c (n - i)`
+  set w : ℕ → R := fun i => c ⟨n - i, Nat.lt_succ_of_le (Nat.sub_le n i)⟩
+  have hlhs : ∑ i, c i * (μ.rowLen (Fin.rev i) : R) = ∑ i ∈ range (n + 1), w i * g i := by
+    rw [Fin.sum_univ_eq_sum_range_sub]
+    refine sum_congr rfl fun i hi => ?_
+    have hi : n + 1 - (n - i + 1) = i := by have := mem_range.mp hi; omega
+    simp only [w, g, Fin.val_rev, hi]
+  have hrhs : ∑ i, c i * (T.weight i : R) = ∑ i ∈ range (n + 1), w i * f i := by
+    rw [Fin.sum_univ_eq_sum_range_sub]
+    simp only [w, f, weight_apply]
+  -- the weights `c 0 - w i` are nonnegative and antitone in `i`
+  have habel := TauCeti.sum_range_smul_le_sum_range_smul (w := fun i => c 0 - w i) hfg
+    (fun i hi => sub_le_sub_left (hc (Fin.mk_le_mk.mpr (by omega))) _) (by simp [w])
   simp only [smul_eq_mul, sub_mul, sum_sub_distrib, ← mul_sum, hsum,
     sub_le_sub_iff_left] at habel
-  rw [sum_fin_succ_eq_sum_range_sub, sum_fin_succ_eq_sum_range_sub]
-  refine le_of_eq_of_le (sum_congr rfl fun i hi => ?_) (by simpa [f, g, weight_apply] using habel)
-  have := mem_range.mp hi
-  simp only [Fin.val_rev]
-  congr 3
-  omega
+  rw [hlhs, hrhs]
+  exact habel
 
 /-- **Boundedness is not an extra condition on a content extended by zero**: a letter outside the
 alphabet would have to occur in the content, where the extension puts a zero. -/
