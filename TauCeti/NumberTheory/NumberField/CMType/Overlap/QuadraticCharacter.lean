@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.NumberTheory.NumberField.CMField
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Aut
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 
 /-!
