@@ -40,7 +40,9 @@ and that an equivalence intertwining two endomaps transports involutivity
 retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`). The permutation
 `Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an equivalence `f` of
 their complements, acts by `e` on the first subtype and by `f` off it
-(`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`).
+(`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`, and their forms
+`Equiv.subtypeCongr_apply_subtype_of_pos`, `Equiv.subtypeCongr_apply_subtype_of_neg` for an
+element given as a member of the subtype).
 -/
 
 public section
@@ -114,12 +116,25 @@ variable {α : Type*} {p q : α → Prop} [DecidablePred p] [DecidablePred q]
   (e : {x // p x} ≃ {x // q x}) (f : {x // ¬p x} ≃ {x // ¬q x}) {a : α}
 
 /-- On the elements satisfying `p`, the glued permutation `Equiv.subtypeCongr e f` acts by `e`. -/
+@[simp]
 theorem subtypeCongr_apply_of_pos (h : p a) : subtypeCongr e f a = e ⟨a, h⟩ := by
   simp [subtypeCongr, sumCompl_symm_apply_of_pos h]
 
+/-- The glued permutation `Equiv.subtypeCongr e f` acts by `e` on an element of the subtype. -/
+@[simp]
+theorem subtypeCongr_apply_subtype_of_pos (x : {x // p x}) : subtypeCongr e f x = e x :=
+  subtypeCongr_apply_of_pos e f x.property
+
 /-- On the elements failing `p`, the glued permutation `Equiv.subtypeCongr e f` acts by `f`. -/
+@[simp]
 theorem subtypeCongr_apply_of_neg (h : ¬p a) : subtypeCongr e f a = f ⟨a, h⟩ := by
   simp [subtypeCongr, sumCompl_symm_apply_of_neg h]
+
+/-- The glued permutation `Equiv.subtypeCongr e f` acts by `f` on an element of the complement
+of the subtype. -/
+@[simp]
+theorem subtypeCongr_apply_subtype_of_neg (x : {x // ¬p x}) : subtypeCongr e f x = f x :=
+  subtypeCongr_apply_of_neg e f x.property
 
 end subtypeCongr
 
