@@ -34,8 +34,8 @@ solutions of `mpMulVec A x = μ + x`.
 
 * `Matrix.mpMul_assoc`, `Matrix.mpOne_mpMul`, `Matrix.mpMul_mpOne`: the max-plus product is
   associative with two-sided identity `mpOne`.
-* `Matrix.mpPow_add`, `Matrix.mpPow_mul`, `Matrix.mpPow_comm`: the exponent laws for max-plus
-  powers.
+* `Matrix.mpPow_add`, `Matrix.mpPow_mul`, `Matrix.mpPow_right_comm`: the exponent laws for
+  max-plus powers.
 * `Matrix.mpMulVec_mpMul`, `Matrix.mpOne_mpMulVec`: `mpMulVec` is an action of the max-plus
   product, and `Matrix.mpMulVec_mono` shows it is monotone in both arguments.
 * `Matrix.mpPow_map_add`: adding `a` to every entry of `A` adds `k • a` to every entry of
@@ -232,7 +232,7 @@ theorem mpPow_mul (A : Matrix n n (WithBot R)) (k l : ℕ) :
   | succ l ih => rw [Nat.mul_succ, mpPow_add, ih, mpPow_succ]
 
 /-- Max-plus powers of max-plus powers commute: `(A ^ k) ^ l = (A ^ l) ^ k`. -/
-theorem mpPow_comm (A : Matrix n n (WithBot R)) (k l : ℕ) :
+theorem mpPow_right_comm (A : Matrix n n (WithBot R)) (k l : ℕ) :
     mpPow (mpPow A k) l = mpPow (mpPow A l) k := by
   rw [← mpPow_mul, Nat.mul_comm, mpPow_mul]
 

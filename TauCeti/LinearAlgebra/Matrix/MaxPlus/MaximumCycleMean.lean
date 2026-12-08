@@ -282,7 +282,7 @@ theorem nsmul_mem_upperBounds_cycleMeans_mpPow_iff (A : Matrix n n (WithBot R)) 
   · intro h
     refine A.mem_upperBounds_cycleMeans_of_mpPow_apply_self_le fun m i ↦ ?_
     have hle := (A.mpPow (m + 1)).nsmul_apply_self_le_mpPow_apply_self k i
-    rw [mpPow_comm A (m + 1) k] at hle
+    rw [mpPow_right_comm A (m + 1) k] at hle
     replace hle := hle.trans ((A.mpPow k).mpPow_apply_self_le_nsmul h m i)
     generalize A.mpPow (m + 1) i i = a at hle ⊢
     induction a using WithBot.recBotCoe with
@@ -313,7 +313,7 @@ theorem isGreatest_cycleMeans_mpPow_iff (A : Matrix n n (WithBot R)) {k : ℕ} (
     obtain ⟨m, c, hc⟩ := (A.mem_cycleMeans_iff μ).mp h.1
     have hle := A.cycleWeight_le_mpPow_apply_self c
     have hpow := (A.mpPow (m + 1)).nsmul_apply_self_le_mpPow_apply_self k (c 0)
-    rw [mpPow_comm A (m + 1) k] at hpow
+    rw [mpPow_right_comm A (m + 1) k] at hpow
     refine (A.mpPow k).mem_cycleMeans_of_mpPow_apply_self_eq (le_antisymm
       ((A.mpPow k).mpPow_apply_self_le_nsmul (hbound.mpr h.2) m (c 0)) ?_)
     rw [smul_comm, WithBot.coe_nsmul, ← hc]
