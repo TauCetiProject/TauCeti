@@ -125,8 +125,8 @@ theorem not_surjective_pow_homotopyGroup (x : RealProjectiveSpace (n + 2)) {d : 
   exact not_surjective_pow_of_addEquiv_int (homotopyGroupAddEquiv n e) hd
 
 /-- **No power map other than the identity is surjective on `πₙ(ℙ ℝ (Fin (n + 1) → ℝ))`** for
-`n ≥ 2`: `homeomorphProjectivization` transports `not_surjective_pow_homotopyGroup` to the
-projectivization. -/
+`n ≥ 2`: for every point `q` and every `d ≠ 1`, the map `a ↦ a ^ d` on
+`πₙ(ℙ ℝ (Fin (n + 1) → ℝ), q) ≅ ℤ` is not surjective. -/
 theorem not_surjective_pow_homotopyGroup_projectivization (q : ℙ ℝ (Fin (n + 2 + 1) → ℝ))
     {d : ℕ} (hd : d ≠ 1) :
     ¬ Function.Surjective fun a : π_ (n + 2) (ℙ ℝ (Fin (n + 2 + 1) → ℝ)) q ↦ a ^ d := by
