@@ -86,13 +86,9 @@ theorem exists_isOpen_forall_isLocalDiffeomorphAt_smul_of_isotropy_eq_bot {x : M
     Submodule.exists_isCompl _
   -- Since `𝔤_x = 0`, the orbit tangent space has the dimension of `G`, so `W` that of `F`.
   have hdim : Module.finrank ℝ F = Module.finrank ℝ W := by
-    have h₀ : Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x) = 0 := by
-      rw [hx]
-      exact finrank_bot ℝ _
-    have h₁ : Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) +
-        Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x) =
-          Module.finrank ℝ E :=
-      (InfinitesimalAction.fundamental I G I' M).finrank_orbitTangent_add_finrank_isotropy x
+    have h₁ : Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) =
+        Module.finrank ℝ E :=
+      (InfinitesimalAction.fundamental I G I' M).finrank_orbitTangent_of_isotropy_eq_bot x hx
     have h₂ : Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) +
         Module.finrank ℝ W = Module.finrank ℝ E' :=
       Submodule.finrank_add_eq_of_isCompl hW

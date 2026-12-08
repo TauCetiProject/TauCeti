@@ -46,9 +46,10 @@ total arrows carry the charts of `X` pulled back along the source
 
 This is the étale presentation of the orbit space `M ⧸ G` of a locally free proper action built
 from slices, keeping the group elements that carry one slice to another. Its objects need not
-meet every orbit; when they do, it presents `M ⧸ G`: its coarse space is the orbit space (in the
+meet every orbit; when they do, it presents `M ⧸ G`: its coarse space is that of `G ⋉ M` (in the
 namespace `CategoryTheory.InducedCategory`,
-`isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul`). Countable
+`isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul`), which is `M ⧸ G`
+by `TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses`. Countable
 families of slices with this property exist for every locally free smooth action on a second
 countable manifold (`TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot`). No
 freeness of the action, no effectiveness on slices and no compactness of `G` is assumed.
@@ -101,22 +102,22 @@ theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
   intro a
   -- Near an arrow from `x` to `y` labelled `g`, the target of the arrow out of `x'` is the second
   -- component of the local inverse of the slice map at `(g⁻¹, y)`, applied to `σ x'`.
-  -- The label and target of an arrow, as a point of `G × X` sent by the slice map to `σ` of its
-  -- source.
+  -- The inverse label and target of an arrow, as a point of `G × X` sent by the slice map to `σ`
+  -- of its source.
+  set e := totalHomeomorphPullbackSMul (G := G) σ hσ.continuous
   set κ : Quiver.Total (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → G × X :=
-    fun b ↦ (b.hom.hom.hom⁻¹, b.right)
-  have hκ : Continuous κ :=
-    (((ActionGroupoid.continuous_label G M).comp
-      (continuous_mapTotal_inducedFunctor _)).inv).prodMk (continuous_target _)
+    fun b ↦ (e b).val.1
+  have hκ : Continuous κ := continuous_fst.comp (continuous_subtypeVal.comp e.continuous)
   have hκσ (b) : (fun p : G × X ↦ p.1 • σ p.2) (κ b) = σ b.left :=
-    inv_smul_eq_iff.2 (ActionCategory.hom_smul b.hom.hom).symm
+    (e b).property.trans (by rw [coe_totalHomeomorphPullbackSMul_apply])
   set L := (hΦ (κ a)).localInverse
   have hev : ∀ᶠ b in 𝓝 a, κ b ∈ L.target :=
     hκ.continuousAt.preimage_mem_nhds (L.open_target.mem_nhds (hΦ (κ a)).localInverse_mem_target)
   -- Near `a`, the target is read off the local inverse of the slice map.
   have heq : ∀ᶠ b in 𝓝 a, (b.right : X) = (L (σ b.left)).2 := hev.mono fun b hb ↦ by
     rw [← hκσ b, (hΦ (κ a)).localInverse_left_inv hb]
+    exact congrArg (fun p ↦ p.1.2) (coe_totalHomeomorphPullbackSMul_apply _ b).symm
   have hL : ContMDiffAt I' (I.prod J) n L (σ a.left) := by
     simpa only [hκσ a] using (hΦ (κ a)).contMDiffAt_localInverse
   have hsrc : ContMDiffAt J J n (fun b : Quiver.Total (InducedCategory (ActionCategory G M)
@@ -138,7 +139,8 @@ theorem isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul [IsTopologicalGroup
   set hs := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ.isLocalHomeomorph
   let := hs.chartedSpaceComap (H := K)
   have := isTopologicalGroupoid (D := ActionCategory G M)
-    (f := fun x : X ↦ ActionCategory.objEquiv G M (σ x)) (ActionGroupoid.continuous_objEquiv_comp
+    (f := fun x : X ↦ ActionCategory.objEquiv G M (σ x))
+    (ActionGroupoid.continuous_objEquiv_comp G M
       (MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous))
   -- Inversion of arrows is continuous, and its composite with the source is the target, which is
   -- `C^n`; so inversion is a `C^n` involution, and the target is the source composed with it.
@@ -181,7 +183,7 @@ theorem isProperEtaleGroupoid_of_isLocalDiffeomorph_smul [IsTopologicalGroup G]
     IsProperEtaleGroupoid J J
       (InducedCategory (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) := by
   intro _ _
-  have hf := ActionGroupoid.continuous_objEquiv_comp (M := G)
+  have hf := ActionGroupoid.continuous_objEquiv_comp G M
     (MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous)
   have := isTopologicalGroupoid (D := ActionCategory G M) hf
   exact .of_isTopologicalGroupoid
