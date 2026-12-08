@@ -12,8 +12,9 @@ import TauCeti.Analysis.Convex.Strong
 /-!
 # Klein-type trace inequalities
 
-For Hermitian matrices `A` and `B` over `𝕜 = ℝ, ℂ` with eigenpairs `(aⱼ, uⱼ)` and `(bₖ, vₖ)`,
-the trace of a product of functions of `A` and of `B` is the double sum
+For Hermitian matrices `A` and `B` over `𝕜 = ℝ, ℂ`, choose orthonormal eigenbases
+`(uⱼ)` and `(vₖ)` with respective eigenvalues `(aⱼ)` and `(bₖ)`. The trace of a product of
+functions of `A` and of `B` is the double sum
 `Tr f(A) g(B) = ∑ⱼ,ₖ f(aⱼ) g(bₖ) |⟨uⱼ, vₖ⟩|²`
 (`Matrix.IsHermitian.re_trace_cfc_mul_cfc`). Scalar inequalities between functions of two
 variables therefore lift to trace inequalities.
