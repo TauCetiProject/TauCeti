@@ -317,7 +317,7 @@ private theorem isTriangleDomain_twoHandleTriple_iff_secondDiff (i : Fin p)
     alphaArcBoundary_inr, betaArcBoundary_inl, betaArcBoundary_inr, gammaArcBoundary_inl,
     gammaArcBoundary_inr, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.one_apply,
     generatorChain_twoHandleGenerator, generatorChain_alphaBeta, generatorChain_betaGamma,
-    Pi.single_apply, finSecondDiff, forall_const, neg_inj]
+    Pi.single_apply, finSecondDiff_apply, forall_const, neg_inj]
   constructor
   · rintro ⟨⟨-, h⟩, ⟨h₀, -⟩, -⟩
     exact ⟨by linarith, h⟩
@@ -334,7 +334,7 @@ private theorem secondDiff_closedForm (a σ : ℤ) (i m : Fin p) :
     · subst h; omega
     · have : (m : ℕ) ≠ i := fun h' => h (Fin.ext h')
       omega
-  simp only [finSecondDiff, Fin.val_castSucc, Fin.val_succ]
+  simp only [finSecondDiff_apply, Fin.val_castSucc, Fin.val_succ]
   push_cast
   linear_combination key
 
@@ -444,7 +444,7 @@ private theorem mem_triplyPeriodicDomains_twoHandleTriple_iff (P : Fin (p + 2) �
         ∀ m, finSecondDiff P m = 0 := by
   simp only [mem_triplyPeriodicDomains_iff, twoHandleTriple_basepoint, funext_iff, Sum.forall,
     alphaArcBoundary_inl, alphaArcBoundary_inr, betaArcBoundary_inl, betaArcBoundary_inr,
-    gammaArcBoundary_inl, gammaArcBoundary_inr, Pi.zero_apply, finSecondDiff, forall_const,
+    gammaArcBoundary_inl, gammaArcBoundary_inr, Pi.zero_apply, finSecondDiff_apply, forall_const,
     neg_eq_zero]
   constructor
   · rintro ⟨h₁, ⟨h₀, h⟩, -, -⟩
@@ -461,7 +461,8 @@ theorem triplyPeriodicDomains_twoHandleTriple :
   rw [mem_triplyPeriodicDomains_twoHandleTriple_iff, AddSubgroup.mem_zmultiples_iff]
   have hsd (k : ℤ) (m : Fin p) :
       finSecondDiff (k • fun t : Fin (p + 2) => ((t : ℕ) : ℤ) - 1) m = 0 := by
-    simp only [finSecondDiff, Pi.smul_apply, Fin.val_castSucc, Fin.val_succ, smul_eq_mul]
+    rw [finSecondDiff_smul, Pi.smul_apply, finSecondDiff_apply]
+    simp only [Fin.val_castSucc, Fin.val_succ]
     push_cast
     ring
   constructor

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Group.Pi.Basic
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 import Mathlib.Tactic.Abel
 
 /-!
@@ -48,8 +50,32 @@ theorem eq_add_nsmul_sub_of_add_eq_two_nsmul {f : ℕ → G} {N : ℕ}
 
 /-- The second difference `f t - 2 • f (t + 1) + f (t + 2)` of a sequence `f` on `Fin (n + 2)` at
 `t < n`. -/
-@[expose] def finSecondDiff {n : ℕ} (f : Fin (n + 2) → G) (m : Fin n) : G :=
+def finSecondDiff {n : ℕ} (f : Fin (n + 2) → G) (m : Fin n) : G :=
   f m.castSucc.castSucc - 2 • f m.castSucc.succ + f m.succ.succ
+
+/-- The defining formula of `TauCeti.finSecondDiff`. -/
+theorem finSecondDiff_apply {n : ℕ} (f : Fin (n + 2) → G) (m : Fin n) :
+    finSecondDiff f m = f m.castSucc.castSucc - 2 • f m.castSucc.succ + f m.succ.succ := (rfl)
+
+/-- Taking second differences is additive. -/
+@[simp] theorem finSecondDiff_add {n : ℕ} (f g : Fin (n + 2) → G) :
+    finSecondDiff (f + g) = finSecondDiff f + finSecondDiff g := by
+  funext m
+  simp only [finSecondDiff_apply, Pi.add_apply, nsmul_add]
+  abel
+
+/-- Taking second differences commutes with subtraction. -/
+@[simp] theorem finSecondDiff_sub {n : ℕ} (f g : Fin (n + 2) → G) :
+    finSecondDiff (f - g) = finSecondDiff f - finSecondDiff g := by
+  funext m
+  simp only [finSecondDiff_apply, Pi.sub_apply, nsmul_sub]
+  abel
+
+/-- Taking second differences commutes with scalar multiplication. -/
+@[simp] theorem finSecondDiff_smul {M : Type*} [Monoid M] [DistribMulAction M G] {n : ℕ} (c : M)
+    (f : Fin (n + 2) → G) : finSecondDiff (c • f) = c • finSecondDiff f := by
+  funext m
+  simp only [finSecondDiff_apply, Pi.smul_apply, smul_add, smul_sub, smul_comm c (2 : ℕ)]
 
 /-- A sequence on `Fin (n + 2)` is determined by its first two values and its second differences:
 the difference of two such sequences has vanishing second differences, so it is affine
@@ -61,12 +87,10 @@ theorem eq_of_finSecondDiff_eq {n : ℕ} {f g : Fin (n + 2) → G} (h0 : f 0 = g
   have hd₀ : d 0 = 0 := by rw [hd 0 (by omega), Fin.zero_eta, h0, sub_self]
   have hd₁ : d 1 = 0 := by rw [hd 1 (by omega), Fin.mk_one, h1, sub_self]
   have key := eq_add_nsmul_sub_of_add_eq_two_nsmul (f := d) (N := n + 2) fun t ht => by
-    have := h ⟨t, by omega⟩
-    simp only [finSecondDiff, Fin.castSucc_mk, Fin.succ_mk] at this
-    rw [hd t (by omega), hd (t + 2) ht, hd (t + 1) (by omega)]
-    rw [← sub_eq_zero] at this ⊢
-    rw [← this]
-    simp only [nsmul_sub]
+    have := congrFun (finSecondDiff_sub f g) ⟨t, by omega⟩
+    rw [Pi.sub_apply, h, sub_self, finSecondDiff_apply] at this
+    simp only [Pi.sub_apply, Fin.castSucc_mk, Fin.succ_mk] at this
+    rw [hd t (by omega), hd (t + 2) ht, hd (t + 1) (by omega), ← sub_eq_zero, ← this]
     abel
   funext ⟨t, ht⟩
   have := key t ht
