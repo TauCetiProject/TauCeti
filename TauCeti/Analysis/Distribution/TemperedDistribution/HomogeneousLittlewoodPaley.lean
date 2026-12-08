@@ -92,6 +92,8 @@ annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli a
   differences of low-pass truncations.
 * `TemperedDistribution.isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock`: the spectrum of a
   block lies in its dyadic annulus.
+* `TemperedDistribution.tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball`: the
+  low-pass truncations of a distribution with no spectrum near the origin tend to `0`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub`: the
   blocks see a distribution only modulo distributions with spectrum at the origin.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
@@ -457,6 +459,24 @@ theorem tendsto_sum_homogeneousLittlewoodPaleyBlock_iff (u : 𝓢'(E, F)) :
     tendsto_snd).sub (h.comp tendsto_fst)).congr' ?_
   exact (sum_homogeneousLittlewoodPaleyBlock_Ioc_eventuallyEq φ u).symm
 
+/-- **No low frequencies, no low-pass truncations.** If the Fourier transform of `u` vanishes on a
+ball of positive radius about the origin, then the low-pass truncations
+`𝓕⁻ (φ (2^{-a} ·) • 𝓕 u)` vanish for `a` small enough, so they tend to `0` as `a → -∞`. -/
+theorem tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball {u : 𝓢'(E, F)} {r : ℝ}
+    (hr : 0 < r) (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 r)) :
+    Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u)
+      atBot (𝓝 0) := by
+  refine tendsto_const_nhds.congr' ?_
+  have hsmall : ∀ᶠ a : ℤ in atBot, (2 : ℝ) ^ a * φ.rOut < r :=
+    ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const φ.rOut).eventually
+      (gt_mem_nhds (by rwa [zero_mul]))
+  filter_upwards [hsmall] with a ha
+  refine (fourierMultiplierCLM_eq_zero_of_isVanishingOn hu ?_).symm
+  refine (closure_minimal (fun ξ hξ ↦ ?_) Metric.isClosed_closedBall).trans
+    (Metric.closedBall_subset_ball ha)
+  by_contra h
+  exact hξ (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a) ξ h)
+
 open Distribution in
 /-- **Reconstruction modulo polynomials.** If the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u`
 converge to `v` as `a → -∞` and `b → ∞`, then the Fourier transform of `u - v` vanishes on
@@ -572,20 +592,9 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0
       (homogeneousLittlewoodPaleyBlock F φ k u) = homogeneousLittlewoodPaleyBlock F φ k w :=
     homogeneousLittlewoodPaleyBlock_comm φ' φ j k u
   -- The low-pass truncations of `w` vanish once their spectrum misses the annulus carrying `w`.
-  have hlow : Tendsto (fun a : ℤ ↦ fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ))
-      w) atBot (𝓝 0) := by
-    refine tendsto_const_nhds.congr' ?_
-    have hsmall : ∀ᶠ a : ℤ in atBot, (2 : ℝ) ^ a * φ.rOut < 2 ^ (j - 1) * φ'.rIn :=
-      ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const φ.rOut).eventually
-        (gt_mem_nhds (by rw [zero_mul]; exact mul_pos (zpow_pos two_pos _) φ'.rIn_pos))
-    filter_upwards [hsmall] with a ha
-    refine (fourierMultiplierCLM_eq_zero_of_isVanishingOn
-      ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ' j u).mono
-        Set.subset_union_left) ?_).symm
-    refine (closure_minimal (fun ξ hξ ↦ ?_) Metric.isClosed_closedBall).trans
-      (Metric.closedBall_subset_ball ha)
-    by_contra h
-    exact hξ (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a) ξ h)
+  have hlow := tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball φ
+    (mul_pos (zpow_pos two_pos (j - 1)) φ'.rIn_pos)
+    ((isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ' j u).mono Set.subset_union_left)
   -- So `w` is the sum of its blocks `Pₖ w`, and those far from `j` vanish.
   refine tendsto_nhds_unique ((tendsto_sum_homogeneousLittlewoodPaleyBlock_iff φ w).2 hlow)
     (tendsto_const_nhds.congr' ?_)

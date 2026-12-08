@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
-import TauCeti.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
-import TauCeti.Analysis.SpecificLimits.ZPow
 
 /-!
 # Tempered distributions vanishing at low frequencies
@@ -117,18 +114,9 @@ vanishes on a ball of positive radius about the origin, then `u ∈ 𝓢'_h`: it
 vanish at low enough frequency. -/
 theorem mem_vanishingAtLowFrequencies_of_isVanishingOn_ball {u : 𝓢'(E, F)} {r : ℝ} (hr : 0 < r)
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 r)) :
-    u ∈ vanishingAtLowFrequencies F φ := by
-  rw [mem_vanishingAtLowFrequencies_iff]
-  refine tendsto_const_nhds.congr' ?_
-  have hsmall : ∀ᶠ a : ℤ in atBot, (2 : ℝ) ^ a * φ.rOut < r :=
-    ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const φ.rOut).eventually
-      (gt_mem_nhds (by rwa [zero_mul]))
-  filter_upwards [hsmall] with a ha
-  refine (fourierMultiplierCLM_eq_zero_of_isVanishingOn hu ?_).symm
-  refine (closure_minimal (fun ξ hξ ↦ ?_) Metric.isClosed_closedBall).trans
-    (Metric.closedBall_subset_ball ha)
-  by_contra h
-  exact hξ (φ.ofReal_apply_inv_smul_eq_zero (zpow_pos two_pos a) ξ h)
+    u ∈ vanishingAtLowFrequencies F φ :=
+  (mem_vanishingAtLowFrequencies_iff φ).2
+    (tendsto_fourierMultiplierCLM_two_zpow_atBot_of_isVanishingOn_ball φ hr hu)
 
 /-- **The blocks vanish at low frequencies.** For every tempered distribution `u`,
 `Pⱼ u ∈ 𝓢'_h`. -/
