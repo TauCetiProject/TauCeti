@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.IdentityComponent
 
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Base change of infinity types
@@ -41,11 +42,16 @@ parameters. Hence base change preserves algebraicity on the identity component.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.AlgebraicInfinityType.baseChange_baseChange`: base change of
+  algebraic infinity types is transitive in a tower.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.toContinuous_baseChange`,
   `TauCeti.GlobalNumberFields.FiniteOrderInfinityType.toContinuous_baseChange`: base change
   commutes with the passage to continuous parameters.
 * `TauCeti.GlobalNumberFields.ContinuousInfinityType.IsAlgebraicOnIdentityComponent.baseChange`:
   base change preserves algebraicity on the identity component.
+* `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCharacter_baseChange`: the
+  monomial of a base-changed algebraic infinity type is the monomial below composed with the
+  relative norm.
 
 ## References
 
@@ -168,6 +174,17 @@ theorem baseChange_apply (n : AlgebraicInfinityType K) (τ : L →+* ℂ) :
     baseChange L n τ = n (τ.comp (algebraMap K L)) :=
   (rfl)
 
+/-- **Base change is transitive**: base change along `K → L → M` in two steps is base change
+along the composite. In particular, a type of `M` pulled back from `K` is the pullback of the
+type of `L` pulled back from `K`. -/
+@[simp]
+theorem baseChange_baseChange {M : Type*} [Field M] [Algebra L M] [Algebra K M]
+    [IsScalarTower K L M] (n : AlgebraicInfinityType K) :
+    baseChange M (baseChange L n) = baseChange M n := by
+  funext τ
+  rw [baseChange_apply, baseChange_apply, baseChange_apply, RingHom.comp_assoc,
+    ← IsScalarTower.algebraMap_eq]
+
 /-- **Base change commutes with the passage to continuous parameters** for algebraic infinity
 types. -/
 theorem toContinuous_baseChange (n : AlgebraicInfinityType K) :
@@ -205,6 +222,24 @@ theorem toContinuous_baseChange (n : AlgebraicInfinityType K) :
           toContinuous_complexAngularFrequency, h₁, h₂]
       · rw [ContinuousInfinityType.baseChange_complexAngularFrequency_of_conjugate_comp_eq _ _ hv'
           h₂, toContinuous_complexAngularFrequency, h₁, h₂, neg_sub]
+
+/-- **The monomial of a norm pullback** is the monomial below composed with the relative norm:
+`∏_{τ : L → ℂ} τ(x) ^ n(τ|_K) = ∏_{σ : K → ℂ} σ(N_{L/K} x) ^ n(σ)`. -/
+@[simp]
+theorem embeddingCharacter_baseChange [NumberField K] [NumberField L]
+    (n : AlgebraicInfinityType K) :
+    (baseChange L n).embeddingCharacter =
+      n.embeddingCharacter.comp (Units.map (Algebra.norm K : L →* K)) := by
+  classical
+  ext x
+  -- Group the embeddings of `L` by their restrictions to `K`.
+  rw [MonoidHom.comp_apply, coe_embeddingCharacter_apply, coe_embeddingCharacter_apply,
+    ← Finset.prod_fiberwise Finset.univ fun τ : L →+* ℂ ↦ τ.comp (algebraMap K L)]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  rw [Units.coe_map, σ.apply_norm_eq_finprod_comp_algebraMap_eq,
+    finprod_cond_eq_prod_of_cond_iff _ fun _ ↦ Finset.mem_filter_univ _ |>.symm, ← Finset.prod_zpow]
+  refine Finset.prod_congr rfl fun τ hτ ↦ ?_
+  rw [baseChange_apply, (Finset.mem_filter.mp hτ).2]
 
 end AlgebraicInfinityType
 

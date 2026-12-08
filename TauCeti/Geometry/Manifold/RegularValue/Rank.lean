@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -187,7 +188,8 @@ has the same rank at `p` as `f` at `h p`. No differentiability of `f` is assumed
 theorem _root_.Diffeomorph.mfderivRank_comp_diffeomorph {n : ℕ∞ω} (h : P ≃ₘ^n⟮K, I⟯ M)
     (hn : n ≠ 0) (f : M → N) (p : P) :
     mfderivRank K J (f ∘ h) p = mfderivRank I J f (h p) := by
-  rw [mfderivRank_def, mfderivRank_def, h.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  rw [mfderivRank_def, mfderivRank_def, (h.isLocalDiffeomorph p).range_mfderiv_comp hn,
+    Function.comp_apply]
 
 end Comp
 

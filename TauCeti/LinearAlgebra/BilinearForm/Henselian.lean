@@ -47,6 +47,9 @@ has such a basis, so this reads the local isometry class off diagonal Jordan dat
 
 * `LinearMap.BilinForm.IsSymm.equivalent_iff_isSquare_det_mul_det`: unimodular forms are
   classified by rank and determinant square class.
+* `Matrix.IsSymm.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det`: the matrix form, symmetric
+  matrices with unit determinants are congruent exactly when their determinants agree modulo
+  squares.
 * `LinearMap.BilinForm.IsSymm.equivalent_of_sub_mem_maximalIdeal`: unimodular forms which agree
   modulo the maximal ideal up to a linear map are isometric.
 * `LinearMap.BilinForm.IsJordanSplitting.equivalent_restrict_of_equivalent`: isometric forms have
@@ -243,3 +246,43 @@ theorem iIsOrtho.equivalent_of_card_eq_of_isSquare_prod_mul_prod (h2 : IsUnit (2
 end OrthogonalBasis
 
 end LinearMap.BilinForm
+
+namespace Matrix
+
+variable {R n : Type*} [CommRing R] [HenselianLocalRing R] [Finite (IsLocalRing.ResidueField R)]
+  [Fintype n] [DecidableEq n]
+
+/-- **Congruence of unimodular symmetric matrices.** Over a Henselian local ring with finite
+residue field and two invertible, for instance a finite field of odd characteristic, two symmetric
+matrices of the same size with unit determinants are congruent, `B = gᵀ A g` for an invertible
+`g`, exactly when their determinants agree modulo squares. This is the matrix form of
+`LinearMap.BilinForm.IsSymm.equivalent_iff_isSquare_det_mul_det`. -/
+theorem IsSymm.exists_transpose_mul_mul_eq_iff_isSquare_det_mul_det {A B : Matrix n n R}
+    (hA : A.IsSymm) (hB : B.IsSymm) (h2 : IsUnit (2 : R)) (hAdet : IsUnit A.det)
+    (hBdet : IsUnit B.det) :
+    (∃ g : GL n R, (g : Matrix n n R)ᵀ * A * g = B) ↔ IsSquare (A.det * B.det) := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨(g : Matrix n n R).det * A.det, by
+    rw [← hg, det_mul, det_mul, det_transpose]; ring⟩, fun hsq ↦ ?_⟩
+  let b := (Pi.basisFun R n).reindex (Fintype.equivFin n)
+  have hdet (M : Matrix n n R) : (M.toBilin'.toMatrix b).det = M.det := by
+    rw [LinearMap.BilinForm.det_toMatrix_reindex, LinearMap.BilinForm.toMatrix_basisFun,
+      LinearMap.BilinForm.toMatrix'_toBilin']
+  obtain ⟨e⟩ := ((isSymm_toBilin'_iff_isSymm.mpr hB).equivalent_iff_isSquare_det_mul_det
+    (isSymm_toBilin'_iff_isSymm.mpr hA) h2 b b (by rwa [hdet]) (by rwa [hdet])).mpr
+    (by rw [hdet, hdet, mul_comm]; exact hsq)
+  -- The isometry `e` from `B` to `A` has matrix `g` with `gᵀ A g = B`.
+  set g := LinearMap.toMatrix' e.toLinearEquiv.toLinearMap
+  have hcomp : A.toBilin'.comp e.toLinearEquiv.toLinearMap e.toLinearEquiv.toLinearMap =
+      B.toBilin' :=
+    LinearMap.ext₂ fun x y ↦ e.map_app y x
+  have hg : gᵀ * A * g = B := by
+    have h := congrArg LinearMap.BilinForm.toMatrix' hcomp
+    rwa [LinearMap.BilinForm.toMatrix'_comp, LinearMap.BilinForm.toMatrix'_toBilin',
+      LinearMap.BilinForm.toMatrix'_toBilin'] at h
+  have hgunit : IsUnit g := by
+    rw [isUnit_iff_isUnit_det]
+    rw [← hg, det_mul, det_mul, det_transpose] at hBdet
+    exact isUnit_of_mul_isUnit_right hBdet
+  exact ⟨hgunit.unit, by rw [IsUnit.unit_spec, hg]⟩
+
+end Matrix

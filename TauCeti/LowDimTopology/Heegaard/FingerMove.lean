@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
-public import TauCeti.LowDimTopology.Heegaard.Swap
+public import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
@@ -41,8 +41,8 @@ this is the finger move at a corner, which is a finger path at every positive cr
 consecutive regions are the steps of winding an `α`-curve along a curve on the surface, as in the
 construction of admissible diagrams. This file constructs only the steps across a `β`-arc having
 the region of the finger to its right; across a `β`-arc having it to its left, the two new points
-would follow each other in the opposite order along the `β`-curve, and that move is not constructed
-here.
+follow each other in the opposite order along the `β`-curve, and that move is
+`TauCeti.HeegaardRegionSystem.leftFingerMove`, in `TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
 
 **The new diagram.** The finger crosses the `β`-arc in the new points `Sum.inr 0` and then
 `Sum.inr 1`, which follow `a` along its `α`-curve and `b` along its `β`-curve. The cut-off
@@ -72,6 +72,17 @@ The boundary of the transported domain is the old boundary, cut along the new ar
   the cut and the tip add `D(R') + D(S)` to the Euler characteristic term of the Euler measure, and
   the two new points take it away again in point measure. So the periodic Maslov indices at old
   generators are unchanged (`TauCeti.HeegaardRegionSystem.periodicMaslovIndices_fingerMove`).
+
+So the relative grading of two old generators, computed from a domain of the new diagram between
+them, which is a transported domain with the same multiplicities at the basepoints, is unchanged
+modulo the periodic Maslov indices (`TauCeti.HeegaardRegionSystem.coe_relativeGrading_fingerMove`),
+and is unchanged as a rational number when the periodic domains have Maslov index zero at the
+source (`TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`), by the transport lemma
+`TauCeti.HeegaardRegionSystem.coe_relativeGrading_eq_of_forall_isDomainBetween`. Only the
+normalization of the domains from a generator to itself in the old diagram is assumed. These two
+results follow
+`TauCeti.HeegaardRegionSystem.coe_relativeGrading_stabilize` and
+`TauCeti.HeegaardRegionSystem.relativeGrading_stabilize` for stabilization.
 
 Every periodic domain of the new diagram restricts to one of the old diagram, with the same
 coefficients on the old regions, so weak admissibility, and weak and strong admissibility at an
@@ -107,13 +118,17 @@ be negative while its old coefficients are not.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMove`,
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissibleAt.fingerMove` and
   `TauCeti.HeegaardRegionSystem.StronglyAdmissible.fingerMove`: admissibility is preserved.
+* `TauCeti.HeegaardRegionSystem.coe_relativeGrading_fingerMove` and
+  `TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`: the relative grading of old
+  generators is unchanged.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (domains and periodic domains),
-  §4.2 (admissibility) and §5 (winding a curve to make a diagram admissible).
+  §4.2 (admissibility), §5 (winding a curve to make a diagram admissible) and §7.3 (isotopy
+  invariance).
 * R. Lipshitz, *A cylindrical reformulation of Heegaard Floer homology*, Geom. Topol. **10**
   (2006), [arXiv:math/0502404](https://arxiv.org/abs/math/0502404), §4 (the Maslov index
   `μ(D) = e(D) + n_x(D) + n_y(D)`).
@@ -764,6 +779,15 @@ theorem fingerMoveDomain_inr_one (D : Region → ℤ) :
       D (H.betaLeft P.betaStart) + D (H.alphaRight P.alphaStart) - D (H.alphaLeft P.alphaStart) :=
   (rfl)
 
+/-- The tip of the finger carries the multiplicity of the region beyond the `β`-arc, lowered by the
+coefficient of the `α`-arc of the finger in the boundary: crossing into the tip from beyond the
+`β`-arc is crossing the `α`-arc from its left to its right. -/
+theorem fingerMoveDomain_inr_one_eq_sub_alphaBoundary (D : Region → ℤ) :
+    H.fingerMoveDomain P D (Sum.inr 1) =
+      D (H.betaLeft P.betaStart) - H.alphaBoundary D P.alphaStart := by
+  rw [fingerMoveDomain_inr_one, alphaBoundary_apply]
+  ring
+
 /-- Restricting a transported domain to the old regions recovers it. -/
 @[simp]
 theorem fingerMoveDomain_comp_inl (D : Region → ℤ) : H.fingerMoveDomain P D ∘ Sum.inl = D :=
@@ -839,7 +863,7 @@ theorem betaBoundary_fingerMove_fingerMoveDomain (D : Region → ℤ) :
 /-- A domain of the new diagram whose boundary has no corner at the two new points, as read along
 the `α`-curve at the second one and along the `β`-curve at the first one, is the transport of its
 restriction to the old regions. -/
-private theorem eq_fingerMoveDomain_of_arcBoundary {D : Region ⊕ Fin 2 → ℤ}
+theorem eq_fingerMoveDomain_of_arcBoundary {D : Region ⊕ Fin 2 → ℤ}
     (hα : (H.fingerMove hP).alphaArcBoundary ((H.fingerMove hP).alphaBoundary D) (Sum.inr 1) = 0)
     (hβ : (H.fingerMove hP).betaArcBoundary ((H.fingerMove hP).betaBoundary D) (Sum.inr 0) = 0) :
     D = H.fingerMoveDomain P (D ∘ Sum.inl) := by
@@ -1109,6 +1133,45 @@ theorem StronglyAdmissible.fingerMove (h : H.StronglyAdmissible χ x) :
   exact ⟨Sum.inl r, hr⟩
 
 end MaslovIndex
+
+section RelativeGrading
+
+variable [DecidableEq Point] [DecidableEq Region] [Fintype Point] [Fintype Region]
+  [Fintype Basepoint] {P : FingerPath Point} (hP : H.IsFingerPath P) {χ : Region → ℤ} {e : ℤ}
+
+/-- Under the normalization of
+`TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_eq` in the old diagram, a finger
+move does not change the relative grading of two old generators, modulo the periodic Maslov
+indices at the source. -/
+theorem coe_relativeGrading_fingerMove
+    (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
+      H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x)
+    (x y : H.Generator) :
+    ((H.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e) (H.fingerMoveGenerator hP x)
+        (H.fingerMoveGenerator hP y) : ℚ ⧸ H.periodicMaslovIndices χ x) =
+      H.relativeGrading χ x y :=
+  -- Every domain of the new diagram between old generators is a transport.
+  coe_relativeGrading_eq_of_forall_isDomainBetween hself
+    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩) fun D' hD' => by
+      obtain ⟨hD'eq, hD'old⟩ := H.isDomainBetween_fingerMove_iff.mp hD'
+      refine ⟨_, hD'old, ?_⟩
+      rw [hD'eq, H.maslovIndex_fingerMove_fingerMoveDomain hP]
+      simp
+
+/-- Under the normalization of
+`TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_eq` in the old diagram, a finger
+move does not change the relative grading of two old generators. -/
+theorem relativeGrading_fingerMove
+    (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
+      H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x)
+    {x : H.Generator} (hper : ∀ Q ∈ H.periodicDomains, H.maslovIndex χ x x Q = 0)
+    (y : H.Generator) :
+    (H.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e) (H.fingerMoveGenerator hP x)
+      (H.fingerMoveGenerator hP y) = H.relativeGrading χ x y :=
+  coe_injective_of_forall_maslovIndex_eq_zero hper
+    (H.coe_relativeGrading_fingerMove hP (e := e) hself x y)
+
+end RelativeGrading
 
 end HeegaardRegionSystem
 

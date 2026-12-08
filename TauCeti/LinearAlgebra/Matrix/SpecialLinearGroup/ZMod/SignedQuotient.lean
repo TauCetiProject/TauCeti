@@ -77,7 +77,6 @@ theorem two_mul_card_fin_two_zmod {N : ℕ} (hN : 3 ≤ N) :
 /-- At level `2`, `-I = I` modulo `2`, so the signed quotient `Q_2 = SL₂(ℤ/2ℤ) ⧸ {±I}` has order
 `6 = |SL₂(𝔽₂)|`. -/
 theorem card_fin_two_zmod_two : Nat.card (SignedQuotient (Fin 2) (ZMod 2)) = 6 := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rw [card_fin_two_zmod_of_dvd_two dvd_rfl, TauCeti.natCard_SL_fin_two_zmod]; norm_num
 
 end TauCeti.Matrix.SignedQuotient

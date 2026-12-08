@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -459,6 +460,29 @@ theorem hasMFDerivAt_riemannianExp_zero [T2Space M] (p : M) :
   rw [← mfderiv_riemannianExp_zero]
   exact ((contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt
     (by simp)).hasMFDerivAt
+
+/-- The derivative of a function in exponential coordinates at the origin is its
+manifold derivative at the base point. -/
+theorem hasFDerivAt_comp_riemannianExp_zero [T2Space M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
+    HasFDerivAt (f ∘ riemannianExp I M x) (mvfderiv I f x) (0 : TangentSpace I x) := by
+  have hf' : MDifferentiableAt I 𝓘(ℝ, F) f (riemannianExp I M x 0) := by
+    rwa [riemannianExp_zero]
+  have hexp := hasMFDerivAt_riemannianExp_zero (I := I) x
+  have h := (hf'.hasMFDerivAt.comp (0 : TangentSpace I x) hexp).hasFDerivAt
+  have hderiv : fderiv ℝ (f ∘ riemannianExp I M x) (0 : TangentSpace I x) =
+      mvfderiv I f x := by
+    ext v
+    -- The model tangent space at the origin of TₓM is definitionally TₓM.
+    let w : TangentSpace 𝓘(ℝ, TangentSpace I x) (0 : TangentSpace I x) := v
+    have hv := mvfderiv_comp_apply_of_eq (0 : TangentSpace I x) hf hexp.mdifferentiableAt
+      (riemannianExp_zero x) w
+    rw [mfderiv_riemannianExp_apply_zero, mvfderiv_eq_fderiv,
+      ContinuousLinearMap.comp_apply] at hv
+    exact hv
+  rw [← hderiv]
+  exact h.differentiableAt.hasFDerivAt
 
 /-- In extended coordinates, the exponential map has the canonical identification
 `T_p M →L[ℝ] E` as its strict derivative at the origin. -/

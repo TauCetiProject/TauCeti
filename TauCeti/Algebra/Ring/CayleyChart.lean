@@ -144,6 +144,11 @@ lemma cayleyCoord_eq_iff (hJ : IsUnit (j + J)) :
   obtain ⟨u, hu⟩ := hJ
   rw [cayleyCoord_def, ← hu, Ring.inverse_unit, Units.mul_inv_eq_iff_eq_mul]
 
+/-- The Cayley coordinate of `J` relative to `j` vanishes exactly when `J = j`, for `j + J`
+invertible. -/
+lemma cayleyCoord_eq_zero_iff (hJ : IsUnit (j + J)) : cayleyCoord j J = 0 ↔ J = j := by
+  rw [cayleyCoord_eq_iff hJ, zero_mul, sub_eq_zero, eq_comm]
+
 /-- The parametrization conjugates `j` by `1 + η`: `(1 + η) * cayleyParam j η = j * (1 + η)`. -/
 lemma one_add_mul_cayleyParam (hη : IsUnit (1 + η)) :
     (1 + η) * cayleyParam j η = j * (1 + η) :=

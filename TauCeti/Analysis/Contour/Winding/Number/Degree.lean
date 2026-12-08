@@ -15,7 +15,6 @@ import TauCeti.Analysis.Contour.Winding.SegmentSum
 import TauCeti.Analysis.Contour.Winding.Number.Periodic
 import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.Topology.Circle.Normalize
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 
@@ -115,7 +114,7 @@ theorem integral_realWindingIntegrand_eq_two_pi_mul_degree {γ : ℝ → ℂ} {w
   have hc : ContinuousOn γ (Icc 0 1) := by
     simpa only [uIcc_of_le zero_le_one] using hγ.continuousOn
   have hn : ∀ t ∈ uIcc (0 : ℝ) 1, γ t ≠ w := by simpa only [uIcc_of_le zero_le_one] using havoid
-  have hreal := hγ.absolutelyContinuousOnInterval.windingNumber_eq_real_integral hclosed
+  have hreal := hγ.absolutelyContinuousOnInterval.windingNumber_eq_real_integral (by rw [hclosed])
     fun ⟨t, ht, h⟩ ↦ hn t ht h
   let Γ : Path (γ 0) (γ 0) :=
     { toFun t := γ t
@@ -154,10 +153,8 @@ theorem windingNumber_comp_circleMap_eq_degree_toBasedLoop {f : ℂ → ℂ} {c 
   have hshift := windingNumber_add_mul_eq_of_periodic hf hper hne 1 (-Real.pi) 0
   simp only [Int.cast_one, one_mul, zero_add] at hshift
   rw [show -Real.pi + 2 * Real.pi = Real.pi by ring] at hshift
-  have hdiff : Differentiable ℝ γ := hf.differentiable one_ne_zero
   have hrescale := windingNumber_comp_mul_add (γ := γ) (z₀ := 0) (a := 0) (b := 1)
-    (r := 2 * Real.pi) (s := 0) (fun t _ ↦ hdiff t)
-    hf.continuous_deriv_one.continuousOn (fun t _ ↦ hne t)
+    (r := 2 * Real.pi) (s := 0)
   simp only [mul_zero, add_zero, mul_one] at hrescale
   rw [hshift, ← hrescale]
   -- The rescaled curve is a closed path whose direction loop is `u.toBasedLoop`.

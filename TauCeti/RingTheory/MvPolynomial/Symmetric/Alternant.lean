@@ -67,6 +67,9 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
+  bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
+  alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -114,6 +117,15 @@ theorem alternant_def (α : σ → ℕ) :
 theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
     eval x (alternant σ R α) = (Matrix.of fun i j => x i ^ α j).det := by
   rw [alternant_def, RingHom.map_det]
+  congr 1
+  ext i j
+  simp
+
+/-- Changing coefficients commutes with forming an alternant. -/
+@[simp]
+theorem map_alternant (α : σ → ℕ) {S : Type*} [CommRing S] (f : R →+* S) :
+    map f (alternant σ R α) = alternant σ S α := by
+  rw [alternant_def, RingHom.map_det, alternant_def]
   congr 1
   ext i j
   simp
@@ -238,6 +250,84 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
+the alternant of `α ∘ e.symm`. -/
+@[simp]
+theorem rename_equiv_alternant {τ : Type*} [Fintype τ] [DecidableEq τ] (e : τ ≃ σ)
+    (α : τ → ℕ) : rename e (alternant τ R α) = alternant σ R (α ∘ e.symm) := by
+  rw [alternant_def, alternant_def, AlgHom.map_det, ← Matrix.det_reindex_self e]
+  congr 1
+  ext i j
+  simp
+
+/-- **The Vandermonde alternant for an arbitrary order.** Let `l` be an injective map of the
+alphabet into a linear order, and `δ a` the number of letters `b` with `l b < l a`. Then the
+alternant `a_δ` is the product of `X a - X b` over the pairs with `l b < l a`. -/
+theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
+    (hl : Function.Injective l) :
+    alternant σ R (fun a => #{b | l b < l a}) =
+      ∏ a, ∏ b ∈ ({b | l b < l a} : Finset σ), (X a - X b) := by
+  let _ : LinearOrder σ := LinearOrder.lift' l hl
+  -- In the order pulled back along `l`, `x < y` means `l x < l y` by definition of
+  -- `LinearOrder.lift'`.
+  have hlt (x y : σ) : x < y ↔ l x < l y := Iff.rfl
+  let g : Fin (Fintype.card σ) ≃o σ := Fintype.orderIsoFinOfCardEq σ rfl
+  -- The letters below `a` are the images under `g` of the numbers below `g.symm a`.
+  have hfilter (a : σ) :
+      ({b | l b < l a} : Finset σ) = (Finset.Iio (g.symm a)).map g.toEquiv.toEmbedding := by
+    ext b
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_Iio]
+    constructor
+    · intro hb
+      exact ⟨g.symm b, g.symm.lt_iff_lt.2 ((hlt b a).2 hb), by simp⟩
+    · rintro ⟨i, hi, rfl⟩
+      have := g.lt_iff_lt.2 hi
+      rw [OrderIso.apply_symm_apply] at this
+      exact (hlt _ _).1 this
+  have hδ : (fun a => #{b | l b < l a}) = (fun i : Fin (Fintype.card σ) => (i : ℕ)) ∘
+      g.toEquiv.symm := by
+    funext a
+    -- The count is `#(Iio (g.symm a)) = g.symm a` in `Fin (card σ)`.
+    simp [hfilter]
+  rw [hδ, ← rename_equiv_alternant, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X]
+  rw [Finset.prod_comm' (t' := univ) (s' := fun j => Finset.Iio j) (by simp [and_comm]),
+    ← g.toEquiv.prod_comp]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rw [hfilter, Finset.prod_map]
+  simp
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
+  rw [← alternant_comp_perm]
+  apply congrArg (alternant (Fin n) R)
+  funext i
+  simp only [Function.comp_apply, Fin.revPerm_apply]
+
+/-- The descending-staircase alternant is the Vandermonde product with differences
+`X i - X j` for `i < j`. -/
+theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
+  have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      rename Fin.revPerm (alternant (Fin n) R (fun i => i.val)) := by
+    rw [alternant_rev_fin_val_eq_sign_smul, rename_alternant]
+  rw [he, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X, Fin.revPerm_apply]
+  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp),
+    ← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
+  refine prod_bij (fun x _ => (x.2.rev, x.1.rev)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simpa using (mem_filter.mp hx).2
+  · intro x _ y _ hxy
+    simpa [Prod.ext_iff, and_comm] using hxy
+  · intro x hx
+    exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
+  · intro x _
+    rfl
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

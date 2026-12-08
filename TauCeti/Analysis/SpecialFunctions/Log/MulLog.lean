@@ -29,6 +29,8 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `u * log u - a * log a ≥ (u - a) * (log a + 1)`.
 * `Real.sub_le_mul_log_sub_mul_log`: for `0 ≤ a, b` with `a = 0` whenever `b = 0`,
   `a - b ≤ a * log a - a * log b`, the scalar form of Klein's inequality.
+* `Real.mul_log_le_mul_log_add`, `Real.mul_log_add_le_mul_log_add`: for `x, s ≥ 0`,
+  `x * log x ≤ x * log (x + s) ≤ x * log x + s`.
 * `Real.mul_negMulLog_div`, `Real.mul_log_div_nonneg`: `q * negMulLog (p / q) = p * log (q / p)`,
   and `0 ≤ p * log (q / p)` for `0 ≤ p ≤ q`, the terms of a conditional entropy.
 * `Real.mul_sum_negMulLog_div`: for `rⱼ ≥ 0` summing to `p`,
@@ -46,6 +48,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m * (log p - log q) ^ 2 ≤ (p - q) * (log p - log q)`, the strong monotonicity of the
   exponential on `[log m, ∞)`.
 * `Real.abs_mul_log_le_one_add_sq`: `|x * log x| ≤ 1 + x ^ 2` for every real `x`.
+* `Real.abs_mul_log_max_le`: for `0 ≤ x` and `ε ≤ 1`, `|x * log (max x ε)| ≤ |x * log x|`.
 * `Real.abs_add_mul_log_add_add_sub_mul_log_sub_sub_two_mul_mul_log_le`: Zygmund's condition
   `|(x + h) log (x + h) + (x - h) log (x - h) - 2 x log x| ≤ 30 |h|`.
 * `Real.ofReal_negMulLog`: for `0 ≤ x`, `ofReal (negMulLog x) = ofReal x * ofReal (-log x)`, the
@@ -148,6 +151,19 @@ theorem sub_le_mul_log_sub_mul_log {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (ha
   rcases hb.eq_or_lt with rfl | hb
   · simp [hab rfl]
   nlinarith [mul_log_sub_mul_log_ge hb ha]
+
+/-- Adding a nonnegative amount to the argument of the logarithm increases `x * log x`
+when `x` is nonnegative. -/
+theorem mul_log_le_mul_log_add {x s : ℝ} (hx : 0 ≤ x) (hs : 0 ≤ s) :
+    x * log x ≤ x * log (x + s) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  exact mul_le_mul_of_nonneg_left (log_le_log hx (le_add_of_nonneg_right hs)) hx.le
+
+/-- Adding `s ≥ 0` inside the logarithm increases `x * log x` by at most `s` for `x ≥ 0`. -/
+theorem mul_log_add_le_mul_log_add {x s : ℝ} (hx : 0 ≤ x) (hs : 0 ≤ s) :
+    x * log (x + s) ≤ x * log x + s := by
+  linarith [sub_le_mul_log_sub_mul_log hx (add_nonneg hx hs) (fun h ↦ by linarith)]
 
 /-- `q * negMulLog (p / q) = p * log (q / p)`: the `negMulLog` of a ratio, rescaled, as a term of
 the conditional entropy. Both sides vanish when `q = 0`. -/
@@ -299,6 +315,18 @@ theorem abs_mul_log_le_one_add_sq (x : ℝ) : |x * log x| ≤ 1 + x ^ 2 := by
     rw [abs_of_nonneg hlog, ← sq_abs x, sq]
     nlinarith [abs_nonneg x]
 
+/-- For `0 ≤ x` and `ε ≤ 1`, raising `x` to at least `ε` inside the logarithm does not increase
+`|x log x|`: below `ε`, `|log ε| ≤ |log x|`. -/
+theorem abs_mul_log_max_le {x ε : ℝ} (hx : 0 ≤ x) (hε : ε ≤ 1) :
+    |x * log (max x ε)| ≤ |x * log x| := by
+  rcases le_total ε x with hεx | hxε
+  · rw [max_eq_left hεx]
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  rw [max_eq_right hxε, abs_mul, abs_mul, abs_of_nonpos (log_nonpos (hx.le.trans hxε) hε),
+    abs_of_nonpos (log_nonpos hx.le (hxε.trans hε))]
+  exact mul_le_mul_of_nonneg_left (neg_le_neg (log_le_log hx hxε)) (abs_nonneg x)
+
 /-- For `t ≥ 2` the second difference of `x ↦ x * log x` with step `1` is at most `2` in absolute
 value. -/
 private theorem abs_add_one_mul_log_add_add_sub_one_mul_log_sub_sub_two_mul_mul_log_le_two
@@ -409,13 +437,8 @@ theorem ofReal_negMulLog {x : ℝ} (hx : 0 ≤ x) :
 /-- `negMulLog` is subadditive on `[0, ∞)`: `negMulLog (x + y) ≤ negMulLog x + negMulLog y`. -/
 theorem negMulLog_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     negMulLog (x + y) ≤ negMulLog x + negMulLog y := by
-  have key : ∀ {x y : ℝ}, 0 ≤ x → 0 ≤ y → -(x * log (x + y)) ≤ -(x * log x) := by
-    intro x y hx hy
-    rcases hx.eq_or_lt with rfl | hx'
-    · simp
-    · exact neg_le_neg (mul_le_mul_of_nonneg_left (log_le_log hx' (by linarith)) hx)
-  have h1 := key hx hy
-  have h2 := key hy hx
+  have h1 := mul_log_le_mul_log_add hx hy
+  have h2 := mul_log_le_mul_log_add hy hx
   rw [add_comm y x] at h2
   have e : negMulLog (x + y) = -(x * log (x + y)) + -(y * log (x + y)) := by
     rw [negMulLog]

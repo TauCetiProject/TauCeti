@@ -49,6 +49,8 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`.
+  Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
+  (`Euclidean.isFiniteMeasureOnCompacts_comap_weight`).
 * `Euclidean.ae_mem_support_weight`: `V` is carried by `π ⁻¹' spt ‖V‖`.
 * `Euclidean.weight_restrictOpens`, `Euclidean.support_weight_restrictOpens_inter`: the weight
   and the support of a restriction to an open subset.
@@ -200,6 +202,14 @@ theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnC
   refine IsCompact.measure_lt_top (IsCompact.prod ?_ isCompact_univ)
   rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
     inter_eq_left.mpr hKW]
+
+/-- The weight of a varifold, read on `W` as the measure `(Euclidean.weight V).comap (↑)`, is
+finite on the compact subsets of `W`. -/
+instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] :
+    IsFiniteMeasureOnCompacts ((weight V).comap ((↑) : W → E)) :=
+  ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
+    (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
 
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
 public import TauCeti.LowDimTopology.Bordered.TypeDD
 import TauCeti.Algebra.BigOperators.Group.List
@@ -460,6 +461,19 @@ theorem rTensor_coeff_tmul_apply (n : ℕ) (a : Fin n → A) (c : Fin n → C) (
     (P.rTensor ιC hC hι hιι hsum).coeff n (fun i => a i ⊗ₜ[R] c i) p q =
       P.coeff n a p.1 q.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn c).prod * ιC q.2) := by
   rw [rTensor_coeff, rTensorFamily_tmul, blockTensor_apply]
+
+/-- The block matrix of `P ⊗ [I_C]` on pure tensors `aᵢ ⊗ cᵢ`: its entry from `y ⊗ u` to `y' ⊗ u'`
+between the cut points `x ≤ x'` is the entry of the block matrix of `P`, tensored with
+`ιC u * c_{x+1} ⋯ c_{x'} * ιC u'`. -/
+theorem blockMatrix_rTensor_tmul_apply {n : ℕ} (a : Fin n → A) (c : Fin n → C)
+    (x x' : Fin (n + 1)) (p p' : Y × U) :
+    (P.rTensor ιC hC hι hιι hsum).blockMatrix (fun i => a i ⊗ₜ[R] c i) x x' p p' =
+      P.blockMatrix a x x' p.1 p'.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn fun l : Fin ((x' : ℕ) - x) =>
+        c ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩).prod * ιC p'.2) := by
+  by_cases h : (x : ℕ) ≤ x'
+  · rw [blockMatrix_apply_of_le _ _ h, blockMatrix_apply_of_le _ _ h, rTensor_coeff_tmul_apply]
+  · rw [blockMatrix_apply_of_lt _ _ (not_le.mp h), blockMatrix_apply_of_lt _ _ (not_le.mp h),
+      Matrix.zero_apply, Matrix.zero_apply, TensorProduct.zero_tmul]
 
 /-- **The operation `δ¹₁` of `P ⊗ [I_C]`**: from `y ⊗ u` to `y' ⊗ u'` it is
 `δ¹₁(y) y' ⊗ ιC u * ιC u'`. -/

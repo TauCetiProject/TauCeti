@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Toric.Delzant.Simplex
 public import TauCeti.Topology.Algebra.Projectivization
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Isotropy
 
 /-!
 # The Delzant quotient of the standard simplex is complex projective space
@@ -29,7 +30,9 @@ symplectic toric manifold.
 * **The kernel torus is the diagonal circle.** An angle `θ ∈ (ℝ / 2πℤ)^(Option κ)` lies in the
   kernel of `(ℝ / 2πℤ)^(Option κ) → ℝ^κ / 2πℤ^κ` exactly when all its coordinates agree
   (`TauCeti.Toric.mem_ker_facetTorusHom_simplex_iff`), so it acts on `ℂ^(Option κ)` by a scalar
-  `e^(-iφ)`.
+  `e^(-iφ)`. Both are the case of unit weights of the weighted sphere and weighted circle
+  (`TauCeti.Toric.mem_delzantLevel_weightedSimplex_iff`,
+  `TauCeti.Toric.mem_ker_facetTorusHom_weightedSimplex_iff`).
 * **The quotient is `ℂPⁿ`.** Hence `z ↦ [z]` descends to a continuous bijection from the Delzant
   quotient to `ℙ ℂ (Option κ → ℂ)`: two points of the sphere span the same complex line exactly
   when they differ by a unit scalar, and every line meets the sphere. As the Delzant quotient is
@@ -87,38 +90,10 @@ theorem mem_delzantLevel_simplex_iff
     {x : EuclideanSpace ℝ (Option κ) × EuclideanSpace ℝ (Option κ)} :
     x ∈ delzantLevel ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) ↔
       ‖x.1‖ ^ 2 + ‖x.2‖ ^ 2 = 2 * a := by
-  rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, ← Finset.sum_add_distrib]
-  constructor
-  · -- The constant vector `1` spans the relation `-1 + ∑ k, e k = 0` between the real normals.
-    intro h
-    have h1 : (1 : Option κ → ℝ) ∈
-        LinearMap.ker (Fintype.linearCombination ℝ
-          fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) := by
-      rw [LinearMap.mem_ker, linearCombination_simplexNormal]
-      exact funext fun _ ↦ sub_self 1
-    have := mem_delzantLevel.1 h 1 h1
-    simp only [delzantMomentMap_apply, Pi.one_apply, one_mul, Fintype.sum_option,
-      simplexSupport_none, simplexSupport_some, add_zero] at this
-    rw [Fintype.sum_option]
-    rw [← Finset.sum_div] at this
-    linarith
-  · -- The moment value is `y = ∑ k, (|z_k|² / 2) e k*`.
-    intro h
-    refine mem_delzantLevel_of_forall_eq (y := ∑ k, ((x.1 (some k) ^ 2 + x.2 (some k) ^ 2) / 2) •
-      ContinuousLinearMap.proj k) fun o ↦ ?_
-    rw [Fintype.sum_option] at h
-    cases o with
-    | none =>
-      have h1 : (Int.castAddHom ℝ).compLeft κ (1 : κ → ℤ) = 1 := by
-        ext
-        simp
-      simp only [simplexSupport_none, simplexNormal_none, map_neg, h1]
-      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
-        ContinuousLinearMap.proj_apply, Pi.one_apply, smul_eq_mul, mul_one]
-      rw [← Finset.sum_div]
-      linarith
-    | some k =>
-      simp [Pi.single_apply]
+  rw [← weightedSimplexNormal_one, mem_delzantLevel_weightedSimplex_iff,
+    EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, ← Finset.sum_add_distrib,
+    Fintype.sum_option]
+  simp only [Pi.one_apply, Nat.cast_one, one_mul]
 
 /-- **The kernel torus of the standard simplex is the diagonal circle.** An angle
 `θ ∈ (ℝ / 2πℤ)^(Option κ)` lies in the kernel of `facetTorusHom` for the standard simplex exactly
@@ -126,27 +101,8 @@ when all its coordinates agree. -/
 theorem mem_ker_facetTorusHom_simplex_iff {θ : Option κ → AddCircle (2 * π)} :
     θ ∈ (facetTorusHom ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (2 * π)).ker ↔
       ∀ o, θ o = θ none := by
-  choose t ht using fun o ↦ QuotientAddGroup.mk_surjective (θ o)
-  obtain rfl : (fun o ↦ (t o : AddCircle (2 * π))) = θ := funext ht
-  rw [AddMonoidHom.mem_ker, facetTorusHom_coe, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range]
-  -- The class of `t` is in the kernel when `t_(some k) - t_none ∈ 2πℤ` for every `k`.
-  rw [linearCombination_simplexNormal]
-  have hcoe (k : κ) : ((t (some k) : AddCircle (2 * π)) = t none) ↔
-      ∃ n : ℤ, (2 * π) * n = t (some k) - t none := by
-    rw [← sub_eq_zero, ← QuotientAddGroup.mk_sub, AddCircle.coe_eq_zero_iff]
-    exact exists_congr fun n ↦ by rw [zsmul_eq_mul, mul_comm]
-  constructor
-  · rintro ⟨n, hn⟩ o
-    cases o with
-    | none => rfl
-    | some k =>
-      refine (hcoe k).2 ⟨n k, ?_⟩
-      have := congrFun hn k
-      simpa using this
-  · intro h
-    choose n hn using fun k ↦ (hcoe k).1 (h (some k))
-    refine ⟨n, funext fun k ↦ ?_⟩
-    simpa using hn k
+  rw [← weightedSimplexNormal_one, mem_ker_facetTorusHom_weightedSimplex_iff]
+  simp [Option.forall]
 
 /-! ### Complex coordinates -/
 

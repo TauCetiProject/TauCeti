@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.Bilinear
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Twist
+import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -128,11 +129,8 @@ theorem commute_baseChange_periodLinearExt (ρ : Representation F G V)
     Commute (g.toLinearMap.baseChange B)
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
   rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
-  refine ρ.comp_periodLinearExt_eq hbij hbij
-    (fun x ↦ periodInvariants.coe_map g x ▸ (periodInvariants.map B E g x).property) fun x ↦ ?_
-  simp only [periodInvariantsEnd_apply_coe]
-  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor,
-    ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, hcomm.eq]
+  exact ρ.baseChange_comp_periodLinearExt g hbij hbij φ f f
+    (fun v ↦ LinearMap.congr_fun hcomm.eq v) hφE hmem hmem
 
 end Representation
 
@@ -170,14 +168,6 @@ theorem liftBaseChange_comp_periodLinearExt {V₁ V₂ V₃ : Type*}
     periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe]
   rw [← periodInvariants.coe_bilinearMap Φ hΦ x₁ x₂, periodLinearExt_apply_coe,
     periodInvariantsEnd_apply_coe, periodInvariants.coe_bilinearMap]
-  induction (x₁ : B ⊗[F] V₁) using TensorProduct.inductionOn with
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul b₁ v₁ =>
-    induction (x₂ : B ⊗[F] V₂) using TensorProduct.inductionOn with
-    | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b₂ v₂ =>
-      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.liftBaseChange_tmul,
-        LinearMap.comp_apply, LinearMap.baseChangeHom_apply, LinearMap.smul_apply,
-        LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, map_mul, hf]
+  exact Φ.liftBaseChange_tensorMap φ f₁ f₂ f₃ hf x₁ x₂
 
 end LinearMap

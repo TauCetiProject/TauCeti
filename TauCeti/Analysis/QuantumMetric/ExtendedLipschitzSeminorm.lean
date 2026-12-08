@@ -37,6 +37,8 @@ non-Lipschitz functions in `C(X, ℝ)`.
 * `TauCeti.ExtendedLipschitzSeminorm.comap`: pullback along a linear map, and
   `TauCeti.ExtendedLipschitzSeminorm.comapEquiv`, transport along a continuous linear
   equivalence.
+* `TauCeti.ExtendedLipschitzSeminorm.restrict`: pullback along a submodule inclusion, when the
+  finite domain intersects the submodule densely, and the submodule contains `e`.
 
 ## Main statements
 
@@ -45,6 +47,8 @@ non-Lipschitz functions in `C(X, ℝ)`.
   `e`.
 * `TauCeti.ExtendedLipschitzSeminorm.convex_setOf_le` and `balanced_setOf_le`: its sublevel sets
   are convex and balanced.
+* `TauCeti.ExtendedLipschitzSeminorm.preimage_image_mk_setOf_le`: every sublevel set is
+  saturated for the quotient by the scalar line.
 
 ## References
 
@@ -133,6 +137,18 @@ theorem map_sub_smul_self (a : E) (r : ℝ) : L (a - r • e) = L a := by
   rw [sub_eq_add_neg, ← neg_smul, L.map_add_smul_self]
 
 /-! ### Sublevel sets -/
+
+/-- Every sublevel set of `L` is saturated for the quotient by the scalar line `ℝ ∙ e`. -/
+@[simp]
+theorem preimage_image_mk_setOf_le (r : ℝ≥0∞) :
+    Submodule.Quotient.mk (p := ℝ ∙ e) ⁻¹'
+      (Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ r}) = {a | L a ≤ r} := by
+  refine Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)
+  rintro a ⟨b, hb, hab⟩
+  have hz : L (b - a) = 0 := L.eq_zero_iff.mpr ((Submodule.Quotient.eq _).mp hab)
+  have heq : L b = L a := by
+    simpa only [add_sub_cancel] using L.map_add_of_eq_zero (a := a) hz
+  exact Set.mem_ofPred.mpr (heq ▸ Set.mem_ofPred.mp hb)
 
 /-- The sublevel sets of an extended Lipschitz seminorm are convex. -/
 theorem convex_setOf_le (c : ℝ≥0∞) : Convex ℝ {a | L a ≤ c} := by
@@ -409,6 +425,28 @@ def comapEquiv (T : F ≃L[ℝ] E) (hT : T f = e) : ExtendedLipschitzSeminorm f 
 theorem comapEquiv_apply (T : F ≃L[ℝ] E) (hT : T f = e) (a : F) :
     L.comapEquiv T hT a = L (T a) :=
   (rfl)
+
+/-- Restriction of `L` to a submodule `S` containing `e`, provided the intersection of its finite
+domain with `S` is dense in `S`. Density of `L.domain` in the ambient space does not suffice. -/
+def restrict {S : Submodule ℝ E} (he : e ∈ S)
+    (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) :
+    ExtendedLipschitzSeminorm (⟨e, he⟩ : S) :=
+  L.comap S.subtype rfl ((Submodule.ker_subtype S).trans_le bot_le) hdense
+
+/-- The restriction of `L` to `S` takes the same value as `L` on each element of `S`. -/
+@[simp]
+theorem restrict_apply {S : Submodule ℝ E} (he : e ∈ S)
+    (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) (a : S) :
+    L.restrict he hdense a = L (a : E) := by
+  apply comap_apply
+
+/-- The finite domain of the restriction of `L` to `S` is the preimage of `L.domain` under the
+submodule inclusion `S.subtype`. -/
+@[simp]
+theorem domain_restrict {S : Submodule ℝ E} (he : e ∈ S)
+    (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) :
+    (L.restrict he hdense).domain = L.domain.comap S.subtype := by
+  apply domain_comap
 
 end ExtendedLipschitzSeminorm
 

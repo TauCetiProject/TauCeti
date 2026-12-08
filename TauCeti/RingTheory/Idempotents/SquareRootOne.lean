@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Action.Basic
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.Algebra.Star.SelfAdjoint
@@ -27,8 +28,8 @@ and its companion `TauCeti.halfOneAdd R (-ω) = ½ (1 - ω)` always add up to `1
 (`TauCeti.isIdempotentElem_halfOneAdd`): a square root of one always cuts out a **complementary
 orthogonal pair** of idempotents. The right ideals `e₊ A` and `e₋ A` are two-sided, and the
 resulting decomposition is one of rings, only when the idempotents are central, which is more than
-this file assumes. If `ω` commutes with a given element then so do both idempotents
-(`TauCeti.commute_halfOneAdd`), and elements written in the form `e₊ a + e₋ b` then multiply
+this file assumes. An element commutes with `ω` exactly when it commutes with both idempotents
+(`TauCeti.commute_halfOneAdd_iff`), and elements written in the form `e₊ a + e₋ b` then multiply
 componentwise (`TauCeti.halfOneAdd_mul_add_mul`).
 
 Nothing here is specific to any one algebra:
@@ -60,6 +61,8 @@ consume, but not the passage from a square root of one to the idempotent pair.
   of one the pair is orthogonal and idempotent.
 * `TauCeti.mul_halfOneAdd`, `TauCeti.mul_halfOneAdd_neg`: `ω` acts on the two idempotents by
   `1` and `-1`, so in every module they project onto the `±1`-eigenvectors of `ω`.
+* `TauCeti.commute_halfOneAdd_iff`, `TauCeti.centralizer_halfOneAdd`: `½ (1 + ω)` commutes with
+  the same elements as `ω`, so the two have the same centralizer.
 * `TauCeti.mul_halfOneAdd_eq_halfOneAdd_neg_mul`: an element anticommuting with `ω` exchanges the
   two idempotents.
 * `TauCeti.map_halfOneAdd`: algebra homomorphisms carry the pair of `ω` to the pair of its image.
@@ -189,6 +192,23 @@ needed, so a central `ω` gives a central pair. -/
 theorem commute_halfOneAdd {x : A} (h : Commute ω x) : Commute (halfOneAdd R ω) x := by
   rw [halfOneAdd_def]
   exact Commute.smul_left ((Commute.one_left x).add_left h) _
+
+/-- **`½ (1 + ω)` commutes with the same elements as `ω`**: the converse of
+`TauCeti.commute_halfOneAdd` holds because `ω` is the difference `½ (1 + ω) - ½ (1 - ω)` and the
+companion is `1 - ½ (1 + ω)`. -/
+@[simp]
+theorem commute_halfOneAdd_iff {x : A} : Commute (halfOneAdd R ω) x ↔ Commute ω x := by
+  refine ⟨fun h ↦ ?_, commute_halfOneAdd R⟩
+  rw [← halfOneAdd_sub_halfOneAdd_neg R ω, halfOneAdd_neg_eq_one_sub]
+  exact h.sub_left ((Commute.one_left x).sub_left h)
+
+/-- **`½ (1 + ω)` and `ω` have the same centralizer.** -/
+@[simp]
+theorem centralizer_halfOneAdd :
+    Subalgebra.centralizer R {halfOneAdd R ω} = Subalgebra.centralizer R {ω} := by
+  ext x
+  simp only [Subalgebra.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
+  exact commute_halfOneAdd_iff R
 
 /-- **An element anticommuting with `ω` exchanges the pair**: if `ω x = -(x ω)`, then
 `x · ½ (1 + ω) = ½ (1 - ω) · x`, so in every module `x` carries the `1`-eigenvectors of `ω` to its

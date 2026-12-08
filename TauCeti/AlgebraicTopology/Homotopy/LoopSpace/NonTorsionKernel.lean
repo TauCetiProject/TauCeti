@@ -53,7 +53,11 @@ and mod-two vanishing for the double loop space applies.
 
 The source identifies this kernel with the kernel of the map `i_{Q*}` induced by the constant loops
 `Q → 𝓛₀Q` on DG Morse homology with coefficients in the chains on the based loops of `𝓛₀Q`, through
-the fibration theorem; that identification is not formalized here.
+the fibration theorem. For the direct map of a Brown model that identification is
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, and the results of
+this file transfer to `ker i_{Q*}` as
+`TauCeti.BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop` and
+`TauCeti.BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two`.
 
 ## Main definitions
 

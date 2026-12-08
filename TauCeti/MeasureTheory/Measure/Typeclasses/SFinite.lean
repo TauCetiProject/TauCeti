@@ -10,7 +10,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
-# σ-finiteness of restrictions to countable unions, σ-compact sets and completions
+# σ-finite restrictions, completions, and coordinate pushforwards
 
 A measure that is finite on compact sets is σ-finite on a σ-compact space
 (`MeasureTheory.SigmaFinite.of_isFiniteMeasureOnCompacts`). This file records the relative
@@ -23,8 +23,14 @@ compact sets are replaced by their measurable envelopes.
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
 
+For a σ-finite measure, there is a measurable map with σ-finite pushforward whose coordinates
+agree almost everywhere with the corresponding functions, separately for each index. The
+construction uses a natural-number coordinate from a finite-measure exhaustion.
+
 ## Main results
 
+* `Measure.exists_sigmaFinite_map_coordinate_factorization`: a measurable map with σ-finite
+  pushforward and coordinatewise almost-everywhere agreement with a given family of functions.
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
 * `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
@@ -44,12 +50,48 @@ The file also reduces almost-everywhere statements for an s-finite measure to it
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
   set, all of whose measurable subsets have measure zero or infinity, meets every set with
   σ-finite restriction in a null set.
+
+## References
+
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.MSp.isGrothendieck_of_standard`
+  (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 -/
 
 public section
 
 open Set MeasureTheory
 open scoped ENNReal
+
+/-- For a σ-finite source measure, there is a measurable map with σ-finite pushforward whose
+coordinates agree almost everywhere with the given functions, separately for each index.
+
+Adapted from the coordinate construction in `GM.MSp.isGrothendieck_of_standard` in
+P. van den Bosch’s formalization. -/
+theorem MeasureTheory.Measure.exists_sigmaFinite_map_coordinate_factorization {α ι : Type*}
+    {β : ι → Type*} [MeasurableSpace α] [∀ i, MeasurableSpace (β i)]
+    (μ : Measure α) [SigmaFinite μ] (f : ∀ i, α → β i) (hf : ∀ i, AEMeasurable (f i) μ) :
+    ∃ T : α → ℕ × (∀ i, β i), Measurable T ∧ SigmaFinite (μ.map T) ∧
+      ∀ i, (fun x ↦ (T x).2 i) =ᵐ[μ] f i := by
+  let T (x : α) : ℕ × (∀ i, β i) := (spanningSetsIndex μ x, fun i ↦ (hf i).mk (f i) x)
+  have hT : Measurable T :=
+    (measurableSet_spanningSetsIndex μ).prodMk (Measurable.of_eval fun i ↦
+        (hf i).measurable_mk)
+  refine ⟨T, hT, ?_, fun i ↦ (hf i).ae_eq_mk.symm⟩
+  let U (n : ℕ) : Set (ℕ × (∀ i, β i)) := {y | y.1 ≤ n}
+  have hU (n : ℕ) : MeasurableSet (U n) :=
+    measurable_fst (MeasurableSet.of_discrete : MeasurableSet {k : ℕ | k ≤ n})
+  refine FiniteSpanningSetsIn.sigmaFinite (C := univ)
+    { set := U
+      set_mem := fun _ ↦ mem_univ _
+      finite := fun n ↦ ?_
+      spanning := ?_ }
+  · rw [Measure.map_apply hT (hU n)]
+    exact (measure_mono fun x hx ↦ mem_spanningSets_of_index_le μ x hx).trans_lt
+      (measure_spanningSets_lt_top μ n)
+  · ext y
+    simp only [mem_iUnion, mem_ofPred_eq, mem_univ, iff_true, U]
+    exact ⟨y.1, le_rfl⟩
 
 /-- Restriction to a countable union of finite-measure sets is sigma-finite. -/
 theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [MeasurableSpace α]

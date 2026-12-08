@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Semisimple points of a Hopf algebra
@@ -249,12 +250,7 @@ theorem isSemisimplePoint_inv_iff (g : WithConv (H →ₐ[k] K)) :
 theorem IsSemisimplePoint.pow {g : WithConv (H →ₐ[k] K)}
     (hg : IsSemisimplePoint g) (n : ℕ) : IsSemisimplePoint (g ^ n) := by
   intro M
-  rw [map_pow]
-  have hpow :
-      LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g ^ n) =
-        LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g) ^ n :=
-    map_pow (LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm.toMonoidHom _ n
-  rw [hpow]
+  rw [map_pow, LinearMap.GeneralLinearGroup.ofLinearEquiv_pow]
   exact (hg M).pow n
 
 /-- Every integer power of a semisimple point is semisimple. -/
