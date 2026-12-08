@@ -41,10 +41,11 @@ theorem mem_ker_spectralIntegral_iff_ae_eq_zero (P : ProjValMeasure X H)
   · rintro ⟨y, rfl, hy⟩
     exact (P.spectralIntegral_apply_eq_zero_iff hf y).1 hy
   · intro h
+    have hxZero : x ∈ (P.spectralIntegral (0 : X → ℂ) measurable_const).domain := by
+      rw [P.spectralIntegral_zero]
+      trivial
     have hx : x ∈ (P.spectralIntegral f hf).domain :=
-      (P.mem_spectralIntegral_domain_congr_ae hf measurable_const h).2 (by
-        rw [P.spectralIntegral_zero]
-        trivial)
+      (P.mem_spectralIntegral_domain_congr_ae (g := 0) hf measurable_const h).2 hxZero
     exact ⟨⟨x, hx⟩, rfl, (P.spectralIntegral_apply_eq_zero_iff hf ⟨x, hx⟩).2 h⟩
 
 /-- Kernel membership is equivalent to being fixed by the zero-set projection. -/
