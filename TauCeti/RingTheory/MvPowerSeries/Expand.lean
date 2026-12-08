@@ -256,8 +256,9 @@ include hp in
 exactly when `f` is restricted at the polyradii `r ^ p`. -/
 theorem isRestricted_expand_iff {R : Type*} [NormedCommRing R] {r t : σ → ℝ}
     (ht : ∀ i, r i ^ p = t i) {f : MvPowerSeries σ R} :
-    IsRestricted r (expand p hp f) ↔ IsRestricted t f :=
-  isRestricted_expandPi_iff (fun _ ↦ p) (fun _ ↦ hp) ht
+    IsRestricted r (expand p hp f) ↔ IsRestricted t f := by
+  rw [← expandPi_const p hp]
+  exact isRestricted_expandPi_iff (fun _ ↦ p) (fun _ ↦ hp) ht
 
 /-- Extracting the coefficients in an arithmetic progression of exponents preserves
 restrictedness, with the polyradii raised to the common step. -/
@@ -275,7 +276,7 @@ theorem coeff_sum_monomial_mul_expand {R : Type*} [CommRing R] [Fintype σ] [Dec
     coeff (p • μ + Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν))
         (∑ ν', monomial (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν')) 1 *
           expand p hp (g ν')) = coeff μ (g ν) := by
-  rw [← Finsupp.const_pointwise_smul]
+  rw [← Finsupp.const_pointwise_smul, ← expandPi_const p hp]
   exact coeff_sum_monomial_mul_expandPi (fun _ ↦ p) (fun _ ↦ hp) g μ ν
 
 end Expand
