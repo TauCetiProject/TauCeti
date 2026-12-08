@@ -418,12 +418,6 @@ theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : St
     simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
     exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
 
-/-- Postcomposition with an endomorphism `σ` of `ℂ` commutes with complex conjugation, read from
-the other side: `σ ∘ conj ∘ φ = conj ∘ σ ∘ φ`. -/
-theorem StarCompCommute.comp_star [StarCompCommute E] (σ : ℂ →+* ℂ) (φ : E →+* ℂ) :
-    σ.comp (star φ) = star (σ.comp φ) :=
-  (star_comp σ φ).symm
-
 /-- Postcomposing with an endomorphism of `ℂ` keeps an embedding non-real. -/
 theorem StarCompCommute.star_comp_ne [StarCompCommute E] (σ : ℂ →+* ℂ) {φ : E →+* ℂ}
     (hφ : star φ ≠ φ) : star (σ.comp φ) ≠ σ.comp φ := by

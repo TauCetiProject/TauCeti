@@ -49,12 +49,14 @@ theorem comp_eq_of_toPermRingHom_eq_one {σ : RingAut S} (h : toPermRingHom R S 
 variable {R S}
 
 /-- Postcomposing with a product of automorphisms postcomposes with each factor in turn. -/
+@[simp]
 theorem coe_mul_comp (σ τ : RingAut S) (f : R →+* S) :
     ((σ * τ : RingAut S) : S →+* S).comp f = (σ : S →+* S).comp ((τ : S →+* S).comp f) := by
   ext
   simp
 
 /-- Postcomposing with the identity automorphism does nothing. -/
+@[simp]
 theorem coe_one_comp (f : R →+* S) : ((1 : RingAut S) : S →+* S).comp f = f := by
   ext
   simp

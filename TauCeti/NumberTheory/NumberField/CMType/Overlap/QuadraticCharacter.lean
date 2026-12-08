@@ -84,7 +84,7 @@ def conjPairStabilizer (φ : E →+* ℂ) : Subgroup (RingAut ℂ) where
     simp only [Set.mem_ofPred_eq, RingAut.coe_mul_comp] at hσ hτ ⊢
     rcases hτ with hτ | hτ
     · rwa [hτ]
-    · rw [hτ, StarCompCommute.comp_star]
+    · rw [hτ, ← StarCompCommute.star_comp]
       rcases hσ with hσ | hσ
       · exact Or.inr (by rw [hσ])
       · exact Or.inl (by rw [hσ, star_star])
@@ -93,7 +93,7 @@ def conjPairStabilizer (φ : E →+* ℂ) : Subgroup (RingAut ℂ) where
     rcases hσ with hσ | hσ
     · exact Or.inl ((RingAut.coe_inv_comp_eq_iff σ).mpr hσ.symm)
     · refine Or.inr ((RingAut.coe_inv_comp_eq_iff σ).mpr ?_)
-      rw [StarCompCommute.comp_star, hσ, star_star]
+      rw [← StarCompCommute.star_comp, hσ, star_star]
 
 /-- An automorphism stabilizes the pair `{φ, conj ∘ φ}` when it sends `φ` into it. -/
 @[simp]
@@ -108,7 +108,7 @@ private theorem mk_eq_mk_iff {φ : E →+* ℂ} {τ τ' : RingAut ℂ} :
       (τ' : ℂ →+* ℂ).comp φ = (τ : ℂ →+* ℂ).comp φ ∨
         (τ' : ℂ →+* ℂ).comp φ = star ((τ : ℂ →+* ℂ).comp φ) := by
   rw [QuotientGroup.eq, mem_conjPairStabilizer, RingAut.coe_mul_comp, RingAut.coe_inv_comp_eq_iff,
-    RingAut.coe_inv_comp_eq_iff, StarCompCommute.comp_star]
+    RingAut.coe_inv_comp_eq_iff, ← StarCompCommute.star_comp]
 
 /-- Coset representatives of the stabilizer of `{φ, conj ∘ φ}` send `φ` to distinct embeddings. -/
 private theorem out_comp_injective (φ : E →+* ℂ) :
@@ -130,7 +130,7 @@ maximal totally real subfield `K⁺` it is the quadratic character `χ_{K/K⁺}`
 `φ(K)` inside the group fixing `φ(K⁺)`. -/
 noncomputable def conjPairSign (φ : E →+* ℂ) : φ.conjPairStabilizer →* ℤˣ where
   toFun σ := if ((σ : RingAut ℂ) : ℂ →+* ℂ).comp φ = φ then 1 else -1
-  map_one' := by simp [RingAut.coe_one_comp]
+  map_one' := by simp
   map_mul' := by
     rintro ⟨σ, hσ⟩ ⟨τ, hτ⟩
     simp only [MulMemClass.mk_mul_mk, RingAut.coe_mul_comp]
@@ -139,8 +139,8 @@ noncomputable def conjPairSign (φ : E →+* ℂ) : φ.conjPairStabilizer →* �
     · by_cases hφ : star φ = φ
       · simp [hτ, hφ]
       rcases hσ with hσ | hσ
-      · simp [hτ, hσ, StarCompCommute.comp_star, hφ]
-      · simp [hτ, hσ, StarCompCommute.comp_star, hφ]
+      · simp [hτ, hσ, ← StarCompCommute.star_comp, hφ]
+      · simp [hτ, hσ, ← StarCompCommute.star_comp, hφ]
 
 /-- The quadratic character is trivial exactly on the automorphisms fixing `φ`. -/
 @[simp]
@@ -170,7 +170,7 @@ private theorem signedCount_star {k : Type*} [Ring k] (σ : RingAut ℂ) (φ : E
       (if (σ : ℂ →+* ℂ).comp (star φ) = star (star φ) then 1 else 0) : k)) =
       (if (σ : ℂ →+* ℂ).comp φ = φ then 1 else 0) -
         (if (σ : ℂ →+* ℂ).comp φ = star φ then 1 else 0) := by
-  simp only [StarCompCommute.comp_star, star_inj, star_star]
+  simp only [← StarCompCommute.star_comp, star_inj, star_star]
   rw [show (star ((σ : ℂ →+* ℂ).comp φ) = φ) ↔ ((σ : ℂ →+* ℂ).comp φ = star φ) from
     star_eq_iff_star_eq.trans eq_comm]
 
@@ -195,12 +195,12 @@ private theorem indTerm_conjPairSign {k : Type*} [Ring k] {φ : E →+* ℂ} (h�
     simp [hmem, h₁, Ne.symm hne, (conjPairSign_eq_one_iff (σ := ⟨_, hmem⟩)).mpr ((key φ).mpr h₁)]
   · by_cases h₂ : (σ : ℂ →+* ℂ).comp ((τ : ℂ →+* ℂ).comp φ) = star ((τ : ℂ →+* ℂ).comp φ)
     · have h₂' : ((τ⁻¹ * σ * τ : RingAut ℂ) : ℂ →+* ℂ).comp φ = star φ := by
-        rw [key, StarCompCommute.comp_star]
+        rw [key, ← StarCompCommute.star_comp]
         exact h₂
       have hmem : τ⁻¹ * σ * τ ∈ φ.conjPairStabilizer := Or.inr h₂'
       simp [hmem, h₂, hne, (conjPairSign_eq_neg_one_iff hφ (σ := ⟨_, hmem⟩)).mpr h₂']
     · have hmem : τ⁻¹ * σ * τ ∉ φ.conjPairStabilizer := by
-        rw [mem_conjPairStabilizer, key, key, StarCompCommute.comp_star]
+        rw [mem_conjPairStabilizer, key, key, ← StarCompCommute.star_comp]
         exact not_or.mpr ⟨h₁, h₂⟩
       simp [hmem, h₁, h₂]
 
