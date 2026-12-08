@@ -86,9 +86,7 @@ theorem const_map_verticesOfPoint (F : I ⥤ SSet.{u})
 def pointOfVertices (F : I ⥤ SSet.{u}) (x : Vertices F) :
     Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F :=
   (Pro.constHomEquiv Δ[0] F).symm
-    ⟨fun i ↦ SSet.yonedaEquiv.symm (x.val i), fun f ↦ by
-      exact (SSet.yonedaEquiv_symm_comp _ _).trans
-        (congrArg SSet.yonedaEquiv.symm (Vertices.map_val x f))⟩
+    ⟨fun i ↦ SSet.yonedaEquiv.symm (x.val i), fun _ ↦ by simp⟩
 
 /-- The point constructed from a vertex family has the specified stage maps. -/
 @[reassoc (attr := simp)]
@@ -166,9 +164,15 @@ theorem verticesOfPoint_reindex (H : J ⥤ I) (F : I ⥤ SSet.{u})
 -- Expose the levels so their pointing maps can be compared without equality transports.
 @[expose]
 def pointedDiagram (F : I ⥤ SSet.{u}) (x : Vertices F) : I ⥤ PointedSSet.{u} :=
-  F.toUnder Δ[0] (fun i ↦ SSet.yonedaEquiv.symm (x.val i)) (fun f ↦ by
-    rw [SSet.yonedaEquiv_symm_comp]
-    exact congrArg SSet.yonedaEquiv.symm (Vertices.map_val x f))
+  F.toUnder Δ[0] (fun i ↦ SSet.yonedaEquiv.symm (x.val i))
+    (fun _ ↦ by simp)
+
+omit [IsCofiltered I] in
+/-- Forgetting the pointings recovers the original simplicial diagram. -/
+@[simp]
+theorem pointedDiagram_comp_forget (F : I ⥤ SSet.{u}) (x : Vertices F) :
+    pointedDiagram F x ⋙ Under.forget Δ[0] = F :=
+  Functor.toUnder_comp_forget ..
 
 omit [IsCofiltered I] in
 /-- The underlying simplicial set at a stage of the pointed diagram. -/
@@ -238,6 +242,12 @@ def reindexPointedIso (H : J ⥤ I) [H.Initial] (F : I ⥤ SSet.{u}) (x : Vertic
 theorem reindexPointedIso_hom_right (H : J ⥤ I) [H.Initial]
     (F : I ⥤ SSet.{u}) (x : Vertices F) :
     (reindexPointedIso H F x).hom.right = Pro.reindex H F := (rfl)
+
+/-- The inverse pointed reindexing comparison has the inverse reindexing map underneath. -/
+@[simp]
+theorem reindexPointedIso_inv_right (H : J ⥤ I) [H.Initial]
+    (F : I ⥤ SSet.{u}) (x : Vertices F) :
+    (reindexPointedIso H F x).inv.right = inv (Pro.reindex H F) := (rfl)
 
 end ProSSet
 end TauCeti
