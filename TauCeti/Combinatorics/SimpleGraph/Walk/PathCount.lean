@@ -84,7 +84,7 @@ private theorem encard_setOf_isPath_length_succ_getVert_one_le [G.LocallyFinite]
           {q | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = z} := by
       rintro ⟨w, q⟩ ⟨hq, hlen, hx⟩
       obtain ⟨z, hz, hq'⟩ := Set.mem_iUnion₂.1 <|
-        Walk.setOfPred_sigma_length_eq_add_one_subset y (fun q => q.2.IsPath) n ⟨hq, hlen⟩
+        (Walk.setOfPred_sigma_length_eq_add_one y (fun q => q.2.IsPath) n).subset ⟨hq, hlen⟩
       refine Set.mem_biUnion (mem_erase.2 ⟨?_, hz⟩) hq'
       rintro rfl
       exact hx (hq'.2.2 ▸ q.getVert_mem_support 1)
@@ -126,7 +126,7 @@ theorem encard_setOf_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSet v)
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   calc _ ≤ ∑ y ∈ G.neighborFinset x,
         {q : Σ z, G.Walk x z | q.2.IsPath ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = y}.encard :=
-        (Set.encard_le_encard (Walk.setOfPred_sigma_length_eq_add_one_subset x _ n)).trans
+        (Set.encard_le_encard (Walk.setOfPred_sigma_length_eq_add_one x _ n).subset).trans
           (set_encard_biUnion_le _ _)
     _ ≤ #(G.neighborFinset x) • (((k - 1) ^ n : ℕ) : ℕ∞) :=
         sum_le_card_nsmul _ _ _ fun y _ => encard_setOf_isPath_length_succ_getVert_one_le hdeg n x y
