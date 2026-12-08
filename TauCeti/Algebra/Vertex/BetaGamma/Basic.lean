@@ -205,7 +205,7 @@ theorem gammaMode_one_betaMode_neg_one_one :
   simp
 
 /-- Beta-beta contraction vanishes on the first beta creation. -/
-theorem betaMode_zero_betaMode_neg_one_one_eq_zero :
+theorem betaMode_zero_betaMode_neg_one_one_eq_zero {R : Type*} [CommSemiring R] :
     betaMode 0 (betaMode (-1) (1 : MvPolynomial (ℕ ⊕ ℕ) R)) = 0 := by
   rw [betaMode_apply_of_neg (n := -1) (by omega),
     betaMode_apply_of_nonneg (n := 0) (by omega)]
