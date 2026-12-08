@@ -8,11 +8,14 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Component
--- Non-public: pointwise translates of submodules by groups, orbit-stabilizer finiteness, and
--- membership rules for products of fractional ideals with `1`.
+-- Non-public: pointwise translates of submodules by groups, orbit-stabilizer finiteness,
+-- membership rules for products of fractional ideals with `1` and for inverses, and finiteness of
+-- the submodules between `I • N` and `N`.
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.RingTheory.FractionalIdeal.Basic
+import TauCeti.RingTheory.FractionalIdeal.Inverse
+import TauCeti.RingTheory.Ideal.Quotient.Index
 
 /-!
 # Commensurability of the component groups `Γ₀(𝔫, 𝔞)`
@@ -65,36 +68,6 @@ variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsDomain A] [IsFrac
 /-! ### Submodules of `K²` near `A ⊕ A` -/
 
 omit [IsDomain A] [IsFractionRing A K] in
-/-- A vector of `A ⊕ A` is the image of a vector of `A²`. -/
-private theorem exists_map_eq_of_mem_lattice_one {v : Fin 2 → K}
-    (hv : v ∈ lattice (1 : FractionalIdeal A⁰ K)) : ∃ w : Fin 2 → A, (algebraMap A K ∘ w) = v := by
-  rw [mem_lattice, mem_one_iff, mem_one_iff] at hv
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hv
-  exact ⟨![a, b], funext fun i ↦ by fin_cases i <;> simp [ha, hb]⟩
-
-/-- For `t = s ∈ A`, a vector `t w` with `w ∈ A²` lies in `t • (A ⊕ A)`. -/
-private theorem algebraMap_comp_mem_smul_lattice_one {s : A} {t : Kˣ}
-    (ht : (t : K) = algebraMap A K s) (w : Fin 2 → A) :
-    algebraMap A K ∘ (s • w) ∈ t • lattice (1 : FractionalIdeal A⁰ K) := by
-  refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨algebraMap A K ∘ w, ?_, ?_⟩
-  · simp [mem_lattice, mem_one_iff]
-  · ext i
-    simp [Units.smul_def, ht]
-
-/-- A nonzero fractional ideal `𝔞` contains a nonzero element `s` of `A` with `s 𝔞 ⊆ A`. -/
-private theorem exists_algebraMap_mem_inv {𝔞 : FractionalIdeal A⁰ K} (h𝔞 : 𝔞 ≠ 0) :
-    ∃ s : A, s ≠ 0 ∧ algebraMap A K s ∈ 𝔞 ∧ algebraMap A K s ∈ 𝔞⁻¹ := by
-  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_mem_isInteger h𝔞
-  obtain ⟨d, hd, hdint⟩ := 𝔞.isFractional
-  refine ⟨d * a, mul_ne_zero (nonZeroDivisors.ne_zero hd) ha0, ?_, (mem_inv_iff h𝔞).mpr ?_⟩
-  · rw [map_mul]
-    exact mul_mem_of_mem_one_left (coe_mem_one _ _) ha
-  · intro y hy
-    obtain ⟨b, hb⟩ := hdint y hy
-    rw [map_mul, mul_right_comm, ← Algebra.smul_def, ← hb, ← map_mul]
-    exact coe_mem_one _ _
-
-omit [IsDomain A] [IsFractionRing A K] in
 /-- For `t = s ∈ A` with `s ∈ 𝔞`, the translate `t (A ⊕ A)` lies in `A ⊕ 𝔞`. -/
 private theorem smul_lattice_one_le {𝔞 : FractionalIdeal A⁰ K} {s : A} {t : Kˣ}
     (ht : (t : K) = algebraMap A K s) (hs : algebraMap A K s ∈ 𝔞) : t • lattice 1 ≤ lattice 𝔞 := by
@@ -116,47 +89,33 @@ private theorem smul_lattice_le_lattice_one {𝔞 : FractionalIdeal A⁰ K} (h�
 
 variable [Ring.HasFiniteQuotients A]
 
-/-- Over a ring with finite quotients, only finitely many `A`-submodules of `K²` lie between
-`s (A ⊕ A)` and `A ⊕ A`, for `s ≠ 0`. -/
-private theorem finite_Icc_smul_lattice_one {s : A} (hs : s ≠ 0) {t : Kˣ}
-    (ht : (t : K) = algebraMap A K s) :
-    (Set.Icc (t • lattice (1 : FractionalIdeal A⁰ K)) (lattice 1)).Finite := by
-  have : Finite (A ⧸ Ideal.span {s}) := Ring.HasFiniteQuotients.finiteQuotient (by simpa using hs)
-  -- A submodule `P` in the interval is recovered from the reduction modulo `s` of its
-  -- integral vectors.
-  set f : Submodule A (Fin 2 → K) → Set (Fin 2 → A ⧸ Ideal.span {s}) :=
-    fun P ↦ (fun w i ↦ Ideal.Quotient.mk _ (w i)) '' ((algebraMap A K ∘ ·) ⁻¹' P)
-  have hle {P Q : Submodule A (Fin 2 → K)} (hP : P ∈ Set.Icc (t • lattice 1) (lattice 1))
-      (hQ : Q ∈ Set.Icc (t • lattice 1) (lattice 1)) (h : f P ⊆ f Q) : P ≤ Q := by
-    intro v hv
-    obtain ⟨w, rfl⟩ := exists_map_eq_of_mem_lattice_one (hP.2 hv)
-    obtain ⟨w', hw'Q, hw'⟩ := h ⟨w, hv, rfl⟩
-    -- `w - w'` is divisible by `s`.
-    have hdiv : ∀ i, ∃ c : A, w i - w' i = s * c := fun i ↦ by
-      have := congrFun hw' i
-      obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (Ideal.Quotient.eq.mp this)
-      exact ⟨-c, by linear_combination hc⟩
-    choose c hc using hdiv
-    have hsub : algebraMap A K ∘ w = algebraMap A K ∘ w' + algebraMap A K ∘ (s • c) := by
-      ext i
-      simp [← hc]
-    rw [hsub]
-    exact add_mem hw'Q (hQ.1 (algebraMap_comp_mem_smul_lattice_one ht c))
-  refine Set.Finite.of_finite_image (f := f) (Set.toFinite _) fun P hP Q hQ h ↦ ?_
-  exact le_antisymm (hle hP hQ h.le) (hle hQ hP h.ge)
-
+omit [IsFractionRing A K] in
 /-- **Finiteness of orbits.** If `L` and `L'` both lie between `t (A ⊕ A)` and `t⁻¹ (A ⊕ A)` for
 `t = s ∈ A` nonzero, the stabilizer of `L` moves `L'` to only finitely many submodules. -/
 private theorem finite_orbit_stabilizer {L L' : Submodule A (Fin 2 → K)} {s : A} (hs : s ≠ 0)
     {t : Kˣ} (ht : (t : K) = algebraMap A K s) (h₁ : t • lattice 1 ≤ L) (h₂ : t • L ≤ lattice 1)
     (h₃ : t • lattice 1 ≤ L') (h₄ : t • L' ≤ lattice 1) :
     (orbit (stabilizer (GL (Fin 2) K) L) L').Finite := by
+  -- Only finitely many submodules lie between `t⁶ (A ⊕ A) = (s⁶) • (A ⊕ A)` and `A ⊕ A`, since
+  -- `A ⊕ A` is finitely generated and `A ⧸ (s⁶)` is finite.
+  have : Finite (A ⧸ Ideal.span {s ^ 6}) :=
+    Ring.HasFiniteQuotients.finiteQuotient (by simpa using pow_ne_zero 6 hs)
+  have hfg : (lattice (1 : FractionalIdeal A⁰ K)).FG := by
+    have : lattice (1 : FractionalIdeal A⁰ K) = Submodule.pi Set.univ fun _ ↦ 1 := by
+      ext v
+      simp [Submodule.mem_pi, Fin.forall_fin_two]
+    rw [this]
+    exact Submodule.fg_pi fun _ ↦
+      Submodule.one_eq_span (R := A) (A := K) ▸ Submodule.fg_span_singleton 1
+  have hIcc : (Set.Icc (t ^ 6 • lattice (1 : FractionalIdeal A⁰ K)) (lattice 1)).Finite := by
+    rw [Submodule.units_smul_eq_smul_of_val_eq (c := s ^ 6) (by simp [ht]),
+      ← Submodule.ideal_span_singleton_smul]
+    exact (lattice 1).finite_Icc_smul hfg _
   -- `N ↦ t³ N` embeds the orbit into the finite interval `[t⁶ (A ⊕ A), A ⊕ A]`.
-  refine Set.Finite.of_finite_image (f := (t ^ 3 • ·))
-    ((finite_Icc_smul_lattice_one (pow_ne_zero 6 hs) (t := t ^ 6) (by simp [ht])).subset ?_)
+  refine Set.Finite.of_finite_image (f := (t ^ 3 • ·)) (hIcc.subset ?_)
     (MulAction.injective (t ^ 3)).injOn
   rintro _ ⟨_, ⟨⟨g, hg⟩, rfl⟩, rfl⟩
-  have hg : g • L = L := hg
+  have hg : g • L = L := MulAction.mem_stabilizer_iff.mp hg
   have hL : t ^ 2 • L ≤ L' := by
     rw [pow_two, mul_smul]
     exact (Submodule.pointwise_smul_le_pointwise_smul_iff.mpr h₂).trans h₃
@@ -177,6 +136,7 @@ private theorem finite_orbit_stabilizer {L L' : Submodule A (Fin 2 → K)} {s : 
     refine (Submodule.pointwise_smul_le_pointwise_smul_iff.mpr ?_).trans h₂
     exact hg ▸ Submodule.pointwise_smul_le_pointwise_smul_iff.mpr hL'
 
+omit [IsFractionRing A K] in
 /-- If `L` and `L'` lie between `t (A ⊕ A)` and `t⁻¹ (A ⊕ A)` for `t = s ∈ A` nonzero, the
 stabilizer of `L'` has finite index in the stabilizer of `L`. -/
 private theorem isFiniteRelIndex_stabilizer {L L' : Submodule A (Fin 2 → K)} {s : A} (hs : s ≠ 0)
@@ -194,8 +154,8 @@ theorem commensurable_stabilizer_lattice {𝔞 𝔟 : FractionalIdeal A⁰ K} (h
     (h𝔟 : 𝔟 ≠ 0) :
     (stabilizer (GL (Fin 2) K) (lattice 𝔞)).Commensurable
       (stabilizer (GL (Fin 2) K) (lattice 𝔟)) := by
-  obtain ⟨a, ha0, ha, ha'⟩ := exists_algebraMap_mem_inv h𝔞
-  obtain ⟨b, hb0, hb, hb'⟩ := exists_algebraMap_mem_inv h𝔟
+  obtain ⟨a, ha0, ha, ha'⟩ := exists_ne_zero_algebraMap_mem_and_mem_inv h𝔞
+  obtain ⟨b, hb0, hb, hb'⟩ := exists_ne_zero_algebraMap_mem_and_mem_inv h𝔟
   -- A single scalar `t = a b` brings both submodules close to `A ⊕ A`.
   have hab : algebraMap A K (a * b) ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (mul_ne_zero ha0 hb0)
@@ -226,10 +186,11 @@ theorem commensurable_range_map {𝔫 : Ideal A} (h𝔫 : 𝔫 ≠ ⊥) {𝔞 : 
   rw [stabilizer_lattice_one] at hL hM
   have hLM := (hL.inf_left hM).1
   refine ⟨?_, ?_⟩
-  · -- `Γ₀(𝔫, 𝔞) ∩ GL₂(A)` is the stabilizer of the pair inside `GL₂(A)`.
+  · -- `Γ₀(𝔫, 𝔞) ∩ GL₂(A)` is the stabilizer of the pair inside `GL₂(A)`, so the goal becomes
+    -- `(Stab(A ⊕ 𝔞) ⊓ Stab(A ⊕ 𝔞𝔫)).relIndex GL₂(A) ≠ 0`, which is `hLM`.
     rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, ← Subgroup.inf_relIndex_right,
       ← stabilizer_lattice_inf_stabilizer_lattice_inf_range 𝔫 h𝔞, Subgroup.inf_relIndex_right]
-    exact Subgroup.relIndex_ne_zero
+    exact hLM.relIndex_ne_zero
   · -- `Γ₀(𝔫, 𝔞)` lies in the stabilizer of `A ⊕ 𝔞`.
     have := hL.2
     exact Subgroup.isFiniteRelIndex_of_le_right _ (L := stabilizer (GL (Fin 2) K) (lattice 𝔞))

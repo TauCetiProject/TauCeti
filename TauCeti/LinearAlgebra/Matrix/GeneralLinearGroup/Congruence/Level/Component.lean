@@ -388,6 +388,9 @@ theorem stabilizer_lattice_inf_stabilizer_lattice (h𝔞 : IsUnit 𝔞) :
 theorem stabilizer_lattice_one :
     MulAction.stabilizer (GL (Fin 2) K) (lattice (1 : FractionalIdeal A⁰ K)) =
       (GeneralLinearGroup.map (algebraMap A K)).range := by
+  -- Specialise the stabilizer description to `𝔫 = ⊤` and `𝔞 = 1`: then `A ⊕ 𝔞𝔫 = A ⊕ 𝔞 = A ⊕ A`,
+  -- so the pair of stabilizers is the single stabilizer of `A ⊕ A`, and `Γ₀(⊤, 1)` is the image
+  -- of `Γ₀(⊤) = GL₂(A)`.
   have h := stabilizer_lattice_inf_stabilizer_lattice (⊤ : Ideal A)
     (isUnit_one (M := FractionalIdeal A⁰ K))
   rwa [coeIdeal_top, mul_one, inf_idem, ← map_GL2K0, GL2K0_top, ← MonoidHom.range_eq_map] at h
