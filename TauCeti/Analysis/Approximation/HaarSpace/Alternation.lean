@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Approximation.HaarSpace.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Approximation.BestUniformApproximation
 import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
+import TauCeti.Order.Interval.Finite
 import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -73,23 +73,37 @@ theorem equioscillates_iff {g : C(Icc a b, ℝ)} {k : ℕ} :
       ∀ i, g (x i) = σ * (-1) ^ (i : ℕ) * ‖g‖ :=
   Iff.rfl
 
-/-- A nondegenerate interval contains `k` increasing points, for every `k`. -/
-private theorem exists_strictMono_fin_Icc (hab : a < b) (k : ℕ) :
-    ∃ x : Fin k → Icc a b, StrictMono x := by
-  have := (Icc_infinite hab).to_subtype
-  obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq (Icc a b) k
-  exact ⟨s.orderEmbOfFin hs, (s.orderEmbOfFin hs).strictMono⟩
-
 /-- On a nondegenerate interval the zero function equioscillates between any number of extreme
 points. -/
 theorem equioscillates_zero (hab : a < b) (k : ℕ) : Equioscillates (0 : C(Icc a b, ℝ)) k := by
-  obtain ⟨x, hx⟩ := exists_strictMono_fin_Icc hab k
+  obtain ⟨x, hx⟩ := Set.exists_strictMono_fin_Icc hab k
   exact ⟨x, hx, 1, Or.inl rfl, fun _ ↦ by simp⟩
 
-/-- A signed value `σ (-1)ⁱ r` with `σ = ±1` has absolute value `|r|`. -/
-private theorem abs_sign_mul_neg_one_pow_mul {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (i : ℕ) (r : ℝ) :
-    |σ * (-1) ^ i * r| = |r| := by
-  rcases hσ with rfl | rfl <;> simp [abs_mul]
+/-- At the extreme points of an equioscillating `g`, `|g|` attains `‖g‖`. -/
+theorem Equioscillates.exists_abs_apply_eq_norm {g : C(Icc a b, ℝ)} {k : ℕ}
+    (h : Equioscillates g k) : ∃ x : Fin k → Icc a b, StrictMono x ∧ ∀ i, |g (x i)| = ‖g‖ := by
+  obtain ⟨x, hx, σ, hσ, hval⟩ := h
+  exact ⟨x, hx, fun i ↦ by rcases hσ with rfl | rfl <;> simp [hval, abs_mul]⟩
+
+/-- At the extreme points of a nonzero equioscillating `g`, `|g|` attains `‖g‖` and `g` has
+opposite signs at neighbouring points. -/
+theorem Equioscillates.exists_abs_apply_eq_norm_and_mul_apply_neg {g : C(Icc a b, ℝ)} {k : ℕ}
+    (h : Equioscillates g (k + 1)) (hg : g ≠ 0) :
+    ∃ x : Fin (k + 1) → Icc a b, StrictMono x ∧ (∀ i, |g (x i)| = ‖g‖) ∧
+      ∀ i : Fin k, g (x i.castSucc) * g (x i.succ) < 0 := by
+  obtain ⟨x, hx, σ, hσ, hval⟩ := h
+  have habs (i : Fin (k + 1)) : |g (x i)| = ‖g‖ := by
+    rcases hσ with rfl | rfl <;> simp [hval, abs_mul]
+  refine ⟨x, hx, habs, fun i ↦ ?_⟩
+  -- The two values are `y` and `-y` for `y = g (x i) ≠ 0`.
+  have hy : g (x i.castSucc) ≠ 0 := by
+    rw [← abs_pos, habs]
+    exact norm_pos_iff.2 hg
+  have hsucc : g (x i.succ) = -g (x i.castSucc) := by
+    rw [hval, hval, Fin.val_castSucc, Fin.val_succ, pow_succ]
+    ring
+  rw [hsucc]
+  nlinarith [sq_pos_of_ne_zero hy]
 
 /-- **de la Vallée Poussin's bound in a Haar space.** Let `V` be a Haar space of dimension `n + 1`
 on `[a, b]` and `v ∈ V`. If `f - v` alternates strictly in sign at `n + 2` increasing points
@@ -136,18 +150,10 @@ theorem norm_sub_eq_infDist_of_equioscillates {n : ℕ} {V : Submodule ℝ C(Icc
     (h : Equioscillates (f - v) (n + 2)) :
     ‖f - v‖ = infDist f (V : Set C(Icc a b, ℝ)) := by
   refine le_antisymm ?_ ((infDist_le_dist_of_mem hv).trans_eq (dist_eq_norm f v))
-  rcases (norm_nonneg (f - v)).eq_or_lt with h0 | he
-  · exact h0 ▸ infDist_nonneg
-  obtain ⟨x, hx, σ, hσ, hval⟩ := h
-  have hsign (i : Fin (n + 1)) : (f - v) (x i.castSucc) * (f - v) (x i.succ) < 0 := by
-    -- The two values are `y` and `-y` for `y = σ (-1)ⁱ ‖f - v‖ ≠ 0`.
-    have hy : σ * (-1) ^ (i : ℕ) * ‖f - v‖ ≠ 0 := by
-      rw [← abs_pos, abs_sign_mul_neg_one_pow_mul hσ, abs_norm]
-      exact he
-    rw [hval, hval, Fin.val_castSucc, Fin.val_succ, pow_succ]
-    nlinarith [sq_pos_of_ne_zero hy]
-  have habs' (i : Fin (n + 2)) : |(f - v) (x i)| = ‖f - v‖ := by
-    rw [hval, abs_sign_mul_neg_one_pow_mul hσ, abs_norm]
+  rcases eq_or_ne (f - v) 0 with h0 | he
+  · rw [h0, norm_zero]
+    exact infDist_nonneg
+  obtain ⟨x, hx, habs', hsign⟩ := h.exists_abs_apply_eq_norm_and_mul_apply_neg he
   calc ‖f - v‖ = univ.inf' univ_nonempty (fun i ↦ |(f - v) (x i)|) := by
         simp only [habs', inf'_const]
     _ ≤ _ := inf'_abs_le_infDist_of_isHaarSpace V hV f hv x hx hsign
@@ -162,7 +168,7 @@ private theorem mul_neg_of_forall_sum_mul_eq_zero (hab : a < b) {n : ℕ}
     (hpq : p < q) (hnb : ∀ x ∈ s, p < x → q ≤ x) (hep : e p ≠ 0) (heq : e q ≠ 0) :
     e p * e q < 0 := by
   classical
-  obtain ⟨_, hy⟩ := exists_strictMono_fin_Icc hab (n + 1)
+  obtain ⟨_, hy⟩ := Set.exists_strictMono_fin_Icc hab (n + 1)
   have hp' : p ∈ s.erase q := mem_erase.2 ⟨hpq.ne, hp⟩
   -- Some `w ∈ V` is `1` at `p` and vanishes on `s \ {p, q}`.
   obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq hy.injective (s := s.erase q)
@@ -211,7 +217,7 @@ theorem equioscillates_of_norm_sub_eq_infDist (hab : a < b) {n : ℕ}
     Equioscillates (f - v) (n + 2) := by
   classical
   have := (Set.nonempty_Icc.2 hab.le).to_subtype
-  obtain ⟨_, hx⟩ := exists_strictMono_fin_Icc hab (n + 1)
+  obtain ⟨_, hx⟩ := Set.exists_strictMono_fin_Icc hab (n + 1)
   replace hx := hx.injective
   have hdim := hV.finrank_eq hx
   have := hV.finiteDimensional hx
@@ -275,7 +281,7 @@ approximation from `V`. -/
 theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
     (V : Submodule ℝ C(Icc a b, ℝ)) (hV : IsHaarSpace V (n + 1)) (f : C(Icc a b, ℝ)) :
     ∃! v : V, ‖f - (v : C(Icc a b, ℝ))‖ = infDist f (V : Set C(Icc a b, ℝ)) := by
-  obtain ⟨_, hx⟩ := exists_strictMono_fin_Icc hab (n + 1)
+  obtain ⟨_, hx⟩ := Set.exists_strictMono_fin_Icc hab (n + 1)
   have := hV.finiteDimensional hx.injective
   obtain ⟨v, hv, hfv⟩ := V.exists_infDist_eq_dist_of_finiteDimensional f
   rw [dist_eq_norm] at hfv
@@ -296,11 +302,12 @@ theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
           exact norm_add_le _ _
       _ = E := by rw [← hfv, hfw]; ring
   -- At its `n + 2` extreme points, `|f - v|, |f - w| ≤ E` while their mean has absolute value `E`.
-  obtain ⟨x, hx, σ, hσ, hval⟩ := equioscillates_of_norm_sub_eq_infDist hab hV hu hfu
+  obtain ⟨x, hx, habs⟩ :=
+    (equioscillates_of_norm_sub_eq_infDist hab hV hu hfu).exists_abs_apply_eq_norm
   have heq (i : Fin (n + 2)) : (w - v) (x i) = 0 := by
     have h1 : |(f - v) (x i)| ≤ E := hfv ▸ (f - v).abs_apply_le_norm (x i)
     have h2 : |(f - w) (x i)| ≤ E := hfw ▸ (f - w).abs_apply_le_norm (x i)
-    have h3 : |(f - u) (x i)| = E := by rw [hval, abs_sign_mul_neg_one_pow_mul hσ, abs_norm, hfu]
+    have h3 : |(f - u) (x i)| = E := by rw [habs, hfu]
     have h4 : (f - u) (x i) = ((f - v) (x i) + (f - w) (x i)) / 2 := by
       simp only [u, ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.add_apply,
         smul_eq_mul]
