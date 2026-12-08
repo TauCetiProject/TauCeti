@@ -10,7 +10,10 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Alternating.TopDegree
+import TauCeti.LinearAlgebra.LinearIndependent.Cons
+import TauCeti.Topology.Algebra.Module.Alternating.ExteriorPowerDual
 
 /-!
 # Wedges with a covector
@@ -41,6 +44,14 @@ shows that if `a ∧ ψ = 0` and `a(r) = 1`, then `ψ = a ∧ ι_r ψ`
 the wedge with a nonzero covector is injective
 (`ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero`). This is the exactness of
 the symbol sequence of the de Rham complex at nonzero covectors.
+
+In positive degree up to the dimension the wedge with a nonzero covector `a` is never injective:
+for `l < dim E` it kills a nonzero `(l + 1)`-form
+(`ContinuousAlternatingMap.exists_ne_zero_pairedWedge_eq_zero`). Writing `φ` for the covector `a`
+as a linear functional and completing it to linearly independent functionals `φ, φ₁, …, φₗ`, the
+form `ψ = φ ∧ φ₁ ∧ ⋯ ∧ φₗ`, `ψ(v) = det (φⱼ (vᵢ))`, is nonzero and vanishes on the kernel of `a`.
+So exterior multiplication by `a` is injective on `l`-forms only for `l = 0` and above the
+dimension, where all forms vanish.
 
 ## References
 
@@ -201,5 +212,43 @@ theorem pairedWedge_zeroForm_eq_zero_iff_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] 
     Pi.zero_apply, mul_eq_zero, hv, false_or] at hc
   ext w
   rw [Subsingleton.elim w 0, hc, FunLike.coe_zero, Pi.zero_apply]
+
+/-- **The wedge with a nonzero covector is not injective in positive degree.** If `a ≠ 0` and
+`l < dim E`, some nonzero `(l + 1)`-form `ψ` satisfies `a ∧ ψ = 0`. For instance
+`ψ = φ ∧ φ₁ ∧ ⋯ ∧ φₗ`, where `φ` is `a` read as a linear functional and `φ, φ₁, …, φₗ` are
+linearly independent: it vanishes on the kernel of `a`. -/
+theorem exists_ne_zero_pairedWedge_eq_zero [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+    [T2Space E] [FiniteDimensional ℝ E] {a : E [⋀^Fin 1]→L[ℝ] ℝ} (ha : a ≠ 0)
+    (hl : l < finrank ℝ E) :
+    ∃ ψ : E [⋀^Fin (l + 1)]→L[ℝ] ℝ, ψ ≠ 0 ∧
+      pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a ψ =
+        0 := by
+  -- The covector `a` as a continuous linear functional `φ`, nonzero since `a` is.
+  set φ : E →L[ℝ] ℝ := (ofSubsingleton ℝ E ℝ (0 : Fin 1)).symm a
+  have hφ (u : E) : φ u = a ![u] := by
+    simp [φ, Matrix.vec_single_eq_const]
+  have hφ₀ : φ ≠ 0 := by
+    obtain ⟨v, hv⟩ : ∃ v, a v ≠ 0 := by
+      by_contra! hv
+      exact ha (ext hv)
+    refine fun h ↦ hv ?_
+    have hv₀ : v = ![v 0] := funext fun i ↦ by rw [Fin.fin_one_eq_zero i]; rfl
+    rw [hv₀, ← hφ, h, _root_.zero_apply]
+  -- Complete `φ` to linearly independent functionals `φ, φ₁, …, φₗ`.
+  have hrank : finrank ℝ (E →L[ℝ] ℝ) = finrank ℝ E :=
+    (LinearMap.toContinuousLinearMap : Dual ℝ E ≃ₗ[ℝ] E →L[ℝ] ℝ).finrank_eq.symm.trans
+      Subspace.dual_finrank_eq
+  obtain ⟨v, hv⟩ := exists_linearIndependent_cons_of_ne_zero hφ₀ (hrank ▸ hl)
+  refine ⟨exteriorPower.continuousPairingDualEquiv ℝ E (Equiv.refl _)
+    (exteriorPower.ιMulti ℝ (l + 1) (Fin.cons φ v)), ?_, ?_⟩
+  · rw [ne_eq, LinearEquiv.map_eq_zero_iff]
+    exact (exteriorPower.ιMulti_ne_zero_iff _).2 hv
+  · -- The form `det (φⱼ (vᵢ))` vanishes on the kernel of `φ`, where its first column is zero.
+    refine pairedWedge_eq_zero_of_compContinuousLinearMap_subtypeL_eq_zero a
+      (N := LinearMap.ker (φ : E →ₗ[ℝ] ℝ)) (fun u ↦ by simp [hφ]) ?_
+    ext w
+    simp only [compContinuousLinearMap_apply, exteriorPower.continuousPairingDualEquiv_ιMulti_apply,
+      Equiv.refl_apply, FunLike.coe_zero, Pi.zero_apply]
+    exact Matrix.det_eq_zero_of_column_eq_zero 0 fun i ↦ by simp
 
 end ContinuousAlternatingMap
