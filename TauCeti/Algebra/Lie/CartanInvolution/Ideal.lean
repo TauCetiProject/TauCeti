@@ -116,7 +116,7 @@ def restrictIdeal (hθ : θ.IsCartanInvolution) (I : LieIdeal K L) : I ≃ₗ⁅
 @[simp]
 theorem coe_restrictIdeal_apply (hθ : θ.IsCartanInvolution) (I : LieIdeal K L) (x : I) :
     (hθ.restrictIdeal I x : L) = θ x :=
-  (rfl)
+  θ.ofSubalgebras_apply I.toLieSubalgebra I.toLieSubalgebra _ x
 
 /-- The fixed subalgebra of the restriction of `θ` to `I` consists of the elements of `I` fixed
 by `θ`. -/
