@@ -427,10 +427,9 @@ private lemma Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one {S T : Subgroup G}
   have generator := Rep.indMap_hom_mk S.subtype
     ((Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h)).hom.app A)
   simp only [Rep.indFunctor_obj] at generator
-  rw [generator, Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
   -- `Rep.res` is composition of actions, and the inverse subgroup identifications
   -- cancel; both coefficient maps therefore act as the identity on `a`.
-  rfl
+  rw [generator, Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
 
 /-- Induction in stages through `S ≤ T ≤ G` sends the nested generator with group coordinates
 `g` and `t` to the generator with coordinate `t * g`. -/
