@@ -67,7 +67,7 @@ universe u
 variable {R : Type u} [Ring R] {n : ℕ}
 
 /-- For an upper-unitriangular `g`, the matrix `g - 1` vanishes on and below the diagonal. -/
-theorem sub_one_vanishesBelow_one
+theorem vanishesBelow_one_sub_one
     (g : upperUnitriangularGroup (Fin n) R) :
     VanishesBelow 1
       (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) := by
@@ -167,7 +167,7 @@ theorem superdiagonalSubgroup_one :
     superdiagonalSubgroup (R := R) (n := n) 1 = ⊤ := by
   rw [eq_top_iff]
   intro g _
-  exact sub_one_vanishesBelow_one g
+  exact vanishesBelow_one_sub_one g
 
 /-- Once the filtration index reaches the matrix size, the superdiagonal subgroup is trivial. -/
 theorem superdiagonalSubgroup_eq_bot_of_le {r : ℕ} (hnr : n ≤ r) :

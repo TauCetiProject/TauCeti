@@ -397,7 +397,7 @@ private theorem conjNormal_sub_one_apply (g : upperUnitriangularGroup (Fin (n + 
   set M := MulAut.conjNormal g Q with hM
   set Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
     ((M : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) - 1 with hZ
-  have hX : VanishesBelow 1 X := sub_one_vanishesBelow_one g
+  have hX : VanishesBelow 1 X := vanishesBelow_one_sub_one g
   have hY : VanishesBelow 2 Y := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 Q.property
   have hZ2 : VanishesBelow 2 Z := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 M.property
   -- From `M g = g Q` we get `Z = Y + X Y - Z X`.
@@ -503,9 +503,9 @@ private theorem toAdd_stabilizerHom_conjNormal (g : upperUnitriangularGroup (Fin
   rw [Matrix.sub_apply, Matrix.one_apply_ne hp, sub_zero] at hconj
   rw [toAdd_stabilizerHom_apply, hconj, stabilizerAct, Matrix.sub_apply, Matrix.add_apply,
     Matrix.sub_apply, Matrix.sub_apply, Matrix.one_apply_ne hp, sub_zero,
-    mul_apply_eq_of_adjacent (sub_one_vanishesBelow_one g) (sub_one_vanishesBelow_one _)
+    mul_apply_eq_of_adjacent (vanishesBelow_one_sub_one g) (vanishesBelow_one_sub_one _)
       (sub_one_apply_eq_sparseLift g) hY hY'2 hYY p.property.2,
-    mul_apply_eq_of_adjacent' (sub_one_vanishesBelow_one g) (sub_one_vanishesBelow_one _)
+    mul_apply_eq_of_adjacent' (vanishesBelow_one_sub_one g) (vanishesBelow_one_sub_one _)
       (sub_one_apply_eq_sparseLift g) hY hY'2 hYY p.property.2,
     toAdd_stabilizerHom_apply, add_sub_assoc]
 
