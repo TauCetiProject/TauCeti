@@ -256,22 +256,6 @@ section Coordinates
 
 variable {I J F} (f : C^1⟮J, N; I, M⟯)
 
-omit [NormedSpace 𝕜 F] [IsManifold I 1 M] [IsManifold J 1 N] [∀ x, Module 𝕜 (V x)]
-  [VectorBundle 𝕜 F V] [ContMDiffVectorBundle 1 F V I] in
-/-- The local representative of a pulled-back section `s ∘ f` in the chart of `N` at `x₀` and the
-pulled-back trivialization is the reading of `s` in the trivialization of `V` at `f x₀`, at the
-image under `f` of the point with chart coordinate `z`. -/
-theorem localRep_pullback (s : ∀ y, V y) (x₀ : N) (z : E') :
-    localRep J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x₀ z =
-      (trivializationAt F V (f x₀)
-        ⟨f ((extChartAt J x₀).symm z), s (f ((extChartAt J x₀).symm z))⟩).2 := by
-  -- The pulled-back section is a term of `(f*V) y`, which is `V (f y)` only after unfolding, so
-  -- the pullback chart lemma is applied as a term rather than rewritten.
-  have h := Pullback.trivializationAt_snd f x₀ (⟨(extChartAt J x₀).symm z,
-    s (f ((extChartAt J x₀).symm z))⟩ : TotalSpace F ((f : N → M) *ᵖ V))
-  rw [Pullback.lift_mk] at h
-  exact (localRep_apply J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x₀ z).trans h
-
 omit [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V] [ContMDiffVectorBundle 1 F V I] in
 /-- The chart derivative of the pullback `s ∘ f` of the affine section `s` with coordinates `p` at
 `f y` in the first-jet chart at `f x₀`: near `f y` the section `s` reads as the affine map
@@ -297,14 +281,12 @@ private theorem fderivWithin_localRep_pullback_affineSection {x₀ y : N}
     filter_upwards [ht.eventually (eventually_trivializationAt_affineSection I F hfy (f y) p.1 p.2)]
       with z hz
     rw [localRep_pullback, hz]
-    rfl
+    simp only [writtenInExtChartAt, Function.comp_apply]
   -- The chart derivative of `f` at `y` exists since `f` is differentiable there.
   have hD : DifferentiableWithinAt 𝕜 (writtenInExtChartAt J I x₀ f) (range J)
       (extChartAt J x₀ y) := by
-    have h := ((mdifferentiableWithinAt_iff_of_mem_source (s := univ) hy
-      ((mem_baseSet_iff F V).1 hfy).2).1
-      (f.contMDiff.mdifferentiableAt one_ne_zero).mdifferentiableWithinAt).2
-    rwa [preimage_univ, univ_inter] at h
+    exact ((mdifferentiableAt_iff_of_mem_source hy ((mem_baseSet_iff F V).1 hfy).2).1
+      (f.contMDiff.mdifferentiableAt one_ne_zero)).2
   rw [hrep.fderivWithin_eq_of_mem hmem]
   exact ((p.2.hasFDerivAt.comp_hasFDerivWithinAt (extChartAt J x₀ y)
     (hD.hasFDerivWithinAt.sub_const (extChartAt I (f x₀) (f y)))).const_add p.1).fderivWithin
