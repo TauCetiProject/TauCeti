@@ -38,9 +38,10 @@ an `L`-algebra structure.
 The lattice recovers its ambient module after scalar extension: the map
 `B ⊗[A] Λ → B ⊗[L] M` is an isomorphism (`Submodule.rationalizationEquiv`), natural in
 morphisms. Consequently, when `B` is nontrivial, `Λ` has rank `dim_L M`, and `Λ = 0` exactly when
-`M = 0`. On the unit isocrystal `L`, with `φ = σ` and `N = 0`, the `A`-span of `u ⊗ 1` is a lattice
-for every unit `u` of `B`, and two such lattices agree exactly when the units differ by a unit of
-`A`; for `A = B_dR⁺` and `u = tᵐ` this separates the lattices `tᵐ B_dR⁺` for different `m`.
+`M = 0`. When `B` is a field and `A → B` is injective, on the unit isocrystal `L`, with `φ = σ` and
+`N = 0`, the `A`-span of `u ⊗ 1` is a lattice for every unit `u` of `B`, and two such lattices agree
+exactly when the units differ by a unit of `A`; for `A = B_dR⁺` and `u = tᵐ` this separates the
+lattices `tᵐ B_dR⁺` for different `m`.
 
 ## Main definitions
 
@@ -186,6 +187,11 @@ theorem hom_ofHom (f : M →ₗ[L] M') (hφ : ∀ x, f (M.frobenius x) = M'.frob
     (hN : ∀ x, f (M.monodromy x) = M'.monodromy (f x))
     (hΛ : ∀ x ∈ M.lattice, f.baseChange B x ∈ M'.lattice) : (ofHom f hφ hN hΛ).hom = f := (rfl)
 
+@[simp]
+theorem ofHom_hom (f : M ⟶ M') :
+    ofHom f.hom f.hom_frobenius f.hom_monodromy (fun _ hx => f.baseChange_mem_lattice hx) = f :=
+  (rfl)
+
 /-- An isomorphism from a linear equivalence intertwining the Frobenii and the monodromies whose
 scalar extension maps the lattice of the source onto that of the target. -/
 def isoMk (e : M ≃ₗ[L] M') (hφ : ∀ x, e (M.frobenius x) = M'.frobenius (e x))
@@ -194,8 +200,7 @@ def isoMk (e : M ≃ₗ[L] M') (hφ : ∀ x, e (M.frobenius x) = M'.frobenius (e
   hom := ofHom e.toLinearMap hφ hN fun x hx => (hΛ x).2 hx
   inv := ofHom e.symm.toLinearMap (fun y => e.injective (by simp [hφ]))
     (fun y => e.injective (by simp [hN])) fun y hy => by
-      rw [← hΛ, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-      simpa using hy
+      simpa [← hΛ, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp] using hy
   hom_inv_id := hom_ext (LinearMap.ext e.symm_apply_apply)
   inv_hom_id := hom_ext (LinearMap.ext e.apply_symm_apply)
 
@@ -222,9 +227,8 @@ theorem isIso_iff (f : M ⟶ M') : IsIso f ↔
     have h₂ := congr($(IsIso.inv_hom_id f).hom)
     rw [hom_comp, hom_id] at h₁ h₂
     exact ⟨LinearMap.injective_of_comp_eq_id _ _ h₁, LinearMap.surjective_of_comp_eq_id _ _ h₂⟩
-  · have h := (inv f).baseChange_mem_lattice hx
-    rwa [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← hom_comp, IsIso.hom_inv_id,
-      hom_id, LinearMap.baseChange_id, LinearMap.id_apply] at h
+  · simpa [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← hom_comp] using
+      (inv f).baseChange_mem_lattice hx
   · let e := LinearEquiv.ofBijective f.hom hf
     exact (isoMk e f.hom_frobenius f.hom_monodromy
       fun x => ⟨hΛ x, f.baseChange_mem_lattice⟩).isIso_hom
@@ -303,35 +307,20 @@ end General
 section Unit
 
 variable {E : Type*} [CommRing E] {L : Type u} [Field L] [Algebra E L] {σ : L ≃ₐ[E] L} {c : L}
-  {A : Type v} {B : Type w} [CommRing A] [Field B] [Algebra A B] [Algebra L B]
-
-/-- The basis `u ⊗ 1` of `B ⊗[L] L` over `B`, for a unit `u` of `B`. -/
-private noncomputable def unitBasis (u : Bˣ) : Basis Unit B (B ⊗[L] L) :=
-  ((Basis.singleton Unit L).baseChange B).unitsSMul fun _ => u
-
-@[simp]
-private theorem unitBasis_apply (u : Bˣ) (i : Unit) :
-    unitBasis (L := L) u i = (u : B) ⊗ₜ[L] (1 : L) := by
-  simp [unitBasis, Basis.unitsSMul_apply, Units.smul_def, smul_tmul']
-
-variable [FaithfulSMul A B]
-
-instance (u : Bˣ) : (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)}).IsFullLattice B := by
-  simpa [Set.range_unique] using
-    Submodule.IsFullLattice.span_range_basis (R := A) B (unitBasis (L := L) u)
-
-instance (u : Bˣ) : Module.Free A (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)}) := by
-  have h := (unitBasis (L := L) u).linearIndependent.restrict_scalars' A
-  have hr : Set.range (unitBasis (L := L) u) = {(u : B) ⊗ₜ[L] (1 : L)} := by
-    simp [Set.range_unique]
-  rw [← hr]
-  exact Module.Free.of_basis (Basis.span h)
+  {A : Type v} {B : Type w} [CommRing A] [Field B] [Algebra A B] [Algebra L B] [FaithfulSMul A B]
 
 variable (σ c A) in
 /-- The unit isocrystal `L`, with Frobenius `σ`, zero monodromy and the lattice spanned by
 `u ⊗ 1` in `B ⊗[L] L`, for a unit `u` of `B`. For `A = B_dR⁺`, `B = B_dR` and `u = tᵐ` this is
 the lattice `tᵐ B_dR⁺` on the trivial rank-one module. -/
 noncomputable abbrev trivialLine (u : Bˣ) : PhiNLatticeModule.{u} σ c A B :=
+  have : IsDomain A := IsDomain.of_faithfulSMul A B
+  have : Module.IsTorsionFree A (B ⊗[L] L) := .trans_faithfulSMul A B _
+  -- `u ⊗ 1` is the basis `1 ⊗ 1` of `B ⊗[L] L` scaled by the unit `u`.
+  have : (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)}).IsFullLattice B :=
+    Submodule.isFullLattice_span_singleton A <| by
+      simpa [Set.range_unique, Basis.unitsSMul_apply, Units.smul_def, smul_tmul'] using
+        (((Basis.singleton Unit L).baseChange B).unitsSMul fun _ => u).span_eq
   of σ c L (σ : L →+* L).toSemilinearMap σ.bijective 0 (fun x => by simp)
     (Submodule.span A {(u : B) ⊗ₜ[L] (1 : L)})
 
