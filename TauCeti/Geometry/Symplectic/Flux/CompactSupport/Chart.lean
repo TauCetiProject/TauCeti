@@ -141,8 +141,8 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow 
   set f : M → ℝ := κ.source.indicator (F ∘ κ)
   have hfs : ContMDiff I 𝓘(ℝ) ∞ f := κ.contMDiff_indicator_comp hF.contMDiff hFc hFt
   have htsupp : tsupport f ⊆ κ.symm '' tsupport F := κ.tsupport_indicator_comp_subset hFc hFt
-  have hfc : HasCompactSupport f := (hFc.image_of_continuousOn
-    (κ.symm.contMDiffOn.continuousOn.mono hFt)).of_isClosed_subset (isClosed_tsupport f) htsupp
+  have hfc : HasCompactSupport f := (κ.isCompact_symm_image_tsupport hFc hFt).of_isClosed_subset
+    (isClosed_tsupport f) htsupp
   have hfeq (x : M) (hx : x ∈ κ.source) : f =ᶠ[𝓝 x] F ∘ κ :=
     eventually_of_mem (κ.open_source.mem_nhds hx) fun y hy ↦ indicator_of_mem hy _
   let X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯ :=

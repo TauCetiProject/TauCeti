@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Chart
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Geometry.Symplectic.Hamiltonian.TranslationPerturbation
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
+import TauCeti.Data.Set.Function
+import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 
 /-!
 # Hamiltonian perturbations in a chart making periodic points nondegenerate
@@ -91,9 +93,7 @@ private theorem iterate_comp_apply_eq_symm_apply {φ : M → M} {k : ℕ} (hk : 
     κ (φ^[k] (κ.symm (ψ (κ y)))) ∈ κ.target ∧
       (φ ∘ Φ)^[k] y = κ.symm (κ (φ^[k] (κ.symm (ψ (κ y))))) := by
   -- `Φ` maps `W` into itself, since it fixes the complement of `W` and is injective.
-  have hΦW : MapsTo Φ W W := by
-    simpa only [compl_compl] using ((surjOn_id Wᶜ).congr fun z hz ↦
-      (hΦS z fun h ↦ hz (hSW h)).symm).mapsTo_compl hΦi
+  have hΦW : MapsTo Φ W W := fun z hz ↦ (hΦi.apply_mem_iff_of_eq_self hΦS hSW z).2 hz
   rw [iterate_comp_apply_eq_iterate_apply hk fun j hj hjk ↦
     hΦS _ fun h ↦ hret _ (hΦW hy) j hj hjk (hSW h), ← hΦκ y (hWκ hy)]
   exact ⟨κ.map_source (hφκ _ (hΦW hy)), (κ.left_inv (hφκ _ (hΦW hy))).symm⟩
@@ -151,9 +151,8 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
     obtain ⟨y, hy, rfl⟩ := hGW hz
     convert hy using 1
     exact κ.left_inv (hWκ hy)
-  refine ⟨Φ, hΦ, ψ, ⟨_, hGc.image_of_continuousOn
-    (κ.symm.contMDiffOn.continuousOn.mono (hGW.trans hW't)), hSW, hΦS⟩, hΦκ, hψε, hψd,
-    fun x hxK hfix ↦ ?_⟩
+  refine ⟨Φ, hΦ, ψ, ⟨_, κ.isCompact_symm_image_tsupport hGc (hGW.trans hW't), hSW, hΦS⟩, hΦκ,
+    hψε, hψd, fun x hxK hfix ↦ ?_⟩
   -- On `W` the return map of `φ ∘ Φ` is `κ⁻¹ ∘ (F ∘ ψ) ∘ κ`, and `κ x` is a fixed point of `F ∘ ψ`.
   have hret' (y : M) (hy : y ∈ W) :=
     iterate_comp_apply_eq_symm_apply hk hWκ hφκ hret Φ.injective hSW hΦS hΦκ hy

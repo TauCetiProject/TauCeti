@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
 public import TauCeti.Geometry.Symplectic.Manifold.Darboux
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
+import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
 import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Chart
@@ -93,7 +94,7 @@ form `σ`, and let the disc of radius `ρ` about `0` lie in its target, over `U`
 some element of `Ham_c(M, σ)` is the identity outside a compact subset of `U`, and agrees with the
 rotation `κ⁻¹ ∘ (exp (i θ) ·) ∘ κ` over the disc of radius `ρ / 4`: the time-one map of the
 Hamiltonian flow of the radial Hamiltonian `-(θ / 2) k(‖z‖²)` (`TauCeti.radialHamiltonian`), for a
-cutoff `k` equal to the identity near `0` and supported in `[0, ρ² / 4)`, read through `κ`. -/
+cutoff `k` equal to the identity near `0` and vanishing for `|s| ≥ ρ² / 4`, read through `κ`. -/
 private theorem exists_mem_compactHamiltonianGroup_of_darbouxChart [FiniteDimensional ℝ E]
     {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) {κ : PartialDiffeomorph I 𝓘(ℝ, ℂ) M ℂ ∞}
     (hκσ : ∀ x ∈ κ.source, ∀ v w : TangentSpace I x,
@@ -121,8 +122,8 @@ private theorem exists_mem_compactHamiltonianGroup_of_darbouxChart [FiniteDimens
     nlinarith [not_lt.1 h]
   obtain ⟨Φ, hΦ, hΦS, hΦκ⟩ := hσ.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow hκσ
     (contDiff_radialHamiltonian hG 0) hFc (fun w hw ↦ (hρV w (hFρ w hw)).1) hX 1
-  refine ⟨Φ, hΦ, ⟨_, hFc.image_of_continuousOn (κ.symm.contMDiffOn.continuousOn.mono
-    fun w hw ↦ (hρV w (hFρ w hw)).1), ?_, hΦS⟩, fun x hxs hx ↦ ?_⟩
+  refine ⟨Φ, hΦ, ⟨_, κ.isCompact_symm_image_tsupport hFc fun w hw ↦ (hρV w (hFρ w hw)).1, ?_,
+    hΦS⟩, fun x hxs hx ↦ ?_⟩
   · rintro _ ⟨w, hw, rfl⟩
     exact (hρV w (hFρ w hw)).2
   -- Over the disc of radius `ρ / 4`, `G' = θ`, so the flow rotates by the angle `θ`.

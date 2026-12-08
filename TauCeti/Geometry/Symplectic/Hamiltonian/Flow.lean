@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Flow.Variational
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import TauCeti.Data.Set.Function
 
 /-!
 # Autonomous Hamiltonian flows
@@ -98,14 +99,10 @@ theorem hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport
 maps a set `T` containing the closed support of the Hamiltonian into itself: the flow fixes the
 points outside the support, so no orbit can leave it. -/
 theorem mapsTo_hamiltonianFlow (hX : LipschitzWith K (ω.hamiltonianVectorField H)) {T : Set V}
-    (hT : tsupport H ⊆ T) (t : ℝ) : Set.MapsTo (ω.hamiltonianFlow H hX t) T T := by
-  intro z hz
-  by_cases hzt : ω.hamiltonianFlow H hX t z ∈ tsupport H
-  · exact hT hzt
-  -- Outside the support the flow at time `-t` fixes `ψ_t z`, so `ψ_t z = ψ_(-t) (ψ_t z) = z`.
-  have h := (ω.hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport H hX hzt (-t)).eq_of_nhds
-  rw [id, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply] at h
-  rwa [← h]
+    (hT : tsupport H ⊆ T) (t : ℝ) : Set.MapsTo (ω.hamiltonianFlow H hX t) T T :=
+  fun z hz ↦ (((ω.hamiltonianFlow H hX).toHomeomorph t).injective.apply_mem_iff_of_eq_self
+    (fun _ hp ↦ (ω.hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport H hX hp t).eq_of_nhds)
+    hT z).2 hz
 
 /-- **Displacement bound.** If the Hamiltonian vector field is bounded by `M`, the time-`t` map
 moves no point by more than `M |t|`. -/
