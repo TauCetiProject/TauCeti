@@ -25,8 +25,8 @@ Increasing the selected frozen set increases the chart algebra. Injective ambien
 commutes with its formation. Each element has a unique finite monomial expansion whose
 exponents are nonnegative in every frozen coordinate that is kept polynomial. Inverting all
 frozen coordinates gives the full chart evaluation range. Omitting one mutable coordinate gives
-the other-coordinate coefficient algebra, over which the integer powers of that coordinate are
-left linearly independent.
+the other-coordinate coefficient algebra, which is normalized by that coordinate and over
+which its integer powers are left linearly independent.
 -/
 
 public section
@@ -327,6 +327,16 @@ theorem mem_otherChartAlgebra_iff (s : Seed c row u B)
       b ∈ Submodule.span R
         ((fun a ↦ (s.chart.monomial a : B)) '' (otherChartExponents S k : Set (I →₀ ℤ))) :=
   s.chart.mem_subalgebra_iff (otherChartExponents S k)
+
+open scoped Pointwise in
+/-- Conjugation by the selected mutable coordinate preserves the other-coordinate chart
+subsemiring. -/
+theorem toConjAct_coordinate_smul_otherChartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    ConjAct.toConjAct (s.chart.monomial (Finsupp.single (row k) 1)) •
+      (s.otherChartAlgebra S k).toSubsemiring = (s.otherChartAlgebra S k).toSubsemiring := by
+  rw [otherChartAlgebra_def]
+  exact s.chart.toConjAct_monomial_smul_subalgebra (otherChartExponents S k) _
 
 /-- The left Laurent coefficients in the selected mutable coordinate are unique
 over its other-coordinate algebra. -/
