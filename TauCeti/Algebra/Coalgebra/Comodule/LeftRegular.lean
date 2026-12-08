@@ -101,7 +101,7 @@ theorem leftRegularCoact_coassoc :
     congr 1
     apply TensorProduct.ext'
     intro a b
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
       LinearMap.lTensor_tmul, LinearMap.rTensor_tmul]
     induction Coalgebra.comul (R := R) b using TensorProduct.inductionOn with
     | tmul x y => simp [reverseAntipode_tmul]
@@ -114,7 +114,7 @@ theorem leftRegularCoact_coassoc :
     congr 1
     apply TensorProduct.ext'
     intro a b
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
       LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
       TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply]
     induction Coalgebra.comul (R := R) a using TensorProduct.inductionOn with
@@ -175,7 +175,7 @@ theorem toLinearMap_leftRegularCoactAlgHom :
   intro f
   simp only [leftRegularCoactAlgHom, leftRegularCoact, AlgHom.toLinearMap_apply,
     AlgHom.comp_apply, LinearMap.comp_apply, Bialgebra.comulAlgHom_apply, AlgEquiv.coe_toAlgHom,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   induction Coalgebra.comul (R := R) f using TensorProduct.inductionOn with
   | tmul x y => simp
   | add x y hx hy => simp only [map_add, hx, hy]

@@ -26,7 +26,8 @@ a finite dual basis `(eᵢ, cᵢ)` of `M` as `g ↦ ∑ᵢ g (F eᵢ) • (1 ⊗
 linearized Frobenius modules. For the evaluation this is the formula `F^∨ f (F m) = σ (f m)`.
 For the coevaluation, `M ⊗ M^∨` is identified with `End M`, under which `F ⊗ F^∨` becomes
 conjugation by `F`, and the identity agrees with its conjugate on the image of `F`. Hence `M.dual`
-is a right dual of `M` in the monoidal category `TauCeti.FrobeniusModuleCat σ`.
+is a right dual of `M` in the monoidal category `TauCeti.FrobeniusModuleCat σ`. Since the
+category is symmetric monoidal, `M.dual` is also a left dual of `M`.
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ is a right dual of `M` in the monoidal category `TauCeti.FrobeniusModuleCat σ`.
 * `TauCeti.FrobeniusModuleCat.dual`: the dual of a finite projective linearized Frobenius module.
 * `TauCeti.FrobeniusModuleCat.exactPairingDual`: the exact pairing of `M` with `M.dual`, and the
   resulting `HasRightDual` instance.
+* `TauCeti.FrobeniusModuleCat.hasLeftDual` gives `M.dual` as a left dual of `M` via the braiding
+  (`TauCeti.FrobeniusModuleCat.leftDual_eq`).
 
 ## Main results
 
@@ -69,7 +72,7 @@ private theorem dualFrobeniusAux_apply_frobenius (f : Module.Dual S M.carrier) (
     dualFrobeniusAux M f (M.frobenius m) = σ (f m) := by
   rw [dualFrobeniusAux, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [linearization_inv_frobenius]
-  exact (ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_tmul σ _ 1 m).trans (one_mul _)
+  exact ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul σ _ m
 
 /-- The *dual Frobenius* of a linearized Frobenius module: the `σ`-semilinear map on linear forms
 with `F^∨ f (L (s ⊗ m)) = s * σ (f m)`, that is `F^∨ f (F m) = σ (f m)`
@@ -273,6 +276,13 @@ noncomputable instance hasRightDual : HasRightDual M where
 
 /-- The chosen right dual is `M.dual`. -/
 @[simp] theorem rightDual_eq : Mᘁ = M.dual := (rfl)
+
+/-- Through the symmetric braiding, `M.dual` is also a left dual of `M`. -/
+noncomputable instance hasLeftDual : HasLeftDual M :=
+  BraidedCategory.hasLeftDualOfHasRightDual
+
+/-- The chosen left dual is `M.dual`. -/
+@[simp] theorem leftDual_eq : (ᘁM : FrobeniusModuleCat σ) = M.dual := (rfl)
 
 /-- The evaluation of the dual is the evaluation `f ⊗ m ↦ f m` of the underlying modules. -/
 @[simp]

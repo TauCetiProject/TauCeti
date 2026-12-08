@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Normed.Group.Pi
@@ -45,6 +46,8 @@ the derivative with `v_{D_x P}`, which therefore lies in `𝓕(ε)`. Taking `x =
 
 * `TauCeti.Fock.polyVector_apply`, `TauCeti.Fock.polyVector_injective`: `v_P(x) = P(ζ(x)) e(x)`,
   and `P ↦ v_P` is injective.
+* `TauCeti.Fock.raiseOp_eq_oscRaise`, `TauCeti.Fock.lowerOp_eq_oscLower`: `A_i` and `B_i` are the
+  oscillator operators `R i` and `L i` with the variables of sign `1` as the even ones.
 * `TauCeti.Fock.hasDerivAt_heisenbergRep_polyVector`: the Heisenberg operators differentiate
   `v_P` into `v_{D_x P}`.
 * `TauCeti.Fock.integrable_exp_mul_norm_gaussian`: the exponential bound behind the domination,
@@ -115,6 +118,24 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem lowerOp_apply_of_eq_neg_one {i : ι} (h : ε i = -1) (P : MvPolynomial ι ℂ) :
     lowerOp ε i P = X i * P := by
   simp [lowerOp, h]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The raising operator `A_i` of the Fock model is the oscillator operator `R i` for the
+variables of sign `1` as the even ones. -/
+theorem raiseOp_eq_oscRaise (i : ι) : raiseOp ε i = oscRaise ℂ (fun j ↦ ε j = 1) i := by
+  refine LinearMap.ext fun P ↦ ?_
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [hi]
+  · simp [hi, oscRaise_apply_of_neg (p := fun j ↦ ε j = 1) (by simp [hi] : ¬ε i = 1)]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The lowering operator `B_i` of the Fock model is the oscillator operator `L i` for the
+variables of sign `1` as the even ones. -/
+theorem lowerOp_eq_oscLower (i : ι) : lowerOp ε i = oscLower ℂ (fun j ↦ ε j = 1) i := by
+  refine LinearMap.ext fun P ↦ ?_
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [hi]
+  · simp [hi, oscLower_apply_of_neg (p := fun j ↦ ε j = 1) (by simp [hi] : ¬ε i = 1)]
 
 variable (ε) in
 /-- The derivative `D_x = ∑ i, (x i • A_i - conj (x i * ε i) • B_i)` of the Heisenberg operators

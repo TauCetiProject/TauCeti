@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.Representation
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Level
+public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Normal
+public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
@@ -35,6 +37,8 @@ representatives represent the right cosets of `U g U`.
 * `TauCeti.HeckeAlgebraLevel.heckeTestMap_apply_intertwiningMap`: `q_v` is natural in `V`.
 * `TauCeti.HeckeAlgebraLevel.heckeSum_heckeTestMap_single_one`: the Hecke sum of `q_v` at `δ_1`
   is `v * [UgU]`.
+* `TauCeti.HeckeAlgebraLevel.heckeSum_mk_heckeTestMap_single_one_of_normal`: for a normal level
+  the Hecke sum of `q_v` over `U g U` at `δ_1` is `ρ(g)⁻¹ v`.
 
 ## References
 
@@ -80,6 +84,8 @@ theorem heckeTestMap_apply_intertwiningMap {W : Type*} [AddCommGroup W] [Module 
   refine MonoidAlgebra.lhom_ext' fun x ↦ LinearMap.ext_ring ?_
   simp [f.isIntertwining]
 
+section FiniteStabilizerOrbits
+
 variable [FiniteStabilizerOrbits G (G ⧸ U)]
 
 /-- **The Hecke sum of `q_v` is the right action of the double coset.** For a double coset
@@ -123,6 +129,21 @@ theorem heckeSum_heckeTestMap_single_one (D : HeckeCoset (⊤ : Submonoid G) U U
     rw [← QuotientGroup.out_eq' (t : G ⧸ U), mem_orbit_iff_inv_mem_doubleCoset]
     exact (hS _).1 t.property
   simp [Set.indicator_of_mem hmem]
+
+end FiniteStabilizerOrbits
+
+/-- **For a normal level the Hecke sum of `q_v` is `ρ(g)⁻¹ v`.** For `U` normal and a
+`U`-invariant `v`, the Hecke sum of `q_v : δ_x ↦ ρ(x)⁻¹ v` over the double coset `U g U = gU`,
+evaluated on `δ_1`, is `ρ(g)⁻¹ v`. -/
+theorem heckeSum_mk_heckeTestMap_single_one_of_normal [U.Normal] (g : G)
+    (v : invariants (ρ.comp U.subtype)) :
+    HeckeCoset.heckeSum (HeckeCoset.mk U U (⟨g, Submonoid.mem_top g⟩ : (⊤ : Submonoid G)))
+        ((leftRegular A G).comp (⊤ : Submonoid G).subtype) (Submonoid.mem_top _) le_top
+        (heckeTestMap ρ v) (MonoidAlgebra.single 1 1) = ρ g⁻¹ v := by
+  rw [HeckeCoset.heckeSum_mk_eq_comp_of_mem_normalizer _ _ _ (Submonoid.mem_top _)
+    (by rw [Subgroup.normalizer_eq_top]; exact Subgroup.mem_top _) _
+    fun γ hγ ↦ heckeTestMap_comp_leftRegular_of_mem ρ v.property hγ]
+  simp
 
 end HeckeAlgebraLevel
 

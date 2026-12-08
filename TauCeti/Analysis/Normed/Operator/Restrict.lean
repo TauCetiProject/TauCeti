@@ -17,6 +17,13 @@ the norm of the restriction is the supremum of `‖T x‖` over the vectors `x �
 An operator within distance `1` of one fixing `M` restricts to an injective map on `M`
 (`ContinuousLinearMap.injective_comp_subtypeL_of_norm_sub_lt_one`).
 
+Restricting an operator to submodules of its domain and codomain does not increase its norm
+(`ContinuousLinearMap.opNorm_restrict_le`), and restricting two operators to a submodule does not
+increase the distance between them
+(`ContinuousLinearMap.norm_comp_subtypeL_sub_comp_subtypeL_le`). The powers of the restriction of
+an operator to an invariant submodule are the restrictions of its powers
+(`ContinuousLinearMap.pow_restrict`).
+
 A bounded bilinear map whose values lie in a submodule is bounded into that submodule
 (`ContinuousLinearMap.codRestrictBilin`).
 
@@ -71,6 +78,18 @@ theorem nnnorm_comp_subtypeL_topologicalClosure (T : E →L[𝕜] F) (M : Submod
   have hx : (x : E) ∈ closure (M : Set E) := M.topologicalClosure_coe ▸ x.property
   exact closure_minimal (fun y hy ↦ (T ∘L M.subtypeL).le_opNNNorm ⟨y, hy⟩) hclosed hx
 
+/-- Restricting an operator to submodules of its domain and codomain does not increase its
+norm. -/
+theorem opNorm_restrict_le (f : E →L[𝕜] F) {p : Submodule 𝕜 E} {q : Submodule 𝕜 F}
+    (h : ∀ x ∈ p, f x ∈ q) : ‖f.restrict h‖ ≤ ‖f‖ :=
+  opNorm_le_bound _ (norm_nonneg f) fun x ↦ f.le_opNorm x
+
+/-- Restricting two operators to a submodule does not increase the distance between them. -/
+theorem norm_comp_subtypeL_sub_comp_subtypeL_le (A B : E →L[𝕜] F) (S : Submodule 𝕜 E) :
+    ‖A ∘L S.subtypeL - B ∘L S.subtypeL‖ ≤ ‖A - B‖ := by
+  rw [← sub_comp]
+  exact opNorm_le_bound _ (norm_nonneg _) fun x ↦ (A - B).le_opNorm x
+
 end Subspace
 
 section Injective
@@ -90,6 +109,26 @@ theorem injective_comp_subtypeL_of_norm_sub_lt_one {P P₀ : E →L[𝕜] E} {M 
   exact lt_irrefl _ (hle.trans_lt (mul_lt_of_lt_one_left hv0' h))
 
 end Injective
+
+section Pow
+
+variable (T : E →L[𝕜] E) {p : Submodule 𝕜 E}
+
+/-- The powers of an operator preserve every submodule that the operator preserves. -/
+theorem pow_apply_mem_of_forall_mem (n : ℕ) (h : ∀ x ∈ p, T x ∈ p) {x : E} (hx : x ∈ p) :
+    (T ^ n) x ∈ p := by
+  simpa [← toLinearMap_pow] using Module.End.pow_apply_mem_of_forall_mem (f' := T) n h x hx
+
+/-- The powers of the restriction of an operator to an invariant submodule are the restrictions
+of its powers. -/
+theorem pow_restrict (n : ℕ) (h : ∀ x ∈ p, T x ∈ p) :
+    T.restrict h ^ n = (T ^ n).restrict fun _ hx ↦ T.pow_apply_mem_of_forall_mem n h hx :=
+  coe_injective <| by
+    rw [toLinearMap_pow, toLinearMap_restrict, Module.End.pow_restrict, toLinearMap_restrict]
+    congr 1
+    exact (toLinearMap_pow T n).symm
+
+end Pow
 
 section DenselyNormed
 

@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
 
 /-!

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Abelianization.Defs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Generators
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
@@ -30,8 +32,10 @@ by `S` and by `R`, respectively. Finally `R` and `R²` are not conjugate, becaus
 and `2` in the abelianization `ℤ/6` differ.
 
 In particular the elements of order two are the conjugates of `S`, and those of order three the
-conjugates of `R` or of `R² = R⁻¹`. These are the elliptic elements whose fixed points are the
-elliptic points of a finite-index subgroup.
+conjugates of `R` or of `R² = R⁻¹`. These are the nontrivial elliptic elements of `PSL(2, ℤ)` (a
+point of `ℍ` is elliptic for a subgroup `Γ'` only if its stabilizer in `Γ'` is nontrivial). Every
+nontrivial finite-order element has nontrivial image in the abelianization, so the commutator
+subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
 
 ## Main declarations
 
@@ -44,6 +48,16 @@ elliptic points of a finite-index subgroup.
 * `TauCeti.ModularGroup.orderOf_eq_three_iff_isConj`: the elements of order three form the
   conjugacy classes of `R` and `R²`.
 * `TauCeti.ModularGroup.not_isConj_coe_R_coe_R_sq`: these two classes are distinct.
+* `TauCeti.ModularGroup.orderOf_mem_of_isOfFinOrder`: every finite-order element has order `1`,
+  `2`, or `3`.
+* `TauCeti.ModularGroup.instIsMulTorsionFreeCommutator`: the commutator subgroup
+  `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
+* `TauCeti.ModularGroup.sq_add_sq_eq_one_of_smul_eq_self`,
+  `TauCeti.ModularGroup.im_smul_vadd_I`: the fixed-point identity
+  `(γ₁₀ Re z + γ₁₁)² + (γ₁₀ Im z)² = 1` and the height formula
+  `Im (γ • (x + i)) = 1 / ((γ₁₀ x + γ₁₁)² + γ₁₀²)` for `γ ∈ SL(2, ℤ)` acting through `PSL(2, ℤ)`.
+* `TauCeti.ModularGroup.im_le_one_of_smul_eq_self`: a point of `ℍ` fixed by a nontrivial element
+  of `PSL(2, ℤ)` has height at most `1`.
 
 ## References
 
@@ -56,6 +70,7 @@ public section
 
 open scoped MatrixGroups
 open UpperHalfPlane ModularGroup
+open _root_.UpperHalfPlane (I)
 
 namespace TauCeti.ModularGroup
 
@@ -180,9 +195,100 @@ theorem orderOf_eq_three_iff_isConj {g : PSL(2, ℤ)} :
 
 /-- **`R` and `R²` are not conjugate in `PSL(2, ℤ)`**, although both have order three: their
 classes in the abelianization `ℤ/6` are `4` and `2`. -/
+@[simp high]
 theorem not_isConj_coe_R_coe_R_sq : ¬ IsConj (R : PSL(2, ℤ)) ((R : PSL(2, ℤ)) ^ 2) := by
   intro h
   have h' := (abelianizationMulEquiv.toMonoidHom.comp Group.Abelianization.of).map_isConj h
   simp +decide [isConj_iff_eq, ← ofAdd_nsmul] at h'
+
+/-- In `PSL(2, ℤ)`, `U` is not conjugate to `U²`. -/
+@[simp high]
+theorem not_isConj_coe_U_coe_U_sq : ¬ IsConj (U : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) :=
+  fun h ↦ not_isConj_coe_R_coe_R_sq
+    ((isConj_coe_R_coe_U_sq.trans h.symm).trans isConj_coe_U_coe_R_sq)
+
+/-- In `PSL(2, ℤ)`, `R = S T` and `U = S T⁻¹` are not conjugate. -/
+@[simp high]
+theorem not_isConj_coe_R_coe_U : ¬ IsConj (R : PSL(2, ℤ)) (U : PSL(2, ℤ)) :=
+  fun h ↦ not_isConj_coe_R_coe_R_sq (h.trans isConj_coe_U_coe_R_sq)
+
+/-- Every finite-order element of `PSL(2, ℤ)` has order `1`, `2`, or `3`. -/
+theorem orderOf_mem_of_isOfFinOrder {g : PSL(2, ℤ)} (hg : IsOfFinOrder g) :
+    orderOf g ∈ ({1, 2, 3} : Set ℕ) := by
+  rcases isOfFinOrder_iff_eq_one_or_isConj.mp hg with rfl | hc | hc | hc
+  · simp
+  · simp [hc.orderOf_eq]
+  · simp [hc.orderOf_eq]
+  · simp [hc.orderOf_eq, coe_R_sq]
+
+/-- Every nonidentity finite-order element of `PSL(2, ℤ)` has nontrivial image in the
+abelianization (`3`, `4`, or `2` in `ZMod 6`). -/
+theorem abelianization_of_ne_one_of_isOfFinOrder {g : PSL(2, ℤ)} (hg : IsOfFinOrder g)
+    (hne : g ≠ 1) : Group.Abelianization.of g ≠ 1 := by
+  intro hab
+  have h1 : abelianizationMulEquiv (Group.Abelianization.of g) = 1 := by simp [hab]
+  rcases isOfFinOrder_iff_eq_one_or_isConj.mp hg with rfl | hc | hc | hc
+  · exact hne rfl
+  all_goals
+    have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
+    simp +decide [heq, ← ofAdd_nsmul] at h1
+
+/-- **The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.** Together with
+`index_commutator`, this shows the divisibility bound `6 ∣ Γ'.index`
+(`Subgroup.six_dvd_index_of_isMulTorsionFree_psl2z`) is sharp. -/
+instance instIsMulTorsionFreeCommutator : IsMulTorsionFree (commutator PSL(2, ℤ)) :=
+  IsMulTorsionFree.of_not_isOfFinOrder fun ⟨g, hg⟩ hne hfin ↦ by
+    have hne' : g ≠ 1 := fun h1 ↦ hne (Subtype.ext h1)
+    have hker : Group.Abelianization.of g = 1 :=
+      MonoidHom.mem_ker.mp ((Group.Abelianization.ker_of PSL(2, ℤ)).symm ▸ hg)
+    exact abelianization_of_ne_one_of_isOfFinOrder
+      ((commutator PSL(2, ℤ)).subtype.isOfFinOrder hfin) hne' hker
+
+/-! ### Heights of elliptic points -/
+
+/-- At a point `z` fixed by the class of `γ ∈ SL(2, ℤ)` in `PSL(2, ℤ)`,
+`(γ₁₀ Re z + γ₁₁)² + (γ₁₀ Im z)² = 1`: the integral form of
+`Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self`. -/
+theorem sq_add_sq_eq_one_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ} (h : (γ : PSL(2, ℤ)) • z = z) :
+    ((γ 1 0 : ℝ) * z.re + γ 1 1) ^ 2 + ((γ 1 0 : ℝ) * z.im) ^ 2 = 1 := by
+  have hsq := Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self
+    (g := γ.map (Int.castRingHom ℝ)) (z := z)
+    (by rwa [Matrix.SpecialLinearGroup.map_intCastRingHom_smul, ← pslMk_smul])
+  simpa only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply]
+    using hsq
+
+/-- The height formula at `x + i` for `γ ∈ SL(2, ℤ)` acting through `PSL(2, ℤ)`:
+`Im (γ • (x + i)) = 1 / ((γ₁₀ x + γ₁₁)² + γ₁₀²)`, the integral form of
+`Matrix.SpecialLinearGroup.im_smul_vadd_I`. -/
+theorem im_smul_vadd_I (γ : SL(2, ℤ)) (x : ℝ) :
+    ((γ : PSL(2, ℤ)) • (x +ᵥ I)).im = 1 / (((γ 1 0 : ℝ) * x + γ 1 1) ^ 2 + (γ 1 0 : ℝ) ^ 2) := by
+  rw [pslMk_smul, ← Matrix.SpecialLinearGroup.map_intCastRingHom_smul,
+    Matrix.SpecialLinearGroup.im_smul_vadd_I]
+  simp only [Matrix.SpecialLinearGroup.map_apply_coe, Int.coe_castRingHom, Matrix.map_apply]
+
+/-- A representative of a nontrivial element of `PSL(2, ℤ)` with a fixed point in `ℍ` has nonzero
+lower-left entry: a representative `± Tⁿ` fixing a point is trivial. -/
+theorem apply_one_zero_ne_zero_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ}
+    (hγ : (γ : PSL(2, ℤ)) ≠ 1) (h : (γ : PSL(2, ℤ)) • z = z) : γ 1 0 ≠ 0 :=
+  fun hc ↦ hγ (eq_one_of_mem_zpowers_T_of_smul_eq_self
+    (coe_mem_zpowers_T_of_apply_one_zero_eq_zero hc) h)
+
+/-- A representative `γ` of a nontrivial element of `PSL(2, ℤ)` with a fixed point in `ℍ`
+satisfies `1 ≤ γ₁₀²`, the lower-left entry being a nonzero integer. -/
+theorem one_le_sq_apply_one_zero_of_smul_eq_self {γ : SL(2, ℤ)} {z : ℍ}
+    (hγ : (γ : PSL(2, ℤ)) ≠ 1) (h : (γ : PSL(2, ℤ)) • z = z) : (1 : ℝ) ≤ (γ 1 0 : ℝ) ^ 2 := by
+  have := sq_pos_of_ne_zero (apply_one_zero_ne_zero_of_smul_eq_self hγ h)
+  exact_mod_cast (show (1 : ℤ) ≤ γ 1 0 ^ 2 by omega)
+
+/-- A point of `ℍ` fixed by a nontrivial element of `PSL(2, ℤ)` has height at most `1`. -/
+theorem im_le_one_of_smul_eq_self {g : PSL(2, ℤ)} {z : ℍ} (hg : g ≠ 1) (h : g • z = z) :
+    z.im ≤ 1 := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  have hsq := sq_add_sq_eq_one_of_smul_eq_self h
+  have hc1 := one_le_sq_apply_one_zero_of_smul_eq_self hg h
+  have hy : z.im ^ 2 ≤ 1 := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hc1) (sq_nonneg z.im),
+      sq_nonneg ((γ 1 0 : ℝ) * z.re + γ 1 1)]
+  exact (pow_le_one_iff_of_nonneg z.im_pos.le two_ne_zero).1 hy
 
 end TauCeti.ModularGroup

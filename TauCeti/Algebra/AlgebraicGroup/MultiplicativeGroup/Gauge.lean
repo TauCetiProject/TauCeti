@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
+import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Representation
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Data.ENNReal.Holder
@@ -45,6 +46,9 @@ of a field in `Lᵖ` once `p ≤ n / (n - 1)`, since such fields have vanishing 
 
 * `TauCeti.exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_integral_eq_zero`:
   mean-zero functions on a ball are divergences of `Lᵖ` fields, with the scale-invariant bound.
+* `TauCeti.exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace`: every
+  function on a half-ball centred on the boundary hyperplane of a half-space `H` is a divergence
+  against the test functions of `H`, with no condition on its mean, through its odd reflection.
 
 ## References
 
@@ -112,8 +116,8 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
   have hr1 : (1 : ℝ≥0∞) ≤ r := Fact.out
   have hsN : ((s.toNNReal : ℝ≥0) : ℝ≥0∞) = s := ENNReal.coe_toNNReal hs_top
   have hδ' : q.toReal⁻¹ - ((s.toNNReal : ℝ≥0) : ℝ)⁻¹ = δ := by
-    rw [← hδ, ENNReal.coe_toNNReal_eq_toReal, ENNReal.inv_toReal_conjExponent (hr.trans_le hrp) hp,
-      ENNReal.inv_toReal_conjExponent hr (ne_top_of_le_ne_top hp hrp)]
+    rw [← hδ, ENNReal.coe_toNNReal_eq_toReal, ENNReal.inv_toReal_conjExponent (hr.trans_le hrp).le,
+      ENNReal.inv_toReal_conjExponent hr.le]
     ring
   have hs : s.HolderConjugate r := inferInstance
   have : Fact (1 ≤ q) := ⟨(ENNReal.one_lt_conjExponent hp).le⟩
@@ -194,7 +198,7 @@ theorem exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_integral_
     rw [hℓ]
     exact abs_integral_mul_le_of_integral_eq_zero hr hrp hp hδ hδn ht hh hsupp hmean φ
   obtain ⟨H, hH, hHnorm, hHφ⟩ := exists_memLp_forall_eq_integral_inner_gradient_of_abs_le
-    (μ := μ) (p := p) hq1 hq_top ℓ hM hbound
+    (μ := μ) (p := p) hq_top ℓ hM hbound
   simp only [Opens.coe_top, Measure.restrict_univ] at hH hHnorm hHφ
   refine ⟨H, hH, hHnorm.trans (le_of_eq ?_), fun φ => (hℓ φ).symm.trans (hHφ φ)⟩
   rw [ENNReal.ofReal_toReal hfin, ENNReal.ofReal_mul hK, ENNReal.coe_mul,
@@ -202,5 +206,78 @@ theorem exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_integral_
   ring
 
 end Ball
+
+section HalfSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [Nontrivial E]
+
+/-- **Functions on a half-ball are divergences against the test functions of the half-space.**
+Let `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, let `x₀` lie on its boundary hyperplane, and let
+`1 < r ≤ p < ∞` with `δ = 1/r - 1/p < 1/n`. There is a constant `C`, depending only on `n`, `r`
+and `p`, such that every `h ∈ Lʳ` vanishing off the half-ball `B(x₀, t) ∩ H` is the divergence of
+a field `F ∈ Lᵖ` against the test functions of `H`:
+
+`∫ h φ = ∫ ⟪F, ∇φ⟫` for every test function `φ` on `H`, with `‖F‖_{Lᵖ} ≤ C t μ(B)^(-δ) ‖h‖_{Lʳ}`.
+
+Unlike `TauCeti.exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_integral_eq_zero`,
+no condition on the mean of `h` is needed: the test functions vanish near the boundary
+hyperplane. This is how the scalar forcing of a cutoff of a solution vanishing on a flat boundary
+portion is absorbed into the divergence datum. -/
+theorem exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace
+    {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] (hr : 1 < r) (hrp : r ≤ p) (hp : p ≠ ⊤) {δ : ℝ}
+    (hδ : r.toReal⁻¹ - p.toReal⁻¹ = δ) (hδn : δ < (finrank ℝ E : ℝ)⁻¹) :
+    ∃ C : ℝ≥0, ∀ {H : Opens E} {ν x₀ : E} {c₀ t : ℝ}, ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ⟪x₀, ν⟫_ℝ = c₀ → 0 < t → ∀ {h : E → ℝ}, MemLp h r μ →
+      (∀ᵐ x ∂μ, x ∉ ball x₀ t ∩ H → h x = 0) →
+      ∃ F : E → E, MemLp F p μ ∧
+        eLpNorm F p μ ≤ C * ENNReal.ofReal t * μ (ball x₀ t) ^ (-δ) * eLpNorm h r μ ∧
+        ∀ φ : 𝓓(H, ℝ), ∫ x, h x * φ x ∂μ = ∫ x, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
+  obtain ⟨C, hC⟩ := exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_integral_eq_zero
+    (μ := μ) hr hrp hp hδ hδn
+  refine ⟨2 * C, fun {H ν x₀ c₀ t} hν hH hx₀ ht {h} hh hsupp => ?_⟩
+  set ρ := hyperplaneReflection ν c₀
+  have hρ : MeasurePreserving ρ μ μ := measurePreserving_hyperplaneReflection μ ν c₀
+  have hρe : MeasurableEmbedding ρ := ρ.toHomeomorph.measurableEmbedding
+  have hsuppρ : ∀ᵐ x ∂μ, ρ x ∉ ball x₀ t ∩ H → h (ρ x) = 0 := hρ.quasiMeasurePreserving.ae hsupp
+  have hhρ : MemLp (fun x => h (ρ x)) r μ := hh.comp_measurePreserving hρ
+  -- The odd reflection `h' = h - h ∘ ρ` vanishes off the ball and has mean zero.
+  set h' : E → ℝ := fun x => h x - h (ρ x)
+  have hsupp' : ∀ᵐ x ∂μ, x ∉ ball x₀ t → h' x = 0 := by
+    filter_upwards [hsupp, hsuppρ] with x h1 h2 hx
+    have hρx : ρ x ∉ ball x₀ t := fun h => hx ((hyperplaneReflection_mem_ball_iff hx₀).1 h)
+    simp only [h', h1 (fun h => hx h.1), h2 (fun h => hρx h.1), sub_zero]
+  have : IsFiniteMeasure (μ.restrict (ball x₀ t)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hint : Integrable h μ :=
+    IntegrableOn.integrable_of_ae_notMem_eq_zero (s := ball x₀ t)
+      ((hh.restrict (ball x₀ t)).integrable (Fact.out : (1 : ℝ≥0∞) ≤ r))
+      (hsupp.mono fun x hx hxB => hx fun h => hxB h.1)
+  have hmean : ∫ x, h' x ∂μ = 0 := by
+    have hρint : Integrable (fun x => h (ρ x)) μ := (hρ.integrable_comp_emb hρe).2 hint
+    simp only [h']
+    rw [integral_sub hint hρint, hρ.integral_comp hρe, sub_self]
+  obtain ⟨F, hF, hFle, hFφ⟩ := hC ht (hh.sub hhρ : MemLp h' r μ) hsupp' hmean
+  refine ⟨F, hF, ?_, fun φ => ?_⟩
+  · have hnorm : eLpNorm h' r μ ≤ 2 * eLpNorm h r μ :=
+      (eLpNorm_sub_le (f := h) (g := fun x => h (ρ x)) Fact.out).trans_eq
+        (by rw [← Function.comp_def, eLpNorm_comp_measurePreserving hh.aestronglyMeasurable hρ,
+          two_mul])
+    calc eLpNorm F p μ ≤ C * ENNReal.ofReal t * μ (ball x₀ t) ^ (-δ) * eLpNorm h' r μ := hFle
+      _ ≤ C * ENNReal.ofReal t * μ (ball x₀ t) ^ (-δ) * (2 * eLpNorm h r μ) := by gcongr
+      _ = _ := by push_cast; ring
+  · -- The reflected part pairs to zero with `φ`, which vanishes off `H`.
+    have hzero : ∀ᵐ x ∂μ, h' x * φ x = h x * φ x := by
+      filter_upwards [hsuppρ] with x hx
+      by_cases hφx : (φ : E → ℝ) x = 0
+      · simp [hφx]
+      have hxH : x ∈ H := φ.tsupport_subset (subset_tsupport _ hφx)
+      simp [h', hx fun hm => hyperplaneReflection_notMem hν hH hxH hm.2]
+    have hψ := hFφ (TestFunction.monoCLM ℝ φ)
+    rw [TestFunction.coe_monoCLM_of_le le_rfl le_top] at hψ
+    rw [← integral_congr_ae hzero]
+    exact hψ
+
+end HalfSpace
 
 end TauCeti

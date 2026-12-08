@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
 import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+import TauCeti.Topology.Connected.Basic
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -28,7 +29,8 @@ This is a linear Cauchy–Riemann equation for the constant complex structure `i
 the Carleman similarity principle `u` vanishes on every disc in the chart image on which it vanishes
 near one point (`TauCeti.eqOn_zero_of_contDiffOn_of_eqOn_zero_of_complexStructure`) or to infinite
 order at one point (`TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure`).
-Hence the set of points near which `s` vanishes is open and closed in `M`.
+Hence the set of points near which `s` vanishes is open and closed in `M`
+(`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_mem_nhds`).
 
 ## Main results
 
@@ -156,35 +158,28 @@ operator with continuous coefficients, that vanishes on a nonempty open set vani
 theorem IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero [CompactSpace M] [ConnectedSpace M]
     {U : Set M} (hU : IsOpen U) (hUne : U.Nonempty) (hsU : ∀ x ∈ U, s x = 0) : s = 0 := by
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := F) (V := V)
-  -- The set of points near which `s` vanishes is open, nonempty and closed.
-  let Z : Set M := {x | ∀ᶠ y in 𝓝 x, s y = 0}
-  have hZo : IsOpen Z := isOpen_setOfPred_eventually_nhds
   obtain ⟨x₀, hx₀⟩ := hUne
-  have hZne : Z.Nonempty := ⟨x₀, eventually_of_mem (hU.mem_nhds hx₀) hsU⟩
-  have hZc : IsClosed Z := isClosed_of_closure_subset fun x hx ↦ by
-    obtain ⟨i, hxi⟩ := mem_iUnion.1 (A.iUnion_dom ▸ mem_univ x)
-    have hyi : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hxi, rfl⟩
-    obtain ⟨r, hr, hri⟩ := isOpen_iff.1 (A.image i).isOpen _ hyi
-    -- An open neighbourhood of `x` read in chart `i` inside a disc of the chart image.
-    let N : Set M := A.dom i ∩ A.chart i ⁻¹' ball (A.chart i x) r
-    have hNo : IsOpen N := A.isOpen_dom_inter_preimage i isOpen_ball
-    have hxN : x ∈ N := ⟨hxi, mem_ball_self hr⟩
-    obtain ⟨x', hx'N, hx'Z⟩ := mem_closure_iff.1 hx N hNo hxN
-    -- The reading of `s` vanishes near the chart point of `x'`.
-    have hz' : A.chart i x' ∈ A.image i := A.mem_image.2 ⟨x', hx'N.1, rfl⟩
-    have hsymm : ContinuousAt (A.chart i).symm (A.chart i x') :=
-      (A.continuousOn_chart_symm i).continuousAt ((A.image i).isOpen.mem_nhds hz')
-    have hx' : (A.chart i).symm (A.chart i x') = x' :=
-      (A.chart i).left_inv (A.dom_subset_chart_source i hx'N.1)
-    have h₀ : ∀ᶠ z in 𝓝 (A.chart i x'), A.coord i s z = 0 := by
-      filter_upwards [hsymm.eventually (hx' ▸ hx'Z),
-        (A.image i).isOpen.mem_nhds hz'] with z hz hzi
-      exact A.coord_eq_zero hzi hz
-    exact eventually_of_mem (hNo.mem_nhds hxN)
-      (eqOn_zero_of_eventually_coord_eq_zero A hD hDs hs hs0 hri hx'N.2 h₀)
-  have hZu : Z = univ := IsClopen.eq_univ ⟨hZc, hZo⟩ hZne
-  funext x
-  exact (hZu ▸ mem_univ x : x ∈ Z).self_of_nhds
+  refine eq_zero_of_eventually_eq_zero_of_forall_mem_nhds (fun x ↦ ?_)
+    (eventually_of_mem (hU.mem_nhds hx₀) hsU)
+  obtain ⟨i, hxi⟩ := mem_iUnion.1 (A.iUnion_dom ▸ mem_univ x)
+  have hyi : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hxi, rfl⟩
+  obtain ⟨r, hr, hri⟩ := isOpen_iff.1 (A.image i).isOpen _ hyi
+  -- The neighbourhood of `x` read in chart `i` inside a disc of the chart image.
+  refine ⟨A.dom i ∩ A.chart i ⁻¹' ball (A.chart i x) r,
+    (A.isOpen_dom_inter_preimage i isOpen_ball).mem_nhds ⟨hxi, mem_ball_self hr⟩,
+    fun x' hx'N hx'Z ↦ ?_⟩
+  -- If `s` vanishes near a point `x'` of it, the reading of `s` vanishes near the chart point
+  -- of `x'`.
+  have hz' : A.chart i x' ∈ A.image i := A.mem_image.2 ⟨x', hx'N.1, rfl⟩
+  have hsymm : ContinuousAt (A.chart i).symm (A.chart i x') :=
+    (A.continuousOn_chart_symm i).continuousAt ((A.image i).isOpen.mem_nhds hz')
+  have hx' : (A.chart i).symm (A.chart i x') = x' :=
+    (A.chart i).left_inv (A.dom_subset_chart_source i hx'N.1)
+  have h₀ : ∀ᶠ z in 𝓝 (A.chart i x'), A.coord i s z = 0 := by
+    filter_upwards [hsymm.eventually (hx' ▸ hx'Z),
+      (A.image i).isOpen.mem_nhds hz'] with z hz hzi
+    exact A.coord_eq_zero hzi hz
+  exact eqOn_zero_of_eventually_coord_eq_zero A hD hDs hs hs0 hri hx'N.2 h₀
 
 include hD hDs hs hs0 in
 /-- **Unique continuation from a zero of infinite order.** On a compact connected complex curve with

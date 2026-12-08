@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.Normed.Module.Dual.Adjoint
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Operator.Prod
 

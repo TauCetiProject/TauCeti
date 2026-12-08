@@ -34,6 +34,8 @@ surjective. The last surjectivity holds since `H⁰(im) ⟶ H⁰(G')` is injecti
 * `TauCeti.Topology.epi_cechCohomology_zero_map_of_surjective`: a morphism of sheaves surjective
   on global sections is surjective on degree `0` Čech cohomology.
 * `TauCeti.Topology.isZero_cechCohomology_one_of_exact`: the vanishing of `H¹(X, F)`.
+* `TauCeti.Topology.isZero_cechCohomology_one_kernel_of_surjective`: the case where `F` is the
+  kernel of `G ⟶ G'`.
 
 ## References
 
@@ -118,5 +120,19 @@ theorem isZero_cechCohomology_one_of_exact (S : ShortComplex ((Opens X)ᵒᵖ �
     (ShortComplex.exact_iff_epi _ (h₁.eq_zero_of_tgt _)).1
       (TauCeti.CategoryTheory.cechCohomology_exact₁ E hE hT' 0)
   exact IsZero.of_epi_eq_zero δ hδ₀
+
+/-- **Degree one Čech cohomology of a kernel.** Let `g : G ⟶ G'` be a morphism of sheaves of
+modules on `X`, surjective on global sections. If `G` has no degree one Čech cohomology, then
+neither does the kernel of `g`. For instance, when `G'` is the sheaf of values at a family of
+points (`TauCeti.Topology.pointValuesPresheaf`), the kernel is the sheaf of sections satisfying the
+conditions `g` imposes at the points. -/
+theorem isZero_cechCohomology_one_kernel_of_surjective {G G' : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R}
+    (hG : Presheaf.IsSheaf (Opens.grothendieckTopology X) G)
+    (hG' : Presheaf.IsSheaf (Opens.grothendieckTopology X) G') (g : G ⟶ G')
+    (h₁ : IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj G))
+    (hsurj : Function.Surjective (g.app (op ⊤))) :
+    IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj (kernel g)) :=
+  isZero_cechCohomology_one_of_exact (ShortComplex.mk (kernel.ι g) g (kernel.condition g))
+    (ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel g)) hG hG' hsurj h₁
 
 end TauCeti.Topology

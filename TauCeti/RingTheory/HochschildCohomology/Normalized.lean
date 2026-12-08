@@ -52,6 +52,9 @@ degree is not addressed here.
 * `TauCeti.hochschildBimoduleCoboundary_mem_hochschildBimoduleNormalizedCochains`: the coboundary
   of a normalized cochain is normalized.
 * `TauCeti.hochschildBimoduleNormalizedCochains_zero`: every `0`-cochain is normalized.
+* `TauCeti.hochschildBimoduleNormalizedCochains_succ_eq_iInf_ker`: in positive degree the
+  normalized cochains are the intersection of the kernels of the codegeneracies
+  `TauCeti.hochschildBimoduleCodegeneracy`.
 * `TauCeti.hochschildBimoduleCocycles_one_le_hochschildBimoduleNormalizedCochains`: every
   `1`-cocycle is normalized.
 * `TauCeti.apply_one_left_eq_op_smul_of_mem_hochschildBimoduleCocycles_two`,
@@ -109,6 +112,21 @@ variable (R A M) in
 theorem hochschildBimoduleNormalizedCochains_zero :
     hochschildBimoduleNormalizedCochains R A M 0 = ⊤ :=
   eq_top_iff.2 fun _ _ _ i ↦ i.elim0
+
+variable (R A M) in
+/-- The normalized cochains of positive degree are the intersection of the kernels of the
+codegeneracies: a cochain vanishes whenever one of its arguments is `1` exactly when inserting the
+unit at any position gives the zero cochain. -/
+theorem hochschildBimoduleNormalizedCochains_succ_eq_iInf_ker (n : ℕ) :
+    hochschildBimoduleNormalizedCochains R A M (n + 1) =
+      ⨅ j, LinearMap.ker (hochschildBimoduleCodegeneracy R A M n j) := by
+  ext ψ
+  simp only [mem_hochschildBimoduleNormalizedCochains, Submodule.mem_iInf, LinearMap.mem_ker]
+  refine ⟨fun hψ j ↦ MultilinearMap.ext fun a ↦ ?_, fun hψ a i hi ↦ ?_⟩
+  · rw [hochschildBimoduleCodegeneracy_apply, zero_apply]
+    exact hψ _ j (Fin.insertNth_apply_same _ _ _)
+  · rw [← Fin.insertNth_self_removeNth i a, hi, ← hochschildBimoduleCodegeneracy_apply, hψ i,
+      zero_apply]
 
 end Cochains
 

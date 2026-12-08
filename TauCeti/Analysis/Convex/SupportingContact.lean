@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.StrictTangent
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Supporting contacts under uniform perturbations

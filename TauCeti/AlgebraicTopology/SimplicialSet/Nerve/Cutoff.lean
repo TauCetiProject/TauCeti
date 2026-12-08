@@ -176,7 +176,6 @@ def cutoffPrependHom (n : ℕ) :
 
 /-- In values, `TauCeti.nerveCochainComplex.cutoffPrependHom` is
 `TauCeti.nerveCochainComplex.cutoffPrepend`. -/
-@[simp]
 theorem valuesEquiv_cutoffPrependHom (n : ℕ) (φ : (nerveCochainComplex C k M).X (n + 1)) :
     valuesEquiv n (cutoffPrependHom M hc n φ) = cutoffPrepend c n (valuesEquiv (n + 1) φ) :=
   -- By definition, `cutoffPrependHom` conjugates `cutoffPrepend` by the value coordinates.
@@ -192,7 +191,6 @@ def cutoffAverageHom : (nerveCochainComplex C k M).X 0 ⟶ (nerveCochainComplex 
 
 /-- In values, `TauCeti.nerveCochainComplex.cutoffAverageHom` is
 `TauCeti.nerveCochainComplex.cutoffAverage`. -/
-@[simp]
 theorem valuesEquiv_cutoffAverageHom (φ : (nerveCochainComplex C k M).X 0) :
     valuesEquiv 0 (cutoffAverageHom M hc φ) = cutoffAverage c (valuesEquiv 0 φ) :=
   -- By definition, `cutoffAverageHom` conjugates `cutoffAverage` by the value coordinates.

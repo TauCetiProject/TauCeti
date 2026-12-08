@@ -118,14 +118,8 @@ theorem exists_finset_isCover_pairwiseDisjoint_closedBall
     have := packingNumber_mul_le_measure_cthickening hm
     rw [h, ENat.toENNReal_top, ENNReal.top_mul hm₀, top_le_iff] at this
     exact hμ this
-  have hC : (maximalSeparatedSet ε A).Finite := by
-    rw [← Set.encard_ne_top_iff, encard_maximalSeparatedSet hA]
-    exact hA
-  have hsep : IsSeparated ε (hC.toFinset : Set X) := by
-    simpa using isSeparated_maximalSeparatedSet
-  have hsub : (hC.toFinset : Set X) ⊆ A := by simpa using maximalSeparatedSet_subset
-  exact ⟨hC.toFinset, hsub, by simpa using isCover_maximalSeparatedSet hA,
-    hsep.pairwiseDisjoint_closedBall,
+  obtain ⟨C, hsub, hC, hsep, -⟩ := exists_finset_isCover_isSeparated_card_eq_packingNumber hA
+  exact ⟨C, hsub, hC, hsep.pairwiseDisjoint_closedBall,
     hsep.card_mul_le_measure_cthickening hsub fun x hx ↦ hm x (hsub hx)⟩
 
 /-- **Covering bound from a lower density bound.** Suppose that `μ (closedBall x ρ) ≥ c ρ ^ d` for

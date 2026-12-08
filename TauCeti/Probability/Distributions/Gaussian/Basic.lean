@@ -32,6 +32,11 @@ needs nothing beyond the definition of `gaussianReal`.
 * `TauCeti.Probability.gaussianPDFReal_zero_one` — `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
   for the weight: `e^{-x²/2} = √(2π) · gaussianPDFReal 0 1 x`.
+* `TauCeti.Probability.exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal` — the
+  factorization `e^{-h² (1 + t²) / 2} = 2π φ(h) φ(h t)` of the numerator of the integrand
+  `e^{-h² (1 + t²) / 2} / (1 + t²)` of Owen's T function.
+* `TauCeti.Probability.exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal` — the reciprocal-density
+  form `e^{x²/2} √(2π) = (gaussianPDFReal 0 1 x)⁻¹`.
 * `TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one` — standardization:
   `gaussianPDFReal m v x = φ ((x - m) / √v) / √v` with `φ = gaussianPDFReal 0 1`.
 * `TauCeti.Probability.gaussianPDFReal_neg` and `TauCeti.Probability.gaussianPDFReal_zero_neg` —
@@ -86,6 +91,26 @@ theorem exp_neg_sq_div_two_eq_mul_gaussianPDFReal (x : ℝ) :
   have hπ : √(2 * π) ≠ 0 := by positivity
   rw [gaussianPDFReal_zero_one]
   field_simp
+
+/-- The weight `e^{-h² (1 + t²) / 2}` is `2π φ(h) φ(h t)`, where `φ = gaussianPDFReal 0 1` is the
+standard Gaussian density. It is the numerator of the integrand `e^{-h² (1 + t²) / 2} / (1 + t²)`
+of Owen's T function. -/
+theorem exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal (h t : ℝ) :
+    Real.exp (-h ^ 2 * (1 + t ^ 2) / 2) =
+      2 * π * gaussianPDFReal 0 1 h * gaussianPDFReal 0 1 (h * t) := by
+  have hc : 2 * π * ((√(2 * π))⁻¹ * (√(2 * π))⁻¹) = 1 := by
+    rw [← mul_inv, Real.mul_self_sqrt (by positivity), mul_inv_cancel₀ (by positivity)]
+  have hexp : Real.exp (-h ^ 2 * (1 + t ^ 2) / 2) =
+      Real.exp (-(h ^ 2 / 2)) * Real.exp (-((h * t) ^ 2 / 2)) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [gaussianPDFReal_zero_one, gaussianPDFReal_zero_one, hexp]
+  linear_combination (-(Real.exp (-(h ^ 2 / 2)) * Real.exp (-((h * t) ^ 2 / 2)))) * hc
+
+/-- The reciprocal standard Gaussian density is the growing Gaussian weight times `√(2π)`. -/
+theorem exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal (x : ℝ) :
+    exp (x ^ 2 / 2) * √(2 * π) = (gaussianPDFReal 0 1 x)⁻¹ := by
+  simp [gaussianPDFReal_zero_one, exp_neg, mul_comm]
 
 /-- Standardization of the Gaussian density: the density of `N(m, v)` at `x` is
 `φ ((x - m) / √v) / √v`, where `φ = gaussianPDFReal 0 1` is the standard Gaussian density. At zero

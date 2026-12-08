@@ -38,6 +38,13 @@ metrically dual to its real part (`ContinuousLinearMap.reGradient`).
 `g₁ + J p` of `TauCeti.Geometry.Symplectic.Complex.AntilinearPart` is the vector metrically dual to
 `2 ∂bar L`.
 
+**Expansion in an orthonormal basis.** In every orthonormal basis `b`, `∑ᵢ L(bᵢ) bᵢ♭ = 2 ∂bar L`
+(`TauCeti.AlmostComplexStructure.sum_smul_zeroOneFlat_apply`). More generally, a real-linear map
+`T` out of `V` that is complex linear for `J`, `T (J v) = i T v`, satisfies
+`∑ᵢ L(bᵢ) T(bᵢ) = T(v)` for the vector `v` with `v♭ = 2 ∂bar L`
+(`TauCeti.AlmostComplexStructure.sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq`): a complex
+linear map sees only the complex-antilinear part of `L`.
+
 **The Hermitian metric.** In every orthonormal basis `b`, the Hilbert–Schmidt pairing of two such
 covectors is twice the Hermitian form of `(V, J)`,
 
@@ -51,8 +58,10 @@ of the canonical `Spinᶜ` structure of an almost Hermitian four-manifold with `
 (`TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv`). In the pointwise model,
 for a real-linear `L : V → ℂ` on the canonical line, the Dirac symbol `∑ᵢ L(bᵢ) c(bᵢ) u₀` is
 `c(v) u₀` with `v♭ = 2 ∂bar L`
-(`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`); carrying this to
-the bundle identification and to `∂bar_a α` is not formalised here.
+(`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`), and on the fibres of
+the canonical `Spinᶜ` structure it is `2 ∂bar L` under that identification
+(`coe_canonicalNegativeHalfSpinorZeroOneEquiv_sum_smul_cliffordMul_apply`, in the namespace
+`TauCeti.OrthonormalFrameBundle`).
 
 ## Main definitions
 
@@ -66,6 +75,9 @@ the bundle identification and to `∂bar_a α` is not formalised here.
 * `TauCeti.AlmostComplexStructure.zeroOneFlat_add_apply_apply`: `2 ∂bar L = (g₁ + J p)♭`.
 * `TauCeti.AlmostComplexStructure.sum_conj_zeroOneFlat_mul_zeroOneFlat`: the Hilbert–Schmidt
   pairing is twice the Hermitian form.
+* `TauCeti.AlmostComplexStructure.sum_smul_zeroOneFlat_apply`: `∑ᵢ L(bᵢ) bᵢ♭ = 2 ∂bar L`.
+* `TauCeti.AlmostComplexStructure.sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq`:
+  `∑ᵢ L(bᵢ) T(bᵢ) = T(v)` for a complex linear `T` and `v♭ = 2 ∂bar L`.
 
 ## References
 
@@ -289,5 +301,33 @@ theorem sum_norm_sq_zeroOneFlat {ι : Type*} [Fintype ι] (b : OrthonormalBasis 
   simp only [re_sum, conj_mul', ← ofReal_pow, ofReal_re] at h
   rw [h, inner_self_apply hJ, real_inner_self_eq_norm_sq]
   simp [-ofReal_pow]
+
+/-! ### Expansion in an orthonormal basis -/
+
+/-- **A complex linear map sends the vector dual to `2 ∂bar L` to the expansion of `L`.** Let
+`T : V → M` be real-linear and complex linear for `J`, `T (J v) = i T v`, and let `v♭ = 2 ∂bar L`,
+that is `v♭ w = L w + i L (J w)`, for a real-linear `L : V → ℂ`. Then in every orthonormal basis
+`∑ᵢ L(bᵢ) T(bᵢ) = T(v)`. -/
+theorem sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq {M : Type*} [AddCommGroup M]
+    [Module ℂ M] [Module ℝ M] [IsScalarTower ℝ ℂ M] {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (T : V →ₗ[ℝ] M) (hT : ∀ v, T (J v) = I • T v) (L : V →L[ℝ] ℂ)
+    {v : V} (hv : ∀ w, zeroOneFlat J v w = L w + I * L (J w)) :
+    ∑ i, L (b i) • T (b i) = T v := by
+  -- `v` is `g₁ + J p` for the vectors `g₁` and `p` dual to the real and imaginary parts of `L`.
+  obtain ⟨g₁, p, h₁, h₂⟩ := b.exists_inner_eq_re_and_inner_eq_im L
+  have hv' : v = g₁ + J p := zeroOneFlat_injective <| by
+    ext w
+    rw [hv, zeroOneFlat_add_apply_apply hJ h₁ h₂]
+  rw [hv', map_add, hT, b.sum_smul_apply_eq_add T h₁ h₂]
+
+/-- **The `(0,1)`-duals of an orthonormal basis expand `2 ∂bar L`**: for a real-linear
+`L : V → ℂ`, in every orthonormal basis `∑ᵢ L(bᵢ) bᵢ♭ = 2 ∂bar L`, that is
+`(∑ᵢ L(bᵢ) bᵢ♭) w = L w + i L (J w)`. -/
+theorem sum_smul_zeroOneFlat_apply {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
+    (L : V →L[ℝ] ℂ) (w : V) :
+    (∑ i, L (b i) • zeroOneFlat J (b i)) w = L w + I * L (J w) := by
+  obtain ⟨g₁, p, h₁, h₂⟩ := b.exists_inner_eq_re_and_inner_eq_im L
+  rw [sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq hJ b (zeroOneFlat J) zeroOneFlat_apply_left L
+      (zeroOneFlat_add_apply_apply hJ h₁ h₂), zeroOneFlat_add_apply_apply hJ h₁ h₂]
 
 end TauCeti.AlmostComplexStructure

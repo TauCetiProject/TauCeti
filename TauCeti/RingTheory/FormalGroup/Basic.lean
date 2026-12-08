@@ -18,7 +18,9 @@ Mathlib states commutativity of a formal group law `F(X, Y)` as the identity `F(
 of power series. This file records its coefficientwise form: the coefficient of `XⁱYʲ` in `F`
 equals that of `XʲYⁱ`. It also records the lowest-order effect of perturbing an argument of a
 formal group law: since `F(X, Y) = X + Y + ⋯`, perturbing `x` or `y` by a series `e` of order at
-least `n ≥ 1` adds `e` to `F(x, y)`, up to terms of degree greater than `n`.
+least `n ≥ 1` adds `e` to `F(x, y)`, up to terms of degree greater than `n`. Finally, since
+`F(0, Y) = Y`, a formal group law is `Y + X G(X, Y)` with `G(0, 0) = 1`; this is what makes the
+difference `F(x, y) - y` of two points a unit multiple of `x`.
 
 ## Main results
 
@@ -28,6 +30,8 @@ least `n ≥ 1` adds `e` to `F(x, y)`, up to terms of degree greater than `n`.
 * `FormalGroup.le_order_subst_add_left_sub`, `FormalGroup.le_order_subst_add_right_sub`:
   `F(x + e, y) ≡ F(x, y) + e` and `F(x, y + e) ≡ F(x, y) + e` modulo terms of degree greater than
   `n`, for `e` of order at least `n ≥ 1`.
+* `FormalGroup.exists_eq_X_one_add_X_zero_mul`, `FormalGroup.exists_subst_sub_eq_mul`:
+  `F(X, Y) = Y + X G(X, Y)` with `G(0, 0) = 1`, so `F(x, y) - y` is `x` times a unit.
 * `FormalGroup.le_order_subst_pair_sub`: if `F, G` and `(a₁, a₂), (b₁, b₂)` agree below degree `M`,
   then `F(a₁, a₂)` and `G(b₁, b₂)` agree below degree `M`.
 -/
@@ -133,4 +137,38 @@ theorem le_order_subst_pair_sub {F G : FormalGroup A} {M : ℕ}
       (H := G.toPowerSeries) (k := 1) (one_le_order_iff_constCoeff_eq_zero.mpr G.zero_constantCoeff)
       ha hb ha' hb' (Fin.forall_fin_two.mpr ⟨h₁, h₂⟩)
 
+/-- A formal group law has the form `F(X, Y) = Y + X G(X, Y)` with `G(0, 0) = 1`, since
+`F(0, Y) = Y` and the coefficient of `X` is `1`. -/
+theorem exists_eq_X_one_add_X_zero_mul (F : FormalGroup A) :
+    ∃ G : MvPowerSeries (Fin 2) A, constantCoeff G = 1 ∧ F.toPowerSeries = X 1 + X 0 * G := by
+  classical
+  obtain ⟨G, hG⟩ : X 0 ∣ F.toPowerSeries - X 1 := by
+    refine X_dvd_iff.mpr fun m hm ↦ ?_
+    have hm' : m = single 1 (m 1) := by
+      ext i
+      fin_cases i <;> simp [hm]
+    rw [hm', map_sub, FormalGroup.coeff_single_one, coeff_X]
+    by_cases h : m 1 = 1 <;> simp [h, Finsupp.single_eq_single_iff]
+  refine ⟨G, ?_, by rw [← hG, add_sub_cancel]⟩
+  have h := congrArg (coeff (single 0 1)) hG
+  rw [X_def 0, coeff_monomial_mul] at h
+  simp [FormalGroup.coeff_single_zero, coeff_X, Finsupp.single_eq_single_iff] at h
+  exact h.symm
+
+/-- Substituting series `x, y` without constant term into a formal group law, `F(x, y) - y` is the
+product of `x` with a series of constant coefficient `1`. -/
+theorem exists_subst_sub_eq_mul (F : FormalGroup A) {σ : Type*} {x y : MvPowerSeries σ A}
+    (hx : constantCoeff x = 0) (hy : constantCoeff y = 0) :
+    ∃ u : MvPowerSeries σ A, constantCoeff u = 1 ∧ F.toPowerSeries.subst ![x, y] - y = x * u := by
+  obtain ⟨G, hG₀, hG⟩ := F.exists_eq_X_one_add_X_zero_mul
+  have hxy : ∀ i : Fin 2, constantCoeff (![x, y] i) = 0 := Fin.forall_fin_two.mpr ⟨hx, hy⟩
+  have ha : HasSubst ![x, y] := hasSubst_of_constantCoeff_zero hxy
+  refine ⟨G.subst ![x, y], ?_, ?_⟩
+  · have h₀ := constantCoeff_subst_eq_zero ha hxy (f := G - 1) (by simp [hG₀])
+    have h₁ : subst ![x, y] (1 : MvPowerSeries (Fin 2) A) = 1 := by
+      rw [← substAlgHom_apply ha, map_one]
+    rw [subst_sub ha, h₁, map_sub, map_one, sub_eq_zero] at h₀
+    exact h₀
+  · rw [hG, subst_add ha, subst_mul ha, subst_X ha, subst_X ha]
+    simp
 end FormalGroup

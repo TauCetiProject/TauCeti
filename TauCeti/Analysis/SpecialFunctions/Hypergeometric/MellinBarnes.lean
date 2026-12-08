@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Complex.SlitPlane
@@ -14,10 +13,11 @@ import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes
+import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -422,7 +422,7 @@ private theorem mul_eulerIntegrand_eq_integral_mellinBarnes {a b c z : ℂ} {σ 
         (t : ℂ) ^ (b + (σ + y * I) - 1) * (1 - (t : ℂ)) ^ (c - b - 1) *
           (Gamma (a + (σ + y * I)) * Gamma (-(σ + y * I)) * (-z) ^ (σ + y * I)) := by
     have hexp : b - 1 + ((σ : ℂ) + y * I) = b + ((σ : ℂ) + y * I) - 1 := by ring
-    rw [TauCeti.ofReal_mul_cpow ht0.le]
+    rw [Complex.ofReal_mul_cpow ht0.le]
     calc (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) *
           (Gamma (a + (σ + y * I)) * Gamma (-(σ + y * I)) *
             ((t : ℂ) ^ (σ + y * I) * (-z) ^ (σ + y * I)))

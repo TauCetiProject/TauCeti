@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import Mathlib.Order.Closure
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Topology.Sets.Opens
 
@@ -32,6 +33,16 @@ contains every open set whose closure is compact and contained in `Ω`
 second-countable locally compact space, such as a proper pseudometric space, is locally compact
 and σ-compact: for `Ω : Opens X` the instance `TopologicalSpace.Opens.instLocallyCompactSpace`
 lets Lean find both there.
+
+In a weakly locally compact σ-compact space, a closure operator on sets that preserves compactness
+admits a compact exhaustion by its closed sets
+(`ClosureOperator.exists_compactExhaustion_forall_isClosed`); for instance holomorphic hulls give
+exhaustions by holomorphically convex compact sets.
+
+In a weakly locally compact σ-compact space the complements of a compact exhaustion form a
+countable basis of the cocompact filter (`Filter.isCountablyGenerated_cocompact`); in such a space
+that is also `R₁` the same holds for the coclosed-compact filter
+(`Filter.isCountablyGenerated_coclosedCompact`).
 -/
 
 public section
@@ -117,6 +128,40 @@ theorem subtype_apply (n : ℕ) :
 
 end CompactExhaustion
 
+namespace ClosureOperator
+
+variable {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [SigmaCompactSpace X]
+
+/-- In a weakly locally compact σ-compact space, a closure operator `c` on sets which sends compact
+sets to compact sets admits a compact exhaustion `K₀ ⊆ interior K₁ ⊆ K₁ ⊆ ⋯` of the space by
+closed sets of `c`, that is with `c (K n) = K n` for every `n`. -/
+theorem exists_compactExhaustion_forall_isClosed (c : ClosureOperator (Set X))
+    (hc : ∀ K, IsCompact K → IsCompact (c K)) :
+    ∃ K : CompactExhaustion X, ∀ n, c.IsClosed (K n) := by
+  let L := CompactExhaustion.choice X
+  -- The closure of each stage of `L` is compact, so it lies in the interior of a later stage.
+  have hL (m : ℕ) : ∃ m', c (L m) ⊆ interior (L m') := by
+    obtain ⟨m', hm'⟩ := L.exists_superset_of_isCompact (hc _ (L.isCompact m))
+    exact ⟨m' + 1, hm'.trans (L.subset_interior_succ m')⟩
+  choose idx hidx using hL
+  -- Pass to the closures of a subsequence `L (φ n)` with `c (L (φ n)) ⊆ interior (L (φ (n + 1)))`
+  -- and `n ≤ φ n`.
+  let φ : ℕ → ℕ := fun n ↦ Nat.rec 0 (fun n k ↦ max (idx k) (n + 1)) n
+  have hφ (n : ℕ) : φ (n + 1) = max (idx (φ n)) (n + 1) := rfl
+  have hnφ (n : ℕ) : n ≤ φ n := by
+    cases n with
+    | zero => exact Nat.zero_le _
+    | succ n => exact hφ n ▸ le_max_right _ _
+  refine ⟨⟨fun n ↦ c (L (φ n)), fun n ↦ hc _ (L.isCompact _), fun n ↦ ?_, ?_⟩,
+    fun n ↦ c.isClosed_closure _⟩
+  · exact (hidx _).trans <| interior_mono <|
+      (L.subset (hφ n ▸ le_max_left _ _)).trans (c.le_closure _)
+  · refine eq_univ_of_forall fun x ↦ ?_
+    obtain ⟨n, hn⟩ := L.exists_mem x
+    exact mem_iUnion.2 ⟨n, c.le_closure _ (L.subset (hnφ n) hn)⟩
+
+end ClosureOperator
+
 namespace TopologicalSpace.Opens
 
 variable {X : Type*} [TopologicalSpace X] [R1Space X]
@@ -183,3 +228,28 @@ theorem exists_isCompact_closure_subset_succ_forall_exists_le (Ω : Opens X)
   exact ⟨n, SetLike.coe_subset_coe.1 (subset_closure.trans hn)⟩
 
 end TopologicalSpace.Opens
+
+namespace Filter
+
+variable {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [SigmaCompactSpace X]
+
+/-- In a weakly locally compact σ-compact space the cocompact filter is countably generated: the
+complements of the sets of a compact exhaustion form a basis of it. -/
+instance isCountablyGenerated_cocompact : (cocompact X).IsCountablyGenerated := by
+  let K := CompactExhaustion.choice X
+  have hK : cocompact X = ⨅ n, 𝓟 (K n)ᶜ := by
+    refine le_antisymm (le_iInf fun n ↦ le_principal_iff.2 (K.isCompact n).compl_mem_cocompact)
+      (hasBasis_cocompact.ge_iff.2 fun s hs ↦ ?_)
+    obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hs
+    exact mem_iInf_of_mem n (compl_subset_compl.2 hn)
+  rw [hK]
+  infer_instance
+
+/-- In a weakly locally compact σ-compact `R₁` space the coclosed-compact filter is countably
+generated, since it coincides with the cocompact filter. -/
+instance isCountablyGenerated_coclosedCompact [R1Space X] :
+    (coclosedCompact X).IsCountablyGenerated := by
+  rw [coclosedCompact_eq_cocompact]
+  infer_instance
+
+end Filter

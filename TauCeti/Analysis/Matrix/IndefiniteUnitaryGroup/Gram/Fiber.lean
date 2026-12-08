@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Action
 public import TauCeti.MeasureTheory.Measure.FiberMeasure
@@ -16,6 +17,9 @@ import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Metrizable.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 
 /-!
 # Measures below the Gram fiber
@@ -78,30 +82,13 @@ namespace Matrix
 
 variable {n m k : Type*} [Fintype n]
 
-/-- The Gram matrix associated with a Hermitian form, as a point of the Hermitian subspace. -/
-def IsHermitian.gram {J : Matrix n n ℂ} (hJ : J.IsHermitian) (X : Matrix n m ℂ) :
-    selfAdjoint.submodule ℝ (Matrix m m ℂ) :=
-  ⟨Xᴴ * J * X, isHermitian_conjTranspose_mul_mul X hJ⟩
-
-/-- The underlying matrix of the Hermitian Gram map is the rectangular Gram product. -/
-@[simp] theorem IsHermitian.coe_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian)
-    (X : Matrix n m ℂ) : (hJ.gram X : Matrix m m ℂ) = Xᴴ * J * X := (rfl)
-
-/-- The Hermitian Gram map is continuous. -/
-@[fun_prop] theorem IsHermitian.continuous_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian) :
-    Continuous (hJ.gram : Matrix n m ℂ → _) := by
-  apply Continuous.subtype_mk
-  fun_prop
-
 /-- The preimage of a set `S` of Hermitian matrices under the Gram map is the set of matrices `X`
 with `Xᴴ J X ∈ S`. -/
 theorem IsHermitian.preimage_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian)
     (S : Set (selfAdjoint.submodule ℝ (Matrix m m ℂ))) :
     (hJ.gram : Matrix n m ℂ → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
-  ext X
-  refine ⟨fun h ↦ ⟨_, h, rfl⟩, fun ⟨T, hT, hTX⟩ ↦ ?_⟩
-  have hXT : hJ.gram X = T := Subtype.ext hTX.symm
-  rwa [Set.mem_preimage, hXT]
+  rw [← Set.preimage_image_eq S Subtype.coe_injective]
+  rfl
 
 /-- The Gram matrix of the columns of `X₁` and `X₂`, in the order given by
 `e : Fin a ⊕ Fin b ≃ Fin c`, is assembled by `TauCeti.hermitianBlockEquiv e` from the Gram matrices
@@ -111,12 +98,8 @@ theorem IsHermitian.gram_submatrix_fromCols {J : Matrix n n ℂ} (hJ : J.IsHermi
     hJ.gram ((fromCols X₁ X₂).submatrix id e.symm) =
       (hermitianBlockEquiv e).symm (hJ.gram X₁, X₁ᴴ * J * X₂, hJ.gram X₂) := by
   apply Subtype.ext
-  have h₂₁ : (X₁ᴴ * J * X₂)ᴴ = X₂ᴴ * J * X₁ := by
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hJ.eq, Matrix.mul_assoc]
-  have hF : (fromCols X₁ X₂)ᴴ * J * fromCols X₁ X₂ =
-      Matrix.fromBlocks (X₁ᴴ * J * X₁) (X₁ᴴ * J * X₂) (X₂ᴴ * J * X₁) (X₂ᴴ * J * X₂) := by
-    rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols]
-  rw [coe_gram, coe_hermitianBlockEquiv_symm_apply, coe_gram, coe_gram, h₂₁, ← hF]
+  rw [hJ.coe_gram, coe_hermitianBlockEquiv_symm_apply, hJ.coe_gram, hJ.coe_gram,
+    ← hJ.conjTranspose_fromCols_mul_mul_fromCols X₁ X₂]
   -- Both sides are `(Fᴴ J F) (e.symm i) (e.symm j)` entrywise, for `F = fromCols X₁ X₂`.
   rfl
 
@@ -126,10 +109,8 @@ variable [DecidableEq n]
 
 /-- Multiplication by an isometry preserves the Hermitian Gram matrix. -/
 @[simp] theorem gram_mul {J : Matrix n n ℂ} (g : unitaryGroupOf J) (hJ : J.IsHermitian)
-    (X : Matrix n m ℂ) : hJ.gram ((g.val : Matrix n n ℂ) * X) = hJ.gram X := by
-  apply Subtype.ext
-  simpa only [IsHermitian.coe_gram] using
-    conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := ℂ) (mem_unitaryGroupOf_iff.mp g.property) X X
+    (X : Matrix n m ℂ) : hJ.gram ((g.val : Matrix n n ℂ) * X) = hJ.gram X :=
+  hJ.gram_mul (mem_unitaryGroupOf_iff.mp g.property) X
 
 /-! ### Bases -/
 
@@ -176,10 +157,7 @@ omit [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)] in
 /-- For an involution `A`, `|det A| = 1`, so the constant of the polar formula is `2 ^ (-r)`. -/
 private theorem inv_two_pow_mul_enorm_det_pow_of_mul_self_eq_one (hAA : A * A = 1) :
     (2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ = (2 ^ r)⁻¹ := by
-  have hAd : ‖A.det‖ = 1 := by
-    have h : ‖A.det‖ ^ 2 = 1 := by rw [sq, ← norm_mul, ← det_mul, hAA, det_one, norm_one]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
-  rw [← ofReal_norm, hAd]
+  rw [← ofReal_norm, norm_det_eq_one_of_mul_self_eq_one hAA]
   simp
 
 /-- A measure below the Gram fiber at `1` gives at most `(2 ^ r |det A| ^ (2 r))⁻¹ μ^c(U)` to every
@@ -360,7 +338,8 @@ theorem isLeFiberMeasure_gramBlocks_mconv [Fintype m] [Fintype k]
   have hpush : (μ.prod (volume : Measure (Matrix n k ℂ))).map append =
       (μ.map act₁).prod volume :=
     (MeasurePreserving.skew_product ⟨ha₁, rfl⟩ hact
-      (Eventually.of_forall fun g ↦ (measurePreserving_mul_left_volume hJu g).map_eq)).map_eq
+      (Eventually.of_forall fun g ↦ (measurePreserving_mul_left_of_norm_det_eq_one
+        (norm_det_eq_one_of_mem_unitaryGroupOf hJu g.property)).map_eq)).map_eq
   have hsecond := h₂.map_prod (ρ := μ) happ
     (Eventually.of_forall fun g ↦ by
       dsimp only [append, act₁]

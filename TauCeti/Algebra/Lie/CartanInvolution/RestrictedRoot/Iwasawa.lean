@@ -135,9 +135,8 @@ theorem isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace (h𝔞 : θ.IsMa
     have hθy : θ y ∈ 𝔞.positiveRestrictedRootSpace H₀ := by
       rw [← neg_neg H₀, ← map_positiveRestrictedRootSpace h𝔞.le_cartanP]
       exact mem_map_of_mem hy
-    have hk : y + θ y ∈ θ.toLieHom.fixedSubalgebra.toSubmodule := by
-      rw [LieSubalgebra.mem_toSubmodule, LieHom.mem_fixedSubalgebra, coe_toLieHom, map_add,
-        hθ.involutive y, add_comm]
+    have hk : y + θ y ∈ θ.toLieHom.fixedSubalgebra.toSubmodule :=
+      add_apply_mem_fixedSubalgebra hθ.involutive y
     exact mem_sup.mpr ⟨y + θ y, hk, -θ y, mem_sup_right (neg_mem hθy), by abel⟩
 
 end IsMaximalAbelianInP
