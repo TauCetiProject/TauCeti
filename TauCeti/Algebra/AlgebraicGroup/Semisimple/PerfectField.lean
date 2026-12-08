@@ -5,12 +5,11 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Descent
 
 /-!
-# Semisimplicity over perfect and algebraically closed fields
+# Semisimplicity over perfect fields
 
 Over a perfect field `k`, `AlgebraicClosure k / k` is separable algebraic, so formation of the
 solvable radical commutes with passage to the geometric fibre

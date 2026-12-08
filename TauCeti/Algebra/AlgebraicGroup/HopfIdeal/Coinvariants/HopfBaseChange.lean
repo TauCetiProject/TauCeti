@@ -133,6 +133,39 @@ theorem coinvariantsBaseChangeIso_inv_comp_baseChangeMap (hI : I.IsNormal) :
       coinvariantsι (isNormal_baseChangeHopfIdeal (K := K) hI) := by
   rw [← coinvariantsBaseChangeIso_hom_comp_coinvariantsι hI, Iso.inv_hom_id_assoc]
 
+/-- Scalar extension of the normal affine quotient, for a normal subgroup after scalar extension
+that is known only up to equality: if the base change of the normal Hopf ideal `I` is the Hopf
+ideal `J` of `K ⊗[k] H`, the scalar extension of the coinvariants of `I` is canonically isomorphic
+to the coinvariants of `J`. Contravariantly, this identifies `(G/N)_K` with `G_K/N'` when
+`N_K = N'`, as happens for subgroups such as the radicals that are defined by a universal
+property. -/
+def coinvariantsBaseChangeIsoOfEq (hI : I.IsNormal) {J : HopfIdeal K (baseChange (K := K) H)}
+    (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
+    baseChange (K := K) (coinvariants hI) ≅ coinvariants hJ :=
+  coinvariantsBaseChangeIso (K := K) hI ≪≫
+    eqToIso (coinvariants_eq_of_eq (isNormal_baseChangeHopfIdeal (K := K) hI) hJ h)
+
+/-- The comparison `coinvariantsBaseChangeIsoOfEq` commutes with the quotient coordinate
+inclusions. -/
+@[reassoc (attr := simp)]
+theorem coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNormal)
+    {J : HopfIdeal K (baseChange (K := K) H)} (hJ : J.IsNormal)
+    (h : baseChangeHopfIdeal (K := K) I = J) :
+    (coinvariantsBaseChangeIsoOfEq hI hJ h).hom ≫ coinvariantsι hJ =
+      baseChangeMap (K := K) (coinvariantsι hI) := by
+  rw [coinvariantsBaseChangeIsoOfEq, Iso.trans_hom, eqToIso.hom, Category.assoc,
+    eqToHom_comp_coinvariantsι _ hJ h, coinvariantsBaseChangeIso_hom_comp_coinvariantsι]
+
+/-- The inverse of the comparison `coinvariantsBaseChangeIsoOfEq` commutes with the quotient
+coordinate inclusions. -/
+@[reassoc (attr := simp)]
+theorem coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap (hI : I.IsNormal)
+    {J : HopfIdeal K (baseChange (K := K) H)} (hJ : J.IsNormal)
+    (h : baseChangeHopfIdeal (K := K) I = J) :
+    (coinvariantsBaseChangeIsoOfEq hI hJ h).inv ≫ baseChangeMap (K := K) (coinvariantsι hI) =
+      coinvariantsι hJ := by
+  rw [← coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι hI hJ h, Iso.inv_hom_id_assoc]
+
 /-- The scheme-theoretic kernel of the normal quotient projection commutes with every field
 extension. This equality retains the full Hopf ideal, including infinitesimal structure. -/
 @[simp]

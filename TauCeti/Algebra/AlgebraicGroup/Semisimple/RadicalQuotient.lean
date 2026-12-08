@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.PerfectField
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -15,8 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 # The quotient by the solvable radical is semisimple
 
 For a smooth connected affine group `G` over a perfect field, the affine quotient `G ⧸ R(G)` by
-its solvable radical is semisimple. The quotient is the actual Hopf algebra of normal
-coinvariants, with the original radical as its scheme-theoretic kernel.
+its solvable radical is semisimple. The quotient is represented by the Hopf algebra of normal
+coinvariants of the coordinate Hopf algebra of `G`, and the quotient morphism `G ⟶ G ⧸ R(G)` has
+scheme-theoretic kernel `R(G)`.
 
 The proof combines the trivial-radical theorem from
 `TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient` with the perfect-field
