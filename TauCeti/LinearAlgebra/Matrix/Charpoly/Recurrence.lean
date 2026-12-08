@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-public import TauCeti.RingTheory.PowerSeries.MomentSeries
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -29,14 +28,9 @@ For a graded family of endomorphisms `fᵢ` of finite free modules `Vᵢ` and we
 signs `(-1) ^ i` of a Lefschetz number, the weighted sums `N_m = ∑ᵢ wᵢ tr (fᵢ ^ m)` satisfy the
 linear recurrence whose coefficients are those of the product `∏ᵢ det (1 - X fᵢ)`, from the total
 rank `∑ᵢ rank Vᵢ` on. Here `N_0 = ∑ᵢ wᵢ rank Vᵢ`, which for the signs `(-1) ^ i` is the Euler
-characteristic. This is how the alternating product of the characteristic factors of Frobenius
-annihilates a point-count sequence. Cancellations between the factors may lower the minimal order
+characteristic. This is how the product of all the characteristic factors of Frobenius annihilates
+the alternating point-count sequence. Cancellations between the factors may lower the minimal order
 of the recurrence, but never raise it.
-
-Applied to diagonal matrices, the same statements hold for an arbitrary finite family of roots
-`β`, with repeated and zero roots allowed: the denominator `∏ᵢ (1 - βᵢ X)` of the weighted moment
-series (`TauCeti.momentDenominator`) gives the recurrence of every weighted moment sequence
-`∑ᵢ cᵢ βᵢ ^ n`, the zeroth moment included.
 
 ## Main results
 
@@ -50,9 +44,6 @@ series (`TauCeti.momentDenominator`) gives the recurrence of every weighted mome
 * `LinearMap.sum_coeff_prod_reverse_charpoly_mul_sum_trace_pow_eq_zero`: the product
   `∏ᵢ det (1 - X fᵢ)` annihilates the weighted trace sums `∑ᵢ wᵢ tr (fᵢ ^ m)` from the total rank
   on.
-* `TauCeti.sum_coeff_momentDenominator_mul_sum_pow`,
-  `TauCeti.sum_coeff_momentDenominator_mul_sum_mul_pow_eq_zero`: the identities for a finite family
-  of roots, the second for every weighted moment sequence.
 
 ## References
 
@@ -144,10 +135,11 @@ theorem sum_coeff_reverse_charpoly_mul_trace_pow_eq_zero (f : Module.End R M) {m
     (hm : Module.finrank R M ≤ m) :
     ∑ k ∈ Finset.range (m + 1), f.charpoly.reverse.coeff k * trace R M (f ^ (m - k)) = 0 := by
   nontriviality R
-  rw [Module.finrank_eq_card_chooseBasisIndex] at hm
-  rw [charpoly_def, Matrix.reverse_charpoly]
-  simp only [trace_eq_matrix_trace R (Module.Free.chooseBasis R M), ← LinearMap.toMatrix_pow]
-  exact Matrix.sum_coeff_charpolyRev_mul_trace_pow_eq_zero _ hm
+  rw [sum_coeff_reverse_charpoly_mul_trace_pow]
+  rcases hm.eq_or_lt with rfl | hm
+  · rw [sub_self, zero_mul]
+  · rw [coeff_eq_zero_of_natDegree_lt ((reverse_natDegree_le _).trans_lt
+      (f.charpoly_natDegree ▸ hm)), mul_zero]
 
 /-- **The product of the characteristic factors annihilates the weighted trace sums.** Let `fᵢ` be
 endomorphisms of finite free modules `Vᵢ`, for `i` in a finite set `s`, and `wᵢ` weights, such as
@@ -184,37 +176,3 @@ theorem sum_coeff_prod_reverse_charpoly_mul_sum_trace_pow_eq_zero {ι : Type*} (
     hQ ((add_sum_erase s (fun j ↦ Module.finrank R (V j)) hi).trans_le hm), mul_zero]
 
 end LinearMap
-
-namespace TauCeti
-
-variable {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
-
-/-- **Newton's identities with the zeroth power sum** for a finite family of roots `β`, repeated
-and zero roots allowed: if `c k` are the coefficients of `momentDenominator β = ∏ᵢ (1 - βᵢ X)`, then
-in every degree `m`, `∑ k ∈ range (m + 1), c k * ∑ᵢ βᵢ ^ (m - k) = (Fintype.card ι - m) * c m`. -/
-theorem sum_coeff_momentDenominator_mul_sum_pow (β : ι → R) (m : ℕ) :
-    ∑ k ∈ range (m + 1), (momentDenominator β).coeff k * ∑ i, β i ^ (m - k) =
-      ((Fintype.card ι : R) - m) * (momentDenominator β).coeff m := by
-  classical
-  simpa only [Matrix.charpolyRev_diagonal, ← momentDenominator_def, Matrix.diagonal_pow,
-    Matrix.trace_diagonal, Pi.pow_apply] using
-    (Matrix.diagonal β).sum_coeff_charpolyRev_mul_trace_pow m
-
-/-- **The linear recurrence of the weighted moments.** For a finite family of roots `β`, repeated
-and zero roots allowed, and arbitrary weights `c`, the moments `∑ᵢ cᵢ βᵢ ^ j`, the zeroth moment
-`∑ᵢ cᵢ` included, satisfy the linear recurrence whose coefficients are those of
-`momentDenominator β = ∏ᵢ (1 - βᵢ X)`, from `m = Fintype.card ι` on. -/
-theorem sum_coeff_momentDenominator_mul_sum_mul_pow_eq_zero (β c : ι → R) {m : ℕ}
-    (hm : Fintype.card ι ≤ m) :
-    ∑ k ∈ range (m + 1), (momentDenominator β).coeff k * ∑ i, c i * β i ^ (m - k) = 0 := by
-  classical
-  -- Read off the diagonal entries of the reversed Cayley–Hamilton theorem for `diagonal β`.
-  have h (i : ι) : ∑ k ∈ range (m + 1), (momentDenominator β).coeff k * β i ^ (m - k) = 0 := by
-    simpa [Matrix.charpolyRev_diagonal, ← momentDenominator_def, Matrix.diagonal_pow,
-      Matrix.sum_apply] using
-      congrFun (congrFun ((Matrix.diagonal β).sum_coeff_charpolyRev_smul_pow_eq_zero hm) i) i
-  simp_rw [mul_sum, mul_left_comm _ (c _)]
-  rw [sum_comm]
-  exact sum_eq_zero fun i _ ↦ by rw [← mul_sum, h, mul_zero]
-
-end TauCeti
