@@ -111,15 +111,12 @@ theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk :
         (FundamentalGroupoid.mk x) =
       (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv.app
         (FundamentalGroupoid.mk (c x)) := by
-  rw [ofRepresentationIsoPullbackClassifyingSpaceLocalSystem, Iso.trans_hom, Iso.trans_hom,
-    NatTrans.comp_app, NatTrans.comp_app, ← Iso.app_hom (ofRepresentationPullbackIso _ _ _ _),
-    ofRepresentationPullbackIso_app_mk, Iso.refl_hom]
-  -- The fibre of the pullback at `x` is `A` only after unfolding `ofRepresentation`, so `rw`
-  -- cannot type the motive of `Category.id_comp` at reducible transparency.
-  erw [Category.id_comp]
-  -- The first factor is the identity of `A` on every element.
   ext a
-  exact congrArg _ (ofRepresentationIso_hom_app_apply _ _ _ a)
+  -- The first two factors fix `a`: the first is the identity of `A`, and the second is the
+  -- identity at `x` by `ofRepresentationPullbackIso_hom_app_mk_apply`.
+  exact congrArg ((classifyingSpaceLocalSystemIsoOfRepresentation k A).inv.app _).hom
+    ((ofRepresentationPullbackIso_hom_app_mk_apply (X := TopCat.of (classifyingSpace G))
+      (Z := TopCat.of X) _ c hc _ _).trans (ofRepresentationIso_hom_app_apply _ _ _ a))
 
 namespace IsAspherical
 

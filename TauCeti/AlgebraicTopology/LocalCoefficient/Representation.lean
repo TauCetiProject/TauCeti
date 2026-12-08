@@ -137,15 +137,20 @@ theorem ofRepresentation_map_apply (ρ : Representation R (FundamentalGroup X x)
   -- `endRingEquiv.symm f` is `End.of (ModuleCat.ofHom f)` by definition, whose linear map is `f`.
   rfl
 
+/-- A loop at the basepoint acts on the fiber `V` by `ρ`. -/
+@[simp]
+theorem ofRepresentation_map_asHom_apply (ρ : Representation R (FundamentalGroup X x) V)
+    (g : FundamentalGroup X x) (v : V) : (ofRepresentation x ρ).map g.asHom v = ρ g v := by
+  rw [ofRepresentation_map_apply, pathFromBase_mk, IsIso.inv_id, Category.id_comp,
+    Category.comp_id]
+
 /-- **The monodromy of the local system of a representation is that representation.** -/
 @[simp]
 theorem monodromyRepresentation_ofRepresentation
     (ρ : Representation R (FundamentalGroup X x) V) :
     monodromyRepresentation (ofRepresentation x ρ) x = ρ := by
   ext g v
-  refine (ofRepresentation_map_apply x ρ g.asHom v).trans ?_
-  rw [pathFromBase_mk, IsIso.inv_id, Category.id_comp, Category.comp_id]
-  rfl
+  exact ofRepresentation_map_asHom_apply x ρ g v
 
 section Map
 
@@ -315,21 +320,24 @@ def ofRepresentationPullbackIso :
     fun g ↦ by
     subst hz
     ext v
-    -- Both sides act on `V` through the monodromy at `z`: of `ofRepresentation z` on the left,
-    -- and of the pullback, that is of `ofRepresentation (f z) ρ` along `map f z`, on the right.
-    change monodromyRepresentation (ofRepresentation z _) z (FundamentalGroup.fromArrow g) v =
-      monodromyRepresentation ((pullback f).obj (ofRepresentation (f z) ρ)) z
-        (FundamentalGroup.fromArrow g) v
-    rw [pullback_monodromyRepresentation, monodromyRepresentation_ofRepresentation,
-      monodromyRepresentation_ofRepresentation, FundamentalGroup.mapOfEq_rfl]
-    -- The two sides differ only in how the module structure of the fiber `V` is presented.
-    rfl
+    -- The loop `g` acts on `V` by `ρ ∘ map f z` on the left, and on the right by `ρ` of its image
+    -- under `FundamentalGroupoid.map f`, which is how the pullback acts.
+    refine (ofRepresentation_map_asHom_apply (V := V) z _ (FundamentalGroup.fromArrow g) v).trans
+      (.trans ?_ (ofRepresentation_map_asHom_apply (V := V) (f z) ρ
+        (FundamentalGroup.fromArrow ((FundamentalGroupoid.map f).map g)) v).symm)
+    rw [MonoidHom.comp_apply, FundamentalGroup.mapOfEq_rfl]
+    exact congrArg (fun γ ↦ ρ γ v) (End.ext (FundamentalGroup.map_apply_asHom f z _))
 
 /-- The isomorphism `ofRepresentationPullbackIso` is the identity at the point `z`. -/
 @[simp]
 theorem ofRepresentationPullbackIso_app_mk :
     (ofRepresentationPullbackIso x f hz ρ).app (FundamentalGroupoid.mk z) = Iso.refl _ :=
   Groupoid.natIsoOfEnd_app_self _ _ _
+
+/-- The isomorphism `ofRepresentationPullbackIso` fixes every element of the fiber `V` at `z`. -/
+theorem ofRepresentationPullbackIso_hom_app_mk_apply (v : V) :
+    ((ofRepresentationPullbackIso x f hz ρ).hom.app (FundamentalGroupoid.mk z)).hom v = v :=
+  congrArg (fun e ↦ e.hom.hom v) (ofRepresentationPullbackIso_app_mk x f hz ρ)
 
 end Pullback
 

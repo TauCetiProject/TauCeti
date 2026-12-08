@@ -121,13 +121,12 @@ def classifyingSpaceLocalSystemIsoOfRepresentation :
       ext a
       -- Transport around the loop `g` acts on `A` through its image in `G` on both sides: by
       -- `classifyingSpaceLocalSystem_map_comp_basepointIso` on the left, and on the right because
-      -- the monodromy of `ofRepresentation` is the given representation.
-      have h := congrArg (fun r ↦ r (FundamentalGroup.fromArrow g)
-          ((classifyingSpaceLocalSystemBasepointIso k A).hom a))
-        (monodromyRepresentation_ofRepresentation (X := TopCat.of (classifyingSpace G)) _
-          (A.ρ.comp (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom))
+      -- a loop acts on the fiber of `ofRepresentation` by the given representation.
       exact (congrArg (fun φ ↦ φ.hom a) (classifyingSpaceLocalSystem_map_comp_basepointIso k A
-        (FundamentalGroup.fromArrow g))).trans h.symm
+        (FundamentalGroup.fromArrow g))).trans
+        (ofRepresentation_map_asHom_apply (X := TopCat.of (classifyingSpace G)) _
+          (A.ρ.comp (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom)
+          (FundamentalGroup.fromArrow g) ((classifyingSpaceLocalSystemBasepointIso k A).hom a)).symm
 
 open LocalCoefficientSystem in
 /-- At the basepoint, `classifyingSpaceLocalSystemIsoOfRepresentation` is the basepoint fibre
