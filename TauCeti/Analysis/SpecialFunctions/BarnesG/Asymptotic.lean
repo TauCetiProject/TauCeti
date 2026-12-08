@@ -90,6 +90,7 @@ theorem barnesTerm_zero {𝕜 : Type*} [DivisionRing 𝕜] (z : 𝕜) : barnesTe
   simp [barnesTerm_def]
 
 /-- The first term of the expansion is `-1 / (720 z²)`. -/
+@[simp]
 theorem barnesTerm_one {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (z : 𝕜) :
     barnesTerm 1 z = -1 / (720 * z ^ 2) := by
   have h4 : bernoulli 4 = -1 / 30 := by
@@ -195,6 +196,11 @@ theorem deriv_barnesRemainder {N : ℕ} (hN : 1 ≤ N) {z : ℂ} (hz : z ∈ sli
 
 /-! ### Decay of the remainder along the positive reals -/
 
+/-- The norm of the normalising constant `(2N + 1) (2N + 2)` of the remainder. -/
+private theorem norm_barnesRemainder_const (N : ℕ) :
+    ‖(2 * N + 1 : ℂ) * (2 * N + 2)‖ = (2 * N + 1 : ℝ) * (2 * N + 2) := by
+  exact_mod_cast Complex.norm_natCast ((2 * N + 1) * (2 * N + 2))
+
 /-- A crude bound for the remainder on the positive real axis, from `|B_{2N+2}({t})| ≤ |B_{2N+2}|`.
 -/
 private theorem norm_barnesRemainder_ofReal_le {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
@@ -226,13 +232,7 @@ private theorem norm_barnesRemainder_ofReal_le {N : ℕ} (hN : 1 ≤ N) {x : ℝ
       Real.norm_eq_abs, abs_div, abs_of_pos (pow_pos (by linarith : 0 < t + x) (2 * (M + 1) + 1)),
       hexp, add_comm t x, mul_one_div]
     exact div_le_div_of_nonneg_right hB (by positivity)
-  rw [barnesRemainder_def, norm_mul, norm_inv]
-  have hc : ‖(2 * ((M + 1 : ℕ) : ℂ) + 1) * (2 * ((M + 1 : ℕ) : ℂ) + 2)‖ =
-      (2 * ((M + 1 : ℕ) : ℝ) + 1) * (2 * ((M + 1 : ℕ) : ℝ) + 2) := by
-    rw [show (2 * ((M + 1 : ℕ) : ℂ) + 1) * (2 * ((M + 1 : ℕ) : ℂ) + 2) =
-      (((2 * ((M + 1 : ℕ) : ℝ) + 1) * (2 * ((M + 1 : ℕ) : ℝ) + 2) : ℝ) : ℂ) by push_cast; ring,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-  rw [hc, mul_assoc]
+  rw [barnesRemainder_def, norm_mul, norm_inv, norm_barnesRemainder_const, mul_assoc]
   exact mul_le_mul_of_nonneg_left hle (by positivity)
 
 private theorem tendsto_barnesRemainder_natCast {N : ℕ} (hN : 1 ≤ N) :
@@ -259,7 +259,8 @@ private theorem tendsto_barnesTerm_natCast {k : ℕ} (hk : 1 ≤ k) :
 /-- The **Glaisher–Kinkelin constant** `A ≈ 1.2824`, defined through the asymptotic
 `∏_{k=1}^n k^k ∼ A n^{n²/2 + n/2 + 1/12} e^{-n²/4}` of the hyperfactorial: `log A` is the limit of
 `∑_{k ≤ n} k log k - (n² / 2 + n / 2 + 1 / 12) log n + n² / 4`. That this limit exists is
-`TauCeti.tendsto_log_glaisherConstant`. -/
+`TauCeti.tendsto_log_glaisherConstant`. The classical identification `log A = 1 / 12 - ζ'(-1)`
+is not proved here. -/
 noncomputable def glaisherConstant : ℝ :=
   Real.exp (limUnder atTop fun n : ℕ ↦ ∑ k ∈ Finset.range (n + 1), (k : ℝ) * Real.log k -
     ((n : ℝ) ^ 2 / 2 + n / 2 + 1 / 12) * Real.log n + (n : ℝ) ^ 2 / 4)
@@ -335,7 +336,7 @@ private theorem barnesDefect_natCast (N n : ℕ) :
     push_cast at h
     have hprod : (∏ k ∈ Finset.range n, (k ! : ℂ)) =
         ((∏ k ∈ Finset.range n, (k ! : ℝ) : ℝ) : ℂ) := by
-      push_cast; rfl
+      simp
     rw [h, barnesG_natCast_add_one, hprod, Complex.ofReal_re,
       Real.log_prod (fun k _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k))]
   have hΓ : logGamma ((n : ℂ) + 1) = (Real.log (n ! : ℝ) : ℂ) := by
@@ -436,9 +437,6 @@ theorem norm_barnesRemainder_le_norm_ofReal_div_cos_half_arg {N : ℕ} (hN : 1 �
     ‖barnesRemainder N z‖ ≤
       ‖barnesRemainder N ‖z‖‖ / Real.cos (z.arg / 2) ^ (2 * N + 1) := by
   have hz_pos : 0 < ‖z‖ := norm_pos_iff.mpr (slitPlane_ne_zero hz)
-  have hc : ‖((2 * N + 1 : ℂ) * (2 * N + 2))⁻¹‖ = ((2 * N + 1 : ℝ) * (2 * N + 2))⁻¹ := by
-    rw [show ((2 * N + 1 : ℂ) * (2 * N + 2))⁻¹ = (((2 * N + 1 : ℝ) * (2 * N + 2))⁻¹ : ℝ) by
-      push_cast; rfl, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
   have hint : ∫ t in Ioi (0 : ℝ), (-1 : ℝ) ^ (N + 1 + 1) *
         ((bernoulli (2 * (N + 1)) : ℝ) - bernoulliFun (2 * (N + 1)) (Int.fract t)) /
           (t + ‖z‖) ^ (2 * N + 1) =
@@ -451,7 +449,7 @@ theorem norm_barnesRemainder_le_norm_ofReal_div_cos_half_arg {N : ℕ} (hN : 1 �
     (by omega : 2 ≤ 2 * N + 1) hz
   rw [hint] at h
   rw [norm_barnesRemainder_ofReal hN hz_pos, barnesRemainder_ofReal, Complex.ofReal_re,
-    barnesRemainder_def, norm_mul, hc]
+    barnesRemainder_def, norm_mul, norm_inv, norm_barnesRemainder_const]
   calc ((2 * N + 1 : ℝ) * (2 * N + 2))⁻¹ * ‖∫ t in Ioi (0 : ℝ),
         (((bernoulli (2 * (N + 1)) : ℝ) - bernoulliFun (2 * (N + 1)) (Int.fract t) : ℝ) : ℂ) /
           ((t : ℂ) + z) ^ (2 * N + 1)‖
@@ -469,12 +467,12 @@ theorem norm_barnesRemainder_ofReal_lt {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 
   have hrec := congrArg Complex.re
     (barnesRemainder_eq_barnesTerm_add hN (ofReal_mem_slitPlane.mpr hx))
   rw [Complex.add_re, ← ofReal_barnesTerm, Complex.ofReal_re] at hrec
-  have ha := neg_one_pow_mul_barnesRemainder_ofReal_re_pos hN hx
   have hb := neg_one_pow_mul_barnesRemainder_ofReal_re_pos (N := N + 1) (by omega) hx
   rw [norm_barnesRemainder_ofReal hN hx, ← ofReal_barnesTerm, Complex.norm_real, Real.norm_eq_abs]
   calc (-1 : ℝ) ^ N * (barnesRemainder N x).re
       < (-1 : ℝ) ^ N * barnesTerm N x := by
-        rw [hrec, pow_succ] at *
+        rw [pow_succ] at hb
+        rw [hrec]
         nlinarith
     _ ≤ |barnesTerm N x| := by
         refine le_trans (le_abs_self _) (le_of_eq ?_)

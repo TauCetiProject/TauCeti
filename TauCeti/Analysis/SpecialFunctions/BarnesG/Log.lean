@@ -108,6 +108,7 @@ theorem logBarnesG_re {z : ℂ} (hz : z ∈ slitPlane) :
   rw [← exp_logBarnesG hz, Complex.norm_exp, Real.log_exp]
 
 /-- On the positive real axis the normalized logarithm of `G` is the real logarithm of `G`. -/
+@[simp]
 theorem logBarnesG_ofReal {x : ℝ} (hx : 0 < x) :
     logBarnesG x = (Real.log (barnesG x).re : ℂ) := by
   let d : ℝ → ℂ := fun t => logBarnesG t - (Real.log (barnesG t).re : ℂ)
