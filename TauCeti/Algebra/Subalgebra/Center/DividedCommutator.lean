@@ -119,30 +119,10 @@ theorem map_eq_map_of_mul_eq_commutator_of_map_eq (h : A)
   simp only [map_sub, map_mul, hy', sub_self] at hp
   exact sub_eq_zero.mp hp
 
-/-- Central-preimage commutators have division witnesses in that same preimage. -/
-private theorem exists_centerPreimage_mul_eq_commutator (h : A)
-    (hπ : Function.Surjective π) (hcentral : h ∈ Subalgebra.center R A)
-    (hregular : IsLeftRegular h)
-    (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
-    (hh : h ∈ (Subalgebra.center R B).comap π)
-    (x y : (Subalgebra.center R B).comap π) :
-    ∃ q : (Subalgebra.center R B).comap π,
-      (⟨h, hh⟩ : (Subalgebra.center R B).comap π) * q = x * y - y * x := by
-  have hx : π (x : A) ∈ Subalgebra.center R B := x.property
-  obtain ⟨q, hq⟩ := exists_mul_eq_commutator_of_commute_map π h hkernel x y
-    (Subalgebra.mem_center_iff.mp hx (π y)).symm
-  have hqmem := map_mem_center_of_mul_eq_commutator π h hπ hcentral hregular hkernel
-    x y q x.property y.property hq
-  exact ⟨⟨q, hqmem⟩, Subtype.ext hq⟩
-
 -- These specific data are shared by the constructor, evaluation theorem, and all laws.
-private theorem centerParameter_mem_preimage (h : A) (hπ : Function.Surjective π)
-    (hcentral : h ∈ Subalgebra.center R A) : h ∈ (Subalgebra.center R B).comap π := by
-  exact Subalgebra.map_le.mp (Subalgebra.map_center_le_center (f := π) hπ) hcentral
-
 private def centerParameter (h : A) (hπ : Function.Surjective π)
     (hcentral : h ∈ Subalgebra.center R A) : (Subalgebra.center R B).comap π :=
-  ⟨h, centerParameter_mem_preimage π h hπ hcentral⟩
+  ⟨h, Subalgebra.map_le.mp (Subalgebra.map_center_le_center (f := π) hπ) hcentral⟩
 
 private theorem centerParameter_leftRegular (h : A) (hπ : Function.Surjective π)
     (hcentral : h ∈ Subalgebra.center R A) (hregular : IsLeftRegular h) :
@@ -160,14 +140,19 @@ private theorem centerParameter_commute (h : A) (hπ : Function.Surjective π)
   simpa only [Subalgebra.coe_mul, centerParameter] using
     (Subalgebra.mem_center_iff.mp hcentral (x : A)).symm
 
-private def centerPreimageDivisibility (h : A) (hπ : Function.Surjective π)
+/-- Central-preimage commutators have division witnesses for the canonical parameter. -/
+private theorem centerPreimageDivisibility (h : A) (hπ : Function.Surjective π)
     (hcentral : h ∈ Subalgebra.center R A) (hregular : IsLeftRegular h)
-    (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z) :
-    ∀ x y : (Subalgebra.center R B).comap π,
-      ∃ q : (Subalgebra.center R B).comap π,
-        centerParameter π h hπ hcentral * q = x * y - y * x :=
-  exists_centerPreimage_mul_eq_commutator π h hπ hcentral hregular hkernel
-    (centerParameter_mem_preimage π h hπ hcentral)
+    (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
+    (x y : (Subalgebra.center R B).comap π) :
+    ∃ q : (Subalgebra.center R B).comap π,
+      centerParameter π h hπ hcentral * q = x * y - y * x := by
+  have hx : π (x : A) ∈ Subalgebra.center R B := x.property
+  obtain ⟨q, hq⟩ := exists_mul_eq_commutator_of_commute_map π h hkernel x y
+    (Subalgebra.mem_center_iff.mp hx (π y)).symm
+  have hqmem := map_mem_center_of_mul_eq_commutator π h hπ hcentral hregular hkernel
+    x y q x.property y.property hq
+  exact ⟨⟨q, hqmem⟩, Subtype.ext hq⟩
 
 private noncomputable def centerPreimageDivided (h : A) (hπ : Function.Surjective π)
     (hcentral : h ∈ Subalgebra.center R A) (hregular : IsLeftRegular h)
@@ -268,7 +253,12 @@ private theorem centralBracketValue_swap (b c : Subalgebra.center R B) :
   rw [centralBracketValue_map π h hπ hcentral hregular hkernel,
     centralBracketValue_map π h hπ hcentral hregular hkernel]
   apply Subtype.ext
-  rw [map_neg (Subalgebra.center R B).val.toLinearMap]
+  rw [show ((-((centerSpecialization π hπ)
+      ((centerPreimageDivided π h hπ hcentral hregular hkernel) y x)) :
+        Subalgebra.center R B) : B) =
+      -((centerSpecialization π hπ)
+        ((centerPreimageDivided π h hπ hcentral hregular hkernel) y x) : B) from
+    map_neg (Subalgebra.center R B).val _]
   rw [(centerSpecialization_coe π hπ), (centerSpecialization_coe π hπ), (centerPreimageDivided_swap
     π h hπ hcentral hregular hkernel), map_neg]
 
