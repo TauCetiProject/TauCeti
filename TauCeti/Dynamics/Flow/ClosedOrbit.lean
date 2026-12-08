@@ -683,13 +683,14 @@ theorem exists_isPrimitive_support_eq_iff {S : Set α} :
     induction γ using ind with | h γ => ?_
     have h := isPrimitive_iff.1 hγ
     rw [period_mk, minimalPeriod_mk] at h
-    exact ⟨γ.point, h ▸ γ.period_pos, rfl⟩
+    exact ⟨γ.point, h ▸ γ.period_pos, (support_mk γ).symm⟩
   · rintro ⟨x, hx, rfl⟩
     -- A fixed point has minimal period `0`.
     have hne : ∃ t, ϕ t x ≠ x := by
       by_contra! h
       exact hx.ne' (ϕ.minimalPeriod_eq_zero_of_forall_apply_eq h)
-    exact ⟨mk ⟨x, ϕ.minimalPeriod x, hx, ϕ.apply_minimalPeriod x, hne⟩, isPrimitive_iff.2 rfl, rfl⟩
+    exact ⟨mk ⟨x, ϕ.minimalPeriod x, hx, ϕ.apply_minimalPeriod x, hne⟩,
+      isPrimitive_iff.2 (by rw [period_mk, minimalPeriod_mk]), support_mk _⟩
 
 section T1Space
 
