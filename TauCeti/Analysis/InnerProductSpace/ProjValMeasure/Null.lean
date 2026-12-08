@@ -42,6 +42,12 @@ namespace ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+/-- The complement projection of a measurable PVM-null set is the identity. -/
+theorem proj_compl_eq_id_of_proj_eq_zero (P : ProjValMeasure X H)
+    {B : Set X} (hB : MeasurableSet B) (hzero : P.proj B hB = 0) :
+    P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H := by
+  rw [P.proj_compl B hB, hzero, sub_zero]
+
 /-- The filter of sets conull for every diagonal measure of the PVM. -/
 noncomputable def ae (P : ProjValMeasure X H) : Filter X :=
   ⨆ ξ : H, MeasureTheory.ae (P.diag ξ)
