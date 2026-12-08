@@ -92,6 +92,13 @@ theorem euclideanCoord_symm_apply (y : EuclideanSpace ℝ (Fin (Module.finrank �
     φ.euclideanCoord.symm y = φ.coord.symm y.ofLp := by
   simp [euclideanCoord, EuclideanSpace.equiv, PiLp.coe_continuousLinearEquiv]
 
+/-- The Euclidean coordinates of the inverse coordinates of `v` are `v`, read in `ℝⁿ`. -/
+@[simp]
+theorem euclideanCoord_coord_symm (v : Fin (Module.finrank ℝ E) → ℝ) :
+    φ.euclideanCoord (φ.coord.symm v) = WithLp.toLp 2 v := by
+  ext1
+  simp
+
 /-- The chart of a Morse chart, followed by its Euclidean coordinates: an open partial
 homeomorphism from `M` to `ℝⁿ`. -/
 def euclideanCoordChart :
@@ -209,14 +216,6 @@ theorem apply_euclideanChart (y : φ.euclideanChartDomain) :
 /-- **The Euclidean chart is an open embedding** of the open subset `U` of `ℝⁿ` into `M`. -/
 theorem isOpenEmbedding_euclideanChart : IsOpenEmbedding φ.euclideanChart :=
   φ.euclideanCoordChart.symm.isOpenEmbedding_restrict
-
-/-- The Euclidean chart is injective. -/
-theorem euclideanChart_injective : Injective φ.euclideanChart :=
-  φ.isOpenEmbedding_euclideanChart.injective
-
-/-- The Euclidean chart is continuous. -/
-theorem continuous_euclideanChart : Continuous φ.euclideanChart :=
-  φ.isOpenEmbedding_euclideanChart.continuous
 
 /-- The Euclidean chart is smooth. -/
 theorem contMDiff_euclideanChart :
