@@ -54,11 +54,14 @@ nonnegative dimension, that `e · c ≥ -1` for every curve `c` of `s` of negati
 every point lies on a curve of `l`. Then:
 
 * `l` is a good cycle (`TauCeti.isGoodCycle_of_linearCombination_eq`), so by the structure theorem
-  for good cycles (`TauCeti.IsGoodCycle`) its curves are embedded and pairwise homologically
-  disjoint, each curve carries exactly half its virtual dimension of the points and each point
-  lies on exactly one curve, exceptional spheres occur once, and repeated curves are square-zero
-  tori orthogonal to `κ` through none of the points
-  (`TauCeti.IsGoodCycle.genus_eq_one_of_one_lt_mult`);
+  for good cycles (`TauCeti.IsGoodCycle`) its curves are embedded
+  (`TauCeti.singularity_eq_zero_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq`)
+  and pairwise homologically disjoint, each curve carries exactly half its virtual dimension of
+  the points and each point lies on exactly one curve, exceptional spheres occur once, and
+  repeated curves are square-zero tori orthogonal to `κ` through none of the points
+  (`TauCeti.genus_eq_one_of_one_lt_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq`);
+* every subcycle `a ≤ l` has virtual dimension twice the number of points on it
+  (`TauCeti.apply_self_sub_apply_canonical_eq_of_le_of_linearCombination_eq`);
 * `l` is a point configuration of embedded curves of `s` in class `e`, whose curves are pairwise
   compatible as soon as homologically disjoint curves are
   (`TauCeti.mem_pointConfigurations_of_linearCombination_eq`): it is one of the configurations
@@ -210,6 +213,36 @@ theorem isGoodCycle_of_linearCombination_eq :
     (fun c ↦ hgood c (hs c.property))
     (by rw [← Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl, hl])
     (fun p ↦ (hcov p).elim fun c hc ↦ ⟨⟨c, hc.1⟩, hc.2⟩) hdim
+
+/-- The curves of a positive cycle in a good class through `d(e) / 2` generic points are
+embedded. -/
+theorem singularity_eq_zero_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq {c : ι}
+    (hc : c ∈ l.support) : δ c = 0 :=
+  (isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim).singularity_eq_zero
+    ⟨c, hc⟩
+
+/-- Every subcycle `a ≤ l` of a positive cycle in a good class through `d(e) / 2` generic points
+has virtual dimension twice the number of points on its curves, counted with the
+multiplicities `a c`. -/
+theorem apply_self_sub_apply_canonical_eq_of_le_of_linearCombination_eq (hB : B.IsSymm)
+    (ha : a ≤ l) :
+    B (Finsupp.linearCombination ℕ cls a) (Finsupp.linearCombination ℕ cls a) -
+        B κ (Finsupp.linearCombination ℕ cls a) =
+      2 * ∑ c ∈ a.support, (a c : ℤ) * (pts c).card := by
+  have hgc := isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim
+  rw [Finsupp.linearCombination_eq_sum_coe_of_support_subset (Finsupp.support_mono ha),
+    hgc.apply_sum_self_sub_apply_canonical_sum_eq hB (a := fun c : l.support ↦ a c) fun c ↦ ha c,
+    Finset.sum_coe_sort l.support fun c ↦ (a c : ℤ) * (pts c).card,
+    Finset.sum_subset (Finsupp.support_mono ha) fun c _ hc ↦ by
+      simp [Finsupp.notMem_support_iff.1 hc]]
+
+/-- A curve occurring with multiplicity at least two in a positive cycle in a good class through
+`d(e) / 2` generic points is a torus. -/
+theorem genus_eq_one_of_one_lt_of_linearCombination_eq_of_apply_self_sub_apply_canonical_eq
+    (hB : B.IsSymm) {c : ι} (hc : 1 < l c) : g c = 1 := by
+  have hc' : c ∈ l.support := Finsupp.mem_support_iff.2 (by omega)
+  have hgc := isGoodCycle_of_linearCombination_eq hpos hreg hind hgood hs hl hcov hdim
+  exact hgc.genus_eq_one_of_one_lt_mult hB (i := ⟨c, hc'⟩) (hreg c (hs hc')) hc
 
 /-- **A positive cycle in a good class through generic points is a point configuration.** Under
 the hypotheses of `TauCeti.isGoodCycle_of_linearCombination_eq`, the cycle `l` is a point
