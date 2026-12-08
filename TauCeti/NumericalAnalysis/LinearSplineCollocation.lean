@@ -16,7 +16,6 @@ import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Normed.Operator.Compact.CollectivelyCompact
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Analysis.Normed.Operator.ProjectionMethod
-import TauCeti.Data.Fin.Crossing
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -87,22 +86,6 @@ section Mesh
 
 variable {t : Fin (N + 1) → ℝ} {P Q : C(Icc a b, 𝕜) →L[𝕜] C(Icc a b, 𝕜)}
 
-/-- A mesh of a nondegenerate interval has at least one cell. -/
-private lemma mesh_ne_zero (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) : N ≠ 0 := by
-  rintro rfl
-  exact hab.ne (ht0.symm.trans ht1)
-
-/-- Every point of `[a, b]` lies in a cell of a mesh of `[a, b]`. -/
-private lemma exists_cell (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
-    (s : Icc a b) : ∃ i : Fin N, t i.castSucc ≤ s ∧ (s : ℝ) ≤ t i.succ := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (mesh_ne_zero hab ht0 ht1)
-  by_cases hs : t (Fin.last m).castSucc ≤ s
-  · exact ⟨Fin.last m, hs, by rw [Fin.succ_last, ht1]; exact s.property.2⟩
-  -- otherwise the path `t 0, …, t (last m).castSucc` crosses `s` in some step
-  obtain ⟨l, hl₁, hl₂⟩ :=
-    Fin.exists_castSucc_le_and_lt_succ (t ∘ Fin.castSucc) (ht0 ▸ s.property.1) (not_le.1 hs)
-  exact ⟨l.castSucc, hl₁, Fin.succ_castSucc l ▸ hl₂.le⟩
-
 /-- A piecewise linear interpolant agrees with the function at the nodes of a mesh. -/
 theorem IsPiecewiseLinearInterpolation.iccExtend_apply_node (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (hP : IsPiecewiseLinearInterpolation hab.le t P)
@@ -114,7 +97,8 @@ theorem IsPiecewiseLinearInterpolation.iccExtend_apply_node (hab : a < b) (ht : 
   obtain ⟨i, hj | hj⟩ : ∃ i : Fin N, j = i.castSucc ∨ j = i.succ := by
     rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl
     · exact ⟨i, Or.inl rfl⟩
-    · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (mesh_ne_zero hab ht0 ht1)
+    · obtain ⟨m, rfl⟩ :=
+        Nat.exists_eq_succ_of_ne_zero (ne_zero_of_map_zero_of_map_last hab.ne ht0 ht1)
       exact ⟨Fin.last m, Or.inr (Fin.succ_last m).symm⟩
   all_goals
     have hne : t i.succ - t i.castSucc ≠ 0 := (sub_pos.2 (ht i.castSucc_lt_succ)).ne'
@@ -135,7 +119,8 @@ private lemma IsPiecewiseLinearInterpolation.apply_mem_closedBall (hab : a < b)
       IccExtend hab.le φ (t i.castSucc) ∈ closedBall c r ∧
         IccExtend hab.le φ (t i.succ) ∈ closedBall c r) :
     P φ s ∈ closedBall c r := by
-  obtain ⟨i, hi₁, hi₂⟩ := exists_cell hab ht0 ht1 s
+  obtain ⟨i, hi₁, hi₂⟩ :=
+    exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1 s.property
   have hpos : 0 < t i.succ - t i.castSucc := sub_pos.2 (ht i.castSucc_lt_succ)
   -- `P φ s` is a convex combination of the values at the two ends of the cell
   rw [hP φ i s hi₁ hi₂, ← RCLike.real_smul_eq_coe_mul, ← RCLike.real_smul_eq_coe_mul]
@@ -149,7 +134,8 @@ theorem IsPiecewiseLinearInterpolation.comp_self (hab : a < b) (ht : StrictMono 
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (hP : IsPiecewiseLinearInterpolation hab.le t P) :
     P ∘L P = P := by
   ext φ s
-  obtain ⟨i, hi₁, hi₂⟩ := exists_cell hab ht0 ht1 s
+  obtain ⟨i, hi₁, hi₂⟩ :=
+    exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1 s.property
   rw [ContinuousLinearMap.comp_apply, hP _ i s hi₁ hi₂, hP φ i s hi₁ hi₂,
     hP.iccExtend_apply_node hab ht ht0 ht1, hP.iccExtend_apply_node hab ht ht0 ht1]
 
@@ -175,7 +161,8 @@ theorem IsPiecewiseLinearInterpolation.norm_sub_le (hab : a < b) (ht : StrictMon
     ‖P φ - φ‖ ≤ ε := by
   obtain ⟨s₀⟩ : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab.le⟩⟩
   have hε : 0 ≤ ε := by
-    obtain ⟨i, hi₁, hi₂⟩ := exists_cell hab ht0 ht1 s₀
+    obtain ⟨i, hi₁, hi₂⟩ :=
+      exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1 s₀.property
     have h0 : (0 : ℝ) ≤ h := (sub_nonneg.2 (hi₁.trans hi₂)).trans (hwidth i)
     simpa using hφ s₀ s₀ (by simpa using h0)
   have hmem := ht.monotone.mem_Icc_of_map_zero_of_map_last ht0 ht1
@@ -191,7 +178,8 @@ theorem IsPiecewiseLinearInterpolation.unique (hab : a < b) (ht0 : t 0 = a)
     (ht1 : t (Fin.last N) = b) (hP : IsPiecewiseLinearInterpolation hab.le t P)
     (hQ : IsPiecewiseLinearInterpolation hab.le t Q) : P = Q := by
   ext φ s
-  obtain ⟨i, hi₁, hi₂⟩ := exists_cell hab ht0 ht1 s
+  obtain ⟨i, hi₁, hi₂⟩ :=
+    exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1 s.property
   rw [hP φ i s hi₁ hi₂, hQ φ i s hi₁ hi₂]
 
 end Mesh
