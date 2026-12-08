@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Unitary
-import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Orthogonal `2 × 2` matrices
@@ -28,6 +28,7 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 
 ## Main definitions
 
+* `Matrix.quarterTurn R`: the quarter turn `!![0, -1; 1, 0]`, rotating the plane by a right angle.
 * `TauCeti.orthogonalPhase g`: the phase `z(g) = g₀₀ - i g₁₀` of `g ∈ O(2)`.
 * `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer.
 * `TauCeti.orthogonalRotation θ`: the rotation `r_θ = exp(θJ)`, of phase `e^{iθ}`.
@@ -39,16 +40,15 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 * `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one`,
   `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one`: the normal forms of rotations and
   reflections.
-* `Matrix.quarterTurn_mem_orthogonalGroup`, `Matrix.reflection_mem_orthogonalGroup`: the quarter
-  turn `!![0, -1; 1, 0]` and the reflection `!![1, 0; 0, -1]` are orthogonal.
+* `Matrix.quarterTurn_mem_orthogonalGroup`: the quarter turn is orthogonal.
 * `Matrix.commute_quarterTurn_iff`: the matrices commuting with the quarter turn are those of the
   form `!![a, -b; b, a]`.
-* `Matrix.det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute` and
-  `Matrix.eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute`: a matrix of `O(2)`
-  commuting with the quarter turn `!![0, -1; 1, 0]` is a rotation, and one commuting moreover with
-  the reflection `!![1, 0; 0, -1]` is `±1`. As rotations commute
-  (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`), the rotations form their own
-  centralizer in `O(2)`, and the centre of `O(2)` is `{1, -1}`.
+* `Matrix.det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn` and
+  `Matrix.eq_one_or_eq_neg_one_of_commute_quarterTurn_of_commute_orthogonalDiagonalReflection`:
+  a matrix of `O(2)` commuting with the quarter turn is a rotation, and one commuting moreover with
+  the reflection `diag(1, -1)` (`TauCeti.orthogonalDiagonalReflection R 1`) is `±1`. As
+  rotations commute (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`), the rotations form their
+  own centralizer in `O(2)`, and the centre of `O(2)` is `{1, -1}`.
 * `Matrix.GeneralLinearGroup.mem_center_unitarySubgroup_fin_two_iff`,
   `Matrix.GeneralLinearGroup.nat_card_center_unitarySubgroup_fin_two`: the centre of the real
   orthogonal group `O(2)`, read as the unitary subgroup of `GL₂(ℝ)`, is `{1, -1}`, a group with two
@@ -123,23 +123,27 @@ theorem eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one (hA : A ∈ orthogon
     rw [apply_one_one_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one hA hdet,
       apply_zero_one_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one hA hdet])
 
-/-- The quarter turn `!![0, -1; 1, 0]` is orthogonal. -/
-theorem quarterTurn_mem_orthogonalGroup : !![(0 : R), -1; 1, 0] ∈ orthogonalGroup (Fin 2) R := by
-  rw [mem_orthogonalGroup_iff]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+variable (R) in
+/-- The **quarter turn** `!![0, -1; 1, 0]`, the rotation of the plane by a right angle. -/
+def quarterTurn : Matrix (Fin 2) (Fin 2) R :=
+  !![0, -1; 1, 0]
 
-/-- The reflection `!![1, 0; 0, -1]` is orthogonal. -/
-theorem reflection_mem_orthogonalGroup : !![(1 : R), 0; 0, -1] ∈ orthogonalGroup (Fin 2) R := by
-  rw [mem_orthogonalGroup_iff]
+variable (R) in
+/-- The entries of the quarter turn. -/
+theorem quarterTurn_def : quarterTurn R = !![0, -1; 1, 0] :=
+  (rfl)
+
+/-- The quarter turn `!![0, -1; 1, 0]` is orthogonal. -/
+theorem quarterTurn_mem_orthogonalGroup : quarterTurn R ∈ orthogonalGroup (Fin 2) R := by
+  rw [mem_orthogonalGroup_iff, quarterTurn_def]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **A `2 × 2` matrix commutes with the quarter turn exactly when it has the form
 `!![a, -b; b, a]`.** -/
 theorem commute_quarterTurn_iff :
-    Commute A !![0, -1; 1, 0] ↔ A 0 1 = -A 1 0 ∧ A 0 0 = A 1 1 := by
-  rw [eta_fin_two A, Commute, SemiconjBy, mul_fin_two, mul_fin_two,
+    Commute A (quarterTurn R) ↔ A 0 1 = -A 1 0 ∧ A 0 0 = A 1 1 := by
+  rw [quarterTurn_def, eta_fin_two A, Commute, SemiconjBy, mul_fin_two, mul_fin_two,
     EmbeddingLike.apply_eq_iff_eq]
   simp only [vecCons_inj, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one]
   grind
@@ -147,28 +151,34 @@ theorem commute_quarterTurn_iff :
 /-- **An orthogonal `2 × 2` matrix commuting with the quarter turn is a rotation**: if `A` commutes
 with `!![0, -1; 1, 0]`, then `A = !![a, -b; b, a]` (`Matrix.commute_quarterTurn_iff`), whose
 determinant `a ^ 2 + b ^ 2` is the squared length of its first column, `1`. -/
-theorem det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute (hA : A ∈ orthogonalGroup (Fin 2) R)
-    (h : Commute A !![0, -1; 1, 0]) : A.det = 1 := by
+theorem det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn
+    (hA : A ∈ orthogonalGroup (Fin 2) R) (h : Commute A (quarterTurn R)) : A.det = 1 := by
   obtain ⟨h₀₁, h₀₀⟩ := commute_quarterTurn_iff.1 h
   rw [det_fin_two, h₀₁, ← h₀₀]
   linear_combination sq_add_sq_of_mem_orthogonalGroup_fin_two hA
 
 /-- **Only `±1` commute with the quarter turn and a reflection.** Over a commutative ring without
 zero divisors in which `2 ≠ 0`, an orthogonal `2 × 2` matrix commuting with the quarter turn
-`!![0, -1; 1, 0]` and with the reflection `!![1, 0; 0, -1]` is `1` or `-1`: the first makes it a
-rotation `!![a, -b; b, a]`, the second forces `2 b = 0`, and then `a ^ 2 = 1`. -/
-theorem eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute [NoZeroDivisors R]
-    [NeZero (2 : R)] (hA : A ∈ orthogonalGroup (Fin 2) R) (hJ : Commute A !![0, -1; 1, 0])
-    (hD : Commute A !![1, 0; 0, -1]) : A = 1 ∨ A = -1 := by
+`!![0, -1; 1, 0]` and with the reflection `diag(1, -1)` is `1` or `-1`: the first makes it a
+rotation `!![a, -b; b, a]`, the second forces `b = 0`
+(`TauCeti.commute_diagonal_cons_one_neg_one_iff`), and then `a ^ 2 = 1`. -/
+theorem eq_one_or_eq_neg_one_of_commute_quarterTurn_of_commute_orthogonalDiagonalReflection
+    [NoZeroDivisors R] [NeZero (2 : R)] (hA : A ∈ orthogonalGroup (Fin 2) R)
+    (hJ : Commute A (quarterTurn R))
+    (hD : Commute A
+      (TauCeti.orthogonalDiagonalReflection R (1 : Fin 2) : Matrix (Fin 2) (Fin 2) R)) :
+    A = 1 ∨ A = -1 := by
   obtain ⟨h₀₁, h₀₀⟩ := commute_quarterTurn_iff.1 hJ
-  -- The `(1, 0)` entries of `A D` and `D A` are `A 1 0` and `-A 1 0`.
-  have k₁₀ : A 1 0 = -A 1 0 := by
-    have h := congrFun₂ hD.eq 1 0
-    rw [eta_fin_two A, mul_fin_two, mul_fin_two] at h
-    simpa using h
-  have hb : A 1 0 = 0 := by
-    have h2 : (2 : R) * A 1 0 = 0 := by linear_combination k₁₀
-    exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+  -- The reflection `diag(1, -1)` is the diagonal matrix `diag(1, -1, …, -1)` of size two.
+  have hdiag : (TauCeti.orthogonalDiagonalReflection R (1 : Fin 2) : Matrix (Fin 2) (Fin 2) R) =
+      diagonal (Fin.cons 1 fun _ ↦ -1) := by
+    rw [TauCeti.coe_orthogonalDiagonalReflection]
+    congr 1
+    ext i
+    fin_cases i <;> rfl
+  have hb : A 1 0 = 0 :=
+    ((TauCeti.commute_diagonal_cons_one_neg_one_iff (IsRegular.of_ne_zero two_ne_zero)).1
+      (hdiag ▸ hD)).1 0
   have hc : A 0 1 = 0 := by rw [h₀₁, hb, neg_zero]
   have hsq : A 0 0 ^ 2 = 1 := by simpa [hb] using sq_add_sq_of_mem_orthogonalGroup_fin_two hA
   refine (sq_eq_one_iff.1 hsq).imp (fun ha ↦ ?_) fun ha ↦ ?_ <;>
@@ -179,22 +189,24 @@ end Matrix
 namespace Matrix.GeneralLinearGroup
 
 /-- **The centre of `O(2)` is `{1, -1}`**: a central element of the unitary subgroup of `GL₂(ℝ)`
-commutes with the quarter turn and with the reflection `!![1, 0; 0, -1]`
-(`Matrix.eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute`). -/
+commutes with the quarter turn and with the reflection `diag(1, -1)`
+(`Matrix.eq_one_or_eq_neg_one_of_commute_quarterTurn_of_commute_orthogonalDiagonalReflection`). -/
 theorem mem_center_unitarySubgroup_fin_two_iff {g : unitarySubgroup (GL (Fin 2) ℝ)} :
     g ∈ Subgroup.center (unitarySubgroup (GL (Fin 2) ℝ)) ↔
       ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = 1 ∨
         ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = -1 := by
   rw [Subgroup.mem_center_iff]
-  refine ⟨fun h ↦ ?_, fun hg k ↦ (TauCeti.commute_val_coe_iff.1 ?_).eq⟩
+  refine ⟨fun h ↦ ?_, fun hg k ↦
+    (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1 ?_)).eq⟩
   · -- `g` commutes with the element of `O(2)` of each orthogonal matrix `A`.
     have hA (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A ∈ orthogonalGroup (Fin 2) ℝ) :
         Commute ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) A := by
-      simpa using
-        TauCeti.commute_val_coe_iff.2 (h (unitarySubgroupUnitsEquiv.symm ⟨A, hA⟩)).symm
-    exact eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute
+      simpa using Commute.units_val_iff.2
+        (Submonoid.commute_coe_coe.2 (h (unitarySubgroupUnitsEquiv.symm ⟨A, hA⟩)).symm)
+    exact eq_one_or_eq_neg_one_of_commute_quarterTurn_of_commute_orthogonalDiagonalReflection
       (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property)
-      (hA _ quarterTurn_mem_orthogonalGroup) (hA _ reflection_mem_orthogonalGroup)
+      (hA _ quarterTurn_mem_orthogonalGroup)
+      (hA _ (TauCeti.orthogonalDiagonalReflection ℝ (1 : Fin 2)).property)
   · rcases hg with hg | hg <;> rw [hg]
     · exact Commute.one_right _
     · exact (Commute.one_right _).neg_right

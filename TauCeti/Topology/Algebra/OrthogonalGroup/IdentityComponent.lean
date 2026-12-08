@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.OrthogonalGroup
 public import TauCeti.Topology.Algebra.Star.Unitary
-import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Center
 
@@ -119,9 +118,9 @@ theorem eq_top_or_forall_mem_iff_det_eq_one {S : Subgroup (unitarySubgroup (GL �
 /-- **The centralizer of `SO(2)` in `O(2)` is `SO(2)`.** An element of `O(2)` commutes with every
 element of the identity component exactly when its determinant is `1`: rotations commute
 (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`), and an element commuting with the quarter
-turn is a rotation (`Matrix.det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute`). So the kernel
-`C(SO(2))` of the adjoint action of `O(2)` does not contain the reflections, although `𝔬(2)` is
-abelian. -/
+turn is a rotation (`Matrix.det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn`). So the
+kernel `C(SO(2))` of the adjoint action of `O(2)` does not contain the reflections, although
+`𝔬(2)` is abelian. -/
 theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
     {g : unitarySubgroup (GL (Fin 2) ℝ)} :
     g ∈ Subgroup.centralizer (connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ))) ↔
@@ -130,16 +129,16 @@ theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
   refine ⟨fun h ↦ ?_, fun hg k hk ↦ ?_⟩
   · have hq : unitarySubgroupUnitsEquiv.symm ⟨_, quarterTurn_mem_orthogonalGroup⟩ ∈
         connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ)) :=
-      mem_connectedComponent_one_unitarySubgroup_iff.2 (by simp [det_fin_two])
-    refine det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute
+      mem_connectedComponent_one_unitarySubgroup_iff.2 (by simp [quarterTurn_def, det_fin_two])
+    refine det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn
       (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property) ?_
-    simpa using TauCeti.commute_val_coe_iff.2 (h _ hq).symm
+    simpa using Commute.units_val_iff.2 (Submonoid.commute_coe_coe.2 (h _ hq).symm)
   · let x : specialOrthogonalGroup (Fin 2) ℝ := ⟨_, mem_specialOrthogonalGroup_iff.2
       ⟨mem_unitarySubgroup_iff_mem_orthogonalGroup.1 k.property,
         mem_connectedComponent_one_unitarySubgroup_iff.1 hk⟩⟩
     let y : specialOrthogonalGroup (Fin 2) ℝ := ⟨_, mem_specialOrthogonalGroup_iff.2
       ⟨mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property, hg⟩⟩
-    exact (TauCeti.commute_val_coe_iff.1
-      (congrArg Subtype.val (SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl x y))).eq
+    exact (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1
+      (congrArg Subtype.val (SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl x y)))).eq
 
 end Matrix.GeneralLinearGroup
