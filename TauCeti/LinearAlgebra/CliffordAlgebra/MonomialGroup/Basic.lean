@@ -352,27 +352,16 @@ lemma monomialGroup_commuteOrNeg
     TauCeti.CommuteOrNeg (c : (CliffordAlgebra Q)ˣ) u := by
   let S : Set (CliffordAlgebra Q)ˣ := {x | (x : CliffordAlgebra Q) = -1 ∨
     ∃ i, (x : CliffordAlgebra Q) = ι Q (v i)}
-  have hgen : ∀ x ∈ S, ∀ y ∈ S, TauCeti.CommuteOrNeg x y := by
-    intro x hx y hy
+  have hgen : S.Pairwise TauCeti.CommuteOrNeg := by
+    intro x hx y hy hxy
     dsimp [S] at hx hy
     rcases hx with hx | ⟨i, hx⟩ <;> rcases hy with hy | ⟨j, hy⟩
-    · apply TauCeti.CommuteOrNeg.of_commute
-      apply Units.ext
-      simp [hx, hy]
-    · apply TauCeti.CommuteOrNeg.of_commute
-      apply Units.ext
-      simp [hx, hy]
-    · apply TauCeti.CommuteOrNeg.of_commute
-      apply Units.ext
-      simp [hx, hy]
-    · by_cases hij : i = j
-      · subst j
-        apply TauCeti.CommuteOrNeg.of_commute
-        apply Units.ext
-        simp [hx, hy]
-      · apply TauCeti.CommuteOrNeg.of_semiconjBy
-        apply Units.ext
-        simpa [hx, hy] using ι_mul_ι_comm_of_isOrtho (hv i j hij)
+    · exact (hxy (Units.ext (hx.trans hy.symm))).elim
+    · exact .of_commute (Units.ext (by simp [hx, hy]))
+    · exact .of_commute (Units.ext (by simp [hx, hy]))
+    · have hij : i ≠ j := fun hij => hxy (Units.ext (by simp [hx, hy, hij]))
+      exact .of_semiconjBy (Units.ext (by
+        simpa [hx, hy] using ι_mul_ι_comm_of_isOrtho (hv i j hij)))
   have hmonomial : monomialGroup Q v = Subgroup.closure S := by
     simpa only [S] using (monomialGroup_def (Q := Q) v)
   have hc : (c : (CliffordAlgebra Q)ˣ) ∈ Subgroup.closure S := by
