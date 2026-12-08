@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
+import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
@@ -90,14 +90,9 @@ theorem finiteDimensional_cohomology_one_trivial_of_smooth
     [ConnectedSpace X] :
     FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have : ∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
-    fun _ ↦ inferInstance
-  exact finiteDimensional_cohomology_one_trivial_of_isProper k
-    (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)))
+  have hcurve := Scheme.IsCurveOver.of_smooth_of_connected k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
+  exact finiteDimensional_cohomology_one_trivial_of_isProper k hcurve.topologicalKrullDim_eq_one
 
 /-- The first cohomology of the structure sheaf of a curve over `k` whose codimension-one local
 rings are discrete valuation rings is finite-dimensional, so that its genus
