@@ -62,6 +62,13 @@ def unitSpecialization : ℚ ⊗[ℤ] Additive (RatFunc F)ˣ →ₗ[ℚ] ℚ ⊗
   LinearMap.baseChange ℚ
     (MonoidHom.toAdditive (Units.map (leadingCoeffAtZero (K := F)).toMonoidHom)).toIntLinearMap
 
+/-- The definition of the unit specialization, as the base change to `ℚ` of the
+leading-coefficient homomorphism on units. -/
+theorem unitSpecialization_def :
+    unitSpecialization (F := F) = LinearMap.baseChange ℚ
+      (MonoidHom.toAdditive (Units.map (leadingCoeffAtZero (K := F)).toMonoidHom)).toIntLinearMap :=
+  (rfl)
+
 /-- The unit specialization on a pure tensor `q ⊗ x`: the leading coefficient at `t = 0` of `x`,
 tensored with `q`. -/
 @[simp]
@@ -77,7 +84,7 @@ theorem unitSpecialization_comp_baseChange_C :
         (LinearMap.baseChange ℚ (MonoidHom.toAdditive
           (Units.map ((C : F →+* RatFunc F) : F →* RatFunc F))).toIntLinearMap) =
       LinearMap.id := by
-  rw [unitSpecialization, ← LinearMap.baseChange_comp, ← LinearMap.baseChange_id]
+  rw [unitSpecialization_def, ← LinearMap.baseChange_comp, ← LinearMap.baseChange_id]
   congr 1
   ext x
   simp
