@@ -584,6 +584,31 @@ theorem IsUpperTriangular.mulVec_apply_eq_zero (hA : A.IsUpperTriangular) {w : n
   · rw [hA hkj, zero_mul]
   · rw [hw k hjk, mul_zero]
 
+/-- Evaluation at one diagonal entry, as an algebra homomorphism on the upper-triangular
+subalgebra. -/
+def upperTriangularDiagonalAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [Algebra K R]
+    (n : Type*) [Fintype n] [LinearOrder n] (i : n) :
+    blockTriangularSubalgebra K R (id : n → n) →ₐ[K] R where
+  toFun := (Matrix.entryLinearMap K R i i) ∘ₗ
+    (blockTriangularSubalgebra K R (id : n → n)).val.toLinearMap
+  map_one' := by simp
+  map_mul' M N := by
+    change (M.val * N.val) i i = M.val i i * N.val i i
+    simpa only [Pi.mul_apply, diag_apply] using
+      congrFun (IsUpperTriangular.diag_mul
+        (mem_blockTriangularSubalgebra.mp M.property)
+        (mem_blockTriangularSubalgebra.mp N.property)) i
+  map_zero' := by simp
+  map_add' M N := by simp
+  commutes' r := by simp [algebraMap_matrix_apply]
+
+@[simp]
+theorem upperTriangularDiagonalAlgHom_apply (K R : Type*) [CommSemiring K] [Semiring R]
+    [Algebra K R] (n : Type*) [Fintype n] [LinearOrder n] (i : n)
+    (M : blockTriangularSubalgebra K R (id : n → n)) :
+    upperTriangularDiagonalAlgHom K R n i M = M.val i i :=
+  by simp [upperTriangularDiagonalAlgHom]
+
 /-- An entry of a product of lower- and upper-triangular matrices only involves the indices
 `k ≤ min i j`. -/
 theorem mul_apply_eq_sum_Iic_of_isLowerTriangular_of_isUpperTriangular
