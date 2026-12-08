@@ -257,17 +257,9 @@ theorem aeval_snoc_zero_specialization (d : ℕ) (x : SymmetricFunction R) :
 the first `d` of `e ≥ d` variables (setting the others to zero) turns the specialization to `e`
 variables into the specialization to `d` variables. -/
 theorem killCompl_specialization {d e : ℕ} (h : d ≤ e) (x : SymmetricFunction R) :
-    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x := by
-  induction e, h using Nat.le_induction with
-  | base =>
-    ext s
-    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
-  | succ e hde ih =>
-    rw [← ih, ← aeval_snoc_zero_specialization e x, aeval_snoc_X_zero_eq_killCompl]
-    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
-      funext fun i => Fin.ext (by simp)
-    ext s
-    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x :=
+  killCompl_castLE_eq_of_aeval_snoc_zero (p := (specialization R · x))
+    (fun d => aeval_snoc_zero_specialization d x) h
 
 /-- **A specialization of a symmetric function is a symmetric polynomial.** -/
 theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :

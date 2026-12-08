@@ -60,6 +60,7 @@ the full variable type is infinite.
 * `Finsupp.prod_pow_eq_prod_sigma`, `Finsupp.sum_nsmul_eq_sum_sigma`: expanding `s.prod (f · ^ ·)`
   (resp. `s.sum (· • f ·)`) over `s.support.sigma fun i ↦ Finset.range (s i)`.
 * `Finsupp.card_sigma_range_eq_degree`: `#(s.support.sigma fun i ↦ Finset.range (s i)) = s.degree`.
+* `Finsupp.card_support_le_degree`: a monomial involves at most as many variables as its degree.
 * `Finsupp.degree_optionElim`: extending by `y` at `none` adds `y` to the degree.
 * `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
@@ -190,6 +191,12 @@ theorem card_sigma_range_eq_degree {σ : Type*} (s : σ →₀ ℕ) :
     (s.support.sigma fun i ↦ Finset.range (s i)).card = s.degree := by
   rw [Finset.card_sigma, degree_apply]
   simp_rw [Finset.card_range]
+
+/-- The number of variables occurring in a monomial `s` is at most its degree, since each of them
+occurs with a positive exponent. -/
+theorem card_support_le_degree {σ : Type*} (s : σ →₀ ℕ) : s.support.card ≤ s.degree := by
+  simpa [degree_apply] using Finset.card_nsmul_le_sum s.support s 1 fun i hi =>
+    Nat.one_le_iff_ne_zero.mpr (by simpa using hi)
 
 /-- Extending `f` to `Option σ` by the value `y` at `none` adds `y` to the degree. -/
 @[simp]

@@ -43,6 +43,8 @@ discarding `X a` and renaming back.
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
+* `MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`: a family compatible under setting the
+  last variable to zero is compatible under discarding all but the first `d` variables.
 * `MvPolynomial.killCompl_eq_zero_iff_X_dvd`: when the range of the renaming is the complement of
   a single variable `X a`, discarding that variable kills exactly the multiples of `X a`.
 * `MvPolynomial.modMonomial_single_one_eq_rename_killCompl`: when the range of the renaming is the
@@ -129,6 +131,23 @@ theorem aeval_snoc_X_zero_eq_killCompl (n : ℕ) :
     exact Fin.castSucc_ne_last j hj
   | cast j =>
     rw [aeval_X, Fin.snoc_castSucc, ← rename_X Fin.castSucc j, killCompl_rename_app]
+
+/-- **Compatible families along the inclusions of alphabets**: if a family of polynomials `p d` in
+the alphabets `Fin d` is compatible under setting the last variable to zero, then discarding all
+but the first `d` of `e ≥ d` variables turns `p e` into `p d`. -/
+theorem killCompl_castLE_eq_of_aeval_snoc_zero {p : ∀ d : ℕ, MvPolynomial (Fin d) R}
+    (hp : ∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (p (d + 1)) = p d)
+    {d e : ℕ} (h : d ≤ e) : killCompl (Fin.castLE_injective h) (p e) = p d := by
+  induction e, h using Nat.le_induction with
+  | base =>
+    ext s
+    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+  | succ e hde ih =>
+    rw [← ih, ← hp e, aeval_snoc_X_zero_eq_killCompl]
+    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
+      funext fun i => Fin.ext (by simp)
+    ext s
+    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
 
 /-- When the range of an injective renaming is the complement of a single variable `X a`,
 discarding the variables outside the range kills exactly the multiples of `X a`. -/

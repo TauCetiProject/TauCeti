@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Data.Finsupp.Weight
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
@@ -53,6 +54,8 @@ components of a quasisymmetric polynomial are quasisymmetric as well.
   quasisymmetry.
 * `MvPolynomial.IsQuasisymmetric.homogeneousComponent`: the homogeneous components of a
   quasisymmetric polynomial are quasisymmetric.
+* `MvPolynomial.IsQuasisymmetric.eq_of_aeval_snoc_zero_eq`: a quasisymmetric polynomial of total
+  degree at most `d` in `d + 1` variables is determined by its value at `x_d = 0`.
 
 ## References
 
@@ -186,6 +189,47 @@ theorem homogeneousComponent (hp : p.IsQuasisymmetric) (n : ℕ) :
     (homogeneousComponent n p).IsQuasisymmetric :=
   isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => by
     simp only [coeff_homogeneousComponent, degree_mapDomain, hp.coeff_mapDomain_eq φ ψ s]
+
+/-- **Moving a monomial along the alphabet**: the coefficient of a quasisymmetric polynomial at an
+exponent vector `t` is its coefficient at the exponent vector obtained by moving the letters of
+`t`, in increasing order, onto the letters of any order embedding `φ : Fin #t.support ↪o σ`. -/
+theorem coeff_eq_coeff_mapDomain_comapDomain (hp : p.IsQuasisymmetric) (t : σ →₀ ℕ)
+    (φ : Fin t.support.card ↪o σ) :
+    p.coeff t = p.coeff ((t.comapDomain (t.support.orderEmbOfFin rfl)
+      (t.support.orderEmbOfFin rfl).injective.injOn).mapDomain φ) := by
+  set ι := t.support.orderEmbOfFin rfl
+  conv_lhs => rw [← mapDomain_comapDomain ι ι.injective t (by rw [Finset.range_orderEmbOfFin])]
+  exact hp.coeff_mapDomain_eq ι φ _
+
+/-- **A quasisymmetric polynomial of total degree at most `d` in `d + 1` variables is determined by
+its value at `x_d = 0`.** Each of its monomials involves at most `d` letters, and by quasisymmetry
+its coefficient does not change when these letters are moved, in order, onto the first `d`
+letters. -/
+theorem eq_of_aeval_snoc_zero_eq {d : ℕ} {p q : MvPolynomial (Fin (d + 1)) R}
+    (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) (hpd : p.totalDegree ≤ d)
+    (hqd : q.totalDegree ≤ d)
+    (h : aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p =
+      aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) q) : p = q := by
+  rw [aeval_snoc_X_zero_eq_killCompl] at h
+  ext t
+  by_cases ht : t.support.card ≤ d
+  · -- Move the letters of `t` onto the first `d` letters, which survive `x_d = 0`.
+    have key (r : MvPolynomial (Fin (d + 1)) R) (hr : r.IsQuasisymmetric) :
+        r.coeff t = (MvPolynomial.killCompl (Fin.castSucc_injective d) r).coeff
+          ((t.comapDomain (t.support.orderEmbOfFin rfl)
+            (t.support.orderEmbOfFin rfl).injective.injOn).mapDomain (Fin.castLE ht)) := by
+      rw [coeff_killCompl, ← mapDomain_comp, hr.coeff_eq_coeff_mapDomain_comapDomain t
+        (.ofStrictMono _ (Fin.strictMono_castSucc.comp (Fin.strictMono_castLE ht))),
+        OrderEmbedding.coe_ofStrictMono]
+    rw [key p hp, key q hq, h]
+  · -- Otherwise `t` has degree more than `d`, so it is a monomial of neither polynomial.
+    have hdeg : d < t.degree := (not_le.mp ht).trans_le t.card_support_le_degree
+    have hzero (r : MvPolynomial (Fin (d + 1)) R) (hr : r.totalDegree ≤ d) : r.coeff t = 0 := by
+      refine notMem_support_iff.mp fun hmem => ?_
+      have hle := le_totalDegree hmem
+      rw [Finsupp.sum, ← degree_apply] at hle
+      omega
+    rw [hzero p hpd, hzero q hqd]
 
 end IsQuasisymmetric
 
