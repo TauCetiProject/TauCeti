@@ -29,8 +29,8 @@ This file records these data as the simplified arrow data
 `TauCeti.SimplifiedKnotComplex.staircase s`, for any step lengths `s : Fin m → ℕ+`, and computes
 the fillings of the resulting type `D` structures of knot complements with the solid-torus modules
 `M₀` and `M_∞` in every framing. For `m = 1` and `s₀ = 1` these are the data of the right-handed
-trefoil (`TauCeti.SimplifiedKnotComplex.rightHandedTrefoil`, there with arrows indexed by `Unit`),
-and the constant step length `1` gives the torus knots `T_{2,2m+1}`.
+trefoil (`TauCeti.SimplifiedKnotComplex.rightHandedTrefoil`), whose surgeries are read off as
+special cases, and the constant step length `1` gives the torus knots `T_{2,2m+1}`.
 
 * **Boundedness.** For `m ≥ 1`, `ξ₀ ≠ η₀`, so the type `D` structure of the complement is bounded in
   every framing (`TauCeti.SimplifiedKnotComplex.isBounded_typeD_staircase`), unlike that of the
@@ -59,6 +59,8 @@ the holomorphic theory and are not part of this file.
 ## Main definitions
 
 * `TauCeti.SimplifiedKnotComplex.staircase`: the staircase arrow data with step lengths `s`.
+* `TauCeti.SimplifiedKnotComplex.rightHandedTrefoil`: the staircase with the single step length
+  `1`, the data of the knot Floer complex of the right-handed trefoil.
 
 ## Main results
 
@@ -71,6 +73,11 @@ the holomorphic theory and are not part of this file.
   `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_staircase`: the
   filling with `M₀` has homology of rank `n`, `4g - 2 - n` and `2g` in the framings `n > 2g`,
   `n < 2g` and `n = 2g`.
+* In the namespace `TauCeti.SimplifiedKnotComplex`,
+  `finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_two_lt`,
+  `finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_lt_two` and
+  `finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_rightHandedTrefoil`: the surgeries on the
+  right-handed trefoil give rank `n` for `n > 2`, `2 - n` for `n < 2` and `2` for `n = 2`.
 
 ## References
 
@@ -216,6 +223,18 @@ theorem bijective_sumElim_staircase :
 
 end Staircase
 
+/-! ### The right-handed trefoil -/
+
+variable (R : Type*) [CommRing R] in
+/-- **The right-handed trefoil**: the arrow data of its knot Floer complex `CFK⁻(T_{2,3})`, the
+staircase with the single step length `1`. Its generators `a = ξ 0`, `b = ξ 1` and `c = ξ 2` have
+Alexander gradings `1`, `0` and `-1`, and its differential is `∂ b = U a + c`: the vertical arrow
+`b → c` and the horizontal arrow `b → a` have length `1`, `ξ₀ = a`, `η₀ = c`, and `τ = 1`, the
+invariant `τ` of the right-handed trefoil. It is reducible, so that the simp lemmas about
+`TauCeti.SimplifiedKnotComplex.staircase` apply to it. -/
+abbrev rightHandedTrefoil : SimplifiedKnotComplex R (Fin (2 * 1 + 1)) (Fin 1) (Fin 1) :=
+  staircase R fun _ ↦ 1
+
 /-! ### The fillings with the solid tori -/
 
 section Field
@@ -317,6 +336,40 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_staircase [NeZero m
   rw [hrank, sum_staircase_vertLength] at h
   simp only [staircase_horizLength] at h
   omega
+
+variable (R) in
+/-- **Large surgeries on the right-handed trefoil.** In every framing `n > 2`, the filling of the
+complement of the right-handed trefoil with `M₀` has homology of rank `n`, the rank of `HF̂` of the
+surgery `S³_n(T_{2,3})`. -/
+theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_two_lt (n : ℤ)
+    (hn : 2 < n) :
+    Module.finrank R (LinearMap.homology _
+      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
+        (rightHandedTrefoil R) n (by simp; omega))) = n.natAbs :=
+  finrank_homology_torusRho₂Rho₁TypeA_typeD_staircase_of_gt _ n (by simpa using hn)
+
+variable (R) in
+/-- **Small surgeries on the right-handed trefoil.** In every framing `n < 2`, the filling of the
+complement of the right-handed trefoil with `M₀` has homology of rank `2 - n`, the rank of `HF̂` of
+the surgery `S³_n(T_{2,3})`. -/
+theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_lt_two (n : ℤ)
+    (hn : n < 2) :
+    Module.finrank R (LinearMap.homology _
+      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
+        (rightHandedTrefoil R) n (by simp; omega))) = (2 - n).natAbs := by
+  simpa using finrank_homology_torusRho₂Rho₁TypeA_typeD_staircase_of_lt (R := R)
+    (fun _ : Fin 1 ↦ 1) n (by simpa using hn)
+
+variable (R) in
+/-- **Surgery on the right-handed trefoil with framing `2 = 2τ`.** The filling of the complement of
+the right-handed trefoil with `M₀`, through the bounded model, has homology of rank `2`, the rank of
+`HF̂` of the surgery `S³_2(T_{2,3})`. -/
+theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_rightHandedTrefoil :
+    Module.finrank R (LinearMap.homology _
+      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero
+        (rightHandedTrefoil R))) = 2 := by
+  simpa using finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_staircase (R := R)
+    fun _ : Fin 1 ↦ 1
 
 end Field
 
