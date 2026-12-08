@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 public import TauCeti.Probability.Distributions.Arcsine.Basic
-import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
-import TauCeti.Probability.Distributions.Beta.Symmetric
+import TauCeti.Probability.Distributions.Arcsine.PDF
 
 /-!
 # The Chebyshev weight is the arcsine law
@@ -50,35 +49,13 @@ open TauCeti.Probability
 affine map `t ↦ 2 * t - 1` onto `[-1, 1]`. -/
 theorem measureT_eq_smul_map_arcsineMeasure :
     measureT = ENNReal.ofReal π • arcsineMeasure.map (fun t ↦ 2 * t - 1) := by
-  -- The image of the arcsine law under `t ↦ 2 * t - 1` has density `π⁻¹ * √(1 - x²)⁻¹` on
-  -- `(-1, 1)`, the centred beta density at shape `1 / 2`.
-  have hmap : arcsineMeasure.map (fun t ↦ 2 * t - 1) =
-      (volume.restrict (Set.Ioo (-1) 1)).withDensity
-        fun x ↦ ENNReal.ofReal (π⁻¹ * √(1 - x ^ 2)⁻¹) := by
-    have hbeta : beta (1 / 2) (1 / 2) = π := by
-      norm_num [beta, Gamma_one_half_eq, mul_self_sqrt pi_pos.le]
-    rw [arcsineMeasure_eq_betaMeasure, show (fun t : ℝ ↦ 2 * t - 1) = fun t ↦ -1 + 2 * t by
-        funext t; ring, betaMeasure_map_centered_eq_withDensity,
-      withDensity_indicator measurableSet_Ioo]
-    refine withDensity_congr_ae
-      ((ae_restrict_iff' measurableSet_Ioo).2 (ae_of_all _ fun x hx ↦ ?_))
-    have hx : 0 ≤ 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
-    dsimp only
-    rw [hbeta, show (1 : ℝ) / 2 - 1 = -(1 / 2) by norm_num, rpow_neg hx, ← sqrt_eq_rpow,
-      ← sqrt_inv, div_eq_inv_mul]
-  have := (arcsineMeasure.map fun t : ℝ ↦ 2 * t - 1).smul_finite
-    (ENNReal.ofReal_ne_top (r := π))
-  -- Both measures are finite, so it suffices to compare integrals of bounded continuous `f`.
-  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
-  have hmeas : Measurable fun x : ℝ ↦ ENNReal.ofReal (π⁻¹ * √(1 - x ^ 2)⁻¹) := by
-    fun_prop
-  rw [integral_measureT, integral_smul_measure, ENNReal.toReal_ofReal pi_pos.le, hmap,
-    integral_withDensity_eq_integral_toReal_smul hmeas (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
-    intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo, smul_eq_mul,
-    ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioo fun x _ ↦ ?_
-  rw [ENNReal.toReal_ofReal (by positivity), smul_eq_mul, ← mul_assoc, ← mul_assoc,
-    mul_inv_cancel₀ pi_pos.ne', one_mul, mul_comm]
+  rw [TauCeti.chebyshevMeasureT_eq_withDensity, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+    arcsineMeasure_map_two_mul_sub_one_eq_withDensity,
+    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul pi_pos.le, ← mul_assoc,
+    mul_inv_cancel₀ pi_pos.ne', one_mul]
 
 /-- **Integrals against the Chebyshev weight are arcsine expectations.** For every function `f`,
 `∫ x, f x ∂measureT = π • ∫ t, f (2 * t - 1) ∂arcsineMeasure`. No integrability is assumed:
