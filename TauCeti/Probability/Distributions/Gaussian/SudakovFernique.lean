@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Integrable
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The Sudakov–Fernique inequality
@@ -44,7 +43,7 @@ theorem Matrix.PosSemidef.sudakov_fernique [Nonempty ι] {S T : Matrix ι ι ℝ
   let L (i : ι) := PiLp.proj (𝕜 := ℝ) (p := 2) (β := fun _ : ι ↦ ℝ) i
   have hL (A : Matrix ι ι ℝ) (i : ι) :
       Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) (multivariateGaussian 0 A) :=
-    integrable_eval_of_isGaussian i
+    IsGaussian.integrable_id.eval_piLp i
   have hm (A : Matrix ι ι ℝ) : Integrable m (multivariateGaussian 0 A) :=
     integrable_finset_sup' Finset.univ_nonempty fun i _ ↦ hL A i
   by_cases hS : S.PosSemidef

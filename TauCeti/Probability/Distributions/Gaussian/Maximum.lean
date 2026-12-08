@@ -150,7 +150,7 @@ variable {ι : Type*} [Fintype ι]
 private theorem integrable_sup'_stdGaussian [Nonempty ι] :
     Integrable (fun x : EuclideanSpace ℝ ι ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i)
       (stdGaussian (EuclideanSpace ℝ ι)) :=
-  integrable_finset_sup' _ fun i _ ↦ integrable_eval_of_isGaussian i
+  integrable_finset_sup' _ fun i _ ↦ IsGaussian.integrable_id.eval_piLp i
 
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
@@ -162,7 +162,7 @@ private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
   have h := integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 i
   rw [multivariateGaussian_zero_one, PiLp.zero_apply] at h
   rw [← h]
-  exact integral_mono (integrable_eval_of_isGaussian i) integrable_sup'_stdGaussian
+  exact integral_mono (IsGaussian.integrable_id.eval_piLp i) integrable_sup'_stdGaussian
     fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
 
 /-- Under the standard Gaussian, the expected maximum of the absolute values of the coordinates is
@@ -179,9 +179,9 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
   let N (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ -x i
   have hM : Integrable M μ := integrable_sup'_stdGaussian
   have hN : Integrable N μ :=
-    integrable_finset_sup' _ fun i _ ↦ (integrable_eval_of_isGaussian i).neg
+    integrable_finset_sup' _ fun i _ ↦ (IsGaussian.integrable_id.eval_piLp (f := id) i).neg
   have hA : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i₀|) μ :=
-    (integrable_eval_of_isGaussian i₀).abs
+    (IsGaussian.integrable_id.eval_piLp i₀).abs
   -- The maximum of `-x i` has the law of the maximum of `x i`, since `-x` is standard Gaussian.
   have hNM : ∫ x, N x ∂μ = ∫ x, M x ∂μ := by
     simpa [M, N] using (LinearIsometryEquiv.neg ℝ).integral_comp_stdGaussian M
@@ -202,7 +202,8 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
     · linarith [hM i, hN i₀, le_abs_self (x i₀)]
     · linarith [hN i, hM i₀, neg_le_abs (x i₀)]
   rw [← hsum]
-  exact integral_mono (integrable_finset_sup' _ fun i _ ↦ (integrable_eval_of_isGaussian i).abs)
+  exact integral_mono
+    (integrable_finset_sup' _ fun i _ ↦ (IsGaussian.integrable_id.eval_piLp i).abs)
     ((hM.add hN).add hA) hpt
 
 /-- **The expected maximum of two or more independent standard Gaussians** is at least `1 / √π`,
@@ -227,8 +228,8 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
     -- Clearing denominators leaves `√2 ^ 2 = 2`.
     field_simp
     exact sq_sqrt zero_le_two
-  have hi := integrable_eval_of_isGaussian (μ := μ) i
-  have hj := integrable_eval_of_isGaussian (μ := μ) j
+  have hi : Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) μ := IsGaussian.integrable_id.eval_piLp i
+  have hj : Integrable (fun x : EuclideanSpace ℝ ι ↦ x j) μ := IsGaussian.integrable_id.eval_piLp j
   have hd : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i - x j|) μ := (hi.sub hj).abs
   -- Since `x i` and `x j` have mean zero, `𝔼 (x i + x j + |x i - x j|) = 2 / √π`.
   have hmean (k : ι) : ∫ x, x k ∂μ = 0 := by
