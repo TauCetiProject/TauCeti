@@ -40,7 +40,7 @@ action of `G × G`. So the graded pieces are the representations `W ⊗ W^*` of 
 The argument uses no weights. The `K`-subspace of those `A` whose matrix coefficient lies in a
 translation-stable subspace of `C(G, K)` is stable under multiplication on both sides by the
 operators `Symᵏ(g)`, `g ∈ G`. These span `End_K(W)`, because `W` is absolutely irreducible on the
-open subgroup `G` (`TauCeti.span_range_symPowerRep_specialLinearGroupMap_eq_top`), so the
+open subgroup `G` (`TauCeti.span_range_symPowerSubgroupRep_eq_top`), so the
 subspace is a two-sided ideal of the simple algebra `End_K(W)`, hence `0` or everything. The
 matrix coefficient of the endomorphism `w ↦ w(1, 0) · xᵏ` (with `w` read as a binary form) is
 `g ↦ g₀₀ᵏ`; it is nonzero and, for `G` open, not of degree `k - 1`, because an open subgroup is
@@ -62,13 +62,16 @@ isomorphism.
   multiplies the endomorphism on both sides.
 * `TauCeti.symPowerMatrixCoeff_mem_algebraicFunctionsDegreeLE`: the matrix coefficients of
   `Symᵏ(Kⁿ)` are algebraic of degree at most `k`.
+* `TauCeti.span_range_symPowerSubgroupRep_eq_top`: on an open subgroup of `SL₂(ℤ_p)`, the
+  operators `Symᵏ(g)` span `End_K(Symᵏ(K²))`.
 * `TauCeti.comap_symPowerMatrixCoeff_eq_bot_or_eq_top`: on an open subgroup of `SL₂(ℤ_p)`,
   `End_K(Symᵏ(K²)) = W ⊗ W^*` is irreducible under two-sided translation: the endomorphisms whose
   matrix coefficients lie in a translation-stable subspace of `C(G, K)` are `0` or everything.
 * `TauCeti.symPowerMatrixCoeff_injective`: on an open subgroup of `SL₂(ℤ_p)`, the matrix
   coefficients of `Symᵏ(K²)` are linearly independent.
-* `TauCeti.symPowerMatrixCoeff_succ_mem_algebraicFunctionsDegreeLE_iff_eq_zero`: a matrix
-  coefficient of `Sym^{m+1}(K²)` has degree at most `m` only if it is zero.
+* `TauCeti.symPowerMatrixCoeff_succ_mem_algebraicFunctionsDegreeLE_iff_eq_zero`: on an open
+  subgroup of `SL₂(ℤ_p)`, a matrix coefficient of `Sym^{m+1}(K²)` has degree at most `m` only if
+  it is zero.
 * `TauCeti.symPowerMatrixCoeffEquiv_mul_mul`: the isomorphism with the graded piece intertwines
   multiplication on both sides with two-sided translation.
 
@@ -288,6 +291,20 @@ private theorem symPowerMatrixCoeff_firstEntryPowEnd_ne_zero (k : ℕ) :
   intro h
   simpa using congr($h 1)
 
+omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
+/-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup.** On an open subgroup `G` of
+`SL₂(ℤ_p)`, the operators `Symᵏ(g)`, `g ∈ G`, span `End_K(Symᵏ(K²))`. -/
+theorem span_range_symPowerSubgroupRep_eq_top
+    (hG : IsOpen (G : Set (SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ℕ) :
+    Submodule.span K (Set.range (symPowerSubgroupRep K G k)) = ⊤ := by
+  let : Algebra ℤ_[p] K := ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).toAlgebra
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  -- `symPowerSubgroupRep` acts through `ℤ_p → ℚ_p → K`, the algebra map of the local instance.
+  have h := span_range_symPowerRep_specialLinearGroupMap_eq_top (K := K) hG k
+  convert h using 3
+  ext g : 1
+  rw [symPowerSubgroupRep_apply, RingHom.algebraMap_toAlgebra]
+
 /-- **`W ⊗ W^*` is irreducible under `G × G`.** On an open subgroup `G` of `SL₂(ℤ_p)`, the
 endomorphisms of `W = Symᵏ(K²)` whose matrix coefficients lie in a `K`-subspace of `C(G, K)` stable
 under two-sided translation form `0` or everything: they form a two-sided ideal of the simple
@@ -300,14 +317,10 @@ theorem comap_symPowerMatrixCoeff_eq_bot_or_eq_top
   have : Nontrivial (Sym[K]^k(Fin 2 → K)) := Module.nontrivial_of_finrank_pos (by
     rw [SymmetricPower.finrank_eq_choose, Module.finrank_fin_fun]
     exact Nat.choose_pos (by omega))
-  have hspan : Submodule.span K (Set.range (symPowerSubgroupRep K G k)) = ⊤ := by
-    let : Algebra ℤ_[p] K := ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).toAlgebra
-    have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-    exact span_range_symPowerRep_specialLinearGroupMap_eq_top hG k
-  -- The instance arguments are fixed by naming the algebra, before `hspan` is checked.
+  -- The instance arguments are fixed by naming the algebra, before the spanning fact is checked.
   refine IsSimpleRing.eq_bot_or_eq_top_of_mul_mul_mem (K := K)
     (A := Module.End K (Sym[K]^k(Fin 2 → K))) (S := Set.range (symPowerSubgroupRep K G k)) ?_ _ ?_
-  · exact hspan
+  · exact span_range_symPowerSubgroupRep_eq_top K hG k
   rintro _ ⟨g₂, rfl⟩ _ ⟨g₁, rfl⟩ A hA
   have h := hP g₁ g₂ _ hA
   rw [symPowerMatrixCoeff_comp_mul_mul] at h
