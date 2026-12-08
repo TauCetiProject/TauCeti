@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.FactorialLoss
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PartnerLoss
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.NearPairs.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
-import TauCeti.NumberTheory.LegendreSymbol.NegOne
 
 /-!
 # Partner losses off the near pairs
@@ -46,6 +45,44 @@ open Finset Real TauCeti.ComplexMultiplication
 
 variable {P : Parameters} {s p : ℕ} {S : Set (ZMod (P.q₁ s))ˣ}
 
+/-- A nonnegative series whose terms are at most `b / x ^ e`, where `x ≥ 2`, is summable. -/
+private theorem summable_of_le_div_pow {x b : ℝ} (hx : 2 ≤ x) {t : ℕ → ℝ} (ht : ∀ e, 0 ≤ t e)
+    (htb : ∀ e, t e ≤ b / x ^ e) : Summable t :=
+  ((summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ (by linarith))).mul_left
+    b).of_nonneg_of_le ht fun e ↦ by simpa [div_eq_mul_inv] using htb e
+
+/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x ≥ 2`, then its tail
+from `n` adds up to at most `2 b / x ^ n`. -/
+private theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 2 ≤ x) {t : ℕ → ℝ}
+    (ht : ∀ e, 0 ≤ t e) (htb : ∀ e, t e ≤ b / x ^ e) (n : ℕ) :
+    ∑' e, t (e + n) ≤ 2 * b / x ^ n := by
+  have hb : 0 ≤ b := by simpa using (ht 0).trans (htb 0)
+  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * (1 / 2) ^ e := calc
+    t (e + n) ≤ b / x ^ (e + n) := htb _
+    _ ≤ b / (2 ^ e * x ^ n) := by grw [pow_add, ← pow_le_pow_left₀ zero_le_two hx e]
+    _ = b / x ^ n * (1 / 2) ^ e := by rw [one_div_pow, mul_one_div, div_div, mul_comm (x ^ n)]
+  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * (1 / 2) ^ e :=
+        ((summable_nat_add_iff n).2 (summable_of_le_div_pow hx ht htb)).tsum_le_tsum h_geom
+          ((summable_geometric_two).mul_left _)
+    _ = 2 * b / x ^ n := by rw [tsum_mul_left, tsum_geometric_two]; ring
+
+/-- With weights `κ ≥ 0` that are at most `c` off `S`, a term of the partner loss at an exponent
+`e ∈ I_p` with `2 e < l₀ s` is at most `c` unless `(v, e)` is a near pair. -/
+private theorem min_le_of_not_isNearPair {κ : (ZMod (P.q₁ s))ˣ → ℝ} {c : ℝ} {e : ℕ}
+    {v : (ZMod (P.q₁ s))ˣ} (hκ : ∀ u, 0 ≤ κ u) (hκc : ∀ u ∉ S, κ u ≤ c)
+    (hI : e ∈ positivePartnerExponents P.d p) (h2e : 2 * e < l₀ s)
+    (hpair : ¬ P.IsNearPair s S p v e) :
+    min (κ v / (p ^ e : ℕ)) (κ (P.placeOfInt s (-((p ^ e : ℕ) : ℤ)) * v)) ≤ c := by
+  obtain ⟨hmem, hpos⟩ := mem_positivePartnerExponents_iff.1 hI
+  have hp : 0 < p := Nat.pos_of_ne_zero fun h ↦ by
+    subst h; simp [legendreSym.at_zero, P.prime_d.ne_zero.symm] at hmem
+  by_cases hv : v ∈ S
+  · refine (min_le_right _ _).trans (hκc _ ?_)
+    push_cast
+    exact fun hw ↦ hpair (.mk (mem_partnerExponents_iff.1 hmem) hpos h2e hv hw)
+  · exact (min_le_left _ _).trans <| (div_le_self (hκ v) (mod_cast Nat.one_le_pow _ _ hp)).trans
+      (hκc v hv)
+
 /-- Let the weights satisfy `0 ≤ κ ≤ b`, with `κ ≤ c` off `S`, where `c ≥ 0`. Suppose that every
 near pair `(v, e)` at `p` has `e = e₀` and `κ(v) / p ^ e ≤ r`, where `r ≥ 0`. Then the
 partner loss at `v`, the local prime sum of `min (κ(v) / p ^ e) (κ(-p ^ e v))`, is at most
@@ -60,12 +97,9 @@ theorem localPrimeSum_min_le_of_isNearPair {κ : (ZMod (P.q₁ s))ˣ → ℝ}
   have hb : 0 ≤ b := (hκ v).trans (hκb v)
   -- Below `2` no exponent contributes.
   rcases lt_or_ge p 2 with hp | hp
-  · have h₁ : p ≠ P.d := by have := P.prime_d.two_le; omega
-    have h₂ : legendreSym P.d p ≠ -1 := fun h ↦ by
-      have := two_le_of_legendreSym_eq_neg_one h; omega
-    rw [localPrimeSum_eq_mul_tsum_indicator,
-      positivePartnerExponents_of_ne_of_legendreSym_ne_neg_one h₁ h₂]
-    simp only [Set.indicator_empty, tsum_zero, mul_zero]
+  · have h₀ (f : ℕ → ℝ) : localPrimeSum P.d p f = 0 := by
+      interval_cases p <;> simp [legendreSym.at_one]
+    rw [h₀]
     positivity
   have hp1 : (1 : ℝ) ≤ p := mod_cast (by omega : 1 ≤ p)
   have hp2 : (2 : ℝ) ≤ p := mod_cast hp
@@ -74,20 +108,9 @@ theorem localPrimeSum_min_le_of_isNearPair {κ : (ZMod (P.q₁ s))ˣ → ℝ}
   have ht_nonneg (e : ℕ) : 0 ≤ t e :=
     Set.indicator_nonneg (fun _ _ ↦ le_min (div_nonneg (hκ v) (by positivity)) (hκ _)) e
   have ht_le_div (e : ℕ) : t e ≤ κ v / p ^ e := by
-    by_cases he : e ∈ positivePartnerExponents P.d p
-    · simp only [t, Set.indicator_of_mem he, Nat.cast_pow]
-      exact min_le_left _ _
-    · simp only [t, Set.indicator_of_notMem he]
-      exact div_nonneg (hκ v) (by positivity)
-  have ht_le_geom (n e : ℕ) : t (e + n) ≤ b / p ^ n * (1 / 2) ^ e := calc
-    t (e + n) ≤ κ v / p ^ (e + n) := ht_le_div _
-    _ ≤ b / (2 ^ e * p ^ n) := by
-      grw [hκb v, pow_add, ← pow_le_pow_left₀ zero_le_two hp2 e]
-    _ = b / p ^ n * (1 / 2) ^ e := by
-      rw [one_div_pow, mul_one_div, div_div, mul_comm ((p : ℝ) ^ n)]
-  have ht_summable : Summable t :=
-    ((summable_geometric_two).mul_left (b / p ^ 0)).of_nonneg_of_le ht_nonneg
-      fun e ↦ by simpa using ht_le_geom 0 e
+    rw [← Nat.cast_pow]
+    exact Set.indicator_le' (fun _ _ ↦ min_le_left _ _) (fun _ _ ↦ by positivity [hκ v]) e
+  have ht_le_b (e : ℕ) : t e ≤ b / p ^ e := (ht_le_div e).trans (by grw [hκb v])
   -- Cut the series at `n = ⌈l₀ s / 2⌉`.
   set n := (l₀ s + 1) / 2
   have hsn : s + 1 ≤ n := by have := lt_l₀ s; omega
@@ -98,45 +121,28 @@ theorem localPrimeSum_min_le_of_isNearPair {κ : (ZMod (P.q₁ s))ˣ → ℝ}
       · obtain ⟨rfl, hterm⟩ := hnear e hpair
         rw [ite_eq_left rfl]
         linarith [ht_le_div e]
-      · rw [mem_positivePartnerExponents_iff, mem_partnerExponents_iff] at hI
-        have hS : v ∉ S ∨ P.placeOfInt s (-(p : ℤ) ^ e) * v ∉ S := by
-          by_contra! h
-          exact hpair (.mk hI.1 hI.2 h2e h.1 h.2)
-        have hc_le : t e ≤ c := by
-          rcases hS with hv | hw
-          · calc t e ≤ κ v / p ^ e := ht_le_div e
-              _ ≤ κ v := div_le_self (hκ v) (one_le_pow₀ hp1)
-              _ ≤ c := hκc v hv
-          · have hI' : e ∈ positivePartnerExponents P.d p := by simpa using hI
-            calc t e = min (κ v / (p ^ e : ℕ)) (κ (P.placeOfInt s (-((p ^ e : ℕ) : ℤ)) * v)) :=
-                  Set.indicator_of_mem hI' _
-              _ ≤ κ (P.placeOfInt s (-((p ^ e : ℕ) : ℤ)) * v) := min_le_right _ _
-              _ ≤ c := hκc _ (by push_cast; exact hw)
+      · rw [show t e = _ from Set.indicator_of_mem hI _]
+        have := min_le_of_not_isNearPair hκ hκc hI h2e hpair
         split_ifs <;> linarith
     · rw [show t e = 0 from Set.indicator_of_notMem hI _]
       split_ifs <;> linarith
-  have h_tail : ∑' e, t (e + n) ≤ 2 * b / p ^ (s + 1) := by
-    calc ∑' e, t (e + n) ≤ ∑' e, b / p ^ n * (1 / 2) ^ e :=
-          ((summable_nat_add_iff n).2 ht_summable).tsum_le_tsum (ht_le_geom n)
-            ((summable_geometric_two).mul_left _)
-      _ = 2 * b / p ^ n := by rw [tsum_mul_left, tsum_geometric_two]; ring
-      _ ≤ 2 * b / p ^ (s + 1) := by gcongr
-  have h_tsum : ∑' e, t e ≤ r + l₀ s * c + 2 * b / p ^ (s + 1) := by
-    rw [← ht_summable.sum_add_tsum_nat_add n]
-    have h_sum : ∑ e ∈ range n, t e ≤ r + l₀ s * c := calc
-      ∑ e ∈ range n, t e ≤ ∑ e ∈ range n, ((if e = e₀ then r else 0) + c) :=
-          sum_le_sum fun e he ↦ h_head e (mem_range.1 he)
-      _ ≤ r + n * c := by
-          rw [sum_add_distrib, sum_ite_eq', sum_const, card_range, nsmul_eq_mul]
-          split_ifs <;> linarith
-      _ ≤ r + l₀ s * c := by
-          have : (n : ℝ) ≤ l₀ s := mod_cast (show n ≤ l₀ s by omega)
-          nlinarith
-    linarith
+  have h_sum : ∑ e ∈ range n, t e ≤ r + l₀ s * c := calc
+    ∑ e ∈ range n, t e ≤ ∑ e ∈ range n, ((if e = e₀ then r else 0) + c) :=
+        sum_le_sum fun e he ↦ h_head e (mem_range.1 he)
+    _ ≤ r + n * c := by
+        rw [sum_add_distrib, sum_ite_eq', sum_const, card_range, nsmul_eq_mul]
+        split_ifs <;> linarith
+    _ ≤ r + l₀ s * c := by
+        have : (n : ℝ) ≤ l₀ s := mod_cast (show n ≤ l₀ s by omega)
+        nlinarith
+  have h_tail : ∑' e, t (e + n) ≤ 2 * b / p ^ (s + 1) :=
+    (tsum_nat_add_le_of_le_div_pow hp2 ht_nonneg ht_le_b n).trans (by gcongr)
   rw [localPrimeSum_eq_mul_tsum_indicator]
   calc piPrimeValuation P.d p * ∑' e, t e ≤ ∑' e, t e :=
         mul_le_of_le_one_left (tsum_nonneg ht_nonneg) piPrimeValuation_le_one
-    _ ≤ _ := h_tsum
+    _ ≤ _ := by
+        rw [← (summable_of_le_div_pow hp2 ht_nonneg ht_le_b).sum_add_tsum_nat_add n]
+        linarith
 
 /-- Comparison with the total local prime sum at `p ≤ k`, where `p > 1`. Let the weights satisfy
 `0 ≤ κ ≤ b`, with `κ ≤ x b / x₁` off `S`, under the size conditions of the loss budget
