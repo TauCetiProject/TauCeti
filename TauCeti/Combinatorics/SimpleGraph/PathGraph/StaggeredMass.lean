@@ -11,7 +11,8 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 # The staggered mass on the path
 
 Adding the staggered (Kogut–Susskind) mass term `m · S`, `S = diagonal ((-1) ^ x)`, to the
-open tight-binding chain `-t · A(Pₙ)` opens a spectral gap of width `2 |m|` around `0`.
+open tight-binding chain `-t · A(Pₙ)` opens a spectral gap around `0`: no eigenvalue lies in
+`(-|m|, |m|)`, and for odd `n` the bound is attained.
 
 The path is bipartite with parts given by the parity of the vertex, so the sublattice
 operator `S` anticommutes with the adjacency matrix: `S A = -(A S)`. Together with `S S = 1`
@@ -30,7 +31,7 @@ scalar field with vacuum expectation value `v` (Kogut–Susskind staggered fermi
 - `TauCeti.abs_le_abs_of_staggeredPathHamiltonian_mulVec` : every eigenvalue `E` of
   `m S - t A(Pₙ)` satisfies `|m| ≤ |E|`.
 - `TauCeti.exists_staggeredPathHamiltonian_mulVec_abs_eq` : for odd `n` some eigenvalue has
-  `|E| = |m|`, so the gap is exactly `2 |m|`.
+  `|E| = |m|`, so the bound is attained.
 
 ## References
 
@@ -174,7 +175,7 @@ theorem staggeredPathHamiltonian_mulVec_pathSinVec_half (hn : Odd n) (t m : ℝ)
     pathSublattice_mulVec_pathSinVec_half hn, adjMatrix_pathGraph_mulVec_pathSinVec_half hn,
     smul_zero, sub_zero]
 
-/-- **The gap is exactly `2 |m|`.** For odd `n` some eigenvalue `E` of `m S - t A(Pₙ)` has
+/-- **The bound is attained.** For odd `n` some eigenvalue `E` of `m S - t A(Pₙ)` has
 `|E| = |m|`, so the bound `abs_le_abs_of_staggeredPathHamiltonian_mulVec` is sharp. -/
 theorem exists_staggeredPathHamiltonian_mulVec_abs_eq (hn : Odd n) (t m : ℝ) :
     ∃ (E : ℝ) (v : Fin n → ℝ), v ≠ 0 ∧ staggeredPathHamiltonian t m n *ᵥ v = E • v ∧
