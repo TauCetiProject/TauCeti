@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.RingTheory.Nilpotent.Pi
 import TauCeti.LinearAlgebra.End.Aeval
@@ -31,6 +32,7 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.isNilpotent_prodMap_iff`: a product of endomorphisms is nilpotent exactly when both
   factors are.
+* `Module.End.prodMap_sub_one`: `f.prodMap g - 1` is `(f - 1).prodMap (g - 1)`.
 * `IsNilpotent.exp_prodMap`, `IsNilpotent.log_prodMap`: the exponential of a product of nilpotent
   endomorphisms, and the finite logarithm of a product of unipotent ones, are computed
   componentwise.
@@ -91,6 +93,19 @@ theorem _root_.Module.End.isNilpotent_prodMap_iff {f : Module.End K V} {g : Modu
 
 end Semiring
 
+section AddCommGroup
+
+variable {K : Type u} {V : Type v} {W : Type w}
+variable [Semiring K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+/-- Subtracting the identity from a componentwise product of endomorphisms subtracts it from each
+factor. -/
+theorem _root_.Module.End.prodMap_sub_one (f : Module.End K V) (g : Module.End K W) :
+    f.prodMap g - 1 = (f - 1).prodMap (g - 1) := by
+  ext <;> simp
+
+end AddCommGroup
+
 section ExpLog
 
 variable {K : Type u} {V : Type v} {W : Type w}
@@ -131,10 +146,7 @@ theorem _root_.LinearEquiv.pow_apply_conj_prodMap {M : Type*} [AddCommMonoid M] 
     (e : (V × W) ≃ₗ[K] M) (f : Module.End K V) (g : Module.End K W) (n : ℕ) (x : V × W) :
     (e.conj (f.prodMap g) ^ n) (e x) = e ((f ^ n) x.1, (g ^ n) x.2) := by
   have hp := (e.conjRingEquiv.map_pow (f.prodMap g) n).symm
-  have hc : e.conjRingEquiv (f.prodMap g) = e.conj (f.prodMap g) := by
-    ext x
-    simp only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply]
-  rw [hc, Module.End.prodMap_pow] at hp
+  rw [LinearEquiv.conjRingEquiv_apply_eq_conj, Module.End.prodMap_pow] at hp
   simpa only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply,
     e.symm_apply_apply, LinearMap.prodMap_apply] using
     congrArg (fun a : Module.End K M ↦ a (e x)) hp

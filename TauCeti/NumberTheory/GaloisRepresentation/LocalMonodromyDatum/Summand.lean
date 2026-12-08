@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Purity
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Prod
 
@@ -83,16 +84,14 @@ variable {V W : Type*} [AddCommGroup V] [Module E V] [Module ℚ V] [AddCommGrou
 theorem isMonodromyOperator_conj_iff (φ : ρ.Equiv ρ') {N : End E V} :
     D.IsMonodromyOperator ρ' (φ.conj N) ↔ D.IsMonodromyOperator ρ N := by
   let e : V ≃ₗ[E] W := φ.toLinearEquiv
-  have hc (f : End E V) : e.conjRingEquiv f = e.conj f := by
-    ext
-    simp [LinearEquiv.conj_apply_apply]
   have hnil : IsNilpotent (e.conj N) ↔ IsNilpotent N := by
-    rw [← hc, IsNilpotent.map_iff e.conjRingEquiv.injective]
+    rw [← LinearEquiv.conjRingEquiv_apply_eq_conj, IsNilpotent.map_iff e.conjRingEquiv.injective]
   -- On inertia, `ρ' σ = φ (ρ σ) φ⁻¹` and `exp (a φ N φ⁻¹) = φ exp (a N) φ⁻¹`.
   have hexp (hN : IsNilpotent N) (σ : D.inertia) (a : E) :
       ρ' σ = IsNilpotent.exp (a • e.conj N) ↔ ρ σ = IsNilpotent.exp (a • N) := by
     have hconj : e.conj (IsNilpotent.exp (a • N)) = IsNilpotent.exp (a • e.conj N) := by
-      rw [← hc, IsNilpotent.map_exp (hN.smul a), hc, map_smul]
+      rw [← LinearEquiv.conjRingEquiv_apply_eq_conj, IsNilpotent.map_exp (hN.smul a),
+        LinearEquiv.conjRingEquiv_apply_eq_conj, map_smul]
     rw [← Representation.Equiv.conj_apply_self _ φ, ← hconj]
     exact e.conj.injective.eq_iff
   exact ⟨fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hnil.1 hN, U, hU, fun σ hσ ↦ (hexp (hnil.1 hN) σ _).1 (hρ σ hσ)⟩,
@@ -161,8 +160,7 @@ theorem IsMonodromyOperator.exists_eq_prodMap (h : D.IsMonodromyOperator (ρ₁.
   have hu : IsNilpotent ((ρ₁ σ - 1).prodMap (ρ₂ σ - 1)) := by
     obtain ⟨n, hn⟩ := haN
     refine ⟨n, ?_⟩
-    rw [show (ρ₁ σ - 1).prodMap (ρ₂ σ - 1) = ρ₁.prod ρ₂ σ - 1 by
-      rw [Representation.prod_apply]; ext <;> simp, hρ σ hσ]
+    rw [← Module.End.prodMap_sub_one, ← Representation.prod_apply, hρ σ hσ]
     exact IsNilpotent.pow_exp_sub_one_eq_zero hn
   obtain ⟨hu₁, hu₂⟩ := Module.End.isNilpotent_prodMap_iff.1 hu
   have hlog : a • N = (IsNilpotent.log (ρ₁ σ)).prodMap (IsNilpotent.log (ρ₂ σ)) := by
