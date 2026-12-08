@@ -57,6 +57,7 @@ instance finite_orthogonalGroup (A : FiniteQuadraticModule) : Finite (orthogonal
   infer_instance
 
 /-- Negating the quadratic map of `A` does not change its orthogonal group: `O(-q) = O(q)`. -/
+@[simp]
 theorem orthogonalGroup_neg (A : FiniteQuadraticModule) :
     orthogonalGroup A.neg = orthogonalGroup A :=
   TauCeti.orthogonalGroup_neg
