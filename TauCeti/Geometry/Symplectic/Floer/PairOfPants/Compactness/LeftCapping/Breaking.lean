@@ -79,6 +79,9 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_inf_cappedExchange`:
   when moreover the one-periodic orbits of `-H_∞(-t)` are nondegenerate, the limit cylinder runs
   from an orbit `x₋` at `s → -∞` to an orbit `x₊` at `s → ∞`.
+* `contMDiffOn_and_floer_and_setIntegral_le_endChart_inf_cappedExchange`: the reading
+  `z ↦ u(φ_∞(-z) + (c, 0))` of the recentred output end of a solution is a Floer half-cylinder of
+  `-H_∞(-t) dt` and `J_∞(-t)` beyond the height `max T₀ 2 + 1`, with energy at most that of `u`.
 
 Reflected back, `w ↦ v(-w)` is a Floer cylinder of `H_∞` and `J_∞(t)`
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff`), and the orbits of
@@ -323,7 +326,8 @@ where `J` is the structure `J_∞(t, x)`, tamed by `ω`, beyond `T₀` on the ou
 period one in `t`, and it solves the Floer equation for the reversed Hamiltonian `-H_∞(-t)` and
 the structures `J_∞(-t)` on `s ≥ max T₀ 2 + 1`, with integrable energy density over the half-strip
 `[max T₀ 2 + 1, ∞) × [0, 1)` and energy at most `E₀` there. -/
-private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.IsNondegenerate)
+theorem contMDiffOn_and_floer_and_setIntegral_le_endChart_inf_cappedExchange
+    (hω : ω.IsNondegenerate)
     (hH : Periodic (H inf) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H inf)))
     {L c T₀ : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -465,7 +469,7 @@ theorem
   refine ⟨δ, hδ, fun T₀ L c u J R E₀ hL hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Read in the positive end chart of `∞` moved by `cₖ`, every `uₖ` is a Floer half-cylinder of
   -- the reversed end data beyond `max T₀ 2`.
-  have hend (k : ℕ) := floer_and_setIntegral_le_endChart_inf_cappedExchange hω hH
+  have hend (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_endChart_inf_cappedExchange hω hH
     (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) hJqt (by simp) (hu k)
     (fun z hz ↦ hfl k z hz) hE0 (hE k)
   exact h hR (lt_add_one (max T₀ 2)) (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1)
@@ -545,7 +549,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_i
   refine ⟨δ, hδ, fun T₀ L c u J R E₀ hL hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Read in the positive end chart of `∞` moved by `cₖ`, every `uₖ` is a Floer half-cylinder of
   -- the reversed end data beyond `max T₀ 2`.
-  have hend (k : ℕ) := floer_and_setIntegral_le_endChart_inf_cappedExchange hω hH
+  have hend (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_endChart_inf_cappedExchange hω hH
     (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) hJqt (by simp) (hu k)
     (fun z hz ↦ hfl k z hz) hE0 (hE k)
   exact h hR (lt_add_one (max T₀ 2)) (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1)
