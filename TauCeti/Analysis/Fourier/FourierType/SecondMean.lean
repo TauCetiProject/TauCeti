@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # Fourier type of the Lions–Peetre mean spaces
@@ -70,35 +72,6 @@ variable {E X₀ X₁ V : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
   [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] {C : CompatibleCouple ℂ X₀ X₁ V}
 
-/-! ### Simple functions as sums over their nonzero values -/
-
-/-- Summing over the nonzero values `y` of a simple function `u`, the scalar indicators of the
-fibres `u = y` select `w (u x)` from a family `w` with `w 0 = 0`. -/
-private theorem sum_indicator_fiber_smul {α F W : Type*} [MeasurableSpace α] [Zero F]
-    [DecidableEq F] [AddCommGroup W] [Module ℂ W] (u : SimpleFunc α F) {w : F → W} (hw : w 0 = 0)
-    (x : α) :
-    ∑ y ∈ u.range.erase 0, (u ⁻¹' {y}).indicator (fun _ ↦ (1 : ℂ)) x • w y = w (u x) := by
-  by_cases hx : u x = 0
-  · rw [hx, hw]
-    refine Finset.sum_eq_zero fun y hy ↦ ?_
-    have hy' : x ∉ u ⁻¹' {y} := by
-      simpa [hx] using (Finset.ne_of_mem_erase hy).symm
-    simp [hy']
-  rw [Finset.sum_eq_single_of_mem (u x) (Finset.mem_erase.2 ⟨hx, u.mem_range_self x⟩)]
-  · simp
-  · intro y _ hy
-    have hy' : x ∉ u ⁻¹' {y} := by simpa using Ne.symm hy
-    simp [hy']
-
-/-- The indicator of a fibre `u = y`, `y ≠ 0`, of a simple function whose support has finite
-measure is integrable. -/
-private theorem integrable_indicator_fiber {F : Type*} [Zero F] [DecidableEq F]
-    (u : SimpleFunc E F) (hu : volume (Function.support u) < ∞) {y : F}
-    (hy : y ∈ u.range.erase 0) : Integrable ((u ⁻¹' {y}).indicator fun _ ↦ (1 : ℂ)) :=
-  (integrable_indicator_iff (u.measurableSet_fiber y)).2 (integrableOn_const
-    ((SimpleFunc.finMeasSupp_iff_support.2 hu).meas_preimage_singleton_ne_zero
-      (Finset.mem_erase.1 hy).1).ne)
-
 /-! ### One endpoint -/
 
 section Endpoint
@@ -116,7 +89,8 @@ private theorem aestronglyMeasurable_sum_fourier_smul (hu : volume (Function.sup
     (L.continuous.comp_aestronglyMeasurable ?_).norm
   simp only [Finset.sum_apply, Pi.smul_apply]
   exact Finset.aestronglyMeasurable_fun_sum _ fun y hy ↦
-    ((integrable_indicator_fiber u hu hy).continuous_fourier.aestronglyMeasurable.comp_snd).smul
+    ((u.integrable_indicator_fiber hu (Finset.ne_of_mem_erase hy)
+      (1 : ℂ)).continuous_fourier.aestronglyMeasurable.comp_snd).smul
       (hρ y).comp_fst
 
 omit [DecidableEq C.inter] in
@@ -128,7 +102,7 @@ private theorem aestronglyMeasurable_comp_simpleFunc
   classical
   have h (z : ℝ × E) : L (ρ (u z.2) z.1) = ∑ y ∈ u.range.erase 0,
       (u ⁻¹' {y}).indicator (fun _ ↦ (1 : ℂ)) z.2 • L (ρ y z.1) :=
-    (sum_indicator_fiber_smul u (w := fun y ↦ L (ρ y z.1)) (by simp [hρ0]) z.2).symm
+    (u.sum_indicator_fiber_smul (w := fun y ↦ L (ρ y z.1)) (by simp [hρ0]) z.2).symm
   simp only [h]
   exact (measurable_fst.pow_const a).aestronglyMeasurable.mul
     (Finset.aestronglyMeasurable_fun_sum _ fun y _ ↦
@@ -146,7 +120,8 @@ private theorem eLpNorm_sum_fourier_slice_le [CompleteSpace Y] {p' q' : ℝ≥0�
       A * eLpNorm (fun x ↦ t ^ a * ‖L (ρ (u x) t)‖) p' volume := by
   set s := u.range.erase 0
   set φ : C.inter → E → ℂ := fun y ↦ (u ⁻¹' {y}).indicator fun _ ↦ 1
-  have hφ (y : C.inter) (hy : y ∈ s) : Integrable (φ y) := integrable_indicator_fiber u hu hy
+  have hφ (y : C.inter) (hy : y ∈ s) : Integrable (φ y) :=
+    u.integrable_indicator_fiber hu (Finset.ne_of_mem_erase hy) 1
   -- `‖ξ ↦ c ‖h ξ‖‖_r = ‖c‖ ‖h‖_r`.
   have hmul {h : E → Y} (hh : AEStronglyMeasurable h volume) (r : ℝ≥0∞) :
       eLpNorm (fun z ↦ t ^ a * ‖h z‖) r volume = ‖t ^ a‖ₑ * eLpNorm h r volume := by
@@ -156,7 +131,7 @@ private theorem eLpNorm_sum_fourier_slice_le [CompleteSpace Y] {p' q' : ℝ≥0�
   -- The function `g : x ↦ L (ρ (u x) t)`, written as a sum over the values of `u`.
   set g : E → Y := fun x ↦ ∑ y ∈ s, φ y x • L (ρ y t)
   have hg (x : E) : g x = L (ρ (u x) t) :=
-    sum_indicator_fiber_smul u (w := fun y ↦ L (ρ y t)) (by simp [hρ0]) x
+    u.sum_indicator_fiber_smul (w := fun y ↦ L (ρ y t)) (by simp [hρ0]) x
   have hFg (ξ : E) : L ((∑ y ∈ s, 𝓕 (φ y) ξ • ρ y) t) = 𝓕 g ξ := by
     rw [fourier_sum_smul_const s hφ]
     simp [Finset.sum_apply]
@@ -221,47 +196,6 @@ end Endpoint
 
 /-! ### The estimate -/
 
-/-- For finite nonzero `p₀, p₁` and `1 / p = (1 - θ) / p₀ + θ / p₁` with `0 < θ < 1`, the ratios
-`r₀ = p / p₀` and `r₁ = p / p₁` are positive with `(1 - θ) r₀ + θ r₁ = 1`. -/
-private theorem exists_exponent_ratios {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p₁ p : ℝ≥0∞}
-    (hp₀0 : p₀ ≠ 0) (hp₁0 : p₁ ≠ 0) (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    ∃ r₀ r₁ : ℝ, 0 < r₀ ∧ 0 < r₁ ∧ (1 - θ) * r₀ + θ * r₁ = 1 ∧
-      p₀ * ENNReal.ofReal r₀ = p ∧ p₁ * ENNReal.ofReal r₁ = p := by
-  obtain ⟨hθ0, hθ1⟩ := hθ
-  have ht₀ : ENNReal.ofReal (1 - θ) * p₀⁻¹ ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hp₀0)
-  have ht₁ : ENNReal.ofReal θ * p₁⁻¹ ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hp₁0)
-  have hpt : p ≠ ∞ := by
-    rintro rfl
-    rw [ENNReal.inv_top, eq_comm, add_eq_zero, mul_eq_zero, mul_eq_zero] at hp
-    rcases hp.1 with h | h
-    · rw [ENNReal.ofReal_eq_zero] at h
-      linarith
-    · exact hp₀ (ENNReal.inv_eq_zero.1 h)
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    rw [ENNReal.inv_zero] at hp
-    exact ENNReal.add_ne_top.2 ⟨ht₀, ht₁⟩ hp.symm
-  have hP := ENNReal.toReal_pos hp0 hpt
-  have hP₀ := ENNReal.toReal_pos hp₀0 hp₀
-  have hP₁ := ENNReal.toReal_pos hp₁0 hp₁
-  have key : p.toReal⁻¹ = (1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ := by
-    have h := congrArg ENNReal.toReal hp
-    rwa [ENNReal.toReal_inv, ENNReal.toReal_add ht₀ ht₁, ENNReal.toReal_mul, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal hθ0.le, ENNReal.toReal_inv,
-      ENNReal.toReal_inv] at h
-  have hratio {p' : ℝ≥0∞} (hp' : p' ≠ ∞) (hP' : 0 < p'.toReal) :
-      p' * ENNReal.ofReal (p.toReal / p'.toReal) = p := by
-    rw [← ENNReal.ofReal_toReal hp', ← ENNReal.ofReal_mul hP'.le, ENNReal.toReal_ofReal hP'.le,
-      mul_div_cancel₀ _ hP'.ne', ENNReal.ofReal_toReal hpt]
-  refine ⟨p.toReal / p₀.toReal, p.toReal / p₁.toReal, by positivity, by positivity, ?_,
-    hratio hp₀ hP₀, hratio hp₁ hP₁⟩
-  calc (1 - θ) * (p.toReal / p₀.toReal) + θ * (p.toReal / p₁.toReal)
-      = p.toReal * ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹) := by ring
-    _ = 1 := by rw [← key, mul_inv_cancel₀ hP.ne']
-
 /-- If `ρ y` represents each value `y` of a simple function `u` whose support has finite measure,
 then `∑ y, 𝓕 1_{u = y} ξ • ρ y`, summed over the nonzero values of `u`, represents `𝓕 u ξ`: write
 `u = ∑ y, 1_{u = y} • y`. -/
@@ -276,9 +210,10 @@ private theorem isMeanRepresentation_sum_fourier_smul [DecidableEq C.inter] [Com
   set φ : C.inter → E → ℂ := fun y ↦ (u ⁻¹' {y}).indicator fun _ ↦ 1
   have hu_eq : 𝓕 (⇑u) ξ = ∑ y ∈ s, 𝓕 (φ y) ξ • y := by
     have hu' : (⇑u) = fun x ↦ ∑ y ∈ s, φ y x • y :=
-      funext fun x ↦ (sum_indicator_fiber_smul u (w := id) rfl x).symm
+      funext fun x ↦ (u.sum_indicator_fiber_smul (w := id) rfl x).symm
     rw [hu']
-    exact fourier_sum_smul_const s (fun y hy ↦ integrable_indicator_fiber u hu hy) (fun y ↦ y) ξ
+    exact fourier_sum_smul_const s
+      (fun y hy ↦ u.integrable_indicator_fiber hu (Finset.ne_of_mem_erase hy) 1) (fun y ↦ y) ξ
   rw [hu_eq]
   simp only [map_sum, map_smul]
   exact IsMeanRepresentation.sum s fun y _ ↦ (hρ y).smul _
@@ -372,7 +307,7 @@ theorem eLpNorm_secondMean_fourier_le [CompleteSpace X₀] [CompleteSpace X₁] 
   have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀1).ne'
   have hp₁0 : p₁ ≠ 0 := (zero_lt_one.trans_le hp₁1).ne'
   obtain ⟨r₀, r₁, hr₀, hr₁, hr, hpr₀, hpr₁⟩ :=
-    exists_exponent_ratios ⟨hθ0, hθ1⟩ hp₀0 hp₁0 hp₀ hp₁ hp
+    exists_mul_ofReal_eq_of_inv_eq hp₀0 hp₁0 hp₀ hp₁ ⟨hθ0, hθ1⟩ hp
   set S : C.inter → ℝ≥0∞ := fun v ↦ C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst v))
   set K : ℝ≥0∞ := (A₀ : ℝ≥0∞) ^ (1 - θ) * (A₁ : ℝ≥0∞) ^ θ
   -- It suffices to prove the bound with an extra factor `r > 1`, and let `r` tend to `1`.

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The Lions–Peetre second mean norm
@@ -570,31 +571,6 @@ theorem secondMean_eq_iInf_mul (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) (hp�
         rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith [hθ.2]) hθ.1.le, sub_add_cancel,
           ENNReal.rpow_one]
 
-/-- Given `a, b > 0`, `0 < θ < 1` and `(1 - θ) r₀ + θ r₁ = 1`, some `c > 0` satisfies
-`c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁` for the geometric mean `m = a ^ (1 - θ) b ^ θ`. -/
-private theorem exists_rpow_mul_eq_geomMean_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hθ : 0 < θ) {r₀ r₁ : ℝ} (hr : (1 - θ) * r₀ + θ * r₁ = 1) :
-    ∃ c : ℝ, 0 < c ∧ c ^ θ * a = (a ^ (1 - θ) * b ^ θ) ^ r₀ ∧
-      c ^ (θ - 1) * b = (a ^ (1 - θ) * b ^ θ) ^ r₁ := by
-  set m := a ^ (1 - θ) * b ^ θ with hm_def
-  have hm : 0 < m := by positivity
-  have hlog : Real.log m = (1 - θ) * Real.log a + θ * Real.log b := by
-    rw [hm_def, Real.log_mul (by positivity) (by positivity), Real.log_rpow ha, Real.log_rpow hb]
-  -- Take `c = exp ((r₀ log m - log a) / θ)`.
-  set c := Real.exp ((r₀ * Real.log m - Real.log a) / θ)
-  have hc : 0 < c := Real.exp_pos _
-  refine ⟨c, hc, ?_, ?_⟩
-  · rw [Real.rpow_def_of_pos hc, Real.log_exp, Real.rpow_def_of_pos hm, ← Real.exp_log ha,
-      ← Real.exp_add, Real.log_exp]
-    congr 1
-    field_simp
-    ring
-  · rw [Real.rpow_def_of_pos hc, Real.log_exp, Real.rpow_def_of_pos hm, ← Real.exp_log hb,
-      ← Real.exp_add]
-    congr 1
-    field_simp
-    linear_combination (-Real.log m) * hr - hlog
-
 /-- **Representations with prescribed weighted norms.** Let `0 < θ < 1`, let the exponents be
 nonzero, and let `r₀, r₁ > 0` with `(1 - θ) r₀ + θ r₁ = 1`. If the second mean of `x` is less than
 `s`, then `x` has a mean representation whose weighted norms are at most `s ^ r₀` and `s ^ r₁`.
@@ -634,7 +610,7 @@ theorem exists_isMeanRepresentation_meanENorm_le_rpow (hθ : θ ∈ Ioo 0 1) (hp
     rwa [hAa, hBb, ENNReal.ofReal_rpow_of_pos ha, ENNReal.ofReal_rpow_of_pos hb,
       ← ENNReal.ofReal_mul (by positivity)] at hus
   -- Dilate `u` so that its weighted norms become `m ^ r₀` and `m ^ r₁`, where `m < s`.
-  obtain ⟨c, hc, h₀, h₁⟩ := exists_rpow_mul_eq_geomMean_rpow ha hb hθ0 hr
+  obtain ⟨c, hc, h₀, h₁⟩ := Real.exists_rpow_mul_eq_geomMean_rpow ha hb hθ0 hr
   refine ⟨fun t ↦ u (c * t), hu.comp_mul_left hc, ?_, ?_⟩
   · rw [meanENormFst_comp_mul_left _ hc, hAa, ← ENNReal.ofReal_mul (by positivity), h₀,
       ← ENNReal.ofReal_rpow_of_pos (by positivity)]
