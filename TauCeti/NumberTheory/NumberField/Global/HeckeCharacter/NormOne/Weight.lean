@@ -23,10 +23,11 @@ characters of the residue-field units at the places of a finite set `Q`, if on e
 integral finite part
 `χ(x) = ∏_w Φ_w(x_w)^{e(w)} · ∏_{v ∈ Q} ψ_v(x mod v)`.
 
-A character of weight `e` and tame part `ψ`, trivial on the rational points of `U`, exists
-exactly when the right-hand side is `1` at the integers `u` of `E` with `u ū = 1`; these are the
+A character of weight `e` and tame part `ψ`, trivial on the rational points of `U`, exists as
+soon as the right-hand side is `1` at the integers `u` of `E` with `u ū = 1`; these are the
 rational points of `U` with integral finite part. Weights add and tame parts multiply under
-products of characters.
+products of characters. The critical pairs of `TauCeti.CriticalPair` are stated with this
+predicate.
 
 ## Main definitions
 
@@ -34,6 +35,7 @@ products of characters.
 
 ## Main results
 
+* `TauCeti.CMType.hasWeightTamePart_iff`: the defining formula of `HasWeightTamePart`.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
 * `TauCeti.CMType.HasWeightTamePart.mul`: the product rule for weights and tame parts.
@@ -72,6 +74,22 @@ def HasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
 
 variable {Φ : CMType E} {e e' : InfinitePlace E → ℤ}
   {ψ ψ' : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+
+/-- `χ` has weight `e` and tame part `ψ` exactly when it is given by the weight character of `e`
+times the tame characters `ψ_v` at every norm-one idele with integral finite part. -/
+theorem hasWeightTamePart_iff {χ : U →ₜ* Circle} : Φ.HasWeightTamePart e ψ χ ↔
+    ∀ (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E),
+      χ x = Φ.normOneWeightCharacter e x *
+        ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) :=
+  .rfl
+
+/-- A character of weight `e` and tame part `ψ` is the weight character of `e` times the tame
+characters `ψ_v` at a norm-one idele with integral finite part. -/
+theorem HasWeightTamePart.apply {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ) (x : U)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E) :
+    χ x = Φ.normOneWeightCharacter e x *
+      ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) :=
+  h x hx
 
 /-- The trivial character has weight `0` and trivial tame part. -/
 theorem hasWeightTamePart_one : Φ.HasWeightTamePart (Q := Q) 0 1 1 := by
