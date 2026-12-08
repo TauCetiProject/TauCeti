@@ -805,6 +805,9 @@ theorem reductionHomotopyEquivOfTransferEq_hom_f_apply (k : ℤ) (x : B.totalDeg
     HomologicalComplex.comp_f, ModuleCat.hom_comp]
   rw [reductionOfTransferEq_proj,
     ← B.reductionHomotopyEquiv_hom_f_apply c v hv hboundary hpushforward hincl hproj hhomotopy k x]
+  -- What remains is definitional, which `rw` cannot see through (the chains of the complexes
+  -- are only definitionally the total-degree submodules): the isomorphism is
+  -- `LinearEquiv.refl` on chains, which is the identity by definition.
   exact (B.transfer c).chainComplexIsoOfLinearEquiv_hom_f_apply B' _ _ _ _ _ _ _ k _
 
 /-- The chain map from the Bott chain complex of `B'` to that of `B` is the inclusion of the
@@ -817,6 +820,8 @@ theorem reductionHomotopyEquivOfTransferEq_inv_f_apply (k : ℤ) (y : B'.totalDe
   simp only [reductionHomotopyEquivOfTransferEq, HomotopyEquiv.trans_inv, HomotopyEquiv.ofIso,
     HomologicalComplex.comp_f, ModuleCat.hom_comp]
   rw [reductionOfTransferEq_incl]
+  -- As above, the inverse of the isomorphism is `(LinearEquiv.refl R _).symm` on chains, which is
+  -- the identity by definition.
   exact (B.reductionHomotopyEquiv_inv_f_apply c v hv hboundary hpushforward hincl hproj hhomotopy k
     _).trans (congrArg _ ((B.transfer c).chainComplexIsoOfLinearEquiv_inv_f_apply B' _ _ _ _ _ _ _
       k _))
