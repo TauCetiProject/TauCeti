@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
+public import TauCeti.Topology.Algebra.Group.Subgroup.Prod
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -24,11 +24,15 @@ in `ℂ` through the embedding of `w` (`TauCeti.infiniteAdeleToComplex`) turns t
 `U(diag s) ≅ U(p, q)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`), and `g ↦ (g_∞, g_f)` is
 one from `G(s)` onto `G_∞(s) × G_f` (`TauCeti.adelicUnitaryGroup.prodEquiv`).
 
-The product Haar measures on these groups need second countability and σ-compactness. `G_∞(s)`
-and `U(diag s)(ℂ)` are second countable and σ-compact by the instances
-`Matrix.unitaryGroupOf.instSecondCountableTopology` and
-`Matrix.unitaryGroupOf.instSigmaCompactSpace`; `G_f` and `G(s)` are second countable by instances
-in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar`.
+These isomorphisms carry product Haar measures to `G_∞(s)` and `G(s)`. Countability instances make
+those products well behaved. Every Haar measure on a σ-compact group is σ-finite
+(`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`), as Fubini and Tonelli for the products need,
+and on a product of second countable spaces the Borel σ-algebra is the product σ-algebra, so
+multiplication on the products is measurable. `G_∞(s)` and `U(diag s)(ℂ)` are second countable
+and σ-compact by the instances `Matrix.unitaryGroupOf.instSecondCountableTopology` and
+`Matrix.unitaryGroupOf.instSigmaCompactSpace`. `G_f` is second countable and locally compact,
+hence σ-compact, and `G(s)` is second countable with measurable multiplication, by instances in
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar`.
 
 ## Main definitions
 
@@ -174,17 +178,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 variable (E) in
 /-- **`G(s)` is the product of `G_∞(s)` and `G_f`** as a topological group:
-`g ↦ (g_∞, g_f)`. -/
+`g ↦ (g_∞, g_f)`, the case of `Subgroup.prodContinuousMulEquiv` for
+`G(s) = G_∞(s).prod G_f`. -/
 def prodEquiv (s : ι → ℤˣ) :
-    adelicUnitaryGroup E s ≃ₜ* infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι where
-  toFun g := (infinitePart E s g, finitePart E s g)
-  invFun x := ⟨((x.1 : GL ι (InfiniteAdeleRing E)), (x.2 : GL ι 𝔸ᶠ[E])), x.1.property, x.2.property⟩
-  left_inv g := Subtype.ext <| Prod.ext (coe_infinitePart g) (coe_finitePart g)
-  right_inv _ := Prod.ext (Subtype.ext (coe_infinitePart _)) (Subtype.ext (coe_finitePart _))
-  map_mul' g h := Prod.ext (map_mul _ g h) (map_mul _ g h)
-  continuous_toFun := (continuous_infinitePart s).prodMk (continuous_finitePart s)
-  continuous_invFun := continuous_induced_rng.2 <|
-    continuous_subtypeVal.prodMap continuous_subtypeVal
+    adelicUnitaryGroup E s ≃ₜ* infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι :=
+  Subgroup.prodContinuousMulEquiv _ _
 
 variable {s : ι → ℤˣ}
 
@@ -192,21 +190,25 @@ variable {s : ι → ℤˣ}
 @[simp]
 theorem prodEquiv_apply (g : adelicUnitaryGroup E s) :
     prodEquiv E s g = (infinitePart E s g, finitePart E s g) :=
-  (rfl)
+  Prod.ext (Subtype.ext ((Subgroup.coe_prodContinuousMulEquiv_apply_fst g).trans
+      (coe_infinitePart g).symm))
+    (Subtype.ext ((Subgroup.coe_prodContinuousMulEquiv_apply_snd g).trans (coe_finitePart g).symm))
 
 /-- The archimedean component of `(prodEquiv E s).symm x` is `x.1`. -/
 @[simp]
 theorem infinitePart_prodEquiv_symm
     (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
     infinitePart E s ((prodEquiv E s).symm x) = x.1 :=
-  congr_arg Prod.fst ((prodEquiv E s).apply_symm_apply x)
+  Subtype.ext <| (coe_infinitePart _).trans
+    (congr_arg Prod.fst (Subgroup.coe_prodContinuousMulEquiv_symm_apply x))
 
 /-- The finite component of `(prodEquiv E s).symm x` is `x.2`. -/
 @[simp]
 theorem finitePart_prodEquiv_symm
     (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
     finitePart E s ((prodEquiv E s).symm x) = x.2 :=
-  congr_arg Prod.snd ((prodEquiv E s).apply_symm_apply x)
+  Subtype.ext <| (coe_finitePart _).trans
+    (congr_arg Prod.snd (Subgroup.coe_prodContinuousMulEquiv_symm_apply x))
 
 /-- The archimedean matrix of `(prodEquiv E s).symm x` is that of `x.1`. -/
 @[simp]
@@ -214,26 +216,26 @@ theorem prodEquiv_symm_apply_fst
     (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
     ((prodEquiv E s).symm x : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 =
       (x.1 : GL ι (InfiniteAdeleRing E)) :=
-  (rfl)
+  congr_arg Prod.fst (Subgroup.coe_prodContinuousMulEquiv_symm_apply x)
 
 /-- The finite matrix of `(prodEquiv E s).symm x` is that of `x.2`. -/
 @[simp]
 theorem prodEquiv_symm_apply_snd
     (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) :
     ((prodEquiv E s).symm x : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 = (x.2 : GL ι 𝔸ᶠ[E]) :=
-  (rfl)
+  congr_arg Prod.snd (Subgroup.coe_prodContinuousMulEquiv_symm_apply x)
 
 /-- `(prodEquiv E s).symm (g, 1)` is the archimedean element `g` of `G(s)`. -/
 @[simp]
 theorem prodEquiv_symm_mk_one (g : infiniteAdelicUnitaryGroup E s) :
     (prodEquiv E s).symm (g, 1) = ofInfinite E s g :=
-  Subtype.ext (coe_ofInfinite g).symm
+  Subtype.ext <| (Subgroup.coe_prodContinuousMulEquiv_symm_apply _).trans (coe_ofInfinite g).symm
 
 /-- `(prodEquiv E s).symm (1, g)` is the finite element `g` of `G(s)`. -/
 @[simp]
 theorem prodEquiv_symm_one_mk (g : finiteAdelicUnitaryGroup E ι) :
     (prodEquiv E s).symm (1, g) = ofFinite E s g :=
-  Subtype.ext (coe_ofFinite g).symm
+  Subtype.ext <| (Subgroup.coe_prodContinuousMulEquiv_symm_apply _).trans (coe_ofFinite g).symm
 
 /-- The complex matrix of `g ∈ G(s)` at an infinite place `w` is the matrix of the component at
 `w` of its archimedean part `g_∞`. -/

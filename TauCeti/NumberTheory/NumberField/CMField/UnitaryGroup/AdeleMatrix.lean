@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -101,8 +100,8 @@ theorem adelicUnitaryGroup.archMatrixAt_apply {s : ι → ℤˣ} (w : InfinitePl
     adelicUnitaryGroup.archMatrixAt w g i j =
       InfinitePlace.Completion.extensionEmbedding w
         (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-          Matrix ι ι (InfiniteAdeleRing E)) i j w) :=
-  (rfl)
+          Matrix ι ι (InfiniteAdeleRing E)) i j w) := by
+  simp [adelicUnitaryGroup.archMatrixAt]
 
 /-- **`G(s)` is a closed subset of the adelic matrices**: the adelic matrix
 `G(s) → M_n(𝔸)` is a closed embedding. The unitary groups `G_∞(s)` and `G_f` are closed subsets

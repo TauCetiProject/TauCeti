@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InfinitePlace
 import TauCeti.NumberTheory.NumberField.UnitaryCongruence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic

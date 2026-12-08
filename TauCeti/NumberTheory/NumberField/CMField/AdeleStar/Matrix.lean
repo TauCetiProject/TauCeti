@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InfinitePlace
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 
 /-!
 # Matrices over the adeles of a CM field
@@ -94,8 +93,11 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
       (Mᴴ * M).map (TauCeti.infiniteAdeleToComplex E w) =
         (M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w))ᴴ *
           M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
-    rw [Matrix.map_mul, Matrix.conjTranspose_map _ (TauCeti.infiniteAdeleToComplex_star w)]
-    rfl
+    have hM : M.map (TauCeti.infiniteAdeleToComplex E w) =
+        M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
+      ext i j
+      rw [map_apply, map_apply, TauCeti.infiniteAdeleToComplex_apply]
+    rw [Matrix.map_mul, Matrix.conjTranspose_map _ (TauCeti.infiniteAdeleToComplex_star w), hM]
   constructor
   · intro h w
     dsimp only
