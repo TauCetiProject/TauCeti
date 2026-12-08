@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.WeilDerivative
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Kronecker
 import Mathlib.Analysis.Calculus.Deriv.ZPow

@@ -228,9 +228,8 @@ theorem innerSL_polyVector_polynomialAction (g : Matrix ι ι ℂ) (P Q : MvPoly
   have h_map : (gᴴᵀ).map (starRingEnd ℂ) = g := by
     ext i j
     simp
-  rw [innerSL_polyVector, innerSL_polyVector, polynomialAction_eq_linearSubst_transpose,
-    polynomialAction_eq_linearSubst_transpose, jetPairing_linearSubst, map_linearSubst, h_map,
-    Matrix.transpose_transpose]
+  simp only [innerSL_polyVector, polynomialAction_eq_linearSubst_transpose, jetPairing_linearSubst,
+    map_linearSubst, h_map, Matrix.transpose_transpose]
 
 /-! ### Density -/
 

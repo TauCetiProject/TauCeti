@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
@@ -28,6 +27,11 @@ The identity corresponds to `New.jet_subst_linearSeries` as used in
 `New.norm_jet_columnDetProd_subst` in `grh/src/New/Derivatives/Divisibility/Count.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+`MvPolynomial.jetPairing_linearSubst` is adapted from `New.fockPairing_linSubst` in
+`src/Lib/GLn/SchurModule/Basic.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), whose Fock pairing of two polynomials is here
+the jet pairing of a polynomial with a polynomial viewed as a power series.
 -/
 
 public section
@@ -60,13 +64,15 @@ theorem jetPairing_subst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Fintype 
 /-- The change of variables `Xᵢ ↦ ∑ⱼ Aᵢⱼ Xⱼ` is adjoint in the jet pairing to the change of
 variables with the transposed matrix. -/
 theorem jetPairing_linearSubst {σ R : Type*} [CommRing R] [Fintype σ]
-    (A : Matrix σ σ R) (p q : MvPolynomial σ R) :
+    (p : MvPolynomial σ R) (A : Matrix σ σ R) (q : MvPolynomial σ R) :
     jetPairing p ((linearSubst A q : MvPolynomial σ R) : MvPowerSeries σ R) =
       jetPairing (linearSubst A.transpose p) (q : MvPowerSeries σ R) := by
-  have h_aeval (M : Matrix σ σ R) : aeval M.toMvPolynomial = linearSubst M :=
-    algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
-  rw [← h_aeval, ← h_aeval, ← MvPowerSeries.subst_coe_eq_coe_aeval,
-    jetPairing_subst_toMvPolynomial]
+  have h_aeval (M : Matrix σ σ R) (r : MvPolynomial σ R) :
+      aeval M.toMvPolynomial r = linearSubst M r := by
+    congr 1
+    exact algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
+  simpa only [MvPowerSeries.subst_coe_eq_coe_aeval, h_aeval] using
+    jetPairing_subst_toMvPolynomial p A (q : MvPowerSeries σ R)
 
 /-- Left-multiplying a generic matrix of variables by `g` is adjoint in the jet pairing to
 left-multiplying by `gᵀ`. -/

@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 public import TauCeti.Analysis.HeisenbergModel.Fock.Fischer
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.RingTheory.MvPolynomial.EulerInduction
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 
 /-!
 # Matrix coefficients of the Fock model between harmonic polynomial vectors
@@ -26,9 +25,9 @@ coordinates of sign `-1` and `Q'` is `Q` after the substitution `X_b ↦ ∑ t, 
 (`TauCeti.polynomialAction`). This file proves that formula and its consequence that
 `⟨v_P, ω_ε(u) v_P⟩ > 0` for positive definite `u` and harmonic `P ≠ 0`.
 
-The proof is an induction on the degree of `Q`
-(`MvPolynomial.mem_of_pderiv_pderiv_eq_zero`) driven by three recurrence identities, each stated
-under the weaker local hypotheses it actually uses:
+The proof is an induction on the degree of `Q` (`MvPolynomial.pderiv_pderiv_eq_zero_induction_on`)
+driven by three recurrence identities, each stated under the weaker local hypotheses it actually
+uses:
 
 * *Derivatives on the right* (`TauCeti.Fock.innerSL_weilRep_pderiv`): no labelling is needed; it
   suffices that `∂_k Q = 0` whenever `ε_k ≠ ε_i` and `u_{ki} ≠ 0`, yielding
@@ -72,6 +71,9 @@ at commit bc0e48a9c6, Apache 2.0), same file (`New.Fock.fockMatrixCoeff_one_left
 
 * M. Kashiwara, M. Vergne, *On the Segal–Shale–Weil representations and harmonic polynomials*,
   Invent. Math. 44 (1978), 1–47.
+* M. G. Davidson, *The harmonic representation of U(p,q) and its connection with the generalized
+  unit disk*, Pacific J. Math. 129 (1987), 33–55, Proposition 2.2 (the harmonic matrix-coefficient
+  formula `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector`).
 * R. Howe, *Transcending classical invariant theory*, J. Amer. Math. Soc. 2 (1989), 535–552.
 -/
 
@@ -192,20 +194,19 @@ theorem innerSL_vacuum_weilRep_polyVector
     innerSL vacuum (weilRep ε u (polyVector ε P)) =
       (negBlock ε ((u : GL ι ℂ) : Matrix ι ι ℂ)).det⁻¹ * innerSL vacuum (polyVector ε P) := by
   set c := (negBlock ε ((u : GL ι ℂ) : Matrix ι ι ℂ)).det⁻¹
-  let S : Submodule ℂ (MvPolynomial ι ℂ) :=
-    { carrier := {P | innerSL vacuum (weilRep ε u (polyVector ε P)) =
-        c * innerSL vacuum (polyVector ε P)}
-      add_mem' := fun ha hb ↦ by
-        simp only [Set.mem_ofPred_eq, map_add] at ha hb ⊢
-        rw [ha, hb, mul_add]
-      zero_mem' := by simp only [Set.mem_ofPred_eq, map_zero, mul_zero]
-      smul_mem' := fun a P hP ↦ by
-        simp only [Set.mem_ofPred_eq, map_smul, smul_eq_mul] at hP ⊢
-        rw [hP, mul_left_comm] }
-  refine mem_of_pderiv_pderiv_eq_zero (r := fun i j ↦ d i = d j ∧ ε i ≠ ε j) S ?_
-    (fun j R _ hR ↦ ?_) fun i j h ↦ hP i j h.1 h.2
+  -- Both sides are linear in `P`; `S` is the submodule on which they agree.
+  let S := LinearMap.eqLocus
+    (((ReproducingModel.innerSL vacuum).comp (weilRep ε u)).toLinearMap ∘ₗ polyVector ε)
+    (c • (ReproducingModel.innerSL vacuum).toLinearMap ∘ₗ polyVector ε)
+  have hS (P : MvPolynomial ι ℂ) : P ∈ S ↔ innerSL vacuum (weilRep ε u (polyVector ε P)) =
+      c * innerSL vacuum (polyVector ε P) := by
+    simp only [S, LinearMap.mem_eqLocus, LinearMap.coe_comp, Function.comp_apply,
+      ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, LinearMap.smul_apply,
+      smul_eq_mul]
+  refine (hS P).1 <| pderiv_pderiv_eq_zero_induction_on (r := fun i j ↦ d i = d j ∧ ε i ≠ ε j) P
+    (fun i j h ↦ hP i j h.1 h.2) S ((hS 1).2 ?_) fun j R _ hR ↦ (hS _).2 ?_
   · -- For `P = 1` this is the overlap of the vacuum with its image.
-    simp [S, c, polyVector_one, innerSL_vacuum, gaussian_apply]
+    simp [c, polyVector_one, innerSL_vacuum, gaussian_apply]
   · -- Both sides vanish on `X_j R`.
     have h_left := innerSL_vacuum_weilRep_X_mul_eq_zero u
       (fun k i hk hi _ ↦ hd i k fun h ↦ hk (h.symm.trans hi))
@@ -213,8 +214,6 @@ theorem innerSL_vacuum_weilRep_polyVector
     have h_right : innerSL vacuum (polyVector ε (X j * R)) = 0 := by
       rw [← conj_innerSL, ← polyVector_one, innerSL_polyVector_X_mul]
       simp
-    change innerSL vacuum (weilRep ε u (polyVector ε (X j * R))) =
-      c * innerSL vacuum (polyVector ε (X j * R))
     rw [h_left, h_right, mul_zero]
 
 /-- **Harmonic matrix coefficients.** Let `u ∈ U(ε)` satisfy `u_{ij} = 0` whenever `d i ≠ d j`,
@@ -235,21 +234,24 @@ theorem innerSL_polyVector_weilRep_polyVector
   -- first derivatives of `P` satisfy the hypothesis on `P` again.
   set c := (negBlock ε ((u : GL ι ℂ) : Matrix ι ι ℂ)).det⁻¹
   set A := (complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ))⁻¹
-  let S : Submodule ℂ (MvPolynomial ι ℂ) :=
-    { carrier := {Q | ∀ P : MvPolynomial ι ℂ,
-        (∀ i j, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) →
+  -- For fixed `P`, both sides are conjugate-linear in `Q`; `S` is the submodule on which they
+  -- agree for every such `P`.
+  let coeff (w : FockSpace ε) : MvPolynomial ι ℂ →ₛₗ[starRingEnd ℂ] ℂ :=
+    (ReproducingModel.innerSL.flip w).toLinearMap.comp (polyVector ε)
+  let S := ⨅ (P : MvPolynomial ι ℂ) (_ : ∀ i j, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0),
+    LinearMap.eqLocus (coeff (weilRep ε u (polyVector ε P)))
+      (c • (coeff (polyVector ε P)).comp (polynomialAction A).toLinearMap)
+  have hS (Q : MvPolynomial ι ℂ) : Q ∈ S ↔ ∀ P : MvPolynomial ι ℂ,
+      (∀ i j, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) →
         innerSL (polyVector ε Q) (weilRep ε u (polyVector ε P)) =
-          c * innerSL (polyVector ε (polynomialAction A Q)) (polyVector ε P)}
-      add_mem' := by simp +contextual [mul_add]
-      zero_mem' := by simp
-      smul_mem' := by simp +contextual [mul_left_comm] }
-  refine mem_of_pderiv_pderiv_eq_zero (r := fun i j ↦ d i = d j ∧ ε i ≠ ε j) S
-    (fun P hP ↦ ?_) (fun j R h_ind hR P hP ↦ ?_) (fun i j h ↦ hQ i j h.1 h.2) P hP
-  · rw [show polynomialAction A (1 : MvPolynomial ι ℂ) = 1 from map_one _, polyVector_one,
-      innerSL_vacuum_weilRep_polyVector u hd P hP]
-  have h_deriv (i k l : ι) (h_label : d k = d l) (h_sign : ε k ≠ ε l) :
-      pderiv k (pderiv l (pderiv i P)) = 0 := by
-    rw [pderiv_comm l i, pderiv_comm k i, hP k l h_label h_sign, map_zero]
+          c * innerSL (polyVector ε (polynomialAction A Q)) (polyVector ε P) := by
+    simp only [S, coeff, Submodule.mem_iInf, LinearMap.mem_eqLocus, LinearMap.coe_comp,
+      Function.comp_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.flip_apply,
+      LinearMap.smul_apply, AlgHom.toLinearMap_apply, smul_eq_mul]
+  refine (hS Q).1 (pderiv_pderiv_eq_zero_induction_on (r := fun i j ↦ d i = d j ∧ ε i ≠ ε j) Q
+    (fun i j h ↦ hQ i j h.1 h.2) S ((hS 1).2 fun P hP ↦ ?_)
+    fun j R h_ind hR ↦ (hS _).2 fun P hP ↦ ?_) P hP
+  · rw [map_one (polynomialAction A), polyVector_one, innerSL_vacuum_weilRep_polyVector u hd P hP]
   have h_subst : polynomialAction A (X j * R) = ∑ i, A i j • (X i * polynomialAction A R) := by
     simp [Finset.sum_mul, smul_eq_C_mul, mul_assoc]
   calc innerSL (polyVector ε (X j * R)) (weilRep ε u (polyVector ε P))
@@ -258,7 +260,9 @@ theorem innerSL_polyVector_weilRep_polyVector
           fun i h_label h_sign ↦ hR i ⟨h_label, h_sign⟩
     _ = ∑ i, conj (A i j) *
           (c * innerSL (polyVector ε (polynomialAction A R)) (polyVector ε (pderiv i P))) :=
-        Finset.sum_congr rfl fun i _ ↦ by rw [h_ind (pderiv i P) (h_deriv i)]
+        Finset.sum_congr rfl fun i _ ↦ by
+          rw [(hS R).1 h_ind (pderiv i P) fun k l h_label h_sign ↦
+            pderiv_pderiv_pderiv_eq_zero (hP k l h_label h_sign) i]
     _ = c * innerSL (polyVector ε (polynomialAction A (X j * R))) (polyVector ε P) := by
       simp [h_subst, innerSL_polyVector_X_mul, Finset.mul_sum, mul_left_comm]
 
@@ -272,49 +276,25 @@ theorem innerSL_polyVector_weilRep_polyVector_pos
     (hP : ∀ i j, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) :
     0 < innerSL (polyVector ε P) (weilRep ε u (polyVector ε P)) := by
   set U := ((u : GL ι ℂ) : Matrix ι ι ℂ)
-  -- `C(u) = P₊ u P₊ + P₋ conj(u) P₋` is positive definite, since `conj(u) = uᵀ` for the
-  -- hermitian `u`.
-  have hC : (complexLinearPart ε U).PosDef := by
-    have h_proj (p : ι → Prop) [DecidablePred p] :
-        (diagonal fun i ↦ if p i then (1 : ℂ) else 0)ᴴ =
-          diagonal fun i ↦ if p i then (1 : ℂ) else 0 := by
-      simp [diagonal_conjTranspose, Pi.star_def, apply_ite]
-    have h_conj : U.map conj = Uᵀ := by
-      ext i j
-      rw [map_apply, transpose_apply, ← hu.isHermitian.apply i j, RCLike.star_def,
-        Complex.conj_conj]
-    have hC : (complexLinearPart ε U).PosSemidef := by
-      rw [complexLinearPart_eq, h_conj]
-      refine .add ?_ ?_
-      · simpa [h_proj] using hu.posSemidef.conjTranspose_mul_mul_same
-          (diagonal fun i ↦ if ε i = 1 then (1 : ℂ) else 0)
-      · simpa [h_proj] using hu.transpose.posSemidef.conjTranspose_mul_mul_same
-          (diagonal fun i ↦ if ε i = -1 then (1 : ℂ) else 0)
-    exact hC.posDef_iff_isUnit.2 (isUnit_complexLinearPart ε u)
-  -- Write `C(u)⁻¹ = Bᴴ B`; then the coefficient is `det(u₋₋)⁻¹ ⟨v_{B · P}, v_{B · P}⟩`.
-  obtain ⟨B, hB⟩ : ∃ B : Matrix ι ι ℂ, (complexLinearPart ε U)⁻¹ = Bᴴ * B := by
+  -- `C(u)` is positive definite, so `C(u)⁻¹ = Bᴴ B` for an invertible `B`, and the coefficient is
+  -- `det(u₋₋)⁻¹ ⟨v_{B · P}, v_{B · P}⟩`.
+  obtain ⟨B, hB_unit, hB⟩ :
+      ∃ B : Matrix ι ι ℂ, IsUnit B ∧ (complexLinearPart ε U)⁻¹ = star B * B := by
     open scoped Matrix.Norms.L2Operator in
-    exact CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hC.inv.posSemidef.nonneg
-  have hB_det : B.det ≠ 0 := by
-    have h := hC.inv.det_pos.ne'
-    rw [hB, det_mul] at h
-    exact right_ne_zero_of_mul h
+    exact CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1
+      (complexLinearPart_posDef ε hu).inv.isStrictlyPositive
+  have h_inj : Function.Injective (polynomialAction B) := by
+    rw [polynomialAction_eq_linearSubst_transpose]
+    refine linearSubst_injective ?_
+    rw [det_transpose]
+    exact ((isUnit_iff_isUnit_det B).1 hB_unit).ne_zero
   have hBP : polyVector ε (polynomialAction B P) ≠ 0 := by
-    rw [Ne, ← map_zero (polyVector ε), polyVector_injective.eq_iff,
-      polynomialAction_eq_linearSubst_transpose,
-      ← map_zero (linearSubst Bᵀ), (linearSubst_injective (by rwa [det_transpose])).eq_iff]
-    exact hP_ne
-  rw [innerSL_polyVector_weilRep_polyVector u hd P hP P hP, hB, polynomialAction_mul_apply,
-    ← innerSL_polyVector_polynomialAction, innerSL_self]
+    rwa [Ne, map_eq_zero_iff _ polyVector_injective, map_eq_zero_iff _ h_inj]
+  rw [innerSL_polyVector_weilRep_polyVector u hd P hP P hP, hB, star_eq_conjTranspose,
+    polynomialAction_mul_apply, ← innerSL_polyVector_polynomialAction]
   -- `u₋₋` is a principal submatrix of `u`, so it is positive definite.
-  have h_neg : (negBlock ε U).PosDef := by
-    rw [show negBlock ε U = U.submatrix Subtype.val Subtype.val from
-      Matrix.ext fun i j ↦ negBlock_apply U i j]
-    exact hu.submatrix Subtype.val_injective
-  refine mul_pos (inv_pos.2 h_neg.det_pos) ?_
-  have h_ne := mt eq_zero_of_innerSL_self hBP
-  rw [innerSL_self] at h_ne
-  exact Complex.zero_lt_real.2 ((MeasureTheory.integral_nonneg fun _ ↦ by positivity).lt_of_ne
-    (by exact_mod_cast Ne.symm h_ne))
+  have h_neg : (negBlock ε U).PosDef :=
+    (Matrix.ext (negBlock_apply (ε := ε) U)).symm ▸ hu.submatrix Subtype.val_injective
+  exact mul_pos (inv_pos.2 h_neg.det_pos) (innerSL_self_pos hBP)
 
 end TauCeti.Fock
