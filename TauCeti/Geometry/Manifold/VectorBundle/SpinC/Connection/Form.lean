@@ -56,11 +56,10 @@ from the `Spinᶜ` structure itself. Hence it is a connection form
 (`TauCeti.SpinCStructure.isConnectionForm_connectionForm`), and changing `A'` to `A' + π_Q^* a`
 changes `ω` by `a / 2` in the central direction
 (`TauCeti.SpinCStructure.connectionForm_add_mpullback_proj`), the factor being the inverse of the
-derivative `2` of `z ↦ z²`. The rotation and determinant parts of its curvature are the pullbacks
-of the curvatures of `A` and of `A'`: these are the general lemmas
-`TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm` and
-`TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm`, which
-apply through `TauCeti.SpinCStructure.connectionForm_def`.
+derivative `2` of `z ↦ z²`. The rotation and determinant parts of its curvature, under `e`, are
+the pullbacks of the curvatures of `A` and of `A'`
+(`TauCeti.SpinCStructure.mapCoeff_fst_comp_gaugeCurvature_connectionForm` and
+`TauCeti.SpinCStructure.mapCoeff_snd_comp_gaugeCurvature_connectionForm`).
 
 ## Main definitions
 
@@ -76,6 +75,9 @@ apply through `TauCeti.SpinCStructure.connectionForm_def`.
   connection form.
 * `TauCeti.SpinCStructure.connectionForm_add_mpullback_proj`: the `½` law for changing the
   connection on the determinant line.
+* `TauCeti.SpinCStructure.mapCoeff_fst_comp_gaugeCurvature_connectionForm`,
+  `TauCeti.SpinCStructure.mapCoeff_snd_comp_gaugeCurvature_connectionForm`: the rotation and
+  determinant parts of the curvature of the `Spinᶜ` connection form.
 
 ## References
 
@@ -140,17 +142,6 @@ section Connection
 -- Forms on the frame bundles need `IsManifold _ 1`, which instance search reaches from `∞` through
 -- `minSmoothness ℝ 1 = 1`.
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- The norm of the Lie algebra of the orthogonal group, which is its model space, cached here:
-instance search does not see through `GroupLieAlgebra` to the model space. -/
-local instance instNormedAddCommGroupOrthogonalLieAlgebra :
-    NormedAddCommGroup OrthogonalLieAlgebra(n) :=
-  Unitary.instNormedAddCommGroupModel
-
-/-- The real normed space structure of the Lie algebra of the orthogonal group, cached as
-`instNormedAddCommGroupOrthogonalLieAlgebra` is. -/
-local instance instNormedSpaceOrthogonalLieAlgebra : NormedSpace ℝ OrthogonalLieAlgebra(n) :=
-  Unitary.instNormedSpaceModel
 
 variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [FiberBundle F E] [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E IB]
@@ -233,6 +224,51 @@ theorem connectionForm_add_mpullback_proj (a : SmoothForm IB B (EuclideanSpace �
     (realToOrthogonalProdDetSmooth_ofCircle n hQ)
     (fun x ↦ by
       simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) a
+
+/-! ### The curvature of the `Spinᶜ` connection form -/
+
+variable
+  {βK : realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
+    realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
+      realSpinLieModel n × EuclideanSpace ℝ (Fin 1)}
+  {β : OrthogonalLieAlgebra(n) →L[ℝ] OrthogonalLieAlgebra(n) →L[ℝ] OrthogonalLieAlgebra(n)}
+  {β' : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
+
+/-- **The rotation part of the curvature of the `Spinᶜ` connection form.** The `o(n)`-component,
+under `e : spinᶜ(n) ≃ o(n) × u(1)`, of the curvature of the `Spinᶜ` connection form of `A` and
+`A'` is the pullback `f^* pr₁^* F_A` of the curvature of `A` along `f : p ↦ (frame of p, [p, 1])`.
+Here `βK` and `β` are the brackets of `spinᶜ(n)` and `o(n)`, read on the model spaces. -/
+theorem mapCoeff_fst_comp_gaugeCurvature_connectionForm
+    (hβK : ∀ a b : GroupLieAlgebra IC(n) (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
+    (hβ : ∀ a b : OrthogonalLieAlgebra(n), β a b = ⁅a, b⁆) :
+    SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        ((ContinuousLinearMap.fst ℝ _ _).comp
+          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
+        (gaugeCurvature βK (s.connectionForm hs A A')) =
+      SmoothForm.mpullback _
+        ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs)
+        (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst (gaugeCurvature β A)) := by
+  rw [connectionForm_def, realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
+  exact FiberProd.mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm _ _ _ A A' hβK hβ
+
+/-- **The determinant part of the curvature of the `Spinᶜ` connection form.** The
+`u(1)`-component, under `e : spinᶜ(n) ≃ o(n) × u(1)`, of the curvature of the `Spinᶜ` connection
+form of `A` and `A'` is the pullback `f^* pr₂^* F_A'` of the curvature of `A'` along
+`f : p ↦ (frame of p, [p, 1])`. Here `βK` and `β'` are the brackets of `spinᶜ(n)` and `u(1)`, read
+on the model spaces. -/
+theorem mapCoeff_snd_comp_gaugeCurvature_connectionForm
+    (hβK : ∀ a b : GroupLieAlgebra IC(n) (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
+    (hβ' : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β' a b = ⁅a, b⁆) :
+    SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        (G := EuclideanSpace ℝ (Fin 1))
+        ((ContinuousLinearMap.snd ℝ _ _).comp
+          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
+        (gaugeCurvature βK (s.connectionForm hs A A')) =
+      SmoothForm.mpullback _
+        ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs)
+        (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_snd (gaugeCurvature β' A')) := by
+  rw [connectionForm_def, realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
+  exact FiberProd.mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm _ _ _ A A' hβK hβ'
 
 end Form
 
