@@ -43,10 +43,12 @@ The statements are the counterparts, for a general number field `K` and the libr
 (`grh/src/Lib/ClassField/Places/DecompositionCompletion.lean`), Apache 2.0,
 Copyright 2026 Anthropic, PBC. The proofs here are new.
 
-Not in this file: the action of the decomposition group of such a place on `PadicAlgCl p`
-(the identification of the decomposition group with a Galois group of `PadicAlgCl p`), and the
-local field datum (uniformisers, normalised valuations, Frobenius elements) attached
-to a place of `AlgebraicClosure K`.
+The action of the decomposition group of such a place on `PadicAlgCl p`, identifying it with the
+Galois group of `PadicAlgCl p` over the closure of the image of `K`, is
+`PadicAlgCl.decompositionSubgroupEquiv` in
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/PadicDecomposition.lean`. Not in
+this file or there: the local field datum (uniformisers, normalised valuations, Frobenius
+elements) attached to a place of `AlgebraicClosure K`.
 -/
 
 public section
