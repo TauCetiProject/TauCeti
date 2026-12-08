@@ -56,6 +56,9 @@ compatibilities behind the extension of triangulated functors to idempotent comp
   the shift functors of `Karoubi C`.
 * `CategoryTheory.Idempotents.functorExtension₂_commShiftIso_hom_app_f` and its `inv` version:
   the commutation isomorphisms of the extension, on underlying morphisms.
+* `CategoryTheory.Idempotents.functorExtension_commShiftIso_hom_app` and its `inv` version: the
+  commutation isomorphisms of `(functorExtension C D).obj F`, as those of the composite of
+  `(functorExtension₂ C D).obj F` with the inverse of `toKaroubiEquivalence D`.
 * `NatTrans.CommShift` instances for the isomorphism by which `(functorExtension₂ C D).obj F`
   restricts to `F`, for `functorExtension₂Id C` and `functorExtension₂Comp F G`, and for
   the extension `(functorExtension₂ C D).map τ` of a natural transformation commuting with the
@@ -234,6 +237,10 @@ noncomputable instance instCommShiftFunctorExtension₂ :
   commShiftIso_add a b := by
     ext1
     refine natTrans_ext fun X ↦ ?_
+    -- After `simp`, two terms mention the underlying object of the shift of `X` in
+    -- `Karoubi C`, which is `X⟦a⟧` only by definition: it occurs in the types of the components,
+    -- and in the unfolded form `simp` leaves, `Karoubi.shiftFunctor_obj_X` does not apply (even
+    -- `dsimp only` makes no progress). `h₁` and `h₂` restate these terms at `X⟦a⟧`.
     have h₁ : F.map (X := ((shiftFunctor (Karoubi C) a).obj (X : Karoubi C)).X)
         (Y := ((shiftFunctor (Karoubi C) a).obj (X : Karoubi C)).X) (𝟙 (X⟦a⟧)) = 𝟙 _ :=
       F.map_id _
@@ -331,6 +338,24 @@ noncomputable instance instCommShiftFunctorExtension :
     ((functorExtension C D).obj F).CommShift A' :=
   inferInstanceAs
     (((functorExtension₂ C D).obj F ⋙ (toKaroubiEquivalence D).inverse).CommShift A')
+
+@[simp]
+theorem functorExtension_commShiftIso_hom_app (a : A') (P : Karoubi C) :
+    (((functorExtension C D).obj F).commShiftIso a).hom.app P =
+      (toKaroubiEquivalence D).inverse.map
+          ((((functorExtension₂ C D).obj F).commShiftIso a).hom.app P) ≫
+        ((toKaroubiEquivalence D).inverse.commShiftIso a).hom.app
+          (((functorExtension₂ C D).obj F).obj P) :=
+  commShiftIso_comp_hom_app _ _ a P
+
+@[simp]
+theorem functorExtension_commShiftIso_inv_app (a : A') (P : Karoubi C) :
+    (((functorExtension C D).obj F).commShiftIso a).inv.app P =
+      ((toKaroubiEquivalence D).inverse.commShiftIso a).inv.app
+          (((functorExtension₂ C D).obj F).obj P) ≫
+        (toKaroubiEquivalence D).inverse.map
+          ((((functorExtension₂ C D).obj F).commShiftIso a).inv.app P) :=
+  commShiftIso_comp_inv_app _ _ a P
 
 end IsIdempotentComplete
 
