@@ -19,8 +19,8 @@ cancellative, its total sum equals its value at a single index exactly when all 
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). A sum of single-coordinate functions at distinct
 indices is bounded by a nonnegative finitely supported function exactly when each summand fits
 at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`). Below a single-coordinate
-function, a natural-valued finitely supported function is itself single-coordinate at the same
-index (`Finsupp.le_single_iff`).
+function, a finitely supported function with values in a canonically ordered additive monoid is
+itself single-coordinate at the same index (`Finsupp.le_single_iff`).
 
 On a linearly ordered index type, a finitely supported function splits into its coordinates below a
 chosen index, its value at that index, and its coordinates above it. A natural-valued finitely
@@ -46,10 +46,11 @@ theorem single_one_le_iff {σ : Type*} {f : σ →₀ ℕ} {u : σ} :
     single u 1 ≤ f ↔ u ∈ f.support := by
   rw [single_le_iff, Nat.one_le_iff_ne_zero, mem_support_iff]
 
-/-- A natural-valued finitely supported function below a single-coordinate function is a
-single-coordinate function at the same index: `f ≤ single i n` holds if and only if `f` is
-`single i k` for some `k ≤ n`. -/
-theorem le_single_iff {σ : Type*} {f : σ →₀ ℕ} {i : σ} {n : ℕ} :
+/-- A finitely supported function with values in a canonically ordered additive monoid, below a
+single-coordinate function, is a single-coordinate function at the same index: `f ≤ single i n`
+holds if and only if `f` is `single i k` for some `k ≤ n`. -/
+theorem le_single_iff {σ M : Type*} [AddCommMonoid M] [PartialOrder M] [CanonicallyOrderedAdd M]
+    {f : σ →₀ M} {i : σ} {n : M} :
     f ≤ single i n ↔ ∃ k ≤ n, f = single i k := by
   constructor
   · intro h
@@ -62,7 +63,8 @@ theorem le_single_iff {σ : Type*} {f : σ →₀ ℕ} {i : σ} {n : ℕ} :
       by_contra hji
       have h0 : f j = 0 := by
         have := Finsupp.le_def.1 h j
-        simpa [single_apply, hji] using this
+        rw [single_eq_of_ne hji] at this
+        exact nonpos_iff_eq_zero.1 this
       exact (mem_support_iff.1 hj h0).elim
   · rintro ⟨k, hk, rfl⟩
     exact single_mono hk

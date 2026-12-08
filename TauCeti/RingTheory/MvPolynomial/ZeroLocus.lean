@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Zero loci of families of polynomials as level sets
@@ -33,6 +34,8 @@ of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `MvPolynomial.zeroLocus_map_algebraMap`: extending the coefficients from `k` to `K` does not
+  change the points over `K`.
 -/
 
 public section
@@ -77,6 +80,31 @@ theorem affineZeroLocus_map_eq_zeroLocus {k K σ ι : Type*} [Field k] [Field K]
   simp [aeval_def, eval_map]
 
 end TauCeti
+
+namespace MvPolynomial
+
+variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+
+variable (K) in
+/-- Extending the coefficients to `K` does not change the points over `K`. -/
+@[simp]
+theorem zeroLocus_map_algebraMap (I : Ideal (MvPolynomial σ k)) :
+    zeroLocus K (I.map (map (algebraMap k K))) = zeroLocus K I := by
+  refine le_antisymm ((le_zeroLocus_iff_le_vanishingIdeal).2 ?_)
+    ((le_zeroLocus_iff_le_vanishingIdeal).2 ?_)
+  · intro p hp
+    rw [mem_vanishingIdeal_iff]
+    intro x hx
+    rw [← aeval_map_algebraMap (R := k) K]
+    exact hx _ (Ideal.mem_map_of_mem _ hp)
+  · rw [Ideal.map_le_iff_le_comap]
+    intro p hp
+    rw [Ideal.mem_comap, mem_vanishingIdeal_iff]
+    intro x hx
+    rw [aeval_map_algebraMap (R := k) K]
+    exact hx p hp
+
+end MvPolynomial
 
 namespace Ideal
 

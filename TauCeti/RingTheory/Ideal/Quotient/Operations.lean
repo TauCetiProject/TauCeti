@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -79,7 +80,8 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
-(`Ideal.Quotient.smul_mk`).
+(`Ideal.Quotient.smul_mk`), and evaluating a polynomial at a residue class gives the residue class
+of its evaluation (`Ideal.Quotient.aeval_mk`).
 -/
 
 public section
@@ -331,6 +333,15 @@ end CommRing
 theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s : R) :
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
+
+/-- Evaluating a polynomial `q` at the class of `x` in a quotient gives the class of the
+evaluation of `q` at `x`. -/
+@[simp]
+theorem Quotient.aeval_mk {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (I : Ideal A)
+    [I.IsTwoSided] (x : A) (q : Polynomial R) :
+    Polynomial.aeval (Quotient.mk I x) q = Quotient.mk I (Polynomial.aeval x q) := by
+  rw [← Quotient.mkₐ_eq_mk R I]
+  exact Polynomial.aeval_algHom_apply (Quotient.mkₐ R I) x q
 
 /-- For an element `p` of a commutative `R`-algebra `B`, the sequence `B → B → B ⧸ (p)`, whose
 first map is multiplication by `p`, is exact. -/
