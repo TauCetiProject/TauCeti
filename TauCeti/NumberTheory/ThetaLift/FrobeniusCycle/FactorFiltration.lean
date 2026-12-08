@@ -17,9 +17,10 @@ import Mathlib.RingTheory.Ideal.Quotient.Basic
 
 Conjugate a polynomial matrix at an earlier letter, take entrywise Frobenius powers, and
 transport back at the current letter. Modulo the residue prime the two frame changes cancel.
-The error is homogeneous, involves only the variables of the input matrix, and has coefficients
-divisible by the square of the cycle's `w`. Thus the error in a product of such factors can be
-controlled using a Gauss filtration even when the weights of the variables are not all positive.
+The error involves only the variables of the input matrix and has coefficients divisible by the
+square of the cycle's `w`. For a matrix whose entries are homogeneous of the same degree,
+the error is homogeneous. The Gauss estimate is a per-factor input for controlling products of
+such factors, even with negative variable weights.
 
 The factor and its weight estimate are the local step of the weighted Frobenius substitution in
 `New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean` of [lsernau/grh-lean][short-proof].
@@ -56,59 +57,73 @@ theorem conjFrobFactor_def (T : FrobeniusCycle W R N) (s : ZMod N) (d : ℕ) (h 
         ((h⁻¹).val.map (C.comp (T.ι (s - d))) * A * h.val.map (C.comp (T.ι (s - d)))).map
           (· ^ T.P ^ d) * (h⁻¹).val.map (C.comp (T.ι s)) := (rfl)
 
+/-- Over a coefficient ring of characteristic `p`, iterated Frobenius advances a constant
+frame matrix from letter `s - d` to letter `s`. -/
+private theorem iterateFrobenius_map_frame (T : FrobeniusCycle W R N) {S : Type*} [CommRing S]
+    (f : R →+* S) [CharP S T.p] (s : ZMod N) (d : ℕ) (g : GL ι W) :
+    let _ : Fact T.p.Prime := ⟨T.prime⟩
+    (iterateFrobenius (MvPolynomial σ S) T.p (T.e * d)).mapMatrix
+        ((MvPolynomial.map f).mapMatrix (g.val.map (C.comp (T.ι (s - d))))) =
+      (MvPolynomial.map f).mapMatrix (g.val.map (C.comp (T.ι s))) := by
+  intro _
+  apply Matrix.ext
+  intro a b
+  let : CharP S (T.map f).p := by simpa only [map_p] using ‹CharP S T.p›
+  have he := (T.map f).ι_add_natCast (s - d) (g.val a b) d
+  simp only [sub_add_cancel, map_P, map_ι] at he
+  simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, RingHom.comp_apply,
+    iterateFrobenius_def, T.P_def, pow_mul, MvPolynomial.map_C, ← map_pow] using
+      congrArg (C : S →+* MvPolynomial σ S) he.symm
+
+/-- Modulo `p`, the conjugated factor reduces to the plain entrywise `P ^ d`-th power. -/
+private theorem mapMatrix_conjFrobFactor_mod_p (T : FrobeniusCycle W R N) (s : ZMod N) (d : ℕ)
+    (h : GL ι W) (A : Matrix ι ι (MvPolynomial σ R)) :
+    let I := Ideal.span ({(T.p : R)} : Set R)
+    let π' := MvPolynomial.map (σ := σ) (Ideal.Quotient.mk I)
+    π'.mapMatrix (T.conjFrobFactor s d h A) = π'.mapMatrix (A.map (· ^ T.P ^ d)) := by
+  intro I π'
+  by_cases hI : I = ⊤
+  · have := Ideal.Quotient.subsingleton_iff.mpr hI
+    exact Subsingleton.elim _ _
+  have := Ideal.Quotient.nontrivial_iff.mpr hI
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  let π := Ideal.Quotient.mk I
+  have : CharP (R ⧸ I) T.p := (CharP.charP_iff_prime_eq_zero T.prime).mpr (by
+    rw [← map_natCast π]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr dvd_rfl))
+  let φ := iterateFrobenius (MvPolynomial σ (R ⧸ I)) T.p (T.e * d)
+  have hpow (B : Matrix ι ι (MvPolynomial σ R)) :
+      π'.mapMatrix (B.map (· ^ T.P ^ d)) = φ.mapMatrix (π'.mapMatrix B) := by
+    ext a b
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, iterateFrobenius_def,
+      T.P_def, pow_mul, map_pow, φ]
+  -- The iterated Frobenius is a ring map, so both frame changes advance and cancel.
+  simp only [conjFrobFactor_def, map_mul, hpow]
+  rw [T.iterateFrobenius_map_frame π s d h⁻¹, T.iterateFrobenius_map_frame π s d h]
+  let ρ := (C : R →+* MvPolynomial σ R).comp (T.ι s)
+  have hinv : h.val.map ρ * (h⁻¹).val.map ρ = 1 := by
+    simpa only [Matrix.coe_units_inv] using Matrix.GeneralLinearGroup.coe_map_mul_map_inv ρ h
+  have hinv' : π'.mapMatrix (h.val.map ρ) * π'.mapMatrix ((h⁻¹).val.map ρ) = 1 := by
+    rw [← map_mul, hinv, map_one]
+  calc
+    _ = (π'.mapMatrix (h.val.map ρ) * π'.mapMatrix ((h⁻¹).val.map ρ)) *
+        φ.mapMatrix (π'.mapMatrix A) *
+        (π'.mapMatrix (h.val.map ρ) * π'.mapMatrix ((h⁻¹).val.map ρ)) := by
+      simp only [ρ, π, π', mul_assoc]
+    _ = _ := by simp only [hinv', one_mul, mul_one]
+
 /-- Each coefficient of the difference from the plain entrywise `P ^ d`-th power is
-divisible by `p`. In the quotient by `p`, the iterated Frobenius is a ring map, and it
-sends the conjugating matrices at `s - d` to those at `s`. -/
+divisible by `p`. -/
 theorem dvd_coeff_conjFrobFactor_sub_pow (T : FrobeniusCycle W R N) (s : ZMod N) (d : ℕ)
     (h : GL ι W) (A : Matrix ι ι (MvPolynomial σ R)) (i j : ι) (α : σ →₀ ℕ) :
     (T.p : R) ∣ (T.conjFrobFactor s d h A i j - (A i j) ^ T.P ^ d).coeff α := by
   let I := Ideal.span ({(T.p : R)} : Set R)
   let π := Ideal.Quotient.mk I
-  have hzero (x : R) : π x = 0 ↔ (T.p : R) ∣ x :=
-    Ideal.Quotient.eq_zero_iff_mem.trans Ideal.mem_span_singleton
-  apply (hzero _).mp
-  by_cases hI : I = ⊤
-  · exact Ideal.Quotient.eq_zero_iff_mem.mpr (hI ▸ Submodule.mem_top)
-  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
-  have : Fact T.p.Prime := ⟨T.prime⟩
-  have : CharP (R ⧸ I) T.p := (CharP.charP_iff_prime_eq_zero T.prime).mpr (by
-    rw [← map_natCast π]
-    exact (hzero _).mpr dvd_rfl)
-  let π' : MvPolynomial σ R →+* MvPolynomial σ (R ⧸ I) := MvPolynomial.map π
-  let φ := iterateFrobenius (MvPolynomial σ (R ⧸ I)) T.p (T.e * d)
-  have hpow (z : MvPolynomial σ (R ⧸ I)) : φ z = z ^ T.P ^ d := by
-    rw [iterateFrobenius_def, T.P_def, pow_mul]
-  have hframe (g : GL ι W) :
-      φ.mapMatrix (π'.mapMatrix (g.val.map (C.comp (T.ι (s - d))))) =
-        π'.mapMatrix (g.val.map (C.comp (T.ι s))) := by
-    apply Matrix.ext
-    intro a b
-    let : CharP (R ⧸ I) (T.map π).p := by simpa only [map_p] using ‹CharP (R ⧸ I) T.p›
-    have he := (T.map π).ι_add_natCast (s - d) (g.val a b) d
-    simp only [sub_add_cancel, map_P, map_ι] at he
-    simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, RingHom.comp_apply, hpow,
-      π', MvPolynomial.map_C, ← map_pow] using
-        congrArg (C : R ⧸ I →+* MvPolynomial σ (R ⧸ I)) he.symm
-  have hmap : π'.mapMatrix (T.conjFrobFactor s d h A) = φ.mapMatrix (π'.mapMatrix A) := by
-    rw [conjFrobFactor_def, map_mul, map_mul]
-    have he (B : Matrix ι ι (MvPolynomial σ R)) :
-        π'.mapMatrix (B.map (· ^ T.P ^ d)) = φ.mapMatrix (π'.mapMatrix B) := by
-      ext a b
-      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, hpow, map_pow]
-    rw [he, map_mul, map_mul, map_mul, map_mul, hframe, hframe]
-    let ρ := (C : R →+* MvPolynomial σ R).comp (T.ι s)
-    have hinv : h.val.map ρ * (h⁻¹).val.map ρ = 1 := by
-      have hunit := congrArg Units.val (mul_inv_cancel h)
-      simp only [Units.val_mul, Units.val_one] at hunit
-      rw [← Matrix.map_mul, hunit]
-      exact map_one ρ.mapMatrix
-    have hinv' := congrArg π'.mapMatrix hinv
-    simp only [map_mul, map_one] at hinv'
-    simp only [← mul_assoc, ρ] at hinv' ⊢
-    rw [hinv', one_mul, mul_assoc, hinv', mul_one]
-  have hij := congrArg (fun M : Matrix ι ι (MvPolynomial σ (R ⧸ I)) ↦ M i j) hmap
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, hpow] at hij
-  rw [← coeff_map, map_sub, hij, map_pow, sub_self]
+  have hij := congrArg (fun M : Matrix ι ι (MvPolynomial σ (R ⧸ I)) ↦ M i j)
+    (T.mapMatrix_conjFrobFactor_mod_p s d h A)
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply] at hij
+  refine Ideal.mem_span_singleton.mp ((Ideal.Quotient.eq_zero_iff_mem (I := I)).mp ?_)
+  rw [← coeff_map π, map_sub, hij, sub_self]
   simp
 
 /-- The error in the conjugated Frobenius factor has Gauss level `2 + n * P ^ d * b`
@@ -151,9 +166,9 @@ theorem conjFrobFactor_sub_pow_mem_gaussFiltration (T : FrobeniusCycle W R N)
     rw [T.w_sq]
     exact T.dvd_coeff_conjFrobFactor_sub_pow s d h A i j α
 
-/-- A generic factor stays at the Gauss level of its pure Frobenius term if the gap from
-that term's variable weight to the minimum weight in the copy, multiplied by `P ^ d`,
-is at most `2`. Use the bound with opposite weights to control the opposite inequality. -/
+/-- A generic factor stays at the Gauss level of its pure Frobenius term if `P ^ d` times the
+excess of that term's variable weight over a lower bound `b` for the copy's variable weights
+is at most `2`. -/
 theorem conjFrobFactor_mem_gaussFiltration (T : FrobeniusCycle W R N)
     (s : ZMod N) (d : ℕ) (h : GL ι W) (v : ι → ι → σ) (i j : ι)
     {c : σ → ℝ} {b : ℝ} (hb : ∀ a a', b ≤ c (v a a'))
@@ -172,8 +187,7 @@ theorem conjFrobFactor_mem_gaussFiltration (T : FrobeniusCycle W R N)
     simpa only [mul_sub, sub_le_iff_le_add, add_comm] using hgap
   have hmono : (A i j) ^ T.P ^ d ∈
       gaussFiltration (adicFiltration T.w) c ((T.P ^ d : ℕ) * c (v i j)) := by
-    have hX : A i j = X (v i j) := rfl
-    rw [hX, X_pow_eq_monomial]
+    simp only [A, Matrix.of_apply, X_pow_eq_monomial]
     apply monomial_mem_gaussFiltration
     simp [Finsupp.weight_single, nsmul_eq_mul]
   simpa only [sub_add_cancel] using add_mem

@@ -34,6 +34,9 @@ filtration this is the Gauss valuation with weights of the variables, read as a 
 * `TauCeti.adicFiltration.gradedMonoid`, `TauCeti.gaussFiltration.gradedMonoid`: both filtrations
   are multiplicative, as `SetLike.GradedMonoid` instances; `TauCeti.antitone_adicFiltration` and
   `TauCeti.antitone_gaussFiltration` say that they decrease.
+* `MvPolynomial.IsHomogeneous.mem_gaussFiltration_of_dvd_coeff`: a homogeneous polynomial of
+  degree `n` whose coefficients are divisible by `w ^ a` lies at level `a + n * b` of the
+  `w`-adic Gauss filtration if all variables occurring in it have weight at least `b`.
 * `TauCeti.algHom_sub_mem_of_mem_gaussFiltration`: substitutions respect weights. If `χ` sends
   each variable `X i` to level `c i` of a multiplicative filtration `G` of an algebra, and
   `ψ X i - χ X i` lies higher, at level `c i + ε` for some `ε ≥ 0`, then `ψ` sends level `t` of
