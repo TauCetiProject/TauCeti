@@ -32,7 +32,9 @@ bilinear map `W^{1,p}(Ω) × W^{1,p}(Ω) → W^{1,p}(Ω)`.
 The boundary regularity enters only through the extension operator
 `TauCeti.W1p.exists_extensionL_of_isLipschitzDomainWith`: each map factors as extension to
 `W^{1,p}(ℝ × E)`, the whole-space theorem (Morrey's embedding `TauCeti.W1p.morreyEmbedding`, or
-the product `TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. The representative is
+the product `TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. Morrey's embedding
+has norm at most `‖T‖` times that of the whole-space one for every extension operator `T`
+(`TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id`). The representative is
 unique (`IsOpen.ext_closure_of_ae_eq`): a continuous function on `closure Ω` is determined by its
 values at almost every point of `Ω`, so the maps below do not depend on the extension chosen.
 
@@ -152,14 +154,8 @@ theorem W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith
         (closure (Ω : Set (WithLp 2 (ℝ × E)))) ℝ,
       ∀ u, ∀ᵐ x ∂volume, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
   obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p) hΩ hb
-  refine ⟨(HolderSpace.compLipschitzL Subtype.val (LipschitzWith.subtypeVal _)).comp
-    ((W1p.morreyEmbedding hp).comp X), fun u => ?_⟩
-  have hu : W1p.restrictL le_top (X u) = u := by
-    simpa using congrArg (· u) hX
-  have h₁ := (ae_restrict_iff' Ω.isOpen.measurableSet).1 (W1p.value_ae_eq_of_restrictL_eq hu)
-  filter_upwards [h₁, W1p.value_ae_eq_morreyEmbedding (mu := volume) hp (X u)] with x hx₁ hx₂ hx
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    HolderSpace.compLipschitzL_apply, hx₁ hx, hx₂]
+  obtain ⟨S, -, hS⟩ := W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id hp hX
+  exact ⟨S, hS⟩
 
 /-- **Hölder compactness on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is a bounded Lipschitz
 domain of dimension `n` and `n < p < ∞`, then for every `β < 1 - n/p` the Morrey representative

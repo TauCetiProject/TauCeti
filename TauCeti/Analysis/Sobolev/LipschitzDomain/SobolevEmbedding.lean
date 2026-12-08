@@ -26,8 +26,11 @@ space, with no vanishing boundary values; unlike the interior form
 The boundary regularity enters only through the extension operator
 `TauCeti.W1p.exists_extensionL_of_isLipschitzDomainWith`: the inclusion factors as extension to
 `W^{1,p}(ℝ × E)`, the whole-space embedding `TauCeti.W1p.sobolevEmbeddingTopL`, and restriction
-to `Ω`. Some regularity of `∂Ω` is genuinely needed: on a bounded domain with a sufficiently
-sharp outward cusp, `W^{1,p}(Ω)` is not contained in `L^{p⋆}(Ω)`.
+to `Ω`. In particular `‖u‖_{L^{p⋆}(Ω)} ≤ C ‖T‖ ‖u‖_{W^{1,p}(Ω)}` with the whole-space constant
+`C`, for every extension operator `T`
+(`TauCeti.W1p.eLpNorm_value_le_of_restrictL_comp_eq_id`). Some regularity of `∂Ω` is genuinely
+needed: on a bounded domain with a sufficiently sharp outward cusp, `W^{1,p}(Ω)` is not
+contained in `L^{p⋆}(Ω)`.
 
 The same estimates hold on a bounded Lipschitz domain `Ω` of a finite-dimensional real inner
 product space `F`, such as `EuclideanSpace ℝ (Fin n)`, in the sense of the intrinsic predicate
