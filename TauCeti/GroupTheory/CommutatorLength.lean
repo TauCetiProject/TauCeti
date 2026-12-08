@@ -70,28 +70,30 @@ theorem commutatorLength_le_of_subset_pow {n : ℕ}
     (h : (commutator G : Set G) ⊆ commutatorSet G ^ n) : commutatorLength G ≤ n :=
   Nat.sInf_le h
 
-/-- The defining minimum is attained when the commutator subgroup is finite. -/
-theorem commutator_subset_pow_commutatorLength [Finite (commutator G)] :
+/-- The defining minimum is attained whenever a uniform commutator bound exists. -/
+theorem commutator_subset_pow_commutatorLength
+    (h : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
     (commutator G : Set G) ⊆ commutatorSet G ^ commutatorLength G :=
-  Nat.sInf_mem exists_commutator_subset_pow
+  Nat.sInf_mem h
 
-/-- For a finite commutator subgroup, a bound on its length is exactly a product bound. -/
-theorem commutatorLength_le_iff [Finite (commutator G)] {n : ℕ} :
+/-- When a uniform bound exists, a bound on the length is exactly a product bound. -/
+theorem commutatorLength_le_iff
+    (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) {n : ℕ} :
     commutatorLength G ≤ n ↔ (commutator G : Set G) ⊆ commutatorSet G ^ n :=
-  ⟨fun h => commutator_subset_pow_commutatorLength.trans
+  ⟨fun h => (commutator_subset_pow_commutatorLength hbound).trans
     (Set.pow_subset_pow_right (one_mem_commutatorSet G) h),
     commutatorLength_le_of_subset_pow⟩
 
-/-- A group with finite commutator subgroup has length zero exactly when it is abelian. -/
-@[simp]
-theorem commutatorLength_eq_zero_iff [Finite (commutator G)] :
+/-- A group with uniformly bounded commutator length has length zero exactly when it is abelian. -/
+theorem commutatorLength_eq_zero_iff
+    (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
     commutatorLength G = 0 ↔ IsMulCommutative G := by
   constructor
   · intro h
     apply (commutator_eq_bot_iff G).mp
     apply Subgroup.eq_bot_iff.mpr
     intro x hx
-    have hx' := commutator_subset_pow_commutatorLength hx
+    have hx' := commutator_subset_pow_commutatorLength hbound hx
     simpa only [h, pow_zero, Set.mem_one] using hx'
   · intro h
     letI := h
@@ -101,15 +103,17 @@ theorem commutatorLength_eq_zero_iff [Finite (commutator G)] :
       (show ({1} : Set G) ⊆ {1} from fun _ hx => hx)
 
 /-- Length at most one means every element of the commutator subgroup is a commutator. -/
-theorem commutatorLength_le_one_iff [Finite (commutator G)] :
+theorem commutatorLength_le_one_iff
+    (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
     commutatorLength G ≤ 1 ↔ (commutator G : Set G) ⊆ commutatorSet G := by
-  simpa only [pow_one] using (commutatorLength_le_iff (G := G) (n := 1))
+  simpa only [pow_one] using (commutatorLength_le_iff hbound (n := 1))
 
 /-- Length one means every derived element is a commutator and the group is nonabelian. -/
-theorem commutatorLength_eq_one_iff [Finite (commutator G)] :
+theorem commutatorLength_eq_one_iff
+    (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
     commutatorLength G = 1 ↔
       (commutator G : Set G) ⊆ commutatorSet G ∧ ¬ IsMulCommutative G := by
-  rw [← commutatorLength_le_one_iff, ← commutatorLength_eq_zero_iff]
+  rw [← commutatorLength_le_one_iff hbound, ← commutatorLength_eq_zero_iff hbound]
   omega
 
 variable {H : Type*} [Group H]
@@ -155,9 +159,11 @@ private theorem coe_commutator_prod :
   rw [← Subgroup.coe_prod]
   simp only [commutator_def, ← Subgroup.commutator_prod_prod, Subgroup.top_prod_top]
 
-/-- With finite commutator subgroups, the length of a product is the maximum of the lengths.
-The ambient groups need not be finite. -/
-theorem commutatorLength_prod [Finite (commutator G)] [Finite (commutator H)] :
+/-- For groups with uniform commutator bounds, the length of a product is the maximum of the
+lengths. Finiteness of the commutator subgroups supplies the two bounds. -/
+theorem commutatorLength_prod
+    (hG : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n)
+    (hH : ∃ n : ℕ, (commutator H : Set H) ⊆ commutatorSet H ^ n) :
     commutatorLength (G × H) = max (commutatorLength G) (commutatorLength H) := by
   have hbound (n : ℕ) :
       (commutator (G × H) : Set (G × H)) ⊆ commutatorSet (G × H) ^ n ↔
@@ -171,8 +177,8 @@ theorem commutatorLength_prod [Finite (commutator G)] [Finite (commutator H)] :
     · rintro ⟨hG, hH⟩ _ ⟨hx, hy⟩
       exact ⟨hG hx, hH hy⟩
   have hmax := (hbound (max (commutatorLength G) (commutatorLength H))).mpr
-    ⟨commutatorLength_le_iff.mp (Nat.le_max_left _ _),
-      commutatorLength_le_iff.mp (Nat.le_max_right _ _)⟩
+    ⟨(commutatorLength_le_iff hG).mp (Nat.le_max_left _ _),
+      (commutatorLength_le_iff hH).mp (Nat.le_max_right _ _)⟩
   apply le_antisymm (commutatorLength_le_of_subset_pow hmax)
   have hmin : (commutator (G × H) : Set (G × H)) ⊆
       commutatorSet (G × H) ^ commutatorLength (G × H) :=
