@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Complex
-public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -176,8 +175,12 @@ private theorem hochschildCochainsBaseChangeEquiv_comp_baseChange_rTensor {m n :
     (hochschildCochainsBaseChangeEquiv R A H M (n + 1)).toLinearMap ∘ₗ
         (f.rTensor H).baseChange A =
       g.rTensor (A ⊗[R] H) ∘ₗ (hochschildCochainsBaseChangeEquiv R A H M (m + 1)).toLinearMap := by
-  refine LinearMap.ext_one_tmul_tmul fun c h ↦ ?_
-  simp [hochschildCochainsBaseChangeEquiv_succ, ← hfg]
+  -- Compare the two sides after the inverse comparison, on pure tensors over `A`: there the
+  -- claim is the naturality of `distribBaseChange` in its first tensor factor.
+  refine (LinearEquiv.comp_toLinearMap_symm_eq _ _).1 (TensorProduct.ext' fun x y ↦ ?_)
+  have h := TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange
+    (A := A) f (LinearMap.id : H →ₗ[R] H) ((hochschildCochainsBaseChangeEquiv R A H M m).symm x) y
+  simp [hochschildCochainsBaseChangeEquiv_succ, LinearMap.rTensor_def, ← h, hfg]
 
 variable [Coalgebra R H]
 
@@ -212,9 +215,21 @@ private theorem hochschildCochainsBaseChangeEquiv_comp_baseChange_cofreeCoact (n
     induction z using TensorProduct.inductionOn with
     | add z₁ z₂ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, h₁, h₂]
     | tmul h₁ h₂ => simp [hochschildCochainsBaseChangeEquiv_succ]
-  -- The comultiplication of `1 ⊗ h` is `distribBaseChange` of `1 ⊗` that of `h`.
-  simpa [hochschildCochainsBaseChangeEquiv_succ, -TensorProduct.comul_tmul,
-    TauCeti.Coalgebra.baseChange_comul_tmul] using key (Coalgebra.comul h)
+  calc hochschildCochainsBaseChangeEquiv R A H M (n + 2)
+        ((cofreeCoact R H (hochschildCochains R H M n)).baseChange A (1 ⊗ₜ[R] (c ⊗ₜ[R] h)))
+    _ = hochschildCochainsBaseChangeEquiv R A H M (n + 2) (1 ⊗ₜ[R]
+          (TensorProduct.assoc R (hochschildCochains R H M n) H H).symm
+            (c ⊗ₜ[R] Coalgebra.comul h)) := by
+      rw [LinearMap.baseChange_tmul, cofreeCoact_tmul]
+    _ = (TensorProduct.assoc A _ (A ⊗[R] H) (A ⊗[R] H)).symm
+          (hochschildCochainsBaseChangeEquiv R A H M n (1 ⊗ₜ[R] c) ⊗ₜ[A]
+            TensorProduct.AlgebraTensorModule.distribBaseChange R A H H
+              (1 ⊗ₜ[R] Coalgebra.comul h)) := key (Coalgebra.comul h)
+    _ = cofreeCoact A (A ⊗[R] H) (hochschildCochains.{x, max x v, w} A (A ⊗[R] H) (A ⊗[R] M) n)
+          (hochschildCochainsBaseChangeEquiv R A H M (n + 1) (1 ⊗ₜ[R] (c ⊗ₜ[R] h))) := by
+      -- The comultiplication of `1 ⊗ h` is `distribBaseChange` of `1 ⊗` that of `h`.
+      rw [hochschildCochainsBaseChangeEquiv_succ_tmul, cofreeCoact_tmul,
+        TauCeti.Coalgebra.baseChange_comul_tmul]
 
 /-- **Extension of scalars commutes with the codegeneracies.** The comparison of cochain modules
 carries the extension of scalars of each codegeneracy of `M` to the corresponding codegeneracy of
@@ -257,8 +272,9 @@ private theorem hochschildCochainsBaseChangeEquiv_comp_baseChange_hochschildCofa
         (hochschildCoface R H M n (Fin.last (n + 1))).baseChange A =
       hochschildCoface.{x, max x v, w} A (A ⊗[R] H) (A ⊗[R] M) n (Fin.last (n + 1)) ∘ₗ
         (hochschildCochainsBaseChangeEquiv R A H M n).toLinearMap := by
-  refine LinearMap.ext_one_tmul fun c ↦ ?_
+  refine LinearMap.ext fun c ↦ ?_
   simp [hochschildCochainsBaseChangeEquiv_succ, hochschildCoface_last,
+    TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip,
     Algebra.TensorProduct.one_def]
 
 /-- **Extension of scalars commutes with the cofaces.** The comparison of cochain modules carries
@@ -311,9 +327,7 @@ theorem hochschildCochainsBaseChangeEquiv_baseChange_hochschildDifferential (n :
   -- is additive.
   have hd : (hochschildDifferential R H M n).baseChange A =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (hochschildCoface R H M n i).baseChange A := by
-    rw [show hochschildDifferential R H M n =
-        ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildCoface R H M n i from
-      LinearMap.ext fun x ↦ (hochschildDifferential_apply R H M n x).trans (by simp)]
+    rw [hochschildDifferential_def]
     exact (map_sum (LinearMap.baseChangeHom R A _ _) _ _).trans
       (Finset.sum_congr rfl fun i _ ↦ map_zsmul (LinearMap.baseChangeHom R A _ _) _ _)
   rw [hd, hochschildDifferential_apply]
@@ -417,10 +431,8 @@ theorem hochschildComplexHomologyBaseChangeIso_inv (n : ℕ) :
 complex of `M` is exact in degree `n` and `A` is a flat `R`-algebra, then the Hochschild complex
 of the extended comodule `A ⊗[R] M` over `A ⊗[R] H` is exact in degree `n`. -/
 theorem exactAt_hochschildComplex_baseChange {n : ℕ} (h : (hochschildComplex R H M).ExactAt n) :
-    (hochschildComplex.{x, max x v, w} A (A ⊗[R] H) (A ⊗[R] M)).ExactAt n := by
-  rw [HomologicalComplex.exactAt_iff_isZero_homology] at h ⊢
-  exact (hochschildComplexHomologyBaseChangeIso R A H M n).isZero_iff.1
-    ((ModuleCat.extendScalars (algebraMap R A)).map_isZero h)
+    (hochschildComplex.{x, max x v, w} A (A ⊗[R] H) (A ⊗[R] M)).ExactAt n :=
+  (h.map (ModuleCat.extendScalars (algebraMap R A))).of_iso (hochschildComplexBaseChangeIso R A H M)
 
 end Flat
 
@@ -431,16 +443,10 @@ if and only if the Hochschild complex of `M` is. -/
 theorem exactAt_hochschildComplex_baseChange_iff [Module.FaithfullyFlat R A] (n : ℕ) :
     (hochschildComplex.{x, max x v, w} A (A ⊗[R] H) (A ⊗[R] M)).ExactAt n ↔
       (hochschildComplex R H M).ExactAt n :=
-  calc (hochschildComplex.{x, max x v, w} A (A ⊗[R] H) (A ⊗[R] M)).ExactAt n
-    _ ↔ (((ModuleCat.extendScalars (algebraMap R A)).mapHomologicalComplex _).obj
-          (hochschildComplex R H M)).ExactAt n :=
-      ⟨fun h ↦ h.of_iso (hochschildComplexBaseChangeIso R A H M).symm,
-        fun h ↦ h.of_iso (hochschildComplexBaseChangeIso R A H M)⟩
-    _ ↔ (((hochschildComplex R H M).sc n).map (ModuleCat.extendScalars (algebraMap R A))).Exact :=
-      Functor.mapHomologicalComplex_obj_exactAt_iff _ _ n
-    _ ↔ ((hochschildComplex R H M).sc n).Exact :=
-      ModuleCat.extendScalars_map_exact_iff_of_faithfullyFlat
-        (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance) _
-    _ ↔ (hochschildComplex R H M).ExactAt n := (HomologicalComplex.exactAt_iff _ _).symm
+  Iff.trans
+    ⟨fun h ↦ h.of_iso (hochschildComplexBaseChangeIso R A H M).symm,
+      fun h ↦ h.of_iso (hochschildComplexBaseChangeIso R A H M)⟩
+    ((RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance).extendScalars_map_exactAt_iff
+      (hochschildComplex R H M) n)
 
 end TauCeti.Comodule
