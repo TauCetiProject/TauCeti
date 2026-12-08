@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Locally uniform limits of translates along a strip
@@ -90,11 +91,8 @@ variable {G α : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
 tends to `+∞`. -/
 theorem tendstoUniformlyOn_comp_add_const_atTop_iff (c : G) :
     TendstoUniformlyOn (fun s ↦ Φ (s + c)) f atTop S ↔ TendstoUniformlyOn Φ f atTop S := by
-  refine ⟨fun h u hu ↦ ?_,
-    fun h u hu ↦ (tendsto_atTop_add_const_right atTop c tendsto_id).eventually (h u hu)⟩
-  filter_upwards [(tendsto_atTop_add_const_right atTop (-c) tendsto_id).eventually (h u hu)]
-    with s hs
-  simpa only [id_eq, neg_add_cancel_right] using hs
+  conv_rhs => rw [← (OrderIso.addRight c).map_atTop, tendstoUniformlyOn_map_iff]
+  rfl
 
 /-- Shifting the parameter by a constant `c` does not affect uniform convergence as the parameter
 tends to `-∞`. -/
