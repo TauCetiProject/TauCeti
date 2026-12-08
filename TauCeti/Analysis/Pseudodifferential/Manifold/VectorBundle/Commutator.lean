@@ -143,26 +143,6 @@ noncomputable section
 open Bundle
 open scoped ContDiff Manifold
 
-namespace Bundle.Trivialization
-
-variable {R B F : Type*} {E : B → Type*} [NontriviallyNormedField R] [∀ x, AddCommMonoid (E x)]
-  [∀ x, Module R (E x)] [NormedAddCommGroup F] [NormedSpace R F] [TopologicalSpace B]
-  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
-
-/-- **Commuting fibre endomorphisms, read in a frame.** If two endomorphisms `f` and `g` of the
-fibre `E x` commute, then so do their readings `t ∘ f ∘ t⁻¹` and `t ∘ g ∘ t⁻¹` in a trivialization
-`t` of `E` over `x`. -/
-theorem continuousLinearMapAt_symm_comm_of_commute (t : Trivialization F (π F E)) [t.IsLinear R]
-    {x : B} {f g : E x →ₗ[R] E x} (hfg : Commute f g) (hx : x ∈ t.baseSet) (v : F) :
-    t.continuousLinearMapAt R x (f (t.symm x (t.continuousLinearMapAt R x (g (t.symm x v))))) =
-      t.continuousLinearMapAt R x
-        (g (t.symm x (t.continuousLinearMapAt R x (f (t.symm x v))))) := by
-  have hst (w : E x) : t.symm x (t.continuousLinearMapAt R x w) = w := by
-    rw [← t.symmL_apply (R := R) hx, t.symmL_continuousLinearMapAt hx]
-  rw [hst, hst, ← mul_apply_eq_comp, hfg.eq, mul_apply_eq_comp]
-
-end Bundle.Trivialization
-
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]

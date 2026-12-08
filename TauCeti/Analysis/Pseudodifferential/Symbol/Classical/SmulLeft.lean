@@ -73,6 +73,7 @@ theorem coefficient_principal_smulLeft (x ξ : CoordinateSpace n) :
 
 /-- The frequency derivatives of the principal symbol of `ψ(x) a(x, ξ)` are `ψ(x)` times those of
 `σ(a)`. -/
+@[simp]
 theorem coefficient_frequencyDeriv_principal_smulLeft (w x ξ : CoordinateSpace n) :
     ((smulLeft hψ a).principal.frequencyDeriv w).coefficient (x, ξ) =
       ψ x • (a.principal.frequencyDeriv w).coefficient (x, ξ) := by
