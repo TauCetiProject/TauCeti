@@ -187,7 +187,7 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
   -- The finite-rank operator `s ↦ ∑_{k ∈ S} ⟪uₖ, s⟫_{L²} wₖ` on smooth sections.
   obtain ⟨Q, hQ, hQs⟩ :=
     exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul S u w
-      (fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ hρ ↦ ⟨hρ.1, hρ.2.2⟩) hE
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
   refine ⟨Q, hQ, fun s ↦ ?_⟩
   rw [hsum, map_sum, hQs]
   refine Finset.sum_congr rfl fun k hk ↦ ?_

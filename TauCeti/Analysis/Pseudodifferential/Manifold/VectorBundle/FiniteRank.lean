@@ -236,7 +236,7 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProje
   choose u hu using fun k ↦ hK _ (B k).property
   obtain ⟨Q, hQ, hQs⟩ :=
     exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul Finset.univ u u
-      (fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ hρ ↦ ⟨hρ.1, hρ.2.2⟩) hE
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
   exact ⟨Q, hQ, fun s ↦ by simp [hQs, B.starProjection_eq_sum_rankOne, hu]⟩
 
 end L2
