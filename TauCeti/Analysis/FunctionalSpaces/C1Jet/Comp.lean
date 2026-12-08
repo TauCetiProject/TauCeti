@@ -185,7 +185,7 @@ theorem compCLM_id [CompleteSpace E] (hK : Convex ℝ K) :
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {L : Set G} [CompactSpace L]
 
-/-- Composition of jets is associative, with the usual chronological order. -/
+/-- Pulling back by `Φ` and then by `Ψ` equals pulling back by `Φ ∘ Ψ`. -/
 theorem comp_assoc (j : C1Jet 𝕜 L V) (Φ : C1Jet ℝ J G) (Ψ : C1Jet ℝ K F)
     (hK : Convex ℝ K) (hJ : Convex ℝ J) (hL : Convex ℝ L)
     (hΦ : ∀ x : J, Φ.value x ∈ L) (hΨ : ∀ x : K, Ψ.value x ∈ J) :

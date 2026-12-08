@@ -52,6 +52,9 @@ it is determined by the values (`TauCeti.C1Jet.ext_value`) and the jets are exac
   continuous linear maps.
 * `TauCeti.C1Jet.evalCLM`, `TauCeti.C1Jet.derivEvalCLM`: evaluation of the value and of the
   derivative at a point, continuous linear maps of norm at most one.
+* `TauCeti.C1Jet.id`: the identity jet.
+* `TauCeti.C1Jet.ofHasFDerivWithinAt`: a jet from a continuous value and derivative, given an
+  extension with that within-derivative on `K`, without convexity or uniqueness assumptions.
 * `TauCeti.C1Jet.ofContDiffOn`: the jet `(f, fderivWithin ℝ f K)` of a function `C¹` on `K`.
 
 ## Main results
