@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinary
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pre
 
 /-!
 # The model category of F-symbols
