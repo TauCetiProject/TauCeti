@@ -61,7 +61,8 @@ projective moment function in `TauCeti.Geometry.Manifold.Morse.PseudoGradient.Pr
 ## Main results
 
 * `TauCeti.exists_invariant_contMDiffRiemannianMetric_sphereHeight`: a smooth metric invariant
-  under the linear isometries fixing `u` and Euclidean in Morse charts of `h` at `u` and at `-u`.
+  under the linear isometries fixing `u` and equal near `u` and `-u` to the Euclidean metrics of
+  the Morse charts `TauCeti.sphereHeightMorseChartSelf u` and `TauCeti.sphereHeightMorseChartNeg u`.
 * `TauCeti.exists_isAdaptedPseudoGradient_sphereHeight_mfderiv_unitSphereEquiv`: an adapted
   pseudo-gradient of `h` commuting with every linear isometry fixing `u`.
 
@@ -242,20 +243,20 @@ private theorem inner_convexCombinationFun_unitSphereEquiv {u : sphere (0 : E) 1
 
 /-- **A metric standard near the poles and invariant under the axial isometries.** There is a
 smooth Riemannian metric on the unit sphere which is invariant under every linear isometry `σ` of
-`E` fixing `u`, and which near `u` and near `-u` is the Euclidean metric of Morse charts of the
-height `⟪·, u⟫` at these critical points. -/
+`E` fixing `u`, and which on the caps `⟪·, u⟫ > 3/4` and `⟪·, u⟫ < -3/4` is the Euclidean metric
+of the Morse charts `TauCeti.sphereHeightMorseChartSelf u` and `TauCeti.sphereHeightMorseChartNeg u`
+of the height `⟪·, u⟫`, in which the linear isometries fixing `u` act linearly. -/
 theorem exists_invariant_contMDiffRiemannianMetric_sphereHeight (u : sphere (0 : E) 1) :
     ∃ g : ContMDiffRiemannianMetric (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
         (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x),
       (∀ σ : E ≃ₗᵢ[ℝ] E, σ u = u → ∀ x (v w : TangentSpace (𝓡 n) x),
         g.inner (σ.unitSphereEquiv x) (mfderiv (𝓡 n) (𝓡 n) σ.unitSphereEquiv x v)
           (mfderiv (𝓡 n) (𝓡 n) σ.unitSphereEquiv x w) = g.inner x v w) ∧
-      (∃ φ : MorseChart (EuclideanSpace ℝ (Fin n)) (sphereHeight u) u,
-        ∀ y ∈ φ.toChart.source, g.inner y = φ.euclideanForm y) ∧
-      ∃ φ : MorseChart (EuclideanSpace ℝ (Fin n)) (sphereHeight u) (-u),
-        ∀ y ∈ φ.toChart.source, g.inner y = φ.euclideanForm y := by
+      (∀ y, 3 / 4 < sphereHeight u y →
+        g.inner y = (sphereHeightMorseChartSelf (n := n) u).euclideanForm y) ∧
+      ∀ y, sphereHeight u y < -3 / 4 →
+        g.inner y = (sphereHeightMorseChartNeg (n := n) u).euclideanForm y := by
   obtain ⟨g₁, hN, hS⟩ := exists_contMDiffRiemannianMetric_eq_euclideanForm_caps (n := n) u
-  have hcont := continuous_sphereHeight u
   -- Interpolate between the round metric and `g₁` with a cutoff in the height.
   have hχ : ContMDiff (𝓡 n) 𝓘(ℝ) ∞ fun x : sphere (0 : E) 1 ↦ heightCutoff (sphereHeight u x) :=
     ((Real.smoothTransition.contDiff (n := ⊤)).comp
@@ -272,17 +273,11 @@ theorem exists_invariant_contMDiffRiemannianMetric_sphereHeight (u : sphere (0 :
   · rw [hg, hg]
     exact inner_convexCombinationFun_unitSphereEquiv hN hS hσ x v w
   -- On the caps `|h| > 3/4` the weight is `1`, so `g` is the chart metric there.
-  · refine ⟨(sphereHeightMorseChartSelf u).restr (isOpen_lt continuous_const hcont)
-      (show (3 / 4 : ℝ) < sphereHeight u u by rw [sphereHeight_self]; norm_num), fun y hy ↦ ?_⟩
-    rw [MorseChart.restr_euclideanForm]
-    have hy' : 3 / 4 < sphereHeight u y := ((MorseChart.restr_source _ _ _).subset hy).2
+  · intro y hy
     ext v w
-    rw [hg, heightCutoff_eq_one (by rw [abs_of_pos (by linarith)]; exact hy'), hN y (by linarith)]
+    rw [hg, heightCutoff_eq_one (by rw [abs_of_pos (by linarith)]; exact hy), hN y (by linarith)]
     simp
-  · refine ⟨(sphereHeightMorseChartNeg u).restr (isOpen_lt hcont continuous_const)
-      (show sphereHeight u (-u) < -3 / 4 by rw [sphereHeight_neg_self]; norm_num), fun y hy ↦ ?_⟩
-    rw [MorseChart.restr_euclideanForm]
-    have hy' : sphereHeight u y < -3 / 4 := ((MorseChart.restr_source _ _ _).subset hy).2
+  · intro y hy
     ext v w
     rw [hg, heightCutoff_eq_one (by rw [abs_of_neg (by linarith)]; linarith), hS y (by linarith)]
     simp
@@ -297,8 +292,8 @@ theorem exists_isAdaptedPseudoGradient_sphereHeight_mfderiv_unitSphereEquiv
       IsAdaptedPseudoGradient (sphereHeight u) X ∧
         ∀ σ : E ≃ₗᵢ[ℝ] E, σ u = u → ∀ x,
           mfderiv (𝓡 n) (𝓡 n) σ.unitSphereEquiv x (X x) = X (σ.unitSphereEquiv x) := by
-  obtain ⟨g, hiso, ⟨φN, hφN⟩, ⟨φS, hφS⟩⟩ :=
-    exists_invariant_contMDiffRiemannianMetric_sphereHeight (n := n) u
+  obtain ⟨g, hiso, hN, hS⟩ := exists_invariant_contMDiffRiemannianMetric_sphereHeight (n := n) u
+  have hcont := continuous_sphereHeight u
   let : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
     ⟨g.toRiemannianMetric⟩
   have : IsContMDiffRiemannianBundle (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
@@ -309,9 +304,18 @@ theorem exists_isAdaptedPseudoGradient_sphereHeight_mfderiv_unitSphereEquiv
   refine ⟨fun y ↦ -mgradient (𝓡 n) (sphereHeight u) y,
     isAdaptedPseudoGradient_neg_mgradient hf fun x hx ↦ ?_, fun σ hσ x ↦ ?_⟩
   · rcases mem_criticalPoints_sphereHeight_iff.1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
-      with rfl | rfl
-    · exact ⟨φN, φN.isEuclidean_iff_euclideanForm.2 fun y hy v w ↦ by rw [g.inner_eq, hφN y hy]⟩
-    · exact ⟨φS, φS.isEuclidean_iff_euclideanForm.2 fun y hy v w ↦ by rw [g.inner_eq, hφS y hy]⟩
+      with hx | hx <;> subst x
+    -- Near the poles the metric is that of the named charts, restricted to the caps.
+    · let φ := (sphereHeightMorseChartSelf (n := n) u).restr (isOpen_lt continuous_const hcont)
+        (show (3 / 4 : ℝ) < sphereHeight u u by rw [sphereHeight_self]; norm_num)
+      refine ⟨φ, φ.isEuclidean_iff_euclideanForm.2 fun y hy v w ↦ ?_⟩
+      rw [g.inner_eq, MorseChart.restr_euclideanForm,
+        hN y ((MorseChart.restr_source _ _ _).subset hy).2]
+    · let φ := (sphereHeightMorseChartNeg (n := n) u).restr (isOpen_lt hcont continuous_const)
+        (show sphereHeight u (-u) < -3 / 4 by rw [sphereHeight_neg_self]; norm_num)
+      refine ⟨φ, φ.isEuclidean_iff_euclideanForm.2 fun y hy v w ↦ ?_⟩
+      rw [g.inner_eq, MorseChart.restr_euclideanForm,
+        hS y ((MorseChart.restr_source _ _ _).subset hy).2]
   -- The gradient of an invariant function for an invariant metric is equivariant.
   have hloc : IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) σ.unitSphereEquiv :=
     { contMDiff := LinearIsometryEquiv.contMDiff_unitSphereEquiv σ
