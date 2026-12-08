@@ -230,7 +230,7 @@ theorem coeFn_continuousRepFieldLp (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ
       (inclusionLp h (u j : H^{s}(ℂ)))).and (coeFn_inclusionLp_ae_eq_continuousRepField hs u j)]
     with z h₁ h₂
   ext j
-  rw [← h₁ j, piLpEquiv_continuousRepFieldLp_apply, (h₂ j).1, (h₂ j).2, reCLM_apply, ofReal_re]
+  simp [← h₁ j, (h₂ j).1, (h₂ j).2]
 
 /-- Real coordinates are determined by the `L²` class of their field of continuous
 representatives: `continuousRepFieldLp h` is injective, so the `L²` pairing it induces on
