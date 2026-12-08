@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Normed.Algebra.Basic
 
 /-!
 # Uniqueness for the Kolmogorov forward and backward equations
@@ -17,10 +18,10 @@ with `P 0 = 1` whose entries have, at every time `t ≥ 0`, derivative within `[
 corresponding entry of `P t * Q` (or of `Q * P t`) is `exp (t • Q)` at every time `t ≥ 0`.
 
 No hypothesis on `Q` is needed: the statements hold for every square matrix, not only for
-Q-matrices, and the entries may lie in any complete normed algebra over `ℝ` and `ℚ` (a
-commutative one for the forward equation), for instance `ℝ` or `ℂ`. Time is real. The
-derivatives are entrywise, so no norm on matrices is chosen. At `t = 0` the
-derivative is one-sided. The derivative must be taken within `[0, ∞)`, and not only within
+Q-matrices, and the entries may lie in any complete normed `ℝ`-algebra (a commutative one for
+the forward equation), for instance `ℝ` or `ℂ`. Time is real. The derivatives are entrywise, so
+no norm on matrices is chosen. At `t = 0` the derivative is one-sided. The derivative must be
+taken within `[0, ∞)`, and not only within
 `[t, ∞)`: for `Q = 0`, the function equal to `1` on `[0, 1)` and to `2 • 1` on `[1, ∞)` has right
 derivative `0 = P t * Q` at every time, but it is not constant.
 
@@ -52,11 +53,13 @@ open NormedSpace Set
 
 namespace Matrix
 
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
 variable {S 𝔸 : Type*} [Fintype S] [DecidableEq S]
 
 section Ring
 
-variable [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
+variable [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
 
 /-- **Uniqueness for the Kolmogorov backward equation.** A matrix function with `P 0 = 1`
 whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
@@ -89,7 +92,7 @@ theorem eq_exp_smul_of_backward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S �
 
 end Ring
 
-variable [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸] [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
+variable [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
 
 /-- **Uniqueness for the Kolmogorov forward equation.** A matrix function with `P 0 = 1`
 whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
