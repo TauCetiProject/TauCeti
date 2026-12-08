@@ -42,8 +42,9 @@ This is the action of matrices on the rows of the polynomial model of the dual W
   `det g`.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
-* `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`, and
-  `Matrix.prodMvPolynomialMulLeft_rename`: definition and evaluation of
+* `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
+  `Matrix.prodMvPolynomialMulLeft_one`, `Matrix.prodMvPolynomialMulLeft_mul`, and
+  `Matrix.prodMvPolynomialMulLeft_rename`: definition, identity, composition, and evaluation of
   `Matrix.prodMvPolynomialMulLeft` on variables and on single-place renamed polynomials.
 -/
 
@@ -175,6 +176,25 @@ theorem prodMvPolynomialMulLeft_X {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, 
     prodMvPolynomialMulLeft z (X p) =
       ∑ a : m p.fst, C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩ :=
   aeval_X _ p
+
+/-- Multi-place substitution by identity matrices is the identity. -/
+@[simp]
+theorem prodMvPolynomialMulLeft_one {Φ : Type*} {m n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] [∀ τ, DecidableEq (m τ)] :
+    prodMvPolynomialMulLeft (n := n) (fun τ : Φ ↦ (1 : Matrix (m τ) (m τ) R)) =
+      AlgHom.id R (MvPolynomial (Σ τ : Φ, m τ × n τ) R) :=
+  algHom_ext fun p ↦ by simp [Matrix.one_apply]
+
+/-- Multi-place substitution of `g * X` followed by `z * X` substitutes `(g * z) * X`. -/
+theorem prodMvPolynomialMulLeft_mul {Φ : Type*} {m m' m'' n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
+    (g : ∀ τ : Φ, Matrix (m'' τ) (m' τ) R) (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) :
+    prodMvPolynomialMulLeft (n := n) (fun τ ↦ g τ * z τ) =
+      (prodMvPolynomialMulLeft z).comp (prodMvPolynomialMulLeft g) :=
+  algHom_ext fun p ↦ by
+    simp only [prodMvPolynomialMulLeft_X, AlgHom.comp_apply, map_sum, map_mul, algHom_C,
+      algebraMap_eq, Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+    exact Finset.sum_comm
 
 /-- On variables from a single place `τ`, `Matrix.prodMvPolynomialMulLeft z` agrees with the
 one-place action `Matrix.mvPolynomialMulLeft (z τ)`. -/
