@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.Asymptotics.Lemmas
 
-import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
@@ -127,11 +125,9 @@ theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
     ((h.isBigO.trans hcpow).integrableAtFilter
       ⟨Ioi a, Ioi_mem_atTop a, hf⟩ (integrableAtFilter_rpow_atTop_iff.2 hν)).eventually
   have hO : (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ -(x : ℂ) ^ (ν + 1) / (ν + 1) :=
-    (TauCeti.isBigO_rpow_ofReal_cpow_div (by
-      intro hz
-      have hr := congrArg Complex.re hz
-      simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at hr
-      linarith)).neg_right.congr_right
+    (TauCeti.isBigO_rpow_ofReal_cpow_div (ne_of_apply_ne Complex.re (by
+      simp only [Complex.add_re, Complex.one_re, Complex.zero_re]
+      linarith))).neg_right.congr_right
       fun x ↦ (neg_div _ _).symm
   refine ((h.isLittleO.trans_isBigO hcpow).integral_Ioi_rpow.trans_isBigO hO).congr' ?_
     EventuallyEq.rfl
@@ -207,9 +203,8 @@ theorem IsLittleO.intervalIntegral_of_tendsto_atTop {f : ℝ → E} {g : ℝ →
       ε / 2 * ∫ t in a..x, g t := (hG.const_mul_atTop (half_pos hε)).eventually_ge_atTop _
   filter_upwards [eventually_ge_atTop (max a A), hC, hG.eventually_ge_atTop 0] with x hbx hxC hG0
   have hax := hab.trans hbx
-  have hsub : uIcc (max a A) x ⊆ uIcc a x := by
-    rw [uIcc_of_le hbx, uIcc_of_le hax]
-    exact Icc_subset_Icc hab le_rfl
+  have hsub : uIcc (max a A) x ⊆ uIcc a x :=
+    uIcc_subset_uIcc_right (mem_uIcc_of_le hab hbx)
   have hig := (hg x hax).mono_set hsub
   have hb := intervalIntegral.norm_integral_le_of_norm_le hbx (f := f)
     (Eventually.of_forall fun t ht ↦ by
@@ -254,9 +249,7 @@ theorem IsLittleO.intervalIntegral_inv {f : ℝ → E} {a : ℝ}
   have hab : a ≤ max a 1 := le_max_left _ _
   have hb : 0 < max a 1 := zero_lt_one.trans_le (le_max_right _ _)
   have hfb (x : ℝ) (hx : max a 1 ≤ x) : IntervalIntegrable f volume (max a 1) x :=
-    (hf x (hab.trans hx)).mono_set (by
-      rw [uIcc_of_le hx, uIcc_of_le (hab.trans hx)]
-      exact Icc_subset_Icc hab le_rfl)
+    (hf x (hab.trans hx)).mono_set (uIcc_subset_uIcc_right (mem_uIcc_of_le hab hx))
   have hG (x : ℝ) (hx : max a 1 ≤ x) :
       ∫ t in max a 1..x, t⁻¹ = Real.log x - Real.log (max a 1) := by
     rw [integral_inv_of_pos hb (hb.trans_le hx), Real.log_div (hb.trans_le hx).ne' hb.ne']
@@ -283,11 +276,9 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
     (h : f ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν) (hf : LocallyIntegrableOn f (Ici a))
     (hν : -1 < ν.re) :
     (fun x ↦ ∫ t in a..x, f t) ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
-  have hO := TauCeti.isBigO_rpow_ofReal_cpow_div (by
-    intro hz
-    have hr := congrArg Complex.re hz
-    simp only [Complex.add_re, Complex.one_re, Complex.zero_re] at hr
-    linarith)
+  have hO := TauCeti.isBigO_rpow_ofReal_cpow_div (ne_of_apply_ne Complex.re (by
+    simp only [Complex.add_re, Complex.one_re, Complex.zero_re]
+    linarith))
   have hfi (x : ℝ) (hx : a ≤ x) : IntervalIntegrable f volume a x :=
     hf.intervalIntegrable (by rw [uIcc_of_le hx]; exact Icc_subset_Ici_self)
   have hgi (x : ℝ) : IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ ν) volume a x :=
@@ -300,8 +291,8 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
   -- the constant of integration is negligible, since the leading term is unbounded
   have hc : (fun _ : ℝ ↦ (a : ℂ) ^ (ν + 1) / (ν + 1)) =o[atTop]
       fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) :=
-    isLittleO_const_left.2 (Or.inr (hO.trans_tendsto_norm_atTop'
-      (tendsto_norm_atTop_atTop.comp (tendsto_rpow_atTop (by linarith)))))
+    (isLittleO_const_left.2 (Or.inr
+      (tendsto_norm_atTop_atTop.comp (tendsto_rpow_atTop (by linarith))))).trans_isBigO hO
   refine (ho.sub hc).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop a] with x hx
   simp only [Pi.sub_apply]
@@ -337,8 +328,8 @@ theorem IsEquivalent.intervalIntegral_inv {f : ℝ → ℂ} {a : ℝ}
   -- the constants are negligible, since the logarithm is unbounded
   have hc : (fun _ : ℝ ↦ (∫ t in a..max a 1, f t) - Real.log (max a 1)) =o[atTop]
       fun x : ℝ ↦ (Real.log x : ℂ) :=
-    isLittleO_const_left.2 (Or.inr (hlog.trans_tendsto_norm_atTop'
-      (tendsto_norm_atTop_atTop.comp Real.tendsto_log_atTop)))
+    (isLittleO_const_left.2 (Or.inr
+      (tendsto_norm_atTop_atTop.comp Real.tendsto_log_atTop))).trans_isBigO hlog
   refine (ho.add hc).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (max a 1)] with x hx
   have hadj := intervalIntegral.integral_add_adjacent_intervals

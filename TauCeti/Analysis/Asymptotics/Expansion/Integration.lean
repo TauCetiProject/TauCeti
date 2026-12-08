@@ -45,7 +45,11 @@ private theorem integral_Ioi_sub_sum_inv_pow_smul [CompleteSpace E] {f : ℝ →
   rw [integral_sub hf (integrable_finsetSum _ fun m _ ↦ hint m),
     integral_finsetSum _ fun m _ ↦ hint m, sum_range_succ' _ N]
   simp only [integral_smul_const, TauCeti.integral_Ioi_inv_pow_succ (Nat.succ_pos _) hx,
-    Nat.cast_zero, inv_zero, zero_smul, smul_zero, add_zero, smul_smul, mul_inv, mul_comm]
+    Nat.cast_zero, inv_zero, zero_smul, smul_zero, add_zero, smul_smul, mul_inv]
+  congr 1
+  apply sum_congr rfl
+  intro m _
+  rw [mul_comm]
 
 /-- **Termwise integration of a Poincaré expansion** (DLMF §2.1(ii)): if `f(x) ∼ ∑ aₛ x⁻ˢ` at
 `+∞` with `a₀ = a₁ = 0`, then `∫ t in Ioi x, f t ∼ ∑_{s ≥ 1} (aₛ₊₁ / s) x⁻ˢ`. The coefficient

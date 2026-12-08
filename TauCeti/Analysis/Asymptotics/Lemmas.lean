@@ -167,16 +167,6 @@ open Filter Topology
 
 namespace Asymptotics
 
-/-- If `u = O(v)` along `l` and `‖u‖` tends to `+∞`, then so does `‖v‖`. This is Mathlib's
-`Asymptotics.IsBigO.trans_tendsto_norm_atTop` for functions into two different normed
-groups. -/
-theorem IsBigO.trans_tendsto_norm_atTop' {α F G : Type*} [SeminormedAddCommGroup F]
-    [SeminormedAddCommGroup G] {u : α → F} {v : α → G} {l : Filter α} (huv : u =O[l] v)
-    (hu : Tendsto (fun x ↦ ‖u x‖) l atTop) : Tendsto (fun x ↦ ‖v x‖) l atTop := by
-  have hu' : Tendsto (fun x ↦ ‖‖u x‖‖) l atTop := by simpa only [_root_.norm_norm] using hu
-  simpa only [_root_.norm_norm] using huv.norm_norm.trans_tendsto_norm_atTop hu'
-
-
 /-- **A linear asymptotic is a limit of ratios.** For an eventually nonzero `g`, `f = a g + o(g)`
 if and only if `f / g` tends to `a`. -/
 theorem isLittleO_sub_mul_iff_tendsto_div {α 𝕜 : Type*} [NormedDivisionRing 𝕜]

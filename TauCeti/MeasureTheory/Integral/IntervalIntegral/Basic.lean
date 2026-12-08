@@ -147,9 +147,8 @@ theorem eventually_integral_eq_zero_of_not_intervalIntegrable {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
     (h : ¬IntervalIntegrable f volume a b) : ∀ᶠ x in atTop, ∫ t in a..x, f t = 0 := by
   filter_upwards [eventually_ge_atTop b] with x hx
-  exact intervalIntegral.integral_undef fun hi ↦ h (hi.mono_set (by
-    rw [uIcc_of_le hab, uIcc_of_le (hab.trans hx)]
-    exact Icc_subset_Icc le_rfl hx))
+  exact intervalIntegral.integral_undef fun hi ↦ h (hi.mono_set
+    (uIcc_subset_uIcc_left (mem_uIcc_of_le hab hx)))
 
 
 /-- For a real weight of constant weak sign almost everywhere on the interval, replacing the
