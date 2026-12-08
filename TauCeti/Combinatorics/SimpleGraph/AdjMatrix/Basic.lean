@@ -122,13 +122,11 @@ theorem adjMatrix_apply_eq_zero_of_connectedComponentMk_ne [DecidableRel G.Adj] 
   exact fun hvw ↦ (h (ConnectedComponent.connectedComponentMk_eq_of_adj hvw)).elim
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-  [∀ c : G.ConnectedComponent, Fintype c.supp]
-  [∀ c : G.ConnectedComponent, DecidableRel (G.induce c.supp).Adj]
 
 /-- The principal submatrix of the degree matrix on a connected component is the degree matrix of
 the induced subgraph. -/
 theorem ConnectedComponent.submatrix_degMatrix_induce_supp (R : Type*) [AddMonoidWithOne R]
-    (c : G.ConnectedComponent) :
+    (c : G.ConnectedComponent) [Fintype c.supp] [DecidableRel (G.induce c.supp).Adj] :
     (G.degMatrix R).submatrix ((↑) : c.supp → V) (↑) = (G.induce c.supp).degMatrix R := by
   ext v w
   simp [degMatrix, diagonal_apply, Subtype.ext_iff, c.degree_induce_supp]
