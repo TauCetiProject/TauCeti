@@ -38,8 +38,7 @@ moreover the structures are end structures `J'_q(t)` in the positive end chart b
 `H'_q(t) dt` of the positive end (`TauCeti.Floer.positiveEndHamiltonian`, which is `H_q` on an
 input end and the reversed Hamiltonian `-H_∞(-t)` on the output end) and of the structures
 `J'_q(t)`, with energy at most that of `u`. The threshold `δ` depends only on the end data, not on
-the inner Hamiltonians, the neck positions, the bound `Λ`, the height `T₀` or the structures over
-the rest of `S`.
+the neck positions, the bound `Λ`, the height `T₀` or the structures over the rest of `S`.
 
 No condition is imposed on the inner Hamiltonians `G`, or on the neck positions of the other ends,
 and the neck positions of the end `q` need not be bounded below: for `L_q ≤ 0` the datum on that
