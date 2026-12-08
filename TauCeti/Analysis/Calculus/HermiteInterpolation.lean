@@ -180,7 +180,8 @@ theorem exists_sub_eval_hermiteCubic_eq {a b : ℝ} {f : ℝ → ℝ}
   rcases eq_or_ne a b with rfl | hab
   · obtain rfl : x = a := by simpa using hx
     exact ⟨x, hx, by simp⟩
-  have h4 : ∑ i ∈ (univ : Finset (Fin 2)), (![2, 2] : Fin 2 → ℕ) i = 4 := rfl
+  have h4 : ∑ i ∈ (univ : Finset (Fin 2)), (![2, 2] : Fin 2 → ℕ) i = 4 := by
+    simp [Fin.sum_univ_two]
   obtain ⟨ξ, hξ, h⟩ := exists_sub_eval_eq_hermite (s := univ) (v := ![a, b])
     (p := hermiteCubic a b (f a) (derivWithin f (Set.Icc a b) a) (f b)
       (derivWithin f (Set.Icc a b) b))

@@ -955,7 +955,8 @@ theorem eval_derivative_hermiteCubic_left :
 /-- For `a ≠ b`, the cubic Hermite interpolant takes the value `yb` at `b`. -/
 theorem eval_hermiteCubic_right (hab : a ≠ b) : (hermiteCubic a b ya da yb db).eval b = yb := by
   have h : b - a ≠ 0 := sub_ne_zero.2 hab.symm
-  simp [hermiteCubic]
+  simp only [hermiteCubic, map_sub, eval_add, eval_C, eval_mul, eval_sub, eval_X, eval_pow,
+    sub_self, mul_zero, add_zero]
   field_simp
   ring
 
@@ -963,7 +964,9 @@ theorem eval_hermiteCubic_right (hab : a ≠ b) : (hermiteCubic a b ya da yb db)
 theorem eval_derivative_hermiteCubic_right (hab : a ≠ b) :
     (derivative (hermiteCubic a b ya da yb db)).eval b = db := by
   have h : b - a ≠ 0 := sub_ne_zero.2 hab.symm
-  simp [hermiteCubic, derivative_X_sub_C_sq]
+  simp only [hermiteCubic, map_sub, derivative_add, derivative_C, derivative_mul, zero_mul,
+    derivative_X, sub_zero, mul_one, zero_add, derivative_X_sub_C_sq, sub_self, eval_add, eval_C,
+    eval_mul, eval_sub, eval_X, mul_zero, eval_pow]
   field_simp
   ring
 
@@ -985,16 +988,13 @@ theorem eq_hermiteCubic_iff (hab : a ≠ b) {p : K[X]} :
   · rintro rfl
     exact ⟨degree_hermiteCubic_lt, eval_hermiteCubic_left, eval_derivative_hermiteCubic_left,
       eval_hermiteCubic_right hab, eval_derivative_hermiteCubic_right hab⟩
-  -- The difference has double roots at `a` and `b`, and degree below `4`.
-  have hdvd : (∏ i, (X - C (![a, b] i)) ^ (![2, 2] : Fin 2 → ℕ) i) ∣
-      p - hermiteCubic a b ya da yb db := by
-    rw [← all_jets_vanish_iff_dvd (by simpa [Injective, Fin.forall_fin_two] using ⟨hab, hab.symm⟩)]
-    intro i k
+  have hinj : Injective ![a, b] := by
+    simpa [Injective, Fin.forall_fin_two] using ⟨hab, hab.symm⟩
+  have h4 : ∑ _ : Fin 2, 2 = 4 := by simp
+  refine (existsUnique_hermite_interpolation hinj (fun _ => 2) ![![ya, da], ![yb, db]]).unique
+    ⟨by rwa [h4], fun i k => ?_⟩ ⟨by rw [h4]; exact degree_hermiteCubic_lt, fun i k => ?_⟩ <;>
     fin_cases i <;> fin_cases k <;>
       simp [h₁, h₂, h₃, h₄, eval_hermiteCubic_right hab, eval_derivative_hermiteCubic_right hab]
-  refine sub_eq_zero.1 (eq_zero_of_dvd_of_degree_lt hdvd ?_)
-  rw [degree_eq_natDegree (monic_prod_X_sub_C_pow _ _ _).ne_zero, natDegree_prod_X_sub_C_pow]
-  exact (degree_sub_le _ _).trans_lt (max_lt hp degree_hermiteCubic_lt)
 
 end HermiteCubic
 
