@@ -233,36 +233,31 @@ theorem apply_mapEquiv_symm_apply (f : I ↪ J) (j : Seq (ν.mapDomain f)) (r : 
     k (Fin.cast (Finsupp.degree_mapDomain f ν).symm r)) ((mapEquiv f).apply_symm_apply j)
   simpa only [mapEquiv_apply, map_apply, Fin.cast_cast, Fin.cast_refl, id_eq] using h
 
-/-- Transporting along an equality of contents leaves the ordered list of colours unchanged. -/
-private theorem ofFn_cast {μ : I →₀ ℕ} (h : ν = μ) (i : Seq ν) :
-    List.ofFn (Equiv.cast (congrArg Seq h) i) = List.ofFn i := by
-  subst μ
-  rfl
+/-- Transport a sequence along an equality of contents, preserving each strand colour. -/
+def congr {μ : I →₀ ℕ} (h : ν = μ) : Seq ν ≃ Seq μ where
+  toFun i := mk (fun r => i (Fin.cast (congrArg Finsupp.degree h).symm r)) (by
+    rw [← List.ofFn_congr (congrArg Finsupp.degree h), ofFn_eq, h])
+  invFun j := mk (fun r => j (Fin.cast (congrArg Finsupp.degree h) r)) (by
+    rw [← List.ofFn_congr (congrArg Finsupp.degree h).symm, ofFn_eq, h])
+  left_inv i := by ext; simp
+  right_inv j := by ext; simp
+
+@[simp]
+theorem congr_apply {μ : I →₀ ℕ} (h : ν = μ) (i : Seq ν) (r : Fin μ.degree) :
+    congr h i r = i (Fin.cast (congrArg Finsupp.degree h).symm r) := (rfl)
+
+@[simp]
+theorem congr_symm_apply {μ : I →₀ ℕ} (h : ν = μ) (j : Seq μ) (r : Fin ν.degree) :
+    (congr h).symm j r = j (Fin.cast (congrArg Finsupp.degree h) r) := (rfl)
 
 /-- Restrict the colour set to any subtype containing the support of the content. In particular,
 taking `p = (· ∈ ν.support)` reduces the indexing type to finitely many colours. -/
 noncomputable def restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) :
-    Seq ν ≃ Seq (ν.subtypeDomain p) := by
-  classical
-  have h := ν.mapDomain_subtypeDomain_of_support_subset p hp
-  exact ((mapEquiv (Function.Embedding.subtype p)).trans
-    (Equiv.cast (congrArg Seq h))).symm
-
-/-- The inverse restriction equivalence simply forgets the subtype on each strand colour. -/
-@[simp]
-theorem ofFn_restrictEquiv_symm (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
-    (j : Seq (ν.subtypeDomain p)) :
-    List.ofFn ((restrictEquiv p hp).symm j) = (List.ofFn j).map Subtype.val := by
-  unfold restrictEquiv
-  rw [Equiv.symm_symm, Equiv.trans_apply]
-  -- Rewriting under the function coercion requires unfolding the representation of Seq.
-  erw [ofFn_cast (ν.mapDomain_subtypeDomain_of_support_subset p hp), mapEquiv_apply, ofFn_map]
-  simp only [Function.Embedding.coe_subtype]
-
-/-- Forgetting the restricted colour type recovers exactly the original ordered sequence. -/
-theorem map_val_ofFn_restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i : Seq ν) :
-    (List.ofFn (restrictEquiv p hp i)).map Subtype.val = List.ofFn i := by
-  rw [← ofFn_restrictEquiv_symm p hp, Equiv.symm_apply_apply]
+    Seq ν ≃ Seq (ν.subtypeDomain p) :=
+  ((mapEquiv (Function.Embedding.subtype p)).trans
+    (congr (ν := (ν.subtypeDomain p).mapDomain (Function.Embedding.subtype p))
+      (by simpa only [Function.Embedding.coe_subtype] using
+        ν.mapDomain_subtypeDomain_of_support_subset p hp))).symm
 
 /-- The inverse restriction equivalence forgets the subtype on each strand. -/
 @[simp]
@@ -270,11 +265,23 @@ theorem restrictEquiv_symm_apply (p : I → Prop) (hp : ∀ c ∈ ν.support, p 
     (j : Seq (ν.subtypeDomain p)) (r : Fin ν.degree) :
     (restrictEquiv p hp).symm j r =
       (j (Fin.cast (ν.degree_subtypeDomain_of_support_subset p hp).symm r) : I) := by
-  have h := ofFn_restrictEquiv_symm p hp j
-  rw [List.map_ofFn] at h
-  exact congrFun (List.ofFn_injective
-    (h.trans (List.ofFn_congr (ν.degree_subtypeDomain_of_support_subset p hp)
-      (Subtype.val ∘ j)))) r
+  simp only [restrictEquiv, Equiv.symm_symm, Equiv.trans_apply, congr_apply, mapEquiv_apply,
+    map_apply, Fin.cast_cast, Function.Embedding.subtype_apply]
+
+/-- The inverse restriction equivalence simply forgets the subtype on each strand colour. -/
+@[simp]
+theorem ofFn_restrictEquiv_symm (p : I → Prop) (hp : ∀ c ∈ ν.support, p c)
+    (j : Seq (ν.subtypeDomain p)) :
+    List.ofFn ((restrictEquiv p hp).symm j) = (List.ofFn j).map Subtype.val := by
+  rw [List.map_ofFn, List.ofFn_congr (ν.degree_subtypeDomain_of_support_subset p hp)]
+  apply congrArg List.ofFn
+  funext r
+  simp only [restrictEquiv_symm_apply, Function.comp_apply]
+
+/-- Forgetting the restricted colour type recovers exactly the original ordered sequence. -/
+theorem map_val_ofFn_restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) (i : Seq ν) :
+    (List.ofFn (restrictEquiv p hp i)).map Subtype.val = List.ofFn i := by
+  rw [← ofFn_restrictEquiv_symm p hp, Equiv.symm_apply_apply]
 
 /-- Restriction preserves the colour of every strand. -/
 @[simp]
