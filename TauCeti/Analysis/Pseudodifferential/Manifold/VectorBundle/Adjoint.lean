@@ -131,9 +131,11 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
   principal symbol is the adjoint of the principal symbol of `P`.
 * `TauCeti.isSymmetric_sectionClassicalPrincipalSymbol_of_isFormalAdjoint`: a formally
   self-adjoint operator has symmetric principal symbols.
-* `TauCeti.isSectionClassicalEllipticAt_iff_of_isFormalAdjoint`,
-  `TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`: the formal adjoint is elliptic
-  exactly where `P` is.
+* `TauCeti.bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint`,
+  `TauCeti.isSectionClassicalEllipticAt_iff_of_isFormalAdjoint`,
+  `TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`: the principal symbol of the formal
+  adjoint is bijective exactly where that of `P` is, so the formal adjoint is elliptic exactly
+  where `P` is.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
   `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`: the same on a compact
   manifold for bundles with Hermitian metrics and a formal adjoint for them.
@@ -395,9 +397,9 @@ theorem isSymmetric_sectionClassicalPrincipalSymbol_of_isFormalAdjoint
   inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint hμ hE hE hR
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hR).1 hRR x ξ u v
 
-/-- The formal adjoint of an operator elliptic at `x` is elliptic at `x`: a linear map between
-fibres of finite dimension is bijective when its adjoint is. -/
-private theorem IsSectionClassicalEllipticAt.of_isFormalAdjoint
+/-- Where the principal symbol of `P` is bijective, so is that of its formal adjoint: a linear map
+between fibres of finite dimension is bijective when its adjoint is. -/
+private theorem bijective_sectionClassicalPrincipalSymbol_of_isFormalAdjoint
     [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
     {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
@@ -405,9 +407,9 @@ private theorem IsSectionClassicalEllipticAt.of_isFormalAdjoint
     (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
     (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) {x : M}
-    (hPx : IsSectionClassicalEllipticAt m P x) : IsSectionClassicalEllipticAt m Q x := by
-  refine isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
-  have hA := isSectionClassicalEllipticAt_iff.1 hPx ξ hξ
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hA : Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ)) :
+    Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ) := by
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
   -- `σ_m(Q)(x, ξ)` is injective because `σ_m(P)(x, ξ)` is surjective, and the fibres have the
@@ -421,6 +423,27 @@ private theorem IsSectionClassicalEllipticAt.of_isFormalAdjoint
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (LinearEquiv.ofBijective _ hA).finrank_eq.symm).1 hinj⟩
 
+/-- **The principal symbol of a formal adjoint is bijective where that of `P` is.** Under the
+hypotheses of `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`, at every
+covector `ξ ∈ T*ₓM` the principal symbol `σ_m(Q)(x, ξ)` of the formal adjoint `Q` is bijective
+exactly when `σ_m(P)(x, ξ)` is, since it is its adjoint
+(`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`). -/
+theorem bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ) ↔
+      Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ) :=
+  ⟨bijective_sectionClassicalPrincipalSymbol_of_isFormalAdjoint hμ hF hE
+      (mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP hQ hPQ)
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hPQ.symm,
+    bijective_sectionClassicalPrincipalSymbol_of_isFormalAdjoint hμ hE hF hP hQ hPQ⟩
+
 /-- **The formal adjoint of an elliptic operator is elliptic.** Under the hypotheses of
 `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`, the formal adjoint
 `Q` of `P` is elliptic at `x` exactly when `P` is, since its principal symbol is the adjoint of
@@ -433,11 +456,9 @@ theorem isSectionClassicalEllipticAt_iff_of_isFormalAdjoint
     (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
     (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (x : M) :
-    IsSectionClassicalEllipticAt m Q x ↔ IsSectionClassicalEllipticAt m P x :=
-  ⟨IsSectionClassicalEllipticAt.of_isFormalAdjoint hμ hF hE
-      (mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP hQ hPQ)
-      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hPQ.symm,
-    IsSectionClassicalEllipticAt.of_isFormalAdjoint hμ hE hF hP hQ hPQ⟩
+    IsSectionClassicalEllipticAt m Q x ↔ IsSectionClassicalEllipticAt m P x := by
+  simp only [isSectionClassicalEllipticAt_iff,
+    bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint hμ hE hF hP hQ hPQ x]
 
 /-- **The formal adjoint of an elliptic operator is elliptic.** Under the hypotheses of
 `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`, the formal adjoint
