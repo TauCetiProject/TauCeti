@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.Map
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 
 /-!
@@ -115,30 +116,25 @@ section CommSemiring
 variable {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
   (f : R →+* S) (g : S →+* T) {n : ℕ}
 
-/-- `MvPolynomial.map f` on the polynomials in `d` variables, as an `f`-semilinear map. -/
-private noncomputable def mapSemilinear (d : ℕ) :
-    MvPolynomial (Fin d) R →ₛₗ[f] MvPolynomial (Fin d) S where
-  toFun := MvPolynomial.map f
-  map_add' := map_add _
-  map_smul' r p := by simp [smul_eq_C_mul]
-
 variable (n) in
 /-- **Change of coefficients for the symmetric functions of degree `n`**: the `f`-semilinear map
 applying `MvPolynomial.map f` to the member of a compatible family in each finite alphabet. -/
 noncomputable def stableSymmetricMap :
     stableSymmetricSubmodule R n →ₛₗ[f] stableSymmetricSubmodule S n :=
-  stableSymmetricLift (mapSemilinear f)
-    (fun _ _ hp => mem_symmetricHomogeneousSubmodule.mpr
-      ⟨(mem_symmetricHomogeneousSubmodule.mp hp).1.map f,
-        (mem_symmetricHomogeneousSubmodule.mp hp).2.map f⟩)
-    fun _ => aeval_snoc_zero_map f
+  stableSymmetricLift (fun d => mapSemilinear (Fin d) f)
+    (fun _ _ hp => by
+      rw [mapSemilinear_apply]
+      exact mem_symmetricHomogeneousSubmodule.mpr
+        ⟨(mem_symmetricHomogeneousSubmodule.mp hp).1.map f,
+          (mem_symmetricHomogeneousSubmodule.mp hp).2.map f⟩)
+    fun _ p => by simpa only [mapSemilinear_apply] using aeval_snoc_zero_map f p
 
 /-- **Changing coefficients is computed in each finite alphabet.** -/
 @[simp]
 theorem coe_stableSymmetricProj_stableSymmetricMap (d : ℕ) (x : stableSymmetricSubmodule R n) :
     (stableSymmetricProj S n d (stableSymmetricMap f n x) : MvPolynomial (Fin d) S) =
-      MvPolynomial.map f (stableSymmetricProj R n d x) :=
-  coe_stableSymmetricProj_stableSymmetricLift _ _ _ d x
+      MvPolynomial.map f (stableSymmetricProj R n d x) := by
+  rw [stableSymmetricMap, coe_stableSymmetricProj_stableSymmetricLift, mapSemilinear_apply]
 
 /-- Changing coefficients along the identity is the identity. -/
 @[simp]

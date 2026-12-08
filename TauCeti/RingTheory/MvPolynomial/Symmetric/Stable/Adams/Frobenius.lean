@@ -45,7 +45,7 @@ private theorem natCast_dvd_of_forall_dvd_repr {ι : Type*}
     rw [Finsupp.range_mapRange]
     exact fun i => (h i).imp fun _ hi => hi.symm
   have hpc : Finsupp.mapRange ((p : ℤ) * ·) (mul_zero _) c = (p : ℤ) • c :=
-    Finsupp.ext fun _ => rfl
+    Finsupp.ext fun _ => by simp
   refine ⟨b.repr.symm c, ?_⟩
   rw [← b.repr.symm_apply_apply y, ← hc, hpc, map_smul, natCast_zsmul, nsmul_eq_mul]
 
