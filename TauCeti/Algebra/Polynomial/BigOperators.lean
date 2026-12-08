@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
@@ -39,9 +40,11 @@ of geometric sums of mixed powers of equal-degree monic polynomials.
 
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
-root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D} (z - a)`. Without
-zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the roots `r i`
-with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`).
+root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D} (z - a)`. Moving the
+points of `D` by `-a` or multiplying them by `u` translates or scales this product
+(`Polynomial.multiset_prod_X_sub_C_map_sub`, `Polynomial.multiset_prod_X_sub_C_map_mul_comp`).
+Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
+roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`).
 
 It also records that the image of a finite product of polynomials under a ring homomorphism into a
 ring without zero divisors has degree the sum of the factors' degrees when each factor's image is
@@ -135,6 +138,27 @@ theorem multiset_prod_X_sub_C_eq_pow_mul [DecidableEq R] {D : Multiset R} {a : R
 theorem eval_multiset_prod_X_sub_C (D : Multiset R) (z : R) :
     (D.map fun a ↦ X - C a).prod.eval z = (D.map fun a ↦ z - a).prod := by
   simp [eval_multiset_prod, Multiset.map_map]
+
+/-- Moving the points of `s` by `-a` translates the product `∏_{b ∈ s} (X - b)`: the product over
+the moved points is the Taylor shift `P(X + a)` of the original product `P`. -/
+theorem multiset_prod_X_sub_C_map_sub (s : Multiset R) (a : R) :
+    ((s.map (· - a)).map fun b ↦ X - C b).prod = taylor a (s.map fun b ↦ X - C b).prod := by
+  rw [taylor_apply, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
+  refine congrArg Multiset.prod (Multiset.map_congr rfl fun b _ ↦ ?_)
+  simp only [Function.comp_apply, sub_comp, X_comp, C_comp, C_sub]
+  ring
+
+/-- Multiplying the points of `s` by `u` scales the product `P = ∏_{b ∈ s} (X - b)`: the product
+`P_u` over the moved points satisfies `P_u(u X) = uᵐ P(X)`, where `m` is the cardinality of `s`. -/
+theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
+    ((s.map (u * ·)).map fun b ↦ X - C b).prod.comp (C u * X) =
+      C (u ^ Multiset.card s) * (s.map fun b ↦ X - C b).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, Multiset.card_cons, pow_succ, ih,
+      sub_comp, X_comp, C_comp, C_mul]
+    ring
 
 end ProdXSubCPow
 
