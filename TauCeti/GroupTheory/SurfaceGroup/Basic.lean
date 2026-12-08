@@ -340,15 +340,19 @@ theorem orientableRelator_eq_prod_mul_prod (g m : ℕ) :
       (List.ofFn (orientableHandle g m)).prod * (List.ofFn fun j ↦ of (.peripheral j)).prod :=
   (rfl)
 
+/-- The relator of the closed surface group `S⁺(g, 0)` is the product of its handle commutators. -/
+theorem orientableRelator_zero_eq_prod (g : ℕ) :
+    orientableRelator g 0 = (List.ofFn (orientableHandle g 0)).prod := by
+  rw [orientableRelator_eq_prod_mul_prod, List.ofFn_zero, List.prod_nil, mul_one]
+
 /-- The relator `[a₁, b₁] ⋯ [a_g, b_g]` of the closed orientable surface group `S⁺(g, 0)` is a
 product of commutators. -/
 theorem orientableRelator_mem_commutator (g : ℕ) :
     orientableRelator g 0 ∈ commutator (FreeGroup (OrientableGenerator g 0)) := by
-  rw [orientableRelator_def, orientableWord_def, List.ofFn_zero, List.prod_nil, mul_one,
-    commutator_def]
+  rw [orientableRelator_zero_eq_prod, commutator_def]
   refine Subgroup.list_prod_mem _ fun x hx ↦ ?_
   obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hx
-  simpa [commutatorElement_def] using Subgroup.commutator_mem_commutator
+  simpa [orientableHandle_def, commutatorElement_def] using Subgroup.commutator_mem_commutator
     (Subgroup.mem_top (of (OrientableGenerator.a i : OrientableGenerator g 0))⁻¹)
     (Subgroup.mem_top (of (OrientableGenerator.b i : OrientableGenerator g 0))⁻¹)
 

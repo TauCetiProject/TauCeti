@@ -100,26 +100,6 @@ variable {r g : ℕ} {ζ : ℂ}
 
 /-! ### The adjoint representation of the surface group -/
 
-/-- The adjoint action of `SU(r)` on `𝔰𝔲(r)`, `Ad_u Y = u Y u⁻¹`. -/
-private noncomputable def adSU :
-    specialUnitaryGroup (Fin r) ℂ →* Module.End ℝ (specialUnitaryLieAlgebra (Fin r)) :=
-  (specialUnitaryAdjointRepresentation (Fin r)).comp
-    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
-
-private theorem coe_adSU_apply (u : specialUnitaryGroup (Fin r) ℂ)
-    (Y : specialUnitaryLieAlgebra (Fin r)) :
-    (adSU u Y : Matrix (Fin r) (Fin r) ℂ) = u * Y * star (u : Matrix (Fin r) (Fin r) ℂ) := by
-  rw [adSU, MonoidHom.comp_apply, coe_specialUnitaryAdjointRepresentation_apply,
-    Submonoid.coe_inclusion]
-
-/-- A scalar element of `SU(r)` acts trivially on `𝔰𝔲(r)`. -/
-private theorem adSU_eq_one {u : specialUnitaryGroup (Fin r) ℂ}
-    (hu : (u : Matrix (Fin r) (Fin r) ℂ) = ζ • 1) : adSU u = 1 := by
-  refine LinearMap.ext fun Y ↦ Subtype.ext ?_
-  have hc : Commute (u : Matrix (Fin r) (Fin r) ℂ) Y := hu ▸ (Commute.one_left _).smul_left ζ
-  rw [one_apply_eq_self, coe_adSU_apply, hc.eq, Matrix.mul_assoc,
-    Matrix.mem_unitaryGroup_iff.mp (specialUnitaryGroup_le_unitaryGroup u.property), Matrix.mul_one]
-
 /-- The holonomy of a tuple `x` on the free group of the surface: `a_j ↦ A_j⁻¹`, `b_j ↦ B_j⁻¹`. -/
 private noncomputable def freeHolonomy
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
@@ -128,10 +108,6 @@ private noncomputable def freeHolonomy
     | .a j => (x j).1⁻¹
     | .b j => (x j).2⁻¹
     | .peripheral k => k.elim0
-
-private theorem orientableRelator_eq_prod :
-    orientableRelator g 0 = (List.ofFn (orientableHandle g 0)).prod := by
-  rw [orientableRelator_eq_prod_mul_prod, List.ofFn_zero, List.prod_nil, mul_one]
 
 private theorem freeHolonomy_of_a
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) (j : Fin g) :
@@ -161,7 +137,7 @@ private theorem freeHolonomy_prod_take
 private theorem freeHolonomy_orientableRelator
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
     freeHolonomy x (orientableRelator g 0) = commutatorProduct r g x := by
-  rw [orientableRelator_eq_prod,
+  rw [orientableRelator_zero_eq_prod,
     ← List.take_of_length_le (le_of_eq (List.length_ofFn (f := orientableHandle g 0))),
     freeHolonomy_prod_take, commutatorPrefix_of_le x le_rfl]
 
@@ -172,25 +148,65 @@ acts by `Ad(ζ • 1) = 1`. -/
 noncomputable def adjointRepresentation (x : relationSet r ζ g) :
     Representation ℝ (Orientable g 0) (specialUnitaryLieAlgebra (Fin r)) :=
   (Units.coeHom _).comp <| PresentedGroup.toGroup (f := fun s ↦
-    adSU.toHomUnits (freeHolonomy x.val (FreeGroup.of s))) <| by
+    (specialUnitaryGroupAdjointRepresentation (Fin r)).toHomUnits
+      (freeHolonomy x.val (FreeGroup.of s))) <| by
     rintro _ rfl
-    have h : FreeGroup.lift (fun s ↦ adSU.toHomUnits (freeHolonomy x.val (FreeGroup.of s))) =
-        adSU.toHomUnits.comp (freeHolonomy x.val) :=
+    have h : FreeGroup.lift (fun s ↦ (specialUnitaryGroupAdjointRepresentation (Fin r)).toHomUnits
+          (freeHolonomy x.val (FreeGroup.of s))) =
+        (specialUnitaryGroupAdjointRepresentation (Fin r)).toHomUnits.comp (freeHolonomy x.val) :=
       FreeGroup.ext_hom _ _ fun s ↦ FreeGroup.lift_apply_of
     rw [h, MonoidHom.comp_apply, freeHolonomy_orientableRelator]
-    exact Units.ext (adSU_eq_one (mem_relationSet.mp x.property))
+    exact Units.ext (specialUnitaryGroupAdjointRepresentation_eq_one_of_coe_eq_smul_one
+      (mem_relationSet.mp x.property))
+
+/-- A generator acts by the adjoint action of its holonomy. -/
+private theorem adjointRepresentation_of (x : relationSet r ζ g) (s : OrientableGenerator g 0) :
+    adjointRepresentation x (PresentedGroup.of s) =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (freeHolonomy x.val (FreeGroup.of s)) := by
+  rw [adjointRepresentation, MonoidHom.comp_apply, PresentedGroup.toGroup.of, Units.coeHom_apply,
+    MonoidHom.coe_toHomUnits]
+
+/-- The inverse of a generator acts by the adjoint action of the inverse of its holonomy. -/
+private theorem adjointRepresentation_inv_of (x : relationSet r ζ g)
+    (s : OrientableGenerator g 0) :
+    adjointRepresentation x (PresentedGroup.of s)⁻¹ =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (freeHolonomy x.val (FreeGroup.of s))⁻¹ := by
+  rw [adjointRepresentation, MonoidHom.comp_apply, map_inv, PresentedGroup.toGroup.of, ← map_inv,
+    Units.coeHom_apply, MonoidHom.coe_toHomUnits]
 
 /-- The adjoint representation pulled back to the free group is the adjoint action of the
 holonomy. -/
 private theorem adjointRepresentation_comp_mk (x : relationSet r ζ g) :
-    (adjointRepresentation x).comp (PresentedGroup.mk _) = adSU.comp (freeHolonomy x.val) :=
-  FreeGroup.ext_hom _ _ fun s ↦ by
-    simp [adjointRepresentation, ← PresentedGroup.of.eq_def, PresentedGroup.toGroup.of]
+    (adjointRepresentation x).comp (PresentedGroup.mk _) =
+      (specialUnitaryGroupAdjointRepresentation (Fin r)).comp (freeHolonomy x.val) :=
+  -- `PresentedGroup.of s` is `PresentedGroup.mk _ (FreeGroup.of s)` by definition.
+  FreeGroup.ext_hom _ _ (adjointRepresentation_of x)
 
 private theorem adjointRepresentation_mk (x : relationSet r ζ g)
     (w : FreeGroup (OrientableGenerator g 0)) :
-    adjointRepresentation x (PresentedGroup.mk _ w) = adSU (freeHolonomy x.val w) :=
+    adjointRepresentation x (PresentedGroup.mk _ w) =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (freeHolonomy x.val w) :=
   DFunLike.congr_fun (adjointRepresentation_comp_mk x) w
+
+private theorem adjointRepresentation_a (x : relationSet r ζ g) (j : Fin g) :
+    adjointRepresentation x (Orientable.a g 0 j) =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (x.val j).1⁻¹ := by
+  rw [Orientable.a_def, adjointRepresentation_of, freeHolonomy_of_a]
+
+private theorem adjointRepresentation_b (x : relationSet r ζ g) (j : Fin g) :
+    adjointRepresentation x (Orientable.b g 0 j) =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (x.val j).2⁻¹ := by
+  rw [Orientable.b_def, adjointRepresentation_of, freeHolonomy_of_b]
+
+private theorem adjointRepresentation_inv_a (x : relationSet r ζ g) (j : Fin g) :
+    adjointRepresentation x (Orientable.a g 0 j)⁻¹ =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (x.val j).1 := by
+  rw [Orientable.a_def, adjointRepresentation_inv_of, freeHolonomy_of_a, inv_inv]
+
+private theorem adjointRepresentation_inv_b (x : relationSet r ζ g) (j : Fin g) :
+    adjointRepresentation x (Orientable.b g 0 j)⁻¹ =
+      specialUnitaryGroupAdjointRepresentation (Fin r) (x.val j).2 := by
+  rw [Orientable.b_def, adjointRepresentation_inv_of, freeHolonomy_of_b, inv_inv]
 
 /-- The generator `a_j` acts on `𝔰𝔲(r)` by `Y ↦ A_j⁻¹ Y A_j`. -/
 @[simp]
@@ -198,8 +214,8 @@ theorem coe_adjointRepresentation_a_apply (x : relationSet r ζ g) (j : Fin g)
     (Y : specialUnitaryLieAlgebra (Fin r)) :
     (adjointRepresentation x (Orientable.a g 0 j) Y : Matrix (Fin r) (Fin r) ℂ) =
       star ((x.val j).1 : Matrix (Fin r) (Fin r) ℂ) * Y * (x.val j).1 := by
-  rw [Orientable.a_def, PresentedGroup.of, adjointRepresentation_mk, coe_adSU_apply]
-  simp [freeHolonomy_of_a, ← Matrix.star_eq_inv]
+  rw [adjointRepresentation_a, coe_specialUnitaryGroupAdjointRepresentation_apply]
+  simp [← Matrix.star_eq_inv]
 
 /-- The generator `b_j` acts on `𝔰𝔲(r)` by `Y ↦ B_j⁻¹ Y B_j`. -/
 @[simp]
@@ -207,42 +223,28 @@ theorem coe_adjointRepresentation_b_apply (x : relationSet r ζ g) (j : Fin g)
     (Y : specialUnitaryLieAlgebra (Fin r)) :
     (adjointRepresentation x (Orientable.b g 0 j) Y : Matrix (Fin r) (Fin r) ℂ) =
       star ((x.val j).2 : Matrix (Fin r) (Fin r) ℂ) * Y * (x.val j).2 := by
-  rw [Orientable.b_def, PresentedGroup.of, adjointRepresentation_mk, coe_adSU_apply]
-  simp [freeHolonomy_of_b, ← Matrix.star_eq_inv]
+  rw [adjointRepresentation_b, coe_specialUnitaryGroupAdjointRepresentation_apply]
+  simp [← Matrix.star_eq_inv]
 
 /-! ### The Fox map of the relator -/
-
-private theorem adSU_apply_adSU_apply (u u' : specialUnitaryGroup (Fin r) ℂ)
-    (Y : specialUnitaryLieAlgebra (Fin r)) : adSU u (adSU u' Y) = adSU (u * u') Y := by
-  rw [map_mul, mul_apply_eq_comp]
 
 /-- The linearized relation as a sum of adjoint actions. -/
 private theorem commutatorProductLinearizationSpecialUnitary_eq_sum
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
     (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) :
     commutatorProductLinearizationSpecialUnitary x w = ∑ j : Fin g,
-      (adSU (commutatorPrefix x j * (x j).1) (w j).1 -
-        adSU (commutatorPrefix x j * (x j).1 * (x j).2) (w j).1 +
-        adSU (commutatorPrefix x j * (x j).1 * (x j).2) (w j).2 -
-        adSU (commutatorPrefix x (j + 1) * (x j).2) (w j).2) := by
+      (specialUnitaryGroupAdjointRepresentation (Fin r) (commutatorPrefix x j * (x j).1) (w j).1 -
+        specialUnitaryGroupAdjointRepresentation (Fin r)
+          (commutatorPrefix x j * (x j).1 * (x j).2) (w j).1 +
+        specialUnitaryGroupAdjointRepresentation (Fin r)
+          (commutatorPrefix x j * (x j).1 * (x j).2) (w j).2 -
+        specialUnitaryGroupAdjointRepresentation (Fin r)
+          (commutatorPrefix x (j + 1) * (x j).2) (w j).2) := by
   apply Subtype.ext
   simp only [coe_commutatorProductLinearizationSpecialUnitary_apply,
     commutatorProductLinearization_apply, AddSubmonoidClass.coe_finsetSum,
-    AddSubgroupClass.coe_sub, AddMemClass.coe_add, coe_adSU_apply]
-
-private theorem adjointRepresentation_a (x : relationSet r ζ g) (j : Fin g) :
-    adjointRepresentation x (Orientable.a g 0 j) = adSU (x.val j).1⁻¹ := by
-  rw [Orientable.a_def, PresentedGroup.of, adjointRepresentation_mk, freeHolonomy_of_a]
-
-private theorem adjointRepresentation_inv_a (x : relationSet r ζ g) (j : Fin g) :
-    adjointRepresentation x (Orientable.a g 0 j)⁻¹ = adSU (x.val j).1 := by
-  rw [Orientable.a_def, PresentedGroup.of, ← map_inv, adjointRepresentation_mk, map_inv,
-    freeHolonomy_of_a, inv_inv]
-
-private theorem adjointRepresentation_inv_b (x : relationSet r ζ g) (j : Fin g) :
-    adjointRepresentation x (Orientable.b g 0 j)⁻¹ = adSU (x.val j).2 := by
-  rw [Orientable.b_def, PresentedGroup.of, ← map_inv, adjointRepresentation_mk, map_inv,
-    freeHolonomy_of_b, inv_inv]
+    AddSubgroupClass.coe_sub, AddMemClass.coe_add,
+    coe_specialUnitaryGroupAdjointRepresentation_apply]
 
 /-- The Fox derivative of the `j`-th handle `a_j⁻¹ b_j⁻¹ a_j b_j`, for the adjoint
 representation. -/
@@ -250,12 +252,14 @@ private theorem foxMap_orientableHandle (x : relationSet r ζ g) (j : Fin g)
     (v : OrientableGenerator g 0 → specialUnitaryLieAlgebra (Fin r)) :
     Representation.foxMap ((adjointRepresentation x).comp (PresentedGroup.mk _))
         (orientableHandle g 0 j) v =
-      adSU ((x.val j).1 * (x.val j).2 * (x.val j).1⁻¹) (v (.b j)) +
-        adSU ((x.val j).1 * (x.val j).2) (v (.a j)) -
-        adSU ((x.val j).1 * (x.val j).2) (v (.b j)) - adSU (x.val j).1 (v (.a j)) := by
+      specialUnitaryGroupAdjointRepresentation (Fin r)
+          ((x.val j).1 * (x.val j).2 * (x.val j).1⁻¹) (v (.b j)) +
+        specialUnitaryGroupAdjointRepresentation (Fin r) ((x.val j).1 * (x.val j).2) (v (.a j)) -
+        specialUnitaryGroupAdjointRepresentation (Fin r) ((x.val j).1 * (x.val j).2) (v (.b j)) -
+        specialUnitaryGroupAdjointRepresentation (Fin r) (x.val j).1 (v (.a j)) := by
   rw [Representation.foxMap_apply, Representation.freeCocycle_orientableHandle]
   simp only [adjointRepresentation_a, adjointRepresentation_inv_a, adjointRepresentation_inv_b,
-    adSU_apply_adSU_apply, mul_assoc]
+    ← mul_apply_eq_comp, ← map_mul, mul_assoc]
   abel
 
 /-- **The Fox map of the surface relator is minus the linearized relation.** For values `v` at
@@ -268,8 +272,8 @@ theorem foxMap_adjointRepresentation_orientableRelator (x : relationSet r ζ g)
         (orientableRelator g 0) v =
       -commutatorProductLinearizationSpecialUnitary x.val fun j ↦ (v (.a j), v (.b j)) := by
   -- Expand the relator as the product of the handles and apply the product rule.
-  refine (congrArg (fun w ↦ Representation.foxMap _ w v) orientableRelator_eq_prod).trans ?_
-  rw [Representation.foxMap_prod_ofFn, commutatorProductLinearizationSpecialUnitary_eq_sum,
+  rw [congrArg (fun w ↦ Representation.foxMap _ w v) (orientableRelator_zero_eq_prod g),
+    Representation.foxMap_prod_ofFn, commutatorProductLinearizationSpecialUnitary_eq_sum,
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [MonoidHom.comp_apply, adjointRepresentation_mk, freeHolonomy_prod_take,
@@ -279,7 +283,7 @@ theorem foxMap_adjointRepresentation_orientableRelator (x : relationSet r ζ g)
       commutatorPrefix x.val j * ((x.val j).1 * (x.val j).2 * (x.val j).1⁻¹) := by
     rw [commutatorPrefix_succ, commutatorElement_def]
     group
-  simp only [map_add, map_sub, adSU_apply_adSU_apply, hd, mul_assoc]
+  simp only [map_add, map_sub, ← mul_apply_eq_comp, ← map_mul, hd, mul_assoc]
   abel
 
 /-! ### One-cocycles -/
@@ -341,17 +345,13 @@ noncomputable def surfaceCocyclesEquiv (x : relationSet r ζ g) :
 @[simp]
 theorem surfaceCocyclesEquiv_apply_a (x : relationSet r ζ g) (w : surfaceCocycles x)
     (j : Fin g) : surfaceCocyclesEquiv x w (Orientable.a g 0 j) = (w.val j).1 := by
-  rw [surfaceCocyclesEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, Orientable.a_def,
-    Representation.presentedCocyclesEquiv_symm_apply_of, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.ofSubmodules_apply, generatorEquiv_symm_apply_a]
+  simp [surfaceCocyclesEquiv, Orientable.a_def, generatorEquiv_symm_apply_a]
 
 /-- The cocycle of a deformation `(ξ, η)` takes the value `η_j` at `b_j`. -/
 @[simp]
 theorem surfaceCocyclesEquiv_apply_b (x : relationSet r ζ g) (w : surfaceCocycles x)
     (j : Fin g) : surfaceCocyclesEquiv x w (Orientable.b g 0 j) = (w.val j).2 := by
-  rw [surfaceCocyclesEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, Orientable.b_def,
-    Representation.presentedCocyclesEquiv_symm_apply_of, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.ofSubmodules_apply, generatorEquiv_symm_apply_b]
+  simp [surfaceCocyclesEquiv, Orientable.b_def, generatorEquiv_symm_apply_b]
 
 /-- The deformation of a one-cocycle `f` is the tuple `(f a_j, f b_j)ⱼ` of its values at the
 generators. -/
@@ -371,7 +371,7 @@ theorem coe_surfaceCocyclesEquiv_surfaceCoboundary (x : relationSet r ζ g)
     (surfaceCocyclesEquiv x (surfaceCoboundary x Y) : Orientable g 0 → _) =
       (d₀₁ (Rep.of (adjointRepresentation x))).hom Y := by
   suffices h : surfaceCocyclesEquiv x (surfaceCoboundary x Y) =
-      ⟨_, coboundaries₁_le_cocycles₁ _ ⟨Y, rfl⟩⟩ from
+      ⟨_, d₀₁_apply_mem_cocycles₁ Y⟩ from
     (congrArg DFunLike.coe h).trans (cocycles₁.coe_mk _ _)
   -- Both are cocycles, so it suffices to compare them at the generators.
   refine cocycles₁_ext_of_closure_eq_top (PresentedGroup.closure_range_of _) ?_
@@ -391,13 +391,10 @@ theorem coe_surfaceCocyclesEquiv_mem_coboundaries₁_iff (x : relationSet r ζ g
     (w : surfaceCocycles x) :
     ⇑(surfaceCocyclesEquiv x w) ∈ coboundaries₁ (Rep.of (adjointRepresentation x)) ↔
       w ∈ LinearMap.range (surfaceCoboundary x) := by
-  constructor
-  · rintro ⟨Y, hY⟩
-    refine ⟨Y, (surfaceCocyclesEquiv x).injective <| DFunLike.coe_injective ?_⟩
-    rw [coe_surfaceCocyclesEquiv_surfaceCoboundary]
-    exact hY
-  · rintro ⟨Y, rfl⟩
-    exact ⟨Y, (coe_surfaceCocyclesEquiv_surfaceCoboundary x Y).symm⟩
+  rw [coboundaries₁, LinearMap.mem_range, LinearMap.mem_range]
+  refine exists_congr fun Y ↦ ?_
+  rw [← coe_surfaceCocyclesEquiv_surfaceCoboundary, DFunLike.coe_fn_eq,
+    (surfaceCocyclesEquiv x).injective.eq_iff]
 
 private theorem ker_H1π_comp_surfaceCocyclesEquiv (x : relationSet r ζ g) :
     LinearMap.ker ((H1π (Rep.of (adjointRepresentation x))).hom ∘ₗ
@@ -436,17 +433,9 @@ theorem invariants_adjointRepresentation (x : relationSet r ζ g) :
     (adjointRepresentation x).invariants = LinearMap.ker (commutatorProductCoboundary x.val) := by
   ext Y
   rw [← Rep.of_ρ _ (adjointRepresentation x), ← d₀₁_ker_eq_invariants, LinearMap.mem_ker,
-    LinearMap.mem_ker,
-    ← coe_surfaceCocyclesEquiv_surfaceCoboundary]
-  constructor
-  · intro h
-    have h' : surfaceCocyclesEquiv x (surfaceCoboundary x Y) = 0 := DFunLike.coe_injective h
-    exact (coe_surfaceCoboundary_apply x Y).symm.trans
-      (congrArg Subtype.val ((map_eq_zero_iff _ (surfaceCocyclesEquiv x).injective).1 h'))
-  · intro h
-    rw [show surfaceCoboundary x Y = 0 from Subtype.ext ((coe_surfaceCoboundary_apply x Y).trans h),
-      map_zero]
-    rfl
+    LinearMap.mem_ker, ← coe_surfaceCocyclesEquiv_surfaceCoboundary, ← cocycles₁.val_eq_coe,
+    Submodule.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ← Submodule.coe_eq_zero,
+    coe_surfaceCoboundary_apply]
 
 end SpecialUnitaryDeformation
 
