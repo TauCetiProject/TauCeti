@@ -32,6 +32,7 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
+* `Int.four_dvd_sub_sq_iff`: `4 ∣ D - D ^ 2` iff `D % 4 = 0 ∨ D % 4 = 1`.
 * `TauCeti.natCast_mul_sub_div`: reflecting `x ↦ T - x` reflects the quotient of `b x` by `T`:
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
 * `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
@@ -100,6 +101,10 @@ theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
   · simp [hd]
   · simp only [hd, mul_one]
     omega
+
+/-- An integer `D` satisfies `4 ∣ D - D ^ 2` if and only if `D % 4 = 0 ∨ D % 4 = 1`. -/
+theorem four_dvd_sub_sq_iff {D : ℤ} : (4 : ℤ) ∣ D - D ^ 2 ↔ D % 4 = 0 ∨ D % 4 = 1 := by
+  grind [Int.dvd_iff_emod_eq_zero, Int.sq_emod_four]
 
 /-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
 `n > 0`. -/
