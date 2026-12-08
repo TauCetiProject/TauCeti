@@ -66,8 +66,9 @@ graph is then not the zero section: some `q x` has a nonzero root, so `q x ≠ X
   limit points.
 * `Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`,
   `Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`,
-  `Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`: the Hausdorff limit of sets keeps their
-  largest norm in the fibre coordinate, so it is not the zero section.
+  `Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`: the Hausdorff limit of sets keeps an
+  eventual bound on, and an eventually attained value of, their norm in the fibre coordinate; for
+  a nonzero attained value it is not the zero section.
 
 ## References
 
