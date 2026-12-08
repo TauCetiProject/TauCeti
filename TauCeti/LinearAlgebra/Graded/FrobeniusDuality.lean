@@ -223,16 +223,21 @@ theorem algebraMap_reverse_charpoly_mul_C_det {i j : ℤ} [FiniteDimensional E (
       (-(RatFunc.C ((q : E) ^ d) * RatFunc.X)) ^ finrank E (H i) *
         aeval (RatFunc.C ((q : E) ^ d) * RatFunc.X)⁻¹ (D.frob i).toLinearMap.charpoly.reverse := by
   set t : RatFunc E := RatFunc.C ((q : E) ^ d) * RatFunc.X
-  have ht : t ≠ 0 := mul_ne_zero (by simp) RatFunc.X_ne_zero
-  have := invertibleOfNonzero ht
-  have hrev := eval₂_reverse_mul_pow (algebraMap E (RatFunc E)) t (D.frob i).toLinearMap.charpoly
-  rw [invOf_eq_inv, LinearMap.charpoly_natDegree, ← aeval_def, ← aeval_def] at hrev
+  have := invertibleOfNonzero (mul_ne_zero (by simp) RatFunc.X_ne_zero : t ≠ 0)
+  -- Substituting `q ^ d X` into a polynomial and passing to `RatFunc E` is evaluation at `t`.
+  have hcomp (p : E[X]) :
+      algebraMap E[X] (RatFunc E) (p.comp (C ((q : E) ^ d) * X)) = aeval t p := by
+    rw [← RatFunc.aeval_X_left_eq_algebraMap, aeval_comp]
+    simp [t]
+  -- Evaluating the reversed characteristic polynomial at `t⁻¹` recovers `P_i(t)` up to `t ^ b_i`.
+  have hrev : aeval t⁻¹ (D.frob i).toLinearMap.charpoly.reverse * t ^ finrank E (H i) =
+      aeval t (D.frob i).toLinearMap.charpoly := by
+    simpa [aeval_def, LinearMap.charpoly_natDegree] using
+      eval₂_reverse_mul_pow (algebraMap E (RatFunc E)) t (D.frob i).toLinearMap.charpoly
   have h := congr(algebraMap E[X] (RatFunc E) $(D.C_det_mul_reverse_charpoly hij))
-  rw [map_mul, map_mul, map_pow, map_neg, map_one, RatFunc.algebraMap_C,
-    ← RatFunc.aeval_X_left_eq_algebraMap ((D.frob i).toLinearMap.charpoly.comp _), aeval_comp,
-    RatFunc.aeval_X_left_eq_algebraMap, map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_X,
-    ← hrev] at h
-  rw [mul_comm, h, neg_pow, mul_pow, mul_comm (aeval _ _)]
+  rw [map_mul, map_mul, hcomp, ← hrev] at h
+  simp only [map_pow, map_neg, map_one, RatFunc.algebraMap_C] at h
+  rw [mul_comm, h]
   ring
 
 /-- The middle form on `H d` is `(-1) ^ d`-symmetric. -/
@@ -274,6 +279,11 @@ theorem det_frob_self_eq_pow_of_odd (h2 : (2 : E) ≠ 0) (hd : Odd d) :
     ← Nat.mul_div_assoc _ (even_iff_two_dvd.1 (D.even_finrank_self h2 hd)),
     Units.val_pow_eq_pow_val]
 
+/-- For even `d`, `q ^ (d / 2)` is a square root of the multiplier `q ^ d`. -/
+private theorem pow_div_two_mul_pow_div_two (q : Eˣ) (hd : Even d) :
+    (q : E) ^ (d / 2) * (q : E) ^ (d / 2) = (q : E) ^ d := by
+  rw [← pow_add, ← two_mul, Nat.two_mul_div_two_of_even hd]
+
 /-- **The middle determinant in even weight.** For even `d`, put `s = q ^ (d / 2)`, a square root
 of the multiplier `q ^ d`. Then `det F_d = (-1) ^ m₋ * q ^ ((d / 2) b_d)`, where `m₋` is the
 algebraic multiplicity of `-s` as an eigenvalue of `F_d`. Frobenius need not be semisimple. -/
@@ -284,8 +294,8 @@ theorem det_frob_self_eq_neg_one_pow_mul_pow_of_even (hd : Even d) :
   have := D.finiteDimensional d
   have := D.isPerfPair d d (two_mul (d : ℤ)).symm
   rw [LinearMap.BilinForm.det_eq_neg_one_pow_mul_pow_of_compl₁₂_self_eq_smul _
-    (D.compl₁₂_pairing_frob_frob _) (s := (q : E) ^ (d / 2)) (by
-      rw [← pow_add, ← two_mul, Nat.two_mul_div_two_of_even hd]), pow_mul]
+    (D.compl₁₂_pairing_frob_frob _) (s := (q : E) ^ (d / 2))
+    (pow_div_two_mul_pow_div_two q hd), pow_mul]
 
 /-- **The middle determinant in even weight, through the multiplicity of `q ^ (d / 2)`.** For
 even `d`, `det F_d = (-1) ^ (b_d - m₊) * q ^ ((d / 2) b_d)`, where `m₊` is the algebraic
@@ -298,8 +308,8 @@ theorem det_frob_self_eq_neg_one_pow_finrank_sub_mul_pow_of_even (hd : Even d) :
   have := D.finiteDimensional d
   have := D.isPerfPair d d (two_mul (d : ℤ)).symm
   rw [LinearMap.BilinForm.det_eq_neg_one_pow_finrank_sub_mul_pow_of_compl₁₂_self_eq_smul _
-    (D.compl₁₂_pairing_frob_frob _) (s := (q : E) ^ (d / 2)) (by
-      rw [← pow_add, ← two_mul, Nat.two_mul_div_two_of_even hd]), pow_mul]
+    (D.compl₁₂_pairing_frob_frob _) (s := (q : E) ^ (d / 2))
+    (pow_div_two_mul_pow_div_two q hd), pow_mul]
 
 /-- **The determinant relation** `Δ ^ 2 = q ^ (d χ)`: pairing the degrees `i` and `2d - i`, which
 have the same sign, each pair contributes `(det F_i * det F_(2d - i)) ^ (-1) ^ i`, that is,
