@@ -12,7 +12,6 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Numerics.Interval.Expression
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Convex.Topology
 
 /-!
 # Linear overestimation of the natural interval extension
@@ -125,7 +124,7 @@ theorem LipschitzOnEnclosures.mono {e : IntervalExpr ι} {X Y : ι → NonemptyI
 
 /-- A binary operation that is `C¹` on the product of the natural extensions of two admissible
 expressions is Lipschitz there, since these extensions are compact intervals. -/
-private theorem exists_lipschitzOnWith_image2 {g : ℝ → ℝ → ℝ} {a b : IntervalExpr ι}
+private theorem exists_lipschitzOnWith_prod_enclosure {g : ℝ → ℝ → ℝ} {a b : IntervalExpr ι}
     {X : ι → NonemptyInterval ℝ} (ha : a.Admissible X) (hb : b.Admissible X)
     (hg : ContDiffOn ℝ 1 (fun p : ℝ × ℝ ↦ g p.1 p.2) (a.enclosure X ×ˢ b.enclosure X)) :
     ∃ K, LipschitzOnWith K (fun p : ℝ × ℝ ↦ g p.1 p.2) (a.enclosure X ×ˢ b.enclosure X) :=
@@ -202,11 +201,11 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
       (ha h.1 hL.1) (hb h.2 hL.2)
   | mul a b ha hb =>
     simp only [admissible_mul_iff, lipschitzOnEnclosures_mul_iff, enclosure_mul] at h hL ⊢
-    exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2
+    exact exists_image2_width_le (exists_lipschitzOnWith_prod_enclosure h.1 h.2
       (contDiff_fst.mul contDiff_snd).contDiffOn) (ha h.1 hL.1) (hb h.2 hL.2)
   | div a b ha hb =>
     simp only [admissible_div_iff, lipschitzOnEnclosures_div_iff, enclosure_div] at h hL ⊢
-    exact exists_image2_width_le (exists_lipschitzOnWith_image2 h.1 h.2.1
+    exact exists_image2_width_le (exists_lipschitzOnWith_prod_enclosure h.1 h.2.1
       (contDiff_fst.contDiffOn.div contDiff_snd.contDiffOn fun p hp hz ↦
         h.2.2 (hz ▸ (Set.mem_prod.mp hp).2)))
       (ha h.1 hL.1) (hb h.2.1 hL.2)
