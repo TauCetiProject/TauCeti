@@ -283,9 +283,8 @@ weight `w'` outside `T` gives a representation pure of weight `w + w'` outside `
 theorem IsPureOutside.charTwist {χ : G →* Eˣ} {w' : ℤ} (h : ρ.IsPureOutside I F q T w)
     (hχ : (ofLinearCharacter χ).IsPureOutside I F q T w') :
     (charTwist χ ρ).IsPureOutside I F q T (w + w') :=
-  (h.tprod hχ).of_surjective (tprodOfLinearCharacterEquivCharTwist χ ρ).toIntertwiningMap <| by
-    rw [Equiv.coe_toIntertwiningMap]
-    exact EquivLike.surjective _
+  (h.tprod hχ).of_surjective (tprodOfLinearCharacterEquivCharTwist χ ρ).toIntertwiningMap
+    (tprodOfLinearCharacterEquivCharTwist χ ρ).surjective
 
 /-- If the line of `χ` is pure of weight `w'` outside `T`, then the twist of `ρ` by `χ` is pure of
 weight `w + w'` outside `T` exactly when `ρ` is pure of weight `w` outside `T`. -/
@@ -446,20 +445,22 @@ theorem IsIotaPureOutside.tprod {r' : ℝ} (hσ : σ.IsIotaPureOutside ι I F q 
 acts through the determinant character, is `ι`-pure of weight `dim V * r` outside `T`. -/
 theorem IsIotaPureOutside.ofLinearCharacter_detChar (h : ρ.IsIotaPureOutside ι I F q T r) :
     (ofLinearCharacter ρ.detChar).IsIotaPureOutside ι I F q T (finrank E V * r) := by
-  let _ := ι.toAlgebra
   refine (isIotaPureOutside_ofLinearCharacter_iff _).mpr
     ⟨(isUnramifiedOutside_ofLinearCharacter_iff _).mp
       h.isUnramifiedOutside.ofLinearCharacter_detChar, fun v hv ↦ ?_⟩
-  have hnorm : ((ρ (F v)).charpoly.aroots ℂ).map (‖·‖) =
-      Multiset.replicate (finrank E V) ((q v : ℝ) ^ (r / 2)) := by
-    refine Multiset.eq_replicate.mpr ⟨by rw [Multiset.card_map, LinearMap.card_aroots_charpoly],
-      Multiset.forall_mem_map_iff.mpr fun z hz ↦ h.norm_eq v hv z ?_⟩
-    rwa [aroots_def, RingHom.algebraMap_toAlgebra] at hz
-  rw [coe_detChar_apply, ← RingHom.algebraMap_toAlgebra ι,
-    LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _), Multiset.norm_prod,
-    hnorm, Multiset.prod_replicate, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]
-  congr 1
-  ring
+  -- The determinant of Frobenius is the product of its `dim V` eigenvalues in `ℂ`, each of
+  -- norm `q v ^ (r / 2)`.
+  have hdet : ι (LinearMap.det (ρ (F v))) = ((ρ (F v)).charpoly.map ι).roots.prod :=
+    letI := ι.toAlgebra
+    LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _)
+  have hnorm : ((ρ (F v)).charpoly.map ι).roots.map (‖·‖) =
+      Multiset.replicate (finrank E V) ((q v : ℝ) ^ (r / 2)) :=
+    letI := ι.toAlgebra
+    Multiset.eq_replicate.mpr ⟨(Multiset.card_map _ _).trans (LinearMap.card_aroots_charpoly _ ℂ),
+      Multiset.forall_mem_map_iff.mpr (h.norm_eq v hv)⟩
+  simp only [coe_detChar_apply, hdet, Multiset.norm_prod, hnorm, Multiset.prod_replicate]
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]
+  ring_nf
 
 /-- Twisting a representation `ι`-pure of weight `r` outside `T` by a character whose line is
 `ι`-pure of weight `r'` outside `T` gives a representation `ι`-pure of weight `r + r'` outside
@@ -467,9 +468,8 @@ theorem IsIotaPureOutside.ofLinearCharacter_detChar (h : ρ.IsIotaPureOutside ι
 theorem IsIotaPureOutside.charTwist {χ : G →* Eˣ} {r' : ℝ} (h : ρ.IsIotaPureOutside ι I F q T r)
     (hχ : (ofLinearCharacter χ).IsIotaPureOutside ι I F q T r') :
     (charTwist χ ρ).IsIotaPureOutside ι I F q T (r + r') :=
-  (h.tprod hχ).of_surjective (tprodOfLinearCharacterEquivCharTwist χ ρ).toIntertwiningMap <| by
-    rw [Equiv.coe_toIntertwiningMap]
-    exact EquivLike.surjective _
+  (h.tprod hχ).of_surjective (tprodOfLinearCharacterEquivCharTwist χ ρ).toIntertwiningMap
+    (tprodOfLinearCharacterEquivCharTwist χ ρ).surjective
 
 /-- If the line of `χ` is `ι`-pure of weight `r'` outside `T`, then the twist of `ρ` by `χ` is
 `ι`-pure of weight `r + r'` outside `T` exactly when `ρ` is `ι`-pure of weight `r` outside `T`. -/
@@ -545,9 +545,7 @@ theorem HasIntegralCharpolyOutside.charTwist {R W : Type*} [CommRing R] [AddComm
     (charTwist χ σ).HasIntegralCharpolyOutside I F T := by
   let e := tprodOfLinearCharacterEquivCharTwist χ σ
   have h' := h.tprod hχ
-  exact ⟨h'.isUnramifiedOutside.of_surjective e.toIntertwiningMap <| by
-      rw [Equiv.coe_toIntertwiningMap]
-      exact EquivLike.surjective _,
+  exact ⟨h'.isUnramifiedOutside.of_surjective e.toIntertwiningMap e.surjective,
     fun v hv ↦ e.charpoly_apply_eq (F v) ▸ h'.charpoly_mem_lifts v hv⟩
 
 /-- **Nonpositive Tate twists.** Twisting a representation with integral characteristic
