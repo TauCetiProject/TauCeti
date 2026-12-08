@@ -91,6 +91,9 @@ roots of `F(X, 1)` multiplied by `a`.
 * `MvPolynomial.IsHomogeneous.exists_linear_factors`: a binary form of degree `d` with no
   squared linear factor, whose dehomogenization splits, is `a ∏_{ℓ ∈ T} (ℓ.1 X₀ + ℓ.2 X₁)` for `d`
   pairwise non-proportional linear forms.
+* `MvPolynomial.IsHomogeneous.exists_eq_C_mul_multiset_prod`: with repeated factors allowed, a
+  binary form of degree `d` whose dehomogenization splits is a scalar times a product of `d`
+  linear forms.
 * `MvPolynomial.IsHomogeneous.mem_span_X_one_pow_of_aeval_eq_smul`: over a domain, a binary form
   of degree `d` that is semi-invariant under the universal substitution `x ↦ x - t y` is a
   multiple of `X₁ ^ d`.
@@ -477,6 +480,28 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
     simp only [map_one, one_mul, map_zero, zero_mul, zero_add, map_neg, neg_mul,
       ← sub_eq_add_neg]
     ring
+
+/-- **Splitting of binary forms**, with multiplicity. Let `F` be a binary form of degree `d` over a
+domain whose dehomogenization `F(X, 1)` has as many roots as its degree (for instance, over an
+algebraically closed field). Then `F = a ∏_{ℓ ∈ s} (ℓ.1 X₀ + ℓ.2 X₁)` for a multiset `s` of `d`
+linear forms. No hypothesis `F ≠ 0` is needed: the zero form is `0` times such a product. -/
+theorem IsHomogeneous.exists_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [IsDomain R]
+    {F : MvPolynomial (Fin 2) R} {d : ℕ} (hF : F.IsHomogeneous d)
+    (hroots : Multiset.card (MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).roots =
+      (MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).natDegree) :
+    ∃ a : R, ∃ s : Multiset (R × R), Multiset.card s = d ∧
+      F = C a * (s.map fun ℓ ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod := by
+  set g : Polynomial R := MvPolynomial.aeval ![Polynomial.X, 1] F
+  have hgd : g.natDegree ≤ d := hF.natDegree_aeval_X_one_le
+  -- The linear forms `X₀ - α X₁` for the roots `α` of `g`, and `d - deg g` copies of `X₁`.
+  refine ⟨g.leadingCoeff, g.roots.map (fun α ↦ ((1 : R), -α)) +
+    Multiset.replicate (d - g.natDegree) (0, 1), by simp [hroots, Nat.add_sub_cancel' hgd], ?_⟩
+  rw [← Polynomial.homogenize_eq_of_isHomogeneous hF rfl,
+    g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots]
+  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_map, Multiset.map_replicate,
+    Multiset.prod_replicate, Function.comp_def, map_one, one_mul, map_zero, zero_mul, zero_add,
+    map_neg, neg_mul, ← sub_eq_add_neg]
+  ring
 
 
 open scoped Polynomial in
