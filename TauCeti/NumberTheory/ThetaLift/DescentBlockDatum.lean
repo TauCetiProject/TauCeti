@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Block data for theta descent
@@ -134,12 +135,7 @@ theorem descentBlockDatum_eq_sum {R : Type*} [CommSemiring R] [DecidableEq T]
   · rw [descentBlockDatum_apply, ite_eq_left hX,
       Finset.prod_congr rfl fun w _ ↦ hchar w (Y w).toRows₁, Fintype.prod_sum]
     refine Finset.sum_congr rfl fun A _ ↦ ?_
-    -- The top block of a product with a square matrix on the right is the product of the blocks.
-    have htop (w : T) : (Y w * (↑(A w)⁻¹ : Matrix ι ι (L w))).toRows₁ =
-        (Y w).toRows₁ * (↑(A w)⁻¹ : Matrix ι ι (L w)) := by
-      conv_lhs => rw [← fromRows_toRows (Y w)]
-      rw [fromRows_mul, toRows₁_fromRows]
-    simp only [normalizedDescentBlockDatum_apply, and_iff_right hX, htop]
+    simp only [normalizedDescentBlockDatum_apply, and_iff_right hX, Matrix.toRows₁_mul]
     rw [Fintype.prod_ite_zero, mul_ite, mul_one, mul_zero]
   · simp [descentBlockDatum_apply, normalizedDescentBlockDatum_apply, hX]
 
