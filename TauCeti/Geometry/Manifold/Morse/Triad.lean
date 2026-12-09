@@ -49,6 +49,8 @@ positive, respectively negative, on a common vector, and so is every convex comb
 
 * `TauCeti.IsTriadFunction`: triad functions for the triad `(M; V₀, V₁)`.
 * `TauCeti.IsExcellent`: Morse on the interior, with pairwise distinct critical values.
+* `TauCeti.isTriadFunction_iff`, `TauCeti.isExcellent_iff`: both predicates unfolded as
+  conjunctions.
 * `TauCeti.IsTriadFunction.isCompact_criticalPoints`,
   `TauCeti.IsTriadFunction.criticalPoints_subset_interior`: the critical set lies in the interior
   and, on a compact manifold, is compact.
@@ -95,6 +97,15 @@ structure IsTriadFunction (I : ModelWithCorners ℝ E H) (V₀ V₁ : Set M) (f 
   /-- A triad function has no critical point on the boundary. -/
   disjoint_criticalPoints_boundary : Disjoint (criticalPoints I f) (I.boundary M)
 
+/-- `IsTriadFunction` unfolded: smooth, with range in `[0, 1]`, vanishing exactly on `V₀`, equal
+to `1` exactly on `V₁`, and with no critical point on the boundary. -/
+theorem isTriadFunction_iff : IsTriadFunction I V₀ V₁ f ↔
+    ContMDiff I 𝓘(ℝ) ∞ f ∧ range f ⊆ Icc 0 1 ∧ f ⁻¹' {0} = V₀ ∧ f ⁻¹' {1} = V₁ ∧
+      criticalPoints I f ∩ I.boundary M = ∅ := by
+  rw [range_subset_iff, ← disjoint_iff_inter_eq_empty]
+  exact ⟨fun ⟨h₁, h₂, h₃, h₄, h₅⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅⟩,
+    fun ⟨h₁, h₂, h₃, h₄, h₅⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅⟩⟩
+
 namespace IsTriadFunction
 
 variable (hf : IsTriadFunction I V₀ V₁ f)
@@ -105,6 +116,9 @@ theorem nonneg (x : M) : 0 ≤ f x := (hf.mem_Icc x).1
 
 /-- A triad function is at most `1`. -/
 theorem le_one (x : M) : f x ≤ 1 := (hf.mem_Icc x).2
+
+/-- The range of a triad function lies in `[0, 1]`. -/
+theorem range_subset_Icc : range f ⊆ Icc 0 1 := range_subset_iff.2 hf.mem_Icc
 
 /-- A triad function vanishes exactly at the points of `V₀`. -/
 theorem apply_eq_zero_iff : f x = 0 ↔ x ∈ V₀ := by
@@ -157,30 +171,27 @@ end IsTriadFunction
 contained in `V₀ ∪ V₁`. -/
 theorem IsTriadFunction.smul_add_smul (hf : IsTriadFunction I V₀ V₁ f)
     (hg : IsTriadFunction I V₀ V₁ g) (hV : I.boundary M ⊆ V₀ ∪ V₁) {a b : ℝ} (ha : 0 ≤ a)
-    (hb : 0 ≤ b) (hab : a + b = 1) : IsTriadFunction I V₀ V₁ (a • f + b • g) where
-  contMDiff := ((contMDiff_const (I' := 𝓘(ℝ)) (c := a)).smul hf.contMDiff).add
-    ((contMDiff_const (I' := 𝓘(ℝ)) (c := b)).smul hg.contMDiff)
-  mem_Icc x := convex_Icc (0 : ℝ) 1 (hf.mem_Icc x) (hg.mem_Icc x) ha hb hab
-  preimage_zero := by
-    ext x
-    simp only [mem_preimage, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mem_singleton_iff]
-    -- Both terms are nonnegative, and `a` and `b` do not both vanish.
-    rw [add_eq_zero_iff_of_nonneg (mul_nonneg ha (hf.nonneg x)) (mul_nonneg hb (hg.nonneg x)),
-      mul_eq_zero, mul_eq_zero, hf.apply_eq_zero_iff, hg.apply_eq_zero_iff, ← and_or_right,
-      or_iff_right (by rintro ⟨rfl, rfl⟩; norm_num at hab)]
-  preimage_one := by
-    ext x
-    simp only [mem_preimage, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mem_singleton_iff]
+    (hb : 0 ≤ b) (hab : a + b = 1) : IsTriadFunction I V₀ V₁ (a • f + b • g) := by
+  -- Two nonnegative numbers vanishing under the same condition `P` have a combination vanishing
+  -- exactly under `P`: `a` and `b` are nonnegative and do not both vanish.
+  have key {u v : ℝ} {P : Prop} (hu : 0 ≤ u) (hv : 0 ≤ v) (hu' : u = 0 ↔ P) (hv' : v = 0 ↔ P) :
+      a * u + b * v = 0 ↔ P := by
+    rw [add_eq_zero_iff_of_nonneg (mul_nonneg ha hu) (mul_nonneg hb hv), mul_eq_zero, mul_eq_zero,
+      hu', hv']
+    grind
+  refine ⟨((contMDiff_const (I' := 𝓘(ℝ)) (c := a)).smul hf.contMDiff).add
+    ((contMDiff_const (I' := 𝓘(ℝ)) (c := b)).smul hg.contMDiff),
+    fun x ↦ convex_Icc (0 : ℝ) 1 (hf.mem_Icc x) (hg.mem_Icc x) ha hb hab, ?_, ?_, ?_⟩
+  · ext x
+    exact key (hf.nonneg x) (hg.nonneg x) hf.apply_eq_zero_iff hg.apply_eq_zero_iff
+  · ext x
     -- Pass to the distances `1 - f x` and `1 - g x` from the top value `1`.
-    have e : a * (1 - f x) + b * (1 - g x) = 1 - (a * f x + b * g x) := by
-      linear_combination hab
-    rw [eq_comm, ← sub_eq_zero, ← e, add_eq_zero_iff_of_nonneg
-        (mul_nonneg ha (sub_nonneg.2 (hf.le_one x))) (mul_nonneg hb (sub_nonneg.2 (hg.le_one x))),
-      mul_eq_zero, mul_eq_zero, (sub_eq_zero.trans eq_comm).trans hf.apply_eq_one_iff,
-      (sub_eq_zero.trans eq_comm).trans hg.apply_eq_one_iff, ← and_or_right,
-      or_iff_right (by rintro ⟨rfl, rfl⟩; norm_num at hab)]
-  disjoint_criticalPoints_boundary := by
-    refine Set.disjoint_right.2 fun x hx ↦ ?_
+    have e : a * f x + b * g x = 1 ↔ a * (1 - f x) + b * (1 - g x) = 0 :=
+      ⟨fun h ↦ by linear_combination hab - h, fun h ↦ by linear_combination hab - h⟩
+    exact e.trans (key (sub_nonneg.2 (hf.le_one x)) (sub_nonneg.2 (hg.le_one x))
+      (sub_eq_zero.trans (eq_comm.trans hf.apply_eq_one_iff))
+      (sub_eq_zero.trans (eq_comm.trans hg.apply_eq_one_iff)))
+  · refine Set.disjoint_right.2 fun x hx ↦ ?_
     have hab' : 0 < a + b := by linarith
     rcases hV hx with hx₀ | hx₁
     · exact notMem_criticalPoints_smul_add_smul_of_isLocalMin
@@ -231,6 +242,11 @@ structure IsExcellent (I : ModelWithCorners ℝ E H) (f : M → ℝ) : Prop wher
   /-- An excellent function takes pairwise distinct values at its critical points. -/
   injOn_criticalPoints : InjOn f (criticalPoints I f)
 
+/-- `IsExcellent` unfolded: Morse on the interior, and injective on the critical set. -/
+theorem isExcellent_iff :
+    IsExcellent I f ↔ IsMorseOn I f (I.interior M) ∧ InjOn f (criticalPoints I f) :=
+  ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+
 /-- A smooth function without critical points is excellent. -/
 theorem isExcellent_of_criticalPoints_eq_empty (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     (hcrit : criticalPoints I f = ∅) : IsExcellent I f where
@@ -262,17 +278,6 @@ section Interval
 
 variable {a b : ℝ} [Fact (a < b)]
 
-/-- The inclusion of an interval `[a, b]` into `ℝ` has no critical point, the two endpoints
-included. -/
-@[simp]
-theorem criticalPoints_subtypeVal_Icc :
-    criticalPoints (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) = ∅ := by
-  refine eq_empty_of_forall_notMem fun z hz ↦ ?_
-  have h := congrArg (· 1) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hz)
-  simp only [mfderiv_subtypeVal_Icc_one, zero_apply] at h
-  -- The tangent spaces of `ℝ` are `ℝ` itself, with its own unit.
-  exact one_ne_zero (α := ℝ) h
-
 /-- The affine function `x ↦ (x - a) / (b - a)` on an interval `[a, b]` has no critical point. -/
 private theorem criticalPoints_div_Icc :
     criticalPoints (𝓡∂ 1) (fun z : Icc a b ↦ ((z : ℝ) - a) / (b - a)) = ∅ := by
@@ -282,6 +287,8 @@ private theorem criticalPoints_div_Icc :
   refine eq_empty_of_forall_notMem fun z hz ↦ ?_
   have hval := (contMDiff_subtypeVal_Icc (x := a) (y := b) (n := 1) z).mdifferentiableAt
     one_ne_zero
+  -- `mem_criticalPoints_scalar_comp_iff` needs the function as a composition with `Subtype.val`,
+  -- which it is by definition.
   rw [show (fun z : Icc a b ↦ ((z : ℝ) - a) / (b - a)) =
       (fun t : ℝ ↦ (t - a) / (b - a)) ∘ Subtype.val from rfl,
     mem_criticalPoints_scalar_comp_iff hval (hφ' _), criticalPoints_subtypeVal_Icc] at hz

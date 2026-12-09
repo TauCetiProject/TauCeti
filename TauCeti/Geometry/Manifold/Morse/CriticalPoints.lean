@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -58,6 +59,7 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
+* `TauCeti.criticalPoints_subtypeVal_Icc`: the inclusion of an interval has no critical point.
 * `TauCeti.mfderiv_ne_zero_of_apply_eq`: on levels none of which is a critical value, no point is
   critical.
 * `TauCeti.criticalPoints_const`: every point is a critical point of a constant function.
@@ -176,6 +178,17 @@ theorem criticalPoints_pow {m : ℕ} (hm : 2 ≤ m) :
   ext y
   rw [mem_criticalPoints_iff_deriv_eq_zero, deriv_pow_field, mem_singleton_iff]
   simp [show m ≠ 0 by omega, show m - 1 ≠ 0 by omega]
+
+/-- The inclusion of an interval `[a, b]` into `ℝ` has no critical point, the two endpoints
+included. -/
+@[simp]
+theorem criticalPoints_subtypeVal_Icc {a b : ℝ} [Fact (a < b)] :
+    criticalPoints (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) = ∅ := by
+  refine eq_empty_of_forall_notMem fun z hz ↦ ?_
+  have h := congrArg (· 1) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hz)
+  simp only [mfderiv_subtypeVal_Icc_one, zero_apply] at h
+  -- The tangent spaces of `ℝ` are `ℝ` itself, with its own unit.
+  exact one_ne_zero (α := ℝ) h
 
 /-- The critical set is the zero locus of the manifold derivative `mfderiv I 𝓘(ℝ) f`. -/
 theorem criticalPoints_eq_setOf_mfderiv_eq_zero :
@@ -446,13 +459,8 @@ theorem exists_forall_isLocalMin_mvfderiv_pos (x : M) :
     exact hcrit (mem_criticalPoints_iff_mfderiv_eq_zero.2 (mfderiv_zero_of_not_mdifferentiableAt h))
   -- In the chart, the differential is the derivative within the model range.
   set L : E →L[ℝ] ℝ := fderivWithin ℝ (f ∘ (extChartAt I x).symm) (range I) y
-  have hL : mvfderiv I f x = L := by
-    rw [hf.mvfderiv]
-    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp, L, y]
-    -- The two sides differ only in reading the tangent space at `x` as `E`.
-    rfl
-  -- As in `hL`, the zero map on the tangent space at `x` is the zero map on `E`.
+  have hL : mvfderiv I f x = L := mvfderiv_eq_fderivWithin_range hf
+  -- The zero map on the tangent space at `x` is the zero map on `E`.
   have hL0 : L ≠ 0 := fun h ↦ hcrit (hL.trans h)
   -- The model range is convex, so a local minimum makes `L` nonnegative on its directions.
   have hnonneg : ∀ w ∈ range I, 0 ≤ L (w - y) := fun w hw ↦
