@@ -71,11 +71,12 @@ theorem rieszFunctional_X_pow_mul_one_sub_X_pow {R : Type*} [CommRing R] (m : �
       ∑ j ∈ range (n + 1), (-1 : R) ^ j * (n.choose j : R) * m (k + j) := by
   rw [sub_eq_neg_add, add_pow, mul_sum, map_sum]
   refine sum_congr rfl fun j _ => ?_
-  rw [show (X : R[X]) ^ k * ((-X) ^ j * 1 ^ (n - j) * (n.choose j : R[X])) =
-      C ((-1 : R) ^ j * n.choose j) * X ^ (k + j) by
+  have hj : (X : R[X]) ^ k * ((-X) ^ j * 1 ^ (n - j) * (n.choose j : R[X])) =
+      C ((-1 : R) ^ j * n.choose j) * X ^ (k + j) := by
     simp only [neg_pow (X : R[X]), one_pow, mul_one, pow_add, map_mul, map_pow, map_neg,
       map_one, map_natCast]
-    ring, C_mul_X_pow_eq_monomial, rieszFunctional_monomial]
+    ring
+  rw [hj, C_mul_X_pow_eq_monomial, rieszFunctional_monomial]
 
 /-- A sequence is completely monotone iff its Riesz functional is nonnegative on every
 `X ^ k (1 - X) ^ n`. -/
