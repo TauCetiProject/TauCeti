@@ -159,6 +159,16 @@ theorem preglueEnd_def (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V) (
       else u z := by
   rw [preglueEnd, preglueEndChart_def]
 
+/-- The pair of pants `0` pre-glued at an end to the cylinder `0` through the orbit `0` is `0`. -/
+@[simp]
+theorem preglueEnd_zero (q : Puncture) (R : ℝ) :
+    preglueEnd q (fun _ ↦ (0 : V)) (fun _ ↦ 0) (fun _ ↦ 0) R = fun _ ↦ 0 := by
+  funext z
+  rw [preglueEnd_def]
+  split_ifs
+  · simp [comp_def]
+  · rfl
+
 /-- The pre-glued pair of pants is the pre-glued map of the positive end chart. -/
 theorem preglueEnd_eq_preglueEndChart (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
     (R : ℝ) :
