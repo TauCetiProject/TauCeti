@@ -299,13 +299,13 @@ theorem ker_toExterior :
 theorem toExterior_eq_zero_of_span_singleton_eq_top {g : M} (hg : Submodule.span R {g} = ⊤) :
     toExterior R M = 0 :=
   ext fun a b ↦ by
-    have hmem (c : M) : c ∈ Submodule.span R {g} := by
-      rw [hg]
-      exact Submodule.mem_top
+    have hmem (c : M) : c ∈ Submodule.span R {g} := hg ▸ Submodule.mem_top
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 (hmem a)
     obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 (hmem b)
-    rw [LinearMap.zero_apply, LinearMap.map_smul₂, map_smul, map_smul, map_smul,
-      toExterior_mk_self, smul_zero, smul_zero]
+    -- Pull `r` and `s` out and kill the diagonal class. Plain `simp` would first unfold
+    -- `toExterior (mk g g)` with the simp lemma `toExterior_mk`, so `toExterior_mk_self` would
+    -- no longer apply.
+    simp only [map_smul, LinearMap.smul_apply, toExterior_mk_self, smul_zero, LinearMap.zero_apply]
 
 /-- The exterior projection vanishes when `M` is cyclic as an additive group: a generator of `M`
 as a group also generates it as an `R`-module. -/

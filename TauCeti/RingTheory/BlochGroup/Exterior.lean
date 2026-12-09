@@ -202,9 +202,10 @@ theorem diagClass_map (f : A →+* B) (ξ : exteriorBlochGroup A) :
       elementaryTwoQuotientMap (Units.map (f : A →* B)) (diagClass A ξ) := by
   rw [diagClass_eq_iff, coe_map, preBloch.boundary_map, ← diagModTwo_diagClass]
   obtain ⟨a, ha⟩ := elementaryTwoQuotientMk_surjective (diagClass A ξ)
-  rw [← ha, elementaryTwoQuotientMap_mk, diagModTwo_elementaryTwoQuotientMk,
-    diagModTwo_elementaryTwoQuotientMk, antisymSquare.map_mk, AddMonoidHom.coe_toIntLinearMap,
-    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+  -- Both sides compute on `a` by `elementaryTwoQuotientMap_mk`,
+  -- `diagModTwo_elementaryTwoQuotientMk` and `antisymSquare.map_mk`.
+  rw [← ha]
+  simp
 
 variable (A) in
 /-- **The Bloch group in the exterior Bloch group.** The sequence
