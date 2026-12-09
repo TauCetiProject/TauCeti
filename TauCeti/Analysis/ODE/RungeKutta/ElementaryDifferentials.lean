@@ -134,6 +134,8 @@ theorem differential_def (f : E → E) (t : ButcherTree) (y : E) :
     t.differential 𝕜 f y = t.out.differential 𝕜 f y :=
   (rfl)
 
+variable {𝕜}
+
 /-- The elementary differential of the rooted tree of `τ` is that of `τ`, at a point where the
 vector field is of class `C^n` with `minSmoothness 𝕜 (|τ| - 1) ≤ n`: of class `C^(|τ| - 1)` over
 `ℝ` or `ℂ`, and analytic over other fields. -/
@@ -157,10 +159,29 @@ theorem differential_mk_of_minSmoothness_le {n : ℕ∞ω} (τ : OrderedTree)
 /-- Over `ℝ` or `ℂ`, the elementary differential of the rooted tree of `τ` is that of `τ`, at a
 point where the vector field is of class `C^(|τ| - 1)`: it does not depend on the
 representative. -/
+@[simp]
 theorem differential_mk [IsRCLikeNormedField 𝕜] (τ : OrderedTree)
     (hf : ContDiffAt 𝕜 ((τ.order - 1 : ℕ) : ℕ∞ω) f y) :
     (mk τ).differential 𝕜 f y = τ.differential 𝕜 f y :=
-  differential_mk_of_minSmoothness_le 𝕜 τ hf minSmoothness_of_isRCLikeNormedField.le
+  differential_mk_of_minSmoothness_le τ hf minSmoothness_of_isRCLikeNormedField.le
+
+/-- The elementary differential of a root with an indexed family of children is the iterated
+derivative applied to their elementary differentials, at a point where the vector field is
+smooth enough for the whole tree. -/
+@[simp]
+theorem differential_node_ofFn (m : ℕ) (ch : Fin m → OrderedTree)
+    (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (∑ i, ((ch i).order : ℕ∞ω))) f y) :
+    (node (List.ofFn fun i ↦ mk (ch i) : Multiset ButcherTree)).differential 𝕜 f y =
+      iteratedFDeriv 𝕜 m f y fun i ↦ (mk (ch i)).differential 𝕜 f y := by
+  have hf' : ContDiffAt 𝕜
+      (minSmoothness 𝕜 (((OrderedTree.node m ch).order - 1 : ℕ) : ℕ∞ω)) f y := by
+    simpa only [OrderedTree.order_node, Nat.add_sub_cancel_left, Nat.cast_sum] using hf
+  have hc (i : Fin m) : (mk (ch i)).differential 𝕜 f y = (ch i).differential 𝕜 f y :=
+    differential_mk_of_minSmoothness_le (ch i) hf'
+      (minSmoothness_monotone (Nat.cast_le.2 (Nat.sub_le_sub_right
+        (order_child_lt_order_node m ch i).le 1)))
+  rw [← mk_node, differential_mk_of_minSmoothness_le _ hf' le_rfl, OrderedTree.differential_node]
+  simp only [hc]
 
 end ButcherTree
 
