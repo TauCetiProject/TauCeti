@@ -235,12 +235,7 @@ theorem IsMorse.finrank_singularHomology_sublevelPair_eq (hf : IsMorse I f) {a b
   have : _root_.Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
     ((hf.finite_criticalPoints_inter hcompact).subset (inter_subset_inter_right _
       (preimage_mono (singleton_subset_iff.2 ⟨hac.le, hcb.le⟩)))).to_subtype
-  have := Fintype.ofFinite {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n}
-  have := ModuleCat.finite_biproduct
-    fun _ : {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n} ↦ V
-  have := Module.Finite.equiv (e ≪≫ (biproduct.isoCoproduct _).symm).symm.toLinearEquiv
-  rw [ModuleCat.finrank_eq_sum_of_iso_sigma e, Finset.sum_const, Finset.card_univ, smul_eq_mul,
-    Nat.card_eq_fintype_card]
+  exact ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const e
 
 /-! ### The characteristic maps of the cells -/
 

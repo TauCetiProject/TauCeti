@@ -31,7 +31,8 @@ short exact sequence whose middle term is finitely generated
 (`CategoryTheory.ShortComplex.ShortExact.moduleCat_finrank_eq_add`), hence on binary biproducts
 (`ModuleCat.finrank_biprod_of_hasRankNullity`) and finite biproducts
 (`ModuleCat.finrank_biproduct`) of finitely generated modules, and so on every finitely generated
-module isomorphic to a finite coproduct (`ModuleCat.finrank_eq_sum_of_iso_sigma`). Unlike Mathlib's
+module isomorphic to a finite coproduct (`ModuleCat.finrank_eq_sum_of_iso_sigma`, and
+`ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const` for copies of one module). Unlike Mathlib's
 `ModuleCat.free_shortExact_rank_add` and `ModuleCat.free_shortExact_finrank_add`, no freeness is
 assumed, so this covers biproducts and sequences of finitely generated abelian groups with torsion.
 
@@ -169,5 +170,18 @@ theorem finrank_eq_sum_of_iso_sigma {ι : Type*} [Fintype ι] {X : ModuleCat.{v}
   have := Module.Finite.equiv e'.toLinearEquiv
   have := finite_of_finite_biproduct W
   rw [e'.toLinearEquiv.finrank_eq, finrank_biproduct]
+
+/-- Over a ring satisfying the strong rank condition and the rank-nullity property
+(`HasRankNullity`), such as a division ring or a commutative domain, a module isomorphic to a
+coproduct `∐ _ : ι, V` of finitely many copies of a finitely generated module `V` has finrank
+`Nat.card ι * finrank V`. -/
+theorem finrank_eq_natCard_mul_of_iso_sigma_const {ι : Type*} [Finite ι] {X V : ModuleCat.{v} R}
+    [Module.Finite R V] (e : X ≅ ∐ fun _ : ι ↦ V) :
+    Module.finrank R X = Nat.card ι * Module.finrank R V := by
+  have := Fintype.ofFinite ι
+  have := finite_biproduct fun _ : ι ↦ V
+  have := Module.Finite.equiv (e ≪≫ (biproduct.isoCoproduct _).symm).symm.toLinearEquiv
+  rw [finrank_eq_sum_of_iso_sigma e, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+    Nat.card_eq_fintype_card]
 
 end ModuleCat
