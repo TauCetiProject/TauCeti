@@ -27,8 +27,10 @@ subrings of index `p` of `R(f)` correspond to the zeros of `f` modulo `p` on `�
 number of subrings of index `p` is the number `ω_p(f)` of these zeros. When `f ≡ 0 (mod p)` every
 point is a zero, and `R(f)` has `p + 1` subrings of index `p`.
 
-The subring attached to a zero `(x : y)` is `ℤ + p R(f) + ℤ (x ω + y θ)` for any integers `x, y`
-reducing to it (`Cubic.CubicAlgebra.coe_subringIndexEquiv_eq_mk_iff`).
+The subring attached to a zero `(x : y)`, for any integers `x, y` reducing to it, is the preimage
+of `𝔽_p + 𝔽_p (x ω + y θ)` under reduction modulo `p`
+(`Cubic.CubicAlgebra.mem_subringIndexEquiv_symm_iff`). Since reduction maps `ℤ` onto `𝔽_p` with
+kernel `p R(f)`, this preimage is `ℤ + ℤ (x ω + y θ) + p R(f)`.
 
 ## Main definitions
 
@@ -39,6 +41,8 @@ reducing to it (`Cubic.CubicAlgebra.coe_subringIndexEquiv_eq_mk_iff`).
 
 * `Cubic.CubicAlgebra.coe_subringIndexEquiv_eq_mk_iff`: the zero attached to `S` is the reduction
   of `(x : y)` exactly when `x ω + y θ ∈ S`.
+* `Cubic.CubicAlgebra.mem_subringIndexEquiv_symm_iff`: the subring attached to the zero `(x : y)`
+  is the preimage of `𝔽_p + 𝔽_p (x ω + y θ)` under reduction modulo `p`.
 * `Cubic.CubicAlgebra.card_subring_index_eq_card_projectiveZeros`: the number of subrings of index
   `p` of `R(f)` is the number of projective zeros of `f` modulo `p`.
 
@@ -63,6 +67,8 @@ private theorem index_eq_iff_finrank_eq_two {Q : Cubic (ZMod p)}
     (T : Subalgebra (ZMod p) Q.CubicAlgebra) :
     T.toSubring.toAddSubgroup.index = p ↔ finrank (ZMod p) T = 2 := by
   have h := T.toSubring.toAddSubgroup.card_mul_index
+  -- The additive subgroup `T.toSubring.toAddSubgroup` has the same carrier as `T`, so the two
+  -- cardinalities agree by definition and `Module.natCard_eq_pow_finrank` applies to it.
   have hT : Nat.card T.toSubring.toAddSubgroup = p ^ finrank (ZMod p) T :=
     (Module.natCard_eq_pow_finrank (K := ZMod p) (V := T)).trans (by rw [Nat.card_zmod])
   rw [hT, Module.natCard_eq_pow_finrank (K := ZMod p), finrank_eq_three, Nat.card_zmod] at h
@@ -110,39 +116,74 @@ private theorem index_comap_mapRingHom
     (f := (mapRingHom (Int.castRingHom (ZMod p)) P).toAddMonoidHom)
     (mapRingHom_surjective _ ZMod.intCast_surjective)
 
+/-- The image of a subring of `R(f)` in the cubic algebra of `f` modulo `p`, as a subalgebra over
+`ZMod p`: it contains the image of every natural number, hence every element of `ZMod p`. -/
+private def mapSubalgebra (S : Subring P.CubicAlgebra) :
+    Subalgebra (ZMod p) (P.map (Int.castRingHom (ZMod p))).CubicAlgebra :=
+  { S.map (mapRingHom (Int.castRingHom (ZMod p)) P) with
+    algebraMap_mem' r := by
+      rw [← ZMod.natCast_zmod_val r, map_natCast]
+      exact natCast_mem (S.map (mapRingHom (Int.castRingHom (ZMod p)) P)) _ }
+
+/-- As a subring, `mapSubalgebra S` is the image of `S`. -/
+private theorem toSubring_mapSubalgebra (S : Subring P.CubicAlgebra) :
+    (mapSubalgebra (p := p) S).toSubring = S.map (mapRingHom (Int.castRingHom (ZMod p)) P) :=
+  rfl
+
 /-- Reduction modulo `p` matches the subrings of index `p` of `R(f)` with the two-dimensional
 subalgebras of the cubic algebra of `f` modulo `p`. -/
 private noncomputable def subringIndexEquivSubalgebra (P : Cubic ℤ) (p : ℕ) [Fact p.Prime] :
     {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p} ≃
       {T : Subalgebra (ZMod p) (P.map (Int.castRingHom (ZMod p))).CubicAlgebra //
         finrank (ZMod p) T = 2} where
-  -- The image of a subring is a subalgebra over `ZMod p`, since it contains every natural number.
-  toFun S := ⟨{ S.val.map (mapRingHom (Int.castRingHom (ZMod p)) P) with
-      algebraMap_mem' r := by
-        rw [← ZMod.natCast_zmod_val r, map_natCast]
-        exact natCast_mem (S.val.map (mapRingHom (Int.castRingHom (ZMod p)) P)) _ }, by
-    rw [← index_eq_iff_finrank_eq_two]
-    exact (index_comap_mapRingHom _).symm.trans
-      ((congr_arg (fun S ↦ S.toAddSubgroup.index) (comap_map_mapRingHom S.property)).trans
-        S.property)⟩
+  toFun S := ⟨mapSubalgebra S.val, by
+    rw [← index_eq_iff_finrank_eq_two, toSubring_mapSubalgebra, ← index_comap_mapRingHom,
+      comap_map_mapRingHom S.property, S.property]⟩
   invFun T := ⟨T.val.toSubring.comap (mapRingHom (Int.castRingHom (ZMod p)) P), by
     rw [index_comap_mapRingHom]
     exact (index_eq_iff_finrank_eq_two _).2 T.property⟩
-  left_inv S := Subtype.ext (comap_map_mapRingHom S.property)
-  right_inv T := Subtype.ext <| Subalgebra.toSubring_injective <|
-    Subring.map_comap_eq_self_of_surjective (mapRingHom_surjective _ ZMod.intCast_surjective) _
+  left_inv S := Subtype.ext <| by
+    dsimp only
+    rw [toSubring_mapSubalgebra, comap_map_mapRingHom S.property]
+  right_inv T := Subtype.ext <| Subalgebra.toSubring_injective <| by
+    dsimp only
+    rw [toSubring_mapSubalgebra]
+    exact Subring.map_comap_eq_self_of_surjective
+      (mapRingHom_surjective _ ZMod.intCast_surjective) _
+
+private theorem coe_subringIndexEquivSubalgebra
+    (S : {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p}) :
+    (subringIndexEquivSubalgebra P p S).val = mapSubalgebra S.val :=
+  rfl
+
+private theorem coe_subringIndexEquivSubalgebra_symm
+    (T : {T : Subalgebra (ZMod p) (P.map (Int.castRingHom (ZMod p))).CubicAlgebra //
+      finrank (ZMod p) T = 2}) :
+    ((subringIndexEquivSubalgebra P p).symm T).val =
+      T.val.toSubring.comap (mapRingHom (Int.castRingHom (ZMod p)) P) :=
+  rfl
 
 private theorem mapRingHom_mem_subringIndexEquivSubalgebra_iff
     (S : {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p}) (z : P.CubicAlgebra) :
     mapRingHom (Int.castRingHom (ZMod p)) P z ∈ (subringIndexEquivSubalgebra P p S).val ↔
       z ∈ S.val := by
-  conv_rhs => rw [← comap_map_mapRingHom S.property]
-  exact Iff.rfl
+  rw [coe_subringIndexEquivSubalgebra, ← Subalgebra.mem_toSubring, toSubring_mapSubalgebra,
+    ← Subring.mem_comap, comap_map_mapRingHom S.property]
+
+/-- The vector of the normal basis attached to the reduction of `(x, y)` is the reduction of
+`-(x ω + y θ)`. -/
+private theorem smul_negBasis_add_smul_negBasis (x y : ℤ) :
+    ![(x : ZMod p), (y : ZMod p)] 0 • negBasis _ 1 +
+        ![(x : ZMod p), (y : ZMod p)] 1 • negBasis _ 2 =
+      -mapRingHom (Int.castRingHom (ZMod p)) P (x • ω P + y • θ P) := by
+  ext <;> simp
 
 /-- **Subrings of index `p` of a cubic ring.** For an integral binary cubic form `f` and a prime
 `p`, the subrings of index `p` of the cubic ring `R(f)` correspond to the zeros of `f` modulo `p`
-on the projective line `ℙ¹(𝔽_p)`. The subring attached to the zero `(x : y)` is
-`ℤ + p R(f) + ℤ (x ω + y θ)` (`Cubic.CubicAlgebra.coe_subringIndexEquiv_eq_mk_iff`). -/
+on the projective line `ℙ¹(𝔽_p)`. A subring `S` goes to the reduction of `(x : y)` exactly when
+`x ω + y θ ∈ S` (`Cubic.CubicAlgebra.coe_subringIndexEquiv_eq_mk_iff`), and the subring attached
+to the zero `(x : y)` is the preimage of `𝔽_p + 𝔽_p (x ω + y θ)` under reduction modulo `p`
+(`Cubic.CubicAlgebra.mem_subringIndexEquiv_symm_iff`). -/
 noncomputable def subringIndexEquiv (P : Cubic ℤ) (p : ℕ) [Fact p.Prime] :
     {S : Subring P.CubicAlgebra // S.toAddSubgroup.index = p} ≃
       (P.map (Int.castRingHom (ZMod p))).projectiveZeros :=
@@ -160,11 +201,25 @@ theorem coe_subringIndexEquiv_eq_mk_iff
       x • ω P + y • θ P ∈ S.val := by
   rw [subringIndexEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
     Module.Basis.coe_finrankTwoSubalgebraEquiv_eq_mk_iff]
-  have h : ![(x : ZMod p), (y : ZMod p)] 0 • negBasis _ 1 +
-      ![(x : ZMod p), (y : ZMod p)] 1 • negBasis _ 2 =
-        mapRingHom (Int.castRingHom (ZMod p)) P (-(x • ω P + y • θ P)) := by
-    ext <;> simp
-  rw [h, mapRingHom_mem_subringIndexEquivSubalgebra_iff, neg_mem_iff]
+  rw [smul_negBasis_add_smul_negBasis, ← map_neg, mapRingHom_mem_subringIndexEquivSubalgebra_iff,
+    neg_mem_iff]
+
+/-- The subring of index `p` of `R(f)` attached to the zero `(x : y)` of `f` modulo `p`, for
+integers `x, y` reducing to it, consists of the `z` whose reduction modulo `p` lies in
+`𝔽_p + 𝔽_p (x ω + y θ)`. -/
+theorem mem_subringIndexEquiv_symm_iff (t : (P.map (Int.castRingHom (ZMod p))).projectiveZeros)
+    (x y : ℤ) (hxy : ![(x : ZMod p), (y : ZMod p)] ≠ 0)
+    (ht : t.val = Projectivization.mk (ZMod p) ![(x : ZMod p), (y : ZMod p)] hxy)
+    (z : P.CubicAlgebra) :
+    z ∈ ((subringIndexEquiv P p).symm t).val ↔
+      mapRingHom (Int.castRingHom (ZMod p)) P z ∈ Submodule.span (ZMod p)
+        {1, mapRingHom (Int.castRingHom (ZMod p)) P (x • ω P + y • θ P)} := by
+  rw [subringIndexEquiv, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
+    coe_subringIndexEquivSubalgebra_symm, Subring.mem_comap, Subalgebra.mem_toSubring,
+    ← Subalgebra.mem_toSubmodule, Module.Basis.toSubmodule_finrankTwoSubalgebraEquiv_symm _ _ _
+      hxy (by rw [Equiv.subtypeEquivRight_symm_apply_coe, ht]),
+    smul_negBasis_add_smul_negBasis, Submodule.span_insert, Submodule.span_insert,
+    ← Set.neg_singleton, Submodule.span_neg]
 
 /-- **The number of subrings of index `p` of a cubic ring.** For an integral binary cubic form `f`
 and a prime `p`, the number of subrings of index `p` of the cubic ring `R(f)` is the number
@@ -175,35 +230,6 @@ theorem card_subring_index_eq_card_projectiveZeros (P : Cubic ℤ) (p : ℕ) [Fa
   Nat.card_congr (subringIndexEquiv P p)
 
 section Examples
-
-/-- The split form `x²y - xy²` vanishes exactly at `(1 : 0)`, `(0 : 1)` and `(1 : 1)`. -/
-private theorem projectiveZeros_splitForm {K : Type*} [Field K] :
-    (splitForm K).projectiveZeros =
-      {.mk K ![1, 0] (by simp), .mk K ![0, 1] (by simp), .mk K ![1, 1] (by simp)} := by
-  ext x
-  induction x using Projectivization.ind with | h v _ => ?_
-  obtain ⟨s, t, rfl⟩ : ∃ s t : K, v = ![s, t] := ⟨v 0, v 1, by ext i; fin_cases i <;> rfl⟩
-  simp only [mk_mem_projectiveZeros_iff, homogenize_toPoly, Set.mem_insert_iff,
-    Set.mem_singleton_iff, Projectivization.mk_eq_mk_iff']
-  simp only [map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, map_pow,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.smul_cons, smul_eq_mul, mul_one, mul_zero,
-    Matrix.smul_empty, Matrix.vecCons_inj, and_true]
-  constructor
-  · intro h
-    have h' : s * t * (s - t) = 0 := by linear_combination h
-    rcases mul_eq_zero.1 h' with h' | h'
-    · rcases mul_eq_zero.1 h' with rfl | rfl
-      · exact .inr (.inl ⟨t, rfl, rfl⟩)
-      · exact .inl ⟨s, rfl, rfl⟩
-    · exact .inr (.inr ⟨s, rfl, sub_eq_zero.1 h'⟩)
-  · rintro (⟨a, rfl, rfl⟩ | ⟨a, rfl, rfl⟩ | ⟨a, rfl, rfl⟩) <;> ring
-
-/-- `x²y - xy²` has three projective zeros over every field. -/
-private theorem card_projectiveZeros_splitForm {K : Type*} [Field K] :
-    Nat.card (splitForm K).projectiveZeros = 3 := by
-  rw [projectiveZeros_splitForm, Nat.card_coe_set_eq, Set.ncard_eq_three]
-  refine ⟨_, _, _, ?_, ?_, ?_, rfl⟩ <;>
-    simp [Projectivization.mk_eq_mk_iff', Matrix.smul_cons]
 
 /-- The cubic ring of `x²y - xy²` is `ℤ³` (`Cubic.CubicAlgebra.splitAlgEquiv`), and the form has
 the three projective zeros `(1 : 0)`, `(0 : 1)`, `(1 : 1)` modulo every prime `p`; so `ℤ³` has
