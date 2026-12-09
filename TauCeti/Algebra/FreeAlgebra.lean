@@ -18,7 +18,8 @@ multiplication step only has to handle a generator on the left. This is the form
 statements about an operator defined by its action on a generator times an arbitrary element, such
 as a bilinear form `B` determined by `B (ι x * y) z = B y (D z)` for some operator `D`.
 
-This file also records that the constant term `FreeAlgebra.algebraMapInv` vanishes on generators.
+This file also records that the constant term `FreeAlgebra.algebraMapInv` vanishes on generators
+and is unchanged by relabelling the generators.
 -/
 
 public section
@@ -48,5 +49,11 @@ theorem induction_ι_mul {motive : FreeAlgebra R X → Prop} (one : motive 1)
 @[simp]
 theorem algebraMapInv_ι (x : X) : algebraMapInv (ι R x) = 0 :=
   lift_ι_apply _ _
+
+/-- Relabelling the generators along a map `f : X → Y` does not change the constant term. -/
+@[simp]
+theorem algebraMapInv_lift_ι_comp {Y : Type*} (f : X → Y) (x : FreeAlgebra R X) :
+    algebraMapInv (lift R (ι R ∘ f) x) = algebraMapInv x :=
+  DFunLike.congr_fun (show algebraMapInv.comp (lift R (ι R ∘ f)) = algebraMapInv by ext; simp) x
 
 end FreeAlgebra
