@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
-public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA
+public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 import TauCeti.Algebra.Group.Action.Pow
 
@@ -22,11 +22,11 @@ graded type `DA` bimodule `P` are graded: the `A∞` module `M ⊠ P` of a grade
 `P` with a graded type `DA` bimodule `Q = ^A Q_C` (`TauCeti.TypeDAStructure.boxTypeDA`). Together
 with the gradings of `M ⊠ N` and `P ⊠ N` for type `D` structures `N`
 (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic`,
-`TauCeti.LowDimTopology.Bordered.Grading.TypeDA`), these grade the pairings of bordered
+`TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic`), these grade the pairings of bordered
 invariants along any chain of type `DA` bimodules.
 
 The conventions are those of `TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic` for `M` and of
-`TauCeti.LowDimTopology.Bordered.Grading.TypeDA` for `P` and `Q`: the module `M` is graded by
+`TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic` for `P` and `Q`: the module `M` is graded by
 `Mg : S → Submodule R M` over a left `G_B`-set `S`, on which the right action is written through
 inverses, `s · h = h⁻¹ • s`; the generators of `P` are graded by `gr : Y → U` into a set with a left
 `G_B` action and a right `G_A` action written as a left action of `G_Aᵐᵒᵖ`, `u · g = op g • u`;
@@ -55,7 +55,12 @@ and the differentials of `M` and `P` have the same degree `l_B` (`λ⁻¹` in th
   `π u (l_A • w) = l_B • π u w`, where the action of `l_B` on `V` commutes with that of `G_C`.
   Then `P ⊠ Q` is graded by `(y, z) ↦ π (gr y) (grQ z)` with differentials of degree `l_B`
   (`TauCeti.TypeDAStructure.IsGraded.boxTypeDA`): along a cut into `k` blocks, the blocks of `Q`
-  contribute `l_A^{k-n}` and the operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}`. For the
+  contribute `l_A^{k-n}` and the operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}`. In
+  particular `P ⊠ Q` is graded by the balanced product `U ×_{G_A} W` (`TauCeti.BisetProduct`),
+  a set with a left `G_B` action and a right `G_C` action
+  (`TauCeti.TypeDAStructure.IsGraded.boxTypeDA_bisetProduct`), and for three bimodules the
+  gradings of `(P ⊠ Q) ⊠ Q'` and `P ⊠ (Q ⊠ Q')` correspond under the associator of the balanced
+  products (`TauCeti.BisetProduct.assoc_mk_mk`). For the
   identity bimodule, `[I] ⊠ Q` is graded as `Q`
   (`TauCeti.TypeDAStructure.isGraded_boxTypeDA_identity`).
 
@@ -70,6 +75,8 @@ product.
   `A∞` module with a graded type `DA` bimodule is a graded `A∞` module.
 * `TauCeti.TypeDAStructure.IsGraded.boxTypeDA`: the box tensor product `P ⊠ Q` of graded type `DA`
   bimodules is a graded type `DA` bimodule.
+* `TauCeti.TypeDAStructure.IsGraded.boxTypeDA_bisetProduct`: it is graded by the balanced product
+  of the grading sets.
 * `TauCeti.TypeDAStructure.isGraded_typeABoxModule_identity` and
   `TauCeti.TypeDAStructure.isGraded_boxTypeDA_identity`: the gradings of `M ⊠ [I]` and `[I] ⊠ Q`.
 
@@ -196,7 +203,7 @@ theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
     rwa [hlen] at this
   -- The operation `m_{k+1}` contributes `l_B^{1-k}`, which `π` turns into `l_A^{k-1}`.
   have hop : π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) = (lA : GA) ^ ((k : ℤ) - 1) • v := by
-    rw [hπB, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg, hs]
+    rw [apply_zpow_smul_left hπB hπl, hs]
   rw [hpath, hop, smul_smul, mul_assoc, ← zpow_add, sub_add_sub_cancel, smul_smul]
 
 end Along
@@ -218,7 +225,8 @@ with differentials of degree `l_A`. Let `π : U → W → V` into a set with a l
 right `G_C` action be balanced, `π (u · g) w = π u (g • w)`, equivariant for both actions, and
 identify `l_A` with `l_B`, `π u (l_A • w) = l_B • π u w`, where the action of `l_B` on `V` commutes
 with the right action of `G_C`; for instance the quotient map to the balanced product
-`U ×_{G_A} W` when the actions on `U` and on `W` commute and `u · l_A = l_B • u`. Then `P ⊠ Q` is
+`U ×_{G_A} W` when the actions on `U` and on `W` commute and `u · l_A = l_B • u`
+(`TauCeti.TypeDAStructure.IsGraded.boxTypeDA_bisetProduct`). Then `P ⊠ Q` is
 graded by `(y, z) ↦ π (gr y) (grQ z)` with differentials of degree `l_B`. -/
 theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
     (hQ : Q.IsGraded Cg Ag grQ lA) (hdB : IsUngradedDGAlgebra dB)
@@ -273,6 +281,22 @@ theorem IsGraded.boxTypeDA (hP : P.IsGraded Ag Bg gr lB)
     rwa [hlen] at this
   -- The operation `δ¹_{k+1}` of `P` contributes `l_B^{1-k}`.
   rw [← hπB, hβ, hπB, hπA, hpath, smul_smul, ← zpow_add, sub_add_sub_cancel]
+
+/-- **The box tensor product `P ⊠ Q` is graded by the balanced product of the grading sets.** Let
+`P = ^B P_A` be graded by `gr : Y → U` with differentials of degree `l_B`, and `Q = ^A Q_C` by
+`grQ : Z → W` with differentials of degree `l_A`, where the left and right actions on `U` commute,
+as do those on `W`, and `u · l_A = l_B • u`. Then `P ⊠ Q` is graded by `(y, z) ↦ ⟦gr y, grQ z⟧`
+in the balanced product `U ×_{G_A} W`, with its left `G_B` action and right `G_C` action, and
+differentials of degree `l_B`. -/
+theorem IsGraded.boxTypeDA_bisetProduct [SMulCommClass GB GAᵐᵒᵖ U] [SMulCommClass GA GCᵐᵒᵖ W]
+    (hP : P.IsGraded Ag Bg gr lB) (hQ : Q.IsGraded Cg Ag grQ lA) (hdB : IsUngradedDGAlgebra dB)
+    (hPK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hl : ∀ u : U, op lA • u = lB • u) :
+    (P.boxTypeDA Q hdB hPK).IsGraded Cg Bg (fun p ↦ BisetProduct.mk GA (gr p.1) (grQ p.2)) lB :=
+  hP.boxTypeDA hQ hdB hPK BisetProduct.mk_op_smul
+    (fun h u w ↦ (BisetProduct.smul_mk h u w).symm)
+    (fun c u w ↦ (BisetProduct.op_smul_mk (op c) u w).symm)
+    (fun u ↦ BisetProduct.mk_smul_of_op_smul_eq (hl u))
+    fun c v ↦ smul_comm lB (op c) v
 
 end BoxTypeDA
 

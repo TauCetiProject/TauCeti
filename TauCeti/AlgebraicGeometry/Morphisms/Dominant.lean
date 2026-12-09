@@ -50,6 +50,9 @@ the generic point, and a dominant one by its pullback of rational functions.
   under a dominant morphism from a preirreducible scheme is dense.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_isDominant`: a dominant morphism of
   irreducible schemes sends the generic point to the generic point.
+* `AlgebraicGeometry.Scheme.Hom.genericPoint_mem_preimage_iff`: for a dominant morphism of
+  irreducible schemes, the generic point lies over an open exactly when the generic point of the
+  target lies in it.
 * `AlgebraicGeometry.isDominant_iff_genericPoint_eq`: conversely, a morphism of irreducible
   schemes sending the generic point to the generic point is dominant.
 * `AlgebraicGeometry.eq_genericPoint_of_mem_range_fromSpecStalk`: the only point in the image of
@@ -188,6 +191,12 @@ theorem Scheme.Hom.genericPoint_eq_of_isDominant (f : X ⟶ Y) [IsDominant f] :
   have h := (genericPoint_spec X).image f.continuous
   rw [Set.image_univ, f.denseRange.closure_range] at h
   exact h.eq (genericPoint_spec Y)
+
+/-- Under a dominant morphism of irreducible schemes, the generic point of the source lies over an
+open of the target exactly when the generic point of the target lies in it. -/
+theorem Scheme.Hom.genericPoint_mem_preimage_iff (f : X ⟶ Y) [IsDominant f] {U : Y.Opens} :
+    genericPoint X ∈ f ⁻¹ᵁ U ↔ genericPoint Y ∈ U := by
+  simp [f.genericPoint_eq_of_isDominant]
 
 /-- A morphism of irreducible schemes is dominant exactly when it sends the generic point to the
 generic point. -/

@@ -65,6 +65,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero`: a measure on
   `ℝ` that charges the open positive half-line charges some `[1 / (k + 1), k + 1]`, and one that
   charges both open half-lines charges `[a, b]` and `[-b, -a]` for some `a > 0`.
+* `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
+  `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
+  `k` to `k + 1` adds the mass at `k`.
 -/
 
 public section
@@ -419,6 +422,22 @@ theorem exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero (ρ : Measure ℝ
   intro y hy
   have hy' : -y ∈ Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := hsub k₂ (le_max_right _ _) hy
   exact ⟨by linarith [hy'.2], by linarith [hy'.1]⟩
+
+/-- For a finite measure on `ℕ`, moving the cut of `A` from `k` to `k + 1` adds the mass of
+`A ∩ {k}`. -/
+theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A : Set ℕ) (k : ℕ) :
+    μ.real (A ∩ Iio (k + 1)) = μ.real (A ∩ Iio k) + μ.real (A ∩ {k}) := by
+  rw [← measureReal_union (Set.disjoint_left.2 fun n h₁ h₂ ↦ by
+    simp only [mem_inter_iff, mem_Iio, mem_singleton_iff] at h₁ h₂; omega) .of_discrete]
+  congr 1
+  ext n
+  simp only [mem_inter_iff, mem_Iio, mem_union, mem_singleton_iff]
+  grind
+
+/-- For a finite measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
+theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
+    μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
+  simpa using measureReal_inter_Iio_add_one μ univ k
 
 end Measure
 

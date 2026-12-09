@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.LocalCoefficient.Dual
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ReversedSign
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient
@@ -65,20 +64,18 @@ compact manifold. This is the chain-level comparison behind Poincaré duality wi
 the orientation system, which on a nonorientable manifold such as `ℝP²` differs from untwisted
 duality: there `H₂(ℝP²; ℤ) = 0` while `H⁰(ℝP²; ℤ) = ℤ`.
 
-**Local coefficients.** The same holds with coefficients in a local system `L` of modules over a
-commutative ring `S` on `M`, with `S` and the fibres in the universe of `M` and its model space.
-Let `L^∨` be the dual system and read the fibre of `L^∨ ⊗ o(TM)` at each critical point as the
-fibre of `L^∨` by evaluation at the orientation given by `ox` and `ox'`
-(`TauCeti.VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv`). Then the component
-from `q` to `p` of the Morse boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)` is
-`(-1) ^ ind_f p` times the dual map of the component from `p` to `q` of the Morse boundary of `f`
-with coefficients in `L`
-(`IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual`). Along each
-trajectory, transport in `L^∨` backwards is the dual map of transport in `L` forwards, and
-transport in `o(TM)` again cancels the factor `τ` of its sign. So the Morse complex of `-f` with
-coefficients in `L^∨ ⊗ o(TM)` is, up to the same signs, the dual of the Morse complex of `f` with
-coefficients in `L`, again without an orientation of `M`: the chain-level comparison behind
-Poincaré duality with local coefficients on a nonorientable manifold.
+**Local coefficients.** The same cancellation holds with coefficients in a local system `N` of
+modules over a commutative ring `S` on `M`, with `S` and the fibres in the universe of `M` and its
+model space. Read the fibre of `N ⊗ o(TM)` at each critical point as the fibre of `N` by evaluation
+at the orientation given by `ox` and `ox'`
+(`TauCeti.VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv`). Then along each
+trajectory, the sign for `-f` times transport in `N ⊗ o(TM)` is `(-1) ^ ind_f p` times the sign for
+`f` times transport in `N` (`trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport`):
+transport in `o(TM)` again cancels the factor `τ` of the sign. Summed over the trajectories, this
+identifies the Morse boundary of `-f` with coefficients in `L ⊗ o(TM)`, and in particular in
+`L^∨ ⊗ o(TM)`, with the signed coboundary of `f` with values in `L`, respectively the signed
+transpose of the Morse boundary of `f` with coefficients in `L`, without an orientation of `M`
+(`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Cochain`).
 
 ## Main definitions
 
@@ -95,10 +92,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.signLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg`: the Morse boundary of `-f`
   with coefficients in the orientation system is the signed transpose of the integral Morse
   boundary of `f`.
-* `IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual` and
-  `IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply`: the Morse
-  boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)` is the signed transpose of the Morse
-  boundary of `f` with coefficients in `L`.
+* `trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport`: along one trajectory, the sign
+  for `-f` times transport in `N ⊗ o(TM)` is `(-1) ^ ind_f p` times the sign for `f` times transport
+  in `N`, for any local system `N`.
 
 ## References
 
@@ -442,9 +438,9 @@ theorem IsMorseSmale.signLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg
       mul_zero, zero_smul, LinearMap.zero_apply]
     exact map_zero _
 
-/-! ### The Morse boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)` -/
+/-! ### One trajectory of `-f` with coefficients in `N ⊗ o(TM)` -/
 
-section DualTensor
+section TensorSign
 
 open CategoryTheory MonoidalCategory
 open scoped TensorProduct
@@ -457,7 +453,7 @@ open scoped Classical in
 of `X` from `p` to `q` through `y`, run backwards as a trajectory of `-X`, its sign for `-f` times
 transport in `N ⊗ o(TM)` along it, read at the orientations of `q` and `p`, is `(-1) ^ ind_f p`
 times its sign for `f` times transport in `N`. -/
-private theorem trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport
+theorem trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport
     (hMS : hX.IsMorseSmale) (q p : criticalPoints 𝓘(ℝ, E) (-f))
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
       manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
@@ -533,123 +529,7 @@ private theorem trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport
     rw [hsign, ite_eq_right hT]
     ring
 
-variable (L : LocalCoefficientSystem.{max uM uE, uM, max uM uE} S (TopCat.of M))
-
-/-- **The Morse boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)`.** Let `L` be a local system
-on `M`, `L^∨` its dual and `o(TM)` the orientation local system of `M`. Orient `T_p M`, at each
-critical point `p`, by `𝔬.orientation p` followed by `o' p` (`criticalOrientation`), and read the
-fibre of `L^∨ ⊗ o(TM)` at `p` as the fibre of `L^∨` by evaluation at this orientation
-(`TauCeti.VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv`). Then the component from
-`q` to `p` of the Morse boundary of `-f`, for the orientation data `𝔬.neg hf o'` and with
-coefficients in `L^∨ ⊗ o(TM)`, is `(-1) ^ ind_f p` times the dual map of the component from `p` to
-`q` of the Morse boundary of `f` with coefficients in `L`. No orientation of `M` is assumed: the
-transport of `o(TM)` along each trajectory cancels the twist in its sign
-(`neg_trajectorySign_eq_ite_orientationTransport`). -/
-theorem IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual
-    (hMS : hX.IsMorseSmale) (q p : criticalPoints 𝓘(ℝ, E) (-f))
-    (c : (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem E
-      (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (Module.finrank ℝ E))).obj
-        (FundamentalGroupoid.mk (q : M))) :
-    VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv (Fintype.card_fin _) L.dual
-        (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg p)) hf
-          (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-            (Set.equivOfEq criticalPoints_neg p).property)
-          (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) (o' p))
-        ((hX.neg hf).twistedMorseBoundaryMap (𝔬.neg hf o')
-          (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem E
-            (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin _)) q p c) =
-      ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) •
-        (hX.twistedMorseBoundaryMap 𝔬 L (Set.equivOfEq criticalPoints_neg p)
-          (Set.equivOfEq criticalPoints_neg q)).dualMap
-          (VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv (Fintype.card_fin _) L.dual
-            (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg q))
-              hf (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-                (Set.equivOfEq criticalPoints_neg q).property)
-              (𝔬.orientation (Set.equivOfEq criticalPoints_neg q)) (o' q)) c) := by
-  have hp : IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E) f p :=
-    hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (Set.equivOfEq criticalPoints_neg p).property
-  have hq : IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E) f q :=
-    hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (Set.equivOfEq criticalPoints_neg q).property
-  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-  · have hqp := hp.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one hq hpq
-    have hpq' : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
-        manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1 := hpq
-    have := (hMS.finite_morseTrajectorySlice hf hpq').to_subtype
-    have := Fintype.ofFinite (hX.morseTrajectorySlice (Set.equivOfEq criticalPoints_neg p)
-      (Set.equivOfEq criticalPoints_neg q))
-    rw [twistedMorseBoundaryMap_neg_eq_sum hf _ hqp,
-      twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq', LinearMap.dualMap_def,
-      map_finsum _ (Set.toFinite _), finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-    refine (map_sum _ _ _).trans (Eq.trans (Finset.sum_congr rfl fun y _ ↦ ?_)
-      ((congrArg (_ • ·) (LinearMap.sum_apply _ _ _)).trans Finset.smul_sum).symm)
-    -- Along each trajectory, transport in `L^∨` along the reversed path is the dual map of
-    -- transport in `L`, and the twist of `o(TM)` cancels the twist in the sign.
-    have hy := hX.mem_morseTrajectorySlice.1 y.property
-    have hP := hX.neg_trajectoryPathClass hf y
-      ⟨y, (Set.ext_iff.1 (hX.neg_morseTrajectorySlice hf p q) y).2 y.property⟩ rfl
-    rw [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
-    -- The fibres are read at the points `Set.equivOfEq criticalPoints_neg p` of `f` and `p` of
-    -- `-f`, equal only after unfolding, so each step is applied by `Eq.trans` rather than `rw`.
-    -- Pull out the sign of the trajectory for `-f`.
-    refine (map_zsmul _ _ _).trans ?_
-    -- The sign rule along the trajectory, with `L^∨ ⊗ o(TM)` read at the orientations of `p`, `q`.
-    refine (trajectorySign_smul_tensorSignLocalSystemFiberEquiv_transport 𝔬 hf o' L.dual hMS q p
-      hpq' hqp ⟨hy.1, hy.2.1⟩ _ (hP.trans (by
-        rw [trajectoryPathClass_def]
-        exact (Path.Homotopic.Quotient.mk_symm _).symm)) c).trans ?_
-    -- Transport in `L^∨` along the reversed path is the dual map of transport in `L`.
-    refine (congrArg (_ • ·) (LinearEquiv.congr_fun ((congrArg (LocalCoefficientSystem.transport
-      L.dual) hP).trans (LocalCoefficientSystem.transport_dual_symm L _)) _)).trans ?_
-    -- Split off the sign of the trajectory for `f`, and move it inside the dual map; the last
-    -- step `(s • φ) x = s • φ x` is `LinearMap.smul_apply`, which `rw` cannot use across the
-    -- fibres of `L^∨` and `Module.Dual S L`.
-    rw [mul_smul, map_zsmul]
-    rfl
-  · rw [twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one
-        (hp.manifoldMorseIndex_neg_ne_add_one_of_ne_add_one hq hpq),
-      twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (p := Set.equivOfEq criticalPoints_neg p)
-        (q := Set.equivOfEq criticalPoints_neg q) hpq, LinearMap.zero_apply]
-    -- Both sides are the zero form.
-    exact (map_zero _).trans ((smul_zero _).symm.trans (congrArg (_ • ·)
-      (LinearMap.congr_fun (map_zero (Module.Dual.transpose (R := S))) _).symm))
-
-/-- **The Morse boundary of `-f` with coefficients in `L^∨ ⊗ o(TM)` is the signed transpose.**
-Reading the fibres of `L^∨ ⊗ o(TM)` at the critical points as those of `L^∨` by evaluation at the
-orientations given by `𝔬` and `o'`, the `p`-component of the twisted Morse boundary of `-f` of a
-chain `c` is `(-1) ^ ind_f p` times the sum over the critical points `q` of the forms `c q`
-composed with the components of the twisted Morse boundary of `f` with coefficients in `L` from
-`p` to `q`. -/
-theorem IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundary_neg_dual_apply
-    (hMS : hX.IsMorseSmale)
-    (c : (q : criticalPoints 𝓘(ℝ, E) (-f)) → (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem
-      E (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin (Module.finrank ℝ E))).obj
-        (FundamentalGroupoid.mk (q : M)))
-    (p : criticalPoints 𝓘(ℝ, E) (-f)) :
-    VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv (Fintype.card_fin _) L.dual
-        (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg p)) hf
-          (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-            (Set.equivOfEq criticalPoints_neg p).property)
-          (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) (o' p))
-        ((hX.neg hf).twistedMorseBoundary (𝔬.neg hf o')
-          (L.dual ⊗ VectorBundleOrientationCover.signLocalSystem E
-            (TangentSpace 𝓘(ℝ, E) : M → Type _) S (Fintype.card_fin _)) hf.neg c p) =
-      ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) •
-        ∑ᶠ q, (hX.twistedMorseBoundaryMap 𝔬 L (Set.equivOfEq criticalPoints_neg p)
-          (Set.equivOfEq criticalPoints_neg q)).dualMap
-          (VectorBundleOrientationCover.tensorSignLocalSystemFiberEquiv (Fintype.card_fin _) L.dual
-            (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg q))
-              hf (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-                (Set.equivOfEq criticalPoints_neg q).property)
-              (𝔬.orientation (Set.equivOfEq criticalPoints_neg q)) (o' q)) (c q)) := by
-  have := hf.neg.finite_criticalPoints.to_subtype
-  rw [twistedMorseBoundary_apply]
-  exact (map_finsum _ (Set.toFinite _)).trans ((finsum_congr fun q ↦
-    hMS.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual 𝔬 hf o' L q p (c q)).trans
-      (smul_finsum' _ (Set.toFinite _)).symm)
-
-end DualTensor
+end TensorSign
 
 end IsAdaptedPseudoGradient
 

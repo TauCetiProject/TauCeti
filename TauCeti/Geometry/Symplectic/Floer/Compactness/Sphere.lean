@@ -84,6 +84,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
   for a bubble holomorphic for a frozen structure agreeing with a smooth one, together with the
   convergence through `e` of the rescaled maps to the sphere, the form used by the Gromov–Floer
   compactness theorems.
+* `IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le`:
+  the bubble at a bubbling point, packaged with its subsequence, centres and scales as the bubble
+  theorems state it, is a pseudoholomorphic sphere for the frozen structure with class area in
+  `[κ, m]`.
 
 ## References
 
@@ -351,5 +355,51 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of
   have hwb : e ∘ w = fun y ↦ e (b (equivRealProdCLM.symm y : ℂ)) := funext fun y ↦ by
     rw [comp_apply, hbw, ContinuousLinearEquiv.apply_symm_apply]
   exact ⟨b, hwb ▸ hf, hb, hbhol, hbS⟩
+
+/-- **A rescaled bubble for a frozen structure is a pseudoholomorphic sphere whose class has area
+between the quantum and the mass.** Let `ω` be a closed nondegenerate two-form on a closed
+Hausdorff manifold `M`, and let `J'` be almost complex structures on the tangent spaces of `M`,
+tamed by `ω`, that agree with some smooth almost complex structure, such as the frozen structure of
+a Floer equation at a bubbling point `z`. Suppose that maps `uₙ : ℝ × ℝ → M` rescaled at points
+`c'ₙ → z` by factors `εₙ → 0`, along a subsequence `ψ`, converge locally uniformly through an
+injective `C¹` map `e : M → F` to a plane `w` of class `Cᵏ` for some `k ≠ 0`, solving
+`∂ₜw = J'(w) ∂ₛw`, whose area lies between `κ > 0` and `m`, as the bubble theorems of Gromov–Floer
+compactness provide (with `k = ∞`). Then the same rescaled maps converge to a smooth map `b` of
+the Riemann sphere, pseudoholomorphic for a smooth structure `J₀` agreeing with `J'`, and the
+symplectic area of the class `b_*[S²] ∈ π₂(M, b ∞)` lies in `[κ, m]`. -/
+theorem IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le
+    [T2Space M] (hω : ω.IsNondegenerate) (hωc : ω.IsClosed)
+    {J' : (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ' : ∀ x, (hω.symplecticFormAt x).Tames (J' x))
+    (hJ₀ : ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J' x v = J₀ x v) {e : M → F}
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {κ m : ℝ} (hκ : 0 < κ)
+    {u : ℕ → ℝ × ℝ → M} {z : ℝ × ℝ} {k : WithTop ℕ∞} (hk : k ≠ 0)
+    (h : ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
+      (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+      TendstoLocallyUniformly (fun n y ↦ e (u (ψ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) I k w ∧
+      (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+        J' (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
+      ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
+      ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m) :
+    ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
+      (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+      (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+      TendstoLocallyUniformly (fun n y ↦ e (u (ψ n) (c' n + ε n • y)))
+        (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
+      (∀ x v, J' x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
+      sphereIntegral ω.val (b ∞)
+        (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc κ m := by
+  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := h
+  obtain ⟨J₀, hJ'J₀⟩ := hJ₀
+  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
+    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc hJ' hJ'J₀ he he_inj
+      (hw.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hk)) hhol hκ hκw hwm hwconv
+  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJ'J₀, hb, hbhol, hbS⟩
 
 end TauCeti.SmoothTwoForm
