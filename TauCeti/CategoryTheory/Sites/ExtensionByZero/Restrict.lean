@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Triple
 public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Comma.Over.Preorder
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
-public import TauCeti.CategoryTheory.Sites.Over.Preorder
 
 /-!
 # Restricting an extension by zero
