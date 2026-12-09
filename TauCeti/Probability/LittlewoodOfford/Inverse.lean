@@ -55,9 +55,9 @@ Mathlib: every vector is within `β` of a net point in each coordinate. Tao and 
 Euclidean, and a sup-distance `β`-net is only a Euclidean `β √n`-net. Their Euclidean `β`-net
 cannot be recovered by shrinking `β`, since `β` is also the radius in `p_{β,x}(v) ≥ p`.
 
-Choosing the parameters as powers of `n` gives Theorem 3.2 itself, with the net for the sup
-distance: for `0 < ε ≤ 1`, `δ > 0`, `β ≥ exp (-n ^ (ε / 2))` and `p ≥ n ^ (-A)`, the weight
-vectors `v` with `‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p` have a `β`-net for the sup distance of at most
+Choosing the parameters as powers of `n` gives Theorem 3.2 with the net for the sup distance: for
+`0 < ε ≤ 1`, `δ > 0`, `β ≥ exp (-n ^ (ε / 2))` and `p ≥ n ^ (-A)`, the weight vectors `v` with
+`‖vᵢ‖ ≤ 1` and `p_{β,x}(v) ≥ p` have a `β`-net for the sup distance of at most
 `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points for all large `n`. Here the truncation level is
 `T = 2 · 101² κ n ^ (A' + 1)` with `A' = max A 0`, the rank cap is `d = ⌈48 (A' + 1) / ε⌉`, the
 progressions have dimensions `k = ⌊n ^ (1 / 2 - ε / 3)⌋₊` and the threshold for weak elements is
@@ -690,13 +690,13 @@ private theorem exists_finset_isCover_card_le_of_le {ι : Type u} [Fintype ι]
   exact le_rpow_div_pow_add_exp_of_le_mul_floor_pow hδ hp0 hn1 (by positivity) (by positivity)
     (hc' hn1 hk (by positivity) hGle) hk1 hjunk hmain hSR
 
-/-- **The inverse Littlewood–Offord theorem** (Tao–Vu, Theorem 3.2). Fix a law constant `κ`,
-exponents `0 < ε ≤ 1` and `δ > 0`, and `A ∈ ℝ`. For all large `n` the following holds for `n`
-weights, every probability law `ν` on `ℂ` with `κ`-controlled second moment, every
-`β ≥ exp (-n ^ (ε / 2))` and every `p ≥ n ^ (-A)`: the weight vectors `v` with `‖vᵢ‖ ≤ 1` for
-every `i` (in particular the unit vectors) and small ball probability `p_{β,x}(v) ≥ p` have a
-`β`-net of at most `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points. Since `δ > 0` is arbitrary,
-the second term is Tao and Vu's `exp (o(n))`.
+/-- **The inverse Littlewood–Offord theorem** (Tao–Vu, Theorem 3.2, with the net for the sup
+distance). Fix a law constant `κ`, exponents `0 < ε ≤ 1` and `δ > 0`, and `A ∈ ℝ`. For all large
+`n` the following holds for `n` weights, every probability law `ν` on `ℂ` with `κ`-controlled
+second moment, every `β ≥ exp (-n ^ (ε / 2))` and every `p ≥ n ^ (-A)`: the weight vectors `v`
+with `‖vᵢ‖ ≤ 1` for every `i` (in particular the unit vectors) and small ball probability
+`p_{β,x}(v) ≥ p` have a `β`-net of at most `n ^ ((ε - 1 / 2) n) / p ^ n + exp (δ n)` points.
+Since `δ > 0` is arbitrary, the second term is Tao and Vu's `exp (o(n))`.
 
 The net is for the sup distance on `ι → ℂ` (`IsCover` in the product metric), so every such `v`
 has a net point `s` with `‖vᵢ - sᵢ‖ ≤ β` for every `i`. This is only a Euclidean `β √n`-net,

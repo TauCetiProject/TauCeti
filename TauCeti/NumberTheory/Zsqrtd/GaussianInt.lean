@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Mathlib.Topology.Instances.ZMultiples
-import Mathlib.Data.Int.Interval
+import TauCeti.Data.Int.Interval
 
 /-!
 # The Gaussian integers as a lattice in `ℂ`
@@ -93,8 +93,7 @@ theorem exists_finset_card_le_of_norm_le {h : ℝ} (hh : 0 ≤ h) (R : ℝ) :
     · simpa using Complex.abs_im_le_norm (g : ℂ)
   · have hM : (M : ℝ) ≤ R / h + 1 := (Nat.ceil_lt_add_one (div_nonneg hR hh.le)).le
     have hcard : #((Finset.Icc (-(M : ℤ)) M) ×ˢ (Finset.Icc (-(M : ℤ)) M)) = (2 * M + 1) ^ 2 := by
-      simp only [Finset.card_product, Int.card_Icc, sq]
-      congr 1 <;> omega
+      rw [Finset.card_product, Int.card_Icc_neg_natCast_natCast, sq]
     calc (#_ : ℝ) ≤ #((Finset.Icc (-(M : ℤ)) M) ×ˢ (Finset.Icc (-(M : ℤ)) M)) := by
           exact_mod_cast Finset.card_image_le
       _ = (2 * M + 1) ^ 2 := by exact_mod_cast hcard
