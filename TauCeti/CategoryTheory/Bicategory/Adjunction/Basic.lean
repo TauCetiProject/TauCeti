@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
-public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
 # Adjunctions and adjoint equivalences in a bicategory

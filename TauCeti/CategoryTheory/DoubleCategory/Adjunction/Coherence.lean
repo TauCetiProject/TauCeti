@@ -53,27 +53,6 @@ namespace leftAdjointDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
-/-- Evaluating the recursive left reduction of a length-three horizontal path gives
-the identity 2-cell on its left-associated composite. -/
--- Use explicitly: repIso_cons_cons already expands the left-hand side during simp.
-theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    (horizontalEvaluation B a d).mapIso
-        ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
-      Iso.refl ((f ≫ g) ≫ h) := by
-  apply Iso.ext
-  exact ((horizontalRepresentation_isPathEvaluation B).map_repIso_hom _).trans (eqToHom_refl _ _)
-
-/-- Evaluating the right-associated reduction of a length-three horizontal path gives
-the ambient associator. -/
-@[simp]
-theorem horizontalEvaluation_rightReductionIso {a b c d : B}
-    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    (horizontalEvaluation B a d).mapIso
-        ((horizontalRepresentation B).rightReductionIso f g h) =
-      α_ f g h :=
-  Iso.ext (eq_of_heq
-    ((horizontalRepresentation_isPathEvaluation B).map_rightReductionIso_hom_heq f g h))
-
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/
 theorem cellEquiv_horizontalAssociator_hom {a b c d : B}

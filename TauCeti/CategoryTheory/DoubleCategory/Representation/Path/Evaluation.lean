@@ -12,11 +12,17 @@ public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 # Evaluation of horizontal path representations in a bicategory
 
 When the horizontal generators of a path double category `D` are the `1`-morphisms of a
-bicategory `B`, and a family of local functors `eval a b : D.HorizontalGlobular a b ⥤ (a ⟶ b)`
-evaluates horizontal paths via `Quiver.Path.eval` while sending the chosen nullary and binary
-comparison cells to identities and respecting horizontal path whiskering, the recursive
-representation comparisons evaluate cleanly to equality transports and length-three right
-reductions evaluate to the associators of `B`.
+bicategory `B`, and a horizontal representation `R` chooses the ambient identities
+(`R.unit a = 𝟙 a`) and compositions (`R.mul f g = f ≫ g`), its recursive representative
+`R.rep p` equals `p.eval` (`HorizontalRepresentation.rep_eq_eval`). When in addition a family
+of local functors `eval a b : D.HorizontalGlobular a b ⥤ (a ⟶ b)` evaluates horizontal paths
+via `Quiver.Path.eval` (`obj_eq`), sends the chosen nullary and binary comparison cells to
+identities up to the endpoint equalities (`map_unitIso_hom`, `map_mulIso_hom`), and respects
+horizontal path whiskering up to those endpoint transports (`map_hWhiskerRight`,
+`map_hWhiskerLeft`), the recursive representation comparisons evaluate to the equality
+transports induced by `obj_eq` and `rep_eq_eval` (`map_repIso_hom`, `map_repIso_inv`), and
+length-three right reductions evaluate to the ambient associators up to the endpoint and
+representation equalities (`map_rightReductionIso_hom_heq`, `map_rightReductionIso`).
 
 This shared interface avoids duplicating evaluation proofs across the globular path double
 presentation (`TauCeti.Bicategory.Paths.implicitDoubleCategory`) and the left-adjoint square
@@ -36,6 +42,26 @@ namespace TauCeti.StrictDoubleCategory.HorizontalRepresentation
 
 open CategoryTheory DoubleCategoryStruct Quiver
 open scoped Bicategory
+
+section
+
+variable {B : Type u} [Bicategory.{w, v} B] {V : Category.{v'} B}
+  {D : StrictDoubleCategory.{s} B (pathCategory B inferInstance) V}
+
+/-- If a horizontal representation chooses bicategorical identities and composition,
+its recursive representative of any path is `Quiver.Path.eval`. -/
+theorem rep_eq_eval (R : D.HorizontalRepresentation)
+    (hunit : ∀ a : B, R.unit a = 𝟙 a)
+    (hmul : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), R.mul f g = f ≫ g)
+    {a b : B} (p : Path a b) : R.rep p = p.eval := by
+  induction p with
+  | nil => exact hunit a
+  | cons p f ih =>
+    cases p with
+    | nil => rfl
+    | cons p g => exact (hmul _ f).trans (congrArg (· ≫ f) ih)
+
+end
 
 section IsPathEvaluation
 
@@ -79,13 +105,8 @@ variable {R : D.HorizontalRepresentation}
 include hE
 
 /-- The recursively chosen representative of a path is its left-associated evaluation. -/
-theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval := by
-  induction p with
-  | nil => exact hE.unit_eq a
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g => exact (hE.mul_eq _ f).trans (congrArg (· ≫ f) ih)
+theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval :=
+  R.rep_eq_eval hE.unit_eq hE.mul_eq p
 
 private theorem map_repIso_hom_heq {a b : B} (p : Path a b) :
     HEq ((eval a b).map (R.repIso p).hom) (eqToHom (hE.rep_eq_eval p).symm) := by

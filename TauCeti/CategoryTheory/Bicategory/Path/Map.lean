@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Strict
-public import TauCeti.CategoryTheory.Bicategory.Basic
-public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -204,11 +202,8 @@ private theorem map₂_evalComp_hom_cons_middle (F : StrictPseudofunctor B C) {a
     ((conj_eqToHom_iff_heq' _ _ ..).mp rfl).trans (whiskerRight_heq rfl rfl rfl
       (heq_of_eq (F.map_pathEval_comp p q)) (heq_of_eq (F.map_comp_pathEval p q)) ih HEq.rfl)
   have he3 : HEq (F.map₂ (α_ p.eval q.eval f).hom)
-      (α_ (F.toPrefunctor.mapPath p).eval (F.toPrefunctor.mapPath q).eval (F.map f)).hom := by
-    have ha := F.map₂_associator p.eval q.eval f
-    simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
-      whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_trans] at ha
-    exact ((conj_eqToHom_iff_heq' ..).mp ha).trans
+      (α_ (F.toPrefunctor.mapPath p).eval (F.toPrefunctor.mapPath q).eval (F.map f)).hom :=
+    (F.map₂_associator_hom_heq p.eval q.eval f).trans
       (associator_hom_heq rfl rfl rfl rfl (heq_of_eq (F.map_pathEval p))
         (heq_of_eq (F.map_pathEval q)) HEq.rfl)
   have hinv : HEq (F.map₂ (Path.evalCons q f).inv)

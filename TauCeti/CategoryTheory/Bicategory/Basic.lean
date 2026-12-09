@@ -35,7 +35,7 @@ identity to left and right unitors.
 
 The whiskering, unitor, and associator congruence lemmas also compare 2-cells whose
 endpoints and boundaries agree propositionally, without requiring explicit equality transports,
-and the `hom_eq_of_heq`, `cast_id_of_heq`, and `cast_comp_of_heq` lemmas transport identity and
+and the `hom_type_eq_of_heq`, `cast_id_of_heq`, and `cast_comp_of_heq` lemmas transport identity and
 composite 2-cells across heterogeneously equal `1`-cell boundaries.
 
 ## Main statements
@@ -203,7 +203,7 @@ theorem associator_hom_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ c₁ 
 
 /-- Hom-types of `2`-cells are equal when their object endpoints and bounding `1`-cells agree
 heterogeneously. -/
-theorem hom_eq_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+theorem hom_type_eq_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
     (ha : a₁ = a₂) (hb : b₁ = b₂)
     {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
     {g₁ : a₁ ⟶ b₁} {g₂ : a₂ ⟶ b₂} (hg : HEq g₁ g₂) :

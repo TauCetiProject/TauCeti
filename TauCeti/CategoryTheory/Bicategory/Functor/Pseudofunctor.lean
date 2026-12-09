@@ -17,8 +17,9 @@ applying a hom-functor and applying the two hom-functors then composing.
 
 Extensionality of pseudofunctors (`Pseudofunctor.hext`, `Pseudofunctor.ext_toLax`) and
 compatibility of `toLax` with identity and composition (`Pseudofunctor.id_toLax`,
-`Pseudofunctor.comp_toLax`), together with pulling back bicategorical operations through a
-locally fully faithful pseudofunctor.
+`Pseudofunctor.comp_toLax`), identity and associativity laws for pseudofunctor composition
+(`Pseudofunctor.id_comp`, `Pseudofunctor.comp_id`, `Pseudofunctor.comp_assoc`), together with
+pulling back bicategorical operations through a locally fully faithful pseudofunctor.
 
 For a locally fully faithful pseudofunctor, local preimages preserve whiskering and coherence
 after inserting the pseudofunctor's comparison maps. These formulas supply the coherence laws
@@ -28,7 +29,7 @@ for inverse constructions, including when the comparisons reduce to identities f
 
 public section
 
-universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+universe w₁ w₂ w₃ w₄ v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -78,6 +79,41 @@ theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
 @[simp]
 theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
     (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
+
+/-- Composing a pseudofunctor on the left with the identity pseudofunctor leaves it unchanged. -/
+@[simp]
+theorem id_comp (F : B ⥤ᵖ C) : (id B).comp F = F := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · change F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom = (F.mapId a).hom
+    rw [F.map₂_id, Category.id_comp]
+  · change F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom = (F.mapComp f g).hom
+    rw [F.map₂_id, Category.id_comp]
+
+/-- Composing a pseudofunctor on the right with the identity pseudofunctor leaves it unchanged. -/
+@[simp]
+theorem comp_id (F : B ⥤ᵖ C) : F.comp (id C) = F := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · change (F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)) = (F.mapId a).hom
+    exact Category.comp_id _
+  · change (F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g) = (F.mapComp f g).hom
+    exact Category.comp_id _
+
+/-- Composition of pseudofunctors is strictly associative. -/
+theorem comp_assoc {D : Type u₃} [Bicategory.{w₃, v₃} D] {E : Type u₄} [Bicategory.{w₄, v₄} E]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (H : D ⥤ᵖ E) :
+    (F.comp G).comp H = F.comp (G.comp H) := by
+  refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
+  · change H.map₂ (G.map₂ (F.mapId a).hom ≫ (G.mapId (F.obj a)).hom) ≫
+        (H.mapId (G.obj (F.obj a))).hom =
+      H.map₂ (G.map₂ (F.mapId a).hom) ≫
+        H.map₂ (G.mapId (F.obj a)).hom ≫ (H.mapId (G.obj (F.obj a))).hom
+    rw [H.map₂_comp, Category.assoc]
+  · change H.map₂ (G.map₂ (F.mapComp f g).hom ≫ (G.mapComp (F.map f) (F.map g)).hom) ≫
+        (H.mapComp (G.map (F.map f)) (G.map (F.map g))).hom =
+      H.map₂ (G.map₂ (F.mapComp f g).hom) ≫
+        H.map₂ (G.mapComp (F.map f) (F.map g)).hom ≫
+          (H.mapComp (G.map (F.map f)) (G.map (F.map g))).hom
+    rw [H.map₂_comp, Category.assoc]
 
 variable (F : B ⥤ᵖ C)
 

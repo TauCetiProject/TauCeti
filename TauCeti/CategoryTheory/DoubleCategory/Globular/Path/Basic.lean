@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 
 /-!
@@ -221,13 +220,12 @@ variable (B) in
 exactly 2-cells between evaluated paths in `B`. -/
 def fullyFaithfulPathEvaluation
     (x y : (implicitDoubleCategory B).HorizontalBicategory) :
-    ((pathEvaluation B).mapFunctor x y).FullyFaithful where
-  preimage {p q} α :=
-    (fullyFaithfulHorizontalEvaluation B x.obj y.obj).preimage (X := p) (Y := q) α
-  map_preimage {p q} α :=
-    (fullyFaithfulHorizontalEvaluation B x.obj y.obj).map_preimage (X := p) (Y := q) α
-  preimage_map {p q} α :=
-    (fullyFaithfulHorizontalEvaluation B x.obj y.obj).preimage_map (X := p) (Y := q) α
+    ((pathEvaluation B).mapFunctor x y).FullyFaithful :=
+  @Functor.FullyFaithful.ofCompFaithful _ _ _ _ _ _
+    ((pathEvaluation B).mapFunctor x y)
+    ((Paths.evaluation B).mapFunctor ⟨x.obj⟩ ⟨y.obj⟩)
+    ((Paths.homEquivalence (B := B) ⟨x.obj⟩ ⟨y.obj⟩).fullyFaithfulFunctor.faithful)
+    (fullyFaithfulHorizontalEvaluation B x.obj y.obj)
 
 instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
     ((pathEvaluation B).mapFunctor x y).Full :=
@@ -236,17 +234,6 @@ instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
 instance (x y : (implicitDoubleCategory B).HorizontalBicategory) :
     ((pathEvaluation B).mapFunctor x y).Faithful :=
   (fullyFaithfulPathEvaluation B x y).faithful
-
-/-- Evaluating an equality morphism in `(implicitDoubleCategory B).HorizontalBicategory`
-gives the corresponding equality morphism between evaluated paths in `B`. -/
-@[simp]
-theorem pathCellEquiv_eqToHom
-    {a b : (implicitDoubleCategory B).HorizontalBicategory}
-    {p q : a ⟶ b} (hp : p = q) :
-    pathCellEquiv p.edge q.edge (eqToHom hp).cell =
-      eqToHom (congrArg (fun r : a ⟶ b ↦ r.edge.eval) hp) := by
-  subst hp
-  exact pathCellEquiv_vId p.edge
 
 /-- Conjugating a horizontal globular path cell by equality morphisms conjugates its evaluated
 2-cell by the induced equality morphisms. -/
@@ -364,20 +351,13 @@ theorem horizontalRepresentation_mulIso_inv (f : a ⟶ b) (g : b ⟶ c) :
 /-- The recursively chosen representative of a path is its left-associated evaluation. -/
 @[simp]
 theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
-    (horizontalRepresentation B).rep p = p.eval := by
-  induction p with
-  | nil => rfl
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g =>
-      simpa only [HorizontalRepresentation.rep_cons_cons, horizontalRepresentation_mul,
-        Quiver.Path.eval_cons_cons] using congrArg (fun k ↦ k ≫ f) ih
+    (horizontalRepresentation B).rep p = p.eval :=
+  (horizontalRepresentation B).rep_eq_eval (fun _ ↦ rfl) (fun _ _ ↦ rfl) p
 
 variable (B) in
 /-- The horizontal globular path representation satisfies the shared bicategorical
 path-evaluation contract. -/
-theorem horizontalRepresentation_isPathEvaluation :
+theorem isPathEvaluation_horizontalRepresentation :
     (horizontalRepresentation B).IsPathEvaluation (horizontalEvaluation B) where
   obj_eq _ := rfl
   unit_eq _ := rfl
@@ -402,7 +382,7 @@ isomorphism identifying the evaluated path with its representative. -/
 theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
       eqToHom (horizontalRepresentation_rep p).symm := by
-  exact (horizontalRepresentation_isPathEvaluation B).map_repIso_hom p
+  exact (isPathEvaluation_horizontalRepresentation B).map_repIso_hom p
 
 /-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
 -- Not `@[simp]`: `horizontalEvaluation_map` unfolds the LHS and `Path.eval_toPath` simplifies
@@ -410,7 +390,7 @@ theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
 theorem horizontalRepresentation_repIso_inv (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
       eqToHom (horizontalRepresentation_rep p) := by
-  exact (horizontalRepresentation_isPathEvaluation B).map_repIso_inv p
+  exact (isPathEvaluation_horizontalRepresentation B).map_repIso_inv p
 
 variable (B)
 

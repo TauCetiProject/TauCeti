@@ -20,7 +20,9 @@ from hom preservation along equalities of endpoints.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
-2-morphisms, and `PrelaxFunctor.hext` provides pointwise extensionality for prelax functors.
+2-morphisms, `PrelaxFunctor.map₂_eqToHom_comp_heq` and `PrelaxFunctor.map₂_eqToHom_comp_eqToHom_heq`
+cancel equality transports inside `map₂` up to heterogeneous equality, and `PrelaxFunctor.hext`
+provides pointwise extensionality for prelax functors.
 
 For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
 removes the boundary associators from a pasting equation. The equation is equivalent to
@@ -96,6 +98,22 @@ theorem associator_pasting_eq_iff_heq (F : PrelaxFunctor B C) {a b c d : B}
       (equality.trans (comp_eqToHom_heq leftPath target).symm)
 
 end Strict
+
+/-- Canceling a left `eqToHom` transport inside `PrelaxFunctor.map₂` yields a heterogeneously
+equal `2`-morphism. -/
+theorem map₂_eqToHom_comp_heq (F : PrelaxFunctor B C) {a b : B} {f g h : a ⟶ b}
+    (hf : f = g) (α : g ⟶ h) :
+    HEq (F.map₂ (eqToHom hf ≫ α)) (F.map₂ α) := by
+  rw [F.map₂_comp, F.map₂_eqToHom]
+  exact eqToHom_comp_heq _ _
+
+/-- Canceling left and right `eqToHom` transports inside `PrelaxFunctor.map₂` yields a
+heterogeneously equal `2`-morphism. -/
+theorem map₂_eqToHom_comp_eqToHom_heq (F : PrelaxFunctor B C) {a b : B} {f₁ f₂ g₁ g₂ : a ⟶ b}
+    (hf : f₁ = f₂) (hg : g₁ = g₂) (α : f₂ ⟶ g₁) :
+    HEq (F.map₂ (eqToHom hf ≫ α ≫ eqToHom hg)) (F.map₂ α) := by
+  rw [F.map₂_comp, F.map₂_comp, F.map₂_eqToHom, F.map₂_eqToHom]
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
 /-- Pointwise extensionality for prelax functors. Heterogeneous equalities allow the object
 and arrow maps to be compared without manually transporting 2-cells. -/

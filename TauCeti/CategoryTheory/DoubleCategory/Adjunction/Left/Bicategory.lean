@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -209,20 +206,13 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
     (horizontalEvaluation B a d).map
         (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
           _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom := by
-  have ha :=
-    (generatorEvaluation B).map₂_associator_hom (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
-  have ha' : HEq ((generatorEvaluation B).map₂
-      (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
-        _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom)
-      (α_ ((generatorEvaluation B).map (X := ⟨a⟩) (Y := ⟨b⟩) f)
-          ((generatorEvaluation B).map (X := ⟨b⟩) (Y := ⟨c⟩) g)
-          ((generatorEvaluation B).map (X := ⟨c⟩) (Y := ⟨d⟩) h)).hom :=
-    (heq_of_eq ha).trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
-  rw [← generatorEvaluation_map₂]
-  exact eq_of_heq (ha'.trans (Bicategory.associator_hom_heq rfl rfl rfl rfl
-    (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨a⟩) (b := ⟨b⟩) f))
-    (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨b⟩) (b := ⟨c⟩) g))
-    (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨c⟩) (b := ⟨d⟩) h))))
+  have ha := ((generatorEvaluation B).map₂_associator_hom_heq
+      (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h).trans
+    (Bicategory.associator_hom_heq rfl rfl rfl rfl
+      (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨a⟩) (b := ⟨b⟩) f))
+      (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨b⟩) (b := ⟨c⟩) g))
+      (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨c⟩) (b := ⟨d⟩) h)))
+  exact (generatorEvaluation_map₂ _).symm.trans (eq_of_heq ha)
 
 variable (B)
 
@@ -231,7 +221,7 @@ The object and arrow maps compute in dependent cell types. -/
 @[expose]
 def generatorInclusion : StrictPseudofunctor B
     (horizontalRepresentation B).GeneratorBicategory :=
-  (generatorEvaluation B).inv (fullyFaithfulGeneratorEvaluation B)
+  (generatorEvaluation B).sectionOf (fullyFaithfulGeneratorEvaluation B)
     (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 @[simp]
@@ -241,11 +231,19 @@ theorem generatorInclusion_obj (a : B) : ((generatorInclusion B).obj a).obj = a 
 theorem generatorInclusion_map {a b : B} (f : a ⟶ b) :
     (generatorInclusion B).map f = f := (rfl)
 
+/-- Inserting a `2`-cell of `B` into `GeneratorBicategory` acts by the preimage under
+`fullyFaithfulGeneratorEvaluation` with singleton boundaries. -/
+@[simp]
+theorem generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} (α : f ⟶ g) :
+    (generatorInclusion B).map₂ α =
+      (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage (X := f) (Y := g) α :=
+  (rfl)
+
 /-- Removing the inserted singleton boundaries recovers the original 2-cell. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem generatorEvaluation_generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} (α : f ⟶ g) :
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ α) = α :=
-  eq_of_heq (StrictPseudofunctor.map₂_inv_map₂_heq (generatorEvaluation B)
+  eq_of_heq (StrictPseudofunctor.map₂_sectionOf_map₂_heq (generatorEvaluation B)
     (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
     (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
@@ -254,7 +252,7 @@ theorem generatorEvaluation_generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} 
 theorem generatorInclusion_generatorEvaluation_map₂
     {a b : (horizontalRepresentation B).GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
     (generatorInclusion B).map₂ ((generatorEvaluation B).map₂ α) = α :=
-  eq_of_heq (StrictPseudofunctor.inv_map₂_map₂_heq (generatorEvaluation B)
+  eq_of_heq (StrictPseudofunctor.sectionOf_map₂_map₂_heq (generatorEvaluation B)
     (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
     (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
 
@@ -262,16 +260,18 @@ theorem generatorInclusion_generatorEvaluation_map₂
 @[simp]
 theorem generatorInclusion_comp_generatorEvaluation :
     (generatorInclusion B).comp (generatorEvaluation B) = StrictPseudofunctor.id B :=
-  StrictPseudofunctor.inv_comp (generatorEvaluation B) (fullyFaithfulGeneratorEvaluation B)
-    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  StrictPseudofunctor.sectionOf_comp_self (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Insertion after evaluation recovers the full horizontal generator bicategory. -/
 @[simp]
 theorem generatorEvaluation_comp_generatorInclusion :
     (generatorEvaluation B).comp (generatorInclusion B) =
       StrictPseudofunctor.id (horizontalRepresentation B).GeneratorBicategory :=
-  StrictPseudofunctor.comp_inv (generatorEvaluation B) (fullyFaithfulGeneratorEvaluation B)
-    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  StrictPseudofunctor.comp_sectionOf_self (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- Evaluating right whiskering of a horizontal globular cell between nonempty paths by a
 singleton path simply whiskers the evaluated 2-cell on the right by that arrow. -/
@@ -300,7 +300,7 @@ theorem horizontalEvaluation_hWhiskerRight_toPath {B : Type u} [Bicategory.{w, v
 
 /-- The horizontal representation of `leftAdjointDoubleCategory B` satisfies the shared
 bicategorical path-evaluation contract. -/
-theorem horizontalRepresentation_isPathEvaluation (B : Type u) [Bicategory.{w, v} B] :
+theorem isPathEvaluation_horizontalRepresentation (B : Type u) [Bicategory.{w, v} B] :
     (horizontalRepresentation B).IsPathEvaluation (horizontalEvaluation B) where
   obj_eq _ := rfl
   unit_eq _ := rfl
@@ -325,7 +325,7 @@ theorem horizontalRepresentation_repIso_hom {B : Type u} [Bicategory.{w, v} B]
     {a b : B} (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
       eqToHom (horizontalRepresentation_rep p).symm :=
-  (horizontalRepresentation_isPathEvaluation B).map_repIso_hom p
+  (isPathEvaluation_horizontalRepresentation B).map_repIso_hom p
 
 /-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
 @[simp]
@@ -333,6 +333,28 @@ theorem horizontalRepresentation_repIso_inv {B : Type u} [Bicategory.{w, v} B]
     {a b : B} (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
       eqToHom (horizontalRepresentation_rep p) :=
-  (horizontalRepresentation_isPathEvaluation B).map_repIso_inv p
+  (isPathEvaluation_horizontalRepresentation B).map_repIso_inv p
+
+/-- Evaluating the recursive left reduction of a length-three horizontal path gives
+the identity 2-cell on its left-associated composite. -/
+-- Use explicitly: `repIso_cons_cons` already expands the left-hand side during `simp`.
+theorem horizontalEvaluation_repIso_triple {B : Type u} [Bicategory.{w, v} B]
+    {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
+      Iso.refl ((f ≫ g) ≫ h) := by
+  apply Iso.ext
+  exact ((isPathEvaluation_horizontalRepresentation B).map_repIso_hom _).trans (eqToHom_refl _ _)
+
+/-- Evaluating the right-associated reduction of a length-three horizontal path gives
+the ambient associator. -/
+@[simp]
+theorem horizontalEvaluation_rightReductionIso {B : Type u} [Bicategory.{w, v} B]
+    {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        ((horizontalRepresentation B).rightReductionIso f g h) =
+      (α_ f g h) :=
+  Iso.ext (eq_of_heq
+    ((isPathEvaluation_horizontalRepresentation B).map_rightReductionIso_hom_heq f g h))
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
