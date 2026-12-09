@@ -288,6 +288,26 @@ theorem hom_ext {M : Type*} [Monoid M] {φ ψ : MumfordQuotient G →* M}
     (h : φ.comp mk = ψ.comp mk) : φ = ψ :=
   QuotientGroup.monoidHom_ext _ h
 
+/-- The universal property of `MumfordQuotient G`: a homomorphism out of `Pic(G)` whose kernel
+contains the kernel of `mumfordClass G` descends to `MumfordQuotient G`. It is unique by
+`hom_ext`. -/
+def lift {M : Type*} [Monoid M] (φ : LineBundleClass G.left →* M)
+    (hφ : (mumfordClass G).ker ≤ φ.ker) : MumfordQuotient G →* M :=
+  QuotientGroup.lift _ φ hφ
+
+/-- On the class of `c`, the descended homomorphism `lift φ hφ` takes the value `φ c`. -/
+@[simp]
+theorem lift_mk {M : Type*} [Monoid M] (φ : LineBundleClass G.left →* M)
+    (hφ : (mumfordClass G).ker ≤ φ.ker) (c : LineBundleClass G.left) :
+    lift φ hφ (mk c) = φ c :=
+  (rfl)
+
+/-- The descended homomorphism `lift φ hφ` composed with the class map is `φ`. -/
+@[simp]
+theorem lift_comp_mk {M : Type*} [Monoid M] (φ : LineBundleClass G.left →* M)
+    (hφ : (mumfordClass G).ker ≤ φ.ker) : (lift φ hφ).comp mk = φ :=
+  MonoidHom.ext (lift_mk φ hφ)
+
 /-- The normalized Mumford correspondence on `MumfordQuotient G`, an injective homomorphism into
 `Pic(G ×ₛ G)`. -/
 def toMumfordClass : MumfordQuotient G →* LineBundleClass (Limits.pullback G.hom G.hom) :=
