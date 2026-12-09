@@ -38,7 +38,9 @@ exponent `1 < p < ∞` this file proves:
   namespace, `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`): for
   `b = 0` there is a threshold `δ > 0` such that for every radius `r₀ > 0` one constant `C` gives
   `‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}` for all coefficient fields `A` with ellipticity constant
-  `λ`, bound `Λ` and VMO modulus `η_A(r₀) ≤ δ`, and all `c ≤ 0` with `|c| ≤ κ`.
+  `λ`, bound `Λ` and VMO modulus `η_A(r₀) ≤ δ`, and all `c ≤ 0` with `|c| ≤ κ`. With a drift
+  `‖b‖ ≤ β` the same holds for `p > n + 1` (in the `TauCeti.PDE` namespace,
+  `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
 
 This is Chiarenza–Frasca–Longo's Theorem 4.4, for nonsymmetric coefficients with lower-order terms
 and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.17 and Theorem 9.15
@@ -82,7 +84,9 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   `exists_norm_value_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_isLipschitzDomain`). With
   the estimate `‖u‖ ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`, uniform in the VMO modulus
   (`TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`), this gives the
-  estimate uniform in the VMO modulus.
+  estimate uniform in the VMO modulus. With a drift, the Aleksandrov–Bakelman–Pucci estimate with a
+  drift plays the same role; it needs `u` to be `C¹` in `Ω`, which Morrey's embedding gives for
+  `p > n + 1`, and its constant depends only on `Ω`, `p`, `λ` and the bound on `b`.
 
 ## References
 
@@ -471,6 +475,15 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
   filter_upwards [heq, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
   rw [h₁, h₂, Pi.zero_apply]
 
+/-- The last step of the estimates uniform in the VMO modulus: the a priori estimate
+`‖u‖ ≤ C (‖f‖ + ‖u‖_{Lᵖ})` and the bound `‖u‖_{Lᵖ} ≤ D ‖f‖` give `‖u‖ ≤ max C 0 (1 + D) ‖f‖`. -/
+private theorem le_max_mul_one_add_mul_of_le_mul_add {a v g C D : ℝ} (hu : a ≤ C * (g + v))
+    (hv : v ≤ D * g) (hg : 0 ≤ g) (hv0 : 0 ≤ v) : a ≤ max C 0 * (1 + D) * g :=
+  calc a ≤ max C 0 * (g + v) :=
+        hu.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+    _ ≤ max C 0 * (g + D * g) := by gcongr
+    _ = max C 0 * (1 + D) * g := by ring
+
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus, for
 `p ≥ n + 1`** (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
 `C^{1,1}` graph boundary, let `W` be an open set containing the closure of `Ω`, let
@@ -522,10 +535,64 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
     (heq.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
   have hv := hD ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun x hx =>
     hell x (hΩW (subset_closure hx))) hc0 u f hu0 heq
-  calc ‖u‖ ≤ max C 0 * (‖f‖ + ‖value 2 u‖) :=
-        hu.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
-    _ ≤ max C 0 * (‖f‖ + D * ‖f‖) := by gcongr
-    _ = max C 0 * (1 + D) * ‖f‖ := by ring
+  exact le_max_mul_one_add_mul_of_le_mul_add hu hv (norm_nonneg _) (norm_nonneg _)
+
+/-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
+for `p > n + 1`** (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set
+with `C^{1,1}` graph boundary, let `W` be an open set containing the closure of `Ω`, let
+`n + 1 < p < ∞`, and fix `λ > 0` and bounds `Λ`, `β`, `κ`. There is a threshold `δ > 0` such that
+for every radius `r₀ > 0` there is a constant `C` with the following property. Let `A` be a
+measurable field of endomorphisms of `ℝ^{n+1}`, neither symmetric nor continuous in general, bounded
+by `Λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`, whose VMO modulus satisfies
+`η_A(r₀) ≤ δ`, and let `b`, `c` be measurable with `‖b‖ ≤ β`, `|c| ≤ κ` and `c ≤ 0` almost
+everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+
+`‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
+
+The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these
+and `r₀`. The compact error `‖u‖_{Lᵖ}` of the global estimate is removed by the
+Aleksandrov–Bakelman–Pucci estimate with a drift, which needs `u` to be `C¹` in `Ω`, hence `p` above
+the dimension `n + 1`. For `b = 0` and `p = n + 1` see
+`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`. -/
+theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
+    (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
+    (hlam : 0 < lam) (β κ : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
+      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
+      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+        ‖u‖ ≤ C * ‖f‖ := by
+  have hp : 1 < p := (by exact_mod_cast Nat.one_le_iff_ne_zero.2 n.succ_ne_zero :
+    (1 : ℝ≥0∞) ≤ ((n + 1 : ℕ) : ℝ≥0∞)).trans_lt hpn
+  -- The a priori estimate with the compact error `‖u‖_{Lᵖ}`, uniformly in the VMO modulus.
+  obtain ⟨δ, hδ, hunif⟩ := exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp
+    hp_top hΩ hbdry hW hΩW Λ hlam β κ
+  -- The Aleksandrov–Bakelman–Pucci bound `‖u‖_{Lᵖ} ≤ D ‖f‖_{Lᵖ}`, uniformly in the coefficients.
+  obtain ⟨D, hD⟩ :=
+    exists_norm_value_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_isLipschitzDomain
+      hp_top (by rwa [finrank_euclideanSpace_fin])
+      (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ hlam β
+  refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C, hC⟩ := hunif hr₀
+  refine ⟨max C 0 * (1 + D),
+    fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
+  have hu := hC hAm hAΛ hell hη hb hbβ hc hcκ u f hu0 heq
+  have hv := hD ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun x hx =>
+    hell x (hΩW (subset_closure hx))) hbβ hc0 u f hu0 heq
+  exact le_max_mul_one_add_mul_of_le_mul_add hu hv (norm_nonneg _) (norm_nonneg _)
 
 end PDE
 
