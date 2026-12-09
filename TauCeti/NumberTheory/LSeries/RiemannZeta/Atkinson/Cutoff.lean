@@ -87,7 +87,7 @@ theorem sub_cutoff_eq_sqrt_mul_sqrt {T b : ℝ} (hT : 0 ≤ T) (hb : 0 ≤ b) :
     simpa using h₁
   have hdiv : 2 * T / π = 4 * (T / (2 * π)) := by ring
   rw [hdiv] at heq
-  nlinarith
+  linear_combination (4 * h₃ + h₂ - heq) / 4
 
 /-- The cutoff lies strictly below the singular endpoint of the logarithmic denominator. -/
 theorem cutoff_lt {T b : ℝ} (hT : 0 < T) (hb : 0 < b) :
@@ -171,23 +171,22 @@ theorem cutoff_mul {c : ℝ} (hc : 0 ≤ c) (T b : ℝ) :
     cutoff (c * T) (c * b) = c * cutoff T b := by
   have heq : c * b + 2 * (c * T) / π = c * (b + 2 * T / π) := by ring
   simp only [cutoff_def, heq, sqrt_mul hc]
-  nlinarith [sq_sqrt hc]
+  linear_combination (√(b + 2 * T / π) - √b) ^ 2 / 4 * sq_sqrt hc
 
 /-- The normalized cutoff depends only on the ratio of squared endpoint to height. -/
 theorem cutoff_eq_mul_cutoff_one {T : ℝ} (hT : 0 < T) (b : ℝ) :
     cutoff T b = T * cutoff 1 (b / T) := by
   simpa only [mul_one, mul_div_cancel₀ _ hT.ne'] using cutoff_mul hT.le 1 (b / T)
 
-/-- If the squared endpoint lies between two positive multiples of the height, the
+/-- If the squared endpoint lies between two nonnegative multiples of the height, the
 cutoff lies between the corresponding fixed positive multiples of the height. -/
-theorem cutoff_bounds_of_mul_le {T b A B : ℝ} (hT : 0 < T) (hA : 0 < A)
+theorem cutoff_bounds_of_mul_le {T b A B : ℝ} (hT : 0 < T) (hA : 0 ≤ A)
     (hlower : A * T ≤ b) (hupper : b ≤ B * T) :
     cutoff 1 B * T ≤ cutoff T b ∧ cutoff T b ≤ cutoff 1 A * T := by
-  have hb : 0 < b := (mul_pos hA hT).trans_le hlower
-  have hB : 0 < B := pos_of_mul_pos_left (hb.trans_le hupper) hT.le
+  have hb : 0 ≤ b := (mul_nonneg hA hT.le).trans hlower
   have hanti := (strictAntiOn_cutoff hT).antitoneOn
-  have hlo := hanti hb.le (mul_pos hB hT).le hupper
-  have hhi := hanti (mul_pos hA hT).le hb.le hlower
+  have hlo := hanti hb (hb.trans hupper) hupper
+  have hhi := hanti (mul_nonneg hA hT.le) hb hlower
   have hscale (a : ℝ) : cutoff T (a * T) = cutoff 1 a * T := by
     rw [cutoff_eq_mul_cutoff_one hT, mul_div_cancel_right₀ _ hT.ne', mul_comm T]
   rw [hscale] at hlo hhi
@@ -200,7 +199,7 @@ theorem sub_cutoff_bounds_of_mul_le {T b A B : ℝ} (hT : 0 < T) (hA : 0 < A)
     0 < 1 / (2 * π) - cutoff 1 A ∧
       (1 / (2 * π) - cutoff 1 A) * T ≤ T / (2 * π) - cutoff T b ∧
       T / (2 * π) - cutoff T b ≤ (1 / (2 * π) - cutoff 1 B) * T := by
-  obtain ⟨hlo, hhi⟩ := cutoff_bounds_of_mul_le hT hA hlower hupper
+  obtain ⟨hlo, hhi⟩ := cutoff_bounds_of_mul_le hT hA.le hlower hupper
   refine ⟨sub_pos.mpr (cutoff_lt zero_lt_one hA), ?_⟩
   simp only [sub_mul, div_mul_eq_mul_div, one_mul]
   exact ⟨sub_le_sub_left hhi _, sub_le_sub_left hlo _⟩
@@ -213,7 +212,7 @@ theorem log_div_pos_of_le_cutoff {T b n : ℝ} (hT : 0 < T) (hb : 0 < b)
   apply (one_lt_div (by positivity : 0 < 2 * π * n)).mpr
   have h := hcut.trans_lt (cutoff_lt hT hb)
   rw [lt_div_iff₀ (by positivity : 0 < 2 * π)] at h
-  nlinarith
+  linarith
 
 /-- The saddle at the cutoff is exactly the lower endpoint, rather than a discarded
 boundary case. -/
@@ -229,9 +228,9 @@ theorem cutoff_two_mul_pi_mul_add_sqrt_mul_sqrt {b n : ℝ} (hb : 0 ≤ b) (hn :
   have harg : b + 2 * (2 * π * (n + √b * √n)) / π = (√b + 2 * √n) ^ 2 := by
     calc
       _ = b + 4 * (n + √b * √n) := by field_simp; ring
-      _ = (√b + 2 * √n) ^ 2 := by nlinarith [sq_sqrt hb, sq_sqrt hn]
+      _ = (√b + 2 * √n) ^ 2 := by linear_combination -(sq_sqrt hb) - 4 * sq_sqrt hn
   rw [cutoff_def, harg, sqrt_sq (by positivity)]
-  nlinarith [sq_sqrt hn]
+  linear_combination sq_sqrt hn
 
 /-- At height `4π` and squared endpoint `1`, the cutoff includes the index `1`. -/
 theorem cutoff_four_pi_one : cutoff (4 * π) 1 = 1 := by
