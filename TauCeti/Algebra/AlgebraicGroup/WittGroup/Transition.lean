@@ -140,6 +140,24 @@ theorem truncation_comp_truncation {k : ℕ} (h : n ≤ m) (h' : m ≤ k) :
     truncation p R h ≫ truncation p R h' = truncation p R (h.trans h') :=
   coordinateHopfAlgebra_hom_ext p n R fun i ↦ by simp
 
+/-- The coordinate map of the truncation `r : W_m → W_n` is injective: it renames the
+coordinates along the injection `Fin.castLE h`, so the truncation is an epimorphism. -/
+theorem truncation_injective (h : n ≤ m) : Function.Injective (truncation p R h).hom := by
+  have key (q : MvPolynomial (Fin n) R) : (truncation p R h).hom (coordinateAlgEquiv p n R q) =
+      coordinateAlgEquiv p m R (rename (Fin.castLE h) q) := by
+    induction q using MvPolynomial.induction_on with
+    | C a =>
+      rw [rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, ← MvPolynomial.algebraMap_eq,
+        AlgEquiv.commutes, AlgHomClass.commutes]
+    | add q q' hq hq' => simp only [map_add, hq, hq']
+    | mul_X q i hq => simp only [map_mul, hq, rename_X, truncation_hom_X]
+  intro a b hab
+  obtain ⟨q, rfl⟩ := (coordinateAlgEquiv p n R).surjective a
+  obtain ⟨q', rfl⟩ := (coordinateAlgEquiv p n R).surjective b
+  rw [key, key] at hab
+  exact congrArg _ <| rename_injective _ (Fin.castLE_injective h)
+    ((coordinateAlgEquiv p m R).injective hab)
+
 /-- **The truncation on points.** On an `A`-point of `W_m`, the truncation `r : W_m → W_n` is the
 truncation of truncated Witt vectors.
 
