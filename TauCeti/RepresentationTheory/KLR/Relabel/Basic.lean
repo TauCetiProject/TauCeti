@@ -42,6 +42,18 @@ variable {I J k : Type*} [CommRing k]
   {A : SymmetrizableDatum I} {A' : SymmetrizableDatum J}
   {P : Parameters A k} {P' : Parameters A' k} {σ : I ≃ J}
 
+/-- The Cartan matrices are also matched along the inverse of a colour bijection. -/
+theorem _root_.TauCeti.SymmetrizableDatum.cartan_symm_apply
+    (hA : ∀ i j, A'.cartan (σ i) (σ j) = A.cartan i j) (i j : J) :
+    A.cartan (σ.symm i) (σ.symm j) = A'.cartan i j := by
+  simpa using (hA (σ.symm i) (σ.symm j)).symm
+
+/-- The symmetrizers are also matched along the inverse of a colour bijection. -/
+theorem _root_.TauCeti.SymmetrizableDatum.symmetrizer_symm_apply
+    (hd : ∀ i, A'.symmetrizer (σ i) = A.symmetrizer i) (i : J) :
+    A.symmetrizer (σ.symm i) = A'.symmetrizer i := by
+  simpa using (hd (σ.symm i)).symm
+
 /-- The relation polynomials are also matched along the inverse of a colour bijection. -/
 theorem Parameters.Q_symm_apply (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) (i j : J) :
     P.Q (σ.symm i) (σ.symm j) = P'.Q i j := by
