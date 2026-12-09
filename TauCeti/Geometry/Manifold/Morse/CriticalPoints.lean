@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -59,7 +58,6 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
-* `TauCeti.criticalPoints_subtypeVal_Icc`: the inclusion of an interval has no critical point.
 * `TauCeti.mfderiv_ne_zero_of_apply_eq`: on levels none of which is a critical value, no point is
   critical.
 * `TauCeti.criticalPoints_const`: every point is a critical point of a constant function.
@@ -75,8 +73,6 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `IsLocalExtr.mem_criticalPoints`, `TauCeti.criticalPoints_nonempty` and
   `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`: Fermat's theorem on a manifold and the
   existence of critical points on compact manifolds and in compact sublevels.
-* `TauCeti.criticalPoints_subset_interior_of_disjoint_boundary`: a function without critical points
-  on the boundary has its critical points in the interior.
 * `TauCeti.exists_forall_isLocalMin_mvfderiv_pos`: at every point there is a tangent vector on
   which the differential at every regular local minimum is positive.
 * `TauCeti.notMem_criticalPoints_smul_add_smul_of_isLocalMin`: a nonnegative combination of two
@@ -178,17 +174,6 @@ theorem criticalPoints_pow {m : ℕ} (hm : 2 ≤ m) :
   ext y
   rw [mem_criticalPoints_iff_deriv_eq_zero, deriv_pow_field, mem_singleton_iff]
   simp [show m ≠ 0 by omega, show m - 1 ≠ 0 by omega]
-
-/-- The inclusion of an interval `[a, b]` into `ℝ` has no critical point, the two endpoints
-included. -/
-@[simp]
-theorem criticalPoints_subtypeVal_Icc {a b : ℝ} [Fact (a < b)] :
-    criticalPoints (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) = ∅ := by
-  refine eq_empty_of_forall_notMem fun z hz ↦ ?_
-  have h := congrArg (· 1) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hz)
-  simp only [mfderiv_subtypeVal_Icc_one, zero_apply] at h
-  -- The tangent spaces of `ℝ` are `ℝ` itself, with its own unit.
-  exact one_ne_zero (α := ℝ) h
 
 /-- The critical set is the zero locus of the manifold derivative `mfderiv I 𝓘(ℝ) f`. -/
 theorem criticalPoints_eq_setOf_mfderiv_eq_zero :
@@ -430,13 +415,6 @@ theorem _root_.IsMinOn.mem_criticalPoints {s : Set M} (h : IsMinOn f s x)
 theorem _root_.IsMaxOn.mem_criticalPoints {s : Set M} (h : IsMaxOn f s x)
     (hx : I.IsInteriorPoint x) (hs : s ∈ 𝓝 x := by simp) : x ∈ criticalPoints I f :=
   h.isExtrOn.mem_criticalPoints hx hs
-
-/-- A function without critical points on the boundary has all its critical points in the
-interior. -/
-theorem criticalPoints_subset_interior_of_disjoint_boundary
-    (h : Disjoint (criticalPoints I f) (I.boundary M)) : criticalPoints I f ⊆ I.interior M := by
-  rw [← I.compl_boundary]
-  exact h.subset_compl_right
 
 /-! ### Local minima at boundary points -/
 

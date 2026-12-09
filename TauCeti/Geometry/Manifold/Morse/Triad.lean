@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Icc
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
 
 /-!
@@ -147,7 +148,7 @@ theorem notMem_criticalPoints (hx : x ∈ I.boundary M) : x ∉ criticalPoints I
 
 /-- The critical points of a triad function lie in the interior. -/
 theorem criticalPoints_subset_interior : criticalPoints I f ⊆ I.interior M :=
-  criticalPoints_subset_interior_of_disjoint_boundary hf.disjoint_criticalPoints_boundary
+  I.compl_boundary (M := M) ▸ hf.disjoint_criticalPoints_boundary.subset_compl_right
 
 variable [IsManifold I 1 M]
 
@@ -266,7 +267,8 @@ theorem isExcellent_of_criticalPoints_eq_empty (hf : ContMDiff I 𝓘(ℝ) ∞ f
 theorem IsExcellent.finite_criticalPoints [IsManifold I 1 M] [CompactSpace M]
     (he : IsExcellent I f) (hf : ContMDiff I 𝓘(ℝ) 1 f)
     (hb : Disjoint (criticalPoints I f) (I.boundary M)) : (criticalPoints I f).Finite := by
-  have hint := criticalPoints_subset_interior_of_disjoint_boundary hb
+  have hint : criticalPoints I f ⊆ I.interior M :=
+    I.compl_boundary (M := M) ▸ hb.subset_compl_right
   simpa using finite_criticalPoints_inter_of_forall_isManifoldNondegenerateCriticalPoint hf
     isCompact_univ fun x hx ↦
       he.isMorseOn_interior.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Degenerate
 public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Sphere
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Icc
 
 /-!
 # The Lusternik–Schnirelmann bound on small manifolds
