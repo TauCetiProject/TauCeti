@@ -23,12 +23,13 @@ The two mixed-norm interchanges in that construction preserve its norm bound. Th
 tensor formula identifies the resulting operator with the Bochner Fourier integral on
 `L¹ ∩ Lᵖ`, by `TauCeti.fourierBound_iff_hasTensorExtension`.
 
-Conversely, let `1 ≤ r < ∞` and let `Lʳ(μ)` be infinite-dimensional. Then `Lʳ(μ)` contains an
-isometric copy of the sequence space `ℓʳ`, spanned by normalized indicators of pairwise disjoint
-sets (`TauCeti.exists_linearIsometry_lp_Lp_of_not_finiteDimensional`). Fourier bounds pass to
-subspaces (`TauCeti.FourierBound.of_linearIsometry`), and `ℓʳ` has no Fourier bound at `(p, q)` when
-`r < p` or `q < r` (`TauCeti.not_fourierBound_lp_of_lt`, `TauCeti.not_fourierBound_lp_of_gt`), so
-`Lʳ(μ)` has none either (`TauCeti.not_fourierBound_Lp_of_lt`, `TauCeti.not_fourierBound_Lp_of_gt`).
+Conversely, let `V` be nonzero, let `1 ≤ r < ∞` and let `Lʳ(μ)` be infinite-dimensional. Then
+`Lʳ(μ)` contains an isometric copy of the sequence space `ℓʳ`, spanned by normalized indicators of
+pairwise disjoint sets (`TauCeti.exists_linearIsometry_lp_Lp_of_not_finiteDimensional`). Fourier
+bounds pass to subspaces (`TauCeti.FourierBound.of_linearIsometry`), and `ℓʳ` has no Fourier bound
+at `(p, q)` when `r < p` or `q < r` (`TauCeti.not_fourierBound_lp_of_lt`,
+`TauCeti.not_fourierBound_lp_of_gt`), so `Lʳ(μ)` has none either
+(`TauCeti.not_fourierBound_Lp_of_lt`, `TauCeti.not_fourierBound_Lp_of_gt`).
 Both obstructions hold for `Lʳ(μ; X)` with any nonzero complex Banach space `X`, which contains
 `ℓʳ(X)` along the same indicators.
 For conjugate exponents, an infinite-dimensional `Lʳ(μ)` with `r < ∞` therefore has a Fourier bound
