@@ -67,10 +67,14 @@ variable (ι F) in
 def cornerBall (δ : ℝ) : Set ((ι → ℝ) × F) :=
   (Set.univ.pi fun _ ↦ Ico 0 δ) ×ˢ ball 0 δ
 
+theorem cornerBall_eq (δ : ℝ) :
+    cornerBall ι F δ = (Set.univ.pi fun _ ↦ Ico 0 δ) ×ˢ ball 0 δ :=
+  (rfl)
+
 @[simp]
 theorem mem_cornerBall {δ : ℝ} {s : (ι → ℝ) × F} :
     s ∈ cornerBall ι F δ ↔ (∀ i, 0 ≤ s.1 i ∧ s.1 i < δ) ∧ ‖s.2‖ < δ := by
-  simp [cornerBall]
+  simp [cornerBall_eq]
 
 variable [Fintype ι] [Nonempty ι]
 
@@ -90,6 +94,9 @@ private theorem cmax_add (a : ι → ℝ) (c : ℝ) : cmax (fun i ↦ a i + c) =
 private theorem cmin_add (a : ι → ℝ) (c : ℝ) : cmin (fun i ↦ a i + c) = cmin a + c :=
   (map_finset_inf' (OrderIso.addRight c) univ_nonempty a).symm
 
+private theorem cmax_sub (a : ι → ℝ) (c : ℝ) : cmax (fun i ↦ a i - c) = cmax a - c := by
+  simpa [sub_eq_add_neg] using cmax_add a (-c)
+
 private theorem continuous_cmax : Continuous (cmax : (ι → ℝ) → ℝ) :=
   Continuous.finset_sup'_apply univ_nonempty fun i _ ↦ continuous_apply i
 
@@ -103,6 +110,12 @@ private theorem cmax_lt {δ : ℝ} (s : cornerBall ι F δ) : cmax (s : (ι → 
 /-- The coordinates in `ι` of a point of the corner ball are nonnegative. -/
 private theorem cmin_nonneg {δ : ℝ} (s : cornerBall ι F δ) : 0 ≤ cmin (s : (ι → ℝ) × F).1 :=
   le_inf' _ _ fun i _ ↦ ((mem_cornerBall.1 s.property).1 i).1
+
+/-- The denominator `δ - max a + min a` of the depth of a point `(a, v)` of the corner ball is
+positive. -/
+private theorem depth_denom_pos {δ : ℝ} (s : cornerBall ι F δ) :
+    0 < δ - cmax (s : (ι → ℝ) × F).1 + cmin (s : (ι → ℝ) × F).1 := by
+  linarith [cmax_lt s, cmin_nonneg s]
 
 variable (ι F) in
 /-- The faces of the corner ball: its points with some vanishing coordinate in `ι`. -/
@@ -145,28 +158,26 @@ private noncomputable def cornerBallFacesCollar (δ : ℝ) :
         obtain ⟨i, -, hi⟩ := exists_mem_eq_inf' univ_nonempty (s : (ι → ℝ) × F).1
         exact ⟨i, by simp only [cmin, hi, sub_self]⟩⟩,
       ⟨cmin (s : (ι → ℝ) × F).1 / (δ - cmax (s : (ι → ℝ) × F).1 + cmin (s : (ι → ℝ) × F).1),
-        div_nonneg (cmin_nonneg s) (by linarith [cmax_lt s, cmin_nonneg s]),
-        (div_lt_one (by linarith [cmax_lt s, cmin_nonneg s])).2
+        div_nonneg (cmin_nonneg s) (depth_denom_pos s).le,
+        (div_lt_one (depth_denom_pos s)).2
           (lt_add_of_pos_left _ (sub_pos.2 (cmax_lt s)))⟩)
   left_inv q := by
     obtain ⟨⟨⟨⟨a, v⟩, hs⟩, ha⟩, t⟩ := q
     have h0 : cmin a = 0 := cmin_eq_zero ha
-    have hg : 0 < δ - cmax a := sub_pos.2 (cmax_lt ⟨(a, v), hs⟩)
+    have hg : δ - cmax a ≠ 0 := (sub_pos.2 (cmax_lt ⟨(a, v), hs⟩)).ne'
     -- Pushing every coordinate by `τ` adds `τ` to the smallest and to the largest one.
     refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl))) (Subtype.ext ?_)
     · simp only [cmin_add, h0, zero_add, add_sub_cancel_right]
-    · simp only [cmin_add, cmax_add, h0, zero_add]
-      rw [show δ - (cmax a + t * (δ - cmax a)) + t * (δ - cmax a) = δ - cmax a by ring]
-      exact mul_div_cancel_right₀ _ hg.ne'
+    · simp only [cmin_add, cmax_add, h0, zero_add, sub_add_eq_sub_sub, sub_add_cancel]
+      exact mul_div_cancel_right₀ _ hg
   right_inv s := by
     obtain ⟨⟨a, v⟩, hs⟩ := s
-    have h0 : 0 ≤ cmin a := cmin_nonneg ⟨(a, v), hs⟩
-    have hd : 0 < δ - cmax a + cmin a := by linarith [cmax_lt ⟨(a, v), hs⟩]
+    have hd := depth_denom_pos ⟨(a, v), hs⟩
     -- The face point has largest coordinate `max a - min a`, so the push recovers `min a`.
     have hτ : cmin a / (δ - cmax a + cmin a) * (δ - cmax fun i ↦ a i - cmin a) = cmin a := by
-      simp only [sub_eq_add_neg, cmax_add]
-      rw [show δ + -(cmax a + -cmin a) = δ + -cmax a + cmin a by ring, ← sub_eq_add_neg]
-      exact div_mul_cancel₀ _ hd.ne'
+      rw [cmax_sub]
+      field_simp
+      ring
     refine Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl)
     simp only [hτ, sub_add_cancel]
   continuous_toFun := by
@@ -186,8 +197,7 @@ private noncomputable def cornerBallFacesCollar (δ : ℝ) :
     refine Continuous.prodMk ((((continuous_pi fun i ↦ ((continuous_apply i).comp h).sub hm)
       |>.prodMk (continuous_snd.comp continuous_subtypeVal)).subtype_mk _).subtype_mk _) ?_
     exact (hm.div ((continuous_const.sub (continuous_cmax.comp h)).add hm)
-      fun s ↦ (by linarith [cmax_lt s, cmin_nonneg s] :
-        0 < δ - cmax (s : (ι → ℝ) × F).1 + cmin (s : (ι → ℝ) × F).1).ne').subtype_mk _
+      fun s ↦ (depth_denom_pos s).ne').subtype_mk _
 
 /-- The diagonal collar is the push `(a, v) ↦ (a + t (δ - max a), v)`. -/
 private theorem coe_cornerBallFacesCollar_apply {δ : ℝ}
@@ -243,6 +253,6 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
   obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ :=
     exists_homeomorph_inter_ball_prod_ball_of_injOn hC hO₁ hw hcont hinj hnonneg hw0 hΛ hΞΛ
   exact ⟨O, δ, χ.trans (Homeomorph.setCongr (by
-    rw [setOf_forall_nonneg_inter_ball_zero_eq_pi hδ, cornerBall])), hO, hwO, hOO₁, hδ, hχ⟩
+    rw [setOf_forall_nonneg_inter_ball_zero_eq_pi hδ, cornerBall_eq])), hO, hwO, hOO₁, hδ, hχ⟩
 
 end TauCeti

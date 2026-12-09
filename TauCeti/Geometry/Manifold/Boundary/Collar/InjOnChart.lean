@@ -53,19 +53,19 @@ theorem mem_of_isClosed_of_add_smul_mem {W : Type*} [NormedAddCommGroup W]
     (mem_ball_zero_iff.2 hsη))] with t ht₀ htη
   exact hη _ (hC s.1 hs t ht₀) (mem_ball_zero_iff.1 htη)
 
-/-- If `Ξ` is continuous and injective on `O₁`, vanishes at `w`, and `N ⊆ O₁` is a closed
-neighbourhood of `w`, then the points of `N` where `Ξ` is near `0` lie in the interior of `N`: the
-image of the compact set `N \ interior N` is closed and misses `0`. -/
-theorem exists_pos_forall_norm_lt_mem_interior [CompactSpace L] {V : Type*}
-    [NormedAddCommGroup V] {Ξ : L → V} {w : L} {O₁ N : Set L} (hw : w ∈ O₁) (hNw : N ∈ 𝓝 w)
-    (hNc : IsClosed N) (hNO : N ⊆ O₁) (hcont : ContinuousOn Ξ O₁) (hinj : InjOn Ξ O₁)
-    (hw0 : Ξ w = 0) :
+/-- If `Ξ` is continuous and injective on a compact neighbourhood `N` of `w` and vanishes at `w`,
+then the points of `N` where `Ξ` is near `0` lie in the interior of `N`: the image of the compact
+set `N \ interior N` is closed and misses `0`. -/
+theorem exists_pos_forall_norm_lt_mem_interior {V : Type*} [NormedAddCommGroup V] {Ξ : L → V}
+    {w : L} {N : Set L} (hNw : N ∈ 𝓝 w) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N)
+    (hinj : InjOn Ξ N) (hw0 : Ξ w = 0) :
     ∃ η > 0, ∀ ρ ∈ N, ‖Ξ ρ‖ < η → ρ ∈ interior N := by
-  have hK := ((hNc.sdiff (isOpen_interior (s := N))).isCompact.image_of_continuousOn
-    ((hcont.mono hNO).mono sdiff_subset)).isClosed
+  have hK := ((hNc.diff (isOpen_interior (s := N))).image_of_continuousOn
+    (hcont.mono sdiff_subset)).isClosed
   have h0 : (0 : V) ∉ Ξ '' (N \ interior N) := by
     rintro ⟨ρ, hρ, hρ0⟩
-    exact hρ.2 (hinj (hNO hρ.1) hw (hρ0.trans hw0.symm) ▸ mem_interior_iff_mem_nhds.2 hNw)
+    exact hρ.2 (hinj hρ.1 (mem_of_mem_nhds hNw) (hρ0.trans hw0.symm) ▸
+      mem_interior_iff_mem_nhds.2 hNw)
   obtain ⟨η, hη, h⟩ := Metric.isOpen_iff.1 hK.isOpen_compl 0 h0
   exact ⟨η, hη, fun ρ hρ hρη ↦ by_contra fun h' ↦ h (mem_ball_zero_iff.2 hρη) ⟨ρ, ⟨hρ, h'⟩, rfl⟩⟩
 
@@ -104,7 +104,7 @@ theorem exists_homeomorph_inter_ball_prod_ball_of_injOn {W : Type*} [NormedAddCo
       (fun s' hs' hs'η ↦ ⟨_, interior_subset (hηN s' hs' hs'η).1, (hηN s' hs' hs'η).2⟩) hs hsη
   -- The points of `N` off its interior stay away from `0`.
   obtain ⟨η₂, hη₂, hη₂N⟩ :=
-    exists_pos_forall_norm_lt_mem_interior hw hNw hNc hNO hcont hinj hw0
+    exists_pos_forall_norm_lt_mem_interior hNw hNc.isCompact (hcont.mono hNO) (hinj.mono hNO) hw0
   set δ := min η η₂
   have hδ : 0 < δ := lt_min hη hη₂
   have hball (s : W × F) : s ∈ (C ∩ ball 0 δ) ×ˢ ball (0 : F) δ ↔ s.1 ∈ C ∧ ‖s‖ < δ := by
