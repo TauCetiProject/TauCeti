@@ -34,8 +34,8 @@ under which idempotent kernels kill the functions invariant under the unipotent 
 (`TauCeti.rightRegularIntegral_apply_eq_zero`).
 
 The element `y` is written down from the orthogonal projector `P` onto the column space of
-`B = x⁻¹ * A` (`Matrix.exists_isStarProjection_mul_eq_self_and_eq_mul`) and from
-`Q = J * P * J`, the orthogonal projector onto the image of that space under `J`:
+`B = x⁻¹ * A` (`Matrix.rangeProj`) and from `Q = J * P * J`, the orthogonal projector onto the
+image of that space under `J`:
 
 ```text
 y = 1 + c • P - (c / (1 + c)) • Q.
@@ -147,7 +147,11 @@ private theorem exists_star_mul_mul_eq_and_norm_sub_one_le [Finite m] (hJ : J.Is
       ∀ v w : n → 𝕜, (Bᴴ * J) *ᵥ v = 0 → (Bᴴ * J) *ᵥ w = 0 →
         star w ⬝ᵥ J *ᵥ (Y *ᵥ v) = star w ⬝ᵥ J *ᵥ v := by
   have := Fintype.ofFinite m
-  obtain ⟨P, M, hP, hPB, hPM⟩ := exists_isStarProjection_mul_eq_self_and_eq_mul B
+  classical
+  obtain ⟨M, hPM⟩ := exists_rangeProj_eq_mul B
+  have hP := isStarProjection_rangeProj B
+  have hPB := rangeProj_mul_self B
+  generalize rangeProj B = P at hP hPB hPM
   have hPM' : P = Mᴴ * Bᴴ := by
     rw [← hP.isSelfAdjoint.star_eq, star_eq_conjTranspose, hPM, conjTranspose_mul]
   have hPJP : P * J * P = 0 :=

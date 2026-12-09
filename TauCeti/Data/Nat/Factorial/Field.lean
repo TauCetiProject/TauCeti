@@ -32,6 +32,8 @@ inverses: this is the form in which the reciprocals occur in polynomial families
 * `Nat.one_div_factorial_mul_factorial_succ_right`: `1 / (a! b!) = 1 / (a! (b + 1)!) * (b + 1)`.
 * `Nat.algebraMap_one_div_factorial_eq_mul`: in a `K`-algebra,
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
+* `Nat.natCast_factorial_mul_algebraMap_one_div`, `Nat.algebraMap_one_div_mul_natCast_factorial`:
+  in a `K`-algebra, `n!` and `algebraMap K A (1 / n!)` are inverse to each other.
 -/
 
 public section
@@ -69,5 +71,20 @@ theorem algebraMap_one_div_factorial_eq_mul {K A : Type*} [Semifield K] [CharZer
   have h := congrArg (algebraMap K A) (one_div_factorial_mul_factorial_succ_left (K := K) n 0)
   simpa only [Nat.factorial_zero, Nat.cast_one, mul_one, map_mul, map_add, map_natCast, map_one]
     using h
+
+/-- In a `K`-algebra over a semifield of characteristic zero, `n!` is inverse to
+`algebraMap K A (1 / n!)`, which for `K = ℚ` is the coefficient of `Xⁿ` in `PowerSeries.exp`. -/
+theorem natCast_factorial_mul_algebraMap_one_div {K A : Type*} [Semifield K] [CharZero K]
+    [Semiring A] [Algebra K A] (n : ℕ) :
+    (n.factorial : A) * algebraMap K A (1 / n.factorial) = 1 := by
+  rw [← map_natCast (algebraMap K A), ← map_mul,
+    mul_one_div_cancel (Nat.cast_ne_zero.2 n.factorial_ne_zero), map_one]
+
+/-- In a `K`-algebra over a semifield of characteristic zero, `algebraMap K A (1 / n!)` is inverse
+to `n!`. -/
+theorem algebraMap_one_div_mul_natCast_factorial {K A : Type*} [Semifield K] [CharZero K]
+    [Semiring A] [Algebra K A] (n : ℕ) :
+    algebraMap K A (1 / n.factorial) * n.factorial = 1 := by
+  rw [← (Nat.cast_commute _ _).eq, natCast_factorial_mul_algebraMap_one_div]
 
 end Nat

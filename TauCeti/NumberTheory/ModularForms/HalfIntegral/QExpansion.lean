@@ -240,7 +240,7 @@ theorem coeff_thetaPow_zero (n : ℤ) :
     simpa [ZLattice.thetaSeries_span_one, hq, τ₂] using
       ZLattice.hasSum_thetaSeries_span_one_qParam τ₂
   rw [coeff_natCast_eq_qExpansion_coeff _ hT,
-    ← TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos
+    ← UpperHalfPlane.qExpansion_coeff_unique one_pos
       (analyticAt_cuspFunction_zero one_pos ((thetaPow 0).periodic_comp_ofComplex hT)
         (thetaPow 0).holo (thetaPow 0).isBoundedAtImInfty) hsum m]
   simp [Int.isSquare_natCast_iff]
