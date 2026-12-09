@@ -11,6 +11,8 @@ public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.PeriodicPts.ArtinMazurZeta
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo.DetOneSubPow
 
 /-!
@@ -88,13 +90,19 @@ theorem artinMazurZeta_toralEndomorphism_mul_of_le_abs_trace {A : Matrix (Fin 2)
     artinMazurZeta (toralEndomorphism A) *
         (1 - C ((|A.trace| : ℤ) : ℚ) * X + C ((A.det : ℤ) : ℚ) * X ^ 2) =
       (1 - C ((A.trace.sign : ℤ) : ℚ) * X) * (1 - C ((A.trace.sign * A.det : ℤ) : ℚ) * X) := by
-  -- The traces `σⁿ tr (A ^ n)` of the powers of `σ A` give the logarithm of
-  -- `1 - |τ| t + δ t² = det (1 - t σ A)`.
+  -- The traces `σⁿ tr (A ^ n)` of the powers of `σ A`, a matrix of trace `|τ|` and determinant
+  -- `δ`, give the logarithm of `1 - |τ| t + δ t² = det (1 - t σ A)`.
+  have hσ : A.trace.sign ^ 2 = 1 :=
+    Int.isUnit_sq (Int.isUnit_iff_natAbs_eq.2 (Int.natAbs_sign_of_ne_zero htr))
+  have hB (n : ℕ) : ((A.trace.sign • A) ^ n).trace = A.trace.sign ^ n * (A ^ n).trace := by
+    rw [smul_pow, Matrix.trace_smul, smul_eq_mul]
   have hlog := logOf_one_sub_C_mul_X_add_C_mul_X_sq ((|A.trace| : ℤ) : ℚ) ((A.det : ℤ) : ℚ)
     (t := fun n ↦ ((A.trace.sign ^ n * (A ^ n).trace : ℤ) : ℚ)) (by simp [Matrix.trace_one])
     (by simp) fun n ↦ by
-      simp only [Int.sign_eq_sign]
-      exact_mod_cast Matrix.sign_pow_mul_trace_pow_add_two_fin_two htr n
+      have h := Matrix.trace_pow_add_two_fin_two (A.trace.sign • A) n
+      simp only [hB, Matrix.trace_smul, smul_eq_mul, Int.sign_mul_self_eq_abs, Matrix.det_smul,
+        Fintype.card_fin, hσ, one_mul] at h
+      exact_mod_cast h
   rw [← logOf_inj (by simp) (by simp), logOf_mul (by simp) (by simp),
     logOf_mul (by simp) (by simp), logOf_artinMazurZeta, hlog, logOf_one_sub_C_mul_X,
     logOf_one_sub_C_mul_X]
