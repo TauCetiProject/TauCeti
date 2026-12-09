@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
+public import TauCeti.Geometry.ComplexAnalyticSpace.Manifold
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Polynomial.ClosedSubspace
 public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Algebra.Field.ULift

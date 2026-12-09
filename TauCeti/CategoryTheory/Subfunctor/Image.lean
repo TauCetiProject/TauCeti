@@ -11,8 +11,10 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 # Ranges and preimages of subfunctors
 
 A subfunctor equal to the range of a monomorphism is isomorphic to its source
-(`CategoryTheory.Subfunctor.isoOfRangeEq`), and the range of the inclusion of two subfunctors is a
-preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Preimages commute with intersections
+(`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
+subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
+subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Preimages commute with intersections
 (`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
 everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`).
@@ -44,6 +46,36 @@ noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : r
 theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
+
+/-- The image of the preimage of `G` along `p` is the part of `G` inside the range of `p`. -/
+theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
+    (G.preimage p).image p = range p ⊓ G := by
+  ext X x
+  simp only [image_obj, preimage_obj, min_obj, range_obj, Set.mem_image, Set.mem_preimage,
+    Set.mem_inter_iff, Set.mem_range]
+  exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨⟨y, hyx⟩, hyx ▸ hy⟩, fun ⟨⟨y, hyx⟩, hx⟩ ↦ ⟨y, hyx ▸ hx, hyx⟩⟩
+
+/-- Pulling a subfunctor `U` back to a subfunctor `G` gives the subfunctor `G ⊓ U`, up to
+isomorphism. -/
+noncomputable def preimageιIso {G U V : Subfunctor F} (h : G ⊓ U = V) :
+    (U.preimage G.ι).toFunctor ≅ V.toFunctor :=
+  isoOfRangeEq ((U.preimage G.ι).ι ≫ G.ι) (by
+    rw [range_comp, range_ι, image_preimage_eq_range_inf, range_ι, h])
+
+/-- The isomorphism `preimageιIso` is compatible with the inclusions into `F`. -/
+@[reassoc (attr := simp)]
+theorem preimageιIso_hom_ι {G U V : Subfunctor F} (h : G ⊓ U = V) :
+    (preimageιIso h).hom ≫ V.ι = (U.preimage G.ι).ι ≫ G.ι :=
+  isoOfRangeEq_hom_ι _ _
+
+/-- Along an isomorphism `p`, the canonical map from the preimage of `G` to `G` is an
+isomorphism. -/
+instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
+    IsIso (G.fromPreimage p) := by
+  have (X : C) : IsIso ((G.fromPreimage p).app X) := by
+    rw [isIso_iff_bijective]
+    exact Set.restrictPreimage_bijective (G.obj X) (asIso (p.app X)).toEquiv.bijective
+  exact NatIso.isIso_of_isIso_app _
 
 /-- The range of the inclusion `A ⟶ B` of two subfunctors of `F` is the preimage of `A` in `B`. -/
 @[simp]

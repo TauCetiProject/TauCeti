@@ -38,6 +38,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.smul_mul_inv_smul`: `(c • a) * (c⁻¹ • b) = a * b` for a unit `c`.
 * `Units.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
   `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
+* `Units.val_zpow_eq_pow_toNat`: for a nonnegative integer exponent `a`, `((u ^ a : Mˣ) : M)`
+  equals `(u : M) ^ a.toNat`.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -123,6 +125,12 @@ theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFin
       rw [mul_assoc, mul_assoc, ← mul_assoc A, h, Units.mul_inv]
     calc B * K * A = B * (K * A * ↑K⁻¹) * K := by simp only [mul_assoc, Units.inv_mul, mul_one]
       _ = K := by rw [h1, one_mul]
+
+/-- For a nonnegative integer exponent, the coercion of an integer power of a unit equals the
+corresponding natural-number power of its underlying element. -/
+theorem val_zpow_eq_pow_toNat {M : Type*} [Monoid M] (u : Mˣ) {a : ℤ} (ha : 0 ≤ a) :
+    ((u ^ a : Mˣ) : M) = (u : M) ^ a.toNat := by
+  simpa only [← zpow_natCast, Int.toNat_of_nonneg ha] using Units.val_pow_eq_pow_val u a.toNat
 
 end Units
 

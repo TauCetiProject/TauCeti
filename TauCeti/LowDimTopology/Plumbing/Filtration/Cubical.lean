@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.Algebra.DirectSum.Shift
 public import TauCeti.LinearAlgebra.Finsupp.Supported
 public import TauCeti.LowDimTopology.Plumbing.ChainComplex
 public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
@@ -62,9 +63,11 @@ of cubical degree `q + 1` exactly when each weight projection is the boundary of
 of cubical degree `q + 1` (`TauCeti.PlumbingGraph.exists_latticeDifferential_eq_iff`). These two
 statements are the content of an identification of the lattice homology in cubical degree `q`,
 over `𝔽₂`, with the direct sum over `n` of the cubical homology groups `H_q(S_n; 𝔽₂)`, with `U`
-acting through the maps induced by the inclusions; the isomorphism of homology objects is not
-packaged here. This is the form in which homotopy equivalences of sublevel sets compatible with
-the inclusions, such as those of Némethi's proof of blow-up invariance, act on lattice homology.
+acting through the maps induced by the inclusions; that isomorphism of `𝔽₂[U]`-modules is
+`TauCeti.PlumbingGraph.latticeChainHomologyEquiv`, in
+`TauCeti.LowDimTopology.Plumbing.Filtration.SublevelHomology`. This is the form in which homotopy
+equivalences of sublevel sets compatible with the inclusions, such as those of Némethi's proof of
+blow-up invariance, act on lattice homology.
 
 ## Main definitions
 
@@ -89,7 +92,8 @@ the inclusions, such as those of Némethi's proof of blow-up invariance, act on 
   and projection are chain maps.
 * `TauCeti.PlumbingGraph.X_smul_characteristicWeightEmbedding` and
   `TauCeti.PlumbingGraph.characteristicWeightProjection_X_smul`: `U` is the inclusion
-  `S_n ⊆ S_{n + 1}`.
+  `S_n ⊆ S_{n + 1}`, and `TauCeti.PlumbingGraph.X_pow_smul_characteristicWeightEmbedding`: `U ^ j`
+  is the inclusion `S_n ⊆ S_{n + j}`.
 * `TauCeti.PlumbingGraph.latticeDifferential_characteristicWeightDecomposition` and
   `TauCeti.PlumbingGraph.X_smul_characteristicWeightDecomposition`: the decomposition carries the
   cubical boundaries to the lattice differential and the inclusions to `U`.
@@ -191,6 +195,15 @@ theorem cubicalBoundary_mem_sublevelCubeChains {n : ℤ} {c : PlumbingCube V →
   | zero => simp
   | add c d _ _ hc hd => simpa using Submodule.add_mem _ hc hd
   | single C hC => simpa using P.faceSum_mem_sublevelCubeChains k hC
+
+variable {P k} in
+/-- The cubical boundary sends every cube into the sublevel set of its own weight: the faces of a
+cube have no larger weight. -/
+theorem cubicalBoundary_single_mem_sublevelCubeChains (C : PlumbingCube V) :
+    PlumbingCube.cubicalBoundary V (Finsupp.single C 1) ∈
+      P.sublevelCubeChains k (C.characteristicWeight P k) := by
+  rw [PlumbingCube.cubicalBoundary_single, one_smul]
+  exact P.faceSum_mem_sublevelCubeChains k le_rfl
 
 /-! ### The weight-`n` part of the lattice complex -/
 
@@ -331,6 +344,18 @@ theorem X_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →�
   have hexp : (n + 1 - C.characteristicWeight P k).toNat =
       (n - C.characteristicWeight P k).toNat + 1 := by omega
   rw [hexp]
+
+/-- Multiplying the weight-`n` embedding of a chain of `S_n` by `U ^ j` gives its
+weight-`(n + j)` embedding: `U ^ j` is the inclusion `S_n ⊆ S_{n + j}`. -/
+theorem X_pow_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →₀ ZMod 2}
+    (hc : c ∈ P.sublevelCubeChains k n) (j : ℕ) :
+    (X : PlumbingCoefficient) ^ j • P.characteristicWeightEmbedding k n c =
+      P.characteristicWeightEmbedding k (n + j) c := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ', mul_smul, ih, X_smul_characteristicWeightEmbedding _ _
+      (P.sublevelCubeChains_mono k (by omega) hc), Nat.cast_succ, add_assoc]
 
 /-- The weight-`(n + 1)` projection of `U • c` is the weight-`n` projection of `c`. -/
 theorem characteristicWeightProjection_X_smul (n : ℤ) (c : PlumbingChain V) :
@@ -511,13 +536,12 @@ theorem sublevelCubeBoundary_comp_self (n : ℤ) :
   apply Subtype.ext
   simp
 
-/-- The inclusion `S_n ⊆ S_{n + 1}`, shifting the weight by one: the map on the direct sum of the
-chains of the sublevel sets which multiplication by `U` induces. -/
+/-- The inclusion `S_n ⊆ S_{n + 1}`, shifting the weight by one (a `DirectSum.shiftLinearMap`): the
+map on the direct sum of the chains of the sublevel sets which multiplication by `U` induces. -/
 noncomputable def sublevelCubeShift :
     (⨁ n : ℤ, P.sublevelCubeChains k n) →ₗ[ZMod 2] ⨁ n : ℤ, P.sublevelCubeChains k n :=
-  DirectSum.toModule (ZMod 2) ℤ _ fun n =>
-    (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) (n + 1)).comp
-      (Submodule.inclusion (P.sublevelCubeChains_mono k (Int.le_add_one le_rfl)))
+  DirectSum.shiftLinearMap 1 fun _ =>
+    Submodule.inclusion (P.sublevelCubeChains_mono k (Int.le_add_one le_rfl))
 
 /-- The shift sends the chain `c` of `S_n`, placed in summand `n`, to the same chain placed in
 summand `n + 1`. -/
@@ -526,7 +550,7 @@ theorem sublevelCubeShift_lof (n : ℤ) (c : P.sublevelCubeChains k n) :
     P.sublevelCubeShift k (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) n c) =
       DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) (n + 1)
         (Submodule.inclusion (P.sublevelCubeChains_mono k (Int.le_add_one le_rfl)) c) :=
-  DirectSum.toModule_lof _ _ _
+  DirectSum.shiftLinearMap_lof _ _ _ _
 
 /-- **`U` is induced by the inclusions `S_n ⊆ S_{n + 1}`.** Under the weight decomposition,
 multiplication by `U` is the inclusion of the chains of each sublevel set into the next. -/
