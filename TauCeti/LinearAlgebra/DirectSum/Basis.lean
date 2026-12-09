@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import TauCeti.Algebra.DirectSum.Component
 
@@ -67,5 +68,31 @@ theorem repr_decompose_apply_of_mem (c : Basis κ R M) {deg : κ → ι}
     · have hjk : j ≠ k := fun h ↦ hj (h ▸ rfl)
       simp [TauCeti.homogeneousComponent_apply_of_mem_ne ℳ (hc j) hj, hjk]
   simpa using LinearMap.congr_fun hcoord x
+
+/-- The dimension of a homogeneous piece counts the basis vectors of that degree. -/
+theorem finrank_homogeneous_eq_natCard {K V ι κ : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [DecidableEq ι] {ℳ : ι → Submodule K V} [DirectSum.Decomposition ℳ]
+    (b : Basis κ K V) {d : κ → ι} (hb : ∀ i, b i ∈ ℳ (d i)) (n : ι) :
+    Module.finrank K (ℳ n) = Nat.card {i : κ // d i = n} := by
+  let v (i : {i : κ // d i = n}) : ℳ n := ⟨b i, by
+    simpa only [i.property] using hb i⟩
+  have hli : LinearIndependent K v :=
+    LinearIndependent.of_comp (ℳ n).subtype (b.linearIndependent.comp _ Subtype.val_injective)
+  have hspan : Submodule.span K (Set.range v) = ⊤ := by
+    apply Submodule.map_injective_of_injective (ℳ n).injective_subtype
+    rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype]
+    refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx ↦ ?_
+    · rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+      exact (v i).property
+    · have heq : (ℳ n).subtype '' Set.range v = b '' {i | d i = n} := by
+        rw [← Set.range_comp, ← Subtype.range_coe_subtype, ← Set.range_comp]
+        rfl
+      rw [heq, b.mem_span_image]
+      intro i hi
+      by_contra hne
+      have h := b.repr_decompose_apply_of_mem hb x i
+      rw [DirectSum.decompose_of_mem ℳ hx, DirectSum.of_eq_of_ne _ _ _ hne] at h
+      exact (Finsupp.mem_support_iff.mp hi) (by simpa using h.symm)
+  exact Module.finrank_eq_nat_card_basis (Basis.mk hli hspan.ge)
 
 end Module.Basis

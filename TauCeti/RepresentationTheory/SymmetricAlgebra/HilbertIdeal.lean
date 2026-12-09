@@ -103,6 +103,22 @@ irrelevant ideal `S₊` to the invariant subalgebra `A`. It is the ideal
 noncomputable def symmetricAlgebraHilbertIdeal : Ideal (SymmetricAlgebra R M) :=
   ρ.symmetricAlgebraInvariants.symmetricAlgebraHilbertIdeal
 
+/-- An endomorphism linear over the invariants preserves the Hilbert ideal. -/
+theorem apply_mem_symmetricAlgebraHilbertIdeal
+    (D : Module.End ρ.symmetricAlgebraInvariants (SymmetricAlgebra R M))
+    {p : SymmetricAlgebra R M} (hp : p ∈ ρ.symmetricAlgebraHilbertIdeal) :
+    D p ∈ ρ.symmetricAlgebraHilbertIdeal := by
+  let A := ρ.symmetricAlgebraInvariants
+  let j : Ideal A := (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal.under A
+  have hI : j • (⊤ : Submodule A (SymmetricAlgebra R M)) =
+      ρ.symmetricAlgebraHilbertIdeal.restrictScalars A := by
+    rw [Ideal.smul_top_eq_map, symmetricAlgebraHilbertIdeal,
+      Subalgebra.symmetricAlgebraHilbertIdeal_eq_map_under]
+  have hp' : p ∈ j • (⊤ : Submodule A (SymmetricAlgebra R M)) := by
+    simpa only [hI, Submodule.restrictScalars_mem] using hp
+  simpa only [Submodule.mem_comap, hI, Submodule.restrictScalars_mem] using
+    Submodule.smul_top_le_comap_smul_top j D hp'
+
 /-- An ideal contains the Hilbert ideal exactly when it contains every invariant with zero
 constant term. -/
 theorem symmetricAlgebraHilbertIdeal_le_iff {J : Ideal (SymmetricAlgebra R M)} :
