@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 /-!
 # The prime-factor (Good–Thomas) splitting of the discrete Fourier transform
 
-For a length `N = N₁ N₂` with coprime factors, write a sample position as
+For a length `N = N₁ N₂` with coprime nonzero factors, write a sample position as
 `j = N₂ j₁ + N₁ j₂` modulo `N`, with `j₁` modulo `N₁` and `j₂` modulo `N₂`, and read a
 frequency `k` modulo `N` through its residues `(k₁, k₂)` modulo `N₁` and `N₂`, that is through
 `ZMod.chineseRemainder`. The input map is a bijection from `ZMod N₁ × ZMod N₂` onto
@@ -29,7 +29,8 @@ the two coordinates: a transform of length `N` is a two-dimensional transform of
 ## Main definitions
 
 * `TauCeti.goodThomasInputIndex N₁ N₂`: the input map `(j₁, j₂) ↦ N₂ j₁ + N₁ j₂`.
-* `TauCeti.goodThomasInputEquiv h`: the input map as an equivalence, for coprime `N₁`, `N₂`.
+* `TauCeti.goodThomasInputEquiv h`: the input map as an equivalence, for coprime nonzero
+  `N₁`, `N₂`.
 
 ## Main results
 
@@ -80,25 +81,22 @@ theorem goodThomasInputIndex_apply (j₁ : ZMod N₁) (j₂ : ZMod N₂) :
       ((N₂ * j₁.val + N₁ * j₂.val : ℕ) : ZMod (N₁ * N₂)) := by
   rw [goodThomasInputIndex]
 
-/-- The Good–Thomas input map `(j₁, j₂) ↦ N₂ j₁ + N₁ j₂` as an equivalence
-`ZMod N₁ × ZMod N₂ ≃ ZMod (N₁ * N₂)`, for coprime `N₁` and `N₂`
-(`TauCeti.coe_goodThomasInputEquiv`): multiply `j₁` by the unit `N₂` modulo `N₁` and `j₂` by
-the unit `N₁` modulo `N₂`, then apply the inverse of `ZMod.chineseRemainder`. -/
+/-- For coprime `N₁` and `N₂`, multiply `j₁` by the unit `N₂` modulo `N₁` and `j₂` by
+the unit `N₁` modulo `N₂`, then apply the inverse of `ZMod.chineseRemainder`. For nonzero
+moduli this is the Good–Thomas input map as an equivalence
+(`TauCeti.coe_goodThomasInputEquiv`). -/
 def goodThomasInputEquiv (h : N₁.Coprime N₂) : ZMod N₁ × ZMod N₂ ≃ ZMod (N₁ * N₂) :=
   ((ZMod.unitOfCoprime N₂ h.symm).mulLeft.prodCongr (ZMod.unitOfCoprime N₁ h).mulLeft).trans
     (ZMod.chineseRemainder h).symm.toEquiv
 
-/-- The inverse of the input map sends `j` to `(N₂⁻¹ j, N₁⁻¹ j)`, with `j` reduced modulo `N₁`
-and `N₂` and the inverses taken there. -/
+/-- The inverse of `TauCeti.goodThomasInputEquiv` sends `j` to `(N₂⁻¹ j, N₁⁻¹ j)`, with `j`
+reduced modulo `N₁` and `N₂` and the inverses taken there. For nonzero moduli this is the
+inverse of the Good–Thomas input map. -/
 theorem goodThomasInputEquiv_symm_apply (h : N₁.Coprime N₂) (j : ZMod (N₁ * N₂)) :
     (goodThomasInputEquiv h).symm j =
       ((N₂ : ZMod N₁)⁻¹ * (ZMod.chineseRemainder h j).1,
         (N₁ : ZMod N₂)⁻¹ * (ZMod.chineseRemainder h j).2) := by
-  rw [goodThomasInputEquiv, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Units.mulLeft_symm,
-    Units.mulLeft_symm, Equiv.prodCongr_apply, Prod.map_apply, Units.mulLeft_apply,
-    Units.mulLeft_apply, ← ZMod.inv_coe_unit, ← ZMod.inv_coe_unit, ZMod.coe_unitOfCoprime,
-    ZMod.coe_unitOfCoprime, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv_symm,
-    Equiv.symm_symm, RingEquiv.coe_toEquiv]
+  ext <;> simp [goodThomasInputEquiv, ← ZMod.inv_coe_unit, ZMod.coe_unitOfCoprime]
 
 variable [NeZero N₁] [NeZero N₂]
 
@@ -114,11 +112,22 @@ theorem chineseRemainder_goodThomasInputIndex (h : N₁.Coprime N₂) (j : ZMod 
 @[simp]
 theorem coe_goodThomasInputEquiv (h : N₁.Coprime N₂) :
     ⇑(goodThomasInputEquiv h) = goodThomasInputIndex N₁ N₂ := by
-  ext j
-  rw [goodThomasInputEquiv, Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
-    RingEquiv.symm_apply_eq, chineseRemainder_goodThomasInputIndex, Equiv.prodCongr_apply,
-    Prod.map_apply, Units.mulLeft_apply, Units.mulLeft_apply, ZMod.coe_unitOfCoprime,
-    ZMod.coe_unitOfCoprime]
+  ext ⟨j₁, j₂⟩
+  simp [goodThomasInputEquiv, RingEquiv.symm_apply_eq]
+
+/-- The inverse of the input equivalence undoes the input map. -/
+@[simp]
+theorem goodThomasInputEquiv_symm_goodThomasInputIndex (h : N₁.Coprime N₂)
+    (j : ZMod N₁ × ZMod N₂) :
+    (goodThomasInputEquiv h).symm (goodThomasInputIndex N₁ N₂ j) = j := by
+  rw [← coe_goodThomasInputEquiv h, Equiv.symm_apply_apply]
+
+/-- The input map undoes the inverse of the input equivalence. -/
+@[simp]
+theorem goodThomasInputIndex_goodThomasInputEquiv_symm (h : N₁.Coprime N₂)
+    (j : ZMod (N₁ * N₂)) :
+    goodThomasInputIndex N₁ N₂ ((goodThomasInputEquiv h).symm j) = j := by
+  rw [← coe_goodThomasInputEquiv h, Equiv.apply_symm_apply]
 
 /-- For coprime `N₁` and `N₂`, the input map `(j₁, j₂) ↦ N₂ j₁ + N₁ j₂` is a bijection onto
 `ZMod (N₁ * N₂)`. -/
@@ -142,14 +151,12 @@ theorem dftMatrix_chineseRemainder_symm_goodThomasInputIndex (h : N₁.Coprime N
   obtain rfl : (k : ZMod N₂) = k₂ := (Prod.snd_intCast k).symm.trans (congrArg Prod.snd hk')
   have h₁ : ZMod.stdAddChar (-(j₁ * (k : ZMod N₁))) =
       ZMod.stdAddChar (((N₂ * (-(j₁.val * k)) : ℤ)) : ZMod (N₁ * N₂)) := by
-    rw [ZMod.stdAddChar_intCast_natCast_mul rfl]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
+    simpa using
+      (ZMod.stdAddChar_intCast_natCast_mul (m := N₁) (n := N₂) rfl (-(j₁.val * k))).symm
   have h₂ : ZMod.stdAddChar (-(j₂ * (k : ZMod N₂))) =
       ZMod.stdAddChar (((N₁ * (-(j₂.val * k)) : ℤ)) : ZMod (N₁ * N₂)) := by
-    rw [ZMod.stdAddChar_intCast_natCast_mul (mul_comm N₁ N₂)]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
+    simpa using
+      (ZMod.stdAddChar_intCast_natCast_mul (mul_comm N₁ N₂) (-(j₂.val * k))).symm
   rw [dftMatrix_apply, dftMatrix_apply, dftMatrix_apply, h₁, h₂, ← AddChar.map_add_eq_mul,
     goodThomasInputIndex_apply, ← hk]
   congr 1
@@ -200,7 +207,7 @@ theorem reindex_dftMatrix_goodThomas (h : N₁.Coprime N₂) :
     reindex (ZMod.chineseRemainder h).toEquiv (goodThomasInputEquiv h).symm
         (dftMatrix (N₁ * N₂)) =
       dftMatrix N₁ ⊗ₖ dftMatrix N₂ := by
-  rw [reindex_apply, Equiv.symm_symm, coe_goodThomasInputEquiv, RingEquiv.toEquiv_eq_coe,
-    RingEquiv.coe_coe_toEquiv_symm, dftMatrix_submatrix_chineseRemainder_symm_goodThomasInputIndex]
+  rw [reindex_apply]
+  simpa using dftMatrix_submatrix_chineseRemainder_symm_goodThomasInputIndex h
 
 end TauCeti
