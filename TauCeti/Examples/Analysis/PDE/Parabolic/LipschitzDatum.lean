@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
-import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.HeatKernel.HolderSmoothing
 import TauCeti.Analysis.PDE.HeatKernel.TraceExamples
@@ -39,13 +38,13 @@ the orders of `‖D²u(t, ·)‖_∞` and of the Hölder seminorm of `D²u` are 
   `‖D²u(t, 0)‖ ≤ C t^(-γ)` with `γ < 1/2` holds for `0 < t ≤ 1`
   (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`). Hence a weight is needed to
   bound `D²u` on `[δ, T] × E` uniformly in `δ`.
-* **The order `t^(-(1 + α)/2)` is attained.** In dimension at least one, for `α ≥ 0` and every
-  small `δ` some time `t ∈ [δ, L δ]` and some point `x ≠ 0` with `‖x‖ ≤ R √δ` have
-  `‖D²u(t, x) - D²u(t, 0)‖ ≥ c δ^(-(1 + α)/2) ‖x‖^α`
-  (`exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub`), so no bound
-  `‖D²u(t, x) - D²u(t, y)‖ ≤ C t^(-γ) ‖x - y‖^α` with `γ < (1 + α)/2` holds for `0 < t ≤ 1`
-  (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`). Already the spatial
-  seminorm at a single time has the order of the parabolic upper bound.
+* **The order `t^(-(1 + α)/2)` is attained.** The canonical lower bound is
+  `TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`: in
+  dimension at least one and for `α ≥ 0`, every `α`-Hölder constant of `D²u(t, ·)` is at least
+  `c t^(-(1 + α)/2)` for small `t`. Restated as a power bound, in the form of the upper bound
+  above: no bound `‖D²u(t, x) - D²u(t, y)‖ ≤ C t^(-γ) ‖x - y‖^α` with `γ < (1 + α)/2` holds for
+  `0 < t ≤ 1` (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`). Already the
+  spatial seminorm at a single time has the order of the parabolic upper bound.
 
 The upper bounds are the case `m = 2`, `β = 1` of the bounds on the heat flow of Hölder data,
 `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith` and
@@ -54,11 +53,6 @@ lower bound, `u(t, 0) = ∫ K_1(y) min (√t ‖y‖) 1 dy` lies between `√t �
 `t ≤ 1`) and `√t ∫ ‖y‖ K_1(y) dy`, so it grows by a multiple of `√δ` between the times `δ` and
 `L δ`. By the mean value theorem and the heat equation `∂ₜu = Δu`, the Laplacian of `u(t, ·)` at
 `0`, which is at most `dim E` times `‖D²u(t, 0)‖`, is of order `δ^(-1/2)` at some time in between.
-The heat flow of a Lipschitz datum has a bounded gradient. If `D²u(t, ·)` stayed within
-`c/8 δ^(-1/2)` of `D²u(t, 0)` on the ball of radius `R √δ`, the local interpolation inequality
-`HolderOnWith.norm_le_of_hasFDerivWithinAt_ball` (with Hölder exponent `0`), applied to the
-gradient, would bound `‖D²u(t, 0)‖` below `c δ^(-1/2)`. So some point of the ball gives the lower
-bound on the seminorm.
 
 ## Main declarations
 
@@ -72,11 +66,8 @@ All declarations are in the namespace `TauCeti.Examples.ParabolicLipschitzDatum`
   `c δ^(-1/2)` in every window `[δ, L δ]`.
 * `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`: the exponent `-1/2` cannot be
   improved.
-* `exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub`: the lower bound
-  `c δ^(-(1 + α)/2)` on the `α`-Hölder seminorm of `D²u(t, ·)` for some `t` in every window
-  `[δ, L δ]`.
 * `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`: the exponent
-  `-(1 + α)/2` cannot be improved.
+  `-(1 + α)/2` of the Hölder seminorm of `D²u` cannot be improved.
 
 ## References
 
@@ -341,97 +332,13 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
 
 /-! ### The order of the Hölder seminorm of `D²u` -/
 
-/-- The derivative of the heat flow of `min ‖x‖ 1` is bounded uniformly in `t > 0`. -/
-private theorem exists_norm_fderiv_heatCauchyPotential_le :
-    ∃ B ≥ 0, ∀ {t : ℝ}, 0 < t → ∀ x : E,
-      ‖fderiv ℝ (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ ≤ B := by
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith
-    (E := E) (F := ℝ) one_ne_zero 1
-  refine ⟨C, hC₀, fun ht x => ?_⟩
-  rw [← norm_iteratedFDeriv_one, heatCauchyPotential_eq_convolution_fun _ ht]
-  convert hC (ae_of_all _ norm_min_norm_one_le) lipschitzWith_min_norm_one.holderWith ht x
-    using 1
-  norm_num
-
-/-- The bound `c/R^α δ^(-(1 + α)/2) ‖x‖^α` at the radius `‖x‖ = R √δ` is `c δ^(-1/2)`. -/
-private theorem div_rpow_mul_rpow_mul_mul_sqrt_rpow (c α : ℝ) {R δ : ℝ} (hR : 0 < R)
-    (hδ : 0 < δ) : c / R ^ α * δ ^ (-(1 + α) / 2) * (R * √δ) ^ α = c * (√δ)⁻¹ := by
-  have hs : 0 < √δ := sqrt_pos.2 hδ
-  have h₁ : δ ^ (-(1 + α) / 2) = √δ ^ (-(1 + α)) := by
-    rw [sqrt_eq_rpow, ← rpow_mul hδ.le]
-    ring_nf
-  rw [h₁, mul_rpow hR.le hs.le]
-  calc _ = c * (R ^ α / R ^ α) * (√δ ^ (-(1 + α)) * √δ ^ α) := by ring
-    _ = c * (√δ)⁻¹ := by
-      rw [div_self (rpow_pos_of_pos hR α).ne', ← rpow_add hs, show -(1 + α) + α = -1 by ring,
-        rpow_neg_one, mul_one]
-
-/-- **The order `t^(-(1 + α)/2)` of the Hölder seminorm is attained.** In dimension at least one,
-for `α ≥ 0` there are `L ≥ 1`, `R > 0`, `c > 0` and `δ₀ > 0` such that for every `0 < δ ≤ δ₀`
-some time `t ∈ [δ, L δ]` and some point `x ≠ 0` with `‖x‖ ≤ R √δ` satisfy
-`c δ^(-(1 + α)/2) ‖x‖^α ≤ ‖D²u(t, x) - D²u(t, 0)‖` for the heat flow `u` of `min ‖x‖ 1`. So the
-spatial `α`-Hölder seminorm of `D²u(t, ·)`, and hence the parabolic one on `[δ, T] × E`, is at least
-of order `δ^(-(1 + α)/2)`. -/
-theorem exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub [Nontrivial E]
-    {α : ℝ} (hα : 0 ≤ α) :
-    ∃ L ≥ 1, ∃ R > 0, ∃ c > 0, ∃ δ₀ > 0, ∀ {δ : ℝ}, 0 < δ → δ ≤ δ₀ →
-      ∃ t ∈ Icc δ (L * δ), ∃ x : E, x ≠ 0 ∧ ‖x‖ ≤ R * √δ ∧
-        c * δ ^ (-(1 + α) / 2) * ‖x‖ ^ α ≤
-          ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x -
-            iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) 0‖ := by
-  obtain ⟨L, hL, c, hc, δ₀, hδ₀, hlow⟩ :=
-    exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential (E := E)
-  obtain ⟨B, hB₀, hB⟩ := exists_norm_fderiv_heatCauchyPotential_le (E := E)
-  set R : ℝ := (8 * B + 1) / c
-  have hR : 0 < R := by positivity
-  refine ⟨L, hL, R, hR, c / 8 / R ^ α, by positivity, δ₀, hδ₀, fun {δ} hδ hδ₀' => ?_⟩
-  obtain ⟨t, ht, hct⟩ := hlow hδ hδ₀'
-  refine ⟨t, ht, ?_⟩
-  set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t
-  have hs : 0 < √δ := sqrt_pos.2 hδ
-  set ρ := R * √δ
-  have hρ : 0 < ρ := by positivity
-  by_contra! h
-  -- Otherwise `D²u(t, ·)` stays within `c/8 δ^(-1/2)` of `D²u(t, 0)` on the ball of radius `ρ`,
-  -- so its oscillation there is at most `c/4 δ^(-1/2)`.
-  have hball : ∀ y ∈ Metric.ball (0 : E) ρ,
-      ‖iteratedFDeriv ℝ 2 u y - iteratedFDeriv ℝ 2 u 0‖ ≤ c / 8 * (√δ)⁻¹ := by
-    intro y hy
-    rw [mem_ball_zero_iff] at hy
-    rcases eq_or_ne y 0 with rfl | hy₀
-    · rw [sub_self, norm_zero]
-      positivity
-    · rw [← div_rpow_mul_rpow_mul_mul_sqrt_rpow (c / 8) α hR hδ]
-      exact (h y hy₀ hy.le).le.trans (by gcongr)
-  have hosc : HolderOnWith (c / 4 * (√δ)⁻¹).toNNReal 0 (fderiv ℝ (fderiv ℝ u))
-      (Metric.ball 0 ρ) := by
-    refine HolderOnWith.of_dist_le fun y hy z hz => ?_
-    rw [NNReal.coe_zero, rpow_zero, mul_one, Real.coe_toNNReal _ (by positivity), dist_eq_norm,
-      norm_fderiv_fderiv_sub]
-    calc _ = ‖(iteratedFDeriv ℝ 2 u y - iteratedFDeriv ℝ 2 u 0) -
-          (iteratedFDeriv ℝ 2 u z - iteratedFDeriv ℝ 2 u 0)‖ := by rw [sub_sub_sub_cancel_right]
-      _ ≤ _ := (norm_sub_le _ _).trans (by linarith [hball y hy, hball z hz])
-  -- The interpolation inequality on the ball bounds `‖D²u(t, 0)‖` by `4 B / ρ + c/4 δ^(-1/2)`.
-  have hu : ContDiff ℝ 2 u :=
-    (contDiff_heatCauchyPotential (ae_of_all _ norm_min_norm_one_le) (hδ.trans_le ht.1)).of_le
-      (by simp)
-  have hupper := hosc.norm_le_of_hasFDerivWithinAt_ball
-    (fun y _ => ((hu.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero y).hasFDerivAt
-      |>.hasFDerivWithinAt)
-    (fun y _ => hB (hδ.trans_le ht.1) y) hρ
-  rw [norm_fderiv_fderiv, Real.coe_toNNReal _ (by positivity), NNReal.coe_zero, rpow_zero,
-    mul_one] at hupper
-  -- Since `ρ = (8 B + 1) / c · √δ`, the term `4 B / ρ` is below `c/2 δ^(-1/2)`.
-  have h4B : 4 * B / ρ ≤ c / 2 * (√δ)⁻¹ := by
-    rw [div_le_iff₀ hρ, show c / 2 * (√δ)⁻¹ * ρ = (8 * B + 1) / 2 by simp only [ρ, R]; field_simp]
-    linarith
-  rw [rpow_neg hδ.le, ← sqrt_eq_rpow] at hct
-  have : 0 < c * (√δ)⁻¹ := by positivity
-  linarith
-
 /-- **The exponent `-(1 + α)/2` cannot be improved.** In dimension at least one, for `α ≥ 0` and
 `γ < (1 + α)/2` no bound `‖D²u(t, x) - D²u(t, y)‖ ≤ C t^(-γ) ‖x - y‖^α` holds for all
-`0 < t ≤ 1` and all points `x, y`, where `u` is the heat flow of `min ‖x‖ 1`. -/
+`0 < t ≤ 1` and all points `x, y`, where `u` is the heat flow of `min ‖x‖ 1`. This restates the
+lower bound on Hölder constants,
+`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`, as the
+optimality of the exponent of the upper bound
+`exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le`. -/
 theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow [Nontrivial E]
     {α γ : ℝ} (hα : 0 ≤ α) (hγ : γ < (1 + α) / 2) :
     ¬∃ C, ∀ {t : ℝ}, 0 < t → t ≤ 1 → ∀ x y : E,
@@ -439,36 +346,22 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow [Nont
           iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) y‖ ≤
         C * t ^ (-γ) * ‖x - y‖ ^ α := by
   rintro ⟨C, hC⟩
-  obtain ⟨L, hL, R, -, c, hc, δ₀, hδ₀, hlow⟩ :=
-    exists_mul_rpow_le_norm_iteratedFDeriv_two_heatCauchyPotential_sub (E := E) hα
-  -- For small `δ`, `c δ^(-(1 + α)/2) ≤ C max 1 (L^(-γ)) δ^(-γ)`, which forces `(1 + α)/2 ≤ γ`.
-  suffices ∀ δ ∈ Ioc 0 (min δ₀ L⁻¹),
-      δ ^ (-(1 + α) / 2) ≤ C * max 1 (L ^ (-γ)) / c * δ ^ (-γ) by
-    linarith [le_of_forall_mem_Ioc_rpow_le_mul_rpow
-      (lt_min hδ₀ (inv_pos.2 (by linarith : (0 : ℝ) < L))) this]
-  rintro δ ⟨hδ, hδ₁⟩
-  rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm _ c]
-  obtain ⟨t, ht, x, hx, -, hcx⟩ := hlow hδ (hδ₁.trans (min_le_left _ _))
-  have hδL : L * δ ≤ 1 := by
-    have := hδ₁.trans (min_le_right _ _)
-    calc L * δ ≤ L * L⁻¹ := by gcongr
-      _ = 1 := mul_inv_cancel₀ (by linarith)
-  have ht₀ : 0 < t := hδ.trans_le ht.1
-  have hxα : 0 < ‖x‖ ^ α := rpow_pos_of_pos (norm_pos_iff.2 hx) α
-  have hup := hC ht₀ (ht.2.trans hδL) x 0
-  rw [sub_zero] at hup
-  -- Cancelling `‖x‖^α` gives `c δ^(-(1 + α)/2) ≤ C t^(-γ)`.
-  have hct : c * δ ^ (-(1 + α) / 2) ≤ C * t ^ (-γ) :=
-    le_of_mul_le_mul_right (hcx.trans hup) hxα
-  have hC₀ : 0 ≤ C := by
-    by_contra! hC₀
-    have : 0 < c * δ ^ (-(1 + α) / 2) := by positivity
-    nlinarith [rpow_pos_of_pos ht₀ (-γ)]
-  -- `t^(-γ) ≤ max 1 (L^(-γ)) δ^(-γ)` on the window `[δ, L δ]`.
-  have htγ : t ^ (-γ) ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) := by
-    simpa using rpow_le_max_mul_rpow one_pos hδ.le (by simpa using ht.1) ht.2 (-γ)
-  calc c * δ ^ (-(1 + α) / 2) ≤ C * t ^ (-γ) := hct
-    _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
-    _ = C * max 1 (L ^ (-γ)) * δ ^ (-γ) := by ring
+  obtain ⟨c, hc, t₀, ht₀, hlow⟩ :=
+    exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one (E := E)
+      α.toNNReal
+  -- For `0 < t ≤ min t₀ 1`, `|C| t^(-γ)` is an `α`-Hölder constant of `D²u(t, ·)`.
+  have key : ∀ t ∈ Ioc 0 (min t₀ 1), t ^ (-(1 + α) / 2) ≤ |C| / c * t ^ (-γ) := by
+    rintro t ⟨ht, htm⟩
+    have hH : HolderWith (|C| * t ^ (-γ)).toNNReal α.toNNReal
+        (iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t)) := by
+      refine holderOnWith_univ.1 <| HolderOnWith.of_dist_le fun x _ y _ => ?_
+      rw [coe_toNNReal _ (by positivity), coe_toNNReal _ hα, dist_eq_norm, dist_eq_norm]
+      exact (hC ht (htm.trans (min_le_right _ _)) x y).trans <|
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
+          (by positivity)
+    have h := hlow ht (htm.trans (min_le_left _ _)) hH
+    rw [coe_toNNReal _ hα, coe_toNNReal _ (by positivity)] at h
+    rwa [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
+  linarith [le_of_forall_mem_Ioc_rpow_le_mul_rpow (lt_min ht₀ one_pos) key]
 
 end TauCeti.Examples.ParabolicLipschitzDatum
