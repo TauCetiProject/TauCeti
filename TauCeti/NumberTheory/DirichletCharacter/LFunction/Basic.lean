@@ -62,6 +62,9 @@ function `χ.LFunction`, without going through completed `L`-functions or Gamma 
   simple pole `(s = 1, χ = 1)` satisfies `s.re < 1`.
 * `DirichletCharacter.eq_of_LFunction_eq`: a Dirichlet character is determined by its
   `L`-function on `Re s > 1`.
+* `DirichletCharacter.LFunction_ringHomComp_natCast_eq_of_hasSum`: for an integer-valued
+  character `χ` and a natural number `k > 1`, if the real series `∑ χ(n) / nᵏ` sums to `a`, then
+  `L(k, χ) = a`.
 
 ## References
 
@@ -336,5 +339,23 @@ theorem eq_of_LFunction_eq {ψ : DirichletCharacter ℂ N}
   have ha : ((a.val + N : ℕ) : ZMod N) = a := by simp
   rw [← ha]
   exact hcoef _ (by have := NeZero.pos N; omega)
+
+end DirichletCharacter
+
+namespace DirichletCharacter
+
+/-- If the real Dirichlet series `∑ χ(n) / nᵏ` of an integer-valued Dirichlet character sums to
+`a` at a natural number `k > 1`, then the `L`-function of `χ` (viewed as complex-valued) takes the
+value `a` at `s = k`. -/
+theorem LFunction_ringHomComp_natCast_eq_of_hasSum {N : ℕ} [NeZero N]
+    {χ : DirichletCharacter ℤ N} {k : ℕ} (hk : 1 < k) {a : ℝ}
+    (h : HasSum (fun n : ℕ ↦ (χ n : ℝ) / (n : ℝ) ^ k) a) :
+    LFunction (χ.ringHomComp (Int.castRingHom ℂ)) k = a := by
+  rw [LFunction_eq_LSeries _ (by simpa using hk)]
+  refine LSeriesHasSum.LSeries_eq ?_
+  refine ((Complex.hasSum_ofReal).mpr h).congr_fun fun n ↦ ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Nat.pos_iff_ne_zero.mp (zero_lt_one.trans hk)]
+  · simp [LSeries.term_of_ne_zero hn]
 
 end DirichletCharacter

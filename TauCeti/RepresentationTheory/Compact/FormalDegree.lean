@@ -62,9 +62,7 @@ theorem hasFormalDegree_haarProb_finrank (π : ContRepresentation 𝕜 G V) (hπ
       push_cast
       ring
     have hint : Integrable (fun g ↦ ‖⟪π g v, w⟫_𝕜‖ ^ 2) (haarProb G) := by
-      simpa only [integrableOn_univ] using
-        hcont.continuousOn.integrableOn_compact' (μ := haarProb G) isCompact_univ
-          MeasurableSet.univ
+      exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     simp_rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     rw [← hreal, ofReal_integral_eq_lintegral_ofReal hint
       (Filter.Eventually.of_forall fun g ↦ by positivity)]
