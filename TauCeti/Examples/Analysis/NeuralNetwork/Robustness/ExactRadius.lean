@@ -86,8 +86,8 @@ theorem center_one : center 1 = -1 :=
 
 /-- The first layer, which produces the hidden layer, applies the rectifier. -/
 @[simp]
-theorem layerActivation_zero : spec.layerActivation 0 = fun t ↦ max 0 t :=
-  spec.layerActivation_castSucc 0
+theorem layerActivation_zero : spec.layerActivation 0 = fun t ↦ max 0 t := by
+  rw [← Fin.castSucc_zero, spec.layerActivation_castSucc]
 
 /-- The hidden layer of the network: the rectified pre-activations `x 0` and `x 0 + x 1`. -/
 theorem evalPrefix_params_one (x : Fin 2 → ℝ) :
