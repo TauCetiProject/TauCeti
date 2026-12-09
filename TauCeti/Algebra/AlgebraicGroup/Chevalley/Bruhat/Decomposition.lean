@@ -111,6 +111,14 @@ theorem rootSubgroupPoints_mem_inversionPoints
     D.rootSubgroupPoints γ A u ∈ D.inversionPoints A w :=
   D.rootSubgroupPoints_mem_subsystemPoints A hγ u
 
+/-- Ring maps preserve every inversion subgroup. -/
+theorem map_inversionPoints_le {A : Type v} {B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+    (w : (t.simplyConnectedRootDatum ht).weylGroup) :
+    (D.inversionPoints A w).map ((D.pointsPresentation A).map (D.pointsPresentation B) f) ≤
+      D.inversionPoints B w := by
+  rw [inversionPoints_def, inversionPoints_def]
+  exact D.map_subsystemPoints_le _ f
+
 /-- The actual character-lattice torus normalizes every inversion subgroup. -/
 theorem range_torusPoints_le_normalizer_inversionPoints
     (w : (t.simplyConnectedRootDatum ht).weylGroup) :

@@ -377,4 +377,18 @@ theorem map_extendedElementarySubgroup_le (f : A →+* B) :
     rw [Subgroup.mem_comap, D.map_torusPoints]
     exact D.torusPoints_mem_extendedElementarySubgroup B _
 
+/-- Change of value ring, restricted to the extended elementary subgroups. -/
+noncomputable def extendedElementaryMap (f : A →+* B) :
+    D.extendedElementarySubgroup A →* D.extendedElementarySubgroup B :=
+  (((D.pointsPresentation A).map (D.pointsPresentation B) f).comp
+    (D.extendedElementarySubgroup A).subtype).codRestrict _ fun g ↦
+      D.map_extendedElementarySubgroup_le f (Subgroup.mem_map_of_mem _ g.property)
+
+/-- The restricted ring map agrees with the ambient point map. -/
+@[simp]
+theorem coe_extendedElementaryMap (f : A →+* B) (g : D.extendedElementarySubgroup A) :
+    (D.extendedElementaryMap f g : D.points B) =
+      (D.pointsPresentation A).map (D.pointsPresentation B) f g :=
+  (rfl)
+
 end TauCeti.DynkinType.ChevalleyDatum

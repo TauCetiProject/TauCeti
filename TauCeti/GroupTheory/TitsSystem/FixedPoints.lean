@@ -42,9 +42,9 @@ For a Steinberg endomorphism of a reductive group this is the Bruhat decompositi
 group of fixed points: `U` is the product of the root subgroups of the positive roots made
 negative by the inverse Weyl element. The existence of fixed representatives and the stability of
 `U` are inputs here: an arbitrary representative of a `σ`-fixed Weyl element need not be fixed by
-`F`. No finiteness, surjectivity or Lang-type hypothesis on `F` is used. The Frobenius
-endomorphism of a Chevalley datum is treated in
-`TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Bruhat`.
+`F`. No finiteness, surjectivity or Lang-type hypothesis on `F` is used. The endomorphisms of a
+Chevalley datum induced by endomorphisms of the field, among them Frobenius, are treated in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.FixedPoints`.
 
 ## Main declarations
 
@@ -61,7 +61,7 @@ endomorphism of a Chevalley datum is treated in
   with a sharp normal form.
 * `TauCeti.TitsSystem.doubleCoset_inf_fixedSubgroup_eq_iff`: fixed elements of `N` span the same
   double coset of `B^F` exactly when they have the same class in the Weyl group.
-* `TauCeti.TitsSystem.bruhatCell_mk_inter_fixedSubgroup`,
+* `TauCeti.TitsSystem.bruhatCell_inter_fixedSubgroup_eq_doubleCoset_of_forall`,
   `TauCeti.TitsSystem.exists_mem_doubleCoset_of_mem_fixedSubgroup` and
   `TauCeti.TitsSystem.subgroupB_inf_fixedSubgroup_sup_subgroupN_inf_fixedSubgroup`: the
   decomposition of the fixed points into double cosets of `B^F`, and their generation by `B^F`
@@ -284,7 +284,8 @@ include hcell
 /-- If the fixed part of every cell with fixed index is one double coset of the fixed points of
 `B`, represented by a fixed element of `N`, then every fixed element of `N` represents the fixed
 part of its own cell. -/
-theorem bruhatCell_mk_inter_fixedSubgroup {n : T.subgroupN} (hn : F n = n) :
+theorem bruhatCell_inter_fixedSubgroup_eq_doubleCoset_of_forall {n : T.subgroupN}
+    (hn : F n = n) :
     T.bruhatCell (QuotientGroup.mk n) ∩ (fixedSubgroup F : Set G) =
       doubleCoset (n : G) (T.subgroupB ⊓ fixedSubgroup F : Subgroup G)
         (T.subgroupB ⊓ fixedSubgroup F : Subgroup G) := by
