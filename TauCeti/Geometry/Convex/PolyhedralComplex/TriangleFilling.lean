@@ -13,9 +13,11 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 
 For a countable family of fixed segments disjoint from the codimension-at-least-two skeleton,
 a common apex can be chosen in any nonempty open set. The filled triangles avoid the
-codimension-at-least-three skeleton, and each intersection with a joint is a single point in its
-relative interior. The sides from the apex to the fixed endpoints also avoid the
-codimension-at-least-two skeleton.
+codimension-at-least-three skeleton, and the plane of each triangle is complementary to every joint
+it meets. The sides from the apex to the fixed endpoints also avoid the codimension-at-least-two
+skeleton. Together with `exists_mem_intrinsicInterior_inter_eq_singleton_of_disjoint` in
+`PolyhedralComplex.Skeleton`, these properties imply that each joint intersection is a single point
+in the joint's relative interior.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Filling/Basic.lean` in
 [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
