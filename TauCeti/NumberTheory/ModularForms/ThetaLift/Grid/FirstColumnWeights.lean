@@ -37,21 +37,21 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 product at the first-column modulus times a single power of the auxiliary ideal norm.
 Here `n i` is the rank at node `i` for the weight of the `i`-th transposed lift. -/
 theorem prod_natCard_GL_gridModulus_eq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) [IsCMField (P.hostField (22 * D.e))]
+    (D : AdmissibleData P vacuumBound x)
     (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
     (n : Fin (2 ^ D.e) → ℕ) :
     (∏ i, Nat.card (GL (Fin (n i)) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ D.b))) =
       D.auxiliaryIdeal.absNorm ^ ((D.b - 1) * ∑ i, n i ^ 2) *
         ∏ i, Nat.card (GL (Fin (n i)) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ 1)) := by
-  have hb : D.b - 1 + 1 = D.b := Nat.sub_add_cancel D.b_pos
-  have h : (D.auxiliaryIdeal * ξ.modulusIdeal).absNorm ≠ 0 := by
+  have hb : 1 + (D.b - 1) = D.b := Nat.add_sub_cancel' D.b_pos
+  have h : (D.auxiliaryIdeal ^ 1 * ξ.modulusIdeal).absNorm ≠ 0 := by
     apply mt Ideal.absNorm_eq_zero_iff.mp
-    simpa only [D.gridModulus_eq_mul, pow_one] using D.gridModulus_ne_bot ξ 1
+    simpa only [D.gridModulus_eq_mul] using D.gridModulus_ne_bot ξ 1
   have horder (i : Fin (2 ^ D.e)) :=
-    Matrix.natCard_GL_quotient_pow_succ_mul h (D.b - 1) (Fin (n i))
+    Matrix.natCard_GL_quotient_pow_add_mul one_pos h (D.b - 1) (Fin (n i))
   rw [hb] at horder
   simp only [Fintype.card_fin] at horder
-  rw [D.gridModulus_eq_mul ξ D.b, D.gridModulus_eq_mul ξ 1, pow_one]
+  rw [D.gridModulus_eq_mul ξ D.b, D.gridModulus_eq_mul ξ 1]
   simp_rw [horder]
   rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finset.mul_sum]
 
