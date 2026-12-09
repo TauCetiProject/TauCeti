@@ -788,15 +788,9 @@ theorem map_nhds_eq_nhdsWithin_of_comp_eq_weightMomentMap
     (s := Finset.univ.filter fun k ↦ β k ≠ 0) (by simp) hf hD hrange hvan
   have hs : ∀ k ∉ Finset.univ.filter fun k ↦ β k ≠ 0, β k = 0 := fun k hk ↦ by simpa using hk
   -- The weight model of the `βₖ ∘ r`, `βₖ ≠ 0`, has the image of that of all the `βₖ ∘ r`.
-  have hw (v) : weightMomentMap (fun k ↦ (β k).comp r) v = (weightMomentMap β v).comp r := by
-    ext η
-    simp [weightMomentMap_apply]
-  have hrange : range (weightMomentMap fun k : (Finset.univ.filter fun k ↦ β k ≠ 0) ↦
-      (β k).comp r) = range (weightMomentMap fun k ↦ (β k).comp r) := by
-    ext ν
-    refine ⟨fun ⟨z, hz⟩ ↦ ⟨extendFinsetCoord _ z, ?_⟩, fun ⟨v, hv⟩ ↦ ⟨finsetCoord _ v, ?_⟩⟩
-    · rw [hw, weightMomentMap_comp_eq _ hs, finsetCoord_extendFinsetCoord, hz]
-    · rw [← weightMomentMap_comp_eq _ hs, ← hw, hv]
+  have hrange := range_weightMomentMap_of_forall_notMem_eq_zero (β := fun k ↦ (β k).comp r)
+    (Finset.univ.filter fun k ↦ β k ≠ 0) fun k hk ↦ by simp [hs k hk]
+  beta_reduce at hrange
   rw [map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap hA hfe hxe hx0, hrange,
     coe_ker_precomp_add_range_weightMomentMap hr]
 

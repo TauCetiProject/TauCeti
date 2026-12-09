@@ -425,10 +425,11 @@ theorem exists_equiv_apply_eq_of_range_weightMomentMap_eq {ι' : Type*} [Fintype
     rwa [LinearEquiv.ofBijective_apply, LinearMap.pi_apply, ContinuousLinearMap.coe_coe] at this
   set b := Pi.basisFun ℤ ι
   have hα' (k : ι) (n : ι → ℤ) : α k (i n) = b.coord k n := by simp [b, hiA]
+  have hij (j : ι) : i (b j) = ((Pi.basisFun ℝ ι).map A.symm) j := by
+    refine A.injective (funext fun l ↦ ?_)
+    simp [A, LinearEquiv.ofBijective_apply, hiA, b, Pi.single_apply]
   have h : Toric.IsIntegralLattice i :=
-    Toric.isIntegralLattice_of_basis b ((Pi.basisFun ℝ ι).map A.symm) fun j ↦ by
-      refine A.injective (funext fun k ↦ ?_)
-      simp [A, LinearEquiv.ofBijective_apply, hiA, b, Pi.single_apply]
+    Toric.isIntegralLattice_of_basis b ((Pi.basisFun ℝ ι).map A.symm) hij
   -- The weights `α'` have the same kernel, so they are dual to a basis `b'` of the same lattice.
   obtain ⟨b', hb'⟩ := (exists_basis_iff_forall_weightRotation_eq_id_iff h hcard).2 fun ξ ↦
     (hker ξ).symm.trans (weightRotation_eq_id_iff_of_basis h b hα' ξ)
@@ -441,12 +442,9 @@ theorem exists_equiv_apply_eq_of_range_weightMomentMap_eq {ι' : Type*} [Fintype
   refine ⟨e, fun k ↦ ContinuousLinearMap.coe_injective ?_⟩
   -- Both weights take the same values on the real basis `i (b j)` of `𝔱`.
   refine ((Pi.basisFun ℝ ι).map A.symm).ext fun j ↦ ?_
-  have hij : ((Pi.basisFun ℝ ι).map A.symm) j = i (b j) := by
-    refine A.injective (funext fun l ↦ ?_)
-    simp [A, LinearEquiv.ofBijective_apply, hiA, b, Pi.single_apply]
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, hij, hα', Module.Basis.coord_apply,
-    Module.Basis.repr_self, hb', ← he j, Module.Basis.coord_apply, Module.Basis.repr_self,
-    Finsupp.single_apply, Finsupp.single_apply, e.injective.eq_iff]
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ← hij, hα', hb']
+  conv_lhs => rw [← he j]
+  simp [Finsupp.single_apply, e.injective.eq_iff]
 
 end Effective
 

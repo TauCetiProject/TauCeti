@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
-import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -150,25 +149,6 @@ private theorem mfderiv_chart_mfderiv_smul (hx : x ∈ chart.source)
         (eventually_of_mem (chart.open_source.mem_nhds hx) fun y hy ↦ (hequiv g y hy).2)
   exact congr($(hL.mfderiv.symm.trans hR.mfderiv) v)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-include I in
-/-- **An effective action is faithful in a weight chart.** An element of the stabilizer of `x`
-whose characters in a weight chart at `x` are all trivial acts as the identity on the chart, hence
-everywhere, so it is `1`. -/
-private theorem eq_one_of_forall_weightChart_eq_one (hx : x ∈ chart.source)
-    (hequiv : ∀ g : MulAction.stabilizer G x, ∀ y ∈ chart.source, (g : G) • y ∈ chart.source ∧
-      chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y))
-    {g : MulAction.stabilizer G x} (hg : ∀ k, χ k g = 1) : g = 1 := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  refine Subtype.ext (eq_one_of_eventuallyEq_id I' I (p := x)
-    (eventually_of_mem (chart.open_source.mem_nhds hx) fun y hy ↦ ?_))
-  refine chart.injOn (hequiv g y hy).1 hy ?_
-  rw [(hequiv g y hy).2]
-  simp only [hg, Circle.coe_one, Complex.arg_one]
-  rw [← Pi.zero_def, weightRotation_zero, ContinuousLinearMap.id_apply]
-  rfl
-
 omit [I.Boundaryless] [CompactSpace G] [I'.Boundaryless] [T2Space M] [CompactSpace M]
   [PreconnectedSpace M] [FaithfulSMul G M] in
 /-- **The symplectic slice in a weight chart.** Let `chart` be a symplectic chart at `x` in which
@@ -263,7 +243,7 @@ theorem finrank_symplecticSlice (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSym
   have hann : lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x) = ⊤ :=
     (lieAnnihilator_eq_top_iff ℝ _).2 fun ξ ↦ by ext η; simp [trivial_lie_zero]
   rw [hann, ← LieSubalgebra.finrank_toSubmodule, LieSubalgebra.top_toSubmodule, finrank_top] at h₁
-  have : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
+  have : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (I := I) (1 : G)
   omega
 
 omit [CompactSpace G] [T2Space M] [FaithfulSMul G M] in
@@ -291,9 +271,8 @@ private theorem bijective_pi_of_weightChart_stabilizer [T2Space G] (h : σ.Hamil
       rw [LieSubalgebra.mem_toSubmodule, hF]
       exact ⟨fun hξ ↦ by obtain ⟨η, rfl⟩ := LinearMap.mem_range.1 hξ; exact η.property,
         fun hξ ↦ LinearMap.mem_range.2 ⟨⟨ξ, hξ⟩, rfl⟩⟩) hχexp hx
-    (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦ by
-      rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul,
-        MulAction.mem_stabilizer_iff.1 g.property])
+    (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦
+      MulAction.le_stabilizer_smul_right g' x g.property)
     hform (fun η hη ↦ Subtype.ext <| forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
       (hexp (t • η)).symm.trans (congrArg Subtype.val (hfaith (exp (t • η)) fun k _ ↦ by
         rw [hχexp, map_smul, hη k, smul_zero, Circle.exp_zero]))) fun ξ η ↦ by
@@ -388,19 +367,19 @@ theorem exists_linearEquiv_symplecticSlice_weightRotation [T2Space G]
   have hχexp (k : Fin n) (η : F) : χ k (exp η) = Circle.exp (β k η) :=
     hχ k _ (η : E) ((hF (η : E)).2 η.property) rfl
   have hstab (g : MulAction.stabilizer G x) : ∃ η : F, exp η = g := by
-    have hg : (g : G) ∈ mulInvariantExp (I := I) ''
-        ((InfinitesimalAction.fundamental I G I' M).isotropy x : Set (GroupLieAlgebra I G)) := by
-      rw [← h.toIsMomentMap.coe_stabilizer_eq_image_mulInvariantExp hσ h.mpullback_smul hdim.le x]
-      exact g.property
-    obtain ⟨ξ, hξ, hgξ⟩ := hg
+    obtain ⟨ξ, hξ, hgξ⟩ := h.toIsMomentMap.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer
+      hσ h.mpullback_smul hdim.le g.property
     exact ⟨⟨ξ, (hF ξ).1 hξ⟩, Subtype.ext hgξ⟩
   -- The characters of nonzero weight separate the elements of the stabilizer.
   have hfaith (g : MulAction.stabilizer G x) (hg : ∀ k ∈ s, χ k g = 1) : g = 1 := by
-    refine eq_one_of_forall_weightChart_eq_one (I := I) hx hequiv fun k ↦ ?_
-    by_cases hk : k ∈ s
-    · exact hg k hk
-    · obtain ⟨η, rfl⟩ := hstab g
-      rw [hχexp, hβs k hk, zero_apply, Circle.exp_zero]
+    have hg' (k : Fin n) : χ k g = 1 := by
+      by_cases hk : k ∈ s
+      · exact hg k hk
+      · obtain ⟨η, rfl⟩ := hstab g
+        rw [hχexp, hβs k hk, zero_apply, Circle.exp_zero]
+    refine Subtype.ext (eq_one_of_weightRotation_eq_id (I := I) (I' := I')
+      (chart := chart.toOpenPartialHomeomorph) hx (hequiv g) ?_)
+    exact (weightRotation_eq_id_iff _).2 fun k ↦ ⟨0, by simp [hg']⟩
   have hbij := bijective_pi_of_weightChart_stabilizer h hσ hdim hF (fun _ ↦ rfl) hχexp hx hequiv
     (hform x hx) (fun k ↦ by simp [hs]) hfaith
   -- The slice is `ℂ^s`, of dimension `2 dim 𝔤_x`.
@@ -413,9 +392,8 @@ theorem exists_linearEquiv_symplecticSlice_weightRotation [T2Space G]
   obtain ⟨S, hS, hSg⟩ := exists_linearEquiv_symplecticSlice_of_weightChart hσ.isNondegenerate
     h.mpullback_smul hx hequiv (hform x hx) s (fun ξ k hk ↦
       IsMomentMap.coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hχexp hx
-        (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦ by
-          rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul,
-            MulAction.mem_stabilizer_iff.1 g.property]) (by simpa [hs] using hk) ξ) hd
+        (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦
+          MulAction.le_stabilizer_smul_right g' x g.property) (by simpa [hs] using hk) ξ) hd
   refine ⟨s, inferInstance, fun k ↦ χ k, fun k ↦ β k, S, hS, hSg,
     fun k g η hg ↦ hχ k g (η : E) ((hF (η : E)).2 η.property) hg,
     fun g hg ↦ hfaith g fun k hk ↦ hg ⟨k, hk⟩, hbij,
@@ -559,13 +537,9 @@ theorem exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq
   obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_range_weightMomentMap_eq hbij₁ hcard hker hrange
   have hθ (g : G) (hg₁ : g ∈ MulAction.stabilizer G x₁) (hg₂ : g ∈ MulAction.stabilizer G x₂) :
       (fun k ↦ Complex.arg (χ₁ k ⟨g, hg₁⟩)) ∘ e.symm = fun l ↦ Complex.arg (χ₂ l ⟨g, hg₂⟩) := by
-    have hg : g ∈ mulInvariantExp (I := I) ''
-        ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E₁) M₁).isotropy x₁ :
-          Set (GroupLieAlgebra I G)) := by
-      rw [← h₁.toIsMomentMap.coe_stabilizer_eq_image_mulInvariantExp hσ₁ h₁.mpullback_smul
-        hdim₁.le x₁]
-      exact hg₁
-    obtain ⟨ξ, hξ, rfl⟩ := hg
+    obtain ⟨ξ, hξ, rfl⟩ :=
+      h₁.toIsMomentMap.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ₁
+        h₁.mpullback_smul hdim₁.le hg₁
     funext l
     rw [comp_apply, hχ₂ l ⟨_, hg₂⟩ ⟨ξ, hξ⟩ rfl, hχ₁ _ ⟨_, hg₁⟩ ⟨ξ, hξ⟩ rfl, ← he (e.symm l),
       e.apply_symm_apply]
