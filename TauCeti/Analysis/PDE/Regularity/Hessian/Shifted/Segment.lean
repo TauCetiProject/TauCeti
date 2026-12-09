@@ -26,8 +26,9 @@ builds that segment of operators on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, for the ope
 family on which the shifted a priori estimate holds with one constant and one threshold, and
 bounds all of them below with one constant above one threshold for `μ`
 (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`). When the estimate holds with one
-constant and one threshold for all fields whose VMO modulus at a radius `r` is at most `η`, these
-serve the whole segment of a field `a` with `η_a(r) ≤ η`
+constant `C` and one threshold for all fields whose VMO modulus at a radius `r` is at most `η`, the
+threshold carries over unchanged to the whole segment of a field `a` with `η_a(r) ≤ η`, and the
+segment is bounded below with the constant `(1 + μ⁻¹) C`
 (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`), so the threshold is explicit in the
 VMO modulus of `a`. The whole space and the half-spaces are the two families used for Krylov's
 theorem (`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le` and
@@ -50,8 +51,9 @@ No compactness is needed when the estimate is stated in terms of the VMO modulus
 (`TauCeti.vmoModulus_add_const`, `TauCeti.vmoModulus_const_smul`), and an estimate holding for all
 fields with the constants `min λ 1`, `max Λ 1` and VMO modulus at most `η` at the radius `r` holds
 for every `aₜ` at once, with its own constant and threshold. For every `μ > 0` the left side of the
-estimate bounds `(1 + μ⁻¹)⁻¹` times the `W^{2,p}` norm, which is what the method of continuity
-needs at thresholds below `1`.
+estimate bounds `(1 + μ⁻¹)⁻¹` times the `W^{2,p}` norm
+(`TauCeti.Wkp.norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm`), which is what
+the method of continuity needs at thresholds below `1`.
 
 Two such segments, in `W^{2,p}(Ω)` and in `W^{2,r}(Ω)`, carry agreement of solutions across
 exponents from `Δ - μ` to `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`
@@ -389,8 +391,8 @@ holds for every `u ∈ W^{2,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω
 `L₀ u = tr D²u - μ u` and `L₁ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(Ω)` to `Lᵖ(Ω)` satisfy
 `‖(L₁ - L₀) u‖ ≤ K ‖u‖`, and `‖u‖ ≤ C' ‖(1 - t) L₀ u + t L₁ u‖` for every `t ∈ [0, 1]` and every
 `u` whose first-order part lies in `W^{1,p}_0(Ω)`. When the estimate is stated in terms of the
-VMO modulus, the threshold and the constant are those of the estimate
-(`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`). -/
+VMO modulus, the threshold is that of the estimate and the constant is `(1 + μ⁻¹) C`, where `C`
+is the estimate's constant (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`). -/
 theorem exists_forall_norm_le_lineMap_of_memVMO {lam Lam : ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
     (hell : UniformlyEllipticOn univ a lam Lam)
@@ -497,33 +499,11 @@ theorem exists_forall_norm_le_lineMap_of_vmoModulus_le {lam Lam : ℝ}
           rwa [← contraction_apply])
   refine ⟨K, hK0, fun μ hμ hμ0 Ω hΩ => ?_⟩
   obtain ⟨L₀, L₁, hL₀, hL₁, hLK, hest⟩ := hseg μ hμ Ω hΩ
-  refine ⟨L₀, L₁, hL₀, hL₁, hLK, fun t ht u hu => ?_⟩
-  -- For `μ > 0` the left side of the shifted estimate bounds `(1 + μ⁻¹)⁻¹ ‖u‖_{W^{2,p}}`, since
-  -- `(1 + μ⁻¹) μ ≥ 1` and `(1 + μ⁻¹) √μ = √μ + 1 / √μ ≥ 1`.
-  have h₁ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
-  have h₂ := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (Wkp.lowerOrder 1 u)
-  rw [Wkp.lowerOrder_zero, Wkp.value_lowerOrder_one] at h₂
-  have hs := Real.sq_sqrt hμ0.le
-  have hs0 := Real.sqrt_nonneg μ
-  have hc₁ : 1 ≤ (1 + μ⁻¹) * μ := by
-    rw [add_mul, inv_mul_cancel₀ hμ0.ne']
-    linarith
-  have hc₂ : 1 ≤ (1 + μ⁻¹) * √μ := by
-    rw [← mul_le_mul_iff_of_pos_left hμ0, mul_one, ← mul_assoc, mul_add, mul_one,
-      mul_inv_cancel₀ hμ0.ne']
-    nlinarith [sq_nonneg (√μ - 1)]
-  have hc₃ : 1 ≤ 1 + μ⁻¹ := le_add_of_nonneg_right (inv_nonneg.2 hμ0.le)
-  have hX := hest t ht u hu
-  have hv := norm_nonneg (Wkp.value 2 u)
-  have hg := norm_nonneg (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u))
-  have hD := norm_nonneg (Wkp.iteratedGradient 1 u)
-  calc ‖u‖ ≤ ‖Wkp.value 2 u‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-        ‖Wkp.iteratedGradient 1 u‖ := by linarith
-    _ ≤ (1 + μ⁻¹) * (μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
-        ‖Wkp.iteratedGradient 1 u‖) := by nlinarith
-    _ ≤ (1 + μ⁻¹) * C * ‖AffineMap.lineMap L₀ L₁ t u‖ := by
-      rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left hX (by positivity)
+  -- For `μ > 0` the left side of the shifted estimate bounds `(1 + μ⁻¹)⁻¹ ‖u‖_{W^{2,p}}`.
+  refine ⟨L₀, L₁, hL₀, hL₁, hLK, fun t ht u hu =>
+    (Wkp.norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm hμ0 u).trans ?_⟩
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left (hest t ht u hu) (by positivity)
 
 /-! ### Agreement across exponents along the segment -/
 
