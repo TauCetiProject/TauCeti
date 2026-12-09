@@ -5,21 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Basic
-public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-public import TauCeti.NumberTheory.Padics.PrincipalUnits
-public import TauCeti.Topology.Algebra.Group.Generation.ModKer
-import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.UnitSeparation
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
-import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
-import TauCeti.Topology.Algebra.Group.Generation.PadicCharacter
 
 /-!
-# Cyclotomic separation for a theta lift
+# Cyclotomic separation at the large primes of a theta lift
 
 In the denominator argument for a theta lift, the characters to be separated are powers of
 one cyclotomic character, with exponents in a string of length at most five times the target
@@ -27,22 +17,6 @@ rank. The degree of the host field is small enough that, at large primes, the po
 be separated by units. This is the large-prime separation in
 `New.Selmer.exists_isUnit_cyclotomicChar_pow_sub_one` in
 `grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of lsernau/grh-lean (`72fead1`).
-
-At an odd prime `ℓ` (and at `ℓ = 2` under a condition on the image of `χ_2`), the powers can be
-separated up to a bounded power of `ℓ` by one topological generator `γ` of the Galois group
-modulo the kernel of the cyclotomic character: given a prime not above `ℓ` whose norm `q`
-satisfies `q ^ a - 1 ∣ N` for the exponents `a` in question, `ℓ ^ v_ℓ(N)` is a common multiple of
-the `χ_ℓ(γ) ^ a - 1` (`exists_isGeneratorModKer_localCyclotomicCharacter_pow_sub_one_dvd`).
-
-## Provenance
-
-The generator statement is ported from `New.Selmer.exists_cyclotomicChar_pow_sub_one_dvd` and
-`New.Selmer.exists_cyclotomicChar_pow_sub_one_dvd_pow_padicValNat` in
-`src/New/Congruences/FirstOrder/DenominatorBound.lean` of the community Riemann hypothesis
-repository https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). There the field is the CM field of the
-theta-lift data, `N` is the product of the orders of `GL_{rt}` over the residue fields at the chosen
-places, and the degree condition is `ℓ > r ^ 16`.
 -/
 
 public section
@@ -75,44 +49,5 @@ theorem exists_isUnit_localCyclotomicCharacter_pow_sub_one_of_large_prime
     _ = r ^ 9 := by rw [← pow_add]
     _ ≤ r ^ 16 := pow_le_pow_right₀ (by omega) (by decide)
     _ ≤ p - 1 := Nat.le_sub_one_of_lt hp
-
-open NumberField GaloisRep in
-/-- **A generator of `G_F` modulo `ker χ_ℓ` separating the powers of `χ_ℓ` up to a power of `ℓ`.**
-Let `F` be a number field, `ℓ` a prime, `Q` a nonzero prime of the algebraic integers of `F^alg`
-with `ℓ ∉ Q`, and `N ≠ 0` with `q ^ a - 1 ∣ N` for `0 < a < t`, where `q` is the norm of
-`Q ∩ 𝓞 F`. For `ℓ = 2`, let the image of `χ_2` avoid `-1` or meet `1 + 4ℤ_2` trivially. Then
-there are `h ≤ v_ℓ(N)`, with `h = 0` if `(t - 1) [F : ℚ] < ℓ - 1`, and a topological generator `γ`
-of `G_F` modulo `ker χ_ℓ` such that `χ_ℓ(γ) ^ a - 1 ∣ ℓ ^ h` in `ℤ_ℓ` for `0 < a < t`. -/
-theorem exists_isGeneratorModKer_localCyclotomicCharacter_pow_sub_one_dvd (F : Type*) [Field F]
-    [NumberField F] {ℓ N t : ℕ} [Fact ℓ.Prime]
-    (hℓ₂ : ℓ = 2 → (-1 : ℤ_[ℓ]ˣ) ∉ (localCyclotomicCharacter ℓ F).range ∨
-      (localCyclotomicCharacter ℓ F).range ⊓ unitsPrincipal ℓ 2 = ⊥)
-    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime] (hQ : Q ≠ ⊥)
-    (hℓQ : (ℓ : integralClosure (𝓞 F) (AlgebraicClosure F)) ∉ Q) (hN : N ≠ 0)
-    (hdvd : ∀ a : ℕ, 0 < a → a < t → (Ideal.absNorm (Q.under (𝓞 F)) : ℤ) ^ a - 1 ∣ N) :
-    ∃ h ≤ multiplicity ℓ N, ((t - 1) * Module.finrank ℚ F < ℓ - 1 → h = 0) ∧
-      ∃ γ : Field.absoluteGaloisGroup F, (localCyclotomicCharacter ℓ F).IsGeneratorModKer γ ∧
-        ∀ a : ℕ, 0 < a → a < t →
-          (localCyclotomicCharacter ℓ F γ : ℤ_[ℓ]) ^ a - 1 ∣ (ℓ : ℤ_[ℓ]) ^ h := by
-  obtain ⟨γ, hγ⟩ := (localCyclotomicCharacter ℓ F).exists_isGeneratorModKer
-    (localCyclotomicCharacter_continuous ℓ F) hℓ₂
-  -- `χ(γ) ^ a - 1` divides `χ(g) ^ a - 1` for every `g`, so one `g` per bound suffices.
-  have hgen (a : ℕ) (g : Field.absoluteGaloisGroup F) :
-      (localCyclotomicCharacter ℓ F γ : ℤ_[ℓ]) ^ a - 1 ∣
-        (localCyclotomicCharacter ℓ F g : ℤ_[ℓ]) ^ a - 1 := by
-    simpa only [Units.val_pow_eq_pow_val] using
-      hγ.pow_sub_one_dvd (localCyclotomicCharacter_continuous ℓ F) a g
-  by_cases hdeg : (t - 1) * Module.finrank ℚ F < ℓ - 1
-  · obtain ⟨g, hg⟩ := exists_isUnit_localCyclotomicCharacter_pow_sub_one ℓ F hdeg
-    refine ⟨0, Nat.zero_le _, fun _ ↦ rfl, γ, hγ, fun a ha hat ↦ (hgen a g).trans ?_⟩
-    rw [pow_zero]
-    exact (hg a ha hat).dvd
-  -- Otherwise use a Frobenius `σ` at `Q`, whose cyclotomic character is `q`.
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q hQ
-  refine ⟨multiplicity ℓ N, le_rfl, fun h ↦ absurd h hdeg, γ, hγ, fun a ha hat ↦
-    (hgen a σ).trans (Dvd.dvd.trans ?_
-      (PadicInt.associated_natCast_pow_multiplicity hN).dvd)⟩
-  rw [coe_localCyclotomicCharacter_eq_absNorm ℓ hσ hℓQ]
-  exact_mod_cast map_dvd (Int.castRingHom ℤ_[ℓ]) (hdvd a ha hat)
 
 end TauCeti.OneSidedBound
