@@ -897,6 +897,24 @@ theorem mem_periodicDomains_glue_iff {D : GlueRegion H₁ H₂ → ℤ} :
   simp only [glue_basepoint, ← glueRegionLeft_borderRegion_zero, forall_const]
   tauto
 
+/-- At an intersection point of `H₁`, the `0`-chain of a generator of the glued diagram is that of
+the generator of `H₁` cut out of it. The intersection data of the glued diagram are by definition
+those of `TauCeti.BorderedHeegaardIntersectionSystem.glue` (`glue_toHeegaardIntersectionSystem`),
+so this is `TauCeti.BorderedHeegaardIntersectionSystem.glue_generatorChain_inl`. -/
+theorem glue_generatorChain_inl (x : (glue H₁ H₂ e hopp h₁ h₂).Generator) (p : Point₁) :
+    (glue H₁ H₂ e hopp h₁ h₂).generatorChain x (.inl p) =
+      H₁.generatorChain (BorderedHeegaardIntersectionSystem.glueLeft e x) p :=
+  BorderedHeegaardIntersectionSystem.glue_generatorChain_inl e x p
+
+/-- At an intersection point of `H₂`, the `0`-chain of a generator of the glued diagram is that of
+the generator of `H₂` cut out of it. The intersection data of the glued diagram are by definition
+those of `TauCeti.BorderedHeegaardIntersectionSystem.glue` (`glue_toHeegaardIntersectionSystem`),
+so this is `TauCeti.BorderedHeegaardIntersectionSystem.glue_generatorChain_inr`. -/
+theorem glue_generatorChain_inr (x : (glue H₁ H₂ e hopp h₁ h₂).Generator) (p : Point₂) :
+    (glue H₁ H₂ e hopp h₁ h₂).generatorChain x (.inr p) =
+      H₂.generatorChain (BorderedHeegaardIntersectionSystem.glueRight e x) p :=
+  BorderedHeegaardIntersectionSystem.glue_generatorChain_inr e x p
+
 /-- **Domains between generators of the glued diagram.** A domain of `H₁ ∪ H₂` connects `x` to `y`
 exactly when its restrictions to `H₁` and to `H₂` connect the generators cut out of `x` and `y`. -/
 theorem isDomainBetween_glue_iff {x y : (glue H₁ H₂ e hopp h₁ h₂).Generator}
@@ -906,18 +924,10 @@ theorem isDomainBetween_glue_iff {x y : (glue H₁ H₂ e hopp h₁ h₂).Genera
           (BorderedHeegaardIntersectionSystem.glueLeft e y) (D ∘ glueRegionLeft H₁ H₂) ∧
         H₂.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueRight e x)
           (BorderedHeegaardIntersectionSystem.glueRight e y) (D ∘ glueRegionRight H₁ H₂) := by
-  have hl (z : (glue H₁ H₂ e hopp h₁ h₂).Generator) (p : Point₁) :
-      (glue H₁ H₂ e hopp h₁ h₂).generatorChain z (.inl p) =
-        H₁.generatorChain (BorderedHeegaardIntersectionSystem.glueLeft e z) p :=
-    BorderedHeegaardIntersectionSystem.glue_generatorChain_inl e z p
-  have hr (z : (glue H₁ H₂ e hopp h₁ h₂).Generator) (p : Point₂) :
-      (glue H₁ H₂ e hopp h₁ h₂).generatorChain z (.inr p) =
-        H₂.generatorChain (BorderedHeegaardIntersectionSystem.glueRight e z) p :=
-    BorderedHeegaardIntersectionSystem.glue_generatorChain_inr e z p
   simp only [HeegaardRegionSystem.isDomainBetween_iff, isDomainBetween_iff, funext_iff,
     Sum.forall, Pi.sub_apply, glue_alphaArcBoundary_alphaBoundary_inl,
     glue_alphaArcBoundary_alphaBoundary_inr, glue_betaArcBoundary_betaBoundary_inl,
-    glue_betaArcBoundary_betaBoundary_inr, hl, hr]
+    glue_betaArcBoundary_betaBoundary_inr, glue_generatorChain_inl, glue_generatorChain_inr]
   tauto
 
 /-- **Domains of the glued diagram as pairs of bordered domains.** A domain `D₁` of `H₁` and a
