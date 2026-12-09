@@ -32,7 +32,9 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
 * `TauCeti.MorseChart.splitCoord_linearFlow`: the split coordinates conjugate the linear flow to
   the split hyperbolic flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm`: while the model orbit stays
-  in a box contained in the chart, the flow of `X` is the split hyperbolic flow.
+  in a box contained in the chart, the flow of `X` is the split hyperbolic flow. In particular
+  (`TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_abs_le`) it is so for
+  times `|s| ≤ log 2` from a point of the box of half the radius.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime`: the flow carries a point of the entrance
   face to its image under the passage map, at the exit time.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime`: backward in time, the flow carries a point
@@ -99,6 +101,22 @@ theorem flow_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
   refine hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ fun s hs ↦ hε _ ?_
   rw [hlin, ← φ.max_norm_fst_norm_snd_splitCoord, LinearEquiv.apply_symm_apply, max_le_iff]
   exact hw s hs
+
+/-- **Near a Morse box the flow is the model flow for short times.** If `X` is linear in the Morse
+chart `φ`, whose cube of radius `2 ε` lies in the chart, then from a point of the box of radius `ε`
+the flow of `X` for a time `|s| ≤ log 2` is the split hyperbolic flow. -/
+theorem flow_toChart_symm_splitCoord_symm_of_abs_le (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
+    {a : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
+    (ha₁ : ‖a.fst‖ ≤ ε) (ha₂ : ‖a.snd‖ ≤ ε) {s : ℝ} (hs : |s| ≤ Real.log 2) :
+    hX.flow s (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm a))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow s a))) :=
+  hX.flow_toChart_symm_splitCoord_symm φ hφ hε₂ fun s' hs' ↦
+    norm_splitQuadraticFlow_le_two_mul ha₁ ha₂ <| by
+      simpa using (abs_sub_left_of_mem_uIcc hs').trans (by simpa using hs)
 
 /-- **Passage through a Morse box.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart
 `φ`, and let the coordinate cube of radius `ε` lie in the chart. At the exit time

@@ -186,6 +186,18 @@ theorem norm_fst_le_and_norm_snd_le_splitQuadraticFlow {T s : ℝ} (hz : ‖z.fs
   exact ⟨(mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 (by linarith [hs.1]))).trans
     hz, (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hs.2) (norm_nonneg _)).trans hT⟩
 
+/-- For a time `|s| ≤ log 2`, the flow keeps a point of the box `‖x‖ ≤ ε, ‖y‖ ≤ ε` in the box of
+radius `2 ε`. -/
+theorem norm_splitQuadraticFlow_le_two_mul (hz₁ : ‖z.fst‖ ≤ ε) (hz₂ : ‖z.snd‖ ≤ ε) {s : ℝ}
+    (hs : |s| ≤ Real.log 2) :
+    ‖(splitQuadraticFlow s z).fst‖ ≤ 2 * ε ∧ ‖(splitQuadraticFlow s z).snd‖ ≤ 2 * ε := by
+  have h2 : ∀ u, |u| ≤ Real.log 2 → Real.exp u ≤ 2 := fun u hu ↦
+    (Real.exp_le_exp.2 ((le_abs_self u).trans hu)).trans_eq (Real.exp_log two_pos)
+  rw [norm_fst_splitQuadraticFlow, norm_snd_splitQuadraticFlow]
+  constructor
+  · nlinarith [h2 (-s) (by rwa [abs_neg]), Real.exp_pos (-s), norm_nonneg z.fst]
+  · nlinarith [h2 s hs, Real.exp_pos s, norm_nonneg z.snd]
+
 /-! ### Entry and exit along an orbit -/
 
 /-- The first coordinate of the orbit of `z` has norm at most `ε` exactly from the entry time on. -/
