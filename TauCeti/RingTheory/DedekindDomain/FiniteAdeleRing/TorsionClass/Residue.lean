@@ -83,8 +83,15 @@ theorem single_mul_inv_mem_integralAdeles_iff {π : K}
 
 variable (w) in
 /-- The class in `𝔸_f/Ô` of the finite adele supported at `w` with component `π⁻¹`. -/
-noncomputable abbrev residueTorsionClass (π : K) : AdeleQuotient R K :=
+noncomputable def residueTorsionClass (π : K) : AdeleQuotient R K :=
   Submodule.Quotient.mk (single K w (π : w.adicCompletion K)⁻¹)
+
+variable (w) in
+/-- `residueTorsionClass w π` is the class of the finite adele supported at `w` with component
+`π⁻¹`. -/
+theorem residueTorsionClass_def (π : K) :
+    residueTorsionClass w π = Submodule.Quotient.mk (single K w (π : w.adicCompletion K)⁻¹) :=
+  (rfl)
 
 /-- `r • [π⁻¹]_w` is the class of the finite adele supported at `w` with component `r π⁻¹`. -/
 theorem smul_residueTorsionClass (π : K) (r : R) :
@@ -92,7 +99,7 @@ theorem smul_residueTorsionClass (π : K) (r : R) :
       Submodule.Quotient.mk (single K w
         ((algebraMap R (integralAdeles R K) r : FiniteAdeleRing R K) w *
           (π : w.adicCompletion K)⁻¹)) := by
-  rw [← Submodule.Quotient.mk_smul, mul_single, Subalgebra.coe_algebraMap,
+  rw [residueTorsionClass_def, ← Submodule.Quotient.mk_smul, mul_single, Subalgebra.coe_algebraMap,
     ← Algebra.smul_def]
 
 /-- If `π ∈ K` has `w`-adic valuation `exp (-1)`, then the class of the finite adele supported at
