@@ -29,6 +29,22 @@ open Finset
 
 namespace TauCeti.OneSidedBound
 
+/-- Pointwise allowed-loss bounds on a finite set of primes imply the total logarithmic
+loss budget `f * (x * b) * log b ^ 3` on that set. -/
+theorem sum_loss_mul_log_le_of_le_allowedLoss (d : ℕ) [Fact d.Prime] (S : Finset Nat.Primes)
+    {X m N f x b : ℕ} (loss : Nat.Primes → ℝ) (hb : 64 ≤ Real.log b)
+    (hscale : Real.log X ^ 6 ≤ Real.log b) (hm : m ^ 2 ≤ 4 * x)
+    (hN : Real.log N ≤ 30 * m * Real.log b)
+    (hloss : ∀ p ∈ S, loss p ≤ allowedLoss d X m N f (x * b) b p.val) :
+    ∑ p ∈ S, loss p * Real.log p.val ≤ (f : ℝ) * (x * b : ℕ) * Real.log b ^ 3 := by
+  let e : Nat.Primes ↪ ℕ := Function.Embedding.subtype Nat.Prime
+  calc
+    _ ≤ ∑ p ∈ S, allowedLoss d X m N f (x * b) b p.val * Real.log p.val :=
+      sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_right (hloss p hp) (Real.log_natCast_nonneg _)
+    _ = ∑ n ∈ S.map e, allowedLoss d X m N f (x * b) b n * Real.log n :=
+      (sum_map S e (fun n ↦ allowedLoss d X m N f (x * b) b n * Real.log n)).symm
+    _ ≤ _ := sum_allowedLoss_mul_log_le d (S.map e) hb hscale hm hN
+
 /-- If each loss in the normalizing product is bounded by the allowed loss for the chain,
 its total contribution to the real logarithm costs at most `f * (x * b) * log b ^ 3`.
 The rounding cost is kept separate, bounded by `θ(X) + log N`, so this estimate does not
@@ -44,14 +60,7 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (d : ℕ) [Fact d.Prime] (N :
       -(∑ p ∈ insert N (smallNonsplitPrimes d X), gain p * Real.log p.val) +
         (f : ℝ) * (x * b : ℕ) * Real.log b ^ 3 + Chebyshev.theta X + Real.log N.val := by
   let S := insert N (smallNonsplitPrimes d X)
-  let e : Nat.Primes ↪ ℕ := Function.Embedding.subtype Nat.Prime
-  have hbudget : ∑ p ∈ S, loss p * Real.log p.val ≤ (f : ℝ) * (x * b : ℕ) * Real.log b ^ 3 :=
-    calc
-      _ ≤ ∑ p ∈ S, allowedLoss d X m N.val f (x * b) b p.val * Real.log p.val :=
-        sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_right (hloss p hp) (Real.log_natCast_nonneg _)
-      _ = ∑ n ∈ S.map e, allowedLoss d X m N.val f (x * b) b n * Real.log n :=
-        (sum_map S e (fun n ↦ allowedLoss d X m N.val f (x * b) b n * Real.log n)).symm
-      _ ≤ _ := sum_allowedLoss_mul_log_le d (S.map e) hb hscale hm hN
+  have hbudget := sum_loss_mul_log_le_of_le_allowedLoss d S loss hb hscale hm hN hloss
   have hprimes := (smallNonsplitPrimes d X).sum_insert_prime_log_le_theta_add_log N
     (fun p hp ↦ Nat.cast_le.mpr (mem_smallNonsplitPrimes.mp hp).1.le)
   rw [add_assoc (-(∑ p ∈ S, gain p * Real.log p.val) + _)]

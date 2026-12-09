@@ -21,6 +21,8 @@ primes. A single positive rational factor removes the guaranteed gains after los
 the level prime included in the product to allow loss even there. The sum of logarithms of
 these primes bounds the cost of rounding the net gains to integers. At the level prime the
 net gain is just the negative of the loss, and the full allowed loss needs no rounding.
+The direction weights lie between `1` and `x * b`, so the totals of the local prime sums at
+the cutoff `x * b` are the totals without cutoff (`localPrimeSumTotal_eq_sum_localPrimeSum`).
 
 The gain and its support follow lsernau/grh-lean's `New.Data.gain` in [ShortColumns.lean][gain]
 and `New.Data.gain_eq_zero` in [Estimates.lean][gain-support]. The factor and its estimates
@@ -92,6 +94,23 @@ theorem normalizationPrimes_def : D.normalizationPrimes =
     p ∈ D.normalizationPrimes ↔ p.val = D.N ∨ p ∈ smallNonsplitPrimes P.d D.x₁ := by
   rw [D.normalizationPrimes_def]
   exact mem_insert.trans (or_congr_left Subtype.ext_iff)
+
+/-- On the datum, the totals `S_p` of the local prime sums at the cutoff `x * b` need no cutoff:
+every direction weight is at most `x * b` and at least `1`, as `x₁` divides `x * b`. -/
+theorem localPrimeSumTotal_eq_sum_localPrimeSum (p : ℕ) :
+    let next : ℕ → (ZMod (P.q₁ (22 * D.e)))ˣ → (ZMod (P.q₁ (22 * D.e)))ˣ :=
+      fun n τ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ
+    localPrimeSumTotal P.d (x * D.b) (fun τ ↦ (D.cutoffWeight τ : ℝ)) next p =
+      ∑ σ, localPrimeSum P.d p
+        (fun n ↦ max ((D.cutoffWeight σ : ℝ) / n - D.cutoffWeight (next n σ)) 0) := by
+  intro next
+  have hpos : 0 < x * D.b := Nat.mul_pos D.x_pos D.b_pos
+  have hone (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (1 : ℝ) ≤ D.cutoffWeight τ :=
+    Nat.one_le_cast.2 ((Nat.div_pos (Nat.le_of_dvd hpos D.x₁_dvd_mul_b) D.x₁_pos).trans_le
+      (D.cutoffWeight_mem_Icc τ).1)
+  refine OneSidedBound.localPrimeSumTotal_eq_sum_localPrimeSum P.d (fun _ ↦ Nat.cast_nonneg _)
+    (fun σ τ ↦ ((div_le_one (by positivity)).2 ?_).trans (hone τ)) p
+  exact (D.cast_cutoffWeight_mem_Icc σ).2.trans (le_add_of_nonneg_right zero_le_one)
 
 /-- The rational scalar removing the rounded net gain, allowing loss at the level prime
 as well as below the second cutoff. -/
@@ -242,20 +261,10 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (loss : Nat.Primes → ℝ)
       -(∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p : ℕ)) +
         (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) *
           log (D.b : ℝ) ^ 3 + D.b := by
-  have hg := OneSidedBound.log_inverseGainFactor_le_of_le_allowedLoss P.d ⟨D.N, D.prime_N⟩
-    D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le D.chainLength_sq_mem.2
+  apply D.log_inverseGainFactor_le loss
+  rw [D.normalizationPrimes_def, ← Nat.cast_mul]
+  exact sum_loss_mul_log_le_of_le_allowedLoss P.d _ loss
+    D.sixty_four_le_log_b D.log_x₁_pow_le D.chainLength_sq_mem.2
     (by simpa using D.log_N_le) hloss
-  rw [D.inverseGainFactor_def]
-  have hsum : (∑ p ∈ insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁),
-      D.primeGain p * log (p : ℕ)) =
-      ∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p : ℕ) := by
-    refine (sum_subset (subset_insert _ _) fun p _ hp ↦ ?_).symm
-    rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hp, zero_mul]
-  -- Match the inserted sum up to the coercions on prime subtypes in the generic estimate.
-  erw [hsum] at hg
-  rw [Nat.cast_mul] at hg
-  exact hg.trans (by
-    rw [add_assoc]
-    exact add_le_add_right D.theta_add_log_levelPrime_le _)
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -35,6 +35,8 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
 * `IsCompact.continuousAt_of_abs_sub_le_mul`: a real function whose increments at `σ₀` are
   controlled by the supremum over a compact set `K` of a continuous nonnegative function vanishing
   at `σ₀` is continuous at `σ₀`.
+* `IsCompact.exists_norm_sum_smul_le`: on a compact set, a finite combination with continuous
+  coefficients is bounded by a constant times a common bound of the vectors.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
 * `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
@@ -143,6 +145,26 @@ theorem IsCompact.continuousAt_of_abs_sub_le_mul {K : Set P} (hK : IsCompact K) 
   rw [norm_norm, Real.norm_eq_abs]
   exact hf σ ⟨q σ, hq_nonneg σ⟩ fun y hy ↦
     le_csSup (hK.image (hN.comp (continuous_const.prodMk continuous_id))).bddAbove ⟨y, hy, rfl⟩
+
+/-- On a compact set `K`, a combination `∑ i, r x i • s i` with finitely many coefficients
+`r · i` continuous on `K` is bounded by a constant, which depends only on `K` and `r`, times any
+common bound `S` of the `‖s i‖`. -/
+theorem IsCompact.exists_norm_sum_smul_le {ι R F : Type*} [Fintype ι] [SeminormedRing R]
+    [SeminormedAddCommGroup F] [Module R F] [IsBoundedSMul R F] {K : Set X} (hK : IsCompact K)
+    {r : X → ι → R} (hr : ∀ i, ContinuousOn (fun x ↦ r x i) K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ (s : ι → F) (S : ℝ), 0 ≤ S → (∀ i, ‖s i‖ ≤ S) →
+      ‖∑ i, r x i • s i‖ ≤ C * S := by
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
+    (continuousOn_finsetSum _ fun i _ ↦ (hr i).norm)
+  refine ⟨max C 0, le_max_right _ _, fun x hx s S hS hs ↦ ?_⟩
+  calc ‖∑ i, r x i • s i‖ ≤ ∑ i, ‖r x i‖ * S := norm_sum_le_of_le _ fun i _ ↦
+        (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (hs i) (norm_nonneg _))
+    _ = (∑ i, ‖r x i‖) * S := (Finset.sum_mul _ _ _).symm
+    _ ≤ max C 0 * S := by
+        refine mul_le_mul_of_nonneg_right ?_ hS
+        have := hC x hx
+        rw [Real.norm_of_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)] at this
+        exact this.trans (le_max_left _ _)
 
 namespace TauCeti
 

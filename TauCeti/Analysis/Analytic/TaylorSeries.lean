@@ -230,6 +230,14 @@ theorem taylorSeries_sub_const : taylorSeries (fun z : 𝕜 ↦ z - a) a = Power
 theorem taylorSeries_id : taylorSeries (fun z : 𝕜 ↦ z) 0 = PowerSeries.X := by
   simpa using (taylorSeries_sub_const (𝕜 := 𝕜) (a := 0))
 
+/-- The Taylor series of the monomial `z ↦ z ^ n` at zero is `X ^ n`. -/
+@[simp]
+theorem taylorSeries_pow_id (n : ℕ) :
+    taylorSeries (fun z : 𝕜 ↦ z ^ n) 0 = PowerSeries.X ^ n := by
+  have h := taylorSeries_pow (analyticAt_id (𝕜 := 𝕜) (z := 0)) n
+  rw [Function.id_def, taylorSeries_id] at h
+  simpa [Pi.pow_def] using h
+
 /-- The Taylor series is its constant term plus `X` times the Taylor series of the
 divided difference at the same centre. -/
 theorem taylorSeries_eq_C_add_X_mul :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Dyadic.Weight
 public import TauCeti.Analysis.PDE.HeatKernel.Fourier
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.PDE.HeatKernel.HomogeneousSobolev
 import TauCeti.MeasureTheory.Function.Lp.Basic

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
@@ -123,10 +122,10 @@ theorem complexLinearPart_submatrix (u : Matrix ι ι ℂ) :
       fromBlocks ((negBlock ε u).map conj) 0 0 (posBlock ε u) := by
   ext (i | i) (j | j)
   · simp [Equiv.sumCompl, i.property, j.property]
-  · simp [Equiv.sumCompl, i.property, Int.units_eq_one_of_ne_neg_one j.property]
-  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property, j.property]
-  · simp [Equiv.sumCompl, Int.units_eq_one_of_ne_neg_one i.property,
-      Int.units_eq_one_of_ne_neg_one j.property]
+  · simp [Equiv.sumCompl, i.property, (Int.units_eq_one_or _).resolve_right j.property]
+  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property, j.property]
+  · simp [Equiv.sumCompl, (Int.units_eq_one_or _).resolve_right i.property,
+      (Int.units_eq_one_or _).resolve_right j.property]
 
 variable [Fintype ι]
 
