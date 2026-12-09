@@ -257,7 +257,7 @@ theorem kummerReflection_mul_kummerRotation_mul_kummerReflection (hσσ : Functi
       (kummerRotation hy hgen hm ζ⁻¹).restrictScalars F := by
   have hfix : restrictRootsOfUnity σ m ζ = ζ := by
     ext
-    exact hζ
+    simpa only [restrictRootsOfUnity_coe_apply] using hζ
   rw [kummerReflection_mul_kummerRotation, hfix, mul_assoc, kummerReflection_mul_self _ _ _ _ _ hσσ,
     mul_one]
 

@@ -118,8 +118,9 @@ theorem coverRotation_injective : Function.Injective (coverRotation hgen hy hS h
   have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   refine (kummerRotation_injective hy hgen _).comp fun ζ η h ↦ ?_
   ext
-  exact (algebraMap F W.FunctionField).injective
-    congr(((($h : W.FunctionFieldˣ)) : W.FunctionField))
+  have := congr(((($h : W.FunctionFieldˣ)) : W.FunctionField))
+  simp only [restrictRootsOfUnity_coe_apply] at this
+  exact (algebraMap F W.FunctionField).injective this
 
 /-- **The rotations are all the automorphisms over `F(W)`** when `F` contains a primitive `m`-th
 root of unity. With `WeierstrassCurve.Affine.coverRotation_injective`, the automorphism group of
