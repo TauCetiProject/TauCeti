@@ -39,6 +39,8 @@ with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`.
 * `TauCeti.SymmetricFunction.commute_skew`: the operators `f^⊥` commute with each other.
 * `TauCeti.SymmetricFunction.skew_of_of_apply_eq_zero`: for `f` of degree `n` and `g` of degree
   `m`, `f^⊥ g` has no component in degrees other than `m - n`.
+* `TauCeti.SymmetricFunction.skew_of_of_eq_zero_of_lt`: `f^⊥ g = 0` when `g` has smaller degree
+  than `f`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
@@ -128,6 +130,12 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
   refine (stableSchurBasis R k).ext_elem fun μ => ?_
   rw [map_zero, Finsupp.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
     hallInner_of_of_of_ne (by omega)]
+
+/-- **Skewing by a function of larger degree vanishes**: for `f` of degree `n` and `g` of degree
+`m < n`, `f^⊥ g = 0`. -/
+theorem skew_of_of_eq_zero_of_lt {n m : ℕ} (h : m < n) (f : stableSymmetricSubmodule R n)
+    (g : stableSymmetricSubmodule R m) : skew R (of _ n f) (of _ m g) = 0 :=
+  DFinsupp.ext fun k => skew_of_of_apply_eq_zero f g (by omega)
 
 /-- Pairing with `g ⊗ h` turns multiplication by `a ⊗ b` into skewing by `a` and `b`:
 `⟨g ⊗ h, (a ⊗ b) t⟩ = ⟨a^⊥ g ⊗ b^⊥ h, t⟩`. -/
