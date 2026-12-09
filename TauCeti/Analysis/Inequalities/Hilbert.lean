@@ -30,6 +30,7 @@ summability hypothesis is needed.
   `∫₀^∞ x^(-1/p) / (1 + x) dx = π / sin (π / p)` for `p > 1`;
 * `TauCeti.hilbert_lintegral_le`: Hilbert's inequality for integrals
   (Hardy–Littlewood–Pólya, Theorem 316);
+* `TauCeti.hilbert_lintegral_lt`: the integral inequality is strict for finite nonzero norms;
 * `TauCeti.hilbert_lintegral_sharp`: for every `c < π / sin (π / p)` there are measurable `f`, `g`
   with finite norms for which the bilinear form exceeds `c ‖f‖_p ‖g‖_q`
   (Hardy–Littlewood–Pólya, Theorem 317);
@@ -105,6 +106,13 @@ theorem kernelConstant_hilbert {p : ℝ} (hp : 1 < p) :
   refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
   rw [ENNReal.ofReal_div_of_pos (by linarith), div_eq_mul_inv, mul_comm]
 
+private theorem hilbert_lintegral_eq_kernel (f g : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, f x * g y / ENNReal.ofReal (x + y) =
+      ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, (ENNReal.ofReal (x + y))⁻¹ * f x * g y := by
+  refine lintegral_congr fun x ↦ lintegral_congr fun y ↦ ?_
+  rw [div_eq_mul_inv]
+  ring
+
 /-- **Hilbert's inequality for integrals** (Hardy–Littlewood–Pólya, Theorem 316): for conjugate
 exponents `p` and `q`,
 `∫₀^∞ ∫₀^∞ f(x) g(y) / (x + y) dy dx ≤ π / sin (π / p) ‖f‖_p ‖g‖_q`. -/
@@ -114,12 +122,24 @@ theorem hilbert_lintegral_le {p q : ℝ} (hpq : p.HolderConjugate q) {f g : ℝ 
     ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, f x * g y / ENNReal.ofReal (x + y) ≤
       ENNReal.ofReal (π / Real.sin (π / p)) * (∫⁻ x in Ioi 0, f x ^ p) ^ p⁻¹ *
         (∫⁻ y in Ioi 0, g y ^ q) ^ q⁻¹ := by
-  rw [← kernelConstant_hilbert hpq.lt]
-  refine le_of_eq_of_le ?_ (lintegral_lintegral_kernel_le measurable_hilbertKernel
-    (fun c x y hc _ _ ↦ hilbertKernel_mul_mul hc.le x y) hpq hf hg)
-  refine lintegral_congr fun x ↦ lintegral_congr fun y ↦ ?_
-  rw [div_eq_mul_inv]
-  ring
+  rw [hilbert_lintegral_eq_kernel, ← kernelConstant_hilbert hpq.lt]
+  exact lintegral_lintegral_kernel_le measurable_hilbertKernel
+    (fun c x y hc _ _ ↦ hilbertKernel_mul_mul hc.le x y) hpq hf hg
+
+/-- **Strict Hilbert inequality for integrals** (Hardy–Littlewood–Pólya, Theorem 316):
+the inequality is strict when both Hölder norms are finite and nonzero. -/
+theorem hilbert_lintegral_lt {p q : ℝ} (hpq : p.HolderConjugate q) {f g : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (volume.restrict (Ioi 0))) (hg : AEMeasurable g (volume.restrict (Ioi 0)))
+    (hf0 : ∫⁻ x in Ioi 0, f x ^ p ≠ 0) (hft : ∫⁻ x in Ioi 0, f x ^ p ≠ ∞)
+    (hg0 : ∫⁻ y in Ioi 0, g y ^ q ≠ 0) (hgt : ∫⁻ y in Ioi 0, g y ^ q ≠ ∞) :
+    ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, f x * g y / ENNReal.ofReal (x + y) <
+      ENNReal.ofReal (π / Real.sin (π / p)) * (∫⁻ x in Ioi 0, f x ^ p) ^ p⁻¹ *
+        (∫⁻ y in Ioi 0, g y ^ q) ^ q⁻¹ := by
+  rw [hilbert_lintegral_eq_kernel, ← kernelConstant_hilbert hpq.lt]
+  exact lintegral_lintegral_kernel_lt measurable_hilbertKernel
+    (fun c x y hc _ _ ↦ hilbertKernel_mul_mul hc.le x y)
+    (fun _ _ _ _ ↦ ENNReal.inv_pos.2 ENNReal.ofReal_ne_top) hpq
+    (kernelConstant_hilbert hpq.lt ▸ ENNReal.ofReal_ne_top) hf hg hf0 hft hg0 hgt
 
 /-- The truncated power `x^(-r)` on `[1, N]`, the test function for the sharpness of Hilbert's
 inequality. -/
