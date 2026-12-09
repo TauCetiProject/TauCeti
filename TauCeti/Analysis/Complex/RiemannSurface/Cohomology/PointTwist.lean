@@ -116,20 +116,17 @@ private theorem evaluationToSkyscraper_app_top :
     (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p).hom.app (op ⊤) ≫
         (skyscraperSheafGlobalSectionsIso (X := TopCat.of X) p _).hom =
       ModuleCat.ofHom (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) := by
-  rw [evaluationToSkyscraper_app_of_mem _ _ _ _ _ (Opens.mem_top p),
-    skyscraperSheafGlobalSectionsIso_hom, Category.assoc, eqToHom_trans, eqToHom_refl,
-    Category.comp_id]
+  rw [evaluationToSkyscraper_app_of_mem _ _ _ _ _ (Opens.mem_top p)]
+  simp [skyscraperSheafGlobalSectionsIso_hom]
 
 /-- A global section of `V(p)` is the product of a global section of `V` with the canonical
 section of `𝒪(p)` exactly when it vanishes at `p`. -/
 theorem exact_pointTwistInclusion_sectionEval [CompleteSpace F] :
     Function.Exact ((pointTwistInclusion F V p).hom.app (op ⊤))
       (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) := by
-  intro t
-  rw [sectionEval_apply]
-  refine ⟨fun ht ↦ exists_pointTwistInclusion_app_eq F V p ⊤ t fun _ ↦ ht, ?_⟩
-  rintro ⟨s, rfl⟩
-  exact pointTwistInclusion_app_apply_self F V p s (Opens.mem_top p)
+  classical
+  have he := (shortExact F V p).exact_app_top_skyscraper
+  rwa [evaluationToSkyscraper_app_top, ModuleCat.hom_ofHom] at he
 
 variable [CompactSpace X] [T2Space X]
 

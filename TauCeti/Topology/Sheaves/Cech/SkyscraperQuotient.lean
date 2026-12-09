@@ -105,8 +105,8 @@ private theorem cechCohomologyZeroIso_hom_comp_map_skyscraper :
       (g.hom.app (Opposite.op ⊤) ≫ (skyscraperSheafGlobalSectionsIso p M).hom) ≫
         ((skyscraperSheafGlobalSectionsIso p M).symm ≪≫
           cechCohomologyZeroIso (skyscraperSheaf p M)).hom := by
-  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
-    cechCohomologyZeroIso_hom_naturality]
+  rw [← cechCohomologyZeroIso_hom_naturality]
+  simp [-skyscraperSheafGlobalSectionsIso_hom]
 
 /-- An element of `M` is the image of a global section of `F₂` exactly when its obstruction in
 `H¹(X, F₁)` vanishes. -/
