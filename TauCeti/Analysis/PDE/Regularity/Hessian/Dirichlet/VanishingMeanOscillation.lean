@@ -696,11 +696,7 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
   have hcM (j : ℕ) : MemLp (c (φ₁ (φ₂ (φ₃ j)))) ∞ (volume.restrict (Omega : Set E)) :=
     memLp_iff.2 ((hcC _).trans_lt ENNReal.coe_lt_top)
   have hH0 := Lp.ae_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH (b := 0) fun _ => hc0 _
-  have hHκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |H x| ≤ κ := by
-    filter_upwards [hH0, Lp.ae_ge_of_tendsto_integral_mul hcM (Lp.memLp H) hH (a := -κ)
-      fun _ => (hcκ _).mono fun x hx => neg_le_of_abs_le hx] with x h₁ h₂
-    rw [abs_of_nonpos h₁]
-    linarith
+  have hHκ := Lp.ae_abs_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH fun _ => hcκ _
   -- The weak limit solves the homogeneous problem with the limit coefficients, so it vanishes.
   have hlim := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hp_top
     (fun j => hAm (φ₁ (φ₂ (φ₃ j)))) (fun j => hAΛ (φ₁ (φ₂ (φ₃ j))))
@@ -708,7 +704,7 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
     hu₃ hval (hf.comp ((hφ₁.comp hφ₂).comp hφ₃).tendsto_atTop) fun j => heq _
   have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_mul_eq_zero_of_memVMO hp hp_top hΩ hbdry hA₀
     hA₀Λ hW hΩW hlam hA₀ell (Lp.aestronglyMeasurable H) hHκ hH0
-    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ fun _ => hu0 _) hlim
+    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ (.of_forall fun _ => hu0 _)) hlim
   exact ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), by simpa [hzero] using hval⟩
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus**
