@@ -40,7 +40,7 @@ numbered-symmetry construction of a Kostant toral closure descends the operator 
 γ (x_i(u)) = x_{σ i}(u),
 ```
 
-on every Bourbaki-numbered raising and lowering root subgroup, `σ` the fork exchange, and with
+on every numbered raising and lowering root subgroup, `σ` the fork exchange, and with
 `γ ^ 2 = 1`. Those equations characterize `γ`: the numbered root subgroups generate the carrier,
 so no other endomorphism of it renumbers them that way.
 
@@ -79,7 +79,7 @@ the Geck carrier is
 * `TauCeti.TypeDSpinCarrier.graphOperator_latticeBasis`: the graph operator acts monomially on the
   spin coordinate basis.
 * `TauCeti.TypeDSpinCarrier.basisWeight_graphBasisPerm`: the coordinate involution is equivariant
-  for the fork exchange of the Bourbaki nodes on the spin weights.
+  for the fork exchange of the nodes on the spin weights.
 * `TauCeti.TypeDSpinCarrier.rootSubgroup_comp_graphAut_hom` and
   `TauCeti.TypeDSpinCarrier.graphAutPoints_rootSubgroupPoints`: the pinning equation
   `γ (x_i(u)) = x_{σ i}(u)`, on the carrier and on its matrix-valued points.
@@ -319,7 +319,7 @@ private def toralGraphAut :
     (graphPermD n (by omega)) (basisWeight_of_repr_ne_zero n hn)
 
 /-- **The graph automorphism of the type-`Dₙ` spin carrier**: the automorphism realizing the fork
-exchange of the two final Bourbaki nodes. It renumbers the pinned root subgroups by that exchange
+exchange of the two fork nodes `0` and `1`. It renumbers the pinned root subgroups by that exchange
 without changing their parameters, and relabels the coordinates of the represented spin weight
 torus.
 
@@ -573,7 +573,7 @@ theorem graphAutPoints_rootSubgroupPoints (A : Type v) [CommRing A] (k : Fin n �
     (graphOperator_mem_lattice_iff n hn) (graphOperator_rep_rootGenerator n hn) A k _
 
 /-- **The graph automorphism relabels the coordinates of a spin weight-torus point** by the fork
-exchange of the Bourbaki nodes. The signs of the graph matrix cancel from the conjugation, so only
+exchange of the fork nodes. The signs of the graph matrix cancel from the conjugation, so only
 the coordinate permutation survives. -/
 @[simp]
 theorem graphAutPoints_weightTorusPoints (A : Type v) [CommRing A] (s : Fin n → Aˣ) :

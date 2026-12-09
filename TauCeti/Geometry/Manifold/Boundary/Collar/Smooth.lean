@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
+public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
 /-!
@@ -48,11 +51,17 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.isOpenEmbedding`: a smooth collar is an open embedding.
 * `TauCeti.SmoothCollar.contMDiff_subtypeVal_boundary`: the boundary inclusion is `C^k`
   from the given collar, without a global ambient-manifold regularity assumption.
+* `TauCeti.SmoothCollar.contMDiff_of_comp`: a map out of a collared manifold is `C^m` if it is
+  `C^m` on the interior and composed with the collar.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
+* `TauCeti.SmoothCollar.apply_mem_interior_iff`: a point is sent to the interior exactly when its
+  depth is nonzero.
 * `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
   boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
   inclusion.
+* `TauCeti.SmoothCollar.symm_apply_collar`: the inverse of a diffeomorphism carrying one collar to
+  another carries the second back to the first.
 
 The local smooth collars, defined near single boundary points, are
 `TauCeti.IsProductCollarChart.diffeomorphProd`.
@@ -145,6 +154,21 @@ protected theorem contMDiff_subtypeVal_boundary (c : SmoothCollar n k M) :
   have h := c.contMDiff.comp (contMDiff_id.prodMk
     (contMDiff_const (c := normalIioOpensZero one_pos)))
   exact h.congr fun y ↦ (c.apply_zero y).symm
+
+/-- A map out of a `C^k` manifold with a smooth collar `c` is `C^m`, for `m ≤ k`, as soon as it is
+`C^m` on the interior and its composite with `c` is `C^m`. -/
+theorem contMDiff_of_comp [IsManifold (𝓡∂ (n + 1)) k M] {E' H' Y : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace Y] [ChartedSpace H' Y] {m : WithTop ℕ∞} (hm : m ≤ k) {g : M → Y}
+    (hi : ContMDiff (𝓡 (n + 1)) I' m (g ∘ (Subtype.val : (𝓡∂ (n + 1)).interior M → M)))
+    (hc : ContMDiff ((𝓡 n).prod (𝓡∂ 1)) I' m (g ∘ c)) : ContMDiff (𝓡∂ (n + 1)) I' m g := by
+  intro x
+  by_cases hx : x ∈ (𝓡∂ (n + 1)).interior M
+  · exact ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M)
+      |>.contMDiffAt_comp_iff hm).1 (hi _)
+  rw [← mem_compl_iff, ModelWithCorners.compl_interior] at hx
+  simpa only [c.apply_zero] using
+    (c.isLocalDiffeomorph (⟨x, hx⟩, normalIioOpensZero one_pos)).contMDiffAt_comp_iff hm |>.1 (hc _)
 
 /-- A smooth collar is continuous. -/
 protected theorem continuous : Continuous c := c.isLocalDiffeomorph.isLocalHomeomorph.continuous
@@ -257,6 +281,15 @@ theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
     obtain rfl : t = normalIioOpensZero one_pos := h
     simp
 
+/-- A point of `∂M × [0, 1)` is sent to the interior exactly when its depth is nonzero. -/
+@[simp]
+theorem apply_mem_interior_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    c p ∈ (𝓡∂ (n + 1)).interior M ↔ (p.2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
+  rw [← ModelWithCorners.compl_boundary, mem_compl_iff, c.apply_mem_boundary_iff, not_iff_not]
+  refine ⟨fun h ↦ by simp [h], fun h ↦ Subtype.ext ?_⟩
+  rw [coe_normalIioOpensZero, ← EuclideanHalfSpace.normalRay_normalCoord (p.2 : _), h,
+    EuclideanHalfSpace.normalRay_zero]
+
 /-- A smooth collar sends the depth segment over a boundary point into every clopen set
 containing that point: the segment is connected and starts at the point. -/
 theorem apply_mem_of_isClopen {S : Set M} (hS : IsClopen S) {x : ↥((𝓡∂ (n + 1)).boundary M)}
@@ -339,6 +372,23 @@ instance : Unique (SmoothCollar n k M) where
   uniq _ := ext fun p ↦ isEmptyElim p.1
 
 end Empty
+
+section Diffeomorph
+
+variable [IsManifold (𝓡∂ (n + 1)) k M] {M' : Type*} [TopologicalSpace M']
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M'] [IsManifold (𝓡∂ (n + 1)) k M']
+  {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
+
+/-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`
+to `c`. -/
+theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
+    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
+    (p : ↥((𝓡∂ (n + 1)).boundary M') × normalIioOpens 1) :
+    φ.symm (c' p) = c (φ.symm.restrictBoundary p.1, p.2) := by
+  rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
+    Diffeomorph.apply_symm_apply]
+
+end Diffeomorph
 
 end SmoothCollar
 

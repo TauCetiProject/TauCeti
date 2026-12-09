@@ -89,6 +89,14 @@ lemma coe_characteristicCube_apply (n : ℕ) (j : cell C n) (d : Fin n → I) :
   (rfl)
 
 variable {C} in
+/-- The characteristic cube of a cell sends the point of the cube over the centre of the disk to
+the centre `map n j 0` of the cell. -/
+lemma coe_characteristicCube_diskHomeomorphCube_diskCenter (n : ℕ) (j : cell C n) :
+    (characteristicCube C n j (diskHomeomorphCube.{w} n (diskCenter.{w} n))).val = map n j 0 := by
+  rw [coe_characteristicCube_apply, diskHomeomorphCube_apply, Homeomorph.apply_symm_apply,
+    coe_diskHomeomorphClosedBall_diskCenter]
+
+variable {C} in
 /-- The characteristic cube of an `n`-cell sends the boundary of the cube into the
 `(n - 1)`-skeleton, the subspace of the skeletal pair. -/
 lemma mapsTo_characteristicCube_boundary (n : ℕ) (j : cell C n) :
@@ -107,7 +115,7 @@ theorem exists_isCubicalRepresentative_characteristicCube (n : ℕ) (j : cell C 
 variable {C} in
 /-- Read on the Euclidean disk pair, the map of pairs `(Iⁿ, ∂Iⁿ) ⟶ (Xⁿ, Xⁿ⁻¹)` of the
 characteristic cube of the cell `j` is the characteristic map of `j`. -/
-private lemma diskBoundaryPairToCube_comp_cubeBoundaryPairHom (n : ℕ) (j : cell C n) :
+lemma diskBoundaryPairToCube_comp_cubeBoundaryPairHom (n : ℕ) (j : cell C n) :
     diskBoundaryPairToCube.{w} n ≫
         cubeBoundaryPairHom (characteristicCube C n j) (mapsTo_characteristicCube_boundary n j) =
       characteristicCellPairMap C j := by
@@ -141,8 +149,8 @@ theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis {n
   -- The map of pairs of the characteristic cube carries the class of the identity cube to the
   -- class of the characteristic cube.
   have hfμ : HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap R f) n κ = μ := by
-    have hcid : (TopPair.Hom.fst f).hom.comp (upCube.{w} n) = characteristicCube C n j :=
-      ContinuousMap.ext fun y ↦ cubeBoundaryPairHom_fst_apply _ _ _
+    have hcid := cubeBoundaryPairHom_fst_comp_upCube (characteristicCube C n j)
+      (mapsTo_characteristicCube_boundary n j)
     have h := hκ.map f
     -- The identity cube is a cube of the ambient space of the cube pair only up to unfolding.
     erw [NormalizedCubicalChain.map_ofCube] at h

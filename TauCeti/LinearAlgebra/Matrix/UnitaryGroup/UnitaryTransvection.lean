@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Star.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Star.Pi
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Admissible unitary transvections in the unitary group of a Hermitian matrix
@@ -212,6 +212,16 @@ theorem reflection_mulVec (hA : A.IsHermitian) (v : n → K) (x : n → K) :
   rw [reflection, unitaryTransvection_mulVec]
   simp [sub_eq_add_neg]
 
+/-- If `⟨v, v⟩ = 2 ⟨v, x⟩` is nonzero, reflection in `v` sends `x` to `x - v`. -/
+theorem reflection_mulVec_eq_sub (hA : A.IsHermitian) {v x : n → K}
+    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0)
+    (hvx : star v ⬝ᵥ A *ᵥ v = 2 * (star v ⬝ᵥ A *ᵥ x)) :
+    ((reflection hA v : GL n K) : Matrix n n K) *ᵥ x = x - v := by
+  have hcoef : 2 / (star v ⬝ᵥ A *ᵥ v) * (star v ⬝ᵥ A *ᵥ x) = 1 := by
+    field_simp
+    exact hvx.symm
+  rw [reflection_mulVec, hcoef, one_smul]
+
 /-- The reflection in a non-isotropic vector `v`, `⟨v, v⟩ ≠ 0`, sends `v` to `-v`. -/
 theorem reflection_mulVec_self (hA : A.IsHermitian) (v : n → K)
     (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) :
@@ -254,6 +264,15 @@ theorem inv_reflection (hA : A.IsHermitian) (v : n → K) :
   rw [reflection, inv_unitaryTransvection]
   congr 1
   rw [star_neg, star_div₀, star_ofNat, hA.star_dotProduct_mulVec_comm v v]
+
+/-- For the identity Gram matrix, the matrix of a reflection is Hermitian. -/
+theorem conjTranspose_val_reflection_one (v : n → K) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K)ᴴ =
+      ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) := by
+  have h := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf
+    (reflection (isHermitian_one (α := K)) v).property
+  simpa only [one_mul, mul_one, ← Subgroup.coe_inv, inv_reflection,
+    star_eq_conjTranspose] using h.symm
 
 /-- Two consecutive reflections in the same direction cancel. -/
 @[simp]
@@ -353,21 +372,22 @@ No nonsingularity of the entire Hermitian form is needed. -/
 theorem exists_mulVec_eq_of_eq_of_ne_zero (hA : A.IsHermitian) {x y : n → K}
     (hxy : star x ⬝ᵥ A *ᵥ x = star y ⬝ᵥ A *ᵥ y) (hy : star y ⬝ᵥ A *ᵥ y ≠ 0) :
     ∃ u : unitaryGroupOf A, ((u : GL n K) : Matrix n n K) *ᵥ y = x := by
-  by_cases h : star x ⬝ᵥ A *ᵥ y - (star x ⬝ᵥ A *ᵥ x + star y ⬝ᵥ A *ᵥ y) / 2 = 0
+  have hs : (star y ⬝ᵥ A *ᵥ y + star y ⬝ᵥ A *ᵥ y) / 2 = star y ⬝ᵥ A *ᵥ y := by
+    rw [← two_mul, mul_div_cancel_left₀ _ (NeZero.ne 2)]
+  by_cases h : star x ⬝ᵥ A *ᵥ y = star y ⬝ᵥ A *ᵥ y
   · have hneg : star (-x) ⬝ᵥ A *ᵥ (-x) = star y ⬝ᵥ A *ᵥ y := by
       simpa only [star_neg, neg_dotProduct, mulVec_neg, dotProduct_neg, neg_neg] using hxy
-    have hs : (star y ⬝ᵥ A *ᵥ y + star y ⬝ᵥ A *ᵥ y) / 2 = star y ⬝ᵥ A *ᵥ y := by
-      rw [← two_mul, mul_div_cancel_left₀ _ (NeZero.ne 2)]
-    have hv : star x ⬝ᵥ A *ᵥ y = star y ⬝ᵥ A *ᵥ y := by
-      rwa [hxy, hs, sub_eq_zero] at h
     have hn : star (-x) ⬝ᵥ A *ᵥ y -
         (star (-x) ⬝ᵥ A *ᵥ (-x) + star y ⬝ᵥ A *ᵥ y) / 2 ≠ 0 := by
-      rw [hneg, hs, star_neg, neg_dotProduct, hv, sub_eq_add_neg, ← neg_add, ← two_mul]
+      rw [hneg, hs, star_neg, neg_dotProduct, h]
+      have he : - (star y ⬝ᵥ A *ᵥ y) - (star y ⬝ᵥ A *ᵥ y) =
+          -(2 * (star y ⬝ᵥ A *ᵥ y)) := by ring
+      rw [he]
       exact neg_ne_zero.mpr (mul_ne_zero (NeZero.ne _) hy)
     refine ⟨reflection hA x * orbitSection hA y (-x), ?_⟩
     rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, orbitSection_mulVec hA hneg hn,
       mulVec_neg, reflection_mulVec_self hA x (hxy.trans_ne hy), neg_neg]
-  · exact ⟨orbitSection hA y x, orbitSection_mulVec hA hxy h⟩
+  · exact ⟨orbitSection hA y x, orbitSection_mulVec hA hxy (by rwa [hxy, hs, sub_ne_zero])⟩
 
 end unitaryGroupOf
 

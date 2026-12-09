@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Opens
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.ToSheaf
-public import TauCeti.Topology.Sheaves.Cohomology.Pullback
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 
 /-!
@@ -234,7 +234,8 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPullback (M : X.Modules) (n : ℕ)
         ((toSheafPullbackComparison g).app M)) y
   rw [cohomologyOnPullback_apply, cohomologyPullback_apply]
   exact h.trans (congrArg (CategoryTheory.Sheaf.H.map ((toSheafPullbackComparison g).app M) n)
-    (g.base.cohomologyPresheafObjIsoH_hom_pullback F n x))
+    (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map g.base)
+      isTerminalTop isTerminalTop F n x))
 
 /-- Pullback on the cohomology of opens is natural in the coefficient module. -/
 @[reassoc]

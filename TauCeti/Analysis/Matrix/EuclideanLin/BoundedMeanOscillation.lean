@@ -17,16 +17,23 @@ For a field `a` of square matrices, the operator of the conjugate transpose `(a 
 space is the adjoint of the operator of `a x` (`Matrix.adjoint_toEuclideanCLM`), and taking adjoints
 is a conjugate-linear, hence real linear, isometry. So the VMO modulus and the BMO seminorm of the
 field of operators of `aᴴ` equal those of `a` (`ContinuousLinearMap.vmoModulus_adjoint`,
-`ContinuousLinearMap.bmoSeminorm_adjoint`). For real matrices `aᴴ = aᵀ`: this is how the
-transposed coefficients of an adjoint divergence-form equation inherit small mean oscillation.
+`ContinuousLinearMap.bmoSeminorm_adjoint`), and the field of operators of `aᴴ` has bounded or
+vanishing mean oscillation exactly when that of `a` does (`ContinuousLinearMap.memBMO_adjoint_iff`,
+`ContinuousLinearMap.memVMO_adjoint_iff`). For real
+matrices `aᴴ = aᵀ`: this is how the transposed coefficients of an adjoint divergence-form equation
+inherit small and vanishing mean oscillation.
 
 ## Main declarations
 
 * `Matrix.vmoModulus_toEuclideanCLM_conjTranspose`: the equality for the VMO modulus.
 * `Matrix.bmoSeminorm_toEuclideanCLM_conjTranspose`: the equality for the BMO seminorm.
-* `Matrix.vmoModulus_toEuclideanCLM_transpose`, `Matrix.bmoSeminorm_toEuclideanCLM_transpose`:
-  the same equalities for the transpose, over a field with trivial star such as `ℝ`, where
-  `aᴴ` simplifies to `aᵀ`.
+* `Matrix.memBMO_toEuclideanCLM_conjTranspose_iff`,
+  `Matrix.memVMO_toEuclideanCLM_conjTranspose_iff`: bounded and vanishing mean oscillation of the
+  field of operators of `aᴴ` are those of `a`.
+* `Matrix.vmoModulus_toEuclideanCLM_transpose`, `Matrix.bmoSeminorm_toEuclideanCLM_transpose`,
+  `Matrix.memBMO_toEuclideanCLM_transpose_iff`, `Matrix.memVMO_toEuclideanCLM_transpose_iff`: the
+  same statements for the transpose, over a field with trivial star such as `ℝ`, where `aᴴ`
+  simplifies to `aᵀ`.
 -/
 
 public section
@@ -71,5 +78,39 @@ theorem bmoSeminorm_toEuclideanCLM_transpose [TrivialStar 𝕜] :
     bmoSeminorm (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ =
       bmoSeminorm (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← conjTranspose_eq_transpose_of_trivial, bmoSeminorm_toEuclideanCLM_conjTranspose]
+
+/-- Taking conjugate transposes does not change whether the field of operators of a matrix field has
+bounded mean oscillation: the operator of `Aᴴ` is the adjoint of the operator of `A`
+(`ContinuousLinearMap.memBMO_adjoint_iff`). -/
+@[simp]
+theorem memBMO_toEuclideanCLM_conjTranspose_iff :
+    MemBMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᴴ) μ ↔
+      MemBMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
+  simp only [← adjoint_toEuclideanCLM, ContinuousLinearMap.memBMO_adjoint_iff]
+
+/-- Over a field with trivial star, such as `ℝ`, taking transposes does not change whether the
+field of operators of a matrix field has bounded mean oscillation. -/
+@[simp]
+theorem memBMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] :
+    MemBMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ ↔
+      MemBMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
+  simp only [← conjTranspose_eq_transpose_of_trivial, memBMO_toEuclideanCLM_conjTranspose_iff]
+
+/-- Taking conjugate transposes does not change whether the field of operators of a matrix field has
+vanishing mean oscillation: the operator of `Aᴴ` is the adjoint of the operator of `A`
+(`ContinuousLinearMap.memVMO_adjoint_iff`). -/
+@[simp]
+theorem memVMO_toEuclideanCLM_conjTranspose_iff :
+    MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᴴ) μ ↔
+      MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
+  simp only [← adjoint_toEuclideanCLM, ContinuousLinearMap.memVMO_adjoint_iff]
+
+/-- Over a field with trivial star, such as `ℝ`, taking transposes does not change whether the
+field of operators of a matrix field has vanishing mean oscillation. -/
+@[simp]
+theorem memVMO_toEuclideanCLM_transpose_iff [TrivialStar 𝕜] :
+    MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ ↔
+      MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
+  simp only [← conjTranspose_eq_transpose_of_trivial, memVMO_toEuclideanCLM_conjTranspose_iff]
 
 end Matrix

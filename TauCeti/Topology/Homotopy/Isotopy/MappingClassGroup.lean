@@ -72,20 +72,20 @@ variable (M) in
 /-- The homeomorphisms of `M` isotopic to the identity, in the sense of `TauCeti.Isotopic`, form a
 subgroup of `M ≃ₜ M`. It is normal (`TauCeti.isotopicToIdSubgroup.normal`). -/
 def isotopicToIdSubgroup : Subgroup (M ≃ₜ M) where
-  carrier := {f | Isotopic (f : C(M, M)) (ContinuousMap.id M)}
+  carrier := {f | Isotopic f.toContinuousMap (ContinuousMap.id M)}
   one_mem' := Isotopic.refl _ IsEmbedding.id
   mul_mem' {f g} hf hg := by
     -- `F_t ∘ g` joins `f ∘ g` to `g`, and `G_t` joins `g` to the identity.
-    simpa using ((hf : Isotopic (f : C(M, M)) _).precomp_homeomorph g).trans hg
+    simpa using ((hf : Isotopic f.toContinuousMap _).precomp_homeomorph g).trans hg
   inv_mem' {f} hf := by
     -- `f⁻¹ ∘ F_t` joins the identity to `f⁻¹`.
-    simpa using ((hf : Isotopic (f : C(M, M)) _).postcomp_homeomorph f.symm).symm
+    simpa using ((hf : Isotopic f.toContinuousMap _).postcomp_homeomorph f.symm).symm
 
 /-- A homeomorphism lies in `isotopicToIdSubgroup M` exactly when it is isotopic to the
 identity. -/
 @[simp]
 theorem mem_isotopicToIdSubgroup {f : M ≃ₜ M} :
-    f ∈ isotopicToIdSubgroup M ↔ Isotopic (f : C(M, M)) (ContinuousMap.id M) :=
+    f ∈ isotopicToIdSubgroup M ↔ Isotopic f.toContinuousMap (ContinuousMap.id M) :=
   Iff.rfl
 
 /-- Conjugating a homeomorphism isotopic to the identity by a homeomorphism `e : M ≃ₜ N` gives a
@@ -154,11 +154,12 @@ theorem ker_mk : (mk M).ker = isotopicToIdSubgroup M :=
 /-- A homeomorphism represents the trivial mapping class exactly when it is isotopic to the
 identity. -/
 theorem mk_eq_one_iff {f : M ≃ₜ M} :
-    mk M f = 1 ↔ Isotopic (f : C(M, M)) (ContinuousMap.id M) := by
+    mk M f = 1 ↔ Isotopic f.toContinuousMap (ContinuousMap.id M) := by
   rw [← MonoidHom.mem_ker, ker_mk, mem_isotopicToIdSubgroup]
 
 /-- Two homeomorphisms have the same mapping class exactly when they are isotopic. -/
-theorem mk_eq_mk_iff {f g : M ≃ₜ M} : mk M f = mk M g ↔ Isotopic (f : C(M, M)) g := by
+theorem mk_eq_mk_iff {f g : M ≃ₜ M} :
+    mk M f = mk M g ↔ Isotopic f.toContinuousMap g.toContinuousMap := by
   rw [← div_eq_one, ← map_div, mk_eq_one_iff, div_eq_mul_inv]
   -- Composing on the right with `g` or with `g⁻¹` moves between `f ∘ g⁻¹ ≃ id` and `f ≃ g`.
   refine ⟨fun h => ?_, fun h => ?_⟩
@@ -177,21 +178,21 @@ variable {G : Type*} [Group G]
 /-- A homomorphism out of `M ≃ₜ M` that is trivial on every homeomorphism isotopic to the
 identity descends to the mapping class group. -/
 def lift (φ : (M ≃ₜ M) →* G)
-    (hφ : ∀ f : M ≃ₜ M, Isotopic (f : C(M, M)) (ContinuousMap.id M) → φ f = 1) :
+    (hφ : ∀ f : M ≃ₜ M, Isotopic f.toContinuousMap (ContinuousMap.id M) → φ f = 1) :
     MappingClassGroupFull M →* G :=
   QuotientGroup.lift _ φ hφ
 
 /-- The descended homomorphism sends the class of `f` to `φ f`. -/
 @[simp]
 theorem lift_mk (φ : (M ≃ₜ M) →* G)
-    (hφ : ∀ f : M ≃ₜ M, Isotopic (f : C(M, M)) (ContinuousMap.id M) → φ f = 1) (f : M ≃ₜ M) :
+    (hφ : ∀ f : M ≃ₜ M, Isotopic f.toContinuousMap (ContinuousMap.id M) → φ f = 1) (f : M ≃ₜ M) :
     lift φ hφ (mk M f) = φ f :=
   QuotientGroup.lift_mk' _ _ f
 
 /-- The descended homomorphism composed with `mk` is `φ`. -/
 @[simp]
 theorem lift_comp_mk (φ : (M ≃ₜ M) →* G)
-    (hφ : ∀ f : M ≃ₜ M, Isotopic (f : C(M, M)) (ContinuousMap.id M) → φ f = 1) :
+    (hφ : ∀ f : M ≃ₜ M, Isotopic f.toContinuousMap (ContinuousMap.id M) → φ f = 1) :
     (lift φ hφ).comp (mk M) = φ :=
   MonoidHom.ext (lift_mk φ hφ)
 
@@ -204,7 +205,7 @@ theorem hom_ext {ψ ψ' : MappingClassGroupFull M →* G} (h : ψ.comp (mk M) = 
 
 /-- The descended homomorphism is the only one whose composite with `mk` is `φ`. -/
 theorem eq_lift_iff {φ : (M ≃ₜ M) →* G}
-    {hφ : ∀ f : M ≃ₜ M, Isotopic (f : C(M, M)) (ContinuousMap.id M) → φ f = 1}
+    {hφ : ∀ f : M ≃ₜ M, Isotopic f.toContinuousMap (ContinuousMap.id M) → φ f = 1}
     {ψ : MappingClassGroupFull M →* G} : ψ = lift φ hφ ↔ ψ.comp (mk M) = φ :=
   ⟨fun h => h ▸ lift_comp_mk φ hφ, fun h => hom_ext (h.trans (lift_comp_mk φ hφ).symm)⟩
 

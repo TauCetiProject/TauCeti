@@ -52,6 +52,8 @@ finite ideles with open kernel is unramified at almost every place.
 
 * `IsDedekindDomain.FiniteAdeleRing.isOpenQuotientMap_unitsProj`: the coordinate at `v` is an open
   quotient map for the units topology.
+* `IsDedekindDomain.FiniteAdeleRing.pi_unitsProj_surjective`: the coordinates at the places of a
+  finite set `S` map the finite ideles onto `∏_{v ∈ S} K_vˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.isClosedEmbedding_unitsOfAdicCompletion` and
   `IsDedekindDomain.FiniteAdeleRing.mem_range_unitsOfAdicCompletion_iff`: the single-place
   embedding is a closed embedding onto the finite ideles that are `1` away from `v`.
@@ -221,6 +223,18 @@ theorem leftInverse_unitsProj_unitsOfAdicCompletion (v : HeightOneSpectrum R) :
 theorem unitsProj_surjective (v : HeightOneSpectrum R) :
     Function.Surjective (unitsProj K v) :=
   (leftInverse_unitsProj_unitsOfAdicCompletion v).surjective
+
+/-- The coordinates at the places of a finite set `S` map the finite ideles onto
+`∏_{v ∈ S} K_vˣ`. -/
+theorem pi_unitsProj_surjective (S : Finset (HeightOneSpectrum R)) :
+    Function.Surjective (MonoidHom.pi fun v : S ↦ unitsProj K v.val :
+      𝔸ᶠ[R, K]ˣ →* ∀ v : S, (v.val.adicCompletion K)ˣ) := by
+  classical
+  intro u
+  refine ⟨∏ v ∈ S, unitsOfAdicCompletion K v (if hv : v ∈ S then u ⟨v, hv⟩ else 1), ?_⟩
+  funext w
+  rw [MonoidHom.pi_apply, unitsProj_prod_unitsOfAdicCompletion]
+  simp [w.property]
 
 /-- The embedding concentrated at `v` is injective. -/
 theorem unitsOfAdicCompletion_injective (v : HeightOneSpectrum R) :

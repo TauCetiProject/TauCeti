@@ -48,6 +48,8 @@ complex `L²` spaces.
 
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
   products.
+* `MeasureTheory.Lp.norm_prodMul` — the tensor construction is norm-multiplicative, so
+  `MeasureTheory.Lp.prodMul_eq_zero_iff`: a tensor vanishes exactly when one of its factors does.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -117,6 +119,12 @@ theorem norm_prodMul [SFinite μ] [SFinite ν] (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2
   exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodMul F F G G :
     ((‖prodMul F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
 
+/-- A tensor vanishes exactly when one of its factors does. -/
+@[simp]
+theorem prodMul_eq_zero_iff [SFinite μ] [SFinite ν] {F : Lp 𝕜 2 μ} {G : Lp 𝕜 2 ν} :
+    prodMul F G = 0 ↔ F = 0 ∨ G = 0 := by
+  rw [← norm_eq_zero, norm_prodMul, mul_eq_zero, norm_eq_zero, norm_eq_zero]
+
 end MeasureTheory.Lp
 
 namespace HilbertBasis
@@ -152,22 +160,8 @@ theorem setIntegral_prod_eq_zero_of_forall_inner {h : Lp 𝕜 2 (μ.prod ν)}
     {B : Set β} (hB : MeasurableSet B) (hνB : ν B ≠ ⊤) :
     ∫ p in A ×ˢ B, h p ∂(μ.prod ν) = 0 := by
   -- The product of the two indicator vectors is the indicator of the rectangle.
-  set F : Lp 𝕜 2 μ := indicatorConstLp 2 hA hμA (1 : 𝕜)
-  set G : Lp 𝕜 2 ν := indicatorConstLp 2 hB hνB (1 : 𝕜)
-  have hFc : ⇑F =ᵐ[μ] A.indicator fun _ => (1 : 𝕜) := indicatorConstLp_coeFn
-  have hGc : ⇑G =ᵐ[ν] B.indicator fun _ => (1 : 𝕜) := indicatorConstLp_coeFn
-  calc ∫ p in A ×ˢ B, h p ∂(μ.prod ν)
-      = ∫ p, (A ×ˢ B).indicator (fun q => h q) p ∂(μ.prod ν) :=
-        (integral_indicator (hA.prod hB)).symm
-    _ = ∫ p, inner 𝕜 ((prodMul F G) p) (h p) ∂(μ.prod ν) := by
-        refine integral_congr_ae ?_
-        filter_upwards [coeFn_prodMul F G, ae_of_ae_fst (β := β) (ν := ν) hFc,
-          ae_of_ae_snd (α := α) (μ := μ) hGc] with p hp hpF hpG
-        rw [hp, hpF, hpG]
-        by_cases h1 : p.1 ∈ A <;> by_cases h2 : p.2 ∈ B <;>
-          simp [Set.mem_prod, h1, h2]
-    _ = inner 𝕜 (prodMul F G) h := (L2.inner_def _ _).symm
-    _ = 0 := hz F G
+  have := hz (indicatorConstLp 2 hA hμA (1 : 𝕜)) (indicatorConstLp 2 hB hνB (1 : 𝕜))
+  rwa [prodMul_indicatorConstLp, mul_one, L2.inner_indicatorConstLp_one] at this
 
 /-- **Orthogonality kills the part of a measurable set inside a finite-measure box.** -/
 private theorem setIntegral_inter_prod_eq_zero [SFinite ν] {h : Lp 𝕜 2 (μ.prod ν)}

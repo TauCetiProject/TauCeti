@@ -48,6 +48,22 @@ open CategoryTheory TauCeti
 
 variable {O : Type u}
 
+/-- The empty quiver has no arrows, for every vertex type. -/
+instance isEmptyHom_emptyQuiver (V : Type u) (a b : V) :
+    IsEmpty (@Quiver.Hom V (Quiver.emptyQuiver V) a b) :=
+  inferInstanceAs (IsEmpty PEmpty)
+
+/-- In a quiver without arrows, any two paths with the same endpoints agree. -/
+instance subsingleton_path_of_isEmpty (Q : Quiver.{h} O)
+    [hQ : ∀ a b : O, IsEmpty (@Quiver.Hom O Q a b)] (a b : O) :
+    Subsingleton (@Path O Q a b) := by
+  refine ⟨fun p q ↦ ?_⟩
+  cases p with
+  | nil => cases q with
+    | nil => rfl
+    | cons _ f => exact ((hQ _ _).false f).elim
+  | cons _ f => exact ((hQ _ _).false f).elim
+
 /-- The singleton-path embedding of a quiver's arrows is injective. -/
 theorem Hom.toPath_injective [Q : Quiver.{h} O] {a b : O} :
     Function.Injective (@Hom.toPath O Q a b) := by

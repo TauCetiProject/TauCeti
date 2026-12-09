@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Bornology.Basic
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Topology.Bornology.BoundedOperation
 import Mathlib.Topology.MetricSpace.Bounded
@@ -29,7 +30,9 @@ into an open set.
 On a closed ball `closedBall c r` not containing `w`, the inversion `z ↦ (w - z)⁻¹` about `w` is
 bounded by `(‖w - c‖ - r)⁻¹`, so its `n`-th power is bounded by `((‖w - c‖ - r) ^ n)⁻¹`, and
 it stays within `r / ((‖w - c‖ - r) ‖w - c‖)` of its value at the centre. These are the kernel
-estimates that describe a Cauchy-type integral far from its data.
+estimates that describe a Cauchy-type integral far from its data. In a normed field, moving the
+pole changes the inversion to second order by a term quadratic in the displacement, which makes
+the Cauchy kernel differentiable in its pole.
 
 ## Main results
 
@@ -66,11 +69,18 @@ estimates that describe a Cauchy-type integral far from its data.
 * `TauCeti.mapsTo_inv_ball_diff_singleton_compl_closedBall` and
   `TauCeti.mapsTo_inv_compl_closedBall_ball_diff_singleton`: the inversion maps the punctured ball
   of radius `R⁻¹` about `0` outside the closed ball of radius `R`, and, for `R > 0`, back.
+* `TauCeti.setOf_le_norm_div_sub_one_subset_closedBall`: a closed ball containing the superlevel
+  set of `‖z / (z - 1)‖` at every threshold strictly above one.
 * `TauCeti.norm_inv_sub_le_of_mem_closedBall`, `TauCeti.norm_inv_sub_pow_le_of_mem_closedBall`
   and `TauCeti.norm_inv_sub_sub_inv_sub_le_of_mem_closedBall`: on a closed ball `closedBall c r`
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
   `‖((w - z) ^ n)⁻¹‖ ≤ ((‖w - c‖ - r) ^ n)⁻¹` and
   `‖(w - z)⁻¹ - (w - c)⁻¹‖ ≤ r / ((‖w - c‖ - r) ‖w - c‖)`.
+* `TauCeti.norm_inv_sub_le_inv_infDist`: for `w` outside the closure of a set `s` and `z ∈ s`,
+  `‖(w - z)⁻¹‖ ≤ (infDist w s)⁻¹`.
+* `TauCeti.norm_inv_sub_sub_inv_sub_add_le`: in a normed field, the second-order remainder
+  `(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) (ζ₀ - z)⁻²` of the inversion about a moving point is at most
+  `‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖ζ - z‖` and `δ ≤ ‖ζ₀ - z‖`.
 -/
 
 public section
@@ -189,6 +199,23 @@ theorem mapsTo_inv_compl_closedBall_ball_diff_singleton {R : ℝ} (hR : 0 < R) :
   have hw0 : w ≠ 0 := norm_pos_iff.1 (hR.trans hw)
   simpa [norm_inv, hw0] using inv_strictAnti₀ hR hw
 
+/-- If `a > 1` and `‖z / (z - 1)‖ ≥ a`, then `z` lies in the closed ball of radius
+`1 / (a - 1)` around `1`. -/
+theorem setOf_le_norm_div_sub_one_subset_closedBall {a : ℝ} (ha : 1 < a) :
+    {z : 𝕜 | a ≤ ‖z / (z - 1)‖} ⊆ closedBall 1 (1 / (a - 1)) := by
+  intro z hz
+  have hza : a ≤ ‖z / (z - 1)‖ := hz
+  have hz1 : z ≠ 1 := by
+    rintro rfl
+    simp only [sub_self, div_zero, norm_zero] at hza
+    linarith
+  have hmul : a * ‖z - 1‖ ≤ ‖z‖ := by
+    rwa [norm_div, le_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr hz1))] at hza
+  have htriangle : ‖z‖ ≤ ‖z - 1‖ + 1 := by
+    simpa only [sub_add_cancel, norm_one] using norm_add_le (z - 1) (1 : 𝕜)
+  rw [mem_closedBall, dist_eq_norm, le_div_iff₀ (sub_pos.mpr ha)]
+  linarith
+
 /-- On a closed ball `closedBall c r` not containing `w`, the inversion about `w` is bounded:
 `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`. -/
 theorem norm_inv_sub_le_of_mem_closedBall {c w z : 𝕜} {r : ℝ} (hz : z ∈ closedBall c r)
@@ -218,6 +245,29 @@ theorem norm_inv_sub_sub_inv_sub_le_of_mem_closedBall {c w z : 𝕜} {r : ℝ}
         gcongr
         exact norm_inv_sub_le_of_mem_closedBall hz hw
     _ = r / ((‖w - c‖ - r) * ‖w - c‖) := by field_simp
+
+/-- For `w` outside the closure of a set `s`, the inversion about `w` is bounded on `s` by the
+inverse distance from `w` to `s`: `‖(w - z)⁻¹‖ ≤ (infDist w s)⁻¹`. -/
+theorem norm_inv_sub_le_inv_infDist {s : Set 𝕜} {w z : 𝕜} (hw : w ∉ closure s) (hz : z ∈ s) :
+    ‖(w - z)⁻¹‖ ≤ (infDist w s)⁻¹ := by
+  rw [norm_inv, ← dist_eq_norm]
+  exact inv_anti₀ ((infDist_pos_iff_notMem_closure ⟨z, hz⟩).1 hw) (infDist_le_dist_of_mem hz)
+
+/-- **Second-order remainder of the inversion about a moving point.** In a normed field, for
+`a = ζ - z` and `b = ζ₀ - z`, `a⁻¹ - b⁻¹ + (ζ - ζ₀) b⁻² = (ζ - ζ₀)² / (a b²)`, so it is bounded by
+`‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖a‖` and `δ ≤ ‖b‖`. -/
+theorem norm_inv_sub_sub_inv_sub_add_le {𝕜 : Type*} [NormedField 𝕜] {ζ ζ₀ z : 𝕜} {r δ : ℝ}
+    (hr : 0 < r) (hδ : 0 < δ) (ha : r ≤ ‖ζ - z‖) (hb : δ ≤ ‖ζ₀ - z‖) :
+    ‖(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) * ((ζ₀ - z) ^ 2)⁻¹‖ ≤
+      (r * δ ^ 2)⁻¹ * ‖ζ - ζ₀‖ ^ 2 := by
+  have ha₀ : ζ - z ≠ 0 := norm_pos_iff.1 (hr.trans_le ha)
+  have hb₀ : ζ₀ - z ≠ 0 := norm_pos_iff.1 (hδ.trans_le hb)
+  have key : (ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) * ((ζ₀ - z) ^ 2)⁻¹ =
+      (ζ - ζ₀) ^ 2 * ((ζ - z) * (ζ₀ - z) ^ 2)⁻¹ := by
+    field_simp
+    ring
+  rw [key, norm_mul, norm_pow, norm_inv, norm_mul, norm_pow, mul_comm]
+  gcongr
 
 section Completion
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Algebra.Squarefree
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -22,7 +22,9 @@ scaled at that point, as used in the theory of the theta functions of CM ellipti
 
 * A *normalised pointed lattice* `(Λ, t, a₁)` (`PeriodPair.IsNormalizedPointed`) is a lattice `Λ`,
   a point `t` of order two (`t ∉ Λ`, `2 t ∈ Λ`) and `a₁ ∈ ℂ` with `g₂(Λ) = 12 ℘(t)² - 4` and
-  `a₁² = 12 ℘(t)`. Since `℘'' = 6 ℘² - g₂ / 2`, the first condition says `℘''(t) = 2`.
+  `a₁² = 12 ℘(t)`. Since `℘'' = 6 ℘² - g₂ / 2`, the first condition says `℘''(t) = 2`, in the
+  form `3 ℘(t)² - g₂ / 4 = 1`
+  (`PeriodPair.IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four`).
 * A *CM point* `t` of `Λ` (`PeriodPair.IsCMPoint`) is a point of order two of a lattice stable
   under `ω` such that neither `ω t` nor `conj(ω) t` lies in `Λ`: for `d ≡ 7 mod 8` the prime `2`
   splits in `K`, and `t` is the point of order two that neither prime above `2` annihilates.
@@ -192,6 +194,11 @@ theorem IsNormalizedPointed.of_lattice_eq {L' : PeriodPair} (h : L.IsNormalizedP
   g₂_eq := by rw [g₂, ← G_eq_of_lattice_eq hL, ← weierstrassP_eq_of_lattice_eq hL]; exact h.g₂_eq
   a₁_sq := by rw [← weierstrassP_eq_of_lattice_eq hL]; exact h.a₁_sq
 
+/-- For a normalised pointed lattice, `3 ℘ (t)² - g₂ / 4 = 1`, that is, `℘'' (t) = 2`. -/
+theorem IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four
+    (h : L.IsNormalizedPointed t a₁) : 3 * ℘[L] t ^ 2 - L.g₂ / 4 = 1 := by
+  linear_combination (-1 / 4 : ℂ) * h.g₂_eq
+
 /-- Being a CM point depends only on the lattice of the period pair. -/
 theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
     (hL : L.lattice = L'.lattice) : L'.IsCMPoint d t where
@@ -255,10 +262,31 @@ theorem conj_cmOmega_mul_mem {l : ℂ} (hl : l ∈ L.lattice) :
     (starRingEnd ℂ) (cmOmega d) * l ∈ L.lattice :=
   conj_cmOmega_mul_mem_of_forall (fun _ ↦ h.cmOmega_mul_mem) hl
 
+/-- A lattice with a CM point is stable under `b = ω` and `b = conj(ω)`. -/
+theorem mul_mem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) {l : ℂ}
+    (hl : l ∈ L.lattice) : b * l ∈ L.lattice := by
+  rcases hb with rfl | rfl
+  exacts [h.cmOmega_mul_mem hl, h.conj_cmOmega_mul_mem hl]
+
+/-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
+theorem mul_notMem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    b * t ∉ L.lattice := by
+  rcases hb with rfl | rfl
+  exacts [h.cmOmega_mul_notMem, h.conj_cmOmega_mul_notMem]
+
 /-- A CM point lies outside the lattice. -/
 theorem notMem : t ∉ L.lattice := fun ht ↦ h.cmOmega_mul_notMem (h.cmOmega_mul_mem ht)
 
 end IsCMPoint
+
+/-- If `b` is `ω` or `conj(ω)`, so is `1 - b`. -/
+theorem one_sub_eq_cmOmega_or_eq_conj {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    1 - b = cmOmega d ∨ 1 - b = (starRingEnd ℂ) (cmOmega d) := by
+  have h := cmOmega_add_conj (d := d)
+  rcases hb with rfl | rfl
+  · exact .inr (by linear_combination -h)
+  · exact .inl (by linear_combination -h)
 
 /-- If `ω conj(ω) = (d + 1) / 4` is even, it kills every half-period of a lattice. -/
 private theorem cmOmega_mul_conj_mul_mem_of_even {n : ℕ}
@@ -281,6 +309,17 @@ theorem cmOmega_mul_conj_mul_mem (hd : d % 8 = 7) {z : ℂ} (hz : 2 * z ∈ L.la
   rw [cmOmega_mul_conj, hk']
   push_cast
   ring
+
+/-- For `d ≡ 7 mod 8` and `b = ω` or `conj(ω)`, `b (1 - b) = (d + 1) / 4` is even, so it kills
+every half-period. -/
+theorem mul_one_sub_mul_mem (hd : d % 8 = 7) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) {z : ℂ} (hz : 2 * z ∈ L.lattice) :
+    b * (1 - b) * z ∈ L.lattice := by
+  convert L.cmOmega_mul_conj_mul_mem hd hz using 1
+  have h := cmOmega_add_conj (d := d)
+  rcases hb with rfl | rfl
+  · linear_combination (-cmOmega d * z) * h
+  · linear_combination (-(starRingEnd ℂ) (cmOmega d) * z) * h
 
 /-- If a lattice is stable under `ω` and `ω conj(ω)` is even, then on a half-period `z` the
 endomorphism `ω` is idempotent: `ω (ω z) - ω z ∈ Λ`. -/

@@ -41,9 +41,9 @@ theorem entropy_prod_swap {α β : Type*} [MeasurableSpace α] [MeasurableSpace 
   rw [entropy_map hswap]
   simp [Function.comp_def]
 
-/-- Integrating first-coordinate section entropies subtracts the marginal
-`x log x` integral from the joint `x log x` integral. -/
-private theorem integral_entropy_prod_left {α β : Type*}
+/-- The mean entropy of sections in the second coordinate is the joint `x log x` integral
+minus that of the first marginal, provided both transforms are integrable. -/
+theorem integral_entropy_prod_left {α β : Type*}
     [MeasurableSpace α] [MeasurableSpace β] (μ : Measure α) (ν : Measure β)
     [SFinite μ] [SFinite ν] (g : α × β → ℝ)
     (hlog : Integrable (fun p ↦ g p * Real.log (g p)) (μ.prod ν))
@@ -129,9 +129,9 @@ theorem entropy_integral_prod_left_le_entropy_prod
   entropy_integral_prod_left_le_entropy_prod_of_integrable_marginal_mul_log μ ν g hnonneg hg hlog
     (integrable_marginal_mul_log_left μ ν hg hlog)
 
-/-- Integrating section entropies is the difference of the joint and marginal `x log x`
-integrals. -/
-private theorem integral_entropy_prod_right {α β : Type*}
+/-- The mean entropy of sections in the first coordinate is the joint `x log x` integral
+minus that of the second marginal, provided both transforms are integrable. -/
+theorem integral_entropy_prod_right {α β : Type*}
     [MeasurableSpace α] [MeasurableSpace β] (μ : Measure α) (ν : Measure β)
     [SFinite μ] [SFinite ν] (g : α × β → ℝ)
     (hlog : Integrable (fun p ↦ g p * Real.log (g p)) (μ.prod ν))
@@ -226,12 +226,9 @@ theorem entropy_integral_le_integral_entropy_of_integrable_marginals_mul_log {α
       Real.log (∫ x, g (x, y) ∂μ)) ν) :
     entropy μ (fun x ↦ ∫ y, g (x, y) ∂ν) ≤
       ∫ y, entropy μ (fun x ↦ g (x, y)) ∂ν := by
-  have hweight : AEMeasurable (fun y ↦ Real.log (∫ x, g (x, y) ∂μ)) ν :=
-    Real.measurable_log.comp_aemeasurable
-      hg.integral_prod_right.aestronglyMeasurable.aemeasurable
   exact entropy_integral_le_integral_entropy_aux μ ν g hnonneg hg hlog hmargx
     hmargy (μ.integrable_mul_comp_snd_of_integrable_marginal_mul ν hnonneg
-      hg.aestronglyMeasurable hg.prod_left_ae hweight hmargy)
+      hg.aestronglyMeasurable hg.prod_left_ae hmargy)
     (ae_ae_of_ae_prod (μ.ae_eq_zero_of_marginal_right_eq_zero ν hnonneg
       hg.aestronglyMeasurable hg.prod_left_ae))
 
