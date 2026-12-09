@@ -28,9 +28,9 @@ change `X ×_k T` along any nonempty `k`-scheme `T`, by passing to the residue f
 of `T`.
 
 Over a field extension, flat base change in degree zero gives nonzero global sections of both
-the line bundle and its dual. Their composition is a nonzero global function, hence a unit
-because `Γ(X, 𝒪_X)` is a field. The resulting isomorphism trivializes the line bundle. No
-dimension bound or cohomological finiteness assumption is needed.
+the line bundle and its dual, which trivialize it because `Γ(X, 𝒪_X)` is a field
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_ne_zero_of_ne_zero`). No dimension
+bound or cohomological finiteness assumption is needed.
 
 The scheme need not be smooth, geometrically integral or have a rational point, and `X_K` need
 not be reduced or irreducible. Without universal closedness the statement fails: the Picard group
@@ -42,6 +42,10 @@ in particular for curves without rational points. For a universally closed, quas
 morphism with geometrically integral fibres, it also shows that a line-bundle class is trivial on
 every residue fibre exactly when it is trivial on every geometric fibre
 (`TauCeti.AlgebraicGeometry.LineBundleClass.fiberwise_trivial_iff_geometrically_fiberwise_trivial`).
+Pointwise, triviality on the fibre over a field-valued point depends only on the image of that
+point (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one`),
+so fibrewise triviality is compatible with every base change of the morphism
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_pullback_eq_one_iff`).
 
 ## References
 
@@ -66,8 +70,8 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K]
   [IsIntegral X] [UniversallyClosed fX] [QuasiSeparated fX]
 
 include H in
-private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X)
-    (hL : pullback g (mk L) = 1) : ∃ s : 𝟙_ X.Modules ⟶ L.obj, s ≠ 0 := by
+private theorem exists_ne_zero_section_of_pullback_eq_one (L : InvertibleSheaf X)
+    (hL : pullback g (mk L) = 1) : ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
   let : X.Over (Spec (.of k)) := ⟨fX⟩
   let : Y.Over (Spec (.of K)) := ⟨fY⟩
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace fX
@@ -87,12 +91,8 @@ private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X
     by_contra h
     have := not_nontrivial_iff_subsingleton.mp h
     exact not_subsingleton (K ⊗[k] Scheme.Modules.Cohomology L.obj 0) inferInstance
-  obtain ⟨x, hx⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  refine ⟨L.obj.unitHomEquivTop.symm (Scheme.Modules.cohomologyZeroEquiv L.obj x), ?_⟩
-  intro hz
-  have := congrArg L.obj.unitHomEquivTop hz
-  simp only [Equiv.apply_symm_apply, Scheme.Modules.unitHomEquivTop_zero] at this
-  exact hx (by simpa using this)
+  have : Nontrivial Γ(L.obj, ⊤) := (Scheme.Modules.cohomologyZeroEquiv L.obj).symm.nontrivial
+  exact exists_ne 0
 
 include H in
 /-- The case of `pullback_injective` where the base change is along a field extension `K / k`. -/
@@ -102,32 +102,12 @@ private theorem pullback_injective_of_algebraMap : Function.Injective (pullback 
     exact mul_inv_eq_one.mp (key _ (by rw [pullback_mul, pullback_inv, hab, mul_inv_cancel]))
   intro a ha
   obtain ⟨L, rfl⟩ := mk_surjective a
-  -- Flat base change gives nonzero global sections `s` of `L` and `t` of its dual.
-  obtain ⟨s, hs⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L ha
+  -- Flat base change gives nonzero global sections of `L` and of its dual.
+  obtain ⟨s, hs⟩ := exists_ne_zero_section_of_pullback_eq_one H L ha
   have hdual : pullback g (mk L.dual) = 1 := by
     rw [← inv_mk, pullback_inv, ha, inv_one]
-  obtain ⟨t, ht⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L.dual hdual
-  -- The section `s` is a nonzero functional `β` on the dual, which is mono since `X` is integral.
-  let eD : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
-    eqToIso (InvertibleSheaf.dual_obj L)
-  let β : L.dual.obj ⟶ 𝟙_ X.Modules :=
-    eD.hom ≫ (Scheme.Modules.dualHomUnitEquiv L.obj).symm s
-  have hβ : β ≠ 0 := by
-    rwa [Ne, Preadditive.IsIso.comp_left_eq_zero, Equiv.symm_apply_eq,
-      Scheme.Modules.dualHomUnitEquiv_zero]
-  have : Mono β := L.dual.mono_of_ne_zero_to_unit β hβ
-  -- The composite `t ≫ β` is a nonzero global function, hence an isomorphism because
-  -- `Γ(X, 𝒪_X)` is a field. So `β` is also epi, and it trivializes the dual of `L`.
-  have hcomp : t ≫ β ≠ 0 := by
-    intro hz
-    apply ht
-    exact (cancel_mono β).mp (hz.trans (zero_comp).symm)
-  have : IsIso (t ≫ β) :=
-    (t ≫ β).isIso_of_ne_zero_of_isField_of_isInvertible (isField_of_universallyClosed k fX) hcomp
-  have : Epi β := epi_of_epi t β
-  have : IsIso β := isIso_of_mono_of_epi β
-  have : mk L.dual = 1 := mk_eq_one_iff.mpr ⟨asIso β⟩
-  simpa only [← inv_mk, inv_eq_one] using this
+  obtain ⟨t, ht⟩ := exists_ne_zero_section_of_pullback_eq_one H L.dual hdual
+  exact L.mk_eq_one_of_ne_zero_of_ne_zero (isField_of_universallyClosed k fX) hs ht
 
 omit [Algebra k K] in
 /-- **Line-bundle classes are detected after any nonempty base change.** Let `X` be integral,
@@ -152,6 +132,58 @@ theorem pullback_injective {T : Scheme.{u}} {fY : Y ⟶ T} {φ : T ⟶ Spec (.of
 
 end
 
+section Fiber
+
+variable {X S : Scheme.{u}} (c : LineBundleClass X) (f : X ⟶ S) [UniversallyClosed f]
+  [QuasiSeparated f] [GeometricallyIntegral f]
+
+/-- For a universally closed, quasi-separated morphism with geometrically integral fibres, a
+line-bundle class is trivial on a fibre `Y = X ×_S Spec K` over a field-valued point `b` exactly
+when it is trivial on the residue fibre over the image `t` of `b`: `Y` is the base change of that
+residue fibre along the field extension `K / κ(t)` induced by `b`. -/
+theorem pullback_eq_one_iff_pullback_fiberι_eq_one {K : Type u} [Field K] {Y : Scheme.{u}}
+    {g : Y ⟶ X} {fY : Y ⟶ Spec (.of K)} {b : Spec (.of K) ⟶ S} (H : IsPullback g fY f b) :
+    pullback g c = 1 ↔ pullback (f.fiberι (b (IsLocalRing.closedPoint K))) c = 1 := by
+  let t := b (IsLocalRing.closedPoint K)
+  let p := f.fiberToSpecResidueField t
+  let k : Spec (.of K) ⟶ Spec (S.residueField t) :=
+    Spec.map (S.descResidueField (Scheme.stalkClosedPointTo b))
+  have hk : k ≫ S.fromSpecResidueField t = b :=
+    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b
+  have : UniversallyClosed p := universallyClosed_snd f (S.fromSpecResidueField t)
+  have : QuasiSeparated p :=
+    inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField t)))
+  -- `Y` is the base change of the residue fibre along `k`, via the pasted pullback square.
+  have H₁ := IsPullback.of_hasPullback p k
+  have H₂ : IsPullback (f.fiberι t) p f (S.fromSpecResidueField t) :=
+    IsPullback.of_hasPullback f (S.fromSpecResidueField t)
+  have H' := H₁.paste_horiz H₂
+  rw [hk] at H'
+  let e := H.isoPullback ≪≫ H'.isoPullback.symm
+  have he : e.hom ≫ Limits.pullback.fst p k ≫ f.fiberι t = g := by
+    simp only [e, Iso.trans_hom, Iso.symm_hom, Category.assoc, IsPullback.isoPullback_inv_fst,
+      IsPullback.isoPullback_hom_fst]
+  rw [← he, ← pullback_comp, ← pullbackEquiv_apply, (pullbackEquiv e).map_eq_one_iff,
+    ← pullback_comp, ← pullback_one (Limits.pullback.fst p k)]
+  exact (pullback_injective (k := S.residueField t) H₁).eq_iff
+
+/-- **Fibrewise triviality is stable under base change.** For a universally closed,
+quasi-separated morphism `f : X ⟶ S` with geometrically integral fibres and a base change
+`X' = X ×_S S'`, the pullback of a line-bundle class to `X'` is trivial on the fibre over `s'`
+exactly when the class is trivial on the fibre of `f` over the image of `s'`. -/
+theorem pullback_fiberι_pullback_eq_one_iff {X' S' : Scheme.{u}} {i : X' ⟶ X} {g : X' ⟶ S'}
+    {h : S' ⟶ S} (H : IsPullback i g f h) (s' : S') :
+    pullback (g.fiberι s') (pullback i c) = 1 ↔ pullback (f.fiberι (h s')) c = 1 := by
+  have H' : IsPullback (g.fiberι s' ≫ i) (g.fiberToSpecResidueField s') f
+      (S'.fromSpecResidueField s' ≫ h) :=
+    (IsPullback.of_hasPullback g (S'.fromSpecResidueField s')).paste_horiz H
+  have hs' := congrArg h (Scheme.fromSpecResidueField_apply s' (IsLocalRing.closedPoint _))
+  rw [pullback_comp]
+  -- The image of the closed point under a composite is computed by applying the maps in turn.
+  exact (c.pullback_eq_one_iff_pullback_fiberι_eq_one f H').trans (by rw [← hs']; rfl)
+
+end Fiber
+
 /-- For a universally closed, quasi-separated morphism with geometrically integral fibres,
 triviality on the residue fibres is equivalent to triviality on all geometric fibres: pass from a
 residue field to its algebraic closure with `LineBundleClass.pullback_injective`. -/
@@ -162,23 +194,13 @@ theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial {X S : Scheme.{u}}
       ∀ (K : Type u) [Field K] [IsAlgClosed K] (b : Spec (.of K) ⟶ S),
         pullback (Limits.pullback.fst f b) c = 1 := by
   refine ⟨fun hc _ _ _ b ↦ c.pullback_eq_one_of_fiberwise_trivial f hc b, fun hc t ↦ ?_⟩
-  let p := f.fiberToSpecResidueField t
   let k := S.residueField t
-  let K := AlgebraicClosure k
-  let b : Spec (.of K) ⟶ Spec k := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  let i := Limits.pullback.fst p b
-  let j := Limits.pullback.snd p b
-  have H : IsPullback i j p b := IsPullback.of_hasPullback p b
-  have : UniversallyClosed p :=
-    universallyClosed_snd f (S.fromSpecResidueField t)
-  have : QuasiSeparated p :=
-    inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField t)))
-  -- The geometric fibre over `b` is the base change of the residue fibre along `b`.
-  let e : Limits.pullback p b ⟶ Limits.pullback f (b ≫ S.fromSpecResidueField t) :=
-    (Limits.pullbackLeftPullbackSndIso f (S.fromSpecResidueField t) b).hom
-  have he : e ≫ Limits.pullback.fst f (b ≫ S.fromSpecResidueField t) = i ≫ f.fiberι t :=
-    Limits.pullbackLeftPullbackSndIso_hom_fst f (S.fromSpecResidueField t) b
-  apply LineBundleClass.pullback_injective (k := k) (fX := p) H
-  rw [pullback_one, pullback_comp, ← he, ← pullback_comp, hc, pullback_one]
+  let b : Spec (.of (AlgebraicClosure k)) ⟶ S :=
+    Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k))) ≫ S.fromSpecResidueField t
+  -- Points of a composite are computed by applying the two maps in turn.
+  have hb : b (IsLocalRing.closedPoint _) = t := Scheme.fromSpecResidueField_apply t _
+  have h := (c.pullback_eq_one_iff_pullback_fiberι_eq_one f
+    (IsPullback.of_hasPullback f b)).mp (hc _ b)
+  rwa [hb] at h
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
