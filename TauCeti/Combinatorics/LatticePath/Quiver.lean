@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Set.Finite.Basic
 import TauCeti.Combinatorics.LatticePath.Crossing
 import TauCeti.Combinatorics.Quiver.BoundedPaths
+import TauCeti.Combinatorics.Quiver.CyclicLabeling
 import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
@@ -19,7 +20,8 @@ import TauCeti.Combinatorics.Quiver.Vertices
 
 `TauCeti.LatticeQuiver` is the quiver on the points of `ℤ × ℤ` with an arrow from each point to its
 east neighbour `(x + 1, y)` and to its north neighbour `(x, y + 1)`; its paths are the north-east
-lattice paths of enumerative combinatorics. There is at most one arrow between two points, and
+lattice paths of enumerative combinatorics. The arrows are `TauCeti.LatticeQuiver.east` and
+`TauCeti.LatticeQuiver.north`; there is at most one arrow between two points, and
 `TauCeti.LatticeQuiver.equivProd` identifies the points of the quiver with those of `ℤ × ℤ`.
 
 Each arrow raises the level `x + y` of a point by one, so a path from `u` to `v` has length equal
@@ -81,6 +83,14 @@ theorem nonempty_hom_iff (u v : LatticeQuiver) :
     Nonempty (u ⟶ v) ↔ v.x = u.x + 1 ∧ v.y = u.y ∨ v.x = u.x ∧ v.y = u.y + 1 :=
   ⟨fun ⟨⟨h⟩⟩ ↦ by omega, fun h ↦ ⟨⟨by omega⟩⟩⟩
 
+/-- The unit east step from `u` to `⟨u.x + 1, u.y⟩`. -/
+def east (u : LatticeQuiver) : u ⟶ ⟨u.x + 1, u.y⟩ :=
+  ⟨by dsimp only; omega⟩
+
+/-- The unit north step from `u` to `⟨u.x, u.y + 1⟩`. -/
+def north (u : LatticeQuiver) : u ⟶ ⟨u.x, u.y + 1⟩ :=
+  ⟨by dsimp only; omega⟩
+
 variable {u v : LatticeQuiver}
 
 /-- An arrow into `v` is an east step from `⟨v.x - 1, v.y⟩` or a north step from
@@ -92,13 +102,8 @@ theorem eq_or_eq_of_hom (e : u ⟶ v) : u = ⟨v.x - 1, v.y⟩ ∨ u = ⟨v.x, v
   · exact .inr (LatticeQuiver.ext h.1 h.2)
 
 /-- The length of a path is the difference of the levels of its endpoints. -/
-theorem level_eq_add_length (p : Path u v) : v.x + v.y = u.x + u.y + p.length := by
-  induction p with
-  | nil => simp
-  | cons p e ih =>
-    have := e.down.2.2
-    rw [Path.length_cons]
-    omega
+theorem level_eq_add_length (p : Path u v) : v.x + v.y = u.x + u.y + p.length :=
+  p.eq_add_length_of_forall_arrow (c := fun w ↦ w.x + w.y) fun _ _ e ↦ e.down.2.2
 
 /-- Both coordinates increase weakly along a path. -/
 theorem le_of_path (p : Path u v) : u.x ≤ v.x ∧ u.y ≤ v.y := by
@@ -149,8 +154,8 @@ theorem isEmpty_path (h : v.x < u.x ∨ v.y < u.y) : IsEmpty (Path u v) :=
 with an east step from `⟨v.x - 1, v.y⟩` or a north step from `⟨v.x, v.y - 1⟩`. -/
 theorem card_path_eq_add (hne : u ≠ v) :
     Nat.card (Path u v) = Nat.card (Path u ⟨v.x - 1, v.y⟩) + Nat.card (Path u ⟨v.x, v.y - 1⟩) := by
-  have he : (⟨v.x - 1, v.y⟩ : LatticeQuiver) ⟶ v := ⟨by dsimp only; omega⟩
-  have hn : (⟨v.x, v.y - 1⟩ : LatticeQuiver) ⟶ v := ⟨by dsimp only; omega⟩
+  have he : (⟨v.x - 1, v.y⟩ : LatticeQuiver) ⟶ v := homOfEq (east _) rfl (by ext <;> simp)
+  have hn : (⟨v.x, v.y - 1⟩ : LatticeQuiver) ⟶ v := homOfEq (north _) rfl (by ext <;> simp)
   rw [← Nat.card_sum]
   refine (Nat.card_eq_of_bijective (Sum.elim (fun p ↦ p.cons he) fun p ↦ p.cons hn)
     ⟨?_, fun p ↦ ?_⟩).symm
