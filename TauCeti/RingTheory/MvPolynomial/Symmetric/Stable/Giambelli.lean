@@ -27,15 +27,19 @@ are `1`.
 
 The route is a factorization of the Jacobi--Trudi matrix. Fix `n` at least the number of rows of
 `μ` and `r`, and let `M = (h_(μᵢ - i + c))_(i, c < n)` be the Jacobi--Trudi matrix, so that
-`s_μ = det M`. Let `E = ((-1)^(c + c') e_(c' - c))_(c, c' < n)`; it is upper unitriangular, so
-`det E = 1`, and it is the inverse of the Toeplitz matrix `(h_(c' - c))`. In the product `M E`:
+`s_μ = det M`. Let `E = ((-1)^(c' - c) e_(c' - c))_(c, c' < n)` be the signed elementary
+Toeplitz matrix `TauCeti.SymmetricFunction.esymmToeplitz`; it is upper unitriangular, so
+`det E = 1`, and it is the inverse of the Toeplitz matrix `(h_(c' - c))`. Below its diagonal it
+vanishes, so its sign may be taken as `(-1)^(c + c')`. In the product `M E`:
 
 * a row `i < r` has `μᵢ - i = aᵢ + 1`, and its entry in column `c'` is
   `∑_(c ≤ c') (-1)^(c + c') h_(aᵢ + 1 + c) e_(c' - c) = (-1)^(c') s_(aᵢ | c')`, by the formula
   for the Schur function of a hook,
   `TauCeti.SymmetricFunction.of_stableSchur_shapePartition_hookDiagram_eq_sum`;
-* a row `i ≥ r` has `pᵢ = i - μᵢ ≥ 0`, and the relation `∑_(k + l = m) (-1)ˡ h_k e_l = δ_(m0)`
-  makes it the standard basis row at the column `pᵢ`.
+* a row `i ≥ r` has `pᵢ = i - μᵢ ≥ 0`, and the relation
+  `∑_(k = p)^(c') h_(k - p) (-1)^(c' - k) e_(c' - k) = δ_(p c')`
+  (`TauCeti.SymmetricFunction.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`) makes it the
+  standard basis row at the column `pᵢ`.
 
 The leg lengths `bⱼ` and the numbers `pᵢ` are complementary in `{0, …, n - 1}`: listing them in
 this order is the Frobenius shuffle `YoungDiagram.frobeniusShufflePerm`. Permuting the columns of
@@ -92,29 +96,20 @@ private theorem sum_range_hsymmInt_mul_neg_one_pow_mul_esymmInt_eq_hook (a n : �
 
 /-- A row `μᵢ - i = -p ≤ 0` of the Jacobi--Trudi matrix, multiplied into the signed elementary
 Toeplitz matrix, gives the standard basis row at the column `p`: this is the relation
-`∑_(k + l = m) (-1)ˡ h_k e_l = δ_(m0)`. -/
+`TauCeti.SymmetricFunction.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`. -/
 private theorem sum_range_hsymmInt_mul_neg_one_pow_mul_esymmInt_eq_ite (p n : ℕ) :
     ∑ c ∈ range (n + 1),
         hsymmInt R ((c : ℤ) - p) * ((-1) ^ (c + n) * esymmInt R ((n : ℤ) - c)) =
       if p = n then 1 else 0 := by
-  have hlow : ∀ c, c < p →
-      hsymmInt R ((c : ℤ) - p) * ((-1) ^ (c + n) * esymmInt R ((n : ℤ) - c)) = 0 :=
-    fun c hc ↦ by rw [hsymmInt_of_neg (by omega), zero_mul]
-  rcases lt_or_ge n p with hnp | hpn
-  · rw [ite_eq_right hnp.ne']
-    exact sum_eq_zero fun c hc ↦ hlow c (by have := mem_range.mp hc; omega)
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hpn
-  have hite : (if p = p + d then (1 : SymmetricFunction R) else 0) = if d = 0 then 1 else 0 := by
-    by_cases hd : d = 0 <;> simp [hd]
-  rw [show p + d + 1 = p + (d + 1) by ring, sum_range_add,
-    sum_eq_zero fun c hc ↦ hlow c (mem_range.mp hc), zero_add, hite,
-    ← sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm,
-    Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hk : k ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  rw [show ((p + k : ℕ) : ℤ) - p = ((k : ℕ) : ℤ) by push_cast; ring, hsymmInt_natCast,
-    show ((p + d : ℕ) : ℤ) - ((p + k : ℕ) : ℤ) = ((d - k : ℕ) : ℤ) by omega, esymmInt_natCast,
-    show p + k + (p + d) = (d - k) + 2 * (p + k) by omega]
+  -- the terms with `c < p` vanish, and on `[p, n]` the sign `(-1)^(c + n)` is `(-1)^(n - c)`
+  rw [← sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt, ← sum_subset (s₁ := Icc p n)
+    (fun c hc ↦ by simp only [mem_Icc, mem_range] at hc ⊢; omega)
+    (fun c hc hc' ↦ by
+      simp only [mem_Icc, mem_range, not_and_or, not_le] at hc hc'
+      rw [hsymmInt_of_neg (by omega), zero_mul])]
+  refine sum_congr rfl fun c hc ↦ ?_
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (mem_Icc.mp hc).2
+  rw [show (((c + d : ℕ) : ℤ) - c).toNat = d by omega, show c + (c + d) = d + 2 * c by ring]
   simp [pow_add, pow_mul]
 
 /-- A row `i` of the Jacobi--Trudi matrix of `μ` in the Durfee square, multiplied into the signed
@@ -122,11 +117,11 @@ elementary Toeplitz matrix, gives the signed hook Schur functions `(-1)^(c') s_(
 `aᵢ` is the arm length of the diagonal cell `(i, i)`. -/
 private theorem sum_hsymmInt_mul_neg_one_pow_mul_esymmInt_of_lt_durfeeSize (μ : YoungDiagram)
     {n i : ℕ} (hi : i < μ.durfeeSize) (c' : Fin n) :
-    ∑ c : Fin n, hsymmInt R ((μ.rowLen i : ℤ) - i + (c : ℕ)) *
-        ((-1) ^ ((c : ℕ) + c') * esymmInt R ((c' : ℕ) - (c : ℕ) : ℤ)) =
+    ∑ c : Fin n, hsymmInt R ((μ.rowLen i : ℤ) - i + (c : ℕ)) * esymmToeplitz R n c c' =
       (-1) ^ (c' : ℕ) * DirectSum.of _ (hookDiagram (μ.armLength (i, i)) c').card
         (stableSchur R (shapePartition (hookDiagram (μ.armLength (i, i)) c'))) := by
   have hlen := mem_iff_lt_rowLen.mp ((μ.mk_mem_iff_lt_durfeeSize i).mpr hi)
+  simp only [esymmToeplitz_apply_eq_neg_one_pow_add_mul]
   rw [← sum_range_hsymmInt_mul_neg_one_pow_mul_esymmInt_eq_hook,
     sum_fin_mul_neg_one_pow_mul_esymmInt R (fun c : ℕ ↦ hsymmInt R ((μ.rowLen i : ℤ) - i + c))]
   refine sum_congr rfl fun c _ ↦ ?_
@@ -139,25 +134,15 @@ private theorem sum_hsymmInt_mul_neg_one_pow_mul_esymmInt_of_lt_durfeeSize (μ :
 signed elementary Toeplitz matrix, gives the standard basis row at the column `i - μᵢ`. -/
 private theorem sum_hsymmInt_mul_neg_one_pow_mul_esymmInt_of_durfeeSize_le (μ : YoungDiagram)
     {n i : ℕ} (hi : μ.durfeeSize ≤ i) (c' : Fin n) :
-    ∑ c : Fin n, hsymmInt R ((μ.rowLen i : ℤ) - i + (c : ℕ)) *
-        ((-1) ^ ((c : ℕ) + c') * esymmInt R ((c' : ℕ) - (c : ℕ) : ℤ)) =
+    ∑ c : Fin n, hsymmInt R ((μ.rowLen i : ℤ) - i + (c : ℕ)) * esymmToeplitz R n c c' =
       if i - μ.rowLen i = c' then 1 else 0 := by
   have hlen := mem_iff_lt_rowLen.not.mp ((μ.mk_mem_iff_lt_durfeeSize i).not.mpr (by omega))
+  simp only [esymmToeplitz_apply_eq_neg_one_pow_add_mul]
   rw [← sum_range_hsymmInt_mul_neg_one_pow_mul_esymmInt_eq_ite,
     sum_fin_mul_neg_one_pow_mul_esymmInt R (fun c : ℕ ↦ hsymmInt R ((μ.rowLen i : ℤ) - i + c))]
   refine sum_congr rfl fun c _ ↦ ?_
   congr 2
   omega
-
-/-- The signed elementary Toeplitz matrix `((-1)^(c + c') e_(c' - c))` is upper unitriangular, so
-its determinant is `1`. -/
-private theorem det_neg_one_pow_mul_esymmInt (n : ℕ) :
-    (Matrix.of fun c c' : Fin n ↦
-      (-1) ^ ((c : ℕ) + c') * esymmInt R ((c' : ℕ) - (c : ℕ) : ℤ)).det = 1 := by
-  rw [det_of_isUpperTriangular fun c c' (h : c' < c) ↦ by
-    simp [esymmInt_of_neg (show ((c' : ℕ) : ℤ) - (c : ℕ) < 0 by
-      have := Fin.lt_def.mp h; omega)]]
-  exact prod_eq_one fun c _ ↦ by simp [← two_mul, pow_mul]
 
 /-- The sign of the Frobenius shuffle, in `Λ_R`, is the product of the signs `(-1)^(bⱼ)` given
 by the leg lengths `bⱼ` of the diagonal cells. -/
@@ -185,8 +170,7 @@ theorem of_stableSchur_shapePartition_eq_det_hookDiagram (μ : YoungDiagram) :
   -- the Jacobi--Trudi matrix `M` and the signed elementary Toeplitz matrix `E`, with `det E = 1`
   set M : Matrix (Fin (r + ℓ)) (Fin (r + ℓ)) (SymmetricFunction R) :=
     Matrix.of fun i c ↦ hsymmInt R ((μ.rowLen i : ℤ) - (i : ℕ) + (c : ℕ))
-  set E : Matrix (Fin (r + ℓ)) (Fin (r + ℓ)) (SymmetricFunction R) :=
-    Matrix.of fun c c' ↦ (-1) ^ ((c : ℕ) + c') * esymmInt R ((c' : ℕ) - (c : ℕ) : ℤ)
+  set E := esymmToeplitz R (r + ℓ)
   -- the columns of `M * E` permuted by the Frobenius shuffle, split at the Durfee size
   set N := ((M * E).submatrix id τ).submatrix finSumFinEquiv finSumFinEquiv with hN
   have hcol : ∀ j : Fin r, (τ (Fin.castAdd ℓ j) : ℕ) = μ.legLength (j, j) := fun j ↦ by
@@ -217,7 +201,7 @@ theorem of_stableSchur_shapePartition_eq_det_hookDiagram (μ : YoungDiagram) :
     simp only [toBlocks₂₂, hN, submatrix_apply, id_eq, of_apply, finSumFinEquiv_apply_right,
       hrow, Matrix.one_apply, τ.injective.eq_iff, Fin.natAdd_inj, eq_comm]
   -- `det M = det (M * E)`, and `M * E` is `N` with its columns permuted back by `τ`
-  have hdetME : M.det = (M * E).det := by rw [det_mul, det_neg_one_pow_mul_esymmInt, mul_one]
+  have hdetME : M.det = (M * E).det := by rw [det_mul, det_esymmToeplitz, mul_one]
   have hdetN : N.det = Equiv.Perm.sign τ * (M * E).det := by
     rw [hN, det_submatrix_equiv_self, det_permute']
   -- `N` is block triangular, and its column signs `(-1)^(bⱼ)` multiply to the sign of `τ`
