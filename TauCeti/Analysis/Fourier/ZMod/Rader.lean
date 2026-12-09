@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.ZMod
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+public import TauCeti.Data.ZMod.OrderOf
 public import TauCeti.Data.ZMod.Pow
 
 /-!
