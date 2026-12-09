@@ -45,7 +45,8 @@ forms: a two-form `η` on `W_O ⧸ G` satisfies `π_W^* η = pr_M^* σ - pr_O^* 
 (`mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reducedForm_iff`). All
 declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 So reduction by the isotropy of the cotangent groupoid at the point `c` of the orbit recovers the
-reduction of `μ⁻¹(O)` by all of `G`, symplectically: `μ⁻¹(O) / G ≅ μ⁻¹(c) / G_c`.
+reduction of `μ⁻¹(O)` by all of `G`, `μ⁻¹(O) / G ≅ μ⁻¹(c) / G_c`, with diffeomorphisms that match
+the reduced forms.
 
 ## Main definitions
 
@@ -97,9 +98,6 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteS
   (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
   [IsCancelSMul ((coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)]
   (b : Basis κ ℝ (GroupLieAlgebra I G))
-  {n : ℕ} (hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n)
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  (d : EmbeddedLieSubgroupData I ((coadjointRepresentation ℝ I G).stabilizer c) F)
 
 /-- **The groupoid reduced space is the orbit-reduced space.** With the hypotheses of the
 Marsden–Weinstein–Meyer theorem, the reduced space `Z_c / Γ_c` of the cotangent groupoid action at
@@ -108,8 +106,8 @@ Marsden–Weinstein–Meyer theorem, the reduced space `Z_c / Γ_c` of the cotan
 of `c`, by `[x] ↦ [(x, G_c)]` (`isotropyQuotientDiffeomorphOrbitFiberProductQuotient_mk`, in the
 namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`).
 It is the composite of the diffeomorphisms of both spaces with the Marsden–Weinstein–Meyer reduced
-space `μ⁻¹(c) / G_c`, for the Lie group structure `d` on `G_c`; the map itself does not depend on
-`d`. -/
+space `μ⁻¹(c) / G_c`, which is built here with the closed-subgroup Lie group structure on `G_c`
+(`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`). -/
 def isotropyQuotientDiffeomorphOrbitFiberProductQuotient :
     letI := h.isotropyQuotientChartedSpace hreg
     letI := h.orbitFiberProductMulAction c b
@@ -127,12 +125,16 @@ def isotropyQuotientDiffeomorphOrbitFiberProductQuotient :
         (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer c)) -
           finrank ℝ (κ → ℝ)) → ℝ))⟯
       MulAction.orbitRel.Quotient G (OrbitFiberProduct μ c b) :=
+  haveI : T2Space G := I.t2Space_of_lieGroup ∞
   letI := h.isotropyQuotientChartedSpace hreg
-  letI := h.orbitRelQuotientChartedSpace c hreg hn d
+  letI := h.orbitRelQuotientChartedSpace c hreg rfl
+    (EmbeddedLieSubgroupData.ofIsClosed (isClosed_stabilizer_coadjointRepresentation I c))
   letI := h.orbitFiberProductMulAction c b
   letI := h.orbitFiberProductQuotientChartedSpace c hreg b
-  (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).trans
-    (h.orbitFiberProductQuotientDiffeomorph hreg b hn d).symm
+  (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl
+      (EmbeddedLieSubgroupData.ofIsClosed (isClosed_stabilizer_coadjointRepresentation I c))).trans
+    (h.orbitFiberProductQuotientDiffeomorph hreg b rfl
+      (EmbeddedLieSubgroupData.ofIsClosed (isClosed_stabilizer_coadjointRepresentation I c))).symm
 
 /-- **The formula for the diffeomorphism `Z_c / Γ_c ≃ W_O ⧸ G`**: it sends the orbit of a point
 `x` of the fibre under the isotropy group to the orbit of `(x, G_c)` under `G`. -/
@@ -143,13 +145,16 @@ theorem isotropyQuotientDiffeomorphOrbitFiberProductQuotient_mk
     letI := h.isotropyQuotientChartedSpace hreg
     letI := h.orbitFiberProductMulAction c b
     letI := h.orbitFiberProductQuotientChartedSpace c hreg b
-    h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b hn d (Quotient.mk'' x) =
+    h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b (Quotient.mk'' x) =
       Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b))
         ⟨((x : M), ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer c)),
           (h.components_eq_orbitMap_iff b).2 (by
             simpa using (CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).1 x.property)⟩ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let d :=
+    EmbeddedLieSubgroupData.ofIsClosed (I := I) (isClosed_stabilizer_coadjointRepresentation I c)
   let := h.isotropyQuotientChartedSpace hreg
-  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  let := h.orbitRelQuotientChartedSpace c hreg rfl d
   let := h.orbitFiberProductMulAction c b
   let := h.orbitFiberProductQuotientChartedSpace c hreg b
   rw [isotropyQuotientDiffeomorphOrbitFiberProductQuotient, Diffeomorph.coe_trans,
@@ -167,12 +172,15 @@ theorem isotropyQuotientDiffeomorphOrbitFiberProductQuotient_symm_mk (x : M) (g 
     letI := h.isotropyQuotientChartedSpace hreg
     letI := h.orbitFiberProductMulAction c b
     letI := h.orbitFiberProductQuotientChartedSpace c hreg b
-    (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b hn d).symm
+    (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b).symm
         (Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b)) ⟨(x, g), hp⟩) =
       Quotient.mk'' ⟨g⁻¹ • x, (CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).2
         (h.mem_levelSubMulAction.1 (h.inv_smul_mem_levelSubMulAction b ⟨(x, g), hp⟩ rfl))⟩ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let d :=
+    EmbeddedLieSubgroupData.ofIsClosed (I := I) (isClosed_stabilizer_coadjointRepresentation I c)
   let := h.isotropyQuotientChartedSpace hreg
-  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  let := h.orbitRelQuotientChartedSpace c hreg rfl d
   let := h.orbitFiberProductMulAction c b
   let := h.orbitFiberProductQuotientChartedSpace c hreg b
   rw [isotropyQuotientDiffeomorphOrbitFiberProductQuotient, Diffeomorph.symm_trans',
@@ -191,7 +199,7 @@ the Kirillov–Kostant–Souriau form `ω_KKS` on `O`, exactly when the diffeomo
 `Ψ : Z_c / Γ_c ≃ W_O ⧸ G` (`isotropyQuotientDiffeomorphOrbitFiberProductQuotient`, in the
 namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) pulls it back to the reduced form of
 the cotangent groupoid action (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.reducedForm`). So
-`Ψ` is a symplectomorphism from the groupoid reduced space onto the orbit-reduced space. -/
+`Ψ` pulls the orbit-reduced form back to the groupoid reduced form. -/
 theorem mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reducedForm_iff
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -213,7 +221,7 @@ theorem mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reduce
     haveI := h.properSMul_isotropy (c := c)
     haveI := h.isCancelSMul_isotropy (c := c)
     SmoothForm.mpullback _
-        (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b hn d).contMDiff η =
+        (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b).contMDiff η =
         (h.isMultiplicativeAction hG).reducedForm (h.isRegularValue_anchor hreg) ↔
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b)))
           (h.isSubmersion_quotientMk_orbitFiberProduct hreg b).contMDiff η =
@@ -222,37 +230,40 @@ theorem mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reduce
           SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
             (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
             c.coadjointOrbitForm := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let d :=
+    EmbeddedLieSubgroupData.ofIsClosed (I := I) (isClosed_stabilizer_coadjointRepresentation I c)
   let := h.isotropyQuotientChartedSpace hreg
   have := h.isManifold_isotropyQuotient hreg
-  let := h.orbitRelQuotientChartedSpace c hreg hn d
-  have := h.isManifold_orbitRelQuotient hreg hn d
+  let := h.orbitRelQuotientChartedSpace c hreg rfl d
+  have := h.isManifold_orbitRelQuotient hreg rfl d
   let := h.orbitFiberProductChartedSpace c hreg b
   have := h.isManifold_orbitFiberProduct hreg b
   let := h.orbitFiberProductMulAction c b
   let := h.orbitFiberProductQuotientChartedSpace c hreg b
   have := h.isManifold_orbitFiberProductQuotient hreg b
-  set e := h.orbitFiberProductQuotientDiffeomorph hreg b hn d
+  set e := h.orbitFiberProductQuotientDiffeomorph hreg b rfl d
   -- `Ψ = e⁻¹ ∘ Φ`, so `Ψ^* η = Φ^* (e⁻¹)^* η`, and `(e⁻¹)^* η` is compared with the
   -- Marsden–Weinstein–Meyer form on `μ⁻¹(c) / G_c`, read on `W_O` through `q_W = e ∘ π_W`.
   have he : ⇑e ∘ Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b)) =
       h.orbitFiberProductProj c b :=
-    funext (h.orbitFiberProductQuotientDiffeomorph_quotientMk hreg b hn d)
+    funext (h.orbitFiberProductQuotientDiffeomorph_quotientMk hreg b rfl d)
   have hΨ : SmoothForm.mpullback _
-      (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b hn d).contMDiff η =
-      SmoothForm.mpullback _ (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).contMDiff
+      (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b).contMDiff η =
+      SmoothForm.mpullback _ (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl d).contMDiff
         (SmoothForm.mpullback _ e.symm.contMDiff η) := by
     rw [SmoothForm.mpullback_mpullback _ _
-      (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).contMDiff e.symm.contMDiff]
-    rfl
+      (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl d).contMDiff e.symm.contMDiff]
+    exact SmoothForm.mpullback_congr _ _ (Diffeomorph.coe_trans _ _) η
   have hπ := (h.isSubmersion_quotientMk_orbitFiberProduct hreg b).contMDiff
   have hq : SmoothForm.mpullback (h.orbitFiberProductProj c b)
-      (h.isSubmersion_orbitFiberProductProj hreg hn d b).contMDiff
+      (h.isSubmersion_orbitFiberProductProj hreg rfl d b).contMDiff
       (SmoothForm.mpullback _ e.symm.contMDiff η) =
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b))) hπ η := by
     rw [SmoothForm.mpullback_congr _ (e.contMDiff.comp hπ) he.symm,
       ← SmoothForm.mpullback_mpullback _ _ hπ e.contMDiff, SmoothForm.mpullback_mpullback_symm]
-  rw [hΨ, h.mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff hreg hn d hG,
-    h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub hreg hn d b hG, hq]
+  rw [hΨ, h.mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff hreg rfl d hG,
+    h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub hreg rfl d b hG, hq]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
