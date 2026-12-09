@@ -454,6 +454,36 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   exact huniq v ⟨mem_firstOrderW1p0Submodule.2 hv0,
     (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv⟩
 
+/-- Uniqueness for the homogeneous Dirichlet problem `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = 0`,
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, with principal coefficients of vanishing mean oscillation. -/
+private theorem eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) {A : E → E →L[ℝ] E} (hA : MemVMO A volume)
+    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E} (hW : IsOpen W)
+    (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
+    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) {u : Wkp volume Omega p 2}
+    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
+      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = 0) :
+    u = 0 := by
+  obtain ⟨T, hTae⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
+    (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
+    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
+  -- `u` and `0` both solve the problem with datum `0`.
+  refine (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
+    hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 0).unique
+    ⟨hu0, ?_⟩
+    ⟨by rw [← firstOrderL_apply, map_zero]; exact zero_mem _,
+      (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae 0 0).1 (map_zero T)⟩
+  filter_upwards [heq, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
+  rw [h₁, h₂, Pi.zero_apply]
+
 /-- **The a priori estimate for the Dirichlet problem with VMO coefficients**
 (Chiarenza–Frasca–Longo, Theorem 4.4; Gilbarg–Trudinger, Lemma 9.17, for continuous coefficients).
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `1 < p < ∞`. Let
@@ -478,20 +508,10 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
       (∀ᵐ x ∂volume.restrict (Omega : Set E),
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
-      ‖u‖ ≤ C * ‖f‖ := by
-  obtain ⟨T, hTae⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
-  refine exists_norm_le_of_memVMO_of_eq_zero hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc
-    hcκ fun u hu0 heq => ?_
-  -- `u` and `0` both solve the problem with datum `0`.
-  refine (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
-    hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 0).unique
-    ⟨hu0, ?_⟩
-    ⟨by rw [← firstOrderL_apply, map_zero]; exact zero_mem _,
-      (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae 0 0).1 (map_zero T)⟩
-  filter_upwards [heq, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
-  rw [h₁, h₂, Pi.zero_apply]
+      ‖u‖ ≤ C * ‖f‖ :=
+  exists_norm_le_of_memVMO_of_eq_zero hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ
+    fun _ hu0 heq => eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top hΩ hbdry
+      hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 hu0 heq
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus, for
 `p ≥ n + 1`** (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
@@ -623,34 +643,6 @@ private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) (hp_top
   rw [h₁]
   ring
 
-/-- Uniqueness for the homogeneous Dirichlet problem with VMO coefficients and no drift: the only
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + c u = 0` is `u = 0`. -/
-private theorem eq_zero_of_traceCLM_comp_add_mul_eq_zero_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
-    (hbdry : (Omega : Set E).HasC11GraphBoundary) {A : E → E →L[ℝ] E} (hA : MemVMO A volume)
-    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E} (hW : IsOpen W)
-    (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {c₀ : E → ℝ} {κ : ℝ}
-    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
-    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
-    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) {u : Wkp volume Omega p 2}
-    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = 0) : u = 0 := by
-  obtain ⟨T, hT⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) (b := 0) aestronglyMeasurable_const (β := 0)
-    (ae_of_all _ fun _ => by simp) hc hcκ
-  -- `u` and `0` both solve the problem with datum `0`.
-  refine (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
-    hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell (b := 0) aestronglyMeasurable_const (β := 0)
-    (ae_of_all _ fun _ => by simp) hc hcκ hc0 0).unique ⟨hu0, ?_⟩
-    ⟨by rw [← firstOrderL_apply, map_zero]; exact zero_mem _,
-      (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT 0 0).1 (map_zero T)⟩
-  filter_upwards [heq, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
-  rw [h₂, Pi.zero_apply]
-  simpa using h₁
-
 /-- **Compactness of normalized solutions.** Let `uₖ ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` be bounded and
 solve `tr (Aₖ ∘ D²uₖ) + cₖ uₖ = fₖ` with `fₖ → 0` in `Lᵖ(Ω)`, for coefficients bounded by `Λ`,
 elliptic with constant `λ` on `W` and with VMO moduli below `η`, and `-κ ≤ cₖ ≤ 0`. Then the values
@@ -696,19 +688,17 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
   have hcM (j : ℕ) : MemLp (c (φ₁ (φ₂ (φ₃ j)))) ∞ (volume.restrict (Omega : Set E)) :=
     memLp_iff.2 ((hcC _).trans_lt ENNReal.coe_lt_top)
   have hH0 := Lp.ae_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH (b := 0) fun _ => hc0 _
-  have hHκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |H x| ≤ κ := by
-    filter_upwards [hH0, Lp.ae_ge_of_tendsto_integral_mul hcM (Lp.memLp H) hH (a := -κ)
-      fun _ => (hcκ _).mono fun x hx => neg_le_of_abs_le hx] with x h₁ h₂
-    rw [abs_of_nonpos h₁]
-    linarith
+  have hHκ := Lp.ae_abs_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH fun _ => hcκ _
   -- The weak limit solves the homogeneous problem with the limit coefficients, so it vanishes.
   have hlim := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hp_top
     (fun j => hAm (φ₁ (φ₂ (φ₃ j)))) (fun j => hAΛ (φ₁ (φ₂ (φ₃ j))))
     (hA₁.mono fun _ h => h.comp (hφ₂.comp hφ₃).tendsto_atTop) (fun j => hcC _) (Lp.memLp H) hH
     hu₃ hval (hf.comp ((hφ₁.comp hφ₂).comp hφ₃).tendsto_atTop) fun j => heq _
-  have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_mul_eq_zero_of_memVMO hp hp_top hΩ hbdry hA₀
-    hA₀Λ hW hΩW hlam hA₀ell (Lp.aestronglyMeasurable H) hHκ hH0
-    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ fun _ => hu0 _) hlim
+  have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top hΩ
+    hbdry hA₀ hA₀Λ hW hΩW hlam hA₀ell (b := 0) (β := 0) aestronglyMeasurable_const
+    (ae_of_all _ fun _ => by simp) (Lp.aestronglyMeasurable H) hHκ hH0
+    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ (Eventually.of_forall fun _ => hu0 _))
+    (hlim.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
   exact ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), by simpa [hzero] using hval⟩
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus**
