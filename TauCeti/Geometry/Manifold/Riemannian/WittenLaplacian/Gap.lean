@@ -12,7 +12,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscil
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Localization
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Noncritical
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
@@ -29,7 +31,8 @@ Morse index of any critical point,
 
 for all compactly supported smooth `k`-forms `α` and all large `t`, where `c` bounds the moduli of
 the Hessian eigenvalues from below and `C` does not depend on `t`. This file proves this bound for
-a partition by squares adapted to such charts, given as a hypothesis.
+a partition by squares adapted to such charts, given as a hypothesis, and on a closed manifold
+constructs that partition, so that the bound holds whenever the critical points lie in such charts.
 
 An *isometric Morse chart* is an orientation-preserving local Riemannian isometry `φ : U → M`
 which is an open embedding, from an open subset `U` of a Euclidean space `V` with its standard
@@ -57,6 +60,14 @@ basis `(eᵢ)` of `V`.
   (`TauCeti.exists_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`), which beats
   `2 t c` for large `t`, and the IMS localization formula reassembles them
   (`TauCeti.sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`).
+* On a closed manifold whose critical points lie in the images of finitely many isometric Morse
+  charts, a smooth partition of unity subordinate to the chart images and to the open set where
+  `grad f ≠ 0` gives such a partition by squares, through its normalized square roots
+  (`SmoothPartitionOfUnity.sqrtNormalized`), and the potential is bounded by compactness. The gap
+  then holds with no partition supplied
+  (`TauCeti.exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`).
+  When `c > 0` it forces `Δ_t` to have no nonzero harmonic `k`-forms for large `t`
+  (`TauCeti.eventually_ker_wittenLaplacian_eq_bot`).
 
 ## Main results
 
@@ -65,6 +76,10 @@ basis `(eᵢ)` of `V`.
   an isometric Morse chart.
 * `TauCeti.eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`: the
   linear-in-`t` gap of the Witten Laplacian in a degree which is not the Morse index of any chart.
+* `TauCeti.exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`:
+  the same gap on a closed manifold, without a supplied partition by squares.
+* `TauCeti.eventually_ker_wittenLaplacian_eq_bot`: on a closed manifold, the Witten Laplacian has
+  no nonzero harmonic forms for large `t` in a degree which is not a Morse index.
 
 ## References
 
@@ -238,5 +253,119 @@ theorem eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLap
     refine mul_le_mul_of_nonneg_right ?_ hN
     rw [abs_of_nonneg ht]
     nlinarith
+
+/-- **The linear-in-`t` gap of the Witten Laplacian on a closed manifold.** Let `f` be a smooth
+function on a compact, oriented, Hausdorff, boundaryless Riemannian manifold `M` of positive
+dimension `n`. Suppose that every critical point of `f` lies in the image of one of finitely many
+isometric Morse charts `φₚ : Uₚ → M`: orientation-preserving local Riemannian isometries and open
+embeddings from open subsets `Uₚ` of a Euclidean space `V`, in which `f ∘ φₚ` is the quadratic
+model `f₀ₚ + ∑ᵢ aₚᵢ ⟨eₚᵢ, y - pₚ⟩² / 2`, with `c ≤ |aₚᵢ|` and Morse index `#{i | aₚᵢ < 0} ≠ k`.
+Then there is a constant `C` such that for all large `t`, every smooth `k`-form `α` satisfies
+
+`(2 t c - C) ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol`. -/
+theorem exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
+    [T2Space M] [CompactSpace M] [BoundarylessManifold I M] [NeZero n]
+    (o : Manifold.Orientation I M (Fin n)) (oV : Orientation ℝ V (Fin n))
+    (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = n) {P : Type*} [Finite P]
+    {U : P → Opens V} {φ : (p : P) → U p → M}
+    (hφ : ∀ p, IsLocalRiemannianIsometry 𝓘(ℝ, V) I (φ p))
+    (hφ' : ∀ p, Topology.IsOpenEmbedding (φ p))
+    (ho : ∀ p x, ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
+      ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)).restrict (U p))
+        |>.IsOrientationPreservingAt o (φ p) x)
+    (b : P → OrthonormalBasis ι ℝ V) {a : P → ι → ℝ} {x₀ : P → V} {f₀ : P → ℝ}
+    (hf : ∀ p (y : U p),
+      f (φ p y) = f₀ p + diagonalQuadratic (a p) ((b p).toBasis.equivFunL ((y : V) - x₀ p)))
+    {c : ℝ} (hc : ∀ p i, c ≤ |a p i|)
+    (hk : ∀ p, (Finset.univ.filter fun i ↦ a p i < 0).card ≠ k)
+    (hcrit : ∀ x, Manifold.mgradient I f x = 0 → ∃ p, x ∈ range (φ p)) :
+    ∃ C, ∀ᶠ t in atTop, ∀ α : SmoothForm I M ℝ k,
+      (2 * t * c - C) * integralTopForm o (fun x ↦
+          alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+            riemannianVolumeForm o x) ≤
+        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+          ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
+  have := Fintype.ofFinite P
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  -- Cover `M` by the images of the charts and the open set where `grad f ≠ 0`.
+  let W : Option P → Set M := fun i ↦
+    i.elim {x | ‖Manifold.mgradient I f x‖ ^ 2 ≠ 0} fun p ↦ range (φ p)
+  have hWo (i : Option P) : IsOpen (W i) := by
+    rcases i with _ | p
+    · exact isOpen_ne_fun (Manifold.continuous_norm_sq_mgradient
+        (f.contMDiff.of_le (by simp))) continuous_const
+    · exact (hφ' p).isOpen_range
+  have hW : (univ : Set M) ⊆ ⋃ i, W i := fun x _ ↦ by
+    by_cases hx : Manifold.mgradient I f x = 0
+    · obtain ⟨p, hp⟩ := hcrit x hx
+      exact mem_iUnion.2 ⟨some p, hp⟩
+    · exact mem_iUnion.2 ⟨none, by simpa [W] using hx⟩
+  -- The normalized square roots of a subordinate partition of unity form a partition by squares.
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ W hWo hW
+  have hJ (x : M) : ∑ p, ρ.sqrtNormalized (some p) x ^ 2 +
+      ∑ _q : Unit, ρ.sqrtNormalized none x ^ 2 = 1 := by
+    have := ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
+    rw [finsum_eq_sum_of_fintype, Fintype.sum_option] at this
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul, add_comm]
+    exact this
+  -- On the compact manifold `M` the potential `∑ᵢ |grad Jᵢ|²` is bounded.
+  obtain ⟨C, hC⟩ := (isCompact_range (continuous_finsetSum Finset.univ fun i _ ↦
+    Manifold.continuous_norm_sq_mgradient
+      ((ρ.sqrtNormalized i).contMDiff.of_le (by simp)))).bddAbove
+  have hC' (x : M) : ∑ p, ‖Manifold.mgradient I (ρ.sqrtNormalized (some p)) x‖ ^ 2 +
+      ∑ _q : Unit, ‖Manifold.mgradient I (ρ.sqrtNormalized none) x‖ ^ 2 ≤ C := by
+    have : ∑ i, ‖Manifold.mgradient I (ρ.sqrtNormalized i) x‖ ^ 2 ≤ C := hC ⟨x, rfl⟩
+    rw [Fintype.sum_option] at this
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul, add_comm]
+    exact this
+  refine ⟨C, ?_⟩
+  filter_upwards [eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
+    o oV f hkl (J := fun p ↦ ρ.sqrtNormalized (some p)) (K := fun _ : Unit ↦ ρ.sqrtNormalized none)
+    hJ hC' hφ hφ' ho b hf hc hk (fun p ↦ hρ.tsupport_sqrtNormalized_subset (some p))
+    (fun _ ↦ (isClosed_tsupport _).isCompact)
+    (fun _ x hx ↦ by simpa [W] using hρ.tsupport_sqrtNormalized_subset none hx)]
+    with t ht α
+  exact ht α (by simp [compactlySupportedForms_eq_top])
+
+/-- **No Witten-harmonic forms in a degree which is not a Morse index.** Under the hypotheses of
+`TauCeti.exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`
+with `c > 0`, on a closed manifold, if no critical point of `f` has Morse index `k`, then for all
+large `t` the only smooth `k`-form `α` with `Δ_t α = 0` is `α = 0`. -/
+theorem eventually_ker_wittenLaplacian_eq_bot
+    [T2Space M] [CompactSpace M] [BoundarylessManifold I M] [NeZero n]
+    (o : Manifold.Orientation I M (Fin n)) (oV : Orientation ℝ V (Fin n))
+    (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = n) {P : Type*} [Finite P]
+    {U : P → Opens V} {φ : (p : P) → U p → M}
+    (hφ : ∀ p, IsLocalRiemannianIsometry 𝓘(ℝ, V) I (φ p))
+    (hφ' : ∀ p, Topology.IsOpenEmbedding (φ p))
+    (ho : ∀ p x, ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
+      ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)).restrict (U p))
+        |>.IsOrientationPreservingAt o (φ p) x)
+    (b : P → OrthonormalBasis ι ℝ V) {a : P → ι → ℝ} {x₀ : P → V} {f₀ : P → ℝ}
+    (hf : ∀ p (y : U p),
+      f (φ p y) = f₀ p + diagonalQuadratic (a p) ((b p).toBasis.equivFunL ((y : V) - x₀ p)))
+    {c : ℝ} (hc₀ : 0 < c) (hc : ∀ p i, c ≤ |a p i|)
+    (hk : ∀ p, (Finset.univ.filter fun i ↦ a p i < 0).card ≠ k)
+    (hcrit : ∀ x, Manifold.mgradient I f x = 0 → ∃ p, x ∈ range (φ p)) :
+    ∀ᶠ t in atTop, LinearMap.ker (wittenLaplacian o f t hkl) = ⊥ := by
+  obtain ⟨C, hC⟩ :=
+    exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian o oV f
+      hkl hφ hφ' ho b hf hc hk hcrit
+  filter_upwards [hC, eventually_gt_atTop (C / (2 * c))] with t ht htC
+  refine LinearMap.ker_eq_bot'.2 fun α hα ↦ ?_
+  have hαc : α ∈ compactlySupportedForms I M k := by simp [compactlySupportedForms_eq_top]
+  -- `Δ_t α = 0` makes the right side of the gap vanish, while `2 t c - C > 0`.
+  have hle := ht α
+  simp only [hα, ZeroMemClass.coe_zero, Pi.zero_apply, map_zero, LinearMap.zero_apply,
+    zero_smul] at hle
+  have hpos : 0 < 2 * t * c - C := by
+    rw [div_lt_iff₀ (by positivity)] at htC
+    linarith
+  have hN : 0 ≤ integralTopForm o (fun x ↦
+      alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) :=
+    integralTopForm_smul_riemannianVolumeForm_nonneg o fun x ↦ alternatingFormInner_self_nonneg _
+  exact (SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o hkl hαc).1
+    (le_antisymm (nonpos_of_mul_nonpos_right (hle.trans_eq (integralTopForm_zero o)) hpos) hN)
 
 end TauCeti
