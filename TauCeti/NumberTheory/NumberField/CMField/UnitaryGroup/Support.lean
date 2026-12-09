@@ -359,6 +359,14 @@ theorem cut_mul_cut_compl {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
   simp only [Subgroup.coe_mul, coe_cut, ← FiniteAdeleRing.one_sub_indicatorOne,
     IsIdempotentElem.cutGL_mul_cutGL_one_sub]
 
+/-- The complementary cut followed by the cut along `S` also gives the original element. -/
+@[simp]
+theorem cut_compl_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    cut E ι Sᶜ (by rw [Set.preimage_compl, hS]) g * cut E ι S hS g = g :=
+  (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ g)
+    (cut_mem_supportedOn hS g)).eq.trans (cut_mul_cut_compl hS g)
+
 /-! ### Cuts and the integral subgroup `K₀` -/
 
 /-- The cut of `g` along `S` lies in `K₀` exactly when the entries of `g` are integral at every

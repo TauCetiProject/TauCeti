@@ -9,10 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
 public import TauCeti.RepresentationTheory.HeckeAlgebra.AwayFromLevel
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.Data.Set.Image
 import TauCeti.RepresentationTheory.HeckeAlgebra.TranslateSeries
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Hecke realization of off-level series on unitary groups
@@ -32,7 +29,7 @@ public section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing Matrix NumberField
   NumberField.IsCMField Representation
-open scoped InnerProductSpace Pointwise
+open scoped InnerProductSpace
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
@@ -65,53 +62,16 @@ theorem exists_heckeAlgebraAwayFromLevel_inner_eq_of_hasSum_residueLevel_transla
         ∀ j x y, c j * ⟪y, T.val j x⟫_𝕜 = B j x y := by
   let K := residueLevel E ι w H
   let S : Set (HeightOneSpectrum (𝓞 E)) := ⋃ i, {w i, (w i).conjPlace}
-  let K₀ := integralAdelicUnitaryGroup E ι
   let D := supportedOn E ι Sᶜ
-  have hconj : Function.Involutive (conjPlace (E := E)) := conjPlace_conjPlace
-  have hset : S = Set.range w ∪ conjPlace ⁻¹' Set.range w := by
-    simp only [S, ← Set.singleton_union, Set.iUnion_union_distrib, Set.iUnion_singleton_eq_range]
-    rw [Set.range_comp' conjPlace w, hconj.image_eq_preimage_symm]
-  have hSw : Set.range w ⊆ S := hset ▸ Set.subset_union_left
+  have hSw : Set.range w ⊆ S := by
+    rintro _ ⟨i, rfl⟩
+    exact Set.mem_iUnion.2 ⟨i, Set.mem_insert _ _⟩
   have hS : conjPlace ⁻¹' S = S := by
-    rw [hset, hconj.preimage_union_preimage]
-  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
-  have hsplit : K ≤ (K ⊓ D) ⊔ (K ⊓ Subgroup.centralizer (D : Set _)) := by
-    intro k hk
-    have he : cut E ι Sᶜ hSc k * cut E ι S hS k = k := by
-      simpa only [compl_compl] using cut_mul_cut_compl hSc k
-    have hk₁ : cut E ι Sᶜ hSc k ∈ K := cut_compl_mem_residueLevel hSc hSw
-      (residueLevel_le_integralAdelicUnitaryGroup E ι w H hk)
-    have hk₂ : cut E ι S hS k ∈ K := by
-      rw [eq_inv_mul_iff_mul_eq.mpr he]
-      exact K.mul_mem (K.inv_mem hk₁) hk
-    rw [← he]
-    refine Subgroup.mul_mem_sup (Subgroup.mem_inf.mpr ⟨hk₁, cut_mem_supportedOn hSc k⟩) ?_
-    exact Subgroup.mem_inf.mpr ⟨hk₂, Subgroup.mem_centralizer_iff.mpr fun d hd ↦
-      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right (cut_mem_supportedOn hS k)
-        hd).symm⟩
-  have hlevel : K.subgroupOf D = K₀.subgroupOf D := by
-    ext d
-    constructor
-    · intro hd
-      exact residueLevel_le_integralAdelicUnitaryGroup E ι w H hd
-    · intro hd
-      exact inf_supportedOn_compl_le_residueLevel
-        ⟨hd, supportedOn_mono (Set.compl_subset_compl.mpr hSw) d.property⟩
-  have hidx i : (ConjAct.toConjAct (g i) • K.subgroupOf D).relIndex (K.subgroupOf D) ≠ 0 := by
-    rw [hlevel]
-    have hc : ConjAct.toConjAct (g i) • K₀.subgroupOf D =
-        (ConjAct.toConjAct (g i : finiteAdelicUnitaryGroup E ι) • K₀).subgroupOf D := by
-      ext d
-      simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.mem_subgroupOf]
-      rfl
-    rw [hc]
-    apply Subgroup.relIndex_comap_ne_zero D.subtype
-    apply Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact _
-      (isCompact_integralAdelicUnitaryGroup E ι)
-    rw [Subgroup.coe_pointwise_smul]
-    exact (isOpen_integralAdelicUnitaryGroup E ι).smul _
-  obtain ⟨b, hb⟩ := K.exists_mul_inner_sphericalAction_eq_of_hasSum_translate ρ hsplit hρ
-    g hidx a c (fun j x y ↦ by simpa only [mul_comm (c j)] using hB j x y)
+    simp only [S, Set.preimage_iUnion, preimage_conjPlace_pair]
+  obtain ⟨b, hb⟩ := K.exists_mul_inner_sphericalAction_eq_of_hasSum_translate ρ
+    (residueLevel_le_inf_sup_inf_centralizer_supportedOn_compl hS hSw) hρ g
+    (fun i ↦ relIndex_conj_residueLevel_subgroupOf_supportedOn_compl_ne_zero hSw (g i))
+    a c (fun j x y ↦ by simpa only [mul_comm (c j)] using hB j x y)
   exact ⟨⟨fun j ↦ K.sphericalAction D (ρ j) b,
     Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨b, fun _ ↦ rfl⟩⟩, hb⟩
 
