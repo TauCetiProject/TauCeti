@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearMap
-public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.MvPowerSeries.Equiv
 
 /-!
 # Hadamard products and diagonals of power series
@@ -44,8 +44,6 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
 * `PowerSeries.mk_pow_hadamard`, `PowerSeries.mk_natCast_hadamard`: rescaling and the Euler
   operator as Hadamard products.
 * `PowerSeries.map_hadamard`: coefficient ring homomorphisms commute with Hadamard products.
-* `PowerSeries.coeff_toMvPowerSeries`: the coefficients of a one-variable series placed in the
-  variable `i` of a multivariate series ring.
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
   as soon as there is a variable, and the diagonal in one variable is the identity.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
@@ -193,54 +191,6 @@ end CommSemiring
 
 end Hadamard
 
-section ToMvPowerSeries
-
-variable {σ R : Type*} [CommSemiring R]
-
-/-- The coefficients of a one-variable series placed in the variable `i`: the coefficient of
-`X i ^ m` is the coefficient of `Xᵐ`, and the coefficients of all other monomials vanish. -/
-theorem coeff_toMvPowerSeries [DecidableEq σ] (i : σ) (f : R⟦X⟧) (e : σ →₀ ℕ) :
-    MvPowerSeries.coeff e (f.toMvPowerSeries i) =
-      if e = Finsupp.single i (e i) then coeff (e i) f else 0 := by
-  split_ifs with h
-  · obtain ⟨m, rfl⟩ : ∃ m, e = Finsupp.single i m := ⟨_, h⟩
-    -- `Function.Embedding.punit i` is defined as the constant map `fun _ ↦ i`; Mathlib has no
-    -- coercion lemma for it.
-    have hi : (fun _ : Unit ↦ i) = ⇑(Function.Embedding.punit i) := rfl
-    have he : Finsupp.single i m =
-        Finsupp.embDomain (Function.Embedding.punit i) (Finsupp.single () m) := by
-      rw [Finsupp.embDomain_single]; rfl
-    rw [Finsupp.single_eq_same, toMvPowerSeries_apply, hi, he,
-      MvPowerSeries.coeff_embDomain_rename, coeff_coeToMvPowerSeries]
-  · rw [toMvPowerSeries_apply]
-    refine MvPowerSeries.coeff_rename_eq_zero _ f fun ⟨x, hx⟩ ↦ h ?_
-    rw [Finsupp.unique_single x, Finsupp.mapDomain_single] at hx
-    simp [← hx]
-
-/-- The coefficients of the product `f(x) g(y)` of two one-variable series placed in the two
-variables `x = X 0` and `y = X 1`: the coefficient of `xⁱ yʲ` is `aᵢ bⱼ`. -/
-theorem coeff_toMvPowerSeries_zero_mul_toMvPowerSeries_one (f g : R⟦X⟧) (e : Fin 2 →₀ ℕ) :
-    MvPowerSeries.coeff e (f.toMvPowerSeries 0 * g.toMvPowerSeries 1) =
-      coeff (e 0) f * coeff (e 1) g := by
-  have he : Finsupp.single 0 (e 0) + Finsupp.single 1 (e 1) = e := by
-    ext j; fin_cases j <;> simp
-  rw [MvPowerSeries.coeff_mul,
-    Finset.sum_eq_single (Finsupp.single 0 (e 0), Finsupp.single 1 (e 1))]
-  · simp [coeff_toMvPowerSeries]
-  · rintro ⟨p, q⟩ hpq hne
-    rw [Finset.mem_antidiagonal] at hpq
-    simp only [coeff_toMvPowerSeries]
-    split_ifs with hp hq <;> try simp only [zero_mul, mul_zero]
-    refine absurd ?_ hne
-    have h0 : p 0 = e 0 := by
-      rw [← hpq, Finsupp.add_apply, hq]; simp
-    have h1 : q 1 = e 1 := by
-      rw [← hpq, Finsupp.add_apply, hp]; simp
-    rw [hp, hq, h0, h1]
-  · simp [Finset.mem_antidiagonal, he]
-
-end ToMvPowerSeries
-
 end PowerSeries
 
 namespace MvPowerSeries
@@ -296,7 +246,8 @@ theorem diagonal_toMvPowerSeries_mul [CommSemiring R] (f g : R⟦X⟧) :
     diagonal (f.toMvPowerSeries (0 : Fin 2) * g.toMvPowerSeries 1) =
       PowerSeries.hadamard f g := by
   ext n
-  simp [PowerSeries.coeff_toMvPowerSeries_zero_mul_toMvPowerSeries_one]
+  simpa [Fin.prod_univ_two] using
+    PowerSeries.coeff_prod_toMvPowerSeries ![f, g] (∑ i, Finsupp.single i n)
 
 end Diagonal
 
