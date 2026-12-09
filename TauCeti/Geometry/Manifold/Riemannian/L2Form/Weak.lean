@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Density
+
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The weak exterior derivative and codifferential on `L²` forms
@@ -35,7 +38,9 @@ and so is `d*` (`TauCeti.L2Form.isClosable_toL2Operator_codifferential`). These 
 any formally adjoint pair `T`, `S` of operators on compactly supported smooth forms: the adjoint
 of `toL2Operator T` is densely defined and extends `toL2Operator S`
 (`TauCeti.compactlySupportedForms.toL2Operator_le_adjoint_toL2Operator`), and `toL2Operator T` is
-closable (`TauCeti.compactlySupportedForms.isClosable_toL2Operator`).
+closable (`TauCeti.compactlySupportedForms.isClosable_toL2Operator`), and the composite `A† A`
+of `A = (toL2Operator T)†` with its adjoint extends `T ∘ S`
+(`TauCeti.compactlySupportedForms.toL2Form_mem_graph_adjointComp_adjoint_toL2Operator`).
 The weak exterior derivative still squares to zero on smooth exact forms
 (`TauCeti.L2Form.range_toL2Operator_mextDerivₗ_le_ker_weakExtDeriv`), so these operators form a
 Hilbert complex, whose Hodge decomposition is in
@@ -235,6 +240,17 @@ theorem range_toL2Operator_le_ker_adjoint_toL2Operator
   rintro _ ⟨α, rfl⟩
   rw [LinearMap.comp_apply, toL2Form_mem_ker_adjoint_toL2Operator_iff h, ← LinearMap.comp_apply,
     hSR, LinearMap.zero_apply]
+
+/-- If `S` is formally adjoint to `T`, then for `A` the adjoint of `toL2Operator T`, the operator
+`A† A` extends `T ∘ S` on compactly supported smooth forms: `(β, T (S β))` lies on its graph. -/
+theorem toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) (β : compactlySupportedForms I M k') :
+    (toL2Form I M k' β, toL2Form I M k' (T (S β))) ∈ (toL2Operator T)†.adjointComp.graph := by
+  refine LinearPMap.mem_graph_adjointComp_iff.2 ⟨toL2Form I M k (S β), ?_, ?_⟩
+  · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
+    exact ⟨_, adjoint_toL2Operator_toL2Form h β (toL2Form_mem_domain_adjoint_toL2Operator h β)⟩
+  · exact LinearPMap.le_graph_iff.2 (toL2Operator_le_adjoint_adjoint_toL2Operator h)
+      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
 
 end Adjoint
 

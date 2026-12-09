@@ -394,14 +394,9 @@ theorem toL2Form_mem_graph_adjointComp_weakWittenExtDeriv (o : Manifold.Orientat
     (toL2Form I M k α, toL2Form I M k (compactlySupportedForms.wittenCodifferential o f t hkl
       (compactlySupportedForms.wittenExtDerivₗ f t k α))) ∈
       (weakWittenExtDeriv o f t hkl).adjointComp.graph := by
-  refine LinearPMap.mem_graph_adjointComp_iff.2
-    ⟨toL2Form I M (k + 1) (compactlySupportedForms.wittenExtDerivₗ f t k α), ?_, ?_⟩
-  · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
-    exact ⟨_, weakWittenExtDeriv_toL2Form o f t hkl α
-      (toL2Form_mem_domain_weakWittenExtDeriv o f t hkl α)⟩
-  · exact LinearPMap.le_graph_iff.2
-      (toL2Operator_wittenCodifferential_le_adjoint_weakWittenExtDeriv o f t hkl)
-      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
+  rw [weakWittenExtDeriv_def]
+  exact toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl).symm α
 
 /-- On an oriented boundaryless manifold, `(d^*_{t,w})† d^*_{t,w}`, for the weak Witten
 codifferential `d^*_{t,w}`, extends `d_t d_t^*` on compactly supported smooth forms. -/
@@ -411,14 +406,9 @@ theorem toL2Form_mem_graph_adjointComp_weakWittenCodifferential
     (toL2Form I M (k + 1) β, toL2Form I M (k + 1) (compactlySupportedForms.wittenExtDerivₗ f t k
       (compactlySupportedForms.wittenCodifferential o f t hkl β))) ∈
       (weakWittenCodifferential f t k).adjointComp.graph := by
-  refine LinearPMap.mem_graph_adjointComp_iff.2
-    ⟨toL2Form I M k (compactlySupportedForms.wittenCodifferential o f t hkl β), ?_, ?_⟩
-  · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
-    exact ⟨_, weakWittenCodifferential_toL2Form o f t hkl β
-      (toL2Form_mem_domain_weakWittenCodifferential o f t hkl β)⟩
-  · exact LinearPMap.le_graph_iff.2
-      (toL2Operator_wittenExtDerivₗ_le_adjoint_weakWittenCodifferential o f t hkl)
-      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
+  rw [weakWittenCodifferential_def]
+  exact toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_wittenExtDerivₗ o f t hkl) β
 
 end L2Form
 
