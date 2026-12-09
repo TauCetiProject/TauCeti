@@ -55,7 +55,11 @@ only the half-modulus and `χ(det Δ)` remain.
 The induced representation `TauCeti.SignedHermitianSpace.siegelDegeneratePrincipalSeries` is the
 smooth part of the coinduction of this character from `P` to `GU(W)`, as in
 `TauCeti.SmoothRep.indFunctor`, for the topology of `GU(W)` as a subgroup of the linear
-automorphisms of `W` (`TauCeti.instTopologicalSpaceLinearEquiv`) times `Fˣ`.
+automorphisms of `W` (`TauCeti.instTopologicalSpaceLinearEquiv`) times `Fˣ`. Smooth here means
+invariant on the right under an open subgroup, so this is `I(χ, s)` for non-archimedean `F`, where
+`GU(W)` is totally disconnected. The characters above make sense for any `v`, but over an
+archimedean `F` the open-stabilizer vectors are not the smooth (Casselman–Wallach) induction
+`I(χ, s)`, which is a different object not constructed here.
 
 ## Main definitions
 
@@ -64,7 +68,8 @@ automorphisms of `W` (`TauCeti.instTopologicalSpaceLinearEquiv`) times `Fˣ`.
 * `TauCeti.SignedHermitianSpace.siegelNormalizedCharacter`: its product with the square root
   `δ ^ (1 / 2)` of the modulus character.
 * `TauCeti.SignedHermitianSpace.siegelDegeneratePrincipalSeries`: the degenerate principal series
-  `I(χ, s)`, the smooth functions on `GU(W)` with this left covariance under `P`.
+  `I(χ, s)` for non-archimedean `F`, the functions on `GU(W)` with open stabilizer under right
+  translation and this left covariance under `P`.
 
 ## Main results
 
@@ -163,8 +168,8 @@ theorem coe_siegelInducingCharacter_inv_apply (v : F →*₀ ℝ≥0) (χ : Eˣ 
         ((v (Algebra.norm F (LinearMap.det (H.form.siegelDiagHom F p : Module.End E V))) : ℝ) :
           ℂ) ^ (-s) *
         ((v ((p : ((V × V) ≃ₗ[E] V × V) × Fˣ).2 : F) : ℝ) : ℂ) ^ (s * finrank E V / 2) := by
-  rw [map_inv, Units.val_inv_eq_inv_val, coe_siegelInducingCharacter_apply, Complex.cpow_neg,
-    Complex.cpow_neg, mul_inv, mul_inv, inv_inv, inv_inv]
+  rw [map_inv, Units.val_inv_eq_inv_val, coe_siegelInducingCharacter_apply]
+  simp only [Complex.cpow_neg, mul_inv, inv_inv]
 
 /-- **The inducing character on the unitary group.** On the elements of the Siegel parabolic of
 multiplier `1` the factor `|ν| ^ (-s n / 2)` is trivial, and the inducing character is
@@ -284,9 +289,9 @@ theorem coe_siegelNormalizedCharacter_eq
   simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, MonoidHom.id_apply,
     MonoidHom.coe_cpowCharacter_apply,
     coe_siegelDetAbs_apply, coe_siegelMultiplierAbs_apply]
-  rw [inv_pow, ← Complex.cpow_nat_mul, ← Complex.cpow_neg, ← Complex.cpow_nat_mul,
-    Complex.cpow_add _ _ hy, neg_add, Complex.cpow_add _ _ hx]
-  simp only [mul_one_div, Nat.cast_pow]
+  -- merge the powers of each nonzero base into a single exponent
+  simp only [inv_pow, ← Complex.cpow_nat_mul, Nat.cast_pow, mul_one_div, neg_add,
+    Complex.cpow_add _ _ hx, Complex.cpow_add _ _ hy, Complex.cpow_neg]
   ring
 
 /-- **The normalized inducing character in the row-vector convention.** At `p⁻¹`, the normalized
@@ -328,23 +333,26 @@ of `P`. Its vectors are the functions `f` on `GU(W)`, invariant on the right und
 subgroup, with `f (p g) = δ(p) ^ (1 / 2) χ(det Δ(p))⁻¹ |det Δ(p)|_E ^ s |ν(p)| ^ (-s n / 2) f(g)`
 for `p ∈ P` (`siegelDegeneratePrincipalSeries_apply_mul`), and `GU(W)` acts by right translation.
 This is the smooth induction of `TauCeti.SmoothRep.indFunctor`, where `GU(W)` carries the topology
-of a subgroup of the linear automorphisms of `W` times `Fˣ`. -/
+of a subgroup of the linear automorphisms of `W` times `Fˣ`. It is `I(χ, s)` for a non-archimedean
+local field `F`, where `GU(W)` is totally disconnected; over an archimedean `F` the open-stabilizer
+vectors are not the smooth induction `I(χ, s)`, which is a different object. -/
 noncomputable def siegelDegeneratePrincipalSeries (v : F →*₀ ℝ≥0) (χ : Eˣ →* ℂˣ) (s : ℂ) :
     Subrepresentation (Representation.coind
       ((H.form.siegelParabolic F).subgroupOf (H.form.doubled.similitudeGroup F)).subtype
       (Representation.ofLinearCharacter ((H.siegelNormalizedCharacter F v χ s).comp
-        (Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)).toMonoidHom))) :=
+        (Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F) : _ →* _)))) :=
   Representation.smoothVectors _
 
 variable {F}
 
 /-- A coinduced function lies in `I(χ, s)` exactly when its stabilizer under right translation is
 open. -/
+@[simp]
 theorem mem_siegelDegeneratePrincipalSeries_iff {v : F →*₀ ℝ≥0} {χ : Eˣ →* ℂˣ} {s : ℂ}
     {f : Representation.coindV
       ((H.form.siegelParabolic F).subgroupOf (H.form.doubled.similitudeGroup F)).subtype
       (Representation.ofLinearCharacter ((H.siegelNormalizedCharacter F v χ s).comp
-        (Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)).toMonoidHom))} :
+        (Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F) : _ →* _)))} :
     f ∈ H.siegelDegeneratePrincipalSeries F v χ s ↔
       IsOpen ((Representation.coind _ _).stabilizer f : Set (H.form.doubled.similitudeGroup F)) :=
   Representation.mem_smoothVectors_iff
@@ -366,12 +374,13 @@ theorem siegelDegeneratePrincipalSeries_apply_mul (v : F →*₀ ℝ≥0) (χ : 
     f.val.property ((Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)).symm p) g
 
 /-- The unitary similitude group acts on `I(χ, s)` by right translation. -/
+@[simp]
 theorem siegelDegeneratePrincipalSeries_toRepresentation_apply (v : F →*₀ ℝ≥0) (χ : Eˣ →* ℂˣ)
     (s : ℂ) (g x : H.form.doubled.similitudeGroup F)
     (f : H.siegelDegeneratePrincipalSeries F v χ s) :
     ((H.siegelDegeneratePrincipalSeries F v χ s).toRepresentation g f).val.val x =
-      f.val.val (x * g) :=
-  (rfl)
+      f.val.val (x * g) := by
+  rw [Subrepresentation.coe_toRepresentation_apply, Representation.coe_coind_apply]
 
 end Induction
 
