@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
-import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.FiniteSum
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -110,8 +109,7 @@ private theorem meanENormSnd_sum_cellInter (hA : ∀ i, MeasurableSet (A i))
   have h (t : ℝ) : ‖(C.bochnerCouple p₀ p₁ μ).interSnd
       (∑ i, cellInter C p₀ p₁ (hA i) (hμA i) (u i t))‖ₑ =
         ‖∑ i, indicatorConstLp p₁ (hA i) (hμA i) (C.interSnd (u i t))‖ₑ := by
-    rw [map_sum, show ∀ y : bochnerUpperEndpoint 𝕜 X₁ p₁ μ, ‖y‖ₑ = ‖(y : Lp X₁ p₁ μ)‖ₑ from
-      fun _ ↦ rfl, Submodule.coe_sum]
+    rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, map_sum, Submodule.coe_sum]
     simp only [coe_interSnd_cellInter]
   simp only [meanENormSnd_eq_eLpNorm_eNorm, h]
   exact eLpNorm_mul_eNorm_sum_indicatorConstLp hA hμA hd
@@ -133,6 +131,8 @@ private theorem isMeanRepresentation_sum_cellInter [CompleteSpace X₀] [Complet
       (C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) := by
     have h := IsMeanRepresentation.interMap C _ _
       (fstToSum_indicatorConstLpL_interFst (p₀ := p₀) (p₁ := p₁) (hA i) (hμA i)) (hu i)
+    -- The body of `bochnerIndicator` is not exposed outside its module, so identify it with the
+    -- induced map of sums through the uniqueness of `sumLift`.
     have he : C.sumLift
         ((C.bochnerCouple p₀ p₁ μ).fstToSum.comp (indicatorConstLpL 𝕜 p₀ (hA i) (hμA i)))
         ((C.bochnerCouple p₀ p₁ μ).sndToSum.comp (bochnerUpperIndicatorL 𝕜 p₁ (hA i) (hμA i)))
@@ -141,18 +141,7 @@ private theorem isMeanRepresentation_sum_cellInter [CompleteSpace X₀] [Complet
       (C.sumLift_unique _ _ _ (ContinuousLinearMap.ext fun y ↦ by simp [indicatorConstLpL_apply])
         (ContinuousLinearMap.ext fun y ↦ by simp)).symm
     rwa [he] at h
-  classical
-  have key (s : Finset ι) : (C.bochnerCouple p₀ p₁ μ).IsMeanRepresentation
-      (fun t ↦ ∑ i ∈ s, cellInter C p₀ p₁ (hA i) (hμA i) (u i t))
-      (∑ i ∈ s, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) := by
-    induction s using Finset.induction_on with
-    | empty =>
-      simp only [Finset.sum_empty]
-      exact IsMeanRepresentation.zero
-    | insert j s hj ih =>
-      simp_rw [Finset.sum_insert hj]
-      exact (hcell j).add ih
-  exact key Finset.univ
+  exact IsMeanRepresentation.sum Finset.univ fun i _ ↦ hcell i
 
 /-- The second mean of a cell function is at most the larger of the seminorms of the cell
 functions of the weighted norms of any mean representations of its values. -/
@@ -189,7 +178,7 @@ private theorem eLpNorm_sum_indicator_mul_div_rpow_le (hA : ∀ i, MeasurableSet
   have hpt : (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ ENNReal.ofReal (N * (c i / N) ^ r)) a) =
       fun a ↦ ENNReal.ofReal (N ^ (1 - r)) * ‖G a‖ₑ ^ r := by
     funext a
-    rw [eNorm_eq_self, comp_sum_indicator hd (fun i ↦ ENNReal.ofReal (c i))
+    rw [eNorm_eq_self, Finset.comp_sum_indicator hd (fun i ↦ ENNReal.ofReal (c i))
       (φ := fun z ↦ ENNReal.ofReal (N ^ (1 - r)) * z ^ r) (by simp [hr₀])]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     congr 1
@@ -206,46 +195,6 @@ private theorem eLpNorm_sum_indicator_mul_div_rpow_le (hA : ∀ i, MeasurableSet
       rw [ENNReal.ofReal_rpow_of_nonneg hN.le hr, ← ENNReal.ofReal_mul (by positivity),
         ← Real.rpow_add hN, sub_add_cancel, Real.rpow_one]
 
-/-- The balancing exponents `r₀ = p / p₀` and `r₁ = p / p₁` of an interpolated exponent, both
-equal to `1` when `p = ∞`: they satisfy `(1 - θ) r₀ + θ r₁ = 1` and `pⱼ rⱼ = p`, and `rⱼ` vanishes
-only for `pⱼ = ∞`. -/
-private theorem exists_balancing_exponents (hθ : θ ∈ Ioo 0 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    ∃ r₀ r₁ : ℝ,
-      (1 - θ) * r₀ + θ * r₁ = 1 ∧ 0 ≤ r₀ ∧ 0 ≤ r₁ ∧
-      (r₀ ≠ 0 → p₀ * ENNReal.ofReal r₀ = p) ∧ (r₁ ≠ 0 → p₁ * ENNReal.ofReal r₁ = p) ∧
-      (r₀ = 0 → p₀ = ∞) ∧ (r₁ = 0 → p₁ = ∞) := by
-  have hn (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  by_cases hpt : p = ∞
-  · obtain ⟨h₀, h₁⟩ := (eq_top_iff_of_inv_eq hθ hp).1 hpt
-    exact ⟨1, 1, by ring, zero_le_one, zero_le_one, by simp [h₀, hpt], by simp [h₁, hpt],
-      by simp, by simp⟩
-  have hp₀ : p ≠ 0 := by
-    have := one_le_of_inv_eq (Fact.out : 1 ≤ p₀) (Fact.out : 1 ≤ p₁)
-      ⟨hθ.1.le, hθ.2.le⟩ hp
-    exact (zero_lt_one.trans_le this).ne'
-  have hpr : 0 < p.toReal := ENNReal.toReal_pos hp₀ hpt
-  have hrel := inv_toReal_eq_of_inv_eq (hn p₀) (hn p₁) ⟨hθ.1.le, hθ.2.le⟩ hp
-  have hmul (q : ℝ≥0∞) (hq : q ≠ 0) (h : p.toReal / q.toReal ≠ 0) :
-      q * ENNReal.ofReal (p.toReal / q.toReal) = p := by
-    have hqt : q ≠ ∞ := by rintro rfl; simp at h
-    calc q * ENNReal.ofReal (p.toReal / q.toReal)
-        = ENNReal.ofReal q.toReal * ENNReal.ofReal (p.toReal / q.toReal) := by
-          rw [ENNReal.ofReal_toReal hqt]
-      _ = ENNReal.ofReal (q.toReal * (p.toReal / q.toReal)) :=
-          (ENNReal.ofReal_mul ENNReal.toReal_nonneg).symm
-      _ = p := by
-          rw [mul_div_cancel₀ _ (ENNReal.toReal_pos hq hqt).ne', ENNReal.ofReal_toReal hpt]
-  have hzero (q : ℝ≥0∞) (hq : q ≠ 0) (h : p.toReal / q.toReal = 0) : q = ∞ := by
-    rcases div_eq_zero_iff.1 h with h | h
-    · exact absurd h hpr.ne'
-    · exact (ENNReal.toReal_eq_zero_iff q |>.1 h).resolve_left hq
-  refine ⟨p.toReal / p₀.toReal, p.toReal / p₁.toReal, ?_, by positivity, by positivity,
-    hmul p₀ (hn p₀), hmul p₁ (hn p₁), hzero p₀ (hn p₀), hzero p₁ (hn p₁)⟩
-  calc (1 - θ) * (p.toReal / p₀.toReal) + θ * (p.toReal / p₁.toReal)
-      = p.toReal * ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹) := by ring
-    _ = 1 := by rw [← hrel, mul_inv_cancel₀ hpr.ne']
-
 /-- The cellwise finite-sum estimate with strict bounds `M(x i) < c i` on the fibre second means,
 for any `N` dominating the `Lᵖ` seminorm of the cell function of the `c i`. -/
 private theorem secondMean_sum_bochnerIndicator_le_of_lt [CompleteSpace X₀] [CompleteSpace X₁]
@@ -258,7 +207,9 @@ private theorem secondMean_sum_bochnerIndicator_le_of_lt [CompleteSpace X₀] [C
       ENNReal.ofReal N) :
     (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁
         (∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) ≤ ENNReal.ofReal N := by
-  obtain ⟨r₀, r₁, hr, hr₀, hr₁, hqr₀, hqr₁, hq₀, hq₁⟩ := exists_balancing_exponents hθ hp
+  have hn (r : ℝ≥0∞) [Fact (1 ≤ r)] : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  obtain ⟨r₀, r₁, hr, hr₀, hr₁, hqr₀, hqr₁, hq₀, hq₁⟩ :=
+    exists_mul_ofReal_eq_of_inv_eq (hn p₀) (hn p₁) hθ hp
   choose u hu hu₀ hu₁ using fun i ↦
     exists_isMeanRepresentation_meanENorm_le_mul_div_rpow (hc i) hN hr (hx i)
   have hmono {q : ℝ≥0∞} {a b : ι → ℝ≥0∞} (hab : ∀ i, a i ≤ b i) :
@@ -347,11 +298,6 @@ theorem secondMean_sum_bochnerIndicator_le [CompleteSpace X₀] [CompleteSpace X
     (Fact.out : 1 ≤ p₁) ⟨hθ.1.le, hθ.2.le⟩ hp)).ne'
   -- Replace the values on the null cells by zero; this changes neither side.
   set x' : ι → C.SumSpace := fun i ↦ if μ (A i) = 0 then 0 else x i
-  have hnull : ∀ᵐ a ∂μ, ∀ i, μ (A i) = 0 → a ∉ A i := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    by_cases h : μ (A i) = 0
-    · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with a ha _ using ha
-    · exact .of_forall fun a h' ↦ absurd h' h
   have hsum : ∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i) =
       ∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x' i) :=
     Finset.sum_congr rfl fun i _ ↦ by
@@ -362,7 +308,7 @@ theorem secondMean_sum_bochnerIndicator_le [CompleteSpace X₀] [CompleteSpace X
       p μ = eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.secondMean θ p₀ p₁ (x' i)) a)
         p μ := by
     refine eLpNorm_congr_ae ?_
-    filter_upwards [hnull] with a ha
+    filter_upwards [ae_forall_notMem_of_measure_eq_zero A] with a ha
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     by_cases h : μ (A i) = 0
     · simp [Set.indicator_of_notMem (ha i h)]

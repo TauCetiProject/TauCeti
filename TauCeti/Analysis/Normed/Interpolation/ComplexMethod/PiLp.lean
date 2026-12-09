@@ -207,14 +207,10 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_norm_toLp [Nonempty ι
       hN (by rw [hcN]) (by rw [hcN])
   -- `q < ∞`: take `r_j = q / q_j`
   have hne (p : ℝ≥0∞) [Fact (1 ≤ p)] : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hq₀ : q.toReal ≠ 0 := ((ENNReal.toReal_pos_iff_ne_top q).2 hqt).ne'
-  have hθq := inv_toReal_eq_of_inv_eq (hne q₀) (hne q₁) hθ hq
-  refine exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt hθ ?_ u hc hN
+  exact exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt hθ
+    (one_sub_mul_toReal_div_add_mul_toReal_div_eq_one (hne q₀) (hne q₁) hθ hq hqt) u hc hN
     (PiLp.norm_toLp_mul_div_rpow (hne q) hqt (hne q₀) (fun k ↦ (hc₀ k).le)).le
     (PiLp.norm_toLp_mul_div_rpow (hne q) hqt (hne q₁) (fun k ↦ (hc₀ k).le)).le
-  calc (1 - θ) * (q.toReal / q₀.toReal) + θ * (q.toReal / q₁.toReal)
-      = q.toReal * ((1 - θ) * q₀.toReal⁻¹ + θ * q₁.toReal⁻¹) := by ring
-    _ = 1 := by rw [← hθq, mul_inv_cancel₀ hq₀]
 
 /-- Every family `u ∈ ℓ^q([X₀, X₁]_θ)` is an element of `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` of norm at
 most `‖u‖`. -/

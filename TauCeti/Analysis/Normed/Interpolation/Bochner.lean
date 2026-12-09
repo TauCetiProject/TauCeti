@@ -246,13 +246,9 @@ theorem sumSpaceEmbed_bochnerIndicator (q : ℝ≥0∞) [Fact (1 ≤ q)] {A : Se
 theorem bochnerIndicator_eq_zero_of_measure_eq_zero {A : Set α} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (h : μ A = 0) : C.bochnerIndicator p₀ p₁ hA hμA = 0 := by
   have : Fact (1 ≤ (1 : ℝ≥0∞)) := ⟨le_rfl⟩
-  have h0 (u : C.SumSpace) : indicatorConstLp 1 hA hμA u = 0 := by
-    refine Lp.ext (indicatorConstLp_coeFn.trans ?_)
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h, Lp.coeFn_zero C.SumSpace 1 μ]
-      with a ha h0
-    rw [Set.indicator_of_notMem ha, h0, Pi.zero_apply]
   refine ContinuousLinearMap.ext fun u ↦ sumSpace_ext _ ?_
-  rw [C.sumSpaceEmbed_bochnerIndicator 1, h0, zero_apply, map_zero, map_zero]
+  rw [C.sumSpaceEmbed_bochnerIndicator 1, indicatorConstLp_eq_zero_iff.2 (.inl h), zero_apply,
+    map_zero, map_zero]
 
 end CompatibleCouple
 
