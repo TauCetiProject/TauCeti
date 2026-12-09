@@ -53,8 +53,7 @@ noncomputable def cofreeBaseChangeHom :
     simp only [LinearMap.comp_apply, baseChange_coact, baseChangeCoact_tmul,
       cofree_coact, LinearEquiv.coe_toLinearMap, distribBaseChange_tmul,
       LinearMap.lTensor_tmul]
-    rw [TensorProduct.comul_tmul, CommSemiring.comul_apply,
-      tensorTensorTensorComm_tmul_eq_distribBaseChange, one_mul]
+    rw [TauCeti.Coalgebra.baseChange_comul_tmul]
     induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
     | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
     | tmul c d => simp
