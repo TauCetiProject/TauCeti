@@ -44,7 +44,9 @@ extension by zero is discontinuous at the other origin.
   form on an open subset `U` to the whole manifold restricts back to it, and is supported in `U`
   when the form is compactly supported. So every compactly supported smooth form on `U` is the
   restriction of a compactly supported smooth form on the whole manifold
-  (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq`).
+  (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq`). The same holds for the
+  pullback to `U` of a compactly supported form supported in the image of a smooth open embedding
+  of `U` (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback`).
 * `TauCeti.compactlySupportedForms.mextDerivₗ_extendByZero`: it commutes with the exterior
   derivative.
 * `TauCeti.compactlySupportedDeRhamComplex.extendByZero`: the induced cochain map of compactly
@@ -224,6 +226,24 @@ theorem exists_mpullback_subtypeVal_eq (U : Opens M) {k : ℕ} {γ : SmoothForm 
       ((mem_compactlySupportedForms I).1 hγ)
   · rw [SmoothForm.coe_mpullback, coe_mpullback, SmoothForm.coe_mpullback, coe_extendByZero]
     exact RoughForm.mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero U γ.val
+
+/-- Let `φ : U → N` be a smooth open embedding from an open subset `U` of `M`. The pullback to `U`
+of a compactly supported smooth form `α` on `N` supported in the image of `φ` is the restriction to
+`U` of a compactly supported smooth form on `M` supported in `U`. -/
+theorem exists_mpullback_subtypeVal_eq_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I' 1 N] {U : Opens M} {φ : U → N}
+    (hφ : ContMDiff I I' ∞ φ) (hφ' : Topology.IsOpenEmbedding φ) {k : ℕ}
+    {α : SmoothForm I' N ℝ k} (hα : α ∈ compactlySupportedForms I' N k)
+    (hαφ : _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ Set.range φ) :
+    ∃ β ∈ compactlySupportedForms I M k,
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U ∧
+        SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β = SmoothForm.mpullback φ hφ α := by
+  refine exists_mpullback_subtypeVal_eq U ?_
+  rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
+  exact (hφ'.isInducing.isCompact_preimage_iff hαφ |>.2 ((mem_compactlySupportedForms I').1 hα))
+    |>.of_isClosed_subset (isClosed_tsupport _)
+      (RoughForm.tsupport_mpullback_subset_preimage hφ'.continuous _)
 
 end Forms
 
