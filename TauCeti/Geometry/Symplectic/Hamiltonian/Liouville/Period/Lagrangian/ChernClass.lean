@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Connecting
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.ShortExact
 import TauCeti.Topology.Sets.OpenCover
 
@@ -47,12 +47,27 @@ class.
   component compares the two copies of `Λ`, so naturality of connecting maps gives:
   **the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` sends the Lagrangian class to minus the Chern
   class** (`cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass`).
+* **The two sheaves `Λ` agree.** A local one-form with values in the period lattice is closed
+  (`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`), so the first
+  component of `TauCeti.formModSequenceMap` is an isomorphism
+  (`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`), and so is the map
+  it induces on Čech cohomology. Thus the image of the Lagrangian class under the connecting map
+  vanishes exactly when the Chern class does
+  (`cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero`), and since the former is the
+  obstruction to a smooth section of `π`, so are the Chern class and the torus-bundle class: `π`
+  has a smooth section exactly when its Chern class vanishes
+  (`IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`), exactly when its
+  torus-bundle class vanishes
+  (`IsLagrangianTorusFibration.exists_section_iff_torusBundleClass_eq_zero`).
+
+The comparison of `H²(B; Λ)` with singular cohomology with local coefficients in the period
+lattice is not treated here.
 
 The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
 universe of the space, so for the Chern class `B` and its model space live in `Type`.
 
-All declarations are in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
+Apart from the isomorphism of the sheaves `Λ` of a closed lattice family, all declarations are in
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
 ## Main definitions
 
@@ -69,6 +84,10 @@ All declarations are in the namespace
   `Z¹/Λ → Ω¹/Λ` sends the Lagrangian class to the torus-bundle class.
 * `cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass`: the image of the
   Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is minus the Chern class.
+* `TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`: for a closed
+  lattice family, the sheaves `Λ` of `0 → Λ → Z¹ → Z¹/Λ → 0` and `0 → Λ → Ω¹ → Ω¹/Λ → 0` agree.
+* `IsLagrangianTorusFibration.exists_section_iff_chernClass_eq_zero`: the Chern class is the
+  obstruction to a smooth section.
 
 ## References
 
@@ -89,6 +108,33 @@ open CategoryTheory Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
 universe u v w
+
+namespace TauCeti
+
+/-! ### The sheaf `Λ` of a closed lattice family -/
+
+section LatticeSheaf
+
+variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B]
+  [ChartedSpace H B] [IsManifold J ∞ B] {ι : Type*} [Finite ι]
+  {Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
+
+/-- **The sheaf `Λ` of a closed lattice family does not see closedness.** For a closed lattice
+family `Λ`, such as the period lattice of a regular Lagrangian torus fibration, the morphism from
+the sheaf `Λ` of `0 → Λ → Z¹ → Z¹/Λ → 0` to the sheaf `Λ` of `0 → Λ → Ω¹ → Ω¹/Λ → 0` induced by
+the inclusion `Z¹ → Ω¹` is an isomorphism: a local one-form with values in `Λ` is closed
+(`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`). -/
+theorem CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁
+    (hΛ : CotangentBundle.IsClosedLatticeFamily ι Λ) :
+    IsIso (formModSequenceMap J Λ (P := closedAtForms J 1) (P' := fun _ ↦ ⊤)
+      fun _ ↦ le_top).τ₁ :=
+  TauCeti.isIso_formModSequenceMap_τ₁ J Λ _ fun _ _ _ hγ ↦
+    (hΛ.eventually_mextDerivₗ_eq_zero hγ).mono fun _ hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy
+
+end LatticeSheaf
+
+end TauCeti
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
@@ -376,6 +422,46 @@ theorem cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass :
   simp only [formModSequenceMap_τ₃, formModSheafInclusion_hom] at hnat
   -- The two sides are composites applied to the Lagrangian class, and `1 + 1` is `2`.
   exact hnat
+
+/-- **The connecting map kills the Lagrangian class exactly when the Chern class vanishes.** The
+map between the cohomologies of the two sheaves `Λ` is an isomorphism, the period lattice being a
+closed lattice family
+(`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`), and it sends the
+image of the Lagrangian class under the connecting map to minus the Chern class. -/
+theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
+    (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
+        (h.lagrangianClass hσc) = 0 ↔
+      h.chernClass hσc = 0 := by
+  -- The map between the cohomologies of the two sheaves `Λ` is an isomorphism.
+  have := (h.isClosedLatticeFamily_periodLatticeFamily hσc).isIso_formModSequenceMap_τ₁
+  have : IsIso (formModSequenceMap J (h.periodLatticeFamily hσc) (P := closedAtForms J 1)
+      (P' := fun _ ↦ ⊤) fun _ ↦ le_top).τ₁.hom :=
+    (sheafToPresheaf _ _).map_isIso _
+  have hinj := (ConcreteCategory.bijective_of_isIso
+    ((Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
+      (formModSequenceMap J (h.periodLatticeFamily hσc) (P := closedAtForms J 1)
+        (P' := fun _ ↦ ⊤) fun _ ↦ le_top).τ₁.hom)).1
+  rw [← neg_eq_zero (a := h.chernClass hσc),
+    ← h.cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass hσc]
+  exact ⟨fun h0 ↦ h0 ▸ map_zero _, fun h0 ↦ hinj (h0.trans (map_zero _).symm)⟩
+
+/-- **The Chern class is the obstruction to a section.** A regular Lagrangian torus fibration over
+a compact base has a smooth section exactly when its Chern class vanishes. -/
+theorem exists_section_iff_chernClass_eq_zero :
+    (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.chernClass hσc = 0 :=
+  (h.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero hσc).trans
+    (h.cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero hσc)
+
+/-- **The torus-bundle class is the obstruction to a section.** A regular Lagrangian torus
+fibration over a compact base has a smooth section exactly when its torus-bundle class in
+`H¹(B; Ω¹/Λ)` vanishes: a section makes it vanish, and conversely the Chern class `-δ[t]` then
+vanishes. -/
+theorem exists_section_iff_torusBundleClass_eq_zero :
+    (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.torusBundleClass hσc = 0 := by
+  refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ h.torusBundleClass_eq_zero_of_section hσc hs₀ hs₀m, fun h0 ↦ ?_⟩
+  refine (h.exists_section_iff_chernClass_eq_zero hσc).2 ?_
+  rw [chernClass_def, h0]
+  exact neg_eq_zero.2 (map_zero _)
 
 end Chern
 

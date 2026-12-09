@@ -240,6 +240,21 @@ theorem plumbingMap_ne_endCenter (q : Puncture) (L : ℝ) {w : ℂ} (hw : w ≠ 
     q.plumbingMap L w ≠ q.endCenter := fun h ↦
   hw (q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm))
 
+/-- The plane minus the three input punctures `c_q`, `ψ(1)` and `c_r` of a plumbed sphere, listed
+as the centers of its input ends, is the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, for the
+other input `r` of the receiving pair of pants. -/
+theorem setOf_forall_ne_endCenter_plumbingMap_endCenter {q r : Puncture} (hq : q ≠ inf)
+    (hrq : r ≠ q) (hr : r ≠ inf) (L : ℝ) :
+    {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        (![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i} =
+      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+        Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
+  ext z
+  simp only [mem_ofPred_eq, Fin.forall_fin_succ, Matrix.cons_val_zero, Matrix.cons_val_succ]
+  rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    simp only [endCenter_zero, endCenter_one, IsEmpty.forall_iff, and_true] <;> tauto
+
 /-- The plumbing map is smooth. -/
 theorem contDiff_plumbingMap (q : Puncture) (L : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℂ n (q.plumbingMap L) :=
