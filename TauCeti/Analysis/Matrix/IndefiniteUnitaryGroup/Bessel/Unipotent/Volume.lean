@@ -22,8 +22,9 @@ measure `μ_U = TauCeti.besselUVolume ϱ κ N` is the pull-back of Lebesgue meas
 entries, and the free entries carry it to Lebesgue measure.
 
 Right translation by `g ∈ U` acts on the free entries by the affine map `c ↦ L_g c + c(g)`
-(`TauCeti.besselUFreeEntries_mul`), which preserves Lebesgue measure, so `μ_U` is right invariant.
-As every Haar measure `ν` on `U` is right invariant
+(`TauCeti.besselUFreeEntries_mul`), which preserves Lebesgue measure, so `μ_U` is right
+invariant; this holds for every `N ≠ 0`, as it only uses that the free entries are injective. As
+every Haar measure `ν` on `U` is right invariant
 (`TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`), `μ_U = d • ν` for some `d ∈ [0, ∞]`
 (`MeasureTheory.Measure.exists_eq_smul_of_isMulRightInvariant`), with `d ≠ 0` as `μ_U` is not zero
 and `d ≠ ∞` as `μ_U` is finite on the compact neighbourhoods of `1`, whose images under the free
@@ -40,7 +41,7 @@ entries are compact. So `μ_U` is a Haar measure on `U`, and the results of
 
 * `TauCeti.measurePreserving_besselUFreeEntriesMeasurableEquiv`: the free entries carry `μ_U` to
   Lebesgue measure.
-* `TauCeti.isMulRightInvariant_besselUVolume`: `μ_U` is right invariant.
+* `TauCeti.isMulRightInvariant_besselUVolume`: `μ_U` is right invariant, for every `N ≠ 0`.
 * `TauCeti.exists_besselUVolume_eq_smul`: `μ_U = d • ν` with `0 < d < ∞`, for every Haar measure
   `ν` on `U`.
 * `TauCeti.isHaarMeasure_besselUVolume`: `μ_U` is a Haar measure on `U`.
@@ -145,36 +146,44 @@ theorem measurePreserving_besselUFreeEntriesMeasurableEquiv (hNs : star N = N) :
     (besselUFreeEntriesMeasurableEquiv hNs).measurableEmbedding.map_comap,
     (besselUFreeEntriesMeasurableEquiv hNs).surjective.range_eq, Measure.restrict_univ]
 
-/-- **`μ_U` is right invariant**, for the split form of `diag(1_κ, -N)` with `N` real and nonzero:
-right translation by `g` acts on the free entries by `c ↦ L_g c + c(g)`, which preserves Lebesgue
+/-- **`μ_U` is right invariant**, for the split form of `diag(1_κ, -N)` with `N ≠ 0`: right
+translation by `g` acts on the free entries by `c ↦ L_g c + c(g)`, which preserves Lebesgue
 measure. -/
-theorem isMulRightInvariant_besselUVolume (hNs : star N = N) :
-    (besselUVolume ϱ κ N).IsMulRightInvariant := ⟨fun g ↦ by
-  have hG := (mem_besselU ϱ _).1 g.property
-  have he := measurePreserving_besselUFreeEntriesMeasurableEquiv (ϱ := ϱ) (κ := κ) hNs
-  have hA := (measurePreserving_add_right volume (besselUFreeEntries
-    ((g : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ))).comp
+instance isMulRightInvariant_besselUVolume : (besselUVolume ϱ κ N).IsMulRightInvariant :=
+  ⟨fun g ↦ by
+    set c : besselU ϱ (middleGram (κ := κ) N) → BesselUFreeCoords ϱ κ := fun u ↦
+      besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+    have hG := (mem_besselU ϱ _).1 g.property
+    have hc : MeasurableEmbedding c := continuous_besselUFreeEntries_besselU.measurableEmbedding
+      (injective_besselUFreeEntries (NeZero.ne N))
+    -- right translation by `g` is the affine map `A` in the free entries
+    set A := fun q ↦ besselUFreeCoordsMulRight ((g : GL (BesselIndex ϱ κ) ℂ) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) q + c g
+    have hA : MeasurePreserving A := (measurePreserving_add_right volume (c g)).comp
       (measurePreserving_besselUFreeCoordsMulRight hG)
-  refine (he.comp_left_iff.mp ?_).map_eq
-  have hcomp : besselUFreeEntriesMeasurableEquiv hNs ∘ (· * g) =
-      ((· + besselUFreeEntries ((g : GL (BesselIndex ϱ κ) ℂ) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) ∘
-        besselUFreeCoordsMulRight ((g : GL (BesselIndex ϱ κ) ℂ) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) ∘
-        besselUFreeEntriesMeasurableEquiv hNs :=
-    funext fun u ↦ by
-      simp only [Function.comp_apply, besselUFreeEntriesMeasurableEquiv_apply, Subgroup.coe_mul,
-        Units.val_mul]
+    have hcA (u : besselU ϱ (middleGram (κ := κ) N)) : c (u * g) = A (c u) := by
+      simp only [c, A, Subgroup.coe_mul, Units.val_mul]
       exact besselUFreeEntries_mul ((mem_besselU ϱ _).1 u.property) hG
-  rw [hcomp]
-  exact hA.comp he⟩
+    ext s hs
+    have himage : c '' ((· * g) ⁻¹' s) = A ⁻¹' (c '' s) := by
+      ext q
+      refine ⟨?_, fun ⟨v, hv, hvq⟩ ↦ ⟨v * g⁻¹, by simpa using hv, ?_⟩⟩
+      · rintro ⟨u, hu, rfl⟩
+        exact ⟨u * g, hu, hcA u⟩
+      · refine (add_left_injective (c g)).comp (injective_besselUFreeCoordsMulRight hG) ?_
+        -- both sides are `A` applied to the free entries of `v g⁻¹` and to `q`
+        have h := hcA (v * g⁻¹)
+        rw [inv_mul_cancel_right, hvq] at h
+        exact h.symm
+    rw [map_apply (measurable_mul_const g) hs, besselUVolume_def, hc.comap_apply,
+      hc.comap_apply, himage, hA.measure_preimage (hc.measurableSet_image' hs).nullMeasurableSet]⟩
 
 /-- **`μ_U` is a positive finite multiple of every Haar measure `ν` on `U`**, for the split form of
 `diag(1_κ, -N)` with `N` real and nonzero. -/
 theorem exists_besselUVolume_eq_smul (hNs : star N = N)
     (ν : Measure (besselU ϱ (middleGram (κ := κ) N))) [ν.IsHaarMeasure] :
     ∃ d : ENNReal, d ≠ 0 ∧ d ≠ ⊤ ∧ besselUVolume ϱ κ N = d • ν := by
-  have := isMulRightInvariant_besselUVolume (ϱ := ϱ) (κ := κ) (N := N) hNs
   obtain ⟨d, hd⟩ := exists_eq_smul_of_isMulRightInvariant ν (ν := besselUVolume ϱ κ N)
   have he := measurePreserving_besselUFreeEntriesMeasurableEquiv (ϱ := ϱ) (κ := κ) hNs
   refine ⟨d, fun h0 ↦ ?_, fun htop ↦ ?_, hd⟩
