@@ -42,8 +42,8 @@ trivial on `E^×`, the product `∏_w Φ_w(u) / |Φ_w(u)|` is `1` for every unit
 
 The formula `x ↦ ∏_w Φ_w(x_w) / |x_w|` of the second condition is a continuous circle-valued
 character of the ideles, the phase `TauCeti.CMType.idelePhase Φ`, and conjugation inverts it
-(`TauCeti.CMType.idelePhase_complexConj_smul`). A splitting character is a character of the idele
-class group that agrees with the phase on the ideles whose finite part is a unit of `Ô`.
+(`TauCeti.CMType.idelePhase_complexConj_smul`). The second condition says that `υ` agrees with the
+phase on the ideles whose finite part is a unit of `Ô`, and `IsSplitting` states it in this form.
 
 ## Main definitions
 
@@ -180,11 +180,11 @@ structure IsSplitting (υ : HeckeCharacter E) (Φ : CMType E) : Prop where
   norm_apply (c : IdeleClassGroup (𝓞 E) E) : ‖(υ c : ℂ)‖ = 1
   /-- Complex conjugation inverts `υ`: `υ(conj c) = υ(c)⁻¹`. -/
   apply_conj (c : IdeleClassGroup (𝓞 E) E) : υ (complexConj E • c) = (υ c)⁻¹
-  /-- At an idele `x` whose finite part is a unit of `Ô`, `υ(x) = ∏_w Φ_w(x_w) / |x_w|`. -/
+  /-- At an idele `x` whose finite part is a unit of `Ô`, `υ(x)` is the phase
+  `∏_w Φ_w(x_w) / |x_w|` of `x`. -/
   apply_of_mem_integralUnits (x : IdeleGroup (𝓞 E) E)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x ∈ FiniteAdeleRing.integralUnits (𝓞 E) E) :
-    (υ x : ℂ) = ∏ w : InfinitePlace E,
-      Φ.completionEmbedding w (w.ideleInfiniteCoord x) / ‖(w.ideleInfiniteCoord x : w.Completion)‖
+    (υ x : ℂ) = Φ.idelePhase x
 
 namespace IsSplitting
 
@@ -228,7 +228,8 @@ theorem infiniteComponent_apply (hυ : υ.IsSplitting Φ) (w : InfinitePlace E)
     (υ.infiniteComponent w z : ℂ) = Φ.completionEmbedding w z / ‖(z : w.Completion)‖ := by
   rw [HeckeCharacter.infiniteComponent_apply, IdeleClassGroup.ofCompletion_apply,
     hυ.apply_of_mem_integralUnits _
-      (by rw [IdeleGroup.toFiniteIdele_ofCompletion]; exact one_mem _)]
+      (by rw [IdeleGroup.toFiniteIdele_ofCompletion]; exact one_mem _),
+    CMType.coe_idelePhase_apply]
   -- the idele concentrated at `w` has components `1` away from `w`
   rw [Finset.prod_eq_single w (fun w' _ hw' ↦ by simp [hw']) (by simp)]
   simp
@@ -275,8 +276,8 @@ theorem prod_embedding_div_norm_eq_one (hυ : υ.IsSplitting Φ) (u : (𝓞 E)ˣ
   have hprincipal : (x : IdeleClassGroup (𝓞 E) E) = 1 :=
     (QuotientGroup.eq_one_iff _).2 ⟨_, rfl⟩
   have h := hυ.apply_of_mem_integralUnits x hx
-  rw [hprincipal] at h
-  simpa [x, ← CMType.norm_completionEmbedding Φ] using h.symm
+  rw [hprincipal, Φ.coe_idelePhase_unitEmbedding] at h
+  simpa using h.symm
 
 end IsSplitting
 

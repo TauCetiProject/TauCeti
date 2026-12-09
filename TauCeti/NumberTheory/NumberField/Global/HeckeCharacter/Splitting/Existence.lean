@@ -268,7 +268,7 @@ theorem exists_isSplitting (Φ : CMType E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitive
       rw [← map_mul]
       exact hψR (le_sup_right (a := IdeleGroup.principalSubgroup (𝓞 E) E) ⟨x, rfl⟩)
     rw [ideleClass_smul_mk, hυ, hυ, eq_inv_of_mul_eq_one_right h, map_inv]
-  · rw [hυ, hψ x hx, Circle.toUnits_apply, Units.val_mk0, CMType.coe_idelePhase_apply]
+  · rw [hυ, hψ x hx, Circle.toUnits_apply, Units.val_mk0]
 
 /-- **Existence of splitting characters under the `5040` condition.** A CM field `E` with a CM type
 `Φ`, containing a primitive `5040`-th root of unity, in which every root of unity is `δ / conj δ`

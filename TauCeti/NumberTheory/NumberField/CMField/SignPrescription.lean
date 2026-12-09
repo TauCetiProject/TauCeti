@@ -13,11 +13,12 @@ import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Data.SignType.Parity
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteExtension
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdealExtension
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -335,14 +336,6 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective
 
 /-! ### The sign of an element `a` with `a · z · conj z = 1` -/
 
-/-- The extension map of finite adeles is injective: it is the finite part of the extension map
-of adeles. -/
-theorem _root_.TauCeti.GlobalNumberFields.finiteAdeleExtension_injective (K L : Type*) [Field K]
-    [NumberField K] [Field L] [NumberField L] [Algebra K L] :
-    Function.Injective (finiteAdeleExtension (𝓞 K) K (𝓞 L) L) := fun f g h ↦
-  congrArg Prod.snd (adeleExtension_injective K L (Prod.ext (by simp) (by simpa) :
-    adeleExtension (𝓞 K) K (𝓞 L) L (0, f) = adeleExtension (𝓞 K) K (𝓞 L) L (0, g)))
-
 section Positivity
 
 variable {L : Type*} [Field L] [NumberField L] [IsCMField L]
@@ -360,7 +353,7 @@ private theorem prod_embedding_of_isReal_pos {a b : Kˣ}
       (Units.map (algebraMap K v.Completion).toMonoidHom b) = 1) :
     0 < ∏ v : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal v) (a : K) := by
   set s : InfinitePlace K → ℝ := fun v ↦ embedding_of_isReal (IsTotallyReal.isReal v) (a : K)
-  have hsign : ∏ v : InfinitePlace K, (if s v < 0 then -1 else 1 : ℤˣ) = 1 := by
+  have hsign' : ∏ v : InfinitePlace K, (if s v < 0 then -1 else 1 : ℤˣ) = 1 := by
     refine (Finset.prod_congr rfl fun v _ ↦ ?_).trans hsym
     have hv : v.IsReal := IsTotallyReal.isReal v
     rw [hilbertSymbol_completion_eq_unitAtRealPlace ⟨v, hv⟩]
@@ -370,22 +363,20 @@ private theorem prod_embedding_of_isReal_pos {a b : Kˣ}
         (unitAtRealPlace ⟨v, hv⟩ b)) with h' | h'
       · exact h'.symm
       · exact absurd ((hilbertSymbol_unitAtRealPlace_eq_neg_one_iff ⟨v, hv⟩ a b).mp h').1 h
-  have h1 : ∏ v : InfinitePlace K, s v =
-      (∏ v : InfinitePlace K, ((if s v < 0 then -1 else 1 : ℤˣ) : ℝ)) * ∏ v, |s v| := by
-    rw [← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun v _ ↦ ?_
-    split_ifs with h
-    · simp [abs_of_neg h]
-    · simp [abs_of_nonneg (not_lt.mp h)]
-  have h2 : ∏ v : InfinitePlace K, ((if s v < 0 then -1 else 1 : ℤˣ) : ℝ) = 1 := by
-    simpa using congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) hsign
-  rw [h1, h2, one_mul]
+  -- `a` is negative at an even number of real places
+  have hsign : (-1 : ℝ) ^ (Finset.univ.filter fun v ↦ s v < 0).card = 1 := by
+    rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one] at hsign'
+    simpa using congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) hsign'
+  have h := Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod Finset.univ s
+  rw [hsign, one_mul] at h
+  rw [← h]
   exact Finset.prod_pos fun v _ ↦ abs_pos.mpr ((map_ne_zero _).mpr a.ne_zero)
 
 open scoped ComplexOrder in
 /-- **The sign constraint, converse to sign prescription.** Let `a ∈ Lˣ` and let `z` be a finite
 idele of the CM field `L` with `a · z · conj z = 1`. Then the product `∏_w Φ_w(a)` over a CM type
-`Φ` of `L` is a positive real number: `a` is negative at an even number of the infinite places. -/
+`Φ` of `L` is a positive real number: `a` is fixed by conjugation, so it lies in `L⁺`, and it is
+negative at an even number of real places of `L⁺`. -/
 theorem prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one (Φ : CMType L) {a : Lˣ}
     {z : (FiniteAdeleRing (𝓞 L) L)ˣ}
     (hz : algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1) :
