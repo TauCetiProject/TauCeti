@@ -55,7 +55,7 @@ theorem subschemeTranslation_eq :
       (by simp [pullback.condition]) ≫ E.addition := by
   rw [subschemeTranslation_def, translationAlong_def, hom_mul_left]
   -- the projections of a product over `S` are the projections of the fibre product
-  rfl
+  simp only [Over.fst_left, Over.snd_left, Over.comp_left, Over.homMk_left, Over.mk_hom]
 
 /-- The translation morphism and the first projection have the same map to the base. -/
 @[reassoc (attr := simp)]

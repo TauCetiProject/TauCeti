@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Basic
 # Base change of the translation relation
 
 The translation action of a closed subscheme of an elliptic curve pulls back to translation
-by its inverse image. In particular an effective quotient by a cyclic subgroup remains an
-effective quotient after arbitrary base change.
+by its inverse image. In particular an effective quotient by translation along a closed subgroup
+remains an effective quotient after arbitrary base change.
 -/
 
 public section
@@ -127,7 +127,7 @@ instance locallyOfFinitePresentation_quotientProjectionBaseChange
 include h₀ in
 /-- If projection and translation are the kernel pair of `π`, then the analogous relation
 for the base-changed closed subscheme is the kernel pair of the base change of `π`. -/
-theorem isKernelPair_subschemeTranslation_baseChange
+theorem isKernelPair_quotientProjectionBaseChange
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
       (E.subschemeTranslation I)) :
     IsKernelPair π' (pullback.fst _ ((I.comap g).subschemeι ≫ E'.structureMap))
@@ -151,13 +151,13 @@ noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
       (E.subschemeTranslation I)) :
     IsColimit (Cofork.ofπ (Scheme.fppfTopology.yoneda.map π')
-      (by rw [← Functor.map_comp, (isKernelPair_subschemeTranslation_baseChange hg h₀ I hQ w hπ).w,
+      (by rw [← Functor.map_comp, (isKernelPair_quotientProjectionBaseChange hg h₀ I hQ w hπ).w,
           Functor.map_comp]) :
       Cofork (Scheme.fppfTopology.yoneda.map
           (pullback.fst E'.structureMap ((I.comap g).subschemeι ≫ E'.structureMap)))
         (Scheme.fppfTopology.yoneda.map (E'.subschemeTranslation (I.comap g)))) :=
   IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology
-    (isKernelPair_subschemeTranslation_baseChange hg h₀ I hQ w hπ)
+    (isKernelPair_quotientProjectionBaseChange hg h₀ I hQ w hπ)
     (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
 
 include h₀ in
@@ -173,7 +173,7 @@ theorem existsUnique_quotientIso_baseChange
     ∃! e : V ≅ Q', ψ ≫ e.hom = π' := by
   let h₁ := (EffectiveEpi.getStruct ψ).isColimitCoforkOfIsPullback hψ
   let h₂ := (EffectiveEpi.getStruct π').isColimitCoforkOfIsPullback
-    (isKernelPair_subschemeTranslation_baseChange hg h₀ I hQ w hπ)
+    (isKernelPair_quotientProjectionBaseChange hg h₀ I hQ w hπ)
   have he : ψ ≫ (h₁.coconePointUniqueUpToIso h₂).hom = π' :=
     h₁.comp_coconePointUniqueUpToIso_hom h₂ WalkingParallelPair.one
   exact ⟨_, he, fun e he' ↦ Iso.ext ((cancel_epi ψ).mp (he'.trans he.symm))⟩

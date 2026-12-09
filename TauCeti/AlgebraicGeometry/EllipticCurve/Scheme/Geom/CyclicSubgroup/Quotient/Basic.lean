@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 
 /-!
-# The scheme quotient of an elliptic curve by a cyclic subgroup
+# The scheme quotient of an elliptic curve by a finite subgroup
 
 Let `C` be a finite locally free closed subgroup scheme of an elliptic curve `E` killed by `N > 0`.
 Then the multiplication map `[N]` is finite and invariant under translation by `C`. Relative to
@@ -249,7 +249,7 @@ theorem isFinite_factorMulBy (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
   exact IsFinite.iff_isProper_and_isAffineHom.mpr
     ⟨IsProper.of_comp_surjective Q.π Q.factorMulBy, inferInstance⟩
 
-/-- The quotient of a family by a cyclic subgroup of invertible order is a smooth relative
+/-- The quotient of a family by a subgroup killed by an invertible `N` is a smooth relative
 curve: relative dimension descends along the étale cover `Q.π`. -/
 theorem smoothOfRelativeDimension_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
     SmoothOfRelativeDimension 1 Q.structureMap := by
@@ -259,7 +259,7 @@ theorem smoothOfRelativeDimension_structureMap (hn : ∀ s : S, (N : S.residueFi
     infer_instance
   exact .of_comp_surjective (m := 0) Q.π Q.structureMap
 
-/-- The quotient of a family by a cyclic subgroup of invertible order is proper: properness
+/-- The quotient of a family by a subgroup killed by an invertible `N` is proper: properness
 descends along the finite cover `Q.π`. -/
 theorem isProper_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
     IsProper Q.structureMap := by
@@ -270,8 +270,8 @@ theorem isProper_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
     infer_instance
   exact .of_comp_universallyClosed_surjective Q.π Q.structureMap
 
-/-- The quotient of a family by a cyclic subgroup of invertible order has geometrically integral
-fibres: it is smooth, and geometric connectedness descends along the cover `Q.π`. -/
+/-- The quotient of a family by a subgroup killed by an invertible `N` has geometrically
+integral fibres: it is smooth, and geometric connectedness descends along the cover `Q.π`. -/
 theorem geometricallyIntegral_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
     GeometricallyIntegral Q.structureMap := by
   have := Q.smoothOfRelativeDimension_structureMap hn

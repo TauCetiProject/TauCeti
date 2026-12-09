@@ -174,6 +174,11 @@ theorem exists_commGrpObj_of_isKernelPair_translation [EffectiveEpi (p ⊗ₘ p)
   have hmul {T : C} (a b : T ⟶ G) :
       lift (a ≫ p) (b ≫ p) ≫ m = (a * b) ≫ p := by
     rw [← lift_map_assoc, hm, Hom.mul_def, Category.assoc]
+  -- `hmul` with one factor the identity of `G`, as the unit and inverse laws use it
+  have hmul_left (a : G ⟶ G) : lift (a ≫ p) p ≫ m = (a * 𝟙 G) ≫ p := by
+    simpa only [Category.id_comp] using hmul a (𝟙 G)
+  have hmul_right (b : G ⟶ G) : lift p (b ≫ p) ≫ m = (𝟙 G * b) ≫ p := by
+    simpa only [Category.id_comp] using hmul (𝟙 G) b
   have hleft : p ≫ (λ_ Q).inv = lift (toUnit G) p := by
     apply CartesianMonoidalCategory.hom_ext <;> simp
   have hright : p ≫ (ρ_ Q).inv = lift p (toUnit G) := by
@@ -185,33 +190,29 @@ theorem exists_commGrpObj_of_isKernelPair_translation [EffectiveEpi (p ⊗ₘ p)
     { one := η[G] ≫ p
       mul := m
       inv := j
+      -- on points, the unit laws read `(1, x) ↦ x` and `(x, 1) ↦ x`
       one_mul := by
-        -- on points, the left unit law reads `(1, x) ↦ x`
-        have h1 : lift ((1 : G ⟶ G) ≫ p) p ≫ m = p := by
-          simpa only [Category.id_comp, _root_.one_mul] using hmul (1 : G ⟶ G) (𝟙 G)
+        have h1 := hmul_left 1
+        rw [_root_.one_mul, Category.id_comp] at h1
         apply (cancel_epi (λ_ Q).inv).mp
         apply (cancel_epi p).mp
         simpa [reassoc_of% hleft, Hom.one_def] using h1
       mul_one := by
-        -- on points, the right unit law reads `(x, 1) ↦ x`
-        have h1 : lift p ((1 : G ⟶ G) ≫ p) ≫ m = p := by
-          simpa only [Category.id_comp, _root_.mul_one] using hmul (𝟙 G) (1 : G ⟶ G)
+        have h1 := hmul_right 1
+        rw [_root_.mul_one, Category.id_comp] at h1
         apply (cancel_epi (ρ_ Q).inv).mp
         apply (cancel_epi p).mp
         simpa [reassoc_of% hright, Hom.one_def] using h1
       mul_assoc := MonObj.mul_assoc_of_tensorHom_comp_eq p hm
+      -- on points, the inverse laws read `(x⁻¹, x) ↦ 1` and `(x, x⁻¹) ↦ 1`
       left_inv := by
         apply (cancel_epi p).mp
-        rw [comp_lift_assoc, Category.comp_id, hj]
-        exact ((by simpa only [Category.id_comp] using hmul ι[G] (𝟙 G)) :
-          lift (ι[G] ≫ p) p ≫ m = (ι[G] * 𝟙 G) ≫ p).trans
-          (by simp [GrpObj.inv_eq_inv, Hom.one_def])
+        rw [comp_lift_assoc, Category.comp_id, hj, hmul_left]
+        simp [GrpObj.inv_eq_inv, Hom.one_def]
       right_inv := by
         apply (cancel_epi p).mp
-        rw [comp_lift_assoc, Category.comp_id, hj]
-        exact ((by simpa only [Category.id_comp] using hmul (𝟙 G) ι[G]) :
-          lift p (ι[G] ≫ p) ≫ m = (𝟙 G * ι[G]) ≫ p).trans
-          (by simp [GrpObj.inv_eq_inv, Hom.one_def]) }
+        rw [comp_lift_assoc, Category.comp_id, hj, hmul_right]
+        simp [GrpObj.inv_eq_inv, Hom.one_def] }
   exact ⟨grp, ⟨hcomm⟩, ⟨rfl, hm.symm⟩⟩
 
 end Operations
