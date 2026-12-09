@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Topology
+public import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 public import TauCeti.Geometry.Manifold.Diffeomorph.Family
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -20,8 +20,7 @@ let `N` be a Hausdorff manifold and let `1 ≤ n`. In the weak Whitney `C^n` top
 `C^n⟮I, M; J, N⟯`, every map close enough to a `C^n` diffeomorphism `f₀ : M → N` is itself a `C^n`
 diffeomorphism (`Diffeomorph.eventually_exists_diffeomorph_coe_eq`). So the diffeomorphisms form
 an open subset of the space of `C^n` maps
-(`Diffeomorph.isOpen_range_toContMDiffMap`). Only derivatives of order at most one enter the
-proof, so the neighbourhood of `f₀` is described by finitely many chartwise `C¹` conditions.
+(`Diffeomorph.isOpen_range_toContMDiffMap`).
 
 A typical use is a map built from a map `h` of `M` which depends continuously on `h` and is the
 identity when `h` is, such as the projection to `M` of the image of the graph `{(x, h x)}` under a
@@ -184,11 +183,11 @@ private theorem exists_pos_eventually_approximatesLinearOn (f₀ : M ≃ₘ^n⟮
           rw [← dist_eq_norm]; exact dist_triangle _ _ _
       _ < K / 2 + K / 2 := add_lt_add (by rw [dist_comm]; exact (hg z hz').2) (hf₀r z hz').2.2
       _ = K := add_halves _
-  refine ⟨fun z hz ↦ ⟨(hf₀r z hz).1, (hg z hz).1⟩, hbound, fun z hz w hw ↦ ?_⟩
+  refine ⟨fun z hz ↦ ⟨(hf₀r z hz).1, (hg z hz).1⟩, hbound, ?_⟩
   -- The mean value inequality needs a real structure on `E` for convexity.
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
-  exact (convex_ball (φ x) r).norm_image_sub_le_of_norm_fderiv_le' hdiff
-    (fun z hz ↦ (hbound z hz).le) hw hz
+  exact (convex_ball (φ x) r).approximatesLinearOn_of_nnnorm_fderiv_sub_le hdiff
+    fun z hz ↦ (hbound z hz).le
 
 omit [I.Boundaryless] in
 /-- A map `g` whose coordinate representative `ψ ∘ g ∘ φ⁻¹` approximates an invertible linear map
@@ -337,10 +336,10 @@ private theorem exists_nhds_eventually_injOn (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hn
 
 variable [CompactSpace M] [T2Space N]
 
-/-- **Diffeomorphisms are stable under `C¹`-small perturbations.** Let `M` be a compact boundaryless
-manifold modelled on a finite-dimensional space over `ℝ` or `ℂ`, let `N` be Hausdorff and
-`1 ≤ n`. Every `C^n` map `M → N` close enough to a `C^n` diffeomorphism `f₀` in the weak Whitney
-topology is a `C^n` diffeomorphism. -/
+/-- **Diffeomorphisms are stable under small perturbations in the weak Whitney topology.** Let `M`
+be a compact boundaryless manifold modelled on a finite-dimensional space over `ℝ` or `ℂ`, let `N`
+be Hausdorff and `1 ≤ n`. Every `C^n` map `M → N` close enough to a `C^n` diffeomorphism `f₀` in
+the weak Whitney topology is a `C^n` diffeomorphism. -/
 theorem eventually_exists_diffeomorph_coe_eq (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hn : 1 ≤ n) :
     ∀ᶠ g : C^n⟮I, M; J, N⟯ in 𝓝 f₀.toContMDiffMap, ∃ f : M ≃ₘ^n⟮I, J⟯ N, ⇑f = ⇑g := by
   have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
