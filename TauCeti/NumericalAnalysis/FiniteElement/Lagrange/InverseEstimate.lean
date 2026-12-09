@@ -15,9 +15,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 On a shape-regular, quasi-uniform family of simplicial meshes, the weak gradient of a Lagrange
 finite element function satisfies the inverse estimate
-`‖∇v‖_{Lᵖ} ≤ C h⁻¹ ‖v‖_{Lᵖ}`, where `h` is the largest cell diameter and the constant is
-independent of the mesh. This holds also for `p = ∞`: the same cellwise bounds combine in the
-essential supremum rather than in the sum of the integrals.
+`‖∇v‖_{Lᵖ} ≤ C h⁻¹ ‖v‖_{Lᵖ}`, where `h` is the mesh size (the largest cell diameter for a nonempty
+mesh, and zero for an empty mesh) and the constant is independent of the mesh. This holds also
+for `p = ∞`: the same cellwise bounds combine in the essential supremum rather than in the sum
+of the integrals.
 
 ## References
 
@@ -66,16 +67,8 @@ theorem exists_global_inverse_estimate (σ τ : ℝ) (k : ℕ) :
         (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
         (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])]
     refine hlocal'.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
-    have hh : 0 < (T n).meshSize := hK.cellDiam_pos.trans_le
-      (by simpa only [Affine.Simplex.cellDiam_def] using (T n).diam_le_meshSize i)
-    have hcomp : (T n).meshSize ≤ |τ| * hK.cellDiam :=
-      (isQuasiUniform_iff.mp hτ n i).trans (by
-        rw [Affine.Simplex.cellDiam_def]
-        gcongr
-        exact le_abs_self τ)
     have hinv : hK.cellDiam⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
-      rw [← div_eq_mul_inv, le_div_iff₀ hh, inv_mul_le_iff₀ hK.cellDiam_pos]
-      simpa [mul_comm] using hcomp
+      simpa only [Affine.Simplex.cellDiam_def] using hτ.inv_diam_le_mul_inv_meshSize n i
     calc C * hK.cellDiam⁻¹ ≤ C * (|τ| * (T n).meshSize⁻¹) := by gcongr
       _ = C * |τ| * (T n).meshSize⁻¹ := (mul_assoc ..).symm
   have hnonneg : 0 ≤ C * |τ| * (T n).meshSize⁻¹ := by

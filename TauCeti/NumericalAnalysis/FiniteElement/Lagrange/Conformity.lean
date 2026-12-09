@@ -121,30 +121,6 @@ theorem mem_lagrangeSubmoduleW1p_iff {u : W1p volume Ω p} :
       ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
   Iff.rfl
 
-/-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
-on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
-classical gradient, respectively, for `1 ≤ p ≤ ∞`. -/
-theorem exists_cellPolynomial_ae_eq_value_gradient
-    {u : W1p volume M.domainOpens p} (hu : u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p)
-    (i : Fin M.numCells) :
-    ∃ q ∈ polynomialsDegLE (Fin d) k,
-      W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] q ∧
-        W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
-  obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp hu
-  obtain ⟨w, hw, hg⟩ := M.exists_W1p_of_mem_lagrangeSpace hv (p := p)
-  have hwu : w = u := W1p.ext_value_ae (hw.trans huv.symm)
-  rw [hwu] at hg
-  obtain ⟨q, hq, hvq⟩ := (M.mem_lagrangeSpace_iff.mp hv).2 i
-  refine ⟨q, hq, ?_⟩
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
-  have hv' : W1p.value u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] v :=
-    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) huv
-  have hg' : W1p.gradient u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] ∇ v :=
-    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) hg
-  refine ⟨hv'.trans ((hvq.mono interior_subset).aeEq_restrict isOpen_interior.measurableSet),
-    hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
-  exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
-
 /-- Membership in `lagrangeSubmoduleW1p0`: the underlying element of `W^{1,p}(Ω)` lies in
 `lagrangeSubmoduleW1p`. -/
 @[simp]
@@ -261,6 +237,30 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
       W1p.value u =ᵐ[volume.restrict M.domainOpens] v := by
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
+
+/-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
+on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
+classical gradient, respectively, for `1 ≤ p ≤ ∞`. -/
+theorem exists_cellPolynomial_ae_eq_value_gradient
+    {u : W1p volume M.domainOpens p} (hu : u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p)
+    (i : Fin M.numCells) :
+    ∃ q ∈ polynomialsDegLE (Fin d) k,
+      W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] q ∧
+        W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
+  obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp hu
+  have hg := M.gradient_lagrangeEquivW1p_ae (p := p) ⟨v, hv⟩
+  rw [(M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ u).2 huv] at hg
+  let q := M.cellPolynomial k i ⟨v, hv⟩
+  have hvq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
+  refine ⟨q, q.property, ?_⟩
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
+  have hv' : W1p.value u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] v :=
+    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) huv
+  have hg' : W1p.gradient u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] ∇ v :=
+    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) hg
+  refine ⟨hv'.trans ((hvq.mono interior_subset).aeEq_restrict isOpen_interior.measurableSet),
+    hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
+  exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
 
 /-- For `p < ∞`, the Sobolev version of a Lagrange function vanishing on the frontier of the mesh
 region lies in `W^{1,p}_0` of the open mesh domain. -/
