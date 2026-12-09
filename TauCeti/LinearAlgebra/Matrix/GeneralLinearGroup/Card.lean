@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 -- Non-public: `Matrix.card_GL_field` is what the two factorizations below are read off, in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+-- Non-public: `fromRows` and `toRows₁` split a matrix with invertible top block.
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 -- Non-public: `LinearEquiv.ofFinrankEq` identifies an `n`-dimensional space with `Fⁿ`.
 import Mathlib.LinearAlgebra.Dimension.Free
@@ -63,6 +64,12 @@ A surjective ring homomorphism `f : R →+* S` that reflects units (`IsLocalHom 
 reduction `ℤ/pᵏ → 𝔽_p`, multiplies the order of `GL n` by `|ker f| ^ (n²)`: an `n × n` matrix is
 invertible exactly when its image is, and the entrywise map on matrices is a surjective local
 homomorphism whose kernel is the matrices with entries in `ker f`.
+
+## Matrices with invertible top block
+
+Over any semiring, a `(ι ⊕ κ) × ι` matrix whose top square block is invertible is that block, as a
+unit, together with an arbitrary lower block, so such matrices number
+`|GL ι L| · |L| ^ (|ι| · |κ|)`.
 
 ## Main results
 
@@ -268,7 +275,7 @@ theorem natCard_GL_eq_natCard_ker_pow_mul {n R S : Type*} [Fintype n] [Decidable
 /-- The number of `(ι ⊕ κ) × ι` matrices over a ring whose top square block is invertible is the
 number of invertible `ι × ι` matrices times the number of `κ × ι` matrices. -/
 theorem natCard_isUnit_toRows₁ {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
-    (L : Type*) [CommRing L] :
+    (L : Type*) [Semiring L] :
     Nat.card {Y : Matrix (ι ⊕ κ) ι L // IsUnit Y.toRows₁} =
       Nat.card (GL ι L) * Nat.card L ^ (Nat.card ι * Nat.card κ) := by
   -- a matrix with invertible top block is that block, as a unit, and its lower block

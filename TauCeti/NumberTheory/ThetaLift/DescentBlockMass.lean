@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.NumberTheory.ThetaLift.DescentBlockDatum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.NumberTheory.MulChar.Norm
+import TauCeti.NumberTheory.MulChar.Real
 
 /-!
 # The mass of the descent block datum
@@ -61,7 +61,7 @@ theorem sum_norm_sq_descentBlockDatum {R : Type*} [NormedCommRing R] [NormMulCla
         ← Finset.prod_pow]
       refine Finset.prod_congr rfl fun w _ ↦ ?_
       split_ifs with hu
-      · rw [(χ w).norm_apply_of_isUnit ((isUnit_iff_isUnit_det _).mp hu), one_pow]
+      · rw [← ((isUnit_iff_isUnit_det _).mp hu).unit_spec, (χ w).norm_apply_unit, one_pow]
       · rw [(χ w).map_nonunit (mt (isUnit_iff_isUnit_det _).mpr hu), norm_zero,
           zero_pow two_ne_zero]
     · rw [descentBlockDatum_def, ite_eq_right hX, ite_eq_right fun h ↦ hX (congrFun h),
