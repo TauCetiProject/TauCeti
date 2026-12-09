@@ -240,6 +240,12 @@ theorem multiplier_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
     multiplier l R (ofSymplecticGroup l R S) = 1 :=
   (mem_GLSymplectic_iff _).1 (GLSymplectic.ofSymplecticGroup_mem l R S)
 
+/-- A symplectic matrix, read as a similitude, has multiplier `1`. -/
+@[simp]
+theorem multiplier_inclusion (M : GLSymplectic l R) :
+    multiplier l R (Subgroup.inclusion (GLSymplectic_le_GSp l R) M) = 1 :=
+  (mem_GLSymplectic_iff _).1 M.property
+
 variable (l R) in
 /-- **The symplectic group is the kernel of the multiplier**: the image of Mathlib's symplectic
 group in the similitude group is the kernel of the multiplier. -/

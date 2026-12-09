@@ -100,16 +100,11 @@ Siegel's `Γ₀^{(g)}(N) = {γ : C ≡ 0 mod N}`. -/
 noncomputable def Gamma0 (f : R →+* S) : Subgroup (GLSymplectic l R) :=
   (GSp.Gamma0 l f).comap (Subgroup.inclusion (GSp.GLSymplectic_le_GSp l R))
 
-/-- The multiplier of a symplectic matrix, read as a similitude, is `1`. -/
-private theorem multiplier_inclusion (M : GLSymplectic l R) :
-    GSp.multiplier l R (Subgroup.inclusion (GSp.GLSymplectic_le_GSp l R) M) = 1 :=
-  (GSp.mem_GLSymplectic_iff _).1 M.property
-
 /-- Membership in `Γ₀(f)`: the reduction of the lower-left block vanishes. -/
 @[simp]
 theorem mem_Gamma0_iff {f : R →+* S} {M : GLSymplectic l R} :
     M ∈ Gamma0 l f ↔ ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₂₁.map f = 0 := by
-  rw [Gamma0, Subgroup.mem_comap, GSp.mem_Gamma0_iff, multiplier_inclusion]
+  rw [Gamma0, Subgroup.mem_comap, GSp.mem_Gamma0_iff, GSp.multiplier_inclusion]
   simp
 
 variable (l) in

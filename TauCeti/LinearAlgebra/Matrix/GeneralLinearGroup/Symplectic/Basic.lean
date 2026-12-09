@@ -225,6 +225,43 @@ theorem coe_upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) :
     ((upperUnipotent B hB : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = fromBlocks 1 B 0 1 :=
   coe_ofSymplecticGroup l R _
 
+variable {l R} in
+/-- Equality of upper unipotent elements is equivalent to equality of their symmetric blocks. -/
+@[simp]
+theorem upperUnipotent_inj {B C : Matrix l l R} (hB : B.IsSymm) (hC : C.IsSymm) :
+    upperUnipotent B hB = upperUnipotent C hC ↔ B = C := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  have h' := congrArg (fun M : GLSymplectic l R ↦
+    ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₁₂) h
+  simpa using h'
+
+variable {l R} in
+/-- Upper unipotent elements turn addition of symmetric blocks into multiplication. -/
+@[simp]
+theorem upperUnipotent_add {B C : Matrix l l R} (hB : B.IsSymm) (hC : C.IsSymm) :
+    upperUnipotent (B + C) (hB.add hC) = upperUnipotent B hB * upperUnipotent C hC := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [Subgroup.coe_mul, Units.val_mul, coe_upperUnipotent, coe_upperUnipotent,
+    coe_upperUnipotent, fromBlocks_multiply]
+  simp [add_comm]
+
+variable {l R} in
+/-- The upper unipotent element of the zero block is the identity. -/
+@[simp]
+theorem upperUnipotent_zero : upperUnipotent (0 : Matrix l l R) isSymm_zero = 1 := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [coe_upperUnipotent, Subgroup.coe_one, Units.val_one, fromBlocks_one]
+
+variable {l R} in
+/-- The inverse of an upper unipotent element is the upper unipotent element of the negated
+block. -/
+@[simp]
+theorem inv_upperUnipotent {B : Matrix l l R} (hB : B.IsSymm) :
+    (upperUnipotent B hB)⁻¹ = upperUnipotent (-B) hB.neg := by
+  refine inv_eq_of_mul_eq_one_right ?_
+  rw [← upperUnipotent_add]
+  simp
+
 section Map
 
 variable {l R} {S : Type*} [CommRing S]

@@ -32,7 +32,7 @@ subgroup has finite index (`TauCeti.GLSymplectic.isArithmetic_map_iff_finiteInde
 Consequently every **congruence subgroup**, a subgroup `Γ` with `Γ(f) ≤ Γ ≤ Γ_g` for a reduction
 `f` of `ℤ` onto a finite ring, is arithmetic (`TauCeti.GLSymplectic.isArithmetic_of_map_Gamma_le`).
 In particular the images of `Γ_g(N)`, `Γ₁^{(g)}(N)` and `Γ₀^{(g)}(N)` are arithmetic for `N ≥ 1`.
-For `N = 0`, reduction is the identity of `ℤ`, so `Γ_g(0)` is trivial and not arithmetic.
+For `N = 0`, reduction is the identity of `ℤ`, so `Γ_g(0)` is trivial.
 
 The **translation lattice** `L_Γ` of a subgroup `Γ ≤ Sp_{2g}(ℝ)`
 (`TauCeti.GLSymplectic.translationLattice`) is the additive group of the real matrices `S` whose
@@ -61,6 +61,9 @@ for `N ≥ 1`, exactly when `N ≤ 2`.
 * `TauCeti.GLSymplectic.isArithmetic_of_map_Gamma_le`: congruence subgroups are arithmetic.
 * `TauCeti.GLSymplectic.mem_translationLattice_iff_upperUnipotent_mem`: `S ∈ L_Γ` exactly when `S`
   is symmetric and `n(S) ∈ Γ`.
+* `TauCeti.GLSymplectic.mem_translationLattice_map_iff`: the translation lattice of the image of a
+  subgroup `Γ ≤ Sp_{2g}(ℤ)` consists of the real images of the symmetric integral `T` with
+  `n(T) ∈ Γ`.
 * `TauCeti.GLSymplectic.mem_translationLattice_siegelModularGroup_iff`,
   `TauCeti.GLSymplectic.mem_translationLattice_map_Gamma_iff`,
   `TauCeti.GLSymplectic.mem_translationLattice_map_Gamma_zmod_iff`,
@@ -164,70 +167,63 @@ theorem isArithmetic_of_map_Gamma_le {S : Type*} [CommRing S] [Finite S] {f : �
 
 /-! ### Translation lattices -/
 
-/-- The **translation group** `L_Γ` of a subgroup `Γ` of `Sp_{2g}(ℝ)`: the real matrices `S`
-whose translation `n(S) = (1 S; 0 1)` lies in `Γ`. Since `n(S) n(T) = n(S + T)`, it is an additive
-subgroup. Its elements are symmetric (`TauCeti.GLSymplectic.isSymm_of_mem_translationLattice`);
-a form invariant under `Γ` is periodic under `τ ↦ τ + S` for `S ∈ L_Γ`, which indexes its
-Fourier expansion. For arithmetic `Γ` it is a lattice in the symmetric real matrices, which is not
+/-- The **translation group** `L_Γ` of a subgroup `Γ` of `Sp_{2g}(ℝ)`: the symmetric real
+matrices `S` whose translation `n(S) = (1 S; 0 1)` lies in `Γ`. Since `n(S) n(T) = n(S + T)`, it is
+an additive subgroup. The symmetry condition is no restriction: any element of `Γ` with matrix
+`(1 S; 0 1)` forces `S` to be symmetric (`TauCeti.GLSymplectic.mem_translationLattice_iff`).
+A form invariant under `Γ` is periodic under `τ ↦ τ + S` for `S ∈ L_Γ`, which indexes its Fourier
+expansion. For arithmetic `Γ` it is a lattice in the symmetric real matrices, which is not
 proved here; the name follows that case. This is the analogue of Mathlib's degree-one
 `Subgroup.strictPeriods`. -/
 def translationLattice (Γ : Subgroup (GLSymplectic l ℝ)) : AddSubgroup (Matrix l l ℝ) where
-  carrier := {S | ∃ γ ∈ Γ, ((γ : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) = fromBlocks 1 S 0 1}
-  add_mem' := by
-    rintro S T ⟨γ, hγ, hγS⟩ ⟨δ, hδ, hδT⟩
-    refine ⟨γ * δ, Γ.mul_mem hγ hδ, ?_⟩
-    rw [Subgroup.coe_mul, Units.val_mul, hγS, hδT, fromBlocks_multiply]
-    simp [add_comm]
-  zero_mem' := ⟨1, Γ.one_mem, by simp⟩
-  neg_mem' := by
-    rintro S ⟨γ, hγ, hγS⟩
-    refine ⟨γ⁻¹, Γ.inv_mem hγ, ?_⟩
-    rw [Subgroup.coe_inv, Matrix.coe_units_inv, hγS]
-    refine Matrix.inv_eq_left_inv ?_
-    rw [fromBlocks_multiply]
-    simp
-
-/-- Membership in the translation lattice: some element of `Γ` has matrix `(1 S; 0 1)`. -/
-theorem mem_translationLattice_iff {Γ : Subgroup (GLSymplectic l ℝ)} {S : Matrix l l ℝ} :
-    S ∈ translationLattice Γ ↔
-      ∃ γ ∈ Γ, ((γ : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) = fromBlocks 1 S 0 1 :=
-  Iff.rfl
-
-/-- The translation lattice is monotone in the group. -/
-theorem translationLattice_mono {Γ Γ' : Subgroup (GLSymplectic l ℝ)} (h : Γ ≤ Γ') :
-    translationLattice Γ ≤ translationLattice Γ' :=
-  fun _ ⟨γ, hγ, hγS⟩ ↦ ⟨γ, h hγ, hγS⟩
-
-/-- The elements of a translation lattice are symmetric: `(1 S; 0 1)` is symplectic only for
-symmetric `S`. -/
-theorem isSymm_of_mem_translationLattice {Γ : Subgroup (GLSymplectic l ℝ)} {S : Matrix l l ℝ}
-    (hS : S ∈ translationLattice Γ) : S.IsSymm := by
-  obtain ⟨γ, -, hγS⟩ := hS
-  have h := mem_iff_mem_symplecticGroup.1 γ.property
-  rw [hγS, SymplecticGroup.fromBlocks_mem_iff] at h
-  exact IsSymm.ext_iff.2 fun i j ↦ by simpa using (congrFun (congrFun h.2.1 j) i).symm
+  carrier := {S | ∃ hS : S.IsSymm, upperUnipotent S hS ∈ Γ}
+  add_mem' := fun ⟨hS, hSΓ⟩ ⟨hT, hTΓ⟩ ↦
+    ⟨hS.add hT, by rw [upperUnipotent_add hS hT]; exact Γ.mul_mem hSΓ hTΓ⟩
+  zero_mem' := ⟨isSymm_zero, by rw [upperUnipotent_zero]; exact Γ.one_mem⟩
+  neg_mem' := fun ⟨hS, hSΓ⟩ ↦ ⟨hS.neg, by rw [← inv_upperUnipotent hS]; exact Γ.inv_mem hSΓ⟩
 
 /-- Membership in the translation lattice, through the translation element: `S ∈ L_Γ` exactly
 when `S` is symmetric and `n(S) ∈ Γ`. -/
 theorem mem_translationLattice_iff_upperUnipotent_mem {Γ : Subgroup (GLSymplectic l ℝ)}
     {S : Matrix l l ℝ} :
-    S ∈ translationLattice Γ ↔ ∃ hS : S.IsSymm, upperUnipotent S hS ∈ Γ := by
-  refine ⟨fun h ↦ ⟨isSymm_of_mem_translationLattice h, ?_⟩, fun ⟨hS, h⟩ ↦
-    ⟨_, h, coe_upperUnipotent S hS⟩⟩
-  obtain ⟨γ, hγ, hγS⟩ := h
+    S ∈ translationLattice Γ ↔ ∃ hS : S.IsSymm, upperUnipotent S hS ∈ Γ :=
+  Iff.rfl
+
+/-- The translation lattice is monotone in the group. -/
+theorem translationLattice_mono {Γ Γ' : Subgroup (GLSymplectic l ℝ)} (h : Γ ≤ Γ') :
+    translationLattice Γ ≤ translationLattice Γ' :=
+  fun _ ⟨hS, hSΓ⟩ ↦ ⟨hS, h hSΓ⟩
+
+/-- The elements of a translation lattice are symmetric. -/
+theorem isSymm_of_mem_translationLattice {Γ : Subgroup (GLSymplectic l ℝ)} {S : Matrix l l ℝ}
+    (hS : S ∈ translationLattice Γ) : S.IsSymm :=
+  hS.1
+
+/-- Membership in the translation lattice: some element of `Γ` has matrix `(1 S; 0 1)`. Such an
+`S` is automatically symmetric, since `(1 S; 0 1)` is symplectic only for symmetric `S`. -/
+theorem mem_translationLattice_iff {Γ : Subgroup (GLSymplectic l ℝ)} {S : Matrix l l ℝ} :
+    S ∈ translationLattice Γ ↔
+      ∃ γ ∈ Γ, ((γ : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) = fromBlocks 1 S 0 1 := by
+  refine ⟨fun ⟨hS, h⟩ ↦ ⟨_, h, coe_upperUnipotent S hS⟩, fun ⟨γ, hγ, hγS⟩ ↦ ?_⟩
+  have h := mem_iff_mem_symplecticGroup.1 γ.property
+  rw [hγS, SymplecticGroup.fromBlocks_mem_iff] at h
+  have hS : S.IsSymm :=
+    IsSymm.ext_iff.2 fun i j ↦ by simpa using (congrFun (congrFun h.2.1 j) i).symm
+  refine ⟨hS, ?_⟩
   convert hγ
   exact Subtype.ext <| Units.ext <| (coe_upperUnipotent _ _).trans hγS.symm
 
 /-- The translation lattice of the image of a subgroup `Γ` of `Sp_{2g}(ℤ)` consists of the real
-images of the symmetric integral matrices `T` with `n(T) ∈ Γ`. -/
-private theorem mem_translationLattice_map_iff {Γ : Subgroup (GLSymplectic l ℤ)}
+images of the symmetric integral matrices `T` with `n(T) ∈ Γ`. This describes `L_Γ` for every
+subgroup of the Siegel modular group. -/
+theorem mem_translationLattice_map_iff {Γ : Subgroup (GLSymplectic l ℤ)}
     {S : Matrix l l ℝ} :
     S ∈ translationLattice (Γ.map (map l (Int.castRingHom ℝ))) ↔
       ∃ (T : Matrix l l ℤ) (hT : T.IsSymm), upperUnipotent T hT ∈ Γ ∧
         T.map ((↑) : ℤ → ℝ) = S := by
   constructor
   · intro hS
-    obtain ⟨-, ⟨M, hMΓ, rfl⟩, hM⟩ := id hS
+    obtain ⟨-, ⟨M, hMΓ, rfl⟩, hM⟩ := mem_translationLattice_iff.1 hS
     rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, Int.coe_castRingHom] at hM
     have hT :
         ((M : GL (l ⊕ l) ℤ) : Matrix (l ⊕ l) (l ⊕ l) ℤ).toBlocks₁₂.map ((↑) : ℤ → ℝ) = S := by
@@ -243,7 +239,7 @@ private theorem mem_translationLattice_map_iff {Γ : Subgroup (GLSymplectic l �
     rw [hMeq]
     exact hMΓ
   · rintro ⟨T, hT, hTΓ, rfl⟩
-    exact ⟨_, ⟨upperUnipotent T hT, hTΓ, rfl⟩, by
+    exact mem_translationLattice_iff.2 ⟨_, ⟨upperUnipotent T hT, hTΓ, rfl⟩, by
       rw [map_upperUnipotent, coe_upperUnipotent, Int.coe_castRingHom]⟩
 
 /-- **The translation lattice of the Siegel modular group** is `Sym_g(ℤ)`: the real images of the

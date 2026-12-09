@@ -174,6 +174,15 @@ theorem coe_mulEquivGLSymplectic_lowerUnipotent (C : Matrix (Fin m) (Fin m) R)
   rw [← GLSymplectic.coe_mulEquivSymplecticGroup]
   simp [lowerUnipotent]
 
+/-- Reindexing to sum coordinates sends `upperUnipotent B` to its `Fin m ⊕ Fin m`-indexed
+counterpart `TauCeti.GLSymplectic.upperUnipotent B`. -/
+@[simp]
+theorem mulEquivGLSymplectic_upperUnipotent (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm) :
+    mulEquivGLSymplectic m R (upperUnipotent B hB) = GLSymplectic.upperUnipotent B hB :=
+  Subtype.ext <| Units.ext <| by
+    rw [coe_mulEquivGLSymplectic, coe_mulEquivGLSymplectic_upperUnipotent,
+      GLSymplectic.coe_ofSymplecticGroup, GLSymplectic.coe_upperUnipotent]
+
 /-- The entries of an upper unipotent are the entries of the block matrix `[1 B; 0 1]`. -/
 @[simp]
 theorem upperUnipotent_apply (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm)
