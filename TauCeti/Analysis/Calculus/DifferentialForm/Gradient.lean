@@ -26,7 +26,17 @@ covector field, `r ≥ 1`, is the gradient of a `Cʳ⁺¹` function
 (`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero`), by the Poincaré lemma
 `StarConvex.exists_contDiffOn_forall_extDeriv_eq`. Equivalently, a `Cʳ` covector field with
 symmetric derivative is a gradient
-(`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`). Mathlib's
+(`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`). Closedness along a
+subset `C ⊆ D` star-convex with respect to the same centre already makes `L` the gradient of a
+function smooth on `D` at the points of `C`
+(`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset`,
+`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric_of_subset`), since the
+correction term of the homotopy formula at `c` only sees `dβ` on the segment from the centre to
+`c`; `C` need not be open, as for a field whose derivative is only known to be symmetric on the
+part of a ball in a closed orthant. Mathlib's
+`Convex.exists_forall_hasFDerivWithinAt_of_fderivWithin_symmetric` gives a primitive on a convex
+set `C` with derivative only within `C`; here the primitive is smooth on the open set `D` and has
+derivative `L c` at the points of `C`. Mathlib's
 `Convex.exists_forall_hasFDerivAt_of_fderiv_symmetric` gives a potential on convex sets for a
 covector field that is only differentiable. The star-convex version here instead needs `L` to be
 `Cʳ` with `r ≥ 1`, and it also shows that the potential is `Cʳ⁺¹`.
@@ -73,6 +83,21 @@ theorem extDeriv_ofSubsingletonLIE_apply_pair {𝕜 E F : Type*} [NontriviallyNo
   rw [extDeriv_apply_pair_of_differentiableAt hβ]
   simp [(hL.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).fderiv,
     (hL.hasFDerivAt.clm_apply (hasFDerivAt_const v x)).fderiv]
+
+/-- **Covector fields with symmetric derivative have closed one-forms.** If `L : E → E →L[𝕜] F`
+is differentiable at `x` with symmetric derivative there, `dL(v)(w) = dL(w)(v)`, then the one-form
+`ofSubsingletonLIE 0 ∘ L` has exterior derivative zero at `x`. -/
+theorem extDeriv_ofSubsingletonLIE_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {L : E → E →L[𝕜] F} {x : E} (hL : DifferentiableAt 𝕜 L x)
+    (hsym : ∀ v w, fderiv 𝕜 L x v w = fderiv 𝕜 L x w v) :
+    extDeriv (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) x = 0 := by
+  ext m
+  have hm : m = ![m 0, m 1] := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hm, extDeriv_ofSubsingletonLIE_apply_pair hL]
+  simp [hsym]
 
 variable {ι : Type*} [Fintype ι] {h : (ι → ℝ) → ι → ℝ} {c : ι → ℝ}
 
@@ -153,6 +178,45 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {D : Set E} {c₀ : E} {L : E → E →L[ℝ] F} {r : ℕ∞}
 
+/-- **Covector fields closed along a star-convex subset are gradients there.** Let `D` be an open
+set, star-convex with respect to `c₀`, let `C ⊆ D` be star-convex with respect to `c₀`, and let
+`L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`, with one-form closed at the points of `C`:
+`d(ofSubsingletonLIE 0 ∘ L) = 0` on `C`. Then there is a `Cʳ` function `S` on `D` with `dS = L` at
+every point of `C`. The set `C` need not be open, so this also applies to fields that are closed
+only on a closed region with boundary, such as the part of a ball in a closed orthant. -/
+theorem exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset
+    (hD : StarConvex ℝ c₀ D) (hDo : IsOpen D) {C : Set E} (hC : StarConvex ℝ c₀ C) (hCD : C ⊆ D)
+    (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
+    (hdL : ∀ c ∈ C, extDeriv (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) c = 0) :
+    ∃ S : E → F, ContDiffOn ℝ r S D ∧ ∀ c ∈ C, HasFDerivAt S (L c) c := by
+  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
+  set β := fun y ↦ ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F) (0 : Fin 1) (L y)
+  have hβ : ContDiffOn ℝ r β D :=
+    (ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F) (0 : Fin 1)).contDiff.comp_contDiffOn hL
+  -- The Poincaré homotopy `α = K β` of the one-form of `L` is a `0`-form, that is a function `S`.
+  set α := TauCeti.poincareHomotopy c₀ β
+  have hα : ContDiffOn ℝ r α D := hD.contDiffOn_poincareHomotopy hDo hβ
+  let e := constOfIsEmptyLIE ℝ E F (Fin 0)
+  set S : E → F := fun y ↦ e.symm (α y)
+  have hS : ContDiffOn ℝ r S D := e.symm.contDiff.comp_contDiffOn hα
+  have hαS : α = fun y ↦ constOfIsEmpty ℝ E (Fin 0) (S y) := by
+    funext y
+    exact (e.apply_symm_apply (α y)).symm
+  refine ⟨S, hS, fun c hc ↦ ?_⟩
+  -- The homotopy formula `d (K β) + K (d β) = β` at `c`, where `K (d β)` only sees `d β` on the
+  -- segment `[c₀, c] ⊆ C`, on which it vanishes.
+  have h0 : TauCeti.poincareHomotopy c₀ (extDeriv β) c = 0 := by
+    rw [TauCeti.poincareHomotopy_congr (ω₂ := 0) fun y hy ↦ hdL y (hC.segment_subset hc hy),
+      TauCeti.poincareHomotopy_zero, Pi.zero_apply]
+  have heq : extDeriv α c = β c := by
+    simpa [h0] using hD.extDeriv_poincareHomotopy_add_poincareHomotopy_extDeriv hDo
+      (hβ.of_le (by exact_mod_cast hr)) (hCD hc)
+  rw [hαS, extDeriv_constOfIsEmpty] at heq
+  have hder : fderiv ℝ S c = L c :=
+    (ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F) (0 : Fin 1)).injective heq
+  rw [← hder]
+  exact ((hS.differentiableOn hr' c (hCD hc)).differentiableAt (hDo.mem_nhds (hCD hc))).hasFDerivAt
+
 /-- **Closed covector fields on star-convex sets are exact.** Let `D` be an open set, star-convex
 with respect to `c₀`, and let `L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`, with closed one-form:
 `d(ofSubsingletonLIE 0 ∘ L) = 0` on `D`. Then `L` is the gradient of a `Cʳ⁺¹` function `S` on
@@ -161,29 +225,28 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero (hD : StarConve
     (hDo : IsOpen D) (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
     (hdL : ∀ c ∈ D, extDeriv (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) c = 0) :
     ∃ S : E → F, ContDiffOn ℝ (r + 1) S D ∧ ∀ c ∈ D, HasFDerivAt S (L c) c := by
-  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
-  -- By the Poincaré lemma the one-form of `L` is `dα` for a `0`-form `α`.
-  obtain ⟨α, hα, -, hdα⟩ := hD.exists_contDiffOn_forall_extDeriv_eq hDo hr
-    ((ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F) (0 : Fin 1)).contDiff.comp_contDiffOn hL) hdL
-  -- The `0`-form `α` is a function `S`.
-  let e := constOfIsEmptyLIE ℝ E F (Fin 0)
-  set S : E → F := fun y ↦ e.symm (α y)
-  have hS : ContDiffOn ℝ r S D := e.symm.contDiff.comp_contDiffOn hα
-  have hαS : α = fun y ↦ constOfIsEmpty ℝ E (Fin 0) (S y) := by
-    funext y
-    exact (e.apply_symm_apply (α y)).symm
-  have hSL : ∀ c ∈ D, HasFDerivAt S (L c) c := by
-    intro c hcD
-    have heq := hdα c hcD
-    rw [hαS, extDeriv_constOfIsEmpty] at heq
-    have hder : fderiv ℝ S c = L c :=
-      (ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F) (0 : Fin 1)).injective heq
-    rw [← hder]
-    exact ((hS.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD)).hasFDerivAt
+  obtain ⟨S, -, hSL⟩ :=
+    hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset hDo hD subset_rfl hr hL
+      hdL
   -- `S` is one degree smoother than its derivative `L`.
   exact ⟨S, (contDiffOn_succ_iff_fderiv_of_isOpen hDo).2
     ⟨fun c hcD ↦ (hSL c hcD).differentiableAt.differentiableWithinAt, by simp,
       hL.congr fun c hcD ↦ (hSL c hcD).fderiv⟩, hSL⟩
+
+/-- **Covector fields with symmetric derivative along a star-convex subset are gradients there.**
+Let `D` be an open set, star-convex with respect to `c₀`, let `C ⊆ D` be star-convex with respect
+to `c₀`, and let `L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`, with symmetric derivative at the
+points of `C`: `dL(v)(w) = dL(w)(v)`. Then there is a `Cʳ` function `S` on `D` with `dS = L` at
+every point of `C`. -/
+theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric_of_subset
+    (hD : StarConvex ℝ c₀ D) (hDo : IsOpen D) {C : Set E} (hC : StarConvex ℝ c₀ C) (hCD : C ⊆ D)
+    (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
+    (hsym : ∀ c ∈ C, ∀ v w, fderiv ℝ L c v w = fderiv ℝ L c w v) :
+    ∃ S : E → F, ContDiffOn ℝ r S D ∧ ∀ c ∈ C, HasFDerivAt S (L c) c := by
+  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
+  exact hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset hDo hC hCD hr hL
+    fun c hc ↦ TauCeti.extDeriv_ofSubsingletonLIE_eq_zero
+      ((hL.differentiableOn hr' c (hCD hc)).differentiableAt (hDo.mem_nhds (hCD hc))) (hsym c hc)
 
 /-- **Covector fields with symmetric derivative on star-convex sets are gradients.** Let `D` be an
 open set, star-convex with respect to `c₀`, and let `L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`,
@@ -196,14 +259,9 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric (hD : StarConve
     ∃ S : E → F, ContDiffOn ℝ (r + 1) S D ∧ ∀ c ∈ D, HasFDerivAt S (L c) c := by
   have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
   -- The one-form of `L` is closed, since the derivative of `L` is symmetric.
-  refine hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero hDo hr hL fun c hcD ↦ ?_
-  ext m
-  have hm : m = ![m 0, m 1] := by
-    ext i
-    fin_cases i <;> rfl
-  rw [hm, TauCeti.extDeriv_ofSubsingletonLIE_apply_pair
-      ((hL.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD))]
-  simp [hsym c hcD]
+  exact hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero hDo hr hL fun c hcD ↦
+    TauCeti.extDeriv_ofSubsingletonLIE_eq_zero
+      ((hL.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD)) (hsym c hcD)
 
 end General
 
@@ -227,5 +285,25 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm {D : Set 
   have hhd := (hh.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD)
   rw [TauCeti.fderiv_sum_smul_proj_apply hhd, TauCeti.fderiv_sum_smul_proj_apply hhd,
     hsym c hcD]
+
+/-- **Coordinate one-forms closed along a star-convex subset are gradients there.** Let `D` be an
+open set, star-convex with respect to `c₀`, let `C ⊆ D` be star-convex with respect to `c₀`, and
+let `h : (ι → ℝ) → (ι → ℝ)` be `Cʳ` on `D`, `r ≥ 1`, with symmetric derivative at the points of
+`C`: `dh(v) ⬝ w = dh(w) ⬝ v`. Then there is a `Cʳ` function `S` on `D` with `dS = ∑ⱼ hⱼ dcⱼ` at
+every point of `C`. This is
+`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric_of_subset` in coordinates. -/
+theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm_of_subset
+    {D C : Set (ι → ℝ)} {c₀ : ι → ℝ} (hD : StarConvex ℝ c₀ D) (hDo : IsOpen D)
+    (hC : StarConvex ℝ c₀ C) (hCD : C ⊆ D) {r : ℕ∞} (hr : 1 ≤ r) (hh : ContDiffOn ℝ r h D)
+    (hsym : ∀ c ∈ C, ∀ v w, fderiv ℝ h c v ⬝ᵥ w = fderiv ℝ h c w ⬝ᵥ v) :
+    ∃ S : (ι → ℝ) → ℝ, ContDiffOn ℝ r S D ∧
+      ∀ c ∈ C, HasFDerivAt S (∑ j, h c j • (proj j : (ι → ℝ) →L[ℝ] ℝ)) c := by
+  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
+  refine hD.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric_of_subset
+    (L := fun c ↦ ∑ j, h c j • (proj j : (ι → ℝ) →L[ℝ] ℝ)) hDo hC hCD hr
+    (ContDiffOn.sum fun j _ ↦ (contDiffOn_pi.1 hh j).smul_const _) fun c hc v w ↦ ?_
+  have hhd := (hh.differentiableOn hr' c (hCD hc)).differentiableAt (hDo.mem_nhds (hCD hc))
+  rw [TauCeti.fderiv_sum_smul_proj_apply hhd, TauCeti.fderiv_sum_smul_proj_apply hhd,
+    hsym c hc]
 
 end StarConvex

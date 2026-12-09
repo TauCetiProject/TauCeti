@@ -180,6 +180,17 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     rw [preglueEnd_comp_positiveEndChart hxp hvp (by linarith), fderiv_comp_sub]
     exact hR ζ (by rwa [hζ, endBandCoord_apply]) (Ico_subset_Icc_self (endBandCoord_mem q z).2)
 
+/-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
+cylindrical metric on `S`. -/
+theorem aestronglyMeasurable_preglueEnd {q : Puncture} {x : ℝ → V} (hx : Continuous x)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hv : Continuous v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {R : ℝ} (hR : 1 ≤ R) :
+    AEStronglyMeasurable (preglueEnd q x u v R)
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
+  ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hx) hxp (contDiffOn_zero.2 hu)
+    (contDiff_zero.2 hv) hvp hR).continuousOn.aestronglyMeasurable
+      isOpen_thricePuncturedSphereReal.measurableSet).mono_ac areaMeasure_absolutelyContinuous
+
 end Floer
 
 namespace SymplecticForm
@@ -292,13 +303,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
   refine ⟨2 * C₁ * CF, ?_⟩
   filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
     ⟨Q, hQR, hQn⟩ hsm hR1
-  -- The pre-glued map is continuous on `S`, hence measurable for the area measure on `S`.
-  have hw : AEStronglyMeasurable (preglueEnd q x u v R)
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
-    ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
-      (hv.of_le (by norm_num)) hvp hR1).continuousOn.aestronglyMeasurable
-        isOpen_thricePuncturedSphereReal.measurableSet).mono_ac
-      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
+  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
   have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
   have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
   obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
@@ -395,32 +400,11 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     (contDiff_uncurry_positiveEndHamiltonian hHs) hx).of_le le_self_add
   refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
   filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
-  have hw := contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
-  -- continuous linear map.
-  have hξ' : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (1, 0) +
-          ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-            z).2.1 +
-        (J z (preglueEnd q x u v R z + continuousValue p hρ ξ z)).toLinearMap.toContinuousLinearMap
-          ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1) +
-            ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-              z).2.2) +
-        ω.floerConformalZerothOrder cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
-          (preglueEnd q x u v R z + continuousValue p hρ ξ z) = 0 :=
-    hξ.mono fun z hz ↦ by rwa [LinearMap.coe_toContinuousLinearMap']
   -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
-  refine ⟨fun z ↦ preglueEnd q x u v R z + continuousValue p hρ ξ z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hℓ hJℓ hKsℓ hKtℓ hw
-      (.of_forall fun z ↦ hJ2 z _) hξ',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt hℓ hJℓ
-      hKsℓ hKtℓ hw (.of_forall fun z ↦ hJ2 z _) hξ' hz, fun z ↦ ?_⟩
-  rw [add_sub_cancel_left, mul_assoc]
-  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
-        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
-    _ ≤ _ := by gcongr
+  obtain ⟨w, hwℓ, hwF, hwn⟩ :=
+    exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal hρ hp hpt hℓ hJℓ hKsℓ
+      hKtℓ (contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1) hξn hξ
+  exact ⟨w, hwℓ, hwF, fun z ↦ (hwn z).trans_eq (mul_assoc _ _ _).symm⟩
 
 end SymplecticForm
 

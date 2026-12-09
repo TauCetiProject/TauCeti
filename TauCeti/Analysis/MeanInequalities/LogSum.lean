@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
@@ -35,6 +36,11 @@ When `∑ a = ∑ b` the log-sum inequality is the Gibbs inequality.
   when the corresponding numerators also vanish.
 * `TauCeti.sum_mul_log_div_eq_iff`: equality holds if and only if `a i = c * b i` on `s` for
   some real `c`.
+* `TauCeti.neg_log_sum_le_sum_mul_log_div`, `TauCeti.sum_mul_log_div_eq_neg_log_sum_iff`: for
+  positive weights `w` and a point `y` of the probability simplex,
+  `-log (∑ a, w a) ≤ ∑ a, y a * log (y a / w a)`, with equality exactly at the normalized weights
+  `TauCeti.normalizeWeights w`. This is the variational characterization of the Gibbs
+  distribution `w / ∑ w`.
 
 The proofs are Jensen's inequality for the strictly convex function `x ↦ x * log x`
 (`Real.strictConvexOn_mul_log`) with weights `b i / ∑ b` at the points `a i / b i`, and its
@@ -140,5 +146,35 @@ theorem sum_mul_log_div_eq_iff (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 
     rcases eq_or_ne (∑ i ∈ s, b i) 0 with hB | hB
     · simp [hB]
     · rw [mul_div_assoc, div_self hB, mul_one]
+
+/-- **The Gibbs inequality on the simplex.** For positive weights `w` on a finite type and a point
+`y` of the probability simplex, `-log (∑ a, w a) ≤ ∑ a, y a * log (y a / w a)`. -/
+theorem neg_log_sum_le_sum_mul_log_div [Fintype κ] {w : κ → ℝ} (hw : ∀ a, 0 < w a) {y : κ → ℝ}
+    (hy : y ∈ simplex κ) : -log (∑ a, w a) ≤ ∑ a, y a * log (y a / w a) := by
+  have h := sum_mul_log_div_le (s := univ) (fun a _ ↦ (mem_simplex_iff.1 hy).1 a) fun a _ ↦ hw a
+  rwa [(mem_simplex_iff.1 hy).2, one_mul, one_div, log_inv] at h
+
+/-- The equality case of the Gibbs inequality on the simplex: for positive weights `w` on a finite
+type, a point `y` of the probability simplex satisfies
+`∑ a, y a * log (y a / w a) = -log (∑ a, w a)` exactly when it is the normalization of `w`. -/
+theorem sum_mul_log_div_eq_neg_log_sum_iff [Fintype κ] {w : κ → ℝ} (hw : ∀ a, 0 < w a)
+    {y : κ → ℝ} (hy : y ∈ simplex κ) :
+    ∑ a, y a * log (y a / w a) = -log (∑ a, w a) ↔ y = normalizeWeights w := by
+  have hy' := mem_simplex_iff.1 hy
+  have h := sum_mul_log_div_eq_iff (s := univ) (fun a _ ↦ hy'.1 a) fun a _ ↦ hw a
+  rw [hy'.2, one_mul, one_div, log_inv, eq_comm] at h
+  rw [h]
+  constructor
+  · rintro ⟨c, hc⟩
+    -- `y = c • w` with `∑ a, y a = 1`, so `c ≠ 0` and scaling does not change the normalization.
+    have hy_eq : y = fun a ↦ c * w a := funext fun a ↦ hc a (mem_univ a)
+    have hc0 : c ≠ 0 := by
+      rintro rfl
+      simp [hy_eq] at hy'
+    rw [← normalizeWeights_const_mul hc0, ← hy_eq]
+    funext a
+    rw [normalizeWeights_apply, hy'.2, div_one]
+  · rintro rfl
+    exact ⟨(∑ b, w b)⁻¹, fun a _ ↦ by rw [normalizeWeights_apply, div_eq_inv_mul]⟩
 
 end TauCeti

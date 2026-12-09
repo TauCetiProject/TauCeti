@@ -46,9 +46,11 @@ cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 
 * `TauCeti.C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_not_dvd`,
   `TauCeti.C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_dvd`: the congruence
-  `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`.
+  `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`, with some `d ≠ 0` in either case
+  (`TauCeti.exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow`).
 * `TauCeti.C_eval_one_cyclotomic_mem_span_cyclotomic_mul`: `Φ_m(1) ∈ (Φ_n, Φ_{n m})`; in
   particular `p ∈ (Φ_n, Φ_{n p ^ e})`.
+* `TauCeti.cyclotomic_mul_prime_pow_mem_span`: `Φ_{n p ^ e} ∈ (p, Φ_n)`.
 * `TauCeti.span_cyclotomic_mul_prime_pow_eq`: `(Φ_n, Φ_{n p ^ e}) = (p, Φ_n)`.
 * `TauCeti.quotientSpanCyclotomicMulPrimePowEquiv`:
   `R[X] / (Φ_n, Φ_{n p ^ e}) ≃ (R / p)[X] / (Φ_n)`.
@@ -116,29 +118,32 @@ theorem C_eval_one_cyclotomic_mem_span_cyclotomic_mul (n m : ℕ) :
   have h := Ideal.sub_mem _ (hmem (by simp) hQ) (hmem (by simp) hQ1)
   rwa [sub_sub_cancel] at h
 
-/-- For a prime `p` and `e ≠ 0` there is `d ≠ 0` with `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`. -/
-private theorem exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (n : ℕ) {p e : ℕ} (hp : p.Prime)
-    (he : e ≠ 0) : ∃ d ≠ 0, C (p : R) ∣ cyclotomic (n * p ^ e) R - cyclotomic n R ^ d := by
+/-- For a prime `p` there is `d ≠ 0` with `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`. -/
+theorem exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (n : ℕ) {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    ∃ d ≠ 0, C (p : R) ∣ cyclotomic (n * p ^ e) R - cyclotomic n R ^ d := by
+  rcases eq_or_ne e 0 with rfl | he
+  · exact ⟨1, one_ne_zero, by simp⟩
   by_cases hpn : p ∣ n
   · exact ⟨p ^ e, (pow_pos hp.pos e).ne', C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_dvd hp hpn e⟩
   · refine ⟨p ^ e - p ^ (e - 1), ?_, C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_not_dvd hp hpn he⟩
     exact Nat.sub_ne_zero_of_lt (Nat.pow_lt_pow_right hp.one_lt (Nat.sub_lt
       (Nat.pos_of_ne_zero he) one_pos))
 
+/-- For a prime `p`, every cyclotomic polynomial `Φ_{n p ^ e}` lies in the ideal `(p, Φ_n)`. -/
+theorem cyclotomic_mul_prime_pow_mem_span (n : ℕ) {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    cyclotomic (n * p ^ e) R ∈ Ideal.span {C (p : R), cyclotomic n R} := by
+  obtain ⟨d, hd, hdvd⟩ := exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (R := R) n hp e
+  rw [← sub_add_cancel (cyclotomic (n * p ^ e) R) (cyclotomic n R ^ d)]
+  exact Ideal.add_mem _ (Ideal.mem_of_dvd _ hdvd (Ideal.subset_span (by simp)))
+    (Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) d (Nat.pos_of_ne_zero hd))
+
 /-- For a prime `p` and `e ≠ 0`, `(Φ_n, Φ_{n p ^ e}) = (p, Φ_n)` in `R[X]` (Wagner, Lemma 2.1). -/
 theorem span_cyclotomic_mul_prime_pow_eq (n : ℕ) {p e : ℕ} (hp : p.Prime) (he : e ≠ 0) :
     Ideal.span {cyclotomic n R, cyclotomic (n * p ^ e) R} =
       Ideal.span {C (p : R), cyclotomic n R} := by
   apply le_antisymm
-  · obtain ⟨d, hd, hdvd⟩ := exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (R := R) n hp he
-    have hΦ : cyclotomic n R ∈ Ideal.span {C (p : R), cyclotomic n R} :=
-      Ideal.subset_span (by simp)
-    have hp' : C (p : R) ∈ Ideal.span {C (p : R), cyclotomic n R} := Ideal.subset_span (by simp)
-    rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-    refine ⟨hΦ, ?_⟩
-    rw [← sub_add_cancel (cyclotomic (n * p ^ e) R) (cyclotomic n R ^ d)]
-    exact Ideal.add_mem _ (Ideal.mem_of_dvd _ hdvd hp') (Ideal.pow_mem_of_mem _ hΦ d
-      (Nat.pos_of_ne_zero hd))
+  · rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+    exact ⟨Ideal.subset_span (by simp), cyclotomic_mul_prime_pow_mem_span n hp e⟩
   · have := Fact.mk hp
     obtain ⟨e, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero he
     have hp' := C_eval_one_cyclotomic_mem_span_cyclotomic_mul (R := R) n (p ^ (e + 1))
