@@ -28,7 +28,10 @@ lie in the kernel of Taubes's complex-linear deformation operator `δ_ω`
 (`TauCeti.SeibergWitten.complexDeformationOperator`). With the orientation of `X_φ` given by the
 circle followed by the orientation of `Y_φ` (`dt`, then the symplectic orientation of `σ`), which
 is the symplectic orientation of `Ω`, the structure `J` is compatible with the metric and the
-orientation, as `δ_ω` requires.
+orientation, as `δ_ω` requires
+(`TauCeti.SmoothMappingTorus.isCompatibleOrientation_suspensionAlmostComplexStructure`). Both
+vanishing statements come from the general criterion
+`TauCeti.SeibergWitten.complexDeformationOperator_eq_zero_of_inner_eq_eval₂`.
 
 Taubes's canonical homology orientation is the complex orientation of `det δ_ω`, and it is read
 off through complex frames of `ker δ_ω` and of a complement of its range
@@ -41,16 +44,10 @@ orientation of `S¹ × Y_φ` with its product orientation; the `H⁰ ⊕ H⁺` h
 
 ## Main results
 
-* `TauCeti.SeibergWitten.complexDeformationOperator_eq_zero_of_inner_eq_eval₂`: for a metric
-  `g(u, w) = σ(u, J w)` with `σ` closed, a closed one-form `a` with `J₁ a` closed lies in the
-  kernel of `δ_ω`.
-* `TauCeti.SmoothMappingTorus.isCompatibleOrientation_suspensionAlmostComplexStructure`: for the
-  metric of `(Ω, J)`, the block structure `J` is compatible with the product orientation of
-  `X_φ`.
 * `TauCeti.SmoothMappingTorus.`
-  `complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm` and
+  `complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm_eq_zero` and
   `TauCeti.SmoothMappingTorus.`
-  `complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm`:
+  `complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm_eq_zero`:
   `δ_ω ds = 0` and `δ_ω dt = 0`.
 * `TauCeti.SmoothMappingTorus.`
   `isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul_timeForm`:
@@ -73,32 +70,6 @@ open scoped Manifold ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
-namespace SeibergWitten
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-/-- **Closed one-forms with closed `J`-rotation lie in `ker δ_ω` for the metric of a closed
-compatible form.** Let the metric of an oriented four-manifold be `g(u, w) = σ(u, J w)` for a
-closed two-form `σ`, with `J` compatible with the metric and the orientation. Then the Kähler form
-of `J` is `σ`, and a closed one-form `a` whose rotation `J₁ a` is closed satisfies `δ_ω a = 0`. -/
-theorem complexDeformationOperator_eq_zero_of_inner_eq_eval₂
-    {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
-    (hJo : J.IsCompatibleOrientation o) {σ : SmoothTwoForm I M} (hσ : σ.IsClosed)
-    (hg : ∀ x u w, ⟪u, w⟫ = σ.eval₂ x u (J x w)) {a : SmoothForm I M ℝ 1}
-    (ha : mextDerivₗ I 1 a = 0) (hJa : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
-    complexDeformationOperator o J hJo a = 0 := by
-  refine
-    complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
-      hJo ?_ ha hJa
-  rw [SmoothAlmostComplexStructure.kahlerTwoForm_eq_of_inner_eq hg]
-  exact (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero σ).1 hσ
-
-end SeibergWitten
-
 namespace SmoothMappingTorus
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -115,32 +86,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
     mfderiv I I φ.symm p.2 (K p v) = K (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v)}
   [RiemannianBundle
     (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)]
-
-/-- **The block structure is compatible with the product orientation.** Let `σ` be nondegenerate
-on a surface and let the metric of `X_φ = (ℝ / ℤ) × Y_φ` be `g(u, w) = Ω(u, J w)` for the block
-structure `J`. Then `J` is compatible with the metric and with the orientation of `X_φ` given by
-the circle followed by the orientation of `Y_φ` (`dt`, then the symplectic orientation of `σ`),
-which is the symplectic orientation of `Ω = ds ∧ dt + σ_v`. -/
-theorem isCompatibleOrientation_suspensionAlmostComplexStructure (hσn : σ.IsNondegenerate)
-    (hE : finrank ℝ E = 2)
-    (hg : ∀ q u w, ⟪u, w⟫ =
-      (suspensionForm φ σ hσ).eval₂ q u (suspensionAlmostComplexStructure φ hK hs ht q w)) :
-    (suspensionAlmostComplexStructure φ hK hs ht).IsCompatibleOrientation
-      ((AddCircle.orientation 1).prod (orientation φ (hσn.orientation hE)
-        (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ))) := by
-  refine SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic _
-    ((isNondegenerate_suspensionForm_iff (hσ := hσ)).2 hσn) hg fun q ↦ ?_
-  rw [← orientation_suspensionForm hσn hE,
-    SmoothTwoForm.IsNondegenerate.orientationAt_orientation]
-
-variable [IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ (ℝ × (ℝ × E))
+  [IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ (ℝ × (ℝ × E))
     (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)]
   {o : Manifold.Orientation (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ)
     (Fin (2 + 2))}
 
 /-- **The circle form lies in the kernel of `δ_ω`.** For the metric `g(u, w) = Ω(u, J w)` of a
 block structure `J` on `(ℝ / ℤ) × Y_φ`, the circle form `ds` satisfies `δ_ω ds = 0`. -/
-theorem complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm
+theorem complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm_eq_zero
     (hg : ∀ q u w, ⟪u, w⟫ =
       (suspensionForm φ σ hσ).eval₂ q u (suspensionAlmostComplexStructure φ hK hs ht q w))
     (hJo : (suspensionAlmostComplexStructure φ hK hs ht).IsCompatibleOrientation o) :
@@ -160,7 +113,7 @@ theorem complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fs
 
 /-- **The time form lies in the kernel of `δ_ω`.** For the metric `g(u, w) = Ω(u, J w)` of a
 block structure `J` on `(ℝ / ℤ) × Y_φ`, the time form `dt` satisfies `δ_ω dt = 0`. -/
-theorem complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm
+theorem complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm_eq_zero
     (hg : ∀ q u w, ⟪u, w⟫ =
       (suspensionForm φ σ hσ).eval₂ q u (suspensionAlmostComplexStructure φ hK hs ht q w))
     (hJo : (suspensionAlmostComplexStructure φ hK hs ht).IsCompatibleOrientation o) :
@@ -169,7 +122,8 @@ theorem complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_sn
   rw [← covectorComplexStructure_suspensionAlmostComplexStructure_mpullback_fst_timeForm φ hK hs ht]
   exact (SeibergWitten.isComplexLinearMap_complexDeformationOperator o _ hJo
     ).apply_apply_eq_zero_of_apply_eq_zero
-      (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm hg hJo)
+      (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm_eq_zero
+        hg hJo)
 
 open SeibergWitten in
 /-- **The frame `(ds, dt)` of `ker δ_ω` is complex positive.** Let the metric of
@@ -204,12 +158,12 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
       ((LinearMap.detLineEquivOfIsCompl hC).symm
         (ιMulti ℝ _ (![⟨SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1),
             mem_ker.2
-              (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm
-                hg hJo)⟩,
+        (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm_eq_zero
+          hg hJo)⟩,
           ⟨SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ),
             mem_ker.2
-              (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm
-                hg hJo)⟩] ∘ Fin.cast hker) ⊗ₜ ψ)) := by
+        (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm_eq_zero
+          hg hJo)⟩] ∘ Fin.cast hker) ⊗ₜ ψ)) := by
   -- `M` is nonempty, since otherwise all forms on `X_φ` vanish and `ker δ_ω` is zero.
   have : Nonempty M := by
     by_contra hM
@@ -223,13 +177,14 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
   set ds : SmoothForm (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) ℝ 1 :=
     SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1)
   have hds := mem_ker.2
-    (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm hg hJo)
+    (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_fst_timeForm_eq_zero
+      hg hJo)
   -- The complex frame of `ds` in `ker δ_ω` is `(ds, dt)`.
   have hframe : ((suspensionAlmostComplexStructure φ hK hs ht).covectorComplexStructure.restrict
       _ fun _ hx ↦ (SeibergWitten.isComplexLinearMap_complexDeformationOperator o _ hJo
         ).apply_apply_eq_zero_of_apply_eq_zero hx).complexRealFrame ![⟨ds, hds⟩] =
       ![⟨ds, hds⟩, ⟨SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ), mem_ker.2
-        (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm
+        (complexDeformationOperator_suspensionAlmostComplexStructure_mpullback_snd_timeForm_eq_zero
           hg hJo)⟩] := by
     funext k
     refine Subtype.ext ?_
