@@ -263,7 +263,7 @@ lemma capCycles_naturality (p q n : ℕ) (h : p + q = n) (φ : K.cycles p) :
 
 include hf in
 /-- **Naturality of the cap product on (co)homology**: if a cochain map `fK` and chain maps `fE` and
-`fB` are compatible with the cap products on chains, `fE_* x ⌢ fK^* α = fB_* (x ⌢ α)`. -/
+`fB` are compatible with the cap products on chains, `fE_* x ⌢ fK_* α = fB_* (x ⌢ α)`. -/
 lemma cap_naturality (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
     homologyMap fE n ≫ P'.cap p q n h (homologyMap fK p α) =
       P.cap p q n h α ≫ homologyMap fB q := by
@@ -286,7 +286,7 @@ variable {K' : CochainComplex (ModuleCat.{v} k) ℕ} {E' B' : ChainComplex C ℕ
 include hf in
 /-- **The projection formula for the cap product on (co)homology**: if a cochain map `fK`, a chain
 map `fE` of the capped chains in the opposite direction, and a chain map `fB` of the results are
-compatible with the cap products on chains, then `fB_* (x ⌢ fK_* α) = fE_* x ⌢ α`. For a map of
+compatible with the cap products on chains, then `fB_* (x ⌢ fK^* α) = fE_* x ⌢ α`. For a map of
 spaces, `fK` pulls cochains back and `fE`, `fB` push chains forward. -/
 lemma cap_homologyMap_comp_homologyMap (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
     P'.cap p q n h (homologyMap fK p α) ≫ homologyMap fB q =
