@@ -31,7 +31,8 @@ the places of `E` fixed by conjugation.
 On an idele `x` of `E⁺`, extended to `E`, the character `υ` takes the values `±1`, as `conj x = x`
 (`TauCeti.GlobalNumberFields.smul_ideleExtension`) and conjugation inverts `υ`. It is `1` on the
 principal ideles of `E⁺` and on the idele norms `N_{E/E⁺}(y)`, which extend to `y · conj y`
-(`TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_complexConj_smul`). By the norm
+(`TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_complexConj_smul`). These two
+facts hold for every Hecke character of `E` inverted by conjugation. By the norm
 index theorem for the quadratic extension `E / E⁺`, which combines the first and second
 fundamental inequalities, the subgroup `E⁺^× · N_{E/E⁺}(𝔸_E^×)` has index two
 (`TauCeti.ClassFieldTheory.index_range_ideleClassNormMap_eq_two`), and `υ` is `-1` at the idele of
@@ -44,11 +45,12 @@ Let `w` be a finite place of `E` with `conj w = w`, over the place `v` of `E⁺`
 `u ∈ E⁺_v^×` has Hilbert symbol `(u, δ²)_v = -1`. The idele character `(·, δ²)` kills
 `E⁺^× · N_{E/E⁺}(𝔸_E^×)`, so the idele concentrated at `v` with coordinate `u` lies outside it and
 `υ` is `-1` there. That idele extends to the idele concentrated at `w`, as `w` is the only place
-above `v` (`TauCeti.GlobalNumberFields.ideleExtension_ofAdicCompletion_under`). An idele `x`
-concentrated at `w` and its conjugate have coordinates of the same valuation, so `υ(conj x) = υ(x)`
-as `υ` is unramified, while `υ(conj x) = υ(x)⁻¹`; hence the component of `υ` at `w` squares to `1`.
-Being unramified, it is determined by its value at a uniformizer of `E_w`, and it is `-1` at the
-image of `u`, so its value at every uniformizer is `-1`.
+above `v` (`TauCeti.GlobalNumberFields.ideleExtension_ofAdicCompletion_under`). For an idele `x`
+concentrated at `w`, the quotient `conj x / x` is concentrated at `w` with a coordinate of valuation
+`1` (`IsDedekindDomain.HeightOneSpectrum.coe_ideleFiniteCoord_complexConj_smul`), so
+`υ(conj x) = υ(x)` as `υ` is unramified at `w`, while `υ(conj x) = υ(x)⁻¹`; hence the component of
+`υ` at `w` squares to `1`. Being unramified, it is determined by its value at a uniformizer of
+`E_w`, and it is `-1` at the image of `u`, so its value at every uniformizer is `-1`.
 
 ## Main results
 
@@ -56,6 +58,9 @@ image of `u`, so its value at every uniformizer is `-1`.
   ideles of `E⁺`, `υ` is `1` exactly on `E⁺^× · N_{E/E⁺}(𝔸_E^×)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_ideleExtension_eq_neg_one_iff`: on
   the ideles of `E⁺`, `υ` is `-1` exactly off `E⁺^× · N_{E/E⁺}(𝔸_E^×)`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.finiteComponent_apply_sq_eq_one`: if `conj w = w`,
+  the component at `w` of a Hecke character inverted by conjugation and unramified at `w` squares
+  to `1`.
 * `HeckeCharacter.IsSplitting.exists_apply_ideleExtension_ofAdicCompletion_eq_neg_one`: if
   `conj w = w`, then `υ` is `-1` at an idele of `E⁺` concentrated at the place below `w`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finiteComponent_apply_eq_neg_one`: if
@@ -135,6 +140,54 @@ theorem apply_ideleExtension_eq_one_or_eq_neg_one
   rw [ideleClass_smul_mk, smul_ideleExtension] at h
   exact (Units.inv_eq_self_iff _).mp h.symm
 
+/-- **A Hecke character is quadratic at a place fixed by conjugation.** Let `υ` be a Hecke
+character of a CM field `E` inverted by complex conjugation and unramified at a finite place `w`
+with `conj w = w`. Then its component `υ_w` at `w` satisfies `υ_w(t)² = 1` for every
+`t ∈ E_w^×`. -/
+theorem finiteComponent_apply_sq_eq_one
+    (hconj : ∀ c : IdeleClassGroup (𝓞 E) E, υ (complexConj E • c) = (υ c)⁻¹)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace = w) (hυw : υ.conductorExponent w = 0)
+    (t : (w.adicCompletion E)ˣ) : υ.finiteComponent w t ^ 2 = 1 := by
+  -- The idele `x` concentrated at `w` and its conjugate differ by an idele concentrated at `w`
+  -- with a coordinate of valuation `1`, so `υ(conj x) = υ(x)` as `υ` is unramified at `w`, while
+  -- `υ(conj x) = υ(x)⁻¹`.
+  set x := IdeleGroup.ofAdicCompletion (𝓞 E) E w t
+  have hfin (w' : HeightOneSpectrum (𝓞 E)) (h : w' ≠ w) :
+      w'.ideleFiniteCoord (complexConj E • x) = 1 := by
+    have h' : w'.conjPlace ≠ w := fun h' ↦
+      h (by rw [← HeightOneSpectrum.conjPlace_conjPlace w', h', hw])
+    refine Units.ext ?_
+    rw [HeightOneSpectrum.coe_ideleFiniteCoord_complexConj_smul,
+      HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h', Units.val_one, map_one,
+      Units.val_one]
+  have hinf (w' : InfinitePlace E) : w'.ideleInfiniteCoord (complexConj E • x / x) = 1 := by
+    have hx : w'.ideleInfiniteCoord x = 1 := InfinitePlace.ideleInfiniteCoord_ofAdicCompletion ..
+    have hcx : w'.ideleInfiniteCoord (complexConj E • x) = 1 := Units.ext <|
+      (InfinitePlace.Completion.extensionEmbedding w').injective (by
+        rw [w'.extensionEmbedding_ideleInfiniteCoord_complexConj_smul, hx, Units.val_one,
+          map_one, map_one])
+    rw [map_div, hx, hcx, div_one]
+  have hy : complexConj E • x / x =
+      IdeleGroup.ofAdicCompletion (𝓞 E) E w (w.ideleFiniteCoord (complexConj E • x / x)) := by
+    refine IdeleGroup.ext (fun w' ↦ ?_) (fun w' ↦ ?_)
+    · rw [hinf, InfinitePlace.ideleInfiniteCoord_ofAdicCompletion]
+    · by_cases h : w' = w
+      · subst h
+        rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_self]
+      · rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h, map_div, hfin w' h,
+          HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h, div_one]
+  have hone : υ ((complexConj E • x / x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) = 1 := by
+    rw [hy, ← IdeleClassGroup.ofAdicCompletion_apply, ← finiteComponent_apply]
+    refine (conductorExponent_eq_zero_iff υ w).mp hυw _ <|
+      w.mem_unitFiltration_zero_adicCompletion_iff.mpr ?_
+    rw [map_div, Units.val_div_eq_div_val, map_div₀,
+      HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul,
+      div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr (Units.ne_zero _)), hw]
+  rw [QuotientGroup.mk_div, map_div, div_eq_one, ← ideleClass_smul_mk, hconj] at hone
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, sq]
+  nth_rewrite 1 [← hone]
+  exact inv_mul_cancel _
+
 end HeckeCharacter
 
 namespace HeckeCharacter.IsSplitting
@@ -166,47 +219,8 @@ theorem apply_ideleExtension_ofCompletion_neg_one_eq_neg_one (hυ : υ.IsSplitti
 /-- **A splitting character is quadratic at a place fixed by conjugation.** If `conj w = w`, the
 component `υ_w` of a splitting character at `w` satisfies `υ_w(t)² = 1` for every `t ∈ E_w^×`. -/
 theorem finiteComponent_apply_sq_eq_one (hυ : υ.IsSplitting Φ) {w : HeightOneSpectrum (𝓞 E)}
-    (hw : w.conjPlace = w) (t : (w.adicCompletion E)ˣ) : υ.finiteComponent w t ^ 2 = 1 := by
-  -- The idele `x` concentrated at `w` and its conjugate have coordinates of the same valuation,
-  -- so `υ(conj x) = υ(x)` as `υ` is unramified, while `υ(conj x) = υ(x)⁻¹`.
-  set x := IdeleGroup.ofAdicCompletion (𝓞 E) E w t
-  have hint : IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x / x) ∈
-      FiniteAdeleRing.integralUnits (𝓞 E) E := by
-    refine FiniteAdeleRing.mem_integralUnits_iff.mpr fun w' ↦ ?_
-    rw [IdeleGroup.coe_toFiniteIdele, ← HeightOneSpectrum.coe_ideleFiniteCoord, map_div,
-      Units.val_div_eq_div_val, map_div₀,
-      HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul,
-      div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr (Units.ne_zero _))]
-    by_cases h : w' = w
-    · subst h
-      rw [hw]
-    · have h' : w'.conjPlace ≠ w := fun h' ↦
-        h (by rw [← HeightOneSpectrum.conjPlace_conjPlace w', h', hw])
-      rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h,
-        HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h', Units.val_one,
-        Units.val_one, map_one, map_one]
-  have hinf (w'' : InfinitePlace E) : w''.ideleInfiniteCoord (complexConj E • x / x) = 1 := by
-    have hx : w''.ideleInfiniteCoord x = 1 := InfinitePlace.ideleInfiniteCoord_ofAdicCompletion ..
-    have hcx : w''.ideleInfiniteCoord (complexConj E • x) = 1 := Units.ext <|
-      (InfinitePlace.Completion.extensionEmbedding w'').injective (by
-        rw [w''.extensionEmbedding_ideleInfiniteCoord_complexConj_smul, hx, Units.val_one,
-          map_one, map_one])
-    rw [map_div, hx, hcx, div_one]
-  have hone : υ ((complexConj E • x / x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) = 1 := by
-    -- `conj x / x` has infinite part `1`, so it is the idele of its finite part
-    have hfin : complexConj E • x / x = IdeleGroup.ofFiniteIdele (𝓞 E) E
-        (IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x / x)) :=
-      Units.ext <| Prod.ext (funext fun w'' ↦ by
-        rw [IdeleGroup.coe_ofFiniteIdele, ← InfinitePlace.coe_ideleInfiniteCoord, hinf,
-          Units.val_one]
-        rfl)
-        (by rw [IdeleGroup.coe_ofFiniteIdele, IdeleGroup.coe_toFiniteIdele])
-    rw [hfin]
-    exact hυ.apply_ofFiniteIdele hint
-  rw [QuotientGroup.mk_div, map_div, div_eq_one, ← ideleClass_smul_mk, hυ.apply_conj] at hone
-  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, sq]
-  nth_rewrite 1 [← hone]
-  exact inv_mul_cancel _
+    (hw : w.conjPlace = w) (t : (w.adicCompletion E)ˣ) : υ.finiteComponent w t ^ 2 = 1 :=
+  HeckeCharacter.finiteComponent_apply_sq_eq_one hυ.apply_conj hw (hυ.conductorExponent_eq_zero w) t
 
 end HeckeCharacter.IsSplitting
 
