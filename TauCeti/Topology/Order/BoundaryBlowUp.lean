@@ -12,14 +12,15 @@ public import Mathlib.Topology.Order.Compact
 
 Let `g` be continuous on a set `U` whose closure is compact, and suppose that `g` tends to
 infinity (`Filter.atTop`) along `U` at every point of `closure U \ U`. Then `g` behaves on `U` as
-a continuous function does on a compact set: its sublevels in `U` are compact, and it attains its
-minimum on `U`. For closed `U` the blow-up hypothesis is void and these are the usual statements
-for a compact set.
+a continuous function does on a compact set: its sublevels in `U` at nonmaximal levels are
+compact, and it attains its minimum on `U` when `U` is nonempty and the codomain is linearly
+ordered. For closed `U` the blow-up hypothesis is void and these are the usual statements for a
+compact set.
 
 ## Main results
 
 * `ContinuousOn.isCompact_inter_preimage_Iic_of_tendsto_atTop`: the sublevel `U ∩ g ⁻¹' Iic r` is
-  compact for every level `r` that is not a greatest element.
+  compact for every level `r` that is not a maximal element.
 * `ContinuousOn.exists_isMinOn_of_tendsto_atTop`: if `U` is nonempty, then `g` has a minimizer on
   `U`.
 -/
@@ -32,7 +33,7 @@ variable {X α : Type*} [TopologicalSpace X] [TopologicalSpace α] {g : X → α
 
 /-- If `g` is continuous on `U`, the closure of `U` is compact and `g` tends to infinity along `U`
 at every point of `closure U \ U`, then the sublevel `U ∩ g ⁻¹' Iic r` is compact, for every
-level `r` that is not a greatest element of the codomain. -/
+level `r` that is not a maximal element of the codomain. -/
 theorem ContinuousOn.isCompact_inter_preimage_Iic_of_tendsto_atTop [Preorder α]
     [ClosedIicTopology α] (hg : ContinuousOn g U)
     (hU : IsCompact (closure U)) (hbar : ∀ y ∈ closure U \ U, Tendsto g (𝓝[U] y) atTop) {r : α}

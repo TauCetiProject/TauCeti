@@ -24,10 +24,10 @@ the *analytic center* of `U`, the minimizer of `F`.
 * `StrictConvexOn.existsUnique_isMinOn_of_tendsto_atTop`: a strictly convex function that is
   continuous on a nonempty set `U` with compact closure and tends to infinity along `U` at every
   point of `closure U \ U` has a unique minimizer on `U`.
-* `TauCeti.existsUnique_isMinOn_linear_add`: in a finite-dimensional real normed space, if `F` is
-  strictly convex on a bounded nonempty set `U` and tends to infinity at the frontier of `U`, then
-  `x ↦ t * c x + F x` has a unique minimizer on `U`, for every continuous linear functional `c`
-  and every real `t`.
+* `StrictConvexOn.existsUnique_isMinOn_linear_add`: in a finite-dimensional real normed space,
+  if `F` is strictly convex on a bounded nonempty set `U` and tends to infinity at the frontier
+  of `U`, then `x ↦ t * c x + F x` has a unique minimizer on `U`, for every continuous linear
+  functional `c` and every real `t`.
 
 ## References
 
@@ -53,7 +53,7 @@ theorem StrictConvexOn.existsUnique_isMinOn_of_tendsto_atTop {𝕜 E β : Type*}
   obtain ⟨z, hz, hmin⟩ := hcont.exists_isMinOn_of_tendsto_atTop hU hne hbar
   exact ⟨z, ⟨hz, hmin⟩, fun w hw ↦ hg.eq_of_isMinOn hw.2 hmin hw.1 hz⟩
 
-namespace TauCeti
+namespace StrictConvexOn
 
 /-- **Central points exist.** In a finite-dimensional real normed space, let `F` be strictly convex
 on a bounded nonempty set `U` and tend to infinity along `U` at every point of the frontier of
@@ -72,9 +72,9 @@ theorem existsUnique_isMinOn_linear_add {E : Type*} [NormedAddCommGroup E] [Norm
       (F y)).self_of_nhdsWithin hy)
   have hlin : Continuous fun x ↦ t * c x := continuous_const.mul c.continuous
   refine StrictConvexOn.existsUnique_isMinOn_of_tendsto_atTop (𝕜 := ℝ)
-    (((t • c).toLinearMap.convexOn hF.1).add_strictConvexOn hF)
+    ((((t • c).toLinearMap.convexOn hF.1).add_strictConvexOn hF).congr fun x _ ↦ by simp)
     (hlin.continuousOn.add (hF.convexOn.continuousOn hopen)) hU.isCompact_closure hne fun y hy ↦ ?_
   exact (hlin.tendsto y).mono_left nhdsWithin_le_nhds |>.add_atTop
     (hbar y ⟨hy.1, fun h ↦ hy.2 (interior_subset h)⟩)
 
-end TauCeti
+end StrictConvexOn
