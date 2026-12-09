@@ -50,8 +50,7 @@ variable {R : Type*} [CommRing R] [LinearOrder R]
 /-- **Hilbert's 1888 theorem, the negative half.** If `n ≥ 3` and `d ≥ 3`, or `n ≥ 4` and `d ≥ 2`,
 some form of degree `2d` in `n` variables is nonnegative and not a sum of squares (Hilbert 1888;
 Reznick 2000, §3a). The coefficients lie in any commutative ring with a compatible strict linear
-order, such as `ℝ`. The form is `x₀^(2k)` times the Motzkin form
-`x⁴y² + x²y⁴ + z⁶ − 3x²y²z²` or the Choi–Lam quartic `x²y² + x²z² + y²z² + w⁴ − 4xyzw`. -/
+order, such as `ℝ`. -/
 theorem exists_nonneg_isHomogeneous_not_isSumSq [IsStrictOrderedRing R] {n d : ℕ}
     (h : (3 ≤ n ∧ 3 ≤ d) ∨ (4 ≤ n ∧ 2 ≤ d)) :
     ∃ f : MvPolynomial (Fin n) R,
