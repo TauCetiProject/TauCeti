@@ -444,32 +444,32 @@ theorem toLooseArrowNatTrans_app {F G : PrelaxDoubleFunctor D E} (τ : PrelaxTig
     τ.toLooseArrowNatTrans.app X = ⟨τ.app X.src, τ.app X.tgt, τ.appLoose X.loose⟩ := (rfl)
 
 @[simp]
-theorem toLooseArrowNatTrans_id (F : PrelaxDoubleFunctor D E) :
+theorem id_toLooseArrowNatTrans (F : PrelaxDoubleFunctor D E) :
     (id F).toLooseArrowNatTrans = 𝟙 F.mapLooseArrow :=
   NatTrans.ext (funext fun _ => rfl)
 
 @[simp]
-theorem toLooseArrowNatTrans_vcomp {F G H : PrelaxDoubleFunctor D E}
+theorem vcomp_toLooseArrowNatTrans {F G H : PrelaxDoubleFunctor D E}
     (τ : PrelaxTightTrans F G) (σ : PrelaxTightTrans G H) :
     (τ.vcomp σ).toLooseArrowNatTrans = τ.toLooseArrowNatTrans ≫ σ.toLooseArrowNatTrans :=
   NatTrans.ext (funext fun _ => rfl)
 
 @[simp]
-theorem toLooseArrowNatTrans_whiskerLeft (H : PrelaxDoubleFunctor C D)
+theorem whiskerLeft_toLooseArrowNatTrans (H : PrelaxDoubleFunctor C D)
     {F G : PrelaxDoubleFunctor D E} (τ : PrelaxTightTrans F G) :
     (whiskerLeft H τ).toLooseArrowNatTrans =
       CategoryTheory.Functor.whiskerLeft H.mapLooseArrow τ.toLooseArrowNatTrans :=
   NatTrans.ext (funext fun _ => rfl)
 
 @[simp]
-theorem toLooseArrowNatTrans_whiskerRight {F G : PrelaxDoubleFunctor D E}
+theorem whiskerRight_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E}
     (τ : PrelaxTightTrans F G) (H : PrelaxDoubleFunctor E K) :
     (whiskerRight τ H).toLooseArrowNatTrans =
       CategoryTheory.Functor.whiskerRight τ.toLooseArrowNatTrans H.mapLooseArrow :=
   NatTrans.ext (funext fun _ => rfl)
 
 @[simp]
-theorem toLooseArrowNatTrans_hcomp {F₁ G₁ : PrelaxDoubleFunctor D E}
+theorem hcomp_toLooseArrowNatTrans {F₁ G₁ : PrelaxDoubleFunctor D E}
     {F₂ G₂ : PrelaxDoubleFunctor E K} (τ : PrelaxTightTrans F₁ G₁)
     (σ : PrelaxTightTrans F₂ G₂) :
     (hcomp τ σ).toLooseArrowNatTrans = τ.toLooseArrowNatTrans ◫ σ.toLooseArrowNatTrans :=
@@ -505,12 +505,12 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
 @[simp]
 theorem id_toLooseArrowNatTrans (F : PrelaxDoubleFunctor D E) :
     (𝟙 F : F ⟶ F).toLooseArrowNatTrans = 𝟙 F.mapLooseArrow :=
-  PrelaxTightTrans.toLooseArrowNatTrans_id F
+  PrelaxTightTrans.id_toLooseArrowNatTrans F
 
 @[simp]
 theorem comp_toLooseArrowNatTrans {F G H : PrelaxDoubleFunctor D E} (τ : F ⟶ G) (σ : G ⟶ H) :
     (τ ≫ σ).toLooseArrowNatTrans = τ.toLooseArrowNatTrans ≫ σ.toLooseArrowNatTrans :=
-  PrelaxTightTrans.toLooseArrowNatTrans_vcomp τ σ
+  PrelaxTightTrans.vcomp_toLooseArrowNatTrans τ σ
 
 end
 
@@ -521,8 +521,8 @@ variable (D : Type u₁) [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
 
 /-- The forgetful functor taking a prelax double functor to its underlying functor on tight
 categories. -/
--- Exposed so `obj` and `map` reduce in dependent types of `forgetToTight_map` and
--- `isIso_toNatTrans`.
+-- Exposed so `obj` and `map` reduce in dependent types of `forgetToTight_map`, `isIso_app`,
+-- and `inv_app`.
 @[expose] def forgetToTight :
     PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E ⥤ (D ⥤ E) where
   obj F := F.toFunctor
