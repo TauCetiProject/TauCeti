@@ -188,6 +188,24 @@ abbrev fiberToBaseChange {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
     pullback (t ≫ T.hom) f ⟶ pullback T.hom f :=
   pullback.map _ _ _ _ t (𝟙 X) (𝟙 S) (by simp) (by simp)
 
+/-- The fibre map `fiberToBaseChange f t` lies over `t` on the first factor. -/
+@[reassoc]
+lemma fiberToBaseChange_fst {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.fst T.hom f = pullback.fst (t ≫ T.hom) f ≫ t := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map `fiberToBaseChange f t` is the identity on the factor `X`. -/
+@[reassoc]
+lemma fiberToBaseChange_snd {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.snd T.hom f = pullback.snd (t ≫ T.hom) f := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map of `T` over its identity point is the identification of the fibre products
+along the equal morphisms `𝟙 ≫ T.hom = T.hom`. -/
+lemma fiberToBaseChange_id (T : Over S) :
+    fiberToBaseChange f (𝟙 T.left) = (pullback.congrHom (Category.id_comp T.hom) rfl).hom := by
+  apply pullback.hom_ext <;> simp
+
 /-- The fibre over `t` of `X_{T'}`, mapped to `X_T` along `φ : T' ⟶ T`, is the fibre over
 `t ≫ φ`, up to the identification of the fibre products along the two equal maps to `S`. -/
 @[reassoc]

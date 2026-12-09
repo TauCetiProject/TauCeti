@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
-public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
+public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
@@ -32,9 +31,10 @@ the dual abelian scheme represents; that comparison with the identity component 
 Picard scheme is not proved here.
 
 The definition is stable under pullback, so `Pic⁰` is a presheaf of commutative groups with an
-injective inclusion into the rigidified Picard functor and a universal property for morphisms
-landing in it. At a geometric point `g : Spec Ω ⟶ S` its value is exactly the kernel of the
-Mumford class of the fibre (`mem_rigidifiedPicardZeroSubgroup_mk_iff`): the condition at all
+inclusion into the rigidified Picard functor, a monomorphism injective on every test scheme, and
+a universal property for morphisms landing in it. At a geometric point `g : Spec Ω ⟶ S` its
+value is exactly the kernel of the Mumford class of the fibre
+(`mem_rigidifiedPicardZeroSubgroup_mk_iff`): the condition at all
 other points with values in algebraically closed fields follows from the one at `g`, because
 the Mumford class commutes with restriction to fibres. Formation of `Pic⁰` commutes with
 arbitrary base change `S' ⟶ S` (`rigidifiedPicardZeroFunctorBaseChangeIso`).
@@ -73,60 +73,6 @@ noncomputable section
 
 attribute [local instance] baseChangeMonObj
 
-section Fiber
-
-variable {S : Scheme.{u}} {G : Over S} [MonObj G]
-
-/-- Restriction to the fibre over `b ≫ g` of a line-bundle class on the base change of `G`
-along `g` commutes with the Mumford class. -/
-private lemma pullback_map_mumfordClass_baseChange {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S)
-    (b : S₂ ⟶ S₁) (c : LineBundleClass (pullback g G.hom)) :
-    LineBundleClass.pullback
-        (pullback.map (pullback.fst (b ≫ g) G.hom) (pullback.fst (b ≫ g) G.hom)
-          (pullback.fst g G.hom) (pullback.fst g G.hom)
-          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp))
-          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) b
-          (by simp) (by simp))
-        (mumfordClass (Over.mk (pullback.fst g G.hom)) c) =
-      mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
-        (LineBundleClass.pullback
-          (pullback.map (b ≫ g) G.hom g G.hom b (𝟙 G.left) (𝟙 S) (by simp) (by simp)) c) :=
-  pullback_map_mumfordClass (G := Over.mk (pullback.fst g G.hom))
-    (H := Over.mk (pullback.fst (b ≫ g) G.hom)) b _ _
-    (baseChangeMonObj_one_left_comp_pullbackMap g b)
-    (baseChangeMonObj_mul_left_comp_pullbackMap g b) c
-
-/-- Transporting a line-bundle class along the identification of the base changes of `G` along
-two equal morphisms does not change whether its Mumford class is trivial. -/
-private lemma mumfordClass_pullback_congrHom_eq_one_iff {S' : Scheme.{u}} {g₁ g₂ : S' ⟶ S}
-    (h : g₁ = g₂) (c : LineBundleClass (pullback g₂ G.hom)) :
-    mumfordClass (Over.mk (pullback.fst g₁ G.hom))
-        (LineBundleClass.pullback (pullback.congrHom h rfl).hom c) = 1 ↔
-      mumfordClass (Over.mk (pullback.fst g₂ G.hom)) c = 1 :=
-  Iff.of_eq (LineBundleClass.apply_pullback_congrHom_hom h
-    (fun g c ↦ mumfordClass (Over.mk (pullback.fst g G.hom)) c = 1) c)
-
-/-- The fibre over `t` of the base change of `G` along `g` is the base change of `G` along
-`t ≫ g`, through `pullbackRightPullbackFstIso`, and this identification preserves triviality of
-Mumford classes. -/
-private lemma mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff
-    {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S) (t : S₂ ⟶ S₁)
-    (x : LineBundleClass (pullback t (Over.mk (pullback.fst g G.hom)).hom)) :
-    mumfordClass (Over.mk (pullback.fst (t ≫ g) G.hom))
-        (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x) = 1 ↔
-      mumfordClass (Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom)) x = 1 := by
-  have h := mumfordClass_pullback_eq_one_iff_of_isIso
-    (G := Over.mk (pullback.fst (t ≫ g) G.hom))
-    (H := Over.mk (pullback.fst t (Over.mk (pullback.fst g G.hom)).hom))
-    (pullbackRightPullbackFstIso g G.hom t).hom (by simp)
-    ((baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom g t).trans
-      (Category.id_comp _).symm)
-    (baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom g t)
-    (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x)
-  rwa [LineBundleClass.pullback_comp, Iso.hom_inv_id, LineBundleClass.pullback_id, Iff.comm] at h
-
-end Fiber
-
 variable {S : Scheme.{u}} (G : Over S) [MonObj G]
 
 /-- **The translation-invariant rigidified classes.** For a scheme `T` over `S`, the subgroup of
@@ -158,8 +104,7 @@ lemma mem_rigidifiedPicardZeroSubgroup_iff {T : Over S}
     a ∈ rigidifiedPicardZeroSubgroup G T ↔
       ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ T.left),
         mumfordClass (Over.mk (pullback.fst (t ≫ T.hom) G.hom))
-          (LineBundleClass.pullback
-            (pullback.map (t ≫ T.hom) G.hom T.hom G.hom t (𝟙 G.left) (𝟙 S) (by simp) (by simp))
+          (LineBundleClass.pullback (fiberToBaseChange G.hom t)
             (RigidifiedLineBundleClass.toLineBundleClass a)) = 1 :=
   Iff.rfl
 
@@ -176,11 +121,8 @@ theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgC
       mumfordClass (Over.mk (pullback.fst g G.hom))
         (RigidifiedLineBundleClass.toLineBundleClass a) = 1 := by
   refine ⟨fun ha ↦ ?_, fun ha Ω' _ _ t ↦ ?_⟩
-  · have h := ha Ω (𝟙 _)
-    have hmap : fiberToBaseChange G.hom (T := Over.mk g) (𝟙 (Spec (.of Ω))) =
-        (pullback.congrHom (Category.id_comp g) rfl).hom := by
-      apply pullback.hom_ext <;> simp [fiberToBaseChange]
-    rwa [hmap, mumfordClass_pullback_congrHom_eq_one_iff] at h
+  · have h := ha Ω (𝟙 (Over.mk g).left)
+    rwa [fiberToBaseChange_id, mumfordClass_pullback_congrHom_eq_one_iff] at h
   · exact (pullback_map_mumfordClass_baseChange g t _).symm.trans
       (by rw [ha, LineBundleClass.pullback_one])
 
@@ -267,6 +209,11 @@ lemma rigidifiedPicardZeroFunctorι_app_mk {T : (Over S)ᵒᵖ}
 lemma rigidifiedPicardZeroFunctorι_app_injective (T : (Over S)ᵒᵖ) :
     Function.Injective ((rigidifiedPicardZeroFunctorι G).app T) :=
   Subtype.val_injective
+
+/-- The inclusion of `Pic⁰` into the rigidified Picard functor is a monomorphism. -/
+instance rigidifiedPicardZeroFunctorι_mono : Mono (rigidifiedPicardZeroFunctorι G) :=
+  suffices ∀ T, Mono ((rigidifiedPicardZeroFunctorι G).app T) from NatTrans.mono_of_mono_app _
+  fun T ↦ ConcreteCategory.mono_of_injective _ (rigidifiedPicardZeroFunctorι_app_injective G T)
 
 /-- The image of a section of `Pic⁰` is translation-invariant. -/
 lemma rigidifiedPicardZeroFunctorι_app_mem {T : (Over S)ᵒᵖ}
