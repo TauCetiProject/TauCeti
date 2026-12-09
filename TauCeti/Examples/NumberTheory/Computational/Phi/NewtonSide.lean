@@ -10,9 +10,9 @@ import TauCeti.NumberTheory.Computational.Phi.NewtonSide
 /-!
 # Checks for `φ`-Newton sides and residual polynomials
 
-The checks of README 2.18 and 2.19 of the roadmap `ComputationalNumberTheory`, for `p = 3` and
-`φ = X`. In base `X` the coefficients of `f` are the constants `C (f.coeff i)`
-(`TauCeti.Computational.phiExpansion_X`).
+Checks for `φ = X`, `p = 3`: computed `3`-adic `X`-Newton sides and residual polynomials,
+non-examples and degenerate cases. In base `X` the coefficients of `f` are the constants
+`C (f.coeff i)` (`TauCeti.Computational.phiExpansion_X`).
 
 * `X ^ 2 - 3` has the side `(s, u, e, h, d) = (0, 1, 2, 1, 1)` of slope `-1 / 2`, and no side of
   slope `-1`. Its residual polynomial is `Y - 1`.
@@ -28,27 +28,20 @@ The checks of README 2.18 and 2.19 of the roadmap `ComputationalNumberTheory`, f
 
 open Polynomial TauCeti.Computational
 
--- README 2.18, computed value and non-example, and README 2.19, computed value:
+-- Computed values and a non-example:
 -- `X ^ 2 - 3` has the `3`-adic side of slope `-1 / 2` from `(0, 1)` to `(2, 0)`, no side of
 -- slope `-1`, and the residual polynomial `Y - 1` (not `Y` and not `Y ^ 2 - 1`) on its side.
 example : IsPhiNewtonSide 3 X (X ^ 2 - 3) 0 1 2 1 1 ∧
     (∀ s u d, ¬IsPhiNewtonSide 3 X (X ^ 2 - 3) s u 1 1 d) ∧
     phiResidualPolynomial 3 X (X ^ 2 - 3) 0 1 2 1 1 = X - 1 := by
-  have hC {c : ℤ} {N : ℕ} (h1 : (3 : ℤ) ^ N ∣ c) (h2 : ¬(3 : ℤ) ^ (N + 1) ∣ c) :
-      coefficientValuation 3 (C c) = N := by
-    refine (coefficientValuation_eq_iff (by norm_num)).2 ⟨fun i ↦ ?_, 0, by simpa using h2⟩
-    rw [coeff_C]
-    split_ifs
-    · simpa using h1
-    · exact dvd_zero _
   have hz {i : ℕ} (h0 : i ≠ 0) (h2 : i ≠ 2) : phiExpansion X (X ^ 2 - 3 : ℤ[X]) i = 0 := by
     simp [coeff_X_pow, h0, h2]
   have hv0 : coefficientValuation 3 (phiExpansion X (X ^ 2 - 3 : ℤ[X]) 0) = (1 : ℕ) := by
     rw [phiExpansion_X]
-    exact hC (by norm_num) (by norm_num)
+    exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num) (by norm_num)
   have hv2 : coefficientValuation 3 (phiExpansion X (X ^ 2 - 3 : ℤ[X]) 2) = (0 : ℕ) := by
     rw [phiExpansion_X]
-    exact hC (by norm_num) (by norm_num)
+    exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num) (by norm_num)
   have hne {i : ℕ} (hi : phiExpansion X (X ^ 2 - 3 : ℤ[X]) i ≠ 0) : i = 0 ∨ i = 2 := by
     by_contra! h
     exact hi (hz h.1 h.2)
@@ -82,33 +75,28 @@ example : IsPhiNewtonSide 3 X (X ^ 2 - 3) 0 1 2 1 1 ∧
       Finsupp.single_eq_of_ne, tsub_self, one_ne_zero, EuclideanDomain.div_self, one_mul]
     ring
 
--- README 2.18, degenerate case: the zero polynomial has no finite side.
+-- Degenerate case: the zero polynomial has no finite side.
 example (s u e h d : ℕ) : ¬IsPhiNewtonSide 3 X 0 s u e h d :=
   not_isPhiNewtonSide_zero 3 X s u e h d
 
--- README 2.19, degenerate case: the zero polynomial gives the zero residual polynomial.
+-- Degenerate case: the zero polynomial gives the zero residual polynomial.
 example (s u e h d : ℕ) : phiResidualPolynomial 3 X 0 s u e h d = 0 :=
   phiResidualPolynomial_zero_poly 3 X s u e h d
 
--- README 2.19, non-example: `(X - 3) ^ 2` has the side of slope `-1` from `(0, 2)` to `(2, 0)`,
+-- Non-example: `(X - 3) ^ 2` has the side of slope `-1` from `(0, 2)` to `(2, 0)`,
 -- and its residual polynomial on this side is `(Y - 1) ^ 2`, so it is not square-free.
 example : IsPhiNewtonSide 3 X ((X - 3) ^ 2) 0 2 1 1 2 ∧
     phiResidualPolynomial 3 X ((X - 3) ^ 2) 0 2 1 1 2 = (X - 1) ^ 2 := by
   have hsq : (X - 3 : ℤ[X]) ^ 2 = X ^ 2 - 6 * X + 9 := by ring
-  have hC {c : ℤ} {N : ℕ} (h1 : (3 : ℤ) ^ N ∣ c) (h2 : ¬(3 : ℤ) ^ (N + 1) ∣ c) :
-      coefficientValuation 3 (C c) = N := by
-    refine (coefficientValuation_eq_iff (by norm_num)).2 ⟨fun i ↦ ?_, 0, by simpa using h2⟩
-    rw [coeff_C]
-    split_ifs
-    · simpa using h1
-    · exact dvd_zero _
   have hv (i : ℕ) : coefficientValuation 3 (phiExpansion X ((X - 3 : ℤ[X]) ^ 2) i) =
       if i ≤ 2 then ((2 - i : ℕ) : WithTop ℕ) else ⊤ := by
     rw [phiExpansion_X, hsq]
     rcases i with _ | _ | _ | i
-    · exact hC (by norm_num) (by norm_num)
-    · simpa using hC (c := -6) (N := 1) (by norm_num) (by norm_num)
-    · simpa [coeff_X_pow, coeff_X] using hC (c := 1) (N := 0) (by norm_num) (by norm_num)
+    · exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num) (by norm_num)
+    · simpa using coefficientValuation_C_eq (p := 3) (c := -6) (N := 1) (by norm_num)
+        (by norm_num) (by norm_num)
+    · simpa [coeff_X_pow, coeff_X] using coefficientValuation_C_eq (p := 3) (c := 1) (N := 0)
+        (by norm_num) (by norm_num) (by norm_num)
     · simp [coeff_X_pow, coeff_X]
   refine ⟨isPhiNewtonSide_iff.2 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
     by simpa using hv 0, by simpa using hv 2, fun i v hi ↦ ?_⟩, ?_⟩

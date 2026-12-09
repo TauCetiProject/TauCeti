@@ -154,10 +154,10 @@ theorem phiExpansion_right_ne_zero (hS : IsPhiNewtonSide p φ f s u e h d) :
     phiExpansion φ f (s + e * d) ≠ 0 := fun h0 ↦ by
   simpa [h0] using hS.coefficientValuation_right
 
-/-- A side exists only for `p ≠ 1`. This uses the junk value `padicValInt 1 c = 0`: for `p = 1`
-every coefficient valuation of a nonzero polynomial is `0`, while the left endpoint has ordinate
-`u ≥ h * d > 0`. -/
+/-- A side exists only for `p ≠ 1`. This uses the junk value `padicValInt 1 c = 0`. -/
 theorem ne_one (hS : IsPhiNewtonSide p φ f s u e h d) : p ≠ 1 := by
+  -- For `p = 1` every coefficient valuation of a nonzero polynomial is `0`, while the left
+  -- endpoint has ordinate `u ≥ h * d > 0`.
   rintro rfl
   obtain ⟨i, hi⟩ : ∃ i, (phiExpansion φ f s).coeff i ≠ 0 := by
     by_contra! h0
@@ -186,11 +186,11 @@ theorem sub_le_coefficientValuation (hS : IsPhiNewtonSide p φ f s u e h d) (j :
     omega
 
 /-- A side exists only for monic `φ`. This uses the junk values of `%ₘ` and `/ₘ` for a divisor
-that is not monic: `%ₘ` is the identity and `/ₘ` is `0`. So for `φ` not monic the
-coefficient of index `s + e * d` is the coefficient of index `s` divided by `φ ^ (e * d)`, and this
-division keeps the divisibility of all coefficients by `p ^ u`; so the right endpoint would have
-valuation at least `u > u - h * d`. -/
+that is not monic: `%ₘ` is the identity and `/ₘ` is `0`. -/
 theorem monic (hS : IsPhiNewtonSide p φ f s u e h d) : φ.Monic := by
+  -- For `φ` not monic the coefficient of index `s + e * d` is the coefficient of index `s`
+  -- divided by `φ ^ (e * d)`, and this division keeps the divisibility of all coefficients by
+  -- `p ^ u`; so the right endpoint would have valuation at least `u > u - h * d`.
   by_contra hφ
   have hp := hS.ne_one
   have hexp (i : ℕ) : phiExpansion φ f i = f /ₘ φ ^ i := by

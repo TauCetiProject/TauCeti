@@ -50,6 +50,8 @@ divides every coefficient of `a` exactly when `N ≤ coefficientValuation p a`.
   when `p ^ N` divides every coefficient of `a`.
 * `TauCeti.Computational.coefficientValuation_eq_iff`: `coefficientValuation p a = N` exactly
   when `p ^ N` divides every coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient.
+* `TauCeti.Computational.coefficientValuation_C_eq`: `C c` has coefficient valuation `N` when
+  `p ^ N` divides `c` and `p ^ (N + 1)` does not.
 * `TauCeti.Computational.coefficientValuation_le`: a nonzero coefficient bounds the coefficient
   valuation from above.
 * `TauCeti.Computational.coefficientValuation_C`,
@@ -239,6 +241,16 @@ theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
       rw [← Nat.cast_withTop, Nat.cast_lt] at hlt
       rw [← Nat.cast_withTop, Nat.cast_inj]
       omega
+
+/-- If `p ^ N` divides `c` and `p ^ (N + 1)` does not, then the constant `C c` has coefficient
+valuation `N`. -/
+theorem coefficientValuation_C_eq {p : ℕ} (hp : p ≠ 1) {c : ℤ} {N : ℕ} (h1 : (p : ℤ) ^ N ∣ c)
+    (h2 : ¬(p : ℤ) ^ (N + 1) ∣ c) : coefficientValuation p (C c) = N := by
+  refine (coefficientValuation_eq_iff hp).2 ⟨fun i ↦ ?_, 0, by simpa using h2⟩
+  rw [coeff_C]
+  split_ifs
+  · simpa using h1
+  · exact dvd_zero _
 
 example : phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 0 = 1 ∧ phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 1 = 2 ∧
     phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 2 = 1 := by
