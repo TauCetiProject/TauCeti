@@ -38,10 +38,10 @@ example : IsPhiNewtonSide 3 X (X ^ 2 - 3) 0 1 2 1 1 ∧
     simp [coeff_X_pow, h0, h2]
   have hv0 : coefficientValuation 3 (phiExpansion X (X ^ 2 - 3 : ℤ[X]) 0) = (1 : ℕ) := by
     rw [phiExpansion_X]
-    exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num) (by norm_num)
+    exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num)
   have hv2 : coefficientValuation 3 (phiExpansion X (X ^ 2 - 3 : ℤ[X]) 2) = (0 : ℕ) := by
     rw [phiExpansion_X]
-    exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num) (by norm_num)
+    exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num)
   have hne {i : ℕ} (hi : phiExpansion X (X ^ 2 - 3 : ℤ[X]) i ≠ 0) : i = 0 ∨ i = 2 := by
     by_contra! h
     exact hi (hz h.1 h.2)
@@ -92,11 +92,11 @@ example : IsPhiNewtonSide 3 X ((X - 3) ^ 2) 0 2 1 1 2 ∧
       if i ≤ 2 then ((2 - i : ℕ) : WithTop ℕ) else ⊤ := by
     rw [phiExpansion_X, hsq]
     rcases i with _ | _ | _ | i
-    · exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num) (by norm_num)
+    · exact coefficientValuation_C_eq (p := 3) (by norm_num) (by norm_num)
     · simpa using coefficientValuation_C_eq (p := 3) (c := -6) (N := 1) (by norm_num)
-        (by norm_num) (by norm_num)
+        (by norm_num)
     · simpa [coeff_X_pow, coeff_X] using coefficientValuation_C_eq (p := 3) (c := 1) (N := 0)
-        (by norm_num) (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num)
     · simp [coeff_X_pow, coeff_X]
   refine ⟨isPhiNewtonSide_iff.2 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
     by simpa using hv 0, by simpa using hv 2, fun i v hi ↦ ?_⟩, ?_⟩

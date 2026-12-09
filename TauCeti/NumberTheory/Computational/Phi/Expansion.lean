@@ -249,8 +249,10 @@ theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
 
 /-- If `p ^ N` divides `c` and `p ^ (N + 1)` does not, then the constant `C c` has coefficient
 valuation `N`. -/
-theorem coefficientValuation_C_eq {p : ℕ} (hp : p ≠ 1) {c : ℤ} {N : ℕ} (h1 : (p : ℤ) ^ N ∣ c)
+theorem coefficientValuation_C_eq {p : ℕ} {c : ℤ} {N : ℕ} (h1 : (p : ℤ) ^ N ∣ c)
     (h2 : ¬(p : ℤ) ^ (N + 1) ∣ c) : coefficientValuation p (C c) = N := by
+  rcases eq_or_ne p 1 with rfl | hp
+  · simp at h2
   refine (coefficientValuation_eq_iff hp).2 ⟨fun i ↦ ?_, 0, by simpa using h2⟩
   rw [coeff_C]
   split_ifs
