@@ -49,6 +49,16 @@ def Equivalent (D : KSComplex s d ℒ C k) (D' : KSComplex s d ℒ E k) : Prop :
     p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
       D.pathProduct p = D'.pathProduct q
 
+/-- Agreement of path products on all common admissible vertex lists gives equivalence. -/
+theorem Equivalent.of_pathProduct_eq
+    (he : ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄
+      ⦃x' y' : WallComplement (fun P : E.walls => (P : Set V))⦄
+      (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
+      p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
+        D.pathProduct p = D'.pathProduct q) :
+    D.Equivalent D' :=
+  he
+
 /-- Equivalent complexes give the same product on paths with matching vertices. -/
 theorem Equivalent.pathProduct_eq (he : D.Equivalent D')
     {x y : WallComplement (fun P : C.walls => (P : Set V))}
