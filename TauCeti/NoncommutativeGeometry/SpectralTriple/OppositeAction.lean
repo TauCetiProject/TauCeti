@@ -20,16 +20,17 @@ from `JD = ε′(n) DJ` its commutator with `D` is the bounded operator
 
 (`SpectralTriple.RealStructure.oppositeCommutator`,
 `SpectralTriple.RealStructure.sylvesterEquation_oppositeRep`). These right-hand domain and
-bounded-commutator identities are what makes `H` an `A`-bimodule over which `D` defines an
-unbounded Kasparov bimodule.
+bounded-commutator identities are the analytic input that, together with the order-zero
+condition, lets `D` define an unbounded Kasparov bimodule over `A ⊗ Aᵐᵒᵖ`.
 
 The two conditions linking `J` with the left action are
 
 * the **order-zero condition** `[π(a), b°] = 0` (`SpectralTriple.RealStructure.OrderZero`), and
 * the **first-order condition** `[[D, π(a)], b°] = 0` (`SpectralTriple.RealStructure.FirstOrder`),
 
-for all `a` and `b`. Conjugating by `J` exchanges the left and right actions, so the first-order
-condition is equivalent to its mirror image `[π(a), [D, b°]] = 0`
+for all `a` and `b` (`SpectralTriple.RealStructure.orderZero_iff`,
+`SpectralTriple.RealStructure.firstOrder_iff`). Conjugating by `J` exchanges the left and right
+actions, so the first-order condition is equivalent to its mirror image `[π(a), [D, b°]] = 0`
 (`SpectralTriple.RealStructure.firstOrder_iff_commute_oppositeCommutator`). Under the order-zero
 condition every `a` with `a° = π(a)` acts centrally
 (`SpectralTriple.RealStructure.OrderZero.commute`).
@@ -150,6 +151,18 @@ representation commute with the opposite action, `[[D, π(a)], b°] = 0` for all
 def FirstOrder : Prop :=
   ∀ (a : A) (b : Aᵐᵒᵖ), Commute (S.commutator a) (R.antiunitary.oppositeRep S.rep b)
 
+/-- The order-zero condition holds exactly when `[π(a), b°] = 0` for all `a : A` and `b : Aᵐᵒᵖ`. -/
+theorem orderZero_iff :
+    R.OrderZero ↔ ∀ (a : A) (b : Aᵐᵒᵖ), Commute (S.rep a) (R.antiunitary.oppositeRep S.rep b) :=
+  Iff.rfl
+
+/-- The first-order condition holds exactly when `[[D, π(a)], b°] = 0` for all `a : A` and
+`b : Aᵐᵒᵖ`. -/
+theorem firstOrder_iff :
+    R.FirstOrder ↔
+      ∀ (a : A) (b : Aᵐᵒᵖ), Commute (S.commutator a) (R.antiunitary.oppositeRep S.rep b) :=
+  Iff.rfl
+
 variable {R}
 
 /-- Under the order-zero condition, an element `a` whose right action is its left action,
@@ -245,6 +258,7 @@ variable {S : EvenSpectralTriple A H} {n : ZMod 8} (R : S.RealStructure n)
 /-- **The alternative real structure has the same opposite action.** Since the grading commutes
 with `π`, `(Jγ) π(b⋆) (Jγ)⁻¹ = J π(b⋆) J⁻¹`: the opposite action of `Jγ` is that of `J`, with
 sign `+1`. -/
+@[simp]
 theorem alternative_oppositeRep :
     R.alternative.oppositeRep S.rep = R.antiunitary.oppositeRep S.rep := by
   ext b x

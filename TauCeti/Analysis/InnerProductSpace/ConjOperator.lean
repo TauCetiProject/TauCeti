@@ -37,6 +37,7 @@ the right action `b° = J π(b⋆) J⁻¹` of noncommutative geometry.
 * `LinearIsometryEquiv.conjOperator_symm`: its inverse is conjugation by `e⁻¹`.
 * `LinearIsometryEquiv.conjOperator_one`, `LinearIsometryEquiv.conjOperator_mul`: it is unital
   and multiplicative.
+* `LinearIsometryEquiv.conjOperator_algebraMap`: it sends the scalar operator `c` to `conj c`.
 * `LinearIsometryEquiv.conjOperator_star`: it commutes with adjoints.
 * `LinearIsometryEquiv.commute_conjOperator_iff`: it preserves and reflects commutation.
 -/
@@ -78,6 +79,13 @@ theorem conjOperator_symm : e.conjOperator.symm = e.symm.conjOperator :=
 theorem conjOperator_one : e.conjOperator 1 = 1 := by
   ext x
   simp
+
+/-- Conjugation by `e` sends the scalar operator `c` to the scalar operator `conj c`. -/
+@[simp]
+theorem conjOperator_algebraMap (c : 𝕜) :
+    e.conjOperator (algebraMap 𝕜 (E →L[𝕜] E) c) = algebraMap 𝕜 (F →L[𝕜] F) (starRingEnd 𝕜 c) := by
+  rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smulₛₗ,
+    conjOperator_one]
 
 /-- Conjugation by `e` is multiplicative. -/
 @[simp]
@@ -125,10 +133,7 @@ noncomputable def oppositeRep (π : A →⋆ₐ[𝕜] E →L[𝕜] E) : Aᵐᵒ�
   map_mul' a b := by simp
   map_zero' := by simp
   map_add' a b := by simp
-  commutes' c := by
-    rw [MulOpposite.algebraMap_apply, MulOpposite.unop_op, AlgHomClass.commutes,
-      ← algebraMap_star_comm, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
-      LinearIsometryEquiv.map_smulₛₗ, conjOperator_one, starRingEnd_apply, star_star]
+  commutes' c := by simp [AlgHomClass.commutes, ← algebraMap_star_comm]
   map_star' b := by simp [map_star]
 
 variable (π : A →⋆ₐ[𝕜] E →L[𝕜] E)
