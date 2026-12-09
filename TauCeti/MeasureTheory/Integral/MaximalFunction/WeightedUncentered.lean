@@ -9,16 +9,26 @@ public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 -- `TauCeti.MeasureTheory.Covering.FiniteVitali` is imported privately: it supplies the selection
 -- `TauCeti.exists_disjoint_subfamily_covering_enlargement_ball_finset`, used only in a proof.
 import TauCeti.MeasureTheory.Covering.FiniteVitali
+-- `TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative` is imported privately: it supplies
+-- the interpolation theorem `TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp`,
+-- used only in a proof.
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
+-- `TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral` is imported privately: it supplies
+-- `MeasureTheory.MemLp.ae_enorm_lt_top`, used only in a proof.
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+-- `TauCeti.MeasureTheory.Function.Lp.LIntegralRpow` is imported privately: it supplies
+-- `TauCeti.eLpNorm_le_eLpNorm_of_lintegral_rpow_le`, used only in a proof.
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
-# Weighted endpoint estimates for the uncentred maximal function
+# Weighted estimates for the uncentred maximal function
 
-This file proves the two endpoint estimates of the weighted maximal inequality of Fefferman and
-Stein for the uncentred Hardy–Littlewood maximal function `M_u`
-(`TauCeti.uncenteredMaximalFunction`). A weight is any function `w` with values in `ℝ≥0∞`, and the
-weighted measure of a set `S` is `∫⁻ x in S, w x ∂μ`. These are the two endpoints that
-Marcinkiewicz interpolation combines into the weighted strong-type `(p, p)` bounds for
-`1 < p < ∞`, which are not proved here.
+This file proves the weighted maximal inequality of Fefferman and Stein for the uncentred
+Hardy–Littlewood maximal function `M_u` (`TauCeti.uncenteredMaximalFunction`), with explicit
+constants. A weight is any function `w` with values in `ℝ≥0∞`, and the weighted measure of a set
+`S` is `∫⁻ x in S, w x ∂μ`, that is, `(μ.withDensity w) S`. The two endpoint estimates below are
+combined by Marcinkiewicz interpolation into the weighted strong-type `(p, p)` bounds for
+`1 < p < ∞`.
 
 * **Weak type `(1, 1)`** (`TauCeti.mul_setLIntegral_lt_uncenteredMaximalFunction_le`): for an
   additive Haar measure `μ` on a real normed space of dimension `n`, every weight `w`, every `f`
@@ -32,6 +42,13 @@ Marcinkiewicz interpolation combines into the weighted strong-type `(p, p)` boun
   measure `μ` on a proper metric space that is finite on compact sets, the essential supremum of
   `M_u f` for `μ.withDensity w` is at most that of `f` for `μ.withDensity (M_u w)`, with
   constant `1`.
+* **Strong type `(p, p)`** (`TauCeti.eLpNorm_uncenteredMaximalFunction_withDensity_le`): for an
+  additive Haar measure `μ` in dimension `n`, `1 < p < ∞`, every weight `w` and every `f`,
+
+  `‖M_u f‖_{Lᵖ(w)} ≤ 3 ^ (n / p) p' ‖f‖_{Lᵖ(M_u w)}`, where `p' = p / (p - 1)`.
+
+  The weight `w = 1` gives the unweighted bound `‖M_u f‖_p ≤ 3 ^ (n / p) p' ‖f‖_p`
+  (`TauCeti.eLpNorm_uncenteredMaximalFunction_le`).
 
 The weak-type constant `3 ^ n` comes from the exact Vitali selection for finite families of balls
 (`TauCeti.exists_disjoint_subfamily_covering_enlargement_ball_finset`). The superlevel set
@@ -45,6 +62,12 @@ instead, at the cost of the constant `5 ^ n`.
 The `L^∞` bound rests on the dichotomy that `M_u w` either vanishes nowhere or `w` has integral
 zero (`TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`). In the first case
 `μ.withDensity (M_u w)` has the same null sets as `μ`; in the second the weighted measure vanishes.
+
+The strong-type bound applies the Marcinkiewicz theorem with an `L^∞` endpoint and explicit
+constant, `TauCeti.lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp`, to the sublinear
+operator `M_u` from `Lᵖ(M_u w)` to `Lᵖ(w)`, with the weak-type `(1, 1)` constant `3 ^ n`, the
+`L^∞` constant `1` and the splitting weights `1 / p` and `1 - 1 / p`. The `p`-th power of its
+constant is `3 ^ n (p / (p - 1)) ^ p`.
 
 ## References
 
@@ -64,6 +87,26 @@ section PseudoMetricSpace
 
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm F] {μ : Measure X}
 
+/-- The dichotomy behind the weighted estimates: either `M_u w` vanishes at some point, and then the
+weighted measure `μ.withDensity w` vanishes, or `M_u w` vanishes nowhere, and then `μ` is absolutely
+continuous with respect to `μ.withDensity (M_u w)`. -/
+private theorem withDensity_eq_zero_or_absolutelyContinuous [OpensMeasurableSpace X]
+    [ProperSpace X] [IsFiniteMeasureOnCompacts μ] (w : X → ℝ≥0∞) :
+    μ.withDensity w = 0 ∨ μ ≪ μ.withDensity (uncenteredMaximalFunction μ w) := by
+  by_cases hzero : ∃ x₀, uncenteredMaximalFunction μ w x₀ = 0
+  · -- The weight has integral zero, so the weighted measure vanishes.
+    obtain ⟨x₀, hx₀⟩ := hzero
+    have hw : ∫⁻ x, w x ∂μ = 0 := by
+      simpa only [eNorm_eq_self] using
+        lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero hx₀
+    left
+    rw [← Measure.measure_univ_eq_zero, withDensity_apply _ MeasurableSet.univ,
+      setLIntegral_univ, hw]
+  · push Not at hzero
+    right
+    exact withDensity_absolutelyContinuous' (measurable_uncenteredMaximalFunction μ w).aemeasurable
+      (.of_forall hzero)
+
 /-- **The weighted `L^∞` bound for the uncentred maximal function**, with constant `1`: for every
 weight `w`, the essential supremum of `M_u f` with respect to `μ.withDensity w` is at most that of
 `f` with respect to `μ.withDensity (M_u w)`. No hypothesis is needed on `f` or on `w`. -/
@@ -71,23 +114,11 @@ theorem eLpNormEssSup_uncenteredMaximalFunction_withDensity_le [OpensMeasurableS
     [ProperSpace X] [IsFiniteMeasureOnCompacts μ] (f : X → F) (w : X → ℝ≥0∞) :
     eLpNormEssSup (uncenteredMaximalFunction μ f) (μ.withDensity w) ≤
       eLpNormEssSup f (μ.withDensity (uncenteredMaximalFunction μ w)) := by
-  by_cases hzero : ∃ x₀, uncenteredMaximalFunction μ w x₀ = 0
-  · -- The weight has integral zero, so the weighted measure vanishes.
-    obtain ⟨x₀, hx₀⟩ := hzero
-    have hw : ∫⁻ x, w x ∂μ = 0 := by
-      simpa only [eNorm_eq_self] using
-        lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero hx₀
-    have hμw : μ.withDensity w = 0 := by
-      rw [← Measure.measure_univ_eq_zero, withDensity_apply _ MeasurableSet.univ,
-        setLIntegral_univ, hw]
-    rw [hμw, eLpNormEssSup_measure_zero]
+  obtain hμw | hac := withDensity_eq_zero_or_absolutelyContinuous (μ := μ) w
+  · rw [hμw, eLpNormEssSup_measure_zero]
     exact zero_le
-  -- Otherwise `M_u w` vanishes nowhere, so `μ` and `μ.withDensity (M_u w)` have the same null
-  -- sets, and the unweighted bound applies.
-  push Not at hzero
-  have hac : μ ≪ μ.withDensity (uncenteredMaximalFunction μ w) := fun s hs => by
-    rw [withDensity_apply_eq_zero' (measurable_uncenteredMaximalFunction μ w).aemeasurable] at hs
-    simpa [hzero] using hs
+  -- Otherwise `μ` and `μ.withDensity (M_u w)` have the same null sets, and the unweighted bound
+  -- applies.
   calc eLpNormEssSup (uncenteredMaximalFunction μ f) (μ.withDensity w)
       ≤ eLpNormEssSup f μ := by
         rw [eLpNormEssSup_eq_essSup_eNorm]
@@ -216,10 +247,6 @@ weight `w = 1` in `TauCeti.mul_setLIntegral_lt_uncenteredMaximalFunction_le`, wh
 function is at most `1`. -/
 theorem mul_measure_lt_uncenteredMaximalFunction_le (f : E → F) (t : ℝ≥0∞) :
     t * μ {x | t < uncenteredMaximalFunction μ f x} ≤ 3 ^ finrank ℝ E * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-  have hone (x : E) : uncenteredMaximalFunction μ (fun _ => (1 : ℝ≥0∞)) x ≤ 1 := by
-    refine (uncenteredMaximalFunction_le_eLpNormEssSup μ _ x).trans ?_
-    rw [eLpNormEssSup_eq_essSup_eNorm]
-    exact essSup_le_of_ae_le _ (.of_forall fun _ => by simp)
   calc t * μ {x | t < uncenteredMaximalFunction μ f x}
       = t * ∫⁻ _ in {x | t < uncenteredMaximalFunction μ f x}, 1 ∂μ := by
         rw [setLIntegral_one]
@@ -228,8 +255,139 @@ theorem mul_measure_lt_uncenteredMaximalFunction_le (f : E → F) (t : ℝ≥0�
         mul_setLIntegral_lt_uncenteredMaximalFunction_le μ f (fun _ => 1) t
     _ ≤ 3 ^ finrank ℝ E * ∫⁻ x, ‖f x‖ₑ ∂μ := by
         gcongr
-        exact mul_le_of_le_one_right' (hone _)
+        exact mul_le_of_le_one_right' (by
+          simpa only [eNorm_eq_self] using uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) _)
 
 end Haar
+
+/-! ### The weighted strong-type `(p, p)` bound -/
+
+section StrongType
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] [TopologicalSpace F] [ContinuousENorm F] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
+
+/-- The constant of the weighted strong-type bound before taking `q`-th roots:
+`Γ(2) Γ(q - 1) / Γ(q) (1 / (1 - 1 / q)) ^ (q - 1) (1 / q) ^ (-1) = (q / (q - 1)) ^ q`. -/
+private theorem gamma_mul_rpow_mul_inv_rpow_neg_one {q : ℝ} (hq : 1 < q) :
+    Real.Gamma (1 + 1) * Real.Gamma (q - 1) / Real.Gamma q * (1 / (1 - q⁻¹)) ^ (q - 1) *
+      q⁻¹ ^ (-1 : ℝ) = (q / (q - 1)) ^ q := by
+  have hq1 : q - 1 ≠ 0 := sub_ne_zero.2 hq.ne'
+  have hΓ : Real.Gamma q = (q - 1) * Real.Gamma (q - 1) := by
+    simpa only [sub_add_cancel] using Real.Gamma_add_one hq1
+  have hΓpos : 0 < Real.Gamma (q - 1) := Real.Gamma_pos_of_pos (sub_pos.2 hq)
+  have hr : 1 / (1 - q⁻¹) = q / (q - 1) := by
+    field_simp
+  rw [one_add_one_eq_two, Real.Gamma_two, hΓ, hr, Real.rpow_neg_one, inv_inv,
+    Real.rpow_sub_one (div_pos (by linarith) (sub_pos.2 hq)).ne']
+  field_simp [hΓpos.ne']
+
+/-- The weighted strong-type bound for `q`-th powers,
+`∫⁻ (M_u f) ^ q d(μ.withDensity w) ≤ 3 ^ n (q / (q - 1)) ^ q ∫⁻ ‖f‖ₑ ^ q d(μ.withDensity (M_u w))`,
+for `f ∈ L^q(M_u w)` when `μ` is absolutely continuous with respect to `μ.withDensity (M_u w)`. -/
+private theorem lintegral_rpow_uncenteredMaximalFunction_withDensity_le (f : E → F)
+    (w : E → ℝ≥0∞) {q : ℝ} (hq : 1 < q) (hac : μ ≪ μ.withDensity (uncenteredMaximalFunction μ w))
+    (hf : MemLp f (ENNReal.ofReal q) (μ.withDensity (uncenteredMaximalFunction μ w))) :
+    ∫⁻ x, uncenteredMaximalFunction μ f x ^ q ∂μ.withDensity w ≤
+      ENNReal.ofReal (3 ^ finrank ℝ E * (q / (q - 1)) ^ q) *
+        ∫⁻ x, ‖f x‖ₑ ^ q ∂μ.withDensity (uncenteredMaximalFunction μ w) := by
+  set μ' := μ.withDensity (uncenteredMaximalFunction μ w)
+  have hq₀ : 0 < q := zero_lt_one.trans hq
+  -- The Marcinkiewicz theorem applies to the real-valued `v = ‖f‖ₑ.toReal`, which agrees with `f`
+  -- in norm `μ'`-almost everywhere, hence `μ`-almost everywhere.
+  set v : E → ℝ := fun x => (‖f x‖ₑ).toReal
+  have hfv : ∀ᵐ x ∂μ', ‖v x‖ₑ = ‖f x‖ₑ :=
+    (hf.ae_enorm_lt_top (ENNReal.ofReal_pos.2 hq₀).ne').mono fun x hx => by
+      rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
+  have hv : MemLp v (ENNReal.ofReal q) μ' :=
+    hf.congr_eNorm hf.aestronglyMeasurable.eNorm.ennreal_toReal.aestronglyMeasurable
+      (hfv.mono fun _ hx => hx.symm)
+  have hT : uncenteredMaximalFunction μ v = uncenteredMaximalFunction μ f :=
+    funext fun _ => uncenteredMaximalFunction_congr_ae (hac.ae_le hfv)
+  have hq' : 0 < 1 - q⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hq)
+  have key := lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
+    (T := fun g : E → ℝ => uncenteredMaximalFunction μ g) (ν := μ.withDensity w)
+    (A₀ := 3 ^ finrank ℝ E) (B := 1) (d := q⁻¹) (e := 1 - q⁻¹)
+    (fun g h hg _ => .of_forall fun y =>
+      uncenteredMaximalFunction_add_le (hg.aestronglyMeasurable.mono_ac hac).eNorm y)
+    (fun g hg c => by
+      simp only [ENNReal.rpow_one]
+      rw [withDensity_apply' w, lintegral_withDensity_eq_lintegral_mul₀'
+        (measurable_uncenteredMaximalFunction μ w).aemeasurable hg.aestronglyMeasurable.eNorm]
+      refine (mul_setLIntegral_lt_uncenteredMaximalFunction_le μ g w c).trans_eq ?_
+      exact congrArg _ (lintegral_congr fun x => mul_comm _ _))
+    (fun g _ => by
+      filter_upwards [ae_le_eLpNormEssSup (f := uncenteredMaximalFunction μ g)
+        (μ := μ.withDensity w)] with y hy
+      rw [ENNReal.ofReal_one, one_mul]
+      exact (eNorm_eq_self (uncenteredMaximalFunction μ g y) ▸ hy).trans
+        (eLpNormEssSup_uncenteredMaximalFunction_withDensity_le g w))
+    hv one_pos hq zero_le_one (inv_pos.2 hq₀) hq' (by linarith)
+    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
+  rw [hT, lintegral_congr_ae (hfv.mono fun x hx => by rw [hx])] at key
+  refine key.trans_eq ?_
+  congr 1
+  rw [mul_left_comm, ← ENNReal.ofReal_mul' (by positivity), gamma_mul_rpow_mul_inv_rpow_neg_one hq,
+    ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_pow zero_le_three,
+    ← ENNReal.ofReal_mul (by positivity)]
+
+variable (μ) in
+/-- **The weighted strong-type `(p, p)` inequality for the uncentred maximal function**, with
+constant `3 ^ (n / p) p'` in dimension `n`: for `1 < p < ∞` and every weight `w`,
+
+`‖M_u f‖_{Lᵖ(w)} ≤ 3 ^ (n / p) p / (p - 1) ‖f‖_{Lᵖ(M_u w)}`.
+
+No hypothesis is needed on `f` or on `w`. -/
+theorem eLpNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E → ℝ≥0∞)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    eLpNorm (uncenteredMaximalFunction μ f) p (μ.withDensity w) ≤
+      ENNReal.ofReal (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1))) *
+        eLpNorm f p (μ.withDensity (uncenteredMaximalFunction μ w)) := by
+  obtain hμw | hac := withDensity_eq_zero_or_absolutelyContinuous (μ := μ) w
+  · rw [hμw, eLpNorm_measure_zero]
+    exact zero_le
+  set μ' := μ.withDensity (uncenteredMaximalFunction μ w)
+  have hq : 1 < p.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
+  have hp₀ : 0 < p.toReal := zero_lt_one.trans hq
+  have hr : 0 < p.toReal / (p.toReal - 1) := div_pos hp₀ (sub_pos.2 hq)
+  -- If `f ∉ Lᵖ(M_u w)`, the right-hand side is infinite.
+  by_cases hfin : eLpNorm f p μ' = ∞
+  · rw [hfin, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+    exact le_top
+  have hf : MemLp f (ENNReal.ofReal p.toReal) μ' := by
+    rw [ENNReal.ofReal_toReal hp_top]
+    exact lt_top_iff_ne_top.2 hfin
+  have hc : (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1))) ^ p.toReal =
+      3 ^ finrank ℝ E * (p.toReal / (p.toReal - 1)) ^ p.toReal := by
+    rw [Real.mul_rpow (by positivity) hr.le, ← Real.rpow_mul zero_le_three,
+      div_mul_cancel₀ _ hp₀.ne', Real.rpow_natCast]
+  refine eLpNorm_le_eLpNorm_of_lintegral_rpow_le (by positivity) hp_top
+    (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable ?_
+  simpa only [eNorm_eq_self, hc] using
+    lintegral_rpow_uncenteredMaximalFunction_withDensity_le f w hq hac hf
+
+variable (μ) in
+/-- **The strong-type `(p, p)` inequality for the uncentred maximal function**, with constant
+`3 ^ (n / p) p'` in dimension `n`: for `1 < p < ∞`,
+
+`‖M_u f‖_p ≤ 3 ^ (n / p) p / (p - 1) ‖f‖_p`.
+
+This is the weight `w = 1` in `TauCeti.eLpNorm_uncenteredMaximalFunction_withDensity_le`, whose
+maximal function is at most `1`. -/
+theorem eLpNorm_uncenteredMaximalFunction_le (f : E → F) {p : ℝ≥0∞} (hp : 1 < p)
+    (hp_top : p ≠ ∞) :
+    eLpNorm (uncenteredMaximalFunction μ f) p μ ≤
+      ENNReal.ofReal (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1))) *
+        eLpNorm f p μ := by
+  have h := eLpNorm_uncenteredMaximalFunction_withDensity_le μ f 1 hp hp_top
+  rw [withDensity_one] at h
+  refine h.trans ?_
+  gcongr
+  refine (withDensity_mono (.of_forall fun x => ?_)).trans_eq withDensity_one
+  exact (uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) x).trans_eq (eNorm_eq_self 1)
+
+end StrongType
 
 end TauCeti

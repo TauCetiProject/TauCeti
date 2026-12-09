@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Data.ENat.ENNReal
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Equiv

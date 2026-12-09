@@ -197,6 +197,13 @@ theorem continuousSection_one : X.continuousSection 1 = 1 :=
   (GroupExtension.exists_continuous_section_of_isOpenMap X.isEmbedding_inl
     X.isOpenMap_rightHom).choose_spec.2
 
+/-- The continuous normalized section chosen for `X` has a continuous factor set. -/
+theorem continuous_factorSet_continuousSection :
+    Continuous ⇑(GroupExtension.factorSet X.continuousSection X.continuousSection_one
+      X.inducesAction) :=
+  GroupExtension.continuous_factorSet X.isEmbedding_inl X.continuous_continuousSection
+    X.continuousSection_one X.inducesAction
+
 end Section
 
 /-! ### The class of an extension -/
@@ -211,9 +218,7 @@ class of the factor set of a continuous normalized section, which is a continuou
 `TauCeti.TopologicalGroupExtension.contCohomologyClass_eq` it does not depend on the section. -/
 noncomputable def contCohomologyClass : H2 G (Additive M) :=
   (GroupExtension.factorSet X.continuousSection X.continuousSection_one
-    X.inducesAction).contCohomologyClass
-    (GroupExtension.continuous_factorSet X.isEmbedding_inl X.continuous_continuousSection
-      X.continuousSection_one X.inducesAction)
+    X.inducesAction).contCohomologyClass X.continuous_factorSet_continuousSection
 
 /-- The class of an extension is the class of the factor set of any continuous normalized
 section. -/

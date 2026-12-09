@@ -115,6 +115,9 @@ All in the namespace `TauCeti.Symbol`:
   fixed compact set, the operator norm is at most a continuous seminorm of the symbol.
 * `continuous_quantizeUniformBesselPotentialSpace`: continuity of `Op(a)` in the operator norm
   along a continuous family of such symbols.
+* `quantizeUniformBesselPotentialSpace_map`: for `1 < p < ∞` and compact spatial support, the
+  symbol `L ∘ a ∘ K` quantizes to `L ∘ Op(a) ∘ K` for constant fibre maps `L` and `K`, the
+  `H^{s,p}` form of `quantizeSobolev_map`.
 * `HasCompactSpatialSupport.quantizeUniformBesselPotentialSpace_sub`: the operator takes
   differences of symbols to differences of operators.
 * `HasCompactSpatialSupport.toDistr_quantizeUniformBesselPotentialSpace_congr`: the operators for
@@ -526,8 +529,7 @@ private theorem HasCompactSpatialSupport.norm_toBesselPotentialSpaceCLM_quantize
     rw [hw]
     simpa using fourierMultiplierCLM_one_add_norm_sq_rpow_fourierMultiplierCLM_neg (-s) u
   have hg : (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow (CoordinateSpace n) _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hbw : quantizeSchwartzValue b.coefficient w = quantizeSchwartzValue a.coefficient u := by
     funext y
     rw [← hu, quantizeSchwartzValue_fourierMultiplierCLM hg]
@@ -1088,6 +1090,33 @@ theorem HasCompactSpatialSupport.quantizeUniformBesselPotentialSpace_toBesselPot
 theorem HasCompactSpatialSupport.hasBesselPotentialSpaceExtension (ha : a.HasCompactSpatialSupport)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) : a.HasBesselPotentialSpaceExtension ha.isUniform p :=
   fun s ↦ ha.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM s hp hp_top
+
+/-- **Composing a quantization on `H^{s,p}` with fibre maps.** Let `1 < p < ∞`. For continuous
+linear maps `L : W → W'` and `K : V' → V` of the fibres and a symbol `a` with compact spatial
+support, the symbol `L ∘ a ∘ K` quantizes on `H^{s,p}` to `L ∘ Op(a) ∘ K`. This is the `H^{s,p}`
+form of `TauCeti.Symbol.quantizeSobolev_map`. -/
+theorem quantizeUniformBesselPotentialSpace_map {V' W' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [CompleteSpace V'] [FiniteDimensional ℂ V'] [NormedAddCommGroup W']
+    [NormedSpace ℂ W'] [CompleteSpace W'] [FiniteDimensional ℂ W']
+    (ha : a.HasCompactSpatialSupport) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')} (L : W →L[ℂ] W') (K : V' →L[ℂ] V)
+    (hΦ : ∀ T, Φ T = L ∘L T ∘L K) (s : ℝ) :
+    (a.map Φ).quantizeUniformBesselPotentialSpace (ha.map Φ).isUniform s p =
+      BesselPotentialSpace.postcomp _ _ p L ∘L
+        a.quantizeUniformBesselPotentialSpace ha.isUniform s p ∘L
+          BesselPotentialSpace.postcomp _ s p K := by
+  have hΦ' := (ha.map Φ).hasBesselPotentialSpaceExtension hp hp_top
+  have ha' := ha.hasBesselPotentialSpaceExtension hp hp_top
+  refine BesselPotentialSpace.continuousLinearMap_ext hp_top fun u ↦ ?_
+  rw [hΦ'.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM,
+    ha'.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM,
+    ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM]
+  congr 1
+  ext x
+  simp only [quantizeUniformCLM_apply, SchwartzMap.postcompCLM_apply,
+    coefficient_map_eq_comp_comp L K hΦ, quantizeSchwartzValue_comp_comp]
 
 /-- For `p = 2`, complex Hilbert spaces as fibres and a symbol `a` of order `m` with compact
 spatial support, the operator `Op(a) : H^{s,p} → H^{s - m,p}` is the operator

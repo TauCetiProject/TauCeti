@@ -11,30 +11,47 @@ public import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
-# Orthogonality of the Jacobi polynomials
+# The orthogonality relation of the Jacobi polynomials
 
 For `-1 < α` and `-1 < β` the Jacobi polynomials `Pₙ^{(α,β)} = Polynomial.jacobi α β n` are
 orthogonal with respect to the Jacobi measure `(1 - x) ^ α * (1 + x) ^ β dx` on `(-1, 1)`
-(DLMF 18.2.1 with Table 18.3.1): `Pₙ^{(α,β)}` is orthogonal to every polynomial of degree less
-than `n`, so two Jacobi polynomials of different indices are orthogonal. The degree is
-`Polynomial.degree`, so for `n = 0` the only such polynomial is `0`.
+(DLMF 18.2.1 with Table 18.3.1):
+
+`∫ Pₘ^{(α,β)}(x) Pₙ^{(α,β)}(x) (1 - x) ^ α (1 + x) ^ β dx = δₘₙ hₙ`,
+
+where `hₙ = Polynomial.jacobiNormSq α β n` is the total mass `2 ^ (α + β + 1) B(α + 1, β + 1)` of
+the measure for `n = 0`, and
+`2 ^ (α + β + 1) / (2n + α + β + 1) * Γ(n + α + 1) Γ(n + β + 1) / (Γ(n + α + β + 1) n!)` for
+`n ≥ 1`. The case `n = 0` is given on its own because at `α + β = -1` the quotient formula reads
+`0 / 0` there. The norms are positive, so the normalized Jacobi polynomials form an orthonormal
+family of `L²(jacobiMeasure α β)`.
 
 The proof is the classical one. By the Rodrigues formula `Polynomial.jacobi_rodrigues` the weight
-times `Pₙ^{(α,β)}` is a constant multiple of the `n`-th derivative of
+times `Pₙ^{(α,β)}` is `(-1)ⁿ / (2ⁿ n!)` times the `n`-th derivative of
 `(1 - t) ^ (n + α) * (1 + t) ^ (n + β)`. Integrating by parts `n` times moves the `n` derivatives
-onto the polynomial `q`, and the `n`-th derivative of a polynomial of degree less than `n` is
-zero. The boundary terms vanish by `Polynomial.exists_continuousOn_iteratedDeriv_jacobiWeight`.
-
-The diagonal value `∫ (Pₙ^{(α,β)})²` is not computed here.
+onto a polynomial `q`; the boundary terms vanish by
+`Polynomial.exists_continuousOn_iteratedDeriv_jacobiWeight`. The `n`-th derivative of `q` is `0`
+when `q` has degree less than `n`, and the constant `n!` times the coefficient of `Xⁿ` when `q` has
+degree at most `n`. In the latter case what remains is the Beta integral
+`∫₋₁¹ (1 - x) ^ (n + α) (1 + x) ^ (n + β) dx = 2 ^ (2n + α + β + 1) B(n + α + 1, n + β + 1)`, and
+at `q = Pₙ^{(α,β)}`, whose leading coefficient is `(n + α + β + 1)ₙ / (2ⁿ n!)`, the functional
+equation of `Γ` turns the result into `hₙ`.
 
 ## Main statements
 
 * `Polynomial.integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt`: `Pₙ^{(α,β)}` is orthogonal to
   every polynomial of degree less than `n`.
-* `Polynomial.integral_jacobi_mul_jacobi_jacobiMeasure_of_ne`: the orthogonality relation for
-  `m ≠ n`.
+* `Polynomial.integral_eval_mul_jacobi_jacobiMeasure`: for `q` of degree at most `n`,
+  `∫ q Pₙ^{(α,β)} = 2 ^ (n + α + β + 1) B(n + α + 1, n + β + 1) q.coeff n`.
+* `Polynomial.jacobiNormSq`: the norm sequence `hₙ`, with `Polynomial.jacobiNormSq_pos`.
+* `Polynomial.jacobiNormSq_eq_beta_mul_ascPochhammer`: the edge-free formula
+  `hₙ = 2 ^ (α + β + 1) B(n + α + 1, n + β + 1) (n + α + β + 1)ₙ / n!`.
+* `Polynomial.integral_jacobi_mul_jacobi_jacobiMeasure`: the orthogonality relation
+  `∫ Pₘ^{(α,β)} Pₙ^{(α,β)} = if m = n then hₙ else 0`.
 
 Integrability of the integrands is `Polynomial.integrable_eval_jacobiMeasure`, applied to the
 product polynomial.
@@ -50,7 +67,7 @@ public section
 
 namespace Polynomial
 
-open MeasureTheory Real Set
+open MeasureTheory ProbabilityTheory Real Set
 
 /-- An interval integral over `[-1, 1]` as a set integral over `(-1, 1)`. -/
 private theorem intervalIntegral_neg_one_one_eq_setIntegral_Ioo (f : ℝ → ℝ) :
@@ -129,11 +146,14 @@ private theorem integral_eval_mul_iteratedDeriv_jacobiWeight_eq {α β : ℝ} (h
       Function.iterate_succ_apply', pow_succ]
     ring
 
-/-- For `-1 < α` and `-1 < β`, the Jacobi polynomial `Pₙ^{(α,β)}` is orthogonal, with respect to
-the Jacobi measure, to every polynomial of degree (`Polynomial.degree`) less than `n`. -/
-theorem integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt {α β : ℝ} (hα : -1 < α)
-    (hβ : -1 < β) {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
-    ∫ x, q.eval x * (jacobi α β n).eval x ∂jacobiMeasure α β = 0 := by
+/-- By the Rodrigues formula and `n` integrations by parts, the integral of `q Pₙ^{(α,β)}` against
+the Jacobi measure is `1 / (2ⁿ n!)` times the integral over `(-1, 1)` of the `n`-th derivative of
+`q` against `(1 - x) ^ (n + α) * (1 + x) ^ (n + β)`. -/
+private theorem integral_eval_mul_jacobi_jacobiMeasure_eq {α β : ℝ} (hα : -1 < α) (hβ : -1 < β)
+    (n : ℕ) (q : ℝ[X]) :
+    ∫ x, q.eval x * (jacobi α β n).eval x ∂jacobiMeasure α β =
+      ((2 : ℝ) ^ n * n.factorial)⁻¹ * ∫ x in Ioo (-1 : ℝ) 1, (derivative^[n] q).eval x *
+        ((1 - x) ^ ((n : ℝ) + α) * (1 + x) ^ ((n : ℝ) + β)) := by
   have h : ∀ x ∈ Ioo (-1 : ℝ) 1,
       ((1 - x) ^ α * (1 + x) ^ β) • (q.eval x * (jacobi α β n).eval x) =
         (-1) ^ n / (2 ^ n * n.factorial) * (q.eval x * iteratedDeriv n
@@ -147,8 +167,39 @@ theorem integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt {α β : ℝ} (hα :
   rw [integral_jacobiMeasure, setIntegral_congr_fun measurableSet_Ioo h, integral_const_mul,
     ← intervalIntegral_neg_one_one_eq_setIntegral_Ioo,
     integral_eval_mul_iteratedDeriv_jacobiWeight_eq hα hβ le_rfl q,
-    iterate_derivative_eq_zero_of_degree_lt hq]
+    intervalIntegral_neg_one_one_eq_setIntegral_Ioo]
+  simp only [Nat.sub_self, iteratedDeriv_zero]
+  -- What remains is the scalar identity; the signs `(-1) ^ n` from the Rodrigues formula and
+  -- from the `n` integrations by parts cancel.
+  field_simp
+  simp [pow_right_comm _ n 2]
+
+/-- For `-1 < α` and `-1 < β`, the Jacobi polynomial `Pₙ^{(α,β)}` is orthogonal, with respect to
+the Jacobi measure, to every polynomial of degree (`Polynomial.degree`) less than `n`. -/
+theorem integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt {α β : ℝ} (hα : -1 < α)
+    (hβ : -1 < β) {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
+    ∫ x, q.eval x * (jacobi α β n).eval x ∂jacobiMeasure α β = 0 := by
+  rw [integral_eval_mul_jacobi_jacobiMeasure_eq hα hβ, iterate_derivative_eq_zero_of_degree_lt hq]
   simp
+
+/-- For `-1 < α`, `-1 < β` and a real polynomial `q` of degree at most `n`, the integral of
+`q Pₙ^{(α,β)}` against the Jacobi measure is `2 ^ (n + α + β + 1) B(n + α + 1, n + β + 1)` times
+the coefficient of `Xⁿ` in `q`. -/
+theorem integral_eval_mul_jacobi_jacobiMeasure {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) {n : ℕ}
+    {q : ℝ[X]} (hq : q.natDegree ≤ n) :
+    ∫ x, q.eval x * (jacobi α β n).eval x ∂jacobiMeasure α β =
+      2 ^ ((n : ℝ) + α + β + 1) * beta ((n : ℝ) + α + 1) ((n : ℝ) + β + 1) * q.coeff n := by
+  have hd : derivative^[n] q = C (n.factorial * q.coeff n) := by
+    rw [eq_C_of_natDegree_le_zero ((natDegree_iterate_derivative q n).trans (by omega)),
+      coeff_iterate_derivative, zero_add, Nat.descFactorial_self, nsmul_eq_mul]
+  rw [integral_eval_mul_jacobi_jacobiMeasure_eq hα hβ, hd]
+  simp only [eval_C]
+  -- Split the exponent as `n + (n + α + β + 1)` so that `rpow_add` and `rpow_natCast` turn
+  -- `2 ^ (2n + α + β + 1)` from `integral_jacobiWeight` into `2 ^ n * 2 ^ (n + α + β + 1)`.
+  rw [integral_const_mul, integral_jacobiWeight (by linarith) (by linarith),
+    show (n : ℝ) + α + ((n : ℝ) + β) + 1 = n + ((n : ℝ) + α + β + 1) by ring,
+    rpow_add two_pos, rpow_natCast]
+  field_simp
 
 /-- The **orthogonality relation** for the Jacobi polynomials (DLMF Table 18.3.1), off the
 diagonal: for `-1 < α`, `-1 < β` and `m ≠ n`, the polynomials `Pₘ^{(α,β)}` and `Pₙ^{(α,β)}` are
@@ -162,5 +213,117 @@ theorem integral_jacobi_mul_jacobi_jacobiMeasure_of_ne {α β : ℝ} (hα : -1 <
   · simp_rw [mul_comm ((jacobi α β m).eval _)]
     exact integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt hα hβ
       ((degree_jacobi_le α β n).trans_lt (by exact_mod_cast h))
+
+/-! ### The norm sequence and the orthogonality relation -/
+
+/-- The squared norm `hₙ` of the Jacobi polynomial `Pₙ^{(α,β)}` in `L²(jacobiMeasure α β)`
+(DLMF Table 18.3.1). For `n = 0` it is the total mass `2 ^ (α + β + 1) B(α + 1, β + 1)` of the
+Jacobi measure, and for `n ≥ 1` it is
+`2 ^ (α + β + 1) / (2n + α + β + 1) * Γ(n + α + 1) Γ(n + β + 1) / (Γ(n + α + β + 1) n!)`.
+The case `n = 0` is separate because at `α + β = -1`, which includes the Chebyshev weight
+`α = β = -1/2`, the quotient formula reads `0 / 0` there; for `α + β + 1 ≠ 0` the two agree
+(`Polynomial.jacobiNormSq_eq_div`). The sequence is positive for `-1 < α` and `-1 < β`
+(`Polynomial.jacobiNormSq_pos`). -/
+noncomputable def jacobiNormSq (α β : ℝ) (n : ℕ) : ℝ :=
+  if n = 0 then 2 ^ (α + β + 1) * beta (α + 1) (β + 1)
+  else
+    2 ^ (α + β + 1) / (2 * n + α + β + 1) *
+      (Gamma (n + α + 1) * Gamma (n + β + 1) / (Gamma (n + α + β + 1) * n.factorial))
+
+/-- The norm `h₀` is the total mass `2 ^ (α + β + 1) B(α + 1, β + 1)` of the Jacobi measure. -/
+@[simp]
+theorem jacobiNormSq_zero (α β : ℝ) :
+    jacobiNormSq α β 0 = 2 ^ (α + β + 1) * beta (α + 1) (β + 1) := by
+  simp [jacobiNormSq]
+
+/-- For `n ≠ 0` the norm `hₙ` is the classical quotient
+`2 ^ (α + β + 1) / (2n + α + β + 1) * Γ(n + α + 1) Γ(n + β + 1) / (Γ(n + α + β + 1) n!)`. -/
+theorem jacobiNormSq_of_ne_zero (α β : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    jacobiNormSq α β n = 2 ^ (α + β + 1) / (2 * n + α + β + 1) *
+      (Gamma (n + α + 1) * Gamma (n + β + 1) / (Gamma (n + α + β + 1) * n.factorial)) := by
+  simp [jacobiNormSq, hn]
+
+/-- Away from the edge `2n + α + β + 1 = 0`, the norm `hₙ` is given by the classical quotient
+`2 ^ (α + β + 1) / (2n + α + β + 1) * Γ(n + α + 1) Γ(n + β + 1) / (Γ(n + α + β + 1) n!)` for every
+`n`, including `n = 0`. -/
+theorem jacobiNormSq_eq_div {α β : ℝ} {n : ℕ} (h : 2 * (n : ℝ) + α + β + 1 ≠ 0) :
+    jacobiNormSq α β n = 2 ^ (α + β + 1) / (2 * n + α + β + 1) *
+      (Gamma (n + α + 1) * Gamma (n + β + 1) / (Gamma (n + α + β + 1) * n.factorial)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [Nat.cast_zero, mul_zero, zero_add, Nat.factorial_zero, Nat.cast_one,
+      mul_one] at h ⊢
+    -- Write the Beta denominator `Γ(α + 1 + (β + 1))` as `Γ((α + β + 1) + 1)` to unfold it with
+    -- `Gamma_add_one`, which needs `α + β + 1 ≠ 0`.
+    rw [jacobiNormSq_zero, beta, show α + 1 + (β + 1) = α + β + 1 + 1 by ring, Gamma_add_one h,
+      div_mul_eq_div_div_swap]
+    ring
+  · exact jacobiNormSq_of_ne_zero α β hn
+
+/-- The norm `hₙ` is symmetric in the two parameters. -/
+theorem jacobiNormSq_swap (α β : ℝ) (n : ℕ) : jacobiNormSq β α n = jacobiNormSq α β n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [jacobiNormSq_zero, jacobiNormSq_zero, beta_comm, add_comm β α]
+  · rw [jacobiNormSq_of_ne_zero _ _ hn, jacobiNormSq_of_ne_zero _ _ hn]
+    ring_nf
+
+/-- For `-2 < α + β`, the norm `hₙ` is
+`2 ^ (α + β + 1) B(n + α + 1, n + β + 1) (n + α + β + 1)ₙ / n!` for every `n`, a single formula with
+no edge case. -/
+theorem jacobiNormSq_eq_beta_mul_ascPochhammer {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    jacobiNormSq α β n = 2 ^ (α + β + 1) * beta ((n : ℝ) + α + 1) ((n : ℝ) + β + 1) *
+      (ascPochhammer ℝ n).eval ((n : ℝ) + α + β + 1) / n.factorial := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hz : 0 < (n : ℝ) + α + β + 1 := by
+    have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+    linarith
+  have hΓ := Gamma_add_natCast_eq_ascPochhammer_eval_mul
+    (fun m : ℕ => by linarith [m.cast_nonneg (α := ℝ)] : ∀ m : ℕ, (n : ℝ) + α + β + 1 ≠ -m) n
+  have hΓ₁ := Gamma_add_one (by linarith : (n : ℝ) + α + β + 1 + n ≠ 0)
+  have := Gamma_pos_of_pos hz
+  -- With `z = n + α + β + 1`: the Beta denominator `Γ(2n + α + β + 2)` is `Γ((z + n) + 1)`, which
+  -- `hΓ₁` and then `hΓ` turn into `(z + n) (z)ₙ Γ(z)`; the factor `2n + α + β + 1` of the quotient
+  -- is rewritten to the same `z + n` so that `field_simp` can cancel it.
+  rw [jacobiNormSq_of_ne_zero α β hn, beta,
+    show (n : ℝ) + α + 1 + ((n : ℝ) + β + 1) = (n : ℝ) + α + β + 1 + n + 1 by ring, hΓ₁, hΓ,
+    show 2 * (n : ℝ) + α + β + 1 = (n : ℝ) + α + β + 1 + n by ring]
+  have hP := ascPochhammer_pos n _ hz
+  have : (n.factorial : ℝ) ≠ 0 := by positivity
+  field_simp
+
+/-- **The Jacobi norms are positive**: `0 < hₙ` for `-1 < α`, `-1 < β` and every `n`, including the
+edge `n = 0`, `α + β = -1`. -/
+theorem jacobiNormSq_pos {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
+    0 < jacobiNormSq α β n := by
+  rw [jacobiNormSq_eq_beta_mul_ascPochhammer (by linarith)]
+  have hP : 0 < (ascPochhammer ℝ n).eval ((n : ℝ) + α + β + 1) := by
+    rcases n with _ | n
+    · simp
+    · exact ascPochhammer_pos _ _ (by push_cast; linarith)
+  have hB : 0 < beta ((n : ℝ) + α + 1) ((n : ℝ) + β + 1) := by
+    have := n.cast_nonneg (α := ℝ)
+    exact beta_pos (by linarith) (by linarith)
+  positivity
+
+/-- **The orthogonality relation of the Jacobi polynomials** (DLMF 18.2.1 with Table 18.3.1).
+For `-1 < α` and `-1 < β`,
+`∫ Pₘ^{(α,β)}(x) Pₙ^{(α,β)}(x) (1 - x) ^ α (1 + x) ^ β dx = if m = n then hₙ else 0` over
+`(-1, 1)`, where `hₙ = Polynomial.jacobiNormSq α β n`. -/
+theorem integral_jacobi_mul_jacobi_jacobiMeasure {α β : ℝ} (hα : -1 < α) (hβ : -1 < β)
+    (m n : ℕ) :
+    ∫ x, (jacobi α β m).eval x * (jacobi α β n).eval x ∂jacobiMeasure α β =
+      if m = n then jacobiNormSq α β n else 0 := by
+  split_ifs with hmn
+  · subst hmn
+    -- Split `2 ^ (m + α + β + 1)` as `2 ^ m * 2 ^ (α + β + 1)`, to cancel the `2 ^ m` in the
+    -- leading coefficient of `Pₘ^{(α,β)}`.
+    rw [integral_eval_mul_jacobi_jacobiMeasure hα hβ (natDegree_jacobi_le α β m),
+      coeff_jacobi_self, Rat.smul_def, ← eval_eq_smeval,
+      jacobiNormSq_eq_beta_mul_ascPochhammer (by linarith),
+      show (m : ℝ) + α + β + 1 = m + (α + β + 1) by ring, rpow_add two_pos, rpow_natCast]
+    have : (m.factorial : ℝ) ≠ 0 := by positivity
+    push_cast
+    field_simp
+  · exact integral_jacobi_mul_jacobi_jacobiMeasure_of_ne hα hβ hmn
 
 end Polynomial
