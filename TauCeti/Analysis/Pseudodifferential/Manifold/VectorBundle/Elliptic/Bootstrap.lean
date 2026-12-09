@@ -91,20 +91,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type*} [Fintype ι]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, Module ℂ (E x)]
-  [∀ x, IsScalarTower ℝ ℂ (E x)] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- A section representing an element of `W^{j',p}(E)` represents an element of `W^{j,p}(E)` for
-every `j ≤ j'`: forget the highest derivatives. -/
-private theorem exists_represents_of_le {j j' : ℕ} (hj : j ≤ j') {s : ∀ x, E x}
-    (h : ∃ v : SobolevSection A volume p j', v.Represents s) :
-    ∃ v : SobolevSection A volume p j, v.Represents s := by
-  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le hj
-  obtain ⟨v, hv⟩ := h
-  exact ⟨A.sectionChartData.lowerOrdersL volume p j e v, fun i ↦ by
-    rw [SectionChartData.chartValueL_lowerOrdersL]
-    exact hv i⟩
-
 open SobolevSection in
 /-- **Sobolev solutions of semilinear elliptic equations lie in every `W^{k,p}`.** On a compact
 manifold of dimension `n`, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
@@ -136,15 +122,10 @@ theorem exists_lowerOrdersL_eq_of_sectionWkpExtension_represents_multilinear_app
       A.sectionChartData.lowerOrdersL volume p k e v = f ∧
         (sectionWkpExtension A B P (k + e) (l + e) v).Represents fun x ↦ Q x fun _ ↦ s x := by
     have hvf : A.sectionChartData.lowerOrdersL volume p k e v = f :=
-      SobolevSection.eq_of_ae_eq_coord (fun i ↦ by
-        rw [SectionChartData.chartValueL_lowerOrdersL]
-        exact hv i) hs
-    refine ⟨hvf, fun i ↦ ?_⟩
-    have h := hf i
-    rw [← hvf, sectionWkpExtension_lowerOrdersL_apply A B hP hp hp_top e hkl₀,
-      ← lowerOrdersL_sectionWkpExtension_apply A B hP hp hp_top e (hkl' e) v,
-      SectionChartData.chartValueL_lowerOrdersL] at h
-    exact h
+      eq_of_ae_eq_coord (hv.lowerOrdersL e) hs
+    refine ⟨hvf, (represents_lowerOrdersL_iff e).1 ?_⟩
+    rwa [lowerOrdersL_sectionWkpExtension_apply A B hP hp hp_top e (hkl' e) v,
+      ← sectionWkpExtension_lowerOrdersL_apply A B hP hp hp_top e hkl₀, hvf]
   -- The bootstrap: if `s` represents an element of `W^{k+e,p}(E)`, it represents one of
   -- `W^{k+e+1,p}(E)`.
   have hstep (e : ℕ) : ∃ v : SobolevSection A volume p (k + e), v.Represents s := by
@@ -153,26 +134,24 @@ theorem exists_lowerOrdersL_eq_of_sectionWkpExtension_represents_multilinear_app
     | succ e ih =>
       obtain ⟨v, hv⟩ := ih
       -- The right side `Q(s, …, s)` lies in `W^{l+e+1,p}(F)`, since `l + e + 1 ≤ k + e`.
-      obtain ⟨u, hu⟩ :=
-        exists_represents_of_le A (j := l + e + 1) (j' := k + e) (by omega) ⟨v, hv⟩
+      obtain ⟨u, hu⟩ := exists_represents_of_le (j := l + e + 1) (by omega) ⟨v, hv⟩
+      -- The critical-order condition for `l + e + 1`; `CoordinateSpace n` has dimension `n`
+      -- (`finrank_euclideanSpace_fin`).
+      have hle : (n : ℝ) < ((l + e + 1 : ℕ) : ℝ) * p.toReal :=
+        hlp.trans_le (by gcongr; push_cast; linarith)
       obtain ⟨g, hg⟩ :=
         exists_represents_contMDiffSection_apply_of_finrank_lt_mul_of_contMDiffVectorBundle A B
-          (by simpa using lt_of_lt_of_le hlp (by gcongr; linarith))
+          (by rwa [finrank_euclideanSpace_fin])
           (ContMDiffSection.ofLE ENat.LEInfty.out Q) (ξ := fun _ ↦ u) (s := fun _ ↦ s) fun _ ↦ hu
       simp only [ContMDiffSection.coe_ofLE] at hg
       have hPv : sectionWkpExtension A B P (k + e) (l + e) v =
           B.sectionChartData.lowerOrderL volume p (l + e) g :=
-        SobolevSection.eq_of_ae_eq_coord (hsol e v hv).2 fun i ↦ by
-          rw [← SectionChartData.lowerOrdersL_one, SectionChartData.chartValueL_lowerOrdersL]
-          exact hg i
+        eq_of_ae_eq_coord (hsol e v hv).2 hg.lowerOrderL
       obtain ⟨v', hv', -⟩ := exists_lowerOrderL_eq_of_sectionWkpExtension_eq_lowerOrderL A B hP hPe
         hp hp_top (by rw [← hkl]; push_cast; ring) hPv
       -- `v'` has order `k + e + 1`, which is `k + (e + 1)` by the definition of `Nat.add`.
-      refine ⟨v', fun i ↦ ?_⟩
-      have h := hv i
-      rw [← hv', ← SectionChartData.lowerOrdersL_one, SectionChartData.chartValueL_lowerOrdersL]
-        at h
-      exact h
+      rw [← hv', represents_lowerOrderL_iff] at hv
+      exact ⟨v', hv⟩
   obtain ⟨v, hv⟩ := hstep d
   exact ⟨v, hsol d v hv⟩
 
