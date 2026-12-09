@@ -130,7 +130,10 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
     have ha (a : MonoidAlgebra k G) :
         (fun g ↦ LinearMap.trace k (V i) (ρ i g * (ρ i).asAlgebraHom a)) ∈ W := by
       induction a using MonoidAlgebra.induction_linear with
-      | zero => simpa only [map_zero, mul_zero] using W.zero_mem
+      | zero =>
+          convert W.zero_mem using 1
+          funext g
+          simp only [map_zero, mul_zero, Pi.zero_apply]
       | add a b ha hb =>
           simpa [mul_add, Pi.add_def] using W.add_mem ha hb
       | single a r =>
