@@ -52,6 +52,8 @@ between different fibers. This form supports decompositions such as deletion of 
   edges of the two summands sit in the disjoint sum through the two inclusions;
 * `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of
   `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
+* `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
+  disjoint sum is its degree in its summand.
 -/
 
 public section
@@ -183,5 +185,29 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
   obtain ⟨i, hi⟩ := iSup_adj.1 hpq
   obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
   exact h rfl
+
+/-- The degree of a vertex of the left summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (v : V)
+    [Fintype (G.neighborSet v)] [Fintype ((G ⊕g H).neighborSet (.inl v))] :
+    (G ⊕g H).degree (.inl v) = G.degree v := by
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInl (G := G) (H := H) v)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inl v)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInl (G := G) (H := H)) (v := v) ?_
+  rw [Embedding.sumInl_apply, neighborSet_sum_inl]
+  exact Set.image_subset_range _ _
+
+/-- The degree of a vertex of the right summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
+    [Fintype (H.neighborSet w)] [Fintype ((G ⊕g H).neighborSet (.inr w))] :
+    (G ⊕g H).degree (.inr w) = H.degree w := by
+  let : Fintype ((G ⊕g H).neighborSet (Embedding.sumInr (G := G) (H := H) w)) :=
+    inferInstanceAs (Fintype ((G ⊕g H).neighborSet (.inr w)))
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.sumInr (G := G) (H := H)) (v := w) ?_
+  rw [Embedding.sumInr_apply, neighborSet_sum_inr]
+  exact Set.image_subset_range _ _
 
 end SimpleGraph
