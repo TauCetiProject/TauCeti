@@ -49,6 +49,11 @@ positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_o
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
 monotone convergence theorem.
 
+An operator `B ≤ 1` whose range lies in a closed subspace `K` satisfies
+`B ≤ K.starProjection` (`ContinuousLinearMap.le_starProjection_of_range_le`), and conjugation by
+an isometric isomorphism of Hilbert spaces is an order embedding
+(`LinearIsometryEquiv.conjStarAlgEquiv_le_conjStarAlgEquiv_iff`).
+
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
 (`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`).
 -/
@@ -343,6 +348,25 @@ theorem IsPositive.isUnit_smul_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) 
 theorem IsPositive.isUnit_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) : IsUnit (1 + T) := by
   simpa using hT.isUnit_smul_one_add zero_lt_one
 
+/-- An operator `B ≤ 1` whose range lies in a closed subspace `K` is dominated by the orthogonal
+projection onto `K`. -/
+theorem le_starProjection_of_range_le {B : E →L[𝕜] E} (hB1 : B ≤ 1) (K : Submodule 𝕜 E)
+    [K.HasOrthogonalProjection] (hBK : LinearMap.range (B : E →ₗ[𝕜] E) ≤ K) :
+    B ≤ K.starProjection := by
+  -- `B = P B P` for `P = K.starProjection`, so `P - B = P (1 - B) P` is positive.
+  have hB : IsSelfAdjoint B := by
+    simpa using (IsSelfAdjoint.one (E →L[𝕜] E)).sub (le_def.1 hB1).isSelfAdjoint
+  have hPB : K.starProjection * B = B :=
+    ext fun x ↦ K.starProjection_eq_self_iff.2 (hBK ⟨x, rfl⟩)
+  have hBP : B * K.starProjection = B := by
+    simpa [hB.star_eq, isStarProjection_starProjection.isSelfAdjoint.star_eq] using
+      congrArg star hPB
+  have hP : K.starProjection * K.starProjection = K.starProjection :=
+    isStarProjection_starProjection.isIdempotentElem.eq
+  rw [le_def]
+  convert (le_def.1 hB1).conj_starProjection K using 1
+  simp only [← mul_def, mul_sub, sub_mul, one_mul, hBP, hPB, hP]
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
 /-- An operator `D` composed with its adjoint is bounded above by the identity in the Loewner
@@ -361,3 +385,25 @@ theorem self_comp_adjoint_le_one_iff (D : F →L[𝕜] E) : D ∘L D.adjoint ≤
   rw [hquad, sub_nonneg, one_mul, pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
 
 end ContinuousLinearMap
+
+namespace LinearIsometryEquiv
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+private theorem conjStarAlgEquiv_le_conjStarAlgEquiv (e : E ≃ₗᵢ[𝕜] F) {A B : E →L[𝕜] E}
+    (h : A ≤ B) : e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B := by
+  rw [ContinuousLinearMap.le_def, ← _root_.map_sub e.conjStarAlgEquiv, conjStarAlgEquiv_apply,
+    ← e.adjoint_eq_symm]
+  exact (ContinuousLinearMap.le_def.1 h).conj_adjoint _
+
+/-- Conjugation by a linear isometric equivalence of Hilbert spaces is an order embedding for the
+Loewner order. Over `ℂ` this is an instance of `map_le_map_iff`, since the operators then form a
+`StarOrderedRing`; this statement covers every `RCLike` field, real scalars included. -/
+@[simp]
+theorem conjStarAlgEquiv_le_conjStarAlgEquiv_iff (e : E ≃ₗᵢ[𝕜] F) {A B : E →L[𝕜] E} :
+    e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B ↔ A ≤ B :=
+  ⟨fun h ↦ by simpa [← symm_conjStarAlgEquiv] using conjStarAlgEquiv_le_conjStarAlgEquiv e.symm h,
+    conjStarAlgEquiv_le_conjStarAlgEquiv e⟩
+
+end LinearIsometryEquiv
