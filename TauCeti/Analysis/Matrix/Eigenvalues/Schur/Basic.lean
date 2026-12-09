@@ -34,7 +34,10 @@ obtained by applying `Matrix.exists_unitary_isUpperTriangular_diag_iff` to the m
 reference orthonormal basis and transporting that basis along the unitary matrix, viewed as a
 linear isometry via `Matrix.UnitaryGroup.toLinearIsometryEquiv`. Over `ℂ` the characteristic
 polynomial always splits, so every enumeration of its roots with multiplicity occurs
-(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag`).
+(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag`). More generally, any invariant
+subspace of `A.toEuclideanLin` yields a unitary block upper triangularization with that
+subspace's restricted characteristic polynomial on the upper-left block
+(`Matrix.exists_unitary_submatrix_fromBlocks_of_le_comap`).
 
 ## References
 
@@ -219,6 +222,65 @@ theorem exists_unitary_isUpperTriangular_of_splits {ι : Type*} [Fintype ι] [Li
     simpa [A.charpoly_monic.leadingCoeff] using hd.eq_C_mul_prod_X_sub_C hdeg.le
   obtain ⟨U, hU, -⟩ := (exists_unitary_isUpperTriangular_diag_iff A d).mpr hprod
   exact ⟨U, hU⟩
+
+/-- **Unitary block reduction along an invariant subspace.** If `W` is an `r`-dimensional
+subspace of `EuclideanSpace 𝕜 (Fin (r + m))` invariant under `A.toEuclideanLin`, then `A` is
+unitarily similar to a block upper triangular matrix whose upper-left `r × r` block has the
+characteristic polynomial of the restriction of `A.toEuclideanLin` to `W`, and whose
+characteristic polynomial factors as `C.charpoly * D.charpoly`. -/
+theorem exists_unitary_submatrix_fromBlocks_of_le_comap {r m : ℕ}
+    (A : Matrix (Fin (r + m)) (Fin (r + m)) 𝕜)
+    {W : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin (r + m)))}
+    (hW : ∀ x ∈ W, A.toEuclideanLin x ∈ W) (hr : Module.finrank 𝕜 W = r) :
+    ∃ (U : unitaryGroup (Fin (r + m)) 𝕜) (C : Matrix (Fin r) (Fin r) 𝕜)
+      (F : Matrix (Fin r) (Fin m) 𝕜) (D : Matrix (Fin m) (Fin m) 𝕜),
+      (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv =
+        fromBlocks C F 0 D ∧
+      C.charpoly = (A.toEuclideanLin.restrict hW).charpoly ∧
+      A.charpoly = C.charpoly * D.charpoly := by
+  let std := EuclideanSpace.basisFun (Fin (r + m)) 𝕜
+  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (r + m))) := A.toEuclideanLin
+  let eW : OrthonormalBasis (Fin r) 𝕜 W :=
+    (stdOrthonormalBasis 𝕜 W).reindex (Fintype.equivFinOfCardEq (by simp [hr]))
+  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_castLE_eq
+    (by rw [finrank_euclideanSpace, Fintype.card_fin]) (Nat.le_add_right r m)
+    (eW.orthonormal.comp_linearIsometry W.subtypeₗᵢ)
+  let U : unitaryGroup (Fin (r + m)) 𝕜 :=
+    ⟨std.toBasis.toMatrix b.toBasis, std.toMatrix_orthonormalBasis_mem_unitary b⟩
+  have hstar : star U.val = b.toBasis.toMatrix std.toBasis :=
+    left_inv_eq_right_inv (Unitary.coe_star_mul_self U)
+      (std.toBasis.toMatrix_mul_toMatrix_flip b.toBasis)
+  have hA : LinearMap.toMatrix std.toBasis std.toBasis T = A := by
+    dsimp only [T, std]; rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
+  have hmatrix : star U.val * A * U.val = LinearMap.toMatrix b.toBasis b.toBasis T := by
+    rw [hstar, ← hA]
+    exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
+      b.toBasis std.toBasis b.toBasis std.toBasis T
+  let C := LinearMap.toMatrix eW.toBasis eW.toBasis (T.restrict hW)
+  let B := (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv
+  have hcol (j : Fin r) : b.repr (T (b (Fin.castAdd m j))) =
+      ∑ k : Fin r, C k j • EuclideanSpace.single (Fin.castAdd m k) 1 := by
+    have hb' (i : Fin r) : b (Fin.castAdd m i) = (eW i : EuclideanSpace 𝕜 (Fin (r + m))) := hb i
+    have hTinl : T (b (Fin.castAdd m j)) = ∑ k : Fin r, C k j • b (Fin.castAdd m k) := by
+      simpa [C, LinearMap.toMatrix_apply, ← hb'] using
+        congrArg W.subtype (eW.toBasis.sum_repr ((T.restrict hW) (eW j))).symm
+    rw [hTinl, map_sum]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, b.repr_self]
+  have hB : B = fromBlocks C B.toBlocks₁₂ 0 B.toBlocks₂₂ := by
+    ext u v
+    rcases v with j | j
+    · simp only [B, submatrix_apply, hmatrix, LinearMap.toMatrix_apply,
+        OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis,
+        finSumFinEquiv_apply_left, hcol j]
+      rcases u with i | i
+      · simp [Pi.single_apply]
+      · simp [fun x : Fin r ↦ show Fin.castAdd m x ≠ Fin.natAdd r i from
+          fun h ↦ by have := congrArg Fin.val h; simp at this; omega]
+    · rcases u with i | i <;> rfl
+  refine ⟨U, C, B.toBlocks₁₂, B.toBlocks₂₂, hB, LinearMap.charpoly_toMatrix _ eW.toBasis, ?_⟩
+  rw [← (charpoly_reindex finSumFinEquiv.symm (star U.val * A * U.val)).trans
+    (charpoly_unitary_conj A U), reindex_apply]
+  exact (congrArg charpoly hB).trans (charpoly_fromBlocks_zero₂₁ _ _ _)
 
 end Ordered
 

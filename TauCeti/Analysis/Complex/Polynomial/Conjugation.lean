@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Lifts
+import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.Tactic.ComputeDegree
 
 /-!
 # Real coefficient descent for complex polynomials
 
 A complex polynomial fixed by conjugation of its coefficients comes from a real polynomial.
 In particular, a conjugation-invariant multiset of complex numbers gives the complex roots of
-a real monic polynomial.
+a real monic polynomial, and conversely the complex roots of any real polynomial partition with
+multiplicity into real singletons and pairs of nonreal complex conjugates
+(`Polynomial.exists_sum_eq_roots_map_ofReal`).
 
 If a ring homomorphism `φ` into `ℂ` sends the coefficients of a polynomial `P` to real numbers,
 then the roots of `P` that `φ` sends to the unit circle are closed under inversion
@@ -68,5 +72,72 @@ theorem IsRoot.inv_of_norm_eq_one {K : Type*} [Field K] {P : K[X]} {z : K} (h : 
   refine IsRoot.def.2 (φ.injective ?_)
   rw [← eval₂_at_apply, eval₂_eq_sum_range, map_inv₀, Complex.inv_eq_conj hz, map_zero]
   exact h'
+
+/-- Over `ℂ`, the real quadratic `X ^ 2 - 2 (Re z) X + ‖z‖ ^ 2` factors as
+`(X - C z) * (X - C (star z))`. -/
+theorem map_ofReal_quadratic_eq_mul_star (z : ℂ) :
+    (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).map (algebraMap ℝ ℂ) =
+      (X - C z) * (X - C (star z)) := by
+  have h1 : ((2 * z.re : ℝ) : ℂ) = z + star z := by
+    rw [Complex.star_def, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
+  have h2 : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
+    rw [Complex.star_def, Complex.mul_conj', Complex.ofReal_pow]
+  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    map_X, map_C, Complex.coe_algebraMap, h1, h2]
+  simp only [map_add, map_mul]
+  ring
+
+/-- The complex roots of a real polynomial partition, with multiplicity, into real singletons
+and pairs of nonreal complex conjugates. -/
+theorem exists_sum_eq_roots_map_ofReal (p : ℝ[X]) :
+    ∃ (k : ℕ) (s : Fin k → Multiset ℂ),
+      (∀ j, (∃ r : ℝ, s j = {(r : ℂ)}) ∨ ∃ z : ℂ, z.im ≠ 0 ∧ s j = {z, star z}) ∧
+        ∑ j, s j = (p.map (algebraMap ℝ ℂ)).roots := by
+  induction hn : p.natDegree using Nat.strongRecOn generalizing p with
+  | ind n ih =>
+    by_cases hp0 : p.natDegree = 0
+    · refine ⟨0, Fin.elim0, fun j ↦ j.elim0, ?_⟩
+      rw [Finset.univ_eq_empty, Finset.sum_empty]
+      by_cases h0 : p = 0
+      · simp [h0]
+      · have hdeg' : (p.map (algebraMap ℝ ℂ)).natDegree = 0 := by
+          rw [natDegree_map_eq_of_injective (algebraMap ℝ ℂ).injective, hp0]
+        exact (Multiset.card_eq_zero.mp (Nat.eq_zero_of_le_zero
+          ((card_roots' _).trans_eq hdeg'))).symm
+    have hp_ne : p ≠ 0 := fun h ↦ hp0 (by simp [h])
+    have hdeg_pos : 0 < (p.map (algebraMap ℝ ℂ)).degree := by
+      rw [degree_map_eq_of_injective (algebraMap ℝ ℂ).injective, ← natDegree_pos_iff_degree_pos]
+      exact Nat.pos_of_ne_zero hp0
+    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (p.map (algebraMap ℝ ℂ)) (ne_of_gt hdeg_pos)
+    have haeval : aeval z p = 0 := by rw [aeval_def, ← eval_map]; exact hz
+    have hfac : ∃ (q₀ : ℝ[X]) (s₀ : Multiset ℂ), q₀ ∣ p ∧ q₀ ≠ 0 ∧ 0 < q₀.natDegree ∧
+        ((∃ r : ℝ, s₀ = {(r : ℂ)}) ∨ ∃ w : ℂ, w.im ≠ 0 ∧ s₀ = {w, star w}) ∧
+        (q₀.map (algebraMap ℝ ℂ)).roots = s₀ := by
+      by_cases him : z.im = 0
+      · have hzr : z = (z.re : ℂ) := Complex.ext rfl (by simp [him])
+        refine ⟨X - C z.re, {(z.re : ℂ)}, ?_, X_sub_C_ne_zero _, by simp, .inl ⟨z.re, rfl⟩,
+          by simp [roots_X_sub_C]⟩
+        rw [dvd_iff_isRoot, IsRoot, ← Complex.ofReal_eq_zero, ← Complex.coe_algebraMap,
+          ← aeval_algebraMap_apply_eq_algebraMap_eval, Complex.coe_algebraMap, ← hzr, haeval]
+      · have hd : (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).natDegree = 2 := by
+          compute_degree!
+        refine ⟨X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2), {z, star z},
+          quadratic_dvd_of_aeval_eq_zero_im_ne_zero p haeval him,
+          fun h ↦ by rw [h, natDegree_zero] at hd; exact absurd hd (by decide), by omega,
+          .inr ⟨z, him, rfl⟩, ?_⟩
+        rw [map_ofReal_quadratic_eq_mul_star,
+          roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
+          roots_X_sub_C, roots_X_sub_C, Multiset.insert_eq_cons, Multiset.singleton_add]
+    obtain ⟨q₀, s₀, ⟨q, hq⟩, hq₀_ne, hq₀_pos, hs₀, hq₀_roots⟩ := hfac
+    have hq0 : q ≠ 0 := fun h ↦ hp_ne (by simp [hq, h])
+    have hqdeg : q.natDegree < n := by
+      have := congrArg natDegree hq; rw [natDegree_mul hq₀_ne hq0] at this; omega
+    obtain ⟨k, s, hs, hsum⟩ := ih q.natDegree hqdeg q rfl
+    refine ⟨k + 1, Fin.cons s₀ s, Fin.cases hs₀ hs, ?_⟩
+    rw [Fin.sum_univ_succ, Fin.cons_zero]
+    simp only [Fin.cons_succ]
+    rw [hsum, hq, Polynomial.map_mul, roots_mul, hq₀_roots]
+    exact mul_ne_zero ((Polynomial.map_ne_zero_iff (algebraMap ℝ ℂ).injective).mpr hq₀_ne)
+      ((Polynomial.map_ne_zero_iff (algebraMap ℝ ℂ).injective).mpr hq0)
 
 end Polynomial

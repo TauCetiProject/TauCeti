@@ -30,7 +30,8 @@ bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
 
 For a constant block map, the only diagonal block is the whole matrix, up to reindexing along
 `{i // a = a} ≃ n`, so it has the same characteristic polynomial
-(`Matrix.charpoly_toSquareBlock_const`).
+(`Matrix.charpoly_toSquareBlock_const`), and reindexing along equivalences leaves the diagonal
+block characteristic polynomials unchanged (`Matrix.charpoly_toSquareBlock_submatrix`).
 
 ## Provenance
 
@@ -129,5 +130,20 @@ theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] 
     (M : Matrix n n R) (a : α) : (M.toSquareBlock (fun _ ↦ a) a).charpoly = M.charpoly := by
   rw [← charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)]
   exact congrArg charpoly (ext fun i j ↦ by simp [toSquareBlock_def])
+
+/-- Reindexing a matrix and its block map along equivalences leaves the characteristic polynomial
+of each diagonal block unchanged. -/
+theorem charpoly_toSquareBlock_submatrix {m n α β : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] [DecidableEq α] [DecidableEq β]
+    (M : Matrix n n R) (b : n → α) (e : m ≃ n) (eα : α ≃ β) (a : β) :
+    ((M.submatrix e e).toSquareBlock (eα ∘ b ∘ e) a).charpoly =
+      (M.toSquareBlock b (eα.symm a)).charpoly := by
+  let ef : {i : m // (eα ∘ b ∘ e) i = a} ≃ {j : n // b j = eα.symm a} :=
+    { toFun := fun ⟨i, hi⟩ ↦ ⟨e i, eα.eq_symm_apply.mpr hi⟩
+      invFun := fun ⟨j, hj⟩ ↦ ⟨e.symm j, by simp [hj]⟩
+      left_inv := fun ⟨i, _⟩ ↦ by simp
+      right_inv := fun ⟨j, _⟩ ↦ by simp }
+  rw [← charpoly_reindex ef]
+  exact congrArg charpoly (ext fun _ _ ↦ by simp [ef])
 
 end Matrix
