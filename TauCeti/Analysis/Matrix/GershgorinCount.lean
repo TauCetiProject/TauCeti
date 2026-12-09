@@ -61,6 +61,8 @@ theorem card_filter_roots_charpoly_eq_card_of_disjoint_closedBall (A : Matrix n 
   set D : n → Set ℂ := fun i => closedBall (A i i) (∑ k ∈ Finset.univ.erase i, ‖A i k‖)
   set U := ⋃ i ∈ I, D i
   set V := ⋃ (j) (_ : j ∉ I), D j
+  -- `D`, `U` and `V` are local definitions: the lemmas on `closedBall` and `⋃` below see
+  -- through them
   have hUV : Disjoint U V := Set.disjoint_left.2 fun z hzU hzV => by
     obtain ⟨i, hi, hzi⟩ := Set.mem_iUnion₂.1 hzU
     obtain ⟨j, hj, hzj⟩ := Set.mem_iUnion₂.1 hzV
