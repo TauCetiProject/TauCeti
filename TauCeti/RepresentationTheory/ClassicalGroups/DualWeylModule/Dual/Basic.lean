@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.Order.Hom.PowersetCard
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Permutation
@@ -620,15 +620,14 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
     ∃ J : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ' τ)) ℤ,
       (∃ K : Matrix (∀ τ, BoundedSSYT (N τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℤ,
         J * K = 1 ∧ K * J = 1) ∧
-      Jᵀ * kroneckerPi (fun τ ↦ gramMatrix ℤ (N τ) (μ τ)) * J =
-        kroneckerPi (fun τ ↦ gramMatrix ℤ (N τ) (μ' τ)) ∧
+      Jᵀ * prodGramMatrix ℤ N μ * J = prodGramMatrix ℤ N μ' ∧
       (∀ (R : Type*) [CommRing R],
         J.map (Int.castRingHom R) *ᵥ
-            (fun U' ↦ ∏ τ, evalVector (μ' τ)
-              (colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ)))
-              (p τ).toPEquiv.toMatrix (U' τ)) =
-          fun U ↦ ∏ τ, evalVector (μ τ) (colLen_zero_le_of_compl (hrow τ) (hcol τ))
-            ((p τ).trans Fin.revPerm).toPEquiv.toMatrix (U τ)) ∧
+            prodEvalVector μ'
+              (fun τ ↦ colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ)))
+              (fun τ ↦ (p τ).toPEquiv.toMatrix) =
+          prodEvalVector μ (fun τ ↦ colLen_zero_le_of_compl (hrow τ) (hcol τ))
+            (fun τ ↦ ((p τ).trans Fin.revPerm).toPEquiv.toMatrix)) ∧
       (∀ (R : Type*) [CommRing R] (g : ∀ τ, GL (Fin (N τ)) R),
         kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)⁻¹.valᵀ) * J.map (Int.castRingHom R) =
           J.map (Int.castRingHom R) *
@@ -648,11 +647,13 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
       congr 1; funext τ
       simp only [J₁, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Int.units_coe_mul_self,
         one_smul, hKJ₁ τ]
-  · rw [transpose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
+  · simp only [prodGramMatrix_def]
+    rw [transpose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
     congr 1; funext τ
     simp only [J₁, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       Int.units_coe_mul_self, one_smul, dualIsometryMatrix_transpose_mul_gramMatrix_mul]
   · intro R _
+    simp only [prodEvalVector_def]
     rw [map_kroneckerPi, kroneckerPi_mulVec_prod]
     funext U
     exact Finset.prod_congr rfl fun τ _ ↦

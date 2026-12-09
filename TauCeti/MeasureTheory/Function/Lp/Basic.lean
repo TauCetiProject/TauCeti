@@ -229,11 +229,25 @@ theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
     L.compLp (f + g) = L.compLp f + L.compLp g :=
   map_add (L.compLpₗ p μ) f g
 
+/-- Composition with a continuous semilinear map commutes with subtraction of `Lp` classes. -/
+@[simp]
+theorem compLp_sub (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f - g) = L.compLp f - L.compLp g :=
+  map_sub (L.compLpₗ p μ) f g
+
 /-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
 @[simp]
 theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
     L.compLp (c • f) = σ c • L.compLp f :=
   map_smulₛₗ (L.compLpₗ p μ) c f
+
+/-- Composition with an injective continuous semilinear map is injective on `Lp` classes. -/
+theorem compLp_injective (L : E →SL[σ] F) (hL : Function.Injective L) :
+    Function.Injective (L.compLp : Lp E p μ → Lp F p μ) := fun f g h => by
+  have hfg : ⇑(L.compLp f) =ᵐ[μ] ⇑(L.compLp g) := by rw [h]
+  refine Lp.ext ?_
+  filter_upwards [L.coeFn_compLp f, L.coeFn_compLp g, hfg] with a hf hg ha
+  exact hL (hf.symm.trans (ha.trans hg))
 
 end Apply
 

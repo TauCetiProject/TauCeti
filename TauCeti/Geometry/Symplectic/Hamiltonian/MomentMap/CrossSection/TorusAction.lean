@@ -66,6 +66,8 @@ the action of `T` are those of `G`; these results need the Weyl chamber and are 
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
+* `apply_coe_smul_crossSection`: the action of `T` on the cross-section preserves `μ`.
+* `continuousSMul_crossSection`: `T` acts continuously on the cross-section.
 * `forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`: the cross-section is
   regular when `μ` takes values `B p` at regular points `p ∈ t` on it.
 * `contMDiffSMul_crossSection`: `T` acts smoothly on the cross-section.
@@ -137,6 +139,24 @@ theorem coe_smul_crossSection (g : T)
     letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
     ((g • y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) : M) = (g : G) • (y : M) :=
   (rfl)
+
+/-- The torus action on the cross-section preserves the values of `μ`. -/
+theorem apply_coe_smul_crossSection (g : T)
+    (y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    μ ((g • y : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) : M) = μ y := by
+  rw [coe_smul_crossSection, hμ]
+  exact Representation.mem_stabilizer.mp
+    (le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator ht hD hB hsep hα
+      y.property.2 g.property)
+
+/-- If `G` acts continuously on `M`, then the torus acts continuously on the cross-section. -/
+theorem continuousSMul_crossSection [TopologicalSpace M] [ContinuousSMul G M] :
+    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+    ContinuousSMul T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} :=
+  letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
+  (Topology.IsInducing.induced Subtype.val).continuousSMul (f := ((↑) : T → G))
+    continuous_subtypeVal fun {_ _} ↦ rfl
 
 /-- **The inclusion of a cross-section** `{x ∈ U | μ(x) ∈ 𝔪°}` into `M`, equivariant along the
 inclusion `T → G` for the action `TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`. -/

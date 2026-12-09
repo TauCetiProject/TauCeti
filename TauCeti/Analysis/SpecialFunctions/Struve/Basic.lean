@@ -41,10 +41,11 @@ This file defines `Complex.struveH` and `Complex.struveL` and proves:
   `(Γ(3/2) Γ(ν + 3/2))⁻¹` at `0` (`Complex.tendsto_struveH_div_cpow`), and `𝐇_ν(0) = 0` for
   `ν ≠ −1` by the convention `0 ^ s = 0` (`Complex.struveH_zero_right`; a genuine limit for
   `Re ν > −1` and for `ν ∈ {−3/2, −5/2, …}`, and no finite limit for the other `ν` with
-  `Re ν ≤ −1`), and the same for `𝐋_ν`;
+  `Re ν ≤ −1`), while `𝐇₋₁(0) = 2/π` (`Complex.struveH_neg_one_zero_right`), and the same for
+  `𝐋_ν`;
 * the rotation `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` where `ph(iz) = ph z + π/2`
   (`Complex.struveL_eq_mul_struveH_I_mul`), and the reality of
-  `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x > 0`;
+  `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x ≥ 0`;
 * the derivative formulas `𝐇_ν′ = 𝐇_{ν−1} − (ν/z) 𝐇_ν` and
   `𝐇_ν′ = (ν/z) 𝐇_ν − 𝐇_{ν+1} + (z/2)^ν / (√π Γ(ν + 3/2))`, and their `𝐋_ν` forms, on the
   slit plane (DLMF 11.4.27–11.4.30, with the products differentiated out; the second also as
@@ -61,6 +62,10 @@ derivative formulas, as Bessel's equation does from DLMF 10.6.2.
 
 ## References
 
+* Prior formalization: [lean-DLMF](https://github.com/bjbraams/lean-DLMF), by Bastiaan J. Braams,
+  commit `28bd799902e10f02828e7b59a27fb5d6f5b23c14`, `DLMF/Struve/SeriesAndEquations.lean`
+  and `DLMF/Struve/Basic/Functions.lean`. The value-at-zero and reality results here build on
+  the author's Struve definitions and series formalization, with AI assistance (Claude).
 * *NIST Digital Library of Mathematical Functions*, §§11.2 and 11.4, <https://dlmf.nist.gov/11.2>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7 §15.1.
 * I. S. Gradshteyn and I. M. Ryzhik, *Table of Integrals, Series, and Products*, 7th ed.,
@@ -449,6 +454,31 @@ surviving power of `z` is positive. For every other `ν ≠ −1` with `Re ν �
 theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 := by
   rw [struveL_def, zero_div, zero_cpow hν, zero_mul]
 
+/-- The value at `0` of the common hypergeometric core of the order `−1` Struve functions. -/
+private theorem regularizedHGFun_three_halves_one_half_zero :
+    regularizedHGFun {1} {3 / 2, 1 / 2} 0 = 2 / π := by
+  have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
+  have h32 : Gamma (3 / 2) = √π / 2 := by
+    convert Gamma_natCast_add_one_add_half 0 using 2 <;> norm_num
+  have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
+    rw [h32, Gamma_one_half_eq_sqrt, ← hπ]
+    ring
+  norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, ← mul_inv, hΓ, inv_div]
+
+/-- At order `−1`, where `struveH_zero_right` does not apply, `𝐇₋₁(0) = 2/π`; this is the
+constant term of its power series and the limit of `𝐇₋₁(z)` as `z → 0`, since `𝐇₋₁` is entire. -/
+theorem struveH_neg_one_zero_right : struveH (-1) 0 = 2 / π := by
+  rw [struveH_def]
+  norm_num only [zero_div, cpow_zero, one_mul, zero_pow, neg_zero,
+    regularizedHGFun_three_halves_one_half_zero]
+
+/-- At order `−1`, where `struveL_zero_right` does not apply, `𝐋₋₁(0) = 2/π`; this is the limit
+of `𝐋₋₁(z)` as `z → 0`, since `𝐋₋₁` is entire. -/
+theorem struveL_neg_one_zero_right : struveL (-1) 0 = 2 / π := by
+  rw [struveL_def]
+  norm_num only [zero_div, cpow_zero, one_mul, zero_pow,
+    regularizedHGFun_three_halves_one_half_zero]
+
 /-! ### The rotation `z ↦ iz` and reality -/
 
 /-- `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` (Gradshteyn–Ryzhik 8.550.2), for `z` with
@@ -481,27 +511,24 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
     sin_pi_div_two]
   linear_combination exp (log (z / 2) * (ν + 1)) * I_sq
 
-private theorem im_struveAux_ofReal (σ ν : ℝ) {x : ℝ} (hx : 0 < x) :
+/-- At real `σ`, `ν` and `x ≥ 0` both factors of `w_ν(x)` are real: the power `(x/2)^{ν+1}` by
+`Complex.ofReal_cpow`, and the core by `Complex.regularizedHGFun_ofReal_im`. -/
+private theorem im_struveAux_ofReal (σ ν : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     (struveAux σ ν x).im = 0 := by
-  have h := hasSum_im (hasSum_struveAux (ofReal_ne_zero.2 hx.ne') σ ν)
-  refine h.unique (hasSum_zero.congr_fun fun k => ?_)
-  have hx2 : (0 : ℝ) ≤ x / 2 := by positivity
-  -- the summand is the cast of its real counterpart
-  have hk : (σ : ℂ) ^ k * ((x : ℂ) / 2) ^ (2 * k + (ν : ℂ) + 1) /
-      (Gamma (k + 3 / 2) * Gamma (k + (ν : ℂ) + 3 / 2)) =
-      ((σ ^ k * (x / 2) ^ (2 * k + ν + 1) /
-        (Real.Gamma (k + 3 / 2) * Real.Gamma (k + ν + 3 / 2)) : ℝ) : ℂ) := by
-    push_cast [ofReal_cpow hx2, ← Gamma_ofReal]
-    ring
-  rw [hk, ofReal_im]
+  have hF := regularizedHGFun_ofReal_im (a := {1}) (b := {3 / 2, (ν : ℂ) + 3 / 2}) (by simp)
+    (by simp) (σ * (x / 2) ^ 2)
+  have hp : ((x : ℂ) / 2) ^ ((ν : ℂ) + 1) = (((x / 2) ^ (ν + 1) : ℝ) : ℂ) := by
+    simp [ofReal_cpow (by positivity : 0 ≤ x / 2)]
+  push_cast at hF
+  rw [struveAux, hp, im_ofReal_mul, hF, mul_zero]
 
-/-- The Struve function is real on the positive real axis at real orders. -/
-theorem im_struveH_ofReal (ν : ℝ) {x : ℝ} (hx : 0 < x) : (struveH ν x).im = 0 := by
+/-- The Struve function is real on the nonnegative real axis at real orders. -/
+theorem im_struveH_ofReal (ν : ℝ) {x : ℝ} (hx : 0 ≤ x) : (struveH ν x).im = 0 := by
   rw [struveH_eq_struveAux]
   exact_mod_cast im_struveAux_ofReal (-1) ν hx
 
-/-- The modified Struve function is real on the positive real axis at real orders. -/
-theorem im_struveL_ofReal (ν : ℝ) {x : ℝ} (hx : 0 < x) : (struveL ν x).im = 0 := by
+/-- The modified Struve function is real on the nonnegative real axis at real orders. -/
+theorem im_struveL_ofReal (ν : ℝ) {x : ℝ} (hx : 0 ≤ x) : (struveL ν x).im = 0 := by
   rw [struveL_eq_struveAux]
   exact_mod_cast im_struveAux_ofReal 1 ν hx
 

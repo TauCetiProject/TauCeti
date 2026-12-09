@@ -64,8 +64,8 @@ theorem integrable_and_integral_norm_le_of_norm_mul_rpow_decay
   classical
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   have (i : ι) : SigmaFinite (ν i) :=
-    (ν i).sigmaFinite_of_measure_ball_ne_top ((unitaryGroupOf (J i)).subtype.comp (j i))
-      one_pos (hν i)
+    (ν i).sigmaFinite_of_measure_setOf_norm_sub_one_le_ne_top
+      ((unitaryGroupOf (J i)).subtype.comp (j i)) one_pos (hν i)
   by_cases hzero : Measure.pi ν = 0
   · have hprod : ∏ i, ν i Set.univ = 0 := by rw [← Measure.pi_univ, hzero]; simp
     obtain ⟨i, hi, hν₀⟩ := Finset.prod_eq_zero_iff.mp hprod

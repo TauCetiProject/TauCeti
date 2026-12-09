@@ -69,7 +69,9 @@ and so it is for every gauge transformation with central values
 **Action on tensorial forms.** The pullback `Φ_u^* η` of a tensorial form of type `Ad` is
 tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_u` covers the
 identity of `B`, so it maps vertical vectors to vertical vectors, and it commutes with the right
-action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action.
+action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action,
+and a linear automorphism `TauCeti.PrincipalBundle.gaugePullbackEquiv u` with inverse the pullback
+by `u⁻¹`.
 
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
@@ -109,11 +111,14 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 * `TauCeti.PrincipalBundle.gaugeGroup`: the gauge group, as a subgroup of the maps `P → G`.
 * `TauCeti.PrincipalBundle.gaugeMap`: the map `x ↦ x · u(x)` of the total space.
 * `TauCeti.PrincipalBundle.gaugeDiffeomorph`: the diffeomorphism `Φ_u` of a gauge function.
+* `TauCeti.PrincipalBundle.gaugeDiffeomorphHom`: `u ↦ Φ_u` as a homomorphism to the
+  diffeomorphism group of the total space.
 * `TauCeti.PrincipalBundle.gaugeEquiv`: `Φ_u` as an equivalence of principal bundles.
 * `TauCeti.PrincipalBundle.gaugeOfEquivariant`: the gauge function of an equivariant
   fibrewise map.
 * `TauCeti.PrincipalBundle.gaugePullback u`: the pullback of tensorial forms of type `Ad` along
   `Φ_u`, a linear map.
+* `TauCeti.PrincipalBundle.gaugePullbackEquiv u`: the same pullback as a linear automorphism.
 
 ## Main results
 
@@ -333,9 +338,7 @@ theorem mulInvariantExp_mem_gaugeGroup
     (fun x ↦ mulInvariantExp (I := IG) (G := G) (ξ.val x 0 : GroupLieAlgebra IG G)) ∈
       gaugeGroup G P IB IG := by
   refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp, fun g x ↦ ?_⟩
-  have h := hξ.apply_mfderiv_op_smul g x 0
-  rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
-      ((0 : Fin 0 → _) i)) = 0 from Subsingleton.elim _ _] at h
+  have h := hξ.apply_op_smul_zero g x
   -- `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`, stated in the Lie algebra rather than in the fibres of the
   -- trivial bundle where the values of `ξ` live.
   have key : ∀ X Y : GroupLieAlgebra IG G, Y = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ X →
@@ -398,6 +401,20 @@ theorem gaugeDiffeomorph_mul (u v : gaugeGroup G P IB IG) :
     gaugeDiffeomorph (u * v) = (gaugeDiffeomorph v).trans (gaugeDiffeomorph u) :=
   Diffeomorph.ext fun x ↦
     (congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u.property) v) x).symm
+
+variable (G P IB IG) in
+/-- The automorphisms of gauge transformations as a **homomorphism from the gauge group to the
+diffeomorphism group** of the total space, `u ↦ Φ_u`. -/
+def gaugeDiffeomorphHom : gaugeGroup G P IB IG →*
+    (ManifoldTotalSpace G P ≃ₘ^∞⟮IB.prod IG, IB.prod IG⟯ ManifoldTotalSpace G P) where
+  toFun := gaugeDiffeomorph
+  map_one' := by rw [gaugeDiffeomorph_one, Diffeomorph.one_def]
+  map_mul' u v := by rw [gaugeDiffeomorph_mul, Diffeomorph.mul_def]
+
+@[simp]
+theorem gaugeDiffeomorphHom_apply (u : gaugeGroup G P IB IG) :
+    gaugeDiffeomorphHom G P IB IG u = gaugeDiffeomorph u :=
+  (rfl)
 
 private theorem continuous_gaugeFiberMap {u : ManifoldTotalSpace G P → G}
     (hu : ContMDiff (IB.prod IG) IG ∞ u) :
@@ -759,6 +776,25 @@ theorem gaugePullback_mul (u v : gaugeGroup G P IB IG) :
 @[simp]
 theorem gaugePullback_one : gaugePullback (k := k) (1 : gaugeGroup G P IB IG) = LinearMap.id :=
   LinearMap.ext fun η ↦ Subtype.ext <| (coe_gaugePullback _ η).trans (mpullback_gaugeMap_one _)
+
+/-- The pullback by a gauge transformation `u` as a linear automorphism of the tensorial forms,
+with inverse the pullback by `u⁻¹`. -/
+def gaugePullbackEquiv (u : gaugeGroup G P IB IG) :
+    adTensorialForms G P IB IG k ≃ₗ[ℝ] adTensorialForms G P IB IG k :=
+  .ofLinearMap (gaugePullback u) (gaugePullback u⁻¹)
+    (by rw [← gaugePullback_mul, inv_mul_cancel, gaugePullback_one])
+    (by rw [← gaugePullback_mul, mul_inv_cancel, gaugePullback_one])
+
+@[simp]
+theorem gaugePullbackEquiv_apply (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
+    gaugePullbackEquiv u η = gaugePullback u η :=
+  (rfl)
+
+@[simp]
+theorem gaugePullbackEquiv_symm_apply (u : gaugeGroup G P IB IG)
+    (η : adTensorialForms G P IB IG k) :
+    (gaugePullbackEquiv u).symm η = gaugePullback u⁻¹ η :=
+  (rfl)
 
 end Connection
 

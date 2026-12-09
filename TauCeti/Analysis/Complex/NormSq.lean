@@ -21,11 +21,18 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the 
 extended norm `‖w‖ₑ` through `normSq` (`Complex.eNorm_sq_eq_ofReal_normSq`), and its fourth power
 as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and records that a
 nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
+It also writes the inverse of `x ± y i` in coordinates, with denominator
+`normSq (x ± y i) = x² + y²` (`Complex.inv_ofReal_add_ofReal_mul_I`,
+`Complex.inv_ofReal_sub_ofReal_mul_I`).
 
 ## Main results
 
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
+* `Complex.sq_norm_eq_of_sub_ofReal_sq_eq`: if `(z - m) ^ 2 = r` with `m` real and `r ≤ 0`,
+  then `‖z‖ ^ 2 = m ^ 2 - r`.
+* `Complex.inv_ofReal_add_ofReal_mul_I`, `Complex.inv_ofReal_sub_ofReal_mul_I`: the inverse of
+  `x ± y i` in coordinates, `x / (x² + y²) ∓ (y / (x² + y²)) i`.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
@@ -73,6 +80,38 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
+
+/-- If `(z - m) ^ 2 = r` for real `m` and `r ≤ 0`, then `z` lies on the vertical line through
+`m`, so `‖z‖ ^ 2 = m ^ 2 - r`. -/
+theorem sq_norm_eq_of_sub_ofReal_sq_eq {z : ℂ} {m r : ℝ} (hr : r ≤ 0)
+    (h : (z - m) ^ 2 = r) : ‖z‖ ^ 2 = m ^ 2 - r := by
+  have hre := congrArg re h
+  have him := congrArg im h
+  simp only [sq, mul_re, mul_im, sub_re, sub_im, ofReal_re, ofReal_im, sub_zero] at hre him
+  -- `z - m` is purely imaginary, since its square is a nonpositive real number.
+  have h0 : z.re - m = 0 := by
+    by_contra hne
+    have : z.im = 0 := (mul_eq_zero.mp (by linarith : (z.re - m) * z.im = 0)).resolve_left hne
+    rw [this] at hre
+    nlinarith [lt_of_le_of_ne (sq_nonneg (z.re - m)) (pow_ne_zero 2 hne).symm]
+  rw [Complex.sq_norm, normSq_apply, show z.re = m by linarith]
+  rw [show z.re = m by linarith] at hre
+  nlinarith
+
+/-- The inverse of `x + y i` in coordinates: `(x + y i)⁻¹ = x / (x² + y²) - (y / (x² + y²)) i`. -/
+theorem inv_ofReal_add_ofReal_mul_I (x y : ℝ) :
+    ((x : ℂ) + y * I)⁻¹ =
+      ((x / (x ^ 2 + y ^ 2) : ℝ) : ℂ) - ((y / (x ^ 2 + y ^ 2) : ℝ) : ℂ) * I := by
+  rw [inv_def, normSq_add_mul_I]
+  simp only [map_add, conj_ofReal, map_mul, conj_I]
+  push_cast
+  ring
+
+/-- The inverse of `x - y i` in coordinates: `(x - y i)⁻¹ = x / (x² + y²) + (y / (x² + y²)) i`. -/
+theorem inv_ofReal_sub_ofReal_mul_I (x y : ℝ) :
+    ((x : ℂ) - y * I)⁻¹ =
+      ((x / (x ^ 2 + y ^ 2) : ℝ) : ℂ) + ((y / (x ^ 2 + y ^ 2) : ℝ) : ℂ) * I := by
+  simpa [sub_eq_add_neg, neg_div] using inv_ofReal_add_ofReal_mul_I x (-y)
 
 /-- The transformation `z ↦ z / (z - 1)` has modulus greater than one precisely to the right of
 the line `re z = 1 / 2`, except at `1`, where Lean's division by zero gives zero. -/

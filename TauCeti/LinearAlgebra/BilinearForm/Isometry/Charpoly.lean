@@ -26,7 +26,11 @@ symplectic (`TauCeti.BilinForm.IsIsometry.toMatrix_mem_symplecticGroup`), so the
   `t ^ (2 g) p (1 / t) = p (t)` (`TauCeti.BilinForm.IsIsometry.reflect_reverse_charpoly`);
 * `p' (1) = g det (1 - f)` (`TauCeti.BilinForm.IsIsometry.derivative_eval_one_reverse_charpoly`);
 * the coefficient of `t ^ a` in `p (t) / (1 - t) ^ 2` is `det (1 - f) (a + 1 - g)` for every
-  `a ≥ 2 g - 1` (`TauCeti.BilinForm.IsIsometry.coeff_coe_reverse_charpoly_mul_mk_one_sq`).
+  `a ≥ 2 g - 1` (`TauCeti.BilinForm.IsIsometry.coeff_coe_reverse_charpoly_mul_mk_one_sq`), and
+  in lower degrees the coefficients of `t ^ a` and `t ^ b` with `a + b = 2 g - 2` differ by
+  `det (1 - f) (a + 1 - g)`
+  (`coeff_coe_reverse_charpoly_mul_mk_one_sq_sub_coeff_coe_reverse_charpoly_mul_mk_one_sq`, in
+  the namespace `TauCeti.BilinForm.IsIsometry`).
 
 The action on the first cohomology of a closed oriented surface of a self-map of degree one is an
 isometry of the cup pairing, and `p (t) / (1 - t) ^ 2` is then its Lefschetz zeta function; these
@@ -56,6 +60,18 @@ private theorem exists_toMatrix_mem_symplecticGroup (hB : B.IsAlt) (hnd : B.Nond
   exact ⟨m, b, by rw [finrank_eq_two_mul_card_of_basis_sum b, Fintype.card_fin],
     hf.toMatrix_mem_symplecticGroup b hb⟩
 
+/-- In a symplectic basis of a nondegenerate alternating form, with `dim V = 2 m`, the polynomial
+`det (1 - t f)` and the determinant `det (1 - f)` of an isometry `f` are `det (1 - t P)` and
+`det (1 - P)` for the symplectic matrix `P` of `f`. -/
+private theorem exists_reverse_charpoly_eq_charpolyRev (hB : B.IsAlt) (hnd : B.Nondegenerate)
+    (hf : IsIsometry B f) :
+    ∃ (m : ℕ) (A : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) K), A ∈ Matrix.symplecticGroup (Fin m) K ∧
+      finrank K V = 2 * m ∧ f.charpoly.reverse = A.charpolyRev ∧
+        LinearMap.det (1 - f) = (1 - A).det := by
+  obtain ⟨m, b, hm, hA⟩ := hf.exists_toMatrix_mem_symplecticGroup hB hnd
+  exact ⟨m, _, hA, hm, by rw [← LinearMap.charpoly_toMatrix f b, Matrix.reverse_charpoly],
+    by rw [← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_one]⟩
+
 /-- **The reversed characteristic polynomial of a symplectic isometry is its characteristic
 polynomial**: for an isometry `f` of a nondegenerate alternating form on a finite-dimensional
 space, `det (1 - t f) = det (t - f)`. -/
@@ -69,8 +85,8 @@ theorem reverse_charpoly_eq_charpoly (hB : B.IsAlt) (hnd : B.Nondegenerate)
 dimension `d`, the polynomial `p (t) = det (1 - t f)` satisfies `t ^ d p (1 / t) = p (t)`. -/
 theorem reflect_reverse_charpoly (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hf : IsIsometry B f) : f.charpoly.reverse.reflect (finrank K V) = f.charpoly.reverse := by
-  obtain ⟨m, b, hm, hA⟩ := hf.exists_toMatrix_mem_symplecticGroup hB hnd
-  rw [hm, ← LinearMap.charpoly_toMatrix f b, Matrix.reverse_charpoly]
+  obtain ⟨m, A, hA, hm, hrev, -⟩ := hf.exists_reverse_charpoly_eq_charpolyRev hB hnd
+  rw [hm, hrev]
   simpa using SymplecticGroup.reflect_charpolyRev hA
 
 /-- **Reciprocal-polynomial identity**: for an isometry `f` of a nondegenerate alternating form on
@@ -79,10 +95,9 @@ a space of dimension `2 g`, the polynomial `p (t) = det (1 - t f)` satisfies
 theorem derivative_eval_one_reverse_charpoly (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hf : IsIsometry B f) :
     f.charpoly.reverse.derivative.eval 1 = ((finrank K V / 2 : ℕ) : K) * LinearMap.det (1 - f) := by
-  obtain ⟨m, b, hm, hA⟩ := hf.exists_toMatrix_mem_symplecticGroup hB hnd
-  rw [hm, Nat.mul_div_cancel_left m two_pos, ← LinearMap.charpoly_toMatrix f b,
-    Matrix.reverse_charpoly, SymplecticGroup.derivative_eval_one_charpolyRev hA, Fintype.card_fin,
-    ← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_one]
+  obtain ⟨m, A, hA, hm, hrev, hdet⟩ := hf.exists_reverse_charpoly_eq_charpolyRev hB hnd
+  rw [hm, Nat.mul_div_cancel_left m two_pos, hrev, hdet,
+    SymplecticGroup.derivative_eval_one_charpolyRev hA, Fintype.card_fin]
 
 /-- **Coarse coefficients**: for an isometry `f` of a nondegenerate alternating form on a space of
 dimension `2 g`, the coefficient of `t ^ a` in `det (1 - t f) / (1 - t) ^ 2` is
@@ -91,10 +106,25 @@ theorem coeff_coe_reverse_charpoly_mul_mk_one_sq (hB : B.IsAlt) (hnd : B.Nondege
     (hf : IsIsometry B f) {a : ℕ} (ha : finrank K V ≤ a + 1) :
     PowerSeries.coeff a ((f.charpoly.reverse : PowerSeries K) * PowerSeries.mk 1 ^ 2) =
       LinearMap.det (1 - f) * ((a : K) + 1 - ((finrank K V / 2 : ℕ) : K)) := by
-  obtain ⟨m, b, hm, hA⟩ := hf.exists_toMatrix_mem_symplecticGroup hB hnd
-  rw [hm, Nat.mul_div_cancel_left m two_pos, ← LinearMap.charpoly_toMatrix f b,
-    Matrix.reverse_charpoly, ← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_one]
+  obtain ⟨m, A, hA, hm, hrev, hdet⟩ := hf.exists_reverse_charpoly_eq_charpolyRev hB hnd
+  rw [hm, Nat.mul_div_cancel_left m two_pos, hrev, hdet]
   rw [hm, ← Fintype.card_fin m] at ha
   simpa using SymplecticGroup.coeff_coe_charpolyRev_mul_mk_one_sq hA ha
+
+/-- **Reflected coefficients**: for an isometry `f` of a nondegenerate alternating form on a
+space of dimension `2 g` and degrees `a`, `b` with `a + b = 2 g - 2`, the coefficients of `t ^ a`
+and `t ^ b` in `det (1 - t f) / (1 - t) ^ 2` differ by `det (1 - f) (a + 1 - g)`. -/
+theorem coeff_coe_reverse_charpoly_mul_mk_one_sq_sub_coeff_coe_reverse_charpoly_mul_mk_one_sq
+    (hB : B.IsAlt) (hnd : B.Nondegenerate) (hf : IsIsometry B f) {a b : ℕ}
+    (hab : a + b + 2 = finrank K V) :
+    PowerSeries.coeff a ((f.charpoly.reverse : PowerSeries K) * PowerSeries.mk 1 ^ 2) -
+        PowerSeries.coeff b ((f.charpoly.reverse : PowerSeries K) * PowerSeries.mk 1 ^ 2) =
+      LinearMap.det (1 - f) * ((a : K) + 1 - ((finrank K V / 2 : ℕ) : K)) := by
+  obtain ⟨m, A, hA, hm, hrev, hdet⟩ := hf.exists_reverse_charpoly_eq_charpolyRev hB hnd
+  rw [hm, Nat.mul_div_cancel_left m two_pos, hrev, hdet]
+  rw [hm, ← Fintype.card_fin m] at hab
+  simpa using
+    SymplecticGroup.coeff_coe_charpolyRev_mul_mk_one_sq_sub_coeff_coe_charpolyRev_mul_mk_one_sq
+      hA hab
 
 end TauCeti.BilinForm.IsIsometry

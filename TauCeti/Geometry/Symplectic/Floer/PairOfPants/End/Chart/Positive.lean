@@ -32,10 +32,12 @@ apply to all three ends.
 ## Main results
 
 * `TauCeti.Floer.isComplexLinearMap_fderiv_positiveEndChart`,
-  `TauCeti.Floer.det_fderiv_positiveEndChart_pos`, `TauCeti.Floer.injOn_positiveEndChart`,
+  `TauCeti.Floer.det_fderiv_positiveEndChart_pos`,
+  `TauCeti.Floer.surjective_fderiv_positiveEndChart`, `TauCeti.Floer.injOn_positiveEndChart`,
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
-  preserving, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in `t`, so loops read
-  far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+  preserving with onto derivative, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in
+  `t`, so loops read far out in it have period one
+  (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -46,7 +48,8 @@ apply to all three ends.
   invert the positive end chart, up to an integer shift of the angular coordinate.
 * `TauCeti.Floer.positiveEndChart_positiveEndCoord`,
   `TauCeti.Floer.exists_positiveEndCoord_positiveEndChart`,
-  `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`: the positive end coordinates invert
+  `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`,
+  `TauCeti.Floer.endSign_mul_re_endCoord_positiveEndChart`: the positive end coordinates invert
   the positive end chart, up to an integer shift of `t`.
 * `TauCeti.Floer.endBandCoord`, `TauCeti.Floer.positiveEndChart_endBandCoord`,
   `TauCeti.Floer.endBandCoord_positiveEndChart`,
@@ -252,6 +255,12 @@ theorem det_fderiv_positiveEndChart_pos (q : Puncture) (z : ℝ × ℝ) :
   rw [det_fderiv_positiveEndChart, positiveEndChart_apply]
   have := sub_ne_zero.2 (equivRealProdCLM_symm_endChart_ne_endCenter q (q.endSign • z))
   positivity
+
+/-- The derivative of the positive end chart is onto, since its determinant is positive. -/
+theorem surjective_fderiv_positiveEndChart (q : Puncture) (z : ℝ × ℝ) :
+    Surjective (fderiv ℝ (positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) :=
+  ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2
+    (isUnit_iff_ne_zero.2 (det_fderiv_positiveEndChart_pos q z).ne'))).2
 
 /-- The positive end chart of `q` avoids the center of the end. -/
 theorem equivRealProdCLM_symm_positiveEndChart_ne_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
@@ -491,6 +500,13 @@ theorem fst_positiveEndCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
   obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q ζ
   simp [hk]
 
+/-- The signed longitudinal coordinate `±Re ζ_q` of the end `q` at the point `φ'_q(ζ)` is
+`ζ.1`. -/
+@[simp]
+theorem endSign_mul_re_endCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
+    q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).re = ζ.1 := by
+  rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+
 /-- A map of period one in the angular coordinate, read in the positive end coordinates of an end
 and then in its positive end chart, is the map itself. -/
 theorem comp_positiveEndCoord_positiveEndChart {α : Type*} {ξ : ℝ × ℝ → α}
@@ -577,6 +593,16 @@ theorem comp_positiveEndChart_eventuallyEq_zero_of_le {M : Type*} [Zero M] {f : 
   filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
   refine image_eq_zero_of_notMem_tsupport (f := f) fun h ↦ absurd hζ' (not_lt.2 ?_)
   simpa only [fst_positiveEndCoord_positiveEndChart] using hN _ h
+
+/-- A function vanishing on `S` beyond the height `R` of the end `q` vanishes, in the positive end
+chart of `q`, near every point `ζ` with `ζ.1 > max R 0`. -/
+theorem comp_positiveEndChart_eventuallyEq_zero_of_max_lt {M : Type*} [Zero M] {f : ℝ × ℝ → M}
+    {q : Puncture} {R : ℝ}
+    (hf : ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 → f z = 0) {ζ : ℝ × ℝ}
+    (hζ : max R 0 < ζ.1) : f ∘ positiveEndChart q =ᶠ[nhds ζ] 0 := by
+  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ξ hξ
+  exact hf _ (positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right R 0).trans_lt hξ))
+    (by rw [fst_positiveEndCoord_positiveEndChart]; exact (le_max_left R 0).trans hξ.le)
 
 /-- A function with compact support avoiding the center of the end `q`, for instance with compact
 support in `S`, vanishes, in the positive end chart of `q`, near every point beyond some height. -/

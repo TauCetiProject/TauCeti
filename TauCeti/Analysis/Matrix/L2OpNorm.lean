@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The `ℓ²` operator norm as a normed real algebra
@@ -44,6 +45,10 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
   trace and normalized trace bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
+* `Matrix.l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero`: for matrices with orthogonal rows,
+  `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`.
+* `IsStarProjection.l2_opNorm_mul_le_left` and `IsStarProjection.l2_opNorm_mul_le_right`:
+  multiplication by a star projection does not increase the operator norm.
 * `Matrix.l2_opNorm_diagonal_le` and `Matrix.l2_opNorm_pow_le`: bounds for diagonal matrices and
   for powers, also for empty index types.
 * `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
@@ -64,6 +69,11 @@ rather than restricting scalars, so that no algebra diamond arises.
   square sums. `∑ᵢ |(A a)ᵢ|² ≤ ‖A‖² ∑ⱼ |aⱼ|²` for every vector `a`, and for `C ≥ 0`, `‖A‖² ≤ C`
   exactly when `∑ᵢ |(A a)ᵢ|² ≤ C ∑ⱼ |aⱼ|²` for every `a`. So `‖A‖` is the least nonnegative
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
+* `Matrix.l2_opNNNorm_le_iff_lipschitzWith_mulVec_add` and
+  `Matrix.lipschitzWith_l2_opNNNorm_mulVec_add`: `‖A‖` is the least Lipschitz constant of the
+  affine map `x ↦ A x + b` between Euclidean spaces.
+* `Matrix.l2_opNorm_sq_le_iff_posSemidef`: for `C ≥ 0`, `‖A‖² ≤ C` exactly when
+  `C • 1 - Aᴴ * A` is positive semidefinite.
 * `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose` and
   `Matrix.forall_sum_norm_sq_mulVec_le_iff_vecMul`: the duality principle of the large sieve.
   For `C ≥ 0`, the inequality `∑ᵢ |∑ⱼ Aᵢⱼ aⱼ|² ≤ C ∑ⱼ |aⱼ|²` for all `a` holds exactly when
@@ -143,6 +153,30 @@ theorem l2_opNorm_mul_conjTranspose_self {m : Type*} [Fintype m] [DecidableEq m]
     (A : Matrix m n 𝕜) : ‖A * Aᴴ‖ = ‖A‖ * ‖A‖ := by
   simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
     l2_opNorm_conjTranspose_mul_self Aᴴ
+
+/-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
+is `X * Yᴴ = 0`, then `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclidean operator norm. -/
+theorem l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero {m : Type*} [Fintype m]
+    {X Y : Matrix m n 𝕜} (hXY : X * Yᴴ = 0) : ‖X + Y‖ ^ 2 ≤ ‖X‖ ^ 2 + ‖Y‖ ^ 2 := by
+  classical
+  have hYX : Y * Xᴴ = 0 := by simpa using congrArg conjTranspose hXY
+  have h : (X + Y) * (X + Y)ᴴ = X * Xᴴ + Y * Yᴴ := by
+    rw [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hXY, hYX, add_zero,
+      zero_add]
+  simpa only [sq, ← l2_opNorm_mul_conjTranspose_self, h] using norm_add_le _ _
+
+/-- Left multiplication by a star projection does not increase the Euclidean operator norm. -/
+theorem _root_.IsStarProjection.l2_opNorm_mul_le_left {m : Type*} [Fintype m]
+    {P : Matrix m m 𝕜} (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  classical
+  exact (l2_opNorm_mul P X).trans <|
+    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜) P)
+
+/-- Right multiplication by a star projection does not increase the Euclidean operator norm. -/
+theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ :=
+  (l2_opNorm_mul X P).trans <|
+    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜) P)
 
 /-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
 at most one: its rows are orthonormal. -/
@@ -415,6 +449,53 @@ theorem forall_sum_norm_sq_mulVec_le_iff_vecMul {m : Type*} [Fintype m] (A : Mat
     exact h (star b)
   · have h' := h (star b)
     rwa [← hstar (star b), star_star, hnorm b] at h'
+
+/-! ### Lipschitz constants of affine maps, and a semidefinite form of the norm bound -/
+
+/-- **The `ℓ²` operator norm is the least Lipschitz constant of an affine map.** For a constant
+`K ≥ 0`, the affine map `x ↦ A x + b` between Euclidean spaces is `K`-Lipschitz if and only if
+`‖A‖ ≤ K`. -/
+theorem l2_opNNNorm_le_iff_lipschitzWith_mulVec_add {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
+    (b : m → 𝕜) {K : NNReal} :
+    ‖A‖₊ ≤ K ↔ LipschitzWith K fun x : EuclideanSpace 𝕜 n ↦ WithLp.toLp 2 (A *ᵥ x.ofLp + b) := by
+  have h : (fun x : EuclideanSpace 𝕜 n ↦ WithLp.toLp 2 (A *ᵥ x.ofLp + b)) =
+      (· + WithLp.toLp 2 b) ∘ A.toEuclideanLin.toContinuousLinearMap := by
+    ext x : 1
+    simp [toLpLin_apply]
+  rw [h, (isometry_add_right _).lipschitzWith_iff,
+    ← ContinuousLinearMap.opNorm_le_iff_lipschitzWith, l2_opNNNorm_def]
+  exact NNReal.coe_le_coe.symm
+
+/-- The affine map `x ↦ A x + b` between Euclidean spaces is `‖A‖`-Lipschitz, for the `ℓ²`
+operator norm `‖A‖`. -/
+theorem lipschitzWith_l2_opNNNorm_mulVec_add {m : Type*} [Fintype m] (A : Matrix m n 𝕜)
+    (b : m → 𝕜) :
+    LipschitzWith ‖A‖₊ fun x : EuclideanSpace 𝕜 n ↦ WithLp.toLp 2 (A *ᵥ x.ofLp + b) :=
+  (l2_opNNNorm_le_iff_lipschitzWith_mulVec_add A b).1 le_rfl
+
+open scoped ComplexOrder in
+/-- **A semidefinite certificate for the `ℓ²` operator norm.** For `C ≥ 0`, the square of the
+`ℓ²` operator norm of `A` is at most `C` if and only if `C • 1 - Aᴴ * A` is positive semidefinite.
+For a real matrix `Aᴴ = Aᵀ`, so a Gram factorization `C • 1 - Aᵀ * A = Bᵀ * B` by a real matrix
+`B` (positive semidefinite by `Matrix.posSemidef_conjTranspose_mul_self`) bounds `‖A‖` by `√C`.
+The hypothesis `0 ≤ C` is needed when `n` is empty, where the matrix is always positive
+semidefinite. -/
+theorem l2_opNorm_sq_le_iff_posSemidef {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : ℝ}
+    (hC : 0 ≤ C) : ‖A‖ ^ 2 ≤ C ↔ (C • 1 - Aᴴ * A).PosSemidef := by
+  have hH : (C • 1 - Aᴴ * A).IsHermitian :=
+    (isHermitian_one.smul (IsSelfAdjoint.all C)).sub (isHermitian_conjTranspose_mul_self A)
+  rw [l2_opNorm_sq_le_iff hC, posSemidef_iff_dotProduct_mulVec, and_iff_right hH]
+  refine forall_congr' fun a ↦ ?_
+  -- The quadratic form of `C • 1 - Aᴴ * A` at `a` is `C ‖a‖² - ‖A a‖²`, a real number.
+  have q : star a ⬝ᵥ ((C • 1 - Aᴴ * A) *ᵥ a) =
+      ((C * ∑ j, ‖a j‖ ^ 2 - ∑ i, ‖(A *ᵥ a) i‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mulVec, smul_mulVec,
+      one_mulVec, dotProduct_smul]
+    simp only [dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul,
+      RCLike.real_smul_eq_coe_mul]
+    push_cast
+    ring
+  rw [q, RCLike.ofReal_nonneg, sub_nonneg]
 
 section OfReal
 

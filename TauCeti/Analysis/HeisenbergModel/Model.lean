@@ -456,6 +456,14 @@ theorem eq_zero_of_innerSL_self {v : ReproducingModel β μ e} (h : innerSL v v 
   rw [← v.integral_mul_kernel, zero_apply]
   exact (integral_congr_ae (h_ae.mono fun y hy ↦ by simp [hy])).trans (integral_zero W ℂ)
 
+/-- Two vectors of the model with `⟨u, u⟩ = ⟨v, v⟩ = ⟨u, v⟩ = 1` are equal. -/
+theorem eq_of_innerSL_eq_one {u v : ReproducingModel β μ e} (hu : innerSL u u = 1)
+    (hv : innerSL v v = 1) (huv : innerSL u v = 1) : u = v := by
+  -- `⟨u - v, u - v⟩ = ⟨u, u⟩ - ⟨u, v⟩ - ⟨v, u⟩ + ⟨v, v⟩ = 0`.
+  have hvu : innerSL v u = 1 := by rw [← conj_innerSL, huv, map_one]
+  refine sub_eq_zero.1 (eq_zero_of_innerSL_self ?_)
+  simp only [map_sub, _root_.sub_apply, hu, hv, huv, hvu, sub_self]
+
 section Inner
 
 variable [μ.IsAddLeftInvariant]

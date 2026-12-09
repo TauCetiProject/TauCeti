@@ -19,7 +19,12 @@ measure `(∫ exp f ∂μ)⁻¹ • exp f • μ`. This file adds the facts used
 members of concrete families of distributions.
 
 * `MeasureTheory.Measure.map_tilted` transports a tilt by a statistic on the target through
-  a measurable pushforward.
+  a measurable pushforward, and `MeasureTheory.Measure.tilted_smul_measure` says that rescaling
+  the reference measure by a finite nonzero constant does not change the tilt. Together they
+  compute images of tilts of Lebesgue measure under dilations.
+* `MeasureTheory.Measure.tilted_eq_withDensity_of_isProbabilityMeasure`: a probability measure
+  with density `c * exp f` is the tilt by `f`, which identifies a tilt with a named law given by
+  its normalized density.
 * `TauCeti.tilted_withDensity`: tilting a measure with density `g` multiplies `g` by the
   normalized weight, so a tilted law with a density again has an explicit density.
 * `TauCeti.tilted_singleton`: the mass of a singleton under a tilted measure, which identifies
@@ -98,6 +103,40 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   rw [Measure.tilted, Measure.tilted, integral_map hf.aemeasurable
     (hg.exp.stronglyMeasurable.aestronglyMeasurable)]
   exact map_withDensity_comp hf.aemeasurable ((hg.exp.div_const _).ennreal_ofReal).aemeasurable
+
+/-- Tilting is insensitive to rescaling the reference measure by a finite nonzero constant: the
+normalization absorbs the constant. -/
+@[simp]
+theorem tilted_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ)
+    {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) : (c • μ).tilted f = μ.tilted f := by
+  rw [Measure.tilted, Measure.tilted, integral_smul_measure, withDensity_smul_measure,
+    ← withDensity_smul' _ _ hc]
+  congr 1
+  funext x
+  -- The factor `c` in front cancels the factor `c.toReal` in the normalization.
+  have hcancel : c.toReal * (exp (f x) / (c.toReal * ∫ x, exp (f x) ∂μ)) =
+      exp (f x) / ∫ x, exp (f x) ∂μ := by
+    rw [← mul_div_assoc, mul_div_mul_left _ _ (ENNReal.toReal_ne_zero.mpr ⟨hc0, hc⟩)]
+  rw [Pi.smul_apply, smul_eq_mul, smul_eq_mul, ← hcancel, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal hc]
+
+/-- A probability measure with density `c * exp (f x)` with respect to `μ` is the tilt of `μ` by
+`f`: the normalizing constant `∫ exp f ∂μ` of the tilt is forced to be `c⁻¹`. -/
+theorem tilted_eq_withDensity_of_isProbabilityMeasure {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : AEMeasurable f μ) {c : ℝ}
+    [IsProbabilityMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (c * exp (f x)))] :
+    μ.tilted f = μ.withDensity fun x ↦ ENNReal.ofReal (c * exp (f x)) := by
+  have hmass : ∫⁻ x, ENNReal.ofReal (c * exp (f x)) ∂μ = 1 := by
+    rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, measure_univ]
+  have hc : 0 ≤ c := by
+    by_contra! hc
+    simp [ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hc.le (exp_pos _).le)] at hmass
+  -- The total mass `c * ∫ exp f ∂μ = 1` identifies the normalizing constant.
+  have hZ : c * ∫ x, exp (f x) ∂μ = 1 := by
+    rw [← integral_const_mul, integral_eq_lintegral_of_nonneg_ae
+      (ae_of_all _ fun x ↦ by positivity) (by fun_prop), hmass, ENNReal.toReal_one]
+  rw [Measure.tilted, eq_inv_of_mul_eq_one_right hZ]
+  simp_rw [div_inv_eq_mul, mul_comm]
 
 /-- **Parameter measurability of tilting a fixed measure.** Tilting a measure by a jointly
 measurable family of potentials gives a measurable family of measures. No s-finiteness is needed:

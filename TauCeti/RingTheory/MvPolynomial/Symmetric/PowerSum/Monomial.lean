@@ -74,8 +74,7 @@ theorem coeff_prod_psum [DecidableEq σ] {ι : Type*} [Fintype ι] [DecidableEq 
 `μ₀ ≥ μ₁ ≥ ⋯` being numbered by the rows of the Young diagram of `μ`. -/
 theorem psumPart_eq_prod_psum_rowLen (μ : n.Partition) :
     psumPart σ R μ = ∏ i : Fin μ.parts.card, psum σ R ((ofPartition μ).rowLen i) := by
-  rw [psumPart, prod_eq_multiset_prod]
-  conv_lhs => rw [← map_univ_rowLen_ofPartition μ, Multiset.map_map, Function.comp_def]
+  rw [psumPart, prod_rowLen_ofPartition]
 
 /-- **The coefficients of a power-sum product**: the coefficient of `x^d` in `p_μ` is the number of
 maps `φ` from the parts of `μ` to the alphabet such that the parts sent to each letter `k` add up
@@ -94,11 +93,7 @@ theorem coeff_partWeight_psumPart (μ ν : n.Partition) (hν : ν.parts.card ≤
   set e := Fintype.equivFin σ
   rw [coeff_psumPart, mergeCount_eq_card μ ν (g := e.symm ∘ Fin.castLE hν)
     (e.symm.injective.comp (Fin.castLE_injective hν)) (w := partWeight σ ν)
-    (fun j => by simp [e]) fun k hk => ?_]
-  -- A letter naming no part of `ν` lies beyond its last row, which is empty.
-  rw [partWeight_apply, rowLen_eq_zero_iff, colLen_zero_ofPartition]
-  by_contra h
-  exact hk ⟨⟨e k, not_le.mp h⟩, by simp [e]⟩
+    (fun j => by simp [e]) fun _ => partWeight_eq_zero_of_notMem_range hν]
 
 /-- **The coefficients of `p_μ` are merge counts**: at a monomial of total degree `n`, the
 coefficient of `p_μ` is the number of ways of merging the parts of `μ` into those of the partition

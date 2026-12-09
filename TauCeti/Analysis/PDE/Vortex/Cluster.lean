@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
 import TauCeti.Analysis.PDE.Vortex.Product
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -234,7 +235,7 @@ private theorem laplacian_log_norm_sq_eq_of_mul {h : ℂ → ℂ} {z : ℂ}
   have hz₂ : sectionValue y₂ z ≠ 0 := right_ne_zero_of_mul hz
   have hzx : sectionValue x z ≠ 0 := by rw [hα z]; exact mul_ne_zero (hh₀ z) hz
   have hw : ContDiffAt ℝ 2 (fun w ↦ Real.log (‖h w‖ ^ 2)) z :=
-    (hh.contDiffAt.norm_sq ℝ).log (pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z)))
+    hh.contDiffAt.log_norm_sq ℝ (hh₀ z)
   -- Near `z`, `log |α_x|² = log |h|² + log |α_{y₁}|² + log |α_{y₂}|²`.
   have hev : (fun w ↦ Real.log (4 * (x w 2 ^ 2 + x w 3 ^ 2))) =ᶠ[𝓝 z]
       ((fun w ↦ Real.log (‖h w‖ ^ 2)) + fun w ↦ Real.log (4 * (y₁ w 2 ^ 2 + y₁ w 3 ^ 2))) +
@@ -273,8 +274,7 @@ theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
     Δ (fun z ↦ Real.log (‖h z‖ ^ 2)) = fun z ↦
       (‖h z‖ ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) -
         ‖sectionValue y₁ z‖ ^ 2 - ‖sectionValue y₂ z‖ ^ 2 + 1) / 4 := by
-  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun z ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z))
+  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   exact hw.continuous_laplacian.ext_on hdense
     (((((hh.continuous.norm.pow 2).mul ((continuous_sq_norm_sectionValue hy₁).mul
       (continuous_sq_norm_sectionValue hy₂))).sub (continuous_sq_norm_sectionValue hy₁)).sub
@@ -324,8 +324,7 @@ theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
     (hdense : Dense {z | sectionValue y₁ z * sectionValue y₂ z ≠ 0}) (z : ℂ) :
     ‖h z‖ ≤ 1 := by
-  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun z ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z))
+  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   have hΔ := laplacian_log_norm_sq_eq_of_sectionValue_eq_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hh
     hh₀ hα hdense
   -- Where `|h| > 1`, the right side is at least `(1 - |α_{y₁}|²) (1 - |α_{y₂}|²) ≥ 0`.
@@ -441,9 +440,7 @@ theorem norm_sectionValue_le_of_add {y : ℂ → EuclideanSpace ℝ (Fin 4)} {D�
     exists_contDiff_equation_eq_zero_isZeroMultiplicity (⟨D₂, rfl⟩ : Sym ℂ (Multiset.card D₂))
   have hy₂lim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hy₂fr
   have hy₂' : ContDiff ℝ 2 y₂ := hy₂.of_le (by simp)
-  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
-      (sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z)
+  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 := norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
   calc ‖sectionValue x z‖ ≤ ‖sectionValue y z‖ * ‖sectionValue y₂ z‖ :=
         norm_sectionValue_le_mul_of_add hx hy hy₂' hxsol hysol hy₂sol hxlim hylim hy₂lim hD hD₁
           hD₂ z
@@ -1100,9 +1097,8 @@ private theorem neg_log_norm_sq_le {D : Multiset ℂ} {h : ℂ → ℂ} {L M ε 
   set u : ℂ → ℝ := -fun z ↦ Real.log (‖h z‖ ^ 2)
   set I : ℝ := ∫ z, |‖sectionValue x z‖ ^ 2 - ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2|
   have hR : √S ^ 2 = S := Real.sq_sqrt (by positivity)
-  have ht₀ (z : ℂ) : 0 < ‖h z‖ ^ 2 := by have := hh₀ z; positivity
   have hM₀ : 0 ≤ M := (neg_log_sq_norm_nonneg (hh₁ z₀)).trans (hM z₀)
-  have hu : ContDiff ℝ 2 u := ((hh.norm_sq ℝ).log fun z ↦ (ht₀ z).ne').neg
+  have hu : ContDiff ℝ 2 u := (hh.log_norm_sq ℝ hh₀).neg
   -- Since `|h| ≤ 1`, `Δ u = ((1 - |h|²) s₁ s₂ - (1 - s₁) (1 - s₂)) / 4 ≥ -ε / 4`.
   have hΔu (z : ℂ) : -(ε / 4) ≤ Δ u z := by
     rw [laplacian_neg, Pi.neg_apply, hΔ]

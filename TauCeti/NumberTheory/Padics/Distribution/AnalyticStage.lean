@@ -74,6 +74,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
 ## Main definitions
 
 * `TauCeti.AnalyticStage p h E`: the analytic stage `C₀(ZMod (pʰ) × ℕ, E)`.
+* `TauCeti.AnalyticStage.ofDiscs d hd`: the vector of `LA_h(E)` with null coefficient sequence
+  `d a` on the disc of each class `a`.
 * `TauCeti.AnalyticStage.eval S`: evaluation `LA_h(E) →L[S] C(ℤ_p, E)`.
 * `TauCeti.AnalyticStage.reexpand s t c`: the coefficients of `∑ₙ (s + t v)ⁿ • cₙ` in powers
   of `v`.
@@ -88,7 +90,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
 
 * `TauCeti.AnalyticStage.eval_natCast_val_add_mul`: on the disc of `a`, the evaluation of `c` is
   `∑ₙ wⁿ • c(a, n)`; `TauCeti.AnalyticStage.eval_apply_zero` specializes to `0`, and
-  `TauCeti.AnalyticStage.eval_single` evaluates a single coordinate vector.
+  `TauCeti.AnalyticStage.eval_single` evaluates a single coordinate vector; at level `0`,
+  `TauCeti.AnalyticStage.hasSum_eval_zero` is the single power series `∑ₙ sⁿ • c(0, n)` on `ℤ_p`.
 * `TauCeti.AnalyticStage.norm_eval_le`, `TauCeti.AnalyticStage.opNorm_eval_le_one`: evaluation
   does not increase norms.
 * `TauCeti.AnalyticStage.eval_compLeft`: evaluation commutes with uniformly bounded coefficient maps
@@ -163,6 +166,19 @@ omit hp in
 theorem tendsto_apply_mk (c : AnalyticStage p h E) (a : ZMod (p ^ h)) :
     Tendsto (fun n ↦ c (a, n)) cofinite (𝓝 0) :=
   c.tendsto_cofinite.comp (Prod.mk_right_injective a).tendsto_cofinite
+
+/-- A family of null sequences `d a`, one for each residue class `a` modulo `pʰ`, as the vector of
+`LA_h(E)` whose power series on the disc of `a` has coefficients `d a`. -/
+noncomputable def ofDiscs (d : ZMod (p ^ h) → ℕ → E) (hd : ∀ a, Tendsto (d a) cofinite (𝓝 0)) :
+    AnalyticStage p h E :=
+  ZeroAtInftyContinuousMap.uncurry <| ZeroAtInftyContinuousMap.mkOfDiscrete
+    (fun a ↦ ZeroAtInftyContinuousMap.mkOfDiscrete (d a) (hd a)) (by simp [cofinite_eq_bot])
+
+/-- The coefficients of `ofDiscs d hd` on the disc of `a` are `d a`. -/
+@[simp]
+theorem ofDiscs_apply (d : ZMod (p ^ h) → ℕ → E) (hd : ∀ a, Tendsto (d a) cofinite (𝓝 0))
+    (a : ZMod (p ^ h)) (n : ℕ) : ofDiscs d hd (a, n) = d a n := by
+  simp [ofDiscs, ZeroAtInftyContinuousMap.coe_mkOfDiscrete]
 
 variable [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
 
@@ -279,6 +295,13 @@ theorem hasSum_eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^
     HasSum (fun n ↦ w ^ n • c (a, n)) (eval S c ((a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * w)) := by
   simpa only [eval_apply_eq_discSeries, PadicInt.discHomeomorph_symm_natCast_val_add_mul] using
     hasSum_discSeries_apply c (a, w)
+
+/-- On the stage of level `0`, whose only disc is `ℤ_p` itself, the evaluation of `c` at `s` is
+the sum `∑ₙ sⁿ • c(0, n)`. -/
+theorem hasSum_eval_zero (c : AnalyticStage p 0 E) (s : ℤ_[p]) :
+    HasSum (fun n ↦ s ^ n • c (0, n)) (eval S c s) := by
+  simpa only [ZMod.val_zero, Nat.cast_zero, pow_zero, one_mul, zero_add] using
+    hasSum_eval_natCast_val_add_mul S c 0 s
 
 /-- On the disc of `a`, the evaluation of `c` at `a.val + pʰ w` is `∑' n, wⁿ • c(a, n)`. -/
 theorem eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (w : ℤ_[p]) :
@@ -969,13 +992,11 @@ private theorem norm_smulLeftCoeff_le (g : AnalyticStage p h R) (c : AnalyticSta
 /-- The product of `g` and `c` as a vector of `LA_h(E)`, assembled disc by disc. -/
 private noncomputable def smulLeftVec (g : AnalyticStage p h R) (c : AnalyticStage p h E) :
     AnalyticStage p h E :=
-  ZeroAtInftyContinuousMap.uncurry <| ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty
-    ⟨fun a ↦ ZeroAtInftyContinuousMap.mkOfDiscrete (smulLeftCoeff g c a)
-      (tendsto_smulLeftCoeff g c a), continuous_of_discreteTopology⟩
+  ofDiscs (smulLeftCoeff g c) (tendsto_smulLeftCoeff g c)
 
 private theorem smulLeftVec_apply (g : AnalyticStage p h R) (c : AnalyticStage p h E)
-    (i : ZMod (p ^ h) × ℕ) : smulLeftVec g c i = smulLeftCoeff g c i.1 i.2 := by
-  simp [smulLeftVec, ZeroAtInftyContinuousMap.coe_mkOfDiscrete]
+    (i : ZMod (p ^ h) × ℕ) : smulLeftVec g c i = smulLeftCoeff g c i.1 i.2 :=
+  ofDiscs_apply _ _ i.1 i.2
 
 variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass R S E]
 

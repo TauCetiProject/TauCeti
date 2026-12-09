@@ -21,8 +21,8 @@ where `‖y * j s‖ ≤ R` and `‖(y * j s)⁻¹‖ ≤ R'` is covered by at m
 `(1 + 2 R R' / ε) ^ dim E` left translates of `{s | ‖j s - 1‖ ≤ ε}`.
 The theorem `MeasureTheory.measure_setOf_norm_le_and_norm_inv_le_le` gives the resulting
 bound for any left-invariant measure, without a measurability assumption on `j`.
-In particular, finite mass on the pulled-back ball implies σ-finiteness
-(`MeasureTheory.Measure.sigmaFinite_of_measure_ball_ne_top`).
+In particular, finite mass on the pulled-back closed ball implies σ-finiteness
+(`MeasureTheory.Measure.sigmaFinite_of_measure_setOf_norm_sub_one_le_ne_top`).
 For a right-invariant measure, the same estimate holds for `j s * y` by passing to
 the opposite group and the opposite ring.
 
@@ -103,10 +103,11 @@ theorem measure_setOf_norm_le_and_norm_inv_le_le (ν : Measure S) [ν.IsMulLeftI
         rw [hδ, Real.coe_toNNReal _ hR]
         field_simp
 
-/-- A left-invariant measure is σ-finite if it gives finite mass to the pullback of a positive
-radius ball about `1` under a homomorphism to the units of a finite-dimensional real normed
-algebra. Sublevel sets bounding both the norm and the inverse norm span the group. -/
-theorem Measure.sigmaFinite_of_measure_ball_ne_top (ν : Measure S) [ν.IsMulLeftInvariant]
+/-- A left-invariant measure is σ-finite if it gives finite mass to the pullback of a closed ball
+of positive radius about `1` under a homomorphism to the units of a finite-dimensional real
+normed algebra. Sublevel sets bounding both the norm and the inverse norm span the group. -/
+theorem Measure.sigmaFinite_of_measure_setOf_norm_sub_one_le_ne_top (ν : Measure S)
+    [ν.IsMulLeftInvariant]
     (j : S →* Eˣ) {ε : ℝ} (hε : 0 < ε) (hν : ν {s | ‖(j s : E) - 1‖ ≤ ε} ≠ ⊤) :
     SigmaFinite ν := by
   refine Measure.FiniteSpanningSetsIn.sigmaFinite (C := Set.univ)
