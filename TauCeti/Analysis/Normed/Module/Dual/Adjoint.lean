@@ -239,13 +239,10 @@ theorem closedBall_subset_image_precomp_closedBall_iff [SeminormedAddCommGroup F
     -- Lift `δ` times a norming functional of `x`.
     obtain ⟨φ, hφ, hφx⟩ := exists_dual_vector'' 𝕜 x
     have hδφ : ‖(δ : 𝕜) • φ‖ ≤ δ := by
-      rw [norm_smul, RCLike.norm_ofReal, abs_of_pos hδ]
-      exact mul_le_of_le_one_right hδ.le hφ
+      simpa [norm_smul, abs_of_pos hδ] using mul_le_of_le_one_right hδ.le hφ
     obtain ⟨ψ, hψ, hψT⟩ := h (mem_closedBall_zero_iff.2 hδφ)
     rw [mem_closedBall_zero_iff] at hψ
-    calc δ * ‖x‖ = ‖((δ : 𝕜) • φ) x‖ := by
-          rw [smul_apply, hφx, smul_eq_mul, ← RCLike.ofReal_mul, RCLike.norm_ofReal,
-            abs_of_nonneg (by positivity)]
+    calc δ * ‖x‖ = ‖((δ : 𝕜) • φ) x‖ := by simp [hφx, abs_of_pos hδ]
       _ = ‖ψ (T x)‖ := by rw [← hψT, precomp_apply, comp_apply]
       _ ≤ ‖ψ‖ * ‖T x‖ := ψ.le_opNorm _
       _ ≤ ‖T x‖ := mul_le_of_le_one_left (norm_nonneg _) hψ
@@ -256,11 +253,10 @@ theorem closedBall_subset_image_precomp_closedBall_iff [SeminormedAddCommGroup F
       ext x
       rw [map_zero, zero_apply, eq_comm, ← norm_le_zero_iff]
       exact (φ.le_opNorm x).trans (mul_nonpos_of_nonpos_of_nonneg (hφ.trans hδ) (norm_nonneg x))
-    have hδ' : ((δ⁻¹).toNNReal : ℝ) = δ⁻¹ := Real.coe_toNNReal _ (inv_nonneg.2 hδ.le)
-    obtain ⟨ψ, hψ, hnorm⟩ := T.exists_comp_eq_of_norm_le_mul_norm (K := (δ⁻¹).toNNReal)
-      (fun x ↦ by rw [hδ', inv_mul_eq_div, le_div_iff₀' hδ]; exact hT x) φ
+    obtain ⟨ψ, hψ, hnorm⟩ := T.exists_comp_eq_of_norm_le_mul_norm
+      (K := ⟨δ⁻¹, inv_nonneg.2 hδ.le⟩) (fun x ↦ (le_inv_mul_iff₀ hδ).2 (hT x)) φ
     refine ⟨ψ, mem_closedBall_zero_iff.2 ?_, by rw [precomp_apply, hψ]⟩
-    calc ‖ψ‖ ≤ δ⁻¹ * ‖φ‖ := by rwa [hδ'] at hnorm
+    calc ‖ψ‖ ≤ δ⁻¹ * ‖φ‖ := hnorm
       _ ≤ δ⁻¹ * δ := by gcongr
       _ = 1 := inv_mul_cancel₀ hδ.ne'
 
