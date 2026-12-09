@@ -53,9 +53,16 @@ arrow `h : W ⟶ V` has classifying morphism `h.base ≫ π`
 universal `𝒫`-structure on `V`. Neither rigidity nor affineness is needed for the classifying
 morphism.
 
-This file does not show that the quotient represents `𝒫`: that requires descending the universal
-elliptic curve over `𝕄(𝒫, δ)` along `π`, and showing that the classifying morphism is a bijection
-onto morphisms of `B`-schemes.
+**Affine targets.** The quotient is universal among natural invariants of `𝒫`-structures with
+values in affine schemes (`ModuliProblem.RelRepData.existsUnique_toDoubleQuotient_desc`), even when
+`𝒫` is not rigid: the invariant of the universal `𝒫`-structure on `V` agrees on the two projections
+`p₁, p₂`, so it descends uniquely to their affine coequalizer
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_affineCoequalizer_desc`). This is the universal property
+of the quotient of Katz–Mazur 8.1.1, but only among affine targets.
+
+This file does not show that the quotient represents `𝒫`, nor that it is universal for all target
+schemes: the former requires descending the universal elliptic curve over `𝕄(𝒫, δ)` along `π`, and
+showing that the classifying morphism is a bijection onto morphisms of `B`-schemes.
 
 ## Main definitions
 
@@ -86,11 +93,14 @@ onto morphisms of `B`-schemes.
   morphism is computed by any local rigidification.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.toDoubleQuotient_map`: naturality of the
   classifying morphism.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.existsUnique_toDoubleQuotient_desc`: a
+  natural invariant with values in an affine scheme factors uniquely through the quotient.
 
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
-  108, Princeton University Press, 1985, Chapter 4, proof of Theorem 4.7.0.
+  108, Princeton University Press, 1985, Chapter 4, proof of Theorem 4.7.0, and 8.1.1 (coarse
+  moduli schemes as quotients of rigidified moduli problems).
 * M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé V, Théorème 4.1.
 -/
 
@@ -423,5 +433,50 @@ theorem toDoubleQuotient_doubleQuotientStructureMap [IsAffine V.base] [IsFinite 
     (congrArg ((D.rigidification R α).base ≫ ·)
       (D.doubleQuotientπ_doubleQuotientStructureMap R hP)).trans <|
     (D.rigidification R α).base_structureMap.trans (EllObj.baseChangeFunctor_obj_structureMap _ _)
+
+/-! ### Universality for affine targets -/
+
+/-- **The quotient is universal for affine targets.** A natural assignment of a morphism from the
+base of a `𝒫`-structure to an affine scheme factors uniquely through the classifying morphism to
+the quotient. `𝒫` need not be rigid. -/
+theorem existsUnique_toDoubleQuotient_desc {T : Scheme.{u}} [IsAffine T]
+    (t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ T))
+    (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : P.obj (op X)),
+      f.base ≫ t X a = t W (P.map f.op a)) :
+    ∃! k : D.doubleQuotient R ⟶ T, ∀ (X : EllObj B) (a : P.obj (op X)),
+      D.toDoubleQuotient R hf hl hs a ≫ k = t X a := by
+  let τ := t V (R.homEquiv (𝟙 V)).1
+  -- the invariant of the structure classified by `g` is `τ` pulled back along `g`
+  have rep {W : EllObj B} (g : W ⟶ V) : g.base ≫ τ = t W (R.homEquiv g).1 := by
+    rw [R.homEquiv_eq, Functor.Monoidal.tensorObj_map_apply_fst]
+    exact ht g _
+  have hτ : (D.rep V).hom ≫ τ = (D.doubleSnd R).base ≫ τ := by
+    let g := V.baseChangeFunctorHom (D.rep V)
+    have he : (R.homEquiv g).1 = (R.homEquiv (D.doubleSnd R)).1 := by
+      simpa [g] using (D.fst_homEquiv_comp_doubleSnd R (𝟙 _)).symm
+    exact (congrArg (· ≫ τ) (EllObj.baseChangeFunctorHom_base _).symm).trans
+      ((rep g).trans ((congrArg (t _) he).trans (rep (D.doubleSnd R)).symm))
+  obtain ⟨k, hk, uniq⟩ := Scheme.Hom.existsUnique_affineCoequalizer_desc _ _ τ hτ
+  refine ⟨k, ?_, ?_⟩
+  · intro X a
+    have := D.hasProperty_iff.mp hf X
+    have := D.hasProperty_iff.mp hl X
+    have := D.hasProperty_iff.mp hs X
+    let g := X.baseChangeFunctorHom (D.rep X)
+    apply (cancel_epi (D.rep X).hom).mp
+    let φ := R.homEquiv.symm (P.map g.op a, D.universal X)
+    have hc := D.comp_toDoubleQuotient R hf hl hs a g (D.universal X)
+    have hlhs : g.base ≫ D.toDoubleQuotient R hf hl hs a ≫ k = g.base ≫ t X a := calc
+      _ = (g.base ≫ D.toDoubleQuotient R hf hl hs a) ≫ k := (Category.assoc _ _ _).symm
+      _ = (φ.base ≫ D.doubleQuotientπ R) ≫ k := congrArg (· ≫ k) hc
+      _ = φ.base ≫ τ := by rw [Category.assoc, hk]
+      _ = t _ (P.map g.op a) := by simpa [φ] using rep φ
+      _ = _ := (ht g a).symm
+    have hbase : g.base = (D.rep X).hom := EllObj.baseChangeFunctorHom_base _
+    exact (congrArg (· ≫ D.toDoubleQuotient R hf hl hs a ≫ k) hbase.symm).trans
+      (hlhs.trans (congrArg (· ≫ t X a) hbase))
+  · intro k' hk'
+    apply uniq
+    simpa [τ, D.toDoubleQuotient_fst_homEquiv R hf hl hs] using hk' V (R.homEquiv (𝟙 V)).1
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData

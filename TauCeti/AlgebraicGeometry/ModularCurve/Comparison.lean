@@ -409,7 +409,7 @@ variable (B) in
 (Katz–Mazur, 3.7.1): every representing scheme, the exact-order scheme of an elliptic curve `E/S`
 over `B`, is étale over `S` (`EllipticCurveGeom.etale_exactOrderScheme_hom`). Together with
 `ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`, this makes `[Γ₁(N)]` finite étale over
-`Ell/B` for `N ≠ 0`. -/
+`Ell/B`. -/
 theorem hasProperty_etale_gammaOneRelRepData (N : ℕ) (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     (gammaOneRelRepData B N).HasProperty @Etale :=
   (RelRepData.hasProperty_iff _).mpr fun X ↦ by

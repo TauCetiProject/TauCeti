@@ -48,9 +48,13 @@ private theorem comp_eq_of_lifts {X Y Z : EllObj B} {a : P.obj (op X)}
     exact H.symm
   let w := EllObj.Hom.lift q (v ≫ p) g hb
   have hw : w ≫ q = v ≫ p := EllObj.Hom.lift_comp _ _ _ _
-  have hs : P.map (v ≫ k).op s = P.map (w ≫ l).op s := by
-    rw [op_comp, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, hk, hl,
-      ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hw]
+  -- `v ≫ k` and `w ≫ l` pull `s` back to the pull-backs of `a` along `v ≫ p = w ≫ q`
+  have hs : P.map (v ≫ k).op s = P.map (w ≫ l).op s := calc
+    P.map (v ≫ k).op s = P.map (v ≫ p).op a := by
+      simpa only [op_comp, Functor.map_comp_apply] using congrArg (P.map v.op) hk
+    _ = P.map (w ≫ q).op a := by rw [hw]
+    _ = P.map (w ≫ l).op s := by
+      simpa only [op_comp, Functor.map_comp_apply] using congrArg (P.map w.op) hl.symm
   have he := hu (v ≫ k) (w ≫ l) hs
   have hvb : v.base = f := EllObj.baseChangeFunctorHom_base _
   have hwb : w.base = g := EllObj.Hom.lift_base _ _ _ _

@@ -210,28 +210,29 @@ No hypothesis is placed on `p₁` and `p₂`. -/
 theorem existsUnique_affineCoequalizer_desc {T : Scheme.{u}} [IsAffine T]
     (t : X ⟶ T) (ht : p₁ ≫ t = p₂ ≫ t) :
     ∃! k : p₁.affineCoequalizer p₂ ⟶ T, p₁.affineCoequalizerπ p₂ ≫ k = t := by
-  let φ : Γ(T, ⊤) →+* p₁.appTop.hom.eqLocus p₂.appTop.hom :=
-    t.appTop.hom.codRestrict _ fun x ↦ by
-      simpa only [RingHom.mem_eqLocus, ← CommRingCat.comp_apply, ← comp_appTop] using
-        congrArg (fun f : R ⟶ T ↦ f.appTop x) ht
-  let k : p₁.affineCoequalizer p₂ ⟶ T := Spec.map (CommRingCat.ofHom φ) ≫ T.isoSpec.inv
+  -- the ring of the affine coequalizer is the equalizer of `p₁^*` and `p₂^*`, whose limit fork has
+  -- that ring as its point and the inclusion as its leg
+  have hL := CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop
+  have : Mono (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype) :=
+    mono_of_isLimit_fork hL
+  have htop : t.appTop ≫ p₁.appTop = t.appTop ≫ p₂.appTop := by
+    rw [← comp_appTop, ← comp_appTop, ht]
+  obtain ⟨l, hl⟩ : ∃ l : Γ(T, ⊤) ⟶ .of (p₁.appTop.hom.eqLocus p₂.appTop.hom),
+      l ≫ CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype = t.appTop :=
+    ⟨_, (Fork.IsLimit.lift' hL t.appTop htop).property⟩
+  let k : p₁.affineCoequalizer p₂ ⟶ T := Spec.map l ≫ T.isoSpec.inv
   have hk : p₁.affineCoequalizerπ p₂ ≫ k = t := by
     apply (cancel_mono T.isoSpec.hom).mp
-    simp only [k, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    rw [affineCoequalizerπ_def, Category.assoc, ← Spec.map_comp]
+    rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id, affineCoequalizerπ_def,
+      Category.assoc, ← Spec.map_comp, hl]
     exact (Scheme.toSpecΓ_naturality t).symm
-  refine ⟨k, hk, fun g hg ↦ ?_⟩
-  apply ext_of_isAffine
-  ext x
-  have eq := congrArg (fun m : X ⟶ T ↦ m.appTop x) (hg.trans hk.symm)
-  simp only [comp_appTop, CommRingCat.comp_apply] at eq
-  -- on global sections the projection is the inclusion of a subring, hence injective
-  have hinj : Function.Injective (p₁.affineCoequalizerπ p₂).appTop := by
-    have h' := congrArg ((Scheme.ΓSpecIso _).hom ≫ ·) (p₁.affineCoequalizerπ_appTop_eq p₂)
-    rw [Iso.hom_inv_id_assoc] at h'
-    rw [h']
-    exact Subtype.val_injective.comp (ConcreteCategory.bijective_of_isIso _).injective
-  exact hinj eq
+  -- a factorization of `t` is determined by its global sections, a lift of `t^*` to the equalizer
+  have hlift (m : p₁.affineCoequalizer p₂ ⟶ T) (hm : p₁.affineCoequalizerπ p₂ ≫ m = t) :
+      m.appTop ≫ (Scheme.ΓSpecIso _).hom = l := by
+    rw [← cancel_mono (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype), hl,
+      Category.assoc, ← affineCoequalizerπ_appTop_eq, Iso.hom_inv_id_assoc, ← comp_appTop, hm]
+  refine ⟨k, hk, fun g hg ↦ ext_of_isAffine ?_⟩
+  simpa only [cancel_mono] using (hlift g hg).trans (hlift k hk).symm
 
 section Points
 

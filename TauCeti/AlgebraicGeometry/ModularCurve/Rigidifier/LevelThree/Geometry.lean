@@ -16,10 +16,11 @@ public import TauCeti.AlgebraicGeometry.Noetherian
 The base of the universal level-three curve is smooth of relative dimension one over the base
 scheme, since the ring of the level-three normal form is standard smooth of relative dimension one
 over the integers (`WeierstrassCurve.UniversalLevelThree.smoothOfRelativeDimension_terminal_from`).
-Adding a point of exact order `N` gives a finite cover of it, which is étale where `N` is
-invertible. So the base of the universal curve with a point of exact order `N` and a level-three
-basis is affine over the base scheme, Noetherian over a Noetherian base, and smooth of relative
-dimension one where `N` is invertible.
+Adding a point of exact order `N` gives a finite morphism to it, for every `N`
+(`ModuliProblem.isFinite_gammaOneRelRepData_rep_hom`; for `N = 0` its source is empty), which is
+étale where `N` is invertible. So for every `N` the base of the universal curve with a point of
+exact order `N` and a level-three basis is affine over the base scheme and Noetherian over a
+Noetherian base, and it is smooth of relative dimension one where `N` is invertible.
 -/
 
 public section
@@ -38,9 +39,9 @@ instance smoothOfRelativeDimension_universalLevelThree_structureMap :
     SmoothOfRelativeDimension 1 (EllObj.universalLevelThree B).structureMap :=
   MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
 
-/-- The base of the universal curve carrying a point of order `N` and a level-three basis
-is affine over the base scheme for positive `N`. -/
-instance isAffineHom_gammaOneLevelThreeFamily_structureMap [NeZero N] :
+/-- The base of the universal curve carrying a point of exact order `N` and a level-three basis
+is affine over the base scheme. -/
+instance isAffineHom_gammaOneLevelThreeFamily_structureMap :
     IsAffineHom (gammaOneLevelThreeFamily B N).structureMap := by
   let U := EllObj.universalLevelThree B
   rw [gammaOneLevelThreeFamily_structureMap]
@@ -64,8 +65,8 @@ theorem smoothOfRelativeDimension_gammaOneLevelThreeFamily_structureMap
     (SmoothOfRelativeDimension (0 + 1) (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
 
 /-- Over a Noetherian base the parameter scheme of the pointed full level-three family
-is Noetherian for positive `N`. -/
-instance isNoetherian_gammaOneLevelThreeFamily_base [NeZero N] [IsNoetherian B] :
+is Noetherian. -/
+instance isNoetherian_gammaOneLevelThreeFamily_base [IsNoetherian B] :
     IsNoetherian (gammaOneLevelThreeFamily B N).base := by
   let U := EllObj.universalLevelThree B
   have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _

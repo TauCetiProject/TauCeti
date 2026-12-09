@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
+public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.One
+public import TauCeti.AlgebraicGeometry.ModularCurve.HomLevel
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
-# Change of generator of a cyclic subgroup
+# Change of generator of a point of exact order `N`
 
 An automorphism `σ` of `ℤ/Nℤ`, for instance multiplication by a unit `u`, acts on points of exact
 order `N` by replacing the point `P` with `σ(1)P` (`ModuliProblem.gammaOneIndexAction`). For a unit
-this is the diamond action `P ↦ uP` on `[Γ₁(N)]`. The new point generates the same subgroup as a
-relative effective Cartier divisor, including at residue characteristics dividing the level, so
-the action commutes with the map `[Γ₁(N)] ⟶ [Γ₀(N)]`
-(`ModuliProblem.gammaOneIndexAction_hom_comp_gammaOneToGammaZero`). Katz and Mazur identify
-`[Γ₀(N)]` with the quotient of `[Γ₁(N)]` by this action of `(ℤ/Nℤ)ˣ` where `N` is invertible; this
-file proves only that the action preserves the subgroup.
+this is the diamond action `P ↦ uP` on `[Γ₁(N)]`.
+
+A `[Γ₁(N)]`-structure is the same as a homomorphism `φ : ℤ/Nℤ → E(S)` for which `φ(1)` has exact
+order `N`, through `a ↦ aP` (`ModuliProblem.gammaOneGenerator`). Precomposition with automorphisms
+of `ℤ/Nℤ` acts on such homomorphisms (`ModuliProblem.homLevelAction`): `φ(σ(1))` again has exact
+order `N`, because it generates the same divisor `[P] + [2P] + ⋯ + [NP]`
+(`EllipticCurveGeom.multiplesDivisor_indexAut`), including at residue characteristics dividing the
+level. The change-of-generator action is that action, transported to `[Γ₁(N)]`.
 
 ## Main definitions
 
@@ -29,14 +32,14 @@ file proves only that the action preserves the subgroup.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneGenerator_indexAction`: the action precomposes
   the homomorphism `ℤ/Nℤ → E(S)` of a structure with the automorphism.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneIndexAction_hom_comp_gammaOneToGammaZero`:
-  changing the generator does not change the cyclic subgroup.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv_gammaOneIndexAction`: the action by `σ`
+  replaces the point `P` of a structure by `σ(1)P`.
 
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
-  108, Princeton University Press, 1985, §3.2 (`[Γ₁(N)]`-structures) and 7.4.2 (`[Γ₀(N)]` as the
-  quotient of `[Γ₁(N)]` by the action `P ↦ uP` of `(ℤ/Nℤ)ˣ`).
+  108, Princeton University Press, 1985, §3.2 (`[Γ₁(N)]`-structures) and 7.4.2 (the action
+  `P ↦ uP` of `(ℤ/Nℤ)ˣ` on `[Γ₁(N)]`).
 -/
 
 public section
@@ -45,101 +48,125 @@ universe u
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite AlgebraicGeometry MonObj
 
-namespace TauCeti.AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
-namespace ModuliProblem
+variable {B : Scheme.{u}} {N : ℕ}
 
-variable {B : Scheme.{u}} {N : ℕ} [NeZero N]
-
-private noncomputable def reindexPoint (σ : MulAut (Multiplicative (ZMod N)))
-    {X : EllObj B} (c : (gammaOne B N).obj (op X)) : (gammaOne B N).obj (op X) :=
-  (gammaOneEquiv X).symm ⟨gammaOneGenerator c (σ (.ofAdd 1)),
-    EllipticCurveGeom.isOfExactOrder_of_multiplesDivisor_eq
-      ((X.curve.multiplesDivisor_indexAut (gammaOneGenerator c) σ).trans
-        (by rw [gammaOneGenerator_one]))
-      (EllipticCurveGeom.isOfExactOrder_def.mp (gammaOneEquiv X c).property)⟩
-
-private theorem gammaOneGenerator_reindexPoint (σ : MulAut (Multiplicative (ZMod N)))
-    {X : EllObj B} (c : (gammaOne B N).obj (op X)) :
-    gammaOneGenerator (reindexPoint σ c) = (gammaOneGenerator c).comp σ.toMonoidHom := by
-  apply MonoidHom.ext_mzmod
-  rw [gammaOneGenerator_one, reindexPoint, Equiv.apply_symm_apply, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom]
-
-private noncomputable def reindexPointHom (σ : MulAut (Multiplicative (ZMod N))) :
-    gammaOne B N ⟶ gammaOne B N where
-  app X := TypeCat.ofHom (reindexPoint σ (X := X.unop))
-  naturality X Y f := by
-    ext c
-    apply gammaOneGenerator_injective
-    rw [← Quiver.Hom.op_unop f]
-    simp only [TypeCat.Fun.toFun_apply, comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-    rw [gammaOneGenerator_reindexPoint, gammaOneGenerator_map, gammaOneGenerator_map,
-      gammaOneGenerator_reindexPoint, MonoidHom.comp_assoc]
-
-private theorem reindexPointHom_app (σ : MulAut (Multiplicative (ZMod N))) (X : EllObj B)
-    (c : (gammaOne B N).obj (op X)) : (reindexPointHom σ).app (op X) c = reindexPoint σ c :=
-  (rfl)
-
-private theorem gammaOneHom_ext {P : ModuliProblem B} {f g : P ⟶ gammaOne B N}
-    (h : ∀ (X : EllObj B) (c : P.obj (op X)),
-      gammaOneGenerator (f.app (op X) c) = gammaOneGenerator (g.app (op X) c)) : f = g := by
-  ext X c
-  exact gammaOneGenerator_injective X.unop (h X.unop c)
-
-private theorem gammaOneGenerator_reindexPointHom (σ : MulAut (Multiplicative (ZMod N)))
-    (X : EllObj B) (c : (gammaOne B N).obj (op X)) :
-    gammaOneGenerator ((reindexPointHom σ).app (op X) c) =
-      (gammaOneGenerator c).comp σ.toMonoidHom := by
-  rw [reindexPointHom_app, gammaOneGenerator_reindexPoint]
-
-private theorem reindexPointHom_comp (σ τ : MulAut (Multiplicative (ZMod N))) :
-    reindexPointHom (B := B) σ ≫ reindexPointHom τ = reindexPointHom (σ * τ) :=
-  gammaOneHom_ext fun _ _ ↦ MonoidHom.ext fun _ ↦ by simp [gammaOneGenerator_reindexPointHom]
-
-private theorem reindexPointHom_one : reindexPointHom (B := B) (N := N) 1 = 𝟙 _ :=
-  gammaOneHom_ext fun _ _ ↦ MonoidHom.ext fun _ ↦ by simp [gammaOneGenerator_reindexPointHom]
+/-- The image of one under a homomorphism `ℤ/Nℤ → E(S)` keeps exact order `N` under base
+change. -/
+private theorem isOfExactOrder_ofAdd_one_pointsPullback {X Y : EllObj B}
+    {φ : Multiplicative (ZMod N) →* (𝟙_ (Over Y.base) ⟶ Over.mk Y.curve.structureMap)} (f : X ⟶ Y)
+    (h : Y.curve.IsOfExactOrder (φ (.ofAdd 1)) N) :
+    X.curve.IsOfExactOrder
+      (((EllipticCurveGeom.pointsPullback f.isPullback f.zero_total).comp φ) (.ofAdd 1)) N :=
+  h.pointsPullback f.isPullback f.zero_total
 
 variable (B N) in
-/-- Change of generator by an automorphism of the cyclic indexing group. -/
+/-- The homomorphisms `ℤ/Nℤ → E(S)` sending one to a point of exact order `N`. -/
+private noncomputable abbrev gammaOneHomLevel : ModuliProblem B :=
+  homLevel B (Multiplicative (ZMod N)) (fun X φ ↦ X.curve.IsOfExactOrder (φ (.ofAdd 1)) N)
+    isOfExactOrder_ofAdd_one_pointsPullback
+
+/-- The level structures of `gammaOneHomLevel` are the homomorphisms `ℤ/Nℤ → E(S)` sending one to
+a point of exact order `N`. -/
+private noncomputable abbrev gammaOneHomLevelEquiv (X : EllObj B) :
+    (gammaOneHomLevel B N).obj (op X) ≃
+      {φ : Multiplicative (ZMod N) →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap) //
+        X.curve.IsOfExactOrder (φ (.ofAdd 1)) N} :=
+  homLevelEquiv (hp := isOfExactOrder_ofAdd_one_pointsPullback) X
+
+/-- Precomposing with an automorphism of `ℤ/Nℤ` keeps the image of one of exact order `N`: the new
+image generates the same divisor of multiples. -/
+private theorem isOfExactOrder_comp_indexAut {X : EllObj B}
+    {φ : Multiplicative (ZMod N) →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap)}
+    (σ : MulAut (Multiplicative (ZMod N))) (h : X.curve.IsOfExactOrder (φ (.ofAdd 1)) N) :
+    X.curve.IsOfExactOrder ((φ.comp σ.toMonoidHom) (.ofAdd 1)) N :=
+  EllipticCurveGeom.isOfExactOrder_of_multiplesDivisor_eq_of_isSubgroup
+    (X.curve.multiplesDivisor_indexAut φ σ) (EllipticCurveGeom.isOfExactOrder_def.mp h)
+
+variable [NeZero N]
+
+/-- A `[Γ₁(N)]`-structure with point `P` is the homomorphism `a ↦ aP` from `ℤ/Nℤ`. -/
+private noncomputable def gammaOneEquivHomLevel (X : EllObj B) :
+    (gammaOne B N).obj (op X) ≃ (gammaOneHomLevel B N).obj (op X) where
+  toFun c := (gammaOneHomLevelEquiv X).symm ⟨gammaOneGenerator c, by
+    rw [gammaOneGenerator_one]
+    exact (gammaOneEquiv X c).property⟩
+  invFun α := (gammaOneEquiv X).symm
+    ⟨(gammaOneHomLevelEquiv X α).val (.ofAdd 1), (gammaOneHomLevelEquiv X α).property⟩
+  left_inv c := by
+    apply (gammaOneEquiv X).injective
+    apply Subtype.ext
+    simp only [Equiv.apply_symm_apply, gammaOneGenerator_one]
+  right_inv α := by
+    apply (gammaOneHomLevelEquiv X).injective
+    apply Subtype.ext
+    apply MonoidHom.ext_mzmod
+    rw [Equiv.apply_symm_apply, gammaOneGenerator_one, Equiv.apply_symm_apply]
+
+private theorem gammaOneHomLevelEquiv_gammaOneEquivHomLevel (X : EllObj B)
+    (c : (gammaOne B N).obj (op X)) :
+    (gammaOneHomLevelEquiv X (gammaOneEquivHomLevel X c)).val = gammaOneGenerator c :=
+  congrArg Subtype.val ((gammaOneHomLevelEquiv X).apply_symm_apply _)
+
+private theorem gammaOneGenerator_gammaOneEquivHomLevel_symm (X : EllObj B)
+    (α : (gammaOneHomLevel B N).obj (op X)) :
+    gammaOneGenerator ((gammaOneEquivHomLevel X).symm α) = (gammaOneHomLevelEquiv X α).val := by
+  rw [← gammaOneHomLevelEquiv_gammaOneEquivHomLevel, Equiv.apply_symm_apply]
+
+variable (B N) in
+/-- `[Γ₁(N)]` is the moduli problem of homomorphisms `ℤ/Nℤ → E(S)` sending one to a point of
+exact order `N`. -/
+private noncomputable def gammaOneIsoHomLevel : gammaOne B N ≅ gammaOneHomLevel B N :=
+  NatIso.ofComponents (fun X ↦ (gammaOneEquivHomLevel X.unop).toIso) fun {X Y} f ↦ by
+    ext c
+    apply (gammaOneHomLevelEquiv Y.unop).injective
+    apply Subtype.ext
+    rw [← Quiver.Hom.op_unop f]
+    simp only [TypeCat.Fun.toFun_apply, comp_apply, Equiv.toIso_hom_hom_apply]
+    rw [gammaOneHomLevelEquiv_gammaOneEquivHomLevel, gammaOneGenerator_map, homLevelEquiv_map,
+      gammaOneHomLevelEquiv_gammaOneEquivHomLevel]
+
+private theorem gammaOneIsoHomLevel_hom_app (X : EllObj B) (c : (gammaOne B N).obj (op X)) :
+    (gammaOneIsoHomLevel B N).hom.app (op X) c = gammaOneEquivHomLevel X c :=
+  (rfl)
+
+private theorem gammaOneIsoHomLevel_inv_app (X : EllObj B)
+    (α : (gammaOneHomLevel B N).obj (op X)) :
+    (gammaOneIsoHomLevel B N).inv.app (op X) α = (gammaOneEquivHomLevel X).symm α :=
+  (rfl)
+
+variable (B N) in
+/-- **Change of generator** by an automorphism `σ` of `ℤ/Nℤ`: the point `P` of a
+`[Γ₁(N)]`-structure becomes `σ(1)P` (`gammaOneEquiv_gammaOneIndexAction`). This is the action
+`ModuliProblem.homLevelAction` of automorphisms of `ℤ/Nℤ` on homomorphisms `φ : ℤ/Nℤ → E(S)`
+sending one to a point of exact order `N`, transported to `[Γ₁(N)]` along `a ↦ aP`. A point is
+not a homomorphism, so the condition of `homLevelAction` is placed on the image of one, and its
+invariance is that `σ(1)P` generates the same divisor `[P] + ⋯ + [NP]`. -/
 noncomputable def gammaOneIndexAction :
-    (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ →* Aut (gammaOne B N) where
-  toFun σ := Aut.of
-    { hom := reindexPointHom σ.unop
-      inv := reindexPointHom σ.unop.symm
-      hom_inv_id := by
-        rw [reindexPointHom_comp, ← MulAut.inv_def, mul_inv_cancel, reindexPointHom_one]
-      inv_hom_id := by
-        rw [reindexPointHom_comp, ← MulAut.inv_def, inv_mul_cancel, reindexPointHom_one] }
-  map_one' := by
-    apply Aut.ext
-    rw [Aut.one_asIso]
-    exact Iso.ext reindexPointHom_one
-  map_mul' σ τ := by
-    apply Aut.ext
-    rw [Aut.mul_asIso]
-    exact Iso.ext (reindexPointHom_comp _ _).symm
+    (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ →* Aut (gammaOne B N) :=
+  (Aut.autMulEquivOfIso (gammaOneIsoHomLevel B N).symm).toMonoidHom.comp
+    (homLevelAction B _ fun _ _ σ h ↦ isOfExactOrder_comp_indexAut σ h)
 
 /-- The change-of-generator action on the homomorphism sending one to the marked point. -/
 @[simp]
 theorem gammaOneGenerator_indexAction
     (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) (X : EllObj B) (c : (gammaOne B N).obj (op X)) :
     gammaOneGenerator ((gammaOneIndexAction B N σ).asIso.hom.app (op X) c) =
-      (gammaOneGenerator c).comp σ.unop.toMonoidHom :=
-  gammaOneGenerator_reindexPointHom σ.unop X c
+      (gammaOneGenerator c).comp σ.unop.toMonoidHom := by
+  rw [gammaOneIndexAction, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    Aut.autMulEquivOfIso_apply_asIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_symm_eq,
+    Iso.symm_hom, NatTrans.comp_app_apply, NatTrans.comp_app_apply, gammaOneIsoHomLevel_inv_app,
+    gammaOneGenerator_gammaOneEquivHomLevel_symm, homLevelEquiv_homLevelAction_hom_app,
+    gammaOneIsoHomLevel_hom_app, gammaOneHomLevelEquiv_gammaOneEquivHomLevel]
 
-/-- Changing the generator preserves the associated cyclic subgroup scheme. -/
-theorem gammaOneIndexAction_hom_comp_gammaOneToGammaZero
-    (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) :
-    (gammaOneIndexAction B N σ).asIso.hom ≫ gammaOneToGammaZero B N = gammaOneToGammaZero B N := by
-  ext ⟨X⟩ c
-  apply (gammaZeroEquiv X).injective
-  apply Subtype.ext
-  rw [TypeCat.Fun.toFun_apply, TypeCat.Fun.toFun_apply, NatTrans.comp_app_apply]
-  simp only [gammaZeroEquiv_gammaOneToGammaZero_app, ← gammaOneGenerator_one,
-    gammaOneGenerator_indexAction, MonoidHom.comp_apply]
-  exact X.curve.multiplesDivisor_indexAut _ _
+/-- The change-of-generator action by `σ` replaces the point `P` of a structure by `σ(1)P`. -/
+@[simp]
+theorem gammaOneEquiv_gammaOneIndexAction
+    (σ : (MulAut (Multiplicative (ZMod N)))ᵐᵒᵖ) (X : EllObj B) (c : (gammaOne B N).obj (op X)) :
+    (gammaOneEquiv X ((gammaOneIndexAction B N σ).asIso.hom.app (op X) c)).val =
+      gammaOneGenerator c (σ.unop (.ofAdd 1)) := by
+  rw [← gammaOneGenerator_one, gammaOneGenerator_indexAction, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom]
 
-end ModuliProblem
-
-end TauCeti.AlgebraicGeometry
+end TauCeti.AlgebraicGeometry.ModuliProblem

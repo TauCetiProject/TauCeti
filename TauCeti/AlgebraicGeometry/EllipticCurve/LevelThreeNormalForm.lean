@@ -843,13 +843,13 @@ instance isStandardSmoothOfRelativeDimension :
   have hζ : f (X 1) ^ 2 + f (X 1) + 1 = 0 := by
     simpa only [F, map_add, map_pow, map_one] using hF
   -- `d` is the image of the derivative `2ζ + 1` of `ζ² + ζ + 1`, a unit since its square is `-3`
+  have hd : MvPolynomial.pderiv 1 F = 2 * X 1 + 1 := by simp [F]
+  have hsq : (f (MvPolynomial.pderiv 1 F)) ^ 2 = -3 := by
+    simp only [hd, map_add, map_mul, map_ofNat, map_one]
+    linear_combination 4 * hζ
   have hu : IsUnit (algebraMap PolyRing Ring d) := by
-    have h : IsUnit (f (MvPolynomial.pderiv 1 F)) := by
-      rw [show MvPolynomial.pderiv 1 F = 2 * X 1 + 1 by simp [F], map_add, map_mul, map_ofNat,
-        map_one]
-      apply (isUnit_pow_iff (n := 2) (by decide)).mp
-      rw [show (2 * f (X 1) + 1) ^ 2 = -3 by linear_combination 4 * hζ]
-      exact h₃.neg
+    have h : IsUnit (f (MvPolynomial.pderiv 1 F)) :=
+      (isUnit_pow_iff (n := 2) (by decide)).mp (hsq ▸ h₃.neg)
     rwa [RingHom.comp_apply] at h
   have : IsLocalization.Away (d * polyCurve.Δ) Ring :=
     IsLocalization.Away.mul_of_isUnit' _ _ hu
