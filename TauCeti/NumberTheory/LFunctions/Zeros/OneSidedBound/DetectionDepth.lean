@@ -49,6 +49,10 @@ theorem norm_piM_sq (D : AdmissibleData P vacuumBound x)
 def deepLevelGenerator (D : AdmissibleData P vacuumBound x) : 𝓞 (P.hostField (22 * D.e)) :=
   D.auxiliaryLevelFactor ^ D.b
 
+/-- The deep level generator is the `b`-th power of the auxiliary level factor. -/
+theorem deepLevelGenerator_def (D : AdmissibleData P vacuumBound x) :
+    D.deepLevelGenerator = D.auxiliaryLevelFactor ^ D.b := (rfl)
+
 /-- The deep level generator has absolute value at least `b^(10b)` at every complex embedding. -/
 theorem pow_le_norm_deepLevelGenerator (D : AdmissibleData P vacuumBound x)
     (σ : P.hostField (22 * D.e) →+* ℂ) :
@@ -61,21 +65,20 @@ theorem pow_le_norm_deepLevelGenerator (D : AdmissibleData P vacuumBound x)
     apply le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _)
     rw [D.norm_piM_sq τ, pow_two]
     exact mul_le_mul h₀ h₁ (by positivity) (by positivity)
-  have hτ : τ (IsCMField.complexConj P.baseField (D.πM : P.baseField)) =
-      star (τ (D.πM : P.baseField)) := IsCMField.complexEmbedding_complexConj P.baseField τ _
-  rw [deepLevelGenerator, RingOfIntegers.coe_eq_algebraMap, map_pow, map_pow, norm_pow, pow_mul]
+  have hτ : σ (algebraMap P.baseField E
+      (IsCMField.complexConj P.baseField (D.πM : P.baseField))) =
+      star (τ (D.πM : P.baseField)) := by
+    simpa only [τ, RingHom.comp_apply, starRingEnd_apply] using
+      IsCMField.complexEmbedding_complexConj P.baseField τ (D.πM : P.baseField)
   have hcoe : (D.auxiliaryLevelFactor : E) = algebraMap P.baseField E
       (IsCMField.complexConj P.baseField (D.πM : P.baseField)) := by
-    rw [D.auxiliaryLevelFactor_def]
-    change algebraMap (𝓞 E) E (algebraMap (𝓞 P.baseField) (𝓞 E)
-      (IsCMField.ringOfIntegersComplexConj P.baseField D.πM)) = _
-    rw [← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    rw [D.auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+      ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
       IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E,
       ← RingOfIntegers.coe_eq_algebraMap, IsCMField.coe_ringOfIntegersComplexConj]
-  rw [← RingOfIntegers.coe_eq_algebraMap, hcoe]
-  change ((D.b : ℝ) ^ 10) ^ D.b ≤
-    ‖τ (IsCMField.complexConj P.baseField (D.πM : P.baseField))‖ ^ D.b
-  rw [hτ, norm_star]
+  rw [D.deepLevelGenerator_def, RingOfIntegers.coe_eq_algebraMap, map_pow,
+    ← RingOfIntegers.coe_eq_algebraMap, hcoe]
+  simp only [map_pow, norm_pow, pow_mul, hτ, norm_star]
   gcongr
 
 -- A common lower bound for absorbing the fixed numerical constants below.
