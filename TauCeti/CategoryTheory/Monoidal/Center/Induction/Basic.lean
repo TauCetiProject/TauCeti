@@ -122,6 +122,24 @@ theorem inductionMate_whiskerRight_evaluation {Y A B : C} (g : Y ⊗ B ⟶ A) :
       rw [← whisker_exchange]; monoidal
     _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
 
+/-- Inserting the coevaluation of `A` and applying the mate of `g : Y ⊗ B ⟶ A` to `Aᘁ ⊗ Y` is
+inserting the coevaluation of `B` and applying `g`. -/
+theorem coevaluation_whiskerRight_comp_whiskerLeft_inductionMate {Y A B : C}
+    (g : Y ⊗ B ⟶ A) :
+    η_ A Aᘁ ▷ Y ≫ (α_ _ _ _).hom ≫ A ◁ inductionMate k Y g =
+      (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ η_ B Bᘁ ≫ (α_ _ _ _).inv ≫ g ▷ Bᘁ := by
+  rw [inductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ (η_ A Aᘁ ▷ (Y ⊗ 𝟙_ C) ≫ (A ⊗ Aᘁ) ◁ Y ◁ η_ B Bᘁ) ⊗≫ A ◁ Aᘁ ◁ g ▷ Bᘁ ⊗≫
+          A ◁ ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ Y ◁ η_ B Bᘁ ⊗≫ (η_ A Aᘁ ▷ (Y ⊗ B) ≫ (A ⊗ Aᘁ) ◁ g) ▷ Bᘁ ⊗≫
+          A ◁ ε_ A Aᘁ ▷ Bᘁ ⊗≫ 𝟙 _ := by
+      rw [← whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ Y ◁ η_ B Bᘁ ⊗≫ g ▷ Bᘁ ⊗≫ (η_ A Aᘁ ▷ A ⊗≫ A ◁ ε_ A Aᘁ) ▷ Bᘁ ⊗≫ 𝟙 _ := by
+      rw [← whisker_exchange]; monoidal
+    _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
+
 /-- The mate of a composite `(Y ⊗ Z) ⊗ R ⟶ Y ⊗ T ⟶ S` is the composite of the mates. -/
 theorem inductionMate_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (g' : Z ⊗ R ⟶ T) :
     inductionMate k (Y ⊗ Z) ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) =
