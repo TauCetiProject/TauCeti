@@ -101,6 +101,27 @@ theorem ideleCongruenceSubgroup_inf_principalSubgroup_inf_normOneIdeles (𝔪 : 
 
 end IntegralPrincipal
 
+section FiniteIdele
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- A finite idele `a` with `a · conj(a) = 1`, extended by `1` at the infinite places, has norm one
+to the maximal real subfield. -/
+theorem ofFiniteIdele_mem_ker_ideleNormMap {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
+    (ha : a * star a = 1) : IdeleGroup.ofFiniteIdele (𝓞 E) E a ∈
+      MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E)) := by
+  -- Complex conjugation acts on the finite ideles by `star`.
+  have hconj : Units.map
+      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a = star a :=
+    Units.ext <| by
+      rw [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
+        ← finiteAdeleConj_def, finiteAdeleConj_apply, Units.coe_star]
+  refine MonoidHom.mem_ker.2
+    ((ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) _).2 ?_)
+  rw [← ofFiniteIdele_map_finiteAdeleGaloisAction, hconj, ← map_mul, ha, map_one]
+
+end FiniteIdele
+
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- **Norm-one ideles have module one.** An idele `x` of a CM field with `x * conj(x) = 1` has

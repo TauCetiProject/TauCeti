@@ -375,6 +375,15 @@ namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
 
+/-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
+theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
+    GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈
+      FiniteAdeleRing.integralUnits (𝓞 E) E := by
+  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
+  rw [coe_integralAdelicUnitaryGroupEquiv, FiniteAdeleRing.det_integralGL,
+    ← FiniteAdeleRing.range_units_map_val_eq_integralUnits]
+  exact MonoidHom.mem_range.2 ⟨_, rfl⟩
+
 variable (E ι) in
 /-- The **integral component** `K₀ → GL_n(𝒪_w)` at a finite place `w`: read `g ∈ K₀` in
 `GL_n(Ô)` via `integralAdelicUnitaryGroupEquiv`, then apply the entrywise projection

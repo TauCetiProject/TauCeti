@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
@@ -108,6 +109,26 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
     residueProj E ι w g =
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
+
+/-- The reduction at `w` of the determinant of `k ∈ K₀` is the determinant of the reduction
+`k mod w`. -/
+@[simp]
+theorem integralUnitsReduction_det (w : HeightOneSpectrum (𝓞 E))
+    (k : integralAdelicUnitaryGroup E ι) :
+    w.integralUnitsReduction ⟨_, det_mem_integralUnits k⟩ =
+      GeneralLinearGroup.det (residueProj E ι w k) := by
+  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
+  have hz : Units.map ((FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom :
+      _ →* FiniteAdeleRing (𝓞 E) E)
+      (GeneralLinearGroup.det (a : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) =
+        GeneralLinearGroup.det
+          ((integralAdelicUnitaryGroupEquiv E ι a : finiteAdelicUnitaryGroup E ι) : GL ι _) := by
+    rw [coe_integralAdelicUnitaryGroupEquiv, FiniteAdeleRing.det_integralGL]
+  refine Units.ext ?_
+  rw [← w.residue_integralProj_units _ ⟨_, det_mem_integralUnits _⟩ hz, residueProj_apply,
+    integralProj_integralAdelicUnitaryGroupEquiv, GeneralLinearGroup.map_det,
+    GeneralLinearGroup.map_det]
+  simp
 
 /-- `g ∈ K₀` reduces to `1` at `w` exactly when every entry of `g_w - 1` lies in the maximal ideal
 of `𝒪_w`, that is has valuation `< 1`. -/

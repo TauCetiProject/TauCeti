@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.QuotientResidue
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -110,6 +109,7 @@ theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [Topo
 
 /-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
 `x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
+@[simp]
 theorem quotientResidue_symm_quotientEquiv_mk (v : HeightOneSpectrum R) {𝔪 : Ideal R}
     (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
     v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm
