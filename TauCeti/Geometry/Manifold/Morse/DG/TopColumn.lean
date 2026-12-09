@@ -111,7 +111,8 @@ contributes to the component at the maximum
 So whether a class of DG Morse homology has nonzero component at the maximum, the Morse-side
 condition of the reference's Proposition 2.5 for living over the fundamental class, does not depend
 on the chain system or on the collapse map, nor on the Morse function once the continuation chain
-from one maximum to the other has a unit class.
+from one maximum to the other has a unit class and no other critical point of index `n` of the
+first function has a chain into the second maximum.
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
@@ -716,15 +717,13 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom_eq_zero_iff
     hX.dgMorseMaxComponent hf hdense hθ₁ hc S 𝓕 hmax k
         ((homologyMap (hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T 𝓕) k).hom α) = 0 ↔
       hX.dgMorseMaxComponent hf hdense hθ₀ hc S 𝓕 hmax k α = 0 := by
-  -- The class of the track is a unit of `H₀(Ω_{y₀} Y; R)`, so it acts bijectively.
-  have hu := (((Group.isUnit (MooreLoopSpace.fundamentalGroupHom y₀
-    (H.mooreTrackLoop (hθ₀ xmax) (hθ₁ xmax)))).map (MonoidAlgebra.of R _)).map
-      (groupAlgebraToLoopChainCohomology Y y₀ R)).map
-        𝓕.isDGRightModule.cohomologyAction.toRingHom
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hu
+  -- The class of the track is a unit of `H₀(Ω_{y₀} Y; R)`, so it acts injectively.
   rw [← Submodule.coe_eq_zero,
     coe_dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom (hMS := hMS),
-    map_eq_zero_iff _ (Module.End.isUnit_iff _ |>.1 hu.unop).injective, Submodule.coe_eq_zero]
+    map_eq_zero_iff _ (𝓕.isDGRightModule.injective_cohomologyAction_of_isUnit
+      (((Group.isUnit (MooreLoopSpace.fundamentalGroupHom y₀
+        (H.mooreTrackLoop (hθ₀ xmax) (hθ₁ xmax)))).map (MonoidAlgebra.of R _)).map _)),
+    Submodule.coe_eq_zero]
 
 end IsAdaptedPseudoGradient
 
@@ -816,13 +815,11 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_if
         ((homologyMap (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
           hdense₁ hθ₀ hθ₁ T 𝓕) k).hom α) = 0 ↔
       hX₀.dgMorseMaxComponent (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀ 𝓕 hmax₀ k α = 0 := by
-  -- The class acts bijectively on the cohomology of `𝓕`.
-  have hu' := ((hu.map (groupAlgebraToLoopChainCohomology Y y₀ R)).map
-    𝓕.isDGRightModule.cohomologyAction.toRingHom)
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hu'
+  -- The class acts injectively on the cohomology of `𝓕`.
   rw [← Submodule.coe_eq_zero,
     coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom (hmax₀ := hmax₀) (hT := hT),
-    map_eq_zero_iff _ (Module.End.isUnit_iff _ |>.1 hu'.unop).injective, Submodule.coe_eq_zero]
+    map_eq_zero_iff _ (𝓕.isDGRightModule.injective_cohomologyAction_of_isUnit (hu.map _)),
+    Submodule.coe_eq_zero]
 
 end IsAdaptedPseudoGradient
 
