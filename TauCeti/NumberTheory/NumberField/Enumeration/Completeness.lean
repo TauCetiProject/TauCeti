@@ -79,6 +79,16 @@ theorem hunterBound_def (n D : ℕ) (Γ : ℝ) :
     hunterBound n D Γ = ((n / 2 : ℕ) : ℝ) ^ 2 / n + Γ * ((D : ℝ) / n) ^ (1 / ((n : ℝ) - 1)) :=
   (rfl)
 
+/-- In degree `0`, Hunter's bound is `0`: division by `0` and `0 ^ (-1)` are `0`. -/
+@[simp]
+theorem hunterBound_zero (D : ℕ) (Γ : ℝ) : hunterBound 0 D Γ = 0 := by
+  simp [hunterBound_def]
+
+/-- In degree `1`, Hunter's bound is `Γ`: the exponent `1 / (1 - 1)` is `0`. -/
+@[simp]
+theorem hunterBound_one (D : ℕ) (Γ : ℝ) : hunterBound 1 D Γ = Γ := by
+  simp [hunterBound_def]
+
 /-- Hunter's bound increases with `Γ`. -/
 theorem hunterBound_mono (n D : ℕ) : Monotone (hunterBound n D) := fun Γ Γ' h ↦ by
   rw [hunterBound_def, hunterBound_def]
@@ -88,7 +98,7 @@ theorem hunterBound_mono (n D : ℕ) : Monotone (hunterBound n D) := fun Γ Γ' 
 theorem hunterBound_mono_discr (n : ℕ) {Γ : ℝ} (hΓ : 0 ≤ Γ) :
     Monotone fun D ↦ hunterBound n D Γ := fun D D' h ↦ by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [hunterBound_def]
+  · simp only [hunterBound_zero, le_refl]
   simp only [hunterBound_def]
   gcongr
   exact one_div_nonneg.mpr (sub_nonneg.mpr (mod_cast hn))
@@ -138,14 +148,15 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- For `|discr K| ≤ D`, the minimal polynomial of an integral primitive element `θ` of `K` is a
 Hunter candidate exactly when its `T₂` norm is at most Hunter's bound. -/
 theorem minpoly_mem_hunterCandidates_iff (θ : IntegralPrimitiveElement K) {D : ℕ}
-    (hD : (discr K).natAbs ≤ D) {Γ : ℝ} :
+    (hD : |discr K| ≤ D) {Γ : ℝ} :
     minpoly ℤ θ.val ∈ hunterCandidates (finrank ℚ K) D Γ ↔
       t2 (minpoly ℤ θ.val) ≤ hunterBound (finrank ℚ K) D Γ := by
   have hP := minpoly_mem_definingPolys θ
+  have hD' : (discr K).natAbs ≤ D := Int.ofNat_le.mp (by rwa [Int.natCast_natAbs])
   refine ⟨fun h ↦ (mem_candidates.mp (mem_hunterCandidates.mp h).1).2.2, fun h ↦ ?_⟩
   refine mem_hunterCandidates.mpr ⟨mem_candidates.mpr ⟨monic_of_mem_definingPolys hP,
     natDegree_of_mem_definingPolys hP, h⟩, irreducible_of_mem_definingPolys hP, θ.index,
-    (discr K).natAbs, hD, ?_⟩
+    (discr K).natAbs, hD', ?_⟩
   rw [θ.discr_minpoly_eq_index_sq_mul_discr, abs_mul, abs_pow, Int.natCast_natAbs, Nat.abs_cast]
 
 /-- Hunter's bound on `∑_σ ‖σ θ‖ ^ 2` for an algebraic integer `θ` with `0 ≤ Tr θ ≤ [K : ℚ] / 2`
@@ -197,7 +208,7 @@ theorem exists_mem_hunterCandidates_of_forall_eq_bot_or_eq_top
     exact IntermediateField.mem_bot.mp (IntermediateField.adjoin_simple_eq_bot_iff.mp h)
   let θ' : IntegralPrimitiveElement K := ⟨θ, hgen⟩
   have hD' : (discr K).natAbs ≤ D := Int.ofNat_le.mp (by rwa [Int.natCast_natAbs])
-  exact ⟨_, (minpoly_mem_hunterCandidates_iff θ' hD').mpr ((t2_minpoly_le_hunterBound θ' h0 h2
+  exact ⟨_, (minpoly_mem_hunterCandidates_iff θ' hD).mpr ((t2_minpoly_le_hunterBound θ' h0 h2
     hsum).trans (hunterBound_mono_discr _ hΓ₀ hD')), minpoly_mem_definingPolys θ'⟩
 
 variable (K) in
