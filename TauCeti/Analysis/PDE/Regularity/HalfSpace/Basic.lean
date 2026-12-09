@@ -46,7 +46,7 @@ weak derivative in `L²(Ω)` along a direction `τ` parallel to the hyperplane, 
 the `H²` result applies to it: the third derivatives of `u` with at least one tangential direction
 lie in `L²(Ω)`. The induction on the order, `H^{m+2}` regularity for data in `H^m(Ω)` and
 coefficients of class `C^{m+1}` with bounded derivatives, including `u ∈ H³(Ω)` for
-`f ∈ H¹(Ω)`, is in `TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder`.
+`f ∈ H¹(Ω)`, is in `TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic`.
 
 ## The argument
 

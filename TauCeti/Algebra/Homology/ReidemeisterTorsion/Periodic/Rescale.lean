@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.SignRefined
 import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -32,7 +33,9 @@ Indeed, when `C` is acyclic, choose odd indices `j₁, …, j_p` whose images `d
 of the even boundaries of `C`, with the lifts `c₁ jₗ`. In `D` the same boundaries have the lifts
 `(w jₗ)⁻¹ e₁ jₗ`, the boundaries of the other parity and their lifts are unchanged, so only the odd
 bracket changes, by the factor `∏ₗ (w jₗ)⁻¹`. The set `J` is the set of these `jₗ`. Both torsions
-vanish when `C` is not acyclic.
+vanish when `C` is not acyclic. The images of the differentials of `D` and of `C` correspond under
+the coordinate isomorphisms, so their ranks agree, and the sign-refined torsions satisfy the same
+formula.
 
 For instance, when the degrees of the generators of a Floer–Novikov parity complex lie in a
 fundamental interval `[0, ψ g)`, replacing the deck transformation `g` by `g + k₀`, with `k₀` in
@@ -46,10 +49,14 @@ computes the effect on the torsion in each residue field
 * `HomologicalComplex.acyclic_iff_of_toMatrix_eq_mul_diagonal`: `D` is acyclic exactly when `C` is.
 * `HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`: the
   torsion of `D` is that of `C` divided by the product of the `w j` over a set of odd indices.
+* `HomologicalComplex.exists_signRefinedParityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`:
+  the same for the sign-refined torsions.
 
 ## References
 
 * J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), §3.
+* V. Turaev, *Introduction to combinatorial torsions*, Birkhäuser 2001, §I.18 (the sign-refined
+  torsion).
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori, I*,
   J. Symplectic Geom. 3 (2005), §2.
 -/
@@ -220,5 +227,22 @@ theorem exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal
   refine ⟨Finset.univ.image (a ∘ σ.symm), ?_⟩
   rw [Finset.prod_image fun x _ y _ h ↦ (ha.comp σ.symm.injective) h,
     parityTorsion_eq_inv_prod_mul_of_basis h₀₁ h₁₀ hC (a ∘ σ.symm) b₀ fun l ↦ by simp [b₀]]
+
+/-- **The sign-refined torsion after rescaling the sources of the odd-to-even differential.** If
+`D` has the even-to-odd differential of `C` and the odd-to-even differential of `C` precomposed with
+the rescaling of each odd basis vector `j` by a unit `w j`, then the sign-refined torsion of `D` is
+that of `C` divided by the product of the `w j` over some set `J` of odd indices: the differentials
+of `D` have the ranks of those of `C`, so the signs refining the two torsions agree. -/
+theorem exists_signRefinedParityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal
+    (h₀₁ : LinearMap.toMatrix (e 0) (e 1) (D.d 0 1).hom =
+      LinearMap.toMatrix (c 0) (c 1) (C.d 0 1).hom)
+    (h₁₀ : LinearMap.toMatrix (e 1) (e 0) (D.d 1 0).hom =
+      LinearMap.toMatrix (c 1) (c 0) (C.d 1 0).hom * Matrix.diagonal fun j ↦ (w j : F)) :
+    ∃ J : Finset (Fin (n 1)),
+      D.signRefinedParityTorsion e = (∏ j ∈ J, (w j : F))⁻¹ * C.signRefinedParityTorsion c := by
+  obtain ⟨J, hJ⟩ := exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal h₀₁ h₁₀
+  refine ⟨J, ?_⟩
+  rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def, hJ, range_d_zero_one h₀₁,
+    range_d_one_zero h₁₀, LinearEquiv.finrank_map_eq, LinearEquiv.finrank_map_eq, mul_left_comm]
 
 end HomologicalComplex
