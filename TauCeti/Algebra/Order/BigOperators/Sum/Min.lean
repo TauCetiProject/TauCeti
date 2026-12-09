@@ -50,6 +50,10 @@ below by the quadratic `2 * S * k - k ^ 2 - k` in any ordered ring (with equalit
   removing one box from each of some nonempty rows of a Young diagram, counted in all columns or
   in the first `k + 1` columns.
 * `Finset.sum_min_eq_sum_range_card_filter_lt`: a truncated sum is a sum of column lengths.
+* `Finset.sum_sum_min_eq_sum_card_filter_mul_card_filter`,
+  `Finset.sum_sum_min_eq_sum_sq_card_filter`: the sum of pairwise minima of two finite families of
+  row lengths equals the inner product of their column lengths, and for a single family the sum of
+  squared column lengths.
 * `Finset.sum_map_min_filter_ne_zero`: zero members do not contribute to truncated sums.
 * `Finset.sum_min_add_sum_min_eq`: the second-difference identity for truncated sums.
 * `Fintype.exists_equiv_of_forall_sum_min_eq`: two finite families of positive natural numbers
@@ -122,6 +126,41 @@ theorem sum_min_eq_sum_range_card_filter_lt (u : Finset α) (c : α → ℕ) (k 
   induction k with
   | zero => simp
   | succ k ih => rw [sum_min_add_one, ih, sum_range_succ]
+
+/-- Double counting pairs of cells in the same column converts pairwise minima of two finite
+families of row lengths into the inner product of their column lengths. The bound `n` may exceed
+every pairwise minimum. -/
+theorem sum_sum_min_eq_sum_card_filter_mul_card_filter (s : Finset ι) (t : Finset κ)
+    (f : ι → ℕ) (g : κ → ℕ) (n : ℕ) (h : ∀ i ∈ s, ∀ j ∈ t, min (f i) (g j) ≤ n) :
+    (∑ i ∈ s, ∑ j ∈ t, min (f i) (g j)) =
+      ∑ k ∈ range n, #{i ∈ s | k < f i} * #{j ∈ t | k < g j} := by
+  have hmin (i : ι) (hi : i ∈ s) (j : κ) (hj : j ∈ t) :
+      min (f i) (g j) =
+        ∑ k ∈ range n, (if k < f i then 1 else 0) * (if k < g j then 1 else 0) := by
+    have hf : (range n).filter (fun k => k < f i ∧ k < g j) = range (min (f i) (g j)) := by
+      ext k
+      simp only [mem_filter, mem_range, lt_min_iff]
+      have := h i hi j hj
+      omega
+    symm
+    calc
+      _ = #{k ∈ range n | k < f i ∧ k < g j} := by
+        simp [← ite_and, sum_boole, and_comm]
+      _ = min (f i) (g j) := by rw [hf, card_range]
+  rw [sum_congr rfl fun i hi => sum_congr rfl fun j hj => hmin i hi j hj]
+  simp_rw [sum_comm (s := t) (t := range n), sum_comm (s := s) (t := range n)]
+  refine sum_congr rfl fun k _ => ?_
+  rw [← sum_mul_sum]
+  simp [sum_boole]
+
+/-- Double counting pairs of cells in the same column converts pairwise minima of row lengths into
+squares of column lengths. The bound may exceed every row length. -/
+theorem sum_sum_min_eq_sum_sq_card_filter (s : Finset ι) (len : ι → ℕ)
+    (n : ℕ) (hlen : ∀ i ∈ s, len i ≤ n) :
+    (∑ i ∈ s, ∑ j ∈ s, min (len i) (len j)) =
+      ∑ k ∈ range n, #{i ∈ s | k < len i} ^ 2 := by
+  simpa only [sq] using sum_sum_min_eq_sum_card_filter_mul_card_filter s s len len n
+    fun i hi _ _ => (min_le_left _ _).trans (hlen i hi)
 
 /-- Zero members of a family `c` contribute nothing to its truncated sums: summing `min k` over
 the multiset of nonzero values of `c` on `s` gives `∑ l ∈ s, min k (c l)`. -/
