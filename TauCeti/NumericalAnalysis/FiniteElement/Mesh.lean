@@ -299,6 +299,19 @@ theorem IsQuasiUniform.diam_le_mul_diam {d : ℕ} {T : ℕ → SimplicialMesh d}
     Metric.diam ((T n).cell i).closedInterior ≤ τ * Metric.diam ((T n).cell j).closedInterior :=
   ((T n).diam_le_meshSize i).trans (h n j)
 
+/-- In a quasi-uniform family, the reciprocal of each cell diameter is bounded by the
+reciprocal mesh size times the absolute value of the quasi-uniformity parameter. -/
+theorem IsQuasiUniform.inv_diam_le_mul_inv_meshSize {d : ℕ} {T : ℕ → SimplicialMesh d} {τ : ℝ}
+    (h : IsQuasiUniform T τ) (n : ℕ) (i : Fin (T n).numCells) :
+    (Metric.diam ((T n).cell i).closedInterior)⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
+  by_cases hd : 0 < Metric.diam ((T n).cell i).closedInterior
+  · have hh := hd.trans_le ((T n).diam_le_meshSize i)
+    have hcomp := h.mono (le_abs_self τ) n i
+    field_simp
+    simpa only [mul_comm] using hcomp
+  · rw [le_antisymm (le_of_not_gt hd) Metric.diam_nonneg, inv_zero]
+    positivity [(T n).meshSize_nonneg]
+
 namespace SimplicialMesh
 
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
