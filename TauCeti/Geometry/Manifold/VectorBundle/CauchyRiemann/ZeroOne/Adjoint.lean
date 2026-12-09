@@ -172,6 +172,23 @@ theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
   rw [← hc]
   exact ContinuousLinearMap.antilinearOfOneL_apply_I_smul _ v
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] in
+/-- The chart frame forms of `(0,1)`-forms do not vanish on the domain of the chart. -/
+theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M} (hx : x ∈ A.dom i) :
+    A.zeroOneFrame i k x ≠ 0 := by
+  have hxy : (A.chart i).symm (A.chart i x) = x :=
+    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
+  have hy : A.chart i x ∈ A.tangentHom.image i := by
+    rw [image_tangentHom]
+    exact A.mem_image.2 ⟨x, hx, rfl⟩
+  intro h
+  have hc := coord_zeroOneFrame A i k (hxy.symm ▸ A.tangentHom.dom_subset_baseSet i hx)
+  rw [(A.tangentHom.coord_eq_zero_iff hy).2 (by rw [chart_tangentHom, hxy, h])] at hc
+  have h1 := congrArg (fun T : ℂ →L[ℝ] F ↦ T 1) hc
+  simp only [zero_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply,
+    map_one, one_smul] at h1
+  exact (finBasis ℝ F).ne_zero k h1.symm
+
 omit [FiniteDimensional ℝ F] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [RiemannianBundle V] in
 /-- At the points read from the base set of the trivialization of one-forms, a `(0,1)`-form reads
