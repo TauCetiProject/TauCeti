@@ -18,7 +18,7 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Moments.Basic
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # The lower bound in Cramér's theorem on the real line
