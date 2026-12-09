@@ -115,6 +115,8 @@ As for the knot differential, these are counts of domains rather than of holomor
   pointed at `w`.
 * `HeegaardRegionSystem.knotInfinityAlexanderEquiv_knotInfinityAlexanderShift`: this isomorphism
   turns the action of `U` on `CFK^∞` into multiplication by `U` on `CF^∞`.
+* `TauCeti.HeegaardRegionSystem.minusDifferential_withBasepoints_comp_self_eq_zero`: `CF⁻` of the
+  diagram pointed at `w` squares to zero when the knot differential does.
 
 ## References
 
@@ -760,6 +762,26 @@ theorem knotInfinityAlexanderEquiv_restrict_knotInfinityDifferential
       (H.withBasepoints fun _ : Unit => H.basepoint w).infinityDifferential χ
         (H.knotInfinityAlexanderEquiv A c) := by
   simp [LinearMap.restrict_apply]
+
+/-- **`CF⁻` of the diagram pointed at `w` squares to zero when the knot differential does.**
+Forgetting the second index is onto `CF^∞` and intertwines the infinity knot differential with the
+infinity differential of the diagram pointed at `w`, whose restriction to `CF⁻` is the minus
+differential. -/
+theorem minusDifferential_withBasepoints_comp_self_eq_zero
+    (hd : H.knotDifferential χ w z ∘ₗ H.knotDifferential χ w z = 0) :
+    (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ ∘ₗ
+      (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ = 0 := by
+  refine LinearMap.ext fun c =>
+    Finsupp.mapRange_injective _ (map_zero _) Polynomial.toLaurent_injective ?_
+  -- Write the image of `c` in `CF^∞` as the image of a chain of `CFK^∞` for the grading `0`.
+  obtain ⟨d, hd'⟩ := (H.knotInfinityAlexanderEquiv 0).surjective
+    (Finsupp.mapRange Polynomial.toLaurent (map_zero _) c)
+  rw [LinearMap.comp_apply, ← infinityDifferential_mapRange_toLaurent,
+    ← infinityDifferential_mapRange_toLaurent, ← hd', knotInfinityAlexanderEquiv_apply,
+    ← knotInfinityForget_knotInfinityDifferential (z := z),
+    ← knotInfinityForget_knotInfinityDifferential (z := z), ← LinearMap.comp_apply
+      (H.knotInfinityDifferential χ w z), knotInfinityDifferential_comp_self_eq_zero_iff.mpr hd]
+  simp
 
 end AlexanderEquiv
 
