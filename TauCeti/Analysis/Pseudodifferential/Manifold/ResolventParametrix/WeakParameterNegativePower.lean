@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter
-import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
 
@@ -38,9 +38,11 @@ in the parameter
 (`TauCeti.WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix`).
 So `-z⁻¹ G(z⁻¹)` extends to a bounded operator `H⁰(M) → H^d(M)`
 (`TauCeti.chartSobolevResolventParametrix`), which on smooth functions is `-z⁻¹ G(z⁻¹)`
-(`TauCeti.chartSobolevResolventParametrix_toChartSobolevSpace`) and is a chart quantization of
-symbols of order `-d`. Followed by the inclusion into `H^ρ(M)`, `ρ < d`, it depends continuously
-on `z` (`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix`), by the
+(`TauCeti.chartSobolevResolventParametrix_toChartSobolevSpace`) and is minus a chart quantization
+of symbols of order `-d`
+(`TauCeti.exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg`). Followed
+by the inclusion into `H^ρ(M)`, `ρ < d`, it depends continuously on `z`
+(`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix`), by the
 continuity of weakly parametric symbols in the parameter
 (`TauCeti.WeakParameterSymbol.continuousOn_inclusion_eval`). On the Sobolev scale
 
@@ -66,6 +68,8 @@ operator `L²(M, μ) → H^{s d}(M)`
 
 * `TauCeti.chartSobolevResolventParametrix_toChartSobolevSpace`: on smooth functions it is
   `-z⁻¹ G(z⁻¹)`.
+* `TauCeti.exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg`: it is minus
+  the chart quantization of weakly parametric symbols `bᵢ(z⁻¹)` of order `-d`.
 * `TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix`: it is
   continuous in `z` into `H^ρ(M)`, `ρ < d`.
 * `TauCeti.exists_chartSobolevExtension_comp_chartSobolevResolventParametrix_sub_smul_eq_add`: it
@@ -201,6 +205,26 @@ theorem chartSobolevResolventParametrix_toChartSobolevSpace
   rw [chartSobolevResolventParametrix, dite_eq_left hz]
   exact LinearMap.rangeClosureExtension_toRangeClosure hest u
 
+/-- **The resolvent parametrix is a chart quantization of symbols of order `-d`.** There are
+weakly parametric symbols `bᵢ` of frequency order `-d`, vanishing at the positions outside the
+support of `ψ₁ᵢ`, such that for every spectral parameter `z` whose reciprocal lies in every
+parameter set, the resolvent parametrix on the Sobolev scale is minus the chart quantization
+`H⁰(M) → H^d(M)` of the symbols `bᵢ(z⁻¹)`. The inclusion on the left only identifies the Sobolev
+orders `d` and `0 - (0 + 0 - d)`. -/
+theorem exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) :
+    ∃ b : ∀ i, WeakParameterSymbol n (R i) ℂ ℂ d (0 + 0 - d),
+      (∀ i, ∀ x ∉ tsupport (ψ₁ i), ∀ ξ r, (b i).coefficient (x, ξ) r = 0) ∧
+      ∀ (z : ℂ) (_ : ∀ i, z⁻¹ ∈ R i) (hb : ∀ i, ((b i).eval z⁻¹).HasCompactSpatialSupport),
+        chartSobolevInclusion he φ (by linarith : (0 : ℝ) - (0 + 0 - d) ≤ d) ∘L
+            chartSobolevResolventParametrix he φ ψ₁ θ hp N z =
+          -chartSobolevQuantization he φ θ φ (fun i ↦ (b i).eval z⁻¹) hb 0 := by
+  obtain ⟨b, hbK, hb⟩ := exists_chartSobolevQuantization_eq he φ ψ₁ θ hp N hφ
+  refine ⟨b, hbK, fun z hz hbc ↦ LinearMap.rangeClosure_ext _ fun u ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, neg_apply,
+    chartSobolevResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp N hφ hz, hb z hz hbc u]
+  simp only [LinearMap.rangeClosureMap_toRangeClosure, neg_smul, map_neg]
+
 /-- **Continuity in the spectral parameter.** For `ρ < d`, the resolvent parametrix on the Sobolev
 scale, followed by the inclusion `H^d(M) ⊆ H^ρ(M)`, depends continuously in operator norm on the
 spectral parameters `z ≠ 0` whose reciprocals lie in every parameter set. -/
@@ -208,7 +232,8 @@ theorem continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {ρ : ℝ} (hρ : ρ < d) :
     ContinuousOn (fun z ↦ chartSobolevInclusion he φ hρ.le ∘L
       chartSobolevResolventParametrix he φ ψ₁ θ hp N z) {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i} := by
-  obtain ⟨b, hbK, hb⟩ := exists_chartSobolevQuantization_eq he φ ψ₁ θ hp N hφ
+  obtain ⟨b, hbK, hG⟩ :=
+    exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg he φ ψ₁ θ hp N hφ
   have hlt : 0 + 0 - d < -ρ := by linarith
   have hK (i : ι) : IsCompact (tsupport (ψ₁ i)) := (ψ₁ i).hasCompactSupport.isCompact
   -- The symbols `bᵢ(z⁻¹)`, viewed as symbols of order `-ρ`, vanish outside `tsupport ψ₁ᵢ`.
@@ -229,13 +254,11 @@ theorem continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix
         chartSobolevQuantization he φ θ φ (fun i ↦ Symbol.inclusion hlt.le ((b i).eval z⁻¹))
           (hT z) 0)) {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i} := by
     intro z hz
-    refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-    rw [neg_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply,
-      chartSobolevResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp N hφ hz.2,
-      ← chartSobolevInclusion_comp_chartSobolevQuantization he θ φ hφ hlt.le _ (hbc z) (hT z),
-      ContinuousLinearMap.comp_apply, hb z hz.2 (hbc z) u]
-    simp only [LinearMap.rangeClosureMap_toRangeClosure, neg_smul, map_neg]
+    dsimp only
+    rw [← chartSobolevInclusion_comp_chartSobolevQuantization he θ φ hφ hlt.le _ (hbc z) (hT z),
+      ← ContinuousLinearMap.comp_assoc, chartSobolevInclusion_comp_chartSobolevInclusion,
+      ← ContinuousLinearMap.comp_neg, ← hG z hz.2 (hbc z), ← ContinuousLinearMap.comp_assoc,
+      chartSobolevInclusion_comp_chartSobolevInclusion]
   refine ContinuousOn.congr (continuousOn_const.clm_comp
     (continuousOn_chartSobolevQuantization he φ θ φ hT fun i ↦ ?_)).neg heq
   -- Each `bᵢ(z⁻¹)` is continuous in `z`, by the continuity of `bᵢ` in the parameter.
@@ -427,9 +450,7 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
     refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht0.ne'), fun i ↦ ⟨?_, ?_⟩⟩
     · rw [← Complex.ofReal_neg, ← Complex.ofReal_inv]
       exact hRneg _ (inv_neg''.2 (neg_neg_iff_pos.2 ht0))
-    · rw [SetLike.mem_coe, Opens.mem_mk, Metric.mem_ball, dist_zero_right, inv_neg, norm_neg,
-        norm_inv, Complex.norm_real,
-        Real.norm_of_nonneg ht0.le]
+    · suffices t⁻¹ < r₀ i by simpa [abs_of_pos ht0]
       refine (inv_lt_comm₀ ht0 (hr₀ i)).2 (lt_of_le_of_lt ?_ ht)
       exact Finset.single_le_sum (fun j _ ↦ (inv_pos.2 (hr₀ j)).le) (Finset.mem_univ i)
   obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos hP
