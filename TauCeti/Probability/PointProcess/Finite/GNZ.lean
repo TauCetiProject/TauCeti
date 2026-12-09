@@ -31,8 +31,6 @@ up to its total mass, by its Papangelou intensity, so the intensity determines t
 
 ## Main statements
 
-* `TauCeti.ae_forall_mem_poissonConfigLaw`: a property of `μ|W`-almost every point holds at
-  every point of almost every configuration of the Poisson reference law.
 * `TauCeti.measurable_papangelou`: the Papangelou intensity of a measurable density is
   measurable in the configuration.
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
@@ -67,35 +65,6 @@ open TauCeti.Probability
 namespace TauCeti
 
 variable {S : Type*}
-
-section AE
-
-variable [MeasurableSpace S]
-
-/-- If a property holds at `μ|W`-almost every point, then almost every configuration of the
-Poisson reference law has the property at each of its points. -/
-theorem ae_forall_mem_poissonConfigLaw (μ : Measure S) (W : Set S) {p : S → Prop}
-    (hp : ∀ᵐ ξ ∂μ.restrict W, p ξ) : ∀ᵐ x ∂poissonConfigLaw μ W, ∀ ξ ∈ x, p ξ := by
-  rcases eq_or_ne (μ W) ∞ with hW | hW
-  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
-  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
-  obtain ⟨N, hpN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
-  have hpre (n : ℕ) :
-      toConfig ⁻¹' {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} = ⋃ i : Fin n, eval i ⁻¹' N := by
-    ext y
-    simp
-  have hm : MeasurableSet {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} :=
-    measurableSet_configMeasurableSpace_iff.2 fun n ↦ by
-      rw [hpre n]
-      exact MeasurableSet.iUnion fun i ↦ measurable_pi_apply i hNm
-  refine measure_mono_null (fun x hx ↦ ?_) ((poissonConfigLaw_apply μ W hm).trans ?_)
-  · obtain ⟨ξ, hξ, h⟩ := not_forall₂.1 hx
-    exact ⟨ξ, hξ, hpN h⟩
-  · refine tsum_eq_zero_iff.2 fun n ↦ mul_eq_zero_of_right _ ?_
-    rw [hpre n]
-    exact measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ hN0
-
-end AE
 
 section Mecke
 
@@ -209,23 +178,21 @@ theorem ae_eq_of_papangelou_ae_eq {μ : Measure S} {W : Set S} {f f' : Finset S 
   have hzero {g : Finset S → ℝ≥0} (hg : IsHereditary g)
       (hI : ∫⁻ x, (g x : ℝ≥0∞) ∂poissonConfigLaw μ W = 0) (x : Finset S) : g x = 0 := by
     refine hg.eq_zero_of_subset (Finset.empty_subset x) ?_
-    have hle : (g ∅ : ℝ≥0∞) * ENNReal.expNeg (μ W) ≤ ∫⁻ x, (g x : ℝ≥0∞) ∂poissonConfigLaw μ W := by
-      rw [← poissonConfigLaw_singleton_empty μ W,
-        ← lintegral_indicator_const measurableSet_singleton_empty]
-      exact lintegral_mono (Set.indicator_le fun y hy ↦ by rw [Set.mem_singleton_iff.1 hy])
-    simpa [hW] using hle.trans_eq hI
+    simpa [hW] using
+      (apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw μ W fun x ↦ (g x : ℝ≥0∞)).trans_eq hI
   rcases eq_or_ne (∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W) 0 with h0 | h0
   · exact .of_forall fun x ↦ by rw [hzero hf h0 x, hzero hf' (hmass ▸ h0) x]
   have hprop : ∀ᵐ x ∂poissonConfigLaw μ W, f x * f' ∅ = f' x * f ∅ :=
     (ae_forall_mem_poissonConfigLaw μ W h).mono fun x hx ↦
       hf.mul_apply_empty_eq_of_papangelou_eq hf' fun ξ hξ y _ hξy ↦ hx ξ hξ y hξy
   have hint : (∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W) * f' ∅ =
-      (∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W) * f ∅ := by
-    nth_rw 2 [hmass]
+      (∫⁻ x, (f' x : ℝ≥0∞) ∂poissonConfigLaw μ W) * f ∅ := by
     rw [← lintegral_mul_const' _ _ ENNReal.coe_ne_top,
       ← lintegral_mul_const' _ _ ENNReal.coe_ne_top]
     exact lintegral_congr_ae (hprop.mono fun x hx ↦ by simp only [← ENNReal.coe_mul, hx])
-  have hempty : f' ∅ = f ∅ := by exact_mod_cast (ENNReal.mul_right_inj h0 htop).1 hint
+  have hempty : f' ∅ = f ∅ := by
+    rw [← hmass] at hint
+    exact_mod_cast (ENNReal.mul_right_inj h0 htop).1 hint
   have hne : f' ∅ ≠ 0 := by
     rw [hempty]
     refine fun he ↦ h0 ?_

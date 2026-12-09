@@ -138,8 +138,8 @@ theorem IsHereditary.mul_apply_empty_eq_of_papangelou_eq [CommGroupWithZero M]
     rw [List.mem_toFinset, List.mem_take_iff_getElem]
     rintro ⟨j, hj, he⟩
     exact (Nat.lt_min.1 hj).1.ne ((x.nodup_toList.getElem_inj_iff).1 he)
-  rw [← x.toList_toFinset, eq_mul_prod_papangelou hf, eq_mul_prod_papangelou hg, hprod,
-    mul_right_comm, mul_right_comm (g ∅), mul_comm (f ∅)]
+  rw [← x.toList_toFinset, eq_mul_prod_papangelou hf, eq_mul_prod_papangelou hg, hprod]
+  ac_rfl
 
 end Papangelou
 
