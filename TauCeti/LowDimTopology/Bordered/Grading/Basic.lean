@@ -168,18 +168,16 @@ theorem mem_iSup_boxGradedPartAlong_iff [Finite X] {π : S → U → V} {gr : X 
       iSup_le fun s ↦ le_iSup_of_le ⟨s.val, by rw [s.property]; exact hv⟩ le_rfl
     exact hle (mem_boxGradedPartAlong_iff.mp hψ x)
   · -- Split `φ` into its entries; an entry of degree `s` at `x` has degree `π s (gr x)`.
-    rw [← Finset.univ_sum_single φ]
-    refine Submodule.sum_mem _ fun x _ ↦ ?_
-    refine Submodule.iSup_induction _ (motive := fun m ↦ Pi.single x m ∈ _) (h x) ?_
-      (by rw [Pi.single_zero]; exact zero_mem _)
-      fun m m' hm hm' ↦ by rw [Pi.single_add]; exact add_mem hm hm'
-    rintro ⟨s, hs⟩ m hm
-    refine Submodule.mem_iSup_of_mem ⟨_, hs⟩ (mem_boxGradedPartAlong_iff.mpr fun x' ↦ ?_)
-    rcases eq_or_ne x' x with rfl | hx
-    · rw [Pi.single_eq_same]
-      exact Submodule.mem_iSup_of_mem ⟨s, rfl⟩ hm
-    · rw [Pi.single_eq_of_ne hx]
-      exact zero_mem _
+    have hφ : φ ∈ Submodule.pi Set.univ fun x ↦ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      fun x _ ↦ h x
+    rw [← Submodule.iSup_map_single] at hφ
+    refine le_iff_mem_imp_mem.mp (iSup_le fun x ↦ ?_) hφ
+    rw [Submodule.map_iSup]
+    refine iSup_le fun s ↦ Submodule.map_le_iff_le_comap.mpr fun m hm ↦ ?_
+    refine Submodule.mem_iSup_of_mem ⟨_, s.property⟩ fun x' ↦ ?_
+    exact Submodule.le_comap_single_pi (I := Set.univ)
+      (fun x' ↦ ⨆ s' : {s' : S // π s' (gr x') = π s.val (gr x)}, Mg s')
+      (Submodule.mem_iSup_of_mem ⟨s.val, rfl⟩ hm) x' trivial
 
 /-- **Multilinear maps along paths of homogeneous matrices.** Let `F₁, …, Fₙ` be matrices
 homogeneous of degree `l`, and let a multilinear map `Φ` send inputs `aⱼ` of degrees `gⱼ` and
