@@ -50,6 +50,9 @@ Hodge pairs along submonoid and principal localizations.
   the `AddCommGrpCat`-valued exterior-algebra coefficient functor (an abbreviation for
   `Functor.moduleCoeff`) and the module-scaling endomorphism `(A, A^ι) ↦ (id_A, m ↦ t • m)` on
   `HodgePair k`.
+* `TauCeti.CommAlgCat.HodgePair.scaleEnd_one` and `TauCeti.CommAlgCat.HodgePair.scaleEnd_mul`:
+  the scalings form an action of the multiplicative monoid of `k`.
+* `TauCeti.CommAlgCat.HodgePair.exteriorAction`: the action of `k` on `exteriorAddCommGrp`.
 * `TauCeti.CommAlgCat.HodgePair.semilinearMap_mod_basis` and
   `TauCeti.CommAlgCat.HodgePair.repr_withIndex_map`: compatibility of the exterior algebra map
   with the standard wedge-product basis.
@@ -243,6 +246,11 @@ theorem exteriorAlg_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
 noncomputable abbrev exteriorAddCommGrp : HodgePair.{u} k ⥤ AddCommGrpCat.{u} :=
   Functor.moduleCoeff (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
 
+/-- The action of `k` on the exterior-algebra coefficients `(A, A^ι) ↦ ⋀_A A^ι` by scalar
+multiplication. -/
+noncomputable abbrev exteriorAction : k →+* End (exteriorAddCommGrp (k := k)) :=
+  Functor.moduleScalarAction (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
+
 /-- On morphisms, `exteriorAddCommGrp.map f` acts as `ExteriorAlgebra.semilinearMap f.mod`. -/
 theorem exteriorAddCommGrp_map_apply {X Y : HodgePair.{u} k} (f : X ⟶ Y)
     (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
@@ -295,6 +303,23 @@ theorem exteriorAddCommGrp_map_scaleEnd_app (t : k) (X : HodgePair.{u} k)
     (ExteriorAlgebra.semilinearMap_linearMap
       (algebraMap k X.baseAlg t •
         (LinearMap.id : (X.Index → X.baseAlg) →ₗ[X.baseAlg] (X.Index → X.baseAlg)))) x
+
+/-- Scaling by `1` is the identity. -/
+@[simp]
+theorem scaleEnd_one : scaleEnd (1 : k) = 𝟙 (𝟭 (HodgePair.{u} k)) := by
+  ext X : 2
+  refine hom_ext rfl fun i ↦ ?_
+  -- `simp` does not see through `(𝟭 _).obj X`, so the module component is rewritten directly.
+  rw [scaleEnd_app_mod_apply, map_one, one_smul, NatTrans.id_app, id_mod_apply]
+
+/-- Scaling by `s * t` is scaling by `t`, then by `s`. -/
+theorem scaleEnd_mul (s t : k) :
+    scaleEnd (s * t) = scaleEnd t ≫ (scaleEnd s : 𝟭 (HodgePair.{u} k) ⟶ _) := by
+  ext X : 2
+  refine hom_ext (by simp) fun i ↦ ?_
+  -- `simp` does not see through `(𝟭 _).obj X`, so the module component is rewritten directly.
+  rw [NatTrans.comp_app, comp_mod_apply, scaleEnd_app_mod_apply, scaleEnd_app_mod_apply,
+    scaleEnd_app_mod_apply, map_mul, mul_smul]
 
 /-- A morphism of Hodge pairs sending standard basis vectors along an order embedding `j` maps the
 basis wedge form of `s` to the basis wedge form of `s.map j`. -/
