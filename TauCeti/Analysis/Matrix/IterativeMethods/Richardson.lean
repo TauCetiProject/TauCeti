@@ -32,7 +32,7 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.isGreatest_richardsonEta`: `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on
   `[0, 1]`.
 * `TauCeti.tendsto_richardsonEta`: `η₀(ν) → 0` as `ν → ∞`.
-* `TauCeti.richardsonEta_sub_isBigO`: `η₀(ν) = 1 / (e ν) + O(ν⁻²)`.
+* `TauCeti.exists_abs_richardsonEta_sub_le`: `η₀(ν) = 1 / (e ν) + O(ν⁻²)`.
 * `TauCeti.norm_mul_one_sub_pow_le`: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`.
 * `Matrix.PosSemidef.norm_mul_one_sub_pow_le`: if `X` and `I - X` are positive semidefinite, then
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
@@ -178,7 +178,7 @@ theorem abs_richardsonEta_sub_le {ν : ℕ} (hν : 1 ≤ ν) :
 
 /-- **Richardson asymptotics** (Hackbusch, Lemma 11.23(b)):
 `η₀(ν) = 1 / (e ν) + O(ν⁻²)`, with a uniform bound for every positive natural number `ν`. -/
-theorem richardsonEta_sub_isBigO :
+theorem exists_abs_richardsonEta_sub_le :
     ∃ C : ℝ, ∀ ν : ℕ, 1 ≤ ν → |richardsonEta ν - 1 / (Real.exp 1 * ν)| ≤ C / (ν : ℝ) ^ 2 :=
   ⟨(Real.exp 1)⁻¹, fun _ hν ↦ abs_richardsonEta_sub_le hν⟩
 
