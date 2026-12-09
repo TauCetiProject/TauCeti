@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.NumberTheory.Computational.PhiNewtonSide
+import TauCeti.NumberTheory.Computational.Phi.NewtonSide
 
 /-!
 # Checks for `φ`-Newton sides and residual polynomials

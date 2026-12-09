@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
-public import TauCeti.NumberTheory.Computational.PhiExpansion
+public import TauCeti.NumberTheory.Computational.Phi.Expansion
 import TauCeti.Algebra.Polynomial.Coeff.IntDiv
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
