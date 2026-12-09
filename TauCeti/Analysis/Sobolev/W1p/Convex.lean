@@ -539,9 +539,7 @@ omit [BorelSpace E] [Fact (1 ≤ p)] in
 theorem W1p.convexMorreyConst_pos (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) {D : ℝ} (hD : 0 ≤ D) :
     0 < W1p.convexMorreyConst μ p D := by
   have hα : 0 < 1 - Module.finrank ℝ E / p.toReal := by
-    have h := ENNReal.toNNReal_one_sub_div_pos hp
-    rwa [← NNReal.coe_pos, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_one_sub_div hp.le,
-      ENNReal.toReal_natCast] at h
+    simpa using ENNReal.one_sub_toReal_div_toReal_pos hp
   have h2 : (2 : ℝ) ^ (-(1 - Module.finrank ℝ E / p.toReal)) < 1 :=
     Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα)
   have hω : 0 < μ.real (ball (0 : E) 1) := Metric.measureReal_ball_pos μ 0 one_pos
@@ -585,10 +583,7 @@ private theorem W1p.mul_eq_convexMorreyConst (hp : (Module.finrank ℝ E : ℝ�
     push_cast
     ring_nf
   have h2α : 1 - (2 : ℝ) ^ (-α) ≠ 0 := by
-    have hα : 0 < α := by
-      have h := ENNReal.toNNReal_one_sub_div_pos hp
-      rwa [← NNReal.coe_pos, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_one_sub_div hp.le,
-        ENNReal.toReal_natCast] at h
+    have hα : 0 < α := by simpa [hαd] using ENNReal.one_sub_toReal_div_toReal_pos hp
     linarith [Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα)]
   rw [W1p.convexMorreyConst_def, ← hαd, ← hqd, ← hωd, ← htd, h3, h4,
     Real.mul_rpow (by positivity) hω.le, h1, h2]
@@ -620,7 +615,7 @@ theorem W1p.holderOnWith_preciseRepresentative_of_convex
   set α : ℝ≥0 := ((1 : ℝ≥0∞) - n / p).toNNReal
   have hα : 0 < α := ENNReal.toNNReal_one_sub_div_pos hp
   have hαp : (α : ℝ) = 1 - n / p.toReal := by
-    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_one_sub_div hp.le, ENNReal.toReal_natCast]
+    rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
   have hz : z ∈ (Ω : Set E) := hball (mem_ball_self hρ)
   set d := diam (Ω : Set E)
   set q := 1 / p.toReal
@@ -709,7 +704,7 @@ theorem W1p.abs_preciseRepresentative_le_of_convex
   set A := C * diam (Ω : Set E) ^ β * ‖W1p.gradient u‖
   set m := μ.real Ω
   have hαp : (((1 : ℝ≥0∞) - n / p).toNNReal : ℝ) = β := by
-    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_one_sub_div hp.le, ENNReal.toReal_natCast]
+    rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
   have hβ : 0 ≤ β := hαp ▸ NNReal.coe_nonneg _
   have hC : 0 ≤ C := (W1p.convexMorreyConst_pos hp (div_nonneg diam_nonneg hρ.le)).le
   -- The value at `x` exceeds the value at any other point of `Ω` by at most `A`.
