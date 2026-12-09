@@ -33,6 +33,7 @@ is the residue field `κ`. Likewise, any surjective `R₀`-algebra map `ψ : R �
   lies in the maximal ideal, including when the residue field is infinite.
 * `TauCeti.dvd_natCard_residueField`: any element whose principal ideal contains the maximal
   ideal divides the cast cardinality of the residue field.
+* `TauCeti.algebraMap_dvd_natCard_residueField`: the same divisibility in every `R`-algebra.
 -/
 
 public section
@@ -68,6 +69,13 @@ of the residue field. -/
 theorem dvd_natCard_residueField {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π}) :
     π ∣ (Nat.card (ResidueField R) : R) :=
   Ideal.mem_span_singleton.1 (hπ natCard_residueField_mem_maximalIdeal)
+
+/-- Every element whose principal ideal contains the maximal ideal divides the cast cardinality
+of the residue field in every `R`-algebra. -/
+theorem algebraMap_dvd_natCard_residueField {A : Type*} [Semiring A] [Algebra R A] {π : R}
+    (hπ : maximalIdeal R ≤ Ideal.span {π}) :
+    algebraMap R A π ∣ (Nat.card (ResidueField R) : A) := by
+  simpa using map_dvd (algebraMap R A) (dvd_natCard_residueField hπ)
 
 /-- The quotient of a local ring by a maximal ideal is its residue field, as an `R`-linear
 equivalence sending the class of `r` to `residue R r`. -/

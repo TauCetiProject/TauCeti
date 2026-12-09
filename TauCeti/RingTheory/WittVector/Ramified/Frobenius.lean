@@ -24,8 +24,9 @@ where the ghost map is not injective, and it is natural in `A`.
 The coordinates of `F x` are universal polynomials `Φ_n` over `O` in the coordinates of `x`. They
 are constructed over the polynomial ring `O[X_0, X_1, …]` with the ramified Dwork criterion: the
 shifted ghost components `w_{n+1}(X)` satisfy Dwork's congruences for the Frobenius lift given by
-expansion by `q`. The ring laws are checked by ghost components over a universal polynomial
-algebra, where `π` is a nonzerodivisor, and then specialized.
+expansion by `q`. They define `F` through `TauCeti.RamifiedWittVector.algHomOfGhost`, which
+checks the ring laws by ghost components over a universal polynomial algebra, where `π` is a
+nonzerodivisor, and then specializes them.
 
 The Frobenius lifts the `q`-th power map: `F x ≡ x ^ q` modulo `π W_π(A)`. Coordinatewise,
 `Φ_n ≡ X_n ^ q` modulo `π`, so when `π` maps to `0` in `A`, for instance when `A` is a perfect
@@ -43,7 +44,8 @@ diagonal of Fargues and Fontaine.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.ghostComponent_frobenius`: `w_n(F x) = w_{n+1}(x)`.
+* `TauCeti.RamifiedWittVector.ghostComponent_frobenius` and
+  `TauCeti.RamifiedWittVector.ghostMap_frobenius`: `w_n(F x) = w_{n+1}(x)`.
 * `TauCeti.RamifiedWittVector.map_frobenius`: the Frobenius is natural in the coefficients.
 * `TauCeti.RamifiedWittVector.coeff_zero_frobenius`: the zeroth coordinate of `F x` is
   `x_0 ^ q + π x_1`.
@@ -79,17 +81,14 @@ private theorem existsUnique_ramifiedGhost_eq_succ (π : O)
     (hπ : maximalIdeal O = Ideal.span {π}) (hreg : π ∈ nonZeroDivisors O) :
     ∃! s : ℕ → MvPolynomial ℕ O,
       ∀ n, ramifiedGhost π q n s = ramifiedWittPolynomial π q (n + 1) := by
-  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_natCard_residueField_eq_iff hπ.le (expand q)
-    (C_dvd_expand_natCard_residueField_sub_pow hπ.le)
-    (fun n ↦ ramifiedWittPolynomial π q (n + 1))).2 fun n ↦ by
-      -- Dwork's congruence for the ghost components of the variables, one index further.
-      have h := pow_succ_dvd_ramifiedGhost_succ_sub
-        (by simpa using map_dvd (algebraMap O (MvPolynomial ℕ O)) (dvd_natCard_residueField hπ.le))
-        (expand q) (C_dvd_expand_natCard_residueField_sub_pow hπ.le) (n + 1) X
-      rw [ramifiedGhost_X, ramifiedGhost_X] at h
-      exact (pow_dvd_pow _ (Nat.le_succ _)).trans h
-  refine ⟨s, hs, fun t ht ↦ ramifiedGhost_injective («q» := q) (C_mem_nonZeroDivisors hreg) ?_⟩
-  exact funext fun n ↦ (ht n).trans (hs n).symm
+  refine existsUnique_ramifiedGhost_natCard_residueField_eq hπ.le
+    (by simpa using C_mem_nonZeroDivisors hreg) (expand q)
+    (C_dvd_expand_natCard_residueField_sub_pow hπ.le) fun n ↦ ?_
+  -- Dwork's congruence for the ghost components of the variables, one index further.
+  have h := pow_succ_dvd_ramifiedGhost_succ_sub (algebraMap_dvd_natCard_residueField hπ.le)
+    (expand q) (C_dvd_expand_natCard_residueField_sub_pow hπ.le) (n + 1) X
+  rw [ramifiedGhost_X, ramifiedGhost_X] at h
+  exact (pow_dvd_pow _ (Nat.le_succ _)).trans h
 
 /-- The Frobenius polynomials: the coordinates of `F x`, as polynomials in the coordinates
 of `x`. -/
@@ -116,69 +115,40 @@ private theorem eq_frobeniusPoly {s : ℕ → MvPolynomial ℕ O}
 /-- The Frobenius polynomials reduce to `X_n ^ q` modulo `π`. -/
 private theorem C_dvd_frobeniusPoly_sub_pow (n : ℕ) :
     C π ∣ frobeniusPoly π n - X n ^ q := by
-  have hq : algebraMap O (MvPolynomial ℕ O) π ∣ (q : MvPolynomial ℕ O) := by
-    simpa using map_dvd (algebraMap O (MvPolynomial ℕ O))
-      (dvd_natCard_residueField (Fact.out : maximalIdeal O = Ideal.span {π}).le)
   rw [← algebraMap_eq]
   refine dvd_sub_of_forall_le_pow_succ_dvd_ramifiedGhost_sub (n := n) (x := frobeniusPoly π)
-    (y := fun i ↦ X i ^ q) hq
+    (y := fun i ↦ X i ^ q)
+    (algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = Ideal.span {π}).le)
     (C_mem_nonZeroDivisors Fact.out) (fun k _ ↦ ?_) n le_rfl
   -- `w_k(Φ) = w_{k+1}(X) = w_k(X ^ q) + π ^ (k + 1) X_{k+1}`.
   rw [ramifiedGhost_frobeniusPoly, ← ramifiedGhost_X, ramifiedGhost_succ, add_sub_cancel_left]
   exact dvd_mul_right _ _
 
-/-- Evaluate the Frobenius polynomials on the coordinates of a vector. -/
-private noncomputable def frobeniusFun (x : W A) : W A :=
-  ⟨fun n ↦ aeval x.coeff (frobeniusPoly π n)⟩
-
-private theorem coeff_frobeniusFun (x : W A) (n : ℕ) :
-    (frobeniusFun x).coeff n = aeval x.coeff (frobeniusPoly π n) :=
-  (rfl)
-
-private theorem ghostComponent_frobeniusFun (n : ℕ) (x : W A) :
-    ghostComponent n (frobeniusFun x) = ghostComponent (n + 1) x := by
-  rw [ghostComponent_apply, ghostComponent_apply, show (frobeniusFun x).coeff =
-    fun k ↦ aeval x.coeff (frobeniusPoly π k) from funext (coeff_frobeniusFun x),
-    ← map_ramifiedGhost, ramifiedGhost_frobeniusPoly, aeval_ramifiedWittPolynomial]
-
-private theorem frobeniusFun_map (f : A →ₐ[O] B) (x : W A) :
-    frobeniusFun (map f x) = map f (frobeniusFun x) := by
-  ext n
-  have hc : (map f x).coeff = fun i ↦ f (x.coeff i) := funext (coeff_map f x)
-  simp only [frobeniusFun, coeff_map, coeff_mk, comp_aeval_apply, hc]
-
-/-- The Frobenius commutes with polynomial operations. The identity is checked by ghost
-components on the universal `π`-torsion-free algebra and then specialized. -/
-private theorem frobeniusFun_aeval {ι : Type*} (Φ : MvPolynomial ι O) (x : ι → W A) :
-    frobeniusFun (aeval x Φ) = aeval (fun i ↦ frobeniusFun (x i)) Φ := by
-  let u : ι → W (MvPolynomial (ι × ℕ) O) := fun i ↦ mk fun k ↦ X (i, k)
-  let ev : MvPolynomial (ι × ℕ) O →ₐ[O] A := aeval fun ik ↦ (x ik.1).coeff ik.2
-  have hx : (fun i ↦ map ev (u i)) = x := funext fun i ↦ by ext k; simp [u, ev]
-  have hu : frobeniusFun (aeval u Φ) = aeval (fun i ↦ frobeniusFun (u i)) Φ := by
-    refine ghostMap_injective
-      (by simpa using C_mem_nonZeroDivisors (Fact.out : π ∈ nonZeroDivisors O)) (funext fun n ↦ ?_)
-    simp only [ghostMap_apply, ghostComponent_frobeniusFun, comp_aeval_apply]
-  rw [← hx, ← comp_aeval_apply, frobeniusFun_map, hu, comp_aeval_apply]
-  simp only [frobeniusFun_map]
-
 /-- The **Frobenius** of ramified Witt vectors, the `O`-algebra endomorphism with
 `w_n(F x) = w_{n+1}(x)` (`ghostComponent_frobenius`), natural in the coefficient algebra
 (`map_frobenius`). -/
 noncomputable def frobenius : W A →ₐ[O] W A :=
-  algHomOfAeval frobeniusFun frobeniusFun_aeval
+  algHomOfGhost (frobeniusPoly π) (· + 1) ramifiedGhost_frobeniusPoly
 
-private theorem frobenius_apply (x : W A) : frobenius x = frobeniusFun x :=
-  algHomOfAeval_apply _ _ x
+private theorem coeff_frobenius_eq_aeval (x : W A) (n : ℕ) :
+    (frobenius x).coeff n = aeval x.coeff (frobeniusPoly π n) :=
+  coeff_algHomOfGhost _ x n
 
 /-- The Frobenius shifts the ghost components: `w_n(F x) = w_{n+1}(x)`. -/
 @[simp]
 theorem ghostComponent_frobenius (n : ℕ) (x : W A) :
-    ghostComponent n (frobenius x) = ghostComponent (n + 1) x := by
-  rw [frobenius_apply, ghostComponent_frobeniusFun]
+    ghostComponent n (frobenius x) = ghostComponent (n + 1) x :=
+  ghostComponent_algHomOfGhost _ n x
+
+/-- The Frobenius shifts the ghost map. -/
+@[simp]
+theorem ghostMap_frobenius (x : W A) :
+    ghostMap (frobenius x) = fun n ↦ ghostComponent (n + 1) x :=
+  funext fun n ↦ by rw [ghostMap_apply, ghostComponent_frobenius]
 
 /-- The Frobenius is natural in the coefficient algebra. -/
-theorem map_frobenius (f : A →ₐ[O] B) (x : W A) : map f (frobenius x) = frobenius (map f x) := by
-  rw [frobenius_apply, frobenius_apply, frobeniusFun_map]
+theorem map_frobenius (f : A →ₐ[O] B) (x : W A) : map f (frobenius x) = frobenius (map f x) :=
+  map_algHomOfGhost _ f x
 
 /-- The zeroth coordinate of `F x` is `x_0 ^ q + π x_1`. -/
 @[simp]
@@ -191,7 +161,7 @@ every coordinate to its `q`-th power. -/
 theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
     (frobenius x).coeff n = x.coeff n ^ q := by
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
-  rw [frobenius_apply, coeff_frobeniusFun, sub_eq_iff_eq_add'.1 hg]
+  rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
@@ -201,8 +171,7 @@ private theorem exists_frobenius_sub_pow_eq_mul :
       algebraMap O (W (MvPolynomial ℕ O)) π * z := by
   have hπ : maximalIdeal O ≤ Ideal.span {π} := (Fact.out : maximalIdeal O = _).le
   have hreg : C π ∈ nonZeroDivisors (MvPolynomial ℕ O) := C_mem_nonZeroDivisors Fact.out
-  have hq : algebraMap O (MvPolynomial ℕ O) π ∣ (q : MvPolynomial ℕ O) := by
-    simpa using map_dvd (algebraMap O (MvPolynomial ℕ O)) (dvd_natCard_residueField hπ)
+  have hq := algebraMap_dvd_natCard_residueField (A := MvPolynomial ℕ O) hπ
   have hσ := C_dvd_expand_natCard_residueField_sub_pow (σ := ℕ) hπ
   set w := ramifiedWittPolynomial π q
   -- Dwork's congruence `w_{n+1}(X) ≡ σ (w_n(X))` modulo `π ^ (n + 1)` for `σ = expand q`.
@@ -228,15 +197,10 @@ private theorem exists_frobenius_sub_pow_eq_mul :
   obtain ⟨z, hz⟩ := (exists_ramifiedGhost_natCard_residueField_eq_iff hπ (expand q) hσ y).2
     hdwork
   refine ⟨mk z, ghostMap_injective (by simpa using hreg) (funext fun n ↦ ?_)⟩
-  have hX (k : ℕ) : ghostComponent k (mk X : W (MvPolynomial ℕ O)) = w k := by
-    rw [ghostComponent_apply]
-    exact ramifiedGhost_X π q k
   have hZ (k : ℕ) : ghostComponent k (mk z : W (MvPolynomial ℕ O)) = y k := by
     rw [ghostComponent_apply]
     exact hz k
-  rw [ghostMap_apply, ghostMap_apply, map_sub, map_pow, map_mul, ghostComponent_frobenius,
-    AlgHom.commutes, hX, hX, hZ, algebraMap_eq]
-  exact hy n
+  simpa [w, hZ] using hy n
 
 /-- **The Frobenius lifts the `q`-th power map**: `F x ≡ x ^ q` modulo `π W_π(A)`. -/
 theorem dvd_frobenius_sub_pow (x : W A) : algebraMap O (W A) π ∣ frobenius x - x ^ q := by
@@ -254,22 +218,26 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {p :
   [Fact (maximalIdeal O = Ideal.span {(p : O)})] [Fact ((p : O) ∈ nonZeroDivisors O)]
   {A : Type*} [CommRing A] [Algebra O A]
 
+/-- For `π = q = p`, Mathlib's `p`-typical Frobenius polynomials, mapped to `O`, are the Frobenius
+polynomials: their ghost components are the shifted ramified Witt polynomials. -/
+private theorem map_frobeniusPoly_eq_frobeniusPoly (hq : Nat.card (ResidueField O) = p) :
+    (fun n ↦ MvPolynomial.map (Int.castRingHom O) (_root_.WittVector.frobeniusPoly p n)) =
+      frobeniusPoly (p : O) := eq_frobeniusPoly fun n ↦ by
+  rw [← aeval_ramifiedWittPolynomial, hq, ramifiedWittPolynomial_natCast_self,
+    ramifiedWittPolynomial_natCast_self, ← map_wittPolynomial p (Int.castRingHom O),
+    ← map_wittPolynomial p (Int.castRingHom O),
+    ← _root_.WittVector.aeval_frobeniusPoly_wittPolynomial, map_aeval_eq_aeval_map_map]
+
 /-- For uniformizer `p` and residue cardinality `p`, the Frobenius of ramified Witt vectors is
 Mathlib's `p`-typical Frobenius under the coordinate comparison `ringEquivWittVector`. -/
 theorem ringEquivWittVector_frobenius (hq : Nat.card (ResidueField O) = p)
     (x : RamifiedWittVector (p : O) A) :
     ringEquivWittVector hq (frobenius x) =
       _root_.WittVector.frobenius (ringEquivWittVector hq x) := by
-  have h : (fun n ↦ MvPolynomial.map (Int.castRingHom O) (_root_.WittVector.frobeniusPoly p n)) =
-      frobeniusPoly (p : O) := eq_frobeniusPoly fun n ↦ by
-    rw [← aeval_ramifiedWittPolynomial, hq, ramifiedWittPolynomial_natCast_self,
-      ramifiedWittPolynomial_natCast_self, ← map_wittPolynomial p (Int.castRingHom O),
-      ← map_wittPolynomial p (Int.castRingHom O),
-      ← _root_.WittVector.aeval_frobeniusPoly_wittPolynomial, map_aeval_eq_aeval_map_map]
   have hc : (ringEquivWittVector hq x).coeff = x.coeff := funext (coeff_ringEquivWittVector hq x)
   ext n
-  rw [coeff_ringEquivWittVector, _root_.WittVector.coeff_frobenius, frobenius_apply,
-    coeff_frobeniusFun, ← h, ← algebraMap_int_eq, aeval_map_algebraMap, hc]
+  simp [coeff_frobenius_eq_aeval, ← map_frobeniusPoly_eq_frobeniusPoly hq, ← algebraMap_int_eq,
+    aeval_map_algebraMap, _root_.WittVector.coeff_frobenius, hc]
 
 end RamifiedWittVector
 
