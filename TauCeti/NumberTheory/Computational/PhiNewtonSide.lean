@@ -253,10 +253,14 @@ theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     split_ifs <;> simp
   rw [phiResidualCoeff_def, hC, map_C, AdjoinRoot.mk_C, eq_intCast]
 
-/-- **A point strictly above the side gives zero.** For `p ≠ 1`, if `N` is strictly below the
-coefficient valuation of `a`, then the residual coefficient of `a` at `N` is zero. -/
-theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (hp : p ≠ 1) (φ : ℤ[X]) {a : ℤ[X]} {N : ℕ}
+/-- **A point strictly above the side gives zero.** If `N` is strictly below the coefficient
+valuation of `a`, then the residual coefficient of `a` at `N` is zero. -/
+theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (φ : ℤ[X]) {a : ℤ[X]} {N : ℕ}
     (ha : (N : WithTop ℕ) < coefficientValuation p a) : phiResidualCoeff p φ a N = 0 := by
+  rcases eq_or_ne p 1 with rfl | hp
+  · -- Over `ZMod 1` every polynomial is `0`.
+    rw [phiResidualCoeff_def]
+    exact (congrArg (AdjoinRoot.mk _) (Subsingleton.elim (α := (ZMod 1)[X]) _ 0)).trans (map_zero _)
   have hdvd : ∀ n, (p : ℤ) ^ (N + 1) ∣ a.coeff n := by
     refine (le_coefficientValuation_iff hp).1 ?_
     generalize coefficientValuation p a = w at ha ⊢
@@ -338,15 +342,15 @@ theorem coeff_phiResidualPolynomial_of_lt (p : ℕ) (φ f : ℤ[X]) (s u e h : �
     (hj : d < j) : (phiResidualPolynomial p φ f s u e h d).coeff j = 0 := by
   simp [coeff_phiResidualPolynomial, not_le.2 hj]
 
-/-- A point strictly above the side gives a zero coefficient: for `p ≠ 1` and `j ≤ d`, if
+/-- A point strictly above the side gives a zero coefficient: for `j ≤ d`, if
 `u - h * j` is strictly below the coefficient valuation of `phiExpansion φ f (s + e * j)`, then
 the coefficient of the residual polynomial at `Y ^ j` is zero. -/
-theorem coeff_phiResidualPolynomial_eq_zero_of_lt {p : ℕ} (hp : p ≠ 1) (φ f : ℤ[X])
+theorem coeff_phiResidualPolynomial_eq_zero_of_lt {p : ℕ} (φ f : ℤ[X])
     (s u e h : ℕ) {d j : ℕ} (hj : j ≤ d)
     (hlt : ((u - h * j : ℕ) : WithTop ℕ) < coefficientValuation p (phiExpansion φ f (s + e * j))) :
     (phiResidualPolynomial p φ f s u e h d).coeff j = 0 := by
   rw [coeff_phiResidualPolynomial_of_le p φ f s u e h hj]
-  exact phiResidualCoeff_eq_zero_of_lt hp φ hlt
+  exact phiResidualCoeff_eq_zero_of_lt φ hlt
 
 /-- The residual polynomial has degree at most `d`. -/
 theorem natDegree_phiResidualPolynomial_le (p : ℕ) (φ f : ℤ[X]) (s u e h d : ℕ) :
