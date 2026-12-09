@@ -51,20 +51,6 @@ public section
 
 open CategoryTheory
 
-namespace TopRep
-
-variable {R : Type*} [Ring R] [TopologicalSpace R] {G : Type*} [Monoid G]
-
-attribute [local instance] distribMulAction
-
-/-- Each operator of an object of `TopRep R G` is continuous, so the derived action
-`TopRep.distribMulAction` has continuous scalars. Like that action it is not a global instance;
-files that use it declare it a `local instance`. -/
-lemma continuousConstSMul (X : TopRep R G) : ContinuousConstSMul G X.V :=
-  ⟨fun g ↦ (X.ρ g).continuous⟩
-
-end TopRep
-
 namespace TauCeti
 
 namespace ContinuousInternalHom
