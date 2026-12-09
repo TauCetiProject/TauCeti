@@ -45,14 +45,9 @@ theorem disjoint_iff_ne {α : Type*} [PartialOrder α] [OrderBot α] {ι : Type*
 family pairwise disjoint. -/
 theorem disjoint_fin_cons {α : Type*} [PartialOrder α] [OrderBot α] {n : ℕ} {b : α}
     {f : Fin n → α} (h : Pairwise (Function.onFun Disjoint f)) (hb : ∀ j, Disjoint b (f j)) :
-    Pairwise (Function.onFun Disjoint (Fin.cons b f : Fin (n + 1) → α)) := by
-  intro i j hij
-  induction i using Fin.cases <;> induction j using Fin.cases <;>
-    simp only [Function.onFun, Fin.cons_zero, Fin.cons_succ]
-  · exact (hij rfl).elim
-  · exact hb _
-  · exact (hb _).symm
-  · exact h fun h' ↦ hij (h' ▸ rfl)
+    Pairwise (Function.onFun Disjoint (Fin.cons b f : Fin (n + 1) → α)) :=
+  pairwise_fin_succ_iff.2 ⟨fun i ↦ by simpa [Function.onFun] using (hb i).symm,
+    fun j ↦ by simpa [Function.onFun] using hb j, by simpa [Function.onFun] using h⟩
 
 /-- Pairwise disjoint families `f i`, each lying below the member `g i` of a pairwise disjoint
 family `g`, combine into a pairwise disjoint family indexed by pairs. -/
