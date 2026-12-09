@@ -13,6 +13,7 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import TauCeti.MeasureTheory.Group.Convolution.Translation
+import TauCeti.Probability.MarkovChain.RandomWalk
 
 /-!
 # The conditional chain rule for relative entropy
@@ -185,15 +186,15 @@ theorem klDiv_conv_le_lintegral {M : Type*} [MeasurableSpace M] [AddMonoid M] [M
     [MeasurableSpace.CountablyGenerated M] (μ ν ρ : Measure M) [IsProbabilityMeasure μ]
     [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
     klDiv (μ ∗ ν) ρ ≤ ∫⁻ x, klDiv (ν.map (x + ·)) ρ ∂μ := by
-  let κ : Kernel M M := (Kernel.id ×ₖ Kernel.const M ν).map fun p ↦ p.1 + p.2
-  have hκ (x : M) : κ x = ν.map (x + ·) := by
-    rw [Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
-      Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
-    simp [Function.comp_def]
-  have hκμ : κ ∘ₘ μ = μ ∗ ν := by
-    rw [funext hκ]
+  -- Each translate `ν.map (x + ·)` has total mass `ν univ`.
+  have : IsFiniteKernel (Measure.additiveWalk ν) :=
+    ⟨⟨ν .univ, measure_lt_top ν _, fun x ↦ by
+      rw [Measure.additiveWalk_apply, Measure.map_apply (by fun_prop) .univ, Set.preimage_univ]⟩⟩
+  have hκμ : Measure.additiveWalk ν ∘ₘ μ = μ ∗ ν := by
+    rw [funext (Measure.additiveWalk_apply ν)]
     simpa only [id_eq, Measure.map_id] using Measure.bind_map_add_eq_conv μ ν measurable_id
-  simpa only [hκμ, hκ] using klDiv_comp_le_lintegral (κ := κ) (μ := μ) ρ
+  simpa only [hκμ, Measure.additiveWalk_apply] using
+    klDiv_comp_le_lintegral (κ := Measure.additiveWalk ν) (μ := μ) ρ
 
 end CompProd
 

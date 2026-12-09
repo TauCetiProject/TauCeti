@@ -58,6 +58,16 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {μ ν : Measure (EuclideanSpace ℝ ι)}
 
+/-- The divergence of a probability measure `ρ` with finite second moment from the standard
+Gaussian law `N(0, 1)`. -/
+private theorem klDiv_multivariateGaussian_zero_one [DecidableEq ι]
+    {ρ : Measure (EuclideanSpace ℝ ι)} [IsProbabilityMeasure ρ] (hρ : MemLp id 2 ρ) :
+    (klDiv ρ (multivariateGaussian 0 (1 : Matrix ι ι ℝ)) : EReal) =
+      (((Fintype.card ι * Real.log (2 * π) + ∫ z, ‖z‖ ^ 2 ∂ρ) / 2 : ℝ) : EReal) -
+        differentialEntropy ρ := by
+  rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hρ Matrix.PosDef.one 0]
+  simp [Real.log_pow, add_div]
+
 /-- The divergence of a translate `ν.map (x + ·)` from the standard Gaussian law `N(0, 1)`. -/
 private theorem klDiv_map_add_multivariateGaussian_zero_one [DecidableEq ι]
     [IsProbabilityMeasure ν] (hν : MemLp id 2 ν) (x : EuclideanSpace ℝ ι) :
@@ -70,9 +80,15 @@ private theorem klDiv_map_add_multivariateGaussian_zero_one [DecidableEq ι]
   have he : differentialEntropy (ν.map (x + ·)) = differentialEntropy ν :=
     differentialEntropy_map_of_measurePreserving (MeasurableEquiv.addLeft x)
       (measurePreserving_add_left volume x) ν
-  rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hm Matrix.PosDef.one 0, he,
-    integral_map (by fun_prop) (by fun_prop)]
-  simp [Real.log_pow, add_div]
+  rw [klDiv_multivariateGaussian_zero_one hm, he, integral_map (by fun_prop) (by fun_prop)]
+
+/-- An extended nonnegative real whose image in `EReal` is a real number `t` is
+`ENNReal.ofReal t`, and `t` is nonnegative. -/
+private theorem nonneg_and_eq_ofReal_of_coe_eq {x : ENNReal} {t : ℝ} (h : (x : EReal) = t) :
+    0 ≤ t ∧ x = ENNReal.ofReal t := by
+  have ht : 0 ≤ t := by exact_mod_cast h ▸ EReal.coe_ennreal_nonneg x
+  refine ⟨ht, ?_⟩
+  rw [← EReal.coe_ennreal_eq_coe_ennreal_iff, h, EReal.coe_ennreal_ofReal, max_eq_left ht]
 
 /-- **Adding an independent summand does not decrease the differential entropy.** For
 probability measures `μ` and `ν` with finite second moments, `h(ν) ≤ h(μ ∗ ν)` in `EReal`
@@ -89,16 +105,11 @@ theorem differentialEntropy_le_conv_right [IsProbabilityMeasure μ] [IsProbabili
   | bot => exact bot_le
   | top => exact absurd hdν hne
   | coe a =>
-  set c : ℝ := Fintype.card ι * Real.log (2 * π) with hc
+  set c : ℝ := Fintype.card ι * Real.log (2 * π)
   -- The divergence of each translate of `ν` from `N(0, 1)`.
-  have hpos (x : EuclideanSpace ℝ ι) : 0 ≤ (c + ∫ y, ‖x + y‖ ^ 2 ∂ν) / 2 - a := by
-    have h := klDiv_map_add_multivariateGaussian_zero_one hν x
-    rw [hdν, ← EReal.coe_sub] at h
-    exact_mod_cast h ▸ EReal.coe_ennreal_nonneg _
-  have hk (x : EuclideanSpace ℝ ι) : klDiv (ν.map (x + ·)) (multivariateGaussian 0 1) =
-      ENNReal.ofReal ((c + ∫ y, ‖x + y‖ ^ 2 ∂ν) / 2 - a) := by
-    rw [← EReal.coe_ennreal_eq_coe_ennreal_iff, klDiv_map_add_multivariateGaussian_zero_one hν x,
-      hdν, EReal.coe_ennreal_ofReal, max_eq_left (hpos x), EReal.coe_sub]
+  have hk (x : EuclideanSpace ℝ ι) := nonneg_and_eq_ofReal_of_coe_eq
+    (t := (c + ∫ y, ‖x + y‖ ^ 2 ∂ν) / 2 - a)
+    (by rw [klDiv_map_add_multivariateGaussian_zero_one hν x, hdν, EReal.coe_sub])
   -- The quadratic terms of the translates average to that of `μ ∗ ν`.
   have hconv := Measure.memLp_id_conv hμ hν
   have hint : Integrable (fun z ↦ ‖z‖ ^ 2) (μ ∗ ν) := by
@@ -114,22 +125,22 @@ theorem differentialEntropy_le_conv_right [IsProbabilityMeasure μ] [IsProbabili
     simp
   -- Convexity of the divergence along the mixture, compared with the formula for `μ ∗ ν`.
   have hdp := klDiv_conv_le_lintegral μ ν (multivariateGaussian 0 (1 : Matrix ι ι ℝ))
-  simp_rw [hk] at hdp
+  simp_rw [fun x ↦ (hk x).2] at hdp
   have hfi : Integrable (fun x ↦ (c + ∫ y, ‖x + y‖ ^ 2 ∂ν) / 2 - a) μ :=
     hfi₀.sub (integrable_const a)
-  rw [← ofReal_integral_eq_lintegral_ofReal hfi (.of_forall hpos), hI] at hdp
-  have h := EReal.coe_ennreal_le_coe_ennreal_iff.2 hdp
-  rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hconv Matrix.PosDef.one 0,
-    EReal.coe_ennreal_ofReal, max_eq_left (hI ▸ integral_nonneg hpos)] at h
+  rw [← ofReal_integral_eq_lintegral_ofReal hfi (.of_forall fun x ↦ (hk x).1), hI] at hdp
+  have h := klDiv_multivariateGaussian_zero_one hconv
   generalize differentialEntropy (μ ∗ ν : Measure (EuclideanSpace ℝ ι)) = e at h ⊢
   induction e using EReal.rec with
-  | bot => exact absurd (top_le_iff.1 (EReal.coe_sub_bot _ ▸ h)) (EReal.coe_ne_top _)
+  | bot =>
+    rw [EReal.coe_sub_bot, EReal.coe_ennreal_eq_top_iff] at h
+    exact absurd (top_le_iff.1 (h ▸ hdp)) ENNReal.ofReal_ne_top
   | top => exact le_top
   | coe e =>
-    norm_cast at h ⊢
-    simp only [Matrix.det_one, mul_one, Real.log_pow, sub_zero, inv_one, Matrix.toLpLin_one,
-      LinearMap.id_apply, real_inner_self_eq_norm_sq, hc] at h
-    linarith
+    rw [← EReal.coe_sub] at h
+    rw [(nonneg_and_eq_ofReal_of_coe_eq h).2,
+      ENNReal.ofReal_le_ofReal_iff (hI ▸ integral_nonneg fun x ↦ (hk x).1)] at hdp
+    exact EReal.coe_le_coe_iff.2 (by linarith)
 
 /-- **Adding an independent summand does not decrease the differential entropy.** For
 probability measures `μ` and `ν` with finite second moments, `h(μ) ≤ h(μ ∗ ν)` in `EReal`. -/
