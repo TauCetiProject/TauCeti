@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.LinearAlgebra.Projectivization.Independence
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Pi
 
@@ -85,6 +84,14 @@ with two elements the line has exactly three points, and the marked line is stil
 `p = q`, an injective `A` cannot send the distinct points `[1 : 1]` and `[1 : 0]` to the same
 point.
 
+A marked line is determined by its three marked points: the points `[1 : 0]`, `[0 : 1]` and
+`[1 : 1]` form a projective frame of `ℙ¹`, so two injective linear maps `K² → V` whose induced maps
+agree there differ by a nonzero scalar (`TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`).
+
+For `V = Rⁿ⁺¹` the homogeneous coordinates `A : R² → Rⁿ⁺¹` of marked lines are themselves
+identified with `R²ⁿ⁺²` by their two columns (`TauCeti.markedLineCoords`), and the value of `A` at
+a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
+
 ## Main definitions
 
 * `TauCeti.markedLine`: the homogeneous coordinates of the line through `[v]` and `[w]` marked at
@@ -92,6 +99,8 @@ point.
 * `TauCeti.markedLineIncidence`: the linear incidence conditions of a marked line.
 * `TauCeti.markedLineIncidenceEquiv`: the incidence isomorphism from the quotient by the line of
   the marked line.
+* `TauCeti.markedLineCoords`, `TauCeti.markedLineValue`: homogeneous coordinates of marked lines
+  of `ℙⁿ`, and their value at a fixed vector.
 
 ## Main results
 
@@ -103,8 +112,15 @@ point.
   `span {v, w}`, which meets `ker φ` exactly in the span of the marked point `0`.
 * `TauCeti.existsUnique_markedLine`: there is exactly one line through `p` and `q` marked at its
   point on `H`.
+* `TauCeti.injective_of_mem_ker_of_ne`: a point of `H` and two distinct points off `H` are
+  pairwise distinct.
+* `TauCeti.markedLine_rep_injective`, `TauCeti.map_eq_map_markedLine`: the marked line built on the
+  representatives of `p` and `q` is a line, and every line through `p` and `q` marked at its point
+  on `H` is the map it induces.
 * `TauCeti.not_exists_markedLine_of_mem_projectivization`: there is none when `p` lies on `H` and
   `q` does not.
+* `TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`: two marked lines with the same three
+  marked points differ by a nonzero scalar.
 
 ## References
 
@@ -325,6 +341,51 @@ theorem mem_ker_markedLineIncidence_iff_map {p q : ℙ K V} {A : (Fin 2 → K) �
     LinearMap.mem_ker]
   conv_rhs => rw [← mk_rep p, ← mk_rep q, mk_eq_mk_iff_mem_span, mk_eq_mk_iff_mem_span]
 
+/-- **The three marked points are distinct.** A point of the hyperplane `ℙ(ker φ)` and two
+distinct points `p` and `q` off it are pairwise distinct: a triple `P` with `P 0` on the hyperplane,
+`P 1 = p` and `P 2 = q` is injective. -/
+theorem injective_of_mem_ker_of_ne {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {P : Fin 3 → ℙ K V} (h₀ : P 0 ∈ (LinearMap.ker φ).projectivization) (h₁ : P 1 = p)
+    (h₂ : P 2 = q) : Injective P := by
+  have h01 : P 0 ≠ P 1 := h₁ ▸ fun h ↦ hp (h ▸ h₀)
+  have h02 : P 0 ≠ P 2 := h₂ ▸ fun h ↦ hq (h ▸ h₀)
+  have h12 : P 1 ≠ P 2 := h₁ ▸ h₂ ▸ hpq
+  intro l l' hll'
+  match l, l', hll' with
+  | 0, 0, _ | 1, 1, _ | 2, 2, _ => rfl
+  | 0, 1, h => exact absurd h h01
+  | 1, 0, h => exact absurd h.symm h01
+  | 0, 2, h => exact absurd h h02
+  | 2, 0, h => exact absurd h.symm h02
+  | 1, 2, h => exact absurd h h12
+  | 2, 1, h => exact absurd h.symm h12
+
+/-- The marked line through two distinct points `p` and `q` of `ℙ(V)` off the hyperplane
+`ℙ(ker φ)`, built on their representatives, is injective, so it is a line of `ℙ(V)`. -/
+theorem markedLine_rep_injective {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization) :
+    Injective (markedLine φ p.rep q.rep) := by
+  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
+  exact markedLine_injective (linearIndependent_pair_iff_ne.2 hpq) hp hq
+
+/-- **Lines through two points marked on a hyperplane are the marked line.** Let `p ≠ q` be points
+of `ℙ(V)` off the hyperplane `ℙ(ker φ)`. A map `ℙ(K²) → ℙ(V)` induced by an injective linear map
+that sends `[0 : 1]` into the hyperplane, `[1 : 1]` to `p` and `[1 : 0]` to `q` is the map induced
+by the marked line `TauCeti.markedLine φ p.rep q.rep`. -/
+theorem map_eq_map_markedLine {p q : ℙ K V} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {A : (Fin 2 → K) →ₗ[K] V} (hA : Injective A)
+    (h₀ : map A hA (mk K (Pi.single 1 1) (by simp)) ∈ (LinearMap.ker φ).projectivization)
+    (h₁ : map A hA (mk K 1 one_ne_zero) = p) (h₂ : map A hA (mk K (Pi.single 0 1) (by simp)) = q) :
+    map A hA = map (markedLine φ p.rep q.rep) (markedLine_rep_injective hpq hp hq) := by
+  -- `A` solves the incidence conditions, so it is a nonzero multiple of the marked line.
+  have hker := (mem_ker_markedLineIncidence_iff_map hA).2 ⟨h₀, h₁, h₂⟩
+  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp
+  rw [ker_markedLineIncidence hp] at hker
+  obtain ⟨c, rfl⟩ := mem_span_singleton.1 hker
+  exact map_smul_eq_map _ hA
+
 /-- **The line through two points, marked at its point on a hyperplane.** Let `p ≠ q` be points of
 `ℙ(V)` off the hyperplane `ℙ(ker φ)`. Exactly one map `ℙ(K²) → ℙ(V)` induced by an injective
 linear map sends the marked point `[0 : 1]` into the hyperplane, the marked point `[1 : 1]` to `p`
@@ -338,19 +399,11 @@ theorem existsUnique_markedLine {p q : ℙ K V} (hpq : p ≠ q)
       (∃ (A : (Fin 2 → K) →ₗ[K] V) (hA : Injective A), map A hA = u) ∧
         u (mk K (Pi.single 1 1) (by simp)) ∈ (LinearMap.ker φ).projectivization ∧
         u (mk K 1 one_ne_zero) = p ∧ u (mk K (Pi.single 0 1) (by simp)) = q := by
-  rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  have hpq' : LinearIndependent K ![p.rep, q.rep] := by
-    rw [← independent_mk_iff_LinearIndependent p.rep_ne_zero q.rep_ne_zero, mk_rep, mk_rep]
-    exact (independent_pair_iff_ne p q).2 hpq
-  have hM := markedLine_injective hpq' hp hq
+  have hM := markedLine_rep_injective hpq hp hq
   refine ⟨map _ hM, ⟨⟨_, hM, rfl⟩, (mem_ker_markedLineIncidence_iff_map hM).1
     (LinearMap.mem_ker.2 markedLineIncidence_markedLine)⟩, ?_⟩
-  · rintro u ⟨⟨A, hA, rfl⟩, h₀, h₁, h₂⟩
-    -- `A` solves the incidence conditions, so it is a nonzero multiple of the marked line.
-    have hker := (mem_ker_markedLineIncidence_iff_map hA).2 ⟨h₀, h₁, h₂⟩
-    rw [ker_markedLineIncidence hp] at hker
-    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hker
-    exact map_smul_eq_map hM hA
+  rintro u ⟨⟨A, hA, rfl⟩, h₀, h₁, h₂⟩
+  exact map_eq_map_markedLine hpq hp hq hA h₀ h₁ h₂
 
 /-- **No marked line through a point of the hyperplane.** If `p` lies on the hyperplane
 `ℙ(ker φ)` and `q` does not, no map `ℙ(K²) → ℙ(V)` induced by an injective linear map sends
@@ -372,5 +425,111 @@ theorem not_exists_markedLine_of_mem_projectivization {p q : ℙ K V}
   have hb₀ : b = 0 := (mul_eq_zero.1 hφb).resolve_right hq
   have : A (Pi.single 0 1) = 0 := by rw [← hb, hb₀, zero_smul]
   exact (Pi.single_ne_zero_iff.2 one_ne_zero) (hA (this.trans (map_zero A).symm))
+
+/-! ### A marked line is determined by its marked points -/
+
+/-- **A marked line is determined by its three marked points.** If two injective linear maps
+`A B : K² → V` induce maps `ℙ(K²) → ℙ(V)` which agree at the marked points `[0 : 1]`, `[1 : 1]`
+and `[1 : 0]`, then `A` is a nonzero multiple of `B`; so the two maps agree everywhere
+(`Projectivization.map_smul_eq_map`). The three points `[1 : 0]`, `[0 : 1]` and `[1 : 1]` form a
+projective frame of `ℙ¹`. -/
+theorem exists_smul_eq_of_map_eq_of_map_eq_of_map_eq {A B : (Fin 2 → K) →ₗ[K] V}
+    (hA : Injective A) (hB : Injective B)
+    (h₀ : map A hA (mk K (Pi.single 1 1) (by simp)) = map B hB (mk K (Pi.single 1 1) (by simp)))
+    (h₁ : map A hA (mk K 1 one_ne_zero) = map B hB (mk K 1 one_ne_zero))
+    (h₂ : map A hA (mk K (Pi.single 0 1) (by simp)) = map B hB (mk K (Pi.single 0 1) (by simp))) :
+    ∃ c : Kˣ, c • B = A := by
+  rw [map_mk, map_mk, mk_eq_mk_iff'] at h₀ h₁ h₂
+  obtain ⟨β, hβ⟩ := h₀
+  obtain ⟨γ, hγ⟩ := h₁
+  obtain ⟨α, hα⟩ := h₂
+  -- The values of `B` at the basis vectors are independent, and `A 1 = A [1 : 0] + A [0 : 1]`
+  -- forces the three scalars to agree.
+  have hind : LinearIndependent K ![B (Pi.single 0 1), B (Pi.single 1 1)] := by
+    have := ((Pi.basisFun K (Fin 2)).linearIndependent.map' B (LinearMap.ker_eq_bot.2 hB))
+    convert this using 1
+    ext i
+    fin_cases i <;> simp
+  have hsum : (α - γ) • B (Pi.single 0 1) + (β - γ) • B (Pi.single 1 1) = 0 := by
+    have hA1 := A.map_single_one_one_eq_sub
+    have hB1 := eq_sub_iff_add_eq.1 B.map_single_one_one_eq_sub
+    rw [← hα, ← hβ, ← hγ, ← hB1] at hA1
+    linear_combination (norm := module) hA1
+  obtain ⟨hαγ, hβγ⟩ := LinearIndependent.pair_iff.1 hind _ _ hsum
+  rw [sub_eq_zero] at hαγ hβγ
+  have hγ₀ : γ ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at hγ
+    exact one_ne_zero (hA (hγ.symm.trans (map_zero A).symm))
+  refine ⟨Units.mk0 γ hγ₀, (Pi.basisFun K (Fin 2)).ext fun i ↦ ?_⟩
+  fin_cases i
+  · simpa [hαγ] using hα
+  · simpa [hβγ] using hβ
+
+/-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
+
+section Coordinates
+
+variable {R : Type*} [CommSemiring R] {n : ℕ}
+
+/-- The identification of `Fin 2 × Fin (n + 1)` with `Fin (2 * n + 1 + 1)` that lists the first
+column of a linear map `R² → Rⁿ⁺¹` before the second. -/
+def markedLineIndexEquiv (n : ℕ) : Fin 2 × Fin (n + 1) ≃ Fin (2 * n + 1 + 1) :=
+  finProdFinEquiv.trans (finCongr (by omega))
+
+/-- The entry `j` of the column `i` sits at position `j + (n + 1) i`. -/
+@[simp]
+theorem coe_markedLineIndexEquiv_apply (n : ℕ) (i : Fin 2) (j : Fin (n + 1)) :
+    (markedLineIndexEquiv n (i, j) : ℕ) = j + (n + 1) * i :=
+  (rfl)
+
+/-- Position `k` lies in the column `k / (n + 1)`. -/
+@[simp]
+theorem coe_markedLineIndexEquiv_symm_apply_fst (n : ℕ) (k : Fin (2 * n + 1 + 1)) :
+    (((markedLineIndexEquiv n).symm k).1 : ℕ) = k / (n + 1) :=
+  (rfl)
+
+/-- Position `k` is the entry `k % (n + 1)` of its column. -/
+@[simp]
+theorem coe_markedLineIndexEquiv_symm_apply_snd (n : ℕ) (k : Fin (2 * n + 1 + 1)) :
+    (((markedLineIndexEquiv n).symm k).2 : ℕ) = k % (n + 1) :=
+  (rfl)
+
+variable (R) in
+/-- **Homogeneous coordinates of marked lines.** The linear isomorphism between `R²ⁿ⁺²` and the
+linear maps `A : R² → Rⁿ⁺¹` reading the coordinates of `A [1 : 0]` and then of `A [0 : 1]` as a
+single vector (`TauCeti.markedLineCoords_single`). -/
+noncomputable def markedLineCoords (n : ℕ) :
+    (Fin (2 * n + 1 + 1) → R) ≃ₗ[R] (Fin 2 → R) →ₗ[R] Fin (n + 1) → R :=
+  (LinearEquiv.funCongrLeft R R (markedLineIndexEquiv n)).trans <|
+    (LinearEquiv.curry R R (Fin 2) (Fin (n + 1))).trans
+      (LinearEquiv.piRing R (Fin (n + 1) → R) (Fin 2) R).symm
+
+/-- The column `i` of the linear map with homogeneous coordinates `v` is the block `i` of `v`. -/
+@[simp]
+theorem markedLineCoords_single (v : Fin (2 * n + 1 + 1) → R) (i : Fin 2) (j : Fin (n + 1)) :
+    markedLineCoords R n v (Pi.single i 1) j = v (markedLineIndexEquiv n (i, j)) := by
+  fin_cases i <;> simp [markedLineCoords]
+
+/-- The homogeneous coordinates of a linear map `A : R² → Rⁿ⁺¹` list the entries of its columns
+`A [1 : 0]` and `A [0 : 1]`. -/
+@[simp]
+theorem markedLineCoords_symm_apply (A : (Fin 2 → R) →ₗ[R] Fin (n + 1) → R) (i : Fin 2)
+    (j : Fin (n + 1)) :
+    (markedLineCoords R n).symm A (markedLineIndexEquiv n (i, j)) = A (Pi.single i 1) j := by
+  simpa using (markedLineCoords_single ((markedLineCoords R n).symm A) i j).symm
+
+/-- The value at `t ∈ R²` of the linear map with homogeneous coordinates `v`, as a linear function
+of `v`. -/
+noncomputable def markedLineValue (n : ℕ) (t : Fin 2 → R) :
+    (Fin (2 * n + 1 + 1) → R) →ₗ[R] Fin (n + 1) → R :=
+  LinearMap.applyₗ t ∘ₗ (markedLineCoords R n).toLinearMap
+
+@[simp]
+theorem markedLineValue_apply (t : Fin 2 → R) (v : Fin (2 * n + 1 + 1) → R) :
+    markedLineValue n t v = markedLineCoords R n v t :=
+  (rfl)
+
+end Coordinates
 
 end TauCeti

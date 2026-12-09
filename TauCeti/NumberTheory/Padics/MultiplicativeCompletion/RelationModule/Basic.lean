@@ -60,7 +60,7 @@ def relationModuleToAbelianizationProP :
     abelianizationProP p (freeProfiniteGroup ι)
         (freeProfiniteGroup.lift g : freeProfiniteGroup ι →* L ≃ₐ[K] L).ker →ₜ*
       abelianizationProP p (AbsoluteGaloisGroup K) (galoisSubgroup K L j).toSubgroup :=
-  (padicCompletionUnitsEquivAbelianizationProP p K L j : _ →ₜ* _).comp
+  (padicCompletionUnitsEquivAbelianizationProP p K L j).toContinuousMonoidHom.comp
     { toFun := fun x ↦ (β (freeProfiniteGroup.abelianizationProPEquivRelationModule p hg
         (ofMul x))).toMul
       map_one' := by simp

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 -- Mathlib does not expose the finite-set definition needed for scalar invariance.
@@ -14,7 +15,10 @@ public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
 /-!
@@ -76,6 +80,8 @@ as the positive (negative) index.
   is characterized by vanishing negative index and trivial radical.
 * `QuadraticForm.sigPos_add_sigNeg_of_nondegenerate`: the two indices of inertia of a
   nondegenerate quadratic form add up to the dimension.
+* `QuadraticForm.sigPos_eq_finrank_of_posDef` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: a
+  positive-definite form has positive index of inertia the dimension and negative index `0`.
 * `QuadraticForm.sigPos_eq_finrank_of_isCompl` and `QuadraticForm.sigNeg_eq_finrank_of_isCompl`:
   a nondegenerate form vanishing on two complementary subspaces `A` and `B` has both indices of
   inertia equal to `dim A`.
@@ -99,6 +105,10 @@ as the positive (negative) index.
 * `LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho` and
   `LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho`: an orthogonal family of
   vectors of positive (negative) square has at most `sigPos` (`sigNeg`) members.
+* `QuadraticForm.sigNeg_weightedSumSquares_ite_lt`: the Morse normal form
+  `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` has negative index of inertia `r`.
+* `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`: over a linearly ordered field,
+  the Gram determinant of a symmetric nondegenerate form has sign `(-1) ^ sigNeg` in every basis.
 
 ## References
 
@@ -552,6 +562,18 @@ theorem sigPos_add_sigNeg_of_nondegenerate (Q : _root_.QuadraticForm K M) (hQ : 
   rw [hQ.radical_eq_bot] at hsig
   simpa only [finrank_bot, add_zero] using hsig
 
+/-- A positive-definite quadratic form has vanishing negative index of inertia. -/
+theorem sigNeg_eq_zero_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
+    sigNeg Q = 0 :=
+  ((posDef_iff_sigNeg_eq_zero_and_radical_eq_bot Q).1 hQ).1
+
+/-- A positive-definite quadratic form has positive index of inertia the dimension of the
+space. -/
+theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
+    sigPos Q = Module.finrank K M := by
+  simpa only [sigNeg_eq_zero_of_posDef hQ, add_zero] using sigPos_add_sigNeg_of_nondegenerate Q
+    (QuadraticMap.nondegenerate_iff_radical_eq_bot.2 hQ.anisotropic.radical_eq_bot)
+
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
 positive index of inertia `dim A`; swapping the roles gives `dim A = dim B`. For example, the real
 intersection form on `H²(S¹ × Y)`, for a closed oriented three-manifold `Y`, vanishes on `p*H²(Y)`
@@ -633,6 +655,17 @@ theorem sigNeg_eq_finrank_of_injective {N : Type*} [AddCommGroup N] [Module K N]
     rw [QuadraticMap.restrict_apply, _root_.neg_apply]
     linarith
   rw [sigNeg_eq_finrank_of_isCompl_of_negDef Q hcompl hnegA hpos, hfA]
+
+/-- The diagonal form `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` on `Fin (r + q) → K`, the
+normal form of a Morse chart of index `r`, has negative index of inertia `r`: its negative definite
+subspaces have dimension at most `r`, and one of dimension `r` exists. -/
+@[simp]
+theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
+    sigNeg (weightedSumSquares K fun i : Fin (r + q) ↦ if i.val < r then (-1 : K) else 1) = r := by
+  have hneg (i : Fin (r + q)) : (if i.val < r then (-1 : K) else 1) < 0 ↔ i.val < r := by
+    split_ifs <;> simp [*]
+  simp only [sigNeg_weightedSumSquares, hneg, Set.ncard_ofPred, Nat.card_eq_fintype_card,
+    Fintype.card_subtype, Fin.card_filter_val_lt, min_eq_right (Nat.le_add_right r q)]
 
 end QuadraticForm
 
@@ -777,5 +810,45 @@ theorem posDef_toQuadraticMap_iff_finrank_ker_eq_zero_and_sigNeg_eq_zero
     isPosSemidef_iff_sigNeg_eq_zero B hB,
     LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot,
     Submodule.finrank_eq_zero, and_comm]
+
+omit [FiniteDimensional K M] in
+/-- **The sign of the Gram determinant.** Over a linearly ordered field, the determinant of the
+Gram matrix of a symmetric nondegenerate bilinear form, in any basis, has sign `(-1) ^ sigNeg`:
+in an orthogonal basis the Gram matrix is diagonal with `sigNeg` negative entries, and a change of
+basis multiplies the determinant by a positive square. -/
+theorem sign_det_toMatrix_eq_neg_one_pow_sigNeg {B : LinearMap.BilinForm K M} {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (e : Module.Basis ι K M) (hB : B.IsSymm)
+    (hnd : B.Nondegenerate) :
+    SignType.sign (B.toMatrix e).det = (-1) ^ _root_.sigNeg B.toQuadraticMap := by
+  have := e.finiteDimensional_of_finite
+  let := invertibleOfNonzero (two_ne_zero' K)
+  -- Diagonalize `B` in an orthogonal basis `v`; Sylvester's law counts its negative entries.
+  obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
+  set d : Fin (Module.finrank K M) → K := fun i ↦ B (v i) (v i)
+  have hd : ∀ i, d i ≠ 0 := hv.not_isOrtho_basis_self_of_separatingLeft hnd.1
+  have hneg : _root_.sigNeg B.toQuadraticMap = #{i | d i < 0} := by
+    have hQ : (associated (R := K) B.toQuadraticMap).IsOrthoᵢ v := by
+      rwa [associated_left_inverse K fun x y ↦ hB.eq x y]
+    rw [sigNeg_of_equiv_weightedSumSquares ⟨isometryEquivWeightedSumSquares _ v hQ⟩,
+      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+    rfl
+  -- A change of basis multiplies the Gram determinant by a positive square.
+  let v' := v.reindex (v.indexEquiv e)
+  have hP : 0 < (v'.toMatrix e).det ^ 2 := by
+    let := v'.invertibleToMatrix e
+    have := (Matrix.isUnit_det_of_invertible (v'.toMatrix e)).ne_zero
+    positivity
+  have hdet : (B.toMatrix e).det = (v'.toMatrix e).det ^ 2 * ∏ i, d i := by
+    rw [det_toMatrix_eq_det_sq_mul_det v' e, det_toMatrix_reindex, iIsOrtho.det_toMatrix hv]
+  -- The product of the diagonal entries has sign `(-1) ^ #{i | d i < 0}`.
+  have hprod : 0 < (-1) ^ #{i | d i < 0} * ∏ i, d i := by
+    rw [← prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod]
+    exact prod_pos fun i _ ↦ abs_pos.mpr (hd i)
+  have hsq : ∏ i, d i = (-1) ^ #{i | d i < 0} * ((-1) ^ #{i | d i < 0} * ∏ i, d i) := by
+    rw [← mul_assoc, ← mul_pow]
+    simp
+  rw [hdet, hneg, hsq]
+  simp only [sign_mul, sign_pow, sign_pos hP, sign_pos hprod, sign_neg neg_one_lt_zero, one_mul,
+    mul_one]
 
 end LinearMap.BilinForm

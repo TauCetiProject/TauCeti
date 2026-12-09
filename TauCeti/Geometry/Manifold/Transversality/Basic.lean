@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Calculus.Incidence.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
@@ -246,7 +249,7 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
 theorem isTransverseAt_comp_diffeomorph_iff (ψ : M' ≃ₘ^n⟮I', I⟯ M) (hn : n ≠ 0) {x : M'} :
     IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) := by
   simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply,
-    ψ.range_mvfderiv_comp_diffeomorph hn]
+    (ψ.isLocalDiffeomorph x).range_mvfderiv_comp hn]
 
 /-- **Invariance under diffeomorphisms of the second source.** For a diffeomorphism `ψ : N' → N`,
 `g` is transverse to `j ∘ ψ` at `x` exactly when it is transverse to `j` at `x`. -/
@@ -255,7 +258,7 @@ theorem isTransverseAt_comp_diffeomorph_right_iff {F' : Type*} [NormedAddCommGro
     {N' : Type*} [TopologicalSpace N'] [ChartedSpace G' N'] (ψ : N' ≃ₘ^n⟮J', J⟯ N) (hn : n ≠ 0) :
     IsTransverseAt I J' g (j ∘ ψ) x ↔ IsTransverseAt I J g j x := by
   simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply,
-    ψ.range_mvfderiv_comp_diffeomorph hn]
+    fun y ↦ (ψ.isLocalDiffeomorph y).range_mvfderiv_comp (g := j) hn]
   refine ⟨fun h y hy ↦ ?_, fun h y' hy ↦ h (ψ y') hy⟩
   have hψ := h (ψ.symm y) (by rwa [ψ.apply_symm_apply])
   rwa [ψ.apply_symm_apply] at hψ

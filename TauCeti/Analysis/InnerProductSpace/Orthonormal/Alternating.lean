@@ -18,9 +18,10 @@ with comass, the supremum of the absolute values on those frames. The formula in
 degree zero. On a finite-dimensional space, degrees greater than the dimension give an
 empty set, its real supremum is zero, and every alternating form vanishes.
 
-The bound criterion works for maps into any real normed space. Restriction to the span of
-an independent frame reduces it to the top-degree norm formula in an orthonormal basis;
-dependent frames give zero. No additional norm on alternating forms is introduced.
+The bound criterion works for maps into any normed space, over `ℝ` or `ℂ` (any `RCLike`
+field); over `ℂ` the frames are unitary. Restriction to the span of an independent frame reduces
+it to the top-degree norm formula in an orthonormal basis; dependent frames give zero. No
+additional norm on alternating forms is introduced.
 
 Two orthonormal frames `τ` and `τ'` of the same `k`-plane differ by an orthogonal change of frame,
 whose matrix is the overlap matrix `(⟪τ i, τ' j⟫)`: every alternating map takes the value
@@ -42,30 +43,33 @@ open Module Set
 
 namespace ContinuousAlternatingMap
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+section RCLike
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {k : ℕ}
 
 /-- A nonnegative bound for an alternating map on all orthonormal frames is a bound for
-its operator norm, even when the degree exceeds the dimension. -/
-theorem opNorm_le_iff_le_orthonormal {ω : E [⋀^Fin k]→L[ℝ] F} {C : ℝ} (hC : 0 ≤ C) :
-    ‖ω‖ ≤ C ↔ ∀ v : Fin k → E, Orthonormal ℝ v → ‖ω v‖ ≤ C := by
+its operator norm, even when the degree exceeds the dimension. Over `ℂ` the frames are unitary:
+orthonormal for the Hermitian inner product. -/
+theorem opNorm_le_iff_le_orthonormal {ω : E [⋀^Fin k]→L[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
+    ‖ω‖ ≤ C ↔ ∀ v : Fin k → E, Orthonormal 𝕜 v → ‖ω v‖ ≤ C := by
   classical
   refine ⟨fun h v hv ↦ ?_, fun h ↦ ω.opNorm_le_bound hC fun v ↦ ?_⟩
   · have hnorm : ‖ω v‖ ≤ ‖ω‖ := by simpa [hv.norm_eq_one] using ω.le_opNorm v
     exact hnorm.trans h
-  · by_cases hv : LinearIndependent ℝ v
+  · by_cases hv : LinearIndependent 𝕜 v
     swap
     · have hzero : ω v = 0 := by
         simpa only [coe_toAlternatingMap] using ω.toAlternatingMap.map_linearDependent v hv
       rw [hzero, norm_zero]
       positivity
-    let W := Submodule.span ℝ (range v)
-    have : FiniteDimensional ℝ W := FiniteDimensional.span_of_finite ℝ (finite_range v)
+    let W := Submodule.span 𝕜 (range v)
+    have : FiniteDimensional 𝕜 W := FiniteDimensional.span_of_finite 𝕜 (finite_range v)
     let w : Fin k → W := fun i ↦ ⟨v i, Submodule.subset_span (mem_range_self i)⟩
-    let b : OrthonormalBasis (Fin k) ℝ W := (stdOrthonormalBasis ℝ W).reindex
+    let b : OrthonormalBasis (Fin k) 𝕜 W := (stdOrthonormalBasis 𝕜 W).reindex
       (finCongr (by simpa using finrank_span_eq_card hv))
     let ψ := ω.compContinuousLinearMap W.subtypeL
-    have hb : Orthonormal ℝ (fun i ↦ (b i : E)) :=
+    have hb : Orthonormal 𝕜 (fun i ↦ (b i : E)) :=
       b.orthonormal.comp_linearIsometry W.subtypeₗᵢ
     have hψ : ‖ψ‖ ≤ C := by
       rw [ψ.norm_eq_norm_apply_orthonormalBasis b]
@@ -73,6 +77,11 @@ theorem opNorm_le_iff_le_orthonormal {ω : E [⋀^Fin k]→L[ℝ] F} {C : ℝ} (
     simpa [ψ, w, Function.comp_def] using
       (ψ.le_opNorm w).trans (mul_le_mul_of_nonneg_right hψ (Finset.prod_nonneg fun i _ ↦
         norm_nonneg (w i)))
+
+end RCLike
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
 /-- The operator norm is the supremum of the norms of the values on orthonormal frames.
 For a degree greater than the dimension the set is empty and both sides are zero. -/

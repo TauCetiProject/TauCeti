@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Affine
 public import TauCeti.Probability.Distributions.MultivariateT.Basic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.MeasureTheory.Constructions.PiLp
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
@@ -110,7 +110,7 @@ theorem multivariateTMeasure_eq_map_single [Unique ι] (m : EuclideanSpace ℝ �
     multivariateTMeasure m S ν =
       ((studentTMeasure ν).map fun t => m default + √(S default default) * t).map
         (EuclideanSpace.single default) := by
-  rw [← map_eval_multivariateTMeasure m hS ν default, EuclideanSpace.map_single_map_eval]
+  rw [← map_eval_multivariateTMeasure m hS ν default, PiLp.map_single_map_eval]
 
 /-- **Quantiles of linear projections of multivariate t laws.** For `0 < u < 1`, the lower
 quantile of `x ↦ ⟪θ, x⟫` is `⟪θ, m⟫ + √⟪θ, S θ⟫ * q`, where `q` is the lower quantile of the

@@ -15,12 +15,16 @@ Scaling roots commutes with finite products over a commutative semiring without 
 divisors, and with finite products of monic polynomials over any commutative semiring.
 This transports factorizations into linear factors through integral normalization.
 Over any semiring, scaling the roots by `s` also multiplies the subleading coefficient by `s`
-on the right, so it preserves the vanishing of that coefficient.
+on the right, so it preserves the vanishing of that coefficient; over any ring, subtracting two
+same-degree polynomials after scaling roots by `s` multiplies each difference coefficient by
+`s ^ (n - i)` (`Polynomial.coeff_scaleRoots_sub_scaleRoots`).
 
 The derivative of `p.scaleRoots s` is `(derivative p).scaleRoots s` up to the factor
 `s ^ (natDegree p - 1 - natDegree p')`, so scaling the roots by a unit preserves separability.
 This is how a separable polynomial over a valued field is given integral coefficients without
-losing separability.
+losing separability. Over a commutative semiring without zero divisors, scaling the roots by a
+unit defines a multiplicative automorphism `Polynomial.scaleRootsMulEquiv` of `R[X]`, and hence
+preserves irreducibility (`Irreducible.scaleRoots`).
 -/
 
 public section
@@ -36,6 +40,13 @@ theorem nextCoeff_scaleRoots [Semiring R] (p : R[X]) (s : R) :
   rcases Nat.eq_zero_or_pos p.natDegree with h | h
   · simp [nextCoeff, h]
   · simp [nextCoeff_of_natDegree_pos, h, Nat.sub_sub_self h]
+
+/-- For polynomials of the same degree `n`, subtracting after scaling roots multiplies each
+difference coefficient by `s ^ (n - i)`. -/
+theorem coeff_scaleRoots_sub_scaleRoots [Ring R] {p q : R[X]} {n : ℕ}
+    (hp : p.natDegree = n) (hq : q.natDegree = n) (s : R) (i : ℕ) :
+    (p.scaleRoots s - q.scaleRoots s).coeff i = (p - q).coeff i * s ^ (n - i) := by
+  rw [coeff_sub, coeff_scaleRoots, coeff_scaleRoots, hp, hq, coeff_sub, sub_mul]
 
 variable [CommSemiring R]
 
@@ -99,5 +110,28 @@ theorem Separable.scaleRoots {p : R[X]} (hp : p.Separable) {s : R} (hs : IsUnit 
     (p.scaleRoots s).Separable := by
   rw [Separable, derivative_scaleRoots, isCoprime_mul_unit_left_right (isUnit_C.mpr (hs.pow _))]
   exact isCoprime_scaleRoots _ _ s hs hp
+
+/-- Scaling the roots of polynomials over a commutative semiring without zero divisors by a unit
+`a : Rˣ` is a multiplicative automorphism of `R[X]`. -/
+noncomputable def scaleRootsMulEquiv [NoZeroDivisors R] (a : Rˣ) : R[X] ≃* R[X] where
+  toFun p := p.scaleRoots (a : R)
+  invFun p := p.scaleRoots (a⁻¹ : Rˣ)
+  left_inv p := by simp [← scaleRoots_mul]
+  right_inv p := by simp [← scaleRoots_mul]
+  map_mul' p q := mul_scaleRoots_of_noZeroDivisors p q a
+
+@[simp]
+theorem scaleRootsMulEquiv_apply [NoZeroDivisors R] (a : Rˣ) (p : R[X]) :
+    scaleRootsMulEquiv a p = p.scaleRoots (a : R) := by rfl
+
+@[simp]
+theorem scaleRootsMulEquiv_symm_apply [NoZeroDivisors R] (a : Rˣ) (p : R[X]) :
+    (scaleRootsMulEquiv a).symm p = p.scaleRoots (a⁻¹ : Rˣ) := by rfl
+
+/-- **Scaling the roots by a unit preserves irreducibility.** -/
+theorem _root_.Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irreducible p)
+    {s : R} (hs : IsUnit s) : Irreducible (p.scaleRoots s) := by
+  obtain ⟨a, rfl⟩ := hs
+  exact hp.map (scaleRootsMulEquiv a)
 
 end Polynomial

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Twisted.CompactSupport.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Over
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+public import TauCeti.Topology.Homotopy.CompactApproximation
 import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
 
 /-!
@@ -61,6 +62,9 @@ evaluation of free loops at their base point.
   vanishing in `X` vanishes further along the diagram.
 * `isColimitWhiskerOverTwistedHomologyCoconeOfCompactApprox`: for a filtered diagram, `Hₖ(X; M)` is
   the colimit of the `Hₖ(Fⱼ; gⱼ*M)`.
+* `isColimitWhiskerOverTwistedHomologyCoconeOfIsCoherentCompactApprox`: the same for a cocone which
+  approximates its apex coherently on compact sets
+  (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`), whose traces agree up to homotopy.
 
 ## References
 
@@ -234,6 +238,22 @@ def isColimitWhiskerOverTwistedHomologyCoconeOfCompactApprox [IsFiltered J]
       rw [map_sub, sub_eq_zero] at hf
       rw [Functor.map_comp, Functor.map_comp]
       exact hf
+
+/-- **Twisted homology of a coherently approximated space.** Let `c` be a cocone over a filtered
+diagram of spaces which approximates its apex coherently on compact sets: the two homotopies of the
+approximation have traces which agree up to homotopy with fixed end points, so transport along
+them agrees in every local system. Then the twisted homology of the apex, with coefficients in a
+local system `M`, is the colimit of the twisted homology of the spaces of the diagram, with
+coefficients in the pullbacks of `M` along the legs. -/
+def isColimitWhiskerOverTwistedHomologyCoconeOfIsCoherentCompactApprox [IsFiltered J]
+    (hc : c.IsCoherentCompactApprox) (k : ℕ) :
+    IsColimit ((overTwistedHomologyCocone M k).whisker (F.toOver c.pt c.ι.app c.w)) :=
+  -- A filtered category is nonempty, so `G` alone gives the first hypothesis.
+  have := IsFiltered.nonempty (C := J)
+  isColimitWhiskerOverTwistedHomologyCoconeOfCompactApprox c M hc.exists_ι_app_comp_homotopic
+    (fun j K K' hK hK' hKK' ↦
+      let ⟨i, f, e, G, H, h⟩ := hc.exists_homotopies j K K' hK hK' hKK'
+      ⟨i, f, e, G, H, fun x ↦ congrArg M.map (Path.Homotopic.Quotient.eq.2 (h x))⟩) k
 
 end Approximation
 

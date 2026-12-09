@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.Category.TopCat.Monoidal
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 
 /-!
 # Degree-zero singular cohomology as functions on path components
@@ -347,13 +348,12 @@ theorem exists_singularCup_eq_one
   exact ⟨B () (), by simpa using h₁ () (), by simpa using h₂ () ()⟩
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- **The cup product with a unit of `H⁰(X; k)` is bijective**: if `c` has an inverse `c'` for the
-cup product, then `a ↦ a ⌣ c` is a bijection of `Hᵖ(X; M)` for every `k`-module `M`, with inverse
-`a ↦ a ⌣ c'`. -/
+/-- **The cup product with a unit of `H⁰(X; k)` is bijective**: if `c ⌣ c' = 1` in `H⁰(X; k)`
+(hence also `c' ⌣ c = 1`, by graded commutativity), then `a ↦ a ⌣ c` is a bijection of `Hᵖ(X; M)`
+for every `k`-module `M`, with inverse `a ↦ a ⌣ c'`. -/
 theorem bijective_singularCup_left_of_singularCup_eq_one
     {c c' : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0}
     (hcc' : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c c' = X.singularCohomologyZeroOne)
-    (hc'c : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c' c = X.singularCohomologyZeroOne)
     (M : ModuleCat.{w} k) (p : ℕ) :
     Function.Bijective fun a : X.singularCohomology (ModuleCat.of k k) k M p ↦
       X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c := by
@@ -373,7 +373,9 @@ theorem bijective_singularCup_left_of_singularCup_eq_one
       (by simp only [MonoidalCategory.whiskerLeft_id, Category.comp_id]; exact unitors_inv_equal)
       (by simp) rfl a
   exact Function.bijective_iff_has_inverse.2 ⟨fun a ↦ X.singularCup k
-    (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c', key c c' hcc', key c' c hc'c⟩
+    (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c', key c c' hcc', key c' c (by
+      simpa [(X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom)
+        (by simp [unitors_inv_equal]) (p := 0) (q := 0) (n := 0) rfl c c')] using hcc')⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The cup product with a degree-zero class whose values are units is bijective**: for such a
@@ -385,8 +387,8 @@ theorem bijective_singularCup_left_of_forall_isUnit (M : ModuleCat.{w} k)
     (hu : ∀ x : X, IsUnit (singularCohomologyZeroEval x u)) (p : ℕ) :
     Function.Bijective fun a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k M p ↦
       X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a u := by
-  obtain ⟨v, h₁, h₂⟩ := exists_singularCup_eq_one u hu
-  exact bijective_singularCup_left_of_singularCup_eq_one h₁ h₂ M p
+  obtain ⟨v, h₁, -⟩ := exists_singularCup_eq_one u hu
+  exact bijective_singularCup_left_of_singularCup_eq_one h₁ M p
 
 end Invertibility
 

@@ -151,22 +151,22 @@ example (hc : ∀ n, 0 ≤ c n) (hσa : 0 < σa)
       Complex.ball_subset_setOfPred_lt_re (by simp) hz
     exact fun hz₀ ↦ (ne_of_gt ((sub_pos.mpr hρa).trans hre)) (by simp [hz₀])
   have hmatch (z : ℂ) (hz : z ∈ ball (σa : ℂ) ρ) (hzre : σa < z.re) :
-      HasLaplace (fun t ↦ ((∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, c n : ℝ) : ℂ)) z (F z / z) := by
+      HasLaplace (fun t ↦ Complex.ofReal (logSummatory c t)) z (F z / z) := by
     have h : LSeriesSummable (fun n ↦ (c n : ℂ)) z :=
       LSeriesSummable_of_abscissaOfAbsConv_lt_re (by
         simpa only [habsc, EReal.coe_lt_coe_iff] using hzre)
     rw [heq z (hsub hz) hzre]
-    simpa only [Complex.ofReal_sum] using h.hasLaplace_summatory_comp_exp (hσa.trans hzre)
+    exact hasLaplace_logSummatory_ofReal (hσa.trans hzre) h.LSeriesHasSum
   have hnonneg : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)),
-      0 ≤ ∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, c n :=
-    .of_forall fun t ↦ Finset.sum_nonneg fun n _ ↦ hc n
+      0 ≤ logSummatory c t :=
+    .of_forall fun t ↦ logSummatory_nonneg (fun n _ ↦ hc n) t
   -- Choose a positive real point strictly below the abscissa in the enlarged convergence region.
   let x := σa - ρ / 2
   have hx : 0 < x := by dsimp [x]; linarith
   have hint := integrableOn_cexp_neg_mul_smul_ofReal_of_ae_nonneg hnonneg hρ hquot hmatch
     (s := (x : ℂ)) (by rw [Complex.ofReal_re]; dsimp [x]; linarith)
   have hsum := (integrableOn_summatory_comp_exp_iff hc hx).mp (by
-    simpa only [Complex.ofReal_sum] using hint)
+    simpa only [logSummatory_eq_sum_Icc, Complex.ofReal_sum] using hint)
   have hle := hsum.abscissaOfAbsConv_le
   rw [habsc, Complex.ofReal_re, EReal.coe_le_coe_iff] at hle
   dsimp [x] at hle

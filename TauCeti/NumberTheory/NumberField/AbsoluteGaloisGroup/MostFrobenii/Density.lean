@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 
@@ -20,7 +20,7 @@ any finite exceptional set shows that every nonempty open subset of `G_F` contai
 Frobenius of a Frobenius datum (`IsOpen.exists_frobeniusDatum_mem`).
 
 Specializing the abstract density implication `Filter.Eventually.dense_of_mostFrobeniiOf` from
-`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii` to `mostFrobenii F` yields
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic` to `mostFrobenii F` yields
 `Filter.Eventually.dense_of_mostFrobenii` and properness (`NeBot`) of the localized filter
 `mostFrobeniiAt F g` (`TauCeti.GaloisRep.instNeBotMostFrobeniiAt`).
 
@@ -64,8 +64,8 @@ theorem IsOpen.exists_frobeniusDatum_mem {O : Set (Field.absoluteGaloisGroup F)}
     (hO : IsOpen O) (hO_ne : O.Nonempty) {P : HeightOneSpectrum (𝓞 F) → Prop}
     (hP : ∀ᶠ w in cofinite, P w) :
     ∃ x : TauCeti.GaloisRep.FrobeniusDatum F, P x.place ∧ x.frob ∈ O := by
-  have hP_dens : NumberField.Set.HasDirichletDensity {w | P w} 1 := by
-    simpa using (NumberField.Set.hasDirichletDensity_of_finite (Filter.mem_cofinite.mp hP)).compl
+  have hP_dens : NumberField.Set.HasDirichletDensity {w | P w} 1 :=
+    NumberField.Set.hasDirichletDensity_one_of_finite_compl (Filter.mem_cofinite.mp hP)
   have h_dens : NumberField.Set.HasDirichletDensity
       ((TauCeti.higherDegreePrimes F)ᶜ ∩ {w | P w}) 1 :=
     TauCeti.hasDirichletDensity_compl_higherDegreePrimes.inter_of_hasDirichletDensity_one hP_dens
@@ -100,5 +100,6 @@ instance instNeBotMostFrobeniiAt (g : Field.absoluteGaloisGroup F) :
 /-- The filter `mostFrobenii F` is proper (`NeBot`). -/
 instance instNeBotMostFrobenii : NeBot (mostFrobenii F) :=
   neBot_of_le (mostFrobeniiAt_le_mostFrobenii (1 : Field.absoluteGaloisGroup F))
+
 
 end TauCeti.GaloisRep

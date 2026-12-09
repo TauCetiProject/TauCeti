@@ -63,6 +63,8 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
   `TauCeti.ContinuousCohomology.infl_comp_infl`: the composition laws of the named maps;
   `TauCeti.ContinuousCohomology.resLE_refl`: restriction along the identity inclusion is the
   identity.
+* `TauCeti.ContinuousCohomology.res_injective_of_index_eq_one`: restriction to a subgroup of index
+  one is injective.
 * `TauCeti.ContinuousCohomology.coeffMap_comp_res`,
   `TauCeti.ContinuousCohomology.coeffMap_comp_resLE` and
   `TauCeti.ContinuousCohomology.coeffMap_comp_infl`: naturality of restriction and of inflation in
@@ -70,11 +72,16 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
 * `TauCeti.ContinuousCohomology.map_comp_coeffMap`: the map of a compatible pair is natural in
   the coefficients, under simultaneous change of group and coefficients.
 * `TauCeti.ContinuousCohomology.map_congr`: two compatible pairs that agree induce the same map.
+* `TauCeti.ContinuousCohomology.range_map_le_range_infl`: restriction along a homomorphism that
+  kills a normal subgroup `N` lands in the classes inflated from the quotient by `N`.
 * `TauCeti.ContinuousCohomology.homologyMap_shiftedResolutionMap`: coefficient maps are induced
   by `shiftedResolutionMap` on the cohomology of invariants.
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
   `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_two_apply`: evaluation of mapped homogeneous
   cocycles in degrees one and two.
+* `TauCeti.ContinuousCohomology.cochainsMap_f_zero_apply` and
+  `TauCeti.ContinuousCohomology.cochainsMap_f_one_apply`: evaluation of mapped homogeneous
+  cochains in degrees zero and one.
 -/
 
 public section
@@ -409,6 +416,26 @@ theorem res_comp_res (T : Subgroup S) (X : TopRep R G) (n : ℕ) :
   ext v
   rfl
 
+/-- **Restriction to a subgroup of index one is injective**, in every degree and for all
+coefficients. -/
+theorem res_injective_of_index_eq_one {S : Subgroup G} (hS : S.index = 1) (X : TopRep R G)
+    (n : ℕ) : Function.Injective (res S X n) := by
+  let ι : G →ₜ* S :=
+    ⟨(MonoidHom.id G).codRestrict S fun g ↦ by simp [Subgroup.index_eq_one.1 hS],
+      continuous_id.subtype_mk _⟩
+  refine Function.LeftInverse.injective
+    (g := _root_.ContinuousCohomology.map ι (𝟙 X) n) fun a ↦ ?_
+  -- The composite `G → S → G` is the identity of `G`, over the identity of the coefficients.
+  have h : _root_.ContinuousCohomology.map (X := X)
+      ((ContinuousMonoidHom.subgroupSubtype S).comp ι)
+      ((TopRep.resFunctor (ι : G →* S)).map (𝟙 (TopRep.res (S.subtype : S →* G) X)) ≫ 𝟙 X) n =
+      _root_.ContinuousCohomology.map (ContinuousMonoidHom.id G) (𝟙 X) n :=
+    map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _ (fun _ ↦ rfl) n
+  have ha := ConcreteCategory.congr_hom ((_root_.ContinuousCohomology.map_comp (X := X)
+    (ContinuousMonoidHom.subgroupSubtype S) ι (𝟙 _) (𝟙 X) n).symm.trans
+      (h.trans (_root_.ContinuousCohomology.map_id X n))) a
+  rwa [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at ha
+
 end Res
 
 section ResLE
@@ -586,6 +613,60 @@ theorem infl_comp_infl (P : Subgroup (G ⧸ N)) [P.Normal] (X : TopRep R G) (n :
 
 end Infl
 
+section InflFactor
+
+variable {R} {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+
+/-- **Restriction along a homomorphism killing a normal subgroup lands in the inflated classes.**
+If `φ : H →ₜ* G` is trivial on a normal subgroup `N` of `H`, then every class in the image of
+`Hⁿ(G, X) → Hⁿ(H, X)` along `φ` is inflated from `Hⁿ(H ⧸ N, Xᴺ)`: `N` acts trivially on the
+restriction of `X`, and `φ` factors through `H ⧸ N`. -/
+theorem range_map_le_range_infl (φ : H →ₜ* G) (N : Subgroup H) [N.Normal] (hN : N ≤ φ.ker)
+    (X : TopRep R G) (n : ℕ) :
+    LinearMap.range (_root_.ContinuousCohomology.map φ (𝟙 _) n).hom.toLinearMap ≤
+      LinearMap.range (infl N (TopRep.res (φ : H →* G) X) n).hom.toLinearMap := by
+  let φbar : H ⧸ N →ₜ* G := φ.quotientLift N hN
+  -- `N` acts trivially on the restriction of `X` along `φ`
+  have hinv (m : X) : m ∈ ((TopRep.res (φ : H →* G) X).ρ.restrict N.subtype).invariants :=
+    ContRepresentation.mem_invariants_restrict.2 fun h hh ↦ by
+      have h1 : φ h = 1 := hN hh
+      simp [ContRepresentation.restrict_apply_apply, h1]
+  let fbar : TopRep.res (φbar : H ⧸ N →* G) X ⟶
+      TopRep.quotientToInvariants (TopRep.res (φ : H →* G) X) N := TopRep.ofHom
+    { toContinuousLinearMap := (ContinuousLinearMap.id R X).codRestrict _ hinv
+      isIntertwining' x := by
+        induction x using QuotientGroup.induction_on with | H h => ?_
+        ext m
+        simp [φbar, ContRepresentation.restrict_apply_apply]
+        -- Both sides are `X.ρ (φ h) m`: the coercion of `codRestrict` is the underlying map by
+        -- definition. `ContinuousLinearMap.coe_codRestrict_apply` cannot rewrite this, since `simp`
+        -- has restated the carrier of `hinv` in a definitionally equal but syntactically
+        -- different form.
+        rfl }
+  -- the pair `(φ, 𝟙)` is the pair `(φbar, fbar)` followed by inflation
+  have key : _root_.ContinuousCohomology.map φ (𝟙 _) n =
+      _root_.ContinuousCohomology.map φbar fbar n ≫ infl N (TopRep.res (φ : H →* G) X) n := by
+    rw [infl_def, ← _root_.ContinuousCohomology.map_comp]
+    have hφ : φ = φbar.comp N.quotientMkContinuousMonoidHom := by
+      ext h
+      simp [φbar]
+    refine map_congr_of_hom_apply hφ _ _ (fun m ↦ ?_) n
+    -- `map_comp` types the composite at `TopRep.res (φbar.comp _) _`, so `TopRep.comp_apply`
+    -- cannot rewrite it; `change` evaluates it.
+    change m = (TopRep.quotientToInvariantsι (TopRep.res (φ : H →* G) X) N).hom
+      ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants
+        (TopRep.res (φ : H →* G) X) N)) (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom
+          (fbar.hom m))
+    rw [TopRep.eqToHom_hom_apply]
+    -- The `cast` is along an equality of definitionally equal carriers, so it is the identity, and
+    -- `fbar` and `quotientToInvariantsι` are both the identity on underlying vectors.
+    rfl
+  rw [key]
+  rintro _ ⟨y, rfl⟩
+  exact ⟨_, rfl⟩
+
+end InflFactor
+
 section Elementwise
 
 variable {R} {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
@@ -607,6 +688,21 @@ theorem coe_cochainsMap_f_apply (i : ℕ) (v : (TopRep.homogeneousCochains X).X 
     Subtype.val ((_root_.ContinuousCohomology.cochainsMap φ f).f i v) =
       (_root_.ContinuousCohomology.resolutionMap φ f (i + 1)) v.val :=
   rfl
+
+/-- The cochain map of a compatible pair in degree `0`: the image of a homogeneous `0`-cochain
+takes at `h` the image under `f` of its value at `φ h`. -/
+theorem cochainsMap_f_zero_apply (v : (TopRep.homogeneousCochains X).X 0) (h : H) :
+    ((_root_.ContinuousCohomology.cochainsMap φ f).f 0 v).val h = f.hom (v.val (φ h)) := by
+  rw [coe_cochainsMap_f_apply, resolutionMap_succ_apply,
+    _root_.ContinuousCohomology.resolutionMap_zero]
+
+/-- The cochain map of a compatible pair in degree `1`: the image of a homogeneous `1`-cochain
+takes at `(h₀, h₁)` the image under `f` of its value at `(φ h₀, φ h₁)`. -/
+theorem cochainsMap_f_one_apply (v : (TopRep.homogeneousCochains X).X 1) (h₀ h₁ : H) :
+    ((_root_.ContinuousCohomology.cochainsMap φ f).f 1 v).val h₀ h₁ =
+      f.hom (v.val (φ h₀) (φ h₁)) := by
+  rw [coe_cochainsMap_f_apply, resolutionMap_succ_apply, resolutionMap_succ_apply,
+    _root_.ContinuousCohomology.resolutionMap_zero]
 
 /-- The map on continuous cohomology induced by a compatible pair, on the class of a cocycle: it
 is the class of the image of the cocycle. -/

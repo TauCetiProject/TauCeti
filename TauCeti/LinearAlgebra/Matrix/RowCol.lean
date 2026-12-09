@@ -13,8 +13,11 @@ public import Mathlib.LinearAlgebra.Matrix.RowCol
 `Matrix.updateCol_mul_updateCol_apply_self` computes the replaced column of a product of matrices
 with the same column replaced, when the new column of the right factor is `1` at that index and
 supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` writes a matrix with
-one column as the transpose of the row matrix of that column. Matrix intertwining identities
-can also be assembled row by row when the left multiplier preserves the row labels.
+one column as the transpose of the row matrix of that column.
+`Matrix.submatrix_zero_succAbove_of_vecCons` and `Matrix.submatrix_succ_succAbove_of_vecCons`
+delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
+`Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
+left multiplier preserves the row labels.
 -/
 
 public section
@@ -57,9 +60,26 @@ theorem eq_transpose_of_fin_one {m R : Type*} (A : Matrix m (Fin 1) R) :
   fin_cases c
   rfl
 
+/-- Deleting the first column of the matrix `(v, A)`, with first column `v` followed by the
+columns of `A`, gives back `A`. -/
+theorem submatrix_zero_succAbove_of_vecCons {m R : Type*} (v : m → R) {p : ℕ}
+    (A : Matrix m (Fin p) R) :
+    (of fun r ↦ vecCons (v r) (A r)).submatrix id (0 : Fin (p + 1)).succAbove = A := by
+  ext r c
+  simp
+
+/-- Deleting the column `i + 1` of the matrix `(v, A)` gives `(v, A')`, where `A'` is `A` with its
+column `i` deleted. -/
+theorem submatrix_succ_succAbove_of_vecCons {m R : Type*} (v : m → R) {p : ℕ}
+    (A : Matrix m (Fin (p + 1)) R) (i : Fin (p + 1)) :
+    (of fun r ↦ vecCons (v r) (A r)).submatrix id i.succ.succAbove =
+      of fun r ↦ vecCons (v r) (A.submatrix id i.succAbove r) := by
+  ext r c
+  cases c using Fin.cases <;> simp
+
 /-- Row selection preserves a matrix intertwining identity if the left multiplier has no
 entries between distinct row labels. The right multiplier need not preserve the labels. -/
-theorem mul_of_row_eq_of_row_mul {R m n ι : Type*} [AddCommMonoid R] [MulZeroClass R]
+theorem mul_of_label_eq_of_label_mul {R m n ι : Type*} [NonUnitalNonAssocSemiring R]
     [Fintype m] [Fintype n] (L : Matrix m m R) (Q : Matrix n n R)
     (label : m → ι) (A B : ι → Matrix m n R)
     (hL : ∀ i j, label i ≠ label j → L i j = 0) (h : ∀ t, L * A t = B t * Q) :
@@ -67,15 +87,13 @@ theorem mul_of_row_eq_of_row_mul {R m n ι : Type*} [AddCommMonoid R] [MulZeroCl
   refine Matrix.ext fun i j ↦ ?_
   calc
     (L * of (fun i j ↦ A (label i) i j)) i j = (L * A (label i)) i j := by
-      rw [Matrix.mul_apply, Matrix.mul_apply]
-      simp only [of_apply]
+      simp only [Matrix.mul_apply, of_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       by_cases hk : label i = label k
       · rw [hk]
       · simp [hL i k hk]
     _ = (B (label i) * Q) i j := by rw [h]
     _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
-      rw [Matrix.mul_apply, Matrix.mul_apply]
-      rfl
+      simp only [Matrix.mul_apply, of_apply]
 
 end Matrix

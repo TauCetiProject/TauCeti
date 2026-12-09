@@ -243,7 +243,7 @@ private lemma isIso_freeTensorFreeZeroHom_app (n m : ℕ) (K L : PointedSSet.{0}
 
 private lemma isIso_freeTensorFreeZeroHom (n : ℕ) (K L : PointedSSet.{0}) :
     IsIso (freeTensorFreeZeroHom n K L) :=
-  DayFunctor.isIso_of_isIso_app (freeTensorFreeZeroHom n K L) fun ⟨m⟩ ↦
+  (DayFunctor.Hom.isIso_iff_isIso_app (freeTensorFreeZeroHom n K L)).2 fun ⟨m⟩ ↦
     isIso_freeTensorFreeZeroHom_app n m K L
 
 private lemma freeTensorFreeZeroHom_naturality (n : ℕ) (K : PointedSSet.{0})
@@ -493,7 +493,7 @@ lemma tensorFreeZeroι_comp_levelSmash_smashPowStructureMap
     simp only [SymmetricSequence.tensorFreeZeroι_def, Mod.dayStructureMap_def,
       Mod.tensorLeft_smul]
     exact
-      DayFunctor.associator_hom_whiskerLeft_comp_rightUnitor_action
+      DayFunctor.associator_hom_whiskerLeft_comp_rightUnitor_comp_whiskerRight_natTrans_app
         SymmetricSequence.sphere X.X ((SymmetricSequence.free 0).obj L)
         (ModObj.smul (M := SymmetricSequence.sphere) (X := X.X))
         (SymmetricSequence.freeι 0 L) (FiniteBijection.mk 1) (FiniteBijection.mk n)

@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Orthogonal.TypeD.Serre.Equiv
 
 `TauCeti.TypeDStd.pinnedLieEquiv` identifies the rational pinned algebra
 `DynkinType.lieAlgebra (.D n)` with the split even orthogonal matrix Lie algebra. It sends the
-Cartan, raising and lowering generators to the native Bourbaki-numbered matrices, including
+Cartan, raising and lowering generators to the native numbered matrices, including
 both fork nodes. The inverse equations make the identification usable without unfolding it.
 
 In particular, a representation of the native orthogonal algebra can be pulled back along this

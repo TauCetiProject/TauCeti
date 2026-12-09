@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Transvection
-public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
@@ -25,6 +25,8 @@ at a flat boundary to the case of a matrix compatible with the odd reflection.
 * `TauCeti.PDE.conormalShearVector`: the conormal shear vector `A ν / ⟪ν, A ν⟫ - ν / ‖ν‖²`.
 * `TauCeti.PDE.inner_conormalShearVector_right_eq_zero`: it is orthogonal to `ν`.
 * `TauCeti.PDE.norm_mul_norm_conormalShearVector_le`: for elliptic `A`, `‖ν‖ ‖s‖ ≤ Λ / λ`.
+* `TauCeti.PDE.norm_transvectionL_conormalShearVector_right_le` and its variants: for elliptic
+  `A`, the shear along `s`, its inverse and their transposes have norm at most `1 + Λ / λ`.
 * `TauCeti.PDE.matrixBilinearForm_transvectionL_conormalShearVector_reflection`: for symmetric
   `A`, the sheared form is invariant under the reflection in `ν⊥`.
 
@@ -67,6 +69,22 @@ theorem inner_conormalShearVector_right_eq_zero {A : Matrix ι ι ℝ} {ν : Euc
   rw [real_inner_comm, inner_conormalShearVector, real_inner_self_eq_norm_sq,
     inv_mul_cancel₀ hq, inv_mul_cancel₀ (by positivity), sub_self]
 
+/-- For `λ > 0`, `ν ≠ 0` and `λ ‖ξ‖² ≤ ξᵀ A ξ` for all `ξ`, the form `νᵀ A ν` is positive. -/
+theorem matrixBilinearForm_self_pos {A : Matrix ι ι ℝ} {ν : EuclideanSpace ℝ ι} {lam : ℝ}
+    (hlam : 0 < lam) (hν : ν ≠ 0)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) :
+    0 < matrixBilinearForm A ν ν := by
+  have h := hA ν
+  rw [toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
+  exact lt_of_lt_of_le (by have := norm_pos_iff.2 hν; positivity) h
+
+omit [DecidableEq ι] in
+/-- An upper bound `|νᵀ A ν| ≤ Λ ‖ν‖ ‖ν‖` at a vector `ν ≠ 0` forces `0 ≤ Λ`. -/
+theorem nonneg_of_abs_dotProduct_mulVec_le {A : Matrix ι ι ℝ} {ν : EuclideanSpace ℝ ι}
+    {Lam : ℝ} (hν : ν ≠ 0) (hA' : |ν ⬝ᵥ (A *ᵥ ν)| ≤ Lam * ‖ν‖ * ‖ν‖) : 0 ≤ Lam := by
+  have hν' : 0 < ‖ν‖ := norm_pos_iff.2 hν
+  nlinarith [(abs_nonneg _).trans hA', mul_pos hν' hν']
+
 /-- For `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0`, the conormal shear vector
 `s` of `A` and `ν ≠ 0` satisfies `‖ν‖ ‖s‖ ≤ Λ / λ`. -/
 theorem norm_mul_norm_conormalShearVector_le {A : Matrix ι ι ℝ} {ν : EuclideanSpace ℝ ι}
@@ -78,7 +96,7 @@ theorem norm_mul_norm_conormalShearVector_le {A : Matrix ι ι ℝ} {ν : Euclid
   have hν' : 0 < ‖ν‖ := norm_pos_iff.2 hν
   have hq : lam * ‖ν‖ ^ 2 ≤ matrixBilinearForm A ν ν := by
     simpa [matrixBilinearForm_apply, toQuadraticForm'_apply] using hA ν
-  have hq0 : 0 < matrixBilinearForm A ν ν := lt_of_lt_of_le (by positivity) hq
+  have hq0 := matrixBilinearForm_self_pos hlam hν hA
   -- `‖s‖² β(ν, ν) = β(s, ν)`, since `s ⊥ ν`.
   have hss : ‖s‖ ^ 2 * matrixBilinearForm A ν ν = matrixBilinearForm A s ν := by
     have hsν : ⟪ν, s⟫_ℝ = 0 := inner_conormalShearVector_right_eq_zero hν hq0.ne'
@@ -93,12 +111,53 @@ theorem norm_mul_norm_conormalShearVector_le {A : Matrix ι ι ℝ} {ν : Euclid
     calc ‖s‖ * (‖s‖ * (lam * ‖ν‖ ^ 2)) ≤ ‖s‖ ^ 2 * matrixBilinearForm A ν ν := by
           rw [← mul_assoc, ← sq]; exact mul_le_mul_of_nonneg_left hq (sq_nonneg _)
       _ ≤ ‖s‖ * (Lam * ‖ν‖) := by rw [hss]; linarith
-  have hLam : 0 ≤ Lam := by nlinarith [(abs_nonneg _).trans (hA' ν ν), mul_pos hν' hν']
+  have hLam := nonneg_of_abs_dotProduct_mulVec_le hν (hA' ν ν)
   rcases eq_or_lt_of_le (norm_nonneg s) with hs | hs
   · rw [← hs, mul_zero]; exact div_nonneg hLam hlam.le
   have h2 : ‖s‖ * (lam * ‖ν‖ ^ 2) ≤ Lam * ‖ν‖ := le_of_mul_le_mul_left h1 hs
   rw [le_div_iff₀ hlam]
   nlinarith [h2, hν']
+
+/-- For `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0` and `ν ≠ 0`, the shear
+`x ↦ x + ⟪ν, x⟫ s` along the conormal shear vector `s` has norm at most `1 + Λ / λ`. -/
+theorem norm_transvectionL_conormalShearVector_right_le {A : Matrix ι ι ℝ}
+    {ν : EuclideanSpace ℝ ι} {lam Lam : ℝ} (hlam : 0 < lam) (hν : ν ≠ 0)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    ‖transvectionL ν (conormalShearVector A ν)‖ ≤ 1 + Lam / lam :=
+  (norm_transvectionL_le _ _).trans <| by
+    linarith [norm_mul_norm_conormalShearVector_le hlam hν hA hA']
+
+/-- For `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0` and `ν ≠ 0`, the inverse shear
+`x ↦ x - ⟪ν, x⟫ s` along the conormal shear vector `s` has norm at most `1 + Λ / λ`. -/
+theorem norm_transvectionL_neg_conormalShearVector_right_le {A : Matrix ι ι ℝ}
+    {ν : EuclideanSpace ℝ ι} {lam Lam : ℝ} (hlam : 0 < lam) (hν : ν ≠ 0)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    ‖transvectionL ν (-conormalShearVector A ν)‖ ≤ 1 + Lam / lam :=
+  (norm_transvectionL_le _ _).trans <| by
+    rw [norm_neg]; linarith [norm_mul_norm_conormalShearVector_le hlam hν hA hA']
+
+/-- For `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0` and `ν ≠ 0`, the transposed shear
+`x ↦ x + ⟪s, x⟫ ν` along the conormal shear vector `s` has norm at most `1 + Λ / λ`. -/
+theorem norm_transvectionL_conormalShearVector_left_le {A : Matrix ι ι ℝ}
+    {ν : EuclideanSpace ℝ ι} {lam Lam : ℝ} (hlam : 0 < lam) (hν : ν ≠ 0)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    ‖transvectionL (conormalShearVector A ν) ν‖ ≤ 1 + Lam / lam :=
+  (norm_transvectionL_le _ _).trans <| by
+    rw [mul_comm]; linarith [norm_mul_norm_conormalShearVector_le hlam hν hA hA']
+
+/-- For `λ ‖ξ‖² ≤ ξᵀ A ξ` and `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖` with `λ > 0` and `ν ≠ 0`, the transposed
+inverse shear `x ↦ x - ⟪s, x⟫ ν` along the conormal shear vector `s` has norm at most
+`1 + Λ / λ`. -/
+theorem norm_transvectionL_neg_conormalShearVector_left_le {A : Matrix ι ι ℝ}
+    {ν : EuclideanSpace ℝ ι} {lam Lam : ℝ} (hlam : 0 < lam) (hν : ν ≠ 0)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hA' : ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ (A *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    ‖transvectionL (-conormalShearVector A ν) ν‖ ≤ 1 + Lam / lam :=
+  (norm_transvectionL_le _ _).trans <| by
+    rw [norm_neg, mul_comm]; linarith [norm_mul_norm_conormalShearVector_le hlam hν hA hA']
 
 /-- **The sheared form is invariant under the reflection.** For symmetric `A` with `⟪ν, A ν⟫ ≠ 0`
 and `M x = x - ⟪s, x⟫ ν`, `s` the conormal shear vector, the form `(ξ, η) ↦ ⟪M ξ, A M η⟫` is

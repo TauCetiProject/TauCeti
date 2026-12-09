@@ -42,7 +42,7 @@ For the identity of `T²` with its area form `dx ∧ dy`, the loop of seamed pat
 `γ_s(t) = ([t], [s])` sweeps out a torus `A` with `P_0(A) = -⟨[dx ∧ dy], A⟩ = -1`, so the
 Novikov character `N_0 = -P_0` takes the value `1 > 0` on `A`. -/
 theorem periodCharacter_zero_horizontalLoop :
-    SmoothMappingTorus.periodCharacter mpullback_refl_areaForm isClosed_areaForm 0
+    SmoothMappingTorus.periodCharacter (SmoothForm.mpullback_refl areaForm) isClosed_areaForm 0
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ horizontalLoop).comp ContinuousMap.prodSwap)
         (addCircleProdFundamentalClass 1 1)) = -1 := by
@@ -58,7 +58,7 @@ symplectic vector field `∂_x`, the loop of seamed paths `γ_s(t) = ([t], [s])`
 of `∂_x`, has period character `-1 + 1 = 0`: the flux of its loop of start points cancels the area
 of the torus it sweeps out. -/
 theorem periodCharacter_dy_horizontalLoop :
-    SmoothMappingTorus.periodCharacter mpullback_refl_areaForm isClosed_areaForm
+    SmoothMappingTorus.periodCharacter (SmoothForm.mpullback_refl areaForm) isClosed_areaForm
       SeamedFlux.dy.val
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ horizontalLoop).comp ContinuousMap.prodSwap)

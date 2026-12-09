@@ -70,7 +70,7 @@ theorem awayMap_subtype_surjective_of_isTopologicallyNilpotent (hB : IsOpen (B :
     Function.Surjective (IsLocalization.Away.map Bs As B.subtype s) := by
   rw [IsLocalization.Away.map_surjective_iff]
   intro a
-  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs hB a
+  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hs (hB.mem_nhds B.zero_mem) a
   exact ⟨⟨a * (s : A) ^ n, hn⟩, n, mul_comm a ((s : A) ^ n)⟩
 
 /-- **Inverting a topologically nilpotent element does not see an open subring.** For `B` an open

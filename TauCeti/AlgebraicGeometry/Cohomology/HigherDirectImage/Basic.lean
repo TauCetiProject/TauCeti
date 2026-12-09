@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.CategoryTheory.Abelian.RightDerived
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Higher direct images of scheme modules
@@ -27,7 +28,7 @@ Grothendieck abelian category of scheme modules.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
@@ -48,5 +49,14 @@ def higherDirectImageZeroIso (f : X ⟶ Y) :
     f.higherDirectImage 0 ≅ Scheme.Modules.pushforward f :=
   letI := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
   (Scheme.Modules.pushforward f).rightDerivedZeroIsoSelf
+
+/-- Every higher direct image from an empty scheme vanishes. -/
+theorem isZero_higherDirectImage_of_isEmpty (f : X ⟶ Y) [IsEmpty X]
+    (F : X.Modules) (q : ℕ) : IsZero ((f.higherDirectImage q).obj F) := by
+  apply (f.higherDirectImage q).map_isZero
+  rw [Scheme.Modules.isZero_iff_subsingleton_sections]
+  intro W
+  have : IsEmpty W := ⟨fun x ↦ isEmptyElim x.val⟩
+  exact ⟨Scheme.Modules.section_ext_of_isEmpty⟩
 
 end AlgebraicGeometry.Scheme.Hom

@@ -12,13 +12,13 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 /-!
 # Exactness of coaugmented cochain complexes
 
-For a nonnegative cochain complex `K` coaugmented from `X` by `ι : X[0] ⟶ K`, a
-quasi-isomorphism in degree `0` makes `X ⟶ K⁰ ⟶ K¹` exact with `X ⟶ K⁰` a monomorphism, and a
-quasi-isomorphism in degree `n + 1` makes `K` exact there. No injectivity of the terms of `K` is
-needed. This is the cochain counterpart of `TauCeti/Algebra/Homology/Single/Cokernel.lean`.
-The coaugmentations are natural in morphisms of coaugmented complexes
-(`CochainComplex.fromSingle₀Equiv_comp_f_zero`), and a functor preserving zero morphisms sends the
-coaugmentation into the degree-zero cycles of the image complex
+For a nonnegative cochain complex `K` coaugmented from `X` by `ι : X[0] ⟶ K`, a quasi-isomorphism in
+degree `0` makes `X ⟶ K⁰ ⟶ K¹` exact with `X ⟶ K⁰` a monomorphism, and conversely
+(`CochainComplex.quasiIsoAt_zero_iff_exact_and_mono_f_zero`). A quasi-isomorphism in degree `n + 1`
+makes `K` exact there. No injectivity of the terms of `K` is needed. This is the cochain counterpart
+of `TauCeti/Algebra/Homology/Single/Cokernel.lean`. The coaugmentations are natural in morphisms of
+coaugmented complexes (`CochainComplex.fromSingle₀Equiv_comp_f_zero`), and a functor preserving zero
+morphisms sends the coaugmentation into the degree-zero cycles of the image complex
 (`CategoryTheory.Functor.map_fromSingle₀Equiv_val_comp_d`).
 
 The argument uses Mathlib's `ShortComplex.quasiIso_iff_of_zeros`.
@@ -37,21 +37,24 @@ section
 variable {C : Type u} [Category.{v} C] [Abelian C] {K : CochainComplex C ℕ} {X : C}
   (ι : (single₀ C).obj X ⟶ K)
 
-private lemma exact_and_mono_f_zero_of_quasiIsoAt [QuasiIsoAt ι 0] :
-    (ShortComplex.mk (ι.f 0) (K.d 0 1)
+/-- A morphism `ι : X[0] ⟶ K` is a quasi-isomorphism in degree `0` exactly when `X ⟶ K⁰ ⟶ K¹` is
+exact and `X ⟶ K⁰` is a monomorphism. -/
+lemma quasiIsoAt_zero_iff_exact_and_mono_f_zero :
+    QuasiIsoAt ι 0 ↔ (ShortComplex.mk (ι.f 0) (K.d 0 1)
       (HomologicalComplex.single_f_d ι 1)).Exact ∧ Mono (ι.f 0) :=
-  (ShortComplex.quasiIso_iff_of_zeros ((shortComplexFunctor' C (ComplexShape.up ℕ) 0 0 1).map ι)
+  (quasiIsoAt₀_iff ι).trans <| ShortComplex.quasiIso_iff_of_zeros
+    ((shortComplexFunctor' C (ComplexShape.up ℕ) 0 0 1).map ι)
     (single_obj_d (ComplexShape.up ℕ) 0 X 0 0) (single_obj_d (ComplexShape.up ℕ) 0 X 0 1)
-    (K.shape _ _ (by simp))).mp ((quasiIsoAt₀_iff ι).mp inferInstance)
+    (K.shape _ _ (by simp))
 
 /-- A quasi-isomorphism `ι : X[0] ⟶ K` in degree `0` makes `X ⟶ K⁰ ⟶ K¹` exact. -/
 lemma exact_f_zero_of_quasiIsoAt [QuasiIsoAt ι 0] :
     (ShortComplex.mk (ι.f 0) (K.d 0 1) (HomologicalComplex.single_f_d ι 1)).Exact :=
-  (exact_and_mono_f_zero_of_quasiIsoAt ι).1
+  ((quasiIsoAt_zero_iff_exact_and_mono_f_zero ι).1 inferInstance).1
 
 /-- A quasi-isomorphism `ι : X[0] ⟶ K` in degree `0` embeds `X` into `K⁰`. -/
 instance mono_f_zero_of_quasiIsoAt [QuasiIsoAt ι 0] : Mono (ι.f 0) :=
-  (exact_and_mono_f_zero_of_quasiIsoAt ι).2
+  ((quasiIsoAt_zero_iff_exact_and_mono_f_zero ι).1 inferInstance).2
 
 /-- A morphism `ι : X[0] ⟶ K` which is a quasi-isomorphism in a positive degree makes `K` exact
 there. -/

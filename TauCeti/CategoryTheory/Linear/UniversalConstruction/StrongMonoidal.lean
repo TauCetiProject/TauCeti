@@ -110,6 +110,13 @@ def tensorEquivOfIdEqSum {X : C} {ι : Type*} (s : Finset ι)
     (z : State (𝟙_ C) ev X ⊗[R] State (𝟙_ C) ev Y) :
     tensorEquivOfIdEqSum ev hmul s a b h Y z = tensorComparison ev X Y z := (rfl)
 
+/-- The tensor equivalence has the canonical tensor comparison as its underlying linear map. -/
+@[simp] theorem tensorEquivOfIdEqSum_toLinearMap {X : C} {ι : Type*} (s : Finset ι)
+    (a : ι → (𝟙_ C ⟶ X)) (b : ι → (X ⟶ 𝟙_ C))
+    (h : ∑ i ∈ s, b i ≫ a i = 𝟙 X) (Y : C) :
+    (tensorEquivOfIdEqSum ev hmul s a b h Y).toLinearMap = tensorComparison ev X Y :=
+  (rfl)
+
 /-- The inverse tensor comparison uses the outgoing maps and fillings of the resolution. -/
 @[simp] theorem tensorEquivOfIdEqSum_symm_apply {X : C} {ι : Type*} (s : Finset ι)
     (a : ι → (𝟙_ C ⟶ X)) (b : ι → (X ⟶ 𝟙_ C))
@@ -147,9 +154,8 @@ def stateFunctorMonoidalOfIdEqSum
     have he : (tensorEquivOfIdEqSum ev hmul Finset.univ a b hab Y).toModuleIso.hom =
         Functor.LaxMonoidal.μ (stateFunctor (𝟙_ C) ev) X Y := by
       apply ModuleCat.hom_ext
-      ext z
       simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, stateFunctor_μ,
-        LinearEquiv.coe_coe, tensorEquivOfIdEqSum_apply]
+        tensorEquivOfIdEqSum_toLinearMap]
     rw [← he]
     exact (tensorEquivOfIdEqSum ev hmul Finset.univ a b hab Y).toModuleIso.isIso_hom
   exact (Functor.CoreMonoidal.ofLaxMonoidal (stateFunctor (𝟙_ C) ev)).toMonoidal

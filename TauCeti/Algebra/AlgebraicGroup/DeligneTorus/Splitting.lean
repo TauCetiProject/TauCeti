@@ -280,8 +280,8 @@ theorem coe_norm_eq_mul (f : WithConv (S →ₐ[ℝ] R)) :
     (norm R f : R) = (complexSplitting R f).1 * (complexSplitting R f).2 := by
   -- `R ⊗[ℝ] ℂ ≃ₐ[R] R × R`, `x ⊗ a ↦ (a • x, conj a • x)`; the type is not written out, since
   -- with `Algebra ℂ R` in scope the notation `R ⊗[ℝ] ℂ` would pick the real structure of `ℂ`
-  let e := AlgEquiv.ofRingEquiv (R := R)
-    (f := ((Algebra.TensorProduct.comm ℝ ℂ R).symm.trans
+  let e := AlgEquiv.ofCommutes (R := R)
+    (e := ((Algebra.TensorProduct.comm ℝ ℂ R).symm.trans
       (complexTensorProductEquivProd R)).toRingEquiv)
     fun r ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
   have he : ∀ x, e (Algebra.TensorProduct.comm ℝ ℂ R x) = complexTensorProductEquivProd R x :=

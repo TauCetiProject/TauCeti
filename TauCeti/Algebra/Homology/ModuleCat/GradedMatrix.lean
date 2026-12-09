@@ -13,7 +13,9 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.CancelPair
 
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
@@ -30,20 +32,44 @@ of each degree `a` form a complex for the shape `ComplexShape.up A`
 (`TauCeti.gradedMatrixComplexBasis`), on which the differential is given by the rows of `D`
 (`TauCeti.gradedMatrixComplex_d_basis`). Conversely, a complex whose terms have bases indexed by
 the generators of each degree, on which the differential is given by the rows of `D`, is
-isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`).
+isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). When `A` is an
+additive group, `gradedMatrixComplex e D` is exact in degree `a` exactly when every vector on the
+generators of degree `a` killed by the rows of `D` is a combination of the rows of the generators
+of degree `a - 1` (`TauCeti.gradedMatrixComplex_exactAt_iff`).
 
 A degree-preserving matrix `Φ` with `D * Φ = Φ * D'` gives a chain map, again read by rows
 (`TauCeti.gradedMatrixComplexHom`, `TauCeti.gradedMatrixComplexHom_f_basis`). Composition of such
-chain maps is the product of their matrices (`TauCeti.gradedMatrixComplexHom_comp`), and the
-identity matrix gives the identity (`TauCeti.gradedMatrixComplexHom_one`). A matrix `K` lowering
-degrees by one with `Φ - Ψ = D * K + K * D'` gives a chain homotopy between the maps of `Φ` and
-`Ψ` (`TauCeti.gradedMatrixComplexHomotopy`), so two matrices inverse to each other up to such
-homotopies give a homotopy equivalence (`TauCeti.gradedMatrixComplexHomotopyEquiv`), whose maps
-are the chain maps of the two matrices.
+chain maps is the product of their matrices (`TauCeti.gradedMatrixComplexHom_comp`), the
+identity matrix gives the identity (`TauCeti.gradedMatrixComplexHom_one`), and a diagonal matrix
+scales each generator by its diagonal entry (`TauCeti.gradedMatrixComplexHom_diagonal_f_basis`).
+A matrix `K` lowering degrees by one with `Φ - Ψ = D * K + K * D'` gives a chain homotopy between
+the maps of `Φ` and `Ψ` (`TauCeti.gradedMatrixComplexHomotopy`), so two matrices inverse to each
+other up to such homotopies give a homotopy equivalence
+(`TauCeti.gradedMatrixComplexHomotopyEquiv`), whose maps are the chain maps of the two matrices.
 
 In the bases of generators, the matrix of the differential from degree `a` to degree `b` is the
 transpose of the block of `D` with rows of degree `a` and columns of degree `b`
-(`TauCeti.toMatrix_gradedMatrixComplex_d`).
+(`TauCeti.toMatrix_gradedMatrixComplex_d`), also when the generators of each degree are reordered
+(`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_apply`).
+
+Reading the degrees through an additive map `φ : A →+ B` sending `1` to `1`, for instance from
+`ZMod n` to `ZMod m` for `m ∣ n`, folds the complex: the term of degree `b` of the complex of `D`
+with the degrees `φ ∘ e` is the sum of the terms of degrees `a` over `b`, with the sum of their
+differentials. It is exact in degree `b` exactly when the complex with the degrees `e` is exact in
+every degree over `b` (`TauCeti.gradedMatrixComplex_exactAt_iff_forall_of_map`), and acyclic
+exactly when that complex is (`TauCeti.gradedMatrixComplex_acyclic_iff_of_map`).
+
+Gaussian elimination cancels a pair of generators `p`, `q` whose entry `a = D p q` is a unit.
+Writing `D` in the block form `[[a, v], [w, N]]` with respect to the pair, over any ring, the
+**Schur complement** `N - w a⁻¹ v` (`Matrix.cancelPair`, from
+`TauCeti.LinearAlgebra.Matrix.CancelPair`) on the remaining generators
+`{j // j ≠ p ∧ j ≠ q}` has entries `D j l - D j q * a⁻¹ * D p l`. It squares to zero when `D` does
+(`Matrix.cancelPair_mul_self_eq_zero`) and raises degrees by one when `D` does
+(`TauCeti.gradedMatrix_degree_cancelPair`), so it is again the differential of a complex of free
+modules. The matrix `Matrix.cancelPairInclusion D p q` sending each remaining generator `j` to
+`j - D j q a⁻¹ p` commutes with the differentials (`Matrix.cancelPair_mul_cancelPairInclusion`)
+and gives a chain map from that complex to the complex of `D`
+(`TauCeti.gradedMatrixComplexCancelPairHom`), which is how the two complexes are compared.
 
 Over a field, the total dimension of the homology of a complex homotopy equivalent to
 `gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
@@ -67,6 +93,8 @@ coefficients back to `k` exists.
 
 ## References
 
+* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
+  209–244, §3, on cancelling a pair of generators.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*,
   IAS/Park City Math. Ser. 7 (1999), 143–229, on the rank inequality for the Arnold conjecture.
 -/
@@ -152,6 +180,15 @@ theorem gradedMatrix_map_mul_map_eq_zero {R S : Type*} [NonAssocSemiring R] [Non
     D.map f * D.map f = 0 := by
   rw [← Matrix.map_mul, hDD, Matrix.map_zero _ (map_zero f)]
 
+/-- Transposing a matrix that changes the parities of the generators keeps it changing them, since
+`-1 = 1` modulo `2`: this is the degree hypothesis of `TauCeti.gradedMatrixComplex` for the dual
+complex. -/
+theorem gradedMatrix_degree_transpose {R : Type*} [Zero R] {ι : Type*} {e : ι → ZMod 2}
+    {D : Matrix ι ι R} (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (i k : ι) (h : Dᵀ i k ≠ 0) :
+    e k = e i + 1 := by
+  rw [transpose_apply] at h
+  rw [hD k i h, CharTwo.add_cancel_right]
+
 end Degree
 
 section Complex
@@ -190,6 +227,15 @@ theorem gradedMatrixComplex_d_basis (a b : A) (i : {i // e i = a}) :
       ∑ k : {k // e k = b}, D i k • gradedMatrixComplexBasis e D hD hDD b k :=
   blockMap_basisFun e e a b D i
 
+/-- The differential of `gradedMatrixComplex e D` sends a vector `x` on the generators of degree
+`a` to the vector `k ↦ ∑ᵢ x i * D i k` on the generators of degree `b`: by definition it is the
+block of `D` acting on row vectors by `Matrix.vecMulLinear`. It is private because a public
+statement cannot see that the terms of the complex are function types. -/
+private theorem gradedMatrixComplex_d_apply (a b : A) (x : {i // e i = a} → R)
+    (k : {k // e k = b}) :
+    ((gradedMatrixComplex e D hD hDD).d a b).hom x k = ∑ i, x i * D i k :=
+  rfl
+
 /-- In the bases of generators, the matrix of the differential of `gradedMatrixComplex e D` from
 degree `a` to degree `b` is the transpose of the block of `D` with rows of degree `a` and columns
 of degree `b`. -/
@@ -201,6 +247,21 @@ theorem toMatrix_gradedMatrixComplex_d [DecidableEq ι] (a b : A) :
   ext k i
   rw [LinearMap.toMatrix_apply, gradedMatrixComplex_d_basis]
   simp [Module.Basis.repr_self, Finsupp.single_apply]
+
+/-- In the bases of generators reordered by `σ a`, the matrix of the differential of
+`gradedMatrixComplex e D` from degree `a` to degree `b` has the entry `D i k` in the column of
+the generator `i` and the row of the generator `k`. -/
+theorem toMatrix_gradedMatrixComplex_d_reindex_apply {κ : A → Type*} [∀ a, Fintype (κ a)]
+    [∀ a, DecidableEq (κ a)] (σ : ∀ a, {i // e i = a} ≃ κ a) (a b : A) (r : κ b)
+    (s : κ a) :
+    LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD a).reindex (σ a))
+        ((gradedMatrixComplexBasis e D hD hDD b).reindex (σ b))
+        ((gradedMatrixComplex e D hD hDD).d a b).hom r s =
+      D ((σ a).symm s) ((σ b).symm r) := by
+  classical
+  rw [LinearMap.toMatrix_apply, Basis.reindex_apply, Basis.repr_reindex_apply,
+    gradedMatrixComplex_d_basis]
+  simp [Finsupp.single_apply]
 
 instance (a : A) : Module.Free R ((gradedMatrixComplex e D hD hDD).X a) :=
   Module.Free.of_basis (gradedMatrixComplexBasis e D hD hDD a)
@@ -248,6 +309,21 @@ theorem gradedMatrixComplexHom_f_basis {Φ : Matrix ι κ R} {hΦ : ∀ i k, Φ 
         (gradedMatrixComplexBasis e D hD hDD a i) =
       ∑ k : {k // e' k = a}, Φ i k • gradedMatrixComplexBasis e' D' hD' hDD' a k :=
   blockMap_basisFun e e' a a Φ i
+
+/-- The chain map of a diagonal matrix `diagonal t` between two gradings `e` and `e'` of the same
+generators that agree sends the generator `i` to `t i • i`. -/
+theorem gradedMatrixComplexHom_diagonal_f_basis [DecidableEq ι] {e' : ι → A}
+    {D' : Matrix ι ι R} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0}
+    {t : ι → R} {hΦ : ∀ i k, diagonal t i k ≠ 0 → e' k = e i}
+    {hΦD : D * diagonal t = diagonal t * D'} (he : ∀ i, e' i = e i) (a : A) (i : {i // e i = a}) :
+    ((gradedMatrixComplexHom (hD' := hD') (hDD' := hDD') (diagonal t) hΦ hΦD).f a).hom
+        (gradedMatrixComplexBasis e D hD hDD a i) =
+      t i • gradedMatrixComplexBasis e' D' hD' hDD' a ⟨i, (he i).trans i.property⟩ := by
+  rw [gradedMatrixComplexHom_f_basis, Finset.sum_eq_single ⟨i, (he i).trans i.property⟩]
+  · rw [diagonal_apply_eq]
+  · intro k _ hk
+    rw [diagonal_apply_ne _ fun h ↦ hk (Subtype.ext h.symm), zero_smul]
+  · simp
 
 /-- The composite of the chain maps of two matrices is the chain map of their product. -/
 theorem gradedMatrixComplexHom_comp {Φ : Matrix ι κ R} {Ψ : Matrix κ ν R}
@@ -491,5 +567,176 @@ theorem sum_finrank_homology_le_card_of_homotopyEquiv_map {L : Type*} [Field L] 
   exact sum_finrank_homology_le_card_of_homotopyEquiv E S
 
 end Finrank
+
+section Fold
+
+variable {R : Type u} [CommRing R] {A B : Type*} [AddGroup A] [One A] [DecidableEq A]
+  [AddGroup B] [One B] [DecidableEq B] {ι : Type v} [Fintype ι] {e : ι → A}
+  {D : Matrix ι ι R} {hD : ∀ i k, D i k ≠ 0 → e k = e i + 1} {hDD : D * D = 0}
+
+/-- A complex of a graded matrix over an additive group of degrees is exact in degree `a` exactly
+when every vector of degree `a` killed by the rows of `D` is a combination of the rows of the
+generators of degree `a - 1`. -/
+theorem gradedMatrixComplex_exactAt_iff (a : A) :
+    (gradedMatrixComplex e D hD hDD).ExactAt a ↔
+      ∀ x : {i // e i = a} → R, (∀ k : {k // e k = a + 1}, ∑ i, x i * D i k = 0) →
+        ∃ y : {i // e i = a - 1} → R, ∀ k : {k // e k = a}, ∑ i, y i * D i k = x k := by
+  rw [HomologicalComplex.exactAt_iff' _ (a - 1) a (a + 1) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff]
+  have hd (b c : A) := gradedMatrixComplex_d_apply (hD := hD) (hDD := hDD) b c
+  constructor
+  · intro h x hx
+    obtain ⟨y, hy⟩ := h x (funext fun k ↦ (hd _ _ x k).trans (hx k))
+    exact ⟨y, fun k ↦ (hd _ _ y k).symm.trans (congrFun hy k)⟩
+  · intro h x hx
+    obtain ⟨y, hy⟩ := h x fun k ↦ (hd _ _ x k).symm.trans (congrFun hx k)
+    exact ⟨y, funext fun k ↦ (hd _ _ y k).trans (hy k)⟩
+
+omit [One A] [One B] in
+/-- A sum over the generators of degree `c = φ a` whose terms vanish off the generators of degree
+`a` is the sum over the generators of degree `a`. -/
+private theorem sum_eq_sum_subtype_of_map {M : Type*} [AddCommMonoid M] (φ : A →+ B) {a : A}
+    {c : B} (hc : φ a = c) (f : {i // φ (e i) = c} → M)
+    (hf : ∀ i : {i // φ (e i) = c}, e i ≠ a → f i = 0) :
+    ∑ i, f i = ∑ i : {i // e i = a}, f ⟨i, by rw [i.property, hc]⟩ :=
+  (Fintype.sum_of_injective
+    (fun i : {i // e i = a} ↦ (⟨i, by rw [i.property, hc]⟩ : {i // φ (e i) = c}))
+    (fun i j h ↦ Subtype.ext (congrArg Subtype.val h :)) _ _
+    (fun i hi ↦ hf i fun h ↦ hi ⟨⟨i, h⟩, rfl⟩) fun _ ↦ rfl).symm
+
+/-- **Folding the degrees of a graded matrix complex.** Let `φ : A →+ B` send `1` to `1`, and read
+the degrees `e` of the generators through `φ`. The complex of the same matrix `D` with the degrees
+`φ ∘ e` is exact in degree `b` exactly when the complex with the degrees `e` is exact in every
+degree `a` over `b`: its term of degree `b` is the sum of the terms of the degrees `a` over `b`,
+and its differential is the sum of their differentials. This applies for instance to degrees in
+`ZMod n` read modulo a divisor of `n`. -/
+theorem gradedMatrixComplex_exactAt_iff_forall_of_map {e' : ι → B}
+    {hD' : ∀ i k, D i k ≠ 0 → e' k = e' i + 1} (φ : A →+ B) (hφ : φ 1 = 1)
+    (he : ∀ i, e' i = φ (e i)) (b : B) :
+    (gradedMatrixComplex e' D hD' hDD).ExactAt b ↔
+      ∀ a, φ a = b → (gradedMatrixComplex e D hD hDD).ExactAt a := by
+  obtain rfl : e' = fun i ↦ φ (e i) := funext he
+  have hsub (a : A) : φ (a - 1) = φ a - 1 := by rw [map_sub, hφ]
+  -- A nonzero entry `D i k` with `e k = a` forces `e i = a - 1`.
+  have hpred {i k : ι} {a : A} (hk : e k = a) (hi : e i ≠ a - 1) : D i k = 0 :=
+    by_contra fun h ↦ hi (by rw [eq_sub_iff_add_eq, ← hk, hD i k h])
+  simp only [gradedMatrixComplex_exactAt_iff]
+  constructor
+  · rintro hP a rfl x hx
+    -- Extend `x` by zero to the generators of degree `φ a`.
+    obtain ⟨Y, hY⟩ := hP (fun i ↦ if h : e i = a then x ⟨i, h⟩ else 0) fun k ↦ by
+      by_cases hk : e k = a + 1
+      · rw [sum_eq_sum_subtype_of_map φ rfl _ fun i hi ↦ by
+          rw [dite_eq_right_iff.2 fun h ↦ (hi h).elim, zero_mul], ← hx ⟨k, hk⟩]
+        exact Fintype.sum_congr _ _ fun i ↦ by simp only [i.property, ↓reduceDIte]
+      · refine Fintype.sum_eq_zero _ fun i ↦ ?_
+        split_ifs with hi
+        · exact mul_eq_zero_of_right _ (by_contra fun h ↦ hk (by rw [hD i k h, hi]))
+        · exact zero_mul _
+    refine ⟨fun i ↦ Y ⟨i, by rw [i.property, hsub]⟩, fun k ↦ ?_⟩
+    have hk := hY ⟨k, by rw [k.property]⟩
+    simp only [k.property, ↓reduceDIte] at hk
+    rw [sum_eq_sum_subtype_of_map φ (hsub a) _
+      fun i hi ↦ by rw [hpred k.property hi, mul_zero]] at hk
+    exact hk
+  · intro hQ X hX
+    -- The part of `X` of each degree `a` over `b` is a cycle, hence a boundary.
+    have h (a : A) (ha : φ a = b) := hQ a ha (fun i ↦ X ⟨i, by rw [i.property, ha]⟩) fun k ↦ by
+      rw [← hX ⟨k, by rw [k.property, map_add, hφ, ha]⟩, sum_eq_sum_subtype_of_map φ ha _
+        fun i hi ↦ by rw [hpred k.property (by rwa [add_sub_cancel_right]), mul_zero]]
+    choose y hy using h
+    have hy_congr {a a' : A} (h : a = a') (ha : φ a = b) (ha' : φ a' = b) (i : ι)
+        (hi : e i = a - 1) (hi' : e i = a' - 1) : y a ha ⟨i, hi⟩ = y a' ha' ⟨i, hi'⟩ := by
+      subst h
+      rfl
+    -- A generator `i` of degree `b - 1` lies in the part of degree `e i + 1` over `b`.
+    have hb (i : {i // φ (e i) = b - 1}) : φ (e i + 1) = b := by
+      rw [map_add, hφ, i.property, sub_add_cancel]
+    refine ⟨fun i ↦ y (e i + 1) (hb i) ⟨i, (add_sub_cancel_right _ _).symm⟩, fun k ↦ ?_⟩
+    rw [← hy (e k) k.property ⟨k, rfl⟩, sum_eq_sum_subtype_of_map φ (by rw [hsub, k.property]) _
+      fun i hi ↦ by rw [hpred rfl hi, mul_zero]]
+    exact Fintype.sum_congr _ _ fun i ↦
+      congrArg (· * _) (hy_congr (eq_sub_iff_add_eq.1 i.property) _ k.property _ _ _)
+
+/-- **Folding the degrees of a graded matrix complex**, acyclicity: reading the degrees of the
+generators through `φ : A →+ B` sending `1` to `1` gives an acyclic complex exactly when the
+complex with the original degrees is acyclic. -/
+theorem gradedMatrixComplex_acyclic_iff_of_map {e' : ι → B}
+    {hD' : ∀ i k, D i k ≠ 0 → e' k = e' i + 1} (φ : A →+ B) (hφ : φ 1 = 1)
+    (he : ∀ i, e' i = φ (e i)) :
+    (gradedMatrixComplex e' D hD' hDD).Acyclic ↔ (gradedMatrixComplex e D hD hDD).Acyclic := by
+  rw [HomologicalComplex.acyclic_iff, HomologicalComplex.acyclic_iff]
+  exact ⟨fun h a ↦ (gradedMatrixComplex_exactAt_iff_forall_of_map φ hφ he _).1 (h (φ a)) a rfl,
+    fun h b ↦ (gradedMatrixComplex_exactAt_iff_forall_of_map φ hφ he b).2 fun a _ ↦ h a⟩
+
+end Fold
+
+section CancelPair
+
+section Degree
+
+variable {ι R A : Type*} [Ring R] [AddRightCancelSemigroup A] [One A] {e : ι → A}
+  {D : Matrix ι ι R} {p q : ι}
+
+/-- If `D` raises degrees by one, then so does the Schur complement of its entry `D p q`: this is
+the degree hypothesis of `TauCeti.gradedMatrixComplex` for the cancelled matrix. -/
+theorem gradedMatrix_degree_cancelPair (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1)
+    (j l : {j // j ≠ p ∧ j ≠ q}) (h : D.cancelPair p q j l ≠ 0) : e l = e j + 1 := by
+  by_cases hjl : D j l = 0
+  · have : Nontrivial R := nontrivial_of_ne _ _ h
+    rw [cancelPair_apply, hjl, zero_sub, neg_ne_zero] at h
+    -- The entry is `-(D j q * a⁻¹ * D p l)`, so `D j q`, `a⁻¹` and `D p l` are all nonzero; in
+    -- particular `a` is a unit, since `Ring.inverse` vanishes on the other elements.
+    have hq := hD j q (left_ne_zero_of_mul (left_ne_zero_of_mul h))
+    have hl := hD p l (right_ne_zero_of_mul h)
+    have ha : IsUnit (D p q) := by_contra fun ha ↦
+      right_ne_zero_of_mul (left_ne_zero_of_mul h) (Ring.inverse_non_unit _ ha)
+    rw [hl, add_right_cancel (hq.symm.trans (hD p q ha.ne_zero))]
+  · exact hD j l hjl
+
+/-- If `D` raises degrees by one and `D p q` is a unit, then the matrix comparing the Schur
+complement of `D p q` with `D` preserves degrees: this is the degree hypothesis of
+`TauCeti.gradedMatrixComplexHom` for the comparison. -/
+theorem gradedMatrix_degree_cancelPairInclusion [DecidableEq ι]
+    (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (ha : IsUnit (D p q)) (j : {j // j ≠ p ∧ j ≠ q})
+    (k : ι) (h : D.cancelPairInclusion p q j k ≠ 0) : e k = e j := by
+  by_cases hjk : (j : ι) = k
+  · rw [hjk]
+  · by_cases hk : k = p
+    · subst hk
+      have : Nontrivial R := nontrivial_of_ne _ _ h
+      simp only [cancelPairInclusion_apply, hjk, ite_false, ite_true, zero_sub, neg_ne_zero] at h
+      exact add_right_cancel ((hD k q ha.ne_zero).symm.trans (hD j q (left_ne_zero_of_mul h)))
+    · simp [hjk, hk] at h
+
+end Degree
+
+variable {R : Type*} [CommRing R] {A : Type*} [AddRightCancelSemigroup A] [One A]
+  [DecidableEq A] {ι : Type*} [Fintype ι] [DecidableEq ι] {e : ι → A} {D : Matrix ι ι R}
+  {p q : ι}
+
+/-- **The comparison chain map of a cancellation.** If `D * D = 0` raises degrees by one and the
+entry `D p q` is a unit, the chain map from the complex of the Schur complement of `D p q` to the
+complex of `D` sending each remaining generator `j` to `j - D j q a⁻¹ p`. -/
+def gradedMatrixComplexCancelPairHom (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (hDD : D * D = 0)
+    (ha : IsUnit (D p q)) :
+    gradedMatrixComplex (e ∘ Subtype.val) (D.cancelPair p q) (gradedMatrix_degree_cancelPair hD)
+        (cancelPair_mul_self_eq_zero hDD ha) ⟶
+      gradedMatrixComplex e D hD hDD :=
+  gradedMatrixComplexHom (D.cancelPairInclusion p q) (gradedMatrix_degree_cancelPairInclusion hD ha)
+    (cancelPair_mul_cancelPairInclusion hDD ha)
+
+/-- The comparison chain map of a cancellation sends a remaining generator `j` to
+`∑ₖ Φ j k • k`, where `Φ` is the comparison matrix `cancelPairInclusion D p q`. -/
+@[simp]
+theorem gradedMatrixComplexCancelPairHom_f_basis {hD : ∀ i k, D i k ≠ 0 → e k = e i + 1}
+    {hDD : D * D = 0} (ha : IsUnit (D p q)) (a : A) (j : {j : {j // j ≠ p ∧ j ≠ q} // e j = a}) :
+    ((gradedMatrixComplexCancelPairHom hD hDD ha).f a).hom
+        (gradedMatrixComplexBasis _ _ _ _ a j) =
+      ∑ k : {k // e k = a},
+        D.cancelPairInclusion p q j k • gradedMatrixComplexBasis e D hD hDD a k :=
+  gradedMatrixComplexHom_f_basis a j
+
+end CancelPair
 
 end TauCeti
