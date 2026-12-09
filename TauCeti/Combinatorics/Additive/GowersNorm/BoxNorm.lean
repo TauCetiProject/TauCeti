@@ -42,8 +42,9 @@ This file sets up the definitions and the computations that later inequalities r
   `F (Fin.cons false ·)` and `F (Fin.cons true ·)` of the family;
 * `TauCeti.MeasureTheory.boxInner_const_eq_integral_norm_sq`,
   `TauCeti.MeasureTheory.re_boxInner_const_nonneg`, `TauCeti.MeasureTheory.im_boxInner_const`:
-  for a constant family `A = B`, so the box inner product is an average of squared norms; in
-  every positive dimension it is real and nonnegative, with no integrability assumption;
+  for a constant family `A = B`, so the box inner product is an average of squared norms; for
+  σ-finite `μ i`, in every positive dimension it is real and nonnegative, with no integrability
+  assumption;
 * `TauCeti.MeasureTheory.boxNorm_pow_eq_integral_boxNorm_pow`: the **inductive formula**
   `boxNorm μ F ^ 2 ^ (k + 1) = ∫∫ boxNorm (Fin.tail μ) (F (a, ·) * conj (F (a', ·))) ^ 2 ^ k`;
 * `TauCeti.MeasureTheory.boxNorm_eq_norm_integral`: in dimension one,
@@ -80,8 +81,9 @@ noncomputable def boxInner (μ : ∀ i, Measure (X i)) (F : (Fin k → Bool) →
     ∂((Measure.pi μ).prod (Measure.pi μ))
 
 /-- The **box norm** of `F : (∀ i, X i) → ℂ`: the `2 ^ k`-th root of the real part of the box
-inner product of the constant family `fun _ ↦ F`. In positive dimension that inner product is real
-and nonnegative (`TauCeti.MeasureTheory.ofReal_boxNorm_pow_eq_boxInner`). -/
+inner product of the constant family `fun _ ↦ F`. In positive dimension and for σ-finite `μ i`,
+that inner product is real and nonnegative (`TauCeti.MeasureTheory.ofReal_boxNorm_pow_eq_boxInner`).
+-/
 noncomputable def boxNorm (μ : ∀ i, Measure (X i)) (F : (∀ i, X i) → ℂ) : ℝ :=
   (boxInner μ fun _ ↦ F).re ^ ((2 ^ k : ℝ)⁻¹)
 
@@ -175,21 +177,31 @@ private theorem prod_conjPow_select_cons' (F : (Fin (k + 1) → Bool) → (∀ i
   rw [prod_conjPow_select_cons, map_prod, ← prod_mul_distrib]
   simp [map_mul]
 
-variable [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
+variable [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i))
 
-/-- Prepending first coordinates `a, a'` to two points `y, y'` of the remaining coordinates carries
-`((μ 0).prod (μ 0)).prod ((Measure.pi (Fin.tail μ)).prod (Measure.pi (Fin.tail μ)))` to
-`(Measure.pi μ).prod (Measure.pi μ)`. -/
+/-- The factors of `Fin.tail μ` are σ-finite when those of `μ` are: `Fin.tail μ i` unfolds to
+`μ i.succ`. -/
+private instance sigmaFinite_tail [∀ i, SigmaFinite (μ i)] (i : Fin k) :
+    SigmaFinite (Fin.tail μ i) :=
+  inferInstanceAs (SigmaFinite (μ i.succ))
+
+/-- The factors of `Fin.tail μ` are probability measures when those of `μ` are: `Fin.tail μ i`
+unfolds to `μ i.succ`. -/
+private instance isProbabilityMeasure_tail [∀ i, IsProbabilityMeasure (μ i)] (i : Fin k) :
+    IsProbabilityMeasure (Fin.tail μ i) :=
+  inferInstanceAs (IsProbabilityMeasure (μ i.succ))
+
+variable [∀ i, SigmaFinite (μ i)]
+
+/-- `Measure.measurePreserving_finCons_prod` for the family `μ`, written as
+`Fin.cons (μ 0) (Fin.tail μ)`. -/
 private theorem measurePreserving_cons_cons :
     MeasurePreserving
       (fun z : (X 0 × X 0) × ((∀ i : Fin k, X i.succ) × (∀ i : Fin k, X i.succ)) ↦
         ((Fin.cons z.1.1 z.2.1 : ∀ i, X i), (Fin.cons z.1.2 z.2.2 : ∀ i, X i)))
       (((μ 0).prod (μ 0)).prod ((Measure.pi (Fin.tail μ)).prod (Measure.pi (Fin.tail μ))))
       ((Measure.pi μ).prod (Measure.pi μ)) := by
-  have : ∀ i, SigmaFinite (Fin.tail μ i) := fun i ↦ inferInstanceAs (SigmaFinite (μ i.succ))
-  have h := Measure.measurePreserving_finCons (μ 0) (Fin.tail μ)
-  rw [Fin.cons_self_tail] at h
-  exact (h.prod h).comp (measurePreserving_prodProdProdComm _ _ _ _)
+  simpa only [Fin.cons_self_tail] using Measure.measurePreserving_finCons_prod (μ 0) (Fin.tail μ)
 
 /-- An integrable function over the box space is integrable after prepending first
 coordinates. -/
@@ -222,7 +234,6 @@ private theorem boxInner_eq_integral_boxInner_of_integrable
     boxInner μ F = ∫ a : X 0 × X 0, boxInner (Fin.tail μ) (fun ω y ↦
         F (Fin.cons false ω) (Fin.cons a.1 y) * conj (F (Fin.cons true ω) (Fin.cons a.2 y)))
       ∂((μ 0).prod (μ 0)) := by
-  have : ∀ i, SigmaFinite (Fin.tail μ i) := fun i ↦ inferInstanceAs (SigmaFinite (μ i.succ))
   rw [boxInner, integral_eq_integral_cons_cons μ hF,
     integral_prod _ (integrable_comp_cons_cons μ hF)]
   simp only [boxInner, prod_conjPow_select_cons']
@@ -239,7 +250,6 @@ private theorem boxInner_eq_integral_mul_conj_of_integrable
       conj (∫ a, ∏ ω : Fin k → Bool, conjPow ω (F (Fin.cons true ω) (Fin.cons a (select ω y.1 y.2)))
         ∂μ 0)
       ∂((Measure.pi (Fin.tail μ)).prod (Measure.pi (Fin.tail μ))) := by
-  have : ∀ i, SigmaFinite (Fin.tail μ i) := fun i ↦ inferInstanceAs (SigmaFinite (μ i.succ))
   rw [boxInner, integral_eq_integral_cons_cons μ hF,
     integral_prod_symm _ (integrable_comp_cons_cons μ hF)]
   simp only [prod_conjPow_select_cons, ← integral_conj, ← integral_prod_mul]
@@ -254,29 +264,19 @@ private theorem boxInner_const_eq_integral_norm_sq_of_integrable (F : (∀ i, X 
       ‖∫ a, ∏ ω : Fin k → Bool, conjPow ω (F (Fin.cons a (select ω y.1 y.2))) ∂μ 0‖ ^ 2
       ∂((Measure.pi (Fin.tail μ)).prod (Measure.pi (Fin.tail μ))) : ℝ) : ℂ) := by
   rw [boxInner_eq_integral_mul_conj_of_integrable μ _ hF, ← integral_complex_ofReal]
-  simp only [RCLike.mul_conj, Complex.ofReal_pow]
-  rfl
+  simp only [Complex.mul_conj', Complex.ofReal_pow]
 
-/-- **Positivity of the box inner product of a constant family.** In dimension `k + 1`, the box
-inner product of a constant family has nonnegative real part. No integrability is assumed. -/
-private theorem re_boxInner_const_nonneg_succ (F : (∀ i, X i) → ℂ) :
-    0 ≤ (boxInner μ fun _ ↦ F).re := by
+/-- In dimension `k + 1`, the box inner product of a constant family is a nonnegative real number:
+an average of squared norms when the integrand is integrable, and `0` otherwise. No integrability
+is assumed. -/
+private theorem exists_nonneg_boxInner_const_eq_ofReal_succ (F : (∀ i, X i) → ℂ) :
+    ∃ r : ℝ, 0 ≤ r ∧ boxInner μ (fun _ ↦ F) = r := by
   by_cases hF : Integrable (fun x : (∀ i, X i) × (∀ i, X i) ↦
       ∏ ω : Fin (k + 1) → Bool, conjPow ω (F (select ω x.1 x.2)))
       ((Measure.pi μ).prod (Measure.pi μ))
-  · rw [boxInner_const_eq_integral_norm_sq_of_integrable μ F hF, Complex.ofReal_re]
-    exact integral_nonneg fun _ ↦ by positivity
-  · rw [boxInner, integral_undef hF, Complex.zero_re]
-
-/-- In dimension `k + 1`, the box inner product of a constant family is real. No integrability is
-assumed. -/
-private theorem im_boxInner_const_succ (F : (∀ i, X i) → ℂ) :
-    (boxInner μ fun _ ↦ F).im = 0 := by
-  by_cases hF : Integrable (fun x : (∀ i, X i) × (∀ i, X i) ↦
-      ∏ ω : Fin (k + 1) → Bool, conjPow ω (F (select ω x.1 x.2)))
-      ((Measure.pi μ).prod (Measure.pi μ))
-  · rw [boxInner_const_eq_integral_norm_sq_of_integrable μ F hF, Complex.ofReal_im]
-  · rw [boxInner, integral_undef hF, Complex.zero_im]
+  · exact ⟨_, integral_nonneg fun _ ↦ by positivity,
+      boxInner_const_eq_integral_norm_sq_of_integrable μ F hF⟩
+  · exact ⟨0, le_rfl, by rw [boxInner, integral_undef hF, Complex.ofReal_zero]⟩
 
 section Probability
 
@@ -339,14 +339,16 @@ No integrability is assumed. -/
 theorem re_boxInner_const_nonneg (hk : k ≠ 0) (F : (∀ i, X i) → ℂ) :
     0 ≤ (boxInner μ fun _ ↦ F).re := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  exact re_boxInner_const_nonneg_succ μ F
+  obtain ⟨r, hr, h⟩ := exists_nonneg_boxInner_const_eq_ofReal_succ μ F
+  rwa [h, Complex.ofReal_re]
 
 /-- In positive dimension, the box inner product of a constant family is real. No integrability
 is assumed. -/
 theorem im_boxInner_const (hk : k ≠ 0) (F : (∀ i, X i) → ℂ) :
     (boxInner μ fun _ ↦ F).im = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  exact im_boxInner_const_succ μ F
+  obtain ⟨r, -, h⟩ := exists_nonneg_boxInner_const_eq_ofReal_succ μ F
+  rw [h, Complex.ofReal_im]
 
 /-- In positive dimension, the box norm is nonnegative. -/
 theorem boxNorm_nonneg (hk : k ≠ 0) (F : (∀ i, X i) → ℂ) : 0 ≤ boxNorm μ F :=
@@ -387,8 +389,6 @@ theorem boxNorm_pow_eq_integral_boxNorm_pow (F : (∀ i, X i) → ℂ)
     boxNorm μ F ^ 2 ^ (k + 1) = ∫ a : X 0 × X 0,
       boxNorm (Fin.tail μ) (fun y ↦ F (Fin.cons a.1 y) * conj (F (Fin.cons a.2 y))) ^ 2 ^ k
       ∂((μ 0).prod (μ 0)) := by
-  have : ∀ i, IsProbabilityMeasure (Fin.tail μ i) := fun i ↦
-    inferInstanceAs (IsProbabilityMeasure (μ i.succ))
   have hint := integrable_prod_conjPow_select (Fintype.card_fin _) fun _ : Fin (k + 1) → Bool ↦ hF
   have hint' : Integrable (fun a : X 0 × X 0 ↦ boxInner (Fin.tail μ) fun _ y ↦
       F (Fin.cons a.1 y) * conj (F (Fin.cons a.2 y))) ((μ 0).prod (μ 0)) := by
