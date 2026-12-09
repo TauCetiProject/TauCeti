@@ -9,9 +9,9 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Probability.Distributions.Gaussian.Poincare
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -70,12 +70,6 @@ private def gaussianInterp (g : ℝ → ℝ) (θ x : ℝ) : ℝ :=
 private def gaussianInterpDerivTheta (g : ℝ → ℝ) (θ x : ℝ) : ℝ :=
   ∫ y, deriv g (cos θ * x + sin θ * y) * (-sin θ * x + cos θ * y) ∂γ
 
-private theorem abs_deriv_mul_le (hdg : ∀ x, |deriv g x| ≤ L) (t x y : ℝ) :
-    |deriv g (cos t * x + sin t * y) * (-sin t * x + cos t * y)| ≤ L * (|x| + |y|) := by
-  rw [abs_mul]
-  exact mul_le_mul (hdg _) (abs_neg_sin_mul_add_cos_mul_le t x y) (abs_nonneg _)
-    ((abs_nonneg _).trans (hdg 0))
-
 private theorem integrable_comp_gaussianInterp (hg : ContDiff ℝ 1 g)
     (hε : 0 < ε) (hlo : ∀ x, ε ≤ g x) (hhi : ∀ x, g x ≤ M) (θ x : ℝ) :
     Integrable (fun y ↦ g (cos θ * x + sin θ * y)) γ :=
@@ -119,6 +113,13 @@ private theorem hasDerivAt_gaussianInterp_x (hg : ContDiff ℝ 1 g)
         by simpa using ((hasDerivAt_id z).const_mul (cos θ)).add_const (sin θ * y)).congr_deriv
         (mul_comm _ _))).2
 
+private theorem abs_deriv_mul_le (hdg : ∀ x, |deriv g x| ≤ L) (t x y : ℝ) :
+    |deriv g (cos t * x + sin t * y) * (-sin t * x + cos t * y)| ≤
+      L * (|x| + |y|) := by
+  rw [abs_mul]
+  exact mul_le_mul (hdg _) (TauCeti.abs_neg_sin_mul_add_cos_mul_le t x y)
+    (abs_nonneg _) ((abs_nonneg _).trans (hdg 0))
+
 private theorem contDiff_gaussianInterp_x (hg : ContDiff ℝ 1 g)
     (hε : 0 < ε) (hlo : ∀ x, ε ≤ g x) (hhi : ∀ x, g x ≤ M) (hdg : ∀ x, |deriv g x| ≤ L)
     (θ : ℝ) : ContDiff ℝ 1 (gaussianInterp g θ) := by
@@ -146,7 +147,8 @@ private theorem hasDerivAt_gaussianInterp_theta (hg : ContDiff ℝ 1 g)
     (.of_forall fun _ ↦ (by fun_prop : Continuous _).aestronglyMeasurable)
     (integrable_comp_gaussianInterp hg hε hlo hhi θ x)
     (by fun_prop : Continuous _).aestronglyMeasurable
-    (ae_of_all _ fun y t _ ↦ (Real.norm_eq_abs _).trans_le (abs_deriv_mul_le hdg t x y))
+    (ae_of_all _ fun y t _ ↦ (Real.norm_eq_abs _).trans_le
+      (abs_deriv_mul_le hdg t x y))
     (((integrable_const |x|).add (integrable_abs_gaussianReal 0 1)).const_mul L)
     (ae_of_all _ fun y t _ ↦ (hg.differentiable one_ne_zero _).hasDerivAt.comp t <|
       ((hasDerivAt_cos t).mul_const x).add ((hasDerivAt_sin t).mul_const y))).2
@@ -193,7 +195,8 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log (hg : ContDiff ℝ 1 
       ((hΦc.comp continuous_fst).mul (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun p ↦ ?_)
     rw [Real.norm_eq_abs, abs_mul, mul_assoc]
-    exact mul_le_mul (hΦ_le θ p.1) (abs_deriv_mul_le hdg θ p.1 p.2) (abs_nonneg _) (by positivity)
+    exact mul_le_mul (hΦ_le θ p.1) (abs_deriv_mul_le hdg θ p.1 p.2)
+      (abs_nonneg _) (by positivity)
   have hfub_pt (x : ℝ) :
       ∫ y, Φ θ x * (deriv g (cos θ * x + sin θ * y) * (-sin θ * x + cos θ * y)) ∂γ =
         Φ θ x * gaussianInterpDerivTheta g θ x := integral_const_mul _ _
@@ -240,6 +243,39 @@ private theorem contDiff_sq_add_and_bounds {f : ℝ → ℝ} {A B : ℝ} (hf : C
     (MemLp.of_bound (hf.continuous_deriv le_rfl).aestronglyMeasurable B
       (ae_of_all _ fun x ↦ (Real.norm_eq_abs _).trans_le (hB x))).integrable_sq⟩
 
+/-- Pointwise Cauchy--Schwarz bound for the regularized Gaussian interpolation. -/
+private theorem integral_sq_deriv_div_gaussianInterp_pointwise_le
+    {f : ℝ → ℝ} {A B ε : ℝ} (hf : ContDiff ℝ 1 f) (hA : ∀ x, |f x| ≤ A)
+    (hB : ∀ x, |deriv f x| ≤ B) (hε : 0 < ε) (θ x : ℝ) :
+    (∫ y, 2 * f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ) ^ 2 /
+        gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x ≤
+      4 * ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ := by
+  have hg := contDiff_sq_add_and_bounds hf hA hB ε
+  have hP_pos : 0 < gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x :=
+    hε.trans_le (gaussianInterp_mem_Icc hg.1 hε hg.2.1 hg.2.2.1 θ x).1
+  have hu : MemLp (fun y ↦ f (cos θ * x + sin θ * y)) 2 γ :=
+    MemLp.of_bound (by fun_prop : Continuous _).aestronglyMeasurable A <|
+      ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hA _)
+  have hv : MemLp (fun y ↦ deriv f (cos θ * x + sin θ * y)) 2 γ :=
+    MemLp.of_bound (by fun_prop : Continuous _).aestronglyMeasurable B <|
+      ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hB _)
+  have hcs := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hu hv
+  have hleP :
+      (∫ y, f (cos θ * x + sin θ * y) ^ 2 ∂γ) ≤
+        gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x :=
+    integral_mono hu.integrable_sq
+      (integrable_comp_gaussianInterp hg.1 hε hg.2.1 hg.2.2.1 θ x)
+      fun _ ↦ le_add_of_nonneg_right hε.le
+  have hv_nn : 0 ≤ ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ :=
+    integral_nonneg fun _ ↦ sq_nonneg _
+  have h2 :
+      (∫ y, 2 * f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ) =
+        2 * ∫ y, f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ := by
+    simp_rw [mul_assoc]
+    exact integral_const_mul 2 _
+  rw [div_le_iff₀ hP_pos, h2]
+  nlinarith [mul_le_mul_of_nonneg_right hleP hv_nn]
+
 /-- Integrated Fisher-information bound along the Gaussian interpolation. -/
 private theorem integral_sq_deriv_div_gaussianInterp_le
     {f : ℝ → ℝ} {A B ε : ℝ} (hf : ContDiff ℝ 1 f) (hA : ∀ x, |f x| ≤ A)
@@ -253,27 +289,8 @@ private theorem integral_sq_deriv_div_gaussianInterp_le
   let g : ℝ → ℝ := fun z ↦ f z ^ 2 + ε
   have hP_pos (x : ℝ) : 0 < gaussianInterp g θ x :=
     hε.trans_le (gaussianInterp_mem_Icc hg hε hg_lo hg_hi θ x).1
-  have hpt (x : ℝ) :
-      (∫ y, 2 * f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ) ^ 2 /
-          gaussianInterp g θ x ≤
-        4 * ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ := by
-    have hu : MemLp (fun y ↦ f (cos θ * x + sin θ * y)) 2 γ :=
-      MemLp.of_bound (by fun_prop : Continuous _).aestronglyMeasurable A <|
-        ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hA _)
-    have hv : MemLp (fun y ↦ deriv f (cos θ * x + sin θ * y)) 2 γ :=
-      MemLp.of_bound (by fun_prop : Continuous _).aestronglyMeasurable B <|
-        ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hB _)
-    have hcs := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hu hv
-    have hleP : (∫ y, f (cos θ * x + sin θ * y) ^ 2 ∂γ) ≤ gaussianInterp g θ x :=
-      integral_mono hu.integrable_sq (integrable_comp_gaussianInterp hg hε hg_lo hg_hi θ x)
-        fun _ ↦ le_add_of_nonneg_right hε.le
-    have hv_nn : 0 ≤ ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ :=
-      integral_nonneg fun _ ↦ sq_nonneg _
-    have h2 : (∫ y, 2 * f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ) =
-        2 * ∫ y, f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ := by
-      simp_rw [mul_assoc]; exact integral_const_mul 2 _
-    rw [div_le_iff₀ (hP_pos x), h2]
-    nlinarith [mul_le_mul_of_nonneg_right hleP hv_nn]
+  have hpt (x : ℝ) :=
+    integral_sq_deriv_div_gaussianInterp_pointwise_le hf hA hB hε θ x
   have hmp := (measurePreserving_fst (μ := γ) (ν := γ)).comp
     (measurePreserving_reflection_gaussianReal θ)
   have hrot_int : Integrable (fun p : ℝ × ℝ ↦ deriv f (cos θ * p.1 + sin θ * p.2) ^ 2)

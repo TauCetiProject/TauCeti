@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Sobolev.SmoothCutoff
 import TauCeti.Probability.Moments.Variance
 

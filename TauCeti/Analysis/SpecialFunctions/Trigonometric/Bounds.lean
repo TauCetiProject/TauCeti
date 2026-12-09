@@ -69,6 +69,18 @@ theorem Real.pos_of_fact_two_pi_mul_pos {R : ℝ} [Fact (0 < 2 * Real.pi * R)] :
 
 namespace TauCeti
 
+/-- The angular derivative of a planar rotation is bounded by the coordinate absolute values. -/
+theorem abs_neg_sin_mul_add_cos_mul_le (t x y : ℝ) :
+    |-sin t * x + cos t * y| ≤ |x| + |y| := by
+  calc
+    |-sin t * x + cos t * y| ≤ |-sin t * x| + |cos t * y| := abs_add_le _ _
+    _ = |sin t| * |x| + |cos t| * |y| := by rw [abs_mul, abs_mul, abs_neg]
+    _ ≤ 1 * |x| + 1 * |y| := by
+      gcongr
+      · exact abs_sin_le_one t
+      · exact abs_cos_le_one t
+    _ = |x| + |y| := by ring
+
 /-- The Taylor polynomial of degree `6` approximates the cosine within `|x| ^ 8 / 35840` for
 `|x| ≤ 1`. -/
 theorem cos_bound_six {x : ℝ} (hx : |x| ≤ 1) :

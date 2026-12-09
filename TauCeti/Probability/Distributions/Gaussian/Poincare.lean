@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
-public import TauCeti.Probability.Distributions.Gaussian.Symmetry
 public import TauCeti.Probability.Concentration.EfronStein
 public import TauCeti.MeasureTheory.Integral.Pi
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Probability.HasLaw
@@ -55,113 +55,6 @@ section Interpolation
 
 variable {f : ℝ → ℝ} {A B : ℝ}
 
-/-- The angular derivative of a planar rotation is bounded by the coordinate absolute values. -/
-theorem abs_neg_sin_mul_add_cos_mul_le (t x y : ℝ) :
-    |-sin t * x + cos t * y| ≤ |x| + |y| := by
-  calc
-    |-sin t * x + cos t * y| ≤ |-sin t * x| + |cos t * y| := abs_add_le _ _
-    _ = |sin t| * |x| + |cos t| * |y| := by rw [abs_mul, abs_mul, abs_neg]
-    _ ≤ 1 * |x| + 1 * |y| := by
-      gcongr
-      · exact abs_sin_le_one t
-      · exact abs_cos_le_one t
-    _ = |x| + |y| := by ring
-
-/-- Gaussian integration by parts for two functions under the trigonometric rotation. -/
-theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
-    (hΦ : ContDiff ℝ 1 Φ) (hΦb : ∀ x, |Φ x| ≤ A)
-    (hΦdb : ∀ x, |deriv Φ x| ≤ B) (hg : ContDiff ℝ 1 g)
-    (hdg : ∀ x, |deriv g x| ≤ L) (θ : ℝ) :
-    ∫ p, Φ p.1 *
-      (deriv g (cos θ * p.1 + sin θ * p.2) * (-sin θ * p.1 + cos θ * p.2))
-        ∂(Measure.prod γ γ) =
-      -sin θ * ∫ p, deriv Φ p.1 * deriv g (cos θ * p.1 + sin θ * p.2)
-        ∂(Measure.prod γ γ) := by
-  have hΦc : Continuous Φ := hΦ.continuous
-  have hA0 : 0 ≤ A := (abs_nonneg _).trans (hΦb 0)
-  have hL0 : 0 ≤ L := (abs_nonneg _).trans (hdg 0)
-  obtain ⟨c, hcdef⟩ : ∃ c, c = cos θ := ⟨_, rfl⟩
-  obtain ⟨s, hsdef⟩ : ∃ s, s = sin θ := ⟨_, rfl⟩
-  rw [← hcdef, ← hsdef]
-  have hcs : c ^ 2 + s ^ 2 = 1 := by rw [hcdef, hsdef]; exact cos_sq_add_sin_sq θ
-  have hmp := measurePreserving_reflection_gaussianReal θ
-  rw [← hcdef, ← hsdef] at hmp
-  let H : ℝ × ℝ → ℝ := fun q =>
-    -(deriv g q.1 * (q.2 * Φ (c * q.1 + s * q.2)))
-  have hHc : Continuous H := by fun_prop
-  have hHint : Integrable H (Measure.prod γ γ) := by
-    refine ((integrable_abs_add_abs_gaussianReal 0 0 1 1).const_mul (A * L)).mono'
-      hHc.aestronglyMeasurable (ae_of_all _ fun q => ?_)
-    rw [Real.norm_eq_abs]
-    simp only [H, abs_neg, abs_mul]
-    calc
-      |deriv g q.1| * (|q.2| * |Φ (c * q.1 + s * q.2)|)
-          = |deriv g q.1| * |q.2| * |Φ (c * q.1 + s * q.2)| := by ring
-      _ ≤ L * |q.2| * A := by
-        gcongr <;> first | exact hdg _ | exact hΦb _
-      _ ≤ A * L * (|q.1| + |q.2|) := by
-        calc
-          L * |q.2| * A = A * L * |q.2| := by ring
-          _ ≤ A * L * (|q.1| + |q.2|) :=
-            mul_le_mul_of_nonneg_left
-              (le_add_of_nonneg_left (abs_nonneg _)) (mul_nonneg hA0 hL0)
-  have e1 : (fun p : ℝ × ℝ =>
-      Φ p.1 * (deriv g (c * p.1 + s * p.2) * (-s * p.1 + c * p.2))) =
-      fun p => H (c * p.1 + s * p.2, s * p.1 - c * p.2) := by
-    funext p
-    simp only [H]
-    rw [show c * (c * p.1 + s * p.2) + s * (s * p.1 - c * p.2) = p.1 by
-      linear_combination p.1 * hcs]
-    ring
-  have hchange := hmp.hasLaw.integral_comp hHc.aestronglyMeasurable
-  simp only [Function.comp_def] at hchange
-  let K : ℝ × ℝ → ℝ := fun q => deriv g q.1 * deriv Φ (c * q.1 + s * q.2)
-  have hKc : Continuous K := by fun_prop
-  have hKint : Integrable K (Measure.prod γ γ) := by
-    refine ((integrable_const (B * L)).mono'
-      hKc.aestronglyMeasurable (ae_of_all _ fun q => ?_))
-    rw [Real.norm_eq_abs]
-    simp only [K]
-    rw [abs_mul]
-    calc
-      |deriv g q.1| * |deriv Φ (c * q.1 + s * q.2)| ≤ L * B :=
-        mul_le_mul (hdg _) (hΦdb _) (abs_nonneg _) hL0
-      _ = B * L := by ring
-  have hchangeK := hmp.hasLaw.integral_comp hKc.aestronglyMeasurable
-  simp only [Function.comp_def] at hchangeK
-  have e2 : (fun p : ℝ × ℝ =>
-      deriv Φ p.1 * deriv g (c * p.1 + s * p.2)) =
-      fun p => K (c * p.1 + s * p.2, s * p.1 - c * p.2) := by
-    funext p
-    simp only [K]
-    rw [show c * (c * p.1 + s * p.2) + s * (s * p.1 - c * p.2) = p.1 by
-      linear_combination p.1 * hcs]
-    ring
-  have hinner : ∀ u : ℝ, ∫ v, H (u, v) ∂γ =
-      -s * (deriv g u * ∫ v, deriv Φ (c * u + s * v) ∂γ) := by
-    intro u
-    have hform : ∀ v : ℝ, H (u, v) = -(deriv g u) * (v * Φ (c * u + s * v)) := by
-      intro v
-      simp only [H]
-      ring
-    simp_rw [hform]
-    rw [integral_const_mul, integral_mul_comp_affine_gaussianReal hΦ hΦb hΦdb (c * u) s]
-    ring
-  calc
-    _ = ∫ p, H p ∂(Measure.prod γ γ) := by rw [e1, hchange]
-    _ = -s * ∫ p, K p ∂(Measure.prod γ γ) := by
-      rw [integral_prod _ hHint]
-      simp_rw [hinner]
-      rw [integral_const_mul]
-      congr 1
-      rw [integral_prod _ hKint]
-      simp only [K]
-      apply integral_congr_ae
-      filter_upwards [] with u
-      rw [integral_const_mul]
-    _ = -s * ∫ p, deriv Φ p.1 * deriv g (c * p.1 + s * p.2)
-          ∂(Measure.prod γ γ) := by rw [e2, hchangeK]
-
 private theorem hasDerivAt_interp (hf : ContDiff ℝ 1 f) (hA : ∀ x, |f x| ≤ A)
     (hB : ∀ x, |deriv f x| ≤ B) (θ : ℝ) :
     HasDerivAt (fun θ => ∫ p, f p.1 * f (cos θ * p.1 + sin θ * p.2) ∂(Measure.prod γ γ))
@@ -183,7 +76,7 @@ private theorem hasDerivAt_interp (hf : ContDiff ℝ 1 f) (hA : ∀ x, |f x| ≤
     exact mul_le_mul (hA _) (hA _) (abs_nonneg _) hA0
   · exact (by fun_prop : Continuous _).aestronglyMeasurable
   · refine ae_of_all _ fun p t _ => ?_
-    have hw := abs_neg_sin_mul_add_cos_mul_le t p.1 p.2
+    have hw := TauCeti.abs_neg_sin_mul_add_cos_mul_le t p.1 p.2
     rw [Real.norm_eq_abs, abs_mul, abs_mul]
     calc |f p.1| * (|deriv f (cos t * p.1 + sin t * p.2)| * |-sin t * p.1 + cos t * p.2|)
         ≤ A * (B * (|p.1| + |p.2|)) := by gcongr <;> first | exact hA _ | exact hB _
