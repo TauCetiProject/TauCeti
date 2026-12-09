@@ -14,8 +14,8 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 # Isogenies and the dimension of abelian varieties
 
 The source and target of an isogeny have the same dimension. Conversely, a surjective
-homomorphism between abelian varieties of equal dimension is an isogeny; in particular a
-surjective endomorphism is an isogeny over any ground field. A finite homomorphism is an isogeny
+homomorphism whose source has dimension at most that of its target is an isogeny; in particular
+a surjective endomorphism is an isogeny over any ground field. A finite homomorphism is an isogeny
 if the source dimension is at least the target dimension.
 
 ## References
@@ -31,16 +31,17 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 universe u
 
-/-- A surjective homomorphism between abelian varieties of the same dimension is an isogeny. -/
-theorem isIsogeny_of_surjective_of_dim_eq {K : Type u} [Field K] {A B : AbelianVariety K}
-    (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] (hdim : A.dim = B.dim) : IsIsogeny f := by
+/-- A surjective homomorphism of abelian varieties whose source has dimension at most that of its
+target is an isogeny. -/
+theorem isIsogeny_of_surjective_of_dim_le {K : Type u} [Field K] {A B : AbelianVariety K}
+    (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] (hdim : A.dim ≤ B.dim) : IsIsogeny f := by
   let : B.toScheme.Over (Spec (.of K)) := OverClass.fromOver B.toOver
   have : LocallyOfFiniteType (B.toScheme ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType B.toOver.hom)
   have : Flat (Hom.toSchemeHom f) := flat_of_surjective f
   exact (isIsogeny_iff f).mpr
     ⟨(Hom.toSchemeHom f).isFinite_of_generalizingMap_of_topologicalKrullDim_le K
-      (Flat.generalizingMap _) hdim.le, inferInstance⟩
+      (Flat.generalizingMap _) hdim, inferInstance⟩
 
 /-- The source and target of an isogeny have the same dimension. -/
 theorem IsIsogeny.dim_eq {K : Type u} [Field K] {A B : AbelianVariety K} {f : A ⟶ B}

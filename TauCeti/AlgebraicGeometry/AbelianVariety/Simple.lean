@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
@@ -15,6 +21,23 @@ A simple abelian variety has positive dimension and has only the zero and whole 
 subvarieties over the ground field. A proper closed abelian subvariety has strictly smaller
 dimension. Consequently every abelian variety of dimension one is simple, whereas a product of
 two positive-dimensional abelian varieties is not simple.
+
+## Homomorphisms into a simple abelian variety
+
+The image of a nonzero homomorphism into a simple abelian variety `B` is a nonzero abelian
+subvariety, hence all of `B`. A surjective homomorphism from an abelian variety of dimension at
+most `dim B` is finite, so every nonzero homomorphism `A ⟶ B` with `dim A ≤ dim B` is an isogeny.
+No reduced identity component of a kernel is taken, so the argument is valid over imperfect
+fields. Consequences:
+
+* every nonzero endomorphism of a simple abelian variety is an isogeny, and its endomorphism ring
+  `End A` is a domain;
+* with rational coefficients, every nonzero homomorphism into a simple abelian variety from one of
+  at most the same dimension is an isomorphism, being a nonzero rational multiple of an isogeny;
+* every nonzero element of the rational endomorphism algebra `End0 A = ℚ ⊗ End A` of a simple
+  abelian variety is a unit. In characteristic zero `End0 A` is moreover nontrivial, so its units
+  are exactly its nonzero elements and it is a division ring
+  (`AbelianVariety.IsSimple.divisionRingEnd0`).
 
 ## References
 
@@ -105,5 +128,104 @@ theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A
   · have hd := dim_eq_of_iso (asIso i)
     rw [dim_prod, ← finrank_tangentSpace_eq_dim A] at hd
     exact hB (ENat.WithBot.natCast_add_cancel.mp (hd.symm.trans (add_zero _).symm))
+
+/-! ### Homomorphisms into a simple abelian variety -/
+
+/-- A nonzero homomorphism into a simple abelian variety from an abelian variety of at most the
+same dimension is an isogeny. The zero homomorphism is written `1`. -/
+theorem IsSimple.isIsogeny_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1)
+    (hdim : A.dim ≤ B.dim) : IsIsogeny f :=
+  have := surjective_of_ne_one_of_dim_eq_zero_or_isIso f hf hB.dim_eq_zero_or_isIso
+  isIsogeny_of_surjective_of_dim_le f hdim
+
+/-- Every nonzero endomorphism of a simple abelian variety is an isogeny. -/
+theorem IsSimple.isIsogeny_toHom (hA : IsSimple A) {x : End A} (hx : x ≠ 0) :
+    IsIsogeny (End.toHom x) :=
+  hA.isIsogeny_of_ne_one (fun h ↦ hx (End.toHom_injective (h.trans End.toHom_zero.symm))) le_rfl
+
+/-- The endomorphism ring of a simple abelian variety is a domain: nonzero endomorphisms are
+isogenies, and a composite of isogenies is surjective, hence nonzero in positive dimension. -/
+theorem IsSimple.isDomain_end (hA : IsSimple A) : IsDomain (End A) := by
+  have hne {x : End A} (hx : IsIsogeny (End.toHom x)) : x ≠ 0 := by
+    have := hx.surjective
+    rw [← End.toHom_inj.ne, End.toHom_zero]
+    exact ne_one_of_surjective _ hA.dim_ne_zero
+  have : Nontrivial (End A) :=
+    ⟨1, 0, hne (by rw [End.toHom_one]; exact isIsogeny_id A)⟩
+  have : NoZeroDivisors (End A) := ⟨fun {x y} hxy ↦ by
+    by_contra! h
+    refine hne ?_ hxy
+    rw [End.toHom_mul]
+    exact (hA.isIsogeny_toHom h.2).comp (hA.isIsogeny_toHom h.1)⟩
+  exact NoZeroDivisors.to_isDomain _
+
+/-- A nonzero homomorphism with rational coefficients into a simple abelian variety, from an
+abelian variety of at most the same dimension, is an isomorphism: it is a nonzero rational
+multiple of an isogeny. -/
+theorem IsSimple.isIso_of_ne_zero {X Y : WithCoefficients ℚ K} (hY : IsSimple Y.toAbelianVariety)
+    (hdim : X.toAbelianVariety.dim ≤ Y.toAbelianVariety.dim) {f : X ⟶ Y} (hf : f ≠ 0) :
+    IsIso f := by
+  obtain ⟨A⟩ := X
+  obtain ⟨B⟩ := Y
+  obtain ⟨n, g, hn, hg⟩ :=
+    CoefficientHom.exists_zsmul_eq_ofHom (WithCoefficients.homLinearEquiv _ _ f)
+  let u : ℚˣ := Units.mk0 n (Int.cast_ne_zero.mpr hn)
+  let G : (⟨A⟩ : WithCoefficients ℚ K) ⟶ ⟨B⟩ :=
+    (WithCoefficients.homLinearEquiv _ _).symm (CoefficientHom.ofHom ℚ g)
+  -- Clearing the denominator `n` turns `f` into the image of the integral homomorphism `g`.
+  have hfg : u • f = G := by
+    apply (WithCoefficients.homLinearEquiv _ _).injective
+    simpa only [G, u, Units.smul_def, Units.val_mk0, Int.cast_smul_eq_zsmul, map_zsmul,
+      LinearEquiv.apply_symm_apply] using hg
+  have hg1 : g ≠ 1 := by
+    rintro rfl
+    rw [show G = 0 by simp only [G, CoefficientHom.ofHom_one, map_zero],
+      smul_eq_zero_iff_eq] at hfg
+    exact hf hfg
+  have : IsIso G := by
+    have := (hY.isIsogeny_of_ne_one hg1 hdim).isIso_coefficientFunctor_map ℚ
+    rw [show G = _ from (eqToHom_coefficientFunctor_map_eq ℚ g).symm]
+    infer_instance
+  rw [← inv_smul_smul u f, hfg]
+  refine ⟨u • inv G, ?_, ?_⟩ <;>
+    simp only [Linear.units_smul_comp, Linear.comp_units_smul, IsIso.hom_inv_id, IsIso.inv_hom_id,
+      smul_smul, mul_inv_cancel, inv_mul_cancel, one_smul]
+
+/-- Every nonzero element of the rational endomorphism algebra of a simple abelian variety is a
+unit. -/
+theorem IsSimple.isUnit_of_ne_zero (hA : IsSimple A) {x : End0 A} (hx : x ≠ 0) : IsUnit x := by
+  let X : WithCoefficients ℚ K := ⟨A⟩
+  let e := WithCoefficients.endAlgEquiv X
+  have hy : (e.symm x).asHom ≠ 0 := fun h ↦ hx (by
+    have h0 : e.symm x = 0 := CategoryTheory.End.ext (by rw [h, CategoryTheory.End.zero_asHom])
+    rw [← e.apply_symm_apply x, h0, map_zero])
+  have := hA.isIso_of_ne_zero (X := X) (Y := X) le_rfl hy
+  simpa only [AlgEquiv.apply_symm_apply] using
+    ((CategoryTheory.isUnit_iff_isIso (e.symm x)).mpr this).map e
+
+/-- In characteristic zero, an element of the rational endomorphism algebra of a simple abelian
+variety is a unit exactly when it is nonzero. -/
+theorem IsSimple.isUnit_iff_ne_zero [CharZero K] (hA : IsSimple A) {x : End0 A} :
+    IsUnit x ↔ x ≠ 0 :=
+  have := nontrivial_end0 hA.dim_ne_zero
+  ⟨IsUnit.ne_zero (M₀ := End0 A), hA.isUnit_of_ne_zero⟩
+
+/-- In characteristic zero, the rational endomorphism algebra of a simple abelian variety is a
+division ring. The structure extends the ring structure of `End0 A`, and its actions of `ℚ` and
+`ℚ≥0` are the scalar actions of the tensor product, so no diamond arises. -/
+noncomputable abbrev IsSimple.divisionRingEnd0 [CharZero K] (hA : IsSimple A) :
+    DivisionRing (End0 A) :=
+  let base : DivisionRing (End0 A) := @DivisionRing.ofIsUnitOrEqZero _
+    (nontrivial_end0 hA.dim_ne_zero) _ fun _ ↦ or_iff_not_imp_right.mpr hA.isUnit_of_ne_zero
+  { base with
+    nnqsmul := (· • ·)
+    nnqsmul_def q a := by
+      let : DivisionRing (End0 A) := base
+      rw [← Rat.cast_nnratCast, ← map_ratCast (algebraMap ℚ (End0 A)), Rat.cast_id,
+        ← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
+    qsmul := (· • ·)
+    qsmul_def q a := by
+      let : DivisionRing (End0 A) := base
+      rw [← map_ratCast (algebraMap ℚ (End0 A)), Rat.cast_id, ← Algebra.smul_def] }
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
