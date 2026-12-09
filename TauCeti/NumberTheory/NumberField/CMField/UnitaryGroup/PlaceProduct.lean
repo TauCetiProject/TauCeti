@@ -76,26 +76,25 @@ variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFiel
 
 variable (s) in
 /-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place `w`, read in `ℂ` through the
-embedding of `w`. -/
+embedding of `w`: the base change `unitaryGroupOf.map` along `infiniteAdeleToComplex E w`, whose
+target `U((diag s).map _)(ℂ)` is `U(diag s)(ℂ)`. -/
 def proj (w : InfinitePlace E) :
     infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
-  ((GeneralLinearGroup.map (infiniteAdeleToComplex E w)).comp
-      (infiniteAdelicUnitaryGroup E s).subtype).codRestrict _ fun g ↦ by
-    have h := map_mem_unitaryGroupOf (infiniteAdeleToComplex_star w) g.property
-    simp only [diagonal_map (map_zero _), map_intCast] at h
-    exact h
+  (MulEquiv.subgroupCongr (by simp only [diagonal_map (map_zero _), map_intCast])).toMonoidHom.comp
+    (unitaryGroupOf.map (infiniteAdeleToComplex_star w))
 
 /-- The matrix of the component of `g ∈ G_∞(s)` at `w` is the matrix of `g` read in `ℂ` at `w`. -/
 @[simp]
 theorem coe_proj (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
     ((proj s w g : GL ι ℂ) : Matrix ι ι ℂ) =
-      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (infiniteAdeleToComplex E w) :=
-  (rfl)
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (infiniteAdeleToComplex E w) := by
+  simp [proj]
 
 /-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place is continuous. -/
 theorem continuous_proj (w : InfinitePlace E) : Continuous (proj (E := E) s w) :=
-  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <|
-    unitaryGroupOf.continuous_val.matrix_map (continuous_infiniteAdeleToComplex w)
+  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <| by
+    simpa only [Function.comp_def, coe_proj] using
+      unitaryGroupOf.continuous_val.matrix_map (continuous_infiniteAdeleToComplex w)
 
 /-- Elements of `G_∞(s)` with the same components at every infinite place are equal. -/
 theorem ext_proj {g h : infiniteAdelicUnitaryGroup E s} (hgh : ∀ w, proj s w g = proj s w h) :
