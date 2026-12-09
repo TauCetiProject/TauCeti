@@ -249,11 +249,10 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
 /-! ### The decomposition `Φ_{p ^ (n + 1)} = p u + (X - 1) ^ φ(p ^ (n + 1))` -/
 
 /-- **`Φ_{p ^ (n + 1)}` is `p` times a polynomial with value `1` at `1`, plus
-`(X - 1) ^ φ(p ^ (n + 1))`.** That `p` divides `Φ_{p ^ (n + 1)} - (X - 1) ^ φ(p ^ (n + 1))` is
-Habiro's congruence `TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow` for the orders `p ^ (n + 1)`
-and `1`. The point here is the normalization `u(1) = 1`: over `ℤ` it is forced by
-`Φ_{p ^ (n + 1)}(1) = p`, and over an arbitrary ring `R` one takes `u` to be the image of the
-integral quotient, which keeps it even when `p` is a zero divisor in `R`. -/
+`(X - 1) ^ φ(p ^ (n + 1))`.** The decomposition and the normalization `u(1) = 1` hold over every
+ring `R`, including those in which `p` is a zero divisor, where `u(1) = 1` does not follow from
+evaluating the decomposition at `1`. Its case `R = ℤ`, `n = 0` is
+`Polynomial.cyclotomic_prime_decomposition`. -/
 theorem exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow {R : Type*} [Ring R] (p : ℕ)
     [hp : Fact p.Prime] (n : ℕ) :
     ∃ u : R[X], cyclotomic (p ^ (n + 1)) R = C (p : R) * u + (X - 1) ^ (p ^ (n + 1)).totient ∧
@@ -269,6 +268,8 @@ theorem exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow {R : Type*} [Ring
       zero_pow (Nat.totient_pos.2 (pow_pos hp.out.pos _)).ne', sub_zero, eval_mul, eval_C,
       eval_one_cyclotomic_prime_pow] at h
     exact (mul_right_eq_self₀.1 h.symm).resolve_right (by exact_mod_cast hp.out.ne_zero)
+  -- Over `R`, take `u` to be the image of `v`, which keeps `u(1) = 1` even when `p` is a zero
+  -- divisor in `R`.
   refine ⟨v.map (Int.castRingHom R), ?_, by simp [eval_one_map, hv1]⟩
   simpa [map_cyclotomic_int, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
     sub_eq_iff_eq_add] using congrArg (Polynomial.map (Int.castRingHom R)) hv
