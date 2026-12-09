@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
@@ -207,15 +208,6 @@ private theorem tendsto_intervalIntegral_endChart_puncture_rec
       (hγ t).comp (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The `eval₂` form of `ω` on the derivatives of `u` along the real and imaginary directions of
-the standard complex line is `ω` on `du (1, 0)` and `du (0, 1)`. -/
-private theorem eval₂_mfderiv_stdComplexLine (z : ℝ × ℝ) :
-    (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
-      ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  rw [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- If the symplectic area density of `u` is integrable over `S`, then its `eval₂` form on the
 standard complex line is integrable over the plane, since the complement of `S` is null. -/
 private theorem integrable_eval₂_mfderiv_stdComplexLine
@@ -225,7 +217,7 @@ private theorem integrable_eval₂_mfderiv_stdComplexLine
     Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
-  simp_rw [eval₂_mfderiv_stdComplexLine]
+  simp_rw [eval₂_mfderiv_stdComplexLine ω]
   rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal] at hA
 
 variable {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
@@ -323,7 +315,7 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action (hω : ω.Is
   rw [IntegrableOn, hS] at hE hR
   have key := hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH
     (hu.of_le (by simp)) hE (integrable_eval₂_mfderiv_stdComplexLine hA) hR hh
-  simp only [eval₂_mfderiv_stdComplexLine] at key
+  simp only [eval₂_mfderiv_stdComplexLine ω] at key
   -- The symplectic area of `u` is the area of the glued cap class minus those of `κ₀`, `κ₁`.
   have harea := SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral hu hA hγ₀ hγ₁
     hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha

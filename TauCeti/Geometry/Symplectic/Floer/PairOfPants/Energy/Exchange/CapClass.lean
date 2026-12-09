@@ -79,71 +79,6 @@ open Set Real Function MeasureTheory Filter TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture CategoryTheory AlgebraicTopology HomotopyGroup
 open scoped Topology _root_.Manifold
 
-namespace TauCeti.Floer
-
-variable {c : ℝ}
-
-/-- If eventually in the height the circles of an input end of `u` lie in a set `A`, so do those
-of `u ∘ Φ_c`. -/
-private theorem eventually_forall_comp_exchangeMap_endChart_mem {M : Type*} {u : ℝ × ℝ → M}
-    {q : Puncture} (hq : q ≠ inf) {A : Set M}
-    (h : ∀ᶠ s in atTop, ∀ t, u (endChart q (s, t)) ∈ A) :
-    ∀ᶠ s in atTop, ∀ t, (u ∘ exchangeMap c) (endChart q (s, t)) ∈ A :=
-  (h.and (eventually_ge_atTop 0)).mono fun s hs t ↦ by
-    simpa only [comp_apply, exchangeMap_endChart c hq (show 0 ≤ (s, t).1 from hs.2)] using hs.1 t
-
-/-- If eventually in the height the circles of the output end of `u` recentred at `c` lie in a
-set `A`, so do the circles of the output end of `u ∘ Φ_c`. -/
-private theorem eventually_forall_comp_exchangeMap_endChart_inf_mem {M : Type*} {u : ℝ × ℝ → M}
-    {A : Set M} (h : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t) + (c, 0)) ∈ A) :
-    ∀ᶠ s in atTop, ∀ t, (u ∘ exchangeMap c) (endChart inf (-s, t)) ∈ A :=
-  (h.and (eventually_ge_atTop 1)).mono fun s hs t ↦ by
-    simpa only [comp_apply, exchangeMap_endChart_inf c (show (-s, t).1 ≤ -1 by simp [hs.2])]
-      using hs.1 t
-
-/-- The `C¹` convergence through a map `f` of the circles of an input end, as for an end at a
-nondegenerate orbit read in a chart, passes from `u` to `u ∘ Φ_c`: beyond the height `0` the two
-agree near every point. -/
-private theorem eventually_forall_comp_exchangeMap_endChart_le {M W : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {u : ℝ × ℝ → M} {q : Puncture} (hq : q ≠ inf)
-    (f : M → W) {ξ : ℝ → W} {ε : ℝ}
-    (h : ∀ᶠ s in atTop, ∀ t, ‖f (u (endChart q (s, t))) - ξ t‖ +
-      ‖fderiv ℝ (f ∘ u ∘ endChart q) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
-    ∀ᶠ s in atTop, ∀ t, ‖f ((u ∘ exchangeMap c) (endChart q (s, t))) - ξ t‖ +
-      ‖fderiv ℝ (f ∘ (u ∘ exchangeMap c) ∘ endChart q) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
-  refine (h.and (eventually_gt_atTop 0)).mono fun s hs t ↦ ?_
-  have heq : f ∘ (u ∘ exchangeMap c) ∘ endChart q =ᶠ[𝓝 (s, t)] f ∘ u ∘ endChart q := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-      (show 0 < (s, t).1 from hs.2)] with w hw
-    simp only [comp_apply, exchangeMap_endChart c hq (le_of_lt hw)]
-  rw [heq.fderiv_eq, comp_apply, exchangeMap_endChart c hq (show 0 ≤ (s, t).1 from hs.2.le)]
-  exact hs.1 t
-
-/-- The `C¹` convergence through a map `f` of the circles of the output end of `u` recentred at
-`c`, as for an end at a nondegenerate orbit read in a chart, gives that of the circles of the
-output end of `u ∘ Φ_c`: beyond the height `1` the two agree near every point. -/
-private theorem eventually_forall_comp_exchangeMap_endChart_inf_le {M W : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {u : ℝ × ℝ → M} (f : M → W) {ξ : ℝ → W} {ε : ℝ}
-    (h : ∀ᶠ s in atTop, ∀ t, ‖f (u (endChart inf (-s, t) + (c, 0))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ f (u (endChart inf (-z.1, z.2) + (c, 0)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
-    ∀ᶠ s in atTop, ∀ t, ‖f ((u ∘ exchangeMap c) (endChart inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ f ((u ∘ exchangeMap c) (endChart inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
-  refine (h.and (eventually_gt_atTop 1)).mono fun s hs t ↦ ?_
-  have heq : (fun w : ℝ × ℝ ↦ f ((u ∘ exchangeMap c) (endChart inf (-w.1, w.2)))) =ᶠ[𝓝 (s, t)]
-      fun w ↦ f (u (endChart inf (-w.1, w.2) + (c, 0))) := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-      (show 1 < (s, t).1 from hs.2)] with w hw
-    rw [comp_apply, exchangeMap_endChart_inf c (show -w.1 ≤ -1 by linarith [show 1 < w.1 from hw])]
-  rw [heq.fderiv_eq, comp_apply,
-    exchangeMap_endChart_inf c (show (-s, t).1 ≤ -1 by simp [hs.2.le])]
-  exact hs.1 t
-
-end TauCeti.Floer
-
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
@@ -208,8 +143,7 @@ private theorem integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
     (h := Puncture.rec (∫ t in (0 : ℝ)..1, H .zero t (γ₀.extend t))
       (∫ t in (0 : ℝ)..1, H .one t (γ₁.extend t)) (∫ t in (0 : ℝ)..1, H .inf t (γ.extend t)))
     (fun q hq ↦ ?_) ?_
-  · simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
-    exact hA
+  · simpa only [eval₂_mfderiv_stdComplexLine ω] using hA
   · cases q
     · exact hlim (by decide) hγ₀
     · exact hlim (by decide) hγ₁
@@ -343,13 +277,12 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
       (exchangeMap c '' thricePuncturedSphereReal) := by
-    simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
-    rwa [himage]
+    simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA
   have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA'
     fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
       ((contDiff_exchangeMap c).differentiable two_ne_zero w)
       (mdifferentiableAt_exchangeMap hc hu₁ hw)
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq] at hAv
+  simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
   have hRv := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hv.continuousOn
   have key := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action
     (K := pairOfPantsPerturbation H) (T₀ := 2)
