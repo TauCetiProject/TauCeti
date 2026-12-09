@@ -16,7 +16,10 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 characters of a residue field `𝓞 K ⧸ v` with the circle-valued characters of the units of the
 residue field of the completion at `v`, through the canonical
 `HeightOneSpectrum.residueFieldEquivAdicCompletionIntegers` and
-`MulChar.mulEquivToCircleValuedHom`.
+`MulChar.mulEquivToCircleValuedHom`. It evaluates in both directions
+(`coe_mulCharEquivResidueFieldUnitsHom_apply`, `mulCharEquivResidueFieldUnitsHom_symm_apply_coe`)
+and preserves triviality on `r`-torsion
+(`mulCharEquivResidueFieldUnitsHom_apply_eq_one_of_pow_eq_one`).
 
 `Ideal.exists_residueCharacterFamily_on_adicCompletionIntegers` gives circle-valued characters
 of the completed residue unit groups with prescribed order, support and triviality on roots of
@@ -60,6 +63,34 @@ theorem coe_mulCharEquivResidueFieldUnitsHom_apply (χ : MulChar (𝓞 K ⧸ v.a
     MulChar.coe_mulEquivToCircleValuedHom_apply]
   rfl
 
+/-- The character of `𝓞 K ⧸ v` transported back from `ψ` takes, at a residue unit `u`, the value
+of `ψ` at the corresponding unit of the residue field of the completion. -/
+@[simp]
+theorem mulCharEquivResidueFieldUnitsHom_symm_apply_coe
+    (ψ : (IsLocalRing.ResidueField (v.adicCompletionIntegers K))ˣ →* Circle)
+    (u : (𝓞 K ⧸ v.asIdeal)ˣ) :
+    v.mulCharEquivResidueFieldUnitsHom.symm ψ (u : 𝓞 K ⧸ v.asIdeal) =
+      (ψ (Units.mapEquiv (v.residueFieldEquivAdicCompletionIntegers (K := K)).toMulEquiv u) :
+        ℂ) := by
+  have h := v.coe_mulCharEquivResidueFieldUnitsHom_apply
+    (v.mulCharEquivResidueFieldUnitsHom.symm ψ)
+    (Units.mapEquiv (v.residueFieldEquivAdicCompletionIntegers (K := K)).toMulEquiv u)
+  rw [MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply] at h
+  exact h.symm
+
+/-- If `χ` is trivial on the `r`-torsion of `(𝓞 K ⧸ v)ˣ`, its transport is trivial on the
+`r`-torsion of the units of the residue field of the completion. -/
+theorem mulCharEquivResidueFieldUnitsHom_apply_eq_one_of_pow_eq_one
+    (χ : MulChar (𝓞 K ⧸ v.asIdeal) ℂ) {r : ℕ}
+    (hχ : ∀ u : (𝓞 K ⧸ v.asIdeal)ˣ, u ^ r = 1 → χ u = 1)
+    {u : (IsLocalRing.ResidueField (v.adicCompletionIntegers K))ˣ} (hu : u ^ r = 1) :
+    v.mulCharEquivResidueFieldUnitsHom χ u = 1 := by
+  let e : (𝓞 K ⧸ v.asIdeal)ˣ ≃* (IsLocalRing.ResidueField (v.adicCompletionIntegers K))ˣ :=
+    Units.mapEquiv (v.residueFieldEquivAdicCompletionIntegers (K := K)).toMulEquiv
+  apply Circle.coe_eq_one.mp
+  rw [coe_mulCharEquivResidueFieldUnitsHom_apply]
+  exact hχ (e.symm u) (by rw [← map_pow, hu, map_one])
+
 end IsDedekindDomain.HeightOneSpectrum
 
 namespace Ideal
@@ -83,12 +114,6 @@ theorem exists_residueCharacterFamily_on_adicCompletionIntegers
   · exact fun v hv ↦ (MulEquiv.orderOf_eq _ (χ v)).trans (horder v hv)
   · intro v hv
     simp only [hsupport v hv, map_one]
-  · intro v u hu
-    let e : (𝓞 K ⧸ v.asIdeal)ˣ ≃* (IsLocalRing.ResidueField (v.adicCompletionIntegers K))ˣ :=
-      Units.mapEquiv (v.residueFieldEquivAdicCompletionIntegers (K := K)).toMulEquiv
-    have hu' : e.symm u ^ r = 1 := by rw [← map_pow, hu, map_one]
-    apply Circle.coe_eq_one.mp
-    rw [HeightOneSpectrum.coe_mulCharEquivResidueFieldUnitsHom_apply]
-    exact htor v _ hu'
+  · exact fun v _ hu ↦ v.mulCharEquivResidueFieldUnitsHom_apply_eq_one_of_pow_eq_one _ (htor v) hu
 
 end Ideal

@@ -20,8 +20,6 @@ on `E` under which a splitting character with the prescribed archimedean phase e
 
 * `TauCeti.OneSidedBound.Parameters.pow_q₁_eq_one_of_isOfFinOrder`: every root of unity of the
   host is a `q₁`th root of unity.
-* `TauCeti.OneSidedBound.Parameters.pow_q₁_eq_one_of_mul_complexConj_eq_one`: so is every
-  integral unit `u` of the host with `u * conj u = 1`.
 * `TauCeti.OneSidedBound.Parameters.prod_hostEmbedding_eq_norm`: the product of the labelled
   embeddings of `x` is the norm of `x` to the imaginary quadratic base.
 * `TauCeti.OneSidedBound.Parameters.exists_unit_prod_hostEmbedding_eq_one_and_div_complexConj_eq`:
@@ -52,18 +50,6 @@ theorem pow_q₁_eq_one_of_isOfFinOrder {y : P.hostField s} (hy : IsOfFinOrder y
   obtain ⟨hint, hc⟩ := IsCMField.isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one.mp hy
   obtain ⟨k, -, rfl⟩ := P.exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one s hint hc
   rw [pow_right_comm, (P.isPrimitiveRoot_hostRoot s).pow_eq_one, one_pow]
-
-/-- An integral unit `u` of the host with `u * conj u = 1` is a root of unity, so its
-`q₁(s)`th power is `1`. -/
-theorem pow_q₁_eq_one_of_mul_complexConj_eq_one (u : (𝓞 (P.hostField s))ˣ)
-    (hu : (u.val : P.hostField s) * IsCMField.complexConj _ (u.val : P.hostField s) = 1) :
-    u ^ P.q₁ s = 1 := by
-  have hfin : IsOfFinOrder ((u.val : 𝓞 (P.hostField s)) : P.hostField s) :=
-    IsCMField.isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one.mpr
-      ⟨RingOfIntegers.isIntegral_coe u.val, hu⟩
-  apply Units.ext
-  apply RingOfIntegers.coe_injective
-  simpa using P.pow_q₁_eq_one_of_isOfFinOrder s hfin
 
 /-- The product of the labelled embeddings `P.hostEmbedding s v` of a host element is its norm
 to the imaginary quadratic base. -/
