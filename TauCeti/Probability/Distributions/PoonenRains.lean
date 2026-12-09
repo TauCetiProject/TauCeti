@@ -106,12 +106,13 @@ variable {p : ℕ}
 theorem poonenRainsConstant_eq_inv_tprod (hp : 1 < p) :
     poonenRainsConstant p = (∏' i : ℕ, (1 + (p : ℝ)⁻¹ ^ i))⁻¹ :=
   have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp
-  (multipliable_one_add_pow' hq).tprod_inv₀ (tprod_one_add_pow_pos hq).ne'
+  (by simpa using multipliable_one_add_mul_pow hq 1 : Multipliable fun i : ℕ ↦ 1 + (p : ℝ)⁻¹ ^ i)
+    |>.tprod_inv₀ (tprod_one_add_pow_zero_pos hq).ne'
 
 /-- For `p > 1` the Poonen–Rains constant is positive. -/
 theorem poonenRainsConstant_pos (hp : 1 < p) : 0 < poonenRainsConstant p := by
   rw [poonenRainsConstant_eq_inv_tprod hp]
-  exact inv_pos.mpr (tprod_one_add_pow_pos (RCLike.norm_natCast_inv_lt_one hp))
+  exact inv_pos.mpr (tprod_one_add_pow_zero_pos (RCLike.norm_natCast_inv_lt_one hp))
 
 /-- The alternate product `c_p = (1/2) ∏_{i ≥ 0} (1 - p^{-(2i+1)})`, from Euler's identity
 `∏_{i ≥ 1} (1 + tⁱ) ∏_{i ≥ 0} (1 - t^{2i+1}) = 1`. -/
@@ -170,7 +171,7 @@ theorem hasSum_poonenRainsWeight (hp : 1 < p) : HasSum (poonenRainsWeight p) 1 :
   have h := hasSum_poonenRainsWeight_mul_pow_real hp 1
   simp only [one_pow, mul_one, one_mul] at h
   rwa [poonenRainsConstant_eq_inv_tprod hp,
-    inv_mul_cancel₀ (tprod_one_add_pow_pos (RCLike.norm_natCast_inv_lt_one hp)).ne'] at h
+    inv_mul_cancel₀ (tprod_one_add_pow_zero_pos (RCLike.norm_natCast_inv_lt_one hp)).ne'] at h
 
 theorem summable_poonenRainsWeight (hp : 1 < p) : Summable (poonenRainsWeight p) :=
   (hasSum_poonenRainsWeight hp).summable
@@ -231,7 +232,7 @@ theorem hasSum_poonenRainsWeight_mul_pow_mul (hp : 1 < p) (m : ℕ) :
   simp only [inv_inv] at hsplit
   have h := hasSum_poonenRainsWeight_mul_pow_real hp ((p : ℝ) ^ m)
   rw [hsplit, poonenRainsConstant_eq_inv_tprod hp, mul_left_comm,
-    inv_mul_cancel₀ (tprod_one_add_pow_pos hq).ne', mul_one] at h
+    inv_mul_cancel₀ (tprod_one_add_pow_zero_pos hq).ne', mul_one] at h
   simpa only [pow_mul] using h
 
 end GeneratingFunction

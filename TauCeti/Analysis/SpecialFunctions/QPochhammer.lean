@@ -115,9 +115,9 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   the product `∏_{n ≥ 0} (1 + z qⁿ)` converges, and for `q ≠ 0` splitting off its first `m`
   factors at `z = q^{-m}` gives
   `∏_{n ≥ 0} (1 + q^{n - m}) = ∏_{i = 1}^{m} (q^{-i} + 1) ∏_{n ≥ 0} (1 + qⁿ)`.
-* `TauCeti.multipliable_one_add_pow'`, `TauCeti.tprod_one_add_pow_eq_two_mul`,
-  `TauCeti.tprod_one_add_pow_pos`: for `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + qⁿ)` converges and
-  equals `2 ∏_{n ≥ 1} (1 + qⁿ)`, which is positive for real `q`.
+* `TauCeti.tprod_one_add_pow_eq_two_mul`, `TauCeti.tprod_one_add_pow_zero_pos`: for `‖q‖ < 1`
+  the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, equals `2 ∏_{n ≥ 1} (1 + qⁿ)`, which is
+  positive for real `q`.
 * `TauCeti.hasSum_tprod_one_sub_mul_pow`, `TauCeti.hasSum_inv_tprod_one_sub_mul_pow`: **Euler's
   expansions** `(z; q)_∞ = ∑_{k ≥ 0} (-1)ᵏ q^{k(k-1)/2} zᵏ / (q; q)_k` for every `z`, and
   `1 / (z; q)_∞ = ∑_{k ≥ 0} zᵏ / (q; q)_k` for `‖z‖ < 1`, the latter absolutely convergent
@@ -683,11 +683,6 @@ theorem tprod_one_add_inv_pow_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q �
     ring
   · exact tprod_congr fun n ↦ by simp [hq₀]
 
-/-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + qⁿ)` converges. -/
-theorem multipliable_one_add_pow' {q : 𝕜} (hq : ‖q‖ < 1) :
-    Multipliable fun n : ℕ ↦ 1 + q ^ n := by
-  simpa using multipliable_one_add_mul_pow hq 1
-
 /-- Splitting off the factor `2` at `n = 0`: `∏_{n ≥ 0} (1 + qⁿ) = 2 ∏_{n ≥ 1} (1 + qⁿ)` for
 `‖q‖ < 1`. -/
 theorem tprod_one_add_pow_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
@@ -695,8 +690,9 @@ theorem tprod_one_add_pow_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
   rw [tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 + q ^ n) (multipliable_one_add_pow hq)]
   norm_num
 
-/-- For real `q` with `|q| < 1` the product `∏_{n ≥ 0} (1 + qⁿ)` is positive. -/
-theorem tprod_one_add_pow_pos {q : ℝ} (hq : ‖q‖ < 1) : 0 < ∏' n : ℕ, (1 + q ^ n) := by
+/-- For real `q` with `|q| < 1` the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, is
+positive. -/
+theorem tprod_one_add_pow_zero_pos {q : ℝ} (hq : ‖q‖ < 1) : 0 < ∏' n : ℕ, (1 + q ^ n) := by
   rw [tprod_one_add_pow_eq_two_mul hq]
   refine mul_pos two_pos <| (tprod_nonneg fun n ↦ ?_).lt_of_ne' (tprod_one_add_pow_ne_zero hq)
   have h : ‖q ^ (n + 1)‖ < 1 := norm_pow_lt_one hq n.succ_ne_zero
