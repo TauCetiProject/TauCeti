@@ -57,8 +57,8 @@ consequences for the homology and for the gradings.
 * **The degrees.** Grade the generators of the connected sum by `(x, i) ↦ gr(x) - i`, the first
   copy of the chains of `Y` by `gr` and the second by its shift by one. Then the splittings of
   `CF⁻`, `CF^∞` and `CF⁺` have degree zero
-  (`TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainProdEquiv_minusGrading`,
-  `TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainProdEquiv_infinityGrading`,
+  (`isHomogeneous_addBasepointChainProdEquiv_minusGrading_sumCircleTimesSphere`,
+  `isHomogeneous_addBasepointChainProdEquiv_infinityGrading_sumCircleTimesSphere`,
   `TauCeti.HeegaardRegionSystem.isHomogeneous_sumCircleTimesSpherePlusChainProdEquiv`), as the
   splitting of the hat chains already does
   (`TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainProdEquiv`, which applies to the
@@ -87,8 +87,8 @@ of holomorphic disks.
   Maslov grading of the connected sum when `gr` is one of the original diagram.
 * `TauCeti.HeegaardRegionSystem.sumCircleTimesSpherePlusChainProdEquiv_comp_plusDifferential`: the
   splitting of `CF⁺` intertwines the plus differentials.
-* `TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainProdEquiv_minusGrading`,
-  `TauCeti.HeegaardRegionSystem.isHomogeneous_addBasepointChainProdEquiv_infinityGrading`,
+* `isHomogeneous_addBasepointChainProdEquiv_minusGrading_sumCircleTimesSphere`,
+  `isHomogeneous_addBasepointChainProdEquiv_infinityGrading_sumCircleTimesSphere`,
   `TauCeti.HeegaardRegionSystem.isHomogeneous_sumCircleTimesSpherePlusChainProdEquiv`: the
   splittings have degree zero.
 
@@ -166,9 +166,12 @@ theorem isMaslovGradingMod_sumCircleTimesSphere_iff
     have hB := (isDomainBetween_zero x).sumCircleTimesSphere (r₀ := r₀) 0 1
     have h' := h.sub_sub_mem hB
     rw [H.maslovIndex_sub_two_mul_sum_sumCircleTimesSphere r₀ hB, Sum.elim_comp_inl] at h'
+    -- On the old regions `B₁` is the zero domain: Maslov index zero, away from the basepoints.
+    have h0 : H.maslovIndex χ x x 0 - 2 * ∑ z, ((0 : Region → ℤ) (H.basepoint z) : ℚ) = 0 := by
+      simp
+    rw [h0, Fin.val_one, Fin.val_zero, Nat.cast_one, Nat.cast_zero, zero_add, sub_zero] at h'
     refine QuotientAddGroup.eq_iff_sub_mem.mpr ?_
     convert Λ.neg_mem h' using 1
-    simp
     ring
   · obtain ⟨⟨x, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
     obtain ⟨⟨y, j⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g'
@@ -333,18 +336,6 @@ theorem sumCircleTimesSpherePlusChainProdEquiv_comp_plusDifferential :
   rw [plusDifferential_sumCircleTimesSphere_mk]
   simp [plusDifferential_mk]
 
-/-- The inverse of the splitting of the chains of the connected sum, with coefficients
-`(ZMod 2)[X]`, intertwines the minus differentials. -/
-theorem minusDifferential_sumCircleTimesSphere_comp_addBasepointChainProdEquiv_symm :
-    (H.sumCircleTimesSphere r₀).minusDifferential (sumCircleTimesSphereEuler χ r₀) ∘ₗ
-        (H.addBasepointChainProdEquiv r₀).symm.toLinearMap =
-      (H.addBasepointChainProdEquiv r₀).symm.toLinearMap ∘ₗ
-        (H.minusDifferential χ).prodMap (H.minusDifferential χ) := by
-  refine LinearMap.ext fun c => (H.addBasepointChainProdEquiv r₀).injective ?_
-  simpa using LinearMap.congr_fun
-    (H.addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere (χ := χ) r₀)
-    ((H.addBasepointChainProdEquiv r₀).symm c)
-
 /-- **`HF⁻` of the connected sum with `S¹ × S²`**: the splitting of the chains with coefficients
 `(ZMod 2)[X]` (`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`) induces an isomorphism of
 `(ZMod 2)[X]`-modules `HF⁻(Y # (S¹ × S²)) ≅ HF⁻(Y) × HF⁻(Y)`. -/
@@ -358,6 +349,23 @@ noncomputable def minusHomologySumCircleTimesSphereEquiv
       (H.addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere r₀)).trans
     ((H.minusDifferential χ).homologyProdEquiv (H.minusDifferential χ) hd hd)
 
+/-- `TauCeti.HeegaardRegionSystem.minusHomologySumCircleTimesSphereEquiv` sends the class of a cycle
+`z` to the classes of its components at the generators `(x, p)` and `(x, q)`. -/
+@[simp]
+theorem minusHomologySumCircleTimesSphereEquiv_mk
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
+    (z : LinearMap.ker ((H.sumCircleTimesSphere r₀).minusDifferential
+      (sumCircleTimesSphereEuler χ r₀))) :
+    H.minusHomologySumCircleTimesSphereEquiv r₀ hd (Submodule.Quotient.mk z) =
+      have hz := LinearMap.mem_ker.mp (LinearMap.map_mem_ker_of_comp_eq
+        (H.addBasepointChainProdEquiv r₀).toLinearMap
+        (H.addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere r₀) z.property)
+      (Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀ z.val).1, congrArg Prod.fst hz⟩,
+        Submodule.Quotient.mk
+          ⟨(H.addBasepointChainProdEquiv r₀ z.val).2, congrArg Prod.snd hz⟩) := by
+  rw [minusHomologySumCircleTimesSphereEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.homologyEquiv_mk, LinearMap.homologyProdEquiv_mk]
+
 /-- The inverse of `TauCeti.HeegaardRegionSystem.minusHomologySumCircleTimesSphereEquiv` sends the
 classes of two cycles `a` and `b` to the class of the cycle with components `a` at the generators
 `(x, p)` and `b` at the generators `(x, q)`. -/
@@ -369,16 +377,16 @@ theorem minusHomologySumCircleTimesSphereEquiv_symm_mk_mk
         (Submodule.Quotient.mk a, Submodule.Quotient.mk b) =
       Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀).symm (a, b),
         LinearMap.map_mem_ker_of_comp_eq (H.addBasepointChainProdEquiv r₀).symm.toLinearMap
-          (H.minusDifferential_sumCircleTimesSphere_comp_addBasepointChainProdEquiv_symm r₀).symm
+          ((LinearEquiv.symm_comp_eq_comp_symm_iff _).2
+            (H.addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere r₀))
           (LinearMap.mem_ker.mpr (Prod.ext (LinearMap.mem_ker.mp a.property)
             (LinearMap.mem_ker.mp b.property)))⟩ := by
-  rw [LinearEquiv.symm_apply_eq, minusHomologySumCircleTimesSphereEquiv,
-    LinearEquiv.trans_apply, LinearEquiv.homologyEquiv_mk, LinearMap.homologyProdEquiv_mk]
-  simp
+  rw [minusHomologySumCircleTimesSphereEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearMap.homologyProdEquiv_symm_mk, LinearEquiv.homologyEquiv_symm_mk]
 
 /-- The splitting of the chains of the connected sum, with coefficients `(ZMod 2)[T;T⁻¹]` and as a
 `(ZMod 2)[X]`-linear map, intertwines the infinity differentials. -/
-theorem restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential :
+theorem restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere :
     ((H.addBasepointChainProdEquiv (R := (ZMod 2)[T;T⁻¹]) r₀).restrictScalars
           (ZMod 2)[X]).toLinearMap ∘ₗ
         ((H.sumCircleTimesSphere r₀).infinityDifferential
@@ -386,20 +394,9 @@ theorem restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential :
       ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]).prodMap
           ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]) ∘ₗ
         ((H.addBasepointChainProdEquiv r₀).restrictScalars (ZMod 2)[X]).toLinearMap :=
-  LinearMap.ext fun c =>
-    congr($(H.addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere r₀) c)
-
-/-- The inverse of the splitting of the chains of the connected sum, with coefficients
-`(ZMod 2)[T;T⁻¹]`, intertwines the infinity differentials. -/
-theorem infinityDifferential_sumCircleTimesSphere_comp_addBasepointChainProdEquiv_symm :
-    (H.sumCircleTimesSphere r₀).infinityDifferential (sumCircleTimesSphereEuler χ r₀) ∘ₗ
-        (H.addBasepointChainProdEquiv r₀).symm.toLinearMap =
-      (H.addBasepointChainProdEquiv r₀).symm.toLinearMap ∘ₗ
-        (H.infinityDifferential χ).prodMap (H.infinityDifferential χ) := by
-  refine LinearMap.ext fun c => (H.addBasepointChainProdEquiv r₀).injective ?_
-  simpa using LinearMap.congr_fun
-    (H.addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere (χ := χ) r₀)
-    ((H.addBasepointChainProdEquiv r₀).symm c)
+  LinearMap.ext fun c => by
+    simpa using LinearMap.congr_fun
+      (H.addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere (χ := χ) r₀) c
 
 /-- **`HF^∞` of the connected sum with `S¹ × S²`**: the splitting of the chains with coefficients
 `(ZMod 2)[T;T⁻¹]` induces an isomorphism of `(ZMod 2)[X]`-modules
@@ -413,8 +410,28 @@ noncomputable def infinityHomologySumCircleTimesSphereEquiv
       (LinearMap.prodMap_comp_prodMap_eq_zero
         (restrictScalars_infinityDifferential_comp_self_eq_zero hd)
         (restrictScalars_infinityDifferential_comp_self_eq_zero hd))
-      (H.restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential r₀)).trans
+      (H.restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere
+        r₀)).trans
     (LinearMap.homologyProdEquiv _ _ _ _)
+
+/-- `TauCeti.HeegaardRegionSystem.infinityHomologySumCircleTimesSphereEquiv` sends the class of a
+cycle `z` to the classes of its components at the generators `(x, p)` and `(x, q)`. -/
+@[simp]
+theorem infinityHomologySumCircleTimesSphereEquiv_mk
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
+    (z : LinearMap.ker (((H.sumCircleTimesSphere r₀).infinityDifferential
+      (sumCircleTimesSphereEuler χ r₀)).restrictScalars (ZMod 2)[X])) :
+    H.infinityHomologySumCircleTimesSphereEquiv r₀ hd (Submodule.Quotient.mk z) =
+      have hz := LinearMap.mem_ker.mp (LinearMap.map_mem_ker_of_comp_eq
+        ((H.addBasepointChainProdEquiv r₀).restrictScalars (ZMod 2)[X]).toLinearMap
+        (H.restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere
+          r₀) z.property)
+      (Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀ z.val).1, congrArg Prod.fst hz⟩,
+        Submodule.Quotient.mk
+          ⟨(H.addBasepointChainProdEquiv r₀ z.val).2, congrArg Prod.snd hz⟩) := by
+  rw [infinityHomologySumCircleTimesSphereEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.homologyEquiv_mk, LinearMap.homologyProdEquiv_mk]
+  simp only [LinearEquiv.restrictScalars_apply]
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.infinityHomologySumCircleTimesSphereEquiv` sends
 the classes of two cycles `a` and `b` to the class of the cycle with components `a` at the
@@ -426,25 +443,16 @@ theorem infinityHomologySumCircleTimesSphereEquiv_symm_mk_mk
     (H.infinityHomologySumCircleTimesSphereEquiv r₀ hd).symm
         (Submodule.Quotient.mk a, Submodule.Quotient.mk b) =
       Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀).symm (a, b),
-        LinearMap.map_mem_ker_of_comp_eq (H.addBasepointChainProdEquiv r₀).symm.toLinearMap
-          (H.infinityDifferential_sumCircleTimesSphere_comp_addBasepointChainProdEquiv_symm r₀).symm
+        LinearMap.map_mem_ker_of_comp_eq
+          ((H.addBasepointChainProdEquiv r₀).restrictScalars (ZMod 2)[X]).symm.toLinearMap
+          ((LinearEquiv.symm_comp_eq_comp_symm_iff _).2 <|
+          restrictScalars_addBasepointChainProdEquiv_comp_infinityDifferential_sumCircleTimesSphere
+            H r₀)
           (LinearMap.mem_ker.mpr (Prod.ext (LinearMap.mem_ker.mp a.property)
             (LinearMap.mem_ker.mp b.property)))⟩ := by
-  rw [LinearEquiv.symm_apply_eq, infinityHomologySumCircleTimesSphereEquiv,
-    LinearEquiv.trans_apply, LinearEquiv.homologyEquiv_mk, LinearMap.homologyProdEquiv_mk]
-  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.apply_symm_apply]
-
-/-- The inverse of the splitting of `CF⁺` of the connected sum intertwines the plus
-differentials. -/
-theorem plusDifferential_sumCircleTimesSphere_comp_sumCircleTimesSpherePlusChainProdEquiv_symm :
-    (H.sumCircleTimesSphere r₀).plusDifferential (sumCircleTimesSphereEuler χ r₀) ∘ₗ
-        (H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).symm.toLinearMap =
-      (H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).symm.toLinearMap ∘ₗ
-        (H.plusDifferential χ).prodMap (H.plusDifferential χ) := by
-  refine LinearMap.ext fun c => (H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).injective ?_
-  simpa using LinearMap.congr_fun
-    (H.sumCircleTimesSpherePlusChainProdEquiv_comp_plusDifferential (χ := χ) r₀)
-    ((H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).symm c)
+  rw [infinityHomologySumCircleTimesSphereEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearMap.homologyProdEquiv_symm_mk, LinearEquiv.homologyEquiv_symm_mk]
+  simp only [LinearEquiv.restrictScalars_symm_apply]
 
 /-- **`HF⁺` of the connected sum with `S¹ × S²`**: the splitting of `CF⁺`
 (`TauCeti.HeegaardRegionSystem.sumCircleTimesSpherePlusChainProdEquiv`) induces an isomorphism of
@@ -460,6 +468,25 @@ noncomputable def plusHomologySumCircleTimesSphereEquiv
       (H.sumCircleTimesSpherePlusChainProdEquiv_comp_plusDifferential r₀)).trans
     (LinearMap.homologyProdEquiv _ _ _ _)
 
+/-- `TauCeti.HeegaardRegionSystem.plusHomologySumCircleTimesSphereEquiv` sends the class of a cycle
+`z` of `CF⁺` to the classes of its two components under the splitting
+`TauCeti.HeegaardRegionSystem.sumCircleTimesSpherePlusChainProdEquiv`. -/
+@[simp]
+theorem plusHomologySumCircleTimesSphereEquiv_mk
+    (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
+    (z : LinearMap.ker ((H.sumCircleTimesSphere r₀).plusDifferential
+      (sumCircleTimesSphereEuler χ r₀))) :
+    H.plusHomologySumCircleTimesSphereEquiv r₀ hd (Submodule.Quotient.mk z) =
+      have hz := LinearMap.mem_ker.mp (LinearMap.map_mem_ker_of_comp_eq
+        (H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).toLinearMap
+        (H.sumCircleTimesSpherePlusChainProdEquiv_comp_plusDifferential r₀) z.property)
+      (Submodule.Quotient.mk ⟨(H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀ z.val).1,
+          congrArg Prod.fst hz⟩,
+        Submodule.Quotient.mk ⟨(H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀ z.val).2,
+          congrArg Prod.snd hz⟩) := by
+  rw [plusHomologySumCircleTimesSphereEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.homologyEquiv_mk, LinearMap.homologyProdEquiv_mk]
+
 /-- The inverse of `TauCeti.HeegaardRegionSystem.plusHomologySumCircleTimesSphereEquiv` sends the
 classes of two cycles `a` and `b` of `CF⁺` to the class of the cycle with components `a` and `b`
 under the splitting `TauCeti.HeegaardRegionSystem.sumCircleTimesSpherePlusChainProdEquiv`. -/
@@ -472,13 +499,12 @@ theorem plusHomologySumCircleTimesSphereEquiv_symm_mk_mk
       Submodule.Quotient.mk ⟨(H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).symm (a, b),
         LinearMap.map_mem_ker_of_comp_eq
           (H.sumCircleTimesSpherePlusChainProdEquiv (ZMod 2) r₀).symm.toLinearMap
-          (H.plusDifferential_sumCircleTimesSphere_comp_sumCircleTimesSpherePlusChainProdEquiv_symm
-            r₀).symm
+          ((LinearEquiv.symm_comp_eq_comp_symm_iff _).2
+            (H.sumCircleTimesSpherePlusChainProdEquiv_comp_plusDifferential r₀))
           (LinearMap.mem_ker.mpr (Prod.ext (LinearMap.mem_ker.mp a.property)
             (LinearMap.mem_ker.mp b.property)))⟩ := by
-  rw [LinearEquiv.symm_apply_eq, plusHomologySumCircleTimesSphereEquiv,
-    LinearEquiv.trans_apply, LinearEquiv.homologyEquiv_mk, LinearMap.homologyProdEquiv_mk]
-  simp
+  rw [plusHomologySumCircleTimesSphereEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearMap.homologyProdEquiv_symm_mk, LinearEquiv.homologyEquiv_symm_mk]
 
 end Differential
 
@@ -493,42 +519,38 @@ the connected sum with `S¹ × S²` by `(x, k) ↦ gr(x) - k`, the first copy of
 the second by the shift of this grading by one. Then the splitting
 `TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv` into the components at the generators
 `(x, p)` and `(x, q)` has degree zero. -/
-theorem isHomogeneous_addBasepointChainProdEquiv_minusGrading :
+theorem isHomogeneous_addBasepointChainProdEquiv_minusGrading_sumCircleTimesSphere :
     LinearMap.IsHomogeneous (H.addBasepointChainProdEquiv (R := R[X]) r₀).toLinearMap
       ((H.sumCircleTimesSphere r₀).minusGrading R (H.addBasepointGrading r₀ gr)).piece
       ((H.minusGrading R gr).prod ((H.minusGrading R gr).shift 1)).piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
-  rw [minusGrading_piece, mem_minusGradedPiece_iff] at hc
-  rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
-    minusGrading_piece, mem_minusGradedPiece_iff, mem_minusGradedPiece_iff]
-  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩
-  · rw [LinearEquiv.coe_toLinearMap, addBasepointChainProdEquiv_apply_fst] at hy
-    simpa using hc _ k hy
-  · rw [LinearEquiv.coe_toLinearMap, addBasepointChainProdEquiv_apply_snd] at hy
-    have hq := hc _ k hy
-    rw [addBasepointGrading_addBasepointGenerator, Fin.val_one, Nat.cast_one] at hq
-    linarith
+  simp only [minusGrading_piece, mem_minusGradedPiece_iff, add_zero,
+    InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
+    LinearEquiv.coe_toLinearMap,
+    addBasepointChainProdEquiv_apply_fst, addBasepointChainProdEquiv_apply_snd] at hc ⊢
+  -- The generator `(y, i)` has degree `gr(y) - i`.
+  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩ <;> have hq := hc _ k hy <;>
+    simp only [addBasepointGrading_addBasepointGenerator, Fin.val_zero, Fin.val_one,
+      Nat.cast_zero, Nat.cast_one] at hq <;> linarith
 
 /-- **The splitting of `CF^∞` of the connected sum is graded.** Grade the chain group of `CF^∞`
 of the connected sum with `S¹ × S²` by `(x, k) ↦ gr(x) - k`, the first copy of `CF^∞(Y)` by `gr`
 and the second by the shift of this grading by one. Then the splitting
 `TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv` into the components at the generators
 `(x, p)` and `(x, q)` has degree zero. -/
-theorem isHomogeneous_addBasepointChainProdEquiv_infinityGrading :
+theorem isHomogeneous_addBasepointChainProdEquiv_infinityGrading_sumCircleTimesSphere :
     LinearMap.IsHomogeneous (H.addBasepointChainProdEquiv (R := R[T;T⁻¹]) r₀).toLinearMap
       ((H.sumCircleTimesSphere r₀).infinityGrading R (H.addBasepointGrading r₀ gr)).piece
       ((H.infinityGrading R gr).prod ((H.infinityGrading R gr).shift 1)).piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
-  rw [infinityGrading_piece, mem_infinityGradedPiece_iff] at hc
-  rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
-    infinityGrading_piece, mem_infinityGradedPiece_iff, mem_infinityGradedPiece_iff]
-  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩
-  · rw [LinearEquiv.coe_toLinearMap, addBasepointChainProdEquiv_apply_fst] at hy
-    simpa using hc _ k hy
-  · rw [LinearEquiv.coe_toLinearMap, addBasepointChainProdEquiv_apply_snd] at hy
-    have hq := hc _ k hy
-    rw [addBasepointGrading_addBasepointGenerator, Fin.val_one, Nat.cast_one] at hq
-    linarith
+  simp only [infinityGrading_piece, mem_infinityGradedPiece_iff, add_zero,
+    InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
+    LinearEquiv.coe_toLinearMap,
+    addBasepointChainProdEquiv_apply_fst, addBasepointChainProdEquiv_apply_snd] at hc ⊢
+  -- The generator `(y, i)` has degree `gr(y) - i`.
+  refine ⟨fun y k hy => ?_, fun y k hy => ?_⟩ <;> have hq := hc _ k hy <;>
+    simp only [addBasepointGrading_addBasepointGenerator, Fin.val_zero, Fin.val_one,
+      Nat.cast_zero, Nat.cast_one] at hq <;> linarith
 
 /-- **The splitting of `CF⁺` of the connected sum is graded.** Grade the chain group of `CF⁺` of
 the connected sum with `S¹ × S²` by `(x, k) ↦ gr(x) - k`, the first copy of `CF⁺(Y)` by `gr` and
@@ -541,7 +563,8 @@ theorem isHomogeneous_sumCircleTimesSpherePlusChainProdEquiv :
   refine LinearMap.isHomogeneous_def.2 fun q y hy => ?_
   obtain ⟨c, hc, rfl⟩ := mem_plusGrading_piece_iff.mp hy
   rw [← infinityGrading_piece] at hc
-  have hc' := (H.isHomogeneous_addBasepointChainProdEquiv_infinityGrading R r₀ gr).map_mem hc
+  have hc' := LinearMap.IsHomogeneous.map_mem
+    (H.isHomogeneous_addBasepointChainProdEquiv_infinityGrading_sumCircleTimesSphere R r₀ gr) hc
   rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
     infinityGrading_piece] at hc'
   rw [add_zero, InternalGrading.prod_piece, Submodule.mem_prod, InternalGrading.shift_piece,
