@@ -293,8 +293,7 @@ theorem IsSchurFunction.natCast_le_analyticOrderAt_sub_of_schurParam_eq {f g : �
         Nat.cast_succ]
       exact (add_le_add ih' le_rfl).trans
         (analyticOrderAt_sub_add_one_le_analyticOrderAt_schurUnstep_sub_schurUnstep _
-          (hf.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem))
-          (hg.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem)))
+          (hf.schurStep.analyticAt hmem) (hg.schurStep.analyticAt hmem))
     · have hev : f - g =ᶠ[𝓝 0] 0 := by
         filter_upwards [isOpen_ball.mem_nhds hmem] with z hz
         rw [Pi.sub_apply, hf.eqOn_const_of_norm_apply_zero_eq_one hγ hz,
@@ -324,8 +323,7 @@ theorem IsSchurFunction.schurParam_eq_of_natCast_le_analyticOrderAt_sub {f g : �
         refine ih hf.schurStep hg.schurStep ?_ (by omega)
         rwa [analyticOrderAt_congr (hf.sub_eventuallyEq_schurUnstep_sub_schurUnstep hg h₀ hγ),
           analyticOrderAt_schurUnstep_sub_schurUnstep hγ.ne
-            (hf.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem))
-            (hg.schurStep.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem)),
+            (hf.schurStep.analyticAt hmem) (hg.schurStep.analyticAt hmem),
           Nat.cast_succ, ENat.add_le_add_iff_right ENat.one_ne_top] at h
     · have hev : f =ᶠ[𝓝 0] g := by
         filter_upwards [isOpen_ball.mem_nhds hmem] with z hz

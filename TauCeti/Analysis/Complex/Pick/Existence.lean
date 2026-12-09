@@ -173,9 +173,8 @@ private theorem exists_isSchurFunction_schurParam_eq_of_forall_norm_lt_one {γ :
   refine ⟨f, hfS, funext fun k ↦ ?_⟩
   -- The limit differs from the approximant of index `k + 1` by `O(‖z‖ ^ (k + 1))`.
   have hord : ((k + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt (f - F (k + 1)) 0 := by
-    refine ((hfS.differentiableOn.analyticAt (isOpen_ball.mem_nhds hmem)).sub
-      ((hF (k + 1)).differentiableOn.analyticAt
-        (isOpen_ball.mem_nhds hmem))).natCast_le_analyticOrderAt_iff_isBigO.mpr ?_
+    refine ((hfS.analyticAt hmem).sub
+      ((hF (k + 1)).analyticAt hmem)).natCast_le_analyticOrderAt_iff_isBigO.mpr ?_
     refine Asymptotics.IsBigO.of_bound 2 ?_
     filter_upwards [isOpen_ball.mem_nhds hmem] with z hz
     simpa using hlim (k + 1) z hz
