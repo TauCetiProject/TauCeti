@@ -487,13 +487,13 @@ theorem gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup
       (.inr b) (.inl x) = 0 := by
   -- The entry `(e_b, x)` of `gᴴ J g = J`: the column `e_b` of `g` agrees with the identity up to
   -- grade `grade e_b`, and above it `J g` reads the column `x` of `g` in negative grade.
-  have h := congrFun (congrFun (mem_unitaryGroupOf_iff.mp g.property) (.inr b)) (.inl x)
-  rw [Matrix.mul_assoc, Matrix.mul_apply, Fintype.sum_eq_single (.inr b)] at h
+  have h := sum_star_mul_gradedGram_mul g.property (.inr b) (.inl x)
+  rw [Fintype.sum_eq_single (.inr b)] at h
   · simpa [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg le_rfl] using h
   intro k hk
   rcases le_or_gt (gradedGrade X s k) (gradedGrade X s (.inr b)) with hkb | hkb
-  · rw [star_apply, apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hkb, one_apply_ne hk,
-      star_zero, zero_mul]
+  · rw [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hkb, one_apply_ne hk, star_zero,
+      zero_mul]
   obtain y | c := k
   · rw [gradedGrade_inl] at hkb
     omega

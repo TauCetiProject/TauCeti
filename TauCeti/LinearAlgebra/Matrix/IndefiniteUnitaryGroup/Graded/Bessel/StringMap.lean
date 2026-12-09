@@ -19,10 +19,11 @@ matrix `δ T g - T` has degree at least `0`: its entry `(k, l)` vanishes wheneve
 is less than that of `l`. So twisting the string map by elements of the two Bessel groups changes
 it only by terms that do not lower the grade.
 
-No assumption on `N` or `c` is needed. When `s + 1` is odd, the string map sends the middle
-vector of the source string, of norm `-N`, to `-N c` times a target string vector, and the
-component of a column indexed by `X` of `g` along that middle vector is killed by `N`
-(`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`).
+No assumption on `N` or `c` is needed. When `s + 1` is odd, the source string has a middle
+vector, of norm `-N`. If `s > 0`, the string map sends it to `-N c` times a target string vector,
+and the component of a column indexed by `X` of `g` along that middle vector is killed by `N`
+(`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`). If `s = 0`, the
+middle vector is the only source string vector, and the string map kills it.
 
 ## Main results
 
