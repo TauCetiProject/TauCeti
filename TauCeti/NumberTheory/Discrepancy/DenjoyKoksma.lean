@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 import TauCeti.Algebra.BigOperators.ModEq
+import TauCeti.Data.Int.DivMod
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -51,14 +52,6 @@ open Set (Icc InjOn Ioc_subset_Icc_self Icc_subset_Icc image_add_const_Icc mem_u
   uIoc_of_le univ univ_inter)
 
 namespace TauCeti
-
-/-- For `0 < q`, the natural residue `(p mod q) j mod q` is the integer residue `j p mod q`. -/
-private theorem natCast_toNat_emod_mul_mod {p : ℤ} {q : ℕ} (hq : 0 < q) (j : ℕ) :
-    (((p % q).toNat * j % q : ℕ) : ℤ) = j * p % q := by
-  have h0 := Int.emod_nonneg p (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0)
-  push_cast [Int.toNat_of_nonneg h0]
-  rw [mul_comm (j : ℤ)]
-  exact (Int.mod_modEq p q).mul_right (j : ℤ)
 
 /-- The core of the Denjoy–Koksma inequality: if `r` permutes `range q` and each `y j` lies in
 the arc `[x₀ + r j / q, x₀ + (r j + 1) / q]`, then `∑_{j < q} f (y j)` is within the variation of
@@ -167,7 +160,7 @@ theorem denjoyKoksma {α : ℝ} {p : ℤ} {q : ℕ} (hpq : IsCoprime p q)
       ← mul_neg]
     exact hpq.add_mul_left_left _
   set r : ℕ → ℕ := fun j ↦ (p % q).toNat * j % q
-  have hr_cast : ∀ j : ℕ, (r j : ℤ) = j * p % q := natCast_toNat_emod_mul_mod hq
+  have hr_cast : ∀ j : ℕ, (r j : ℤ) = j * p % q := Int.natCast_toNat_emod_mul_mod hq
   have hfr : ∀ j : ℕ, f (x + j * α) = f (x₀ + r j / q + e j) := by
     intro j
     have h := Int.emod_add_mul_ediv ((j : ℤ) * p) q
