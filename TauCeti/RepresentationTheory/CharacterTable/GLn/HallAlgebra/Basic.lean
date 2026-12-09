@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -58,6 +59,10 @@ subgroups is not proved here.
   classes of size less than `m`, so the geometric series in `1 - 𝟙` is finite on each class.
 * `Module.End.sum_moebius_ofEnd_invtRestrict`: `μ ∗ 𝟙 = 1` at the class of `g` on a
   `g`-invariant subspace `W`, as `∑_{U ≤ W} μ(g|_U) = [W = 0]` over the `g`-invariant `U`.
+* `TauCeti.HallAlgebra.exists_mem_add_apply_eq_zero_of_dim_lt`,
+  `TauCeti.HallAlgebra.toClassFunction_eq_neg_of_add_apply_eq_zero`: in a Möbius-closed subring
+  containing `𝟙`, some `J` makes `F + J` vanish below any given dimension, so `F` agrees with `-J`
+  on each `GL_m(k)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd`: `C_η` at the class of `g` is the sum of `β_η · μ` at
   the classes of `g` on the `g`-invariant subspaces.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
@@ -92,6 +97,10 @@ subgroups is not proved here.
   `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
+* `TauCeti.HallAlgebra.exists_mem_add_apply_eq_zero_of_dim_lt` is adapted from
+  `New.exists_lift_greenCuspidal_add_eq_zero` in `src/Lib/LocalGL/Shintani/CosetDescent.lean` of
+  grh-lean (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -292,6 +301,16 @@ theorem toClassFunction_neg (F : HallAlgebra k) (n : Type*) [Fintype n] [Decidab
     (-F).toClassFunction n = -(F.toClassFunction n) := by
   ext g
   simp [toClassFunction_apply]
+
+/-- If `F + J` vanishes on all similarity classes of dimension `< m + 1`, then `F` and `-J`
+induce the same class function on `GL (Fin m) k`. -/
+theorem toClassFunction_eq_neg_of_add_apply_eq_zero {F J : HallAlgebra k} {m : ℕ}
+    (h : ∀ c : SimilarityClass k, c.dim < m + 1 → (F + J : HallAlgebra k) c = 0) :
+    F.toClassFunction (Fin m) = (-J).toClassFunction (Fin m) := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have h0 := h (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k))) (by simp)
+  simp only [toClassFunction_apply, HallAlgebra.add_apply, HallAlgebra.neg_apply] at h0 ⊢
+  linear_combination h0
 
 /-- `toClassFunction` distributes over finite sums. -/
 @[simp]
@@ -881,6 +900,34 @@ theorem rankPart_zero_moebius : rankPart 0 (moebius : HallAlgebra k) = 1 := by
   split_ifs with hc
   · exact moebius_eq_one_of_dim_eq_zero hc
   · rfl
+
+/-- **Rank-induction approximation in a Möbius-closed subring of `HallAlgebra k`.** Given a subring
+`S ≤ HallAlgebra k` containing `constOne` and closed under pointwise multiplication by `moebius`,
+and elements `F, B, E : HallAlgebra k` satisfying `F * constOne = -B`, `E c = B c * moebius c`,
+`F = E * constOne`, and `(c ↦ F c * moebius c) ∈ S`, for every `N : ℕ` there exists `J ∈ S`
+such that `F + J` vanishes on all similarity classes of dimension `< N`. -/
+theorem exists_mem_add_apply_eq_zero_of_dim_lt (S : Subring (HallAlgebra k))
+    (h1 : constOne ∈ S)
+    (hμ : ∀ G ∈ S, (fun c ↦ G c * moebius c : HallAlgebra k) ∈ S)
+    {F B E : HallAlgebra k} (hFB : F * constOne = -B) (hE : ∀ c, E c = B c * moebius c)
+    (hF : F = E * constOne) (hI : (fun c ↦ F c * moebius c : HallAlgebra k) ∈ S) (N : ℕ) :
+    ∃ J ∈ S, ∀ c : SimilarityClass k, c.dim < N → (F + J : HallAlgebra k) c = 0 := by
+  induction N with
+  | zero => exact ⟨constOne, h1, nofun⟩
+  | succ N ih =>
+    obtain ⟨J, hJ, hJ_vanish⟩ := ih
+    let A : HallAlgebra k := fun c ↦ F c * moebius c
+    let D : HallAlgebra k := fun c ↦ (J * constOne - J : HallAlgebra k) c * moebius c
+    refine ⟨(A - D) * constOne,
+      mul_mem (sub_mem hI (hμ _ (sub_mem (mul_mem hJ h1) hJ))) h1, fun c hc ↦ ?_⟩
+    have h_add : F + (A - D) * constOne = (E + (A - D)) * constOne := by rw [add_mul, ← hF]
+    rw [h_add]
+    refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_) nofun c hc
+    have h0 : ((F + J) * (1 - constOne) ^ 1 : HallAlgebra k) a = 0 :=
+      mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) a ha
+    rw [pow_one, mul_sub, mul_one, add_mul, hFB] at h0
+    simp only [sub_eq_add_neg, HallAlgebra.add_apply, HallAlgebra.neg_apply, hE, A, D] at h0 ⊢
+    linear_combination moebius a * h0
 
 end Ring
 

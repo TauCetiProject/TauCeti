@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 
@@ -28,6 +29,10 @@ then expands every symmetric function in the power sums, `f = ∑_μ z_μ⁻¹ �
 `id ⊗ ω`, with `ω(p_μ) = ε_μ p_μ` for `ε_μ = (-1)^(n - ℓ(μ))`, expands the dual Cauchy element:
 `C′ₙ = ∑_μ ε_μ z_μ⁻¹ p_μ ⊗ p_μ`.
 
+For single power sums the orthogonality reads `⟨p_m, p_n⟩ = n δ_(mn)`. The power sums are
+primitive, so the commutator of the skewing operator `p_m^⊥` (`TauCeti.SymmetricFunction.skew`)
+with multiplication by `p_n` is multiplication by `n δ_(mn)`, over every commutative ring.
+
 The pairing of a power sum with a Schur function is a character value, `⟨p_ρ, s_μ⟩ = χ^μ(ρ)`
 (Frobenius's formula). Since `hₙ = s_((n))` and `eₙ = s_((1ⁿ))` are the Schur functions of the
 trivial and the sign character, `⟨hₙ, p_ρ⟩ = 1` and `⟨eₙ, p_ρ⟩ = ε_ρ = (-1)^(n - ℓ(ρ))`, which
@@ -41,6 +46,10 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
   form of the Cauchy element** `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ`.
 * `TauCeti.stableDualCauchy_eq_sum_smul_stablePsumPart_tmul`: over a `ℚ`-algebra, **the power-sum
   form of the dual Cauchy element** `C′ₙ = ∑_μ ε_μ z_μ⁻¹ p_μ ⊗ p_μ`.
+* `TauCeti.SymmetricFunction.hallInner_of_stablePsum_of_stablePsum`: `⟨p_m, p_n⟩ = n δ_(mn)`.
+* `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
+  `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
+  multiplication by `n δ_(mn)`.
 * `TauCeti.eq_sum_smul_stablePsumPart`: over a `ℚ`-algebra, `f = ∑_μ z_μ⁻¹ ⟨f, p_μ⟩ p_μ`.
 * `TauCeti.stableHallInner_stablePsumPart_stableSchur`: Frobenius's formula `⟨p_ρ, s_μ⟩ = χ^μ(ρ)`.
 * `TauCeti.stableHallInner_stableHsymm_stablePsumPart`,
@@ -55,7 +64,8 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the expansions (2.14) and (2.14') of `hₙ` and `eₙ` in the power sums; Section 4: the
   orthogonality (4.7) of the power sums, and the power-sum forms (4.1) and (4.1′) of the Cauchy
-  kernel and the dual Cauchy kernel; Section 7: Frobenius's formula (7.8).
+  kernel and the dual Cauchy kernel; Section 5, Example 3: the adjoints `p_n^⊥`; Section 7:
+  Frobenius's formula (7.8).
 -/
 
 public section
@@ -160,5 +170,32 @@ theorem stableEsymm_eq_sum_smul_stablePsumPart [Algebra ℚ R] :
       algebraMap ℚ R ((-1) ^ (n - μ.parts.card) / zPart μ) • stablePsumPart R μ := by
   conv_lhs => rw [eq_sum_smul_stablePsumPart (stableEsymm R n)]
   simp [div_eq_mul_inv, mul_comm]
+
+namespace SymmetricFunction
+
+open DirectSum
+
+/-- **The power sums are orthogonal in `Λ_R`**: `⟨p_m, p_n⟩ = n δ_(mn)` for positive `m` and `n`,
+since `z_((n)) = n`. -/
+theorem hallInner_of_stablePsum_of_stablePsum {m : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    hallInner R (of _ m (stablePsum R hm)) (of _ n (stablePsum R hn)) =
+      if m = n then (n : R) else 0 := by
+  split_ifs with h
+  · subst h
+    rw [hallInner_of_of, ← stablePsumPart_indiscrete R hm, stableHallInner_stablePsumPart,
+      ite_eq_left rfl, zPart_indiscrete hm]
+  · exact hallInner_of_of_of_ne h _ _
+
+/-- **The commutator of `p_m^⊥` with multiplication by `p_n`**: `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` is
+multiplication by `n δ_(mn)`, over every commutative ring, where `p_n` stands for multiplication
+by `p_n`. -/
+theorem skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew {m : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    skew R (of _ m (stablePsum R hm)) ∘ₗ LinearMap.mulLeft R (of _ n (stablePsum R hn)) -
+        LinearMap.mulLeft R (of _ n (stablePsum R hn)) ∘ₗ skew R (of _ m (stablePsum R hm)) =
+      (if m = n then (n : R) else 0) • LinearMap.id := by
+  rw [skew_comp_mulLeft_sub_mulLeft_comp_skew (isPrimitiveElem_of_stablePsum R hm)
+    (isPrimitiveElem_of_stablePsum R hn), hallInner_of_stablePsum_of_stablePsum]
+
+end SymmetricFunction
 
 end TauCeti

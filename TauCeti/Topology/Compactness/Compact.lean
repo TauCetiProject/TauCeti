@@ -42,6 +42,8 @@ member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_t
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
 (`IsClosed.eventually_preimage_prodMk_subset`).
+Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
+`s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
 A continuous injection on a compact set `K` with values in a Hausdorff space restricts to a closed
 embedding of `K` (`IsCompact.isClosedEmbedding_domRestrict`). So neighbourhoods of a point of `K`
@@ -379,6 +381,15 @@ theorem isCompact_inter_preimage_comp_prodMk_left {Y Z : Type*} [TopologicalSpac
   rw [h]
   exact ((hHp K hK hKU).inter_right (isClosed_singleton.preimage continuous_snd)).image
     continuous_fst
+
+/-- Swapping the factors exchanges the ways a set meets the products `t ×ˢ u` and `u ×ˢ t`
+compactly. -/
+theorem isCompact_preimage_swap_inter_prod_iff {Y : Type*} [TopologicalSpace Y]
+    {s : Set (X × Y)} {t : Set Y} {u : Set X} :
+    IsCompact (Prod.swap ⁻¹' s ∩ t ×ˢ u) ↔ IsCompact (s ∩ u ×ˢ t) := by
+  rw [← preimage_swap_prod, ← preimage_inter, ← image_swap_eq_preimage_swap]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.image continuous_swap⟩
+  simpa only [image_image, Prod.swap_swap, image_id'] using h.image continuous_swap
 
 /-- **Coincidences of two maps form a compact set.** For maps `f`, `g` into a Hausdorff space,
 continuous on compact sets `s` and `t`, the pairs `(x, y) ∈ s ×ˢ t` with `f x = g y` form a
