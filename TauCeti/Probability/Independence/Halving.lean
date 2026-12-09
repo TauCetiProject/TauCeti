@@ -153,7 +153,9 @@ private theorem mem_atomCell_iff {a : Ω → ι} {l : List Bool} {ω : Ω} :
     ω ∈ atomCell μ a l ↔ ω ∈ cell μ (a ⁻¹' {a ω}) l := by
   refine ⟨fun h => ?_, fun h => mem_iUnion.2 ⟨a ω, h⟩⟩
   obtain ⟨i, hi⟩ := mem_iUnion.1 h
-  rwa [show a ω = i from cell_subset _ l hi]
+  have hai : a ω = i := by
+    simpa only [mem_preimage, mem_singleton_iff] using cell_subset _ l hi
+  rwa [hai]
 
 private theorem atomCell_append_subset (a : Ω → ι) (l₂ l : List Bool) :
     atomCell μ a (l₂ ++ l) ⊆ atomCell μ a l :=
@@ -196,7 +198,8 @@ private theorem measure_preimage_inter_atomCell [IsFiniteMeasure μ]
     ext ω
     simp only [mem_inter_iff, mem_preimage, mem_atomCell_iff, mem_iUnion, exists_prop]
     refine ⟨fun h => ⟨a ω, h⟩, fun ⟨i, hi, hω⟩ => ?_⟩
-    obtain rfl : a ω = i := cell_subset _ l hω
+    obtain rfl : a ω = i := by
+      simpa only [mem_preimage, mem_singleton_iff] using cell_subset _ l hω
     exact ⟨hi, hω⟩
   have hdisj : S.PairwiseDisjoint (a ⁻¹' {·}) := fun i _ j _ hij =>
     (disjoint_singleton.2 hij).preimage a
