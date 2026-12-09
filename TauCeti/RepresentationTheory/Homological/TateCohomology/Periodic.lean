@@ -74,7 +74,8 @@ through the periodic-resolution calculations `Rep.FiniteCyclicGroup.groupCohomol
   and are the all-degree counterparts of Mathlib's `Rep.FiniteCyclicGroup.groupCohomologyπEven`
   and `Rep.FiniteCyclicGroup.groupCohomologyπOdd`, which only reach positive degrees. In degree
   zero, `tateCohomologyπEven` is the low-degree representative map `TauCeti.TateCohomology.H0π`
-  (`tateCohomologyπEven_zero`).
+  (`tateCohomologyπEven_zero`), because `tateCohomologyIso₀` sends the class of an invariant to
+  the homology class of the same element (`tateCohomologyIso₀_hom_H0π`).
 * `Rep.FiniteCyclicGroup.tateCohomologyIsoGroupCohomologyOne` and
   `tateCohomologyIsoGroupCohomologyTwo`: every odd Tate degree is ordinary cohomology in degree `1`
   and every even Tate degree is ordinary cohomology in degree `2`, compatibly with the
@@ -713,25 +714,30 @@ theorem mem_ker_applyAsHom_sub_iff {x : A} :
     x ∈ LinearMap.ker (applyAsHom A g - 𝟙 A).hom.toLinearMap ↔ x ∈ A.ρ.invariants := by
   simp [invariants_eq_ker_apply_sub A g hg, sub_hom, applyAsHom]
 
+/-- On the class `TauCeti.TateCohomology.H0π` of an invariant, `tateCohomologyIso₀` is the homology
+class of the same element, viewed as a cycle of `A --N--> A --(ρ(g) - 𝟙)--> A`. -/
+theorem tateCohomologyIso₀_hom_H0π (x : A.ρ.invariants) :
+    (tateCohomologyIso₀ A g hg).hom (TauCeti.TateCohomology.H0π A x) =
+      (normHomCompSub A g).homologyπ ((normHomCompSub A g).moduleCatCyclesIso.inv
+        ⟨x, (mem_ker_applyAsHom_sub_iff A g hg).2 x.property⟩) := by
+  rw [← ConcreteCategory.comp_apply (normHomCompSub A g).moduleCatCyclesIso.inv,
+    ShortComplex.moduleCatCyclesIso_inv_π]
+  simp only [tateCohomologyIso₀, Trans.trans, Iso.trans_hom, Iso.symm_hom, ModuleCat.hom_comp,
+    LinearMap.comp_apply, TauCeti.TateCohomology.H0π_comp_H0IsoNormQuotient_hom_apply,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    ShortComplex.moduleCatLeftHomologyData_π_hom]
+  -- `LinearEquiv.ofEq` keeps the underlying element of `A`.
+  exact congrArg _ (congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)))
+
 /-- In degree zero, the even-degree representative map is the low-degree representative map
 `TauCeti.TateCohomology.H0π`: both send an invariant to its class in `H⁰(G, A)`. -/
 theorem tateCohomologyπEven_zero (h0 : Even (0 : ℤ)) (x : A.ρ.invariants) :
     tateCohomologyπEven A g hg 0 h0 ⟨x, (mem_ker_applyAsHom_sub_iff A g hg).2 x.property⟩ =
       TauCeti.TateCohomology.H0π A x := by
   apply (ModuleCat.mono_iff_injective (tateCohomologyIsoEven A g hg 0 h0).hom).1 inferInstance
-  rw [← ModuleCat.comp_apply, tateCohomologyπEven_comp_tateCohomologyIsoEven_hom,
-    tateCohomologyIsoEven_zero, tateCohomologyIso₀]
-  simp only [Trans.trans, Iso.trans_hom, Iso.symm_hom, Category.assoc,
-    ShortComplex.moduleCatCyclesIso_inv_π]
-  rw [← ModuleCat.comp_apply (TauCeti.TateCohomology.H0π A),
-    TauCeti.TateCohomology.H0π_comp_H0IsoNormQuotient_hom_assoc]
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-  refine congrArg (ModuleCat.Hom.hom (normHomCompSub A g).moduleCatHomologyIso.inv) ?_
-  simp only [ShortComplex.moduleCatLeftHomologyData_π_hom, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, Submodule.mkQ_apply]
-  rw [Submodule.mkQ_apply]
-  exact congrArg Submodule.Quotient.mk (Subtype.ext (by rw [LinearEquiv.coe_ofEq_apply]))
+  rw [← ConcreteCategory.comp_apply, tateCohomologyπEven_comp_tateCohomologyIsoEven_hom,
+    ConcreteCategory.comp_apply, tateCohomologyIsoEven_zero, tateCohomologyIso₀_hom_H0π]
 
 /-- Through the periodic models, Tate cohomology in an odd degree is ordinary cohomology in
 degree `1`. -/
