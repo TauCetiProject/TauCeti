@@ -103,6 +103,9 @@ theorem CoherenceConstantSq_five : CoherenceConstantSq 5 = (28 : ℝ)/27 := by
 theorem one_lt_CoherenceConstantSq_five : 1 < CoherenceConstantSq 5 := by
   rw [CoherenceConstantSq_five]; norm_num
 
+/-- The threshold `(d - 1) ((d + 1)² - 4) / ((d - 1) ((d + 1)² + 2) + 3 (d + 1))` for
+`cos (π / (d + 1)) ^ 2`: below it, `1 < CoherenceConstantSq d`
+(`one_lt_CoherenceConstantSq_of_cos_lt_thr`). -/
 noncomputable def thrCoherenceConstant (d : ℕ) : ℝ :=
   ((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 - 4) /
     (((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 + 2) + 3 * ((d : ℝ) + 1))
