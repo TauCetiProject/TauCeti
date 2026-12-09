@@ -903,6 +903,25 @@ private theorem norm_comp_areaTransferCoeff_sub_smul_le (hp : 2 ≤ p) (hpt : p 
     mul_le_mul_of_nonneg_right hk (norm_nonneg Y)]
 
 omit [FiniteDimensional ℝ V] in
+/-- `norm_comp_areaTransferCoeff_sub_smul_le` for `Y` bounded by `B`: if the factor
+`(r √ρ)^(2/p - 1)` is within `η / (B + 1)` of `k`, then `A` read through the `W^{1,p}` jet
+coefficient of the transfer is within `δ + η` of `k Y`. -/
+private theorem norm_comp_areaTransferCoeff_sub_smul_le_of_norm_le (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) {A Y : V × V × V →L[ℝ] V} {k δ η B : ℝ} (hB : 0 ≤ B)
+    (hη : 0 ≤ η) (hYB : ‖Y‖ ≤ B)
+    (hA : ‖A.comp (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) - Y‖ ≤ δ)
+    (hk : |(endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ))) ^
+      (2 / p.toReal - 1) - k| ≤ η / (B + 1)) :
+    ‖A.comp (endLiftBandChart.areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ) - k • Y‖ ≤
+      δ + η := by
+  have h := norm_comp_areaTransferCoeff_sub_smul_le hp hpt hζ hA hk
+  have hYη := mul_le_mul_of_nonneg_left hYB (by positivity : 0 ≤ η / (B + 1))
+  have hBη : η / (B + 1) * B ≤ η := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith
+  linarith
+
+omit [FiniteDimensional ℝ V] in
 /-- **The end of the plane operator read through the `W^{1,p}` transfer.** If a coefficient field
 `M` of the plane, read along the end lift through the jet coefficient of the transfer, tends to `G`
 uniformly on `[0, 1]`, with `G` bounded there by `B`, then read through the `W^{1,p}` jet
@@ -926,12 +945,8 @@ private theorem tendstoUniformlyOn_comp_areaTransferCoeff (hp : 2 ≤ p) (hpt : 
   have hst := hs t ht
   rw [dist_comm, dist_eq_norm] at hst
   rw [dist_comm, dist_eq_norm, Pi.smul_apply]
-  have h := norm_comp_areaTransferCoeff_sub_smul_le hp hpt (ζ := (s, t)) hs0 hst.le (hS _ hsS)
-  have hBG := mul_le_mul_of_nonneg_left (hGB t ht) (by positivity : 0 ≤ ε / 4 / (B + 1))
-  have hBB : ε / 4 / (B + 1) * B ≤ ε / 4 := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    nlinarith
-  linarith
+  exact (norm_comp_areaTransferCoeff_sub_smul_le_of_norm_le hp hpt (ζ := (s, t)) hs0 hB
+    (by positivity) (hGB t ht) hst.le (hS _ hsS)).trans_lt (by linarith)
 
 /-- **The rotated cylinder operator multiplied by a constant has a right inverse.** If
 `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` has a bounded right inverse `Q_v`, then so does the operator whose
@@ -1059,7 +1074,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
     (by rwa [floerConformalW1pOperator_def] at hQu) hQ₂ B
   obtain ⟨S, hS⟩ :=
     exists_forall_le_abs_rpow_endLiftBandChart_scale_mul_sqrt_cylindricalWeight_sub_le
-      (2 / p.toReal - 1) (by positivity : 0 < δ / (2 * ((1 + Bv) * Bv + 1)))
+      (2 / p.toReal - 1) (by positivity : 0 < δ / 2 / ((1 + Bv) * Bv + 1))
   refine ⟨Cg, ?_⟩
   filter_upwards [hglued (δ / 2) (half_pos hδ), eventually_ge_atTop R₀, eventually_ge_atTop S,
     eventually_ge_atTop 0] with R ⟨hM', hM'B, hcore, hend⟩ hR hRS hR0
@@ -1067,14 +1082,9 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
     (hac.ae_le (hcore.mono fun z hz hzR ↦ (hz hzR).trans (half_le_self hδ.le)))
     (hend.mono fun ζ hζ hRζ ↦ by
       rw [Pi.smul_apply, smul_comp]
-      have h := norm_comp_areaTransferCoeff_sub_smul_le hp hpt (hR0.trans hRζ) (hζ hRζ)
-        (hS ζ (hRS.trans hRζ))
-      have hNζ := mul_le_mul_of_nonneg_left (hNb (ζ.1 - 2 * R, ζ.2))
-        (by positivity : 0 ≤ δ / (2 * ((1 + Bv) * Bv + 1)))
-      have hBB : δ / (2 * ((1 + Bv) * Bv + 1)) * ((1 + Bv) * Bv) ≤ δ / 2 := by
-        rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-        nlinarith
-      linarith)
+      exact (norm_comp_areaTransferCoeff_sub_smul_le_of_norm_le hp hpt (hR0.trans hRζ)
+        (by positivity) (half_pos hδ).le (hNb (ζ.1 - 2 * R, ζ.2)) (hζ hRζ)
+        (hS ζ (hRS.trans hRζ))).trans_eq (add_halves δ))
   exact ⟨Q, by rwa [floerConformalW1pOperator_def], hQn⟩
 
 end W1p
