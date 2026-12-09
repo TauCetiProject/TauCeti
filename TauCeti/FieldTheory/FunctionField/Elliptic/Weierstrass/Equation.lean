@@ -376,7 +376,8 @@ theorem exists_isWeierstrassCoordinates_of_genus_eq_one (hF : IsFunctionField k 
   · rw [P.ord_mul hc5' hy0, P.ord_algebraMap, hyP', zero_add]
   · rw [Q.ord_mul hc5' hy0, Q.ord_algebraMap, zero_add]
     exact hyQ Q hQ
-  · exact AlgebraicGeometry.weierstrassCurveOfPoleRelation_toAffine_equation c (algebraMap k F) x y
+  · rw [WeierstrassCurve.baseChange]
+    exact AlgebraicGeometry.weierstrassCurveOfPoleRelation_toAffine_equation c (algebraMap k F) x y
       hrel.symm
 
 end Place

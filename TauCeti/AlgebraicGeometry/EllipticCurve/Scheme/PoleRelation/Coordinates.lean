@@ -19,7 +19,7 @@ and `y` of `L ^ 3`. Suppose they satisfy a weight-six pole relation
 sections `c₅ x z, c₅ y, z³` of `L ^ 3` then satisfy the homogeneous Weierstrass equation of
 `weierstrassCurveOfPoleRelation c` on the chart of each of them. Nothing is assumed about `X`:
 the equation is checked near each point, in a local trivialization of `L`, by the algebraic
-lemma `weierstrassCurveOfPoleRelation_equation`.
+lemma `weierstrassCurveOfPoleRelation_toProjective_equation`.
 
 ## Main definitions and results
 
@@ -98,38 +98,6 @@ theorem map_weierstrassPoleCoordinates_of_frame (L : X.Modules) (u : Γ(X, ⊤))
   · simp only [Fin.reduceFinMk, weierstrassPoleCoordinates_two, Matrix.cons_val]
     rw [map_tensorPowSection V.leTop z 3, ← ha, tensorPowSection_smul]
 
-private theorem equation_sectionRatio_of_frame (M : InvertibleSheaf X) (s : Fin 3 → Γ(M.obj, ⊤))
-    (i : Fin 3) {V : X.Opens} (hV : V ≤ M.obj.nonvanishingLocus (s i))
-    (e : Γ(M.obj, V)) (P : Fin 3 → Γ(X, V))
-    (hs : ∀ k, M.obj.presheaf.map V.leTop.op (s k) = P k • e)
-    (W : WeierstrassCurve.Projective Γ(X, V)) (hP : W.Equation P) :
-    W.Equation ((X.presheaf.map (homOfLE hV).op).hom ∘ M.sectionRatio s i) := by
-  have he : V ≤ M.obj.nonvanishingLocus e := by
-    have h := congrArg M.obj.nonvanishingLocus (hs i)
-    rw [nonvanishingLocus_map, inf_eq_left.mpr hV, nonvanishingLocus_smul] at h
-    exact h.le.trans inf_le_right
-  let ψ := (X.presheaf.map (homOfLE hV).op).hom
-  have hgen : V ≤ M.obj.nonvanishingLocus (M.obj.presheaf.map V.leTop.op (s i)) := by
-    rw [nonvanishingLocus_map]
-    exact le_inf le_rfl hV
-  have hinj := injective_smul_of_le_nonvanishingLocus he
-  have hunit : IsUnit (P i) := by
-    obtain ⟨v, hv⟩ := surjective_smul_of_le_nonvanishingLocus hgen e
-    have h' : v * P i = 1 := by
-      apply hinj
-      dsimp only
-      rw [mul_smul, ← hs i, one_smul]
-      exact hv
-    exact isUnit_of_dvd_one ⟨v, h'.symm.trans (mul_comm _ _)⟩
-  have hcoeff (k : Fin 3) : ψ (M.sectionRatio s i k) * P i = P k := by
-    apply hinj
-    dsimp only
-    rw [mul_smul, ← hs i, ← hs k]
-    exact M.map_sectionRatio_smul s i k hV
-  have hv : P = P i • (ψ ∘ M.sectionRatio s i) := funext fun k ↦
-    (hcoeff k).symm.trans (mul_comm _ _)
-  exact (W.equation_smul _ hunit).mp (hv ▸ hP)
-
 variable {R : Type u} [CommRing R]
 
 /-- Every weighted global pole relation implies the ordinary cubic equation in the ratios
@@ -149,13 +117,13 @@ theorem sectionEquation_weierstrassPoleCoordinates (c : Fin 6 → R) (φ : R →
   let φV := (X.presheaf.map V.leTop.op).hom.comp φ
   have hP : ((weierstrassCurveOfPoleRelation c).toProjective.map φV).Equation
       ![φV (c 5) * b * a, φV (c 5) * d, a ^ 3] :=
-    weierstrassCurveOfPoleRelation_equation c φV a b d
+    weierstrassCurveOfPoleRelation_toProjective_equation c φV a b d
       (sq_eq_sum_weierstrassWeightedMonomials_of_frame L z x y c φ h e a b d
         (hepow 6 (by decide)) ha hb hd)
   -- Restricting the coefficients to the chart and then to `V` restricts them to `V`.
   rw [WeierstrassCurve.Projective.map, WeierstrassCurve.map_map, ← RingHom.comp_assoc,
     ← CommRingCat.hom_comp, Functor.map_comp_map_eq X.presheaf _ _ V.leTop.op]
-  exact equation_sectionRatio_of_frame (L.objTensorPow 3) _ i hVU _ _
+  exact WeierstrassCurve.Projective.equation_sectionRatio_of_frame (L.objTensorPow 3) _ i hVU _ _
     (map_weierstrassPoleCoordinates_of_frame L.obj (φ (c 5)) z x y e a b d ha hb hd) _ hP
 
 end TauCeti.AlgebraicGeometry
