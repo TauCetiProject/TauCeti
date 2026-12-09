@@ -120,8 +120,8 @@ theorem shortExact_cokernelπ {K Q : CurvedDGRightModuleCat.{u, u, u} h}
     (ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)).ShortExact := by
   let e : CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f) ≅ cokernelCocone f :=
     Cofork.ext (eqToIso (cokernelCocone_pt f).symm) (by
-      rw [eqToIso.hom, Cofork.π_ofπ, ← cancel_mono (eqToHom (cokernelCocone_pt f)),
-        cokernelCocone_π, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id])
+      simp only [eqToIso.hom, Cofork.π_ofπ, ← cokernelCocone_π f, Category.assoc, eqToHom_trans,
+        eqToHom_refl, Category.comp_id])
   have hcolim : IsColimit (CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f)) :=
     (IsColimit.equivIsoColimit e).symm (cokernelIsColimit f)
   have : Epi (cokernelπ f) := epi_of_isColimit_cofork hcolim

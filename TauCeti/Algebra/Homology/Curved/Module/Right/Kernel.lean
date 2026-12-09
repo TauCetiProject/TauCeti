@@ -224,6 +224,25 @@ theorem kernelLift_kernelι {P : CurvedDGRightModuleCat.{u, u, u} h}
     kernelLift f g hg ≫ kernelι f = g :=
   (KernelFork.IsLimit.lift' (kernelIsLimit f) g hg).property
 
+/-- On elements, the induced map into the curved kernel followed by the kernel inclusion is the
+original map. -/
+theorem closedHom_kernelι_kernelLift_apply {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) (x : P) :
+    closedHom (kernelι f) (closedHom (kernelLift f g hg) x) = closedHom g x := by
+  rw [← LinearMap.comp_apply, ← closedHom_comp, kernelLift_kernelι]
+
+/-- The kernel-submodule element underlying the image of an induced map into the curved kernel is
+the image of the original map. This is the simp normal form of
+`closedHom_kernelι_kernelLift_apply`, after `hom_kernelι` unfolds the kernel inclusion. -/
+@[simp]
+theorem coe_kernelEquiv_closedHom_kernelLift_apply {P : CurvedDGRightModuleCat.{u, u, u} h}
+    (g : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) P ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) (hg : g ≫ f = 0) (x : P) :
+    (kernelEquiv f (closedHom (kernelLift f g hg) x) : M) = closedHom g x := by
+  simpa only [hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.subtype_apply] using closedHom_kernelι_kernelLift_apply f g hg x
+
 /-- The closed category of curved right modules has kernels. -/
 noncomputable instance : HasKernels
     (ForgetEnrichment (CochainComplex (ModuleCat R) ℤ) (CurvedDGRightModuleCat.{u, u, u} h)) :=
