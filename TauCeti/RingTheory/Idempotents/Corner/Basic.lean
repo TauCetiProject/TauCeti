@@ -636,6 +636,28 @@ theorem coe_cornerLinearEquivCornerSubmodule_apply (b : he.Corner) :
 theorem val_cornerLinearEquivCornerSubmodule_symm_apply (x : TauCeti.cornerSubmodule R e e) :
     ((he.cornerLinearEquivCornerSubmodule (R := R)).symm x).val = x := (rfl)
 
+/-- The inclusion of an idempotent corner in its ambient nonunital algebra, as a linear map.
+It need not preserve units. -/
+def cornerValLinearMap : he.Corner →ₗ[R] A :=
+  (TauCeti.cornerSubmodule R e e).subtype.comp
+    (he.cornerLinearEquivCornerSubmodule (R := R)).toLinearMap
+
+@[simp]
+theorem cornerValLinearMap_apply (a : he.Corner) :
+    he.cornerValLinearMap (R := R) a = a.val :=
+  he.coe_cornerLinearEquivCornerSubmodule_apply (R := R) a
+
+/-- Compression onto an idempotent corner as a linear map. It is a retraction of the
+inclusion, although it need not preserve multiplication. -/
+def compressLinearMap : A →ₗ[R] he.Corner where
+  toFun := he.compress
+  map_add' := he.compress_add
+  map_smul' := he.compress_smul
+
+@[simp]
+theorem compressLinearMap_apply (a : A) :
+    he.compressLinearMap (R := R) a = he.compress a := (rfl)
+
 /-- **The corner of a Noetherian algebra is Noetherian**: if `A` is a Noetherian `R`-module, so is
 `eAe`, a submodule of `A`. In particular the corner of a finite-dimensional algebra is
 finite-dimensional. -/
