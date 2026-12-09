@@ -157,7 +157,7 @@ theorem lintegral_poissonConfigLaw_le_of_isLocallyStable_const {S : Type*} [Meas
   by_cases hμ : μ W = ∞
   · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hμ]
   rw [← lintegral_pow_card_poissonConfigLaw μ hμ β, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  refine lintegral_mono_ae ((ae_poissonConfigLaw_subset hW).mono fun x hx => ?_)
+  refine lintegral_mono_ae ((ae_subset_poissonConfigLaw μ hW).mono fun x hx => ?_)
   have hx' : h x ≤ h ∅ * β ^ x.card := by
     simpa only [Finset.prod_const] using hls.le_mul_prod hx
   exact_mod_cast hx'

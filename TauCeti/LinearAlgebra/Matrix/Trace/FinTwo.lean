@@ -119,6 +119,10 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   trace has absolute value less than `2`.
 * `Matrix.IsElliptic.map_intCast`: an elliptic integer matrix is elliptic in every linearly
   ordered commutative ring.
+* `Matrix.SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero`,
+  `Matrix.SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one`: an element of `SL(2, R)` of
+  trace `0` squares to `-1`, and one of trace `1` has cube `-1`, as for `S = !![0, -1; 1, 0]` and
+  `S * T = !![0, -1; 1, 1]` in `SL(2, ℤ)`.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two`: the Fricke trace identity.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_sub_two_fin_two`: the trace of a commutator
   through the determinant of the additive commutator.
@@ -289,6 +293,25 @@ theorem eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two [NoZeroDivisor
     linear_combination htr - h00
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h00, h01, h10, h11]
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `0` squares to `-1`. -/
+theorem SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 0) : A ^ 2 = -1 := by
+  refine Subtype.ext ?_
+  rw [SpecialLinearGroup.coe_pow, sq_eq_trace_smul_sub_det_smul_one_fin_two, h, A.det_coe,
+    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one]
+  simp
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `1` has cube `-1`. -/
+theorem SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 1) : A ^ 3 = -1 := by
+  refine Subtype.ext ?_
+  have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
+  rw [h, A.det_coe, one_smul, one_smul] at hsq
+  rw [SpecialLinearGroup.coe_pow, pow_succ, hsq]
+  simp [sub_mul, ← sq, hsq]
 
 end CommRing
 

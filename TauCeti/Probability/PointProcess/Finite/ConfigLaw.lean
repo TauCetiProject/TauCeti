@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 /-!
 # Normalised laws of finite configurations
@@ -60,7 +60,7 @@ theorem configLaw_apply (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw �
   exact lintegral_mul_const' _ _ (ENNReal.inv_ne_top.mpr hZ)
 
 /-- An a.e. measurable density with zero lower integral gives the zero measure. -/
-@[simp] theorem configLaw_of_lintegral_eq_zero
+@[simp] theorem configLaw_eq_zero_of_lintegral_eq_zero
     (hh : AEMeasurable h (poissonConfigLaw μ W))
     (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W = 0) : configLaw μ W h = 0 := by
   rw [configLaw_def, ← withDensity_zero (μ := poissonConfigLaw μ W)]
@@ -69,7 +69,7 @@ theorem configLaw_apply (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw �
   simp [hx]
 
 /-- A density with infinite lower integral gives the zero measure. -/
-@[simp] theorem configLaw_of_lintegral_eq_top
+@[simp] theorem configLaw_eq_zero_of_lintegral_eq_top
     (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W = ∞) : configLaw μ W h = 0 := by
   simp [configLaw_def, hZ]
 
@@ -84,7 +84,7 @@ theorem lintegral_configLaw (hh : AEMeasurable h (poissonConfigLaw μ W))
   · have hh0 := (lintegral_eq_zero_iff' hh.coe_nnreal_ennreal).mp hZ
     have hprod : (fun x => f x * (h x : ℝ≥0∞)) =ᵐ[poissonConfigLaw μ W] 0 :=
       hh0.mono fun x hx => by simp [hx]
-    rw [configLaw_of_lintegral_eq_zero hh hZ, lintegral_congr_ae hprod]
+    rw [configLaw_eq_zero_of_lintegral_eq_zero hh hZ, lintegral_congr_ae hprod]
     simp
   rw [configLaw_def,
     lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
@@ -95,7 +95,7 @@ theorem lintegral_configLaw (hh : AEMeasurable h (poissonConfigLaw μ W))
 
 /-- The zero density gives the zero measure. -/
 @[simp] theorem configLaw_zero (μ : Measure S) (W : Set S) : configLaw μ W 0 = 0 := by
-  exact configLaw_of_lintegral_eq_zero aemeasurable_const (by simp)
+  exact configLaw_eq_zero_of_lintegral_eq_zero aemeasurable_const (by simp)
 
 /-- If the normalising constant `∫ h` is neither `0` nor `∞`, then `configLaw μ W h` is a
 probability measure. No measurability of `h` is needed. -/

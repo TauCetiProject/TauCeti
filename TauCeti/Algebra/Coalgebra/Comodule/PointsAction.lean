@@ -51,7 +51,13 @@ tensor expressions in the regular cocycle identity.
 ## Main declarations
 
 * `TauCeti.Comodule.pointCochain`: evaluation of a regular one-cochain at a point.
-* `TauCeti.Comodule.rTensor_pointCochain`: this evaluation is natural in the value algebra.
+* `TauCeti.Comodule.rTensor_pointCochain` and `TauCeti.Comodule.pointCochain_rTensor`: this
+  evaluation is natural in the value algebra and in the coefficient module.
+* `TauCeti.Comodule.endOfPoint_pointCochain`: a point acts on the value of a cochain by coacting
+  on its coefficients.
+* `TauCeti.Comodule.pointCochain_convMul`: the value of a cochain at a product of points.
+* `TauCeti.Comodule.pointCochain_lTensor_antipode`: the antipode inverts the point at which a
+  cochain is evaluated.
 * `TauCeti.Comodule.pointCochain_includeLeft` and
   `TauCeti.Comodule.endOfPoint_includeLeft_pointCochain_includeRight`: cochain evaluation at the
   universal pair of points.
@@ -86,6 +92,8 @@ tensor expressions in the regular cocycle identity.
   endomorphism.
 * `TauCeti.Comodule.map_endOfPoint_eq_of_mapsTo`: inverse points preserving a submodule
   carry it onto itself.
+* `TauCeti.Comodule.map_endOfPoint_eq_iff_mapsTo`: a point carries a submodule onto itself
+  exactly when it and its inverse preserve it.
 
 ## References
 
@@ -144,6 +152,16 @@ variable (V) in
 theorem rTensor_pointCochain {B : Type*} [CommSemiring B] [Algebra R B] (φ : A →ₐ[R] B)
     (g : H →ₐ[R] A) (b : V ⊗[R] H) :
     LinearMap.rTensor V φ.toLinearMap (pointCochain V g b) = pointCochain V (φ.comp g) b := by
+  induction b using TensorProduct.inductionOn with
+  | tmul v h => simp
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+
+variable (V) in
+/-- Evaluation of regular cochains is natural in the coefficient module. -/
+@[simp]
+theorem pointCochain_rTensor {W : Type*} [AddCommMonoid W] [Module R W] (u : V →ₗ[R] W)
+    (g : H →ₐ[R] A) (b : V ⊗[R] H) :
+    pointCochain W g (u.rTensor H b) = u.baseChange A (pointCochain V g b) := by
   induction b using TensorProduct.inductionOn with
   | tmul v h => simp
   | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
@@ -257,6 +275,33 @@ theorem Hom.map_endOfPoint_baseChange_eq_iff [Module.Flat R A]
 
 end Functorial
 
+section CochainAction
+
+variable {K : Type*} [Semiring K] [Algebra R K]
+
+/-- The orbit map of a vector is the evaluation of its coaction: a point `g` sends `1 ⊗ v` to
+the value at `g` of the cochain `coact v`. -/
+theorem endOfPoint_one_tmul (g : H →ₐ[R] A) (v : V) :
+    endOfPoint V g (1 ⊗ₜ[R] v) = pointCochain V g (coact (R := R) (C := H) v) := by
+  rw [endOfPoint_tmul, one_smul, pointCochain_apply]
+
+/-- A point `h` of `H` acts on the value at a point `g` of a cochain `b : V ⊗[R] K` with
+coefficients in a second algebra `K` by coacting on the `V`-factor of `b`: the result is the
+value of `(ρ ⊗ id) b` at the pair `(h, g)`, a point of `H ⊗[R] K`. -/
+theorem endOfPoint_pointCochain (h : H →ₐ[R] A) (g : K →ₐ[R] A) (b : V ⊗[R] K) :
+    endOfPoint V h (pointCochain V g b) =
+      pointCochain V (Algebra.TensorProduct.lift h g fun _ _ ↦ .all _ _)
+        (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b)) := by
+  induction b using TensorProduct.inductionOn with
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul v y =>
+    rw [pointCochain_tmul, endOfPoint_tmul, LinearMap.rTensor_tmul]
+    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
+    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
+    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+
+end CochainAction
+
 end Coalgebra
 
 section Fixed
@@ -357,15 +402,49 @@ theorem endOfPoint_includeLeft_pointCochain_includeRight (b : V ⊗[R] H) :
         (pointCochain V Algebra.TensorProduct.includeRight b) =
       TensorProduct.comm R V _ (TensorProduct.assoc R V H H
         ((coact (R := R) (C := H) (M := V)).rTensor H b)) := by
-  induction b using TensorProduct.inductionOn with
-  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul v y =>
-    rw [pointCochain_tmul, endOfPoint_tmul, LinearMap.rTensor_tmul]
-    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
-    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
-    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+  rw [endOfPoint_pointCochain, Algebra.TensorProduct.lift_includeLeft_includeRight,
+    pointCochain_apply, AlgHom.toLinearMap_id, LinearMap.lTensor_id, LinearMap.id_apply]
 
 end Universal
+
+section CochainConvolution
+
+variable {R H V A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [AddCommMonoid V] [Module R V] [CommSemiring A] [Algebra R A]
+
+variable (V) in
+/-- The value of a cochain `b` at a convolution product `g * h` of points is the value of
+`(id ⊗ Δ) b` at the pair `(g, h)`, a point of `H ⊗[R] H`. -/
+theorem pointCochain_convMul (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) :
+    pointCochain V (g * h).ofConv b =
+      pointCochain V (Algebra.TensorProduct.lift g.ofConv h.ofConv fun _ _ ↦ .all _ _)
+        ((comul (R := R) (A := H)).lTensor V b) := by
+  induction b using TensorProduct.inductionOn with
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul v x =>
+    rw [pointCochain_tmul, LinearMap.lTensor_tmul, pointCochain_tmul, AlgHom.convMul_apply]
+
+end CochainConvolution
+
+section CochainAntipode
+
+variable {R H V A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [CommSemiring A] [Algebra R A]
+
+variable (V) in
+/-- Applying the antipode to the `H`-factor of a cochain inverts the point at which it is
+evaluated: the value of `(id ⊗ S) b` at a point `g` is the value of `b` at `g⁻¹`. -/
+@[simp]
+theorem pointCochain_lTensor_antipode (g : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) :
+    pointCochain V g.ofConv ((HopfAlgebra.antipode R (A := H)).lTensor V b) =
+      pointCochain V (g⁻¹).ofConv b := by
+  induction b using TensorProduct.inductionOn with
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul v x =>
+    rw [LinearMap.lTensor_tmul, pointCochain_tmul, pointCochain_tmul, WithConv.algHom_inv_def,
+      ofConv_toConv, AlgHom.antipodeComp_apply]
+
+end CochainAntipode
 
 section Corestrict
 
@@ -692,6 +771,21 @@ variable (V) in
 lemma endOfPoint_comp_inv (g : WithConv (H →ₐ[R] A)) :
     endOfPoint V g.ofConv ∘ₗ endOfPoint V (g⁻¹).ofConv = LinearMap.id := by
   simpa only [inv_inv] using endOfPoint_inv_comp V g⁻¹
+
+variable (V) in
+/-- A point carries a submodule onto itself exactly when both the point and its inverse
+preserve the submodule. -/
+theorem map_endOfPoint_eq_iff_mapsTo (g : WithConv (H →ₐ[R] A))
+    (p : Submodule A (A ⊗[R] V)) :
+    p.map (endOfPoint V g.ofConv) = p ↔
+      Set.MapsTo (endOfPoint V g.ofConv) p p ∧ Set.MapsTo (endOfPoint V (g⁻¹).ofConv) p p := by
+  refine ⟨fun h ↦ ⟨fun z hz ↦ h ▸ Submodule.mem_map_of_mem hz, fun z hz ↦ ?_⟩,
+    fun ⟨hg, hginv⟩ ↦ map_endOfPoint_eq_of_mapsTo V g g⁻¹ (mul_inv_cancel g) p hg hginv⟩
+  rw [SetLike.mem_coe, ← h] at hz
+  obtain ⟨z', hz', rfl⟩ := hz
+  have hinv := LinearMap.congr_fun (endOfPoint_inv_comp V g) z'
+  rw [LinearMap.comp_apply, LinearMap.id_apply] at hinv
+  rwa [SetLike.mem_coe, hinv]
 
 end HopfAlgebra
 
