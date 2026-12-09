@@ -82,8 +82,8 @@ the integrals of functions with values in `[0, 1]`, with the constant `δ` paid 
 the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`.
 
-A good-`λ` inequality `μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` for all `t > 0`, with `η θ ^ p < 1`,
-integrates against `p t ^ (p - 1) dt` to the bound
+A good-`λ` inequality `μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` for all `t > 0`, with `0 ≤ p`,
+`0 < θ < ∞` and `η θ ^ p < 1`, integrates against `p t ^ (p - 1) dt` to the bound
 `∫ M ^ p ≤ (1 - η θ ^ p)⁻¹ (θ / δ) ^ p ∫ B ^ p` whenever `∫ M ^ p` is finite. This is the
 step of the good-`λ` method of Burkholder and Gundy that turns distributional estimates for
 maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
@@ -147,8 +147,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   `μ {M > θ t} ≤ η μ {M > t} + μ {B > δ t}` integrates to
   `∫ (M / θ) ^ p ≤ η ∫ M ^ p + ∫ (B / δ) ^ p`;
 * `TauCeti.lintegral_rpow_le_of_goodLambda` and `TauCeti.eLpNorm_le_of_goodLambda` — a good-`λ`
-  inequality `μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` with `η θ ^ p < 1` bounds `‖M‖_p` by a multiple
-  of `‖B‖_p` whenever `‖M‖_p` is finite.
+  inequality `μ {M > θ t, B ≤ δ t} ≤ η μ {M > t}` with `0 < θ < ∞` and `η θ ^ p < 1` bounds
+  `‖M‖_p` by a multiple of `‖B‖_p` whenever `‖M‖_p` is finite.
 -/
 
 public section
