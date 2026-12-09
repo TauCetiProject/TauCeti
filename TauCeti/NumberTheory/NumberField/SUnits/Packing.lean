@@ -27,7 +27,7 @@ The scalar-sum height is a seminorm of the logarithmic images of the coordinates
 packing bound `Seminorm.card_le_of_rank_le` in the real span of the logarithmic image of `Γ`.
 Torsion has zero logarithms, and the bound does not depend on its size or on the field.
 
-With `C = 4 n² log n` and `δ = 1 / (2 q)` for `n`-tuples and `q ≥ 1`, the tuples of absolute
+For `n ≥ 1` and `q ≥ 1`, take `C = 4 n² log n` and `δ = 1 / (2 q)`. The `n`-tuples of absolute
 affine logarithmic height at most `4 n log n` lie within scalar-sum distance less than `1 / (2 q)`
 of at most `(16 n³ q) ^ r` centres in `Γ`. This is the small-height regime in counting the
 solutions of unit equations in groups of finite rank, where the centres translate the equation
@@ -50,7 +50,8 @@ at positive distance.
 * `TauCeti.exists_finset_scalarSumHeight_div_lt`: at most `(1 + 2 C / δ) ^ r` centres drawn from
   a set of algebraic tuples of such a group with `h_s ≤ C`.
 * `TauCeti.exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le`:
-  at most `(16 n³ q) ^ r` centres for the tuples of affine height at most `4 n log n`.
+  for `n ≥ 1` and `q ≥ 1`, at most `(16 n³ q) ^ r` centres for the tuples of affine height
+  at most `4 n log n`.
 
 ## References
 

@@ -13,8 +13,8 @@ import TauCeti.NumberTheory.UnitEquation.PerturbedConstants
 /-!
 # Subspace covers for the small-height regime of perturbed unit equations
 
-Let `q₀ = exp ((4 n) ^ (3 n))`. For a group of tuples of units of rank at most `r` over a
-number field, the small-height perturbed solutions lie in finitely many proper subspaces.
+Let `q₀ = exp ((4 n) ^ (3 n))`. For `n ≥ 2` and a group of `n`-tuples of units of rank at most `r`
+over a number field, the small-height perturbed solutions lie in finitely many proper subspaces.
 The cover uses at most `2 ^ n` subsum hyperplanes for the degenerate solutions and at most
 `⌊(16 n³ q₀) ^ r⌋` times the largest nondegenerate solution count on a translated hyperplane
 for the other solutions. Each translated equation is restricted to scalar-sum height below
@@ -40,8 +40,8 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The small-height perturbed solutions over a number field lie in a finite set of proper
-subspaces. For `q₀ = exp ((4 n) ^ (3 n))`, the size is bounded by `2 ^ n` plus
+/-- For `n ≥ 2`, the small-height perturbed solutions over a number field lie in a finite set
+of proper subspaces. For `q₀ = exp ((4 n) ^ (3 n))`, the size is bounded by `2 ^ n` plus
 `⌊(16 n³ q₀) ^ r⌋` times the supremum, over `b ∈ Γ`, of the nondegenerate solution counts for
 `∑ aᵢ bᵢ wᵢ = 1` with scalar-sum height below `1 / q₀`. -/
 theorem exists_finset_submodule_of_absoluteLogHeightAff_le {n r : ℕ} (hn : 2 ≤ n)
