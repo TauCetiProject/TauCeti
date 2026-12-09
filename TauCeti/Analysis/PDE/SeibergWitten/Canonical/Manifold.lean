@@ -606,45 +606,41 @@ theorem innerCovariantDerivative_le_of_phaseForm_eq_zero
         (fun y ↦ P y (σ y)) x ≤
       8 * finrank ℝ E * ‖L‖ ^ 2 + 8 * finrank ℝ E * ‖cov.hom cov P x‖ ^ 2 * ‖σ x‖ ^ 2 := by
   set cov' := cov.addOneForm (smulRightOneForm θ J)
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have hJn := norm_apply_of_skew_of_sq_neg_id (hJ x) hJJ
   have hdu := hcov.norm_le_norm_hom_of_phaseForm_eq_zero J u hJ hu hu₁ hPu hP hphase
   have hf : |⟪u x, σ x⟫| ≤ ‖σ x‖ := by simpa [hu₁ x] using abs_real_inner_le_norm (u x) (σ x)
   have hg : |⟪J x (u x), σ x⟫| ≤ ‖σ x‖ := by
     simpa [hJn, hu₁ x] using abs_real_inner_le_norm (J x (u x)) (σ x)
-  -- Each unit vector `w` has `|∇'_w (P χ)| ≤ 2 |L| + 2 |∇P| |χ|`.
-  have hw (k : Fin (finrank ℝ E)) : ‖cov' (fun y ↦ P y (σ y)) x (b k)‖ ≤
-      2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖) := by
-    have hbk : ‖b k‖ = 1 := b.orthonormal.1 k
-    have hLk : ‖L (b k)‖ ≤ ‖L‖ := by simpa [hbk] using L.le_opNorm (b k)
-    have huk : ‖cov u x (b k)‖ ≤ ‖cov.hom cov P x‖ :=
-      ((cov u x).le_opNorm (b k)).trans (by rw [hbk, mul_one]; exact hdu)
+  -- `|∇'_w (P χ)| ≤ 2 |L| |w| + 2 |∇P| |χ| |w|`.
+  have hop : ‖cov' (fun y ↦ P y (σ y)) x‖ ≤ 2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖) := by
+    refine (cov' _ x).opNorm_le_bound (by positivity) fun w ↦ ?_
+    have huw : ‖cov u x w‖ ≤ ‖cov.hom cov P x‖ * ‖w‖ :=
+      ((cov u x).le_opNorm w).trans (by gcongr)
     rw [covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero hJs hJpar hJJ hu hPu hphase θ hσ hL]
-    calc _ ≤ ‖(L (b k)).re • u x + (L (b k)).im • J x (u x)‖ +
-          ‖⟪u x, σ x⟫ • cov u x (b k) + ⟪J x (u x), σ x⟫ • J x (cov u x (b k))‖ :=
+    calc _ ≤ ‖(L w).re • u x + (L w).im • J x (u x)‖ +
+          ‖⟪u x, σ x⟫ • cov u x w + ⟪J x (u x), σ x⟫ • J x (cov u x w)‖ :=
           norm_add_le _ _
-      _ ≤ (|(L (b k)).re| + |(L (b k)).im|) +
-          (|⟪u x, σ x⟫| * ‖cov u x (b k)‖ + |⟪J x (u x), σ x⟫| * ‖cov u x (b k)‖) := by
+      _ ≤ (|(L w).re| + |(L w).im|) +
+          (|⟪u x, σ x⟫| * ‖cov u x w‖ + |⟪J x (u x), σ x⟫| * ‖cov u x w‖) := by
         gcongr
         · refine (norm_add_le _ _).trans ?_
           simp [norm_smul, hu₁ x, hJn]
         · refine (norm_add_le _ _).trans ?_
           simp [norm_smul, hJn]
-      _ ≤ (‖L (b k)‖ + ‖L (b k)‖) +
-          (‖σ x‖ * ‖cov.hom cov P x‖ + ‖σ x‖ * ‖cov.hom cov P x‖) := by
+      _ ≤ (‖L w‖ + ‖L w‖) + (‖σ x‖ * ‖cov u x w‖ + ‖σ x‖ * ‖cov u x w‖) := by
         gcongr
         exacts [Complex.abs_re_le_norm _, Complex.abs_im_le_norm _]
-      _ ≤ _ := by nlinarith
-  rw [cov'.innerCovariantDerivative_eq_sum _ _ x b]
-  calc ∑ k, ⟪cov' (fun y ↦ P y (σ y)) x (b k), cov' (fun y ↦ P y (σ y)) x (b k)⟫
-      = ∑ k, ‖cov' (fun y ↦ P y (σ y)) x (b k)‖ ^ 2 := by
-        simp only [real_inner_self_eq_norm_sq]
-    _ ≤ ∑ _k : Fin (finrank ℝ E), (2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖)) ^ 2 :=
-        Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hw k) 2
-    _ ≤ _ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (finrank ℝ E))
-          (sq_nonneg (‖L‖ - ‖cov.hom cov P x‖ * ‖σ x‖))]
+      _ ≤ (‖L‖ * ‖w‖ + ‖L‖ * ‖w‖) +
+          (‖σ x‖ * (‖cov.hom cov P x‖ * ‖w‖) + ‖σ x‖ * (‖cov.hom cov P x‖ * ‖w‖)) := by
+        gcongr <;> exact L.le_opNorm w
+      _ = _ := by ring
+  have hHS := (le_abs_self _).trans ((cov' (fun y ↦ P y (σ y)) x)
+    |>.abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov' (fun y ↦ P y (σ y)) x))
+  rw [show finrank ℝ (TangentSpace I x) = finrank ℝ E from rfl] at hHS
+  have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
+  rw [cov'.innerCovariantDerivative_def]
+  nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hop 2) hn,
+    mul_nonneg hn (sq_nonneg (‖L‖ - ‖cov.hom cov P x‖ * ‖σ x‖))]
 
 omit [FiniteDimensional ℂ W]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -672,7 +668,6 @@ theorem innerCovariantDerivative_smul_add_smul_le
         (f • u + g • fun y ↦ J y (u y)) x ≤
       2 * finrank ℝ E * ‖L‖ ^ 2 + 2 * finrank ℝ E * ‖cov.unitSectionConnection J u u x‖ ^ 2 *
         ‖(f • u + g • fun y ↦ J y (u y)) x‖ ^ 2 := by
-  set e := stdOrthonormalBasis ℝ (TangentSpace I x)
   set du := cov.unitSectionConnection J u u x
   set φ : Π y : M, V y := f • u + g • fun y ↦ J y (u y)
   -- `s` and `J s` are orthogonal of the same norm.
@@ -691,33 +686,26 @@ theorem innerCovariantDerivative_smul_add_smul_le
     rw [← Pi.zero_def, add_zero, cov'.zero] at h
     simp only [Pi.zero_apply, zero_apply, add_zero] at h
     exact h
-  -- Each unit vector `w` has `|∇''_w (α u)|² ≤ 2 |L|² + 2 |∇'u|² |α|²`.
-  have hw (k : Fin (finrank ℝ E)) :
-      ‖cov' φ x (e k)‖ ^ 2 ≤ 2 * ‖L‖ ^ 2 + 2 * (‖du‖ ^ 2 * ‖φ x‖ ^ 2) := by
-    have hek : ‖e k‖ = 1 := e.orthonormal.1 k
-    have hLk : ‖L (e k)‖ ≤ ‖L‖ := by simpa [hek] using L.le_opNorm (e k)
-    have hduk : ‖du (e k)‖ ≤ ‖du‖ := by simpa [hek] using du.le_opNorm (e k)
-    have h₁ : ‖(L (e k)).re • u x + (L (e k)).im • J x (u x)‖ ^ 2 = ‖L (e k)‖ ^ 2 := by
-      rw [hnorm, hu₁, Complex.sq_norm, Complex.normSq_apply]
+  -- The two summands of `∇''_w (α u)` have norms `|L(w)|` and `|α| |∇'_w u|`.
+  have hop : ‖cov' φ x‖ ≤ ‖L‖ + ‖du‖ * ‖φ x‖ := by
+    refine (cov' φ x).opNorm_le_bound (by positivity) fun w ↦ ?_
+    have h₁ : ‖(L w).re • u x + (L w).im • J x (u x)‖ = ‖L w‖ := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), hnorm, hu₁, Complex.sq_norm,
+        Complex.normSq_apply]
       ring
-    have h₂ : ‖f x • du (e k) + g x • J x (du (e k))‖ ^ 2 = ‖φ x‖ ^ 2 * ‖du (e k)‖ ^ 2 := by
-      rw [hnorm, hφx]
-    have h₃ := norm_add_le ((L (e k)).re • u x + (L (e k)).im • J x (u x))
-      (f x • du (e k) + g x • J x (du (e k)))
-    have hL2 : ‖L (e k)‖ ^ 2 ≤ ‖L‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hLk 2
-    have hdu2 : ‖du (e k)‖ ^ 2 ≤ ‖du‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hduk 2
+    have h₂ : ‖f x • du w + g x • J x (du w)‖ = ‖φ x‖ * ‖du w‖ := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), hnorm, mul_pow, hφx]
     rw [hφ]
-    nlinarith [pow_le_pow_left₀ (norm_nonneg _) h₃ 2, mul_le_mul_of_nonneg_left hdu2
-      (sq_nonneg ‖φ x‖), sq_nonneg (‖(L (e k)).re • u x + (L (e k)).im • J x (u x)‖ -
-        ‖f x • du (e k) + g x • J x (du (e k))‖)]
-  rw [cov'.innerCovariantDerivative_eq_sum _ _ x e]
-  calc ∑ k, ⟪cov' φ x (e k), cov' φ x (e k)⟫ = ∑ k, ‖cov' φ x (e k)‖ ^ 2 := by
-        simp only [real_inner_self_eq_norm_sq]
-    _ ≤ ∑ _k : Fin (finrank ℝ E), (2 * ‖L‖ ^ 2 + 2 * (‖du‖ ^ 2 * ‖φ x‖ ^ 2)) :=
-        Finset.sum_le_sum fun k _ ↦ hw k
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+    calc _ ≤ ‖L w‖ + ‖φ x‖ * ‖du w‖ := h₁ ▸ h₂ ▸ norm_add_le _ _
+      _ ≤ ‖L‖ * ‖w‖ + ‖φ x‖ * (‖du‖ * ‖w‖) := by gcongr <;> exact ContinuousLinearMap.le_opNorm _ _
+      _ = _ := by ring
+  have hHS := (le_abs_self _).trans
+    ((cov' φ x).abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov' φ x))
+  rw [show finrank ℝ (TangentSpace I x) = finrank ℝ E from rfl] at hHS
+  have hn : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
+  rw [cov'.innerCovariantDerivative_def]
+  nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hop 2) hn,
+    mul_nonneg hn (sq_nonneg (‖L‖ - ‖du‖ * ‖φ x‖))]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 include hQ h₀ h₂ in
