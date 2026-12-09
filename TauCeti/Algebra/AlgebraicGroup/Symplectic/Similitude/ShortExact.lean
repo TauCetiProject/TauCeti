@@ -73,15 +73,6 @@ section Coordinate
 variable (R : Type u) [CommRing R] (m : ℕ)
 
 variable {R m} in
-/-- The symplectic matrices, read in the matrix group cut out by the defining Hopf ideal of
-`Sp₂ₘ`. -/
-private theorem mem_hopfIdealPointsSubgroup_iff {A : Type*} [CommRing A] [Algebra R A]
-    (g : GL (Fin (m + m)) A) :
-    g ∈ GeneralLinear.hopfIdealPointsSubgroup (m + m) (Symplectic.definingHopfIdeal R m) A ↔
-      g ∈ ConstantForm.pointsSubgroup ((JFin m R).map (algebraMap R A)) := by
-  rw [ConstantForm.hopfIdealPointsSubgroup_definingHopfIdeal]
-
-variable {R m} in
 /-- `(h, r) ↦ h μ(r)⁻¹` sends `GSp₂ₘ(A)` to `Sp₂ₘ(A)`. -/
 private theorem fst_mul_siegelCocharacter_inv_mem {A : Type*} [CommRing A] [Algebra R A]
     (p : pointsSubgroup R m A) :
@@ -96,7 +87,7 @@ private theorem fst_mul_siegelCocharacter_inv_mem {A : Type*} [CommRing A] [Alge
     rw [Subgroup.coe_mul, Subgroup.coe_inv, coe_siegelCocharacterPoints, Prod.inv_mk, ← map_inv]
     exact Prod.ext rfl (mul_inv_cancel _)
   rw [hcoe, ConstantFormSimilitude.mk_one_mem_pointsSubgroup_iff] at hq
-  rwa [mem_hopfIdealPointsSubgroup_iff]
+  rwa [ConstantForm.hopfIdealPointsSubgroup_definingHopfIdeal]
 
 variable {R m} in
 /-- `(g, r) ↦ (g μ(r), r)` sends `Sp₂ₘ(A) × Aˣ` to `GSp₂ₘ(A)`. -/
@@ -104,7 +95,7 @@ private theorem mul_siegelCocharacter_mem {A : Type*} [CommRing A] [Algebra R A]
     {g : GL (Fin (m + m)) A}
     (hg : g ∈ GeneralLinear.hopfIdealPointsSubgroup (m + m) (Symplectic.definingHopfIdeal R m) A)
     (r : Aˣ) : (g * siegelCocharacterFin m r, r) ∈ pointsSubgroup R m A := by
-  rw [mem_hopfIdealPointsSubgroup_iff,
+  rw [ConstantForm.hopfIdealPointsSubgroup_definingHopfIdeal,
     ← ConstantFormSimilitude.mk_one_mem_pointsSubgroup_iff (R := R)] at hg
   have h := (pointsSubgroup R m A).mul_mem hg (siegelCocharacterPoints R m A r).property
   rwa [coe_siegelCocharacterPoints, Prod.mk_mul_mk, one_mul] at h
@@ -170,24 +161,16 @@ private theorem pointsMulEquiv_comp_fromTensor {A : Type u} [CommRing A] [Algebr
     laurentEvalEquiv_symm_comp]
   simp only [Prod.map_apply, map_mul, map_siegelCocharacterFin, AlgHom.toRingHom_toMonoidHom]
 
-/-- The value of the multiplier coordinate at a point of `GSp₂ₘ` is its multiplier. -/
-private theorem apply_multiplierCoordinateMap_T {A : Type u} [CommRing A] [Algebra R A]
-    (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    f ((multiplierCoordinateMap R (m + m) (JFin m R)).hom
-        (LaurentPolynomial.T 1)) =
-      ((pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2 : A) := by
-  rw [← multiplierPoints_apply, multiplierPoints_pointsMulEquiv, ofConv_toConv]
-
 /-- The multiplier coordinate morphism, read as a unit of `O(GSp₂ₘ)`, is the multiplier of the
 universal point. -/
 private theorem laurentEvalEquiv_symm_multiplierCoordinateMap :
     laurentEvalEquiv.symm (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom =
       (universalPoint R m : GL (Fin (m + m)) (coordinateHopfAlgebra R m) ×
         (coordinateHopfAlgebra R m)ˣ).2 := by
-  have h := apply_multiplierCoordinateMap_T R m (AlgHom.id R _)
-  rw [AlgHom.id_apply] at h
+  have h := multiplierPoints_pointsMulEquiv (toConv (AlgHom.id R (coordinateHopfAlgebra R m)))
+  rw [multiplierPoints_apply, ofConv_toConv, AlgHom.id_apply] at h
   ext
-  rw [laurentEvalEquiv_symm_apply, BialgHom.coe_toAlgHom, h]
+  rw [laurentEvalEquiv_symm_apply, BialgHom.coe_toAlgHom, ← h]
 
 /-- `GSp₂ₘ → 𝔾_m × Sp₂ₘ → GSp₂ₘ` is the identity. -/
 private theorem toTensor_comp_fromTensor :
@@ -207,7 +190,8 @@ private theorem fromTensor_comp_toTensor :
     apply LaurentPolynomial.algHom_ext
     rw [AlgHom.comp_apply, AlgHom.comp_apply, toTensor, Algebra.TensorProduct.includeLeft_apply,
       Algebra.TensorProduct.productMap_left_apply, BialgHom.coe_toAlgHom,
-      apply_multiplierCoordinateMap_T, fromTensor, toConv_ofConv, MulEquiv.apply_symm_apply]
+      ← ofConv_toConv (fromTensor R m), ← multiplierPoints_pointsMulEquiv, multiplierPoints_apply,
+      fromTensor, toConv_ofConv, MulEquiv.apply_symm_apply]
     simp
   have hR : ((fromTensor R m).comp (toTensor R m)).comp Algebra.TensorProduct.includeRight =
       Algebra.TensorProduct.includeRight := by
