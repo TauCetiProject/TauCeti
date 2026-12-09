@@ -602,6 +602,24 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_norm_sub_lt_of_maps
   rw [dist_eq_norm] at hd
   exact (hzr i hiT).not_gt hd
 
+/-- Along a filter, if the points `w₀ i + a i / 2` of the circles `|w - w₀ i| = a i / 2`, read in
+the real coordinates, tend to `z₁`, `a i ≤ 3 b i` and `b i → 0`, then the annuli
+`a i / 2 ≤ |w - w₀ i| ≤ 3 b i / 2`, read in the real coordinates, eventually lie within any `r > 0`
+of `z₁`: they lie in the discs of radius `3 b i` about these points. -/
+private theorem eventually_forall_equivRealProdCLM_mem_closedBall_annulus {ι : Type*}
+    {l : Filter ι} {w₀ : ι → ℂ} {a b : ι → ℝ} {z₁ : ℝ × ℝ} (ha : ∀ᶠ i in l, 0 < a i)
+    (hab : ∀ᶠ i in l, a i ≤ 3 * b i) (hb : Tendsto b l (𝓝 0))
+    (hz : Tendsto (fun i ↦ equivRealProdCLM (w₀ i + ((a i / 2 : ℝ) : ℂ))) l (𝓝 z₁))
+    {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ i in l, ∀ w ∈ {w : ℂ | a i / 2 ≤ ‖w - w₀ i‖ ∧ ‖w - w₀ i‖ ≤ 3 * b i / 2},
+      equivRealProdCLM w ∈ closedBall z₁ r := by
+  filter_upwards [ha, hab, eventually_forall_equivRealProdCLM_mem_closedBall hz
+    (by simpa using hb.const_mul 3) hr] with i ha hab hball w hw
+  refine hball w ?_
+  have hp : ‖w₀ i + ((a i / 2 : ℝ) : ℂ) - w₀ i‖ = a i / 2 := by simp [abs_of_pos ha]
+  linarith [hw.2, norm_sub_le_norm_sub_add_norm_sub w (w₀ i) (w₀ i + ((a i / 2 : ℝ) : ℂ)),
+    norm_sub_rev (w₀ i) (w₀ i + ((a i / 2 : ℝ) : ℂ))]
+
 /-- **Long annuli of small energy are mapped into one chart.** Let `q ∈ M` and `z₁ ∈ U`. There is
 a radius `r₀ > 0`, with the closed ball of radius `r₀` about the chart coordinates of `q` inside
 the chart target, such that the following holds for every `0 < r ≤ r₀` along every filter. Let
