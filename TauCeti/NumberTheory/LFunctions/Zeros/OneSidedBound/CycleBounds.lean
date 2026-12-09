@@ -117,19 +117,21 @@ private theorem cycle_log_factor_le_sqrt {x x₁ b : ℝ} {m k f e n p : ℕ}
       rw [le_sqrt hx₁.le ((sq_nonneg x₁).trans hb)]
       exact hb
 
-/-- The power separation of the cutoffs gives a logarithmic separation, with `log x ≥ 1`. -/
-private theorem cycle_cutoff_log_separation {x x₁ : ℝ} (hx : 3 ≤ x) (hcut : x ^ 235 ≤ x₁) :
-    1 ≤ log x ∧ 235 * log x ≤ log x₁ := by
+/-- A power separation `x ^ n ≤ x₁` of the cutoffs gives the logarithmic separation
+`n * log x ≤ log x₁`, with `log x ≥ 1`. -/
+theorem cutoff_log_separation {x x₁ : ℝ} {n : ℕ} (hx : 3 ≤ x) (hcut : x ^ n ≤ x₁) :
+    1 ≤ log x ∧ n * log x ≤ log x₁ := by
   have hx₀ : 0 < x := by linarith
   refine ⟨(le_log_iff_exp_le hx₀).2 (exp_one_lt_three.le.trans hx), ?_⟩
-  simpa only [log_pow, Nat.cast_ofNat] using log_le_log (pow_pos hx₀ _) hcut
+  simpa only [log_pow] using log_le_log (pow_pos hx₀ _) hcut
 
 /-- The block length grows at most logarithmically in the chain length, uniformly in the
 base `p ≥ 3`. The larger cutoff scale here lets us avoid an extra additive constant. -/
 private theorem clog_le_log_cutoff {x x₁ : ℝ} {p m : ℕ} (hx : 4 ≤ x)
     (hcut : x ^ 235 ≤ x₁) (hm : (m : ℝ) ^ 2 ≤ 4 * x) (hp : 3 ≤ p) :
     (Nat.clog p m : ℝ) ≤ log x₁ := by
-  obtain ⟨hlogx, hlogcut⟩ := cycle_cutoff_log_separation (by linarith) hcut
+  obtain ⟨hlogx, hlogcut⟩ := cutoff_log_separation (by linarith) hcut
+  push_cast at hlogcut
   let r := ⌈log x⌉₊
   have hx' : x ≤ (p : ℝ) ^ r := calc
     x = exp (log x) := (exp_log (by linarith)).symm
@@ -142,27 +144,28 @@ private theorem clog_le_log_cutoff {x x₁ : ℝ} {p m : ℕ} (hx : 4 ≤ x)
   have hceil : (r : ℝ) < log x + 1 := Nat.ceil_lt_add_one (by linarith)
   exact (by exact_mod_cast hr : (Nat.clog p m : ℝ) ≤ r).trans (by linarith)
 
-/-- The cutoff separation absorbs the step-size contribution to the degree condition. -/
-private theorem step_size_pow_le_sqrt {x₁ b : ℝ} {p e r : ℕ} (hx₁ : 1 ≤ x₁)
-    (hlog : 35 ≤ log x₁) (hr : (r : ℝ) ≤ log x₁) (hb₀ : 0 < b)
-    (hb : log x₁ ^ 6 ≤ log b) (hp : (p : ℝ) ≤ x₁) (he : e ≤ r) :
-    ((p : ℝ) ^ e) ^ (3 * r) ≤ √b := by
+/-- A step-size factor `(p ^ j) ^ (3 * k)` with `p ≤ x₁` and `j, k ≤ r` is at most any bound
+`y` for the cutoff power `x₁ ^ (3 * r ^ 2)`. -/
+theorem step_size_pow_le_of_cutoff_pow_le {x₁ y : ℝ} {p j k r : ℕ} (hx₁ : 1 ≤ x₁)
+    (hp : (p : ℝ) ≤ x₁) (hj : j ≤ r) (hk : k ≤ r) (hcut : x₁ ^ (3 * r ^ 2) ≤ y) :
+    ((p : ℝ) ^ j) ^ (3 * k) ≤ y := by
   rw [← pow_mul]
   calc
-    (p : ℝ) ^ (e * (3 * r)) ≤ x₁ ^ (e * (3 * r)) := by gcongr
+    (p : ℝ) ^ (j * (3 * k)) ≤ x₁ ^ (j * (3 * k)) := by gcongr
     _ ≤ x₁ ^ (3 * r ^ 2) := by
       apply pow_le_pow_right₀ hx₁
       calc
-        e * (3 * r) ≤ r * (3 * r) := by gcongr
+        j * (3 * k) ≤ r * (3 * r) := by gcongr
         _ = 3 * r ^ 2 := by ring
-    _ ≤ √b := cutoff_pow_le_sqrt_of_le_log (by linarith) hlog (hr.trans (by linarith)) hb₀ hb
+    _ ≤ y := hcut
 
 /-- Separation of the cutoffs controls both the smaller logarithm and twice that
 logarithm, which is needed to compare `x₁` with `√b`. -/
 private theorem cycle_cutoff_log_bounds {x x₁ b : ℝ} (hx : 4 ≤ x)
     (hcut : x ^ 235 ≤ x₁) (hsmall : log x₁ ^ 6 ≤ log b) :
     235 ≤ log x₁ ∧ 2 * log x₁ ≤ log b := by
-  obtain ⟨hlogx, hlogcut⟩ := cycle_cutoff_log_separation (by linarith) hcut
+  obtain ⟨hlogx, hlogcut⟩ := cutoff_log_separation (by linarith) hcut
+  push_cast at hlogcut
   have hlogx₁ : 235 ≤ log x₁ := by linarith
   refine ⟨hlogx₁, ?_⟩
   calc
@@ -231,7 +234,9 @@ theorem frobenius_cycle_degree_bounds {x x₁ b : ℝ} {m k f n p e : ℕ}
   · rw [div_div_eq_mul_div, div_one]
     have h₁ := cycle_log_factor_le_sqrt hx hcut hb hlog₁ hp' (by omega) hm' hk' hf hn
       ((by exact_mod_cast he : (e : ℝ) ≤ Nat.clog p m).trans hr')
-    have h₂ := step_size_pow_le_sqrt hx₁ (by linarith) hr hb₀ hsmall hp' he
+    have h₂ := step_size_pow_le_of_cutoff_pow_le hx₁ hp' he le_rfl
+      (cutoff_pow_le_sqrt_of_le_log (by linarith) (by linarith) (hr.trans (by linarith)) hb₀
+        hsmall)
     calc
       _ ≤ √b * √b := by gcongr
       _ = b := mul_self_sqrt (by linarith)
