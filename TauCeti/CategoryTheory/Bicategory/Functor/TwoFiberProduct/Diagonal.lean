@@ -45,6 +45,7 @@ variable {C : Type u} [Category.{v} C]
 /-- The relative diagonal `F ⟶ F ×_H F` of a strong transformation `α : F ⟶ H`: the morphism
 into the 2-fibre product of `α` with itself induced by the identities of `F` and the identity
 `2`-cell of `α`. -/
+@[expose]
 def diagonal : F ⟶ twoFiberProduct α α :=
   lift α α (𝟙 F) (𝟙 F) (Iso.refl _)
 
@@ -55,11 +56,19 @@ lemma diagonal_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
     ((diagonal α).app X).toFunctor = CategoricalPullback.diag (α.app X).toFunctor :=
   (rfl)
 
+/-- The structure isomorphism of the image of `x` under the relative diagonal is the identity of
+the image of `x` under `α`. -/
+lemma diagonal_app_obj_iso_hom (X : LocallyDiscrete Cᵒᵖ) (x : F.obj X) :
+    (((diagonal α).app X).toFunctor.obj x).iso.hom = 𝟙 ((α.app X).toFunctor.obj x) :=
+  (rfl)
+
 /-- The first projection of the relative diagonal is the identity. -/
+@[expose]
 def diagonalCompFst : diagonal α ≫ fst α α ≅ 𝟙 F :=
   liftCompFst α α (𝟙 F) (𝟙 F) (Iso.refl _)
 
 /-- The second projection of the relative diagonal is the identity. -/
+@[expose]
 def diagonalCompSnd : diagonal α ≫ snd α α ≅ 𝟙 F :=
   liftCompSnd α α (𝟙 F) (𝟙 F) (Iso.refl _)
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.PointSet
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
-public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.DiagonalSquare
 public import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!
@@ -32,7 +32,9 @@ faithfulness to the base changes being monomorphisms of sheaves. Fiberwise fully
 morphisms contain the fiberwise equivalences and are stable under composition and base change, and
 precomposition with a fiberwise equivalence does not change whether a morphism is fiberwise fully
 faithful. A fiberwise fully faithful morphism is injective on point sets: two field-valued objects
-whose images become isomorphic over a common field extension are already isomorphic there.
+whose images become isomorphic over a common field extension are already isomorphic there. For
+`f : X ⟶ X'` fiberwise fully faithful and any `g : X' ⟶ Y`, the square formed by the relative
+diagonals `X ⟶ X ×_Y X` and `X' ⟶ X' ×_Y X'` is 2-cartesian (Stacks, Lemma 100.8.6).
 
 ## Main declarations
 
@@ -48,6 +50,8 @@ whose images become isomorphic over a common field extension are already isomorp
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isFiberwiseFullyFaithful_ofSheafMap_iff`: for
   a morphism `α` of fppf sheaves, `ofSheafMap α` is fiberwise fully faithful exactly when `α` is a
   monomorphism.
+* `StackInGroupoids.Hom.IsFiberwiseFullyFaithful.isFiberwiseEquiv_diagonalSquareLift`: the square
+  of relative diagonals along a fiberwise fully faithful morphism is 2-cartesian.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsFiberwiseFullyFaithful.pointSetMap_injective`:
   a fiberwise fully faithful morphism is injective on point sets.
 
@@ -55,6 +59,7 @@ whose images become isomorphic over a common field extension are already isomorp
 
 * [Stacks Project, Lemma 100.8.4, Tag 04ZZ](https://stacks.math.columbia.edu/tag/04ZZ)
 * [Stacks Project, Lemma 100.8.5, Tag 0500](https://stacks.math.columbia.edu/tag/0500)
+* Stacks Project, Properties of Algebraic Stacks, Lemma 100.8.6
 -/
 
 public section
@@ -204,6 +209,23 @@ theorem isFiberwiseFullyFaithful_iff_forall_fst (f : Hom X Y) :
   · have : (CategoricalPullback.π₁ ((y x).app (.mk (op T))).toFunctor
         (f.app (.mk (op T))).toFunctor).Faithful := (hπ x).2
     exact CategoricalPullback.map_injective_of_faithful_π₁ (hy x) hg
+
+/-- **The square of diagonals along a fiberwise fully faithful morphism is 2-cartesian.** For
+`f : X ⟶ X'` fiberwise fully faithful and any `g : X' ⟶ Y`, the morphism
+`X ⟶ X' ×_{X' ×_Y X'} (X ×_Y X)` induced by `f`, the relative diagonal of `f ≫ g` and the
+2-commutativity of the square of relative diagonals is a fiberwise equivalence (Stacks, Properties
+of Algebraic Stacks, Lemma 100.8.6). -/
+theorem IsFiberwiseFullyFaithful.isFiberwiseEquiv_diagonalSquareLift {X' : StackInGroupoids.{u}}
+    {f : Hom X X'} (hf : f.IsFiberwiseFullyFaithful) (g : Hom X' Y) :
+    IsFiberwiseEquiv
+      (Y := twoFiberProduct (X := X') (Y := twoFiberProduct (f ≫ g) (f ≫ g))
+        (Z := twoFiberProduct g g) (Stack.twoFiberProduct.diagonal.{u + 1, u} g)
+        (Stack.twoFiberProduct.selfMap.{u + 1, u} f g))
+      (Stack.twoFiberProduct.diagonalSquareLift.{u + 1, u} f g) :=
+  (isFiberwiseEquiv_iff _).2 fun T ↦
+    have := (hf T).1
+    have := (hf T).2
+    Stack.twoFiberProduct.isEquivalence_diagonalSquareLift_app.{u + 1, u} (X := .mk (op T))
 
 /-- A fiberwise fully faithful morphism of stacks in groupoids is injective on point sets
 (Stacks, Lemma 100.8.5). -/
