@@ -59,7 +59,7 @@ private theorem acceptedStep_preterminal {indicator : ℝ → E → ℝ → ℝ}
     have hle : acceptedStep indicator θ T s ≤ T - s.time := htrial ▸ hclip
     have hge : T - s.time ≤ acceptedStep indicator θ T s := by
       simpa only [htrial, min_eq_left hscale] using hlower
-    exact Or.inl (by linarith)
+    exact Or.inl (by linarith only [hle, hge])
 
 variable [AddCommGroup E] [Module ℝ E]
 
@@ -112,7 +112,7 @@ theorem exists_le_adaptiveRun_time_eq {Φ : ℝ → E → ℝ → E}
     rw [← hq0]
     apply exists_le_eq_of_forall_lt_imp_eq_or_add_le hm (fun k ↦ (hinv k).1)
     intro k ht
-    obtain ⟨r, hr, hstep, hpos, hclip, hfinal⟩ :=
+    obtain ⟨_, _, _, _, _, hfinal⟩ :=
       acceptedStep_preterminal hθ hθ1 hm hmθδa ((hinv k).2 ht) ht (hsmall k)
     rw [hqsucc, time_adaptiveTransition_of_lt ht]
     exact hfinal.imp_right (fun h ↦ by linarith)
