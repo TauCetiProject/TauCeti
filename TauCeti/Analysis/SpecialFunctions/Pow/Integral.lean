@@ -75,6 +75,8 @@ leaving the Sobolev space.
 
 * `TauCeti.lintegral_ofReal_rpow_Ioo`: `∫⁻ t in (0, a), t ^ s = a ^ (s + 1) / (s + 1)` for
   `-1 < s` and `0 ≤ a`.
+* `TauCeti.lintegral_ofReal_rpow_Ioo_eq_top`: `∫⁻ t in (0, a), t ^ s = ∞` for `s ≤ -1` and
+  `0 < a`.
 * `TauCeti.lintegral_ofReal_pow_Ioo`: `∫⁻ t in (0, a), t ^ k = a ^ (k + 1) / (k + 1)` for a natural
   number `k` and `0 ≤ a`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
@@ -150,6 +152,19 @@ theorem lintegral_ofReal_rpow_Ioo (hs : -1 < s) {a : ℝ} (ha : 0 ≤ a) :
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnn, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le ha, integral_rpow (Or.inl hs), Real.zero_rpow hs1.ne',
     sub_zero]
+
+/-- The lower integral of `t ^ s` over a bounded interval `(0, a)` diverges for `s ≤ -1` and
+`0 < a`: the power is not integrable at the origin. Together with
+`TauCeti.lintegral_ofReal_rpow_Ioo` this says that the integral is finite exactly when `-1 < s`. -/
+theorem lintegral_ofReal_rpow_Ioo_eq_top (hs : s ≤ -1) {a : ℝ} (ha : 0 < a) :
+    ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ s) = ∞ := by
+  by_contra hne
+  have hnn : 0 ≤ᵐ[volume.restrict (Ioo (0 : ℝ) a)] fun t : ℝ => t ^ s := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact Real.rpow_nonneg ht.1.le s
+  have hint : IntegrableOn (fun t : ℝ => t ^ s) (Ioo 0 a) :=
+    (lintegral_ofReal_ne_top_iff_integrable (by fun_prop) hnn).1 hne
+  exact (intervalIntegral.integrableOn_Ioo_rpow_iff ha).1 hint |>.not_ge hs
 
 /-- The lower integral of `t ^ k` over `(0, a)` for a natural exponent `k` is
 `a ^ (k + 1) / (k + 1)`: the natural-exponent case of `TauCeti.lintegral_ofReal_rpow_Ioo`. -/
