@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscillator
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
+import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Gap
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
@@ -50,7 +51,8 @@ number of negative `aᵢ`.
 * **In an isometric Morse chart.** The quasimode on `V`, supported in `U`, is transplanted to `M`
   along `φ` (`TauCeti.compactlySupportedForms.exists_mpullback_eq_of_isLocalDiffeomorph`). Both
   integrals are transported along `φ` and along the inclusion of `U` in `V`
-  (`TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_mpullback`), so the
+  (`IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_eq_and_inner_eq_of_mpullback_eq`
+  in the `TauCeti` namespace), so the
   transplanted form is a quasimode of `Δ_t` on `M`, supported in the image of `φ` (in the
   namespace `TauCeti.IsLocalRiemannianIsometry`,
   `exists_forall_exists_integralTopForm_inner_wittenLaplacian_le`).
@@ -105,17 +107,6 @@ open scoped ContDiff Manifold Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {n m l : ℕ} [Fact (finrank ℝ V = n)] {ι : Type*} [Fintype ι] [LinearOrder ι]
-
-namespace TauCeti
-
-/-- The pointwise inner product of forms scales by the square of a common scalar. -/
-private theorem alternatingFormInner_smul_smul {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] (c : ℝ) (A B : W [⋀^Fin m]→L[ℝ] ℝ) :
-    alternatingFormInner W m (c • A) (c • B) = c ^ 2 * alternatingFormInner W m A B := by
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-  ring
-
-end TauCeti
 
 namespace OrthonormalBasis
 
@@ -266,15 +257,10 @@ theorem exists_forall_exists_integralTopForm_inner_wittenLaplacian_le [T2Space M
         ε * integralTopForm o (fun x ↦
           alternatingFormInner (TangentSpace I x) m (α.val x) (α.val x) •
             riemannianVolumeForm o x) := by
-  set oV' := Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-    ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)
   -- The quadratic model, as a smooth function on `V`; `f ∘ φ` is its restriction to `U`.
   let g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯ := ⟨fun y ↦ f₀ + diagonalQuadratic a (b.toBasis.equivFunL (y - p)),
     (contDiff_const.add ((contDiff_diagonalQuadratic a).comp
       (b.toBasis.equivFunL.contDiff.comp (contDiff_id.sub contDiff_const)))).contMDiff⟩
-  have hfg : f.comp ⟨φ, hφ.contMDiff⟩ = g.comp ⟨Subtype.val, contMDiff_subtypeVal⟩ := by
-    ext y
-    exact hf y
   -- A quasimode `β` on `V`, supported in `U`.
   obtain ⟨T, hT⟩ := b.exists_forall_exists_integralTopForm_inner_wittenLaplacian_model_le oV
     (f := g) U.isOpen hpU (fun _ _ ↦ rfl) ha hm hml hε
@@ -285,38 +271,19 @@ theorem exists_forall_exists_integralTopForm_inner_wittenLaplacian_le [T2Space M
     (hφ.isLocalDiffeomorph (n := ∞) (by simp) le_rfl) hφ'.injective
     (SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms (U := U)
       ((mem_compactlySupportedForms _).1 hβ) hβU)
-  -- The top forms `⟨A, α⟩ vol` on `M` are supported in the image of `φ`.
-  have hsupp (A : RoughForm I M ℝ m) :
-      _root_.tsupport (α := E [⋀^Fin n]→L[ℝ] ℝ) (fun x ↦
-        alternatingFormInner (TangentSpace I x) m (A x) (α.val x) • riemannianVolumeForm o x) ⊆
-        range φ := by
-    simp_rw [alternatingFormInner_comm (A _)]
-    exact (RoughForm.tsupport_inner_smul_riemannianVolumeForm_subset o α.val A).trans hαφ
-  -- The top forms `⟨A, β⟩ vol` on `V` are supported in `U`.
-  have hsuppβ (A : RoughForm 𝓘(ℝ, V) V ℝ m) :
-      _root_.tsupport (α := V [⋀^Fin n]→L[ℝ] ℝ) (fun x ↦
-        alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) m (A x) (β.val x) •
-          riemannianVolumeForm oV' x) ⊆ range (Subtype.val : U → V) := by
-    simp_rw [alternatingFormInner_comm (A _)]
-    exact (RoughForm.tsupport_inner_smul_riemannianVolumeForm_subset oV' β.val A).trans
-      fun x hx ↦ ⟨⟨x, hβU hx⟩, rfl⟩
-  have hι := IsLocalRiemannianIsometry.subtype_val (I := 𝓘(ℝ, V)) U
-  have hιo := oV'.isOrientationPreservingAt_restrict U
   refine ⟨α, hα, hαφ, ?_, ?_⟩
   · -- Pulled back to `U`, `α` is the restriction of `β`, which does not vanish at `p`.
     intro h0
     refine hβp ((mpullback_apply_eq_mpullback_apply_iff (η := 0)
-      (hι.mfderiv_surjective ⟨p, hpU⟩)).1 ?_)
+      ((IsLocalRiemannianIsometry.subtype_val (I := 𝓘(ℝ, V)) U).mfderiv_surjective
+        ⟨p, hpU⟩)).1 ?_)
     rw [← SmoothForm.coe_mpullback Subtype.val contMDiff_subtypeVal β, ← hαβ,
       SmoothForm.coe_mpullback]
     exact (mpullback_apply_eq_zero h0).trans (mpullback_apply_eq_zero rfl).symm
-  · -- Transport both integrals from `M` to `U` along `φ`, and then from `U` to `V`.
-    rw [← hφ.integralTopForm_inner_wittenLaplacian_mpullback hφ' ho f t hml (hsupp _),
-      ← hφ.integralTopForm_inner_mpullback hφ' ho (hsupp _), hfg,
-      ← SmoothForm.coe_mpullback φ hφ.contMDiff α, hαβ,
-      hι.integralTopForm_inner_wittenLaplacian_mpullback U.isOpenEmbedding' hιo g t hml (hsuppβ _),
-      SmoothForm.coe_mpullback,
-      hι.integralTopForm_inner_mpullback U.isOpenEmbedding' hιo (hsuppβ _)]
+  · -- Transport both integrals from `M` to `V`.
+    obtain ⟨hE, hN⟩ := hφ.integralTopForm_inner_wittenLaplacian_eq_and_inner_eq_of_mpullback_eq
+      hφ' o oV ho (g := g) hf t hml hαφ hβU hαβ
+    rw [hE, hN]
     exact hβε
 
 end IsLocalRiemannianIsometry
@@ -353,10 +320,12 @@ theorem alternatingFormInner_wittenLaplacian_sum_smul_of_notMem_tsupport
     exact hy (Prod.ext h₁ h₂)
   have hsum : (∑ j, c j • v j) x =
       ((wittenLaplacian o f t hml (∑ j, c j • α j)).val x, (∑ j, c j • α j).val x) := by
+    -- After `simp`, both sides are the same sum, once in `TangentSpace I x [⋀^Fin m]→L[ℝ] ℝ` and
+    -- once in `E [⋀^Fin m]→L[ℝ] ℝ`; these agree because `TangentSpace I x` is defined to be `E`.
     refine Prod.ext ?_ ?_ <;> simp [v, Finset.sum_apply, Prod.fst_sum, Prod.snd_sum] <;> rfl
   have h := apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport (v := v) (x := x)
     (fun ψ ↦ alternatingFormInner (TangentSpace I x) m (ψ x).1 (ψ x).2)
-    (fun a ψ ↦ alternatingFormInner_smul_smul (W := TangentSpace I x) a (ψ x).1 (ψ x).2)
+    (fun a ψ ↦ alternatingFormInner_smul_smul (V := TangentSpace I x) a (ψ x).1 (ψ x).2)
     (fun ψ ψ' h ↦ by rw [h.eq_of_nhds]) c
     (fun i j hij hi hj ↦ hα i j hij (hv i hi) (hv j hj))
   rw [hsum] at h
@@ -394,7 +363,7 @@ theorem exists_finrank_eq_forall_integralTopForm_inner_wittenLaplacian_le
     have h := apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport
       (v := fun j ↦ ((α j).val : M → E [⋀^Fin m]→L[ℝ] ℝ)) (x := x)
       (fun ψ ↦ alternatingFormInner (TangentSpace I x) m (ψ x) (ψ x))
-      (fun a ψ ↦ alternatingFormInner_smul_smul (W := TangentSpace I x) a (ψ x) (ψ x))
+      (fun a ψ ↦ alternatingFormInner_smul_smul (V := TangentSpace I x) a (ψ x) (ψ x))
       (fun ψ ψ' h ↦ by rw [h.eq_of_nhds]) k (hdisj x)
     have hsum : (∑ j, k j • α j).val x = (∑ j, k j • fun y ↦ (α j).val y) x := by
       simp [Finset.sum_apply]
@@ -479,14 +448,16 @@ theorem eventually_exists_finrank_eq_forall_integralTopForm_inner_wittenLaplacia
   choose w hw using fun p : Pm ↦ DFunLike.ne_iff.1 (hα0 p)
   let ev (q : Pm) : Dual ℝ (SmoothForm I M ℝ m) :=
     { toFun := fun β ↦ β.val (c q) (w q)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
+      map_add' := fun β γ ↦ by
+        simp only [Submodule.coe_add, Pi.add_apply, add_apply]
+      map_smul' := fun r β ↦ by
+        simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply, RingHom.id_apply] }
   have hli : LinearIndependent ℝ α := .of_pairwise_dual_eq_zero_ne_zero α ev
     (fun q p hqp ↦ by
       have : c q ∉ _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) (α p).val := fun h ↦
         hdisj' q p hqp _ (mem_range_self _) (hαφ p h)
       simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, image_eq_zero_of_notMem_tsupport this]
-      rfl) hw
+      exact zero_apply (F := E [⋀^Fin m]→L[ℝ] ℝ) (w q)) hw
   obtain ⟨W, hW, hWr, hWq⟩ := exists_finrank_eq_forall_integralTopForm_inner_wittenLaplacian_le o f
     t hml hli hα (fun x p q hpq hp hq ↦ hdisj' p q hpq x (hαφ p hp) (hαφ q hq)) hαε
   exact ⟨W, hW, hWr.trans (Fintype.card_subtype _), hWq⟩

@@ -121,8 +121,8 @@ theorem alternatingFormCoeffs_inj {k : ℕ} {α β : V [⋀^Fin k]→L[ℝ] ℝ}
     b.alternatingFormCoeffs k α = b.alternatingFormCoeffs k β ↔ α = β :=
   (b.alternatingFormCoeffs_injective k).eq_iff
 
-/-- For an index set `s = {i₁ < ⋯ < iₖ}` of cardinality `k`, the form `e^{i₁} ∧ ⋯ ∧ e^{iₖ}` of
-the dual coframe has the coordinates `Pi.single s 1`. -/
+/-- For an index set `s = {i₁ < ⋯ < iₖ}` of cardinality `k`, there is a `k`-form with the
+coordinates `Pi.single s 1`, namely the wedge `e^{i₁} ∧ ⋯ ∧ e^{iₖ}` of the dual coframe. -/
 theorem exists_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s.card = k) :
     ∃ α : V [⋀^Fin k]→L[ℝ] ℝ, b.alternatingFormCoeffs k α = Pi.single s 1 := by
   subst hs
