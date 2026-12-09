@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
 public import TauCeti.AlgebraicTopology.FundamentalGroup.FreeLoop
 public import TauCeti.Topology.PathSpace.Moore.Rotation
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
 # The twist of a sign character family on the free loop space
@@ -42,6 +43,17 @@ loop `γ` once around itself is a loop of free loops based at `γ` whose base po
 trivial when `χ` takes the value `-1` on `γ` and `2 ≠ 0`, while the twist acts trivially along the
 rotation of every loop (`TauCeti.RankOneLocalSystem.freeLoopTwist_ρ_rotationLoop`).
 
+The twist is natural under free loop maps: along the free loop map `𝓛f : 𝓛X → 𝓛Y` of a map
+`f : X → Y`, the twist of a family `χ` on `Y` pulls back to the twist of the family `χ (f x) ∘ f_*`
+on `X` (`TauCeti.RankOneLocalSystem.pullback_map_freeLoopTwist`). Since `𝓛f` sends constant loops
+to constant loops, a DG local system `𝓕 ⊗ L` on `𝓛Y`, pulled back along `𝓛f` and then along the
+constant loops `i_X : X → 𝓛X`, is `i_Y^* 𝓕 ⊗ i_Y^* L` pulled back along `f`, naturally in `𝓕`
+(`TauCeti.RankOneLocalSystem.tensorPullbackMapConstMapIso`). Pulling back the local systems of
+`𝓛Q` along the free loop map of the projection of the cotangent bundle of `Q`, after tensoring with
+the degree-zero Viterbo twist, is how the Viterbo isomorphism with DG coefficients transfers them
+to the free loops of the cotangent bundle; these two statements describe that transfer on the twist
+and along the constant loops.
+
 ## Main definitions
 
 * `TauCeti.RankOneLocalSystem.freeLoopTwist`: the rank-one local system
@@ -55,13 +67,19 @@ rotation of every loop (`TauCeti.RankOneLocalSystem.freeLoopTwist_ρ_rotationLoo
 * `TauCeti.RankOneLocalSystem.freeLoopTwist_ρ_apply`,
   `TauCeti.RankOneLocalSystem.monodromy_freeLoopTwist`: its action and its monodromy.
 * `TauCeti.RankOneLocalSystem.pullback_constMap_freeLoopTwist`: along the constant loops it is `o`.
+* `TauCeti.RankOneLocalSystem.pullback_map_freeLoopTwist`: it is natural under free loop maps.
+* `TauCeti.RankOneLocalSystem.pullback_constMap_pullback_map`,
+  `TauCeti.RankOneLocalSystem.tensorPullbackMapConstMapIso`: pulling back along a free loop map and
+  then along the constant loops is pulling back along the constant loops and then along the map,
+  for rank-one local systems and for their tensor products with DG local systems.
 * `TauCeti.RankOneLocalSystem.freeLoopTwist_ρ_rotationLoop`: it is trivial along the rotation of
   every loop.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §§1.5 and 4.1.
+  Applications to cotangent bundles*, arXiv:2404.07953, §§1.5 and 4.1, and Corollary 4.17 for the
+  transfer of local systems to the cotangent bundle.
 -/
 
 public section
@@ -174,6 +192,34 @@ theorem freeLoopTwist_eq_one_of_two_eq_zero (h2 : (2 : R) = 0) (γ : MooreFreeLo
   rw [freeLoopTwist_def, (ofMonodromy_unitsMap_comp_eq_one_iff _).2 (.inr h2), inv_one, one_zpow,
     map_one, one_mul]
 
+/-! ### Free loop maps -/
+
+/-- **The twist is natural under free loop maps**: the pullback of the twist of a family `ψ` of
+sign characters of `Y` along the free loop map of `f : X → Y` (`TauCeti.MooreFreeLoopSpace.map`) is
+the twist of the pulled-back family `ψ (f x) ∘ f_*` of characters of the fundamental groups of
+`X`. A loop of free loops of `X` and its
+image have base points tracing loops that correspond under `f`, and the free loops at which they
+are based have the same sign exponent (`TauCeti.MooreFreeLoopSpace.signExponent_map`). -/
+theorem pullback_map_freeLoopTwist {Y : Type*} [TopologicalSpace Y]
+    (ψ : ∀ y : Y, FundamentalGroup Y y →* ℤˣ) (f : C(X, Y)) {γ : MooreFreeLoopSpace X}
+    {δ : MooreFreeLoopSpace Y} (hf : map f γ = δ) :
+    pullback (map f) hf (freeLoopTwist R ψ δ) =
+      freeLoopTwist R (fun x ↦ (ψ (f x)).comp (FundamentalGroup.map f x)) γ := by
+  subst hf
+  refine RankOneLocalSystem.ext <| MonoidHom.ext fun Λ ↦ ?_
+  -- The base points of `Λ`, pushed forward along `f`, trace the base points of its image.
+  have hΛ : ψ (map f γ).basepoint (MooreLoopSpace.fundamentalGroupHom _
+        (MooreLoopSpace.map (basepointMap Y) (basepointMap_apply _)
+          (MooreLoopSpace.map (map f) rfl Λ))) =
+      ψ (f γ.basepoint) (FundamentalGroup.map f γ.basepoint (MooreLoopSpace.fundamentalGroupHom _
+        (MooreLoopSpace.map (basepointMap X) (basepointMap_apply γ) Λ))) := by
+    rw [MooreLoopSpace.apply_fundamentalGroupHom_congr ψ (β := MooreLoopSpace.map f rfl
+        (MooreLoopSpace.map (basepointMap X) (basepointMap_apply γ) Λ))
+        (by simp [MoorePath.map_map, basepointMap_comp_map]),
+      MooreLoopSpace.fundamentalGroupHom_map, FundamentalGroup.mapOfEq_rfl]
+  simp only [pullback_ρ_apply, freeLoopTwist_ρ_apply, apply_fundamentalGroupHom_toMooreLoop_map,
+    MonoidHom.comp_apply, hΛ]
+
 /-! ### Constant loops -/
 
 /-- **Along the constant loops the twist is `o`**: its pullback along the inclusion `X → 𝓛X` of the
@@ -188,6 +234,61 @@ theorem pullback_constMap_freeLoopTwist (x : X) :
   congr 1
   exact MooreLoopSpace.apply_fundamentalGroupHom_congr χ <| MoorePath.ext (by simp) fun t ↦ by
     simp [MoorePath.map_apply]
+
+section ConstMap
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+/-- **Pulling back along a free loop map and then along the constant loops** is pulling back along
+the constant loops and then along the map: the free loop map of `f : X → Y` sends the constant loop
+at `x` to the constant loop at `f x` (`TauCeti.MooreFreeLoopSpace.map_comp_constMap`). -/
+@[simp]
+theorem pullback_constMap_pullback_map (f : C(X, Y)) (x : X)
+    (L : RankOneLocalSystem (MooreFreeLoopSpace Y) (const (f x)) R) :
+    pullback (constMap X) (constMap_apply x) (pullback (map f) (map_const f x) L) =
+      pullback f rfl (pullback (constMap Y) (constMap_apply (f x)) L) :=
+  RankOneLocalSystem.ext <| MonoidHom.ext fun ℓ ↦ by
+    simp only [pullback_ρ_apply]
+    congr 1
+    exact MooreLoopSpace.ext <| by
+      simp only [MooreLoopSpace.toMoorePath_map, MoorePath.map_map, map_comp_constMap]
+
+open CategoryTheory
+
+universe uM
+
+/-- **The restriction to the constant loops of a pulled-back tensor product**: for a rank-one local
+system `L` on `(𝓛Y, const (f x))` and a map `f : X → Y`, the DG local system `𝓕 ⊗ L`, pulled back
+along the free loop map of `f` and then along the constant loops of `X`, is `i_Y^* 𝓕 ⊗ i_Y^* L`
+pulled back along `f`, naturally in `𝓕`, where `i_Y : Y → 𝓛Y` is the inclusion of the constant
+loops. -/
+def tensorPullbackMapConstMapIso (f : C(X, Y)) (x : X)
+    (L : RankOneLocalSystem (MooreFreeLoopSpace Y) (const (f x)) R) :
+    L.tensor.{uM} ⋙ DGLocalSystem.pullback R (map f) (map_const f x) ⋙
+        DGLocalSystem.pullback R (constMap X) (constMap_apply x) ≅
+      DGLocalSystem.pullback R (constMap Y) (constMap_apply (f x)) ⋙
+        (pullback (constMap Y) (constMap_apply (f x)) L).tensor ⋙ DGLocalSystem.pullback R f rfl :=
+  Functor.isoWhiskerRight (tensorPullbackIso (map f) (map_const f x) L) _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (tensorPullbackIso (constMap X) (constMap_apply x) _) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
+      (constMap_apply x)).symm _ ≪≫
+    eqToIso (by
+      rw [pullback_constMap_pullback_map]
+      -- the two composites `X → 𝓛Y` are the same map, through the same constant loop
+      have key : ∀ (g : C(X, MooreFreeLoopSpace Y)) (_ : g = (constMap Y).comp f)
+          (h₁ : g x = const (f x)) (h₂ : ((constMap Y).comp f) x = const (f x)),
+          DGLocalSystem.pullback.{uM} R g h₁ = DGLocalSystem.pullback R _ h₂ := by
+        rintro _ rfl _ _
+        rfl
+      exact congrArg (· ⋙ _) (key _ (map_comp_constMap f) _ _)) ≪≫
+    Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x))
+      rfl) _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (tensorPullbackIso f rfl _).symm
+
+end ConstMap
 
 /-! ### The rotation of a loop -/
 
