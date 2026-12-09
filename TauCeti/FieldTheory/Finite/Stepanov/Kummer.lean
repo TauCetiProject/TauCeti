@@ -426,9 +426,10 @@ theorem abs_card_filter_pow_eq_eval_map_sub_le {K : Type*} [Field K] {d : ℕ}
       f ≠ C b * h ^ ℓ) :
     |(#{z : E × E | z.2 ^ d = (f.map (algebraMap K E)).eval z.1} : ℝ) - Nat.card E| ≤
       (5 * f.natDegree + 6) * d ^ 2 * √(Nat.card E) := by
-  have : Finite K := Finite.of_injective (algebraMap K E) (algebraMap K E).injective
+  -- The embedding in the finite field E makes K finite and hence perfect, as required
+  -- by `exists_map_eq_C_mul_pow_iff` to descend the power decomposition.
+  have hK : Finite K := Finite.of_injective (algebraMap K E) (algebraMap K E).injective
   rw [← natDegree_map (algebraMap K E)]
-  -- Over a perfect field, `f` is a scalar times an `ℓ`-th power exactly when its image is.
   refine abs_card_filter_pow_eq_eval_sub_le hd (fun b h ℓ hℓ hℓd hfb ↦ ?_)
   obtain ⟨a, g, hfa⟩ := (TauCeti.Polynomial.exists_map_eq_C_mul_pow_iff E).1 ⟨b, h, hfb⟩
   exact hf a g ℓ hℓ hℓd hfa
