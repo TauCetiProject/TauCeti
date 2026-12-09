@@ -52,8 +52,10 @@ and agrees with the degrees listed along `TauCeti.PlaneTree.vertices`
 (`TauCeti.PlaneTree.degrees_eq_map_degreeAt`). The decoder reads a word from the left: the forest
 of `k :: w` is the tree whose root has the first `k` trees of the forest of `w` as children,
 followed by the remaining trees. A forest code for `r + 1` starting with `k` is exactly `k`
-followed by a forest code for `r + k` (`List.isForestCode_cons_succ_iff`), which is the induction
-behind both inverse identities.
+followed by a forest code for `r + k` (`List.isForestCode_cons_succ_iff`). This recursion drives
+`TauCeti.PlaneForest.isForestCode_degrees` and `List.IsForestCode.degrees_toPlaneForest`, while
+`TauCeti.PlaneForest.toPlaneForest_degrees` is proved by strong induction on the size of the
+forest.
 
 ## References
 
@@ -199,8 +201,8 @@ theorem lukasiewiczPath_def (w : List ℕ) (j : ℕ) :
 /-- The path moves by `k_{j+1} - 1` from time `j` to time `j + 1`. -/
 theorem lukasiewiczPath_succ {w : List ℕ} {j : ℕ} (hj : j < w.length) :
     w.lukasiewiczPath (j + 1) = w.lukasiewiczPath j + ((w[j] : ℤ) - 1) := by
-  rw [lukasiewiczPath_def, lukasiewiczPath_def, map_take, map_take,
-    sum_take_succ _ _ (by rwa [length_map]), getElem_map]
+  simp only [lukasiewiczPath_def, take_add_one]
+  simp [hj]
 
 /-- The final value of the path is the sum of the letters minus the length of the word. -/
 theorem lukasiewiczPath_length (w : List ℕ) :
@@ -486,7 +488,8 @@ namespace PlaneTree
 /-- The word of a tree determines the unlabelled tree. -/
 theorem degrees_injective : Function.Injective (degrees : PlaneTree Unit → List ℕ) := by
   intro s t h
-  simpa using PlaneForest.degrees_injective (a₁ := [s]) (a₂ := [t]) (by simpa using h)
+  simpa using PlaneForest.degrees_injective
+    (by simpa using h : PlaneForest.degrees [s] = PlaneForest.degrees [t])
 
 /-- The words of unlabelled plane trees are exactly the forest codes for `1`. -/
 theorem range_degrees : Set.range (degrees : PlaneTree Unit → List ℕ) = {w | w.IsForestCode 1} := by
