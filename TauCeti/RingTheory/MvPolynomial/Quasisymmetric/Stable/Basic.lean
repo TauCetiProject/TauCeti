@@ -73,8 +73,7 @@ quasisymmetric homogeneous polynomials of degree `n`, cut down by the equalizers
 compatibility maps; `TauCeti.mem_stableQuasisymmetricSubmodule` unfolds the membership. -/
 noncomputable def stableQuasisymmetricSubmodule :
     Submodule R (∀ d : ℕ, MvPolynomial (Fin d) R) :=
-  Submodule.pi Set.univ (fun d =>
-      (quasisymmetricSubalgebra (Fin d) R).toSubmodule ⊓ homogeneousSubmodule (Fin d) R n) ⊓
+  Submodule.pi Set.univ (fun d => quasisymmetricHomogeneousSubmodule (Fin d) R n) ⊓
     ⨅ d, LinearMap.eqLocus
       ((aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)).toLinearMap ∘ₗ
         LinearMap.proj (d + 1))
@@ -90,10 +89,9 @@ theorem mem_stableQuasisymmetricSubmodule {f : ∀ d : ℕ, MvPolynomial (Fin d)
     f ∈ stableQuasisymmetricSubmodule R n ↔ ∀ d, (f d).IsQuasisymmetric ∧ (f d).IsHomogeneous n ∧
       aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (f (d + 1)) = f d := by
   simp only [stableQuasisymmetricSubmodule, Submodule.mem_inf, Submodule.mem_pi, Set.mem_univ,
-    true_implies, Subalgebra.mem_toSubmodule, mem_quasisymmetricSubalgebra,
-    mem_homogeneousSubmodule, Submodule.mem_iInf, LinearMap.mem_eqLocus, LinearMap.coe_comp,
-    Function.comp_apply, LinearMap.coe_proj, Function.eval, AlgHom.toLinearMap_apply,
-    ← forall_and, and_assoc]
+    true_implies, mem_quasisymmetricHomogeneousSubmodule, Submodule.mem_iInf,
+    LinearMap.mem_eqLocus, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_proj,
+    Function.eval, AlgHom.toLinearMap_apply, ← forall_and, and_assoc]
 
 variable (R n) in
 /-- The projection of the quasisymmetric functions of degree `n` to the polynomials in the
@@ -200,10 +198,11 @@ variable (R n) in
 /-- **A symmetric function of degree `n` is a quasisymmetric function of degree `n`**: its members
 are symmetric, hence quasisymmetric, polynomials of degree `n`. -/
 noncomputable def stableSymmetricToQuasisymmetric :
-    stableSymmetricSubmodule R n →ₗ[R] stableQuasisymmetricSubmodule R n where
-  toFun f := ⟨_, coe_stableSymmetricProj_mem_stableQuasisymmetricSubmodule f⟩
-  map_add' _ _ := stableQuasisymmetricSubmodule_ext fun _ => by simp
-  map_smul' _ _ := stableQuasisymmetricSubmodule_ext fun _ => by simp
+    stableSymmetricSubmodule R n →ₗ[R] stableQuasisymmetricSubmodule R n :=
+  LinearMap.codRestrict _
+    (LinearMap.pi fun d => (symmetricHomogeneousSubmodule (Fin d) R n).subtype ∘ₗ
+      stableSymmetricProj R n d)
+    coe_stableSymmetricProj_mem_stableQuasisymmetricSubmodule
 
 /-- A symmetric function, viewed as a quasisymmetric function, has the same members. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Algebra
 public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Basic
 
 /-!
@@ -284,17 +285,11 @@ theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/
 theorem homogeneousComponent_specialization (n d : ℕ) (x : SymmetricFunction R) :
-    homogeneousComponent n (specialization R d x) = stableSymmetricProj R n d (x n) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of m f =>
-    rw [specialization_of, homogeneousComponent_of_mem
-      (mem_symmetricHomogeneousSubmodule.mp (Subtype.prop _)).2]
-    obtain rfl | hmn := eq_or_ne n m
-    · simp
-    · simp [hmn, DirectSum.of_eq_of_ne _ _ _ hmn]
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, DirectSum.add_apply, map_add, Submodule.coe_add]
+    homogeneousComponent n (specialization R d x) = stableSymmetricProj R n d (x n) :=
+  (homogeneousComponent_addMonoidHom_directSum (specialization R d).toAddMonoidHom
+    (fun m f => by
+      simpa using (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R m d f).prop).2)
+    n x).trans (specialization_of d (x n))
 
 /-- **A symmetric function is determined by its specializations to all finite alphabets.** -/
 theorem ext_specialization {x y : SymmetricFunction R}

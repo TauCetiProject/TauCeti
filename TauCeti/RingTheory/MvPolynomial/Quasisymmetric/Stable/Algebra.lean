@@ -147,16 +147,10 @@ theorem isQuasisymmetric_specialization (d : ℕ) (x : QuasisymmetricFunction R)
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/
 theorem homogeneousComponent_specialization (n d : ℕ) (x : QuasisymmetricFunction R) :
-    homogeneousComponent n (specialization R d x) = stableQuasisymmetricProj R n d (x n) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of m f =>
-    rw [specialization_of,
-      homogeneousComponent_of_mem (isHomogeneous_stableQuasisymmetricProj d f)]
-    obtain rfl | hmn := eq_or_ne n m
-    · simp
-    · simp [hmn, DirectSum.of_eq_of_ne _ _ _ hmn]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, DirectSum.add_apply, map_add]
+    homogeneousComponent n (specialization R d x) = stableQuasisymmetricProj R n d (x n) :=
+  (homogeneousComponent_addMonoidHom_directSum (specialization R d).toAddMonoidHom
+    (fun m f => by simpa using isHomogeneous_stableQuasisymmetricProj d f) n x).trans
+    (specialization_of d (x n))
 
 /-- **A quasisymmetric function is determined by its specializations to all finite alphabets.** -/
 theorem ext_specialization {x y : QuasisymmetricFunction R}

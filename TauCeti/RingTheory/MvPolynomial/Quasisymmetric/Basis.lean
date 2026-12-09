@@ -92,16 +92,6 @@ private noncomputable def firstLetters (α : {α : Composition n // α.length �
     Fin α.val.length ↪o σ :=
   Finset.univ.orderEmbOfCardLe (α.property.trans_eq Finset.card_univ.symm)
 
-/-- A quasisymmetric polynomial has the same coefficient at a monomial `t` of degree `n` as at the
-monomial of the composition of `t` in the first letters. -/
-private theorem coeff_eq_coeff_firstLetters {p : MvPolynomial σ R} (hp : p.IsQuasisymmetric)
-    {t : σ →₀ ℕ} (ht : t.degree = n) :
-    p.coeff t = p.coeff (∑ i, single (firstLetters σ ⟨Composition.ofFinsupp t ht,
-      (Composition.ofFinsupp_length t ht).trans_le (Finset.card_le_univ _)⟩ i)
-        ((Composition.ofFinsupp t ht).blocksFun i)) := by
-  rw [← congrArg p.coeff (Composition.sum_single_ofFinsupp_blocksFun t ht)]
-  exact isQuasisymmetric_iff.mp hp _ _ (Composition.ofFinsupp t ht).one_le_blocksFun _ _
-
 variable (σ R n) in
 /-- The coordinates of a quasisymmetric homogeneous polynomial: its coefficients at the monomials
 of the compositions of `n` in the first letters of `σ`. -/
@@ -126,10 +116,12 @@ private theorem firstLettersCoeff_injective : Function.Injective (firstLettersCo
   obtain ⟨hqQ, hqH⟩ := mem_quasisymmetricHomogeneousSubmodule.mp q.property
   refine Subtype.ext (MvPolynomial.ext _ _ fun t => ?_)
   by_cases ht : t.degree = n
-  · have h := DFunLike.congr_fun hpq ⟨Composition.ofFinsupp t ht,
+  · let α : {α : Composition n // α.length ≤ Fintype.card σ} := ⟨Composition.ofFinsupp t ht,
       (Composition.ofFinsupp_length t ht).trans_le (Finset.card_le_univ _)⟩
+    have h := DFunLike.congr_fun hpq α
     rw [firstLettersCoeff_apply, firstLettersCoeff_apply] at h
-    rw [coeff_eq_coeff_firstLetters hpQ ht, coeff_eq_coeff_firstLetters hqQ ht, h]
+    rw [hpQ.coeff_eq_coeff_sum_single_ofFinsupp ht (firstLetters σ α),
+      hqQ.coeff_eq_coeff_sum_single_ofFinsupp ht (firstLetters σ α), h]
   · rw [hpH.coeff_eq_zero ht, hqH.coeff_eq_zero ht]
 
 /-- The coordinates may be prescribed arbitrarily: the combination of the `M_α` with the prescribed
