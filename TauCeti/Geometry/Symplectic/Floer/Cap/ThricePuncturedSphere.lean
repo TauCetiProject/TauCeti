@@ -487,19 +487,22 @@ theorem continuous_pairOfPantsInputHomotopy_family
       ((hloop₀.tendsto (μ, (t : ℝ))).mono_left nhds_prod_eq.ge))
 
 /-- **The core and output end of a continuous family of maps** of the pair of pants, whose loops
-along the output end converge to the same loop `γ` locally uniformly in the member, trace a
-continuous family of free homotopies of loops. -/
+along the output end converge to loops `γ μ`, a continuous family, locally uniformly in the member,
+trace a continuous family of free homotopies of loops. The output loops may move with the member,
+as for the receiving halves of a family of maps of the pair of pants capped by a plane at its
+output, whose output loop is the moving neck loop. -/
 theorem continuous_pairOfPantsOutputHomotopy_family
     (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {y : X} {γ : Path y y}
-    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {y : Λ → X}
+    {γ : ∀ μ, Path (y μ) (y μ)} (hγc : Continuous fun w : Λ × I ↦ γ w.1 w.2)
+    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ μ t)))
     (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
-      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t))) :
     Continuous fun w : Λ × I × I ↦ pairOfPantsOutputHomotopy (hu w.1) (hγ w.1) w.2 := by
   have hcore := continuous_apply_pairOfPantsCoreChart_mk_zero_family hU
   refine continuous_asymptoticLoopHomotopy_family (w := fun μ ↦ u μ ∘ pairOfPantsOutputSweep)
     (γ₀ := fun μ ↦ (pairOfPantsInputLoop (hu μ) (q := .zero) (by decide)).collaredTrans
-      (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (γ₁ := fun _ ↦ γ)
+      (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (γ₁ := γ)
     (fun μ ↦ (hu μ).comp_continuous continuous_pairOfPantsOutputSweep
       pairOfPantsOutputSweep_mem_thricePuncturedSphereReal)
     (fun μ ↦ apply_pairOfPantsOutputSweep_mk_zero (u μ))
@@ -510,8 +513,7 @@ theorem continuous_pairOfPantsOutputHomotopy_family
       fun z ↦ pairOfPantsOutputSweep_mem_thricePuncturedSphereReal z.2)
     ((hcore.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
       fun z ↦ apply_pairOfPantsCoreChart_mk_zero (hu z.1) z.2)
-    (γ.continuous.comp continuous_snd) (fun μ t ↦ ?_)
-    (fun μ t ↦ tendsto_apply_pairOfPantsOutputSweep_atTop_family (Hγ μ t))
+    hγc (fun μ t ↦ ?_) (fun μ t ↦ tendsto_apply_pairOfPantsOutputSweep_atTop_family (Hγ μ t))
   -- As `s → -∞`, the output sweep runs along the core chart at `s = 0`.
   rw [← apply_pairOfPantsCoreChart_mk_zero (hu μ) t]
   exact tendsto_apply_pairOfPantsOutputSweep_atBot_family
@@ -575,7 +577,8 @@ theorem RawCap.transportAlong_pantsGlue_eq_of_continuous {u : I → ℝ × ℝ �
   -- Transport along the continuous family of core and output ends does not change it.
   have h := transportAlong_fromPath_mk_eq_of_continuous f hfc
     (fun μ ↦ pairOfPantsOutputHomotopy (hu μ) (hγ μ))
-    (continuous_pairOfPantsOutputHomotopy_family hU hu hγ Hγ)
+    (continuous_pairOfPantsOutputHomotopy_family hU hu (γ := fun _ ↦ γ)
+      (γ.continuous.comp continuous_snd) hγ Hγ)
   have hf₀ := hf 0
   have hf₁ := hf 1
   rw [← hE₀, ← hE₁] at hf₀ hf₁
