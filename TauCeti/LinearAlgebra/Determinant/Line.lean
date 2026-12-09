@@ -114,6 +114,9 @@ determinant of its matrix in these bases times the exterior product of `b'`
   the determinant line, and on the dual factor of `X ⊗ (det W)^*`, by `det e⁻¹`.
 * `LinearEquiv.tensorProductCongr_detLineCongr_apply_eq_det_smul`: automorphisms `e` of `V` and
   `e'` of `W` act on `det V ⊗ (det W)^*` by `det e * (det e')⁻¹`.
+* `LinearEquiv.tensorProductCongr_detLineCongr_symm`,
+  `LinearEquiv.tensorProductCongr_detLineCongr_trans`: the transport of `det V ⊗ (det W)^*` along
+  isomorphisms of `V` and of `W` is functorial.
 * `LinearMap.finrank_detLine`: the determinant line of a linear map between vector spaces has
   dimension one (for an infinite-dimensional kernel or cokernel, by the `finrank = 0`
   convention).
@@ -437,6 +440,31 @@ theorem tensorProductCongr_detLineCongr_apply_eq_det_smul [Module.Free R V] [Mod
     simp only [Units.smul_def, Units.val_mul, TensorProduct.smul_tmul_smul]
   | add a b ha hb => rw [map_add, ha, hb, smul_add]
 
+section TensorProductCongr
+
+variable {V' W' W'' : Type*} [AddCommGroup V'] [Module R V'] [AddCommGroup W'] [Module R W']
+  [AddCommGroup W''] [Module R W'']
+
+/-- The inverse of the transport of `det V ⊗ (det W)^*` along isomorphisms `e : V ≃ V'` and
+`e' : W ≃ W'` is the transport along their inverses. -/
+theorem tensorProductCongr_detLineCongr_symm (e : V ≃ₗ[R] V') (e' : W ≃ₗ[R] W') :
+    (TensorProduct.congr e.detLineCongr e'.detLineCongr.symm.dualMap).symm =
+      TensorProduct.congr e.symm.detLineCongr e'.symm.detLineCongr.symm.dualMap := by
+  rw [TensorProduct.congr_symm, dualMap_symm, symm_symm, detLineCongr_symm, detLineCongr_symm,
+    symm_symm]
+
+/-- The transport of `det V ⊗ (det W)^*` along composites of isomorphisms is the composite of the
+transports. -/
+theorem tensorProductCongr_detLineCongr_trans (e₁ : V ≃ₗ[R] V') (e₂ : V' ≃ₗ[R] U)
+    (e₁' : W ≃ₗ[R] W') (e₂' : W' ≃ₗ[R] W'') :
+    (TensorProduct.congr e₁.detLineCongr e₁'.detLineCongr.symm.dualMap).trans
+        (TensorProduct.congr e₂.detLineCongr e₂'.detLineCongr.symm.dualMap) =
+      TensorProduct.congr (e₁.trans e₂).detLineCongr (e₁'.trans e₂').detLineCongr.symm.dualMap := by
+  rw [← TensorProduct.congr_trans, detLineCongr_trans, detLineCongr_trans, trans_symm,
+    ← dualMap_trans]
+
+end TensorProductCongr
+
 end LinearEquiv
 
 namespace TauCeti
@@ -697,7 +725,7 @@ theorem detLineCongrKerCoker_trans (e₁ : ker f ≃ₗ[R] ker g)
     (e₂' : (N' ⧸ range g) ≃ₗ[R] (N'' ⧸ range k)) :
     detLineCongrKerCoker (e₁.trans e₁') (e₂.trans e₂') =
       (detLineCongrKerCoker e₁ e₂).trans (detLineCongrKerCoker e₁' e₂') :=
-  LinearEquiv.toLinearMap_injective (TensorProduct.ext' fun x φ ↦ by simp [comp_assoc])
+  (LinearEquiv.tensorProductCongr_detLineCongr_trans e₁ e₁' e₂ e₂').symm
 
 variable {g : M' →ₗ[R] N'} in
 /-- The inverse of the isomorphism induced by isomorphisms of kernels and cokernels is induced by
@@ -705,10 +733,8 @@ their inverses. -/
 @[simp]
 theorem detLineCongrKerCoker_symm (e₁ : ker f ≃ₗ[R] ker g)
     (e₂ : (N ⧸ range f) ≃ₗ[R] (N' ⧸ range g)) :
-    (detLineCongrKerCoker e₁ e₂).symm = detLineCongrKerCoker e₁.symm e₂.symm := by
-  refine LinearEquiv.ext fun z ↦ ?_
-  rw [LinearEquiv.symm_apply_eq, ← LinearEquiv.trans_apply, ← detLineCongrKerCoker_trans]
-  simp
+    (detLineCongrKerCoker e₁ e₂).symm = detLineCongrKerCoker e₁.symm e₂.symm :=
+  LinearEquiv.tensorProductCongr_detLineCongr_symm e₁ e₂
 
 variable {g : M' →ₗ[R] N'} in
 /-- The isomorphism of determinant lines induced by isomorphisms of kernels and cokernels is

@@ -19,7 +19,6 @@ import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Instances.RealVectorSpace
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
@@ -487,7 +486,6 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
   have : ContinuousSMul K EZ := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) ∞
-  have := ContinuousConstSMul.smulCommClass_real K EZ
   have := ContMDiffSMul.contMDiffConstSMul I
     (I' := 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))) (G := G)
     (M := BalancedProduct K K.RightTranslation EZ) (n := ∞)

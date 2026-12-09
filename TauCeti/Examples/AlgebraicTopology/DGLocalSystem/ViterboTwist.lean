@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
-public import TauCeti.AlgebraicTopology.DGLocalSystem.ViterboTwist
+public import TauCeti.AlgebraicTopology.DGLocalSystem.ViterboTwist.Basic
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Geometry.Manifold.Orientation.Sphere
 
