@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Matrix.CharPowerSeries.Diagonal
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.BaseChange
 public import TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal
+public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra.PseudoUniformizer
 
 /-!
@@ -21,7 +22,8 @@ compact, and its Fredholm series over the coefficient ring `K⟨X⟩` is the inf
 
 `det (1 - T u) = ∏ i, (1 - ϖ ^ i X ^ i T)`,
 
-converging in every Gauss norm in `T`. Setting `X = 0` is a bounded ring homomorphism
+converging in every Gauss norm in `T`. Setting `X = 0`, that is the evaluation homomorphism
+`PowerSeries.IsRestricted.evalAtHom` at the point `0`, is a bounded ring homomorphism
 `K⟨X⟩ → K`. Extending the coefficients of `u` along it gives `diag (1, 0, 0, …)`, whose Fredholm
 series is `1 - T`. This agrees with the image of `det (1 - T u)` under `X ↦ 0`, as coefficientwise
 base change of Fredholm series requires: only the factor `i = 0` survives the specialisation.
@@ -37,9 +39,9 @@ section checks this case.
   compact.
 * `TauCeti.TateSpecializationExample.hasProd_charPowerSeries`: the Fredholm series of `u` is
   `∏ i, (1 - ϖ ^ i X ^ i T)`.
-* `TauCeti.TateSpecializationExample.mapCoeffs_constantCoeffHom`: setting `X = 0` in the
+* `TauCeti.TateSpecializationExample.mapCoeffs_evalAtHom`: setting `X = 0` in the
   coefficients of `u` gives `diag (1, 0, 0, …)`.
-* `TauCeti.TateSpecializationExample.charPowerSeries_mapCoeffs_constantCoeffHom` and
+* `TauCeti.TateSpecializationExample.charPowerSeries_mapCoeffs_evalAtHom` and
   `TauCeti.TateSpecializationExample.map_charPowerSeries`: the specialised operator has Fredholm
   series `1 - T`, which is the specialisation of the Fredholm series of `u`.
 
@@ -96,33 +98,28 @@ theorem isRowCompact_diagonalCLM_diagonalEntries {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
     (diagonalCLM (diagonalEntries hϖ.le)).IsRowCompact :=
   isRowCompact_diagonalCLM (tendsto_diagonalEntries hϖ)
 
-/-- Setting the variable of the Tate algebra to zero, `f ↦ f(0)`. -/
-noncomputable def constantCoeffHom : K⟨X⟩ →+* K :=
-  PowerSeries.constantCoeff.comp (PowerSeries.IsRestricted.subring (R := K) (1 : ℝ)).subtype
+variable [CompleteSpace K]
 
-@[simp]
-theorem constantCoeffHom_apply (f : K⟨X⟩) :
-    constantCoeffHom f = PowerSeries.constantCoeff (f : K⟦X⟧) := (rfl)
-
-/-- Setting the variable to zero does not increase the Gauss norm. -/
-theorem norm_constantCoeffHom_le (f : K⟨X⟩) : ‖constantCoeffHom f‖ ≤ ‖f‖ := by
-  simpa [PowerSeries.coeff_zero_eq_constantCoeff_apply] using
-    TauCeti.PowerSeries.norm_coeff_mul_pow_le f 0
+/-- Setting the variable of the Tate algebra to zero, `f ↦ f(0)`: evaluation at the point `0` of
+the closed unit disc. -/
+local notation "ev₀" =>
+  PowerSeries.IsRestricted.evalAtHom K (c := (1 : ℝ)) (b := (0 : K))
+    (norm_zero.trans_le zero_le_one)
 
 /-- Setting the variable to zero is a bounded ring homomorphism, as coefficient extension of
-operators requires. -/
-theorem exists_norm_constantCoeffHom_le :
-    ∃ C : ℝ≥0, ∀ f : K⟨X⟩, ‖constantCoeffHom f‖ ≤ C * ‖f‖ :=
-  ⟨1, fun f ↦ by simpa using norm_constantCoeffHom_le f⟩
+operators requires: it does not increase the Gauss norm. -/
+theorem exists_norm_evalAtHom_le : ∃ C : ℝ≥0, ∀ f : K⟨X⟩, ‖ev₀ f‖ ≤ C * ‖f‖ :=
+  ⟨1, fun f ↦ by
+    simpa [TauCeti.PowerSeries.norm_eq_gaussNorm] using
+      PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm f.property
+        (norm_zero.trans_le zero_le_one : ‖(0 : K)‖ ≤ 1)⟩
 
 /-- Setting `X = 0` sends `ϖ ^ i X ^ i` to `1` if `i = 0` and to `0` otherwise. -/
-theorem constantCoeffHom_diagonalEntry (ϖ : K) (i : ℕ) :
-    constantCoeffHom (diagonalEntry ϖ i) = if i = 0 then 1 else 0 := by
+theorem evalAtHom_diagonalEntry (ϖ : K) (i : ℕ) :
+    ev₀ (diagonalEntry ϖ i) = if i = 0 then 1 else 0 := by
   rcases eq_or_ne i 0 with rfl | hi
   · simp
   · simp [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_monomial, hi.symm, hi]
-
-variable [CompleteSpace K]
 
 /-- **The Fredholm series of `diag (ϖ ^ i X ^ i)` over `K⟨X⟩`** is the infinite product
 `∏ i, (1 - ϖ ^ i X ^ i T)` of entire series over `K⟨X⟩`, converging in every Gauss norm. -/
@@ -137,22 +134,21 @@ theorem hasProd_charPowerSeries {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
 
 /-- **Specialisation at `X = 0`.** Extending the coefficients of `diag (ϖ ^ i X ^ i)` along
 `X ↦ 0` gives `diag (1, 0, 0, …)`, the diagonal operator of the unit vector `e₀`. -/
-theorem mapCoeffs_constantCoeffHom {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
-    (diagonalCLM (diagonalEntries hϖ.le)).mapCoeffs constantCoeffHom
-        exists_norm_constantCoeffHom_le =
+theorem mapCoeffs_evalAtHom {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
+    (diagonalCLM (diagonalEntries hϖ.le)).mapCoeffs ev₀ exists_norm_evalAtHom_le =
       diagonalCLM (single 0 (1 : K)).toBCF := by
   rw [eq_comm, eq_mapCoeffs_iff, matrixCoeff_diagonalCLM, matrixCoeff_diagonalCLM,
     Matrix.diagonal_map (map_zero _)]
   congr 1
   ext i
-  rw [diagonalEntries_apply, constantCoeffHom_diagonalEntry]
+  rw [diagonalEntries_apply, evalAtHom_diagonalEntry]
   rcases eq_or_ne i 0 with rfl | hi <;> simp [*]
 
 /-- The specialised operator `diag (1, 0, 0, …)` has Fredholm series `1 - T`. -/
-theorem charPowerSeries_mapCoeffs_constantCoeffHom {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
-    ((diagonalCLM (diagonalEntries hϖ.le)).mapCoeffs constantCoeffHom
-        exists_norm_constantCoeffHom_le).matrixCoeff.charPowerSeries = 1 - PowerSeries.X := by
-  rw [mapCoeffs_constantCoeffHom hϖ, matrixCoeff_diagonalCLM,
+theorem charPowerSeries_mapCoeffs_evalAtHom {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
+    ((diagonalCLM (diagonalEntries hϖ.le)).mapCoeffs ev₀
+        exists_norm_evalAtHom_le).matrixCoeff.charPowerSeries = 1 - PowerSeries.X := by
+  rw [mapCoeffs_evalAtHom hϖ, matrixCoeff_diagonalCLM,
     Matrix.charPowerSeries_diagonal_of_support_subset {0} fun i hi ↦ ?_]
   · simp
   · by_contra h
@@ -162,11 +158,11 @@ theorem charPowerSeries_mapCoeffs_constantCoeffHom {ϖ : K} (hϖ : ‖ϖ‖ < 1)
 `∏ i, (1 - ϖ ^ i X ^ i T)` of `diag (ϖ ^ i X ^ i)` under `X ↦ 0` is `1 - T`, the Fredholm series
 of the specialised operator `diag (1, 0, 0, …)`. -/
 theorem map_charPowerSeries {ϖ : K} (hϖ : ‖ϖ‖ < 1) :
-    PowerSeries.map constantCoeffHom
+    PowerSeries.map ev₀
         (diagonalCLM (diagonalEntries hϖ.le)).matrixCoeff.charPowerSeries = 1 - PowerSeries.X := by
-  rw [← (isRowCompact_diagonalCLM_diagonalEntries hϖ).charPowerSeries_map constantCoeffHom
-    exists_norm_constantCoeffHom_le]
-  exact charPowerSeries_mapCoeffs_constantCoeffHom hϖ
+  rw [← (isRowCompact_diagonalCLM_diagonalEntries hϖ).charPowerSeries_map ev₀
+    exists_norm_evalAtHom_le]
+  exact charPowerSeries_mapCoeffs_evalAtHom hϖ
 
 /-! ### The case `K = ℚ_[p]`, `ϖ = p` -/
 
@@ -187,7 +183,8 @@ example :
 /-- Over `ℚ_p⟨X⟩`, specialising the Fredholm series of `diag (p ^ i X ^ i)` at `X = 0` gives
 `1 - T`, the Fredholm series of `diag (1, 0, 0, …)`. -/
 example :
-    PowerSeries.map constantCoeffHom (Matrix.charPowerSeries
+    PowerSeries.map (PowerSeries.IsRestricted.evalAtHom ℚ_[p] (c := (1 : ℝ)) (b := (0 : ℚ_[p]))
+        (norm_zero.trans_le zero_le_one)) (Matrix.charPowerSeries
         (diagonalCLM (diagonalEntries (Padic.norm_p_lt_one (p := p)).le)).matrixCoeff) =
       1 - PowerSeries.X :=
   map_charPowerSeries Padic.norm_p_lt_one

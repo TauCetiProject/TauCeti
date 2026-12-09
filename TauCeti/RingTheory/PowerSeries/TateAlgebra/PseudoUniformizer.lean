@@ -30,13 +30,6 @@ namespace TauCeti.PowerSeries
 
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] {c : ℝ} [Fact (0 < c)]
 
-/-- Taking constant series preserves the norm. -/
-@[simp]
-theorem norm_algebraMap (a : R) :
-    ‖algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a‖ = ‖a‖ := by
-  rw [show algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a =
-      ⟨PowerSeries.C a, PowerSeries.isRestricted_C c a⟩ from Subtype.ext (by simp), norm_C]
-
 /-- Restricted power series over a Tate ring form a Tate ring: the constant series of a
 multiplicative pseudo-uniformiser of `R` is a multiplicative pseudo-uniformiser. -/
 instance [NormedRing.IsTate R] :

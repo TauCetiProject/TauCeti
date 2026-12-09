@@ -42,7 +42,8 @@ radius the Krull dimension of the restricted series ring is at least `dim R + 1`
   coefficient norm `‖aₙ‖ cⁿ` is.
 * `TauCeti.PowerSeries.tendsto_trunc_atTop`: polynomial truncations converge in the Gauss norm.
 * `TauCeti.PowerSeries.norm_monomial`, `TauCeti.PowerSeries.norm_C`, `TauCeti.PowerSeries.norm_X`:
-  monomials have norm `‖a‖ cⁿ`, constants keep their norm, and the variable has norm `c`.
+  monomials have norm `‖a‖ cⁿ`, constants keep their norm, and the variable has norm `c`;
+  `TauCeti.PowerSeries.norm_algebraMap` states the second for `algebraMap`.
 * `TauCeti.PowerSeries.nnnorm_eq_gaussValuation`: the norm is the Gauss valuation
   `TauCeti.PowerSeries.gaussValuation`.
 * `TauCeti.PowerSeries.ringKrullDim_succ_le_ringKrullDim_isRestricted_subring`: adjoining a
@@ -262,13 +263,19 @@ noncomputable instance instNormedCommRingIsRestrictedSubring :
   inferInstanceAs (NormedCommRing
     (MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Unit ↦ c)))
 
+variable {c} in
+/-- Taking constant series preserves the norm. -/
+@[simp]
+theorem norm_algebraMap (a : R) :
+    ‖algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a‖ = ‖a‖ := by
+  rw [show algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a =
+      ⟨PowerSeries.C a, PowerSeries.isRestricted_C c a⟩ from
+    Subtype.ext (MvPowerSeries.coe_algebraMap_isRestrictedSubring a), norm_C]
+
 /-- Coefficients act boundedly on the restricted algebra with its Gauss norm. -/
 instance : IsBoundedSMul R (PowerSeries.IsRestricted.subring (R := R) c) :=
   IsBoundedSMul.of_norm_smul_le fun a f ↦ by
-    have ha : algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a =
-        ⟨PowerSeries.C a, PowerSeries.isRestricted_C c a⟩ :=
-      Subtype.ext (MvPowerSeries.coe_algebraMap_isRestrictedSubring a)
-    simpa only [Algebra.smul_def, ha, norm_C] using
+    simpa only [Algebra.smul_def, norm_algebraMap] using
       norm_mul_le (algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a) f
 
 variable {c} in

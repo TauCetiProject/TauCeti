@@ -57,6 +57,11 @@ theorem charPowerSeries_diagonal_of_support_subset [CommRing R] [TopologicalSpac
   · have hiT : i ∉ T := fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
     simp [diagonal_apply, Function.notMem_support.mp fun h ↦ hiT (hd h)]
 
+/-- Each entry of `diagonal d` in row `i` has norm at most `‖d i‖`. -/
+theorem norm_diagonal_apply_le [SeminormedAddGroup R] (d : ι → R) (i j : ι) :
+    ‖diagonal d i j‖ ≤ ‖d i‖ := by
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]
+
 section Normed
 
 variable [NormedCommRing R] [NormOneClass R] [IsUltrametricDist R]
@@ -65,7 +70,7 @@ variable [NormedCommRing R] [NormOneClass R] [IsUltrametricDist R]
 theorem isEntire_charPowerSeries_diagonal {d : ι → R} (hd : Tendsto d cofinite (𝓝 0)) :
     (diagonal d).charPowerSeries.IsEntire :=
   PowerSeries.isEntire_iff.2 <| isRestricted_charPowerSeries (r := fun i ↦ ‖d i‖)
-    (fun i j ↦ by by_cases h : i = j <;> simp [h]) (tendsto_norm_zero.comp hd)
+    (norm_diagonal_apply_le d) (tendsto_norm_zero.comp hd)
 
 /-- **Diagonal Fredholm series are infinite products.** If `d` tends to zero along the cofinite
 filter, the principal-minor series of `diagonal d` is the unconditional product of the linear
@@ -92,22 +97,20 @@ theorem hasProd_charPowerSeries_diagonal [CompleteSpace R] {d : ι → R}
     have hS : {i | ¬ ‖d i‖ < ε}.Finite := eventually_cofinite.1 (hdn.eventually (gt_mem_nhds hε))
     filter_upwards [eventually_ge_atTop hS.toFinset] with T hT
     rintro ⟨i, j⟩
-    rcases eq_or_ne i j with rfl | hij
-    · by_cases hiT : i ∈ T
-      · simpa [hiT] using hε
-      · simpa [hiT] using not_not.1 fun h ↦ hiT (hT (hS.mem_toFinset.2 h))
-    · simpa [hij] using hε
+    rw [dist_eq_norm', ← Matrix.sub_apply (diagonal _) (diagonal d), diagonal_sub]
+    refine (norm_diagonal_apply_le _ i j).trans_lt ?_
+    by_cases hiT : i ∈ T
+    · simpa [hiT] using hε
+    · simpa [hiT] using not_not.1 fun h ↦ hiT (hT (hS.mem_toFinset.2 h))
   have hbound (T : Finset ι) (i j : ι) :
-      ‖(diagonal fun i ↦ if i ∈ T then d i else 0) i j‖ ≤ ‖d i‖ := by
-    rcases eq_or_ne i j with rfl | hij
-    · by_cases hi : i ∈ T <;> simp [hi]
-    · simp [hij]
+      ‖(diagonal fun i ↦ if i ∈ T then d i else 0) i j‖ ≤ ‖d i‖ :=
+    (norm_diagonal_apply_le _ i j).trans (by split_ifs <;> simp)
   refine TauCeti.PowerSeries.IsEntire.tendsto_iff.2 fun r ↦ ?_
   have : Fact (0 < (r : ℝ)) := ⟨r.property⟩
   refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
   simp only [← map_sub, TauCeti.PowerSeries.IsEntire.norm_restrict, AddSubgroupClass.coe_sub, hA]
   exact TauCeti.tendsto_gaussNorm_charPowerSeries_sub_charPowerSeries_of_tendstoUniformly hbound
-    (fun i j ↦ by rcases eq_or_ne i j with rfl | hij <;> simp [*]) hdn hunif r.property
+    (norm_diagonal_apply_le d) hdn hunif r.property
 
 end Normed
 
