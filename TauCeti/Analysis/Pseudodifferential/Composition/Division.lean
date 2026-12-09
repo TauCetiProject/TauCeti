@@ -124,13 +124,14 @@ theorem exists_isSmoothing_sharp_sub (a : ClassicalSymbol n V W m)
 
 /-! ### Division by an elliptic differential operator -/
 
-/-- **Division by an elliptic differential operator.** Let `p` be the classical symbol of a
-differential operator of order at most `m` on `ℝⁿ` whose principal symbol is invertible at every
-nonzero frequency, `c` a classical symbol of order `μ` vanishing at the positions outside a closed
-set `K`, and `ψ` a compactly supported smooth function with `ψ = 1` on `K`. Then there is a
-classical symbol `b` of order `μ' = μ - m`, vanishing at the positions outside the support of
-`ψ`, with principal symbol `p_m⁻¹ ∘ c_μ`, such that for every order `ν` the composition `p # b` is
-`c` plus a symbol of order `ν` with compact spatial support. -/
+/-- **Division by an elliptic differential operator.** Let `p = ofDifferentialSymbol m s v b` be
+the classical symbol of a differential operator of order at most `m` on `ℝⁿ` with coefficients `b`,
+whose principal symbol is invertible at every nonzero frequency, `c` a classical symbol of order
+`μ` vanishing at the positions outside a closed set `K`, and `ψ` a compactly supported smooth
+function with `ψ = 1` on `K`. Then there is a classical symbol `b'` of order `μ' = μ - m`,
+vanishing at the positions outside the support of `ψ`, with principal symbol `p_m⁻¹ ∘ c_μ`, such
+that for every order `ν` the composition `p # b'` is `c` plus a symbol of order `ν` with compact
+spatial support. -/
 theorem exists_coefficient_ofDifferentialSymbol_sharp_eq_add {κ : Type*} {m : ℕ} {k : κ → ℕ}
     {s : Finset κ} {v : ∀ α, Fin (k α) → CoordinateSpace n}
     {b : κ → CoordinateSpace n → V →L[ℂ] W} (hb : ∀ α ∈ s, ContDiff ℝ ∞ (b α))
