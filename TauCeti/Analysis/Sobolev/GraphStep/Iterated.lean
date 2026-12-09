@@ -49,7 +49,8 @@ then shown to be the weak derivative of the previous highest field.
 Membership is local: by uniqueness of weak derivatives, it holds on the union of finitely many
 open sets on which it holds (`TauCeti.memWkp_of_le_iSup`), and so on every open set whose closure
 is compact and covered by such open sets (`TauCeti.memWkp_of_forall_mem_closure`). A function of
-class `Cᵏ` on a neighbourhood of a compact closure is in every `W^{k,p}` (`ContDiffOn.memWkp`).
+class `Cᵏ` on a neighbourhood of a compact closure is in every `W^{k,p}` (`ContDiffOn.memWkp`), and
+so is a constant function on an open set of finite measure (`TauCeti.memWkp_const`).
 
 Forgetting the derivatives of order above `n` maps the graph of order `k ≥ n` to the graph of
 order `n` (`TauCeti.sobolevGraphToOrderL`). Evaluating the highest field of that image at
@@ -72,6 +73,7 @@ weak derivatives.
 * `TauCeti.memWkp_of_le_iSup`, `TauCeti.memWkp_of_forall_mem_closure`: membership on a finite open
   cover, and on a relatively compact set from membership near each point of its closure.
 * `ContDiffOn.memWkp`: a `Cᵏ` function on a neighbourhood of a compact closure is Sobolev.
+* `TauCeti.memWkp_const`: a constant function is Sobolev on an open set of finite measure.
 * `TauCeti.MemWkp.exists_memLp_hasWeakFDerivOn`: the first weak derivative lies in `Lᵖ`.
 * `TauCeti.SobolevGraphStage`, `TauCeti.SobolevGraphStage.next`: a graph space carrying a value
   map and a highest derivative field, and the stage obtained by adjoining one more weak derivative.
@@ -232,6 +234,20 @@ theorem _root_.ContDiffOn.memWkp [μ.IsAddHaarMeasure] {U : Set E} (hu : ContDif
     (hu.continuousOn_iteratedFDerivWithin (by exact_mod_cast hn) hU.uniqueDiffOn).congr
       fun x hx => (iteratedFDerivWithin_of_isOpen n hU hx).symm
   exact (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => E) X v).continuous.comp_continuousOn hc
+
+/-- **Constant functions are Sobolev on sets of finite measure.** For an additive Haar measure, a
+constant `c` lies in `W^{k,p}(Ω; X)` for every `k` and `p` on every open `Ω` of finite measure. -/
+theorem memWkp_const [μ.IsAddHaarMeasure] (c : X) (hΩ : μ Ω ≠ ∞) :
+    MemWkp k p Ω (fun _ => c) μ := by
+  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hΩ
+  refine ⟨memLp_const c, fun m _ v =>
+    ⟨_, memLp_const (iteratedFDeriv ℝ m (fun _ : E => c) 0 v), ?_⟩⟩
+  -- The iterated derivatives of a constant function are constant.
+  have hd := (contDiffOn_const : ContDiffOn ℝ m (fun _ : E => c) Ω)
+    |>.hasWeakIteratedLineDerivOn_iteratedFDeriv (μ := μ) v
+  rcases m with _ | m
+  · simpa using hd
+  · simpa [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero m)] using hd
 
 end Locality
 

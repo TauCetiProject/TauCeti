@@ -38,9 +38,11 @@ neighbourhood of the compact closure of the domain for `G^{k,p}`
 union of an open cover exactly when it holds on every member
 (`ClosedSubgroup.memWkpLoc_iSup_iff`). Finally, for `k ≥ 1` and `p ≥ 1` an element of
 `G^{k,p}_loc` on a connected domain takes values almost everywhere in a single connected component
-of `G` (`ClosedSubgroup.MemWkpLoc.exists_ae_mem_image_connectedComponent`), and for a finite `G`
-the class consists exactly of the maps that are almost everywhere constant
-(`ClosedSubgroup.memWkpLoc_iff_exists_ae_eq_of_finite`).
+of `G` (`ClosedSubgroup.MemWkpLoc.exists_ae_mem_image_connectedComponent`), and for a totally
+disconnected `G`, for instance a finite one, the class consists exactly of the maps that are almost
+everywhere constant on each connected component of the domain
+(`ClosedSubgroup.memWkpLoc_iff_forall_exists_ae_eq`, and
+`ClosedSubgroup.memWkpLoc_iff_exists_ae_eq_of_isPreconnected` on a connected domain).
 
 The matrices carry the Frobenius norm `Matrix.Norms.Frobenius`; any other norm on the matrices
 gives the same Sobolev classes.
@@ -54,7 +56,9 @@ gives the same Sobolev classes.
 * `ClosedSubgroup.memWkp_of_contDiffOn`, `ClosedSubgroup.memWkpLoc_of_contDiffOn`,
   `ClosedSubgroup.memWkp_const`, `ClosedSubgroup.memWkpLoc_const`: smooth and constant maps.
 * `ClosedSubgroup.MemWkpLoc.exists_ae_mem_image_connectedComponent`: values in one component.
-* `ClosedSubgroup.memWkpLoc_iff_exists_ae_eq_of_finite`: the class for a finite group.
+* `ClosedSubgroup.memWkpLoc_iff_forall_exists_ae_eq`,
+  `ClosedSubgroup.memWkpLoc_iff_exists_ae_eq_of_isPreconnected`: the class for a totally
+  disconnected, for instance finite, group.
 
 ## References
 
@@ -274,18 +278,9 @@ end Smooth
 /-- Constant maps with value in `G` lie in `G^{k,p}(Ω)` on every open `Ω` of finite measure. -/
 theorem memWkp_const [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] (g : G)
     (hΩ : μ Ω ≠ ∞) :
-    G.MemWkp k p Ω (fun _ => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) μ := by
-  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hΩ
-  refine ⟨TauCeti.memWkp_iff.2 ⟨memLp_const _, fun m _ v => ⟨_, memLp_const
-    (iteratedFDeriv ℝ m (fun _ : E => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 0 v), ?_⟩⟩,
+    G.MemWkp k p Ω (fun _ => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) μ :=
+  ⟨TauCeti.memWkp_const _ hΩ,
     ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun _ _ => mem_image_of_mem _ g.property⟩
-  -- The iterated derivatives of a constant map are constant.
-  have hd := (contDiffOn_const : ContDiffOn ℝ m
-    (fun _ : E => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) Ω)
-    |>.hasWeakIteratedLineDerivOn_iteratedFDeriv (μ := μ) v
-  rcases m with _ | m
-  · simpa using hd
-  · simpa [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero m)] using hd
 
 /-! ### Connected components -/
 
@@ -310,9 +305,10 @@ theorem MemWkpLoc.exists_ae_mem_image_connectedComponent
     exact ⟨⟨U, hUo⟩, hxU rfl, D, hD⟩
   exact G.exists_ae_mem_image_connectedComponent_of_hasWeakFDerivOn hD hΩ h.ae_mem
 
-/-- **`G^{k,p}_loc` for a finite group.** If `G` is finite, `k ≥ 1` and `Ω` is preconnected, a map
-lies in `G^{k,p}_loc(Ω)` exactly when it is almost everywhere equal on `Ω` to a constant in `G`. -/
-theorem memWkpLoc_iff_exists_ae_eq_of_finite [Finite G] (hk : 1 ≤ k)
+/-- **`G^{k,p}_loc` for a totally disconnected group on a connected domain.** If `G` is totally
+disconnected, for instance finite, `k ≥ 1` and `Ω` is preconnected, a map lies in `G^{k,p}_loc(Ω)`
+exactly when it is almost everywhere equal on `Ω` to a constant in `G`. -/
+theorem memWkpLoc_iff_exists_ae_eq_of_isPreconnected [TotallyDisconnectedSpace G] (hk : 1 ≤ k)
     (hΩ : IsPreconnected (Ω : Set E)) :
     G.MemWkpLoc k p Ω O μ ↔
       ∃ g : G, O =ᵐ[μ.restrict Ω] fun _ => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) := by
@@ -320,6 +316,23 @@ theorem memWkpLoc_iff_exists_ae_eq_of_finite [Finite G] (hk : 1 ≤ k)
   obtain ⟨g, hg⟩ := h.exists_ae_mem_image_connectedComponent hk hΩ
   refine ⟨g, hg.mono fun x hx => ?_⟩
   rwa [connectedComponent_eq_singleton, image_singleton, mem_singleton_iff] at hx
+
+/-- **`G^{k,p}_loc` for a totally disconnected group.** If `G` is totally disconnected, for
+instance finite, and `k ≥ 1`, a map lies in `G^{k,p}_loc(Ω)` exactly when on each connected
+component of `Ω` it is almost everywhere equal to a constant in `G`. -/
+theorem memWkpLoc_iff_forall_exists_ae_eq [TotallyDisconnectedSpace G] (hk : 1 ≤ k) :
+    G.MemWkpLoc k p Ω O μ ↔ ∀ x ∈ Ω, ∃ g : G,
+      O =ᵐ[μ.restrict (connectedComponentIn (Ω : Set E) x)]
+        fun _ => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) := by
+  -- The connected components of `Ω` are open and cover it.
+  let C : Ω → Opens E := fun x => ⟨_, Ω.isOpen.connectedComponentIn (x := (x : E))⟩
+  have hC (x : Ω) : G.MemWkpLoc k p (C x) O μ ↔ ∃ g : G,
+      O =ᵐ[μ.restrict (connectedComponentIn (Ω : Set E) x)]
+        fun _ => ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) :=
+    memWkpLoc_iff_exists_ae_eq_of_isPreconnected hk isPreconnected_connectedComponentIn
+  refine ⟨fun h x hx => (hC ⟨x, hx⟩).1 (h.mono (connectedComponentIn_subset _ _)), fun h => ?_⟩
+  refine ((memWkpLoc_iSup_iff C).2 fun x => (hC x).2 (h x x.property)).mono fun x hx => ?_
+  exact Opens.mem_iSup.2 ⟨⟨x, hx⟩, mem_connectedComponentIn hx⟩
 
 end Component
 

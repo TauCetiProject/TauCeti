@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Locality of iterated weak derivatives
@@ -23,8 +24,8 @@ everywhere on overlaps and glue to a weak derivative on the union
 (`TauCeti.exists_hasWeakIteratedLineDerivOn_iSup`).
 
 These are the iterated counterparts of the first-order results of
-`TauCeti.Analysis.Sobolev.WeakDeriv.Local`, and they make membership in the Sobolev classes
-`TauCeti.MemWkp` local.
+`TauCeti.Analysis.Sobolev.WeakDeriv.Local`, which are derived from them at order one, and they make
+membership in the Sobolev classes `TauCeti.MemWkp` local.
 
 ## Main results
 
@@ -61,18 +62,10 @@ theorem hasWeakIteratedLineDerivOn_iff_locally :
     HasWeakIteratedLineDerivOn μ Ω u u' v ↔
       ∀ x ∈ Ω, ∃ V : Opens E, x ∈ V ∧ HasWeakIteratedLineDerivOn μ V u u' v := by
   refine ⟨fun h x hx ↦ ⟨Ω, hx, h⟩, fun h ↦ ?_⟩
-  have hu : LocallyIntegrableOn u Ω μ := by
-    intro x hx
-    obtain ⟨V, hxV, hV⟩ := h x hx
-    have hi := hV.locallyIntegrableOn x hxV
-    rw [V.isOpen.nhdsWithin_eq hxV] at hi
-    exact hi.filter_mono nhdsWithin_le_nhds
-  have hu' : LocallyIntegrableOn u' Ω μ := by
-    intro x hx
-    obtain ⟨V, hxV, hV⟩ := h x hx
-    have hi := hV.locallyIntegrableOn_deriv x hxV
-    rw [V.isOpen.nhdsWithin_eq hxV] at hi
-    exact hi.filter_mono nhdsWithin_le_nhds
+  have hu : LocallyIntegrableOn u Ω μ := locallyIntegrableOn_of_forall_exists_isOpen fun x hx ↦
+    let ⟨V, hxV, hV⟩ := h x hx; ⟨V, V.isOpen, hxV, hV.locallyIntegrableOn⟩
+  have hu' : LocallyIntegrableOn u' Ω μ := locallyIntegrableOn_of_forall_exists_isOpen fun x hx ↦
+    let ⟨V, hxV, hV⟩ := h x hx; ⟨V, V.isOpen, hxV, hV.locallyIntegrableOn_deriv⟩
   by_cases hfd : FiniteDimensional ℝ E
   swap
   · -- Without finite dimension there are no nonzero test functions.
