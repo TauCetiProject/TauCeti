@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
 import TauCeti.Analysis.Complex.Periodic
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 
 /-!
@@ -72,7 +71,8 @@ private theorem hasProd_cos_div (hζ : jacobiThetaFour ζ τ ≠ 0) (b : ℂ) :
   have hτ := im_pos_of_jacobiThetaFour_ne_zero hζ
   have hq := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
   rw [jacobiThetaFour_eq_mul_tprod_cos hτ] at hζ
-  exact (hasProd_tprod_cos hq ζ).div₀ (hasProd_tprod_cos hq ζ) (right_ne_zero_of_mul hζ)
+  exact ((hasProdLocallyUniformlyOn_cos hq).hasProd (Set.mem_univ ζ)).div₀
+    ((hasProdLocallyUniformlyOn_cos hq).hasProd (Set.mem_univ ζ)) (right_ne_zero_of_mul hζ)
 
 /-! ### The products -/
 
@@ -93,8 +93,9 @@ private theorem exists_hasProd_jacobiSnTau (hζ : jacobiThetaFour ζ τ ≠ 0) :
   rw [jacobiSnTau_jacobiThetaThree_zero_sq_mul, jacobiThetaOne_eq_mul_sin_mul_tprod_cos hτ ζ,
     jacobiThetaFour_eq_mul_tprod_cos hτ ζ]
   simp only [← pow_mul, Nat.mul_add, mul_one]
-  field_simp [left_ne_zero_of_mul hζ, right_ne_zero_of_mul hζ, jacobiThetaTwo_zero_ne_zero hτ]
-  ring_nf
+  rw [mul_assoc (2 * _), mul_left_comm (2 * _),
+    mul_div_mul_left _ _ (left_ne_zero_of_mul hζ)]
+  simp only [← mul_div_assoc, mul_assoc]
 
 /-- **The product of `cn`** (Whittaker–Watson §22.5): where `θ₄(ζ|τ) ≠ 0`, with `q = e^{iπτ}`,
 `cn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₂(0|τ) · 2 q^{1/4} cos ζ ·
@@ -113,8 +114,9 @@ private theorem exists_hasProd_jacobiCnTau (hζ : jacobiThetaFour ζ τ ≠ 0) :
   rw [jacobiCnTau_jacobiThetaThree_zero_sq_mul, jacobiThetaTwo_eq_mul_cos_mul_tprod_cos hτ ζ,
     jacobiThetaFour_eq_mul_tprod_cos hτ ζ]
   simp only [← pow_mul, Nat.mul_add, mul_one]
-  field_simp [left_ne_zero_of_mul hζ, right_ne_zero_of_mul hζ, jacobiThetaTwo_zero_ne_zero hτ]
-  ring_nf
+  rw [mul_assoc (2 * _), mul_left_comm (2 * _),
+    mul_div_mul_left _ _ (left_ne_zero_of_mul hζ)]
+  simp only [← mul_div_assoc, mul_assoc]
 
 /-- **The product of `dn`** (Whittaker–Watson §22.5): where `θ₄(ζ|τ) ≠ 0`, with `q = e^{iπτ}`,
 `dn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₃(0|τ) ·
@@ -158,20 +160,18 @@ theorem hasProd_jacobiSnTau (hζ : jacobiThetaFour ζ τ ≠ 0) :
         (1 + 2 * q (2 * n + 1) * cos (2 * ζ) + q (4 * n + 2)) / den n) P ∧
       jacobiDnTau τ u = jacobiThetaFour 0 τ / jacobiThetaThree 0 τ * P) := by
   intro q u den
+  have hq (m : ℕ) : q (m : ℂ) = cexp (π * I * τ) ^ m :=
+    exp_mul_natCast (π * I * τ) m
   have h1 (n : ℕ) : q (2 * (n + 1)) = cexp (π * I * τ) ^ (2 * n + 2) := by
-    simpa [q, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_add] using
-      exp_mul_natCast (π * I * τ) (2 * n + 2)
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_add, mul_one] using hq (2 * n + 2)
   have h2 (n : ℕ) : q (4 * (n + 1)) = cexp (π * I * τ) ^ (4 * n + 4) := by
-    simpa [q, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_add] using
-      exp_mul_natCast (π * I * τ) (4 * n + 4)
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_add, mul_one] using hq (4 * n + 4)
   have h3 (n : ℕ) : q (2 * n + 1) = cexp (π * I * τ) ^ (2 * n + 1) := by
-    simpa [q, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_add] using
-      exp_mul_natCast (π * I * τ) (2 * n + 1)
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using hq (2 * n + 1)
   have h4 (n : ℕ) : q (4 * n + 2) = cexp (π * I * τ) ^ (4 * n + 2) := by
-    simpa [q, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_add] using
-      exp_mul_natCast (π * I * τ) (4 * n + 2)
-  have h5 : q (1 / 4) = cexp (π * I * τ / 4) := by simp only [q, mul_one_div]
-  simp only [den, h1, h2, h3, h4, h5, u]
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using hq (4 * n + 2)
+  have hquarter : q (1 / 4) = cexp (π * I * τ / 4) := by simp only [q, mul_one_div]
+  simp only [den, h1, h2, h3, h4, hquarter, u]
   exact ⟨exists_hasProd_jacobiSnTau hζ, exists_hasProd_jacobiCnTau hζ,
     exists_hasProd_jacobiDnTau hζ⟩
 
