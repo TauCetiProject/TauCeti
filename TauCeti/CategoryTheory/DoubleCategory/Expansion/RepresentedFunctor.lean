@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
 
 /-!
 # Represented expansion of double functors
@@ -102,7 +102,9 @@ theorem expand_preservesVerticalRepresentation (F : StrictDoubleFunctor D₁ D�
     (heq_of_eq (expand_transpose F))
 
 /-- Expansion as a functor preserving both chosen representations. Its underlying
-cell map is the ordinary expanded cell map. -/
+cell map is the ordinary expanded cell map. The body is exposed so that its object
+and generator maps compute in extracted square types. -/
+@[expose]
 def expandRepresented (F : StrictDoubleFunctor D₁ D₂) :
     RepresentedImplicitDoubleFunctor D₁.expandRepresentation D₂.expandRepresentation where
   toImplicitDoubleFunctor := F.expand
@@ -113,6 +115,11 @@ def expandRepresented (F : StrictDoubleFunctor D₁ D₂) :
 @[simp]
 theorem expandRepresented_toImplicitDoubleFunctor (F : StrictDoubleFunctor D₁ D₂) :
     F.expandRepresented.toImplicitDoubleFunctor = F.expand := (rfl)
+
+/-- Represented expansion preserves the object map. -/
+@[simp]
+theorem expandRepresented_obj (F : StrictDoubleFunctor D₁ D₂) (a : O₁) :
+    F.expandRepresented.obj a = F.obj a := rfl
 
 /-- Represented expansion preserves identity functors as an equality of functors. -/
 @[simp]

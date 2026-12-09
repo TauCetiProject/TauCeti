@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Adj.Strict
 public import TauCeti.CategoryTheory.Bicategory.Adj.Hom
 public import TauCeti.CategoryTheory.Bicategory.Adj.Mate
 public import TauCeti.CategoryTheory.Bicategory.Path.Eval
@@ -119,6 +120,23 @@ theorem evalAdjunction_cons_cons (p : @Path B (adjunctionQuiver B) a b)
     (@cons B (adjunctionQuiver B) _ _ _
       (@cons B (adjunctionQuiver B) _ _ _ p f) g).evalAdjunction =
       Adj.Hom.mk ((@cons B (adjunctionQuiver B) _ _ _ p f).evalAdjunction.adj.comp g.adj) := (rfl)
+
+/-- In a strict bicategory, composing specified adjunction edges agrees with path
+evaluation, including the full unit and counit data. -/
+theorem composePath_eq_evalAdjunction [Bicategory.Strict B]
+    (p : @Path B (adjunctionQuiver B) a b) :
+    @composePath B (adjunctionCategory B) _ _ p = p.evalAdjunction := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => exact Adj.id_comp f
+    | cons p g =>
+      -- The explicit edge category uses composition in the bicategory of adjunctions.
+      change (@composePath B (adjunctionCategory B) _ _
+        (@Path.cons B (adjunctionQuiver B) _ _ _ p g) ≫ f : (⟨a⟩ : Adj B) ⟶ _) = _
+      rw [ih]
+      rfl
 
 /-- Evaluation of the left-adjoint path is the left adjoint of the evaluated specified
 adjunction. The singleton case retains the original adjunction without composing an identity. -/
@@ -277,6 +295,141 @@ theorem evalAdjunctionComp_assoc_hom (p : @Path B (adjunctionQuiver B) a b)
         adjunctionInclusion _ _ q)
       (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
         adjunctionInclusion _ _ r)).symm
+
+/-- Comparing a singleton with a two-generator path gives the adjunction associator. -/
+@[simp]
+theorem evalAdjunctionComp_toPath_cons_toPath {a b c d : B}
+    (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
+    Path.evalAdjunctionComp
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+      (@Path.cons B (adjunctionQuiver B) _ _ _
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃) =
+      @CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃ := by
+  dsimp only [evalAdjunctionComp]
+  erw [eqToIso_refl, Iso.refl_trans, evalComp_cons_toPath_cons]
+  -- The singleton path evaluation computes to F₁ definitionally in Adj B.
+  rfl
+
+section LeftComponent
+
+variable {a b c : Adj B}
+
+-- This auxiliary projection has computational object endpoints. Heterogeneous
+-- equalities are confined to the induction; the public comparison uses explicit transports.
+private abbrev leftPath (p : Path a b) : Path a.obj b.obj :=
+  (⟨Adj.obj, fun f ↦ f.l⟩ : Prefunctor (Adj B) B).mapPath p
+
+private theorem leftPath_eval (p : Path a b) : (leftPath p).eval = p.eval.l := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => rfl
+    | cons p g =>
+      dsimp only [leftPath, Prefunctor.mapPath, eval, Adj.comp_l] at ih ⊢
+      rw [ih]
+
+private theorem leftPath_evalCons (p : Path a b) (f : b ⟶ c) :
+    ((evalCons p f).hom.τl) ≍ (evalCons (leftPath p) f.l).hom := by
+  cases p with
+  | nil =>
+    simp only [leftPath, Prefunctor.mapPath, evalCons_nil_hom,
+      Adj.leftUnitor_inv_τl]
+    rfl
+  | cons p g =>
+    simp only [leftPath, Prefunctor.mapPath, evalCons_cons,
+      Adj.id_τl, Iso.refl_hom]
+    have h := leftPath_eval (p.cons g)
+    dsimp only [leftPath] at h
+    congr 1
+    simpa only [eval_cons_cons, Adj.comp_l, Prefunctor.mapPath] using
+      congrArg (fun x ↦ x ≫ f.l) h.symm
+
+private theorem leftPath_evalCons_inv (p : Path a b) (f : b ⟶ c) :
+    ((evalCons p f).inv.τl) ≍ (evalCons (leftPath p) f.l).inv := by
+  cases p with
+  | nil =>
+    simp only [leftPath, Prefunctor.mapPath, evalCons_nil_inv,
+      Adj.leftUnitor_hom_τl]
+    rfl
+  | cons p g =>
+    simp only [leftPath, Prefunctor.mapPath, evalCons_cons,
+      Adj.id_τl, Iso.refl_inv]
+    have h := leftPath_eval (p.cons g)
+    dsimp only [leftPath] at h
+    congr 1
+    simpa only [eval_cons_cons, Adj.comp_l, Prefunctor.mapPath] using
+      congrArg (fun x ↦ x ≫ f.l) h.symm
+
+private theorem leftPath_evalComp (p : Path a b) (q : Path b c) :
+    (evalComp p q).hom.τl ≍ (evalComp (leftPath p) (leftPath q)).hom := by
+  induction q with
+  | nil =>
+    simp only [evalComp_nil, Iso.symm_hom, Adj.rightUnitor_inv_τl]
+    dsimp only [leftPath, Prefunctor.mapPath]
+    simp only [evalComp_nil, Iso.symm_hom]
+    have h := leftPath_eval p
+    dsimp only [leftPath] at h
+    exact h.symm ▸ HEq.rfl
+  | cons q f ih =>
+    dsimp only [leftPath, Prefunctor.mapPath] at *
+    simp only [evalComp_cons, Iso.trans_hom, Iso.symm_hom,
+      whiskerRightIso_hom, whiskerLeftIso_hom, Adj.comp_τl,
+      Adj.whiskerRight_τl, Adj.whiskerLeft_τl, Adj.associator_hom_τl]
+    have hp := leftPath_eval p
+    have hq := leftPath_eval q
+    have hpq := leftPath_eval (p.comp q)
+    have hc := leftPath_evalCons (p.comp q) f
+    have hd := leftPath_evalCons_inv q f
+    have hm := (⟨Adj.obj, fun f ↦ f.l⟩ : Prefunctor (Adj B) B).mapPath_comp p q
+    dsimp only [leftPath] at hp hq hpq hc hd
+    rw [hm] at hc
+    have hpqf := leftPath_eval ((p.comp q).cons f)
+    have hqf := leftPath_eval (q.cons f)
+    dsimp only [leftPath, Prefunctor.mapPath] at hpqf hqf
+    simp only [hm] at hpqf hpq
+    congr 3 <;> (try simp only [Adj.comp_l]; grind)
+    all_goals first | exact hpqf.symm | exact hpq.symm
+
+end LeftComponent
+
+/-- Taking left components of the specified-adjunction concatenation comparison agrees
+with the ambient path-evaluation comparison, after identifying the evaluated left adjoints. -/
+theorem evalAdjunctionComp_lIso
+    (p : @Path B (adjunctionQuiver B) a b) (q : @Path B (adjunctionQuiver B) b c) :
+    Adj.lIso (evalAdjunctionComp p q) =
+      eqToIso ((@comp B (adjunctionQuiver B) _ _ _ p q).leftAdjoints_eval.symm.trans
+        (congrArg eval (p.leftAdjoints_comp q))) ≪≫
+        evalComp p.leftAdjoints q.leftAdjoints ≪≫
+          eqToIso (congrArg₂ (fun f g ↦ f ≫ g) p.leftAdjoints_eval q.leftAdjoints_eval) := by
+  apply Iso.ext
+  dsimp only [Iso.trans_hom, eqToIso.hom]
+  apply (conj_eqToHom_iff_heq' _ _ _ _).2
+  dsimp only [evalAdjunctionComp, Adj.lIso, Iso.trans_hom, eqToIso.hom, Adj.comp_τl]
+  have ht {x y : Adj B} {f g : x ⟶ y} (h : f = g) :
+      (eqToHom h).τl = eqToHom (congrArg Adj.Hom.l h) :=
+    (Adj.forget₁ (B := B)).map₂_eqToHom f g h
+  rw [ht]
+  apply (eqToHom_comp_heq _ _).trans
+  have h := leftPath_evalComp
+    (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ p)
+    (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ q)
+  have hp : leftPath (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ p) = p.leftAdjoints := by
+    clear h q
+    induction p with
+    | nil => rfl
+    | cons p f ih => exact congrArg (fun x ↦ x.cons f.l) ih
+  have hq : leftPath (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion _ _ q) = q.leftAdjoints := by
+    clear h hp p
+    induction q with
+    | nil => rfl
+    | cons q f ih => exact congrArg (fun x ↦ x.cons f.l) ih
+  rw [hp, hq] at h
+  exact h
 
 section Mates
 

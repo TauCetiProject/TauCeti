@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Matrix.Realify
 import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
@@ -21,7 +22,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 The real trace pairing of a complex matrix with the Levi-form matrix equals one
 quarter of the trace pairing of its realification with the real second derivative.
 The two real coordinate directions associated to a complex vector are the vector
-itself and its multiple by the imaginary unit.
+itself and its multiple by the imaginary unit. Reading a function through the coordinates of
+a basis turns its Levi matrix on that basis into its Levi matrix on the standard vectors.
 -/
 
 public section
@@ -74,6 +76,23 @@ omit [Fintype ι] in
 theorem coe_leviFormMatrix (f : V → ℝ) (x : V) (v : ι → V) (hf : ContDiffAt ℝ 2 f x) :
     (leviFormMatrix f x v hf : Matrix ι ι ℂ) = Matrix.of (fun i j ↦ leviForm f x (v i) (v j)) :=
   (rfl)
+
+/-- Reading a function through the coordinates of a finite basis `b`, its Levi matrix on the
+standard vectors is its Levi matrix on `b`. -/
+theorem _root_.Module.Basis.leviFormMatrix_comp_equivFunL_symm [DecidableEq ι]
+    (b : Module.Basis ι ℂ V) {f : V → ℝ} {ζ : ι → ℂ} {x : V} (hx : b.equivFunL.symm ζ = x)
+    (hf : ContDiffAt ℝ 2 f x) (hcd : ContDiffAt ℝ 2 (f ∘ b.equivFunL.symm) ζ) :
+    leviFormMatrix (f ∘ b.equivFunL.symm) ζ (fun i ↦ Pi.single i 1) hcd =
+      leviFormMatrix f x b hf := by
+  subst hx
+  ext1
+  rw [coe_leviFormMatrix, coe_leviFormMatrix]
+  ext i j
+  rw [Matrix.of_apply, Matrix.of_apply,
+    leviForm_comp_apply hf b.equivFunL.symm.contDiff.contDiffAt, ContinuousLinearEquiv.fderiv,
+    ContinuousLinearEquiv.coe_coe]
+  simp only [b.equivFunL_symm_apply, Pi.single_apply, ite_smul, one_smul, zero_smul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- The real principal matrix attached to a real linear functional on complex Hermitian matrices.
 The factor of one quarter is kept outside the real matrix in the Levi contraction formula. -/

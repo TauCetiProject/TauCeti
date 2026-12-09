@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.DirichletCharacter.GaussSum
-import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
@@ -30,6 +30,8 @@ inner sum vanishes unless `N / d = f`, that is `d = r`, where it is `τ(χ^∗)`
 
 * `DirichletCharacter.gaussSum_eq_moebius_mul`: `τ(χ) = μ(N / f) χ^∗(N / f) τ(χ^∗)`.
 * `DirichletCharacter.gaussSum_one`: `τ(1_N) = μ(N)`.
+* `DirichletCharacter.sum_units_dft_one_mul_stdAddChar_neg_inv`:
+  `∑_{u ∈ (ℤ/N)ˣ} 𝓕1(u) e(-u⁻¹ / N) = μ(N)²`, as both factors are `τ(1_N)`.
 
 ## References
 
@@ -56,12 +58,10 @@ private lemma sum_ite_dvd_val_eq {d : ℕ} (hd : d ∣ N / χ.conductor) [NeZero
           ZMod.stdAddChar b := by
   have hdN : d ∣ N := hd.trans (Nat.div_dvd_of_dvd χ.conductor_dvd_level)
   have hNd : N / (N / d) = d := Nat.div_div_self hdN (NeZero.ne N)
-  have : NeZero d := ⟨fun h ↦ NeZero.ne N (Nat.eq_zero_of_zero_dvd (h ▸ hdN))⟩
   -- The standard character modulo `N = (N / d) d` at `d k` is the one modulo `N / d` at `k`.
-  have hstd {M : ℕ} [NeZero M] (hM : M = N / d * d) (k : ℕ) :
-      ZMod.stdAddChar ((d * k : ℕ) : ZMod M) = ZMod.stdAddChar ((k : ℕ) : ZMod (N / d)) := by
-    subst hM
-    have h := ZMod.stdAddChar_intCast_natCast_mul (m := N / d) (n := d) (k : ℤ)
+  have hstd (k : ℕ) :
+      ZMod.stdAddChar ((d * k : ℕ) : ZMod N) = ZMod.stdAddChar ((k : ℕ) : ZMod (N / d)) := by
+    have h := ZMod.stdAddChar_intCast_natCast_mul (Nat.div_mul_cancel hdN).symm (k : ℤ)
     push_cast at h ⊢
     exact h
   have h := ZMod.sum_ite_dvd_val (m := N / d) (n := N) (Nat.div_dvd_of_dvd hdN)
@@ -75,8 +75,7 @@ private lemma sum_ite_dvd_val_eq {d : ℕ} (hd : d ∣ N / χ.conductor) [NeZero
     · rfl
   · rw [mul_sum]
     refine sum_congr rfl fun b _ ↦ ?_
-    rw [hstd (Nat.div_mul_cancel hdN).symm, ZMod.natCast_zmod_val, Nat.cast_mul, map_mul,
-      mul_assoc]
+    rw [hstd, ZMod.natCast_zmod_val, Nat.cast_mul, map_mul, mul_assoc]
 
 /-- The inner sum `∑_{b mod N / d} χ^∗(b) e(b / (N / d))` is `τ(χ^∗)` for `d = N / f` and `0` for
 the other divisors `d` of `N / f`. -/
@@ -163,5 +162,31 @@ theorem gaussSum_one : gaussSum (1 : DirichletCharacter ℂ N) ZMod.stdAddChar =
   obtain ⟨h1, h2⟩ := key hc (1 : DirichletCharacter ℂ N).primitiveCharacter
     ((N / (1 : DirichletCharacter ℂ N).conductor : ℕ) : ZMod _)
   rw [gaussSum_eq_moebius_mul, h1, h2, hc, Nat.div_one, mul_one, mul_one]
+
+
+/-- For the principal character modulo `N`, the sum over the units of its Fourier coefficients
+twisted by `e(-u⁻¹ / N)` is `μ(N)²`: `∑_{u ∈ (ℤ/N)ˣ} 𝓕1(u) e(-u⁻¹ / N) = μ(N)²`. -/
+theorem sum_units_dft_one_mul_stdAddChar_neg_inv :
+    ∑ u : (ZMod N)ˣ,
+        ZMod.dft ⇑(1 : DirichletCharacter ℂ N) u * ZMod.stdAddChar (-(u : ZMod N)⁻¹) =
+      (μ N : ℂ) ^ 2 := by
+  -- both `𝓕1(u)` and `∑_u e(-u⁻¹ / N)` are the Gauss sum `μ(N)` of the principal character
+  set Φ : ZMod N → ℂ := ⇑(1 : DirichletCharacter ℂ N)
+  have hconst (u : (ZMod N)ˣ) : ZMod.dft Φ u = ZMod.dft Φ 1 := by
+    have hΦ : (fun j ↦ Φ ((u⁻¹ : (ZMod N)ˣ) * j)) = Φ := funext fun j ↦ by
+      simp only [Φ, map_mul, MulChar.one_apply_coe, one_mul]
+    have h := ZMod.dft_comp_unitMul Φ u⁻¹ 1
+    rwa [hΦ, inv_inv, mul_one, eq_comm] at h
+  have hF1 : ZMod.dft Φ 1 = μ N := by
+    have h := gaussSum_mulShift (1 : DirichletCharacter ℂ N) ZMod.stdAddChar (-1)
+    rw [MulChar.one_apply_coe, one_mul, gaussSum_one, Units.val_neg, Units.val_one] at h
+    rw [fourierTransform_eq_gaussSum_mulShift, h]
+  have hsum : ∑ u : (ZMod N)ˣ, ZMod.stdAddChar (-(u : ZMod N)⁻¹) = ZMod.dft Φ 1 := by
+    rw [ZMod.dft_apply]
+    simp_rw [mul_one, smul_eq_mul, mul_comm (ZMod.stdAddChar _)]
+    rw [MulChar.sum_mul_eq_sum_units]
+    exact Fintype.sum_equiv (Equiv.inv (ZMod N)ˣ) _ _ fun u ↦ by
+      simp [ZMod.inv_coe_unit]
+  simp_rw [hconst, ← Finset.mul_sum, hsum, hF1, sq]
 
 end DirichletCharacter

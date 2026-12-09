@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Logarithmic kernels for real-measure potentials
@@ -14,6 +16,9 @@ The logarithmic kernel is continuous in its real argument when its complex param
 Away from its singularity, it converges to its real-axis value as the imaginary offset tends to
 zero. A logarithmic bound controls this approach for bounded real arguments and imaginary offsets
 of magnitude at most one.
+
+On the imaginary axis at height `t`, the kernel is `log (x² + t²) / 2`. Away from the pole,
+its derivative with respect to the height is `t / (x² + t²)`.
 -/
 
 public section
@@ -32,6 +37,24 @@ theorem continuous_log_sub_of_im_ne_zero {w : ℂ} (hw : w.im ≠ 0) :
 end TauCeti
 
 namespace Real
+
+/-- The vertical derivative of the regularized logarithmic kernel away from its pole. -/
+theorem hasDerivAt_half_log_add_sq (x : ℝ) {η : ℝ} (h : x ^ 2 + η ^ 2 ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2)
+      (η / (x ^ 2 + η ^ 2)) η := by
+  have hd := (hasDerivAt_pow 2 η).const_add (x ^ 2)
+  convert (hd.log h).div_const 2 using 1
+  simp only [Nat.cast_two, Nat.reduceSub, pow_one]
+  ring
+
+/-- The logarithmic kernel on the imaginary axis in real coordinates. -/
+theorem log_norm_mul_I_sub (t x : ℝ) :
+    Real.log ‖(t : ℂ) * Complex.I - x‖ = Real.log (x ^ 2 + t ^ 2) / 2 := by
+  have hnorm : ‖(t : ℂ) * Complex.I - x‖ ^ 2 = x ^ 2 + t ^ 2 := by
+    rw [Complex.sq_norm]
+    simp [Complex.normSq_apply, pow_two]
+  rw [← hnorm, Real.log_pow]
+  ring
 
 /-- The logarithmic kernel converges to its real-axis value away from its singularity. -/
 theorem tendsto_log_norm_add_mul_I_sub (x y : ℝ) (hxy : y ≠ x) :

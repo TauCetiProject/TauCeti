@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.TraceShortExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.FourLemma
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H2ZMod
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Coeffaceable
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Devissage
 

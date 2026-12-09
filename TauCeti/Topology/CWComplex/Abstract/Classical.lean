@@ -13,7 +13,7 @@ public import TauCeti.Topology.CWComplex.Classical.CWType
 import TauCeti.Topology.CWComplex.Abstract.ClosureFinite
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.Category.TopCat.RelativeCellComplex
-import TauCeti.Topology.Maps.DomRestrict
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Categorical relative CW complexes are classical relative CW complexes

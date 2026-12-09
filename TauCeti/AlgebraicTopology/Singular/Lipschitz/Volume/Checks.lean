@@ -127,9 +127,7 @@ theorem exists_ne_zero_lipschitzSingularChainMass_zero_cycle (y : Y) :
   have hface (i : Fin 2) : ((L.δ i σ).val) =
       (X.toSSetObjEquiv (.op ⦋0⦌)).symm (ContinuousMap.const _ y) :=
     by
-      -- The Lipschitz subcomplex inherits its face maps from the singular simplicial set.
-      change (toSSet.obj X).δ i σ₀ =
-        (X.toSSetObjEquiv (.op ⦋0⦌)).symm (ContinuousMap.const _ y)
+      rw [lipschitzSingularSubcomplex_δ_val]
       exact TauCeti.TopCat.δ_toSSetObjEquiv_symm_eq (X := X) (n := 0) f i
         (ContinuousMap.const _ y) (fun _ ↦ rfl)
   have hd : L.δ (0 : Fin 2) σ = L.δ (1 : Fin 2) σ :=
@@ -138,14 +136,29 @@ theorem exists_ne_zero_lipschitzSingularChainMass_zero_cycle (y : Y) :
   · intro hz
     rw [hz, map_zero] at hc
     exact one_ne_zero (Finsupp.single_eq_zero.1 hc.symm)
-  · have h : L.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ ≫
-        (L.chainComplex (ModuleCat.of ℤ (ULift.{u} ℤ))).d 1 0 = 0 := by
-      rw [SSet.ιChainComplex_d (n := 0), Fin.sum_univ_two, hd]
-      simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_zsmul, neg_one_zsmul,
-        add_neg_cancel]
-    have he := congrArg (fun k ↦ k (ULift.up (1 : ℤ))) h
-    rw [ConcreteCategory.comp_apply] at he
-    exact he
+  · rw [lipschitzSingularChainComplex_d_ιChainComplex_one, hd, sub_self]
   · rw [lipschitzSingularChainMass_def, hc, Finsupp.sum_single_index (by simp), hv, mul_zero]
+
+/-- A point chain has mass one. -/
+@[simp] theorem lipschitzSingularChainMass_lipschitzPointChain (y : Y) :
+    lipschitzSingularChainMass (lipschitzPointChain y) = 1 := by
+  rw [lipschitzPointChain_def, lipschitzSingularChainMass_ι, lipschitzSimplexVolume_zero_dim]
+  norm_num
+
+/-- Every nonzero Lipschitz zero-chain has mass at least one. -/
+theorem one_le_lipschitzSingularChainMass_zero_dim_of_ne_zero
+    {c : (lipschitzSingularChainComplex Y).X 0} (hc : c ≠ 0) :
+    1 ≤ lipschitzSingularChainMass c := by
+  classical
+  let a := lipschitzSingularChainCoefficients c
+  have ha : a ≠ 0 := fun h ↦ hc (lipschitzSingularChainCoefficients.injective
+    (h.trans (map_zero lipschitzSingularChainCoefficients).symm))
+  obtain ⟨σ, hσ⟩ := Finsupp.support_nonempty_iff.mpr ha
+  have hpos : 0 < (a σ).natAbs := Int.natAbs_pos.mpr (Finsupp.mem_support_iff.mp hσ)
+  rw [lipschitzSingularChainMass_zero_dim]
+  -- A positive natural coefficient contributes at least one to the extended-real mass.
+  have hterm : (1 : ℝ≥0∞) ≤ ((a σ).natAbs : ℝ≥0∞) := by exact_mod_cast hpos
+  exact hterm.trans
+    (Finset.single_le_sum (f := fun i ↦ ((a i).natAbs : ℝ≥0∞)) (fun _ _ ↦ zero_le) hσ)
 
 end TauCeti.TopCat
