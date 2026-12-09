@@ -57,8 +57,8 @@ so `(χ(ℓ)⁻¹ - χ'(ℓ)⁻¹) (ℓ^k - ℓ^(k-1)) = 0`, and `χ(ℓ) = χ'(
 All in the namespace `HeckeRing.GL2.Newform`:
 
 * `χ_comp_unitsMap_eq_of_forall_notMem_prime_qExpansion_coeff_eq`: if `a_p(f) = a_p(g)` at every
-  prime `p ∤ Q` outside a finite set, for a nonzero common multiple `Q` of the levels, the
-  nebentypes induce the same character modulo `Q`.
+  prime `p ∤ Q` outside a finite set, for a common multiple `Q` of the levels, the nebentypes
+  induce the same character modulo `Q`.
 * `exists_level_eq_and_χ_eq_and_coe_eq_of_forall_notMem_prime_qExpansion_coeff_eq`: **strong
   multiplicity one across levels**, from the coefficients at the primes alone: `N = M`, the
   nebentypes agree, and `f = g` as functions on `ℍ`.
@@ -601,28 +601,37 @@ private theorem changeLevel_dirichletLift_eq [NeZero Q] (f : Newform N k) (g : N
 /-! ### Strong multiplicity one across levels -/
 
 /-- **The coefficients at the primes determine the nebentypus across levels.** If newforms `f`
-and `g` of the same weight and of levels `N` and `M` dividing `Q ≠ 0` have the same Fourier
+and `g` of the same weight and of levels `N` and `M` dividing `Q` have the same Fourier
 coefficient `a_p` at every prime `p ∤ Q` outside a finite set, their nebentypes induce the same
-character modulo `Q`.
+character modulo `Q`. (For `Q = 0` no prime is prime to `Q`, and the conclusion holds because
+both nebentypes take the value `(-1)^k` at `-1`.)
 
 Unlike `Newform.χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq`, nothing is assumed at
 the composite indices. The proof compares the coefficients of the two sides of the nebentypus
 identity `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq`
 at a multiple of `Q` divisible by the exceptional primes. -/
-theorem χ_comp_unitsMap_eq_of_forall_notMem_prime_qExpansion_coeff_eq [NeZero Q]
-    (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q) {S : Finset ℕ}
+theorem χ_comp_unitsMap_eq_of_forall_notMem_prime_qExpansion_coeff_eq (f : Newform N k)
+    (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q) {S : Finset ℕ}
     (h : ∀ p : ℕ, p.Prime → p.Coprime Q → p ∉ S →
       (qExpansion 1 f.toCuspForm).coeff p = (qExpansion 1 g.toCuspForm).coeff p) :
     f.χ.comp (ZMod.unitsMap hN) = g.χ.comp (ZMod.unitsMap hM) := by
+  rcases eq_or_ne Q 0 with rfl | hQ
+  · -- the units of `ZMod 0 = ℤ` are `±1`
+    rw [← changeLevel_dirichletLift_toUnitHom, ← changeLevel_dirichletLift_toUnitHom]
+    refine congrArg MulChar.toUnitHom (MulChar.ext fun u ↦ ?_)
+    obtain hu | hu : (u : ZMod 0) = 1 ∨ (u : ZMod 0) = -1 := Int.isUnit_iff.mp u.isUnit
+    · rw [hu, MulChar.map_one, MulChar.map_one]
+    · rw [hu, changeLevel_apply_neg_one, changeLevel_apply_neg_one, dirichletLift_apply_neg_one,
+        dirichletLift_apply_neg_one]
   -- a multiple of `Q` divisible by the primes of `S`
   have hL : Q ∣ Q * ∏ p ∈ S with p.Prime, p := dvd_mul_right _ _
-  have : NeZero (Q * ∏ p ∈ S with p.Prime, p) := ⟨mul_ne_zero (NeZero.ne Q)
+  have : NeZero (Q * ∏ p ∈ S with p.Prime, p) := ⟨mul_ne_zero hQ
     (Finset.prod_ne_zero_iff.mpr fun p hp ↦ (Finset.mem_filter.mp hp).2.ne_zero)⟩
-  have hQ := congrArg MulChar.toUnitHom (changeLevel_dirichletLift_eq f g (hN.trans hL)
+  have hχQ := congrArg MulChar.toUnitHom (changeLevel_dirichletLift_eq f g (hN.trans hL)
     (hM.trans hL) fun p hp hpQ ↦ h p hp (hpQ.coprime_dvd_right hL) fun hpS ↦
       hp.ne_one (hpQ.eq_one_of_dvd (dvd_mul_of_dvd_right
         (Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨hpS, hp⟩)) _)))
-  rw [changeLevel_dirichletLift_toUnitHom, changeLevel_dirichletLift_toUnitHom] at hQ
+  rw [changeLevel_dirichletLift_toUnitHom, changeLevel_dirichletLift_toUnitHom] at hχQ
   refine (MonoidHom.cancel_right (ZMod.unitsMap_surjective hL)).mp ?_
   rwa [MonoidHom.comp_assoc, MonoidHom.comp_assoc, ZMod.unitsMap_comp, ZMod.unitsMap_comp]
 
