@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comonad
 public import TauCeti.Algebra.Category.ModuleCat.TensorOverlap.Basic
 
@@ -54,18 +53,11 @@ universe u
 
 open CategoryTheory TensorProduct
 open scoped ChangeOfRings
-
-namespace ModuleCat
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
-
-/-- The restriction of scalars of an `S`-module along `algebraMap R S` is an `R`-module for which
-the actions of `R` and `S` form a scalar tower. -/
-instance isScalarTower_restrictScalars_algebraMap (N : ModuleCat.{u} S) :
-    IsScalarTower R S ((restrictScalars (algebraMap R S)).obj N) :=
-  IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-
-end ModuleCat
+open ModuleCat (extendRestrictScalarsAdj_counit_app_extendScalarsAlgebraMapIso_inv_apply
+  extendRestrictScalarsAdj_toComonad_δ_app_extendScalarsAlgebraMapIso_inv_apply
+  extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply
+  extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply_of_apply_eq
+  tensorTensorEquivToComonadObjObj)
 
 namespace TauCeti
 
@@ -148,21 +140,14 @@ def isoMk {D D' : ModuleOverlapDatum R S} (e : D.N ≅ D'.N)
     D ≅ D' where
   hom := ⟨e.hom, comm⟩
   inv := ⟨e.inv, by
-    set r := ModuleCat.restrictScalars (algebraMap R S)
-    have hinv {N N' : ModuleCat.{u} S} (f : N ⟶ N') (g : N' ⟶ N) (h : f ≫ g = 𝟙 _) :
-        (r.map g).hom ∘ₗ (r.map f).hom = LinearMap.id := by
-      rw [← ModuleCat.hom_comp, ← r.map_comp, h, r.map_id, ModuleCat.hom_id]
-    refine LinearMap.ext fun x ↦ ?_
-    obtain ⟨y, rfl⟩ : ∃ y, (r.map e.hom).hom.rTensor S y = x :=
-      ⟨(r.map e.inv).hom.rTensor S x, by
-        rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hinv _ _ e.inv_hom_id,
-          LinearMap.rTensor_id, LinearMap.id_apply]⟩
-    have hy := congr($comm y)
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at hy ⊢
-    rw [← hy, ← LinearMap.comp_apply ((r.map e.inv).hom.lTensor S), ← LinearMap.lTensor_comp,
-      hinv _ _ e.hom_inv_id, LinearMap.lTensor_id, LinearMap.id_apply,
-      ← LinearMap.comp_apply ((r.map e.inv).hom.rTensor S), ← LinearMap.rTensor_comp,
-      hinv _ _ e.hom_inv_id, LinearMap.rTensor_id, LinearMap.id_apply]⟩
+    -- `eR` is `e` on the restrictions of scalars: by definition, `eR` and `eR.symm` are the
+    -- restrictions of scalars of `e.hom` and `e.inv`.
+    let eR := ((ModuleCat.restrictScalars (algebraMap R S)).mapIso e).toLinearEquiv
+    change (eR.symm.lTensor S).toLinearMap ∘ₗ _ = _ ∘ₗ (eR.symm.rTensor S).toLinearMap
+    rw [← LinearEquiv.symm_lTensor, ← LinearEquiv.symm_rTensor,
+      LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+      LinearEquiv.eq_comp_toLinearMap_symm]
+    exact comm.symm⟩
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
@@ -186,101 +171,15 @@ namespace TensorOverlap
 
 variable {R S}
 
-
-/-- The identification `S ⊗_R N ≅ (extendScalars (algebraMap R S)).obj N`, as an `R`-linear
-equivalence onto the restriction of scalars of the value of the comonad at `N`. -/
-private def iotaR (N : ModuleCat.{u} S) :
-    S ⊗[R] (res N) ≃ₗ[R] res ((𝒢 : ModuleCat S ⥤ ModuleCat S).obj N) where
-  toFun x := (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv x
-  invFun y := (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).hom y
-  map_add' := map_add _
-  map_smul' r x := by
-    rw [← algebraMap_smul S r x, map_smul]
-    rfl
-  left_inv x := by
-    simp only
-    exact congr($((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv_hom_id) x)
-  right_inv y := by
-    simp only
-    exact congr($((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).hom_inv_id) y)
-
-/-- The comparison `S ⊗_R (S ⊗_R N) ≃ S ⊗_R (S ⊗_R N)`, `s ⊗ y ↦ s ⊗ y`, onto the value of the
-comonad at the value of the comonad at `N`. -/
-private def iotaTwo (N : ModuleCat.{u} S) :
-    S ⊗[R] (S ⊗[R] (res N)) ≃ₗ[S]
-      (𝒢 : ModuleCat S ⥤ ModuleCat S).obj ((𝒢 : ModuleCat S ⥤ ModuleCat S).obj N) :=
-  (LinearEquiv.baseChange R S _ _ (iotaR N)).trans
-    (ModuleCat.extendScalarsAlgebraMapIso (S := S)
-      (res ((𝒢 : ModuleCat S ⥤ ModuleCat S).obj N))).toLinearEquiv.symm
-
-private theorem iotaR_apply (N : ModuleCat.{u} S) (x : S ⊗[R] (res N)) :
-    iotaR N x = (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv x :=
-  rfl
-
-private theorem iotaTwo_tmul (N : ModuleCat.{u} S) (s : S) (y : S ⊗[R] (res N)) :
-    iotaTwo N (s ⊗ₜ y) = s ⊗ₜ[R, algebraMap R S] iotaR N y :=
-  ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ s (iotaR N y)
-
-/-- The counit of the comonad, read on `S ⊗_R N`, is the multiplication `s ⊗ n ↦ s n`. -/
-private theorem counit_app_inv (N : ModuleCat.{u} S) (x : S ⊗[R] (res N)) :
-    (ModuleCat.extendRestrictScalarsAdj (algebraMap R S)).counit.app N
-        ((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv x) =
-      (LinearMap.id : (res N) →ₗ[R] (res N)).liftBaseChange S x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    rw [map_add, map_add (LinearMap.liftBaseChange S LinearMap.id), ← hx, ← hy]
-    exact map_add _ _ _
-  | tmul s n =>
-    rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, LinearMap.liftBaseChange_tmul,
-      LinearMap.id_apply]
-    exact ModuleCat.extendRestrictScalarsAdj_counit_app_apply_tmul (algebraMap R S) N s n
-
-/-- The comultiplication of the comonad, read on `S ⊗_R N`, is `s ⊗ n ↦ s ⊗ 1 ⊗ n`. -/
-private theorem comul_app_inv (N : ModuleCat.{u} S) (x : S ⊗[R] (res N)) :
-    (𝒢 : Comonad (ModuleCat S)).δ.app N
-        ((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv x) =
-      iotaTwo N ((TensorProduct.mk R S (res N) 1).baseChange S x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    rw [map_add, map_add (LinearMap.baseChange S _), map_add (iotaTwo N), ← hx, ← hy]
-    exact map_add _ _ _
-  | tmul s n =>
-    rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, LinearMap.baseChange_tmul,
-      iotaTwo_tmul, TensorProduct.mk_apply, iotaR_apply,
-      ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
-    exact ModuleCat.extendRestrictScalarsAdj_toComonad_δ_app_apply_tmul (algebraMap R S) N s n
-
-/-- The comonad applied to a map `a : N ⟶ S ⊗_R N`, read on `S ⊗_R N`, is the base change of
-`a`. -/
-private theorem map_app_inv {N : ModuleCat.{u} S}
-    (a : N ⟶ (𝒢 : ModuleCat S ⥤ ModuleCat S).obj N) (d : (res N) →ₗ[S] S ⊗[R] (res N))
-    (had : ∀ n, a n = (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv (d n))
-    (x : S ⊗[R] (res N)) :
-    (𝒢 : ModuleCat S ⥤ ModuleCat S).map a
-        ((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv x) =
-      iotaTwo N ((d.restrictScalars R).baseChange S x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    rw [map_add, map_add (LinearMap.baseChange S _), map_add (iotaTwo N), ← hx, ← hy]
-    exact map_add _ _ _
-  | tmul s n =>
-    rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, LinearMap.baseChange_tmul, iotaTwo_tmul,
-      LinearMap.restrictScalars_apply, iotaR_apply]
-    exact (ModuleCat.ExtendScalars.map_tmul (algebraMap R S) _ s n).trans
-      (congrArg (s ⊗ₜ[R, algebraMap R S] ·) (had n))
-
 /-- A morphism of `S`-modules, as an `S`-linear map between their restrictions of scalars. -/
 private def resHom {N N' : ModuleCat.{u} S} (f : N ⟶ N') : (res N) →ₗ[S] (res N') :=
+  -- `res N` has, by definition, the carrier and the `S`-action of `N`.
   f.hom
 
-/-- The comonad applied to a morphism `f`, read on `S ⊗_R N`, is the base change of `f`. -/
-private theorem comonad_map_inv {N N' : ModuleCat.{u} S} (f : N ⟶ N') (x : S ⊗[R] (res N)) :
-    (𝒢 : ModuleCat S ⥤ ModuleCat S).map f
-        ((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N)).inv x) =
-      (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res N')).inv
-        (((resHom f).restrictScalars R).baseChange S x) :=
-  congr($(ModuleCat.extendScalarsAlgebraMapIso_inv_naturality
-    ((ModuleCat.restrictScalars (algebraMap R S)).map f)) x).symm
+/-- The restriction of scalars to `R` of `resHom f` is the restriction of scalars of `f`. -/
+private theorem restrictScalars_resHom {N N' : ModuleCat.{u} S} (f : N ⟶ N') :
+    (resHom f).restrictScalars R = ((ModuleCat.restrictScalars (algebraMap R S)).map f).hom :=
+  rfl
 
 end TensorOverlap
 
@@ -300,9 +199,11 @@ def coaction (D : ModuleOverlapDatum R S) :
 
 /-- The coaction of a tensor-overlap datum sends `n` to `θ (n ⊗ 1)`, read in the value of the
 comonad through `ModuleCat.extendScalarsAlgebraMapIso`. -/
+@[simp]
 theorem coaction_apply (D : ModuleOverlapDatum R S) (n : D.N) :
     D.coaction.hom n = (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res D.N)).inv
       (TensorOverlap.coaction D.θ.toLinearMap n) := by
+  -- A composite in `ModuleCat` applied to `n` is, by definition, the composite of its maps.
   unfold coaction
   rfl
 
@@ -312,7 +213,8 @@ theorem coaction_counit (D : ModuleOverlapDatum R S) :
     D.coaction ≫ (𝒢 : Comonad (ModuleCat S)).ε.app D.N = 𝟙 D.N := by
   ext n
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, coaction_apply]
-  exact (counit_app_inv (R := R) D.N _).trans (liftBaseChange_coaction D.θ_tmul_mul D.cocycle n)
+  exact (extendRestrictScalarsAdj_counit_app_extendScalarsAlgebraMapIso_inv_apply (R := R)
+    D.N _).trans (liftBaseChange_coaction D.θ_tmul_mul D.cocycle n)
 
 /-- The coassociativity of the coaction of a tensor-overlap datum: the cocycle condition at
 `n ⊗ 1 ⊗ 1`. -/
@@ -321,8 +223,10 @@ theorem coaction_coassoc (D : ModuleOverlapDatum R S) :
       D.coaction ≫ (𝒢 : ModuleCat S ⥤ ModuleCat S).map D.coaction := by
   ext n
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-    coaction_apply, comul_app_inv, map_app_inv D.coaction _ D.coaction_apply]
-  exact congrArg _ (baseChange_coaction_coaction D.cocycle n).symm
+    coaction_apply,
+    extendRestrictScalarsAdj_toComonad_δ_app_extendScalarsAlgebraMapIso_inv_apply,
+    extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply_of_apply_eq
+      D.coaction _ D.coaction_apply, baseChange_coaction_coaction D.cocycle n]
 
 /-- A morphism of tensor-overlap descent data intertwines their coactions. -/
 theorem coaction_naturality {D D' : ModuleOverlapDatum R S} (f : D ⟶ D') :
@@ -331,7 +235,8 @@ theorem coaction_naturality {D D' : ModuleOverlapDatum R S} (f : D ⟶ D') :
     D.θ_tmul_mul D'.θ_tmul_mul (resHom f.hom)).1 f.comm
   ext n
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-    coaction_apply, coaction_apply, comonad_map_inv]
+    coaction_apply, coaction_apply,
+    extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply]
   exact congrArg _ congr($H n)
 
 variable (R S) in
@@ -357,13 +262,16 @@ variable (C : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComona
 /-- The coaction `N → S ⊗_R N` of a coalgebra for the comonad of extension and restriction of
 scalars, with `S ⊗_R N` formed with the algebra structure of `S`. -/
 def coalgebraCoaction : (res C.A) →ₗ[S] S ⊗[R] (res C.A) :=
+  -- `res C.A` has, by definition, the carrier and the `S`-action of `C.A`, so the underlying
+  -- linear map of `a` is also an `S`-linear map out of `res C.A`.
   let a : C.A ⟶ ModuleCat.of S (S ⊗[R] (res C.A)) :=
     C.a ≫ (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).hom
   a.hom
 
 /-- `coalgebraCoaction C` is the coaction of `C`, read through
 `ModuleCat.extendScalarsAlgebraMapIso`. -/
-theorem extendScalarsAlgebraMapIso_inv_coalgebraCoaction (n : C.A) :
+@[simp]
+theorem extendScalarsAlgebraMapIso_inv_coalgebraCoaction (n : res C.A) :
     (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).inv (coalgebraCoaction C n) =
       C.a n := by
   unfold coalgebraCoaction
@@ -372,23 +280,22 @@ theorem extendScalarsAlgebraMapIso_inv_coalgebraCoaction (n : C.A) :
 /-- The counit law of a coalgebra: if its coaction sends `n` to `Σ aᵢ ⊗ nᵢ`, then
 `Σ aᵢ nᵢ = n`. -/
 theorem liftBaseChange_coalgebraCoaction (n : res C.A) :
-    (LinearMap.id : (res C.A) →ₗ[R] (res C.A)).liftBaseChange S (coalgebraCoaction C n) = n :=
-  (counit_app_inv (R := R) C.A _).symm.trans
-    ((congrArg (fun x ↦ (ModuleCat.extendRestrictScalarsAdj (algebraMap R S)).counit.app C.A x)
-      (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n)).trans congr($C.counit n))
+    (LinearMap.id : (res C.A) →ₗ[R] (res C.A)).liftBaseChange S (coalgebraCoaction C n) = n := by
+  rw [← extendRestrictScalarsAdj_counit_app_extendScalarsAlgebraMapIso_inv_apply,
+    extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
+  exact congr($C.counit n)
 
 /-- The coassociativity law of a coalgebra: if its coaction `d` sends `n` to `Σ aᵢ ⊗ nᵢ`, then
 `Σ aᵢ ⊗ d nᵢ = Σ aᵢ ⊗ 1 ⊗ nᵢ`. -/
 theorem baseChange_coalgebraCoaction_coalgebraCoaction (n : res C.A) :
     ((coalgebraCoaction C).restrictScalars R).baseChange S (coalgebraCoaction C n) =
       (TensorProduct.mk R S (res C.A) 1).baseChange S (coalgebraCoaction C n) := by
-  apply (iotaTwo (R := R) C.A).injective
-  have h := extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n
-  rw [← map_app_inv C.a _ (fun n ↦ (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n).symm),
-    ← comul_app_inv]
-  exact (congrArg (fun x ↦ (𝒢 : ModuleCat S ⥤ ModuleCat S).map C.a x) h).trans
-    (congr($C.coassoc n).symm.trans
-      (congrArg (fun x ↦ (𝒢 : Comonad (ModuleCat S)).δ.app C.A x) h.symm))
+  apply (tensorTensorEquivToComonadObjObj (R := R) C.A).injective
+  rw [← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply_of_apply_eq
+      C.a _ (fun n ↦ (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n).symm),
+    ← extendRestrictScalarsAdj_toComonad_δ_app_extendScalarsAlgebraMapIso_inv_apply,
+    extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
+  exact congr($C.coassoc n).symm
 
 end OfCoalgebra
 
@@ -419,10 +326,11 @@ def ofCoalgebra : (𝒢 : Comonad (ModuleCat.{u} S)).Coalgebra ⥤ ModuleOverlap
         rw [coaction_transition, coaction_transition]
         refine LinearMap.ext fun n ↦ (ModuleCat.mono_iff_injective
           (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C'.A)).inv).1 inferInstance ?_
-        exact (comonad_map_inv (R := R) f.f (coalgebraCoaction C n)).symm.trans <|
-          (congrArg (fun x ↦ (𝒢 : ModuleCat S ⥤ ModuleCat S).map f.f x)
-            (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n)).trans <|
-          congr($f.h n).trans (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C' (f.f n)).symm }
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, restrictScalars_resHom,
+          ← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply,
+          extendScalarsAlgebraMapIso_inv_coalgebraCoaction,
+          extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
+        exact congr($f.h n) }
 
 /-- The coalgebra of a tensor-overlap datum has coaction `n ↦ θ (n ⊗ 1)`. -/
 theorem coalgebraCoaction_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
@@ -435,24 +343,16 @@ theorem coalgebraCoaction_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
 isomorphism. -/
 theorem θ_ofCoalgebra_obj_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
     ((ofCoalgebra R S).obj ((toCoalgebra R S).obj D)).θ.toLinearMap = D.θ.toLinearMap := by
-  rw [ofCoalgebra_obj_θ]
-  exact (transitionEquiv_toLinearMap _ _).trans <|
-    (congrArg transition (coalgebraCoaction_toCoalgebra_obj D)).trans
-      (transition_coaction D.θ_tmul_mul)
+  rw [ofCoalgebra_obj_θ, transitionEquiv_toLinearMap, coalgebraCoaction_toCoalgebra_obj,
+    transition_coaction D.θ_tmul_mul]
 
 /-- Passing from a coalgebra to its tensor-overlap datum and back recovers the coaction. -/
 theorem coaction_ofCoalgebra_obj
     (C : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra) :
     ((ofCoalgebra R S).obj C).coaction = C.a := by
-  have h : ((ofCoalgebra R S).obj C).θ.toLinearMap = transition (coalgebraCoaction C) :=
-    transitionEquiv_toLinearMap _ _
   ext n
-  exact (coaction_apply _ n).trans <|
-    (congrArg (fun φ ↦ (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).inv
-      (TensorOverlap.coaction φ n)) h).trans <|
-    (congrArg (fun x ↦ (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).inv x)
-      congr($(coaction_transition (coalgebraCoaction C)) n)).trans
-    (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n)
+  rw [coaction_apply, ofCoalgebra_obj_θ, transitionEquiv_toLinearMap, coaction_transition]
+  exact extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n
 
 variable (R S) in
 /-- **Tensor-overlap descent data are scalar-extension coalgebras.** For every `R`-algebra `S`,

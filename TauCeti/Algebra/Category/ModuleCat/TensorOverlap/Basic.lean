@@ -57,8 +57,8 @@ open TensorProduct
 
 namespace TauCeti.TensorOverlap
 
-variable {R S M M' : Type*} [CommRing R] [CommRing S] [Algebra R S]
-  [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
+variable {R S M M' : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
 
 section Cocycle
 
@@ -110,19 +110,15 @@ variable (d : M →ₗ[S] S ⊗[R] M)
 `θ_d (m ⊗ b) = Σ aᵢ ⊗ b nᵢ`. -/
 def transition : M ⊗[R] S →ₗ[S] S ⊗[R] M :=
   AlgebraTensorModule.lift <| LinearMap.mk₂' S R
-    (fun m b ↦ (DistribSMul.toLinearMap R M b).baseChange S (d m))
+    (fun m b ↦ (Algebra.lsmul R R M b).baseChange S (d m))
     (fun m₁ m₂ b ↦ by simp)
     (fun s m b ↦ by simp)
-    (fun m b₁ b₂ ↦ by
-      rw [show DistribSMul.toLinearMap R M (b₁ + b₂) =
-        DistribSMul.toLinearMap R M b₁ + DistribSMul.toLinearMap R M b₂ from
-          LinearMap.ext fun x ↦ add_smul b₁ b₂ x, LinearMap.baseChange_add, LinearMap.add_apply])
-    (fun r m b ↦ by
-      rw [show DistribSMul.toLinearMap R M (r • b) = r • DistribSMul.toLinearMap R M b from
-          LinearMap.ext fun x ↦ smul_assoc r b x, LinearMap.baseChange_smul, LinearMap.smul_apply])
+    (fun m b₁ b₂ ↦ by rw [map_add, LinearMap.baseChange_add, LinearMap.add_apply])
+    (fun r m b ↦ by rw [map_smul, LinearMap.baseChange_smul, LinearMap.smul_apply])
 
+@[simp]
 theorem transition_tmul (m : M) (b : S) :
-    transition d (m ⊗ₜ b) = (DistribSMul.toLinearMap R M b).baseChange S (d m) := by
+    transition d (m ⊗ₜ b) = (Algebra.lsmul R R M b).baseChange S (d m) := by
   simp [transition]
 
 /-- The inverse `ψ_d : S ⊗_R M → M ⊗_R S` of the transition map of a coaction `d`: if
@@ -130,40 +126,12 @@ theorem transition_tmul (m : M) (b : S) :
 def transitionInv : S ⊗[R] M →ₗ[S] M ⊗[R] S :=
   ((TensorProduct.comm R S M).toLinearMap ∘ₗ d.restrictScalars R).liftBaseChange S
 
+@[simp]
 theorem transitionInv_tmul (s : S) (m : M) :
     transitionInv d (s ⊗ₜ m) = s • TensorProduct.comm R S M (d m) := by
   simp [transitionInv]
 
 end Transition
-
-/-! ### Auxiliary identities -/
-
-section Aux
-
-/-- The second-factor action of a product is the composite of the second-factor actions. -/
-private theorem baseChange_toLinearMap_mul (b c : S) (x : S ⊗[R] M) :
-    (DistribSMul.toLinearMap R M (b * c)).baseChange S x =
-      (DistribSMul.toLinearMap R M b).baseChange S
-        ((DistribSMul.toLinearMap R M c).baseChange S x) := by
-  rw [show DistribSMul.toLinearMap R M (b * c) =
-    DistribSMul.toLinearMap R M b ∘ₗ DistribSMul.toLinearMap R M c from
-      LinearMap.ext fun y ↦ mul_smul b c y, LinearMap.baseChange_comp, LinearMap.comp_apply]
-
-private theorem baseChange_toLinearMap_one (x : S ⊗[R] M) :
-    (DistribSMul.toLinearMap R M (1 : S)).baseChange S x = x := by
-  rw [show DistribSMul.toLinearMap R M (1 : S) = LinearMap.id from
-    LinearMap.ext fun y ↦ one_smul S y, LinearMap.baseChange_id, LinearMap.id_apply]
-
-/-- The second-factor action commutes with the base change of an `S`-linear map. -/
-private theorem baseChange_restrictScalars_baseChange_toLinearMap (h : M →ₗ[S] M') (c : S)
-    (x : S ⊗[R] M) :
-    (h.restrictScalars R).baseChange S ((DistribSMul.toLinearMap R M c).baseChange S x) =
-      (DistribSMul.toLinearMap R M' c).baseChange S ((h.restrictScalars R).baseChange S x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a n => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-end Aux
 
 /-! ### From a coaction to a tensor overlap -/
 
@@ -195,12 +163,12 @@ private theorem contractRight_tmul (s a c : S) (v : M) :
   simp [contractRight]
 
 private theorem transitionInv_baseChange_toLinearMap (b : S) (x : S ⊗[R] M) :
-    transitionInv d ((DistribSMul.toLinearMap R M b).baseChange S x) =
+    transitionInv d ((Algebra.lsmul R R M b).baseChange S x) =
       contractLeft b ((d.restrictScalars R).baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a n =>
-    simp only [LinearMap.baseChange_tmul, DistribSMul.toLinearMap_apply, transitionInv_tmul,
+    simp only [LinearMap.baseChange_tmul, Algebra.lsmul_apply, transitionInv_tmul,
       LinearMap.restrictScalars_apply, map_smul]
     induction d n using TensorProduct.inductionOn with
     | add y z hy hz => simp only [smul_add, map_add, tmul_add, hy, hz]
@@ -286,21 +254,22 @@ variable (d : M →ₗ[S] S ⊗[R] M)
 `θ_d (m ⊗ c b) = (1 ⊗ c) • θ_d (m ⊗ b)`. -/
 theorem transition_tmul_mul (m : M) (b c : S) :
     transition d (m ⊗ₜ (c * b)) =
-      (DistribSMul.toLinearMap R M c).baseChange S (transition d (m ⊗ₜ b)) := by
-  rw [transition_tmul, transition_tmul, baseChange_toLinearMap_mul]
+      (Algebra.lsmul R R M c).baseChange S (transition d (m ⊗ₜ b)) := by
+  rw [transition_tmul, transition_tmul, map_mul, Module.End.mul_eq_comp, LinearMap.baseChange_comp,
+    LinearMap.comp_apply]
 
 /-- The map `a ⊗ t ⊗ v ↦ a ⊗ b t ⊗ c v`, used for the cocycle condition of `θ_d`. -/
 private def scaleTail (b c : S) : S ⊗[R] (S ⊗[R] M) →ₗ[R] S ⊗[R] (S ⊗[R] M) :=
-  (TensorProduct.map (LinearMap.mulLeft R b) (DistribSMul.toLinearMap R M c)).lTensor S
+  (TensorProduct.map (LinearMap.mulLeft R b) (Algebra.lsmul R R M c)).lTensor S
 
 private theorem baseChange12_assoc_baseChange_toLinearMap (b c : S) (x : S ⊗[R] M) :
     baseChange12 ((transition d).restrictScalars R) (TensorProduct.assoc R S M S
-      ((DistribSMul.toLinearMap R M b).baseChange S x ⊗ₜ c)) =
+      ((Algebra.lsmul R R M b).baseChange S x ⊗ₜ c)) =
       scaleTail b c ((d.restrictScalars R).baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
   | tmul a n =>
-    simp only [LinearMap.baseChange_tmul, DistribSMul.toLinearMap_apply,
+    simp only [LinearMap.baseChange_tmul, Algebra.lsmul_apply,
       TensorProduct.assoc_tmul, baseChange12_tmul, LinearMap.restrictScalars_apply,
       transition_tmul, map_smul, scaleTail, LinearMap.lTensor_tmul]
     congr 1
@@ -310,7 +279,7 @@ private theorem baseChange12_assoc_baseChange_toLinearMap (b c : S) (x : S ⊗[R
 
 private theorem lTensor_comm_assoc_baseChange_toLinearMap (b c : S) (x : S ⊗[R] M) :
     (TensorProduct.comm R M S).toLinearMap.lTensor S (TensorProduct.assoc R S M S
-      ((DistribSMul.toLinearMap R M c).baseChange S x ⊗ₜ b)) =
+      ((Algebra.lsmul R R M c).baseChange S x ⊗ₜ b)) =
       scaleTail b c ((TensorProduct.mk R S M 1).baseChange S x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
@@ -354,13 +323,15 @@ theorem coaction_apply (m : M) : coaction θ m = θ (m ⊗ₜ 1) := by
 /-- The coaction of the transition map of `d` is `d`. -/
 @[simp]
 theorem coaction_transition (d : M →ₗ[S] S ⊗[R] M) : coaction (transition d) = d :=
-  LinearMap.ext fun m ↦ by rw [coaction_apply, transition_tmul, baseChange_toLinearMap_one]
+  LinearMap.ext fun m ↦ by
+    rw [coaction_apply, transition_tmul, map_one, Module.End.one_eq_id, LinearMap.baseChange_id,
+      LinearMap.id_apply]
 
 section SecondFactor
 
 variable {θ}
 variable (hθ : ∀ (m : M) (b c : S), θ (m ⊗ₜ (c * b)) =
-  (DistribSMul.toLinearMap R M c).baseChange S (θ (m ⊗ₜ b)))
+  (Algebra.lsmul R R M c).baseChange S (θ (m ⊗ₜ b)))
 include hθ
 
 /-- A map `θ : M ⊗_R S → S ⊗_R M` compatible with the second factors is the transition map of
@@ -373,7 +344,7 @@ theorem transition_coaction : transition (coaction θ) = θ :=
 /-- A map compatible with the second factors intertwines the second-factor actions. -/
 theorem map_lTensor_mulLeft (c : S) (x : M ⊗[R] S) :
     θ ((LinearMap.mulLeft R c).lTensor M x) =
-      (DistribSMul.toLinearMap R M c).baseChange S (θ x) := by
+      (Algebra.lsmul R R M c).baseChange S (θ x) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul m b => rw [LinearMap.lTensor_tmul, LinearMap.mulLeft_apply, hθ]
@@ -427,7 +398,7 @@ section Diagonal
 
 variable {θ : M ⊗[R] S ≃ₗ[S] S ⊗[R] M}
   (hθ : ∀ (m : M) (b c : S), θ (m ⊗ₜ (c * b)) =
-    (DistribSMul.toLinearMap R M c).baseChange S (θ (m ⊗ₜ b)))
+    (Algebra.lsmul R R M c).baseChange S (θ (m ⊗ₜ b)))
   (hcocycle : baseChange12 (θ.toLinearMap.restrictScalars R) ∘ₗ
       baseChange01 (θ.toLinearMap.restrictScalars R) =
     baseChange02 (θ.toLinearMap.restrictScalars R))
@@ -458,7 +429,7 @@ include hθ in
 private theorem mulRight_symm_tmul_liftBaseChange (x : S ⊗[R] M) :
     mulRight (θ.symm (1 ⊗ₜ (LinearMap.id : M →ₗ[R] M).liftBaseChange S x)) =
       mulRight (θ.symm x) := by
-  have hsymm (c : S) (y : S ⊗[R] M) : θ.symm ((DistribSMul.toLinearMap R M c).baseChange S y) =
+  have hsymm (c : S) (y : S ⊗[R] M) : θ.symm ((Algebra.lsmul R R M c).baseChange S y) =
       (LinearMap.mulLeft R c).lTensor M (θ.symm y) := by
     rw [θ.symm_apply_eq]
     have := map_lTensor_mulLeft (θ := θ.toLinearMap) hθ c (θ.symm y)
@@ -467,7 +438,7 @@ private theorem mulRight_symm_tmul_liftBaseChange (x : S ⊗[R] M) :
   | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
   | tmul a n =>
     rw [LinearMap.liftBaseChange_tmul, LinearMap.id_apply,
-      show (1 : S) ⊗ₜ[R] (a • n) = (DistribSMul.toLinearMap R M a).baseChange S (1 ⊗ₜ n) by simp,
+      show (1 : S) ⊗ₜ[R] (a • n) = (Algebra.lsmul R R M a).baseChange S (1 ⊗ₜ n) by simp,
       hsymm, mulRight_lTensor_mulLeft,
       show a ⊗ₜ[R] n = a • ((1 : S) ⊗ₜ[R] n) by rw [smul_tmul', smul_eq_mul, mul_one],
       map_smul, mulRight_smul]
@@ -505,9 +476,9 @@ section Morphism
 
 variable {θ : M ⊗[R] S →ₗ[S] S ⊗[R] M} {θ' : M' ⊗[R] S →ₗ[S] S ⊗[R] M'}
   (hθ : ∀ (m : M) (b c : S), θ (m ⊗ₜ (c * b)) =
-    (DistribSMul.toLinearMap R M c).baseChange S (θ (m ⊗ₜ b)))
+    (Algebra.lsmul R R M c).baseChange S (θ (m ⊗ₜ b)))
   (hθ' : ∀ (m : M') (b c : S), θ' (m ⊗ₜ (c * b)) =
-    (DistribSMul.toLinearMap R M' c).baseChange S (θ' (m ⊗ₜ b)))
+    (Algebra.lsmul R R M' c).baseChange S (θ' (m ⊗ₜ b)))
 include hθ hθ'
 
 /-- An `S`-linear map `h` intertwines two maps `θ`, `θ'` compatible with the second factors,
@@ -521,13 +492,17 @@ theorem lTensor_comp_eq_comp_rTensor_iff (h : M →ₗ[S] M') :
     ext m
     simpa [LinearMap.baseChange_eq_lTensor] using congr($H (m ⊗ₜ (1 : S)))
   · intro H
+    -- `h` commutes with the second-factor actions, hence so does its base change.
+    have hc (c : S) : (h.restrictScalars R).baseChange S ∘ₗ (Algebra.lsmul R R M c).baseChange S =
+        (Algebra.lsmul R R M' c).baseChange S ∘ₗ (h.restrictScalars R).baseChange S := by
+      rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
+      exact congrArg _ (LinearMap.ext (h.map_smul c))
     refine TensorProduct.ext' fun m b ↦ ?_
     have hm := congr($H m)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, coaction_apply, coaction_apply] at hm
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply,
-      ← mul_one b, hθ, hθ', ← hm, ← baseChange_restrictScalars_baseChange_toLinearMap]
-    simp only [LinearMap.baseChange_eq_lTensor]
+    simp only [LinearMap.comp_apply, coaction_apply] at hm
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.rTensor_tmul,
+      ← LinearMap.baseChange_eq_lTensor]
+    rw [← mul_one b, hθ, hθ', ← hm, ← LinearMap.comp_apply, hc, LinearMap.comp_apply]
 
 end Morphism
 

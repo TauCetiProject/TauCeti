@@ -160,7 +160,6 @@ noncomputable def extendScalarsLocalizationIso :
   let φ := algebraMap R (Localization T)
   let A := Localization T
   let E := (restrictScalars φ).obj (of A A)
-  have : IsScalarTower R A E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let c : E ≃ₗ[A] A := LinearEquiv.refl A A
   let b := TensorProduct.AlgebraTensorModule.congr c (LinearEquiv.refl R M)
   let e := b.trans (LocalizedModule.equivTensorProduct T M).symm
@@ -247,7 +246,6 @@ the two tensor products are identified by the identity of `S`. -/
 noncomputable def extendScalarsAlgebraMapIso (M : ModuleCat.{w} R) :
     (extendScalars (algebraMap R S)).obj M ≅ of S (S ⊗[R] M) :=
   let E := (restrictScalars (algebraMap R S)).obj (of S S)
-  have : IsScalarTower R S E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let c : E ≃ₗ[S] S := LinearEquiv.refl S S
   let e := TensorProduct.AlgebraTensorModule.congr c (LinearEquiv.refl R M)
   { hom := ofHom e.toLinearMap
