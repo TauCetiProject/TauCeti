@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Determinant.ConstantRank
 public import TauCeti.RingTheory.Flat.Rank
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
+import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.FractionalIdeal.Projective
 
 /-!
