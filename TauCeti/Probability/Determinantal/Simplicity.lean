@@ -109,26 +109,6 @@ private theorem iInter_codeDiagonal_subset {f : S → ℕ → Bool} (hf : Inject
 variable [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
 
-/-- The second factorial count moment of a single window, both indices assigned to it, is the
-falling factorial `N(A) (N(A) - 1)` of its count. -/
-private theorem factorialCountMoment_fin_two (ξ : PointMeasure S) (A : Set S) :
-    ξ.factorialCountMoment (fun _ : Fin 1 ↦ A) (fun _ : Fin 2 ↦ 0) =
-      ((ξ.count A).toNat.descFactorial 2 : ℝ≥0∞) := by
-  simp [PointMeasure.factorialCountMoment_def]
-
-/-- A point of mass larger than one in a relatively compact window makes the second factorial
-count moment of the window at least one. -/
-private theorem one_le_factorialCountMoment_fin_two {ξ : PointMeasure S} {A : Set S}
-    (hAc : IsCompact (closure A)) {x : S} (hx : x ∈ A) (h1 : 1 < (ξ : Measure S) {x}) :
-    1 ≤ ξ.factorialCountMoment (fun _ : Fin 1 ↦ A) (fun _ : Fin 2 ↦ 0) := by
-  rw [factorialCountMoment_fin_two]
-  have hlt : (1 : ℝ≥0∞) < ((ξ.count A).toNat : ℕ∞) := by
-    rw [ENat.natCast_toNat (ξ.count_lt_top hAc).ne, PointMeasure.coe_count]
-    exact h1.trans_le (measure_mono (singleton_subset_iff.2 hx))
-  rw [ENat.toENNReal_coe] at hlt
-  have h2 : 2 ≤ (ξ.count A).toNat := by exact_mod_cast hlt
-  exact_mod_cast Nat.pos_of_ne_zero (by rw [Ne, Nat.descFactorial_eq_zero_iff_lt]; omega)
-
 namespace IsDeterminantal
 
 /-- The probability of a point of mass larger than one in a bounded window `W` is at most the
@@ -152,7 +132,8 @@ private theorem measure_exists_one_lt_apply_singleton_le (h : IsDeterminantal P 
   have hsub : {ω | ∃ x ∈ W, 1 < (N ω : Measure S) {x}} ⊆ {ω | 1 ≤ ∑ v, F v ω} := by
     rintro ω ⟨x, hxW, hx⟩
     let v : Fin m → Bool := fun k ↦ f x k
-    exact (one_le_factorialCountMoment_fin_two (hCc v) ⟨hxW, fun _ ↦ rfl⟩ hx).trans
+    exact (PointMeasure.one_le_factorialCountMoment_of_one_lt_apply_singleton
+      (fun _ : Fin 1 ↦ cell f W m v) (fun _ : Fin 2 ↦ 0) (hCc v) ⟨hxW, fun _ ↦ rfl⟩ hx).trans
       (Finset.single_le_sum (f := fun v ↦ F v ω) (fun v _ ↦ zero_le) (Finset.mem_univ v))
   calc P {ω | ∃ x ∈ W, 1 < (N ω : Measure S) {x}}
       ≤ P {ω | 1 ≤ ∑ v, F v ω} := measure_mono hsub
