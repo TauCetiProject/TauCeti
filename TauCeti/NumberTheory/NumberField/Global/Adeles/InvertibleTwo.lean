@@ -33,7 +33,7 @@ variable (K : Type*) [Field K] [Invertible (2 : K)]
 /-- Two is invertible in the infinite adele ring of a field `K` in which two is invertible, with
 inverse the image of `⅟2` in `K`. -/
 instance instInvertibleTwo : Invertible (2 : InfiniteAdeleRing K) :=
-  (Invertible.map (algebraMap K (InfiniteAdeleRing K)) (2 : K)).copy _ (map_ofNat _ 2).symm
+  IsScalarTower.invertibleAlgebraCoeNat K (InfiniteAdeleRing K) 2
 
 end NumberField.InfiniteAdeleRing
 
@@ -45,6 +45,6 @@ variable (R : Type*) [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K]
 /-- Two is invertible in the finite adele ring of a Dedekind domain whose fraction field `K` has
 two invertible, with inverse the image of `⅟2` in `K`. -/
 instance instInvertibleTwo : Invertible (2 : FiniteAdeleRing R K) :=
-  (Invertible.map (algebraMap K (FiniteAdeleRing R K)) (2 : K)).copy _ (map_ofNat _ 2).symm
+  IsScalarTower.invertibleAlgebraCoeNat K (FiniteAdeleRing R K) 2
 
 end IsDedekindDomain.FiniteAdeleRing
