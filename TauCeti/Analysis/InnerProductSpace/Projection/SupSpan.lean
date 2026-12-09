@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Group.Prod
+import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 
 /-!
 # Projection onto a subspace enlarged by finitely many vectors
@@ -82,6 +83,32 @@ theorem finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span {ι : Type*} 
   omega
 
 end RCLike
+
+section OrthogonalDirection
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  (K : Submodule ℝ E) [K.HasOrthogonalProjection]
+
+/-- Adjoining to `K` a direction `g` orthogonal to it: the squared norm of the projection onto
+`K ⊔ ℝ ∙ g` is at least `‖P_K ε‖² + ⟪g, ε⟫² / ‖g‖²`. -/
+theorem norm_starProjection_sq_add_le_sup_span {g : E} [(K ⊔ ℝ ∙ g).HasOrthogonalProjection]
+    (hg : g ∈ Kᗮ) (ε : E) :
+    ‖K.starProjection ε‖ ^ 2 + ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 ≤ ‖(K ⊔ ℝ ∙ g).starProjection ε‖ ^ 2 := by
+  have hKL : K.IsOrtho (ℝ ∙ g) :=
+    ((isOrtho_iff_le).2 ((span_singleton_le_iff_mem g Kᗮ).2 hg)).symm
+  have h0 : ⟪K.starProjection ε, (ℝ ∙ g).starProjection ε⟫ = 0 :=
+    hKL.inner_eq (K.starProjection_apply_mem ε) ((ℝ ∙ g).starProjection_apply_mem ε)
+  rw [hKL.starProjection_sup, add_apply, norm_add_sq_real, h0,
+    starProjection_singleton, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+  by_cases hg0 : g = 0
+  · simp [hg0]
+  · have hn : ‖g‖ ≠ 0 := norm_ne_zero_iff.2 hg0
+    field_simp
+    ring_nf
+    exact le_rfl
+
+end OrthogonalDirection
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 

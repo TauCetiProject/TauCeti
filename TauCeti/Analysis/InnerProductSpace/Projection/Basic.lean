@@ -81,6 +81,10 @@ For `s ⊆ U`, the preimage of `s` under the orthogonal projection onto `U` is t
 Conjugating the orthogonal projection onto `V` by a linear isometry equivalence `e` of Hilbert
 spaces gives the orthogonal projection onto `e(V)`.
 
+The residual and risk expansions for a perturbed point are adapted from B. Braams,
+`lean-CKSD` (https://github.com/bjbraams/lean-CKSD),
+`CKSD/Nonparametric/GaussianProjection.lean`.
+
 ## Provenance
 
 The submodule inclusion-adjoint identity is adapted from
@@ -1444,3 +1448,44 @@ theorem conjStarAlgEquiv_starProjection (e : E ≃ₗᵢ[𝕜] F) (V : Submodule
   simpa using (Submodule.starProjection_map_apply e V x).symm
 
 end LinearIsometryEquiv
+
+namespace Submodule
+
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (K : Submodule ℝ E)
+  [K.HasOrthogonalProjection]
+
+/-- Residual expansion for a perturbed point:
+`‖(f + ε) - P (f + ε)‖² = ‖f - P f‖² + 2 ⟪f - P f, ε⟫ + ‖ε‖² - ‖P ε‖²`. -/
+theorem norm_sub_starProjection_add_sq (f ε : E) :
+    ‖(f + ε) - K.starProjection (f + ε)‖ ^ 2 =
+      ‖f - K.starProjection f‖ ^ 2 + 2 * ⟪f - K.starProjection f, ε⟫ + ‖ε‖ ^ 2 -
+        ‖K.starProjection ε‖ ^ 2 := by
+  have h1 : (f + ε) - K.starProjection (f + ε) =
+      (f - K.starProjection f) + (ε - K.starProjection ε) := by
+    rw [map_add]; abel
+  have h2 : ⟪f - K.starProjection f, K.starProjection ε⟫ = 0 :=
+    Submodule.starProjection_inner_eq_zero f _ (K.starProjection_apply_mem ε)
+  have h3 : ⟪K.starProjection ε, ε - K.starProjection ε⟫ = 0 := by
+    rw [real_inner_comm]
+    exact Submodule.starProjection_inner_eq_zero ε _ (K.starProjection_apply_mem ε)
+  have h4 : ‖ε‖ ^ 2 = ‖K.starProjection ε‖ ^ 2 + ‖ε - K.starProjection ε‖ ^ 2 := by
+    have hsplit : ε = K.starProjection ε + (ε - K.starProjection ε) := by abel
+    conv_lhs => rw [hsplit]
+    rw [norm_add_sq_real, h3]; ring
+  rw [h1, norm_add_sq_real, inner_sub_right, h2, sub_zero]
+  linarith
+
+/-- Risk expansion for a perturbed point: `‖P (f + ε) - f‖² = ‖f - P f‖² + ‖P ε‖²`. -/
+theorem norm_starProjection_add_sub_sq (f ε : E) :
+    ‖K.starProjection (f + ε) - f‖ ^ 2 =
+      ‖f - K.starProjection f‖ ^ 2 + ‖K.starProjection ε‖ ^ 2 := by
+  have h1 : K.starProjection (f + ε) - f = K.starProjection ε - (f - K.starProjection f) := by
+    rw [map_add]; abel
+  have h2 : ⟪K.starProjection ε, f - K.starProjection f⟫ = 0 := by
+    rw [real_inner_comm]
+    exact Submodule.starProjection_inner_eq_zero f _ (K.starProjection_apply_mem ε)
+  rw [h1, norm_sub_sq_real, h2]; ring
+
+end Submodule
