@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Monic
 public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.Algebra.Category.Ring.TestRing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 
-import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.Idempotents.Product
 
 /-!
@@ -34,14 +32,17 @@ quotient map `A ⟶ A ⧸ (e)`, whose target is again a test ring, and two maps 
 a product `B₁ × B₂` identify `LC_Λ(A)` with `LC_Λ(B₁) × LC_Λ(B₂)`.
 
 The functor `Hom(B, -)` represented by a test ring `B`, restricted to test rings, is corepresented
-by `B` itself, so its free abelian functor is projective: test rings have no higher cohomology,
-and in degree `0` the additive Yoneda lemma gives `H⁰_Λ(Hom(B, -)) = LC_Λ(B)`. When `B` and `B'`
-have connected spectra, for instance when they are domains, both groups are `Λ` and every map
-`Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
+by `B` itself, and so is every functor on test rings with a map to it that is bijective at every
+test ring. The free abelian functor of such a functor is projective: test rings have no higher
+cohomology, and in degree `0` the additive Yoneda lemma gives `H⁰_Λ(Hom(B, -)) = LC_Λ(B)`. When
+`B` and `B'` have connected spectra, for instance when they are domains, both groups are `Λ` and
+every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
 
 ## Main definitions
 
 * `TauCeti.TestRingCat.locallyConstant Λ`: the coefficient functor `LC_Λ` on test rings.
+* `TauCeti.TestRingCat.corepresentableByOfBijective`: a functor on test rings with a map to
+  `Hom(B, -)|_Test` bijective at every test ring is corepresented by `B`.
 * `TauCeti.TestRingCat.cohomology Λ Y n`: the cohomology `Hⁿ_Λ(Y)` of a functor on rings, and
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
 * `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence.
@@ -63,8 +64,6 @@ have connected spectra, for instance when they are domains, both groups are `Λ`
 * `TauCeti.TestRingCat.isExtEquivFor_locallyConstant_of_connectedSpace` and
   `TauCeti.TestRingCat.isCohomologyEquiv_of_connectedSpace`: maps between such functors over test
   rings with connected spectra are equivalences for `LC_Λ`.
-* `TauCeti.TestRingCat.hasDenseImage_adjoinRoot`: adjoining a root of a monic polynomial of
-  positive degree is onto at every test ring, so it has dense image.
 
 ## References
 
@@ -80,9 +79,9 @@ have connected spectra, for instance when they are domains, both groups are `Λ`
 
 public section
 
-open CategoryTheory Abelian Opposite Polynomial
+open CategoryTheory Abelian Opposite
 
-universe t w u
+universe t v w u
 
 namespace TauCeti.TestRingCat
 
@@ -142,6 +141,21 @@ corepresentable. -/
 instance (B : TestRingCat.{u}) :
     (CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj)).IsCorepresentable :=
   (corepresentableByUliftCoyoneda B).isCorepresentable
+
+/-- A map of functors on test rings that is bijective at every test ring is an isomorphism. -/
+lemma isIso_of_bijective {T T' : TestRingCat.{u} ⥤ Type v} (q : T ⟶ T')
+    (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A)) : IsIso q :=
+  have (A : TestRingCat.{u}) : IsIso (q.app A) := (isIso_iff_bijective _).2 (hq A)
+  NatIso.isIso_of_isIso_app q
+
+/-- A functor `T` on test rings with a map `q : T ⟶ Hom(B, -)|_Test` that is bijective at every
+test ring is corepresented by the test ring `B`: `q` is an isomorphism onto a functor
+corepresented by `B`. -/
+noncomputable def corepresentableByOfBijective {T : TestRingCat.{u} ⥤ Type (max w u)}
+    {B : TestRingCat.{u}} (q : T ⟶ CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj))
+    (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A)) : T.CorepresentableBy B :=
+  have := isIso_of_bijective q hq
+  (corepresentableByUliftCoyoneda B).ofIso (asIso q).symm
 
 section Cohomology
 
@@ -209,9 +223,7 @@ restriction to test rings is an isomorphism. -/
 lemma isCohomologyEquiv_of_bijective (u : X ⟶ Y)
     (hu : ∀ A : TestRingCat.{u}, Function.Bijective (u.app A.obj)) :
     IsCohomologyEquiv.{t} Λ u := by
-  have (A : TestRingCat.{u}) : IsIso ((CommRingCat.isTestRing.ι.whiskerLeft u).app A) :=
-    (isIso_iff_bijective _).2 (hu A)
-  have := NatIso.isIso_of_isIso_app (CommRingCat.isTestRing.ι.whiskerLeft u)
+  have := isIso_of_bijective (CommRingCat.isTestRing.ι.whiskerLeft u) hu
   rw [isCohomologyEquiv_iff_isExtEquivFor]
   exact isExtEquivFor_of_isIso _
 
@@ -223,11 +235,8 @@ theorem subsingleton_ext_of_bijective {T : TestRingCat.{u} ⥤ Type (max w u)} {
     (q : T ⟶ CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj))
     (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A)) (n : ℕ) :
     Subsingleton (Ext.{t} (T ⋙ AddCommGrpCat.free) (locallyConstant Λ) (n + 1)) := by
-  have (A : TestRingCat.{u}) : IsIso (q.app A) := (isIso_iff_bijective _).2 (hq A)
-  have := NatIso.isIso_of_isIso_app q
-  have : T.IsCorepresentable :=
-    ((corepresentableByUliftCoyoneda B).ofIso (asIso q).symm).isCorepresentable
-  exact ⟨fun x y ↦ (Ext.eq_zero_of_projective x).trans (Ext.eq_zero_of_projective y).symm⟩
+  have := (corepresentableByOfBijective q hq).isCorepresentable
+  exact Ext.subsingleton_of_projective _ _ n
 
 /-- **Test rings in degree `0`.** If a functor on test rings `T` maps to the functor
 `Hom(B, -)|_Test` represented by a test ring `B` by a map `q` that is bijective at every test ring,
@@ -241,8 +250,7 @@ theorem bijective_ext_mk₀_of_bijective {T : TestRingCat.{u} ⥤ Type (max w u)
       (Ext.mk₀ (Functor.whiskerRight q AddCommGrpCat.free)).comp (Ext.mk₀.{t}
         (((corepresentableByUliftCoyoneda B).freeHomAddEquiv (locallyConstant Λ)).symm g))
         (zero_add 0) := by
-  have (A : TestRingCat.{u}) : IsIso (q.app A) := (isIso_iff_bijective _).2 (hq A)
-  have := NatIso.isIso_of_isIso_app q
+  have := isIso_of_bijective q hq
   exact ((isExtEquivFor_of_isIso.{t} (F := locallyConstant Λ) (Functor.whiskerRight q _)).bijective
     0).comp
     ((Ext.mk₀_bijective _ _).comp (AddEquiv.bijective _))
@@ -273,8 +281,8 @@ theorem bijective_cohomologyMap_mk₀_of_bijective {B : TestRingCat.{u}}
 functors on test rings corepresented by test rings `B` and `B'` whose spectra are connected, for
 instance domains. Then every map `u : T' ⟶ T` is an equivalence for `LC_Λ`: both cohomologies are
 `Λ` in degree `0` and vanish above. This applies to a functor `T` with a map `T ⟶ Hom(B, -)`
-bijective at every test ring, which `CategoryTheory.Functor.CorepresentableBy.equivUliftCoyonedaIso`
-turns into a corepresentation. -/
+bijective at every test ring, which `TauCeti.TestRingCat.corepresentableByOfBijective` turns into
+a corepresentation. -/
 theorem isExtEquivFor_locallyConstant_of_connectedSpace
     {T T' : TestRingCat.{u} ⥤ Type (max w u)} {B B' : TestRingCat.{u}}
     [ConnectedSpace (PrimeSpectrum B.obj)] [ConnectedSpace (PrimeSpectrum B'.obj)]
@@ -299,17 +307,10 @@ theorem isCohomologyEquiv_of_connectedSpace {X X' : CommRingCat.{u} ⥤ Type (ma
     (q' : X' ⟶ uliftCoyoneda.{w}.obj (op B'.obj))
     (hq' : ∀ A : TestRingCat.{u}, Function.Bijective (q'.app A.obj)) (u : X' ⟶ X) :
     IsCohomologyEquiv.{t} Λ u := by
-  have (A : TestRingCat.{u}) : IsIso ((CommRingCat.isTestRing.ι.whiskerLeft q).app A) :=
-    (isIso_iff_bijective _).2 (hq A)
-  have (A : TestRingCat.{u}) : IsIso ((CommRingCat.isTestRing.ι.whiskerLeft q').app A) :=
-    (isIso_iff_bijective _).2 (hq' A)
-  have := NatIso.isIso_of_isIso_app (CommRingCat.isTestRing.ι.whiskerLeft q)
-  have := NatIso.isIso_of_isIso_app (CommRingCat.isTestRing.ι.whiskerLeft q')
   rw [isCohomologyEquiv_iff_isExtEquivFor]
   exact isExtEquivFor_locallyConstant_of_connectedSpace Λ
-    ((corepresentableByUliftCoyoneda B).ofIso (asIso (CommRingCat.isTestRing.ι.whiskerLeft q)).symm)
-    ((corepresentableByUliftCoyoneda B').ofIso
-      (asIso (CommRingCat.isTestRing.ι.whiskerLeft q')).symm) _
+    (corepresentableByOfBijective (CommRingCat.isTestRing.ι.whiskerLeft q) hq)
+    (corepresentableByOfBijective (CommRingCat.isTestRing.ι.whiskerLeft q') hq') _
 
 /-- A map `u : X ⟶ Y` of functors on rings has *dense image* for `Λ` if the image of its
 restriction to test rings is dense for `LC_Λ` (`CategoryTheory.Subfunctor.IsDenseFor`). -/
@@ -328,29 +329,10 @@ rings is everything. -/
 lemma HasDenseImage.of_surjective (u : X ⟶ Y)
     (hu : ∀ A : TestRingCat.{u}, Function.Surjective (u.app A.obj)) :
     HasDenseImage.{t} Λ u := by
-  have htop : Subfunctor.range (CommRingCat.isTestRing.ι.whiskerLeft u) = ⊤ :=
-    top_le_iff.1 fun A y _ ↦ hu A y
-  rw [hasDenseImage_iff, htop]
+  have : Epi (CommRingCat.isTestRing.ι.whiskerLeft u) :=
+    (NatTrans.epi_iff_epi_app _).2 fun A ↦ (epi_iff_surjective _).2 (hu A)
+  rw [hasDenseImage_iff, Subfunctor.range_eq_top]
   exact Subfunctor.isDenseFor_top _
-
-/-- Adjoining a root of a monic polynomial `p` of positive degree over a ring `A` gives a map
-`Hom(A[X] ⧸ (p), -) ⟶ Hom(A, -)` with dense image: it is onto at every test ring, where the image
-of `p` has a root. It need not be onto at other rings: for `p = X ^ 2 + 1` over `ℤ` there is no
-ring map `ℤ[X] ⧸ (p) ⟶ ℤ`. -/
-theorem hasDenseImage_adjoinRoot {A : CommRingCat.{u}} {p : A[X]} (hp : p.Monic)
-    (hdeg : 0 < p.natDegree) :
-    HasDenseImage.{t} Λ
-      (uliftCoyoneda.{w}.map (CommRingCat.ofHom (algebraMap A (AdjoinRoot p))).op) := by
-  refine HasDenseImage.of_surjective Λ _ fun C ⟨g⟩ ↦ ?_
-  -- The image of `p` in the test ring `C` has a root `r`, and `A[X] ⧸ (p) ⟶ C`, `X ↦ r`, lifts `g`.
-  obtain ⟨r, hr⟩ : ∃ r : C.obj, (p.map g.hom).IsRoot r := by
-    cases subsingleton_or_nontrivial C.obj
-    · exact ⟨0, Subsingleton.elim _ _⟩
-    · exact IsAbsolutelyIntegrallyClosed.exists_root (p.map g.hom) (hp.map _)
-        ((hp.natDegree_map g.hom).symm ▸ hdeg)
-  have hr : p.eval₂ g.hom r = 0 := by rwa [← eval_map]
-  exact ⟨⟨CommRingCat.ofHom (AdjoinRoot.lift g.hom r hr)⟩,
-    ULift.ext (CommRingCat.hom_ext (RingHom.ext fun x ↦ AdjoinRoot.lift_of (h := hr)))⟩
 
 end Cohomology
 

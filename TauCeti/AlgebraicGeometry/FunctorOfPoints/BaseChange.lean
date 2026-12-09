@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Colimits
-public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Yoneda
@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.Localization.Defs
 import TauCeti.CategoryTheory.Subfunctor.Representable
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Base change, zero loci and unit loci of functors on rings
@@ -74,42 +75,39 @@ variable {R : CommRingCat.{u}} (Y : CommRingCat.{u} ⥤ Type (max w u))
 /-- The *base change* of a functor on rings `Y` over `R`: an `R`-algebra `S`, an object of
 `Under R`, goes to `Y_S = Y ×_{Hom(R, -)} Hom(S, -)`, the functor of pairs of a point of `Y` and a
 map out of `S` that induce the same map out of `R`; a map `S ⟶ T` of `R`-algebras gives the
-transition map `Y_T ⟶ Y_S`, precomposing the second component with `S ⟶ T`. -/
-noncomputable def baseChange : (Under R)ᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u) where
-  obj S := pullback s (uliftCoyoneda.{w}.map S.unop.hom.op)
-  map f := pullback.map _ _ _ _ (𝟙 Y) (uliftCoyoneda.{w}.map f.unop.right.op) (𝟙 _)
-    (by simp) (by simp [← Functor.map_comp, ← op_comp])
-  map_id _ := by apply pullback.hom_ext <;> simp
-  map_comp _ _ := by apply pullback.hom_ext <;> simp
+transition map `Y_T ⟶ Y_S`, precomposing the second component with `S ⟶ T`. It is the pull-back
+along `s` of the slice object `Hom(S, -) ⟶ Hom(R, -)`. -/
+noncomputable def baseChange : (Under R)ᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u) :=
+  (Over.opEquivOpUnder R).inverse ⋙ Over.post uliftCoyoneda.{w} ⋙ Over.pullback s ⋙ Over.forget Y
 
 /-- The projection `Y_S ⟶ Y` from a base change. -/
 noncomputable def baseChangeFst (S : (Under R)ᵒᵖ) : (Y.baseChange s).obj S ⟶ Y :=
-  pullback.fst _ _
+  pullback.snd _ _
 
 /-- The structure map `Y_S ⟶ Hom(S, -)` of a base change, making it a functor over `S`. -/
 noncomputable def baseChangeSnd (S : (Under R)ᵒᵖ) :
     (Y.baseChange s).obj S ⟶ uliftCoyoneda.{w}.obj (op S.unop.right) :=
-  pullback.snd _ _
+  pullback.fst _ _
 
 /-- The base change `Y_S` is the fibre product of `Y` and `Hom(S, -)` over `Hom(R, -)`. -/
 lemma isPullback_baseChange (S : (Under R)ᵒᵖ) :
     IsPullback (Y.baseChangeFst s S) (Y.baseChangeSnd s S) s
       (uliftCoyoneda.{w}.map S.unop.hom.op) :=
-  IsPullback.of_hasPullback _ _
+  (IsPullback.of_hasPullback _ _).flip
 
 /-- The transition maps of base change commute with the projections to `Y`. -/
 @[reassoc (attr := simp)]
 lemma baseChange_map_baseChangeFst {S T : (Under R)ᵒᵖ} (f : S ⟶ T) :
-    (Y.baseChange s).map f ≫ Y.baseChangeFst s T = Y.baseChangeFst s S := by
-  simp [baseChange, baseChangeFst]
+    (Y.baseChange s).map f ≫ Y.baseChangeFst s T = Y.baseChangeFst s S :=
+  pullback.lift_snd _ _ _
 
 /-- The transition map `Y_T ⟶ Y_S` of a map `S ⟶ T` of `R`-algebras precomposes the structure
 map with `S ⟶ T`. -/
 @[reassoc (attr := simp)]
 lemma baseChange_map_baseChangeSnd {S T : (Under R)ᵒᵖ} (f : S ⟶ T) :
     (Y.baseChange s).map f ≫ Y.baseChangeSnd s T =
-      Y.baseChangeSnd s S ≫ uliftCoyoneda.{w}.map f.unop.right.op := by
-  simp [baseChange, baseChangeSnd]
+      Y.baseChangeSnd s S ≫ uliftCoyoneda.{w}.map f.unop.right.op :=
+  pullback.lift_fst _ _ _
 
 /-- The projection `Y_S ⟶ Y` from a base change is affine: it is the base change of the map
 `Hom(S, -) ⟶ Hom(R, -)`, whose pull-back along a point `Hom(A, -) ⟶ Hom(R, -)` is represented by
@@ -121,18 +119,13 @@ theorem relativelyRepresentable_baseChangeFst (S : (Under R)ᵒᵖ) :
 
 /-! ### Zero loci and unit loci -/
 
-/-- The structure map of the image of a point along `g : B ⟶ C` is the structure map of the point
-followed by `g`. -/
-private lemma down_app_map {B C : CommRingCat.{u}} (g : B ⟶ C) (y : Y.obj B) :
-    (s.app C (Y.map g y)).down = (s.app B y).down ≫ g :=
-  congrArg ULift.down (NatTrans.naturality_apply s g y)
-
 /-- The *zero locus* `Y_{I=0}` of a subset `I ⊆ R`: the subfunctor of the points of `Y` whose
 structure map `R ⟶ B` kills `I`. -/
 def zeroLocus (I : Set R) : Subfunctor Y where
   obj B := {y | ∀ a ∈ I, CommRingCat.Hom.hom (s.app B y).down a = 0}
   map g y hy a ha := by
-    rw [down_app_map, CommRingCat.hom_comp, RingHom.comp_apply, hy a ha, map_zero]
+    rw [uliftCoyoneda_naturality_down, CommRingCat.hom_comp, RingHom.comp_apply, hy a ha,
+      map_zero]
 
 /-- A point lies in the zero locus of `I` exactly when its structure map kills `I`. -/
 @[simp]
@@ -150,7 +143,7 @@ structure map `R ⟶ B` sends every element of `I` to a unit. -/
 def unitLocus (I : Set R) : Subfunctor Y where
   obj B := {y | ∀ a ∈ I, IsUnit (CommRingCat.Hom.hom (s.app B y).down a)}
   map g y hy a ha := by
-    rw [down_app_map, CommRingCat.hom_comp, RingHom.comp_apply]
+    rw [uliftCoyoneda_naturality_down, CommRingCat.hom_comp, RingHom.comp_apply]
     exact (hy a ha).map g.hom
 
 /-- A point lies in the unit locus of `I` exactly when its structure map sends `I` to units. -/
@@ -168,7 +161,8 @@ theorem relativelyRepresentable_zeroLocus_ι (I : Set R) :
   let J : Ideal A := Ideal.span (CommRingCat.Hom.hom (s.app A y).down '' I)
   refine ⟨.of (A ⧸ J), CommRingCat.ofHom (Ideal.Quotient.mk J),
     ConcreteCategory.epi_of_surjective _ Ideal.Quotient.mk_surjective, fun D g ↦ ?_⟩
-  simp only [mem_zeroLocus_obj_iff, down_app_map, CommRingCat.hom_comp, RingHom.comp_apply]
+  simp only [mem_zeroLocus_obj_iff, uliftCoyoneda_naturality_down, CommRingCat.hom_comp,
+    RingHom.comp_apply]
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hJ : J ≤ RingHom.ker g.hom :=
       Ideal.span_le.2 (by rintro _ ⟨a, ha, rfl⟩; exact h a ha)
@@ -188,7 +182,8 @@ theorem relativelyRepresentable_unitLocus_ι (I : Set R) :
   refine ⟨.of (Localization M), CommRingCat.ofHom (algebraMap A (Localization M)),
     ⟨fun f₁ f₂ h ↦ CommRingCat.hom_ext (IsLocalization.ringHom_ext M
       (congrArg CommRingCat.Hom.hom h))⟩, fun D g ↦ ?_⟩
-  simp only [mem_unitLocus_obj_iff, down_app_map, CommRingCat.hom_comp, RingHom.comp_apply]
+  simp only [mem_unitLocus_obj_iff, uliftCoyoneda_naturality_down, CommRingCat.hom_comp,
+    RingHom.comp_apply]
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hM : M ≤ (IsUnit.submonoid D).comap g.hom :=
       Submonoid.closure_le.2 (by rintro _ ⟨a, ha, rfl⟩; exact h a ha)

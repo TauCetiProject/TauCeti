@@ -99,30 +99,26 @@ theorem locallyConstantSpec_map_prod_bijective {A B₁ B₂ : CommRingCat.{u}} (
   let H : PrimeSpectrum A ≃ₜ PrimeSpectrum B₁ ⊕ PrimeSpectrum B₂ :=
     (PrimeSpectrum.homeomorphOfRingEquiv (RingEquiv.ofBijective (π₁.hom.prod π₂.hom) h)).trans
       PrimeSpectrum.primeSpectrumProdHomeo
+  -- `H⁻¹` pulls a prime of `B₁ × B₂` back along `A ≃+* B₁ × B₂`, and sends a prime of `Bᵢ` to its
+  -- pull-back along the projection `B₁ × B₂ ⟶ Bᵢ`; the composite ring map is `πᵢ`.
+  have hH (x : PrimeSpectrum B₁ ⊕ PrimeSpectrum B₂) :
+      H.symm x = Sum.elim (PrimeSpectrum.comap π₁.hom) (PrimeSpectrum.comap π₂.hom) x := by
+    change PrimeSpectrum.comap (π₁.hom.prod π₂.hom)
+      ((PrimeSpectrum.primeSpectrumProd B₁ B₂).symm x) = _
+    rcases x with p | p <;>
+      simp only [PrimeSpectrum.primeSpectrumProd_symm_inl, PrimeSpectrum.primeSpectrumProd_symm_inr,
+        ← PrimeSpectrum.comap_comp_apply, RingHom.fst_comp_prod, RingHom.snd_comp_prod,
+        Sum.elim_inl, Sum.elim_inr]
   -- The map in question restricts along `H⁻¹ : Spec B₁ ⊕ Spec B₂ ≃ₜ Spec A` and then to the two
-  -- summands, on which `H⁻¹` is `Spec π₁` and `Spec π₂`.
-  have h₁ (p : PrimeSpectrum B₁) : H.symm (.inl p) = PrimeSpectrum.comap π₁.hom p := by
-    ext x
-    simp only [H, PrimeSpectrum.homeomorphOfRingEquiv, PrimeSpectrum.primeSpectrumProdHomeo]
-    simp [Ideal.prod]
-    -- The first component of `(π₁ x, π₂ x)` is `π₁ x`.
-    rfl
-  have h₂ (p : PrimeSpectrum B₂) : H.symm (.inr p) = PrimeSpectrum.comap π₂.hom p := by
-    ext x
-    simp only [H, PrimeSpectrum.homeomorphOfRingEquiv, PrimeSpectrum.primeSpectrumProdHomeo]
-    simp [Ideal.prod]
-    -- The second component of `(π₁ x, π₂ x)` is `π₂ x`.
-    rfl
+  -- summands.
   have key (g : LocallyConstant (PrimeSpectrum A) Λ) :
       LocallyConstant.sumEquiv (LocallyConstant.congrLeft H g) =
         ((locallyConstantSpec Λ).map π₁ g, (locallyConstantSpec Λ).map π₂ g) := by
     rw [LocallyConstant.sumEquiv_apply]
-    -- Both sides evaluate `g` at the image of a prime of `B₁` or of `B₂` in `Spec A`.
-    exact Prod.ext (LocallyConstant.ext fun p ↦ congrArg g (h₁ p))
-      (LocallyConstant.ext fun p ↦ congrArg g (h₂ p))
-  have hb := ((LocallyConstant.congrLeft (Z := Λ) H).trans LocallyConstant.sumEquiv).bijective
-  exact ⟨fun g g' hg ↦ hb.1 ((key g).trans (hg.trans (key g').symm)),
-    fun x ↦ (hb.2 x).imp fun g hg ↦ (key g).symm.trans hg⟩
+    exact Prod.ext (LocallyConstant.ext fun p ↦ congrArg g (hH (.inl p)))
+      (LocallyConstant.ext fun p ↦ congrArg g (hH (.inr p)))
+  exact funext key ▸
+    ((LocallyConstant.congrLeft (Z := Λ) H).trans LocallyConstant.sumEquiv).bijective
 
 /-- A ring map between two rings with connected spectra, for instance two domains, induces a
 bijection on locally constant functions on the spectra: on both sides they are the constant

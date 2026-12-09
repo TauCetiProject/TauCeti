@@ -156,15 +156,12 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp {Y Y' : C ⥤ 
     (F : C ⥤ AddCommGrpCat.{w}) (f : Y ⋙ AddCommGrpCat.free ⟶ F) :
     e'.freeHomAddEquiv F (Functor.whiskerRight u AddCommGrpCat.free ≫ f) =
       F.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.freeHomAddEquiv F f) := by
-  rw [freeHomAddEquiv_apply, freeHomAddEquiv_apply]
-  -- Both sides evaluate `f` at the generator of the image of the universal element of `Y'`, the
-  -- right-hand side after moving `F.map` across `f` by naturality.
-  have h : Y.map (e.homEquiv.symm (u.app A' (e'.homEquiv (𝟙 A')))) (e.homEquiv (𝟙 A)) =
-      u.app A' (e'.homEquiv (𝟙 A')) := by
-    rw [← e.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
-  exact (congrArg (f.app A') ((FreeAddCommGroup.map_of_apply _).trans
-    ((congrArg FreeAddCommGroup.of h.symm).trans (FreeAddCommGroup.map_of_apply _).symm))).trans
-    (NatTrans.naturality_apply f _ _)
+  -- Write `f` as the morphism corresponding to some `g ∈ F(A)`; both sides are then the value of
+  -- that morphism at the generator of the image under `u` of the universal element of `Y'`.
+  obtain ⟨g, rfl⟩ := (e.freeHomAddEquiv F).symm.surjective f
+  rw [AddEquiv.apply_symm_apply, freeHomAddEquiv_apply, NatTrans.comp_app,
+    Functor.whiskerRight_app]
+  exact e.freeHomAddEquiv_symm_apply_app_of F g (u.app A' (e'.homEquiv (𝟙 A')))
 
 /-- Let `Y` and `Y'` be corepresented by `A` and `A'`. A map `u : Y' ⟶ Y` is an equivalence for
 `F` exactly when `F` maps the morphism `A ⟶ A'` classifying `u` to a bijection: both free functors
@@ -197,8 +194,9 @@ lemma Functor.CorepresentableBy.isExtEquivFor_whiskerRight_free_iff
       exact h.comp E.bijective
     | succ n =>
       -- In positive degrees both groups vanish, the free functors being projective.
-      refine ⟨fun x y _ ↦ (Ext.eq_zero_of_projective x).trans (Ext.eq_zero_of_projective y).symm,
-        fun x ↦ ⟨0, (map_zero _).trans (Ext.eq_zero_of_projective x).symm⟩⟩
+      have := Ext.subsingleton_of_projective.{t} (Y ⋙ AddCommGrpCat.free) F n
+      have := Ext.subsingleton_of_projective.{t} (Y' ⋙ AddCommGrpCat.free) F n
+      exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 /-! ### Disjoint unions -/
 

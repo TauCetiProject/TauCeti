@@ -53,6 +53,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   corepresentation of a functor to types.
 * `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
   `φ.obj A'` along a fully faithful functor `φ` gives a functor corepresented by `A'`.
+* `CategoryTheory.uliftCoyoneda_naturality_down`: a natural transformation `Y ⟶ Hom(R, -)` assigns
+  to the image of a point along `g` the morphism it assigns to the point, followed by `g`.
 
 ## References
 
@@ -215,3 +217,17 @@ lemma whiskerLeft_homEquiv {C' : Type*} [Category* C'] {φ : C' ⥤ C} (hφ : φ
   (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy
+
+namespace CategoryTheory
+
+/-- A natural transformation `s : Y ⟶ Hom(R, -)` (universe-lifted) assigns to the image of a point
+`y ∈ Y(B)` along `g : B ⟶ B'` the morphism `R ⟶ B` it assigns to `y`, followed by `g`. Not a
+`simp` lemma: `simp` proves it from `NatTrans.naturality_apply` and the `simp` lemmas for
+`uliftCoyoneda`. -/
+lemma uliftCoyoneda_naturality_down {C : Type u} [Category.{v} C] {R : C}
+    {Y : C ⥤ Type (max w v)} (s : Y ⟶ uliftCoyoneda.{w}.obj (Opposite.op R)) {B B' : C}
+    (g : B ⟶ B') (y : Y.obj B) :
+    (s.app B' (Y.map g y)).down = (s.app B y).down ≫ g :=
+  congrArg ULift.down (NatTrans.naturality_apply s g y)
+
+end CategoryTheory
