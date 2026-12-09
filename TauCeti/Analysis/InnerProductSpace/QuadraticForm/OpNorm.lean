@@ -16,11 +16,9 @@ continuous linear map with the supremum of the absolute real part of its quadrat
 vectors.
 
 For an invertible operator `u` on a Hilbert space, the quadratic form of `1 - ‖u‖⁻² u* u` gives
-`‖1 - ‖u‖⁻² u* u‖ < 1` (`ContinuousLinearMap.norm_one_sub_smul_star_mul_self_lt_one`). This file
-proves only that bound. Its downstream use, in
-`TauCeti.Analysis.InnerProductSpace.LinearPMap.CommutatorDomain`, inverts `‖u‖⁻² u* u` by a
-Neumann series to show that the domain of a commutator derivation is closed under inversion
-(`LinearPMap.units_inv_mem_commutatorDomain`).
+`‖1 - ‖u‖⁻² u* u‖ < 1` (`ContinuousLinearMap.norm_one_sub_smul_star_mul_self_lt_one`), so
+`‖u‖⁻² u* u` can be inverted by a Neumann series
+(used in `LinearPMap.units_inv_mem_commutatorDomain`).
 -/
 
 public section

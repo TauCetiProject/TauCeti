@@ -26,8 +26,9 @@ Solutions compose by the Leibniz rule: from `A X - X B = C` and `B Y - Y B' = D`
 `A (X Y) - (X Y) B' = C Y + X D` (`LinearPMap.SylvesterEquation.comp`). The equation says that
 `(X x, X (B x) + C x)` lies in the graph of `A` for every `x` in the domain of `B`
 (`LinearPMap.sylvesterEquation_iff_forall_mem_graph`), so for a closed operator `A` the pairs
-`(X, C)` solving it form a closed set (`LinearPMap.isClosed_setOf_sylvesterEquation`), and
-summable families of solutions sum to a solution (`LinearPMap.SylvesterEquation.of_hasSum`).
+`(X, C)` solving it form a closed set (`LinearPMap.isClosed_setOf_sylvesterEquation`). Hence, for
+closed `A`, a family of solutions whose operators and right-hand sides both sum gives a solution
+for the sums (`LinearPMap.SylvesterEquation.of_hasSum`).
 
 Adapted from the Kitware DKPS formalization,
 `ForTauCeti/Analysis/InnerProductSpace/LinearPMap/Sylvester.lean`.
