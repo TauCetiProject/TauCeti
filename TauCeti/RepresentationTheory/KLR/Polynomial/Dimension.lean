@@ -33,21 +33,30 @@ namespace TauCeti.KLR
 
 variable {I σ k : Type*} [LinearOrder I] [LinearOrder σ] [Fintype σ] [CommRing k]
 
+private theorem polynomialGrade_eq_natCast_weight
+    (A : SymmetrizableDatum I) (c : σ → I) :
+    polynomialGrade (k := k) A c = fun d : ℤ ↦
+      MvPolynomial.weightedHomogeneousSubmodule k
+        (fun a ↦ ((2 * A.symmetrizer (c a) : ℕ) : ℤ)) (d - polynomialShift A c) := by
+  simpa only [Function.comp_def, Equiv.subRight_apply, Nat.cast_mul, Nat.cast_ofNat] using
+    polynomialGrade_eq_comp_subRight (k := k) A c
+
+omit [LinearOrder I] [LinearOrder σ] [Fintype σ] in
+private theorem two_mul_symmetrizer_pos (A : SymmetrizableDatum I) (c : σ → I) :
+    ∀ a, 0 < 2 * A.symmetrizer (c a) := by
+  intro a
+  have := A.symmetrizer_pos (c a)
+  omega
+
 /-- The polynomial summand of a colour sequence has finite free pieces and a lower degree
 bound over every commutative coefficient ring. -/
 theorem hasLaurentSeriesSupport_polynomialGrade
     (A : SymmetrizableDatum I) (c : σ → I) :
     HasLaurentSeriesSupport k (fun d ↦ polynomialGrade (k := k) A c d) := by
-  have heq : polynomialGrade (k := k) A c = fun d : ℤ ↦
-      MvPolynomial.weightedHomogeneousSubmodule k
-        (fun a ↦ ((2 * A.symmetrizer (c a) : ℕ) : ℤ)) (d - polynomialShift A c) := by
-    simpa only [Function.comp_def, Equiv.subRight_apply, Nat.cast_mul, Nat.cast_ofNat] using
-      polynomialGrade_eq_comp_subRight (k := k) A c
-  rw [heq]
+  rw [polynomialGrade_eq_natCast_weight A c]
   exact (hasLaurentSeriesSupport_weightedHomogeneousSubmodule_natCast (R := k)
-      (fun a ↦ 2 * A.symmetrizer (c a)) (fun a ↦ by
-        have := A.symmetrizer_pos (c a)
-        omega)).reindex_sub (polynomialShift A c)
+      (fun a ↦ 2 * A.symmetrizer (c a)) (two_mul_symmetrizer_pos A c)).reindex_sub
+    (polynomialShift A c)
 
 /-- The polynomial summand of a colour sequence has geometric-series dimension with the
 specified summand shift, independently of the chosen support certificate. -/
@@ -56,19 +65,12 @@ theorem gradedDimensionSeries_polynomialGrade_eq_single_mul_prod_inverse [Nontri
     (h : HasLaurentSeriesSupport k (fun d ↦ polynomialGrade (k := k) A c d)) :
     gradedDimensionSeries k _ h = HahnSeries.single (polynomialShift A c) 1 *
       ∏ a, Ring.inverse (1 - HahnSeries.single (2 * A.symmetrizer (c a) : ℤ) (1 : ℤ)) := by
-  have heq : polynomialGrade (k := k) A c = fun d : ℤ ↦
-      MvPolynomial.weightedHomogeneousSubmodule k
-        (fun a ↦ ((2 * A.symmetrizer (c a) : ℕ) : ℤ)) (d - polynomialShift A c) := by
-    simpa only [Function.comp_def, Equiv.subRight_apply, Nat.cast_mul, Nat.cast_ofNat] using
-      polynomialGrade_eq_comp_subRight (k := k) A c
   -- Revert the certificate so rewriting also transports its dependent series argument.
   revert h
-  rw [heq]
+  rw [polynomialGrade_eq_natCast_weight A c]
   intro h
   simpa only [Nat.cast_mul, Nat.cast_ofNat] using
     gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_inverse
-      (fun a ↦ 2 * A.symmetrizer (c a)) (fun a ↦ by
-        have := A.symmetrizer_pos (c a)
-        omega) (polynomialShift A c) h
+      (fun a ↦ 2 * A.symmetrizer (c a)) (two_mul_symmetrizer_pos A c) (polynomialShift A c) h
 
 end TauCeti.KLR
