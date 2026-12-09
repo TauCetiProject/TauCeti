@@ -29,7 +29,8 @@ class and the comparison of the index spectral sequence with the Serre spectral 
 fundamental classes provide these data
 (`TauCeti.IsAdaptedPseudoGradient.exists_isRepresentingChain_and_span_eq_top_sphereHeight`): the
 trajectory space `L(p, q)` is not empty, since every point off the poles lies on a trajectory from
-the north to the south pole (`TauCeti.IsAdaptedPseudoGradient.exists_sphereHeightSweep_eq`), and a
+the north to the south pole
+(`TauCeti.IsAdaptedPseudoGradient.nonempty_morseBrokenTrajectorySpace_sphereHeight`), and a
 fundamental class generates the local homology at each of its points.
 
 So, with these coefficients, the fibration theorem for the height function of the sphere holds for
@@ -153,20 +154,21 @@ variable {ι : Type} [Fintype ι] {m : ℕ} [Fact (finrank ℝ (EuclideanSpace �
   [Fintype (criticalPoints (𝓡 (m + 2)) (sphereHeight v))] {k : Type} [CommRing k]
 include hp hq hdense
 
-omit [Fintype (criticalPoints (𝓡 (m + 2)) (sphereHeight v))] in
-/-- The space `L(p, q)` of trajectories from the north to the south pole is not empty: every point
-of the equator lies on such a trajectory. -/
-private theorem nonempty_morseBrokenTrajectorySpace_sphereHeight :
-    Nonempty (hX.morseBrokenTrajectorySpace c p q) := by
-  obtain ⟨x, hx⟩ : (0 : ℝ) ∈ range (sphereHeight v) := by
-    rw [range_sphereHeight (n := m + 2) (by omega)]
-    exact ⟨by norm_num, by norm_num⟩
-  have hdense' : Ioo (sphereHeight v (-v)) (sphereHeight v v) ⊆ closure (range c) := by
-    simpa only [hp, hq] using hdense p q
-  obtain ⟨⟨-, w⟩, -⟩ := hX.exists_sphereHeightSweep_eq hdense'
-    (sphereHeight_mem_Ioo_iff.1 (by rw [hx]; exact ⟨by norm_num, by norm_num⟩))
-  rw [hp, hq]
-  exact ⟨w⟩
+omit [Fintype (criticalPoints (𝓡 (m + 2)) (sphereHeight v))] hdense in
+/-- The Morse index of the south pole is smaller than that of the north pole. -/
+private theorem manifoldMorseIndex_lt_sphereHeight :
+    manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q <
+      manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p := by
+  simp only [hp, hq, manifoldMorseIndex_sphereHeight_self, manifoldMorseIndex_sphereHeight_neg]
+  omega
+
+omit [Fintype (criticalPoints (𝓡 (m + 2)) (sphereHeight v))] hdense in
+/-- The trajectory space `L(p, q)` from the north to the south pole has dimension `m + 1`. -/
+private theorem toNat_manifoldMorseIndex_sub_sphereHeight :
+    ((manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p : ℤ) -
+      manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q - 1).toNat = m + 1 := by
+  simp only [hp, hq, manifoldMorseIndex_sphereHeight_self, manifoldMorseIndex_sphereHeight_neg]
+  omega
 
 /-- **The data of a fundamental class of `L(p, q)`.** Let `S` be a twisting chain system on the
 trajectory spaces of the height function on `Sⁿ`, `n = m + 2`, representing classes `μ` with
@@ -203,19 +205,18 @@ theorem exists_isRepresentingChain_and_span_eq_top_sphereHeight
           (k ∙ localHomologyRestriction (ModuleCat.of k k)
             (singleton_subset_iff.2 (mem_range_self t)) (m + 1)
               ((TopPair.singularCubicalHomologyIso k _ (m + 1)).inv.hom μ')) = ⊤ := by
-  have hind : manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q <
-      manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p := by
-    rw [hp, hq, manifoldMorseIndex_sphereHeight_self, manifoldMorseIndex_sphereHeight_neg]
-    omega
+  have hind := manifoldMorseIndex_lt_sphereHeight hp hq
   obtain ⟨μ', hμ'S, hμ'⟩ := exists_isRepresentingChain_isFundamentalClassRel_of_eq
     (A' := (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c p q)ᶜ →
       hX.morseBrokenTrajectorySpace c p q))ᶜ) (d' := m + 1)
     (by rw [Subtype.range_coe, compl_compl])
-    (by rw [hp, hq, manifoldMorseIndex_sphereHeight_self, manifoldMorseIndex_sphereHeight_neg]
-        omega)
+    (toNat_manifoldMorseIndex_sub_sphereHeight hp hq)
     ((TwistingChainSystem.isRepresenting_iff S μ).1 hS p q (by exact_mod_cast hind)) hμ
   -- Every trajectory is unbroken, and some trajectory exists.
-  obtain ⟨w⟩ := nonempty_morseBrokenTrajectorySpace_sphereHeight hp hq hX hdense
+  obtain ⟨w⟩ : Nonempty (hX.morseBrokenTrajectorySpace c p q) := by
+    rw [hp, hq]
+    exact hX.nonempty_morseBrokenTrajectorySpace_sphereHeight
+      (by simpa only [hp, hq] using hdense p q) (by omega)
   have hw : w ∈ (hX.morseBrokenTrajectorySpaceBoundary c p q)ᶜ := by
     rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
@@ -268,12 +269,8 @@ theorem exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_sphe
               hdense hθ K (hX.sphereHeightCellChainSystem hc hdense hq S) p' u' +
             cubicalChainModuleDifferential (MooreReplacement p') K k w' = w := by
   obtain ⟨μ, hμ, S, hS⟩ := exists_isRepresenting_of_subsingleton_units_sphereHeight hX hc hdense k
-  have hind : manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q <
-      manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p := by
-    rw [hp, hq, manifoldMorseIndex_sphereHeight_self, manifoldMorseIndex_sphereHeight_neg]
-    omega
-  obtain ⟨μ', hμ'S, t, hμ'⟩ :=
-    exists_isRepresentingChain_and_span_eq_top_sphereHeight hp hq hX hc hdense hS (hμ p q hind)
+  obtain ⟨μ', hμ'S, t, hμ'⟩ := exists_isRepresentingChain_and_span_eq_top_sphereHeight hp hq hX
+    hc hdense hS (hμ p q (manifoldMorseIndex_lt_sphereHeight hp hq))
   refine ⟨S, fun hW τ ↦ ?_⟩
   intro Z _ p' u w hu hw
   exact

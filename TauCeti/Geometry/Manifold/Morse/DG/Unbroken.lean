@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Unbroken
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
-import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 
 /-!
 # Representing chain systems of Morse functions without broken trajectories
@@ -48,7 +46,8 @@ results `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty` and
   trajectory space `L(x, y)` with `ind y < ind x` and empty boundary has exactly one fundamental
   class relative to the boundary, the mod `2` fundamental class of the closed manifold `L(x, y)`
   of dimension `ind x - ind y - 1`
-  (`IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty`), so representing chain systems
+  (`IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`), so representing chain systems
   of the fundamental classes exist
   (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty`);
 * two twisting chain systems representing the same classes are homotopic
@@ -57,12 +56,11 @@ results `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty` and
   any DG local system
   (`nonempty_dgMorseComplex_iso_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty`).
 
-These are in the namespace `TauCeti.IsAdaptedPseudoGradient`. With broken trajectories, the
-fundamental classes are known only in index differences at most two
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.existsUnique_isFundamentalClassRel`), where the
-boundaries are collared; without them there is no boundary to collar. The height function on the
-sphere, where every trajectory space has empty boundary, is treated in
-`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic`.
+These are in the namespace `TauCeti.IsAdaptedPseudoGradient`. With broken trajectories,
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.existsUnique_isFundamentalClassRel` gives the
+fundamental classes when the boundary is collared (index difference at most two); without them
+there is no boundary to collar. The height function on the sphere, where every trajectory space
+has empty boundary, is treated in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic`.
 
 With integral coefficients the chains in index difference one should moreover be the fundamental
 chains of the oriented finite trajectory spaces: the sum of the trajectories, each with its sign
@@ -84,8 +82,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   trajectories, representing chain systems of the same classes are homotopic.
 * `nonempty_dgMorseComplex_iso_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty`: and their
   DG Morse complexes are isomorphic.
-* `IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty`: a trajectory space with empty
-  boundary has a unique fundamental class when `1` is the only unit.
 * `IsMorseSmale.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty`: without broken
   trajectories, the fundamental classes are represented by a twisting chain system
   when `1` is the only unit.
@@ -229,33 +225,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   (k : Type) [CommRing k] [Subsingleton kˣ]
 include h hf hc hdense
-
-/-- **The fundamental class of a trajectory space without broken trajectories.** Let `X` satisfy
-the Morse–Smale condition and record the broken trajectories on countably many levels that avoid
-the critical values and are dense between them. If the trajectory space `L(x, y)`, with
-`ind y < ind x`, has empty boundary, then with coefficients in a commutative ring `k` whose only
-unit is `1`, such as `ZMod 2`, exactly one class of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)`
-generates the local homology `H(L(x, y), L(x, y) ∖ {r}; k)` at every trajectory `r`: the mod `2`
-fundamental class of the closed manifold `L(x, y)`, in every index difference. -/
-theorem IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty
-    {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x)
-    (hb : hX.morseBrokenTrajectorySpaceBoundary c x y = ∅) :
-    ∃! μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-      IsFundamentalClassRel μ := by
-  have := h.compactSpace_morseBrokenTrajectorySpace hf hc x y
-  obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
-    (x := x) (y := y) (d := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
-      manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat) fun _ ↦ by omega
-  -- The boundary is empty, so it is collared and its complement is open.
-  have : IsEmpty ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-    rw [hb]
-    infer_instance
-  exact TauCeti.existsUnique_isFundamentalClassRel k finrank_euclideanSpace_fin
-    (IsOpen.isOpenEmbedding_subtypeVal (by rw [hb, compl_empty]; exact isOpen_univ))
-    Subtype.range_coe (isCollared_of_isEmpty _)
 
 /-- **Representing chain systems of the fundamental classes without broken trajectories.** Let `X`
 satisfy the Morse–Smale condition and record the broken trajectories on countably many levels that
