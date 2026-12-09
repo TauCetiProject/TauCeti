@@ -29,6 +29,8 @@ sets (`TauCeti.exists_linearIsometry_lp_Lp_of_not_finiteDimensional`). Fourier b
 subspaces (`TauCeti.FourierBound.of_linearIsometry`), and `ℓʳ` has no Fourier bound at `(p, q)` when
 `r < p` or `q < r` (`TauCeti.not_fourierBound_lp_of_lt`, `TauCeti.not_fourierBound_lp_of_gt`), so
 `Lʳ(μ)` has none either (`TauCeti.not_fourierBound_Lp_of_lt`, `TauCeti.not_fourierBound_Lp_of_gt`).
+Both obstructions hold for `Lʳ(μ; X)` with any nonzero complex Banach space `X`, which contains
+`ℓʳ(X)` along the same indicators.
 For conjugate exponents, an infinite-dimensional `Lʳ(μ)` with `r < ∞` therefore has a Fourier bound
 at `(p, q)` exactly when `p ≤ r ≤ q` (`TauCeti.exists_fourierBound_Lp_iff`). For `1 ≤ p ≤ 2` this
 says that it has Fourier type `p` exactly when `p ≤ min(r, r')`, as `ℓʳ` does. The dimension
@@ -72,22 +74,24 @@ theorem fourierBound_Lp (hpr : p ≤ r) (hrq : r ≤ q) (hpq : p⁻¹ + q⁻¹ =
     ⟨T.hasTensorExtension_Lp μ hpr hrq hq_top,
       (T.norm_tensorExtension_Lp_le hpr hrq hq_top).trans hT⟩
 
-/-- **`Lʳ` has no Fourier bound at `(p, q)` for `r < p`.** For `p < ∞` and a nonzero space `V`, if
-the scalar Lebesgue space `Lʳ(μ)` is infinite-dimensional and `r < p`, then `Lʳ(μ)` has no Fourier
-bound at `(p, q)`. -/
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] [Nontrivial X]
+
+/-- **`Lʳ` has no Fourier bound at `(p, q)` for `r < p`.** For `p < ∞`, a nonzero space `V` and a
+nonzero complex Banach space `X`, if the scalar Lebesgue space `Lʳ(μ)` is infinite-dimensional and
+`r < p`, then `Lʳ(μ; X)` has no Fourier bound at `(p, q)`. -/
 theorem not_fourierBound_Lp_of_lt [Nontrivial V] (hdim : ¬ FiniteDimensional ℂ (Lp ℂ r μ))
-    (hp : p ≠ ∞) (hrp : r < p) {A : ℝ≥0} : ¬ FourierBound (Lp ℂ r μ) V p q A := fun h ↦ by
-  obtain ⟨J⟩ := exists_linearIsometry_lp_Lp_of_not_finiteDimensional (E := ℂ) (ι := ℕ)
+    (hp : p ≠ ∞) (hrp : r < p) {A : ℝ≥0} : ¬ FourierBound (Lp X r μ) V p q A := fun h ↦ by
+  obtain ⟨J⟩ := exists_linearIsometry_lp_Lp_of_not_finiteDimensional (E := X) (ι := ℕ)
     hrp.ne_top hdim
   exact not_fourierBound_lp_of_lt hrp (h.of_linearIsometry J hp)
 
-/-- **`Lʳ` has no Fourier bound at `(p, q)` for `q < r`.** For `p < ∞`, `r < ∞` and a nonzero
-space `V`, if the scalar Lebesgue space `Lʳ(μ)` is infinite-dimensional and `q < r`, then `Lʳ(μ)`
-has no Fourier bound at `(p, q)`. -/
+/-- **`Lʳ` has no Fourier bound at `(p, q)` for `q < r`.** For `p < ∞`, `r < ∞`, a nonzero space
+`V` and a nonzero complex Banach space `X`, if the scalar Lebesgue space `Lʳ(μ)` is
+infinite-dimensional and `q < r`, then `Lʳ(μ; X)` has no Fourier bound at `(p, q)`. -/
 theorem not_fourierBound_Lp_of_gt [Nontrivial V] (hdim : ¬ FiniteDimensional ℂ (Lp ℂ r μ))
     (hp : p ≠ ∞) (hr : r ≠ ∞) (hqr : q < r) {A : ℝ≥0} :
-    ¬ FourierBound (Lp ℂ r μ) V p q A := fun h ↦ by
-  obtain ⟨J⟩ := exists_linearIsometry_lp_Lp_of_not_finiteDimensional (E := ℂ) (ι := ℕ) hr hdim
+    ¬ FourierBound (Lp X r μ) V p q A := fun h ↦ by
+  obtain ⟨J⟩ := exists_linearIsometry_lp_Lp_of_not_finiteDimensional (E := X) (ι := ℕ) hr hdim
   exact not_fourierBound_lp_of_gt hqr (h.of_linearIsometry J hp)
 
 /-- **Fourier type of an infinite-dimensional `Lʳ`.** For conjugate exponents `p, q`, `r < ∞` and
