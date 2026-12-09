@@ -332,12 +332,10 @@ theorem finite_setOf_prod_min_one_le (Sinf : Finset (InfinitePlace K))
   -- An infinite set of solutions has an infinite approximation class, which contains an
   -- `(L, M)`-independent sequence.
   by_contra hX
-  obtain ⟨c, hc⟩ : ∃ c, {β ∈ X | approxClass Sinf Sfin w α N β = c}.Infinite := by
-    by_contra! h
-    refine hX (((finite_setOf_sum_le (Sinf ⊕ Sfin) N).biUnion fun c _ ↦ h c).subset fun β hβ ↦ ?_)
-    refine Set.mem_biUnion (x := approxClass Sinf Sfin w α N β) ?_ ⟨hβ, rfl⟩
-    rw [Set.mem_ofPred_eq, approxClass_def]
-    exact sum_profileClass_le N (approxFactor_nonneg w α β) (approxFactor_le_one w α β)
+  obtain ⟨c, -, hc⟩ := Set.Infinite.exists_infinite_fiber_of_sum_le hX (N := N)
+    (approxClass Sinf Sfin w α N) fun β _ ↦ by
+      rw [approxClass_def]
+      exact sum_profileClass_le N (approxFactor_nonneg w α β) (approxFactor_le_one w α β)
   obtain ⟨β, hβ, hind⟩ := hc.exists_isHeightIndependent L _
   exact hL β (fun j ↦ (hβ j).1) (fun j ↦ (hβ j).2.trans (hβ 0).2.symm) hind
 

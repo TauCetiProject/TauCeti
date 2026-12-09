@@ -57,7 +57,8 @@ is the number of places.
   coordinates, for `0 < N`.
 * `TauCeti.sum_cellIndex_le`: a point of the simplex has a label with `∑ a, c a ≤ N`.
 * `TauCeti.ncard_image_cellIndex_le`: at most `(N + card A).choose (card A)` classes are nonempty.
-* `Set.Infinite.exists_cellIndex_eq`: an infinite set has an infinite class.
+* `Set.Infinite.exists_infinite_fiber_of_sum_le`: the pigeonhole principle for labels `c` with
+  `∑ a, c a ≤ N`, and `Set.Infinite.exists_cellIndex_eq`: an infinite set has an infinite class.
 * `TauCeti.logProfile`, with `TauCeti.logProfile_nonneg` and `TauCeti.sum_logProfile`.
 * `TauCeti.le_rpow_cellIndex_div` and `TauCeti.rpow_cellIndex_add_one_div_lt`: the two halves of
   Bombieri–Gubler's (6.9); the first is attained.
@@ -303,15 +304,24 @@ namespace Set
 
 open TauCeti
 
+/-- **Pigeonhole principle for labels.** If every point of an infinite set `X` carries a label
+`f x : A → ℕ` with `∑ a, f x a ≤ N`, then some label `c` with `∑ a, c a ≤ N` is carried by
+infinitely many points of `X`. -/
+theorem Infinite.exists_infinite_fiber_of_sum_le {ι A : Type*} [Fintype A] {X : Set ι}
+    (hX : X.Infinite) {N : ℕ} (f : ι → A → ℕ) (hf : ∀ x ∈ X, ∑ a, f x a ≤ N) :
+    ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | f x = c}.Infinite := by
+  by_contra! h
+  exact hX (((finite_setOf_sum_le A N).biUnion h).subset fun x hx ↦
+    mem_biUnion (hf x hx) ⟨hx, rfl⟩)
+
 /-- **An infinite set has an infinite approximation class.** For a family of maps from an infinite
 set `X` into the standard simplex and every `N`, some label `c` with `∑ a, c a ≤ N` is shared by
 infinitely many points of `X`; for `0 < N` it labels a cell of side `1 / N`. -/
 theorem Infinite.exists_cellIndex_eq {ι A : Type*} [Fintype A] {X : Set ι} (hX : X.Infinite)
     (φ : A → ι → ℝ) (hφ₀ : ∀ a, ∀ x ∈ X, 0 ≤ φ a x) (hφ₁ : ∀ x ∈ X, ∑ a, φ a x ≤ 1) (N : ℕ) :
-    ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | cellIndex N (fun a ↦ φ a x) = c}.Infinite := by
-  by_contra! h
-  refine hX (((finite_setOf_sum_le A N).biUnion h).subset fun x hx ↦ ?_)
-  exact mem_biUnion (sum_cellIndex_le N (fun a ↦ hφ₀ a x hx) (hφ₁ x hx)) ⟨hx, rfl⟩
+    ∃ c : A → ℕ, ∑ a, c a ≤ N ∧ {x ∈ X | cellIndex N (fun a ↦ φ a x) = c}.Infinite :=
+  hX.exists_infinite_fiber_of_sum_le _ fun x hx ↦
+    sum_cellIndex_le N (fun a ↦ hφ₀ a x hx) (hφ₁ x hx)
 
 end Set
 
