@@ -98,10 +98,9 @@ theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R]
   have hw : T.weight = ∑ c : (outer.cells \ inner.cells : Finset (ℕ × ℕ)),
       Finsupp.single ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ 1 := by
     ext k
-    rw [weight_apply, SkewSemistandardYoungTableau.content_apply, Finsupp.finsetSum_apply,
-      card_eq_sum_ones, sum_filter, ← sum_attach, univ_eq_attach]
-    refine sum_congr rfl fun c _ => ?_
-    simp only [Finsupp.single_apply, Fin.ext_iff]
+    rw [weight_apply, SkewSemistandardYoungTableau.content_apply]
+    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, Fin.ext_iff, sum_boole,
+      filter_attach fun c : ℕ × ℕ => T.val c.1 c.2 = k]
   rw [hw, monomial_sum_one]
   exact prod_congr rfl fun c _ => (X_pow_eq_monomial.symm.trans (pow_one _))
 

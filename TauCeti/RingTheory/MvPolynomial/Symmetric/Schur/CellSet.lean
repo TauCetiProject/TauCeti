@@ -97,9 +97,7 @@ private theorem fillingPoly_image_eq_rename (C : Finset (ι × κ)) {φ : ι →
   -- The cells of `C` correspond to their images under the embedding `Prod.map φ ψ`.
   let e : C ≃ C.image fun c => (φ c.1, ψ c.2) :=
     (C.equivMap ((Function.Embedding.mk φ hφ).prodMap ⟨ψ, hψ⟩)).trans
-      (Equiv.subtypeEquivRight fun _ => by
-        rw [map_eq_image, Function.Embedding.coe_prodMap, Function.Embedding.coeFn_mk,
-          Function.Embedding.coeFn_mk, Prod.map_def])
+      (Equiv.subtypeEquivRight fun _ => by simp [map_eq_image, Prod.map_def])
   have he : ∀ c, (e c : ι' × κ') = (φ c.val.1, ψ c.val.2) := fun c => by
     simp only [e, Equiv.trans_apply, Equiv.subtypeEquivRight_apply, equivMap_apply_coe,
       Function.Embedding.coe_prodMap, Function.Embedding.coeFn_mk, Prod.map_def]
