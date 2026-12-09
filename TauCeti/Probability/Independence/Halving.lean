@@ -52,22 +52,25 @@ private noncomputable def half (μ : Measure Ω) [NoAtoms μ] (s : Set Ω) : Set
     (NoAtoms.exists_subset_measure_eq (μ := μ) h ENNReal.half_le_self).choose
   else ∅
 
+/-- The defining properties of `half μ s` for a measurable set `s`. -/
+private theorem half_spec {s : Set Ω} (hs : MeasurableSet s) :
+    half μ s ⊆ s ∧ MeasurableSet (half μ s) ∧ μ (half μ s) = μ s / 2 := by
+  simp only [half, hs, ↓reduceDIte]
+  exact (NoAtoms.exists_subset_measure_eq (μ := μ) hs ENNReal.half_le_self).choose_spec
+
 private theorem half_subset (s : Set Ω) : half μ s ⊆ s := by
-  unfold half
-  split_ifs with h
-  exacts [(NoAtoms.exists_subset_measure_eq (μ := μ) h ENNReal.half_le_self).choose_spec.1,
-    empty_subset s]
+  by_cases hs : MeasurableSet s
+  · exact (half_spec hs).1
+  · simp [half, hs]
 
 private theorem measurableSet_half (s : Set Ω) : MeasurableSet (half μ s) := by
-  unfold half
-  split_ifs with h
-  exacts [(NoAtoms.exists_subset_measure_eq (μ := μ) h ENNReal.half_le_self).choose_spec.2.1,
-    .empty]
+  by_cases hs : MeasurableSet s
+  · exact (half_spec hs).2.1
+  · simp [half, hs]
 
 private theorem measure_half {s : Set Ω} (hs : MeasurableSet s) :
-    μ (half μ s) = μ s / 2 := by
-  simp only [half, hs, ↓reduceDIte]
-  exact (NoAtoms.exists_subset_measure_eq (μ := μ) hs ENNReal.half_le_self).choose_spec.2.2
+    μ (half μ s) = μ s / 2 :=
+  (half_spec hs).2.2
 
 /-- The cell of `A` labelled by a list of bits. The head of the list records the last halving:
 `true` keeps the chosen half, `false` its complement. -/

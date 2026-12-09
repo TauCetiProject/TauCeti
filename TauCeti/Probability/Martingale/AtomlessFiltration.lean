@@ -79,7 +79,9 @@ theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms
   have hTΦ (k : ℕ) : T k ≤ .comap (rangeFactorization Φ) ⊤ := iSup₂_le fun i hi => by
     -- `f i` reads coordinate `i` off the path `Φ`.
     have hfac : f i = (fun v : range Φ => (v : Fin (n + 1) → E) ⟨i, by omega⟩) ∘
-        rangeFactorization Φ := rfl
+        rangeFactorization Φ := by
+      funext ω
+      simp only [Function.comp_apply, subtypeVal_rangeFactorization, Φ]
     rw [hfac, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono le_top
   have hsm (k : ℕ) : StronglyMeasurable[T k] (f (min k n)) :=
