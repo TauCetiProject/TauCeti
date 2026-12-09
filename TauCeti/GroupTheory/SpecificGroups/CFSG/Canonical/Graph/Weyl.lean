@@ -89,7 +89,11 @@ represented by a point of the Weyl subgroup fixed by the canonical Steinberg map
 `w` is fixed by the root-datum graph automorphism. -/
 theorem exists_canonicalSteinberg_eq_and_weylProjection_eq_iff
     {w : (d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).weylGroup} :
-    (∃ n : (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).weylSubgroup d.val.Closure,
+    -- The ring structure of the closure is spelled through its field structure, the form in which
+    -- `weylProjection` takes its argument. With the direct instance the two Weyl subgroups agree
+    -- only after their bodies are unfolded, which the `checkType` linter cannot afford.
+    (∃ n : @ChevalleyDatum.weylSubgroup _ _
+          (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid) d.val.Closure Field.toCommRing,
         d.canonicalSteinberg
             (n : (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).points
               d.val.Closure) =
