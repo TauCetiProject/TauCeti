@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -199,6 +200,44 @@ theorem ContMDiffHolderAt.congr_of_eventuallyEq (hf : ContMDiffHolderAt I J k α
 theorem contMDiffHolderAt_congr (hfg : f =ᶠ[𝓝 x] g) :
     ContMDiffHolderAt I J k α f x ↔ ContMDiffHolderAt I J k α g x :=
   ⟨fun h ↦ h.congr_of_eventuallyEq hfg.symm, fun h ↦ h.congr_of_eventuallyEq hfg⟩
+
+/-- A map continuous at `x` whose representative is `C^k` on a relative chart ball inside its chart
+domain is `C^{k,α}` at `x` once the `k`th derivative within that ball is `α`-Hölder on some smaller
+relative ball around the chart image of `x`. -/
+theorem contMDiffHolderAt_of_holderOnWith_inter_ball {R ρ : ℝ} {L : ℝ≥0} (hc : ContinuousAt f x)
+    (hR : 0 < R) (hρ : 0 < ρ)
+    (hdom : range I ∩ Metric.ball (extChartAt I x x) R ⊆ (extChartAt I x).target ∩
+      (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source))
+    (hd : ContDiffOn ℝ k (writtenInExtChartAt I J x f) (range I ∩ Metric.ball (extChartAt I x x) R))
+    (hH : HolderOnWith L α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f)
+      (range I ∩ Metric.ball (extChartAt I x x) R))
+      (range I ∩ Metric.ball (extChartAt I x x) R ∩ Metric.ball (extChartAt I x x) ρ)) :
+    ContMDiffHolderAt I J k α f x := by
+  have hsub : range I ∩ Metric.ball (extChartAt I x x) (min R ρ) ⊆
+      range I ∩ Metric.ball (extChartAt I x x) R :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  exact ⟨hc, min R ρ, lt_min hR hρ, L, hsub.trans hdom, hd.mono hsub,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd
+      (hH.mono fun z hz ↦ ⟨hsub hz, Metric.ball_subset_ball (min_le_right _ _) hz.2⟩)⟩
+
+/-- The chart test of a `C^{k,α}` map at `x` can be carried out on a relative chart ball whose image
+under the inverse extended chart lies in any prescribed neighbourhood `U` of `x`. -/
+theorem ContMDiffHolderAt.exists_chartBall_subset {U : Set M} (hf : ContMDiffHolderAt I J k α f x)
+    (hU : U ∈ 𝓝 x) : ∃ r > 0, ∃ C : ℝ≥0,
+      let s := range I ∩ Metric.ball (extChartAt I x x) r
+      s ⊆ (extChartAt I x).target ∩
+        (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source ∩ U) ∧
+      ContDiffOn ℝ k (writtenInExtChartAt I J x f) s ∧
+      HolderOnWith C α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) s) s := by
+  obtain ⟨ε, hε, hεU⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hU
+  obtain ⟨-, r, hr, C, hdom, hd, hH⟩ := hf
+  have hsub : range I ∩ Metric.ball (extChartAt I x x) (min r ε) ⊆
+      range I ∩ Metric.ball (extChartAt I x x) r :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  refine ⟨min r ε, lt_min hr hε, C, fun z hz ↦ ?_, hd.mono hsub,
+    holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd (hH.mono hsub)⟩
+  obtain ⟨hz₁, hz₂⟩ := hdom (hsub hz)
+  exact ⟨hz₁, hz₂, (hεU ⟨Metric.ball_subset_ball (min_le_right _ _) hz.2, hz.1⟩).2⟩
 
 /-- One additional continuous derivative gives a Lipschitz bound for the top derivative
 in a neighborhood of the point. -/

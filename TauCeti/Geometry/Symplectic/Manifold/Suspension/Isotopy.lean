@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.MappingTorus.Isotopy
+public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian.MappingTorus
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Basic
 
 /-!
@@ -46,6 +47,11 @@ starts at `Ω_0 = Ω_φ` (`TauCeti.SmoothMappingTorus.suspensionIsotopyForm_zero
 of the monodromy through an isotopy of symplectomorphisms is realized, after the diffeomorphism
 `id × G`, as an affine path of symplectic forms on the fixed suspension `X_φ`.
 
+**Hamiltonian isotopies.** When `Φ` is a Hamiltonian diffeotopy, `G^* σ_v - σ_v` is exact, so the
+forms `Ω_s` all have one de Rham class
+(`TauCeti.SmoothMappingTorus.suspensionIsotopyForm_sub_suspensionIsotopyForm_mem_exactForms`): the
+path stays in a single cohomology class, that of `Ω_φ`.
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.suspensionIsotopyForm`: the forms `Ω_s = Ω_φ + s (G^* σ_v - σ_v)`
@@ -59,6 +65,8 @@ of the monodromy through an isotopy of symplectomorphisms is realized, after the
   `TauCeti.SmoothMappingTorus.suspensionIsotopyForm_one`: `Ω_0 = Ω_φ` and `Ω_1 = (id × G)^* Ω_ψ`.
 * `TauCeti.SmoothMappingTorus.isSymplectic_suspensionIsotopyForm_iff`: every `Ω_s` is symplectic
   exactly when `σ` is.
+* `TauCeti.SmoothMappingTorus.suspensionIsotopyForm_sub_suspensionIsotopyForm_mem_exactForms`: along
+  a Hamiltonian isotopy, the forms `Ω_s` differ by exact forms.
 
 ## References
 
@@ -161,6 +169,26 @@ theorem isClosed_suspensionIsotopyForm_iff (s : ℝ) :
       mpullback_mk_fiberForm, sub_self, smul_zero, add_zero] using h₀
   · have hφv : (fiberForm φ σ hφ).IsClosed := isClosed_fiberForm_iff.2 h
     exact hφv.add ((((isClosed_fiberForm_iff.2 h).mpullback _ _).sub hφv).smul s)
+
+/-- **Along a Hamiltonian isotopy the forms `Ω_s` are cohomologous.** If `Φ` is a Hamiltonian
+diffeotopy of `(M, σ)`, then `G^* σ_v - σ_v` is exact on `Y_φ`
+(`TauCeti.SmoothMappingTorus.mpullback_congrDiffeotopy_fiberForm_sub_mem_exactForms`), so any two of
+the forms `Ω_s = Ω_φ + s (G^* σ_v - σ_v)` differ by an exact form: all of them, and in particular
+`Ω_φ = Ω_0` and `(id × G)^* Ω_ψ = Ω_1`, have the same de Rham class. -/
+theorem suspensionIsotopyForm_sub_suspensionIsotopyForm_mem_exactForms (hH : Φ.IsHamiltonian σ)
+    (s s' : ℝ) :
+    suspensionIsotopyForm Φ hΦ σ hφ hψ s - suspensionIsotopyForm Φ hΦ σ hφ hψ s' ∈
+      exactForms (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) 2 := by
+  have hD := mpullback_congrDiffeotopy_fiberForm_sub_mem_exactForms hΦ hH hφ hψ
+  rw [exactForms_succ] at hD ⊢
+  obtain ⟨γ, hγ⟩ := hD
+  have hX : SmoothForm.mpullback (Prod.snd : UnitAddCircle × SmoothMappingTorus φ → _) contMDiff_snd
+      (SmoothForm.mpullback (congrDiffeotopy Φ hΦ le_rfl) (congrDiffeotopy Φ hΦ le_rfl).contMDiff
+        (fiberForm ψ σ hψ) - fiberForm φ σ hφ) ∈
+        LinearMap.range (mextDerivₗ (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (F := ℝ) 1) :=
+    ⟨SmoothForm.mpullback Prod.snd contMDiff_snd γ, by rw [SmoothForm.mextDerivₗ_mpullback, hγ]⟩
+  rw [suspensionIsotopyForm_def, suspensionIsotopyForm_def, add_sub_add_left_eq_sub]
+  exact Submodule.sub_mem _ (Submodule.smul_mem _ s hX) (Submodule.smul_mem _ s' hX)
 
 variable (hΦσ : ∀ s, SmoothForm.mpullback (Φ.timeSlice s) (Φ.timeSlice s).contMDiff σ = σ)
 include hΦσ
