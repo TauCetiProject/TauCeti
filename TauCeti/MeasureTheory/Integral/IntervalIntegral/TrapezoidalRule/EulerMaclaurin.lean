@@ -185,17 +185,6 @@ theorem exists_compositeTrapezoid_eulerMaclaurin {a b : ℝ} (hab : a < b) {N : 
   rw [← hhN, smul_eq_mul]
   linear_combination herr
 
-/-- For `a < b` and a `(b - a)`-periodic `f` of class `C^n` on `ℝ`, the iterated derivatives of `f`
-of order `k ≤ n` within `[a, b]` agree at `a` and at `b`. -/
-private theorem iteratedDerivWithin_Icc_left_eq_right_of_periodic {a b : ℝ} (hab : a < b) {n : ℕ}
-    {f : ℝ → ℝ} (hf : ContDiff ℝ n f) (hper : Function.Periodic f (b - a)) {k : ℕ} (hk : k ≤ n) :
-    iteratedDerivWithin k f (Icc a b) a = iteratedDerivWithin k f (Icc a b) b := by
-  have hfk : ContDiff ℝ k f := hf.of_le (by exact_mod_cast hk)
-  rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hfk.contDiffAt
-      (left_mem_Icc.mpr hab.le),
-    iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hfk.contDiffAt
-      (right_mem_Icc.mpr hab.le), ← (hper.iteratedDeriv _) a, add_sub_cancel]
-
 /-- **The trapezoidal rule for periodic integrands.** For `a < b`, `0 < N`, `h = (b - a) / N` and a
 `(b - a)`-periodic `f` of class `C^{2m+2}` on `ℝ`, the boundary terms of the Euler–Maclaurin
 expansion cancel: `T(h) - ∫_a^b f = B_{2m+2}/(2m+2)! h^{2m+2} (b - a) f^{(2m+2)}(ξ)` for some
@@ -211,8 +200,7 @@ theorem trapezoidal_sub_integral_of_periodic {a b : ℝ} (hab : a < b) {N : ℕ}
       (iteratedDerivWithin (2 * l - 1) f (Icc a b) b -
         iteratedDerivWithin (2 * l - 1) f (Icc a b) a) = 0 := fun l hl ↦ by
     have hl' := (Finset.mem_Icc.mp hl).2
-    rw [iteratedDerivWithin_Icc_left_eq_right_of_periodic hab hf hper (by omega), sub_self,
-      mul_zero]
+    rw [hper.iteratedDerivWithin_Icc_left_eq_right hab hf (by omega), sub_self, mul_zero]
   rw [heq, Finset.sum_eq_zero hzero, iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab)
     hf.contDiffAt (Ioo_subset_Icc_self hξ)]
   ring
@@ -358,7 +346,7 @@ theorem abs_trapezoidal_error_le_of_periodic {a b : ℝ} (hab : a ≤ b) {m N : 
   rcases hab.eq_or_lt with rfl | hab
   · simp [trapezoidal_error_eq]
   convert abs_trapezoidal_error_le_of_odd_deriv_eq hab.le hm hN hf.contDiffOn
-    (fun j hj ↦ iteratedDerivWithin_Icc_left_eq_right_of_periodic hab hf hper (by omega))
+    (fun j hj ↦ hper.iteratedDerivWithin_Icc_left_eq_right hab hf (by omega))
     using 2
   refine intervalIntegral.integral_congr fun x hx ↦ ?_
   rw [uIcc_of_le hab.le] at hx
