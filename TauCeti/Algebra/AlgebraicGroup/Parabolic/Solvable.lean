@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
-import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Characteristic
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Proper homogeneous quotients of solvable groups
