@@ -16,13 +16,16 @@ Let `D = (k, l, ι)` be an isotropic splitting of a hermitian Gram matrix `B` on
 `(l, k, ι)`, side by side, have the Gram matrix `diag((0 1; 1 0), B₀)`
 (`TauCeti.IsotropicSplitting.conjTranspose_fromCols_mul_mul_fromCols`). For `t ∈ GL_p(R)`, the
 block-diagonal matrix `diag((t⁻¹)*, t, 1)` (`TauCeti.IsotropicSplitting.frameScaling`) scales these
-columns as the Levi element `m(t, 1)` does, and keeps their Gram matrix; so does any matrix that
+columns as the Levi element `m(t, 1)` does (`TauCeti.IsotropicSplitting.val_levi_mul_fromCols`),
+and keeps their Gram matrix; so does any matrix that
 preserves `B` (`TauCeti.IsotropicSplitting.conjTranspose_mul_mul_frameScaling`).
 
 ## Main results
 
 * `TauCeti.IsotropicSplitting.frameScaling` and `frameScaling_def`: the matrix `diag((t⁻¹)*, t, 1)`.
 * `TauCeti.IsotropicSplitting.frameScaling_mul`: `frameScaling` is multiplicative in `t`.
+* `TauCeti.IsotropicSplitting.val_levi_mul_fromCols`: the Levi element `m(t, 1)` moves the
+  columns `(l, k, ι)` to `(l, k, ι) diag((t⁻¹)*, t, 1)`.
 * `TauCeti.IsotropicSplitting.conjTranspose_mul_mul_frameScaling`: for `g` preserving `B`, the
   columns `g (l, k, ι) diag((t⁻¹)*, t, 1)` have the Gram matrix `diag((0 1; 1 0), B₀)`.
 
@@ -80,6 +83,13 @@ theorem frameScaling_one : frameScaling n₀ (1 : GL p R) = 1 := by
 theorem frameScaling_mul (t u : GL p R) :
     frameScaling n₀ (t * u) = frameScaling n₀ t * frameScaling n₀ u := by
   simp [frameScaling_def, fromBlocks_multiply, _root_.mul_inv_rev, conjTranspose_mul]
+
+/-- The Levi element `m(t, 1)` scales the columns `(l, k, ι)` of a splitting by
+`diag((t⁻¹)*, t, 1)`. -/
+theorem val_levi_mul_fromCols [DecidableEq n] (D : IsotropicSplitting B B₀ p) (t : GL p R) :
+    ((D.levi (t, 1) : GL n R) : Matrix n n R) * fromCols (fromCols D.l D.k) D.ι =
+      fromCols (fromCols D.l D.k) D.ι * frameScaling n₀ t := by
+  simp [frameScaling_def, mul_fromCols, fromCols_mul_fromBlocks, Matrix.coe_units_inv]
 
 /-- Scaling the columns `(l, k, ι)` by `diag((t⁻¹)*, t, 1)` keeps the Gram matrix
 `diag((0 1; 1 0), B₀)`. -/

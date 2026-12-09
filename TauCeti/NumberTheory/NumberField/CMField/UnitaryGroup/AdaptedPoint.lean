@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.FrameScaling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
-import TauCeti.Algebra.Lie.Orthogonal.Map
+import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.Analysis.Matrix.Hermitian.Signature.Sign
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
@@ -29,6 +29,10 @@ frames are orthonormal at the infinite places and integral at the finite places
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.adelicFramesAt_mul_left`,
+  `TauCeti.IsotropicSplitting.adelicFramesAt_mul_right`: seen from `g h`, the frames are those seen
+  from `g` moved by `h⁻¹`; scaled by `t u`, they are those scaled by `t` and then by
+  `diag((u⁻¹)*, u, 1)`.
 * `TauCeti.IsotropicSplitting.conjTranspose_mul_mul_adelicFramesAt_fst`,
   `TauCeti.IsotropicSplitting.conjTranspose_mul_adelicFramesAt_snd`: the frames seen from any `g`
   and scaled by any `t` have the Gram matrix `diag((0 1; 1 0), diag(s₀))` at the infinite places
@@ -118,6 +122,26 @@ frames. -/
 @[simp]
 theorem adelicFramesAt_one_one : D.adelicFramesAt 1 1 = adelicFrames V V₀ D :=
   Prod.ext (by simp [-adelicFrames_fst]) (by simp [-adelicFrames_snd])
+
+/-- Seen from `g h`, the frames of `D` scaled by `t` are those seen from `g`, moved by `h⁻¹`. -/
+theorem adelicFramesAt_mul_left (g h : adelicUnitaryGroup E s)
+    (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    D.adelicFramesAt (g * h) t =
+      ((↑(h⁻¹ : adelicUnitaryGroup E s).val.1 : Matrix n n (InfiniteAdeleRing E)) *
+          (D.adelicFramesAt g t).1,
+        (↑(h⁻¹ : adelicUnitaryGroup E s).val.2 : Matrix n n 𝔸ᶠ[E]) *
+          (D.adelicFramesAt g t).2) :=
+  Prod.ext (by simp [-adelicFrames_fst, Matrix.mul_assoc])
+    (by simp [-adelicFrames_snd, Matrix.mul_assoc])
+
+/-- Scaling the frames of `D` seen from `g` by `t u` is scaling them by `t` and then by `u`. -/
+theorem adelicFramesAt_mul_right (g : adelicUnitaryGroup E s)
+    (t u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    D.adelicFramesAt g (t * u) =
+      ((D.adelicFramesAt g t).1 * frameScaling n₀ u.1,
+        (D.adelicFramesAt g t).2 * frameScaling n₀ u.2) :=
+  Prod.ext (by simp [-adelicFrames_fst, frameScaling_mul, Matrix.mul_assoc])
+    (by simp [-adelicFrames_snd, frameScaling_mul, Matrix.mul_assoc])
 
 /-- The point `1` is adapted to `1` exactly when the splitting is base-adapted. -/
 @[simp]
