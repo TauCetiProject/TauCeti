@@ -41,6 +41,8 @@ operator `D⁺` whose index is the product of the indices
 ## Main declarations
 
 * `HilbertBasis.lpSectionExternalProductBlock`: the external product block on `L²` sections.
+* `HilbertBasis.lpSectionExternalProductBlock_eq_arrowCongr` and
+  `HilbertBasis.mem_lpSectionExternalProductBlock_domain_iff`: it is a transport, and its domain.
 * `HilbertBasis.mem_graph_lpSectionExternalProductBlock_iff`: its graph is that of the abstract
   external product block, read through the four unitaries.
 * `HilbertBasis.dense_lpSectionExternalProductBlock_domain`: it is densely defined.
@@ -125,6 +127,37 @@ variable {b : HilbertBasis ι 𝕜 (WithLp 2 (LpSection 𝕜 F₀ V₀ 2 μ × L
   {c : HilbertBasis κ 𝕜 (WithLp 2 (LpSection 𝕜 G₀ W₀ 2 ν × LpSection 𝕜 G₁ W₁ 2 ν))}
   {lam : ι → ℝ} {mu : κ → ℝ}
 
+/-- The external product block on `L²` sections is the transport `LinearPMap.arrowCongr` of the
+abstract external product block along the unitary `TauCeti.LpSection.completedTensorProdEquiv` in
+each summand, on both sides. -/
+theorem lpSectionExternalProductBlock_eq_arrowCongr :
+    b.lpSectionExternalProductBlock c lam mu =
+      ((b.externalProductBlock c lam mu).arrowCongr
+        (LinearIsometryEquiv.withLpProdCongr 2 completedTensorProdEquiv
+          completedTensorProdEquiv).toContinuousLinearEquiv.toLinearEquiv
+        (LinearIsometryEquiv.withLpProdCongr 2 completedTensorProdEquiv
+          completedTensorProdEquiv).toContinuousLinearEquiv.toLinearEquiv :
+        WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
+            LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)) →ₗ.[𝕜]
+          WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
+            LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν))) :=
+  (rfl)
+
+/-- **The domain of the external product block on `L²` sections.** `x` lies in the domain of `K`
+exactly when its components, read back in the completed tensor products through
+`TauCeti.LpSection.completedTensorProdEquiv`, lie in the domain of the abstract external product
+block. -/
+theorem mem_lpSectionExternalProductBlock_domain_iff
+    {x : WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
+      LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))} :
+    x ∈ (b.lpSectionExternalProductBlock c lam mu).domain ↔
+      WithLp.toLp 2 (completedTensorProdEquiv.symm x.fst, completedTensorProdEquiv.symm x.snd) ∈
+        (b.externalProductBlock c lam mu).domain := by
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, mem_arrowCongr_domain_iff]
+  simp only [ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
+    LinearIsometryEquiv.withLpProdCongr_symm_apply]
+
 /-- **The graph of the external product block on `L²` sections.** `K x = y` exactly when the
 abstract external product block sends the components of `x`, read back in the completed tensor
 products through `TauCeti.LpSection.completedTensorProdEquiv`, to those of `y`. -/
@@ -137,7 +170,7 @@ theorem mem_graph_lpSectionExternalProductBlock_iff
       (WithLp.toLp 2 (completedTensorProdEquiv.symm x.fst, completedTensorProdEquiv.symm x.snd),
         WithLp.toLp 2 (completedTensorProdEquiv.symm y.fst, completedTensorProdEquiv.symm y.snd)) ∈
         (b.externalProductBlock c lam mu).graph := by
-  rw [lpSectionExternalProductBlock, mem_graph_arrowCongr_iff]
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, mem_graph_arrowCongr_iff]
   simp only [ContinuousLinearEquiv.coe_symm_toLinearEquiv,
     LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
     LinearIsometryEquiv.withLpProdCongr_symm_apply]
@@ -151,7 +184,7 @@ theorem dense_lpSectionExternalProductBlock_domain
     Dense ((b.lpSectionExternalProductBlock c lam mu).domain :
       Set (WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
         LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)))) := by
-  rw [lpSectionExternalProductBlock, dense_arrowCongr_domain_iff]
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, dense_arrowCongr_domain_iff]
   exact dense_externalProductBlock_domain hΓb hΓ'c
 
 /-- **The adjoint of the external product block on `L²` sections** is the adjoint of the abstract
@@ -168,7 +201,7 @@ theorem adjoint_lpSectionExternalProductBlock :
             LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν)) →ₗ.[𝕜]
           WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
             LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))) := by
-  rw [lpSectionExternalProductBlock, adjoint_arrowCongr]
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, adjoint_arrowCongr]
 
 /-- **The graph of the adjoint of the external product block on `L²` sections.** `K† y = x` exactly
 when the adjoint of the abstract external product block sends the components of `y`, read back in
@@ -207,7 +240,7 @@ theorem finrank_ker_lpSectionExternalProductBlock
             (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν))) :
             Module.End 𝕜 (Completion (WithLp 2 (LpSection 𝕜 F₀ V₀ 2 μ × LpSection 𝕜 F₁ V₁ 2 μ) ⊗[𝕜]
               WithLp 2 (LpSection 𝕜 G₀ W₀ 2 ν × LpSection 𝕜 G₁ W₁ 2 ν)))) 1) := by
-  rw [lpSectionExternalProductBlock, ker_arrowCongr, LinearEquiv.finrank_map_eq,
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, ker_arrowCongr, LinearEquiv.finrank_map_eq,
     finrank_ker_externalProductBlock hΓb hΓ'c]
 
 /-- **The kernel of the adjoint of the external product block on `L²` sections** has the
