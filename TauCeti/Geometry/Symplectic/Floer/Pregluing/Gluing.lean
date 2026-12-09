@@ -133,31 +133,6 @@ private theorem floerZerothOrder_cylindrical (ω : SymplecticForm V) (J : ℝ �
       -J z.2 y (ω.hamiltonianVectorField (H z.2) y) := by
   simp [floerZerothOrder_def, hamiltonianVectorField_const]
 
-/-- The zeroth-order term `-J_t X_{H_t}` of the cylindrical datum is jointly continuous. -/
-private theorem continuous_uncurry_floerZerothOrder_cylindrical (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} (hJ : Continuous (uncurry J))
-    (hH : ContDiff ℝ 2 (uncurry H)) :
-    Continuous (uncurry (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2))) := by
-  have hpt₂ : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    continuous_fst.snd.prodMk continuous_snd
-  simp only [uncurry_def, floerZerothOrder_cylindrical]
-  exact ((hJ.comp hpt₂).clm_apply
-    ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous.comp hpt₂)).neg
-
-/-- The derivatives `J'_t` of `J_t` and `G'_t` of `-J_t X_{H_t}` in the target point are jointly
-continuous when `J` is `C¹` and `H` is `C²`. -/
-private theorem continuous_uncurry_derivatives_cylindrical (ω : SymplecticForm V)
-    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V}
-    {G' : ℝ → V → V →L[ℝ] V} (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
-    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
-    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y) :
-    Continuous (uncurry J') ∧ Continuous (uncurry G') := by
-  constructor
-  · simpa only [uncurry_def, fun t y ↦ (hJ' t y).fderiv] using continuous_fderiv_slice_right hJ
-  · simpa only [uncurry_def, fun t y ↦ (hG' t y).fderiv] using continuous_fderiv_slice_right
-      (f := fun t y ↦ -J t y (ω.hamiltonianVectorField (H t) y))
-      (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH)).neg
-
 /-- The velocity `X_{H_t}(x(t))` of a one-periodic orbit of a one-periodic `C²` Hamiltonian is
 bounded. -/
 private theorem exists_forall_norm_hamiltonianVectorField_le (ω : SymplecticForm V)
@@ -195,17 +170,19 @@ private theorem exists_floer_hypotheses_preglue (ω : SymplecticForm V) {J : ℝ
       ∀ R, AEStronglyMeasurable (preglue x u v R) stripMeasure ∧
         ∀ z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
   obtain ⟨Bx, hBx0, hBx⟩ := exists_forall_norm_hamiltonianVectorField_le ω hH hHp hx hxp
-  have hpt₂ : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    continuous_fst.snd.prodMk continuous_snd
-  obtain ⟨hJ'c, hG'c⟩ := continuous_uncurry_derivatives_cylindrical ω hJ hH hJ' hG'
-  have hX1 := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).differentiable one_ne_zero
+  have hpt₂ : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
+    contDiff_fst.snd.prodMk contDiff_snd
+  have hG (z : ℝ × ℝ) (y : V) : HasFDerivAt
+      (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) (G' z.2 y) y := by
+    rw [funext (floerZerothOrder_cylindrical ω J H z)]
+    exact hG' z.2 y
+  -- The continuity and differentiability hypotheses are those of `C¹` data.
+  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.newton_hypotheses_of_contDiff (ℓ := 1) le_rfl
+    (J' := fun z ↦ J' z.2) (hJ.comp (hpt₂.of_le le_top)) contDiff_const
+    ((hH.of_le (by norm_num)).comp (contDiff_snd.prodMap contDiff_id)) (fun z y ↦ hJ' z.2 y) hG
   have hB : 0 ≤ B := (norm_nonneg _).trans (huB 0)
-  refine ⟨2 * B + 3 * Bx, by positivity, hJ.continuous.comp hpt₂,
-    continuous_uncurry_floerZerothOrder_cylindrical ω hJ.continuous hH, hJ'c.comp hpt₂,
-    hG'c.comp hpt₂,
-    fun z y ↦ by rw [funext (floerZerothOrder_cylindrical ω J H z)]; exact hG' z.2 y,
-    fun y ↦ by simp [hamiltonianVectorField_const],
-    fun t ↦ hX1.comp ((differentiable_const t).prodMk differentiable_id), fun R ↦ ⟨?_, fun z ↦
+  refine ⟨2 * B + 3 * Bx, by positivity, hJc, hGc, hJ'c, hG'c, hG, fun y ↦ (hX 0 y).1,
+    fun t y ↦ (hX (0, t) y).2, fun R ↦ ⟨?_, fun z ↦
       norm_fderiv_preglue_apply_le (hx z.2) (hu.differentiable one_ne_zero _)
         (hv.differentiable one_ne_zero _) (hBx z.2) (huB _) (hvB _)⟩⟩
   exact (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
