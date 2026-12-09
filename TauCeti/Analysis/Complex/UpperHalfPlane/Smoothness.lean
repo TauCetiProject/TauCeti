@@ -16,9 +16,9 @@ Using Mathlib’s `UpperHalfPlane.ofComplex`, we express smoothness on `ℍ` in 
 constant functions and functions with pointwise smooth coordinate expressions satisfy it.
 
 A function on `ℂ` that is `Cⁿ` on the open half-plane is `Cⁿ` at every point of `ℍ`
-(`ContDiffOn.contDiffAt_coe`), and a function on `ℍ` whose coordinate expression is `Cⁿ` there is
-continuous (`TauCeti.UpperHalfPlane.continuous_of_contDiffOn_comp_ofComplex`). Functions on `ℍ`
-that agree near a point agree near it when read through `ofComplex`
+(`ContDiffOn.contDiffAt_coe_upperHalfPlane`), and a function on `ℍ` whose coordinate expression
+is `Cⁿ` there is continuous (`TauCeti.UpperHalfPlane.continuous_of_contDiffOn_comp_ofComplex`).
+Functions on `ℍ` that agree near a point agree near it when read through `ofComplex`
 (`Filter.EventuallyEq.comp_ofComplex`).
 -/
 
@@ -67,8 +67,9 @@ theorem continuous_of_contDiffOn_comp_ofComplex {f : ℍ → ℂ} {n : WithTop �
 end TauCeti.UpperHalfPlane
 
 /-- A function on `ℂ` that is `Cⁿ` on the open upper half-plane is `Cⁿ` at every point of `ℍ`. -/
-theorem ContDiffOn.contDiffAt_coe {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {n : WithTop ℕ∞} {g : ℂ → E} (hg : ContDiffOn ℝ n g upperHalfPlaneSet) (w : ℍ) :
+theorem ContDiffOn.contDiffAt_coe_upperHalfPlane {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {g : ℂ → E} (hg : ContDiffOn ℝ n g upperHalfPlaneSet)
+    (w : ℍ) :
     ContDiffAt ℝ n g w :=
   hg.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds w.im_pos)
 

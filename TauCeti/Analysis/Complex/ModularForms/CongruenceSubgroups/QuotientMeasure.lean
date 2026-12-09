@@ -78,6 +78,7 @@ noncomputable def quotientVolume : Measure (orbitRel.Quotient Γ ℍ) :=
 
 /-- The quotient map `ℍ → Γ \ ℍ` is invariant under the effective image of `Γ`: the point `g • z`
 lies in the `Γ`-orbit of `z` for every `g ∈ Γ.map sl2zToPSL2R`. -/
+@[simp]
 theorem quotientMk_smul (g : Γ.map sl2zToPSL2R) (z : ℍ) :
     Quotient.mk (orbitRel Γ ℍ) (g • z) = Quotient.mk (orbitRel Γ ℍ) z := by
   obtain ⟨_, γ, hγ, rfl⟩ := g

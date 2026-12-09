@@ -127,7 +127,7 @@ theorem exists_finset_eventually_periodize_eq_sum {h : ℍ → E} (hh : HasCompa
 
 /-- The orbit sum defining the periodization of a compactly supported function is summable: it
 has only finitely many nonzero terms. -/
-theorem summable_apply_smul {h : ℍ → E} (hh : HasCompactSupport h) (z : ℍ) :
+theorem summable_periodize_apply_smul {h : ℍ → E} (hh : HasCompactSupport h) (z : ℍ) :
     Summable fun g : Γ.map sl2zToPSL2R ↦ h (g • z) := by
   obtain ⟨s, hs⟩ := exists_finset_eventually_periodize_eq_sum (Γ := Γ) hh z
   exact summable_of_ne_finset_zero fun g hg ↦ hs.self_of_nhds.1 g hg
@@ -139,7 +139,7 @@ theorem periodize_add [ContinuousAdd E] [T2Space E] {h₁ h₂ : ℍ → E}
   funext x
   induction x using Quotient.inductionOn with | _ z =>
   simp only [periodize_mk, Pi.add_apply]
-  exact (summable_apply_smul hh₁ z).tsum_add (summable_apply_smul hh₂ z)
+  exact (summable_periodize_apply_smul hh₁ z).tsum_add (summable_periodize_apply_smul hh₂ z)
 
 /-- Periodization commutes with scalar multiplication on compactly supported functions. -/
 theorem periodize_const_smul {R : Type*} [Monoid R] [DistribMulAction R E]
@@ -148,7 +148,7 @@ theorem periodize_const_smul {R : Type*} [Monoid R] [DistribMulAction R E]
   funext x
   induction x using Quotient.inductionOn with | _ z =>
   simp only [periodize_mk, Pi.smul_apply]
-  exact (summable_apply_smul hh z).tsum_const_smul c
+  exact (summable_periodize_apply_smul hh z).tsum_const_smul c
 
 /-- The periodization of a continuous function with compact support is continuous on `Γ \ ℍ`. -/
 theorem continuous_periodize [ContinuousAdd E] {h : ℍ → E} (hh : HasCompactSupport h)
@@ -186,7 +186,7 @@ theorem contDiffOn_periodize {n : WithTop ℕ∞} (hh : HasCompactSupport h)
   obtain ⟨s, -, hs⟩ := exists_finset_eventuallyEq_comp_ofComplex (Γ := Γ) hh z₀
   refine ContDiffAt.congr_of_eventuallyEq ?_ hs
   exact ContDiffAt.sum fun g _ ↦ contDiffAt_comp_psl_smul (g : PSL(2, ℝ))
-    (hC.contDiffAt_coe _)
+    (hC.contDiffAt_coe_upperHalfPlane _)
 
 /-- **The hyperbolic Laplacian commutes with periodization**: for `h` of class `C²` on `ℍ` with
 compact support, `Δ (periodize h) = periodize (Δ h)`. -/
@@ -195,7 +195,8 @@ theorem hyperbolicLaplacian_periodize (hh : HasCompactSupport h)
     hyperbolicLaplacian (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) =
       fun z ↦ Γ.periodize (hyperbolicLaplacian h) (Quotient.mk (orbitRel Γ ℍ) z) := by
   funext z₀
-  have hC' (g : PSL(2, ℝ)) : ContDiffAt ℝ 2 (h ∘ ofComplex) (g • z₀ : ℍ) := hC.contDiffAt_coe _
+  have hC' (g : PSL(2, ℝ)) : ContDiffAt ℝ 2 (h ∘ ofComplex) (g • z₀ : ℍ) :=
+    hC.contDiffAt_coe_upperHalfPlane _
   obtain ⟨s, hzero, hs⟩ := exists_finset_eventuallyEq_comp_ofComplex (Γ := Γ) hh z₀
   rw [hyperbolicLaplacian_congr_nhds hs,
     hyperbolicLaplacian_fun_sum (s := s) (f := fun (g : Γ.map sl2zToPSL2R) τ ↦ h (g • τ))
@@ -259,7 +260,7 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_per
   rw [integral_periodize_hyperbolicLaplacian_mul_conj_eq hh₁ hC₁ hh₂
       (continuous_of_contDiffOn_comp_ofComplex hC₂),
     integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
-      (fun z _ ↦ (contDiffOn_periodize hh₁ hC₁).contDiffAt_coe z) hC₂ hh₂]
+      (fun z _ ↦ (contDiffOn_periodize hh₁ hC₁).contDiffAt_coe_upperHalfPlane z) hC₂ hh₂]
   simp_rw [← periodize_conj]
   exact (integral_mul_periodize Γ (h := fun z ↦ conj (hyperbolicLaplacian h₂ z))
     (continuous_periodize hh₁ (continuous_of_contDiffOn_comp_ofComplex hC₁))
@@ -279,15 +280,15 @@ private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
   set u : ℍ → ℂ := fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)
   have hu : ContDiffOn ℝ 2 (u ∘ ofComplex) upperHalfPlaneSet := contDiffOn_periodize hh hC
   have hhg (g : PSL(2, ℝ)) : DifferentiableAt ℝ ((fun τ ↦ h (g • τ)) ∘ ofComplex) z :=
-    (contDiffAt_comp_psl_smul g (hC.contDiffAt_coe _)).differentiableAt (by norm_num)
+    (contDiffAt_comp_psl_smul g (hC.contDiffAt_coe_upperHalfPlane _)).differentiableAt (by norm_num)
   -- by conformal invariance, each term is the integrand of `u` against a translate of `h` at `z`
   have hterm (g : Γ.map sl2zToPSL2R) :
       dirichletIntegrand u h (g • z) = dirichletIntegrand u (fun τ ↦ h (g • τ)) z := by
     have hinv : (fun τ ↦ u ((g : PSL(2, ℝ)) • τ)) = u :=
       funext fun τ ↦ congrArg (Γ.periodize h) (quotientMk_smul Γ g τ)
     have := dirichletIntegrand_comp_psl_smul (g : PSL(2, ℝ))
-      ((hu.contDiffAt_coe (g • z)).differentiableAt (by norm_num))
-      ((hC.contDiffAt_coe (g • z)).differentiableAt (by norm_num))
+      ((hu.contDiffAt_coe_upperHalfPlane (g • z)).differentiableAt (by norm_num))
+      ((hC.contDiffAt_coe_upperHalfPlane (g • z)).differentiableAt (by norm_num))
     rw [hinv] at this
     exact this.symm
   obtain ⟨s, hzero, hs⟩ := exists_finset_eventuallyEq_comp_ofComplex (Γ := Γ) hh z
@@ -320,7 +321,8 @@ theorem integral_periodize_hyperbolicLaplacian_mul_conj_self (hh : HasCompactSup
   -- unfold to `ℍ`, apply Green's identity there, and fold the Dirichlet integrand back
   rw [integral_periodize_hyperbolicLaplacian_mul_conj_eq hh hC hh
       (continuous_of_contDiffOn_comp_ofComplex hC),
-    integral_hyperbolicLaplacian_mul_conj (fun z _ ↦ hu.contDiffAt_coe z) (hC.of_le one_le_two) hh,
+    integral_hyperbolicLaplacian_mul_conj (fun z _ ↦ hu.contDiffAt_coe_upperHalfPlane z)
+      (hC.of_le one_le_two) hh,
     ← integral_dirichletIntegrand,
     hs.integral_eq_setIntegral_tsum (integrable_dirichletIntegrand (hu.of_le one_le_two)
       (hC.of_le one_le_two) hh),
