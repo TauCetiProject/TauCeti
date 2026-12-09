@@ -11,6 +11,7 @@ public import TauCeti.InformationTheory.Hellinger.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.ProductMeasure
 
 /-!

@@ -33,8 +33,6 @@ indicator-truncated densities.
 
 * `TauCeti.pi_withDensity₀`: the identification, for almost everywhere measurable densities.
 * `TauCeti.pi_withDensity`: the same for measurable densities.
-* `MeasureTheory.Measure.prod_eq_withDensity_mul_rnDeriv`: a binary product has the product
-  of the Radon–Nikodym derivatives as its density.
 * `MeasureTheory.Measure.pi_eq_withDensity_prod_rnDeriv`: a finite product of σ-finite measures
   `μ i ≪ ν i` has the product of the densities `d(μ i)/d(ν i)` as its density.
 * `MeasureTheory.Measure.AbsolutelyContinuous.pi`: finite products preserve absolute continuity.
@@ -91,16 +89,6 @@ theorem pi_withDensity (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] 
 end TauCeti
 
 namespace MeasureTheory.Measure
-
-/-- A binary product of measures absolutely continuous with respect to reference measures has
-the product of the Radon–Nikodym derivatives as its density. The derivatives require Lebesgue
-decompositions, and the second reference measure is assumed s-finite. -/
-theorem prod_eq_withDensity_mul_rnDeriv {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ ν : Measure α} {μ' ν' : Measure β} [HaveLebesgueDecomposition μ ν]
-    [HaveLebesgueDecomposition μ' ν'] [SFinite ν'] (h : μ ≪ ν) (h' : μ' ≪ ν') :
-    μ.prod μ' = (ν.prod ν').withDensity fun z ↦ μ.rnDeriv ν z.1 * μ'.rnDeriv ν' z.2 := by
-  rw [← prod_withDensity (measurable_rnDeriv _ _) (measurable_rnDeriv _ _),
-    withDensity_rnDeriv_eq _ _ h, withDensity_rnDeriv_eq _ _ h']
 
 /-- A finite product of σ-finite measures `μ i ≪ ν i`, with `ν i` σ-finite, is the product of the
 `ν i` weighted by the product of the densities `d(μ i)/d(ν i)`. -/
