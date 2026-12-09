@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere.DoubleCover
 public import TauCeti.RepresentationTheory.SU2.Weyl.Basic
-import TauCeti.RepresentationTheory.SU2.TorusConjugacy
 
 /-!
 # The flag manifold `SU(2) ⧸ T` is the two-sphere
@@ -32,7 +31,8 @@ of `SU(2) ⧸ T` have fixed points.
 * **Every left translation of `SU(2) ⧸ T` has a fixed point.** The coset `[g]` is fixed by left
   translation by `k` exactly when `g⁻¹ k g ∈ T`, so a fixed point is a conjugation of `k` into
   `T`, and every `k` has one (`TauCeti.SU2.exists_smul_eq_self_quotient_torus`, from the torus
-  conjugacy `TauCeti.SU2.exists_conj_mem_torus`).
+  conjugacy `TauCeti.SU2.exists_conj_mem_torus`; both are in
+  `TauCeti/RepresentationTheory/SU2/TorusConjugacy.lean`).
 
 The torus is its own centralizer, `Z_{SU(2)}(T) = T` (`TauCeti.SU2.centralizer_torus`), so the
 covering `SU(2) ⧸ T → SU(2) ⧸ Z_{SU(2)}(T)` has one sheet. Since `SU(2)` is path connected, left
@@ -51,8 +51,6 @@ directly, by unitary diagonalisation.
   its values and its equivariance along the double cover.
 * `TauCeti.SU2.eulerChar_quotient_torus`: `χ(SU(2) ⧸ T) = 2`.
 * `TauCeti.SU2.eulerChar_quotient_torus_eq_natCard_weylGroup`: `χ(SU(2) ⧸ T) = |W|`.
-* `TauCeti.SU2.exists_smul_eq_self_quotient_torus`: every left translation of `SU(2) ⧸ T` has a
-  fixed point.
 
 ## References
 
@@ -164,13 +162,5 @@ order of its Weyl group `W = N(T) / T`. In particular it is not zero. -/
 theorem eulerChar_quotient_torus_eq_natCard_weylGroup :
     eulerChar (SU2 ⧸ torus) = Nat.card weylGroup := by
   rw [eulerChar_quotient_torus, card_weylGroup, Nat.cast_ofNat]
-
-/-- **Every left translation of `SU(2) ⧸ T` has a fixed point**: for every `k ∈ SU(2)` there is a
-coset `[g]` with `k [g] = [g]`, that is, with `g⁻¹ k g ∈ T`. This is the torus conjugacy
-`TauCeti.SU2.exists_conj_mem_torus` read on the flag manifold. -/
-theorem exists_smul_eq_self_quotient_torus (k : SU2) : ∃ y : SU2 ⧸ torus, k • y = y := by
-  obtain ⟨u, hu⟩ := exists_conj_mem_torus k
-  refine ⟨(u⁻¹ : SU2), ?_⟩
-  rwa [MulAction.Quotient.smul_coe, smul_eq_mul, eq_comm, QuotientGroup.eq, inv_inv, ← mul_assoc]
 
 end TauCeti.SU2
