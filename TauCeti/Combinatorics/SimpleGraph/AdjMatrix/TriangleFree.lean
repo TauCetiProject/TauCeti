@@ -62,7 +62,9 @@ theorem CliqueFree.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le {R : Type*} [
         exact sum_congr rfl fun v _ ↦ sum_congr rfl fun u _ ↦ Nat.cast_comm _ _
     _ ≤ ∑ v, x v ^ 2 * (#G.edgeFinset : R) := by
         refine sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-        exact_mod_cast hG.sum_degree_neighborFinset_le_card_edgeFinset v
+        have hv : G.IsIndepSet (G.neighborFinset v : Set V) := by
+          simpa only [coe_neighborFinset] using G.isIndepSet_neighborSet_of_triangleFree hG v
+        exact_mod_cast hv.sum_degree_le_card_edgeFinset
     _ = #G.edgeFinset * (x ⬝ᵥ x) := by
         rw [← sum_mul, Nat.cast_comm]
         simp only [dotProduct, sq]
