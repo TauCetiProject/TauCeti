@@ -19,7 +19,8 @@ computed pointwise (`PointwiseConvergenceCLM.continuousSMul`). Post-composition 
 as `postcomp E L f x = L (f x)` (`PointwiseConvergenceCLM.postcomp_apply_apply`), and
 post-composition by the identity is the identity (`PointwiseConvergenceCLM.postcomp_id`). For a
 basis `(e_j)` of a finite-dimensional codomain with coordinate functionals `(c_j)`, every map is
-`∑ⱼ e_j (c_j u)` (`PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord`). For
+`∑ⱼ e_j (c_j u)` (`PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord`), so it is
+determined by its coordinates `c_j ∘ u` (`PointwiseConvergenceCLM.ext_postcomp_coord`). For
 seminormed codomains, closure in the topology of pointwise convergence is characterized by
 simultaneous norm approximation on finite sets of vectors
 (`PointwiseConvergenceCLM.mem_closure_iff`,
@@ -112,6 +113,17 @@ theorem sum_postcomp_toSpanSingleton_coord {𝕜 E F ι : Type*} [NontriviallyNo
   ext x
   simp only [_root_.sum_apply, postcomp_apply_apply, ContinuousLinearMap.toSpanSingleton_apply]
   exact b.sum_repr (u x)
+
+/-- A map `u : E →Lₚₜ[𝕜] F` into a finite-dimensional space is determined by its scalar coordinates
+`c_j ∘ u` in a basis of `F`. -/
+theorem ext_postcomp_coord {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [FiniteDimensional 𝕜 F] (b : Module.Basis ι 𝕜 F) {u v : E →Lₚₜ[𝕜] F}
+    (h : ∀ j, postcomp E (b.coord j).toContinuousLinearMap u =
+      postcomp E (b.coord j).toContinuousLinearMap v) : u = v := by
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← sum_postcomp_toSpanSingleton_coord b u, ← sum_postcomp_toSpanSingleton_coord b v]
+  simp only [h]
 
 end PointwiseConvergenceCLM
 

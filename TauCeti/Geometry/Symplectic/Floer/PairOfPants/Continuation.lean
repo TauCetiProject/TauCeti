@@ -76,7 +76,9 @@ its topological part plus that constant.
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_of_nonpos`: for nonpositive neck positions it
   is the pair-of-pants perturbation of `H`;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_self`: for `G = H` it is the pair-of-pants
-  perturbation of `H`.
+  perturbation of `H`;
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_update_of_le`: below the neck of an end `q`
+  at `a`, it is the perturbation with no continuation on `q`, whatever `a`.
 * `TauCeti.Floer.pairOfPantsContinuationPerturbation_add`: it is additive in the pair of inner and
   outer Hamiltonians;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_add_const`: normalizing the inner and outer
@@ -211,6 +213,24 @@ theorem pairOfPantsContinuationPerturbation_of_nonpos (hL : ∀ q, L q ≤ 0) :
   · simp [hc]
   · have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
     rw [continuationHomotopy_of_one_le (by dsimp only; linarith [hL q])]
+
+/-- **Below its neck the position of the neck on an end does not matter.** At a point `w` whose
+signed longitudinal coordinate `σ_q` on the end `q` is at most `a`, the pair-of-pants perturbation
+with continuation necks whose neck on `q` is at `a` is the perturbation with no continuation on `q`:
+the one whose inner and outer Hamiltonians on `q` are both `G_q`, with the same necks on the other
+ends. -/
+theorem pairOfPantsContinuationPerturbation_update_of_le {q : Puncture} {a : ℝ} {w : ℂ}
+    (hw : q.endSign * (q.endCoord w).re ≤ a) (L : Puncture → ℝ) (x : M) :
+    pairOfPantsContinuationPerturbation G H (update L q a) w x =
+      pairOfPantsContinuationPerturbation G (update H q (G q)) L w x := by
+  rw [pairOfPantsContinuationPerturbation_def, pairOfPantsContinuationPerturbation_def]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  obtain rfl | hr := eq_or_ne r q
+  · have h0 : (r.endSign * (r.endCoord w).re - a, (r.endCoord w).im).1 ≤ 0 := by
+      dsimp only
+      linarith
+    simp [continuationHomotopy_of_nonpos h0]
+  · rw [update_of_ne hr, update_of_ne hr]
 
 /-- If the inner and outer Hamiltonians agree, the perturbation is their pair-of-pants
 perturbation, for all neck positions. -/

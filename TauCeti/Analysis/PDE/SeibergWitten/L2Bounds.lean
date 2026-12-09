@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -161,18 +162,6 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le {g : X → ℝ} (hr : 0 < r
   · rw [integral_undef hDβ, zero_add]
     exact hβG
 
-/-- Taking square roots in an `L²` bound: if `Z ≤ (K² / r) (T + T')`, then
-`√Z ≤ K r^(-1/2) (√T + √T')`. -/
-private theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
-    (hT : 0 ≤ T) (hT' : 0 ≤ T') (hZ : Z ≤ K ^ 2 / r * (T + T')) :
-    √Z ≤ K / √r * (√T + √T') := by
-  refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-  rw [mul_pow, div_pow, Real.sq_sqrt hr.le]
-  have hsum : T + T' ≤ (√T + √T') ^ 2 := by
-    nlinarith [Real.sqrt_nonneg T, Real.sqrt_nonneg T', Real.sq_sqrt hT, Real.sq_sqrt hT']
-  calc Z ≤ K ^ 2 / r * (T + T') := hZ
-    _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
-
 /-- **Taubes's `L²` bound on `β`, in norm form.** Let `0 < r` and `0 ≤ c`. If the integrated
 `β` bound `∫ |∇β|² + (r / 16) ∫ |β|² ≤ (8 c² / r) (∫ |∇_a α|² + ∫ |α|²)` holds, as given by
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le` or
@@ -189,8 +178,6 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le (hr : 0 < r)
   set T₂ := ∫ x, ‖α x‖ ^ 2 ∂μ
   have hP : 0 ≤ P := integral_nonneg fun x ↦ by positivity
   have hQ : 0 ≤ Q := integral_nonneg fun x ↦ by positivity
-  have hT₁ : 0 ≤ T₁ := integral_nonneg fun x ↦ by positivity
-  have hT₂ : 0 ≤ T₂ := integral_nonneg fun x ↦ by positivity
   -- `(√P + √r √Q)² ≤ 2 (P + r Q) ≤ 256 c² (T₁ + T₂) / r`.
   have hPQ : P + r * Q ≤ 128 * c ^ 2 / r * (T₁ + T₂) := by
     have : P ≤ 16 * P := by linarith
@@ -201,7 +188,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le (hr : 0 < r)
   have hsq : (√P + √r * √Q) ^ 2 ≤ 2 * (P + r * Q) := by
     nlinarith [sq_nonneg (√P - √r * √Q), Real.sq_sqrt hr.le, Real.sq_sqrt hP, Real.sq_sqrt hQ]
   rw [← Real.sqrt_sq (by positivity : 0 ≤ √P + √r * √Q)]
-  refine sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity) hT₁ hT₂ ?_
+  refine Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) ?_
   calc (√P + √r * √Q) ^ 2 ≤ 2 * (P + r * Q) := hsq
     _ ≤ 2 * (128 * c ^ 2 / r * (T₁ + T₂)) := by gcongr
     _ = (16 * c) ^ 2 / r * (T₁ + T₂) := by ring
@@ -287,9 +274,7 @@ theorem sqrt_integral_norm_sq_le_of_norm_le_mul_add_norm {Dα' : (x : X) → F�
   have hZ := integral_norm_sq_le_of_norm_le_mul_add_norm hr16 hcr hβ hDβ hDα' hbound hsplit
     hdirac
   have hr : 0 < r := by linarith
-  have hT' : 0 ≤ ∫ x, ‖Dα' x‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
-  have hT₂ : 0 ≤ ∫ x, ‖α x‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
-  exact sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity) hT' hT₂ (hZ.trans_eq (by ring))
+  exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) (hZ.trans_eq (by ring))
 
 end MeasureSpace
 
