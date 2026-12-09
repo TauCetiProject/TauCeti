@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.PosSemidef
 public import Mathlib.Data.PNat.Defs
-import Mathlib.LinearAlgebra.Pi
 import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # Fourier indices for genus-two Siegel forms
@@ -94,10 +94,14 @@ reflects admissibility at the same denominator bound. -/
       P.normalizedAction (SpecialLinearGroup.mapGL ℚ γ) =
         SpecialLinearGroup.map (Int.castRingHom ℚ) (SpecialLinearGroup.transpose γ)⁻¹ • P := by
     intro P
+    have htranspose : (SpecialLinearGroup.map (Int.castRingHom ℚ) γ).transpose =
+        SpecialLinearGroup.map (Int.castRingHom ℚ) γ.transpose := by
+      apply Subtype.ext
+      simp only [SpecialLinearGroup.coe_transpose, SpecialLinearGroup.map_apply_coe,
+        Matrix.transpose_map]
     rw [SpecialLinearGroup.mapGL, MonoidHom.comp_apply,
-      BinaryQuadraticForm.normalizedAction_coe_specialLinearGroup, map_inv]
-    -- Entrywise coefficient casting commutes definitionally with transposition.
-    rfl
+      BinaryQuadraticForm.normalizedAction_coe_specialLinearGroup, map_inv,
+      algebraMap_int_eq, htranspose]
   rw [hγ, smul_comm]
   constructor
   · rintro ⟨P, hP⟩
@@ -120,47 +124,31 @@ noncomputable def fourierCoefficientSubmodule : Submodule R (BinaryQuadraticForm
 /-- Membership in the Fourier coefficient submodule means vanishing at inadmissible indices. -/
 @[simp] theorem mem_fourierCoefficientSubmodule {f : BinaryQuadraticForm ℚ → M} :
     f ∈ fourierCoefficientSubmodule R M D ↔ ∀ Q ∉ fourierIndices D, f Q = 0 := by
-  have outside {Q : BinaryQuadraticForm ℚ} (hQ : Q ∉ fourierIndices D) :
-      ¬∃ A : fourierIndices D, A.val = Q := by
-    rw [← Set.mem_range, Subtype.range_val]
-    exact hQ
-  rw [fourierCoefficientSubmodule, LinearMap.mem_range]
-  constructor
-  · rintro ⟨g, rfl⟩ Q hQ
-    exact Function.extend_apply' (f := Subtype.val) g (0 : BinaryQuadraticForm ℚ → M) Q (outside hQ)
-  · intro hf
-    refine ⟨fun Q ↦ f Q, funext fun Q ↦ ?_⟩
-    by_cases hQ : Q ∈ fourierIndices D
-    · exact Subtype.val_injective.extend_apply (fun (Q : fourierIndices D) ↦ f Q) 0 ⟨Q, hQ⟩
-    · calc
-        _ = 0 := Function.extend_apply' (f := Subtype.val) (fun A : fourierIndices D ↦ f A)
-          (0 : BinaryQuadraticForm ℚ → M) Q (outside hQ)
-        _ = f Q := (hf Q hQ).symm
+  have hRange : Set.range (Subtype.val : fourierIndices D → BinaryQuadraticForm ℚ) =
+      ↑(fourierIndices D) := Subtype.range_val
+  simp only [fourierCoefficientSubmodule, Function.ExtendByZero.mem_range_linearMap_iff, hRange,
+    SetLike.mem_coe]
 
 /-- Zero extension identifies coefficient functions on the Fourier index monoid with the
 corresponding supported functions on all rational binary forms. -/
 noncomputable def extendFourierCoefficients :
     (fourierIndices D → M) ≃ₗ[R] fourierCoefficientSubmodule R M D :=
-  LinearEquiv.ofInjective (Function.ExtendByZero.linearMap R M
-    (Subtype.val : fourierIndices D → BinaryQuadraticForm ℚ)) fun f g h ↦ by
-      funext Q
-      simpa only [Function.ExtendByZero.linearMap_apply, Subtype.val_injective.extend_apply] using
-        congrFun h Q.val
+  Function.ExtendByZero.linearEquivRange R Subtype.val_injective
 
 /-- Zero extension leaves every admissible coefficient unchanged. -/
 @[simp] theorem extendFourierCoefficients_apply_coe (f : fourierIndices D → M)
     (Q : fourierIndices D) : (extendFourierCoefficients R M D f).val Q = f Q :=
-  Subtype.val_injective.extend_apply f 0 Q
+  (congrFun (Function.ExtendByZero.linearEquivRange_apply R Subtype.val_injective f) Q.val).trans
+    (Function.ExtendByZero.linearMap_apply_of_injective R Subtype.val_injective f Q)
 
 /-- The inverse of zero extension restricts a supported coefficient function to the Fourier
 indices. -/
 @[simp] theorem extendFourierCoefficients_symm_apply (f : fourierCoefficientSubmodule R M D)
-    (Q : fourierIndices D) : (extendFourierCoefficients R M D).symm f Q = f.val Q := by
-  rw [← extendFourierCoefficients_apply_coe R M D ((extendFourierCoefficients R M D).symm f) Q,
-    LinearEquiv.apply_symm_apply]
+    (Q : fourierIndices D) : (extendFourierCoefficients R M D).symm f Q = f.val Q :=
+  Function.ExtendByZero.linearEquivRange_symm_apply R Subtype.val_injective f Q
 
 /-- The extended coefficient at an inadmissible index is zero. -/
-theorem extendFourierCoefficients_apply_of_not_mem (f : fourierIndices D → M)
+@[simp] theorem extendFourierCoefficients_apply_of_notMem (f : fourierIndices D → M)
     {Q : BinaryQuadraticForm ℚ} (hQ : Q ∉ fourierIndices D) :
     (extendFourierCoefficients R M D f).val Q = 0 :=
   (mem_fourierCoefficientSubmodule R M D).mp (extendFourierCoefficients R M D f).property Q hQ
