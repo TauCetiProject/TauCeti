@@ -97,9 +97,11 @@ theorem markedRowScale_mul (u v : ι → R) :
 sum of the marked-row degrees of the corresponding tableaux. -/
 theorem repr_markedRowScale_mul_const (p : R) (u : ι → R)
     (x : ⨂[R] w, (BoundedSSYT n (μ w) → R)) (T : ∀ w, BoundedSSYT n (μ w)) :
-    let b := Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))
-    b.repr (markedRowScale μ j (fun w ↦ p * u w) x) T =
-      p ^ (∑ w, (T w).weight (j w)) * b.repr (markedRowScale μ j u x) T := by
+    (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
+        (markedRowScale μ j (fun w ↦ p * u w) x) T =
+      p ^ (∑ w, (T w).weight (j w)) *
+        (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
+          (markedRowScale μ j u x) T := by
   simp only [repr_markedRowScale, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
     mul_assoc]
 
@@ -108,10 +110,11 @@ scaling by `p * u` is a power of `p` times an integral scalar. The exponent is t
 marked-row degree of that coordinate. -/
 theorem forall_repr_markedRowScale_mem_iff (O : Subsemiring R) (p : Rˣ) (u : ι → R)
     (x : ⨂[R] w, (BoundedSSYT n (μ w) → R)) :
-    let b := Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))
-    (∀ T, b.repr (markedRowScale μ j u x) T ∈ O) ↔
+    (∀ T, (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
+      (markedRowScale μ j u x) T ∈ O) ↔
       ∀ T, ∃ c : O,
-        b.repr (markedRowScale μ j (fun w ↦ (p : R) * u w) x) T =
+        (Basis.piTensorProduct fun w ↦ Pi.basisFun R (BoundedSSYT n (μ w))).repr
+            (markedRowScale μ j (fun w ↦ (p : R) * u w) x) T =
           (p : R) ^ (∑ w, (T w).weight (j w)) * (c : R) := by
   simp only [repr_markedRowScale_mul_const]
   constructor

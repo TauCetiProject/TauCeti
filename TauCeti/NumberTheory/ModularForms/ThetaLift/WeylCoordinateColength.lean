@@ -38,15 +38,18 @@ section Finite
 
 variable [Finite ι]
 
+private def markedRowCoordinateTest
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K)
+    (a : C × (∀ w, BoundedSSYT n (μ w))) : V →ₗ[O] K :=
+  (((Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))).coord a.2).comp
+    ((markedRowScale μ j u).comp (e a.1))).restrictScalars O
+
 /-- The submodule of vectors with integral coordinates at each evaluation after scaling the
 marked rows by `u`. The scaling is applied to the values of the evaluations, so one uses the
 inverse lattice shift for `u`. -/
 def markedRowIntegralVectors (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K))
     (u : ι → K) : Submodule O V :=
-  Submodule.integralVectors O fun a : C × (∀ w, BoundedSSYT n (μ w)) ↦
-    (((Finsupp.lapply a.2).comp
-      (Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))).repr.toLinearMap).comp
-      ((markedRowScale μ j u).comp (e a.1))).restrictScalars O
+  Submodule.integralVectors O (markedRowCoordinateTest μ j O e u)
 
 /-- Membership in the marked-row lattice is integrality of all the rescaled coordinates. -/
 @[simp] theorem mem_markedRowIntegralVectors_iff
@@ -54,7 +57,44 @@ def markedRowIntegralVectors (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ
     x ∈ markedRowIntegralVectors μ j O e u ↔
       ∀ c T, (Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))).repr
         (markedRowScale μ j u (e c x)) T ∈ O := by
-  simp [markedRowIntegralVectors, Prod.forall]
+  simp [markedRowIntegralVectors, markedRowCoordinateTest, Prod.forall]
+
+/-- The integral tableau coordinate at the chosen evaluation of a vector in the marked-row
+lattice. -/
+def markedRowCoord (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K)
+    (a : C × (∀ w, BoundedSSYT n (μ w))) : markedRowIntegralVectors μ j O e u →ₗ[O] O :=
+  LinearMap.codRestrictOfInjective
+    ((markedRowCoordinateTest μ j O e u a).comp (markedRowIntegralVectors μ j O e u).subtype)
+    (Algebra.linearMap O K)
+    (by simpa only [Algebra.coe_linearMap, Algebra.coe_algebraMap_ofSubsemiring] using
+        (Subtype.val_injective : Function.Injective (Subtype.val : O → K))) fun x ↦ by
+      have hx : (x : V) ∈ Submodule.integralVectors O (markedRowCoordinateTest μ j O e u) := by
+        simpa only [SetLike.mem_coe, markedRowIntegralVectors] using x.property
+      simp only [Submodule.integralVectors_def, Submodule.mem_iInf, Submodule.mem_comap] at hx
+      simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hx a
+
+/-- Coercing an integral marked-row coordinate to the ambient ring gives the corresponding
+Weyl tensor coordinate. -/
+@[simp] theorem coe_markedRowCoord
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K)
+    (a : C × (∀ w, BoundedSSYT n (μ w))) (x : markedRowIntegralVectors μ j O e u) :
+    (markedRowCoord μ j O e u a x : K) =
+      (Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))).repr
+        (markedRowScale μ j u (e a.1 (x : V))) a.2 := by
+  rw [← Algebra.coe_algebraMap_ofSubsemiring O, ← Algebra.linearMap_apply, markedRowCoord,
+    LinearMap.codRestrictOfInjective_comp_apply]
+  simp [markedRowCoordinateTest]
+
+/-- Applying additional integral marked-row scalars preserves integrality at the base shift. -/
+theorem markedRowIntegralVectors_le_mul
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K) {v : ι → K}
+    (hv : ∀ w, v w ∈ O) :
+    markedRowIntegralVectors μ j O e u ≤ markedRowIntegralVectors μ j O e (fun w ↦ v w * u w) := by
+  intro x hx
+  rw [mem_markedRowIntegralVectors_iff] at hx ⊢
+  simp only [markedRowScale_mul, LinearMap.comp_apply]
+  exact fun c T ↦ repr_markedRowScale_mem μ j O.toSubsemiring hv
+    (markedRowScale μ j u (e c x)) T (hx c T)
 
 /-- Ordinary integral evaluations remain integral at a shift with integral inverse scalars.
 In particular this gives inclusion of the unshifted lattice in the mirror lattice when the
@@ -62,14 +102,11 @@ mirror shift uses the inverse of an integral scalar on the complementary factors
 theorem markedRowIntegralVectors_one_le
     (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) {u : ι → K} (hu : ∀ w, u w ∈ O) :
     markedRowIntegralVectors μ j O e 1 ≤ markedRowIntegralVectors μ j O e u := by
-  intro x hx
-  rw [mem_markedRowIntegralVectors_iff] at hx ⊢
-  simp only [markedRowScale_one, LinearMap.id_apply] at hx
-  exact fun c T ↦ repr_markedRowScale_mem μ j O.toSubsemiring hu (e c x) T (hx c T)
+  simpa only [Pi.one_apply, mul_one] using markedRowIntegralVectors_le_mul μ j O e 1 hu
 
 end Finite
 
-/-- The colength of the marked-row lattice tested at `u` in the one tested at `p * u`
+/-- The colength of the marked-row lattice tested at `p * u` in the one tested at `u`
 divides `p` to the sum of the marked-row degrees over all evaluations and tableaux.
 The evaluations need not be independent or surjective. For complementary direct and mirror
 shifts, take `u w` to be `p⁻¹` on the direct factors and `1` on the others. -/
@@ -83,13 +120,7 @@ theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fint
   let M := markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)
   let q : O := ⟨p, hp⟩
   let I := C × (∀ w, BoundedSSYT n (μ w))
-  let b := Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))
-  let f (a : I) : M →ₗ[O] O :=
-    { toFun := fun x ↦ ⟨b.repr (markedRowScale μ j (fun w ↦ (p : K) * u w) (e a.1 (x : V))) a.2,
-        (mem_markedRowIntegralVectors_iff μ j O e _).mp x.property a.1 a.2⟩
-      map_add' := fun x y ↦ Subtype.ext (by simp [Finsupp.add_apply])
-      map_smul' := fun r x ↦ Subtype.ext (by
-        simp [Subring.smul_def, Finsupp.smul_apply, smul_eq_mul]) }
+  let f : I → M →ₗ[O] O := markedRowCoord μ j O e (fun w ↦ (p : K) * u w)
   let degree (a : I) := ∑ w, (a.2 w).weight (j w)
   let L : Submodule O M := ⨅ a : I, Submodule.comap (f a) (Ideal.span {q ^ degree a})
   have hc : (⊤ : Submodule O M).ColengthDvd L (q ^ ∑ a : I, degree a) := by
@@ -108,10 +139,11 @@ theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fint
   apply (forall_repr_markedRowScale_mem_iff μ j O.toSubsemiring p u (e c y)).mpr
   intro T
   have hdiv : q ^ degree (c, T) ∣ f (c, T) y :=
-    Ideal.mem_span_singleton.mp ((Submodule.mem_iInf _).mp hy (c, T))
+    Ideal.mem_span_singleton.mp (Submodule.mem_comap.mp ((Submodule.mem_iInf _).mp hy (c, T)))
   obtain ⟨d, hd⟩ := hdiv
-  have he := congrArg (fun z : O ↦ (z : K)) hd
-  rw [Subring.coe_mul, Subring.coe_pow] at he
-  exact ⟨d, he⟩
+  refine ⟨d, ?_⟩
+  rw [← coe_markedRowCoord μ j O e (fun w ↦ (p : K) * u w) (c, T) y]
+  simpa only [f, Subring.coe_mul, Subring.coe_pow, q, Subtype.coe_mk, degree]
+    using congrArg (fun z : O ↦ (z : K)) hd
 
 end TauCeti.ThetaLift
