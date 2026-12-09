@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 -- Non-public: `Matrix.card_GL_field` is what the two factorizations below are read off, in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import Mathlib.Data.Matrix.ColumnRowPartitioned
 -- Non-public: `LinearEquiv.ofFinrankEq` identifies an `n`-dimensional space with `Fⁿ`.
 import Mathlib.LinearAlgebra.Dimension.Free
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
@@ -81,6 +82,8 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
   general linear groups.
 * `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
   a product of general linear groups by an integer factor.
+* `Matrix.natCard_isUnit_toRows₁`: the `(ι ⊕ κ) × ι` matrices with invertible top square block
+  number `|GL ι L| · |L| ^ (|ι| · |κ|)`.
 -/
 
 public section
@@ -261,5 +264,19 @@ theorem natCard_GL_eq_natCard_ker_pow_mul {n R S : Type*} [Fintype n] [Decidable
   rw [← f.natCard_ker_mapMatrix]
   exact (f.mapMatrix (m := n)).natCard_units_eq_natCard_ker_mul fun M ↦
     ⟨of fun i j ↦ (hf (M i j)).choose, ext fun i j ↦ (hf (M i j)).choose_spec⟩
+
+/-- The number of `(ι ⊕ κ) × ι` matrices over a ring whose top square block is invertible is the
+number of invertible `ι × ι` matrices times the number of `κ × ι` matrices. -/
+theorem natCard_isUnit_toRows₁ {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
+    (L : Type*) [CommRing L] :
+    Nat.card {Y : Matrix (ι ⊕ κ) ι L // IsUnit Y.toRows₁} =
+      Nat.card (GL ι L) * Nat.card L ^ (Nat.card ι * Nat.card κ) := by
+  -- a matrix with invertible top block is that block, as a unit, and its lower block
+  rw [← card_matrix, ← Nat.card_prod]
+  refine Nat.card_congr
+    { toFun := fun Y ↦ (Y.property.unit, Y.val.toRows₂)
+      invFun := fun p ↦ ⟨fromRows p.1 p.2, by simp⟩
+      left_inv := fun Y ↦ Subtype.ext ?_
+      right_inv := fun p ↦ Prod.ext (Units.ext ?_) ?_ } <;> simp
 
 end Matrix
