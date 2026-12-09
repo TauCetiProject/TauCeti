@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Analysis.Complex.OperatorNorm
+import Mathlib.Tactic.IntervalCases
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -147,7 +147,8 @@ private theorem pi_div_two_lt_arg_mk {t : ℝ} (ht : 0 < t) : π / 2 < arg (⟨-
 private theorem dist_mk {t : ℝ} (ht : 0 < t) :
     dist (⟨-3 / 2, t⟩ : ℂ) ⟨-3 / 2, -t⟩ = 2 * t := by
   rw [Complex.dist_of_re_eq (z := ⟨-3 / 2, t⟩) (w := ⟨-3 / 2, -t⟩) rfl, Real.dist_eq,
-    sub_neg_eq_add, ← two_mul, abs_of_pos (by linarith)]
+    abs_of_pos (by linarith)]
+  ring
 
 /-- For every `K` and `c > 0`, there is `t ∈ (0, 1)` with `K (2 t)^α < c`. -/
 private theorem exists_mul_rpow_lt {α : ℝ≥0} (hα : 0 < α) (K : ℝ) {c : ℝ} (hc : 0 < c) :
@@ -173,9 +174,8 @@ theorem not_exists_ckHolderSpaceOn_zero_eq_arg {α : ℝ≥0} (hα : 0 < α)
     (f.extend_apply_of_mem hm).trans (hf ⟨_, hm⟩)
   have harg := pi_div_two_lt_arg_mk ht.1
   have h := f.holderOnWith_extend.dist_le hp hm
-  rw [hfp, hfm, dist_mk ht.1, Real.dist_eq, arg_mk_neg ht.1, sub_neg_eq_add, ← two_mul,
-    abs_of_pos (by linarith [Real.pi_pos])] at h
-  linarith
+  rw [hfp, hfm, dist_mk ht.1, arg_mk_neg ht.1, Real.dist_eq] at h
+  linarith [le_abs_self (arg (⟨-3 / 2, t⟩ : ℂ) - -arg ⟨-3 / 2, t⟩)]
 
 /-- The derivative of `θ²` in the direction `i` at a point `z` of the slit plane is
 `2 θ(z) Re z / |z|²`. -/
@@ -206,10 +206,10 @@ theorem not_exists_ckHolderSpaceOn_one_eq_arg_sq {α : ℝ≥0} (hα : 0 < α)
   have hval : (iteratedFDeriv ℝ 1 (fun w ↦ arg w ^ 2) ⟨-3 / 2, t⟩ -
       iteratedFDeriv ℝ 1 (fun w ↦ arg w ^ 2) ⟨-3 / 2, -t⟩) (fun _ ↦ I) =
       -(6 * arg ⟨-3 / 2, t⟩ / N) := by
-    rw [sub_apply, iteratedFDeriv_one_apply, iteratedFDeriv_one_apply,
+    simp only [sub_apply, iteratedFDeriv_one_apply,
       fderiv_arg_sq_apply_I (mk_mem_slitPlane ht.1.ne'),
       fderiv_arg_sq_apply_I (mk_mem_slitPlane (neg_ne_zero.2 ht.1.ne')), arg_mk_neg ht.1,
-      normSq_mk, normSq_mk, neg_mul_neg]
+      normSq_mk, hN]
     ring
   have hle := (iteratedFDeriv ℝ 1 (fun w ↦ arg w ^ 2) ⟨-3 / 2, t⟩ -
     iteratedFDeriv ℝ 1 (fun w ↦ arg w ^ 2) ⟨-3 / 2, -t⟩).le_opNorm fun _ ↦ I
