@@ -263,6 +263,7 @@ bundles have nonpositive dot product. -/
 theorem sub_dotProduct_sub_nonpos_of_mem_hicksianDemand {y : ι → ℝ}
     (hx : x ∈ hicksianDemand u p ū) (hy : y ∈ hicksianDemand u q ū) :
     (q - p) ⬝ᵥ (y - x) ≤ 0 := by
+  simp only [mem_hicksianDemand_iff] at hx hy
   have hpx := hx.2.2 y hy.1 hy.2.1
   have hqy := hy.2.2 x hx.1 hx.2.1
   simp only [sub_dotProduct, dotProduct_sub]
