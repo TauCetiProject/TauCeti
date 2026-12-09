@@ -67,46 +67,23 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
   (E : ExactStructure C) (n : ℕ)
 
 /-- The objects of the periodic homotopy category `K_n(C)` isomorphic to the class of an
-exact-acyclic periodic complex. -/
-def periodicHomotopyAcyclic : ObjectProperty (HomotopyCategory C (ComplexShape.up (ZMod n))) :=
-  fun X ↦ ∃ K : CochainComplex C (ZMod n), E.periodicAcyclic n K ∧
-    Nonempty (X ≅ (HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).obj K)
-
-/-- An object of `K_n(C)` is exact-acyclic exactly when it is isomorphic to the class of an
-exact-acyclic periodic complex. -/
-theorem periodicHomotopyAcyclic_iff (X : HomotopyCategory C (ComplexShape.up (ZMod n))) :
-    E.periodicHomotopyAcyclic n X ↔ ∃ K : CochainComplex C (ZMod n), E.periodicAcyclic n K ∧
-      Nonempty (X ≅ (HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).obj K) :=
-  Iff.rfl
-
-variable {E n} in
-/-- The class of an exact-acyclic periodic complex is exact-acyclic in `K_n(C)`. -/
-theorem periodicHomotopyAcyclic_quotient_obj {K : CochainComplex C (ZMod n)}
-    (hK : E.periodicAcyclic n K) :
-    E.periodicHomotopyAcyclic n ((HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).obj K) :=
-  ⟨K, hK, ⟨Iso.refl _⟩⟩
-
-instance : (E.periodicHomotopyAcyclic n).IsClosedUnderIsomorphisms where
-  of_iso e := fun ⟨K, hK, ⟨e'⟩⟩ ↦ ⟨K, hK, ⟨e.symm ≪≫ e'⟩⟩
-
-instance : (E.periodicHomotopyAcyclic n).ContainsZero where
-  exists_zero := ⟨(HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).obj
-      HomologicalComplex.zero, Functor.map_isZero _ HomologicalComplex.isZero_zero,
-    periodicHomotopyAcyclic_quotient_obj
-      ((E.periodicAcyclic n).prop_of_isZero HomologicalComplex.isZero_zero)⟩
+exact-acyclic periodic complex: the essential image of `TauCeti.ExactStructure.periodicAcyclic`
+under the quotient functor. -/
+abbrev periodicHomotopyAcyclic : ObjectProperty (HomotopyCategory C (ComplexShape.up (ZMod n))) :=
+  (E.periodicAcyclic n).map (HomotopyCategory.quotient C (ComplexShape.up (ZMod n)))
 
 instance : (E.periodicHomotopyAcyclic n).IsStableUnderShift ℤ where
   isStableUnderShiftBy a := ⟨fun _ ⟨K, hK, ⟨e⟩⟩ ↦ ⟨K⟦a⟧, (E.periodicAcyclic n).le_shift a K hK,
-    ⟨(shiftFunctor _ a).mapIso e ≪≫
-      ((HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).commShiftIso a).symm.app K⟩⟩⟩
+    ⟨((HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).commShiftIso a).app K ≪≫
+      (shiftFunctor _ a).mapIso e⟩⟩⟩
 
 instance : (E.periodicHomotopyAcyclic n).IsTriangulatedClosed₃ where
   ext₃' T hT := fun ⟨K₁, h₁, ⟨e₁⟩⟩ ⟨K₂, h₂, ⟨e₂⟩⟩ ↦ by
     obtain ⟨f, hf⟩ := (HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).map_surjective
-      (e₁.inv ≫ T.mor₁ ≫ e₂.hom)
+      (e₁.hom ≫ T.mor₁ ≫ e₂.inv)
     refine ObjectProperty.le_isoClosure _ _ ⟨homotopyCofiber f,
-      E.periodicAcyclic_homotopyCofiber f h₁ h₂,
-      ⟨Triangle.π₃.mapIso (isoTriangleOfIso₁₂ T _ hT (mappingCone_mem_distTriang f) e₁ e₂ ?_)⟩⟩
+      E.periodicAcyclic_homotopyCofiber f h₁ h₂, ⟨(Triangle.π₃.mapIso
+        (isoTriangleOfIso₁₂ T _ hT (mappingCone_mem_distTriang f) e₁.symm e₂.symm ?_)).symm⟩⟩
     rw [mappingConeTriangle_mor₁, hf]
     simp
 
@@ -122,7 +99,7 @@ theorem periodicHomotopyAcyclic_trW_quotient_map {K L : CochainComplex C (ZMod n
     (E.periodicHomotopyAcyclic n).trW
       ((HomotopyCategory.quotient C (ComplexShape.up (ZMod n))).map f) :=
   ((E.periodicHomotopyAcyclic n).trW_iff_of_distinguished _ (mappingCone_mem_distTriang f)).2
-    (periodicHomotopyAcyclic_quotient_obj hf)
+    ((E.periodicAcyclic n).prop_map_obj _ hf)
 
 /-- The **periodic derived category** `D_n(E)` of an exact category: the Verdier quotient of the
 periodic homotopy category `K_n(C)` by its exact-acyclic objects. -/
@@ -191,7 +168,7 @@ theorem isZero_Qh_obj {X : HomotopyCategory C (ComplexShape.up (ZMod n))}
 /-- An exact-acyclic periodic complex becomes zero in `D_n(E)`. -/
 theorem isZero_Q_obj {K : CochainComplex C (ZMod n)} (hK : E.periodicAcyclic n K) :
     IsZero ((Q E n).obj K) :=
-  isZero_Qh_obj (periodicHomotopyAcyclic_quotient_obj hK)
+  isZero_Qh_obj ((E.periodicAcyclic n).prop_map_obj _ hK)
 
 /-- A map of periodic complexes whose mapping cone is exact-acyclic becomes an isomorphism in
 `D_n(E)`. -/

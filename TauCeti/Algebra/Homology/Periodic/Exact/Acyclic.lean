@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Acyclic
-public import TauCeti.Algebra.Homology.Periodic.Shift
 public import TauCeti.Algebra.Homology.Periodic.Unfold
 
 /-!
@@ -64,103 +63,6 @@ open CategoryTheory CategoryTheory.Limits HomologicalComplex
 universe v u
 
 namespace TauCeti
-
-namespace PeriodicComplex
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] {n : ℕ}
-
-/-- **Unfolding commutes with shifts**: the unfolding of the shift `K⟦a⟧` of a periodic complex
-is the shift by `a` of the unfolding of `K`, through the identifications of the terms
-`K.X (i + a) = K.X ((i + a : ℤ))`. -/
-noncomputable def unfoldFunctorObjShiftIso (K : CochainComplex C (ZMod n)) (a : ℤ) :
-    (unfoldFunctor C n).obj (K⟦a⟧) ≅ ((unfoldFunctor C n).obj K)⟦a⟧ :=
-  Hom.isoOfComponents (fun i ↦ K.XIsoOfEq (Int.cast_add i a).symm) (by
-    rintro i _ rfl
-    rw [CochainComplex.shiftFunctor_obj_d',
-      unfoldFunctor_obj_d_of_add_one_eq C n K (show i + a + 1 = i + 1 + a by lia),
-      unfoldFunctor_obj_d, shiftFunctor_obj_d', Linear.comp_units_smul,
-      Linear.units_smul_comp, XIsoOfEq_hom_comp_d, d_comp_XIsoOfEq_hom])
-
-/-- The components of `unfoldFunctorObjShiftIso` are the identifications of terms. -/
-@[simp]
-theorem unfoldFunctorObjShiftIso_hom_f (K : CochainComplex C (ZMod n)) (a i : ℤ) :
-    (unfoldFunctorObjShiftIso K a).hom.f i = (K.XIsoOfEq (Int.cast_add i a).symm).hom :=
-  (rfl)
-
-/-- The components of the inverse of `unfoldFunctorObjShiftIso` are the identifications of
-terms. -/
-@[simp]
-theorem unfoldFunctorObjShiftIso_inv_f (K : CochainComplex C (ZMod n)) (a i : ℤ) :
-    (unfoldFunctorObjShiftIso K a).inv.f i = (K.XIsoOfEq (Int.cast_add i a).symm).inv :=
-  (rfl)
-
-section HomotopyCofiber
-
-variable [HasBinaryBiproducts C] {K L : CochainComplex C (ZMod n)} (f : K ⟶ L)
-
-/-- Casting to residues commutes with adding one; equivalently, the residue classes of
-consecutive integers are related in the periodic complex shape. -/
-private theorem intCast_add_one (m : ℤ) : (m : ZMod n) + 1 = ((m + 1 : ℤ) : ZMod n) := by
-  rw [Int.cast_add, Int.cast_one]
-
-/-- The terms of the unfolded mapping cone and of the mapping cone of the unfolded map are both
-`K.X (i + 1) ⊞ L.X i`. -/
-private noncomputable def unfoldHomotopyCofiberXIso (i : ℤ) :
-    ((unfoldFunctor C n).obj (homotopyCofiber f)).X i ≅
-      (homotopyCofiber ((unfoldFunctor C n).map f)).X i :=
-  homotopyCofiber.XIsoBiprod f _ _ (intCast_add_one i) ≪≫
-    (homotopyCofiber.XIsoBiprod ((unfoldFunctor C n).map f) i (i + 1) rfl).symm
-
-@[reassoc (attr := simp)]
-private theorem inlX_unfoldHomotopyCofiberXIso_hom (i : ℤ) :
-    homotopyCofiber.inlX f _ _ (intCast_add_one i) ≫ (unfoldHomotopyCofiberXIso f i).hom =
-      homotopyCofiber.inlX ((unfoldFunctor C n).map f) (i + 1) i rfl := by
-  rw [unfoldHomotopyCofiberXIso, Iso.trans_hom, Iso.symm_hom,
-    homotopyCofiber.inlX_XIsoBiprod_hom_assoc]
-  exact homotopyCofiber.inl_XIsoBiprod_inv ((unfoldFunctor C n).map f) (i + 1) i rfl
-
-@[reassoc (attr := simp)]
-private theorem inrX_unfoldHomotopyCofiberXIso_hom (i : ℤ) :
-    homotopyCofiber.inrX f (i : ZMod n) ≫ (unfoldHomotopyCofiberXIso f i).hom =
-      homotopyCofiber.inrX ((unfoldFunctor C n).map f) i := by
-  rw [unfoldHomotopyCofiberXIso, Iso.trans_hom, Iso.symm_hom,
-    homotopyCofiber.inrX_XIsoBiprod_hom_assoc]
-  exact homotopyCofiber.inr_XIsoBiprod_inv ((unfoldFunctor C n).map f) (i + 1) i rfl
-
-/-- **Unfolding commutes with mapping cones**: the unfolding of the mapping cone of a map `f` of
-periodic complexes is the mapping cone of the unfolding of `f`. In degree `i` both are
-`K.X (i + 1) ⊞ L.X i`. -/
-noncomputable def unfoldFunctorObjHomotopyCofiberIso :
-    (unfoldFunctor C n).obj (homotopyCofiber f) ≅
-      CochainComplex.mappingCone ((unfoldFunctor C n).map f) :=
-  -- Mathlib's `CochainComplex.mappingCone` is defined as `homotopyCofiber`, whose API is used.
-  (Hom.isoOfComponents (unfoldHomotopyCofiberXIso f) (by
-    rintro i _ rfl
-    refine homotopyCofiber.ext_from_X f _ _ (intCast_add_one i) ?_ ?_
-    · rw [unfoldFunctor_obj_d, homotopyCofiber_d, homotopyCofiber_d,
-        inlX_unfoldHomotopyCofiberXIso_hom_assoc,
-        homotopyCofiber.inlX_d ((unfoldFunctor C n).map f) i (i + 1) (i + 1 + 1) rfl rfl,
-        homotopyCofiber.inlX_d_assoc f _ _ _ (intCast_add_one i) (intCast_add_one (i + 1))]
-      simp
-    · rw [unfoldFunctor_obj_d, homotopyCofiber_d, homotopyCofiber_d,
-        inrX_unfoldHomotopyCofiberXIso_hom_assoc, homotopyCofiber.inrX_d,
-        homotopyCofiber.inrX_d_assoc]
-      simp) : _ ≅ homotopyCofiber ((unfoldFunctor C n).map f))
-
-/-- The isomorphism `unfoldFunctorObjHomotopyCofiberIso` is compatible with the inclusions of the
-target into the mapping cones. -/
-@[reassoc (attr := simp)]
-theorem unfoldFunctor_map_inr_comp_unfoldFunctorObjHomotopyCofiberIso_hom :
-    (unfoldFunctor C n).map (homotopyCofiber.inr f) ≫
-        (unfoldFunctorObjHomotopyCofiberIso f).hom =
-      CochainComplex.mappingCone.inr ((unfoldFunctor C n).map f) := by
-  ext i
-  -- The components of both inclusions are `homotopyCofiber.inrX` by definition.
-  exact inrX_unfoldHomotopyCofiberXIso_hom f i
-
-end HomotopyCofiber
-
-end PeriodicComplex
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {n : ℕ}
@@ -245,32 +147,38 @@ private theorem i_comp_d (a : ℤ) (j : ZMod n) : h.i a ≫ K.d (a : ZMod n) j =
     rw [← unfoldFunctor_obj_d, ← h.fac, reassoc_of% (h.zero a), zero_comp]
   · rw [K.shape _ _ hj, comp_zero]
 
-/-- The cycles of acyclicity data for an unfolding at two congruent integers are isomorphic, by an
-isomorphism compatible with their inflations: both are kernels of the same differential. -/
-private noncomputable def cyclesIso {a b : ℤ} (e : (a : ZMod n) = b) : h.Z a ≅ h.Z b where
-  hom := h.liftZ b (h.i a ≫ (K.XIsoOfEq e).hom) (by
+/-- The map between the cycles of acyclicity data for an unfolding at two congruent integers,
+compatible with their inflations: both are kernels of the same differential. -/
+private noncomputable def cyclesHom {a b : ℤ} (e : (a : ZMod n) = b) : h.Z a ⟶ h.Z b :=
+  h.liftZ b (h.i a ≫ (K.XIsoOfEq e).hom) (by
     rw [← cancel_mono (h.i (b + 1)), Category.assoc, Category.assoc, h.fac, zero_comp,
       unfoldFunctor_obj_d, XIsoOfEq_hom_comp_d, i_comp_d])
-  inv := h.liftZ a (h.i b ≫ (K.XIsoOfEq e.symm).hom) (by
-    rw [← cancel_mono (h.i (a + 1)), Category.assoc, Category.assoc, h.fac, zero_comp,
-      unfoldFunctor_obj_d, XIsoOfEq_hom_comp_d, i_comp_d])
-  hom_inv_id := by
-    rw [← cancel_mono (h.i a)]
-    simp only [Category.assoc, liftZ_i, liftZ_i_assoc, XIsoOfEq_hom_comp_XIsoOfEq_hom,
-      XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
-    -- The identity is typed at `K.X ↑a`, the term of the unfolding only definitionally.
-    exact Category.comp_id _
-  inv_hom_id := by
-    rw [← cancel_mono (h.i b)]
-    simp only [Category.assoc, liftZ_i, liftZ_i_assoc, XIsoOfEq_hom_comp_XIsoOfEq_hom,
-      XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
-    -- The identity is typed at `K.X ↑a`, the term of the unfolding only definitionally.
-    exact Category.comp_id _
+
+@[reassoc (attr := simp)]
+private theorem cyclesHom_i {a b : ℤ} (e : (a : ZMod n) = b) :
+    cyclesHom h e ≫ h.i b = h.i a ≫ (K.XIsoOfEq e).hom :=
+  h.liftZ_i _ _ _
+
+private theorem cyclesHom_comp_cyclesHom {a b : ℤ} (e : (a : ZMod n) = b) (e' : (b : ZMod n) = a) :
+    cyclesHom h e ≫ cyclesHom h e' = 𝟙 _ := by
+  rw [← cancel_mono (h.i a)]
+  simp only [Category.assoc, cyclesHom_i, cyclesHom_i_assoc, XIsoOfEq_hom_comp_XIsoOfEq_hom,
+    XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
+  -- The identity is typed at `K.X ↑a`, the term of the unfolding only definitionally.
+  exact Category.comp_id _
+
+/-- The cycles of acyclicity data for an unfolding at two congruent integers are isomorphic, by an
+isomorphism compatible with their inflations. -/
+private noncomputable def cyclesIso {a b : ℤ} (e : (a : ZMod n) = b) : h.Z a ≅ h.Z b where
+  hom := cyclesHom h e
+  inv := cyclesHom h e.symm
+  hom_inv_id := cyclesHom_comp_cyclesHom h e e.symm
+  inv_hom_id := cyclesHom_comp_cyclesHom h e.symm e
 
 @[reassoc (attr := simp)]
 private theorem cyclesIso_hom_i {a b : ℤ} (e : (a : ZMod n) = b) :
     (cyclesIso h e).hom ≫ h.i b = h.i a ≫ (K.XIsoOfEq e).hom :=
-  h.liftZ_i _ _ _
+  cyclesHom_i h e
 
 /-- The representatives of `r` and `r + 1` are consecutive modulo `n`. -/
 private theorem intCast_cast_add_one (r : ZMod n) :

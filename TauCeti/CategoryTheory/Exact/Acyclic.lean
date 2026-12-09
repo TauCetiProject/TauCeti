@@ -546,11 +546,12 @@ section Abelian
 variable {A : Type*} [Category* A] [Abelian A]
 
 /-- **For the canonical exact structure on an abelian category, a complex is acyclic exactly when
-it is exact in every degree.** An exact complex has the conflations `Zⁿ ↣ Kⁿ ↠ Zⁿ⁺¹` of its
-cycles; conversely the differentials into and out of `Kⁿ⁺¹` are an epimorphism followed by
-`Zⁿ⁺¹ ↣ Kⁿ⁺¹` and `Kⁿ⁺¹ ↠ Zⁿ⁺²` followed by a monomorphism, so exactness at `Kⁿ⁺¹` is
-exactness of the conflation `Zⁿ⁺¹ ↣ Kⁿ⁺¹ ↠ Zⁿ⁺²`. -/
+it is exact in every degree.** -/
 theorem abelian_acyclic_iff (K : CochainComplex A ℤ) : (abelian A).acyclic K ↔ K.Acyclic := by
+  -- An exact complex has the conflations `Zⁿ ↣ Kⁿ ↠ Zⁿ⁺¹` of its cycles. Conversely, the
+  -- differentials into and out of `Kⁿ⁺¹` are an epimorphism followed by `Zⁿ⁺¹ ↣ Kⁿ⁺¹` and
+  -- `Kⁿ⁺¹ ↠ Zⁿ⁺²` followed by a monomorphism, so exactness at `Kⁿ⁺¹` is exactness of the
+  -- conflation `Zⁿ⁺¹ ↣ Kⁿ⁺¹ ↠ Zⁿ⁺²`.
   refine ⟨fun ⟨h⟩ i ↦ ?_, fun hK ↦ ⟨{
     Z j := K.cycles j
     i j := K.iCycles j

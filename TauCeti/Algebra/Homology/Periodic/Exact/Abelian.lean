@@ -58,13 +58,11 @@ periodic homotopy category are its acyclic objects. -/
 theorem abelian_periodicHomotopyAcyclic_eq :
     (abelian A).periodicHomotopyAcyclic n = subcategoryAcyclic A n := by
   ext X
-  refine ⟨fun hX ↦ ?_, fun hX ↦ ?_⟩
-  · obtain ⟨K, hK, ⟨e⟩⟩ := (periodicHomotopyAcyclic_iff _ n X).1 hX
-    exact (subcategoryAcyclic A n).prop_of_iso e.symm
-      ((quotient_obj_mem_subcategoryAcyclic_iff A n K).2 ((abelian_periodicAcyclic_iff A K).1 hK))
-  · -- Every object of the homotopy category is the class of its underlying complex `X.as`.
-    exact (periodicHomotopyAcyclic_iff _ n X).2 ⟨X.as, (abelian_periodicAcyclic_iff A X.as).2
-      ((quotient_obj_mem_subcategoryAcyclic_iff A n X.as).1 hX), ⟨Iso.refl _⟩⟩
+  obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective X
+  refine ⟨fun ⟨K', hK', ⟨e⟩⟩ ↦ ?_, fun hK ↦ ((abelian A).periodicAcyclic n).prop_map_obj _ ?_⟩
+  · exact (subcategoryAcyclic A n).prop_of_iso e ((quotient_obj_mem_subcategoryAcyclic_iff A n K').2
+      ((abelian_periodicAcyclic_iff A K').1 hK'))
+  · exact (abelian_periodicAcyclic_iff A K).2 ((quotient_obj_mem_subcategoryAcyclic_iff A n K).1 hK)
 
 namespace PeriodicDerivedCategory
 
