@@ -43,6 +43,12 @@ open Matrix
 
 namespace TauCeti
 
+/-- `Equiv.sigmaSubtypeFiberEquiv` sends a point of the fibre over `c` to its underlying point. -/
+private theorem sigmaSubtypeFiberEquiv_apply {α β : Type*} (f : α → β) (q : β → Prop)
+    (h : ∀ x, q (f x)) (c : Subtype q) (i : {x // f x = c.val}) :
+    Equiv.sigmaSubtypeFiberEquiv f q h ⟨c, i⟩ = i.val :=
+  rfl
+
 variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
@@ -64,8 +70,7 @@ theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submat
   let e : n ≃ Σ c : Set.range s, {i // s i = c.val} :=
     (Equiv.sigmaSubtypeFiberEquiv s (· ∈ Set.range s) fun i ↦ Set.mem_range_self i).symm
   have hproj (c : Set.range s) (i : {i // s i = c.val}) : e.symm ⟨c, i⟩ = i.val := by
-    simp [e, Equiv.sigmaSubtypeFiberEquiv, Equiv.sigmaFiberEquiv,
-      Equiv.sigmaSubtypeEquivOfSubset, Equiv.subtypeSigmaEquiv]
+    rw [Equiv.symm_symm, sigmaSubtypeFiberEquiv_apply]
   have he (c : Set.range s) (i : {i // s i = c.val}) : e i.val = ⟨c, i⟩ :=
     e.eq_symm_apply.mp (hproj c i).symm
   have he' (i : n) : e i = ⟨⟨s i, i, rfl⟩, ⟨i, rfl⟩⟩ := he ⟨s i, i, rfl⟩ ⟨i, rfl⟩
@@ -77,8 +82,7 @@ theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submat
     exact blockDiagonal'_apply_ne G _ _ fun h ↦ hij (congrArg Subtype.val h)
   refine ⟨U, submatrix_equiv_mem_unitary.mpr ?_, hzero, ?_⟩
   · have hblock : (fun c ↦ (G c)ᴴ) * G = 1 :=
-      funext fun c ↦ by
-        simpa [Matrix.star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (g c.val).prop
+      (Unitary.mem_iff.mp (Pi.mem_unitary_iff.mpr fun c : Set.range s ↦ (g c.val).prop)).1
     refine mem_unitaryGroup_iff'.mpr ?_
     rw [star_eq_conjTranspose, blockDiagonal'_conjTranspose]
     simpa only [blockDiagonal'RingHom_apply, map_mul, map_one] using
