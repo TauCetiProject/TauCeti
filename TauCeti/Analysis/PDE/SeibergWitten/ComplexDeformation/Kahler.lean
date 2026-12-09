@@ -141,20 +141,14 @@ theorem lieMap_two_smul_add_lieMap_mextDeriv_covectorComplexStructure_eq_zero
   have hK (u : TangentSpace I x) : K u = J x u :=
     SmoothAlmostComplexStructure.almostComplexStructureAt_apply J x u
   have hKK (u : TangentSpace I x) : K (K u) = -u := K.apply_apply u
-  have hneg₀ (u w : TangentSpace I x) : ιMulti ℝ 2 ![-u, w] = -ιMulti ℝ 2 ![u, w] := by
-    rw [← neg_one_smul ℝ u, ιMulti_two_smul_left]
-    module
-  have hneg₁ (u w : TangentSpace I x) : ιMulti ℝ 2 ![u, -w] = -ιMulti ℝ 2 ![u, w] := by
-    rw [← neg_one_smul ℝ w, ιMulti_two_smul_right]
-    module
   have hnij := J.mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis a x
   rw [hN] at hnij
   refine ext_inner_ιMulti_two fun u w ↦ ?_
   -- Move `D_J` across the inner product twice and read the two-vectors as forms.
   rw [inner_lieMap_left hskew, lieMap_two_apply_ιMulti, inner_add_left, inner_add_right,
     inner_add_right, real_inner_smul_left, real_inner_smul_left, inner_lieMap_left hskew,
-    inner_lieMap_left hskew, lieMap_two_apply_ιMulti, lieMap_two_apply_ιMulti, hKK, hKK, hneg₀,
-    hneg₁]
+    inner_lieMap_left hskew, lieMap_two_apply_ιMulti, lieMap_two_apply_ιMulti, hKK, hKK,
+    ιMulti_two_neg_left, ιMulti_two_neg_right]
   simp only [inner_add_right, inner_neg_right, inner_alternatingFormEquiv_symm_ιMulti,
     mextDerivₗ_apply, hK, inner_zero_left]
   have h := hnij u w
@@ -198,29 +192,13 @@ theorem asdDeformationOperator_covectorComplexStructure (hN : J.nijenhuis = 0)
     asdDeformationOperator o (J.covectorComplexStructure a) =
       deformationTargetComplexStructure o J hJo (asdDeformationOperator o a) := by
   -- Compare the values at every point, where `J′` acts as `deformationComplexStructure`.
-  suffices h : ∀ x : M,
-      (letI := o.fact_finrank_tangentSpace x
-       ((asdDeformationOperator o (J.covectorComplexStructure a)).1.val x 0,
-        (alternatingFormEquiv (TangentSpace I x) 2).symm
-          (((asdDeformationOperator o (J.covectorComplexStructure a)).2 :
-            SmoothForm I M ℝ 2).val x))) =
-        (letI := o.fact_finrank_tangentSpace x
-         ((deformationTargetComplexStructure o J hJo (asdDeformationOperator o a)).1.val x 0,
-          (alternatingFormEquiv (TangentSpace I x) 2).symm
-            (((deformationTargetComplexStructure o J hJo (asdDeformationOperator o a)).2 :
-              SmoothForm I M ℝ 2).val x))) by
-    refine Prod.ext (Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun u ↦ ?_)
-      (Subtype.ext <| Subtype.ext <| funext fun x ↦ ?_)
-    · rw [Subsingleton.elim u 0]
-      exact (Prod.mk.inj (h x)).1
-    · let _ := o.fact_finrank_tangentSpace x
-      exact (alternatingFormEquiv (TangentSpace I x) 2).symm.injective (Prod.mk.inj (h x)).2
-  intro x
+  refine ext_deformationTarget o fun x ↦ ?_
   let _ := o.fact_finrank_tangentSpace x
   obtain ⟨e, he, h₀, h₂⟩ := hJo.exists_frame x
   have hJJa : J.covectorComplexStructure (J.covectorComplexStructure a) = -a :=
     AlmostComplexStructure.apply_apply _ a
-  rw [deformationTargetComplexStructure_apply_eq, asdDeformationOperator_apply_eq hJo hω,
+  rw [deformationTargetEval_apply, deformationTargetEval_apply,
+    deformationTargetComplexStructure_apply_eq, asdDeformationOperator_apply_eq hJo hω,
     asdDeformationOperator_apply_eq hJo hω, hJJa, map_neg, Submodule.coe_neg, Pi.neg_apply,
     map_neg, inner_neg_right]
   exact (deformationComplexStructure_inner_kahlerForm_of_lieMap_eq_zero
@@ -344,7 +322,7 @@ theorem even_finrank_deRhamCohomology_one_of_nijenhuis_eq_zero :
 
 /-- **`b₀ + b₂⁺` is even on a closed Kähler surface**: `H⁰ × H⁺` is the kernel of `δ_ω*`, which
 is complex. -/
-theorem even_finrank_deRhamCohomology_zero_add_finrank_harmonicForms_of_nijenhuis_eq_zero :
+theorem even_finrank_deRhamCohomology_zero_add_finrank_comap_subtype_selfDualForms_harmonicForms :
     Even (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) +
       finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
         (SmoothForm.selfDualForms o).subtype)) := by
@@ -364,7 +342,7 @@ theorem odd_finrank_comap_subtype_selfDualForms_harmonicForms_of_nijenhuis_eq_ze
     Odd (finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
       (SmoothForm.selfDualForms o).subtype)) := by
   have h :=
-    even_finrank_deRhamCohomology_zero_add_finrank_harmonicForms_of_nijenhuis_eq_zero
+    even_finrank_deRhamCohomology_zero_add_finrank_comap_subtype_selfDualForms_harmonicForms
       hJo hω hN
   rw [finrank_deRhamCohomology_zero (I := 𝓘(ℝ, CoordinateSpace n)) M, add_comm] at h
   exact Nat.not_even_iff_odd.1 (Nat.even_add_one.1 h)

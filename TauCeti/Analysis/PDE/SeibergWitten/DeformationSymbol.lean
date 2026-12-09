@@ -605,12 +605,8 @@ theorem deformationComplexStructure_zero_smul_sub :
       e.orthonormal.inner_eq_zero (by decide : (0 : Fin 4) ≠ 3)]
     simp
   · -- `D_J (e₀ ∧ e₂ - e₁ ∧ e₃) = 2 (e₀ ∧ e₃ + e₁ ∧ e₂)`.
-    have hneg₀ (u w : V) : ιMulti ℝ 2 ![-u, w] = -ιMulti ℝ 2 ![u, w] := by
-      rw [← neg_one_smul ℝ u, ιMulti_two_smul_left, neg_one_smul]
-    have hneg₁ (u w : V) : ιMulti ℝ 2 ![u, -w] = -ιMulti ℝ 2 ![u, w] := by
-      rw [← neg_one_smul ℝ w, ιMulti_two_smul_right, neg_one_smul]
     simp only [deformationComplexStructure_apply_snd, map_smul, map_sub, lieMap_two_apply_ιMulti]
-    rw [h₀, h₁, h₂, h₃, hneg₀, hneg₁]
+    rw [h₀, h₁, h₂, h₃, ιMulti_two_neg_left, ιMulti_two_neg_right]
     module
 
 /-- **The complex-linear part of `δ₀` has the same principal symbol as `δ₀`**: the symbol of
