@@ -228,7 +228,8 @@ theorem setIntegral_apply_self_apply_eq_rectangleIntegral_add (hσ : IsSmoothFor
   -- The reflection reverses the orientation of the rectangle and of each curve `s ↦ v (s, t)`.
   have hrect : rectangleIntegral σ (fun w ↦ v (-w.1, w.2)) (-b.1, a.2) (-a.1, b.2) =
       -rectangleIntegral σ v a b := by
-    rw [show (fun w : ℝ × ℝ ↦ v (-w.1, w.2)) = v ∘ Prod.map Neg.neg id from rfl,
+    rw [show (fun w : ℝ × ℝ ↦ v (-w.1, w.2)) = v ∘ Prod.map Neg.neg id from
+        funext fun w ↦ by simp only [Function.comp_apply, Prod.map_apply', id_eq],
       rectangleIntegral_comp_prodMap_neg_id σ (hv.mdifferentiable one_ne_zero), neg_neg,
       neg_neg, rectangleIntegral_symm_fst]
   have hpath : ∫ t in a.2..b.2, pathIntegral (RoughForm.interior (X t) σ)
