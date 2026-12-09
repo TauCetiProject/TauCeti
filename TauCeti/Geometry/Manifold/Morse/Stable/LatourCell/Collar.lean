@@ -441,6 +441,33 @@ namespace IsMorseSmale
 variable {hX} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 
+include hf hc in
+/-- **A half-trajectory stopping at a sink is a record at depth `0`.** If `z` has index `0`, an
+unbroken trajectory `a` from `x` to `z`, through `p'`, followed by the half-trajectory of `Ū(z)`,
+which stays at `z`, is the record at depth `0` along the trajectory through any point of the orbit
+of `p'`. -/
+private theorem coe_morseLatourCellComp_eq_endPath {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hz : manifoldMorseIndex 𝓘(ℝ, E) f z = 0) {a : hX.morseBrokenTrajectorySpace c x z} {p' : M}
+    (hp' : p' ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet z)
+    (hap : ∀ i, f ((a : c ⁻¹' Ioo (f z) (f x) → M) i) = (c ⁻¹' Ioo (f z) (f x)).domRestrict c i ∧
+      ∃ t, hX.flow t p' = (a : c ⁻¹' Ioo (f z) (f x) → M) i)
+    (b : hX.morseLatourCell c z) (t : ℝ) :
+    ((hX.morseLatourCellComp hc x z (a, b) : hX.morseLatourCell c x) :
+      M × (c ⁻¹' Iio (f x) → M)) = hX.endPath c x z (hX.flow t p') 0 := by
+  have hxz := (mem_morseBrokenTrajectorySpace.1 a.property).1
+  have hb : (b : M × (c ⁻¹' Iio (f z) → M)) = ((z : M), fun _ ↦ (z : M)) :=
+    (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hz).subset b.property
+  rw [hX.endPath_zero, coe_morseLatourCellComp_apply, hb]
+  refine Prod.ext rfl (funext fun i ↦ ?_)
+  dsimp only
+  split_ifs with hzi
+  · obtain ⟨hai, s, hs⟩ := hap ⟨i, hzi, i.property⟩
+    rw [concatUnstableRecords_of_lt _ _ _ hzi, ← hs,
+      hX.levelPoint_flow hxz hp' ⟨s, by rw [hs]; exact hai⟩,
+      hX.levelPoint_eq hxz hp' (t := s) (by rw [hs]; exact hai)]
+  · rw [concatUnstableRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 hzi) (hc i z))]
+
 include h hf hc in
 /-- **A boundary point of an index-one Latour cell is the end of a single trajectory.** Under the
 Morse–Smale condition, a broken half-trajectory leaving a critical point `x` of index `1` that is
@@ -462,22 +489,9 @@ theorem exists_eq_of_mem_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one
     omega
   obtain ⟨p, hp, hap⟩ :=
     hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
-  -- The half-trajectory leaving the index-zero point `z` is constant.
-  have hb : (b : M × (c ⁻¹' Iio (f z) → M)) = ((z : M), fun _ ↦ (z : M)) :=
-    (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hzind).subset b.property
   refine ⟨z, p, hzind, hxz, hp, ?_⟩
-  rw [coe_morseLatourCellComp_apply, hb]
-  refine Prod.ext rfl (funext fun i ↦ ?_)
-  dsimp only
-  by_cases hzi : f z < c i
-  · -- Above `f z`, the record is the point of the trajectory on the level.
-    obtain ⟨hai, t, ht⟩ := hap ⟨i, hzi, i.property⟩
-    rw [Set.domRestrict_apply, ← ht] at hai
-    simp only [hzi, ↓reduceIte]
-    rw [concatUnstableRecords_of_lt _ _ _ hzi, ← ht, hX.levelPoint_eq hxz hp hai]
-  · simp only [hzi, ↓reduceIte]
-    rw [concatUnstableRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 hzi) (hc i z))]
+  rw [coe_morseLatourCellComp_eq_endPath hf hc hzind hp hap b 0, Flow.map_zero_apply,
+    hX.endPath_zero]
 
 include h hf hc in
 /-- **Near the end of a trajectory, an index-one Latour cell is cut out by one reading.** Let `x`
@@ -528,12 +542,14 @@ private theorem exists_isOpen_forall_mem_morseLatourCell
     obtain ⟨t, ht⟩ := hX.exists_flow_eq_of_levelPoint_notMem hW hxa' hy'
       ((hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxa' hy').1.trans hwy) hj₀x
       (by rwa [← hX.upperLevelPoint_of_lt hwy])
-    have ht₀ : 0 < t := (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hxz hp).lt_iff_gt.1
-      (by rwa [Flow.map_zero_apply, hpj, ht])
-    -- It is the record at `s = exp (-t)`, a point of `(0, 1)`.
-    refine ⟨Real.exp (-t), ⟨(Real.exp_pos _).le, Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht₀)⟩, ?_⟩
-    rw [hX.endPath_of_ne_zero x z p (Real.exp_pos _).ne', Real.log_exp, neg_neg]
-    exact Prod.ext ht (funext fun i ↦ ((hwrec i).trans (by rw [← ht, Set.domRestrict_apply])).symm)
+    -- Its reading on `c j₀` is `p`, so it is a record along the trajectory through `p`.
+    have hwp : w.2 j₀ = p := by
+      rw [hwrec j₀, Set.domRestrict_apply, hX.upperLevelPoint_of_lt hwy, ← ht,
+        hX.levelPoint_flow hxz hp ⟨0, by rw [Flow.map_zero_apply]; exact hpj⟩,
+        hX.levelPoint_eq_self hxz hp hpj]
+    obtain ⟨-, -, s, hs, hsw⟩ :=
+      hX.exists_endPath_eq_of_mem_morseUnstableRecords hxz ⟨hy, hwrec⟩ hwy (hwp ▸ hp.2)
+    exact ⟨s, hs, hwp ▸ hsw⟩
 
 include h hf hc in
 /-- **Every boundary point of an index-one Latour cell starts a path of records**, along a
@@ -672,33 +688,6 @@ private theorem endPath_mem_morseLatourCell [Countable ι] {x z q : M} (hcz : �
     rw [closure_Ioc zero_ne_one]
     exact ⟨le_rfl, zero_le_one⟩
   · exact hIoc s ⟨lt_of_le_of_ne hs.1 (Ne.symm hs0), hs.2⟩
-
-include hf hc in
-/-- **A half-trajectory stopping at a sink is a record at depth `0`.** If `z` has index `0`, an
-unbroken trajectory `a` from `x` to `z`, through `p'`, followed by the half-trajectory of `Ū(z)`,
-which stays at `z`, is the record at depth `0` along the trajectory through any point of the orbit
-of `p'`. -/
-private theorem coe_morseLatourCellComp_eq_endPath {x z : criticalPoints 𝓘(ℝ, E) f}
-    (hz : manifoldMorseIndex 𝓘(ℝ, E) f z = 0) {a : hX.morseBrokenTrajectorySpace c x z} {p' : M}
-    (hp' : p' ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet z)
-    (hap : ∀ i, f ((a : c ⁻¹' Ioo (f z) (f x) → M) i) = (c ⁻¹' Ioo (f z) (f x)).domRestrict c i ∧
-      ∃ t, hX.flow t p' = (a : c ⁻¹' Ioo (f z) (f x) → M) i)
-    (b : hX.morseLatourCell c z) (t : ℝ) :
-    ((hX.morseLatourCellComp hc x z (a, b) : hX.morseLatourCell c x) :
-      M × (c ⁻¹' Iio (f x) → M)) = hX.endPath c x z (hX.flow t p') 0 := by
-  have hxz := (mem_morseBrokenTrajectorySpace.1 a.property).1
-  have hb : (b : M × (c ⁻¹' Iio (f z) → M)) = ((z : M), fun _ ↦ (z : M)) :=
-    (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hz).subset b.property
-  rw [hX.endPath_zero, coe_morseLatourCellComp_apply, hb]
-  refine Prod.ext rfl (funext fun i ↦ ?_)
-  dsimp only
-  split_ifs with hzi
-  · obtain ⟨hai, s, hs⟩ := hap ⟨i, hzi, i.property⟩
-    rw [concatUnstableRecords_of_lt _ _ _ hzi, ← hs,
-      hX.levelPoint_flow hxz hp' ⟨s, by rw [hs]; exact hai⟩,
-      hX.levelPoint_eq hxz hp' (t := s) (by rw [hs]; exact hai)]
-  · rw [concatUnstableRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 hzi) (hc i z))]
 
 include h hf hc in
 /-- **Near a half-trajectory stopping at a sink, a Latour cell is cut out by one reading.** Let
