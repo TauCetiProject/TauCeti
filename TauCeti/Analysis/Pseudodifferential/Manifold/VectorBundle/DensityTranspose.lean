@@ -507,6 +507,82 @@ theorem isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferential
     (fun _ ↦ exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero hP)
     hT
 
+/-- The fibre metrics, Riemannian density and dual-density isomorphisms behind both
+`exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq` and its converse, chosen
+once: for these `ϕ` and `ψ`, the formal adjoint of every `P : Γ(E) → Γ(F)` and of every
+`Q : Γ(F) → Γ(E)` relates the action on distributional sections to the transpose. -/
+private theorem exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq :
+    ∃ (ϕ : ∀ x, E x ≃L[ℝ] (E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+      (hϕ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V))
+        (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V →L[ℝ] ℝ)) ∞ fun p : TotalSpace V E ↦
+          TotalSpace.mk' (V →L[ℝ] ℝ)
+            (E := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
+            (ϕ p.proj p.snd))
+      (ψ : ∀ x, F x ≃L[ℝ] (F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+      (hψ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W))
+        (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W →L[ℝ] ℝ)) ∞ fun p : TotalSpace W F ↦
+          TotalSpace.mk' (W →L[ℝ] ℝ)
+            (E := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
+            (ψ p.proj p.snd)),
+      let rel := fun (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+          (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+          (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+          (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) ↦
+        (∀ x ξ, Function.Bijective (sectionClassicalPrincipalSymbol m P x ξ) ↔
+          Function.Bijective (sectionClassicalPrincipalSymbol m Q x ξ)) ∧
+        ∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
+          localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
+              (contMDiff_bundle_symm ψ hψ))
+            (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+            (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
+              (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
+              (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u))
+      (∀ P hP, ∃ Q hQ, rel P hP Q hQ) ∧ ∀ Q hQ, ∃ P hP, rel P hP Q hQ := by
+  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
+    have := VectorBundle.continuousSMul ℂ V E x
+    inferInstance
+  have : ∀ x, ContinuousConstSMul ℂ (F x) := fun x ↦
+    have := VectorBundle.continuousSMul ℂ W F x
+    inferInstance
+  -- Choose fibre metrics invariant under `i` and a Riemannian metric on `M`.
+  obtain ⟨gE, hgE⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  obtain ⟨gF, hgF⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := W) (V := F)
+  let : RiemannianBundle E := ⟨gE.toRiemannianMetric⟩
+  let : RiemannianBundle F := ⟨gF.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
+    Bundle.instIsContMDiffRiemannianBundle gE
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F :=
+    Bundle.instIsContMDiffRiemannianBundle gF
+  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
+  have : IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  borelize M
+  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
+  refine ⟨dualDensityEquiv gE hρ, contMDiff_dualDensityEquiv gE hρ, dualDensityEquiv gF hρ,
+    contMDiff_dualDensityEquiv gF hρ, fun P hP ↦ ?_, fun Q hQ ↦ ?_⟩
+  · -- The formal adjoint `Q` of `P`, for the fibre inner products just installed from `gE` and
+    -- `gF` and the Riemannian volume.
+    obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
+      hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
+    exact ⟨Q, hQ, fun x ξ ↦ (bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint
+        hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1 hPQ x ξ).symm,
+      extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF
+        (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) hP hQ hPQ⟩
+  · -- `P` is the formal adjoint of `Q`, so that `Q` is in turn a formal adjoint of `P`.
+    obtain ⟨P, hP, hQP⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
+      hasSmoothPositiveDensity_riemannianVolume hgF hgE hQ
+    exact ⟨P, hP, bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint
+        hasSmoothPositiveDensity_riemannianVolume hgF hgE hQ
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hQP,
+      extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF
+        (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) hP hQ hQP.symm⟩
+
 /-- **The action on distributional sections is a transpose read through bundle isomorphisms.** On a
 σ-compact manifold of positive dimension, let `P : Γ(E) → Γ(F)` be a classical pseudodifferential
 operator of order `m`. There are a classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order
@@ -545,41 +621,11 @@ theorem exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq
             (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
               (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
               (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
-  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ V E x
-    inferInstance
-  have : ∀ x, ContinuousConstSMul ℂ (F x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ W F x
-    inferInstance
-  -- Choose fibre metrics invariant under `i` and a Riemannian metric on `M`.
-  obtain ⟨gE, hgE⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  obtain ⟨gF, hgF⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := W) (V := F)
-  let : RiemannianBundle E := ⟨gE.toRiemannianMetric⟩
-  let : RiemannianBundle F := ⟨gF.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
-    Bundle.instIsContMDiffRiemannianBundle gE
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F :=
-    Bundle.instIsContMDiffRiemannianBundle gF
-  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
-  have : IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  borelize M
-  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-  -- The formal adjoint `Q` of `P`, for the fibre inner products just installed from `gE` and `gF`
-  -- and the Riemannian volume.
-  obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
-    hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
-  exact ⟨Q, hQ, bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint
-      hasSmoothPositiveDensity_riemannianVolume hgE hgF hP
-      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1 hPQ,
-    dualDensityEquiv gE hρ, contMDiff_dualDensityEquiv gE hρ, dualDensityEquiv gF hρ,
-    contMDiff_dualDensityEquiv gF hρ,
-    extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF
-      (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) hP hQ hPQ⟩
+  obtain ⟨ϕ, hϕ, ψ, hψ, h⟩ :=
+    exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
+      (V := V) (E := E) (W := W) (F := F) (m := m)
+  obtain ⟨Q, hQ, hσ, hPu⟩ := h.1 P hP
+  exact ⟨Q, hQ, fun x ξ ↦ (hσ x ξ).symm, ϕ, hϕ, ψ, hψ, hPu⟩
 
 /-- **Every transpose read through fixed bundle isomorphisms is an action on distributional
 sections.** On a σ-compact manifold of positive dimension there are smooth isomorphisms `ϕ` and `ψ`
@@ -618,39 +664,9 @@ theorem exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferenti
             (sectionPseudodifferentialDualCLM Q hQ (localOperatorDualCLM
               (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
               (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _) u)) := by
-  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ V E x
-    inferInstance
-  have : ∀ x, ContinuousConstSMul ℂ (F x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ W F x
-    inferInstance
-  -- Choose fibre metrics invariant under `i` and a Riemannian metric on `M`, before `Q`.
-  obtain ⟨gE, hgE⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  obtain ⟨gF, hgF⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := W) (V := F)
-  let : RiemannianBundle E := ⟨gE.toRiemannianMetric⟩
-  let : RiemannianBundle F := ⟨gF.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
-    Bundle.instIsContMDiffRiemannianBundle gE
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F :=
-    Bundle.instIsContMDiffRiemannianBundle gF
-  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
-  have : IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  borelize M
-  have hρ := riemannianDensitySection_ne_zero (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-  refine ⟨dualDensityEquiv gE hρ, contMDiff_dualDensityEquiv gE hρ, dualDensityEquiv gF hρ,
-    contMDiff_dualDensityEquiv gF hρ, fun Q hQ ↦ ?_⟩
-  -- `P` is the formal adjoint of `Q`, so that `Q` is in turn a formal adjoint of `P`.
-  obtain ⟨P, hP, hQP⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
-    hasSmoothPositiveDensity_riemannianVolume hgF hgE hQ
-  exact ⟨P, hP, bijective_sectionClassicalPrincipalSymbol_iff_of_isFormalAdjoint
-      hasSmoothPositiveDensity_riemannianVolume hgF hgE hQ
-      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 hQP,
-    extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF
-      (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) hP hQ hQP.symm⟩
+  obtain ⟨ϕ, hϕ, ψ, hψ, h⟩ :=
+    exists_forall_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n) (M := M)
+      (V := V) (E := E) (W := W) (F := F) (m := m)
+  exact ⟨ϕ, hϕ, ψ, hψ, h.2⟩
 
 end TauCeti.BundleTest

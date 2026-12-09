@@ -99,6 +99,63 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
 
+omit [NeZero n] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
+  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
+/-- Smooth isomorphisms `ϕ` and `ψ` of `E` and `F` with their dual-density bundles change no wave
+front set: reading distributional sections of `E` through `ϕ` preserves wave front sets and `H^s`
+wave front sets, and whenever the action of `P : Γ(E) → Γ(F)` is a transpose by `Q` read through
+`ϕ` and `ψ`, it has the same wave front sets as that transpose. -/
+private theorem waveFrontSet_localOperatorDualCLM_dualDensity
+    {ϕ : ∀ x, E x ≃L[ℝ] (E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)}
+    (hϕ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V))
+      (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V →L[ℝ] ℝ)) ∞ fun p : TotalSpace V E ↦
+        TotalSpace.mk' (V →L[ℝ] ℝ)
+          (E := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
+          (ϕ p.proj p.snd))
+    {ψ : ∀ x, F x ≃L[ℝ] (F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)}
+    (hψ : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W))
+      (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W →L[ℝ] ℝ)) ∞ fun p : TotalSpace W F ↦
+        TotalSpace.mk' (W →L[ℝ] ℝ)
+          (E := fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) p.proj
+          (ψ p.proj p.snd)) :
+    let e := localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
+      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+    (∀ u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E,
+      waveFrontSet 𝓘(ℝ, CoordinateSpace n) (e u) = waveFrontSet 𝓘(ℝ, CoordinateSpace n) u) ∧
+    (∀ s (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E),
+      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s (e u) =
+        sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s u) ∧
+    ∀ {m : ℝ}
+      (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+      (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+      (∀ u, (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
+        localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ψ x).symm.toLinearMap)
+            (contMDiff_bundle_symm ψ hψ))
+          (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _)
+          (sectionPseudodifferentialDualCLM Q hQ (e u))) →
+      (∀ u, waveFrontSet 𝓘(ℝ, CoordinateSpace n)
+          ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) =
+        waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM Q hQ (e u))) ∧
+      ∀ s u, sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
+          ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) =
+        sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
+          (sectionPseudodifferentialDualCLM Q hQ (e u)) := by
+  have hϕ' := contMDiff_bundle_symm ϕ hϕ
+  have hψ' := contMDiff_bundle_symm ψ hψ
+  refine ⟨fun u ↦ waveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
+      (fun x v ↦ (ϕ x).apply_symm_apply v) u,
+    fun s u ↦ sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
+      (fun x v ↦ (ϕ x).apply_symm_apply v) s u,
+    fun P hP Q hQ hPu ↦ ⟨fun u ↦ ?_, fun s u ↦ ?_⟩⟩
+  · rw [hPu]
+    exact waveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
+      (fun x v ↦ (ψ x).symm_apply_apply v) _
+  · rw [hPu]
+    exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
+      (fun x v ↦ (ψ x).symm_apply_apply v) s _
+
 /-- For wave front sets and `H^s` wave front sets, the action of `P` on distributional sections of
 `E` behaves like the transpose by an operator `Q : Γ(F) → Γ(E)` of the same order and with the same
 characteristic set, on functionals on the tests of `E` corresponding to the distributional
@@ -123,20 +180,8 @@ private theorem exists_waveFrontSet_extendBundleDistributionCLM_eq
             (sectionPseudodifferentialDualCLM Q hQ (e u)) := by
   obtain ⟨Q, hQ, hσ, ϕ, hϕ, ψ, hψ, hPu⟩ :=
     exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq hP
-  have hϕ' := contMDiff_bundle_symm ϕ hϕ
-  have hψ' := contMDiff_bundle_symm ψ hψ
-  refine ⟨Q, hQ, by ext; simp [hσ], _,
-    fun u ↦ waveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
-      (fun x v ↦ (ϕ x).apply_symm_apply v) u,
-    fun s u ↦ sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
-      (fun x v ↦ (ϕ x).apply_symm_apply v) s u,
-    fun u ↦ ?_, fun s u ↦ ?_⟩
-  · rw [hPu]
-    exact waveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
-      (fun x v ↦ (ψ x).symm_apply_apply v) _
-  · rw [hPu]
-    exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
-      (fun x v ↦ (ψ x).symm_apply_apply v) s _
+  obtain ⟨he, he', hPQ⟩ := waveFrontSet_localOperatorDualCLM_dualDensity hϕ hψ
+  exact ⟨Q, hQ, by ext; simp [hσ], _, he, he', hPQ P hP Q hQ hPu⟩
 
 /-! ### Microlocality -/
 
@@ -258,23 +303,10 @@ private theorem exists_forall_exists_waveFrontSet_extendBundleDistributionCLM_eq
   obtain ⟨ϕ, hϕ, ψ, hψ, hQP⟩ :=
     exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n)
       (M := M) (V := V) (E := E) (W := W) (F := F) (m := m)
-  have hϕ' := contMDiff_bundle_symm ϕ hϕ
-  have hψ' := contMDiff_bundle_symm ψ hψ
-  refine ⟨localOperatorDualCLM (ContMDiffSection.mapLinearMap (fun x ↦ (ϕ x).toLinearMap) hϕ)
-      (fun _ _ ↦ ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _),
-    fun u ↦ waveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
-      (fun x v ↦ (ϕ x).apply_symm_apply v) u,
-    fun s u ↦ sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hϕ hϕ'
-      (fun x v ↦ (ϕ x).apply_symm_apply v) s u,
-    fun Q hQ ↦ ?_⟩
+  obtain ⟨he, he', hPQ⟩ := waveFrontSet_localOperatorDualCLM_dualDensity hϕ hψ
+  refine ⟨_, he, he', fun Q hQ ↦ ?_⟩
   obtain ⟨P, hP, hσ, hPu⟩ := hQP Q hQ
-  refine ⟨P, hP, by ext; simp [hσ], fun u ↦ ?_, fun s u ↦ ?_⟩
-  · rw [hPu]
-    exact waveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
-      (fun x v ↦ (ψ x).symm_apply_apply v) _
-  · rw [hPu]
-    exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap hψ' hψ
-      (fun x v ↦ (ψ x).symm_apply_apply v) s _
+  exact ⟨P, hP, by ext; simp [hσ], hPQ P hP Q hQ hPu⟩
 
 /-- **The wave front set of a distributional section by elliptic test operators** (Hörmander III,
 §18.1). A covector `ξ` at `x` lies outside the wave front set of a distributional section `u` of `E`
