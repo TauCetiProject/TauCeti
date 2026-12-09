@@ -63,6 +63,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   negative at every real place, that is a square in `K`.
 * `NumberField.comap_subtype_maximalRealSubfield`: if `K` is algebraic over a subfield `E`, the
   maximal real subfield of `E` is `E ∩ K⁺`.
+* `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: the embedding `Φ_v` at an infinite
+  place `v` of any field `K` is real on `K⁺`.
 * `NumberField.map_maximalRealSubfield`: an isomorphism of fields `K ≃+* K'` carries `K⁺` onto
   `K'⁺`.
 * `NumberField.CMExtension.maximalRealSubfield_eq_fieldRange`: for a CM extension `K / F`, `K⁺`
@@ -229,6 +231,13 @@ theorem comap_subtype_maximalRealSubfield {K : Type*} [Field K] (E : Subfield K)
   refine ⟨fun h ψ ↦ ?_, fun h φ ↦ by simpa only [RingHom.comp_apply] using h (φ.comp E.subtype)⟩
   rw [← ComplexEmbedding.lift_algebraMap_apply K ψ x]
   exact h (ComplexEmbedding.lift K ψ)
+
+/-- The embedding `Φ_v` at an infinite place `v` of a field `E` is real on the maximal real
+subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
+@[simp]
+theorem InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
+    (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
+  Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
 
 /-- **An isomorphism of fields carries the maximal real subfield onto the maximal real
 subfield.** -/
