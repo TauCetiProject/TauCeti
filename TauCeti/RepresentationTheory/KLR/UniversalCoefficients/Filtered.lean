@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Parameters.Universal
-public import TauCeti.RepresentationTheory.KLR.Filtered
+public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
+public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
+import TauCeti.Algebra.MvPolynomial.Rename
 
 import all TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
-import all TauCeti.RepresentationTheory.KLR.Filtered
 
 /-!
 # Universal coefficients for filtered quiver Hecke parameters
@@ -20,10 +20,9 @@ weight. Its variables are indexed modulo simultaneous exchange of colours and ex
 In particular it is a domain, even though its specializations may have zero divisors.
 
 `FilteredCoefficients.project` deletes the forbidden variables from the unrestricted universal
-ring; `FilteredCoefficients.embed` includes the retained variables. The universal filtered
-parameter family specializes uniquely to every filtered family over any commutative ring.
-This is the coefficient ring used to pass projectivity of universal cyclotomic quotients to
-arbitrary filtered parameters by base change.
+ring; `FilteredCoefficients.embed` includes the retained variables. Named generators, evaluation
+and extensionality characterize its ring homomorphisms. This is the coefficient ring used to pass
+projectivity of universal cyclotomic quotients to arbitrary filtered parameters by base change.
 
 ## References
 
@@ -38,7 +37,7 @@ noncomputable section
 
 namespace TauCeti.KLR
 
-variable {I k k' : Type*} [CommRing k] [CommRing k'] {A : SymmetrizableDatum I}
+variable {I : Type*} {A : SymmetrizableDatum I}
 
 namespace LowerIndex
 
@@ -90,7 +89,7 @@ theorem project_embed (x : FilteredCoefficients A) : project A (embed A x) = x :
   have h : (MvPolynomial.killCompl (R := ℤ)
       (Subtype.val_injective (p := LowerIndex.IsFiltered (A := A)))).toRingHom.comp
       (MvPolynomial.rename Subtype.val).toRingHom = RingHom.id _ :=
-    RingHom.ext (MvPolynomial.killCompl_rename_app _)
+    congrArg AlgHom.toRingHom (MvPolynomial.killCompl_comp_rename _)
   rw [h, AddMonoidAlgebra.mapRingHom_id, RingHom.id_apply]
 
 /-- Every filtered coefficient is the projection of an unrestricted coefficient. -/
@@ -101,154 +100,81 @@ theorem project_surjective : Function.Surjective (project A) :=
 theorem embed_injective : Function.Injective (embed A) :=
   Function.LeftInverse.injective (project_embed A)
 
-/-- Projection followed by inclusion fixes the leading units. -/
-@[simp]
-theorem embed_project_unit (a : LeadingIndex A) :
-    embed A (project A (UniversalCoefficients.unit A a)) = UniversalCoefficients.unit A a := by
-  simp [project, embed, UniversalCoefficients.coe_unit]
+/-- The universal invertible leading coefficient at a variable index. -/
+def unit (a : LeadingIndex A) : (FilteredCoefficients A)ˣ :=
+  Units.map (project A) (UniversalCoefficients.unit A a)
 
-open Classical in
-/-- Projection followed by inclusion retains exactly the permitted lower variables. -/
+/-- The universal lower coefficient at a permitted variable index. -/
+def lowerVar (a : FilteredLowerIndex A) : FilteredCoefficients A :=
+  AddMonoidAlgebra.single 0 (MvPolynomial.X a)
+
 @[simp]
-theorem embed_project_lowerVar (a : LowerIndex A) :
-    embed A (project A (UniversalCoefficients.lowerVar A a)) =
-      if a.IsFiltered then UniversalCoefficients.lowerVar A a else 0 := by
-  classical
-  simp only [project, embed, UniversalCoefficients.lowerVar,
+theorem project_unit (a : LeadingIndex A) :
+    project A (UniversalCoefficients.unit A a) = (unit A a : FilteredCoefficients A) := (rfl)
+
+@[simp]
+theorem embed_unit (a : LeadingIndex A) :
+    embed A (unit A a) = (UniversalCoefficients.unit A a : UniversalCoefficients A) := by
+  simp [unit, project, embed, UniversalCoefficients.coe_unit]
+
+@[simp]
+theorem project_lowerVar_of_isFiltered {a : LowerIndex A} (h : a.IsFiltered) :
+    project A (UniversalCoefficients.lowerVar A a) = lowerVar A ⟨a, h⟩ := by
+  simp only [project, UniversalCoefficients.lowerVar, lowerVar,
     AddMonoidAlgebra.mapRingHom_single, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  by_cases h : a.IsFiltered
-  · have he : MvPolynomial.killCompl (R := ℤ) Subtype.val_injective (MvPolynomial.X a) =
-        MvPolynomial.X (⟨a, h⟩ : FilteredLowerIndex A) := by
-      simpa using MvPolynomial.killCompl_rename_app (R := ℤ)
-        (Subtype.val_injective (p := LowerIndex.IsFiltered))
-        (MvPolynomial.X (⟨a, h⟩ : FilteredLowerIndex A))
-    simp [h, he]
-  · simp [h, MvPolynomial.killCompl]
+  rw [← MvPolynomial.rename_X Subtype.val (⟨a, h⟩ : FilteredLowerIndex A),
+    MvPolynomial.killCompl_rename_app]
+
+@[simp]
+theorem embed_lowerVar (a : FilteredLowerIndex A) :
+    embed A (lowerVar A a) = UniversalCoefficients.lowerVar A a.val := by
+  simp [embed, lowerVar, UniversalCoefficients.lowerVar]
 
 /-- A forbidden lower variable projects to zero. -/
+@[simp]
 theorem project_lowerVar_eq_zero {a : LowerIndex A} (h : ¬a.IsFiltered) :
     project A (UniversalCoefficients.lowerVar A a) = 0 := by
-  apply embed_injective A
-  simp [embed_project_lowerVar, h]
+  have ha : a ∉ Set.range (Subtype.val : FilteredLowerIndex A → LowerIndex A) := by
+    rintro ⟨⟨a, ha⟩, rfl⟩
+    exact h ha
+  simp [project, UniversalCoefficients.lowerVar,
+    MvPolynomial.killCompl_X_of_notMem_range _ ha]
 
-end FilteredCoefficients
+variable {R : Type*} [CommRing R]
 
-namespace Parameters
-
-/-- The universal parameter family with precisely the filtered lower coefficients. -/
-def universalFiltered (A : SymmetrizableDatum I) : Parameters A (FilteredCoefficients A) :=
-  (universal A).map (FilteredCoefficients.project A)
-
-/-- The universal filtered family satisfies the filtered weight bound. -/
-theorem isFiltered_universalFiltered (A : SymmetrizableDatum I) :
-    (universalFiltered A).IsFiltered := by
-  intro i j h p q hpq
-  simp only [universalFiltered, map_s, universal_s]
-  apply FilteredCoefficients.project_lowerVar_eq_zero
-  simpa using (not_le.mpr hpq)
+open Classical in
+/-- Evaluate the filtered coefficient ring at arbitrary leading units and permitted lower
+scalars. -/
+def lift (u : LeadingIndex A → Rˣ) (c : FilteredLowerIndex A → R) :
+    FilteredCoefficients A →+* R :=
+  (UniversalCoefficients.lift A u (fun a ↦ if h : a.IsFiltered then c ⟨a, h⟩ else 0)).comp
+    (embed A)
 
 @[simp]
-theorem universalFiltered_t (i j : I) (h : i ≠ j) :
-    (universalFiltered A).t i j h =
-      Units.map (FilteredCoefficients.project A) (UniversalCoefficients.t A i j h) := by
-  simp [universalFiltered]
+theorem lift_unit (u : LeadingIndex A → Rˣ) (c : FilteredLowerIndex A → R)
+    (a : LeadingIndex A) : lift A u c (unit A a) = u a := by
+  simp [lift]
 
 @[simp]
-theorem universalFiltered_s (i j : I) (h : i ≠ j)
-    (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
-    (universalFiltered A).s i j h p q = FilteredCoefficients.project A
-      (UniversalCoefficients.s A
-        ⟨i, j, h, p.cast (edgeDegree_def A i j), q.cast (edgeDegree_def A j i)⟩) := by
-  simp [universalFiltered]
+theorem lift_lowerVar (u : LeadingIndex A → Rˣ) (c : FilteredLowerIndex A → R)
+    (a : FilteredLowerIndex A) : lift A u c (lowerVar A a) = c a := by
+  simp [lift, a.property]
 
-variable (P : Parameters A k)
-
-/-- The specialization from the universal filtered ring to a given parameter family.
-It recovers that family precisely when the family is filtered. -/
-def filteredSpecialization : FilteredCoefficients A →+* k :=
-  P.specialization.comp (FilteredCoefficients.embed A)
-
-/-- For a filtered family, specialization factors through deletion of the forbidden variables. -/
-theorem filteredSpecialization_comp_project (hP : P.IsFiltered) :
-    P.filteredSpecialization.comp (FilteredCoefficients.project A) = P.specialization := by
-  classical
+/-- A ring homomorphism is determined by its values on the leading units and permitted lower
+coefficients. -/
+@[ext high + 1]
+theorem hom_ext {f g : FilteredCoefficients A →+* R}
+    (hu : ∀ a, f (unit A a) = g (unit A a))
+    (hc : ∀ a, f (lowerVar A a) = g (lowerVar A a)) : f = g := by
+  apply (RingHom.cancel_right (project_surjective A)).mp
   apply UniversalCoefficients.hom_ext A
   · intro a
-    simp [filteredSpecialization]
+    simpa using hu a
   · intro a
-    obtain ⟨a, rfl⟩ := lowerIndex_surjective A a
-    simp only [filteredSpecialization, RingHom.comp_apply,
-      FilteredCoefficients.embed_project_lowerVar, LowerIndex.isFiltered_lowerIndex]
-    split_ifs with h
-    · rfl
-    · rw [map_zero]
-      have hs := hP a.left a.right a.distinct
-        (a.leftPower.cast (edgeDegree_def A a.left a.right).symm)
-        (a.rightPower.cast (edgeDegree_def A a.right a.left).symm)
-        (by simpa using h)
-      rw [← UniversalCoefficients.s_def A a, specialization_s]
-      exact hs.symm
+    by_cases h : a.IsFiltered
+    · simpa [h] using hc ⟨a, h⟩
+    · simp [h]
 
-/-- Every filtered family is obtained by specializing the universal filtered family. -/
-@[simp]
-theorem map_universalFiltered_filteredSpecialization (hP : P.IsFiltered) :
-    (universalFiltered A).map P.filteredSpecialization = P := by
-  rw [universalFiltered, map_map, filteredSpecialization_comp_project P hP,
-    map_universal_specialization]
-
-/-- The specialization of a filtered family is the unique ring map producing that family. -/
-theorem filteredSpecialization_eq_iff (hP : P.IsFiltered) (f : FilteredCoefficients A →+* k) :
-    P.filteredSpecialization = f ↔ (universalFiltered A).map f = P := by
-  refine ⟨fun h => h ▸ map_universalFiltered_filteredSpecialization P hP, fun h => ?_⟩
-  apply (RingHom.cancel_right (FilteredCoefficients.project_surjective A)).mp
-  rw [filteredSpecialization_comp_project P hP]
-  apply (specialization_eq_iff P _).mpr
-  simpa only [universalFiltered, map_map] using h
-
-/-- Ring homomorphisms from the universal filtered coefficient ring correspond exactly to
-filtered parameter families, over every commutative target ring. -/
-def universalFilteredEquiv (A : SymmetrizableDatum I) (k : Type*) [CommRing k] :
-    (FilteredCoefficients A →+* k) ≃ {P : Parameters A k // P.IsFiltered} where
-  toFun f := ⟨(universalFiltered A).map f, (isFiltered_universalFiltered A).map f⟩
-  invFun P := P.val.filteredSpecialization
-  left_inv f := (filteredSpecialization_eq_iff _ ((isFiltered_universalFiltered A).map f) f).mpr rfl
-  right_inv P := Subtype.ext (map_universalFiltered_filteredSpecialization P.val P.property)
-
-@[simp]
-theorem universalFilteredEquiv_apply (A : SymmetrizableDatum I)
-    (f : FilteredCoefficients A →+* k) :
-    (universalFilteredEquiv A k f).val = (universalFiltered A).map f := (rfl)
-
-@[simp]
-theorem universalFilteredEquiv_symm_apply (P : {P : Parameters A k // P.IsFiltered}) :
-    (universalFilteredEquiv A k).symm P = P.val.filteredSpecialization := (rfl)
-
-/-- Changing coefficients postcomposes the filtered specialization. -/
-@[simp]
-theorem filteredSpecialization_map (f : k →+* k') :
-    (P.map f).filteredSpecialization = f.comp P.filteredSpecialization := by
-  simp [filteredSpecialization, RingHom.comp_assoc]
-
-/-- Specializing the universal filtered family to itself is the identity. -/
-@[simp]
-theorem filteredSpecialization_universalFiltered (A : SymmetrizableDatum I) :
-    (universalFiltered A).filteredSpecialization = RingHom.id _ := by
-  apply (filteredSpecialization_eq_iff _ (isFiltered_universalFiltered A) _).mpr
-  exact map_id _
-
-/-- The quadratic relation polynomials specialize along the universal filtered family. -/
-@[simp]
-theorem map_Q_universalFiltered (hP : P.IsFiltered) (i j : I) :
-    MvPolynomial.map P.filteredSpecialization ((universalFiltered A).Q i j) = P.Q i j := by
-  rw [← Q_map, map_universalFiltered_filteredSpecialization P hP]
-
-/-- The braid defect polynomials specialize along the universal filtered family. -/
-@[simp]
-theorem map_braidPolynomial_universalFiltered (hP : P.IsFiltered) (i j : I) :
-    MvPolynomial.map P.filteredSpecialization ((universalFiltered A).braidPolynomial i j) =
-      P.braidPolynomial i j := by
-  rw [← braidPolynomial_map, map_universalFiltered_filteredSpecialization P hP]
-
-end Parameters
+end FilteredCoefficients
 
 end TauCeti.KLR
