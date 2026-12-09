@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import TauCeti.Analysis.ODE.Hill.Floquet
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Topology.Instances.Real.Periodic
@@ -51,7 +52,7 @@ that is when `M(λ) = ±I`; otherwise some solution grows linearly.
 public section
 
 open Bornology Complex ComplexConjugate Matrix Set
-open scoped Real
+open scoped Pointwise Real
 
 namespace TauCeti
 
@@ -82,20 +83,14 @@ theorem IsHillSolution.isBounded_range_of_hillDiscriminant_eq_ofReal (hQ : Conti
     rw [show (π : ℂ) * I * σ = (π * σ : ℝ) * I by push_cast; ring]
     exact norm_exp_ofReal_mul_I _
   obtain ⟨w₁, w₂, hw₁, hw₂, hm₁, hm₂, hW⟩ := exists_hillFloquet_pair hQ hper hνZ hc
-  obtain ⟨C₁, hC₁⟩ := isBounded_iff_forall_norm_le.1 <|
-    Function.isBounded_range_of_forall_add_eq_mul hm₁ (hnorm ν) Real.pi_ne_zero hw₁.continuous
-  obtain ⟨C₂, hC₂⟩ := isBounded_iff_forall_norm_le.1 <|
-    Function.isBounded_range_of_forall_add_eq_mul (ρ := cexp (π * I * -ν)) hm₂
-      (by simpa using hnorm (-ν)) Real.pi_ne_zero hw₂.continuous
+  have hb₁ := Function.isBounded_range_of_forall_add_eq_mul hm₁ (hnorm ν) Real.pi_ne_zero
+    hw₁.continuous
+  have hb₂ := Function.isBounded_range_of_forall_add_eq_mul (ρ := cexp (π * I * -ν)) hm₂
+    (by simpa using hnorm (-ν)) Real.pi_ne_zero hw₂.continuous
   obtain ⟨a, b, rfl⟩ := hw₁.exists_eq_smul_add_smul hw₂ hW hw
-  refine isBounded_iff_forall_norm_le.2 ⟨‖a‖ * C₁ + ‖b‖ * C₂, ?_⟩
+  refine ((hb₁.smul₀ a).add (hb₂.smul₀ b)).subset ?_
   rintro _ ⟨x, rfl⟩
-  calc ‖(a • w₁ + b • w₂) x‖ ≤ ‖a‖ * ‖w₁ x‖ + ‖b‖ * ‖w₂ x‖ := by
-        simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, norm_mul] using
-          norm_add_le (a * w₁ x) (b * w₂ x)
-    _ ≤ ‖a‖ * C₁ + ‖b‖ * C₂ := by
-        gcongr
-        exacts [hC₁ _ ⟨x, rfl⟩, hC₂ _ ⟨x, rfl⟩]
+  exact add_mem_add (smul_mem_smul_set (mem_range_self x)) (smul_mem_smul_set (mem_range_self x))
 
 /-- **Bounded solutions for real `λ`.** For a continuous `π`-periodic potential and real `λ`
 with `|Δ(λ)| < 2`, every solution of Hill's equation is bounded on `ℝ`. -/
@@ -142,18 +137,13 @@ theorem IsHillSolution.not_isBounded_range (hQ : Continuous Q) (hper : Function.
     linarith [abs_re_le_norm ρ]
   have hσ : ‖σ‖ ≠ 1 := fun h ↦ hρ (by simpa [h] using congrArg norm hprod)
   intro hb
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
   -- `u(x) = w(x + π) - σ w(x)` has multiplier `ρ` and is bounded, so it vanishes.
   have hu : ∀ x, w (x + π + π) - σ * w (x + π) = ρ * (w (x + π) - σ * w x) := fun x ↦ by
     linear_combination hw.add_pi_add_pi hQ hper x - w (x + π) * hsum + w x * hprod
   have hub : IsBounded (range fun x ↦ w (x + π) - σ * w x) := by
-    refine isBounded_iff_forall_norm_le.2 ⟨C + ‖σ‖ * C, ?_⟩
+    refine (hb.sub (hb.smul₀ σ)).subset ?_
     rintro _ ⟨x, rfl⟩
-    calc ‖w (x + π) - σ * w x‖ ≤ ‖w (x + π)‖ + ‖σ‖ * ‖w x‖ := by
-          simpa only [norm_mul] using norm_sub_le (w (x + π)) (σ * w x)
-      _ ≤ C + ‖σ‖ * C := by
-          gcongr
-          exacts [hC _ ⟨_, rfl⟩, hC _ ⟨_, rfl⟩]
+    exact sub_mem_sub (mem_range_self _) (smul_mem_smul_set (mem_range_self x))
   have hu0 : (fun x ↦ w (x + π) - σ * w x) = 0 := by
     by_contra h
     exact Function.not_isBounded_range_of_forall_add_eq_mul hu hρ h hub
