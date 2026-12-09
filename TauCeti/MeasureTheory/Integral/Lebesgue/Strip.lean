@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 # Lebesgue integrals over a strip by exhaustion
 
 The strip `ℝ × T` is exhausted by the increasing rectangles `[-n, n] × T`
-(`TauCeti.iUnion_Icc_neg_prod`), so the integrals of a function over these rectangles increase to
+(`TauCeti.iUnion_Icc_neg_prod`), so the integrals of a function over these rectangles converge to
 its integral over the strip (`TauCeti.tendsto_setLIntegral_Icc_neg_prod`). If the lower Lebesgue
 integral of an `ℝ≥0∞`-valued function over `[-n, n] × T` is `ENNReal.ofReal (F(n) - F(-n))` for a
 real function `F` with limits `A₁` at `-∞` and `A₂` at `∞`, then its integral over the whole strip
@@ -100,7 +100,7 @@ theorem iUnion_Icc_neg_prod {β : Type*} (T : Set β) :
   obtain ⟨n, hn⟩ := exists_nat_ge |z.1|
   exact mem_iUnion.mpr ⟨n, ⟨abs_le.mp hn, hz.2⟩⟩
 
-/-- The integrals of `f` over the rectangles `[-n, n] × T` increase to its integral over the
+/-- The integrals of `f` over the rectangles `[-n, n] × T` converge to its integral over the
 strip `ℝ × T`. -/
 theorem tendsto_setLIntegral_Icc_neg_prod {β : Type*} [MeasurableSpace β]
     (μ : Measure (ℝ × β)) (T : Set β) (f : ℝ × β → ℝ≥0∞) :

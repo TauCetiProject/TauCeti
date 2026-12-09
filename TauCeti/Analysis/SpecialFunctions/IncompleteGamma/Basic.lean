@@ -354,7 +354,8 @@ theorem regularizedGamma_add_one (hs : 0 < s) (hx : 0 ≤ x) :
 
 /-! ### The limit at infinity -/
 
-/-- `γ(s, x)` increases to the complete Euler integral `Real.Gamma s` as `x → ∞`. -/
+/-- `γ(s, x)` tends to the complete Euler integral `Real.Gamma s` as `x → ∞`; it increases in `x`
+by `TauCeti.lowerIncompleteGamma_monotone`. -/
 theorem tendsto_lowerIncompleteGamma_atTop (hs : 0 < s) :
     Tendsto (lowerIncompleteGamma s) atTop (𝓝 (Real.Gamma s)) := by
   have hmax : Tendsto (fun x : ℝ => max x 0) atTop atTop :=
@@ -374,8 +375,8 @@ theorem lowerIncompleteGamma_le_Gamma (hs : 0 < s) (x : ℝ) :
     lowerIncompleteGamma s x ≤ Real.Gamma s :=
   (lowerIncompleteGamma_monotone s).ge_of_tendsto (tendsto_lowerIncompleteGamma_atTop hs) x
 
-/-- `P(s, x)` increases to `1` as `x → ∞`: it is the cumulative distribution function of a
-probability law. -/
+/-- `P(s, x)` tends to `1` as `x → ∞`: it is the cumulative distribution function of a
+probability law, increasing in `x` by `TauCeti.regularizedGamma_monotone`. -/
 theorem tendsto_regularizedGamma_atTop (hs : 0 < s) :
     Tendsto (regularizedGamma s) atTop (𝓝 1) := by
   rw [funext fun x => regularizedGamma_eq_div s x]
