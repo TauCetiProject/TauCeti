@@ -99,6 +99,13 @@ instance finite_cellularChainGroup [Module.Finite k M] (n : ℕ) [Finite (cell C
     Module.Finite k (cellularChainGroup C M n : ModuleCat k) :=
   .equiv (cellularChainGroupLinearEquiv C M n).symm
 
+/-- With finitely generated coefficients, the degree-`i` term of the cellular chain complex is
+finitely generated when there are finitely many `i`-cells. -/
+theorem finite_cellularChainComplex_X [Module.Finite k M] (i : ℕ) [Finite (cell C i)] :
+    Module.Finite k ((cellularChainComplex C M).X i) := by
+  rw [cellularChainComplex_X]
+  infer_instance
+
 /-- For free coefficients `M`, the cellular chain group in degree `n` satisfies
 `finrank = Nat.card (cell C n) * finrank k M`. No finiteness is assumed: if there are infinitely
 many `n`-cells or `M` is not finitely generated, both sides are `0` by the conventions for
@@ -115,6 +122,17 @@ many `i`-cells or `M` is not finitely generated, both sides are `0`. -/
 theorem finrank_cellularChainComplex_X [StrongRankCondition k] [Module.Free k M] (i : ℕ) :
     finrank k ((cellularChainComplex C M).X i) = Nat.card (cell C i) * finrank k M := by
   rw [cellularChainComplex_X, finrank_cellularChainGroup]
+
+/-- Over a ring with rank--nullity and the strong rank condition, such as `ℤ`, the degree-`i` term
+of the cellular chain complex with finitely generated coefficients `M` satisfies
+`finrank = Nat.card (cell C i) * finrank k M` when there are finitely many `i`-cells. Unlike
+`TauCeti.finrank_cellularChainComplex_X`, `M` need not be free. -/
+theorem finrank_cellularChainComplex_X_of_hasRankNullity [StrongRankCondition k]
+    [HasRankNullity.{w} k] [Module.Finite k M] (i : ℕ) [Finite (cell C i)] :
+    finrank k ((cellularChainComplex C M).X i) = Nat.card (cell C i) * finrank k M := by
+  have := Fintype.ofFinite (cell C i)
+  rw [cellularChainComplex_X, ModuleCat.finrank_eq_sum_of_iso_sigma (cellularChainGroupIso C M i),
+    Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
 
 /-- For free coefficients `M`, the Euler characteristic `∑ᶠ i, (-1)ⁱ · finrank k (Cᵢ)` of the
 cellular chain complex is `finrank k M · cwEulerChar C`. No finiteness is assumed: both sides are
@@ -142,13 +160,6 @@ theorem finite_cellularHomology [IsNoetherianRing k] [Module.Finite k M] (n : �
 end Ring
 
 variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
-
-/-- The degree-`i` term of the cellular chain complex is finite-dimensional when there are finitely
-many `i`-cells. -/
-theorem finite_cellularChainComplex_X (i : ℕ) [Finite (cell C i)] :
-    Module.Finite k ((cellularChainComplex C M).X i) := by
-  rw [cellularChainComplex_X]
-  infer_instance
 
 /-- **Euler--Poincaré for cellular chains.**  For a relative CW complex with finitely many cells
 through degree `n` and a finite-dimensional coefficient module `M`, if there are no `(n + 1)`-cells,

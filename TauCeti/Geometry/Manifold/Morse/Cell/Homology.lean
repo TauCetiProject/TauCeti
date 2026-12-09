@@ -219,22 +219,28 @@ theorem IsMorse.nonempty_singularHomology_sublevelPair_iso_sigma (hf : IsMorse I
 
 /-- **The Morse numbers of a band with one critical value.** Let `f` be a Morse function and
 `a < c < b`, such that the band `f⁻¹[a, b]` is compact and `c` is the only critical value of `f` in
-`[a, b]`. Then, for a finite-dimensional module `V` over a division ring, `Hₙ({f ≤ b}, {f ≤ a}; V)`
-has dimension `dim V` times the number of critical points of index `n` on the level `c`. -/
+`[a, b]`. Then, for a finitely generated module `V` over a ring with rank--nullity and the strong
+rank condition, such as a division ring or `ℤ`, `Hₙ({f ≤ b}, {f ≤ a}; V)` has rank `rank V` times
+the number of critical points of index `n` on the level `c`. -/
 theorem IsMorse.finrank_singularHomology_sublevelPair_eq (hf : IsMorse I f) {a b : ℝ}
     (hac : a < c) (hcb : c < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) {k : Type u} [DivisionRing k]
-    (V : ModuleCat.{u} k) [Module.Finite k V] (n : ℕ) :
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) {k : Type u} [Ring k]
+    [StrongRankCondition k] [HasRankNullity.{u} k] (V : ModuleCat.{u} k) [Module.Finite k V]
+    (n : ℕ) :
     finrank k ((sublevelPair f (hac.trans hcb).le).singularHomology V n : ModuleCat k) =
       Nat.card {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n} *
         finrank k V := by
-  have hδ : 0 < min (c - a) (b - c) := lt_min (by linarith) (by linarith)
-  obtain ⟨ε, hε, hεδ, hrank⟩ := hf.exists_finrank_singularHomology_sublevelPair_eq (c := c) hδ
-    (Icc_subset_and_isCompact_preimage_Icc hf.contMDiff.continuous hcompact le_rfl).2
-  have e := singularHomologySublevelPairIsoSymmetricBand hf.contMDiff hac hcb hcompact hcrit hε hεδ
-    V n
-  rw [e.toLinearEquiv.finrank_eq]
-  exact (hrank k V n).2
+  obtain ⟨e⟩ := hf.nonempty_singularHomology_sublevelPair_iso_sigma hac hcb hcompact hcrit V n
+  -- The critical points on the level `c` lie in the compact band, so there are finitely many.
+  have : _root_.Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
+    ((hf.finite_criticalPoints_inter hcompact).subset (inter_subset_inter_right _
+      (preimage_mono (singleton_subset_iff.2 ⟨hac.le, hcb.le⟩)))).to_subtype
+  have := Fintype.ofFinite {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n}
+  have := ModuleCat.finite_biproduct
+    fun _ : {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n} ↦ V
+  have := Module.Finite.equiv (e ≪≫ (biproduct.isoCoproduct _).symm).symm.toLinearEquiv
+  rw [ModuleCat.finrank_eq_sum_of_iso_sigma e, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+    Nat.card_eq_fintype_card]
 
 /-! ### The characteristic maps of the cells -/
 
