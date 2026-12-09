@@ -58,18 +58,16 @@ namespace DualWeylModule
 
 variable {N n : ℕ}
 
-/-- The hook number of `ν = γ + κ` times the product of the Gram polynomials of the permuted
-highest-weight vector of `γ` and of the highest-weight vector of `κ` is the Gram polynomial of an
-integral vector `ζ`, and `ζ` has weight `a ↦ γ.rowLen (σ a) + κ.rowLen a`. -/
+/-- The hook number of `ν = γ + κ` times the product of the Gram polynomials of the evaluation
+vector of `γ` at the permutation matrix of `σ` and of the highest-weight vector of `κ` is the Gram
+polynomial of an integral vector `ζ`, and `ζ` has weight `a ↦ γ.rowLen (σ a) + κ.rowLen a`. -/
 private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : YoungDiagram}
-    [DecidableEq (BoundedSSYT N γ)] [DecidableEq (BoundedSSYT N κ)]
-    (hγκ : ∀ i, ν.rowLen i = γ.rowLen i + κ.rowLen i) (hνN : ν.colLen 0 ≤ N)
-    (hνn : ν.colLen 0 ≤ n) (hγN : γ.colLen 0 ≤ N) (hγn : γ.colLen 0 ≤ n) (hκN : κ.colLen 0 ≤ N)
-    (hκn : κ.colLen 0 ≤ n) (σ : Equiv.Perm (Fin N)) :
+    [DecidableEq (BoundedSSYT N κ)] (hγκ : ∀ i, ν.rowLen i = γ.rowLen i + κ.rowLen i)
+    (hνN : ν.colLen 0 ≤ N) (hνn : ν.colLen 0 ≤ n) (hγN : γ.colLen 0 ≤ N) (hγn : γ.colLen 0 ≤ n)
+    (hκN : κ.colLen 0 ≤ N) (hκn : κ.colLen 0 ≤ n) (σ : Equiv.Perm (Fin N)) :
     ∃ ζ : BoundedSSYT N ν → ℤ,
       gramPoly ℤ N ν hνn ζ = hookNumber ℤ ν hνN hνn •
-        (gramPoly ℤ N γ hγn (schurMatrix γ (σ.permMatrix ℤ) *ᵥ
-            Pi.single (BoundedSSYT.highestWeight γ hγN) 1) *
+        (gramPoly ℤ N γ hγn (evalVector γ hγN (σ.permMatrix ℤ)) *
           gramPoly ℤ N κ hκn (Pi.single (BoundedSSYT.highestWeight κ hκN) 1)) ∧
       ∀ x : Fin N → ℤ, schurMatrix ν (diagonal x) *ᵥ ζ =
         (∏ a, x a ^ (γ.rowLen (σ a) + κ.rowLen a)) • ζ := by
@@ -80,8 +78,7 @@ private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : Youn
         (∏ a, x a ^ μ.rowLen a) • Pi.single (BoundedSSYT.highestWeight μ hN) 1 := by
     simpa using schurMatrix_mulVec_evalVector_one_of_blockTriangular (R := ℤ) (μ := μ) hN
       (Matrix.blockTriangular_diagonal x)
-  set eγ : BoundedSSYT N γ → ℤ :=
-    schurMatrix γ (σ.permMatrix ℤ) *ᵥ Pi.single (BoundedSSYT.highestWeight γ hγN) 1
+  set eγ : BoundedSSYT N γ → ℤ := evalVector γ hγN (σ.permMatrix ℤ)
   set eκ : BoundedSSYT N κ → ℤ := Pi.single (BoundedSSYT.highestWeight κ hκN) 1
   -- The product lies in the dual Weyl module of `ν`, so the hook number of `ν` makes it integral.
   have hmem : gramPoly ℤ N γ hγn eγ * gramPoly ℤ N κ hκn eκ ∈
@@ -96,45 +93,43 @@ private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : Youn
   rw [← gramPoly_apply] at hζ
   refine ⟨ζ, hζ, fun x ↦ (schurMatrix_mulVec_eq_smul_iff_gramPoly hνn (diagonal x) ζ _).mpr ?_⟩
   -- `ζ` is a weight vector since both factors are.
-  have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ :=
-    schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec (hhw γ hγN) σ x
+  have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ := by
+    have := schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec (hhw γ hγN) σ x
+    rwa [← evalVector_one_eq_single_highestWeight, schurMatrix_mulVec_evalVector,
+      Matrix.mul_one] at this
   rw [hζ, map_smul, map_mul, ← gramPoly_schurMatrix_mulVec, ← gramPoly_schurMatrix_mulVec,
     hwt, hhw κ hκN, map_smul, map_smul, smul_mul_smul_comm, smul_comm]
   simp only [pow_add, Finset.prod_mul_distrib, eκ]
 
-/-- Cancelling the factor of `β`. Let `ν = β + α` and `γ = β + γ'`, and write `e_μ` for the image
-of the highest-weight basis vector of `μ` under the Schur matrix of `σ.permMatrix`. If the Gram
-polynomial of `ζ` is the hook number of `ν` times `P_γ(e_γ) * G` and the multiplication matrix sends
-`ζ` to the pure tensor of `e_β` and `b`, then the Gram polynomial of `b` is the hook number of `ν`
-times `P_{γ'}(e_{γ'}) * G`. -/
+/-- Cancelling the factor of `β`. Let `ν = β + α` and `γ = β + γ'`, and write `e_μ` for the
+evaluation vector `evalVector μ _ (σ.permMatrix ℤ)`. If the Gram polynomial of `ζ` is the hook
+number of `ν` times `P_γ(e_γ) * G` and the multiplication matrix sends `ζ` to the pure tensor of
+`e_β` and `b`, then the Gram polynomial of `b` is the hook number of `ν` times
+`P_{γ'}(e_{γ'}) * G`. -/
 private theorem gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq {β α γ γ' ν : YoungDiagram}
-    [DecidableEq (BoundedSSYT N β)] [DecidableEq (BoundedSSYT N γ)]
-    [DecidableEq (BoundedSSYT N γ')] (hν : ∀ i, ν.rowLen i = β.rowLen i + α.rowLen i)
+    (hν : ∀ i, ν.rowLen i = β.rowLen i + α.rowLen i)
     (hγ : ∀ i, γ.rowLen i = β.rowLen i + γ'.rowLen i) (hνN : ν.colLen 0 ≤ N)
     (hνn : ν.colLen 0 ≤ n) (hγN : γ.colLen 0 ≤ N) (hγn : γ.colLen 0 ≤ n) (hβN : β.colLen 0 ≤ N)
     (hαn : α.colLen 0 ≤ n) (hγ'N : γ'.colLen 0 ≤ N) (hγ'n : γ'.colLen 0 ≤ n)
     (σ : Equiv.Perm (Fin N)) {G : MvPolynomial (Fin N × Fin n) ℤ} {ζ : BoundedSSYT N ν → ℤ}
     {b : BoundedSSYT N α → ℤ}
     (hζ : gramPoly ℤ N ν hνn ζ = hookNumber ℤ ν hνN hνn •
-      (gramPoly ℤ N γ hγn (schurMatrix γ (σ.permMatrix ℤ) *ᵥ
-        Pi.single (BoundedSSYT.highestWeight γ hγN) 1) * G))
-    (hb : mulMatrix ℤ N hν *ᵥ ζ = fun p ↦ (schurMatrix β (σ.permMatrix ℤ) *ᵥ
-      Pi.single (BoundedSSYT.highestWeight β hβN) 1) p.1 * b p.2) :
+      (gramPoly ℤ N γ hγn (evalVector γ hγN (σ.permMatrix ℤ)) * G))
+    (hb : mulMatrix ℤ N hν *ᵥ ζ = fun p ↦ evalVector β hβN (σ.permMatrix ℤ) p.1 * b p.2) :
     gramPoly ℤ N α hαn b = hookNumber ℤ ν hνN hνn •
-      (gramPoly ℤ N γ' hγ'n (schurMatrix γ' (σ.permMatrix ℤ) *ᵥ
-        Pi.single (BoundedSSYT.highestWeight γ' hγ'N) 1) * G) := by
+      (gramPoly ℤ N γ' hγ'n (evalVector γ' hγ'N (σ.permMatrix ℤ)) * G) := by
+  classical
   have hβn := (YoungDiagram.colLen_le_of_rowLen_eq_add_left hν 0).trans hνn
   have hsplit := gramPoly_eq_mul_of_mulMatrix_mulVec_eq hγ hγn
-    (mulMatrix_mulVec_schurMatrix_mulVec_single_highestWeight hγ hγN (σ.permMatrix ℤ))
+    (mulMatrix_mulVec_evalVector hγ hγN (σ.permMatrix ℤ))
   -- The factor of `β` is nonzero, since the Schur matrix of `σ⁻¹` moves it back.
-  have he_ne : schurMatrix β (σ.permMatrix ℤ) *ᵥ
-      Pi.single (BoundedSSYT.highestWeight β hβN) (1 : ℤ) ≠ 0 := fun h0 ↦ by
+  have he_ne : evalVector β hβN (σ.permMatrix ℤ) ≠ 0 := fun h0 ↦ by
     have h := schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ
       (Pi.single (BoundedSSYT.highestWeight β hβN) (1 : ℤ))
-    rw [h0, mulVec_zero] at h
+    rw [← evalVector_one_eq_single_highestWeight, schurMatrix_mulVec_evalVector, Matrix.mul_one,
+      h0, mulVec_zero, evalVector_one_eq_single_highestWeight] at h
     simpa using congrFun h (BoundedSSYT.highestWeight β hβN)
-  have hK : gramPoly ℤ N β hβn (schurMatrix β (σ.permMatrix ℤ) *ᵥ
-      Pi.single (BoundedSSYT.highestWeight β hβN) 1) ≠ 0 := fun h0 ↦
+  have hK : gramPoly ℤ N β hβn (evalVector β hβN (σ.permMatrix ℤ)) ≠ 0 := fun h0 ↦
     he_ne (gramPoly_injective hβn (h0.trans (map_zero _).symm))
   refine mul_left_cancel₀ hK ?_
   rw [← gramPoly_eq_mul_of_mulMatrix_mulVec_eq hν hνn hb, hζ, hsplit, mul_smul_comm, mul_assoc]
@@ -213,8 +208,11 @@ theorem exists_gramPoly_eq_hookNumber_smul_mvPolynomialMulLeft_mul
   obtain ⟨ζ, hζ, hζw⟩ :=
     exists_gramPoly_eq_hookNumber_smul_gramPoly_mul hγκ hνN hνn hγN hγn hκN hκn σ
   -- The multiplication matrix splits off the permuted highest-weight vector of `β`.
-  obtain ⟨b, hb⟩ := exists_mulMatrix_mulVec_eq_schurMatrix_permMatrix_mulVec_single hν hβN σ hζw hw
-  simpa only [gramPoly_schurMatrix_mulVec, gramPoly_single_highestWeight] using
+  obtain ⟨b, hb⟩ := exists_mulMatrix_mulVec_eq_evalVector_permMatrix hν hβN σ hζw hw
+  have hP := gramPoly_schurMatrix_mulVec hγn (σ.permMatrix ℤ) (evalVector γ hγN 1)
+  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_one_eq_single_highestWeight,
+    gramPoly_single_highestWeight] at hP
+  simpa only [hP, gramPoly_single_highestWeight] using
     exists_gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hνN hνn hαN hαn hζ hb
       (gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hγ hνN hνn hγN hγn hβN hαn hγ'N
         hγ'n σ hζ hb)

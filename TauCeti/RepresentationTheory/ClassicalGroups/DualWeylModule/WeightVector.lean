@@ -39,13 +39,12 @@ multiplying the `T`-th coordinate by `∏ a, x a ^ BoundedSSYT.weight T a`
   occurs at most `μ'.rowLen 0` times in any semistandard tableau of shape `μ'`, every pair
   `(T, T')` in the support of `mulMatrix R N h *ᵥ ζ` satisfies
   `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0`.
-* `TauCeti.DualWeylModule.exists_eq_smul_schurMatrix_permMatrix_mulVec_single`: over an additively
-  torsion-free commutative ring, a vector supported on tableaux in which every letter `a` occurs at
-  least `μ.rowLen (σ a)` times is a multiple of the Schur matrix of `σ.permMatrix` applied to the
-  highest-weight basis vector.
-* `TauCeti.DualWeylModule.exists_mulMatrix_mulVec_eq_schurMatrix_permMatrix_mulVec_single`: under
-  a weight inequality, the multiplication matrix sends a weight vector to a pure tensor whose first
-  factor is such a permuted highest-weight vector.
+* `TauCeti.DualWeylModule.exists_eq_smul_evalVector_permMatrix`: over an additively torsion-free
+  commutative ring, a vector supported on tableaux in which every letter `a` occurs at least
+  `μ.rowLen (σ a)` times is a multiple of the evaluation vector `evalVector μ hN (σ.permMatrix R)`.
+* `TauCeti.DualWeylModule.exists_mulMatrix_mulVec_eq_evalVector_permMatrix`: under a weight
+  inequality, the multiplication matrix sends a weight vector to a pure tensor whose first factor
+  is such an evaluation vector.
 
 ## Provenance
 
@@ -190,14 +189,13 @@ theorem schurMatrix_permMatrix_mulVec_schurMatrix_permMatrix_inv_mulVec (σ : Eq
   simpa only [inv_inv] using schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ⁻¹ v
 
 /-- Over an additively torsion-free commutative ring, a vector supported on tableaux in which
-every letter `a` occurs at least `μ.rowLen (σ a)` times is a multiple of the image of the
-highest-weight basis vector under the Schur matrix of the permutation matrix of `σ`. -/
-theorem exists_eq_smul_schurMatrix_permMatrix_mulVec_single [IsAddTorsionFree R]
-    [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N) (σ : Equiv.Perm (Fin N))
-    {v : BoundedSSYT N μ → R}
+every letter `a` occurs at least `μ.rowLen (σ a)` times is a multiple of the evaluation vector of
+the permutation matrix of `σ`. -/
+theorem exists_eq_smul_evalVector_permMatrix [IsAddTorsionFree R] (hN : μ.colLen 0 ≤ N)
+    (σ : Equiv.Perm (Fin N)) {v : BoundedSSYT N μ → R}
     (hv : ∀ T, v T ≠ 0 → ∀ a, μ.rowLen (σ a) ≤ BoundedSSYT.weight T a) :
-    ∃ c : R, v = c • (schurMatrix μ (σ.permMatrix R) *ᵥ
-      Pi.single (BoundedSSYT.highestWeight μ hN) 1) := by
+    ∃ c : R, v = c • evalVector μ hN (σ.permMatrix R) := by
+  classical
   -- The weights add up to `μ.card` on both sides, so the inequalities are equalities.
   have hexact (T : BoundedSSYT N μ) (hT : v T ≠ 0) (a : Fin N) :
       BoundedSSYT.weight T a = μ.rowLen (σ a) := by
@@ -225,21 +223,21 @@ theorem exists_eq_smul_schurMatrix_permMatrix_mulVec_single [IsAddTorsionFree R]
           weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul hw hne a)
       simp [this, hT]
   refine ⟨v' (BoundedSSYT.highestWeight μ hN), ?_⟩
-  rw [← mulVec_smul, ← hsingle, hv',
+  rw [← Matrix.mul_one (σ.permMatrix R), ← schurMatrix_mulVec_evalVector,
+    evalVector_one_eq_single_highestWeight, ← mulVec_smul, ← hsingle, hv',
     schurMatrix_permMatrix_mulVec_schurMatrix_permMatrix_inv_mulVec]
 
 /-- If a weight vector `ζ` for `ν` has weight `w` with `μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a`
 whenever `μ.rowLen (σ a) ≠ 0`, the multiplication matrix sends `ζ` to a pure tensor whose `μ`-factor
-is the image of the highest-weight basis vector under the Schur matrix of `σ.permMatrix`. -/
-theorem exists_mulMatrix_mulVec_eq_schurMatrix_permMatrix_mulVec_single [IsAddTorsionFree R]
-    [DecidableEq (BoundedSSYT N μ)] (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
-    (hN : μ.colLen 0 ≤ N) (σ : Equiv.Perm (Fin N)) {ζ : BoundedSSYT N ν → R} {w : Fin N → ℕ}
+is the evaluation vector `evalVector μ hN (σ.permMatrix R)`. -/
+theorem exists_mulMatrix_mulVec_eq_evalVector_permMatrix [IsAddTorsionFree R]
+    (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hN : μ.colLen 0 ≤ N)
+    (σ : Equiv.Perm (Fin N)) {ζ : BoundedSSYT N ν → R} {w : Fin N → ℕ}
     (hζ : ∀ x : Fin N → R, schurMatrix ν (diagonal x) *ᵥ ζ = (∏ a, x a ^ w a) • ζ)
     (hw : ∀ a, μ.rowLen (σ a) ≠ 0 → μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a) :
-    ∃ b : BoundedSSYT N μ' → R, mulMatrix R N h *ᵥ ζ = fun p ↦
-      (schurMatrix μ (σ.permMatrix R) *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1) p.1 *
-        b p.2 := by
-  have hcol (T' : BoundedSSYT N μ') := exists_eq_smul_schurMatrix_permMatrix_mulVec_single hN σ
+    ∃ b : BoundedSSYT N μ' → R,
+      mulMatrix R N h *ᵥ ζ = fun p ↦ evalVector μ hN (σ.permMatrix R) p.1 * b p.2 := by
+  have hcol (T' : BoundedSSYT N μ') := exists_eq_smul_evalVector_permMatrix hN σ
     (v := fun T ↦ (mulMatrix R N h *ᵥ ζ) (T, T')) fun T hT a ↦ by
       by_cases ha : μ.rowLen (σ a) = 0
       · simp [ha]
