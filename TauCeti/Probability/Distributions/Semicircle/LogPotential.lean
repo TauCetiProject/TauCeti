@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -72,16 +73,8 @@ theorem integrable_log_abs_sub_semicircleReal (x a : ℝ) (v : ℝ≥0) :
   rcases eq_zero_or_pos v with rfl | hv
   · rw [semicircleReal_zero_var]
     exact integrable_dirac (by simp)
-  · let l := a - 2 * Real.sqrt v
-    let u := a + 2 * Real.sqrt v
-    apply Measure.integrable_log_abs_sub_of_le_smul_volume_restrict
-      (semicircleReal a v) x l u (ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹)
-      ENNReal.ofReal_ne_top
-    have hrestr : (semicircleReal a v).restrict (Icc l u) = semicircleReal a v :=
-      restrict_Icc_semicircleReal a v
-    rw [← hrestr]
-    rw [← Measure.restrict_smul]
-    exact Measure.restrict_mono_measure (semicircleReal_le_smul_volume a hv) _
+  · exact Measure.integrable_log_abs_sub_of_le_smul_volume_restrict _ x _ _ _
+      ENNReal.ofReal_ne_top (semicircleReal_le_smul_volume_restrict a hv)
 
 /-- The logarithmic kernel `(x, y) ↦ log |x - y|` is integrable against the square of a semicircle
 law. -/
@@ -91,11 +84,8 @@ theorem integrable_log_abs_sub_prod_semicircleReal (a : ℝ) (v : ℝ≥0) :
   rcases eq_zero_or_pos v with rfl | hv
   · rw [semicircleReal_zero_var, Measure.dirac_prod_dirac]
     exact integrable_dirac (by simp)
-  · let A : Measure ℝ := volume.restrict (Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v))
-    let c : ENNReal := ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹
-    have hle : semicircleReal a v ≤ c • A := by
-      rw [← restrict_Icc_semicircleReal a v, ← Measure.restrict_smul]
-      exact Measure.restrict_mono_measure (semicircleReal_le_smul_volume a hv) _
+  · let c : ENNReal := ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹
+    have hle := semicircleReal_le_smul_volume_restrict a hv
     have hA := (integrable_log_abs_sub_restrict_Icc_prod (a - 2 * Real.sqrt v)
       (a + 2 * Real.sqrt v) (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v)).smul_measure
       (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top : c * c ≠ ⊤)
@@ -304,14 +294,6 @@ private theorem real_logPotential_eq_primitive_re {z : ℂ} (hz : 0 < z.im) :
 
 end UpperHalfPlane
 
-/-- The vertical approach `x + iε → x` as `ε → 0⁺`. -/
-private theorem tendsto_ofReal_add_mul_I (x : ℝ) :
-    Tendsto (fun ε : ℝ ↦ (x : ℂ) + (ε : ℂ) * Complex.I) (𝓝[>] 0) (𝓝 (x : ℂ)) := by
-  have hε : Tendsto (fun ε : ℝ ↦ (ε : ℂ)) (𝓝[>] 0) (𝓝 0) := by
-    simpa using Complex.continuous_ofReal.continuousAt.tendsto.comp
-      (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto (fun ε : ℝ ↦ ε) (𝓝[>] 0) (𝓝 0))
-  simpa using tendsto_const_nhds.add (hε.mul_const Complex.I)
-
 private theorem tendsto_primitive_re_boundary {x : ℝ} (hx : x ∈ Icc (-2) 2) :
     Tendsto
       (fun ε : ℝ ↦ (primitive ((x : ℂ) + (ε : ℂ) * Complex.I)).re)
@@ -340,7 +322,7 @@ private theorem tendsto_primitive_re_boundary {x : ℝ} (hx : x ∈ Icc (-2) 2) 
   have hM : Tendsto (fun ε : ℝ ↦ resolventTransform (semicircleReal 0 1)
       ((x : ℂ) + (ε : ℂ) * Complex.I)) (𝓝[>] 0) (𝓝 c) :=
     tendsto_resolventTransform_semicircleReal_zero_one_of_mem_Icc hx
-  have hz := tendsto_ofReal_add_mul_I x
+  have hz := (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds
   have hc : c ≠ 0 := norm_ne_zero_iff.mp (by rw [hcNorm]; norm_num)
   have h := (continuousAt_realPrimitiveCore (p := ((x : ℂ), c)) hc).tendsto.comp
     (hz.prodMk_nhds hM)
@@ -379,13 +361,14 @@ private theorem tendsto_primitive_re_of_two_lt {x : ℝ} (hx : 2 < x) :
     rintro ⟨y, hy, hyx⟩
     rw [show y = x from Complex.ofReal_injective (by simpa using hyx)] at hy
     exact notMem_support_semicircleReal_of_lt hx' hy
+  have hz := (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds
   have hM := (hasDerivAt_resolventTransform (μ := semicircleReal 0 1) (x : ℂ)
-    hnot).continuousAt.tendsto.comp (tendsto_ofReal_add_mul_I x)
+    hnot).continuousAt.tendsto.comp hz
   rw [Measure.resolventTransform_ofReal] at hM
   have hr : ((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (resolventTransform_semicircleReal_neg hx').ne
   simpa only [Function.comp_def, realPrimitiveCore, primitive_re] using
-    (continuousAt_realPrimitiveCore hr).tendsto.comp ((tendsto_ofReal_add_mul_I x).prodMk_nhds hM)
+    (continuousAt_realPrimitiveCore hr).tendsto.comp (hz.prodMk_nhds hM)
 
 /-- The logarithmic potential of the standard semicircle law above its support. -/
 private theorem integral_log_abs_sub_semicircleReal_zero_one_of_two_lt {x : ℝ} (hx : 2 < x) :
@@ -494,10 +477,8 @@ theorem integral_log_abs_sub_prod_semicircleReal_zero_one :
       fun x ↦ x ^ 2 / 4 - 1 / 2 := by
     filter_upwards [ae_mem_Icc_semicircleReal 0 1] with x hx
     exact integral_log_abs_sub_semicircleReal_zero_one x (by simpa using hx)
-  have hsq : ∫ x : ℝ, x ^ 2 ∂semicircleReal 0 1 = 1 := by
-    simpa using integral_pow_two_mul_semicircleReal_zero 1 1
   rw [integral_congr_ae hpot, integral_sub ((integrable_pow_semicircleReal 0 1 2).div_const 4)
-    (integrable_const _), integral_div, hsq]
+    (integrable_const _), integral_div, integral_sq_semicircleReal_zero, NNReal.coe_one]
   simp only [integral_const, probReal_univ, one_smul]
   norm_num
 

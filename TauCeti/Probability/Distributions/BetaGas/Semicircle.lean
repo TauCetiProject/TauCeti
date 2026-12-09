@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.BetaGas.LogarithmicEnergy
 public import TauCeti.Probability.Distributions.Semicircle.LogPotential
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Semicircle.Moments
 
 /-!
@@ -49,21 +50,18 @@ theorem logarithmicEnergy_semicircleReal_zero_one :
   have hV : Continuous fun x : ℝ ↦ x ^ 2 / 2 := by fun_prop
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous
     tendsto_logarithmicConfinement_sq_div_two
-  have hne : ∀ᵐ z ∂(semicircleReal 0 1).prod (semicircleReal 0 1), z.1 ≠ z.2 := by
-    have := nullSingletonClass_semicircleReal 0 (v := 1) one_pos
-    have hm : MeasurableSet {z : ℝ × ℝ | z.1 ≠ z.2} :=
-      (isClosed_eq continuous_fst continuous_snd).measurableSet.compl
-    refine (Measure.ae_prod_iff_ae_ae hm).mpr (Filter.Eventually.of_forall fun x ↦ ?_)
-    simpa [eq_comm] using (semicircleReal 0 1).ae_ne x
+  have := nullSingletonClass_semicircleReal 0 (v := 1) one_pos
+  have hne : ∀ᵐ z ∂(semicircleReal 0 1).prod (semicircleReal 0 1), z.1 ≠ z.2 :=
+    (measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero measurable_id)).mono
+      fun _ hz h ↦ hz h.symm
   have hval := logarithmicEnergy_eq_integral_sub (semicircleReal 0 1).toProbabilityMeasure
     (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x))
     ((integrable_pow_semicircleReal 0 1 2).div_const 2)
     (integrable_log_abs_sub_prod_semicircleReal 0 1) hne
-  have hsq : ∫ x : ℝ, x ^ 2 ∂semicircleReal 0 1 = 1 := by
-    simpa using integral_pow_two_mul_semicircleReal_zero 1 1
   rw [hval]
   simp only [ProbabilityMeasure.toMeasure_prod, Measure.coe_toProbabilityMeasure, integral_div,
-    hsq, integral_log_abs_sub_prod_semicircleReal_zero_one]
+    integral_sq_semicircleReal_zero, NNReal.coe_one,
+    integral_log_abs_sub_prod_semicircleReal_zero_one]
   norm_num
 
 end TauCeti.Probability
