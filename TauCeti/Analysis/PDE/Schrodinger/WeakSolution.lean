@@ -74,6 +74,8 @@ then gives `u t = S(t) u(0) = 0`.
 * `TauCeti.inner_schrodingerDuhamel`: Duhamel's formula satisfies the weak formulation.
 * `TauCeti.inner_toLp_schrodingerDuhamel`: the weak formulation tested against Schwartz functions,
   the Schrödinger equation in the sense of distributions in space.
+* `TauCeti.inner_toLp_schrodingerPropagator`: the same for the free evolution `S(t) f`, the case
+  of zero forcing.
 * `TauCeti.toTemperedDistribution_schrodingerDuhamel_apply`: the same in the bilinear pairing
   `w(φ) = ∫ φ w` of tempered distributions, which differs from the inner product of `L²` by the
   complex conjugation of the test function, commuting with the Laplacian.
@@ -217,6 +219,17 @@ theorem inner_toLp_schrodingerDuhamel (hG : LocallyIntegrableOn G (Ici 0)) (φ :
     (𝓕 φ)).coeFn_toLp 2] with ξ h₁ h₂
   rw [h₂, h₁, SchwartzMap.smulLeftCLM_apply_apply hasTemperateGrowth_laplacianSymbol,
     Complex.coe_smul]
+
+/-- **The free Schrödinger equation in the sense of distributions.** The free evolution `S(t) f`
+satisfies `i ∂ₜu + Δu = 0`, `u(0) = f`, tested against every Schwartz function `φ` in space:
+`⟪φ, S(t) f⟫ = ⟪φ, f⟫ + i ∫_{(0,t]} ⟪Δφ, S(s) f⟫ ds` for `t ≥ 0`. -/
+theorem inner_toLp_schrodingerPropagator (f : Lp F 2 (volume : Measure E)) (φ : 𝓢(E, F))
+    {t : ℝ} (ht : 0 ≤ t) :
+    ⟪φ.toLp 2, schrodingerPropagator F t f⟫_ℂ = ⟪φ.toLp 2, f⟫_ℂ +
+      I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, schrodingerPropagator F s f⟫_ℂ := by
+  have h := inner_toLp_schrodingerDuhamel (f := f) (G := 0) locallyIntegrableOn_zero φ ht
+  simpa only [schrodingerDuhamel_zero_right, Pi.zero_apply, inner_zero_right, integral_zero,
+    sub_zero] using h
 
 /-- **Duhamel's formula solves the Schrödinger equation in the sense of distributions**, in the
 bilinear pairing of tempered distributions: for `G` locally integrable on `[0, ∞)`, every Schwartz
