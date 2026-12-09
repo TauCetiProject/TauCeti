@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
@@ -30,7 +31,8 @@ Applying `Hom(W, -)` to a kernel or `Hom(-, W)` to a cokernel gives an exact pai
 
 A functor preserves the kernel of `g` as soon as it preserves the kernel of `f` and a commutative
 square from `f` to `g` induces isomorphisms on kernels before and after applying the functor
-(`CategoryTheory.Limits.isIso_kernelComparison_of_isIso_kernel_map`).
+(`CategoryTheory.Limits.isIso_kernelComparison_of_isIso_kernel_map`); the two kernel comparison
+maps are then isomorphic as arrows (`CategoryTheory.Limits.kernelComparisonArrowIso`).
 
 In a preadditive category, a morphism of arrows that is a homotopy equivalence induces isomorphisms
 of kernels and of cokernels (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
@@ -102,6 +104,21 @@ theorem isIso_kernelComparison_of_isIso_kernel_map {D : Type*} [Category* D] [Ha
     rw [← kernelComparison_comp_kernel_map]
     infer_instance
   exact IsIso.of_isIso_comp_left (G.map (kernel.map f g p q hpq)) _
+
+/-- A commutative square from `f` to `g` whose induced maps on kernels, before and after applying
+`G`, are isomorphisms identifies the kernel comparison maps of `f` and of `g` as arrows. So `G`
+preserves the kernel of `f` up to an epimorphism, or a monomorphism, exactly when it does so for
+`g`. -/
+noncomputable def kernelComparisonArrowIso {D : Type*} [Category* D] [HasZeroMorphisms D]
+    (G : C ⥤ D) [G.PreservesZeroMorphisms] {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y')
+    [HasKernel f] [HasKernel (G.map f)] [HasKernel g] [HasKernel (G.map g)]
+    (p : X ⟶ X') (q : Y ⟶ Y') (hpq : f ≫ q = p ≫ g) [IsIso (kernel.map f g p q hpq)]
+    [IsIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
+      (by rw [← G.map_comp, hpq, G.map_comp]))] :
+    Arrow.mk (kernelComparison f G) ≅ Arrow.mk (kernelComparison g G) :=
+  Arrow.isoMk (G.mapIso (asIso (kernel.map f g p q hpq)))
+    (asIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q) _))
+    (kernelComparison_comp_kernel_map f G g p q hpq).symm
 
 end CategoryTheory.Limits
 
