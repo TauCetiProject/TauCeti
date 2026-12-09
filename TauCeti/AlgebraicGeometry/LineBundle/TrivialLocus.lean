@@ -37,8 +37,6 @@ For a geometrically integral morphism every fibre is integral, which gives the f
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.flat_base_stalk_of_isInvertible_of_flat`: flatness over the
-  base of the stalk of one invertible sheaf passes to every other invertible sheaf;
 * `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one`: the trivial locus of a line
   bundle on the fibres of a proper family with integral fibres is closed;
 * `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`: the
@@ -56,22 +54,6 @@ open CategoryTheory Limits AlgebraicGeometry Module
 open AlgebraicGeometry.Scheme.Modules
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-
-/-- The stalks of two invertible sheaves at a point are isomorphic modules over the local ring,
-so one of them is flat over the base ring exactly when the other is. -/
-theorem flat_base_stalk_of_isInvertible_of_flat (M N : X.Modules)
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N] (x : X)
-    [Module.Flat R (M.presheaf.stalk x)] : Module.Flat R (N.presheaf.stalk x) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_stalk_of_isInvertible M x
-  obtain ⟨e'⟩ := nonempty_linearEquiv_stalk_of_isInvertible N x
-  exact Module.Flat.of_linearEquiv ((e.symm.trans e').restrictScalars R).symm
-
-end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -94,7 +76,7 @@ theorem isClosed_setOf_pullback_mk_eq_one [IsNoetherianRing R] [IsProper (X ↘ 
     infer_instance
   have hdual (x : X) : Module.Flat R ((InvertibleSheaf.dual L).obj.presheaf.stalk x) :=
     have := hL x
-    flat_base_stalk_of_isInvertible_of_flat L.obj _ x
+    flat_base_stalk_of_isInvertible_of_flat L.obj x _
   -- The loci where `H⁰` of `L` and of its dual are nonzero on the fibre are closed.
   have h₁ := upperSemicontinuous_finrank_cohomology_fiber L.obj hL
     (finite_cohomology_of_isProper R L.obj) 0
