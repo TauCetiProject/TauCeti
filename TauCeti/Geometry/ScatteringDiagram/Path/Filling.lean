@@ -82,15 +82,15 @@ private theorem exists_admissible_grid_placement [Countable ι]
       simp only [IsGridBoundary] at hp' hq'
       exact hcol a b (hside b a (by tauto) (by tauto))
   obtain ⟨v, hv, hvball, hvedge⟩ :=
-    exists_admissible_graph_placement hpoly hdim edge free fixed hedge
-      (fun p => Metric.ball (z p) ε) (fun _ _ => Metric.isOpen_ball)
+    exists_admissible_graph_placement hpoly hdim edge free (fun _ _ => Set.to_countable _)
+      fixed hedge (fun p => Metric.ball (z p) ε) (fun _ _ => Metric.isOpen_ball)
       (fun _ _ => Metric.nonempty_ball.mpr hε)
   have hvfix (p) (hp : IsGridBoundary p) : (v p).val = z p :=
     congrArg WallComplement.val (hv p ((hfree p).mpr hp))
   refine ⟨v, hvfix, fun p => ?_, fun a b => hvedge _ _ (Or.inl ⟨a, b, rfl, rfl⟩),
     fun a b => hvedge _ _ (Or.inr ⟨a, b, rfl, rfl⟩)⟩
   by_cases hp : p ∈ free
-  · exact hvball p hp
+  · exact Metric.mem_ball.mp (hvball p hp)
   · simpa only [hvfix p ((hfree p).mp hp), dist_self] using hε
 
 /-- Subdivide a continuous square under a cover by neighbourhoods of its image points.
@@ -134,8 +134,8 @@ theorem exists_admissible_filling_grid_of_sides [Countable ι] {κ : Sort*}
   let z (p : Fin (n + 1) × Fin (n + 1)) := f (t p.1, t p.2)
   have hend (a : Fin (n + 1)) (ha : a = 0 ∨ a = Fin.last n) : t a = 0 ∨ t a = 1 := by
     rcases ha with rfl | rfl
-    · exact Or.inl ht0
-    · exact Or.inr ht1
+    · exact Or.inl (by simpa only [Fin.val_zero] using ht0)
+    · exact Or.inr (by simpa only [Fin.val_last] using ht1)
   have hfixed (p) (hp : IsGridBoundary p) (j : ι) : z p ∉ W j := by
     rcases or_assoc.mpr hp with hp | hp
     · exact (hallowed _ _ (hend _ hp) (havoid _) j).2
@@ -145,10 +145,14 @@ theorem exists_admissible_filling_grid_of_sides [Countable ι] {κ : Sort*}
     obtain ⟨c, -, rfl⟩ := hbreak τ hτ
     exact (le_or_gt c a).imp (fun h => hmono h) (fun h => hmono h)
   obtain ⟨v, hvfix, hvnear, hrow, hcol⟩ := exists_admissible_grid_placement hpoly hdim z hfixed
-    (fun a b hb => (hside _ _ _ (hend b hb) (hmono (Nat.le_succ _))
-      (havoid _) (havoid _) (hsep a)).1)
-    (fun a b ha => (hside _ _ _ (hend a ha) (hmono (Nat.le_succ _))
-      (havoid _) (havoid _) (hsep b)).2) (lt_min hε hη)
+    (fun a b hb => by
+      simpa only [z, Fin.val_castSucc, Fin.val_succ] using
+        (hside _ _ _ (hend b hb) (hmono (Nat.le_succ (a : ℕ)))
+          (havoid a) (havoid (a + 1)) (hsep a)).1)
+    (fun a b ha => by
+      simpa only [z, Fin.val_castSucc, Fin.val_succ] using
+        (hside _ _ _ (hend a ha) (hmono (Nat.le_succ (b : ℕ)))
+          (havoid b) (havoid (b + 1)) (hsep b)).2) (lt_min hε hη)
   refine ⟨n, t, hn, ht0, hmono, ht1, havoid, hbreak, v, hvfix,
     fun p => (hvnear p).trans_le (min_le_right _ _), hrow, hcol, fun a b => ?_⟩
   obtain ⟨x, j, hx, hj⟩ := hgrid a b
@@ -159,9 +163,9 @@ theorem exists_admissible_filling_grid_of_sides [Countable ι] {κ : Sort*}
     (⟨a.val + c.1.val, by omega⟩, ⟨b.val + c.2.val, by omega⟩)
   have hcorner (k : ℕ) (l : Fin 2) : t (k + l.val) ∈ Icc (t k) (t (k + 1)) :=
     ⟨hmono (by omega), hmono (by omega)⟩
-  have hp : dist (z p) x < ε := hx ⟨hcorner a c.1, hcorner b c.2⟩
-  exact (dist_triangle (v p).val (z p) x).trans_lt
-    (by linarith [(hvnear p).trans_le (min_le_left _ _)])
+  have hp : dist (z p) x < ε := Metric.mem_ball.mp (hx ⟨hcorner a c.1, hcorner b c.2⟩)
+  exact Metric.mem_ball.mpr ((dist_triangle (v p).val (z p) x).trans_lt
+    (by linarith [(hvnear p).trans_le (min_le_left _ _)]))
 
 /-- For a countable family of polygonal sides, choose common forbidden times and prescribed
 times. All dyadic breakpoints up to a given depth are safe to prescribe on every side. -/

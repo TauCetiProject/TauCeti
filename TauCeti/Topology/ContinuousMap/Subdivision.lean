@@ -12,16 +12,13 @@ import TauCeti.Topology.UnitInterval.Mesh
 /-!
 # Subdividing a continuous-map square under a cover
 
-A continuous square whose image points each have a neighbourhood in a given family of sets (for
-example an open cover) admits a finite grid subdivision such that every closed grid cell maps into
-one member of the family. This is useful, in particular, for turning a homotopy between paths
-into relations among paths lying in members of an open cover.
+`ContinuousMap.exists_grid_subdivision_avoiding` subdivides a continuous square under a cover
+by neighbourhoods. Its mesh includes finitely many prescribed times and avoids a countable
+set of forbidden times.
 
-The grid construction adapts `coveredPartwise_exists` from
-`LeanPool.DirectedTopologyLean4.DihomotopyCover.lean` (LeanPool commit
-`34ba5ae88508eccb9d88380a7126a595e3796832`, Apache-2.0; copyright (c) 2026 Dominique Lawson,
-Henning Basold, and Peter Bruin). The general form follows Mathlib's
-`exists_monotone_Icc_subset_open_cover_unitInterval_prod_self`.
+For a pseudometric target, `ContinuousMap.exists_grid_subdivision_ball` also gives a uniform
+ball margin for every cell. That margin lets an admissible filling perturb interior vertices
+while fixing the boundary and keeping each cell within its cover member.
 -/
 
 public section

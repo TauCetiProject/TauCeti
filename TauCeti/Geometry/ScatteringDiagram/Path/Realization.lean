@@ -49,7 +49,8 @@ theorem toContinuousPath_cons_apply_of_ge (p : AdmissiblePLPath x y) (e : y ⟶ 
     {s : I} (hs : 1 / 2 ≤ (s : ℝ)) :
     toContinuousPath (p.cons e) s = AffineMap.lineMap y.val z.val (2 * (s : ℝ) - 1) := by
   rw [← Path.extend_apply _ s.property, toContinuousPath_cons, Path.extend_trans_of_half_le _ _ hs,
-    Path.extend_apply _ ⟨by linarith, by linarith [s.property.2]⟩, Path.segment_apply]
+    Path.extend_apply _ (unitInterval.two_mul_sub_one_mem_iff.mpr ⟨hs, s.property.2⟩),
+    Path.segment_apply]
 
 /-- At every dyadic time `1/2^(k+1)` the realization of an admissible chain is at an allowed
 point: a vertex of the chain, or its initial point on the constant initial piece. -/
@@ -92,7 +93,7 @@ theorem countable_setOf_toContinuousPath_mem [Countable ι] (p : AdmissiblePLPat
       exact Or.inl ⟨2 * s, ⟨_, i, hi⟩, by ring⟩
     · rw [toContinuousPath_cons_apply_of_ge p e (s := ⟨s, hs⟩) (le_of_not_ge hle)] at hi
       refine Or.inr ⟨(i, 2 * s - 1), (WallComplement.mem_crossings u v i _).mpr
-        ⟨⟨by linarith, by linarith [hs.2]⟩, hi⟩, by ring⟩
+        ⟨unitInterval.two_mul_sub_one_mem_iff.mpr ⟨le_of_not_ge hle, hs.2⟩, hi⟩, by ring⟩
 
 /-- Two allowed samples of a polygonal path starting outside singular support give
 an admissible edge if no dyadic breakpoint lies strictly between their times. -/
@@ -112,8 +113,8 @@ theorem admissibleSegment_of_toContinuousPath (p : AdmissiblePLPath x y)
     rcases hsep 0 (by simp) with hs | ht
     · have hs' : 1 / 2 ≤ (s : ℝ) := by simpa using hs
       have ht' : 1 / 2 ≤ (t : ℝ) := hs'.trans hst'
-      exact e.down.subsegment ⟨by linarith, by linarith [s.property.2]⟩
-        ⟨by linarith, by linarith [t.property.2]⟩
+      exact e.down.subsegment (unitInterval.two_mul_sub_one_mem_iff.mpr ⟨hs', s.property.2⟩)
+        (unitInterval.two_mul_sub_one_mem_iff.mpr ⟨ht', t.property.2⟩)
         (ha.trans (toContinuousPath_cons_apply_of_ge p e hs'))
         (hb.trans (toContinuousPath_cons_apply_of_ge p e ht'))
     · have ht' : (t : ℝ) ≤ 1 / 2 := by simpa using ht
