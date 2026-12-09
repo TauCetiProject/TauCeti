@@ -133,11 +133,14 @@ theorem orthochronousSubgroup_eq (hb : b.IsLorentzian) (hv : b.IsCausal v) (hw :
   · rw [orthochronousSubgroup_eq_of_timeCone_eq h, orthochronousSubgroup_neg]
 
 /-- **An isometry maps a time cone onto itself or onto the opposite cone.** For a Lorentzian form
-and a causal `v`, an isometry `e` maps the time cone of `v` onto the time cone of `v` or onto the
-time cone of `-v`. -/
-theorem image_timeCone_eq_or_eq_neg (hb : b.IsLorentzian) (hv : b.IsCausal v)
+and a vector `v` with `b v v ≤ 0`, an isometry `e` maps the time cone of `v` onto the time cone of
+`v` or onto the time cone of `-v`. -/
+theorem image_timeCone_eq_or_eq_neg (hb : b.IsLorentzian) (hv : b v v ≤ 0)
     {e : V ≃ₗ[ℝ] V} (he : e ∈ b.isometryGroup) :
     e '' b.timeCone v = b.timeCone v ∨ e '' b.timeCone v = b.timeCone (-v) := by
+  rcases eq_or_ne v 0 with rfl | hv0
+  · exact Or.inl (by rw [image_timeCone_of_mem_isometryGroup he, map_zero])
+  replace hv : b.IsCausal v := isCausal_iff.mpr ⟨hv, hv0⟩
   rw [image_timeCone_of_mem_isometryGroup he]
   refine hb.timeCone_eq_or_eq_neg ?_ hv
   rw [isCausal_iff] at hv ⊢
@@ -154,10 +157,10 @@ theorem mem_orthochronousSubgroup_iff_apply_neg (hb : b.IsLorentzian) (hv : b.Is
   rw [mem_orthochronousSubgroup_iff_timeCone, hb.timeCone_eq_timeCone_iff hgv hv,
     hb.isSymm.eq]
 
-/-- **The isometry group exchanges the two time cones.** For a Lorentzian form and a causal `v`,
-the orbit of the time cone of `v` under the isometry group consists of the time cones of `v` and
-of `-v`. -/
-theorem orbit_timeCone (hb : b.IsLorentzian) (hv : b.IsCausal v) :
+/-- **The isometry group exchanges the two time cones.** For a Lorentzian form and a vector `v`
+with `b v v ≤ 0`, the orbit of the time cone of `v` under the isometry group consists of the time
+cones of `v` and of `-v`. -/
+theorem orbit_timeCone (hb : b.IsLorentzian) (hv : b v v ≤ 0) :
     MulAction.orbit b.isometryGroup (b.timeCone v) = {b.timeCone v, b.timeCone (-v)} := by
   ext s
   rw [MulAction.mem_orbit_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
@@ -175,7 +178,8 @@ causal `v`, the orthochronous subgroup for `v` has index two in the isometry gro
 stabilizer of the time cone of `v`, whose orbit consists of two distinct cones. -/
 theorem index_orthochronousSubgroup (hb : b.IsLorentzian) (hv : b.IsCausal v) :
     (b.orthochronousSubgroup v).index = 2 := by
-  rw [orthochronousSubgroup_eq_stabilizer, MulAction.index_stabilizer, hb.orbit_timeCone hv]
+  rw [orthochronousSubgroup_eq_stabilizer, MulAction.index_stabilizer,
+    hb.orbit_timeCone (isCausal_iff.mp hv).1]
   exact Set.ncard_pair (timeCone_ne_timeCone_neg (hb.timeCone_nonempty hv))
 
 end IsLorentzian

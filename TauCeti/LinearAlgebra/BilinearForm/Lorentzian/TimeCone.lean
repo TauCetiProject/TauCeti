@@ -242,10 +242,11 @@ theorem timeCone_eq_timeCone_iff (hb : b.IsLorentzian) (hv : b.IsTimelike v)
     rw [hb.isSymm.eq v x, hb.isSymm.eq w x]
     exact hb.apply_neg_iff_apply_neg hx.isCausal hv hw h
 
-/-- **The time cone of a causal vector depends only on the cone.** For a Lorentzian form and a
-causal `v`, each vector `w` of the time cone of `v` has the same time cone as `v`. -/
-theorem timeCone_eq_timeCone_of_mem (hb : b.IsLorentzian) (hv : b.IsCausal v)
+/-- **The time cone of a vector depends only on the cone.** For a Lorentzian form and a vector
+`v` with `b v v ≤ 0`, each vector `w` of the time cone of `v` has the same time cone as `v`. -/
+theorem timeCone_eq_timeCone_of_mem (hb : b.IsLorentzian) (hv : b v v ≤ 0)
     (hw : w ∈ b.timeCone v) : b.timeCone w = b.timeCone v := by
+  replace hv : b.IsCausal v := isCausal_iff.mpr ⟨hv, by rintro rfl; simp at hw⟩
   ext x
   simp only [mem_timeCone, and_congr_right_iff]
   intro hx
@@ -258,15 +259,13 @@ or the time cone of `-v`. -/
 theorem timeCone_eq_or_eq_neg (hb : b.IsLorentzian) {u : V} (hu : b.IsCausal u)
     (hv : b.IsCausal v) : b.timeCone u = b.timeCone v ∨ b.timeCone u = b.timeCone (-v) := by
   obtain ⟨t, ht⟩ := hb.timeCone_nonempty hu
-  have hv' : b.IsCausal (-v) := by
-    rw [isCausal_iff] at hv ⊢
-    simpa using hv
-  have htu := hb.timeCone_eq_timeCone_of_mem hu ht
+  have hvv : b v v ≤ 0 := (isCausal_iff.mp hv).1
+  have htu := hb.timeCone_eq_timeCone_of_mem (isCausal_iff.mp hu).1 ht
   have ht' : t ∈ {w | b.IsTimelike w} := (mem_timeCone.mp ht).1
   rw [hb.setOf_isTimelike_eq_union hv] at ht'
   rcases ht' with ht' | ht'
-  · exact Or.inl (htu.symm.trans (hb.timeCone_eq_timeCone_of_mem hv ht'))
-  · exact Or.inr (htu.symm.trans (hb.timeCone_eq_timeCone_of_mem hv' ht'))
+  · exact Or.inl (htu.symm.trans (hb.timeCone_eq_timeCone_of_mem hvv ht'))
+  · exact Or.inr (htu.symm.trans (hb.timeCone_eq_timeCone_of_mem (by simpa using hvv) ht'))
 
 /-- **Reverse Cauchy–Schwarz inequality.** For a Lorentzian form and a vector `v` with
 `b v v ≤ 0`, every `w` satisfies `b v v * b w w ≤ (b v w) ^ 2`. -/
