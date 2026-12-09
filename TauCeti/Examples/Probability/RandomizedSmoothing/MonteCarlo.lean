@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomizedSmoothing.HalfSpace
 public import TauCeti.Probability.RandomizedSmoothing.MonteCarlo
 
 /-!
@@ -15,11 +14,11 @@ With no samples the hit count and the Clopper–Pearson bound are `0`, so nothin
 For a constant classifier every sample is a hit, the bound is `α ^ (1 / N)`, and the certificate
 is true. At level `α = 0` the bound is `0`, so the failure event is empty. A constant selection
 rule reduces the selection stage to a fixed class, and with an empty selection sample every rule
-is constant. The selection sample must be independent of the estimation sample: reading the class
-off the single estimation sample of a half-space classifier at a point of its boundary, where both
-classes have probability `1 / 2`, returns the radius `σ Φ⁻¹ (3 / 4)` at level `3 / 4` on every
-sample, so the failure event has probability `1 > 3 / 4`. With one sample at level `3 / 4` the
-radius is at most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned.
+is constant. The selection sample must be independent of the estimation sample: with one sample at
+level `3 / 4`, reading the class from the estimation sample itself makes a half-space classifier
+with `x` on its boundary fail with probability `1`, while the same rule applied to an independent
+sample fails with probability at most `3 / 4`. With one sample at level `3 / 4` the radius is at
+most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned.
 -/
 
 public section
@@ -83,37 +82,6 @@ example {k N₀ N : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (α : 
 example {k : ℕ} (s : (Fin 0 → E) → Fin k) (ω₀ ω₀' : Fin 0 → E) : s ω₀ = s ω₀' := by
   rw [Subsingleton.elim ω₀ ω₀']
 
-/- Independence of the two samples is needed. Take one sample at level `3 / 4`, a two-class
-half-space classifier with `x` on its boundary, and the class `C (x + σ • ω 0)` read off the
-estimation sample. Then `K = 1` and the bound is `3 / 4` on every sample, while both classes have
-probability `1 / 2` at `x`, so the failure event has probability `1 > 3 / 4`. -/
-example {u : E} (hu : ‖u‖ = 1) {σ : ℝ} (hσ : 0 < σ) (x : E) :
-    (∀ ω : Fin 1 → E,
-      hitCount σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) x
-        (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1 (x + σ • ω 0)) ω = 1 ∧
-      cpLower (3 / 4) 1 (hitCount σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) x
-        (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1 (x + σ • ω 0)) ω) = 3 / 4) ∧
-    classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (0 : Fin 2) x = 1 / 2 ∧
-    classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (1 : Fin 2) x = 1 / 2 ∧
-    (Measure.pi fun _ : Fin 1 => stdGaussian E).real
-      {ω | ω ∈ certifyFailure σ (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1) x
-        (halfSpaceClassifier u ⟪x, u⟫ 0 1 (x + σ • ω 0)) (3 / 4) 1} = 1 := by
-  have hA : classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (0 : Fin 2) x = 1 / 2 := by
-    rw [classProb_halfSpaceClassifier_left hu hσ.ne' (by decide), sub_self, zero_div,
-      cdf_gaussianReal_self 0 one_ne_zero]
-  have hB : classProb σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) (1 : Fin 2) x = 1 / 2 := by
-    rw [classProb_halfSpaceClassifier_right hu hσ.ne' (by decide), sub_self, zero_div,
-      cdf_gaussianReal_self 0 one_ne_zero]
-  have hK : ∀ ω : Fin 1 → E, hitCount σ (halfSpaceClassifier u ⟪x, u⟫ 0 1) x
-      (halfSpaceClassifier u ⟪x, u⟫ (0 : Fin 2) 1 (x + σ • ω 0)) ω = 1 := fun ω =>
-    le_antisymm (hitCount_le ..) (hitCount_pos σ _ x ω 0)
-  -- Neither class is strictly the most probable: each is matched by the other one.
-  refine ⟨fun ω => ⟨hK ω, ?_⟩, hA, hB, measureReal_certifyFailure_apply_zero hσ
-    ⟨by norm_num, by norm_num⟩ (Fin.forall_fin_two.2
-      ⟨⟨1, by decide, (hA.trans hB.symm).le⟩, ⟨0, by decide, (hB.trans hA.symm).le⟩⟩)⟩
-  rw [hK, cpLower_self (by norm_num) (by norm_num) le_rfl]
-  norm_num
-
 /- With one sample at level `3 / 4`, every returned radius is at most `σ Φ⁻¹ (3 / 4)`. -/
 example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E)
     (h : 1 / 2 < cpLower (3 / 4) 1 (hitCount σ C x A ω)) :
@@ -126,3 +94,42 @@ example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin
 example {k : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E) :
     ¬ 1 / 2 < cpLower (1 / 2) 1 (hitCount σ C x A ω) := by
   simpa using cpLower_le_rpow (α := 1 / 2) (by norm_num) (hitCount_le σ C x A ω)
+
+/- Independence of the two samples is needed. Take `N = 1`, `α = 3 / 4`, the two-class
+half-space classifier whose boundary passes through `x`, and read the class `A = C (x + σ • ω 0)`
+from the estimation sample itself. The only sample is then always a hit, so the bound is
+`cpLower (3 / 4) 1 1 = 3 / 4 > 1 / 2` and the radius `σ Φ⁻¹ (3 / 4) > 0` is always returned,
+while both classes have probability `1 / 2` at `x`: the failure event has probability
+`1 > 3 / 4`. -/
+example {σ : ℝ} (hσ : 0 < σ) {u : E} (hu : ‖u‖ = 1) (x : E) {C : E → Fin 2}
+    (hCdef : C = fun y => if ⟪y, u⟫ ≤ ⟪x, u⟫ then 0 else 1) :
+    (Measure.pi fun _ : Fin 1 => stdGaussian E).real
+      {ω | ω ∈ certifyFailure σ C x (C (x + σ • ω 0)) (3 / 4) 1} = 1 := by
+  have hC : Measurable C := hCdef ▸
+    Measurable.ite (measurableSet_le (by fun_prop) measurable_const) measurable_const
+      measurable_const
+  -- The class `0` region is the closed half-space `{y | ⟪y, u⟫ ≤ ⟪x, u⟫}`.
+  have hpre : C ⁻¹' {0} = {y | ⟪y, u⟫ ≤ ⟪x, u⟫} := by
+    ext y
+    by_cases h : ⟪y, u⟫ ≤ ⟪x, u⟫ <;> simp [hCdef, h]
+  -- At `x` the class `0` has probability `Φ 0 = 1 / 2`, and so does the class `1`.
+  have h0 : classProb σ C 0 x = 1 / 2 := by
+    rw [classProb_eq_smooth hC, hpre, smooth_indicator_setOf_inner_le hu _ hσ.ne', sub_self,
+      zero_div, cdf_gaussianReal_self 0 one_ne_zero]
+  have htie : ∀ c, classProb σ C c x = 1 / 2 := by
+    have := sum_classProb hC σ x
+    rw [Fin.sum_univ_two, h0] at this
+    exact Fin.forall_fin_two.2 ⟨h0, by linarith⟩
+  -- At a tie no class is strictly the most probable.
+  refine measureReal_certifyFailure_apply_zero hσ ⟨by norm_num, by norm_num⟩ fun c => ?_
+  obtain ⟨d, hd⟩ := exists_ne c
+  exact ⟨d, hd, (htie c).trans_le (htie d).ge⟩
+
+/- By contrast, the same rule applied to an independent selection sample keeps the failure
+probability at most `3 / 4`. -/
+example {σ : ℝ} {C : E → Fin 2} (hC : Measurable C) (x : E) :
+    ((Measure.pi fun _ : Fin 1 => stdGaussian E).prod
+        (Measure.pi fun _ : Fin 1 => stdGaussian E)).real
+      {ω | ω.2 ∈ certifyFailure σ C x (C (x + σ • ω.1 0)) (3 / 4) 1} ≤ 3 / 4 :=
+  measureReal_prod_certifyFailure_le hC σ x (s := fun ω₀ => C (x + σ • ω₀ 0)) (by fun_prop) 1
+    (by norm_num)

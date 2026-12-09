@@ -17,7 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 Connections on `V` and `W` induce a connection on the native bundle `Hom(V, W)`.
 Its evaluation rule is `((∇ A)(X)) s = ∇_X (A s) - A (∇_X s)`.
 This rule uniquely determines the induced connection on differentiable sections,
-and makes the identity endomorphism parallel. Changing the connections on `V` and `W` changes
+and makes the identity endomorphism parallel. On normed bundles it gives the Leibniz
+bound `‖∇_v (A s)‖ ≤ ‖∇_v A‖ ‖s‖ + ‖A‖ ‖∇_v s‖`
+(`CovariantDerivative.norm_covariantDerivative_clm_apply_le`).
+Changing the connections on `V` and `W` changes
 it by their difference tensors (`CovariantDerivative.hom_apply_sub_hom_apply`). Iterating this
 construction supplies the connections on covariant tensors needed to differentiate curvature,
 with bilinear evaluation rule `CovariantDerivative.hom_hom_apply`.
@@ -349,5 +352,36 @@ instance : ContMDiffCovariantDerivative (covV.hom covW) ∞ where
     exact contMDiff_hom covV covW (by simpa using hA)
 
 end Smooth
+
+section Normed
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace 𝕜 (V x)] [FiberBundle F V]
+  [VectorBundle 𝕜 F V] [ContMDiffVectorBundle 1 F V I]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, NormedAddCommGroup (W x)] [∀ x, NormedSpace 𝕜 (W x)] [FiberBundle G W]
+  [VectorBundle 𝕜 G W]
+  (covV : CovariantDerivative I F V) (covW : CovariantDerivative I G W)
+
+/-- **Leibniz bound for a homomorphism applied to a section.** For a differentiable homomorphism
+`A` and a differentiable section `s` of normed bundles,
+`‖∇_v (A s)‖ ≤ ‖∇_v A‖ ‖s‖ + ‖A‖ ‖∇_v s‖`. -/
+theorem norm_covariantDerivative_clm_apply_le {A : Π x : M, V x →L[𝕜] W x}
+    {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (v : TangentSpace I x) :
+    ‖covW (fun y ↦ A y (s y)) x v‖ ≤ ‖covV.hom covW A x v‖ * ‖s x‖ + ‖A x‖ * ‖covV s x v‖ := by
+  rw [covariantDerivative_clm_apply covV covW hA hs v]
+  exact (norm_add_le _ _).trans (add_le_add ((covV.hom covW A x v).le_opNorm _)
+    ((A x).le_opNorm _))
+
+end Normed
 
 end CovariantDerivative

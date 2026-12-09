@@ -195,6 +195,29 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
   rw [hmean] at hmom
   linarith
 
+omit [IsProbabilityMeasure P] in
+/-- **The mean squared error of a centred field**: for a centred second-order
+field `ε` under a finite measure, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`. -/
+theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω → ℝ}
+    (hε : IsSecondOrderField ε P) (hc : ∀ t, P[ε t] = 0) (w : ι → ℝ) :
+    affineMSE P (fun i ↦ ε (x i)) (ε x₀) 0 w =
+      Var[ε x₀; P] - 2 * (w ⬝ᵥ crossCov P ε x x₀) + w ⬝ᵥ obsCov P ε x *ᵥ w := by
+  have hY : ∀ i, MemLp (ε (x i)) 2 P := fun i ↦ hε.memLp (x i)
+  have hS : MemLp (fun ω ↦ ∑ i, w i * ε (x i) ω) 2 P :=
+    memLp_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)
+  have hmean : P[fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω] = 0 := by
+    rw [integral_sub ((hε.memLp x₀).integrable one_le_two) (hS.integrable one_le_two),
+      integral_sum_mul (fun i ↦ (hY i).integrable one_le_two)]
+    simp [hc]
+  rw [affineMSE_def]
+  simp only [sub_zero]
+  rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
+      ((hε.memLp x₀).sub hS).aemeasurable hmean,
+    variance_fun_sub (hε.memLp x₀) hS,
+    covariance_fun_sum_right (fun i ↦ (hY i).const_mul (w i)) (hε.memLp x₀),
+    ← dotProduct_obsCov_mulVec hε]
+  simp [covariance_const_mul_left, covariance_comm (ε x₀), dotProduct]
+
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
 `(m(x₀) − c − wᵀ𝐦)² + (k₀ − vᵀ𝐤) + (w − v)ᵀ𝐊(w − v)`. -/
 theorem affineMSE_eq_add_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : ι → ℝ}

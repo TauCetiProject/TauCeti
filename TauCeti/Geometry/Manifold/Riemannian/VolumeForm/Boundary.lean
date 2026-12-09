@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.OutwardUnitNormal
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
-import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin
 
 /-!
 # Normal contraction of the Riemannian volume form at the boundary
@@ -116,14 +115,12 @@ theorem volumeForm_cons_mfderiv_subtypeVal_boundary (x : (𝓡∂ (n + 1)).bound
     simpa only [smul_apply, smul_eq_mul] using congrArg (· v) (η.eq_smul_basis_det b.toBasis)
   -- Evaluate `η b` by expanding `u` in the orthonormal basis `b' = (N, dι b₀, …, dι bₙ₋₁)`.
   have hη_basis : η b.toBasis = inner ℝ u N * o.volumeForm b'.toBasis := by
-    have hcons : (Fin.cons u fun i ↦ dι (b.toBasis i)) =
-        Matrix.vecCons u ((0 : Fin (n + 1)).removeNth b'.toBasis) := by
-      ext k; refine Fin.cases rfl (fun i ↦ ?_) k; simp [hb'_coe, dι]
     have hb'0 : b' 0 = N := by simpa using congrFun hb'_coe 0
-    have hrepr : b'.toBasis.repr u 0 = inner ℝ u N := by
-      rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
-        real_inner_comm, hb'0]
-    rw [hη_apply, hcons, o.volumeForm.map_vecCons_removeNth_basis b'.toBasis u 0, hrepr]; simp
+    have htail (i : Fin n) : dι (b i) = b' i.succ := by
+      simpa only [OrthonormalBasis.coe_toBasis, Fin.cons_succ] using
+        (congrFun hb'_coe i.succ).symm
+    simp only [hη_apply, htail, o.volumeForm_cons_succ_orthonormalBasis, hb'0,
+      OrthonormalBasis.coe_toBasis]
   -- Match the orientation signs of `b` and `b'`.
   rw [← hη_apply, hη_det, hη_basis]
   by_cases hb : b.toBasis.orientation = o_b
