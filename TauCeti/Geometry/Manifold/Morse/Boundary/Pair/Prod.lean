@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Sign
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Integral
+public import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Geometry.Manifold.TangentCone.Prod
 
 /-!
 # Signed pair counts of a product manifold
@@ -32,7 +32,8 @@ of the factors (`TauCeti.IsAdaptedPseudoGradient.unstableSet_prod`), so
 
 (`TauCeti.IsAdaptedPseudoGradient.unstableSet_inter_stableSet_prod`), and the product of two
 Morse–Smale pairs is a Morse–Smale pair
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.prod`).
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.prod`); both are proved in
+`TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod`.
 
 **Signs.** The unstable frames and the normal coordinates of the product are the products of
 those of the factors (`TauCeti.Geometry.Manifold.Morse.Stable.Prod`), so at a point `(y₁, y₂)` of
@@ -73,8 +74,6 @@ the signed pair map of the other
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `unstableSet_inter_stableSet_prod`, `IsMorseSmalePair.prod`: the intersections of a product of
-  pairs, and its Morse–Smale condition.
 * `pairComparison_prod`, `bijective_pairComparison_prod_iff`: the comparison maps of a product.
 * `pairSign_prod`, `signedPairCount_prod`: the signs and signed counts of a product.
 * `signedPairCoeff_prod`: the coefficients of the signed pair map of a product.
@@ -114,34 +113,6 @@ variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N] [Finit
   {Y₀ Y₁ : (z : N) → TangentSpace 𝓘(ℝ, E') z} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
   {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {hY₀ : IsAdaptedPseudoGradient g₀ Y₀}
   {hY₁ : IsAdaptedPseudoGradient g₁ Y₁}
-
-/-! ### Intersections -/
-
-/-- **The intersections of a product of pairs are the products of the intersections**:
-`W^u(p₁, p₂) ∩ W^s(q₁, q₂) = (W^u(p₁) ∩ W^s(q₁)) × (W^u(p₂) ∩ W^s(q₂))`. -/
-theorem unstableSet_inter_stableSet_prod (a b : M × N) :
-    (hX₀.prod hY₀).flow.unstableSet a ∩ (hX₁.prod hY₁).flow.stableSet b =
-      (hX₀.flow.unstableSet a.1 ∩ hX₁.flow.stableSet b.1) ×ˢ
-        (hY₀.flow.unstableSet a.2 ∩ hY₁.flow.stableSet b.2) := by
-  rw [hX₀.unstableSet_prod hY₀, hX₁.stableSet_prod hY₁, prod_inter_prod]
-
-/-- **The product of two Morse–Smale pairs is a Morse–Smale pair.** If the unstable manifolds of
-`X₀` meet the stable manifolds of `X₁` transversally, and likewise for `Y₀` and `Y₁`, then so do
-those of the product fields `(X₀, Y₀)` and `(X₁, Y₁)`, since they are the products of those of the
-factors. -/
-theorem IsMorseSmalePair.prod (hX : IsMorseSmalePair hX₀ hX₁) (hY : IsMorseSmalePair hY₀ hY₁) :
-    IsMorseSmalePair (hX₀.prod hY₀) (hX₁.prod hY₁) := by
-  -- The product fields have their tangent spaces for the product model, so the unfolding is
-  -- applied through `Iff.mpr` rather than `rw`.
-  refine isMorseSmalePair_iff.2 fun a b y hy ↦ ?_
-  obtain ⟨y₁, y₂⟩ := y
-  obtain ⟨hy₁, hy₂⟩ := (Set.ext_iff.1 (unstableSet_inter_stableSet_prod (hX₀ := hX₀)
-    (hX₁ := hX₁) (hY₀ := hY₀) (hY₁ := hY₁) a b) _).1 hy
-  rw [hX₀.unstableSet_prod hY₀, hX₁.stableSet_prod hY₁, eq_top_iff, ← Submodule.prod_top,
-    ← hX.span_mtangentConeAt_sup_eq_top hy₁, ← hY.span_mtangentConeAt_sup_eq_top hy₂,
-    ← Submodule.prod_sup_prod, modelWithCornersSelf_prod]
-  exact sup_le_sup (prod_span_mtangentConeAt_le (subset_closure hy₁.1) (subset_closure hy₂.1))
-    (prod_span_mtangentConeAt_le (subset_closure hy₁.2) (subset_closure hy₂.2))
 
 /-! ### Comparison maps -/
 
@@ -316,19 +287,22 @@ private theorem signedPairCoeff_prod_eq_zero (p₁ : criticalPoints 𝓘(ℝ, E)
         ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
           (q₁, q₂)) = 0 := by
   by_cases hPQ : manifoldMorseIndex 𝓘(ℝ, E × E') (f₀ ∘ Prod.fst + g₀ ∘ Prod.snd)
-      ((p₁ : M), (p₂ : N)) =
-    manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd) ((q₁ : M), (q₂ : N))
+      ((criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable hY₀.mdifferentiable).symm
+        (p₁, p₂) : M × N) =
+    manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd)
+      ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
+        (q₁, q₂) : M × N)
   swap
-  · exact signedPairCoeff_eq_zero_of_morseIndex_ne (hX₀ := hX₀.prod hY₀) (hX₁ := hX₁.prod hY₁)
-      (𝔬₀ := 𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
-      (𝔬₁ := 𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
-      (p := (criticalPointsCompFstAddCompSndEquiv f₀ g₀ _ _).symm (p₁, p₂))
-      (q := (criticalPointsCompFstAddCompSndEquiv f₁ g₁ _ _).symm (q₁, q₂)) hPQ
+  · exact signedPairCoeff_eq_zero_of_morseIndex_ne hPQ
   refine (signedPairCoeff_of_morseIndex_eq (hX₀ := hX₀.prod hY₀) hPQ).trans <|
     (signedPairCount_def ..).trans <| finsum_mem_eq_zero_of_forall_eq_zero fun y hy ↦ ?_
-  have hy' := (Set.ext_iff.1 (unstableSet_inter_stableSet_prod (hX₀ := hX₀) (hY₀ := hY₀)
+  -- The critical points of the product are the pairs of critical points, and the charts of the
+  -- product orientation data are the products of the charts.
+  simp only [coe_criticalPointsCompFstAddCompSndEquiv_symm] at hy
+  have hy':= (Set.ext_iff.1 (unstableSet_inter_stableSet_prod (hX₀ := hX₀) (hY₀ := hY₀)
     (hX₁ := hX₁) (hY₁ := hY₁) ((p₁ : M), (p₂ : N)) ((q₁ : M), (q₂ : N))) y).1 hy
   refine pairSign_of_not_bijective fun hb ↦ h ?_
+  rw [MorseOrientation.prod_chart, MorseOrientation.prod_chart] at hb
   obtain ⟨hb₁, hb₂⟩ := (bijective_pairComparison_prod_iff (𝔬₀.coord_mfderiv_chart p₁)
     (𝔬₁.coord_mfderiv_chart q₁) (𝔬₀'.coord_mfderiv_chart p₂) (𝔬₁'.coord_mfderiv_chart q₂) hf₀ hg₀
     hy'.1 hy'.2).1 hb
