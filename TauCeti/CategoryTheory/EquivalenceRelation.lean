@@ -445,8 +445,8 @@ theorem IsEquivalenceRelation.of_isPullback_of_mono {R' X' : C} {s t : R ⟶ X}
   refine ⟨⟨fun _ a b h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
   · apply hs.hom_ext _ h₁
     apply JointlyMono₂.right_cancellation (p₁ := s) (p₂ := t)
-    · rw [Category.assoc, Category.assoc, hs.w, ← Category.assoc, ← Category.assoc, h₁]
-    · rw [Category.assoc, Category.assoc, ht, ← Category.assoc, ← Category.assoc, h₂]
+    · simpa only [Category.assoc, hs.w] using h₁ =≫ i
+    · simpa only [Category.assoc, ht] using h₂ =≫ i
   · have equiv := h.equivalence_ofPairHom T
     have iff_rel (a b : T ⟶ X') :
         Rel.ofPairHom s' t' T a b ↔ Rel.ofPairHom s t T (a ≫ i) (b ≫ i) := by

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Quotient
 
 /-!

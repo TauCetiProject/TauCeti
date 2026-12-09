@@ -246,6 +246,8 @@ of `i`. -/
 noncomputable def translationAlong : G ⊗ H ⟶ G :=
   fst G H * (snd G H ≫ i)
 
+/-- Translation along `i` multiplies the first projection by the image of the second projection
+under `i`. -/
 theorem translationAlong_def : translationAlong i = fst G H * (snd G H ≫ i) := (rfl)
 
 /-- Translation along `i` sends a point `(x, c)` of `G ⊗ H` to `x * i c`. -/

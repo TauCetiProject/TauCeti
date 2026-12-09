@@ -14,10 +14,10 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 # The group law on the quotient of an elliptic curve
 
 The quotient of an elliptic curve by translations along a closed subscheme is a commutative group
-scheme for the descended group law (`CyclicQuotient.toCommGrp`), and the quotient projection is a
-homomorphism (`CyclicQuotient.projectionHom`). Its scheme-theoretic kernel is the closed subscheme
-(`CyclicQuotient.isPullback_subschemeι_projectionHom`). For a cyclic subgroup of order `N` the
-projection is an isogeny of degree `N` (`CyclicQuotient.isogenyOfDegree_projectionHom`).
+scheme for the descended group law (`SubgroupQuotient.toCommGrp`), and the quotient projection is a
+homomorphism (`SubgroupQuotient.projectionHom`). Its scheme-theoretic kernel is the closed subscheme
+(`SubgroupQuotient.isPullback_subschemeι_projectionHom`). For a cyclic subgroup of order `N` the
+projection is an isogeny of degree `N` (`SubgroupQuotient.isogenyOfDegree_projectionHom`).
 -/
 
 public section
@@ -26,10 +26,10 @@ open CategoryTheory Limits MonObj AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.CyclicQuotient
+namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
 
 variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} {N : ℕ}
-  (Q : E.CyclicQuotient I N) (h : E.IsCyclicSubgroup I N)
+  (Q : E.SubgroupQuotient I N) (h : E.IsCyclicSubgroup I N)
 
 /-- The commutative group law and homomorphism property of the quotient projection. -/
 theorem exists_grpObj_isMonHom :
@@ -92,4 +92,4 @@ theorem isogenyOfDegree_projectionHom : GroupScheme.IsogenyOfDegree Q.projection
     rw [GroupScheme.degree_eq_finrank, projectionHom_left]
     exact Q.finrank_π_eq h _
 
-end TauCeti.AlgebraicGeometry.EllipticCurveGeom.CyclicQuotient
+end TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient

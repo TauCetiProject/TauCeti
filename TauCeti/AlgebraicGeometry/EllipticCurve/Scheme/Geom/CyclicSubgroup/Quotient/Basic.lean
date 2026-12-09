@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Translation.BaseChange
 public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GlobalSections
@@ -13,7 +14,9 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
@@ -27,12 +30,15 @@ Let `C` be a finite locally free closed subgroup scheme of an elliptic curve `E`
 Then the multiplication map `[N]` is finite and invariant under translation by `C`. Relative to
 its target, the invariant functions give the quotient scheme (`quotientOfSubgroup`). The
 projection is finite locally free, and its kernel pair is the translation relation, which makes
-its formation compatible with arbitrary base change. A cyclic subgroup of order `N` is such a
-subgroup (`IsCyclicSubgroup.quotient`), and then the projection has degree `N`.
+its formation compatible with arbitrary base change: the pullback of a quotient is a quotient of
+the pulled-back curve (`SubgroupQuotient.baseChange`), and every quotient of the pulled-back
+curve is uniquely isomorphic to it (`SubgroupQuotient.baseChangeIso`). A cyclic subgroup of order
+`N` is such a subgroup (`IsCyclicSubgroup.quotient`), and then the projection has degree `N`.
 
-Any such quotient has `C` as its fibre over the origin, and that fibre lies in `E[N]`. So where
-`N` is invertible the projection is étale, and the quotient is a smooth proper curve with
-geometrically integral fibres.
+Any such quotient has `C` as its fibre over the origin, and that fibre lies in `E[N]`, so where
+`N` is invertible the projection is étale. Over any base, finite presentation and smoothness
+descend along the finite locally free projection, so the quotient is finite over the target of
+`[N]` and is a smooth proper curve with geometrically integral fibres.
 -/
 
 public section
@@ -48,15 +54,16 @@ variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (I : E.carrier.IdealSheafDat
 /-- An effective quotient of the translation relation of the closed subscheme cut out by `I`,
 together with a factorization of multiplication by `N` through it. It exists when `I` cuts out a
 finite locally free subgroup scheme killed by `N > 0` (`quotientOfSubgroup`), in particular for a
-cyclic subgroup of order `N` (`IsCyclicSubgroup.quotient`), the case the name refers to. -/
-structure CyclicQuotient where
+cyclic subgroup of order `N` (`IsCyclicSubgroup.quotient`). -/
+structure SubgroupQuotient where
   /-- The scheme of cosets. -/
   carrier : Scheme.{u}
   /-- The quotient projection. -/
   π : E.carrier ⟶ carrier
-  /-- The map from the quotient through which multiplication by the order factors. -/
+  /-- The map from the quotient through which multiplication by `N`, an integer killing the
+  subgroup, factors. -/
   factorMulBy : carrier ⟶ E.carrier
-  /-- The maps compose to multiplication by the order. -/
+  /-- The projection followed by the factoring map is multiplication by `N`. -/
   π_factorMulBy : π ≫ factorMulBy = (E.mulBy N).left
   /-- The intermediate map is affine over the target of multiplication. -/
   isAffineHom_factorMulBy : IsAffineHom factorMulBy
@@ -72,8 +79,8 @@ structure CyclicQuotient where
   /-- The projection is locally of finite presentation. -/
   locallyOfFinitePresentation : LocallyOfFinitePresentation π
 
-attribute [instance] CyclicQuotient.isFinite CyclicQuotient.flat CyclicQuotient.surjective
-  CyclicQuotient.locallyOfFinitePresentation CyclicQuotient.isAffineHom_factorMulBy
+attribute [instance] SubgroupQuotient.isFinite SubgroupQuotient.flat SubgroupQuotient.surjective
+  SubgroupQuotient.locallyOfFinitePresentation SubgroupQuotient.isAffineHom_factorMulBy
 
 variable {E I N}
 
@@ -88,7 +95,7 @@ noncomputable def quotientOfSubgroup [NeZero N]
     [IsFinite (I.subschemeι ≫ E.structureMap)] [Flat (I.subschemeι ≫ E.structureMap)]
     [LocallyOfFinitePresentation (I.subschemeι ≫ E.structureMap)]
     (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
-    E.CyclicQuotient I N := by
+    E.SubgroupQuotient I N := by
   have := isEquivalenceRelation_subschemeTranslation hI
   have := E.isFinite_mulBy_left (Int.natCast_ne_zero.mpr (NeZero.ne N))
   apply Classical.choice
@@ -100,15 +107,15 @@ noncomputable def quotientOfSubgroup [NeZero N]
 /-- A chosen scheme of orbits of a cyclic subgroup of positive order `N`: the quotient of a
 finite locally free subgroup scheme killed by `N` (`quotientOfSubgroup`). -/
 noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I N) :
-    E.CyclicQuotient I N :=
+    E.SubgroupQuotient I N :=
   have := h.isFinite
   have := h.flat
   have := h.locallyOfFinitePresentation
   quotientOfSubgroup h.exists_grpObj_isMonHom h.subschemeι_comp_mulBy
 
-namespace CyclicQuotient
+namespace SubgroupQuotient
 
-variable (Q : E.CyclicQuotient I N)
+variable (Q : E.SubgroupQuotient I N)
 
 /-- The structure map of the quotient family. -/
 def structureMap : Q.carrier ⟶ S := Q.factorMulBy ≫ E.structureMap
@@ -209,7 +216,7 @@ theorem ker_torsionι_le : (E.torsionι N).left.ker ≤ I := by
 
 /-- For `N = 1`, the projection is an isomorphism: it is a flat surjection with a left
 inverse. -/
-theorem isIso_π_of_one (Q : E.CyclicQuotient I 1) : IsIso Q.π := by
+theorem isIso_π_of_one (Q : E.SubgroupQuotient I 1) : IsIso Q.π := by
   have : IsSplitMono Q.π := .mk' ⟨Q.factorMulBy, by simpa using Q.π_factorMulBy⟩
   have : Epi Q.π := Flat.epi_of_flat_of_surjective _
   exact isIso_of_epi_of_isSplitMono Q.π
@@ -236,73 +243,112 @@ theorem etale_of_charZero {k : Type u} [Field k] [CharZero k] (b : S ⟶ Spec (.
   let φ := (Spec.preimage (S.fromSpecResidueField s ≫ b)).hom
   exact (map_natCast φ N) ▸ ((map_ne_zero (f := φ)).mpr (Nat.cast_ne_zero.mpr hN))
 
-/-- The quotient is finite over the target of multiplication by the order where that order
-is invertible. In particular affine opens of the original curve pull back to affine opens. -/
-theorem isFinite_factorMulBy (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
-    IsFinite Q.factorMulBy := by
-  have := Q.etale hn
-  have : IsProper (Q.π ≫ Q.factorMulBy) := Q.π_factorMulBy ▸ inferInstance
+/-- The map through which multiplication by `N` factors is locally of finite presentation:
+finite presentation descends along the finite locally free cover `Q.π`. -/
+instance locallyOfFinitePresentation_factorMulBy : LocallyOfFinitePresentation Q.factorMulBy := by
   have : LocallyOfFinitePresentation (Q.π ≫ Q.factorMulBy) := by
     rw [Q.π_factorMulBy]
     infer_instance
-  have := LocallyOfFinitePresentation.of_comp_surjective Q.π Q.factorMulBy
+  exact .of_comp_isFinite_flat_surjective Q.π Q.factorMulBy
+
+/-- The quotient is finite over the target of multiplication by `N`. In particular affine opens of
+the original curve pull back to affine opens. -/
+instance isFinite_factorMulBy : IsFinite Q.factorMulBy := by
+  have : IsProper (Q.π ≫ Q.factorMulBy) := Q.π_factorMulBy ▸ inferInstance
   exact IsFinite.iff_isProper_and_isAffineHom.mpr
     ⟨IsProper.of_comp_surjective Q.π Q.factorMulBy, inferInstance⟩
 
-/-- The quotient of a family by a subgroup killed by an invertible `N` is a smooth relative
-curve: relative dimension descends along the étale cover `Q.π`. -/
-theorem smoothOfRelativeDimension_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
-    SmoothOfRelativeDimension 1 Q.structureMap := by
-  have := Q.etale hn
-  have : SmoothOfRelativeDimension (0 + 1) (Q.π ≫ Q.structureMap) := by
-    rw [π_structureMap, Nat.zero_add]
-    infer_instance
-  exact .of_comp_surjective (m := 0) Q.π Q.structureMap
+/-- The quotient is proper over the base, since it is finite over the curve. -/
+instance isProper_structureMap : IsProper Q.structureMap :=
+  -- `Q.structureMap` is by definition `Q.factorMulBy ≫ E.structureMap`
+  inferInstanceAs (IsProper (Q.factorMulBy ≫ E.structureMap))
 
-/-- The quotient of a family by a subgroup killed by an invertible `N` is proper: properness
-descends along the finite cover `Q.π`. -/
-theorem isProper_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
-    IsProper Q.structureMap := by
-  have := Q.smoothOfRelativeDimension_structureMap hn
-  have := SmoothOfRelativeDimension.smooth 1 Q.structureMap
-  have : IsProper (Q.π ≫ Q.structureMap) := by
+/-- The quotient is smooth over the base: smoothness descends along the flat cover `Q.π`. -/
+instance smooth_structureMap : Smooth Q.structureMap := by
+  have : LocallyOfFinitePresentation Q.structureMap :=
+    inferInstanceAs (LocallyOfFinitePresentation (Q.factorMulBy ≫ E.structureMap))
+  have : Smooth (Q.π ≫ Q.structureMap) := by
     rw [π_structureMap]
-    infer_instance
-  exact .of_comp_universallyClosed_surjective Q.π Q.structureMap
+    exact SmoothOfRelativeDimension.smooth 1 _
+  exact Smooth.of_comp_surjective Q.π Q.structureMap
 
-/-- The quotient of a family by a subgroup killed by an invertible `N` has geometrically
-integral fibres: it is smooth, and geometric connectedness descends along the cover `Q.π`. -/
-theorem geometricallyIntegral_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
-    GeometricallyIntegral Q.structureMap := by
-  have := Q.smoothOfRelativeDimension_structureMap hn
-  have := SmoothOfRelativeDimension.smooth 1 Q.structureMap
+/-- The quotient has geometrically integral fibres: it is smooth, and geometric connectedness
+descends along the cover `Q.π`. -/
+instance geometricallyIntegral_structureMap : GeometricallyIntegral Q.structureMap := by
   have : GeometricallyConnected (Q.π ≫ Q.structureMap) := by
     rw [π_structureMap]
     infer_instance
   exact TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_comp_surjective Q.π _
 
+/-- The quotient is a smooth relative curve. Over each point of the base, the base change of the
+finite surjection `Q.π` maps the fibre of the curve onto the fibre of the quotient, so both have
+dimension one. -/
+instance smoothOfRelativeDimension_structureMap : SmoothOfRelativeDimension 1 Q.structureMap := by
+  refine (smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq Q.structureMap).mpr
+    fun s ↦ ?_
+  have : Smooth E.structureMap := SmoothOfRelativeDimension.smooth 1 _
+  have hE : topologicalKrullDim (E.structureMap.fiber s) = (1 : ℕ) :=
+    (smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq E.structureMap).mp
+      inferInstance s
+  rw [← hE]
+  let t := S.fromSpecResidueField s
+  -- the map of fibres induced by `Q.π` is the base change of `Q.π` along the fibre of `Q`
+  let m := pullback.map E.structureMap t Q.structureMap t Q.π (𝟙 _) (𝟙 S)
+    (by rw [Category.comp_id, π_structureMap]) (by simp)
+  have h : IsPullback m (pullback.fst _ _) (pullback.fst _ _) Q.π :=
+    IsPullback.pullback_map_fst _ IsPullback.of_id_snd
+  have : IsFinite m := MorphismProperty.of_isPullback h.flip inferInstance
+  have : Surjective m := MorphismProperty.of_isPullback h.flip inferInstance
+  exact (m.topologicalKrullDim_eq_of_isClosedMap_of_surjective m.isClosedMap).symm
+
 variable {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
   (hg : IsPullback g E'.structureMap E.structureMap f) (h₀ : E'.zero ≫ g = f ≫ E.zero)
-  (Q' : E'.CyclicQuotient (I.comap g) N)
+
+/-- The base change of a quotient along a cartesian pointed morphism `g` of elliptic curves over
+`f : S' ⟶ S`: the pullback of the scheme of cosets along `f`, with the base change of the
+projection and the base change of the map through which multiplication by `N` factors. Under
+`baseChangeIso` its projection is the base-changed projection (`π_baseChangeIso_hom`) and its
+factoring map is the base-changed factoring map (`baseChangeIso_hom_fst_factorMulBy`). -/
+noncomputable def baseChange : E'.SubgroupQuotient (I.comap g) N :=
+  -- `Q.structureMap` is by definition `Q.factorMulBy ≫ E.structureMap`, which `d` and `hd` use
+  let π' := pullback.lift (g ≫ Q.π) E'.structureMap (by rw [Category.assoc, π_structureMap, hg.w])
+  let d := hg.lift (pullback.fst Q.structureMap f ≫ Q.factorMulBy) (pullback.snd Q.structureMap f)
+    (by rw [Category.assoc]; exact pullback.condition)
+  have hπ : IsPullback g π' Q.π (pullback.fst _ _) :=
+    .of_bot_of_comp_eq hg (.of_hasPullback _ _) Q.π_structureMap (pullback.lift_fst _ _ _)
+      (pullback.lift_snd _ _ _)
+  have hd : IsPullback (pullback.fst _ _) d Q.factorMulBy g :=
+    .of_bot_of_comp_eq (.of_hasPullback _ _) hg rfl (hg.lift_fst _ _ _) (hg.lift_snd _ _ _)
+  { carrier := pullback Q.structureMap f
+    π := π'
+    factorMulBy := d
+    π_factorMulBy := hg.hom_ext
+      (by simp [π', d, Q.π_factorMulBy, mulBy_left_comp_of_isPullback hg h₀])
+      (by simp [π', d, mulBy_left_structureMap])
+    isAffineHom_factorMulBy := MorphismProperty.of_isPullback hd inferInstance
+    isKernelPair := isKernelPair_subschemeTranslation_comap hg h₀ I (.of_hasPullback _ _)
+      Q.π_structureMap (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _) Q.isKernelPair
+    isFinite := MorphismProperty.of_isPullback hπ inferInstance
+    flat := MorphismProperty.of_isPullback hπ inferInstance
+    surjective := MorphismProperty.of_isPullback hπ inferInstance
+    locallyOfFinitePresentation := MorphismProperty.of_isPullback hπ inferInstance }
+
+variable (Q' : E'.SubgroupQuotient (I.comap g) N)
 
 include hg h₀
 
 /-- The quotient of the pulled-back pair is uniquely isomorphic to the pullback of the
-original quotient, respecting its projection. -/
+original quotient, respecting its projection: both are quotients of the same relation, and the
+projection of `Q.baseChange hg h₀` is the base change of the projection. -/
 theorem existsUnique_baseChangeIso :
     ∃! e : Q'.carrier ≅ pullback Q.structureMap f, Q'.π ≫ e.hom =
       pullback.lift (g ≫ Q.π) E'.structureMap (by rw [Category.assoc, π_structureMap, hg.w]) :=
-  by
-    let H := IsPullback.of_hasPullback Q.structureMap f
-    have he : quotientProjectionBaseChange hg H Q.π_structureMap =
-        pullback.lift (g ≫ Q.π) E'.structureMap
-          (by rw [Category.assoc, π_structureMap, hg.w]) := by
-      apply pullback.hom_ext
-      · rw [quotientProjectionBaseChange_fst, pullback.lift_fst]
-      · rw [quotientProjectionBaseChange_snd, pullback.lift_snd]
-    rw [← he]
-    exact existsUnique_quotientIso_baseChange hg h₀ I H Q.π_structureMap Q.isKernelPair
-      Q'.π Q'.isKernelPair
+  -- the projection of `Q.baseChange hg h₀` is this lift by definition, and it is an fppf cover
+  have : EffectiveEpi (pullback.lift (g ≫ Q.π) E'.structureMap
+      (by rw [Category.assoc, π_structureMap, hg.w])) :=
+    inferInstanceAs (EffectiveEpi (Q.baseChange hg h₀).π)
+  existsUnique_quotientIso_baseChange hg h₀ I (.of_hasPullback _ _) Q.π_structureMap
+    (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _) Q.isKernelPair Q'.π Q'.isKernelPair
 
 /-- Canonical comparison from the quotient of a base change to the base change of the quotient. -/
 noncomputable def baseChangeIso : Q'.carrier ≅ pullback Q.structureMap f :=
@@ -322,6 +368,15 @@ theorem baseChangeIso_hom_snd : (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.sn
   apply (cancel_epi Q'.π).mp
   rw [π_baseChangeIso_hom_assoc, pullback.lift_snd, π_structureMap]
 
+/-- The comparison carries the map through which multiplication by `N` factors on the quotient of
+the base change to the base change of that map on the original quotient. -/
+@[reassoc]
+theorem baseChangeIso_hom_fst_factorMulBy :
+    (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _ ≫ Q.factorMulBy = Q'.factorMulBy ≫ g := by
+  apply (cancel_epi Q'.π).mp
+  rw [π_baseChangeIso_hom_assoc, pullback.lift_fst_assoc, Category.assoc, Q.π_factorMulBy,
+    reassoc_of% Q'.π_factorMulBy, mulBy_left_comp_of_isPullback hg h₀]
+
 /-- The comparison of quotient schemes carries the zero section of the new family to the
 pullback of the original zero section. -/
 @[reassoc]
@@ -333,6 +388,6 @@ theorem zero_baseChangeIso_hom :
     rw [← reassoc_of% h₀]
   · simp
 
-end CyclicQuotient
+end SubgroupQuotient
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

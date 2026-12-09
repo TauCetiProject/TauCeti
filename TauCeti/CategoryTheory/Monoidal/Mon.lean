@@ -186,9 +186,14 @@ theorem mul_assoc_of_tensorHom_comp_eq {G Q : C} [MonObj G] (p : G ⟶ Q) [Epi (
     {m : Q ⊗ Q ⟶ Q} (hm : (p ⊗ₘ p) ≫ m = μ[G] ≫ p) :
     m ▷ Q ≫ m = (α_ Q Q Q).hom ≫ Q ◁ m ≫ m := by
   apply (cancel_epi ((p ⊗ₘ p) ⊗ₘ p)).mp
-  rw [tensorHom_comp_whiskerRight_assoc, hm, associator_naturality_assoc,
-    tensorHom_comp_whiskerLeft_assoc, hm, ← whiskerRight_comp_tensorHom_assoc,
-    ← whiskerLeft_comp_tensorHom_assoc, hm, MonObj.mul_assoc_assoc]
+  -- both sides descend the corresponding side of the associativity law of `G`
+  have hl : ((p ⊗ₘ p) ⊗ₘ p) ≫ m ▷ Q ≫ m = μ[G] ▷ G ≫ μ[G] ≫ p := by
+    rw [tensorHom_comp_whiskerRight_assoc, hm, ← whiskerRight_comp_tensorHom_assoc, hm]
+  have hr : ((p ⊗ₘ p) ⊗ₘ p) ≫ (α_ Q Q Q).hom ≫ Q ◁ m ≫ m =
+      (α_ G G G).hom ≫ G ◁ μ[G] ≫ μ[G] ≫ p := by
+    rw [associator_naturality_assoc, tensorHom_comp_whiskerLeft_assoc, hm,
+      ← whiskerLeft_comp_tensorHom_assoc, hm]
+  rw [hl, hr, MonObj.mul_assoc_assoc]
 
 end TensorHom
 

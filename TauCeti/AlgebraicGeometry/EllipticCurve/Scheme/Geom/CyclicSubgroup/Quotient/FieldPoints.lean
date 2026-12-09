@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Naive
 Let `Q` be the quotient of an elliptic curve over an algebraically closed field by a cyclic
 subgroup of order `N`. When `N` is invertible in the field, the rational points that the quotient
 projection sends to the origin are exactly the powers of one rational point whose order in the group
-of rational points is `N` (`EllipticCurveGeom.CyclicQuotient.exists_generator_kernel`).
+of rational points is `N` (`EllipticCurveGeom.SubgroupQuotient.exists_generator_kernel`).
 -/
 
 public section
@@ -31,7 +31,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K] {E : EllipticCurveGeom (Spec (.o
 
 /-- At an algebraically closed field where the order is invertible the kernel of the quotient on
 points consists of the powers of one point of group-theoretic order exactly `N`. -/
-theorem CyclicQuotient.exists_generator_kernel (Q : E.CyclicQuotient I N)
+theorem SubgroupQuotient.exists_generator_kernel (Q : E.SubgroupQuotient I N)
     (h : E.IsCyclicSubgroup I N) (hN : (N : K) ≠ 0) :
     ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
       orderOf P = N ∧ ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,

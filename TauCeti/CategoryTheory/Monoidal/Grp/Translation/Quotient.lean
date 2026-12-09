@@ -130,9 +130,9 @@ private theorem quotient_mul_respects {T : C} {a b x y : T ⟶ G}
   obtain ⟨s, rfl⟩ := (comp_eq_iff_exists_translation i p h x y).1 f
   calc (a * x) ≫ p = (a * x * (r ≫ i)) ≫ p :=
         (comp_eq_iff_exists_translation i p h _ _).2 ⟨r, rfl⟩
-    _ = (a * (r ≫ i) * (x * (s ≫ i))) ≫ p := by
-        rw [show a * (r ≫ i) * (x * (s ≫ i)) = a * x * (r ≫ i) * (s ≫ i) by ac_rfl]
-        exact (comp_eq_iff_exists_translation i p h _ _).2 ⟨s, rfl⟩
+    _ = (a * x * (r ≫ i) * (s ≫ i)) ≫ p :=
+        (comp_eq_iff_exists_translation i p h _ _).2 ⟨s, rfl⟩
+    _ = (a * (r ≫ i) * (x * (s ≫ i))) ≫ p := by ac_rfl
 
 include h in
 private theorem quotient_inv_respects {T : C} {a b : T ⟶ G}
@@ -163,8 +163,11 @@ private theorem exists_quotient_inv [EffectiveEpi p] :
   exact ⟨EffectiveEpi.desc _ _ hd, EffectiveEpi.fac _ _ hd⟩
 
 include h in
-/-- The quotient of a commutative group object by translations along a morphism `i : H ⟶ G`
-inherits a commutative group structure making the projection a homomorphism. -/
+/-- Let `p : G ⟶ Q` be a morphism out of a commutative group object whose kernel pair is the
+translation relation along a morphism `i : H ⟶ G`, the first projection and
+`translationAlong i`. If its tensor square `p ⊗ₘ p` is an effective epimorphism and its tensor
+cube `(p ⊗ₘ p) ⊗ₘ p` is an epimorphism, then `Q` inherits a commutative group structure making
+`p` a homomorphism. -/
 theorem exists_commGrpObj_of_isKernelPair_translation [EffectiveEpi (p ⊗ₘ p)]
     [Epi ((p ⊗ₘ p) ⊗ₘ p)] :
     ∃ (_ : GrpObj Q), IsCommMonObj Q ∧ IsMonHom p := by

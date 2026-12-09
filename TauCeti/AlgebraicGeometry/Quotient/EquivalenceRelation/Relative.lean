@@ -163,13 +163,14 @@ theorem exists_quotient_of_affine_over {R X B : Scheme.{u}} (s t : R ⟶ X) (b :
     ∃ (Q : Scheme.{u}) (q : X ⟶ Q) (d : Q ⟶ B), q ≫ d = b ∧ IsAffineHom d ∧
       IsKernelPair q s t ∧ IsFinite q ∧ Flat q ∧ Surjective q ∧ LocallyOfFinitePresentation q := by
   let r := s ≫ b
+  have hr : t ≫ b = r := by simpa only [r] using w
   have : IsAffineHom r := inferInstanceAs (IsAffineHom (s ≫ b))
   let f := pushforwardStructureAlgebraMap s (rfl : s ≫ b = r)
-  let g := pushforwardStructureAlgebraMap t (show t ≫ b = r from w)
+  let g := pushforwardStructureAlgebraMap t hr
   let i := b.relativeSpecFunctionsToScheme
   let j := r.relativeSpecFunctionsToScheme
   have h₁ : relativeSpecMap f ≫ i = j ≫ s := relativeSpecFunctionsToScheme_naturality s rfl
-  have h₂ : relativeSpecMap g ≫ i = j ≫ t := relativeSpecFunctionsToScheme_naturality t w
+  have h₂ : relativeSpecMap g ≫ i = j ≫ t := relativeSpecFunctionsToScheme_naturality t hr
   have : IsIso i := inferInstanceAs (IsIso b.relativeSpecFunctionsToScheme)
   have : IsIso j := inferInstanceAs (IsIso r.relativeSpecFunctionsToScheme)
   have hs : IsPullback j (relativeSpecMap f) s i := .of_horiz_isIso ⟨h₁.symm⟩

@@ -5,16 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation.Basic
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Translation.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Basic
+public import TauCeti.CategoryTheory.Sites.KernelPair
 
 /-!
 # Base change of the translation relation
 
 The translation action of a closed subscheme of an elliptic curve pulls back to translation
-by its inverse image. In particular an effective quotient by translation along a closed subgroup
-remains an effective quotient after arbitrary base change.
+by its inverse image (`isPullback_subschemeTranslationMap_translation`). Hence if translation is
+the kernel pair of a morphism `π`, translation along the inverse image is the kernel pair of the
+base change of `π` (`isKernelPair_subschemeTranslation_comap`). An fppf quotient by translation
+thus remains the fppf sheaf quotient after arbitrary base change
+(`isColimitFppfYonedaSubschemeTranslationBaseChange`), and when the base-changed projection is an
+effective epimorphism it is the unique effective quotient of the pulled-back curve
+(`existsUnique_quotientIso_baseChange`).
 -/
 
 public section
@@ -85,97 +92,76 @@ theorem isPullback_subschemeTranslationMap_translation :
 
 section Quotient
 
+/-! ### Base change of a quotient by translation
+
+Let `π : E ⟶ Q` be a morphism whose kernel pair is the translation relation, `hQ` a cartesian
+square exhibiting `Q'` as the base change of `Q` along `f`, and `π' : E' ⟶ Q'` the base change of
+`π`, which is characterized by its two projections `h₁` and `h₂`: composed with `k` it is
+`g ≫ π`, and composed with `q'` it is the structure morphism of `E'`. Mathlib's `IsPullback.lift`
+constructs such a `π'` from `hQ`, and `IsPullback.of_bot_of_comp_eq` gives its cartesian square
+over `π`. -/
+
 variable {Q Q' : Scheme.{u}} {π : E.carrier ⟶ Q} {q : Q ⟶ S} {q' : Q' ⟶ S'} {k : Q' ⟶ Q}
-  (hQ : IsPullback k q' q f) (w : π ≫ q = E.structureMap)
+  (hQ : IsPullback k q' q f) (w : π ≫ q = E.structureMap) {π' : E'.carrier ⟶ Q'}
+  (h₁ : π' ≫ k = g ≫ π) (h₂ : π' ≫ q' = E'.structureMap)
 
-/-- The base change of a quotient projection between two chosen cartesian families. -/
-noncomputable def quotientProjectionBaseChange : E'.carrier ⟶ Q' :=
-  hQ.lift (g ≫ π) E'.structureMap (by rw [Category.assoc, w, hg.w])
-
-@[reassoc (attr := simp)]
-theorem quotientProjectionBaseChange_fst : quotientProjectionBaseChange hg hQ w ≫ k = g ≫ π :=
-  hQ.lift_fst _ _ _
-
-@[reassoc (attr := simp)]
-theorem quotientProjectionBaseChange_snd :
-    quotientProjectionBaseChange hg hQ w ≫ q' = E'.structureMap :=
-  hQ.lift_snd _ _ _
-
-local notation "π'" => quotientProjectionBaseChange hg hQ w
-
-/-- The arrow from the pulled-back elliptic curve into the pulled-back quotient scheme is
-the base change of the original projection. -/
-theorem isPullback_quotientProjectionBaseChange :
-    IsPullback g π' π k := by
-  refine .of_bot ?_ (hQ.lift_fst _ _ _).symm hQ
-  simpa only [quotientProjectionBaseChange, IsPullback.lift_snd, w] using hg
-
-/-- The base change of a flat quotient projection is flat. -/
-instance flat_quotientProjectionBaseChange [Flat π] : Flat π' :=
-  MorphismProperty.of_isPullback (isPullback_quotientProjectionBaseChange hg hQ w) inferInstance
-
-/-- The base change of a surjective quotient projection is surjective. -/
-instance surjective_quotientProjectionBaseChange [Surjective π] : Surjective π' :=
-  MorphismProperty.of_isPullback (isPullback_quotientProjectionBaseChange hg hQ w) inferInstance
-
-/-- The base change of a quotient projection locally of finite presentation is locally of finite
-presentation. -/
-instance locallyOfFinitePresentation_quotientProjectionBaseChange
-    [LocallyOfFinitePresentation π] : LocallyOfFinitePresentation π' :=
-  MorphismProperty.of_isPullback (isPullback_quotientProjectionBaseChange hg hQ w) inferInstance
-
-include h₀ in
+include hg h₀ hQ w h₁ h₂ in
 /-- If projection and translation are the kernel pair of `π`, then the analogous relation
-for the base-changed closed subscheme is the kernel pair of the base change of `π`. -/
-theorem isKernelPair_quotientProjectionBaseChange
+for the base-changed closed subscheme is the kernel pair of the base change `π'` of `π`. -/
+theorem isKernelPair_subschemeTranslation_comap
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
       (E.subschemeTranslation I)) :
     IsKernelPair π' (pullback.fst _ ((I.comap g).subschemeι ≫ E'.structureMap))
       (E'.subschemeTranslation (I.comap g)) := by
   have hfst := (isPullback_subschemeTranslationMap_fst hg I).w
   have htranslation := subschemeTranslation_comp_of_isPullback hg h₀ I
-  have hcart := isPullback_quotientProjectionBaseChange hg hQ w
+  have hcart : IsPullback g π' π k := .of_bot_of_comp_eq hg hQ w h₁ h₂
   apply IsPullback.of_right (t := hcart)
   · rw [← hfst, ← hcart.w]
     exact (isPullback_subschemeTranslationMap_translation hg h₀ I).paste_horiz hπ
   · apply hQ.hom_ext
-    · simp only [quotientProjectionBaseChange, Category.assoc, IsPullback.lift_fst]
+    · simp only [Category.assoc, h₁]
       rw [← reassoc_of% hfst, hπ.w, reassoc_of% htranslation]
-    · simp [quotientProjectionBaseChange]
+    · simp only [Category.assoc, h₂, subschemeTranslation_structureMap]
 
-include h₀ in
+include hg h₀ hQ w h₁ h₂ in
 /-- A flat, surjective, locally finitely presented quotient by translation along a closed
-subscheme remains its fppf sheaf quotient over every new base. -/
+subscheme remains its fppf sheaf quotient over every new base. The three properties pass to `π'`
+through its cartesian square over `π`. -/
 noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
     [Flat π] [Surjective π] [LocallyOfFinitePresentation π]
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
       (E.subschemeTranslation I)) :
     IsColimit (Cofork.ofπ (Scheme.fppfTopology.yoneda.map π')
-      (by rw [← Functor.map_comp, (isKernelPair_quotientProjectionBaseChange hg h₀ I hQ w hπ).w,
-          Functor.map_comp]) :
+      (by rw [← Functor.map_comp,
+          (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ).w, Functor.map_comp]) :
       Cofork (Scheme.fppfTopology.yoneda.map
           (pullback.fst E'.structureMap ((I.comap g).subschemeι ≫ E'.structureMap)))
         (Scheme.fppfTopology.yoneda.map (E'.subschemeTranslation (I.comap g)))) :=
+  have hcart : IsPullback g π' π k := .of_bot_of_comp_eq hg hQ w h₁ h₂
+  have : Flat π' := MorphismProperty.of_isPullback hcart inferInstance
+  have : Surjective π' := MorphismProperty.of_isPullback hcart inferInstance
+  have : LocallyOfFinitePresentation π' := MorphismProperty.of_isPullback hcart inferInstance
   IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology
-    (isKernelPair_quotientProjectionBaseChange hg h₀ I hQ w hπ)
+    (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ)
     (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
 
-include h₀ in
-/-- The effective quotient of the pulled-back curve by translation along the pulled-back closed
-subscheme is uniquely isomorphic to the base change of the original quotient, compatibly with
-the projection. -/
-theorem existsUnique_quotientIso_baseChange
-    [Flat π] [Surjective π] [LocallyOfFinitePresentation π]
+include hg h₀ hQ w h₁ h₂ in
+/-- If the base change `π'` of a quotient by translation along a closed subscheme is an
+effective epimorphism, then every effective quotient of the pulled-back curve by translation
+along the pulled-back closed subscheme is uniquely isomorphic to the target of `π'`, compatibly
+with the projections. -/
+theorem existsUnique_quotientIso_baseChange [EffectiveEpi π']
     (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
       (E.subschemeTranslation I)) {V : Scheme.{u}} (ψ : E'.carrier ⟶ V) [EffectiveEpi ψ]
     (hψ : IsKernelPair ψ (pullback.fst _ ((I.comap g).subschemeι ≫ E'.structureMap))
       (E'.subschemeTranslation (I.comap g))) :
     ∃! e : V ≅ Q', ψ ≫ e.hom = π' := by
-  let h₁ := (EffectiveEpi.getStruct ψ).isColimitCoforkOfIsPullback hψ
-  let h₂ := (EffectiveEpi.getStruct π').isColimitCoforkOfIsPullback
-    (isKernelPair_quotientProjectionBaseChange hg h₀ I hQ w hπ)
-  have he : ψ ≫ (h₁.coconePointUniqueUpToIso h₂).hom = π' :=
-    h₁.comp_coconePointUniqueUpToIso_hom h₂ WalkingParallelPair.one
+  let c := (EffectiveEpi.getStruct ψ).isColimitCoforkOfIsPullback hψ
+  let c' := (EffectiveEpi.getStruct π').isColimitCoforkOfIsPullback
+    (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ)
+  have he : ψ ≫ (c.coconePointUniqueUpToIso c').hom = π' :=
+    c.comp_coconePointUniqueUpToIso_hom c' WalkingParallelPair.one
   exact ⟨_, he, fun e he' ↦ Iso.ext ((cancel_epi ψ).mp (he'.trans he.symm))⟩
 
 end Quotient

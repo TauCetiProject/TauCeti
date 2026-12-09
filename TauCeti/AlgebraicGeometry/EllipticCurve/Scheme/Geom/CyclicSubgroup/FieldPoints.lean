@@ -42,8 +42,8 @@ theorem IsCyclicSubgroup.exists_generator_of_isAlgClosed (h : E.IsCyclicSubgroup
   obtain ⟨y, _⟩ := 𝒰.covers default
   obtain ⟨_, hl⟩ : Flat (𝒰.f i) ∧ LocallyOfFinitePresentation (𝒰.f i) := 𝒰.map_prop i
   have : JacobsonSpace (𝒰.X i) := LocallyOfFiniteType.jacobsonSpace (𝒰.f i)
-  obtain ⟨z, _, hz⟩ := nonempty_inter_closedPoints
-    (show (Set.univ : Set (𝒰.X i)).Nonempty from ⟨y, Set.mem_univ _⟩) isOpen_univ.isLocallyClosed
+  have huniv : (Set.univ : Set (𝒰.X i)).Nonempty := ⟨y, Set.mem_univ _⟩
+  obtain ⟨z, _, hz⟩ := nonempty_inter_closedPoints huniv isOpen_univ.isLocallyClosed
   let t := pointOfClosedPoint (𝒰.f i) z hz
   have ht : t ≫ 𝒰.f i = 𝟙 _ := pointOfClosedPoint_comp _ _ _
   obtain ⟨E', g, hg, h₀, P, hP, hI⟩ := h𝒰 i
