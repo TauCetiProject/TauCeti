@@ -149,8 +149,9 @@ theorem normOneWeightCharacter_apply (e : InfinitePlace E → ℤ) (x : U) :
     normOneWeightCharacter_apply e x, normOneWeightCharacter_apply f x, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun w _ ↦ zpow_add _ _ _
 
-/-- Scaling a weight by an integer raises its archimedean character to that power. -/
-theorem normOneWeightCharacter_zsmul (n : ℤ) (e : InfinitePlace E → ℤ) :
+/-- Scaling a weight by an integer raises its archimedean character to that power.
+The `simp↓` rule fires before `zsmul_eq_mul` rewrites the scaled weight. -/
+@[simp↓] theorem normOneWeightCharacter_zsmul (n : ℤ) (e : InfinitePlace E → ℤ) :
     normOneWeightCharacter (n • e) = normOneWeightCharacter e ^ n := by
   rw [normOneWeightCharacter, normOneWeightCharacter, ← Finset.prod_zpow]
   refine Finset.prod_congr rfl fun w _ ↦ ?_

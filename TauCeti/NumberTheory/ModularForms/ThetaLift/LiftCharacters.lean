@@ -115,17 +115,23 @@ theorem untwistedLiftCharacter_apply_integral {μ υ : U →ₜ* Circle}
         ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩ *
         ∏ w : Q, (χ.residueCharacter w
           (w.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩)) ^ j := by
-  rw [untwistedLiftCharacter_apply, hμ, hυ, χ.apply_integral x hx, mul_pow, ← mul_assoc,
-    ← Finset.prod_pow]
-  congr 1
-  rw [← zpow_natCast _ j, ← zpow_mul, ← ContinuousMonoidHom.zpow_apply,
-    ← normOneWeightCharacter_zsmul, ← ContinuousMonoidHom.mul_apply,
-    ← normOneWeightCharacter_add]
-  apply congrArg (fun e : InfinitePlace E → ℤ ↦ normOneWeightCharacter e
-    ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩)
-  funext v
-  simp
-  ring
+  let e (v : InfinitePlace E) : ℤ := -((κ v : ℤ) + g)
+  let f (_ : InfinitePlace E) : ℤ := 1
+  have hweight : e + (-(2 * (g : ℤ)) * j) • f =
+      fun v ↦ -((κ v : ℤ) + (2 * (j : ℤ) + 1) * g) := by
+    funext v
+    simp only [e, f, Pi.add_apply, Pi.smul_apply, Int.zsmul_eq_mul]
+    ring
+  have harch := congrArg (fun a ↦ normOneWeightCharacter a
+    ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩) hweight
+  simp only [normOneWeightCharacter_add, normOneWeightCharacter_zsmul, zpow_mul, zpow_natCast,
+    ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.zpow_apply,
+    ContinuousMonoidHom.pow_apply] at harch
+  calc
+    _ = (μ x * ((υ x) ^ (-(2 * (g : ℤ)))) ^ j) * (χ.toContinuousMonoidHom x) ^ j := by
+      simp only [untwistedLiftCharacter_apply, mul_pow, mul_assoc]
+    _ = _ := congrArg₂ (· * ·) (by simpa only [hμ, hυ] using harch)
+      (by rw [χ.apply_integral x hx, Finset.prod_pow])
 
 open scoped Classical in
 /-- At a norm-one idele with integral finite part where the initial and splitting values equal
@@ -145,14 +151,17 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
         ⟨x.val, mem_normOneIdeles_iff.mp x.property⟩ *
         ∏ w ∈ Q ∪ R, liftTamePart j n χ ξ w
           (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
-  rw [ContinuousMonoidHom.mul_apply, untwistedLiftCharacter_apply_integral χ κ g j x hx hμ hυ,
-    mul_assoc]
-  congr 1
-  have hχ := (χ ^ j).apply_integral x hx
-  simp only [NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hχ
-  rw [← hχ, ← ContinuousMonoidHom.mul_apply, ← NormOneTameCharacter.toContinuousMonoidHom_mulUnion,
-    NormOneTameCharacter.apply_integral_of_subset _ (S := Q ∪ R) Finset.Subset.rfl x hx,
-    ← Finset.prod_coe_sort (Q ∪ R)]
-  rfl
+  have hlevel := (χ ^ j).apply_integral x hx
+  simp only [NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hlevel
+  have hunion := ((χ ^ j).mulUnion (ξ ^ n)).apply_integral_of_subset
+    (S := Q ∪ R) Finset.Subset.rfl x hx
+  simp only [NormOneTameCharacter.toContinuousMonoidHom_mulUnion, ContinuousMonoidHom.mul_apply]
+    at hunion
+  have htame := (congrArg (· * (ξ ^ n).toContinuousMonoidHom x) hlevel).symm.trans hunion
+  simp only [ContinuousMonoidHom.mul_apply, mul_assoc,
+    untwistedLiftCharacter_apply_integral χ κ g j x hx hμ hυ]
+  refine congrArg (_ * ·) ?_
+  rw [← Finset.prod_coe_sort (Q ∪ R)]
+  simpa only [liftTamePart] using htame
 
 end TauCeti.ThetaLift
