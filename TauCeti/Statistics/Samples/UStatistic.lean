@@ -235,6 +235,31 @@ theorem integral_uStatistic (P : Measure E) [IsProbabilityMeasure P] (hmn : m �
   have : Nonempty (Fin m ↪ Fin n) := Fin.nonempty_embedding_iff.2 hmn
   simp_rw [uStatistic_eq_expect, integral_expect fun f _ ↦ hint f, hmean, Fintype.expect_const]
 
+/-- Symmetrization commutes almost everywhere with multiplication by an observable that is
+invariant almost everywhere under each permutation. No integrability is required. -/
+theorem uStatistic_mul_of_ae_comp_perm {μ : Measure (Fin n → E)}
+    {W U : (Fin n → E) → ℝ}
+    (hsym : ∀ σ : Equiv.Perm (Fin n), (fun x ↦ W (x ∘ σ)) =ᵐ[μ] W) :
+    uStatistic n n (fun x ↦ W x * U x) =ᵐ[μ] fun x ↦ W x * uStatistic n n U x := by
+  have hsym' (f : Fin n ↪ Fin n) : (fun x ↦ W (x ∘ f)) =ᵐ[μ] W := by
+    have hf : ⇑f.equivOfFiniteSelfEmbedding = ⇑f :=
+      congrArg DFunLike.coe f.toEmbedding_equivOfFiniteSelfEmbedding
+    simpa only [hf] using hsym f.equivOfFiniteSelfEmbedding
+  filter_upwards [Filter.eventually_all.2 hsym'] with x hx
+  simp only [uStatistic_eq_expect, hx, Finset.mul_expect]
+
+/-- Under an i.i.d. probability law, pairing with an almost-everywhere permutation-invariant
+observable is unchanged by symmetrizing the other factor, provided the product is integrable. -/
+theorem integral_mul_uStatistic (P : Measure E) [IsProbabilityMeasure P]
+    {W U : (Fin n → E) → ℝ}
+    (hsym : ∀ σ : Equiv.Perm (Fin n),
+      (fun x ↦ W (x ∘ σ)) =ᵐ[Measure.pi fun _ : Fin n ↦ P] W)
+    (hWU : Integrable (fun x ↦ W x * U x) (Measure.pi fun _ : Fin n ↦ P)) :
+    ∫ x, W x * uStatistic n n U x ∂(Measure.pi fun _ : Fin n ↦ P) =
+      ∫ x, W x * U x ∂(Measure.pi fun _ : Fin n ↦ P) := by
+  rw [← integral_uStatistic P le_rfl hWU]
+  exact integral_congr_ae (uStatistic_mul_of_ae_comp_perm hsym).symm
+
 /-- **Unbiasedness in a parametric family.** For a family of laws `P θ` on `E` and a measurable
 kernel `h` that is integrable under every `(P θ)ᵐ`, the U-statistic with `n ≥ m` observations is
 an unbiased estimator of `θ ↦ ∫ h d((P θ)ᵐ)` in the `n`-sample model `θ ↦ (P θ)ⁿ`. -/

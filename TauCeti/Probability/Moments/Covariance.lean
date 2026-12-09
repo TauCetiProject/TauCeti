@@ -92,6 +92,22 @@ theorem covariance_congr_ae {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   filter_upwards [hX, hY] with x hx hy
   rw [hx, hy]
 
+/-- If the second observable is integrable with mean zero, Mathlib's covariance is the
+integral of the product. No integrability of the first observable or of the product is needed:
+nonintegrable products and their centered versions both have integral zero by convention. -/
+theorem covariance_eq_integral_mul_of_integral_eq_zero {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {W U : Ω → ℝ} (hU : Integrable U μ) (hU0 : ∫ x, U x ∂μ = 0) :
+    cov[W, U; μ] = ∫ x, W x * U x ∂μ := by
+  rw [covariance, hU0]
+  simp only [sub_zero]
+  by_cases hWU : Integrable (fun x ↦ W x * U x) μ
+  · simp_rw [sub_mul]
+    rw [integral_sub hWU (hU.const_mul _), integral_const_mul, hU0, mul_zero, sub_zero]
+  · rw [integral_undef hWU]
+    refine integral_undef fun hi ↦ hWU ?_
+    exact (hi.add (hU.const_mul (∫ x, W x ∂μ))).congr
+      (.of_forall fun x ↦ by simp only [Pi.add_apply]; ring)
+
 /-- Mathlib's covariance of two integrable observables with integrable product under a finite
 measure, expanded in terms of the total mass: it is the integral of the product plus the mass
 minus `2`, times the product of the integrals. This covers two square-integrable observables, and
