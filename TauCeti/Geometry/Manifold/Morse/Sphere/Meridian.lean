@@ -739,7 +739,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
 /-- The points of a critical level `h = c` of `φ ∘ h`, where `c = ±1` or `φ'(c) = 0`, are fixed by
 a flow whose orbits are the negative gradient trajectories of `φ ∘ h`. -/
-private theorem flow_apply_eq_of_sphereHeight_eq
+theorem flow_apply_eq_of_sphereHeight_eq
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hφ : ContDiff ℝ 2 φ) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0) (y : sphere (0 : E) 1)
     (hy : sphereHeight v y = c) (t : ℝ) : Φ t y = y := by
@@ -939,7 +939,7 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
 omit [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
   (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)] in
 /-- Reversing time turns a flow along `-grad (φ ∘ h)` into a flow along `-grad ((-φ) ∘ h)`. -/
-private theorem isMIntegralCurve_reverse
+theorem isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (x : sphere (0 : E) 1) :
     IsMIntegralCurve (fun t ↦ Φ.reverse t x) (-mgradient (𝓡 n) ((-φ) ∘ sphereHeight v)) := by
@@ -976,7 +976,8 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
   -- Reversing time turns the flow into one along `-grad ((-φ) ∘ h)`, with `(-φ)' < 0`.
   obtain ⟨hd, h₁, h₂⟩ := deriv_neg_band_of_deriv_pos hderiv hcrit₁ hcrit₂
   have key := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_neg
-    (isMIntegralCurve_reverse hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd h₁ h₂
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd
+    h₁ h₂
   -- The reversed flow has the same orbits.
   rw [Flow.orbitRelOn_reverse] at key
   obtain ⟨Ψ, hΨ⟩ := key
@@ -1040,7 +1041,8 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
         (⋃ q ∈ sphereHeight v ⁻¹' {c₁}, Φ.stableSet q) = sphereHeight v ⁻¹' Ioo c₁ c₂ := by
   obtain ⟨hd, h₁, h₂⟩ := deriv_neg_band_of_deriv_pos hderiv hcrit₁ hcrit₂
   have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_neg
-    (isMIntegralCurve_reverse hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd h₁ h₂
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd
+    h₁ h₂
   simp only [Flow.unstableSet_reverse, Flow.stableSet_reverse] at h
   rwa [inter_comm]
 
