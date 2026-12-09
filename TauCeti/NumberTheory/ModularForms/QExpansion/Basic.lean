@@ -13,21 +13,15 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Topology.LimUnder
 
 /-!
-# The `q`-expansion as a linear map, and uniqueness of coefficients for raw functions
+# The `q`-expansion as a linear map, and the power series of a raw cusp function
 
 The `q`-expansion of modular forms for a determinant-one subgroup of `GL(2, ℝ)`, bundled as
 a `ℂ`-linear map into power series, refining Mathlib's additive `ModularForm.qExpansionAddHom`.
 
-Alongside it, the raw-function form of Mathlib's coefficient-uniqueness statement. Mathlib's
-`UpperHalfPlane.qExpansion_coeff_unique` is stated for a bundled `f : F` with
-`[FunLike F ℍ ℂ]`, and `ℍ → ℂ` carries no such instance, so an operator built as a plain
-function on `ℍ` — every Hecke-style slash sum before it is packaged as a `ModularForm` — cannot
-invoke it. The proof is Mathlib's, run through `UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction`,
-which *is* stated for `{f : ℍ → ℂ}`, and through
-`TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`, the raw-function statement that the
-`q`-expansion is the power series of an analytic cusp function at `0`, with
-`qExpansionFormalMultilinearSeries` spelled out as `FormalMultilinearSeries.ofScalars` for the
-same reason.
+Alongside it, `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`, the statement for a raw
+function `f : ℍ → ℂ` that the `q`-expansion is the power series of an analytic cusp function at
+`0`. `qExpansionFormalMultilinearSeries` needs `[FunLike F ℍ ℂ]`, so the series is spelled out as
+`FormalMultilinearSeries.ofScalars`.
 
 Alongside them, the `n`-th coefficient bundled as a `ℂ`-linear functional on *cusp* forms,
 `CuspForm.qExpansionCoeffₗ` — the linear map above, composed with the inclusion of cusp forms
@@ -66,7 +60,6 @@ expanded through: one multiplies by `q` and divides the expansion of the product
   `q`-expansion commutes with integer multiples.
 * `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`: the `q`-expansion of a raw function
   is the power series of its cusp function at `0`.
-* `TauCeti.UpperHalfPlane.qExpansion_coeff_unique`.
 * `CuspForm.qExpansionCoeffₗ` (at root, so dot notation on `CuspForm` elaborates): the `n`-th
   coefficient as a `ℂ`-linear functional on cusp forms.
 * `CuspForm.qExpansion_injective`: a cusp form is determined by its `q`-expansion.
@@ -146,22 +139,6 @@ theorem UpperHalfPlane.qExpansion_eq_taylorSeries {f : ℍ → ℂ}
   ext n
   rw [(hasFPowerSeriesAt_cuspFunction hf).coeff_taylorSeries]
   simp
-
-/-- **Uniqueness of `q`-expansion coefficients, for a raw function on `ℍ`.** If `f` is given by
-a convergent expansion `f τ = ∑' m, c m * 𝕢 h τ ^ m` and its cusp function is analytic at `0`,
-then the `c m` are the coefficients of `qExpansion h f`.
-
-This is Mathlib's `UpperHalfPlane.qExpansion_coeff_unique` with the `[FunLike F ℍ ℂ]` bundling
-removed: `ℍ → ℂ` has no `FunLike` instance, so the bundled statement does not apply to an
-operator that is still a plain function. -/
-lemma UpperHalfPlane.qExpansion_coeff_unique {f : ℍ → ℂ} {c : ℕ → ℂ} (hh : 0 < h)
-    (hfanalytic : AnalyticAt ℂ (cuspFunction h f) 0)
-    (hf : ∀ τ : ℍ, HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) (m : ℕ) :
-    c m = (qExpansion h f).coeff m := by
-  have h1 := (_root_.UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction hh hfanalytic
-    hf).hasFPowerSeriesAt
-  simpa using congr_arg (FormalMultilinearSeries.coeff · m)
-    (h1.eq_formalMultilinearSeries (hasFPowerSeriesAt_cuspFunction hfanalytic))
 
 /-- The `q`-parameter of width `h` is `h`-periodic, read on `ℂ` through `ofComplex`. -/
 theorem UpperHalfPlane.periodic_qParam_comp_ofComplex :

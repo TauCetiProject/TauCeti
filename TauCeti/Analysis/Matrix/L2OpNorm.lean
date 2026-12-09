@@ -44,6 +44,10 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
   trace and normalized trace bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
+* `Matrix.l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero`: for matrices with orthogonal rows,
+  `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`.
+* `IsStarProjection.l2_opNorm_mul_le_left` and `IsStarProjection.l2_opNorm_mul_le_right`:
+  multiplication by a star projection does not increase the operator norm.
 * `Matrix.l2_opNorm_diagonal_le` and `Matrix.l2_opNorm_pow_le`: bounds for diagonal matrices and
   for powers, also for empty index types.
 * `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
@@ -143,6 +147,30 @@ theorem l2_opNorm_mul_conjTranspose_self {m : Type*} [Fintype m] [DecidableEq m]
     (A : Matrix m n 𝕜) : ‖A * Aᴴ‖ = ‖A‖ * ‖A‖ := by
   simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
     l2_opNorm_conjTranspose_mul_self Aᴴ
+
+/-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
+is `X * Yᴴ = 0`, then `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclidean operator norm. -/
+theorem l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero {m : Type*} [Fintype m]
+    {X Y : Matrix m n 𝕜} (hXY : X * Yᴴ = 0) : ‖X + Y‖ ^ 2 ≤ ‖X‖ ^ 2 + ‖Y‖ ^ 2 := by
+  classical
+  have hYX : Y * Xᴴ = 0 := by simpa using congrArg conjTranspose hXY
+  have h : (X + Y) * (X + Y)ᴴ = X * Xᴴ + Y * Yᴴ := by
+    rw [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hXY, hYX, add_zero,
+      zero_add]
+  simpa only [sq, ← l2_opNorm_mul_conjTranspose_self, h] using norm_add_le _ _
+
+/-- Left multiplication by a star projection does not increase the Euclidean operator norm. -/
+theorem _root_.IsStarProjection.l2_opNorm_mul_le_left {m : Type*} [Fintype m]
+    {P : Matrix m m 𝕜} (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  classical
+  exact (l2_opNorm_mul P X).trans <|
+    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜) P)
+
+/-- Right multiplication by a star projection does not increase the Euclidean operator norm. -/
+theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ :=
+  (l2_opNorm_mul X P).trans <|
+    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜) P)
 
 /-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
 at most one: its rows are orthonormal. -/
