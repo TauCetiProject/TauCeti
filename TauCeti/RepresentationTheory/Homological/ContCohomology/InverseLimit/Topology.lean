@@ -63,7 +63,7 @@ private theorem exists_cochainProjection_eq_zero_subset (n : ℕ)
 
 /-- For a compact group and a tower of discrete representations, the kernels of the
 coefficient projections form a neighbourhood basis at zero on homogeneous cochains. -/
-theorem hasBasis_nhds_zero_cochainProjection_ker [CompactSpace G]
+theorem hasBasis_nhds_zero_continuousCochainsFunctor_map_limitπ_f_ker [CompactSpace G]
     [∀ i, DiscreteTopology (X.obj i).V] (n : ℕ) :
     (𝓝 (0 : (homogeneousCochains (limit X)).X n)).HasBasis (fun _ : ℕ ↦ True)
       (fun m ↦ {x | ((continuousCochainsFunctor R G).map (limit.π X (op m))).f n x = 0}) := by
@@ -94,13 +94,14 @@ theorem hasBasis_nhds_zero_coeffMap_ker [CompactSpace G]
         (by simpa only [_root_.map_zero C.homologyπ.hom] using hs)
     rw [C.isInducing_iCycles.nhds_eq_comap, _root_.map_zero C.iCycles.hom, Filter.mem_comap] at hs'
     obtain ⟨U, hU, hsub⟩ := hs'
-    obtain ⟨m, -, hm⟩ := (hasBasis_nhds_zero_cochainProjection_ker X n).mem_iff.mp hU
+    obtain ⟨m, -, hm⟩ :=
+      (hasBasis_nhds_zero_continuousCochainsFunctor_map_limitπ_f_ker X n).mem_iff.mp hU
     refine ⟨m, trivial, fun x hx ↦ ?_⟩
     let f := (HomologicalComplex.shortComplexFunctor _ _ n).map (cochainProjection X m)
     have hf : Function.Surjective f.τ₁.hom := by
       dsimp only [f, HomologicalComplex.shortComplexFunctor,
         HomologicalComplex.shortComplexFunctor']
-      exact cochainProjection_surjective X hX hπ m _
+      exact continuousCochainsFunctor_map_limitπ_f_surjective X hX hπ m _
     have hx' : (ShortComplex.homologyMap f).hom x = 0 := by
       rw [show ShortComplex.homologyMap f = _ from
         homologyMap_shortComplexFunctor_map (limit.π X (op m)) n]

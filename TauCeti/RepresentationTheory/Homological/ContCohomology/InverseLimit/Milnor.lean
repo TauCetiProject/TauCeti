@@ -161,7 +161,7 @@ theorem cochainTower_shift_surjective
 
 /-- Every coefficient projection from a surjective tower of discrete representations induces
 a surjection on homogeneous cochains, in each degree. -/
-theorem cochainProjection_surjective
+theorem continuousCochainsFunctor_map_limitπ_f_surjective
     [∀ i, DiscreteTopology (X.obj i).V]
     (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
     (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
