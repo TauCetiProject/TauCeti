@@ -56,7 +56,9 @@ Conversely, cut-off frames recover sections: if `tᵢ` are finitely many trivial
 functions supported in their base sets with `∑ᵢ gᵢ² = 1` wherever a section `h` does not vanish,
 and `(bⱼ)` a basis of the model fibre, then `h = ∑ᵢ ∑ⱼ gᵢ bⱼ*(tᵢ h) · gᵢ tᵢ⁻¹ bⱼ`
 (`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`). This is what composes the
-matrices of two operators.
+matrices of two operators. In one trivialization the same expansion of a single vector `v` of the
+fibre over `x` gives `gᵢ(x)² v`
+(`Bundle.Trivialization.sum_smul_coord_smul_cutoffFrameSection_apply`).
 
 Cut-off frames also change frames. Where a cutoff `ρ` equals `1` inside the base set of a second
 trivialization `t₀`, a cut-off frame coefficient is a combination of the coefficients in `t₀`
@@ -326,21 +328,21 @@ theorem contMDiffOn_continuousLinearMapAt_symmL (t' : Trivialization W (π W F))
   rw [t'.continuousLinearMapAt_apply_of_mem ℂ hb.2, t.symmL_apply (R := ℂ) hb.1,
     ContinuousLinearEquiv.coe_coe, t.coordChangeL_apply (R := ℝ) t' hb w]
 
-/-- In one trivialization `t`, with the same function `g` cutting off the frame and the
-coefficients, the cut-off frame sections `g t⁻¹ bⱼ` multiplied by the cut-off frame coefficients
-`g bⱼ*(t h)` add up to `g² h`. -/
-private theorem sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply_sq [FiniteDimensional ℂ W]
+/-- **A vector in a cut-off frame.** In one trivialization `t`, with the same function `g` cutting
+off the frame and the coefficients, the cut-off frame vectors `g(x) tₓ⁻¹ bⱼ` multiplied by the
+coefficients `g(x) bⱼ*(tₓ v)` of a vector `v` of the fibre over `x` add up to `g(x)² v`. -/
+theorem sum_smul_coord_smul_cutoffFrameSection_apply [FiniteDimensional ℂ W]
     (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet) {κ : Type*} [Fintype κ]
-    (b : Module.Basis κ ℂ W) (h : Cₛ^n⟮I; W, F⟯) (x : M) :
-    ∑ j, t.cutoffFrameCoeff g hg (b.coord j).toContinuousLinearMap h x •
-      t.cutoffFrameSection g hg (b j) x = ((g x ^ 2 : ℝ) : ℂ) • h x := by
+    (b : Module.Basis κ ℂ W) {x : M} (v : F x) :
+    ∑ j, (g x • (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x v)) •
+      t.cutoffFrameSection g hg (b j) x = ((g x ^ 2 : ℝ) : ℂ) • v := by
   by_cases hx : x ∈ t.baseSet
   · -- On the base set, `t⁻¹ₓ` is linear over `ℝ` and over `ℂ`, and the real and complex actions
-    -- of `g x` on the model fibre agree, so each term is `t⁻¹ₓ (g x ^ 2 • bⱼ*(tₓ h) • bⱼ)`.
-    have hterm (j : κ) : t.cutoffFrameCoeff g hg (b.coord j).toContinuousLinearMap h x •
-        t.cutoffFrameSection g hg (b j) x = t.symmL ℂ x (((g x ^ 2 : ℝ) : ℂ) •
-          (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x (h x)) • b j) := by
-      rw [cutoffFrameCoeff_apply, t.cutoffFrameSection_apply_eq_symmL g hg _ hx, ← map_smul]
+    -- of `g x` on the model fibre agree, so each term is `t⁻¹ₓ (g x ^ 2 • bⱼ*(tₓ v) • bⱼ)`.
+    have hterm (j : κ) : (g x • (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x v))
+        • t.cutoffFrameSection g hg (b j) x = t.symmL ℂ x (((g x ^ 2 : ℝ) : ℂ) •
+          (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x v) • b j) := by
+      rw [t.cutoffFrameSection_apply_eq_symmL g hg _ hx, ← map_smul]
       congr 1
       simp only [smul_smul, Complex.real_smul, Complex.ofReal_pow]
       congr 1
@@ -455,7 +457,7 @@ theorem _root_.ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection
   ext x
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra,
-    sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply_sq, ← Finset.sum_smul]
+    cutoffFrameCoeff_apply, sum_smul_coord_smul_cutoffFrameSection_apply, ← Finset.sum_smul]
   by_cases hx : h x = 0
   · simp [hx]
   rw [← Complex.ofReal_sum, hh x hx, Complex.ofReal_one, one_smul]
