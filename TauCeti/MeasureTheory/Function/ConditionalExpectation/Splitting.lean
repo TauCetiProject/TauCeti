@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
+import TauCeti.MeasureTheory.Measure.GeometricBands
 import TauCeti.MeasureTheory.Measure.Restrict.Exhaustion
 
 /-!
@@ -36,7 +37,7 @@ which `G` still agrees almost everywhere with no `m`-measurable set
 (`TauCeti.exists_subset_measure_ne_top_not_eventuallyMeasurableSet_inter`). It then takes
 `h = E[𝟙_G | m]`, which satisfies `0 ≤ h ≤ 1`. The set of `x ∈ S` where `0 < h x < 1` has positive
 measure, since otherwise `G` would agree almost everywhere with `S ∩ {h > 0}`
-(`TauCeti.MeasureTheory.measure_inter_condExp_indicator_mem_Ioo_ne_zero`). It contains an
+(`TauCeti.MeasureTheory.measure_inter_condExp_indicator_preimage_Ioo_ne_zero`). It contains an
 `m`-measurable band `A` of positive measure in which both `h` and `1 - h` vary by at most the
 factor `r` (`TauCeti.MeasureTheory.exists_measure_inter_preimage_Ioc_zpow_ne_zero`). The function
 `d = 𝟙_A (𝟙_G - h)` takes two nearly constant absolute values, and
@@ -45,11 +46,9 @@ factor `r` (`TauCeti.MeasureTheory.exists_measure_inter_preimage_Ioc_zpow_ne_zer
 ## Main results
 
 * `TauCeti.MeasureTheory.exists_difference_on_split`: the mean-zero function on a splitting set.
-* `TauCeti.MeasureTheory.measure_inter_condExp_indicator_mem_Ioo_ne_zero`: a set that is not
+* `TauCeti.MeasureTheory.measure_inter_condExp_indicator_preimage_Ioo_ne_zero`: a set that is not
   measurable modulo null sets has conditional probability strictly between `0` and `1` on a set
   of positive measure.
-* `TauCeti.MeasureTheory.exists_measure_inter_preimage_Ioc_zpow_ne_zero`: two positive functions lie
-  simultaneously in geometric bands on a set of positive measure.
 
 ## References
 
@@ -71,7 +70,7 @@ variable {Ω : Type*} {m m' m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 /-- **Conditional probabilities of a set that is not measurable modulo null sets.** Let `G ⊆ S`
 with `S` measurable for `m` of finite measure. If `G` agrees almost everywhere with no
 `m`-measurable set, then `0 < E[𝟙_G | m] < 1` on a subset of `S` of positive measure. -/
-theorem measure_inter_condExp_indicator_mem_Ioo_ne_zero (hm : m ≤ m₀)
+theorem measure_inter_condExp_indicator_preimage_Ioo_ne_zero (hm : m ≤ m₀)
     [SigmaFinite (μ.trim hm)] {S G : Set Ω} (hS : MeasurableSet[m] S) (hμS : μ S ≠ ∞)
     (hG : MeasurableSet G) (hGS : G ⊆ S) (hsplit : ¬ EventuallyMeasurableSet m (ae μ) G) :
     μ (S ∩ μ[G.indicator (1 : Ω → ℝ) | m] ⁻¹' Ioo 0 1) ≠ 0 := by
@@ -98,19 +97,6 @@ theorem measure_inter_condExp_indicator_mem_Ioo_ne_zero (hm : m ≤ m₀)
   rw [hxsub] at h1
   simp only [Pi.sub_apply, indicator_of_mem hxS, Pi.one_apply, sub_pos] at h1
   exact hxU ⟨hxS, hxh, h1⟩
-
-/-- **Simultaneous geometric bands.** If `f` and `g` are positive on a set `U` of positive measure
-and `r > 1`, then for some integers `n` and `l` the points `x ∈ U` with
-`f x ∈ (r ^ n, r ^ (n + 1)]` and `g x ∈ (r ^ l, r ^ (l + 1)]` form a set of positive measure. -/
-theorem exists_measure_inter_preimage_Ioc_zpow_ne_zero {K : Type*} [Semifield K] [LinearOrder K]
-    [IsStrictOrderedRing K] [Archimedean K] [ExistsAddOfLE K] {U : Set Ω} {f g : Ω → K}
-    (hU : μ U ≠ 0) (hf : ∀ x ∈ U, 0 < f x) (hg : ∀ x ∈ U, 0 < g x) {r : K} (hr : 1 < r) :
-    ∃ n l : ℤ, μ (U ∩ f ⁻¹' Ioc (r ^ n) (r ^ (n + 1)) ∩ g ⁻¹' Ioc (r ^ l) (r ^ (l + 1))) ≠ 0 := by
-  by_contra! hB
-  refine hU (measure_mono_null (fun x hx ↦ ?_) (measure_iUnion_null fun k : ℤ × ℤ ↦ hB k.1 k.2))
-  obtain ⟨n, hn⟩ := exists_mem_Ioc_zpow (hf x hx) hr
-  obtain ⟨l, hl⟩ := exists_mem_Ioc_zpow (hg x hx) hr
-  exact mem_iUnion.2 ⟨(n, l), ⟨hx, hn⟩, hl⟩
 
 /-- On a set `A` where `h ∈ (r ^ n, r ^ (n + 1)]` and `1 - h ∈ (r ^ l, r ^ (l + 1)]`, the function
 `d = 𝟙_A (𝟙_G - h)` satisfies `‖d‖_p ≤ 2 ^ (1 / p) r ‖d‖_{p, ∞}`, since `|d| = 1 - h` on `A ∩ G`
@@ -166,7 +152,7 @@ private lemma exists_difference_on_split_of_measure_ne_top (hmm' : m ≤ m') (hm
   set h := μ[G.indicator (1 : Ω → ℝ) | m]
   have hhm : StronglyMeasurable[m] h := stronglyMeasurable_condExp
   obtain ⟨n, l, hk⟩ := exists_measure_inter_preimage_Ioc_zpow_ne_zero
-    (measure_inter_condExp_indicator_mem_Ioo_ne_zero hm hF hμF (hm' G hG) hGF hsplit)
+    (measure_inter_condExp_indicator_preimage_Ioo_ne_zero hm hF hμF (hm' G hG) hGF hsplit)
     (fun x hx ↦ hx.2.1) (fun x hx ↦ sub_pos.2 hx.2.2) hr
   set A := F ∩ h ⁻¹' Ioo 0 1 ∩ h ⁻¹' Ioc (r ^ n) (r ^ (n + 1)) ∩
     (fun x ↦ 1 - h x) ⁻¹' Ioc (r ^ l) (r ^ (l + 1))
