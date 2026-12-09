@@ -150,6 +150,38 @@ theorem measurable_obsWindow (h : M.IsLinearGaussianModel P x y w v) (k : ℕ) :
     Measurable (obsWindow y k) :=
   TauCeti.measurable_obsWindow fun j _ ↦ h.measurable_obs j
 
+/-! ### Independence of the primitive variables -/
+
+/-- The initial state is independent of every process noise. -/
+theorem indepFun_init_w (h : M.IsLinearGaussianModel P x y w v) (k : ℕ) :
+    IndepFun (x 0) (w k) P :=
+  h.indepFun_init.comp measurable_id
+    (by fun_prop : Measurable fun s : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ κ ↦ (s k).1)
+
+/-- The initial state is independent of every observation noise. -/
+theorem indepFun_init_v (h : M.IsLinearGaussianModel P x y w v) (k : ℕ) :
+    IndepFun (x 0) (v k) P :=
+  h.indepFun_init.comp measurable_id
+    (by fun_prop : Measurable fun s : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ κ ↦ (s k).2)
+
+/-- Process noises at distinct times are independent. -/
+theorem indepFun_w_w (h : M.IsLinearGaussianModel P x y w v) {j k : ℕ} (hjk : j ≠ k) :
+    IndepFun (w j) (w k) P :=
+  (h.iIndepFun_noise.indepFun hjk).comp measurable_fst measurable_fst
+
+/-- Observation noises at distinct times are independent. -/
+theorem indepFun_v_v (h : M.IsLinearGaussianModel P x y w v) {j k : ℕ} (hjk : j ≠ k) :
+    IndepFun (v j) (v k) P :=
+  (h.iIndepFun_noise.indepFun hjk).comp measurable_snd measurable_snd
+
+/-- Every process noise is independent of every observation noise, including at the same time. -/
+theorem indepFun_w_v (h : M.IsLinearGaussianModel P x y w v) (j k : ℕ) :
+    IndepFun (w j) (v k) P := by
+  by_cases hjk : j = k
+  · subst k
+    exact h.indepFun_noise j
+  · exact (h.iIndepFun_noise.indepFun hjk).comp measurable_fst measurable_snd
+
 /-! ### Joint Gaussianity -/
 
 /-- The initial state and the first `n` noise pairs of a linear Gaussian model are jointly
