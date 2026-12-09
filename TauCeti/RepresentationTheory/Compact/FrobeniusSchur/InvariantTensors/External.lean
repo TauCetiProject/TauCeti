@@ -34,7 +34,7 @@ variable {G H V W : Type*}
 
 /-- The signed count of symmetric and alternating invariant tensors multiplies under external
 tensor products of finite-dimensional continuous representations of compact groups. -/
-theorem sub_finrank_invariants_squares_externalTensor :
+theorem sub_finrank_invariants_squares_externalTensor (hσ : Continuous σ) (hτ : Continuous τ) :
     (Module.finrank ℂ (symmetricSquare (σ.externalTensor τ)).invariants : ℂ) -
         (Module.finrank ℂ (exteriorSquare (σ.externalTensor τ)).invariants : ℂ) =
       ((Module.finrank ℂ (symmetricSquare σ).invariants : ℂ) -
