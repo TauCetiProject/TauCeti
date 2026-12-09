@@ -29,8 +29,8 @@ namespace TauCeti.FrobeniusCycle
 
 /-- The cutoff, chain length, rank and cycle size at a marked prime satisfy the large-degree
 condition with parabolic rank `Nat.clog T.p m` and tolerance `1 / (m² f)`. The hypothesis
-`m ≤ T.e * N` bounds the logarithmic residue size from below; `N ≤ f` caps the number of letters
-by the number of infinite places. -/
+`m ≤ T.e * N` bounds the logarithmic residue size from below, and `N ≤ f` bounds the number of
+letters by `f`, which is the number of infinite places in the marked-prime application. -/
 theorem isLargeDegree_of_chain_scales {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R]
     {N : ℕ} (T : FrobeniusCycle W R N) {x x₁ b m k f : ℕ}
     (hcut : x ^ 235 ≤ x₁) (hsmall : log (x₁ : ℝ) ^ 6 ≤ log b) (hlarge : log (b : ℝ) ^ 8 ≤ x)

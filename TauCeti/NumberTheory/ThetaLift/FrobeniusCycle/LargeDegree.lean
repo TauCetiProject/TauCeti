@@ -19,7 +19,9 @@ of the parabolic rank and tolerance.
 
 The size condition and the two edge estimates follow `New.FrobeniusCycle.IsLargeDegree`,
 `New.FrobeniusCycle.IsLargeDegree.mul_degree_add_lt_P_pow` and
-`New.FrobeniusCycle.IsLargeDegree.mul_defectThreshold_le_mul_degree` in
+`New.FrobeniusCycle.IsLargeDegree.mul_defectThreshold_le_mul_degree`. The edge precision
+follows `New.FrobeniusCycle.exists_isEdgeCondition`, which uses
+`New.FrobeniusCycle.congruencePrecision`. These are in
 `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (`72fead1`).
 -/
@@ -88,7 +90,7 @@ private theorem IsLargeDegree.log_scale_le_degree {T : FrobeniusCycle W R N} {k 
   calc
     _ ≤ ((N : ℝ) * k * log T.q / θ) ^ 5 := by
       gcongr
-      exact (le_div_iff₀ h.tolerance_pos).mpr (mul_le_of_le_one_right hA h.tolerance_le_one)
+      exact le_div_self hA h.tolerance_pos h.tolerance_le_one
     _ ≤ _ := (le_mul_of_one_le_right (pow_nonneg (div_nonneg hA h.tolerance_pos.le) _)
       (one_le_pow₀ hP)).trans h.le_degree
 
@@ -154,7 +156,7 @@ theorem IsLargeDegree.mul_degree_add_lt_P_pow {T : FrobeniusCycle W R N} {k n r 
   T.mul_degree_add_lt_P_pow h.degree_pow_le h.log_scale_le_degree
 
 /-- The logarithm of the residue size is at least the step exponent. -/
-theorem stepExponent_le_log_q (T : FrobeniusCycle W R N) : (T.e : ℝ) ≤ log T.q := by
+theorem e_le_log_q (T : FrobeniusCycle W R N) : (T.e : ℝ) ≤ log T.q := by
   have hN : (2 : ℝ) ≤ N := by exact_mod_cast T.two_le_numLetters
   have hp := log_le_log (by norm_num : 0 < (2 : ℝ)) (Nat.cast_le.mpr T.prime.two_le)
   have hp' : (1 / 2 : ℝ) ≤ log (T.p : ℝ) := by linarith [log_two_gt_d9]
@@ -164,8 +166,9 @@ theorem stepExponent_le_log_q (T : FrobeniusCycle W R N) : (T.e : ℝ) ≤ log T
     _ ≤ (N : ℝ) * T.e * log T.p := by gcongr
     _ = _ := mul_assoc _ _ _
 
-/-- The dimension-counting parameter `t = 3 * k * c` for the edge precision
-`c = 5 * N * (k² * e * N)`. The corresponding defect cutoff is `3 * t`. -/
+/-- The threshold `t = 3 * k * c` tested against the edge dimension budget, where the edge
+congruence precision is `c = 5 * N * (k² * e * N)`. The defect condition on the forms uses
+the scaled cutoff `3 * t`. -/
 def edgeDefectThreshold (T : FrobeniusCycle W R N) (k : ℕ) : ℕ :=
   3 * k * (5 * N * (k ^ 2 * T.e * N))
 
@@ -181,10 +184,7 @@ theorem edgeDefectThreshold_def (T : FrobeniusCycle W R N) (k : ℕ) :
 /-- The natural dimension-counting parameter meets the lower bound required at an edge. -/
 theorem two_mul_succ_le_edgeDefectThreshold (T : FrobeniusCycle W R N) {k : ℕ} (hk : 0 < k) :
     2 * (k + 1) ≤ T.edgeDefectThreshold k := by
-  have he : 0 < T.e := by
-    by_contra! h
-    have he := T.five_le_pow
-    simp [Nat.eq_zero_of_le_zero h] at he
+  have he : 0 < T.e := Nat.pos_of_ne_zero T.e_ne_zero
   have hN := T.two_le_numLetters
   have hprec : 2 ≤ 5 * N * (k ^ 2 * T.e * N) := by
     calc
@@ -196,7 +196,7 @@ theorem two_mul_succ_le_edgeDefectThreshold (T : FrobeniusCycle W R N) {k : ℕ}
 
 /-- The logarithmic lower bound on the degree supplies the upper budget for the natural
 edge parameter in the dimension-counting inequality. -/
-theorem mul_defectThreshold_le_mul_degree (T : FrobeniusCycle W R N) {k n r : ℕ} {θ : ℝ}
+theorem mul_edgeDefectThreshold_le_mul_degree (T : FrobeniusCycle W R N) {k n r : ℕ} {θ : ℝ}
     (hθ : 0 < θ) (hθ₁ : θ ≤ 1)
     (hlow : ((N : ℝ) * k * log T.q / θ) ^ 5 * (T.P : ℝ) ^ (3 * r) ≤ n) :
     (8 : ℝ) * N * k * (T.edgeDefectThreshold k : ℝ) * (T.P : ℝ) ^ (2 * r) ≤ θ * n := by
@@ -204,7 +204,7 @@ theorem mul_defectThreshold_le_mul_degree (T : FrobeniusCycle W R N) {k n r : �
   · simpa only [hk, Nat.cast_zero, mul_zero, zero_mul] using mul_nonneg hθ.le (Nat.cast_nonneg n)
   have hN₂ : (2 : ℝ) ≤ N := by exact_mod_cast T.two_le_numLetters
   have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast (Nat.pos_of_ne_zero hk)
-  have he := T.stepExponent_le_log_q
+  have he := T.e_le_log_q
   have hL : 3 ≤ log T.q := by
     rw [T.q_def, Nat.cast_pow, log_pow]
     calc
@@ -229,7 +229,7 @@ theorem mul_defectThreshold_le_mul_degree (T : FrobeniusCycle W R N) {k n r : �
       _ = (N : ℝ) ^ 5 * k ^ 5 * (3 ^ 4 * T.e) := by ring
       _ ≤ (N : ℝ) ^ 5 * k ^ 5 * log T.q ^ 5 := by gcongr
       _ = _ := by dsimp only [A]; ring
-  have hdiv : A ≤ A / θ := (le_div_iff₀ hθ).mpr (mul_le_of_le_one_right hA hθ₁)
+  have hdiv : A ≤ A / θ := le_div_self hA hθ hθ₁
   have hscale : A ^ 5 ≤ θ * (A / θ) ^ 5 := by
     calc
       _ = A * A ^ 4 := by ring
@@ -253,9 +253,9 @@ theorem IsLargeDegree.two_mul_succ_le_edgeDefectThreshold {T : FrobeniusCycle W 
   T.two_mul_succ_le_edgeDefectThreshold (Nat.zero_lt_of_lt h.two_le_numVariables)
 
 /-- At large degree the natural edge parameter fits within the relative dimension budget. -/
-theorem IsLargeDegree.mul_defectThreshold_le_mul_degree {T : FrobeniusCycle W R N}
+theorem IsLargeDegree.mul_edgeDefectThreshold_le_mul_degree {T : FrobeniusCycle W R N}
     {k n r : ℕ} {θ : ℝ} (h : T.IsLargeDegree k n r θ) :
     (8 : ℝ) * N * k * (T.edgeDefectThreshold k : ℝ) * (T.P : ℝ) ^ (2 * r) ≤ θ * n :=
-  T.mul_defectThreshold_le_mul_degree h.tolerance_pos h.tolerance_le_one h.le_degree
+  T.mul_edgeDefectThreshold_le_mul_degree h.tolerance_pos h.tolerance_le_one h.le_degree
 
 end TauCeti.FrobeniusCycle
