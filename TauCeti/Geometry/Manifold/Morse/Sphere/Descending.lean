@@ -54,8 +54,8 @@ frontier the parallel `h = c`
 the meridian trajectories of the south pole are those of the north pole of `t ↦ φ (-t)` composed
 with the height in the direction `-v`, which is `-h`.
 
-For the two-cap function `h²`, with the equator `h = 0` as critical circle of index `0` and the
-poles as maxima of index `n`, the descending sets of the poles are the open hemispheres
+For the two-cap function `h²`, with the equator `h = 0` as critical `(n - 1)`-sphere of index `0`
+and the poles as maxima of index `n`, the descending sets of the poles are the open hemispheres
 (`TauCeti.unstableSet_sq_comp_sphereHeight`, `TauCeti.unstableSet_neg_sq_comp_sphereHeight`),
 their compactifications are the closed hemispheres
 (`TauCeti.closure_unstableSet_sq_comp_sphereHeight`,
@@ -349,8 +349,8 @@ theorem unstableSet_neg_sq_comp_sphereHeight
     zero_le_one deriv_sq_neg (.inr (by simp))
 
 /-- **The descending set of a point of the equator for `h²` is that point.** The equator is the
-critical circle of `h²` of index `0`: every other point lies in the descending set of a pole or is
-a rest point of the equator. -/
+critical `(n - 1)`-sphere of `h²` of index `0`: every other point lies in the descending set of a
+pole or is a rest point of the equator. -/
 theorem unstableSet_sq_comp_sphereHeight_of_sphereHeight_eq_zero
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
       (-mgradient (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v)))
