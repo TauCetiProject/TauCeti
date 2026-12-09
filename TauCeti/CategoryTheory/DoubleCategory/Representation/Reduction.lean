@@ -16,9 +16,14 @@ globular cell. Applying these comparisons on all four sides gives an equivalence
 between arbitrary path cells and squares on their represented generators. The
 inverse restores the original paths, including empty paths.
 
-When a generator bicategory is strict, reduction respects pasting in its
-direction. These formulas identify path cells with singleton-boundary squares
-compatibly with both pastings, for use in expansion and extraction.
+When a generator bicategory is strict, `repCompIso` collapses to `eqToIso`, so
+reduction respects horizontal and vertical pasting up to equality casts
+(`reduceCellEquiv_hComp` and `reduceCellEquiv_vComp`). Without assuming
+strictness, reduction still respects horizontal and vertical pasting once both
+outer boundaries are adjusted by `repCompIso` (`reduceCellEquiv_hComp_repCompIso`
+and `reduceCellEquiv_vComp_repCompIso`). These formulas identify path cells with
+singleton-boundary squares compatibly with both pastings, for use in expansion
+and extraction.
 
 ## References
 
@@ -437,55 +442,6 @@ theorem reduceCellEquiv_vComp_repCompIso {a b c d e f : O}
   have h := R.transpose.reduceCellEquiv_hComp_repCompIso α β
   erw [R.reduceCellEquiv_transpose, R.reduceCellEquiv_transpose,
     R.reduceCellEquiv_transpose, R.transpose_hComp] at h
-  erw [D.changeLeft_eq_transpose_changeTop, D.changeRight_eq_transpose_changeBottom]
-  exact h
-
-open scoped Bicategory in
-/-- Without strictness, reassociating horizontal represented square pasting conjugates the
-top and bottom boundaries by the singleton images of the induced associator. -/
-theorem hComp_assoc_associator {a b c d e f g k : O}
-    {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H b c} {r : @Quiver.Hom O H c d}
-    {p' : @Quiver.Hom O H e f} {q' : @Quiver.Hom O H f g} {r' : @Quiver.Hom O H g k}
-    {l : @Quiver.Hom O V a e} {m : @Quiver.Hom O V b f}
-    {n : @Quiver.Hom O V c g} {t : @Quiver.Hom O V d k}
-    (α : D.Square p p' l m) (β : D.Square q q' m n) (γ : D.Square r r' n t) :
-    D.changeBottom ((D.singletonFunctor e k).mapIso
-          (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨e⟩ ⟨f⟩ ⟨g⟩ ⟨k⟩ p' q' r'))
-        (D.changeTop ((D.singletonFunctor a d).mapIso
-            (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ p q r))
-          (R.hComp (R.hComp α β) γ)) =
-      R.hComp α (R.hComp β γ) := by
-  erw [hComp_def, hComp_def, hComp_def, hComp_def]
-  erw [D.hComp_changeBottom_left, D.hComp_changeTop_left,
-    D.hComp_changeBottom_right, D.hComp_changeTop_right]
-  repeat erw [← D.changeBottom_changeTop]
-  erw [← D.changeTop_trans, ← D.changeTop_trans, ← D.changeBottom_trans, ← D.changeBottom_trans]
-  erw [R.horizontal.hCompIso_mulIso_assoc, R.horizontal.hCompIso_mulIso_assoc]
-  erw [D.changeTop_trans, D.changeTop_trans, D.changeBottom_trans, D.changeBottom_trans]
-  conv_lhs =>
-    erw [D.changeBottom_changeTop (R.horizontal.mulIso p (R.horizontal.mul q r)),
-      D.changeBottom_changeTop (D.hCompIso (Iso.refl _) (R.horizontal.mulIso q r))]
-  congr 4
-  rw [D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc]
-  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..))
-
-open scoped Bicategory in
-/-- Without strictness, reassociating vertical represented square pasting conjugates the
-left and right boundaries by the singleton images of the induced vertical associator. -/
-theorem vComp_assoc_associator {a b c d e f g k : O}
-    {p : @Quiver.Hom O H a e} {p' : @Quiver.Hom O H b f}
-    {q' : @Quiver.Hom O H c g} {r' : @Quiver.Hom O H d k}
-    {l : @Quiver.Hom O V a b} {m : @Quiver.Hom O V b c} {n : @Quiver.Hom O V c d}
-    {l' : @Quiver.Hom O V e f} {m' : @Quiver.Hom O V f g} {n' : @Quiver.Hom O V g k}
-    (α : D.Square p p' l l') (β : D.Square p' q' m m') (γ : D.Square q' r' n n') :
-    D.changeRight ((D.transpose.singletonFunctor e k).mapIso
-          (@Bicategory.associator R.vertical.GeneratorBicategory _ ⟨e⟩ ⟨f⟩ ⟨g⟩ ⟨k⟩ l' m' n'))
-        (D.changeLeft ((D.transpose.singletonFunctor a d).mapIso
-            (@Bicategory.associator R.vertical.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ l m n))
-          (R.vComp (R.vComp α β) γ)) =
-      R.vComp α (R.vComp β γ) := by
-  have h := R.transpose.hComp_assoc_associator α β γ
-  erw [R.transpose_hComp, R.transpose_hComp, R.transpose_hComp, R.transpose_hComp] at h
   erw [D.changeLeft_eq_transpose_changeTop, D.changeRight_eq_transpose_changeBottom]
   exact h
 

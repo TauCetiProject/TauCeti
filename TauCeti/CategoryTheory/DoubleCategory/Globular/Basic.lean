@@ -268,6 +268,14 @@ theorem cell_heq {p₁ p₂ q₁ q₂ : D.HorizontalGlobular a b} (hp : p₁ = p
   cases h
   rfl
 
+/-- Horizontal globular morphisms between equal edges are heterogeneously equal when their
+underlying cells are heterogeneously equal. -/
+theorem hom_heq {p₁ p₂ q₁ q₂ : D.HorizontalGlobular a b} (hp : p₁ = p₂) (hq : q₁ = q₂)
+    {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂} (h : HEq α.cell β.cell) :
+    HEq α β := by
+  subst hp hq
+  exact heq_of_eq (hom_ext (eq_of_heq h))
+
 end HorizontalGlobular
 
 /-- An invertible horizontal globular cell between the horizontal edges `p` and `q`: an
@@ -836,6 +844,20 @@ transports the cell along that equality. -/
 theorem changeRight_eqToIso (h : (⟨r⟩ : D.VerticalGlobular b d) = ⟨r'⟩) (α : D.Cell p q l r) :
     D.changeRight (eqToIso h) α = α.cast rfl rfl rfl (congrArg HorizontalGlobular.edge h) :=
   D.appendRight_eqToHom h α
+
+/-- Changing the left boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeLeft_cast (e : D.VerticalIso l l') (hp : p = p') (hq : q = q') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeLeft e (α.cast hp hq rfl hr) = (D.changeLeft e α).cast hp hq rfl hr :=
+  D.prependLeft_cast e.inv hp hq hr α
+
+/-- Changing the right boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeRight_cast (e : D.VerticalIso r r') (hp : p = p') (hq : q = q') (hl : l = l')
+    (α : D.Cell p q l r) :
+    D.changeRight e (α.cast hp hq hl rfl) = (D.changeRight e α).cast hp hq hl rfl :=
+  D.appendRight_cast e.hom hp hq hl α
 
 /-- Changing the top boundary of a vertical pasting changes the top boundary of its upper
 cell. -/

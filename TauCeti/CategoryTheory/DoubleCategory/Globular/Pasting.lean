@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
 
 /-!
 # Boundary changes and parallel pasting
@@ -58,6 +59,42 @@ theorem hCompIso_refl_right (ep : D.HorizontalIso p p') (q : Edge H b c) :
       (D.hWhiskerRight q).mapIso ep := by
   rw [hCompIso_def]
   rfl
+
+/-- Pasting with an identity on the left is left whiskering of globular isomorphisms. -/
+@[simp]
+theorem hCompIso_refl_left (p : Edge H a b) (eq : D.HorizontalIso q q') :
+    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq =
+      (D.hWhiskerLeft p).mapIso eq := by
+  rw [hCompIso_def]
+  rfl
+
+/-- Pasting two globular isomorphisms decomposes as right whiskering followed by left
+whiskering in `D.HorizontalBicategory`. -/
+theorem hCompIso_hom_eq_whiskerRight_comp_whiskerLeft (ep : D.HorizontalIso p p')
+    (eq : D.HorizontalIso q q') :
+    (D.hCompIso ep eq).hom =
+      @CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩
+          (HorizontalGlobular.mk p) (HorizontalGlobular.mk p') ep.hom (HorizontalGlobular.mk q) ≫
+        @CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩
+          (HorizontalGlobular.mk p') (HorizontalGlobular.mk q)
+          (HorizontalGlobular.mk q') eq.hom := by
+  apply HorizontalGlobular.hom_ext
+  rw [hCompIso_hom_cell, HorizontalBicategory.hComp_cell]
+
+/-- Pasting two globular isomorphisms decomposes as left whiskering followed by right
+whiskering in `D.HorizontalBicategory`. -/
+theorem hCompIso_hom_eq_whiskerLeft_comp_whiskerRight (ep : D.HorizontalIso p p')
+    (eq : D.HorizontalIso q q') :
+    (D.hCompIso ep eq).hom =
+      @CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩
+          (HorizontalGlobular.mk p) (HorizontalGlobular.mk q) (HorizontalGlobular.mk q') eq.hom ≫
+        @CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩
+          (HorizontalGlobular.mk p) (HorizontalGlobular.mk p') ep.hom
+          (HorizontalGlobular.mk q') :=
+  (D.hCompIso_hom_eq_whiskerRight_comp_whiskerLeft ep eq).trans
+    (@CategoryTheory.Bicategory.whisker_exchange D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩
+      (HorizontalGlobular.mk p) (HorizontalGlobular.mk p')
+      (HorizontalGlobular.mk q) (HorizontalGlobular.mk q') ep.hom eq.hom).symm
 
 /-- Pasting respects composition of globular isomorphisms in both arguments. -/
 @[simp]

@@ -55,6 +55,17 @@ abbrev HorizontalGenerator (a b : O) :=
 abbrev singletonFunctor (a b : O) : D.HorizontalGenerator a b ⥤ D.HorizontalGlobular a b :=
   inducedFunctor _
 
+variable {D} in
+/-- The underlying globular morphism of an equality morphism between horizontal generators
+is the equality morphism between their singleton paths. -/
+theorem horizontalGenerator_eqToHom_hom {a b : O}
+    {f g : D.HorizontalGenerator a b} (h : f = g) :
+    (@eqToHom (D.HorizontalGenerator a b) _ f g h).hom =
+      eqToHom (congrArg (fun x ↦
+        (⟨@Quiver.Hom.toPath O H _ _ x⟩ : D.HorizontalGlobular a b)) h) := by
+  subst h
+  simp
+
 namespace HorizontalRepresentation
 
 variable {D} (R : D.HorizontalRepresentation)

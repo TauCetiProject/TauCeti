@@ -72,6 +72,27 @@ theorem horizontalGeneratorFunctor_map_hom_cell {a b : O₁}
       (F.map α.hom.cell).cast (F.hMap_toPath f) (F.hMap_toPath g)
         (F.vMap_id a) (F.vMap_id b) := (rfl)
 
+/-- If `F.horizontalGeneratorFunctor` sends a morphism `α` to a conjugate of `β` by equality
+morphisms, then `F.map` sends the underlying cell of `α` to the transported cell of `β`. -/
+theorem map_cell_of_horizontalGeneratorFunctor_map_eq {a b : O₁}
+    {f g : D₁.HorizontalGenerator a b} {f' g' : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
+    {α : f ⟶ g} {β : f' ⟶ g'}
+    {hf : F.hGenerator f = f'} {hg : g' = F.hGenerator g}
+    (h : (F.horizontalGeneratorFunctor a b).map α =
+      @eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _ hf ≫
+        β ≫ @eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _ hg) :
+    F.map α.hom.cell =
+      β.hom.cell.cast
+        ((F.hMap_toPath f).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) hf)).symm
+        ((F.hMap_toPath g).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) hg.symm)).symm
+        (F.vMap_id a).symm (F.vMap_id b).symm := by
+  have hc := congrArg (fun γ ↦ γ.hom.cell) h
+  simp only [InducedCategory.comp_hom, horizontalGeneratorFunctor_map_hom_cell,
+    StrictDoubleCategory.horizontalGenerator_eqToHom_hom,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell] at hc
+  exact eq_of_heq ((Cell.cast_heq ..).symm.trans
+    ((heq_of_eq hc).trans ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)))
+
 /-- Singleton inclusion intertwines the generator and path actions. The components are
 exactly the equalities expressing preservation of singleton paths. -/
 def horizontalGeneratorComparison (a b : O₁) :

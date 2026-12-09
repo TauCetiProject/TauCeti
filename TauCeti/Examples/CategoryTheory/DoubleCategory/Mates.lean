@@ -374,7 +374,7 @@ theorem freeLoop_reduceCellEquiv_hComp_mates
           (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
           (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
           ((matesDoubleIso FreeLoop).hom.map β)) :=
-  rightAdjointDoubleCategory.mates_map_reduceCellEquiv_hComp α β
+  rightAdjointDoubleCategory.mates_map_reduceCellEquiv_hComp_repCompIso α β
 
 end FreeLoopChecks
 

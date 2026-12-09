@@ -78,6 +78,7 @@ theorem map_mulIso {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.H
   rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell, hF.map_mulIso_hom f g,
     Cell.cast_cast]
   erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  -- `HorizontalGlobular.ext` path proofs match by proof irrelevance.
   rfl
 
 include hF in
@@ -115,6 +116,7 @@ private theorem map_hCompFunctor_repIso {a b c : O₁}
       (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge))).symm))
   simp only [Functor.mapIso_hom, Iso.prod_hom, eqToIso.hom] at hp
   erw [hp, D₂.hCompIso_def]
+  -- `Prod.mkHom` and `hCompFunctor.obj` unfold to the same `hCompIso` domain/codomain.
   rfl
 
 include hF in
@@ -163,6 +165,7 @@ private theorem map_repIso_hComp_aux {a b c : O₁}
   erw [← Category.assoc (eqToHom _) (eqToHom _) ((R₂.mulIso _ _).hom ≫ _), eqToHom_trans,
     ← Category.assoc (eqToHom _) (eqToHom _) ((R₂.mulIso _ _).hom ≫ _), eqToHom_trans,
     ← Category.assoc (eqToHom _) ((R₂.mulIso _ _).hom), hmeq, Category.assoc, eqToHom_trans]
+  -- The remaining `eqToHom` composites match by proof irrelevance on path equalities.
   rfl
 
 include hF in
@@ -193,6 +196,7 @@ theorem map_repCompIso {a b c : O₁}
           eqToHom (HorizontalGlobular.ext
             (F.hMap_toPath (R₁.mul (R₁.rep p.edge) (R₁.rep q.edge)))) := by
     erw [← Category.assoc, ← hnat, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+    -- `Functor.mapIso_hom` and `Iso.trans_hom` match the remaining equality definitionally.
     rfl
   rw [heq]
   have hR₁ : ((D₁.singletonFunctor a c).mapIso (R₁.repCompIso p q)).hom =
@@ -223,6 +227,7 @@ theorem map_repCompIso {a b c : O₁}
   erw [Functor.mapIso_hom, Iso.trans_hom, Iso.trans_hom, Functor.map_comp,
     Functor.map_comp, eqToIso.hom, eqToIso.hom, eqToHom_map, eqToHom_map, hR₂,
     Category.assoc, Category.assoc]
+  -- Both sides match up to `eqToHom` proof irrelevance and `inducedFunctor_map` unfolding.
   rfl
 
 include hF in
@@ -240,20 +245,13 @@ theorem map_repCompIso_hom_cell {a b c : O₁}
           (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
             ((hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).trans
               (congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge))))).symm
-        (F.vMap_id a).symm (F.vMap_id c).symm := by
-  have h := congrArg
-    (fun e : (F.horizontalGeneratorFunctor a c).obj
-          (R₁.rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)) ≅
-        (F.horizontalGeneratorFunctor a c).obj (R₁.mul (R₁.rep p.edge) (R₁.rep q.edge)) ↦
-      e.hom.hom.cell)
-    (hF.map_repCompIso p q)
-  simp only [Iso.trans_hom, Functor.mapIso_hom, InducedCategory.comp_hom, eqToIso.hom,
-    horizontalGeneratorFunctor_map_hom_cell] at h
-  erw [StrictDoubleCategory.horizontalGenerator_eqToHom_hom,
-    StrictDoubleCategory.horizontalGenerator_eqToHom_hom,
-    HorizontalGlobular.eqToHom_comp_eqToHom_cell] at h
-  exact eq_of_heq ((Cell.cast_heq ..).symm.trans
-    ((heq_of_eq h).trans ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)))
+        (F.vMap_id a).symm (F.vMap_id c).symm :=
+  F.map_cell_of_horizontalGeneratorFunctor_map_eq
+    (hf := (hF.map_rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).trans
+      (congrArg R₂.rep (F.hMap_comp p.edge q.edge)))
+    (hg := (congrArg₂ R₂.mul (hF.map_rep p.edge).symm (hF.map_rep q.edge).symm).trans
+      (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm)
+    (congrArg Iso.hom (hF.map_repCompIso p q))
 
 include hF in
 /-- Mapping the inverse `repCompIso` cell agrees with the inverse `repCompIso` of the
@@ -270,20 +268,15 @@ theorem map_repCompIso_inv_cell {a b c : O₁}
           (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
             ((hF.map_rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).trans
               (congrArg R₂.rep (F.hMap_comp p.edge q.edge))))).symm
-        (F.vMap_id a).symm (F.vMap_id c).symm := by
-  have h := congrArg
-    (fun e : (F.horizontalGeneratorFunctor a c).obj
-          (R₁.rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)) ≅
-        (F.horizontalGeneratorFunctor a c).obj (R₁.mul (R₁.rep p.edge) (R₁.rep q.edge)) ↦
-      e.inv.hom.cell)
-    (hF.map_repCompIso p q)
-  simp only [Iso.trans_inv, Functor.mapIso_inv, InducedCategory.comp_hom, eqToIso.inv,
-    Category.assoc, horizontalGeneratorFunctor_map_hom_cell] at h
-  erw [StrictDoubleCategory.horizontalGenerator_eqToHom_hom,
-    StrictDoubleCategory.horizontalGenerator_eqToHom_hom,
-    HorizontalGlobular.eqToHom_comp_eqToHom_cell] at h
-  exact eq_of_heq ((Cell.cast_heq ..).symm.trans
-    ((heq_of_eq h).trans ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)))
+        (F.vMap_id a).symm (F.vMap_id c).symm :=
+  F.map_cell_of_horizontalGeneratorFunctor_map_eq
+    (hf := (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).trans
+      (congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge)))
+    (hg := ((hF.map_rep (@Quiver.Path.comp O₁ H₁ _ _ _ p.edge q.edge)).trans
+      (congrArg R₂.rep (F.hMap_comp p.edge q.edge))).symm)
+    (by
+      simpa only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv, Category.assoc] using
+        congrArg Iso.inv (hF.map_repCompIso p q))
 
 end TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation
 
@@ -409,17 +402,9 @@ private theorem map_vertical_repIso (F : RepresentedImplicitDoubleFunctor R₁ R
     (F.toStrictDoubleFunctor.verticalGlobularFunctor a b).mapIso (R₁.vertical.repIso l) =
       R₂.vertical.repIso (F.vMap l) ≪≫ eqToIso (HorizontalGlobular.ext
         ((F.vMap_toPath (R₁.vertical.rep l)).trans
-          (congrArg (@Quiver.Hom.toPath O₂ V₂ _ _) (F.vGenerator_rep l))).symm) := by
-  erw [F.vertical.map_repIso l]
-  rfl
-
-private theorem changeRight_cast_left {O : Type u₁} {H : Category.{h₁} O} {V : Category.{v₁} O}
-    {D : StrictDoubleCategory.{s₁} O H V} {a b c d : O} {p : Edge H a b} {q : Edge H c d}
-    {l l' : Edge V a c} {r r' : Edge V b d} (e : D.VerticalIso r r') (hl : l = l')
-    (α : D.Cell p q l r) :
-    D.changeRight e (α.cast rfl rfl hl rfl) = (D.changeRight e α).cast rfl rfl hl rfl := by
-  subst hl
-  rfl
+          (congrArg (@Quiver.Hom.toPath O₂ V₂ _ _) (F.vGenerator_rep l))).symm) :=
+  -- `verticalGlobularFunctor` and `vMap_toPath` compute to `transpose.horizontalGlobularFunctor`.
+  F.vertical.map_repIso l
 
 /-- Mapping commutes with reducing all four path boundaries to represented generators. -/
 theorem map_reduceCellEquiv (F : RepresentedImplicitDoubleFunctor R₁ R₂) {a b c d : O₁}
@@ -446,8 +431,9 @@ theorem map_reduceCellEquiv (F : RepresentedImplicitDoubleFunctor R₁ R₂) {a 
     D₂.changeTop_trans, D₂.changeTop_eqToIso,
     D₂.changeRight_trans, D₂.changeRight_eqToIso,
     D₂.changeLeft_trans, D₂.changeLeft_eqToIso,
-    changeRight_cast_left, Cell.cast_cast, D₂.changeTop_cast, Cell.cast_cast,
+    D₂.changeRight_cast, Cell.cast_cast, D₂.changeTop_cast, Cell.cast_cast,
     D₂.changeBottom_cast, Cell.cast_cast]
+  -- `F.horizontal`/`F.vertical` and `D₂.transpose` boundaries match by path proof irrelevance.
   rfl
 
 end TauCeti.RepresentedImplicitDoubleFunctor

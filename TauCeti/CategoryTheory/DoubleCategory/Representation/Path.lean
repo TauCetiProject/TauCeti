@@ -35,7 +35,17 @@ open scoped Bicategory
 
 variable {O : Type u} {H : Quiver.{h} O} {V : Category.{v} O}
   {D : StrictDoubleCategory.{s} O (pathCategory O H) V}
-  (R : D.HorizontalRepresentation) [Bicategory.Strict R.GeneratorBicategory]
+  (R : D.HorizontalRepresentation)
+
+/-- Rewriting the path domain of `repIso` inverse commutes with equality morphisms. -/
+theorem eqToHom_comp_repIso_inv {a b : O} {p q : @Quiver.Path O H a b} (h : p = q) :
+    eqToHom (congrArg (fun x ↦ (⟨x.toPath⟩ : D.HorizontalGlobular a b)) (congrArg R.rep h)) ≫
+        (R.repIso q).inv =
+      (R.repIso p).inv ≫ eqToHom (congrArg HorizontalGlobular.mk h) := by
+  subst h
+  simp
+
+variable [Bicategory.Strict R.GeneratorBicategory]
 
 /-- Recursive representation is evaluation in the category of represented generators. -/
 theorem rep_eq_composePath {a b : O} (p : @Quiver.Path O H a b) :
