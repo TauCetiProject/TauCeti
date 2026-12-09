@@ -25,7 +25,7 @@ coefficients `map f` acts on the constant coefficient.
 
 ## Main definitions
 
-* `TauCeti.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
+* `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
 
 ## Main results
@@ -65,7 +65,7 @@ public section
 
 open scoped PowerSeries
 
-namespace TauCeti
+namespace PowerSeries
 
 section CoeffZ
 
@@ -96,6 +96,10 @@ theorem coeffZ_of_nonneg (f : PowerSeries R) {k : ℤ} (hk : 0 ≤ k) :
   simp [coeffZ_def, hk]
 
 end CoeffZ
+
+end PowerSeries
+
+namespace TauCeti
 
 open Finset Function
 

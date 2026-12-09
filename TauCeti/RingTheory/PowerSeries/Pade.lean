@@ -26,25 +26,25 @@ and `n`.
 
 ## Main definitions
 
-* `TauCeti.IsPadePair f m n p q`: `(p, q)` is a Padé pair of type `(m, n)` for `f`.
-* `TauCeti.pade f m n`: the Padé approximant `r_{mn}`, a rational function.
-* `TauCeti.IsBakerPade f m n A B`: `A/B` is the Baker approximant `[m/n]`, normalized by
+* `PowerSeries.IsPadePair f m n p q`: `(p, q)` is a Padé pair of type `(m, n)` for `f`.
+* `PowerSeries.pade f m n`: the Padé approximant `r_{mn}`, a rational function.
+* `PowerSeries.IsBakerPade f m n A B`: `A/B` is the Baker approximant `[m/n]`, normalized by
   `B(0) = 1`.
-* `TauCeti.padeHankel f m n`: the `n × n` Hankel matrix with entries `c_{m−n+i+j+1}`.
+* `PowerSeries.padeHankel f m n`: the `n × n` Hankel matrix with entries `c_{m−n+i+j+1}`.
 
 ## Main results
 
-* `TauCeti.isPadePair_iff_coeff`, `TauCeti.isPadePair_iff_eq_trunc`: a Padé pair in terms of
+* `PowerSeries.isPadePair_iff_coeff`, `PowerSeries.isPadePair_iff_eq_trunc`: a Padé pair in terms of
   coefficients; the numerator is the truncation of `f q` at degree `m`, and the coefficients of
   `f q` of index `m + 1, …, m + n` vanish.
-* `TauCeti.IsPadePair.mul_eq_mul`: two Padé pairs of the same type satisfy `p Q = P q`, over any
+* `PowerSeries.IsPadePair.mul_eq_mul`: two Padé pairs of the same type satisfy `p Q = P q`, over any
   commutative ring.
-* `TauCeti.exists_isPadePair`, `TauCeti.exists_padePair_and_eq_cross`: Padé pairs exist over a
-  field.
-* `TauCeti.IsPadePair.pade_eq`: `pade f m n = p/q` for every Padé pair `(p, q)`.
-* `TauCeti.isPadePair_trunc_one`, `TauCeti.pade_zero_right`: `r_{m0}` is the Taylor section of
-  degree `m`.
-* `TauCeti.IsBakerPade.isPadePair`, `TauCeti.IsBakerPade.pade_eq`: a Baker approximant is a
+* `PowerSeries.exists_isPadePair`, `PowerSeries.exists_padePair_and_eq_cross`: Padé pairs exist over
+  a field.
+* `PowerSeries.IsPadePair.pade_eq`: `pade f m n = p/q` for every Padé pair `(p, q)`.
+* `PowerSeries.isPadePair_trunc_one`, `PowerSeries.pade_zero_right`: `r_{m0}` is the Taylor section
+  of degree `m`.
+* `PowerSeries.IsBakerPade.isPadePair`, `PowerSeries.IsBakerPade.pade_eq`: a Baker approximant is a
   Padé pair, and equals `r_{mn}`.
 
 ## References
@@ -65,7 +65,7 @@ noncomputable section
 
 open Polynomial
 
-namespace TauCeti
+namespace PowerSeries
 
 section Semiring
 
@@ -74,13 +74,13 @@ variable {R : Type*} [Semiring R]
 /-- The Hankel matrix of Baker and Graves-Morris, zero-based: the `n × n` matrix with entries
 `c_{m−n+i+j+1}`, `0 ≤ i, j < n`, where `c_k = 0` for `k < 0`. -/
 def padeHankel (f : PowerSeries R) (m n : ℕ) : Matrix (Fin n) (Fin n) R :=
-  hankelMatrix (fun k => coeffZ f ((m : ℤ) - n + k + 1)) n
+  TauCeti.hankelMatrix (fun k => coeffZ f ((m : ℤ) - n + k + 1)) n
 
 /-- The entries of `padeHankel`. -/
 @[simp]
 theorem padeHankel_apply (f : PowerSeries R) (m n : ℕ) (i j : Fin n) :
     padeHankel f m n i j = coeffZ f ((m : ℤ) - n + i + j + 1) := by
-  simp only [padeHankel, hankelMatrix_apply, Nat.cast_add, add_assoc]
+  simp only [padeHankel, TauCeti.hankelMatrix_apply, Nat.cast_add, add_assoc]
 
 end Semiring
 
@@ -276,4 +276,4 @@ theorem IsBakerPade.pade_eq (h : IsBakerPade f m n A B) :
 
 end Field
 
-end TauCeti
+end PowerSeries
