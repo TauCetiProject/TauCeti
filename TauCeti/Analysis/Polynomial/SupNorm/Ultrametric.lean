@@ -63,6 +63,6 @@ theorem supNorm_le_supNorm_mul_of_monic {p q : K[X]} (hq : q.Monic) :
   rcases subsingleton_or_nontrivial K with _ | _
   · exact le_of_eq (congrArg Polynomial.supNorm (Subsingleton.elim p (p * q)))
   · have := NormMulClass.toNormOneClass (α := K)
-    exact supNorm_le_supNorm_mul_of_one_le_supNorm (one_le_supNorm_of_monic hq)
+    exact supNorm_le_supNorm_mul_of_one_le_supNorm hq.one_le_supNorm
 
 end Polynomial
