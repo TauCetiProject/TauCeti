@@ -196,9 +196,9 @@ theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.ed
   rw [← Finset.card_biUnion]
   · exact Finset.card_le_card (Finset.biUnion_subset.2 fun u _ ↦ G.incidenceFinset_subset u)
   · intro a ha b hb hab
-    rw [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset, coe_incidenceFinset,
-      Set.disjoint_iff_inter_eq_empty]
-    exact G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
+    simpa only [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset,
+      Set.disjoint_iff_inter_eq_empty] using
+      G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by
