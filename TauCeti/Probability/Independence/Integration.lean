@@ -27,6 +27,8 @@ expectation zero as soon as one member is read exactly once, through a factor of
 singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
+Conversely for sums: if `Y` and `Z` are independent and `Y + Z` has a finite `p`-th moment, so
+does `Y` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -193,6 +195,57 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
     MemLp (fun ω ↦ star (X ω) * Y ω) 2 P :=
   h.memLp_two_of_norm_le_mul hX hY (hX.star.aestronglyMeasurable.mul hY.aestronglyMeasurable)
     (.of_forall fun ω ↦ by simpa only [norm_star] using norm_mul_le (star (X ω)) (Y ω))
+
+/-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
+`Lᵖ`. -/
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
+    (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {p : ℝ≥0∞}
+    (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · exact memLp_measure_zero
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact memLp_zero_iff_aestronglyMeasurable.2 hY.aestronglyMeasurable
+  have hne : (ae (μ.map Z)).NeBot :=
+    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
+  -- It suffices to find `z` with `Y + z` in `Lᵖ`, since then so is `Y = (Y + z) - z`.
+  suffices ∃ z, MemLp (fun ω ↦ Y ω + z) p μ by
+    obtain ⟨z, hz⟩ := this
+    convert hz.sub (memLp_const z) using 1
+    ext ω
+    simp
+  -- By independence, the joint law of `(Y, Z)` is the product of the laws.
+  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hY hZ).1 h
+  rcases eq_or_ne p ∞ with rfl | hp
+  · -- `‖y + z‖ₑ` is at most the essential supremum `C` of `‖Y + Z‖ₑ` for almost every pair
+    -- `(y, z)`, hence for some `z` and almost every `y`.
+    have hC : eLpNormEssSup (Y + Z) μ ≠ ∞ := by
+      rw [← eLpNorm_exponent_top (hY.add hZ).aestronglyMeasurable]
+      exact hYZ.eLpNorm_ne_top
+    have hmeas : MeasurableSet {x : E × E | ‖x.1 + x.2‖ₑ ≤ eLpNormEssSup (Y + Z) μ} :=
+      measurableSet_le (by fun_prop) measurable_const
+    have hae : ∀ᵐ x ∂(μ.map Y).prod (μ.map Z), ‖x.1 + x.2‖ₑ ≤ eLpNormEssSup (Y + Z) μ := by
+      rw [← hprod, ae_map_iff (hY.prodMk hZ) hmeas]
+      exact ae_le_eLpNormEssSup
+    obtain ⟨z, hz⟩ := ((Measure.ae_ae_comm (p := fun y z ↦ ‖y + z‖ₑ ≤ eLpNormEssSup (Y + Z) μ)
+      hmeas).1 (Measure.ae_ae_of_ae_prod hae)).exists
+    rw [ae_map_iff hY (measurableSet_le (by fun_prop) measurable_const)] at hz
+    refine ⟨z, memLp_top_of_bound_eNorm (hY.add_const z).aestronglyMeasurable
+      (eLpNormEssSup (Y + Z) μ).toNNReal ?_⟩
+    filter_upwards [hz] with ω hω
+    rwa [ENNReal.coe_toNNReal hC]
+  · -- `∫⁻ ‖Y + Z‖ₑ ^ p` is an iterated integral against the two laws, so the inner integral
+    -- `∫⁻ ‖y + z‖ₑ ^ p` against the law of `Y` is finite for some `z`.
+    have hg : Measurable fun x : E × E ↦ ‖x.1 + x.2‖ₑ ^ p.toReal := by fun_prop
+    have hfin : ∫⁻ ω, ‖(Y ω, Z ω).1 + (Y ω, Z ω).2‖ₑ ^ p.toReal ∂μ < ∞ :=
+      lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hYZ.eLpNorm_lt_top
+    rw [← lintegral_map' hg.aemeasurable (hY.prodMk hZ), hprod,
+      lintegral_prod_symm _ hg.aemeasurable] at hfin
+    obtain ⟨z, hz⟩ := (ae_lt_top' (by fun_prop) hfin.ne).exists
+    rw [lintegral_map' (by fun_prop) hY] at hz
+    exact ⟨z, (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp
+      (hY.add_const z).aestronglyMeasurable).2 hz⟩
 
 /-- For independent variables, the totalized Bochner integral of the squared product norm is
 the product of the squared-norm integrals. For square-integrable variables these are their
