@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Digraph.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Combinatorics.Digraph.Basic
 import TauCeti.Data.List.Sort
+import TauCeti.GroupTheory.Perm.Cycle.Induction
 import TauCeti.GroupTheory.Perm.Fin
 
 /-!
@@ -146,13 +147,9 @@ theorem mono {E : Digraph W} (hDE : D ≤ E) (hσ : D.IsSpanningCycle σ) : E.Is
 
 /-- Every vertex of a finite digraph with a spanning cycle is reachable from every other vertex. -/
 theorem forall_reflTransGen_adj [Finite W]
-    (hσ : D.IsSpanningCycle σ) (u v : W) : Relation.ReflTransGen D.Adj u v := by
-  obtain ⟨n, rfl⟩ := hσ.isCycleOn.exists_pow_eq' (Set.toFinite _) (Set.mem_univ u)
-    (Set.mem_univ v)
-  induction n with
-  | zero => exact .refl
-  | succ n ih =>
-    simpa [pow_succ', Equiv.Perm.mul_apply] using ih.tail (hσ.adj ((σ ^ n) u))
+    (hσ : D.IsSpanningCycle σ) (u v : W) : Relation.ReflTransGen D.Adj u v :=
+  hσ.isCycleOn.induction (Set.toFinite _) (Set.mem_univ u) .refl
+    (fun x _ hx => hx.tail (hσ.adj x)) (Set.mem_univ v)
 
 end IsSpanningCycle
 

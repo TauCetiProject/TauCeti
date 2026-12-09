@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Digraph.Tournament.Connectivity
+import TauCeti.GroupTheory.Perm.Cycle.Induction
 import TauCeti.GroupTheory.Perm.Splice
 import Mathlib.Data.Finset.Max
 
@@ -104,15 +105,10 @@ private theorem uniform_of_notMem (hT : T.IsTournament) {x : V} (hx : x ∉ s) :
   · left
     obtain ⟨a, ha, hax⟩ := hin
     intro b hb
-    obtain ⟨n, rfl⟩ := hc.exists_pow_eq' s.finite_toSet ha hb
-    induction n with
-    | zero => exact hax
-    | succ n ih =>
-      have hmem : (σ ^ n) a ∈ s := by simpa [Perm.coe_pow] using hc.1.1.iterate n ha
-      have hnext : σ ((σ ^ n) a) ∈ s := hc.1.mapsTo hmem
-      have hnot := not_insert hc hf he hm hmem hx (ih hmem)
-      simpa [pow_succ', Perm.mul_apply] using
-        (hT.adj_iff_not_adj (ne_of_mem_of_not_mem hnext hx)).2 hnot
+    refine hc.induction (p := fun c => T.Adj c x) s.finite_toSet ha hax
+      (fun c hc' hcx => ?_) hb
+    exact (hT.adj_iff_not_adj (ne_of_mem_of_not_mem (hc.1.mapsTo hc') hx)).2
+      (not_insert hc hf he hm hc' hx hcx)
   · right
     intro a ha
     exact (hT.adj_iff_not_adj (ne_of_mem_of_not_mem ha hx).symm).2
