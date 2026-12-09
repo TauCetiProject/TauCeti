@@ -42,6 +42,10 @@ hypercubes of the sublinks.
 
 ## Main results
 
+* `TauCeti.ChainHypercube.transferSeries_eq_of_ordConnected`,
+  `TauCeti.ChainHypercube.arrow_transfer_eq_of_ordConnected` and its analogues for the inclusion,
+  the projection and the homotopy: transferring a hypercube whose vertices are the image of an order
+  embedding of cubes with order-connected range restricts the transfer of `H`.
 * `TauCeti.ChainHypercube.transferSeries_faceZero`,
   `TauCeti.ChainHypercube.transferSeries_faceOne`: the perturbation series of a face is the
   restriction of the perturbation series of `H`.
@@ -72,18 +76,27 @@ variable {R ι : Type*} [Semiring R] [Fintype ι] [DecidableEq ι]
   (H : ChainHypercube R C) {dN : ∀ S, Module.End R (N S)}
   (c : ∀ S, LinearSpecialContraction (H.arrow S S) (dN S))
 
-/-! ### Restricting the perturbation series along an embedding of cubes -/
+/-! ### Restricting the transfer along an embedding of cubes
 
-/-- **Restriction of the perturbation series.** Let `H'` be a hypercube in the directions `κ` whose
-vertices are vertices `e S` of `H`, for an order embedding `e` of cubes with order-connected image,
-with the arrows of `H` between them and contractions with the same homotopies. Then its
-perturbation series is the restriction of that of `H`: the strictly increasing paths of the cube
-of `ι` between two vertices in the image of `e` stay in that image. -/
-private theorem transferSeries_eq_of_ordConnected {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (e : Finset κ ↪o Finset ι) (he : (Set.range e).OrdConnected)
-    (H' : ChainHypercube R fun S ↦ C (e S)) {dN' : ∀ S, Module.End R (N (e S))}
+Let `H'` be a hypercube in the directions `κ` whose vertices are vertices `e S` of `H`, for an order
+embedding `e` of cubes with order-connected image, with the arrows of `H` between them. The
+strictly increasing paths of the cube of `ι` between two vertices in the image of `e` stay in that
+image, so transferring `H'` along contractions that agree with those of `H` restricts the transfer
+of `H`. -/
+
+section Embedding
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] (e : Finset κ ↪o Finset ι)
+  (he : (Set.range e).OrdConnected) (H' : ChainHypercube R fun S ↦ C (e S))
+  (hD : ∀ S T, H'.arrow S T = H.arrow (e S) (e T))
+
+include he hD
+
+/-- **Restriction of the perturbation series.** If the vertices of `H'` are contracted with the
+homotopies of the contractions of the corresponding vertices of `H`, the perturbation series of
+`H'` is the restriction of that of `H`. -/
+theorem transferSeries_eq_of_ordConnected {dN' : ∀ S, Module.End R (N (e S))}
     (c' : ∀ S, LinearSpecialContraction (H'.arrow S S) (dN' S))
-    (hD : ∀ S T, H'.arrow S T = H.arrow (e S) (e T))
     (hh : ∀ S, (c' S).homotopy = (c (e S)).homotopy) (S T : Finset κ) :
     H'.transferSeries c' S T = H.transferSeries c (e S) (e T) := by
   induction T using Finset.strongInduction with
@@ -97,47 +110,56 @@ private theorem transferSeries_eq_of_ordConnected {κ : Type*} [Fintype κ] [Dec
       refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
       rw [hD, hh, ih U (mem_Ioo.1 hU).2, RelEmbedding.coe_toEmbedding]
 
-/-! ### The two faces as embeddings of cubes -/
+variable (c' : ∀ S, LinearSpecialContraction (H'.arrow S S) (dN (e S)))
+  (hh : ∀ S, (c' S).homotopy = (c (e S)).homotopy)
+
+include hh
+
+/-- **Restriction of the transfer.** If the vertices of `H'` are contracted with the contractions
+of the corresponding vertices of `H`, the transfer of `H'` has the arrows of the transfer of `H`
+between them. -/
+theorem arrow_transfer_eq_of_ordConnected (hi : ∀ S, (c' S).incl = (c (e S)).incl)
+    (hp : ∀ S, (c' S).proj = (c (e S)).proj) (S T : Finset κ) :
+    (H'.transfer c').arrow S T = (H.transfer c).arrow (e S) (e T) := by
+  by_cases hST : S = T
+  · subst hST
+    rw [arrow_transfer_self, arrow_transfer_self]
+  · rw [arrow_transfer_of_ne _ _ hST, H.transferSeries_eq_of_ordConnected c e he H' hD c' hh, hi,
+      hp, arrow_transfer_of_ne _ _ (e.injective.ne hST)]
+
+/-- The inclusion of the transfer of `H'` restricts the inclusion of the transfer of `H`. -/
+theorem arrow_transferIncl_eq_of_ordConnected (hi : ∀ S, (c' S).incl = (c (e S)).incl)
+    (S T : Finset κ) :
+    (H'.transferIncl c').arrow S T = (H.transferIncl c).arrow (e S) (e T) := by
+  by_cases hST : S = T
+  · subst hST
+    rw [arrow_transferIncl_self, arrow_transferIncl_self, hi]
+  · rw [arrow_transferIncl_of_ne _ _ hST, H.transferSeries_eq_of_ordConnected c e he H' hD c' hh,
+      hh, hi, arrow_transferIncl_of_ne _ _ (e.injective.ne hST)]
+
+/-- The projection onto the transfer of `H'` restricts the projection onto the transfer of `H`. -/
+theorem arrow_transferProj_eq_of_ordConnected (hp : ∀ S, (c' S).proj = (c (e S)).proj)
+    (S T : Finset κ) :
+    (H'.transferProj c').arrow S T = (H.transferProj c).arrow (e S) (e T) := by
+  by_cases hST : S = T
+  · subst hST
+    rw [arrow_transferProj_self, arrow_transferProj_self, hp]
+  · rw [arrow_transferProj_of_ne _ _ hST, H.transferSeries_eq_of_ordConnected c e he H' hD c' hh,
+      hh, hp, arrow_transferProj_of_ne _ _ (e.injective.ne hST)]
+
+/-- The homotopy of the transfer of `H'` restricts the homotopy of the transfer of `H`. -/
+theorem arrow_transferHomotopy_eq_of_ordConnected (S T : Finset κ) :
+    (H'.transferHomotopy c').arrow S T = (H.transferHomotopy c).arrow (e S) (e T) := by
+  by_cases hST : S = T
+  · subst hST
+    rw [arrow_transferHomotopy_self, arrow_transferHomotopy_self, hh]
+  · rw [arrow_transferHomotopy_of_ne _ _ hST,
+      H.transferSeries_eq_of_ordConnected c e he H' hD c' hh, hh, hh,
+      arrow_transferHomotopy_of_ne _ _ (e.injective.ne hST)]
+
+end Embedding
 
 variable (a : ι)
-
-/-- The vertices `↑S` of the `0`-face, as an order embedding of cubes. -/
-private abbrev faceZeroEmbedding : Finset {b // b ≠ a} ↪o Finset ι :=
-  mapEmbedding (Embedding.subtype _)
-
-/-- The vertices `a ↑S` of the `1`-face, as an order embedding of cubes. -/
-private abbrev faceOneEmbedding : Finset {b // b ≠ a} ↪o Finset ι :=
-  OrderEmbedding.ofMapLEIff (fun S ↦ insert a (S.map (Embedding.subtype _)))
-    fun _ _ ↦ insert_map_subtype_subset_insert_map_subtype_iff
-
-omit [Fintype ι] in
-/-- Distinct sets of the other directions stay distinct once `a` is inserted. -/
-private theorem insert_map_subtype_ne {S T : Finset {b // b ≠ a}} (h : S ≠ T) :
-    insert a (S.map (Embedding.subtype _)) ≠ insert a (T.map (Embedding.subtype _)) :=
-  fun h' ↦ h <| map_injective _ <| (insert_right_inj
-    (S.notMem_map_subtype_of_not_property (not_not_intro rfl))
-    (T.notMem_map_subtype_of_not_property (not_not_intro rfl))).1 h'
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- Every vertex between two vertices of the `0`-face avoids `a`, so lies in the `0`-face. -/
-private theorem ordConnected_range_faceZeroEmbedding :
-    (Set.range (faceZeroEmbedding (ι := ι) a)).OrdConnected := by
-  classical
-  refine ⟨?_⟩
-  rintro _ - _ ⟨T, rfl⟩ U ⟨-, hU⟩
-  refine ⟨U.subtype (· ≠ a), ?_⟩
-  have ha : a ∉ U := fun ha ↦ (mem_map.1 (hU ha)).elim fun b hb ↦ b.property hb.2
-  rw [mapEmbedding_apply, subtype_map, filter_ne', erase_eq_of_notMem ha]
-
-omit [Fintype ι] in
-/-- Every vertex between two vertices of the `1`-face contains `a`, so lies in the `1`-face. -/
-private theorem ordConnected_range_faceOneEmbedding :
-    (Set.range (faceOneEmbedding (ι := ι) a)).OrdConnected := by
-  refine ⟨?_⟩
-  rintro _ ⟨S, rfl⟩ _ - U ⟨hU, -⟩
-  refine ⟨U.subtype (· ≠ a), ?_⟩
-  have ha : a ∈ U := hU (mem_insert_self _ _)
-  rw [OrderEmbedding.coe_ofMapLEIff, subtype_map, filter_ne', insert_erase ha]
 
 /-! ### The contractions of the vertices of the faces -/
 
@@ -193,9 +215,8 @@ contractions of its vertices, is the restriction of the perturbation series of `
 theorem transferSeries_faceZero (S T : Finset {b // b ≠ a}) :
     (H.faceZero a).transferSeries (H.faceZeroContraction c a) S T =
       H.transferSeries c (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) :=
-  H.transferSeries_eq_of_ordConnected c (faceZeroEmbedding a)
-    (ordConnected_range_faceZeroEmbedding a) (H.faceZero a) _ (H.arrow_faceZero a)
-    (H.faceZeroContraction_homotopy c a) S T
+  H.transferSeries_eq_of_ordConnected c _ (ordConnected_range_mapEmbedding_subtype_ne a) _
+    (H.arrow_faceZero a) _ (H.faceZeroContraction_homotopy c a) S T
 
 /-- **The perturbation series of the `1`-face** of `H` in the direction `a`, transferred along the
 contractions of its vertices, is the restriction of the perturbation series of `H`. -/
@@ -204,9 +225,8 @@ theorem transferSeries_faceOne (S T : Finset {b // b ≠ a}) :
     (H.faceOne a).transferSeries (H.faceOneContraction c a) S T =
       H.transferSeries c (insert a (S.map (Embedding.subtype _)))
         (insert a (T.map (Embedding.subtype _))) :=
-  H.transferSeries_eq_of_ordConnected c (faceOneEmbedding a)
-    (ordConnected_range_faceOneEmbedding a) (H.faceOne a) _ (H.arrow_faceOne a)
-    (H.faceOneContraction_homotopy c a) S T
+  H.transferSeries_eq_of_ordConnected c _ (ordConnected_range_insertMapSubtypeNeOrderEmbedding a) _
+    (H.arrow_faceOne a) _ (H.faceOneContraction_homotopy c a) S T
 
 /-- **Transferring the `0`-face gives the `0`-face of the transfer.** The `0`-face of `H` in the
 direction `a`, transferred along the contractions of its vertices, is the `0`-face of the
@@ -215,12 +235,9 @@ theorem transfer_faceZero :
     (H.faceZero a).transfer (H.faceZeroContraction c a) = (H.transfer c).faceZero a := by
   ext S T : 3
   rw [arrow_faceZero]
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transfer_self, arrow_transfer_self]
-  · rw [arrow_transfer_of_ne _ _ hST, transferSeries_faceZero,
-      faceZeroContraction_incl, faceZeroContraction_proj,
-      arrow_transfer_of_ne _ _ ((map_injective _).ne hST)]
+  exact H.arrow_transfer_eq_of_ordConnected c _ (ordConnected_range_mapEmbedding_subtype_ne a) _
+    (H.arrow_faceZero a) _ (H.faceZeroContraction_homotopy c a) (H.faceZeroContraction_incl c a)
+    (H.faceZeroContraction_proj c a) S T
 
 /-- **Transferring the `1`-face gives the `1`-face of the transfer.** The `1`-face of `H` in the
 direction `a`, transferred along the contractions of its vertices, is the `1`-face of the
@@ -230,12 +247,10 @@ theorem transfer_faceOne :
       (H.transfer c).faceOne a := by
   ext S T : 3
   rw [arrow_faceOne]
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transfer_self, arrow_transfer_self]
-  · rw [arrow_transfer_of_ne _ _ hST, transferSeries_faceOne,
-      faceOneContraction_incl, faceOneContraction_proj,
-      arrow_transfer_of_ne _ _ (insert_map_subtype_ne a hST)]
+  exact H.arrow_transfer_eq_of_ordConnected c _
+    (ordConnected_range_insertMapSubtypeNeOrderEmbedding a) _ (H.arrow_faceOne a) _
+    (H.faceOneContraction_homotopy c a) (H.faceOneContraction_incl c a)
+    (H.faceOneContraction_proj c a) S T
 
 /-- **The face map of the transferred hypercube** in the direction `a` has the arrows
 `p X_{↑S, a ↑T} i` of the transfer of `H` from the `0`-face to the `1`-face. Unlike the arrows
@@ -245,9 +260,8 @@ theorem arrow_faceMap_transfer (S T : Finset {b // b ≠ a}) :
       (c (insert a (T.map (Embedding.subtype _)))).proj ∘ₗ
         H.transferSeries c (S.map (Embedding.subtype _)) (insert a (T.map (Embedding.subtype _))) ∘ₗ
           (c (S.map (Embedding.subtype _))).incl := by
-  rw [arrow_faceMap, arrow_transfer_of_ne]
-  exact fun h ↦ S.notMem_map_subtype_of_not_property (not_not_intro rfl)
-    (h ▸ mem_insert_self a _)
+  rw [arrow_faceMap]
+  exact arrow_transfer_of_ne _ _ ((subtypeNeSumEquiv a).injective.ne Sum.inl_ne_inr)
 
 /-! ### The deformation retraction on the faces -/
 
@@ -256,39 +270,29 @@ inclusion of the transfer of `H`. -/
 @[simp]
 theorem arrow_transferIncl_faceZero (S T : Finset {b // b ≠ a}) :
     ((H.faceZero a).transferIncl (H.faceZeroContraction c a)).arrow S T =
-      (H.transferIncl c).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) := by
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transferIncl_self, arrow_transferIncl_self, faceZeroContraction_incl]
-  · rw [arrow_transferIncl_of_ne _ _ hST, transferSeries_faceZero,
-      faceZeroContraction_homotopy, faceZeroContraction_incl,
-      arrow_transferIncl_of_ne _ _ ((map_injective _).ne hST)]
+      (H.transferIncl c).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) :=
+  H.arrow_transferIncl_eq_of_ordConnected c _ (ordConnected_range_mapEmbedding_subtype_ne a) _
+    (H.arrow_faceZero a) _ (H.faceZeroContraction_homotopy c a) (H.faceZeroContraction_incl c a)
+    S T
 
 /-- On the `0`-face, the projection onto the transfer of the face is the restriction of the
 projection onto the transfer of `H`. -/
 @[simp]
 theorem arrow_transferProj_faceZero (S T : Finset {b // b ≠ a}) :
     ((H.faceZero a).transferProj (H.faceZeroContraction c a)).arrow S T =
-      (H.transferProj c).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) := by
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transferProj_self, arrow_transferProj_self, faceZeroContraction_proj]
-  · rw [arrow_transferProj_of_ne _ _ hST, transferSeries_faceZero,
-      faceZeroContraction_homotopy, faceZeroContraction_proj,
-      arrow_transferProj_of_ne _ _ ((map_injective _).ne hST)]
+      (H.transferProj c).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) :=
+  H.arrow_transferProj_eq_of_ordConnected c _ (ordConnected_range_mapEmbedding_subtype_ne a) _
+    (H.arrow_faceZero a) _ (H.faceZeroContraction_homotopy c a) (H.faceZeroContraction_proj c a)
+    S T
 
 /-- On the `0`-face, the homotopy of the transfer of the face is the restriction of the homotopy
 of the transfer of `H`. -/
 @[simp]
 theorem arrow_transferHomotopy_faceZero (S T : Finset {b // b ≠ a}) :
     ((H.faceZero a).transferHomotopy (H.faceZeroContraction c a)).arrow S T =
-      (H.transferHomotopy c).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) := by
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transferHomotopy_self, arrow_transferHomotopy_self, faceZeroContraction_homotopy]
-  · rw [arrow_transferHomotopy_of_ne _ _ hST, transferSeries_faceZero,
-      faceZeroContraction_homotopy, faceZeroContraction_homotopy,
-      arrow_transferHomotopy_of_ne _ _ ((map_injective _).ne hST)]
+      (H.transferHomotopy c).arrow (S.map (Embedding.subtype _)) (T.map (Embedding.subtype _)) :=
+  H.arrow_transferHomotopy_eq_of_ordConnected c _ (ordConnected_range_mapEmbedding_subtype_ne a) _
+    (H.arrow_faceZero a) _ (H.faceZeroContraction_homotopy c a) S T
 
 /-- On the `1`-face, the inclusion of the transfer of the face is the restriction of the
 inclusion of the transfer of `H`. -/
@@ -296,13 +300,10 @@ inclusion of the transfer of `H`. -/
 theorem arrow_transferIncl_faceOne (S T : Finset {b // b ≠ a}) :
     ((H.faceOne a).transferIncl (H.faceOneContraction c a)).arrow S T =
       (H.transferIncl c).arrow (insert a (S.map (Embedding.subtype _)))
-        (insert a (T.map (Embedding.subtype _))) := by
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transferIncl_self, arrow_transferIncl_self, faceOneContraction_incl]
-  · rw [arrow_transferIncl_of_ne _ _ hST, transferSeries_faceOne,
-      faceOneContraction_homotopy, faceOneContraction_incl,
-      arrow_transferIncl_of_ne _ _ (insert_map_subtype_ne a hST)]
+        (insert a (T.map (Embedding.subtype _))) :=
+  H.arrow_transferIncl_eq_of_ordConnected c _
+    (ordConnected_range_insertMapSubtypeNeOrderEmbedding a) _ (H.arrow_faceOne a) _
+    (H.faceOneContraction_homotopy c a) (H.faceOneContraction_incl c a) S T
 
 /-- On the `1`-face, the projection onto the transfer of the face is the restriction of the
 projection onto the transfer of `H`. -/
@@ -310,13 +311,10 @@ projection onto the transfer of `H`. -/
 theorem arrow_transferProj_faceOne (S T : Finset {b // b ≠ a}) :
     ((H.faceOne a).transferProj (H.faceOneContraction c a)).arrow S T =
       (H.transferProj c).arrow (insert a (S.map (Embedding.subtype _)))
-        (insert a (T.map (Embedding.subtype _))) := by
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transferProj_self, arrow_transferProj_self, faceOneContraction_proj]
-  · rw [arrow_transferProj_of_ne _ _ hST, transferSeries_faceOne,
-      faceOneContraction_homotopy, faceOneContraction_proj,
-      arrow_transferProj_of_ne _ _ (insert_map_subtype_ne a hST)]
+        (insert a (T.map (Embedding.subtype _))) :=
+  H.arrow_transferProj_eq_of_ordConnected c _
+    (ordConnected_range_insertMapSubtypeNeOrderEmbedding a) _ (H.arrow_faceOne a) _
+    (H.faceOneContraction_homotopy c a) (H.faceOneContraction_proj c a) S T
 
 /-- On the `1`-face, the homotopy of the transfer of the face is the restriction of the homotopy
 of the transfer of `H`. -/
@@ -324,12 +322,9 @@ of the transfer of `H`. -/
 theorem arrow_transferHomotopy_faceOne (S T : Finset {b // b ≠ a}) :
     ((H.faceOne a).transferHomotopy (H.faceOneContraction c a)).arrow S T =
       (H.transferHomotopy c).arrow (insert a (S.map (Embedding.subtype _)))
-        (insert a (T.map (Embedding.subtype _))) := by
-  by_cases hST : S = T
-  · subst hST
-    rw [arrow_transferHomotopy_self, arrow_transferHomotopy_self, faceOneContraction_homotopy]
-  · rw [arrow_transferHomotopy_of_ne _ _ hST, transferSeries_faceOne,
-      faceOneContraction_homotopy, faceOneContraction_homotopy,
-      arrow_transferHomotopy_of_ne _ _ (insert_map_subtype_ne a hST)]
+        (insert a (T.map (Embedding.subtype _))) :=
+  H.arrow_transferHomotopy_eq_of_ordConnected c _
+    (ordConnected_range_insertMapSubtypeNeOrderEmbedding a) _ (H.arrow_faceOne a) _
+    (H.faceOneContraction_homotopy c a) S T
 
 end TauCeti.ChainHypercube
