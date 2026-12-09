@@ -12,7 +12,6 @@ import Mathlib.Data.Int.Log
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
 
 /-!
 # Reduction theory for `GL_n` over the adeles
@@ -111,8 +110,8 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
     rw [zpow_natCast]
   obtain ⟨ξ, hξ0, hξ⟩ := Matrix.GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem
     (diagGL fun _ : Unit ↦ a * t) (by
-      rw [← NNReal.coe_lt_coe, hnorm, Fintype.card_unit, pow_one, NNReal.coe_mul,
-        NNReal.coe_pow, NNReal.coe_ofNat, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
+      rw [← NNReal.coe_lt_coe, hnorm, Fintype.card_unit, pow_one]
+      push_cast [Int.norm_eq_abs]
       calc _ = c * ((2 ^ Fintype.card (InfinitePlace K) * √|(discr K : ℝ)|) / c) := by
             field_simp
         _ < c * ((2 : ℝ) ^ d) ^ N := by gcongr
@@ -125,11 +124,11 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
   have hξ0' : ξ () ≠ 0 := fun h ↦ hξ0 (funext fun u ↦ by rwa [Subsingleton.elim u ()])
   have hab : (a : 𝔸[K]) * t * b = algebraMap K 𝔸[K] (ξ ()) := by
     rw [← Units.val_mul, Units.mul_inv_cancel_left]
-  have hinv : ((a⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) = t * (b * algebraMap K 𝔸[K] (ξ ())⁻¹) :=
+  have hainv : ((a⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) = t * (b * algebraMap K 𝔸[K] (ξ ())⁻¹) :=
     Units.inv_eq_of_mul_eq_one_right (by
       rw [← mul_assoc, ← mul_assoc, hab, ← map_mul, mul_inv_cancel₀ hξ0', map_one])
   refine ⟨ha, b * algebraMap K 𝔸[K] (ξ ())⁻¹,
-    mul_mem_mul hb (mem_image_of_mem _ ?_), congrArg MulOpposite.op hinv.symm⟩
+    mul_mem_mul hb (mem_image_of_mem _ ?_), congrArg MulOpposite.op hainv.symm⟩
   exact ⟨_, mem_image_of_mem _ ha, b, hb, hab⟩
 
 end TauCeti.GlobalNumberFields
