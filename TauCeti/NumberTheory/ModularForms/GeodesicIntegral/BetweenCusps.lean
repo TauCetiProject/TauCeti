@@ -55,6 +55,8 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_same`, `TauCeti.cuspIntegral_symm`: `∫_a^a = 0` and `∫_b^a = -∫_a^b`.
 * `TauCeti.cuspIntegral_slash`: the substitution `z ↦ γ • z`,
   `∫_a^b (F ∣[2] γ)(z) dz = ∫_{γ • a}^{γ • b} F(z) dz`.
+* `TauCeti.cuspIntegral_slash_of_map_eq_J`: the reflection `τ ↦ -conj τ`,
+  `∫_a^b (F ∣[2] J)(z) dz = -conj (∫_{-a}^{-b} F(z) dz)`.
 * `TauCeti.cuspIntegral_zero`, `TauCeti.cuspIntegral_smul`: the integral of `0` vanishes, and the
   integral is homogeneous under scalar multiplication of the integrand.
 * `TauCeti.cuspIntegral_add`, `TauCeti.cuspIntegral_sum`: additivity in the integrand, for
@@ -368,6 +370,43 @@ theorem cuspIntegral_slash (F : ℍ → ℂ) {γ : GL (Fin 2) ℚ}
     exact mul_pos hγ hg
   rw [← mul_smul, ← mul_smul, cuspIntegral_smul_zero_smul_infty _ hg,
     cuspIntegral_smul_zero_smul_infty _ hγg, geodesicIntegral_mul]
+
+/-- **The reflection `τ ↦ -conj τ`.** For a rational matrix `D` mapping to `J = diag(-1, 1)`, which
+acts on `ℍ` by `τ ↦ -conj τ` and on the cusps by `x ↦ -x`, the integral of the reflected one-form
+`(F ∣[2] D)(z) dz` from `a` to `b` is minus the conjugate of the integral of `F(z) dz` from `D • a`
+to `D • b`: the reflection reverses the orientation of the geodesic, and the slash by a matrix of
+negative determinant conjugates. No integrability is needed: both sides vanish together. -/
+theorem cuspIntegral_slash_of_map_eq_J (F : ℍ → ℂ) {D : GL (Fin 2) ℚ}
+    (hD : (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1]) (a b : OnePoint ℚ) :
+    cuspIntegral (F ∣[(2 : ℤ)] D) a b = -conj (cuspIntegral F (D • a) (D • b)) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  obtain ⟨g, hg, rfl, rfl⟩ := OnePoint.exists_smul_zero_infty_eq hab
+  replace hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det := hg ▸ one_pos
+  have hDD : D * D = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [hD]
+  have hD0 : D • ((0 : ℚ) : OnePoint ℚ) = ((0 : ℚ) : OnePoint ℚ) := by
+    rw [OnePoint.smul_some_eq_ite]
+    simp [hD]
+  have hDinf : D • (∞ : OnePoint ℚ) = ∞ := by
+    rw [OnePoint.smul_infty_eq_self_iff]
+    simp [hD]
+  -- the conjugate `D g D` has positive determinant and the reflected cusps
+  have hdet : 0 < ((D * g * D : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ).det := by
+    rw [Units.val_mul, Units.val_mul, Matrix.det_mul, Matrix.det_mul, hD]
+    simpa using hg
+  have h₀ : (D * g * D) • ((0 : ℚ) : OnePoint ℚ) = D • g • ((0 : ℚ) : OnePoint ℚ) := by
+    rw [mul_smul, mul_smul, hD0]
+  have hinf : (D * g * D) • (∞ : OnePoint ℚ) = D • g • (∞ : OnePoint ℚ) := by
+    rw [mul_smul, mul_smul, hDinf]
+  have hslash : (F ∣[(2 : ℤ)] D) ∣[(2 : ℤ)] g = (F ∣[(2 : ℤ)] (D * g * D)) ∣[(2 : ℤ)] D := by
+    rw [← SlashAction.slash_mul, ← SlashAction.slash_mul, mul_assoc (D * g), hDD, mul_one]
+  rw [← h₀, ← hinf, cuspIntegral_smul_zero_smul_infty _ hg,
+    cuspIntegral_smul_zero_smul_infty _ hdet, geodesicIntegral_def, geodesicIntegral_def, hslash]
+  simp_rw [resToImagAxis_slash_of_map_eq_J _ _ hD]
+  rw [integral_conj, map_mul, conj_I]
+  ring
 
 /-- The integral between cusps is homogeneous under scalar multiplication of the integrand:
 `∫_a^b c F(z) dz = c ∫_a^b F(z) dz`. Additivity in the integrand needs integrability, and holds

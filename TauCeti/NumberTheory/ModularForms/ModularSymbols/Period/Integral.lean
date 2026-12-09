@@ -70,6 +70,10 @@ law, stated through `TauCeti.binaryFormRep`, needs `R` to be a ring.
   polynomial in `τ` whose coefficients are the periods `∫_α^β f(z) zʲ dz`.
 * `TauCeti.ModularSymbols.periodIntegrand_slash_mapGL`: for `γ ∈ SL(2, ℤ)`, slashing the
   integrand of `f` against `P` by `γ` gives the integrand of `f ∣[k] γ` against `P ∣ γ`.
+* `TauCeti.ModularSymbols.periodIntegrand_slash_of_map_eq_J`,
+  `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_slash_of_map_eq_J`: the integrand and the
+  periods of the conjugate form `τ ↦ conj (f (-conj τ))` against a binary form with real
+  coefficients, `∫_a^b conj (f(-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) P(-z, 1) dz)`.
 * `TauCeti.ModularSymbols.geodesicIntegral_mapGL_mul_periodIntegrand`: the transformation law
   `∫_{γβ}^{γα} f(z) P(z, 1) dz = ∫_β^α (f ∣[k] γ)(z) (P ∣ γ)(z, 1) dz` for `γ ∈ SL(2, ℤ)`, and
   `TauCeti.ModularSymbols.geodesicIntegral_mapGL_mul_periodIntegrand_of_mem`: its form for `γ`
@@ -426,6 +430,48 @@ theorem periodIntegrand_slash_mapGL {k : ℤ} (hk : k = w + 2) (f : ℍ → ℂ)
   congr 2
   ext i
   fin_cases i <;> simp [num, denom, mapGL_coe_matrix, Matrix.map_apply]
+
+/-- **The period integrand of the conjugate form.** For a rational matrix `D` mapping to
+`J = diag(-1, 1)`, the slash `f ∣[k] D` is the conjugate form `τ ↦ conj (f (-conj τ))`, in every
+weight `k`. For a binary form `P` with real coefficients, its period integrand against `P` is the
+weight-`2` slash by `D` of the period integrand of `f` against `P(-X, Y)`. -/
+theorem periodIntegrand_slash_of_map_eq_J [Algebra R ℝ] [IsScalarTower R ℝ ℂ] (k : ℤ)
+    (f : ℍ → ℂ) (P : homogeneousSubmodule (Fin 2) R w) {D : GL (Fin 2) ℚ}
+    (hD : (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1]) :
+    periodIntegrand (f ∣[k] D) P =
+      periodIntegrand f (binaryFormRep R w (op !![-1, 0; 0, 1]) P) ∣[(2 : ℤ)] D := by
+  have hDJ : Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) D = J := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [hD, J]
+  have hJ (n : ℤ) (G : ℍ → ℂ) (τ : ℍ) : (G ∣[n] J) τ = starRingEnd ℂ (G (J • τ)) := by
+    simp [ModularForm.slash_apply]
+  -- real coefficients commute with complex conjugation
+  have hc : (starRingEnd ℂ).comp (algebraMap R ℂ) = algebraMap R ℂ := by
+    ext r
+    simp [IsScalarTower.algebraMap_apply R ℝ ℂ]
+  have hconj (x : Fin 2 → ℂ) (p : MvPolynomial (Fin 2) R) :
+      starRingEnd ℂ (aeval x p) = aeval (fun i ↦ starRingEnd ℂ (x i)) p := by
+    rw [map_aeval, hc, coe_eval₂Hom, aeval_def]
+  funext τ
+  rw [ModularForm.rat_slash, ModularForm.rat_slash, hDJ, periodIntegrand_apply, hJ, hJ,
+    periodIntegrand_apply, map_mul, hconj, coe_binaryFormRep_apply, aeval_linearSubst]
+  refine congrArg (starRingEnd ℂ (f (J • τ)) * ·)
+    (congrArg (fun v ↦ aeval v (P : MvPolynomial (Fin 2) R)) ?_)
+  funext i
+  fin_cases i <;> simp [coe_J_smul, mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- **The periods of the conjugate form.** For a rational matrix `D` mapping to `J = diag(-1, 1)`,
+cusps `a`, `b` and a binary form `P` with real coefficients,
+`∫_a^b conj (f(-conj z)) P(z, 1) dz = -conj (∫_{-a}^{-b} f(z) P(-z, 1) dz)`, in every weight. This
+is the homological form of the identity `ψ_f ∣ ι = (-1)ᵏ conj (ψ_{fᶜ})` relating the involution
+`ι` of modular symbols to the conjugate form `fᶜ`. -/
+theorem cuspIntegral_periodIntegrand_slash_of_map_eq_J [Algebra R ℝ] [IsScalarTower R ℝ ℂ]
+    (k : ℤ) (f : ℍ → ℂ) (P : homogeneousSubmodule (Fin 2) R w) {D : GL (Fin 2) ℚ}
+    (hD : (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1]) (a b : OnePoint ℚ) :
+    cuspIntegral (periodIntegrand (f ∣[k] D) P) a b =
+      -starRingEnd ℂ (cuspIntegral (periodIntegrand f (binaryFormRep R w (op !![-1, 0; 0, 1]) P))
+        (D • a) (D • b)) := by
+  rw [periodIntegrand_slash_of_map_eq_J k f P hD, cuspIntegral_slash_of_map_eq_J _ hD]
 
 /-- **The transformation law of the periods under `SL(2, ℤ)`**:
 `∫_{γ g • 0}^{γ g • ∞} f(z) P(z, 1) dz = ∫_{g • 0}^{g • ∞} (f ∣[k] γ)(z) (P ∣ γ)(z, 1) dz`,
