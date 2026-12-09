@@ -269,7 +269,7 @@ theorem integral_norm_add_sq [IsProbabilityMeasure P] {U V : Ω → EuclideanSpa
   rw [(hUV.add_left hU hV hW hVV).integral_inner hW hW,
     hSU.integral_inner hU hU, hSV.integral_inner hV hV,
     integral_add (hU.integrable one_le_two) (hV.integrable one_le_two), hU0]
-  simp [trace_add]
+  simp only [add_zero, zero_add, transpose_zero, trace_add, inner_zero_left]
   ring
 
 end HasCrossCov
