@@ -664,3 +664,28 @@ theorem weight_lt_weight_of_toLex_lt [LinearOrder σ] {B : ℕ} {y : σ → ℤ}
 end Finsupp
 
 end LexWeight
+
+namespace Finsupp
+
+/-- For positive natural weights, weight one is a single factor of weight one. -/
+theorem weight_eq_one_iff_of_pos {σ : Type*} (w : σ → ℕ) (hw : ∀ i, 0 < w i)
+    {d : σ →₀ ℕ} : weight w d = 1 ↔ ∃ i, w i = 1 ∧ d = single i 1 := by
+  classical
+  constructor
+  · intro hd
+    let : NonTorsionWeight ℕ w := nonTorsionWeight_of ℕ w (fun i ↦ (hw i).ne')
+    have hne : d ≠ 0 := by intro h; simp [h] at hd
+    obtain ⟨i, hi⟩ := ne_iff.mp hne
+    have hwi : w i = 1 := Nat.le_antisymm ((le_weight_of_ne_zero' w hi).trans_eq hd) (hw i)
+    have hs := weight_sub_single_add (w := w) hi
+    rw [hd, hwi] at hs
+    have hz : weight w (d - single i 1) = 0 := by omega
+    have hsub := (weight_eq_zero_iff_eq_zero w).mp hz
+    refine ⟨i, hwi, ?_⟩
+    have he := sub_add_single_one_cancel hi
+    rw [hsub, zero_add] at he
+    exact he.symm
+  · rintro ⟨i, hi, rfl⟩
+    simp only [weight_single, one_smul, hi]
+
+end Finsupp

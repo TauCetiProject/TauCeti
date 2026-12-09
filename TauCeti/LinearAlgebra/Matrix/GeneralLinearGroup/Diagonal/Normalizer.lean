@@ -40,9 +40,11 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   matrices.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
-* `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`, and
-  `TauCeti.permutationGL_mul_diagGL_mulSingle`: moving a permutation matrix past a diagonal one,
-  in either direction, relabels the diagonal entries.
+* `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`,
+  `TauCeti.permutationGL_mul_diagGL_mulSingle`, and
+  `TauCeti.permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL`:
+  moving a permutation matrix past a diagonal one, in either direction, relabels the diagonal
+  entries, and composing cyclic-shift monomial matrices multiplies their diagonal factors.
 * `TauCeti.diagGL_mul_permutationGL_injective` and `TauCeti.diagGL_mul_permutationGL_inj`: over a
   nontrivial semiring both factors of a monomial matrix `diagGL d * permutationGL σ` are
   determined by the product; `TauCeti.permutationGL_mul_diagGL_inj` is the same statement for
@@ -584,5 +586,44 @@ theorem diagonalNormalizerQuotientMulEquivPerm_symm_apply (σ : Equiv.Perm (Fin 
 end IsCancelMulZero
 
 end
+
+/-- For `a ≠ 0` in `Fin N` and any unit `ϖ : kˣ`, the product of the two complementary
+shift-diagonal matrices
+`(permutationGL (Equiv.addRight (-a))⁻¹ * diagGL s_{-a})` and
+`(permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)` equals `diagGL (fun _ ↦ ϖ⁻¹)`. -/
+theorem permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL
+    {k : Type*} [Semiring k] {N : ℕ} [NeZero N] (ϖ : kˣ) {a : Fin N} (ha : a ≠ 0) :
+    (permutationGL (Equiv.addRight (-a))⁻¹ *
+        diagGL (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)) *
+      (permutationGL (Equiv.addRight a)⁻¹ *
+        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) =
+      diagGL (fun _ : Fin N ↦ ϖ⁻¹) := by
+  let s : Fin N → kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
+  let s' : Fin N → kˣ := fun i ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1
+  let π : Equiv.Perm (Fin N) := Equiv.addRight a
+  have hcomm : diagGL s' * permutationGL π⁻¹ =
+      permutationGL π⁻¹ * diagGL (s' ∘ (π⁻¹ : Equiv.Perm (Fin N))) :=
+    diagGL_mul_permutationGL π⁻¹ s'
+  calc (permutationGL (Equiv.addRight (-a))⁻¹ * diagGL s') *
+        (permutationGL π⁻¹ * diagGL s)
+      = (permutationGL (Equiv.addRight (-a))⁻¹ * permutationGL π⁻¹) *
+          (diagGL (s' ∘ (π⁻¹ : Equiv.Perm (Fin N))) * diagGL s) := by
+          rw [mul_assoc, ← mul_assoc (diagGL s'), hcomm]; group
+    _ = diagGL (fun _ : Fin N ↦ ϖ⁻¹) := by
+        have hp : (Equiv.addRight (-a))⁻¹ * π⁻¹ = 1 := by ext i; simp [π, add_assoc]
+        rw [← map_mul, hp, map_one, one_mul, ← map_mul]
+        congr 1; ext i
+        have hneg : (-a : Fin N).val = N - a.val := by rw [Fin.val_neg]; simp [ha]
+        have hπi : π.symm i = i - a := by simp [π, sub_eq_add_neg]
+        by_cases hi : a ≤ i
+        · have hnot : ¬ (-a : Fin N) ≤ i - a := by
+            rw [Fin.le_def, Fin.coe_sub_iff_le.mpr hi, hneg]; omega
+          simp [s', s, hπi, hi, hnot]
+        · have hle : (-a : Fin N) ≤ i - a := by
+            have : i.val < a.val := not_le.mp hi
+            have h1 : (i - a).val = N - a.val + i.val := by
+              rw [Fin.sub_def]; dsimp only; rw [Nat.mod_eq_of_lt (by omega)]
+            rw [Fin.le_def, h1, hneg]; omega
+          simp [s', s, hπi, hi, hle]
 
 end TauCeti

@@ -34,6 +34,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.one_le_coe_of_two_le`: an exponent `2 ≤ q` in `ℝ≥0` satisfies `1 ≤ q` in `ℝ≥0∞`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`: for `0 < p ≤ q`, the exponent
   `1 / p.toReal - 1 / q.toReal` is nonnegative.
+* `ENNReal.one_div_toReal_inj`: on nonzero exponents, `s ↦ 1 / s.toReal` is injective.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
   conversely `ENNReal.toReal_inv_le_of_two_le`: an exponent `2 ≤ r` has `1 / r ≤ 1 / 2`.
 * `ENNReal.toReal_inv_eq_zero_iff`, `ENNReal.toReal_inv_eq_inv_natCast_iff`,
@@ -41,6 +42,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `n ≠ 0`, `1 / r = 1 / n` exactly when `r = n` and `1 / r ≤ 1 / n` exactly when `n ≤ r`.
 * `ENNReal.one_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_lt_one`: for `1 ≤ p` (resp.
   `1 < p`), the Hölder exponent `1 - 1 / p.toReal` is nonnegative (resp. `p.toReal⁻¹ < 1`).
+* `ENNReal.toReal_inv_lt_toReal_inv`: for `0 < a < b`, the reciprocal exponents satisfy
+  `b.toReal⁻¹ < a.toReal⁻¹`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_sub_toReal_inv_le_one`,
   `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: bounds in `[0, 1]` and `[0, 1)` on the reciprocal
   exponent gap `p.toReal⁻¹ - q.toReal⁻¹`.
@@ -71,7 +74,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.two_add_four_div_natCast_eq`: the exponent `2 + 4 / n` equals `m` when `2 n + 4 = m n`.
 * `ENNReal.one_lt_one_add_two_div_natCast`, `ENNReal.one_add_two_div_natCast_ne_top`: the exponent
   `1 + 2 / d` lies in `(1, ∞)` for `d ≠ 0`.
-* `TauCeti.fact_one_le_four_ennreal`: `1 ≤ 4`, recorded as a `Fact` for use with `Lp` spaces.
+* `TauCeti.fact_one_le_four_ennreal`, `TauCeti.fact_one_le_six_ennreal`: `1 ≤ 4` and `1 ≤ 6`,
+  recorded as `Fact`s for use with `Lp` spaces.
 * `TauCeti.fact_one_le_two_add_four_div_natCast`, `TauCeti.fact_one_le_one_add_two_div_natCast`:
   `1 ≤ 2 + 4 / d` and `1 ≤ 1 + 2 / d`, recorded as `Fact`s for use with `Lp` spaces.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
@@ -158,6 +162,12 @@ theorem one_div_toReal_sub_one_div_toReal_nonneg {p q : ℝ≥0∞} (hp : p ≠ 
   simpa only [one_div, toReal_inv, sub_nonneg] using
     toReal_mono (inv_ne_top.2 hp) (ENNReal.inv_le_inv.2 hpq)
 
+/-- On nonzero exponents, `s ↦ 1 / s.toReal` is injective (with `1 / ∞` read as `0`). -/
+theorem one_div_toReal_inj {s t : ℝ≥0∞} (hs : s ≠ 0) (ht : t ≠ 0) :
+    1 / s.toReal = 1 / t.toReal ↔ s = t := by
+  rw [one_div, one_div, ← toReal_inv, ← toReal_inv,
+    toReal_eq_toReal_iff' (inv_ne_top.2 hs) (inv_ne_top.2 ht), inv_inj]
+
 /-- An exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`. Along a Strichartz admissible
 pair this is the fact that the space exponent `r` lies on the `L^r` side of `L²`. -/
 theorem two_le_of_toReal_inv_le {r : ℝ≥0∞} (hr : r ≠ 0) (h : (r⁻¹).toReal ≤ 2⁻¹) : 2 ≤ r := by
@@ -200,6 +210,12 @@ theorem toReal_inv_lt_one {p : ℝ≥0∞} (hp : 1 < p) : p.toReal⁻¹ < 1 := b
   simpa only [toReal_inv, toReal_one] using
     (toReal_lt_toReal (inv_ne_top.2 (zero_lt_one.trans hp).ne') one_ne_top).2
       (ENNReal.inv_lt_one.2 hp)
+
+/-- For `a ≠ 0` and `a < b`, the reciprocal exponents read in `ℝ` satisfy
+`b.toReal⁻¹ < a.toReal⁻¹` (with `b = ∞` giving `0`). -/
+theorem toReal_inv_lt_toReal_inv {a b : ℝ≥0∞} (ha : a ≠ 0) (hab : a < b) :
+    b.toReal⁻¹ < a.toReal⁻¹ := by
+  simpa only [toReal_inv] using toReal_strict_mono (inv_ne_top.2 ha) (ENNReal.inv_lt_inv' hab)
 
 /-- For `1 ≤ p` and any `q`, the difference `p.toReal⁻¹ - q.toReal⁻¹` is at most `1`. -/
 theorem toReal_inv_sub_toReal_inv_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) (q : ℝ≥0∞) :
@@ -443,6 +459,9 @@ namespace TauCeti
 /-- `(1 : ℝ≥0∞) ≤ 4`, recorded as a `Fact` for use with `Lp` spaces. Compare Mathlib's
 `fact_one_le_two_ennreal`. -/
 instance fact_one_le_four_ennreal : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+
+/-- `(1 : ℝ≥0∞) ≤ 6`, recorded as a `Fact` for use with `Lp` spaces. -/
+instance fact_one_le_six_ennreal : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
 
 /-- `1 ≤ 2 + 4 / d`, recorded as a `Fact` for use with `Lp` spaces. -/
 instance fact_one_le_two_add_four_div_natCast (n : ℕ) : Fact (1 ≤ 2 + 4 / (n : ℝ≥0∞)) :=

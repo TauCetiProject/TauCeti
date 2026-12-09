@@ -53,7 +53,9 @@ one-parameter subgroup `T_μ`, the closure of `{exp (t μ) | t ∈ ℝ}`
 * `TauCeti.Lie.le_stabilizer_continuousAdjointRepresentation`: a commutative subgroup lies in the
   adjoint stabilizer of each element of its Lie algebra.
 * `TauCeti.Lie.stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation`:
-  `Z_G(Y)` is the stabilizer of the value of `Y` at the identity in the tangent Lie algebra.
+  `Z_G(Y)` is the stabilizer of the value of `Y` at the identity in the tangent Lie algebra;
+  `TauCeti.Lie.stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation`
+  states it from the tangent Lie algebra side.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer`: on the tangent Lie algebra, the
   stabilizer of `μ` is the centralizer of `{exp (t μ) | t ∈ ℝ}`.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer_closedOneParameterSubgroup`: it is
@@ -173,6 +175,18 @@ theorem stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresen
   rw [mem_stabilizer_continuousAdjointRepresentation_iff, Representation.mem_stabilizer,
     adjointRepresentation_apply, ← tangentAd_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The stabilizer of `X` in the tangent Lie algebra is the adjoint stabilizer `Z_G(Y)` of the
+left-invariant derivation `Y` with value `Y(1) = X`. This is
+`stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation`, read backwards. -/
+theorem stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation
+    (X : GroupLieAlgebra I G) :
+    (adjointRepresentation ℝ I G).stabilizer X =
+      (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint).symm X) := by
+  rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation,
+    LieEquiv.apply_symm_apply]
 
 /-- **The adjoint stabilizer of `μ` is the centralizer of its one-parameter subgroup.** An element
 `g` satisfies `Ad_g μ = μ` exactly when it commutes with every `exp (t μ)`. -/

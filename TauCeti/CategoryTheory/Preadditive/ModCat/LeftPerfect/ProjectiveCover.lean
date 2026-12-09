@@ -5,14 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Semiperfect
 
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.Algebra.Module.ULift
+import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
+import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Coproduct
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Projective
 import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TNilpotent
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
@@ -28,12 +35,31 @@ superfluous in the projective module `P i`, so it is `J(C) · P i`, and the cove
 map `P i ⟶ P i ⧸ J(C) · P i`. Cokernels commute with coproducts, so `∐ P i ⟶ ∐ S i` is the
 quotient of `∐ P i` by `J(C) · ∐ P i`, which is again superfluous by Nakayama's lemma.
 
+Conversely, if every semisimple module has a projective cover, then `C` is left perfect. Simple
+modules have projective covers, so `C` is semiperfect, hence semilocal, and every quotient
+`P ⧸ J(C) · P` is semisimple. For a projective module `P`, a projective cover `Q ⟶ P ⧸ J(C) · P`
+receives a split epimorphism `g : P ⟶ Q` over `P ⧸ J(C) · P`. The kernel of `g` is a direct summand
+of `P` contained in `J(C) · P`, so it equals its own product with the radical and vanishes, since a
+nonzero projective module is never its own product with the radical. Thus `P ⟶ P ⧸ J(C) · P` is a
+projective cover and `J(C) · P` is superfluous in `P`. Mapping a projective module onto a module `M`
+with `J(C) · M = M` then shows `M = 0`, which is T-nilpotence of `J(C)`.
+
 ## Main results
 
 * `TauCeti.ModCat.isEssentialEpi_sigmaMap_of_isTNilpotent`: if the radical of `C` is T-nilpotent,
   a coproduct of projective covers of modules killed by the radical is a projective cover.
 * `TauCeti.IsLeftPerfectCategory.hasProjectiveCover`: over an essentially small left perfect
   category, every module has a projective cover.
+* `TauCeti.ModCat.isSuperfluous_jacobson_smul_of_hasProjectiveCover`: if `P` is projective and
+  `P ⧸ J(C) · P` has a projective cover, then `J(C) · P` is superfluous in `P`.
+* `TauCeti.isTNilpotent_jacobsonRadicalIdeal_of_forall_hasProjectiveCover`: if `P ⧸ J(C) · P` has
+  a projective cover for every projective `P`, then `J(C)` is T-nilpotent.
+* `TauCeti.IsLeftPerfectCategory.of_forall_isSemisimple_hasProjectiveCover`: if every semisimple
+  module has a projective cover, then `C` is left perfect.
+* `TauCeti.IsLeftPerfectRing.exists_isProjectiveCover`: every left module, in any universe, over
+  a left perfect ring has a projective cover. This is the case of the one-object category
+  `SingleObj Aᵐᵒᵖ`, whose modules are the left `A`-modules; to reach a module in a universe other
+  than that of `A`, the ring and the module are both lifted to a common universe.
 
 ## References
 
@@ -41,9 +67,19 @@ quotient of `∐ P i` by `J(C) · ∐ P i`, which is again superfluous by Nakaya
   Fund. Math. 96 (1977), 91–116, Theorem 5.4, proof of (7) ⇒ (8), p. 109, for covariant functors,
   applied here to `Cᵒᵖ`.
 * H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
-  Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 2.6, p. 473.
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 2.6 and the paragraph after it, p. 473, where
+  a ring with semisimple radical quotient and left T-nilpotent radical is shown to cover every
+  left module.
+* F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., Graduate Texts in
+  Mathematics 13, Springer, 1992, Theorem 28.4, (b) ⇒ (a), pp. 315–316, for left modules over a
+  ring.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
   Springer, 2001, Proposition (24.12), pp. 362–363, for right modules over a ring.
+* H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 2.3 and Proposition 2.7, pp. 472–474, and the
+  proof that the radical of a left perfect ring is left T-nilpotent, pp. 474–475, for the converse.
+* F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., GTM 13, Springer
+  (1992), Lemma 28.3, (d) implies (a), p. 315, for rings.
 -/
 
 public section
@@ -148,5 +184,94 @@ theorem IsLeftPerfectCategory.hasProjectiveCover [EssentiallySmall.{v} C]
   exact (hasProjectiveCover_iff _).2 ⟨∐ P, Limits.Sigma.map q ≫ e.inv,
     Projective.of_isColimit_cofan (coproductIsCoproduct P),
     (isEssentialEpi_sigmaMap_of_isTNilpotent hJ q hq hSJ).comp (isEssentialEpi_of_isIso _)⟩
+
+/-- **The radical is superfluous in a projective module covered modulo the radical.** Over an
+essentially small preadditive category, if `P : ModCat.{v} C` is projective and `P ⧸ J(C) · P` has a
+projective cover, then `J(C) · P` is superfluous in `P`, so that `P ⟶ P ⧸ J(C) · P` is itself a
+projective cover. -/
+theorem ModCat.isSuperfluous_jacobson_smul_of_hasProjectiveCover [EssentiallySmall.{v} C]
+    {P : ModCat.{v} C} [Projective P]
+    (h : HasProjectiveCover (cokernel ((jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul P).ι)) :
+    IsSuperfluous ((jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul P) := by
+  let K := (jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul P
+  obtain ⟨Q, e, _, he⟩ := (hasProjectiveCover_iff _).1 h
+  -- The quotient map factors as `g ≫ e` through a split epimorphism `g : P ⟶ Q`.
+  obtain ⟨g, hg, _⟩ := he.exists_comp_eq_and_isSplitEpi (f := cokernel.π K.ι) inferInstance
+  -- The kernel of `g` is a retract of `P`, hence projective.
+  let b := binaryBiconeOfIsSplitEpiOfKernel (kernelIsKernel g)
+  have hr : kernel.ι g ≫ b.fst = 𝟙 _ := b.inl_fst
+  have : Projective (kernel g) := Retract.projective ⟨kernel.ι g, b.fst, hr⟩
+  -- The kernel of `g` lies in `K = J(C) · P`, so it equals its own product with the radical.
+  have hle : Submodule.range (kernel.ι g) ≤ K := by
+    have hw : kernel.ι g ≫ cokernel.π K.ι = 0 := by rw [← hg, kernel.condition_assoc, zero_comp]
+    rw [← Abelian.monoLift_comp K.ι (kernel.ι g) hw]
+    exact (Submodule.range_comp_le _ _).trans K.range_ι.le
+  have htop : (jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul (kernel g) = ⊤ := by
+    rw [eq_top_iff, ← (Submodule.range_eq_top_iff (𝟙 _)).2 inferInstance, ← hr]
+    exact LeftMorphismIdeal.range_comp_le_smul _ hle b.fst
+  -- So the kernel of `g` vanishes, `g` is an isomorphism and `P ⟶ P ⧸ K` is a projective cover.
+  have : Mono g := Preadditive.mono_of_isZero_kernel g (jacobson_smul_eq_top_iff_isZero.1 htop)
+  have : IsIso g := isIso_of_mono_of_epi g
+  rw [← Submodule.isEssentialEpi_cokernel_π_ι_iff, ← hg]
+  exact (isEssentialEpi_of_isIso g).comp he
+
+/-- **T-nilpotence of the radical from projective covers modulo the radical.** Over an essentially
+small preadditive category `C`, if `P ⧸ J(C) · P` has a projective cover for every projective
+module `P : ModCat.{v} C`, then the radical `J(C)` is T-nilpotent. -/
+theorem isTNilpotent_jacobsonRadicalIdeal_of_forall_hasProjectiveCover [EssentiallySmall.{v} C]
+    (h : ∀ P : ModCat.{v} C, Projective P →
+      HasProjectiveCover (cokernel ((jacobsonRadicalIdeal C : LeftMorphismIdeal C).smul P).ι)) :
+    (jacobsonRadicalIdeal C : LeftMorphismIdeal C).IsTNilpotent := by
+  let J : LeftMorphismIdeal C := jacobsonRadicalIdeal C
+  refine ((LeftMorphismIdeal.isTNilpotent_tfae J).out 1 3).2 fun M hM ↦ ?_
+  -- Map a projective module `P` onto `M`. Then `J(C) · P` maps onto `J(C) · M = M`.
+  let π := Projective.π M
+  have : Epi ((J.smul (Projective.over M)).ι ≫ π) := by
+    rw [← ModCat.Submodule.range_eq_top_iff, J.range_smul_ι_comp_eq_of_epi, hM]
+  -- So `J(C) · P` and the kernel of `π` generate `P`, and as `J(C) · P` is superfluous, the
+  -- kernel of `π` is everything: `π = 0`, and `M = 0`.
+  have hsup := (epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top _ π).1 this
+  rw [imageSubobject_mono, sup_comm, ← ModCat.Submodule.orderIsoSubobject_apply] at hsup
+  have hJ : IsSuperfluous (ModCat.Submodule.orderIsoSubobject _ (J.smul (Projective.over M))) :=
+    (OrderIso.isSuperfluous_iff _ _).2
+      (ModCat.isSuperfluous_jacobson_smul_of_hasProjectiveCover (h _ inferInstance))
+  exact IsZero.of_epi_eq_zero π ((kernelSubobject_eq_top_iff π).1 (isSuperfluous_iff.1 hJ _ hsup))
+
+/-- **Left perfectness from projective covers of semisimple modules.** Over an essentially small
+preadditive category `C`, if every semisimple module `M : ModCat.{v} C` has a projective cover,
+then `C` is left perfect. -/
+theorem IsLeftPerfectCategory.of_forall_isSemisimple_hasProjectiveCover [EssentiallySmall.{v} C]
+    (h : ∀ M : ModCat.{v} C, M.IsSemisimple → HasProjectiveCover M) :
+    IsLeftPerfectCategory C := by
+  -- Simple modules are semisimple, so `C` is semiperfect, hence semilocal.
+  have : IsSemiperfectCategory C :=
+    ((ModCat.isSemiperfectCategory_tfae (C := C)).out 1 4).2
+      fun S (_ : Simple S) ↦ h S inferInstance
+  exact ⟨isTNilpotent_jacobsonRadicalIdeal_of_forall_hasProjectiveCover fun P _ ↦
+    h _ (ModCat.isSemisimple_cokernel_jacobson_smul P)⟩
+
+/-- **Projective covers over left perfect rings.** Every left module over a left perfect ring has
+a projective cover, carried by a submodule of the free module on its underlying set. This is the
+one-object case of `TauCeti.IsLeftPerfectCategory.hasProjectiveCover`: left `A`-modules are the
+modules over `SingleObj Aᵐᵒᵖ`. The module may live in any universe. -/
+theorem IsLeftPerfectRing.exists_isProjectiveCover {A : Type u} [Ring A] [IsLeftPerfectRing A]
+    (M : Type v) [AddCommGroup M] [Module A M] :
+    ∃ P : Submodule A (M →₀ A),
+      IsProjectiveCover (Finsupp.linearCombination A id ∘ₗ P.subtype) := by
+  -- Lift the ring and the module to the common universe `max u v`: over `ULift A`, left modules
+  -- in that universe are the modules over a one-object category with morphisms in that universe.
+  let e : ULift.{v} A ≃+* A := ULift.ringEquiv
+  have := e.symm.isLeftPerfectRing
+  let E := (ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).trans
+    (moduleCatEquivModCat.{max u v} (ULift.{v} A))
+  obtain ⟨P, hP⟩ := (hasProjectiveCover_iff_exists_isProjectiveCover
+    (ModuleCat.of A (ULift.{u} M))).1 ((E.functor.hasProjectiveCover_obj_iff _).1
+      (IsLeftPerfectCategory.hasProjectiveCover _))
+  -- Return to `M` along `ULift M ≃ₗ[A] M`, and move the cover into the free module on `M`.
+  let u : ULift.{u} M ≃ₗ[A] M := ULift.moduleEquiv
+  have hM := IsProjectiveCover.comp (P := P) hP (g := u.toLinearMap) u.surjective
+    (by simp)
+  exact IsProjectiveCover.exists_isProjectiveCover_comp_subtype (P := P) hM
+    (Finsupp.linearCombination_id_surjective A M)
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
@@ -54,8 +55,21 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint`: unfolding, the integral
   over `ℝᵈ` is the integral over the half-open unit cube `(0, 1]ᵈ` of the sum over the lattice
   translates, since these translates of the cube tile `ℝᵈ`.
+* `TauCeti.UnitAddTorus.setOf_forall_mem_Ioc_ae_eq_Icc`,
+  `TauCeti.UnitAddTorus.volume_setOf_forall_mem_Ioc`: the half-open unit cube `(0, 1]ᵈ` agrees
+  almost everywhere with the closed unit cube `[0, 1]ᵈ` and has volume one.
 * `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj`: integrals over the torus are
   integrals of lifts over `(0, 1]ᵈ`.
+* `UnitAddTorus.measurePreserving_toEuclideanSpaceIoc_volume`,
+  `TauCeti.UnitAddTorus.integral_comp_toEuclideanSpaceIoc`,
+  `TauCeti.UnitAddTorus.eLpNorm_comp_toEuclideanSpaceIoc`: a function `f` on `ℝᵈ` vanishing
+  outside `(0, 1]ᵈ` is carried to the function `f ∘ toEuclideanSpaceIoc` on the torus with the
+  same integral and the same `Lᵖ` seminorms.
+* `TauCeti.UnitAddTorus.mFourierCoeff_comp_toEuclideanSpaceIoc`: the Fourier coefficients of that
+  function on the torus are the values `𝓕 f n` of the Fourier transform of `f` at the lattice
+  points.
+* `TauCeti.UnitAddTorus.forall_notMem_cube_comp_smul_sub`: a function vanishing outside a closed
+  ball becomes, after a translation and a dilation, a function vanishing outside `(0, 1]ᵈ`.
 -/
 
 public section
@@ -295,23 +309,116 @@ theorem lintegral_eq_setLIntegral_tsum_add_latticePoint {F : EuclideanSpace ℝ 
     (hF.comp_quasiMeasurePreserving
       (measurePreserving_add_right volume (latticePoint n)).quasiMeasurePreserving).restrict).symm
 
+/-- The half-open unit cube `(0, 1]ᵈ` agrees almost everywhere with the closed unit cube
+`[0, 1]ᵈ`. -/
+theorem setOf_forall_mem_Ioc_ae_eq_Icc :
+    {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} =ᵐ[volume]
+      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
+    (Measure.pi_Ioc_ae_eq_pi_Icc (s := univ) (f := fun _ ↦ (0 : ℝ)) (g := fun _ ↦ 1))
+  convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
+
+/-- The half-open unit cube `(0, 1]ᵈ` has volume one. -/
+theorem volume_setOf_forall_mem_Ioc :
+    volume {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} = 1 := by
+  have h := (PiLp.volume_preserving_ofLp d).measure_preimage
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc (a := (0 : ℝ)) (b := 1)).nullMeasurableSet
+  rw [Real.volume_pi_Ioc] at h
+  simpa [preimage, mem_univ_pi] using h
+
 /-- The integral of a function over the torus is the integral of its lift over the half-open unit
 cube `(0, 1]ᵈ`. -/
 theorem lintegral_eq_setLIntegral_comp_proj (H : UnitAddTorus d → ℝ≥0∞) :
     ∫⁻ t, H t = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}, H (proj v) := by
-  have hae : {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} =ᵐ[volume]
-      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
-    have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
-      (Measure.pi_Ioc_ae_eq_pi_Icc (s := univ) (f := fun _ ↦ (0 : ℝ)) (g := fun _ ↦ 1))
-    convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
   have h := setLIntegral_cube_comp_proj_add H 0
   simp only [add_zero] at h
-  rw [Measure.restrict_congr_set hae, h, volume_eq_pi_haarAddCircle]
+  rw [Measure.restrict_congr_set setOf_forall_mem_Ioc_ae_eq_Icc, h, volume_eq_pi_haarAddCircle]
   -- `setLIntegral_cube_comp_proj_add` is stated for the section-local instance
   -- `instMeasureSpaceUnitAddCircle`, Mathlib's file-local normalization `volume = haarAddCircle`
   -- on `UnitAddCircle`, whose product measure is by definition the measure above.
   rfl
 
 end Unfolding
+
+/-! ### Functions supported in the unit cube -/
+
+section Cube
+
+variable [Fintype d]
+
+/-- The representative map carries the volume of the torus onto Lebesgue measure on the half-open
+unit cube `(0, 1]ᵈ`. -/
+theorem _root_.UnitAddTorus.measurePreserving_toEuclideanSpaceIoc_volume :
+    MeasurePreserving (toEuclideanSpaceIoc (d := d)) volume
+      (volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}) := by
+  rw [volume_eq_pi_haarAddCircle, Measure.restrict_congr_set setOf_forall_mem_Ioc_ae_eq_Icc]
+  -- `measurePreserving_toEuclideanSpaceIoc` is stated for the instance
+  -- `instMeasureSpaceUnitAddCircle`, Mathlib's file-local normalization `volume = haarAddCircle`
+  -- on `UnitAddCircle`, whose product measure is by definition the measure above.
+  exact measurePreserving_toEuclideanSpaceIoc
+
+/-- A function on `ℝᵈ` vanishing outside the half-open unit cube `(0, 1]ᵈ` has the same integral
+as its restriction to the representatives `UnitAddTorus.toEuclideanSpaceIoc`, read on the
+torus. -/
+theorem integral_comp_toEuclideanSpaceIoc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : EuclideanSpace ℝ d → E}
+    (hf : ∀ v, v ∉ {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} → f v = 0) :
+    ∫ t, f (toEuclideanSpaceIoc t) = ∫ v, f v := by
+  rw [measurePreserving_toEuclideanSpaceIoc_volume.integral_comp
+    measurableEmbedding_toEuclideanSpaceIoc, setIntegral_eq_integral_of_forall_compl_eq_zero hf]
+
+/-- A function on `ℝᵈ` vanishing outside the half-open unit cube `(0, 1]ᵈ` has the same `Lᵖ`
+seminorm as its restriction to the representatives `UnitAddTorus.toEuclideanSpaceIoc`, read on
+the torus. -/
+theorem eLpNorm_comp_toEuclideanSpaceIoc {ε : Type*} [TopologicalSpace ε] [ENormedAddMonoid ε]
+    {f : EuclideanSpace ℝ d → ε} (p : ℝ≥0∞) (hfm : AEStronglyMeasurable f volume)
+    (hf : ∀ v, v ∉ {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} → f v = 0) :
+    eLpNorm (fun t ↦ f (toEuclideanSpaceIoc t)) p volume = eLpNorm f p volume := by
+  have h : eLpNorm f p (volume.map toEuclideanSpaceIoc) =
+      eLpNorm (fun t : UnitAddTorus d ↦ f (toEuclideanSpaceIoc t)) p volume :=
+    measurableEmbedding_toEuclideanSpaceIoc.eLpNorm_map_measure
+  rw [measurePreserving_toEuclideanSpaceIoc_volume.map_eq] at h
+  rw [← h]
+  exact eLpNorm_restrict_eq_of_support_subset hfm fun v hv ↦ by_contra fun h ↦ hv (hf v h)
+
+/-- **Fourier coefficients of a function supported in the unit cube.** If `f` vanishes outside the
+half-open unit cube `(0, 1]ᵈ`, the Fourier coefficients of its restriction to the
+representatives `UnitAddTorus.toEuclideanSpaceIoc`, read on the torus, are the values of the
+Fourier transform `𝓕 f` at the lattice points. -/
+theorem mFourierCoeff_comp_toEuclideanSpaceIoc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : EuclideanSpace ℝ d → E}
+    (hf : ∀ v, v ∉ {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} → f v = 0)
+    (n : d → ℤ) :
+    mFourierCoeff (fun t ↦ f (toEuclideanSpaceIoc t)) n = 𝓕 f (latticePoint n) := by
+  have hpt (t : UnitAddTorus d) : mFourier (-n) t • f (toEuclideanSpaceIoc t) =
+      𝐞 (-⟪toEuclideanSpaceIoc t, latticePoint n⟫) • f (toEuclideanSpaceIoc t) := by
+    have hm := mFourier_proj (-n) (toEuclideanSpaceIoc t)
+    rw [proj_toEuclideanSpaceIoc, latticePoint_neg, inner_neg_right] at hm
+    rw [hm, Circle.smul_def]
+  rw [mFourierCoeff_eq_integral_volume]
+  simp_rw [hpt]
+  rw [integral_comp_toEuclideanSpaceIoc (f := fun v ↦ 𝐞 (-⟪v, latticePoint n⟫) • f v)
+    fun v hv ↦ by simp [hf v hv], Real.fourier_eq]
+
+/-- If `f` vanishes outside the closed ball of radius `R ≥ 0`, then `y ↦ f (c • y - a)` vanishes
+outside the half-open unit cube `(0, 1]ᵈ`, for `c = 2 R + 2` and `a = (R + 1, …, R + 1)`. -/
+theorem forall_notMem_cube_comp_smul_sub {Y : Type*} [Zero Y] {f : EuclideanSpace ℝ d → Y} {R : ℝ}
+    (hR : 0 ≤ R) (hsupp : ∀ v, R < ‖v‖ → f v = 0) :
+    ∀ v, v ∉ {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} →
+      f ((2 * R + 2) • v - WithLp.toLp 2 fun _ ↦ R + 1) = 0 := by
+  intro v hv
+  simp only [mem_ofPred_eq, not_forall] at hv
+  obtain ⟨i, hi⟩ := hv
+  -- The `i`-th coordinate `(2 R + 2) vᵢ - (R + 1)` alone has modulus larger than `R`.
+  refine hsupp _ (lt_of_lt_of_le ?_ (PiLp.norm_apply_le _ i))
+  simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, Real.norm_eq_abs, mem_Ioc,
+    not_and_or, not_lt, not_le] at hi ⊢
+  rcases hi with hi | hi
+  · rw [abs_of_neg (by nlinarith)]
+    nlinarith
+  · rw [abs_of_pos (by nlinarith)]
+    nlinarith
+
+end Cube
 
 end TauCeti.UnitAddTorus

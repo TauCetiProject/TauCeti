@@ -214,6 +214,21 @@ theorem partitionFunctionWith_ne_zero [Countable I] [SigmaFinite ρ] [NeZero ρ]
 
 end IsAdmissible
 
+/-- The total mass of a Gibbs distribution is `Z_Λ(ω)⁻¹ Z_Λ(ω)`, which is `0` or `1`, whatever the
+potential and the a priori measure: the partition function is the total mass of the unnormalised
+measure, so this is Mathlib's `MeasureTheory.isZeroOrProbabilityMeasureSMul`. -/
+instance isZeroOrProbabilityMeasure_gibbsDistributionWith (Λ : Finset I) (ω : I → E) :
+    IsZeroOrProbabilityMeasure (Φ.gibbsDistributionWith ρ Λ ω) := by
+  set ν := ((Measure.pi fun _ : Λ ↦ ρ).withDensity fun ζ ↦
+    ENNReal.ofReal (Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ ζ)))).map (updateFinset ω Λ)
+    with hν
+  have hZ : Φ.partitionFunctionWith ρ Λ ω = ν univ := by
+    rw [hν, Measure.map_apply (measurable_updateFinset (X := fun _ : I ↦ E)) MeasurableSet.univ,
+      preimage_univ, withDensity_apply _ MeasurableSet.univ, setLIntegral_univ,
+      partitionFunctionWith_def]
+  rw [gibbsDistributionWith_def, hZ]
+  infer_instance
+
 /-- **Gibbs distributions are probability measures.** For a σ-finite nonzero a priori measure,
 the Gibbs distributions of an admissible potential on countably many sites are probability
 measures. -/

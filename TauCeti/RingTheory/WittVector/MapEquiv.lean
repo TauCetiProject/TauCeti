@@ -24,6 +24,7 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.toRingHom_mapEquiv`: the underlying ring homomorphism of `mapEquiv e` is `map e`.
 -/
 
 public section
@@ -49,6 +50,11 @@ noncomputable def mapEquiv (e : R ≃+* S) : WittVector p R ≃+* WittVector p S
 theorem mapEquiv_apply (e : R ≃+* S) (x : WittVector p R) :
     mapEquiv e x = map (e : R →+* S) x :=
   (rfl)
+
+@[simp]
+theorem toRingHom_mapEquiv (e : R ≃+* S) :
+    (mapEquiv (p := p) e : WittVector p R →+* WittVector p S) = map (e : R →+* S) :=
+  RingHom.ext fun _ ↦ mapEquiv_apply e _
 
 @[simp]
 theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv e).symm = mapEquiv (p := p) e.symm :=

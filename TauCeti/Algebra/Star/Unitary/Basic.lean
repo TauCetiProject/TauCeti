@@ -44,6 +44,7 @@ an involutive automorphism of `H` whose fixed points are the unitary elements of
   unitaries to unitaries.
 * `Unitary.ringInverse_coe`: the ring inverse of a unitary element is its adjoint.
 * `Unitary.coe_mul_self_of_isSelfAdjoint`: a self-adjoint unitary squares to one.
+* `Commute.star_left_of_mem_unitary`: if a unitary element commutes with `b`, so does its adjoint.
 * `Unitary.mul_star_inv_mem`: in a group with an involution, `x * (star x)⁻¹` is unitary for a
   normal element `x`.
 * `MonoidHom.mulStarInv`: the homomorphism `a ↦ φ a * (star (φ a))⁻¹` into the unitary subgroup,
@@ -112,6 +113,13 @@ theorem ringInverse_coe {R : Type*} [MonoidWithZero R] [StarMul R] (u : unitary 
 theorem coe_mul_self_of_isSelfAdjoint {R : Type*} [Monoid R] [StarMul R] (u : unitary R)
     (hu : IsSelfAdjoint (u : R)) : (u : R) * u = 1 := by
   simpa [hu.star_eq] using Unitary.star_mul_self_of_mem u.property
+
+/-- If a unitary element `u` commutes with `b`, then `star u` also commutes with `b`. -/
+theorem _root_.Commute.star_left_of_mem_unitary {R : Type*} [Monoid R] [StarMul R] {u b : R}
+    (hu : u ∈ unitary R) (h : Commute u b) : Commute (star u) b := by
+  calc star u * b = star u * (b * (u * star u)) := by rw [Unitary.mul_star_self_of_mem hu, mul_one]
+    _ = star u * ((u * b) * star u) := by rw [← mul_assoc b, ← h.eq]
+    _ = b * star u := by rw [← mul_assoc, ← mul_assoc, Unitary.star_mul_self_of_mem hu, one_mul]
 
 /-- In a group with an involution, a **normal element times the inverse of its adjoint is
 unitary**: `x * (star x)⁻¹ ∈ unitary G` when `x` commutes with `star x`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+public import TauCeti.Algebra.Ring.Hom
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
@@ -270,6 +271,57 @@ theorem extendScalarsComp_inv_app_hom_f (h'' : (g.comp f).comp σ = σ''.comp (g
   isoMkOfFrobenius_inv_hom_f _ _
 
 end Functoriality
+
+/-- Equal equivariant ring maps induce equal scalar-extension functors. -/
+theorem extendScalars_congr {f g : S →+* S'} {hf : f.comp σ = σ'.comp f}
+    {hg : g.comp σ = σ'.comp g} (e : f = g) : extendScalars f hf = extendScalars g hg := by
+  subst g
+  rfl
+
+section Square
+
+variable {T T' : Type u} [CommRing T] [CommRing T']
+  {τ : T →+* T} {τ' : T' →+* T'}
+  {f : S →+* T} {hf : f.comp σ = τ.comp f}
+  {f' : S' →+* T'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : S →+* S'} {hi : i.comp σ = σ'.comp i}
+  {j : T →+* T'} {hj : j.comp τ = τ'.comp j}
+
+/-- The two iterated scalar extensions along a commuting square of equivariant ring maps
+are canonically isomorphic. -/
+noncomputable def extendScalarsSquareIso (hsq : f'.comp i = j.comp f) :
+    extendScalars i hi ⋙ extendScalars f' hf' ≅ extendScalars f hf ⋙ extendScalars j hj :=
+  (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).symm ≪≫
+    eqToIso (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
+      (hg := RingHom.comp_intertwines hf hj) hsq) ≪≫
+    extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
+
+/-- The forward square comparison composes the inverse composition comparison, transport
+along the square equality, and the forward composition comparison. -/
+@[simp]
+theorem extendScalarsSquareIso_hom_app (hsq : f'.comp i = j.comp f) (M : FrobeniusModuleCat σ) :
+    (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M =
+      (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).inv.app M ≫
+        eqToHom (congrArg (fun F : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat τ' ↦ F.obj M)
+          (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
+            (hg := RingHom.comp_intertwines hf hj) hsq)) ≫
+        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom.app M := by
+  simp only [extendScalarsSquareIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    eqToIso.hom, eqToHom_app]
+
+/-- The inverse square comparison uses transport along the reversed square equality. -/
+@[simp]
+theorem extendScalarsSquareIso_inv_app (hsq : f'.comp i = j.comp f) (M : FrobeniusModuleCat σ) :
+    (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app M =
+      (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).inv.app M ≫
+        eqToHom (congrArg (fun F : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat τ' ↦ F.obj M)
+          (extendScalars_congr (hf := RingHom.comp_intertwines hf hj)
+            (hg := RingHom.comp_intertwines hi hf') hsq.symm)) ≫
+        (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).hom.app M := by
+  simp only [extendScalarsSquareIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    eqToIso.inv, eqToHom_app, Category.assoc]
+
+end Square
 
 section Monoidal
 

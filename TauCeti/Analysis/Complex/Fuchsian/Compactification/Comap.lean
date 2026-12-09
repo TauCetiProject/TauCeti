@@ -22,6 +22,9 @@ field of meromorphic functions on the compactified quotient of `Γ` into that of
 congruence subgroups these are the level maps between fields of modular functions, for example
 the inclusion of the field of the level-one curve `X(1)` into that of `X(N)`.
 
+For a discrete subgroup `Γ`, pulling back along the orbit projection restricts each meromorphic
+function on its compactified quotient to a meromorphic function on the upper half-plane.
+
 If `Γ' = g Γ g⁻¹`, translation by `g` induces a biholomorphism of compactified quotients
 (`Subgroup.CompactifiedQuotient.conjBiholomorph`), and pulling back along it is an isomorphism of
 function fields `M(X_Γ') ≃ M(X_Γ)`. For `g` in the normalizer of `Γ` this is an automorphism of
@@ -36,6 +39,9 @@ field of `X(N)` by fractional linear maps, which fixes the functions pulled back
   compactified quotient are determined by their values on the coarse quotient.
 * `Subgroup.exists_compactifiedQuotientMap_ne`: the map of compactified quotients is not
   constant.
+* `Subgroup.compactifiedQuotientUpperHalfPlaneComap` restricts a meromorphic function to the
+  upper half-plane. `Subgroup.compactifiedQuotientUpperHalfPlaneComap_apply` gives its value at
+  a point by evaluation at the corresponding orbit.
 * `Subgroup.compactifiedQuotientComap`: the pullback of meromorphic functions, as a homomorphism of
   `ℂ`-algebras.
 * `Subgroup.compactifiedQuotientComap_injective`: the pullback is a field embedding.
@@ -77,21 +83,38 @@ uncountable upper half-plane, and the orbits of these two points have different 
 theorem exists_compactifiedQuotientMap_ne [DiscreteTopology Γ] (h : Δ ≤ Γ) :
     ∃ x₁ x₂ : Δ.CompactifiedQuotient,
       compactifiedQuotientMap h x₁ ≠ compactifiedQuotientMap h x₂ := by
-  obtain ⟨z, hz⟩ : ∃ z : ℍ, z ∉ orbit Γ UpperHalfPlane.I := by
-    by_contra! hall
-    have hcount : (Set.univ : Set ℍ).Countable :=
-      (Set.countable_range fun g : Γ ↦ g • UpperHalfPlane.I).mono fun z _ ↦ hall z
-    -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
-    have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
-      simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
-    have : Countable ℍ := Set.countable_univ_iff.mp hcount
-    exact not_countable (α := ℝ) hinj.countable
+  obtain ⟨z, hz⟩ := exists_upperHalfPlane_notMem_orbit Γ UpperHalfPlane.I
   refine ⟨.ofQuotient (Quotient.mk _ UpperHalfPlane.I), .ofQuotient (Quotient.mk _ z),
     fun he ↦ hz ?_⟩
   rw [compactifiedQuotientMap_ofQuotient, compactifiedQuotientMap_ofQuotient] at he
   have he' := CompactifiedQuotient.ofQuotient_injective he
   rw [TauCeti.Setoid.map_of_le_mk, TauCeti.Setoid.map_of_le_mk] at he'
   exact orbitRel_apply.mp (Quotient.exact he'.symm)
+
+open CompactifiedQuotient in
+/-- The orbit projection from the upper half-plane to the compactified quotient is nonconstant. -/
+theorem exists_ofQuotient_mk_ne (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] :
+    ∃ x y : ℍ, ofQuotient (Γ := Γ) (Quotient.mk _ x) ≠ ofQuotient (Quotient.mk _ y) := by
+  obtain ⟨z, hz⟩ := exists_upperHalfPlane_notMem_orbit Γ UpperHalfPlane.I
+  exact ⟨z, UpperHalfPlane.I, fun h ↦ hz <|
+    orbitRel_apply.mp (Quotient.exact (ofQuotient_injective h))⟩
+
+open CompactifiedQuotient in
+/-- Pullback of meromorphic functions along the orbit projection from the upper half-plane
+to its compactified quotient. -/
+def compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
+    MeromorphicFunction Γ.CompactifiedQuotient →ₐ[ℂ] MeromorphicFunction ℍ :=
+  MeromorphicFunction.comap (ofQuotient ∘ Quotient.mk _)
+    (mdifferentiable_ofQuotient.comp (mdifferentiable_quotientMk Γ))
+    (exists_ofQuotient_mk_ne Γ)
+
+open CompactifiedQuotient in
+/-- The pullback evaluates at the compactified image of the upper-half-plane point. -/
+@[simp]
+theorem compactifiedQuotientUpperHalfPlaneComap_apply (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ]
+    (F : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
+    compactifiedQuotientUpperHalfPlaneComap Γ F τ = F (ofQuotient (Quotient.mk _ τ)) :=
+  MeromorphicFunction.comap_apply ..
 
 /-- **Meromorphic functions are determined on the coarse quotient.** Two meromorphic functions on
 the compactified quotient that agree at the orbit of every point of the upper half-plane are equal,

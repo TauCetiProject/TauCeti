@@ -55,10 +55,24 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
 antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
 
+## Factors annihilated by a multiplier
+
+`Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
+
 ## Products of `±1`
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
+
+`Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
+it equals `-1`.
+
+## Extracting exponents from products of powers
+
+`Finset.eq_of_prod_pow_mul_eq`: over an additively torsion-free commutative ring, if
+`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and some `r ≠ 0`, then
+`u a = w a` for every `a`.
 -/
 
 public section
@@ -179,6 +193,19 @@ theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Fi
     refine ⟨f + c * (r * f + e), ?_⟩
     linear_combination (∏ i ∈ s, u i - 1) * hc + (1 + r * c) * hf + r * c * he
 
+/-- If `a * e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do:
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`. -/
+theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R} (g : ι → R)
+    (h : a * e = 0) (s : Finset ι) : a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | insert l s hl ih =>
+    calc a * ∏ l ∈ insert l s, (g l + e) = (g l + e) * (a * ∏ l ∈ s, g l) := by
+          rw [prod_insert hl, mul_left_comm, ih]
+      _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
+      _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
+
 /-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
     (s : Finset ι) {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) :
@@ -186,5 +213,34 @@ theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
   prod_induction f (fun x ↦ x = 1 ∨ x = -1)
     (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
     (Or.inl rfl) hf
+
+/-- A finite product of elements each equal to `1` or `-1` differs from `1` exactly when it equals
+`-1`, provided `-1 ≠ 1`. -/
+theorem prod_ne_one_iff_eq_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
+    {s : Finset ι} {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) (h : (-1 : M) ≠ 1) :
+    ∏ i ∈ s, f i ≠ 1 ↔ ∏ i ∈ s, f i = -1 := by
+  have := prod_eq_one_or_neg_one s hf
+  grind
+
+/-- Over an additively torsion-free commutative ring, if
+`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
+`u a = w a` for every `a`. -/
+theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTorsionFree R]
+    {u w : ι → ℕ} {r : R} (hr : r ≠ 0)
+    (h : ∀ x : ι → R, (∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r) (a : ι) :
+    u a = w a := by
+  classical
+  let x : ι → R := fun b ↦ if b = a then 2 else 1
+  have hprod (v : ι → ℕ) : ∏ b, x b ^ v b = (2 : R) ^ v a := by
+    rw [prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (by simp)]; simp [x]
+  have heq : ((2 : ℤ) ^ u a - (2 : ℤ) ^ w a) • r = 0 := by
+    have hx := h x
+    simp only [hprod] at hx
+    rw [zsmul_eq_mul]
+    push_cast
+    rw [sub_mul, hx, sub_self]
+  have hpow : (2 : ℤ) ^ u a = (2 : ℤ) ^ w a :=
+    sub_eq_zero.mp (by_contra fun hne ↦ hr ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
+  exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
 end Finset
