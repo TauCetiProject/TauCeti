@@ -285,15 +285,14 @@ def equivAlgHom : HasseSchmidtDerivation R A B 0 ≃ (A →ₐ[R] B) where
         obtain rfl : k = 0 := by exact_mod_cast nonpos_iff_eq_zero.1 hk
         simp
       eq_zero_of_lt' k hk := by
-        obtain ⟨k, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by
-          have : 0 < k := by exact_mod_cast hk
-          omega⟩
-        rfl }
+        cases k with
+        | zero => exact absurd hk (lt_irrefl 0)
+        | succ k => simp }
   left_inv D := by
     ext (_ | k) a
-    · rfl
+    · simp
     · exact (D.apply_apply_eq_zero_of_lt (by exact_mod_cast k.succ_pos) a).symm
-  right_inv f := rfl
+  right_inv f := AlgHom.ext fun a ↦ by simp
 
 @[simp]
 theorem equivAlgHom_apply (D : HasseSchmidtDerivation R A B 0) (a : A) :
