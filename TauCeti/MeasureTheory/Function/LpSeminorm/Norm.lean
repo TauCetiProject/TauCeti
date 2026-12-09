@@ -14,6 +14,9 @@ Passing from an almost everywhere strongly measurable function `f` to its pointw
 `x ↦ ‖f x‖` does not change the `Lᵖ` seminorm, for values in any seminormed additive group
 (`MeasureTheory.eLpNorm_norm_of_seminormedAddGroup`). Mathlib's `MeasureTheory.eLpNorm_norm`
 states this for normed additive commutative groups only.
+
+On a probability space, a function whose values almost everywhere have norm `c` has `Lᵖ`
+seminorm `c` for every `p ≠ 0` (`MeasureTheory.eLpNorm_eq_ofReal_of_ae_norm_eq`).
 -/
 
 public section
@@ -35,5 +38,17 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
+
+/-- On a probability space, a function whose values almost everywhere have norm `c` has `Lᵖ`
+seminorm `c` for every `p ≠ 0`, like the constant function `c`. -/
+theorem eLpNorm_eq_ofReal_of_ae_norm_eq [IsProbabilityMeasure μ] {f : α → E}
+    (hf : AEStronglyMeasurable f μ) {c : ℝ} (h : ∀ᵐ x ∂μ, ‖f x‖ = c) (hp : p ≠ 0) :
+    eLpNorm f p μ = ENNReal.ofReal c := by
+  obtain ⟨x, hx⟩ := h.exists
+  have hc : 0 ≤ c := hx ▸ norm_nonneg _
+  rw [eLpNorm_congr_eNorm_ae (g := fun _ : α => c) hf aestronglyMeasurable_const
+      (h.mono fun x hx => eNorm_eq_iff_norm_eq.2 (by rw [hx, Real.norm_of_nonneg hc])),
+    eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero μ)]
+  simp [Real.eNorm_eq_ofReal hc]
 
 end MeasureTheory
