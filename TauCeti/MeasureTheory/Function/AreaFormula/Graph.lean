@@ -70,8 +70,8 @@ reduces to the normal-graph factor `sqrt (1 + ‖Dφ‖²)` when `F = ℝ`.
   function `ℓ` over `s` has surface measure `sqrt (1 + ‖ℓ‖²) |s|`; in particular the diagonal
   segment over `(0, 1)` has length `√2`.
 * `ContinuousLinearMap.lt_hausdorffMeasure_normalGraphEmbedding_image`: in dimension at least `2`
-  the raw Hausdorff measure `μH[n]` of such a graph is strictly larger, so the formula needs the
-  normalized measure `μHE[n]`.
+  the raw Hausdorff measure `μH[n]` of such a graph over a set `s` of positive finite volume is
+  strictly larger, so the formula needs the normalized measure `μHE[n]`.
 * `LocallyLipschitzOn.lintegral_graph_image_eq_lintegral_sqrt_det_mul`: weighted integration on
   the graph `x ↦ (x, φ x)` of a map `φ : E → F` locally Lipschitz on an open set `U`, over a
   measurable `s ⊆ U`, in every codimension, against `sqrt (det (I + Dφ† Dφ)) dx`.

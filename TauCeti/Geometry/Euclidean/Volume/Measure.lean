@@ -294,12 +294,12 @@ theorem volume_eq_smul_hausdorffMeasure (k : ℕ) :
       (eventually_mem_nhdsWithin.mono fun r (hr : 0 < r) =>
         (volume_closedBall_eq_div_mul x hr.le).ge).frequently
 
-/-- In dimension `k ≥ 2` the unit ball of `EuclideanSpace ℝ (Fin k)` has volume `ω_k < 2 ^ k`.
-The ball lies in the open cube `(-1, 1) ^ k`, of volume `2 ^ k`, and misses the nonempty open
-part of the cube outside the closed unit ball, which contains the point with every coordinate
-`3 / 4`. -/
+/-- In dimension `k ≥ 2` the unit ball of `EuclideanSpace ℝ (Fin k)` has volume `ω_k < 2 ^ k`. -/
 theorem volume_ball_lt_two_pow {k : ℕ} (hk : 2 ≤ k) :
     volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) < 2 ^ k := by
+  -- The ball lies in the open cube `C = (-1, 1) ^ k`, of volume `2 ^ k`, and misses the nonempty
+  -- open part `U` of the cube outside the closed unit ball, which contains the point with every
+  -- coordinate `3 / 4`.
   set C : Set (EuclideanSpace ℝ (Fin k)) := WithLp.ofLp ⁻¹' ball (0 : Fin k → ℝ) 1
   set U : Set (EuclideanSpace ℝ (Fin k)) := C \ closedBall 0 1
   have hC : volume C = 2 ^ k := by
