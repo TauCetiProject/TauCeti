@@ -15,12 +15,25 @@ A difference of cotangents has a common denominator given by the product of the 
 
 public section
 
-namespace Real
+namespace Complex
 
-/-- The difference of two cotangents away from their poles. -/
-theorem cot_sub_cot {x y : ℝ} (hx : sin x ≠ 0) (hy : sin y ≠ 0) :
+/-- The difference of two complex cotangents away from their poles. -/
+theorem cot_sub_cot {x y : ℂ} (hx : sin x ≠ 0) (hy : sin y ≠ 0) :
     cot x - cot y = sin (y - x) / (sin x * sin y) := by
   rw [cot_eq_cos_div_sin, cot_eq_cos_div_sin, div_sub_div _ _ hx hy, sin_sub]
   ring
+
+end Complex
+
+namespace Real
+
+/-- The difference of two real cotangents away from their poles. -/
+theorem cot_sub_cot {x y : ℝ} (hx : sin x ≠ 0) (hy : sin y ≠ 0) :
+    cot x - cot y = sin (y - x) / (sin x * sin y) := by
+  apply Complex.ofReal_injective
+  push_cast
+  exact Complex.cot_sub_cot
+    (by simpa only [← Complex.ofReal_sin, Complex.ofReal_ne_zero] using hx)
+    (by simpa only [← Complex.ofReal_sin, Complex.ofReal_ne_zero] using hy)
 
 end Real
