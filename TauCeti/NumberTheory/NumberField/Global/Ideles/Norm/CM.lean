@@ -16,6 +16,7 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
@@ -37,7 +38,9 @@ Since the relative norm preserves the idele norm, the ideles of this kernel have
 For a CM field `L`, the finite part of the norm `N_{L/L⁺}(y)` of an idele `y`, read in `L`, is
 `y_f · conj y_f`
 (`NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap`), where `conj` is the star
-structure on the finite adeles. Conjugating an idele conjugates its finite part
+structure on the finite adeles. This is the finite part of
+`TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap_eq_mul_complexConj_smul`: the full norm,
+read in `L`, is `y · conj y`. Conjugating an idele conjugates its finite part
 (`TauCeti.GlobalNumberFields.toFiniteIdele_complexConj_smul`).
 
 The applications are those of `New.divStar_surjective`,
@@ -112,6 +115,14 @@ theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E)
   have h := (ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) x).mpr hx
   rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
 
+/-- **Idele norms of a CM field.** For an idele `y` of a CM field `L`, the idele norm
+`N_{L/L⁺}(y)`, extended to `L`, is `y · conj y`. -/
+theorem ideleExtension_ideleNormMap_eq_mul_complexConj_smul {L : Type*} [Field L] [NumberField L]
+    [IsCMField L] (y : IdeleGroup (𝓞 L) L) :
+    ideleExtension (maximalRealSubfield L) L (ideleNormMap (maximalRealSubfield L) L y) =
+      y * complexConj L • y :=
+  ideleExtension_ideleNormMap_eq_mul_smul (complexConj_ne_one L) y
+
 /-- **The finite part of a CM idele norm.** For an idele `y` of a CM field `L`, the finite part of
 the idele norm `N_{L/L⁺}(y)`, extended to `L`, is `y_f · conj y_f`: the Galois group of `L / L⁺` is
 `{1, conj}`. -/
@@ -122,12 +133,8 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
         FiniteAdeleRing (𝓞 L) L) =
       IdeleGroup.toFiniteIdele (𝓞 L) L y *
         star (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) := by
-  classical
-  have hc := complexConj_ne_one L
-  rw [ideleExtension_ideleNormMap,
-    Algebra.IsQuadraticExtension.univ_eq_pair (maximalRealSubfield L) L hc,
-    Finset.prod_pair hc.symm, ← idele_smul_def, ← idele_smul_def, one_smul, map_mul,
-    toFiniteIdele_smul, Units.val_mul, Units.coe_map]
+  rw [ideleExtension_ideleNormMap_eq_mul_complexConj_smul, map_mul, toFiniteIdele_smul,
+    Units.val_mul, Units.coe_map]
   simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
 
 /-- The finite part of the conjugate of an idele of a CM field is the conjugate of its finite
@@ -154,16 +161,6 @@ noncomputable def ideleDivConj :
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
-
-/-- The conjugate of an idele has the conjugate complex coordinate at each infinite place. -/
-theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul
-    {L : Type*} [Field L] [NumberField L] [IsCMField L] (w : InfinitePlace L)
-    (y : IdeleGroup (𝓞 L) L) :
-    extensionEmbedding w (w.ideleInfiniteCoord (complexConj L • y) : w.Completion) =
-      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
-  simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
-  rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
-  exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
 
 /-- At a complex place, division by conjugation squares the unit-modulus part of the idele
 coordinate. The complex coordinate is oriented by the place's chosen embedding. -/

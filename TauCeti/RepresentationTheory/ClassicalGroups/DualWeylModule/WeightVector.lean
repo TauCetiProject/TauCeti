@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Weight
 
 /-!
 # Weight vectors of dual Weyl modules
@@ -37,16 +40,25 @@ multiplying the `T`-th coordinate by `∏ a, x a ^ BoundedSSYT.weight T a`
   occurs at most `μ'.rowLen 0` times in any semistandard tableau of shape `μ'`, every pair
   `(T, T')` in the support of `mulMatrix R N h *ᵥ ζ` satisfies
   `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0`.
+* `TauCeti.DualWeylModule.exists_eq_smul_evalVector_permMatrix`: over an additively torsion-free
+  commutative ring, a vector supported on tableaux in which every letter `a` occurs at least
+  `μ.rowLen (σ a)` times is a multiple of the evaluation vector `evalVector μ hN (σ.permMatrix R)`.
+* `TauCeti.DualWeylModule.exists_mulMatrix_mulVec_eq_evalVector_permMatrix`: under a weight
+  inequality, the multiplication matrix sends a weight vector to a pure tensor whose first factor
+  is such an evaluation vector.
 
 ## Provenance
 
 Adapted and generalized from `New.GL.schur_diagonal_mulVec_eq_smul_of_toPoly_eq`,
 `New.GL.tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero`, and the weight lower bound in
+`New.GL.exists_comulMatrix_mulVec_eq_vec` in `src/Lib/GLn/Branching/NormBound.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), revision `72fead1`,
+where these results were stated over `ℤ` for products of general linear groups; here they are stated
+for `GL_N` in the standard bideterminant basis over any additively torsion-free commutative ring.
+The last two results are ported from `New.GL.eq_smul_weylEval_of_diagramWeight_le` and
 `New.GL.exists_comulMatrix_mulVec_eq_vec` in `src/Lib/GLn/Branching/NormBound.lean` of
-`grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
-revision `72fead1`, where these results were stated over `ℤ` for products of general linear
-groups; here they are stated for `GL_N` in the standard bideterminant basis over any additively
-torsion-free commutative ring.
+leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis,
+Apache 2.0) at commit `bc0e48a9c6`, which descends from `grh-lean`.
 -/
 
 public section
@@ -140,6 +152,87 @@ theorem le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
     w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0 := by
   rw [← weight_add_eq_of_mulMatrix_mulVec_ne_zero h hζ hT a]
   exact Nat.add_le_add_left (BoundedSSYT.weight_le_rowLen_zero T' a) _
+
+/-- Moving a weight vector of weight `w` by the Schur matrix of the permutation matrix of `σ`
+gives a weight vector of weight `w ∘ σ`. -/
+theorem schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
+    {ζ : BoundedSSYT N μ → R} {w : Fin N → ℕ}
+    (hζ : ∀ x : Fin N → R, schurMatrix μ (diagonal x) *ᵥ ζ = (∏ a, x a ^ w a) • ζ)
+    (σ : Equiv.Perm (Fin N)) (x : Fin N → R) :
+    schurMatrix μ (diagonal x) *ᵥ (schurMatrix μ (σ.permMatrix R) *ᵥ ζ) =
+      (∏ a, x a ^ w (σ a)) • (schurMatrix μ (σ.permMatrix R) *ᵥ ζ) := by
+  rw [mulVec_mulVec, ← schurMatrix_mul, diagonal_mul_permMatrix, schurMatrix_mul,
+    ← mulVec_mulVec, hζ, mulVec_smul]
+  congr 1
+  exact Fintype.prod_equiv σ.symm _ _ fun a ↦ by simp
+
+/-- The Schur matrix of the permutation matrix of `σ⁻¹` undoes that of `σ`. -/
+theorem schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec (σ : Equiv.Perm (Fin N))
+    (v : BoundedSSYT N μ → R) :
+    schurMatrix μ ((σ⁻¹).permMatrix R) *ᵥ (schurMatrix μ (σ.permMatrix R) *ᵥ v) = v := by
+  classical
+  rw [mulVec_mulVec, ← schurMatrix_mul, ← Matrix.permMatrix_mul, mul_inv_cancel,
+    Matrix.permMatrix_one, schurMatrix_one, one_mulVec]
+
+/-- Over an additively torsion-free commutative ring, a vector supported on tableaux in which
+every letter `a` occurs at least `μ.rowLen (σ a)` times is a multiple of the evaluation vector of
+the permutation matrix of `σ`. -/
+theorem exists_eq_smul_evalVector_permMatrix [IsAddTorsionFree R] (hN : μ.colLen 0 ≤ N)
+    (σ : Equiv.Perm (Fin N)) {v : BoundedSSYT N μ → R}
+    (hv : ∀ T, v T ≠ 0 → ∀ a, μ.rowLen (σ a) ≤ BoundedSSYT.weight T a) :
+    ∃ c : R, v = c • evalVector μ hN (σ.permMatrix R) := by
+  classical
+  -- The weights add up to `μ.card` on both sides, so the inequalities are equalities.
+  have hexact (T : BoundedSSYT N μ) (hT : v T ≠ 0) (a : Fin N) :
+      BoundedSSYT.weight T a = μ.rowLen (σ a) := by
+    have hsum : ∑ a, μ.rowLen (σ a) = ∑ a, BoundedSSYT.weight T a := by
+      rw [BoundedSSYT.sum_weight, Equiv.sum_comp σ (fun a ↦ μ.rowLen a),
+        YoungDiagram.card_eq_sum_range_rowLen μ hN, Fin.sum_univ_eq_sum_range]
+    exact ((Finset.sum_eq_sum_iff_of_le fun a _ ↦ hv T hT a).mp hsum a (mem_univ a)).symm
+  -- Moving `v` by the inverse permutation gives a vector of the highest weight.
+  set v' := schurMatrix μ ((σ⁻¹).permMatrix R) *ᵥ v with hv'
+  have hw : ∀ x : Fin N → R, schurMatrix μ (diagonal x) *ᵥ v' = (∏ a, x a ^ μ.rowLen a) • v' :=
+    fun x ↦ by
+      have h0 := schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
+        (schurMatrix_diagonal_mulVec_eq_smul_of_support (w := fun a ↦ μ.rowLen (σ a)) hexact)
+        σ⁻¹ x
+      simpa only [Equiv.Perm.inv_def, Equiv.apply_symm_apply, hv'] using h0
+  have hsingle : v' = v' (BoundedSSYT.highestWeight μ hN) •
+      Pi.single (BoundedSSYT.highestWeight μ hN) 1 := by
+    ext T
+    by_cases hT : T = BoundedSSYT.highestWeight μ hN
+    · subst hT
+      simp
+    · have : v' T = 0 := by
+        by_contra hne
+        exact hT (BoundedSSYT.eq_highestWeight_of_weight_eq hN fun a ↦
+          weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul hw hne a)
+      simp [this, hT]
+  refine ⟨v' (BoundedSSYT.highestWeight μ hN), ?_⟩
+  rw [← schurMatrix_mulVec_single_highestWeight, ← mulVec_smul, ← hsingle, hv']
+  -- The Schur matrix of `σ` undoes that of `σ⁻¹`.
+  simpa only [inv_inv] using
+    (schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ⁻¹ v).symm
+
+/-- If a weight vector `ζ` for `ν` has weight `w` with `μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a`
+whenever `μ.rowLen (σ a) ≠ 0`, the multiplication matrix sends `ζ` to a pure tensor whose `μ`-factor
+is the evaluation vector `evalVector μ hN (σ.permMatrix R)`. -/
+theorem exists_mulMatrix_mulVec_eq_evalVector_permMatrix [IsAddTorsionFree R]
+    (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hN : μ.colLen 0 ≤ N)
+    (σ : Equiv.Perm (Fin N)) {ζ : BoundedSSYT N ν → R} {w : Fin N → ℕ}
+    (hζ : ∀ x : Fin N → R, schurMatrix ν (diagonal x) *ᵥ ζ = (∏ a, x a ^ w a) • ζ)
+    (hw : ∀ a, μ.rowLen (σ a) ≠ 0 → μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a) :
+    ∃ b : BoundedSSYT N μ' → R,
+      mulMatrix R N h *ᵥ ζ = fun p ↦ evalVector μ hN (σ.permMatrix R) p.1 * b p.2 := by
+  have hcol (T' : BoundedSSYT N μ') := exists_eq_smul_evalVector_permMatrix hN σ
+    (v := fun T ↦ (mulMatrix R N h *ᵥ ζ) (T, T')) fun T hT a ↦ by
+      by_cases ha : μ.rowLen (σ a) = 0
+      · simp [ha]
+      · have := le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero h hζ hT a
+        have := hw a ha
+        omega
+  choose b hb using hcol
+  exact ⟨b, funext fun p ↦ by simpa [mul_comm] using congrFun (hb p.2) p.1⟩
 
 end DualWeylModule
 
