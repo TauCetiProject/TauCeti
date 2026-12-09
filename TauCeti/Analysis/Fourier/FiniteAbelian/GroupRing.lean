@@ -62,7 +62,7 @@ noncomputable def universalChar (A : Type*) [AddMonoid A] :
   AddChar.toMonoidHomEquiv_symm_apply _ _
 
 /-- Evaluating the universal character at a character recovers that character. -/
-@[simp] theorem characterEval_universalChar {B S : Type*} [AddMonoid B] [Ring S]
+@[simp↓] theorem characterEval_universalChar {B S : Type*} [AddMonoid B] [Ring S]
     (ψ : AddChar B S) (a : B) :
     characterEval ψ (universalChar B a) = ψ a := by
   rw [universalChar_apply, characterEval, AddMonoidAlgebra.lift_of, AddChar.toMonoidHom_apply,
