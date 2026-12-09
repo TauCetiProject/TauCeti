@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Grading
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The noncommutative elementary symmetric functions
@@ -71,7 +72,7 @@ noncomputable def esymm (n : ℕ) : NoncommSymmetricFunction R :=
 /-- The coefficient of `tⁿ` in `H(t)⁻¹` is `(-1)ⁿ E_n`. -/
 private theorem coeff_invOfUnit_mk_hsymm (n : ℕ) :
     coeff n (invOfUnit (mk (hsymm R)) 1) = (-1) ^ n * esymm R n := by
-  rw [esymm, ← mul_assoc, ← pow_add, (Even.add_self n).neg_one_pow, one_mul]
+  rw [esymm, ← smul_eq_mul, ← smul_eq_mul, neg_one_pow_smul_neg_one_pow_smul]
 
 private theorem constantCoeff_mk_hsymm :
     constantCoeff (mk (hsymm R)) = ((1 : (NoncommSymmetricFunction R)ˣ) : _) := by
@@ -107,10 +108,9 @@ theorem esymm_eq_neg_sum {n : ℕ} (hn : n ≠ 0) :
   have h := sum_antidiagonal_neg_one_pow_mul_esymm_mul_hsymm R n
   rw [Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => (-1) ^ i * esymm R i * hsymm R j),
     sum_range_succ, Nat.sub_self, hsymm_zero, mul_one, ite_eq_right hn, add_eq_zero_iff_eq_neg] at h
-  have h' := congrArg ((-1) ^ n * ·) h
-  simp only [mul_neg, ← mul_assoc, ← pow_add, (Even.add_self n).neg_one_pow, one_mul,
-    mul_sum] at h'
-  rw [h', neg_neg]
+  rw [← neg_one_pow_smul_neg_one_pow_smul (R := NoncommSymmetricFunction R) n (esymm R n),
+    smul_eq_mul _ (esymm R n), neg_eq_iff_eq_neg.mp h.symm, smul_eq_mul, mul_neg, mul_sum]
+  simp only [← mul_assoc, ← pow_add]
 
 /-- `E₁ = H₁`. -/
 @[simp]
@@ -132,9 +132,8 @@ theorem esymm_mem_homogeneousSubmodule (n : ℕ) : esymm R n ∈ homogeneousSubm
     rw [esymm_eq_neg_sum R hn]
     refine neg_mem (sum_mem fun i hi => ?_)
     have hi : i < n := mem_range.mp hi
-    have hE : (-1) ^ (n + i) * esymm R i ∈ homogeneousSubmodule R i := by
-      rcases neg_one_pow_eq_or (NoncommSymmetricFunction R) (n + i) with h | h <;>
-        simp [h, ih i hi]
+    have hE : (-1) ^ (n + i) * esymm R i ∈ homogeneousSubmodule R i :=
+      neg_one_pow_smul_mem (R := NoncommSymmetricFunction R) (ih i hi) (n + i)
     have h := SetLike.GradedMul.mul_mem hE (hsymm_mem_homogeneousSubmodule R (n - i))
     rwa [Nat.add_sub_cancel' hi.le] at h
 

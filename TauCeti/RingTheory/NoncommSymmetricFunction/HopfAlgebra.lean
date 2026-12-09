@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Bialgebra
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Elementary
 import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The Hopf algebra of noncommutative symmetric functions
@@ -104,8 +105,7 @@ private theorem neg_one_pow_mul_eq_smul (n : ℕ) (x : NoncommSymmetricFunction 
 /-- `E_n = (-1)ⁿ S(H_n)`, with the sign as a scalar. -/
 private theorem esymm_eq_smul_antipode_hsymm (n : ℕ) :
     esymm R n = (-1 : R) ^ n • HopfAlgebra.antipode R (hsymm R n) := by
-  rw [antipode_hsymm, neg_one_pow_mul_eq_smul, smul_smul, ← pow_add,
-    (Even.add_self n).neg_one_pow, one_smul]
+  rw [antipode_hsymm, neg_one_pow_mul_eq_smul, neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The antipode of an elementary function**: `S(E_n) = (-1)ⁿ H_n`. -/
 @[simp]
@@ -125,8 +125,8 @@ theorem comul_esymm (n : ℕ) :
   refine sum_congr rfl fun p hp => ?_
   rw [Prod.fst_swap, Prod.snd_swap, TensorProduct.comm_tmul, TensorProduct.map_tmul,
     antipode_hsymm, antipode_hsymm, neg_one_pow_mul_eq_smul, neg_one_pow_mul_eq_smul,
-    TensorProduct.smul_tmul_smul, smul_smul, ← pow_add, ← pow_add, (mem_antidiagonal.mp hp),
-    (Even.add_self n).neg_one_pow, one_smul]
+    TensorProduct.smul_tmul_smul, ← pow_add, mem_antidiagonal.mp hp,
+    neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The counit of an elementary function**: `ε(E₀) = 1` and `ε(E_n) = 0` for `n ≥ 1`. -/
 @[simp]

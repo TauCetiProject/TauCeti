@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.NoncommSymmetricFunction.HopfAlgebra
 import TauCeti.Algebra.HopfAlgebra.Basic
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The projection of the noncommutative symmetric functions onto the symmetric functions
@@ -79,23 +80,21 @@ theorem toSymmetricFunction_esymm (n : ℕ) :
   have h := BialgHomClass.map_antipode (toSymmetricFunction R) (hsymm R n)
   rw [antipode_hsymm, toSymmetricFunction_hsymm, SymmetricFunction.antipode_of_stableHsymm,
     map_mul, map_pow, map_neg, map_one] at h
-  have h' := congrArg ((-1 : SymmetricFunction R) ^ n * ·) h
-  simpa only [← mul_assoc, ← pow_add, (Even.add_self n).neg_one_pow, one_mul] using h'
+  have h' := congrArg ((-1 : SymmetricFunction R) ^ n • ·) h
+  simpa only [← smul_eq_mul, neg_one_pow_smul_neg_one_pow_smul] using h'
 
 /-- **The projection `π : NSym → Λ_R` is surjective**, since the `h_n` generate `Λ_R`. -/
 theorem toSymmetricFunction_surjective : Function.Surjective (toSymmetricFunction R) := by
-  intro x
-  obtain ⟨p, rfl⟩ := SymmetricFunction.hsymmAlgHom_surjective R x
-  induction p using MvPolynomial.induction_on with
-  | C a => exact ⟨algebraMap R _ a, by
-    rw [AlgHomClass.commutes, ← MvPolynomial.algebraMap_eq, AlgHom.commutes]⟩
-  | add p q hp hq =>
-    obtain ⟨a, ha⟩ := hp
-    obtain ⟨b, hb⟩ := hq
-    exact ⟨a + b, by rw [map_add, ha, hb, map_add]⟩
-  | mul_X p r hp =>
-    obtain ⟨a, ha⟩ := hp
-    exact ⟨a * hsymm R (r + 1), by simp [ha]⟩
+  have h := congrArg (Subalgebra.map (toSymmetricFunction R : NoncommSymmetricFunction R →ₐ[R]
+      SymmetricFunction R))
+    (adjoin_range_hsymm_succ R)
+  rw [AlgHom.map_adjoin, ← Set.range_comp, Algebra.map_top] at h
+  have hs := SymmetricFunction.hsymmAlgHom_surjective R
+  rw [MvPolynomial.aeval_unique (SymmetricFunction.hsymmAlgHom R), ← AlgHom.range_eq_top,
+    ← Algebra.adjoin_range_eq_range_aeval] at hs
+  simp only [Function.comp_def, SymmetricFunction.hsymmAlgHom_X] at hs
+  simp only [Function.comp_def, BialgHom.coe_toAlgHom, toSymmetricFunction_hsymm] at h
+  exact (AlgHom.range_eq_top _).1 (h ▸ hs)
 
 end NoncommSymmetricFunction
 
