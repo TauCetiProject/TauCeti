@@ -62,10 +62,12 @@ theorem hasWeakIteratedLineDerivOn_iff_locally :
     HasWeakIteratedLineDerivOn μ Ω u u' v ↔
       ∀ x ∈ Ω, ∃ V : Opens E, x ∈ V ∧ HasWeakIteratedLineDerivOn μ V u u' v := by
   refine ⟨fun h x hx ↦ ⟨Ω, hx, h⟩, fun h ↦ ?_⟩
-  have hu : LocallyIntegrableOn u Ω μ := locallyIntegrableOn_of_forall_exists_isOpen fun x hx ↦
-    let ⟨V, hxV, hV⟩ := h x hx; ⟨V, V.isOpen, hxV, hV.locallyIntegrableOn⟩
-  have hu' : LocallyIntegrableOn u' Ω μ := locallyIntegrableOn_of_forall_exists_isOpen fun x hx ↦
-    let ⟨V, hxV, hV⟩ := h x hx; ⟨V, V.isOpen, hxV, hV.locallyIntegrableOn_deriv⟩
+  have hu : LocallyIntegrableOn u Ω μ := locallyIntegrableOn_of_forall_exists_mem_nhdsWithin
+    fun x hx ↦ let ⟨V, hxV, hV⟩ := h x hx
+      ⟨V, mem_nhdsWithin_of_mem_nhds (V.isOpen.mem_nhds hxV), hV.locallyIntegrableOn⟩
+  have hu' : LocallyIntegrableOn u' Ω μ := locallyIntegrableOn_of_forall_exists_mem_nhdsWithin
+    fun x hx ↦ let ⟨V, hxV, hV⟩ := h x hx
+      ⟨V, mem_nhdsWithin_of_mem_nhds (V.isOpen.mem_nhds hxV), hV.locallyIntegrableOn_deriv⟩
   by_cases hfd : FiniteDimensional ℝ E
   swap
   · -- Without finite dimension there are no nonzero test functions.
@@ -74,25 +76,27 @@ theorem hasWeakIteratedLineDerivOn_iff_locally :
       (ψ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ ψ.continuous).resolve_right hfd
     simp [hzero φ, hzero (∂^{v} φ)]
   -- The defect of the integration-by-parts identity, as an additive map on test functions.
-  let T : 𝓓(Ω, ℝ) →+ F :=
-    { toFun := fun φ ↦ (∫ x, (∂^{v} φ : 𝓓(Ω, ℝ)) x • u x ∂μ) -
-        (-1 : ℝ) ^ n • ∫ x, (φ : E → ℝ) x • u' x ∂μ
-      map_zero' := by simp
-      map_add' := fun φ ψ ↦ by
-        simp only [iteratedLineDerivOp_add, FunLike.coe_add, Pi.add_apply, add_smul]
-        rw [integral_add ((∂^{v} φ).integrable_smul hu) ((∂^{v} ψ).integrable_smul hu),
-          integral_add (φ.integrable_smul hu') (ψ.integrable_smul hu'), smul_add]
-        abel }
+  let T : 𝓓(Ω, ℝ) →+ F := AddMonoidHom.ofClass (
+    (TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u).comp
+      (iteratedLineDerivOpCLM ℝ 𝓓(Ω, ℝ) v) -
+    (-1 : ℝ) ^ n • TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u')
+  have hT (φ : 𝓓(Ω, ℝ)) : T φ = (∫ x, (∂^{v} φ : 𝓓(Ω, ℝ)) x • u x ∂μ) -
+      (-1 : ℝ) ^ n • ∫ x, (φ : E → ℝ) x • u' x ∂μ := by
+    simp only [T, AddMonoidHom.coe_ofClass, sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
+      iteratedLineDerivOpCLM_apply, TestFunction.integralAgainstBilinCLM_eq_integral hu,
+      TestFunction.integralAgainstBilinCLM_eq_integral hu', ContinuousLinearMap.lsmul_apply]
   have hzero := AddMonoidHom.eq_zero_of_locally_vanishing T fun x hx ↦ ?_
   · refine hasWeakIteratedLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
-    exact sub_eq_zero.1 (DFunLike.congr_fun hzero φ)
+    have hφ := DFunLike.congr_fun hzero φ
+    rw [hT, AddMonoidHom.zero_apply] at hφ
+    exact sub_eq_zero.1 hφ
   · obtain ⟨V, hxV, hV⟩ := h x hx
     refine ⟨V, V.isOpen, hxV, fun φ hφ ↦ ?_⟩
     let ψ : 𝓓(V, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩
     have hψ := hV.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul ψ
     simp only [TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv] at hψ
-    simp only [T, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-      TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv]
+    rw [hT]
+    simp only [TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv]
     exact sub_eq_zero.2 hψ
 
 /-- Iterated weak derivatives are local on arbitrary unions of open sets. The completeness
