@@ -61,10 +61,11 @@ which is a smooth `1`-periodic loop in the target of the chart
 (`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`; the convergence is exponentially fast by
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical_of_isOpen`, in
-the same namespace). So, for a Floer pair of pants whose ends
-converge pointwise to loops `γ_q`, the energy identity holds with no further hypothesis
-on the ends (`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`), and
-so do the energy cutoff and the lower bound on the capped actions for structures tamed by `ω`
+the same namespace). So, for a Floer pair of pants whose ends converge pointwise to loops `γ_q`
+and satisfy these compactness, chart, cylindricity and nondegeneracy conditions, the energy
+identity holds without its separate hypothesis of `C¹` convergence of the ends, which these
+conditions imply (`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`),
+and so do the energy cutoff and the lower bound on the capped actions for structures tamed by `ω`
 (`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`,
 `neg_le_action_add_action_sub_action_of_cylindrical`). The limits in the charts need not be
 identified with the loops `γ_q`, which enter only through the pointwise convergence under which
@@ -523,23 +524,6 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap (hω : ω.IsNo
   rw [Measure.restrict_empty, integral_zero_measure] at h
   linarith
 
-/-- Read in the reflected output end chart `(s, t) ↦ φ_∞(-s, t)`, in which the identity at cap
-classes states the convergence of the output end, the distance of the derivative of a map from
-that of a stationary cylinder equals its distance read in `φ_∞` at `(-s, t)`. -/
-private theorem norm_fderiv_comp_endChart_inf_neg_sub {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] (f : ℝ × ℝ → X) (v : X) (s t : ℝ) :
-    ‖fderiv ℝ (fun z : ℝ × ℝ ↦ f (endChart .inf (-z.1, z.2))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v‖ =
-      ‖fderiv ℝ (f ∘ endChart .inf) (Puncture.inf.endSign * s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v‖ := by
-  have h := fderiv_comp_neg_fst (𝕜 := ℝ) (u := f ∘ endChart .inf) (z := (s, t))
-  simp only [comp_apply] at h
-  -- The reflection fixes the stationary derivative `dt ⊗ v` and preserves operator norms.
-  rw [h, Puncture.endSign_inf, neg_one_mul,
-    ← ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (LinearIsometryEquiv.negFst ℝ ℝ ℝ)]
-  congr 1
-  ext <;> simp
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   {ω₀ : SymplecticForm F} {H' : Puncture → ℝ → F → ℝ}
 
@@ -551,12 +535,12 @@ end `q`, for `C¹` period-one Hamiltonians `H_q`. Let `u` be a smooth solution o
 equation on `S` for structures `J z`, with integrable energy density, symplectic area density and
 curvature term, whose loops along the ends converge pointwise to `γ₀`, `γ₁` and `γ`. Suppose that
 beyond a height `T ≥ T₀` each end `q` lies in a compact set `B_q` and the structure is cylindrical,
-`J(φ_q(±s, t)) = J_q(t, u(φ_q(±s, t)))` with `J_q(t, y)` tamed by `ω` on `B_q`; that `B_q` lies in
-the source of a symplectic chart `ψ_q` to `(F, ω₀)` which reads `H_q` as a smooth `1`-periodic
-Hamiltonian `F_q` with globally Lipschitz suspended vector field, and `J_q` as a `1`-periodic family
-`J'_q`, `C²` on an open set `W_q ⊇ ℝ × ψ_q(B_q)`; and that every `1`-periodic orbit of `F_q` in
-`ψ_q(B_q)` starts at a nondegenerate fixed point of the time-one map. Then for cap classes `κ₀`,
-`κ₁`, `κ` of the loops
+`J(endChart q (±s, t)) = J_q(t, u(endChart q (±s, t)))` with `J_q(t, y)` tamed by `ω` on `B_q`;
+that `B_q` lies in the source of a symplectic chart `φ_q` to `(F, ω₀)` which reads `H_q` as a smooth
+`1`-periodic Hamiltonian `H'_q` (`H_q(t) = H'_q(t) ∘ φ_q` near `B_q`) with globally Lipschitz
+suspended vector field, and `J_q` as a `1`-periodic family `J'_q`, `C²` on an open set
+`W_q ⊇ ℝ × φ_q(B_q)`; and that every `1`-periodic orbit of `H'_q` in `φ_q(B_q)` starts at a
+nondegenerate fixed point of the time-one map. Then for cap classes `κ₀`, `κ₁`, `κ` of the loops
 
 `∫_S E = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_K(u)`.
 
@@ -658,10 +642,11 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
       ‖fderiv ℝ (fun z : ℝ × ℝ ↦ φ .inf (u (endChart .inf (-z.1, z.2)))) (s, t) -
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)‖ ≤ ε := fun ε hε ↦
     (hconv .inf ε hε).mono fun s hs t ↦ by
-      have h₁ := norm_fderiv_comp_endChart_inf_neg_sub (φ .inf ∘ u) (deriv (ξ .inf) t) s t
+      have h₁ := norm_fderiv_comp_neg_fst_sub_snd_smulRight (u := (φ .inf ∘ u) ∘ endChart .inf)
+        (z := (s, t)) (deriv (ξ .inf) t)
       have h₂ := hs t
       simp only [comp_apply] at h₁
-      rw [Puncture.endSign_inf, neg_one_mul] at h₁ h₂
+      rw [Puncture.endSign_inf, neg_one_mul] at h₂
       linarith
   exact hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH hHc hu hE hA hR
     hγ₀ hγ₁ hγ (hξ .zero) (hξp .zero) (hξΦ .zero)

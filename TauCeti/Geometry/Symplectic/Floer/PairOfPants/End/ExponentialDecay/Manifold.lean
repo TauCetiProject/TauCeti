@@ -297,7 +297,7 @@ theorem exists_pos_forall_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChar
 /-- **The end of a Floer pair of pants at a nondegenerate orbit has a smooth `C¹` limit in a
 chart.** Under the hypotheses of
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical_of_isOpen`, with
-the end Hamiltonian read in the chart `φ` as a smooth Hamiltonian `F_q`, there is a smooth
+the end Hamiltonian read in the chart `φ` as a smooth Hamiltonian `H'_q`, there is a smooth
 `1`-periodic loop `ξ` in the target of `φ` such that the end of `u` eventually lies in the source
 of `φ` and converges to the stationary cylinder of `ξ` in `C¹`: for every `ε > 0`, eventually
 
@@ -306,7 +306,7 @@ of `φ` and converges to the stationary cylinder of `ξ` in `C¹`: for every `ε
 for every `t`. For the input ends these are the end hypotheses of the energy identity of a pair
 of pants at cap classes, `integral_floerEnergyDensity_eq_action_add_action_sub_action`; for the
 output end that identity reads the convergence in the reflected chart `(s, t) ↦ φ_∞(-s, t)`,
-which follows from this one. The loop `ξ` is an orbit of `F_q`, smooth since `F_q` is, and lies in
+which follows from this one. The loop `ξ` is an orbit of `H'_q`, smooth since `H'_q` is, and lies in
 the image of `B`, hence in the target of `φ`. -/
 theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
     (hω : ω.IsNondegenerate) (q : Puncture)
