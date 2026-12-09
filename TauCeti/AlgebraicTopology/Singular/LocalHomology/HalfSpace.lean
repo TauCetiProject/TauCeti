@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Compact
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.ReducedRelative
+public import TauCeti.Analysis.Normed.Module.HalfSpace
 public import TauCeti.Topology.Homotopy.StarConvexComplement
 public import Mathlib.Geometry.Manifold.Instances.Real
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
@@ -126,11 +127,6 @@ private lemma isOpenEmbedding_val_val_halfSpace_pos :
   exact isOpen_lt continuous_const f.continuous
 
 variable [FiniteDimensional ℝ E] {n : ℕ}
-
-/-- A closed half-space `{x | 0 ≤ f x}` of a finite-dimensional real normed space is locally
-compact. -/
-instance locallyCompactSpace_halfSpace : LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
-  (isClosed_le continuous_const f.continuous).locallyCompactSpace
 
 /-- Local homology of the half-space along a compact convex set in the open half-space `f > 0`
 vanishes above the dimension. The open half-space is open both in `H = {x | 0 ≤ f x}` and in `E`,

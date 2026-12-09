@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Compactness.Compact
@@ -49,6 +51,8 @@ inequalities, such as a cone of curvature tensors, with its strict counterpart.
 * `TauCeti.interior_setOf_forall_nonneg_apply` — the same for a continuous family indexed by a
   proper space that scales quadratically, `φ (c • v) = c ^ 2 • φ v`: the conditions on the unit
   sphere, which is compact, are those at every vector, respectively every nonzero vector.
+* `TauCeti.locallyCompactSpace_halfSpace` — a closed half-space `{x | 0 ≤ f x}` of a
+  finite-dimensional space is locally compact.
 -/
 
 public section
@@ -192,5 +196,13 @@ theorem interior_setOf_forall_nonneg_apply [ProperSpace F] (hcont : Continuous �
     fun v hv ↦ hφ₀ v (by rintro rfl; simp at hv)
 
 end Homogeneous
+
+/-! ### Local compactness -/
+
+/-- A closed half-space `{x | 0 ≤ f x}` of a finite-dimensional real normed space is locally
+compact. -/
+instance locallyCompactSpace_halfSpace [FiniteDimensional ℝ E] {f : StrongDual ℝ E} :
+    LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
+  (isClosed_le continuous_const f.continuous).locallyCompactSpace
 
 end TauCeti
