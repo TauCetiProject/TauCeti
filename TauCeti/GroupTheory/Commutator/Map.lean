@@ -82,6 +82,7 @@ theorem commutatorMap_self (x : G ⧸ Subgroup.center G) :
     commutatorElement_self]
 
 /-- Swapping the arguments of the commutator map inverts its value. -/
+@[simp]
 theorem commutatorMap_inv (x y : G ⧸ Subgroup.center G) :
     (commutatorMap G x y)⁻¹ = commutatorMap G y x := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
@@ -127,6 +128,7 @@ variable {G H : Type*} [Group G] [Group H]
 
 /-- An isomorphism transports the commutator map through its maps on central quotients and
 derived subgroups. -/
+@[simp]
 theorem map_commutatorMap (e : G ≃* H) (x y : G ⧸ Subgroup.center G) :
     e.commutatorCongr (TauCeti.commutatorMap G x y) =
       TauCeti.commutatorMap H
