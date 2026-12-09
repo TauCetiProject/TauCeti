@@ -84,36 +84,45 @@ theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) 
 @[simp]
 theorem id_comp (F : B ⥤ᵖ C) : (id B).comp F = F := by
   refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
-  · change F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom = (F.mapId a).hom
-    rw [F.map₂_id, Category.id_comp]
-  · change F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom = (F.mapComp f g).hom
-    rw [F.map₂_id, Category.id_comp]
+  · rw [comp_mapId]
+    -- `((id B).comp F).obj a` agrees definitionally with `F.obj a` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapId, Iso.refl_hom,
+      PrelaxFunctor.map₂_id, Category.id_comp]
+    rfl
+  · rw [comp_mapComp]
+    -- `((id B).comp F).obj _` agrees definitionally with `F.obj _` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapComp, Iso.refl_hom,
+      PrelaxFunctor.map₂_id, Category.id_comp]
+    rfl
 
 /-- Composing a pseudofunctor on the right with the identity pseudofunctor leaves it unchanged. -/
 @[simp]
 theorem comp_id (F : B ⥤ᵖ C) : F.comp (id C) = F := by
   refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
-  · change (F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)) = (F.mapId a).hom
-    exact Category.comp_id _
-  · change (F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g) = (F.mapComp f g).hom
-    exact Category.comp_id _
+  · rw [comp_mapId]
+    -- `(F.comp (id C)).obj a` agrees definitionally with `F.obj a` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapId, Iso.refl_hom, Category.comp_id]
+  · rw [comp_mapComp]
+    -- `(F.comp (id C)).obj _` agrees definitionally with `F.obj _` in the `homCategory` instance.
+    erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, id_mapComp, Iso.refl_hom, Category.comp_id]
 
 /-- Composition of pseudofunctors is strictly associative. -/
 theorem comp_assoc {D : Type u₃} [Bicategory.{w₃, v₃} D] {E : Type u₄} [Bicategory.{w₄, v₄} E]
     (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (H : D ⥤ᵖ E) :
     (F.comp G).comp H = F.comp (G.comp H) := by
   refine hext rfl (fun a ↦ heq_of_eq (Iso.ext ?_)) (fun f g ↦ heq_of_eq (Iso.ext ?_))
-  · change H.map₂ (G.map₂ (F.mapId a).hom ≫ (G.mapId (F.obj a)).hom) ≫
-        (H.mapId (G.obj (F.obj a))).hom =
-      H.map₂ (G.map₂ (F.mapId a).hom) ≫
-        H.map₂ (G.mapId (F.obj a)).hom ≫ (H.mapId (G.obj (F.obj a))).hom
-    rw [H.map₂_comp, Category.assoc]
-  · change H.map₂ (G.map₂ (F.mapComp f g).hom ≫ (G.mapComp (F.map f) (F.map g)).hom) ≫
-        (H.mapComp (G.map (F.map f)) (G.map (F.map g))).hom =
-      H.map₂ (G.map₂ (F.mapComp f g).hom) ≫
-        H.map₂ (G.mapComp (F.map f) (F.map g)).hom ≫
-          (H.mapComp (G.map (F.map f)) (G.map (F.map g))).hom
-    rw [H.map₂_comp, Category.assoc]
+  · rw [comp_mapId, comp_mapId, comp_mapId]
+    -- `((F.comp G).comp H).obj a` agrees definitionally with `H.obj (G.obj (F.obj a))`.
+    erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, PrelaxFunctor.map₂Iso_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctorStruct.comp_map₂, H.map₂_comp, Category.assoc]
+    rfl
+  · rw [comp_mapComp, comp_mapComp, comp_mapComp]
+    -- `((F.comp G).comp H).obj _` agrees definitionally with `H.obj (G.obj (F.obj _))`.
+    erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, PrelaxFunctor.map₂Iso_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
+      PrelaxFunctor.map₂Iso_hom, PrelaxFunctorStruct.comp_map₂, H.map₂_comp, Category.assoc]
+    rfl
 
 variable (F : B ⥤ᵖ C)
 

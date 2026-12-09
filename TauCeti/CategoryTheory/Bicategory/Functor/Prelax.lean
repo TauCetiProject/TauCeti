@@ -21,8 +21,10 @@ from hom preservation along equalities of endpoints.
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
 2-morphisms, `PrelaxFunctor.map₂_eqToHom_comp_heq` and `PrelaxFunctor.map₂_eqToHom_comp_eqToHom_heq`
-cancel equality transports inside `map₂` up to heterogeneous equality, and `PrelaxFunctor.hext`
-provides pointwise extensionality for prelax functors.
+cancel equality transports inside `map₂` up to heterogeneous equality, `PrelaxFunctor.comp_obj_eq`,
+`PrelaxFunctor.comp_map_heq`, and `PrelaxFunctor.comp_map₂_heq` extract pointwise consequences of a
+prelax composition equation, and `PrelaxFunctor.hext` provides pointwise extensionality for prelax
+functors.
 
 For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
 removes the boundary associators from a pasting equation. The equation is equivalent to
@@ -134,6 +136,27 @@ theorem hext {F G : PrelaxFunctor B C}
     exact eq_of_heq (h_map₂ α)
   cases h₂
   rfl
+
+/-- An equation between a composite prelax functor and another prelax functor yields the
+pointwise object equation. -/
+theorem comp_obj_eq {G : PrelaxFunctor B C} {F : PrelaxFunctor C D} {H : PrelaxFunctor B D}
+    (hcomp : G.comp F = H) (x : B) :
+    F.obj (G.obj x) = H.obj x :=
+  congrArg (fun K : PrelaxFunctor B D ↦ K.obj x) hcomp
+
+/-- An equation between a composite prelax functor and another prelax functor yields
+heterogeneous equality of the `1`-cell maps. -/
+theorem comp_map_heq {G : PrelaxFunctor B C} {F : PrelaxFunctor C D} {H : PrelaxFunctor B D}
+    (hcomp : G.comp F = H) {x y : B} (f : x ⟶ y) :
+    HEq (F.map (G.map f)) (H.map f) :=
+  congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map f) hcomp
+
+/-- An equation between a composite prelax functor and another prelax functor yields
+heterogeneous equality of the `2`-cell maps. -/
+theorem comp_map₂_heq {G : PrelaxFunctor B C} {F : PrelaxFunctor C D} {H : PrelaxFunctor B D}
+    (hcomp : G.comp F = H) {x y : B} {f g : x ⟶ y} (η : f ⟶ g) :
+    HEq (F.map₂ (G.map₂ η)) (H.map₂ η) :=
+  congr_arg_heq (fun K : PrelaxFunctor B D ↦ K.map₂ η) hcomp
 
 end CategoryTheory.PrelaxFunctor
 

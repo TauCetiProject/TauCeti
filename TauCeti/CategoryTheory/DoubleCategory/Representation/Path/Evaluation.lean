@@ -22,7 +22,7 @@ horizontal path whiskering up to those endpoint transports (`map_hWhiskerRight`,
 `map_hWhiskerLeft`), the recursive representation comparisons evaluate to the equality
 transports induced by `obj_eq` and `rep_eq_eval` (`map_repIso_hom`, `map_repIso_inv`), and
 length-three right reductions evaluate to the ambient associators up to the endpoint and
-representation equalities (`map_rightReductionIso_hom_heq`, `map_rightReductionIso`).
+representation equalities (`map_rightReductionIso_hom_heq`, `mapIso_rightReductionIso`).
 
 This shared interface avoids duplicating evaluation proofs across the globular path double
 presentation (`TauCeti.Bicategory.Paths.implicitDoubleCategory`) and the left-adjoint square
@@ -133,7 +133,7 @@ private theorem map_repIso_hom_heq {a b : B} (p : Path a b) :
         have h1 : eqToHom (hE.obj_eq ⟨p.cons g⟩).symm ≫ (eval a b).map (R.repIso (p.cons g)).hom ≫
             eqToHom (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a b (R.rep (p.cons g))⟩) =
             eqToHom (hE.rep_eq_eval (p.cons g)).symm :=
-          eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ih))
+          ((conj_eqToHom_iff_heq' _ _ _ _).mpr ih.symm).symm
         rw [h1]
         have hwr : Path.whiskerRightEval
               (p := p.cons g) (p' := Path.nil.cons (R.rep (p.cons g)))
@@ -191,8 +191,9 @@ theorem map_rightReductionIso_hom_heq {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) 
     have h1 : eqToHom (hE.obj_eq ⟨g.toPath.cons h⟩).symm ≫ (eval b d).map (R.mulIso g h).hom ≫
         eqToHom (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance b d (R.mul g h)⟩) =
         eqToHom (hE.mul_eq g h).symm :=
-      eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans
-        ((hE.map_mulIso_hom g h).trans (eqToHom_heq_id_dom _ _ (hE.mul_eq g h).symm).symm)))
+      ((conj_eqToHom_iff_heq' _ _ _ _).mpr
+        ((hE.map_mulIso_hom g h).trans
+          (eqToHom_heq_id_dom _ _ (hE.mul_eq g h).symm).symm).symm).symm
     -- `edgeComp` on `pathCategory` reduces `g.toPath.comp h.toPath` to `g.toPath.cons h`.
     erw [h1, Path.whiskerLeftEval_def, Path.evalComp_cons_toPath_cons, Path.evalComp_toPath,
       Path.evalCons_cons]
@@ -212,7 +213,7 @@ theorem map_rightReductionIso_hom_heq {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) 
 
 /-- Evaluating the right-associated reduction of a length-three horizontal path gives the
 ambient associator up to the evaluation and representation equalities. -/
-theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+theorem mapIso_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (eval a d).mapIso (R.rightReductionIso f g h) =
       eqToIso (hE.obj_eq ⟨(f.toPath.cons g).cons h⟩) ≪≫
         α_ f g h ≪≫

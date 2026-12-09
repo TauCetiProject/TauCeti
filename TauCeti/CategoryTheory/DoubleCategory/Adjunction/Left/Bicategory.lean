@@ -222,7 +222,7 @@ The object and arrow maps compute in dependent cell types. -/
 def generatorInclusion : StrictPseudofunctor B
     (horizontalRepresentation B).GeneratorBicategory :=
   (generatorEvaluation B).sectionOf (fullyFaithfulGeneratorEvaluation B)
-    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 @[simp]
 theorem generatorInclusion_obj (a : B) : ((generatorInclusion B).obj a).obj = a := (rfl)
@@ -245,7 +245,7 @@ theorem generatorEvaluation_generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} 
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ α) = α :=
   eq_of_heq (StrictPseudofunctor.map₂_sectionOf_map₂_heq (generatorEvaluation B)
     (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
-    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) α)
 
 /-- Reinsert the singleton boundaries of an evaluated globular square. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
@@ -254,7 +254,8 @@ theorem generatorInclusion_generatorEvaluation_map₂
     (generatorInclusion B).map₂ ((generatorEvaluation B).map₂ α) = α :=
   eq_of_heq (StrictPseudofunctor.sectionOf_map₂_map₂_heq (generatorEvaluation B)
     (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
-    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl) α)
 
 /-- Evaluation after insertion is the identity, including all comparison data. -/
 @[simp]
@@ -262,7 +263,7 @@ theorem generatorInclusion_comp_generatorEvaluation :
     (generatorInclusion B).comp (generatorEvaluation B) = StrictPseudofunctor.id B :=
   StrictPseudofunctor.sectionOf_comp_self (generatorEvaluation B)
     (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
-    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Insertion after evaluation recovers the full horizontal generator bicategory. -/
 @[simp]
@@ -272,6 +273,7 @@ theorem generatorEvaluation_comp_generatorInclusion :
   StrictPseudofunctor.comp_sectionOf_self (generatorEvaluation B)
     (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
     (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Evaluating right whiskering of a horizontal globular cell between nonempty paths by a
 singleton path simply whiskers the evaluated 2-cell on the right by that arrow. -/

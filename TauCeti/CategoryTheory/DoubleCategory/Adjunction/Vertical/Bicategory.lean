@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 
 /-!
@@ -329,7 +328,7 @@ def verticalGeneratorInclusion : StrictPseudofunctor (Co (Adj B))
     (verticalRepresentation B).GeneratorBicategory :=
   (verticalGeneratorEvaluation B).sectionOf (fullyFaithfulVerticalGeneratorEvaluation B)
     (fun a ↦ ⟨a.unco.obj⟩) (fun f ↦ Opposite.unop f)
-    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 @[simp]
 theorem verticalGeneratorInclusion_obj (a : Co (Adj B)) :
@@ -346,7 +345,8 @@ theorem verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂
     (verticalGeneratorEvaluation B).map₂ ((verticalGeneratorInclusion B).map₂ α) = α :=
   eq_of_heq (StrictPseudofunctor.map₂_sectionOf_map₂_heq (verticalGeneratorEvaluation B)
     (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
-    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) α)
+    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl) α)
 
 /-- Insertion reinstates the horizontal unitors around the reversed left component. -/
 @[simp]
@@ -373,7 +373,7 @@ theorem verticalGeneratorInclusion_verticalGeneratorEvaluation_map₂
   eq_of_heq (StrictPseudofunctor.sectionOf_map₂_map₂_heq (verticalGeneratorEvaluation B)
     (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
     (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
-    (fun _ ↦ HEq.rfl) α)
+    (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) α)
 
 /-- Evaluation after insertion is the identity, including all comparison data. -/
 @[simp]
@@ -382,7 +382,8 @@ theorem verticalGeneratorInclusion_comp_verticalGeneratorEvaluation :
       StrictPseudofunctor.id (Co (Adj B)) :=
   StrictPseudofunctor.sectionOf_comp_self (verticalGeneratorEvaluation B)
     (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
-    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl)
 
 /-- Insertion after evaluation recovers the full vertical generator bicategory. -/
 @[simp]
@@ -392,6 +393,6 @@ theorem verticalGeneratorEvaluation_comp_verticalGeneratorInclusion :
   StrictPseudofunctor.comp_sectionOf_self (verticalGeneratorEvaluation B)
     (fullyFaithfulVerticalGeneratorEvaluation B) (fun a ↦ ⟨a.unco.obj⟩)
     (fun f ↦ Opposite.unop f) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
-    (fun _ ↦ HEq.rfl)
+    (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

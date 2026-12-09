@@ -308,7 +308,7 @@ theorem pathInclusion_comp_representedImplicitTwoFunctor_toStrictPseudofunctor
     (F : StrictPseudofunctor B C) :
     (Paths.pathInclusion B).comp F.representedImplicitTwoFunctor.toStrictPseudofunctor =
       F.mapPaths.comp (Paths.pathInclusion C) :=
-  StrictPseudofunctor.left_inv_comp_eq_comp_right_inv
+  StrictPseudofunctor.section_comp_eq_comp_retraction
     (Paths.pathInclusion_comp_pathEvaluation (B := B))
     (Paths.pathEvaluation_comp_pathInclusion (B := C))
     (representedImplicitTwoFunctor_toStrictPseudofunctor_comp_pathEvaluation F)
@@ -320,7 +320,7 @@ theorem generatorInclusion_comp_representedImplicitTwoFunctor_generatorPseudofun
     (Paths.generatorInclusion B).comp
         F.representedImplicitTwoFunctor.generatorPseudofunctor =
       F.comp (Paths.generatorInclusion C) :=
-  StrictPseudofunctor.left_inv_comp_eq_comp_right_inv
+  StrictPseudofunctor.section_comp_eq_comp_retraction
     (Paths.generatorInclusion_comp_generatorEvaluation (B := B))
     (Paths.generatorEvaluation_comp_generatorInclusion (B := C))
     (representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvaluation F)

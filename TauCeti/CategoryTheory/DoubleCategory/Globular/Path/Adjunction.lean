@@ -74,10 +74,13 @@ theorem generatorAdjunctionEquiv_symm_apply_heq {a b : B} {f : a ⟶ b} {g : b �
         (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj :=
     (generatorEvaluation B).toPseudofunctor.adjunctionEquiv_symm_apply
       (fullyFaithfulGeneratorEvaluation B) (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj
-  exact (heq_of_eq hs).trans (StrictPseudofunctor.liftAdjunction_heq_mapAdjunction
-    (generatorEvaluation B) (generatorInclusion B) (fullyFaithfulGeneratorEvaluation B)
-    generatorEvaluation_comp_generatorInclusion generatorInclusion_comp_generatorEvaluation
-    (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj)
+  exact (heq_of_eq hs).trans
+    ((generatorEvaluation B).toPseudofunctor.liftAdjunction_heq_mapAdjunction
+      (fullyFaithfulGeneratorEvaluation B) (generatorInclusion B).toPseudofunctor
+      (by
+        rw [← StrictPseudofunctor.comp_toPseudofunctor,
+          generatorEvaluation_comp_generatorInclusion, StrictPseudofunctor.id_toPseudofunctor])
+      (a := ⟨a⟩) (b := ⟨b⟩) (f := f) (g := g) adj)
 
 /-- The unit of `generatorAdjunctionEquiv f g adj` evaluates `adj.unit` under
 `generatorEvaluation B`. -/
@@ -150,10 +153,13 @@ theorem pathAdjunctionEquiv_symm_apply_heq {a b : B} {p : Quiver.Path a b} {q : 
         (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj :=
     (pathEvaluation B).toPseudofunctor.adjunctionEquiv_symm_apply
       (fullyFaithfulPathEvaluation B) adj
-  exact (heq_of_eq hs).trans (StrictPseudofunctor.liftAdjunction_heq_mapAdjunction
-    (pathEvaluation B) (pathInclusion B) (fullyFaithfulPathEvaluation B)
-    pathEvaluation_comp_pathInclusion pathInclusion_comp_pathEvaluation
-    (a := ⟨a⟩) (b := ⟨b⟩) (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj)
+  exact (heq_of_eq hs).trans
+    ((pathEvaluation B).toPseudofunctor.liftAdjunction_heq_mapAdjunction
+      (fullyFaithfulPathEvaluation B) (pathInclusion B).toPseudofunctor
+      (by
+        rw [← StrictPseudofunctor.comp_toPseudofunctor,
+          pathEvaluation_comp_pathInclusion, StrictPseudofunctor.id_toPseudofunctor])
+      (a := ⟨a⟩) (b := ⟨b⟩) (f := HorizontalGlobular.mk p) (g := HorizontalGlobular.mk q) adj)
 
 /-- The unit of `pathAdjunctionEquiv p q adj` is obtained by evaluating `adj.unit.cell` via
 `pathCellEquiv`. -/
@@ -176,6 +182,28 @@ theorem pathAdjunctionEquiv_counit {a b : B} {p : Quiver.Path a b} {q : Quiver.P
   rw [pathAdjunctionEquiv_apply]
   exact eq_of_heq (((pathEvaluation B).mapAdjunction_counit_heq adj).trans
     (heq_of_eq (pathEvaluation_map₂ adj.counit)))
+
+/-- The unit of `(pathAdjunctionEquiv p q).symm adj` inserts `adj.unit` via
+`pathInclusion B`. -/
+@[simp]
+theorem pathAdjunctionEquiv_symm_unit {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
+    (adj : @Adjunction (Paths B) _ ⟨a⟩ ⟨b⟩ p q) :
+    ((pathAdjunctionEquiv p q).symm adj).unit = (pathInclusion B).map₂ adj.unit := by
+  have h := (Adjunction.heq_iff_unit_counit rfl rfl HEq.rfl HEq.rfl
+    ((pathAdjunctionEquiv p q).symm adj) ((pathInclusion B).mapAdjunction adj)).mp
+    (pathAdjunctionEquiv_symm_apply_heq adj)
+  exact eq_of_heq (h.1.trans ((pathInclusion B).mapAdjunction_unit_heq adj))
+
+/-- The counit of `(pathAdjunctionEquiv p q).symm adj` inserts `adj.counit` via
+`pathInclusion B`. -/
+@[simp]
+theorem pathAdjunctionEquiv_symm_counit {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
+    (adj : @Adjunction (Paths B) _ ⟨a⟩ ⟨b⟩ p q) :
+    ((pathAdjunctionEquiv p q).symm adj).counit = (pathInclusion B).map₂ adj.counit := by
+  have h := (Adjunction.heq_iff_unit_counit rfl rfl HEq.rfl HEq.rfl
+    ((pathAdjunctionEquiv p q).symm adj) ((pathInclusion B).mapAdjunction adj)).mp
+    (pathAdjunctionEquiv_symm_apply_heq adj)
+  exact eq_of_heq (h.2.trans ((pathInclusion B).mapAdjunction_counit_heq adj))
 
 /-- Evaluating the unit cell of `(pathAdjunctionEquiv p q).symm adj` via `pathCellEquiv`
 recovers `adj.unit`. -/
@@ -242,19 +270,6 @@ theorem generatorAdjunctionEquiv_singletonAdjunctionEquiv {a b : B} {f : a ⟶ b
     singleton_mapAdjunction, ← liftAdjunction_toPath]
   exact ((evaluationAdjunctionEquiv_apply f.toPath g.toPath _).trans
     (mapAdjunction_liftAdjunction f.toPath g.toPath _)).symm
-
-/-- Evaluating a globular path adjunction through `pathEvaluation` and then `Paths.evaluation`
-equals the composite pseudofunctor action
-`(pathEvaluation B).toPseudofunctor.comp (Paths.evaluation B)`. -/
-theorem evaluationAdjunctionEquiv_pathAdjunctionEquiv {a b : B}
-    {p : Quiver.Path a b} {q : Quiver.Path b a}
-    (adj : @Adjunction (implicitDoubleCategory B).HorizontalBicategory _ ⟨a⟩ ⟨b⟩
-      (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)) :
-    evaluationAdjunctionEquiv p q (pathAdjunctionEquiv p q adj) =
-      ((pathEvaluation B).toPseudofunctor.comp (Paths.evaluation B)).mapAdjunction adj := by
-  rw [evaluationAdjunctionEquiv_apply, pathAdjunctionEquiv_apply]
-  exact (Pseudofunctor.comp_mapAdjunction (pathEvaluation B).toPseudofunctor
-    (Paths.evaluation B) adj).symm
 
 /-- Evaluating the left 2-cell component of `(horizontalRepresentation B).singletonAdjunctionIdIso`
 gives `((Paths.singleton B).mapAdjunctionIdIso a.obj).hom.τl`. -/
