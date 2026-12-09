@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification.Lp
@@ -42,6 +43,18 @@ operator `T` may act on the `L²` space of a continuous metric `G` presented dif
 for instance the Gram metric of forms; the statements transport along `G = g`
 (`TauCeti.WithFiberMetric.lpSectionCongr`).
 
+The identification passes to the objects of Hodge theory built from `T` and `A`. The kernel of `T`
+is the real part of that of `A` (`TauCeti.oneTmulLp_mem_ker_complexifiedRealization_iff`). If `T`
+has closed range, as it has when it has compact resolvent, the orthogonal projection onto `ker A`
+sends `1 ⊗ u` to `1 ⊗ Π u`, where `Π` is the orthogonal projection onto `ker T`
+(`TauCeti.starProjection_ker_complexifiedRealization_oneTmulLp`). For `m > 0` the realization has
+compact resolvent (`Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_complexifiedRealization`),
+so it has a Green operator `G_A` (`LinearPMap.greenOperator`), and `G_A` sends `1 ⊗ f` to `1 ⊗ w`,
+where `w` is the solution of `T w = f - Π f` orthogonal to `ker T`
+(`TauCeti.greenOperator_complexifiedRealization_oneTmulLp`). Real sections orthogonal to `ker T`
+become orthogonal to `ker A` (`TauCeti.oneTmulLp_mem_orthogonal_ker_complexifiedRealization`): such
+a section is `T v`, so its image `A (1 ⊗ v)` lies in the range of the self-adjoint `A`.
+
 The argument is uniqueness of self-adjoint extensions of an elliptic operator. It follows the
 comparison of the rough Laplacian with its pseudodifferential realization
 (`SobolevH1.mem_graph_roughLaplacian_iff_mem_graph_sectionChartSobolevRealization`, in the
@@ -67,12 +80,19 @@ namespace `CovariantDerivative`, in
 
 * `Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_complexifiedRealization`: the realization of
   `P_ℂ` is self-adjoint.
+* `Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_complexifiedRealization`: for `m > 0` it
+  has compact resolvent.
 * `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`: `T` is the restriction to real
   sections of the realization of `P_ℂ`.
 * `TauCeti.mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization`: the domain of `T` is the
   real part of `H^m(M; ℂ ⊗ V)`.
 * `TauCeti.oneTmulLp_apply_eq_complexifiedRealization`: on its domain `T` takes the values of the
   realization.
+* `TauCeti.oneTmulLp_mem_ker_complexifiedRealization_iff`,
+  `TauCeti.starProjection_ker_complexifiedRealization_oneTmulLp`,
+  `TauCeti.greenOperator_complexifiedRealization_oneTmulLp`: the kernel of `T` is the real part of
+  that of the realization, and the orthogonal projection onto the kernel and the Green operator of
+  the realization preserve real sections, where they are those of `T`.
 
 ## References
 
@@ -435,6 +455,31 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_complexifiedRealiz
   exact hPe.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm hE hP
     (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP)
 
+/-- **The realization of the complexification has compact resolvent.** If `P` is formally
+self-adjoint for `μ` and `g` and its complexification `P_ℂ` is an elliptic classical
+pseudodifferential operator of order `m > 0`, the realization of `P_ℂ` in `L²(ℂ ⊗ V, μ)` with domain
+`H^m(M; ℂ ⊗ V)` has compact resolvent, so it has a Green operator (`LinearPMap.greenOperator`). -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_complexifiedRealization
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P)) (hm₀ : 0 < m)
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).HasCompactResolvent := by
+  smooth_hermitian_fibres g F V I₀
+  have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
+  rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
+  exact hPe.hasCompactResolvent_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hE hP hm₀
+    (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP)
+
 /-- **A self-adjoint operator agreeing with a real elliptic operator on smooth sections is its
 realization.** On a compact manifold modelled on `ℝⁿ`, with a finite measure `μ` with a smooth
 positive density, let `V` be a real bundle with a smooth Riemannian metric `g`, and
@@ -546,5 +591,201 @@ theorem oneTmulLp_apply_eq_complexifiedRealization
         g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, hu⟩ :=
   fun hu ↦ (LinearPMap.image_iff hu).2 ((mem_graph_iff_mem_graph_complexifiedRealization hμ g he ψ
     t ρ hρ b hψ hρψ hm hG hP hPe hPP hT hTP).1 (T.mem_graph u))
+
+/-! ### Kernel, kernel projection and Green operator
+
+The identification of `T` with the realization `A` of `P_ℂ` on real sections passes to the objects
+of Hodge theory built from them: the kernels, the orthogonal projections onto the kernels, and the
+Green operators. -/
+
+/-- **The kernel of `T` is the real part of the kernel of the realization.** Under the hypotheses of
+`TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, a real section `u ∈ L²(V, μ)` lies in the
+kernel of `T` exactly when `1 ⊗ u` lies in the kernel of the realization of `P_ℂ`. -/
+theorem oneTmulLp_mem_ker_complexifiedRealization_iff
+    {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric G) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric G) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 G s,
+      WithFiberMetric.toLp μ 2 G (P s)) ∈ T.graph)
+    {u : LpSection ℝ F (WithFiberMetric G) 2 μ} :
+    g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u) ∈
+      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).ker ↔ u ∈ T.ker := by
+  rw [LinearPMap.mem_ker_iff_mem_graph, LinearPMap.mem_ker_iff_mem_graph,
+    mem_graph_iff_mem_graph_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT
+      hTP, map_zero, map_zero]
+
+/-- **Real sections orthogonal to the kernel.** Under the hypotheses of
+`TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, if `T` has closed range, then for a real
+section `u ∈ L²(V, μ)` orthogonal to the kernel of `T`, `1 ⊗ u` is orthogonal to the kernel of the
+realization of `P_ℂ`. -/
+theorem oneTmulLp_mem_orthogonal_ker_complexifiedRealization
+    {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric G) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric G) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 G s,
+      WithFiberMetric.toLp μ 2 G (P s)) ∈ T.graph)
+    (hTc : IsClosed (LinearMap.range T.toFun : Set (LpSection ℝ F (WithFiberMetric G) 2 μ)))
+    {u : LpSection ℝ F (WithFiberMetric G) 2 μ} (hu : u ∈ T.kerᗮ) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u) ∈
+      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).kerᗮ := by
+  hermitian_fibres g F V
+  -- `u = T v` lies in the range of `T`, so `1 ⊗ u = A (1 ⊗ v)` lies in the range of `A`.
+  obtain ⟨v, rfl⟩ : u ∈ LinearMap.range T.toFun := by rwa [hT.range_eq_orthogonal_ker hTc]
+  have hv := (mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b hψ
+    hρψ hm hG hP hPe hPP hT hTP).1 v.property
+  rw [LinearPMap.toFun_eq_coe, oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ
+    hm hG hP hPe hPP hT hTP v hv]
+  exact (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe
+    hPP).isFormalAdjoint.apply_mem_orthogonal_ker _
+
+/-- **Kernel projections of real sections are computed on real sections.** Under the hypotheses
+of `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, suppose that `T` has closed range. If
+a real section `u ∈ L²(V, μ)` splits as `u = v + (u - v)` with `v` in the kernel of `T` and `u - v`
+orthogonal to it, then the orthogonal projection onto the kernel of the realization of `P_ℂ` sends
+`1 ⊗ u` to `1 ⊗ v`. -/
+theorem starProjection_ker_complexifiedRealization_oneTmulLp_of_mem
+    {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric G) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric G) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 G s,
+      WithFiberMetric.toLp μ 2 G (P s)) ∈ T.graph)
+    (hTc : IsClosed (LinearMap.range T.toFun : Set (LpSection ℝ F (WithFiberMetric G) 2 μ)))
+    {u v : LpSection ℝ F (WithFiberMetric G) 2 μ} (hv : v ∈ T.ker) (huv : u - v ∈ T.kerᗮ) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    ∀ [(g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).ker.HasOrthogonalProjection],
+      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).ker.starProjection
+          (g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u)) =
+        g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG v) := by
+  hermitian_fibres g F V
+  intro _
+  refine Submodule.eq_starProjection_of_mem_orthogonal
+    ((oneTmulLp_mem_ker_complexifiedRealization_iff hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT
+      hTP).2 hv) ?_
+  rw [← map_sub, ← map_sub]
+  exact oneTmulLp_mem_orthogonal_ker_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
+    hPP hT hTP hTc huv
+
+/-- **The kernel projection of a real section is real.** Under the hypotheses of
+`TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, if `T` has closed range, the orthogonal
+projection onto the kernel of the realization of `P_ℂ` sends `1 ⊗ u`, for a real section
+`u ∈ L²(V, μ)`, to `1 ⊗ Π u`, where `Π` is the orthogonal projection onto the kernel of `T`. -/
+theorem starProjection_ker_complexifiedRealization_oneTmulLp
+    {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric G) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric G) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 G s,
+      WithFiberMetric.toLp μ 2 G (P s)) ∈ T.graph)
+    (hTc : IsClosed (LinearMap.range T.toFun : Set (LpSection ℝ F (WithFiberMetric G) 2 μ)))
+    [T.ker.HasOrthogonalProjection] (u : LpSection ℝ F (WithFiberMetric G) 2 μ) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    ∀ [(g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).ker.HasOrthogonalProjection],
+      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).ker.starProjection
+          (g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u)) =
+        g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG (T.ker.starProjection u)) :=
+  starProjection_ker_complexifiedRealization_oneTmulLp_of_mem hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
+    hPP hT hTP hTc (T.ker.starProjection_apply_mem u) (T.ker.sub_starProjection_mem_orthogonal u)
+
+/-- **The Green operator of the realization preserves real sections.** Under the hypotheses of
+`TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, suppose that `T` has closed range. If a
+real section `w` in the domain of `T`, orthogonal to its kernel, solves `T w = f` up to an element
+of the kernel of `T`, then the Green operator of the realization of `P_ℂ`
+(`LinearPMap.greenOperator`) sends `1 ⊗ f` to `1 ⊗ w`. Since `T w` is orthogonal to the kernel of
+the self-adjoint `T`, the condition on `w` says that `T w = f - Π f`, where `Π` is the orthogonal
+projection onto the kernel of `T`. -/
+theorem greenOperator_complexifiedRealization_oneTmulLp
+    {G : ContinuousRiemannianMetric F V} (hG : G = g.toContinuousRiemannianMetric)
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric G) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric G) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 G s,
+      WithFiberMetric.toLp μ 2 G (P s)) ∈ T.graph)
+    (hTc : IsClosed (LinearMap.range T.toFun : Set (LpSection ℝ F (WithFiberMetric G) 2 μ)))
+    {f : LpSection ℝ F (WithFiberMetric G) 2 μ} (w : T.domain)
+    (hw : (w : LpSection ℝ F (WithFiberMetric G) 2 μ) ∈ T.kerᗮ) (hf : f - T w ∈ T.ker) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    ∀ (hA : IsSelfAdjoint (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm))
+      (hc : (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).HasCompactResolvent),
+      LinearPMap.greenOperator _ hA hc
+          (g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG f)) =
+        g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG w) := by
+  hermitian_fibres g F V
+  intro hA hc
+  have := hc.hasOrthogonalProjection_ker
+  have hwd := (mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b hψ
+    hρψ hm hG hP hPe hPP hT hTP).1 w.property
+  have hAw := oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP
+    hT hTP w hwd
+  -- The projection of `1 ⊗ f` onto the kernel of `A` is `1 ⊗ (f - T w)`, since `T w` is
+  -- orthogonal to the kernel of `T`.
+  have hproj := starProjection_ker_complexifiedRealization_oneTmulLp_of_mem hμ g he ψ t ρ hρ b hψ
+    hρψ hm hG hP hPe hPP hT hTP hTc hf
+    (by rw [sub_sub_cancel]; exact hT.isFormalAdjoint.apply_mem_orthogonal_ker w)
+  refine LinearPMap.greenOperator_eq_of_apply_eq hA hc (u := ⟨_, hwd⟩)
+    (oneTmulLp_mem_orthogonal_ker_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP
+      hT hTP hTc hw) ?_
+  rw [← hAw, hproj, map_sub, map_sub, sub_sub_cancel]
 
 end TauCeti
