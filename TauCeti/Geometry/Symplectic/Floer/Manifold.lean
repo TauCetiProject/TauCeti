@@ -63,6 +63,8 @@ these definitions recover the vector-space ones of `TauCeti.Geometry.Symplectic.
   `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_left_iff`: the perturbed derivative is
   complex linear exactly when the coordinate Floer equation holds.
 * `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq`: the pointwise energy identity.
+* `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt`: the energy density of a
+  solution is `ω(a, J a)` for `a = ∂ₛu - X_{K_s}(u)`.
 * `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_zero_left_eq_symplecticFormAt`,
   `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_zero_left_nonneg`,
   `SmoothTwoForm.continuous_hamiltonianCurvature_zero_left_comp` and
@@ -398,6 +400,21 @@ theorem floerEnergyDensity_nonneg {J : AlmostComplexStructure (TangentSpace I (u
   simpa only [floerEnergyDensity_def, IsNondegenerate.symplecticFormAt_apply,
     ContinuousLinearMap.coe_coe] using
       h.symplecticForm_apply_stdComplexLineReal_stdComplexLineImag_nonneg hJ
+
+/-- **The energy density of a Floer solution is `ω(a, J a)`.** If `u` solves the Floer equation
+`(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M`, then the Floer energy density
+of `u` at `z` is `ω(a, J a)` for `a = ∂ₛu - X_{K_s}`, since `∂ₜu - X_{K_t} = J a`. -/
+theorem IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt (hω : ω.IsNondegenerate)
+    {J : AlmostComplexStructure (TangentSpace I (u z))}
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    ω.floerEnergyDensity Ks Kt u z = hω.symplecticFormAt (u z)
+      (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal)
+      (J (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal)) := by
+  have him : ω.perturbedMFDeriv Ks Kt u z stdComplexLineImag =
+      J (ω.perturbedMFDeriv Ks Kt u z stdComplexLineReal) := by
+    simpa only [ContinuousLinearMap.coe_coe] using h.apply_stdComplexLineImag
+  rw [floerEnergyDensity_def, him, IsNondegenerate.symplecticFormAt_apply]
 
 /-- For a solution of the Floer equation `∂_s u + J η = 0` with `η = ∂_t u - X_{K_t}(u)`, for a
 perturbation `K = K_t dt` without `ds` component, the energy density at `z` is `ω(η, J η)`. -/
