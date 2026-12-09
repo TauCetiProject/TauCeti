@@ -449,6 +449,26 @@ end Hodge
 
 section HarmonicForms
 
+omit [T2Space M] [CompactSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I₀ x)]
+  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : M ↦ TangentSpace I₀ x)] in
+/-- **A complex subspace of complex sections read through real and imaginary parts.** If a smooth
+section of `ℂ ⊗ Λʲ T*M` lies in `K` exactly when its real and imaginary parts, read as smooth
+`j`-forms, lie in `H`, then the complex dimension of `K` is the real dimension of `H`. -/
+private theorem finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection {j : ℕ}
+    {K : Submodule ℂ Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯}
+    {H : Submodule ℝ (SmoothForm I₀ M ℝ j)}
+    (h : ∀ u, u ∈ K ↔
+      SmoothBundleForm.ofContMDiffSection (realPartLinearMap I₀ _ ∞ _ u) ∈ H ∧
+        SmoothBundleForm.ofContMDiffSection (imaginaryPartLinearMap I₀ _ ∞ _ u) ∈ H) :
+    finrank ℂ K = finrank ℝ H := by
+  set e := SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) j
+  rw [← e.finrank_map_eq]
+  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
+  rw [h, Submodule.mem_map_equiv, Submodule.mem_map_equiv,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
+
 /-- **Harmonic complex sections are complexified harmonic forms.** On a compact oriented Riemannian
 manifold of dimension `m = k + 1 + l`, a smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M` is killed by `d*_ℂ` and
 `d_ℂ` exactly when its real and imaginary parts, read as smooth `(k + 1)`-forms, are harmonic
@@ -474,13 +494,9 @@ theorem finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank
     (hkl : k + 1 + l = m) :
     finrank ℂ ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) =
-      finrank ℝ (harmonicForms o hkl) := by
-  set e := SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) (k + 1)
-  rw [← e.finrank_map_eq]
-  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
-  rw [mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff, Submodule.mem_map_equiv,
-    Submodule.mem_map_equiv, SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
-    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
+      finrank ℝ (harmonicForms o hkl) :=
+  finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection
+    (mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff o hkl)
 
 include o in
 /-- **The cohomology of the complexified de Rham complex has the dimension of the de Rham
@@ -799,13 +815,9 @@ harmonic functions. -/
 theorem finrank_ker_complexifyLinearMap_mextDerivSection_zero_eq_finrank_harmonicForms
     (hl : 0 + l = m) :
     finrank ℂ ↥(LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M 0))) =
-      finrank ℝ (harmonicForms o hl) := by
-  set e := SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) 0
-  rw [← e.finrank_map_eq]
-  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
-  rw [mem_ker_complexifyLinearMap_mextDerivSection_zero_iff o hl, Submodule.mem_map_equiv,
-    Submodule.mem_map_equiv, SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
-    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
+      finrank ℝ (harmonicForms o hl) :=
+  finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection
+    (mem_ker_complexifyLinearMap_mextDerivSection_zero_iff o hl)
 
 include o in
 /-- **The degree-`0` cohomology of the complexified de Rham complex has the dimension of the de
@@ -839,13 +851,9 @@ smooth complex `m`-forms `u` with `d*_ℂ u = 0` is the real dimension of the sp
 theorem finrank_ker_complexifyLinearMap_codifferentialSection_eq_finrank_harmonicForms
     (hkl : k + 1 + 0 = m) :
     finrank ℂ ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl))) =
-      finrank ℝ (harmonicForms o hkl) := by
-  set e := SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) (k + 1)
-  rw [← e.finrank_map_eq]
-  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
-  rw [mem_ker_complexifyLinearMap_codifferentialSection_iff, Submodule.mem_map_equiv,
-    Submodule.mem_map_equiv, SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
-    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
+      finrank ℝ (harmonicForms o hkl) :=
+  finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection
+    (mem_ker_complexifyLinearMap_codifferentialSection_iff o hkl)
 
 include o in
 /-- **The top-degree cohomology of the complexified de Rham complex has the dimension of the de
