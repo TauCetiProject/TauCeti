@@ -163,24 +163,18 @@ theorem pathAdjunctionEquiv_unit {a b : B} {p : Quiver.Path a b} {q : Quiver.Pat
     (adj : @Adjunction (implicitDoubleCategory B).HorizontalBicategory _ ⟨a⟩ ⟨b⟩
       (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)) :
     (pathAdjunctionEquiv p q adj).unit = pathCellEquiv _ _ adj.unit.cell := by
-  rw [pathAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_unit,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  -- Cancel strict identity/composition `eqToHom` transports on `pathEvaluation`.
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-  rfl
+  rw [pathAdjunctionEquiv_apply]
+  exact eq_of_heq (((pathEvaluation B).mapAdjunction_unit_heq adj).trans
+    (heq_of_eq (pathEvaluation_map₂ adj.unit)))
 
 @[simp]
 theorem pathAdjunctionEquiv_counit {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
     (adj : @Adjunction (implicitDoubleCategory B).HorizontalBicategory _ ⟨a⟩ ⟨b⟩
       (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)) :
     (pathAdjunctionEquiv p q adj).counit = pathCellEquiv _ _ adj.counit.cell := by
-  rw [pathAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_counit,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, StrictPseudofunctor.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  -- Cancel strict identity/composition `eqToHom` transports on `pathEvaluation`.
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-  rfl
+  rw [pathAdjunctionEquiv_apply]
+  exact eq_of_heq (((pathEvaluation B).mapAdjunction_counit_heq adj).trans
+    (heq_of_eq (pathEvaluation_map₂ adj.counit)))
 
 -- Not `@[simp]`: `Path.eval_nil` simplifies inside `pathCellEquiv`'s `DFunLike` target type.
 theorem pathCellEquiv_pathAdjunctionEquiv_symm_unit {a b : B}
@@ -253,10 +247,9 @@ theorem evaluationAdjunctionEquiv_pathAdjunctionEquiv {a b : B}
       (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)) :
     evaluationAdjunctionEquiv p q (pathAdjunctionEquiv p q adj) =
       ((pathEvaluation B).toPseudofunctor.comp (Paths.evaluation B)).mapAdjunction adj := by
-  rw [evaluationAdjunctionEquiv_apply, pathAdjunctionEquiv_apply,
-    Pseudofunctor.comp_mapAdjunction]
-  -- Both sides represent the same evaluation of the unit and counit 2-cells.
-  rfl
+  rw [evaluationAdjunctionEquiv_apply, pathAdjunctionEquiv_apply]
+  exact (Pseudofunctor.comp_mapAdjunction (pathEvaluation B).toPseudofunctor
+    (Paths.evaluation B) adj).symm
 
 /-- Evaluating the left 2-cell component of `(horizontalRepresentation B).singletonAdjunctionIdIso`
 gives `((Paths.singleton B).mapAdjunctionIdIso a.obj).hom.τl`. -/

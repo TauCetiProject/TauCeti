@@ -168,12 +168,12 @@ theorem singletonPseudofunctor_comp_pathEvaluation :
         ((pathEvaluation B).mapId ⟨a.obj⟩).hom =
       (Paths.singleton B).map₂ ((generatorEvaluation B).mapId a).hom ≫
         ((Paths.singleton B).mapId a.obj).hom
-    rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom]
+    rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, singleton_mapId_hom]
     -- Unfold `(pathEvaluation B).map_id` and `singleton.map₂_id`.
     erw [eqToHom_refl, Category.comp_id, generatorEvaluation_mapId, Iso.refl_hom,
       PrelaxFunctor.map₂_id, Category.id_comp]
-    rw [pathEvaluation_map₂]
-    exact (horizontalRepresentation_unitIso_inv a.obj).trans (by rfl)
+    exact (pathEvaluation_map₂ _).trans
+      ((horizontalEvaluation_map _).symm.trans (horizontalRepresentation_unitIso_inv a.obj))
   · apply heq_of_eq
     apply Iso.ext
     rw [Pseudofunctor.comp_mapComp, Pseudofunctor.comp_mapComp]
@@ -186,12 +186,12 @@ theorem singletonPseudofunctor_comp_pathEvaluation :
             (⟨b.obj⟩ : (implicitDoubleCategory B).HorizontalBicategory) ⟶ ⟨c.obj⟩)).hom =
       (Paths.singleton B).map₂ ((generatorEvaluation B).mapComp f g).hom ≫
         ((Paths.singleton B).mapComp f g).hom
-    rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
+    rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, singleton_mapComp_hom]
     -- Unfold `(pathEvaluation B).map_comp` and `singleton.map₂_id`.
     erw [eqToHom_refl, Category.comp_id, generatorEvaluation_mapComp, Iso.refl_hom,
       PrelaxFunctor.map₂_id, Category.id_comp]
-    rw [pathEvaluation_map₂]
-    exact (horizontalRepresentation_mulIso_inv (B := B) f g).trans (by rfl)
+    exact (pathEvaluation_map₂ _).trans
+      ((horizontalEvaluation_map _).symm.trans (horizontalRepresentation_mulIso_inv (B := B) f g))
 
 variable (B) in
 /-- Inserting `B` into generators, taking singleton paths, and evaluating in `Paths B`
@@ -243,9 +243,14 @@ theorem horizontalEvaluation_map_leftUnitor_hom {a b : B} (f : a ⟶ b) :
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom.hom =
       (λ_ f).hom := by
   have hl := (generatorEvaluation B).map₂_leftUnitor_hom (a := ⟨a⟩) (b := ⟨b⟩) f
-  simp only [generatorEvaluation_map₂] at hl
-  erw [eqToHom_refl, Category.id_comp] at hl
-  exact hl
+  have hl' : HEq ((generatorEvaluation B).map₂
+      (@CategoryTheory.Bicategory.leftUnitor
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom)
+      (λ_ ((generatorEvaluation B).map (X := ⟨a⟩) (Y := ⟨b⟩) f)).hom :=
+    (heq_of_eq hl).trans (eqToHom_comp_heq _ _)
+  have hl'' := eq_of_heq (hl'.trans (Bicategory.leftUnitor_hom_heq rfl rfl
+    (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨a⟩) (y := ⟨b⟩) f))))
+  exact (horizontalEvaluation_map _).trans ((generatorEvaluation_map₂ _).symm.trans hl'')
 
 /-- Horizontal globular evaluation sends the generator right unitor to the ambient right
 unitor. -/
@@ -255,9 +260,14 @@ theorem horizontalEvaluation_map_rightUnitor_hom {a b : B} (f : a ⟶ b) :
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom.hom =
       (ρ_ f).hom := by
   have hr := (generatorEvaluation B).map₂_rightUnitor_hom (a := ⟨a⟩) (b := ⟨b⟩) f
-  simp only [generatorEvaluation_map₂] at hr
-  erw [eqToHom_refl, Category.id_comp] at hr
-  exact hr
+  have hr' : HEq ((generatorEvaluation B).map₂
+      (@CategoryTheory.Bicategory.rightUnitor
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom)
+      (ρ_ ((generatorEvaluation B).map (X := ⟨a⟩) (Y := ⟨b⟩) f)).hom :=
+    (heq_of_eq hr).trans (eqToHom_comp_heq _ _)
+  have hr'' := eq_of_heq (hr'.trans (Bicategory.rightUnitor_hom_heq rfl rfl
+    (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨a⟩) (y := ⟨b⟩) f))))
+  exact (horizontalEvaluation_map _).trans ((generatorEvaluation_map₂ _).symm.trans hr'')
 
 /-- Horizontal globular evaluation sends the generator associator to the ambient associator. -/
 theorem horizontalEvaluation_map_associator_hom {a b c d : B}
@@ -268,8 +278,17 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
       (α_ f g h).hom := by
   have ha :=
     (generatorEvaluation B).map₂_associator_hom (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
-  simp only [generatorEvaluation_map₂] at ha
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at ha
-  exact ha
+  have ha' : HEq ((generatorEvaluation B).map₂
+      (@CategoryTheory.Bicategory.associator
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom)
+      (α_ ((generatorEvaluation B).map (X := ⟨a⟩) (Y := ⟨b⟩) f)
+          ((generatorEvaluation B).map (X := ⟨b⟩) (Y := ⟨c⟩) g)
+          ((generatorEvaluation B).map (X := ⟨c⟩) (Y := ⟨d⟩) h)).hom :=
+    (heq_of_eq ha).trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+  have ha'' := eq_of_heq (ha'.trans (Bicategory.associator_hom_heq rfl rfl rfl rfl
+    (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨a⟩) (y := ⟨b⟩) f))
+    (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨b⟩) (y := ⟨c⟩) g))
+    (heq_of_eq (generatorEvaluation_map (B := B) (x := ⟨c⟩) (y := ⟨d⟩) h))))
+  exact (horizontalEvaluation_map _).trans ((generatorEvaluation_map₂ _).symm.trans ha'')
 
 end TauCeti.Bicategory.Paths

@@ -368,34 +368,6 @@ theorem ofComp_map₂ {D : Type u₃} [Bicategory.{w₃, v₃} D]
     {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
     (ofComp G F H hcomp hmap_id hmap_comp).map₂ η = G.map₂ η := (rfl)
 
-private theorem hom_eq_of_heq {D : Type*} [Bicategory D] {a₁ a₂ b₁ b₂ : D}
-    (ha : a₁ = a₂) (hb : b₁ = b₂)
-    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
-    {g₁ : a₁ ⟶ b₁} {g₂ : a₂ ⟶ b₂} (hg : HEq g₁ g₂) :
-    (f₁ ⟶ g₁) = (f₂ ⟶ g₂) := by
-  subst ha hb; cases hf; cases hg; rfl
-
-private theorem cast_id_of_heq {D : Type*} [Bicategory D] {a₁ a₂ b₁ b₂ : D}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
-    (hh : (f₁ ⟶ f₁) = (f₂ ⟶ f₂)) :
-    cast hh (𝟙 f₁) = 𝟙 f₂ := by
-  subst ha hb; cases hf; rfl
-
-private theorem cast_comp_of_heq {D : Type*} [Bicategory D] {a₁ a₂ b₁ b₂ : D}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ g₁ k₁ : a₁ ⟶ b₁} {f₂ g₂ k₂ : a₂ ⟶ b₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hk : HEq k₁ k₂)
-    (h₁ : (f₁ ⟶ g₁) = (f₂ ⟶ g₂)) (h₂ : (g₁ ⟶ k₁) = (g₂ ⟶ k₂))
-    (h₃ : (f₁ ⟶ k₁) = (f₂ ⟶ k₂)) (α' : f₁ ⟶ g₁) (β' : g₁ ⟶ k₁) :
-    cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
-  subst ha hb; cases hf; cases hg; cases hk; rfl
-
-private theorem invMap_heq {invObj : C → B}
-    (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
-    {x₁ x₂ y₁ y₂ : C} (hx : x₁ = x₂) (hy : y₁ = y₂)
-    {u₁ : x₁ ⟶ y₁} {u₂ : x₂ ⟶ y₂} (hu : HEq u₁ u₂) :
-    HEq (invMap u₁) (invMap u₂) := by
-  subst hx hy; cases hu; rfl
-
 private theorem inv_map₂_id (F : StrictPseudofunctor B C)
     (ff : ∀ a b, (F.mapFunctor a b).FullyFaithful)
     (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
@@ -435,8 +407,11 @@ private theorem inv_map_id (F : StrictPseudofunctor B C)
   have h1 : HEq (𝟙 c) (F.map (𝟙 (invObj c))) :=
     (congr_arg_heq (fun x ↦ 𝟙 x) (hobj_right c).symm).trans
       (heq_of_eq (F.map_id (invObj c)).symm)
-  exact eq_of_heq ((invMap_heq invMap (hobj_right c).symm (hobj_right c).symm h1).trans
-    (hmap_left (𝟙 (invObj c))))
+  have h2 : HEq (invMap (𝟙 c)) (invMap (F.map (𝟙 (invObj c)))) := by
+    congr!
+    · exact (hobj_right c).symm
+    · exact (hobj_right c).symm
+  exact eq_of_heq (h2.trans (hmap_left (𝟙 (invObj c))))
 
 private theorem inv_map_comp (F : StrictPseudofunctor B C)
     (invObj : C → B) (invMap : ∀ {a b : C}, (a ⟶ b) → (invObj a ⟶ invObj b))
@@ -454,8 +429,11 @@ private theorem inv_map_comp (F : StrictPseudofunctor B C)
     · exact (hmap_right g).symm
   have h1 : HEq (f ≫ g) (F.map (invMap f ≫ invMap g)) :=
     h0.trans (heq_of_eq (F.map_comp (invMap f) (invMap g)).symm)
-  exact eq_of_heq ((invMap_heq invMap (hobj_right a).symm (hobj_right c).symm h1).trans
-    (hmap_left (invMap f ≫ invMap g)))
+  have h2 : HEq (invMap (f ≫ g)) (invMap (F.map (invMap f ≫ invMap g))) := by
+    congr!
+    · exact (hobj_right a).symm
+    · exact (hobj_right c).symm
+  exact eq_of_heq (h2.trans (hmap_left (invMap f ≫ invMap g)))
 
 /-- Construct a strict section of a locally fully faithful strict `2`-functor `F` whose object
 and `1`-morphism maps admit right inverses `invObj` and `invMap` satisfying the left

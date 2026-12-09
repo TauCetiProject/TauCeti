@@ -211,9 +211,18 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
           _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom := by
   have ha :=
     (generatorEvaluation B).map₂_associator_hom (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
-  simp only [generatorEvaluation_map₂] at ha
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at ha
-  exact ha
+  have ha' : HEq ((generatorEvaluation B).map₂
+      (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
+        _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom)
+      (α_ ((generatorEvaluation B).map (X := ⟨a⟩) (Y := ⟨b⟩) f)
+          ((generatorEvaluation B).map (X := ⟨b⟩) (Y := ⟨c⟩) g)
+          ((generatorEvaluation B).map (X := ⟨c⟩) (Y := ⟨d⟩) h)).hom :=
+    (heq_of_eq ha).trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+  rw [← generatorEvaluation_map₂]
+  exact eq_of_heq (ha'.trans (Bicategory.associator_hom_heq rfl rfl rfl rfl
+    (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨a⟩) (b := ⟨b⟩) f))
+    (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨b⟩) (b := ⟨c⟩) g))
+    (heq_of_eq (generatorEvaluation_map (B := B) (a := ⟨c⟩) (b := ⟨d⟩) h))))
 
 variable (B)
 
@@ -291,8 +300,8 @@ theorem horizontalEvaluation_hWhiskerRight_toPath {B : Type u} [Bicategory.{w, v
 
 /-- The horizontal representation of `leftAdjointDoubleCategory B` satisfies the shared
 bicategorical path-evaluation contract. -/
-theorem horizontalPathEvaluation (B : Type u) [Bicategory.{w, v} B] :
-    (horizontalRepresentation B).PathEvaluation (horizontalEvaluation B) where
+theorem horizontalRepresentation_isPathEvaluation (B : Type u) [Bicategory.{w, v} B] :
+    (horizontalRepresentation B).IsPathEvaluation (horizontalEvaluation B) where
   obj_eq _ := rfl
   unit_eq _ := rfl
   mul_eq _ _ := rfl
@@ -316,7 +325,7 @@ theorem horizontalRepresentation_repIso_hom {B : Type u} [Bicategory.{w, v} B]
     {a b : B} (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
       eqToHom (horizontalRepresentation_rep p).symm :=
-  (horizontalPathEvaluation B).map_repIso_hom p
+  (horizontalRepresentation_isPathEvaluation B).map_repIso_hom p
 
 /-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
 @[simp]
@@ -324,6 +333,6 @@ theorem horizontalRepresentation_repIso_inv {B : Type u} [Bicategory.{w, v} B]
     {a b : B} (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
       eqToHom (horizontalRepresentation_rep p) :=
-  (horizontalPathEvaluation B).map_repIso_inv p
+  (horizontalRepresentation_isPathEvaluation B).map_repIso_inv p
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

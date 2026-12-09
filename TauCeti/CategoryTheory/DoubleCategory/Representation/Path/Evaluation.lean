@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
-public import TauCeti.CategoryTheory.Bicategory.Path.Eval
+public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 
 /-!
 # Evaluation of horizontal path representations in a bicategory
@@ -37,14 +37,14 @@ namespace TauCeti.StrictDoubleCategory.HorizontalRepresentation
 open CategoryTheory DoubleCategoryStruct Quiver
 open scoped Bicategory
 
-section PathEvaluation
+section IsPathEvaluation
 
 variable {B : Type u} [Bicategory.{w, v} B] {V : Category.{v'} B}
   {D : StrictDoubleCategory.{s} B (pathCategory B inferInstance) V}
 
 /-- Compatibility of a horizontal representation `R` on `D` with bicategorical path evaluation
 along local functors `eval a b : D.HorizontalGlobular a b ⥤ (a ⟶ b)`. -/
-structure PathEvaluation (R : D.HorizontalRepresentation)
+structure IsPathEvaluation (R : D.HorizontalRepresentation)
     (eval : ∀ a b : B, D.HorizontalGlobular a b ⥤ (a ⟶ b)) : Prop where
   /-- Each local evaluation functor acts on objects by `Quiver.Path.eval`. -/
   obj_eq : ∀ {a b : B} (p : D.HorizontalGlobular a b), (eval a b).obj p = p.edge.eval
@@ -70,11 +70,11 @@ structure PathEvaluation (R : D.HorizontalRepresentation)
       (Path.whiskerLeftEval p
         (eqToHom (obj_eq q).symm ≫ (eval b c).map α ≫ eqToHom (obj_eq r)))
 
-namespace PathEvaluation
+namespace IsPathEvaluation
 
 variable {R : D.HorizontalRepresentation}
   {eval : ∀ a b : B, D.HorizontalGlobular a b ⥤ (a ⟶ b)}
-  (hE : R.PathEvaluation eval)
+  (hE : R.IsPathEvaluation eval)
 
 include hE
 
@@ -114,9 +114,14 @@ private theorem map_repIso_hom_heq {a b : B} (p : Path a b) :
             eqToHom (hE.rep_eq_eval (p.cons g)).symm :=
           eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ih))
         rw [h1]
-        -- Unfold `Quiver.Hom.toPath` in `(R.rep (p.cons g)).toPath` so the lemma matches.
-        erw [Path.whiskerRightEval_cons_toPath p g Path.nil (R.rep (p.cons g))]
-        exact heq_of_eq (Bicategory.eqToHom_whiskerRight _ _)
+        have hwr : Path.whiskerRightEval
+              (p := p.cons g) (p' := Path.nil.cons (R.rep (p.cons g)))
+              (eqToHom (C := a ⟶ b) (hE.rep_eq_eval (p.cons g)).symm) f.toPath =
+            (eqToHom (C := a ⟶ b) (hE.rep_eq_eval (p.cons g)).symm) ▷ f :=
+          TauCeti.Bicategory.Paths.whiskerRight_toPath
+            (p := p) (g := g) (q := Path.nil) (h := R.rep (p.cons g))
+            (eqToHom (C := a ⟶ b) (hE.rep_eq_eval (p.cons g)).symm) f
+        exact (heq_of_eq hwr).trans (heq_of_eq (Bicategory.eqToHom_whiskerRight _ _))
       have hm : HEq ((eval a c).map (R.mulIso (R.rep (p.cons g)) f).hom)
           (𝟙 (R.rep (p.cons g) ≫ f)) := hE.map_mulIso_hom _ f
       refine (heq_comp (hE.obj_eq _) (by rw [hE.obj_eq]; rfl)
@@ -203,8 +208,8 @@ theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c �
         (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a d
           (R.mul f (R.mul g h))⟩).symm))).mpr (hE.map_rightReductionIso_hom_heq f g h)
 
-end PathEvaluation
+end IsPathEvaluation
 
-end PathEvaluation
+end IsPathEvaluation
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation

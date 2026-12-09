@@ -273,14 +273,6 @@ lemma eqToHom_whiskerRightEval {p p' : Path a b} (h : p = p') (q : Path b c) :
       eqToHom (congrArg (fun p => (p.comp q).eval) h) := by
   subst h; simp
 
-/-- Right-whiskering a `2`-cell between nonempty path evaluations by a singleton path
-reduces to bicategorical right whiskering. -/
-lemma whiskerRightEval_cons_toPath {b' : B} (p : Path a b) (g : b ⟶ c)
-    (p' : Path a b') (g' : b' ⟶ c) (θ : (p.cons g).eval ⟶ (p'.cons g').eval) (f : c ⟶ d) :
-    whiskerRightEval θ f.toPath = θ ▷ f := by
-  rw [whiskerRightEval_def, evalComp_toPath, evalComp_toPath, evalCons_cons, evalCons_cons]
-  simp
-
 /-- Whiskering on the left by the empty path is the identity, after identifying `nil.comp q`
 with `q`. -/
 lemma nil_whiskerLeftEval {q q' : Path a b} (θ : q.eval ⟶ q'.eval) :

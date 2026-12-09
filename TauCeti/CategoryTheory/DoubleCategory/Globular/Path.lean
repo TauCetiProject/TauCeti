@@ -377,8 +377,8 @@ theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
 variable (B) in
 /-- The horizontal globular path representation satisfies the shared bicategorical
 path-evaluation contract. -/
-theorem horizontalPathEvaluation :
-    (horizontalRepresentation B).PathEvaluation (horizontalEvaluation B) where
+theorem horizontalRepresentation_isPathEvaluation :
+    (horizontalRepresentation B).IsPathEvaluation (horizontalEvaluation B) where
   obj_eq _ := rfl
   unit_eq _ := rfl
   mul_eq _ _ := rfl
@@ -402,7 +402,7 @@ isomorphism identifying the evaluated path with its representative. -/
 theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
       eqToHom (horizontalRepresentation_rep p).symm := by
-  exact (horizontalPathEvaluation B).map_repIso_hom p
+  exact (horizontalRepresentation_isPathEvaluation B).map_repIso_hom p
 
 /-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
 -- Not `@[simp]`: `horizontalEvaluation_map` unfolds the LHS and `Path.eval_toPath` simplifies
@@ -410,7 +410,7 @@ theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
 theorem horizontalRepresentation_repIso_inv (p : Quiver.Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
       eqToHom (horizontalRepresentation_rep p) := by
-  exact (horizontalPathEvaluation B).map_repIso_inv p
+  exact (horizontalRepresentation_isPathEvaluation B).map_repIso_inv p
 
 variable (B)
 

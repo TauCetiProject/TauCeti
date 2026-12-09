@@ -61,7 +61,7 @@ theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b �
         ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
       Iso.refl ((f ≫ g) ≫ h) := by
   apply Iso.ext
-  exact ((horizontalPathEvaluation B).map_repIso_hom _).trans (eqToHom_refl _ _)
+  exact ((horizontalRepresentation_isPathEvaluation B).map_repIso_hom _).trans (eqToHom_refl _ _)
 
 /-- Evaluating the right-associated reduction of a length-three horizontal path gives
 the ambient associator. -/
@@ -71,7 +71,8 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
     (horizontalEvaluation B a d).mapIso
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h :=
-  Iso.ext (eq_of_heq ((horizontalPathEvaluation B).map_rightReductionIso_hom_heq f g h))
+  Iso.ext (eq_of_heq
+    ((horizontalRepresentation_isPathEvaluation B).map_rightReductionIso_hom_heq f g h))
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/

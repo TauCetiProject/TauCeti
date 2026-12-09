@@ -16,6 +16,11 @@ Take preimages of the unit and counit after inserting the identity and compositi
 faithfulness reflects the triangle identities. This generalizes the transfer for locally
 induced bicategories in `TauCeti.BicategoryInductionData.liftAdjunction`. It is inverse to Mathlib's
 `CategoryTheory.Pseudofunctor.mapAdjunction` on the full specified data.
+
+We also provide heterogeneous congruence (`CategoryTheory.Pseudofunctor.liftAdjunction_congr_heq`)
+and, for a strict 2-functor with a strict two-sided inverse, a heterogeneous identification
+(`CategoryTheory.StrictPseudofunctor.liftAdjunction_heq_mapAdjunction`) between lifting an
+adjunction and mapping it along the inverse.
 -/
 
 public section
@@ -113,26 +118,27 @@ theorem adjunctionEquiv_apply (adj : f ⊣ g) :
 theorem adjunctionEquiv_symm_apply (adj : F.map f ⊣ F.map g) :
     (F.adjunctionEquiv h).symm adj = F.liftAdjunction h adj := (rfl)
 
-end CategoryTheory.Pseudofunctor
-
-namespace CategoryTheory.StrictPseudofunctor
-
-variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
-
-private theorem liftAdjunction_congr_heq
-    (F : StrictPseudofunctor B C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
+/-- Lifting heterogeneously equal specified adjunctions along a locally fully faithful
+pseudofunctor yields heterogeneously equal lifted adjunctions when their endpoints and bounding
+`1`-morphisms agree. -/
+theorem liftAdjunction_congr_heq
     {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
     {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ : b₁ ⟶ a₁} {g₂ : b₂ ⟶ a₂}
     (hf : HEq f₁ f₂) (hg : HEq g₁ g₂)
     {adj₁ : F.map f₁ ⊣ F.map g₁} {adj₂ : F.map f₂ ⊣ F.map g₂}
     (hadj : HEq adj₁ adj₂) :
-    HEq (F.toPseudofunctor.liftAdjunction hF adj₁)
-      (F.toPseudofunctor.liftAdjunction hF adj₂) := by
+    HEq (F.liftAdjunction h adj₁) (F.liftAdjunction h adj₂) := by
   subst ha hb
   obtain rfl := eq_of_heq hf
   obtain rfl := eq_of_heq hg
   cases eq_of_heq hadj
   rfl
+
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictPseudofunctor
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
 /-- If a locally fully faithful strict 2-functor `F` has a strict two-sided inverse `G`,
 lifting a specified adjunction along `F` is heterogeneously equal to mapping it along `G`. -/
@@ -157,7 +163,7 @@ theorem liftAdjunction_heq_mapAdjunction
         (heq_of_eq (StrictPseudofunctor.id_mapAdjunction adj)))
   have hlift : HEq (F.toPseudofunctor.liftAdjunction hF (F.mapAdjunction (G.mapAdjunction adj)))
       (F.toPseudofunctor.liftAdjunction hF adj) :=
-    liftAdjunction_congr_heq F hF ha hb hf hg hadj
+    F.toPseudofunctor.liftAdjunction_congr_heq hF ha hb hf hg hadj
   have hl : F.toPseudofunctor.liftAdjunction hF (F.mapAdjunction (G.mapAdjunction adj)) =
       G.mapAdjunction adj :=
     F.toPseudofunctor.liftAdjunction_mapAdjunction hF (G.mapAdjunction adj)
