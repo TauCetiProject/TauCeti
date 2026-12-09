@@ -29,8 +29,9 @@ integrable on each archimedean slice.
 * `TauCeti.FramedHermitianSpace.exists_val_eq_adelicReconstruction`: such a function, invariant
   under the rational points and an open level, is the reconstruction of a form of that level.
 * `TauCeti.FramedHermitianSpace.coefficient_convolution_eq_iff_existsUnique_algebraicModularForm`:
-  a scalar function invariant under the rational points and an open level comes from a unique
-  algebraic modular form of that level exactly when the coefficient convolution fixes it.
+  for an irreducible unitary `π` and a unit vector `v`, a scalar function invariant under the
+  rational points and an open level comes from a unique algebraic modular form of that level
+  exactly when the coefficient convolution fixes it.
 
 ## Provenance
 
@@ -73,29 +74,6 @@ theorem _root_.ContRepresentation.adelicFunction_innerSL_apply (π : ContReprese
     ContRepresentation.toRepresentation_apply, ← hu.inner_map_left]
 
 omit [CompactSpace H] [MeasurableSpace H] [BorelSpace H] [FiniteDimensional ℂ W] in
-/-- On the slice through a finite point `g`, the scalar coefficient of `φ` with `v` is the
-matrix coefficient `z ↦ ⟪π z v, φ g⟫`. -/
-theorem _root_.ContRepresentation.adelicFunction_innerSL_ofFinite_mul_ofInfinite
-    (π : ContRepresentation ℂ H W) (hu : π.IsUnitary) (v : W) (φ : Gf → W) (g : Gf) (z : H) :
-    adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap φ (ofFin g * ofInf z) =
-      ⟪π z v, φ g⟫_ℂ := by
-  simp only [π.adelicFunction_innerSL_apply hu, map_mul, adelicUnitaryGroup.infinitePart_ofFinite,
-    adelicUnitaryGroup.infinitePart_ofInfinite, adelicUnitaryGroup.finitePart_ofFinite,
-    adelicUnitaryGroup.finitePart_ofInfinite, one_mul, mul_one]
-
-omit [CompactSpace H] [MeasurableSpace H] [BorelSpace H] [FiniteDimensional ℂ W] in
-/-- Left translation by `γ` acts on the slices: the scalar coefficient of `φ` with `v` at
-`γ * (g, z)` is `⟪π(γ_∞ z) v, φ(γ_f g)⟫`. -/
-theorem _root_.ContRepresentation.adelicFunction_innerSL_mul_ofFinite_mul_ofInfinite
-    (π : ContRepresentation ℂ H W) (hu : π.IsUnitary) (v : W) (φ : Gf → W) (γ : G) (g : Gf)
-    (z : H) :
-    adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap φ (γ * (ofFin g * ofInf z)) =
-      ⟪π (infPart γ * z) v, φ (finPart γ * g)⟫_ℂ := by
-  simp only [π.adelicFunction_innerSL_apply hu, map_mul, adelicUnitaryGroup.infinitePart_ofFinite,
-    adelicUnitaryGroup.infinitePart_ofInfinite, adelicUnitaryGroup.finitePart_ofFinite,
-    adelicUnitaryGroup.finitePart_ofInfinite, one_mul, mul_one]
-
-omit [CompactSpace H] [MeasurableSpace H] [BorelSpace H] [FiniteDimensional ℂ W] in
 /-- For a nonzero vector `v`, taking scalar coefficients with `v` is injective: on each
 archimedean slice they are the coefficients against the orbit of `v`. -/
 theorem _root_.ContRepresentation.adelicFunction_innerSL_injective
@@ -106,7 +84,9 @@ theorem _root_.ContRepresentation.adelicFunction_innerSL_injective
   intro φ ψ h
   funext g
   refine Representation.inner_orbit_right_injective π.toRepresentation hv (funext fun z ↦ ?_)
-  simpa only [π.adelicFunction_innerSL_ofFinite_mul_ofInfinite hu,
+  simpa only [π.adelicFunction_innerSL_apply hu, map_mul, adelicUnitaryGroup.infinitePart_ofFinite,
+    adelicUnitaryGroup.infinitePart_ofInfinite, adelicUnitaryGroup.finitePart_ofFinite,
+    adelicUnitaryGroup.finitePart_ofInfinite, one_mul, mul_one,
     ContRepresentation.toRepresentation_apply] using congrFun h (ofFin g * ofInf z)
 
 /-- The function on the finite adelic points reconstructed from a scalar function `F` and a
@@ -132,8 +112,10 @@ theorem _root_.ContRepresentation.adelicReconstruction_adelicFunction
       φ := by
   have hvv : ⟪v, v⟫_ℂ = 1 := by simp [inner_self_eq_norm_sq_to_K, hv]
   funext g
-  simpa only [ContRepresentation.adelicReconstruction_apply,
-    π.adelicFunction_innerSL_ofFinite_mul_ofInfinite hu, hvv, one_smul] using
+  simpa only [ContRepresentation.adelicReconstruction_apply, π.adelicFunction_innerSL_apply hu,
+    map_mul, adelicUnitaryGroup.infinitePart_ofFinite,
+    adelicUnitaryGroup.infinitePart_ofInfinite, adelicUnitaryGroup.finitePart_ofFinite,
+    adelicUnitaryGroup.finitePart_ofInfinite, one_mul, mul_one, hvv, one_smul] using
     π.finrank_smul_integral_inner_smul hπ hu hi v (φ g)
 
 private theorem integral_coefficient_mul_eq (π : ContRepresentation ℂ H W) (hu : π.IsUnitary)
@@ -150,8 +132,9 @@ private theorem integral_coefficient_mul_eq (π : ContRepresentation ℂ H W) (h
     simpa only [heq] using π.integral_inner_mul_eq_inner_integral hu hvm (hF (finPart g))
       (infPart g))
 
-/-- If right convolution with the normalized diagonal coefficient of `v` fixes `F`, then `F` is
-the scalar coefficient with `v` of its reconstruction. -/
+/-- If right convolution with the kernel `z ↦ d ⟪v, π z v⟫` (`d` the dimension of `W`) fixes `F`,
+then `F` is the scalar coefficient with `v` of its reconstruction. For a unit vector `v` this
+kernel is the normalized diagonal coefficient. -/
 theorem _root_.ContRepresentation.adelicFunction_adelicReconstruction
     (π : ContRepresentation ℂ H W) (hu : π.IsUnitary) {v : W}
     (hvm : AEStronglyMeasurable (fun z ↦ π z v) (haarProb H)) {F : G → ℂ}
@@ -162,8 +145,9 @@ theorem _root_.ContRepresentation.adelicFunction_adelicReconstruction
   funext g
   rw [π.adelicFunction_innerSL_apply hu, ← integral_coefficient_mul_eq π hu hvm hF g, hfix]
 
-/-- **Reconstruction gives an algebraic modular form.** If right convolution with the normalized
-diagonal coefficient of a nonzero vector `v` fixes `F`, and `F` is invariant under the rational
+/-- **Reconstruction gives an algebraic modular form.** Let `π` be irreducible and unitary. If
+right convolution with the kernel `z ↦ d ⟪v, π z v⟫` (`d` the dimension of `W`) for a nonzero
+vector `v` fixes `F`, and `F` is invariant under the rational
 points and the open level `K`, then the reconstruction of `F` is an algebraic modular form of
 level `K`. -/
 theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
@@ -184,9 +168,12 @@ theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
       Representation.inner_orbit_right_injective π.toRepresentation (hi := hi) hv ?_
     funext z
     have h := hΓ γ hγ (ofFin g * ofInf ((infPart γ)⁻¹ * z))
-    rw [← hφ, π.adelicFunction_innerSL_mul_ofFinite_mul_ofInfinite hu,
-      π.adelicFunction_innerSL_ofFinite_mul_ofInfinite hu, mul_inv_cancel_left, map_mul,
-      mul_apply_eq_comp, ← hu.inner_map_right] at h
+    rw [← hφ] at h
+    simp only [π.adelicFunction_innerSL_apply hu, map_mul, adelicUnitaryGroup.infinitePart_ofFinite,
+      adelicUnitaryGroup.infinitePart_ofInfinite, adelicUnitaryGroup.finitePart_ofFinite,
+      adelicUnitaryGroup.finitePart_ofInfinite, one_mul, mul_one] at h
+    rw [← map_mul, ← map_mul, mul_inv_cancel_left, map_mul, mul_apply_eq_comp,
+      ← hu.inner_map_right] at h
     simpa only [ContRepresentation.toRepresentation_apply] using h
   -- Right translation by the level fixes `F`, hence fixes `φ` by injectivity of coefficients.
   have hφK (k : K) : (fun g ↦ φ (g * k)) = φ := by
@@ -197,10 +184,11 @@ theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
     mem_weightSpace_coind_comp_subtype_iff]
   exact fun k g ↦ by simpa only [MonoidHom.one_apply, one_smul] using congrFun (hφK k) g
 
-/-- At compact infinity, a scalar function invariant under the rational points and an open
-finite level, and integrable on archimedean slices, comes from a unique algebraic modular form
-of that level exactly when right convolution with the normalized diagonal coefficient of `v`
-fixes it. The form is `π.adelicReconstruction v F` (`exists_val_eq_adelicReconstruction`). -/
+/-- At compact infinity, let `π` be an irreducible unitary representation and `v` a unit vector.
+A scalar function invariant under the rational points and an open finite level, and integrable
+on archimedean slices, comes from a unique algebraic modular form of that level exactly when
+right convolution with the normalized diagonal coefficient `z ↦ d ⟪v, π z v⟫` of `v` fixes it.
+The form is `π.adelicReconstruction v F` (`exists_val_eq_adelicReconstruction`). -/
 theorem coefficient_convolution_eq_iff_existsUnique_algebraicModularForm
     (V : FramedHermitianSpace E s) (π : ContRepresentation ℂ H W)
     (hπ : ∀ w, Continuous fun z ↦ π z w) (hu : π.IsUnitary)

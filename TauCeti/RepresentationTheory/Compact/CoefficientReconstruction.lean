@@ -13,8 +13,10 @@ import TauCeti.RepresentationTheory.Irreducible
 
 For an irreducible unitary representation of a compact group, the coefficients with a fixed
 unit vector in the first slot recover the second vector by Haar integration. Right convolution
-by the corresponding normalized diagonal coefficient sends a function `f` to the coefficient of
-the vector `∫ f(g) • π(g)v`. More generally, for any irreducible representation on an inner
+by the diagonal coefficient `g ↦ ⟪v, π g v⟫` sends a function `f` to the coefficient with
+`π(a)v` of the vector `∫ f(g) • π(g)v`. So convolution by the normalized coefficient
+`g ↦ d ⟪v, π g v⟫`, with `d` the dimension, gives the coefficient of `d • ∫ f(g) • π(g)v`, which
+is the reconstruction formula above. More generally, for any irreducible representation on an inner
 product space, the coefficients against the orbit of a nonzero vector determine the second
 vector.
 
