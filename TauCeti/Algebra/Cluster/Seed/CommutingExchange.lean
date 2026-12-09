@@ -118,11 +118,10 @@ theorem pairCoefficientAlgebra_comm (s : Seed c row u B) (i j : K) :
 @[simp]
 theorem pairCoefficientAlgebra_op (s : Seed c row u B) (i j : K) :
     s.op.pairCoefficientAlgebra i j = (s.pairCoefficientAlgebra i j).op := by
-  have hop (A : Set B) : MulOpposite.unop ⁻¹' A = MulOpposite.op '' A :=
-    (MulOpposite.opEquiv.image_eq_preimage_symm A).symm
   rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice,
     pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.subalgebra_eq_adjoin,
-    BasedChart.subalgebra_eq_adjoin, Subalgebra.op_adjoin, hop, Set.image_image]
+    BasedChart.subalgebra_eq_adjoin, Subalgebra.op_adjoin, ← MulOpposite.opEquiv_symm_apply,
+    ← Equiv.image_eq_preimage_symm, MulOpposite.opEquiv_apply, Set.image_image]
   simp only [op_monomial, Units.coe_opEquiv_symm, MulOpposite.unop_op]
 
 variable [DecidableEq K]
@@ -389,15 +388,11 @@ omit [DecidableEq K] in
 @[simp]
 theorem pairExchangeAlgebra_op (s : Seed c row u B) (i j : K) :
     s.op.pairExchangeAlgebra i j = (s.pairExchangeAlgebra i j).op := by
-  have hop (A : Set B) : MulOpposite.unop ⁻¹' A = MulOpposite.op '' A :=
-    (MulOpposite.opEquiv.image_eq_preimage_symm A).symm
   rw [pairExchangeAlgebra_def, pairExchangeAlgebra_def, Subalgebra.op_adjoin,
-    pairCoefficientAlgebra_op, hop]
-  congr 1
-  rw [Set.image_union, Set.image_insert_eq, Set.image_insert_eq, Set.image_insert_eq,
-    Set.image_singleton, ← hop]
-  simp only [op_monomial, exchangeElement_op, Units.coe_opEquiv_symm, MulOpposite.unop_op]
-  rfl
+    pairCoefficientAlgebra_op, Subalgebra.coe_op, Set.preimage_union]
+  simp only [← MulOpposite.opEquiv_symm_apply, ← Equiv.image_eq_preimage_symm,
+    MulOpposite.opEquiv_apply, Set.image_insert_eq, Set.image_singleton, op_monomial,
+    exchangeElement_op, Units.coe_opEquiv_symm, MulOpposite.unop_op]
 
 omit [DecidableEq K] in
 private theorem GaugeEquivalent.pairExchangeAlgebra_le

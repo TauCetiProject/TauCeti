@@ -181,8 +181,7 @@ private theorem exchangeElement_mul_coordinate_mem_closure_of_matrix_row_pos
     s.exchangeElement j * (s.chart.monomial (single (row j) 1) : B) ∈
       Subring.closure (insert (s.chart.monomial (single (row i) 1) : B)
         ((s.pairCoefficientAlgebra i j).toSubring : Set B)) := by
-  have hji : j ≠ i :=
-    s.state.ne_of_dividedColumn_row_ne_zero ((s.state.dividedColumn_pos_iff j (row i)).mpr hp).ne'
+  have hji : j ≠ i := (s.state.exchange.ne_of_matrix_row_ne_zero hp.ne').symm
   rw [s.pairCoefficientAlgebra_comm i j]
   refine pairHalfspace_toSubring_le_closure s hji ?_
   rw [s.exchangeElement_def, Finset.sum_mul]
@@ -236,7 +235,7 @@ private theorem sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure
           (s.chart.monomial (s.state.exchangeExponent i l) : B)))) ∈
       Subring.closure (insert (z : B) ((s.pairCoefficientAlgebra i j).toSubring : Set B)) := by
   have hp' := (s.state.dividedColumn_pos_iff j (row i)).mpr hp
-  have hij : i ≠ j := (s.state.ne_of_dividedColumn_row_ne_zero hp'.ne').symm
+  have hij := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
   have hneg : s.state.dividedColumn i (row j) < 0 := (s.state.dividedColumn_row_pos_iff j i).mp hp'
   refine Subring.sum_mem _ fun l hl ↦ pairHalfspace_toSubring_le_closure s hij ?_
   rw [Finset.mem_range] at hl
@@ -268,7 +267,7 @@ private theorem coordinate_mul_exchangeElement_mem_unitConstantTerms_of_matrix_r
   let z := s.chart.monomial (single (row j) 1)
   let C := (s.pairCoefficientAlgebra i j).toSubring
   have hp' := (s.state.dividedColumn_pos_iff j (row i)).mpr hp
-  have hij : i ≠ j := (s.state.ne_of_dividedColumn_row_ne_zero hp'.ne').symm
+  have hij := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
   have hneg : s.state.dividedColumn i (row j) < 0 := (s.state.dividedColumn_row_pos_iff j i).mp hp'
   let r := (s.state.polynomial i).degree
   have hsplit : (x : B) * s.exchangeElement i =
@@ -331,12 +330,10 @@ private theorem isConj_pairSubring_P (s : Seed c row u B) (i j : K) :
         exact P.mul_mem (hCP ((s.pairCoefficientAlgebra i j).algebraMap_mem _))
           (Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert _ _)))
       · rw [s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt, mul_smul_comm]
-    · have ha' : _ ∈ s.pairCoefficientAlgebra i j := ha
-      rw [s.pairCoefficientAlgebra_comm] at ha'
-      obtain ⟨b, hb, hbx⟩ := exists_mul_coordinate_eq_coordinate_mul s j i _ ha'
-      have hb' : b ∈ s.pairCoefficientAlgebra i j :=
-        (s.pairCoefficientAlgebra_comm i j) ▸ (hb : b ∈ s.pairCoefficientAlgebra j i)
-      exact ⟨b, hCP hb', hbx⟩
+    · have hC : C = (s.pairCoefficientAlgebra j i).toSubring :=
+        congrArg Subalgebra.toSubring (s.pairCoefficientAlgebra_comm i j)
+      obtain ⟨b, hb, hbx⟩ := exists_mul_coordinate_eq_coordinate_mul s j i _ (hC ▸ ha)
+      exact ⟨b, hCP (hC.symm ▸ hb), hbx⟩
 
 private theorem isConj_pairSubring_extension (s : Seed c row u B)
     (P : Subring B) (hCP : (s.pairCoefficientAlgebra i j).toSubring ≤ P)
@@ -375,17 +372,15 @@ private theorem pairExchange_sup_le_pairExchangeAlgebra (s : Seed c row u B) (i 
     Subring.closure (insert (s.exchangeElement i) (P : Set B)) ⊔
       Subring.closure (insert (s.exchangeElement j) (P : Set B)) ≤
       (s.pairExchangeAlgebra i j).toSubring := by
-  refine sup_le ?_ ?_ <;> refine Subring.closure_le.mpr (Set.insert_subset_iff.mpr ⟨?_, ?_⟩)
+  intro C x z P
+  have hP : P ≤ (s.pairExchangeAlgebra i j).toSubring :=
+    Subring.closure_le.mpr (Set.insert_subset_iff.mpr
+      ⟨s.coordinate_mem_pairExchangeAlgebra i j (Or.inl rfl), Set.insert_subset_iff.mpr
+        ⟨s.coordinate_mem_pairExchangeAlgebra i j (Or.inr rfl),
+          s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j⟩⟩)
+  refine sup_le ?_ ?_ <;> refine Subring.closure_le.mpr (Set.insert_subset_iff.mpr ⟨?_, hP⟩)
   · exact s.exchangeElement_mem_pairExchangeAlgebra i j (Or.inl rfl)
-  · exact Subring.closure_le.mpr (Set.insert_subset_iff.mpr
-      ⟨s.coordinate_mem_pairExchangeAlgebra i j (Or.inl rfl), Set.insert_subset_iff.mpr
-        ⟨s.coordinate_mem_pairExchangeAlgebra i j (Or.inr rfl),
-          s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j⟩⟩)
   · exact s.exchangeElement_mem_pairExchangeAlgebra i j (Or.inr rfl)
-  · exact Subring.closure_le.mpr (Set.insert_subset_iff.mpr
-      ⟨s.coordinate_mem_pairExchangeAlgebra i j (Or.inl rfl), Set.insert_subset_iff.mpr
-        ⟨s.coordinate_mem_pairExchangeAlgebra i j (Or.inr rfl),
-          s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j⟩⟩)
 
 /-- When the matrix entry at `(row i, j)` is positive, the intersection of the initial chart
 and its two adjacent charts in directions `i` and `j` is the two-exchange algebra. -/
@@ -394,8 +389,7 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_matrix_row_pos [Decidable
     (hp : 0 < s.state.exchange.matrix (row i) j) :
     s.chartAlgebra Set.univ ⊓ t.chartAlgebra Set.univ ⊓ v.chartAlgebra Set.univ =
       s.pairExchangeAlgebra i j := by
-  have hne : i ≠ j := (s.state.ne_of_dividedColumn_row_ne_zero
-    ((s.state.dividedColumn_pos_iff j (row i)).mpr hp).ne').symm
+  have hne := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
   refine le_antisymm ?_ (le_inf (le_inf (s.pairExchangeAlgebra_le_chartAlgebra i j)
     hi.pairExchangeAlgebra_le_chartAlgebra)
     (s.pairExchangeAlgebra_comm i j ▸ hj.pairExchangeAlgebra_le_chartAlgebra))
@@ -469,9 +463,7 @@ private theorem IsMutation.pairExchangeAlgebra_le_of_matrix_row_pos_trivial
     {s t : Seed (CoefficientSystem.trivial R) row u D} {i j : K}
     (hi : s.IsMutation i t) (hp : 0 < s.state.exchange.matrix (row i) j) :
     t.pairExchangeAlgebra i j ≤ s.pairExchangeAlgebra i j := by
-  have hne : i ≠ j :=
-    (s.state.ne_of_dividedColumn_row_ne_zero
-      ((s.state.dividedColumn_pos_iff j (row i)).mpr hp).ne').symm
+  have hne := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
   refine (t.pairExchangeAlgebra_le_iff i j _).2 ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [hi.pairCoefficientAlgebra_eq j]
     exact s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j
@@ -492,9 +484,7 @@ private theorem IsMutation.pairExchangeAlgebra_ge_of_matrix_row_pos_trivial
     {s t : Seed (CoefficientSystem.trivial R) row u D} {i j : K}
     (hi : s.IsMutation i t) (hp : 0 < s.state.exchange.matrix (row i) j) :
     s.pairExchangeAlgebra i j ≤ t.pairExchangeAlgebra i j := by
-  have hne : i ≠ j :=
-    (s.state.ne_of_dividedColumn_row_ne_zero
-      ((s.state.dividedColumn_pos_iff j (row i)).mpr hp).ne').symm
+  have hne := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
   refine (s.pairExchangeAlgebra_le_iff i j _).2 ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [← hi.pairCoefficientAlgebra_eq j]
     exact t.pairCoefficientAlgebra_le_pairExchangeAlgebra i j

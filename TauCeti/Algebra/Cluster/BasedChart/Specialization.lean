@@ -42,7 +42,8 @@ theorem specializeFrozen_monomial
     M.specializeFrozen h (QuantumTorus.monomial u Λ' a) = M.monomial (π a) :=
   QuantumTorus.lift_monomial ..
 
-/-- Freezing the added coordinates lands in the evaluation range of the original chart. -/
+/-- Setting the added frozen coordinates to one lands in the evaluation range of the original
+chart. -/
 theorem specializeFrozen_mem_range
     {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B)
     {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π)

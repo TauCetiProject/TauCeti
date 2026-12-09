@@ -90,6 +90,12 @@ theorem subalgebra_eq_adjoin (M : BasedChart u Λ B) (N : S) :
     M.subalgebra N = Algebra.adjoin R ((fun a ↦ (M.monomial a : B)) '' N) :=
   (rfl)
 
+/-- Viewing an exponent subgroup as an integer submodule gives the same chart subalgebra. -/
+@[simp]
+theorem subalgebra_toIntSubmodule (M : BasedChart u Λ B) (N : AddSubgroup L) :
+    M.subalgebra N.toIntSubmodule = M.subalgebra N := by
+  rw [subalgebra_eq_adjoin, subalgebra_eq_adjoin, AddSubgroup.coe_toIntSubmodule]
+
 /-- The underlying submodule of the subalgebra of `N` is the span of its monomials. -/
 @[simp]
 theorem toSubmodule_subalgebra (M : BasedChart u Λ B) (N : S) :
