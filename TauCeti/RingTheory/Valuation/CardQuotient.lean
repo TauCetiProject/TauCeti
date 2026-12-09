@@ -21,8 +21,9 @@ conversely `O ⧸ (a)` is finite, then `e(a)` is finite, with no assumption on t
 
 For `a = p` this is the valuation-theoretic core of the relation `d = e · f` between the p-rank
 `d`, the ramification index `e` and the residue degree `f` of a p-valuation, and of its converse:
-a valuation ring with finitely many values in `[|p|, 1)` and a finite residue field has a finite
-quotient by `p` (Prestel and Roquette, *Formally p-adic Fields*, LNM 1050, §2, p.15). The value
+a valuation ring with principal maximal ideal, finitely many values in `[|p|, 1)` and a finite
+residue field has a finite quotient by `p` (Prestel and Roquette, *Formally p-adic Fields*,
+LNM 1050, §2, p.15). The value
 group need not be discrete: a valuation of higher rank with principal maximal ideal also has
 `O ⧸ (a)` of size `#k ^ e(a)` whenever `e(a)` is finite.
 
@@ -83,7 +84,7 @@ theorem natCard_quotient_span_eq_pow {ϖ : v.valuationSubring}
         Nat.card ↥(Set.range v ∩ Set.Ico (v (a : F)) 1) := by
   have hv := valuationSubring.integers v
   have ha' : (a : F) ≠ 0 := fun h ↦ ha (Subtype.ext h)
-  obtain ⟨n, hn⟩ := v.exists_pow_eq_of_finite_range_inter_Ico hϖ ha' a.property hfin
+  obtain ⟨n, hn⟩ := v.exists_pow_eq_of_finite_range_inter_Ico hϖ a.property hfin
   have hn' : v ((ϖ ^ n : v.valuationSubring) : F) = v (a : F) := by
     rw [SubmonoidClass.coe_pow, map_pow, hn]
   rw [Ideal.span_singleton_eq_span_singleton.mpr
