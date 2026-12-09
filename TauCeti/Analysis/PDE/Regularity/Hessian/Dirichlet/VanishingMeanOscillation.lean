@@ -19,7 +19,6 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Sobolev.Wkp.Reflexive
 import TauCeti.MeasureTheory.Function.Lp.Dual
-import TauCeti.MeasureTheory.Function.Lp.Exponent
 
 /-!
 # The `W^{2,p}` Dirichlet problem for coefficients of vanishing mean oscillation
@@ -103,7 +102,7 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`), and `vₖ → v`
   weakly in `W^{2,p}(Ω)`, which is reflexive, and in `Lᵖ(Ω)` by Rellich–Kondrachov. Moving
   `cₖ vₖ` to the right, the equation passes to the limit
-  (`TauCeti.ae_traceCLM_comp_iteratedGradient_eq_of_tendsto_toWeakSpace`), so `v` solves the
+  (`TauCeti.ae_traceCLM_comp_add_mul_eq_zero_of_tendsto`), so `v` solves the
   homogeneous problem with coefficients `A₀`, `c` and is `0` by uniqueness. Then `‖vₖ‖_{Lᵖ} → 0`,
   contradicting `1 = ‖vₖ‖ ≤ C (‖fₖ‖ + ‖vₖ‖_{Lᵖ})`.
 
@@ -572,65 +571,6 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
     _ ≤ max C 0 * (‖f‖ + D * ‖f‖) := by gcongr
     _ = max C 0 * (1 + D) * ‖f‖ := by ring
 
-/-- The limit equation of the compactness argument. Let `wₖ → u₀` weakly in `W^{2,p}(Ω)` with
-`wₖ → u₀` in `Lᵖ(Ω)`, let `Aₖ → A₀` almost everywhere with a common bound, let `cₖ` be bounded by
-`κ` and converge weak-* in `L^∞(Ω)` to `H`, and let `tr (Aₖ ∘ D²wₖ) + cₖ wₖ = fₖ` with `fₖ → 0` in
-`Lᵖ(Ω)`. Then `tr (A₀ ∘ D²u₀) + H u₀ = 0` almost everywhere on `Ω`. -/
-private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) {Omega : Opens E}
-    (hΩ : Bornology.IsBounded (Omega : Set E)) {w : ℕ → Wkp volume Omega p 2}
-    {u₀ : Wkp volume Omega p 2}
-    (hw : Tendsto (fun k => toWeakSpace ℝ _ (w k)) atTop (𝓝 (toWeakSpace ℝ _ u₀)))
-    (hwv : Tendsto (fun k => value 2 (w k)) atTop (𝓝 (value 2 u₀)))
-    {A : ℕ → E → E →L[ℝ] E} {A₀ : E → E →L[ℝ] E}
-    (hA : ∀ k, AEStronglyMeasurable (A k) (volume.restrict (Omega : Set E))) {Λ : ℝ}
-    (hAΛ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A k x‖ ≤ Λ)
-    (hAlim : ∀ᵐ x ∂volume.restrict (Omega : Set E), Tendsto (fun k => A k x) atTop (𝓝 (A₀ x)))
-    {c : ℕ → E → ℝ} {κ : ℝ} (hc : ∀ k, AEStronglyMeasurable (c k) (volume.restrict (Omega : Set E)))
-    (hcκ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), |c k x| ≤ κ) {H : E → ℝ}
-    (hH : AEStronglyMeasurable H (volume.restrict (Omega : Set E)))
-    (hHκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |H x| ≤ κ)
-    (hlim : ∀ ψ : Lp ℝ 1 (volume.restrict (Omega : Set E)),
-      Tendsto (fun k => ∫ x, c k x * ψ x ∂volume.restrict (Omega : Set E)) atTop
-        (𝓝 (∫ x, H x * ψ x ∂volume.restrict (Omega : Set E))))
-    {f : ℕ → Lp ℝ p (volume.restrict (Omega : Set E))} (hf : Tendsto f atTop (𝓝 0))
-    (heq : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (w k) x) + c k x * value 2 (w k) x = f k x) :
-    ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A₀ x ∘L iteratedGradient 1 u₀ x) + H x * value 2 u₀ x = 0 := by
-  have : IsFiniteMeasure (volume.restrict (Omega : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-  have hint {a : E → ℝ} (ha : AEStronglyMeasurable a (volume.restrict (Omega : Set E)))
-      (haκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |a x| ≤ κ)
-      (v : Lp ℝ p (volume.restrict (Omega : Set E))) :
-      Integrable (fun x => a x * v x) (volume.restrict (Omega : Set E)) :=
-    ((Lp.memLp v).integrable hp1).bdd_mul ha (haκ.mono fun x hx => by rwa [Real.norm_eq_abs])
-  have heq' (k : ℕ) : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (w k) x) = f k x - c k x * value 2 (w k) x :=
-    (heq k).mono fun x hx => eq_sub_of_add_eq hx
-  -- Move the zero-order term to the right: `tr (Aₖ ∘ D²wₖ) = fₖ - cₖ wₖ`.
-  have key := ae_traceCLM_comp_iteratedGradient_eq_of_tendsto_toWeakSpace (μ := volume)
-    (Omega := Omega) (p := p) hp hA hAΛ hAlim hw
-    (f₀ := fun x => -(H x * value 2 u₀ x))
-    (fun S _ _ => (hint hH hHκ _).neg.integrableOn) ?_ heq'
-  · filter_upwards [key] with x hx
-    rw [hx]
-    ring
-  -- `∫_S fₖ → 0` and `∫_S cₖ wₖ → ∫_S H u₀`.
-  intro S hS _
-  -- Set integrals are continuous on `L¹ ⊇ Lᵖ`.
-  have h1 : Tendsto (fun k => ∫ x in S, f k x ∂volume.restrict (Omega : Set E)) atTop (𝓝 0) := by
-    have h := (((continuous_setIntegral S).comp (Lp.ofExponentLEL ℝ ℝ hp1).continuous).tendsto
-      0).comp hf
-    simp only [Function.comp_def, map_zero, Lp.coeFn_ofExponentLEL] at h
-    rw [integral_congr_ae (ae_restrict_of_ae (Lp.coeFn_zero ℝ 1 _))] at h
-    simpa using h
-  have h2 := Lp.tendsto_setIntegral_mul_of_tendsto hc hcκ hlim hwv hS
-  have e (k : ℕ) := integral_sub (((Lp.memLp (f k)).integrable hp1).integrableOn (s := S))
-    (hint (hc k) (hcκ k) (value 2 (w k))).integrableOn
-  simp only [integral_neg, e]
-  simpa using h1.sub h2
-
 /-- The equation `tr (A ∘ D²u) + c u = f` is linear in `(u, f)`. -/
 private theorem ae_traceCLM_comp_add_mul_smul_eq {Omega : Opens E} {A : E → E →L[ℝ] E}
     {c₀ : E → ℝ} {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
@@ -705,7 +645,7 @@ private theorem exists_strictMono_tendsto_value_of_vmoModulus_le (hp : 1 < p) (h
   have hH0 := Lp.ae_le_of_tendsto_integral_mul (fun k => hcm (φ₁ (φ₂ k))) (Lp.memLp H) hH
     fun k => hc0 (φ₁ (φ₂ k))
   -- The limit solves the homogeneous limit problem.
-  have hlimeq := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hΩ hu₀ hv (A := fun k => A (ψ k))
+  have hlimeq := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hu₀ hv (A := fun k => A (ψ k))
     (fun k => (hAm (ψ k)).restrict) (Λ := Λ) (fun k => ae_of_all _ (hAΛ (ψ k)))
     (ae_restrict_of_ae (hA₁.mono fun x hx => hx.comp (hφ₂.comp hφ₃).tendsto_atTop))
     (fun k => hc (ψ k)) (fun k => hcκ (ψ k)) (Lp.aestronglyMeasurable H) hHκ
