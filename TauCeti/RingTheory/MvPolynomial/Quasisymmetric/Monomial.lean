@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 import TauCeti.Combinatorics.Enumerative.Composition
 import TauCeti.Data.Finsupp.Single
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 
 /-!
 # Monomial quasisymmetric polynomials
@@ -29,7 +30,11 @@ consequences: `M_α` is quasisymmetric, and setting the last of `d + 1` variable
 form compatible families, the monomial quasisymmetric functions.
 
 The `M_α` are the basic examples of quasisymmetric polynomials that are not symmetric: in the
-alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
+alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`. Grouping them by the multiset of their parts gives the
+symmetric ones back: the monomial symmetric polynomial `m_μ` of a partition `μ` of `n` is the sum
+of the `M_α` over the compositions `α` of `n` whose parts, sorted decreasingly, are the parts of
+`μ` (`TauCeti.msymm_eq_sum_monomialQuasisymmetric`). For instance
+`m_((2,1)) = M_((2,1)) + M_((1,2))`.
 
 ## Main definitions
 
@@ -47,6 +52,8 @@ alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 * `TauCeti.aeval_snoc_zero_monomialQuasisymmetric`: setting the last variable to zero
   preserves `M_α`.
 * `TauCeti.isHomogeneous_monomialQuasisymmetric`: `M_α` is homogeneous of degree `n`.
+* `TauCeti.msymm_eq_sum_monomialQuasisymmetric`: `m_μ = Σ M_α` over the compositions `α` that
+  sort to `μ`.
 
 ## References
 
@@ -197,6 +204,32 @@ theorem aeval_snoc_zero_monomialQuasisymmetric (d : ℕ) (α : Composition n) :
 theorem isHomogeneous_monomialQuasisymmetric (α : Composition n) :
     (monomialQuasisymmetric σ R α).IsHomogeneous n :=
   IsHomogeneous.sum _ _ _ fun φ _ => isHomogeneous_monomial _ (α.degree_sum_single_blocksFun φ)
+
+/-- **The monomial symmetric polynomials as sums of the `M_α`**: the monomial symmetric
+polynomial `m_μ` of a partition `μ` of `n` is the sum of the `M_α` over the compositions `α` of
+`n` whose parts, sorted decreasingly, are the parts of `μ`. -/
+theorem msymm_eq_sum_monomialQuasisymmetric (μ : n.Partition) :
+    msymm σ R μ =
+      ∑ α with Nat.Partition.ofComposition n α = μ, monomialQuasisymmetric σ R α := by
+  ext t
+  rw [coeff_msymm_eq_ite, coeff_sum]
+  by_cases ht : t.degree = n
+  · -- The monomial `x^t` is `∏ᵢ x_(φ i)^(bᵢ)` for the composition `β` of its exponents, so among
+    -- the `M_α` only `M_β` has a nonzero coefficient there.
+    set β := Composition.ofFinsupp t ht
+    have hcoeff (α : Composition n) :
+        (monomialQuasisymmetric σ R α).coeff t = if α = β then 1 else 0 := by
+      have h := coeff_sum_single_monomialQuasisymmetric (R := R) α β
+        (t.support.orderEmbOfFin (Composition.ofFinsupp_length t ht).symm).strictMono
+      rwa [Composition.sum_single_ofFinsupp_blocksFun] at h
+    have hβ : (Nat.Partition.ofComposition n β).parts = t.support.val.map t := by
+      rw [Nat.Partition.ofComposition_parts, Composition.ofFinsupp_blocks, ← Multiset.map_coe,
+        Finset.sort_eq]
+    rw [Finset.sum_congr rfl fun α _ => hcoeff α, Finset.sum_ite_eq']
+    exact if_congr (by rw [Finset.mem_filter_univ, Nat.Partition.ext_iff, hβ]) rfl rfl
+  · rw [ite_eq_right_iff.mpr fun h => absurd (degree_eq_of_map_support_eq μ h) ht]
+    exact (Finset.sum_eq_zero fun α _ =>
+      (isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero ht).symm
 
 /-- Changing the coefficients along a ring homomorphism fixes `M_α`. -/
 @[simp]
