@@ -76,9 +76,10 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
 A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
-along any nontrivial filter. A geometric mean `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to `0`
-when `a → 0` and `b` is eventually bounded by a finite constant; this is the last step of density
-arguments in interpolation, where one endpoint error vanishes and the other stays bounded.
+along any nontrivial filter. A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to
+`0` when `a → 0` and `b` is eventually bounded by a finite constant. Its geometric-mean case
+`r + s = 1` is the last step of density arguments in interpolation, where one endpoint error
+vanishes and the other stays bounded.
 
 A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as `ofReal a ^ d * ofReal r ^ d`
 for every exponent `d`, since neither factor is `∞`. This rescales the gauge `(2 r) ^ d` of
@@ -602,8 +603,9 @@ theorem liminf_rpow {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → ℝ≥0�
     Filter.liminf u l ^ q = Filter.liminf (fun i ↦ u i ^ q) l :=
   (monotone_rpow_of_nonneg hq).map_liminf_of_continuousAt u continuous_rpow_const.continuousAt
 
-/-- A geometric mean `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to `0` when `a` tends to `0`
-and `b` is eventually bounded by a finite constant. -/
+/-- A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to `0` when `a` tends to
+`0` and `b` is eventually bounded by a finite constant. The weights need not sum to `1`; the
+geometric-mean case is `r + s = 1`. -/
 theorem tendsto_rpow_mul_rpow_of_tendsto_zero {ι : Type*} {l : Filter ι} {a b : ι → ℝ≥0∞}
     {c : ℝ≥0∞} {r s : ℝ} (ha : Filter.Tendsto a l (𝓝 0)) (hb : ∀ᶠ i in l, b i ≤ c)
     (hc : c ≠ ∞) (hr : 0 < r) (hs : 0 ≤ s) :

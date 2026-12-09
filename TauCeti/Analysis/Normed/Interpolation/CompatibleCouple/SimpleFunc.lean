@@ -14,10 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 Compatible endpoint functions admit common simple approximations taking values in the fibre
 intersection. If the first function belongs to `Lᵖ⁰` with `1 ≤ p₀ < ∞` and the second to
-`Lᵖ¹` with `1 ≤ p₁ ≤ ∞`, the first endpoint error tends to zero and the second stays bounded.
-Consequently the geometric mean of the endpoint errors tends to zero, including when the second
-exponent is infinity. These are the simple approximants needed for density in interpolation
-spaces of Bochner functions.
+`Lᵖ¹` with `1 ≤ p₁ ≤ ∞`, the first endpoint error tends to zero and the second is eventually
+bounded by a finite constant. Consequently the geometric mean of the endpoint errors tends to
+zero, including when the second exponent is infinity. These are the simple approximants needed
+for density in interpolation spaces of Bochner functions.
 
 The construction uses `MeasureTheory.MemLp.exists_compatible_simpleFunc_tendsto_eLpNorm_sub`
 and packages its compatible pairs as intersection-valued simple functions.
@@ -43,7 +43,8 @@ variable {𝕜 X₀ X₁ V α : Type*} [NormedField 𝕜]
 
 /-- Compatible endpoint functions have simple approximants with finite-measure support in the fibre
 intersection. The first endpoint error tends to zero, the second is bounded by the norm of the
-second function plus `1/n`, and every nontrivial geometric mean of the errors tends to zero.
+second function plus `1/n` (a vacuous bound at `n = 0`, where `1/n = ∞`), and every nontrivial
+geometric mean of the errors tends to zero.
 The measure is arbitrary, and the second endpoint exponent may be infinite. -/
 theorem exists_simpleFunc_inter_tendsto_eLpNorm_sub
     (C : CompatibleCouple 𝕜 X₀ X₁ V) {f₀ : α → X₀} {f₁ : α → X₁}
