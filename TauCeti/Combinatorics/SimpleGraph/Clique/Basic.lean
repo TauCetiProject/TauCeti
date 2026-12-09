@@ -39,6 +39,8 @@ These are used to count the principal minors of an adjacency matrix.
   two adjacent neighbours.
 * `SimpleGraph.cliqueFree_three_iff`: a graph has no triangle exactly when no two neighbours of a
   vertex are adjacent.
+* `SimpleGraph.CliqueFree.sum_degree_neighborFinset_le_card_edgeFinset`: in a triangle-free
+  graph, the degrees of the neighbours of a vertex sum to at most the number of edges.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -103,6 +105,23 @@ theorem cliqueFree_three_iff :
   refine ⟨fun h a b hab c hac hbc ↦ h _ (is3Clique_triple_iff.2 ⟨hab, hac, hbc⟩), fun h s hs ↦ ?_⟩
   obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.1 hs
   exact h a b hab c hac hbc
+
+/-- In a triangle-free graph, the degrees of the neighbours of a vertex `v` sum to at most the
+number of edges: the neighbourhood of `v` is independent, so no edge meets two neighbours of `v`.
+-/
+theorem CliqueFree.sum_degree_neighborFinset_le_card_edgeFinset [G.LocallyFinite]
+    [Fintype G.edgeSet] (hG : G.CliqueFree 3) (v : V) :
+    ∑ u ∈ G.neighborFinset v, G.degree u ≤ #G.edgeFinset := by
+  classical
+  simp_rw [← card_incidenceFinset_eq_degree]
+  rw [← Finset.card_biUnion]
+  · exact Finset.card_le_card (Finset.biUnion_subset.2 fun u _ ↦ G.incidenceFinset_subset u)
+  · intro a ha b hb hab
+    rw [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset, coe_incidenceFinset,
+      Set.disjoint_iff_inter_eq_empty]
+    rw [Finset.mem_coe, mem_neighborFinset] at ha hb
+    exact G.incidenceSet_inter_incidenceSet_of_not_adj
+      (fun h ↦ cliqueFree_three_iff.1 hG v a ha b hb h) hab
 
 /-- A copy of `G` in `G'`, that is an injective graph homomorphism, maps `n`-cliques to
 `n`-cliques. -/

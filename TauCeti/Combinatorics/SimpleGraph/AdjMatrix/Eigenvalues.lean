@@ -42,7 +42,10 @@ vector bounds the average degree, and hence the minimum degree, by
 that bound is strict for a graph that is not regular
 (`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). Gershgorin’s theorem
 bounds the absolute value of every adjacency eigenvalue by the maximum degree
-(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
+(`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The two Rayleigh bounds together give
+`‖A x‖² ≤ θ₁² ‖x‖²` (`SimpleGraph.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le`); at the
+all-ones vector this is Hofmeister's bound `θ₁ ≥ √(∑ d(x)² / n)`
+(`SimpleGraph.sqrt_sum_sq_degree_le_largestEigenvalue`).
 The upper Rayleigh bound applied to the entrywise absolute value of an eigenvector yields
 `SimpleGraph.abs_adjEigenvalues_le` and monotonicity under graph inclusion
 (`SimpleGraph.largestEigenvalue_mono`).
@@ -415,6 +418,34 @@ theorem dotProduct_mulVec_adjMatrix_eq_smallestEigenvalue_mul_iff [Nonempty V] (
     (G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge
       (by simpa only [star_trivial, RCLike.re_to_real] using G.le_dotProduct_mulVec_adjMatrix) x
 
+/-- The adjacency matrix stretches the Euclidean norm by at most the largest eigenvalue:
+`‖A x‖² ≤ θ₁² ‖x‖²`. -/
+theorem adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le [Nonempty V] (x : V → ℝ) :
+    (G.adjMatrix ℝ *ᵥ x) ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ G.largestEigenvalue ^ 2 * (x ⬝ᵥ x) := by
+  set θ := G.largestEigenvalue
+  set y := G.adjMatrix ℝ *ᵥ x
+  have hsymm : x ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) = y ⬝ᵥ y :=
+    (G.isSymm_adjMatrix (α := ℝ)).dotProduct_mulVec_comm
+  have hlow : -θ ≤ G.smallestEigenvalue := by
+    rw [smallestEigenvalue_def]
+    exact neg_le_of_abs_le (G.abs_adjEigenvalues_le _)
+  -- The upper Rayleigh bound at `t x + y` and the lower one at `t x - y`, with `-θ₁ ≤ θₙ`.
+  have key (t : ℝ) : (2 * t - θ) * (y ⬝ᵥ y) ≤ θ * t ^ 2 * (x ⬝ᵥ x) := by
+    have h₁ := G.dotProduct_mulVec_adjMatrix_le (t • x + y)
+    have h₂ := G.le_dotProduct_mulVec_adjMatrix (t • x - y)
+    have hw : 0 ≤ (t • x - y) ⬝ᵥ (t • x - y) := by
+      simpa only [star_trivial] using dotProduct_star_self_nonneg (t • x - y)
+    have h₃ := mul_le_mul_of_nonneg_right hlow hw
+    simp only [mulVec_add, mulVec_sub, mulVec_smul, dotProduct_add, add_dotProduct,
+      dotProduct_sub, sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_eq_mul,
+      hsymm, dotProduct_comm y x] at h₁ h₂ h₃
+    nlinarith
+  have hθ : 0 ≤ θ := G.largestEigenvalue_nonneg
+  rcases hθ.eq_or_lt with h | h
+  · rw [← h] at key ⊢
+    nlinarith [key 1, dotProduct_star_self_nonneg (R := ℝ) y]
+  · nlinarith [key θ]
+
 /-! ### Degree bounds -/
 
 /-- Twice the edge count is at most the vertex count times the largest adjacency eigenvalue. -/
@@ -436,6 +467,19 @@ theorem minDegree_le_largestEigenvalue [Nonempty V] : (G.minDegree : ℝ) ≤ G.
     _ = 2 * #G.edgeFinset := by exact_mod_cast G.sum_degrees_eq_twice_card_edges
     _ ≤ Fintype.card V * G.largestEigenvalue :=
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
+
+/-- **Hofmeister's bound.** `θ₁ ≥ √(∑ d(x)² / n)`: the bound `‖A x‖² ≤ θ₁² ‖x‖²` at the all-ones
+vector, whose image is the degree vector. -/
+theorem sqrt_sum_sq_degree_le_largestEigenvalue [Nonempty V] :
+    √((∑ x, (G.degree x : ℝ) ^ 2) / Fintype.card V) ≤ largestEigenvalue G := by
+  have h := G.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le 1
+  have hA : G.adjMatrix ℝ *ᵥ (1 : V → ℝ) = fun v ↦ (G.degree v : ℝ) := by
+    ext v
+    simp [adjMatrix_mulVec_apply]
+  rw [hA, one_dotProduct_one] at h
+  simp only [dotProduct, ← sq] at h
+  rw [Real.sqrt_le_left G.largestEigenvalue_nonneg, div_le_iff₀ (by positivity)]
+  exact h
 
 /-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
