@@ -59,8 +59,8 @@ theorem mul_norm_add_le_smul_add_apply {G : Type*} [SeminormedAddCommGroup G]
 
 /-- A seminorm of a double sum over a finite type `ι` whose terms are at most `B` is at most
 `(card ι)² B`. -/
-theorem apply_sum_sum_le {ι : Type*} [Fintype ι] {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (p : Seminorm ℝ V) (f : ι → ι → V) {B : ℝ} (h : ∀ i j, p (f i j) ≤ B) :
+theorem apply_sum_sum_le {ι : Type*} [Fintype ι] (p : Seminorm 𝕜 E) (f : ι → ι → E) {B : ℝ}
+    (h : ∀ i j, p (f i j) ≤ B) :
     p (∑ i, ∑ j, f i j) ≤ (Fintype.card ι : ℝ) ^ 2 * B :=
   calc p (∑ i, ∑ j, f i j) ≤ ∑ i, ∑ j, p (f i j) :=
         (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
