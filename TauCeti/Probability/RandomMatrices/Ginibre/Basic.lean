@@ -81,9 +81,10 @@ which we reuse instead of redefining.
   positive semidefinite matrices.
 * `TauCeti.Probability.integral_trace_gaussianGramReal`: the expected trace of the Wishart-defined
   real Gaussian Gram law is `m * n`.
-* `TauCeti.Probability.integrable_trace_inv_mul_transpose_ginibreReal` and
-  `TauCeti.Probability.integral_trace_inv_mul_transpose_ginibreReal`: for a real Ginibre `m × n`
-  matrix `X` with `m + 2 ≤ n`, the trace of `(X Xᵀ)⁻¹` is integrable with mean `m / (n - m - 1)`.
+* `TauCeti.Probability.integrable_trace_inv_mul_transpose_self_ginibreReal` and
+  `TauCeti.Probability.integral_trace_inv_mul_transpose_self_ginibreReal`: for a real Ginibre
+  `m × n` matrix `X` with `m + 2 ≤ n`, the trace of `(X Xᵀ)⁻¹` is integrable with mean
+  `m / (n - m - 1)`.
 * `TauCeti.Probability.integral_trace_re_gaussianGramComplex`: the expected trace of the Gram
   matrix of an `m × n` complex Ginibre matrix is `m * n`.
 -/
@@ -462,7 +463,7 @@ theorem symmetricTrace_symmetricInv_wishartGram_columns (X : Matrix (Fin m) (Fin
 
 /-- For `m + 2 ≤ n`, the trace of the inverse of `X Xᵀ` is integrable against the real Ginibre
 law. -/
-theorem integrable_trace_inv_mul_transpose_ginibreReal (hmn : m + 2 ≤ n) :
+theorem integrable_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
     Integrable (fun X : Matrix (Fin m) (Fin n) ℝ ↦ (X * Xᵀ)⁻¹.trace) (ginibreReal m n) := by
   have h := (integrable_map_measure (μ := ginibreReal m n)
     (symmetricTrace m).continuous.aestronglyMeasurable
@@ -475,7 +476,7 @@ theorem integrable_trace_inv_mul_transpose_ginibreReal (hmn : m + 2 ≤ n) :
 /-- **The mean of the inverse Gram matrix of a real Ginibre matrix.** For `m + 2 ≤ n`, the mean
 of the trace of `(X Xᵀ)⁻¹` against the real Ginibre law on `m × n` matrices is `m / (n - m - 1)`.
 -/
-theorem integral_trace_inv_mul_transpose_ginibreReal (hmn : m + 2 ≤ n) :
+theorem integral_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
     ∫ X, (X * Xᵀ)⁻¹.trace ∂ginibreReal m n = m / (n - m - 1) := by
   have hlt : (m : ℝ) + 1 < n := by exact_mod_cast (by omega : m + 1 < n)
   simp_rw [← symmetricTrace_symmetricInv_wishartGram_columns]

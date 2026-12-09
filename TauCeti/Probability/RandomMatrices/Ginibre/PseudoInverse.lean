@@ -19,7 +19,7 @@ import TauCeti.Probability.RandomMatrices.Ginibre.Rank
 Let `Γ` be a real Ginibre `k × l` matrix, with independent standard Gaussian entries. When
 `k ≤ l`, the Gram matrix `Γ Γᵀ` is the Gram sum of the `l` columns of `Γ`, so it has the Wishart
 law with `l` degrees of freedom and identity scale; in particular it is almost surely positive
-definite and `Γ` has full row rank (`TauCeti.Probability.ae_posDef_mul_transpose_ginibreReal`).
+definite and `Γ` has full row rank (`TauCeti.Probability.ae_posDef_mul_transpose_self_ginibreReal`).
 Its Moore–Penrose inverse is then `Γ† = Γᵀ (Γ Γᵀ)⁻¹`, whose squared Frobenius norm is
 `tr (Γ Γᵀ)⁻¹`. The inverse of `Γ Γᵀ` has the inverse-Wishart law, of
 mean `(l - k - 1)⁻¹ I` when `k + 2 ≤ l`, so
@@ -34,7 +34,7 @@ The second moment is also stated as a lower Lebesgue integral in `ℝ≥0∞`.
 
 ## Main results
 
-* `TauCeti.Probability.moorePenroseInverse_ae_eq_ginibreReal`: for `k ≤ l`, almost surely
+* `TauCeti.Probability.moorePenroseInverse_ae_eq_transpose_mul_inv`: for `k ≤ l`, almost surely
   `Γ† = Γᵀ (Γ Γᵀ)⁻¹`.
 * `TauCeti.Probability.integral_frobenius_norm_moorePenroseInverse_sq_ginibreReal` and
   `TauCeti.Probability.lintegral_frobenius_norm_moorePenroseInverse_sq_ginibreReal`: for
@@ -63,10 +63,10 @@ variable {k l : ℕ}
 
 /-- Almost surely, the Moore–Penrose inverse of a real Ginibre matrix with `k ≤ l` is the right
 inverse `Xᵀ (X Xᵀ)⁻¹`. -/
-theorem moorePenroseInverse_ae_eq_ginibreReal (hkl : k ≤ l) :
+theorem moorePenroseInverse_ae_eq_transpose_mul_inv (hkl : k ≤ l) :
     (fun X : Matrix (Fin k) (Fin l) ℝ ↦ X.moorePenroseInverse) =ᵐ[ginibreReal k l]
       fun X ↦ Xᵀ * (X * Xᵀ)⁻¹ := by
-  filter_upwards [ae_posDef_mul_transpose_ginibreReal hkl] with X hX
+  filter_upwards [ae_posDef_mul_transpose_self_ginibreReal hkl] with X hX
   rw [← Matrix.conjTranspose_eq_transpose_of_trivial] at hX ⊢
   exact Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv hX.isUnit
 
@@ -74,10 +74,10 @@ section Frobenius
 
 open scoped Matrix.Norms.Frobenius
 
-private theorem frobenius_norm_moorePenroseInverse_sq_ae_eq_ginibreReal (hkl : k ≤ l) :
+private theorem frobenius_norm_moorePenroseInverse_sq_ae_eq_trace_inv (hkl : k ≤ l) :
     (fun X : Matrix (Fin k) (Fin l) ℝ ↦ ‖X.moorePenroseInverse‖ ^ 2) =ᵐ[ginibreReal k l]
       fun X ↦ (X * Xᵀ)⁻¹.trace := by
-  filter_upwards [ae_posDef_mul_transpose_ginibreReal hkl] with X hX
+  filter_upwards [ae_posDef_mul_transpose_self_ginibreReal hkl] with X hX
   rw [← Matrix.conjTranspose_eq_transpose_of_trivial] at hX ⊢
   simpa using Matrix.frobenius_norm_moorePenroseInverse_sq hX.isUnit
 
@@ -86,15 +86,15 @@ private theorem frobenius_norm_moorePenroseInverse_sq_ae_eq_ginibreReal (hkl : k
 theorem integrable_frobenius_norm_moorePenroseInverse_sq_ginibreReal (hkl : k + 2 ≤ l) :
     Integrable (fun X : Matrix (Fin k) (Fin l) ℝ ↦ ‖X.moorePenroseInverse‖ ^ 2)
       (ginibreReal k l) :=
-  (integrable_trace_inv_mul_transpose_ginibreReal hkl).congr
-    (frobenius_norm_moorePenroseInverse_sq_ae_eq_ginibreReal (by omega)).symm
+  (integrable_trace_inv_mul_transpose_self_ginibreReal hkl).congr
+    (frobenius_norm_moorePenroseInverse_sq_ae_eq_trace_inv (by omega)).symm
 
 /-- **The second moment of the pseudoinverse of a Gaussian matrix.** For a real Ginibre `k × l`
 matrix `Γ` with `k + 2 ≤ l`, `E ‖Γ†‖_F² = k / (l - k - 1)`. -/
 theorem integral_frobenius_norm_moorePenroseInverse_sq_ginibreReal (hkl : k + 2 ≤ l) :
     ∫ X, ‖X.moorePenroseInverse‖ ^ 2 ∂ginibreReal k l = k / (l - k - 1) := by
-  rw [integral_congr_ae (frobenius_norm_moorePenroseInverse_sq_ae_eq_ginibreReal (by omega)),
-    integral_trace_inv_mul_transpose_ginibreReal hkl]
+  rw [integral_congr_ae (frobenius_norm_moorePenroseInverse_sq_ae_eq_trace_inv (by omega)),
+    integral_trace_inv_mul_transpose_self_ginibreReal hkl]
 
 /-- **The second moment of the pseudoinverse of a Gaussian matrix**, as a lower Lebesgue
 integral: for a real Ginibre `k × l` matrix `Γ` with `k + 2 ≤ l`, `E ‖Γ†‖_F² = k / (l - k - 1)`
@@ -117,7 +117,7 @@ open scoped Matrix.Norms.L2Operator
 matrix is at most its squared Frobenius norm `tr (X Xᵀ)⁻¹`. -/
 private theorem l2_opNorm_moorePenroseInverse_sq_le_ginibreReal (hkl : k ≤ l) :
     ∀ᵐ X ∂ginibreReal k l, ‖X.moorePenroseInverse‖ ^ 2 ≤ (X * Xᵀ)⁻¹.trace := by
-  filter_upwards [frobenius_norm_moorePenroseInverse_sq_ae_eq_ginibreReal hkl] with X hX
+  filter_upwards [frobenius_norm_moorePenroseInverse_sq_ae_eq_trace_inv hkl] with X hX
   rw [← hX, Matrix.frobenius_norm_sq_eq_sum_norm_sq]
   exact X.moorePenroseInverse.l2_opNorm_sq_le_sum_sum_norm_sq
 
@@ -127,7 +127,7 @@ private theorem memLp_two_l2_opNorm_moorePenroseInverse_ginibreReal (hkl : k + 2
       (ginibreReal k l) :=
     (continuous_norm.measurable.comp Matrix.measurable_moorePenroseInverse).aestronglyMeasurable
   refine (memLp_two_iff_integrable_sq hf).2
-    ((integrable_trace_inv_mul_transpose_ginibreReal hkl).mono' (hf.pow 2) ?_)
+    ((integrable_trace_inv_mul_transpose_self_ginibreReal hkl).mono' (hf.pow 2) ?_)
   filter_upwards [l2_opNorm_moorePenroseInverse_sq_le_ginibreReal (k := k) (l := l) (by omega)]
     with X hX
   rwa [Real.norm_of_nonneg (by positivity)]
@@ -147,8 +147,8 @@ theorem integral_l2_opNorm_moorePenroseInverse_ginibreReal_le (hkl : k + 2 ≤ l
     (ginibreReal k l)
   rw [variance_eq_sub hmem, sub_nonneg] at hvar
   have hsq : ∫ X, ‖X.moorePenroseInverse‖ ^ 2 ∂ginibreReal k l ≤ k / (l - k - 1) :=
-    integral_trace_inv_mul_transpose_ginibreReal hkl ▸
-      integral_mono_ae hmem.integrable_sq (integrable_trace_inv_mul_transpose_ginibreReal hkl)
+    integral_trace_inv_mul_transpose_self_ginibreReal hkl ▸
+      integral_mono_ae hmem.integrable_sq (integrable_trace_inv_mul_transpose_self_ginibreReal hkl)
         (l2_opNorm_moorePenroseInverse_sq_le_ginibreReal (by omega))
   exact (le_abs_self _).trans (Real.abs_le_sqrt (hvar.trans (by simpa using hsq)))
 

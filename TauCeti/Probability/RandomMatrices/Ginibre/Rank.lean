@@ -26,7 +26,7 @@ followed by the deterministic equality `rank (X * Xᴴ) = rank X`.
 
 For a real Ginibre `m × n` matrix `X` with `m ≤ n`, the Gram matrix `X Xᵀ` is the Gram sum of the
 `n` columns of `X`, which has the Wishart law; hence it is almost surely positive definite
-(`TauCeti.Probability.ae_posDef_mul_transpose_ginibreReal`), and `X` has full row rank.
+(`TauCeti.Probability.ae_posDef_mul_transpose_self_ginibreReal`), and `X` has full row rank.
 
 ## References
 
@@ -101,7 +101,7 @@ theorem ae_spectralMeasure_mul_conjTranspose_self_apply_singleton_zero_ginibreCo
 
 /-- **A real Ginibre matrix with at least as many columns as rows has full row rank almost
 surely**: `X Xᵀ` is almost surely positive definite. -/
-theorem ae_posDef_mul_transpose_ginibreReal {m n : ℕ} (hmn : m ≤ n) :
+theorem ae_posDef_mul_transpose_self_ginibreReal {m n : ℕ} (hmn : m ≤ n) :
     ∀ᵐ X ∂ginibreReal m n, (X * Xᵀ).PosDef := by
   have h := ae_of_ae_map measurable_wishartGram_columns.aemeasurable
     (map_wishartGram_columns_ginibreReal m n ▸
