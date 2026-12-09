@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
+public import TauCeti.MeasureTheory.Integral.MeanDistance
 
 import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
@@ -14,7 +15,7 @@ import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
 # The distance-induced kernel and the energy distance
 
 The distance-induced kernel `k₀(x, y) = (‖x‖ + ‖y‖ - ‖x - y‖) / 2` of a real inner product space
-is positive semidefinite: it is the kernel obtained by centring the conditionally negative
+is positive semidefinite: it is half of the kernel obtained by centring the conditionally negative
 semidefinite kernel `‖x - y‖` at the origin. The energy distance
 `2 E‖X - Y‖ - E‖X - X'‖ - E‖Y - Y'‖` of two probability measures with finite first moments, and
 more generally of two finite measures of equal total mass, is twice the squared maximum mean
@@ -160,37 +161,6 @@ section MeanDistance
 variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] {μ ν : Measure E}
   [IsFiniteMeasure μ]
 
-/-- The distance to a point `y` is integrable for a finite measure with a finite first moment, and
-its integral is at most `E‖X‖ + μ(E) ‖y‖`. -/
-private theorem integrable_norm_sub_and_integral_le (hμ : Integrable (fun x ↦ ‖x‖) μ)
-    (hμm : AEStronglyMeasurable id μ) (y : E) :
-    Integrable (fun x ↦ ‖y - x‖) μ ∧
-      ∫ x, ‖y - x‖ ∂μ ≤ ∫ x, ‖x‖ ∂μ + μ.real Set.univ * ‖y‖ := by
-  have hadd : Integrable (fun x ↦ ‖x‖ + ‖y‖) μ := hμ.add (integrable_const _)
-  have hle (x : E) : ‖y - x‖ ≤ ‖x‖ + ‖y‖ := (norm_sub_le y x).trans_eq (add_comm _ _)
-  have hint : Integrable (fun x ↦ ‖y - x‖) μ :=
-    hadd.mono' ((by fun_prop : Continuous fun x : E ↦ ‖y - x‖).comp_aestronglyMeasurable hμm)
-      (ae_of_all _ fun x ↦ by rw [Real.norm_of_nonneg (norm_nonneg _)]; exact hle x)
-  refine ⟨hint, (integral_mono hint hadd hle).trans_eq ?_⟩
-  rw [integral_add hμ (integrable_const _), integral_const, smul_eq_mul]
-
-/-- The mean distance `y ↦ ∫ ‖y - x‖ ∂μ` to a finite measure with a finite first moment is
-continuous: it is Lipschitz with constant `μ(E)`. -/
-private theorem continuous_integral_norm_sub (hμ : Integrable (fun x ↦ ‖x‖) μ)
-    (hμm : AEStronglyMeasurable id μ) : Continuous fun y ↦ ∫ x, ‖y - x‖ ∂μ := by
-  refine (LipschitzWith.of_dist_le_mul (K := (μ.real Set.univ).toNNReal) fun y y' ↦ ?_).continuous
-  rw [Real.coe_toNNReal _ measureReal_nonneg, Real.dist_eq]
-  calc |∫ x, ‖y - x‖ ∂μ - ∫ x, ‖y' - x‖ ∂μ|
-      = |∫ x, (‖y - x‖ - ‖y' - x‖) ∂μ| := by
-        rw [integral_sub (integrable_norm_sub_and_integral_le hμ hμm y).1
-          (integrable_norm_sub_and_integral_le hμ hμm y').1]
-    _ ≤ ∫ x, |‖y - x‖ - ‖y' - x‖| ∂μ := abs_integral_le_integral_abs
-    _ ≤ ∫ _, dist y y' ∂μ :=
-        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _) (integrable_const _)
-          (ae_of_all _ fun x ↦ (abs_norm_sub_norm_le _ _).trans_eq (by
-            rw [sub_sub_sub_cancel_right, dist_eq_norm]))
-    _ = μ.real Set.univ * dist y y' := by rw [integral_const, smul_eq_mul]
-
 /-- For finite measures `μ` and `ν` with finite first moments, the iterated integral of the
 distance-induced kernel is `(ν(E) E_μ‖X‖ + μ(E) E_ν‖Y‖ - ∫∫ ‖y - x‖ dμ dν) / 2`. -/
 private theorem integral_integral_distanceKernel [IsFiniteMeasure ν]
@@ -203,7 +173,7 @@ private theorem integral_integral_distanceKernel [IsFiniteMeasure ν]
       (∫ x, ‖x‖ ∂μ + μ.real Set.univ * ‖y‖ - ∫ x, ‖y - x‖ ∂μ) / 2 := by
     have hadd : Integrable (fun x ↦ ‖x‖ + ‖y‖) μ := hμ.add (integrable_const _)
     simp only [distanceKernel_def, norm_sub_rev _ y]
-    rw [integral_div, integral_sub hadd (integrable_norm_sub_and_integral_le hμ hμm y).1,
+    rw [integral_div, integral_sub hadd (integrable_norm_sub hμ hμm y),
       integral_add hμ (integrable_const _), integral_const, smul_eq_mul]
   have hadd : Integrable (fun y ↦ ∫ x, ‖x‖ ∂μ + μ.real Set.univ * ‖y‖) ν :=
     (integrable_const _).add (hν.const_mul _)
@@ -211,7 +181,7 @@ private theorem integral_integral_distanceKernel [IsFiniteMeasure ν]
     hadd.mono' ((continuous_integral_norm_sub hμ hμm).comp_aestronglyMeasurable hνm)
       (ae_of_all _ fun y ↦ by
         rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-        exact (integrable_norm_sub_and_integral_le hμ hμm y).2)
+        exact integral_norm_sub_le hμ y)
   simp only [hinner]
   rw [integral_div, integral_sub hadd hmean,
     integral_add (integrable_const _) (hν.const_mul _), integral_const,
