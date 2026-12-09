@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.IntegrableSecondDeriv
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Contour.Winding.Integrand
+import Mathlib.Analysis.Calculus.Deriv.Linear
 
 /-!
 # Unit-speed planar arcs with integrable signed curvature
@@ -102,11 +103,22 @@ theorem intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one (hab : a ≤ b)
 /-- A planar arc, continuous on `[a, b]`, `C²` and of unit speed in `(a, b)`, with
 interval-integrable signed curvature, agrees on `[a, b]` with a `C¹` curve on the line whose
 tangents on `[a, b]` are unit vectors. -/
-theorem exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one (hab : a < b)
+theorem exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one
     (hc : ContinuousOn γ (Icc a b)) (hγ : ContDiffOn ℝ 2 γ (Ioo a b))
     (hunit : ∀ t ∈ Ioo a b, ‖deriv γ t‖ = 1)
     (hk : IntervalIntegrable (fun t ↦ (deriv (deriv γ) t * conj (deriv γ t)).im) volume a b) :
     ∃ G : ℝ → ℂ, ContDiff ℝ 1 G ∧ EqOn G γ (Icc a b) ∧ ∀ t ∈ Icc a b, ‖deriv G t‖ = 1 := by
+  rcases lt_or_ge a b with hab | hba
+  swap
+  · refine ⟨fun t : ℝ ↦ γ a + (t - a : ℝ), ?_, ?_, ?_⟩
+    · exact contDiff_const.add (Complex.ofRealCLM.contDiff.comp (contDiff_id.sub contDiff_const))
+    · intro t ht
+      obtain rfl : t = a := le_antisymm (ht.2.trans hba) ht.1
+      simp
+    · intro t _
+      have hd : HasDerivAt (fun t : ℝ ↦ γ a + (t - a : ℝ)) (1 : ℂ) t := by
+        simpa using (Complex.ofRealCLM.hasDerivAt.sub_const (a : ℂ)).const_add (γ a)
+      rw [hd.deriv, norm_one]
   obtain ⟨G, hG, hGγ⟩ := exists_contDiff_one_eqOn_Icc_of_intervalIntegrable_deriv_deriv hc hγ
     (intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one hab.le hγ hunit hk)
   refine ⟨G, hG, hGγ, fun t ht ↦ ?_⟩
