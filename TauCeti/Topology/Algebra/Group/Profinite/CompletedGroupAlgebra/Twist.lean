@@ -139,6 +139,21 @@ theorem charTwist_of (κ : Γ →ₜ* Rˣ) (γ : Γ) :
     charTwist κ (of R Γ γ) = (κ γ : R) • of R Γ γ :=
   charTwistAlgHom_of κ γ
 
+/-- Evaluation at a continuous character is augmentation after twisting by that character. -/
+noncomputable def evalCharacter (κ : Γ →ₜ* Rˣ) : completedGroupAlgebra R Γ →ₐ[R] R where
+  toRingHom := (augmentation R Γ).comp (charTwist κ).toRingEquiv.toRingHom
+  commutes' r := by simp
+
+/-- Character evaluation is the augmentation of the twisted element. -/
+theorem evalCharacter_apply (κ : Γ →ₜ* Rˣ) (x : completedGroupAlgebra R Γ) :
+    evalCharacter κ x = augmentation R Γ (charTwist κ x) := (rfl)
+
+/-- Evaluation sends the image of a group element to its character value. -/
+@[simp]
+theorem evalCharacter_of (κ : Γ →ₜ* Rˣ) (γ : Γ) :
+    evalCharacter κ (of R Γ γ) = (κ γ : R) := by
+  simp [evalCharacter_apply, Algebra.smul_def]
+
 /-- The twist by a continuous character is continuous. -/
 theorem continuous_charTwist (κ : Γ →ₜ* Rˣ) : Continuous (charTwist κ) :=
   continuous_charTwistAlgHom κ
