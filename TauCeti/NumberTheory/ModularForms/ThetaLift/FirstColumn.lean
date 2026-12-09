@@ -54,13 +54,14 @@ theorem mem_unimodularFrames_of_map_eq_submatrix_one [IsCMField E]
       (Ideal.mul_le_right.trans Ideal.le_radical)
   have : IsLocalHom (Ideal.Quotient.factor hle) := by
     refine RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj ?_
-    intro y
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
-    intro ha
-    obtain ⟨m, hm⟩ := Ideal.mem_radical_iff.mp (hrad ha)
-    exact ⟨m, by rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]; exact hm⟩
-  apply (map_mem_unimodularFrames_iff (Ideal.Quotient.factor hle) hsurj).mp
+    have hker : RingHom.ker (Ideal.Quotient.factor hle) ≤ nilradical _ := by
+      rw [Ideal.Quotient.factor_ker]
+      refine (Ideal.map_mono hrad).trans ?_
+      simpa only [Ideal.map_quotient_self, nilradical, Ideal.zero_eq_bot] using
+        (Ideal.map_radical_le (Ideal.Quotient.mk (D.gridModulus ξ D.b))
+          (I := D.gridModulus ξ D.b))
+    exact fun y hy ↦ mem_nilradical.mp (hker (RingHom.mem_ker.mpr hy))
+  apply ((Ideal.Quotient.factor hle).map_mem_unimodularFrames_iff hsurj).mp
   rw [hA]
   exact submatrix_one_mem_unimodularFrames e.injective
 

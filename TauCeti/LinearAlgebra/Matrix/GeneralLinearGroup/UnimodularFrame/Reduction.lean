@@ -19,7 +19,9 @@ inverse. This permits testing the support of a lifted matrix datum at the shallo
 
 public section
 
-namespace TauCeti
+namespace RingHom
+
+open TauCeti (unimodularFrames mem_unimodularFrames_iff)
 
 /-- Applying a ring homomorphism entrywise to a unimodular frame leaves a unimodular frame. -/
 theorem map_mem_unimodularFrames {R S n k : Type*} [Ring R] [Ring S]
@@ -32,6 +34,7 @@ theorem map_mem_unimodularFrames {R S n k : Type*} [Ring R] [Ring S]
 
 /-- Over a surjective unit-reflecting ring map, a matrix has a left inverse if and only if its
 reduction does. -/
+@[simp]
 theorem map_mem_unimodularFrames_iff {R S n k : Type*} [CommRing R] [CommRing S]
     [Fintype n] [DecidableEq k] (f : R →+* S) [IsLocalHom f]
     (hf : Function.Surjective f) {A : Matrix n k R} :
@@ -48,7 +51,7 @@ theorem map_mem_unimodularFrames_iff {R S n k : Type*} [CommRing R] [CommRing S]
     funext j i
     rw [Function.comp_apply, Matrix.mulVecLin_apply, ← Matrix.col_mul_eq_mulVec_col, hB]
     simp [Matrix.col_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
-  have : Finite k := (LinearIndependent.of_comp B.mulVecLin
+  have : _root_.Finite k := (LinearIndependent.of_comp B.mulVecLin
     (hcols ▸ Pi.linearIndependent_single_one k S)).finite
   let := Fintype.ofFinite k
   obtain ⟨B', rfl⟩ := Matrix.map_surjective hf B
@@ -58,4 +61,4 @@ theorem map_mem_unimodularFrames_iff {R S n k : Type*} [CommRing R] [CommRing S]
   obtain ⟨C, hC⟩ := hu.exists_left_inv
   exact mem_unimodularFrames_iff.mpr ⟨C * B', by simpa only [Matrix.mul_assoc] using hC⟩
 
-end TauCeti
+end RingHom
