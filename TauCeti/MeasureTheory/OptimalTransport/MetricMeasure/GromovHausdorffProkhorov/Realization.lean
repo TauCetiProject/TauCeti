@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorovCost
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Cost
 
 /-!
 # Compact realizations of finite metric couplings
 
-A finite metric coupling of two compact metric spaces is realized by isometric embeddings into a
+A finite metric coupling of two compact pseudometric spaces is realized by isometries into a
 compact metric space carrying its Borel sigma-algebra. The realization is the metric separation
-quotient of the disjoint sum with the glued pseudometric. The two embedded carriers cover the
+quotient of the disjoint sum with the glued pseudometric. The two carrier images cover the
 glued sum, whose continuous quotient is therefore compact. Both the Hausdorff and Lévy–Prokhorov
 terms contract under the quotient map.
 
@@ -38,34 +38,6 @@ namespace TauCeti.GhpRealization
 
 variable {X : Type u} {Y : Type v}
 
-/-- Finiteness of cross distances makes every glued distance finite. -/
-private theorem edist_ne_top [PseudoMetricSpace X] [PseudoMetricSpace Y]
-    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) (hfin : ∀ x y, f x y ≠ ∞) :
-    letI := hf.pseudoEMetricSpace
-    ∀ z z' : X ⊕ Y, edist z z' ≠ ∞ := by
-  let _ := hf.pseudoEMetricSpace
-  rintro (x | y) (x' | y')
-  · simpa only [hf.pseudoEMetricSpace_edist_inl_inl] using _root_.edist_ne_top x x'
-  · simpa only [hf.pseudoEMetricSpace_edist_inl_inr] using hfin x y'
-  · simpa only [hf.pseudoEMetricSpace_edist_inr_inl] using hfin x' y
-  · simpa only [hf.pseudoEMetricSpace_edist_inr_inr] using _root_.edist_ne_top y y'
-
-/-- The left inclusion is an isometry for the glued extended pseudometric. -/
-private theorem isometry_inl [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
-    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
-    letI := hf.pseudoEMetricSpace
-    Isometry (Sum.inl : X → X ⊕ Y) := by
-  let _ := hf.pseudoEMetricSpace
-  exact fun x x' ↦ hf.pseudoEMetricSpace_edist_inl_inl x x'
-
-/-- The right inclusion is an isometry for the glued extended pseudometric. -/
-private theorem isometry_inr [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
-    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
-    letI := hf.pseudoEMetricSpace
-    Isometry (Sum.inr : Y → X ⊕ Y) := by
-  let _ := hf.pseudoEMetricSpace
-  exact fun y y' ↦ hf.pseudoEMetricSpace_edist_inr_inr y y'
-
 /-- Open sets for the glued topology are measurable for the sum sigma-algebra. -/
 private theorem measurableSet_of_isOpen [PseudoEMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [PseudoEMetricSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
@@ -79,23 +51,8 @@ private theorem measurableSet_of_isOpen [PseudoEMetricSpace X] [MeasurableSpace 
     hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
   intro s hs
   exact measurableSet_sum_iff.2
-    ⟨(hs.preimage (isometry_inl hf).continuous).measurableSet,
-      (hs.preimage (isometry_inr hf).continuous).measurableSet⟩
-
-/-- The disjoint sum of compact spaces, with the topology glued by a metric coupling, is compact. -/
-private theorem compactSpace [PseudoEMetricSpace X] [CompactSpace X]
-    [PseudoEMetricSpace Y] [CompactSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
-    letI := hf.pseudoEMetricSpace
-    letI : TopologicalSpace (X ⊕ Y) :=
-      hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
-    CompactSpace (X ⊕ Y) := by
-  let _ := hf.pseudoEMetricSpace
-  let _ : TopologicalSpace (X ⊕ Y) :=
-    hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
-  exact ⟨by
-    rw [← range_inl_union_range_inr]
-    exact (isCompact_range (isometry_inl hf).continuous).union
-      (isCompact_range (isometry_inr hf).continuous)⟩
+    ⟨(hs.preimage hf.isometry_inl.continuous).measurableSet,
+      (hs.preimage hf.isometry_inr.continuous).measurableSet⟩
 
 /-- Taking the separation quotient does not increase either term of a metric coupling's cost. -/
 private theorem cost_map_mk_le [PseudoEMetricSpace X] [MeasurableSpace X]
@@ -131,10 +88,12 @@ namespace TauCeti
 
 variable {X : Type u} {Y : Type v}
 
-/-- A finite metric coupling of two compact metric spaces is realized in a compact metric space,
-in the universe of the two carriers, whose cost is at most that of the coupling. -/
-theorem exists_compact_realization [MetricSpace X] [CompactSpace X] [MeasurableSpace X]
-    [BorelSpace X] [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+/-- A finite metric coupling of two compact pseudometric spaces is realized by isometries into a
+compact metric space, in the universe of the two carriers, whose cost is at most that of the
+coupling. -/
+theorem exists_compact_realization [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [PseudoMetricSpace Y] [CompactSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y]
     {f : X → Y → ℝ≥0∞} (hf : TauCeti.IsMetricCoupling f) (hfin : ∀ x y, f x y ≠ ∞)
     (μ : Measure X) (ν : Measure Y) :
     ∃ (W : Type (max u v)) (_ : MetricSpace W) (_ : CompactSpace W) (_ : MeasurableSpace W)
@@ -145,8 +104,8 @@ theorem exists_compact_realization [MetricSpace X] [CompactSpace X] [MeasurableS
   let _ := hf.pseudoEMetricSpace
   let _ : TopologicalSpace (X ⊕ Y) := hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
   let _ : PseudoMetricSpace (X ⊕ Y) :=
-    PseudoEMetricSpace.toPseudoMetricSpace (GhpRealization.edist_ne_top hf hfin)
-  let _ : CompactSpace (X ⊕ Y) := GhpRealization.compactSpace hf
+    PseudoEMetricSpace.toPseudoMetricSpace (hf.edist_sum_ne_top hfin)
+  let _ : CompactSpace (X ⊕ Y) := hf.compactSpace
   let W := SeparationQuotient (X ⊕ Y)
   let _ : CompactSpace W :=
     SeparationQuotient.surjective_mk.compactSpace SeparationQuotient.continuous_mk
@@ -156,8 +115,8 @@ theorem exists_compact_realization [MetricSpace X] [CompactSpace X] [MeasurableS
     SeparationQuotient.edist_mk z z'
   refine ⟨W, inferInstance, inferInstance, inferInstance, inferInstance,
     SeparationQuotient.mk ∘ Sum.inl, SeparationQuotient.mk ∘ Sum.inr, ?_, ?_, ?_, ?_⟩
-  · exact hmk.comp (GhpRealization.isometry_inl hf)
-  · exact hmk.comp (GhpRealization.isometry_inr hf)
+  · exact hmk.comp hf.isometry_inl
+  · exact hmk.comp hf.isometry_inr
   · exact fun x y ↦ (SeparationQuotient.edist_mk _ _).trans
       (hf.pseudoEMetricSpace_edist_inl_inr x y)
   · exact GhpRealization.cost_map_mk_le hf μ ν
