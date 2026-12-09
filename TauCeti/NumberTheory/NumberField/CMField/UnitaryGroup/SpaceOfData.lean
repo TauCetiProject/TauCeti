@@ -297,7 +297,10 @@ theorem finHeisenbergOp_finHeisenbergOp_eq_smul_swap (s : n → ℤˣ) (x y : n 
     adelicHeisenbergDatum_finVec_finVec, smul_smul, ← W.finiteDatum_sq]
   rw [add_comm (W.finVec y) (W.finVec x)]
   congr 1
-  linear_combination (-(W.semichar y * W.semichar x * W.finiteDatum n x y : ℂ)) * hswap
+  -- `ψ₀(y* x) = β_f(x, y)²`, and one copy of `β_f(x, y)` cancels `β_f(y, x)` by `hswap`
+  calc _ = (W.semichar x * W.semichar y * W.finiteDatum n x y : ℂ) *
+        (W.finiteDatum n x y * W.finiteDatum n y x) := by rw [hswap, mul_one]; ring
+    _ = _ := by ring
 
 open scoped Classical in
 /-- **The vacuum coefficient**: `⟨ϱ_f(y) vac, vac⟩` is `1` if `y ∈ Ôⁿ` and `0` otherwise. -/

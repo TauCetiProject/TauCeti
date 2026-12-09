@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.B
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.PiIntegralAdeles
 
 /-!
 # Vacuum projections on the space of data
@@ -111,7 +112,7 @@ def projOn (S : Set (HeightOneSpectrum (𝓞 E))) : W.spaceOfData s →L[ℂ] W.
       rw [measureReal_piIntegralAdeles, mul_one, one_mul]
 
 variable {s} {S : Set (HeightOneSpectrum (𝓞 E))}
-  {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
 
 /-- The vacuum projection is the mean of the finite Heisenberg operators above `S ∪ conj S`. -/
 theorem projOn_apply (f : W.spaceOfData s) :
@@ -121,7 +122,7 @@ theorem projOn_apply (f : W.spaceOfData s) :
   LinearMap.mkContinuous_apply ..
 
 /-- A bounded linear map passes inside the mean defining the vacuum projection. -/
-theorem map_projOn (L : W.spaceOfData s →L[ℂ] Y) (f : W.spaceOfData s) :
+theorem map_projOn [CompleteSpace Y] (L : W.spaceOfData s →L[ℂ] Y) (f : W.spaceOfData s) :
     L (W.projOn s S f) = ∫ y in (piIntegralAdeles (𝓞 E) E n : Set (n → 𝔸ᶠ[E])),
       L (W.finHeisenbergOp s (projectPlaces (S ∪ conjPlace ⁻¹' S) y) f)
         ∂finiteVectorMeasure (𝓞 E) E n := by
@@ -133,7 +134,13 @@ theorem map_projOn_eq_const (L : W.spaceOfData s →L[ℂ] Y) {f : W.spaceOfData
     (hc : ∀ y ∈ piIntegralAdeles (𝓞 E) E n,
       L (W.finHeisenbergOp s (projectPlaces (S ∪ conjPlace ⁻¹' S) y) f) = c) :
     L (W.projOn s S f) = c := by
-  rw [W.map_projOn, setIntegral_piIntegralAdeles_of_forall_eq hc]
+  -- pass to the completion of `Y`, where the mean of the constant `c` is `c`
+  have h : (UniformSpace.Completion.toComplL.comp L) (W.projOn s S f) =
+      (c : UniformSpace.Completion Y) := by
+    rw [W.map_projOn]
+    exact setIntegral_piIntegralAdeles_of_forall_eq fun y hy ↦ by
+      simp only [ContinuousLinearMap.comp_apply, UniformSpace.Completion.coe_toComplL, hc y hy]
+  simpa using h
 
 /-- The image of `P^S` is fixed by the finite Heisenberg operators of the integral vectors above
 `S ∪ conj S`. -/
@@ -198,7 +205,7 @@ theorem setIntegral_selfDualAddChar_star_dotProduct_projectPlaces
       map_zero' := dotProduct_zero _
       map_add' := dotProduct_add _ }
   have hχ' (x : n → 𝔸ᶠ[E]) : χ x = W.selfDualAddChar (star (projectPlaces T z) ⬝ᵥ x) := by
-    rw [AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+    simp [χ]
   have hχ (x : n → 𝔸ᶠ[E]) :
       W.selfDualAddChar (star z ⬝ᵥ projectPlaces T x) = χ x := by
     rw [star_dotProduct_projectPlaces, hχ']
