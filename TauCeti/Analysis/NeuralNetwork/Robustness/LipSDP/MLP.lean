@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Analysis.NeuralNetwork.Robustness.LipSDP.Basic
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Lipschitz
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -205,13 +206,14 @@ theorem dotProduct_mulVec_lipSDPMatrix (z : A.StackedIndex → ℝ) :
   ring
 
 /-- The weights of a positive semidefinite LipSDP matrix of a multilayer perceptron are
-nonnegative. For the hidden neuron `⟨j, a⟩`, test the quadratic form on the stacked vector that
-vanishes up to layer `j`, is the basis vector `e_a` on the hidden layer `j + 1`, and satisfies
-`z_{k + 1} = β • W k *ᵥ z_k` above it: the form is `2 * t ⟨j, a⟩ - ‖W_L z_L‖₂²`. -/
+nonnegative. -/
 theorem weights_nonneg_of_posSemidef_lipSDPMatrix (hM : (A.lipSDPMatrix W α β ρ t).PosSemidef) :
     0 ≤ t := by
   rintro ⟨j, a⟩
   rw [Pi.zero_apply]
+  -- For the hidden neuron `⟨j, a⟩`, test the quadratic form on the stacked vector `z` that
+  -- vanishes up to layer `j`, is the basis vector `e_a` on the hidden layer `j + 1`, and satisfies
+  -- `z_{k + 1} = β • W k *ᵥ z_k` above it: the form is `2 * t ⟨j, a⟩ - ‖W_L z_L‖₂²`.
   -- The test vector is the prefix evaluation at `0` of a network with the widths of `A`, whose
   -- activation is `0` below the hidden layer `j + 1`, the identity there and `β • ·` above, and
   -- whose only nonzero bias is `e_a` on the hidden layer `j + 1`.
@@ -220,6 +222,11 @@ theorem weights_nonneg_of_posSemidef_lipSDPMatrix (hM : (A.lipSDPMatrix W α β 
   let θ : B.Parameters := fun k ↦
     (W k, fun c ↦ if k = j.castSucc ∧ (c : ℕ) = a then 1 else 0)
   let z : A.StackedIndex → ℝ := fun s ↦ B.evalPrefix θ 0 s.1.castSucc s.2
+  -- The block of `z` at the hidden layer `k + 1` is the prefix evaluation at `k.succ.castSucc`,
+  -- which is definitionally `k.castSucc.succ` (`Fin.succ_castSucc`), the layer that
+  -- `evalPrefix_succ` computes.
+  have hzs : ∀ (k : Fin L) (b : Fin (A.width k.castSucc.succ)),
+      z ⟨k.succ, b⟩ = B.evalPrefix θ 0 k.castSucc.succ b := fun _ _ ↦ rfl
   have hz : ∀ i : Fin (L + 1), i ≤ j.castSucc → ∀ c, z ⟨i, c⟩ = 0 := by
     intro i hi c
     cases i using Fin.cases with
@@ -227,16 +234,14 @@ theorem weights_nonneg_of_posSemidef_lipSDPMatrix (hM : (A.lipSDPMatrix W α β 
     | zero => exact congrFun (B.evalPrefix_zero θ 0) c
     | succ i =>
       have hij : i < j := by simpa [Fin.le_def] using hi
-      -- `i.succ.castSucc` and `i.castSucc.succ` are definitionally equal (`Fin.succ_castSucc`).
-      change B.evalPrefix θ 0 i.castSucc.succ c = 0
+      rw [hzs]
       simp [B, hij]
   have hy : ∀ (k : Fin L) (b : Fin (A.width k.castSucc.succ)), z ⟨k.succ, b⟩ =
       if k < j then 0 else if k = j then
         (W k.castSucc *ᵥ fun c ↦ z ⟨k.castSucc, c⟩) b + if (b : ℕ) = a then 1 else 0
       else β * (W k.castSucc *ᵥ fun c ↦ z ⟨k.castSucc, c⟩) b := by
     intro k b
-    change B.evalPrefix θ 0 k.castSucc.succ b = _
-    rw [evalPrefix_succ, layerActivation_castSucc]
+    rw [hzs, evalPrefix_succ, layerActivation_castSucc]
     by_cases hk : k = j
     · subst hk
       simp [B, θ, z]
@@ -334,7 +339,7 @@ theorem lipschitzWith_realize_of_posSemidef_lipSDPMatrix {θ : A.Parameters}
     (hM : (A.lipSDPMatrix (fun i ↦ (θ i).1) α β ρ t).PosSemidef) :
     LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦
       WithLp.toLp 2 (A.realize θ x) :=
-  lipschitzWith_of_sum_sub_sq_le (f := A.realize θ)
+  EuclideanSpace.lipschitzWith_toLp_of_sum_sub_sq_le (f := A.realize θ)
     (sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix hσ hM)
 
 /-- For one hidden layer, the quadratic form of the LipSDP matrix of `A : MLPSpec ℝ 2` at `z` is

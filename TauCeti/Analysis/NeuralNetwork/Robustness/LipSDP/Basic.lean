@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Lipschitz
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -51,7 +52,7 @@ ReLU for `β = 1`, can use these parameters.
   `‖f x - f x'‖₂² ≤ ρ ‖x - x'‖₂²` when `M(ρ, t)` is positive semidefinite.
 * `TauCeti.lipschitzWith_of_posSemidef_lipSDPMatrix`: the network is then `√ρ`-Lipschitz
   between Euclidean spaces (with `√ρ = 0` for `ρ < 0`), by
-  `TauCeti.lipschitzWith_of_sum_sub_sq_le`.
+  `EuclideanSpace.lipschitzWith_toLp_of_sum_sub_sq_le`.
 * `TauCeti.lipschitzWith_gap_of_posSemidef_lipSDPMatrix`: the per-pair form, a Lipschitz
   constant for the gap `x ↦ f x i - f x j` from the LipSDP matrix of the row `W₂ i - W₂ j`.
 * `TauCeti.posSemidef_lipSDPMatrix_iff`: the Schur form for the matrix parameters `α = 0` and
@@ -213,22 +214,6 @@ theorem sum_sub_sq_le_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : Slope
   simp only [Pi.sub_apply] at hq hc ⊢
   linarith
 
-omit [DecidableEq n] in
-/-- A map `f` with `∑ p, (f x p - f x' p) ^ 2 ≤ ρ * ∑ q, (x q - x' q) ^ 2` for all `x` and `x'` is
-`√ρ`-Lipschitz between the Euclidean spaces on `n` and `o`, with `√ρ = Real.sqrt ρ`, which is `0`
-for `ρ < 0`. -/
-theorem lipschitzWith_of_sum_sub_sq_le {f : (n → ℝ) → o → ℝ}
-    (h : ∀ x x', ∑ p, (f x p - f x' p) ^ 2 ≤ ρ * ∑ q, (x q - x' q) ^ 2) :
-    LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (f x) := by
-  refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
-  have h' : ∑ p, (f x p - f x' p) ^ 2 ≤ max ρ 0 * ∑ q, (x q - x' q) ^ 2 :=
-    (h x x').trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
-      (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-  simp only [EuclideanSpace.dist_eq]
-  rw [Real.coe_sqrt, Real.coe_toNNReal', ← Real.sqrt_mul (le_max_right _ _)]
-  refine Real.sqrt_le_sqrt ?_
-  simpa only [PiLp.toLp_apply, Real.dist_eq, sq_abs] using h'
-
 /-- **LipSDP Lipschitz bound.** If `σ` is slope-restricted in `[α, β]` and `M(ρ, t)` is
 positive semidefinite, then the network `x ↦ W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` is `√ρ`-Lipschitz
 between the Euclidean spaces on `n` and `o`, with `√ρ = Real.sqrt ρ`, which is `0` for
@@ -237,7 +222,8 @@ theorem lipschitzWith_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : Slope
     (hM : (lipSDPMatrix W₁ W₂ α β ρ t).PosSemidef) (b₁ : m → ℝ) (b₂ : o → ℝ) :
     LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ n ↦
       WithLp.toLp 2 (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) :=
-  lipschitzWith_of_sum_sub_sq_le (f := fun x ↦ W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂)
+  EuclideanSpace.lipschitzWith_toLp_of_sum_sub_sq_le
+    (f := fun x ↦ W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂)
     (sum_sub_sq_le_of_posSemidef_lipSDPMatrix hσ hM b₁ b₂)
 
 omit [Fintype o] in
@@ -289,9 +275,9 @@ section L2Operator
 open scoped Matrix.Norms.L2Operator
 
 omit [DecidableEq m] in
-/-- One layer of the product point: for `c ≥ 0`, slopes in `[0, β]` and `u = W *ᵥ x`, the
-incremental quadratic term `∑ a, 2 * c * (y a - 0 * u a) * (β * u a - y a)` is at most
-`β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y)`, where `‖W‖` is the `ℓ²` operator norm. -/
+/-- One layer of the product point: for `0 ≤ c` and any `β`, `W`, `x` and `y`, the `α = 0`
+incremental quadratic term `∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a)` is at
+most `β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y)`, where `‖W‖` is the `ℓ²` operator norm. -/
 theorem sum_two_mul_mul_mulVec_le {c : ℝ} (hc : 0 ≤ c) (β : ℝ) (W : Matrix m n ℝ) (x : n → ℝ)
     (y : m → ℝ) :
     ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) ≤
