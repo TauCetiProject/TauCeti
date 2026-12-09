@@ -22,10 +22,10 @@ When `m ≤ 1`, the successive ratios `q (n + 1) / q n` tend to `m`. If `0 < m �
 the point mass at `1`, the process dies out almost surely, so `q n → 0`, and `q (n + 1) / q n` is
 the left secant `(f 1 - f s) / (1 - s)` of `f` at `s = f^[n] 0`, which tends to `m` as `s ↑ 1`.
 For the point mass at `0`, the iterates reach `1` at the first step and the formalized ratio is
-eventually `0 / 0 = 0` in Lean. When `m > 0`, every `q n` is positive, and for each fixed `k` the
-ratios `q (n + k) / q n` tend to `m ^ k` and `q n / q (n + k)` to `m ^ (-k)`. This is the analytic
-step of the proof of Kesten's theorem on the BGW tree conditioned to survive, critical or
-subcritical.
+eventually `0 / 0 = 0` in Lean. When `m > 0`, every `q n` is positive. Under `0 < m ≤ 1`, for
+each fixed `k` the ratios `q (n + k) / q n` tend to `m ^ k` and `q n / q (n + k)` to `m ^ (-k)`.
+This is the analytic step of the proof of Kesten's theorem on the BGW tree conditioned to survive,
+critical or subcritical.
 
 The hypothesis `m ≤ 1` cannot be dropped: for `ν = ½ δ_1 + ½ δ_2` there is no extinction, every
 `q n` is `1`, and the ratios tend to `1`, not to `m = 3 / 2`.
@@ -46,7 +46,7 @@ The hypothesis `m ≤ 1` cannot be dropped: for `ν = ½ δ_1 + ½ δ_2` there i
 * H. Kesten, *Subdiffusive behavior of random walk on a random cluster*, Ann. Inst. H. Poincaré
   Probab. Statist. 22 (1986), 425–487, (1.13)–(1.15), pp. 429–430.
 * R. Abraham and J.-F. Delmas, *An introduction to Bienaymé–Galton–Watson trees and their local
-  limits*, arXiv:1506.05571v3, proof of Theorem 3.1, p. 15.
+  limits*, arXiv:1506.05571v3, §3.3.1, Lemma 3.13 (with `n₁ = +∞`) and its proof, p. 21.
 * The ratio limit is ported from random-trees-lean v1.0.1
   (https://github.com/igor-kortchemski/random-trees-lean), modules
   `BGW.LocallyFinite.SubcriticalSurvival` (`survival_ratio_tendsto`, `offspringSlope_tendsto`),
@@ -76,10 +76,8 @@ private theorem tendsto_one_sub_iterate_pgf_zero_succ_div_of_offspringMean_zero
   have hs (n : ℕ) : (pgf id ν)^[n + 1] 0 = 1 := by
     rw [Function.iterate_succ_apply', hpgf]
   rw [hm0, ENNReal.toReal_zero]
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  simp [hs]
+  refine tendsto_const_nhds.congr' (.of_forall fun n ↦ ?_)
+  simp only [hs n, sub_self, zero_div]
 
 /-- **Ratio of successive survival probabilities.** If the offspring mean `m` is at most `1`, then
 `(1 - f^[n + 1] 0) / (1 - f^[n] 0)` tends to `m`. -/
@@ -97,17 +95,16 @@ theorem tendsto_one_sub_iterate_pgf_zero_succ_div (hm : ν.offspringMean ≤ 1) 
   · have hm_top : ν.offspringMean ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top hm
     have hs_lim : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝[<] 1) :=
       tendsto_iterate_pgf_zero_nhdsLT_one hm0 hm h1
-    have hsec := (tendsto_ofReal_pgf_secant_nhdsLT_one ν).comp hs_lim
-    rw [pgf_one, probReal_univ, ← Measure.offspringMean_def] at hsec
-    have ht := (ENNReal.tendsto_toReal hm_top).comp hsec
-    have hnonneg (n : ℕ) :
-        0 ≤ (1 - pgf id ν ((pgf id ν)^[n] 0)) / (1 - (pgf id ν)^[n] 0) := by
-      exact div_nonneg
-        (sub_nonneg.2 (mapsTo_pgf_Icc ν (iterate_pgf_zero_mem_Icc ν n)).2)
-        (sub_nonneg.2 (iterate_pgf_zero_mem_Icc ν n).2)
-    refine ht.congr' (.of_forall fun n ↦ ?_)
-    simp only [Function.comp_def]
-    rw [ENNReal.toReal_ofReal (hnonneg n), Function.iterate_succ_apply']
+    have hderiv : HasDerivWithinAt (pgf id ν) ν.offspringMean.toReal (Iio 1) 1 :=
+      (hasDerivWithinAt_pgf_one_iff ν _).2 ⟨ENNReal.toReal_nonneg, by
+        rw [ENNReal.ofReal_toReal hm_top, ← Measure.offspringMean_def]⟩
+    have hsec := ((hasDerivWithinAt_iff_tendsto_slope' (by simp : (1 : ℝ) ∉ Iio 1)).1
+      hderiv).comp hs_lim
+    have he : slope (pgf id ν) 1 = fun s ↦ (pgf id ν 1 - pgf id ν s) / (1 - s) := by
+      ext s
+      rw [slope_def_field, ← neg_sub (pgf id ν 1), ← neg_sub (1 : ℝ), neg_div_neg_eq]
+    rw [he, pgf_one, probReal_univ] at hsec
+    simpa only [Function.comp_def, Function.iterate_succ_apply'] using hsec
 
 /-- **Ratio of survival probabilities `k` generations apart.** If the offspring mean `m`
 satisfies `0 < m ≤ 1`, then `(1 - f^[n + k] 0) / (1 - f^[n] 0)` tends to `m ^ k`. -/

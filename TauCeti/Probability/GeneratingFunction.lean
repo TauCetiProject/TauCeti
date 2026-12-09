@@ -166,7 +166,7 @@ theorem pgf_dirac [MeasurableSingletonClass Ω] (X : Ω → ℕ) (ω : Ω) (z : 
 
 /-- The generating function of the point mass at `1` is the identity. -/
 theorem pgf_apply_eq_self_of_measure_singleton_eq_one {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
+    [IsZeroOrProbabilityMeasure ν] (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
   rw [Measure.eq_dirac_of_measure_singleton_eq_one h1]
   simp
 
