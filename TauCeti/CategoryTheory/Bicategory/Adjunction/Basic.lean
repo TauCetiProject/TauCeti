@@ -134,6 +134,22 @@ lemma rightZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε :
   dsimp only [rightZigzag]
   bicategory
 
+namespace Adjunction
+
+/-- Left triangle identity written with explicit unitors and associator, cancelling to `𝟙 f`. -/
+lemma left_triangle_eq_id {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (λ_ f).inv ≫ (adj.unit ▷ f ≫ (α_ f g f).hom ≫ f ◁ adj.counit) ≫ (ρ_ f).hom = 𝟙 f := by
+  rw [← leftZigzag_eq, adj.left_triangle]
+  bicategory
+
+/-- Right triangle identity written with explicit unitors and associator, cancelling to `𝟙 g`. -/
+lemma right_triangle_eq_id {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (ρ_ g).inv ≫ (g ◁ adj.unit ≫ (α_ g f g).inv ≫ adj.counit ▷ g) ≫ (λ_ g).hom = 𝟙 g := by
+  rw [← rightZigzag_eq, adj.right_triangle]
+  bicategory
+
+end Adjunction
+
 /-- Adjointifying a counit which already satisfies the left triangle identity with `η` does not
 change it. -/
 lemma adjointifyCounit_eq_of_left_triangle {f : a ⟶ b} {g : b ⟶ a} {η : 𝟙 a ≅ f ≫ g}

@@ -517,6 +517,74 @@ theorem cast_unitCell {a c : D} {f f' : a ⟶ c} (hf : f = f') :
 
 end CompCast
 
+section Interchange
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Loose composition on the left with an identity cell distributes over tight composition. -/
+theorem hcomp_cellId_vcomp {a b c c' c'' : D} (m : Loose a b)
+    {n₁ : Loose b c} {n₂ : Loose b c'} {n₃ : Loose b c''}
+    {g₁ : c ⟶ c'} {g₂ : c' ⟶ c''} {g₃ : c ⟶ c''}
+    (α : Cell n₁ n₂ (𝟙 b) g₁) (β : Cell n₂ n₃ (𝟙 b) g₂)
+    (hg : g₁ ≫ g₂ = g₃ := by cat_disch) :
+    hcomp (cellId m) (vcomp α β (Category.id_comp _) hg) =
+      vcomp (hcomp (cellId m) α) (hcomp (cellId m) β) (Category.id_comp _) hg := by
+  have hi := PseudoDoubleCategory.interchange (cellId m) (cellId m) α β
+    (Category.id_comp _) (Category.id_comp _) hg
+  rwa [PseudoDoubleCategory.id_vcomp] at hi
+
+/-- Loose composition on the right with an identity cell distributes over tight composition. -/
+theorem hcomp_vcomp_cellId {a a' a'' b c : D}
+    {m₁ : Loose a b} {m₂ : Loose a' b} {m₃ : Loose a'' b}
+    {f₁ : a ⟶ a'} {f₂ : a' ⟶ a''} {f₃ : a ⟶ a''}
+    (α : Cell m₁ m₂ f₁ (𝟙 b)) (β : Cell m₂ m₃ f₂ (𝟙 b)) (n : Loose b c)
+    (hf : f₁ ≫ f₂ = f₃ := by cat_disch) :
+    hcomp (vcomp α β hf (Category.id_comp _)) (cellId n) =
+      vcomp (hcomp α (cellId n)) (hcomp β (cellId n)) hf (Category.id_comp _) := by
+  have hi := PseudoDoubleCategory.interchange α β (cellId n) (cellId n)
+    hf (Category.id_comp _) (Category.id_comp _)
+  rwa [PseudoDoubleCategory.id_vcomp] at hi
+
+/-- Factor a loose composite of cells sharing an identity middle edge as left whiskering followed
+by right whiskering. -/
+theorem hcomp_eq_vcomp_left {a₁ a₂ b c₁ c₂ : D}
+    {m₁ : Loose a₁ b} {m₂ : Loose a₂ b} {n₁ : Loose b c₁} {n₂ : Loose b c₂}
+    {f : a₁ ⟶ a₂} {h : c₁ ⟶ c₂}
+    (α : Cell m₁ m₂ f (𝟙 b)) (β : Cell n₁ n₂ (𝟙 b) h) :
+    hcomp α β = vcomp (hcomp (cellId m₁) β) (hcomp α (cellId n₂))
+      (Category.id_comp _) (Category.comp_id _) := by
+  have hi := PseudoDoubleCategory.interchange (cellId m₁) α β (cellId n₂)
+    (Category.id_comp _) (Category.id_comp _) (Category.comp_id _)
+  rw [PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id] at hi
+  exact hi
+
+/-- Factor a loose composite of cells sharing an identity middle edge as right whiskering followed
+by left whiskering. -/
+theorem hcomp_eq_vcomp_right {a₁ a₂ b c₁ c₂ : D}
+    {m₁ : Loose a₁ b} {m₂ : Loose a₂ b} {n₁ : Loose b c₁} {n₂ : Loose b c₂}
+    {f : a₁ ⟶ a₂} {h : c₁ ⟶ c₂}
+    (α : Cell m₁ m₂ f (𝟙 b)) (β : Cell n₁ n₂ (𝟙 b) h) :
+    hcomp α β = vcomp (hcomp α (cellId n₁)) (hcomp (cellId m₂) β)
+      (Category.comp_id _) (Category.id_comp _) := by
+  have hi := PseudoDoubleCategory.interchange α (cellId m₂) (cellId n₁) β
+    (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
+  rw [PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp] at hi
+  exact hi
+
+/-- Exchange law for cells sharing an identity middle tight arrow: whiskering on the left then
+right equals whiskering on the right then left. -/
+theorem vcomp_hcomp_cellId_swap {a₁ a₂ b c₁ c₂ : D}
+    {m₁ : Loose a₁ b} {m₂ : Loose a₂ b} {n₁ : Loose b c₁} {n₂ : Loose b c₂}
+    {f : a₁ ⟶ a₂} {h : c₁ ⟶ c₂}
+    (α : Cell m₁ m₂ f (𝟙 b)) (β : Cell n₁ n₂ (𝟙 b) h) :
+    vcomp (hcomp (cellId m₁) β) (hcomp α (cellId n₂))
+        (Category.id_comp _) (Category.comp_id _) =
+      vcomp (hcomp α (cellId n₁)) (hcomp (cellId m₂) β)
+        (Category.comp_id _) (Category.id_comp _) :=
+  (hcomp_eq_vcomp_left α β).symm.trans (hcomp_eq_vcomp_right α β)
+
+end Interchange
+
 end PseudoDoubleCategory
 
 /-! ### Globular cells -/
