@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import TauCeti.Geometry.Manifold.IsManifold.Prod
+public import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
 # Diffeomorphisms of products
@@ -31,6 +34,14 @@ relation `M₁ × M₂ ⇝ N₁ × N₂`.
 
 The homeomorphism underlying Mathlib's factor swap `Diffeomorph.prodComm` is
 `Homeomorph.prodComm` (`Diffeomorph.toHomeomorph_prodComm`).
+
+For manifolds modelled on normed spaces `E` and `E'`, `Diffeomorph.prodCongrChartedSpaceProd` is the
+product of two diffeomorphisms for the product charts with values in `E × E'`
+(`TauCeti.chartedSpaceProd`) and the model `𝓘(𝕜, E × E')`, the form in which constructions made
+for manifolds modelled on a single normed space apply to a product. Its differential acts factorwise
+(`Diffeomorph.mfderiv_prodCongrChartedSpaceProd_apply`), so it pulls a product vector field back to
+the product of the pulled-back fields
+(`Diffeomorph.mpullback_prodCongrChartedSpaceProd_prodVectorField`).
 -/
 
 public section
@@ -186,5 +197,83 @@ end prodProdProdComm
 theorem toHomeomorph_prodComm :
     (Diffeomorph.prodComm I J M N n).toHomeomorph = Homeomorph.prodComm M N :=
   Homeomorph.ext fun _ ↦ rfl
+
+end Diffeomorph
+
+/-! ### Products of diffeomorphisms in the product charts -/
+
+namespace Diffeomorph
+
+section prodCongrChartedSpaceProd
+
+attribute [local instance low] TauCeti.chartedSpaceProd
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E E' : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {M M' N N' : Type*}
+  [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace M'] [ChartedSpace E M']
+  [TopologicalSpace N] [ChartedSpace E' N] [TopologicalSpace N'] [ChartedSpace E' N']
+  {n : ℕ∞ω}
+
+/-- The product of two diffeomorphisms of manifolds modelled on the normed spaces `E` and `E'`, for
+the product charts with values in `E × E'` (`TauCeti.chartedSpaceProd`) and the model
+`𝓘(𝕜, E × E')`, rather than Mathlib's product model of `Diffeomorph.prodCongr`. -/
+-- The body is exposed: the critical points and Morse charts of a function pulled back along the
+-- product attach to points whose types mention its value `(h₁ x, h₂ y)`, which must reduce.
+@[expose]
+def prodCongrChartedSpaceProd (h₁ : M ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ M')
+    (h₂ : N ≃ₘ^n⟮𝓘(𝕜, E'), 𝓘(𝕜, E')⟯ N') :
+    (M × N) ≃ₘ^n⟮𝓘(𝕜, E × E'), 𝓘(𝕜, E × E')⟯ M' × N' where
+  toEquiv := h₁.toEquiv.prodCongr h₂.toEquiv
+  contMDiff_toFun := by
+    rw [modelWithCornersSelf_prod]
+    exact h₁.contMDiff.prodMap h₂.contMDiff
+  contMDiff_invFun := by
+    rw [modelWithCornersSelf_prod]
+    exact h₁.symm.contMDiff.prodMap h₂.symm.contMDiff
+
+variable (h₁ : M ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ M') (h₂ : N ≃ₘ^n⟮𝓘(𝕜, E'), 𝓘(𝕜, E')⟯ N')
+
+/-- The product of two diffeomorphisms acts factorwise. -/
+@[simp]
+theorem coe_prodCongrChartedSpaceProd : ⇑(h₁.prodCongrChartedSpaceProd h₂) = Prod.map h₁ h₂ :=
+  (rfl)
+
+/-- The inverse of the product of two diffeomorphisms is the product of their inverses. -/
+@[simp]
+theorem prodCongrChartedSpaceProd_symm :
+    (h₁.prodCongrChartedSpaceProd h₂).symm = h₁.symm.prodCongrChartedSpaceProd h₂.symm :=
+  (rfl)
+
+/-- The differential of the product of two diffeomorphisms acts factorwise. -/
+theorem mfderiv_prodCongrChartedSpaceProd_apply (hn : n ≠ 0) (z : M × N)
+    (v : TangentSpace 𝓘(𝕜, E × E') z) :
+    mfderiv 𝓘(𝕜, E × E') 𝓘(𝕜, E × E') (h₁.prodCongrChartedSpaceProd h₂) z v =
+      (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) h₁ z.1 v.1, mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') h₂ z.2 v.2) := by
+  rw [coe_prodCongrChartedSpaceProd, modelWithCornersSelf_prod,
+    mfderiv_prodMap ((h₁.mdifferentiable hn) z.1) ((h₂.mdifferentiable hn) z.2)]
+  rfl
+
+/-- **The pullback of a product vector field along a product of diffeomorphisms** is the product
+of the pulled-back fields. -/
+theorem mpullback_prodCongrChartedSpaceProd_prodVectorField (hn : n ≠ 0)
+    (X : (x : M') → TangentSpace 𝓘(𝕜, E) x) (Y : (y : N') → TangentSpace 𝓘(𝕜, E') y) :
+    VectorField.mpullback 𝓘(𝕜, E × E') 𝓘(𝕜, E × E') (h₁.prodCongrChartedSpaceProd h₂)
+        (TauCeti.Manifold.prodVectorField X Y) =
+      TauCeti.Manifold.prodVectorField (VectorField.mpullback 𝓘(𝕜, E) 𝓘(𝕜, E) h₁ X)
+        (VectorField.mpullback 𝓘(𝕜, E') 𝓘(𝕜, E') h₂ Y) := by
+  funext z
+  refine ((h₁.prodCongrChartedSpaceProd h₂).isInvertible_mfderiv hn).injective ?_
+  -- The two fields take values in the tangent spaces of the defeq models `𝓘(𝕜, E × E')` and
+  -- `𝓘(𝕜, E).prod 𝓘(𝕜, E')`, so `rw` cannot rewrite them; `Eq.trans` chains the formulas.
+  refine ((h₁.prodCongrChartedSpaceProd h₂).mfderiv_apply_mpullback hn
+    (TauCeti.Manifold.prodVectorField X Y) z).trans
+    (Eq.trans ?_ (mfderiv_prodCongrChartedSpaceProd_apply h₁ h₂ hn z _).symm)
+  refine Prod.ext ?_ ?_
+  · simp only [TauCeti.Manifold.prodVectorField_fst]
+    exact (h₁.mfderiv_apply_mpullback hn X z.1).symm
+  · simp only [TauCeti.Manifold.prodVectorField_snd]
+    exact (h₂.mfderiv_apply_mpullback hn Y z.2).symm
+
+end prodCongrChartedSpaceProd
 
 end Diffeomorph

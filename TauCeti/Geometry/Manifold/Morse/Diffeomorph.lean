@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 public import TauCeti.Geometry.Manifold.Morse.Lemma
 public import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.Morse.Prod
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -25,6 +27,8 @@ map constant on the critical points of `f'`, composed with `σ`, is constant on 
 A Morse chart `φ` for `f'` at `σ x` pulls back to the Morse chart `φ ∘ σ` for `f` at `x`, with the
 same coordinates and weights. If a vector field `X'` on `M'` is the linear field
 `z ↦ (-wᵢ zᵢ)ᵢ` in `φ` and `σ` carries `X` to `X'`, then `X` is the same linear field in `φ ∘ σ`.
+Pulling back commutes with products of Morse charts: along a product of diffeomorphisms, the
+pullback of the product chart `φ × ψ` is the product of the pullbacks of `φ` and of `ψ`.
 
 These facts are used to transport the Morse complex along `σ`
 (`TauCeti/Geometry/Manifold/Morse/Boundary/Diffeomorph.lean`), the broken trajectory spaces
@@ -50,6 +54,8 @@ These facts are used to transport the Morse complex along `σ`
 * `TauCeti.MorseChart.manifoldMorseIndex_criticalPointsEquivOfComp_symm`: the same, read along the
   bijection of critical points.
 * `TauCeti.MorseChart.coord_mfderiv_pullback`: linear fields pull back to linear fields.
+* `TauCeti.MorseChart.pullback_prod`: the pullback of a product of Morse charts along a product of
+  diffeomorphisms is the product of the pullbacks.
 * `TauCeti.ne_apply_of_comp`, `TauCeti.Ioo_subset_closure_range_of_comp`: values avoiding the
   critical values of `f'`, or dense between any two of them, do the same for `f`, whose critical
   values are the same.
@@ -257,5 +263,45 @@ theorem coord_mfderiv_pullback (hσX : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) 
   exact hφ (σ y) hy
 
 end MorseChart
+
+/-! ### Pullbacks of products of Morse charts -/
+
+section Prod
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {N N' : Type*}
+  [TopologicalSpace N] [ChartedSpace E' N] [TopologicalSpace N'] [ChartedSpace E' N']
+
+attribute [local instance low] chartedSpaceProd
+
+attribute [local instance] isManifold_chartedSpaceProd
+
+namespace MorseChart
+
+variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ M'] [IsManifold 𝓘(ℝ, E') ∞ N]
+  [IsManifold 𝓘(ℝ, E') ∞ N'] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  {Ψ : N ≃ₘ^∞⟮𝓘(ℝ, E'), 𝓘(ℝ, E')⟯ N'} {g : N → ℝ} {g' : N' → ℝ}
+  (hg : g' ∘ Ψ = g)
+  (hfg : (f' ∘ Prod.fst + g' ∘ Prod.snd) ∘ σ.prodCongrChartedSpaceProd Ψ =
+    f ∘ Prod.fst + g ∘ Prod.snd)
+  {z : M × N} (φ : MorseChart E f' (σ z.1)) (ψ : MorseChart E' g' (Ψ z.2))
+
+/-- **The pullback of a product of Morse charts is the product of the pullbacks.** If `f' ∘ σ = f`
+and `g' ∘ Ψ = g`, pulling the product chart `φ × ψ` for the separated sum of `f'` and `g'` back
+along `σ × Ψ` gives the product of the pulled-back charts `φ ∘ σ` and `ψ ∘ Ψ`. -/
+theorem pullback_prod : (φ.prod ψ).pullback hfg = (φ.pullback hf).prod (ψ.pullback hg) := by
+  refine MorseChart.ext ?_ ?_ ?_
+  · refine OpenPartialHomeomorph.ext _ _ (fun w ↦ ?_) (fun w ↦ ?_) ?_
+    · simp
+    · simp
+    · ext w
+      simp
+  · ext v i
+    simp [prod_coord_apply]
+  · ext i
+    simp [prod_weight_apply]
+
+end MorseChart
+
+end Prod
 
 end TauCeti

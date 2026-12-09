@@ -52,6 +52,9 @@ map is continuous, so this comparison is the one at `x`, which is `φ.negativeCh
 
 ## Main results
 
+* `TauCeti.MorseChart.negativeChange_apply_of_eq`: between equal Morse charts, the change of
+  negative coordinates keeps each coordinate.
+
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `unstableFrame_negativeChange`: the unstable frames of two Morse charts differ by the change of
@@ -210,6 +213,16 @@ theorem negativeChange_self : φ.negativeChange φ = LinearEquiv.refl ℝ _ := b
   ext c : 1
   rw [negativeChange_apply, h, ContinuousLinearMap.id_apply, negativeCoord_negativeExtend,
     LinearEquiv.refl_apply]
+
+/-- **The change of negative coordinates between equal Morse charts** reads each coordinate of
+negative weight at the same index. Unlike `TauCeti.MorseChart.negativeChange_self`, the two
+charts need only be equal, not syntactically the same, so that their coordinates of negative
+weight may form different (but equal) types. -/
+theorem negativeChange_apply_of_eq {φ₁ φ₂ : MorseChart E f x} (h : φ₁ = φ₂)
+    (c : {i // φ₁.weight i < 0} → ℝ) (i : {i // φ₂.weight i < 0}) :
+    φ₁.negativeChange φ₂ c i = c ⟨i, by rw [h]; exact i.property⟩ := by
+  subst h
+  simp
 
 omit [FiniteDimensional ℝ E] in
 /-- On the source of `φ`, the derivative of `φ'` is the derivative of the transition map

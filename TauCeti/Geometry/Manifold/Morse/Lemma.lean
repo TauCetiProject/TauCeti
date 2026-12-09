@@ -36,6 +36,7 @@ stable and unstable manifolds are then studied.
 
 * `TauCeti.MorseChart`: a chart centred at a critical point in which the function is a diagonal
   nondegenerate quadratic form.
+* `TauCeti.MorseChart.ext`: a Morse chart is determined by its chart, coordinates and weights.
 * `TauCeti.MorseChart.restr`: the restriction of a Morse chart to an open neighbourhood of its
   centre.
 * `TauCeti.MorseChart.splitCoord`: the coordinates of a Morse chart, split by the sign of the
@@ -94,6 +95,17 @@ structure MorseChart (f : M → ℝ) (x : M) extends MorseBottChart E f x where
   ncard_weight_neg : {i | weight i < 0}.ncard = manifoldMorseIndex 𝓘(ℝ, E) f x
 
 namespace MorseChart
+
+/-- **Extensionality of Morse charts**: two Morse charts at the same point with the same chart,
+coordinates and weights are equal, their other fields being propositions. -/
+theorem ext {φ ψ : MorseChart E f x} (h₁ : φ.toChart = ψ.toChart) (h₂ : φ.coord = ψ.coord)
+    (h₃ : φ.weight = ψ.weight) : φ = ψ := by
+  obtain ⟨⟨⟩⟩ := φ
+  obtain ⟨⟨⟩⟩ := ψ
+  cases h₁
+  cases h₂
+  cases h₃
+  rfl
 
 /-- The restriction of a Morse chart to an open neighbourhood `s` of its centre: the chart is
 restricted to `s`, and the coordinates and weights are unchanged. -/
