@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.RCLike.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Order.Field.RatioMonotone
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 
@@ -123,9 +124,8 @@ theorem exists_strictMono_norm_sum_range_le_mul {u : ℕ → X}
     have : 0 < (B - 1) * (1 / 2 : ℝ) ^ j := by positivity
     linarith
   have hstep (j : ℕ) (s : Finset ℕ) (N : ℕ) : ∃ k ≥ N, ε ≤ ‖u k‖ ∧
-      ∀ y ∈ Submodule.span 𝕜 (u '' s), ∀ c : 𝕜, ‖y‖ ≤ b j / b (j + 1) * ‖y + c • u k‖ := by
-    have := FiniteDimensional.span_of_finite 𝕜 (s.finite_toSet.image u)
-    exact exists_ge_norm_le_mul_norm_add_smul hu hε huε _ (hloss j) N
+      ∀ y ∈ Submodule.span 𝕜 (u '' s), ∀ c : 𝕜, ‖y‖ ≤ b j / b (j + 1) * ‖y + c • u k‖ :=
+    exists_ge_norm_le_mul_norm_add_smul hu hε huε _ (hloss j) N
   choose next hge hnorm hnext using hstep
   -- Record the indices chosen so far and the next admissible index.
   let q : ℕ → Finset ℕ × ℕ :=

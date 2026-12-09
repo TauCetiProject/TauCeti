@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.StableSubspace
 public import TauCeti.Geometry.Manifold.LinearSlice
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -57,6 +58,9 @@ function the critical points are isolated, and the statements for `S = {x}` are 
 
 ## Main results
 
+* `TauCeti.IsMorse.eventually_mem_singleton_of_mfderiv_eq_zero`: a critical point of a Morse
+  function is a piece of its critical set.
+
 In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 
 * `exists_forall_mem_biUnion_stableSet_iff`: near a point of `S`, `W^s(S)` is the stable slice of
@@ -93,6 +97,17 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f : M → ℝ} {x : M} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+
+/-- **A critical point of a Morse function is a piece of its critical set.** Near a point `x`,
+every zero of the manifold derivative of a Morse function `g` lies in `{x}`, since the critical
+points of `g` are isolated. So `S = {x}` satisfies the hypothesis on `S` of this file. -/
+theorem IsMorse.eventually_mem_singleton_of_mfderiv_eq_zero {H : Type*} [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    [IsManifold I 1 N] {g : N → ℝ} (hg : IsMorse I g) (x : N) :
+    ∀ p ∈ ({x} : Set N), ∀ᶠ q in 𝓝 p, mfderiv I 𝓘(ℝ) g q = 0 → q ∈ ({x} : Set N) := by
+  rintro p rfl
+  exact (hg.eventually_eq_of_mem_criticalPoints p).mono fun q hq h0 ↦
+    hq (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0)
 
 namespace IsBottAdaptedPseudoGradient
 

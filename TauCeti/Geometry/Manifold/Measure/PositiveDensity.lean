@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Measure.AE
-public import TauCeti.Geometry.Manifold.Measure.Chart
+public import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
@@ -30,7 +30,7 @@ Integrals do depend on the choice, but on a second countable manifold any two of
 strictly positive continuous weight.
 
 The general facts about chart pushforwards used here are in
-`TauCeti.Geometry.Manifold.Measure.Chart`.
+`TauCeti.Geometry.Manifold.Measure.Chart.Basic`.
 
 Like `TauCeti.IsNullSet`, the definition asks for a density with respect to every additive Haar
 measure on the model. One Haar measure suffices

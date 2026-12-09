@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.Tactic.FinCases
 
 /-!
 # Basic facts about root systems
@@ -27,8 +28,12 @@ theory.
   generated.
 * `RootPairing.not_isOfFinAddOrder_root`: in characteristic zero, a root has infinite additive
   order.
+* `RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`: if there are exactly two roots, they are
+  opposite.
 * `RootPairing.reflection_apply_eq_self_of_mem_corootKer`: every root reflection fixes `P.corootKer`
   pointwise.
+* `RootPairing.toLinearMap_coreflection_of_mem_corootKer`: every coreflection preserves the
+  pairing with an element of `P.corootKer`.
 * `RootPairing.reflection_apply_eq_self_iff`: when `2` is not a zero divisor, a root reflection
   fixes a weight exactly when its coroot vanishes on it.
 -/
@@ -71,6 +76,15 @@ section CorootKer
 
 variable (P : RootPairing ι R M N)
 
+/-- If a root pairing over a domain with `2 ≠ 0` has exactly two roots, they are opposite. -/
+theorem eq_reflectionPerm_self_of_equiv_fin_two [NeZero (2 : R)] [IsDomain R] (s : Fin 2 ≃ ι) :
+    s 0 = P.reflectionPerm (s 1) (s 1) := by
+  obtain ⟨j, hj⟩ := s.surjective (P.reflectionPerm (s 1) (s 1))
+  fin_cases j
+  · exact hj
+  · let _ := P.indexNeg
+    exact (P.ne_neg (s 1) hj).elim
+
 /-- The **central kernel** of a root pairing: the common kernel of all coroot functionals
 `P.coroot' i`. -/
 def corootKer : Submodule R M :=
@@ -92,6 +106,13 @@ variable {P}
 theorem reflection_apply_eq_self_of_mem_corootKer {x : M} (hx : x ∈ P.corootKer) (i : ι) :
     P.reflection i x = x := by
   rw [reflection_apply, mem_corootKer.mp hx i, zero_smul, sub_zero]
+
+/-- Every coreflection preserves the pairing with an element of `P.corootKer`. -/
+theorem toLinearMap_coreflection_of_mem_corootKer {x : M} (hx : x ∈ P.corootKer) (i : ι)
+    (y : N) : P.toLinearMap x (P.coreflection i y) = P.toLinearMap x y := by
+  have h := mem_corootKer.mp hx i
+  rw [coroot', LinearMap.flip_apply] at h
+  rw [coreflection_apply, map_sub, map_smul, h, smul_zero, sub_zero]
 
 end CorootKer
 

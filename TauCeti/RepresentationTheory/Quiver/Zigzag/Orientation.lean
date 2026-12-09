@@ -34,6 +34,12 @@ one convenient witness that every graph admits an orientation.
   to its larger endpoint.
 * `TauCeti.DoubledQuiver.Orientation.comap`: pull an orientation back along a graph homomorphism.
   It is functorial (`comap_id`, `comap_comp`).
+* `TauCeti.DoubledQuiver.Orientation.sumDartEquiv`: every dart is a chosen dart or the reversal
+  of one, so a sum over the darts splits into the chosen darts and their reversals
+  (`TauCeti.DoubledQuiver.Orientation.sum_add_sum_symm`).
+* `TauCeti.DoubledQuiver.Orientation.edgeEquiv`: the chosen darts correspond to the edges, so an
+  orientation has as many darts as the graph has edges
+  (`TauCeti.DoubledQuiver.Orientation.card_carrier`).
 * `SimpleGraph.Coloring.sourceSink`: direct every edge toward the `true` endpoint of a
   two-colouring.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
@@ -163,6 +169,82 @@ theorem comap_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) (f : G →g H)
     (o : Orientation I) : o.comap (g.comp f) = (o.comap g).comap f := by
   ext d
   rw [mem_comap_iff, mem_comap_iff, mem_comap_iff, SimpleGraph.Hom.mapDart_comp]
+
+/-! ### Chosen darts, reversed darts and edges -/
+
+variable (o : Orientation G)
+
+/-- Every dart is either a chosen dart or the reversal of a chosen dart, and not both: the left
+summand is sent to the chosen darts and the right summand to their reversals. -/
+noncomputable def sumDartEquiv : o.carrier ⊕ o.carrier ≃ G.Dart where
+  toFun := Sum.elim Subtype.val fun d => d.val.symm
+  invFun d := by
+    classical
+    exact if h : d ∈ o then .inl ⟨d, h⟩ else .inr ⟨d.symm, (o.symm_mem_iff_notMem d).2 h⟩
+  left_inv := by
+    rintro (d | d)
+    · simp
+    · have hd : d.val.symm ∉ o := (o.symm_notMem_iff_mem d.val).2 d.property
+      simp [hd]
+  right_inv d := by
+    by_cases h : d ∈ o <;> simp [h]
+
+/-- A chosen dart in the left summand is sent to itself. -/
+@[simp]
+theorem sumDartEquiv_inl (d : o.carrier) : o.sumDartEquiv (.inl d) = d.val :=
+  (rfl)
+
+/-- A chosen dart in the right summand is sent to its reversal. -/
+@[simp]
+theorem sumDartEquiv_inr (d : o.carrier) : o.sumDartEquiv (.inr d) = d.val.symm :=
+  (rfl)
+
+/-- A sum over all darts is the sum over the chosen darts plus the sum over their reversals. -/
+theorem sum_add_sum_symm [Fintype G.Dart] [Fintype o.carrier] {M : Type*} [AddCommMonoid M]
+    (f : G.Dart → M) : ∑ d : o.carrier, f d.val + ∑ d : o.carrier, f d.val.symm = ∑ d, f d := by
+  have h := Fintype.sum_equiv o.sumDartEquiv (fun s => f (o.sumDartEquiv s)) f fun _ => rfl
+  simpa only [Fintype.sum_sum_type, sumDartEquiv_inl, sumDartEquiv_inr] using h
+
+/-- Taking the underlying edge is a bijection from the chosen darts of an orientation onto the
+edges of the graph. -/
+noncomputable def edgeEquiv : o.carrier ≃ G.edgeSet :=
+  Equiv.ofBijective (fun d => ⟨d.val.edge, d.val.edge_mem⟩) <| by
+    refine ⟨fun d₁ d₂ h => ?_, fun e => ?_⟩
+    · rcases (SimpleGraph.dart_edge_eq_iff d₁.val d₂.val).1 (congrArg Subtype.val h) with h | h
+      · exact Subtype.ext h
+      · exact absurd (h ▸ d₁.property) ((o.symm_notMem_iff_mem d₂.val).2 d₂.property)
+    · obtain ⟨⟨x, y⟩, he⟩ := e
+      have hxy : G.Adj x y := G.mem_edgeSet.1 he
+      by_cases hd : (⟨(x, y), hxy⟩ : G.Dart) ∈ o
+      · exact ⟨⟨_, hd⟩, rfl⟩
+      · exact ⟨⟨_, (o.symm_mem_iff_notMem _).2 hd⟩, Subtype.ext Sym2.eq_swap⟩
+
+/-- A chosen dart is sent to its underlying edge. -/
+@[simp]
+theorem coe_edgeEquiv_apply (d : o.carrier) : (o.edgeEquiv d : Sym2 V) = d.val.edge :=
+  (rfl)
+
+/-- Distinct chosen darts lie over distinct edges. -/
+theorem edge_injective : Function.Injective fun d : o.carrier => d.val.edge := fun _ _ h =>
+  o.edgeEquiv.injective (Subtype.ext (by rwa [coe_edgeEquiv_apply, coe_edgeEquiv_apply]))
+
+/-- The chosen dart over an edge lies over that edge. -/
+@[simp]
+theorem edge_edgeEquiv_symm_apply (e : G.edgeSet) : (o.edgeEquiv.symm e).val.edge = e := by
+  rw [← coe_edgeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- A sum over the chosen darts of a function of their edges is the sum over the edges. -/
+theorem sum_edge [Fintype G.edgeSet] [Fintype o.carrier] {M : Type*}
+    [AddCommMonoid M] (f : Sym2 V → M) :
+    ∑ d : o.carrier, f d.val.edge = ∑ e ∈ G.edgeFinset, f e := by
+  rw [← Finset.sum_coe_sort G.edgeFinset]
+  exact Fintype.sum_equiv (o.edgeEquiv.trans (Equiv.subtypeEquivRight fun _ => by simp)) _ _
+    fun _ => rfl
+
+/-- An orientation chooses as many darts as the graph has edges. -/
+theorem card_carrier [Fintype G.edgeSet] [Fintype o.carrier] :
+    Fintype.card o.carrier = G.edgeFinset.card := by
+  rw [Fintype.card_congr o.edgeEquiv, SimpleGraph.edgeFinset_card]
 
 end Orientation
 

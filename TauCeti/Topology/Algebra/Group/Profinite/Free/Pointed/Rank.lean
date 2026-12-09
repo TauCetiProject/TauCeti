@@ -74,8 +74,8 @@ continuous map `f : X → 𝔽_p` with `f x₀ = 0`: the universal property appl
 `ℤ/p`, lifted to the universe of `X`. -/
 noncomputable def characterOfContinuousMap (f : C(X, ZMod p)) (hf : f x₀ = 0) :
     freeProCPointed (finiteGroupClassP.{u} p) x₀ →ₜ* Multiplicative (ZMod p) :=
-  ((ContinuousMulEquiv.ulift : ULift.{u} (Multiplicative (ZMod p)) ≃ₜ* Multiplicative (ZMod p)) :
-      ULift.{u} (Multiplicative (ZMod p)) →ₜ* Multiplicative (ZMod p)).comp
+  (ContinuousMulEquiv.ulift :
+      ULift.{u} (Multiplicative (ZMod p)) ≃ₜ* Multiplicative (ZMod p)).toContinuousMonoidHom.comp
     (lift (isProC_finiteGroupClassP_iff.mpr
         ((ZModModule.isPGroup_multiplicative (n := p) (G := ZMod p)).isProP.of_equiv
           ContinuousMulEquiv.ulift.symm))

@@ -105,9 +105,7 @@ theorem finrank_eq_two_and_isTotallyComplex_of_image_eq (hc : c ≠ 0)
     rw [ComplexEmbedding.conjugate_coe_eq, map_div₀, hy₀, hy₁, mul_one,
       mul_div_cancel_left₀ _ hc, conj_eq_iff_im] at h'
     exact τ.im_pos.ne' h'
-  have h1 : 0 < nrComplexPlaces K :=
-    Fintype.card_pos_iff.mpr ⟨⟨mk σ, isComplex_mk_iff.mpr hσ⟩⟩
-  exact ⟨hK, .of_finrank_le_two_mul_nrComplexPlaces (by omega)⟩
+  exact ⟨hK, .of_finrank_le_two_of_not_isReal hK.le hσ⟩
 
 /-- If the image of a fractional ideal `I` under `σ` is `c (ℤ + ℤ τ)`, then
 `N(I) √|d_K| = 2 |c|² Im τ`. When `c ≠ 0` both sides are twice the area of `ℂ / σ(I)`.

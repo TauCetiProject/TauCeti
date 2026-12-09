@@ -54,6 +54,8 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
 ## Main results
 
 * `TauCeti.PolyFamilyLimit.ext`: an element is determined by its projections.
+* `TauCeti.PolyFamilyLimit.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly when all
+  its projections are.
 * `TauCeti.PolyFamilyLimit.proj_liftCompatAlgHom`,
   `TauCeti.PolyFamilyLimit.liftCompatAlgHom_unique`: the universal property of the inverse limit.
 * `TauCeti.PolyFamilyLimit.continuous_iff`: maps into the limit are continuous exactly when all
@@ -202,6 +204,18 @@ representing it. -/
 theorem proj_surjective (i : ι) : Function.Surjective (proj (g := g) i) := fun a ↦ by
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective a
   exact ⟨fromPoly g p, proj_fromPoly i p⟩
+
+/-- An element of the limit is a unit exactly when all its projections are units: the inverses of
+the coordinates are again a compatible family, since the reduction maps preserve inverses. -/
+theorem isUnit_iff_forall_isUnit_proj {x : PolyFamilyLimit g} :
+    IsUnit x ↔ ∀ i, IsUnit (proj i x) := by
+  refine ⟨fun hx i ↦ hx.map (proj i), fun hx ↦ ?_⟩
+  have hy : (fun i ↦ ((hx i).unit⁻¹ : (AdjoinRoot (g i))ˣ).val) ∈ polyFamilyCompat g :=
+    mem_polyFamilyCompat.mpr fun i j hij ↦ (Units.inv_eq_of_mul_eq_one_left (by
+      rw [IsUnit.unit_spec, ← algHomOfDvd_proj hij x, ← map_mul, IsUnit.val_inv_mul,
+        map_one])).symm
+  refine IsUnit.of_mul_eq_one ⟨_, hy⟩ (ext fun i ↦ ?_)
+  rw [map_mul, map_one, proj_mk i _ hy, (hx i).mul_val_inv]
 
 /-! ### The inverse-limit topology -/
 

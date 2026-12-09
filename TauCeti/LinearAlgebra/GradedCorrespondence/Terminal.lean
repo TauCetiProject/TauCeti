@@ -271,7 +271,7 @@ theorem toLinearMap_comp_terminalGraphLeft
   induction a using DirectSum.Decomposition.inductionOn ℳ with
   | zero => simp
   | @homogeneous i a =>
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       terminalGraphLeft_of_mem ℳ e w a.property, terminalGraphRight_of_mem ℳ e w a.property]
     split_ifs with hp hn hn
     · omega

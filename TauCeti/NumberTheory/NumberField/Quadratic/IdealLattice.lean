@@ -96,7 +96,7 @@ theorem covolume_smul_map_fractionalIdeal (hK : finrank ℚ K = 2) (σ : K →+*
     ext z
     simp only [Submodule.mem_map, Submodule.restrictScalars_mem, RingHom.toAddMonoidHom_eq_coe,
       AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass, ZLattice.mem_comap,
-      LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, L, L', mem_idealLattice]
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, L, L', mem_idealLattice]
     refine exists_congr fun x ↦ and_congr_right fun _ ↦ ?_
     simpa only [hσ] using (e.eq_symm_apply (x := z) (y := mixedEmbedding K x)).symm
   have hcov : ZLattice.covolume L' = ZLattice.covolume L :=

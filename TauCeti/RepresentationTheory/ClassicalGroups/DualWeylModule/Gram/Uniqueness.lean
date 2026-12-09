@@ -1,0 +1,154 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Complex.Order
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+
+/-!
+# Uniqueness of the unitary-invariant Hermitian form on dual Weyl modules
+
+Over `ℂ`, every Hermitian matrix (equivalently, every Hermitian sesquilinear form) on
+`(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ` that is invariant under `∏_τ U(N_τ)` acting via
+`kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ))` is a real scalar multiple of the multi-place Weyl
+Gram matrix `prodGramMatrix ℂ N μ`. This combines positive definiteness of the Gram matrix
+(`TauCeti.DualWeylModule.posDef_prodGramMatrix`) with multi-place
+Schur's lemma (`TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix`).
+
+## Main results
+
+* `exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq` (in
+  `TauCeti.DualWeylModule`): every `∏_τ U(N_τ)`-invariant Hermitian matrix is a real multiple of
+  the multi-place Gram matrix.
+* `TauCeti.DualWeylModule.exists_eq_real_smul_prodGramMatrix_of_star_dotProduct_mulVec`:
+  the same uniqueness stated in sesquilinear-form terms.
+* `exists_eq_real_smul_gramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq` (in
+  `TauCeti.DualWeylModule`): single-place uniqueness of a `U(N)`-invariant Hermitian matrix.
+
+## References
+
+* R. Goodman and N. R. Wallach, *Symmetry, representations, and invariants*, Grad. Texts in Math.
+  **255**, Springer (2009), ch. 5.
+* J. C. Jantzen, *Representations of algebraic groups*, 2nd ed., Math. Surveys Monogr. **107**,
+  Amer. Math. Soc. (2003), II.8.17.
+
+## Provenance
+
+Original formalization built on
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic`,
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint`, and
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible`.
+-/
+
+public section
+
+open Matrix Finset
+open scoped ComplexOrder
+
+namespace TauCeti.DualWeylModule
+
+variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+
+/-- **Uniqueness of the unitary-invariant Hermitian form (matrix form):** over `ℂ`, every
+Hermitian matrix `A` on `∀ τ, BoundedSSYT (N τ) (μ τ)` invariant under `∏_τ U(N_τ)` acting by
+`schurMatrix` is a real scalar multiple of `prodGramMatrix ℂ N μ`. -/
+theorem exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq
+    {A : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ}
+    (hA : A.IsHermitian)
+    (hinv : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+      (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)))ᴴ * A *
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) = A) :
+    ∃ r : ℝ, A = (r : ℂ) • prodGramMatrix ℂ N μ := by
+  classical
+  set G : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ :=
+    prodGramMatrix ℂ N μ with hG
+  have hG_pos : G.PosDef := posDef_prodGramMatrix μ fun _ hx ↦
+    star_mul_self_pos (isRegular_iff_ne_zero.mpr hx)
+  have hG_unit : IsUnit G.det := (Matrix.isUnit_iff_isUnit_det G).mp hG_pos.isUnit
+  have hcomm : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+      (G⁻¹ * A) * kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) =
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *
+          (G⁻¹ * A) := fun u ↦ by
+    have hG_inv :
+        (kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)))ᴴ *
+          G * kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) =
+        G := by
+      rw [hG, prodGramMatrix_def, conjTranspose_kroneckerPi_mul_mul]
+      exact congrArg kroneckerPi (funext fun τ ↦
+        conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup ((u⁻¹) τ).prop)
+    have hSu_mul :
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *
+          kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) = 1 := by
+      have hmul := (prodSchurMatrix_mul μ
+        (fun τ ↦ ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ))
+        (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ))).symm
+      have hone : (fun τ ↦ ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) *
+          (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) = fun _ ↦ 1 := by
+        funext τ; simp [Pi.inv_apply]
+      rw [hone, prodSchurMatrix_one] at hmul
+      simpa only [prodSchurMatrix_def] using hmul
+    exact Matrix.commute_inv_mul_of_mul_mul_eq hG_unit hSu_mul hG_inv (hinv u⁻¹)
+  obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix hcomm
+  refine hA.exists_eq_real_smul_of_eq_smul (c := c) hG_pos.isHermitian ?_
+  calc A = G * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv G hG_unit,
+          Matrix.one_mul]
+    _ = c • G := by rw [hc, Matrix.mul_smul, Matrix.mul_one]
+
+/-- **Uniqueness of the unitary-invariant Hermitian form (sesquilinear-form version):** over `ℂ`,
+if `A` is Hermitian and `star (S(u) *ᵥ ξ) ⬝ᵥ (A *ᵥ (S(u) *ᵥ η)) = star ξ ⬝ᵥ (A *ᵥ η)` for all
+`u ∈ ∏_τ U(N_τ)` and all vectors `ξ, η`, then `A` is a real scalar multiple of
+`prodGramMatrix ℂ N μ`. -/
+theorem exists_eq_real_smul_prodGramMatrix_of_star_dotProduct_mulVec
+    {A : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ}
+    (hA : A.IsHermitian)
+    (hinv : ∀ (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ)
+      (ξ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ),
+      star (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix _ _ ℂ)) *ᵥ ξ) ⬝ᵥ
+          (A *ᵥ (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix _ _ ℂ)) *ᵥ η)) =
+        star ξ ⬝ᵥ (A *ᵥ η)) :
+    ∃ r : ℝ, A = (r : ℂ) • prodGramMatrix ℂ N μ := by
+  classical
+  refine exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq hA
+    fun u ↦ ?_
+  have h := hinv u
+  simp only [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec] at h
+  ext i j
+  simpa [Matrix.mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
+
+/-- **Single-place uniqueness of the unitary-invariant Hermitian form:** over `ℂ`, every Hermitian
+matrix `A` on `BoundedSSYT N μ` invariant under `U(N)` acting by `schurMatrix μ` is a real scalar
+multiple of `gramMatrix ℂ N μ`. -/
+theorem exists_eq_real_smul_gramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq
+    {N : ℕ} {μ : YoungDiagram} {A : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) ℂ}
+    (hA : A.IsHermitian)
+    (hinv : ∀ u : unitaryGroup (Fin N) ℂ,
+      (schurMatrix μ (u : Matrix (Fin N) (Fin N) ℂ))ᴴ * A *
+        schurMatrix μ (u : Matrix (Fin N) (Fin N) ℂ) = A) :
+    ∃ r : ℝ, A = (r : ℂ) • gramMatrix ℂ N μ := by
+  let e : (PUnit.{1} → BoundedSSYT N μ) ≃ BoundedSSYT N μ :=
+    Equiv.piUnique (fun _ : PUnit.{1} ↦ BoundedSSYT N μ)
+  have hA' : (A.submatrix e e).IsHermitian := by
+    rw [Matrix.IsHermitian, Matrix.conjTranspose_submatrix, hA.eq]
+  obtain ⟨r, hr⟩ :=
+    exists_eq_real_smul_prodGramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq
+      (Φ := PUnit.{1}) (N := fun _ ↦ N) (μ := fun _ ↦ μ) hA' fun u ↦ by
+        rw [Matrix.kroneckerPi_unique (a := fun _ : PUnit.{1} ↦ BoundedSSYT N μ)
+          (b := fun _ : PUnit.{1} ↦ BoundedSSYT N μ), Matrix.conjTranspose_submatrix,
+          Matrix.submatrix_mul_equiv _ _ e e e, Matrix.submatrix_mul_equiv _ _ e e e,
+          hinv (u PUnit.unit)]
+  rw [prodGramMatrix_def, Matrix.kroneckerPi_unique (a := fun _ : PUnit.{1} ↦ BoundedSSYT N μ)
+    (b := fun _ : PUnit.{1} ↦ BoundedSSYT N μ)] at hr
+  refine ⟨r, ?_⟩
+  ext i j
+  simpa [e] using congrFun (congrFun hr (e.symm i)) (e.symm j)
+
+end TauCeti.DualWeylModule

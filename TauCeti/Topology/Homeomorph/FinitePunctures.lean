@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homeomorph.Congr
 public import TauCeti.Topology.Homeomorph.PreservingSet
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.DenseEmbedding
 import TauCeti.Topology.Continuum
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Extension across finite punctures
@@ -19,7 +21,12 @@ under a homeomorphism of the complement. The argument applies uniformly to famil
 compact connected parameter space.
 
 Restriction identifies the marked-set stabilizer with the homeomorphisms of the complement.
-This lets a homeomorphism of the complement induce a permutation of the punctures.
+This lets a homeomorphism of the complement induce a permutation of the punctures, natural
+under homeomorphisms carrying one set of punctures onto another
+(`TauCeti.puncturePerm_homeoCongr`).
+
+In a connected space the complement of such a finite set of punctures is connected
+(`TauCeti.HasConnectedPunctureBasis.isConnected_compl`).
 -/
 
 public section
@@ -82,6 +89,21 @@ theorem HasConnectedPunctureBasis.dense_compl [T1Space X]
     obtain ⟨V, hV, hVU⟩ := (hasBasis_compl_punctures hP hloc hp).mem_iff.1 (hU.mem_nhds hpU)
     exact hV.2.nonempty.mono (inter_subset_inter_left _ hVU)
   · exact subset_closure hp
+
+/-- **The complement of finitely many punctures is preconnected.** In a preconnected T1 space,
+a finite set `P` whose points have connected deleted neighbourhoods has preconnected
+complement. -/
+theorem HasConnectedPunctureBasis.isPreconnected_compl [T1Space X] [PreconnectedSpace X]
+    (hloc : HasConnectedPunctureBasis P) (hP : P.Finite) : IsPreconnected Pᶜ :=
+  isPreconnected_compl_of_isDiscrete hP.isClosed hP.isDiscrete fun _ hp _ hU ↦
+    let ⟨V, ⟨hVn, _, hVc⟩, hVU⟩ := (hloc.hasBasis hp).mem_iff.1 hU
+    ⟨V, hVn, hVU, hVc⟩
+
+/-- **The complement of finitely many punctures is connected.** In a connected space, a finite
+set `P` whose points have connected deleted neighbourhoods has connected complement. -/
+theorem HasConnectedPunctureBasis.isConnected_compl [T1Space X] [ConnectedSpace X]
+    (hloc : HasConnectedPunctureBasis P) (hP : P.Finite) : IsConnected Pᶜ :=
+  ⟨(hloc.dense_compl hP).nonempty, hloc.isPreconnected_compl hP⟩
 
 section Compact
 
@@ -327,5 +349,36 @@ theorem puncturePerm_restrictComplHomeomorph [CompactSpace X] [T2Space X]
     (hP : P.Finite) (hloc : HasConnectedPunctureBasis P) (f : homeomorphPreservingSet P) :
     puncturePerm hP hloc (restrictComplHomeomorph P f) = markedSetPerm P f := by
   rw [← restrictComplHomeomorphEquiv_apply hP hloc, puncturePerm_restrictComplHomeomorphEquiv]
+
+/-- **Puncture permutations are natural.** If `e : X ≃ₜ Y` carries the punctures `P` onto `Q`,
+the permutation of `Q` induced by the conjugate `e f e⁻¹` of a homeomorphism `f` of `X ∖ P` is
+the conjugate, by the bijection `P ≃ Q` given by `e`, of the permutation of `P` induced by `f`. -/
+theorem puncturePerm_homeoCongr {Y : Type*} [TopologicalSpace Y] [CompactSpace X] [T2Space X]
+    [CompactSpace Y] [T2Space Y] {Q : Set Y} (hP : P.Finite) (hlocP : HasConnectedPunctureBasis P)
+    (hQ : Q.Finite) (hlocQ : HasConnectedPunctureBasis Q) (e : X ≃ₜ Y)
+    (he : ∀ x, e x ∈ Q ↔ x ∈ P) (f : (Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) :
+    puncturePerm hQ hlocQ (Homeomorph.homeoCongr
+        (e.subtype (p := (· ∈ Pᶜ)) (q := (· ∈ Qᶜ)) fun x ↦ (not_congr (he x)).symm) f) =
+      (e.toEquiv.subtypeEquiv fun x ↦ (he x).symm).permCongr (puncturePerm hP hlocP f) := by
+  set ec : (Pᶜ : Set X) ≃ₜ (Qᶜ : Set Y) :=
+    e.subtype (p := (· ∈ Pᶜ)) (q := (· ∈ Qᶜ)) fun x ↦ (not_congr (he x)).symm with hec
+  set F := (restrictComplHomeomorphEquiv hP hlocP).symm f
+  have hF : restrictComplHomeomorph P F = f := by
+    rw [← restrictComplHomeomorphEquiv_apply hP hlocP, MulEquiv.apply_symm_apply]
+  set g := Homeomorph.homeoCongr ec f
+  set G := (restrictComplHomeomorphEquiv hQ hlocQ).symm g
+  have hG : restrictComplHomeomorph Q G = g := by
+    rw [← restrictComplHomeomorphEquiv_apply hQ hlocQ, MulEquiv.apply_symm_apply]
+  have h1 (y : (Qᶜ : Set Y)) : G.val y = (g y : Y) := by
+    rw [← coe_restrictComplHomeomorph_apply, hG]
+  have h2 (y : (Qᶜ : Set Y)) : Homeomorph.homeoCongr e F.val y = (g y : Y) := by
+    simp [g, ← hF, hec, Homeomorph.homeoCongr_apply_apply]
+  have hGF : G.val = Homeomorph.homeoCongr e F.val :=
+    (existsUnique_homeomorph_extension hQ hlocQ g).unique h1 h2
+  rw [← hF, puncturePerm_restrictComplHomeomorph, ← hG, puncturePerm_restrictComplHomeomorph]
+  ext q
+  simp only [coe_markedSetPerm_apply, Equiv.permCongr_apply, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeEquiv_symm, hGF, Homeomorph.homeoCongr_apply_apply, Homeomorph.coe_toEquiv,
+    Homeomorph.coe_symm_toEquiv]
 
 end TauCeti

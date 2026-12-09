@@ -46,6 +46,8 @@ Related files:
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
 * `TauCeti.CrossedCocycle.equivMonoidHom`: for the trivial action, crossed cocycles are
   homomorphisms.
+* `TauCeti.CrossedCocycle.ofMonoidHom`: a homomorphism with values fixed by the action, as a
+  crossed cocycle.
 * `TauCeti.CrossedCocycle.conjInv`: the crossed cocycle `γ ↦ γ⁻¹` for conjugation.
 
 ## Main results
@@ -231,6 +233,13 @@ theorem comap_smul (c : CrossedCocycle α) (f : Δ →* Γ) (h : H) :
     (h • c).comap f = h • c.comap f :=
   ext fun δ ↦ by simp
 
+/-- Restriction along a surjective homomorphism is injective. -/
+theorem comap_injective {f : Δ →* Γ} (hf : Function.Surjective f) :
+    Function.Injective fun c : CrossedCocycle α ↦ c.comap f :=
+  fun c c' h ↦ ext fun γ ↦ by
+    obtain ⟨δ, rfl⟩ := hf γ
+    simpa using congr($h δ)
+
 /-- Restriction commutes with equivariant change of coefficients. -/
 @[simp]
 theorem comap_map {K : Type*} [Group K] {β : Γ →* MulAut K} (c : CrossedCocycle α)
@@ -260,6 +269,26 @@ theorem equivMonoidHom_apply (c : CrossedCocycle (1 : Γ →* MulAut H)) (γ : �
 @[simp]
 theorem equivMonoidHom_symm_apply (f : Γ →* H) (γ : Γ) : equivMonoidHom.symm f γ = f γ :=
   (rfl)
+
+/-! ### Homomorphisms with fixed values -/
+
+/-- A homomorphism `c : Γ →* H` whose values are fixed by the action `α` is a crossed cocycle
+for `α`. -/
+def ofMonoidHom (c : Γ →* H) (hc : ∀ γ δ, α γ (c δ) = c δ) : CrossedCocycle α where
+  toFun := c
+  map_mul' γ δ := by rw [map_mul, hc]
+
+@[simp]
+theorem ofMonoidHom_apply (c : Γ →* H) (hc : ∀ γ δ, α γ (c δ) = c δ) (γ : Γ) :
+    ofMonoidHom c hc γ = c γ :=
+  (rfl)
+
+/-- For the trivial action, `TauCeti.CrossedCocycle.ofMonoidHom` is the inverse of
+`TauCeti.CrossedCocycle.equivMonoidHom`. -/
+theorem ofMonoidHom_eq_equivMonoidHom_symm (c : Γ →* H)
+    (hc : ∀ γ δ, (1 : Γ →* MulAut H) γ (c δ) = c δ) :
+    ofMonoidHom c hc = equivMonoidHom.symm c :=
+  ext fun _ ↦ by simp
 
 /-! ### The conjugation action -/
 

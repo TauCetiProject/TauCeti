@@ -159,6 +159,11 @@ theorem ext {φ ψ : SmoothBundleForm I F V k}
   intro v
   exact h x v
 
+/-- The zero form vanishes on every tuple of tangent vectors. -/
+theorem val_zero_apply (x : M) (v : Fin k → TangentSpace I x) :
+    (0 : SmoothBundleForm I F V k).val x v = 0 :=
+  (rfl)
+
 /-- Two smooth bundle-valued forms on a Hausdorff manifold that agree on a dense set are equal:
 their sections are continuous maps into the total space of the alternating bundle, which is
 Hausdorff. -/
@@ -371,6 +376,18 @@ theorem eval₂_add (φ ψ : SmoothBundleForm I F V 2) (x : M)
     (v w : TangentSpace I x) :
     (φ + ψ).eval₂ x v w = φ.eval₂ x v w + ψ.eval₂ x v w :=
   (rfl)
+
+/-- Evaluation of the zero degree-two form vanishes. -/
+theorem eval₂_zero (x : M) (v w : TangentSpace I x) :
+    (0 : SmoothBundleForm I F V 2).eval₂ x v w = 0 :=
+  (rfl)
+
+/-- Evaluation of a finite sum of degree-two forms is the sum of the evaluations. -/
+theorem eval₂_sum {ι : Type*} (s : Finset ι) (φ : ι → SmoothBundleForm I F V 2) (x : M)
+    (v w : TangentSpace I x) :
+    (∑ i ∈ s, φ i).eval₂ x v w = ∑ i ∈ s, (φ i).eval₂ x v w :=
+  map_sum (AddMonoidHom.mk' (fun ψ : SmoothBundleForm I F V 2 ↦ ψ.eval₂ x v w)
+    fun ψ ψ' ↦ eval₂_add ψ ψ' x v w) φ s
 
 /-- Evaluation of the negative of a degree-two form is the negative of the evaluation. -/
 theorem eval₂_neg (φ : SmoothBundleForm I F V 2) (x : M) (v w : TangentSpace I x) :
@@ -601,6 +618,14 @@ theorem IsSmoothForm.of_le [IsManifold I 1 M] {m n : WithTop ℕ∞} {φ : Rough
     (hφ : IsSmoothForm I n φ) (hmn : m ≤ n) : IsSmoothForm I m φ :=
   (isSmoothForm_def m φ).mpr (hφ.contMDiff.of_le hmn)
 
+/-- Transporting a rough form along an equality of degrees preserves its regularity. -/
+theorem RoughForm.isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n)
+    {r : WithTop ℕ∞} {φ : RoughForm I M F m} :
+    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ) ↔
+      IsSmoothForm I r φ := by
+  subst h
+  rfl
+
 /-- Multiplying a `C^n` form by a continuous scalar function gives a continuous (`C^0`) form. -/
 theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ∞}
     {φ : RoughForm I M F k} (hφ : IsSmoothForm I n φ) {f : M → ℝ} (hf : Continuous f) :
@@ -804,6 +829,16 @@ pointwise product. -/
 theorem coe_funSMulₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
     (funSMulₗ g φ : RoughForm I M F k) = fun x ↦ g x • φ.val x :=
   (rfl)
+
+/-- Multiplying twice by the members of a partition by squares, `∑ₐ Jₐ² = 1`, and summing gives
+back the form: `∑ₐ Jₐ (Jₐ φ) = φ`. -/
+theorem sum_funSMulₗ_funSMulₗ {ι : Type*} [Fintype ι] {J : ι → C^∞⟮I, M; ℝ⟯}
+    (hJ : ∀ x, ∑ a, J a x ^ 2 = 1) {k : ℕ} (φ : SmoothForm I M F k) :
+    ∑ a, funSMulₗ (J a) (funSMulₗ (J a) φ) = φ := by
+  apply Subtype.ext
+  funext x
+  simp only [Submodule.coe_sum, Finset.sum_apply, coe_funSMulₗ, smul_smul, ← Finset.sum_smul,
+    ← sq, hJ, one_smul]
 
 /-- Multiplying a smooth section of the bundle of `F`-valued `k`-forms by a smooth function
 multiplies the corresponding smooth form by it. -/

@@ -7,10 +7,11 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Defs
 public import TauCeti.Algebra.Module.ZLattice.Complex
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
 # The Legendre relation for the quasi-periods of `ζ`
@@ -57,6 +58,7 @@ quadratic exponential correction used to construct the reduced sigma function in
 * `PeriodPair.quasiPeriod_sub_sigmaCorrection_mul`: `η(l) - s₂ l = (π/A) conj(l)`.
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
+* `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
 
 ## References
 
@@ -189,11 +191,9 @@ theorem quasiPeriod_legendre_covolume (L : PeriodPair) :
         L.quasiPeriod ⟨_, L.ω₂_mem_lattice⟩ * L.ω₁ =
       (Real.pi / ZLattice.covolume L.lattice : ℝ) *
         (conj L.ω₁ * L.ω₂ - conj L.ω₂ * L.ω₁) := by
-  have harea : ZLattice.covolume L.lattice = |(conj L.ω₁ * L.ω₂).im| := by
-    simpa using ZLattice.covolume_eq_abs_im L.lattice L.latticeBasis
   have hδ : (conj L.ω₁ * L.ω₂).im ≠ 0 := by
     have := ZLattice.covolume_pos L.lattice MeasureTheory.volume
-    rw [harea] at this
+    rw [L.covolume_lattice] at this
     exact abs_pos.mp this
   have hdiv : (L.ω₂ / L.ω₁).im = (conj L.ω₁ * L.ω₂).im / normSq L.ω₁ := by
     simpa [mul_comm] using Complex.div_im_eq_im_mul_conj_div_normSq L.ω₂ L.ω₁
@@ -204,10 +204,10 @@ theorem quasiPeriod_legendre_covolume (L : PeriodPair) :
   have hδc : ((conj L.ω₁ * L.ω₂).im : ℂ) ≠ 0 := by exact_mod_cast hδ
   rcases hδ.lt_or_gt with hδ | hδ
   · rw [L.quasiPeriod_legendre_of_im_neg (hdiv ▸ div_neg_of_neg_of_pos hδ hnorm),
-      harea, abs_of_neg hδ, hdiff]
+      L.covolume_lattice, abs_of_neg hδ, hdiff]
     push_cast
     field_simp [hδc]
-  · rw [L.quasiPeriod_legendre (hdiv ▸ div_pos hδ hnorm), harea, abs_of_pos hδ]
+  · rw [L.quasiPeriod_legendre (hdiv ▸ div_pos hδ hnorm), L.covolume_lattice, abs_of_pos hδ]
     rw [hdiff]
     push_cast
     field_simp [hδc]
@@ -264,5 +264,24 @@ theorem sigmaCorrection_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
   refine (L.eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
   rw [quasiPeriod_eq_of_lattice_eq h l]
   simpa only [h] using L'.quasiPeriod_sub_sigmaCorrection_mul ⟨l, h ▸ l.property⟩
+
+/-- Rescaling the lattice by `c ∈ ℂˣ` scales the sigma correction by `c⁻²`. -/
+@[simp]
+theorem sigmaCorrection_smul (c : ℂˣ) :
+    (c • L).sigmaCorrection = (c : ℂ)⁻¹ ^ 2 * L.sigmaCorrection := by
+  apply Eq.symm
+  refine ((c • L).eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
+  set l' := (L.latticeSMulEquiv c).symm l
+  have hl : l = L.latticeSMulEquiv c l' := ((L.latticeSMulEquiv c).apply_symm_apply l).symm
+  have hcov_pos : (ZLattice.covolume L.lattice MeasureTheory.volume : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne'
+  have hc : (c : ℂ) ≠ 0 := c.ne_zero
+  have hconj : conj (c : ℂ) ≠ 0 := (map_ne_zero (starRingEnd ℂ)).mpr hc
+  rw [hl, quasiPeriod_smul, coe_latticeSMulEquiv, map_mul, covolume_lattice_smul]
+  have hL := L.quasiPeriod_sub_sigmaCorrection_mul l'
+  push_cast at hL ⊢
+  rw [← Complex.mul_conj']
+  field_simp [hc, hconj, hcov_pos] at hL ⊢
+  linear_combination hL
 
 end PeriodPair

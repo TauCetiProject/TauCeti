@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Bounded
+public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -30,8 +32,13 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   `K` compact, vanishing outside `K × L` for a compact `L ⊆ X`, is bounded on `K × X`.
 * `IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn`: a real function continuous and
   positive on a compact set `K` satisfies `w ≤ Λ` and `1 ≤ Λ w` on `K`, for some `Λ ≥ 0`.
+* `IsCompact.continuousAt_of_abs_sub_le_mul`: a real function whose increments at `σ₀` are
+  controlled by the supremum over a compact set `K` of a continuous nonnegative function vanishing
+  at `σ₀` is continuous at `σ₀`.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
+* `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
+  path fit in one compact subset of its open spatial domain.
 * `TauCeti.eventually_principal_closedBall_prod_cocompact_iff`: a statement holds eventually
   along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds on a region `‖p‖ ≤ s`,
   `‖z‖ ≥ R`.
@@ -39,12 +46,13 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   one point of `S` have norms tending to infinity has images of `S` in no fixed compact set.
 * `TauCeti.tendsto_comap_fst_cocompact_of_eq_zero`: a map on `ℝ × X` vanishing for `|s| > R`
   tends to zero as `|s| → ∞`, uniformly in the second coordinate.
+* `TauCeti.tendsto_abs_cocompact_atTop`: `|x|` tends to infinity along `cocompact ℝ`.
 -/
 
 public section
 
 open Filter Set
-open scoped Topology
+open scoped NNReal Topology
 
 variable {X P H : Type*} [TopologicalSpace X] [TopologicalSpace P] [SeminormedAddGroup H]
 
@@ -114,7 +122,65 @@ theorem IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn {K : Set X} (h
   rw [← inv_mul_cancel₀ hw.ne']
   exact mul_le_mul_of_nonneg_right (by linarith) hw.le
 
+/-- A real function `f` on `X` is continuous at `σ₀` if `|f σ - f σ₀| ≤ C c` whenever `c` bounds
+`N (σ, ·)` on a compact set `K`, for a nonnegative continuous function `N` on `X × P` which
+vanishes at `σ₀`. -/
+theorem IsCompact.continuousAt_of_abs_sub_le_mul {K : Set P} (hK : IsCompact K) {N : X × P → ℝ}
+    (hN : Continuous N) (hN_nonneg : ∀ p, 0 ≤ N p) {f : X → ℝ} {σ₀ : X} {C : ℝ}
+    (hN₀ : ∀ y, N (σ₀, y) = 0)
+    (hf : ∀ σ (c : ℝ≥0), (∀ y ∈ K, N (σ, y) ≤ c) → |f σ - f σ₀| ≤ C * c) :
+    ContinuousAt f σ₀ := by
+  set q : X → ℝ := fun σ ↦ sSup ((fun y ↦ N (σ, y)) '' K)
+  have hq : Continuous q := hK.continuous_sSup (f := fun σ y ↦ N (σ, y)) hN
+  have hq_nonneg (σ : X) : 0 ≤ q σ := Real.sSup_nonneg fun _ ⟨_, _, h⟩ ↦ h ▸ hN_nonneg _
+  have hq₀ : q σ₀ = 0 := le_antisymm
+    (Real.sSup_nonpos fun _ ⟨y, _, h⟩ ↦ h ▸ (hN₀ y).le) (hq_nonneg σ₀)
+  have hlim : Tendsto (fun σ ↦ C * q σ) (𝓝 σ₀) (𝓝 0) := by
+    have h := (tendsto_const_nhds (x := C)).mul (hq.tendsto σ₀)
+    rwa [hq₀, mul_zero] at h
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero_norm (fun σ ↦ ?_) hlim
+  rw [norm_norm, Real.norm_eq_abs]
+  exact hf σ ⟨q σ, hq_nonneg σ⟩ fun y hy ↦
+    le_csSup (hK.image (hN.comp (continuous_const.prodMk continuous_id))).bddAbove ⟨y, hy, rfl⟩
+
 namespace TauCeti
+
+/-- An affine variation of a continuous path, for sufficiently small parameters, takes
+values in a compact subset of the open set containing the original path. -/
+theorem exists_isCompact_subset_mapsTo_affine {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b : ℝ} {U : Set E}
+    (hU : IsOpen U) (u η : ℝ → E) (hu : ContinuousOn u (Icc a b))
+    (hη : ContinuousOn η (Icc a b)) (huU : MapsTo u (Icc a b) U) :
+    ∃ K : Set E, IsCompact K ∧ K ⊆ U ∧ ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
+      ∀ ε : ℝ, |ε| < δ → MapsTo (fun s ↦ u s + ε • η s) (Icc a b) K := by
+  have hcompact := isCompact_Icc.image_of_continuousOn hu
+  obtain ⟨r, hr, hmargin⟩ := hcompact.exists_cthickening_subset_open hU
+    (image_subset_iff.mpr huU)
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hη
+  let C := max D 0
+  have hC : 0 ≤ C := le_max_right _ _
+  have hCp : 0 < C + 1 := by linarith only [hC]
+  let δ := min 1 (r / (C + 1))
+  have hδ : 0 < δ := lt_min zero_lt_one (div_pos hr hCp)
+  have hδr : δ * (C + 1) ≤ r := (le_div_iff₀ hCp).mp (min_le_right _ _)
+  let f : ℝ × ℝ → E := fun z ↦ u z.1 + z.2 • η z.1
+  let S := Icc a b ×ˢ Icc (-δ) δ
+  have hfst : MapsTo Prod.fst S (Icc a b) := fun _ hz ↦ hz.1
+  have hf : ContinuousOn f S :=
+    (hu.comp continuousOn_fst hfst).add
+      (continuousOn_snd.smul (hη.comp continuousOn_fst hfst))
+  refine ⟨f '' S, (isCompact_Icc.prod isCompact_Icc).image_of_continuousOn hf, ?_,
+    δ, hδ, min_le_left _ _, ?_⟩
+  · rintro _ ⟨⟨s, ε⟩, ⟨hs, hε⟩, rfl⟩
+    have hηbound : ‖η s‖ ≤ C := (hD s hs).trans (le_max_left _ _)
+    have hnorm : ‖ε • η s‖ ≤ r := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have hmul := mul_le_mul (abs_le.mpr hε) hηbound (norm_nonneg _) hδ.le
+      nlinarith
+    apply hmargin (Metric.mem_cthickening_of_dist_le _ (u s) _ _ (mem_image_of_mem u hs) ?_)
+    simpa only [dist_eq_norm, add_sub_cancel_left, f] using hnorm
+  · exact fun ε hε s hs ↦ ⟨(s, ε), ⟨hs, abs_le.mp hε.le⟩, rfl⟩
 
 /-- In a compact space covered by open sets `U` and `V`, the points of `U` outside `V` have
 bounded coordinates in any homeomorphism `eU : U ≃ₜ H` with a seminormed group. -/
@@ -165,5 +231,9 @@ theorem tendsto_comap_fst_cocompact_of_eq_zero {X W : Type*} [Zero W] [Topologic
       fun s hs ↦ by rwa [Real.norm_eq_abs] at hs)
   filter_upwards [hev] with z hz
   exact (hR z hz).symm
+
+/-- The absolute value tends to infinity along the cocompact filter of `ℝ`. -/
+theorem tendsto_abs_cocompact_atTop : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop :=
+  tendsto_norm_cocompact_atTop.congr Real.norm_eq_abs
 
 end TauCeti

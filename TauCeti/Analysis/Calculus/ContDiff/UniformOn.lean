@@ -32,25 +32,25 @@ once.
 
 * `TauCeti.UniformContDiffOn`: the definition, with `TauCeti.uniformContDiffOn_zero_iff` and
   `TauCeti.uniformContDiffOn_succ_iff` unfolding it.
-* `TauCeti.UniformContDiffOn.uniformContinuousOn`, `.continuousOn`, `.differentiableOn` and
+* `TauCeti.UniformContDiffOn.uniformContinuousOn`, `.continuousOn`, `.differentiableAt` and
   `.contDiffOn`: the relation to Mathlib's `ContDiffOn`.
 * `TauCeti.UniformContDiffOn.mono` and `TauCeti.UniformContDiffOn.of_le`: shrinking the set and
   lowering the order. `TauCeti.UniformContDiffOn.congr`: the predicate depends only on the values
-  of the function on an open set.
+  of the function on a neighborhood of the set.
 * `TauCeti.UniformContDiffOn.neg`: negation preserves the predicate.
 * `TauCeti.uniformContDiffOn_succ_iff_fderiv_of_isOpen`: on an open set, the derivative family is
   `fderiv`.
 * `ContDiffAt.exists_uniformContDiffOn_closedBall`: a function that is `C^n` at a point is
   uniformly `C^n` on a small closed ball about it.
-* `ContDiffOn.uniformContDiffOn`: a function that is `C^n` on an open set is uniformly `C^n` on
-  every compact subset.
+* `ContDiffOn.uniformContDiffOn`: a function that is `C^n` on a neighborhood of a compact set is
+  uniformly `C^n` on it.
 -/
 
 public section
 
 universe u v w
 
-open Set
+open Set Filter Topology
 
 namespace TauCeti
 
@@ -155,22 +155,22 @@ theorem UniformContDiffOn.of_succ {n : ℕ} (h : UniformContDiffOn 𝕜 (n + 1) 
     exact uniformContDiffOn_succ_iff.2
       ⟨hu, G', hG', hC, uniformContDiffOn_of_succ_aux.{u, v, w} hG'n⟩
 
+/-- A function that is Lipschitz on a neighborhood `t` of `s`, with a derivative `G' x` at every
+point of `s` that is uniformly continuous on `s`, is uniformly `C^1` on `s`. -/
+theorem _root_.LipschitzOnWith.uniformContDiffOn_one {C : NNReal} {t : Set X}
+    (hG : LipschitzOnWith C G t) (ht : t ∈ 𝓝ˢ s) {G' : X → X →L[𝕜] Y}
+    (hGs : ∀ x ∈ s, HasFDerivAt G (G' x) x) (hG' : UniformContinuousOn G' s) :
+    UniformContDiffOn 𝕜 1 G s :=
+  uniformContDiffOn_succ_iff.2 ⟨(hG.mono (subset_of_mem_nhdsSet ht)).uniformContinuousOn, G', hGs,
+    ⟨C, fun x hx ↦ (hGs x hx).le_of_lipschitzOn (mem_nhdsSet_iff_forall.1 ht x hx) hG⟩,
+    uniformContDiffOn_zero_iff.2 hG'⟩
+
 /-- A Lipschitz function with a derivative `G' x` at every point of `s`, where `G'` is uniformly
 continuous on `s`, is uniformly `C^1` on `s`. -/
 theorem _root_.LipschitzWith.uniformContDiffOn_one {C : NNReal} (hG : LipschitzWith C G)
     {G' : X → X →L[𝕜] Y} (hGs : ∀ x ∈ s, HasFDerivAt G (G' x) x)
     (hG' : UniformContinuousOn G' s) : UniformContDiffOn 𝕜 1 G s :=
-  uniformContDiffOn_succ_iff.2 ⟨hG.uniformContinuous.uniformContinuousOn, G', hGs,
-    ⟨C, fun x hx ↦ (hGs x hx).le_of_lipschitz hG⟩, uniformContDiffOn_zero_iff.2 hG'⟩
-
-/-- A function that is Lipschitz on an open set `s`, with a derivative `G' x` at every point of `s`
-that is uniformly continuous on `s`, is uniformly `C^1` on `s`. -/
-theorem _root_.LipschitzOnWith.uniformContDiffOn_one {C : NNReal} (hs : IsOpen s)
-    (hG : LipschitzOnWith C G s) {G' : X → X →L[𝕜] Y} (hGs : ∀ x ∈ s, HasFDerivAt G (G' x) x)
-    (hG' : UniformContinuousOn G' s) : UniformContDiffOn 𝕜 1 G s :=
-  uniformContDiffOn_succ_iff.2 ⟨hG.uniformContinuousOn, G', hGs,
-    ⟨C, fun x hx ↦ (hGs x hx).le_of_lipschitzOn (hs.mem_nhds hx) hG⟩,
-    uniformContDiffOn_zero_iff.2 hG'⟩
+  (hG.lipschitzOnWith (s := univ)).uniformContDiffOn_one univ_mem hGs hG'
 
 /-- Uniform `C^n` regularity implies uniform `C^m` regularity for `m ≤ n`. -/
 theorem UniformContDiffOn.of_le {m n : ℕ} (hmn : m ≤ n) (h : UniformContDiffOn 𝕜 n G s) :
@@ -191,23 +191,23 @@ theorem UniformContDiffOn.continuousOn {n : ℕ} (h : UniformContDiffOn 𝕜 n G
     ContinuousOn G s :=
   h.uniformContinuousOn.continuousOn
 
-/-- A uniformly `C^n` function with `1 ≤ n` is differentiable on `s`. -/
-theorem UniformContDiffOn.differentiableOn {n : ℕ} (hn : 1 ≤ n) (h : UniformContDiffOn 𝕜 n G s) :
-    DifferentiableOn 𝕜 G s := by
+/-- A uniformly `C^n` function with `1 ≤ n` is differentiable at every point of `s`. -/
+theorem UniformContDiffOn.differentiableAt {n : ℕ} (hn : 1 ≤ n) (h : UniformContDiffOn 𝕜 n G s)
+    {x : X} (hx : x ∈ s) : DifferentiableAt 𝕜 G x := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
   obtain ⟨-, G', hG', -⟩ := uniformContDiffOn_succ_iff.1 h
-  exact fun x hx ↦ (hG' x hx).differentiableAt.differentiableWithinAt
+  exact (hG' x hx).differentiableAt
 
-/-- Uniform `C^n` regularity on an open set depends only on the values of the function there. -/
-theorem UniformContDiffOn.congr (hs : IsOpen s) {n : ℕ} {G₂ : X → Y} (hGG : EqOn G G₂ s)
+/-- Uniform `C^n` regularity on `s` depends only on the values of the function on a neighborhood
+of `s`. -/
+theorem UniformContDiffOn.congr {n : ℕ} {G₂ : X → Y} (hGG : G =ᶠ[𝓝ˢ s] G₂)
     (h : UniformContDiffOn 𝕜 n G s) : UniformContDiffOn 𝕜 n G₂ s := by
   cases n with
-  | zero => exact UniformContinuousOn.congr h hGG
+  | zero => exact UniformContinuousOn.congr h hGG.self_of_nhdsSet
   | succ n =>
     obtain ⟨hu, G', hG', hC, hG'n⟩ := uniformContDiffOn_succ_iff.1 h
-    exact uniformContDiffOn_succ_iff.2 ⟨hu.congr hGG, G', fun x hx ↦
-      (hG' x hx).congr_of_eventuallyEq (Filter.eventuallyEq_of_mem (hs.mem_nhds hx) hGG.symm),
-      hC, hG'n⟩
+    exact uniformContDiffOn_succ_iff.2 ⟨hu.congr hGG.self_of_nhdsSet, G', fun x hx ↦
+      (hG' x hx).congr_of_eventuallyEq (hGG.filter_mono (nhds_le_nhdsSet hx)).symm, hC, hG'n⟩
 
 private theorem uniformContDiffOn_neg_aux {Z : Type (max u v)} [NormedAddCommGroup Z]
     [NormedSpace 𝕜 Z] {G : X → Z} {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
@@ -241,8 +241,9 @@ theorem uniformContDiffOn_succ_iff_fderiv_of_isOpen (hs : IsOpen s) {n : ℕ} :
   refine ⟨fun h ↦ ?_, fun ⟨hd, hu, ⟨C, hC⟩, hG'⟩ ↦ ?_⟩
   · obtain ⟨hu, G', hG', ⟨C, hC⟩, hG'n⟩ := uniformContDiffOn_succ_iff.1 h
     have hder : EqOn G' (fderiv 𝕜 G) s := fun x hx ↦ (hG' x hx).fderiv.symm
-    exact ⟨h.differentiableOn le_add_self, hu, ⟨C, fun x hx ↦ (hder hx) ▸ hC x hx⟩,
-      hG'n.congr hs hder⟩
+    exact ⟨fun x hx ↦ (h.differentiableAt le_add_self hx).differentiableWithinAt, hu,
+      ⟨C, fun x hx ↦ (hder hx) ▸ hC x hx⟩,
+      hG'n.congr (hder.eventuallyEq_of_mem hs.mem_nhdsSet_self)⟩
   · exact uniformContDiffOn_succ_iff.2 ⟨hu, fderiv 𝕜 G, fun x hx ↦
       ((hd x hx).differentiableAt (hs.mem_nhds hx)).hasFDerivAt, ⟨C, hC⟩, hG'⟩
 
@@ -294,24 +295,27 @@ private theorem uniformContDiffOn_of_contDiffOn_aux {Z : Type (max u v)} [Normed
     exact uniformContDiffOn_of_contDiffOn_step ht hst hs hG
       (ih (hG.fderiv_of_isOpen ht (by simp)))
 
-/-- **A smooth function is uniformly smooth on a compact set.** If `G` is `C^n` on an open set `t`
-and `s ⊆ t` is compact, then `G` is uniformly `C^n` on `s`: every derivative is continuous, hence
-bounded and uniformly continuous on `s`. -/
-theorem _root_.ContDiffOn.uniformContDiffOn {t : Set X} (ht : IsOpen t) (hst : s ⊆ t)
-    (hs : IsCompact s) {n : ℕ} (hG : ContDiffOn 𝕜 n G t) : UniformContDiffOn 𝕜 n G s := by
+/-- **A smooth function is uniformly smooth on a compact set.** If `G` is `C^n` on a neighborhood
+`t` of a compact set `s`, then `G` is uniformly `C^n` on `s`: every derivative is continuous on
+the interior of `t`, hence bounded and uniformly continuous on `s`. -/
+theorem _root_.ContDiffOn.uniformContDiffOn {t : Set X} (ht : t ∈ 𝓝ˢ s) (hs : IsCompact s) {n : ℕ}
+    (hG : ContDiffOn 𝕜 n G t) : UniformContDiffOn 𝕜 n G s := by
+  have hst : s ⊆ interior t := subset_interior_iff_mem_nhdsSet.2 ht
+  replace hG := hG.mono interior_subset
   cases n with
   | zero => exact hs.uniformContinuousOn_of_continuous (hG.continuousOn.mono hst)
   | succ n =>
-    exact uniformContDiffOn_of_contDiffOn_step ht hst hs hG
-      (uniformContDiffOn_of_contDiffOn_aux.{u, v, w} ht hst hs (hG.fderiv_of_isOpen ht (by simp)))
+    exact uniformContDiffOn_of_contDiffOn_step isOpen_interior hst hs hG
+      (uniformContDiffOn_of_contDiffOn_aux.{u, v, w} isOpen_interior hst hs
+        (hG.fderiv_of_isOpen isOpen_interior (by simp)))
 
 /-- **A function that is `C^n` at a point is uniformly `C^n` on a small closed ball.** It is `C^n`
 on a neighborhood of the point, and a closed ball in a proper space is compact. -/
 theorem _root_.ContDiffAt.exists_uniformContDiffOn_closedBall [ProperSpace X] {n : ℕ} {y : X}
     (hG : ContDiffAt 𝕜 n G y) : ∃ r > 0, UniformContDiffOn 𝕜 n G (Metric.closedBall y r) := by
   obtain ⟨r₀, hr₀, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hG.eventually (by simp))
-  exact ⟨r₀ / 2, half_pos hr₀, ContDiffOn.uniformContDiffOn Metric.isOpen_ball
-    (Metric.closedBall_subset_ball (half_lt_self hr₀)) (isCompact_closedBall _ _)
-    fun z hz ↦ (hball z hz).contDiffWithinAt⟩
+  exact ⟨r₀ / 2, half_pos hr₀, ContDiffOn.uniformContDiffOn
+    (Metric.isOpen_ball.mem_nhdsSet.2 (Metric.closedBall_subset_ball (half_lt_self hr₀)))
+    (isCompact_closedBall _ _) fun z hz ↦ (hball z hz).contDiffWithinAt⟩
 
 end TauCeti

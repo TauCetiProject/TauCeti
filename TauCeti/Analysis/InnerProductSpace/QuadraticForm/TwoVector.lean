@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 /-!
 # Two-vector quadratic-form identities in real or complex inner-product spaces
 
-Six elementary lemmas useful for block-operator perturbation estimates and planar motions:
+Seven elementary lemmas useful for block-operator perturbation estimates and planar motions:
 
 * `LinearMap.IsSymmetric.re_inner_map_symm`: the real mixed coefficients agree for symmetric maps;
 * `LinearMap.re_inner_smul_add_smul_map`: expand the real quadratic form of a two-vector
@@ -21,12 +21,15 @@ Six elementary lemmas useful for block-operator perturbation estimates and plana
 * `TauCeti.norm_smul_add_smul_sq`: the Pythagorean norm formula for a two-vector
   real-linear combination when the real part of the mixed inner product vanishes;
 * `TauCeti.norm_smul_add_smul_eq_one_iff`: its unit-circle case: for unit vectors `y, z` with
-  `re ⟪y, z⟫ = 0`, `‖γ y + σ z‖ = 1` exactly when `γ² + σ² = 1`.
+  `re ⟪y, z⟫ = 0`, `‖γ y + σ z‖ = 1` exactly when `γ² + σ² = 1`;
+* `TauCeti.norm_add_norm_le_two_mul_norm_smul_add_smul`: for orthonormal `x, y`, the norm of a
+  `𝕜`-linear combination controls both coefficients, `‖a‖ + ‖b‖ ≤ 2 ‖a x + b y‖`.
 
 No finite-dimensionality, spectral-gap, or eigenvector assumptions are needed. The results
 are used by the per-eigenvector double-angle estimates in `DoubleAngle.Vector`, by the
-circular motions of the central-force radial reduction and by the slice pairings of
-`Sobolev.Cylinder.Slice.Basic`.
+circular motions of the central-force radial reduction, by the slice pairings of
+`Sobolev.Cylinder.Slice.Basic` and by the pencils of pseudoholomorphic discs of
+`JHolomorphic.Disc.Pencil`.
 
 Adapted from the Apache-2.0 DKPS formalization (Kitware, Inc.).
 -/
@@ -94,5 +97,16 @@ theorem norm_smul_add_smul_eq_one_iff {y z : E} (hy : ‖y‖ = 1) (hz : ‖z‖
     ‖(γ : 𝕜) • y + (σ : 𝕜) • z‖ = 1 ↔ γ ^ 2 + σ ^ 2 = 1 := by
   rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero, norm_smul_add_smul_sq hyz, hy, hz]
   simp only [one_pow, mul_one]
+
+/-- For orthonormal `x, y`, the norm of a linear combination controls both coefficients:
+`‖a‖ + ‖b‖ ≤ 2 ‖a x + b y‖`. -/
+theorem norm_add_norm_le_two_mul_norm_smul_add_smul {x y : E} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+    (hxy : ⟪x, y⟫_𝕜 = 0) (a b : 𝕜) : ‖a‖ + ‖b‖ ≤ 2 * ‖a • x + b • y‖ := by
+  have hab : ⟪a • x, b • y⟫_𝕜 = 0 := by simp [inner_smul_left, inner_smul_right, hxy]
+  have hp := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ hab
+  rw [norm_smul, norm_smul, hx, hy, mul_one, mul_one] at hp
+  have hsq : (‖a‖ + ‖b‖) ^ 2 ≤ (2 * ‖a • x + b • y‖) ^ 2 := by
+    nlinarith [sq_nonneg (‖a‖ - ‖b‖)]
+  exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
 
 end TauCeti

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
 public import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
-import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
@@ -223,15 +222,9 @@ theorem norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero
       Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4), show (4 : ℝ) = 2 ^ 2 by norm_num,
       Real.sqrt_sq two_pos.le]
   -- Each `c(eₖ)` is an isometry, and Cauchy–Schwarz bounds `∑ₖ ‖yₖ‖` by `2 |∇β|`.
-  have hy : ‖∑ k, ρ (ι Q (e k)) (y k)‖ ≤ 2 * √(∑ k, ‖y k‖ ^ 2) := by
-    refine (norm_sum_le _ _).trans ?_
-    simp only [norm_map_ι_apply hQ hρ, e.orthonormal.1, one_mul]
-    have hcs : (∑ k, ‖y k‖) ^ 2 ≤ 4 * ∑ k, ‖y k‖ ^ 2 := by
-      simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k ↦ ‖y k‖)
-    calc ∑ k, ‖y k‖ ≤ √(4 * ∑ k, ‖y k‖ ^ 2) := Real.le_sqrt_of_sq_le hcs
-      _ = 2 * √(∑ k, ‖y k‖ ^ 2) := by
-        rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
-          Real.sqrt_sq two_pos.le]
+  have hy := norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e y
+  rw [Fintype.card_fin, Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
+    Real.sqrt_sq two_pos.le] at hy
   have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hg₁ hp hρ
     hu₀ hD hdirac
   simp only [map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hu₀₁, mul_one] at heq

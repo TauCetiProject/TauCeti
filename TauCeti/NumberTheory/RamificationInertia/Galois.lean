@@ -70,6 +70,9 @@ transitivity.
 * `Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq`: a prime has `e * f = |G|`
   exactly when `G` fixes it.
 * `Ideal.card_inertia_eq_ramificationIdx`: the un-`In` form of the inertia count.
+* `Ideal.card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg`: with separable residue field
+  extensions, the number of inertia cosets in a finite Galois group is the number of primes
+  above the base prime times the residue degree.
 * `Ideal.isUnramifiedAt_pointwise_smul_iff`: unramifiedness is invariant under translation by
   an algebra automorphism.
 * `Ideal.isUnramifiedAt_of_isUnramifiedAt_of_isGaloisGroup`: unramifiedness transfers between
@@ -78,6 +81,8 @@ transitivity.
 * `Ideal.inertia_pointwise_smul`: translation leaves a normal inertia subgroup unchanged.
 * `Ideal.inertia_eq_of_liesOver`: when one of them is normal, all the primes above a fixed prime of
   the base have the same inertia subgroup.
+* `Ideal.inertia_le_of_liesOver`: a normal subgroup containing the inertia subgroup of one prime
+  above a fixed prime of the base contains those of all of them.
 
 ## Provenance
 
@@ -290,6 +295,25 @@ theorem card_inertia_eq_ramificationIdx (R : Type*) {S : Type*} [CommRing R] [Co
   (card_inertia_eq_ramificationIdxIn (G := G) (P.under R) P).trans
     (ramificationIdxIn_eq_ramificationIdx (P.under R) P G)
 
+/-- With separable residue field extensions at `p`, the number of cosets of the inertia
+subgroup at `P` in the finite Galois group equals the number of primes above `p` times the
+residue degree of `P`.
+
+Adapted from the cardinality formula in Axiom Math's `frobeniusQuotientOrder` in
+*DedekindZetaZeroFree*. -/
+theorem card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (P : Ideal S) [P.IsPrime] (p : Ideal R) [p.IsPrime] [P.LiesOver p]
+    (G : Type*) [Group G] [Finite G] [MulSemiringAction G S] [IsGaloisGroup G R S]
+    [Algebra.HasSeparableResidueFieldsAt R S p] :
+    Nat.card (G ⧸ P.inertia G) = (p.primesOver S).ncard * P.inertiaDeg R := by
+  have h := Ideal.ncard_primesOver_mul_card_inertia_mul_finrank (G := G) p P
+  have hi := (P.inertia G).card_eq_card_quotient_mul_card_subgroup
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := P.inertia G))
+  calc
+    _ = Nat.card G := hi.symm
+    _ = _ := by simpa only [mul_assoc, mul_comm, mul_left_comm] using h.symm
+
 section Unramified
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
@@ -345,6 +369,17 @@ theorem inertia_eq_of_liesOver {A B : Type*} [CommRing A] [CommRing B] [Algebra 
     [(P.inertia G).Normal] : P.inertia G = Q.inertia G := by
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_isGaloisGroup p P Q G
   exact (inertia_pointwise_smul σ P).symm
+
+/-- **A normal subgroup containing one inertia subgroup above a prime contains them all.** In a
+Galois extension the primes `P` and `Q` above `p` are conjugate, so their inertia subgroups are
+conjugate, and a normal subgroup such as the kernel of a character is stable under conjugation. -/
+theorem inertia_le_of_liesOver {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    (p : Ideal A) (P Q : Ideal B) [P.IsPrime] [P.LiesOver p] [Q.IsPrime] [Q.LiesOver p]
+    (G : Type*) [Group G] [Finite G] [MulSemiringAction G B] [IsGaloisGroup G A B]
+    {N : Subgroup G} [N.Normal] (h : P.inertia G ≤ N) : Q.inertia G ≤ N := by
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_isGaloisGroup p P Q G
+  rw [inertia_smul, ← Subgroup.Normal.map_conj_eq (H := N) σ]
+  exact Subgroup.map_mono h
 
 end Ideal
 
