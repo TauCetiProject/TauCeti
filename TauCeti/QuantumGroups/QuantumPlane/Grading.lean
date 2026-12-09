@@ -28,9 +28,9 @@ belong to degree one by `x_mem_homogeneousSubmodule` and `y_mem_homogeneousSubmo
 
 public noncomputable section
 
-namespace TauCeti.QuantumPlane
-
 open scoped DirectSum
+
+namespace TauCeti.QuantumPlane
 
 variable {R : Type*} [CommSemiring R] (q : R)
 
@@ -44,6 +44,7 @@ theorem homogeneousSubmodule_eq_span (n : ℕ) :
       Submodule.span R (basis q '' {p : ℕ × ℕ | p.1 + p.2 = n}) := by
   unfold homogeneousSubmodule
   congr 1
+  change Set.range ((basis q) ∘ (Subtype.val : Finset.antidiagonal n → ℕ × ℕ)) = _
   rw [Set.range_comp, Subtype.range_coe_subtype]
   simp only [Finset.mem_antidiagonal]
 
@@ -52,7 +53,7 @@ theorem mem_homogeneousSubmodule_iff (n : ℕ) (a : QuantumPlane q) :
     a ∈ homogeneousSubmodule q n ↔
       ∀ p, (basis q).repr a p ≠ 0 → p.1 + p.2 = n := by
   rw [homogeneousSubmodule_eq_span, Module.Basis.mem_span_image]
-  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_setOf_eq]
+  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_ofPred_eq]
 
 /-- A monomial belongs to the homogeneous component indexed by its total degree. -/
 theorem basis_mem_homogeneousSubmodule (j k : ℕ) :
@@ -62,7 +63,7 @@ theorem basis_mem_homogeneousSubmodule (j k : ℕ) :
 /-- The degree-`n` monomial basis, indexed by the exponent of `y`. -/
 def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmodule q n) :=
   (((basis q).spanImageFiber (fun p => p.1 + p.2) n).reindex
-    ((Equiv.subtypeEquivRight fun p => Finset.mem_antidiagonal.symm).trans
+    ((Equiv.subtypeEquivRight fun _ => Finset.mem_antidiagonal.symm).trans
       (Finset.Nat.antidiagonalEquivFin n))).map
     (LinearEquiv.ofEq _ _ (homogeneousSubmodule_eq_span q n).symm)
 
@@ -70,11 +71,11 @@ def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmod
 @[simp]
 theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
     (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
-  -- The native antidiagonal equivalence sends `j` back to `(j, n - j)`.
   simp only [homogeneousBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
-    LinearEquiv.ofEq_apply, Module.Basis.spanImageFiber_apply, Equiv.trans_symm,
-    Equiv.trans_apply, Equiv.subtypeEquivRight_symm_apply,
-    Finset.Nat.antidiagonalEquivFin_symm_apply]
+    LinearEquiv.coe_ofEq_apply, Module.Basis.spanImageFiber_apply]
+  -- The inverse antidiagonal equivalence has pair `(j, n - j)`; the subtype equivalence
+  -- only changes its membership proof, leaving this pair unchanged.
+  change basis q (j, n - j) = _
   exact basis_apply q (j : ℕ) (n - j)
 
 /-- Multiplication of homogeneous elements adds their total degrees. -/
@@ -115,7 +116,7 @@ instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
   mul_mem := by
     intro n m a b ha hb
     exact mul_mem_homogeneousSubmodule q ha hb
-  toDecomposition := (by
+  toDecomposition := (show DirectSum.IsInternal (homogeneousSubmodule q) from by
     simp_rw [homogeneousSubmodule_eq_span]
     exact (basis q).isInternal_span_image_fiber fun p => p.1 + p.2).chooseDecomposition
 
