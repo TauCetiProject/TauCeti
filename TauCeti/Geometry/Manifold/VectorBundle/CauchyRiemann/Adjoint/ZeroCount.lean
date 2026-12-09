@@ -7,65 +7,67 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.UniqueContinuation
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.EulerClass
-import TauCeti.Analysis.Complex.Wirtinger.SmulInequality
-import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
-import TauCeti.Topology.VectorBundle.ModelFiber
+public import TauCeti.Topology.VectorBundle.ModelFiber
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
-import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyRiemann
+public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyRiemann
 
 /-!
-# The zero count for the kernel of the formal adjoint on a line bundle
+# The zero count for the kernel of the formal adjoint of a real Cauchy–Riemann operator
 
-Let `L` be a complex line bundle over a compact Riemann surface `M`, smooth as a real vector bundle,
-with metrics on `TM` and `L` for which `i` is orthogonal, and let `D` be a smooth real
-Cauchy–Riemann operator on `L` with formal adjoint `D*`
-(`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`, built from a smooth connection). For a metric
-connection the smooth `(0,1)`-forms `η` with `D* η = 0`
-(`TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`) represent the cokernel of `D`. This file
-counts their zeros against the first Chern number of the bundle `Λ^{0,1} ⊗ L` of `(0,1)`-forms,
-which is `c₁(L)[M] + χ(M)` (`TauCeti.evalFundamentalClass_complexEulerClass_zeroOneFormSubmodule`):
-
-* a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
-  `-(c₁(L)[M] + χ(M))` of them
-  (`TauCeti.IsRealCauchyRiemannOperator.`
-  `ncard_le_neg_evalFundamentalClass_complexEulerClass_add_eulerChar_of_mem_kerFormalAdjoint`);
-* on a connected `M`, one vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero
-  (`TauCeti.IsRealCauchyRiemannOperator.`
-  `eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`), so the
-  kernel of `D*` is zero when `c₁(L)[M] + χ(M) > 0`
-  (`TauCeti.IsRealCauchyRiemannOperator.`
-  `kerFormalAdjoint_eq_bot_of_evalFundamentalClass_complexEulerClass_add_eulerChar_pos`).
-
-This is the cokernel half of the vanishing theorem of McDuff–Salamon, Theorem C.1.10 (iii), in the
-closed case; the kernel half is
+Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a smooth real
+Cauchy–Riemann operator on `L`, and `D*` its formal adjoint on `(0,1)`-forms with values in `L`,
+for compatible metrics and a smooth connection. This file proves the zero count for the kernel of
+`D*`: a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
+`-(c₁(L)[M] + χ(M))` zeros
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`), and on a connected
+`M` such an `η` vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`).
+On a connected `M` with `c₁(L)[M] + χ(M) > 0` the kernel of `D*` is therefore zero
+(`TauCeti.IsRealCauchyRiemannOperator.`
+`eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`).
+Since the kernel of `D*` is the cokernel of `D`, this is the surjectivity half of the vanishing
+theorem for line bundles (McDuff–Salamon, Theorem C.1.10 (iii)); the injectivity half is
 `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg`.
 
-## The argument
+The number `c₁(L)[M] + χ(M)` is the first Chern number of the complex line bundle `Λ^{0,1} ⊗ L` of
+`(0,1)`-forms with values in `L`
+(`TauCeti.evalFundamentalClass_complexEulerClass_zeroOneFormSubmodule`),
+of which `η` is a section. In a chart `i` of a finite bundle atlas, the values `r = ηᵢ(1)` at `1` of
+the readings of `η` solve the Cauchy–Riemann inequality `‖∂r‖ ≤ C ‖r‖` for the complex-linear
+Wirtinger derivative `∂`
+(`TauCeti.FiniteBundleAtlas.`
+`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`),
+so the zero count for sections solving such an inequality
+(`TauCeti.VectorBundleOrientation.`
+`ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le`)
+applies once `η` is read in trivializations of `Λ^{0,1} ⊗ L` in which its readings are `r`, up to a
+constant factor. That zero count is stated for bundles with model fibre `ℂ`, while the bundle of
+`(0,1)`-forms is built with the model fibre `Fin 1 → ℂ`. So the proof
 
-Each `η` is a section of `Λ^{0,1} ⊗ L` (`TauCeti.SmoothAlmostComplexStructure.zeroOneFormSubmodule`
-with its bundle structure `TauCeti.SmoothAlmostComplexStructure.zeroOneFiberBundle`), a complex
-line bundle whose model fibre is the one-dimensional coordinate space
-`Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ`. Transporting the bundle structure along a complex-linear
-isomorphism of model fibres (`FiberBundle.ofModelFiberHomeomorph`,
-`VectorBundle.ofModelFiberContinuousLinearEquiv`) gives it model fibre `ℂ`, without changing its
-first Chern class (`TauCeti.complexEulerClass_eq_of_fiberwise`). Read in a chart `i` of a finite
-bundle atlas of `L` whose chart domains lie in base sets of trivializations of `Λ^{0,1} ⊗ L`
-(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`), `η` is `(r / b) • σ`, where `r`
-is the value at `1` of the reading of `η` in the chart, `σ` a form of the chart frame of
-`(0,1)`-forms (`TauCeti.FiniteBundleAtlas.zeroOneFrame`) and `b ≠ 0` the value at `1` of its
-reading. So the reading of `η` in the trivialization of `Λ^{0,1} ⊗ L` is `g r`, with `g` the
-reading of `σ` divided by `b`, smooth and nowhere zero. The adjoint equation gives
-`‖∂r‖ ≤ C ‖r‖` (`TauCeti.FiniteBundleAtlas.`
-`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`), and the product
-rule for the Wirtinger derivative gives `‖∂(g r)‖ ≤ (C + ‖∂g‖ / ‖g‖) ‖g r‖`. This is the
-hypothesis of the zero count for sections solving an anti-Cauchy–Riemann inequality
-(`TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyRiemann`). The holomorphic charts
-carry the complex orientation of `M` to that of `ℂ`
-(`TauCeti.localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas`), and the
-complex-linear trivializations of `Λ^{0,1} ⊗ L` read its complex orientation as that of `ℂ`
-(`TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation`).
+* changes the model fibre of `Λ^{0,1} ⊗ L` to `ℂ` along `Fin 1 → ℂ ≃ ℂ`
+  (`VectorBundle.ofModelFiberContinuousLinearEquiv`), which does not change its fibres, so its
+  Euler class is unchanged (`TauCeti.complexEulerClass_eq_of_fiberwise`);
+* trivializes it over the domain of chart `i` by the coordinate along the chart frame form
+  `TauCeti.FiniteBundleAtlas.zeroOneFrame`, a local frame of `Λ^{0,1} ⊗ L`
+  (`TauCeti.FiniteBundleAtlas.isSubbundleFrameOn_zeroOneFrame`), read through the same change of
+  model fibre (`Bundle.Trivialization.transModelFiber`). The frame form reads as `w ↦ conj w • b`
+  for a fixed `b ≠ 0`, so that a `(0,1)`-form reads as `b⁻¹ r`; these trivializations are complex
+  linear and so carry the complex orientation to the standard orientation of `ℂ`
+  (`TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation`).
+
+## Main results
+
+* `TauCeti.IsRealCauchyRiemannOperator.`
+  `ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint`: the zero count for
+  the kernel of `D*`.
+* `TauCeti.IsRealCauchyRiemannOperator.`
+  `eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard`: a solution
+  of `D* η = 0` vanishing at more than `-(c₁(L)[M] + χ(M))` points is zero.
+* `TauCeti.IsRealCauchyRiemannOperator.`
+  `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`: the kernel of `D*`
+  vanishes when `c₁(L)[M] + χ(M) > 0`.
 
 ## References
 
@@ -77,60 +79,12 @@ public section
 
 noncomputable section
 
-open Bundle Filter Module Set Topology
-open ContinuousLinearMap (antilinearOfOneL)
-open scoped Manifold ContDiff RealInnerProductSpace TauCeti.ComplexManifold
+open Bundle Module Set Filter Topology
+open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
-open SmoothAlmostComplexStructure
-
-namespace FiniteBundleAtlas
-
-variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
-  {L : M → Type} [TopologicalSpace (TotalSpace ℂ L)] [∀ x, AddCommGroup (L x)]
-  [∀ x, Module ℝ (L x)] [∀ x, Module ℂ (L x)] [∀ x, IsScalarTower ℝ ℂ (L x)]
-  [∀ x, TopologicalSpace (L x)] [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
-  [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
-
-local instance instVectorBundleRealAdjointZeroCount : VectorBundle ℝ ℂ L :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ L
-
-variable [RiemannianBundle L] [∀ x, ContinuousSMul ℂ (L x)] (A : FiniteBundleAtlas ℂ M ℂ L)
-  (i : Fin A.n)
-
-/-- **A `(0,1)`-form on a line bundle in the chart frame.** At a point of the base set of the
-trivialization of one-forms where `θ` is a `(0,1)`-form, `θ` is the complex multiple
-`(r / bₖ) • eₖ` of any form `eₖ` of the chart frame (`TauCeti.FiniteBundleAtlas.zeroOneFrame`),
-where `r` is the value at `1` of the reading of `θ` at the chart point and `bₖ` the value at `1` of
-the reading of `eₖ`. -/
-private theorem eq_coord_apply_one_div_smul_zeroOneFrame
-    {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x} {x : M}
-    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (hx : x ∈ (A.tangentHom.triv i).baseSet)
-    (k : Fin (finrank ℝ ℂ)) :
-    θ x = (A.tangentHom.coord i θ (A.chart i x) 1 / finBasis ℝ ℂ k) • A.zeroOneFrame i k x := by
-  have hx' := A.mem_tangentHom_triv_baseSet_iff.1 hx
-  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx'.1
-  have hb := (finBasis ℝ ℂ).ne_zero k
-  set c := A.tangentHom.coord i θ (A.chart i x) 1 / finBasis ℝ ℂ k
-  have hc : A.tangentHom.coord i θ (A.chart i x) =
-      A.tangentHom.coord i (c • A.zeroOneFrame i k) (A.chart i x) := by
-    rw [coord_tangentHom_smul, coord_zeroOneFrame A i k (hxy.symm ▸ hx),
-      coord_tangentHom_eq_antilinearOfOneL A i (hxy.symm ▸ hx) (hxy.symm ▸ hθ)]
-    ext v
-    simp only [ContinuousLinearMap.antilinearOfOneL_apply_apply, smul_apply,
-      smul_eq_mul, c]
-    field_simp
-  calc θ x = (A.tangentHom.triv i).symmL ℝ x (A.tangentHom.coord i θ (A.chart i x)) :=
-        (A.tangentHom.symmL_coord_chart (i := i) hx'.1 hx θ).symm
-    _ = (c • A.zeroOneFrame i k) x := by
-        rw [hc]; exact A.tangentHom.symmL_coord_chart (i := i) hx'.1 hx _
-
-end FiniteBundleAtlas
-
-/-! ### The bundle of `(0,1)`-forms with model fibre `ℂ` -/
-
-section ZeroOneBundle
+open SmoothAlmostComplexStructure FiniteBundleAtlas Bundle.ContinuousComplexStructure
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
   {L : M → Type} [TopologicalSpace (TotalSpace ℂ L)] [∀ x, AddCommGroup (L x)]
@@ -138,159 +92,149 @@ variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(�
   [∀ x, TopologicalSpace (L x)] [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
   [∀ x, ContinuousSMul ℂ (L x)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
 
-local instance instVectorBundleRealZeroOneBundleAdjointZeroCount : VectorBundle ℝ ℂ L :=
+local instance instVectorBundleRealAdjointZeroCount : VectorBundle ℝ ℂ L :=
   VectorBundle.restrictScalars ℝ ℂ ℂ L
 
 variable [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)]
 
-/-- The total space of `Λ^{0,1} ⊗ L` carries the topology induced from the one-forms. -/
-local instance instTopologicalSpaceZeroOneAdjointZeroCount :
-    TopologicalSpace (TotalSpace (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) :=
-  subbundleTopology (ℂ →L[ℝ] ℂ) ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L))
+/-! ### The bundle of `(0,1)`-forms with model fibre `ℂ` -/
 
-/-- `Λ^{0,1} ⊗ L` with its bundle structure from local smooth frames. -/
-local instance instFiberBundleZeroOneAdjointZeroCount :
-    FiberBundle (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
+/-- The index type of the model fibre of `Λ^{0,1} ⊗ L`, which has a single element. -/
+private abbrev Idx : Type := Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ)
+
+private local instance instUniqueIdx : Unique Idx :=
+  (finCongr (by simp [Complex.finrank_real_complex] : finrank ℝ ℂ / 2 * finrank ℂ ℂ = 1)).unique
+
+/-- The model fibre of the bundle of `(0,1)`-forms with values in `L`. -/
+private abbrev Model : Type := Idx → ℂ
+
+variable (L) in
+/-- The fibres of the bundle `Λ^{0,1} ⊗ L` of `(0,1)`-forms with values in `L`. -/
+private abbrev Fib (x : M) : Type := (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x
+
+private local instance instTopologicalSpaceFib : TopologicalSpace (TotalSpace Model (Fib L)) :=
+  subbundleTopology (ℂ →L[ℝ] ℂ) (F' := Model)
+    ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L))
+
+private local instance instFiberBundleFib : FiberBundle Model (Fib L) :=
   (ofComplexManifold ℂ M).zeroOneFiberBundle (F := ℂ) (V := L) ∞ le_rfl
 
-local instance instVectorBundleZeroOneAdjointZeroCount :
-    VectorBundle ℂ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
+private local instance instVectorBundleFib : VectorBundle ℂ Model (Fib L) :=
   (ofComplexManifold ℂ M).zeroOneVectorBundle (F := ℂ) (V := L) ∞ le_rfl
 
-local instance instVectorBundleRealZeroOneAdjointZeroCount :
-    VectorBundle ℝ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
-  VectorBundle.restrictScalars ℝ ℂ _ _
+/-! The bundle `Λ^{0,1} ⊗ L` with model fibre `ℂ`, through `ℂ ≃ (Idx → ℂ)`. -/
 
-local instance instContMDiffVectorBundleZeroOneAdjointZeroCount :
-    ContMDiffVectorBundle ∞ (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) 𝓘(ℝ, ℂ) :=
-  (ofComplexManifold ℂ M).zeroOneContMDiffVectorBundle (F := ℂ) (V := L) ∞ le_rfl
-
-/-- A complex-linear identification of the model fibre of `Λ^{0,1} ⊗ L` with `ℂ`. -/
-private def zeroOneModelEquiv : (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) ≃L[ℂ] ℂ :=
-  ContinuousLinearEquiv.ofFinrankEq
-    (by rw [finrank_zeroOneFormSubmodule_model_eq_one, finrank_self])
-
-/-- The total space of `Λ^{0,1} ⊗ L` with model fibre `ℂ` carries the topology induced from the
-original total space. -/
-local instance instTopologicalSpaceZeroOneModelAdjointZeroCount :
-    TopologicalSpace
-      (TotalSpace ℂ fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) :=
-  totalSpaceModelFiberInduced (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) ℂ _
+private local instance instTopologicalSpaceFibModelC : TopologicalSpace (TotalSpace ℂ (Fib L)) :=
+  totalSpaceModelFiberInduced Model ℂ (Fib L)
 
 omit [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] in
-/-- The topology of `Λ^{0,1} ⊗ L` with model fibre `ℂ` is induced from the original one. -/
-private theorem isInducing_zeroOneModel :
-    IsInducing fun p : TotalSpace ℂ
-        (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) ↦
-      TotalSpace.mk' (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-        (E := fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) p.proj p.snd :=
-  isInducing_totalSpaceModelFiberInduced _ _ _
+private theorem isInducing_fib :
+    IsInducing fun p : TotalSpace ℂ (Fib L) ↦ TotalSpace.mk' Model p.proj p.snd :=
+  isInducing_totalSpaceModelFiberInduced Model ℂ (Fib L)
 
-/-- `Λ^{0,1} ⊗ L` with model fibre `ℂ`, through `zeroOneModelEquiv`. -/
-private local instance instFiberBundleZeroOneModelAdjointZeroCount :
-    FiberBundle ℂ fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
-  FiberBundle.ofModelFiberHomeomorph _ zeroOneModelEquiv.toHomeomorph isInducing_zeroOneModel
+private local instance instFiberBundleFibModelC : FiberBundle ℂ (Fib L) :=
+  FiberBundle.ofModelFiberHomeomorph Model (ContinuousLinearEquiv.funUnique Idx ℂ ℂ).toHomeomorph
+    isInducing_fib
 
-private local instance instVectorBundleZeroOneModelAdjointZeroCount :
-    VectorBundle ℂ ℂ fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
-  VectorBundle.ofModelFiberContinuousLinearEquiv _ zeroOneModelEquiv isInducing_zeroOneModel
+private local instance instVectorBundleFibModelC : VectorBundle ℂ ℂ (Fib L) :=
+  VectorBundle.ofModelFiberContinuousLinearEquiv Model (ContinuousLinearEquiv.funUnique Idx ℂ ℂ)
+    isInducing_fib
 
-private local instance instVectorBundleRealZeroOneModelAdjointZeroCount :
-    VectorBundle ℝ ℂ fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ
-    fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x
+private local instance instVectorBundleRealFibModelC : VectorBundle ℝ ℂ (Fib L) :=
+  VectorBundle.restrictScalars ℝ ℂ ℂ (Fib L)
 
-/-- The preferred trivializations of `Λ^{0,1} ⊗ L` for the two model fibres have the same base
-set. -/
-private theorem baseSet_trivializationAt_zeroOneModel (b : M) :
-    (trivializationAt ℂ (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x)
-      b).baseSet =
-    (trivializationAt (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) b).baseSet := by
-  rw [FiberBundle.trivializationAt_ofModelFiberHomeomorph, Trivialization.transModelFiber_baseSet]
-
-/-- The preferred trivialization of `Λ^{0,1} ⊗ L` with model fibre `ℂ` reads through
-`zeroOneModelEquiv` the coordinate of the original one. -/
-private theorem snd_trivializationAt_zeroOneModel (b : M)
-    (p : TotalSpace ℂ (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x)) :
-    (trivializationAt ℂ (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x)
-      b p).2 =
-    zeroOneModelEquiv (trivializationAt (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) b
-        ⟨p.proj, p.snd⟩).2 :=
-  FiberBundle.trivializationAt_ofModelFiberHomeomorph_snd _ _ _ b p
-
-/-- The first Chern class of `Λ^{0,1} ⊗ L` does not depend on the model fibre. -/
-private theorem complexEulerClass_zeroOneModel :
-    complexEulerClass ℂ (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x)
-        (finrank_self ℂ) =
-      complexEulerClass (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-        (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x)
-        finrank_zeroOneFormSubmodule_model_eq_one :=
-  complexEulerClass_eq_of_fiberwise finrank_zeroOneFormSubmodule_model_eq_one (finrank_self ℂ)
-    (φ := fun _ ↦ ContinuousLinearEquiv.refl ℂ _) isInducing_zeroOneModel.continuous
-
-/-- A `(0,1)`-form, as a section of the bundle `Λ^{0,1} ⊗ L` of `(0,1)`-forms. -/
-private def zeroOneSection (θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x)
-    (hθ : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (x : M) :
-    (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
-  ⟨θ x, ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2 (hθ x)⟩
-
-/-- A `(0,1)`-form smooth on `U` as a one-form is smooth on `U` as a section of `Λ^{0,1} ⊗ L`. -/
-private theorem contMDiffOn_zeroOneSection {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
-    (hθ : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) {U : Set M}
-    (hs : ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) ∞
-      (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] L y) x
-        (θ x)) U) :
-    ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)) ∞
-      (fun x ↦ TotalSpace.mk' (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ) x
-        (zeroOneSection θ hθ x)) U := by
-  refine ((ofComplexManifold ℂ M).contMDiff_zeroOneFormProjection (F := ℂ) (V := L) ∞ le_rfl
-    |>.comp_contMDiffOn hs).congr fun x _ ↦ ?_
-  simp only [Function.comp_apply, zeroOneFormProjection_apply]
-  exact congrArg (TotalSpace.mk x) (zeroOnePartToRange_coe _ x (zeroOneSection θ hθ x)).symm
-
-/-- A smooth `(0,1)`-form is a continuous section of `Λ^{0,1} ⊗ L` with model fibre `ℂ`. -/
-private theorem continuous_zeroOneSection {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
-    (hη01 : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x))
-    (hηs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) ∞
-      (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] L y) x
-        (η x))) :
-    Continuous fun x ↦ TotalSpace.mk' ℂ
-      (E := fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) x
-        (zeroOneSection η hη01 x) :=
-  isInducing_zeroOneModel.continuous_iff.2
-    (contMDiffOn_univ.1 (contMDiffOn_zeroOneSection hη01 hηs.contMDiffOn)).continuous
-
-omit [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
-  [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] in
-private theorem zeroOneSection_eq_zero_iff
-    {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
-    (hη01 : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) (x : M) :
-    zeroOneSection η hη01 x = 0 ↔ η x = 0 :=
-  Submodule.mk_eq_zero _ _
-
-/-- `c₁(Λ^{0,1} ⊗ L)[M] = c₁(L)[M] + χ(M)`, for the bundle of `(0,1)`-forms with model fibre `ℂ`. -/
-private theorem evalFundamentalClass_complexEulerClass_zeroOneModel [T2Space M] [CompactSpace M] :
+/-- The first Chern number of `Λ^{0,1} ⊗ L` with model fibre `ℂ` is `c₁(L)[M] + χ(M)`. -/
+private theorem evalFundamentalClass_complexEulerClass_fib [T2Space M] [CompactSpace M] :
     ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
-        (complexEulerClass ℂ
-          (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (r := 0)
-          (finrank_self ℂ))).down =
+        (complexEulerClass ℂ (Fib L) (r := 0) (finrank_self ℂ))).down =
       ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M := by
-  rw [complexEulerClass_zeroOneModel]
+  rw [complexEulerClass_eq_of_fiberwise finrank_zeroOneFormSubmodule_model_eq_one (finrank_self ℂ)
+    (φ := fun b ↦ ContinuousLinearEquiv.refl ℂ (Fib L b))
+    ((totalSpaceModelFiberHomeomorph Model (Fib L) isInducing_fib).continuous.congr fun v ↦ by
+      simp)]
   exact evalFundamentalClass_complexEulerClass_zeroOneFormSubmodule
 
-/-! ### The reading of a solution of the adjoint equation -/
+/-! ### Trivializations reading a `(0,1)`-form at `1` -/
 
-variable [T2Space M] [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
+/-- An index of the real chart frame of `(0,1)`-forms. -/
+private def k₀ : Fin (finrank ℝ ℂ) := ⟨0, by simp [Complex.finrank_real_complex]⟩
+
+/-- The value at `1` of the reading of the chart frame form `zeroOneFrame A i k₀`. -/
+private def b₀ : ℂ := finBasis ℝ ℂ k₀
+
+section Chart
+
+variable [RiemannianBundle L] (A : FiniteBundleAtlas ℂ M ℂ L)
+
+/-- The trivialization of `Λ^{0,1} ⊗ L` given by the chart frame form `zeroOneFrame A i k₀`. -/
+private def frameTriv (i : Fin A.n) : Trivialization Model (π Model (Fib L)) :=
+  (A.isSubbundleFrameOn_zeroOneFrame i (finrank_self ℂ) (ι := Idx) k₀).trivialization
+    (A.tangentHom.triv i).open_baseSet
+
+/-- A `(0,1)`-form on the base set of chart `i` is its coordinate times the chart frame form. -/
+private theorem coe_eq_frameTriv_smul (i : Fin A.n) {x : M}
+    (hx : x ∈ (A.tangentHom.triv i).baseSet) (θ : Fib L x) :
+    (θ : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x) =
+      (frameTriv A i ⟨x, θ⟩).2 default • A.zeroOneFrame i k₀ x := by
+  have h := ((A.isSubbundleFrameOn_zeroOneFrame i (finrank_self ℂ) (ι := Idx) k₀).basis
+    hx).sum_equivFun θ
+  rw [Fintype.sum_unique] at h
+  rw [frameTriv, IsSubbundleFrameOn.trivialization_apply _ _ hx]
+  conv_lhs => rw [← h]
+  simp
+
+private local instance instIsLinearFrameTriv (i : Fin A.n) : (frameTriv A i).IsLinear ℂ := by
+  unfold frameTriv
+  infer_instance
+
+/-- The trivialization of `Λ^{0,1} ⊗ L` with model fibre `ℂ` sending a `(0,1)`-form to its
+coordinate in the chart frame form `zeroOneFrame A i k₀`. -/
+private def chartTriv (i : Fin A.n) : Trivialization ℂ (π ℂ (Fib L)) :=
+  (frameTriv A i).transModelFiber (ContinuousLinearEquiv.funUnique Idx ℂ ℂ).toHomeomorph
+    isInducing_fib
+
+private local instance instIsLinearChartTriv (i : Fin A.n) : (chartTriv A i).IsLinear ℂ := by
+  unfold chartTriv
+  infer_instance
+
+private theorem chartTriv_baseSet (i : Fin A.n) :
+    (chartTriv A i).baseSet = (A.tangentHom.triv i).baseSet := by
+  rw [chartTriv, Trivialization.transModelFiber_baseSet, frameTriv,
+    IsSubbundleFrameOn.trivialization_baseSet]
+
+private local instance instIsLinearRealChartTriv (i : Fin A.n) : (chartTriv A i).IsLinear ℝ :=
+  Trivialization.isLinear_restrictScalars ℝ ℂ (chartTriv A i)
+
+/-- **The reading of a `(0,1)`-form in `chartTriv A i`** at the point read at `y` in chart `i` is
+`b₀⁻¹` times the value at `1` of its reading in chart `i`. -/
+private theorem chartTriv_apply_snd_eq {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
+    (hη : ∀ x, η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (i : Fin A.n)
+    {y : ℂ} (hy : y ∈ A.image i) :
+    (chartTriv A i ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hη _⟩⟩).2 =
+      b₀⁻¹ * A.tangentHom.coord i η y 1 := by
+  have hx := (A.image_subset_target_inter_preimage_baseSet_tangentHom i hy).2
+  set c := (frameTriv A i ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hη _⟩⟩).2 default
+  have hc := coe_eq_frameTriv_smul A i hx ⟨η ((A.chart i).symm y), hη _⟩
+  -- The reading of `η` at `y` is that of the form `c • zeroOneFrame A i k₀`, which agrees with `η`
+  -- at the point read at `y`.
+  have hcoord : A.tangentHom.coord i η y = c • A.tangentHom.coord i (A.zeroOneFrame i k₀) y := by
+    rw [← coord_tangentHom_smul, A.tangentHom.coord_def i η y, A.tangentHom.coord_def i _ y]
+    exact congrArg (fun θ ↦ (A.tangentHom.triv i ⟨(A.chart i).symm y, θ⟩).2) hc
+  rw [chartTriv, Trivialization.transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+    ContinuousLinearEquiv.coe_funUnique, Function.eval, hcoord, coord_zeroOneFrame A i k₀ hx]
+  simp only [smul_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply_one, smul_eq_mul, b₀]
+  rw [mul_comm c, ← mul_assoc, inv_mul_cancel₀ ((finBasis ℝ ℂ).ne_zero k₀), one_mul]
+
+end Chart
+
+namespace IsRealCauchyRiemannOperator
+
+open scoped RealInnerProductSpace
+
+variable [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L]
   {D : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
@@ -301,264 +245,170 @@ variable [T2Space M] [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ Tange
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
   (hV : ∀ x (u v : L x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
-  (A : FiniteBundleAtlas ℂ M ℂ L) (i : Fin A.n)
   {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
 
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L] in
-/-- **The reading of a `(0,1)`-form in `Λ^{0,1} ⊗ L` is a nonvanishing multiple of its chart
-reading.** Let the domain of chart `i` lie in the base set of the preferred trivialization of
-`Λ^{0,1} ⊗ L` (with model fibre `ℂ`) at the centre of the chart. On the chart image, the reading
-of a `(0,1)`-form `θ` in that trivialization is `g • r`, where `r` is the value at `1` of the
-reading of `θ` in chart `i` and `g` is smooth and vanishes nowhere.
+/-- The bound `λᵢ ‖Kᵢ‖ / 2` of the Cauchy–Riemann inequality solved by the readings of the kernel
+of `D*` in chart `i`. -/
+private def chartBound (A : FiniteBundleAtlas ℂ M ℂ L) (i : Fin A.n) (y : ℂ) : ℝ :=
+  A.chartConformalFactor i y * ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2
 
-In chart `i`, `θ` is `(r / b) • σ`, with `σ` a form of the chart frame of `(0,1)`-forms and `b ≠ 0`
-the value at `1` of its reading, so `g` is the reading of `σ` divided by `b`. -/
-private theorem FiniteBundleAtlas.exists_eqOn_reading_smul
-    (hΛ : A.dom i ⊆ (trivializationAt ℂ
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (A.center i)).baseSet)
-    (hθ : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) :
-    ∃ g : ℂ → ℂ, ContDiffOn ℝ ∞ g (A.image i) ∧ (∀ y ∈ A.image i, g y ≠ 0) ∧
-      EqOn (fun y ↦ (trivializationAt ℂ
-        (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (A.center i)
-          (TotalSpace.mk' ℂ ((A.chart i).symm y) (zeroOneSection η hθ ((A.chart i).symm y)))).2)
-        (fun y ↦ g y • A.tangentHom.coord i η y 1) (A.image i) := by
-  set e₁ := trivializationAt (Fin (finrank ℝ ℂ / 2 * finrank ℂ ℂ) → ℂ)
-    (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (A.center i)
-  set e := trivializationAt ℂ
-    (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (A.center i)
-  set k₀ : Fin (finrank ℝ ℂ) := ⟨0, finrank_pos⟩
-  have hb : finBasis ℝ ℂ k₀ ≠ 0 := (finBasis ℝ ℂ).ne_zero k₀
-  set σ := zeroOneSection (A.zeroOneFrame i k₀) (A.isZeroOneForm_zeroOneFrame i k₀)
-  set G : ℂ → ℂ := fun y ↦ (e (TotalSpace.mk' ℂ ((A.chart i).symm y) (σ ((A.chart i).symm y)))).2
-  have hdom {y : ℂ} (hy : y ∈ A.image i) : (A.chart i).symm y ∈ A.dom i := A.symm_mem_dom hy
-  have hΛ₁ : A.dom i ⊆ e₁.baseSet := hΛ.trans (baseSet_trivializationAt_zeroOneModel _).subset
-  refine ⟨fun y ↦ (finBasis ℝ ℂ k₀)⁻¹ * G y, contDiffOn_const.mul ?_, fun y hy ↦ ?_,
-    fun y hy ↦ ?_⟩
-  · -- `G` is smooth on the chart image: `σ` is smooth as a section of `Λ^{0,1} ⊗ L`.
-    have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
-    have hS : IsOpen ((A.tangentHom.triv i).baseSet ∩ e₁.baseSet) :=
-      (A.tangentHom.triv i).open_baseSet.inter e₁.open_baseSet
-    have h1 := (e₁.contMDiffOn_section_iff hS inter_subset_right).1
-      ((contMDiffOn_zeroOneSection (A.isZeroOneForm_zeroOneFrame i k₀)
-        (A.contMDiffOn_zeroOneFrame i k₀)).mono inter_subset_left)
-    have h2 :=
-      ((zeroOneModelEquiv.toContinuousLinearMap.restrictScalars ℝ).contDiff.comp_contDiffOn
-        (h1.contDiffOn_comp_symm_of_mem_maximalAtlas
-          (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, ℂ)) (n := ∞) (A.center i))))
-    refine (h2.mono fun y hy ↦ ⟨(A.image_subset_target_inter_preimage_baseSet i hy).1,
-      A.tangentHom.dom_subset_baseSet i (hdom hy), hΛ₁ (hdom hy)⟩).congr fun y _ ↦
-        snd_trivializationAt_zeroOneModel _ _
-  · -- `G` vanishes nowhere, since `σ` does not.
-    have hx := hdom hy
-    refine mul_ne_zero (inv_ne_zero hb) fun h ↦ ?_
-    have h' : e₁.continuousLinearEquivAt ℂ _ (hΛ₁ hx) (σ ((A.chart i).symm y)) = 0 :=
-      zeroOneModelEquiv.injective (((snd_trivializationAt_zeroOneModel _ _).symm.trans h).trans
-        (map_zero _).symm)
-    rw [map_eq_zero_iff _ (e₁.continuousLinearEquivAt ℂ _ (hΛ₁ hx)).injective] at h'
-    exact A.zeroOneFrame_ne_zero i k₀ hx (congrArg Subtype.val h')
-  · -- `θ` is `(r / b) • σ`.
-    have hx := hdom hy
-    have hxy : A.chart i ((A.chart i).symm y) = y :=
-      (A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hy).1
-    have hs : zeroOneSection η hθ ((A.chart i).symm y) =
-        (A.tangentHom.coord i η y 1 / finBasis ℝ ℂ k₀) • σ ((A.chart i).symm y) := by
-      apply Subtype.ext
-      have h := A.eq_coord_apply_one_div_smul_zeroOneFrame i (hθ ((A.chart i).symm y))
-        (A.tangentHom.dom_subset_baseSet i hx) k₀
-      rw [hxy] at h
-      exact h
-    simp only [G, hs]
-    rw [(e.linear ℂ (hΛ hx)).map_smul, smul_eq_mul, smul_eq_mul]
-    ring
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L]
+  [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
+include hJ in
+/-- **The readings of the kernel of `D*` in the trivializations `chartTriv A i`.** On the image of
+chart `i`, the reading of a smooth `(0,1)`-form `η` with `D* η = 0` in `chartTriv A i` is `C¹` and
+solves the Cauchy–Riemann inequality `‖∂f‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖f‖` for the complex-linear
+Wirtinger derivative `∂`. -/
+private theorem chartTriv_reading (A : FiniteBundleAtlas ℂ M ℂ L) (hη : η ∈ hD.kerFormalAdjoint cov)
+    (hmem : ∀ x, η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (i : Fin A.n) :
+    ContDiffOn ℝ 1 (fun y ↦ (chartTriv A i
+        ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2) (A.image i) ∧
+      ∀ y ∈ A.image i, ‖wirtingerDeriv (fun y ↦ (chartTriv A i
+          ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2) y‖ ≤
+        chartBound hD cov A i y * ‖(chartTriv A i
+          ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2‖ := by
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
+  have hηs := ((hD.mem_kerFormalAdjoint cov).1 hη).1
+  have hr : ContDiffOn ℝ 1 (fun y ↦ A.tangentHom.coord i η y 1) (A.image i) :=
+    image_tangentHom A i ▸
+      ((A.tangentHom.contDiffOn_coord_image hηs i).clm_apply contDiffOn_const).of_le (by simp)
+  have heq : EqOn (fun y ↦ (chartTriv A i
+      ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2)
+      (b₀⁻¹ • fun y ↦ A.tangentHom.coord i η y 1) (A.image i) := fun y hy ↦
+    chartTriv_apply_snd_eq A hmem i hy
+  refine ⟨(contDiffOn_const.smul hr).congr heq, fun y hy ↦ ?_⟩
+  -- Near `y` the reading is `b₀⁻¹` times the value at `1` of the chart reading of `η`, which solves
+  -- the inequality.
+  have hW : wirtingerDeriv (fun y ↦ (chartTriv A i
+      ⟨(A.chart i).symm y, ⟨η ((A.chart i).symm y), hmem _⟩⟩).2) y =
+      wirtingerDeriv (b₀⁻¹ • fun y ↦ A.tangentHom.coord i η y 1) y := by
+    rw [wirtingerDeriv_eq_complexLinearPart, wirtingerDeriv_eq_complexLinearPart,
+      (Filter.eventuallyEq_of_mem ((A.image i).isOpen.mem_nhds hy) heq).fderiv_eq]
+  have hb := A.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint hD cov hJ
+    hη i hy
+  rw [ContinuousLinearMap.complexLinearPartL_apply, ← wirtingerDeriv_eq_complexLinearPart] at hb
+  have hy' := heq hy
+  simp only [Pi.smul_apply] at hy'
+  rw [hW, wirtingerDeriv_const_smul, norm_smul, hy', norm_smul, chartBound]
+  calc ‖b₀⁻¹‖ * ‖wirtingerDeriv (fun y ↦ A.tangentHom.coord i η y 1) y‖
+      ≤ ‖b₀⁻¹‖ * (A.chartConformalFactor i y *
+          ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2 *
+            ‖A.tangentHom.coord i η y 1‖) := by gcongr
+    _ = _ := by ring
 
-include hD hDs hJ hV in
-/-- **The reading of a solution of the adjoint equation solves an anti-Cauchy–Riemann inequality.**
-Let `η` be a smooth `(0,1)`-form with `D* η = 0`, and let the domain of chart `i` lie in the base
-set of the preferred trivialization of `Λ^{0,1} ⊗ L` (with model fibre `ℂ`) at the centre of the
-chart. Then the reading `f` of `η` in that trivialization and chart is `C¹` on the chart image and
-satisfies `‖∂f‖ ≤ K ‖f‖` there, for a locally bounded `K`.
-
-The reading is `g • r` (`TauCeti.FiniteBundleAtlas.exists_eqOn_reading_smul`), with `r` the value
-at `1` of the reading of `η` in chart `i`. The adjoint equation gives `‖∂r‖ ≤ C ‖r‖`
-(`TauCeti.FiniteBundleAtlas.`
-`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`), and multiplying by
-`g` keeps such an inequality (`TauCeti.exists_continuousOn_norm_wirtingerDeriv_smul_le`). -/
-private theorem FiniteBundleAtlas.contDiffOn_reading_and_norm_wirtingerDeriv_le
-    (hΛ : A.dom i ⊆ (trivializationAt ℂ
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (A.center i)).baseSet)
-    (hη : η ∈ hD.kerFormalAdjoint cov) :
-    let hη01 := ((hD.mem_kerFormalAdjoint cov).1 hη).2.1
-    let f : ℂ → ℂ := fun y ↦ (trivializationAt ℂ
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (A.center i)
-        (TotalSpace.mk' ℂ ((A.chart i).symm y) (zeroOneSection η hη01 ((A.chart i).symm y)))).2
-    ContDiffOn ℝ 1 f (A.image i) ∧ ∃ K : ℂ → ℝ, (∀ y ∈ A.image i, ∃ B, ∀ᶠ w in 𝓝 y, K w ≤ B) ∧
-      ∀ y ∈ A.image i, ‖wirtingerDeriv f y‖ ≤ K y * ‖f y‖ := by
-  intro hη01 f
-  obtain ⟨g, hg, hg0, hfeq⟩ := A.exists_eqOn_reading_smul i hΛ hη01
-  have hU : IsOpen (A.image i : Set ℂ) := (A.image i).isOpen
-  -- The value `r` at `1` of the chart reading of `η` is smooth on the chart image.
-  have hr : ContDiffOn ℝ ∞ (fun y ↦ A.tangentHom.coord i η y 1) (A.image i) := by
-    have h := A.tangentHom.contDiffOn_coord_image ((hD.mem_kerFormalAdjoint cov).1 hη).1 i
-    rw [image_tangentHom] at h
-    exact h.clm_apply contDiffOn_const
-  -- The coefficient `C` of the adjoint equation is continuous on the chart image.
-  have hsub : (A.image i : Set ℂ) ⊆
-      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet :=
-    fun y hy ↦ ⟨(A.image_subset_target_inter_preimage_baseSet i hy).1,
-      A.tangentHom.dom_subset_baseSet i (A.symm_mem_dom hy)⟩
-  have hC : ContinuousOn (fun y ↦ A.chartConformalFactor i y *
-      ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2) (A.image i) :=
-    (((A.contDiffOn_chartConformalFactor i).continuousOn.mono fun y hy ↦ (hsub hy).1).mul
+include hDs hJ hV in
+/-- The bound `λᵢ ‖Kᵢ‖ / 2` is locally bounded on the image of chart `i`. -/
+private theorem exists_eventually_chartBound_le [T2Space M] (A : FiniteBundleAtlas ℂ M ℂ L)
+    (i : Fin A.n)
+    {y : ℂ} (hy : y ∈ A.image i) : ∃ B, ∀ᶠ w in 𝓝 y, chartBound hD cov A i w ≤ B := by
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
+  have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
+  have hC : ContinuousOn (chartBound hD cov A i) (A.image i) :=
+    (((A.contDiffOn_chartConformalFactor i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
       ((A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs hJ hV).continuousOn.mono
         hsub).norm).div_const 2
-  obtain ⟨K, hK, hfK⟩ := exists_continuousOn_norm_wirtingerDeriv_smul_le hU
-    (hg.of_le (by simp)) hg0 (hr.differentiableOn (by simp)) hC fun y hy ↦ by
-      have h := A.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint hD cov
-        hJ hη i hy
-      rwa [ContinuousLinearMap.complexLinearPartL_apply, ← wirtingerDeriv_eq_complexLinearPart] at h
-  refine ⟨((hg.smul hr).of_le (by simp)).congr hfeq,
-    K, fun y hy ↦ ⟨_, ((hK.continuousAt (hU.mem_nhds hy)).eventually
-      (Iio_mem_nhds (lt_add_one _))).mono fun _ h ↦ h.le⟩, fun y hy ↦ ?_⟩
-  -- The reading agrees with `g • r` near `y`, hence so do their Wirtinger derivatives.
-  have hW : wirtingerDeriv f y = wirtingerDeriv (fun w ↦ g w • A.tangentHom.coord i η w 1) y := by
-    simp only [wirtingerDeriv_eq_complexLinearPart]
-    rw [Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem (hU.mem_nhds hy) hfeq)]
-  have hfy : f y = g y • A.tangentHom.coord i η y 1 := hfeq hy
-  rw [hW, hfy]
-  exact hfK y hy
+  exact (hC.continuousAt ((A.image i).isOpen.mem_nhds hy)).tendsto.isBoundedUnder_le
 
-/-! ### The zero count -/
-
-/-- Chart data at a point `z` for the zero count of a `(0,1)`-form `θ`: a centre `c` whose
-preferred chart and preferred trivialization of `Λ^{0,1} ⊗ L` contain `z`, and an open set
-`Ω ∋ φ_c z` on which the reading `f` of `θ` is `C¹` and satisfies `‖∂f‖ ≤ K ‖f‖`, for a locally
-bounded `K`. -/
-private structure ChartData (θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x)
-    (hθ : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (z : M) where
-  /-- The centre of the preferred chart and trivialization. -/
-  c : M
-  /-- The open set of the chart target on which the inequality holds. -/
-  Ω : Set ℂ
-  /-- The coefficient of the inequality. -/
-  K : ℂ → ℝ
-  mem_source : z ∈ (chartAt ℂ c).source
-  mem_baseSet : z ∈ (trivializationAt ℂ
-    (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) c).baseSet
-  isOpen : IsOpen Ω
-  mem : chartAt ℂ c z ∈ Ω
-  contDiffOn : ContDiffOn ℝ 1 (fun y ↦ (trivializationAt ℂ
-    (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) c
-      (TotalSpace.mk' ℂ ((chartAt ℂ c).symm y) (zeroOneSection θ hθ ((chartAt ℂ c).symm y)))).2) Ω
-  bddAbove : ∀ y ∈ Ω, ∃ B, ∀ᶠ w in 𝓝 y, K w ≤ B
-  norm_le : ∀ y ∈ Ω, ‖wirtingerDeriv (fun y ↦ (trivializationAt ℂ
-    (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) c
-      (TotalSpace.mk' ℂ ((chartAt ℂ c).symm y) (zeroOneSection θ hθ ((chartAt ℂ c).symm y)))).2)
-        y‖ ≤ K y * ‖(trivializationAt ℂ
-    (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) c
-      (TotalSpace.mk' ℂ ((chartAt ℂ c).symm y) (zeroOneSection θ hθ ((chartAt ℂ c).symm y)))).2‖
+variable [T2Space M] [CompactSpace M]
 
 include hD hDs hJ hV in
-/-- Around every point, a smooth `(0,1)`-form with `D* η = 0` has chart data for the zero count. -/
-private theorem nonempty_chartData [CompactSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) :
-    Nonempty (∀ z, ChartData η ((hD.mem_kerFormalAdjoint cov).1 hη).2.1 z) := by
-  obtain ⟨A, hA⟩ := FiniteBundleAtlas.exists_closure_dom_subset_baseSet (E := ℂ) (F := ℂ) (V := L)
-    (F' := ℂ) (V' := fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x)
-  choose i hi using A.exists_mem_dom
-  choose hf K hK hfK using fun j ↦
-    A.contDiffOn_reading_and_norm_wirtingerDeriv_le hD cov hDs hJ hV j (subset_closure.trans (hA j))
-      hη
-  exact ⟨fun z ↦ ⟨A.center (i z), A.image (i z), K (i z), A.dom_subset_chart_source _ (hi z),
-    hA (i z) (subset_closure (hi z)), (A.image _).isOpen, A.mem_image.2 ⟨z, hi z, rfl⟩,
-    hf (i z), hK (i z), hfK (i z)⟩⟩
-
-variable [CompactSpace M]
-
-namespace IsRealCauchyRiemannOperator
-
-open VectorBundleOrientation in
-include hD hDs hJ hV in
-/-- **The zero count for the kernel of the formal adjoint.** On a compact Riemann surface, let `D`
-be a smooth real Cauchy–Riemann operator on a complex line bundle `L`, with formal adjoint `D*` for
-metrics for which `i` is orthogonal. A smooth `(0,1)`-form `η` with `D* η = 0` and finitely many
-zeros has at most `-(c₁(L)[M] + χ(M))` of them. -/
-theorem ncard_le_neg_evalFundamentalClass_complexEulerClass_add_eulerChar_of_mem_kerFormalAdjoint
+/-- **The zero count for the kernel of the formal adjoint.** On a compact Riemann surface `M`, let
+`D` be a smooth real Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its
+formal adjoint for compatible metrics and a smooth connection. A smooth `(0,1)`-form `η` with
+`D* η = 0` and finitely many zeros has at most `-(c₁(L)[M] + χ(M))` zeros. -/
+theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (hη : η ∈ hD.kerFormalAdjoint cov) (hZ : {x | η x = 0}.Finite) :
     ({x | η x = 0}.ncard : ℤ) ≤
       -(((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) := by
-  obtain ⟨d⟩ := nonempty_chartData hD cov hDs hJ hV hη
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := L)
   obtain ⟨hηs, hη01, -⟩ := (hD.mem_kerFormalAdjoint cov).1 hη
-  have hset : {x | zeroOneSection η hη01 x = 0} = {x | η x = 0} :=
-    Set.ext fun x ↦ zeroOneSection_eq_zero_iff hη01 x
-  rw [← evalFundamentalClass_complexEulerClass_zeroOneModel, complexEulerClass_def, ← hset]
-  exact ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le _
-    Complex.finrank_real_complex _ (continuous_zeroOneSection hη01 hηs)
-    (fun z ↦ chartAt ℂ (d z).c)
-    (fun z ↦ trivializationAt ℂ
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (d z).c)
-    (fun _ ↦ Complex.orientation) (fun z _ ↦ (d z).mem_source) (fun z ↦ (d z).Ω)
-    (fun z ↦ (d z).K) (hset ▸ hZ) (fun z _ ↦ (d z).mem_baseSet)
-    (fun z _ ↦ Eventually.of_forall fun _ hx ↦
+  have hmem (x : M) : η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
+    ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2 (hη01 x)
+  choose idx hidx using A.exists_mem_dom
+  have hs0 : {x | (⟨η x, hmem x⟩ : Fib L x) = 0} = {x | η x = 0} := by
+    simp only [Submodule.mk_eq_zero]
+  have hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (⟨η x, hmem x⟩ : Fib L x) :=
+    isInducing_fib.continuous_iff.2
+      ((isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) Model _).continuous_iff.2 hηs.continuous)
+  have : ∀ z, (chartTriv A (idx z)).IsLinear ℂ := fun z ↦ instIsLinearChartTriv A (idx z)
+  have : ∀ z, (chartTriv A (idx z)).IsLinear ℝ := fun z ↦ instIsLinearRealChartTriv A (idx z)
+  rw [← evalFundamentalClass_complexEulerClass_fib, ← hs0, complexEulerClass_def]
+  exact
+    VectorBundleOrientation.ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le _
+    Complex.finrank_real_complex _ hs (fun z ↦ A.chart (idx z)) (fun z ↦ chartTriv A (idx z))
+    (fun _ ↦ Complex.orientation) (fun z _ ↦ A.dom_subset_chart_source _ (hidx z))
+    (fun z ↦ A.image (idx z)) (fun z ↦ chartBound hD cov A (idx z)) (hs0 ▸ hZ)
+    (fun z _ ↦ (chartTriv_baseSet A _).symm ▸ A.tangentHom.dom_subset_baseSet _ (hidx z))
+    (fun z _ ↦ Eventually.of_forall fun x hx ↦
       VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hx)
     (fun z _ ↦ localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
-      (IsManifold.chart_mem_maximalAtlas (n := 1) (d z).c) (d z).mem_source)
-    (fun z _ ↦ (d z).isOpen) (fun z _ ↦ (d z).mem) (fun z _ ↦ (d z).contDiffOn)
-    (fun z _ ↦ (d z).bddAbove) (fun z _ ↦ (d z).norm_le)
+      (IsManifold.chart_mem_maximalAtlas (n := 1) _) (A.dom_subset_chart_source _ (hidx z)))
+    (fun z _ ↦ (A.image _).isOpen) (fun z _ ↦ A.mem_image.2 ⟨z, hidx z, rfl⟩)
+    (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).1)
+    (fun z _ _ hy ↦ exists_eventually_chartBound_le hD cov hDs hJ hV A _ hy)
+    (fun z _ ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
 
 open VectorBundleOrientation in
 include hD hDs hJ hV in
 /-- **A solution of the adjoint equation vanishing at more than `-(c₁(L)[M] + χ(M))` points
-vanishes identically.** On a compact connected Riemann surface, let `D` be a smooth real
-Cauchy–Riemann operator on a complex line bundle `L`, with formal adjoint `D*` for metrics for which
-`i` is orthogonal. A smooth `(0,1)`-form `η` with `D* η = 0` which vanishes on a set `S` with more
-than `-(c₁(L)[M] + χ(M))` elements is zero. The condition is `-(c₁(L)[M] + χ(M)) < S.ncard`, and
-`Set.ncard` is `0` for an infinite set. -/
+vanishes identically.** On a compact connected Riemann surface `M`, let `D` be a smooth real
+Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its formal adjoint for
+compatible metrics and a smooth connection. A smooth `(0,1)`-form `η` with `D* η = 0` which
+vanishes on a set `S` with `-(c₁(L)[M] + χ(M)) < S.ncard` is zero. Since `Set.ncard` is `0` for an
+infinite set, only finite sets `S` give information. -/
 theorem eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard
     [ConnectedSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) {S : Set M} (hS : ∀ x ∈ S, η x = 0)
     (hlt : -(((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) < S.ncard) :
     η = 0 := by
-  obtain ⟨d⟩ := nonempty_chartData hD cov hDs hJ hV hη
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := L)
   obtain ⟨hηs, hη01, -⟩ := (hD.mem_kerFormalAdjoint cov).1 hη
-  rw [← evalFundamentalClass_complexEulerClass_zeroOneModel, complexEulerClass_def] at hlt
+  have hmem (x : M) : η x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x :=
+    ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2 (hη01 x)
+  choose idx hidx using A.exists_mem_dom
+  have hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (⟨η x, hmem x⟩ : Fib L x) :=
+    isInducing_fib.continuous_iff.2
+      ((isEmbedding_totalSpace_subbundle (ℂ →L[ℝ] ℂ) Model _).continuous_iff.2 hηs.continuous)
+  have : ∀ z, (chartTriv A (idx z)).IsLinear ℂ := fun z ↦ instIsLinearChartTriv A (idx z)
+  have : ∀ z, (chartTriv A (idx z)).IsLinear ℝ := fun z ↦ instIsLinearRealChartTriv A (idx z)
+  rw [← evalFundamentalClass_complexEulerClass_fib, complexEulerClass_def] at hlt
   funext x
-  refine (zeroOneSection_eq_zero_iff hη01 x).1 ?_
-  exact eq_zero_of_neg_evalFundamentalClass_eulerClass_lt_ncard_of_norm_wirtingerDeriv_le _
-    Complex.finrank_real_complex _ (continuous_zeroOneSection hη01 hηs)
-    (fun z ↦ chartAt ℂ (d z).c)
-    (fun z ↦ trivializationAt ℂ
-      (fun x : M ↦ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := L) x) (d z).c)
-    (fun _ ↦ Complex.orientation) (fun z ↦ (d z).mem_source) (fun z ↦ (d z).Ω)
-    (fun z ↦ (d z).K) (fun z ↦ (d z).mem_baseSet)
-    (fun z ↦ Eventually.of_forall fun _ hx ↦
+  have hx := eq_zero_of_neg_evalFundamentalClass_eulerClass_lt_ncard_of_norm_wirtingerDeriv_le _
+    Complex.finrank_real_complex _ hs (fun z ↦ A.chart (idx z)) (fun z ↦ chartTriv A (idx z))
+    (fun _ ↦ Complex.orientation) (fun z ↦ A.dom_subset_chart_source _ (hidx z))
+    (fun z ↦ A.image (idx z)) (fun z ↦ chartBound hD cov A (idx z))
+    (fun z ↦ (chartTriv_baseSet A _).symm ▸ A.tangentHom.dom_subset_baseSet _ (hidx z))
+    (fun z ↦ Eventually.of_forall fun x hx ↦
       VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hx)
     (fun z ↦ localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
-      (IsManifold.chart_mem_maximalAtlas (n := 1) (d z).c) (d z).mem_source)
-    (fun z ↦ (d z).isOpen) (fun z ↦ (d z).mem) (fun z ↦ (d z).contDiffOn)
-    (fun z ↦ (d z).bddAbove) (fun z ↦ (d z).norm_le)
-    (fun y hy ↦ (zeroOneSection_eq_zero_iff hη01 y).2 (hS y hy)) hlt x
+      (IsManifold.chart_mem_maximalAtlas (n := 1) _) (A.dom_subset_chart_source _ (hidx z)))
+    (fun z ↦ (A.image _).isOpen) (fun z ↦ A.mem_image.2 ⟨z, hidx z, rfl⟩)
+    (fun z ↦ (chartTriv_reading hD cov hJ A hη hmem _).1)
+    (fun z _ hy ↦ exists_eventually_chartBound_le hD cov hDs hJ hV A _ hy)
+    (fun z ↦ (chartTriv_reading hD cov hJ A hη hmem _).2)
+    (fun y hy ↦ Submodule.mk_eq_zero _ _ |>.2 (hS y hy)) hlt x
+  exact (Submodule.mk_eq_zero _ _).1 hx
 
 include hD hDs hJ hV in
-/-- **Vanishing of the kernel of the formal adjoint.** On a compact connected Riemann surface, let
-`D` be a smooth real Cauchy–Riemann operator on a complex line bundle `L`, with formal adjoint `D*`
-for metrics for which `i` is orthogonal. If `c₁(L)[M] + χ(M) > 0`, the only smooth `(0,1)`-form `η`
-with `D* η = 0` is zero. -/
-theorem kerFormalAdjoint_eq_bot_of_evalFundamentalClass_complexEulerClass_add_eulerChar_pos
-    [ConnectedSpace M]
+/-- **Vanishing of the kernel of the formal adjoint in large degree.** On a compact connected
+Riemann surface `M`, if `c₁(L)[M] + χ(M) > 0`, every smooth `(0,1)`-form `η` with `D* η = 0` is
+zero. -/
+theorem eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint [ConnectedSpace M]
     (hpos : 0 < ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
-        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) :
-    hD.kerFormalAdjoint cov = ⊥ :=
-  (Submodule.eq_bot_iff _).2 fun _ hη ↦
-    eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard
-      hD cov hDs hJ hV hη (S := ∅) (fun _ h ↦ h.elim) (by rw [ncard_empty]; omega)
+        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M)
+    (hη : η ∈ hD.kerFormalAdjoint cov) : η = 0 := by
+  -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M)) < 0` of them.
+  by_contra hne
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
+  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
+  have := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ hV
+    hη hZ
+  omega
 
 end IsRealCauchyRiemannOperator
-
-end ZeroOneBundle
 
 end TauCeti

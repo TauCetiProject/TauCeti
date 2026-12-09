@@ -190,7 +190,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞ (volume.restrict cappedDomain))
   (hJ : ContinuousOn (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) cappedDomain)
   {B : ℝ} (hJB : ∀ z ∈ cappedDomain, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
-  (hKs : ∀ z, ContDiff ℝ 2 (Ks z)) (hKt : ∀ z, ContDiff ℝ 2 (Kt z))
+  (hKs : ∀ z ∈ cappedDomain, ContDiff ℝ 2 (Ks z)) (hKt : ∀ z ∈ cappedDomain, ContDiff ℝ 2 (Kt z))
   (hu : ∀ z ∈ cappedDomain, DifferentiableAt ℝ u z)
   (hF : ∀ z ∈ cappedDomain,
     ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
@@ -224,27 +224,30 @@ private theorem isFredholm_iff_and_index_eq_cappedCylindricalWeight :
   have hJm := (hJ.comp_continuous cappedBandChart.continuous_chart
     cappedBandChart_chart_mem).aestronglyMeasurable (μ := StripSobolev.stripMeasure)
   have hJB' (ζ : ℝ × ℝ) := hJB _ (cappedBandChart_chart_mem ζ)
+  have hKs' (ζ : ℝ × ℝ) := hKs _ (cappedBandChart_chart_mem ζ)
+  have hKt' (ζ : ℝ × ℝ) := hKt _ (cappedBandChart_chart_mem ζ)
   have hu' (ζ : ℝ × ℝ) := hu _ (cappedBandChart_chart_mem ζ)
   have hF' (ζ : ℝ × ℝ) := hF _ (cappedBandChart_chart_mem ζ)
   rw [← cappedBandChart_chart]
   exact ⟨ω.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart cappedBandChart hψ hU
       memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
       (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
-      two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF',
+      two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs' hKt' hu' hF',
     ω.index_floerConformalSobolevOperator_eq_of_conformalBandChart cappedBandChart hψ hU
       memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
       (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
-      two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF'⟩
+      two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs' hKt' hu' hF'⟩
 
 include hM hJ hJB hKs hKt hu hF in
 /-- **The linearized Floer operator on the capped surface is Fredholm exactly when the operator of
 the data read on the cylinder is.** Let `u` solve the Floer equation on the whole capped surface
-`ℂ ∖ {1}`, for structures `J` continuous and bounded along `u` there and `C²` Hamiltonians, with an
-essentially bounded coefficient field on conformal jets for the cylindrical weight `ρ` of the
-capped surface. Then the realization `D_u : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is Fredholm
-exactly when the realization `W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized operator along
-`u ∘ φ'_1` of the data read through the positive end chart `φ'_1` of the end at `1` is: the
-structures `J(φ'_1(·), ·)` and the pulled-back perturbation `φ'_1^* K`. -/
+`ℂ ∖ {1}`, for structures `J` continuous and bounded along `u` there and Hamiltonians `C²` in the
+target point at every point of the capped surface, with an essentially bounded coefficient field on
+conformal jets for the cylindrical weight `ρ` of the capped surface. Then the realization
+`D_u : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is Fredholm exactly when the realization
+`W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized operator along `u ∘ φ'_1` of the data read
+through the positive end chart `φ'_1` of the end at `1` is: the structures `J(φ'_1(·), ·)` and the
+pulled-back perturbation `φ'_1^* K`. -/
 theorem isFredholm_floerConformalSobolevOperator_cappedCylindricalWeight_iff :
     (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ↔
