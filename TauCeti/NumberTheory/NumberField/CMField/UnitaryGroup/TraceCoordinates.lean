@@ -138,7 +138,7 @@ noncomputable def traceCoords : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι ×
 theorem traceCoords_apply (x : ι → E) : V.traceCoords x = √(2 : ℝ) • V.archCoords x := (rfl)
 
 /-- The trace length of a vector is `√2` times its length. -/
-theorem norm_traceCoords (x : ι → E) : ‖V.traceCoords x‖ = √2 * V.vectorLength x := by
+@[simp] theorem norm_traceCoords (x : ι → E) : ‖V.traceCoords x‖ = √2 * V.vectorLength x := by
   rw [traceCoords_apply, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), vectorLength_def]
 
 /-- The trace coordinates embed the rational vector space into its Euclidean realization. -/
