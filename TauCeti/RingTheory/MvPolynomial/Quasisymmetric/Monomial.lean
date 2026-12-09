@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
+import TauCeti.Combinatorics.Enumerative.Composition
 import TauCeti.Data.Finsupp.Single
 
 /-!
@@ -16,8 +17,10 @@ For a composition `α = (a_0, …, a_(k-1))` of `n` and a finite linearly ordere
 *monomial quasisymmetric polynomial* `M_α` is the sum of the monomials
 `x_(φ 0)^(a_0) ⋯ x_(φ (k-1))^(a_(k-1))` over the strictly increasing maps `φ : Fin k → σ`
 (`TauCeti.monomialQuasisymmetric`). Its coefficient at an exponent vector `t` is `1` when `t`
-is such a monomial and `0` otherwise (`TauCeti.coeff_monomialQuasisymmetric`). It is homogeneous
-of degree `n`, and it vanishes when `α` has more parts than `σ` has letters.
+is such a monomial and `0` otherwise (`TauCeti.coeff_monomialQuasisymmetric`); since such a
+monomial determines its composition, the coefficient of `M_α` at the monomial of a composition
+`β` is `1` if `α = β` and `0` otherwise (`TauCeti.coeff_sum_single_monomialQuasisymmetric`). It
+is homogeneous of degree `n`, and it vanishes when `α` has more parts than `σ` has letters.
 
 Discarding the letters outside the range of a strictly increasing map of alphabets `τ → σ` turns
 `M_α` over `σ` into `M_α` over `τ` (`TauCeti.killCompl_monomialQuasisymmetric`). Two
@@ -35,6 +38,9 @@ alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 ## Main results
 
 * `TauCeti.coeff_monomialQuasisymmetric`: the coefficients of `M_α`.
+* `TauCeti.coeff_sum_single_monomialQuasisymmetric`: the coefficient of `M_α` at the monomial
+  `∏ᵢ x_(φ i)^(bᵢ)` of a composition `β`, for strictly increasing `φ`, is `1` if `α = β` and `0`
+  otherwise.
 * `TauCeti.killCompl_monomialQuasisymmetric`: discarding letters along a strictly increasing
   map of alphabets preserves `M_α`.
 * `TauCeti.isQuasisymmetric_monomialQuasisymmetric`: `M_α` is quasisymmetric.
@@ -112,14 +118,32 @@ theorem coeff_monomialQuasisymmetric (α : Composition n) (t : σ →₀ ℕ) :
   · exact Finset.sum_eq_zero fun ψ hψ =>
       ite_eq_right fun heq => h ⟨ψ, (Finset.mem_filter.mp hψ).2, heq⟩
 
+/-- **The coefficients of `M_α` at the monomials of compositions**: for a composition `β` of `n`
+and a strictly increasing map `φ`, the coefficient of `M_α` at the exponent vector of
+`∏ᵢ x_(φ i)^(bᵢ)` is `1` when `α = β` and `0` otherwise, since a monomial of this shape determines
+its composition. -/
+theorem coeff_sum_single_monomialQuasisymmetric (α β : Composition n) {φ : Fin β.length → σ}
+    (hφ : StrictMono φ) :
+    (monomialQuasisymmetric σ R α).coeff (∑ i, single (φ i) (β.blocksFun i)) =
+      if α = β then 1 else 0 := by
+  classical
+  rw [coeff_monomialQuasisymmetric]
+  refine if_congr ⟨fun ⟨ψ, hψ, h⟩ => ?_, ?_⟩ rfl rfl
+  · calc α = Composition.ofFinsupp _ (α.degree_sum_single_blocksFun ψ) :=
+          (α.ofFinsupp_sum_single hψ).symm
+      _ = Composition.ofFinsupp _ (β.degree_sum_single_blocksFun φ) :=
+          Composition.ext (by rw [Composition.ofFinsupp_blocks, Composition.ofFinsupp_blocks, h])
+      _ = β := β.ofFinsupp_sum_single hφ
+  · rintro rfl
+    exact ⟨φ, hφ, rfl⟩
+
 /-- The coefficient of `M_α` at the exponent vector of `∏ᵢ x_(φ i)^(aᵢ)`, for a strictly increasing
 map `φ`, is `1`. -/
 @[simp]
-theorem coeff_sum_single_monomialQuasisymmetric (α : Composition n) {φ : Fin α.length → σ}
+theorem coeff_sum_single_monomialQuasisymmetric_self (α : Composition n) {φ : Fin α.length → σ}
     (hφ : StrictMono φ) :
     (monomialQuasisymmetric σ R α).coeff (∑ i, single (φ i) (α.blocksFun i)) = 1 := by
-  classical
-  rw [coeff_monomialQuasisymmetric, ite_eq_left ⟨φ, hφ, rfl⟩]
+  rw [coeff_sum_single_monomialQuasisymmetric α α hφ, ite_eq_left rfl]
 
 /-- `M_α` vanishes when `α` has more parts than the alphabet has letters: there is then no strictly
 increasing map from `Fin α.length` to the alphabet. -/
@@ -172,9 +196,7 @@ theorem aeval_snoc_zero_monomialQuasisymmetric (d : ℕ) (α : Composition n) :
 /-- `M_α` is homogeneous of degree `n`, the sum of the parts of `α`. -/
 theorem isHomogeneous_monomialQuasisymmetric (α : Composition n) :
     (monomialQuasisymmetric σ R α).IsHomogeneous n :=
-  IsHomogeneous.sum _ _ _ fun φ _ => isHomogeneous_monomial _ <| by
-    rw [← mapDomain_equivFunOnFinite_symm, degree_mapDomain, degree_eq_sum]
-    simp only [coe_equivFunOnFinite_symm, α.sum_blocksFun]
+  IsHomogeneous.sum _ _ _ fun φ _ => isHomogeneous_monomial _ (α.degree_sum_single_blocksFun φ)
 
 /-- Changing the coefficients along a ring homomorphism fixes `M_α`. -/
 @[simp]

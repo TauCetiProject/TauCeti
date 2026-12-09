@@ -17,6 +17,7 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Set.BoolIndicator
 import TauCeti.Order.Filter.Extr
 
 /-!
@@ -154,6 +155,12 @@ theorem spin_eq_one_sub_two_mul_bit (x : ι → Bool) (i : ι) : spin x i = 1 - 
 
 theorem bit_eq_one_sub_spin_div_two (x : ι → Bool) (i : ι) : bit x i = (1 - spin x i) / 2 := by
   cases h : x i <;> norm_num [h]
+
+/-- Summing the bits of `x` over `s` counts the elements of `s` where `x` is `true`. -/
+@[simp]
+theorem sum_bit_eq_card_filter (s : Finset ι) (x : ι → Bool) :
+    ∑ i ∈ s, bit x i = #{i ∈ s | x i} := by
+  simp [bit_def, sum_boole]
 
 /-- The total spin of a configuration is the number of sites minus twice the number of spins
 `-1`, that is, of the sites where the configuration is `true`. -/
@@ -678,10 +685,7 @@ theorem pseudoBoolCoeff_sum_mul_prod_bit [Fintype ι] [DecidableEq ι] (c : Fins
     (T : Finset ι) :
     pseudoBoolCoeff (fun x ↦ ∑ S : Finset ι, c S * ∏ i ∈ S, bit x i) T = c T := by
   simp_rw [pseudoBoolCoeff_def, sum_mul_prod_bit]
-  have hfilt (R : Finset ι) : (Finset.univ.filter fun i ↦ decide (i ∈ R) = true) = R := by
-    ext i
-    simp
-  simp_rw [hfilt, Finset.mul_sum]
+  simp_rw [TauCeti.filter_decide_mem_eq, Finset.mul_sum]
   rw [Finset.sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc]
   simp_rw [← Finset.sum_mul, Finset.sum_Icc_neg_one_pow_card_sub_card_right]
   simp

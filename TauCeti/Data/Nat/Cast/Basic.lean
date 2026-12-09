@@ -30,6 +30,7 @@ after casting to a ring, including when `c = 0`. In a semiring without zero divi
 * `TauCeti.four_eq_zero_iff_two_eq_zero`: without zero divisors, `4 = 0` if and only if `2 = 0`.
 * `TauCeti.add_natCast_ne_neg_natCast`: an element off `−ℕ` stays off `−ℕ` after adding a
   natural number.
+* `TauCeti.natCast_ne_neg_natCast`: in characteristic zero, a nonzero natural number is off `−ℕ`.
 -/
 
 public section
@@ -95,5 +96,12 @@ natural number. -/
 theorem add_natCast_ne_neg_natCast {R : Type*} [AddCommGroupWithOne R] {a : R}
     (ha : ∀ m : ℕ, a ≠ -m) (n m : ℕ) : a + n ≠ -m := fun h =>
   ha (m + n) (by rw [Nat.cast_add, neg_add, ← h, add_neg_cancel_right])
+
+/-- In an additive group with one of characteristic zero, a nonzero natural number is not of the
+form `−m` for a natural number `m`. -/
+theorem natCast_ne_neg_natCast {R : Type*} [AddGroupWithOne R] [CharZero R] {n : ℕ} (hn : n ≠ 0)
+    (m : ℕ) : (n : R) ≠ -m := fun h =>
+  hn (Nat.eq_zero_of_add_eq_zero_right
+    (Nat.cast_eq_zero.mp (by rw [Nat.cast_add, h, neg_add_cancel] : ((n + m : ℕ) : R) = 0)))
 
 end TauCeti
