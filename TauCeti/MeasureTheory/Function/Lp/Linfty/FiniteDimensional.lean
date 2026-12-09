@@ -23,6 +23,12 @@ The argument uses the two norming directions of the integral pairing from
 `TauCeti.injective_flip_bochnerDualMap_comp_subtypeL_linftySigma` (a consequence of
 `TauCeti.norm_le_of_linftySigma_pairing_bound`). Neither a Radon–Nikodým property for the fibre
 nor σ-finiteness of the measure is needed.
+
+The scalar statement follows by transporting the dual-valued one along Mathlib's identification
+`ContinuousLinearMap.toSpanSingletonLIE` of the scalar field with its dual, lifted to `L∞` by
+`ContinuousLinearEquiv.compLpL`. Postcomposition with it carries the support-restricted spaces
+onto each other (`ContinuousLinearEquiv.map_compLpL_linftySigma`, which rests on
+`ContinuousLinearMap.compLp_mem_linftySigma`).
 -/
 
 public section
@@ -51,12 +57,7 @@ theorem finiteDimensional_linftySigma_strongDual_iff :
       isometry_bochnerDualMap_comp_subtypeL_linftySigma.injective
 
 /-- Scalar `L∞` with σ-finite support and scalar `L¹` are finite-dimensional simultaneously.
-The support restriction makes this valid even for measures with purely infinite parts. The
-proof transports the dual-valued statement along Mathlib's identification
-`ContinuousLinearMap.toSpanSingletonLIE` of the scalar field with its dual, lifted to `L∞` by
-`ContinuousLinearEquiv.compLpL`; postcomposition with it carries the support-restricted spaces
-onto each other (`ContinuousLinearEquiv.map_compLpL_linftySigma`, which rests on
-`ContinuousLinearMap.compLp_mem_linftySigma`). -/
+The support restriction makes this valid even for measures with purely infinite parts. -/
 theorem finiteDimensional_linftySigma_iff :
     FiniteDimensional 𝕜 (linftySigma 𝕜 𝕜 μ) ↔ FiniteDimensional 𝕜 (Lp 𝕜 1 μ) := by
   let e := (ContinuousLinearMap.toSpanSingletonLIE 𝕜 𝕜).toContinuousLinearEquiv
