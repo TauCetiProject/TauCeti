@@ -54,8 +54,10 @@ compact open subgroup.
 * `OpenSubgroup.directedOn_isCompact`: the compact open subgroups are directed under reverse
   inclusion.
 * `OpenSubgroup.nhds_one_hasBasis_isCompact_and_le`,
-  `OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one`: the compact open subgroups inside a
-  compact open subgroup `U₀` form a basis at the identity, and can be chosen normal in `U₀`.
+  `OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one`,
+  `OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one_of_nonarchimedeanGroup`: the compact
+  open subgroups inside a compact open subgroup `U₀` form a basis at the identity, and can be
+  chosen normal in `U₀`.
 * `TauCeti.IsTopologicalGroup.locallyCompact_totallyDisconnected_tfae`: van Dantzig's theorem,
   the equivalence of the three descriptions of a locally profinite group.
 
@@ -242,6 +244,42 @@ theorem exists_isCompact_le_normal_of_mem_nhds_one [IsTopologicalGroup G]
     exact N.isNormal'
   · rintro _ ⟨x, hxN, rfl⟩
     exact hWs (hNW hxN)
+
+/-- **Normal refinement inside a compact open subgroup of a nonarchimedean group.** Every identity
+neighbourhood of a nonarchimedean group `G` contains a compact open subgroup `V ≤ U₀` whose trace
+`V.toSubgroup.subgroupOf U₀.toSubgroup` is normal in the compact open subgroup `U₀`. Unlike
+`OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one`, no separation axiom is assumed. -/
+@[to_additive /-- **Normal refinement inside a compact open additive subgroup of a nonarchimedean
+additive group.** Every neighbourhood of `0` of a nonarchimedean additive group `G` contains a
+compact open additive subgroup `V ≤ U₀` whose trace `V.toAddSubgroup.addSubgroupOf U₀.toAddSubgroup`
+is normal in the compact open additive subgroup `U₀`. -/]
+theorem exists_isCompact_le_normal_of_mem_nhds_one_of_nonarchimedeanGroup [NonarchimedeanGroup G]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) {s : Set G} (hs : s ∈ 𝓝 (1 : G)) :
+    ∃ V : OpenSubgroup G,
+      IsCompact (V : Set G) ∧ V ≤ U₀ ∧ (V.toSubgroup.subgroupOf U₀.toSubgroup).Normal ∧
+        (V : Set G) ⊆ s := by
+  let U₀' : Subgroup G := U₀.toSubgroup
+  have : CompactSpace U₀' := isCompact_iff_compactSpace.mp hU₀
+  obtain ⟨L, hLs⟩ := NonarchimedeanGroup.is_nonarchimedean s hs
+  -- The trace of `L` is an open, hence clopen, subgroup of the compact group `U₀`, so it contains
+  -- an open normal subgroup `N` of `U₀`; push `N` forward along the open inclusion `U₀' →* G`.
+  let L' : OpenSubgroup U₀' := OpenSubgroup.comap U₀'.subtype continuous_subtypeVal L
+  obtain ⟨N, hNL⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
+    L'.isClopen L'.one_mem
+  let H_sub : Subgroup G := N.toSubgroup.map U₀'.subtype
+  have hH_open : IsOpen (H_sub : Set G) := by
+    rw [Subgroup.coe_map, Subgroup.coe_subtype]
+    exact U₀.isOpen.isOpenMap_subtypeVal _ N.toOpenSubgroup.isOpen
+  let V : OpenSubgroup G := ⟨H_sub, hH_open⟩
+  have hVU₀ : V ≤ U₀ := by
+    rintro _ ⟨x, -, rfl⟩
+    exact x.property
+  have hsub : V.toSubgroup.subgroupOf U₀' = N.toSubgroup := by
+    ext x
+    simp [V, H_sub, Subgroup.mem_subgroupOf]
+  refine ⟨V, hU₀.of_isClosed_subset V.isClosed hVU₀, hVU₀, hsub ▸ N.isNormal', ?_⟩
+  rintro _ ⟨x, hxN, rfl⟩
+  exact hLs (hNL hxN)
 
 end OpenSubgroup
 
