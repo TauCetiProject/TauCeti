@@ -96,6 +96,7 @@ theorem weightIdempotent_eq_basis {α : ι →₀ ℕ} (hα : α.degree = d) :
   simp [Subtype.ext_iff]
 
 /-- The weight idempotent `e_α` vanishes unless `α` has degree `d`. -/
+@[simp]
 theorem weightIdempotent_eq_zero {α : ι →₀ ℕ} (hα : α.degree ≠ d) :
     weightIdempotent R ι d α = 0 := by
   refine (basis R ι d).ext_elem fun s ↦ ?_
@@ -154,11 +155,12 @@ variable {R ι d} {M : Type*} [AddCommMonoid M] [Module R M]
 
 /-- On a polynomial representation of degree `d`, the weight idempotent `e_α` acts as the
 projection onto the `α`-weight component for the diagonal matrices. -/
-private theorem convolutionAction_weightIdempotent_eq_weightProj (α : ι →₀ ℕ) (m : M) :
+theorem convolutionAction_weightIdempotent_eq_weightProj (α : ι →₀ ℕ) :
     letI := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
-    Comodule.convolutionAction (weightIdempotent R ι d α) m =
-      Comodule.weightProj R (Multiplicative (ι →₀ ℕ)) M (.ofAdd α) m := by
+    Comodule.convolutionAction (M := M) (weightIdempotent R ι d α) =
+      Comodule.weightProj R (Multiplicative (ι →₀ ℕ)) M (.ofAdd α) := by
   let := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
+  ext m
   rw [Comodule.convolutionAction_apply, Comodule.weightProj_apply,
     Comodule.corestrict_coact_apply, LinearMap.tensorComponent_map, LinearMap.id_apply]
   simp [weightIdempotent]

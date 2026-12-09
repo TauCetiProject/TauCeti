@@ -29,6 +29,10 @@ weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
 summand (`Finsupp.sum_mapDomain_index_le`).
 
+A finitely supported function on pairs is the diagonal push-forward of `α` exactly when it is
+supported on the diagonal and its push-forward along `Prod.fst` is `α`
+(`Finsupp.eq_mapDomain_diag_iff`).
+
 Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha⟩ m` when the predicate
 holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
 (`Finsupp.subtypeDomain_single_of_neg`).
