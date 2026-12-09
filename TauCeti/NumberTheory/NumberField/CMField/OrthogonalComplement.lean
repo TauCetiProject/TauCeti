@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.KernelExtension
@@ -221,9 +222,8 @@ theorem exists_eq_mulVec_of_mulVec_eq_zero {J : Matrix ν ν 𝔸ᶠ[E]} {n : Ma
     have hdet : IsUnit (det (Fᴴ * J * F)) := not_not.1 fun hc ↦ h (genIndex_eq_zero_iff.2 hc)
     exact ⟨(Fᴴ * J * F)⁻¹ * (Fᴴ * J), by rw [Matrix.mul_assoc, nonsing_inv_mul _ hdet]⟩
   -- `nᴴ J` has the right inverse `J⁻¹ lᴴ`, and it kills `F` (the conjugate transpose of `hFn`)
-  have hPB : (nᴴ * J) * (J⁻¹ * lᴴ) = 1 := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, mul_nonsing_inv _ hJ_unit, Matrix.one_mul,
-      ← conjTranspose_mul, hln, conjTranspose_one]
+  have hPB : (nᴴ * J) * (J⁻¹ * lᴴ) = 1 :=
+    conjTranspose_mul_mul_mul_conjTranspose_eq_one (mul_nonsing_inv _ hJ_unit) hln
   have hPF : (nᴴ * J) * F = 0 := hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hFn
   exact ⟨L *ᵥ u, eq_mulVec_mulVec_of_mulVec_eq_zero e hPB hLF hPF hu⟩
 

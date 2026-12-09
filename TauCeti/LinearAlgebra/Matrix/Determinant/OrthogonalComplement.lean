@@ -43,20 +43,16 @@ Over a commutative star ring, the same frames give Jacobi's identity with an add
 hermitian with `J J' = 1`, `k` with a left inverse `L`, `n` with `nᴴ J k = 0`, a `ν × ρ` matrix `p`
 and a unit `c`, put `Q = J' Lᴴ`, `X = (k - Q | c⁻¹ p)`, `Y = (kᴴ J; pᴴ J (1 - Q kᴴ J))` and
 `H = J (1 + X Y)`. Conjugating `H` by `B = (Q | n)` gives `det (nᴴ (J + c⁻¹ J p pᴴ J) n)`, since
-`H` is block triangular in the basis `B`, while `det H · c ^ #ρ = det J · det N₀` for the Gram
-matrix `N₀ = (k | p)ᴴ J (k | p)` with `c` added on the diagonal of the block of `p`, by
-`det (1 + X Y) = det (1 + Y X)`. Here `kᴴ J` is a left inverse of `Q`. Conversely, if such a Gram
-matrix `N = (F | p)ᴴ J (F | p)` with an added block has a unit determinant, `F` has a left inverse.
+`Bᴴ H B` is block upper triangular with diagonal blocks `1` and `nᴴ (J + c⁻¹ J p pᴴ J) n`, while
+`det H · c ^ #ρ = det J · det N₀` for the Gram matrix `N₀ = (k | p)ᴴ J (k | p)` with `c` added on
+the diagonal of the block of `p`, by `det (1 + X Y) = det (1 + Y X)`. Here `kᴴ J` is a left inverse
+of `Q`.
 
 ## Main results
 
 * `Matrix.det_transpose_map_mul_mul_eq_map_det_mul_det`,
   `Matrix.det_transpose_map_mul_mul_eq_det_mul_det`: Jacobi's identity between the Gram
   determinants of `n` and of `k`, in twisted form and for a hermitian `J`.
-* `Matrix.exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks`: `F` has a left inverse if
-  a Gram matrix of `(F | p)` with an added block has a unit determinant.
-* `Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`: a change of basis `k ↦ k C` in a
-  Gram matrix with an added block multiplies its determinant by `star (det C) · det C`.
 * `Matrix.det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols`,
   `Matrix.det_mul_one_add_fromCols_mul_fromRows_mul_pow`: Jacobi's identity with an added block,
   in matrix form: the two determinant identities for `H = J (1 + X Y)`.
@@ -133,59 +129,18 @@ theorem det_transpose_map_mul_mul_eq_det_mul_det [RingHomClass S A A] [Fintype �
     map_det_eq_det_of_transpose_map_eq hHh,
     map_det_eq_det_of_transpose_map_eq (by rw [transpose_map_transpose_map_mul_mul hσ, hJ])]
 
-omit [DecidableEq ν] in
-/-- **A left inverse of a frame from a Gram determinant with an added block.** If the matrix
-`R (F | p) + (0 b; 0 d)`, which changes only the columns of `p`, has a unit determinant, then `F`
-has a left inverse. In particular this holds for the Gram matrix `(F | p)ᴴ J (F | p)` with `d`
-added on the diagonal of the block of `p`. -/
-theorem exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks [Fintype α] [DecidableEq α]
-    {ρ : Type*} [Fintype ρ] [DecidableEq ρ] {F : Matrix ν α A} {p : Matrix ν ρ A}
-    {R : Matrix (α ⊕ ρ) ν A} {b : Matrix α ρ A} {d : Matrix ρ ρ A}
-    (h : IsUnit (det (R * fromCols F p + fromBlocks 0 b 0 d))) :
-    ∃ L : Matrix α ν A, L * F = 1 := by
-  set N := R * fromCols F p + fromBlocks 0 b 0 d
-  -- the columns `α` of `N` are `R F`, so the block `α × α` of `N⁻¹ N = 1` is `N⁻¹_{α, ·} R F`
-  have hN : N.submatrix id Sum.inl = R * F := by
-    ext i j
-    rcases i with i | i <;> simp [N, Matrix.mul_apply]
-  refine ⟨N⁻¹.submatrix Sum.inl id * R, ?_⟩
-  rw [Matrix.mul_assoc, ← hN, ← submatrix_mul _ _ _ _ _ Function.bijective_id, nonsing_inv_mul N h,
-    submatrix_one _ Sum.inl_injective]
-
 section Star
 
 variable [StarRing A] {ρ : Type*} [Fintype β] [DecidableEq β] [Fintype α] [DecidableEq α]
   [Fintype ρ] [DecidableEq ρ]
-
-omit [DecidableEq ν] in
-/-- **Change of basis in a Gram matrix with an added block.** For `F = k C` with `C` square, the
-Gram matrix `(F | p)ᴴ J (F | p)` with `d` added on the block of `p` has determinant
-`star (det C) · det C` times that of `(k | p)ᴴ J (k | p)` with `d` added. -/
-theorem det_conjTranspose_fromCols_mul_mul_add_fromBlocks (k : Matrix ν α A) (C : Matrix α α A)
-    (p : Matrix ν ρ A) (J : Matrix ν ν A) (d : Matrix ρ ρ A) :
-    det ((fromCols (k * C) p)ᴴ * J * fromCols (k * C) p + fromBlocks 0 0 0 d) =
-      star (det C) * det C * det ((fromCols k p)ᴴ * J * fromCols k p + fromBlocks 0 0 0 d) := by
-  -- `(k C | p) = (k | p) D` and `D = diag (C, 1)` fixes the added block: `Dᴴ diag (0, d) D`
-  have hD : fromCols (k * C) p = fromCols k p * fromBlocks C 0 0 1 := by
-    simp [fromCols_mul_fromBlocks]
-  have hd :
-      fromBlocks 0 0 0 d = (fromBlocks C 0 0 1)ᴴ * fromBlocks 0 0 0 d * fromBlocks C 0 0 1 := by
-    simp [fromBlocks_conjTranspose, fromBlocks_multiply]
-  have hN : (fromCols (k * C) p)ᴴ * J * fromCols (k * C) p + fromBlocks 0 0 0 d =
-      (fromBlocks C 0 0 1)ᴴ * ((fromCols k p)ᴴ * J * fromCols k p + fromBlocks 0 0 0 d) *
-        fromBlocks C 0 0 1 := by
-    rw [Matrix.mul_add, Matrix.add_mul, ← hd, hD, conjTranspose_mul]
-    simp only [Matrix.mul_assoc]
-  rw [hN, det_mul, det_mul, det_conjTranspose, det_fromBlocks_zero₂₁, det_one, mul_one,
-    mul_right_comm]
 
 omit [DecidableEq ρ] in
 /-- **Jacobi's identity with an added block, the form on `n`.** Let `J` be hermitian with
 `J J' = 1`; let `k : ν × α` have a left inverse `L`, and `n : ν × β` satisfy `nᴴ J k = 0`. For a
 `ν × ρ` matrix `p` and a scalar `a`, put `Q = J' Lᴴ`, `X = (k - Q | a p)` and
 `Y = (kᴴ J; pᴴ J (1 - Q kᴴ J))`. Then conjugating `H = J (1 + X Y)` by `B = (Q | n)` gives
-`det (Bᴴ H B) = det (nᴴ (J + a J p pᴴ J) n)`: in the basis `B`, `H` is block triangular with
-diagonal blocks `1` and `nᴴ (J + a J p pᴴ J) n`. -/
+`det (Bᴴ H B) = det (nᴴ (J + a J p pᴴ J) n)`: `Bᴴ H B` is block upper triangular with diagonal
+blocks `1` and `nᴴ (J + a J p pᴴ J) n`. -/
 theorem det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols {J J' : Matrix ν ν A}
     {k : Matrix ν α A} {L : Matrix α ν A} {n : Matrix ν β A} (hJ : J.IsHermitian)
     (hJJ' : J * J' = 1) (hLk : L * k = 1) (hnk : nᴴ * J * k = 0) (p : Matrix ν ρ A) (a : A) :
