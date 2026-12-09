@@ -100,7 +100,7 @@ theorem exists_small_triangle_centroid_eq_zero (D : ι → Submodule ℝ V)
     ∃ s : Triangle ℝ V, s.centroid = 0 ∧
       (∀ j, ‖s.points j‖ < r) ∧ ∀ j i, s.points j ∉ D i := by
   obtain ⟨u, v, huv, hu, hv, hw, havoid⟩ := exists_small_centered_vertices D hD hdim hr
-  let s : Triangle ℝ V := ⟨![u, v, -u - v], huv.affineIndependent_centeredTriangle⟩
+  let s : Triangle ℝ V := ⟨![u, v, -u - v], huv.affineIndependent_vecCons_neg_sub⟩
   refine ⟨s, ?_, ?_, ?_⟩
   · simpa [s, Fin.sum_univ_three, add_assoc] using s.centroid_vsub_eq 0
   · intro j

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
+public import Mathlib.LinearAlgebra.Alternating.Basic
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.LinearCombination
 
@@ -13,7 +14,8 @@ import Mathlib.Tactic.LinearCombination
 # Centered triangles
 
 Two independent vectors together with the negative of their sum form an affine triangle.
-In any affine triangle the centroid misses every line through two vertices.
+In any affine triangle the centroid misses every line through two vertices. If an alternating
+map is nonzero on the edge vectors, the vertices can be ordered to make its value positive.
 
 Adapted from `Mei/Geometry/Affine/Triangle/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -29,7 +31,7 @@ variable {𝕜 V : Type*} [Field 𝕜] [NeZero (3 : 𝕜)] [AddCommGroup V] [Mod
 
 /-- Two independent vectors and the negative of their sum are affinely independent
 in characteristic different from three. -/
-theorem affineIndependent_centeredTriangle {u v : V} (huv : LinearIndependent 𝕜 ![u, v]) :
+theorem affineIndependent_vecCons_neg_sub {u v : V} (huv : LinearIndependent 𝕜 ![u, v]) :
     AffineIndependent 𝕜 ![u, v, -u - v] := by
   rw [affineIndependent_iff_of_fintype]
   intro w hw hs
@@ -52,6 +54,30 @@ theorem affineIndependent_centeredTriangle {u v : V} (huv : LinearIndependent �
 end LinearIndependent
 
 namespace Affine.Triangle
+
+section Orientation
+
+variable {R V P M : Type*} [Ring R] [AddCommGroup V] [Module R V] [AffineSpace V P]
+  [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M] [Module R M]
+
+/-- Reindex a triangle so that an alternating map nonzero on its edge vectors takes a positive
+value on the reordered edge vectors. -/
+theorem exists_reindex_alternatingMap_apply_pos (s : Triangle R P) (f : V [⋀^Fin 2]→ₗ[R] M)
+    (hf : f (fun j : Fin 2 => s.points j.succ -ᵥ s.points 0) ≠ 0) :
+    ∃ e : Equiv.Perm (Fin 3),
+      0 < f (fun j : Fin 2 => (s.reindex e).points j.succ -ᵥ (s.reindex e).points 0) := by
+  by_cases hpos : 0 < f (fun j : Fin 2 => s.points j.succ -ᵥ s.points 0)
+  · exact ⟨Equiv.refl _, by simpa using hpos⟩
+  refine ⟨Equiv.swap 1 2, ?_⟩
+  have hedge : (fun j : Fin 2 => (s.reindex (Equiv.swap 1 2)).points j.succ -ᵥ
+      (s.reindex (Equiv.swap 1 2)).points 0) =
+      (fun j : Fin 2 => s.points j.succ -ᵥ s.points 0) ∘ Equiv.swap 0 1 := by
+    funext j
+    fin_cases j <;> simp [Simplex.reindex_points, Equiv.swap_apply_def]
+  rw [hedge, f.map_swap _ (by decide : (0 : Fin 2) ≠ 1)]
+  exact neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hpos) hf)
+
+end Orientation
 
 variable {𝕜 V P : Type*} [DivisionRing 𝕜] [CharZero 𝕜] [AddCommGroup V]
   [Module 𝕜 V] [AffineSpace V P]

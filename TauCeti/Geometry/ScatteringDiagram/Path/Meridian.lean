@@ -117,29 +117,20 @@ theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J 
     C.exists_isolating_joint_triangle hJ hp hT hε
   have hne := s.conormal_apply_ne_zero (hplane ▸ hT)
     (Module.Ray.isConormal_iff.mp ho) o.someVector_ne_zero
+  obtain ⟨e, hpos⟩ := s.exists_reindex_alternatingMap_apply_pos o.someVector hne
+  let t : Affine.Triangle ℝ V := s.reindex e
+  have hrange : range t.points = range s.points := s.reindex_range_points e
+  have htp : t.centroid = s.centroid := s.centroid_reindex e
+  have htvert (j : Fin 3) (W : C.walls) : t.points j ∉ (W : Set V) := by
+    simpa only [t, Affine.Simplex.reindex_points, Function.comp_apply] using hvert (e.symm j) W
   have hsing : convexHull ℝ (range s.points) ∩ singularSupport (fun W : C.walls => (W : Set V)) ⊆
       {s.centroid} := by
     rw [hsp, ← hskeleton]
     exact inter_subset_inter_right _ C.singularSupport_walls_subset_support_codimensionGE
-  by_cases hpos : 0 < o.someVector (fun j : Fin 2 => s.points j.succ - s.points 0)
-  · obtain ⟨x, γ, hγ⟩ := s.exists_admissible_boundary hvert hsing
-    exact ⟨s, x, γ, hpos, hsp, hplane, hball, hskeleton, hfront, hother, hcells, hγ⟩
-  let e : Equiv.Perm (Fin 3) := Equiv.swap 1 2
-  let t : Affine.Triangle ℝ V := s.reindex e
-  have ht (j : Fin 3) : t.points j = s.points (e j) := by
-    simp [t, e, Affine.Simplex.reindex_points]
-  have hrange : range t.points = range s.points := s.reindex_range_points e
-  have htp : t.centroid = s.centroid := s.centroid_reindex e
-  have hedge : (fun j : Fin 2 => t.points j.succ - t.points 0) =
-      (fun j : Fin 2 => s.points j.succ - s.points 0) ∘ Equiv.swap 0 1 := by
-    funext j
-    fin_cases j <;> simp [ht, e, Equiv.swap_apply_def]
-  obtain ⟨x, γ, hγ⟩ := t.exists_admissible_boundary (fun j W => ht j ▸ hvert (e j) W)
+  obtain ⟨x, γ, hγ⟩ := t.exists_admissible_boundary htvert
     (by simpa only [hrange, htp] using hsing)
-  refine ⟨t, x, γ, ?_, htp.trans hsp, ?_⟩
-  · rw [hedge, o.someVector.map_swap _ (by decide : (0 : Fin 2) ≠ 1)]
-    exact neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hpos) hne)
-  · rw [hrange]
-    exact ⟨hplane, hball, hskeleton, hfront, hother, hcells, hγ⟩
+  refine ⟨t, x, γ, hpos, htp.trans hsp, ?_⟩
+  rw [hrange]
+  exact ⟨hplane, hball, hskeleton, hfront, hother, hcells, hγ⟩
 
 end TauCeti.FinitePolyhedralComplex
