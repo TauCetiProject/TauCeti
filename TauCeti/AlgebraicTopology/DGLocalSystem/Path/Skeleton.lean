@@ -60,8 +60,6 @@ homogeneous submodules over the loop algebra.
 * `TauCeti.restrictScalars_iSup_pathFromChainSkeleton`,
   `TauCeti.mem_iSup_pathFromChainSkeleton_iff`: the stages together are the chains on the paths
   ending in the complex.
-* `TauCeti.cubicalChainModuleSupportedIn_endpoint_preimage_eq_top`: every chain is supported on the
-  paths ending in a set containing the path component of `b`.
 * `TauCeti.iSup_pathFromChainSkeleton_eq_top`, `TauCeti.exists_mem_pathFromChainSkeleton`: the
   filtration is exhaustive when the complex contains the path component of `b`.
 * `TauCeti.cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`: chains of a
@@ -195,16 +193,6 @@ theorem mem_iSup_pathFromChainSkeleton_iff {x : cubicalChainModule (MoorePathFro
     x ∈ ⨆ q, pathFromChainSkeleton b C H R q ↔
       x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) := by
   rw [← Submodule.restrictScalars_mem R, restrictScalars_iSup_pathFromChainSkeleton]
-
-omit [T2Space B] in
-variable (H R) in
-/-- If `C` contains the path component of `b`, every path from `b` ends in `C`, so every chain on
-the based path space is supported on the paths ending in `C`. -/
-theorem cubicalChainModuleSupportedIn_endpoint_preimage_eq_top {C : Set B}
-    (hC : pathComponent b ⊆ C) :
-    cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) = ⊤ := by
-  rw [eq_univ_of_forall (s := MoorePathFrom.endpoint B b ⁻¹' C) fun γ ↦
-    hC (MoorePathFrom.endpoint_mem_pathComponent γ), cubicalChainModuleSupportedIn_univ]
 
 variable (b H R) in
 /-- **The skeletal filtration is exhaustive**: if the complex contains the path component of `b`,
