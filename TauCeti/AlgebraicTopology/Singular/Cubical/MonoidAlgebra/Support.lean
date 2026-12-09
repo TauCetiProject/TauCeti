@@ -31,7 +31,9 @@ This file records how this submodule of the module `TauCeti.cubicalChainModule Y
 * push-forward along an injective inducing map identifies the chains of the source with the chains
   of the target supported in its range;
 * if every compact subset of `Y` lies in some member of a family `S i`, the chains supported in the
-  `S i` together are all the chains, since the image of a cube is compact.
+  `S i` together are all the chains, since the image of a cube is compact; likewise, if every
+  compact subset of `S` lies in some `T i`, the chains supported in `S` are sums of chains supported
+  in the `T i`.
 
 When a topological monoid `G` acts on `Y` from the left and `S` is invariant, the chains
 supported in `S` are also stable under the left action of the chains of `G`
@@ -72,6 +74,8 @@ built one cell at a time.
   injective, with image the chains supported in its range.
 * `TauCeti.iSup_cubicalChainModuleSupportedIn_eq_top`: subsets absorbing every compact set support
   all chains.
+* `TauCeti.cubicalChainModuleSupportedIn_le_iSup`: subsets absorbing every compact subset of `S`
+  support all chains supported in `S`.
 * `TauCeti.NormalizedCubicalChain.leftAct_mem_supportedIn`,
   `TauCeti.smul_mem_cubicalChainModuleSupportedIn`: the chains supported in an invariant subset are
   stable under the left action of the chains of `G`.
@@ -340,6 +344,18 @@ theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y
       obtain ⟨i, hi⟩ := hS _ (isCompact_range c.continuous)
       exact Submodule.mem_iSup_of_mem i
         (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
+
+/-- **Subsets absorbing compact subsets of `S` support every chain supported in `S`**: if every
+compact subset of `S` lies in some `T i`, then every chain supported in `S` is a sum of chains
+supported in the `T i`. This holds since the image of a cube is compact. -/
+theorem cubicalChainModuleSupportedIn_le_iSup {ι : Sort*} {S : Set Y} {T : ι → Set Y}
+    (hT : ∀ K ⊆ S, IsCompact K → ∃ i, K ⊆ T i) :
+    cubicalChainModuleSupportedIn H R S ≤ ⨆ i, cubicalChainModuleSupportedIn H R (T i) := by
+  rw [cubicalChainModuleSupportedIn_eq_span, Submodule.span_le]
+  rintro _ ⟨n, c, hc, rfl⟩
+  obtain ⟨i, hi⟩ := hT _ hc (isCompact_range c.continuous)
+  exact Submodule.mem_iSup_of_mem i
+    (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
 
 /-- Every chain is supported in the whole space. -/
 @[simp]
