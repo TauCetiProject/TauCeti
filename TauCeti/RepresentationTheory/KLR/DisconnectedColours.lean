@@ -95,18 +95,22 @@ theorem isIdempotentElem_e_add_e (hcd : c ≠ d) :
 
 /-- The idempotent `e(cd) + e(dc)` is central: crossings exchange its two summands. -/
 theorem isMulCentral_e_add_e : IsMulCentral (e (P := P) ![c, d] + e ![d, c]) := by
-  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
-  intro a
-  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := 2)) ∪ Set.range y ∪
-      Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    exact Algebra.mem_top
-  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
-  rintro _ ((⟨j, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
-  · exact ((commute_e j _).add_right (commute_e j _)).symm
-  · exact ((commute_y_e r _).add_right (commute_y_e r _)).symm
-  · obtain rfl : r = 0 := Subsingleton.elim (α := Fin 1) _ _
-    rw [commute_iff_eq, add_mul, mul_add, psi_mul_e_pair, psi_mul_e_pair, add_comm]
+  classical
+  let w : (Fin 2 → I) → k := fun i =>
+    (if i = ![c, d] then 1 else 0) + (if i = ![d, c] then 1 else 0)
+  have hw : diagonal (P := P) w = e ![c, d] + e ![d, c] := by
+    simp [diagonal_def, w, add_smul, Finset.sum_add_distrib]
+  rw [← hw]
+  refine isMulCentral_diagonal w fun i σ => ?_
+  have hσ : σ = Equiv.refl _ ∨ σ = Equiv.swap 0 1 := by
+    have h01 : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
+    have h0 : σ 0 = 0 ∨ σ 0 = 1 := by omega
+    have h1 : σ 1 = 0 ∨ σ 1 = 1 := by omega
+    rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;>
+      simp_all [Equiv.ext_iff, Fin.forall_fin_two]
+  rcases hσ with rfl | rfl
+  · rfl
+  · simp [w, Function.comp_def, funext_iff, Fin.forall_fin_two, and_comm, add_comm]
 
 end Idempotent
 

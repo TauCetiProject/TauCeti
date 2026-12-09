@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Multilinear.Quotient
 
 /-!
@@ -42,6 +43,10 @@ assumed here. This is what makes the restriction of a symplectic form to a level
 compatible with the transitions between local slices of the level, whose group elements vary from
 point to point.
 
+Conversely, a form pulled back to the same form along the projection `G × M → M` and along the
+action map is invariant and vanishes on orbit directions. So these are exactly the forms with equal
+pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smul_iff`).
+
 ## Main results
 
 * `TauCeti.isCompleteVectorField_fundamentalVectorField`: fundamental vector fields are complete.
@@ -64,6 +69,9 @@ point to point.
   pull an invariant form vanishing on orbit directions back to the same form.
 * `TauCeti.SmoothForm.mpullback_smul_eq_mpullback`: the same for smooth maps and a smooth form,
   as an equality of smooth forms.
+* `TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smul_iff`: a form is invariant and vanishes on
+  orbit directions exactly when the projection `G × M → M` and the action map pull it back to the
+  same form.
 
 ## References
 
@@ -285,6 +293,113 @@ theorem SmoothForm.mpullback_smul_eq_mpullback [CompleteSpace E'] {F : Type*}
       (by rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) _), hinv])
       (fun v j ↦ hvert _ v j) (hγ.mdifferentiableAt (by simp)) (hf.mdifferentiableAt (by simp))
       (Filter.Eventually.of_forall fun _ ↦ rfl)
+
+omit [CompleteSpace E] [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E']
+  [I'.Boundaryless] [T2Space M] in
+/-- The pullback of a form `α` on `M` along the action map `(h, y) ↦ h • y`, at `(g, x)`, is the
+pullback of `α` along `g • ·` evaluated on the vectors `ξ_M(x) + u`, for each argument with
+components `(v, u)` and `ξ = d(L_{g⁻¹})_g v`. -/
+private theorem SmoothForm.mpullback_smul_apply {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {k : ℕ} (α : SmoothForm I' M F k) (g : G) (x : M)
+    (w : Fin k → TangentSpace (I.prod I') (g, x)) :
+    (SmoothForm.mpullback (fun q : G × M ↦ q.1 • q.2) ContMDiffSMul.contMDiff_smul α).val (g, x) w =
+      (SmoothForm.mpullback (fun y : M ↦ g • y) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+          α).val x fun i ↦
+        fundamentalVectorField (I := I) (G := G) I'
+            (mfderiv I I (g⁻¹ * ·) g (mfderiv (I.prod I') I Prod.fst (g, x) (w i))) x +
+          mfderiv (I.prod I') I' Prod.snd (g, x) (w i) := by
+  have : LieGroup I 1 G := lieGroupOne
+  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
+  rw [SmoothForm.mpullback_apply, SmoothForm.mpullback_apply]
+  congr 1
+  funext i
+  rw [mfderiv_smul_apply, map_add, mfderiv_fst_apply, mfderiv_snd_apply]
+
+omit [CompleteSpace E] [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E']
+  [I'.Boundaryless] [T2Space M] in
+/-- If the pullbacks of `α` along the projection `G × M → M` and along the action map agree, then
+every `g ∈ G` preserves `α`: pull both back along `y ↦ (g, y)`, whose composites with the
+projection and the action map are the identity and `g • ·`. -/
+private theorem SmoothForm.mpullback_smul_eq_of_mpullback_snd_eq {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : SmoothForm I' M F k}
+    (h : SmoothForm.mpullback (Prod.snd : G × M → M) (contMDiff_snd (I := I) (J := I')) α =
+      SmoothForm.mpullback (fun q : G × M ↦ q.1 • q.2) ContMDiffSMul.contMDiff_smul α) (g : G) :
+    SmoothForm.mpullback (fun y : M ↦ g • y) (ContMDiffSMul.contMDiff_const_smul (I := I) g) α =
+      α := by
+  have hι : ContMDiff I' (I.prod I') ∞ fun y : M ↦ (g, y) := contMDiff_const.prodMk contMDiff_id
+  have hg := congrArg (SmoothForm.mpullback _ hι) h
+  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback] at hg
+  have hid := (SmoothForm.mpullback_congr (f := (Prod.snd : G × M → M) ∘ fun y : M ↦ (g, y))
+    ((contMDiff_snd (I := I) (J := I')).comp hι) contMDiff_id (funext fun _ ↦ rfl) α).trans
+      (LinearMap.congr_fun SmoothForm.mpullback_id α)
+  exact hg.symm.trans hid
+
+omit [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [T2Space M] in
+/-- If the pullbacks of `α` along the projection `G × M → M` and along the action map agree, then
+`α` vanishes at `x` as soon as one of its arguments is an orbit direction `ξ_M(x)`: test both
+pullbacks at `(1, x)` on `(ξ, 0)` in that slot and `(0, v i)` in the others. -/
+private theorem SmoothForm.apply_eq_zero_of_mpullback_snd_eq [CompleteSpace E'] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : SmoothForm I' M F k}
+    (h : SmoothForm.mpullback (Prod.snd : G × M → M) (contMDiff_snd (I := I) (J := I')) α =
+      SmoothForm.mpullback (fun q : G × M ↦ q.1 • q.2) ContMDiffSMul.contMDiff_smul α)
+    (x : M) (v : Fin k → TangentSpace I' x) (j : Fin k)
+    (hj : v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x) : α.val x v = 0 := by
+  classical
+  obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hj
+  rw [InfinitesimalAction.fundamental_apply] at hξ
+  let w : Fin k → TangentSpace (I.prod I') ((1 : G), x) := fun i ↦
+    if i = j then ((ξ : TangentSpace I (1 : G)), (0 : TangentSpace I' x))
+    else ((0 : TangentSpace I (1 : G)), v i)
+  have hw := congrArg (fun φ : SmoothForm (I.prod I') (G × M) F k ↦ φ.val (1, x) w) h
+  rw [SmoothForm.mpullback_smul_apply, SmoothForm.mpullback_smul_eq_of_mpullback_snd_eq h,
+    SmoothForm.mpullback_apply] at hw
+  -- The components of the test vectors.
+  have hfst (i : Fin k) : mfderiv (I.prod I') I Prod.fst ((1 : G), x) (w i) =
+      (if i = j then ξ else 0 : TangentSpace I (1 : G)) := by
+    rw [mfderiv_fst_apply]
+    by_cases hi : i = j <;> simp only [w, hi, ↓reduceIte]
+  have hsnd (i : Fin k) : mfderiv (I.prod I') I' Prod.snd ((1 : G), x) (w i) =
+      (if i = j then 0 else v i : TangentSpace I' x) := by
+    rw [mfderiv_snd_apply]
+    by_cases hi : i = j <;> simp only [w, hi, ↓reduceIte]
+  have h0 : fundamentalVectorField (I := I) (G := G) I' (0 : TangentSpace I (1 : G)) x = 0 := by
+    simp
+  -- The pullback along the action map sees the arguments `v`, the pullback along the projection
+  -- sees `0` in the slot `j`.
+  have hv : (fun i ↦ fundamentalVectorField (I := I) (G := G) I'
+        (mfderiv I I (fun g' : G ↦ (1 : G)⁻¹ * g') 1
+          (mfderiv (I.prod I') I Prod.fst ((1 : G), x) (w i))) x +
+      mfderiv (I.prod I') I' Prod.snd ((1 : G), x) (w i)) = v := by
+    funext i
+    rw [hfst, hsnd]
+    split_ifs with hi
+    · subst hi
+      rw [mfderiv_one_inv_mul_apply, add_zero, hξ]
+    · rw [mfderiv_one_inv_mul_apply, h0, zero_add]
+  have hzero : mfderiv (I.prod I') I' Prod.snd ((1 : G), x) (w j) = 0 := by
+    rw [hsnd]
+    simp
+  exact (congrArg (α.val x) hv).symm.trans (hw.symm.trans ((α.val x).map_coord_zero j hzero))
+
+omit [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [T2Space M] in
+/-- **Basic forms by pullbacks to `G × M`.** The pullbacks of a form `α` on `M` along the
+projection `(g, x) ↦ x` and along the action map `(g, x) ↦ g • x` agree exactly when `α` is
+invariant under every element of `G` and vanishes at each point `x` as soon as one of its arguments
+lies in the orbit tangent space at `x`. The converse direction is
+`TauCeti.SmoothForm.mpullback_smul_eq_mpullback`. -/
+theorem SmoothForm.mpullback_snd_eq_mpullback_smul_iff [CompleteSpace E'] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : SmoothForm I' M F k} :
+    SmoothForm.mpullback (Prod.snd : G × M → M) (contMDiff_snd (I := I) (J := I')) α =
+        SmoothForm.mpullback (fun q : G × M ↦ q.1 • q.2) ContMDiffSMul.contMDiff_smul α ↔
+      (∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
+          (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α) ∧
+        ∀ (x : M) (v : Fin k → TangentSpace I' x) (j : Fin k),
+          v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x → α.val x v = 0 :=
+  ⟨fun h ↦ ⟨SmoothForm.mpullback_smul_eq_of_mpullback_snd_eq h,
+      SmoothForm.apply_eq_zero_of_mpullback_snd_eq h⟩,
+    fun ⟨hG, hξ⟩ ↦ (SmoothForm.mpullback_smul_eq_mpullback contMDiff_fst contMDiff_snd hG hξ).symm⟩
 
 omit [CompleteSpace E] [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E']
   [I'.Boundaryless] [T2Space M] in

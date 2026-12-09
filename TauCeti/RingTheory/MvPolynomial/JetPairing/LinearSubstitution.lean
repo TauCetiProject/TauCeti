@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
-import TauCeti.RingTheory.MvPolynomial.LinearSubst
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -19,14 +18,22 @@ import TauCeti.RingTheory.MvPowerSeries.Substitution
 `MvPolynomial.jetPairing_subst_toMvPolynomial` moves a linear substitution from a formal
 power series to its polynomial differential operator by transposing the coefficient matrix.
 It uses the chain rule `Matrix.pderiv_subst_toMvPolynomial` and the adjunction
-`MvPolynomial.jetPairing_mul_X`. As a corollary, `MvPolynomial.jetPairing_mvPolynomialMulLeft`
-gives the corresponding adjointness for left multiplication on a generic matrix of variables
-(`Matrix.mvPolynomialMulLeft`).
+`MvPolynomial.jetPairing_mul_X`. As corollaries, `MvPolynomial.jetPairing_linearSubst` gives the
+same adjointness for the square change of variables `MvPolynomial.linearSubst` between
+polynomials, and `MvPolynomial.jetPairing_mvPolynomialMulLeft` gives the corresponding adjointness
+for left multiplication on a generic matrix of variables (`Matrix.mvPolynomialMulLeft`). The first
+uses `MvPolynomial.aeval_toMvPolynomial_eq_linearSubst`, which identifies substituting the rows of
+a square matrix as linear forms with `MvPolynomial.linearSubst`.
 
 The identity corresponds to `New.jet_subst_linearSeries` as used in
 `New.norm_jet_columnDetProd_subst` in `grh/src/New/Derivatives/Divisibility/Count.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+`MvPolynomial.jetPairing_linearSubst` is adapted from `New.fockPairing_linSubst` in
+`src/Lib/GLn/SchurModule/Basic.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), whose Fock pairing of two polynomials is here
+the jet pairing of a polynomial with a polynomial viewed as a power series.
 -/
 
 public section
@@ -55,6 +62,15 @@ theorem jetPairing_subst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Fintype 
       A.transpose.toMvPolynomial_eq_sum_smul_X, Finset.mul_sum]
     simp only [Matrix.transpose_apply, map_sum, map_smul, hp, mul_smul_comm, LinearMap.sum_apply,
       LinearMap.smul_apply, jetPairing_mul_X]
+
+/-- The change of variables `Xᵢ ↦ ∑ⱼ Aᵢⱼ Xⱼ` is adjoint in the jet pairing to the change of
+variables with the transposed matrix. -/
+theorem jetPairing_linearSubst {σ R : Type*} [CommRing R] [Fintype σ]
+    (p : MvPolynomial σ R) (A : Matrix σ σ R) (q : MvPolynomial σ R) :
+    jetPairing p ((linearSubst A q : MvPolynomial σ R) : MvPowerSeries σ R) =
+      jetPairing (linearSubst A.transpose p) (q : MvPowerSeries σ R) := by
+  simpa only [MvPowerSeries.subst_coe_eq_coe_aeval, aeval_toMvPolynomial_eq_linearSubst] using
+    jetPairing_subst_toMvPolynomial p A (q : MvPowerSeries σ R)
 
 /-- Left-multiplying a generic matrix of variables by `g` is adjoint in the jet pairing to
 left-multiplying by `gᵀ`. -/

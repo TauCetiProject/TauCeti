@@ -23,6 +23,8 @@ For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on
 `TauCeti.groupCohomology.conjNormalMap N A g n` is the map induced by `n ↦ g⁻¹ n g` on `N` and by
 `A.ρ g` on coefficients (`TauCeti.groupCohomology.conjNormalCoeff`), and
 `TauCeti.groupCohomology.conjNormalRepresentation N A n` makes `Hⁿ(N, A)` a representation of `G`.
+On one-cocycles, `g` acts by `f ↦ (n ↦ g • f(g⁻¹ n g))`
+(`TauCeti.groupCohomology.conjNormalMap_H1π_apply`).
 -/
 
 open CategoryTheory Rep
@@ -193,5 +195,95 @@ public noncomputable def conjNormalRepresentation (n : ℕ) :
 public theorem conjNormalRepresentation_apply (n : ℕ) (g : G) :
     conjNormalRepresentation N A n g = (conjNormalMap N A g n).hom :=
   (rfl)
+
+variable {N A} in
+/-- On the class of a one-cocycle `f`, `g ∈ G` acts by `n ↦ g • f(g⁻¹ n g)`. -/
+@[simp]
+public theorem conjNormalMap_H1π_apply (g : G) (f : cocycles₁ (res N.subtype A)) :
+    conjNormalMap N A g 1 (H1π _ f) =
+      H1π _ (mapCocycles₁ (MulAut.conjNormal g⁻¹).toMonoidHom (conjNormalCoeff N A g) f) := by
+  rw [conjNormalMap_def]
+  exact H1π_comp_map_apply _ _ f
+
+end TauCeti.groupCohomology
+
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
+
+variable {B : Type u} [Group B] (M : Rep k G) (A : Subgroup G)
+  (β : B →* G) (g : G) (h : ∀ b, g⁻¹ * β b * g ∈ A)
+
+/-- Inverse conjugation followed by the given homomorphism, with values in `A`.
+The homomorphism `β` need not be injective. -/
+public def conjResHom : B →* A :=
+  (((MulAut.conj g).symm.toMonoidHom).comp β).codRestrict A h
+
+/-- The ambient value of the homomorphism used for conjugation and restriction. -/
+@[simp]
+public theorem conjResHom_coe (b : B) :
+    (conjResHom A β g h b : G) = g⁻¹ * β b * g := by rfl
+
+/-- The coefficient morphism for conjugation and restriction acts by `g`.
+Inverse conjugation in the group homomorphism makes this map equivariant. -/
+public def conjResCoeff : res (conjResHom A β g h) (res A.subtype M) ⟶ res β M :=
+  Rep.ofHom ⟨M.ρ g, fun b ↦ by
+    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, conjResHom_coe,
+      ← Module.End.mul_eq_comp, ← map_mul]
+    congr 1
+    group⟩
+
+/-- The conjugation and restriction coefficient map acts by `M.ρ g`. -/
+@[simp]
+public theorem conjResCoeff_hom_toLinearMap :
+    (conjResCoeff M A β g h).hom.toLinearMap = M.ρ g := by rfl
+
+/-- Conjugation and restriction along an arbitrary compatible group homomorphism.
+The map sends the cohomology of `A` to that of `B`, pulling back along
+`b ↦ g⁻¹ * β b * g` and acting by `g` on coefficients. -/
+public noncomputable def conjRes (n : ℕ) :
+    groupCohomology (res A.subtype M) n ⟶ groupCohomology (res β M) n :=
+  map (conjResHom A β g h) (conjResCoeff M A β g h) n
+
+/-- Conjugation and restriction is the cohomology map of its compatible pair. -/
+public theorem conjRes_def (n : ℕ) :
+    conjRes M A β g h n = map (conjResHom A β g h) (conjResCoeff M A β g h) n := by
+  rfl
+
+/-- In degree zero, conjugation and restriction sends a fixed vector to its translate by `g`.
+This formula also applies when `β` has a nontrivial kernel. -/
+@[simp]
+public theorem _root_.groupCohomology.conjRes_H0Iso_hom_apply
+    (x : groupCohomology (res A.subtype M) 0) :
+    ((H0Iso (res β M)).hom (conjRes M A β g h 0 x) : M) =
+      M.ρ g ((H0Iso (res A.subtype M)).hom x : M) := by
+  have hx := map_H0Iso_hom_f_apply (conjResHom A β g h) (conjResCoeff M A β g h) x
+  simpa only [conjRes, shortComplexH0_f, ModuleCat.hom_ofHom, Submodule.subtype_apply,
+    ← Representation.IntertwiningMap.toLinearMap_apply, conjResCoeff_hom_toLinearMap] using hx
+
+variable {B' : Type u} [Group B']
+
+/-- Pulling back conjugation and restriction along a further homomorphism composes the
+homomorphisms. Neither homomorphism is required to be injective. -/
+@[reassoc]
+public theorem conjRes_comp (β' : B' →* B) (n : ℕ) :
+    conjRes M A β g h n ≫ map β' (𝟙 (res (β.comp β') M)) n =
+      conjRes M A (β.comp β') g (fun b ↦ h (β' b)) n := by
+  rw [conjRes, conjRes, ← map_comp]
+  refine map_congr (MonoidHom.ext fun b ↦ rfl) ?_ n
+  ext x
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+    conjResCoeff_hom_toLinearMap, LinearMap.comp_apply]
+  rfl
+
+/-- Conjugation and restriction with `g = 1` is the map along the homomorphism with values
+in `A`, with the identity on coefficients. -/
+public theorem conjRes_one (hβ : ∀ b, β b ∈ A) (n : ℕ) :
+    conjRes M A β 1 (fun b ↦ by simpa using hβ b) n =
+      map (β.codRestrict A hβ) (𝟙 (res β M)) n := by
+  refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by
+    simp only [conjResHom_coe, MonoidHom.codRestrict_apply, inv_one, one_mul, mul_one])) ?_ n
+  rw [conjResCoeff_hom_toLinearMap, M.ρ.map_one, Module.End.one_eq_id]
+  exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res β M))).symm
 
 end TauCeti.groupCohomology

@@ -56,6 +56,8 @@ For the direct sum isomorphism of determinant lines of linear maps
 * `TauCeti.detLineDualProdEquiv`: the isomorphism `(det V₁)^* ⊗ (det V₂)^* ≃ (det (V₁ × V₂))^*`,
   with its value `TauCeti.detLineDualProdEquiv_tmul_apply` and its naturality
   `TauCeti.detLineDualProdEquiv_tmul_comp_detLineCongr_prodCongr`.
+* `TauCeti.detLineDualProdEquiv_detLineEquivOfFinrankEqZero`: the trivializations of the
+  determinant lines of zero-dimensional spaces multiply to that of their product.
 * `TauCeti.detLineTensorDualProdEquiv`: the isomorphism
   `(det U₁ ⊗ (det V₁)^*) ⊗ (det U₂ ⊗ (det V₂)^*) ≃ det (U₁ × U₂) ⊗ (det (V₁ × V₂))^*`.
 * `TauCeti.detLineDualProdEquiv_assoc`,
@@ -273,6 +275,37 @@ theorem detLineDualProdEquiv_tmul_apply (φ₁ : Dual K (detLine K V₁))
       φ₁ c₁ * φ₂ c₂ := by
   rw [detLineDualProdEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
     LinearEquiv.symm_apply_apply, dualDistribEquiv_tmul_tmul, mul_comm]
+
+/-- **Trivializations of determinant lines of zero-dimensional spaces multiply.** For
+zero-dimensional `V₁` and `V₂`, the product (`TauCeti.detLineDualProdEquiv`) of the trivializations
+of `det V₁` and `det V₂` (`TauCeti.detLineEquivOfFinrankEqZero`), each the functional taking the
+value `1` at the empty exterior product, is the trivialization of `det (V₁ × V₂)`. -/
+theorem detLineDualProdEquiv_detLineEquivOfFinrankEqZero (h₁ : finrank K V₁ = 0)
+    (h₂ : finrank K V₂ = 0) (h : finrank K (V₁ × V₂) = 0) :
+    detLineDualProdEquiv K V₁ V₂ ((detLineEquivOfFinrankEqZero h₁).toLinearMap ⊗ₜ
+      (detLineEquivOfFinrankEqZero h₂).toLinearMap) =
+      (detLineEquivOfFinrankEqZero h).toLinearMap := by
+  refine LinearMap.ext fun t ↦ ?_
+  obtain ⟨t, rfl⟩ := (detLineProdEquiv K V₁ V₂).surjective t
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => simp only [map_add, hs, ht]
+  | tmul c₁ c₂ =>
+    obtain ⟨r₁, rfl⟩ : ∃ r : K, c₁ = r • exteriorPower.ιMulti K _ 0 :=
+      ⟨_, (detLineEquivOfFinrankEqZero_smul_ιMulti h₁ c₁ 0).symm⟩
+    obtain ⟨r₂, rfl⟩ : ∃ r : K, c₂ = r • exteriorPower.ιMulti K _ 0 :=
+      ⟨_, (detLineEquivOfFinrankEqZero_smul_ιMulti h₂ c₂ 0).symm⟩
+    -- The product of the empty exterior products is the empty exterior product.
+    have h0 : detLineProdEquiv K V₁ V₂
+        (exteriorPower.ιMulti K _ 0 ⊗ₜ exteriorPower.ιMulti K _ 0) =
+          exteriorPower.ιMulti K _ 0 := by
+      refine Subtype.ext ?_
+      rw [coe_detLineProdEquiv_tmul_eq_mul, exteriorPower.ιMulti_apply_coe,
+        exteriorPower.ιMulti_apply_coe, exteriorPower.ιMulti_apply_coe,
+        ExteriorAlgebra.ιMulti_of_eq_zero h, ExteriorAlgebra.ιMulti_of_eq_zero h₁,
+        ExteriorAlgebra.ιMulti_of_eq_zero h₂, map_one, map_one, one_mul]
+    rw [TensorProduct.smul_tmul_smul, map_smul, map_smul, map_smul, detLineDualProdEquiv_tmul_apply,
+      h0]
+    simp [detLineEquivOfFinrankEqZero_ιMulti]
 
 /-- `TauCeti.detLineTensorDualProdEquiv` on pure tensors. -/
 @[simp]

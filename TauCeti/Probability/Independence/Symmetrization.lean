@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
 
 /-!
 # The symmetrization inequality
@@ -38,6 +41,13 @@ least `p²` for two independent samples `x` and `y`, by the triangle inequality.
   of the differences and almost surely equal to `±1`.
 * `ProbabilityTheory.IndepFun.integral_comp_sum_mul_sub_eq`: the resulting equality of
   expectations.
+* `ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_prod`: the desymmetrization inequality at
+  the level of laws, for vector-valued coordinates of a sample with any law `μ` and an independent
+  copy with a centred law `ν`, `Φ` being a function on a Banach space. The real-valued
+  `ConvexOn.integral_comp_sum_le_integral_comp_sum_sub` is derived from it.
+* `TauCeti.Probability.integral_comp_smul_sub_eq_pi`: the sign invariance for vector-valued
+  coordinates of a finite product measure `Measure.pi ν` and an independent copy, derived from
+  `TauCeti.measurePreserving_swapCoordsEquiv`.
 * `ProbabilityTheory.measure_preimage_closedBall_sq_le_prod`: weak symmetrization for
   concentration, `P(f(x) ∈ B(a, r))² ≤ P(dist (f x) (f y) ≤ 2 r)` for independent samples `x`, `y`.
 * `ConvexOn.symmetrization_inequality`: the full chain
@@ -180,6 +190,50 @@ end ProbabilityTheory
 
 open ProbabilityTheory
 
+namespace TauCeti.Probability
+
+/-- Exchanging the coordinates `x i` and `y i` of a pair `(x, y)` drawn from
+`Measure.pi ν ⊗ Measure.pi ν`, for the indices `i` with `σ i = -1`, preserves the law of the pair.
+Hence the vector `(σ i • (x i - y i))ᵢ` has the same law as `(x i - y i)ᵢ`, and integrating any
+function `f` of it gives the same result. -/
+theorem integral_comp_smul_sub_eq_pi {ι E F : Type*} [Fintype ι] [AddCommGroup E] [Module ℝ E]
+    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ν : ι → Measure E}
+    [∀ i, SigmaFinite (ν i)] {σ : ι → ℝ} (hσ : ∀ i, σ i = 1 ∨ σ i = -1) (f : (ι → E) → F) :
+    ∫ q, f (fun i ↦ σ i • (q.1 i - q.2 i)) ∂(Measure.pi ν).prod (Measure.pi ν) =
+      ∫ q, f (fun i ↦ q.1 i - q.2 i) ∂(Measure.pi ν).prod (Measure.pi ν) := by
+  classical
+  rw [← (measurePreserving_swapCoordsEquiv ν fun i ↦ decide (σ i = 1)).integral_comp'
+    fun q ↦ f fun i ↦ q.1 i - q.2 i]
+  refine integral_congr_ae (.of_forall fun q ↦ congrArg f (funext fun i ↦ ?_))
+  rcases hσ i with h | h
+  · simp [h]
+  · simp [h, neg_sub, show (-1 : ℝ) ≠ 1 by norm_num]
+
+end TauCeti.Probability
+
+/-- **Desymmetrization** at the level of laws, for vector-valued coordinates: let `x` have law `μ`
+and let `y` be an independent copy with law `ν`, a probability measure whose coordinates are
+integrable with mean zero. Then for continuous convex `Φ` on a Banach space with `Φ (∑ i, x i)` and
+`Φ (∑ i, (x i - y i))` integrable, `∫ Φ(∑ i, x i) ∂μ ≤ ∫ Φ(∑ i, (x i - y i)) ∂(μ ⊗ ν)`. -/
+theorem ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_prod {ι E : Type*} [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
+    {μ ν : Measure (ι → E)} [SFinite μ] [IsProbabilityMeasure ν] {Φ : E → ℝ}
+    (hΦ : ConvexOn ℝ univ Φ) (hΦc : Continuous Φ) (hint : ∀ i, Integrable (fun y ↦ y i) ν)
+    (h0 : ∀ i, ∫ y, y i ∂ν = 0) (h1 : Integrable (fun x ↦ Φ (∑ i, x i)) μ)
+    (h2 : Integrable (fun q : (ι → E) × (ι → E) ↦ Φ (∑ i, (q.1 i - q.2 i))) (μ.prod ν)) :
+    ∫ x, Φ (∑ i, x i) ∂μ ≤ ∫ q, Φ (∑ i, (q.1 i - q.2 i)) ∂μ.prod ν := by
+  rw [integral_prod _ h2]
+  refine integral_mono_ae h1 h2.integral_prod_left ?_
+  filter_upwards [h2.prod_right_ae] with x hx
+  -- `∑ i, x i` is the average over `y` of `∑ i, (x i - y i)`, since each `y i` has mean zero.
+  have hmean : ∫ y, ∑ i, (x i - y i) ∂ν = ∑ i, x i := by
+    rw [integral_finsetSum (f := fun i (y : ι → E) ↦ x i - y i) _ fun i _ ↦
+      (integrable_const (x i)).sub (hint i)]
+    simp [integral_sub (integrable_const _) (hint _), h0]
+  rw [← hmean]
+  exact hΦ.map_integral_le hΦc.continuousOn isClosed_univ (.of_forall fun _ ↦ mem_univ _)
+    (integrable_finsetSum _ fun i _ ↦ (integrable_const (x i)).sub (hint i)) hx
+
 /-- **Desymmetrization.** If `X` is independent of `X'` as a vector and the `X'ᵢ` are integrable
 and centred, then for convex `Φ` with `Φ (∑ Xᵢ)` and `Φ (∑ (Xᵢ - X'ᵢ))` integrable,
 `E Φ(∑ Xᵢ) ≤ E Φ(∑ (Xᵢ - X'ᵢ))`. -/
@@ -195,8 +249,6 @@ theorem ConvexOn.integral_comp_sum_le_integral_comp_sum_sub {Ω ι : Type*} [Mea
   have hΦc : Continuous Φ := continuousOn_univ.1 (hΦ.continuousOn isOpen_univ)
   have hAm : Measurable fun ω i ↦ X i ω := Measurable.of_eval hX
   have hBm : Measurable fun ω i ↦ X' i ω := Measurable.of_eval hX'
-  have : IsProbabilityMeasure (μ.map fun ω i ↦ X i ω) :=
-    ⟨by rw [Measure.map_apply hAm MeasurableSet.univ]; simp⟩
   have : IsProbabilityMeasure (μ.map fun ω i ↦ X' i ω) :=
     ⟨by rw [Measure.map_apply hBm MeasurableSet.univ]; simp⟩
   have hprod := hindep.map_prod_eq_prod_map_map hAm.aemeasurable hBm.aemeasurable
@@ -214,25 +266,11 @@ theorem ConvexOn.integral_comp_sum_le_integral_comp_sum_sub {Ω ι : Type*} [Mea
   have hcoord0 : ∀ i, ∫ d, d i ∂(μ.map fun ω i ↦ X' i ω) = 0 := fun i ↦ by
     rw [integral_map hBm.aemeasurable (measurable_pi_apply i).aestronglyMeasurable]
     exact h0 i
-  have hjensen : ∀ᵐ x ∂(μ.map fun ω i ↦ X i ω),
-      Φ (∑ i, x i) ≤ ∫ d, F (x, d) ∂(μ.map fun ω i ↦ X' i ω) := by
-    filter_upwards [hFint.prod_right_ae] with x hx
-    have hf : Integrable (fun d : ι → ℝ ↦ ∑ i, (x i - d i)) (μ.map fun ω i ↦ X' i ω) :=
-      integrable_finsetSum _ fun i _ ↦ (integrable_const (x i)).sub (hcoord i)
-    have hmean : ∫ d, ∑ i, (x i - d i) ∂(μ.map fun ω i ↦ X' i ω) = ∑ i, x i := by
-      rw [integral_finsetSum (f := fun i (d : ι → ℝ) ↦ x i - d i) Finset.univ
-        fun i _ ↦ (integrable_const (x i)).sub (hcoord i)]
-      simp [integral_sub (integrable_const _) (hcoord _), hcoord0]
-    have := hΦ.map_integral_le hΦc.continuousOn isClosed_univ (ae_of_all _ fun _ ↦ mem_univ _)
-      hf hx
-    rwa [hmean] at this
   calc ∫ ω, Φ (∑ i, X i ω) ∂μ
       = ∫ x, Φ (∑ i, x i) ∂(μ.map fun ω i ↦ X i ω) :=
         (integral_map hAm.aemeasurable hG.aestronglyMeasurable).symm
-    _ ≤ ∫ x, ∫ d, F (x, d) ∂(μ.map fun ω i ↦ X' i ω) ∂(μ.map fun ω i ↦ X i ω) :=
-        integral_mono_ae hGint hFint.integral_prod_left hjensen
-    _ = ∫ p, F p ∂((μ.map fun ω i ↦ X i ω).prod (μ.map fun ω i ↦ X' i ω)) :=
-        (integral_prod F hFint).symm
+    _ ≤ ∫ p, F p ∂((μ.map fun ω i ↦ X i ω).prod (μ.map fun ω i ↦ X' i ω)) :=
+        hΦ.integral_comp_sum_le_integral_comp_sum_sub_prod hΦc hcoord hcoord0 hGint hFint
     _ = ∫ ω, Φ (∑ i, (X i ω - X' i ω)) ∂μ := by
         rw [← hprod, integral_map (hAm.prodMk hBm).aemeasurable hF.aestronglyMeasurable]
 

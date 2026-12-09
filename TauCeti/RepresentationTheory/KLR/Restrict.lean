@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Data.Set.Pi
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Restricting the colours of a quiver Hecke algebra
@@ -70,43 +72,6 @@ namespace QuiverHeckeAlgebra
 
 variable {n : ℕ}
 
-/-- A colour sequence whose colours all lie in the range of `f` is of the form `f ∘ j`. -/
-private theorem exists_comp_eq_of_forall_mem (f : J ↪ I) {i : Fin n → I}
-    (hi : ∀ r, i r ∈ Set.range f) : ∃ j, f ∘ j = i := by
-  have hi' : i ∈ Set.range (fun j : Fin n → J => f ∘ j) := by
-    rw [Set.range_comp_left]
-    exact Set.mem_univ_pi.mpr hi
-  exact Set.mem_range.mp hi'
-
-/-- To prove a property of every colour sequence of `I`, it suffices to treat the sequences
-`f ∘ j` and the sequences with a colour outside the range of `f`. -/
-private theorem forall_of_comp_of_exists_notMem (f : J ↪ I) {p : (Fin n → I) → Prop}
-    (hcomp : ∀ j, p (f ∘ j)) (hnot : ∀ i, (∃ r, i r ∉ Set.range f) → p i) (i : Fin n → I) :
-    p i := by
-  by_cases hi : ∃ r, i r ∉ Set.range f
-  · exact hnot i hi
-  · obtain ⟨j, rfl⟩ := exists_comp_eq_of_forall_mem f (not_exists_not.mp hi)
-    exact hcomp j
-
-/-- A colour sequence with a colour outside the range of `f` is not of the form `f ∘ j`. -/
-private theorem comp_ne_of_exists_notMem (f : J ↪ I) {i : Fin n → I}
-    (hi : ∃ r, i r ∉ Set.range f) (j : Fin n → J) : f ∘ j ≠ i := by
-  rintro rfl
-  simp at hi
-
-section Extend
-
-variable {B : Type*} [Zero B] (f : J ↪ I) (E : (Fin n → J) → B)
-
-private theorem extend_comp (j : Fin n → J) : Function.extend (f ∘ ·) E 0 (f ∘ j) = E j :=
-  f.injective.comp_left.extend_apply _ _ j
-
-private theorem extend_of_exists_notMem {i : Fin n → I} (hi : ∃ r, i r ∉ Set.range f) :
-    Function.extend (f ∘ ·) E 0 i = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨j, hj⟩ => comp_ne_of_exists_notMem f hi j hj
-
-end Extend
-
 variable [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
 section Relations
@@ -138,42 +103,52 @@ extending the sequence idempotents by zero along `f`. -/
 theorem Relations.extend (f : J ↪ I) (hQ : ∀ i j, P.Q (f i) (f j) = P'.Q i j)
     {E : (Fin n → J) → B} (h : Relations (P := P') E Y Ψ) :
     Relations (P := P) (Function.extend (f ∘ ·) E 0) Y Ψ where
-  idempotents := forall_of_comp_of_exists_notMem f
-    (fun j => forall_of_comp_of_exists_notMem f
+  idempotents := Function.forall_of_comp_of_exists_notMem_range f
+    (fun j => Function.forall_of_comp_of_exists_notMem_range f
       (fun j' => by
-        simpa [extend_comp, (f.injective.comp_left).eq_iff] using h.idempotents j j')
+        simpa [Function.Injective.extend_apply f.injective.comp_left,
+          (f.injective.comp_left).eq_iff] using h.idempotents j j')
       (fun i' hi' => by
-        simp [extend_of_exists_notMem f E hi', comp_ne_of_exists_notMem f hi' j]))
-    (fun i hi i' => by simp [extend_of_exists_notMem f E hi])
+        have hij : f ∘ j ≠ i' := by rintro rfl; simp at hi'
+        simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi', hij]))
+    (fun i hi i' => by simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi])
   sum_idempotents := by
     rw [← h.sum_idempotents]
     exact Finset.sum_extend_zero_of_injective E f.injective.comp_left fun _ => Finset.mem_univ _
-  dot_idempotent r := forall_of_comp_of_exists_notMem f
-    (fun j => by simpa [extend_comp] using h.dot_idempotent r j)
-    (fun i hi => by simp [extend_of_exists_notMem f E hi])
-  crossing_idempotent r := forall_of_comp_of_exists_notMem f
+  dot_idempotent r := Function.forall_of_comp_of_exists_notMem_range f
     (fun j => by
-      rw [extend_comp, Function.comp_assoc, extend_comp]
+      simpa [Function.Injective.extend_apply f.injective.comp_left] using h.dot_idempotent r j)
+    (fun i hi => by simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi])
+  crossing_idempotent r := Function.forall_of_comp_of_exists_notMem_range f
+    (fun j => by
+      rw [Function.Injective.extend_apply f.injective.comp_left, Function.comp_assoc,
+        Function.Injective.extend_apply f.injective.comp_left]
       exact h.crossing_idempotent r j)
     (fun i hi => by
-      rw [extend_of_exists_notMem f E hi,
-        extend_of_exists_notMem f E (i := i ∘ _) ((Equiv.swap _ _).exists_congr_right.mpr hi),
+      rw [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi,
+        Function.extend_comp_eq_zero_of_exists_notMem_range f E (i := i ∘ _)
+          ((Equiv.swap _ _).exists_congr_right.mpr hi),
         mul_zero, zero_mul])
   dots := h.dots
   distant_dot := h.distant_dot
   distant_crossing := h.distant_crossing
-  psi_mul_y r := forall_of_comp_of_exists_notMem f
-    (fun j => by simpa [extend_comp] using h.psi_mul_y r j)
-    (fun i hi => by simp [extend_of_exists_notMem f E hi])
-  y_mul_psi r := forall_of_comp_of_exists_notMem f
-    (fun j => by simpa [extend_comp] using h.y_mul_psi r j)
-    (fun i hi => by simp [extend_of_exists_notMem f E hi])
-  quadratic r := forall_of_comp_of_exists_notMem f
-    (fun j => by simpa [extend_comp, hQ] using h.quadratic r j)
-    (fun i hi => by simp [extend_of_exists_notMem f E hi])
-  braid hrs := forall_of_comp_of_exists_notMem f
-    (fun j => by simpa [extend_comp, hQ, Parameters.braidPolynomial_def] using h.braid hrs j)
-    (fun i hi => by simp [extend_of_exists_notMem f E hi])
+  psi_mul_y r := Function.forall_of_comp_of_exists_notMem_range f
+    (fun j => by
+      simpa [Function.Injective.extend_apply f.injective.comp_left] using h.psi_mul_y r j)
+    (fun i hi => by simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi])
+  y_mul_psi r := Function.forall_of_comp_of_exists_notMem_range f
+    (fun j => by
+      simpa [Function.Injective.extend_apply f.injective.comp_left] using h.y_mul_psi r j)
+    (fun i hi => by simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi])
+  quadratic r := Function.forall_of_comp_of_exists_notMem_range f
+    (fun j => by
+      simpa [Function.Injective.extend_apply f.injective.comp_left, hQ] using h.quadratic r j)
+    (fun i hi => by simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi])
+  braid hrs := Function.forall_of_comp_of_exists_notMem_range f
+    (fun j => by
+      simpa [Function.Injective.extend_apply f.injective.comp_left, hQ,
+        Parameters.braidPolynomial_def] using h.braid hrs j)
+    (fun i hi => by simp [Function.extend_comp_eq_zero_of_exists_notMem_range f E hi])
 
 end Relations
 
@@ -186,6 +161,12 @@ lie in the range of `f`. -/
 def rangeIdempotent : QuiverHeckeAlgebra P n :=
   diagonal ((Set.univ.pi fun _ => Set.range f).indicator 1)
 
+omit [Fintype J] [DecidableEq J] in
+/-- The diagonal expression defining the range idempotent. -/
+theorem rangeIdempotent_def :
+    rangeIdempotent P (n := n) f =
+      diagonal ((Set.univ.pi fun _ => Set.range f).indicator 1) := by rfl
+
 omit [DecidableEq J] in
 /-- The range idempotent is the sum of the sequence idempotents `e(f ∘ j)`. -/
 theorem rangeIdempotent_eq_sum :
@@ -193,8 +174,10 @@ theorem rangeIdempotent_eq_sum :
   rw [rangeIdempotent, diagonal_def]
   refine (Fintype.sum_of_injective (fun j : Fin n → J => f ∘ j) f.injective.comp_left _ _
     (fun i hi => ?_) (fun j => by simp)).symm
-  rw [Set.indicator_of_notMem fun h => hi (exists_comp_eq_of_forall_mem f (by simpa using h)),
-    zero_smul]
+  -- Postcomposition is the constant-family instance of Pi.map.
+  change i ∉ Set.range (Pi.map fun _ : Fin n => (f : J → I)) at hi
+  rw [Set.range_piMap] at hi
+  rw [Set.indicator_of_notMem hi, zero_smul]
 
 omit [Fintype J] [DecidableEq J]
 
@@ -223,9 +206,7 @@ theorem rangeIdempotent_mul_e_eq_zero {i : Fin n → I} (hi : ∃ r, i r ∉ Set
 theorem isIdempotentElem_rangeIdempotent :
     IsIdempotentElem (rangeIdempotent P (n := n) f) := by
   rw [IsIdempotentElem, rangeIdempotent, diagonal_mul_diagonal]
-  congr 1
-  ext i
-  by_cases hi : i ∈ Set.univ.pi fun _ => Set.range f <;> simp [hi]
+  rw [← Set.inter_indicator_one, Set.inter_self]
 
 /-- The range idempotent is central, since crossings preserve the set of colour sequences with
 colours in the range of `f`. -/
@@ -237,6 +218,19 @@ theorem isMulCentral_rangeIdempotent : IsMulCentral (rangeIdempotent P (n := n) 
     exact σ.forall_congr_right (q := fun r => i r ∈ Set.range f)
   classical
   simp only [Set.indicator_apply, key, Pi.one_apply]
+
+/-- Restriction to a single colour retains its constant sequence idempotent. -/
+theorem rangeIdempotent_of_unique [Unique J] :
+    rangeIdempotent P (n := n) f = e fun _ => f default := by
+  let : Fintype J := Unique.fintype
+  simp [rangeIdempotent_eq_sum, Function.comp_def]
+
+/-- The identity embedding retains every sequence idempotent. -/
+@[simp]
+theorem rangeIdempotent_refl :
+    rangeIdempotent P (n := n) (Function.Embedding.refl I) = 1 := by
+  simpa only [rangeIdempotent_eq_sum, Function.Embedding.coe_refl, Function.id_comp] using
+    (sum_e (P := P) (n := n))
 
 end RangeIdempotent
 
@@ -259,12 +253,12 @@ theorem restrictColors_e (i : Fin n → I) :
 @[simp]
 theorem restrictColors_e_comp (j : Fin n → J) :
     restrictColors f hQ (e (f ∘ j)) = e j := by
-  rw [restrictColors_e, extend_comp]
+  rw [restrictColors_e, Function.Injective.extend_apply f.injective.comp_left]
 
 /-- `restrictColors` kills the sequence idempotents with a colour outside the range of `f`. -/
 theorem restrictColors_e_eq_zero {i : Fin n → I} (hi : ∃ r, i r ∉ Set.range f) :
     restrictColors f hQ (e i) = 0 := by
-  rw [restrictColors_e, extend_of_exists_notMem f _ hi]
+  rw [restrictColors_e, Function.extend_comp_eq_zero_of_exists_notMem_range f _ hi]
 
 @[simp]
 theorem restrictColors_y (r : Fin n) : restrictColors f hQ (y (P := P) r) = y r := lift_y _ r
@@ -279,6 +273,18 @@ theorem restrictColors_rangeIdempotent :
     restrictColors f hQ (rangeIdempotent P (n := n) f) = 1 := by
   simp [rangeIdempotent_eq_sum, sum_e]
 
+/-- Restricting along the identity embedding is the identity map. -/
+@[simp]
+theorem restrictColors_refl :
+    restrictColors (P := P) (P' := P) (n := n) (Function.Embedding.refl I)
+      (fun _ _ => rfl) = AlgHom.id k _ := by
+  apply hom_ext
+  · intro i
+    simpa only [Function.Embedding.coe_refl, Function.id_comp, AlgHom.id_apply] using
+      restrictColors_e_comp (Function.Embedding.refl I) (fun _ _ => rfl) i
+  · exact restrictColors_y _ _
+  · exact restrictColors_psi _ _
+
 /-- Restricting along two embeddings in succession is restricting along the composite. -/
 theorem restrictColors_comp_restrictColors {L : Type*} [Fintype L] [DecidableEq L]
     {A'' : SymmetrizableDatum L} {P'' : Parameters A'' k} (g : L ↪ J)
@@ -286,19 +292,14 @@ theorem restrictColors_comp_restrictColors {L : Type*} [Fintype L] [DecidableEq 
     (restrictColors g hQ').comp (restrictColors f hQ) =
       restrictColors (n := n) (g.trans f)
         (fun i j => by simpa using (hQ (g i) (g j)).trans (hQ' i j)) := by
-  refine hom_ext (forall_of_comp_of_exists_notMem f (fun j => ?_) (fun i hi => ?_))
+  refine hom_ext (fun i => ?_)
     (fun r => by simp only [AlgHom.comp_apply, restrictColors_y])
     (fun r => by simp only [AlgHom.comp_apply, restrictColors_psi])
-  · by_cases hj : ∃ r, j r ∉ Set.range g
-    · have hfj : ∃ r, (f ∘ j) r ∉ Set.range (g.trans f) := by
-        simpa [Set.range_comp, f.injective.mem_set_image] using hj
-      simp [restrictColors_e_eq_zero g hQ' hj, restrictColors_e_eq_zero _ _ hfj]
-    · obtain ⟨l, rfl⟩ := exists_comp_eq_of_forall_mem g (not_exists_not.mp hj)
-      simpa [Function.comp_assoc] using (restrictColors_e_comp (g.trans f) _ l).symm
-  · have hi' : ∃ r, i r ∉ Set.range (g.trans f) := by
-      obtain ⟨r, hr⟩ := hi
-      exact ⟨r, fun h => hr (Set.range_comp_subset_range g f h)⟩
-    simp [restrictColors_e_eq_zero f hQ hi, restrictColors_e_eq_zero _ _ hi']
+  simp only [AlgHom.comp_apply, restrictColors_e]
+  rw [Function.apply_extend (restrictColors g hQ')]
+  simp only [Function.comp_def, restrictColors_e, map_zero, Pi.zero_apply]
+  exact congrFun
+    (g.injective.comp_left.extend_comp f.injective.comp_left e 0).symm i
 
 section Lift
 
@@ -339,7 +340,8 @@ theorem restrictColorsLift_restrictColors (a : QuiverHeckeAlgebra P n) :
     restrictColorsLift f hQ g hg (restrictColors f hQ a) = g a := by
   suffices h : (restrictColorsLift f hQ g hg).comp (restrictColors f hQ) = g from
     DFunLike.congr_fun h a
-  refine hom_ext (forall_of_comp_of_exists_notMem f (fun j => by simp) (fun i hi => ?_))
+  refine hom_ext
+    (Function.forall_of_comp_of_exists_notMem_range f (fun j => by simp) (fun i hi => ?_))
     (fun r => by simp) (fun r => by simp)
   have hgi : g (e i) = 0 := by
     rw [← mul_one (g (e i)), ← hg, ← map_mul, e_mul_rangeIdempotent_eq_zero P f hi, map_zero]

@@ -116,7 +116,12 @@ The preimage of a finite set `S` with finite fibres is counted fibrewise as
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
-`Finset.set_encard_biUnion_le`.
+`Finset.set_encard_biUnion_le`. Applied to the partition of a type into the fibres of a map to a
+finite type, it counts the type fibrewise in `ℕ∞` (`ENat.card_eq_sum_encard_fiberwise`), the
+extended analogue of Mathlib's `Finset.card_eq_sum_card_fiberwise`; this needs no finiteness of
+the source, since both sides are `⊤` when it is infinite. The degree sum of a graph is of this
+form: the darts of a graph are partitioned by their sources, and the marks of a marked curve by the
+components carrying them.
 
 When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
 element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
@@ -124,6 +129,9 @@ element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card 
 sets in a finite type `β` this gives `(card β - k)` times the number of indices
 (`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
 avoid a vertex this way, and its edge version counts copies that avoid an edge.
+
+A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements (`Finset.set_encard_biUnion_le_mul`).
 -/
 
 public section
@@ -643,6 +651,14 @@ theorem set_encard_biUnion {ι α : Type*} (t : Finset ι) {s : ι → Set α}
     (hs : (t : Set ι).PairwiseDisjoint s) : (⋃ i ∈ t, s i).encard = ∑ i ∈ t, (s i).encard := by
   rw [← set_biUnion_coe, t.finite_toSet.encard_biUnion hs, finsum_mem_coe_finset]
 
+/-- A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements. -/
+theorem set_encard_biUnion_le_mul {ι α : Type*} {t : Finset ι} {s : ι → Set α} {a b : ℕ}
+    (ht : #t ≤ a) (hs : ∀ i ∈ t, (s i).encard ≤ b) : (⋃ i ∈ t, s i).encard ≤ (a * b : ℕ) :=
+  (set_encard_biUnion_le t s).trans <| (sum_le_card_nsmul t _ _ hs).trans <| by
+    rw [nsmul_eq_mul, Nat.cast_mul]
+    exact mul_le_mul_left (Nat.cast_le.2 ht) _
+
 /-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
 has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
 `(#s - k) * Nat.card α`: summing over the elements of `s` counts, for each index `a`, the
@@ -667,6 +683,16 @@ theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
         simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Finset
+
+/-- **Counting by fibres in `ℕ∞`.** For a map `f : α → β` to a finite type, the extended number of
+elements of `α` is the sum over `b : β` of the extended numbers of elements of the fibres
+`{a | f a = b}`. Unlike `Finset.card_eq_sum_card_fiberwise`, this needs no finiteness of `α`: both
+sides are `⊤` when `α` is infinite. -/
+theorem ENat.card_eq_sum_encard_fiberwise {α β : Type*} [Fintype β] (f : α → β) :
+    ENat.card α = ∑ b, {a | f a = b}.encard := by
+  rw [← Finset.set_encard_biUnion _ fun b _ b' _ hbb' =>
+    Set.disjoint_left.2 fun a (ha : f a = b) (ha' : f a = b') => hbb' (ha.symm.trans ha')]
+  simp [Set.iUnion_ofPred]
 
 /-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
 then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the

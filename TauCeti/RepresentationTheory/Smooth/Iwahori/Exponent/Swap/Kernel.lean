@@ -107,15 +107,13 @@ theorem IsExponent.map_apply_permutationGL_swap_diagGL
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL t) z)) =
       ξ' (t ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
   let σ : Equiv.Perm m := Equiv.swap a b
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   rw [← mul_apply_eq_comp, ← map_mul, TauCeti.permutationGL_mul_diagGL, Equiv.swap_inv]
   refine hℓ.map_apply_diagGL_mul_permutationGL (ξ' := ξ')
-    (fun s hs ↦ hξ s hs) (τ := OrderDual.toDual) (fun g hg hdiag ↦ by
-      obtain ⟨h1, h2, _⟩ := (TauCeti.mem_map_parahoricSubgroup_iff 𝒪).mp hg
-      exact hz ⟨g, (TauCeti.mem_map_iwahoriOne_iff 𝒪).mpr
-        ⟨h1, fun r s hrs ↦ h2 r s (OrderDual.toDual_lt_toDual.mpr hrs), hdiag⟩⟩)
+    (fun s hs ↦ hξ s hs) (τ := OrderDual.toDual)
+    (fun g hg hdiag ↦ hz ⟨g,
+      TauCeti.mem_map_iwahoriOne_of_mem_map_parahoricSubgroup_toDual _ hg hdiag⟩)
     σ (t ∘ σ) fun i j hji ↦ ?_
   simp only [Function.comp_apply, σ, Equiv.swap_apply_self]
   by_cases h : j ≤ i

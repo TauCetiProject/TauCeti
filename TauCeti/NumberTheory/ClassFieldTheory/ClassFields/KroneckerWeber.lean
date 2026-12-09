@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 public import TauCeti.NumberTheory.NumberField.Global.Cyclotomic.RayClass
 
+import Mathlib.FieldTheory.Galois.Infinite
+import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
 
 /-!
@@ -55,6 +58,9 @@ particular `E` embeds in the cyclotomic field of that level.
   when the absolute norm of the finite part of its conductor divides `n`.
 * `TauCeti.ClassFieldTheory.kroneckerWeber`: every finite abelian extension of `ℚ` embeds in a
   cyclotomic field.
+* `TauCeti.ClassFieldTheory.exists_ker_localModularCyclotomicCharacter_le_ker`: the same for
+  characters of `G_ℚ`: one with open kernel and abelian values factors through the cyclotomic
+  character mod some `n`.
 
 ## References
 
@@ -179,5 +185,40 @@ theorem kroneckerWeber (E : Type) [Field E] [NumberField E] [IsAbelianGalois ℚ
     ∃ n : ℕ, n ≠ 0 ∧ Nonempty (E →ₐ[ℚ] CyclotomicField n ℚ) := by
   have hf := NeZero.ne (Ideal.absNorm (abelianConductor ℚ E).finitePart)
   exact ⟨_, hf, (nonempty_algHom_cyclotomicField_iff E _).mpr dvd_rfl⟩
+
+open _root_.IntermediateField in
+/-- **The Kronecker–Weber theorem for characters of `G_ℚ`.** A homomorphism `ψ` from the absolute
+Galois group of `ℚ` to a commutative group, with open kernel, is trivial on the kernel of the
+cyclotomic character mod some `n ≠ 0`: it factors through `G_ℚ → (ℤ/n)ˣ`. -/
+theorem exists_ker_localModularCyclotomicCharacter_le_ker {A : Type*} [CommGroup A]
+    (ψ : Field.absoluteGaloisGroup ℚ →* A)
+    (hψ : IsOpen (ψ.ker : Set (Field.absoluteGaloisGroup ℚ))) :
+    ∃ n : ℕ, ∃ _ : NeZero n, (localModularCyclotomicCharacter ℚ n).ker ≤ ψ.ker := by
+  -- The field `E` cut out by `ψ` is a finite abelian extension of `ℚ` inside `ℚ^alg`.
+  have hclosed := Subgroup.isClosed_of_isOpen _ hψ
+  let E := fixedField ψ.ker
+  have hfix : E.fixingSubgroup = ψ.ker := InfiniteGalois.fixingSubgroup_fixedField ⟨ψ.ker, hclosed⟩
+  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ hclosed
+  have : FiniteDimensional ℚ E :=
+    (InfiniteGalois.isOpen_iff_finite E).mp (by rw [hfix]; exact hψ)
+  have : NumberField E := { }
+  -- By Kronecker–Weber it embeds in `ℚ(ζ_n)`, a copy of which is `ℚ(ζ) ⊆ ℚ^alg` for a primitive
+  -- `n`-th root of unity `ζ`; as `E` is normal, the embedding maps `E` onto itself, so `E ≤ ℚ(ζ)`.
+  obtain ⟨n, hn, ⟨f⟩⟩ := kroneckerWeber E
+  have : NeZero n := ⟨hn⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure ℚ) n
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  -- As in `nonempty_algHom_cyclotomicField_iff`, the cyclotomic instance is supplied explicitly.
+  have : IsCyclotomicExtension {n} ℚ (CyclotomicField n ℚ) :=
+    CyclotomicField.isCyclotomicExtension n ℚ
+  let g : E →ₐ[ℚ] AlgebraicClosure ℚ := ℚ⟮ζ⟯.val.comp
+    ((IsCyclotomicExtension.algEquiv {n} ℚ (CyclotomicField n ℚ) ℚ⟮ζ⟯).toAlgHom.comp f)
+  have hle : E ≤ ℚ⟮ζ⟯ := by
+    rw [← AlgHom.fieldRange_of_normal g]
+    rintro _ ⟨x, rfl⟩
+    exact SetLike.coe_mem _
+  refine ⟨n, inferInstance, ?_⟩
+  rw [ker_localModularCyclotomicCharacter_eq_fixingSubgroup ℚ hζ, ← hfix]
+  exact fixingSubgroup_antitone hle
 
 end TauCeti.ClassFieldTheory

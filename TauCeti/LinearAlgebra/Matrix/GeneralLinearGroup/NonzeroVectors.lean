@@ -22,7 +22,7 @@ import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a faithful action stays faithful on a spanning invariant subset, inside the
 -- faithfulness proof.
-import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.LinearAlgebra.Span.GroupAction
 -- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
 -- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin

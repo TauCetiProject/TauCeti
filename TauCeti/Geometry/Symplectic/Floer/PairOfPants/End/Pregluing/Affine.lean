@@ -40,7 +40,9 @@ pants itself (`TauCeti.Floer.preglueAffineEnd_zero_one`).
 * **It is smooth.** For `R ≥ 1` and `Cⁿ` data it is `Cⁿ` wherever `u` is, off the moved centre of
   the end (`TauCeti.Floer.contDiffAt_preglueAffineEnd`). The centre of the output end is not a
   puncture: near it the longitudinal coordinate tends to `-∞`, so the pre-glued map agrees with `u`
-  there (`TauCeti.Floer.preglueAffineEnd_inf_eventuallyEq`). Hence it is `Cⁿ` on every open set on
+  there (`TauCeti.Floer.preglueAffineEnd_inf_eventuallyEq`); so the pre-glued pair of pants at
+  the output end agrees with `u` near every point below the height `R - 1`, `0` included
+  (`TauCeti.Floer.preglueEnd_inf_eventuallyEq_of_lt`). Hence it is `Cⁿ` on every open set on
   which `u` is, for the output end (`TauCeti.Floer.contDiffOn_preglueAffineEnd_inf`), and for an
   input end on open sets avoiding its moved centre (`TauCeti.Floer.contDiffOn_preglueAffineEnd`).
 * **The pre-gluing error is exponentially small.** If the datum `w ↦ K(A w) ∘ (a ·)` is `H_q(t) dt`
@@ -255,6 +257,18 @@ theorem preglueAffineEnd_inf_eventuallyEq (ha : a ≠ 0) (hR : 1 ≤ R) :
     have h2 := (lt_fst_positiveEndCoord_inf_iff hz0).1 hlt
     rw [mul_zero, Real.exp_zero, mul_one] at h2
     exact absurd hz (not_lt.2 h2.le)
+
+/-- **Below the neck the pre-glued map at the output end is `u`.** Near a point whose longitudinal
+coordinate on the output end is less than `R - 1`, for `R ≥ 1`, the pre-glued map at the output
+end agrees with `u`; this includes `0`, where the coordinate is not continuous. -/
+theorem preglueEnd_inf_eventuallyEq_of_lt (hR : 1 ≤ R) (hz : (positiveEndCoord inf z).1 < R - 1) :
+    preglueEnd inf x u v R =ᶠ[𝓝 z] u := by
+  by_cases hz0 : Complex.equivRealProdCLM.symm z = 0
+  · have hz' : z = Complex.equivRealProdCLM 0 := by
+      rw [← hz0, ContinuousLinearEquiv.apply_symm_apply]
+    rw [hz', ← preglueAffineEnd_zero_one]
+    exact preglueAffineEnd_inf_eventuallyEq one_ne_zero hR
+  · exact preglueEnd_eventuallyEq_of_lt (by rwa [endCenter_inf]) hz
 
 /-- **The pre-glued map at a moved end is smooth.** If `u` is `Cⁿ` on an open set `U` avoiding the
 moved centre `c + a e_q` of the end `q`, the loop `x` and the map `v` are `Cⁿ` and of period one in

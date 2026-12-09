@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -138,6 +138,13 @@ theorem orthonormalJet_apply (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (
     orthonormalJet ρ ξ z =
       (ξ z, (√(ρ z))⁻¹ • fderiv ℝ ξ z (1, 0), (√(ρ z))⁻¹ • fderiv ℝ ξ z (0, 1)) :=
   (rfl)
+
+/-- Where the weight is positive, the orthonormal jet is the conformal jet
+`(√ρ ξ, ∂s ξ, ∂t ξ)` (`TauCeti.ConformalSobolev.jet`) divided by `√ρ`. -/
+theorem orthonormalJet_eq_inv_sqrt_smul_jet {z : ℝ × ℝ} (hz : 0 < ρ z) (ξ : ℝ × ℝ → V) :
+    orthonormalJet ρ ξ z = (√(ρ z))⁻¹ • jet ρ ξ z := by
+  rw [orthonormalJet_apply, jet_apply, Prod.smul_mk, Prod.smul_mk,
+    inv_smul_smul₀ (Real.sqrt_pos.2 hz).ne']
 
 variable {ξ η : ℝ × ℝ → V}
 

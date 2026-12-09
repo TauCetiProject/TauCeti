@@ -36,6 +36,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   truncating relation is jointly measurable, and
   `TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet` is its Bochner form for a jointly
   measurable integrand, such as the retarded Duhamel integral `t ↦ ∫_{s < t} K t s ds`.
+* `TauCeti.measurable_setLIntegral_closedBall`: for a measurable `g` on `X × X`, the integral of
+  `g (x, ·)` over `closedBall x t` is measurable in `x`.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -641,6 +643,24 @@ theorem ae_eq_zero_prod_of_forall_integral_mul_eq_zero {ι : Type*} [Countable �
     exact lintegral_eq_zero_of_ae_eq_zero (by filter_upwards [hy] with t ht; simp [ht])
   filter_upwards [(lintegral_eq_zero_iff' hG.aestronglyMeasurable.eNorm).1 hlin] with z hz
   simpa using hz
+
+section ClosedBall
+
+variable {X : Type*} [PseudoMetricSpace X] [SecondCountableTopology X] [MeasurableSpace X]
+  [OpensMeasurableSpace X]
+
+/-- For a measurable `g` on `X × X` and an s-finite measure `μ`, the integral of `g (x, ·)` over
+`closedBall x t` is measurable in `x`. -/
+theorem measurable_setLIntegral_closedBall {μ : Measure X} [SFinite μ] {g : X × X → ℝ≥0∞}
+    (hg : Measurable g) (t : ℝ) :
+    Measurable fun x => ∫⁻ w in Metric.closedBall x t, g (x, w) ∂μ := by
+  have hm : Measurable fun q : X × X => {q : X × X | dist q.2 q.1 ≤ t}.indicator g q :=
+    hg.indicator (measurableSet_le (measurable_snd.dist measurable_fst) measurable_const)
+  convert hm.lintegral_prod_right' (ν := μ) using 1
+  funext x
+  exact (lintegral_indicator measurableSet_closedBall _).symm
+
+end ClosedBall
 
 section CompactSupport
 
