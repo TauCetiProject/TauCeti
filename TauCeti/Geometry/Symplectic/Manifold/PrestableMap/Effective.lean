@@ -169,15 +169,12 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   (htame : σ.Tames J) (hσ : σ.IsClosed)
 include hu hhol htame hσ
 
-/-- The period of `σ` on minus the class of `u` vanishes exactly when `u` is constant on every
-component: it is the sum of the periods on minus the classes of the components, which are positive
-on the components where `u` is not constant and zero on the others. -/
-private theorem closedFormHomologyPeriod_neg_normalizationClass_eq_zero_iff :
-    closedFormHomologyPeriod (⟨σ, SmoothForm.mem_closedForms_iff_isClosed.2 hσ⟩ :
-        closedForms I M 2)
-        (-(uliftIntHomologyIso (TopCat.of M) 2).hom.hom (normalizationClass u) :
-          ((singularChains ℤ).obj (TopCat.of M)).homology 2) = 0 ↔
-      ∀ i (z z' : C i), u ⟨i, z⟩ = u ⟨i, z'⟩ := by
+/-- If a nonzero multiple of the class of `u` vanishes, then `u` is constant on every component.
+The period of `σ` on minus the class of `u` is the sum of the periods on minus the classes of the
+components, which are positive on the components where `u` is not constant and zero on the others;
+it vanishes, because it is `n⁻¹` times the period on minus `n` times the class. -/
+private theorem forall_forall_eq_of_zsmul_normalizationClass_eq_zero {n : ℤ} (hn : n ≠ 0)
+    (h : n • normalizationClass u = 0) : ∀ i (z z' : C i), u ⟨i, z⟩ = u ⟨i, z'⟩ := by
   cases nonempty_fintype ι
   let σ' : closedForms I M 2 := ⟨σ, SmoothForm.mem_closedForms_iff_isClosed.2 hσ⟩
   -- Read with integer coefficients in the type of the curve classes.
@@ -189,22 +186,21 @@ private theorem closedFormHomologyPeriod_neg_normalizationClass_eq_zero_iff :
       (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩)))
   have hpos (i : ι) (hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩) : 0 < a i :=
     (isCurveClass_neg_mapFundamentalClass (hu i) (hhol i) hnc).closedFormHomologyPeriod_pos htame
-  have hzero (i : ι) (hc : ∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) : a i = 0 := by
-    simp only [a, mapFundamentalClass_comp_sigmaMk_eq_zero u fun z ↦ hc z (Classical.arbitrary _),
-      map_zero, neg_zero]
   have hnonneg (i : ι) : 0 ≤ a i := by
     by_cases hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩
     · exact (hpos i hnc).le
     · push Not at hnc
-      exact (hzero i hnc).ge
+      simp only [a, map_zero, neg_zero, le_refl,
+        mapFundamentalClass_comp_sigmaMk_eq_zero u fun z ↦ hnc z (Classical.arbitrary _)]
   have hsum : closedFormHomologyPeriod σ' (-f (normalizationClass u)) = ∑ i, a i := by
     rw [normalizationClass_eq_sum, map_sum, ← Finset.sum_neg_distrib, map_sum]
-  change closedFormHomologyPeriod σ' (-f (normalizationClass u)) = 0 ↔ _
-  rw [hsum, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnonneg i]
-  refine ⟨fun h i ↦ ?_, fun h i _ ↦ hzero i (h i)⟩
+  have hP := congrArg (fun x ↦ closedFormHomologyPeriod σ' (-f x)) h
+  rw [map_zsmul, map_zero, neg_zero, map_zero, ← zsmul_neg, map_zsmul, smul_eq_zero, hsum,
+    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnonneg i] at hP
+  intro i
   by_contra hnc
   push Not at hnc
-  exact (hpos i hnc).ne' (h i (Finset.mem_univ i))
+  exact (hpos i hnc).ne' (hP.resolve_left hn i (Finset.mem_univ i))
 
 /-- **A pseudoholomorphic map has class zero exactly when it is constant on every component.** Let
 `u` be a map from the normalization of a nodal curve whose components are compact connected
@@ -212,34 +208,20 @@ Riemann surfaces, of any genus, smooth and pseudoholomorphic on every component 
 complex structure tamed by a closed two-form. Then the class of `u` vanishes exactly when `u` is
 constant on every component. -/
 theorem normalizationClass_eq_zero_iff_forall_forall_eq :
-    normalizationClass u = 0 ↔ ∀ i (z z' : C i), u ⟨i, z⟩ = u ⟨i, z'⟩ := by
-  refine ⟨fun h ↦
-      (closedFormHomologyPeriod_neg_normalizationClass_eq_zero_iff hu hhol htame hσ).1 ?_,
+    normalizationClass u = 0 ↔ ∀ i (z z' : C i), u ⟨i, z⟩ = u ⟨i, z'⟩ :=
+  ⟨fun h ↦ forall_forall_eq_of_zsmul_normalizationClass_eq_zero hu hhol htame hσ one_ne_zero
+      (by rw [one_smul, h]),
     fun h ↦ normalizationClass_eq_zero_of_forall_exists_eq u fun i ↦
       ⟨u ⟨i, Classical.arbitrary _⟩, fun z ↦ h i z _⟩⟩
-  let f : secondHomology M →+ ((singularChains ℤ).obj (TopCat.of M)).homology 2 :=
-    (uliftIntHomologyIso (TopCat.of M) 2).hom.hom.toAddMonoidHom
-  change closedFormHomologyPeriod _ (-f (normalizationClass u)) = 0
-  rw [h, map_zero, neg_zero, map_zero]
 
 /-- **Torsion classes of pseudoholomorphic maps vanish.** Under the hypotheses of
 `TauCeti.normalizationClass_eq_zero_iff_forall_forall_eq`, if a nonzero multiple of the class of
 `u` vanishes, so does the class: the period of the closed two-form on minus a torsion class is
 zero. -/
 theorem normalizationClass_eq_zero_of_zsmul_eq_zero {n : ℤ} (hn : n ≠ 0)
-    (h : n • normalizationClass u = 0) : normalizationClass u = 0 := by
-  refine (normalizationClass_eq_zero_iff_forall_forall_eq hu hhol htame hσ).2
-    ((closedFormHomologyPeriod_neg_normalizationClass_eq_zero_iff hu hhol htame hσ).1 ?_)
-  let f : secondHomology M →+ ((singularChains ℤ).obj (TopCat.of M)).homology 2 :=
-    (uliftIntHomologyIso (TopCat.of M) 2).hom.hom.toAddMonoidHom
-  -- The period on minus the class is `n⁻¹` times the period on minus `n` times the class, which
-  -- is zero.
-  have hP := congrArg (fun x ↦ closedFormHomologyPeriod
-    (⟨σ, SmoothForm.mem_closedForms_iff_isClosed.2 hσ⟩ : closedForms I M 2) (-f x)) h
-  rw [map_zsmul, map_zero, neg_zero, map_zero, map_neg, neg_eq_zero, map_zsmul,
-    smul_eq_zero] at hP
-  change closedFormHomologyPeriod _ (-f (normalizationClass u)) = 0
-  rw [map_neg, hP.resolve_left hn, neg_zero]
+    (h : n • normalizationClass u = 0) : normalizationClass u = 0 :=
+  (normalizationClass_eq_zero_iff_forall_forall_eq hu hhol htame hσ).2
+    (forall_forall_eq_of_zsmul_normalizationClass_eq_zero hu hhol htame hσ hn h)
 
 end AnyGenus
 
