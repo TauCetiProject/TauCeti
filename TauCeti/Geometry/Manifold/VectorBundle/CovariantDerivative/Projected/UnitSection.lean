@@ -51,7 +51,10 @@ form vanishes. So the projected connection of the canonical connection makes `u�
 parallel (`CovariantDerivative.projected_unitSectionConnection_apply_self_eq_zero`,
 `CovariantDerivative.projected_unitSectionConnection_apply_apply_self_eq_zero`): on the canonical
 line, `A₀` is the trivial connection in the frame `u₀`. For the spin connection of `A₀ + 2 i b`,
-the twist `∇' + b ⊗ J` of the adapted connection `∇'`, the phase form of `u₀` is `b`, and
+the twist `∇' + b ⊗ J` of the adapted connection `∇'`, the phase form of `u₀` is `b`, so that
+`∇ᴾ u₀ = b ⊗ J u₀` and `∇ᴾ (J u₀) = -b ⊗ u₀`
+(`CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_self`,
+`CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_apply_self`), and
 
 `∇ᴾ (α u₀) = (dα + i b α) u₀ = (∇_b α) u₀`
 
@@ -65,15 +68,18 @@ canonical line is the scalar Laplacian of the coefficients,
 Laplace–Beltrami operator `Δ = div ∘ grad`.
 
 **The magnetic Laplacian.** For the twisted connection `∇'' = ∇' + b ⊗ J`, the frame rotates along
-the metric dual `b♯` of `b`: `∇''ᴾ_v u₀ = b(v) J u₀` and `∇''ᴾ_v (J u₀) = -b(v) u₀`. The rough
-Laplacian of such a rotating pair is `‖b♯‖² u₀ - (div b♯) J u₀`
-(`CovariantDerivative.roughLaplacian_eq_of_apply_eq_inner_smul`), and with the Leibniz rule this
+the metric dual `b♯` of `b`: `∇''ᴾ_v u₀ = b(v) J u₀` and `∇''ᴾ_v (J u₀) = -b(v) u₀`. A section
+with a derivative of rank one, `∇_v σ = ⟪B, v⟫ τ`, has rough Laplacian `-(div B) τ - ∇_B τ`
+(`CovariantDerivative.roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul`), so the
+rough Laplacian of the rotating pair is `‖b♯‖² u₀ - (div b♯) J u₀`, and with the Leibniz rule this
 gives the projected rough Laplacian on the canonical line,
 
 `∇''ᴾ*∇''ᴾ (f u₀ + g J u₀) = (-Δ f + 2 dg(b♯) + (div b♯) g + |b♯|² f) u₀`
 `  + (-Δ g - 2 df(b♯) - (div b♯) f + |b♯|² g) J u₀`
 
-(`CovariantDerivative.roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul`).
+(`CovariantDerivative.roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul`;
+`roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul_of_eq_inner`
+states it for any vector field `B` with `b = ⟪B, ·⟫` that is differentiable at the point).
 In complex notation `∇''ᴾ*∇''ᴾ (α u₀) = (∇_b*∇_b α) u₀`, where
 `∇_b*∇_b α = -Δ α - 2 i dα(b♯) - i (div b♯) α + |b♯|² α` is the magnetic Laplacian of the
 connection `∇_b = d + i b` on the coefficient. So on the canonical line the projected rough
@@ -90,11 +96,16 @@ Taubes uses the canonical component of the projected equations.
   connection of the adapted connection makes `u` parallel.
 * `CovariantDerivative.projected_addOneForm_unitSectionConnection_smul_add_smul_apply`: for the
   adapted connection twisted by `b ⊗ J`, the projected connection on `ℂ u` is `d + i b`.
+* `CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_self`,
+  `CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_apply_self`: for the
+  twisted adapted connection, `∇''ᴾ u = b ⊗ J u` and `∇''ᴾ (J u) = -b ⊗ u`.
 * `CovariantDerivative.roughLaplacian_projected_unitSectionConnection_smul_add_smul`: the projected
   rough Laplacian of the adapted connection on `ℂ u` is the scalar Laplacian.
 * `CovariantDerivative.roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul`:
   for the adapted connection twisted by `b ⊗ J`, the projected rough Laplacian on `ℂ u` is the
   magnetic Laplacian of `d + i b` on the coefficients.
+* `roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul_of_eq_inner`:
+  the same identity for any vector field `B` with `b = ⟪B, ·⟫`, differentiable at the point.
 
 ## References
 
@@ -310,15 +321,44 @@ theorem projected_unitSectionConnection_apply_apply_self_eq_zero (hcov : cov.IsM
     cov.phaseForm_unitSectionConnection J u (norm_apply_self_eq_one hJ hJJ hu₁ x)]
   simp
 
-omit [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
-  [IsContMDiffRiemannianBundle I 1 F V] in
-/-- The twist `∇' + b ⊗ J` of the adapted connection `∇'` still commutes with `J` on `u`. -/
-private theorem addOneForm_unitSectionConnection_apply_comm (b : SmoothForm I M ℝ 1)
+/-- **The twisted adapted connection on a unit section.** Let `∇'` be the connection adapted to a
+section `u` of unit vectors of a metric connection `∇`, and `∇'' = ∇' + b ⊗ J` its twist by a real
+one-form `b`. Then the projected connection of `∇''` on the line `ℂ u` has `∇''ᴾ_v u = b(v) J u`. -/
+theorem projected_addOneForm_unitSectionConnection_apply_self (hcov : cov.IsMetricCompatible)
+    (b : SmoothForm I M ℝ 1) (hJ : ∀ y (a b : V y), inner ℝ (J y a) b = -inner ℝ a (J y b))
+    (hJJ : ∀ y (a : V y), J y (J y a) = -a) (hu₁ : ∀ y, ‖u y‖ = 1)
+    (hP : ∀ y (s : V y), P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hPd : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hu : MDiffAt (T% u) x) (v : TangentSpace I x) :
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P u x v =
+      b.val x ![v] • J x (u x) := by
+  rw [projected_apply_self_of_apply_eq_inner_smul_add
+    ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hu₁ hP hPd hu,
+    cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
+      (norm_apply_self_eq_one hJ hJJ hu₁ x)]
+
+/-- **The twisted adapted connection on `J u`.** Under the hypotheses of
+`CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_self`, if moreover
+`∇ (J u) = J ∇u` at `x`, then `∇''ᴾ_v (J u) = -b(v) u`. -/
+theorem projected_addOneForm_unitSectionConnection_apply_apply_self
+    (hcov : cov.IsMetricCompatible) (b : SmoothForm I M ℝ 1)
+    (hJ : ∀ y (a b : V y), inner ℝ (J y a) b = -inner ℝ a (J y b))
+    (hJJ : ∀ y (a : V y), J y (J y a) = -a) (hu₁ : ∀ y, ‖u y‖ = 1)
+    (hP : ∀ y (s : V y), P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hPd : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hu : MDiffAt (T% u) x) (hJu : MDiffAt (T% (fun y ↦ J y (u y))) x)
     (hcomm : ∀ v, cov (fun y ↦ J y (u y)) x v = J x (cov u x v)) (v : TangentSpace I x) :
-    (cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) (fun y ↦ J y (u y)) x v =
-      J x ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) u x v) := by
-  rw [addOneForm_smulRightOneForm_apply, addOneForm_smulRightOneForm_apply,
-    cov.unitSectionConnection_apply_comm J u (hcomm v), map_add, map_smul]
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P
+        (fun y ↦ J y (u y)) x v =
+      -b.val x ![v] • u x := by
+  rw [projected_apply_apply_self_of_apply_eq_inner_smul_add
+    ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
+    hJu (fun w ↦ (cov.unitSectionConnection J u).addOneForm_smulRightOneForm_apply_comm b J
+      (cov.unitSectionConnection_apply_comm J u (hcomm w))),
+    cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
+      (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
 /-- **Taubes's projected connection on the canonical line.** Let `∇'` be the connection adapted
 to a section `u` of unit vectors of a metric connection `∇` with `∇ (J u) = J ∇u` at `x`, and
@@ -345,7 +385,8 @@ theorem projected_addOneForm_unitSectionConnection_smul_add_smul_apply
         (mvfderiv I g x v + f x * b.val x ![v]) • J x (u x) := by
   rw [projected_smul_add_smul_apply_of_apply_eq_inner_smul_add
     ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
-    hJu (addOneForm_unitSectionConnection_apply_comm b hcomm) hf hg,
+    hJu (fun w ↦ (cov.unitSectionConnection J u).addOneForm_smulRightOneForm_apply_comm b J
+      (cov.unitSectionConnection_apply_comm J u (hcomm w))) hf hg,
     cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
       (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
@@ -405,6 +446,74 @@ theorem roughLaplacian_projected_unitSectionConnection_smul_add_smul
   simp only [Pi.zero_apply, smul_zero, zero_apply, sub_zero, zero_sub]
   module
 
+/-- **Taubes's projected rough Laplacian on the canonical line: the magnetic Laplacian.** Let `∇'`
+be the connection adapted to a smooth section `u` of unit vectors of a smooth metric connection `∇`
+with `∇ (J u) = J ∇u`, `P` the projection onto `ℂ u`, and `∇'' = ∇' + b ⊗ J` the twist of `∇'` by
+a real one-form `b` with metric dual `B`, so that `b(v) = ⟪B, v⟫`. On the line `ℂ u`, the rough
+Laplacian of the projected connection `∇''ᴾ`, for the Levi-Civita connection, is
+
+`∇''ᴾ*∇''ᴾ (f u + g J u) = (-Δ f + 2 dg(B) + (div B) g + |B|² f) u`
+`    + (-Δ g - 2 df(B) - (div B) f + |B|² g) J u`,
+
+with the Laplace–Beltrami operator `Δ = div ∘ grad`. In complex notation, with `α = f + i g`, this
+is `∇''ᴾ*∇''ᴾ (α u) = ((d + i b)*(d + i b) α) u`, where
+`(d + i b)*(d + i b) α = -Δ α - 2 i ⟪b, dα⟫ - i (div B) α + |b|² α` is the magnetic Laplacian of
+`α`. For Taubes's canonical spinor `u₀`, canonical connection `A₀` and the connection
+`A₀ + 2 i b`, this is `∇ᴾ*∇ᴾ (α u₀) = (∇_b*∇_b α) u₀`. Here `B` need only be differentiable at
+the point, and the metric of the tangent bundle only `C¹`;
+`CovariantDerivative.roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul`
+states the identity for the metric dual `B = b♯` of a smooth form. -/
+theorem roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul_of_eq_inner
+    (hcov : cov.IsMetricCompatible) (b : SmoothForm I M ℝ 1) {B : Π y : M, TangentSpace I y}
+    (hbB : ∀ y v, b.val y ![v] = inner ℝ (B y) v)
+    (hJ : ∀ y (a b : V y), inner ℝ (J y a) b = -inner ℝ a (J y b))
+    (hJJ : ∀ y (a : V y), J y (J y a) = -a) (hu₁ : ∀ y, ‖u y‖ = 1)
+    (hP : ∀ y (s : V y), P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hPs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
+    (hu : CMDiff ∞ (T% u)) (hcomm : ∀ x v, cov (fun y ↦ J y (u y)) x v = J x (cov u x v))
+    {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hg : ContMDiff I 𝓘(ℝ) ∞ g) {x : M}
+    (hB : MDiffAt (T% B) x) :
+    haveI h₁ := cov.contMDiffCovariantDerivative_unitSectionConnection J u hJs hu
+    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm h₁ b hJs
+    haveI := ContMDiffCovariantDerivative.projected
+      ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)) hPs
+    (((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected
+        P).roughLaplacian (leviCivitaConnection I M) (f • u + g • fun y ↦ J y (u y)) x =
+      (-TauCeti.Manifold.laplaceBeltrami I f x + 2 * mvfderiv I g x (B x) +
+          TauCeti.Manifold.divergence I B x * g x + inner ℝ (B x) (B x) * f x) • u x +
+        (-TauCeti.Manifold.laplaceBeltrami I g x - 2 * mvfderiv I f x (B x) -
+          TauCeti.Manifold.divergence I B x * f x + inner ℝ (B x) (B x) * g x) • J x (u x) := by
+  have h₁ := cov.contMDiffCovariantDerivative_unitSectionConnection J u hJs hu
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm h₁ b hJs
+  have := ContMDiffCovariantDerivative.projected
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)) hPs
+  set cov'' := ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P
+  have hJu : CMDiff ∞ (T% (fun y ↦ J y (u y))) := hJs.clm_bundle_apply hu
+  have hPd (y : M) := hPs.mdifferentiableAt (n := ∞) (by simp) (x := y)
+  have hud (y : M) : MDiffAt (T% u) y := hu.mdifferentiableAt (by simp)
+  have hJud (y : M) : MDiffAt (T% (fun y ↦ J y (u y))) y := hJu.mdifferentiableAt (by simp)
+  -- `∇''ᴾ u = ⟪B, ·⟫ ⊗ J u` and `∇''ᴾ (J u) = ⟪B, ·⟫ ⊗ (-u)`: both have derivatives of rank one.
+  have h₀ (y : M) (v : TangentSpace I y) : cov'' u y v = inner ℝ (B y) v • J y (u y) := by
+    rw [← hbB]
+    exact projected_addOneForm_unitSectionConnection_apply_self hcov b hJ hJJ hu₁ hP (hPd y)
+      (hud y) v
+  have hJ₀ (y : M) (v : TangentSpace I y) :
+      cov'' (fun y ↦ J y (u y)) y v = inner ℝ (B y) v • (-u) y := by
+    rw [projected_addOneForm_unitSectionConnection_apply_apply_self hcov b hJ hJJ hu₁ hP (hPd y)
+      (hud y) (hJud y) (hcomm y), hbB, Pi.neg_apply, smul_neg, neg_smul]
+  have hLu := cov''.roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul hu hB
+    (hJud x) h₀
+  have hLJu := cov''.roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul hJu hB
+    ((hu x).neg_section.mdifferentiableAt (by simp)) hJ₀
+  rw [cov''.isCovariantDerivativeOnUniv.neg (hud x), neg_apply, h₀] at hLJu
+  rw [roughLaplacian_add _ _ (hf.smul_section hu) (hg.smul_section hJu),
+    roughLaplacian_smul _ hf hu, roughLaplacian_smul _ hg hJu, hLu, hLJu, hJ₀, h₀, hJ₀,
+    TauCeti.Manifold.inner_mgradient_right, TauCeti.Manifold.inner_mgradient_right, Pi.neg_apply]
+  module
+
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- **Taubes's magnetic Laplacian on the canonical line.** Let `∇'` be the connection adapted to
@@ -446,39 +555,12 @@ theorem roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul
           2 * mvfderiv I f x (RoughForm.metricDual b.val x) -
           TauCeti.Manifold.divergence I (RoughForm.metricDual b.val) x * f x +
           ‖RoughForm.metricDual b.val x‖ ^ 2 * g x) • J x (u x) := by
-  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (cov.contMDiffCovariantDerivative_unitSectionConnection J u hJs hu) b hJs
-  have := ContMDiffCovariantDerivative.projected
-    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)) hPs
-  set C := ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P
-  set Y := RoughForm.metricDual b.val
-  have hcov'' := (hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ
-  have hJu : CMDiff ∞ (T% (fun y ↦ J y (u y))) := hJs.clm_bundle_apply hu
-  have hud (y : M) : MDiffAt (T% u) y := hu.mdifferentiableAt (by simp)
-  have hJud (y : M) : MDiffAt (T% (fun y ↦ J y (u y))) y := hJu.mdifferentiableAt (by simp)
-  have hPd (y : M) := hPs.mdifferentiableAt (n := ∞) (by simp) (x := y)
-  have hb (y : M) := cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
-    (norm_apply_self_eq_one hJ hJJ hu₁ y)
-  -- The frame `(u, J u)` rotates along `b♯`: `∇''ᴾ_v u = b(v) J u` and `∇''ᴾ_v (J u) = -b(v) u`.
-  have hCu (y : M) (v : TangentSpace I y) : C u y v = inner ℝ (Y y) v • J y (u y) := by
-    rw [RoughForm.inner_metricDual, ← hb y v]
-    exact projected_apply_self_of_apply_eq_inner_smul_add hcov'' hJ hu₁ hP (hPd y) (hud y) v
-  have hCJu (y : M) (v : TangentSpace I y) :
-      C (fun y ↦ J y (u y)) y v = -(inner ℝ (Y y) v • u y) := by
-    rw [RoughForm.inner_metricDual, ← hb y v, ← neg_smul]
-    exact projected_apply_apply_self_of_apply_eq_inner_smul_add hcov'' hJ hJJ hu₁ hP (hPd y)
-      (hud y) (hJud y) (addOneForm_unitSectionConnection_apply_comm b (hcomm y)) v
-  have hY : MDiffAt (T% Y) x := b.mdifferentiableAt_metricDual x
-  have h₁ := C.roughLaplacian_eq_of_apply_eq_inner_smul hu (hJud x) hY hCu (hCJu x)
-  have h₂ := C.roughLaplacian_eq_of_apply_eq_inner_smul (τ := -u) hJu
-    (mdifferentiableAt_neg_section (hud x)) hY
-    (fun y v ↦ by rw [hCJu, Pi.neg_apply, smul_neg])
-    (fun v ↦ by rw [C.isCovariantDerivativeOnUniv.neg (hud x), neg_apply, hCu])
-  rw [roughLaplacian_add _ _ (hf.smul_section hu) (hg.smul_section hJu),
-    roughLaplacian_smul _ hf hu, roughLaplacian_smul _ hg hJu, h₁, h₂, hCu, hCJu,
-    TauCeti.Manifold.inner_mgradient_right, TauCeti.Manifold.inner_mgradient_right]
-  simp only [Pi.neg_apply]
-  module
+  have hbB (y : M) (v : TangentSpace I y) :
+      b.val y ![v] = inner ℝ (RoughForm.metricDual b.val y) v :=
+    (RoughForm.inner_metricDual (α := b.val) v).symm
+  rw [roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul_of_eq_inner hcov b
+    hbB hJ hJJ hu₁ hP hPs hJs hu hcomm hf hg (b.mdifferentiableAt_metricDual x),
+    real_inner_self_eq_norm_sq]
 
 end Laplacian
 
