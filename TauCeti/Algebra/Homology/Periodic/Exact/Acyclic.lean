@@ -123,13 +123,13 @@ noncomputable def unfold (h : E.PeriodicAcyclicData K) :
     E.AcyclicData ((unfoldFunctor C n).obj K) where
   Z m := h.Z m
   i m := h.i m
-  p m := h.p m ≫ eqToHom (congrArg h.Z (intCast_add_one m))
+  p m := h.p m ≫ eqToHom (congrArg h.Z (Int.cast_add_one m).symm)
   zero m := by simp [reassoc_of% (h.zero (m : ZMod n))]
   conflation m := E.conflation_of_iso (S := ShortComplex.mk _ _ (h.zero (m : ZMod n)))
-    (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (eqToIso (congrArg h.Z (intCast_add_one m)))
+    (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (eqToIso (congrArg h.Z (Int.cast_add_one m).symm))
       (by simp) (by simp)) (h.conflation m)
   fac m := by
-    rw [Category.assoc, eqToHom_i h (intCast_add_one m), reassoc_of% (h.fac (m : ZMod n)),
+    rw [Category.assoc, eqToHom_i h (Int.cast_add_one m).symm, reassoc_of% (h.fac (m : ZMod n)),
       d_comp_XIsoOfEq_hom, unfoldFunctor_obj_d]
 
 end PeriodicAcyclicData
@@ -143,7 +143,7 @@ include h in
 periodic complex. -/
 private theorem i_comp_d (a : ℤ) (j : ZMod n) : h.i a ≫ K.d (a : ZMod n) j = 0 := by
   by_cases hj : (ComplexShape.up (ZMod n)).Rel (a : ZMod n) j
-  · obtain rfl : j = ((a + 1 : ℤ) : ZMod n) := hj.symm.trans (intCast_add_one a)
+  · obtain rfl : j = ((a + 1 : ℤ) : ZMod n) := hj.symm.trans (Int.cast_add_one a).symm
     rw [← unfoldFunctor_obj_d, ← h.fac, reassoc_of% (h.zero a), zero_comp]
   · rw [K.shape _ _ hj, comp_zero]
 
@@ -180,22 +180,17 @@ private theorem cyclesIso_hom_i {a b : ℤ} (e : (a : ZMod n) = b) :
     (cyclesIso h e).hom ≫ h.i b = h.i a ≫ (K.XIsoOfEq e).hom :=
   cyclesHom_i h e
 
-/-- The representatives of `r` and `r + 1` are consecutive modulo `n`. -/
-private theorem intCast_cast_add_one (r : ZMod n) :
-    (((r.cast : ℤ) + 1 : ℤ) : ZMod n) = (((r + 1).cast : ℤ) : ZMod n) := by
-  rw [Int.cast_add, Int.cast_one, ZMod.intCast_zmod_cast, ZMod.intCast_zmod_cast]
-
 /-- Acyclicity data for the unfolding of a periodic complex give periodic acyclicity data: the
 cycles in the residue class `r` are those at an integer representative of `r`. -/
 noncomputable def periodic : E.PeriodicAcyclicData K where
   Z r := h.Z r.cast
   i r := h.i r.cast ≫ (K.XIsoOfEq (ZMod.intCast_zmod_cast r)).hom
   p r := (K.XIsoOfEq (ZMod.intCast_zmod_cast r)).inv ≫ h.p r.cast ≫
-    (cyclesIso h (intCast_cast_add_one r)).hom
+    (cyclesIso h (by simp)).hom
   zero r := by simp [reassoc_of% (h.zero (r.cast : ℤ))]
   conflation r := E.conflation_of_iso (S := ShortComplex.mk _ _ (h.zero (r.cast : ℤ)))
     (ShortComplex.isoMk (Iso.refl _) (K.XIsoOfEq (ZMod.intCast_zmod_cast r))
-      (cyclesIso h (intCast_cast_add_one r)) (by simp) (by simp)) (h.conflation _)
+      (cyclesIso h (by simp)) (by simp) (by simp)) (h.conflation _)
   fac r := by
     simp only [Category.assoc, cyclesIso_hom_i_assoc]
     rw [reassoc_of% (h.fac (r.cast : ℤ)), unfoldFunctor_obj_d, XIsoOfEq_hom_comp_XIsoOfEq_hom,

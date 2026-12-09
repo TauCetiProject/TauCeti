@@ -14,6 +14,8 @@ import Mathlib.Algebra.Order.Ring.Int
 Basic identities for casts of natural numbers and integers into an additive group with one:
 * `Nat.cast_sub_sub_cast_sub`: the difference of two opposite truncated natural differences is the
   difference of the original natural casts.
+* `Int.cast_add_one`: the cast of the successor of an integer is the successor of its cast, the
+  integer counterpart of Mathlib's `Nat.cast_add_one`.
 * `Int.natCast_natAbs_eq_of_mul_nonneg`: integers with nonnegative product and equal casts also
   have equal casts of their absolute values.
 -/
@@ -34,6 +36,10 @@ theorem cast_sub_sub_cast_sub {R : Type*} [AddGroupWithOne R] (a b : ℕ) :
 end Nat
 
 namespace Int
+
+/-- The cast of the successor of an integer is the successor of its cast. -/
+theorem cast_add_one {R : Type*} [AddGroupWithOne R] (m : ℤ) : ((m + 1 : ℤ) : R) = m + 1 := by
+  rw [Int.cast_add, Int.cast_one]
 
 /-- If two integers have nonnegative product and equal casts in an additive group with one, then
 their absolute values also have equal casts. -/
