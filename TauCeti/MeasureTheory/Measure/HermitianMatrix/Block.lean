@@ -110,23 +110,17 @@ variable (e : Fin a ⊕ Fin b ≃ Fin c) (T : selfAdjoint.submodule ℝ (Matrix 
 variable (a b) in
 /-- The index set of the real coordinates of a Hermitian matrix of size `a + b`, sorted into
 those of the upper left block, those of the real and imaginary parts of the upper right block, and
-those of the lower right block. -/
+those of the lower right block. The pairs `(i, j)` of the imaginary parts index the entries
+`(j, i)` of the lower left block. -/
 private def hermitianBlockIndex :
     (Fin a × Fin a) ⊕ (((Fin a × Fin b) ⊕ (Fin a × Fin b)) ⊕ (Fin b × Fin b)) ≃
       Fin (a + b) × Fin (a + b) :=
-  Equiv.ofBijective
-    (fun
-      | .inl ij => (Fin.castAdd b ij.1, Fin.castAdd b ij.2)
-      | .inr (.inl (.inl ij)) => (Fin.castAdd b ij.1, Fin.natAdd a ij.2)
-      | .inr (.inl (.inr ij)) => (Fin.natAdd a ij.2, Fin.castAdd b ij.1)
-      | .inr (.inr ij) => (Fin.natAdd a ij.1, Fin.natAdd a ij.2))
-    ((Fintype.bijective_iff_injective_and_card _).2 ⟨by
-      rintro (⟨i, j⟩ | (⟨i, j⟩ | ⟨i, j⟩) | ⟨i, j⟩)
-        (⟨i', j'⟩ | (⟨i', j'⟩ | ⟨i', j'⟩) | ⟨i', j'⟩) h <;>
-        simp only [Prod.mk.injEq, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd, Sum.inl.injEq,
-          Sum.inr.injEq, reduceCtorEq] at h ⊢ <;>
-        omega,
-      by simp; ring⟩)
+  ((Equiv.sumProdDistrib _ _ _).trans <|
+    ((Equiv.prodSumDistrib _ _ _).sumCongr (Equiv.prodSumDistrib _ _ _)).trans <|
+      (Equiv.sumAssoc _ _ _).trans <| (Equiv.refl _).sumCongr <|
+        (Equiv.sumAssoc _ _ _).symm.trans <|
+          ((Equiv.refl _).sumCongr (Equiv.prodComm _ _)).sumCongr (Equiv.refl _)).symm.trans <|
+    finSumFinEquiv.prodCongr finSumFinEquiv
 
 variable (a b) in
 /-- The real coordinates of a Hermitian matrix of size `a + b`, in the convention of

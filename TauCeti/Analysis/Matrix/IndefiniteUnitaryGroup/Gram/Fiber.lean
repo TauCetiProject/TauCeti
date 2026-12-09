@@ -82,16 +82,6 @@ namespace Matrix
 
 variable {n m k : Type*} [Fintype n]
 
-/-- The preimage of a set `S` of Hermitian matrices under the Gram map is the set of matrices `X`
-with `Xᴴ J X ∈ S`. -/
-theorem IsHermitian.preimage_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian)
-    (S : Set (selfAdjoint.submodule ℝ (Matrix m m ℂ))) :
-    (hJ.gram : Matrix n m ℂ → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
-  conv_lhs => rw [← Set.preimage_image_eq S Subtype.coe_injective, ← Set.preimage_comp]
-  congr 1
-  funext X
-  exact hJ.coe_gram X
-
 /-- The Gram matrix of the columns of `X₁` and `X₂`, in the order given by
 `e : Fin a ⊕ Fin b ≃ Fin c`, is assembled by `TauCeti.hermitianBlockEquiv e` from the Gram matrices
 of `X₁` and `X₂` and from the products `X₁ᴴ J X₂`. -/
@@ -426,15 +416,7 @@ theorem isLeFiberMeasure_gram_mconv_of_mulVec {a c : ℕ} {J : Matrix n n ℂ} (
       ((μ ∗ₘ η).map fun g ↦ (g.val : Matrix n n ℂ) * E) := by
   -- Read vectors as one-column matrices and real numbers as `1 × 1` Hermitian matrices.
   let col : (Fin a → ℂ) ≃ₜ Matrix (Fin a) (Fin 1) ℂ :=
-    { toFun := replicateCol (Fin 1)
-      invFun := fun M i ↦ M i 0
-      left_inv := fun _ ↦ rfl
-      right_inv := fun M ↦ by
-        ext i j
-        rw [Subsingleton.elim j 0]
-        rfl
-      continuous_toFun := continuous_id.matrix_replicateCol
-      continuous_invFun := by fun_prop }
+    Homeomorph.piCongrRight fun _ ↦ (Homeomorph.funUnique (Fin 1) ℂ).symm
   let ρ := col.prodCongr hermitianFinOneEquiv.symm.toHomeomorph
   have hρ : MeasurePreserving ρ volume (volume.prod (hermitianLebesgue 1)) :=
     (volume_preserving_replicateCol (Fin 1)).prod
@@ -487,12 +469,8 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
       (hJ.gram ((1 : Matrix n n ℂ).submatrix id κ'))
       ((μ ∗ₘ η).map fun g ↦ (g.val : Matrix n n ℂ) * (1 : Matrix n n ℂ).submatrix id κ') := by
   -- `κ'` lists the values of `κ` and `j`, in the order given by `e`.
-  have hf : Function.Injective (Sum.elim κ fun _ : Fin 1 ↦ j) := by
-    rintro (x | x) (y | y) h
-    · exact congrArg Sum.inl (hκ h)
-    · exact absurd ⟨x, h⟩ hj
-    · exact absurd ⟨y, h.symm⟩ hj
-    · exact congrArg Sum.inr (Subsingleton.elim x y)
+  have hf : Function.Injective (Sum.elim κ fun _ : Fin 1 ↦ j) :=
+    hκ.sumElim (Function.injective_of_subsingleton _) fun i _ h ↦ hj ⟨i, h⟩
   have hrange : Set.range (Sum.elim κ fun _ : Fin 1 ↦ j) = Set.range κ' := by
     rw [hκκ', Set.Sum.elim_range, Set.range_const, Set.union_singleton]
   let e : Fin a ⊕ Fin 1 ≃ Fin c :=
@@ -501,8 +479,8 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
     simp [e, Equiv.apply_ofInjective_symm]
   have hmulVec (y : n → ℂ) :
       (((1 : Matrix n n ℂ).submatrix id κ)ᴴ * J) *ᵥ y = fun i ↦ (J *ᵥ y) (κ i) := by
-    rw [conjTranspose_submatrix, conjTranspose_one, ← submatrix_id_id J,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul]
+    rw [conjTranspose_submatrix, conjTranspose_one, ← Equiv.coe_refl,
+      one_submatrix_mul κ (Equiv.refl n) J]
     -- Both sides are `∑ x, J (κ i) x * y x`.
     rfl
   refine isLeFiberMeasure_gram_mconv_of_mulVec hJ hJu (v := Pi.single j 1) e ?_ h₁ ?_ ?_
@@ -514,11 +492,10 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
         replicateCol_apply, Pi.single_apply]
   · simpa only [hmulVec] using h₂
   · filter_upwards [hfix] with g hg
+    conv_lhs => rw [← Equiv.coe_refl, mul_submatrix_one (Equiv.refl n) κ (g.val : Matrix n n ℂ)]
     ext x i
-    have hgx := congrFun (hg i) x
-    rw [mulVec_single_one, col_apply] at hgx
-    rw [submatrix_apply, id_eq, Matrix.one_apply, ← Pi.single_apply, ← hgx]
-    simp [Matrix.mul_apply, Matrix.one_apply]
+    rw [submatrix_apply, submatrix_apply, id_eq, Equiv.refl_symm, Equiv.coe_refl,
+      Function.id_comp, Matrix.one_apply, ← Pi.single_apply, ← hg i, mulVec_single_one, col_apply]
 
 end unitaryGroupOf
 

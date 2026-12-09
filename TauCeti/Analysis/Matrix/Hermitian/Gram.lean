@@ -24,6 +24,8 @@ and it is invariant under left multiplication by matrices `g` with `star g * J *
 ## Main declarations
 
 * `Matrix.IsHermitian.gram hJ X`: the Gram matrix `Xᴴ J X`, as a Hermitian matrix.
+* `Matrix.IsHermitian.preimage_gram`: the preimage of a set `S` under the Gram map is the set of
+  matrices `X` with `Xᴴ J X ∈ S`.
 * `Matrix.IsHermitian.gram_mul`: `hJ.gram (g * X) = hJ.gram X` if `star g * J * g = J`.
 * `Matrix.hermitianGram Y`: the Gram matrix `Yᴴ Y`, as a Hermitian matrix.
 * `Matrix.hermitianGram_unitary_mul`: `hermitianGram (u * Y) = hermitianGram Y` for `u` unitary.
@@ -48,6 +50,13 @@ include hJ
 
 /-- The underlying matrix of `hJ.gram X` is `Xᴴ * J * X`. -/
 @[simp] theorem coe_gram (X : Matrix l m ℂ) : (hJ.gram X : Matrix m m ℂ) = Xᴴ * J * X := (rfl)
+
+/-- The preimage of a set `S` of Hermitian matrices under the Gram map is the set of matrices `X`
+with `Xᴴ J X ∈ S`. -/
+theorem preimage_gram (S : Set (selfAdjoint.submodule ℝ (Matrix m m ℂ))) :
+    (hJ.gram : Matrix l m ℂ → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
+  conv_lhs => rw [← Set.preimage_image_eq S Subtype.coe_injective, ← Set.preimage_comp]
+  rfl
 
 /-- The Gram map is invariant under left multiplication by a matrix `g` preserving the form,
 `star g * J * g = J`. -/
