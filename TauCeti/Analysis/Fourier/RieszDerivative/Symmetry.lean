@@ -104,11 +104,14 @@ theorem rieszDeriv_dilate (f : 𝓢(E, ℂ)) (s : ℝ) {c : ℝ} (hc : c ≠ 0) 
     congr 1
     ring
   have hk : k * |c⁻¹ ^ finrank ℝ E|⁻¹ = |c| ^ s := by
-    have : |c ^ finrank ℝ E| ≠ 0 := abs_ne_zero.2 (pow_ne_zero _ hc)
-    rw [inv_pow, abs_inv, inv_inv, mul_comm, ← mul_assoc, mul_inv_cancel₀ this, one_mul]
-  rw [rieszDeriv_apply, fourier_coe, hw, Real.fourierInv_const_smul, Pi.smul_apply,
-    TauCeti.fourierInv_comp_smul, inv_inv, Complex.coe_smul, smul_smul, hk, rieszDeriv_apply,
-    fourier_coe]
+    simp only [k, abs_pow, inv_pow, abs_inv, inv_inv]
+    field_simp
+  -- Unfold `D^s` on the dilate and substitute the weighted transform `hw`.
+  rw [rieszDeriv_apply, fourier_coe, hw]
+  -- Pull the scalar `k` out of the inverse transform and undo the dilation by `c⁻¹`.
+  rw [Real.fourierInv_const_smul, Pi.smul_apply, TauCeti.fourierInv_comp_smul, inv_inv]
+  -- Combine the scalars into `|c| ^ s` and fold `D^s f`.
+  rw [Complex.coe_smul, smul_smul, hk, rieszDeriv_apply, fourier_coe]
 
 /-- **The `Lᵖ` norm of the Riesz derivative scales with degree `s - d / p`**: for `c ≠ 0`, in
 dimension `d`, `‖D^s (f (c • ·))‖_p = |c| ^ (s - d / p) * ‖D^s f‖_p`. The exponent `d / p` is
@@ -121,9 +124,12 @@ theorem eLpNorm_rieszDeriv_dilate (f : 𝓢(E, ℂ)) (s : ℝ) {c : ℝ} (hc : c
     funext x
     rw [rieszDeriv_dilate, inv_inv, Pi.smul_apply]
   have hc' : 0 < |c| := abs_pos.2 hc
+  -- The only arithmetic fact: the two scaling factors combine into `|c| ^ (s - d / p)`.
+  have hexp : |c| ^ s * |c⁻¹| ^ (finrank ℝ E / p.toReal) =
+      |c| ^ (s - finrank ℝ E / p.toReal) := by
+    rw [Real.rpow_sub hc', abs_inv, Real.inv_rpow hc'.le, ← div_eq_mul_inv]
   rw [hfun, eLpNorm_const_smul, Measure.eLpNorm_comp_inv_smul volume _ (inv_ne_zero hc),
-    ← mul_assoc, Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    abs_inv, Real.inv_rpow hc'.le, ← Real.rpow_neg hc'.le, ← Real.rpow_add hc', ← sub_eq_add_neg]
+    ← mul_assoc, Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), hexp]
 
 end SchwartzMap
 
