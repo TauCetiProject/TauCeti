@@ -17,7 +17,7 @@ import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Geometry.Manifold.Measure.Differentiable
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Local
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
@@ -29,7 +29,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 
 /-!
 # The Duistermaat–Heckman measure of a symplectic toric manifold
@@ -152,86 +151,6 @@ private theorem contMDiffOn_angleMap {U : Set (StrongDual ℝ E)}
 
 variable {R D s}
 
-omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
-/-- The angle map is differentiable over the open domain of a smooth section. -/
-private theorem mdifferentiableAt_angleMap {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U) {w : (Fin n → ℝ) × (Fin n → ℝ)}
-    (hw : ∑ j, w.2 j • D j ∈ U) :
-    MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w :=
-  (mdifferentiableAt_torusAngleMap hU hs hw _).comp w (angleCoord R D).mdifferentiableAt
-
-omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
-/-- By the chain rule, the differential of the angle map is the differential of
-`TauCeti.torusAngleMap` read in the linear coordinates. -/
-private theorem mfderiv_angleMap {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U) {w : (Fin n → ℝ) × (Fin n → ℝ)}
-    (hw : ∑ j, w.2 j • D j ∈ U) (v : (Fin n → ℝ) × (Fin n → ℝ)) :
-    mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w v =
-      mfderiv 𝓘(ℝ, E × StrongDual ℝ E) 𝓘(ℝ, E') (torusAngleMap I G s)
-        (angleCoord R D w) (angleCoord R D v) := by
-  rw [angleMap]
-  exact (mfderiv_comp_apply w (mdifferentiableAt_torusAngleMap hU hs hw _)
-    (angleCoord R D).mdifferentiableAt v).trans
-      (congrArg _ (congrArg (fun L : ((Fin n → ℝ) × (Fin n → ℝ)) →L[ℝ] E × StrongDual ℝ E ↦ L v)
-        ((angleCoord R D).mfderiv_eq (x := w))))
-
-/-! ### The symplectic form in the coordinates of the angle map -/
-
-/-- The standard frame `(e₁, f₁, …, eₙ, fₙ)` of `ℝⁿ × ℝⁿ`, indexed by pairs: `(i, 0) ↦ (eᵢ, 0)` and
-`(i, 1) ↦ (0, eᵢ)`. -/
-private def stdFrame (p : Fin n × Fin 2) : (Fin n → ℝ) × (Fin n → ℝ) :=
-  if p.2 = 0 then (Pi.single p.1 1, 0) else (0, Pi.single p.1 1)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G]
-  [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- The frame vector `(i, 0)` is the angle direction `(eᵢ, 0)`. -/
-private theorem stdFrame_zero (i : Fin n) : stdFrame (i, 0) = (Pi.single i 1, 0) := by
-  simp [stdFrame]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G]
-  [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- The frame vector `(j, 1)` is the action direction `(0, eⱼ)`. -/
-private theorem stdFrame_one (j : Fin n) : stdFrame (j, 1) = (0, Pi.single j 1) := by
-  simp [stdFrame]
-
-/-- **The symplectic volume in angle coordinates.** If the `Dⱼ` are dual to the `Rᵢ`, the
-symplectic volume form takes the value `1` on the image of the standard frame under the
-differential of the angle map: the angle directions span an isotropic subspace on which the
-action directions pair by `δᵢⱼ`, and the pairing of two action directions does not contribute. -/
-private theorem volumeForm_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (StrongDual ℝ E)}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U)
-    (hμs : ∀ y ∈ U, (LinearMap.toContinuousLinearMap (μ (s y)) : StrongDual ℝ E) = y)
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0) {w : (Fin n → ℝ) × (Fin n → ℝ)}
-    (hw : ∑ j, w.2 j • D j ∈ U) :
-    (σ.volumeForm n).val (angleMap I G R D s w)
-      (fun r ↦ mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w
-        (stdFrame (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)))) = 1 := by
-  have hb0 (i : Fin n) : mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w
-      (stdFrame (i, 0)) = fundamentalVectorField (I := I) (G := G) 𝓘(ℝ, E') (R i)
-        (angleMap I G R D s w) := by
-    have hR : angleCoord R D (Pi.single i 1, 0) = (R i, 0) := by simp [angleCoord]
-    rw [stdFrame_zero, mfderiv_angleMap hU hs hw, hR, angleCoord_apply]
-    exact mfderiv_torusAngleMap_inl hU hs hw _ _
-  have hb1 (j : Fin n) : mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w
-      (stdFrame (j, 1)) = mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E')
-      (fun x : M ↦ mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E) • x)
-      (s (∑ k, w.2 k • D k))
-      (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (∑ k, w.2 k • D k) (D j)) := by
-    have hD : angleCoord R D (0, Pi.single j 1) = (0, D j) := by simp [angleCoord]
-    rw [stdFrame_one, mfderiv_angleMap hU hs hw, hD, angleCoord_apply]
-    exact mfderiv_torusAngleMap_inr hU hs hw _ _
-  have hval := ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv
-    (σ.val (angleMap I G R D s w)) (fun p ↦
-      mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w (stdFrame p))
-    (fun i j ↦ by
-      rw [← SmoothBundleForm.eval₂_apply, hb0, hb0]
-      exact eval₂_fundamentalVectorField_fundamentalVectorField h _ _ _)
-    (fun i j ↦ by
-      rw [← SmoothBundleForm.eval₂_apply, hb0, hb1, ← hRD, angleMap_apply]
-      exact h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs (.id ℝ _) hμs hw _ _ _)
-  rw [SmoothTwoForm.volumeForm_apply, smul_apply, hval, smul_eq_mul,
-    inv_mul_cancel₀ (by positivity)]
-
 /-! ### The angle map over a fundamental box -/
 
 /-- **The angle map is injective on a fundamental box.** Over a set `U` on which the section `s`
@@ -322,6 +241,11 @@ private theorem preimage_subset_image_angleMap {U : Set (StrongDual ℝ E)}
 
 /-! ### The Liouville measure in angle coordinates -/
 
+/-- The standard frame `(e₁, f₁, …, eₙ, fₙ)` of `ℝⁿ × ℝⁿ`, indexed by pairs: `(i, 0) ↦ (eᵢ, 0)` and
+`(i, 1) ↦ (0, eᵢ)`. -/
+private def stdFrame (p : Fin n × Fin 2) : (Fin n → ℝ) × (Fin n → ℝ) :=
+  if p.2 = 0 then (Pi.single p.1 1, 0) else (0, Pi.single p.1 1)
+
 variable (n) in
 /-- The standard frame `(eᵢ, 0), (0, eᵢ)` of `ℝⁿ × ℝⁿ` as a basis. -/
 private def stdBasis : Basis (Fin n × Fin 2) ℝ ((Fin n → ℝ) × (Fin n → ℝ)) :=
@@ -342,99 +266,112 @@ private theorem addHaar_stdBasis : (stdBasis n).addHaar = volume := by
   rw [stdBasis, Basis.addHaar_reindex, Basis.prod_addHaar, Basis.addHaar_basisFun,
     Measure.volume_eq_prod]
 
-variable (n) in
-/-- The standard frame listed in the interleaved order `(e₁, 0), (0, e₁), …, (eₙ, 0), (0, eₙ)`. -/
-private def stdBasisFin : Basis (Fin (2 * n)) ℝ ((Fin n → ℝ) × (Fin n → ℝ)) :=
-  (stdBasis n).reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2)))
+omit [FiniteDimensional ℝ E] in
+/-- Dual families `Rᵢ ∈ 𝔤`, `Dⱼ ∈ 𝔤*` that expand every vector and covector are bases. -/
+private theorem exists_basis_coe_eq (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0)
+    (hsum : ∀ ξ : E, ∑ i, D i ξ • R i = ξ) (hdual : ∀ y : StrongDual ℝ E, ∑ j, y (R j) • D j = y) :
+    ∃ (bR : Basis (Fin n) ℝ E) (bD : Basis (Fin n) ℝ (StrongDual ℝ E)), ⇑bR = R ∧ ⇑bD = D := by
+  -- `D` is dual to `R`, and the evaluations at `R` are dual to `D`, in the sense of
+  -- `Module.DualBases`; each family spans since it expands every vector.
+  have hR : Module.DualBases R fun i ↦ (D i : E →ₗ[ℝ] ℝ) :=
+    { eval_same := fun i ↦ by simp [hRD]
+      eval_of_ne := fun i j hij ↦ by simp [hRD, Ne.symm hij]
+      total := fun {m₁ m₂} h ↦ by rw [← hsum m₁, ← hsum m₂]; simp_all }
+  have hD : Module.DualBases D fun j ↦
+      (ContinuousLinearMap.apply ℝ ℝ (R j) : StrongDual ℝ E →ₗ[ℝ] ℝ) :=
+    { eval_same := fun i ↦ by simp [hRD]
+      eval_of_ne := fun i j hij ↦ by simp [hRD, hij]
+      total := fun {y₁ y₂} h ↦ by rw [← hdual y₁, ← hdual y₂]; simp_all }
+  exact ⟨hR.basis, hD.basis, hR.coe_basis, hD.coe_basis⟩
 
-variable (n) in
-/-- The constant volume form of `ℝⁿ × ℝⁿ` taking the value `1` on the interleaved standard frame. -/
-private def stdVolumeForm :
-    RoughForm 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) ((Fin n → ℝ) × (Fin n → ℝ)) ℝ (2 * n) :=
-  fun _ ↦ (stdBasisFin n).continuousDet
-
-/-- **The angle map pulls the symplectic volume form back to the standard volume form.** On an
-open set `W` of angle coordinates over `U`, the pullback of `σⁿ / n!` along the angle map is the
-determinant form of the standard frame. -/
-private theorem mpullback_volumeForm_angleMap (h : σ.HamiltonianTorusData μ)
-    {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U)
-    (hμs : ∀ y ∈ U, (LinearMap.toContinuousLinearMap (μ (s y)) : StrongDual ℝ E) = y)
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0)
-    (W : TopologicalSpace.Opens ((Fin n → ℝ) × (Fin n → ℝ)))
-    (hW : ∀ w ∈ W, ∑ j, w.2 j • D j ∈ U) :
-    TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E')
-        (fun w : W ↦ angleMap I G R D s w) (σ.volumeForm n).val =
-      TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ))
-        (Subtype.val : W → (Fin n → ℝ) × (Fin n → ℝ)) (stdVolumeForm n) := by
-  funext w
-  have hP : ⇑(stdBasisFin n) = fun r ↦ stdFrame (finProdFinEquiv.symm (Fin.cast
-      (Nat.mul_comm 2 n) r)) := by
-    rw [stdBasisFin, Module.Basis.coe_reindex_finProdFinEquiv, coe_stdBasis]
-  -- Both top forms take the value `1` on `stdBasisFin n`, so they are equal.
-  have h₁ : TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E')
-      (fun w : W ↦ angleMap I G R D s w) (σ.volumeForm n).val w (stdBasisFin n) = 1 := by
-    -- Restricting to `W` does not change the pullback.
-    rw [TauCeti.mpullback_comp_subtype_val_apply]
-    exact (TauCeti.mpullback_apply _ _ _ _).trans <|
-      (congrArg _ (funext fun r ↦ congrArg _ (congrFun hP r))).trans
-        (volumeForm_angleMap h hU hs hμs hRD (hW w w.property))
-  have h₂ : TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ))
-      (Subtype.val : W → (Fin n → ℝ) × (Fin n → ℝ)) (stdVolumeForm n) w (stdBasisFin n) = 1 :=
-    -- Restricting a form to `W` does not change its values.
-    (DFunLike.congr_fun (TauCeti.mpullback_subtype_val_apply (stdVolumeForm n) w)
-      ⇑(stdBasisFin n)).trans (stdBasisFin n).continuousDet_self
-  exact (stdBasisFin n).ext_topForm (h₁.trans h₂.symm)
+/-- **Angle coordinates as angle–slice coordinates with a trivial slice.** For bases `R` of `𝔤`
+and `D` of `𝔤*`, the linear coordinates `(θ, a) ↦ (∑ᵢ θᵢ Rᵢ, (∑ⱼ aⱼ Dⱼ, 0))` of `𝔤 × 𝔤* × ℝ⁰`
+carry Lebesgue measure to the Haar measure of the angle–slice basis with no slice pairs. -/
+private theorem exists_addHaar_torusSliceBasis_eq_map
+    [MeasurableSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ)))]
+    [BorelSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ)))] (R : Basis (Fin n) ℝ E)
+    (D : Basis (Fin n) ℝ (StrongDual ℝ E)) :
+    ∃ e : ((Fin n → ℝ) × (Fin n → ℝ)) ≃L[ℝ] E × (StrongDual ℝ E × (Fin 0 → ℝ)),
+      (∀ w, e w = (∑ i, w.1 i • R i, (∑ j, w.2 j • D j, 0))) ∧
+        (torusSliceBasis n 0 R D (.empty _)).addHaar = volume.map e := by
+  set bP := torusSliceBasis n 0 R D (.empty (Fin 0 → ℝ))
+  -- The standard frame, listed in the order of the angle–slice basis.
+  let eι : Fin n × Fin 2 ≃ Fin (2 * (0 + n)) :=
+    ((finCongr (zero_add n).symm).prodCongr (Equiv.refl _)).trans
+      (finProdFinEquiv.trans (finCongr (Nat.mul_comm (0 + n) 2)))
+  let b := (stdBasis n).reindex eι
+  -- The linear coordinates carry `b` to `bP`.
+  let L : ((Fin n → ℝ) × (Fin n → ℝ)) →ₗ[ℝ] E × (StrongDual ℝ E × (Fin 0 → ℝ)) :=
+    (Fintype.linearCombination ℝ R).prodMap
+      ((LinearMap.inl ℝ (StrongDual ℝ E) (Fin 0 → ℝ)).comp (Fintype.linearCombination ℝ D))
+  have hLb (q : Fin n × Fin 2) : L (b (eι q)) = bP (eι q) := by
+    obtain ⟨i, k⟩ := q
+    have hi : ((Fin.cast (zero_add n).symm i : Fin (0 + n)) : ℕ) < n := i.isLt
+    fin_cases k
+    · simp [L, b, eι, bP, coe_stdBasis, stdFrame, torusSliceFrame_zero _ _ _ hi]
+    · simp [L, b, eι, bP, coe_stdBasis, stdFrame, torusSliceFrame_one _ _ _ hi]
+  let e := (b.equiv bP (Equiv.refl _)).toContinuousLinearEquiv
+  have hL : (e : _ →ₗ[ℝ] _) = L := b.ext fun r ↦ by
+    obtain ⟨q, rfl⟩ := eι.surjective r
+    simp [e, hLb]
+  refine ⟨e, fun w ↦ by simpa [L, Fintype.linearCombination_apply] using LinearMap.congr_fun hL w,
+    ?_⟩
+  rw [← addHaar_stdBasis, ← Basis.addHaar_reindex (stdBasis n) eι, Basis.map_addHaar]
+  simp [e, b, Basis.map_equiv]
 
 /-- **The Liouville measure in angle coordinates.** On an open set `W` of angle coordinates over
 `U` on which it is injective, the angle map carries Lebesgue measure to the Liouville measure of its
-image. -/
+image. This is the case of a trivial slice `F = ℝ⁰` of
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.map_withDensity_restrict_torusAngleMap`, read in the
+linear coordinates `angleCoord R D`, which carry the standard frame to the angle–slice basis. -/
 private theorem map_volume_restrict_angleMap [T2Space M] [MeasurableSpace M] [BorelSpace M]
     [LindelofSpace M] [Fact (finrank ℝ E' = 2 * n)] (h : σ.HamiltonianTorusData μ)
     {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
     (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U)
     (hμs : ∀ y ∈ U, (LinearMap.toContinuousLinearMap (μ (s y)) : StrongDual ℝ E) = y)
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0) {W : Set ((Fin n → ℝ) × (Fin n → ℝ))}
+    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0) (hsum : ∀ ξ : E, ∑ i, D i ξ • R i = ξ)
+    (hdual : ∀ y : StrongDual ℝ E, ∑ j, y (R j) • D j = y) {W : Set ((Fin n → ℝ) × (Fin n → ℝ))}
     (hWo : IsOpen W) (hW : ∀ w ∈ W, ∑ j, w.2 j • D j ∈ U) (hinj : InjOn (angleMap I G R D s) W) :
     (volume.restrict W).map (angleMap I G R D s) =
       (σ.liouvilleMeasure n).restrict (angleMap I G R D s '' W) := by
-  set WO : TopologicalSpace.Opens ((Fin n → ℝ) × (Fin n → ℝ)) := ⟨W, hWo⟩
-  have : Fact (finrank ℝ ((Fin n → ℝ) × (Fin n → ℝ)) = 2 * n) :=
-    ⟨by rw [Module.finrank_prod, Module.finrank_fin_fun, two_mul]⟩
-  have : PolishSpace WO := hWo.polishSpace
-  have hΦ : ContinuousOn (angleMap I G R D s) W :=
-    ((contMDiffOn_angleMap R D s hs).mono hW).continuousOn
-  set f : WO → M := fun w ↦ angleMap I G R D s w
-  have hfd : MDifferentiable 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') f := fun w ↦
-    (mdifferentiableAt_angleMap hU hs (hW w w.property)).comp w
-      ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)
-  have hf : MeasurableEmbedding f :=
-    hfd.continuous.measurableEmbedding fun a b hab ↦ Subtype.ext (hinj a.property b.property hab)
-  have hval : MeasurableEmbedding (Subtype.val : WO → (Fin n → ℝ) × (Fin n → ℝ)) :=
-    MeasurableEmbedding.subtypeVal hWo.measurableSet
-  have hψ : (stdVolumeForm n).measure = volume := by
-    unfold stdVolumeForm
-    rw [RoughForm.measure_eq_smul_addHaar (stdBasisFin n) (c := 1) fun _ ↦
-        (stdBasisFin n).continuousDet_self,
-      abs_one, ENNReal.ofReal_one, one_smul, stdBasisFin, Basis.addHaar_reindex, addHaar_stdBasis]
-  have hrange : range f = angleMap I G R D s '' W := by
-    ext x
-    simp [f, WO]
-  have hrest : volume.restrict W =
-      (volume.comap (Subtype.val : WO → (Fin n → ℝ) × (Fin n → ℝ))).map Subtype.val := by
-    rw [hval.map_comap, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq,
-      TopologicalSpace.Opens.coe_mk]
-  -- Lebesgue measure on `W` is the measure of the standard volume form, pulled back along the
-  -- inclusion, and the angle map pulls the symplectic volume form back to that form.
-  have hcomap : volume.comap (Subtype.val : WO → (Fin n → ℝ) × (Fin n → ℝ)) =
-      (TauCeti.mpullback 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') f
-        (σ.volumeForm n).val).measure := by
-    rw [← hψ, ← hval.measure_mpullback ((contMDiff_subtypeVal (n := 1)).mdifferentiable
-      one_ne_zero), ← mpullback_volumeForm_angleMap h hU hs hμs hRD WO hW]
-  rw [hrest, AEMeasurable.map_map_of_aemeasurable
-      (by rw [← hrest]; exact hΦ.aemeasurable hWo.measurableSet) hval.measurable.aemeasurable,
-    hcomap, SmoothTwoForm.liouvilleMeasure_def, ← hrange]
-  exact hf.map_measure_mpullback hfd _
+  obtain ⟨R, D, rfl, rfl⟩ := exists_basis_coe_eq hRD hsum hdual
+  -- The trivial slice: the section `s` on `𝔤* × ℝ⁰`.
+  let s' : StrongDual ℝ E × (Fin 0 → ℝ) → M := fun q ↦ s q.1
+  let _ : MeasurableSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ))) := borel _
+  have : BorelSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ))) := ⟨rfl⟩
+  have : Fact (finrank ℝ E' = 2 * (0 + n)) := ⟨by rw [zero_add]; exact Fact.out⟩
+  obtain ⟨e, he, hbP⟩ := exists_addHaar_torusSliceBasis_eq_map R D
+  have hcomp : torusAngleMap I G s' ∘ e = angleMap I G R D s :=
+    funext fun w ↦ by simp [he, s', angleMap_apply]
+  have hWo' : IsOpen (e '' W) := e.toHomeomorph.isOpenMap W hWo
+  have hrest : (volume.restrict W).map e =
+      (torusSliceBasis n 0 R D (.empty _)).addHaar.restrict (e '' W) := by
+    rw [hbP, Measure.restrict_map e.continuous.measurable hWo'.measurableSet,
+      e.injective.preimage_image]
+  have hWU : ∀ p ∈ e '' W, p.2 ∈ U ×ˢ (univ : Set (Fin 0 → ℝ)) := by
+    rintro _ ⟨w, hw, rfl⟩
+    rw [he]
+    exact ⟨hW w hw, mem_univ _⟩
+  have hs' : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin 0 → ℝ)) 𝓘(ℝ, E') ∞ s' (U ×ˢ univ) :=
+    hs.comp (contMDiff_iff_contDiff.2 contDiff_fst).contMDiffOn fun _ hq ↦ hq.1
+  -- The slice density of the trivial slice is `1`.
+  have hdens (p : E × (StrongDual ℝ E × (Fin 0 → ℝ))) :
+      σ.sliceDensity s' (Basis.empty (Fin 0 → ℝ) : Basis (Fin 0 × Fin 2) ℝ _) p = 1 := by
+    obtain ⟨X, c, y⟩ := p
+    simp [SmoothTwoForm.sliceDensity_apply, SmoothTwoForm.volumeForm_apply,
+      ContinuousAlternatingMap.wedgePow_zero_apply]
+  have key := h.map_withDensity_restrict_torusAngleMap (n := 0) (hU.prod isOpen_univ) hs'
+    (fun q hq ↦ hμs q.1 hq.1) R D hRD (.empty _) hWo' hWU (InjOn.image_of_comp (hcomp ▸ hinj))
+  -- The Liouville measure in dimension `2 (0 + n)` is the one in dimension `2 n`.
+  have hliouville (k : ℕ) (hk : k = n) [Fact (finrank ℝ E' = 2 * k)] :
+      σ.liouvilleMeasure k = σ.liouvilleMeasure n := by
+    subst hk
+    rfl
+  rw [← hcomp, ← AEMeasurable.map_map_of_aemeasurable (by
+      rw [hrest]
+      exact (continuousOn_torusAngleMap hs' hWU).aemeasurable hWo'.measurableSet)
+    e.continuous.aemeasurable, hrest, image_comp, ← hliouville (0 + n) (zero_add n), ← key]
+  simp [hdens]
 
 /-- **The boundary of the fundamental box is Liouville-null**: its image under the smooth angle
 map is a null set of `M`. -/
@@ -487,7 +424,7 @@ private theorem liouvilleMeasure_restrict_preimage [T2Space M] [MeasurableSpace 
   set W := (univ.pi fun _ ↦ Ioo (0 : ℝ) (2 * Real.pi)) ×ˢ {a : Fin n → ℝ | ∑ j, a j • D j ∈ U}
   have hWo : IsOpen W := (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).prod
     (hU.preimage (by fun_prop))
-  rw [map_volume_restrict_angleMap h hU hs hμs hRD hWo (fun _ hw ↦ hw.2)
+  rw [map_volume_restrict_angleMap h hU hs hμs hRD hsum hdual hWo (fun _ hw ↦ hw.2)
     (injOn_angleMap h hμs hfree hRD hlat)]
   refine Measure.restrict_congr_set (ae_eq_set.2 ⟨?_, ?_⟩)
   · -- Off the image of the open box, the preimage of `U` lies in the null image of its boundary.

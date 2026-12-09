@@ -30,7 +30,11 @@ computes the top power of `ω` on a standard family: if vectors `qᵢ, pᵢ` sat
 `(q₀, p₀, q₁, p₁, …)` (`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`). Applied to a
 Darboux basis this is the classical normalization of the symplectic volume form `ωⁿ / n!`. More
 generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
-(`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`).
+(`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`). Both are the case of no
+further vectors of the splitting rule: if the `m` pairs are followed by `2 n` further vectors
+`w` with `ω(qᵢ, wₖ) = 0`, then
+`ω ^ (n + m) (q₀, p₀, …, q_{m-1}, p_{m-1}, w) = ((n + m)! / n!) (∏ᵢ cᵢ) ω ^ n (w)`
+(`ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`).
 
 ## Main definitions
 
@@ -53,6 +57,8 @@ generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
   of a two-form lies in the kernel of each of its positive powers.
 * `ContinuousAlternatingMap.pairedWedge_wedgePow_apply_vecCons_of_forall`: for a vector `v` in
   the kernel of a two-form `ω` and a covector `a`, `ι_v (a ∧ ωᵐ) = a(v) ωᵐ`.
+* `ContinuousAlternatingMap.wedgePow_add_apply_finProdFinEquiv_eq_mul_prod`: the value of
+  `ω ^ (n + m)` on `m` diagonal pairs followed by `n` further pairs of vectors.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`: the `m`-th power of a
   two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`: the `m`-th power of a two-form takes
@@ -262,6 +268,59 @@ theorem apply_zero_comp_succ_eq_zero (φ : E [⋀^Fin 2]→L[ℝ] ℝ) {m : ℕ}
   · exact h₀₀ 0 j.succ
   · simpa [(Fin.succ_ne_zero j).symm] using h₀₁ 0 j.succ
 
+/-- **Splitting diagonal pairs off a wedge power.** Let `b` be a family of `n + m` pairs of vectors
+`qᵢ = b (i, 0)`, `pᵢ = b (i, 1)` whose first `m` pairs are diagonal against all pairs:
+`ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` for `i < m`. Then the `(n + m)`-th power of `ω` takes on
+`(q₀, p₀, q₁, p₁, …)` the value `((n + m)! / n!) ∏ᵢ cᵢ` times the value of `ω ^ n` on the last `n`
+pairs. The case `n = 0` is `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`. -/
+theorem wedgePow_add_apply_finProdFinEquiv_eq_mul_prod (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {n m : ℕ}
+    (b : Fin (n + m) × Fin 2 → E) (c : Fin m → ℝ)
+    (h₀₀ : ∀ i j : Fin (n + m), (i : ℕ) < m → ω ![b (i, 0), b (j, 0)] = 0)
+    (h₀₁ : ∀ i j : Fin (n + m), (hi : (i : ℕ) < m) →
+      ω ![b (i, 0), b (j, 1)] = if i = j then c ⟨i, hi⟩ else 0) :
+    wedgePow ω (n + m) (fun r ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 (n + m)) r))) =
+      (n + m).descFactorial m * (∏ i, c i) * wedgePow ω n (fun r ↦ b (Prod.map
+        (fun j : Fin n ↦ (⟨m + j, by omega⟩ : Fin (n + m))) id
+        (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)))) := by
+  induction m with
+  | zero =>
+    -- With no diagonal pairs the two families agree: `⟨0 + j, _⟩ = j`.
+    simp only [Nat.descFactorial_zero, Nat.cast_one, Finset.univ_eq_empty, Finset.prod_empty,
+      one_mul]
+    congr 1
+    funext r
+    congr 1
+    exact Prod.ext (Fin.ext (by simp)) rfl
+  | succ m ih =>
+    -- Split off the first pair `(q₀, p₀)`: `ω(q₀, ·)` kills every other vector.
+    have hq (ij : Fin (n + m) × Fin 2) :
+        ω ![b (0, 0), (b ∘ Prod.map Fin.succ id) ij] = 0 := by
+      obtain ⟨j, k⟩ := ij
+      fin_cases k
+      · exact h₀₀ 0 j.succ (by simp)
+      · simpa [(Fin.succ_ne_zero j).symm] using h₀₁ 0 j.succ (by simp)
+    -- `n + (m + 1)` is definitionally `n + m + 1`, the index of the pair-splitting lemma.
+    have hsplit := comp_finProdFinEquiv_symm_succ (m := n + m) b
+    refine (congrArg (wedgePow ω (n + m + 1)) hsplit).trans ?_
+    rw [wedgePow_succ_apply_vecCons_vecCons ω (n + m) _ fun r ↦ hq _,
+      ih (b ∘ Prod.map Fin.succ id) (c ∘ Fin.succ)
+        (fun i j hi ↦ h₀₀ i.succ j.succ (by simpa using hi))
+        (fun i j hi ↦ by simpa using h₀₁ i.succ j.succ (by simpa using hi)),
+      show ω ![b (0, 0), b (0, 1)] = c 0 by simpa using h₀₁ 0 0 (by simp)]
+    have htail : (fun r : Fin (2 * n) ↦ (b ∘ Prod.map Fin.succ id) (Prod.map
+        (fun j : Fin n ↦ (⟨m + j, by omega⟩ : Fin (n + m))) id
+        (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)))) =
+        fun r ↦ b (Prod.map (fun j : Fin n ↦ (⟨m + 1 + j, by omega⟩ : Fin (n + (m + 1)))) id
+          (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r))) := by
+      funext r
+      exact congrArg b (Prod.ext (Fin.ext (by simp; omega)) rfl)
+    have hd : ((n + (m + 1)).descFactorial (m + 1) : ℝ) =
+        ((n + m : ℕ) + 1) * (n + m).descFactorial m := by
+      exact_mod_cast Nat.succ_descFactorial_succ (n + m) m
+    rw [htail, hd, Fin.prod_univ_succ]
+    simp only [Function.comp_apply]
+    ring
+
 /-- **The value of the top power on diagonal pairs.** If vectors `qᵢ = b (i, 0)` and
 `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, then the `m`-th wedge power of
 `ω` takes the value `m! ∏ᵢ cᵢ` on `(q₀, p₀, q₁, p₁, …)`. -/
@@ -270,17 +329,14 @@ theorem wedgePow_apply_finProdFinEquiv_eq_mul_prod (ω : E [⋀^Fin 2]→L[ℝ] 
     (h₀₁ : ∀ i j, ω ![b (i, 0), b (j, 1)] = if i = j then c i else 0) :
     wedgePow ω m (fun r ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) r))) =
       m.factorial * ∏ i, c i := by
-  induction m with
-  | zero => exact (wedgePow_zero_apply ω _).trans (by simp)
-  | succ m ih =>
-    rw [comp_finProdFinEquiv_symm_succ, wedgePow_succ_apply_vecCons,
-      pairedWedge_apply_vecCons_of_forall, curryLeftTopological_apply_apply,
-      ih _ (c ∘ Fin.succ) (fun i j ↦ h₀₀ _ _) (fun i j ↦ by simpa using h₀₁ i.succ j.succ)]
-    · simp [h₀₁, Nat.factorial_succ, Fin.prod_univ_succ]
-      ring
-    · intro r
-      rw [curryLeftTopological_apply_apply]
-      exact apply_zero_comp_succ_eq_zero ω b c h₀₀ h₀₁ _
+  -- Read `m` as `0 + m`: this is the case of no further pairs.
+  obtain ⟨k, rfl⟩ : ∃ k, m = 0 + k := ⟨m, (zero_add m).symm⟩
+  rw [wedgePow_add_apply_finProdFinEquiv_eq_mul_prod ω b (fun i ↦ c (Fin.cast (zero_add k).symm i))
+    (fun i j _ ↦ h₀₀ i j) (fun i j _ ↦ h₀₁ i j), wedgePow_zero_apply, mul_one]
+  have hd : (0 + k).descFactorial k = (0 + k).factorial := by
+    rw [zero_add, Nat.descFactorial_self]
+  rw [hd]
+  exact congrArg _ (Fintype.prod_equiv (finCongr (zero_add k).symm) _ _ fun _ ↦ rfl)
 
 /-- **The value of the top power on standard pairs.** If vectors `qᵢ = b (i, 0)` and
 `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = δᵢⱼ`, then the `m`-th wedge
