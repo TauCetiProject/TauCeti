@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.AsymptoticDomain
 
 /-!
 # Nets and sequences of approximants for amenable traces
@@ -25,11 +26,12 @@ form consumed by asymptotic arguments, such as the generating-set criterion
 `TauCeti.tendsto_normalizedTwoNorm_map_mul_sub_of_adjoin`.
 
 For a separable `A` the net may be taken to be a sequence. Apply the definition to the first
-`n + 1` terms of a dense sequence `(u_m)` with error `1 / (n + 1)`. The resulting maps are
-contractions, so the functions `a ↦ tr(φ_n(a))` are `1`-Lipschitz and the defects
-`(a, b) ↦ ‖φ_n(ab) - φ_n(a)φ_n(b)‖₂` share a local modulus of continuity. They form
-equicontinuous families, and convergence on the dense set `{u_m}` (or `{(u_p, u_q)}`) extends to
-all of `A`.
+`n + 1` terms of a dense sequence `(u_m)` and their adjoints, with error `1 / (n + 1)`. The
+defects then tend to `0` at the pairs `(u_m⋆, u_m)` and `(u_m, u_m⋆)`, and the generating-set
+criteria `TauCeti.tendsto_normalizedTwoNorm_map_mul_sub_of_adjoin` and
+`TauCeti.tendsto_norm_map_mul_sub_of_adjoin` extend this to all pairs. The resulting maps are
+contractions, so the functions `a ↦ tr(φ_n(a))` are `1`-Lipschitz; they form an equicontinuous
+family, and their convergence on the dense set `{u_m}` extends to all of `A`.
 
 ## Main results
 
@@ -122,71 +124,44 @@ private theorem forall_eventually_defect_lt_iff (hd : ∀ k x, 0 ≤ d k x) {ι 
   · simp only [eventually_all_finset]
     exact fun a _ b _ => (tendsto_order.1 (h a b)).2 ε hε
 
-/-- If the defects of a net of contractions tend to `0` at the pairs of a dense subset of
-`A × A`, they tend to `0` at every pair. The defects at `(a, b)` and at `(a₀, b₀)` differ by at
-most `2 (‖a₀‖ ‖b - b₀‖ + ‖a - a₀‖ ‖b‖)`, so they form an equicontinuous family. -/
-private theorem tendsto_defect_of_dense (hd : ∀ k, LipschitzWith 1 (d k)) {ι : Type*}
-    {l : Filter ι} {k : ι → ℕ} {φ : ∀ i, A →CP CStarMatrix (Fin (k i)) (Fin (k i)) ℂ}
-    (hφ : ∀ i a, ‖φ i a‖ ≤ ‖a‖) {s : Set (A × A)} (hs : Dense s)
-    (h : ∀ p ∈ s, Tendsto (fun i => d (k i) (φ i (p.1 * p.2) - φ i p.1 * φ i p.2)) l (𝓝 0))
-    (a b : A) : Tendsto (fun i => d (k i) (φ i (a * b) - φ i a * φ i b)) l (𝓝 0) := by
-  let G : ι → A × A → ℝ := fun i p => d (k i) (φ i (p.1 * p.2) - φ i p.1 * φ i p.2)
-  have hG : Equicontinuous G := by
-    intro p₀
-    refine Metric.equicontinuousAt_of_continuity_modulus
-      (fun p => 2 * (‖p₀.1‖ * ‖p.2 - p₀.2‖ + ‖p.1 - p₀.1‖ * ‖p.2‖)) ?_ G
-      (.of_forall fun p i => ?_)
-    · have hc : Continuous fun p : A × A => 2 * (‖p₀.1‖ * ‖p.2 - p₀.2‖ + ‖p.1 - p₀.1‖ * ‖p.2‖) := by
-        fun_prop
-      simpa using hc.tendsto p₀
-    obtain ⟨a₀, b₀⟩ := p₀
-    obtain ⟨a, b⟩ := p
-    have hmul : ‖a * b - a₀ * b₀‖ ≤ ‖a₀‖ * ‖b - b₀‖ + ‖a - a₀‖ * ‖b‖ := by
-      rw [show a * b - a₀ * b₀ = a₀ * (b - b₀) + (a - a₀) * b by
-        simp only [mul_sub, sub_mul]; abel]
-      exact (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
-    have hmap : ‖φ i a * φ i b - φ i a₀ * φ i b₀‖ ≤ ‖a₀‖ * ‖b - b₀‖ + ‖a - a₀‖ * ‖b‖ := by
-      rw [show φ i a * φ i b - φ i a₀ * φ i b₀ = φ i a₀ * φ i (b - b₀) + φ i (a - a₀) * φ i b by
-        simp only [map_sub, mul_sub, sub_mul]; abel]
-      refine (norm_add_le _ _).trans (add_le_add ((norm_mul_le _ _).trans ?_)
-        ((norm_mul_le _ _).trans ?_))
-      · exact mul_le_mul (hφ i a₀) (hφ i _) (norm_nonneg _) (norm_nonneg _)
-      · exact mul_le_mul (hφ i _) (hφ i b) (norm_nonneg _) (norm_nonneg _)
-    calc dist (G i (a₀, b₀)) (G i (a, b))
-        ≤ ‖(φ i (a₀ * b₀) - φ i a₀ * φ i b₀) - (φ i (a * b) - φ i a * φ i b)‖ := by
-          simpa [G, dist_eq_norm] using (hd (k i)).dist_le_mul
-            (φ i (a₀ * b₀) - φ i a₀ * φ i b₀) (φ i (a * b) - φ i a * φ i b)
-      _ = ‖φ i (a * b - a₀ * b₀) - (φ i a * φ i b - φ i a₀ * φ i b₀)‖ := by
-          rw [← norm_neg, map_sub]; congr 1; abel
-      _ ≤ ‖a * b - a₀ * b₀‖ + ‖φ i a * φ i b - φ i a₀ * φ i b₀‖ :=
-          (norm_sub_le _ _).trans (add_le_add_left (hφ i _) _)
-      _ ≤ 2 * (‖a₀‖ * ‖b - b₀‖ + ‖a - a₀‖ * ‖b‖) := by linarith
-  have hcl : closure s ⊆ {p | Tendsto (G · p) l (𝓝 0)} :=
-    closure_minimal h (hG.isClosed_setOfPred_tendsto continuous_const)
-  exact hcl (hs.closure_eq ▸ mem_univ (a, b))
-
 /-- For a separable `A`, approximants for the pairs `(F_n, 1 / (n + 1))`, where `F_n` holds the
-first `n + 1` terms of a dense sequence, form a sequence of contractions whose defects tend to `0`
-at every pair. -/
+first `n + 1` terms of a dense sequence `(u_m)` and their adjoints, form a sequence of
+contractions whose defects tend to `0` at the pairs `(u_m⋆, u_m)` and `(u_m, u_m⋆)`; the
+`u_m` generate `A` as a C⋆-algebra. -/
 private theorem exists_seq_of_forall_approxBy [DecidableEq A] [TopologicalSpace.SeparableSpace A]
-    (hd0 : ∀ k x, 0 ≤ d k x) (hd : ∀ k, LipschitzWith 1 (d k))
-    (h : ∀ (F : Finset A) (ε : ℝ), 0 < ε → ApproxBy d R F ε) :
+    (hR : ∀ ⦃F F' : Finset A⦄ ⦃ε ε' : ℝ⦄ ⦃k : ℕ⦄ ⦃φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ⦄,
+      F ⊆ F' → ε' ≤ ε → R F' ε' k φ → R F ε k φ)
+    (hd0 : ∀ k x, 0 ≤ d k x) (h : ∀ (F : Finset A) (ε : ℝ), 0 < ε → ApproxBy d R F ε) :
     ∃ (u : ℕ → A) (k : ℕ → ℕ) (φ : ∀ n, A →CP CStarMatrix (Fin (k n)) (Fin (k n)) ℂ),
-      DenseRange u ∧ (∀ n a, ‖φ n a‖ ≤ ‖a‖) ∧
-      (∀ a b, Tendsto (fun n => d (k n) (φ n (a * b) - φ n a * φ n b)) atTop (𝓝 0)) ∧
+      DenseRange u ∧ (NonUnitalStarAlgebra.adjoin ℂ (range u)).topologicalClosure = ⊤ ∧
+      (∀ n a, ‖φ n a‖ ≤ ‖a‖) ∧
+      (∀ m, Tendsto (fun n => d (k n) (φ n (star (u m) * u m) - φ n (star (u m)) * φ n (u m)))
+          atTop (𝓝 0) ∧
+        Tendsto (fun n => d (k n) (φ n (u m * star (u m)) - φ n (u m) * φ n (star (u m))))
+          atTop (𝓝 0)) ∧
       ∀ n, R ((Finset.range (n + 1)).image u) (1 / ((n : ℝ) + 1)) (k n) (φ n) := by
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq A
+  let F : ℕ → Finset A := fun n =>
+    (Finset.range (n + 1)).image u ∪ (Finset.range (n + 1)).image (star ∘ u)
   choose k φ hφ hmul hrec using fun n : ℕ =>
-    TauCeti.approxBy_iff.1 (h ((Finset.range (n + 1)).image u) (1 / ((n : ℝ) + 1))
-      Nat.one_div_pos_of_nat)
-  refine ⟨u, k, φ, hu, hφ, tendsto_defect_of_dense hd hφ (hu.prodMap hu) ?_, hrec⟩
-  rintro _ ⟨⟨p, q⟩, rfl⟩
-  refine squeeze_zero' (.of_forall fun n => hd0 _ _) ?_ tendsto_one_div_add_atTop_nhds_zero_nat
-  filter_upwards [eventually_ge_atTop (max p q)] with n hn
-  have hmem : ∀ m ≤ n, u m ∈ (Finset.range (n + 1)).image u := fun m hm =>
-    Finset.mem_image_of_mem u (Finset.mem_range.2 (Nat.lt_succ_of_le hm))
-  exact (hmul n (u p) (hmem p (le_of_max_le_left hn)) (u q)
-    (hmem q (le_of_max_le_right hn))).le
+    TauCeti.approxBy_iff.1 (h (F n) (1 / ((n : ℝ) + 1)) Nat.one_div_pos_of_nat)
+  have hF : ∀ m, ∀ᶠ n in atTop, u m ∈ F n ∧ star (u m) ∈ F n := fun m => by
+    filter_upwards [eventually_ge_atTop m] with n hn
+    have hm : m ∈ Finset.range (n + 1) := Finset.mem_range.2 (Nat.lt_succ_of_le hn)
+    exact ⟨Finset.mem_union_left _ (Finset.mem_image_of_mem u hm),
+      Finset.mem_union_right _ (Finset.mem_image_of_mem (star ∘ u) hm)⟩
+  have hlim : ∀ a b, (∀ᶠ n in atTop, a ∈ F n ∧ b ∈ F n) →
+      Tendsto (fun n => d (k n) (φ n (a * b) - φ n a * φ n b)) atTop (𝓝 0) := fun a b hab =>
+    squeeze_zero' (.of_forall fun _ => hd0 _ _) (hab.mono fun n h => (hmul n a h.1 b h.2).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+  have hS : (NonUnitalStarAlgebra.adjoin ℂ (range u)).topologicalClosure = ⊤ :=
+    eq_top_iff.2 fun a _ => closure_minimal
+      ((NonUnitalStarAlgebra.subset_adjoin ℂ _).trans
+        (NonUnitalStarSubalgebra.le_topologicalClosure _))
+      (NonUnitalStarSubalgebra.isClosed_topologicalClosure _) (hu.closure_eq ▸ mem_univ a)
+  exact ⟨u, k, φ, hu, hS, hφ,
+    fun m => ⟨hlim _ _ ((hF m).mono fun _ h => h.symm), hlim _ _ (hF m)⟩,
+    fun n => hR Finset.subset_union_left le_rfl (hrec n)⟩
 
 end Generic
 
@@ -269,10 +244,12 @@ theorem isAmenableTrace_iff_exists_seq_tendsto [TopologicalSpace.SeparableSpace 
       ∀ a, Tendsto (fun n => normalizedTrace (φ n a)) atTop (𝓝 (τ a)) := by
   refine ⟨fun h => ?_, fun ⟨k, φ, hφ, hmul, htr⟩ => isAmenableTrace_of_tendsto hφ hmul htr⟩
   classical
-  obtain ⟨u, k, φ, hu, hφ, hmul, hrec⟩ := exists_seq_of_forall_approxBy
-    (fun _ _ => normalizedTwoNorm_nonneg _) (fun _ => lipschitzWith_normalizedTwoNorm)
+  obtain ⟨u, k, φ, hu, hS, hφ, hmul, hrec⟩ := exists_seq_of_forall_approxBy
+    (fun _ _ _ _ _ _ hF hε h => h.mono hF hε) (fun _ _ => normalizedTwoNorm_nonneg _)
     (isAmenableTrace_iff_approxBy.1 h)
-  exact ⟨k, φ, hφ, hmul, tendsto_normalizedTrace_of_recoverOn hu hφ hrec⟩
+  exact ⟨k, φ, hφ, TauCeti.tendsto_normalizedTwoNorm_map_mul_sub_of_adjoin hφ hS
+    (forall_mem_range.2 fun m => (hmul m).1)
+    (forall_mem_range.2 fun m => (hmul m).2), tendsto_normalizedTrace_of_recoverOn hu hφ hrec⟩
 
 end Amenable
 
@@ -321,10 +298,12 @@ theorem isQuasidiagonalTrace_iff_exists_seq_tendsto [TopologicalSpace.SeparableS
         ∀ a, Tendsto (fun n => normalizedTrace (φ n a)) atTop (𝓝 (τ a)) := by
   refine ⟨fun h => ?_, fun ⟨k, φ, hφ, hmul, htr⟩ => isQuasidiagonalTrace_of_tendsto hφ hmul htr⟩
   classical
-  obtain ⟨u, k, φ, hu, hφ, hmul, hrec⟩ := exists_seq_of_forall_approxBy
-    (fun _ _ => norm_nonneg _) (fun _ => lipschitzWith_one_norm)
+  obtain ⟨u, k, φ, hu, hS, hφ, hmul, hrec⟩ := exists_seq_of_forall_approxBy
+    (fun _ _ _ _ _ _ hF hε h => h.mono hF hε) (fun _ _ => norm_nonneg _)
     (isQuasidiagonalTrace_iff_approxBy.1 h)
-  exact ⟨k, φ, hφ, hmul, tendsto_normalizedTrace_of_recoverOn hu hφ hrec⟩
+  exact ⟨k, φ, hφ, TauCeti.tendsto_norm_map_mul_sub_of_adjoin hφ hS
+    (forall_mem_range.2 fun m => (hmul m).1)
+    (forall_mem_range.2 fun m => (hmul m).2), tendsto_normalizedTrace_of_recoverOn hu hφ hrec⟩
 
 end Quasidiagonal
 
@@ -375,10 +354,12 @@ theorem isUniformAmenableTrace_iff_exists_seq_tendsto [TopologicalSpace.Separabl
   refine ⟨fun h => ?_,
     fun ⟨k, φ, hφ, hmul, htr⟩ => isUniformAmenableTrace_of_tendsto hφ hmul htr⟩
   classical
-  obtain ⟨u, k, φ, -, hφ, hmul, hrec⟩ := exists_seq_of_forall_approxBy
-    (fun _ _ => normalizedTwoNorm_nonneg _) (fun _ => lipschitzWith_normalizedTwoNorm)
+  obtain ⟨u, k, φ, -, hS, hφ, hmul, hrec⟩ := exists_seq_of_forall_approxBy
+    (fun _ _ _ _ _ _ _ hε h => h.mono hε) (fun _ _ => normalizedTwoNorm_nonneg _)
     (isUniformAmenableTrace_iff_approxBy.1 h)
-  refine ⟨k, φ, hφ, hmul, fun ε hε => ?_⟩
+  refine ⟨k, φ, hφ, TauCeti.tendsto_normalizedTwoNorm_map_mul_sub_of_adjoin hφ hS
+    (forall_mem_range.2 fun m => (hmul m).1)
+    (forall_mem_range.2 fun m => (hmul m).2), fun ε hε => ?_⟩
   obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
   filter_upwards [eventually_ge_atTop N] with n hn
   exact recoverUniform_iff.1 ((hrec n).mono (F := ∅) ((Nat.one_div_le_one_div hn).trans hN.le))
