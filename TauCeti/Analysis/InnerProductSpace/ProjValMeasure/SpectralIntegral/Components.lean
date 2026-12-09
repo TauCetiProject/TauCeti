@@ -45,7 +45,7 @@ theorem mem_spectralIntegral_re_domain (P : ProjValMeasure X H) {f : X → ℂ}
   apply (P.mem_spectralIntegral_domain_iff_memLp
     ((Complex.measurable_re.comp hf).complex_ofReal) x).2
   -- The named RCLike/Complex equations identify the same original component.
-  simpa only [RCLike.re_to_complex, RCLike.ofReal_eq_complex_ofReal] using
+  simpa only [Function.comp_apply, RCLike.re_to_complex, RCLike.ofReal_eq_complex_ofReal] using
     ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).re.ofReal
 
 /-- Original-domain admission to the imaginary spectral component. -/
@@ -56,7 +56,7 @@ theorem mem_spectralIntegral_im_domain (P : ProjValMeasure X H) {f : X → ℂ}
   apply (P.mem_spectralIntegral_domain_iff_memLp
     ((Complex.measurable_im.comp hf).complex_ofReal) x).2
   -- The named RCLike/Complex equations identify the same original component.
-  simpa only [RCLike.im_to_complex, RCLike.ofReal_eq_complex_ofReal] using
+  simpa only [Function.comp_apply, RCLike.im_to_complex, RCLike.ofReal_eq_complex_ofReal] using
     ((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).im.ofReal
 
 /-- The original maximal domain equals the intersection of the two component domains. -/
@@ -81,8 +81,9 @@ theorem spectralIntegral_domain_re_inf_im (P : ProjValMeasure X H) {f : X → �
       ((Complex.measurable_im.comp hf).complex_ofReal) x).1 hx.2
     apply memLp_re_im_iff.mp
     constructor
-    · simpa only [RCLike.re_to_complex, Complex.ofReal_re] using hrlp.re
-    · simpa only [RCLike.re_to_complex, RCLike.im_to_complex, Complex.ofReal_re] using hslp.re
+    · simpa only [Function.comp_apply, RCLike.re_to_complex, Complex.ofReal_re] using hrlp.re
+    · simpa only [Function.comp_apply, RCLike.re_to_complex, RCLike.im_to_complex,
+        Complex.ofReal_re] using hslp.re
 
 /-- Reconstruct the entire original partial map on the natural component sum domain. -/
 theorem spectralIntegral_eq_re_add_I_smul_im (P : ProjValMeasure X H) {f : X → ℂ}
