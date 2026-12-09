@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 public import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric.Diameter
 
@@ -26,10 +26,6 @@ The statements are given for `SimpleGraph.mulCayley` on commutative groups and, 
 
 ## Main results
 
-* `TauCeti.exists_list_prod_of_walk_mulCayley`: a walk in the Cayley graph of a symmetric
-  set `S` multiplies by one element of `S` at every step, in any group.
-* `TauCeti.degree_mulCayley_le`: the degrees of the Cayley graph of `S` are at most
-  `|S ∪ S⁻¹|`, in any group.
 * `TauCeti.card_le_diam_mulCayley_add_one_pow`: a connected Cayley graph of a finite commutative
   group with a symmetric connection set of `d` elements and diameter `D` has at most
   `(D + 1) ^ d` vertices.
@@ -53,69 +49,10 @@ The statements are given for `SimpleGraph.mulCayley` on commutative groups and, 
 
 public section
 
-open SimpleGraph Finset Filter
+open SimpleGraph Finset
 open scoped Pointwise
 
 namespace TauCeti
-
-section Group
-
-variable {G : Type*} [Group G]
-
-/-- A walk in the Cayley graph of a symmetric set `S` multiplies its starting point by one
-element of `S` at every step. -/
-@[to_additive /-- A walk in the additive Cayley graph of a symmetric set `S` adds one element of
-`S` to its starting point at every step. -/]
-theorem exists_list_prod_of_walk_mulCayley {S : Set G} (hS : S⁻¹ = S) {u v : G}
-    (p : (mulCayley S).Walk u v) :
-    ∃ l : List G, (∀ s ∈ l, s ∈ S) ∧ l.length = p.length ∧ v = u * l.prod := by
-  induction p with
-  | nil => exact ⟨[], by simp⟩
-  | @cons u w v h p ih =>
-    obtain ⟨m, hm, hc, rfl⟩ := ih
-    have hs : u⁻¹ * w ∈ S := ((mulCayley_adj S u w).1 h).2.elim id fun h' ↦ by
-      rw [← hS, Set.mem_inv]
-      simpa using h'
-    exact ⟨(u⁻¹ * w) :: m, by simpa [hs] using hm, by simp [hc], by simp [mul_assoc]⟩
-
-/-- Every vertex of the Cayley graph of a finite set `S` has at most `|S ∪ S⁻¹|` neighbours. -/
-@[to_additive /-- Every vertex of the additive Cayley graph of a finite set `S` has at most
-`|S ∪ -S|` neighbours. -/]
-theorem degree_mulCayley_le [DecidableEq G] (S : Finset G) (v : G)
-    [Fintype ((mulCayley (S : Set G)).neighborSet v)] :
-    (mulCayley (S : Set G)).degree v ≤ #(S ∪ S⁻¹) := by
-  rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_le_card_of_injOn (fun w ↦ v⁻¹ * w) (fun w hw ↦ ?_)
-    fun _ _ _ _ h ↦ mul_left_cancel h
-  rw [Finset.mem_coe, mem_neighborFinset, mulCayley_adj] at hw
-  rw [Finset.mem_coe, Finset.mem_union, Finset.mem_inv']
-  exact hw.2.imp id (by simp)
-
-end Group
-
-/-- Eventually `(a log n + 1) ^ m < n`: powers of the logarithm grow more slowly than the
-identity. -/
-private theorem exists_forall_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
-    ∃ N : ℕ, ∀ n ≥ N, (a * Real.log n + 1) ^ m < n := by
-  have hc : (0 : ℝ) < 1 / (2 * (|a| + 1) ^ m) := by positivity
-  have h := (Real.isLittleO_pow_log_id_atTop (n := m)).def hc
-  have h' := tendsto_natCast_atTop_atTop.eventually
-    (h.and ((eventually_ge_atTop (Real.exp 1)).and (eventually_gt_atTop 0)))
-  refine (eventually_atTop.1 h').imp fun N hN n hn ↦ ?_
-  obtain ⟨h1, h2, h3⟩ := hN n hn
-  have hlog : 1 ≤ Real.log n := (Real.le_log_iff_exp_le h3).2 h2
-  rw [id, Real.norm_of_nonneg h3.le, Real.norm_of_nonneg (by positivity), div_mul_eq_mul_div,
-    one_mul, le_div_iff₀ (by positivity)] at h1
-  have habs : |a * Real.log n + 1| ≤ (|a| + 1) * Real.log n := by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_one, abs_of_nonneg (zero_le_one.trans hlog)]
-    linarith
-  calc (a * Real.log n + 1) ^ m ≤ |a * Real.log n + 1| ^ m := by
-        rw [← abs_pow]
-        exact le_abs_self _
-    _ ≤ ((|a| + 1) * Real.log n) ^ m := pow_le_pow_left₀ (abs_nonneg _) habs m
-    _ = Real.log n ^ m * (|a| + 1) ^ m := by rw [mul_pow, mul_comm]
-    _ < n := by nlinarith [pow_pos (by positivity : 0 < |a| + 1) m]
 
 variable {G : Type*} [CommGroup G] [Fintype G] [DecidableEq G]
 
@@ -145,9 +82,8 @@ theorem card_le_diam_mulCayley_add_one_pow {S : Finset G} (hS : S⁻¹ = S)
         rw [hmc, hp]
         exact dist_le_diam (connected_iff_ediam_ne_top.1 hc)
     refine ⟨fun s ↦ ⟨m.count (s : G), hle s⟩, ?_⟩
-    rw [one_mul, Finset.prod_multiset_count,
-      Finset.prod_subset (fun s hs ↦ hm s (Multiset.mem_toFinset.1 hs)) fun s _ hs ↦ by
-        rw [Multiset.count_eq_zero_of_notMem (mt Multiset.mem_toFinset.2 hs), pow_zero]]
+    rw [one_mul, Finset.prod_multiset_count_of_subset m S
+      (fun s hs ↦ hm s (Multiset.mem_toFinset.1 hs))]
     exact (Finset.prod_coe_sort S fun s : G ↦ s ^ m.count s)
   simpa using Fintype.card_le_of_surjective _ hsurj
 
@@ -226,7 +162,8 @@ theorem exists_forall_isoperimetricConstant_mulCayley_lt (k : ℕ) {ε : ℝ} (h
     ∃ N : ℕ, ∀ (G : Type*) [CommGroup G] [Fintype G] [DecidableEq G] (S : Finset G)
       [DecidableRel (mulCayley (S : Set G)).Adj], #S ≤ k → N ≤ Fintype.card G →
         (mulCayley (S : Set G)).isoperimetricConstant < ε := by
-  obtain ⟨N, hN⟩ := exists_forall_mul_log_add_one_pow_lt (2 / Real.log (1 + ε / (2 * k))) (2 * k)
+  obtain ⟨N, hN⟩ :=
+    Real.exists_forall_mul_log_add_one_pow_lt (2 / Real.log (1 + ε / (2 * k))) (2 * k)
   refine ⟨N, fun G _ _ _ S _ hk hcard ↦ ?_⟩
   by_contra! hh
   have h := card_le_of_le_isoperimetricConstant_mulCayley S hk hε hh
