@@ -47,9 +47,14 @@ private theorem acceptedStep_preterminal {indicator : ℝ → E → ℝ → ℝ}
     hstep ▸ hr.min_le_pow_mul hθ.le hθ1.le hsmall
   refine ⟨r, hr, hstep, hstep ▸ mul_pos (pow_pos hθ _) hH, hclip, ?_⟩
   by_cases hrem : m ≤ T - s.time
-  · exact Or.inr ((le_min (le_min hms hrem) hmθδ).trans hlower)
+  · have hfirst : m ≤ s.firstTrial T := by
+      rw [AdaptiveState.firstTrial_def]
+      exact le_min hms hrem
+    exact Or.inr ((le_min hfirst hmθδ).trans hlower)
   · have hshort : T - s.time < m := lt_of_not_ge hrem
-    have htrial : s.firstTrial T = T - s.time := min_eq_right (hshort.le.trans hms)
+    have htrial : s.firstTrial T = T - s.time := by
+      rw [AdaptiveState.firstTrial_def]
+      exact min_eq_right (hshort.le.trans hms)
     have hscale : T - s.time ≤ θ * δ := hshort.le.trans hmθδ
     have hle : acceptedStep indicator θ T s ≤ T - s.time := htrial ▸ hclip
     have hge : T - s.time ≤ acceptedStep indicator θ T s := by
@@ -110,7 +115,7 @@ theorem exists_le_adaptiveRun_time_eq {Φ : ℝ → E → ℝ → E}
     obtain ⟨r, hr, hstep, hpos, hclip, hfinal⟩ :=
       acceptedStep_preterminal hθ hθ1 hm hmθδa ((hinv k).2 ht) ht (hsmall k)
     rw [hqsucc, time_adaptiveTransition_of_lt ht]
-    exact hfinal.imp_right (fun h ↦ add_le_add_left h _)
+    exact hfinal.imp_right (fun h ↦ by linarith)
   obtain ⟨k, hk, heq⟩ := hhit
   refine ⟨k, hk, heq, ?_⟩
   intro j ht
