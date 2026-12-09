@@ -136,6 +136,12 @@ theorem isIdempotentElem_nonOrdinaryProjection :
     IsIdempotentElem (h.nonOrdinaryProjection c) :=
   (isIdempotentElem_ordinaryProjection _).one_sub
 
+/-- The projection fixes its own values. -/
+@[simp]
+theorem nonOrdinaryProjection_nonOrdinaryProjection_apply (x : M) :
+    h.nonOrdinaryProjection c (h.nonOrdinaryProjection c x) = h.nonOrdinaryProjection c x :=
+  congrArg (· x) (h.isIdempotentElem_nonOrdinaryProjection c).eq
+
 /-- A vector lies in the range of the projection exactly when `T - c` is topologically nilpotent
 on it: for every `i`, some power of `T - c` maps it into `J i`. -/
 theorem mem_range_nonOrdinaryProjection_iff {x : M} :
@@ -214,7 +220,7 @@ theorem nonOrdinaryProjection_eq_of_forall_exists_le (h' : T.FiniteQuotientSyste
     (hle : ∀ k, ∃ i, h.submodule i ≤ h'.submodule k) :
     h'.nonOrdinaryProjection c = h.nonOrdinaryProjection c := by
   simpa using h.nonOrdinaryProjection_comp_eq_comp_nonOrdinaryProjection c h'
-    (f := LinearMap.id) rfl hle
+    (f := LinearMap.id) rfl fun k ↦ by simpa only [Submodule.comap_id] using hle k
 
 end Naturality
 
