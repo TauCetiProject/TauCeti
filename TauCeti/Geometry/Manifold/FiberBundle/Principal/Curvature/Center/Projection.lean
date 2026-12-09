@@ -50,7 +50,8 @@ form `A`, a tensorial two-form with central values.
   `F^𝔷_A = F^𝔷_A' + d^𝔷 (A - A')_𝔷`
   (`TauCeti.PrincipalBundle.adCenterProjection_adCurvature_eq_add`). These are the identities
   that make the class of `F^𝔷_A` in the twisted de Rham cohomology `H²(B; 𝔷_P)` depend only on
-  the bundle; that cohomology is not constructed here.
+  the bundle; that cohomology and the class are constructed in
+  `TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology`.
 * **Gauge transformations.** A gauge transformation `u` transforms the central curvature by
   pullback, `F^𝔷_(Φ_u^* A) = Φ_u^* F^𝔷_A`
   (`TauCeti.PrincipalBundle.adCenterProjection_adCurvature_mpullback_gaugeMap`); pointwise, it acts
