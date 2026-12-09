@@ -26,7 +26,7 @@ Surveys and Monographs 209, 2015, Chapter 4, p. 72).
 
 * `TauCeti.mem_nearestPoints_iff_forall_dist_le`: a point of `K` is nearest to `x` if and only if
   no point of `K` is closer to `x`.
-* `TauCeti.nearestPoints_nonempty`: a nonempty compact set has a nearest point to every point.
+* `IsCompact.nearestPoints_nonempty`: a nonempty compact set has a nearest point to every point.
 * `TauCeti.existsUnique_mem_nearestPoints_of_lt_reach`: a point at distance less than the reach
   has exactly one nearest point.
 * `TauCeti.reach_le_ofReal_infDist_of_nontrivial`: a point with two distinct nearest points lies
@@ -80,6 +80,14 @@ theorem mem_nearestPoints_iff_forall_dist_le :
 theorem self_mem_nearestPoints (hx : x ∈ K) : x ∈ nearestPoints K x :=
   mem_nearestPoints_iff.2 ⟨hx, by rw [dist_self, infDist_zero_of_mem hx]⟩
 
+/-- In a metric space, the only nearest point to a point of `K` is itself. -/
+@[simp]
+theorem nearestPoints_of_mem {E : Type*} [MetricSpace E] {K : Set E} {x : E} (hx : x ∈ K) :
+    nearestPoints K x = {x} := by
+  ext y
+  simp only [mem_nearestPoints_iff, infDist_zero_of_mem hx, dist_eq_zero, mem_singleton_iff]
+  exact ⟨fun h ↦ h.2.symm, fun h ↦ ⟨h ▸ hx, h.symm⟩⟩
+
 /-- The empty set has no nearest points. -/
 @[simp]
 theorem nearestPoints_empty (x : E) : nearestPoints (∅ : Set E) x = ∅ :=
@@ -92,7 +100,7 @@ theorem nearestPoints_singleton (a x : E) : nearestPoints {a} x = {a} :=
     mem_nearestPoints_iff.2 ⟨mem_singleton a, infDist_singleton.symm⟩
 
 /-- A nonempty compact set has a nearest point to every point. -/
-theorem nearestPoints_nonempty (hK : IsCompact K) (hne : K.Nonempty) (x : E) :
+theorem _root_.IsCompact.nearestPoints_nonempty (hK : IsCompact K) (hne : K.Nonempty) (x : E) :
     (nearestPoints K x).Nonempty :=
   let ⟨y, hy, hxy⟩ := hK.exists_infDist_eq_dist hne x
   ⟨y, mem_nearestPoints_iff.2 ⟨hy, hxy.symm⟩⟩

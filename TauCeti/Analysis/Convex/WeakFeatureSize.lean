@@ -30,7 +30,7 @@ Chapter 4, p. 75).
 * `TauCeti.IsDistCritical.nontrivial`: a critical point has two distinct nearest points.
 * `TauCeti.IsDistCritical.infDist_pos`: in a normed space, a critical point lies at positive
   distance from the set.
-* `TauCeti.not_isDistCritical_of_convex`, `TauCeti.wfs_eq_top_of_convex`: a convex set has no
+* `Convex.not_isDistCritical`, `Convex.wfs_eq_top`: a convex set has no
   critical points, so its weak feature size is `⊤`.
 * `TauCeti.wfs_eq_top_iff`: the weak feature size is `⊤` exactly when there are no critical
   points.
@@ -76,18 +76,18 @@ theorem IsDistCritical.mem_convexHull (h : IsDistCritical K x) :
 
 /-- A point whose nearest points in `K` are all equal is not critical: it would be that nearest
 point, which lies in `K`. -/
-theorem not_isDistCritical_of_subsingleton (h : (nearestPoints K x).Subsingleton) :
+theorem _root_.Set.Subsingleton.not_isDistCritical (h : (nearestPoints K x).Subsingleton) :
     ¬ IsDistCritical K x := fun hx ↦
   hx.notMem <| nearestPoints_subset K x <| by
     simpa only [h.convex.convexHull_eq] using hx.mem_convexHull
 
 /-- A critical point of the distance function to `K` has two distinct nearest points in `K`. -/
 theorem IsDistCritical.nontrivial (h : IsDistCritical K x) : (nearestPoints K x).Nontrivial :=
-  not_subsingleton_iff.1 fun hs ↦ not_isDistCritical_of_subsingleton hs h
+  not_subsingleton_iff.1 fun hs ↦ hs.not_isDistCritical h
 
 /-- The distance function to a convex set has no critical points. -/
-theorem not_isDistCritical_of_convex (hK : Convex ℝ K) (x : E) : ¬ IsDistCritical K x := fun hx ↦
-  hx.notMem (convexHull_min (nearestPoints_subset K x) hK hx.mem_convexHull)
+theorem _root_.Convex.not_isDistCritical (hK : Convex ℝ K) (x : E) : ¬ IsDistCritical K x :=
+  fun hx ↦ hx.notMem (convexHull_min (nearestPoints_subset K x) hK hx.mem_convexHull)
 
 /-- The weak feature size of `K`: the infimum, in `ℝ≥0∞`, of the distances to `K` of the critical
 points of the distance function to `K`. It is `⊤` when there are no critical points. -/
@@ -118,13 +118,13 @@ theorem wfs_eq_top_iff : wfs K = ⊤ ↔ ∀ x, ¬ IsDistCritical K x := by
     fun h hx ↦ (h hx).elim⟩
 
 /-- The weak feature size of a convex set is `⊤`. -/
-theorem wfs_eq_top_of_convex (hK : Convex ℝ K) : wfs K = ⊤ :=
-  wfs_eq_top_iff.2 (not_isDistCritical_of_convex hK)
+theorem _root_.Convex.wfs_eq_top (hK : Convex ℝ K) : wfs K = ⊤ :=
+  wfs_eq_top_iff.2 hK.not_isDistCritical
 
 /-- The weak feature size of the empty set is `⊤`. -/
 @[simp]
 theorem wfs_empty : wfs (∅ : Set E) = ⊤ :=
-  wfs_eq_top_of_convex convex_empty
+  convex_empty.wfs_eq_top
 
 /-- **The reach bounds the weak feature size**: the reach of a set is at most its weak feature
 size, since a critical point of the distance function has two distinct nearest points. -/
