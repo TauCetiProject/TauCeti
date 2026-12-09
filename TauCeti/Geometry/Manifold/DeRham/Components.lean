@@ -181,7 +181,7 @@ theorem mkComponents_surjective (k : ℕ) : Function.Surjective (mkComponents I 
       LinearMap.ker (mextDerivₗ I k) := by
     rw [LinearMap.mem_ker, SmoothForm.mextDerivₗ_componentsEquiv_symm]
     simp only [(mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 (c _).property]
-    exact map_eq_zero_iff _ (LinearEquiv.injective _) |>.2 rfl
+    rw [← Pi.zero_def, map_zero]
   refine ⟨⟨_, hφ⟩, funext fun i ↦ ?_⟩
   rw [mkComponents_apply, ← hc i]
   congr 1

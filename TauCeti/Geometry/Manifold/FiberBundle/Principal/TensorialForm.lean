@@ -423,6 +423,14 @@ section Commutative
 
 variable [PrincipalBundle G P] [IsMulCommutative G]
 
+/-- The adjoint action of a commutative structure group fixes every vector of the model space of
+its Lie algebra. -/
+private theorem adjointContinuousLinearMap_apply_of_isMulCommutative (g : G) (X : EG) :
+    Lie.adjointContinuousLinearMap (I := IG) g X = X := by
+  rw [Lie.adjointContinuousLinearMap_eq_id]
+  -- The trivial adjoint action is read as the identity of the model space.
+  exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := EG) X
+
 namespace IsAdTensorialForm
 
 variable {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
@@ -431,11 +439,9 @@ variable {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
 action is trivial, so a tensorial form is invariant under the action; being horizontal, it is basic
 for the bundle projection, and so descends to the base. -/
 theorem isBasic (hη : IsAdTensorialForm η) : RoughForm.IsBasic (V := EG) IB (proj G P) η.val := by
-  -- The trivial adjoint action is read as the identity of the model space.
   simpa only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_id] using
-    hη.isBasic_mapCoeff (L := ContinuousLinearMap.id ℝ EG) fun g X ↦ by
-      rw [Lie.adjointContinuousLinearMap_eq_id]
-      exact ContinuousLinearMap.id_apply (R₁ := ℝ) X
+    hη.isBasic_mapCoeff (L := ContinuousLinearMap.id ℝ EG) fun g X ↦
+      congrArg _ (adjointContinuousLinearMap_apply_of_isMulCommutative g X)
 
 end IsAdTensorialForm
 
@@ -445,10 +451,8 @@ type `Ad`. -/
 theorem isAdTensorialForm_mpullback_proj (a : SmoothForm IB B EG k) :
     IsAdTensorialForm
       (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) :=
-  isAdTensorialForm_mpullback_proj_of_forall_adjoint a fun g _ _ ↦ by
-    rw [Lie.adjointContinuousLinearMap_eq_id]
-    -- The trivial adjoint action is read as the identity of the model space.
-    exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := EG) _
+  isAdTensorialForm_mpullback_proj_of_forall_adjoint a fun g _ _ ↦
+    adjointContinuousLinearMap_apply_of_isMulCommutative g _
 
 variable [IB.Boundaryless] [IG.Boundaryless]
 
@@ -460,10 +464,8 @@ to is a linear equivalence, with inverse the pullback `a ↦ π^* a` along the b
 def adTensorialFormsEquiv : adTensorialForms G P IB IG k ≃ₗ[ℝ] SmoothForm IB B EG k :=
   have hid : ∀ (g : G) (X : EG),
       ContinuousLinearMap.id ℝ EG (Lie.adjointContinuousLinearMap (I := IG) g X) =
-        ContinuousLinearMap.id ℝ EG X := fun g X ↦ by
-    rw [Lie.adjointContinuousLinearMap_eq_id]
-    -- The trivial adjoint action is read as the identity of the model space.
-    exact ContinuousLinearMap.id_apply (R₁ := ℝ) X
+        ContinuousLinearMap.id ℝ EG X := fun g X ↦
+    congrArg _ (adjointContinuousLinearMap_apply_of_isMulCommutative g X)
   { descendedPairing hid with
     invFun a := ⟨SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a,
       mem_adTensorialForms.2 (isAdTensorialForm_mpullback_proj a)⟩

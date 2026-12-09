@@ -23,24 +23,27 @@ pullbacks of the `𝔤`-valued forms on the base
 covariant derivatives `d_A ξ = dξ + [A, ξ]` and `d_A b = db + [A ∧ b]` of the deformation complex
 are the exterior derivative of `𝔤`-valued forms on the base, for every connection `A`
 (`TauCeti.PrincipalBundle.adTensorialFormsEquiv_adCovariantDeriv`,
-`TauCeti.PrincipalBundle.adTensorialFormsEquiv_adCovariantExtDeriv`). Every connection form is
-flat in the sense of the deformation complex, and its cohomology is de Rham cohomology with
-coefficients in `𝔤`. Written in a basis `b` of `𝔤` it is `dim 𝔤` copies of real de Rham cohomology:
+`TauCeti.PrincipalBundle.adTensorialFormsEquiv_adCovariantExtDeriv`). So the deformation
+sequence is a complex (`d_A ∘ d_A = 0`) for every connection form, flat or not, and its cohomology
+is de Rham cohomology with coefficients in `𝔤`. Written in a basis `b` of `𝔤` it is `dim 𝔤` copies
+of real de Rham cohomology:
 
 * `H⁰_A(B; ad P) ≃ H⁰_dR(B)^(dim 𝔤)`
   (`TauCeti.PrincipalBundle.kerAdCovariantDerivEquivPi`), so on a connected base the parallel
   sections of `ad P` are the constants and `dim H⁰_A = dim 𝔤`
-  (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv`);
+  (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_of_isMulCommutative`);
 * `H¹_A(B; ad P) ≃ H¹_dR(B)^(dim 𝔤)` (`TauCeti.PrincipalBundle.adCohomologyOneEquivPi`), so
-  `dim H¹_A = dim 𝔤 · dim H¹_dR(B)` (`TauCeti.PrincipalBundle.finrank_adCohomologyOne`).
+  `dim H¹_A = dim 𝔤 · dim H¹_dR(B)`
+  (`TauCeti.PrincipalBundle.finrank_adCohomologyOne_of_isMulCommutative`).
 
 On a closed connected oriented surface of genus `g`, where `dim H¹_dR = 2g`, this gives
-`dim H¹_A = 2g dim 𝔤` (`TauCeti.PrincipalBundle.finrank_adCohomologyOne_eq_two_mul_genus_mul`),
+`dim H¹_A = 2g dim 𝔤`
+(`TauCeti.PrincipalBundle.finrank_adCohomologyOne_eq_two_mul_genus_mul_of_isMulCommutative`),
 which is the Euler formula `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A` of the deformation complex
-(`TauCeti.PrincipalBundle.finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add`). For
-`G = U(1)` it is the `2g`-dimensional tangent space `H¹(Σ; ℝ)` of the moduli torus of flat
-`U(1)`-connections. None of this depends on the topology of `P`: it holds equally for the
-principal circle bundles of nonzero degree, which carry no flat connections.
+(`finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add_of_isMulCommutative`, in the namespace
+`TauCeti.PrincipalBundle`). For `G = U(1)` it is the `2g`-dimensional tangent space `H¹(Σ; ℝ)` of
+the moduli torus of flat `U(1)`-connections. None of this depends on the topology of `P`: it
+holds equally for the principal circle bundles of nonzero degree, which carry no flat connections.
 
 ## Main definitions
 
@@ -177,9 +180,8 @@ private theorem ker_adComponents (hA : IsConnectionForm A) :
   ext x
   rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
     mem_range_adCovariantDeriv_iff hβ hA, adComponents, LinearMap.comp_apply,
-    deRhamCohomology.mkComponents_eq_zero_iff]
-  -- The restriction of the identification to the closed forms is the identification itself.
-  rfl
+    deRhamCohomology.mkComponents_eq_zero_iff, kerAdCovariantExtDerivMap,
+    LinearMap.coe_restrict_apply, LinearEquiv.coe_toLinearMap]
 
 /-- **The first cohomology of a connection with commutative structure group is
 `H¹_dR(B)^(dim 𝔤)`.** For a basis `b` of `𝔤` indexed by `ι`, the de Rham classes of the components
@@ -203,8 +205,7 @@ theorem adCohomologyOneEquivPi_mk (hA : IsConnectionForm A)
   rw [adCohomologyOneEquivPi, LinearEquiv.trans_apply, adCohomologyOne.mk_apply,
     Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk, adComponents,
     LinearMap.comp_apply, deRhamCohomology.mkComponents_apply]
-  -- The restriction of the identification to the closed forms is the identification itself.
-  rfl
+  simp only [kerAdCovariantExtDerivMap, LinearMap.coe_restrict_apply, LinearEquiv.coe_toLinearMap]
 
 /-- **The parallel sections of `ad P` for a commutative structure group are `H⁰_dR(B)^(dim 𝔤)`.**
 For a basis `b` of `𝔤` indexed by `ι`, the de Rham classes of the components of the corresponding
@@ -231,13 +232,12 @@ theorem kerAdCovariantDerivEquivPi_apply (hA : IsConnectionForm A)
           SmoothForm.componentsEquiv_mem_closedForms b
             ⟨_, (mem_ker_adCovariantDeriv_iff hβ hA).1 ξ.property⟩ i⟩ := by
   rw [kerAdCovariantDerivEquivPi, LinearEquiv.trans_apply]
-  -- The restriction of the identification to the parallel sections is the identification
-  -- itself.
-  exact deRhamCohomology.mkComponents_apply b _ i
+  refine (congrFun (LinearEquiv.ofBijective_apply _ _) i).trans ?_
+  simp only [deRhamCohomology.mkComponents_apply, LinearEquiv.ofSubmodules_apply]
 
 /-- **The dimension of the first cohomology**: `dim H¹_A(B; ad P) = dim 𝔤 · dim H¹_dR(B)` for a
 connection form `A` with commutative structure group. -/
-theorem finrank_adCohomologyOne (hA : IsConnectionForm A)
+theorem finrank_adCohomologyOne_of_isMulCommutative (hA : IsConnectionForm A)
     [FiniteDimensional ℝ (deRhamCohomology IB B 1)] :
     finrank ℝ (adCohomologyOne hβ hA) = finrank ℝ EG * finrank ℝ (deRhamCohomology IB B 1) := by
   rw [(adCohomologyOneEquivPi hβ (Module.finBasis ℝ EG) hA).finrank_eq, Module.finrank_pi_fintype,
@@ -245,7 +245,8 @@ theorem finrank_adCohomologyOne (hA : IsConnectionForm A)
 
 /-- **The parallel sections of `ad P` are the constants**: on a connected base,
 `dim H⁰_A(B; ad P) = dim 𝔤` for a connection form `A` with commutative structure group. -/
-theorem finrank_ker_adCovariantDeriv [ConnectedSpace B] (hA : IsConnectionForm A) :
+theorem finrank_ker_adCovariantDeriv_of_isMulCommutative [ConnectedSpace B]
+    (hA : IsConnectionForm A) :
     finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) = finrank ℝ EG := by
   have h₀ := finrank_deRhamCohomology_zero IB B
   have : FiniteDimensional ℝ (deRhamCohomology IB B 0) := Module.finite_of_finrank_eq_succ h₀
@@ -259,7 +260,7 @@ end General
 
 section Surface
 
-variable {B G : Type} {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+variable {B : Type} {G : Type*} {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [FiniteDimensional ℝ EB] [TopologicalSpace B] [ChartedSpace EB B] [T2Space B] [CompactSpace B]
   [ConnectedSpace B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
@@ -276,26 +277,27 @@ variable {B G : Type} {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 /-- **The first cohomology over a closed surface of genus `g` has dimension `2g dim 𝔤`**: for a
 connection form `A` on a principal bundle with commutative structure group over a closed connected
 oriented surface `B` of genus `g`, `dim H¹_A(B; ad P) = 2g dim 𝔤`. -/
-theorem finrank_adCohomologyOne_eq_two_mul_genus_mul
+theorem finrank_adCohomologyOne_eq_two_mul_genus_mul_of_isMulCommutative
     (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
     (hA : IsConnectionForm A) :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, EB)
     finrank ℝ (adCohomologyOne hβ hA) = 2 * RiemannSurface.genus B * finrank ℝ EG := by
-  rw [finrank_adCohomologyOne hβ hA, o.finrank_deRhamCohomology_one_eq_two_mul_genus hn, mul_comm]
+  rw [finrank_adCohomologyOne_of_isMulCommutative hβ hA,
+    o.finrank_deRhamCohomology_one_eq_two_mul_genus hn, mul_comm]
 
 /-- **The Euler formula of the deformation complex**: for a connection form `A` on a principal
 bundle with commutative structure group over a closed connected oriented surface of genus `g`,
 `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A`, where `H⁰_A` is the space of parallel sections of
 `ad P`. -/
-theorem finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add
+theorem finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add_of_isMulCommutative
     (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
     (hA : IsConnectionForm A) :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, EB)
     (finrank ℝ (adCohomologyOne hβ hA) : ℤ) =
       (2 * RiemannSurface.genus B - 2) * finrank ℝ EG +
         2 * finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
-  rw [finrank_adCohomologyOne_eq_two_mul_genus_mul hβ o hn hA,
-    finrank_ker_adCovariantDeriv hβ hA]
+  rw [finrank_adCohomologyOne_eq_two_mul_genus_mul_of_isMulCommutative hβ o hn hA,
+    finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA]
   push_cast
   ring
 
