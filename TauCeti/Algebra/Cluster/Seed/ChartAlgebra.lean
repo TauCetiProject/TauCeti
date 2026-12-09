@@ -96,10 +96,7 @@ theorem exchangeElement_mem_of_coordinate_mem (s : Seed c row u B) (k : K)
   intro i hi
   suffices i = row k by simpa only [this] using hinv
   by_contra hne
-  rw [s.state.exchangeExponent_apply_of_ne k l hne] at hi
-  exact (not_lt_of_ge (add_nonneg
-    (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
-    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _)))) hi
+  exact (not_lt_of_ge (s.state.exchangeExponent_nonneg_of_ne k l hne)) hi
 
 /-- An exchange uses no frozen inverses, and hence belongs to every chart algebra of the
 original seed. -/
@@ -164,6 +161,14 @@ theorem chartAlgebra_map (s : Seed c row u B)
     Set.image_image, map_monomial, ← map_inv, Units.coe_map,
     AlgHom.coe_toMonoidHom]
   rfl
+
+/-- An injective ambient map sends chart elements into the transported chart with the same
+frozen inverses. -/
+theorem map_mem_chartAlgebra (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
+    {S : Set {i : I // i ∉ Set.range row}} {x : B} (hx : x ∈ s.chartAlgebra S) :
+    f x ∈ (s.map f hf).chartAlgebra S := by
+  rw [s.chartAlgebra_map S f hf]
+  exact Subalgebra.mem_map.mpr ⟨x, hx, rfl⟩
 
 /-- Every selected chart algebra lies in the full based-chart evaluation range. -/
 theorem chartAlgebra_le_range (s : Seed c row u B)
@@ -243,6 +248,16 @@ theorem mem_chartAlgebra_iff_existsUnique_expansion (s : Seed c row u B)
   exact ⟨fun ⟨p, hp, he⟩ ↦ ⟨p, ⟨hp, he⟩, fun q hq ↦
     (linearIndependent_iff_injective_finsuppLinearCombination.mp s.chart.linearIndependent)
       (hq.2.trans he.symm)⟩, fun ⟨p, hp, _⟩ ↦ ⟨p, hp.1, hp.2⟩⟩
+
+/-- Evaluation lands in the chosen seed chart exactly when every supported exponent is
+nonnegative at the frozen coordinates kept polynomial. This expresses the support condition
+of `mem_chartAlgebra_iff_existsUnique_expansion` using the quantum torus basis. -/
+theorem eval_mem_chartAlgebra_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (p : QuantumTorus R (I →₀ ℤ) u s.form) :
+    s.chart.eval p ∈ s.chartAlgebra S ↔
+      ↑((QuantumTorus.basis u s.form).repr p).support ⊆
+        (chartExponents row S : Set (I →₀ ℤ)) := by
+  rw [s.chartAlgebra_eq_subalgebra, s.chart.eval_mem_subalgebra_iff]
 
 /-- Over a nontrivial coefficient semiring, a normalized monomial belongs to a chart precisely
 when its exponent is allowed. -/

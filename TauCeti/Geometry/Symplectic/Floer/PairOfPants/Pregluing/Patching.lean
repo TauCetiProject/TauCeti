@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -44,8 +45,9 @@ estimate along `w_R` together from two pieces:
 
 The covector field is cut as `η = f η + (1 - f) η` by a cutoff `f = ψ((±s - a) / (b - a))` of the
 signed longitudinal coordinate `±s` of the end `q`, for the smooth transition function `ψ`, rising
-from `0` to `1` on a neck `[a, b]`. The only error is `D^*(f η) - f D^* η`, where the adjoint
-differentiates the cutoff (`TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul`). Read at
+from `0` to `1` on a neck `[a, b]` (`TauCeti.Floer.gluingCutoff`). The only error is
+`D^*(f η) - f D^* η`, where the adjoint differentiates the cutoff
+(`TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul`). Read at
 `φ'_q(ζ)`, the derivative of `f` is `β' (a', b') / (a'² + b'²)` for the complex derivative
 `a' + i b'` of `φ'_q` and the derivative `β'` of the cutoff in `s`, so the error is
 `-(β' / det dφ'_q) η'_q(ζ)`. In `∫ ρ⁻¹ ‖·‖²` one Jacobian is absorbed by the change of variables
@@ -98,76 +100,6 @@ namespace TauCeti.SymplecticForm
 open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-! ### The cutoff along the neck -/
-
-/-- The cutoff `ψ((±s - a) / (b - a))` of the end `q`, for the smooth transition function `ψ` and
-the signed longitudinal coordinate `±s` of the end: it is `0` where `±s ≤ a` and `1` where
-`±s ≥ b`. -/
-private noncomputable def gluingCutoff (q : Puncture) (a b : ℝ) (z : ℝ × ℝ) : ℝ :=
-  Real.smoothTransition (((positiveEndCoord q z).1 - a) / (b - a))
-
-private theorem hasFDerivAt_gluingCutoff (q : Puncture) (a b : ℝ) {z : ℝ × ℝ}
-    (hz : z ∈ thricePuncturedSphereReal) :
-    HasFDerivAt (gluingCutoff q a b)
-      (deriv Real.smoothTransition (((positiveEndCoord q z).1 - a) / (b - a)) •
-        (b - a)⁻¹ • fderiv ℝ (fun w ↦ (positiveEndCoord q w).1) z) z := by
-  have hs : HasFDerivAt (fun w ↦ (positiveEndCoord q w).1)
-      (fderiv ℝ (fun w ↦ (positiveEndCoord q w).1) z) z :=
-    ((contDiffAt_fst_positiveEndCoord_of_mem q hz (n := 1)).differentiableAt
-      one_ne_zero).hasFDerivAt
-  convert ((hs.sub_const a).mul_const (b - a)⁻¹).smoothTransition using 1
-  · funext y
-    simp only [gluingCutoff, div_eq_mul_inv]
-  · simp only [div_eq_mul_inv]
-
-private theorem contDiffOn_gluingCutoff (q : Puncture) (a b : ℝ) {n : ℕ∞} :
-    ContDiffOn ℝ n (gluingCutoff q a b) thricePuncturedSphereReal := fun z hz ↦
-  (Real.smoothTransition.contDiff.contDiffAt.comp z (((contDiffAt_fst_positiveEndCoord_of_mem q
-    hz).sub contDiffAt_const).div_const _)).contDiffWithinAt
-
-private theorem gluingCutoff_mem_Icc (q : Puncture) (a b : ℝ) (z : ℝ × ℝ) :
-    gluingCutoff q a b z ∈ Icc 0 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-private theorem gluingCutoff_eq_zero {q : Puncture} {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
-    (h : (positiveEndCoord q z).1 ≤ a) : gluingCutoff q a b z = 0 :=
-  Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
-
-private theorem gluingCutoff_eq_one {q : Puncture} {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
-    (h : b ≤ (positiveEndCoord q z).1) : gluingCutoff q a b z = 1 :=
-  Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
-
-/-- Off the neck `a < ±s < b` of the end `q`, the cutoff has derivative zero on `S`. -/
-private theorem fderiv_gluingCutoff_eq_zero {q : Puncture} {a b : ℝ} (hab : a < b)
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (h : (positiveEndCoord q z).1 ∉ Ioo a b) : fderiv ℝ (gluingCutoff q a b) z = 0 := by
-  rw [(hasFDerivAt_gluingCutoff q a b hz).fderiv]
-  rw [mem_Ioo, not_and_or, not_lt, not_lt] at h
-  rcases h with h | h
-  · rw [Real.smoothTransition.deriv_of_nonpos
-      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
-  · rw [Real.smoothTransition.deriv_of_one_le
-      ((one_le_div (sub_pos.2 hab)).2 (sub_le_sub_right h a)), zero_smul]
-
-/-- Off the image of the neck `[a, b] × [0, 1)` under the positive end chart of `q`, the cutoff has
-derivative zero on `S`. -/
-private theorem fderiv_gluingCutoff_eq_zero_of_notMem_image {q : Puncture} {a b : ℝ} (hab : a < b)
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (hz' : z ∉ positiveEndChart q '' (Icc a b ×ˢ Ico 0 1)) :
-    fderiv ℝ (gluingCutoff q a b) z = 0 :=
-  fderiv_gluingCutoff_eq_zero hab hz fun h ↦ hz'
-    ⟨endBandCoord q z, ⟨by rw [endBandCoord_apply]; exact ⟨h.1.le, h.2.le⟩,
-      (endBandCoord_mem q z).2⟩,
-      positiveEndChart_endBandCoord q
-        (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)⟩
-
-/-- The cutoff read in the positive end chart of `q` is a function of `s` alone. -/
-private theorem gluingCutoff_comp_positiveEndChart (q : Puncture) (a b : ℝ) :
-    gluingCutoff q a b ∘ positiveEndChart q =
-      fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)) := by
-  funext ζ
-  simp [gluingCutoff, fst_positiveEndCoord_positiveEndChart]
 
 /-! ### The error of the cutoff -/
 
@@ -229,32 +161,6 @@ private theorem adjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V 
     (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
 
-omit [FiniteDimensional ℝ V] in
-/-- The far piece `f η` is supported where `±s > r` on the end `q`, for `r < a`. -/
-private theorem tsupport_gluingCutoff_smul_subset {q : Puncture} {r a b : ℝ} (hra : r < a)
-    (hab : a < b) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
-    tsupport (fun z ↦ gluingCutoff q a b z • η z) ⊆
-      {z | z ∈ thricePuncturedSphereReal ∧ r < (positiveEndCoord q z).1} := by
-  intro z hz
-  have hzS := hηS (tsupport_smul_subset_right _ _ hz)
-  refine ⟨hzS, lt_of_not_ge fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [(contDiffAt_fst_positiveEndCoord_of_mem q hzS (n := 0)).continuousAt.eventually
-    (Iio_mem_nhds (h.trans_lt hra))] with y hy
-  simp [gluingCutoff_eq_zero hab (le_of_lt hy)]
-
-omit [FiniteDimensional ℝ V] in
-/-- The near piece `(1 - f) η` is supported where `±s ≤ b` on the end `q`. -/
-private theorem tsupport_one_sub_gluingCutoff_smul_subset {q : Puncture} {a b : ℝ} (hab : a < b)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
-    tsupport (fun z ↦ (1 - gluingCutoff q a b z) • η z) ⊆
-      {z | z ∈ thricePuncturedSphereReal ∧ (positiveEndCoord q z).1 ≤ b} := by
-  intro z hz
-  have hzS := hηS (tsupport_smul_subset_right _ _ hz)
-  refine ⟨hzS, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [(contDiffAt_fst_positiveEndCoord_of_mem q hzS (n := 0)).continuousAt.eventually
-    (Ioi_mem_nhds h)] with y hy
-  simp [gluingCutoff_eq_one hab (le_of_lt hy)]
-
 /-- **Patching the estimate of the formal adjoint at a long neck.** Let `(J, K_s, K_t)` be data on
 `S = ℂ ∖ {0, 1}` with `J` `C¹` and `K_s`, `K_t` `C²` along a map `w` that is `C¹` on `S`, and let
 `u` be a map that agrees with `w` near every point of `S` whose signed longitudinal coordinate
@@ -304,20 +210,24 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   rw [← adjointEnergy_def]
   have ha : 0 < a := hT.trans_lt (hTr.trans_lt hra)
   set f := gluingCutoff q a b
-  have hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal := contDiffOn_gluingCutoff q a b
+  have hS (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
+      Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
+    Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q
+  have hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal := contDiffOn_gluingCutoff q a b hS
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
     hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
   -- The far piece `f η` only sees the end `q` beyond the height `r`.
   have hfarS : tsupport (fun z ↦ f z • η z) ⊆
-      {z | z ∈ thricePuncturedSphereReal ∧ r < (positiveEndCoord q z).1} :=
-    tsupport_gluingCutoff_smul_subset hra hab hηS
+      {z | z ∈ thricePuncturedSphereReal ∧ r < (positiveEndCoord q z).1} := fun z hz ↦
+    have h := tsupport_gluingCutoff_smul_subset hab hS hηS hz
+    ⟨h.1, hra.trans_le h.2⟩
   have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
       isOpen_thricePuncturedSphereReal hηS
   -- The near piece `(1 - f) η` lives where `±s ≤ b`, where `w = u`.
   have hnearS : tsupport (fun z ↦ (1 - f z) • η z) ⊆
       {z | z ∈ thricePuncturedSphereReal ∧ (positiveEndCoord q z).1 ≤ b} :=
-    tsupport_one_sub_gluingCutoff_smul_subset hab hηS
+    tsupport_one_sub_gluingCutoff_smul_subset hab hS hηS
   have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
@@ -341,7 +251,8 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (fun ζ hζ ↦ inv_pos.2 (isWeight_cylindricalWeight.pos _ (hψS ζ hζ)))
     (fun ζ _ ↦ inv_cylindricalWeight_le_det_fderiv_positiveEndChart q ζ) (hf.of_le one_le_two)
     (fun z _ ↦ gluingCutoff_mem_Icc q a b z) (gluingCutoff_comp_positiveEndChart q a b)
-    (fun z hz hz' ↦ fderiv_gluingCutoff_eq_zero_of_notMem_image hab hz hz') (hη.of_le one_le_two)
+    (fun z hz hz' ↦ fderiv_gluingCutoff_eq_zero_of_notMem_image hab (hS z hz) hz')
+    (hη.of_le one_le_two)
     hηc hηS
     ((adjointEnergy_le_of_tsupport_subset hJ hw q hT hTr (h₁.of_le one_le_two) (hc f)
       hfarS).trans (hfar h₁ (hc f) hfarS)) hnear
