@@ -319,38 +319,52 @@ private noncomputable def LatticeHN.single {X : Subobject E} (h : SS Z ⊥ X) : 
     simpa using h
   ar_lt _ _ _ _ := by omega
 
+/-- The chain of `LatticeHN.snoc`: the chain of `F` up to index `F.n`, then `X`. -/
+private noncomputable def LatticeHN.snocChain {M : Subobject E} (F : LatticeHN Z M)
+    (X : Subobject E) (i : ℕ) : Subobject E :=
+  if i ≤ F.n then F.chain i else X
+
+/-- Up to index `F.n`, the chain of `LatticeHN.snoc` is that of `F`. -/
+private lemma LatticeHN.snocChain_of_le {M : Subobject E} (F : LatticeHN Z M) (X : Subobject E)
+    {i : ℕ} (hi : i ≤ F.n) : F.snocChain Z X i = F.chain i :=
+  ite_eq_left hi
+
+/-- After index `F.n`, the chain of `LatticeHN.snoc` is `X`. -/
+private lemma LatticeHN.snocChain_of_lt {M : Subobject E} (F : LatticeHN Z M) (X : Subobject E)
+    {i : ℕ} (hi : F.n < i) : F.snocChain Z X i = X :=
+  ite_eq_right (by omega)
+
 /-- A filtration of `M` followed by a semistable `X / M` whose phase is smaller than that of every
 factor of the filtration of `M`. -/
 private noncomputable def LatticeHN.snoc {M X : Subobject E} (F : LatticeHN Z M) (hMX : SS Z M X)
     (hlt : ∀ i < F.n, ar Z M X < ar Z (F.chain i) (F.chain (i + 1))) : LatticeHN Z X where
   n := F.n + 1
-  chain i := if i ≤ F.n then F.chain i else X
-  chain_zero := by simp [F.chain_zero]
+  chain := F.snocChain Z X
+  chain_zero := by rw [F.snocChain_of_le Z X (Nat.zero_le _), F.chain_zero]
   monotone_chain i j hij := by
-    beta_reduce
+    unfold LatticeHN.snocChain
     split_ifs with hi hj hj
     · exact F.monotone_chain hij
     · exact (F.monotone_chain hi).trans ((F.chain_eq _ le_rfl).trans_le hMX.1.le)
     · omega
     · exact le_rfl
-  chain_eq i hi := ite_eq_right (by omega)
+  chain_eq i hi := F.snocChain_of_lt Z X (by omega)
   ss i hi := by
-    by_cases hi' : i < F.n
-    · rw [ite_eq_left (show i ≤ F.n by omega), ite_eq_left (show i + 1 ≤ F.n by omega)]
+    rcases (show i ≤ F.n by omega).lt_or_eq with hi' | rfl
+    · rw [F.snocChain_of_le Z X hi'.le, F.snocChain_of_le Z X hi']
       exact F.ss i hi'
-    · obtain rfl : i = F.n := by omega
-      rw [ite_eq_left (show F.n ≤ F.n by omega), ite_eq_right (show ¬ F.n + 1 ≤ F.n by omega),
+    · rw [F.snocChain_of_le Z X le_rfl, F.snocChain_of_lt Z X (Nat.lt_succ_self _),
         F.chain_eq _ le_rfl]
       exact hMX
   ar_lt i j hij hj := by
-    rw [ite_eq_left (show i ≤ F.n by omega), ite_eq_left (show i + 1 ≤ F.n by omega)]
-    by_cases hj' : j < F.n
-    · rw [ite_eq_left (show j ≤ F.n by omega), ite_eq_left (show j + 1 ≤ F.n by omega)]
+    rw [F.snocChain_of_le Z X (show i ≤ F.n by omega),
+      F.snocChain_of_le Z X (show i + 1 ≤ F.n by omega)]
+    rcases (show j ≤ F.n by omega).lt_or_eq with hj' | rfl
+    · rw [F.snocChain_of_le Z X hj'.le, F.snocChain_of_le Z X hj']
       exact F.ar_lt hij hj'
-    · obtain rfl : j = F.n := by omega
-      rw [ite_eq_left (show F.n ≤ F.n by omega), ite_eq_right (show ¬ F.n + 1 ≤ F.n by omega),
+    · rw [F.snocChain_of_le Z X le_rfl, F.snocChain_of_lt Z X (Nat.lt_succ_self _),
         F.chain_eq _ le_rfl]
-      exact hlt i (by omega)
+      exact hlt i hij
 
 /-- Under both chain conditions, each subobject `X` of `E` has a Harder–Narasimhan filtration in
 the lattice of subobjects: a filtration of the kernel `M` of a maximal destabilising quotient of
