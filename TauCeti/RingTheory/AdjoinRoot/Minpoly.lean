@@ -85,7 +85,9 @@ theorem minpoly_root_of_monic {R : Type*} [CommRing R] {f : R[X]} (hf : f.Monic)
 open IntermediateField in
 open scoped IntermediateField in
 /-- The norm of `f(x)` over a field extension is the norm of `f` modulo the minimal
-polynomial of `x`, raised to the relative degree. -/
+polynomial of `x`, raised to `Module.finrank F E / (minpoly F x).natDegree`. For a finite
+extension this quotient is the relative degree `[E : F⟮x⟯]`. For an infinite extension the
+finrank is zero, the exponent is zero and the norm from `E` is one. -/
 theorem norm_mk_minpoly_pow {F E : Type*} [Field F] [Field E] [Algebra F E] (f : F[X]) (x : E) :
     Algebra.norm F (mk (minpoly F x) f) ^ (Module.finrank F E / (minpoly F x).natDegree) =
       Algebra.norm F (aeval x f) := by

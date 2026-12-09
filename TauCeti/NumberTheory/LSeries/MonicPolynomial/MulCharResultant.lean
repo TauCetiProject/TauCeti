@@ -74,8 +74,10 @@ theorem isMonicMultiplicative_mulCharResultant {R T : Type*} [CommRing R] [CommM
   rw [mulCharResultant_eq_resultant χ f (monic_X_sub_C c), natDegree_X_sub_C,
     resultant_X_sub_C_left _ _ _ le_rfl]
 
-/-- Raising the weight of the minimal polynomial of `x` to the relative degree
-`[E : F⟮x⟯]` gives the character of the norm of `f(x)` down to `F`. -/
+/-- Raising the weight of the minimal polynomial of `x` to
+`Module.finrank F E / (minpoly F x).natDegree` gives the character of the norm of `f(x)`.
+For a finite extension the exponent is `[E : F⟮x⟯]`. For an infinite extension the finrank
+and the exponent are zero, and the norm from `E` is one. -/
 theorem mulCharResultant_minpoly_pow {F E T : Type*} [Field F] [Field E] [Algebra F E]
     [CommMonoidWithZero T] (χ : MulChar F T) (f : F[X]) (x : E) :
     mulCharResultant χ f (minpoly F x) ^ (Module.finrank F E / (minpoly F x).natDegree) =

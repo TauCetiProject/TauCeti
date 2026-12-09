@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdjoinRoot
+public import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
@@ -14,7 +14,6 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -82,30 +81,6 @@ open Polynomial
 
 namespace AdjoinRoot
 
-private noncomputable def equivPiOfSpanEq {R ι : Type*} [CommRing R] [Finite ι]
-    {p : ι → R[X]} {g : R[X]} (hg : Ideal.span {g} = ⨅ i, Ideal.span {p i})
-    (h : Pairwise (fun i j ↦ IsCoprime (Ideal.span {p i}) (Ideal.span {p j}))) :
-    AdjoinRoot g ≃ₐ[R] ((i : ι) → AdjoinRoot (p i)) :=
-  AlgEquiv.ofCommutes (e :=
-    (Ideal.quotEquivOfEq hg).trans (Ideal.quotientInfRingEquivPiQuotient _ h)) fun _ ↦ rfl
-
-/-- Chinese remainder decomposition for any finite family of pairwise coprime polynomial moduli. -/
-noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype ι]
-    {p : ι → R[X]} {g : R[X]} (h : Pairwise (fun i j ↦ IsCoprime (p i) (p j)))
-    (hg : Associated g (∏ i, p i)) :
-    AdjoinRoot g ≃ₐ[R] ((i : ι) → AdjoinRoot (p i)) :=
-  have hspan : Ideal.span {g} = Ideal.span {∏ i, p i} := by
-    ext q
-    simpa only [Ideal.mem_span_singleton] using (hg.dvd_iff_dvd_left : g ∣ q ↔ _)
-  equivPiOfSpanEq (hspan.trans (Ideal.iInf_span_singleton h).symm)
-    (fun _ _ hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr (h hij))
-
-/-- The Chinese remainder map reduces a polynomial modulo each factor. -/
-@[simp] theorem equivPiOfPairwiseCoprime_mk {R ι : Type*} [CommRing R] [Fintype ι]
-    {p : ι → R[X]} {g : R[X]} (h : Pairwise (fun i j ↦ IsCoprime (p i) (p j)))
-    (hg : Associated g (∏ i, p i)) (q : R[X]) (i : ι) :
-    equivPiOfPairwiseCoprime h hg (mk g q) i = mk (p i) q := (rfl)
-
 variable {K : Type*} [Field K] {f : K[X]}
 
 instance instFactIrreducible (p : f.Factors) : Fact (Irreducible (p : K[X])) := ⟨p.irreducible⟩
@@ -140,8 +115,10 @@ noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
 
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
-    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q :=
-  (rfl)
+    equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q := by
+  have : Finite f.Factors := Factors.finite hf
+  exact equivPiOfSpanEq_mk (Factors.span_eq_iInf_span hsq)
+    (fun _ _ hpq ↦ Factors.isCoprime_span hpq) q p
 
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
@@ -151,7 +128,7 @@ noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors)
 @[simp]
 lemma projFactor_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
     projFactor hf hsq p (mk f q) = mk (p : K[X]) q :=
-  (rfl)
+  equivPiFactors_mk hf hsq q p
 
 /-- The norm of an element of `K[X] ⧸ (f)` is the product of the norms of its components in the
 field factors. -/
