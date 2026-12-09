@@ -145,7 +145,7 @@ theorem IsUltrametricDist.norm_intCast_le_norm_one {R : Type*} [SeminormedRing R
 
 /-- In a seminormed ring whose seminorm is power-multiplicative and ultrametric, every element
 integral over `ℤ` has norm at most `1`. This is the norm analogue of
-`IsNonarchimedean.apply_le_one_of_isIntegral_int`, and like it a case of
+`AbsoluteValue.apply_le_one_of_isIntegral_int`, and like it a case of
 `IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`. -/
 theorem IsUltrametricDist.norm_le_one_of_isIntegral {R : Type*} [SeminormedRing R]
     [IsUltrametricDist R] (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} (hx : IsIntegral ℤ x) :
@@ -232,6 +232,22 @@ theorem IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one {R : Type*} [Semino
     rw [← norm_pow, ← sub_add_cancel (x ^ n) y]
     exact (norm_add_le_max _ _).trans (max_le hxy hy)
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) hn).mp hn'
+
+/-- In an ultrametric seminormed ring with multiplicative seminorm, a root `x` of
+`x ^ 2 + a * x = b` with `‖a‖ ≤ 1` and `‖b‖ ≤ 1` has `‖x‖ ≤ 1`. -/
+theorem IsUltrametricDist.norm_le_one_of_sq_add_mul_eq {R : Type*} [SeminormedRing R]
+    [NormMulClass R] [IsUltrametricDist R] {x a b : R} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1)
+    (h : x ^ 2 + a * x = b) : ‖x‖ ≤ 1 := by
+  refine TauCeti.norm_le_one_of_normOneClass fun _ ↦ ?_
+  by_contra! hx
+  have hle : ‖x‖ ^ 2 ≤ max ‖b‖ (‖a‖ * ‖x‖) :=
+    calc ‖x‖ ^ 2 = ‖b + -(a * x)‖ := by rw [← norm_pow, eq_add_neg_of_add_eq h]
+      _ ≤ max ‖b‖ ‖-(a * x)‖ := norm_add_le_max _ _
+      _ = max ‖b‖ (‖a‖ * ‖x‖) := by rw [norm_neg, norm_mul]
+  have hlt : max ‖b‖ (‖a‖ * ‖x‖) < ‖x‖ ^ 2 :=
+    max_lt (hb.trans_lt (one_lt_pow₀ hx two_ne_zero))
+      ((mul_le_of_le_one_left (norm_nonneg _) ha).trans_lt (by nlinarith))
+  exact hle.not_gt hlt
 
 namespace TauCeti
 

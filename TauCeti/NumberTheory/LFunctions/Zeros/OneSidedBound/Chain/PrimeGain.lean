@@ -16,7 +16,10 @@ import TauCeti.NumberTheory.PrimeCounting
 The chain gain combines the local sums at the long rows with `k` copies of the local sums
 at the direction weights, for each of `m` lifts. Multiplication by `2 log p` restores the
 weight `primeWeight d 1` on powers of `p`. Summing over primes cancels these weighted sums
-from the direction jet costs and the long-row contribution to the exponent.
+from the direction jet costs and the long-row contribution to the exponent. When every cap is at
+least `y / (A + 1)`, the cutoff at `A` in the local sum at a place can be dropped
+(`placeLocalPrimeSum_eq_localPrimeSum`), as in the local prime sum without cutoff,
+`New.Data.localPrimeSum` in `src/New/UpperBound/Size/ShortColumns.lean` of grh-lean.
 
 The normalization and identities are those of `New.Data.gain`,
 `New.Data.two_mul_sum_gain_mul_log` and `New.Data.mainAmount_sub_add_two_mul_sum_gain` in
@@ -82,6 +85,32 @@ theorem placeLocalPrimeSum_eq_zero_of_le {X W : ℝ} {p : ℕ} (hXp : X ≤ p)
   · rw [div_le_iff₀ (Nat.cast_pos.mpr hpos), mul_comm W]
     exact hy.trans (mul_le_mul_of_nonneg_right hpe hW)
 
+/-- If every cap is at least `y / (A + 1)` for an order `y ≥ 0`, the cutoff at `A` in the local
+sum at a place is not needed: past `A` the kernel `max (y / n - κ (next n σ)) 0` vanishes. -/
+theorem placeLocalPrimeSum_eq_localPrimeSum (hy : 0 ≤ y) (hκ : ∀ τ, y / (A + 1) ≤ κ τ)
+    (p : ℕ) : placeLocalPrimeSum d A κ next y σ p =
+      localPrimeSum d p (fun n ↦ max (y / n - κ (next n σ)) 0) := by
+  rw [placeLocalPrimeSum_def]
+  congr 1
+  funext n
+  refine ite_eq_left_iff.2 fun hn ↦ (max_eq_right (sub_nonpos.2 ?_)).symm
+  have hAn : (A : ℝ) + 1 ≤ n := by exact_mod_cast Nat.succ_le_of_lt (not_le.1 hn)
+  exact (div_le_div_of_nonneg_left hy (by positivity) hAn).trans (hκ _)
+
+/-- If every cap is at least `y / (A + 1)` for an order `y ≥ 0`, then `2 log p` times the local
+sum at a place without cutoff is the sum of the terms of the Legendre-weighted von Mangoldt sum at
+that place at the positive powers of `p` up to `A`. -/
+theorem two_mul_log_mul_localPrimeSum_max_eq_sum_Icc {p : ℕ} (hp : p.Prime) (hy : 0 ≤ y)
+    (hκ : ∀ τ, y / (A + 1) ≤ κ τ) :
+    (2 * Real.log p) * localPrimeSum d p (fun n ↦ max (y / n - κ (next n σ)) 0) =
+      ∑ e ∈ Icc 1 (Nat.log p A),
+        primeWeight d 1 (p ^ e) * max (y / (p ^ e : ℕ) - κ (next (p ^ e) σ)) 0 := by
+  rw [← placeLocalPrimeSum_eq_localPrimeSum d hy hκ, placeLocalPrimeSum_def,
+    two_mul_log_mul_localPrimeSum_eq_sum_Icc hp (N := A) fun e _ h ↦ ite_eq_right (not_le.2 h)]
+  refine sum_congr rfl fun e he ↦ ?_
+  rw [primeWeight_one, ite_eq_left]
+  exact Nat.pow_le_of_le_log (by rintro rfl; simp at he) (mem_Icc.mp he).2
+
 /-- Regroup the Legendre-weighted von Mangoldt sum at a place by prime, for any order `y`. -/
 theorem sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum :
     ∑ n ∈ Icc 1 A, primeWeight d 1 n * max (y / n - κ (next n σ)) 0 =
@@ -141,6 +170,16 @@ theorem localPrimeSumTotal_nonneg (p : ℕ) : 0 ≤ localPrimeSumTotal d A κ ne
     (hp : legendreSym d p = 1) : localPrimeSumTotal d A κ next p = 0 := by
   simp only [localPrimeSumTotal_def, placeLocalPrimeSum_eq_zero_of_legendreSym_eq_one d hp,
     sum_const_zero]
+
+/-- If the caps are nonnegative and each is at least `1 / (A + 1)` times every other, the total
+`S_p` needs no cutoff: it is the sum over the places `σ` of the local sums without cutoff at the
+order `κ σ`. -/
+theorem localPrimeSumTotal_eq_sum_localPrimeSum (hκ₀ : ∀ σ, 0 ≤ κ σ)
+    (hκ : ∀ σ τ, κ σ / (A + 1) ≤ κ τ) (p : ℕ) :
+    localPrimeSumTotal d A κ next p =
+      ∑ σ, localPrimeSum d p (fun n ↦ max (κ σ / n - κ (next n σ)) 0) := by
+  rw [localPrimeSumTotal_def]
+  exact sum_congr rfl fun σ _ ↦ placeLocalPrimeSum_eq_localPrimeSum d (hκ₀ σ) (hκ σ) p
 
 /-- The gain at `p` for `m` lifts, each with an order-`a` row at every place in `S` and `k`
 direction rows of order `κ σ` at every `σ`. Each row uses `placeLocalPrimeSum`: the positive

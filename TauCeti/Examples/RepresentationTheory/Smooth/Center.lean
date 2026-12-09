@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.Center.CoefficientChange
 public import TauCeti.RepresentationTheory.Smooth.Center.Discrete
 
 /-!
@@ -13,7 +14,8 @@ public import TauCeti.RepresentationTheory.Smooth.Center.Discrete
 For the trivial group the smooth centre is the coefficient ring. For a finite discrete group it is
 the centre of the group algebra, and for `ℤ` it is the ring of Laurent polynomials. The image of a
 scalar acts on every smooth representation as that scalar, and on morphisms the centre acts from
-either side.
+either side. Under change of coefficients, scalars map by the coefficient homomorphism, so the
+scalar `2` vanishes after reduction modulo `2`, and changing along the identity changes nothing.
 -/
 
 public section
@@ -50,5 +52,16 @@ example (a b : A) :
 example (z : SmoothCenter A G) {V W : SmoothRep A G} (f : V ⟶ W) :
     z.app V ≫ f = f ≫ z.app W :=
   (z.naturality f).symm
+
+/-- Changing coefficients along `A → A` leaves the action of `z` unchanged. -/
+example (z : SmoothCenter A G) (V : SmoothRep A G) (v : V.obj) :
+    ((SmoothCenter.extendScalars A z).app V).hom.hom v = (z.app V).hom.hom v := by
+  rw [SmoothCenter.extendScalars_self_apply]
+
+/-- The scalar `2` of the smooth centre over `ℤ` vanishes after reduction modulo `2`. -/
+example {G : Type} [Group G] [TopologicalSpace G] :
+    SmoothCenter.extendScalars (ZMod 2) (2 : SmoothCenter.{0} ℤ G) = 0 := by
+  rw [map_ofNat, ← map_ofNat (algebraMap (ZMod 2) (SmoothCenter.{0} (ZMod 2) G)) 2,
+    show (OfNat.ofNat 2 : ZMod 2) = 0 by decide, map_zero]
 
 end TauCeti

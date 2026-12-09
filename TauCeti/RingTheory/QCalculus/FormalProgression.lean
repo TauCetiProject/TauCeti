@@ -19,8 +19,10 @@ import TauCeti.RingTheory.QCalculus.FormalProduct
 
 For a finite set of starting exponents `s` and a positive stride `d`, take the product of
 `1 - X^(r + d*i)` over `r ∈ s` and `i ≥ 0`. Its coefficients stabilize in finite products.
-The product over a disjoint union factors into the two corresponding products. With starts
-`1, …, d` the progressions exhaust the positive exponents and recover Euler's product.
+For starts smaller than `d`, it is also the product of one factor `1 - X^k` for each
+exponent `k` with remainder in `s` modulo `d`. The product over a disjoint union factors into the
+two corresponding products. With starts `1, …, d` the progressions exhaust the positive
+exponents and recover Euler's product.
 -/
 
 public section
@@ -91,6 +93,46 @@ theorem jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer (s : Finset ℕ)
   jet_eq_jet_iff.mpr fun _ hn ↦
     coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer s d (hn.trans_le h)
 
+/-- If every start is smaller than the stride `d`, the residue product is the product of the
+factors `1 - X^k` over all exponents `k` whose remainder modulo `d` lies in `s`, with one factor
+for each exponent. -/
+theorem hasProd_ite_formalQPochhammerResidueProduct [TopologicalSpace R] {s : Finset ℕ}
+    {d : ℕ+} (hs : ∀ r ∈ s, r < (d : ℕ)) :
+    HasProd (fun k : ℕ ↦ if k % (d : ℕ) ∈ s then 1 - (X : R⟦X⟧) ^ k else 1)
+      (formalQPochhammerResidueProduct R s d) := by
+  classical
+  let e : ℕ × ℕ → ℕ := fun x ↦ x.1 + (d : ℕ) * x.2
+  have hmod {r : ℕ} (hr : r ∈ s) (i : ℕ) : (r + (d : ℕ) * i) % d = r := by
+    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hs r hr)]
+  have hinj (N : ℕ) : Set.InjOn e ↑(s ×ˢ range N) := by
+    rintro ⟨r, i⟩ hri ⟨r', i'⟩ hri' h
+    simp only [coe_product, Set.mem_prod, mem_coe] at hri hri'
+    have hr : r = r' := by
+      rw [← hmod hri.1 i, ← hmod hri'.1 i']
+      exact congrArg (· % (d : ℕ)) h
+    subst hr
+    exact Prod.ext rfl (Nat.eq_of_mul_eq_mul_left d.pos (Nat.add_left_cancel h))
+  have key := WithPiTopology.hasProd_of_X_pow_dvd_sub_one
+    (g := fun k : ℕ ↦ if k % (d : ℕ) ∈ s then 1 - (X : R⟦X⟧) ^ k else 1)
+    (fun n ↦ (s ×ˢ range (n + 1)).image e) fun n k hk ↦ ?_
+  · convert key using 1
+    ext n
+    have hn : n < (d : ℕ) * (n + 1) :=
+      (Nat.lt_succ_self n).trans_le (Nat.le_mul_of_pos_left _ d.pos)
+    rw [coeff_mk, prod_image (hinj _), prod_product,
+      coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer s d hn]
+    congr 1
+    refine prod_congr rfl fun r hr ↦ ?_
+    rw [qPochhammer_def]
+    refine prod_congr rfl fun i _ ↦ ?_
+    simp only [e, hmod hr, hr, ↓reduceIte, pow_add, pow_mul]
+  · split_ifs with h
+    · rw [sub_sub_cancel_left, dvd_neg]
+      refine pow_dvd_pow X (Nat.le_of_not_gt fun hlt ↦ hk (mem_image.mpr ⟨(k % d, k / d), ?_,
+        Nat.mod_add_div k d⟩))
+      exact mem_product.mpr ⟨h, mem_range.mpr ((Nat.div_le_self _ _).trans_lt hlt)⟩
+    · simp
+
 /-- Removing the first block of Euler factors shifts every start forward by the stride. -/
 theorem formalQPochhammerResidueProduct_eq_prod_mul (s : Finset ℕ) (d : ℕ+) :
     formalQPochhammerResidueProduct R s d =
@@ -150,6 +192,17 @@ theorem formalQPochhammerResidueProduct_union {s t : Finset ℕ} (hst : Disjoint
   rw [map_mul, jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD,
     jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD,
     jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD, prod_union hst, map_mul]
+
+/-- The residue product over `s` is the product of the residue products of its single
+progressions. -/
+theorem prod_formalQPochhammerResidueProduct_singleton (s : Finset ℕ) (d : ℕ+) :
+    ∏ r ∈ s, formalQPochhammerResidueProduct R {r} d = formalQPochhammerResidueProduct R s d := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert r s hr ih =>
+    rw [prod_insert hr, ih, insert_eq,
+      formalQPochhammerResidueProduct_union (disjoint_singleton_left.2 hr)]
 
 /-- Taking every residue class of positive exponents recovers the pentagonal series. -/
 theorem formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries (d : ℕ+) :

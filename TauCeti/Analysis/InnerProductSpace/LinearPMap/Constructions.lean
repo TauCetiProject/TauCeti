@@ -29,6 +29,8 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
   is `U A† U⁻¹`.
 * `LinearPMap.isSelfAdjoint_conj_iff`: `U A U⁻¹` is self-adjoint exactly when
   `A` is.
+* `LinearPMap.re_inner_conj_nonneg`: `U A U⁻¹` has nonnegative quadratic form when
+  `A` has.
 
 The algebraic, domain-defined perturbation API is in
 `TauCeti.LinearAlgebra.LinearPMap.Perturbation`, and conjugation by linear and
@@ -145,6 +147,14 @@ theorem IsFormalAdjoint.conj {T S : H →ₗ.[𝕜] H} (h : T.IsFormalAdjoint S)
       (S.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')) := fun x y ↦ by
   simpa [LinearIsometryEquiv.inner_map_eq_flip] using
     h ⟨_, mem_conj_domain_iff.1 x.property⟩ ⟨_, mem_conj_domain_iff.1 y.property⟩
+
+/-- Conjugation by a linear isometric equivalence preserves nonnegativity of the quadratic form:
+`⟪U A U⁻¹ y, y⟫ = ⟪A (U⁻¹ y), U⁻¹ y⟫`. -/
+theorem re_inner_conj_nonneg {A : H →ₗ.[𝕜] H} (U : H ≃ₗᵢ[𝕜] H')
+    (hA : ∀ x : A.domain, 0 ≤ RCLike.re ⟪A x, (x : H)⟫_𝕜)
+    (y : (A.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).domain) :
+    0 ≤ RCLike.re ⟪A.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H') y, (y : H')⟫_𝕜 := by
+  simpa [LinearIsometryEquiv.inner_map_eq_flip] using hA ⟨_, mem_conj_domain_iff.1 y.property⟩
 
 variable [CompleteSpace H] [CompleteSpace H']
 

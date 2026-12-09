@@ -46,6 +46,7 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.finiteMean_sub_const`: the mean of the deviations `zᵢ - c` is `m - c`.
 * `TauCeti.finiteMean_snoc`: the mean after appending a point.
 * `TauCeti.sampleVariance`: the sample variance with divisor `r - 1`.
+* `TauCeti.continuous_sampleVariance`: continuity over a topological field.
 * `TauCeti.sampleVariance_nonneg`: nonnegativity over an ordered field.
 * `TauCeti.card_sub_one_mul_sampleVariance`: the sum of the squared deviations from the mean.
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
@@ -114,6 +115,14 @@ noncomputable def sampleVariance (x : ι → R) : R :=
 theorem sampleVariance_def (x : ι → R) :
     sampleVariance x = ((Fintype.card ι : R) - 1)⁻¹ * ∑ i, (x i - finiteMean R x) ^ 2 :=
   (rfl)
+
+/-- The sample variance is continuous in the sample. -/
+@[fun_prop]
+theorem continuous_sampleVariance [TopologicalSpace R] [IsTopologicalRing R] :
+    Continuous (sampleVariance : (ι → R) → R) := by
+  have h : Continuous fun x : ι → R ↦
+      ((Fintype.card ι : R) - 1)⁻¹ * ∑ i, (x i - finiteMean R x) ^ 2 := by fun_prop
+  simpa only [← sampleVariance_def] using h
 
 /-- The sample variance of at most one sample is `0`. -/
 @[simp]

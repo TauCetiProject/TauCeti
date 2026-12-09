@@ -39,7 +39,8 @@ against `k_ε` into the average of `z ↦ g (ε • z)` against `k`. When `g` is
 at `0`, these averages converge to `(∫ k) • g 0` as `ε → 0⁺` by dominated convergence, with no sign,
 normalization or support condition on the real or complex kernel `k`. Applied to the translates of
 an `Lᵖ` function, this gives the approximate-identity property of dilated kernels in
-`TauCeti.MeasureTheory.Function.Lp.Convolution`. For an essentially bounded kernel supported in
+`TauCeti.MeasureTheory.Function.Lp.Convolution.Basic`. For an essentially bounded kernel
+supported in
 `ball 0 R`, continuity of `g` can be replaced by a Lebesgue point condition at `0` with a
 prescribed value `v`: the averages differ from `(∫ k) • v` by at most `K μ(ball 0 R)` times the
 mean oscillation `⨍_{ball 0 (ε R)} ‖g - v‖`. This gives the convergence of approximate identities
