@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 public import TauCeti.GroupTheory.FiniteAbelian.Duality
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-public import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # An odd permutation inverts every linear character of the alternating group

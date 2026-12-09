@@ -11,6 +11,7 @@ import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.IndexTwo
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunction
 import TauCeti.RepresentationTheory.FDRep.Prod
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Restricting an induced alternating-group character
