@@ -77,6 +77,10 @@ private theorem add_sign (x y : Twist θ θ') :
 
 private theorem add_word (x y : Twist θ θ') : (x + y).word = x.word + y.word := rfl
 
+private theorem zero_sign : (0 : Twist θ θ').sign = 0 := rfl
+
+private theorem zero_word : (0 : Twist θ θ').word = 0 := rfl
+
 /-- Every element of the twisted sum has order two, because the two factor sets have the same
 diagonal. -/
 private theorem add_self (x : Twist θ θ') : x + x = 0 := by
@@ -97,7 +101,7 @@ private instance : AddCommGroup (Twist θ θ') where
       · exact add_assoc _ _ _)
     (fun x ↦ by
       ext : 1
-      · change 0 + x.sign + (θ 0 x.word + θ' 0 x.word) = x.sign
+      · rw [add_sign, zero_sign, zero_word]
         simp
       · exact zero_add _)
     add_self

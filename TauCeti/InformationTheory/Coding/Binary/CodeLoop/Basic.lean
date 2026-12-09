@@ -150,36 +150,54 @@ instance instInvolutiveInv : InvolutiveInv (CodeLoop θ) where
   inv_inv x := by ext : 1 <;> simp [add_assoc, CharTwo.add_self_eq_zero]
 
 /-- An element of a code loop times its inverse is the identity. -/
+@[simp]
 protected theorem mul_inv_cancel (x : CodeLoop θ) : x * x⁻¹ = 1 := by
   ext : 1
   · simp only [mul_sign, inv_sign, inv_word, one_sign]; grind
   · simp [ZModModule.add_self]
 
 /-- The inverse of an element of a code loop times the element is the identity. -/
+@[simp]
 protected theorem inv_mul_cancel (x : CodeLoop θ) : x⁻¹ * x = 1 := by
   ext : 1
   · simp only [mul_sign, inv_sign, inv_word, one_sign]; grind
   · simp [ZModModule.add_self]
 
 /-- **The left inverse property** of a code loop. -/
+@[simp]
 protected theorem inv_mul_cancel_left (x y : CodeLoop θ) : x⁻¹ * (x * y) = y := by
   ext : 1
   · simp only [mul_sign, inv_sign, inv_word, mul_word, θ.apply_self_add]; grind
   · simp [← add_assoc, ZModModule.add_self]
 
 /-- **The right inverse property** of a code loop. -/
+@[simp]
 protected theorem mul_inv_cancel_right (x y : CodeLoop θ) : x * y * y⁻¹ = x := by
   ext : 1
   · simp only [mul_sign, inv_sign, inv_word, mul_word, θ.apply_add_self]; grind
   · simp [add_assoc, ZModModule.add_self]
 
 /-- The left inverse property of a code loop, with the inverse on the inner factor. -/
+@[simp]
 protected theorem mul_inv_cancel_left (x y : CodeLoop θ) : x * (x⁻¹ * y) = y := by
-  simpa using CodeLoop.inv_mul_cancel_left x⁻¹ y
+  simpa only [inv_inv] using CodeLoop.inv_mul_cancel_left x⁻¹ y
 
 /-- The right inverse property of a code loop, with the inverse on the inner factor. -/
+@[simp]
 protected theorem inv_mul_cancel_right (x y : CodeLoop θ) : x * y⁻¹ * y = x := by
-  simpa using CodeLoop.mul_inv_cancel_right x y⁻¹
+  simpa only [inv_inv] using CodeLoop.mul_inv_cancel_right x y⁻¹
+
+/-- Inversion in a code loop reverses products. -/
+@[simp]
+protected theorem mul_inv_rev (x y : CodeLoop θ) : (x * y)⁻¹ = y⁻¹ * x⁻¹ := by
+  ext : 1
+  · have h : θ (x.word + y.word) (x.word + y.word) =
+        θ x.word x.word + θ y.word y.word + (θ x.word y.word + θ y.word x.word) := by
+      rw [θ.apply_add_apply_swap, θ.apply_self, θ.apply_self, θ.apply_self, Submodule.coe_add]
+      exact θ.isDoublyEven.natCast_hammingNorm_add_div_four x.word.property y.word.property
+    simp only [mul_sign, inv_sign, mul_word, inv_word, h]
+    grind
+  · simp [add_comm]
 
 /-- Left and right multiplications in a code loop are injective. With finiteness they are
 bijective, which is the defining property of a loop. -/
@@ -309,7 +327,7 @@ theorem right_alternative : x * y * y = x * (y * y) := by
 theorem flexible : x * y * x = x * (y * x) := by
   ext : 1
   · have h := θ.cocycle x.word y.word x.word
-    rw [θ.mul_dotProduct_self_left] at h
+    rw [mul_dotProduct_left, θ.dotProduct_eq_zero] at h
     simp only [mul_sign, mul_word]
     grind
   · simp [add_assoc]
@@ -321,59 +339,27 @@ theorem moufang_left : z * x * z * y = z * (x * (z * y)) := by
     -- triple intersection is additive in each word and vanishes on a repeated word.
     have h₁ := θ.cocycle z.word x.word (z.word + y.word)
     have h₂ := θ.cocycle (z.word + x.word) z.word y.word
-    have hw : z.word + x.word + z.word = x.word := by
-      rw [add_right_comm, ZModModule.add_self, zero_add]
-    simp only [Submodule.coe_add, dotProduct_add, add_mul, add_dotProduct,
-      θ.mul_dotProduct_self_left, θ.mul_self_dotProduct, zero_add, mul_comm (x.word : ι → ZMod 2)]
+    simp only [Submodule.coe_add, dotProduct_add, add_mul, add_dotProduct, mul_dotProduct_left,
+      mul_self_dotProduct, θ.dotProduct_eq_zero, zero_add, mul_comm (x.word : ι → ZMod 2)]
       at h₁ h₂
-    simp only [mul_sign, mul_word, hw] at h₂ ⊢
+    simp only [mul_sign, mul_word]
     grind
   · simp only [mul_word]; abel
 
 /-- **The right Moufang identity** of a code loop: `x * (z * y * z) = ((x * z) * y) * z`. -/
 theorem moufang_right : x * (z * y * z) = x * z * y * z := by
-  ext : 1
-  · have h₁ := θ.cocycle (x.word + z.word) y.word z.word
-    have h₂ := θ.cocycle x.word z.word (y.word + z.word)
-    have h₃ := θ.cocycle z.word y.word z.word
-    have hw : z.word + y.word + z.word = y.word := by
-      rw [add_right_comm, ZModModule.add_self, zero_add]
-    have hw' : z.word + (y.word + z.word) = y.word := by rw [← add_assoc, hw]
-    have hswap : (x.word * z.word : ι → ZMod 2) ⬝ᵥ y.word =
-        (x.word * y.word : ι → ZMod 2) ⬝ᵥ z.word :=
-      sum_congr rfl fun i _ ↦ mul_right_comm _ _ _
-    simp only [Submodule.coe_add, dotProduct_add, add_mul, add_dotProduct,
-      θ.mul_dotProduct_self_left, θ.mul_dotProduct_self_right, add_zero, hswap] at h₁ h₂ h₃
-    simp only [mul_sign, mul_word, hw, hw'] at h₂ ⊢
-    grind
-  · simp only [mul_word]; abel
+  -- Inversion reverses products, so this is the left Moufang identity of the inverses.
+  rw [flexible]
+  simpa only [CodeLoop.mul_inv_rev, inv_inv] using congrArg (·⁻¹) (moufang_left y⁻¹ x⁻¹ z⁻¹)
 
 /-- **The middle Moufang identity** of a code loop: `(z * x) * (y * z) = (z * (x * y)) * z`. -/
 theorem moufang_middle : z * x * (y * z) = z * (x * y) * z := by
-  ext : 1
-  · have h₁ := θ.cocycle z.word x.word (y.word + z.word)
-    have h₂ := θ.cocycle x.word y.word z.word
-    have h₃ := θ.cocycle z.word (x.word + y.word) z.word
-    have hrot : (x.word * y.word : ι → ZMod 2) ⬝ᵥ z.word =
-        (z.word * x.word : ι → ZMod 2) ⬝ᵥ y.word :=
-      sum_congr rfl fun i _ ↦ (mul_rotate _ _ _).symm
-    rw [θ.mul_dotProduct_self_left] at h₃
-    simp only [Submodule.coe_add, dotProduct_add, θ.mul_dotProduct_self_left, add_zero,
-      add_assoc, hrot] at h₁ h₂ h₃
-    simp only [mul_sign, mul_word, add_assoc]
-    grind
-  · simp only [mul_word]; abel
-
-/-- Inversion in a code loop reverses products. -/
-protected theorem mul_inv_rev : (x * y)⁻¹ = y⁻¹ * x⁻¹ := by
-  ext : 1
-  · have h : θ (x.word + y.word) (x.word + y.word) =
-        θ x.word x.word + θ y.word y.word + (θ x.word y.word + θ y.word x.word) := by
-      rw [θ.apply_add_apply_swap, θ.apply_self, θ.apply_self, θ.apply_self, Submodule.coe_add]
-      exact θ.isDoublyEven.natCast_hammingNorm_add_div_four x.word.property y.word.property
-    simp only [mul_sign, inv_sign, mul_word, inv_word, h]
-    grind
-  · simp [add_comm]
+  -- Write `x` as `x * z⁻¹ * z`, then apply the left and the right Moufang identities.
+  have hx : x * z⁻¹ * z = x := CodeLoop.inv_mul_cancel_right x z
+  calc z * x * (y * z) = z * (x * z⁻¹) * z * (y * z) := by rw [flexible z (x * z⁻¹), hx]
+    _ = z * (x * z⁻¹ * (z * (y * z))) := moufang_left _ _ _
+    _ = z * (x * y * z) := by rw [← flexible z y, moufang_right, hx]
+    _ = z * (x * y) * z := (flexible _ _).symm
 
 end CodeLoop
 

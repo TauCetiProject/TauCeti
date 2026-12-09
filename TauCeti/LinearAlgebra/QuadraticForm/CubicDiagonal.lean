@@ -36,7 +36,7 @@ loop.
 
 ## Main results
 
-* `TauCeti.exists_map_add_eq_add_add`: on a free module over a ring of characteristic two, a
+* `LinearMap.exists_map_add_eq_add_add`: on a free module over a ring of characteristic two, a
   trilinear form `T` that vanishes whenever its first two arguments agree is the polar form of
   some `θ : V → V*`, that is `θ(d + e) = θ(d) + θ(e) + T(d, e)`.
 * `TauCeti.exists_map_add_eq_and_apply_self_eq`: if `T` is the third polarization of `c`, then
@@ -52,20 +52,16 @@ loop.
 
 public section
 
-namespace TauCeti
-
-open QuadraticMap
-
-/-- **In characteristic two an alternating trilinear form is a polar form.** Let `V` be a free
-module over a commutative ring of characteristic two and `T` a trilinear form on `V` with
-`T(d, d, f) = 0` for all `d` and `f`. Then there is a map `θ` from `V` to its dual with
-`θ(d + e) = θ(d) + θ(e) + T(d, e)`. On each vector of a basis, `θ(d)` is the diagonal value
-`A(d, d)` of a bilinear form `A` whose alternation `A(d, e) - A(e, d)` is `T(d, e)` evaluated
-there. -/
-theorem exists_map_add_eq_add_add {R V : Type*} [CommRing R] [CharP R 2] [AddCommGroup V]
-    [Module R V] [Module.Free R V] (T : V →ₗ[R] V →ₗ[R] V →ₗ[R] R) (hT : ∀ d, T d d = 0) :
-    ∃ θ : V → V →ₗ[R] R, ∀ d e, θ (d + e) = θ d + θ e + T d e := by
+/-- **In characteristic two a trilinear form vanishing on equal first arguments is a polar
+form.** Let `V` be a free module over a commutative ring of characteristic two and `T` a
+trilinear form on `V` with `T(d, d, f) = 0` for all `d` and `f`. Then there is a map `θ` from `V`
+to its dual with `θ(d + e) = θ(d) + θ(e) + T(d, e)`. -/
+theorem LinearMap.exists_map_add_eq_add_add {R V : Type*} [CommRing R] [CharP R 2]
+    [AddCommGroup V] [Module R V] [Module.Free R V] (T : V →ₗ[R] V →ₗ[R] V →ₗ[R] R)
+    (hT : ∀ d, T d d = 0) : ∃ θ : V → V →ₗ[R] R, ∀ d e, θ (d + e) = θ d + θ e + T d e := by
   let b := Module.Free.chooseBasis R V
+  -- On each vector `b i` of a basis, `θ(d)` is the diagonal value `A(d, d)` of a bilinear form
+  -- `A` whose alternation `A(d, e) - A(e, d)` is `T(d, e)` evaluated at `b i`.
   have halt (i) : LinearMap.BilinForm.IsAlt (T.compr₂ (LinearMap.applyₗ (b i))) :=
     fun d ↦ by simp [hT]
   choose A hA using fun i ↦ LinearMap.BilinForm.IsAlt.exists_sub_flip_eq (halt i)
@@ -75,6 +71,10 @@ theorem exists_map_add_eq_add_add {R V : Type*} [CommRing R] [CharP R 2] [AddCom
     LinearMap.applyₗ_apply_apply] at h
   simp only [Module.Basis.constr_basis, LinearMap.add_apply, map_add]
   linear_combination h + CharTwo.add_self_eq_zero (A i e d)
+
+namespace TauCeti
+
+open QuadraticMap
 
 variable {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
 
@@ -93,9 +93,8 @@ theorem exists_map_add_eq_and_apply_self_eq (c : V → ZMod 2)
   have hTself (d e : V) : T d d e = 0 := by
     rw [hT, ZModModule.add_self, zero_add, hc0]; grind
   have hTswap (d e : V) : T d e d = 0 := by
-    have h : d + e + d = e := by rw [add_right_comm, ZModModule.add_self, zero_add]
-    rw [hT, h, ZModModule.add_self, hc0, add_comm e d]; grind
-  obtain ⟨θ₀, hθ₀⟩ := exists_map_add_eq_add_add T fun d ↦ LinearMap.ext (hTself d)
+    rw [hT, add_right_comm d e d, ZModModule.add_self, zero_add, hc0, add_comm e d]; grind
+  obtain ⟨θ₀, hθ₀⟩ := T.exists_map_add_eq_add_add fun d ↦ LinearMap.ext (hTself d)
   have hθ₀0 : θ₀ 0 = 0 := by simpa using hθ₀ 0 0
   -- `q(d) = θ₀(d)(d) + c(d)` is a quadratic form: its polarization is bilinear.
   have hpolar (d e : V) : polar (fun x ↦ θ₀ x x + c x) d e =
