@@ -47,8 +47,8 @@ The telescope map of `f` is the telescope map of the constant sequence `f`
 
 The elements `f` whose telescope map is bijective on `M` form an ideal: a multiple `r * f` and a
 sum `f + g` reduce to the invertibility of `1 - f • W` for endomorphisms `W` of `ℕ → M`
-(`Function.Bijective.one_sub_smul`). Hence derived completeness for `Ideal.span s` may be tested on
-the generators in `s` (Stacks, Tag 091Q).
+(`Function.Bijective.seqTelescope_const_mul`, `Function.Bijective.seqTelescope_const_add`). Hence
+derived completeness for `Ideal.span s` may be tested on the generators in `s` (Stacks, Tag 091Q).
 
 ## Main definitions
 
@@ -60,8 +60,6 @@ the generators in `s` (Stacks, Tag 091Q).
 * `TauCeti.isDerivedComplete_iff_lim_eq_bot_and_subsingleton_limOne`: `M` is derived
   `I`-complete if and only if every tower `M ←f M ←f ⋯` with `f ∈ I` has vanishing `lim` and
   `lim¹`.
-* `Function.Bijective.telescope_mul`, `Function.Bijective.telescope_add`: bijectivity of the
-  telescope map of `f` passes to `r * f`, and from `f` and `g` to `f + g`.
 * `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
   derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
@@ -252,49 +250,6 @@ theorem mem_range_of_telescope_approx {S M' X : Type*} [CommRing S] [AddCommGrou
     simpa [hφ, Function.iterate_succ_apply', hstep (next^[j] x)] using congrArg φ huj
   exact ⟨u 0, by simpa using congrFun (hM' htel) 0⟩
 
-/-- The telescope map of `f` is bijective on a product of modules on each of which it is
-bijective, since it acts on each coordinate separately. -/
-theorem bijective_telescope_pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)]
-    [∀ i, Module R (M i)] {f : R} (h : ∀ i, Bijective (telescope (M i) f)) :
-    Bijective (telescope (∀ i, M i) f) := by
-  refine ⟨fun x y hxy ↦ funext fun n ↦ funext fun i ↦ ?_, fun y ↦ ?_⟩
-  · have := (h i).1 (a₁ := fun n ↦ x n i) (a₂ := fun n ↦ y n i)
-      (funext fun n ↦ by simpa using congr_fun (congr_fun hxy n) i)
-    exact congr_fun this n
-  · choose x hx using fun i ↦ (h i).2 fun n ↦ y n i
-    exact ⟨fun n i ↦ x i n, funext fun n ↦ funext fun i ↦ by simpa using congr_fun (hx i) n⟩
-
-/-- If the telescope map `(xₙ) ↦ (xₙ - f • xₙ₊₁)` is bijective on `M`, then so is the telescope
-map `(xₙ) ↦ (xₙ - (r * f) • xₙ₊₁)` for every `r`. -/
-theorem _root_.Function.Bijective.telescope_mul {f : R} (h : Bijective (telescope M f)) (r : R) :
-    Bijective (telescope M (r * f)) := by
-  -- The telescope map of `r * f` is `1 - f • W` for the weighted shift `W = (xₙ) ↦ (r • xₙ₊₁)`.
-  have hW : telescope M (r * f) = 1 - f • weightedShift M (fun _ ↦ r) := by
-    ext x n
-    simp [smul_smul, mul_comm]
-  rw [hW]
-  refine Bijective.one_sub_smul ?_ _
-  rw [seqTelescope_const]
-  exact bijective_telescope_pi fun _ : ℕ ↦ h
-
-/-- If the telescope maps of `f` and of `g` are bijective on `M`, then so is the telescope map of
-`f + g`. -/
-theorem _root_.Function.Bijective.telescope_add {f g : R} (hf : Bijective (telescope M f))
-    (hg : Bijective (telescope M g)) : Bijective (telescope M (f + g)) := by
-  -- With `T` the telescope map of `f` and `S` the shift, the telescope map of `f + g` is
-  -- `1 - f • S - g • S = T (1 - g • T⁻¹ S)`.
-  let T := LinearEquiv.ofBijective (telescope M f) hf
-  let S : Module.End R (ℕ → M) := weightedShift M fun _ ↦ 1
-  have hT : telescope M (f + g) = T.toLinearMap * (1 - g • (T.symm.toLinearMap * S)) := by
-    have hTT : T.toLinearMap * T.symm.toLinearMap = 1 := by ext; simp
-    rw [mul_sub, mul_one, mul_smul_comm, ← mul_assoc, hTT, one_mul]
-    ext x n
-    simp [T, S, add_smul, sub_sub]
-  rw [hT]
-  refine T.bijective.comp (Bijective.one_sub_smul ?_ _)
-  rw [seqTelescope_const]
-  exact bijective_telescope_pi fun _ : ℕ ↦ hg
-
 end Telescope
 
 variable (I M) in
@@ -314,12 +269,13 @@ theorem isDerivedComplete_iff :
 `(xₙ) ↦ (xₙ - f • xₙ₊₁)` is bijective on `M` for every `f ∈ s`. -/
 theorem isDerivedComplete_span_iff {s : Set R} :
     IsDerivedComplete (Ideal.span s) M ↔ ∀ f ∈ s, Bijective (telescope M f) := by
+  simp only [isDerivedComplete_iff, ← seqTelescope_const]
   refine ⟨fun h f hf ↦ h f (Ideal.subset_span hf), fun h f hf ↦ ?_⟩
   induction hf using Submodule.span_induction with
   | mem f hf => exact h f hf
-  | zero => simpa using bijective_id
-  | add f g _ _ hf hg => exact hf.telescope_add hg
-  | smul r f _ hf => exact hf.telescope_mul r
+  | zero => simpa [seqTelescope_const] using bijective_id
+  | add f g _ _ hf hg => exact hf.seqTelescope_const_add hg
+  | smul r f _ hf => exact hf.seqTelescope_const_mul r
 
 /-- A module `M` is derived `(f)`-complete if and only if the telescope map
 `(xₙ) ↦ (xₙ - f • xₙ₊₁)` is bijective on `M`. -/
@@ -418,7 +374,11 @@ theorem of_exact {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
 /-- Products of derived complete modules are derived complete. -/
 theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
     (h : ∀ i, IsDerivedComplete I (M i)) : IsDerivedComplete I (∀ i, M i) :=
-  fun _ hf ↦ bijective_telescope_pi fun i ↦ (h i).bijective hf
+  fun f hf ↦ by
+    rw [← seqTelescope_const]
+    exact bijective_seqTelescope_pi fun i ↦ by
+      rw [seqTelescope_const]
+      exact (h i).bijective hf
 
 /-- In a derived `I`-complete module, every series `∑ fʲ • cⱼ` with `f ∈ I` has a sum `L` whose
 remainder after `n` terms lies in `(f)ⁿ M`. -/
