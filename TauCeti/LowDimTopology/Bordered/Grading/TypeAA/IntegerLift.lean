@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.OfUngraded
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeAA.Basic
-import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Integer lifts of the gradings of type `AA` bimodules
@@ -108,31 +107,16 @@ theorem isIntGraded_coarsenGrading (hMm : Mm.IsGraded Bg Ag Mg l) (φA : GA →*
   refine (coarsenGrading_le_iff (N := (coarsenGrading Mg ψ _).comap (Mm.act i j b a))).2
     (fun s hs y hy ↦ ?_) hx
   rw [Submodule.mem_comap]
-  -- The left inputs lie in the spans of the pieces over their degrees; by multilinearity it
-  -- suffices to treat homogeneous left inputs `b' k ∈ Bg (h k)`.
-  let ev : MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ A) (M →ₗ[R] M) →ₗ[R] M :=
-    (LinearMap.applyₗ (R := R) y).comp
-      (⟨⟨fun F ↦ F a, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ :
-        MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ A) (M →ₗ[R] M) →ₗ[R] M →ₗ[R] M)
-  have hspanB := (ev.compMultilinearMap (Mm.act i j)).map_mem_span_image_pi
-    (fun k ↦ ⋃ (h) (_ : (φB h).toAdd = d k), (Bg h : Set B)) (m := b) fun k ↦ by
-      simpa [Submodule.span_iUnion₂, coarsenGrading_apply] using hb k
-  refine Submodule.span_le.2 ?_ hspanB
-  rintro _ ⟨b', hb', rfl⟩
-  simp only [Set.mem_pi, Set.mem_univ, Set.mem_iUnion, true_implies] at hb'
-  choose h hh hbh using hb'
-  simp only [ev, LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.coe_mk,
-    AddHom.coe_mk, LinearMap.applyₗ_apply_apply, SetLike.mem_coe]
+  -- The left inputs lie in the coarsened pieces; by multilinearity it suffices to treat
+  -- homogeneous left inputs `b' k ∈ Bg (h k)`.
+  refine ((LinearMap.applyₗ (R := R) y).comp (FunLike.evalLinearMap R
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ A) (M →ₗ[R] M)) a)).compMultilinearMap
+      (Mm.act i j) |>.map_mem_of_mem_coarsenGrading hb fun h b' hh hbh ↦ ?_
+  rw [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, FunLike.evalLinearMap_apply]
   -- Likewise for the right inputs: reduce to homogeneous right inputs `a' k ∈ Ag (g k)`.
-  have hspanA :=
-    ((LinearMap.applyₗ (R := R) y).compMultilinearMap (Mm.act i j b')).map_mem_span_image_pi
-      (fun k ↦ ⋃ (g) (_ : (φA g).toAdd = e k), (Ag g : Set A)) (m := a)
-      fun k ↦ by simpa [Submodule.span_iUnion₂, coarsenGrading_apply] using ha k
-  refine Submodule.span_le.2 ?_ hspanA
-  rintro _ ⟨a', ha', rfl⟩
-  simp only [Set.mem_pi, Set.mem_univ, Set.mem_iUnion, true_implies] at ha'
-  choose g hg hag using ha'
-  rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply, SetLike.mem_coe]
+  refine ((LinearMap.applyₗ (R := R) y).compMultilinearMap
+    (Mm.act i j b')).map_mem_of_mem_coarsenGrading ha fun g a' hg hag ↦ ?_
+  rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply]
   have hdeg := lift_smul_smul_smul φA φB ψ hl hψA hψB h g s
   rw [hs, Finset.sum_congr rfl fun k _ ↦ hh k, Finset.sum_congr rfl fun k _ ↦ hg k] at hdeg
   exact hdeg ▸ le_coarsenGrading Mg ψ _ (hMm.act_mem hbh hag hy)
