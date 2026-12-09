@@ -13,9 +13,9 @@ import Mathlib.LinearAlgebra.Pi
 /-!
 # The Beck–Fiala theorem
 
-If every point lies in at most `t ≥ 1` sets of a finite family `S : ι → Finset V`, then the
-discrepancy of the family is at most `2t − 1`, however many points and sets there are
-(`TauCeti.setSystemDisc_le_two_mul_sub_one`).
+If every point of a finite type `V` lies in at most `t ≥ 1` sets of a finite family
+`S : ι → Finset V`, then the discrepancy of the family is at most `2t − 1`, a bound independent of
+how many points and sets there are (`TauCeti.setSystemDisc_le_two_mul_sub_one`).
 
 The proof is the floating-colour argument. Start from the fractional colouring `y = 0` in the
 cube `[-1, 1]^V`. A point is frozen when `y v = ±1` and floating otherwise, and a set is dangerous
@@ -147,10 +147,10 @@ private theorem abs_sum_sub_lt_two_mul [DecidableEq V] {s P : Finset V} {x : V �
         rw [sum_const, nsmul_eq_mul, mul_comm]
         gcongr
 
-/-- **Rounding a fractional colouring.** Let every point lie in at most `t ≥ 1` of the sets `S i`.
-Every `y ∈ [-1, 1]^V` can be rounded to a colouring `x : V → ℤˣ` which agrees with `y` wherever
-`y v = ±1` and changes the sum over every set by less than `2t`:
-`|∑ v ∈ S i, (x v - y v)| < 2t`. -/
+/-- **Rounding a fractional colouring.** For finitely many points and sets, let every point lie in
+at most `t ≥ 1` of the sets `S i`. Every `y ∈ [-1, 1]^V` can be rounded to a colouring
+`x : V → ℤˣ` which agrees with `y` wherever `y v = ±1` and changes the sum over every set by less
+than `2t`: `|∑ v ∈ S i, (x v - y v)| < 2t`. -/
 theorem exists_coloring_abs_sum_sub_lt [Fintype ι] [Finite V] [DecidableEq V]
     (S : ι → Finset V) {t : ℕ} (ht : 1 ≤ t) (hdeg : ∀ v, #{i | v ∈ S i} ≤ t) {y : V → ℝ}
     (hy : ∀ v, |y v| ≤ 1) :
@@ -201,7 +201,7 @@ theorem exists_coloring_abs_sum_sub_lt [Fintype ι] [Finite V] [DecidableEq V]
       (fun v hv ↦ hxy v (hfrozen v hv)) (not_lt.1 hi)
 
 /-- **The Beck–Fiala theorem.** If every point lies in at most `t ≥ 1` sets of a finite family
-`S`, then the discrepancy of the family is at most `2t − 1`. -/
+`S` of subsets of a finite type `V`, then the discrepancy of the family is at most `2t − 1`. -/
 theorem setSystemDisc_le_two_mul_sub_one [Finite ι] [Finite V] (S : ι → Finset V) (t : ℕ)
     (ht : 1 ≤ t) (hdeg : ∀ v, Nat.card {i // v ∈ S i} ≤ t) :
     setSystemDisc S ≤ 2 * t - 1 := by
