@@ -42,8 +42,6 @@ internal-degree spectral sequence with the Čech cohomology of the terms of `P`.
   at `(p, q)` is the total Čech cohomology in degree `p + q` of the graded piece `Φ_{q+1}/Φ_q`.
 * `TauCeti.CategoryTheory.cechTotalSpectralSequenceFirstPageXIso`: the first page of the colimit
   spectral sequence at `(p, q)` is the degree `p + q` Čech hypercohomology of the graded piece.
-* `TauCeti.CategoryTheory.cokernelPresheafStupidFiltrationEvalIso`: the graded piece of the
-  filtration by internal degree has the degree `-q-1` terms of `P`.
 
 ## Main results
 
@@ -51,8 +49,6 @@ internal-degree spectral sequence with the Čech cohomology of the terms of `P`.
   fixed-family identification intertwines refinement maps.
 * `TauCeti.CategoryTheory.ι_cechTotalSpectralSequenceFirstPageXIso_hom`: the colimit
   identification is induced by the fixed-family ones.
-* `TauCeti.CategoryTheory.isZero_cokernel_presheafStupidFiltration_map_obj_X`: the graded piece of
-  the filtration by internal degree is concentrated in degree `-q-1`.
 
 ## References
 
@@ -227,89 +223,5 @@ lemma ι_cechTotalSpectralSequenceFirstPageXIso_hom (j : J) :
   exact HasColimit.ι_isoOfNatIso_hom _ j
 
 end Colimit
-
-/-! ### The graded pieces of the filtration by internal degree -/
-
-section Stupid
-
-variable (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (q : ℤ)
-
-/-- The cokernel sequence `σ^{≥ -q} P ⟶ σ^{≥ -q-1} P ⟶ σ^{≥ -q-1} P / σ^{≥ -q} P` is short exact
-at every object and in every degree. -/
-private lemma shortExact_cokernelSequence_presheafStupidFiltration_map (X : Cᵒᵖ) (i : ℤ) :
-    ((ShortComplex.cokernelSequence ((presheafStupidFiltration P).map
-      (TauCeti.eIntHomOfLE (lt_add_one q).le))).map
-        ((evaluation Cᵒᵖ (CochainComplex A ℤ)).obj X ⋙
-          HomologicalComplex.eval A (ComplexShape.up ℤ) i)).ShortExact :=
-  (TauCeti.cokernelSequence_shortExact _).map_of_exact _
-
-/-- The graded piece `σ^{≥ -q-1} P / σ^{≥ -q} P` of the filtration of a presheaf of complexes by
-internal degree vanishes outside the degree `-q-1`. -/
-lemma isZero_cokernel_presheafStupidFiltration_map_obj_X (X : Cᵒᵖ) {i : ℤ} (hi : i ≠ -(q + 1)) :
-    IsZero (((cokernel ((presheafStupidFiltration P).map
-      (TauCeti.eIntHomOfLE (lt_add_one q).le))).obj X).X i) := by
-  have hS := shortExact_cokernelSequence_presheafStupidFiltration_map P q X i
-  rcases lt_or_gt_of_ne hi with hi | hi
-  · -- below the degree `-q-1`, the middle term `σ^{≥ -q-1} P(X)` vanishes
-    have := hS.epi_g
-    exact IsZero.of_epi (((cokernel.π ((presheafStupidFiltration P).map
-      (TauCeti.eIntHomOfLE (lt_add_one q).le))).app X).f i)
-      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q + 1) hi)
-  · -- above it, both pieces are `P(X)`, so the first map is an isomorphism
-    refine hS.isIso_f_iff.1 ?_
-    have h₁ := isIso_presheafStupidFiltrationι_app_f P X (n := q) (i := i) (by lia)
-    have h₂ := isIso_presheafStupidFiltrationι_app_f P X (n := q + 1) (i := i) (by lia)
-    have w := congrArg (fun φ ↦ (φ.app X).f i)
-      (presheafStupidFiltration_map_comp_presheafStupidFiltrationι P
-        (TauCeti.eIntHomOfLE (lt_add_one q).le))
-    rw [NatTrans.comp_app, HomologicalComplex.comp_f] at w
-    rw [← w] at h₁
-    exact IsIso.of_isIso_comp_right
-      ((((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le)).app X).f i)
-      (((presheafStupidFiltrationι P (q + 1 : ℤ)).app X).f i)
-
-/-- In the degree `-q-1`, the projection of `σ^{≥ -q-1} P` onto the graded piece
-`σ^{≥ -q-1} P / σ^{≥ -q} P` is an isomorphism, since `σ^{≥ -q} P` vanishes there. -/
-instance isIso_whiskerRight_cokernel_π_presheafStupidFiltration_map :
-    IsIso (Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
-      (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1)))) :=
-  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
-      (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
-    (shortExact_cokernelSequence_presheafStupidFiltration_map P q X (-(q + 1))).isIso_g_iff.2
-      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q) (by lia))
-  NatIso.isIso_of_isIso_app _
-
-/-- In the degree `-q-1`, the inclusion of `σ^{≥ -q-1} P` into `P` is an isomorphism. -/
-instance isIso_whiskerRight_presheafStupidFiltrationι :
-    IsIso (Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
-      (HomologicalComplex.eval A _ (-(q + 1)))) :=
-  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
-      (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
-    isIso_presheafStupidFiltrationι_app_f P X le_rfl
-  NatIso.isIso_of_isIso_app _
-
-/-- The presheaf of degree `-q-1` terms of the graded piece `σ^{≥ -q-1} P / σ^{≥ -q} P` of the
-filtration by internal degree is the presheaf of degree `-q-1` terms of `P`. -/
-def cokernelPresheafStupidFiltrationEvalIso :
-    cokernel ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le)) ⋙
-        HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1)) ≅
-      P ⋙ HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1)) :=
-  (asIso (Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
-      (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1))))).symm ≪≫
-    asIso (Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
-      (HomologicalComplex.eval A _ (-(q + 1))))
-
-/-- The identification `cokernelPresheafStupidFiltrationEvalIso` sends the projection of
-`σ^{≥ -q-1} P` onto the graded piece to the inclusion `σ^{≥ -q-1} P ⟶ P`, in degree `-q-1`. -/
-@[reassoc (attr := simp)]
-lemma whiskerRight_cokernel_π_comp_cokernelPresheafStupidFiltrationEvalIso_hom :
-    Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
-        (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1))) ≫
-      (cokernelPresheafStupidFiltrationEvalIso P q).hom =
-    Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
-      (HomologicalComplex.eval A _ (-(q + 1))) := by
-  simp [cokernelPresheafStupidFiltrationEvalIso]
-
-end Stupid
 
 end TauCeti.CategoryTheory
