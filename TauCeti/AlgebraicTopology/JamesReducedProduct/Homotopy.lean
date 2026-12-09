@@ -50,11 +50,16 @@ namespace JamesReducedProduct
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {x₀ : X} {y₀ : Y}
 
+/-- At the time `t`, the curried homotopy `H.curry t` sends `x` to `H (t, x)`. -/
+private theorem homotopyWith_curry_apply {P : C(X, Y) → Prop} {f g : C(X, Y)}
+    (H : f.HomotopyWith g P) (t : I) (x : X) : H.curry t x = H (t, x) :=
+  rfl
+
 /-- At each time, a homotopy fixing the basepoint `x₀`, starting at a map sending `x₀` to `y₀`, is
 a based map. -/
-private theorem curry_apply_basepoint {f g : C(X, Y)} (H : f.HomotopyRel g {x₀})
+theorem curry_apply_basepoint {f g : C(X, Y)} (H : f.HomotopyRel g {x₀})
     (hf : f x₀ = y₀) (t : I) : H.curry t x₀ = y₀ := by
-  rw [Homotopy.curry_apply, HomotopyWith.coe_toHomotopy, H.eq_fst t rfl, hf]
+  rw [homotopyWith_curry_apply, H.eq_fst t rfl, hf]
 
 /-- The map `J(H t) : J X → J Y` induced by a based homotopy `H` at the time `t` sends a letter `x`
 to the letter `H (t, x)`. -/
@@ -62,7 +67,7 @@ private theorem map_curry_letter {f g : C(X, Y)} (H : f.HomotopyRel g {x₀}) (h
     (t : I) (x : X) :
     map (H.curry t) (curry_apply_basepoint H hf t) (letter x : JamesReducedProduct X x₀) =
       letter (H (t, x)) := by
-  rw [map_letter, Homotopy.curry_apply, HomotopyWith.coe_toHomotopy]
+  rw [map_letter, homotopyWith_curry_apply]
 
 /-- The **homotopy invariance** of the James reduced product: a based homotopy `H` from `f` to `g`
 induces the homotopy `(t, w) ↦ J(H t) w` from `J f` to `J g`, through continuous monoid
@@ -77,7 +82,7 @@ def mapHomotopy {f g : C(X, Y)} (H : f.HomotopyRel g {x₀}) (hf : f x₀ = y₀
     have h : Continuous fun p : JamesReducedProduct X x₀ × I =>
         map (H.curry p.2) (curry_apply_basepoint H hf p.2) p.1 :=
       continuous_prod_iff.2 fun n S v => by
-        simp only [map_mk, Function.comp_def, Homotopy.curry_apply, HomotopyWith.coe_toHomotopy]
+        simp only [map_mk, Function.comp_def, homotopyWith_curry_apply]
         exact continuous_mk (by fun_prop)
     exact h.comp continuous_swap
   map_zero_left w := by
@@ -93,8 +98,7 @@ homotopy `H` is the continuous monoid homomorphism `J(H t)`. -/
 theorem mapHomotopy_apply {f g : C(X, Y)} (H : f.HomotopyRel g {x₀}) (hf : f x₀ = y₀)
     (hg : g x₀ = y₀) (t : I) (w : JamesReducedProduct X x₀) :
     mapHomotopy H hf hg (t, w) =
-      map (H.curry t)
-        (by rw [Homotopy.curry_apply, HomotopyWith.coe_toHomotopy, H.eq_fst t rfl, hf]) w :=
+      map (H.curry t) (curry_apply_basepoint H hf t) w :=
   (rfl)
 
 /-- The homotopy induced by a based homotopy sends a letter `x` at the time `t` to the letter
