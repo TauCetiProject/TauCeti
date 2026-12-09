@@ -57,7 +57,7 @@ theorem ibpBounds_params_one (x : Fin 2 → ℝ) (ε : ℝ) :
         ![max 0 (x 0 + ε), max 0 (x 0 + x 1 + 2 * ε)]) := by
   rw [← Fin.succ_zero_eq_one, MLPSpec.ibpBounds_succ]
   simp only [Fin.castSucc_zero, MLPSpec.ibpBounds_zero, params_zero, layerActivation_zero,
-    ibpAffine_sub_const_add_const]
+    ibpAffine_sub_add]
   have hr : !![(1 : ℝ), 0; 1, 1].map abs *ᵥ Function.const (Fin 2) ε = ![ε, 2 * ε] := by
     ext p
     fin_cases p <;> simp [mulVec, dotProduct, Fin.sum_univ_two, two_mul]
@@ -73,7 +73,9 @@ theorem ibpGapBounds_params (x : Fin 2 → ℝ) (ε : ℝ) :
   rw [MLPSpec.ibpGapBounds_def]
   simp only [Fin.reduceLast, Fin.reduceCastSucc, params_one]
   rw [ibpBounds_params_one]
-  simp [ibpAffine_fst, mulVec, dotProduct, Fin.sum_univ_two, vecHead, vecTail]
+  simp only [ibpAffine_fst, mulVec, dotProduct, Fin.sum_univ_two, Pi.add_apply, Pi.sub_apply,
+    Pi.smul_apply, Pi.zero_apply, smul_eq_mul, map_apply, of_apply, cons_val', cons_val_zero,
+    cons_val_one, sub_zero, abs_one, abs_neg]
   ring
 
 /-- At the reference input `(1, -1)` and for `0 ≤ ε ≤ 1`, the specification-layer bound on the

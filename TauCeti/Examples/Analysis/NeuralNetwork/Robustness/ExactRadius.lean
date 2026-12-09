@@ -22,8 +22,8 @@ complement of the quadrant. In the sup norm and in the Euclidean norm alike it i
 `max 0 (min (x 0) (-x 1))`: the ball of radius `min (x 0) (-x 1)` stays in the quadrant, and the
 point obtained by moving one coordinate of `x` to `0` lies on its boundary. At `x₀ = (1, -1)`,
 where the logits are `(1, 0)` and the margin is `1`, the certified radius is `1` in both norms.
-These exact values are the reference against which the certified radii of the Lipschitz-margin,
-LipSDP, interval and linear-relaxation certificates of this network are measured.
+These exact values are compared with the interval certificate in
+`TauCeti.Examples.IntervalBound`.
 
 ## Main declarations
 
@@ -109,7 +109,8 @@ margin `1`. -/
 theorem realize_params_center : spec.realize params center = ![1, 0] := by
   norm_num [realize_params]
 
-/-- The network predicts the class `0` at `x` exactly when `0 < x 0` and `x 1 < 0`. -/
+/-- The network is certified with class `0` on `S` exactly when `S` lies in the open quadrant
+`0 < x 0`, `x 1 < 0`. -/
 theorem certifiedOn_zero_iff {S : Set (Fin 2 → ℝ)} :
     CertifiedOn (spec.realize params) S 0 ↔ ∀ x ∈ S, 0 < x 0 ∧ x 1 < 0 := by
   rw [certifiedOn_iff]
