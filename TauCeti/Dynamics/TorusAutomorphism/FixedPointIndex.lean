@@ -49,7 +49,7 @@ Through the comparison of the orbit zeta function of a perturbation with the fix
 zeta function
 (`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta`),
 this computes the specialized orbit zeta function of the mapping torus of every diffeomorphism of
-a torus with nondegenerate periodic points which is homotopic to a linear map, such as a
+a torus with nondegenerate periodic points which is homotopic to a linear map, such as a generic
 Hamiltonian perturbation of the identity of the two-torus, for which it is `1`.
 
 ## Main results
@@ -101,9 +101,7 @@ theorem globalFixedPointIndex_smulVecHom_eq_zero {A : Matrix ι ι ℤ} (hA : (1
   -- A fixed point `A • x + c = x` of the affine map would give `(1 - A) • x = c`.
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_addRight,
     ContinuousAddMonoidHom.coe_toContinuousMap] at hx
-  rw [smulVecHom_sub_apply, smulVecHom_one, ContinuousAddMonoidHom.coe_id, id_eq,
-    sub_eq_iff_eq_add']
-  exact hx.symm
+  simpa [smulVecHom_sub_apply] using sub_eq_of_eq_add' hx.symm
 
 end Matrix
 
@@ -176,7 +174,7 @@ omit [Fintype ι] [DecidableEq ι] in
 the identity, and every index `i(idⁿ) = det (1 - 1) = 0` vanishes. So the dynamical zeta function of
 a perturbation of the identity with nondegenerate periodic points is `1`, and no product over the
 degenerate periodic orbits of the identity is involved. -/
-theorem fixedPointIndexZeta_id [Finite ι] [Nonempty ι] (k : Type) [Field k] [Algebra ℚ k] :
+theorem fixedPointIndexZeta_id [Finite ι] [Nonempty ι] (k : Type*) [CommRing k] [Algebra ℚ k] :
     (ContinuousMap.id (ι → AddCircle p)).fixedPointIndexZeta k = 1 := by
   classical
   have := Fintype.ofFinite ι
@@ -187,9 +185,7 @@ theorem fixedPointIndexZeta_id [Finite ι] [Nonempty ι] (k : Type) [Field k] [A
     globalFixedPointIndex_iterate_generalLinearGroup_smul]
   simp only [Matrix.GeneralLinearGroup.coe_one, one_pow, sub_self, Matrix.det_zero, Int.cast_zero]
   -- Every coefficient `i(idⁿ) / n` vanishes, and `exp` has constant coefficient `1`.
-  rw [show (PowerSeries.mk fun n : ℕ ↦ (n : ℚ)⁻¹ • (0 : k)) = 0 from
-      PowerSeries.ext fun _ ↦ by simp,
-    PowerSeries.subst_zero_eq_C_constantCoeff]
-  simp
+  have h0 : PowerSeries.mk (fun _ : ℕ ↦ (0 : k)) = 0 := PowerSeries.ext fun _ ↦ by simp
+  simp [h0, PowerSeries.subst_zero_eq_C_constantCoeff]
 
 end AddCircle

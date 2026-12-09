@@ -77,7 +77,7 @@ with vacuum coefficient `1` (`TauCeti.SmoothMappingTorus.`
 `orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul`).
 
 **Perturbations.** A diffeomorphism `ψ` of the torus homotopic to `x ↦ A • x` whose iterates have
-only nondegenerate fixed points, such as a Hamiltonian perturbation of `x ↦ A • x`, has the same
+only nondegenerate fixed points, such as a generic perturbation of `x ↦ A • x`, has the same
 univariate orbit zeta function `exp (∑_{n ≥ 1} det (1 - Aⁿ) tⁿ / n)`, even when some `Aⁿ` has
 eigenvalue `1` (`TauCeti.SmoothMappingTorus.`
 `mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul`): both are the fixed-point
@@ -506,7 +506,7 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit
 
 /-- **The orbit zeta function of a perturbation of a linear torus map.** Let `ψ` be a
 diffeomorphism of the torus `ι → AddCircle p` homotopic to the map `x ↦ A • x` of some
-`A ∈ GL(ι, ℤ)`, all of whose iterates have only nondegenerate fixed points, such as a Hamiltonian
+`A ∈ GL(ι, ℤ)`, all of whose iterates have only nondegenerate fixed points, such as a generic
 perturbation of `x ↦ A • x`, and let `x i` be points of least periods `d i > 0`, one on each
 periodic orbit of `ψ`. Over a field `k` of characteristic zero, the pushforward of the orbit zeta
 function of the mapping torus of `ψ` along the integral time period is the image at `t = e^1` of the
@@ -536,12 +536,12 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul
 omit [DecidableEq ι] in
 /-- **The orbit zeta function of a perturbation of the identity of a torus is `1`.** Let `ψ` be a
 diffeomorphism of a torus `ι → AddCircle p` of positive dimension, homotopic to the identity, all of
-whose iterates have only nondegenerate fixed points, such as a Hamiltonian perturbation of the
-identity of the two-torus, and let `x i` be points of least periods `d i > 0`, one on each periodic
-orbit of `ψ`. Over a field `k` of characteristic zero, the pushforward of the orbit zeta function of
-the mapping torus of `ψ` along the integral time period is `1`: its coefficient in every positive
-period vanishes. The identity itself has only degenerate, nonisolated periodic points, and its
-contribution is computed through the fixed-point index (`AddCircle.fixedPointIndexZeta_id`). -/
+whose iterates have only nondegenerate fixed points, such as a generic Hamiltonian perturbation of
+the identity of the two-torus, and let `x i` be points of least periods `d i > 0`, one on each
+periodic orbit of `ψ`. Over a field `k` of characteristic zero, the pushforward of the orbit zeta
+function of the mapping torus of `ψ` along the integral time period is `1`: its coefficient in every
+positive period vanishes. The identity itself has only degenerate, nonisolated periodic points, and
+its contribution is computed through the fixed-point index (`AddCircle.fixedPointIndexZeta_id`). -/
 theorem mapRingHom_orbitZeta_eq_one_of_homotopic_id [Nonempty ι]
     {ψ : (ι → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ),
       ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)⟯ (ι → AddCircle p)}
