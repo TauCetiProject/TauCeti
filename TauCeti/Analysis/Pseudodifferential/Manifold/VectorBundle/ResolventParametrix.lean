@@ -422,7 +422,7 @@ values in `ℂ^ι` supported in the support of `ψ`, with `θ = 1` on the suppor
 that in the chart `Op(p) w - z w = h` for the matrix symbol `p` of the compressions of `P` by `θ`.
 Then the pullbacks through `θ` satisfy `P g - z g = (the pullback of h)` on `M`, with `g` the
 pullback of `w` and `P` acting on `ℂ ⊗ V` by complexification. -/
-private theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
+theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
     {ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
     {w : 𝓢(CoordinateSpace n, ι → ℂ)} (hwψ : tsupport w ⊆ tsupport ψ) {z : ℂ} {h : 𝒞ℂ}
     (hloc : ∀ x, quantizeSchwartzValue (𝔭 θ).toSymbol.coefficient w x - z • w x = h x) :
