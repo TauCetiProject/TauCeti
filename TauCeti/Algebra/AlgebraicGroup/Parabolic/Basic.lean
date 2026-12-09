@@ -291,9 +291,8 @@ theorem comapOfIso {H L : FiniteTypeCommHopfAlgCat.{u, v} k} {I : HopfIdeal k L.
         (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) I).comapOfSurjective
           (FiniteTypeCommHopfAlgCat.toBialgHom eK.hom)
           (ConcreteCategory.bijective_of_isIso eK.hom).2 :=
-    CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso (K := AlgebraicClosure k) I
-      ((forget₂ (FiniteTypeCommHopfAlgCat.{u, v} k)
-        (_root_.CommHopfAlgCat.{v} k)).mapIso e)
+    CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := AlgebraicClosure k) I
+      e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2
   -- `IsParabolic k L.obj I` base-changes the bundled object `⟨L.obj, _⟩`, which is `L` by
   -- structure eta, so it is the algebraically closed predicate for the base change of `L`.
   have h := IsParabolicOverAlgClosed.comapOfIso
