@@ -709,19 +709,15 @@ theorem toNonabelianH1_injective (hE : IsGroupExtension G M.continuousBoundary p
   -- in the kernel of `p`, so they are the boundaries of the values of a continuous map
   -- `v : G → T`, which gauges the twist of `z` by `a` into `z'`. The defects then agree because
   -- the boundary is injective.
-  have hmem (g : G) : z'.cochain g * (a⁻¹ * z.cochain g * g • a)⁻¹ ∈
-      Set.range M.continuousBoundary :=
-    (hE.mulExact _).mp <| by
-      simp only [map_mul, map_inv, hE.map_smul_right, hq g]
-      group
-  choose v hv using hmem
-  simp only [continuousBoundary_apply] at hv
-  have hvc : Continuous v := hE.isEmbedding.continuous_iff.mpr <| by
-    simp only [Function.comp_def, continuousBoundary_apply, hv]
-    exact z'.continuous_cochain.mul
-      ((continuous_const.mul z.continuous_cochain).mul (continuous_id.smul continuous_const)).inv
+  obtain ⟨v, hvc, hv⟩ := hE.mulExact.exists_continuous_eq_mul
+    (i := M.continuousBoundary.toMonoidHom) (q := p.toMonoidHom) hE.isEmbedding
+    (b := fun g ↦ a⁻¹ * z.cochain g * g • a)
+    ((continuous_const.mul z.continuous_cochain).mul (continuous_id.smul continuous_const))
+    z'.continuous_cochain (fun g ↦ by simp [hE.map_smul_right, hq g])
+  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, continuousBoundary_apply]
+    at hv
   refine mk_eq_mk_iff.mpr ⟨a, ⟨v, hvc⟩, fun g ↦ ?_, fun g k ↦ hE.isEmbedding.injective ?_⟩
-  · rw [ContinuousMap.coe_mk, hv, inv_mul_cancel_right]
+  · rw [ContinuousMap.coe_mk, hv]
   · simp only [ContinuousMap.coe_mk, continuousBoundary_apply, map_mul M.boundary,
       map_inv M.boundary, boundary_act]
     simp only [IsEquivariant.boundary_smul, hv, OneCocycle.boundary_defect, smul_mul', smul_inv',
@@ -741,19 +737,19 @@ theorem toNonabelianH1_surjective [ContinuousMul G]
   -- Lift `f` along the section to `σ ∘ f`. The failure of the cocycle identity for `σ ∘ f` lies
   -- in the kernel of `p`, so it is the boundary of a continuous defect `u : G × G → T`, whose
   -- coherence holds because the boundary is injective.
-  have hmem (x : G × G) : defect (σ ∘ f) x ∈ Set.range M.continuousBoundary :=
-    (hE.mulExact _).mp <| map_defect_eq_one p.toMonoidHom hE.map_smul_right
-      (fun g k ↦ by simp [hσp _, f.apply_mul]) x
-  choose u hu using hmem
-  simp only [continuousBoundary_apply] at hu
   have hc : Continuous (σ ∘ f) := hσc.comp f.continuous
-  have huc : Continuous u := hE.isEmbedding.continuous_iff.mpr <| by
-    simpa only [Function.comp_def, continuousBoundary_apply, hu] using continuous_defect hc
+  obtain ⟨u, huc, hu⟩ := hE.mulExact.exists_continuous_eq_mul
+    (i := M.continuousBoundary.toMonoidHom) (q := p.toMonoidHom) hE.isEmbedding
+    (b := 1) continuous_const (continuous_defect hc) fun x ↦ by
+      simpa using map_defect_eq_one p.toMonoidHom hE.map_smul_right
+        (fun g k ↦ by simp [hσp _, f.apply_mul]) x
+  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, continuousBoundary_apply,
+    Pi.one_apply, mul_one] at hu
   refine ⟨mk ⟨σ ∘ f, fun g k ↦ u (g, k), hc, huc, fun g k ↦ ?_,
     fun g k l ↦ hE.isEmbedding.injective ?_⟩, ?_⟩
-  · rw [hu, defect_apply]
+  · rw [← hu, defect_apply]
   · simp only [continuousBoundary_apply, map_mul M.boundary, boundary_act]
-    simp only [IsEquivariant.boundary_smul, hu, defect_apply, Function.comp_apply, smul_mul',
+    simp only [IsEquivariant.boundary_smul, ← hu, defect_apply, Function.comp_apply, smul_mul',
       smul_inv', smul_smul, mul_assoc g k l]
     group
   · rw [toNonabelianH1_mk]
