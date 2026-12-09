@@ -133,16 +133,6 @@ end Chart
 
 section Limit
 
-/-- The weighted conformal scale `r √ρ` of the end chart is `2π √(d² ρ)`, where `d` is the distance
-from the point `φ'_q(ζ)` to the center of the end. -/
-private theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_eq (q : Puncture)
-    (ζ : ℝ × ℝ) :
-    (positiveEndBandChart q).scale ζ * √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) =
-      2 * π * √(‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ ^ 2 *
-        cylindricalWeight (positiveEndChart q ζ)) := by
-  rw [positiveEndBandChart_scale, positiveEndBandChart_chart, positiveEndChartScale_apply,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), mul_assoc]
-
 /-- **The conformal factor on an input end.** Far out on an input end `q ≠ ∞`, the weighted
 conformal scale `r √ρ` of the end chart, the conformal factor of the cylindrical metric
 `ρ (ds² + dt²)` read in the chart, tends to `2π`, uniformly in the angular coordinate. -/
@@ -151,7 +141,8 @@ theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf 
     Tendsto (fun ζ ↦ (positiveEndBandChart q).scale ζ *
       √(cylindricalWeight ((positiveEndBandChart q).chart ζ))) (comap Prod.fst atTop)
         (𝓝 (2 * π)) := by
-  simp_rw [positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_eq]
+  simp_rw [positiveEndBandChart_scale, positiveEndBandChart_chart,
+    positiveEndChartScale_mul_sqrt_cylindricalWeight]
   have hw := tendsto_equivRealProdCLM_symm_positiveEndChart_of_ne_inf hq
   -- Writing `w` for the point of the end, `d² ρ` is `1` plus the ratio of the squared distances to
   -- the center of the end and to the other input, which tends to `0`.
@@ -185,66 +176,6 @@ theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf 
     rw [cylindricalWeight_apply, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq,
       endCenter_one]
     field_simp
-
-/-- The quantity `|Z|² ρ(Z)` for the cylindrical weight `ρ(Z) = |Z|⁻² + |Z - 1|⁻²` of the pair of
-pants in complex coordinates. Far out it tends to `2`
-(`TauCeti.Floer.tendsto_normSqMulCylindricalWeight_cobounded`), and the weighted conformal scale
-`r √ρ` of the output end chart is `2π` times its square root
-(`TauCeti.Floer.positiveEndChartScale_inf_mul_sqrt_cylindricalWeight`). -/
-def normSqMulCylindricalWeight (Z : ℂ) : ℝ := ‖Z‖ ^ 2 * ((‖Z‖ ^ 2)⁻¹ + (‖Z - 1‖ ^ 2)⁻¹)
-
-theorem normSqMulCylindricalWeight_apply (Z : ℂ) :
-    normSqMulCylindricalWeight Z = ‖Z‖ ^ 2 * ((‖Z‖ ^ 2)⁻¹ + (‖Z - 1‖ ^ 2)⁻¹) := (rfl)
-
-/-- In terms of the point `z` of the plane, `|Z|² ρ(Z)` is `Complex.normSq Z * ρ(z)`. -/
-theorem normSqMulCylindricalWeight_equivRealProdCLM_symm (z : ℝ × ℝ) :
-    normSqMulCylindricalWeight (Complex.equivRealProdCLM.symm z) =
-      Complex.normSq (Complex.equivRealProdCLM.symm z) * cylindricalWeight z := by
-  rw [normSqMulCylindricalWeight_apply, cylindricalWeight_apply, Complex.normSq_eq_norm_sq,
-    Complex.normSq_eq_norm_sq]
-
-/-- In terms of the point `z` of the plane, `√(|Z|² ρ(Z)) = |Z| √ρ(z)`. -/
-theorem sqrt_normSqMulCylindricalWeight_eq (z : ℝ × ℝ) :
-    √(normSqMulCylindricalWeight (Complex.equivRealProdCLM.symm z)) =
-      ‖Complex.equivRealProdCLM.symm z‖ * √(cylindricalWeight z) := by
-  rw [normSqMulCylindricalWeight_equivRealProdCLM_symm, Complex.normSq_eq_norm_sq,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-
-/-- Away from `0`, `|Z|² ρ(Z) = 1 + |Z|² / |Z - 1|²` is at least `1`. -/
-theorem one_le_normSqMulCylindricalWeight {Z : ℂ} (hZ : Z ≠ 0) :
-    1 ≤ normSqMulCylindricalWeight Z := by
-  rw [normSqMulCylindricalWeight_apply, mul_add,
-    mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hZ))]
-  exact le_add_of_nonneg_right (by positivity)
-
-/-- Far out, `|Z|² ρ(Z)` tends to `2`: near `∞` the cylindrical weight `|Z|⁻² + |Z - 1|⁻²` is about
-`2 |Z|⁻²`. -/
-theorem tendsto_normSqMulCylindricalWeight_cobounded :
-    Tendsto normSqMulCylindricalWeight (Bornology.cobounded ℂ) (𝓝 2) := by
-  have he : Tendsto Complex.equivRealProdCLM (Bornology.cobounded ℂ) (cocompact (ℝ × ℝ)) := by
-    rw [Metric.cobounded_eq_cocompact, ← Complex.equivRealProdCLM.toHomeomorph.map_cocompact]
-    exact tendsto_map
-  have h := (tendsto_normSq_mul_cylindricalWeight_add 0).comp he
-  simp only [add_zero, comp_def, ← normSqMulCylindricalWeight_equivRealProdCLM_symm,
-    ContinuousLinearEquiv.symm_apply_apply] at h
-  exact h
-
-/-- The weighted conformal scale `r √ρ` of the output end chart is `2π √(|Z|² ρ(Z))`. -/
-theorem positiveEndChartScale_inf_mul_sqrt_cylindricalWeight (ζ : ℝ × ℝ) :
-    positiveEndChartScale inf ζ * √(cylindricalWeight (positiveEndChart inf ζ)) =
-      2 * π * √(normSqMulCylindricalWeight
-        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))) := by
-  rw [positiveEndChartScale_apply, endCenter_inf, sub_zero, sqrt_normSqMulCylindricalWeight_eq]
-  ring
-
-/-- Far out, `|Z|² ρ(Z)` is `1 + |(1 - Z⁻¹)⁻¹|²`, a continuous function of `Z⁻¹` near `0`. -/
-theorem normSqMulCylindricalWeight_eq_one_add {Z : ℂ} (hZ : Z ≠ 0) (hZ1 : Z ≠ 1) :
-    normSqMulCylindricalWeight Z = 1 + ‖(1 - Z⁻¹)⁻¹‖ ^ 2 := by
-  have h1 : (1 - Z⁻¹)⁻¹ = Z / (Z - 1) := by
-    field_simp [sub_ne_zero.2 hZ1]
-  have hZn : ‖Z‖ ≠ 0 := norm_ne_zero_iff.2 hZ
-  rw [normSqMulCylindricalWeight_apply, h1, norm_div, mul_add, mul_inv_cancel₀ (pow_ne_zero 2 hZn),
-    div_pow, div_eq_mul_inv]
 
 /-- **The conformal factor on the output end.** Far out on the output end `∞`, the weighted
 conformal scale `r √ρ` of the end chart, the conformal factor of the cylindrical metric
