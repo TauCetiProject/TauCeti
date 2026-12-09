@@ -96,8 +96,7 @@ theorem eventually_exists_norm_eq_of_inertiaDeg_eq_one (c : Pic O) :
   filter_upwards [eventually_picClass_eq_one_of_mk_pow_eq O hK c e,
     O.index.primeFactors.finite_toSet.compl_mem_cofinite, eventually_cofinite_ne 0]
     with p hpic hd hp0 P ⟨_, _⟩ hdeg
-  have hp := P.prime_of_isPrime_of_liesOver hp0
-  have : Fact p.Prime := ⟨hp⟩
+  have : Fact p.Prime := ⟨P.prime_of_isPrime_of_liesOver hp0⟩
   -- The prime of `K` below `P` has degree one, hence norm `p`, and is prime to the conductor.
   let q := P.under (𝓞 K)
   have hq : q.absNorm = p := by
@@ -105,11 +104,10 @@ theorem eventually_exists_norm_eq_of_inertiaDeg_eq_one (c : Pic O) :
       (mul_eq_one.mp ((Ideal.inertiaDeg_tower q P).symm.trans hdeg)).1, pow_one]
   let J : integralIdealsPrimeTo O.conductorModulus :=
     ⟨q, O.mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime
-      (fun h ↦ hd (Nat.mem_primeFactors.mpr ⟨hp, h, O.index_ne_zero⟩)) q⟩
+      (fun h ↦ hd (Nat.mem_primeFactors.mpr ⟨Fact.out, h, O.index_ne_zero⟩)) q⟩
   -- Residue degree one makes Frobenius fix `x` modulo `P`, hence modulo a prime above `P`.
   have : P.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal P (Ideal.span {(p : ℤ)})
   obtain ⟨Q, _, _⟩ := Ideal.nonempty_primesOver (S := 𝓞 (ringClassField O)) P
-  have : Q.LiesOver (Ideal.span {(p : ℤ)}) := Ideal.LiesOver.trans Q P _
   let z : 𝓞 M := ⟨⟨x, IntermediateField.mem_adjoin_simple_self K x⟩,
     (isIntegral_algHom_iff (M.val.restrictScalars ℤ) Subtype.val_injective).mp hint⟩
   have hfix : Ideal.Quotient.mk Q (algebraMap _ _ z) ^ p =
@@ -118,11 +116,18 @@ theorem eventually_exists_norm_eq_of_inertiaDeg_eq_one (c : Pic O) :
     refine (Ideal.absNorm_eq_prime_iff_forall_pow_sub_mem
       ((P.natCast_mem_iff_dvd_of_liesOver (p := p)).mpr dvd_rfl)).mp ?_ z
     rw [← Ideal.pow_inertiaDeg p P, hdeg, pow_one]
-  have hz : e (algebraMap (𝓞 M) (𝓞 (ringClassField O)) z) = x := congrArg Subtype.val
-    (f.equivFieldRange.apply_symm_apply ⟨x, hMR (IntermediateField.mem_adjoin_simple_self K x)⟩)
+  -- Following the algebra map `M → ringClassField O` above by `e` gives the inclusion `M ⊆ ℂ`.
+  have hz : e (algebraMap (𝓞 M) (𝓞 (ringClassField O)) z) = x := by
+    rw [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply,
+      IsScalarTower.algebraMap_apply (𝓞 M) M, RingHom.algebraMap_toAlgebra,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      AlgHom.comp_apply _ (IntermediateField.inclusion hMR), ← AlgHom.restrictScalars_apply ℚ e,
+      ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply,
+      IntermediateField.coe_inclusion]
+    rfl -- `z` is `x` as an element of `𝓞 M`
   -- The class of `q` is trivial, so a generator of `q` in `O` has norm `p`.
   obtain ⟨a, ha, hgen⟩ := (O.picClass_eq_one_iff J).mp
-    (hpic Q ⟨inferInstance, inferInstance⟩ _ hz hfix J hq)
+    (hpic Q ⟨inferInstance, .trans Q P _⟩ _ hz hfix J hq)
   refine ⟨a, ha, ?_⟩
   rw [← RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex, ← hgen, hq]
 
