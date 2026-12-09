@@ -69,10 +69,8 @@ theorem posterior_binomial_betaMeasure {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {n 
       ENNReal.ofReal (n.choose k) •
         fun p ↦ ENNReal.ofReal (p ^ (k : ℝ) * (1 - p) ^ ((n : ℝ) - k)) := by
     filter_upwards [ae_mem_Ioo_betaMeasure a b] with p hp
-    rw [Pi.smul_apply, smul_eq_mul, hκ, binomial_singleton,
-      Set.projIcc_of_mem zero_le_one ⟨hp.1.le, hp.2.le⟩, mul_assoc,
-      ENNReal.ofReal_mul (Nat.cast_nonneg _), ← Nat.cast_sub hk, Real.rpow_natCast,
-      Real.rpow_natCast]
+    simp [hκ, binomial_singleton, Set.projIcc_of_mem zero_le_one ⟨hp.1.le, hp.2.le⟩,
+      ENNReal.ofReal_mul, ← Nat.cast_sub hk, mul_assoc]
   rw [hπ, withDensity_congr_ae hlik, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
     withDensity_rpow_mul_one_sub_rpow_betaMeasure hak hbnk, smul_smul]
 

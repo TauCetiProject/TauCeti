@@ -38,6 +38,8 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
 * `TauCeti.Probability.support_betaMeasure` — the exact topological support at positive shapes;
 * `TauCeti.Probability.integrable_pow_betaMeasure` and
   `TauCeti.Probability.integrable_pow_abs_betaMeasure` — integrability of natural powers;
+* `TauCeti.Probability.betaPDFReal_mul_rpow_mul_one_sub_rpow` — on `(0, 1)`, the density times
+  `x ^ q * (1 - x) ^ s` is the unnormalized kernel with both shapes shifted, over `B(α, β)`;
 * `TauCeti.Probability.integrable_rpow_mul_one_sub_rpow_betaMeasure_iff` — the exact integrability
   criterion for mixed real powers;
 * `TauCeti.Probability.integral_rpow_mul_one_sub_rpow_betaMeasure` — the mixed real-power moments
@@ -214,7 +216,9 @@ theorem support_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
       (measurable_betaPDFReal α β).ennreal_ofReal isOpen_Ioo hsupp,
     closure_Ioo zero_ne_one]
 
-private lemma betaPDFReal_mul_rpow_mul_one_sub_rpow {α β q s x : ℝ}
+/-- On the open unit interval, the beta density times `x ^ q * (1 - x) ^ s` is the unnormalized
+beta kernel with both shapes shifted, still divided by the original beta value `B(α, β)`. -/
+theorem betaPDFReal_mul_rpow_mul_one_sub_rpow {α β q s x : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) :
     betaPDFReal α β x * (x ^ q * (1 - x) ^ s) =
       (1 / beta α β) * (x ^ (α + q - 1) * (1 - x) ^ (β + s - 1)) := by
