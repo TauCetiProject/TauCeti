@@ -52,24 +52,24 @@ variable {M N R : Type*}
 
 instance instContinuousAddAddMonoidHom [AddZeroClass M] [AddCommMonoid N] [TopologicalSpace N]
     [ContinuousAdd N] : ContinuousAdd (M →+ N) :=
-  AddMonoidHom.isEmbedding_coeFn.isInducing.continuousAdd (AddMonoidHom.coeFn M N)
+  isEmbedding_coeFn_addMonoidHom.isInducing.continuousAdd (AddMonoidHom.coeFn M N)
 
 instance instIsTopologicalAddGroupAddMonoidHom [AddZeroClass M] [AddCommGroup N]
     [TopologicalSpace N] [IsTopologicalAddGroup N] : IsTopologicalAddGroup (M →+ N) :=
-  AddMonoidHom.isEmbedding_coeFn.isInducing.isTopologicalAddGroup (AddMonoidHom.coeFn M N)
+  isEmbedding_coeFn_addMonoidHom.isInducing.isTopologicalAddGroup (AddMonoidHom.coeFn M N)
 
 instance instContinuousConstSMulAddMonoidHom [AddZeroClass M] [AddCommMonoid N]
     [TopologicalSpace N] [Monoid R] [DistribMulAction R N] [ContinuousConstSMul R N] :
     ContinuousConstSMul R (M →+ N) where
   continuous_const_smul c :=
-    AddMonoidHom.continuous_iff.2 fun x ↦ (AddMonoidHom.continuous_eval x).const_smul c
+    continuous_iff_addMonoidHom.2 fun x ↦ (continuous_eval_addMonoidHom x).const_smul c
 
 instance instContinuousSMulAddMonoidHom [AddZeroClass M] [AddCommMonoid N] [TopologicalSpace N]
     [Monoid R] [TopologicalSpace R] [DistribMulAction R N] [ContinuousSMul R N] :
     ContinuousSMul R (M →+ N) where
   continuous_smul :=
-    AddMonoidHom.continuous_iff.2 fun x ↦
-      continuous_fst.smul ((AddMonoidHom.continuous_eval x).comp continuous_snd)
+    continuous_iff_addMonoidHom.2 fun x ↦
+      continuous_fst.smul ((continuous_eval_addMonoidHom x).comp continuous_snd)
 
 end TauCeti.PointwiseTopology
 
@@ -84,8 +84,9 @@ homomorphisms `M →+ N` with the families `ι → N`, by `W ↦ (i ↦ W (b i))
 convergence on `M →+ N` and the product topology on `ι → N`. -/
 noncomputable def addMonoidHomEquivFunL (b : Basis ι ℤ M) : (M →+ N) ≃L[R] (ι → N) where
   toLinearEquiv := (addMonoidHomLequivInt R).trans (b.constr R).symm
-  continuous_toFun := continuous_pi fun i ↦ AddMonoidHom.continuous_eval (b i)
-  continuous_invFun := AddMonoidHom.continuous_iff.2 fun x ↦ by
+  continuous_toFun :=
+    continuous_pi fun i ↦ TauCeti.PointwiseTopology.continuous_eval_addMonoidHom (b i)
+  continuous_invFun := TauCeti.PointwiseTopology.continuous_iff_addMonoidHom.2 fun x ↦ by
     simp only [LinearEquiv.invFun_eq_symm, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
       addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe, b.constr_apply,
       Finsupp.sum]
@@ -130,7 +131,7 @@ theorem continuous_toIntLinearMap_liftBaseChange_apply (x : A ⊗[ℤ] M) :
   induction x using TensorProduct.inductionOn with
   | tmul a m =>
     simp only [LinearMap.liftBaseChange_tmul, coe_toIntLinearMap]
-    exact (continuous_eval m).const_smul a
+    exact (TauCeti.PointwiseTopology.continuous_eval_addMonoidHom m).const_smul a
   | add x y hx hy =>
     simp only [map_add]
     exact hx.add hy

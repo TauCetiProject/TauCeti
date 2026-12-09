@@ -21,8 +21,10 @@ action is the starting point of character varieties.
 The topology is a scoped instance, `TauCeti.PointwiseTopology.topology`, available after
 `open scoped TauCeti.PointwiseTopology`. The same topology on additive homomorphisms `M →+ N` is
 the scoped instance `TauCeti.PointwiseTopology.addTopology`, with the additive forms
-`AddMonoidHom.isEmbedding_coeFn`, `AddMonoidHom.continuous_eval`, `AddMonoidHom.continuous_iff`
-and `AddMonoidHom.isClosedEmbedding_coeFn` of the basic results below.
+`TauCeti.PointwiseTopology.isEmbedding_coeFn_addMonoidHom`,
+`TauCeti.PointwiseTopology.continuous_eval_addMonoidHom`,
+`TauCeti.PointwiseTopology.continuous_iff_addMonoidHom` and
+`TauCeti.PointwiseTopology.isClosedEmbedding_coeFn_addMonoidHom` of the basic results below.
 
 A generating family `s : S → Γ` of a group identifies `Γ →* H` with a subspace of `H^S` by
 evaluation (`TauCeti.PointwiseTopology.isEmbedding_eval_generators`), a closed subspace when `H` is
@@ -98,18 +100,18 @@ theorem topology_eq_induced :
   (rfl)
 
 /-- Forgetting that a homomorphism is multiplicative embeds `M →* N` in `M → N`. -/
-@[to_additive _root_.AddMonoidHom.isEmbedding_coeFn
+@[to_additive isEmbedding_coeFn_addMonoidHom
 /-- Forgetting that a homomorphism is additive embeds `M →+ N` in `M → N`. -/]
 theorem isEmbedding_coeFn : IsEmbedding fun ρ : M →* N ↦ (ρ : M → N) :=
   ⟨⟨topology_eq_induced⟩, DFunLike.coe_injective⟩
 
 /-- Evaluation at an element is continuous. -/
-@[to_additive (attr := continuity, fun_prop) _root_.AddMonoidHom.continuous_eval]
+@[to_additive (attr := continuity, fun_prop) continuous_eval_addMonoidHom]
 theorem continuous_eval (x : M) : Continuous fun ρ : M →* N ↦ ρ x :=
   (continuous_apply x).comp isEmbedding_coeFn.continuous
 
 /-- A map into `M →* N` is continuous exactly when its composite with every evaluation is. -/
-@[to_additive _root_.AddMonoidHom.continuous_iff
+@[to_additive continuous_iff_addMonoidHom
 /-- A map into `M →+ N` is continuous exactly when its composite with every evaluation is. -/]
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → M →* N} :
     Continuous f ↔ ∀ x, Continuous fun y ↦ f y x :=
@@ -121,7 +123,7 @@ instance instT2Space [T2Space N] : T2Space (M →* N) :=
 
 /-- For a Hausdorff target with continuous multiplication, the homomorphisms form a closed
 subspace of `M → N`. -/
-@[to_additive _root_.AddMonoidHom.isClosedEmbedding_coeFn
+@[to_additive isClosedEmbedding_coeFn_addMonoidHom
 /-- For a Hausdorff target with continuous addition, the homomorphisms form a closed subspace of
 `M → N`. -/]
 theorem isClosedEmbedding_coeFn [ContinuousMul N] [T2Space N] :
