@@ -17,7 +17,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Topology.Algebra.Polynomial.Order
 
 /-!
-# Nonnegative real polynomials in one variable are sums of two squares
+# Nonnegative real polynomials in one variable and binary forms are sums of two squares
 
 A real polynomial `p` that is nonnegative on `ℝ` is a sum of two squares `a ^ 2 + b ^ 2` of real
 polynomials with `2 * natDegree a ≤ natDegree p` and `2 * natDegree b ≤ natDegree p`
