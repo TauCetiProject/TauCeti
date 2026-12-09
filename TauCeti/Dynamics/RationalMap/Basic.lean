@@ -49,7 +49,8 @@ maps `0` and `∞` both give the rational function `0`, since `1 / 0 = 0` in `K(
 * `TauCeti.RationalMap.mk_comp`: the class of a composite of lifts is the product of the classes.
 * `TauCeti.RationalMap.degree_mul`, `TauCeti.RationalMap.degree_pow`: the degree is
   multiplicative.
-* `TauCeti.RationalMap.ofPolynomial_injective`: distinct polynomials give distinct maps.
+* `TauCeti.RationalMap.ofPolynomial_injective`, `TauCeti.RationalMap.ofPolynomial_inj`: distinct
+  polynomials give distinct maps.
 * `TauCeti.RationalMap.ofPolynomial_comp`: `ofPolynomial (p.comp q) = ofPolynomial p *
   ofPolynomial q`.
 * `TauCeti.RationalMap.injOn_toRatFunc`: a map of positive degree is determined by its rational
@@ -257,6 +258,11 @@ theorem ofPolynomial_injective : Function.Injective (ofPolynomial (K := K)) := b
   intro p q h
   simpa only [toRatFunc_ofPolynomial, (RatFunc.algebraMap_injective K).eq_iff] using
     congrArg toRatFunc h
+
+/-- Two polynomial maps are equal exactly when their polynomials are. -/
+@[simp]
+theorem ofPolynomial_inj {p q : K[X]} : ofPolynomial p = ofPolynomial q ↔ p = q :=
+  ofPolynomial_injective.eq_iff
 
 /-- If lifts `F` and `G` of positive degree have proportional dehomogenizations,
 `F₀(X, 1) G₁(X, 1) = G₀(X, 1) F₁(X, 1)`, then they define the same rational map. -/
