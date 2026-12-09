@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.QuotientResidue
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -20,6 +21,9 @@ residue fields.
 On everywhere-integral finite ideles, reduction at `v` is `1` exactly on the components congruent
 to `1` modulo the maximal ideal, so its kernel is open and every character of the residue units,
 read through it, is continuous.
+
+For a place `v` dividing a nonzero ideal `𝔪`, reducing the class of `x ∈ Ô` in `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`
+at `v` gives the residue of the component `x_v`.
 -/
 
 public section
@@ -103,6 +107,30 @@ theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [Topo
   (φ.comp v.integralUnitsReduction).continuous_of_isOpen_ker <|
     Subgroup.isOpen_mono (fun _ hx ↦ by simp [MonoidHom.mem_ker.mp hx])
       (isOpen_ker_integralUnitsReduction v)
+
+/-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
+`x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
+theorem quotientResidue_symm_quotientEquiv_mk (v : HeightOneSpectrum R) {𝔪 : Ideal R}
+    (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
+    v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm
+        (Ideal.Quotient.mk _ x)) =
+      IsLocalRing.residue _ (integralProj K v x) := by
+  obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal h𝔪 x
+  have hx : Ideal.Quotient.mk _ x =
+      quotientEquivQuotientCompletedIdeal K h𝔪 (Ideal.Quotient.mk 𝔪 r) := by
+    rw [quotientEquivQuotientCompletedIdeal_mk]
+    exact Ideal.Quotient.eq.2 hr
+  rw [hx, RingEquiv.symm_apply_apply, v.quotientResidue_mk]
+  -- `x` and the diagonal image of `r` are congruent modulo `𝔪Ô ⊆ 𝔭_v Ô`.
+  have hv := completedIdeal_mono K h hr
+  rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hv
+  rw [hv]
+  congr 1
+  apply Subtype.ext
+  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap,
+    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K),
+    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
+    v.algebraMap_adicCompletionIntegers_apply (K := K)]
 
 end IsDedekindDomain.HeightOneSpectrum
 

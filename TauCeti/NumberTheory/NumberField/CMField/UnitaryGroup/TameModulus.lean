@@ -7,50 +7,37 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!
-# Characters of the CM norm-one torus on determinants, and characters tame for a modulus
+# Characters of the CM norm-one torus on determinants of `K₀`
 
 Let `E` be a CM field with CM type `Φ`, `U` the ideles of `E` of norm one to the maximal real
 subfield, and `K₀ = G_f ∩ GL_n(Ô)` the integral points of the finite adelic unitary group. The
 determinant of `g ∈ G_f`, with infinite components `1`, is a point of `U`.
 
 If `ν : U → S¹` has weight `e` and tame part `ψ` on a finite set `Q` of places, then for `k ∈ K₀`,
-`ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
-
-For an ideal `𝔪` of `𝓞_E`, the character `ν` is *tame for `𝔪`* with weight `d` and character `χ` of
-`(𝓞_E ⧸ 𝔪)ˣ` if `𝔪 ≠ 𝓞_E` and `ν` has weight `d` and a tame part `ψ` on the primes dividing `𝔪`,
-nontrivial at each of them, with `χ(x) = ∏_{v ∣ 𝔪} ψ_v(x mod v)`. Then
-`ν(det k) = χ(det(k mod 𝔪))` for `k ∈ K₀`; the inverse of `ν` is tame for `𝔪` with weight `-d` and
-character `χ⁻¹`; and multiplying `ν` by a character of weight `d'` with trivial tame part keeps it
-tame for `𝔪`, with weight `d + d'` and the same character `χ`.
+`ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`. If `ν` is tame for an ideal `𝔪` with character `χ`
+(`TauCeti.CMType.IsTameFor`), then `ν(det k) = χ(det(k mod 𝔪))`.
 
 ## Main definitions
 
 * `TauCeti.finiteAdelicUnitaryGroup.detNormOne`: the determinant `G_f → U`.
-* `TauCeti.tamePartCharacter`: the character `x ↦ ∏_{v ∈ Q} ψ_v(x mod v)` of `(R ⧸ 𝔪)ˣ`.
-* `TauCeti.CMType.IsTameFor`: `ν` is tame for `𝔪` with weight `d` and character `χ`.
 
 ## Main results
 
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
 * `TauCeti.CMType.IsTameFor.apply_detNormOne`: `ν(det k) = χ(det(k mod 𝔪))`.
-* `TauCeti.CMType.IsTameFor.inv`, `TauCeti.CMType.IsTameFor.mul`: closure under inverses and under
-  products with characters of trivial tame part.
 
 ## References
 
-* Ported from `New.Modulus.charOfTamePart`, `New.Exchange.IsTameFor`,
-  `New.AutChar.HasWeight.apply_det_eq_charOfTamePart`, `New.Exchange.IsTameFor.inv`,
-  `New.Exchange.IsTameFor.mul` and `New.Exchange.IsTameFor.apply_det` in
-  `src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of
+* Ported from `New.AutChar.HasWeight.apply_det_eq_charOfTamePart` and
+  `New.Exchange.IsTameFor.apply_det` in `src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of
   [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
 -/
@@ -63,77 +50,6 @@ open IsDedekindDomain.FiniteAdeleRing (integralUnits integralAdeles completedIde
 open TauCeti.GlobalNumberFields
 
 namespace TauCeti
-
-/-! ### The character of `(R ⧸ 𝔪)ˣ` attached to a tame part -/
-
-section TamePartCharacter
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K]
-
-variable (K) in
-/-- Reduction `R ⧸ 𝔪 → 𝒪_v ⧸ 𝔭_v` to the residue field of the completion at a place `v` dividing
-`𝔪`. -/
-def _root_.IsDedekindDomain.HeightOneSpectrum.quotientResidue (v : HeightOneSpectrum R)
-    {𝔪 : Ideal R} (h : 𝔪 ≤ v.asIdeal) :
-    R ⧸ 𝔪 →+* IsLocalRing.ResidueField (v.adicCompletionIntegers K) :=
-  Ideal.Quotient.lift 𝔪
-    ((IsLocalRing.residue _).comp (algebraMap R (v.adicCompletionIntegers K))) fun r hr ↦ by
-      simpa using (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K) (y := 0)).2
-        (by simpa using h hr)
-
-/-- The residue at `v` of the class of `r ∈ R` is the residue of `r` in `𝒪_v`. -/
-@[simp]
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.quotientResidue_mk (v : HeightOneSpectrum R)
-    {𝔪 : Ideal R} (h : 𝔪 ≤ v.asIdeal) (r : R) :
-    v.quotientResidue K h (Ideal.Quotient.mk 𝔪 r) =
-      IsLocalRing.residue _ (algebraMap R (v.adicCompletionIntegers K) r) :=
-  Ideal.Quotient.lift_mk _ _ _
-
-/-- The character `x ↦ ∏_{v ∈ Q} ψ_v(x mod v)` of `(R ⧸ 𝔪)ˣ`, for characters `ψ_v` of the units of
-the residue fields of the completions at the places `v ∈ Q`, all of which divide `𝔪`. -/
-def tamePartCharacter {M : Type*} [CommMonoid M] (𝔪 : Ideal R) {Q : Finset (HeightOneSpectrum R)}
-    (hQ : ∀ v ∈ Q, 𝔪 ≤ v.asIdeal)
-    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers K))ˣ →* M) :
-    (R ⧸ 𝔪)ˣ →* M :=
-  ∏ v : Q, (ψ v).comp (Units.map (v.val.quotientResidue K (hQ v v.property)).toMonoidHom)
-
-/-- The value of `tamePartCharacter 𝔪 hQ ψ` at `x` is the product over `v ∈ Q` of `ψ_v` at the
-residue of `x` at `v`. -/
-theorem tamePartCharacter_apply {M : Type*} [CommMonoid M] (𝔪 : Ideal R)
-    {Q : Finset (HeightOneSpectrum R)} (hQ : ∀ v ∈ Q, 𝔪 ≤ v.asIdeal)
-    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers K))ˣ →* M)
-    (x : (R ⧸ 𝔪)ˣ) :
-    tamePartCharacter 𝔪 hQ ψ x =
-      ∏ v : Q, ψ v (Units.map (v.val.quotientResidue K (hQ v v.property)).toMonoidHom x) := by
-  simp [tamePartCharacter, MonoidHom.finsetProd_apply]
-
-/-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
-`x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.quotientResidue_symm_quotientEquiv_mk
-    (v : HeightOneSpectrum R) {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal)
-    (x : integralAdeles R K) :
-    v.quotientResidue K h ((FiniteAdeleRing.quotientEquivQuotientCompletedIdeal K h𝔪).symm
-        (Ideal.Quotient.mk _ x)) =
-      IsLocalRing.residue _ (FiniteAdeleRing.integralProj K v x) := by
-  obtain ⟨r, hr⟩ := FiniteAdeleRing.exists_sub_mem_completedIdeal h𝔪 x
-  have hx : Ideal.Quotient.mk _ x =
-      FiniteAdeleRing.quotientEquivQuotientCompletedIdeal K h𝔪 (Ideal.Quotient.mk 𝔪 r) := by
-    rw [FiniteAdeleRing.quotientEquivQuotientCompletedIdeal_mk]
-    exact Ideal.Quotient.eq.2 hr
-  rw [hx, RingEquiv.symm_apply_apply, v.quotientResidue_mk]
-  -- `x` and the diagonal image of `r` are congruent modulo `𝔪Ô ⊆ 𝔭_v Ô`.
-  have hv := FiniteAdeleRing.completedIdeal_mono K h hr
-  rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hv
-  rw [hv]
-  congr 1
-  apply Subtype.ext
-  rw [FiniteAdeleRing.coe_integralProj_apply, Subalgebra.coe_algebraMap,
-    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K),
-    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
-    v.algebraMap_adicCompletionIntegers_apply (K := K)]
-
-end TamePartCharacter
 
 /-! ### The determinant as a norm-one idele -/
 
@@ -241,44 +157,12 @@ theorem HasWeightTamePart.apply_detNormOne {Q : Finset (HeightOneSpectrum (𝓞 
   exact Subtype.ext <| (congrArg (IdeleGroup.toFiniteIdele (𝓞 E) E) (coe_detNormOne _)).trans
     (IdeleGroup.toFiniteIdele_ofFiniteIdele (𝓞 E) E _)
 
-/-- The character `ν` of the norm-one ideles is **tame for `𝔪`** with weight `d` and character `χ`
-of `(𝓞_E ⧸ 𝔪)ˣ`: `𝔪 ≠ 𝓞_E`, and `ν` has weight `d` and a tame part `ψ` on the set `Q` of primes
-dividing `𝔪`, with `ψ_v ≠ 1` for every `v ∈ Q`, such that `χ(x) = ∏_{v ∈ Q} ψ_v(x mod v)`. -/
-def IsTameFor (Φ : CMType E) (𝔪 : Ideal (𝓞 E)) (ν : U →ₜ* Circle) (d : InfinitePlace E → ℤ)
-    (χ : (𝓞 E ⧸ 𝔪)ˣ →* Circle) : Prop :=
-  𝔪 ≠ ⊤ ∧ ∃ (Q : Finset (HeightOneSpectrum (𝓞 E))) (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal)
-    (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle),
-    Φ.HasWeightTamePart d ψ ν ∧ (∀ v, ψ v ≠ 1) ∧
-      χ = tamePartCharacter 𝔪 (fun v hv ↦ (hQ v).1 hv) ψ
-
 namespace IsTameFor
 
 variable {𝔪 : Ideal (𝓞 E)}
   {ν : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E)) →ₜ*
     Circle} {d : InfinitePlace E → ℤ}
   {χ : (𝓞 E ⧸ 𝔪)ˣ →* Circle}
-
-/-- If some character is tame for `𝔪`, then `𝔪 ≠ 0`. -/
-theorem ne_bot (h : Φ.IsTameFor 𝔪 ν d χ) : 𝔪 ≠ ⊥ := by
-  rintro rfl
-  obtain ⟨-, Q, hQ, -⟩ := h
-  exact Set.infinite_univ (Q.finite_toSet.subset fun v _ ↦ (hQ v).2 bot_le)
-
-/-- If `ν` is tame for `𝔪` with weight `d` and character `χ`, then `ν⁻¹` is tame for `𝔪` with
-weight `-d` and character `χ⁻¹`. -/
-theorem inv (h : Φ.IsTameFor 𝔪 ν d χ) : Φ.IsTameFor 𝔪 ν⁻¹ (-d) χ⁻¹ := by
-  obtain ⟨h𝔪, Q, hQ, ψ, hν, hψ, rfl⟩ := h
-  refine ⟨h𝔪, Q, hQ, ψ⁻¹, hν.inv, fun v ↦ inv_ne_one.2 (hψ v), ?_⟩
-  ext x
-  simp [tamePartCharacter_apply]
-
-/-- If `ν` is tame for `𝔪` with weight `d` and character `χ`, and `ν'` has weight `d'` and trivial
-tame part, then `ν ν'` is tame for `𝔪` with weight `d + d'` and character `χ`. -/
-theorem mul (h : Φ.IsTameFor 𝔪 ν d χ) {ν' : U →ₜ* Circle} {d' : InfinitePlace E → ℤ}
-    (h' : Φ.HasWeightTamePart (Q := ∅) d' 1 ν') : Φ.IsTameFor 𝔪 (ν * ν') (d + d') χ := by
-  obtain ⟨h𝔪, Q, hQ, ψ, hν, hψ, rfl⟩ := h
-  refine ⟨h𝔪, Q, hQ, ψ, ?_, hψ, rfl⟩
-  simpa using hν.mul (ψ' := 1) (hasWeightTamePart_iff.2 fun x hx ↦ by simpa using h'.apply x hx)
 
 /-- **Tame characters on determinants of `K₀`.** If `ν` is tame for `𝔪` with character `χ`, then
 `ν(det k) = χ(det(k mod 𝔪))` for `k ∈ K₀`, where `k mod 𝔪` is read in `GL_n(𝓞_E ⧸ 𝔪)` through
@@ -287,7 +171,7 @@ theorem apply_detNormOne (h : Φ.IsTameFor 𝔪 ν d χ) (k : integralAdelicUnit
     ν (detNormOne E ι k) =
       χ (Units.map (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E h.ne_bot).symm.toMonoidHom
         (GeneralLinearGroup.det (integralAdelicUnitaryReduction E ι 𝔪 k))) := by
-  obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := id h
+  obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := isTameFor_iff.1 h
   rw [hν.apply_detNormOne, tamePartCharacter_apply]
   refine Finset.prod_congr rfl fun v _ ↦ congrArg (ψ v) (Units.ext ?_)
   obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
