@@ -96,6 +96,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   `Pi.single j 1` gives the coordinate variable `X j`.
 * `Matrix.eval_aeval_toMvPolynomial`: substituting the rows of a rectangular matrix `A` as linear
   forms gives the polynomial `x ↦ p(A x)`.
+* `MvPolynomial.aeval_toMvPolynomial_eq_linearSubst`: for a square matrix `M`, substituting the
+  rows of `M` as linear forms is `MvPolynomial.linearSubst M`.
 -/
 
 public section
@@ -568,3 +570,14 @@ theorem eval_aeval_toMvPolynomial {m n R : Type*} [Fintype n] [CommSemiring R]
     MvPolynomial.comp_aeval_apply (f := A.toMvPolynomial) (MvPolynomial.aeval x) p
 
 end Matrix
+
+namespace MvPolynomial
+
+/-- Substituting the rows of a square matrix `M` as linear forms is the linear change of
+variables `MvPolynomial.linearSubst M`. -/
+theorem aeval_toMvPolynomial_eq_linearSubst {σ R : Type*} [CommSemiring R] [Fintype σ]
+    (M : Matrix σ σ R) :
+    aeval M.toMvPolynomial = linearSubst M :=
+  algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
+
+end MvPolynomial

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Open and closed subfunctors of a functor on the affine site
@@ -32,9 +33,11 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   closed analogues; `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
   for the affine subfunctors `D(I)` and `V(I)` of `h_A`.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
-  componentwise injective maps whose range is open, respectively closed.
+  componentwise injective maps whose range is open, respectively closed; they are monomorphisms
+  (`IsOpenImmersion.mono`, `IsClosedImmersion.mono`).
 * `TauCeti.FunctorOfPoints.JointlySurjectiveZariski`: a family of subfunctors such that every
-  point lies in some member after passing to a Zariski cover of its test algebra.
+  point lies in some member after passing to a Zariski cover of its test algebra; it is stable
+  under pullback (`JointlySurjectiveZariski.preimage`).
 * Checks on the functor `A ↦ A` (`TauCeti.FunctorOfPoints.affineLine`): the units form an open
   subfunctor, `{0}` a closed one, and for nonzero `R` the nilpotents form neither.
 * `TauCeti.FunctorOfPoints.idempotentComponent`: on `h_(R × R)`, the two components where the
@@ -189,6 +192,16 @@ structure IsClosedImmersion (p : F' ⟶ F) : Prop where
   injective (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) : Function.Injective (p.app X)
   isClosedSubfunctor_range : IsClosedSubfunctor (Subfunctor.range p)
 
+/-- An open immersion is a monomorphism. -/
+theorem IsOpenImmersion.mono {p : F' ⟶ F} (hp : IsOpenImmersion p) : Mono p :=
+  have (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) : Mono (p.app X) := (mono_iff_injective _).2 (hp.injective X)
+  NatTrans.mono_of_mono_app p
+
+/-- A closed immersion is a monomorphism. -/
+theorem IsClosedImmersion.mono {p : F' ⟶ F} (hp : IsClosedImmersion p) : Mono p :=
+  have (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) : Mono (p.app X) := (mono_iff_injective _).2 (hp.injective X)
+  NatTrans.mono_of_mono_app p
+
 /-- The inclusion of an open subfunctor is an open immersion. -/
 theorem IsOpenSubfunctor.isOpenImmersion_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G) :
     IsOpenImmersion G.ι where
@@ -236,11 +249,20 @@ theorem jointlySurjectiveZariski_iff {ι : Type*} (U : ι → Subfunctor F) :
   rw [jointlySurjectiveZariski_iff_sieveOfSection]
   refine forall₂_congr fun A x ↦ ?_
   rw [mem_zariskiTopology_iff]
-  refine exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
-  -- Membership in `sieveOfSection` is membership of the restricted point; Mathlib states this
-  -- only as the definition of the sieve's arrows.
-  change F.map _ x ∈ (⨆ i, U i).obj _ ↔ _
-  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+  exact exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦
+    Subfunctor.mem_sieveOfSection_iSup_iff _ _
+
+/-- The pullback of a Zariski-jointly surjective family along any morphism of presheaves is
+Zariski-jointly surjective. -/
+theorem JointlySurjectiveZariski.preimage {ι : Type*} {U : ι → Subfunctor F}
+    (hU : JointlySurjectiveZariski U) (p : F' ⟶ F) :
+    JointlySurjectiveZariski fun i ↦ (U i).preimage p := by
+  rw [jointlySurjectiveZariski_iff_sieveOfSection] at hU ⊢
+  intro A x
+  refine (zariskiTopology R).superset_covering (fun B g hg ↦ ?_) (hU A (p.app _ x))
+  obtain ⟨i, hi⟩ := (Subfunctor.mem_sieveOfSection_iSup_iff _ _).1 hg
+  exact (Subfunctor.mem_sieveOfSection_iSup_iff _ _).2
+    ⟨i, by rwa [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply]⟩
 
 /-! ### Checks on the affine line -/
 
@@ -444,11 +466,11 @@ theorem jointlySurjectiveZariski_idempotentComponent :
     rw [← hu.mul_right_eq_zero, ← map_mul, hm, map_zero]
   fin_cases k
   · refine ⟨false, ?_⟩
-    rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    rw [yoneda_obj_map_op_op, mem_idempotentComponent_iff]
     simp only [Bool.false_eq_true, ↓reduceIte]
     exact kill _ _ (by rw [mul_comm]; exact hmul)
   · refine ⟨true, ?_⟩
-    rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    rw [yoneda_obj_map_op_op, mem_idempotentComponent_iff]
     simp only [↓reduceIte]
     exact kill _ _ hmul
 

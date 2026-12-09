@@ -360,6 +360,18 @@ theorem coefficientCochainComplexMap_comp {Q : Type uM} [AddCommGroup Q] [Module
   ext
   simp
 
+/-- Coefficient maps preserve composition of morphisms of DG right modules, in homology. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_comp {Q : Type uM} [AddCommGroup Q] [Module R Q]
+    [Module Aᵐᵒᵖ Q] [IsScalarTower R Aᵐᵒᵖ Q] {𝒬 : ℤ → Submodule R Q} [DirectSum.Decomposition 𝒬]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒬]
+    {dQ : Q →ₗ[R] Q} (hQ : IsDGRightModule hA 𝒬 dQ)
+    (f : DGRightModuleHom hM hN) (g : DGRightModuleHom hN hQ) (i : ℤ) :
+    HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hM hQ (g.comp f)) i =
+      HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hM hN f) i ≫
+        HomologicalComplex.homologyMap (m.coefficientCochainComplexMap hN hQ g) i := by
+  rw [coefficientCochainComplexMap_comp, HomologicalComplex.homologyMap_comp]
+
 /-- **Quasi-isomorphisms of coefficient maps, on elements.** The coefficient map of `f` is a
 quasi-isomorphism exactly when every relative cycle `(g, k)` of coefficient vectors, with
 `D g = 0` and `f g = D k`, is a relative boundary `(D u, f u + D v)` in the matching degrees. -/

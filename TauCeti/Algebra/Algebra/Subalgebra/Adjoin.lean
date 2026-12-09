@@ -23,7 +23,13 @@ Adjoining the identity to a nonunital subalgebra adds just the scalar line. The 
 subspace calculation generalizes Mathlib's `Algebra.adjoin_nonUnitalSubalgebra_eq_span`
 to noncommutative ambient algebras, using the same span calculation.
 
+A linear map with a twisted Leibniz rule preserves a generated subalgebra once it sends the unit
+and its generators into that subalgebra and the twist preserves it.
+
 ## Main results
+
+* `Subalgebra.apply_mem_of_adjoin_eq`: preservation of a generated subalgebra by a twisted
+  Leibniz linear map.
 
 * `AlgHom.sub_dvd_sub_of_adjoin_singleton_eq_top`: differences between two algebra maps
   are divisible by their difference on a single generator.
@@ -41,6 +47,8 @@ to noncommutative ambient algebras, using the same span calculation.
   larger field gives the same rank.
 * `NonUnitalSubalgebra.adjoin_eq_span_one_sup`: adjoining the identity adds the scalar line
   to the underlying submodule.
+* `Algebra.adjoinImageGen`: the generators `x i`, `i ∈ S`, as elements of the subalgebra they
+  generate, which they generate (`Algebra.adjoin_range_adjoinImageGen`).
 -/
 
 public section
@@ -148,6 +156,33 @@ theorem adjoin_eq_span_one_sup (B : NonUnitalSubalgebra R A) :
 
 end NonUnitalSubalgebra
 
+namespace Algebra
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {ι : Type*}
+
+/-- The generators `x i`, `i ∈ S`, of `Algebra.adjoin R (x '' S)`, as elements of it. -/
+def adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : adjoin R (x '' S) :=
+  ⟨x i, subset_adjoin ⟨i, i.property, rfl⟩⟩
+
+variable {R}
+
+@[simp]
+theorem coe_adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : (adjoinImageGen R x S i : A) = x i :=
+  (rfl)
+
+/-- The elements `adjoinImageGen R x S i` generate `Algebra.adjoin R (x '' S)`. -/
+theorem adjoin_range_adjoinImageGen (x : ι → A) (S : Set ι) :
+    adjoin R (Set.range (adjoinImageGen R x S)) = ⊤ := by
+  convert adjoin_adjoin_coe_preimage (R := R) (s := x '' S)
+  ext a
+  constructor
+  · rintro ⟨i, rfl⟩
+    exact ⟨i, i.property, rfl⟩
+  · rintro ⟨i, hi, hia⟩
+    exact ⟨⟨i, hi⟩, Subtype.ext hia⟩
+
+end Algebra
+
 namespace TauCeti
 
 variable {k F F' : Type*} [CommSemiring k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
@@ -172,3 +207,27 @@ theorem rank_adjoin_eq_rank_adjoin_range (s : Set F') :
       rfl
 
 end TauCeti
+
+namespace Subalgebra
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- A twisted Leibniz linear map preserves a generated subalgebra if it preserves the generators
+and the unit, and its twist preserves the subalgebra. -/
+theorem apply_mem_of_adjoin_eq (T : Subalgebra R A) (d : A →ₗ[R] A) (σ : A → A)
+    (hl : ∀ a b, d (a * b) = d a * b + σ a * d b) (h1 : d 1 ∈ T)
+    (hσ : ∀ a ∈ T, σ a ∈ T) {S : Set A} (hS : Algebra.adjoin R S = T)
+    (hdS : ∀ a ∈ S, d a ∈ T) {a : A} (ha : a ∈ T) : d a ∈ T := by
+  rw [← hS] at ha
+  induction ha using Algebra.adjoin_induction with
+  | mem a ha => exact hdS a ha
+  | algebraMap r =>
+    rw [Algebra.algebraMap_eq_smul_one, map_smul]
+    exact T.smul_mem h1 r
+  | add a b ha hb iha ihb =>
+    simpa only [map_add] using T.add_mem iha ihb
+  | mul a b ha hb iha ihb =>
+    rw [hl]
+    exact T.add_mem (T.mul_mem iha (hS ▸ hb)) (T.mul_mem (hσ a (hS ▸ ha)) ihb)
+
+end Subalgebra
