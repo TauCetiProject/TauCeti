@@ -55,7 +55,6 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_span_natCast`: over a characteristic-zero
   Dedekind domain, the ideals `M Ô` (`M ≠ 0`) are open in `Ô`, and when `R` has finite quotients
   they form a basis of neighbourhoods of `0` in `Ô`.
-* `IsDedekindDomain.FiniteAdeleRing.unitOfNeZero`: a nonzero `r : R` as a finite idele.
 * `IsDedekindDomain.FiniteAdeleRing.exists_ne_zero_forall_algebraMap_mul_mem`: every neighbourhood
   of `0` in the finite adeles contains `r Ô` for some nonzero `r ∈ R`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero`,
@@ -469,22 +468,13 @@ theorem exists_ne_zero_forall_algebraMap_mul_mem {U : Set (FiniteAdeleRing R K)}
   simpa only [Set.mem_preimage, Subalgebra.coe_mul, Subalgebra.coe_algebraMap] using hmem
 
 /-- The finite idele given by a nonzero element of `R`. -/
-def unitOfNeZero (r : R) (hr : r ≠ 0) : 𝔸ᶠ[R, K]ˣ :=
+private def unitOfNeZero (r : R) (hr : r ≠ 0) : 𝔸ᶠ[R, K]ˣ :=
   Units.map (algebraMap K 𝔸ᶠ[R, K]).toMonoidHom
     (Units.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr))
 
-/-- The finite idele `unitOfNeZero r hr` is the image of `r`. -/
-@[simp]
-theorem coe_unitOfNeZero (r : R) (hr : r ≠ 0) :
+private theorem coe_unitOfNeZero (r : R) (hr : r ≠ 0) :
     (unitOfNeZero (K := K) r hr : 𝔸ᶠ[R, K]) = algebraMap R 𝔸ᶠ[R, K] r := by
   simp [unitOfNeZero, ← IsScalarTower.algebraMap_apply]
-
-/-- The inverse of `unitOfNeZero r hr` is the image of `r⁻¹ ∈ K`. -/
-@[simp]
-theorem coe_inv_unitOfNeZero (r : R) (hr : r ≠ 0) :
-    (((unitOfNeZero (K := K) r hr)⁻¹ : 𝔸ᶠ[R, K]ˣ) : 𝔸ᶠ[R, K]) =
-      algebraMap K 𝔸ᶠ[R, K] (algebraMap R K r)⁻¹ := by
-  simp [unitOfNeZero]
 
 open Topology in
 /-- **The adelic ideals form a basis of neighbourhoods of `0`.** Every neighbourhood of `0` in the
