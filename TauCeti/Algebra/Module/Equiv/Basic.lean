@@ -277,7 +277,7 @@ rings induced by `e` is the semilinear equivalence `LinearEquiv.conj`. This tran
 stated for ring homomorphisms, such as `IsNilpotent.map_exp`, to `e.conj`. -/
 theorem conjRingEquiv_apply_eq_conj (e : M ≃ₛₗ[σ] N) (f : Module.End R M) :
     e.conjRingEquiv f = e.conj f :=
-  rfl
+  LinearMap.ext fun _ ↦ by simp only [conjRingEquiv_apply_apply, conj_apply_apply]
 
 /-- Conjugation by a semilinear equivalence commutes with powers. -/
 @[simp]
