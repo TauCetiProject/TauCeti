@@ -33,6 +33,11 @@ constructed separately.
   are the corresponding predicates on a single morphism.
 * `TauCeti.ExactStructure` equips a conflation class with E0/E0op, E1/E1op, and E2/E2op.
 
+## Main results
+
+* `TauCeti.ExactStructure.isInflation_of_isIso` and `TauCeti.ExactStructure.isDeflation_of_isIso`:
+  every isomorphism in an exact category is both an inflation and a deflation.
+
 ## Implementation notes
 
 The conflations are a `CategoryTheory.ObjectProperty (CategoryTheory.ShortComplex C)` closed
@@ -345,6 +350,16 @@ instance (E : ExactStructure C) : E.deflations.HasPullbacks := E.hasPullbacks_de
 /-- E2op stability, as stability of deflations under base change. -/
 instance (E : ExactStructure C) : E.deflations.IsStableUnderBaseChange :=
   E.isStableUnderBaseChange_deflations
+
+/-- Every isomorphism is an inflation. -/
+theorem isInflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsIso f] :
+    E.IsInflation f :=
+  E.inflations.of_isIso f
+
+/-- Every isomorphism is a deflation. -/
+theorem isDeflation_of_isIso (E : ExactStructure C) {X Y : C} (f : X ⟶ Y) [IsIso f] :
+    E.IsDeflation f :=
+  E.deflations.of_isIso f
 
 end ExactStructure
 
