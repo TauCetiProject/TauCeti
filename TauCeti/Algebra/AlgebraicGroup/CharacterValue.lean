@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 /-!
@@ -19,9 +21,9 @@ group-like element `χ ∈ H` (`Δ χ = χ ⊗ χ`, `ε χ = 1`). Its value at a
 inverse is `x (S χ)`. This file bundles the value as a group homomorphism
 `χ.characterValue A : G(A) →* Aˣ` on the convolution group of points.
 
-The value is multiplicative in the character as well as in the point, it is natural in the
-coefficient algebra, and it is continuous for Tau Ceti's point topology on `G(A)` and the
-topology of `Aˣ` as a unit group (the embedding `u ↦ (u, u⁻¹)` into `A × Aᵐᵒᵖ`). Continuity
+The value is multiplicative in the character as well as in the point, it is natural in the group
+and in the coefficient algebra, and it is continuous for Tau Ceti's point topology on `G(A)` and
+the topology of `Aˣ` as a unit group (the embedding `u ↦ (u, u⁻¹)` into `A × Aᵐᵒᵖ`). Continuity
 needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evaluations of `x`.
 
 ## Main declarations
@@ -32,6 +34,7 @@ needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evalu
 * `GroupLike.characterValue_one`, `GroupLike.characterValue_mul`,
   `GroupLike.characterValue_inv`: the value is multiplicative in the character.
 * `GroupLike.characterValue_mapValue`: the value is natural in the coefficient algebra.
+* `GroupLike.characterValue_mapDomain`: the value is natural in the group.
 * `GroupLike.continuous_characterValue`: the value is continuous.
 
 ## References
@@ -102,6 +105,14 @@ map `φ : A →ₐ[k] B` changes the value of a character by `φ`. -/
 theorem characterValue_mapValue {B : Type*} [CommSemiring B] [Algebra k B] (χ : GroupLike k H)
     (φ : A →ₐ[k] B) (x : WithConv (H →ₐ[k] A)) :
     χ.characterValue B (AlgHom.mapValue φ x) = Units.map φ.toMonoidHom (χ.characterValue A x) :=
+  Units.ext <| by simp
+
+/-- **Naturality in the group.** For a homomorphism `G → G'` with coordinate map `φ : H' → H`,
+the value of a character `χ'` of `G'` at the image `φ_*(x)` of a point `x` of `G` is the value
+of its pullback `φ χ'` at `x`. -/
+theorem characterValue_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra k H']
+    (φ : H' →ₐc[k] H) (χ' : GroupLike k H') (x : WithConv (H →ₐ[k] A)) :
+    χ'.characterValue A (φ.mapDomain x) = (φ.mapGroupLike χ').characterValue A x :=
   Units.ext <| by simp
 
 open TauCeti.PointTopology in

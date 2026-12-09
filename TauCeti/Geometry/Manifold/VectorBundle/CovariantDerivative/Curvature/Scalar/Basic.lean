@@ -163,6 +163,13 @@ theorem scalarCurvature_eq_zero_of_curvatureTensor_eq_zero (x : M)
   scalarCurvature_eq_zero_of_ricciTensor_eq_zero cov x
     (ricciTensor_eq_zero_of_curvatureTensor_eq_zero cov x h)
 
+/-- On a base of tangent dimension at most `1`, the scalar curvature of every smooth connection
+vanishes. -/
+theorem scalarCurvature_eq_zero_of_finrank_le_one (x : M)
+    (hdim : Module.finrank ℝ (TangentSpace I x) ≤ 1) : cov.scalarCurvature x = 0 :=
+  cov.scalarCurvature_eq_zero_of_curvatureTensor_eq_zero x
+    (cov.curvatureTensor_eq_zero_of_finrank_le_one x hdim)
+
 /-- If Ricci curvature is a scalar multiple of the metric, scalar curvature is that scalar times
 the real dimension. -/
 theorem scalarCurvature_eq_of_ricciTensor_eq_smul_inner (x : M) (c : ℝ)
@@ -266,6 +273,17 @@ theorem scalarCurvature_eq_scalarCurvature_leviCivitaConnection
   obtain ⟨_⟩ := inst
   subst hg
   rfl
+
+/-- Scalar curvature is the sum of the diagonal Ricci curvatures in any orthonormal basis
+for the metric. -/
+theorem scalarCurvature_eq_sum_ricciTensor {ι : Type*} [Fintype ι] (x : M)
+    (b : letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
+      OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    g.scalarCurvature x = ∑ i, g.ricciTensor x (b i) (b i) := by
+  let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  rw [g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl,
+    CovariantDerivative.scalarCurvature_eq_sum _ x b,
+    g.ricciTensor_eq_ricciTensor_leviCivitaConnection rfl x]
 
 /-- The scalar curvature of a rescaled metric `f g` at `x`, computed in an orthonormal basis `b` of
 `T_x M` for `g`: it is `(f x)⁻¹ ∑ⱼ Ric^(f g)_x (b j) (b j)`, since dividing `b` by `√(f x)` gives a

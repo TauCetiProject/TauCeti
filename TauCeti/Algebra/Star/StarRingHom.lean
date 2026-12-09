@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarAlgHom
+public import TauCeti.Algebra.Star.Pi
 
 /-!
 # Projections and inclusions of a product as star ring homomorphisms
@@ -14,12 +15,15 @@ For star rings `R` and `S`, the projections `R × S → R`, `R × S → S` and t
 `R → R × S`, `S → R × S` are nonunital star ring homomorphisms. Mathlib has them as nonunital
 ⋆-algebra homomorphisms over a scalar ring (`NonUnitalStarAlgHom.fst` and its siblings); these are
 the underlying star ring homomorphisms, the form taken by functors such as the projection
-`K₀`-group.
+`K₀`-group. The same holds for a dependent product `∀ i, R i` of star rings, with the evaluations
+`(∀ i, R i) → R i` and the single-coordinate inclusions `R i → ∀ i, R i`.
 
 ## Main definitions
 
 * `TauCeti.NonUnitalStarRingHom.fst`, `TauCeti.NonUnitalStarRingHom.snd`: the projections.
 * `TauCeti.NonUnitalStarRingHom.inl`, `TauCeti.NonUnitalStarRingHom.inr`: the inclusions.
+* `TauCeti.NonUnitalStarRingHom.eval`, `TauCeti.NonUnitalStarRingHom.single`: the evaluations and
+  the single-coordinate inclusions of a dependent product.
 
 ## Main statements
 
@@ -27,6 +31,8 @@ the underlying star ring homomorphisms, the form taken by functors such as the p
   a projection after the matching inclusion is the identity.
 * `TauCeti.NonUnitalStarRingHom.fst_comp_inr` and `TauCeti.NonUnitalStarRingHom.snd_comp_inl`:
   a projection after the other inclusion is zero.
+* `TauCeti.NonUnitalStarRingHom.eval_comp_single_self` and
+  `TauCeti.NonUnitalStarRingHom.eval_comp_single_of_ne`: the same for a dependent product.
 -/
 
 public section
@@ -107,5 +113,53 @@ theorem snd_comp_inl : (snd R S).comp (inl R S) = 0 :=
   NonUnitalStarRingHom.ext fun _ ↦ rfl
 
 end InlInr
+
+section Pi
+
+variable {ι : Type*} (R : ι → Type*)
+
+section Eval
+
+variable [∀ i, NonUnitalNonAssocSemiring (R i)] [∀ i, Star (R i)]
+
+/-- The evaluation `(∀ i, R i) → R i` at a coordinate as a star ring homomorphism. -/
+def eval (i : ι) : (∀ i, R i) →⋆ₙ+* R i :=
+  NonUnitalStarRingHom.ofClass (Pi.evalNonUnitalStarAlgHom ℕ R i)
+
+variable {R}
+
+/-- The evaluation at `i` sends `x` to `x i`. -/
+@[simp]
+theorem eval_apply (i : ι) (x : ∀ i, R i) : eval R i x = x i :=
+  (rfl)
+
+end Eval
+
+variable [DecidableEq ι] [∀ i, NonUnitalNonAssocSemiring (R i)] [∀ i, StarAddMonoid (R i)]
+
+/-- The inclusion `R i → ∀ i, R i` of a single coordinate as a star ring homomorphism. -/
+def single (i : ι) : R i →⋆ₙ+* ∀ i, R i :=
+  NonUnitalStarRingHom.ofClass (NonUnitalStarAlgHom.single ℕ R i)
+
+variable {R}
+
+/-- The inclusion of the coordinate `i` sends `r` to `Pi.single i r`. -/
+@[simp]
+theorem single_apply (i : ι) (r : R i) : single R i r = Pi.single i r :=
+  NonUnitalStarAlgHom.single_apply (R := ℕ) i r
+
+variable (R)
+
+/-- The evaluation at `i` after the inclusion of the coordinate `i` is the identity. -/
+@[simp]
+theorem eval_comp_single_self (i : ι) : (eval R i).comp (single R i) = NonUnitalStarRingHom.id _ :=
+  NonUnitalStarRingHom.ext fun _ ↦ by simp
+
+/-- The evaluation at `j` after the inclusion of a different coordinate `i` is zero. -/
+@[simp]
+theorem eval_comp_single_of_ne {i j : ι} (h : j ≠ i) : (eval R j).comp (single R i) = 0 :=
+  NonUnitalStarRingHom.ext fun _ ↦ by simp [Pi.single_eq_of_ne h]
+
+end Pi
 
 end TauCeti.NonUnitalStarRingHom

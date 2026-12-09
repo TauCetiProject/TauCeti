@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Fin.StrictMono
@@ -70,8 +71,6 @@ identity morphism to the identity only for strictly unital bimodules, over the i
   `TauCeti.TypeDAStructure.boxMorphism_eq_sum_of_lt`: `P ⊠ F` as a finite sum over paths.
 * `TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply_of_coeff_eq_zero` and
   `TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply_of_lt`: `(M ⊠ P) ⊠ F = M ⊠ (P ⊠ F)`.
-* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single`: the box tensor differential of
-  `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_coeff_eq_zero` and
   `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_lt`: `∂(P ⊠ F) = P ⊠ ∂F`.
 * `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_eq_zero_of_coeff_eq_zero`,
@@ -335,7 +334,7 @@ theorem typeABoxMap_boxModule_apply_of_coeff_eq_zero (hM : IsUngradedDGRightModu
       continuationMap R M (P.boxMorphism N N' F) (fun p => φ p.2 p.1) (y', z) :=
   P.typeABoxMap_boxModule_apply_of_eq_sum N N' hM F (K := K + 1)
     (TypeDStructure.typeABoxMap_apply_eq_sum_of_act_eq_zero N N' _ F
-      fun n hn => P.boxModule_act_eq_zero hM (by omega) (hP n (by omega)))
+      (P.boxModule_act_eq_zero_of_le hM hP))
     (fun n hn l r => by rw [hP n (by omega), zero_apply]) φ z y'
 
 /-- **Associativity of the box tensor product with a morphism, for bounded type `D`
@@ -379,23 +378,6 @@ theorem typeABoxMap_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra 
   simp only [Prod.mk.eta]
   rw [continuationMap_single_apply (R := R) (M := B) (P.boxMorphism N N' F), op_smul_eq_mul,
     one_mul]
-
-/-- **The box tensor differential of `B ⊠ P` on a generator.** For the type `A` module `B ⊠ P` of
-the differential algebra `B` over itself, the box tensor differential with `N` sends the generator
-`1 ⊗ p` of `B ⊠ (P ⊠ N)`, the row vector supported at `p` with value `1`, to the row of the
-coefficient matrix of `P ⊠ N` at `p`. -/
-theorem typeABoxDifferential_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
-    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) :
-    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
-        (fun x y => Pi.single (M := fun _ : Y × X => B) p 1 (y, x)) =
-      fun x y => P.boxCoeff N p (y, x) := by
-  funext x y
-  rw [P.typeABoxDifferential_boxModule_apply N _ hN]
-  simp only [Prod.mk.eta]
-  rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
-  rcases eq_or_ne (y, x) p with hp | hp
-  · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
-  · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
 
 /-- The core of `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_coeff_eq_zero` and
 `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_lt`: the identity
@@ -453,7 +435,7 @@ theorem morphismDifferential_boxMorphism_of_coeff_eq_zero (hdB : IsUngradedDGAlg
   P.morphismDifferential_boxMorphism_of_assoc N N' hdB hN hN' F
     (fun G => P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N N' _ hP G)
     (TypeDStructure.typeABoxDifferential_typeABoxMap_of_act_eq_zero N N' _ (K := K + 1)
-      (fun n hn => P.boxModule_act_eq_zero _ (by omega) (hP n (by omega))) F)
+      (P.boxModule_act_eq_zero_of_le _ hP) F)
 
 /-- **`P ⊠ –` commutes with the differential of morphisms, for bounded type `D` structures.**
 Over a ring of characteristic two, if heights on the generators of `N` and of `N'` strictly

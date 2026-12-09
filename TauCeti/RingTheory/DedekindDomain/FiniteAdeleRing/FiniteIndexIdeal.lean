@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 public import TauCeti.LinearAlgebra.Submodule.Zeta
@@ -30,6 +31,14 @@ ideal zeta sums `ζ_Ô(s) = ∑_I [Ô : I]^(-s)` and `ζ_R(s)` agree.
 
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal_eq_span_singleton`: `NÔ = tÔ` for a finite
   idele `t` with fractional ideal `N`.
+* `IsDedekindDomain.FiniteAdeleRing.finite_quotient_span_singleton_of_isUnit`: the ideal generated
+  by an integral finite idele has finite index if nonzero ideals of `R` have finite quotients.
+* `IsDedekindDomain.FiniteAdeleRing.completedIdeal_toIntegralIdeal`: `NÔ = tÔ` for an integral
+  finite idele `t` defining `N`.
+* `IsDedekindDomain.FiniteAdeleRing.forall_algebraMap_mul_mem_integralAdeles_iff`: for such `t`
+  and a finite adele `y`, `N y ⊆ Ô` exactly when `t y ∈ Ô`.
+* `IsDedekindDomain.FiniteAdeleRing.image_coe_completedIdeal`: the image of `NÔ` in `𝔸_f` is the
+  finite adelic ideal of `N`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_eq_completedIdeal_of_cardQuot_ne_zero`: an ideal of
   finite index of `Ô` is a completed ideal.
 * `IsDedekindDomain.FiniteAdeleRing.exists_eq_span_singleton_of_cardQuot_ne_zero`,
@@ -47,6 +56,14 @@ The principality of the ideals of finite index of `Ô` is
 `src/New/Spanning/RemainingTerms/Discriminants.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). There it comes
 from a Bezout property of `Ô`; here it comes from the fractional ideal of a finite idele.
+
+`IsDedekindDomain.FiniteAdeleRing.completedIdeal_toIntegralIdeal` and
+`IsDedekindDomain.FiniteAdeleRing.forall_algebraMap_mul_mem_integralAdeles_iff` are adapted from
+`New.mem_span_integralIdele_iff` and `New.forall_smul_mem_Ô_iff_of_map_eq_span` in
+`src/Lib/Adelic/Adeles/LocalFactors.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), restated on `toIntegralIdeal` and
+`completedIdeal`.
 -/
 public section
 noncomputable section
@@ -81,6 +98,74 @@ theorem completedIdeal_eq_span_singleton {N : Ideal R} (hN : N ≠ ⊥) {t : �
   · rintro ⟨c, rfl⟩
     rw [MulMemClass.coe_mul, mul_left_comm, Units.inv_mul, mul_one]
     exact c.property
+
+/-- The quotient of the integral finite adeles by an integral finite idele is finite if
+nonzero ideals of the base ring have finite quotients. -/
+theorem finite_quotient_span_singleton_of_isUnit [Ring.HasFiniteQuotients R]
+    (β : integralAdeles R K) (hβ : IsUnit (β : 𝔸ᶠ[R, K])) :
+    Finite (integralAdeles R K ⧸ Ideal.span {β}) := by
+  let t : integralFiniteIdeles R K := ⟨hβ.unit, mem_integralFiniteIdeles.mpr
+    (hβ.unit_spec.symm ▸ β.property)⟩
+  let N := toIntegralIdeal t
+  have hN : (N : Ideal R) ≠ ⊥ := nonZeroDivisors.coe_ne_zero N
+  have ht : toFractionalIdeal (t : 𝔸ᶠ[R, K]ˣ) = FractionalIdeal.mk0 K N := by
+    apply Units.ext
+    rw [FractionalIdeal.coe_mk0, coe_toIntegralIdeal]
+  have he := completedIdeal_eq_span_singleton hN ht
+  have hcoe :
+      (⟨(t : 𝔸ᶠ[R, K]ˣ), mem_integralFiniteIdeles.mp t.property⟩ : integralAdeles R K) = β :=
+    Subtype.ext hβ.unit_spec
+  rw [hcoe] at he
+  rw [← he]
+  let _ := Ring.HasFiniteQuotients.finiteQuotient hN
+  exact finite_quotient_completedIdeal K hN
+
+/-- If the integral finite idele `t` defines the nonzero ideal `N` of `R`, then `NÔ = tÔ` in the
+integral finite adeles `Ô`. -/
+theorem completedIdeal_toIntegralIdeal (t : integralFiniteIdeles R K) :
+    completedIdeal K (toIntegralIdeal t : Ideal R) =
+      Ideal.span {(⟨(t : 𝔸ᶠ[R, K]ˣ), mem_integralFiniteIdeles.mp t.property⟩ :
+        integralAdeles R K)} := by
+  have hN : (toIntegralIdeal t : Ideal R) ≠ ⊥ := nonZeroDivisors.coe_ne_zero _
+  have ht : toFractionalIdeal (t : 𝔸ᶠ[R, K]ˣ) =
+      FractionalIdeal.mk0 K ⟨_, mem_nonZeroDivisors_of_ne_zero hN⟩ :=
+    Units.ext (by rw [FractionalIdeal.coe_mk0, coe_toIntegralIdeal])
+  exact completedIdeal_eq_span_singleton hN ht
+
+/-- If the integral finite idele `t` defines the nonzero ideal `N` of `R`, then for a finite adele
+`y`, `c y` is integral for every `c ∈ N` exactly when `t y` is integral. -/
+theorem forall_algebraMap_mul_mem_integralAdeles_iff (t : integralFiniteIdeles R K)
+    (y : 𝔸ᶠ[R, K]) :
+    (∀ c ∈ (toIntegralIdeal t : Ideal R), algebraMap R 𝔸ᶠ[R, K] c * y ∈ integralAdeles R K) ↔
+      ((t : 𝔸ᶠ[R, K]ˣ) : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
+  -- The `c ∈ Ô` with `c y ∈ Ô` form an ideal `J`; it contains `N` iff it contains `NÔ = tÔ`.
+  let J : Ideal (integralAdeles R K) :=
+    (finiteAdelicIdeal 1).comap (LinearMap.toSpanSingleton (integralAdeles R K) 𝔸ᶠ[R, K] y)
+  have hJ (c : integralAdeles R K) : c ∈ J ↔ (c : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
+    simp [J, Subalgebra.smul_def]
+  calc (∀ c ∈ (toIntegralIdeal t : Ideal R), algebraMap R 𝔸ᶠ[R, K] c * y ∈ integralAdeles R K)
+      ↔ (toIntegralIdeal t : Ideal R) ≤ J.comap (algebraMap R (integralAdeles R K)) := by
+        simp only [le_iff_mem_imp_mem, Ideal.mem_comap, hJ, Subalgebra.coe_algebraMap]
+    _ ↔ completedIdeal K (toIntegralIdeal t : Ideal R) ≤ J := by
+        rw [completedIdeal_def, Ideal.map_le_iff_le_comap]
+    _ ↔ _ := by rw [completedIdeal_toIntegralIdeal, Ideal.span_singleton_le_iff_mem, hJ]
+
+/-- The image in `𝔸_f` of the completion `NÔ` of a nonzero ideal `N` of `R` is the finite adelic
+ideal of `N`, viewed as a fractional ideal. -/
+theorem image_coe_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
+    ((↑) : integralAdeles R K → 𝔸ᶠ[R, K]) '' (completedIdeal K N : Set (integralAdeles R K)) =
+      finiteAdelicIdeal (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩) := by
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact coe_mem_finiteAdelicIdeal_of_mem_completedIdeal hN hy
+  · obtain ⟨t, ht⟩ := toFractionalIdeal_surjective (R := R)
+      (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    have hxO : x ∈ integralAdeles R K := by
+      simpa [← mul_assoc] using
+        mul_mem (coe_mem_integralAdeles_of_toFractionalIdeal_eq hN ht)
+          ((mem_finiteAdelicIdeal_iff t ht).mp hx)
+    exact ⟨⟨x, hxO⟩, (coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN ⟨x, hxO⟩).mp hx, rfl⟩
 
 /-- For infinite `R`, an ideal `I` of finite index of the integral finite adeles `Ô` is the
 completion `NÔ` of the nonzero ideal `N` of `R` that it cuts out. -/

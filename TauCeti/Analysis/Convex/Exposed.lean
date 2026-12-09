@@ -20,12 +20,25 @@ the inverse linear part preserves all comparisons, since the inverse translation
 same additive constant at every point. The part of an exposed subset in a subset of the ambient
 set is exposed in that subset (`IsExposed.inter_of_subset`).
 
+A nonempty exposed subset of a set containing the origin, which does not itself contain the
+origin, is the level set of an exposing functional at a positive level
+(`IsExposed.eq_setOf_apply_eq_of_zero_notMem`); this is how the faces of a polytope containing the
+origin are tested away from it. An endpoint of a segment is exposed once a continuous functional
+separates the two endpoints (`ContinuousLinearMap.isExposed_segment_singleton_right`).
+
+An exposing functional is constant on its exposed set and strictly smaller on the
+other points of the parent set. It annihilates the direction of the exposed set.
+These facts allow an exposing functional to serve as an outward conormal.
+
 Adapted from `Mei/Analysis/Convex/Exposed.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 The intersection lemma (copyright 2026 Mei contributors, author Codex) is adapted
 from the same file at Mei commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
+The exposed-direction lemmas are adapted from the same file at Mei commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original author: Codex. Original copyright: Mei contributors.
 -/
 
 public section
@@ -80,6 +93,26 @@ theorem inter_of_subset (hF : IsExposed 𝕜 A F) (hQA : Q ⊆ A) : IsExposed �
     fun z hz => ⟨⟨hQA hz.1, fun y hy => (hxF.2 y hy).trans (hz.2 x hxQ)⟩, hz.1⟩⟩
 
 end Restrict
+
+section PositiveLevel
+
+variable {𝕜 E : Type*} [TopologicalSpace 𝕜] [Ring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+  [TopologicalSpace E] [Module 𝕜 E] {A B : Set E}
+
+/-- A nonempty exposed subset `B` of a set `A` containing the origin, with `0 ∉ B`, is the level
+set `{x ∈ A | l x = c}` of a continuous linear functional `l` at a positive level `c` which bounds
+`l` on `A`. -/
+theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.Nonempty)
+    (h0A : 0 ∈ A) (h0B : 0 ∉ B) :
+    ∃ (l : StrongDual 𝕜 E) (c : 𝕜), 0 < c ∧ (∀ x ∈ A, l x ≤ c) ∧ B = {x ∈ A | l x = c} := by
+  obtain ⟨l, rfl⟩ := hAB hB
+  obtain ⟨w, hwA, hw⟩ := hB
+  refine ⟨l, l w, lt_of_le_of_ne (by simpa using hw 0 h0A) fun h ↦ h0B ⟨h0A, ?_⟩, hw,
+    Set.Subset.antisymm (fun x hx ↦ ⟨hx.1, le_antisymm (hw x hx.1) (hx.2 w hwA)⟩)
+      fun x hx ↦ ⟨hx.1, fun y hy ↦ (hw y hy).trans_eq hx.2.symm⟩⟩
+  simpa [← h] using hw
+
+end PositiveLevel
 
 section Intersections
 
@@ -155,3 +188,90 @@ theorem image_continuousAffineEquiv (hF : IsExposed ℝ P F) (e : V ≃ᴬ[ℝ] 
 end ContinuousAffineEquiv
 
 end IsExposed
+
+namespace ContinuousLinearMap
+
+section Direction
+
+variable {𝕜 V : Type*} [Ring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] {P : Set V}
+
+/-- Given one maximizer, the exposed set consists of the points with the same functional value. -/
+theorem mem_toExposed_iff_of_mem (l : V →L[𝕜] 𝕜) {x y : V} (hy : y ∈ l.toExposed P) :
+    x ∈ l.toExposed P ↔ x ∈ P ∧ l x = l y := by
+  constructor
+  · intro hx
+    exact ⟨hx.1, le_antisymm (hy.2 x hx.1) (hx.2 y hy.1)⟩
+  · rintro ⟨hx, hxy⟩
+    exact ⟨hx, fun z hz => hxy ▸ hy.2 z hz⟩
+
+/-- The functional is strictly smaller away from the exposed set. -/
+theorem apply_lt_of_notMem_toExposed (l : V →L[𝕜] 𝕜) {x y : V} (hx : x ∈ P)
+    (hxF : x ∉ l.toExposed P) (hy : y ∈ l.toExposed P) : l x < l y :=
+  lt_of_le_of_ne (hy.2 x hx) fun hxy => hxF ((l.mem_toExposed_iff_of_mem hy).mpr ⟨hx, hxy⟩)
+
+/-- The functional is positive on the displacement from a non-maximizing point of the
+parent set to a maximizer. -/
+theorem apply_sub_pos_of_notMem_toExposed [AddRightStrictMono 𝕜] (l : V →L[𝕜] 𝕜) {x y : V}
+    (hx : x ∈ P) (hxF : x ∉ l.toExposed P) (hy : y ∈ l.toExposed P) : 0 < l (y - x) := by
+  rw [map_sub, sub_pos]
+  exact l.apply_lt_of_notMem_toExposed hx hxF hy
+
+/-- A functional exposing a nonempty proper subset is nonzero on some direction
+of the parent set. -/
+theorem exists_apply_ne_zero_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F : Set V}
+    (hl : F = l.toExposed P) (hne : F.Nonempty) (hP : ¬ P ⊆ F) :
+    ∃ v ∈ (affineSpan 𝕜 P).direction, l v ≠ 0 := by
+  rw [hl] at hne hP
+  obtain ⟨x, hx, hxF⟩ := Set.not_subset.mp hP
+  obtain ⟨y, hy⟩ := hne
+  refine ⟨y - x, AffineSubspace.vsub_mem_direction
+    (subset_affineSpan 𝕜 P hy.1) (subset_affineSpan 𝕜 P hx), ?_⟩
+  rw [map_sub]
+  exact sub_ne_zero.mpr (l.apply_lt_of_notMem_toExposed hx hxF hy).ne'
+
+/-- An exposing functional annihilates the direction of its exposed set. -/
+theorem direction_affineSpan_le_ker_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F : Set V}
+    (hl : F = l.toExposed P) : (affineSpan 𝕜 F).direction ≤ l.toLinearMap.ker := by
+  rw [hl, direction_affineSpan, vectorSpan_def, Submodule.span_le]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact LinearMap.mem_ker.mpr (by
+    simp only [ContinuousLinearMap.coe_coe, vsub_eq_sub, map_sub]
+    exact sub_eq_zero.mpr ((l.mem_toExposed_iff_of_mem hy).mp hx).2)
+
+/-- A vector with nonzero functional value lies outside the direction of the exposed set. -/
+theorem notMem_direction_affineSpan_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F : Set V}
+    (hl : F = l.toExposed P) {v : V} (hv : l v ≠ 0) : v ∉ (affineSpan 𝕜 F).direction :=
+  fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_le_ker_of_eq_toExposed hl h))
+
+end Direction
+
+section Segment
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+  [ContinuousMul 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+
+/-- An endpoint `y` of a segment `[x, y]` is an exposed point of it as soon as some continuous
+linear functional separates `x` from `y`. -/
+theorem isExposed_segment_singleton_right {x y : E} (l : StrongDual 𝕜 E) (h : l x ≠ l y) :
+    IsExposed 𝕜 (segment 𝕜 x y) {y} := by
+  have hpos : 0 < (l y - l x) ^ 2 := by positivity [sub_ne_zero.2 h.symm]
+  rintro -
+  refine ⟨(l y - l x) • l, Set.Subset.antisymm ?_ ?_⟩
+  · rintro _ rfl
+    refine ⟨right_mem_segment 𝕜 x _, ?_⟩
+    rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+    obtain rfl : b = 1 - a := by linarith
+    simp only [FunLike.coe_smul, Pi.smul_apply, map_add, map_smul, smul_eq_mul]
+    nlinarith [mul_nonneg ha hpos.le]
+  · rintro _ ⟨⟨a, b, ha, hb, hab, rfl⟩, hmax⟩
+    obtain rfl : b = 1 - a := by linarith
+    have hy := hmax y (right_mem_segment 𝕜 x y)
+    simp only [FunLike.coe_smul, Pi.smul_apply, map_add, map_smul,
+      smul_eq_mul] at hy
+    obtain rfl : a = 0 := by nlinarith [mul_nonneg ha hpos.le]
+    simp
+
+end Segment
+
+end ContinuousLinearMap

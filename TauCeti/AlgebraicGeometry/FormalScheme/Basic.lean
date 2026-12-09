@@ -118,6 +118,15 @@ noncomputable def ofSpfMap (φ : A →+* B) (hφ : Continuous φ) : ofSpf B ⟶ 
 
 @[simp] theorem forgetToLocallyRingedSpace_map_ofSpfMap (φ : A →+* B) (hφ : Continuous φ) :
     forgetToLocallyRingedSpace.map (ofSpfMap φ hφ) = Spf.map φ hφ := (rfl)
+
+/-- On points, the morphism induced by a continuous ring homomorphism pulls back open primes. -/
+@[simp]
+theorem ofSpfMap_base_apply (φ : A →+* B) (hφ : Continuous φ) (q : Spf.carrier B) :
+    (ofSpfMap φ hφ).hom.base q = Spf.comap φ hφ q := by
+  rw [← forgetToLocallyRingedSpace_map, forgetToLocallyRingedSpace_map_ofSpfMap, Spf.map_base]
+  -- The underlying topological space of `ofSpf R` is definitionally `TopCat.of (Spf.carrier R)`.
+  exact TopCat.ofHom_apply (Spf.comap φ hφ) q
+
 @[simp] theorem ofSpfMap_id : ofSpfMap (RingHom.id A) continuous_id = 𝟙 (ofSpf A) :=
   InducedCategory.hom_ext Spf.map_id
 @[reassoc] theorem ofSpfMap_comp (φ : B →+* C) (hφ : Continuous φ) (ψ : A →+* B)
@@ -275,6 +284,16 @@ instance (X : FormalScheme) (U : Opens X) :
     LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map (X.ofRestrict U)) :=
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
     (X.toLocallyRingedSpace.ofRestrict U.isOpenEmbedding))
+
+/-- The maps of local rings of an open immersion of formal schemes are bijective. -/
+theorem stalkMap_bijective_of_isOpenImmersion {X Z : FormalScheme} (f : Z ⟶ X)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (z : Z) :
+    Function.Bijective (f.hom.stalkMap z) := by
+  have h := (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+    (forgetToLocallyRingedSpace.map f) z).bijective
+  rw [funext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
+    (forgetToLocallyRingedSpace.map f) z), forgetToLocallyRingedSpace_map] at h
+  exact h
 
 /-- The image of the inclusion of an open formal subscheme is precisely that open. -/
 @[simp]

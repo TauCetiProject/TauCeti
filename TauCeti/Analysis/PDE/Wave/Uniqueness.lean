@@ -70,6 +70,9 @@ Let `w` be continuous on `s` and satisfy the weak formulation with zero data and
 * `TauCeti.eqOn_zero_of_forall_inner_toLp_eq_integral_smul_inner_toLp_laplacian`: a continuous weak
   solution of the free equation with zero data vanishes.
 * `TauCeti.eqOn_waveDuhamelSolution_iff`: the weak formulation characterizes Duhamel's formula.
+* `TauCeti.eqOn_waveDuhamelSolution_iff_inner_toLp_eq`: so does its velocity form
+  `⟪φ, v t⟫ = ⟪φ, v 0⟫ + ∫₀ᵗ (⟪Δφ, u r⟫ + ⟪φ, G r⟫) dr`, for `u` with derivative `v`, the form in
+  which energy-class solutions of nonlinear wave equations are defined.
 
 ## References
 
@@ -214,5 +217,78 @@ theorem eqOn_waveDuhamelSolution_iff {f g : Lp F 2 (volume : Measure E)}
   refine intervalIntegral.integral_congr fun r _ ↦ ?_
   simp only [Pi.sub_apply, inner_sub_right, ← smul_sub]
   abel_nf
+
+/-! ### The velocity form of the weak formulation -/
+
+/-- If `u` has derivative `v` within `s` and agrees on `s` with Duhamel's formula with data
+`u(0)`, `v(0)`, then the velocity solves `∂ₜv = Δu + G` against every Schwartz function. -/
+private theorem inner_toLp_eq_add_integral_of_eqOn_waveDuhamelSolution
+    {G : ℝ → Lp F 2 (volume : Measure E)} (hG : Continuous G) {s : Set ℝ} [s.OrdConnected]
+    (h0 : 0 ∈ s) {u v : ℝ → Lp F 2 (volume : Measure E)}
+    (hu : ∀ t ∈ s, HasDerivWithinAt u (v t) s t)
+    (hUu : EqOn u (waveDuhamelSolution F (u 0) (v 0) G) s) (φ : 𝓢(E, F)) {t : ℝ} (ht : t ∈ s) :
+    ⟪φ.toLp 2, v t⟫ = ⟪φ.toLp 2, v 0⟫ +
+      ∫ r in (0 : ℝ)..t, (⟪(Δ φ).toLp 2, u r⟫ + ⟪φ.toLp 2, G r⟫) := by
+  have hI : Icc (0 ⊓ t) (0 ⊔ t) ⊆ s := Set.OrdConnected.uIcc_subset ‹_› h0 ht
+  have hφψ : Δ ((φ.toLp 2 : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) =
+      (((Δ φ).toLp 2 : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) := by simp
+  -- `A = ⟪φ, U⟫` for Duhamel's formula `U` is twice differentiable, with `A'' = ⟪Δφ, U⟫ + ⟪φ, G⟫`.
+  have hA := hasDerivAt_inner_waveDuhamelSolution hφψ (u 0) (v 0) hG t
+  have hA₀ := (hasDerivAt_inner_waveDuhamelSolution_zero hφψ (u 0) (v 0) hG).deriv
+  have hk : Continuous fun τ ↦
+      ⟪(Δ φ).toLp 2, waveDuhamelSolution F (u 0) (v 0) G τ⟫ + ⟪φ.toLp 2, G τ⟫ :=
+    (continuous_const.inner (continuous_waveDuhamelSolution _ _ hG)).add
+      (continuous_const.inner hG)
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun τ _ ↦ hasDerivAt_deriv_inner_toLp_waveDuhamelSolution φ (u 0) (v 0) hG τ)
+    (hk.intervalIntegrable 0 t)
+  rw [hA₀] at hftc
+  have hint : ∫ r in (0 : ℝ)..t, (⟪(Δ φ).toLp 2, u r⟫ + ⟪φ.toLp 2, G r⟫) =
+      ∫ r in (0 : ℝ)..t,
+        (⟪(Δ φ).toLp 2, waveDuhamelSolution F (u 0) (v 0) G r⟫ + ⟪φ.toLp 2, G r⟫) :=
+    intervalIntegral.integral_congr fun r hr ↦ by simp only [hUu (hI hr)]
+  rw [hint, hftc, add_sub_cancel]
+  rcases eq_or_ne t 0 with rfl | ht0
+  · exact hA₀.symm
+  -- `⟪φ, u⟫` and `A` agree on `[0 ⊓ t, 0 ⊔ t]`, where derivatives are unique.
+  have hdiff : UniqueDiffWithinAt ℝ (Icc (0 ⊓ t) (0 ⊔ t)) t :=
+    uniqueDiffOn_Icc (inf_lt_sup.2 ht0.symm) t ⟨inf_le_right, le_sup_right⟩
+  have hinner : HasDerivWithinAt (fun τ ↦ ⟪φ.toLp 2, u τ⟫) ⟪φ.toLp 2, v t⟫ s t := by
+    simpa using (hasDerivWithinAt_const t s (φ.toLp 2)).inner ℂ (hu t ht)
+  exact hdiff.eq_deriv _ (hinner.mono hI) (hA.differentiableAt.hasDerivAt.hasDerivWithinAt.congr
+    (fun τ hτ ↦ by rw [hUu (hI hτ)]) (by rw [hUu ht]))
+
+/-- **The velocity form of the weak wave equation characterizes Duhamel's formula.** Let `G` be
+continuous, let `s` be an order-connected set of times containing `0`, and let `u` have derivative
+`v` within `s` at every time of `s`. Then `u` agrees on `s` with Duhamel's formula
+`u(t) = cos (tD) u(0) + D⁻¹ sin (tD) v(0) + ∫₀ᵗ D⁻¹ sin ((t - r)D) G(r) dr` if and only if the
+velocity solves `∂ₜv = Δu + G` against Schwartz functions: for every Schwartz function `φ` and
+every `t ∈ s`,
+
+`⟪φ, v t⟫ = ⟪φ, v 0⟫ + ∫₀ᵗ (⟪Δφ, u r⟫ + ⟪φ, G r⟫) dr`.
+
+This once integrated form is the one in which energy-class solutions of nonlinear wave equations
+are defined; it is equivalent to the twice integrated form of
+`TauCeti.eqOn_waveDuhamelSolution_iff`. -/
+theorem eqOn_waveDuhamelSolution_iff_inner_toLp_eq {G : ℝ → Lp F 2 (volume : Measure E)}
+    (hG : Continuous G) {s : Set ℝ} [s.OrdConnected] (h0 : 0 ∈ s)
+    {u v : ℝ → Lp F 2 (volume : Measure E)} (hu : ∀ t ∈ s, HasDerivWithinAt u (v t) s t) :
+    EqOn u (waveDuhamelSolution F (u 0) (v 0) G) s ↔
+      ∀ φ : 𝓢(E, F), ∀ t ∈ s, ⟪φ.toLp 2, v t⟫ = ⟪φ.toLp 2, v 0⟫ +
+        ∫ r in (0 : ℝ)..t, (⟪(Δ φ).toLp 2, u r⟫ + ⟪φ.toLp 2, G r⟫) := by
+  have huc : ContinuousOn u s := fun t ht ↦ (hu t ht).continuousWithinAt
+  refine ⟨fun heq φ _ ht ↦ inner_toLp_eq_add_integral_of_eqOn_waveDuhamelSolution hG h0 hu heq φ ht,
+    fun h ↦ (eqOn_waveDuhamelSolution_iff hG h0 huc).2 fun φ t ht ↦ ?_⟩
+  -- Integrating the velocity form once more is Taylor's formula of order one on `[0, t]`.
+  have hI : uIcc 0 t ⊆ s := Set.OrdConnected.uIcc_subset ‹_› h0 ht
+  have hk : ContinuousOn (fun r ↦ ⟪(Δ φ).toLp 2, u r⟫ + ⟪φ.toLp 2, G r⟫) (uIcc 0 t) :=
+    ((continuousOn_const.inner huc).add (continuous_const.inner hG).continuousOn).mono hI
+  have hTaylor := intervalIntegral.eq_add_sub_smul_add_integral_sub_smul_of_hasDerivWithinAt
+    (a := fun τ ↦ ⟪φ.toLp 2, u τ⟫) (b := fun τ ↦ ⟪φ.toLp 2, v τ⟫) (fun τ hτ ↦ ?_)
+    (fun τ hτ ↦ ?_) hk
+  · simpa using hTaylor
+  · simpa using ((hasDerivWithinAt_const τ s (φ.toLp 2)).inner ℂ (hu τ (hI hτ))).mono hI
+  · exact ((intervalIntegral.hasDerivWithinAt_integral hk left_mem_uIcc hτ).const_add
+      ⟪φ.toLp 2, v 0⟫).congr (fun σ hσ ↦ h φ σ (hI hσ)) (h φ τ (hI hτ))
 
 end TauCeti

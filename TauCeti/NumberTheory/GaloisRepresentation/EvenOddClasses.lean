@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.KrullTopology
-public import TauCeti.NumberTheory.GaloisRepresentation.SelmerModule
+public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
@@ -43,9 +43,9 @@ by `RingEquiv.continuous_algAutCongr`), and `cyc(g^c) = cyc(g)`. For a `ℤ_ℓ`
 
 Both are modules of cocycles, not of classes modulo coboundaries, and both are Selmer modules of
 cocycles (`TauCeti.cocycleSelmerModule`): the parity conditions are the eigen-relations
-(`TauCeti.eigenRelations`) of `g ↦ g^c` for `1` and `−1`. So the general theory of these modules,
-such as functoriality in the coefficients and the comparison of the coefficients `O/a` and `K/O`,
-applies to them.
+(`TauCeti.cocycleEigenRelations`) of `g ↦ g^c` for `1` and `−1`. So the general theory of these
+modules, such as functoriality in the coefficients and the comparison of the coefficients `O/a` and
+`K/O`, applies to them.
 
 Let `z` be a cocycle with the local conditions of the even classes and `c` an involution. Its even
 part `z + z ∘ (g ↦ g^c)` is an even class, and its odd part `z − z ∘ (g ↦ g^c)` is an odd class
@@ -196,8 +196,8 @@ private theorem mapsTo_conjPlace_compl (S : Set (HeightOneSpectrum (𝓞 E))) :
   simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, Set.mem_image, not_or,
     not_exists, not_and] at hv ⊢
   obtain ⟨⟨hℓ, hS⟩, hS'⟩ := hv
-  refine ⟨⟨by simpa using hℓ, fun h ↦ hS' _ h (HeightOneSpectrum.conjPlace_conjPlace v)⟩,
-    fun w hw hwv ↦ hS ?_⟩
+  refine ⟨⟨by rwa [HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff],
+    fun h ↦ hS' _ h (HeightOneSpectrum.conjPlace_conjPlace v)⟩, fun w hw hwv ↦ hS ?_⟩
   rwa [← HeightOneSpectrum.conjPlace_conjPlace v, ← hwv, HeightOneSpectrum.conjPlace_conjPlace]
 
 variable (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (complexConj E x))
@@ -230,7 +230,7 @@ noncomputable def evenClasses (e ν : ℕ) (S : Set (HeightOneSpectrum (𝓞 E))
   cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
     (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
       cyclotomicKerAbove ℓ E Ω)
-    (eigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) 1)
+    (cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) 1)
 
 /-- **The odd classes** `Sha_e(O, ν)`, for a `ℤ_ℓ`-algebra `O`: the locally constant cocycles
 `z : Gal(Ω/E) → (O/ℓ^ν)(−e)` that are unramified outside the places above `ℓ` and vanish on the
@@ -242,7 +242,7 @@ noncomputable def shaOdd (e ν : ℕ) : Submodule O ((Ω ≃ₐ[E] Ω) → O ⧸
   cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
     (inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}ᶜ ∪
       if e = 0 then inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal} else cyclotomicKerAbove ℓ E Ω)
-    (if e = 0 then ∅ else eigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) (-1))
+    (if e = 0 then ∅ else cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) (-1))
 
 variable {ℓ O} {e ν : ℕ} {S : Set (HeightOneSpectrum (𝓞 E))}
   {z : (Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}}
@@ -254,7 +254,7 @@ theorem evenClasses_def :
       cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν}) (tateTwistChar ℓ E Ω O e)
         (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
           cyclotomicKerAbove ℓ E Ω)
-        (eigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) 1) :=
+        (cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) 1) :=
   (rfl)
 
 /-- The odd classes are the Selmer module of cocycles for their vanishing conditions and, if
@@ -265,7 +265,8 @@ theorem shaOdd_def :
         (inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}ᶜ ∪
           if e = 0 then inertiaAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal}
           else cyclotomicKerAbove ℓ E Ω)
-        (if e = 0 then ∅ else eigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) (-1)) :=
+        (if e = 0 then ∅
+          else cocycleEigenRelations ((complexConj E).toRingEquiv.algAutCongr c hc) (-1)) :=
   (rfl)
 
 /-- **The even classes, elementwise**: `z` is an even class exactly when it is a locally constant
@@ -278,7 +279,7 @@ theorem mem_evenClasses_iff :
         HeightOneSpectrum.conjPlace '' S)ᶜ, z g = 0) ∧
       (∀ g ∈ cyclotomicKerAbove ℓ E Ω, z g = 0) ∧
       ∀ g, z ((complexConj E).toRingEquiv.algAutCongr c hc g) = z g := by
-  rw [evenClasses_def, mem_cocycleSelmerModule_eigenRelations_iff]
+  rw [evenClasses_def, mem_cocycleSelmerModule_cocycleEigenRelations_iff]
   simp only [mem_cocycleSelmerModule_iff, Set.mem_union, or_imp, forall_and, one_smul,
     Set.mem_empty_iff_false, IsEmpty.forall_iff, implies_true, and_true, and_assoc]
 
@@ -309,7 +310,7 @@ theorem mem_shaOdd_iff_of_ne_zero (he : e ≠ 0) :
       (∀ g ∈ cyclotomicKerAbove ℓ E Ω, z g = 0) ∧
       ∀ g, z ((complexConj E).toRingEquiv.algAutCongr c hc g) = -z g := by
   simp only [shaOdd, he, ↓reduceIte]
-  rw [mem_cocycleSelmerModule_eigenRelations_iff]
+  rw [mem_cocycleSelmerModule_cocycleEigenRelations_iff]
   simp only [mem_cocycleSelmerModule_iff, Set.mem_union, or_imp, forall_and, neg_smul, one_smul,
     Set.mem_empty_iff_false, IsEmpty.forall_iff, implies_true, and_true, and_assoc]
 
@@ -326,7 +327,7 @@ theorem add_comp_algAutCongr_mem_evenClasses
       (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
         cyclotomicKerAbove ℓ E Ω) ∅) :
     z + z ∘ (complexConj E).toRingEquiv.algAutCongr c hc ∈ evenClasses ℓ hc O e ν S :=
-  add_comp_mem_cocycleSelmerModule_eigenRelations_one (map_mul _)
+  add_comp_mem_cocycleSelmerModule_cocycleEigenRelations_one (map_mul _)
     (RingEquiv.continuous_algAutCongr _ c hc) (RingEquiv.algAutCongr_algAutCongr _ c hc hcc)
     (tateTwistChar_algAutCongr hc e) (mapsTo_algAutCongr hc S) hz
 
@@ -342,7 +343,7 @@ theorem sub_comp_algAutCongr_mem_shaOdd (he : e ≠ 0)
   have hX := mapsTo_algAutCongr (ℓ := ℓ) hc ∅
   simp only [Set.union_empty, Set.image_empty] at hX
   simp only [shaOdd, he, ↓reduceIte]
-  exact sub_comp_mem_cocycleSelmerModule_eigenRelations_neg_one (map_mul _)
+  exact sub_comp_mem_cocycleSelmerModule_cocycleEigenRelations_neg_one (map_mul _)
     (RingEquiv.continuous_algAutCongr _ c hc) (RingEquiv.algAutCongr_algAutCongr _ c hc hcc)
     (tateTwistChar_algAutCongr hc e) hX hz
 

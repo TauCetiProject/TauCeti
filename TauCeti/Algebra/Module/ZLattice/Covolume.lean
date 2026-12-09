@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
+import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 
@@ -30,8 +31,9 @@ bases. In particular the covolume does not depend on a choice of coordinates, an
 with the same Gram matrix in some bases have the same covolume.
 
 The covolume of the dual lattice `L^∨ = ZLattice.dual L` is the inverse of the covolume of `L`
-(`ZLattice.covolume_dual`): in an `ℤ`-basis of `L` and the dual basis of `L^∨`, the Gram matrices
-are inverse to each other. The same holds in lower rank: a discrete subgroup `L` is a full lattice
+(`ZLattice.covolume_dual`). This is the inner-product case, in an orthonormal basis, of the
+covolume formula `LinearMap.BilinForm.covolume_dualSubmodule_mul_covolume` for a general
+bilinear form. The same holds in lower rank: a discrete subgroup `L` is a full lattice
 in its real span `W`, and `L^∨ ∩ W`, its dual inside `W`, has the reciprocal covolume for the volume
 of `W` (`ZLattice.covolume_comap_dual_span`).
 
@@ -79,6 +81,8 @@ dilates of the unit ball, shows that a full lattice in a real normed space of di
   for any orthonormal basis `o`.
 * `ZLattice.ncard_closedBall_inter_isBigO`: a full lattice has `O(R^n)` points in the ball of
   radius `R`.
+* `Submodule.instVAddInvariantMeasure`: translation by a `ℤ`-submodule preserves any
+  left-invariant measure.
 
 ## References
 
@@ -93,6 +97,13 @@ open Asymptotics Filter Metric Module MeasureTheory Submodule
 open LinearMap (BilinForm)
 
 namespace TauCeti
+
+/-- Translation by vectors in a `ℤ`-submodule preserves any left-invariant measure. -/
+instance _root_.Submodule.instVAddInvariantMeasure {E : Type*} [AddCommGroup E] [Module ℤ E]
+    [MeasurableSpace E] [MeasurableConstVAdd E E] (L : Submodule ℤ E) (μ : Measure E)
+    [μ.IsAddLeftInvariant] :
+    VAddInvariantMeasure L E μ :=
+  inferInstanceAs (VAddInvariantMeasure L.toAddSubmonoid E μ)
 
 /-- The covolume of a `ℤ`-submodule is nonnegative, with no finite-dimensionality or lattice
 hypotheses. -/
@@ -161,8 +172,6 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     measureReal_def]
   refine ENNReal.toReal_mono (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne ?_
   have : MeasurableVAdd L₁ E := (inferInstance : MeasurableVAdd L₁.toAddSubgroup E)
-  have : VAddInvariantMeasure L₁ E μ :=
-    (inferInstance : VAddInvariantMeasure L₁.toAddSubgroup E μ)
   refine h₁.measure_le_of_aedisjoint_vadd
     (ZSpan.fundamentalDomain_measurableSet b₂).nullMeasurableSet
     fun g hg ↦ Disjoint.aedisjoint <| Set.disjoint_left.2 ?_
@@ -290,25 +299,14 @@ theorem _root_.ZLattice.covolume_span_sq_eq_det_gram {ι : Type*} [Fintype ι] [
 theorem _root_.ZLattice.covolume_dual (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] :
     ZLattice.covolume (ZLattice.dual L) = (ZLattice.covolume L)⁻¹ := by
   classical
-  let b := Free.chooseBasis ℤ L
-  let B := b.ofZLatticeBasis ℝ L
-  let D := BilinForm.dualBasis (innerₗ E) nondegenerate_inner B
-  -- The dual lattice is the `ℤ`-span of the dual basis `D`, so `D` is a `ℤ`-basis of it.
-  have hdual : span ℤ (Set.range D) = ZLattice.dual L := by
-    conv_rhs => rw [← b.ofZLatticeBasis_span ℝ L]
-    rw [ZLattice.dual_span_basis]
-  let bD : Basis _ ℤ (ZLattice.dual L) :=
-    (Basis.span (D.linearIndependent.restrict_scalars' ℤ)).map (LinearEquiv.ofEq _ _ hdual)
-  have hB : (fun i ↦ (b i : E)) = ⇑B := funext fun i ↦ (b.ofZLatticeBasis_apply ℝ L i).symm
-  have hD : (fun i ↦ (bD i : E)) = ⇑D := funext fun i ↦ by simp [bD, Basis.span_apply]
-  -- The squared covolumes are the Gram determinants of `D` and `B`, which are inverse.
-  have hsq : (ZLattice.covolume (ZLattice.dual L) * ZLattice.covolume L) ^ 2 = 1 := by
-    rw [mul_pow, ZLattice.covolume_sq_eq_det_gram _ bD, ZLattice.covolume_sq_eq_det_gram L b, hB,
-      hD, ← BilinForm.toMatrix_innerₗ, ← BilinForm.toMatrix_innerₗ]
-    exact BilinForm.det_toMatrix_dualBasis_mul_det_toMatrix _ _ B
-  have hpos := mul_pos (ZLattice.covolume_pos (ZLattice.dual L) volume)
-    (ZLattice.covolume_pos L volume)
-  exact eq_inv_of_mul_eq_one_left ((pow_eq_one_iff_of_nonneg hpos.le two_ne_zero).mp hsq)
+  -- The covolume of `L^∨ = L^⊥` for the inner product, computed in an orthonormal basis: its
+  -- fundamental domain has volume one and the Gram matrix of the inner product in it is `1`.
+  let o := stdOrthonormalBasis ℝ E
+  have h := BilinForm.covolume_dualSubmodule_mul_covolume (innerₗ E) nondegenerate_inner L volume
+    o.toBasis
+  rw [o.volume_real_fundamentalDomain, BilinForm.toMatrix_innerₗ_orthonormalBasis, Matrix.det_one,
+    abs_one, one_pow, div_one, ← ZLattice.dual_def] at h
+  exact eq_inv_of_mul_eq_one_left h
 
 /-- **The reciprocal dual covolume in lower rank.** A discrete subgroup `L` is a full lattice in
 its real span `W`, and the ambient dual `L^∨` meets `W` in the dual of `L` taken inside `W`. The

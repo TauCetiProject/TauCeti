@@ -39,6 +39,8 @@ centre of `c • A` is `τ(P)`.
   `Valuation.centerIdeal` of the valuation of `A` (`ValuationSubring.IsCenteredAt.eq_centerIdeal`).
 * `ValuationSubring.IsCenteredAt.ne_top_of_ne_bot`: a valuation subring with nonzero centre on a
   subring is proper.
+* `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
+  scalar tower preserves its centre.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul`: for a ring automorphism `c` of `L` restricting
   to `τ` on `B`, the centre of `c • A` is `τ(P)`.
@@ -225,6 +227,38 @@ theorem ringEquiv_smul (h : A.IsCenteredAt P) {c : L ≃+* L} {τ : B ≃+* B}
   algebraMap_mem_nonunits_iff b := by
     rw [← τ.apply_symm_apply b, ← hc, ← RingAut.smul_def, smul_mem_nonunits_pointwise_smul_iff,
       h.algebraMap_mem_nonunits_iff, Ideal.apply_mem_of_equiv_iff]
+
+/-- Pulling back a valuation subring along a field map in a scalar tower preserves its centre. -/
+theorem comap {K : Type*} [Field K] [Algebra B K] [Algebra K L] [IsScalarTower B K L]
+    (h : A.IsCenteredAt P) : (A.comap (algebraMap K L)).IsCenteredAt P where
+  algebraMap_mem b := by
+    rw [mem_comap, ← IsScalarTower.algebraMap_apply B K L]
+    exact h.algebraMap_mem b
+  algebraMap_mem_nonunits_iff b := by
+    rw [mem_nonunits_comap, ← IsScalarTower.algebraMap_apply B K L]
+    exact h.algebraMap_mem_nonunits_iff b
+
+/-- A valuation subring centred at a prime of `C` is centred at the prime of `B` below it, for a
+scalar tower `B → C → L`. -/
+theorem under {C : Type*} [CommRing C] [Algebra B C] [Algebra C L] [IsScalarTower B C L]
+    {Q : Ideal C} (h : A.IsCenteredAt Q) : A.IsCenteredAt (Q.under B) where
+  algebraMap_mem b := by
+    rw [IsScalarTower.algebraMap_apply B C L]
+    exact h.algebraMap_mem _
+  algebraMap_mem_nonunits_iff b := by
+    rw [IsScalarTower.algebraMap_apply B C L, h.algebraMap_mem_nonunits_iff, Ideal.mem_under]
+
+/-- A translate of a valuation subring centred at `P` by a map fixing the image of `B` is still
+centred at `P`. -/
+theorem smul_of_forall_smul_algebraMap {G : Type*} [Group G] [MulSemiringAction G L]
+    (h : A.IsCenteredAt P) {g : G} (hg : ∀ b, g • algebraMap B L b = algebraMap B L b) :
+    (g • A).IsCenteredAt P where
+  algebraMap_mem b := by
+    rw [← hg b, mem_pointwise_smul_iff_inv_smul_mem, inv_smul_smul]
+    exact h.algebraMap_mem b
+  algebraMap_mem_nonunits_iff b := by
+    rw [← hg b, smul_mem_nonunits_pointwise_smul_iff]
+    exact h.algebraMap_mem_nonunits_iff b
 
 section Action
 

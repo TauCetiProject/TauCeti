@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.AleksandrovBakelmanPucci.Bas
 public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 public import TauCeti.Analysis.Sobolev.Wkp.Mollification
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -256,7 +257,8 @@ private theorem addHaar_ball_le_of_tendsto [Nontrivial E] (hΩb : Bornology.IsBo
     · refine (indicator_of_mem hy _).trans_le
         (le_trans ?_ (hG j y (upperContactSet_subset hy.1)))
       rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal (hessianOperator (v (φ j)) y).abs_det_le_opNorm_pow
+      exact ENNReal.ofReal_le_ofReal <|
+        (Real.norm_eq_abs _).ge.trans (hessianOperator (v (φ j)) y).norm_det_le_opNorm_pow
     · simp only [g, indicator_of_notMem hy]
       exact zero_le
   -- Their upper limit is the contact integrand of `u`.

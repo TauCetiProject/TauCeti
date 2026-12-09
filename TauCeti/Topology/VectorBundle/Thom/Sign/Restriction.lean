@@ -9,7 +9,7 @@ public import TauCeti.Topology.VectorBundle.MayerVietoris.Twisted
 public import TauCeti.Topology.VectorBundle.MayerVietoris.TwistedDirectedUnion
 public import TauCeti.Topology.VectorBundle.Thom.Sign.LocalSystem
 import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
-import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 
 /-!
 # Restrictions and local trivializations of the Thom-pair orientation system

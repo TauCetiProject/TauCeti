@@ -29,6 +29,8 @@ every Cartan subalgebra splits.
 
 ## Main results
 
+* `IsSl2Triple.mem_positiveNilradical`: if the neutral element `h` lies in a splitting Cartan
+  subalgebra and is dominant for a base, the nilpositive element lies in its positive nilradical.
 * `IsSl2Triple.exists_base_mem_positiveNilradical`: a splitting Cartan subalgebra containing the
   neutral element `h` has a base making `h` dominant, and the nilpositive element lies in the
   positive nilradical of that base.
@@ -53,6 +55,17 @@ namespace IsSl2Triple
 variable [FiniteDimensional K L] [IsKilling K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
 
+/-- **The nilpositive element of a dominant triple lies in the positive nilradical.** If the
+neutral element `h` of an `sl₂` triple `(h, e, f)` lies in a splitting Cartan subalgebra `H` and
+every simple root of a base `b` takes a natural value at `h`, then `e` lies in the positive
+nilradical of `b`: it is an eigenvector of `ad h` with the positive eigenvalue `2`. -/
+theorem mem_positiveNilradical {h : H} {e f : L} (t : IsSl2Triple (h : L) e f)
+    {b : (rootSystem H).Base} (hb : ∀ i ∈ b.support, ∃ n : ℕ, (i : Weight K H L) h = n) :
+    e ∈ TauCeti.positiveNilradical H b := by
+  refine TauCeti.mem_positiveNilradical_of_mem_genWeightSpaceOf hb two_ne_zero ?_
+  rw [mem_genWeightSpaceOf]
+  exact ⟨1, by simp [t.lie_h_e_nsmul, two_smul]⟩
+
 /-- **A base making the neutral element dominant.** If the neutral element `h` of an `sl₂` triple
 `(h, e, f)` lies in a splitting Cartan subalgebra `H`, then some base `b` of the root system of
 `H` makes `h` dominant, and the nilpositive element `e` lies in the positive nilradical of `b`. -/
@@ -63,10 +76,7 @@ theorem exists_base_mem_positiveNilradical {h : H} {e f : L} (t : IsSl2Triple (h
   -- `h` dominant
   obtain ⟨b, hb⟩ := (rootSystem H).exists_base_forall_exists_nat_root'_apply h
     fun i ↦ t.exists_int_weight_apply (i : Weight K H L)
-  -- `e` is an eigenvector of `ad h` with the positive eigenvalue `2`
-  refine ⟨b, hb, TauCeti.mem_positiveNilradical_of_mem_genWeightSpaceOf hb two_ne_zero ?_⟩
-  rw [mem_genWeightSpaceOf]
-  exact ⟨1, by simp [t.lie_h_e_nsmul, two_smul]⟩
+  exact ⟨b, hb, t.mem_positiveNilradical hb⟩
 
 end IsSl2Triple
 

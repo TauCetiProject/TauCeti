@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Ring.PosPart.Int
 
 /-!
 # Formal exchange exponents and numerators
@@ -74,6 +75,80 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- Every coordinate other than the selected one has a nonnegative exchange exponent. -/
+theorem exchangeExponent_nonneg_of_ne [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) (l : ℕ) {i : I} (hi : i ≠ row k) : 0 ≤ d.exchangeExponent k l i := by
+  rw [d.exchangeExponent_apply_of_ne k l hi]
+  exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
+    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
+
+/-- Adding the selected coordinate's unit exponent makes every entry of an exchange exponent
+nonnegative. -/
+theorem exchangeExponent_add_single_nonneg [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) (l : ℕ) (i : I) :
+    0 ≤ (d.exchangeExponent k l + Finsupp.single (row k) (1 : ℤ)) i := by
+  obtain rfl | hi := eq_or_ne i (row k)
+  · simp
+  · simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hi, add_zero] using
+      d.exchangeExponent_nonneg_of_ne k l hi
+
+/-- Successive exchange exponents are spaced by the divided column. -/
+theorem exchangeExponent_eq_add_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) :
+    d.exchangeExponent k l = d.exchangeExponent k 0 + (l : ℤ) • d.dividedColumnVector k := by
+  ext i
+  by_cases hi : i = row k
+  · subst i
+    simp
+  · simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, dividedColumnVector_apply,
+      exchangeExponent_apply_of_ne d k _ hi, Nat.cast_sub hl, Nat.sub_zero, Nat.cast_zero, zero_mul,
+      zero_add]
+    have h := posPart_sub_negPart (d.dividedColumn k i)
+    linear_combination (l : ℤ) * h
+
+/-- The constant-term monomial, after restoring the old coordinate, is supported on the
+divided column. -/
+theorem support_exchangeExponent_zero_add_single_subset [Finite I]
+    (d : ExchangeData 𝕂 row) (k : K) :
+    (d.exchangeExponent k 0 + Finsupp.single (row k) 1).support ⊆
+      (d.dividedColumnVector k).support := by
+  classical
+  intro i hi
+  rw [Finsupp.mem_support_iff] at hi ⊢
+  intro hβ
+  apply hi
+  by_cases h : i = row k
+  · subst i
+    simp
+  · simp [Finsupp.single_eq_of_ne h, exchangeExponent_apply_of_ne d k 0 h,
+      d.dividedColumnVector_apply k i ▸ hβ]
+
+/-- Each exchange exponent is the selected column of the left mutation factor plus
+its term index times the divided exchange column. -/
+theorem exchangeExponent_eq_matrixMutationLeft_col_add [Finite I] [DecidableEq I]
+    (d : ExchangeData 𝕂 row) (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) :
+    d.exchangeExponent k l =
+      Finsupp.equivFunOnFinite.symm ((matrixMutationLeft row d.exchange.matrix k 1).col (row k)) +
+        (l : ℤ) • Finsupp.equivFunOnFinite.symm (d.dividedColumn k) := by
+  ext i
+  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+    smul_eq_mul, Matrix.col_apply, matrixMutationLeft_apply_col, neg_one_mul, posPart_neg]
+  by_cases hi : i = row k
+  · subst i
+    simp
+  · rw [d.exchangeExponent_apply_of_ne k l hi, ite_eq_right hi, Nat.cast_sub hl,
+      negPart_eq_mul_ediv (d.degree_pos_int k).le (d.degree_dvd i k), ← d.dividedColumn_def]
+    linear_combination (l : ℤ) * posPart_sub_negPart (d.dividedColumn k i)
+
+/-- Equal exchange matrices and equal degrees in direction `k` give equal exchange exponents. -/
+theorem exchangeExponent_congr [Finite I] (d : ExchangeData 𝕂 row) {d' : ExchangeData 𝕂' row}
+    {k : K} (hm : d.exchange.matrix = d'.exchange.matrix)
+    (hd : (d.polynomial k).degree = (d'.polynomial k).degree) (l : ℕ) :
+    d.exchangeExponent k l = d'.exchangeExponent k l := by
+  classical
+  ext i
+  simp only [exchangeExponent_apply, hd, d.dividedColumn_congr hm hd]
+
 /-- When column `k` has a nonzero entry, the formal Laurent exponents `d.exchangeExponent k l` for
 `0 ≤ l ≤ r_k` are pairwise distinct. -/
 theorem injOn_exchangeExponent_of_matrix_ne_zero [Finite I] (d : ExchangeData 𝕂 row)
@@ -105,6 +180,47 @@ theorem exchangeExponent_mutation_self {R : Type*} [CommSemiring R] [Finite I]
   by_cases hi : i = row k <;>
     simp [hi, exchangeExponent_apply_of_ne, posPart_neg, negPart_neg, Nat.sub_sub_self hl, add_comm]
 
+/-- Erasing the changed row from a different mutated divided column leaves the old column
+plus a shift along the constant-term exponent and the divided column of direction `k`. -/
+theorem dividedColumn_mutation_erase {R : Type*} [CommSemiring R] [Finite I]
+    [DecidableEq I] [DecidableEq K] (d : ExchangeData 𝕂 row) (c : CoefficientSystem 𝕂 R)
+    {k j : K} (hj : j ≠ k) :
+    let b := d.dividedColumn j (row k)
+    (Finsupp.equivFunOnFinite.symm ((d.mutation c k).dividedColumn j)).erase (row k) =
+      Finsupp.equivFunOnFinite.symm (d.dividedColumn j) + b • d.exchangeExponent k 0 +
+        ((d.polynomial k).degree * b⁺ : ℤ) • Finsupp.equivFunOnFinite.symm (d.dividedColumn k) := by
+  dsimp only
+  ext i
+  by_cases hi : i = row k
+  · simp [hi, Finsupp.coe_equivFunOnFinite_symm]
+  · simp only [Finsupp.erase_ne hi, Finsupp.add_apply, Finsupp.smul_apply,
+      Finsupp.coe_equivFunOnFinite_symm, dividedColumn_mutation, hi, hj, or_self,
+      ite_false, d.exchangeExponent_apply_of_ne k 0 hi, Nat.cast_zero, zero_mul,
+      Nat.sub_zero, zero_add, smul_eq_mul]
+    have h₁ := posPart_sub_negPart (d.dividedColumn k i)
+    have h₂ := posPart_sub_negPart (d.dividedColumn j (row k))
+    linear_combination ((d.polynomial k).degree : ℤ) * (d.dividedColumn j (row k))⁺ * h₁ +
+      ((d.polynomial k).degree : ℤ) * (d.dividedColumn k i)⁻ * h₂
+
+/-- Mutating in a different direction with zero entry in the selected column fixes its
+formal exchange exponents. -/
+theorem exchangeExponent_mutation_of_matrix_row_eq_zero {R : Type*} [CommSemiring R] [Finite I]
+    [DecidableEq I] [DecidableEq K] (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
+    {k j : K} (hj : j ≠ k) (h0 : d.exchange.matrix (row k) j = 0) (l : ℕ) :
+    (d.mutation c k).exchangeExponent j l = d.exchangeExponent j l := by
+  have hβ : d.dividedColumn j (row k) = 0 := (d.dividedColumn_eq_zero_iff j (row k)).mpr h0
+  have hcol (i : I) : (d.mutation c k).dividedColumn j i = d.dividedColumn j i := by
+    by_cases hi : i = row k
+    · subst i
+      simp [hβ]
+    · simp [dividedColumn_mutation, hi, hj, hβ]
+  ext i
+  by_cases hi : i = row j
+  · subst i
+    simp
+  · rw [exchangeExponent_apply_of_ne _ _ _ hi, exchangeExponent_apply_of_ne _ _ _ hi,
+      hcol, mutation_polynomial, degree_mutatedPolynomial]
+
 theorem exchangeExponent_of_column_eq_zero [Finite I] (d : ExchangeData 𝕂 row) {k : K}
     (h0 : ∀ i, d.exchange.matrix i k = 0) (l : ℕ) :
     d.exchangeExponent k l = Finsupp.single (row k) (-1) := by
@@ -128,6 +244,19 @@ theorem exchangeExponent_reindex {I' K' : Type*} {row' : K' ↪ I'} [Finite I] [
   classical
   ext i'
   simp [exchangeExponent_apply, Equiv.symm_apply_eq, h]
+
+/-- Restricting an exchange exponent to the retained rows gives the exponent of the restricted
+datum. -/
+@[simp]
+theorem comapDomain_exchangeExponent_restrictRows {I' : Type*} [Finite I] [Finite I']
+    (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) (k : K) (l : ℕ) :
+    Finsupp.comapDomain e (d.exchangeExponent k l) e.injective.injOn =
+      (d.restrictRows e).exchangeExponent k l := by
+  classical
+  ext i
+  simp only [Finsupp.comapDomain_apply, exchangeExponent_apply,
+    restrictRows_dividedColumn, restrictRows_polynomial, Function.Embedding.trans_apply,
+    e.injective.eq_iff]
 
 end Exponents
 
@@ -339,14 +468,23 @@ theorem isUnit_exchangeNumerator_iff_of_column_eq_zero {R : Type*} [CommSemiring
     (AddMonoidAlgebra.singleZeroRingHom (R := R) (M := {i : I // i ≠ row k} →₀ ℤ))
     (d.valueAtOne c k)
 
+/-- For a scaled binomial exchange polynomial `a (1 + y T)`, the formal exchange numerator
+reduces to `φ(a) • (M_k^- + φ(y) • M_k^+)`. -/
+theorem exchangeNumerator_of_scale_binomial {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K} (y a : 𝕂ˣ)
+    (hk : d.polynomial k = (ExchangePolynomial.binomial y).scale a) :
+    d.exchangeNumerator c k =
+      c.toScalar (a : 𝕂) • (d.negMonomial R k + c.toScalar (y : 𝕂) • d.posMonomial R k) := by
+  rw [exchangeNumerator_def, hk]
+  simp [Finset.sum_range_succ, smul_add, smul_smul]
+
 /-- For a binomial exchange polynomial `1 + y T`, the formal exchange numerator reduces to
 `M_k^- + φ(y) • M_k^+`. -/
 theorem exchangeNumerator_of_binomial {R : Type*} [CommSemiring R] [Finite I]
     (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K} (y : 𝕂ˣ)
     (hk : d.polynomial k = ExchangePolynomial.binomial y) :
     d.exchangeNumerator c k = d.negMonomial R k + c.toScalar (y : 𝕂) • d.posMonomial R k := by
-  rw [exchangeNumerator_def, hk]
-  simp [Finset.sum_range_succ]
+  simpa using d.exchangeNumerator_of_scale_binomial c y 1 (by simpa using hk)
 
 /-- For a binary exchange polynomial `1 + T`, the formal exchange numerator is `M_k^- + M_k^+`. -/
 theorem exchangeNumerator_of_binary {R : Type*} [CommSemiring R] [Finite I]

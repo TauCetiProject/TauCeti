@@ -434,9 +434,9 @@ theorem coeFn_inclusionLp_gaugeDirectionCoord_ae_eq (x : SobolevFieldSpace f m k
     linarith
   have hd (v : ℂ) := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two
     ENNReal.ofNat_ne_top k.cast_nonneg hC1 hG v
-  have hy (a : Fin 4) := coeFn_toLp_inclusion_subRef k.cast_nonneg x a
+  have hy (a : Fin 4) := coeFn_inclusionLp_subRef k.cast_nonneg x a
   have hM (a b : H^{(k : ℝ)}(ℂ)) := coeFn_toLp_inclusion_mulCLM hk k.cast_nonneg a b
-  simp only [toLp_inclusion] at hy hM
+  simp only [toLp_inclusion] at hM
   have href (a : Fin 4) := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) a
     (inclusion (lt_add_one (k : ℝ)).le (G : H^{(k : ℝ) + 1}(ℂ)))
   rw [gaugeDirectionCoord_apply hk]

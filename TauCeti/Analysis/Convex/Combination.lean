@@ -18,11 +18,13 @@ import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Convex combinations: sub-convex combinations and the centroid
+# Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
 
-This file collects facts on three topics about finite convex combinations in a vector space over a
-linearly ordered field: sub-convex combinations, the centroid, and the closed interiors of
-simplices given in an affine chart.
+This file collects facts on four topics about finite convex combinations in a vector space over a
+linearly ordered field: weighted-mean bounds for scalars, sub-convex combinations, the centroid,
+and the closed interiors of simplices given in an affine chart. The weighted-mean bounds
+`Finset.exists_le_sum_mul_of_sum_eq_one` and `Finset.exists_sum_mul_le_of_sum_eq_one` select a
+value on either side of a convex combination of scalars.
 
 A convex set containing `0` also contains every combination `∑ i, w i • z i` of its points with
 nonnegative weights of total at most `1`, the missing weight being put on `0`
@@ -50,7 +52,8 @@ These are what make the image of a simplex under a map affine on it, and injecti
 simplex.
 
 The closed interior of a simplex is the convex hull of its vertices
-(`Affine.Simplex.convexHull_eq_closedInterior`). When the vertices are the images of points `x i`
+(`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
+(`Affine.Simplex.convex_closedInterior`). When the vertices are the images of points `x i`
 of a vector space under an injective affine map `f`, the closed interior is the image under `f` of
 the convex hull of the `x i` (`Affine.Simplex.closedInterior_eq_image_convexHull`, and
 `Affine.Triangle.closedInterior_eq_image_convexHull` for triangles), so questions about a simplex
@@ -73,6 +76,31 @@ public section
 
 open Finset
 open scoped Pointwise
+
+section WeightedMean
+
+variable {ι R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- Some value is at most its weighted mean when the nonnegative weights sum to one. -/
+theorem Finset.exists_le_sum_mul_of_sum_eq_one (s : Finset ι) {w : ι → R}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → R) :
+    ∃ i ∈ s, a i ≤ ∑ j ∈ s, w j * a j := by
+  have hpos : 0 < ∑ i ∈ s, w i := by
+    rw [hw]
+    exact one_pos
+  have h := inf_le_centerMass (f := a) hw₀ hpos
+  obtain ⟨i, hi, hai⟩ := exists_mem_eq_inf' (nonempty_of_sum_ne_zero hpos.ne') a
+  rw [hai, centerMass_eq_of_sum_1 _ _ hw] at h
+  exact ⟨i, hi, h⟩
+
+/-- Some value is at least its weighted mean when the nonnegative weights sum to one. -/
+theorem Finset.exists_sum_mul_le_of_sum_eq_one (s : Finset ι) {w : ι → R}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw : ∑ i ∈ s, w i = 1) (a : ι → R) :
+    ∃ i ∈ s, ∑ j ∈ s, w j * a j ≤ a i := by
+  obtain ⟨i, hi, hai⟩ := s.exists_le_sum_mul_of_sum_eq_one hw₀ hw (fun i ↦ -a i)
+  exact ⟨i, hi, by simpa only [mul_neg, sum_neg_distrib, neg_le_neg_iff] using hai⟩
+
+end WeightedMean
 
 section LinearBound
 
@@ -98,6 +126,13 @@ theorem Set.EqOn.image_convexHull {f : E → F} {g : E →ᵃ[𝕜] F} {s : Set 
   rw [h.image_eq, g.image_convexHull, (h.mono (subset_convexHull 𝕜 s)).image_eq]
 
 end EqOnAffine
+
+/-- A closed simplex is convex. -/
+theorem Affine.Simplex.convex_closedInterior {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] {n : ℕ} (s : Simplex 𝕜 V n) :
+    Convex 𝕜 s.closedInterior := by
+  rw [← s.convexHull_eq_closedInterior]
+  exact convex_convexHull 𝕜 _
 
 variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
