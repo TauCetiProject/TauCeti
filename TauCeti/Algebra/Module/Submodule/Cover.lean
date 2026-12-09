@@ -5,42 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Maximal
 
 /-!
-# Submodule enlargements by a residue-field line
+# Submodule enlargements by a simple quotient
 
-Adjoining one vector whose class is killed by a maximal ideal either changes nothing or adds a
-simple quotient. This gives a cover test for a lattice enlarged by one residue-field direction.
+Adjoining one vector whose class is killed by a maximal left ideal either changes nothing or adds a
+simple quotient. Over a commutative ring this gives a cover test for a lattice enlarged by one
+residue-field direction.
 -/
 
 public section
 
 namespace Submodule
 
-/-- Adjoining a vector killed modulo `L` by a maximal ideal gives at most a cover of `L`. -/
-theorem wcovBy_sup_span_singleton_of_isMaximal {R V : Type*} [CommRing R]
-    [AddCommGroup V] [Module R V] (L : Submodule R V) {I : Ideal R} (hI : I.IsMaximal)
+/-- Adjoining a vector killed modulo `L` by a maximal left ideal gives at most a cover of `L`. -/
+theorem wcovBy_sup_span_singleton_of_isMaximal {R V : Type*} [Ring R]
+    [AddCommMonoid V] [Module R V] (L : Submodule R V) {I : Ideal R} (hI : I.IsMaximal)
     (v : V) (hv : ∀ r ∈ I, r • v ∈ L) : L ⩿ L ⊔ R ∙ v := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
   refine wcovBy_of_eq_or_eq le_sup_left fun N hLN hNL ↦ ?_
-  by_cases h : N ≤ L
-  · exact Or.inl (h.antisymm hLN)
-  right
-  obtain ⟨x, hxN, hxL⟩ := IsConcreteLE.not_le_iff_exists.mp h
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (hNL hxN)
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hz
-  have hrN : r • v ∈ N := (N.add_mem_iff_right (hLN hy)).mp hxN
-  have hr : r ∉ I := fun hr ↦ hxL (L.add_mem hy (hv r hr))
-  let J : Ideal R := N.comap (LinearMap.toSpanSingleton R V v)
-  have hIJ : I ≤ J := fun a ha ↦ by simpa [J] using hLN (hv a ha)
-  have hrJ : r ∈ J := by simpa [J] using hrN
-  have htop : J = ⊤ := by
-    by_contra ht
-    exact hr (hI.eq_of_le ht hIJ ▸ hrJ)
-  have hvN : v ∈ N := by
-    have h₁ : (1 : R) ∈ J := htop ▸ mem_top
-    simpa [J] using h₁
-  exact hNL.antisymm (sup_le hLN ((span_singleton_le_iff_mem v N).mpr hvN))
+  let f := LinearMap.toSpanSingleton R V v
+  have hspan : map f ⊤ = R ∙ v := (map_top f).trans (LinearMap.range_toSpanSingleton v)
+  have hN : N = L ⊔ (N.comap f).map f := calc
+    N = (L ⊔ R ∙ v) ⊓ N := (inf_eq_right.mpr hNL).symm
+    _ = L ⊔ (N.comap f).map f := by
+      rw [sup_inf_assoc_of_le _ hLN, ← hspan, map_inf_eq_map_inf_comap, top_inf_eq]
+  have hIL : I ≤ L.comap f := fun r hr ↦ by simpa [f] using hv r hr
+  rcases hI.out.covBy_top.eq_or_eq (hIL.trans (comap_mono hLN)) le_top with he | he
+  · exact Or.inl (hN.trans (he ▸ sup_eq_left.mpr (map_le_iff_le_comap.mpr hIL)))
+  · exact Or.inr (hN.trans (he ▸ congrArg (L ⊔ ·) hspan))
 
 end Submodule

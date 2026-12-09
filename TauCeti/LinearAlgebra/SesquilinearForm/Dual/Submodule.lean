@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -117,16 +116,6 @@ theorem mem_dualSubmodule {N : Submodule R V} {x : V} :
 theorem dualSubmodule_anti : Antitone (B.dualSubmodule hσ) :=
   fun _ _ h _ hx y hy ↦ hx y (h hy)
 
-/-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
-induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
-theorem smul_dualSubmodule_le_of_smul_le (c : K) {L M : Submodule R V} (h : σ c • L ≤ M) :
-    c • B.dualSubmodule hσ M ≤ B.dualSubmodule hσ L := by
-  intro z hz
-  obtain ⟨x, hx, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hz
-  refine mem_dualSubmodule.mpr fun y hy ↦ ?_
-  have hxy := mem_dualSubmodule.mp hx _ (h (Submodule.smul_mem_pointwise_smul y (σ c) L hy))
-  simpa only [map_smulₛₗ, LinearMap.smul_apply, map_smul, RingHom.id_apply] using hxy
-
 /-- Every vector lies in the dual of the zero submodule. -/
 @[simp]
 theorem dualSubmodule_bot : B.dualSubmodule hσ ⊥ = ⊤ :=
@@ -154,6 +143,17 @@ theorem dualSubmodule_map (B' : W →ₛₗ[σ] W →ₗ[K] K) {f : V →ₗ[R] 
   ext w
   simp only [mem_dualSubmodule, Submodule.mem_comap, Submodule.mem_map, forall_exists_index,
     and_imp, forall_apply_eq_imp_iff₂, hfg]
+
+/-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
+induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
+theorem smul_dualSubmodule_le_of_smul_le (c : K) {L M : Submodule R V} (h : σ c • L ≤ M) :
+    c • B.dualSubmodule hσ M ≤ B.dualSubmodule hσ L := by
+  have hscale : B.dualSubmodule hσ (σ c • L) =
+      (B.dualSubmodule hσ L).comap (DistribSMul.toLinearMap R V c) := by
+    rw [Submodule.pointwise_smul_def]
+    exact B.dualSubmodule_map hσ B (fun x y ↦ by simp [map_smulₛₗ]) L
+  rw [Submodule.pointwise_smul_def, Submodule.map_le_iff_le_comap, ← hscale]
+  exact B.dualSubmodule_anti hσ h
 
 end Semiring
 
@@ -192,21 +192,23 @@ theorem dualSubmodule_map_projectionOnto_orthogonalBilin {Z : Submodule K V}
   dualSubmodule_map_projectionOnto B hσ h le_rfl N
 
 /-- For an integral submodule `M`, the projection to `Z` is contained in the dual of the
-intersection with `Z`, provided the complementary summand pairs to zero with `Z` in the
-first variable. This is the direction that does not require lattice biduality. -/
+intersection with `Z`, provided `B q z = 0` for `q ∈ Q` and `z ∈ Z`, with the complementary
+summand `Q` in the first argument. This bound does not require lattice biduality. -/
 theorem map_projectionOnto_le_dualSubmodule_comap_subtype {Z Q : Submodule K V}
     (h : IsCompl Z Q) (hQ : Z ≤ Q.orthogonalBilin B)
     {M : Submodule R V} (hM : M ≤ B.dualSubmodule hσ M) :
     M.map ((Z.projectionOnto Q h).restrictScalars R) ≤
       (B.domRestrict₁₂ Z Z).dualSubmodule hσ (M.comap (Z.subtype.restrictScalars R)) := by
-  rintro _ ⟨v, hv, rfl⟩
-  refine mem_dualSubmodule.mpr fun y hy ↦ ?_
-  have horth := Submodule.mem_orthogonalBilin.mp (hQ y.property) _
-    (Submodule.sub_projection_mem h v)
-  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at horth
-  rw [domRestrict₁₂_apply, LinearMap.restrictScalars_apply,
-    Submodule.coe_projectionOnto_apply, ← horth]
-  exact mem_dualSubmodule.mp (hM hv) y hy
+  let i := Z.subtype.restrictScalars R
+  let p := (Z.projectionOnto Q h).restrictScalars R
+  have hadj (v : V) (z : Z) : B v (i z) = (B.domRestrict₁₂ Z Z) (p v) z := by
+    have hz : v - Z.projection Q h v ∈ (B.flip z).ker :=
+      Submodule.mem_orthogonalBilin.mp (hQ z.property) _ (Submodule.sub_projection_mem h v)
+    simpa [i, p, domRestrict₁₂_apply, Submodule.coe_projectionOnto_apply] using
+      LinearMap.sub_mem_ker_iff.mp hz
+  rw [Submodule.map_le_iff_le_comap,
+    ← dualSubmodule_map (B.domRestrict₁₂ Z Z) hσ B hadj]
+  exact hM.trans (B.dualSubmodule_anti hσ (Submodule.map_comap_le i M))
 
 end Ring
 
