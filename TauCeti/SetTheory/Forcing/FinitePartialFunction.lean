@@ -161,6 +161,10 @@ theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
   rw [keys, lookup, Finmap.mem_keys]
   exact Finmap.lookup_isSome.symm
 
+/-- A condition decides a coordinate exactly when it assigns it some value. -/
+theorem mem_keys_iff_exists : i ∈ p.keys ↔ ∃ b, p.lookup i = some b :=
+  mem_keys.trans Option.isSome_iff_exists
+
 /-- A condition leaves a coordinate undecided exactly when the coordinate is not in its domain. -/
 @[grind =]
 theorem lookup_eq_none_iff : p.lookup i = none ↔ i ∉ p.keys := by
@@ -260,8 +264,8 @@ end Lookup
 /-- A stronger condition decides every coordinate the weaker one decides. -/
 theorem keys_anti (h : q ≤ p) : p.keys ⊆ q.keys := fun i hi => by
   classical
-  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (mem_keys.1 hi)
-  exact mem_keys.2 (by rw [le_def.1 h hb]; rfl)
+  obtain ⟨b, hb⟩ := mem_keys_iff_exists.1 hi
+  exact mem_keys_iff_exists.2 ⟨b, le_def.1 h hb⟩
 
 /-! ### Agreement and union -/
 
@@ -278,6 +282,17 @@ theorem Agree.symm (h : p.Agree q) : q.Agree p :=
 theorem agree_iff [DecidableEq ι] : p.Agree q ↔
     ∀ ⦃i⦄ ⦃b b' : β i⦄, p.lookup i = some b → q.lookup i = some b' → b = b' := by
   simp only [Agree, lookup_eq_some_iff]
+
+/-- Agreement on the common domain: two conditions agree exactly when they have the same lookup at
+every coordinate both decide. -/
+theorem agree_iff_lookup_eq [DecidableEq ι] :
+    p.Agree q ↔ ∀ ⦃i⦄, i ∈ p.keys → i ∈ q.keys → p.lookup i = q.lookup i := by
+  refine agree_iff.trans ⟨fun h i hp hq => ?_, fun h i b b' hb hb' => ?_⟩
+  · obtain ⟨b, hb⟩ := mem_keys_iff_exists.1 hp
+    obtain ⟨b', hb'⟩ := mem_keys_iff_exists.1 hq
+    rw [hb, hb', h hb hb']
+  · have hi := h (mem_keys_iff_exists.2 ⟨b, hb⟩) (mem_keys_iff_exists.2 ⟨b', hb'⟩)
+    exact Option.some.inj (hb.symm.trans (hi.trans hb'))
 
 section Union
 
