@@ -303,15 +303,15 @@ theorem reductionK0_prod_subrepresentation {V W : Type u} [AddCommGroup V] [Modu
     (ρ := (Lρ.prod Lσ).toRepresentation)
     (σ := Representation.prod Lρ.toRepresentation Lσ.toRepresentation)
     (Lρ.prodEquivProd Lσ)).trans
-    (reductionK0_prod Lρ.toRepresentation Lσ.toRepresentation)
+    (reductionK0_prod (IsLocalRing.ResidueField O) Lρ.toRepresentation Lσ.toRepresentation)
 
-variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [IsDomain O]
+variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K]
 
 /-- **Stable full lattices in one representation have reductions with the same class.** Let
 `O` be a discrete valuation ring with fraction field `K` and residue field `k`, and `L₁`, `L₂`
 two `G`-stable full `O`-lattices in a representation `ρ` over `K`. Then `[k ⊗_O L₁]` and
 `[k ⊗_O L₂]` agree in `G₀(k[G])`. -/
-theorem reductionK0_residueField_eq_of_isFullLattice [IsDiscreteValuationRing O]
+theorem reductionK0_residueField_eq_of_isFullLattice
     {V : Type u} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
     {ρ : Representation K G V} (L₁ L₂ : Subrepresentation (ρ.restrictScalars O))
     [L₁.toSubmodule.IsFullLattice K] [L₂.toSubmodule.IsFullLattice K] :
@@ -319,6 +319,6 @@ theorem reductionK0_residueField_eq_of_isFullLattice [IsDiscreteValuationRing O]
     letI := Submodule.IsLattice.finite K L₂.toSubmodule
     reductionK0 (IsLocalRing.ResidueField O) L₁.toRepresentation =
       reductionK0 (IsLocalRing.ResidueField O) L₂.toRepresentation :=
-  reductionK0_eq_of_equiv_of_isFullLattice (O := O) (K := K) L₁ L₂ .refl
+  reductionK0_eq_of_equiv_of_isFullLattice (O := O) (K := K) L₁ L₂ (Representation.Equiv.refl ρ)
 
 end TauCeti

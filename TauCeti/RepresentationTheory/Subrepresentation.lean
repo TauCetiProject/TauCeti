@@ -804,6 +804,7 @@ variable {A G : Type*} [CommRing A] [Monoid G] {V W : Type*} [AddCommGroup V] [M
 /-- The product of two subrepresentations is a subrepresentation of the product
 representation: its carrier is the product of the carriers, and the product action preserves
 it factor by factor. -/
+@[expose, reducible]
 def Subrepresentation.prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ) :
     Subrepresentation (ρ.prod σ) where
   toSubmodule := Lρ.toSubmodule.prod Lσ.toSubmodule
@@ -844,7 +845,8 @@ factors sends `v` to the pair of its components. -/
 theorem Subrepresentation.prodEquivProd_apply (Lρ : Subrepresentation ρ)
     (Lσ : Subrepresentation σ) (v : (Lρ.prod Lσ).toSubmodule) :
     Lρ.prodEquivProd Lσ v =
-      (⟨v.1.1, (Submodule.mem_prod.1 v.2).1⟩, ⟨v.1.2, (Submodule.mem_prod.1 v.2).2⟩) :=
-  rfl
+      (⟨v.val.1, (Submodule.mem_prod.1 v.property).1⟩,
+        ⟨v.val.2, (Submodule.mem_prod.1 v.property).2⟩) :=
+  Submodule.prodEquiv_apply _ _ _
 
 end Prod

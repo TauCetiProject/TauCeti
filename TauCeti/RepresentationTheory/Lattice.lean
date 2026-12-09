@@ -245,7 +245,7 @@ end StableLatticeChoice
 
 section FullLatticeProd
 
-variable {K : Type*} [CommRing K] [Algebra O K] {G : Type*} [Monoid G]
+variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] {G : Type*} [Monoid G]
   {V W : Type*} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
   [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
   {ρ : Representation K G V} {σ : Representation K G W}

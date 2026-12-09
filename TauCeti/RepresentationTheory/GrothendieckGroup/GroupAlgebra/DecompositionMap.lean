@@ -39,10 +39,11 @@ representation to the class of the reduction of any of its `G`-stable full `O`-l
 
 ## Main results
 
-* `TauCeti.reductionK0_prod`: the reduction class of a product of representations is the sum
-  of the reduction classes (in `TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/Reduction.lean`).
-* `TauCeti.reductionK0_eq_of_equiv_of_isFullLattice`: stable full lattices in equivalent
-  representations over `K` have the same reduction class (in
+* `TauCeti.reductionK0_prod`: the reduction class of a product of representations is
+  the sum of the reduction classes (in
+  `TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/Reduction.lean`).
+* `TauCeti.reductionK0_eq_of_equiv_of_isFullLattice`: stable full lattices in
+  equivalent representations over `K` have the same reduction class (in
   `TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/StableLattice.lean`).
 * `FDRep.reductionK0_eq_of_isFullLattice`: the reduction class of a representation is the
   reduction class of any of its stable full lattices.
@@ -92,7 +93,7 @@ noncomputable def _root_.FDRep.reductionK0 (V : FDRep K G) :
   letI : Module.Finite O
       (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toSubmodule :=
     Submodule.IsLattice.finite K _
-  reductionK0 (IsLocalRing.ResidueField O)
+  TauCeti.reductionK0 (IsLocalRing.ResidueField O)
     (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toRepresentation
 
 omit [CharZero K] in
@@ -101,17 +102,21 @@ lattice in it.** For a finite-dimensional representation `V` of `G` over `K` and
 `G`-stable full `O`-lattice `L` in `V.ρ` — taken with respect to the
 restriction-of-scalars structure `Module.restrictScalars O K V` — the reduction class
 `FDRep.reductionK0 V` is the reduction class of `L`. -/
-theorem _root_.FDRep.reductionK0_eq_of_isFullLattice (V : FDRep K G)
-    (L : Subrepresentation (Representation.restrictScalars O V.ρ))
-    [L.toSubmodule.IsFullLattice K] :
-    FDRep.reductionK0 (O := O) (K := K) (G := G) V =
-      letI : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
-      reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation := by
+theorem _root_.FDRep.reductionK0_eq_of_isFullLattice (V : FDRep K G) :
+    letI := Module.restrictScalars O K V
+    letI := IsScalarTower.restrictScalars O K V
+    ∀ (L : Subrepresentation (Representation.restrictScalars O V.ρ))
+      [L.toSubmodule.IsFullLattice K],
+      FDRep.reductionK0 (O := O) (K := K) (G := G) V =
+        letI : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
+        TauCeti.reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation := by
+  intro L _
   let := Module.restrictScalars O K V
   let := IsScalarTower.restrictScalars O K V
   have := Representation.stableLattice_isFullLattice (O := O) (K := K) (G := G) V.ρ
   exact reductionK0_eq_of_equiv_of_isFullLattice
-    (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ) L .refl
+    (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ) L
+    (Representation.Equiv.refl _)
 
 omit [CharZero K] in
 /-- Isomorphic finite-dimensional representations have the same reduction class: the
@@ -156,11 +161,64 @@ theorem _root_.FDRep.reductionK0_biprod (X Y : FDRep K G) :
       (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ),
     FDRep.reductionK0_eq_of_isFullLattice Y
       (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)]
+  have h1 : Representation.restrictScalars O (Representation.prod X.ρ Y.ρ) =
+      (Representation.restrictScalars O X.ρ).prod (Representation.restrictScalars O Y.ρ) := by
+    ext g v <;> simp [Representation.restrictScalars_apply]
+  let M : Subrepresentation
+      (Representation.restrictScalars O (Representation.prod X.ρ Y.ρ)) :=
+    { toSubmodule := (Representation.stableLattice (O := O) (K := K) (G := G)
+        X.ρ).toSubmodule.prod
+        (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ).toSubmodule
+      apply_mem_toSubmodule := by
+        intro g v hv
+        rw [Representation.restrictScalars_apply]
+        have hact : ((Representation.prod X.ρ Y.ρ) g) v = (X.ρ g v.1, Y.ρ g v.2) := rfl
+        rw [hact]
+        refine ⟨?_, ?_⟩
+        · have h := (Representation.stableLattice (O := O) (K := K) (G := G)
+            X.ρ).apply_mem_toSubmodule g hv.1
+          rwa [Representation.restrictScalars_apply] at h
+        · have h := (Representation.stableLattice (O := O) (K := K) (G := G)
+            Y.ρ).apply_mem_toSubmodule g hv.2
+          rwa [Representation.restrictScalars_apply] at h }
+  let : M.toSubmodule.IsFullLattice K :=
+    Subrepresentation.isFullLattice_prod
+      (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ)
+      (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)
+  let : Module.Finite O ↥M.toSubmodule := Submodule.IsLattice.finite K _
+  let : Module.Finite O
+      ↥(Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).toSubmodule :=
+    Submodule.IsLattice.finite K _
+  let : Module.Finite O
+      ↥(Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ).toSubmodule :=
+    Submodule.IsLattice.finite K _
+  have h2 (g : G) (w : ↑X.V × ↑Y.V) :
+      ((Representation.restrictScalars O X.ρ).prod (Representation.restrictScalars O Y.ρ)) g w =
+        ((Representation.prod X.ρ Y.ρ) g) w := by
+    have h3 := congrArg (fun f : (↑X.V × ↑Y.V) →ₗ[O] (↑X.V × ↑Y.V) => f w)
+      (congrArg (fun ρ : Representation O G (↑X.V × ↑Y.V) => ρ g) h1)
+    rw [Representation.restrictScalars_apply] at h3
+    exact h3.symm
+  have htest2 (g : G) (v : M.toSubmodule) :
+      (M.toRepresentation g v : ↑X.V × ↑Y.V) =
+        (((Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).prod
+          (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)).toRepresentation g v :
+          ↑X.V × ↑Y.V) := by
+    rw [Subrepresentation.coe_toRepresentation_apply, Subrepresentation.coe_toRepresentation_apply,
+      Representation.restrictScalars_apply]
+    exact (h2 g v).symm
+  have e0 : Representation.Equiv M.toRepresentation
+      ((Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).prod
+        (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)).toRepresentation :=
+    { toLinearEquiv := LinearEquiv.refl O ↥M.toSubmodule
+      isIntertwining' := fun g ↦ by
+        ext v <;> rw [LinearMap.comp_apply, LinearMap.comp_apply]
+          <;> first | exact congrArg Prod.fst (htest2 g v) |
+            exact congrArg Prod.snd (htest2 g v) }
   refine (reductionK0_eq_of_equiv_of_isFullLattice
-    (Representation.stableLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ)
-    ((Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).prod
-      (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ))
+    (Representation.stableLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ) M
     (FDRep.biprodEquivProd X Y)).trans ?_
+  refine (reductionK0_congr (IsLocalRing.ResidueField O) e0).trans ?_
   exact reductionK0_prod_subrepresentation
     (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ)
     (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)
@@ -170,7 +228,7 @@ theorem _root_.FDRep.reductionK0_biprod (X Y : FDRep K G) :
 /-- Reduction of stable lattices is additive on short exact sequences of
 finite-dimensional representations over `K`: such a sequence splits, since `K` has
 characteristic zero, so the middle term is a biproduct of the outer terms. -/
-theorem _root_.FDRep.reductionK0_of_shortExact {S : ShortExact (FDRep K G)}
+theorem _root_.FDRep.reductionK0_of_shortExact {S : ShortComplex (FDRep K G)}
     (hS : (ExactStructure.abelian (FDRep K G)).Conflation S) :
     FDRep.reductionK0 (O := O) (K := K) (G := G) S.X₂ =
       FDRep.reductionK0 (O := O) (K := K) (G := G) S.X₁ +

@@ -239,8 +239,8 @@ of pure tensors `(a ⊗ w, a ⊗ x)`. -/
 @[simp]
 theorem baseChangeProdEquiv_tmul (ρ : Representation R G W) (σ : Representation R G X)
     (a : A) (w : W) (x : X) :
-    baseChangeProdEquiv ρ σ (a ⊗ₜ[R] (w, x)) = (a ⊗ₜ[R] w, a ⊗ₜ[R] x) := by
-  simp [baseChangeProdEquiv, TensorProduct.prodRight_tmul]
+    baseChangeProdEquiv ρ σ (a ⊗ₜ[R] (w, x)) = (a ⊗ₜ[R] w, a ⊗ₜ[R] x) :=
+  TensorProduct.prodRight_tmul R A A W X a (w, x)
 
 end BaseChangeProd
 
