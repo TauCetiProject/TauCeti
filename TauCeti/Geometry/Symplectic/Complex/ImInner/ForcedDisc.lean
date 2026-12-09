@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Manifold
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.ForcedDisc
-import TauCeti.Analysis.Calculus.Gradient.EventuallyLinear
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.Wirtinger.ConstantForcing
 
 /-!
@@ -28,7 +28,7 @@ inner product `Re ⟪·, ·⟫_ℂ`. Put `R = max_L ‖i‖`. The Hamiltonians a
 radius `C ≥ R` and a vector `a` with `‖a‖ > 2 R`. This file proves the a priori bounds of this
 family, the input to its compactness and to the contradiction at its ends. The first three
 ingredients below hold in general and are proved in `TauCeti.Topology.Compactness.Normed`,
-`TauCeti.Analysis.Calculus.Gradient.EventuallyLinear` and
+`TauCeti.Analysis.Calculus.Gradient` and
 `TauCeti.Analysis.Complex.Wirtinger.ConstantForcing`; this file assembles them.
 
 * **The radius.** For a compact space `L` with two distinct points, such as a compact, nonempty

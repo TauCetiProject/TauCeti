@@ -52,8 +52,6 @@ bound confines all solutions of the intermediate equations to a fixed ball.
   `∮_{|z - c| = R} u(z) dz = 2 π i R² b`.
 * `TauCeti.mul_norm_le_of_conjWirtingerDeriv_apply_one_eq`: the exclusion estimate `R ‖b‖ ≤ M`.
 * `TauCeti.norm_le_of_conjWirtingerDeriv_apply_one_eq_of_norm_le_frontier`: the image bound.
-* `TauCeti.conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq`:
-  `u_s + i u_t = a` says that `\bar∂u = a / 2`.
 * `TauCeti.norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere`: the image bound on a
   closed disc for `u_s + i u_t = G(z, u)` with a forcing `G` that is a constant `a` wherever
   `‖w‖ > C`.
@@ -122,15 +120,6 @@ theorem harmonicOnNhd_of_conjWirtingerDeriv_apply_one_eq [CompleteSpace E] {u : 
   convert hgh.add hlin using 1
   ext w
   simp
-
-/-- The equation `u_s + i u_t = a` says that the conjugate Wirtinger derivative of `u` is
-`a / 2`. -/
-theorem conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq {u : ℂ → E} {z : ℂ}
-    {a : E}
-    (h : fderiv ℝ u z 1 + I • fderiv ℝ u z I = a) :
-    conjWirtingerDeriv u z 1 = (2 : ℂ)⁻¹ • a := by
-  rw [← h, fderiv_apply_one_add_I_smul_fderiv_apply_I, smul_smul, inv_mul_cancel₀ two_ne_zero,
-    one_smul]
 
 variable [CompleteSpace E]
 
