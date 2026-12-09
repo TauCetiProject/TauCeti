@@ -50,6 +50,8 @@ to Habiro's restriction theorem.
 
 * `TauCeti.cycloAdjIndex_eq_zero_iff`, `TauCeti.cycloAdjIndex_eq_iff_of_prime`,
   `TauCeti.cycloAdjIndex_eq_one_iff`: the three possible values of the adjacency index.
+* `TauCeti.exists_prime_subset_range_mul_pow`: a set of orders of which no two have adjacency
+  index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any ring.
 * `TauCeti.cycloAdjacent_iff_eq`: over a nonzero `ℚ`-algebra adjacency is equality.
 * `TauCeti.cycloAdjacent_iff_of_isNoetherianRing`, `TauCeti.cycloAdjacent_int_iff`: over a
@@ -197,6 +199,102 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inl hc
   · exact .inr <| .inr (hc ▸ hq)
   · exact .inr <| .inl hc
+
+/-! ### Orders along a single prime -/
+
+/-- The adjacency index is not one exactly when the orders are equal or one is the other times a
+positive power of a prime. -/
+theorem cycloAdjIndex_ne_one_iff {m n : ℕ} :
+    cycloAdjIndex m n ≠ 1 ↔ m = n ∨ ∃ q a, q.Prime ∧ 0 < a ∧ (m = n * q ^ a ∨ n = m * q ^ a) := by
+  rcases cycloAdjIndex_cases m n with ⟨hmn, -⟩ | ⟨-, q, a, hq, ha, hrat, hc⟩ | ⟨hmn, hrat, hc⟩
+  · simp [hmn]
+  · exact ⟨fun _ ↦ .inr ⟨q, a, hq, ha, hrat⟩, fun _ ↦ hc ▸ hq.ne_one⟩
+  · refine ⟨fun h ↦ absurd hc h, ?_⟩
+    rintro (h | ⟨q, a, hq, ha, h⟩)
+    · exact absurd h hmn
+    · exact (h.elim (hrat q a hq ha).1 (hrat q a hq ha).2).elim
+
+/-- Two orders that are equal, or differ by a power of a prime, have the same multiplicity at every
+prime but one. -/
+theorem exists_forall_factorization_eq_of_cycloAdjIndex_ne_one {m n : ℕ}
+    (h : cycloAdjIndex m n ≠ 1) : ∃ q, ∀ r ≠ q, m.factorization r = n.factorization r := by
+  rcases cycloAdjIndex_ne_one_iff.1 h with rfl | ⟨q, a, hq, -, hqa⟩
+  · exact ⟨0, fun _ _ ↦ rfl⟩
+  refine ⟨q, fun r hr ↦ ?_⟩
+  -- Multiplying by `q ^ a` changes only the multiplicity at `q`.
+  have hmul (k : ℕ) : (k * q ^ a).factorization r = k.factorization r := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp [Nat.factorization_mul hk (pow_ne_zero _ hq.ne_zero), hq.factorization_pow, hr.symm]
+  rcases hqa with rfl | rfl
+  exacts [hmul n, (hmul m).symm]
+
+/-- Let the orders `s` and `t` have different multiplicities at `p`. An order `u` whose adjacency
+indices with `s`, with `t`, and that of `s` with `t`, are not one has the same multiplicity as `s`
+at every prime other than `p`. -/
+private theorem factorization_eq_of_factorization_ne {u s t p : ℕ}
+    (hus : cycloAdjIndex u s ≠ 1) (hut : cycloAdjIndex u t ≠ 1) (hst : cycloAdjIndex s t ≠ 1)
+    (hp : s.factorization p ≠ t.factorization p) {r : ℕ} (hr : r ≠ p) :
+    u.factorization r = s.factorization r := by
+  -- `s` and `t` differ only at `p`.
+  have hst_eq (r : ℕ) (hr : r ≠ p) : s.factorization r = t.factorization r := by
+    obtain ⟨q, hq⟩ := exists_forall_factorization_eq_of_cycloAdjIndex_ne_one hst
+    by_cases hrq : r = q
+    · subst hrq
+      exact absurd (hq p (Ne.symm hr)) hp
+    · exact hq r hrq
+  obtain ⟨q₁, hq₁⟩ := exists_forall_factorization_eq_of_cycloAdjIndex_ne_one hus
+  obtain ⟨q₂, hq₂⟩ := exists_forall_factorization_eq_of_cycloAdjIndex_ne_one hut
+  by_cases hrq₁ : r = q₁
+  · subst hrq₁
+    -- If `u` and `s` differ at `r ≠ p`, then `u` and `t` differ at `r` and agree at `p`.
+    by_cases hpq₂ : p = q₂
+    · subst hpq₂
+      rw [hq₂ r hr, ← hst_eq r hr]
+    · exact absurd ((hq₁ p (Ne.symm hr)).symm.trans (hq₂ p hpq₂)) hp
+  · exact hq₁ r hrq₁
+
+/-- **Orders along a single prime.** If any two orders of a set `S` are equal or differ by a
+nontrivial power of a prime, that is if no two have adjacency index one, then `S` lies in a single
+chain `d, d p, d p ², …` for a prime `p`. -/
+theorem exists_prime_subset_range_mul_pow {S : Set ℕ}
+    (h : ∀ m ∈ S, ∀ n ∈ S, cycloAdjIndex m n ≠ 1) :
+    ∃ p d, p.Prime ∧ S ⊆ Set.range fun i ↦ d * p ^ i := by
+  rcases S.subsingleton_or_nontrivial with hS | ⟨s, hs, t, ht, hst⟩
+  · rcases S.eq_empty_or_nonempty with rfl | ⟨s, hs⟩
+    · exact ⟨2, 0, Nat.prime_two, Set.empty_subset _⟩
+    · exact ⟨2, s, Nat.prime_two, fun u hu ↦ ⟨0, by simpa using hS hs hu⟩⟩
+  -- Two distinct orders `s`, `t` differ by a power of a prime `p`.
+  obtain ⟨p, a, hp, ha, hpa⟩ :=
+    (cycloAdjIndex_ne_one_iff.1 (h s hs t ht)).resolve_left hst
+  -- No order of `S` is zero, as `0` is adjacent to no other order.
+  have h0 (u : ℕ) (hu : u ∈ S) : u ≠ 0 := by
+    rintro rfl
+    obtain ⟨w, hw, hw0⟩ : ∃ w ∈ S, w ≠ 0 := by
+      by_contra! hall
+      exact hst ((hall s hs).trans (hall t ht).symm)
+    exact h 0 hu w hw (cycloAdjIndex_eq_one_iff.2 ⟨hw0.symm, fun q b hq _ ↦
+      ⟨(mul_ne_zero hw0 (pow_ne_zero _ hq.ne_zero)).symm, by simpa using hw0⟩⟩)
+  -- `s` and `t` have different multiplicities at `p`.
+  have hst_ne : s.factorization p ≠ t.factorization p := by
+    have hmul (k : ℕ) (hk : k ≠ 0) : (k * p ^ a).factorization p = k.factorization p + a := by
+      simp [Nat.factorization_mul hk (pow_ne_zero _ hp.ne_zero), hp.factorization_pow]
+    rcases hpa with rfl | rfl
+    · rw [hmul t (h0 t ht)]; omega
+    · rw [hmul s (h0 s hs)]; omega
+  -- Every order of `S` agrees with `s` away from `p`, so it is the `p`-free part of `s` times a
+  -- power of `p`.
+  refine ⟨p, ordCompl[p] s, hp, fun u hu ↦ ⟨u.factorization p, ?_⟩⟩
+  have hcompl : ordCompl[p] u = ordCompl[p] s := by
+    refine Nat.eq_of_factorization_eq (Nat.ordCompl_pos p (h0 u hu)).ne'
+      (Nat.ordCompl_pos p (h0 s hs)).ne' fun r ↦ ?_
+    rw [Nat.factorization_ordCompl, Nat.factorization_ordCompl]
+    by_cases hr : r = p
+    · simp [hr]
+    · simp [Finsupp.erase_ne hr,
+        factorization_eq_of_factorization_ne (h u hu s hs) (h u hu t ht) (h s hs t ht) hst_ne hr]
+  dsimp only
+  rw [← hcompl, mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
 
 /-! ### Adjacency over a coefficient ring -/
 
