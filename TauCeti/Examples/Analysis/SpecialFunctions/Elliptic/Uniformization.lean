@@ -8,10 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Theta.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
-import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # Checks for the complex uniformisation: normalizations, automorphisms and theta
@@ -23,31 +20,37 @@ point of exact order `N` (`TauCeti.gamma1QuotientEquivExactOrder`). These checks
 the places where a wrong constant or convention would show, and test the theta function of the
 Tate curve against the calibration of the Weil pairing at `N = 3`.
 
+The checks that hold at every `z` belong to the library. The model of `E_z` adapted to `du` has
+`c₄ = 16 π⁴ E₄(z)`, and the model adapted to `2 π i du` has `c₄ = E₄(z)` and discriminant `Δ(z)`,
+with no powers of `π` (`UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
+`UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
+`UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`). The constants `2 ζ(2m)` give
+`1728 g₂³ / (g₂³ - 27 g₃²) = E₄³ / Δ = j` (`UpperHalfPlane.weierstrassCurve_j_periodPair`). The
+automorphism `-1` of `E_z` fixes `1 / N` exactly for `N ≤ 2`
+(`UpperHalfPlane.neg_weierstrassPoint_one_div_eq_iff`), matching `-I ∈ Γ₁(N)`, which for `N ≥ 1`
+holds exactly when `N ∣ 2` (`CongruenceSubgroup.neg_one_mem_Gamma1_iff`).
+
 ## Main results
 
-* **The invariants of `(E_z, du)` and `(E_z, 2 π i du)`** (`weierstrassCurve_c₄_periodPair`,
-  `weierstrassCurve_c₄_two_pi_I_smul_periodPair`, `weierstrassCurve_Δ_two_pi_I_smul_periodPair`).
-  The Weierstrass model of `E_z` adapted to `du` has `c₄ = 12 g₂(Λ_z) = 16 π⁴ E₄(z)`. The model
-  adapted to `2 π i du` is the curve of `2 π i Λ_z`; its `c₄` is `E₄(z)` and its discriminant is
-  `Δ(z)`, with no powers of `π`.
 * **Without the constants `2 ζ(2m)` there is no pole** (`tendsto_unnormalized_j_atImInfty`). With
   `g₂ = 60 E₄` and `g₃ = 140 E₆`, `1728 g₂³ / (g₂³ - 27 g₃²)` tends to
-  `1728 · 216000 / (216000 - 529200)` at the cusp, while `j`, which the correct constants give
-  (`UpperHalfPlane.weierstrassCurve_j_periodPair`), has a simple pole there.
-* **`-1` fixes `1 / N` exactly for `N ≤ 2`** (`neg_weierstrassPoint_one_div_eq_iff`), matching
-  `-I ∈ Γ₁(N)` exactly for `N ≤ 2`.
-* **An automorphism of order `3` at `N = 3`** (`γ₀_mem_Gamma1_and_smul_z₀`,
-  `smul_pointedWeierstrassCurve_z₀`). The point `z₀ = 1 / 2 + i √3 / 6` is fixed by
-  `γ₀ = (1, -1; 3, -2) ∈ Γ₁(3)`, with `3 z₀ - 2 = ρ`, and `ρ / 3 - 1 / 3 = z₀ - 1 ∈ Λ_{z₀}`. So the
-  change of variables `u = ρ⁻¹` is an automorphism of order `3` of `(E_{z₀}, 1 / 3)`, and the
-  threshold `N ≥ 4` for pairs `(E, P)` with `P` of exact order `N` to have no automorphism
-  besides the identity is sharp.
-* **The theta calibration at `N = 3`** (`thetaRatio_three`, `thetaRatioCubeRoot_three`). Let `θ`
-  be the theta function of the Tate curve `Kˣ / q^ℤ` with `q = q₃³` (`TauCeti.tateTheta`) and `ζ` a
-  cube root of unity. The functions `g_T(t) = θ(t³ / ζ) / θ(t³)` of the point `T = ζ` and
-  `g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` of the point `S = q₃` are invariant under `t ↦ q t`, with
-  `g_T(q₃ t) = ζ g_T(t)` and, exchanging the two points, `g_S(ζ t) = ζ⁻¹ g_S(t)`, a different
-  value for `ζ ≠ 1`. For `S = T` the ratio is `1`: `g_T(ζ t) = g_T(t)` and `g_S(q₃ t) = g_S(t)`.
+  `1728 · 216000 / (216000 - 529200)` at the cusp, while `j` has a simple pole there
+  (`TauCeti.ModularForm.orderTop_laurentQExpansion_j`).
+* **An automorphism of order `3` at `N = 3`** (`γ₀_mem_Gamma1`, `denom_γ₀_z₀`, `γ₀_smul_z₀`,
+  `smul_pointedWeierstrassCurve_z₀`, `orderOf_variableChange_inv_ρ`). The point
+  `z₀ = 1 / 2 + i √3 / 6` is fixed by `γ₀ = (1, -1; 3, -2) ∈ Γ₁(3)`, with `3 z₀ - 2 = ρ`, and
+  `ρ / 3 - 1 / 3 = z₀ - 1 ∈ Λ_{z₀}`. So the change of variables `u = ρ⁻¹`, of order `3`, is an
+  automorphism of `(E_{z₀}, 1 / 3)`, and the threshold `N ≥ 4` for pairs `(E, P)` with `P` of
+  exact order `N` to have no automorphism besides the identity is sharp.
+* **The theta calibration at `N = 3`** (`thetaRatio_q₃_mul`, `thetaRatio_q₃_pow_three_mul`,
+  `thetaRatio_ζ_mul`, `thetaRatioCubeRoot_q₃_mul`, `thetaRatioCubeRoot_ζ_mul`,
+  `thetaRatioCubeRoot_ζ_mul_ne`). Let `θ` be the theta function of the Tate curve `Kˣ / q^ℤ` with
+  `q = q₃³` (`TauCeti.tateTheta`) and `ζ` a cube root of unity. The function
+  `g_T(t) = θ(t³ / ζ) / θ(t³)` of the point `T = ζ` satisfies `g_T(q₃ t) = ζ g_T(t)`, and so
+  `g_T(q t) = g_T(t)`. Exchanging the two points, the function `g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)`
+  of the point `S = q₃` satisfies `g_S(ζ t) = ζ⁻¹ g_S(t)`, and for `ζ ≠ 1` this is not `ζ g_S(t)`
+  wherever `g_S(t) ≠ 0`. For `S = T` the factor is `1`: `g_T(ζ t) = g_T(t)` and
+  `g_S(q₃ t) = g_S(t)`.
 
 ## References
 
@@ -67,73 +70,21 @@ open scoped Real MatrixGroups
 
 namespace TauCeti.Examples.ComplexUniformization
 
-/-! ### The invariants of `(E_z, du)` and `(E_z, 2 π i du)` -/
-
-/-- **`c₄` of `(E_z, du)` is `16 π⁴ E₄(z)`**: the Weierstrass model of `E_z` adapted to `du` has
-`c₄ = 12 g₂(Λ_z)`. -/
-theorem weierstrassCurve_c₄_periodPair (z : ℍ) :
-    z.periodPair.weierstrassCurve.c₄ = 16 * π ^ 4 * E₄ z := by
-  rw [PeriodPair.weierstrassCurve_c₄, g₂_periodPair]
-  ring
-
-/-- **`c₄` of `(E_z, 2 π i du)` is `E₄(z)`**: the model adapted to `2 π i du` is the curve of
-`2 π i Λ_z`, whose `c₄` is `12 g₂(Λ_z) / (2 π i)⁴`. -/
-theorem weierstrassCurve_c₄_two_pi_I_smul_periodPair (z : ℍ) :
-    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • z.periodPair).weierstrassCurve.c₄ = E₄ z := by
-  rw [PeriodPair.weierstrassCurve_c₄, PeriodPair.g₂_smul, g₂_periodPair, Units.val_mk0,
-    mul_pow, I_pow_four]
-  field_simp
-  ring
-
-/-- **The discriminant of `(E_z, 2 π i du)` is `Δ(z)`**: it is `(2 π)¹² Δ(z) / (2 π i)¹²`. -/
-theorem weierstrassCurve_Δ_two_pi_I_smul_periodPair (z : ℍ) :
-    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • z.periodPair).weierstrassCurve.Δ =
-      discriminant z := by
-  have h := weierstrassCurve_Δ_periodPair z
-  rw [PeriodPair.weierstrassCurve_Δ] at h
-  have h12 : (2 * π * I : ℂ) ^ 12 = (2 * π) ^ 12 := by
-    rw [mul_pow, show (12 : ℕ) = 4 * 3 from rfl, pow_mul I, I_pow_four, one_pow, mul_one]
-  rw [PeriodPair.weierstrassCurve_Δ, PeriodPair.g₂_smul, PeriodPair.g₃_smul, Units.val_mk0,
-    div_pow, div_pow, ← pow_mul, ← pow_mul, h12]
-  field_simp
-  linear_combination h
-
 /-! ### Without the constants `2 ζ(2m)` there is no pole -/
 
 /-- **Without the constants `2 ζ(2m)` there is no pole**: with `g₂ = 60 E₄` and `g₃ = 140 E₆`,
-`1728 g₂³ / (g₂³ - 27 g₃²)` tends to `1728 · 216000 / (216000 - 529200)` at the cusp, while the
-Laurent expansion of `j = E₄³ / Δ` starts in degree `-1`. -/
+`1728 g₂³ / (g₂³ - 27 g₃²)` tends to `1728 · 216000 / (216000 - 529200)` at the cusp. The correct
+constants give `j = E₄³ / Δ` (`UpperHalfPlane.weierstrassCurve_j_periodPair`), whose Laurent
+expansion starts in degree `-1` (`TauCeti.ModularForm.orderTop_laurentQExpansion_j`). -/
 theorem tendsto_unnormalized_j_atImInfty :
     Tendsto (fun z : ℍ ↦
         1728 * (60 * E₄ z) ^ 3 / ((60 * E₄ z) ^ 3 - 27 * (140 * E₆ z) ^ 2)) atImInfty
-      (𝓝 (1728 * 216000 / (216000 - 529200))) ∧
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1 TauCeti.ModularForm.j).orderTop = -1 := by
-  refine ⟨?_, TauCeti.ModularForm.orderTop_laurentQExpansion_j⟩
+      (𝓝 (1728 * 216000 / (216000 - 529200))) := by
   have h4 := (EisensteinSeries.tendsto_E_atImInfty (k := 4)).const_mul (60 : ℂ)
   have h6 := (EisensteinSeries.tendsto_E_atImInfty (k := 6)).const_mul (140 : ℂ)
   convert ((h4.pow 3).const_mul 1728).div ((h4.pow 3).sub ((h6.pow 2).const_mul 27))
     (by norm_num) using 2
   norm_num
-
-/-! ### `-1` fixes `1 / N` exactly for `N ≤ 2` -/
-
-/-- **The automorphism `-1` of `E_z` fixes `1 / N` exactly for `N ≤ 2`**: `-1 / N ≡ 1 / N` modulo
-`Λ_z` means `2 / N ∈ Λ_z`. This matches `-I ∈ Γ₁(N)` exactly for `N ≤ 2`. -/
-theorem neg_weierstrassPoint_one_div_eq_iff (z : ℍ) (N : ℕ) [NeZero N] :
-    (-z.periodPair.weierstrassPoint (1 / N) = z.periodPair.weierstrassPoint (1 / N) ↔ N ≤ 2) ∧
-      ((-1 : SL(2, ℤ)) ∈ Gamma1 N ↔ N ≤ 2) := by
-  have h2 : N ∣ 2 ↔ N ≤ 2 := by
-    rw [Nat.dvd_prime Nat.prime_two]
-    have := NeZero.ne N
-    omega
-  refine ⟨?_, neg_one_mem_Gamma1_iff.trans h2⟩
-  have h := z.periodPair.weierstrassPoint_div_eq_weierstrassPoint_div_iff (N := N)
-    (m := 0) (n := -1) (m' := 0) (n' := 1)
-  simp only [Int.cast_zero, zero_mul, zero_add, Int.cast_neg, Int.cast_one, neg_mul, one_mul,
-    periodPair_ω₂, true_and] at h
-  rw [← PeriodPair.weierstrassPoint_neg, ← neg_div, h, ← Int.cast_one, ← Int.cast_neg,
-    ZMod.intCast_eq_intCast_iff_dvd_sub, sub_neg_eq_add, one_add_one_eq_two, ← h2]
-  exact_mod_cast Iff.rfl
 
 /-! ### An automorphism of order `3` at `N = 3` -/
 
@@ -143,75 +94,74 @@ noncomputable def z₀ : ℍ := ⟨1 / 2 + √3 / 6 * I, by simp⟩
 /-- The matrix `γ₀ = (1, -1; 3, -2)` of `SL(2, ℤ)`. -/
 def γ₀ : SL(2, ℤ) := ⟨!![1, -1; 3, -2], by norm_num [Matrix.det_fin_two_of]⟩
 
-/-- The defining equation of `z₀`. -/
-private theorem coe_z₀ : (z₀ : ℂ) = 1 / 2 + √3 / 6 * I := rfl
+/-- `z₀ = (ρ + 2) / 3`, as `ρ = -1 / 2 + i √3 / 2`. -/
+private theorem coe_z₀ : (z₀ : ℂ) = (ρ + 2) / 3 := by
+  apply Complex.ext <;> simp [z₀, ρ] <;> ring
 
-/-- `ρ = -1 / 2 + i √3 / 2`. -/
-private theorem coe_ρ : (ρ : ℂ) = -1 / 2 + √3 / 2 * I := by
-  simp [Complex.ext_iff, ρ]
+/-- `γ₀ = (1, -1; 3, -2)` lies in `Γ₁(3)`. -/
+theorem γ₀_mem_Gamma1 : γ₀ ∈ Gamma1 3 := by
+  rw [Gamma1_mem]
+  decide
 
-/-- **`z₀` is the fixed point of `γ₀ ∈ Γ₁(3)`**, with automorphy factor `3 z₀ - 2 = ρ`. -/
-theorem γ₀_mem_Gamma1_and_smul_z₀ :
-    γ₀ ∈ Gamma1 3 ∧ γ₀ • z₀ = z₀ ∧ denom γ₀ z₀ = ρ := by
-  have hden : denom γ₀ z₀ = ρ := by
-    rw [ModularGroup.denom_apply, coe_z₀, coe_ρ]
-    simp [γ₀]
-    ring
-  refine ⟨?_, ?_, hden⟩
-  · rw [Gamma1_mem]
-    decide
-  · ext1
-    rw [coe_specialLinearGroup_apply]
-    have hd : (3 * (2⁻¹ + √3 / 6 * I) + -2 : ℂ) = ρ := by
-      rw [coe_ρ]
-      ring
-    simp only [γ₀, coe_z₀, algebraMap_int_eq, eq_intCast, Int.reduceNeg, Fin.isValue,
-      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, Int.cast_one, Int.cast_neg, Int.cast_ofNat, ofReal_one, ofReal_neg,
-      ofReal_ofNat, one_mul, one_div]
-    rw [hd, div_eq_iff (ne_zero ρ), coe_ρ]
-    linear_combination (-I ^ 2 / 12) * sq_ofReal_sqrt_three - (1 / 4 : ℂ) * I_sq
+/-- **The automorphy factor of `γ₀` at `z₀` is `ρ`**: `3 z₀ - 2 = ρ`. -/
+theorem denom_γ₀_z₀ : denom γ₀ z₀ = ρ := by
+  rw [ModularGroup.denom_apply, coe_z₀]
+  simp [γ₀]
+  ring
 
-/-- **`(E_{z₀}, 1 / 3)` has an automorphism of order `3`.** Since `γ₀ ∈ Γ₁(3)` fixes `z₀` with
+/-- **`z₀` is the fixed point of `γ₀`**: `γ₀ z₀ = (z₀ - 1) / ρ`, and `z₀ - 1 = ρ z₀` because
+`3 z₀ = ρ + 2` and `ρ² + ρ + 1 = 0`. -/
+theorem γ₀_smul_z₀ : γ₀ • z₀ = z₀ := by
+  ext1
+  rw [coe_specialLinearGroup_apply]
+  simp only [algebraMap_int_eq, eq_intCast, ofReal_intCast]
+  rw [← ModularGroup.denom_apply, denom_γ₀_z₀, div_eq_iff (ne_zero ρ), coe_z₀]
+  simp [γ₀]
+  linear_combination (-1 / 3 : ℂ) * ρ_sq
+
+/-- **`(E_{z₀}, 1 / 3)` has the automorphism `u = ρ⁻¹`.** Since `γ₀ ∈ Γ₁(3)` fixes `z₀` with
 automorphy factor `ρ`, the change of variables `u = ρ⁻¹`, multiplication by `ρ⁻¹` on
 `ℂ / Λ_{z₀}`, carries `(E_{z₀}, ρ / 3)` to `(E_{z₀}, 1 / 3)`
 (`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`); and `ρ / 3 ≡ 1 / 3` modulo `Λ_{z₀}`, since
 `(ρ - 1) / 3 = z₀ - 1`. -/
 theorem smul_pointedWeierstrassCurve_z₀ :
     (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
-        z₀.pointedWeierstrassCurve 3 = z₀.pointedWeierstrassCurve 3 ∧
-      orderOf (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) = 3 := by
-  obtain ⟨-, hfix, hden⟩ := γ₀_mem_Gamma1_and_smul_z₀
+        z₀.pointedWeierstrassCurve 3 = z₀.pointedWeierstrassCurve 3 := by
+  have h := smul_mk_weierstrassPoint_denom_div 3 γ₀ z₀
+  rw [γ₀_smul_z₀] at h
+  have hC : (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) =
+      ⟨(Units.mk0 _ (denom_ne_zero γ₀ z₀))⁻¹, 0, 0, 0⟩ := by
+    congr 2
+    exact Units.ext denom_γ₀_z₀.symm
+  have hP : z₀.pointedWeierstrassCurve 3 =
+      ⟨z₀.periodPair.weierstrassCurve,
+        z₀.periodPair.weierstrassPoint (denom γ₀ z₀ / (3 : ℕ))⟩ := by
+    rw [pointedWeierstrassCurve_def, denom_γ₀_z₀]
+    congr 1
+    rw [PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff]
+    refine PeriodPair.mem_lattice.mpr ⟨-1, 1, ?_⟩
+    simp only [periodPair_ω₁, periodPair_ω₂, coe_z₀]
+    push_cast
+    ring
+  conv_lhs => rw [hC, hP]
+  exact h
+
+/-- **The automorphism `u = ρ⁻¹` has order `3`**, since `ρ³ = 1` and `ρ ≠ 1`. -/
+theorem orderOf_variableChange_inv_ρ :
+    orderOf (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) = 3 := by
   have hρ3 : (ρ : ℂ) ^ 3 = 1 := by linear_combination ((ρ : ℂ) - 1) * ρ_sq
-  refine ⟨?_, orderOf_eq_prime ?_ ?_⟩
-  · have h := smul_mk_weierstrassPoint_denom_div 3 γ₀ z₀
-    rw [hfix] at h
-    have hC : (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) =
-        ⟨(Units.mk0 _ (denom_ne_zero γ₀ z₀))⁻¹, 0, 0, 0⟩ := by
-      congr 2
-      exact Units.ext hden.symm
-    have hP : z₀.pointedWeierstrassCurve 3 =
-        ⟨z₀.periodPair.weierstrassCurve,
-          z₀.periodPair.weierstrassPoint (denom γ₀ z₀ / (3 : ℕ))⟩ := by
-      rw [pointedWeierstrassCurve_def, hden]
-      congr 1
-      rw [PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff]
-      refine PeriodPair.mem_lattice.mpr ⟨-1, 1, ?_⟩
-      simp only [periodPair_ω₁, periodPair_ω₂, coe_z₀, coe_ρ]
-      push_cast
-      ring
-    conv_lhs => rw [hC, hP]
-    exact h
+  refine orderOf_eq_prime ?_ fun h ↦ ?_
   · rw [pow_three]
     ext
     · simp only [VariableChange.mul_def, VariableChange.one_def, Units.val_mul, Units.val_one,
         Units.val_inv_eq_inv_val, Units.val_mk0]
-      rw [← mul_inv, ← mul_inv, ← pow_three, hρ3, inv_one]
+      field_simp
+      linear_combination -hρ3
     all_goals simp [VariableChange.mul_def, VariableChange.one_def]
-  · intro h
-    have := congrArg (fun C : VariableChange ℂ ↦ (C.u : ℂ)) h
-    simp [VariableChange.one_def] at this
-    norm_num [coe_ρ, Complex.ext_iff] at this
+  · have hu := congrArg (fun C : VariableChange ℂ ↦ (C.u : ℂ)) h
+    simp only [VariableChange.one_def, Units.val_inv_eq_inv_val, Units.val_mk0, Units.val_one,
+      inv_eq_one] at hu
+    exact ρ.im_pos.ne' (by rw [← coe_im, hu, one_im])
 
 /-! ### The theta calibration at `N = 3` -/
 
@@ -221,55 +171,77 @@ variable {K : Type*} [NormedField K]
 
 /-- The function `g_T(t) = θ(t³ / ζ) / θ(t³)` of the theta calibration at `N = 3`, for the point
 `T = ζ` of the Tate curve `Kˣ / q^ℤ` with `q = q₃³`, whose theta function is `θ`
-(`TauCeti.tateTheta`). -/
+(`TauCeti.tateTheta`). As a quotient in `K`, it is `0` where `θ(t³) = 0`. -/
 noncomputable def thetaRatio (q₃ ζ t : Kˣ) : K :=
   tateTheta (q₃ ^ 3) (t ^ 3 * ζ⁻¹) / tateTheta (q₃ ^ 3) (t ^ 3)
 
 /-- The function `g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` of the theta calibration at `N = 3`, for the
-point `S = q₃ = q^(1/3)` of the Tate curve `Kˣ / q^ℤ` with `q = q₃³`. -/
+point `S = q₃ = q^(1/3)` of the Tate curve `Kˣ / q^ℤ` with `q = q₃³`. As a quotient in `K`, it is
+`0` where `θ(t³) = 0`. -/
 noncomputable def thetaRatioCubeRoot (q₃ t : Kˣ) : K :=
   (t : K)⁻¹ * (tateTheta (q₃ ^ 3) (t ^ 3 * q₃⁻¹) / tateTheta (q₃ ^ 3) (t ^ 3))
 
-/-- **The theta calibration at `N = 3`: `τ_S^* g_T / g_T = ζ`.** Since `θ(q t) = -t⁻¹ θ(t)`,
-translation by the point `S = q₃` multiplies `g_T(t) = θ(t³ / ζ) / θ(t³)` by `ζ`, for every unit
-`ζ`. For a cube root of unity `ζ` this makes `g_T` invariant under `t ↦ q t`, a function on the
-Tate curve, and translation by `T = ζ` itself leaves `g_T` unchanged. -/
-theorem thetaRatio_three (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
-    thetaRatio q₃ ζ (q₃ * t) = ζ * thetaRatio q₃ ζ t ∧
-      thetaRatio q₃ ζ (q₃ ^ 3 * t) = thetaRatio q₃ ζ t ∧
-      thetaRatio q₃ ζ (ζ * t) = thetaRatio q₃ ζ t := by
-  have hS (t : Kˣ) : thetaRatio q₃ ζ (q₃ * t) = ζ * thetaRatio q₃ ζ t := by
-    rw [thetaRatio, thetaRatio, mul_pow, mul_assoc, tateTheta_self_mul, tateTheta_self_mul]
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
-    field_simp
-  have h3 : (ζ : K) ^ 3 = 1 := by rw [← Units.val_pow_eq_pow_val, hζ, Units.val_one]
-  refine ⟨hS t, ?_, by rw [thetaRatio, thetaRatio, mul_pow, hζ, one_mul]⟩
-  rw [pow_three, mul_assoc, mul_assoc, hS, hS, hS, ← mul_assoc, ← mul_assoc, ← pow_three', h3,
-    one_mul]
+/-- A cube root of unity of `Kˣ` is a cube root of unity of `K`. -/
+private theorem val_pow_three_eq_one {ζ : Kˣ} (hζ : ζ ^ 3 = 1) : (ζ : K) ^ 3 = 1 := by
+  rw [← Units.val_pow_eq_pow_val, hζ, Units.val_one]
 
-/-- **The exchanged theta calibration at `N = 3`: `τ_T^* g_S / g_S = ζ⁻¹`.** The function
-`g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` of the point `S = q₃` is invariant under translation by `S`, so
-in particular under `t ↦ q t`, and translation by the point `T = ζ` multiplies it by `ζ⁻¹`. For
-`ζ ≠ 1` this differs from the value `ζ` of `thetaRatio_three`. -/
-theorem thetaRatioCubeRoot_three (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
-    thetaRatioCubeRoot q₃ (q₃ * t) = thetaRatioCubeRoot q₃ t ∧
-      thetaRatioCubeRoot q₃ (ζ * t) = (ζ : K)⁻¹ * thetaRatioCubeRoot q₃ t ∧
-      (ζ ≠ 1 → (ζ : K)⁻¹ ≠ ζ) := by
-  refine ⟨?_, ?_, fun h1 h ↦ h1 ?_⟩
-  · rw [thetaRatioCubeRoot, thetaRatioCubeRoot, mul_pow, mul_assoc, tateTheta_self_mul,
-      tateTheta_self_mul]
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
-    field_simp
-  · rw [thetaRatioCubeRoot, thetaRatioCubeRoot, mul_pow, hζ, one_mul, Units.val_mul, mul_inv,
-      mul_assoc]
-  · ext
-    have h3 : (ζ : K) ^ 3 = 1 := by rw [← Units.val_pow_eq_pow_val, hζ, Units.val_one]
-    have h2 : (ζ : K) * ζ = 1 := by
-      nth_rewrite 2 [← h]
-      exact mul_inv_cancel₀ ζ.ne_zero
-    calc (ζ : K) = ζ * (ζ * ζ) := by rw [h2, mul_one]
-      _ = ζ ^ 3 := by ring
-      _ = 1 := h3
+/-- Translation by `q₃` multiplies `θ(t³ a) / θ(t³)` by `a⁻¹`: with `q = q₃³`, `(q₃ t)³ = q t³`
+and `θ(q u) = -u⁻¹ θ(u)` (`TauCeti.tateTheta_self_mul`). -/
+private theorem tateTheta_div_tateTheta_q₃_mul (q₃ t a : Kˣ) :
+    tateTheta (q₃ ^ 3) ((q₃ * t) ^ 3 * a) / tateTheta (q₃ ^ 3) ((q₃ * t) ^ 3) =
+      (a : K)⁻¹ * (tateTheta (q₃ ^ 3) (t ^ 3 * a) / tateTheta (q₃ ^ 3) (t ^ 3)) := by
+  rw [mul_pow, mul_assoc, tateTheta_self_mul, tateTheta_self_mul, mul_div_mul_comm]
+  congr 1
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val]
+  field_simp
+
+/-- **The theta calibration at `N = 3`: `g_T(q₃ t) = ζ g_T(t)`.** Translation by the point
+`S = q₃` multiplies `g_T(t) = θ(t³ / ζ) / θ(t³)` by `ζ`, for every unit `ζ`; where `g_T(t) ≠ 0`
+this is `τ_S^* g_T / g_T = ζ`. -/
+theorem thetaRatio_q₃_mul (q₃ ζ t : Kˣ) : thetaRatio q₃ ζ (q₃ * t) = ζ * thetaRatio q₃ ζ t := by
+  rw [thetaRatio, thetaRatio, tateTheta_div_tateTheta_q₃_mul, Units.val_inv_eq_inv_val, inv_inv]
+
+/-- **`g_T` is a function on the Tate curve**: for a cube root of unity `ζ`, translation by `q₃`
+three times multiplies `g_T` by `ζ³ = 1`, so `g_T(q t) = g_T(t)` with `q = q₃³`. -/
+theorem thetaRatio_q₃_pow_three_mul (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
+    thetaRatio q₃ ζ (q₃ ^ 3 * t) = thetaRatio q₃ ζ t := by
+  rw [pow_three, mul_assoc, mul_assoc, thetaRatio_q₃_mul, thetaRatio_q₃_mul, thetaRatio_q₃_mul]
+  linear_combination thetaRatio q₃ ζ t * val_pow_three_eq_one hζ
+
+/-- **Translation by `T = ζ` fixes `g_T`**: `g_T(ζ t) = g_T(t)`, since `(ζ t)³ = t³` for a cube
+root of unity `ζ`. -/
+theorem thetaRatio_ζ_mul (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
+    thetaRatio q₃ ζ (ζ * t) = thetaRatio q₃ ζ t := by
+  rw [thetaRatio, thetaRatio, mul_pow, hζ, one_mul]
+
+/-- **Translation by `S = q₃` fixes `g_S`**: `g_S(q₃ t) = g_S(t)`, so in particular
+`g_S(q t) = g_S(t)` and `g_S` is a function on the Tate curve. -/
+theorem thetaRatioCubeRoot_q₃_mul (q₃ t : Kˣ) :
+    thetaRatioCubeRoot q₃ (q₃ * t) = thetaRatioCubeRoot q₃ t := by
+  rw [thetaRatioCubeRoot, thetaRatioCubeRoot, tateTheta_div_tateTheta_q₃_mul,
+    Units.val_inv_eq_inv_val, inv_inv, Units.val_mul, mul_inv_rev, mul_assoc,
+    inv_mul_cancel_left₀ q₃.ne_zero]
+
+/-- **The exchanged theta calibration at `N = 3`: `g_S(ζ t) = ζ⁻¹ g_S(t)`.** Translation by the
+point `T = ζ` multiplies `g_S(t) = t⁻¹ θ(t³ / q₃) / θ(t³)` by `ζ⁻¹`, since `(ζ t)³ = t³` for a
+cube root of unity `ζ`; where `g_S(t) ≠ 0` this is `τ_T^* g_S / g_S = ζ⁻¹`. -/
+theorem thetaRatioCubeRoot_ζ_mul (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
+    thetaRatioCubeRoot q₃ (ζ * t) = (ζ : K)⁻¹ * thetaRatioCubeRoot q₃ t := by
+  rw [thetaRatioCubeRoot, thetaRatioCubeRoot, mul_pow, hζ, one_mul, Units.val_mul, mul_inv,
+    mul_assoc]
+
+/-- **The exchanged value is a different one**: for a cube root of unity `ζ ≠ 1`, translation by
+`T = ζ` does not multiply `g_S` by the factor `ζ` of `thetaRatio_q₃_mul`, at any `t` with
+`g_S(t) ≠ 0`. Indeed `ζ⁻¹ = ζ` would give `ζ² = 1`, and then `ζ = ζ³ = 1`. -/
+theorem thetaRatioCubeRoot_ζ_mul_ne (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) (hζ1 : ζ ≠ 1)
+    (ht : thetaRatioCubeRoot q₃ t ≠ 0) :
+    thetaRatioCubeRoot q₃ (ζ * t) ≠ ζ * thetaRatioCubeRoot q₃ t := by
+  rw [thetaRatioCubeRoot_ζ_mul q₃ ζ t hζ]
+  intro h
+  have hinv : (ζ : K)⁻¹ = ζ := mul_right_cancel₀ ht h
+  have h2 : (ζ : K) * ζ = 1 := by rw [← mul_inv_cancel₀ ζ.ne_zero, hinv]
+  exact hζ1 (Units.val_eq_one.mp
+    (by linear_combination val_pow_three_eq_one hζ - (ζ : K) * h2))
 
 end Theta
 
