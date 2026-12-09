@@ -89,6 +89,9 @@ union of the images of the two kinds of composition maps
   `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceTargetComp_sourceComp`,
   `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceTargetComp_assoc`: the composition maps
   are associative.
+* `TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceSourceComp_eq`,
+  `TauCeti.IsAdaptedPseudoGradient.exists_morseContinuationSpaceTargetComp_eq`: a broken
+  configuration is a composite at its first or its last break, with an unbroken trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceBoundary_eq_iUnion_range`: the boundary
   is the union of the images of the composition maps.
 * `TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseContinuationSpaceBoundary`: the
@@ -405,6 +408,55 @@ theorem morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary {p :
     (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm z)
     (y := Set.equivOfEq criticalPoints_neg.symm y) (Ioo_neg_neg_subset_closure_range_neg hdense) _
 
+/-- **A configuration broken at the source breaks first at a critical point of `f₀`.** If the
+half-trajectory of `X₀` of a configuration from `x` to `r` is broken, the configuration is the
+composite at the source, at some critical point `z` of `f₀`, of an unbroken trajectory of `X₀` from
+`x` to `z` and a configuration from `z` to `r`. -/
+theorem exists_morseContinuationSpaceSourceComp_eq {x : criticalPoints 𝓘(ℝ, E) f₀} {r : M'}
+    {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x r}
+    (huv : uv.val.1 ∈ hX₀.morseLatourCellBoundary c₀ x) :
+    ∃ (z : criticalPoints 𝓘(ℝ, E) f₀) (a : hX₀.morseBrokenTrajectorySpace c₀ x z)
+      (d : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ z r),
+      a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z ∧
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (a, d) = uv := by
+  -- Split the half-trajectory of `X₀` at its first break.
+  obtain ⟨z, a, u, ha, hau⟩ :=
+    hX₀.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc₀ huv
+  refine ⟨z, a, ⟨(u, uv.val.2), ?_⟩, ha, Subtype.ext ?_⟩
+  · rw [mem_morseContinuationSpace, ← mem_morseContinuationSpace.1 uv.property, ← hau,
+      coe_morseLatourCellComp_apply]
+  · rw [coe_morseContinuationSpaceSourceComp_apply]
+    exact Prod.ext hau rfl
+
+/-- **A configuration broken at the target breaks last at a critical point of `f₁`.** If the
+half-trajectory of `X₁` of a configuration from `p` to `r` is broken, the configuration is the
+composite at the target, at some critical point `w` of `f₁`, of a configuration from `p` to `w` and
+an unbroken trajectory of `X₁` from `w` to `r`. -/
+theorem exists_morseContinuationSpaceTargetComp_eq {p : M} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    {uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r}
+    (huv : uv.val.2 ∈ (hX₁.neg hf₁).morseLatourCellBoundary (-c₁) r) :
+    ∃ (w : criticalPoints 𝓘(ℝ, E') f₁) (e : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p w)
+      (b : hX₁.morseBrokenTrajectorySpace c₁ w r),
+      b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r ∧
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r (e, b) = uv := by
+  -- Split the half-trajectory of `-X₁` at its first break, and read the unbroken trajectory of
+  -- `-X₁` backwards as an unbroken trajectory of `X₁`.
+  obtain ⟨y, a, v, ha, hav⟩ :=
+    (hX₁.neg hf₁).exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
+      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+      (x := Set.equivOfEq criticalPoints_neg.symm r) huv
+  obtain ⟨b, rfl⟩ := (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁
+    (Set.equivOfEq criticalPoints_neg y) r).surjective a
+  refine ⟨Set.equivOfEq criticalPoints_neg y, ⟨(uv.val.1, v), ?_⟩, b,
+    fun hb ↦ ha
+      ((hX₁.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+        hf₁ c₁).2 hb), ?_⟩
+  · rw [mem_morseContinuationSpace, mem_morseContinuationSpace.1 uv.property, ← hav,
+      coe_morseLatourCellComp_apply]
+  · refine Subtype.ext ?_
+    rw [coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
+    exact Prod.ext rfl hav
+
 /-- **The boundary of a continuation space is the union of the images of the composition maps.**
 If no level of `c₀` is a critical value of `f₀`, no level of `c₁` is a critical value of `f₁`, and
 the levels are dense between the critical values, a configuration from `x` to `r` is broken
@@ -424,29 +476,12 @@ theorem morseContinuationSpaceBoundary_eq_iUnion_range (x : criticalPoints 𝓘(
     (iUnion_subset fun y ↦ range_subset_iff.2
       (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ y))))
   rcases huv with h | h
-  · -- Broken at the source: split the half-trajectory of `X₀` at its first breaking point.
-    replace h := (hX₀.morseLatourCellBoundary_eq_iUnion_range hc₀ x hdense₀).subset h
-    obtain ⟨y, ⟨a, u⟩, hau⟩ := mem_iUnion.1 h
-    refine Or.inl (mem_iUnion.2 ⟨y, ⟨a, ⟨(u, uv.val.2), ?_⟩⟩, ?_⟩)
-    · rw [mem_morseContinuationSpace, ← uv.property, ← hau, coe_morseLatourCellComp_apply]
-    · exact Subtype.ext (Prod.ext hau rfl)
-  · -- Broken at the target: split the half-trajectory of `-X₁` at its first breaking point, and
-    -- read the broken trajectory of `-X₁` backwards as a broken trajectory of `X₁`. The levels
-    -- `-c₁` are dense between the critical values of `-f₁`.
-    replace h := ((hX₁.neg hf₁).morseLatourCellBoundary_eq_iUnion_range
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm r)
-        fun y ↦ Ioo_neg_neg_subset_closure_range_neg
-          (hdense₁ (Set.equivOfEq criticalPoints_neg y))).subset h
-    obtain ⟨y, ⟨a, v⟩, hav⟩ := mem_iUnion.1 h
-    obtain ⟨a, rfl⟩ :=
-      (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ (Set.equivOfEq criticalPoints_neg y)
-        r).surjective a
-    refine Or.inr (mem_iUnion.2
-      ⟨Set.equivOfEq criticalPoints_neg y, ⟨⟨(uv.val.1, v), ?_⟩, a⟩, ?_⟩)
-    · rw [mem_morseContinuationSpace, uv.property, ← hav, coe_morseLatourCellComp_apply]
-    · refine Subtype.ext (Prod.ext rfl ?_)
-      simp only [coe_morseContinuationSpaceTargetComp_apply hX₀ φ hX₁ hf₁ hc₁]
-      exact hav
+  · -- Broken at the source: split at the first break.
+    obtain ⟨y, a, d, -, rfl⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ h
+    exact Or.inl (mem_iUnion.2 ⟨y, (a, d), rfl⟩)
+  · -- Broken at the target: split at the last break.
+    obtain ⟨y, e, b, -, rfl⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ h
+    exact Or.inr (mem_iUnion.2 ⟨y, (e, b), rfl⟩)
 
 end Boundary
 
