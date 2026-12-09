@@ -53,6 +53,7 @@ theorem norm_sub_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fi
   have hr : (b - A *ᵥ y) i = (ΔA *ᵥ y) i - Δb i := by
     rw [add_mulVec, Pi.add_apply, Pi.add_apply] at h
     rw [Pi.sub_apply, sub_eq_sub_iff_add_eq_add, ← h, add_comm]
+  -- `(ΔA *ᵥ y) i` unfolds (`mulVec`, `dotProduct`) to the sum `∑ j, ΔA i j * y j`
   have hrow : ‖(ΔA *ᵥ y) i‖ ≤ ∑ j, ε * E i j * ‖y j‖ :=
     (norm_sum_le _ _).trans <| Finset.sum_le_sum fun j _ =>
       (norm_mul_le _ _).trans <| mul_le_mul_of_nonneg_right (hΔA j) (norm_nonneg _)
