@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # Euler factor congruences on a cyclotomic line
@@ -70,7 +71,7 @@ theorem eval₂_sub_one_clearedEulerProduct {R K ι : Type*} [CommRing R] [Field
 private theorem natDegree_eulerPair_factors_le {R : Type*} [CommRing R] (a b : R) :
     ((1 : R[X]) - C a * (1 + X)).natDegree ≤ 1 ∧ ((1 + X : R[X]) - C b).natDegree ≤ 1 := by
   have hX : (1 + X : R[X]).natDegree ≤ 1 := by simpa only [natDegree_one_add] using natDegree_X_le
-  exact ⟨(natDegree_sub_le _ _).trans (max_le (by simp) ((natDegree_C_mul_le _ _).trans hX)),
+  exact ⟨(natDegree_one_sub_C_mul_le a (1 + X)).trans hX,
     by simpa only [natDegree_sub_C] using hX⟩
 
 private theorem natDegree_eulerPair_le {R : Type*} [CommRing R] (a b : R) :
@@ -116,7 +117,7 @@ theorem one_add_X_pow_sub_one_dvd_sub_mul_mul_clearedEulerProduct_iff
     (1 + X) ^ n - 1 ∣ P - (1 + X) ^ ((n - 1) * s.card) * (P₀ * clearedEulerProduct s a b) ↔
       ∀ z : K, z ^ n = 1 → P.eval₂ f (z - 1) =
         P₀.eval₂ f (z - 1) * ∏ i ∈ s, (1 - f (a i) * z) * (1 - f (b i) / z) := by
-  rw [one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero f hf hn hζ]
+  rw [one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero _ f hf hn hζ]
   refine forall_congr' fun z ↦ imp_congr_right fun hz ↦ ?_
   have hz₀ : z ≠ 0 := fun h ↦ by simp [h, hn.ne'] at hz
   have hpow : z ^ ((n - 1) * s.card) * z ^ s.card = 1 := by

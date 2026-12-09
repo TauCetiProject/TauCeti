@@ -28,9 +28,9 @@ namespace Polynomial
 vanishing at the `n`th roots of unity is equivalent to divisibility by `X ^ n - 1`.
 The quotient has coefficients in the original ring. -/
 theorem X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero {R K : Type*}
-    [CommRing R] [CommRing K] [IsDomain K]
+    [CommRing R] [CommRing K] [IsDomain K] (P : R[X])
     (f : R →+* K) (hf : Function.Injective f) {n : ℕ} (hn : 0 < n)
-    {ζ : K} (hζ : IsPrimitiveRoot ζ n) {P : R[X]} :
+    {ζ : K} (hζ : IsPrimitiveRoot ζ n) :
     X ^ n - 1 ∣ P ↔ ∀ z : K, z ^ n = 1 → P.eval₂ f z = 0 := by
   constructor
   · exact fun h z hz ↦ eval₂_eq_zero_of_dvd_of_eval₂_eq_zero f z h (by simp [hz])
@@ -53,14 +53,14 @@ theorem X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero {R K : Type*}
 /-- Divisibility by `(1 + X) ^ n - 1` is equivalent to vanishing at `z - 1` for every `n`th root
 of unity `z`. -/
 theorem one_add_X_pow_sub_one_dvd_iff_forall_eval₂_sub_one_eq_zero
-    {R K : Type*} [CommRing R] [CommRing K] [IsDomain K]
+    {R K : Type*} [CommRing R] [CommRing K] [IsDomain K] (P : R[X])
     (f : R →+* K) (hf : Function.Injective f)
-    {n : ℕ} (hn : 0 < n) {ζ : K} (hζ : IsPrimitiveRoot ζ n) {P : R[X]} :
+    {n : ℕ} (hn : 0 < n) {ζ : K} (hζ : IsPrimitiveRoot ζ n) :
     (1 + X) ^ n - 1 ∣ P ↔ ∀ z : K, z ^ n = 1 → P.eval₂ f (z - 1) = 0 := by
   have hshift : (X ^ n - 1 : R[X]).comp (X + C 1) = (1 + X) ^ n - 1 := by
     simp [sub_comp, pow_comp, add_comm]
   rw [← hshift, ← dvd_comp_X_sub_C_iff,
-    X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero f hf hn hζ]
+    X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ f hf hn hζ]
   simp only [eval₂_comp, eval₂_sub, eval₂_X, C_1, eval₂_one]
 
 end Polynomial

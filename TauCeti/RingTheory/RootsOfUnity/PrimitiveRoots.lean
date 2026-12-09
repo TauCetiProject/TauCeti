@@ -419,7 +419,7 @@ theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K 
     [Field K] [Field L] [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
     {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
   have : NeZero n := ⟨hn.ne'⟩
-  exact (X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ (algebraMap K L).injective hn hζ).mpr
+  exact (X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ _ (algebraMap K L).injective hn hζ).mpr
     fun z hz ↦ by obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one hz; exact hp r hr
 
 open Polynomial in
