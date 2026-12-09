@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import TauCeti.Geometry.Convex.PolyhedralComplex.AmbientSubdivision
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
+import TauCeti.Geometry.Convex.PolyhedralComplex.LocalSigns
 
 /-!
 # Bounded-degree hyperplane arrangements
@@ -22,7 +23,8 @@ factorization. The cells may have lineality, and the degree monoid may be nonsat
 
 * T. Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*, §§2–3,
   [arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4).
-* Adapted from `Mei/Geometry/ScatteringDiagram/KS/Arrangement.lean` in
+* Adapted from `Mei/Geometry/ScatteringDiagram/KS/Arrangement.lean` and
+  `Mei/Geometry/ScatteringDiagram/KS/LocalSigns.lean` in
   [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
   `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
   Original copyright (c) 2026 Mei contributors. Original author: Codex.
@@ -32,7 +34,7 @@ public section
 
 namespace TauCeti.PositiveDegrees
 
-open Set TauCeti.Convex TauCeti.FinitePolyhedralComplex
+open Set Filter Topology TauCeti.Convex TauCeti.FinitePolyhedralComplex
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : (N →+ ℤ) →+ V} (d : PositiveDegrees N) (h : Toric.IsIntegralLattice i)
@@ -176,6 +178,54 @@ theorem mem_iUnion_arrangementComplex_walls_iff (k : ℕ) (x : V) :
   · rintro ⟨n, hn, hx⟩
     obtain ⟨P, hP, hxP, _⟩ := d.exists_mem_arrangementComplex_walls_subset_ker h hn hx
     exact ⟨P, hP, hxP⟩
+
+/-- Away from the walls, all retained signs are locally constant. -/
+theorem eventually_sign_eq_of_notMem_arrangementComplex_walls {k : ℕ} {x : V}
+    (hx : ∀ P : (d.arrangementComplex h k).walls, x ∉ (P : Set V)) :
+    ∀ᶠ y in 𝓝 x, ∀ n ∈ d.cutoff k \ {0},
+      SignType.sign (h.realCharacter (AddMonoidHom.eval n) y) =
+        SignType.sign (h.realCharacter (AddMonoidHom.eval n) x) := by
+  have hrow (n : ↥(d.cutoff k \ {0})) : ∀ᶠ y in 𝓝 x,
+      SignType.sign (d.arrangementRows h k n y) = SignType.sign (d.arrangementRows h k n x) := by
+    have hn : d.arrangementRows h k n x ≠ 0 := by
+      rw [arrangementRows_apply]
+      intro hz
+      obtain ⟨P, hP, hxP, _⟩ := d.exists_mem_arrangementComplex_walls_subset_ker h n.property
+        (LinearMap.mem_ker.mpr hz)
+      exact hx ⟨P, hP⟩ hxP
+    have hc := (continuousAt_sign_of_ne_zero hn).comp
+      (d.arrangementRows h k n).continuous.continuousAt
+    simpa only [nhds_discrete, tendsto_pure, Function.comp_apply] using hc.tendsto
+  filter_upwards [eventually_all.mpr hrow] with y hy n hn
+  simpa only [arrangementRows_apply] using hy ⟨n, hn⟩
+
+/-- Near a relative interior point of a wall, the vanishing retained degrees acquire the sign
+of the wall normal chosen from the retained degree characters. All other signs stay fixed. -/
+theorem eventually_sign_eq_of_mem_intrinsicInterior_arrangementComplex_wall
+    {k : ℕ} {P : Set V} {x : V} {n : N} (hP : P ∈ (d.arrangementComplex h k).walls)
+    (hx : x ∈ intrinsicInterior ℝ P) (hn : n ∈ d.cutoff k \ {0})
+    (hPn : P ⊆ (h.realCharacter (AddMonoidHom.eval n)).ker) :
+    ∀ᶠ y in 𝓝 x, ∀ m ∈ d.cutoff k \ {0},
+      SignType.sign (h.realCharacter (AddMonoidHom.eval m) y) =
+        if h.realCharacter (AddMonoidHom.eval m) x = 0 then
+          SignType.sign (h.realCharacter (AddMonoidHom.eval n) y)
+        else SignType.sign (h.realCharacter (AddMonoidHom.eval m) x) := by
+  have hpos (j : ↥(d.cutoff k \ {0})) :
+      0 < (d.arrangementRows h k j).toContinuousAffineMap.toAffineMap.linear (i d.degree) := by
+    rw [← ContinuousAffineMap.coe_contLinear_eq_linear,
+      ContinuousLinearMap.toContinuousAffineMap_contLinear]
+    simpa only [ContinuousLinearMap.coe_coe,
+      arrangementRows_apply, h.realCharacter_apply, AddMonoidHom.eval_apply_apply, Int.cast_pos]
+      using d.degree_pos (d.mem_cutoff.mp j.property.1).1 j.property.2
+  let j : ↥(d.cutoff k \ {0}) := ⟨n, hn⟩
+  have hzero (y : V) (hy : y ∈ P) : (d.arrangementRows h k j).toContinuousAffineMap y = 0 := by
+    simpa only [ContinuousLinearMap.coe_toContinuousAffineMap, arrangementRows_apply, j] using
+      LinearMap.mem_ker.mp (hPn hy)
+  filter_upwards [eventually_sign_eq_of_mem_intrinsicInterior_ofArrangement_wall
+    hP hx hzero (hpos j) (fun m _ => hpos m)] with y hy m hm
+  have hm' := hy ⟨m, hm⟩
+  simp only [ContinuousLinearMap.coe_toContinuousAffineMap, arrangementRows_apply, j] at hm'
+  by_cases hz : h.realCharacter (AddMonoidHom.eval m) x = 0 <;> simpa [hz] using hm'
 
 /-- In a one-dimensional dual space, the origin is the unique wall as soon as a
 nonzero degree is retained. Before then the arrangement has no walls. -/

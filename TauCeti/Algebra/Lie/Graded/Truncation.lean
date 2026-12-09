@@ -58,6 +58,8 @@ Authors: Codex.
 The scaling comparison is adapted from `Mei/Algebra/Lie/BCH/ChangeDegree.lean` in the same
 repository, commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex, Claude.
+The cutoff support criterion is adapted from `Mei/Algebra/Lie/Graded/Truncation/Basic.lean` at
+the same commit.
 -/
 
 public section
@@ -249,6 +251,15 @@ theorem truncatedGrading_eq_bot {k : ℕ} {n : N} (hn : (k : ℤ) < d.degree n) 
   rw [eq_bot_iff]
   rintro _ ⟨y, hy, rfl⟩
   exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr (d.le_degreeIdeal ℒ hn hy)
+
+/-- A nonzero truncated piece has nonzero allowed degree in the cutoff. -/
+theorem mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot {k : ℕ} {n : N}
+    (hn : d.truncatedGrading ℒ k n ≠ ⊥) : n ∈ d.cutoff k \ {0} := by
+  refine ⟨d.mem_cutoff.mpr ⟨?_, ?_⟩, ?_⟩
+  · by_contra h
+    exact hn (IsPositiveGrading.eq_bot (d := d) n (Or.inl h))
+  · exact le_of_not_gt fun h => hn (d.truncatedGrading_eq_bot ℒ h)
+  · exact fun h => hn (IsPositiveGrading.eq_bot (d := d) n (Or.inr h))
 
 /-- The surjective transition from the truncation of order `l` to the truncation of order
 `k ≤ l`. -/
