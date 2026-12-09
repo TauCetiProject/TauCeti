@@ -42,7 +42,8 @@ theorem toBase_mem (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
   refine MorphismProperty.IsLocalAtTarget.of_zeroHypercover 𝒰 fun i ↦ ?_
   -- The part of the glued scheme over `𝒰.X i` is the `i`-th glued scheme.
   have H := (d.isPullback_natTrans_ι_toBase i).flip
-  exact (P.arrow_mk_iso_iff (Arrow.isoMk H.isoPullback (Iso.refl _)
-    H.isoPullback_hom_snd)).mp (h i)
+  refine (P.arrow_mk_iso_iff (Arrow.isoMk H.isoPullback (Iso.refl _) ?_)).mp (h i)
+  rw [Iso.refl_hom, Category.comp_id]
+  exact H.isoPullback_hom_snd
 
 end AlgebraicGeometry.Scheme.Cover.RelativeGluingData

@@ -291,14 +291,23 @@ private noncomputable def gluingData : (reprCover hF).RelativeGluingData where
     rw [Scheme.Cover.functorOfLocallyDirected_map, reprCover_trans]
     exact isPullback_transition (leOfHom f)
 
+/-- The structure morphisms of the glued pieces are those of the finite étale schemes chosen to
+represent `F`; this holds by unfolding `gluingNatTrans`, `repOver`, the inverse of
+`Over.iteratedSliceEquiv` and `toEtale`. -/
+private theorem gluingData_natTrans_app (V : (reprCover hF).I₀) :
+    (gluingData hF).natTrans.app V = V.property.choose.obj.hom :=
+  rfl
+
 /-- The finite étale `S`-scheme glued from the schemes representing `F` over the opens of
 `reprCover`. -/
 private noncomputable def glued : FiniteEtaleScheme S :=
   ⟨CategoryTheory.Over.mk (gluingData hF).toBase, (finiteEtaleSchemeProperty_iff _).mpr
-    ⟨(gluingData hF).toBase_mem @IsFinite fun V ↦
-        ((finiteEtaleSchemeProperty_iff _).mp V.property.choose.property).left,
-      (gluingData hF).toBase_mem @Etale fun V ↦
-        ((finiteEtaleSchemeProperty_iff _).mp V.property.choose.property).right⟩⟩
+    ⟨(gluingData hF).toBase_mem @IsFinite fun V ↦ by
+        rw [gluingData_natTrans_app]
+        exact ((finiteEtaleSchemeProperty_iff _).mp V.property.choose.property).left,
+      (gluingData hF).toBase_mem @Etale fun V ↦ by
+        rw [gluingData_natTrans_app]
+        exact ((finiteEtaleSchemeProperty_iff _).mp V.property.choose.property).right⟩⟩
 
 /-- The inclusion of the scheme representing `F` over `V` into the glued scheme. -/
 private noncomputable def ιGlued (V : ReprOpens F) :
