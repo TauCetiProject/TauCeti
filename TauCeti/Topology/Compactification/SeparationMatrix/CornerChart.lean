@@ -14,9 +14,10 @@ public import TauCeti.Topology.Compactification.SeparationMatrix.Stratum
 The extended separation matrices (`TauCeti.IsSeparationMatrix`) compactify the families of times
 `τ : S → ℝ` modulo a common translation. Their strata (`TauCeti.separationStratum`) are indexed by
 ordered partitions of the indices into blocks: within a block the times stay at finite separations,
-and each block is infinitely far ahead of the earlier ones. This file shows that, near a stratum,
-the compactification is a manifold with corners, whose corner coordinates are the *gluing
-parameters* `ρ = e^{-T}` of the time gaps `T` between consecutive blocks.
+and each block is infinitely far ahead of the earlier ones. This file shows that a
+neighbourhood of a stratum in the compactification is homeomorphic to the product of a real vector
+space with the corner `[0, ∞)^k`, whose corner coordinates are the *gluing parameters* `ρ = e^{-T}`
+of the time gaps `T` between consecutive blocks.
 
 Let `b : S → Fin (k + 1)` put the indices into `k + 1` blocks, with a base point `c m` in the block
 `m` (`b (c m) = m`). There are `k` breaks, the break `m : Fin k` separating the blocks
@@ -98,6 +99,10 @@ block `c`: the breaks `m` with `a < m.succ ≤ c`. It is `1` when `c ≤ a`
 def gluingProduct (ρ : Fin k → ℝ≥0) (a c : Fin (k + 1)) : ℝ≥0 :=
   ∏ m ∈ Finset.univ.filter (fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c), ρ m
 
+theorem gluingProduct_def (ρ : Fin k → ℝ≥0) (a c : Fin (k + 1)) :
+    gluingProduct ρ a c = ∏ m ∈ Finset.univ.filter (fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c), ρ m :=
+  (rfl)
+
 theorem gluingProduct_of_le (ρ : Fin k → ℝ≥0) {a c : Fin (k + 1)} (h : c ≤ a) :
     gluingProduct ρ a c = 1 :=
   Finset.prod_eq_one fun m hm ↦ by
@@ -123,6 +128,27 @@ theorem gluingProduct_eq_zero_iff {ρ : Fin k → ℝ≥0} {a c : Fin (k + 1)} :
     gluingProduct ρ a c = 0 ↔ ∃ m, a < m.succ ∧ m.succ ≤ c ∧ ρ m = 0 := by
   simp [gluingProduct, Finset.prod_eq_zero_iff, and_assoc]
 
+/-- At vanishing gluing parameters, the product over a nonempty range of breaks vanishes. -/
+theorem gluingProduct_zero_of_lt {a c : Fin (k + 1)} (h : a < c) :
+    gluingProduct (0 : Fin k → ℝ≥0) a c = 0 := by
+  obtain ⟨m, hm⟩ := Fin.exists_succ_eq.2 (h.trans_le' (Fin.zero_le _)).ne'
+  exact gluingProduct_eq_zero_iff.2 ⟨m, hm ▸ h, hm.le, rfl⟩
+
+/-- Crossing the breaks from the block `a` up to `b` and then up to `c` crosses those from `a` up
+to `c`. -/
+theorem gluingProduct_mul (ρ : Fin k → ℝ≥0) {a b c : Fin (k + 1)} (hab : a ≤ b) (hbc : b ≤ c) :
+    gluingProduct ρ a b * gluingProduct ρ b c = gluingProduct ρ a c := by
+  rw [gluingProduct, gluingProduct, gluingProduct, ← Finset.prod_union]
+  · congr 1
+    ext m
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+    rcases le_or_gt m.succ b with hm | hm
+    · exact ⟨fun h ↦ h.elim (fun h ↦ ⟨h.1, hm.trans hbc⟩) fun h ↦ absurd h.1 hm.not_gt,
+        fun h ↦ .inl ⟨h.1, hm⟩⟩
+    · exact ⟨fun h ↦ h.elim (fun h ↦ absurd h.2 hm.not_ge) fun h ↦ ⟨hab.trans_lt h.1, h.2⟩,
+        fun h ↦ .inr ⟨hm, h.2⟩⟩
+  · exact Finset.disjoint_filter.2 fun m _ h h' ↦ h.2.not_gt h'.1
+
 theorem continuous_gluingProduct (a c : Fin (k + 1)) :
     Continuous fun ρ : Fin k → ℝ≥0 ↦ gluingProduct ρ a c :=
   continuous_finsetProd _ fun m _ ↦ continuous_apply m
@@ -131,6 +157,28 @@ theorem continuous_gluingProduct (a c : Fin (k + 1)) :
 durations of the breaks before the block. -/
 def blockStartTime (ρ : Fin k → ℝ≥0) (a : Fin (k + 1)) : ℝ :=
   -∑ m ∈ Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a), Real.log (ρ m)
+
+theorem blockStartTime_def (ρ : Fin k → ℝ≥0) (a : Fin (k + 1)) :
+    blockStartTime ρ a = -∑ m ∈ Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a), Real.log (ρ m) :=
+  (rfl)
+
+/-- The first block starts at time `0`. -/
+@[simp]
+theorem blockStartTime_zero (ρ : Fin k → ℝ≥0) : blockStartTime ρ 0 = 0 := by
+  simp [blockStartTime, Fin.succ_ne_zero]
+
+/-- The block `a.succ` starts a time `-log (ρ a)` after the block `a.castSucc`. -/
+theorem blockStartTime_succ (ρ : Fin k → ℝ≥0) (a : Fin k) :
+    blockStartTime ρ a.succ = blockStartTime ρ a.castSucc - Real.log (ρ a) := by
+  have hsplit : Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a.succ) =
+      insert a (Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a.castSucc)) := by
+    ext m
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+      Fin.succ_le_succ_iff, Fin.succ_le_castSucc_iff]
+    exact ⟨fun h ↦ h.eq_or_lt, fun h ↦ h.elim le_of_eq le_of_lt⟩
+  rw [blockStartTime, blockStartTime, hsplit,
+    Finset.sum_insert (by simp [Fin.succ_le_castSucc_iff])]
+  ring
 
 /-- For positive gluing parameters, the time from the start of the block `a` to that of a later
 block `c` is minus the logarithm of the product of the gluing parameters in between. -/
@@ -173,7 +221,7 @@ theorem separationCornerMatrix_apply_of_le {i j : S} (h : b j ≤ b i) :
       ((x i - x j : ℝ) : EReal) - ENNReal.log (gluingProduct ρ (b j) (b i)) := by
   simp [separationCornerMatrix, h, sub_eq_add_neg]
 
-theorem separationCornerMatrix_apply_of_lt {i j : S} (h : b i < b j) :
+theorem separationCornerMatrix_apply_of_gt {i j : S} (h : b i < b j) :
     separationCornerMatrix b x ρ i j =
       ((x i - x j : ℝ) : EReal) + ENNReal.log (gluingProduct ρ (b i) (b j)) := by
   simp [separationCornerMatrix, h.not_ge]
@@ -220,7 +268,7 @@ theorem separationCornerMatrix_eq_separationMatrix (hρ : ∀ m, ρ m ≠ 0) :
   rcases le_or_gt (b j) (b i) with h | h
   · rw [separationCornerMatrix_apply_of_le h, hlog, ← EReal.coe_sub, EReal.coe_eq_coe_iff]
     linarith [blockStartTime_sub_blockStartTime hρ h]
-  · rw [separationCornerMatrix_apply_of_lt h, hlog, ← EReal.coe_add, EReal.coe_eq_coe_iff]
+  · rw [separationCornerMatrix_apply_of_gt h, hlog, ← EReal.coe_add, EReal.coe_eq_coe_iff]
     linarith [blockStartTime_sub_blockStartTime hρ h.le]
 
 /-- **The corner matrix is an extended separation matrix**, for all gluing parameters, vanishing or
@@ -247,9 +295,9 @@ the breaks between the blocks of `j` and of `i` has gluing parameter `0`. -/
 theorem separationCornerMatrix_apply_eq_top_iff {i j : S} :
     separationCornerMatrix b x ρ i j = ⊤ ↔ ∃ m, b j < m.succ ∧ m.succ ≤ b i ∧ ρ m = 0 := by
   rcases le_or_gt (b j) (b i) with h | h
-  · rw [separationCornerMatrix_apply_of_le h, sub_eq_add_neg, EReal.coe_add_eq_top_iff,
-      EReal.neg_eq_top_iff, ENNReal.log_eq_bot_iff, ENNReal.coe_eq_zero, gluingProduct_eq_zero_iff]
-  · rw [separationCornerMatrix_apply_of_lt h, EReal.coe_add_eq_top_iff, ENNReal.log_eq_top_iff]
+  · rw [separationCornerMatrix_apply_of_le h, sub_eq_add_neg, EReal.coe_add_eq_top_iff]
+    simp [← gluingProduct_eq_zero_iff]
+  · rw [separationCornerMatrix_apply_of_gt h, EReal.coe_add_eq_top_iff, ENNReal.log_eq_top_iff]
     exact ⟨fun h' ↦ absurd h' ENNReal.coe_ne_top,
       fun ⟨m, h₁, h₂, _⟩ ↦ absurd (h₁.trans_le h₂) h.not_gt⟩
 
@@ -281,10 +329,10 @@ theorem separationCornerMatrix_mem_separationStratum_iff (hb : Function.Surjecti
     rw [hi, Fin.succ_le_succ_iff] at h₂
     rw [hj, Fin.castSucc_lt_succ_iff] at h₁
     rwa [← le_antisymm h₂ h₁]
-  · rw [separationCornerMatrix_apply_eq_top_iff]
-    refine ⟨fun ⟨m, h₁, h₂, _⟩ ↦ h₁.trans_le h₂, fun h ↦ ?_⟩
-    obtain ⟨m, hm⟩ := Fin.exists_succ_eq.2 (h.trans_le' (Fin.zero_le _)).ne'
-    exact ⟨m, hm ▸ h, hm.le, by simp [hρ]⟩
+  · subst hρ
+    rw [separationCornerMatrix_apply_eq_top_iff, ← gluingProduct_eq_zero_iff]
+    exact ⟨fun h ↦ lt_of_not_ge fun h' ↦ by simp [gluingProduct_of_le _ h'] at h,
+      gluingProduct_zero_of_lt⟩
 
 /-- **The corner of the chart.** At vanishing gluing parameters, the corner matrix is assembled
 from the separation matrices of the times `x` on the blocks, every block infinitely far ahead of
@@ -294,15 +342,13 @@ theorem separationCornerMatrix_zero (b : S → Fin (k + 1)) (x : S → ℝ) :
       blockSeparationMatrix b fun m ↦ separationMatrix fun i : {i // b i = m} ↦ x i := by
   funext i j
   rcases lt_trichotomy (b j) (b i) with h | h | h
-  · rw [blockSeparationMatrix_apply_of_lt h, separationCornerMatrix_apply_eq_top_iff]
-    obtain ⟨m, hm⟩ := Fin.exists_succ_eq.2 (h.trans_le' (Fin.zero_le _)).ne'
-    exact ⟨m, hm ▸ h, hm.le, rfl⟩
+  · rw [blockSeparationMatrix_apply_of_lt h, separationCornerMatrix_apply_eq_top_iff,
+      ← gluingProduct_eq_zero_iff]
+    exact gluingProduct_zero_of_lt h
   · rw [blockSeparationMatrix_apply_of_eq rfl h, separationCornerMatrix_apply_of_eq h.symm,
       separationMatrix_apply]
-  · rw [blockSeparationMatrix_apply_of_gt h, separationCornerMatrix_apply_of_lt h]
-    obtain ⟨m, hm⟩ := Fin.exists_succ_eq.2 (h.trans_le' (Fin.zero_le _)).ne'
-    rw [(gluingProduct_eq_zero_iff (ρ := 0)).2 ⟨m, hm ▸ h, hm.le, rfl⟩, ENNReal.coe_zero,
-      ENNReal.log_zero, EReal.add_bot]
+  · simp [blockSeparationMatrix_apply_of_gt h, separationCornerMatrix_apply_of_gt h,
+      gluingProduct_zero_of_lt h]
 
 /-! ### The domain of the corner chart -/
 
@@ -321,11 +367,12 @@ theorem mem_separationCornerSet_iff {b : S → ι} {D : S → S → EReal} :
     D ∈ separationCornerSet b ↔ IsSeparationMatrix D ∧ ∀ i j, b j ≤ b i → D i j ≠ ⊥ :=
   Iff.rfl
 
-/-- In the domain of the corner chart, entries within a fibre are finite. -/
+/-- In the domain of the corner chart, an entry `D i j` with `b i ≤ b j` is not `⊤`. -/
 theorem apply_ne_top_of_mem_separationCornerSet {b : S → ι} {D : S → S → EReal}
     (hD : D ∈ separationCornerSet b) {i j : S} (h : b i ≤ b j) : D i j ≠ ⊤ :=
   fun ht ↦ hD.2 j i h (hD.1.apply_eq_bot_iff.2 ht)
 
+/-- The domain of the corner chart contains the stratum of `b`. -/
 theorem separationStratum_subset_separationCornerSet (b : S → ι) :
     separationStratum b ⊆ separationCornerSet b :=
   fun _ hD ↦ ⟨separationStratum_subset_setOf_isSeparationMatrix b hD, fun _ _ h hbot ↦
@@ -347,9 +394,7 @@ end CornerSet
 theorem separationCornerMatrix_mem_separationCornerSet (b : S → Fin (k + 1)) (x : S → ℝ)
     (ρ : Fin k → ℝ≥0) : separationCornerMatrix b x ρ ∈ separationCornerSet b := by
   refine ⟨isSeparationMatrix_separationCornerMatrix b x ρ, fun i j h ↦ ?_⟩
-  rw [separationCornerMatrix_apply_of_le h, sub_eq_add_neg, ne_eq, EReal.add_eq_bot_iff,
-    not_or, EReal.neg_eq_bot_iff, ENNReal.log_eq_top_iff]
-  exact ⟨EReal.coe_ne_bot _, ENNReal.coe_ne_top⟩
+  simp [separationCornerMatrix_apply_of_le h, sub_eq_add_neg, EReal.add_eq_bot_iff]
 
 /-! ### The corner chart -/
 
@@ -362,6 +407,10 @@ of the two blocks it separates: `exp (-D (c m.succ) (c m.castSucc))`, the invers
 chart in the gluing parameters. -/
 def separationGluingParameter (D : S → S → EReal) (m : Fin k) : ℝ≥0 :=
   (EReal.exp (-D (c m.succ) (c m.castSucc))).toNNReal
+
+theorem separationGluingParameter_def (D : S → S → EReal) (m : Fin k) :
+    separationGluingParameter c D m = (EReal.exp (-D (c m.succ) (c m.castSucc))).toNNReal :=
+  (rfl)
 
 theorem coe_separationGluingParameter {D : S → S → EReal} {m : Fin k}
     (h : D (c m.succ) (c m.castSucc) ≠ ⊥) :
@@ -395,8 +444,8 @@ private theorem separationCornerMatrix_separationCornerCoordinates_separationMat
       (separationGluingParameter c (separationMatrix τ)) = separationMatrix τ := by
   have hρ (m : Fin k) : (separationGluingParameter c (separationMatrix τ) m : ℝ) =
       Real.exp (-(τ (c m.succ) - τ (c m.castSucc))) := by
-    rw [separationGluingParameter, separationMatrix_apply, ← EReal.coe_neg, EReal.exp_coe,
-      ENNReal.ofReal, ENNReal.toNNReal_coe, Real.coe_toNNReal _ (Real.exp_pos _).le]
+    rw [separationGluingParameter_def, separationMatrix_apply, ← EReal.coe_neg, EReal.exp_coe,
+      ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_ofReal (Real.exp_pos _).le, neg_sub]
   rw [separationCornerMatrix_eq_separationMatrix fun m ↦ by
     simp [← NNReal.coe_ne_zero, hρ, (Real.exp_pos _).ne']]
   refine separationMatrix_eq_separationMatrix_iff.2 (Submodule.mem_span_singleton.2
@@ -405,17 +454,10 @@ private theorem separationCornerMatrix_separationCornerCoordinates_separationMat
   have htel (a : Fin (k + 1)) :
       blockStartTime (separationGluingParameter c (separationMatrix τ)) a = τ (c a) - τ (c 0) := by
     induction a using Fin.induction with
-    | zero => simp [blockStartTime, Fin.succ_ne_zero]
+    | zero => simp
     | succ a ih =>
-      have hsplit : Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a.succ) =
-          insert a (Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a.castSucc)) := by
-        ext m
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-          Fin.succ_le_succ_iff, Fin.succ_le_castSucc_iff]
-        exact ⟨fun h ↦ h.eq_or_lt, fun h ↦ h.elim le_of_eq le_of_lt⟩
-      rw [blockStartTime] at ih ⊢
-      rw [hsplit, Finset.sum_insert (by simp [Fin.succ_le_castSucc_iff]), hρ, Real.log_exp]
-      linarith
+      rw [blockStartTime_succ, ih, hρ, Real.log_exp]
+      ring
   simp only [separationMatrix_apply, EReal.toReal_coe, htel, Pi.smul_apply,
     Pi.one_apply, smul_eq_mul, mul_one, Pi.sub_apply]
   ring
@@ -442,9 +484,8 @@ def separationCornerChart :
     have hx0 (m : Fin (k + 1)) : x (c m) = 0 := congr_fun (LinearMap.mem_ker.1 hx) m
     refine Prod.ext (Subtype.ext (funext fun i ↦ ?_)) (funext fun m ↦ ?_)
     · simp [separationCornerMatrix_apply_of_eq (hc (b i)).symm, hx0]
-    · change (EReal.exp (-separationCornerMatrix b x ρ (c m.succ) (c m.castSucc))).toNNReal = ρ m
-      rw [separationCornerMatrix_apply_of_le (by simp [hc, Fin.castSucc_le_succ])]
-      simp [hc, hx0]
+    · have h : b (c m.castSucc) ≤ b (c m.succ) := by simp [hc, Fin.castSucc_le_succ]
+      simp [separationGluingParameter_def, separationCornerMatrix_apply_of_le h, hc, hx0]
   right_inv D := by
     obtain ⟨D, hD⟩ := D
     refine Subtype.ext ?_
@@ -486,32 +527,5 @@ theorem separationCornerChart_symm_apply_snd (D : separationCornerSet b) :
   (rfl)
 
 end Chart
-
-/-! ### The corner charts cover the compactification -/
-
-/-- **Every extended separation matrix lies in the stratum of a surjective map to `Fin (k + 1)`**,
-for finite nonempty `S`: rank its blocks consecutively. Choosing a base point in each block, it
-therefore lies in the domain of a corner chart. -/
-theorem IsSeparationMatrix.exists_surjective_mem_separationStratum [Finite S] [Nonempty S]
-    {D : S → S → EReal} (hD : IsSeparationMatrix D) :
-    ∃ (k : ℕ) (b : S → Fin (k + 1)), Function.Surjective b ∧ D ∈ separationStratum b := by
-  classical
-  have := Fintype.ofFinite S
-  -- The blocks are ranked by the number of indices they are infinitely far ahead of, and these
-  -- ranks are renumbered consecutively.
-  let r : S → ℕ := fun i ↦ {j | D i j = ⊤}.ncard
-  let s : Finset ℕ := Finset.univ.image r
-  obtain ⟨k, hk⟩ : ∃ k, s.card = k + 1 :=
-    Nat.exists_eq_succ_of_ne_zero (Finset.univ_nonempty.image r).card_pos.ne'
-  let e := s.orderIsoOfFin hk
-  let b : S → Fin (k + 1) := fun i ↦ e.symm ⟨r i, Finset.mem_image_of_mem r (Finset.mem_univ i)⟩
-  refine ⟨k, b, fun m ↦ ?_, ?_⟩
-  · obtain ⟨i, -, hi⟩ := Finset.mem_image.1 (e m).property
-    exact ⟨i, e.symm_apply_eq.2 (Subtype.ext hi)⟩
-  · have h : separationStratum r = separationStratum b :=
-      separationStratum_eq_separationStratum_iff.2 fun i j ↦ by
-        simp only [b, OrderIso.lt_iff_lt, Subtype.mk_lt_mk]
-    rw [← h]
-    exact hD.mem_separationStratum_ncard
 
 end TauCeti
