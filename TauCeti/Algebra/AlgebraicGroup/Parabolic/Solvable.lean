@@ -38,7 +38,7 @@ to every torus, whose solvable radical is the whole torus
 * `HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable`:
   for solvable `G`, if `H` contains a Borel subgroup, every projective orbit scheme representing
   `G/H` is proper.
-* `HopfIdeal.isProper_projectiveOrbitToSpec_iff_exists_isBorelOverAlgClosed_le_of_isSolvable`:
+* `HopfIdeal.isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed_of_isSolvable`:
   for solvable `G`, `G/H` is proper exactly when `H` contains a Borel subgroup.
 * `HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_isSolvable`:
   for solvable `G` and smooth `H`, `G/H` is proper exactly when `H` is parabolic.
@@ -118,14 +118,14 @@ theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le_of_isSolvable 
 an algebraically closed field whose rational points form a solvable group. A projective orbit
 scheme representing `G/H` is proper over the base field exactly when the closed subgroup `H` cut
 out by `I` contains a Borel subgroup. No smoothness of `H` is needed. -/
-theorem isProper_projectiveOrbitToSpec_iff_exists_isBorelOverAlgClosed_le_of_isSolvable
+theorem isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed_of_isSolvable
     [IsReduced G] [Group.IsSolvable (WithConv (G →ₐ[k] k))] (I : HopfIdeal k G)
     {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
     IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) ↔
       ∃ B : HopfIdeal k G, IsBorelOverAlgClosed k G B ∧ I ≤ B :=
-  ⟨fun _ ↦ exists_isBorelOverAlgClosed_le_of_isProper_projectiveOrbitToSpec I e,
+  ⟨fun _ ↦ exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec I e,
     fun ⟨_, hB, hIB⟩ ↦ hB.isProper_projectiveOrbitToSpec_of_le_of_isSolvable hIB e⟩
 
 /-- **Proper is parabolic, for solvable groups.** Let `G` be a reduced affine group of finite type
@@ -140,7 +140,7 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_isSolvabl
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
     IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) ↔
       IsParabolicOverAlgClosed k G I := by
-  rw [isProper_projectiveOrbitToSpec_iff_exists_isBorelOverAlgClosed_le_of_isSolvable I e,
+  rw [isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed_of_isSolvable I e,
     isParabolicOverAlgClosed_iff]
   exact ⟨fun h ↦ ⟨inferInstance, hI, h⟩, fun h ↦ h.2.2⟩
 
@@ -158,7 +158,7 @@ theorem isProper_projectiveOrbitToSpec_iff_eq_bot_of_solvableRadicalDefiningIdea
     (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_eq_bot_iff G).mp hG
   have : IsReduced G := isReduced_of_smooth k G
   have := hsolv.isSolvable
-  rw [isProper_projectiveOrbitToSpec_iff_exists_isBorelOverAlgClosed_le_of_isSolvable I e]
+  rw [isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed_of_isSolvable I e]
   simp only [isBorelOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hG]
   exact ⟨fun ⟨_, ⟨_, hB⟩, h⟩ ↦ le_bot_iff.mp (hB ▸ h),
     fun h ↦ ⟨⊥, ⟨inferInstance, rfl⟩, h.le⟩⟩

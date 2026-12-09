@@ -39,7 +39,7 @@ it is automatic.
 
 * `TauCeti.HopfIdeal.exists_conjugate_le_of_isProper_projectiveOrbitToSpec`: if a projective
   orbit representing `G/H` is proper, every Borel candidate lies in a conjugate of `H`.
-* `TauCeti.HopfIdeal.exists_isBorelOverAlgClosed_le_of_isProper_projectiveOrbitToSpec`: if a
+* `TauCeti.HopfIdeal.exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec`: if a
   projective orbit representing `G/H` is proper, `H` contains a Borel subgroup.
 * `TauCeti.HopfIdeal.isParabolicOverAlgClosed_of_isProper_projectiveOrbitToSpec`: a smooth
   closed subgroup with proper homogeneous quotient is parabolic.
@@ -90,7 +90,7 @@ theorem exists_conjugate_le_of_isProper_projectiveOrbitToSpec [IsReduced G]
 of a reduced affine group `G` of finite type over an algebraically closed field. If some projective
 orbit scheme representing `G/N` is proper over the base field, then `N` contains a Borel
 subgroup. -/
-theorem exists_isBorelOverAlgClosed_le_of_isProper_projectiveOrbitToSpec [IsReduced G]
+theorem exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec [IsReduced G]
     (I : HopfIdeal k G) {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm)
@@ -114,7 +114,7 @@ theorem isParabolicOverAlgClosed_of_isProper_projectiveOrbitToSpec [IsReduced G]
     [IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm)] :
     IsParabolicOverAlgClosed k G I :=
   (isParabolicOverAlgClosed_iff k G I).mpr
-    ⟨inferInstance, hI, exists_isBorelOverAlgClosed_le_of_isProper_projectiveOrbitToSpec I e⟩
+    ⟨inferInstance, hI, exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec I e⟩
 
 /-- **Proper implies parabolic in characteristic zero.** Over an algebraically closed field of
 characteristic zero, every closed subgroup of an affine group of finite type whose homogeneous
