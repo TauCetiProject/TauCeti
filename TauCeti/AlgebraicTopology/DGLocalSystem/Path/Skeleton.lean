@@ -187,6 +187,7 @@ theorem restrictScalars_iSup_pathFromChainSkeleton :
 
 /-- A chain on the based path space lies in some stage of the skeletal filtration exactly when it
 is supported on paths ending in `C`. -/
+@[simp]
 theorem mem_iSup_pathFromChainSkeleton_iff {x : cubicalChainModule (MoorePathFrom B b) H R} :
     x ∈ ⨆ q, pathFromChainSkeleton b C H R q ↔
       x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) := by

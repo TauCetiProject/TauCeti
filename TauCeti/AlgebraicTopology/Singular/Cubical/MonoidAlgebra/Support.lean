@@ -330,9 +330,16 @@ theorem range_cubicalChainModuleLinearMap {G : Type*} {f : C(Y, Y')}
 @[simp]
 theorem cubicalChainModuleSupportedIn_univ :
     cubicalChainModuleSupportedIn H R (Set.univ : Set Y) = ⊤ := by
-  rw [← Set.range_id, ← ContinuousMap.coe_id,
-    ← range_cubicalChainModuleLinearMap (G := H) Topology.IsInducing.id,
-    cubicalChainModuleLinearMap_id, LinearMap.range_id]
+  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
+  induction x using cubicalChainModule.induction_on with
+  | add x x' hx hx' => exact add_mem hx hx'
+  | lof n c =>
+    induction c using NormalizedCubicalChain.induction_on with
+    | zero => simp
+    | add a b ha hb => rw [map_add]; exact add_mem ha hb
+    | smul r a ha => rw [map_smul]; exact Submodule.smul_mem _ r ha
+    | ofCube c =>
+      exact cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn (Set.subset_univ _)
 
 /-- **Subsets absorbing compact subsets of `S` support every chain supported in `S`**: if every
 compact subset of `S` lies in some `T i`, then every chain supported in `S` is a sum of chains

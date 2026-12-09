@@ -47,8 +47,8 @@ general construction `TauCeti.exists_semifreeModel_of_filtration`, whose output 
   quasi-isomorphically onto the chains over the `(k - 1)`-skeleton;
 * since a chain on the based path space has compact support, a chain on the paths ending in `C`
   lies over a finite skeleton, and `g` is a quasi-isomorphism onto the chains on these paths
-  (`TauCeti.exists_semifreeModel_pathFromChainSkeleton`); when `C` contains the path component of
-  `b`, these are all of `C_*(P_b B; R)`.
+  (`TauCeti.exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`); when `C`
+  contains the path component of `b`, these are all of `C_*(P_b B; R)`.
 
 Quasi-isomorphisms are stated on elements, as for the attachment step
 `TauCeti.RowFiniteTwistingCocycle.exists_attach_of_forall_exists`: every relative cycle `(u, w)`,
@@ -86,8 +86,8 @@ chains and the quasi-isomorphisms of the quotients are stated for relative CW co
 
 ## Main results
 
-* `TauCeti.exists_semifreeModel_pathFromChainSkeleton`: the semi-free model of the chains on the
-  paths ending in a CW complex, on its cells.
+* `TauCeti.exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`: the semi-free
+  model of the chains on the paths ending in a CW complex, on its cells.
 * `TauCeti.exists_semifreeModel_pathFromChain`: Brown's semi-free model of `C_*(P_b B; R)`.
 * `TauCeti.exists_relSemifreeModel_pathFromChain`: Brown's model relative to a base `D`, extending
   a semi-free model of the chains on the paths ending in `D`.
@@ -386,7 +386,7 @@ them too. Moreover:
 When `C` contains the path component of `b`, every path from `b` ends in `C`, and this is a Brown
 model of `C_*(P_b B; R)` (`TauCeti.exists_semifreeModel_pathFromChain`). Otherwise it models the
 chains on the paths ending in `C`, as for a subcomplex of a larger complex. -/
-theorem exists_semifreeModel_pathFromChainSkeleton :
+theorem exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage :
     ∃ (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
         (cubicalChainGrading (MooreLoopSpace B b) R)
         (cubicalChainDifferential (MooreLoopSpace B b) R) (Σ n, cell C n) fun x ↦ (x.1 : ℤ))
@@ -510,7 +510,7 @@ theorem exists_semifreeModel_pathFromChain (hC : pathComponent b ⊆ C) :
             linearCombination (loopChainAlgebra B b R) M.comparison u' +
               cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w := by
   obtain ⟨m, g, hwf, hgdeg, hgm, hgF, hgc, hms, hK, hKC⟩ :=
-    exists_semifreeModel_pathFromChainSkeleton (H := H) (R := R) τ
+    exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage (H := H) (R := R) τ
   -- Every path from `b` ends in `C`, so every chain is supported on the paths ending in `C`.
   have hall (w : cubicalChainModule (MoorePathFrom B b) H R) :
       w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) :=

@@ -18,8 +18,9 @@ not in `E` (`Topology.RelCWComplex.Subcomplex.relCWComplex`). Brown's semi-free 
 chosen compatibly with this splitting (`TauCeti.exists_semifreeModel_subcomplex_and_brownModel`):
 
 * the cells of `E` carry a semi-free model of the chains on the paths from `b` ending in `E`, built
-  from the skeleta of `E` (`TauCeti.exists_semifreeModel_pathFromChainSkeleton`); the paths need
-  not stay in `E`, and `E` need not contain the path component of `b`;
+  from the skeleta of `E`
+  (`TauCeti.exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`);
+  the paths need not stay in `E`, and `E` need not contain the path component of `b`;
 * the cells of `C` not in `E` are attached to it, relative to `E`
   (`TauCeti.exists_relSemifreeModel_pathFromChain`), which gives a Brown model of `C_*(P_b B; R)`
   whose rows and images on the cells of `E` are those of the model of `E`.
@@ -112,7 +113,7 @@ theorem exists_semifreeModel_subcomplex_and_brownModel (hC : pathComponent b ⊆
           @pathFromChainSkeleton B _ _ b C E E.relCWComplex H R _ ((x.1 : ℤ) - 1)) ∧
         ∀ x y, .inr y ∈ (M.cocycle.m (.inr x)).support → y.1 < x.1 := by
   obtain ⟨m₀, g₀, hwf, hgdeg, hgm, hgF, hgc, hms, -, hK⟩ :=
-    exists_semifreeModel_pathFromChainSkeleton (H := H) (R := R) τE
+    exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage (H := H) (R := R) τE
   -- The chains over the skeleta of `E` are chains on the paths ending in `E`, the stage `-1` of
   -- the filtration of `C` relative to `E`.
   have hEC (x : cubicalChainModule (MoorePathFrom B b) H R) (q : ℤ)
