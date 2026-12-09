@@ -284,7 +284,7 @@ theorem noncompactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAsso
 /-- **The compact part for signs.** Conjugation by `J = diagonal (fun i ↦ (ε i : R))` changes the
 sign of the entries between indices of different signs, so `A + J A J = 2 • compactPart ε A`. -/
 theorem add_diagonal_mul_mul_diagonal_eq_two_smul_compactPart [Fintype n] [DecidableEq n]
-    [Ring R] (ε : n → ℤˣ) (A : Matrix n n R) :
+    [NonAssocRing R] (ε : n → ℤˣ) (A : Matrix n n R) :
     A + diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R)) =
       (2 : R) • compactPart ε A := by
   ext i j

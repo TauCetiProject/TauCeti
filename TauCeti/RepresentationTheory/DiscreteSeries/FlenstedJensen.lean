@@ -117,6 +117,7 @@ theorem flenstedJensen_def (l : ι → ℤ) (g : Matrix ι ι ℂ) :
   (rfl)
 
 /-- **Normalisation of Flensted-Jensen's function**: `c_λ(1) = 1`. -/
+@[simp]
 theorem flenstedJensen_one (l : ι → ℤ) : flenstedJensen ε l 1 = 1 := by
   have hk (k : maxCompact ε) : star ((k : GL ι ℂ) : Matrix ι ι ℂ) * 1 * ((k : GL ι ℂ) :
       Matrix ι ι ℂ) = 1 := by

@@ -14,10 +14,11 @@ For a matrix `A` of size `n`, the **compact-dual measure** `μ^c_A` on the unita
 `U(A) = Matrix.unitaryGroupOf A` is the Cayley measure built from the Lebesgue measure
 `TauCeti.skewHermitianLebesgue n` of the skew-Hermitian matrices, divided by
 `vol U(n) = TauCeti.unitaryGroupVolume n`: the image under the Cayley chart
-`S ↦ (1 + A⁻¹ S / 2)(1 - A⁻¹ S / 2)⁻¹` of `|det (1 - A⁻¹ S / 2)|^(-2 n) dS / vol U(n)`. The density
-in the chart is the same function of `S` for every signature, so for an invertible hermitian `A` it
-is the Haar measure of `U(A)` normalised by the compact dual `U(n)`; for `A = 1` it is the Haar
-probability measure of `U(n)`.
+`S ↦ (1 + A⁻¹ S / 2)(1 - A⁻¹ S / 2)⁻¹` of `|det (1 - A⁻¹ S / 2)|^(-2 n) dS / vol U(n)`. Every
+signature uses this formula and the same normalisation by `vol U(n)`. The density depends on `A`,
+but at `S = 0`, which the chart sends to the identity, it is `1` for every `A`. So for an
+invertible hermitian `A`, `μ^c_A` is the Haar measure of `U(A)` normalised compatibly with the
+compact dual `U(n)`; for `A = 1` it is the Haar probability measure of `U(n)`.
 
 ## Main definitions
 

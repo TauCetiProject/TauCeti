@@ -36,11 +36,7 @@ namespace TauCeti
 @[simp] theorem paramAddRho_lt_iff {n : Type*} [Fintype n] (l : n → ℤ) (i j : n) :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
   have hfwd {a b : n} (hab : l a < l b) : paramAddRho l a < paramAddRho l b := by
-    -- `twoRhoOn` for the universal relation increases by at least one, since `b` itself lies in
-    -- `(l a, l b]`.
-    have h := twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le
-    have hb : 0 < (univ.filter fun c ↦ True ∧ l a < l c ∧ l c ≤ l b).card :=
-      card_pos.mpr ⟨b, by simp [hab]⟩
+    have h := twoRhoOn_lt_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial hab
     simp only [paramAddRho_def]; omega
   refine ⟨fun h ↦ ?_, hfwd⟩
   rcases lt_trichotomy (l i) (l j) with hij | hij | hji

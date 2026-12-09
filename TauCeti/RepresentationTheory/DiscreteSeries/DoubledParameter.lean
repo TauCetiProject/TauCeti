@@ -26,7 +26,7 @@ entries of different signs (`TauCeti.DiscreteSeries.HasGap`) its entries are dis
 parity of `n - 1`. The root `e_a - e_b` is positive for `l` when `l b < l a`, and
 `2ρ = TauCeti.twoRhoOn l (fun _ _ ↦ True)` is the sum of the positive roots; `λ + ρ` and the lowest
 `K`-type `Λ = λ + ρ - 2ρ_c` are `TauCeti.paramAddRho l` and `TauCeti.lowestKType s l`. This file
-attaches to `l` the remaining invariants of roadmap §4.1 (c):
+attaches three further invariants to `l`:
 
 * the **Casimir value** `κ_λ = |λ|² - |ρ|² = ∑_a (l_a² - (2ρ_a)²) / 4`
   (`TauCeti.DiscreteSeries.casimirValue`), a rational number for every `l`, and the integer
@@ -116,10 +116,12 @@ theorem casimirValue_eq_sum_paramAddRho_mul (hl : l.Injective)
 
 When the entries of `l` are distinct, every pair of indices gives exactly one positive root, and
 after relabelling the indices so that `l` is decreasing this is Weyl's dimension polynomial
-`∏_{a < b} (λ_a - λ_b) / ∏_{i < n} i!` of `U(n)` evaluated at `λ`: the dimension of the irreducible
-representation of highest weight `λ - ρ`. At a tie `l a = l b` the pair gives no positive root and
-contributes no factor, whereas Weyl's polynomial vanishes there; this extension is positive for
-every `l` (`TauCeti.DiscreteSeries.weylDimensionPoly_pos`). -/
+`∏_{a < b} (λ_a - λ_b) / ∏_{i < n} i!` of `U(n)` evaluated at `λ`. When moreover `λ - ρ` is
+integral, that is when the entries of `l` are distinct and of the parity of `n - 1`, `λ - ρ` is a
+dominant weight of `U(n)` and this value is the dimension of the irreducible representation of
+highest weight `λ - ρ`. At a tie `l a = l b` the pair gives no positive root and contributes no
+factor, whereas Weyl's polynomial vanishes there; this extension is positive for every `l`
+(`TauCeti.DiscreteSeries.weylDimensionPoly_pos`). -/
 def weylDimensionPoly (l : ι → ℤ) : ℚ :=
   (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) / ∏ i ∈ range (card ι), (i.factorial : ℚ)
 
@@ -147,45 +149,42 @@ theorem weylDimensionPoly_ne_zero (l : ι → ℤ) : weylDimensionPoly l ≠ 0 :
 
 section RootCone
 
-variable {α : Type*} [LinearOrder α]
-
-/-- `2ρ` is strictly monotone along the order of `l`. -/
-private theorem twoRhoOn_lt_twoRhoOn {l : ι → α} {a b : ι} (h : l b < l a) :
-    twoRhoOn l (fun _ _ ↦ True) b < twoRhoOn l (fun _ _ ↦ True) a := by
-  have hd := twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) h.le
-  have ha : 0 < #{c | True ∧ l b < l c ∧ l c ≤ l a} := card_pos.2 ⟨a, by simp [h]⟩
-  omega
+variable {α : Type*}
 
 /-- **The root cone** of `l`, through its dual criterion: the integer vectors `β` with
 `o ⬝ᵥ β ≤ 0` for every `o : ι → ℤ` whose order reverses that of `l` (`o a < o b` whenever
 `l b < l a`). It contains the positive roots `e_a - e_b`, `l b < l a`
 (`TauCeti.DiscreteSeries.single_sub_single_mem_rootCone`), hence their nonnegative integer
-combinations. Roadmap §4.1 (c) defines the root cone as the cone of these combinations and, for
-`l` with distinct entries, proves this criterion equivalent to it; that equivalence is not proved
-here. -/
-def rootCone (l : ι → α) : AddSubmonoid (ι → ℤ) where
+combinations. When `α` is linearly ordered and the entries of `l` are distinct, these combinations
+are exactly the vectors of the root cone: after relabelling so that `l` is decreasing, both are the
+`β` of coordinate sum zero whose partial sums `β_1 + ⋯ + β_k` are nonnegative. That converse
+inclusion is not proved here. -/
+def rootCone [LT α] (l : ι → α) : AddSubmonoid (ι → ℤ) where
   carrier := {β | ∀ o : ι → ℤ, (∀ a b, l b < l a → o a < o b) → o ⬝ᵥ β ≤ 0}
   add_mem' {β β'} hβ hβ' o ho := by
     rw [dotProduct_add]
     exact add_nonpos (hβ o ho) (hβ' o ho)
   zero_mem' o _ := by simp
 
-theorem mem_rootCone {l : ι → α} {β : ι → ℤ} :
+theorem mem_rootCone [LT α] {l : ι → α} {β : ι → ℤ} :
     β ∈ rootCone l ↔ ∀ o : ι → ℤ, (∀ a b, l b < l a → o a < o b) → o ⬝ᵥ β ≤ 0 :=
   Iff.rfl
 
 /-- The positive roots `e_a - e_b`, `l b < l a`, lie in the root cone of `l`. -/
-theorem single_sub_single_mem_rootCone [DecidableEq ι] {l : ι → α} {a b : ι} (h : l b < l a) :
+theorem single_sub_single_mem_rootCone [DecidableEq ι] [LT α] {l : ι → α} {a b : ι}
+    (h : l b < l a) :
     Pi.single a 1 - Pi.single b 1 ∈ rootCone l := by
   intro o ho
   rw [dotProduct_sub, dotProduct_single, dotProduct_single, mul_one, mul_one, sub_nonpos]
   exact (ho a b h).le
 
 /-- The vectors of the root cone have coordinate sum zero. -/
-theorem sum_eq_zero_of_mem_rootCone {l : ι → α} {β : ι → ℤ} (hβ : β ∈ rootCone l) :
-    ∑ a, β a = 0 := by
+theorem sum_eq_zero_of_mem_rootCone [Preorder α] {l : ι → α} {β : ι → ℤ}
+    (hβ : β ∈ rootCone l) : ∑ a, β a = 0 := by
+  classical
   set ρ := twoRhoOn l (fun _ _ ↦ True)
-  have hρ {a b : ι} (h : l b < l a) : ρ b < ρ a := twoRhoOn_lt_twoRhoOn h
+  have hρ {a b : ι} (h : l b < l a) : ρ b < ρ a :=
+    twoRhoOn_lt_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial h
   -- `-2ρ(l)`, shifted by any constant `t`, reverses the order of `l`.
   have key (t : ℤ) : -(ρ ⬝ᵥ β) + t * ∑ a, β a ≤ 0 := by
     have := hβ (fun a ↦ -ρ a + t) fun a b h ↦ by

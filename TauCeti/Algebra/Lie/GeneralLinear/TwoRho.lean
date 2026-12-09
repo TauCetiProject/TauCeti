@@ -31,6 +31,9 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.twoRhoOn_sub_twoRhoOn`: for `l b ≤ l a` and `r a`, `r b` agreeing, the difference
   `twoRhoOn l r a - twoRhoOn l r b` counts the `r a`-related indices with values in `[l b, l a)`
   and in `(l b, l a]`.
+* `TauCeti.twoRhoOn_lt_twoRhoOn`: for `l b < l a`, `r a b` and `r a`, `r b` agreeing,
+  `twoRhoOn l r b < twoRhoOn l r a`; for the universal relation, `2ρ` is strictly monotone along
+  `l`.
 
 ## Provenance
 
@@ -122,6 +125,26 @@ theorem twoRhoOn_sub_twoRhoOn {α : Type*} [LinearOrder α] (l : n → α) (r : 
       simp only [Finset.mem_filter] at h1 h2; grind),
     Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun c h1 h2 ↦ by
       simp only [Finset.mem_filter] at h1 h2; grind)]
+  omega
+
+/-- For a preordered `l : n → α` with `l b < l a`, `b` related to `a`, and relations `r a`, `r b`
+that agree, `twoRhoOn l r b < twoRhoOn l r a`: on a class of `r`, the weight `twoRhoOn l r` is
+strictly monotone along `l`. For the universal relation, `2ρ` is strictly monotone along `l`. -/
+theorem twoRhoOn_lt_twoRhoOn {α : Type*} [Preorder α] [DecidableLT α] (l : n → α)
+    (r : n → n → Prop) [DecidableRel r] {a b : n} (hr : ∀ c, r a c ↔ r b c) (hab : r a b)
+    (h : l b < l a) : twoRhoOn l r b < twoRhoOn l r a := by
+  have hlt : (Finset.univ.filter fun c ↦ r b c ∧ l c < l b).card <
+      (Finset.univ.filter fun c ↦ r a c ∧ l c < l a).card := by
+    refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c hc ↦ ?_).2
+      ⟨b, by simp [hab, h], by simp⟩)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢
+    exact ⟨(hr c).2 hc.1, hc.2.trans h⟩
+  have hle : (Finset.univ.filter fun c ↦ r a c ∧ l a < l c).card ≤
+      (Finset.univ.filter fun c ↦ r b c ∧ l b < l c).card :=
+    Finset.card_le_card fun c hc ↦ by
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢
+      exact ⟨(hr c).1 hc.1, h.trans hc.2⟩
+  rw [twoRhoOn_def, twoRhoOn_def]
   omega
 
 end TauCeti
