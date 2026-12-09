@@ -49,8 +49,9 @@ not admissible.
   admissible exactly when the rank is at least `1`.
 * `GlobalFormInvariants.isAdmissible_iff_exists_regularFormClass`: a system is admissible exactly
   when it is the system of a class of rank at least `1`.
-* `TauCeti.globalInvariants_formClass`, `TauCeti.RegularFormClass.rank_globalInvariants`: the
-  system of the class of a form is the system of the form, and it has the rank of the class.
+* `QuadraticForm.globalInvariants_formClass`, `TauCeti.RegularFormClass.rank_globalInvariants`,
+  `TauCeti.RegularFormClass.discr_globalInvariants`: the system of the class of a form is the
+  system of the form, and it has the rank and the discriminant of the class.
 
 ## References
 
@@ -111,7 +112,7 @@ theorem globalInvariants_mk (p : RegularFormPresentation K) :
 
 /-- The system of the class of a regular form is the system of the form. -/
 @[simp]
-theorem _root_.TauCeti.globalInvariants_formClass [Invertible (2 : K)] {V : Type v}
+theorem _root_.QuadraticForm.globalInvariants_formClass [Invertible (2 : K)] {V : Type v}
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] (Q : _root_.QuadraticForm K V)
     (hQ : Q.Nondegenerate) : (formClass Q hQ).globalInvariants = Q.globalInvariants hQ := by
   obtain ⟨p, hp⟩ := exists_presentedForm_equivalent Q hQ
@@ -125,6 +126,15 @@ theorem rank_globalInvariants (x : RegularFormClass K) : x.globalInvariants.rank
   | _ p =>
     rw [globalInvariants_mk, _root_.QuadraticForm.globalInvariants_rank, rank_mk,
       Module.finrank_fin_fun]
+
+/-- The discriminant of the system of a class is the discriminant of the class. -/
+@[simp]
+theorem discr_globalInvariants [Invertible (2 : K)] (x : RegularFormClass K) :
+    x.globalInvariants.discr = x.discr := by
+  obtain rfl : ‹Invertible (2 : K)› = invertibleOfNonzero two_ne_zero := Subsingleton.elim _ _
+  induction x using Quotient.ind with
+  | _ p =>
+    rw [globalInvariants_mk, _root_.QuadraticForm.globalInvariants_discr, formClass_presentedForm]
 
 /-- **Classification of classes.** A class of regular forms over a number field is determined by
 its system of local invariants. -/
@@ -141,6 +151,7 @@ theorem globalInvariants_inj {x y : RegularFormClass K} :
   globalInvariants_injective.eq_iff
 
 /-- The system of a class is admissible exactly when the rank of the class is at least `1`. -/
+@[simp]
 theorem isAdmissible_globalInvariants_iff (x : RegularFormClass K) :
     x.globalInvariants.IsAdmissible ↔ 1 ≤ x.rank := by
   refine ⟨fun h => by simpa using h.one_le_rank, fun h => ?_⟩
@@ -163,7 +174,7 @@ theorem isAdmissible_iff_exists_regularFormClass (I : GlobalFormInvariants K) :
   · let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
     obtain ⟨Q, hQ, hQI⟩ := hI.exists_globalForm
     refine ⟨formClass Q hQ, by simpa using hI.one_le_rank, ?_⟩
-    rw [globalInvariants_formClass, hQI]
+    rw [_root_.QuadraticForm.globalInvariants_formClass, hQI]
   · rw [← hxI]
     exact (RegularFormClass.isAdmissible_globalInvariants_iff x).mpr hx
 
