@@ -61,6 +61,8 @@ taking invariants under it.
   of the source and of the target.
 * `Representation.Equiv.ofBasisAction`: build an equivalence from matching coordinate actions.
 * `Representation.Equiv.ofClosureEqTop`: build an equivalence from equivariance on generators.
+* `Representation.Equiv.trivialCongr`: transport trivial representations along a linear
+  equivalence, without supplying an equivariance proof.
 
 ## Main results
 
@@ -93,6 +95,31 @@ taking invariants under it.
 -/
 
 public section
+
+namespace Representation.Equiv
+
+section Trivial
+
+variable {R : Type*} [Semiring R] (G : Type*) [Monoid G]
+  {V W : Type*} [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+
+/-- A linear equivalence induces an equivalence between the trivial representations. -/
+def trivialCongr (e : V ≃ₗ[R] W) :
+    (Representation.trivial R G V).Equiv (Representation.trivial R G W) :=
+  .mk e (fun g ↦ LinearMap.ext fun x ↦ by simp)
+
+/-- Transport of trivial representations acts by the original linear equivalence. -/
+@[simp]
+theorem trivialCongr_apply (e : V ≃ₗ[R] W) (x : V) : trivialCongr G e x = e x := (rfl)
+
+/-- The inverse transport of trivial representations acts by the inverse linear equivalence. -/
+@[simp]
+theorem trivialCongr_symm_apply (e : V ≃ₗ[R] W) (x : W) :
+    (trivialCongr G e).symm x = e.symm x := (rfl)
+
+end Trivial
+
+end Representation.Equiv
 
 namespace Representation.IntertwiningMap
 
@@ -664,6 +691,11 @@ intertwining map of the dual representations. -/
 def IntertwiningMap.dualMap (f : IntertwiningMap ρ σ) : IntertwiningMap σ.dual ρ.dual :=
   f.toLinearMap.dualMap.intertwiningMap_of_isIntertwiningMap σ.dual ρ.dual
     (IsIntertwiningMap.dualMap ⟨f.isIntertwining⟩).isIntertwining
+
+/-- The underlying linear map of the intertwining transpose is the algebraic transpose. -/
+@[simp]
+theorem IntertwiningMap.toLinearMap_dualMap (f : IntertwiningMap ρ σ) :
+    f.dualMap.toLinearMap = f.toLinearMap.dualMap := (rfl)
 
 @[simp]
 theorem IntertwiningMap.dualMap_apply_apply (f : IntertwiningMap ρ σ) (φ : Module.Dual A W)

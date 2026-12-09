@@ -45,9 +45,11 @@ This is the action of the double covers of the base on the Spin structures induc
 orientation of `V`. The stabilizer of every class is the class of the trivial double cover: the
 twist `s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
 (`TauCeti.SpinStructure.nonempty_twist_equiv_self_iff`), because the kernel of `Spin(n) → SO(n)`
-is exactly `{±1}`. On paracompact Hausdorff bases the double covers are classified by
-`H¹(X; ℤ/2)`, and the action on equivalence classes of Spin structures is moreover transitive;
-these last statements are not proved here.
+is exactly `{±1}`. When the fibre norms are continuous, on the classes of Spin structures inducing
+a fixed orientation the action is moreover transitive
+(`TauCeti.SpinStructure.exists_twist_equiv_iff_fiberOrientation_eq`, in
+`TauCeti.Topology.VectorBundle.SpinStructure.Twist.Transitive`). On paracompact Hausdorff bases the
+double covers are classified by `H¹(X; ℤ/2)`; that classification is not proved here.
 
 ## Main definitions
 

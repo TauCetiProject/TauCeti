@@ -27,6 +27,13 @@ compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube 
 `generalized_tube_lemma'` holds with compact neighbourhoods
 (`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`).
 
+In a locally compact, second-countable space there is a countable family of compact sets such that
+every compact set `C` and every open set `W ⊇ C` have a member `K` of the family with
+`C ⊆ K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's single-set
+`exists_compact_between`, which also gives `C ⊆ interior K`). This is what makes hyperspace
+topologies defined through compact sets, such as the Fell topology on the closed sets, second
+countable. No separation axiom is needed.
+
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
 (`TauCeti.forall_exists_mem_nhds_eventually_forall_le_of_isCompact`). Along an open map `g`, bounds
@@ -96,6 +103,42 @@ theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace 
   refine ⟨(↑) '' L, hLK, hL.image continuous_subtypeVal, ?_⟩
   rintro _ ⟨z, hz, rfl⟩
   exact ⟨z.property, hvu ⟨hLv hz, z.property⟩⟩
+
+/-- **A countable family of compact sets between compact and open sets.** In a locally compact,
+second-countable space there is a countable family of compact sets such that every compact set
+`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`. -/
+theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X]
+    [SecondCountableTopology X] :
+    ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
+      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ K ∧ K ⊆ W := by
+  classical
+  obtain ⟨B, hBc, -, hB⟩ := TopologicalSpace.exists_countable_basis X
+  have := hBc.to_subtype
+  let P : B × B → Set X → Prop := fun p K ↦ IsCompact K ∧ (p.1 : Set X) ⊆ K ∧ K ⊆ p.2
+  -- For each pair of basic sets `(b, b')`, a compact `K` with `b ⊆ K ⊆ b'` if there is one.
+  have hchoice (p : B × B) : ∃ K, IsCompact K ∧ ((∃ K', P p K') → P p K) := by
+    by_cases h : ∃ K', P p K'
+    · exact ⟨h.choose, h.choose_spec.1, fun _ ↦ h.choose_spec⟩
+    · exact ⟨∅, isCompact_empty, fun h' ↦ absurd h' h⟩
+  choose K hK hKP using hchoice
+  -- The family consists of the finite unions of these compact sets.
+  refine ⟨range fun s : Finset (B × B) ↦ ⋃ p ∈ s, K p, countable_range _,
+    forall_mem_range.2 fun s ↦ s.isCompact_biUnion fun p _ ↦ hK p, fun C W hC hW hCW ↦ ?_⟩
+  -- Every point of `C` lies in a basic set `b` with `b ⊆ K ⊆ b' ⊆ W` for a compact `K`.
+  have hloc (x : X) (hx : x ∈ C) :
+      ∃ p : B × B, x ∈ (p.1 : Set X) ∧ (∃ K, P p K) ∧ (p.2 : Set X) ⊆ W := by
+    obtain ⟨b', hb', hxb', hb'W⟩ := hB.exists_subset_of_mem_open (hCW hx) hW
+    obtain ⟨N, hN, hNb', hNc⟩ := local_compact_nhds ((hB.isOpen hb').mem_nhds hxb')
+    obtain ⟨b, hb, hxb, hbN⟩ := hB.mem_nhds_iff.1 hN
+    exact ⟨(⟨b, hb⟩, ⟨b', hb'⟩), hxb, ⟨N, hNc, hbN, hNb'⟩, hb'W⟩
+  choose p hxp hpK hpW using hloc
+  obtain ⟨t, ht⟩ := hC.elim_nhds_subcover' (fun x hx ↦ ((p x hx).1 : Set X))
+    fun x hx ↦ (hB.isOpen (p x hx).1.property).mem_nhds (hxp x hx)
+  refine ⟨_, ⟨t.image fun x : C ↦ p x x.property, rfl⟩, fun y hy ↦ ?_, iUnion₂_subset fun q hq ↦ ?_⟩
+  · obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht hy)
+    exact mem_biUnion (Finset.mem_image_of_mem _ hxt) ((hKP _ (hpK x x.property)).2.1 hyx)
+  · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hq
+    exact (hKP _ (hpK x x.property)).2.2.trans (hpW x x.property)
 
 /-- **The tube lemma with compact neighbourhoods.** If `S` and `T` are locally compact and `U` is
 a neighbourhood within `S ×ˢ T` of the product of compact sets `P ⊆ S` and `Q ⊆ T`, then `P` and

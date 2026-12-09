@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 public import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
@@ -32,12 +33,12 @@ at `w = -1` and at `q = w²`. These evaluations, together with Euler's identity
 `∏_{n ≥ 1} (1 + qⁿ) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1`, compute the Siegel functions of level two. Its
 evaluations at `q = w³` and at a primitive cube root of unity `w`, multiplied by an Euler function,
 compute those of level three. Euler's two series expansions of `(z; q)_∞ = ∏_{n ≥ 0} (1 - z qⁿ)`
-and of its reciprocal are the input to Jacobi's triple product identity. When
-`q` and
-`w` depend continuously on `τ` in an open set `U ⊆ ℂ` with `‖q‖ < 1` on `U`, the product converges
-locally uniformly on `U`, and is holomorphic there when `q` and `w` are; for example
-`q = e^{2π i τ}` on the upper half-plane. The locally uniform convergence and
-holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindEta`
+and of its reciprocal are the input to Jacobi's triple product identity. When `a` and `q` depend
+continuously on `τ` in an open set `U ⊆ ℂ` with `‖q‖ < 1` on `U`, the infinite q-Pochhammer
+product `(a(τ); q(τ))_∞` is the locally uniform limit on `U` of its finite products, and is
+holomorphic there when `a` and `q` are. The product `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` is the special
+case `a = q w`, for example with `q = e^{2π i τ}` on the upper half-plane. The locally uniform
+convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindEta`
 (C. Birkbeck, D. Loeffler).
 
 ## Main results
@@ -118,10 +119,17 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   `F(z) = (1 - z) F(z q)` of `F = (z; q)_∞`, iterated towards `z = 0`.
 * `TauCeti.summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer`:
   the Euler expansion of the infinite product is absolutely summable for every `z` when `‖q‖ < 1`.
-* `TauCeti.hasProdLocallyUniformlyOn_one_sub_pow_mul`: for `q` and `w` continuous on an open set
-  `U` with `‖q‖ < 1` there, `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`.
-* `TauCeti.differentiableOn_tprod_one_sub_pow_mul`: for `q` and `w` holomorphic on such a `U`,
-  so is this product.
+* `TauCeti.hasProdLocallyUniformlyOn_one_sub_mul_pow`,
+  `TauCeti.tendstoLocallyUniformlyOn_qPochhammer`: for `a` and `q` continuous on an open set `U`
+  with `‖q‖ < 1` there, the product `(a(τ); q(τ))_∞ = ∏_{n ≥ 0} (1 - a(τ) q(τ)ⁿ)` converges
+  locally uniformly on `U`, and the finite products `(a(τ); q(τ))_N` tend to it locally uniformly
+  on `U`.
+* `TauCeti.differentiableOn_tprod_one_sub_mul_pow`: for `a` and `q` holomorphic on such a `U`, so
+  is `(a(τ); q(τ))_∞`.
+* `TauCeti.hasProdLocallyUniformlyOn_one_sub_pow_mul`,
+  `TauCeti.differentiableOn_tprod_one_sub_pow_mul`: the special case
+  `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))`, which converges locally uniformly on `U` for continuous `q` and
+  `w`, and is holomorphic there for holomorphic `q` and `w`.
 -/
 
 public section
@@ -942,40 +950,68 @@ section LocallyUniform
 
 variable {q w : ℂ → ℂ} {U : Set ℂ}
 
+/-- For `a` and `q` continuous on an open set `U` with `‖q‖ < 1` on `U`, the product
+`(a(τ); q(τ))_∞ = ∏_{n ≥ 0} (1 - a(τ) q(τ)ⁿ)` converges locally uniformly on `U`. -/
+theorem hasProdLocallyUniformlyOn_one_sub_mul_pow {a : ℂ → ℂ} (hU : IsOpen U)
+    (ha : ContinuousOn a U) (hq : ContinuousOn q U) (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) :
+    HasProdLocallyUniformlyOn (fun (n : ℕ) τ ↦ 1 - a τ * q τ ^ n)
+      (fun τ ↦ ∏' n : ℕ, (1 - a τ * q τ ^ n)) U := by
+  simp_rw [sub_eq_add_neg]
+  refine hasProdLocallyUniformlyOn_of_forall_compact hU fun S hSU hS ↦ ?_
+  obtain ⟨ρ, ⟨hρ₀, hρ₁⟩, hSρ⟩ := exists_pos_lt_subset_ball one_pos
+    (hS.image_of_continuousOn (hq.mono hSU)).isClosed
+    (Set.image_subset_iff.mpr fun τ hτ ↦ mem_ball_zero_iff.mpr (hq₁ τ (hSU hτ)))
+  have hρ (τ : ℂ) (hτ : τ ∈ S) : ‖q τ‖ ≤ ρ :=
+    (mem_ball_zero_iff.mp (hSρ (Set.mem_image_of_mem q hτ))).le
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (ha.mono hSU)
+  refine ((summable_geometric_of_lt_one hρ₀.le hρ₁).mul_left M).hasProdUniformlyOn_nat_one_add
+    hS (.of_forall fun n τ hτ ↦ ?_) fun n ↦ by
+      have := hq.mono hSU
+      have := ha.mono hSU
+      fun_prop
+  calc ‖-(a τ * q τ ^ n)‖
+      = ‖a τ‖ * ‖q τ‖ ^ n := by simp [norm_pow]
+    _ ≤ M * ρ ^ n :=
+      mul_le_mul (hM τ hτ) (pow_le_pow_left₀ (norm_nonneg _) (hρ τ hτ) _)
+        (pow_nonneg (norm_nonneg _) _) ((norm_nonneg _).trans (hM τ hτ))
+
+/-- For `a` and `q` continuous on an open set `U` with `‖q‖ < 1` on `U`, the finite
+q-Pochhammer products `(a(τ); q(τ))_N` tend to `(a(τ); q(τ))_∞` locally uniformly on `U`. -/
+theorem tendstoLocallyUniformlyOn_qPochhammer {a : ℂ → ℂ} (hU : IsOpen U)
+    (ha : ContinuousOn a U) (hq : ContinuousOn q U) (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) :
+    TendstoLocallyUniformlyOn (fun N τ ↦ qPochhammer (a τ) (q τ) N)
+      (fun τ ↦ ∏' n : ℕ, (1 - a τ * q τ ^ n)) Filter.atTop U := by
+  simpa only [qPochhammer_def] using
+    (hasProdLocallyUniformlyOn_one_sub_mul_pow hU ha hq hq₁).tendstoLocallyUniformlyOn_finsetRange
+
 /-- For `q` and `w` continuous on an open set `U` with `‖q‖ < 1` on `U`, the product
 `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` converges locally uniformly on `U`. -/
 theorem hasProdLocallyUniformlyOn_one_sub_pow_mul (hU : IsOpen U) (hq : ContinuousOn q U)
     (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) (hw : ContinuousOn w U) :
     HasProdLocallyUniformlyOn (fun (n : ℕ) τ ↦ 1 - q τ ^ (n + 1) * w τ)
       (fun τ ↦ ∏' n : ℕ, (1 - q τ ^ (n + 1) * w τ)) U := by
-  simp_rw [sub_eq_add_neg]
-  refine hasProdLocallyUniformlyOn_of_forall_compact hU fun S hSU hS ↦ ?_
-  obtain ⟨ρ, hρ₀, hρ₁, hρ⟩ : ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ τ ∈ S, ‖q τ‖ ≤ ρ := by
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨0, le_rfl, one_pos, by simp⟩
-    obtain ⟨τ₀, hτ₀, hmax⟩ := hS.exists_isMaxOn hne (hq.mono hSU).norm
-    exact ⟨_, norm_nonneg _, hq₁ τ₀ (hSU hτ₀), hmax⟩
-  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (hw.mono hSU)
-  refine ((summable_geometric_of_lt_one hρ₀ hρ₁).mul_left (ρ * M)).hasProdUniformlyOn_nat_one_add
-    hS (.of_forall fun n τ hτ ↦ ?_) fun n ↦ by
-      have := hq.mono hSU
-      have := hw.mono hSU
-      fun_prop
-  calc ‖-(q τ ^ (n + 1) * w τ)‖
-      = ‖q τ‖ ^ (n + 1) * ‖w τ‖ := by simp [norm_pow]
-    _ ≤ ρ ^ (n + 1) * M :=
-      mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (hρ τ hτ) _) (hM τ hτ) (norm_nonneg _)
-        (pow_nonneg hρ₀ _)
-    _ = ρ * M * ρ ^ n := by ring
+  have h (n : ℕ) (τ : ℂ) : q τ ^ (n + 1) * w τ = q τ * w τ * q τ ^ n := by ring
+  simp_rw [h]
+  exact hasProdLocallyUniformlyOn_one_sub_mul_pow (a := fun τ ↦ q τ * w τ) hU (hq.mul hw) hq hq₁
+
+/-- For `a` and `q` holomorphic on an open set `U` with `‖q‖ < 1` on `U`, the infinite
+q-Pochhammer product `(a(τ); q(τ))_∞ = ∏_{n ≥ 0} (1 - a(τ) q(τ)ⁿ)` is holomorphic on `U`. -/
+theorem differentiableOn_tprod_one_sub_mul_pow {a : ℂ → ℂ} (hU : IsOpen U)
+    (ha : DifferentiableOn ℂ a U) (hq : DifferentiableOn ℂ q U) (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) :
+    DifferentiableOn ℂ (fun τ ↦ ∏' n : ℕ, (1 - a τ * q τ ^ n)) U :=
+  (tendstoLocallyUniformlyOn_qPochhammer hU ha.continuousOn hq.continuousOn
+    hq₁).differentiableOn (.of_forall fun N ↦ by
+      simpa only [qPochhammer_def, Finset.prod_fn] using
+        DifferentiableOn.finsetProd fun _ _ ↦ by fun_prop) hU
 
 /-- For `q` and `w` holomorphic on an open set `U` with `‖q‖ < 1` on `U`, the product
 `∏_{n ≥ 1} (1 - q(τ)ⁿ w(τ))` is holomorphic on `U`. -/
 theorem differentiableOn_tprod_one_sub_pow_mul (hU : IsOpen U) (hq : DifferentiableOn ℂ q U)
     (hq₁ : ∀ τ ∈ U, ‖q τ‖ < 1) (hw : DifferentiableOn ℂ w U) :
-    DifferentiableOn ℂ (fun τ ↦ ∏' n : ℕ, (1 - q τ ^ (n + 1) * w τ)) U :=
-  (hasProdLocallyUniformlyOn_one_sub_pow_mul hU hq.continuousOn hq₁
-    hw.continuousOn).differentiableOn (.of_forall fun s ↦ by
-      simpa [Finset.prod_fn] using DifferentiableOn.finsetProd fun _ _ ↦ by fun_prop) hU
+    DifferentiableOn ℂ (fun τ ↦ ∏' n : ℕ, (1 - q τ ^ (n + 1) * w τ)) U := by
+  have h (n : ℕ) (τ : ℂ) : q τ ^ (n + 1) * w τ = q τ * w τ * q τ ^ n := by ring
+  simp_rw [h]
+  exact differentiableOn_tprod_one_sub_mul_pow (a := fun τ ↦ q τ * w τ) hU (hq.mul hw) hq hq₁
 
 end LocallyUniform
 

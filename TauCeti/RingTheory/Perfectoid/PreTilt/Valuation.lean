@@ -52,6 +52,9 @@ Here `A` is any `p`-adically complete ring and the value group is arbitrary.
 * `Valuation.isContinuous_preTilt`: if `v` is continuous for an `I`-adic topology on `A` and
   `t♯ ∈ I`, then `v♭` is continuous for the `t`-adic topology on `A♭`.
 * `Valuation.preTilt_comap`: tilting commutes with pulling back along ring homomorphisms.
+* `Valuation.map_natCast_lt_one`: a `p`-adically continuous valuation has `v(p) < 1`.
+* `Valuation.map_fontaineTheta_le`: for `v` continuous for the `p`-adic topology, a bound on the
+  values of the sharps of the Teichmüller coordinates of `z ∈ W(A♭)` bounds `v(θ z)`.
 
 ## References
 
@@ -146,5 +149,35 @@ theorem preTilt_comap {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
     (w.comap f).preTilt hwf = (w.preTilt hw).comap (PreTilt.map p f) := by
   ext x
   simp
+
+omit [Fact p.Prime] [Fact ¬IsUnit (p : A)] [IsAdicComplete (span {(p : A)}) A] in
+/-- A valuation continuous for the `p`-adic topology has `v(p) < 1`. -/
+theorem map_natCast_lt_one [Nontrivial Γ₀]
+    (hv : ∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ c : A, v ((p : A) ^ n * c) < v b) : v p < 1 := by
+  obtain ⟨n, hn⟩ := hv 1 (by simp)
+  have hpn : v p ^ n < 1 := by simpa using hn 1
+  by_contra! h
+  exact (one_le_pow_of_one_le' h n).not_gt hpn
+
+open WittVector in
+/-- **`θ` respects bounds on Teichmüller coordinates.** Let `v` be a valuation on `A` continuous
+for the `p`-adic topology. If the Teichmüller coordinates `zₙ` of `z ∈ W(A♭)` satisfy
+`v(zₙ♯) ≤ γ` for all `n`, then `v(θ z) ≤ γ`. -/
+theorem map_fontaineTheta_le
+    (hv : ∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ c : A, v ((p : A) ^ n * c) < v b)
+    {z : WittVector p (PreTilt A p)} {γ : Γ₀} (hz : ∀ n, v (z.teichmullerCoeff n).untilt ≤ γ) :
+    v (fontaineTheta A p z) ≤ γ := by
+  by_contra! hlt
+  -- `θ z` is a finite sum of terms `zᵢ♯ pⁱ` of value at most `γ`, up to a multiple of `p ^ n`
+  -- whose value is smaller than `v (θ z)`
+  obtain ⟨n, hn⟩ := hv _ (zero_le.trans_lt hlt).ne'
+  obtain ⟨b, hb⟩ := exists_eq_sum_teichmullerCoeff_add_pow_mul z n
+  refine (max_lt hlt (hn (fontaineTheta A p b))).not_ge ?_
+  conv_lhs => rw [hb]
+  rw [map_add, map_sum, map_mul, map_pow, map_natCast]
+  refine (v.map_add _ _).trans (max_le_max (v.map_sum_le fun i _ ↦ ?_) le_rfl)
+  rw [map_mul, map_pow, map_natCast, fontaineTheta_teichmuller, map_mul, map_pow]
+  have : Nontrivial Γ₀ := nontrivial_of_lt _ _ hlt
+  exact (mul_le_of_le_one_right' (pow_le_one' (map_natCast_lt_one hv).le _)).trans (hz i)
 
 end Valuation
