@@ -709,13 +709,10 @@ theorem toNonabelianH1_injective (hE : IsGroupExtension G M.continuousBoundary p
   -- in the kernel of `p`, so they are the boundaries of the values of a continuous map
   -- `v : G → T`, which gauges the twist of `z` by `a` into `z'`. The defects then agree because
   -- the boundary is injective.
-  obtain ⟨v, hvc, hv⟩ := hE.mulExact.exists_continuous_eq_mul
-    (i := M.continuousBoundary.toMonoidHom) (q := p.toMonoidHom) hE.isEmbedding
+  obtain ⟨v, hvc, hv⟩ := hE.mulExact.exists_continuous_eq_boundary_mul hE.isEmbedding
     (b := fun g ↦ a⁻¹ * z.cochain g * g • a)
     ((continuous_const.mul z.continuous_cochain).mul (continuous_id.smul continuous_const))
     z'.continuous_cochain (fun g ↦ by simp [hE.map_smul_right, hq g])
-  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, continuousBoundary_apply]
-    at hv
   refine mk_eq_mk_iff.mpr ⟨a, ⟨v, hvc⟩, fun g ↦ ?_, fun g k ↦ hE.isEmbedding.injective ?_⟩
   · rw [ContinuousMap.coe_mk, hv]
   · simp only [ContinuousMap.coe_mk, continuousBoundary_apply, map_mul M.boundary,
@@ -738,13 +735,9 @@ theorem toNonabelianH1_surjective [ContinuousMul G]
   -- in the kernel of `p`, so it is the boundary of a continuous defect `u : G × G → T`, whose
   -- coherence holds because the boundary is injective.
   have hc : Continuous (σ ∘ f) := hσc.comp f.continuous
-  obtain ⟨u, huc, hu⟩ := hE.mulExact.exists_continuous_eq_mul
-    (i := M.continuousBoundary.toMonoidHom) (q := p.toMonoidHom) hE.isEmbedding
-    (b := 1) continuous_const (continuous_defect hc) fun x ↦ by
-      simpa using map_defect_eq_one p.toMonoidHom hE.map_smul_right
-        (fun g k ↦ by simp [hσp _, f.apply_mul]) x
-  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, continuousBoundary_apply,
-    Pi.one_apply, mul_one] at hu
+  obtain ⟨u, huc, hu⟩ := hE.mulExact.exists_continuous_eq_boundary hE.isEmbedding
+    (continuous_defect hc) <| map_defect_eq_one p.toMonoidHom hE.map_smul_right
+      fun g k ↦ by simp [hσp _, f.apply_mul]
   refine ⟨mk ⟨σ ∘ f, fun g k ↦ u (g, k), hc, huc, fun g k ↦ ?_,
     fun g k l ↦ hE.isEmbedding.injective ?_⟩, ?_⟩
   · rw [← hu, defect_apply]
