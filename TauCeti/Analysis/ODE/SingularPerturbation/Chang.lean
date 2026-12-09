@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.Calculus.ImplicitFunction.RegularPerturbation
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -136,9 +136,14 @@ theorem exists_hasStrictDerivAt_riccati [CompleteSpace F] (A : E →L[ℝ] E) (B
     ext v
     simp
   refine ⟨L, hL0, ?_, hL.mono fun ε hε ↦ ?_⟩
-  · convert hL' using 1
-    rw [hL0, ← map_neg]
-    exact congrArg _ (neg_neg _).symm
+  · have hTs (M : E →L[ℝ] F) :
+        ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D).symm M =
+          (D.symm : F →L[ℝ] F) ∘L M := by
+      ext v
+      simp
+    convert hL' using 1
+    rw [hTs, hL0]
+    simp
   · have hT (M : E →L[ℝ] F) :
         ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D) M = (D : F →L[ℝ] F) ∘L M := by
       ext v
