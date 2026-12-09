@@ -24,7 +24,9 @@ on the free loop space `𝓛M`, where a loop `Λ` of free loops acts on `σ` by 
 the evaluation (`TopCat.modTwoKronecker`) of the second Stiefel–Whitney class of the tangent
 bundle (`TauCeti.tangentStiefelWhitneyClass`) on the reductions modulo two of integral classes
 (`TauCeti.RankOneLocalSystem.tangentViterboTwist`). The Stiefel–Whitney class, and so the twist,
-is computed with the metric `g`.
+is computed with the metric `g`, but does not depend on it: any two continuous Riemannian metrics
+give the same `w₂(TM)` (`TauCeti.tangentStiefelWhitneyClass_eq`), hence the same twist
+(`TauCeti.RankOneLocalSystem.tangentViterboTwist_eq`), so `η₀` involves no choice of metric.
 
 * A loop `Λ` of free loops acts on `η₀` by `(-1) ^ ⟨w₂(TM), ρ a⟩` times its action on the
   orientation part, `a` its torus class
@@ -54,6 +56,7 @@ is computed with the metric `g`.
 
 ## Main results
 
+* `TauCeti.RankOneLocalSystem.tangentViterboTwist_eq`: `η₀` does not depend on the metric.
 * `TauCeti.RankOneLocalSystem.tangentViterboTwist_ρ_apply`: the action of a loop of free loops.
 * `TauCeti.RankOneLocalSystem.pullback_constMap_tangentViterboTwist`: `i_M^* η₀ = o_M`.
 * `TauCeti.RankOneLocalSystem.tangentViterboTwist_eq_viterboOrientationTwist`: if `w₂(TM) = 0`,
@@ -103,6 +106,13 @@ theorem tangentViterboTwist_def (γ : MooreFreeLoopSpace M) :
     tangentViterboTwist R hd g γ =
       viterboTwist R hd ((TopCat.of M).modTwoKronecker 2 (tangentStiefelWhitneyClass g 2)) γ :=
   (rfl)
+
+/-- **The Viterbo twist of a manifold does not depend on the metric**: any two continuous
+Riemannian metrics `g` and `h` on `TM` give the same twist, since they give the same `w₂(TM)`. -/
+theorem tangentViterboTwist_eq
+    (h : ContinuousRiemannianMetric E (TangentSpace 𝓘(ℝ, E) : M → Type))
+    (γ : MooreFreeLoopSpace M) : tangentViterboTwist R hd g γ = tangentViterboTwist R hd h γ := by
+  rw [tangentViterboTwist_def, tangentViterboTwist_def, tangentStiefelWhitneyClass_eq g h]
 
 /-- **The action on the Viterbo twist of a manifold**: a Moore loop `Λ` of free loops acts by
 `(-1) ^ ⟨w₂(TM), ρ a⟩`, read in `Rˣ`, times its action on the orientation part, where `a` is the
