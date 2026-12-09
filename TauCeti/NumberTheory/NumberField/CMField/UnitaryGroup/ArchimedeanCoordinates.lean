@@ -140,6 +140,14 @@ theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
   ext i
   simp [archCoordsAt_apply]
 
+/-- Subtraction of rational vectors becomes subtraction in the inverse frame at each infinite
+place. -/
+@[simp]
+theorem archCoordsAt_sub (w : InfinitePlace E) (y z : ι → E) :
+    V.archCoordsAt w (y - z) = V.archCoordsAt w y - V.archCoordsAt w z := by
+  ext i
+  simp only [archCoordsAt_apply, PiLp.sub_apply, archCoords_sub]
+
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
   intro y z h
