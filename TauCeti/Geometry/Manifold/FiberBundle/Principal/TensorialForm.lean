@@ -45,7 +45,9 @@ Conversely, the pullback `π^* a` of every `𝔤`-valued form `a` on the base is
 (`TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj`). For any structure group this holds
 for forms whose values are fixed by the adjoint action, such as forms with values in the Lie algebra
 of a central subgroup
-(`TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj_of_forall_adjoint`).
+(`TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj_of_forall_adjoint`). So for a
+commutative structure group, pullback along `π` identifies the `𝔤`-valued forms on the base with
+the tensorial forms (`TauCeti.PrincipalBundle.adTensorialFormsEquiv`).
 
 The connection forms form an affine space over the tensorial one-forms; that is proved in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine`.
@@ -58,6 +60,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
   form `η` to the form on the base whose pullback is its image `L ∘ η` under an `Ad`-invariant
   map `L`.
 * `TauCeti.PrincipalBundle.adTensorialForms G P IB IG k`: the vector space of tensorial `k`-forms.
+* `TauCeti.PrincipalBundle.adTensorialFormsEquiv`: for a commutative structure group, the linear
+  equivalence of the tensorial `k`-forms with the `𝔤`-valued `k`-forms on the base.
 
 ## Main results
 
@@ -77,6 +81,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
   form on the base with `Ad`-invariant values is tensorial.
 * `TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj`: for a commutative structure group,
   the pullback of every form on the base is tensorial.
+* `TauCeti.PrincipalBundle.adTensorialFormsEquiv`: for a commutative structure group, the
+  tensorial forms are the `𝔤`-valued forms on the base.
 
 ## References
 
@@ -443,6 +449,53 @@ theorem isAdTensorialForm_mpullback_proj (a : SmoothForm IB B EG k) :
     rw [Lie.adjointContinuousLinearMap_eq_id]
     -- The trivial adjoint action is read as the identity of the model space.
     exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := EG) _
+
+variable [IB.Boundaryless] [IG.Boundaryless]
+
+variable (G P IB IG k) in
+/-- **The tensorial forms of a commutative structure group are the forms on the base.** When `G`
+is commutative, sending a tensorial `k`-form to the `𝔤`-valued form on the base that it descends
+to is a linear equivalence, with inverse the pullback `a ↦ π^* a` along the bundle projection
+(`TauCeti.PrincipalBundle.coe_adTensorialFormsEquiv_symm`). -/
+def adTensorialFormsEquiv : adTensorialForms G P IB IG k ≃ₗ[ℝ] SmoothForm IB B EG k :=
+  have hid : ∀ (g : G) (X : EG),
+      ContinuousLinearMap.id ℝ EG (Lie.adjointContinuousLinearMap (I := IG) g X) =
+        ContinuousLinearMap.id ℝ EG X := fun g X ↦ by
+    rw [Lie.adjointContinuousLinearMap_eq_id]
+    -- The trivial adjoint action is read as the identity of the model space.
+    exact ContinuousLinearMap.id_apply (R₁ := ℝ) X
+  { descendedPairing hid with
+    invFun a := ⟨SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a,
+      mem_adTensorialForms.2 (isAdTensorialForm_mpullback_proj a)⟩
+    left_inv η := Subtype.ext <| by
+      simp only [LinearMap.toFun_eq_coe, mpullback_proj_descendedPairing, SmoothForm.mapCoeff_id,
+        LinearMap.id_apply]
+    right_inv a := (eq_descendedPairing_iff.2 (by
+      rw [SmoothForm.mapCoeff_id, LinearMap.id_apply])).symm }
+
+/-- The tensorial form corresponding to a form `a` on the base is its pullback `π^* a`. -/
+@[simp]
+theorem coe_adTensorialFormsEquiv_symm (a : SmoothForm IB B EG k) :
+    ((adTensorialFormsEquiv G P IB IG k).symm a : SmoothForm _ _ EG k) =
+      SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a :=
+  (rfl)
+
+/-- A tensorial form is the pullback of the form on the base corresponding to it. -/
+@[simp]
+theorem mpullback_proj_adTensorialFormsEquiv (η : adTensorialForms G P IB IG k) :
+    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
+        (adTensorialFormsEquiv G P IB IG k η) =
+      (η : SmoothForm _ _ EG k) := by
+  rw [← coe_adTensorialFormsEquiv_symm, LinearEquiv.symm_apply_apply]
+
+/-- The form on the base corresponding to a tensorial form `η` is the unique form whose pullback
+along the bundle projection is `η`. -/
+theorem eq_adTensorialFormsEquiv_iff {η : adTensorialForms G P IB IG k}
+    {a : SmoothForm IB B EG k} :
+    a = adTensorialFormsEquiv G P IB IG k η ↔
+      SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a =
+        (η : SmoothForm _ _ EG k) := by
+  rw [← LinearEquiv.symm_apply_eq, Subtype.ext_iff, coe_adTensorialFormsEquiv_symm]
 
 end Commutative
 
