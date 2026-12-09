@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Projectivization.Collinear
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.LinearIndependent.Triple
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
 
@@ -26,7 +28,8 @@ collinear, so no configuration satisfies the hypotheses.
 
 ## Main definitions
 
-* `Projectivization.IsPappian`: Pappus' theorem holds in `ℙ K V`.
+* `Projectivization.IsPappian`: Pappus' theorem holds in `ℙ K V`, with the unfolding lemma
+  `Projectivization.isPappian_def` and the eliminator `Projectivization.IsPappian.isCollinear`.
 
 ## Main statements
 
@@ -66,21 +69,46 @@ def IsPappian : Prop :=
     IsCollinear {B, C', Z} → IsCollinear {B', C, Z} →
     IsCollinear {X, Y, Z}
 
+/-- The unfolding lemma of `IsPappian`. -/
+theorem isPappian_def : IsPappian K V ↔
+    ∀ A B C A' B' C' X Y Z : ℙ K V,
+      IsCollinear {A, B, C} → IsCollinear {A', B', C'} →
+      ¬ IsCollinear {A, B', A', B} → ¬ IsCollinear {A, C', A', C} →
+      ¬ IsCollinear {B, C', B', C} →
+      IsCollinear {A, B', X} → IsCollinear {A', B, X} →
+      IsCollinear {A, C', Y} → IsCollinear {A', C, Y} →
+      IsCollinear {B, C', Z} → IsCollinear {B', C, Z} →
+      IsCollinear {X, Y, Z} :=
+  Iff.rfl
+
+/-- Pappus' theorem in a Pappian space: the cross meets `X`, `Y`, `Z` of a configuration
+satisfying the hypotheses of `IsPappian` are collinear. -/
+theorem IsPappian.isCollinear (h : IsPappian K V) {A B C A' B' C' X Y Z : ℙ K V}
+    (hABC : IsCollinear {A, B, C}) (hABC' : IsCollinear {A', B', C'})
+    (hAB : ¬ IsCollinear {A, B', A', B}) (hAC : ¬ IsCollinear {A, C', A', C})
+    (hBC : ¬ IsCollinear {B, C', B', C})
+    (hX : IsCollinear {A, B', X}) (hX' : IsCollinear {A', B, X})
+    (hY : IsCollinear {A, C', Y}) (hY' : IsCollinear {A', C, Y})
+    (hZ : IsCollinear {B, C', Z}) (hZ' : IsCollinear {B', C, Z}) : IsCollinear {X, Y, Z} :=
+  isPappian_def.1 h A B C A' B' C' X Y Z hABC hABC' hAB hAC hBC hX hX' hY hY' hZ hZ'
+
 /-- Pappus' theorem holds when `V` has rank at most two: then every set of points is collinear,
 so no configuration satisfies the hypotheses. -/
 theorem isPappian_of_rank_le_two (h : Module.rank K V ≤ 2) : IsPappian K V :=
-  fun _ _ _ _ _ _ _ _ _ _ _ h₁ _ _ _ _ _ _ _ _ => (h₁ (isCollinear_of_rank_le_two h _)).elim
+  isPappian_def.2 fun _ _ _ _ _ _ _ _ _ _ _ h₁ _ _ _ _ _ _ _ _ =>
+    (h₁ (isCollinear_of_rank_le_two h _)).elim
 
 /-! ### The counterexample over a noncommutative division ring -/
 
 /-- The three meets of the counterexample are not collinear. -/
 private theorem not_isCollinear_counterexample {a b : K} (hab : a * b ≠ b * a) {e₁ e₂ e₃ : V}
-    (hind : ∀ r s t : K, r • e₁ + s • e₂ + t • e₃ = 0 → r = 0 ∧ s = 0 ∧ t = 0)
-    (hX : e₂ + e₃ ≠ 0) (hY : e₁ + a • e₂ + (a + a * b) • e₃ ≠ 0)
+    (he : LinearIndependent K ![e₁, e₂, e₃]) (hX : e₂ + e₃ ≠ 0)
+    (hY : e₁ + a • e₂ + (a + a * b) • e₃ ≠ 0)
     (hZ : e₁ + (1 + b - b * a) • e₂ + (1 + b) • e₃ ≠ 0) :
     ¬ IsCollinear {mk K _ hX, mk K _ hY, mk K _ hZ} := by
-  refine not_isCollinear_mk_of_forall hX hY hZ fun r s t h => ?_
-  obtain ⟨h₀, h₁, h₂⟩ := hind (s + t) (r + s * a + t * (1 + b - b * a))
+  refine (linearIndependent_iff_not_isCollinear_mk hX hY hZ).1
+    (LinearIndependent.triple_iff.2 fun r s t h => ?_)
+  obtain ⟨h₀, h₁, h₂⟩ := LinearIndependent.triple_iff.1 he (s + t) (r + s * a + t * (1 + b - b * a))
     (r + s * (a + a * b) + t * (1 + b)) (by rw [← h]; match_scalars <;> noncomm_ring)
   obtain rfl : s = -t := eq_neg_of_add_eq_zero_left h₀
   -- The difference of the last two coordinates is `t * (b * a - a * b)`.
@@ -91,16 +119,44 @@ private theorem not_isCollinear_counterexample {a b : K} (hab : a * b ≠ b * a)
   refine ⟨?_, neg_zero, rfl⟩
   simpa using h₁
 
+/-- The cross joins of the counterexample lie on distinct lines: each set of four points contains
+three points that are not collinear. -/
+private theorem not_isCollinear_counterexample_joins {a b : K} (ha : a ≠ 0) {e₁ e₂ e₃ : V}
+    (he : LinearIndependent K ![e₁, e₂, e₃]) (hA : e₁ ≠ 0) (hB : e₂ ≠ 0)
+    (hC : e₁ + a • e₂ ≠ 0) (hA' : e₃ ≠ 0) (hB' : e₁ + e₂ + e₃ ≠ 0)
+    (hC' : e₁ + e₂ + (1 + b) • e₃ ≠ 0) :
+    ¬ IsCollinear {mk K _ hA, mk K _ hB', mk K _ hA', mk K _ hB} ∧
+      ¬ IsCollinear {mk K _ hA, mk K _ hC', mk K _ hA', mk K _ hC} ∧
+      ¬ IsCollinear {mk K _ hB, mk K _ hC', mk K _ hB', mk K _ hC} := by
+  have hind := LinearIndependent.triple_iff.1 he
+  refine ⟨fun h => (linearIndependent_iff_not_isCollinear_mk hA hA' hB).1
+      (LinearIndependent.triple_iff.2 fun r s t h₀ => ?_)
+      (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h),
+    fun h => (linearIndependent_iff_not_isCollinear_mk hA hA' hC).1
+      (LinearIndependent.triple_iff.2 fun r s t h₀ => ?_)
+      (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h),
+    fun h => (linearIndependent_iff_not_isCollinear_mk hB hB' hC).1
+      (LinearIndependent.triple_iff.2 fun r s t h₀ => ?_)
+      (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h)⟩
+  · obtain ⟨h₁, h₂, h₃⟩ := hind r t s (by rw [← h₀]; abel)
+    exact ⟨h₁, h₃, h₂⟩
+  · obtain ⟨h₁, h₂, rfl⟩ := hind (r + t) (t * a) s (by rw [← h₀]; match_scalars <;> noncomm_ring)
+    obtain rfl : t = 0 := (mul_eq_zero.1 h₂).resolve_right ha
+    exact ⟨by simpa using h₁, rfl, rfl⟩
+  · obtain ⟨h₁, h₂, rfl⟩ := hind (s + t) (r + s + t * a) s
+      (by rw [← h₀]; match_scalars <;> noncomm_ring)
+    obtain rfl : t = 0 := by simpa using h₁
+    exact ⟨by simpa using h₂, rfl, rfl⟩
+
 /-- Pappus' theorem fails for the configuration `A = [e₁]`, `B = [e₂]`, `C = [e₁ + a e₂]`,
 `A' = [e₃]`, `B' = [e₁ + e₂ + e₃]`, `C' = [e₁ + e₂ + (1 + b) e₃]` when `a * b ≠ b * a` and
 `e₁, e₂, e₃` are linearly independent. -/
-private theorem not_isPappian_of_forall {a b : K} (hab : a * b ≠ b * a) {e₁ e₂ e₃ : V}
-    (hind : ∀ r s t : K, r • e₁ + s • e₂ + t • e₃ = 0 → r = 0 ∧ s = 0 ∧ t = 0) :
-    ¬ IsPappian K V := by
+private theorem not_isPappian_of_linearIndependent {a b : K} (hab : a * b ≠ b * a)
+    {e₁ e₂ e₃ : V} (he : LinearIndependent K ![e₁, e₂, e₃]) : ¬ IsPappian K V := by
   have ha : a ≠ 0 := by
     rintro rfl
     simp at hab
-  have hne (r s t : K) := smul_add_smul_add_smul_ne_zero (r := r) (s := s) (t := t) hind
+  have hne (r s t : K) := he.smul_add_smul_add_smul_ne_zero (r := r) (s := s) (t := t)
   have hA : e₁ ≠ 0 := by simpa using hne 1 0 0 (by simp)
   have hB : e₂ ≠ 0 := by simpa using hne 0 1 0 (by simp)
   have hC : e₁ + a • e₂ ≠ 0 := by simpa using hne 1 a 0 (by simp)
@@ -111,19 +167,14 @@ private theorem not_isPappian_of_forall {a b : K} (hab : a * b ≠ b * a) {e₁ 
   have hY : e₁ + a • e₂ + (a + a * b) • e₃ ≠ 0 := by simpa using hne 1 a (a + a * b) (by simp)
   have hZ : e₁ + (1 + b - b * a) • e₂ + (1 + b) • e₃ ≠ 0 := by
     simpa using hne 1 (1 + b - b * a) (1 + b) (by simp)
+  obtain ⟨h₁, h₂, h₃⟩ := not_isCollinear_counterexample_joins ha he hA hB hC hA' hB' hC'
   intro hP
-  refine not_isCollinear_counterexample hab hind hX hY hZ <| hP (mk K _ hA) (mk K _ hB)
-    (mk K _ hC) (mk K _ hA') (mk K _ hB') (mk K _ hC') _ _ _
+  exact not_isCollinear_counterexample hab he hX hY hZ <| hP.isCollinear
     (isCollinear_mk_of_smul_add_smul_eq hA hB hC 1 a (by match_scalars <;> noncomm_ring))
     (isCollinear_mk_of_smul_add_smul_eq hA' hB' _ b 1 (by
       simp only [add_smul, one_smul]
       abel))
-    (fun h => not_isCollinear_mk_of_forall hA hA' hB (fun r s t h₀ => ?_)
-      (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h))
-    (fun h => not_isCollinear_mk_of_forall hA hA' hC (fun r s t h₀ => ?_)
-      (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h))
-    (fun h => not_isCollinear_mk_of_forall hB hB' hC (fun r s t h₀ => ?_)
-      (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h))
+    h₁ h₂ h₃
     (isCollinear_mk_of_smul_add_smul_eq hA hB' hX (-1) 1 (by
       simp only [neg_smul, one_smul]
       abel))
@@ -137,15 +188,6 @@ private theorem not_isPappian_of_forall {a b : K} (hab : a * b ≠ b * a) {e₁ 
       (by
         simp only [smul_add, add_smul, sub_smul, neg_smul, one_smul, mul_smul]
         abel))
-  · obtain ⟨h₁, h₂, h₃⟩ := hind r t s (by rw [← h₀]; abel)
-    exact ⟨h₁, h₃, h₂⟩
-  · obtain ⟨h₁, h₂, rfl⟩ := hind (r + t) (t * a) s (by rw [← h₀]; match_scalars <;> noncomm_ring)
-    obtain rfl : t = 0 := (mul_eq_zero.1 h₂).resolve_right ha
-    exact ⟨by simpa using h₁, rfl, rfl⟩
-  · obtain ⟨h₁, h₂, rfl⟩ := hind (s + t) (r + s + t * a) s
-      (by rw [← h₀]; match_scalars <;> noncomm_ring)
-    obtain rfl : t = 0 := by simpa using h₁
-    exact ⟨by simpa using h₂, rfl, rfl⟩
 
 /-- Pappus' theorem fails in `ℙ K V` when `K` is not commutative and `V` has rank at least
 three. -/
@@ -155,9 +197,10 @@ theorem not_isPappian_of_mul_ne_mul {a b : K} (hab : a * b ≠ b * a)
     rw [Nat.cast_add_one]
     exact Cardinal.natCast_add_one_le_iff.2 (by exact_mod_cast hV)
   obtain ⟨e, he⟩ := exists_linearIndependent_of_le_rank (n := 3) h3
-  refine not_isPappian_of_forall hab (e₁ := e 0) (e₂ := e 1) (e₃ := e 2) fun r s t h => ?_
-  have := Fintype.linearIndependent_iff.1 he ![r, s, t] (by simpa [Fin.sum_univ_three] using h)
-  exact ⟨this 0, this 1, this 2⟩
+  refine not_isPappian_of_linearIndependent hab (e₁ := e 0) (e₂ := e 1) (e₃ := e 2) ?_
+  convert he
+  ext i
+  fin_cases i <;> rfl
 
 /-! ### The configuration and its symmetries -/
 
@@ -339,13 +382,14 @@ private theorem PappusConfig.isCollinear_of_mem {P : ℙ K V}
 
 /-- The lines `AB` and `A'B'` meet: the vector `s • a - t' • b` of the line `AB` is
 `s' • a' - t • b'`, where `s • a + t • b'` and `s' • a' + t' • b` represent `X`. -/
-private theorem PappusConfig.exists_meet (h : PappusConfig A B C A' B' C' X Y Z)
-    (hAB : A ≠ B) (hA'B' : A' ≠ B') (hAB' : A ≠ B') (hA'B : A' ≠ B) :
+private theorem exists_isCollinear_of_isCollinear (hABC : IsCollinear {A, B, C})
+    (hABC' : IsCollinear {A', B', C'}) (hX : IsCollinear {A, B', X})
+    (hX' : IsCollinear {A', B, X}) (hAB : A ≠ B) (hA'B' : A' ≠ B') (hAB' : A ≠ B') (hA'B : A' ≠ B) :
     ∃ P, IsCollinear {A, B, C, P} ∧ IsCollinear {A', B', C', P} := by
   obtain ⟨s, t, hst⟩ := Submodule.mem_span_pair.1 ((rep_mem_span_pair_iff_submodule_le _ _ _).2
-    ((isCollinear_triple_iff_submodule_le_sup hAB').1 h.colX))
+    ((isCollinear_triple_iff_submodule_le_sup hAB').1 hX))
   obtain ⟨s', t', hst'⟩ := Submodule.mem_span_pair.1 ((rep_mem_span_pair_iff_submodule_le _ _ _).2
-    ((isCollinear_triple_iff_submodule_le_sup hA'B).1 h.colX'))
+    ((isCollinear_triple_iff_submodule_le_sup hA'B).1 hX'))
   have hp : s • A.rep - t' • B.rep ≠ 0 := by
     intro hp
     have h₁ := LinearIndependent.pair_iff.1 (linearIndependent_pair_iff_ne.2 hAB) s (-t')
@@ -360,7 +404,7 @@ private theorem PappusConfig.exists_meet (h : PappusConfig A B C A' B' C' X Y Z)
   -- A point on the line `xy` whose representative is a combination of those of `x` and `y`.
   have hline {x y z : ℙ K V} (r q : K) (hxy : x ≠ y) (hz : IsCollinear {x, y, z})
       (hrq : r • x.rep - q • y.rep = s • A.rep - t' • B.rep) :
-      IsCollinear {x, y, z, Projectivization.mk K _ hp} := by
+      IsCollinear {x, y, z, mk K _ hp} := by
     refine isCollinear_of_forall_submodule_le x y ?_
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
     refine ⟨le_sup_left, le_sup_right, (isCollinear_triple_iff_submodule_le_sup hxy).1 hz, ?_⟩
@@ -368,7 +412,7 @@ private theorem PappusConfig.exists_meet (h : PappusConfig A B C A' B' C' X Y Z)
       ← Submodule.span_insert]
     exact Submodule.sub_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
       (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-  exact ⟨Projectivization.mk K _ hp, hline s t' hAB h.col rfl, hline s' t hA'B' h.col' hpeq⟩
+  exact ⟨mk K _ hp, hline s t' hAB hABC rfl, hline s' t hA'B' hABC' hpeq⟩
 
 end Config
 
@@ -384,8 +428,8 @@ variable {A B C A' B' C' X Y Z : ℙ K V}
 the meets are `X = [x]`, `Y = [y]` and `Z = [z]` with `x = p + β a + β' a'`,
 `y = p + γ a + γ' a'` and `z = (γ γ') x - (β β') y`. -/
 private theorem PappusConfig.isCollinear_of_mk_eq {p a a' : V} {β γ β' γ' : K}
-    (hind : ∀ r s t : K, r • p + s • a + t • a' = 0 → r = 0 ∧ s = 0 ∧ t = 0)
-    (hβ : β ≠ 0) (hγ : γ ≠ 0) (hβγ' : β' ≠ γ') (ha : a ≠ 0) (ha' : a' ≠ 0)
+    (hli : LinearIndependent K ![p, a, a']) (hβ : β ≠ 0) (hγ : γ ≠ 0) (hβγ' : β' ≠ γ')
+    (ha : a ≠ 0) (ha' : a' ≠ 0)
     (hb : p + β • a ≠ 0) (hc : p + γ • a ≠ 0) (hb' : p + β' • a' ≠ 0) (hc' : p + γ' • a' ≠ 0)
     (hA : Projectivization.mk K a ha = A) (hB : Projectivization.mk K _ hb = B)
     (hC : Projectivization.mk K _ hc = C) (hA' : Projectivization.mk K a' ha' = A')
@@ -394,7 +438,7 @@ private theorem PappusConfig.isCollinear_of_mk_eq {p a a' : V} {β γ β' γ' : 
     (hAB' : A ≠ B') (hA'B : A' ≠ B) (hAC' : A ≠ C') (hA'C : A' ≠ C) (hBC' : B ≠ C')
     (hB'C : B' ≠ C) : IsCollinear {X, Y, Z} := by
   subst hA hB hC hA' hB' hC'
-  have hne (r s t : K) := smul_add_smul_add_smul_ne_zero (r := r) (s := s) (t := t) hind
+  have hne (r s t : K) := hli.smul_add_smul_add_smul_ne_zero (r := r) (s := s) (t := t)
   have hx : p + β • a + β' • a' ≠ 0 := by simpa using hne 1 β β' (by simp)
   have hy : p + γ • a + γ' • a' ≠ 0 := by simpa using hne 1 γ γ' (by simp)
   have hz := hne (γ * γ' - β * β') (β * γ * (γ' - β')) (β' * γ' * (γ - β))
@@ -431,12 +475,8 @@ private theorem PappusConfig.isCollinear_of_ne {P : ℙ K V}
       (isCollinear_triple_left_self _ _)
       (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) hP)
       (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) hP')).symm
-  have hind (r s t : K) (hr : r • P.rep + s • A.rep + t • A'.rep = 0) :
-      r = 0 ∧ s = 0 ∧ t = 0 := by
-    have := Fintype.linearIndependent_iff.1 ((linearIndependent_iff_not_isCollinear_mk
-      P.rep_ne_zero A.rep_ne_zero A'.rep_ne_zero).2 (by simpa only [mk_rep] using hPAA'))
-      ![r, s, t] (by simpa [Fin.sum_univ_three] using hr)
-    exact ⟨this 0, this 1, this 2⟩
+  have hli := (linearIndependent_iff_not_isCollinear_mk (K := K) P.rep_ne_zero A.rep_ne_zero
+    A'.rep_ne_zero).2 (by simpa only [mk_rep] using hPAA')
   obtain ⟨β, hβ, hb, hB⟩ := exists_mk_rep_add_smul_eq
     (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) hP) hPA hPB hAB
   obtain ⟨γ, hγ, hc, hC⟩ := exists_mk_rep_add_smul_eq
@@ -448,7 +488,7 @@ private theorem PappusConfig.isCollinear_of_ne {P : ℙ K V}
   have hβγ' : β' ≠ γ' := by
     rintro rfl
     exact hB'C' (hB'.symm.trans hC')
-  exact h.isCollinear_of_mk_eq hind hβ hγ hβγ' A.rep_ne_zero A'.rep_ne_zero hb hc hb' hc'
+  exact h.isCollinear_of_mk_eq hli hβ hγ hβγ' A.rep_ne_zero A'.rep_ne_zero hb hc hb' hc'
     (mk_rep A) hB hC (mk_rep A') hB' hC' hAB' hA'B hAC' hA'C hBC' hB'C
 
 /-- Pappus' theorem over a field, for points satisfying the hypotheses of `IsPappian`. -/
@@ -462,7 +502,8 @@ private theorem PappusConfig.isCollinear (h : PappusConfig A B C A' B' C' X Y Z)
   · exact h.isCollinear_of_eq hAB' hA'B hAC' hA'C hBC' hB'C he
   simp only [not_or] at he
   obtain ⟨hAB, hA'B', hAC, hA'C', -, hB'C'⟩ := he
-  obtain ⟨P, hP, hP'⟩ := h.exists_meet hAB hA'B' hAB' hA'B
+  obtain ⟨P, hP, hP'⟩ :=
+    exists_isCollinear_of_isCollinear h.col h.col' h.colX h.colX' hAB hA'B' hAB' hA'B
   by_cases hm : P = A ∨ P = A' ∨ P = B ∨ P = B' ∨ P = C ∨ P = C'
   · exact h.isCollinear_of_mem hP hP' hAB' hA'B hAC' hA'C hBC' hB'C hm
   simp only [not_or] at hm
@@ -473,7 +514,7 @@ private theorem PappusConfig.isCollinear (h : PappusConfig A B C A' B' C' X Y Z)
 variable (K V) in
 /-- **Pappus' theorem** in the projective space `ℙ K V` over a field `K`, for every `V`. -/
 theorem isPappian : IsPappian K V :=
-  fun _ _ _ _ _ _ _ _ _ hABC hABC' h₁ h₂ h₃ hX hX' hY hY' hZ hZ' =>
+  isPappian_def.2 fun _ _ _ _ _ _ _ _ _ hABC hABC' h₁ h₂ h₃ hX hX' hY hY' hZ hZ' =>
     PappusConfig.isCollinear ⟨hABC, hABC', h₁, h₂, h₃, hX, hX', hY, hY', hZ, hZ'⟩
 
 end Field

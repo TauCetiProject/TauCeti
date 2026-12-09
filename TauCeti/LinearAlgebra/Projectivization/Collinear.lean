@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Projectivization.Collinear
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Projectivization.Independence
-import Mathlib.Tactic.FinCases
 
 /-!
 # Lines and their meets in projective space
@@ -42,6 +41,8 @@ the classical configuration theorems rest.
   distinct points `o` and `a` has representatives `w` of `a` and `o.rep + w` of `a'`.
 * `Projectivization.exists_mk_rep_add_smul_eq`: such a point is the point of
   `o.rep + β • a.rep` for a nonzero scalar `β`.
+* `Projectivization.isCollinear_mk_of_smul_add_smul_eq`: the points of `u`, `v` and
+  `r • u + s • v` are collinear.
 * `Projectivization.isCollinear_of_rank_le_two`: if `V` has rank at most two, every set of points
   is collinear.
 
@@ -161,26 +162,6 @@ theorem linearIndependent_iff_not_isCollinear_mk {u v w : V} (hu : u ≠ 0) (hv 
 theorem isCollinear_mk_of_smul_add_smul_eq {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
     (r s : K) (h : r • u + s • v = w) : IsCollinear {mk K u hu, mk K v hv, mk K w hw} :=
   isCollinear_mk_of_mem_span hu hv hw (Submodule.mem_span_pair.2 ⟨r, s, h⟩)
-
-/-- A combination `r • u + s • v + t • w` with a nonzero coefficient is nonzero when the only
-relation between `u`, `v`, `w` is the trivial one. -/
-theorem smul_add_smul_add_smul_ne_zero {u v w : V}
-    (h : ∀ r s t : K, r • u + s • v + t • w = 0 → r = 0 ∧ s = 0 ∧ t = 0) {r s t : K}
-    (hrst : r ≠ 0 ∨ s ≠ 0 ∨ t ≠ 0) : r • u + s • v + t • w ≠ 0 := fun h₀ => by
-  obtain ⟨rfl, rfl, rfl⟩ := h r s t h₀
-  simp at hrst
-
-/-- Three points given by nonzero vectors `u`, `v`, `w` are not collinear when the only relation
-`r • u + s • v + t • w = 0` is the trivial one. -/
-theorem not_isCollinear_mk_of_forall {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
-    (h : ∀ r s t : K, r • u + s • v + t • w = 0 → r = 0 ∧ s = 0 ∧ t = 0) :
-    ¬ IsCollinear {mk K u hu, mk K v hv, mk K w hw} := by
-  refine (linearIndependent_iff_not_isCollinear_mk hu hv hw).1
-    (Fintype.linearIndependent_iff.2 fun g hg => ?_)
-  obtain ⟨h₀, h₁, h₂⟩ := h (g 0) (g 1) (g 2) (by simpa [Fin.sum_univ_three] using hg)
-  intro i
-  fin_cases i
-  exacts [h₀, h₁, h₂]
 
 /-- The points given by nonzero vectors `u`, `v` and `u - v` are collinear. -/
 theorem isCollinear_mk_sub {u v : V} (hu : u ≠ 0) (hv : v ≠ 0) (huv : u - v ≠ 0) :
