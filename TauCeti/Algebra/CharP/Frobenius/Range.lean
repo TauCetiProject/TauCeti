@@ -37,6 +37,9 @@ In characteristic `p > 1` this quotient is reduced for all large `n`.
 ## Main declarations
 
 * `TauCeti.iterateFrobeniusRange`: the subalgebra of `p ^ n`-th powers.
+* `TauCeti.iterateFrobeniusRange_zero`, `TauCeti.iterateFrobeniusRange_one_left`: it is all of
+  `A` for `n = 0` and for `p = 1`; `TauCeti.iterateFrobeniusRange_antitone`: it decreases with `n`.
+* `TauCeti.map_mem_iterateFrobeniusRange`: multiplicative maps preserve `p ^ n`-th powers.
 * `TauCeti.isReduced_iterateFrobeniusRange`: it is reduced when `p ^ n` is at least the
   nilpotency index of the nilradical; `TauCeti.exists_isReduced_iterateFrobeniusRange` is the
   Noetherian case, for `p > 1`.
@@ -84,6 +87,35 @@ variable (k n) in
 /-- Every `p ^ n`-th power lies in the subalgebra of `p ^ n`-th powers. -/
 theorem pow_mem_iterateFrobeniusRange (y : A) : y ^ p ^ n ∈ iterateFrobeniusRange k A p n :=
   ⟨y, rfl⟩
+
+variable (k A p) in
+/-- Every element is a `p ^ 0`-th power, so the subalgebra of `p ^ 0`-th powers is everything. -/
+@[simp]
+theorem iterateFrobeniusRange_zero : iterateFrobeniusRange k A p 0 = ⊤ :=
+  Algebra.eq_top_iff.mpr fun x ↦ mem_iterateFrobeniusRange.mpr ⟨x, by rw [pow_zero, pow_one]⟩
+
+variable (k A n) in
+/-- In exponential characteristic `1` the subalgebra of `1 ^ n`-th powers is everything. -/
+@[simp]
+theorem iterateFrobeniusRange_one_left [ExpChar k 1] [PerfectRing k 1] [ExpChar A 1] :
+    iterateFrobeniusRange k A 1 n = ⊤ :=
+  Algebra.eq_top_iff.mpr fun x ↦ mem_iterateFrobeniusRange.mpr ⟨x, by rw [one_pow, pow_one]⟩
+
+variable (k A p) in
+/-- The subalgebras of `p ^ n`-th powers decrease with `n`: a `p ^ (n + 1)`-th power is the
+`p ^ n`-th power of a `p`-th power. -/
+theorem iterateFrobeniusRange_antitone : Antitone fun n ↦ iterateFrobeniusRange k A p n :=
+  antitone_nat_of_succ_le fun n _ hx ↦ by
+    obtain ⟨y, rfl⟩ := mem_iterateFrobeniusRange.mp hx
+    exact mem_iterateFrobeniusRange.mpr ⟨y ^ p, by rw [← pow_mul, ← pow_succ']⟩
+
+/-- A multiplicative map sends `p ^ n`-th powers to `p ^ n`-th powers. This applies to algebra
+homomorphisms and to ring homomorphisms that are not linear over `k`. -/
+theorem map_mem_iterateFrobeniusRange {B F : Type*} [CommSemiring B] [Algebra k B] [ExpChar B p]
+    [FunLike F A B] [MonoidHomClass F A B] (φ : F) {x : A}
+    (hx : x ∈ iterateFrobeniusRange k A p n) : φ x ∈ iterateFrobeniusRange k B p n := by
+  obtain ⟨y, rfl⟩ := mem_iterateFrobeniusRange.mp hx
+  exact mem_iterateFrobeniusRange.mpr ⟨φ y, (map_pow φ y (p ^ n)).symm⟩
 
 /-- The `p ^ n`-th power of a tensor lies in the image of the tensor product of the subalgebras
 of `p ^ n`-th powers. For a bialgebra this makes the subalgebra of `p ^ n`-th powers stable under

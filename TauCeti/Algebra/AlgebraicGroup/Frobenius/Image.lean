@@ -57,9 +57,6 @@ theorem isHopfSubalgebra_iterateFrobeniusRange (k : Type u) (H : Type v) [CommRi
       expChar_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := k) (H ⊗[k] H)) p
     rw [← Bialgebra.comulAlgHom_apply, map_pow]
     exact pow_mem_range_map_iterateFrobeniusRange _
-  antipode_mem x hx := by
-    obtain ⟨y, rfl⟩ := mem_iterateFrobeniusRange.mp hx
-    exact mem_iterateFrobeniusRange.mpr
-      ⟨HopfAlgebra.antipode k y, (map_pow (HopfAlgebra.antipodeAlgHom k H) y (p ^ n)).symm⟩
+  antipode_mem _ hx := map_mem_iterateFrobeniusRange (HopfAlgebra.antipodeAlgHom k H) hx
 
 end TauCeti
