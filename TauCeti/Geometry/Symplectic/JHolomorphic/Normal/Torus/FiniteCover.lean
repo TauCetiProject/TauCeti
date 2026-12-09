@@ -74,7 +74,9 @@ compared in `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_
 the twists by the other characters have no negative sign
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), and the
 untwisted operator of the cover `ℂ ⧸ 2Λ` of degree four is treated in
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`. On covers of odd degree
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`. On every cover of degree a
+power of two the twisted determinant signs are the cover signs at nondegenerate twists
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`). On covers of odd degree
 the twisted determinant signs at restricted characters that are nondegenerate twists of the cover
 are those of the torus, `s'(χ|Λ') = s(χ)`
 (`TauCeti.torusTwistSign_comp_inclusion_of_odd_relIndex`, in
