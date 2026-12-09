@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
-import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -30,32 +27,25 @@ general for the similitudes of any constant form
 (`TauCeti.ConstantFormSimilitude.multiplierKernelCoordinateIso`); this file proves that `ν` is a
 quotient map.
 
-The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r, …, r)`
-(`TauCeti.GSp.siegelCocharacter`, read in `Fin (m + m)` coordinates as
-`TauCeti.SymplecticSimilitude.siegelCocharacter`), with `m` entries `1` followed by `m` entries
-`r`, satisfies `μ(r) Jₘ μ(r)ᵀ = r Jₘ`
-(`TauCeti.SymplecticSimilitude.siegelCocharacter_mul_JFin_mul_transpose`), so `r ↦ (μ(r), r)`
-splits `ν` on points (`TauCeti.SymplecticSimilitude.siegelCocharacterPoints`).
-Hence `(h, r) ↦ (r, h μ(r)⁻¹)` is an isomorphism of `R`-schemes `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` over
-`𝔾_m`, with inverse `(r, g) ↦ (g μ(r), r)`. It is not a homomorphism of groups. On coordinate
-rings it is an `R`-algebra isomorphism
+The multiplier has a section on points, `r ↦ (μ(r), r)` for the Siegel cocharacter `μ`
+(`TauCeti.SymplecticSimilitude.siegelCocharacterPoints`). Hence `(h, r) ↦ (r, h μ(r)⁻¹)` is an
+isomorphism of `R`-schemes `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` over `𝔾_m`, with inverse `(r, g) ↦ (g μ(r), r)`.
+It is not a homomorphism of groups. On coordinate rings it is an `R`-algebra isomorphism
 
 ```text
 R[T, T⁻¹] ⊗[R] O(Sp₂ₘ) ≃ O(GSp₂ₘ)
 ```
 
 restricting to the multiplier coordinate morphism on the first factor
-(`TauCeti.SymplecticSimilitude.tensorCoordinateAlgEquiv`). Since `O(Sp₂ₘ)` is smooth, hence flat,
-over `R` and has the counit as a retraction, it is faithfully flat over `R`; base change makes
+(`TauCeti.SymplecticSimilitude.tensorCoordinateAlgEquiv`). Since `O(Sp₂ₘ)` is faithfully flat
+over `R` (`TauCeti.Symplectic.instFaithfullyFlatCoordinateHopfAlgebra`), base change makes
 `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ)` faithfully flat over `R[T, T⁻¹]`, and so `ν` is faithfully flat.
 
 ## Main declarations
 
-* `TauCeti.SymplecticSimilitude.siegelCocharacter`: the Siegel cocharacter `r ↦ μ(r)` in
-  `Fin (m + m)` coordinates.
-* `TauCeti.SymplecticSimilitude.siegelCocharacterPoints`: the section `r ↦ (μ(r), r)` of the
-  multiplier on points, with `multiplierPoints_siegelCocharacterPoints`.
-* `TauCeti.SymplecticSimilitude.tensorCoordinateAlgEquiv`: `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ) ≃ O(GSp₂ₘ)`.
+* `TauCeti.SymplecticSimilitude.tensorCoordinateAlgEquiv`: `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ) ≃ O(GSp₂ₘ)`,
+  computed on points by `hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRight`
+  and `pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm`.
 * `TauCeti.SymplecticSimilitude.faithfullyFlat_multiplierCoordinateMap`: `ν` is faithfully flat.
 * `TauCeti.SymplecticSimilitude.isShortExact_multiplierCoordinateMap`: the exact sequence
   `1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1`.
@@ -74,82 +64,6 @@ open TauCeti.ConstantFormSimilitude (multiplierCoordinateMap kernelInclusionCoor
 namespace TauCeti.SymplecticSimilitude
 
 universe u
-
-/-! ### The section of the multiplier -/
-
-section Section
-
-variable (m : ℕ) {A : Type*} [CommRing A]
-
-/-- **The Siegel cocharacter in `Fin (m + m)` coordinates**: `TauCeti.GSp.siegelCocharacter`,
-`c ↦ diag(1, c)` with blocks `1` and `c • 1`, reindexed along `finSumFinEquiv` as `TauCeti.JFin`
-is. Its matrix is `diag(1, …, 1, c, …, c)`, with `m` entries `1` followed by `m` entries `c`. -/
-def siegelCocharacter : Aˣ →* GL (Fin (m + m)) A :=
-  (Equiv.reindexGL finSumFinEquiv A).toMonoidHom.comp
-    ((GSp (Fin m) A).subtype.comp (GSp.siegelCocharacter (Fin m) A))
-
-variable {m}
-
-/-- The matrix of the Siegel cocharacter is the reindexed block matrix `diag(1, c • 1)`. -/
-@[simp]
-theorem coe_siegelCocharacter (c : Aˣ) :
-    (siegelCocharacter m c : Matrix (Fin (m + m)) (Fin (m + m)) A) =
-      (Matrix.fromBlocks 1 0 0 ((c : A) • 1)).submatrix finSumFinEquiv.symm
-        finSumFinEquiv.symm := by
-  simp only [siegelCocharacter, MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-    Subgroup.coe_subtype, Equiv.coe_reindexGL, GSp.coe_siegelCocharacter]
-
-/-- **The Siegel cocharacter scales `Jₘ` by `c`**: `μ(c) Jₘ μ(c)ᵀ = c Jₘ`. -/
-theorem siegelCocharacter_mul_JFin_mul_transpose (c : Aˣ) :
-    (siegelCocharacter m c : Matrix (Fin (m + m)) (Fin (m + m)) A) * JFin m A *
-        (siegelCocharacter m c : Matrix (Fin (m + m)) (Fin (m + m)) A)ᵀ = (c : A) • JFin m A := by
-  rw [coe_siegelCocharacter, JFin_eq_submatrix, Matrix.transpose_submatrix,
-    Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv,
-    Matrix.fromBlocks_one_smul_one_mul_J_mul_transpose]
-  -- `(c • X).submatrix e e` is `c • X.submatrix e e`.
-  exact congrFun (congrFun (Matrix.submatrix_smul (c : A) (J (Fin m) A)) _) _
-
-/-- The Siegel cocharacter commutes with ring homomorphisms. -/
-@[simp]
-theorem map_siegelCocharacter {B : Type*} [CommRing B] (φ : A →+* B) (c : Aˣ) :
-    Matrix.GeneralLinearGroup.map φ (siegelCocharacter m c) =
-      siegelCocharacter m (Units.map (φ : A →* B) c) := by
-  ext i j
-  have h := congrArg (fun M : GSp (Fin m) B ↦ ((M : GL (Fin m ⊕ Fin m) B) :
-      Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) B) (finSumFinEquiv.symm i) (finSumFinEquiv.symm j))
-    (GSp.map_siegelCocharacter (l := Fin m) φ c)
-  simp only [GSp.coe_map, Matrix.GeneralLinearGroup.map_apply] at h
-  simpa only [Matrix.GeneralLinearGroup.map_apply, siegelCocharacter, MonoidHom.coe_comp,
-    Function.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype, Equiv.coe_reindexGL,
-    Matrix.submatrix_apply] using h
-
-end Section
-
-section SectionPoints
-
-variable (R : Type u) [CommRing R] (m : ℕ) (A : Type*) [CommRing A] [Algebra R A]
-
-/-- **The section of the multiplier on points**: `c ↦ (μ(c), c)`, a homomorphism
-`Aˣ → GSp₂ₘ(A)` for the Siegel cocharacter `μ`. -/
-def siegelCocharacterPoints : Aˣ →* pointsSubgroup R m A :=
-  ((MonoidHom.prod (siegelCocharacter m) (MonoidHom.id _)).codRestrict _ fun c ↦ by
-    rw [mem_pointsSubgroup_iff]
-    exact siegelCocharacter_mul_JFin_mul_transpose c)
-
-variable {R m A}
-
-/-- The similitude `siegelCocharacterPoints r` is `(μ(r), r)`. -/
-@[simp]
-theorem coe_siegelCocharacterPoints (r : Aˣ) :
-    (siegelCocharacterPoints R m A r : GL (Fin (m + m)) A × Aˣ) = (siegelCocharacter m r, r) :=
-  (rfl)
-
-/-- **`siegelCocharacterPoints` splits the multiplier**: `ν(μ(r), r) = r`. -/
-theorem multiplierPoints_siegelCocharacterPoints (r : Aˣ) :
-    multiplierPoints R m A (siegelCocharacterPoints R m A r) = r := by
-  rw [multiplierPoints_apply, coe_siegelCocharacterPoints]
-
-end SectionPoints
 
 /-! ### The coordinate ring of `GSp₂ₘ` as a tensor product -/
 
@@ -194,50 +108,6 @@ private theorem mul_siegelCocharacter_mem {A : Type*} [CommRing A] [Algebra R A]
   have h := (pointsSubgroup R m A).mul_mem hg (siegelCocharacterPoints R m A r).property
   rwa [coe_siegelCocharacterPoints, Prod.mk_mul_mk, one_mul] at h
 
-/-- Points of `Sp₂ₘ` are determined by their matrices. -/
-private theorem algHom_ext_symplectic {A : Type u} [CommRing A] [Algebra R A]
-    {f g : Symplectic.coordinateHopfAlgebra R m →ₐ[R] A}
-    (h : (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-        (CommAlgCat.of R A) (toConv f) : GL (Fin (m + m)) A) =
-      GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-        (CommAlgCat.of R A) (toConv g)) : f = g :=
-  toConv_injective ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv _ _ _).injective
-    (Subtype.ext h))
-
-/-- Points of `GSp₂ₘ` are determined by their similitudes. -/
-private theorem algHom_ext_similitude {A : Type u} [CommRing A] [Algebra R A]
-    {f g : coordinateHopfAlgebra R m →ₐ[R] A}
-    (h : (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ) =
-      pointsMulEquiv R m A (toConv g)) : f = g :=
-  toConv_injective ((pointsMulEquiv R m A).injective (Subtype.ext h))
-
-/-- The matrix of a point of `Sp₂ₘ`, mapped along an algebra homomorphism: the naturality
-`GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints`, read for algebra homomorphisms
-`f : O(Sp₂ₘ) →ₐ[R] A` rather than for points. -/
-private theorem hopfIdealPointsSubgroupMulEquiv_comp {A B : Type u} [CommRing A] [Algebra R A]
-    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
-    (f : Symplectic.coordinateHopfAlgebra R m →ₐ[R] A) :
-    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-        (CommAlgCat.of R B) (toConv (φ.comp f)) : GL (Fin (m + m)) B) =
-      Matrix.GeneralLinearGroup.map (φ : A →+* B)
-        (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-          (CommAlgCat.of R A) (toConv f)) := by
-  have h := congrArg Subtype.val (GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints (m + m)
-    (Symplectic.definingHopfIdeal R m) (CommAlgCat.ofHom φ) (toConv f))
-  rw [HopfAlgebra.mapPoints_apply, GeneralLinear.coe_mapHopfIdealPointsSubgroup] at h
-  exact h
-
-/-- The similitude of a point of `GSp₂ₘ`, mapped along an algebra homomorphism: the naturality
-`TauCeti.SymplecticSimilitude.pointsMulEquiv_mapValue`, read for algebra homomorphisms
-`f : O(GSp₂ₘ) →ₐ[R] A` rather than for points. -/
-private theorem pointsMulEquiv_comp {A B : Type u} [CommRing A] [Algebra R A]
-    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (pointsMulEquiv R m B (toConv (φ.comp f)) : GL (Fin (m + m)) B × Bˣ) =
-      Prod.map (Matrix.GeneralLinearGroup.map (φ : A →+* B)) (Units.map (φ : A →* B))
-        (pointsMulEquiv R m A (toConv f)) := by
-  rw [← ConstantFormSimilitude.coe_pointsSubgroupMap, ← pointsMulEquiv_mapValue,
-    AlgHom.mapValue_apply]
-
 /-- The universal point of `GSp₂ₘ`: the similitude `(h, r)` with values in `O(GSp₂ₘ)` given by the
 identity of `O(GSp₂ₘ)`. -/
 private noncomputable abbrev universalPoint :
@@ -280,13 +150,11 @@ private theorem hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic {A : Type u} [
         (CommAlgCat.of R A) (toConv (f.comp (toSymplectic R m))) : GL (Fin (m + m)) A) =
       (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
         siegelCocharacter m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  have hf := pointsMulEquiv_comp R m f (AlgHom.id R _)
+  have hf := ConstantFormSimilitude.pointsMulEquiv_comp R (m + m) (JFin m R) f (AlgHom.id R _)
   rw [AlgHom.comp_id] at hf
-  rw [hopfIdealPointsSubgroupMulEquiv_comp, toSymplectic, toConv_ofConv, MulEquiv.apply_symm_apply,
-    hf, map_mul, map_siegelCocharacter, Prod.map_fst, Prod.map_snd, map_inv]
-  -- The sides differ only in how `f` is coerced to a monoid homomorphism, directly or through
-  -- `A →+* B`; the two coercions agree by definition.
-  rfl
+  rw [GeneralLinear.hopfIdealPointsSubgroupMulEquiv_comp, toSymplectic, toConv_ofConv,
+    MulEquiv.apply_symm_apply, hf, map_mul, map_siegelCocharacter, Prod.map_fst, Prod.map_snd,
+    map_inv, AlgHom.toRingHom_toMonoidHom]
 
 /-- On points, `fromTensor` is `(r, g) ↦ (g μ(r), r)`. -/
 private theorem pointsMulEquiv_comp_fromTensor {A : Type u} [CommRing A] [Algebra R A]
@@ -296,11 +164,10 @@ private theorem pointsMulEquiv_comp_fromTensor {A : Type u} [CommRing A] [Algebr
           (CommAlgCat.of R A) (toConv (f.comp Algebra.TensorProduct.includeRight)) *
         siegelCocharacter m (laurentEvalEquiv.symm (f.comp Algebra.TensorProduct.includeLeft)),
         laurentEvalEquiv.symm (f.comp Algebra.TensorProduct.includeLeft)) := by
-  rw [pointsMulEquiv_comp, fromTensor, toConv_ofConv, MulEquiv.apply_symm_apply,
-    hopfIdealPointsSubgroupMulEquiv_comp, laurentEvalEquiv_symm_comp]
-  simp only [Prod.map_apply, map_mul, map_siegelCocharacter]
-  -- As above, the sides differ only in the coercion of `f` to a monoid homomorphism.
-  rfl
+  rw [ConstantFormSimilitude.pointsMulEquiv_comp, fromTensor, toConv_ofConv,
+    MulEquiv.apply_symm_apply, GeneralLinear.hopfIdealPointsSubgroupMulEquiv_comp,
+    laurentEvalEquiv_symm_comp]
+  simp only [Prod.map_apply, map_mul, map_siegelCocharacter, AlgHom.toRingHom_toMonoidHom]
 
 /-- The value of the multiplier coordinate at a point of `GSp₂ₘ` is its multiplier. -/
 private theorem apply_multiplierCoordinateMap_T {A : Type u} [CommRing A] [Algebra R A]
@@ -313,7 +180,7 @@ private theorem apply_multiplierCoordinateMap_T {A : Type u} [CommRing A] [Algeb
 /-- `GSp₂ₘ → 𝔾_m × Sp₂ₘ → GSp₂ₘ` is the identity. -/
 private theorem toTensor_comp_fromTensor :
     (toTensor R m).comp (fromTensor R m) = AlgHom.id R _ := by
-  apply algHom_ext_similitude
+  apply ConstantFormSimilitude.coordinateHopfAlgebra_algHom_ext
   rw [pointsMulEquiv_comp_fromTensor, toTensor, Algebra.TensorProduct.productMap_right,
     Algebra.TensorProduct.productMap_left, ← AlgHom.id_comp (toSymplectic R m),
     hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic]
@@ -339,7 +206,7 @@ private theorem fromTensor_comp_toTensor :
     simp
   have hR : ((fromTensor R m).comp (toTensor R m)).comp Algebra.TensorProduct.includeRight =
       Algebra.TensorProduct.includeRight := by
-    apply algHom_ext_symplectic
+    apply GeneralLinear.quotient_algHom_ext
     rw [AlgHom.comp_assoc, toTensor, Algebra.TensorProduct.productMap_right,
       hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic, fromTensor, toConv_ofConv,
       MulEquiv.apply_symm_apply, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
@@ -379,20 +246,22 @@ theorem hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRig
       GL (Fin (m + m)) A)) (Algebra.TensorProduct.productMap_right _ _)).trans
     (hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic R m f)
 
+/-- **On points, the inverse of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(r, g) ↦ (g μ(r), r)`**, for `r` the unit
+given by the Laurent factor and `g` the symplectic matrix given by the `Sp₂ₘ` factor. -/
+theorem pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm {A : Type u} [CommRing A] [Algebra R A]
+    (f : R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m →ₐ[R] A) :
+    (pointsMulEquiv R m A (toConv (f.comp (tensorCoordinateAlgEquiv R m).symm.toAlgHom)) :
+        GL (Fin (m + m)) A × Aˣ) =
+      (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
+          (CommAlgCat.of R A) (toConv (f.comp Algebra.TensorProduct.includeRight)) *
+        siegelCocharacter m (laurentEvalEquiv.symm (f.comp Algebra.TensorProduct.includeLeft)),
+        laurentEvalEquiv.symm (f.comp Algebra.TensorProduct.includeLeft)) := by
+  rw [tensorCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.toAlgHom_ofAlgHom]
+  exact pointsMulEquiv_comp_fromTensor R m f
+
 /-- **The multiplier `ν : GSp₂ₘ → 𝔾_m` is faithfully flat**, over every commutative ring. -/
 theorem faithfullyFlat_multiplierCoordinateMap :
     (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  -- `O(Sp₂ₘ)` is smooth, hence flat, over `R`, and the counit is a retraction of `R → O(Sp₂ₘ)`.
-  have hS : (algebraMap R (Symplectic.coordinateHopfAlgebra R m)).FaithfullyFlat := by
-    refine RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective
-      (g := (Bialgebra.counitAlgHom R (Symplectic.coordinateHopfAlgebra R m)).toRingHom)
-      (RingHom.flat_algebraMap_iff.mpr inferInstance) ?_
-    have hid : (Bialgebra.counitAlgHom R (Symplectic.coordinateHopfAlgebra R m)).toRingHom.comp
-        (algebraMap R (Symplectic.coordinateHopfAlgebra R m)) = RingHom.id R :=
-      RingHom.ext fun x ↦ by simp
-    rw [hid, PrimeSpectrum.comap_id]
-    exact Function.surjective_id
-  have := RingHom.faithfullyFlat_algebraMap_iff.mp hS
   have hL : (algebraMap R[T;T⁻¹]
       (R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m)).FaithfullyFlat :=
     RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
@@ -401,8 +270,10 @@ theorem faithfullyFlat_multiplierCoordinateMap :
       (tensorCoordinateAlgEquiv R m).toAlgHom.toRingHom.comp
         (algebraMap R[T;T⁻¹] (R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m)) := by
     rw [← tensorCoordinateAlgEquiv_comp_includeLeft]
-    -- `Algebra.TensorProduct.includeLeft` is by definition `algebraMap` as a ring homomorphism.
-    rfl
+    exact RingHom.ext fun x ↦ by
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.coe_comp, RingHom.coe_comp,
+        Function.comp_apply, Algebra.TensorProduct.includeLeft_apply,
+        Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
   rw [hν]
   exact hL.comp (RingHom.FaithfullyFlat.of_bijective (tensorCoordinateAlgEquiv R m).bijective)
 

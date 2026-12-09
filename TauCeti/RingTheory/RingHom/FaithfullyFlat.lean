@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
@@ -39,6 +40,10 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
 * `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
   flat if the composite is surjective on prime spectra.
+* `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
+  faithfully flat.
+* `Bialgebra.faithfullyFlat_of_flat`: in particular, a flat commutative bialgebra is faithfully
+  flat over its base ring, the counit being a retraction of the unit.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
@@ -98,6 +103,14 @@ theorem of_flat_of_comap_comp_surjective {R S T : Type*} [CommRing R] [CommRing 
     (h : Function.Surjective (PrimeSpectrum.comap (g.comp f))) : f.FaithfullyFlat := by
   rw [PrimeSpectrum.comap_comp] at h
   exact iff_flat_and_comap_surjective.mpr ⟨hf, h.of_comp⟩
+
+/-- **A flat ring homomorphism with a retraction is faithfully flat**: if `g.comp f = id`, then
+`g.comp f` is surjective on prime spectra. -/
+theorem of_flat_of_comp_eq_id {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    {g : S →+* R} (hf : f.Flat) (hg : g.comp f = RingHom.id R) : f.FaithfullyFlat :=
+  of_flat_of_comap_comp_surjective hf (by
+    rw [hg, PrimeSpectrum.comap_id]
+    exact Function.surjective_id)
 
 section lTensor
 
@@ -205,6 +218,15 @@ theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [Com
     h1 ▸ Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hmem i)
 
 end RingHom.FaithfullyFlat
+
+/-- **A flat commutative bialgebra is faithfully flat over its base ring**: the counit is a
+retraction of the unit `R → H`. -/
+theorem Bialgebra.faithfullyFlat_of_flat {R H : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+    [Module.Flat R H] : Module.FaithfullyFlat R H :=
+  RingHom.faithfullyFlat_algebraMap_iff.mp
+    (RingHom.FaithfullyFlat.of_flat_of_comp_eq_id (g := (Bialgebra.counitAlgHom R H).toRingHom)
+      (RingHom.flat_algebraMap_iff.mpr inferInstance)
+      (RingHom.ext fun x ↦ (Bialgebra.counitAlgHom R H).commutes x))
 
 namespace TauCeti
 
