@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.EvolutionFamily
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The exponential Euler method
@@ -224,16 +224,6 @@ theorem oneStepDefect_expEulerIncrement_eq_integral (hU : IsEvolutionFamily U)
   rw [hU.oneStepDefect_expEulerIncrement, hx.sub_expEulerStep_eq hU hb hat hh hc, sub_self,
     map_zero, zero_add]
 
-/-- The integral of the affine function `r ↦ K (r - s) + D` over `[s, s + d]`. -/
-private theorem integral_mul_sub_add (K D s d : ℝ) :
-    ∫ r in s..s + d, (K * (r - s) + D) = K * d ^ 2 / 2 + D * d := by
-  rw [intervalIntegral.integral_add
-      ((by fun_prop : Continuous fun r : ℝ ↦ K * (r - s)).intervalIntegrable _ _)
-      intervalIntegrable_const,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right (fun r ↦ r),
-    integral_id, intervalIntegral.integral_const, smul_eq_mul]
-  ring
-
 /-- **The defect bound of the exponential Euler method.** Let `U` be an evolution family with
 growth bound `(M, ω)`, `ω ≥ 0`, let the weight `b` be integrable with `|b| ≤ B` on `[a, c]`, and
 let `x` be a mild solution on `[a, c]` along which `r ↦ F r (x r)` is `M₂`-Lipschitz. Then on
@@ -247,11 +237,11 @@ theorem norm_oneStepDefect_expEulerIncrement_le {M ω B : ℝ} {M₂ : ℝ≥0}
       B * M * M₂ * Real.exp (ω * h) * h ^ 2 / 2 := by
   have hth : t ≤ t + h := le_add_of_nonneg_right hh
   have hIcc : Icc t (t + h) ⊆ Icc a c := Icc_subset_Icc hat hc
-  have hlip : ∀ r ∈ Icc t (t + h), ‖F r (x r) - F t (x t)‖ ≤ M₂ * (r - t) := fun r hr ↦ by
-    simpa [dist_eq_norm, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr.1)] using
-      hg.dist_le_mul r (hIcc hr) t (hIcc ⟨le_rfl, hth⟩)
+  have hlip : ∀ r ∈ Icc t (t + h), ‖F r (x r) - F t (x t)‖ ≤ M₂ * (r - t) := fun r hr ↦
+    (hg.norm_sub_le (hIcc hr) (hIcc ⟨le_rfl, hth⟩)).trans_eq
+      (by rw [Real.norm_of_nonneg (sub_nonneg.2 hr.1)])
   have hint : ∫ r in t..t + h, M₂ * (r - t) = M₂ * h ^ 2 / 2 := by
-    simpa using integral_mul_sub_add M₂ 0 t h
+    simpa using integral_mul_sub_add M₂ 0 t (t + h)
   rw [hx.oneStepDefect_expEulerIncrement_eq_integral hU hb hat hh hc]
   refine (hgb.norm_integral_smul_apply_le hω hth le_rfl (fun r hr ↦ hB r (hIcc hr)) hlip
     ((by fun_prop : Continuous fun r : ℝ ↦ M₂ * (r - t)).intervalIntegrable _ _)).trans_eq ?_
@@ -294,9 +284,9 @@ private theorem norm_sub_le_sum {M ω B : ℝ} {L M₂ : ℝ≥0}
       ‖F r (x r) - F (meshNode a h k) (Y k)‖ ≤
         M₂ * (r - meshNode a h k) + L * ‖x (meshNode a h k) - Y k‖ := fun r hr ↦ by
     have h₁ : ‖F r (x r) - F (meshNode a h k) (x (meshNode a h k))‖ ≤
-        M₂ * (r - meshNode a h k) := by
-      simpa [dist_eq_norm, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr.1)] using
-        hg.dist_le_mul r (hIcc hr) _ (hmem k hkN.le)
+        M₂ * (r - meshNode a h k) :=
+      (hg.norm_sub_le (hIcc hr) (hmem k hkN.le)).trans_eq
+        (by rw [Real.norm_of_nonneg (sub_nonneg.2 hr.1)])
     exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans
       (add_le_add h₁ ((hF _ (hmem k hkN.le)).norm_sub_le _ _))
   have hstep := hx.sub_expEulerStep_eq hU hb hak (hh k hkN) hck (Y k)
@@ -310,7 +300,7 @@ private theorem norm_sub_le_sum {M ω B : ℝ} {L M₂ : ℝ≥0}
     ((by fun_prop : Continuous fun r : ℝ ↦
       M₂ * (r - meshNode a h k) + L * ‖x (meshNode a h k) - Y k‖).intervalIntegrable _ _)).trans_eq
     ?_
-  rw [integral_mul_sub_add]
+  rw [integral_mul_sub_add, add_sub_cancel_left]
 
 /-- The weighted errors `η k = exp (-ω (t_k - a)) ‖x t_k - Y k‖` of the exponential Euler method
 satisfy the summed inequality
@@ -335,10 +325,7 @@ private theorem exp_neg_mul_norm_sub_le {M ω B hmax : ℝ} {L M₂ : ℝ≥0}
     (Real.exp_pos (-(ω * (meshNode a h k - a)))).le).trans ?_
   rw [mul_add, Finset.mul_sum, Finset.mul_sum, add_assoc, ← Finset.sum_add_distrib]
   gcongr ?_ + ∑ j ∈ Finset.range k, ?_ with j hj
-  · rw [show Real.exp (-(ω * (meshNode a h k - a))) *
-        (M * Real.exp (ω * (meshNode a h k - a)) * ‖x a - Y 0‖) =
-          M * (Real.exp (-(ω * (meshNode a h k - a)) + ω * (meshNode a h k - a)) * ‖x a - Y 0‖) by
-        rw [Real.exp_add]; ring, neg_add_cancel, Real.exp_zero, one_mul]
+  · exact le_of_eq (by rw [Real.exp_neg]; field_simp)
   · have hjN : j < N := (Finset.mem_range.1 hj).trans_le hk
     -- Move the weight `exp (-ω (t_k - a))` onto the `j`-th node.
     have hexp : Real.exp (-(ω * (meshNode a h k - a))) *
@@ -409,13 +396,11 @@ theorem norm_sub_oneStepSeq_expEulerIncrement_le {M ω B hmax : ℝ} {L M₂ : �
       exact add_le_add_left (add_le_add_right (Finset.sum_le_sum_of_subset_of_nonneg
         (Finset.range_subset_range.2 hk) fun j hj _ ↦ hD j ((Finset.mem_range.1 hj).trans_le hn))
           _) _
-  rw [← Finset.mul_sum, ← meshNode_sub_self a h n] at hgron
   -- Undo the weight.
-  have hw := mul_le_mul_of_nonneg_left hgron (Real.exp_pos (ω * (meshNode a h n - a))).le
-  rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at hw
-  refine hw.trans_eq ?_
-  rw [show (ω + M * B * L) * (meshNode a h n - a) =
-    ω * (meshNode a h n - a) + M * B * L * (meshNode a h n - a) by ring, Real.exp_add]
+  rw [← Finset.mul_sum, ← meshNode_sub_self a h n, Real.exp_neg,
+    inv_mul_le_iff₀ (Real.exp_pos _)] at hgron
+  refine hgron.trans_eq ?_
+  rw [add_mul ω, Real.exp_add]
   ring
 
 end IsMildSolutionOn
