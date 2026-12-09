@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Derivative
 
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.RingInverse
 
 /-!
-# Second derivatives of resolvent traces along conjugate entry pairs
+# Second derivatives of resolvent traces
 
 Let `A` be a complex square matrix and `z` a scalar with `A - z • 1` invertible, for instance a
 Hermitian `A` and a nonreal `z`, and let `R = (A - z • 1)⁻¹`. A complex entry `w` placed at
@@ -37,6 +39,12 @@ entries while keeping `E |w|²` fixed. With `‖c‖² = 1/n` and the normalized
 `2n`-dimensional Hermitian dilation they are of order `1/n`, so the limits of normalized
 resolvent traces do not depend on the pseudo-variance.
 
+Along an affine family `y ↦ A + Λ y` whose value at `x` is Hermitian, the second derivative of the
+resolvent trace at `x` is bounded by `2 N ‖Λ‖² |Im z|⁻³`, by the ring-inverse bound
+`TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le` and `|tr M| ≤ N ‖M‖`. For a Hermitian family
+this bound is uniform in `x`, which is the bounded-second-derivative hypothesis of Gaussian
+interpolation (`TauCeti.Probability.hasDerivAt_integral_multivariateGaussian_interpolate`).
+
 ## Main results
 
 * `Matrix.iteratedDeriv_two_trace_inv_add_smul_sub_smul_one`: the second derivative
@@ -45,6 +53,9 @@ resolvent traces do not depend on the pseudo-variance.
   difference of the second derivatives along the real and imaginary directions of one entry.
 * `Matrix.IsHermitian.norm_sum_iteratedDeriv_two_trace_inv_add_smul_single_sub_iteratedDeriv_two_le`
   bounds the sum of these differences over any set of positions by `8 ‖c‖² N |Im z|⁻³`.
+* `Matrix.IsHermitian.norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le`: along an affine
+  family `y ↦ A + Λ y`, Hermitian at `x`, the second derivative of the resolvent trace at `x` has
+  norm at most `2 N ‖Λ‖² |Im z|⁻³`.
 
 ## References
 
@@ -201,6 +212,39 @@ theorem norm_sum_iteratedDeriv_two_trace_inv_add_smul_single_sub_iteratedDeriv_t
         Fintype.card n * (‖R‖ * ‖R * R‖)) := by gcongr <;> exact hCS _
     _ = 8 * ‖c‖ ^ 2 * Fintype.card n * (‖R‖ * ‖R * R‖) := by ring
     _ ≤ _ := by gcongr
+
+/-- **Second derivatives of resolvent traces along affine families.** If `A + Λ x` is Hermitian
+and `z` is nonreal, then the second derivative at `x` of `y ↦ tr((A + Λ y - z • 1)⁻¹)` has norm at
+most `2 N ‖Λ‖² |Im z|⁻³`, where `N` is the dimension and `‖Λ‖` is measured with the `ℓ²` operator
+norm on matrices. For a family of Hermitian matrices the bound is uniform in `x`. Over `𝕜 = ℝ`
+the hypothesis on `z` never holds; real matrices are covered by viewing them as complex matrices. -/
+theorem norm_iteratedFDeriv_two_trace_inv_add_sub_smul_one_le {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {A : Matrix n n 𝕜} {Λ : E →L[ℝ] Matrix n n 𝕜}
+    {x : E} (hx : (A + Λ x).IsHermitian) {z : 𝕜} (hz : RCLike.im z ≠ 0) :
+    ‖iteratedFDeriv ℝ 2 (fun y ↦ (A + Λ y - z • 1)⁻¹.trace) x‖ ≤
+      2 * Fintype.card n * ‖Λ‖ ^ 2 * |RCLike.im z|⁻¹ ^ 3 := by
+  let L := (traceLinearMap n ℝ 𝕜).toContinuousLinearMap
+  have hL : ‖L‖ ≤ Fintype.card n :=
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun M ↦ by
+      simpa [L] using norm_trace_le_card_mul_l2_opNorm M
+  have heq : (fun y ↦ (A + Λ y - z • 1)⁻¹.trace) =
+      L ∘ fun y ↦ Ring.inverse ((A - z • 1) + Λ y) := by
+    ext y
+    simp [L, nonsing_inv_eq_ringInverse, add_sub_right_comm]
+  have hu : IsUnit ((A - z • 1) + Λ x) := by
+    simpa only [add_sub_right_comm] using hx.isUnit_sub_smul_one_of_im_ne_zero hz
+  have hR : ‖Ring.inverse ((A - z • 1) + Λ x)‖ ≤ |RCLike.im z|⁻¹ := by
+    simpa [nonsing_inv_eq_ringInverse, add_sub_right_comm] using
+      hx.l2_opNorm_inv_sub_smul_one_le hz
+  have hd : ContDiffAt ℝ 2 (fun y ↦ Ring.inverse ((A - z • 1) + Λ y)) x :=
+    (contDiffAt_const.add Λ.contDiff.contDiffAt).inverse hu
+  rw [heq]
+  calc _ ≤ ‖L‖ * ‖iteratedFDeriv ℝ 2 (fun y ↦ Ring.inverse ((A - z • 1) + Λ y)) x‖ :=
+        L.norm_iteratedFDeriv_comp_left hd le_rfl
+    _ ≤ Fintype.card n * (2 * ‖Λ‖ ^ 2 * |RCLike.im z|⁻¹ ^ 3) := by
+        gcongr
+        exact (TauCeti.norm_iteratedFDeriv_two_ringInverse_add_le _ Λ hu).trans (by gcongr)
+    _ = _ := by ring
 
 end IsHermitian
 

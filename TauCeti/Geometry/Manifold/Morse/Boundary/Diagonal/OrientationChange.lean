@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
 # The integral Morse cup product under a change of orientations
@@ -49,7 +49,7 @@ other. It makes no orientability assumption on `M`.
 
 That the diagonal is a chain map, which needs the oriented ends of the one-dimensional spaces of
 Y-flow lines, remains a hypothesis, as in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`.
 
 ## Main results
 

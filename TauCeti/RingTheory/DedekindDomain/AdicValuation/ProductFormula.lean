@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # The finite-place product formula for normalized absolute values on adic completions
@@ -138,10 +139,7 @@ absolute value `1` in `K_v` at all but finitely many height-one primes `v` of `R
 theorem hasFiniteMulSupport_normalizedAbsoluteValue_algebraMap_ring {a : R} (ha : a ≠ 0) :
     Function.HasFiniteMulSupport (fun v : HeightOneSpectrum R ↦
       normalizedAbsoluteValue (v.adicCompletion K) (algebraMap R (v.adicCompletion K) a)) := by
-  have hspan : Ideal.span {a} ≠ 0 := by simp [ha]
-  have hfin : {v : HeightOneSpectrum R | a ∈ v.asIdeal}.Finite := by
-    simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors hspan
-  refine hfin.subset fun v hv ↦ ?_
+  refine (TauCeti.finite_setOf_mem_asIdeal ha).subset fun v hv ↦ ?_
   rwa [Function.mem_mulSupport, ne_eq,
     v.normalizedAbsoluteValue_algebraMap_ring_eq_one_iff K, not_not] at hv
 

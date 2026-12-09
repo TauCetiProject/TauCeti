@@ -39,6 +39,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
 * `TauCeti.quotientStabilizerEquiv_mk`: its value on a coset, and
   `TauCeti.quotientStabilizerEquiv_smul`: its equivariance; likewise
   `MonoidHom.quotientComapStabilizerEquiv_mk` and `MonoidHom.quotientComapStabilizerEquiv_smul`.
+* `TauCeti.natCard_fixedBy_quotient_stabilizer`: the number of cosets of a point stabiliser fixed
+  by `g` is the number of points fixed by `g`.
 * `TauCeti.natCard_dvd_natCard_of_isPretransitive`: the number of points of a nonempty set acted
   on transitively divides the order of the group.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
@@ -156,6 +158,14 @@ theorem quotientStabilizerEquiv_mk (b : X) (g : G) :
 theorem quotientStabilizerEquiv_smul (b : X) (g : G) (q : G ⧸ stabilizer G b) :
     quotientStabilizerEquiv G b (g • q) = g • quotientStabilizerEquiv G b q :=
   ofQuotientStabilizer_smul G b g q
+
+/-- **The coset permutation character of a point stabiliser is the permutation character.** For a
+transitive action, `g` fixes as many cosets of the stabiliser of a point as points of `X`. -/
+theorem natCard_fixedBy_quotient_stabilizer (b : X) (g : G) :
+    Nat.card (fixedBy (G ⧸ stabilizer G b) g) = Nat.card (fixedBy X g) :=
+  Nat.card_congr <| (quotientStabilizerEquiv G b).subtypeEquiv fun q ↦ by
+    rw [mem_fixedBy, mem_fixedBy, ← quotientStabilizerEquiv_smul,
+      (quotientStabilizerEquiv G b).apply_eq_iff_eq]
 
 /-- If `G` acts transitively on a nonempty set `X`, then the number of points of `X` divides the
 order of `G`: it is the index of a point stabiliser, by `MulAction.index_stabilizer_of_transitive`.

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 public import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -129,13 +130,15 @@ theorem areaDiscChart_symm_apply_eq_coe (a : ℝ) (y : ℂ) :
 theorem areaDiscChart_source (a : ℝ) : (areaDiscChart a).source = {(∞ : OnePoint ℂ)}ᶜ := by
   simp [areaDiscChart]
 
-private theorem sqrt_div_pi_pos {a : ℝ} (ha : 0 < a) : 0 < √(a / Real.pi) :=
-  Real.sqrt_pos.2 (div_pos ha Real.pi_pos)
+/-- The point `∞` is outside the source of the disc chart. -/
+theorem infty_notMem_areaDiscChart_source (a : ℝ) :
+    (∞ : OnePoint ℂ) ∉ (areaDiscChart a).source := by
+  simp
 
 /-- For `a > 0`, the disc chart maps onto the open disc of radius `√(a / π)`. -/
 theorem areaDiscChart_target {a : ℝ} (ha : 0 < a) :
     (areaDiscChart a).target = ball 0 √(a / Real.pi) := by
-  simp [areaDiscChart, OpenPartialHomeomorph.univBall_target _ (sqrt_div_pi_pos ha)]
+  simp [areaDiscChart, OpenPartialHomeomorph.univBall_target _ (Real.sqrt_div_pos ha Real.pi_pos)]
 
 /-- For `a > 0`, a point lies in the target of the disc chart exactly when its norm is less than
 `√(a / π)`. -/
@@ -155,16 +158,15 @@ theorem volume_areaDiscChart_target {a : ℝ} (ha : 0 < a) :
 theorem areaDiscChart_coe {a : ℝ} (ha : 0 < a) (z : ℂ) :
     areaDiscChart a z = (√(a / Real.pi) / √(1 + ‖z‖ ^ 2)) • z := by
   rw [areaDiscChart_apply, affineChart_coe,
-    OpenPartialHomeomorph.univBall_apply (sqrt_div_pi_pos ha), vadd_eq_add, add_zero]
+    OpenPartialHomeomorph.univBall_apply (Real.sqrt_div_pos ha Real.pi_pos), vadd_eq_add, add_zero]
 
 /-- The inverse of the disc chart: `y ↦ y / √(a / π - |y|²)`, a point of the affine part of the
 sphere when `|y| < √(a / π)`. -/
 theorem areaDiscChart_symm_apply {a : ℝ} (ha : 0 < a) (y : ℂ) :
     (areaDiscChart a).symm y = (((√(a / Real.pi - ‖y‖ ^ 2))⁻¹ • y : ℂ) : OnePoint ℂ) := by
   rw [areaDiscChart_symm_apply_eq_coe,
-    OpenPartialHomeomorph.univBall_symm_apply (sqrt_div_pi_pos ha), vsub_eq_sub, sub_zero,
-    dist_zero_right,
-    Real.sq_sqrt (div_pos ha Real.pi_pos).le]
+    OpenPartialHomeomorph.univBall_symm_apply (Real.sqrt_div_pos ha Real.pi_pos), vsub_eq_sub,
+    sub_zero, dist_zero_right, Real.sq_sqrt (div_pos ha Real.pi_pos).le]
 
 /-- **The derivative of the disc chart** at a finite point `z`:
 `v ↦ α v - β ⟪z, v⟫ z` with `α = √(a / π) / √(1 + |z|²)` and `β = √(a / π) / √(1 + |z|²)³`. -/
@@ -174,7 +176,7 @@ theorem mvfderiv_areaDiscChart_coe {a : ℝ} (ha : 0 < a) (z v : ℂ) :
         (√(a / Real.pi) / √(1 + ‖z‖ ^ 2) ^ 3 * ⟪z, v⟫_ℝ) • z := by
   have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (areaDiscChart a) (z : OnePoint ℂ) :=
     (areaDiscChart a).mdifferentiableAt (by simp) (by simp)
-  have hf := OpenPartialHomeomorph.hasFDerivAt_univBall (sqrt_div_pi_pos ha) 0 z
+  have hf := OpenPartialHomeomorph.hasFDerivAt_univBall (Real.sqrt_div_pos ha Real.pi_pos) 0 z
   have hw : writtenInExtChartAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (z : OnePoint ℂ) (areaDiscChart a) =
       OpenPartialHomeomorph.univBall (0 : ℂ) √(a / Real.pi) := by
     funext w

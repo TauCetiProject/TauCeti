@@ -13,7 +13,7 @@ import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Flat.QuotSMulTop
 import TauCeti.RingTheory.Flat.QuotientRegular
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
 /-!
 # Nonzerodivisors on the fibres of a noetherian flat algebra

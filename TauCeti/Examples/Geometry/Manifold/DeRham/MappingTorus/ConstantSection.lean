@@ -103,7 +103,7 @@ private theorem contMDiff_verticalCircle :
 of `T²` and its area form `dx ∧ dy`, the loop of constant seamed paths `γ_s ≡ ([0], [s])` sweeps
 out a torus lying over the vertical circle, and its area transgression is `0`. -/
 theorem areaTransgression_verticalConstantLoop :
-    SmoothMappingTorus.areaTransgression SeamedArea.mpullback_refl_areaForm
+    SmoothMappingTorus.areaTransgression (SmoothForm.mpullback_refl SeamedArea.areaForm)
         SeamedArea.isClosed_areaForm
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ verticalConstantLoop).comp ContinuousMap.prodSwap)
@@ -133,7 +133,7 @@ theorem bundleInterior_areaForm (c : ℝ) :
 identity of `T²` with its area form `dx ∧ dy`, the period character `P_0 = -⟨[dx ∧ dy], A⟩` of the
 class `A` swept out by the loop of constant seamed paths along the vertical circle is `0`. -/
 theorem periodCharacter_zero_verticalConstantLoop :
-    SmoothMappingTorus.periodCharacter SeamedArea.mpullback_refl_areaForm
+    SmoothMappingTorus.periodCharacter (SmoothForm.mpullback_refl SeamedArea.areaForm)
         SeamedArea.isClosed_areaForm 0
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ verticalConstantLoop).comp ContinuousMap.prodSwap)
@@ -149,7 +149,7 @@ of `T²` with its area form `dx ∧ dy` and the flux one-form `c dy = ι_{c ∂_
 period character of the class swept out by the loop of constant seamed paths along the vertical
 circle is the flux `∮ c dy = c` around that circle. -/
 theorem periodCharacter_smul_dy_verticalConstantLoop (c : ℝ) :
-    SmoothMappingTorus.periodCharacter SeamedArea.mpullback_refl_areaForm
+    SmoothMappingTorus.periodCharacter (SmoothForm.mpullback_refl SeamedArea.areaForm)
         SeamedArea.isClosed_areaForm (c • SeamedFlux.dy).val
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ verticalConstantLoop).comp ContinuousMap.prodSwap)
@@ -165,12 +165,12 @@ theorem periodCharacter_smul_dy_verticalConstantLoop (c : ℝ) :
 swept out by the loop of constant sections along the vertical circle, the period characters of
 `X = c ∂_x` and of `X = 0` are `c` and `0`, which differ for `c ≠ 0`. -/
 theorem periodCharacter_smul_dy_verticalConstantLoop_ne {c : ℝ} (hc : c ≠ 0) :
-    SmoothMappingTorus.periodCharacter SeamedArea.mpullback_refl_areaForm
+    SmoothMappingTorus.periodCharacter (SmoothForm.mpullback_refl SeamedArea.areaForm)
         SeamedArea.isClosed_areaForm (c • SeamedFlux.dy).val
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ verticalConstantLoop).comp ContinuousMap.prodSwap)
         (addCircleProdFundamentalClass 1 1)) ≠
-    SmoothMappingTorus.periodCharacter SeamedArea.mpullback_refl_areaForm
+    SmoothMappingTorus.periodCharacter (SmoothForm.mpullback_refl SeamedArea.areaForm)
         SeamedArea.isClosed_areaForm 0
       (ContinuousMap.singularHomologyMap ℤ 2
         ((SeamedPath.sectionFamily _ verticalConstantLoop).comp ContinuousMap.prodSwap)

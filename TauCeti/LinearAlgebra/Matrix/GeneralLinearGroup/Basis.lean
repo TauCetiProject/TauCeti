@@ -44,6 +44,16 @@ public section
 
 open scoped MatrixGroups
 
+namespace Matrix
+
+/-- An invertible matrix acts on coordinate vectors as the identity exactly when it is `1`. -/
+theorem toLin'_coe_eq_one_iff {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    {g : GL n R} : toLin' (g : Matrix n n R) = 1 ↔ g = 1 :=
+  ⟨fun h ↦ Units.ext (toLin'.injective (h.trans mulVecLin_one.symm)),
+    fun h ↦ by subst h; simp; rfl⟩
+
+end Matrix
+
 namespace Module.Basis
 
 variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι]

@@ -47,7 +47,7 @@ functional calculus of the compression of `A`. For the same reason the functiona
 commutes with transposition, and, being a continuous unital ⋆-algebra isomorphism, reindexing
 rows and columns along one equivalence commutes with it too. The coordinate inclusions of the two
 blocks intertwine a block diagonal Hermitian matrix with its blocks, so the functional calculus
-acts blockwise on it.
+acts blockwise on it, and likewise on a block-diagonal matrix with any number of blocks.
 
 *Traces.* The trace of `cfc f A` is `∑ᵢ f(aᵢ)` over the eigenvalues `aᵢ` of `A`. For a second
 Hermitian matrix `B` with eigenvalues `bⱼ`, the trace of `cfc f A * cfc g B` is
@@ -79,10 +79,15 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   transposition and with reindexing;
 * `Matrix.cfc_fromBlocks_zero₁₂_zero₂₁` — the functional calculus of a block diagonal Hermitian
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
+* `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
+  blockwise;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul` — `cfc f A` acts by `f μ` on an
   eigenvector of `A` with eigenvalue `μ`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc` — the Euclidean operator of `cfc f A` is the symmetric
   functional calculus `LinearMap.IsSymmetric.cfc f` of `A.toEuclideanLin`;
+* `Matrix.IsHermitian.cfc_eq_sum_smul_mul_single_mul_star` — the expansion
+  `cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)` over the rank-one eigenprojections, which
+  are positive semidefinite by `Matrix.posSemidef_mul_single_one_mul_conjTranspose`;
 * `Matrix.IsHermitian.sum_smul_cfc_indicator`: the spectral decomposition
   `A = ∑ c, c • cfc ({c}.indicator 1) A` over the eigenvalues `c` of `A`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_indicator` — the Euclidean operator of
@@ -212,6 +217,23 @@ theorem cfc_fromBlocks_zero₁₂_zero₂₁ {m : Type*} [Fintype m] [DecidableE
         rw [mul_fromCols, h₁, h₂]
         simp [fromRows_mul, fromCols_fromRows_eq_fromBlocks]
 
+/-- **The functional calculus acts blockwise on block-diagonal matrices**: for Hermitian blocks
+`M k`, `cfc f (blockDiagonal M) = blockDiagonal (fun k ↦ cfc f (M k))`. -/
+theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] [DecidableEq o]
+    {M : o → Matrix m m 𝕜} (hM : ∀ k, (M k).IsHermitian) (f : ℝ → ℝ) :
+    cfc f (blockDiagonal M) = blockDiagonal fun k ↦ cfc f (M k) := by
+  ext ⟨i, k'⟩ ⟨j, k⟩
+  -- The inclusion `V` of the `k`-th block intertwines `blockDiagonal M` with `M k`.
+  set V : Matrix (m × o) m 𝕜 := of fun p l ↦ if p = (l, k) then 1 else 0
+  have hV : blockDiagonal M * V = V * M k := by
+    ext ⟨i, k'⟩ j
+    rw [Matrix.mul_apply, Matrix.mul_apply]
+    by_cases hk : k' = k <;> simp [V, blockDiagonal_apply, hk]
+  have h := congr_fun₂ ((isHermitian_blockDiagonal_iff.2 hM).cfc_mul_eq_mul_cfc (hM k) hV f)
+    (i, k') j
+  rw [Matrix.mul_apply, Matrix.mul_apply] at h
+  by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
+
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/
 theorem inv_sq_add_smul_mul_eq_cfc {C : Matrix n n ℝ} (hC : C.IsHermitian)
@@ -331,6 +353,30 @@ theorem IsHermitian.cfc_apply (hA : A.IsHermitian) (f : ℝ → ℝ) (i j : n) :
         star ((hA.eigenvectorUnitary : Matrix n n 𝕜) j k) := by
   rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, Matrix.mul_apply]
   simp [mul_diagonal]
+
+/-- **The spectral expansion of the functional calculus** of a Hermitian matrix: with
+`U = hA.eigenvectorUnitary` and `λ = hA.eigenvalues`,
+`cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)`, a combination of the rank-one projections
+onto the eigenvectors of `A` (positive semidefinite by
+`Matrix.posSemidef_mul_single_one_mul_conjTranspose`). -/
+theorem IsHermitian.cfc_eq_sum_smul_mul_single_mul_star (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    cfc f A = ∑ i, f (hA.eigenvalues i) • ((hA.eigenvectorUnitary : Matrix n n 𝕜) *
+      single i i 1 * star (hA.eigenvectorUnitary : Matrix n n 𝕜)) := by
+  rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, ← sum_single_eq_diagonal,
+    Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Matrix.smul_mul, ← Matrix.mul_smul, smul_single]
+  simp [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+
+omit [Fintype n] [DecidableEq n] in
+open scoped ComplexOrder in
+/-- For every rectangular matrix `U`, the matrix `U * single i i 1 * Uᴴ` is positive
+semidefinite. For the eigenvector unitary of a Hermitian matrix these are its rank-one
+eigenprojections. -/
+theorem posSemidef_mul_single_one_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m]
+    (U : Matrix n m 𝕜) (i : m) : (U * single i i (1 : 𝕜) * Uᴴ).PosSemidef := by
+  rw [← diagonal_single]
+  exact (PosSemidef.diagonal (Pi.single_nonneg.2 zero_le_one)).mul_mul_conjTranspose_same U
 
 /-- The entries of `U⋆ V`, for the eigenvector unitaries `U` of `A` and `V` of `B`, are the inner
 products of the eigenvectors of `A` with those of `B`. -/

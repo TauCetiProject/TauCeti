@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -141,11 +143,17 @@ compactness and counting of continuation cylinders are not treated here.
 
 **The whole cylinder.** All of the above concern a rectangle `[a, b] × [0, 1]`. Letting
 `a → -∞` and `b → ∞` gives the identity for a solution asymptotic to loops `x₀` at `s = -∞` and
-`x₁` at `s = ∞`. For a perturbation `K = K_s ds + K_t dt` equal to `H₀(t) dt` for `s ≤ -c` and
+`x₁` at `s = ∞`. Take a perturbation `K = K_s ds + K_t dt` equal to `H₀(t) dt` for `s ≤ -c` and
 `H₁(t) dt` for `s ≥ c`, bounded for `t ∈ [0, 1]`, and a `C¹` map `u` along whose two edges the
 `ds` components agree, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`, as for a loop of loops with
-`K_s(s, 1) = K_s(s, 0)` or for a strip through `f`-seamed paths with `K_s(s, 1) ∘ f = K_s(s, 0)`,
-and whose energy, area and curvature densities are integrable over the strip `ℝ × [0, 1]`,
+`K_s(s, 1) = K_s(s, 0)` or for a strip through `f`-seamed paths with `K_s(s, 1) ∘ f = K_s(s, 0)`.
+On a rectangle reaching the two cylindrical ends the boundary terms are those of `H₀` and `H₁`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`). So if the area
+and curvature densities of `u` are integrable over the strip `ℝ × [0, 1]`, a nonnegative energy
+density, as for a solution of the Floer equation, is integrable there too, its integrals over the
+rectangles being bounded
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod`). For `u` whose
+energy, area and curvature densities are integrable over the strip,
 
 `∫ E = ∫ u^*ω + ∫₀¹ H₁(t, x₁(t)) dt - ∫₀¹ H₀(t, x₀(t)) dt - ∫ R_K(u)`
 
@@ -170,6 +178,10 @@ the whole cylinder.
   map over `[a, b] × [0, 1]` for a perturbation `K = G_z dt`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`: the energy of a
   map over `[a, b] × [0, 1]` for a cylindrical perturbation.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`: the energy of a
+  map over a rectangle reaching the cylindrical ends of the perturbation.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod`: a nonnegative
+  energy density is integrable over the whole cylinder once the area and curvature densities are.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_univ_prod`: the energy of a
   map over the whole cylinder, with the Hamiltonian terms at its asymptotic loops.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cylinderAction_sub`: the energy
@@ -263,6 +275,15 @@ theorem contMDiff_uncurry_linearHomotopy {n : ℕ∞} {H₀ H₁ : ℝ → M →
     (hβ.comp contDiff_fst).contMDiff.comp contMDiff_fst
   exact ((contMDiff_uncurry_comp_snd hH₀).add (hs.smul ((contMDiff_uncurry_comp_snd hH₁).sub
     (contMDiff_uncurry_comp_snd hH₀)))).congr fun p ↦ linearHomotopy_def β p.1 p.2
+
+/-- The continuation homotopy `H₀ + β(s) (H₁ - H₀)` of two `Cⁿ` time-dependent Hamiltonians on a
+manifold is a `Cⁿ` family of Hamiltonians. -/
+theorem contMDiff_uncurry_continuationHomotopy {n : ℕ∞} {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry H₁)) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry (continuationHomotopy H₀ H₁)) := by
+  rw [continuationHomotopy_eq_linearHomotopy]
+  exact contMDiff_uncurry_linearHomotopy smoothTransition.contDiff hH₀ hH₁
 
 /-- The reparametrization `(s, t) ↦ K_{(β(s), t)}` of a `Cⁿ` family of Hamiltonians on a manifold by
 a `Cⁿ` function `β` is a `Cⁿ` family of Hamiltonians. -/
@@ -1037,6 +1058,111 @@ open Filter Topology
 
 variable {ι : Type*} {Ks Kt : ℝ × ℝ → M → ℝ}
 
+/-- **The energy identity on a rectangle reaching the cylindrical ends.** Let `ω` be a
+nondegenerate two-form on a finite-dimensional manifold and `K = K_s ds + K_t dt` a `C¹`
+perturbation with `K_t = H₀` for `s ≤ c₀` and `K_t = H₁` for `s ≥ c₁`, and let `a ≤ b` with
+`a ≤ c₀` and `c₁ ≤ b`. Let `u` be a `C¹` map along whose two edges the `ds` components agree over
+`[a, b]`, `K_s(s, 1)(u(s, 1)) = K_s(s, 0)(u(s, 0))`. Then
+
+`∫ E = ∫ u^*ω + ∫₀¹ H₁(t, u(b, t)) dt - ∫₀¹ H₀(t, u(a, t)) dt - ∫ R_K(u)`
+
+over the rectangle: the boundary terms of the edges `t = 0` and `t = 1` cancel, and those of the
+loops at `s = b` and `s = a` are the Hamiltonian terms of `H₁` and `H₀`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_Icc_prod (hω : ω.IsNondegenerate)
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
+    {H₀ H₁ : ℝ → M → ℝ} {c₀ c₁ : ℝ}
+    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ c₀ → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c₁ ≤ z.1 → Kt z = H₁ z.2)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {a b : ℝ}
+    (hKsu : ∀ s ∈ Icc a b, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
+    (hab : a ≤ b) (ha : a ≤ c₀) (hb : c₁ ≤ b) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
+      (∫ z in Icc a b ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω (u z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (∫ t in 0..1, H₁ t (u (b, t))) - (∫ t in 0..1, H₀ t (u (a, t))) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
+  have hR' : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := Icc_prod_Icc _ _ _ _
+  -- The curvature is continuous, hence integrable over the compact rectangle, and so is the
+  -- energy density.
+  have hK : IsCompact (Icc a b ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
+  have hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (Icc a b ×ˢ Icc 0 1) :=
+    ((hω.continuousOn_hamiltonianCurvature_comp isOpen_univ (fun _ _ _ ↦ hKs.contMDiffAt)
+      (fun _ _ _ ↦ hKt.contMDiffAt) hu.continuous.continuousOn).mono
+        (subset_univ _)).integrableOn_compact hK
+  have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+    hKt.contMDiffOn hK (subset_univ _) hR
+  have h := hω.integral_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+    hKt.contMDiffOn (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (subset_univ _) (hR' ▸ hE) (hR' ▸ hR)
+  rw [← hR'] at h
+  rw [h]
+  -- The `ds` terms along the edges `t = 0` and `t = 1` cancel, and the `dt` terms along
+  -- `s = b` and `s = a` are those of `H₁` and `H₀`.
+  have hs : ∫ s in a..b, Ks (s, 1) (u (s, 1)) = ∫ s in a..b, Ks (s, 0) (u (s, 0)) :=
+    intervalIntegral.integral_congr fun s hs ↦ hKsu s (uIcc_of_le hab ▸ hs)
+  have hbt : ∫ t in (0 : ℝ)..1, Kt (b, t) (u (b, t)) = ∫ t in (0 : ℝ)..1, H₁ t (u (b, t)) :=
+    intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₁ (b, t) hb]
+  have hat : ∫ t in (0 : ℝ)..1, Kt (a, t) (u (a, t)) = ∫ t in (0 : ℝ)..1, H₀ t (u (a, t)) :=
+    intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₀ (a, t) ha]
+  rw [hs, hbt, hat]
+  ring
+
+/-- **A nonnegative energy density is integrable over the whole cylinder.** Let `ω` be a
+nondegenerate two-form on a finite-dimensional manifold and `K = K_s ds + K_t dt` a `C¹`
+perturbation with `K_t = H₀` for `s ≤ -c` and `K_t = H₁` for `s ≥ c`, where `|H₀| ≤ B₀` and
+`|H₁| ≤ B₁` for `t ∈ [0, 1]`. Let `u` be a `C¹` map along whose two edges the `ds` components
+agree, whose symplectic area density and curvature are integrable over the strip `ℝ × [0, 1]`, and
+whose Floer energy density is nonnegative there, as it is for a solution of the Floer equation with
+almost complex structures tamed by `ω`. Then the energy density is integrable over the strip: by
+the energy identity on the rectangles `[-n, n] × [0, 1]`
+(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`), its integral over each of
+them is at most `∫ |u^*ω| + B₁ + B₀ + ∫ |R_K(u)|` over the strip. No convergence of the loops of
+`u` is assumed. -/
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_univ_prod (hω : ω.IsNondegenerate)
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
+    {H₀ H₁ : ℝ → M → ℝ} {c : ℝ}
+    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ -c → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c ≤ z.1 → Kt z = H₁ z.2)
+    {B₀ B₁ : ℝ} (hB₀ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H₀ t x| ≤ B₀)
+    (hB₁ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H₁ t x| ≤ B₁)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hKsu : ∀ s, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
+    (he : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, 0 ≤ ω.floerEnergyDensity Ks Kt u z)
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
+    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (univ ×ˢ Icc 0 1)) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1) := by
+  have hQ (n : ℕ) : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
+    prod_mono (subset_univ _) le_rfl
+  -- The integrals over a rectangle are bounded by those of the norms over the strip.
+  have hint {f : ℝ × ℝ → ℝ} (hf : IntegrableOn f (univ ×ˢ Icc 0 1) volume) (n : ℕ) :
+      |∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1, f z| ≤ ∫ z in univ ×ˢ Icc 0 1, ‖f z‖ :=
+    ((Real.norm_eq_abs _).symm.trans_le (norm_integral_le_integral_norm _)).trans
+      (setIntegral_mono_set (Integrable.norm hf) (Eventually.of_forall fun _ ↦ norm_nonneg _)
+        (Eventually.of_forall fun z (hz : z ∈ _) ↦ hQ n hz))
+  have hloop {H : ℝ → M → ℝ} {B : ℝ} (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B) (s : ℝ) :
+      |∫ t in 0..1, H t (u (s, t))| ≤ B := by
+    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1)
+      fun t ht ↦ (Real.norm_eq_abs _).trans_le
+        (hB t (Ioc_subset_Icc_self (uIoc_of_le (zero_le_one (α := ℝ)) ▸ ht)) _)
+  -- Over each rectangle `[-n, n] × [0, 1]` the energy density is integrable, the other terms of
+  -- the energy identity being continuous there.
+  refine integrableOn_univ_prod_of_setIntegral_Icc_prod_le measurableSet_Icc (C := (∫ z in
+      univ ×ˢ Icc 0 1, ‖(SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)‖) + B₁ + B₀ +
+      ∫ z in univ ×ˢ Icc 0 1, ‖ω.hamiltonianCurvature Ks Kt z (u z)‖) he
+    (fun n ↦ hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+      hKt.contMDiffOn (isCompact_Icc.prod isCompact_Icc) (subset_univ _) (hR.mono_set (hQ n))) ?_
+  -- Far out, the energy over the rectangle is at most the area and curvature over the strip plus
+  -- the bounds of the Hamiltonian terms.
+  filter_upwards [eventually_ge_atTop ⌈|c|⌉₊] with n hn
+  have hcn : |c| ≤ n := (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
+  rw [hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu (fun s _ ↦ hKsu s)
+    (by linarith [abs_nonneg c]) (by linarith [le_abs_self c]) (by linarith [le_abs_self c])]
+  linarith [abs_le.1 (hint hA n), abs_le.1 (hint hR n), abs_le.1 (hloop hB₁ n),
+    abs_le.1 (hloop hB₀ (-n))]
+
 /-- **The energy identity over the whole cylinder.** Let `ω` be a nondegenerate two-form on a
 finite-dimensional manifold, such as a closed symplectic manifold, and let `K = K_s ds + K_t dt` be
 a `C¹` perturbation which is cylindrical on the two ends: `K_t = H₀` for `s ≤ -c` and `K_t = H₁`
@@ -1102,26 +1228,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         (∫ t in 0..1, H₁ t (u (b i, t))) - (∫ t in 0..1, H₀ t (u (a i, t))) -
         ∫ z in Icc (a i) (b i) ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
     filter_upwards [ha.eventually_le_atBot (-|c|), hb.eventually_ge_atTop |c|] with i hai hbi
-    have hai' : a i ≤ -c := hai.trans (neg_le_neg (le_abs_self c))
-    have hbi' : c ≤ b i := (le_abs_self c).trans hbi
-    have hsub : Icc (a i) (b i) ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
-      prod_mono (subset_univ _) le_rfl
-    have hR' : Icc (a i) (b i) ×ˢ Icc (0 : ℝ) 1 = Icc (a i, 0) (b i, 1) := Icc_prod_Icc _ _ _ _
-    have h := hω.integral_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
-      hKt.contMDiffOn (Prod.mk_le_mk.2 ⟨by linarith [abs_nonneg c], zero_le_one⟩)
-      (subset_univ _) (hR' ▸ hE.mono_set hsub) (hR' ▸ hR.mono_set hsub)
-    rw [← hR'] at h
-    rw [h]
-    -- The `ds` terms along the edges `t = 0` and `t = 1` cancel, and the `dt` terms along
-    -- `s = b i` and `s = a i` are those of `H₁` and `H₀`.
-    have hs : ∫ s in a i..b i, Ks (s, 1) (u (s, 1)) = ∫ s in a i..b i, Ks (s, 0) (u (s, 0)) := by
-      simp only [hKsu]
-    have hbt : ∫ t in (0 : ℝ)..1, Kt (b i, t) (u (b i, t)) = ∫ t in (0 : ℝ)..1, H₁ t (u (b i, t)) :=
-      intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₁ (b i, t) hbi']
-    have hat : ∫ t in (0 : ℝ)..1, Kt (a i, t) (u (a i, t)) = ∫ t in (0 : ℝ)..1, H₀ t (u (a i, t)) :=
-      intervalIntegral.integral_congr fun t _ ↦ by simp only [hK₀ (a i, t) hai']
-    rw [hs, hbt, hat]
-    ring
+    exact hω.integral_floerEnergyDensity_Icc_prod hKs hKt hK₀ hK₁ hu (fun s _ ↦ hKsu s)
+      (by linarith [abs_nonneg c]) (hai.trans (neg_le_neg (le_abs_self c)))
+      ((le_abs_self c).trans hbi)
   -- Both sides are limits of the two sides of the rectangle identity.
   refine tendsto_nhds_unique (tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hE) ?_
   refine ((((tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hA).add

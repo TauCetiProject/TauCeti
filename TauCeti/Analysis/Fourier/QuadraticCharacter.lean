@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.AddSubgroup.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
-import TauCeti.MeasureTheory.Group.CosetAverage
+import TauCeti.MeasureTheory.Group.Coset.Average
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 
 /-!

@@ -65,8 +65,9 @@ the direction `-∂_θ`, since `θ` keeps its sign along each trajectory
 trajectory correspondence `C_*(C₁; o(ν⁻)) → C_*(C₀)` therefore have opposite signs and cancel,
 which is why the finite Bott model `TauCeti.BottChainData.circleMappingTorus` has no
 correspondence from `C₁` to `C₀`. The comparison with geometric chains or currents, which turns
-these observations into the vanishing of the correspondence on chains, is not formalized here;
-nor is the descent of the field to a vector field on the Klein bottle itself.
+these observations into the vanishing of the correspondence on chains, is not formalized here.
+The descent of the metric and of the field to the Klein bottle itself is
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.KleinBottle.Gradient`.
 
 ## Main definitions
 

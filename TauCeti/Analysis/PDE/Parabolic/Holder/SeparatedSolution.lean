@@ -76,9 +76,9 @@ theorem separatedMap_apply (hα : α ≤ 1) (μ : ℝ) (g : CkHolderSpace 2 α E
 
 /-- The separated map has initial trace `g`. -/
 @[simp]
-theorem spatialTrace_separatedMap (hα : α ≤ 1) (μ : ℝ) (g : CkHolderSpace 2 α E ℝ) :
-    spatialTrace (separatedMap (hT := hT) hα μ g) ⟨0, left_mem_Icc.2 hT.le⟩ = g :=
-  CkHolderSpace.ext fun x ↦ by simp [spatialTrace_apply, time_slabMk, space_slabMk]
+theorem spatialTraceL_separatedMap (hα : α ≤ 1) (μ : ℝ) (g : CkHolderSpace 2 α E ℝ) :
+    spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (separatedMap (hT := hT) hα μ g) = g :=
+  CkHolderSpace.ext fun x ↦ by simp [spatialTraceL_apply, time_slabMk, space_slabMk]
 
 /-- **The norm of a separated map.** For `μ ≥ 0`, the norm of `(x, t) ↦ exp (-μ t) g x` in
 `C_b^{2+α,1+α/2}(E × [0, T])` is at most `122472 max (1, μ)² ‖g‖`, whatever `T`. The time factor
@@ -175,7 +175,7 @@ theorem euclideanInitialDataCLE_symm_zero_eq_separatedMap (hα₀ : 0 < α) (hα
         (exists_pos_forall_mul_norm_sq_le_smul_one hθ)).symm (0, g) =
       separatedMap hα₁.le μ g := by
   rw [ContinuousLinearEquiv.symm_apply_eq, euclideanInitialDataCLE_apply,
-    euclideanParabolicOperatorL_smul_one_separatedMap hα₁.le hg, spatialTrace_separatedMap]
+    euclideanParabolicOperatorL_smul_one_separatedMap hα₁.le hg, spatialTraceL_separatedMap]
 
 end Euclidean
 

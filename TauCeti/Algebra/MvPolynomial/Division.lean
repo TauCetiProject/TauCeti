@@ -35,6 +35,7 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
 * `MvPolynomial.prod_X_dvd_iff`: a product `∏ j ∈ t, Xⱼ` of variables divides `p` iff each `Xⱼ`
   does.
 * `MvPolynomial.X_pow_dvd_X_pow_mul_iff`: for `i ≠ j`, `Xᵢ ^ k ∣ Xⱼ ^ l * p ↔ Xᵢ ^ k ∣ p`.
+* `MvPolynomial.X_dvd_prod_X_mul_iff`: for `i ∉ t`, `Xᵢ ∣ (∏ j ∈ t, Xⱼ) * p ↔ Xᵢ ∣ p`.
 * `MvPolynomial.not_X_dvd_of_constantCoeff_ne_zero`, `MvPolynomial.not_isUnit_X`,
   `MvPolynomial.exists_eq_monomial_mul_and_forall_not_X_dvd`: no variable `Xᵢ` is a unit over a
   nontrivial semiring, and every nonzero polynomial factors as `monomial k 1 * q` with `q`
@@ -159,6 +160,21 @@ theorem X_pow_dvd_X_pow_mul_iff {i j : σ} (hij : i ≠ j) {k l : ℕ} {p : MvPo
     one_mul] at h'
   rw [coeff_modMonomial_of_not_le _ hm, h']
   simp
+
+/-- A variable `Xᵢ` divides `p` times a product of other variables iff it divides `p`. -/
+@[simp]
+theorem X_dvd_prod_X_mul_iff {i : σ} {t : Finset σ} (hi : i ∉ t) {p : MvPolynomial σ R} :
+    X i ∣ (∏ j ∈ t, X j) * p ↔ X i ∣ p := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    rw [Finset.prod_insert ha, mul_assoc,
+      ← ih fun h ↦ hi (Finset.mem_insert_of_mem h)]
+    have hia : i ≠ a := by
+      rintro rfl
+      exact hi (Finset.mem_insert_self i t)
+    simpa using X_pow_dvd_X_pow_mul_iff (k := 1) (l := 1) (p := (∏ j ∈ t, X j) * p) hia
 
 /-- An exponent vector lies in the support of `p.modMonomial s` if and only if it lies in the
 support of `p` and is not bounded below by `s`. -/

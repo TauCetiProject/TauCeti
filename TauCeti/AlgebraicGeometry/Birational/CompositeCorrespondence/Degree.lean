@@ -47,12 +47,11 @@ variable {S X Y Z : Scheme.{u}} (sX : X ⟶ S) (sY : Y ⟶ S) (sZ : Z ⟶ S)
 /-- **The topological degree of `(q_Y, q_Z)`.** Let `f : X ⤏ Y` be dominant and `g : Y ⤏ Z` a
 rational map over a separated base `S`, with `X`, `Y` integral and `Y`, `Z` proper over `S`.
 Assume the inclusion of the open `U = compositeDomain f g` on which `g ∘ f` is defined, the
-inclusions of the domains of definition of `f` and `g`, and `γ_g` quasi-compact (all of this
-holds for `X` and `Y` Noetherian). Then
+inclusion of the domain of definition of `f`, and `γ_g` quasi-compact (all of this holds for `X`
+and `Y` Noetherian). Then
 `(q_Y, q_Z) : W_{f,g} → Γ_g` has topological degree `e(f)`. -/
 theorem topologicalDegree_compositeCorrespondenceToGraphYZ [IsProper sY] [IsProper sZ]
-    [QuasiCompact (compositeDomain f g).ι] [QuasiCompact f.domain.ι] [QuasiCompact g.domain.ι]
-    [QuasiCompact (graphLift g)] :
+    [QuasiCompact (compositeDomain f g).ι] [QuasiCompact f.domain.ι] [QuasiCompact (graphLift g)] :
     (compositeCorrespondenceToGraphYZ sX sY sZ f g).toRationalMap.topologicalDegree =
       f.topologicalDegree := by
   have := isModification_compositeCorrespondenceToGraphXY sX sY sZ f g

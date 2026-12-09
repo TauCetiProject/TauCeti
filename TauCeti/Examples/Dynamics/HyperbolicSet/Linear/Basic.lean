@@ -14,7 +14,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 Diagonal maps of `ℝ²` (the Euclidean plane `EuclideanSpace ℝ (Fin 2)`) illustrate a hyperbolic
 and a non-hyperbolic fixed point. For `diag(2, 1/2)` the fixed point `0` is a hyperbolic set with
 `E^s` the second axis, `E^u` the first, `C = 1` and `λ = 1/2`
-(`TauCeti.Examples.isHyperbolicSet_diag_two_half`). For `diag(2, 1)` it is not: the second basis
+(`TauCeti.Examples.isHyperbolicSet_diag_two_half`, with the explicit splitting
+`TauCeti.Examples.diagTwoHalfSplitting`). For `diag(2, 1)` it is not: the second basis
 vector is fixed, so it is neither contracted nor expanded
 (`TauCeti.Examples.not_isHyperbolicSet_diag_two_one`).
 -/
@@ -126,18 +127,34 @@ theorem map_diagCLE_axisKer (d : Fin 2 → ℝ) (hd : ∀ i, d i ≠ 0) (i : Fin
   · rw [mem_axisKer] at hv
     simp [hv]
 
+/-- The hyperbolic splitting of the fixed point `0` of `diag(2, 1/2)` on `ℝ²`: `E^s` the second
+axis, `E^u` the first, `C = 1` and `λ = 1/2`. -/
+def diagTwoHalfSplitting :
+    HyperbolicSplitting 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
+      ((diagCLE ![2, 1 / 2] two_half_ne_zero).toContDiffDiffeomorph 1) {0} :=
+  (diagCLE _ _).hyperbolicSplittingSingletonZero isCompl_axisKer (map_diagCLE_axisKer _ _ 0)
+    (map_diagCLE_axisKer _ _ 1) one_pos (r := 1 / 2) (by norm_num) (by norm_num)
+    (fun n v hv ↦ le_of_eq (by
+      rw [iterate_diagCLE_eq_smul _ _ zero_ne_one (mem_axisKer.1 hv)]
+      simp [norm_smul]))
+    (fun n v hv ↦ le_of_eq (by
+      rw [diagCLE_symm, iterate_diagCLE_eq_smul _ _ one_ne_zero (mem_axisKer.1 hv)]
+      simp [norm_smul]))
+
+@[simp]
+theorem diagTwoHalfSplitting_C : diagTwoHalfSplitting.C = 1 := by
+  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_C]
+
+@[simp]
+theorem diagTwoHalfSplitting_rate : diagTwoHalfSplitting.rate = 1 / 2 := by
+  rw [diagTwoHalfSplitting, ContinuousLinearEquiv.hyperbolicSplittingSingletonZero_rate]
+
 /-- For `diag(2, 1/2)` on `ℝ²` the fixed point `0` is a hyperbolic set, with `E^s` the
-second axis, `E^u` the first, `C = 1` and `λ = 1/2`. -/
+second axis, `E^u` the first, `C = 1` and `λ = 1/2` (`TauCeti.Examples.diagTwoHalfSplitting`). -/
 theorem isHyperbolicSet_diag_two_half :
     IsHyperbolicSet 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
-      ((diagCLE ![2, 1 / 2] two_half_ne_zero).toContDiffDiffeomorph 1) {0} := by
-  refine (diagCLE _ _).isHyperbolicSet_singleton_zero_toContDiffDiffeomorph isCompl_axisKer
-    (map_diagCLE_axisKer _ _ 0) (map_diagCLE_axisKer _ _ 1) one_pos (r := 1 / 2) (by norm_num)
-    (by norm_num) (fun n v hv ↦ le_of_eq ?_) (fun n v hv ↦ le_of_eq ?_)
-  · rw [iterate_diagCLE_eq_smul _ _ zero_ne_one (mem_axisKer.1 hv)]
-    simp [norm_smul]
-  · rw [diagCLE_symm, iterate_diagCLE_eq_smul _ _ one_ne_zero (mem_axisKer.1 hv)]
-    simp [norm_smul]
+      ((diagCLE ![2, 1 / 2] two_half_ne_zero).toContDiffDiffeomorph 1) {0} :=
+  (diagCLE _ _).isHyperbolicSet_singleton_zero_of_hyperbolicSplitting diagTwoHalfSplitting
 
 /-- For `diag(2, 1)` on `ℝ²` the fixed point `0` is not a hyperbolic set: the second
 basis vector is fixed. -/

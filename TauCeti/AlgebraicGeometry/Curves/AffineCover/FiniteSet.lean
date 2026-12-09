@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import Mathlib.Topology.Maps.Basic
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -48,12 +47,9 @@ include k in
 private theorem exists_isAffineOpen_superset_of_connected [ConnectedSpace X]
     {s : Set X} {W : X.Opens} (hs : s.Finite) (hsW : s ⊆ W) :
     ∃ U : X.Opens, IsAffineOpen U ∧ s ⊆ U ∧ U ≤ W := by
-  have : Smooth (X ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have : X.IsCurveOver k := IsCurveOver.of_smooth k X
+  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  have := IsCurveOver.of_smooth_of_connected k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
   exact X.exists_isAffineOpen_superset_of_isProjectiveOver k hs hsW
 
 include k in

@@ -58,10 +58,6 @@ distribution is smooth. If `(x₀, ξ₀) ∉ WF(T)`, then for every `ε > 0` so
 whose quantization has kernel supported within distance `ε` of the diagonal is not characteristic at
 `(x₀, ξ₀)` and makes `Op(c) T` smooth
 (`TauCeti.Symbol.exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_eq_empty`).
-The construction does not depend on `T`: for every order `m`, every neighbourhood `U` of `x₀` and
-every open cone `Γ` containing `ξ₀`, some such `c` of order `m`, not characteristic at `(x₀, ξ₀)`,
-has `WF(Op(c) T) ⊆ U × Γ` for every distribution `T`
-(`TauCeti.Symbol.exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_subset`).
 With microlocal elliptic regularity this identifies the Fourier-decay definition of the wave front
 set with the definition by elliptic test operators,
 
@@ -80,7 +76,9 @@ wave front sets of the components (`Distribution.vectorWaveFrontSet`):
 `WF(Op(a) T) ⊆ WF(T) ⊆ WF(Op(a) T) ∪ Char(a)`
 
 (`TauCeti.Symbol.vectorWaveFrontSet_quantizeDistribution_subset`,
-`TauCeti.Symbol.vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`), and
+`TauCeti.Symbol.vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`); up to a
+smoothing symbol, `WF(Op(a) T)` lies in the conic support of the symbol
+(`TauCeti.Symbol.vectorWaveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub`); and
 on the Sobolev scale, for the `H^s` wave front sets of vector-valued distributions
 (`Distribution.vectorSobolevWaveFrontSet`),
 
@@ -88,11 +86,16 @@ on the Sobolev scale, for the `H^s` wave front sets of vector-valued distributio
 
 (`TauCeti.Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset`,
 `TauCeti.Symbol.vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`).
+Projecting the first inclusion, `Op(a) T` is `H^{s - m}` near every point near which `T` is `H^s`
+(`TauCeti.Symbol.vectorSobolevSingularSupport_quantizeDistribution_subset`).
 In a local frame this is how a properly supported operator between vector bundles acts on
 distributional sections in a chart. Elliptic test operators detect the wave front set of systems
 too: `WF(T) = ⋂ Char(c)` over the properly supported `c` of order `0` with values in `V →L[ℂ] V`
 for which `Op(c) T` is smooth (`TauCeti.Symbol.vectorWaveFrontSet_eq_iInter_characteristicSet`).
-Here one test symbol serves for every distribution smooth on a given conic region
+Here one test symbol `c` serves for every distribution: `WF(Op(c) T)` lies in a given conic
+region for every `T`
+(`TauCeti.Symbol.exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_subset`), so
+`Op(c) T` is smooth for every `T` smooth on that region
 (`TauCeti.Symbol.exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_empty`),
 as is needed to read one operator in all frame components at once.
 
@@ -187,15 +190,17 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   `(x, ξ)` and neither `(x, ξ)` nor `(x, -ξ)` lies in `Char(a)`, then so is every `Re ⟪v, T⟫`. This
   is how a system acts on the components of a real functional on vector-valued test functions.
 * `TauCeti.Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset`,
+  `TauCeti.Symbol.vectorSobolevSingularSupport_quantizeDistribution_subset`,
   `TauCeti.Symbol.vectorSobolevWaveFrontSet_inter_subset_quantizeDistribution_of_isEllipticOn`,
   `TauCeti.Symbol.vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`,
   `TauCeti.Symbol.isMicrolocallySobolevAt_re_inner_of_quantizeDistribution`: the same for the
   `H^s` wave front sets of systems, which lose at most `m` orders and, off `Char(a)`, gain them
   back; the last statement is the form for real parts of components.
-* `TauCeti.Symbol.exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_empty`:
+* `TauCeti.Symbol.exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_subset`,
+  `TauCeti.Symbol.exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_empty`:
   a properly supported test symbol of order `0`, the identity over a compact set of positions and
-  a closed cone of frequencies, which makes `Op(c) T` smooth for every `V`-valued `T` smooth on a
-  given conic neighbourhood of them.
+  a closed cone of frequencies, such that `WF(Op(c) T)` lies in a given conic neighbourhood of them
+  for every `V`-valued `T`, so that `Op(c) T` is smooth for every `T` smooth there.
 * `exists_notMem_characteristicSet_and_vectorWaveFrontSet_quantizeDistribution_eq_empty`, in the
   namespace `TauCeti.Symbol`, and
   `TauCeti.Symbol.notMem_vectorWaveFrontSet_iff_exists_quantizeDistribution`,
@@ -937,62 +942,6 @@ theorem waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM
   exact hnot (((hQ T p.1 p.2 hη).add (isMicrolocallySmoothAt_conj_iff.2
     (hQ _ p.1 (-p.2) (neg_ne_zero.2 hη)))).smul _)
 
-/-- **A smoothing test operator.** For every real order `m` and every `ε > 0` there is a symbol `c`
-of order `m` whose quantization has kernel supported within distance `ε` of the diagonal such that
-`Op(c) T` has empty wave front set for every distribution `T` on `ℝⁿ`. Every symbol is
-noncharacteristic at the zero frequency, so this is the test operator at the covectors `(x₀, 0)`. -/
-theorem exists_hasNearDiagonalKernel_and_waveFrontSet_quantizeDistribution_eq_empty (m : ℝ) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ (c : Symbol n ℂ ℂ m) (hc : c.HasNearDiagonalKernel ε),
-      ∀ T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
-        (quantizeDistribution hc T).waveFrontSet = ∅ := by
-  obtain ⟨c, hc0, hc⟩ := exists_isSmoothing_sub_and_hasNearDiagonalKernel (0 : Symbol n ℂ ℂ m) hε
-  refine ⟨c, hc, fun T ↦ ?_⟩
-  rw [← image_eq_empty (f := Prod.fst), fst_image_waveFrontSet]
-  exact IsSmoothing.singularSupport_quantizeDistribution_eq_empty hc (by simpa using hc0) T
-
-/-- **Elliptic test operators microlocalized in a conic neighbourhood.** Let `U` be a neighbourhood
-of `x₀` and `Γ` an open cone containing `ξ₀`. For every real order `m` and every `ε > 0` there is a
-symbol `c` of order `m` whose quantization has kernel supported within distance `ε` of the diagonal,
-not characteristic at `(x₀, ξ₀)`, such that `WF(Op(c) T) ⊆ U × Γ` for every distribution `T` on
-`ℝⁿ`. The symbol is the Bessel weight `⟨ξ / 2π⟩ ^ m` times a microlocal cutoff `c₀` of order `0`
-living in a small conic neighbourhood of `(x₀, ξ₀)` and equal to the identity near it, with its
-kernel then cut off near the diagonal. -/
-theorem exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_subset
-    {x₀ ξ₀ : CoordinateSpace n} {U Γ : Set (CoordinateSpace n)} (hU : U ∈ 𝓝 x₀) (hΓ : IsOpen Γ)
-    (hξ₀Γ : ξ₀ ∈ Γ) (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) (m : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (c : Symbol n ℂ ℂ m) (hc : c.HasNearDiagonalKernel ε), (x₀, ξ₀) ∉ c.characteristicSet ∧
-      ∀ T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
-        (quantizeDistribution hc T).waveFrontSet ⊆ U ×ˢ Γ := by
-  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 hU
-  -- A closed cone `F` with `Γ' ⊆ F` and `F \ {0} ⊆ Γ`, and a cutoff `c₀` of order `0` living in
-  -- `ball x₀ (δ / 2) × Γ'` which is the identity near `(x₀, ξ₀)`.
-  obtain ⟨F, Γ', hF, hFcone, hFΓ, hΓ', hξ₀Γ', hcone', hΓ'F⟩ :=
-    hΓ.exists_isOpen_cone_subset_isClosed_cone hcone hξ₀Γ
-  obtain ⟨c₀, -, hc₀0, U', Γ'', hU', hx₀U', hΓ'', hξ₀Γ'', hcone'', R', hc₀1⟩ :=
-    exists_microlocalCutoff_of_mem (V := ℂ) isOpen_ball (mem_ball_self (half_pos hδ)) hΓ'
-      hξ₀Γ' hcone' 0
-  -- The symbol `b = ⟨ξ / 2π⟩ ^ m c₀` of order `m`, and a properly supported `c` differing from `b`
-  -- by a smoothing symbol.
-  set b : Symbol n ℂ ℂ m := inclusion (add_zero m).le ((besselPotential m).comp c₀)
-  have hb (p : CoordinateSpace n × CoordinateSpace n) : b.coefficient p =
-      (besselPotential m : Symbol n ℂ ℂ m).coefficient p ∘L c₀.coefficient p := by
-    rw [coefficient_inclusion, coefficient_comp]
-  obtain ⟨c, hcs, hc⟩ := exists_isSmoothing_sub_and_hasNearDiagonalKernel b hε
-  refine ⟨c, hc, ?_, fun T ⟨x, ξ⟩ hp ↦ ?_⟩
-  · -- Where `c₀` is the identity, `b` is the Bessel weight, which is elliptic.
-    rw [characteristicSet_eq_of_isSmoothing_sub hcs]
-    exact notMem_characteristicSet_of_coefficient_eq
-      (isUniformlyEllipticAbove_besselPotential m 0).isEllipticAbove (hU'.mem_nhds hx₀U') hΓ''
-      hξ₀Γ'' hcone'' fun x hx ξ hξ hR ↦ by rw [hb, hc₀1 x hx ξ hξ hR, ContinuousLinearMap.comp_id]
-  -- `b` vanishes outside `closedBall x₀ (δ / 2) × F`, and the nonzero elements of `F` lie in `Γ`.
-  obtain ⟨hx, hξ⟩ := waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub hc hcs
-    isClosed_closedBall hF hFcone (fun q hq ↦ by
-      rw [hb, hc₀0 q fun hq' ↦ hq ⟨ball_subset_closedBall hq'.1, hΓ'F hq'.2.1⟩,
-        ContinuousLinearMap.comp_zero]) T hp
-  exact ⟨hδU (closedBall_subset_ball (half_lt_self hδ) hx),
-    hFΓ ξ hξ (mem_waveFrontSet_iff.1 hp).2.1⟩
-
 end Symbol
 
 end TauCeti
@@ -1046,6 +995,29 @@ theorem vectorWaveFrontSet_quantizeDistribution_subset (ha : a.HasNearDiagonalKe
   obtain ⟨j, -, hj⟩ := mem_iUnion₂.1 (waveFrontSet_sum_subset _ _ hp)
   exact waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ _
     (waveFrontSet_quantizeDistribution_subset _ _ hj)
+
+/-- **Properly supported systems are smooth off the conic support of their symbol, up to a
+smoothing symbol.** Let `a` be a symbol with values in `V →L[ℂ] W` whose quantization has kernel
+supported within distance `R` of the diagonal, and let `a - b` be smoothing for a symbol `b` which
+vanishes outside `K × F`, for a closed set `K` of positions and a closed cone `F` of frequencies.
+Then `WF(Op(a) T) ⊆ K × F` for every `V`-valued distribution `T` on `ℝⁿ`. -/
+theorem vectorWaveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub
+    (ha : a.HasNearDiagonalKernel R) {b : Symbol n V W m} (hab : (a - b).IsSmoothing)
+    {K F : Set (CoordinateSpace n)} (hK : IsClosed K) (hF : IsClosed F)
+    (hFcone : ∀ t : ℝ, 0 < t → ∀ η ∈ F, t • η ∈ F) (hb : ∀ p ∉ K ×ˢ F, b.coefficient p = 0)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
+    (quantizeDistribution ha T).vectorWaveFrontSet ⊆ K ×ˢ F := by
+  intro p hp
+  -- A component `ℓ ∘ Op(a) T` is a sum of scalar operators, whose symbols are the entries of `a`,
+  -- applied to the frame components of `T`.
+  obtain ⟨ℓ, hp⟩ := mem_vectorWaveFrontSet_iff.1 hp
+  set e := Module.finBasis ℂ V
+  rw [mapCLM_quantizeDistribution_eq_sum ha e ℓ] at hp
+  obtain ⟨j, -, hj⟩ := mem_iUnion₂.1 (waveFrontSet_sum_subset _ _ hp)
+  -- Each entry differs by a smoothing symbol from the corresponding entry of `b`.
+  exact waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub _
+    (b := b.map (entryMap ℓ (e j))) (by simpa using hab.map (entryMap ℓ (e j))) hK hF hFcone
+    (fun q hq ↦ by rw [coefficient_map, hb q hq, map_zero]) _ hj
 
 /-- **Microlocal Sobolev elliptic regularity of properly supported systems on a conic region.** Let
 `a` be a symbol of order `m` with values in `V →L[ℂ] W` whose quantization has kernel supported
@@ -1160,14 +1132,6 @@ theorem isMicrolocallySmoothAt_re_inner_of_quantizeDistribution (ha : a.HasNearD
   have hneg (w : W) : (mapCLM (ofRealCLM ∘L reCLM)
       (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySmoothAt x (-ξ) :=
     (isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq (by ext; simp)).2 (h w)
-  -- Every component `⟪w, Y⟫ = Re ⟪w, Y⟫ + i Re ⟪i w, Y⟫` of `Y` is microlocally smooth wherever
-  -- the real parts of all components are.
-  have hY (ζ : CoordinateSpace n) (hζ : ∀ w : W, (mapCLM (ofRealCLM ∘L reCLM)
-      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySmoothAt x ζ) :
-      (x, ζ) ∉ Y.vectorWaveFrontSet := fun hp ↦ by
-    obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-    exact (mem_waveFrontSet_iff.1 hℓ).2.2 (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ Y ▸
-      (hζ _).add ((hζ _).smul I))
   -- By microlocal elliptic regularity, the components of `T` are microlocally smooth at `(x, ±ξ)`.
   have hT (ζ : CoordinateSpace n) (hζ0 : ζ ≠ 0) (hζc : (x, ζ) ∉ a.characteristicSet)
       (hζY : (x, ζ) ∉ Y.vectorWaveFrontSet) :
@@ -1175,7 +1139,8 @@ theorem isMicrolocallySmoothAt_re_inner_of_quantizeDistribution (ha : a.HasNearD
     isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hζ0 fun hp ↦
       (vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet ha T
         (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T hp)).elim hζY hζc
-  exact (hT ξ hξ hc (hY ξ h)).re (hT (-ξ) (neg_ne_zero.2 hξ) hc' (hY (-ξ) hneg))
+  exact (hT ξ hξ hc (notMem_vectorWaveFrontSet_of_forall_re_inner h)).re
+    (hT (-ξ) (neg_ne_zero.2 hξ) hc' (notMem_vectorWaveFrontSet_of_forall_re_inner hneg))
 
 /-! ### Systems on the Sobolev scale
 
@@ -1197,6 +1162,17 @@ theorem vectorSobolevWaveFrontSet_quantizeDistribution_subset (ha : a.HasNearDia
   obtain ⟨j, -, hj⟩ := mem_iUnion₂.1 (sobolevWaveFrontSet_sum_subset _ _ _ hp)
   exact sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ _
     (sobolevWaveFrontSet_quantizeDistribution_subset _ s _ hj)
+
+/-- **Properly supported systems lose their order locally.** For a symbol `a` of order `m` with
+values in `V →L[ℂ] W` whose quantization has kernel supported within distance `R` of the diagonal,
+and every `V`-valued distribution `T` on `ℝⁿ`, `Op(a) T` is `H^{s - m}` near every point near which
+`T` is `H^s`: `singsupp_{s - m}(Op(a) T) ⊆ singsupp_s(T)`. -/
+theorem vectorSobolevSingularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKernel R)
+    (s : ℝ) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
+    (quantizeDistribution ha T).vectorSobolevSingularSupport (s - m) ⊆
+      T.vectorSobolevSingularSupport s := by
+  rw [← fst_image_vectorSobolevWaveFrontSet, ← fst_image_vectorSobolevWaveFrontSet]
+  exact image_mono (vectorSobolevWaveFrontSet_quantizeDistribution_subset ha s T)
 
 /-- **Microlocal Sobolev elliptic regularity of properly supported systems.** For a symbol `a` of
 order `m` with values in `V →L[ℂ] W` whose quantization has kernel supported within distance `R` of
@@ -1229,14 +1205,6 @@ theorem isMicrolocallySobolevAt_re_inner_of_quantizeDistribution (ha : a.HasNear
   have hneg (w : W) : (mapCLM (ofRealCLM ∘L reCLM)
       (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySobolevAt s x (-ξ) :=
     (isMicrolocallySobolevAt_neg_iff_of_mapCLM_conj_eq (by ext; simp)).2 (h w)
-  -- Every component `⟪w, Y⟫ = Re ⟪w, Y⟫ + i Re ⟪i w, Y⟫` of `Y` is microlocally `H^s` wherever
-  -- the real parts of all components are.
-  have hY (ζ : CoordinateSpace n) (hζ : ∀ w : W, (mapCLM (ofRealCLM ∘L reCLM)
-      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySobolevAt s x ζ) :
-      (x, ζ) ∉ Y.vectorSobolevWaveFrontSet s := fun hp ↦ by
-    obtain ⟨ℓ, hℓ⟩ := mem_vectorSobolevWaveFrontSet_iff.1 hp
-    exact (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2 (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ Y ▸
-      (hζ _).add ((hζ _).smul I))
   -- By microlocal elliptic regularity, the components of `T` are microlocally `H^{s + m}` at
   -- `(x, ±ξ)`.
   have hT (ζ : CoordinateSpace n) (hζ0 : ζ ≠ 0) (hζc : (x, ζ) ∉ a.characteristicSet)
@@ -1246,7 +1214,45 @@ theorem isMicrolocallySobolevAt_re_inner_of_quantizeDistribution (ha : a.HasNear
       (vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet ha s T
         (sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ T
           (mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hζ0, hn⟩))).elim hζY hζc
-  exact (hT ξ hξ hc (hY ξ h)).re (hT (-ξ) (neg_ne_zero.2 hξ) hc' (hY (-ξ) hneg))
+  exact (hT ξ hξ hc (notMem_vectorSobolevWaveFrontSet_of_forall_re_inner h)).re
+    (hT (-ξ) (neg_ne_zero.2 hξ) hc' (notMem_vectorSobolevWaveFrontSet_of_forall_re_inner hneg))
+
+/-- **Elliptic test operators for systems, microlocalized uniformly.** Let `K` be a compact set
+inside an open set `U` of positions, and `F` a closed cone inside an open cone `Γ` of frequencies,
+in the sense that every nonzero `ξ ∈ F` lies in `Γ`. For every `ε > 0` there is a classical symbol
+`c` of order `0` with values in `V →L[ℂ] V`, whose quantization has kernel supported within distance
+`ε` of the diagonal and whose principal symbol is the identity over `K × F`, such that
+`WF(Op(c) T) ⊆ U × Γ` for every `V`-valued distribution `T` on `ℝⁿ`.
+
+The symbol `c` is a microlocal cutoff living in a conic neighbourhood of `K × F` inside `U × Γ`
+(`TauCeti.ClassicalSymbol.exists_microlocalCutoff`), changed by a smoothing symbol to make it
+properly supported; it does not depend on `T`. -/
+theorem exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_subset
+    {K U F Γ : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
+    (hF : IsClosed F) (hFcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ F, t • ξ ∈ F) (hΓ : IsOpen Γ)
+    (hΓcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ Γ, t • ξ ∈ Γ) (hFΓ : ∀ ξ ∈ F, ξ ≠ 0 → ξ ∈ Γ) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ (c : ClassicalSymbol n V V 0) (hc : c.toSymbol.HasNearDiagonalKernel ε),
+      (∀ x ∈ K, ∀ ξ ∈ F, ξ ≠ 0 →
+        c.principal.coefficient (x, ξ) = ContinuousLinearMap.id ℂ V) ∧
+      ∀ T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V),
+        (quantizeDistribution hc T).vectorWaveFrontSet ⊆ U ×ˢ Γ := by
+  -- A microlocal cutoff `c₀`, the identity over `K × F` and living in `L × G ⊆ U × Γ`, and a
+  -- properly supported `c` differing from it by a smoothing symbol.
+  obtain ⟨c₀, -, hc₀1, -, L, G, hL, hLU, hG, hGcone, hGΓ, hc₀0⟩ :=
+    ClassicalSymbol.exists_microlocalCutoff (V := V) hK hU hKU hF hFcone hΓ hΓcone hFΓ
+  obtain ⟨c, hcs, hc⟩ := exists_isSmoothing_sub_and_hasNearDiagonalKernel c₀.toSymbol hε
+  -- `c` is the symbol of the classical symbol `c₀ + (c - c₀)`, which has the principal symbol of
+  -- `c₀`.
+  obtain ⟨c', rfl, hc'₀⟩ : ∃ c' : ClassicalSymbol n V V 0, c'.toSymbol = c ∧
+      ∀ z, c'.principal.coefficient z = c₀.principal.coefficient z :=
+    ⟨c₀ + ClassicalSymbol.ofIsSmoothing _ hcs, by simp, fun z ↦ by simp⟩
+  refine ⟨c', hc, fun x hx ξ hξ hξ0 ↦ by rw [hc'₀, hc₀1 x hx ξ hξ hξ0], fun T ⟨x, ξ⟩ hp ↦ ?_⟩
+  -- `Op(c) T` is singular only over the conic support `L × G` of `c₀`, which lies in `U × Γ`.
+  obtain ⟨hx, hξ⟩ := vectorWaveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub hc hcs
+    hL.isClosed hG hGcone
+    (fun q hq ↦ by_contra fun h ↦ hq ⟨(hc₀0 _ _ h).1, (hc₀0 _ _ h).2.1⟩) T hp
+  exact ⟨hLU hx, hGΓ ξ hξ (vectorWaveFrontSet_subset _ hp).2⟩
 
 /-- **Elliptic test operators for systems, uniformly.** Let `K` be a compact set inside an open set
 `U` of positions, and `F` a closed cone inside an open cone `Γ` of frequencies, in the sense that
@@ -1254,10 +1260,7 @@ every nonzero `ξ ∈ F` lies in `Γ`. For every `ε > 0` there is a classical s
 with values in `V →L[ℂ] V`, whose quantization has kernel supported within distance `ε` of the
 diagonal and whose principal symbol is the identity over `K × F`, such that `Op(c) T` has empty
 wave front set for every `V`-valued distribution `T` on `ℝⁿ` without singularities over `U × Γ`.
-
-The symbol `c` is a microlocal cutoff living in a conic neighbourhood of `K × F` inside `U × Γ`
-(`TauCeti.ClassicalSymbol.exists_microlocalCutoff`), changed by a smoothing symbol to make it
-properly supported; it does not depend on `T`. -/
+The symbol `c` does not depend on `T`. -/
 theorem exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_empty
     {K U F Γ : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
     (hF : IsClosed F) (hFcone : ∀ t : ℝ, 0 < t → ∀ ξ ∈ F, t • ξ ∈ F) (hΓ : IsOpen Γ)
@@ -1269,52 +1272,13 @@ theorem exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_eq_em
       ∀ T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V),
         (∀ x ∈ U, ∀ ξ ∈ Γ, (x, ξ) ∉ T.vectorWaveFrontSet) →
           (quantizeDistribution hc T).vectorWaveFrontSet = ∅ := by
-  -- A microlocal cutoff `c₀`, the identity over `K × F` and living in `L × G ⊆ U × Γ`, and a
-  -- properly supported `c` differing from it by a smoothing symbol.
-  obtain ⟨c₀, -, hc₀1, -, L, G, hL, hLU, hG, hGcone, hGΓ, hc₀0⟩ :=
-    ClassicalSymbol.exists_microlocalCutoff (V := V) hK hU hKU hF hFcone hΓ hΓcone hFΓ
-  obtain ⟨c, hcs, hc⟩ := exists_isSmoothing_sub_and_hasNearDiagonalKernel c₀.toSymbol hε
-  -- `c` is the symbol of the classical symbol `c₀ + (c - c₀)`, which has the principal symbol of
-  -- `c₀`.
-  obtain ⟨c', rfl, hc'₀⟩ : ∃ c' : ClassicalSymbol n V V 0, c'.toSymbol = c ∧
-      ∀ z, c'.principal.coefficient z = c₀.principal.coefficient z :=
-    ⟨c₀ + ClassicalSymbol.ofIsSmoothing _ hcs, by simp, fun z ↦ by simp⟩
-  refine ⟨c', hc, fun x hx ξ hξ hξ0 ↦ by rw [hc'₀, hc₀1 x hx ξ hξ hξ0], fun T hT ↦ ?_⟩
-  -- A component `ℓ ∘ Op(c) T` is a sum of scalar operators applied to the frame components of `T`.
-  refine eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_
-  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-  obtain ⟨-, hξ0, hns⟩ := mem_waveFrontSet_iff.1 hℓ
-  set b := Module.finBasis ℂ V
-  rw [mapCLM_quantizeDistribution_eq_sum hc b ℓ] at hns
-  refine hns (IsMicrolocallySmoothAt.sum _ trivial fun j _ ↦ ?_)
-  set S := mapCLM ((b.coord j).toContinuousLinearMap.restrictScalars ℝ) T
-  refine isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hξ0 ?_
-  by_cases hxξ : x ∈ U ∧ ξ ∈ Γ
-  · -- Over `U × Γ` the component `S` of `T` is smooth, and `Op` does not enlarge wave front sets.
-    exact fun h ↦ hT x hxξ.1 ξ hxξ.2 (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T
-      (waveFrontSet_quantizeDistribution_subset _ S h))
-  -- Elsewhere the entries of `c₀` vanish conically, and `c` differs from `c₀` by a smoothing
-  -- symbol.
-  have hab :
-      (c'.toSymbol.map (entryMap ℓ (b j)) - c₀.toSymbol.map (entryMap ℓ (b j))).IsSmoothing := by
-    convert hcs.map (entryMap ℓ (b j)) using 1
-    ext1
-    funext p
-    simp [map_sub]
-  by_cases hxL : x ∈ L
-  · have hξG : ξ ∉ G := fun hξG ↦ hxξ ⟨hLU hxL, hGΓ ξ hξG hξ0⟩
-    refine notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub _ hab S Filter.univ_mem
-      hG.isOpen_compl hξG (fun t ht η hη hη' ↦ hη ?_) (R' := 0) fun x' _ ξ' hξ' _ ↦ ?_
-    · simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using hGcone t⁻¹ (inv_pos.2 ht) _ hη'
-    · rw [coefficient_map]
-      by_contra h
-      exact hξ' (hc₀0 x' ξ' fun h0 ↦ h (by simp [h0])).2.1
-  · refine notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub _ hab S
-      (hL.isClosed.isOpen_compl.mem_nhds hxL) isOpen_univ (mem_univ ξ) (fun _ _ _ _ ↦ mem_univ _)
-      (R' := 0) fun x' hx' ξ' _ _ ↦ ?_
-    rw [coefficient_map]
-    by_contra h
-    exact hx' (hc₀0 x' ξ' fun h0 ↦ h (by simp [h0])).1
+  obtain ⟨c, hc, hc1, hcT⟩ :=
+    exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_subset (V := V) hK hU hKU
+      hF hFcone hΓ hΓcone hFΓ hε
+  -- `Op` does not enlarge wave front sets, and `WF(Op(c) T)` lies in `U × Γ`.
+  refine ⟨c, hc, hc1, fun T hT ↦ eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_⟩
+  obtain ⟨hx, hξ⟩ := hcT T hp
+  exact hT x hx ξ hξ (vectorWaveFrontSet_quantizeDistribution_subset hc T hp)
 
 /-- **Elliptic test operators detect regular covectors of systems.** If a `V`-valued distribution
 `T` on `ℝⁿ` is smooth at `(x₀, ξ₀)`, then for every `ε > 0` some symbol `c` of order `0` with values
