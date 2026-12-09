@@ -50,6 +50,12 @@ second-countable metrizable ordered Borel time domain, evaluating `stoppedValue`
 random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
 or Borel state-space assumption.
+
+On a time order with successors, the increment of the stopped process `u^τ` from `i` to
+`Order.succ i` is the increment of `u` on the event `{i < τ}`
+(`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and the increment of the started process
+`u - u^τ` is the increment of `u` on `{τ ≤ i}`
+(`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 -/
 
 public section
@@ -134,6 +140,11 @@ theorem stoppedValue_preimage_eq (t : Set β) :
   cases h : τ ω with
   | top => simp
   | coe i => simp
+
+omit [Nonempty ι] in
+/-- A random time that never takes the value `⊤` is covered by its finite level sets. -/
+theorem iUnion_setOf_eq_coe_eq_univ (hτ : ∀ ω, τ ω ≠ ⊤) : ⋃ i : ι, {ω | τ ω = i} = Set.univ :=
+  Set.iUnion_eq_univ_iff.2 fun ω ↦ (WithTop.ne_top_iff_exists.1 (hτ ω)).imp fun _ ↦ Eq.symm
 
 /-- The level-set partition used to glue stopped values. -/
 private noncomputable def stoppedValuePartition (τ : Ω → WithTop ι) :
@@ -325,5 +336,37 @@ theorem stronglyMeasurable_stoppedValue_of_continuous {ι Ω E : Type*}
     StronglyMeasurable (stoppedValue X τ) :=
   (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hc hX).comp_measurable
     (hτ.untopA.prodMk measurable_id)
+
+section SuccOrder
+
+variable {Ω ι β : Type*} [LinearOrder ι] [SuccOrder ι] [Nonempty ι]
+
+/-- The increment of a stopped process from `i` to `Order.succ i` is the increment of the process
+on the event `{i < τ}` that the process has not stopped by time `i`, and zero elsewhere. -/
+theorem stoppedProcess_succ_sub_stoppedProcess [AddGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι)
+    (i : ι) :
+    stoppedProcess u τ (Order.succ i) - stoppedProcess u τ i =
+      {ω | (i : WithTop ι) < τ ω}.indicator (u (Order.succ i) - u i) := by
+  ext ω
+  cases hτ : τ ω with
+  | top => simp [stoppedProcess, hτ]
+  | coe k =>
+    rcases lt_or_ge i k with hik | hki
+    · simp [stoppedProcess, hτ, hik, hik.le, Order.succ_le_of_lt hik]
+    · simp [stoppedProcess, hτ, hki.not_gt, hki, hki.trans (Order.le_succ i)]
+
+/-- The increment of a started process `u - u^τ` from `i` to `Order.succ i` is the increment of the
+process on the event `{τ ≤ i}` that the process has stopped by time `i`, and zero elsewhere. -/
+theorem sub_stoppedProcess_succ_sub_sub_stoppedProcess [AddCommGroup β] (u : ι → Ω → β)
+    (τ : Ω → WithTop ι) (i : ι) :
+    (u (Order.succ i) - stoppedProcess u τ (Order.succ i)) - (u i - stoppedProcess u τ i) =
+      {ω | τ ω ≤ (i : WithTop ι)}.indicator (u (Order.succ i) - u i) := by
+  have hc : {ω | τ ω ≤ (i : WithTop ι)} = {ω | (i : WithTop ι) < τ ω}ᶜ := by
+    ext ω
+    simp
+  rw [hc, Set.indicator_compl, ← stoppedProcess_succ_sub_stoppedProcess]
+  abel
+
+end SuccOrder
 
 end MeasureTheory
