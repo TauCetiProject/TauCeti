@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction.Basic
 public import TauCeti.Algebra.Homology.Ext.Product
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
@@ -66,6 +66,8 @@ theorem isDerivedComplete_of_isIso [HasLimitsOfShape (Discrete ℕ) C]
     (P : C) (n : ℕ) : IsDerivedComplete I (ExtWithAction ρ P n) := by
   refine isDerivedComplete_iff.2 fun f hf ↦ ?_
   set T := Fan.IsLimit.lift hc fun j ↦ c.proj j - c.proj (j + 1) ≫ (ρ f).asHom
+  have hT (j : ℕ) : T ≫ c.proj j = c.proj j - c.proj (j + 1) ≫ (ρ f).asHom :=
+    Fan.IsLimit.fac hc _ j
   have := h f hf
   -- `Extⁿ(P, ∏_ℕ F)` is the product of copies of `Extⁿ(P, F)`.
   let e : Ext.{w} P c.pt n ≃+ (ℕ → ExtWithAction ρ P n) :=
@@ -78,10 +80,13 @@ theorem isDerivedComplete_of_isIso [HasLimitsOfShape (Discrete ℕ) C]
       e ∘ TauCeti.extAddEquivOfIso (Iso.refl P) (asIso T) n := by
     ext x j
     apply (toExt ρ).injective
-    simp only [Function.comp_apply, telescope_apply, sub_eq_add_neg, map_add, map_neg, toExt_smul,
-      he, TauCeti.extAddEquivOfIso_apply, Iso.refl_inv, mk₀_id_comp, asIso_hom,
-      comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, T, Fan.IsLimit.fac, mk₀_add, mk₀_neg, comp_add,
-      comp_neg]
+    rw [Function.comp_apply, Function.comp_apply]
+    -- The `j`-th coordinate of `x ∘ T` is `x ∘ (T ≫ πⱼ)`, and `T ≫ πⱼ = πⱼ - πⱼ₊₁ ≫ ρ(f)`.
+    rw [he, TauCeti.extAddEquivOfIso_apply, Iso.refl_inv, mk₀_id_comp, asIso_hom,
+      comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, hT, mk₀_sub, comp_sub]
+    -- The `j`-th term of the telescope of `e x` is `x ∘ πⱼ - (x ∘ πⱼ₊₁) ∘ ρ(f)`.
+    rw [telescope_apply, map_sub, toExt_smul, he x j, he x (j + 1),
+      comp_assoc_of_second_deg_zero, mk₀_comp_mk₀]
   exact (Function.Bijective.of_comp_iff _ e.bijective).1
     (hsq ▸ e.bijective.comp (AddEquiv.bijective _))
 

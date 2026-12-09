@@ -106,43 +106,59 @@ private lemma bijective_project_iff (X : C) {Y : J → C} {c d : Fan Y} (hc : Is
 
 section ExactProducts
 
-variable [HasLimitsOfShape (Discrete J) C] [HasExactLimitsOfShape (Discrete J) C]
-  [EnoughInjectives C]
-
-omit [HasExt C] [HasExactLimitsOfShape (Discrete J) C] in
-/-- The product `∏ Yᵢ ⟶ ∏ Iᵢ ⟶ ∏ Qᵢ` of the chosen injective copresentations
-`Yᵢ ⟶ Iᵢ ⟶ Qᵢ` of the members of a family. -/
-private noncomputable abbrev piCopresentation (Y : J → C) : ShortComplex C :=
-  ShortComplex.mk (Limits.Pi.map fun i ↦ Injective.ι (Y i))
-    (Limits.Pi.map fun i ↦ cokernel.π (Injective.ι (Y i))) (by ext; simp)
+variable [EnoughInjectives C]
 
 omit [HasExt C] in
-/-- The product of injective copresentations is short exact, because products of shape `J` are
-exact. -/
-private lemma piCopresentation_shortExact (Y : J → C) : (piCopresentation Y).ShortExact := by
-  let S : ShortComplex (Discrete J ⥤ C) := ShortComplex.mk
+/-- The chosen injective copresentations `Yᵢ ⟶ Iᵢ ⟶ Qᵢ` of the members of a family, as a short
+complex of `J`-indexed families. -/
+private noncomputable abbrev copresentations (Y : J → C) : ShortComplex (Discrete J ⥤ C) :=
+  ShortComplex.mk
     (Discrete.natTrans (F := Discrete.functor Y)
       (G := Discrete.functor fun i ↦ Injective.under (Y i)) fun i ↦ Injective.ι (Y i.as))
     (Discrete.natTrans (G := Discrete.functor fun i ↦ cokernel (Injective.ι (Y i)))
       fun i ↦ cokernel.π (Injective.ι (Y i.as))) (by ext; simp)
-  have (i : Discrete J) : Mono (S.f.app i) := by dsimp [S]; infer_instance
-  have (i : Discrete J) : Epi (S.g.app i) := by dsimp [S]; infer_instance
-  have : Mono S.f := NatTrans.mono_of_mono_app _
-  have : Epi S.g := NatTrans.epi_of_epi_app _
-  have hS : S.ShortExact := ShortComplex.ShortExact.mk' ((ShortComplex.exact_iff_evaluation S).2
+
+omit [HasExt C] in
+/-- The family of copresentations is short exact, since it is so at every index. -/
+private lemma copresentations_shortExact (Y : J → C) : (copresentations Y).ShortExact := by
+  have (i : Discrete J) : Mono ((copresentations Y).f.app i) := by dsimp; infer_instance
+  have (i : Discrete J) : Epi ((copresentations Y).g.app i) := by dsimp; infer_instance
+  have : Mono (copresentations Y).f := NatTrans.mono_of_mono_app _
+  have : Epi (copresentations Y).g := NatTrans.epi_of_epi_app _
+  exact ShortComplex.ShortExact.mk' ((ShortComplex.exact_iff_evaluation _).2
     fun i ↦ (TauCeti.injectiveCokernelSequence_shortExact (Y i.as)).exact) inferInstance
     inferInstance
-  exact hS.map_of_exact lim
+
+variable [HasLimitsOfShape (Discrete J) C] [HasExactLimitsOfShape (Discrete J) C]
 
 omit [HasExt C] [HasExactLimitsOfShape (Discrete J) C] in
-/-- The projection of the product of copresentations to the copresentation of a factor. -/
+/-- The product `∏ Yᵢ ⟶ ∏ Iᵢ ⟶ ∏ Qᵢ` of the chosen injective copresentations `Yᵢ ⟶ Iᵢ ⟶ Qᵢ` of
+the members of a family: the image of the family of copresentations under `lim`. -/
+private noncomputable abbrev piCopresentation (Y : J → C) : ShortComplex C :=
+  (copresentations Y).map lim
+
+omit [HasExt C] in
+/-- The product of injective copresentations is short exact, because products of shape `J` are
+exact. -/
+private lemma piCopresentation_shortExact (Y : J → C) : (piCopresentation Y).ShortExact :=
+  (copresentations_shortExact Y).map_of_exact lim
+
+omit [HasExt C] [HasExactLimitsOfShape (Discrete J) C] in
+/-- The middle term `∏ Iᵢ` of the product of copresentations is a product of injective objects,
+so it is injective. -/
+private instance (Y : J → C) : Injective (piCopresentation Y).X₂ :=
+  inferInstanceAs (Injective (∏ᶜ fun i ↦ Injective.under (Y i)))
+
+omit [HasExt C] [HasExactLimitsOfShape (Discrete J) C] in
+/-- The projection of the product of copresentations to the copresentation of a factor, whose
+components are the limit projections. -/
 private noncomputable def piCopresentationπ (Y : J → C) (i : J) :
     piCopresentation Y ⟶ TauCeti.injectiveCokernelSequence (Y i) where
-  τ₁ := Pi.π Y i
-  τ₂ := Pi.π _ i
-  τ₃ := Pi.π _ i
-  comm₁₂ := by simp
-  comm₂₃ := by simp
+  τ₁ := limit.π (copresentations Y).X₁ ⟨i⟩
+  τ₂ := limit.π (copresentations Y).X₂ ⟨i⟩
+  τ₃ := limit.π (copresentations Y).X₃ ⟨i⟩
+  comm₁₂ := (limMap_π (copresentations Y).f ⟨i⟩).symm
+  comm₂₃ := (limMap_π (copresentations Y).g ⟨i⟩).symm
 
 /-- The connecting maps of the copresentations are compatible with the projections. -/
 private lemma extClass_comp_mk₀_π (Y : J → C) (i : J) :
@@ -167,8 +183,7 @@ private lemma bijective_project_one (X : C) (Y : J → C) :
     -- Every component of `a` lifts to `Iᵢ`, so `a` lifts to `∏ Iᵢ`.
     choose b hb using fun i ↦ ((hS i).mk₀_comp_extClass_eq_zero_iff (a ≫ Pi.π _ i)).1
       ((hproj a i).symm.trans (congrFun he i))
-    refine (hT.mk₀_comp_extClass_eq_zero_iff a).2 ⟨Pi.lift b, ?_⟩
-    ext i
+    refine (hT.mk₀_comp_extClass_eq_zero_iff a).2 ⟨Pi.lift b, Pi.hom_ext _ _ fun i ↦ ?_⟩
     simp [hb]
   · choose a ha using fun i ↦ (hS i).exists_mk₀_comp_extClass_eq (e i)
     refine ⟨(mk₀ (Pi.lift a)).comp hT.extClass (zero_add 1), funext fun i ↦ ?_⟩

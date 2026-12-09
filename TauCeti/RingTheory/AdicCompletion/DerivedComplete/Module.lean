@@ -123,12 +123,17 @@ theorem compLeft_comp_telescope (f : R) (g : M →ₗ[R] N) :
   ext x n
   simp
 
+/-- Applying termwise an additive map which commutes with multiplication by `f` commutes with
+each term of the telescope map of `f`. -/
+theorem telescope_apply_compLeft_of_map_smul {f : R} (g : M →+ N)
+    (hg : ∀ x, g (f • x) = f • g x) (x : ℕ → M) (n : ℕ) :
+    telescope N f (fun k ↦ g (x k)) n = g (telescope M f x n) := by
+  rw [telescope_apply, telescope_apply, map_sub, hg]
+
 /-- Applying a linear map termwise commutes with each term of the telescope map. -/
 theorem telescope_apply_compLeft (f : R) (g : M →ₗ[R] N) (x : ℕ → M) (n : ℕ) :
-    telescope N f (fun k ↦ g (x k)) n = g (telescope M f x n) := by
-  simpa only [LinearMap.comp_apply, telescope_apply, LinearMap.compLeft_apply,
-    Function.comp_apply] using
-    (congrFun (DFunLike.congr_fun (compLeft_comp_telescope f g) x) n).symm
+    telescope N f (fun k ↦ g (x k)) n = g (telescope M f x n) :=
+  telescope_apply_compLeft_of_map_smul g.toAddMonoidHom (g.map_smul f) x n
 
 /-- The telescope map of `f` is bijective on `M` if and only if it is bijective on a module
 linearly equivalent to `M`. -/
@@ -356,9 +361,8 @@ theorem subset_range_of_subset_range_add_smul (hM : IsDerivedComplete I M)
     ext n
     have hn : (xs (n + 1) : N) = next (xs n) := by
       simp only [xs, Function.iterate_succ_apply']
-    have hu' : telescope N f (fun n ↦ u (z n)) n = u (telescope M f z n) := by
-      rw [telescope_apply, telescope_apply, map_sub, hu]
-    rw [hu', hz, telescope_apply, hn, hnext (xs n), add_sub_cancel_right]
+    rw [telescope_apply_compLeft_of_map_smul u hu, hz, telescope_apply, hn, hnext (xs n),
+      add_sub_cancel_right]
   exact ⟨z 0, (congrFun ((hN.bijective hf).1 h) 0).symm⟩
 
 /-- **Nakayama's lemma for derived complete modules.** If a subset `K` of a derived `I`-complete

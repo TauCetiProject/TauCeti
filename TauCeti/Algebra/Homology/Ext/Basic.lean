@@ -19,9 +19,10 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 
 * the transport of `Extⁿ(X, Y)` along isomorphisms `X ≅ X'` and `Y ≅ Y'`, additively as
   `TauCeti.extAddEquivOfIso` and `R`-linearly as `TauCeti.extLinearEquivOfIso`;
-* `CategoryTheory.Abelian.Ext.mk₀_sub` and `CategoryTheory.Abelian.Ext.sub_comp`: `Ext.mk₀` and
-  composition of `Ext` classes respect differences, complementing Mathlib's `mk₀_add`, `mk₀_neg`,
-  `add_comp` and `neg_comp`;
+* `CategoryTheory.Abelian.Ext.mk₀_sub`, `CategoryTheory.Abelian.Ext.sub_comp` and
+  `CategoryTheory.Abelian.Ext.comp_sub`: `Ext.mk₀` and composition of `Ext` classes respect
+  differences, complementing Mathlib's `mk₀_add`, `mk₀_neg`, `add_comp`, `neg_comp`, `comp_add` and
+  `comp_neg`;
 * `CategoryTheory.Abelian.Ext.comp_assoc_of_first_deg_zero`: associativity of composition when the
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
@@ -409,6 +410,12 @@ theorem mk₀_sub {X Y : C} (f g : X ⟶ Y) : mk₀ (f - g) = mk₀ f - mk₀ g 
 theorem sub_comp {X Y Z : C} {n : ℕ} (α β : Ext.{w} X Y n) {m : ℕ} (γ : Ext.{w} Y Z m) {p : ℕ}
     (h : n + m = p) : (α - β).comp γ h = α.comp γ h - β.comp γ h := by
   rw [sub_eq_add_neg, add_comp, neg_comp, ← sub_eq_add_neg]
+
+/-- Composition of `Ext` classes is additive in the second argument: differences. -/
+@[simp]
+theorem comp_sub {X Y Z : C} {n : ℕ} (α : Ext.{w} X Y n) {m : ℕ} (β γ : Ext.{w} Y Z m) {p : ℕ}
+    (h : n + m = p) : α.comp (β - γ) h = α.comp β h - α.comp γ h := by
+  rw [sub_eq_add_neg, comp_add, comp_neg, ← sub_eq_add_neg]
 
 /-- Composition of `Ext` classes is associative when the first class has degree zero. -/
 theorem comp_assoc_of_first_deg_zero {X Y Z T : C} {a₂ a₃ a₂₃ : ℕ} (α : Ext.{w} X Y 0)
