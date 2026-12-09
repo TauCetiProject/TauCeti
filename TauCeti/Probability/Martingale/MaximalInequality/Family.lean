@@ -63,6 +63,21 @@ open MeasureTheory
 variable {Ω ι κ : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {u : κ → ι → Ω → ℝ}
   {S : Set ι} {T : ι}
 
+/-- The supremum over a countable family of submartingales of the positive parts at time `T` is
+a.e. measurable. -/
+private lemma aemeasurable_iSup_ofReal [Preorder ι] {ℱ : Filtration ι m0} [Countable κ]
+    (hu : ∀ i, Submartingale (u i) ℱ μ) (T : ι) :
+    AEMeasurable (fun ω ↦ ⨆ i, ENNReal.ofReal (u i T ω)) μ :=
+  AEMeasurable.iSup fun i ↦ ((hu i).integrable T).aemeasurable.ennreal_ofReal
+
+/-- The supremum over a countable family of submartingales of the running maxima of the positive
+parts over a countable set of times is a.e. measurable. -/
+private lemma aemeasurable_iSup_biSup_ofReal [Preorder ι] {ℱ : Filtration ι m0} [Countable κ]
+    (hu : ∀ i, Submartingale (u i) ℱ μ) (hS : S.Countable) :
+    AEMeasurable (fun ω ↦ ⨆ i, ⨆ t ∈ S, ENNReal.ofReal (u i t ω)) μ :=
+  AEMeasurable.iSup fun i ↦ AEMeasurable.biSup S hS fun t _ ↦
+    ((hu i).integrable t).aemeasurable.ennreal_ofReal
+
 /-- **Domination by one martingale.** If the terminal values of a countable family of
 submartingales lie a.e. below an integrable `g`, then the running maxima of the family over a
 countable set of times before `T` lie a.e. below the running maximum of `t ↦ 𝔼[g | ℱ t]`. -/
@@ -92,9 +107,7 @@ theorem eLpNorm_top_iSup_biSup_ofReal_le [Preorder ι] {ℱ : Filtration ι m0} 
   rcases eq_or_ne C ∞ with hC | hC
   · rw [hC]
     exact le_top
-  have hGm : AEStronglyMeasurable G μ :=
-    (AEMeasurable.iSup fun i ↦
-      ((hu i).integrable T).aemeasurable.ennreal_ofReal).aestronglyMeasurable
+  have hGm : AEStronglyMeasurable G μ := (aemeasurable_iSup_ofReal hu T).aestronglyMeasurable
   have hGC : ∀ᵐ ω ∂μ, G ω ≤ C := by
     rw [hC_def, eLpNorm_exponent_top hGm]
     simpa only [eNorm_eq_self] using ae_le_eLpNormEssSup (f := G) (μ := μ)
@@ -112,8 +125,7 @@ theorem eLpNorm_top_iSup_biSup_ofReal_le [Preorder ι] {ℱ : Filtration ι m0} 
         (Eventually.of_forall fun ω ↦ le_max_left (u i T ω) 0),
       ae_bdd_abs_condExp_of_ae_bdd_abs (m := ℱ t) hbdd] with ω h₁ h₂ h₃
     exact h₁.trans (h₂.trans ((le_abs_self _).trans h₃))
-  rw [eLpNorm_exponent_top (AEMeasurable.iSup fun i ↦ AEMeasurable.biSup S hS fun t _ ↦
-    ((hu i).integrable t).aemeasurable.ennreal_ofReal).aestronglyMeasurable]
+  rw [eLpNorm_exponent_top (aemeasurable_iSup_biSup_ofReal hu hS).aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
   filter_upwards [h] with ω hω
   rw [eNorm_eq_self]
@@ -131,8 +143,7 @@ theorem eLpNorm_iSup_biSup_ofReal_le [LinearOrder ι] {ℱ : Filtration ι m0} [
     eLpNorm (fun ω ↦ ⨆ i, ⨆ t ∈ S, ENNReal.ofReal (u i t ω)) p μ ≤
       p / (p - 1) * eLpNorm (fun ω ↦ ⨆ i, ENNReal.ofReal (u i T ω)) p μ := by
   set G : Ω → ℝ≥0∞ := fun ω ↦ ⨆ i, ENNReal.ofReal (u i T ω)
-  have hGm : AEMeasurable G μ :=
-    AEMeasurable.iSup fun i ↦ ((hu i).integrable T).aemeasurable.ennreal_ofReal
+  have hGm : AEMeasurable G μ := aemeasurable_iSup_ofReal hu T
   rcases eq_or_ne (eLpNorm G p μ) ∞ with hGtop | hGtop
   · rw [hGtop, ENNReal.mul_top (ENNReal.div_pos_iff.2
       ⟨(zero_lt_one.trans hp).ne', ENNReal.sub_ne_top hp_top⟩).ne']
@@ -141,7 +152,7 @@ theorem eLpNorm_iSup_biSup_ofReal_le [LinearOrder ι] {ℱ : Filtration ι m0} [
   have hGmem : MemLp G p μ := hGtop.lt_top
   have hGint : Integrable G μ := hGmem.integrable hp.le
   have hGfin : ∀ᵐ ω ∂μ, G ω < ∞ := ae_lt_top' hGm <| by
-    simpa only [HasFiniteIntegral, eNorm_eq_self] using hGint.hasFiniteIntegral.ne
+    simpa only [eNorm_eq_self] using (hasFiniteIntegral_iff_eNorm.1 hGint.hasFiniteIntegral).ne
   set U : Ω → ℝ := fun ω ↦ (G ω).toReal
   have hUm : AEStronglyMeasurable U μ := hGm.ennreal_toReal.aestronglyMeasurable
   have hUeq : eLpNorm U p μ = eLpNorm G p μ := by
@@ -156,8 +167,8 @@ theorem eLpNorm_iSup_biSup_ofReal_le [LinearOrder ι] {ℱ : Filtration ι m0} [
       (le_iSup (fun i ↦ ENNReal.ofReal (u i T ω)) i)
   calc eLpNorm (fun ω ↦ ⨆ i, ⨆ t ∈ S, ENNReal.ofReal (u i t ω)) p μ
       ≤ eLpNorm (fun ω ↦ ⨆ t ∈ S, ENNReal.ofReal (μ[U|ℱ t] ω)) p μ := by
-        refine eLpNorm_mono_eNorm_ae (AEMeasurable.iSup fun i ↦ AEMeasurable.biSup S hS
-          fun t _ ↦ ((hu i).integrable t).aemeasurable.ennreal_ofReal).aestronglyMeasurable ?_
+        refine eLpNorm_mono_eNorm_ae
+          (aemeasurable_iSup_biSup_ofReal hu hS).aestronglyMeasurable ?_
         simpa only [eNorm_eq_self] using
           ae_iSup_biSup_ofReal_le_biSup_condExp hu hS hST hUint hug
     _ ≤ p / (p - 1) * eLpNorm (μ[U|ℱ T]) p μ :=
