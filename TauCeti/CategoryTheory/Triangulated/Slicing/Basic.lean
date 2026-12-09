@@ -177,11 +177,11 @@ lemma phase_last_le_phase (F : HNFiltration P E) [NeZero F.n] (j : Fin F.n) :
     F.phase ⊤ ≤ F.phase j :=
   F.phase_strictAnti.antitone le_top
 
-/-- The isomorphism `Eⱼ ≅ E` of the top step, for an index `j` equal to the last one. -/
+/-- The isomorphism `Eₙ ≅ E` of the top step of a Harder–Narasimhan filtration with a factor,
+with `Eₙ` indexed as the step after the last factor index `⊤`. -/
 @[simps!]
-def isoTopOfEq (F : HNFiltration P E) {j : Fin (F.n + 1)} (hj : j = Fin.last F.n) :
-    F.obj j ≅ E :=
-  eqToIso (congrArg F.obj hj) ≪≫ F.isoTop
+def isoSuccTop (F : HNFiltration P E) [NeZero F.n] : F.obj (⊤ : Fin F.n).succ ≅ E :=
+  eqToIso (congrArg F.obj (by rw [Fin.succ_top, Fin.top_eq_last])) ≪≫ F.isoTop
 
 /-- Transport of a Harder–Narasimhan filtration of `E` to one of `E⟦a⟧` for an integer `a`,
 when `P φ X` implies `P (φ + a) (X⟦a⟧)`: the steps and factors are shifted by `a`, the phases
@@ -209,12 +209,12 @@ def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X 
 
 /-- The phases of `F.shift a hP` at its own indices: the phase at `j : Fin (F.shift a hP).n` is
 `φⱼ + a`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n`. -/
-lemma shift_phase_cast (F : HNFiltration P E) (a : ℤ)
+lemma shift_phase_eq_add (F : HNFiltration P E) (a : ℤ)
     (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
     (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
   (rfl)
 
-/-- A shifted filtration has as many factors as the original. -/
+/-- A shifted filtration has a factor whenever the original filtration has a factor. -/
 instance (F : HNFiltration P E) [NeZero F.n] (a : ℤ)
     (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) : NeZero (F.shift a hP).n :=
   ⟨by simpa using NeZero.ne F.n⟩

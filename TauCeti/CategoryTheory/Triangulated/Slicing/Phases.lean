@@ -12,13 +12,13 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 # The extreme phases of an object of a slicing
 
 Let `s` be a slicing of a pretriangulated category `C`. Every object `E` has a
-Harder–Narasimhan filtration `0 = E₀ → E₁ → ⋯ → Eₙ ≅ E` with factors `A₀, …, Aₙ₋₁`, where
-`Aᵢ ∈ P(φᵢ)` and `φ₀ > ⋯ > φₙ₋₁`. For nonzero `E` the first and last phases `φ₀` and `φₙ₋₁` do
-not depend on the filtration (Bridgeland, the paragraph after Definition 3.3): `φ₀` is the largest
-phase `φ` with a nonzero map from an object of `P φ` to `E`, and `φₙ₋₁` is the smallest phase `φ`
-with a nonzero map from `E` to an object of `P φ`. They are the extreme phases `φ⁺(E)` and
-`φ⁻(E)`. In a filtration with a factor, `φ₀` and `φₙ₋₁` sit at the indices `0` and `⊤` of
-`Fin n`.
+Harder–Narasimhan filtration `E₀ → E₁ → ⋯ → Eₙ ≅ E`, with `E₀` a zero object and factors
+`A₀, …, Aₙ₋₁`, where `Aᵢ ∈ P(φᵢ)` and `φ₀ > ⋯ > φₙ₋₁`. For nonzero `E` the first and last phases
+`φ₀` and `φₙ₋₁` do not depend on the filtration (Bridgeland, the paragraph after Definition 3.3):
+`φ₀` is the largest phase `φ` with a nonzero map from an object of `P φ` to `E`, and `φₙ₋₁` is the
+smallest phase `φ` with a nonzero map from `E` to an object of `P φ`. They are the extreme phases
+`φ⁺(E)` and `φ⁻(E)`. In a filtration with a factor, `φ₀` and `φₙ₋₁` sit at the indices `0` and
+`⊤` of `Fin n`.
 
 ## Main definitions
 
@@ -227,11 +227,11 @@ theorem phiMinus_eq_phiPlus_iff : s.phiMinus E = s.phiPlus E ↔ ∃ φ, s.P φ 
   refine ⟨fun h ↦ ?_, fun ⟨φ, hφ⟩ ↦ by rw [s.phiMinus_eq_of_mem hE hφ, s.phiPlus_eq_of_mem hE hφ]⟩
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
   have := NeZero.of_pos (F.n_pos hE)
-  rw [s.phiMinus_eq_phase F, s.phiPlus_eq_phase F] at h
-  have h0 : (⊤ : Fin F.n) = 0 := F.phase_strictAnti.injective h
+  have h0 : (⊤ : Fin F.n) = 0 := F.phase_strictAnti.injective
+    ((s.phiMinus_eq_phase F).symm.trans (h.trans (s.phiPlus_eq_phase F)))
   obtain ⟨e⟩ := F.nonempty_iso_obj_one_factor_zero
-  exact ⟨_, (s.P _).prop_of_iso
-    (e.symm ≪≫ F.isoTopOfEq (by rw [← h0, Fin.succ_top, Fin.top_eq_last])) (F.mem_factor _)⟩
+  rw [← h0] at e
+  exact ⟨_, (s.P _).prop_of_iso (e.symm ≪≫ F.isoSuccTop) (F.mem_factor _)⟩
 
 /-- A nonzero object lies in `P φ` exactly when both of its extreme phases are `φ`. -/
 theorem P_iff_phiMinus_eq_and_phiPlus_eq (hE : ¬ IsZero E) {φ : ℝ} :
@@ -246,7 +246,7 @@ theorem phiPlus_shift (hE : ¬ IsZero E) (n : ℤ) : s.phiPlus (E⟦n⟧) = s.ph
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
   have := NeZero.of_pos (F.n_pos hE)
   rw [s.phiPlus_eq_phase (F.shift n fun φ X ↦ (s.shift_int_iff φ _ X).2), s.phiPlus_eq_phase F,
-    F.shift_phase_cast, (Fin.cast_eq_zero _ _).2 rfl]
+    F.shift_phase_eq_add, (Fin.cast_eq_zero _ _).2 rfl]
 
 /-- Shifting a nonzero object by `n` adds `n` to `φ⁻`. -/
 @[simp]
@@ -254,7 +254,7 @@ theorem phiMinus_shift (hE : ¬ IsZero E) (n : ℤ) : s.phiMinus (E⟦n⟧) = s.
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
   have := NeZero.of_pos (F.n_pos hE)
   rw [s.phiMinus_eq_phase (F.shift n fun φ X ↦ (s.shift_int_iff φ _ X).2), s.phiMinus_eq_phase F,
-    F.shift_phase_cast, Fin.cast_top]
+    F.shift_phase_eq_add, Fin.cast_top]
 
 /-- For a distinguished triangle `A → E → B → A⟦1⟧` with `E` nonzero,
 `φ⁺(E) ≤ max (φ⁺(A)) (φ⁺(B))`. -/
