@@ -338,6 +338,21 @@ theorem coupledEquation_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
   ext z i
   fin_cases i <;> simp [coupledEquation]
 
+/-- **The coupled equation is smooth in the field.** If the field `x` is `Cⁿ` and `l + 1 ≤ n`,
+then its coupled defect is `Cˡ`. -/
+theorem contDiff_coupledEquation (c : ℝ) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {n l : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hln : l + 1 ≤ n) :
+    ContDiff ℝ l (coupledEquation c x) := by
+  have he := contDiff_euclidean.1 (contDiff_equation hx hln)
+  have hc (j : Fin 4) : ContDiff ℝ l fun z ↦ x z j :=
+    (contDiff_euclidean.1 hx j).of_le (le_self_add.trans hln)
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i
+  · exact (he 0).add ((contDiff_const.mul ((contDiff_const.mul
+      (((hc 2).pow 2).add ((hc 3).pow 2))).sub contDiff_const)).div_const 8)
+  · exact he 1
+  · exact he 2
+
 /-- Dilation multiplies the curvature row by `t²` and the complex rows by `t`,
 while changing the coupling from `c` to `t² c`. -/
 theorem coupledEquation_dilateField (c t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :

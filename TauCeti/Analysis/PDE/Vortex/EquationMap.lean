@@ -64,7 +64,8 @@ are the complexified coordinates of the variation, elements of Mathlib's Bessel-
   field act by `referenceMulCLM`, and those of `x_m + y` by `fieldMulCLM`, which is the
   order-preserving multiplication `fieldMulOrderPreservingCLM` on `H^(k+1)(ℂ)` followed by the
   inclusion into `H^k(ℂ)`. The linearized equation depends analytically on `y`
-  (`contDiff_sobolevLinearizedEquation`).
+  (`contDiff_sobolevLinearizedEquation`), and its variation in `y` is the polarization of the
+  quadratic term (`sobolevQuadraticTerm_add`).
 * A real field `y` lies in `sobolevFields s` exactly when its coordinates are, almost everywhere,
   the `L²` functions of some `u : Fin 4 → H^s(ℂ)`
   (`mem_sobolevFields_iff_exists_inclusionLp_ae_eq`). For such `u` and `C¹` fields, the Sobolev
@@ -516,9 +517,35 @@ theorem sobolevEquation_def (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)
 
 /-! #### Smoothness and the derivative -/
 
+/-- **The polarization of the quadratic term.** As a quadratic form, the quadratic term expands as
+`Q(y + v) = Q(y) + (d₁(y) - d₁(0)) v + Q(v)`, where `d₁(y)` is the linearized equation at `x_m + y`:
+the variation of the linearization is the symmetric bilinear form of `Q`. -/
+theorem sobolevQuadraticTerm_add (hk : 1 ≤ k) (y v : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+    sobolevQuadraticTerm hk (y + v) = sobolevQuadraticTerm hk y +
+      (sobolevLinearizedEquation f m hk y v - sobolevLinearizedEquation f m hk 0 v) +
+        sobolevQuadraticTerm hk v := by
+  have hs := finrank_lt_two_mul_natCast_add_one hk
+  funext i
+  fin_cases i
+  · simp only [Fin.zero_eta, Pi.add_apply, Pi.sub_apply, sobolevQuadraticTerm_apply_zero hk hs,
+      sobolevLinearizedEquation_apply_zero, fieldMulCLM_apply hk hs, map_add, add_apply,
+      Pi.zero_apply, map_zero, zero_apply, map_smul, mulCLM_comm hs (v 2) (y 2),
+      mulCLM_comm hs (v 3) (y 3)]
+    module
+  · simp only [Fin.mk_one, Pi.add_apply, Pi.sub_apply, sobolevQuadraticTerm_apply_one hk hs,
+      sobolevLinearizedEquation_apply_one, fieldMulCLM_apply hk hs, map_add, add_apply,
+      Pi.zero_apply, map_zero, zero_apply, map_sub, map_neg, mulCLM_comm hs (v 0) (y 3),
+      mulCLM_comm hs (v 1) (y 2)]
+    abel
+  · simp only [Fin.reduceFinMk, Pi.add_apply, Pi.sub_apply, sobolevQuadraticTerm_apply_two hk hs,
+      sobolevLinearizedEquation_apply_two, fieldMulCLM_apply hk hs, map_add, add_apply,
+      Pi.zero_apply, map_zero, zero_apply, map_sub, mulCLM_comm hs (v 0) (y 2),
+      mulCLM_comm hs (v 1) (y 3)]
+    abel
+
 /-- The quadratic term has derivative `h ↦ B(y, h) + B(h, y)` at `y`, the difference of the
 linearizations at `x_m + y` and at `x_m`. -/
-private theorem hasFDerivAt_sobolevQuadraticTerm (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+theorem hasFDerivAt_sobolevQuadraticTerm (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
     HasFDerivAt (sobolevQuadraticTerm hk)
       (sobolevLinearizedEquation f m hk y - sobolevLinearizedEquation f m hk 0) y := by
   set μ := mulCLM (finrank_lt_two_mul_natCast_add_one hk)
