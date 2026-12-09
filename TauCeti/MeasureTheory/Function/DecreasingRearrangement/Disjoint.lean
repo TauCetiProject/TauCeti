@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
-public import Mathlib.Analysis.Convex.Function
-import TauCeti.Analysis.Convex.Deriv
+public import TauCeti.Analysis.Convex.Deriv
 
 /-!
 # Integrated rearrangements of disjoint sums
@@ -59,10 +58,8 @@ theorem lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
       add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl hbf)
         (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl hbg)) _
     _ = _ := by
-      rw [mul_comm (ENNReal.ofReal t), ← ENNReal.ofReal_mul hl, ← ENNReal.ofReal_add ha ha,
-        ← ENNReal.ofReal_add (add_nonneg ha ha) (mul_nonneg hl ht)]
-      congr 1
-      ring
+      simp only [two_mul a, ENNReal.ofReal_add (add_nonneg ha ha) (mul_nonneg hl ht),
+        ENNReal.ofReal_add ha ha, ENNReal.ofReal_mul hl, c, mul_comm (ENNReal.ofReal l)]
 
 /-- Adapting van den Bosch's Lemma 3.27, a common concave gauge bound gives
 `2 ψ(t / 2)` for the integrated rearrangement of an a.e. disjoint sum. -/

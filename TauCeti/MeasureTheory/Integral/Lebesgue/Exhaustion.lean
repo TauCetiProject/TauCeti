@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!

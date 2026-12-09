@@ -590,8 +590,8 @@ theorem mul_decreasingRearrangement_le_setLIntegral_Ioc (f : α → ℝ≥0∞) 
 
 private theorem setLIntegral_Ioc_zero_add_const (g : ℝ → ℝ≥0∞) (c : ℝ≥0∞) (t : ℝ) :
     ∫⁻ s in Ioc 0 t, (g s + c) = (∫⁻ s in Ioc 0 t, g s) + ENNReal.ofReal t * c := by
-  rw [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc, sub_zero,
-    mul_comm]
+  simp only [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc,
+    sub_zero, mul_comm]
 
 /-- For every level `c`, `∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
 theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
@@ -644,31 +644,33 @@ theorem lintegral_decreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurab
   le_antisymm (le_iInf (μ.lintegral_decreasingRearrangement_le_lintegral_sub hf t))
     (iInf_le_of_le _ (μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf t).ge)
 
-private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
-    {a l : ℝ} (hl : 0 ≤ l)
-    (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
-      ENNReal.ofReal (a + l * s)) (n : ℕ) :
-    ∫⁻ r in Ioc 0 (n : ℝ), (μ.decreasingRearrangement f r - ENNReal.ofReal l) ≤
-      ENNReal.ofReal a := by
-  set c := ENNReal.ofReal l
+/-- The integral of the rearrangement truncated above a finite level equals the integral
+up to the clipped superlevel mass, minus the level times that mass. -/
+theorem setLIntegral_decreasingRearrangement_tsub (c : ℝ≥0∞) (hc : c ≠ ∞)
+    {t : ℝ} (ht : 0 ≤ t) :
+    let m := (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal
+    ∫⁻ r in Ioc 0 t, (μ.decreasingRearrangement f r - c) =
+      (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) - ENNReal.ofReal m * c := by
   let d := μ {x | c < f x}
   -- Split at the end of the superlevel set, clipped to the integration interval.
-  let m := (min (ENNReal.ofReal n) d).toReal
+  let m := (min (ENNReal.ofReal t) d).toReal
+  change (∫⁻ r in Ioc 0 t, (μ.decreasingRearrangement f r - c)) =
+    (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) - ENNReal.ofReal m * c
   have hm0 : 0 ≤ m := ENNReal.toReal_nonneg
-  have hmfin : min (ENNReal.ofReal n) d ≠ ∞ :=
+  have hmfin : min (ENNReal.ofReal t) d ≠ ∞ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_left _ _)
-  have hmn : m ≤ n := by
-    simpa only [m, ENNReal.toReal_ofReal (Nat.cast_nonneg n)] using
-      ENNReal.toReal_mono ENNReal.ofReal_ne_top (min_le_left (ENNReal.ofReal n) d)
+  have hmn : m ≤ t := by
+    simpa only [m, ENNReal.toReal_ofReal ht] using
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top (min_le_left (ENNReal.ofReal t) d)
   -- Past the split, the rearrangement is at most the truncation level.
-  have htail : ∀ r ∈ Ioc m (n : ℝ), μ.decreasingRearrangement f r - c = 0 := by
+  have htail : ∀ r ∈ Ioc m t, μ.decreasingRearrangement f r - c = 0 := by
     intro r hr
     apply tsub_eq_zero_of_le
     rw [μ.decreasingRearrangement_le_iff]
     have hlt : ENNReal.ofReal m < ENNReal.ofReal r :=
       (ENNReal.ofReal_lt_ofReal_iff (hm0.trans_lt hr.1)).2 hr.1
     rw [ENNReal.ofReal_toReal hmfin] at hlt
-    rcases min_choice (ENNReal.ofReal n) d with he | he
+    rcases min_choice (ENNReal.ofReal t) d with he | he
     · rw [he] at hlt
       exact (hlt.not_ge (ENNReal.ofReal_le_ofReal hr.2)).elim
     · rw [he] at hlt
@@ -676,8 +678,6 @@ private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
   rw [← Ioc_union_Ioc_eq_Ioc hm0 hmn, lintegral_union measurableSet_Ioc
     (Ioc_disjoint_Ioc_of_le le_rfl), setLIntegral_congr_fun measurableSet_Ioc htail,
     lintegral_zero, add_zero]
-  rcases hm0.eq_or_lt with hm | hm
-  · simp [← hm]
   -- Before the split, the rearrangement dominates the truncation level.
   have hbig : ∀ᵐ r ∂(volume.restrict (Ioc 0 m)), c ≤ μ.decreasingRearrangement f r := by
     rw [← restrict_Ioo_eq_restrict_Ioc]
@@ -686,17 +686,31 @@ private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
       (ENNReal.ofReal_lt_ofReal_iff (hr.1.trans hr.2)).2 hr.2
     rw [ENNReal.ofReal_toReal hmfin] at hlt
     exact (μ.lt_decreasingRearrangement_iff.2 (hlt.trans_le (min_le_right _ _))).le
-  -- Restore the constant on the head and apply the affine bound at the split.
-  have hsum : (∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c)) +
-      ENNReal.ofReal (l * m) ≤ ENNReal.ofReal (a + l * m) := by
-    calc (∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c)) + ENNReal.ofReal (l * m)
-        = ∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c + c) := by
-          rw [setLIntegral_Ioc_zero_add_const, ENNReal.ofReal_mul hl, mul_comm c]
-      _ ≤ ∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r :=
-        lintegral_mono_ae (hbig.mono fun _ hr ↦ (tsub_add_cancel_of_le hr).le)
-      _ ≤ _ := hb m hm
-  have hle := ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top hsum
-  simpa only [← ENNReal.ofReal_sub _ (mul_nonneg hl hm0), add_sub_cancel_right] using hle
+  have hadd :
+      (∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c)) + ENNReal.ofReal m * c =
+        ∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r := by
+    rw [← setLIntegral_Ioc_zero_add_const]
+    exact lintegral_congr_ae (hbig.mono fun _ hr ↦ tsub_add_cancel_of_le hr)
+  rw [← hadd, ENNReal.add_sub_cancel_right (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hc)]
+
+private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
+    {a l : ℝ} (hl : 0 ≤ l)
+    (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
+      ENNReal.ofReal (a + l * s)) (n : ℕ) :
+    ∫⁻ r in Ioc 0 (n : ℝ), (μ.decreasingRearrangement f r - ENNReal.ofReal l) ≤
+      ENNReal.ofReal a := by
+  rw [μ.setLIntegral_decreasingRearrangement_tsub _ ENNReal.ofReal_ne_top (Nat.cast_nonneg n)]
+  let m := (min (ENNReal.ofReal n) (μ {x | ENNReal.ofReal l < f x})).toReal
+  change (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) -
+    ENNReal.ofReal m * ENNReal.ofReal l ≤ ENNReal.ofReal a
+  rcases ENNReal.toReal_nonneg.eq_or_lt with (hm : 0 = m) | (hm : 0 < m)
+  · simp [← hm]
+  calc
+    _ ≤ ENNReal.ofReal (a + l * m) - ENNReal.ofReal m * ENNReal.ofReal l :=
+      tsub_le_tsub_right (hb m hm) _
+    _ = _ := by
+      rw [← ENNReal.ofReal_mul' hl, mul_comm m l, ← ENNReal.ofReal_sub _ (mul_nonneg hl hm.le),
+        add_sub_cancel_right]
 
 /-- An affine upper bound on the integrated rearrangement bounds the integral above
 the slope of the affine function. -/

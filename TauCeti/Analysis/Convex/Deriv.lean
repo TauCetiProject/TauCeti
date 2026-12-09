@@ -138,13 +138,12 @@ end ConvexOn
 
 namespace ConcaveOn
 
-/-- At each point of an open domain, a real concave function lies below a supporting line. -/
+/-- A real concave function lies below a supporting line at every interior point. -/
 theorem exists_supporting_slope {S : Set ℝ} {ψ : ℝ → ℝ}
-    (hψ : ConcaveOn ℝ S ψ) (hS : IsOpen S) {a : ℝ} (ha : a ∈ S) :
+    (hψ : ConcaveOn ℝ S ψ) {a : ℝ} (ha : a ∈ interior S) :
     ∃ l : ℝ, ∀ s ∈ S, ψ s ≤ ψ a + l * (s - a) := by
   refine ⟨-derivWithin (-ψ) (Ioi a) a, fun s hs ↦ ?_⟩
-  have ha' : a ∈ interior S := hS.interior_eq.symm ▸ ha
-  have h := hψ.neg.add_rightDeriv_mul_sub_le ha' hs
+  have h := hψ.neg.add_rightDeriv_mul_sub_le ha hs
   simp only [Pi.neg_apply] at h
   linarith only [h]
 
@@ -153,7 +152,8 @@ with nonnegative slope and intercept at every point. -/
 theorem exists_nonneg_supporting_slope {ψ : ℝ → ℝ}
     (hc : ConcaveOn ℝ (Ioi 0) ψ) (hψ : ∀ s > 0, 0 ≤ ψ s) {a : ℝ} (ha : 0 < a) :
     ∃ l ≥ 0, 0 ≤ ψ a - l * a ∧ ∀ s > 0, ψ s ≤ ψ a + l * (s - a) := by
-  obtain ⟨l, hl⟩ := hc.exists_supporting_slope isOpen_Ioi ha
+  have hai : a ∈ interior (Ioi (0 : ℝ)) := by rwa [isOpen_Ioi.interior_eq]
+  obtain ⟨l, hl⟩ := hc.exists_supporting_slope hai
   have hl₀ : 0 ≤ l := by
     by_contra! hneg
     -- A negative slope eventually makes the supporting line negative.
