@@ -34,11 +34,13 @@ replaces `v j` by `v j - μ (F_{j+1/2} - F_{j-1/2})`.
 * `TauCeti.conservativeUpdate_const`: constant grid functions are fixed points of the update.
 * `TauCeti.isConsistentFlux_laxFriedrichsFlux`: the Lax–Friedrichs flux is consistent with `f`
   when `2 ≠ 0` in the coefficient division ring.
-* `TauCeti.conservativeUpdate_laxFriedrichsFlux`: for `μ ≠ 0` the Lax–Friedrichs update is
+* `TauCeti.conservativeUpdate_laxFriedrichsFlux`: for `μ ≠ 0`, over a field in which `2 ≠ 0`,
+  the Lax–Friedrichs update is
   `(v (j + 1) + v (j - 1)) / 2 - μ / 2 * (f (v (j + 1)) - f (v (j - 1)))`;
   `TauCeti.conservativeUpdate_zero`: for `μ = 0` it is the identity.
-* `TauCeti.summable_numericalFlux_sub`: for a flux between normed groups that is Lipschitz
-  near the zero state and norm-summable grid data, the flux differences are summable.
+* `TauCeti.summable_numericalFlux_sub`: for a flux from a normed additive group to a complete
+  normed additive group that is Lipschitz near the zero state and norm-summable grid data,
+  the flux differences are summable.
 * `TauCeti.tsum_sub_smul_numericalFlux_sub`: conservation for norm-summable data in a real
   Banach space, with a real scalar mesh ratio.
 * `TauCeti.tsum_conservativeUpdate`: conservation. For a real flux that is Lipschitz near the
@@ -170,7 +172,7 @@ theorem numericalFlux_laxFriedrichsFlux (f : 𝕜 → 𝕜) (μ : 𝕜) (v : ℤ
       (f (v j) + f (v (j + 1))) / 2 - (v (j + 1) - v j) / (2 * μ) := by
   simp [numericalFlux_def, laxFriedrichsFlux_def]
 
-/-- The Lax–Friedrichs update for `μ ≠ 0`, over a field:
+/-- The Lax–Friedrichs update for `μ ≠ 0`, over a field in which `2 ≠ 0`:
 `(v (j + 1) + v (j - 1)) / 2 - (μ / 2) (f (v (j + 1)) - f (v (j - 1)))`. -/
 theorem conservativeUpdate_laxFriedrichsFlux {𝕜 : Type*} [Field 𝕜] [NeZero (2 : 𝕜)] (f : 𝕜 → 𝕜)
     {μ : 𝕜} (hμ : μ ≠ 0) (v : ℤ → 𝕜) (j : ℤ) :
@@ -227,8 +229,8 @@ private theorem numericalFlux_summable_sub_and_tendsto
       gcongr
       exact (norm_sub_le _ _).trans (add_le_add (hnorm j) (hnorm (j - 1)))
 
-/-- For a flux between normed additive groups that is Lipschitz near the zero state and
-norm-summable grid data, the flux differences are summable. -/
+/-- For a flux from a normed additive group to a complete normed additive group that is
+Lipschitz near the zero state and norm-summable grid data, the flux differences are summable. -/
 theorem summable_numericalFlux_sub
     {E G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup G] [CompleteSpace G]
     {F : (Fin (p + q + 1) → E) → G} {v : ℤ → E}
