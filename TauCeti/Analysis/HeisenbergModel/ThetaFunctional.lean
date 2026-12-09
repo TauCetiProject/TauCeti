@@ -269,17 +269,17 @@ theorem continuous_apply_mul_conj (hℓ : IsLatticeInvariant φ ℓ) (hℓ' : Is
     (hℓ.apply_mul_conj_add hℓ' f f')
 
 variable [LocallyCompactSpace W] [CompactSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)}
-  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+  [IsFiniteMeasure ν] [ν.IsAddRightInvariant]
 
-/-- **The mean of an invariant pair of forms**: for forms `ℓ`, `ℓ'` invariant under the lattice,
-the mean over `W / φ(I)` of `ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))` is `c · ⟨f', f⟩`, where `c` is the
-same mean for `f = f' = e`. -/
-theorem integral_eq_mul_innerSL (hφ : β.IsSelfDualLattice φ) (hℓ : IsLatticeInvariant φ ℓ)
+/-- **The mean of an invariant pair of forms**: for a closed lattice `φ(I)` and forms `ℓ`, `ℓ'`
+invariant under it, the mean over `W / φ(I)` of `ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))` is `c · ⟨f', f⟩`,
+where `c` is the same mean for `f = f' = e`. -/
+theorem integral_eq_mul_innerSL (hφ : IsClosed (φ.range : Set W)) (hℓ : IsLatticeInvariant φ ℓ)
     (hℓ' : IsLatticeInvariant φ ℓ') (f f' : ReproducingModel β μ e) :
     ∫ q, ℓ (heisenbergRep (Quotient.out q) f) * conj (ℓ' (heisenbergRep (Quotient.out q) f')) ∂ν =
       (∫ q, ℓ (heisenbergRep (Quotient.out q) vacuum) *
         conj (ℓ' (heisenbergRep (Quotient.out q) vacuum)) ∂ν) * innerSL f' f := by
-  have := hφ.isClosed_range
+  have := hφ
   -- Schur's lemma for the forms `(v, w) ↦ conj (ℓ' (ϱ x v)) · ℓ (ϱ x w)`.
   let B (q : W ⧸ φ.range) : ReproducingModel β μ e →L⋆[ℂ] ReproducingModel β μ e →L[ℂ] ℂ :=
     (_root_.innerSL ℂ (E := ℂ)).bilinearComp (ℓ' ∘L heisenbergRep (Quotient.out q))
@@ -423,7 +423,7 @@ theorem hasSum_mul_innerSL (hφ : β.IsSelfDualLattice φ) (hℓ : IsLatticeInva
     rw [QuotientAddGroup.mk_zero] at h_val
     simpa [h_val] using h
   -- The coefficient at `γ` is the mean for the pair `ϱ (φ γ) f`, `f'`.
-  rw [← hℓ.integral_eq_mul_innerSL hφ hℓ']
+  rw [← hℓ.integral_eq_mul_innerSL hφ.isClosed_range hℓ']
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
   simp only [HeisenbergDatum.IsSelfDualLattice.coe_characterFamily_apply, map_neg, β.neg_apply,
     heisenbergRep.apply_apply, map_smul, smul_eq_mul, hℓ.apply_heisenbergRep_add]
@@ -526,17 +526,21 @@ theorem eq_smul (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν �
   rw [_root_.smul_apply, smul_eq_mul]
   exact mul_right_cancel₀ ((map_ne_zero _).2 hu) (h.trans (mul_assoc ..).symm)
 
-/-- For a theta functional `θ`, `⟨f, f'⟩` is the mean of `θ (ϱ x f') · conj (θ (ϱ x f))`. -/
-theorem innerSL_eq_integral (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ)
-    (f f' : ReproducingModel β μ e) :
+omit [IsProbabilityMeasure ν] in
+/-- For a closed lattice `φ(I)`, a finite right-invariant measure `ν` and a theta functional `θ`,
+`⟨f, f'⟩` is the mean of `θ (ϱ x f') · conj (θ (ϱ x f))`. -/
+theorem innerSL_eq_integral [IsFiniteMeasure ν] (hφ : IsClosed (φ.range : Set W))
+    (hθ : IsThetaFunctional φ ν θ) (f f' : ReproducingModel β μ e) :
     innerSL f f' = ∫ q, θ (heisenbergRep (Quotient.out q) f') *
       conj (θ (heisenbergRep (Quotient.out q) f)) ∂ν := by
   rw [hθ.isLatticeInvariant.integral_eq_mul_innerSL hφ hθ.isLatticeInvariant,
     hθ.integral_mul_conj_eq_one, one_mul]
 
-/-- **Theta functions determine vectors**: for a theta functional `θ`, a vector `f` of the model
-is determined by its theta function `x ↦ θ (ϱ x f)`. -/
-theorem injective_apply_heisenbergRep (hφ : β.IsSelfDualLattice φ)
+omit [IsProbabilityMeasure ν] in
+/-- **Theta functions determine vectors**: for a closed lattice `φ(I)`, a finite right-invariant
+measure `ν` and a theta functional `θ`, a vector `f` of the model is determined by its theta
+function `x ↦ θ (ϱ x f)`. -/
+theorem injective_apply_heisenbergRep [IsFiniteMeasure ν] (hφ : IsClosed (φ.range : Set W))
     (hθ : IsThetaFunctional φ ν θ) :
     Function.Injective fun (f : ReproducingModel β μ e) (x : W) ↦ θ (heisenbergRep x f) := by
   intro f₁ f₂ h
