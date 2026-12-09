@@ -430,10 +430,13 @@ theorem analyticOrderAt_prod_map_fiberMultiset_of_isProperMap [T2Space X] (hp : 
     have hm : 0 < localMultiplicity f x :=
       (localMultiplicity_pos_iff (.of_forall fun x' ↦ hf x')).2 (hne x)
     have htrans : analyticOrderAt (F x) (e' y₀) = analyticOrderAt (g ∘ (e x).symm) 0 := by
-      rw [← analyticOrderAt_prod_map_nthRoots hG hm, ← sub_self (e' y₀),
-        ← analyticOrderAt_comp_of_deriv_ne_zero (g := fun z ↦ z - e' y₀)
-          (analyticAt_id.sub analyticAt_const) (by simp)]
-      rfl
+      -- `F x` is the product over the roots, composed with the recentring `z ↦ z - e' y₀`.
+      have hFx : F x = (fun s ↦ ((nthRoots (localMultiplicity f x) s).map
+          (g ∘ (e x).symm)).prod) ∘ fun z ↦ z - e' y₀ := by
+        simp only [F, Function.comp_def]
+      rw [hFx, analyticOrderAt_comp_of_deriv_ne_zero (g := fun z ↦ z - e' y₀)
+        (analyticAt_id.sub analyticAt_const) (by simp), sub_self,
+        analyticOrderAt_prod_map_nthRoots hG hm]
     rw [htrans]
     split_ifs with hgx
     · -- At a zero of `g`, the order in the chart `e x` is the local multiplicity of `g`.

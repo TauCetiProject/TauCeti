@@ -15,6 +15,7 @@ import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Polynomial
 import Mathlib.Topology.ContinuousMap.Units
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -467,10 +468,7 @@ theorem analyticAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ G 0)
     have hcard : Multiset.card ((nthRoots m s).map G) = m := by
       rw [Multiset.card_map, nthRoots, ← (IsAlgClosed.splits _).natDegree_eq_card_roots,
         natDegree_X_pow_sub_C]
-    have hesymm (t : Multiset ℂ) : t.esymm (Multiset.card t) = t.prod := by
-      rw [Multiset.esymm, Multiset.powersetCard_self, Multiset.map_singleton,
-        Multiset.sum_singleton]
-    rw [← hesymm, hcard]
+    rw [← Multiset.esymm_card_eq_prod, hcard]
   simp_rw [hprod]
   exact analyticAt_esymm_of_forall_analyticAt_sum_map_pow m fun j _ _ ↦ by
     simpa only [Multiset.map_map, Function.comp_def] using

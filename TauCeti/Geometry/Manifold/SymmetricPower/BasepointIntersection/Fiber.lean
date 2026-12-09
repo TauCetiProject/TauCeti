@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Number
 public import TauCeti.Geometry.Manifold.SymmetricPower.Fiber
-import TauCeti.Analysis.Analytic.Order
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
 
 /-!
@@ -38,7 +37,8 @@ with `z`, read through `f`.
 
 In an elementary-symmetric chart at the tuple over `y`, the divisor `V_z` is the vanishing of the
 monic polynomial of the points in the coordinate patch `V` of `z`, evaluated at the coordinate
-`φ z`. Along the curve this equation is the product over the fibre of `f` of the function equal to
+`φ z` (`TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`). Along the curve
+this equation is the product over the fibre of `f` of the function equal to
 `φ z - φ (u x)` when `u x ∈ V` and to `1` otherwise, and the order of a product along the fibres
 of `f` is the sum of the orders of its factor over the fibre
 (`TauCeti.RiemannSurface.analyticOrderAt_prod_map_fiberMultiset_of_isProperMap`).
@@ -149,67 +149,6 @@ variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold �
   (f : FiniteHolomorphicMap X Y) (hp : IsProperMap f) {u : X → Z}
   {e' : OpenPartialHomeomorph Y ℂ} (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 Y)
 
-open Classical in
-/-- The order of a curve with the basepoint divisor `V_z`, read through the coordinate patch of `z`.
-In the chosen elementary-symmetric chart at `F w`, the divisor is the vanishing of the monic
-polynomial of the points of the tuple in the patch `V` of `z`, evaluated at `φ z`, where `φ` is the
-chart of `Z` on `V`. So the intersection order is the order of the product, over the points `a` of
-`F t`, of `φ z - φ a` for `a ∈ V` and of `1` otherwise. Every point of `F w` lies in an open patch
-equal to `V` or disjoint from it. -/
-private theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod {n : ℕ}
-    {F : ℂ → Sym Z n} {w : ℂ} {z : Z} (hFc : ContinuousAt F w)
-    (ha : AnalyticAt ℂ (fun t ↦ symChartAt (K := ℂ) (F w) (F t)) w) (hz : z ∈ F w) :
-    ∃ (V : Set Z) (φ : OpenPartialHomeomorph Z ℂ), IsOpen V ∧ z ∈ V ∧ V ⊆ φ.source ∧
-      φ ∈ atlas ℂ Z ∧ (∀ a ∈ F w, ∃ W, IsOpen W ∧ a ∈ W ∧ (W = V ∨ Disjoint W V)) ∧
-      basepointIntersectionOrder z F w = analyticOrderAt
-        (fun t ↦ ((F t : Multiset Z).map fun a ↦ if a ∈ V then φ z - φ a else 1).prod) w := by
-  -- The chosen chart `C` at `F w` is built from disjoint coordinate patches `V i`; the points of
-  -- `F w` lie in them, and `z` lies in the patch `V j`, with coordinate `φ`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (F w)
-  set C := symChartAt (K := ℂ) (F w)
-  have hsrc (s : Sym Z n) : s ∈ C.source ↔ s ∈ range (Sym.sumSubtype V m hm) := by
-    rw [hC, symOpenPartialHomeomorph_source]
-  obtain ⟨hpatch, -⟩ :=
-    (Sym.mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source (F w)))
-  obtain ⟨j, hzj⟩ := hpatch z hz
-  set φ := chartAt ℂ (j : Z)
-  -- In `C`, the divisor `V_z` is the affine hyperplane `ℓ = -φ z ^ m j`.
-  set ℓ : (Fin n → ℂ) →L[ℂ] ℂ :=
-    ∑ k : Fin (m j), φ z ^ (k : ℕ) • ContinuousLinearMap.proj (e ⟨j, k⟩)
-  have hℓ (c : Fin n → ℂ) : ℓ c = ∑ k : Fin (m j), c (e ⟨j, k⟩) * φ z ^ (k : ℕ) := by
-    simp [ℓ, mul_comm]
-  have hℓz : ∀ s ∈ C.source, s ∈ Sym.basepointDivisor z ↔ ℓ (C s) = -φ z ^ m j := by
-    intro s hs
-    rw [hC] at hs ⊢
-    rw [mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero _ V m hm hVo hVsub hVdisj e
-      hne hzj hs, hℓ, add_comm, add_eq_zero_iff_eq_neg]
-  -- Its equation `ℓ + φ z ^ m j` is the product, over the points `a ∈ V j` of the tuple, of
-  -- `φ z - φ a`.
-  have hval : ∀ s ∈ C.source, ℓ (C s) + φ z ^ m j =
-      ((s : Multiset Z).map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod := by
-    intro s hs
-    obtain ⟨p, rfl⟩ := (hsrc s).1 hs
-    have hfilter (t : Multiset Z) : (t.map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod =
-        ((t.filter (· ∈ V j)).map fun a ↦ φ z - φ a).prod := by
-      induction t using Multiset.induction_on with
-      | empty => simp
-      | cons a t ih => by_cases ha : a ∈ V j <;> simp [ha, ih]
-    rw [hℓ, hfilter, Sym.filter_mem_sumSubtype hVdisj, hC]
-    simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
-    rw [add_comm, ← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
-      Sym.eval_toMonic, Sym.coe_map, Multiset.map_map, Multiset.map_map]
-    rfl
-  refine ⟨V j, φ, hVo j, hzj, hVsub j, chart_mem_atlas ℂ _, fun a ha ↦ ?_, ?_⟩
-  · obtain ⟨i, hi⟩ := hpatch a ha
-    rcases eq_or_ne i j with rfl | hij
-    · exact ⟨V i, hVo i, hi, .inl rfl⟩
-    · exact ⟨V i, hVo i, hi, .inr (hVdisj hij)⟩
-  rw [basepointIntersectionOrder_eq_analyticOrderAt_sub hFc (mem_symChartAt_source _) ha hℓz]
-  refine analyticOrderAt_congr ?_
-  filter_upwards [hFc.preimage_mem_nhds (C.open_source.mem_nhds (mem_symChartAt_source _))]
-    with t ht
-  rw [sub_neg_eq_add, hval _ ht]
-
 include he' in
 /-- **The intersection order of the unordered fibres with the basepoint divisor.** Let
 `f : X → Y` be a proper finite holomorphic map to a connected Riemann surface, `e'` a chart of
@@ -259,7 +198,7 @@ theorem basepointIntersectionOrder_fiberSym_comp_symm (hu : MDifferentiable 𝓘
     filter_upwards [hc] with x' hx'
     exact (patch_eq_zero_iff hzV hVφ (u x')).1 (hx'.trans (hc.self_of_nhds.symm.trans hgx))
   rw [horder, analyticOrderAt_congr (g := fun t ↦ ((fiberMultiset f (e'.symm t)).map g).prod)
-      (.of_forall fun t ↦ by rw [comp_apply, coe_fiberSym, Multiset.map_map]; rfl),
+      (.of_forall fun t ↦ by simp only [comp_apply, coe_fiberSym, Multiset.map_map, g]),
     analyticOrderAt_prod_map_fiberMultiset_of_isProperMap f.holomorphic f.not_eventuallyConst he'
       hy hg hp hg₀]
   congr 1
@@ -320,12 +259,6 @@ theorem basepointIntersectionNumber_fiberSym_comp_symm (hu : MDifferentiable �
       htt' (hinj (hU (hmaps.image_subset ht)) (hU (hmaps.image_subset ht'))
         ((hx.1 : f x = _).symm.trans hx'.1))) (hfin.image _)
     fun t _ ↦ (f.finite_fiber _).inter_of_left _).symm
-
-omit [T2Space X] in
-/-- The identity of a Riemann surface is constant near no point. -/
-private theorem not_eventuallyConst_id (x : X) : ¬ EventuallyConst (id : X → X) (𝓝 x) :=
-  (localMultiplicity_pos_iff (.of_forall fun _ ↦ mdifferentiableAt_id)).1
-    (by rw [localMultiplicity_id]; exact one_pos)
 
 include he' in
 open scoped Classical in

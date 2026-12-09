@@ -434,6 +434,11 @@ theorem localMultiplicity_id (x : X) : localMultiplicity (id : X → X) x = 1 :=
   · filter_upwards [(chartAt ℂ x).open_target.mem_nhds (mem_chart_target ℂ x)] with z hz
     simp [(chartAt ℂ x).right_inv hz]
 
+/-- The identity of a Riemann surface is constant near no point. -/
+theorem not_eventuallyConst_id (x : X) : ¬ EventuallyConst (id : X → X) (𝓝 x) :=
+  (localMultiplicity_pos_iff (.of_forall fun _ ↦ mdifferentiableAt_id)).1
+    (by rw [localMultiplicity_id]; exact one_pos)
+
 /-- A chart of the maximal atlas has local multiplicity `1` at every point of its domain. -/
 theorem localMultiplicity_eq_one_of_mem_maximalAtlas {e : OpenPartialHomeomorph X ℂ}
     (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source) : localMultiplicity e x = 1 :=
