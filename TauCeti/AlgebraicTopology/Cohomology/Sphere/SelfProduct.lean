@@ -18,8 +18,11 @@ import TauCeti.Algebra.Ring.Basic
 
 The pullbacks of the normalized top class of `Sⁿ` along the first and second projections
 form a basis of `Hⁿ(Sⁿ × Sⁿ; k)` for `n > 0`, over any commutative ring. Their squares
-vanish, and their ordered cup product evaluates to one on the cross product of the native
-homology generators. The reverse order contributes the sign `(-1)^(n*n)`.
+vanish, and their ordered cup product evaluates on a cross product `u × v` to the product
+`⟨θ, u⟩ ⟨θ, v⟩` of the values of the dual `θ` of the native homology generator
+(`TauCeti.singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross`), so to one
+on the cross product of the native homology generators. The reverse order contributes the sign
+`(-1)^(n*n)`.
 
 In even dimension the matrix is the hyperbolic plane. In particular this computes the
 integral cup pairing of `S² × S²`, with the factor classes and their signs retained.
@@ -126,6 +129,26 @@ lemma singularCup_sphereSelfProd_basis_self (d : ℕ) (i : Fin 2) :
       singularCohomologySphereSelfProdBasis_one, TopCat.singularCup_naturality,
       TopCat.singularCup_singularCohomologyTopCatSphereGenerator_self, map_zero]
 
+/-- The ordered product of the factor classes evaluates on a cross product `u × v` to
+`⟨θ, u⟩ ⟨θ, v⟩`, where `θ` is the dual of the standard generator of `H_{d+1}(Sᵈ⁺¹; k)`. -/
+lemma singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross (d : ℕ)
+    (u v : ((singularHomologyFunctor (ModuleCat.{w} k) (d + 1)).obj
+      (𝟙_ (ModuleCat.{w} k))).obj (TopCat.sphere.{w} (d + 1))) :
+    (TopCat.sphere.{w} (d + 1) ⊗ TopCat.sphere.{w} (d + 1)).singularCupPairing k rfl
+      (((singularHomologyFunctor (ModuleCat.{w} k) (d + 1 + (d + 1))).map
+        (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app _
+        (TopCat.singularHomologyCross _ _ (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k))
+          (d + 1) (d + 1) (d + 1 + (d + 1)) rfl (u ⊗ₜ v)))
+      (singularCohomologySphereSelfProdBasis k d 0)
+      (singularCohomologySphereSelfProdBasis k d 1) =
+      (TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+          (singularCohomologyTopCatSphereGenerator k d) u *
+        (TopCat.sphere.{w} (d + 1)).singularKronecker k (d + 1)
+          (singularCohomologyTopCatSphereGenerator k d) v := by
+  rw [singularCohomologySphereSelfProdBasis_zero, singularCohomologySphereSelfProdBasis_one,
+    TopCat.singularCupPairing_apply,
+    TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross]
+
 /-- The ordered product of the factor classes evaluates to one on the cross product
 of the standard homology generators. -/
 lemma singularCupPairing_sphereSelfProd_basis_zero_one (d : ℕ) :
@@ -133,9 +156,8 @@ lemma singularCupPairing_sphereSelfProd_basis_zero_one (d : ℕ) :
       (singularHomologySphereSelfProdClass k d)
       (singularCohomologySphereSelfProdBasis k d 0)
       (singularCohomologySphereSelfProdBasis k d 1) = 1 := by
-  rw [singularCohomologySphereSelfProdBasis_zero, singularCohomologySphereSelfProdBasis_one,
-    TopCat.singularCupPairing_apply, singularHomologySphereSelfProdClass_def,
-    TopCat.singularKronecker_singularCup_fst_snd_singularHomologyCross]
+  rw [singularHomologySphereSelfProdClass_def,
+    singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross]
   simp
 
 /-- Reversing the order of the factor classes gives the middle-degree commutativity sign. -/
