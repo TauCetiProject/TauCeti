@@ -53,8 +53,8 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   `cylindricalEndLift_inf_mem_puncturedSphereTruncation`: the end pieces lie in `Σ_R`.
 * `injective_of_pairwise_add_le_norm_sub`: if the discs are pairwise disjoint and the scales
   nonzero, the centers are distinct.
-* `nonempty_interior_puncturedSphereTruncation`: under the same hypotheses, `Σ_R` has nonempty
-  interior for `R ≥ 1`.
+* `nonempty_interior_puncturedSphereTruncation`: for finitely many pairwise disjoint input discs
+  with nonzero scales inside the disc `‖w‖ ≤ 2 exp (2π)`, `Σ_R` has nonempty interior for `R ≥ 1`.
 * `exists_add_mul_cylindricalEndLift_eq`: the converse for the input ends; for the output end it
   is `Puncture.exists_cylindricalEndLift_inf_eq`.
 * `add_mul_cylindricalEndLift_ne`: a point with `s > 0` on an input end is no center, and
