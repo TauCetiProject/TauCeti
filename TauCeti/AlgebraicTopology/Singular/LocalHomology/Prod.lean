@@ -1042,6 +1042,42 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
   rw [hid] at hnat
   exact hnat.symm
 
+/-- **The local cross product of the classes of two points.** For `x ∈ M`, `y ∈ N`, `S ⊆ M` and
+`T ⊆ N`, the local cross product of the class of `x` in `H₀(M, M ∖ S; ℤ)` and of the class of `y`
+in `H₀(N, N ∖ T; ℤ)` is the class of `(x, y)` in `H₀(M × N, M × N ∖ S × T; ℤ)`. -/
+theorem localHomologyCross_localHomologyPointClass_tmul (S : Set M) (T : Set N) (x : M) (y : N) :
+    localHomologyCross S T 0 0
+        (localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) S x 1 ⊗ₜ
+          localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) T y 1) =
+      localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) (S ×ˢ T) (x, y) 1 := by
+  -- Changing coefficients from `ULift ℤ` to `ℤ` sends the class of a point to the class of the
+  -- point.
+  have hsec (X : TopCat.{0}) (z : X) : (uliftIntHomologyIso X 0).hom
+      (singularHomology₀Section (ModuleCat.of ℤ (ULift.{0} ℤ)) z 1) =
+        singularHomology₀Section (ModuleCat.of ℤ ℤ) z 1 := by
+    rw [uliftIntHomologyIso_hom]
+    refine (congr(($(singularHomology₀Section_coefficient_naturality uliftIntIso.hom z)).hom
+      1)).trans ?_
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply, uliftIntIso_hom_apply]
+    rfl
+  -- The singular cross product of the classes of `x` and `y` is the class of `(x, y)`.
+  have hxy : TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) 0 0 0 rfl
+      (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x 1)
+      (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of N) y 1) =
+        singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of (M × N)) (x, y) 1 := by
+    refine (TopCat.singularHomologyCrossBilinear_singularHomology₀Section ℤ 0 _ y 1).trans ?_
+    -- `erw`: the scalar action is that of the module structure of the homology, which is the
+    -- action of `ℤ` on an additive group only up to unfolding.
+    erw [one_smul]
+    exact homologyMap_singularHomology₀Section_apply
+      (TopCat.ofHom (⟨fun x ↦ (x, y), by fun_prop⟩ : C(M, M × N))) x 1
+  rw [localHomologyPointClass_def_apply, localHomologyPointClass_def_apply,
+    localHomologyPointClass_def_apply]
+  -- `erw`: the point classes are typed by the singular homology functor, which unfolds to the
+  -- homology of the singular simplicial set in `localHomologyCross_singularHomologyπ_tmul`.
+  erw [localHomologyCross_singularHomologyπ_tmul, hsec, hsec, hxy, ← hsec, Iso.hom_inv_id_apply]
+  rfl
+
 /-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
 two classes, carried to the local homology of `M × N` at `(x, y)` by isomorphisms. -/
 private lemma localHomologyCross_comp_localHomologyRestriction_comp_uliftInt (x : M) (y : N)
