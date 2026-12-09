@@ -148,6 +148,19 @@ theorem inv_mul_mul_mem_unitaryGroupOf {B : Matrix n n R} {x : GL n R}
     ← star_eq_conjTranspose (x : Matrix n n R), hx] at h'
   simpa only [y, Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using h'
 
+/-- A matrix is self-adjoint for `J` if and only if it is Hermitian in a frame that pulls `J`
+back to the identity form. -/
+theorem GeneralLinearGroup.isHermitian_inv_mul_mul_iff (F : GL n R) {J P : Matrix n n R}
+    (hF : (F : Matrix n n R)ᴴ * J * F = 1) :
+    ((↑F⁻¹ : Matrix n n R) * P * (F : Matrix n n R)).IsHermitian ↔ Pᴴ * J = J * P := by
+  have hJ : J.IsHermitian := F.isUnit.isSelfAdjoint_conjugate_iff'.1 (hF ▸ IsSelfAdjoint.one _)
+  have hinv := Units.eq_inv_of_mul_eq_one_right hF
+  rw [← hinv, Matrix.mul_assoc _ J P]
+  change IsSelfAdjoint (star (F : Matrix n n R) * (J * P) * F) ↔ _
+  rw [F.isUnit.isSelfAdjoint_conjugate_iff']
+  change (J * P)ᴴ = J * P ↔ _
+  rw [conjTranspose_mul, hJ.eq]
+
 namespace unitaryGroupOf
 
 /-- Change of frame for unitary groups over a star semiring. The forward map is

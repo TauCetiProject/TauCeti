@@ -152,6 +152,13 @@ theorem isUnit_gram : IsUnit V.gram := by
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
 
+/-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
+theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
+    star (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
+      (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
+  star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
+    (unitaryGroupOf_one.ge g.property)
+
 /-! ### Rational points -/
 
 /-- The pair `γ ↦ (x_∞⁻¹ γ x_∞, x_f⁻¹ γ x_f)` of the conjugations of `U(J)(E⁺)`, read diagonally in
