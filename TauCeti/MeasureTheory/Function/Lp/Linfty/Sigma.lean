@@ -194,26 +194,31 @@ theorem ContinuousLinearMap.compLp_mem_linftySigma {α 𝕜 E F : Type*} [Measur
   exact ((L.coeFn_compLp' f).trans (hf.ae_eq_mk.fun_comp L)).symm
 
 /-- Postcomposition with a continuous linear equivalence preserves and reflects membership in
-the support-restricted infinity space. -/
+the support-restricted infinity space. It is a pre-simp lemma (`simp↓`) because the simp lemma
+`ContinuousLinearEquiv.compLpL_apply` would otherwise rewrite the application first. -/
+@[simp↓]
 theorem ContinuousLinearEquiv.compLpL_mem_linftySigma_iff {α 𝕜 E F : Type*}
     [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) {μ : Measure α}
     {f : Lp E ∞ μ} :
     e.compLpL ∞ μ f ∈ TauCeti.linftySigma 𝕜 F μ ↔ f ∈ TauCeti.linftySigma 𝕜 E μ := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
-  · have h := (e.symm : F →L[𝕜] E).compLp_mem_linftySigma hf
-    rwa [← ContinuousLinearMap.compLpL_apply (p := ∞), ← ContinuousLinearEquiv.compLpL_apply,
-      ← ContinuousLinearEquiv.symm_compLpL, ContinuousLinearEquiv.symm_apply_apply] at h
+  · have h : (e.compLpL ∞ μ).symm (e.compLpL ∞ μ f) ∈ TauCeti.linftySigma 𝕜 E μ := by
+      simpa only [ContinuousLinearEquiv.symm_compLpL, ContinuousLinearEquiv.compLpL_apply,
+        ContinuousLinearMap.compLpL_apply] using (e.symm : F →L[𝕜] E).compLp_mem_linftySigma hf
+    rwa [ContinuousLinearEquiv.symm_apply_apply] at h
   · rw [ContinuousLinearEquiv.compLpL_apply, ContinuousLinearMap.compLpL_apply]
     exact (e : E →L[𝕜] F).compLp_mem_linftySigma hf
 
 /-- Postcomposition with a continuous linear equivalence `e : E ≃L[𝕜] F` carries the
 support-restricted infinity space for `E` onto the one for `F`. -/
+@[simp]
 theorem ContinuousLinearEquiv.map_compLpL_linftySigma {α 𝕜 E F : Type*}
     [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) (μ : Measure α) :
-    (TauCeti.linftySigma 𝕜 E μ).map (e.compLpL ∞ μ : Lp E ∞ μ →ₗ[𝕜] Lp F ∞ μ) =
+    (TauCeti.linftySigma 𝕜 E μ).map
+        ((e.compLpL ∞ μ).toLinearEquiv : Lp E ∞ μ →ₗ[𝕜] Lp F ∞ μ) =
       TauCeti.linftySigma 𝕜 F μ :=
   Submodule.ext fun g ↦ by
-    rw [Submodule.mem_map_equiv, ← e.compLpL_mem_linftySigma_iff]
-    exact Iff.of_eq (congrArg (· ∈ _) ((e.compLpL ∞ μ).apply_symm_apply g))
+    rw [Submodule.mem_map_equiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+      ← e.compLpL_mem_linftySigma_iff, ContinuousLinearEquiv.apply_symm_apply]

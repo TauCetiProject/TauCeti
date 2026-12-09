@@ -40,7 +40,7 @@ when the primal `L¹` space is, on an arbitrary measure space. -/
 theorem finiteDimensional_linftySigma_strongDual_iff :
     FiniteDimensional 𝕜 (linftySigma 𝕜 (StrongDual 𝕜 X) μ) ↔
       FiniteDimensional 𝕜 (Lp X 1 μ) := by
-  let T := (bochnerDualMap 𝕜 X μ 1 ∞).domRestrict (linftySigma 𝕜 (StrongDual 𝕜 X) μ)
+  let T := (bochnerDualMap 𝕜 X μ 1 ∞).comp (linftySigma 𝕜 (StrongDual 𝕜 X) μ).subtypeL
   constructor
   · intro h
     exact FiniteDimensional.of_injective
