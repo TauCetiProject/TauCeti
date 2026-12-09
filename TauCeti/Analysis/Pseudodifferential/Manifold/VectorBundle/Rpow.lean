@@ -245,13 +245,11 @@ private theorem exists_frame {t : Trivialization V (π V E)} [MemTrivializationA
         (T : E x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) := by
   set T := (t.continuousLinearEquivAt ℂ x hx).trans L
   have hTs : ∀ w, T.symm w = t.symm x (L.symm w) := fun w ↦ by simp [T]
-  refine ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx], ?_, ?_⟩
-  · ext1 b
-    refine ext_inner_left ℂ fun c ↦ ?_
-    rw [hK, T.symm.inner_gram_apply, hTs, hTs]
-  · ext1 w
-    simp [ContinuousLinearEquiv.arrowCongr_apply, hA, hTs, T,
-      Trivialization.coe_linearMapAt_of_mem t hx]
+  refine ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx],
+    (t.gram_symm_continuousLinearEquivAt_trans hx L hK).symm, ?_⟩
+  ext1 w
+  simp [ContinuousLinearEquiv.arrowCongr_apply, hA, hTs, T,
+    Trivialization.coe_linearMapAt_of_mem t hx]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The matrix of the real powers in a frame.** Let `s` be a smooth homogeneous symbol that is
@@ -329,79 +327,6 @@ private theorem exists_contDiffOn_rpow_frameMatrix
   rw [← h, sectionSymbolRpow_of_ne_zero z (hξ q hq)]
   simp [hTs, hTa]
 
-/-- **Smoothness of the readings of the powers at a point of the support.** Let `s` be a smooth
-homogeneous symbol that is positive and injective at nonzero covectors. In a chart `e` of the
-maximal atlas, let `g` be a smooth function supported in the common base set of trivializations
-`t'` and `t` of `E`. The reading `(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ) ^ z (tₓ⁻¹ v)))`, with `x = e⁻¹ y` and
-`ξ = ⟪η, ·⟫ ∘ de_x`, is smooth near every point of `e.target × {η ≠ 0}` over the support of `g`:
-near such a point it is the matrix of the powers in the preferred frame there
-(`exists_contDiffOn_rpow_frameMatrix`), composed with the smooth transition maps to `t` and `t'`. -/
-private theorem contDiffWithinAt_sectionSymbolRpow_reading
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E V E m)
-    (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) (z : ℝ)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {t t' : Trivialization V (π V E)} [MemTrivializationAtlas t] [MemTrivializationAtlas t']
-    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g)
-    (hgt : tsupport g ⊆ t'.baseSet ∩ t.baseSet) (v : V) (ℓ : V →L[ℂ] ℂ)
-    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
-    (hpg : e.symm p.1 ∈ tsupport g) :
-    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
-      (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
-        (sectionSymbolRpow V s z (e.symm q.1) ((innerSL ℝ q.2).comp
-          (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) v))))
-      (e.target ×ˢ {η | η ≠ 0}) p := by
-  -- A cutoff `φ` equal to `1` on an open neighbourhood `U` of `e⁻¹ p.1`, supported in the base
-  -- sets of `t`, `t'` and of the preferred trivialization `t₀` there.
-  set t₀ := trivializationAt V E (e.symm p.1)
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (((t'.open_baseSet.inter t.open_baseSet).inter
-      t₀.open_baseSet).mem_nhds ⟨hgt hpg, FiberBundle.mem_baseSet_trivializationAt' _⟩)
-  obtain ⟨U, hU1, hUo, hpU⟩ := eventually_nhds_iff.1 hφ1
-  have hUb : U ⊆ (t'.baseSet ∩ t.baseSet) ∩ t₀.baseSet := fun x hx ↦
-    hφU (subset_tsupport _ (by simp [hU1 x hx]))
-  set L : V ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ V)) :=
-    (finBasis ℂ V).equivFun.toContinuousLinearEquiv.trans
-      (EuclideanSpace.equiv (Fin (finrank ℂ V)) ℂ).symm
-  obtain ⟨C, hC, hCs⟩ := exists_contDiffOn_rpow_frameMatrix hs hpos hE z he t₀
-    (hφU.trans inter_subset_right) hU1 L
-  set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
-  have hpO : p ∈ O := ⟨⟨hp.1, hpU⟩, hp.2⟩
-  refine (ContDiffOn.contDiffAt ?_
-    (((e.isOpen_inter_preimage_symm hUo).prod isOpen_ne).mem_nhds hpO)).contDiffWithinAt
-  -- The transition maps between trivializations are smooth over `U`.
-  have hcc : ∀ (t₁ t₂ : Trivialization V (π V E)) [MemTrivializationAtlas t₁]
-      [MemTrivializationAtlas t₂], U ⊆ t₁.baseSet ∩ t₂.baseSet →
-      ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
-        (t₁.coordChangeL ℝ t₂ (e.symm q.1) : V →L[ℝ] V)) O := fun t₁ t₂ _ _ h ↦
-    (contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_coordChangeL t₁ t₂).comp
-      ((contMDiffOn_symm_of_mem_maximalAtlas he).mono inter_subset_left)
-      fun y hy ↦ h hy.2)).comp contDiffOn_fst fun q hq ↦ hq.1
-  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
-    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
-  have hin := (hcc t t₀ fun x hx ↦ ⟨(hUb hx).1.2, (hUb hx).2⟩).clm_apply
-    (contDiffOn_const (c := v))
-  have hmid := ((ContinuousLinearMap.restrictScalarsL ℂ _ _ ℝ ℝ).contDiff.comp_contDiffOn
-    hC).clm_apply (((L : V →L[ℂ] _).restrictScalars ℝ).contDiff.comp_contDiffOn hin)
-  have hout := (hcc t₀ t' fun x hx ↦ ⟨(hUb hx).2, (hUb hx).1.1⟩).clm_apply
-    (((L.symm : _ →L[ℂ] V).restrictScalars ℝ).contDiff.comp_contDiffOn hmid)
-  refine ((Complex.ofRealCLM.contDiff.comp_contDiffOn
-    (hge.comp contDiffOn_fst fun q (hq : q ∈ O) ↦ hq.1.1)).mul
-    ((ℓ.restrictScalars ℝ).contDiff.comp_contDiffOn hout)).congr fun q hq ↦ ?_
-  -- On `O`, the reading is that of the matrix `C` of the powers, between transition maps.
-  have hx := hUb hq.1.2
-  have h := hCs q hq (L (t.coordChangeL ℝ t₀ (e.symm q.1) v))
-  simp only [ContinuousLinearEquiv.symm_apply_apply] at h
-  simp only [Function.comp_apply, Complex.ofRealCLM_apply,
-    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.coe_restrict_scalarsL',
-    ContinuousLinearEquiv.coe_coe, h, ContinuousLinearEquiv.symm_apply_apply]
-  rw [t.coordChangeL_apply t₀ ⟨hx.1.2, hx.2⟩, t₀.coordChangeL_apply t' ⟨hx.2, hx.1.1⟩,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) t₀ hx.2,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) t' hx.1.1]
-  simp only [t₀.symm_apply_apply_mk hx.2]
-
 /-- **The real powers of a positive symbol are smooth homogeneous symbols.** Let `E` be a smooth
 complex vector bundle whose fibres carry Hermitian inner products depending smoothly on the base
 point, that is, whose underlying real inner products make `E` a smooth Riemannian bundle. If a
@@ -414,11 +339,24 @@ theorem sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
     (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) (z : ℝ) :
-    sectionSymbolRpow V s z ∈ sectionHomogeneousCotangentSymbols n V E V E (m * z) :=
-  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp)
-    (fun x ξ _ hc ↦ sectionSymbolRpow_smul_covector hs z x ξ hc)
-    fun _ _ _ _ _ hg hgt v ℓ _ he _ hp hpg ↦
-      contDiffWithinAt_sectionSymbolRpow_reading hs hpos hE z he hg hgt v ℓ hp hpg
+    sectionSymbolRpow V s z ∈ sectionHomogeneousCotangentSymbols n V E V E (m * z) := by
+  refine mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix (fun x ↦ by simp)
+    (fun x ξ _ hc ↦ sectionSymbolRpow_smul_covector hs z x ξ hc) fun x₀ e he ↦ ?_
+  -- A cutoff `φ` supported in the base set of the preferred trivialization at `x₀`, equal to `1`
+  -- near `x₀`, and the matrix `C` of the powers in the frame `L ∘ t` where `φ = 1`, for the
+  -- preferred trivialization `t` at `x₀`.
+  obtain ⟨φ, hφt, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+    ((trivializationAt V E x₀).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x₀))
+  set L : V ≃L[ℂ] EuclideanSpace ℂ (Fin (finrank ℂ V)) :=
+    (finBasis ℂ V).equivFun.toContinuousLinearEquiv.trans
+      (EuclideanSpace.equiv (Fin (finrank ℂ V)) ℂ).symm
+  obtain ⟨C, hC, hCs⟩ := exists_contDiffOn_rpow_frameMatrix hs hpos hE z he _ hφt
+    (U := {x | φ x = 1}) (fun _ hx ↦ hx) L
+  refine ⟨{x | φ x = 1}, hφ1, fun q ↦ (L.arrowCongr L).symm (C q),
+    ((L.arrowCongr L).symm.toContinuousLinearMap.restrictScalars ℝ).contDiff.comp_contDiffOn hC,
+    fun q hq v ↦ ?_⟩
+  simp [ContinuousLinearEquiv.arrowCongr_apply, hCs q hq]
 
 end Smooth
 
