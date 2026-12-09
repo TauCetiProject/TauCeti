@@ -60,4 +60,11 @@ theorem norm_fderiv_pow_le (n : ℕ) (z : 𝔸) :
         norm_sum_le_of_le _ hterm
     _ = n * ‖z‖ ^ (n - 1) * ‖v‖ := by rw [sum_const, card_range, nsmul_eq_mul, mul_assoc]
 
+/-- The derivative of the term `c yⁿ` has norm at most `n ‖c‖ ‖x‖ⁿ⁻¹`. -/
+theorem norm_smul_fderiv_pow_le (c : 𝕜) (n : ℕ) (x : 𝔸) :
+    ‖c • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ n) x‖ ≤ (n : ℝ) * ‖c‖ * ‖x‖ ^ (n - 1) := by
+  rw [norm_smul, mul_comm (n : ℝ), mul_assoc]
+  gcongr
+  exact norm_fderiv_pow_le n x
+
 end TauCeti

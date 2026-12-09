@@ -29,6 +29,7 @@ matrices, the derivative is the Frechet derivative of the matrix function `∑�
 * `TauCeti.differentiableAt_tsum_smul_pow`, `TauCeti.fderiv_tsum_smul_pow_apply`,
   `TauCeti.norm_fderiv_tsum_smul_pow_le`: the power series is differentiable below the radius of
   convergence, with the derivative and the norm bound above.
+* `TauCeti.hasFDerivAt_tsum_smul_pow_of_lt_radius`: the derivative as a convergent operator sum.
 * `TauCeti.hasFDerivAt_tsum_smul_pow`: these three statements together, for some derivative.
 
 ## References
@@ -46,26 +47,27 @@ namespace TauCeti
 
 section Value
 
-/-- **The value bound for a power series**: in a normed algebra with `‖1‖ = 1`,
+/-- **The value bound for a power series**: in a seminormed ring with a bounded scalar action
+and `‖1‖ = 1`,
 `‖∑ₖ aₖ xᵏ‖ ≤ ∑ₖ ‖aₖ‖ ‖x‖ᵏ` if the series on the right converges. Completeness is not needed:
 if the series on the left does not converge, its sum is `0` by convention. -/
-theorem norm_tsum_smul_pow_le_of_summable {𝕜 𝔸 : Type*} [NormedField 𝕜] [SeminormedRing 𝔸]
-    [NormedSpace 𝕜 𝔸] [NormOneClass 𝔸] (a : ℕ → 𝕜) {x : 𝔸}
+theorem norm_tsum_smul_pow_le_of_summable {R 𝔸 : Type*} [SeminormedAddGroup R]
+    [SeminormedRing 𝔸] [SMulZeroClass R 𝔸] [IsBoundedSMul R 𝔸] [NormOneClass 𝔸] (a : ℕ → R) {x : 𝔸}
     (hx : Summable fun k ↦ ‖a k‖ * ‖x‖ ^ k) :
     ‖∑' k, a k • x ^ k‖ ≤ ∑' k, ‖a k‖ * ‖x‖ ^ k := by
   have hle (k : ℕ) : ‖a k • x ^ k‖ ≤ ‖a k‖ * ‖x‖ ^ k := by
-    rw [norm_smul]
-    gcongr
-    exact norm_pow_le x k
+    exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (norm_pow_le x k) (norm_nonneg _))
   have hs : Summable fun k ↦ ‖a k • x ^ k‖ := hx.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle
   exact (norm_tsum_le_tsum_norm hs).trans (hs.tsum_le_tsum hle hx)
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- **The value bound for a power series**: in a normed algebra with `‖1‖ = 1`,
+/-- **The value bound for a power series**: in a seminormed ring with a bounded scalar action
+and `‖1‖ = 1`,
 `‖∑ₖ aₖ xᵏ‖ ≤ ∑ₖ ‖aₖ‖ ‖x‖ᵏ` for `‖x‖` below the radius of convergence of the scalar series
 `∑ₖ aₖ zᵏ`. -/
-theorem norm_tsum_smul_pow_le {𝔸 : Type*} [SeminormedRing 𝔸] [NormedSpace 𝕜 𝔸] [NormOneClass 𝔸]
+theorem norm_tsum_smul_pow_le {𝔸 : Type*} [SeminormedRing 𝔸] [SMulZeroClass 𝕜 𝔸]
+    [IsBoundedSMul 𝕜 𝔸] [NormOneClass 𝔸]
     (a : ℕ → 𝕜) {x : 𝔸} (hx : (‖x‖₊ : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
     ‖∑' k, a k • x ^ k‖ ≤ ∑' k, ‖a k‖ * ‖x‖ ^ k :=
   norm_tsum_smul_pow_le_of_summable a
@@ -77,16 +79,9 @@ section Deriv
 
 variable {𝕜 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
 
-/-- The derivative of the term `c yⁿ` has norm at most `n ‖c‖ ‖x‖ⁿ⁻¹`. -/
-private theorem norm_smul_fderiv_pow_le (c : 𝕜) (n : ℕ) (x : 𝔸) :
-    ‖c • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ n) x‖ ≤ (n : ℝ) * ‖c‖ * ‖x‖ ^ (n - 1) := by
-  rw [norm_smul, mul_comm (n : ℝ), mul_assoc]
-  gcongr
-  exact norm_fderiv_pow_le n x
-
 /-- The series of the derivatives of the terms `aₖ yᵏ` converges absolutely below the radius of
 convergence. -/
-private theorem summable_norm_smul_fderiv_pow (a : ℕ → 𝕜) {x : 𝔸}
+theorem summable_norm_smul_fderiv_pow (a : ℕ → 𝕜) {x : 𝔸}
     (hx : (‖x‖₊ : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
     Summable fun k : ℕ ↦ ‖a k • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ k) x‖ :=
   (summable_natCast_mul_norm_mul_pow_pred a hx).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
@@ -96,7 +91,7 @@ variable [CompleteSpace 𝔸]
 
 /-- Termwise differentiation of a power series in a Banach algebra, below the radius of
 convergence. -/
-private theorem hasFDerivAt_tsum_smul_pow_aux (a : ℕ → 𝕜) {x : 𝔸}
+theorem hasFDerivAt_tsum_smul_pow_of_lt_radius (a : ℕ → 𝕜) {x : 𝔸}
     (hx : (‖x‖₊ : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
     HasFDerivAt (fun y : 𝔸 ↦ ∑' k, a k • y ^ k)
       (∑' k, a k • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ k) x) x := by
@@ -119,7 +114,7 @@ differentiable at every `x` with `‖x‖` below the radius of convergence of th
 theorem differentiableAt_tsum_smul_pow (a : ℕ → 𝕜) {x : 𝔸}
     (hx : (‖x‖₊ : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
     DifferentiableAt 𝕜 (fun y : 𝔸 ↦ ∑' k, a k • y ^ k) x :=
-  (hasFDerivAt_tsum_smul_pow_aux a hx).differentiableAt
+  (hasFDerivAt_tsum_smul_pow_of_lt_radius a hx).differentiableAt
 
 /-- **The derivative of a power series** in a Banach algebra over a nontrivially normed field:
 for `‖x‖` below the radius of convergence, the derivative of `y ↦ ∑ₖ aₖ yᵏ` at `x` is
@@ -136,7 +131,7 @@ theorem fderiv_tsum_smul_pow_apply (a : ℕ → 𝕜) {x : 𝔸}
   have hsv : Summable fun k : ℕ ↦ (a k • fderiv 𝕜 (fun y : 𝔸 ↦ y ^ k) x) v := by
     simpa only [ContinuousLinearMap.apply_apply] using
       (ContinuousLinearMap.apply 𝕜 𝔸 v).summable hs
-  rw [(hasFDerivAt_tsum_smul_pow_aux a hx).fderiv, happ, hsv.tsum_eq_zero_add]
+  rw [(hasFDerivAt_tsum_smul_pow_of_lt_radius a hx).fderiv, happ, hsv.tsum_eq_zero_add]
   simp only [_root_.smul_apply, fderiv_pow_apply, range_zero, sum_empty, smul_zero, zero_add,
     add_tsub_cancel_right]
 
@@ -149,11 +144,12 @@ theorem norm_fderiv_tsum_smul_pow_le (a : ℕ → 𝕜) {x : 𝔸}
       ∑' k : ℕ, ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * ‖x‖ ^ k := by
   have hs := summable_norm_smul_fderiv_pow a hx
   have hu := summable_natCast_mul_norm_mul_pow_pred a hx
-  have h := tsum_natCast_mul_norm_mul_pow_pred a hx
-  rw [coe_nnNorm] at h hu
-  rw [(hasFDerivAt_tsum_smul_pow_aux a hx).fderiv, ← h]
-  exact (norm_tsum_le_tsum_norm hs).trans
+  rw [coe_nnNorm] at hu
+  have hle := (norm_tsum_le_tsum_norm hs).trans
     (hs.tsum_le_tsum (fun k ↦ norm_smul_fderiv_pow_le (a k) k x) hu)
+  rw [(hasFDerivAt_tsum_smul_pow_of_lt_radius a hx).fderiv]
+  simpa only [hu.tsum_eq_zero_add, Nat.cast_zero, zero_mul, zero_add,
+    add_tsub_cancel_right] using hle
 
 /-- **The derivative of a power series** in a Banach algebra over a nontrivially normed field:
 for `‖x‖` below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the map

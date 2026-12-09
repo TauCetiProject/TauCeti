@@ -336,53 +336,6 @@ theorem summable_norm_natCast_mul_ofScalars {𝕂 : Type*} [NontriviallyNormedFi
         exact (Nat.norm_cast_le n).trans_eq (by rw [norm_one, mul_one])
     _ = C * (n ^ 1 * a ^ n) := by ring
 
-/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the series
-`∑ₖ (k + 1) ‖aₖ₊₁‖ rᵏ` of the termwise derivative converges. -/
-theorem summable_succ_mul_norm_mul_pow_of_lt_radius {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (a : ℕ → 𝕜) {r : ℝ≥0}
-    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
-    Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * (r : ℝ) ^ k := by
-  obtain ⟨r', hrr', hr'⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hr
-  have hrr' : (r : ℝ) < r' := by exact_mod_cast hrr'
-  have hr'0 : (0 : ℝ) < r' := r.coe_nonneg.trans_lt hrr'
-  obtain ⟨C, -, hle⟩ := (ofScalars 𝕜 a).norm_mul_pow_le_of_lt_radius hr'
-  have hq : ‖(r : ℝ) / r'‖ < 1 := by
-    rw [Real.norm_of_nonneg (by positivity), div_lt_one hr'0]
-    exact hrr'
-  have hgeom : Summable fun k : ℕ ↦ ((k : ℝ) + 1) * ((r : ℝ) / r') ^ k := by
-    simpa only [pow_one, add_mul, one_mul] using
-      (summable_pow_mul_geometric_of_norm_lt_one 1 hq).add (summable_geometric_of_norm_lt_one hq)
-  refine (hgeom.mul_left (C / r')).of_nonneg_of_le (fun k ↦ by positivity) fun k ↦ ?_
-  have h1 := hle (k + 1)
-  rw [ofScalars_norm] at h1
-  rw [Nat.cast_add_one]
-  calc ((k : ℝ) + 1) * ‖a (k + 1)‖ * (r : ℝ) ^ k
-    _ = ((k : ℝ) + 1) * (‖a (k + 1)‖ * (r' : ℝ) ^ (k + 1)) *
-          ((r : ℝ) ^ k / (r' : ℝ) ^ (k + 1)) := by
-        field_simp
-    _ ≤ ((k : ℝ) + 1) * C * ((r : ℝ) ^ k / (r' : ℝ) ^ (k + 1)) := by gcongr
-    _ = C / r' * (((k : ℝ) + 1) * ((r : ℝ) / r') ^ k) := by
-        rw [div_pow, pow_succ]
-        field_simp
-
-/-- The majorant series `∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, with the term `n = 0`. -/
-theorem summable_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (a : ℕ → 𝕜) {r : ℝ≥0}
-    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
-    Summable fun n : ℕ ↦ (n : ℝ) * ‖a n‖ * (r : ℝ) ^ (n - 1) := by
-  refine (summable_nat_add_iff 1).mp ?_
-  simpa only [add_tsub_cancel_right] using summable_succ_mul_norm_mul_pow_of_lt_radius a hr
-
-/-- The majorant series of the termwise derivative, without its vanishing term `n = 0`. -/
-theorem tsum_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (a : ℕ → 𝕜) {r : ℝ≥0}
-    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
-    ∑' n : ℕ, (n : ℝ) * ‖a n‖ * (r : ℝ) ^ (n - 1) =
-      ∑' k : ℕ, ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * (r : ℝ) ^ k := by
-  rw [(summable_natCast_mul_norm_mul_pow_pred a hr).tsum_eq_zero_add, Nat.cast_zero, zero_mul,
-    zero_mul, zero_add]
-  simp only [add_tsub_cancel_right]
-
 /-- **Substituting `z ^ m` into a scalar power series.** Let `A` be a normed algebra over `𝕂`
 with `‖1‖ = 1`, for instance `𝕂` itself. If `f` is the sum of the scalar power series
 `∑ c k • z ^ k` on the ball of radius `r ≤ 1` about `0` in `A`, then for `0 < m` the function
@@ -569,6 +522,47 @@ theorem summable_nat_mul_of_forall_lt {f : ℕ → ℝ} {R : ℝ}
     refine lt_of_lt_of_le ?_ hrad
     rwa [← ofReal_norm, Real.norm_of_nonneg hr0, ENNReal.ofReal_lt_ofReal_iff hR_pos]
   exact (FormalMultilinearSeries.summable_norm_natCast_mul_ofScalars f hnorm).of_norm
+
+end TauCeti
+
+namespace FormalMultilinearSeries
+
+/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the series
+`∑ₖ (k + 1) ‖aₖ₊₁‖ rᵏ` of the termwise derivative converges. -/
+theorem summable_succ_mul_norm_mul_pow_of_lt_radius {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (a : ℕ → 𝕜) {r : ℝ≥0}
+    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
+    Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * (r : ℝ) ^ k := by
+  by_cases hr0 : r = 0
+  · subst r
+    simp only [NNReal.coe_zero]
+    exact summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by
+      simp only [Finset.mem_singleton] at hk
+      simp [zero_pow hk]
+  obtain ⟨R, hrR, hR⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hr
+  have hs := TauCeti.summable_nat_mul_of_forall_lt (R := (R : ℝ))
+    (f := fun n ↦ ‖a n‖) (fun t ht htR ↦ by
+      have htR' : (NNReal.mk t ht) < R := by exact_mod_cast htR
+      have hsum := (ofScalars 𝕜 a).summable_norm_mul_pow
+        ((ENNReal.coe_lt_coe.mpr htR').trans hR)
+      simpa only [ofScalars_norm, NNReal.coe_mk] using hsum)
+    r.coe_nonneg (by exact_mod_cast hrR)
+  have hs' := (summable_nat_add_iff 1).mpr (hs.div_const (r : ℝ))
+  refine hs'.congr fun k ↦ ?_
+  simp only [pow_succ]
+  rw [mul_div_assoc, mul_div_cancel_right₀ _ (by exact_mod_cast hr0)]
+
+/-- The majorant series `∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, with the term `n = 0`. -/
+theorem summable_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (a : ℕ → 𝕜) {r : ℝ≥0}
+    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
+    Summable fun n : ℕ ↦ (n : ℝ) * ‖a n‖ * (r : ℝ) ^ (n - 1) := by
+  refine (summable_nat_add_iff 1).mp ?_
+  simpa only [add_tsub_cancel_right] using summable_succ_mul_norm_mul_pow_of_lt_radius a hr
+
+end FormalMultilinearSeries
+
+namespace TauCeti
 
 /-- Shifting a scalar power series `FormalMultilinearSeries.ofScalarsSum c` by `z₀` gives a
 `HasFPowerSeriesOnBall` expansion around `z₀`, provided its convergence radius is positive. -/
