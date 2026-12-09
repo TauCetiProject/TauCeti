@@ -51,10 +51,8 @@ system along `g`.
   `FirstOrder.Language.LHom.onFormula_toFormula` and
   `FirstOrder.Language.LHom.onBoundedFormula_subst`: a language map commutes with relabelling,
   opening the bound positions and substitution.
-* `FirstOrder.Language.LHom.onFormula_equal`: a language map sends an equation of terms to the
-  equation of the mapped terms.
-* `FirstOrder.Language.LHom.freeVarFinset_onBoundedFormula`: a language map keeps the free
-  variables.
+* `FirstOrder.Language.LHom.freeVarFinset_onBoundedFormula` and
+  `FirstOrder.Language.LHom.freeVarFinset_onFormula`: a language map keeps the free variables.
 -/
 
 public section
@@ -307,72 +305,43 @@ variable {L L' : Language} {α β : Type*} (g : L →ᴸ L')
 @[simp]
 theorem onBoundedFormula_relabel {m : ℕ} (f : α → β ⊕ Fin m) {k : ℕ}
     (φ : L.BoundedFormula α k) :
-    g.onBoundedFormula (φ.relabel f) = (g.onBoundedFormula φ).relabel f := by
-  induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ =>
-    simp only [BoundedFormula.relabel, BoundedFormula.mapTermRel, onBoundedFormula, onTerm_relabel]
-    rfl
-  | rel R ts =>
-    simp only [BoundedFormula.relabel, BoundedFormula.mapTermRel, onBoundedFormula]
-    simp [Relations.boundedFormula, Function.comp_def, onTerm_relabel]
-    rfl
-  | imp φ ψ ihφ ihψ => simp only [BoundedFormula.relabel_imp, onBoundedFormula, ihφ, ihψ]
-  | all φ ih => simp only [BoundedFormula.relabel_all, onBoundedFormula, ih]
+    g.onBoundedFormula (φ.relabel f) = (g.onBoundedFormula φ).relabel f :=
+  BoundedFormula.toInf_injective (ι := Empty) (by
+    rw [← onBoundedFormulaInf_toInf, ← TauCeti.BoundedFormulaInf.relabel_toInf,
+      onBoundedFormulaInf_relabel, onBoundedFormulaInf_toInf,
+      TauCeti.BoundedFormulaInf.relabel_toInf])
 
 /-- A language map commutes with turning the bound positions of a formula into free variables. -/
 @[simp]
 theorem onFormula_toFormula {k : ℕ} (φ : L.BoundedFormula α k) :
-    g.onFormula φ.toFormula = (g.onBoundedFormula φ).toFormula := by
-  induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ =>
-    simp [onFormula, BoundedFormula.toFormula, Term.equal, Term.bdEqual, onBoundedFormula,
-      onTerm_relabel]
-  | rel R ts =>
-    simp [onFormula, BoundedFormula.toFormula, Relations.formula, Relations.boundedFormula,
-      onBoundedFormula, Function.comp_def, onTerm_relabel]
-  | imp φ ψ ihφ ihψ => simp_all [onFormula, BoundedFormula.toFormula, onBoundedFormula]
-  | all φ ih => simp_all [onFormula, BoundedFormula.toFormula, onBoundedFormula]
+    g.onFormula φ.toFormula = (g.onBoundedFormula φ).toFormula :=
+  BoundedFormula.toInf_injective (ι := Empty) (by
+    rw [onFormula, ← onBoundedFormulaInf_toInf, ← BoundedFormulaInf.toFormula_toInf,
+      onBoundedFormulaInf_toFormula, onBoundedFormulaInf_toInf,
+      BoundedFormulaInf.toFormula_toInf])
 
 /-- A language map commutes with substitution of terms for the free variables of a formula,
 acting on the substituted terms. -/
 @[simp]
 theorem onBoundedFormula_subst {k : ℕ} (φ : L.BoundedFormula α k) (f : α → L.Term β) :
-    g.onBoundedFormula (φ.subst f) = (g.onBoundedFormula φ).subst fun a => g.onTerm (f a) := by
-  -- The terms substituted under `k` bound positions are mapped term by term.
-  have hf (k : ℕ) : (fun x => g.onTerm (Sum.elim (Term.relabel Sum.inl ∘ f)
-      (Term.var ∘ Sum.inr) x) : α ⊕ Fin k → L'.Term (β ⊕ Fin k)) =
-      Sum.elim (Term.relabel Sum.inl ∘ fun a => g.onTerm (f a)) (Term.var ∘ Sum.inr) := by
-    funext x
-    cases x <;> simp [onTerm_relabel]
-  induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ =>
-    simp only [onBoundedFormula, BoundedFormula.subst_equal, Term.bdEqual, onTerm_subst, hf]
-  | rel R ts =>
-    simp only [onBoundedFormula, BoundedFormula.subst_rel, Relations.boundedFormula]
-    congr 1
-    funext i
-    simp only [Function.comp_apply, onTerm_subst, hf]
-  | imp φ ψ ihφ ihψ => simp_all [onBoundedFormula, BoundedFormula.subst_imp]
-  | all φ ih => simp_all [onBoundedFormula, BoundedFormula.subst_all]
+    g.onBoundedFormula (φ.subst f) = (g.onBoundedFormula φ).subst fun a => g.onTerm (f a) :=
+  BoundedFormula.toInf_injective (ι := Empty) (by
+    rw [← onBoundedFormulaInf_toInf, ← TauCeti.BoundedFormulaInf.subst_toInf,
+      onBoundedFormulaInf_subst, onBoundedFormulaInf_toInf,
+      TauCeti.BoundedFormulaInf.subst_toInf])
 
-/-- A language map sends an equation of terms to the equation of the mapped terms. -/
+/-- A language map preserves the free variables of a bounded formula. -/
 @[simp]
-theorem onFormula_equal (t₁ t₂ : L.Term α) :
-    g.onFormula (t₁.equal t₂) = (g.onTerm t₁).equal (g.onTerm t₂) := by
-  simp [onFormula, Term.equal, Term.bdEqual, onBoundedFormula, onTerm_relabel]
+theorem freeVarFinset_onBoundedFormula [DecidableEq α] {k : ℕ} (φ : L.BoundedFormula α k) :
+    (g.onBoundedFormula φ).freeVarFinset = φ.freeVarFinset :=
+  Finset.coe_injective (by
+    rw [← BoundedFormula.freeVarSupport_toInf (ι := Empty), ← onBoundedFormulaInf_toInf,
+      freeVarSupport_onBoundedFormulaInf, BoundedFormula.freeVarSupport_toInf])
 
 /-- A language map preserves the free variables of a formula. -/
 @[simp]
-theorem freeVarFinset_onBoundedFormula [DecidableEq α] {k : ℕ} (φ : L.BoundedFormula α k) :
-    (g.onBoundedFormula φ).freeVarFinset = φ.freeVarFinset := by
-  induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ => simp [onBoundedFormula, Term.bdEqual, BoundedFormula.freeVarFinset]
-  | rel R ts => simp [onBoundedFormula, Relations.boundedFormula, BoundedFormula.freeVarFinset]
-  | imp φ ψ ihφ ihψ => simp_all [onBoundedFormula, BoundedFormula.freeVarFinset]
-  | all φ ih => simp_all [onBoundedFormula, BoundedFormula.freeVarFinset]
+theorem freeVarFinset_onFormula [DecidableEq α] (φ : L.Formula α) :
+    (g.onFormula φ).freeVarFinset = φ.freeVarFinset :=
+  freeVarFinset_onBoundedFormula g φ
 
 end FirstOrder.Language.LHom

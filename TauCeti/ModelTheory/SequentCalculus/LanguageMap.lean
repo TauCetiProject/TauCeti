@@ -72,17 +72,18 @@ private theorem exists_map_aux (g : L →ᴸ L') (d : LKDerivation Γ Δ)
   | @allL Γ Δ φ t h d ih =>
     subst_vars
     obtain ⟨d', h₁, h₂⟩ := ih (Γ' := insert ((g.onBoundedFormula φ).inst ![g.onTerm t])
-      (Γ.image g.onFormula)) (by simp [Matrix.vec_single_eq_const]) rfl
+      (Γ.image g.onFormula)) (by rw [Finset.image_insert, LHom.onFormula_inst_single]) rfl
     exact ⟨allL _ (g.onTerm t) (Finset.mem_image.2 ⟨_, h, rfl⟩) d', by simp [h₁], by simp [h₂]⟩
   | @allR Γ Δ φ y h hy d ih =>
     subst_vars
     obtain ⟨d', h₁, h₂⟩ := ih (Δ' := insert ((g.onBoundedFormula φ).inst ![Term.var y])
-      (Δ.image g.onFormula)) rfl (by simp [Matrix.vec_single_eq_const])
+      (Δ.image g.onFormula)) rfl
+      (by simp only [Finset.image_insert, LHom.onFormula_inst_single, LHom.onTerm])
     have hy' : ∀ ψ ∈ Γ.image g.onFormula ∪ Δ.image g.onFormula, y ∉ ψ.freeVarFinset := by
       intro ψ hψ
       rw [← Finset.image_union] at hψ
       obtain ⟨χ, hχ, rfl⟩ := Finset.mem_image.1 hψ
-      simpa [LHom.onFormula] using hy χ hχ
+      simpa using hy χ hχ
     exact ⟨allR (g.onBoundedFormula φ) y (Finset.mem_image.2 ⟨_, h, rfl⟩) hy' d', by simp [h₁],
       by simp [h₂]⟩
   | ref t d ih =>
@@ -92,19 +93,19 @@ private theorem exists_map_aux (g : L →ᴸ L') (d : LKDerivation Γ Δ)
   | @repl Γ Δ φ hφ s t h₁ h₂ d ih =>
     subst_vars
     obtain ⟨d', e₁, e₂⟩ := ih (Γ' := insert ((g.onBoundedFormula φ).inst ![g.onTerm t])
-      (Γ.image g.onFormula)) (by simp [Matrix.vec_single_eq_const]) rfl
+      (Γ.image g.onFormula)) (by rw [Finset.image_insert, LHom.onFormula_inst_single]) rfl
     have h₁' : (g.onTerm s).equal (g.onTerm t) ∈ Γ.image g.onFormula := by
       rw [← LHom.onFormula_equal]
       exact Finset.mem_image_of_mem _ h₁
     have h₂' : (g.onBoundedFormula φ).inst ![g.onTerm s] ∈ Γ.image g.onFormula :=
-      Finset.mem_image.2 ⟨_, h₂, by simp [Matrix.vec_single_eq_const]⟩
+      Finset.mem_image.2 ⟨_, h₂, LHom.onFormula_inst_single g φ s⟩
     exact ⟨repl _ (hφ.onBoundedFormula g) _ _ h₁' h₂' d', by simp [e₁], by simp [e₂]⟩
   | cut φ d₁ d₂ ih₁ ih₂ =>
     subst_vars
     obtain ⟨d₁', h₁, h₁'⟩ := ih₁ rfl (Finset.image_insert ..)
     obtain ⟨d₂', h₂, h₂'⟩ := ih₂ (Finset.image_insert ..) rfl
     exact ⟨cut (g.onFormula φ) d₁' d₂', by simp [h₁, h₂], by
-      rw [cutRank_cut, cutRank_cut, h₁', h₂', LHom.onFormula, LHom.depth_onBoundedFormula]⟩
+      rw [cutRank_cut, cutRank_cut, h₁', h₂', LHom.depth_onFormula]⟩
 
 open Classical in
 /-- Mapping every formula of a derivation of `Γ ⇒ Δ` along a language map `g` gives a derivation of

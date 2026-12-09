@@ -48,6 +48,8 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
   `FirstOrder.Language.LHom.onSentence_not`, `FirstOrder.Language.LHom.id_onSentence`,
   `FirstOrder.Language.LHom.comp_onSentence`: language maps commute with negation and act
   functorially on sentences.
+* `FirstOrder.Language.LHom.onFormula_equal`: a language map sends an equation of terms to the
+  equation of the mapped terms.
 * `FirstOrder.Language.LHom.onTheory_empty`, `FirstOrder.Language.LHom.onTheory_singleton`,
   `FirstOrder.Language.LHom.onTheory_insert`, `FirstOrder.Language.LHom.onTheory_union`,
   `FirstOrder.Language.LHom.onTheory_mono`, `FirstOrder.Language.LHom.id_onTheory`,
@@ -254,6 +256,12 @@ theorem onBoundedFormula_not (g : L →ᴸ L') (φ : L.BoundedFormula α n) :
 theorem onFormula_not (g : L →ᴸ L') (φ : L.Formula α) :
     g.onFormula φ.not = (g.onFormula φ).not :=
   (rfl)
+
+/-- A language homomorphism sends an equation of terms to the equation of the mapped terms. -/
+@[simp]
+theorem onFormula_equal (g : L →ᴸ L') (t₁ t₂ : L.Term α) :
+    g.onFormula (t₁.equal t₂) = (g.onTerm t₁).equal (g.onTerm t₂) := by
+  simp [onFormula, Term.equal, Term.bdEqual, onBoundedFormula, onTerm_relabel]
 
 /-- A language homomorphism commutes with negation on sentences. -/
 @[simp]
