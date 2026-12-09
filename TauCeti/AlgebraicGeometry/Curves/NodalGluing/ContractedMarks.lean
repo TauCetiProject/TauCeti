@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.SerreGraph
-public import TauCeti.Combinatorics.Graph.Serre.Dist
+public import TauCeti.Combinatorics.Graph.Serre.Leaf
 
 /-!
 # Marks on the contracted components of a tree of components
@@ -78,6 +78,17 @@ private theorem apply_eq_apply_of_fst_eq
   obtain rfl : i = j := h
   exact hconst i hσ x y
 
+/-- A map taking the same value at the two points of every node and constant on every component
+other than `i₀` takes, at a point of such a component at the far end of a branch `p`, its value at
+the flag point of `p`. -/
+private theorem apply_eq_apply_flagPoint_of_fst_eq_tgt
+    (hnode : ∀ f, u (fstPoint d f) = u (sndPoint d f))
+    (hconst : ∀ i ≠ i₀, ∀ x y : X i, u ⟨i, x⟩ = u ⟨i, y⟩) {σ : Σ i, X i} {p : Flag × Bool}
+    (hσ : σ.1 = (serreGraph d).tgt p) (hσ₀ : σ.1 ≠ i₀) : u σ = u (flagPoint d p) := by
+  have hτ : σ.1 = (flagPoint d ((serreGraph d).rev p)).1 :=
+    hσ.trans (((serreGraph d).tgt_def p).trans (serreGraph_src _))
+  exact (apply_eq_apply_of_fst_eq hconst hτ hσ₀).trans (apply_flagPoint_rev hnode p)
+
 /-- **Contracted components sit at nodes of the remaining component.** Let `u` be a map out of the
 normalization of a nodal curve with preconnected Serre graph, taking the same value at the two
 points of every node and constant on every component other than `i₀`. Then its value at a point
@@ -99,11 +110,10 @@ theorem exists_flagPoint_fst_eq_and_apply_eq (hΓ : (serreGraph d).Preconnected)
       -- On the contracted component at the end of the branch `e`, `u` takes its value at the
       -- other point of the node of `e`, which is its value at the flag point of `e`.
       have h₁ : u σ = u (flagPoint d e) :=
-        (apply_eq_apply_of_fst_eq hconst (τ := flagPoint d ((serreGraph d).rev e)) hσ
-          (hσ ▸ hc)).trans (apply_flagPoint_rev hnode e)
+        apply_eq_apply_flagPoint_of_fst_eq_tgt hnode hconst hσ (hσ ▸ hc)
       by_cases hb : (serreGraph d).src e = i₀
-      · exact ⟨e, hb, h₁⟩
-      · obtain ⟨p, hp, hp'⟩ := ih hb (flagPoint d e) rfl
+      · exact ⟨e, (serreGraph_src e).symm.trans hb, h₁⟩
+      · obtain ⟨p, hp, hp'⟩ := ih hb (flagPoint d e) (serreGraph_src e).symm
         exact ⟨p, hp, h₁.trans hp'⟩
   obtain ⟨P⟩ := (serreGraph d).preconnected_iff.1 hΓ i₀ σ.1
   exact key P hσ σ rfl
@@ -122,31 +132,18 @@ theorem Marking.exists_ne_apply_eq_of_isTree [Finite ι] (hT : (serreGraph d).Is
   let S : Set ι := {v | v ≠ i₀ ∧ ∀ σ : Σ i, X i, σ.1 = v → u σ = u (m.point l)}
   have hlS : (m.point l).1 ∈ S :=
     ⟨hl, fun σ hσ ↦ apply_eq_apply_of_fst_eq hconst hσ (hσ ▸ hl)⟩
-  obtain ⟨w, hwS, hmax⟩ :=
-    Set.Finite.exists_maximalFor ((serreGraph d).dist i₀) S (Set.toFinite _) ⟨_, hlS⟩
-  -- One of them farthest from `i₀` is a leaf: every branch at it returns towards `i₀`.
-  have hdeg : (serreGraph d).degree w ≤ 1 := by
-    obtain ⟨q, hq, -⟩ := hT.existsUnique_isReduced i₀ w
-    cases q with
-    | nil => exact absurd rfl hwS.1
-    | cons q g =>
-      have key : ∀ e, (serreGraph d).src e = w → e = (serreGraph d).rev g.val := by
-        intro e hes
-        by_contra her
-        have hlen := hT.isAcyclic.dist_tgt_eq_succ hq hes her
-        have hne : (serreGraph d).tgt e ≠ i₀ := by
-          intro h
-          have h0 : (serreGraph d).dist i₀ ((serreGraph d).tgt e) = 0 :=
-            h ▸ SerreGraph.dist_self (Γ := serreGraph d) i₀
-          omega
-        -- The component across the branch `e` is farther from `i₀` and also in `S`.
-        have hS : (serreGraph d).tgt e ∈ S := by
-          refine ⟨hne, fun σ hσ ↦ ?_⟩
-          exact (apply_eq_apply_of_fst_eq hconst (τ := flagPoint d ((serreGraph d).rev e)) hσ
-            (hσ ▸ hne)).trans ((apply_flagPoint_rev hnode e).trans (hwS.2 _ hes))
-        have := hmax hS (by omega)
-        omega
-      exact SerreGraph.degree_le_one_iff.2 fun e f he hf ↦ (key e he).trans (key f hf).symm
+  -- One of them farthest from `i₀` is a leaf: every branch at it but one leads neither to `i₀`
+  -- nor into `S`, while the component across such a branch would lie in `S`.
+  obtain ⟨w, hwS, g, -, hfar⟩ := hT.exists_mem_forall_tgt_notMem (S := S)
+    (fun h ↦ h.1 rfl) ⟨_, hlS⟩
+  have key : ∀ e, (serreGraph d).src e = w → e = g := by
+    intro e hes
+    by_contra heg
+    obtain ⟨hne, hnS⟩ := hfar e hes heg
+    exact hnS ⟨hne, fun σ hσ ↦ (apply_eq_apply_flagPoint_of_fst_eq_tgt hnode hconst hσ
+      (hσ ▸ hne)).trans (hwS.2 _ ((serreGraph_src e).symm.trans hes))⟩
+  have hdeg : (serreGraph d).degree w ≤ 1 :=
+    SerreGraph.degree_le_one_iff.2 fun e f he hf ↦ (key e he).trans (key f hf).symm
   -- A stable leaf carries at least two marks, which take the value of the mark `l`.
   have h2 : 1 < {l' | (m.point l').1 = w}.encard := by
     have h3 : (2 : ℕ∞) < 1 + {l' | (m.point l').1 = w}.encard :=
