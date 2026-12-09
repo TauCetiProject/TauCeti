@@ -70,8 +70,11 @@ instance smulInvariantMeasure_specialOrthogonalGroup_uniformSphereMeasure :
     set e := UnitaryGroup.toLinearIsometryEquiv
       (⟨g.val, (mem_specialOrthogonalGroup_iff.mp g.property).1⟩ : orthogonalGroup ι ℝ)
     have hg : (g • · : sphere (0 : EuclideanSpace ℝ ι) 1 → sphere (0 : EuclideanSpace ℝ ι) 1) =
-        Subtype.map e fun x hx ↦ by simpa using hx :=
-      funext fun x ↦ Subtype.ext (SpecialOrthogonalGroup.smul_eq_toLinearIsometryEquiv g x)
+        Subtype.map e fun x hx ↦ by simpa using hx := by
+      funext x
+      apply Subtype.ext
+      rw [coe_specialUnitaryGroup_smul_unitSphere]
+      exact SpecialOrthogonalGroup.smul_eq_toLinearIsometryEquiv g x
     rw [hg, ← Measure.map_apply (e.continuous.measurable.subtype_map _) hs,
       e.map_uniformSphereMeasure]
 
@@ -82,9 +85,8 @@ theorem integral_smul_uniformSphereMeasure {F : Type*} [NormedAddCommGroup F] [N
     ∫ x : sphere (0 : EuclideanSpace ℝ ι) 1, f (g • (x : EuclideanSpace ℝ ι))
         ∂uniformSphereMeasure (EuclideanSpace ℝ ι) =
       ∫ x : sphere (0 : EuclideanSpace ℝ ι) 1, f x ∂uniformSphereMeasure (EuclideanSpace ℝ ι) := by
-  simp_rw [← SpecialOrthogonalGroup.coe_smul_sphere]
-  exact (measurePreserving_smul g _).integral_comp (MeasurableEquiv.smul g).measurableEmbedding
-    (fun x : sphere (0 : EuclideanSpace ℝ ι) 1 ↦ f x)
+  simp_rw [SpecialOrthogonalGroup.smul_eq_toLinearIsometryEquiv]
+  exact LinearIsometryEquiv.integral_comp_uniformSphereMeasure _ f
 
 /-- **The Haar measure of `SO(n)` pushes forward to the uniform law on the sphere.** For `n ≥ 2`
 and a point `x` of the unit sphere, the image of the Haar probability measure of `SO(n)` under
