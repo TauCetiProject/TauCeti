@@ -46,6 +46,21 @@ namespace leftAdjointDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
+private theorem horizontalEvaluation_map_hCompIso_hom {a b c : B}
+    {p q : Quiver.Path a b} {p' q' : Quiver.Path b c}
+    (e₁ : (leftAdjointDoubleCategory B).HorizontalIso p q)
+    (e₂ : (leftAdjointDoubleCategory B).HorizontalIso p' q') :
+    (horizontalEvaluation B a c).map ((leftAdjointDoubleCategory B).hCompIso e₁ e₂).hom =
+      (Path.evalComp p p').hom ≫
+        (horizontalEvaluation B a b).map e₁.hom ▷ p'.eval ≫
+          q.eval ◁ (horizontalEvaluation B b c).map e₂.hom ≫
+            (Path.evalComp q q').inv := by
+  rw [StrictDoubleCategory.hCompIso_def, Functor.mapIso_hom]
+  erw [horizontalEvaluation_map_eq_horizontalCellEquiv]
+  rw [horizontalEvaluation_map_eq_horizontalCellEquiv,
+    horizontalEvaluation_map_eq_horizontalCellEquiv, hCompFunctor_map_cell]
+  exact horizontalCellEquiv_hComp e₁.hom.cell e₂.hom.cell
+
 /-- Horizontal globular evaluation sends `repCompIso` of arbitrary paths to the ambient path
 evaluation comparison `Path.evalComp`, flanked by the canonical path-evaluation equalities. -/
 theorem horizontalEvaluation_repCompIso_hom {a b c : B}
@@ -62,17 +77,21 @@ theorem horizontalEvaluation_repCompIso_hom {a b c : B}
   have hfg : Path.evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
     (Path.evalComp_toPath f.toPath g).trans (Path.evalCons_cons Path.nil f g)
   rw [HorizontalRepresentation.repCompIso_hom_hom]
-  erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_repIso_inv,
-    StrictDoubleCategory.hCompIso_def, Functor.mapIso_hom,
-    horizontalEvaluation_map_eq_horizontalCellEquiv, horizontalCellEquiv_hComp,
-    ← horizontalEvaluation_map_eq_horizontalCellEquiv,
-    ← horizontalEvaluation_map_eq_horizontalCellEquiv,
-    horizontalRepresentation_repIso_hom, horizontalRepresentation_repIso_hom,
-    horizontalRepresentation_mulIso_hom, hfg, Iso.refl_inv, Category.comp_id,
-    Category.comp_id]
-  erw [eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
-  -- Both sides agree by proof irrelevance on `eqToHom` path-evaluation equalities.
-  rfl
+  dsimp only [HorizontalGlobular.edge]
+  rw [Functor.map_comp, Functor.map_comp, horizontalEvaluation_map_hCompIso_hom,
+    horizontalRepresentation_repIso_inv, horizontalRepresentation_repIso_hom,
+    horizontalRepresentation_repIso_hom, horizontalRepresentation_mulIso_hom, hfg]
+  -- Normalize implicit `horizontalEvaluation_obj` and `Path.eval_toPath` endpoints before `simp`.
+  change eqToHom (horizontalRepresentation_rep (p.comp q)) ≫
+      ((Path.evalComp p q).hom ≫
+        eqToHom (horizontalRepresentation_rep p).symm ▷ q.eval ≫
+          (horizontalRepresentation B).rep p ◁
+            eqToHom (horizontalRepresentation_rep q).symm ≫
+            (Iso.refl ((horizontalRepresentation B).rep p ≫
+              (horizontalRepresentation B).rep q)).inv) ≫
+      𝟙 ((horizontalRepresentation B).rep p ≫ (horizontalRepresentation B).rep q) = _
+  simp only [Iso.refl_inv, Category.comp_id, eqToHom_whiskerRight, whiskerLeft_eqToHom,
+    eqToHom_trans]
 
 /-- Isomorphism form of `horizontalEvaluation_repCompIso_hom`. -/
 theorem horizontalEvaluation_repCompIso {a b c : B}
@@ -115,24 +134,38 @@ theorem verticalEvaluation_repCompIso_hom {a b c : B}
           (verticalRepresentation_rep B p).symm
           (verticalRepresentation_rep B q).symm)) := by
   apply Quiver.Hom.unop_inj
-  let f := (verticalRepresentation B).rep p
-  let g := (verticalRepresentation B).rep q
+  let f : (⟨a⟩ : Adj B) ⟶ ⟨b⟩ := (verticalRepresentation B).rep p
+  let g : (⟨b⟩ : Adj B) ⟶ ⟨c⟩ := (verticalRepresentation B).rep q
   have hcomp : Path.evalAdjunctionComp
       (@Hom.toPath B (adjunctionQuiver B) a b f)
-      (@Hom.toPath B (adjunctionQuiver B) b c g) =
-      Iso.refl ((f ≫ g : (⟨a⟩ : Adj B) ⟶ ⟨c⟩) : Adj.Hom a c) :=
+      (@Hom.toPath B (adjunctionQuiver B) b c g) = Iso.refl (f ≫ g) :=
     -- `evalAdjunctionComp_cons_toPath` on `nil` evaluates to `Iso.refl`.
     (Path.evalAdjunctionComp_cons_toPath (@Path.nil B (adjunctionQuiver B) a) f g).trans rfl
+  have hmul : ((verticalEvaluation B a c).map
+      ((verticalRepresentation B).mulIso f g).hom).unop = 𝟙 (f ≫ g) :=
+    congrArg Quiver.Hom.unop (verticalRepresentation_mulIso_hom B f g)
   rw [HorizontalRepresentation.repCompIso_hom_hom]
-  erw [Functor.map_comp, Functor.map_comp, unop_comp, unop_comp,
-    verticalRepresentation_repIso_inv, StrictDoubleCategory.hCompIso_def,
-    Functor.mapIso_hom, verticalEvaluation_vComp,
-    verticalRepresentation_repIso_hom, verticalRepresentation_repIso_hom,
-    verticalRepresentation_mulIso_hom, hcomp, unop_id, Iso.refl_hom,
-    Category.id_comp, Category.id_comp]
-  erw [eqToHom_unop, eqToHom_unop, eqToHom_unop,
-    eqToHom_whiskerRight, whiskerLeft_eqToHom, ← Category.assoc, eqToHom_trans,
-    unop_comp, unop_comp, eqToHom_unop, eqToHom_unop, Category.assoc]
+  dsimp only [HorizontalGlobular.edge]
+  rw [Functor.map_comp, Functor.map_comp, unop_comp, unop_comp,
+    StrictDoubleCategory.hCompIso_def, Functor.mapIso_hom]
+  erw [verticalEvaluation_vComp]
+  rw [hmul, verticalRepresentation_repIso_hom, verticalRepresentation_repIso_hom,
+    verticalRepresentation_repIso_inv, hcomp]
+  -- Normalize implicit `verticalEvaluation_obj` and `Path.evalAdjunction_toPath` endpoints.
+  change (𝟙 (f ≫ g) ≫
+      ((Iso.refl (f ≫ g)).hom ≫
+        (eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
+            (verticalRepresentation_rep B p).symm)).unop ▷ g ≫
+          p.evalAdjunction ◁ (eqToHom (congrArg (Opposite.op : ((⟨b⟩ : Adj B) ⟶ ⟨c⟩) → _)
+            (verticalRepresentation_rep B q).symm)).unop ≫
+          (Path.evalAdjunctionComp p q).inv)) ≫
+      (eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩) → _)
+        (verticalRepresentation_rep B (@Path.comp B (adjunctionQuiver B) _ _ _ p q)))).unop = _
+  simp only [Iso.refl_hom, Category.id_comp, eqToHom_unop, eqToHom_whiskerRight,
+    whiskerLeft_eqToHom, eqToHom_trans_assoc, Category.assoc]
+  erw [unop_comp, unop_comp, eqToHom_unop, eqToHom_unop, Category.assoc]
+  -- `(e.symm).op.hom.unop` reduces definitionally to `e.inv`.
+  rfl
 
 /-- Isomorphism form of `verticalEvaluation_repCompIso_hom`. -/
 theorem verticalEvaluation_repCompIso {a b c : B}
@@ -195,6 +228,18 @@ theorem mates_map_horizontalRepCompIso_inv_heq {a b c : B}
   (heq_of_eq ((representedMatesDoubleIso B).hom.horizontal.map_repCompIso_inv_cell ⟨p⟩ ⟨q⟩)).trans
     (DoubleCategoryStruct.Cell.cast_heq ..)
 
+private theorem evaluation_map_eq_of_comm {C₁ C₂ E : Type*} [Category* C₁] [Category* C₂]
+    [Category* E] {F : C₁ ⥤ C₂} {E₁ : C₁ ⥤ E} {E₂ : C₂ ⥤ E} (hcomm : F ⋙ E₂ = E₁)
+    {x₁ y₁ : C₁} {x₂ y₂ : C₂} {u v : E} {α₁ : x₁ ⟶ y₁} {α₂ : x₂ ⟶ y₂} {φ : u ⟶ v}
+    {hl₁ : E₁.obj x₁ = u} {hr₁ : v = E₁.obj y₁}
+    (hE₁ : E₁.map α₁ = eqToHom hl₁ ≫ φ ≫ eqToHom hr₁)
+    (hx : F.obj x₁ = x₂) (hy : F.obj y₁ = y₂) (hα : F.map α₁ ≍ α₂)
+    {hl₂ : E₂.obj x₂ = u} {hr₂ : v = E₂.obj y₂} :
+    E₂.map α₂ = eqToHom hl₂ ≫ φ ≫ eqToHom hr₂ := by
+  subst hcomm hx hy
+  obtain rfl := eq_of_heq hα
+  exact hE₁
+
 /-- Right-adjoint horizontal evaluation sends `repCompIso` of arbitrary paths to `Path.evalComp`,
 derived from the left-adjoint theorem via mates. -/
 theorem horizontalEvaluation_repCompIso_hom {a b c : B}
@@ -205,23 +250,6 @@ theorem horizontalEvaluation_repCompIso_hom {a b c : B}
         eqToHom (congrArg₂ (· ≫ ·)
           (horizontalRepresentation_rep B p).symm
           (horizontalRepresentation_rep B q).symm) := by
-  have hm_ev := Functor.congr_hom (mates_horizontalEvaluation B a c)
-    ((leftAdjointDoubleCategory.horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom
-  dsimp only at hm_ev
-  rw [leftAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom p q] at hm_ev
-  have heq1 : HEq
-      ((horizontalEvaluation B ((matesDoubleIso B).hom.obj a)
-          ((matesDoubleIso B).hom.obj c)).map
-        (((matesDoubleIso B).hom.horizontalGlobularFunctor a c).map
-          ((leftAdjointDoubleCategory.horizontalRepresentation B).repCompIso
-            ⟨p⟩ ⟨q⟩).hom.hom))
-      ((Path.evalComp p q).hom) :=
-    ((conj_eqToHom_iff_heq' _ _ _ _).mp hm_ev).trans
-      ((conj_eqToHom_iff_heq' _ (Path.evalComp p q).hom
-        (leftAdjointDoubleCategory.horizontalRepresentation_rep (p.comp q))
-        (congrArg₂ (· ≫ ·)
-          (leftAdjointDoubleCategory.horizontalRepresentation_rep p).symm
-          (leftAdjointDoubleCategory.horizontalRepresentation_rep q).symm)).mp rfl)
   have hl :
       ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).obj
           ⟨((leftAdjointDoubleCategory.horizontalRepresentation B).rep (p.comp q)).toPath⟩ =
@@ -245,15 +273,11 @@ theorem horizontalEvaluation_repCompIso_hom {a b c : B}
             (congrArg₂ (horizontalRepresentation B).mul
               ((representedMatesDoubleIso B).hom.hGenerator_rep p)
               ((representedMatesDoubleIso B).hom.hGenerator_rep q)))))
-  let α₁ := ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).map
-    ((leftAdjointDoubleCategory.horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom
-  have hcell : α₁.cell ≍ ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom.cell := by
-    rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
-    exact (DoubleCategoryStruct.Cell.cast_heq ..).trans
-      (mates_map_horizontalRepCompIso_hom_heq p q)
-  have heq2 := (horizontalEvaluation B a c).map_heq (f := α₁) hl hr
-    (HorizontalGlobular.hom_heq hl hr hcell)
-  exact (conj_eqToHom_iff_heq' _ _ _ _).mpr (heq2.symm.trans heq1)
+  refine evaluation_map_eq_of_comm (mates_horizontalEvaluation B a c)
+    (leftAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom p q) hl hr
+    (HorizontalGlobular.hom_heq hl hr ?_)
+  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
+  exact (DoubleCategoryStruct.Cell.cast_heq ..).trans (mates_map_horizontalRepCompIso_hom_heq p q)
 
 /-- Isomorphism form of `rightAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom`. -/
 theorem horizontalEvaluation_repCompIso {a b c : B}
@@ -316,23 +340,6 @@ theorem verticalEvaluation_repCompIso_hom {a b c : B}
         eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩) → _) (congrArg₂ (· ≫ ·)
           (verticalRepresentation_rep B p).symm
           (verticalRepresentation_rep B q).symm)) := by
-  have hm_ev := Functor.congr_hom (mates_verticalEvaluation B a c)
-    ((leftAdjointDoubleCategory.verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom
-  dsimp only at hm_ev
-  rw [leftAdjointDoubleCategory.verticalEvaluation_repCompIso_hom p q] at hm_ev
-  have heq1 : HEq
-      ((verticalEvaluation B ((matesDoubleIso B).hom.obj a) ((matesDoubleIso B).hom.obj c)).map
-        (((matesDoubleIso B).hom.verticalGlobularFunctor a c).map
-          ((leftAdjointDoubleCategory.verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom))
-      ((Path.evalAdjunctionComp p q).symm.op.hom) :=
-    ((conj_eqToHom_iff_heq' _ _ _ _).mp hm_ev).trans
-      ((conj_eqToHom_iff_heq' _ (Path.evalAdjunctionComp p q).symm.op.hom
-        (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩) → _)
-          (leftAdjointDoubleCategory.verticalRepresentation_rep B
-            (@Path.comp B (adjunctionQuiver B) _ _ _ p q)))
-        (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩) → _) (congrArg₂ (· ≫ ·)
-          (leftAdjointDoubleCategory.verticalRepresentation_rep B p).symm
-          (leftAdjointDoubleCategory.verticalRepresentation_rep B q).symm))).mp rfl)
   let V₁ := leftAdjointDoubleCategory.verticalRepresentation B
   have hl : ((matesDoubleIso B).hom.verticalGlobularFunctor a c).obj
         ⟨@Hom.toPath B (adjunctionQuiver B) a c
@@ -353,14 +360,11 @@ theorem verticalEvaluation_repCompIso_hom {a b c : B}
           (congrArg₂ (verticalRepresentation B).mul
             ((representedMatesDoubleIso B).hom.vGenerator_rep p)
             ((representedMatesDoubleIso B).hom.vGenerator_rep q)))))
-  let α₁ := ((matesDoubleIso B).hom.verticalGlobularFunctor a c).map
-    (V₁.repCompIso ⟨p⟩ ⟨q⟩).hom.hom
-  have hcell : α₁.cell ≍ ((verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom.cell := by
-    rw [StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
-    exact (DoubleCategoryStruct.Cell.cast_heq ..).trans (mates_map_verticalRepCompIso_hom_heq p q)
-  have heq2 := (verticalEvaluation B a c).map_heq (f := α₁) hl hr
-    (HorizontalGlobular.hom_heq hl hr hcell)
-  exact (conj_eqToHom_iff_heq' _ _ _ _).mpr (heq2.symm.trans heq1)
+  refine evaluation_map_eq_of_comm (mates_verticalEvaluation B a c)
+    (leftAdjointDoubleCategory.verticalEvaluation_repCompIso_hom p q) hl hr
+    (HorizontalGlobular.hom_heq hl hr ?_)
+  rw [StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
+  exact (DoubleCategoryStruct.Cell.cast_heq ..).trans (mates_map_verticalRepCompIso_hom_heq p q)
 
 /-- Isomorphism form of `rightAdjointDoubleCategory.verticalEvaluation_repCompIso_hom`. -/
 theorem verticalEvaluation_repCompIso {a b c : B}

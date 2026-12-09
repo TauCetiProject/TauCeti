@@ -124,48 +124,6 @@ theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a 
   rfl
 
 variable (R) in
-/-- Unfold `ξ ≫ (η ▷ h) ≫ (α_ f g h).hom` in `R.GeneratorBicategory` into `mulIso`-conjugated
-data in `D.HorizontalBicategory`, cancelling the intermediate `mulIso (R.mul f g) h`. -/
-theorem generatorBicategory_comp_whiskerRight_associator_hom_hom {a b c d : O}
-    {x : @Quiver.Hom O H a d} {f' : @Quiver.Hom O H a c}
-    {f : @Quiver.Hom O H a b} {g : @Quiver.Hom O H b c} {h : @Quiver.Hom O H c d}
-    (ξ : @Quiver.Hom (D.HorizontalGenerator a d) _ x (R.mul f' h))
-    (η : @Quiver.Hom (D.HorizontalGenerator a c) _ f' (R.mul f g)) :
-    (ξ ≫ (@CategoryTheory.Bicategory.whiskerRight R.GeneratorBicategory _ ⟨a⟩ ⟨c⟩ ⟨d⟩
-          f' (R.mul f g) η h) ≫
-        (@CategoryTheory.Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩
-          f g h).hom).hom =
-      ξ.hom ≫ (R.mulIso f' h).inv ≫
-        (@CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨a⟩ ⟨c⟩ ⟨d⟩
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ f'))
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ (R.mul f g)))
-          η.hom (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ h))) ≫
-        (@CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨a⟩ ⟨c⟩ ⟨d⟩
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ (R.mul f g)))
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ f) ≫
-            HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ g))
-          (R.mulIso f g).inv (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ h))) ≫
-        (@CategoryTheory.Bicategory.associator D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ f))
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ g))
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ h))).hom ≫
-        (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ f))
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ g) ≫
-            HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ h))
-          (HorizontalGlobular.mk (@Quiver.Hom.toPath O H _ _ (R.mul g h)))
-          (R.mulIso g h).hom) ≫
-        (R.mulIso f (R.mul g h)).hom := by
-  erw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    BicategoryInductionData.whiskerRight_hom (I := R.inductionData),
-    BicategoryInductionData.associator_hom_hom (I := R.inductionData)]
-  dsimp only [inductionData_obj, inductionData_map, inductionData_mul, inductionData_mapMul,
-    BicategoryInductionData.comp_eq, Iso.symm_hom, Iso.symm_inv]
-  erw [Category.assoc, Category.assoc, Iso.hom_inv_id_assoc]
-  -- Both sides are identical once `HorizontalBicategory.homCategory` unfolds.
-  rfl
-
-variable (R) in
 /-- Without strictness, reassociating binary generator composition conjugates the
 binary comparison isomorphisms by the singleton image of the induced associator. -/
 theorem hCompIso_mulIso_assoc {a b c d : O} (f : @Quiver.Hom O H a b)

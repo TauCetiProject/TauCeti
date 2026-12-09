@@ -158,19 +158,38 @@ theorem hComp_assoc_associator {a b c d e f g k : O}
             (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ p q r))
           (R.hComp (R.hComp α β) γ)) =
       R.hComp α (R.hComp β γ) := by
-  erw [hComp_def, hComp_def, hComp_def, hComp_def]
-  erw [D.hComp_changeBottom_left, D.hComp_changeTop_left,
+  let eTop : D.HorizontalIso
+      (@Quiver.Hom.toPath O H _ _ (R.horizontal.mul (R.horizontal.mul p q) r))
+      (@Quiver.Hom.toPath O H _ _ (R.horizontal.mul p (R.horizontal.mul q r))) :=
+    (D.singletonFunctor a d).mapIso
+      (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ p q r)
+  let eBot : D.HorizontalIso
+      (@Quiver.Hom.toPath O H _ _ (R.horizontal.mul (R.horizontal.mul p' q') r'))
+      (@Quiver.Hom.toPath O H _ _ (R.horizontal.mul p' (R.horizontal.mul q' r'))) :=
+    (D.singletonFunctor e k).mapIso
+      (@Bicategory.associator R.horizontal.GeneratorBicategory _ ⟨e⟩ ⟨f⟩ ⟨g⟩ ⟨k⟩ p' q' r')
+  change D.changeBottom eBot (D.changeTop eTop (R.hComp (R.hComp α β) γ)) = _
+  simp only [hComp_def]
+  rw [D.hComp_changeBottom_left, D.hComp_changeTop_left,
     D.hComp_changeBottom_right, D.hComp_changeTop_right]
-  repeat erw [← D.changeBottom_changeTop]
-  erw [← D.changeTop_trans, ← D.changeTop_trans, ← D.changeBottom_trans, ← D.changeBottom_trans]
-  erw [R.horizontal.hCompIso_mulIso_assoc, R.horizontal.hCompIso_mulIso_assoc]
-  erw [D.changeTop_trans, D.changeTop_trans, D.changeBottom_trans, D.changeBottom_trans]
-  conv_lhs =>
-    erw [D.changeBottom_changeTop (R.horizontal.mulIso p (R.horizontal.mul q r)),
-      D.changeBottom_changeTop (D.hCompIso (Iso.refl _) (R.horizontal.mulIso q r))]
-  congr 4
-  rw [D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc]
-  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..))
+  simp only [← D.changeBottom_changeTop, ← D.changeTop_trans, ← D.changeBottom_trans]
+  have hTop : D.hCompIso (R.horizontal.mulIso p q) (Iso.refl _) ≪≫
+      R.horizontal.mulIso (R.horizontal.mul p q) r ≪≫ eTop =
+      eqToIso (congrArg HorizontalGlobular.mk (Category.assoc (self := pathCategory O H) _ _ _)) ≪≫
+        D.hCompIso (Iso.refl _) (R.horizontal.mulIso q r) ≪≫
+        R.horizontal.mulIso p (R.horizontal.mul q r) :=
+    R.horizontal.hCompIso_mulIso_assoc p q r
+  have hBot : D.hCompIso (R.horizontal.mulIso p' q') (Iso.refl _) ≪≫
+      R.horizontal.mulIso (R.horizontal.mul p' q') r' ≪≫ eBot =
+      eqToIso (congrArg HorizontalGlobular.mk (Category.assoc (self := pathCategory O H) _ _ _)) ≪≫
+        D.hCompIso (Iso.refl _) (R.horizontal.mulIso q' r') ≪≫
+        R.horizontal.mulIso p' (R.horizontal.mul q' r') :=
+    R.horizontal.hCompIso_mulIso_assoc p' q' r'
+  simp only [Iso.trans_assoc, hTop, hBot]
+  simp only [D.changeTop_trans, D.changeBottom_trans, D.changeBottom_changeTop,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.changeTop_cast, D.changeBottom_cast,
+    D.hComp_assoc, Cell.cast_cast]
+  exact eq_of_heq (Cell.cast_heq ..)
 
 open scoped Bicategory in
 /-- Without strictness, reassociating vertical represented square pasting conjugates the
