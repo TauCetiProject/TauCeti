@@ -292,18 +292,6 @@ private lemma flat_singularHomology_sphere :
   -- the instance is given explicitly: instance search does not see through `𝟙_ (ModuleCat k)`
   @Module.Flat.of_free _ _ _ _ _ (ModuleCat.free_singularHomology_sphere (ModuleCat.of k k) _ p)
 
-/-- A linear functional on `H_{d+1}(Sᵈ⁺¹; k)` with value `1` on the standard generator. -/
-private lemma exists_linearMap_singularHomologyTopCatSphereGenerator_eq_one :
-    ∃ f : ((singularChains k).obj (sphere.{w} (d + 1))).homology (d + 1) →ₗ[k] k,
-      f (singularHomologyTopCatSphereGenerator k d) = 1 := by
-  let E := ((reducedSingularHomologySuccIso (ModuleCat.of k k) d).app (sphere.{w} (d + 1))).symm ≪≫
-    reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (d + 1)
-  refine ⟨E.hom.hom, ?_⟩
-  have h : E.inv (1 : k) = singularHomologyTopCatSphereGenerator k d := by
-    simp [E, singularHomologyTopCatSphereGenerator_def, reducedSingularHomologyι_succ_app]
-  rw [← h]
-  exact E.inv_hom_id_apply (1 : k)
-
 /-- The cross product with the generator of the sphere through the Künneth map: it is the
 summand inclusion of `γ ⊗ c`, followed by the Künneth map and the unitor `k ⊗ k ≅ k`. -/
 private lemma singularHomologyCrossBilinear_eq_singularHomologyKunneth (n : ℕ)
@@ -334,7 +322,11 @@ theorem injective_singularHomologyCrossBilinear_singularHomologyTopCatSphereGene
   have := flat_singularHomology_sphere k (d := d)
   have := isIso_singularHomologyKunneth_of_flat (sphere.{w} (d + 1)) (of B)
     (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) (d + 1 + n)
-  obtain ⟨f, hf⟩ := exists_linearMap_singularHomologyTopCatSphereGenerator_eq_one k (d := d)
+  -- the coordinate along the generator, with value `1` on it
+  let f : ((singularChains k).obj (sphere.{w} (d + 1))).homology (d + 1) →ₗ[k] k :=
+    (singularHomologyTopCatSphereGeneratorCoord k d).toLinearMap
+  have hf : f (singularHomologyTopCatSphereGenerator k d) = 1 :=
+    singularHomologyTopCatSphereGeneratorCoord_singularHomologyTopCatSphereGenerator k d
   intro c c' h
   rw [singularHomologyCrossBilinear_eq_singularHomologyKunneth,
     singularHomologyCrossBilinear_eq_singularHomologyKunneth] at h
@@ -373,11 +365,10 @@ private lemma singularHomologyCrossBilinear_mem_range_singularHomologySphereProd
     -- through the projection to `B` followed by the slice at `x₀`
     obtain rfl : q = d + 1 + n := by omega
     let c : sphere.{w} (d + 1) ⟶ sphere.{w} (d + 1) := ofHom (ContinuousMap.const _ x₀)
-    -- the functor statement with coefficients `ModuleCat.of k k` is by definition the statement
-    -- for the induced map (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`)
-    have hc : ContinuousMap.singularHomologyMap k 0 c.hom a = a :=
-      congrArg (fun φ ↦ φ.hom a) (singularHomology₀_map_eq_id_of_pathConnectedSpace
-        (C := ModuleCat.{w} k) (ModuleCat.of k k) c)
+    have hc : ContinuousMap.singularHomologyMap k 0 c.hom a = a := by
+      rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+        singularHomology₀_map_eq_id_of_pathConnectedSpace, ModuleCat.hom_id]
+      exact LinearMap.id_apply a
     have hnat := singularHomologyCrossBilinear_naturality k c (𝟙 (of B)) 0 _ _ h a b
     rw [hc, hom_id, ContinuousMap.singularHomologyMap_id] at hnat
     refine ⟨(ContinuousMap.singularHomologyMap k _ ContinuousMap.snd
@@ -405,33 +396,14 @@ private lemma singularHomologyCrossBilinear_mem_range_singularHomologySphereProd
 theorem surjective_singularHomologySphereProdMap (x₀ : sphere.{w} (d + 1)) (n : ℕ) :
     Function.Surjective (singularHomologySphereProdMap k B x₀ n) := by
   have := flat_singularHomology_sphere k (d := d)
-  -- the Künneth map followed by the unitor `k ⊗ k ≅ k` is an isomorphism
-  let K := singularHomologyKunneth (sphere.{w} (d + 1)) (of B) (𝟙_ (ModuleCat.{w} k)) (𝟙_ _)
-    (d + 1 + n) ≫ ((singularHomologyFunctor (ModuleCat.{w} k) (d + 1 + n)).map
-      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (sphere.{w} (d + 1) ⊗ of B)
   have : IsIso (singularHomologyKunneth (sphere.{w} (d + 1)) (of B) (𝟙_ (ModuleCat.{w} k))
     (𝟙_ _) (d + 1 + n)) := isIso_singularHomologyKunneth_of_flat _ _ _ _ _
-  have : Epi K := inferInstance
-  -- the quotient by the image kills every cross product, hence the image of the Künneth map
-  let Q : ((singularHomologyFunctor (ModuleCat.{w} k) (d + 1 + n)).obj
-      (𝟙_ (ModuleCat.{w} k))).obj (sphere.{w} (d + 1) ⊗ of B) ⟶
-      ModuleCat.of k (_ ⧸ LinearMap.range (singularHomologySphereProdMap k B x₀ n)) :=
-    ModuleCat.ofHom (LinearMap.range (singularHomologySphereProdMap k B x₀ n)).mkQ
-  have hQ : K ≫ Q = 0 := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    simp only [K, Category.assoc]
-    rw [ι_singularHomologyKunneth_assoc, Limits.comp_zero]
-    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-    have hab :=
-      singularHomologyCrossBilinear_mem_range_singularHomologySphereProdMap k x₀ n p q h a b
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
-      Q]
-    exact (Submodule.Quotient.mk_eq_zero _).2
-      ((singularHomologyCrossBilinear_apply k _ _ p q _ h a b).symm ▸ hab)
-  have hQ0 : Q = 0 := (cancel_epi K).1 (hQ.trans (Limits.comp_zero).symm)
-  intro y
-  rw [← LinearMap.mem_range, ← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
-  exact congrArg (fun φ ↦ φ.hom y) hQ0
+  -- the image contains every cross product, so it is everything
+  refine LinearMap.range_eq_top.1 (eq_top_of_forall_singularHomologyCross_mem
+    (sphere.{w} (d + 1)) (of B) (d + 1 + n)
+    (LinearMap.range (singularHomologySphereProdMap k B x₀ n)) fun p q h a b ↦ ?_)
+  exact (singularHomologyCrossBilinear_apply k _ _ p q _ h a b).symm ▸
+    singularHomologyCrossBilinear_mem_range_singularHomologySphereProdMap k x₀ n p q h a b
 
 /-- **The Künneth splitting for a sphere factor**: over any commutative ring `k` and for any space
 `B`, `(a, c) ↦ (x₀, ·)_* a + γ × c` is a bijection
