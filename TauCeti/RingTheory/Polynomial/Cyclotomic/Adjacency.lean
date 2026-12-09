@@ -40,7 +40,8 @@ This file packages that condition as a relation on orders and develops its eleme
   their ratio is a nontrivial power of a prime `p` at which `R` is separated
   (`TauCeti.cycloAdjacent_iff_of_ne`).
 * `TauCeti.IsCycloAdjConnected R S` says that `S` is nonempty and that any two of its elements are
-  joined by a chain of adjacent orders lying in `S`.
+  joined by a chain of adjacent orders lying in `S`: it is `Relation.IsChainConnectedOn` for
+  `TauCeti.CycloAdjacent R`, whose general lemmas apply to it.
 
 By the congruence `Φ_{p ^ a * c} ≡ Φ_c ^ φ(p ^ a) (mod p)` for `p ∤ c`
 (`TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow`), the cyclotomic polynomial `Φ_m` lies in the
@@ -58,8 +59,6 @@ to Habiro's restriction theorem.
   it is equality or any prime-power ratio.
 * `TauCeti.isHausdorff_of_reflTransGen_cycloAdjacent`: a chain of adjacent orders along which
   the `p`-adic valuation changes forces `p`-adic separation.
-* `TauCeti.isCycloAdjConnected_pair_iff`: a two-element set of orders is connected exactly when
-  its orders are adjacent.
 * `TauCeti.isCycloAdjConnected_divisors_iff`: the divisors of `n ≠ 0` are connected exactly when
   `R` is `p`-adically separated for every prime `p` dividing `n`.
 * `TauCeti.isCycloAdjConnected_pos_iff`, `TauCeti.isCycloAdjConnected_int_pos`: the positive
@@ -355,16 +354,6 @@ instance : Std.Refl (CycloAdjacent R) :=
 instance : Std.Symm (CycloAdjacent R) :=
   ⟨fun _ _ ↦ CycloAdjacent.symm⟩
 
-theorem IsCycloAdjConnected.reflTransGen {S : Set ℕ} (h : IsCycloAdjConnected R S) {m n : ℕ}
-    (hm : m ∈ S) (hn : n ∈ S) :
-    ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) m n :=
-  Relation.IsChainConnectedOn.reflTransGen h hm hn
-
-/-- A two-element set of orders is connected exactly when its two orders are adjacent. -/
-theorem isCycloAdjConnected_pair_iff {m n : ℕ} :
-    IsCycloAdjConnected R {m, n} ↔ CycloAdjacent R m n :=
-  Relation.isChainConnectedOn_pair_iff
-
 /-- The positive divisors of `n ≠ 0` are connected over `R` exactly when `R` is `p`-adically
 separated for every prime `p` dividing `n`. -/
 theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
@@ -373,7 +362,7 @@ theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
   constructor
   · intro h p hp
     -- The `p`-adic valuation rises from `0` at the order `1` to a positive value at `n`.
-    have hc := h.reflTransGen (m := 1) (n := n) (by simp [hn]) (by simp [hn])
+    have hc := h.reflTransGen (a := 1) (b := n) (by simp [hn]) (by simp [hn])
     refine isHausdorff_of_reflTransGen_cycloAdjacent
       (ReflTransGen.mono (fun _ _ h ↦ h.2.2) _ _ hc) ?_
     rw [Nat.factorization_one, Finsupp.zero_apply]
