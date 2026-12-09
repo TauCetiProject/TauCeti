@@ -220,7 +220,6 @@ def Companion.tightOpEquivConjoint {a b : D} (f : a ⟶ b) :
         refine TightOp.cell_ext ?_
         simp only [TightOp.unop_vcomp, TightOp.unop_rightUnitor, TightOp.unop_hcomp,
           TightOp.unop_leftUnitorInv, TightOp.unop_cellId, unop_id, unop_op]
-        dsimp only [TightOp.opLoose]
         rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 b) (g₁₂ := 𝟙 a)]
         exact G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor }
   left_inv F := by
@@ -281,7 +280,6 @@ def Conjoint.tightOpEquivCompanion {a b : D} (f : a ⟶ b) :
         refine TightOp.cell_ext ?_
         simp only [TightOp.unop_vcomp, TightOp.unop_leftUnitor, TightOp.unop_hcomp,
           TightOp.unop_rightUnitorInv, TightOp.unop_cellId, unop_id, unop_op]
-        dsimp only [TightOp.opLoose]
         rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)]
         exact F.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor }
   left_inv G := by

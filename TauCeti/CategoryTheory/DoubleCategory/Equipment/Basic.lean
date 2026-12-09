@@ -235,43 +235,14 @@ theorem Restriction.ofCompanionConjoint_lift {a b c d a' b' : D} {f : a ⟶ c} {
             (Category.id_comp h) (Category.id_comp g'))
           (vcomp (unitCell k) G.unit hg (Category.comp_id k)))
         (Category.id_comp h) (Category.id_comp k) := by
-  symm
-  refine (Restriction.ofCompanionConjoint F n G).lift_unique θ hf hg _ ?_
-  -- Align the `@[expose]` `.loose` index `(ofCompanionConjoint F n G).loose` with
-  -- `(F.loose ⊙ n) ⊙ G.loose` so `vcomp_assoc` matches at `implicit` transparency.
-  change vcomp
-      (vcomp (rightUnitorInv p)
-        (hcomp
-          (vcomp (leftUnitorInv p)
-            (hcomp (vcomp (unitCell h) F.unit (Category.comp_id h) hf) θ)
-            (Category.id_comp h) (Category.id_comp g'))
-          (vcomp (unitCell k) G.unit hg (Category.comp_id k)))
-        (Category.id_comp h) (Category.id_comp k))
-      (Restriction.ofCompanionConjoint F n G).cell hf hg = θ
-  rw [Restriction.ofCompanionConjoint_cell_eq,
-    ← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor n) (f₁₂ := f') (g₁₂ := g'),
-    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv p) _
-      (vcomp (hcomp (hcomp F.counit (cellId n)) G.counit) (rightUnitor (looseId c ⊙ n))
-        (Category.comp_id f) (Category.comp_id g))
-      (f₂₃ := f') (g₂₃ := g'),
-    ← PseudoDoubleCategory.vcomp_assoc _ (hcomp (hcomp F.counit (cellId n)) G.counit)
-      (rightUnitor (looseId c ⊙ n)) (f₁₂ := f') (g₁₂ := g'),
-    ← PseudoDoubleCategory.interchange (hf := hf)
-      (hg := Category.comp_id g') (hh := hg),
-    PseudoDoubleCategory.vcomp_assoc (unitCell k) G.unit G.counit (f₂₃ := g) (g₂₃ := g),
-    G.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp k g hg,
-    PseudoDoubleCategory.vcomp_assoc (leftUnitorInv p) _ (hcomp F.counit (cellId n))
-      (f₁₂ := h) (g₁₂ := g') (f₂₃ := f') (g₂₃ := g'),
-    ← PseudoDoubleCategory.interchange (hf := hf) (hg := Category.comp_id f')
-      (hh := Category.comp_id g'),
-    PseudoDoubleCategory.vcomp_assoc (unitCell h) F.unit F.counit (f₂₃ := f) (g₂₃ := f),
-    F.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp h f hf,
-    PseudoDoubleCategory.vcomp_id,
-    PseudoDoubleCategory.rightUnitor_naturality _,
-    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv p) (rightUnitor p) _
-      (f₁₂ := 𝟙 a') (g₁₂ := 𝟙 b'),
-    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
+  have hlift : (Restriction.ofCompanionConjoint F n G).lift θ hf hg =
+      (Restriction.ofConjointRight (F.loose ⊙ n) G).lift
+        ((Restriction.ofCompanionLeft F n).lift θ
+          (by rw [Category.comp_id, hf]) (by rw [Category.comp_id, hg]))
+        rfl rfl :=
+    Restriction.comp_lift ..
+  rw [hlift, Restriction.ofCompanionLeft_lift, Restriction.ofConjointRight_lift]
+  grind only [Category.comp_id]
 
 /-- A conjoint `F` of `f : a ⟶ c` and a companion `G` of `g : b ⟶ d` give an extension of
 `m : Loose a b` along `(f, g)` with loose arrow `(F.loose ⊙ m) ⊙ G.loose`. Exposed so `loose`
