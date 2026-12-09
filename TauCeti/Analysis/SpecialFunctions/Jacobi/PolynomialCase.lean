@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 /-!
 # The polynomial case of the Jacobi function
 
-At the spectral parameters `λ = ±i(2k + ρ)`, with `ρ = α + β + 1` and `k` a natural number, the
+At the spectral parameter `λ = i(2k + ρ)`, with `ρ = α + β + 1` and `k` a natural number, the
 first upper parameter `(ρ + iλ)/2` of the Gauss function in `Complex.jacobiFunction` is `-k`, so
 the series terminates, and the Jacobi function is a Jacobi polynomial in `cosh 2t`:
 
@@ -24,7 +24,8 @@ the series terminates, and the Jacobi function is a Jacobi polynomial in `cosh 2
 when `α + 1` is not a pole of `Γ`. The proof compares the terminating series in Pfaff's form,
 `(cosh² t)^k Γ(α + 1) 𝐅(-k, -k - β; α + 1; tanh² t)`, term by term with the expansion
 `Polynomial.eval_one_add_two_mul_jacobi` of `P_k^{(α,β)}` about `1` at `u = sinh² t`, where
-`cosh 2t = 1 + 2 sinh² t`.
+`cosh 2t = 1 + 2 sinh² t`. The same polynomial identity at `λ = -i(2k + ρ)` follows from
+evenness in the spectral parameter (`Complex.jacobiFunction_neg_spectral`).
 
 ## Main results
 
@@ -35,6 +36,10 @@ when `α + 1` is not a pole of `Γ`. The proof compares the terminating series i
 
 ## References
 
+* B. Braams, [lean-SFVK](https://github.com/bjbraams/lean-SFVK),
+  `SFVK/RankOne/JacobiIdentities.lean`, declaration `jacobiFunction_eq_jacobiPolynomialP`,
+  formalizes the corresponding statement for lean-DLMF's Jacobi polynomial. The proof here uses
+  a different defining sum for `Polynomial.jacobi`.
 * A. U. Klimyk and N. Ja. Vilenkin, *Representations of Lie Groups and Special Functions*, in
   *Representation Theory and Noncommutative Harmonic Analysis II*, Encyclopaedia of Mathematical
   Sciences 59, Springer, 1995, Part II, Ch. 5, §2.4 (12), p. 233.
