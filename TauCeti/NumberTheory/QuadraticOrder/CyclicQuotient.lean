@@ -21,7 +21,9 @@ whose residue ring is `ℤ/N` (`ℤ[ω] ⧸ 𝔫 ≃+* ZMod N`), for any `N : �
 them are the level ideals of Heegner points: a CM elliptic curve `ℂ/𝔟` with multiplication by the
 order, together with the cyclic `N`-isogeny `ℂ/𝔟 → ℂ/𝔫⁻¹𝔟`, is a point of the modular curve
 `X₀(N)`, and for invertible `𝔫` the condition `O/𝔫 ≅ ℤ/N` is what makes the kernel `𝔫⁻¹𝔟/𝔟`
-cyclic. When `N` shares a factor with the conductor, some of these ideals are not invertible.
+cyclic. When `N` shares a factor with the conductor, some of these ideals may fail to be
+invertible: in `ℤ[√-3]` (`D = -12`, conductor `2`) the ideal `(2, 1 + √-3)` of the non-primitive
+form `(2, 2, 2)` has residue ring `ℤ/2` but is not invertible.
 
 * For a root `r` of `f` modulo `N`, the ideal `(N, ω - r)` is the kernel of the evaluation
   `ℤ[ω] → ℤ/N`, `ω ↦ r` (`QuadraticAlgebra.ker_lift_eq_span`), so its residue ring is `ℤ/N`
