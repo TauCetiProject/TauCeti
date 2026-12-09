@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.RelativeNorm
 import Mathlib.GroupTheory.OrderOfElement
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Rectangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
 /-!
 # Symmetrizing finite theta-path data
@@ -115,7 +115,7 @@ variable {p q g χ} {J : Subgroup G} [Fintype (G ⧸ J)]
 
 /-- The coset sum of a level-invariant datum is invariant under the full basis-change group
 for the weighted action. Here `J` is the subgroup fixing the seed with its character weight. -/
-theorem edgeDatum_relNorm_invariant {f : EdgeTuple R r p q → C}
+theorem edgeDetCharacter_mul_relNorm_changeEdgeBases {f : EdgeTuple R r p q → C}
     (hf : ∀ j : J, edgeDatumRepresentation p q g χ j f = f) (k : G) (S : EdgeTuple R r p q) :
     edgeDetCharacter p q g χ k *
         (edgeDatumRepresentation p q g χ).relNorm J f (changeEdgeBases p q (g k) S) =
@@ -123,7 +123,7 @@ theorem edgeDatum_relNorm_invariant {f : EdgeTuple R r p q → C}
   rw [← edgeDatumRepresentation_apply, Representation.relNorm_apply_eq_self _ hf k]
 
 /-- Symmetrization preserves any left-invertibility requirement on a specified edge. -/
-theorem exists_edgeLeftInverse_of_relNorm_ne_zero {f : EdgeTuple R r p q → C}
+theorem exists_mul_eq_one_of_relNorm_ne_zero {f : EdgeTuple R r p q → C}
     {S : EdgeTuple R r p q} {e : E}
     (hf : ∀ T, f T ≠ 0 → ∃ L : Matrix (Fin (r (p e))) (Fin (r (q e))) R, L * T e = 1)
     (hS : (edgeDatumRepresentation p q g χ).relNorm J f S ≠ 0) :
@@ -133,8 +133,7 @@ theorem exists_edgeLeftInverse_of_relNorm_ne_zero {f : EdgeTuple R r p q → C}
   apply (S e).exists_mul_eq_one_units_mul_units_iff (g x.out (q e))⁻¹ (g x.out (p e)) |>.mp
   simpa only [changeEdgeBases_apply] using hf _ (right_ne_zero_of_mul hx)
 
-/-- A coefficient of the symmetrized indicator sums at most `[G : J]` roots of unity. Only
-cosets whose translates meet the indicator's support occur in the sum. -/
+/-- A coefficient of the symmetrized indicator is a sum of at most `[G : J]` roots of unity. -/
 theorem exists_sum_isOfFinOrder_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r p q))
     (S : EdgeTuple R r p q) :
     ∃ (s : Finset (G ⧸ J)) (z : G ⧸ J → C),
@@ -149,7 +148,7 @@ theorem exists_sum_isOfFinOrder_relNorm_indicator [Finite G] (A : Set (EdgeTuple
     by_cases h : changeEdgeBases p q (g x.out) S ∈ A <;> simp [h, Set.indicator]
 
 /-- Pairing the coset sum with a period that transforms by the edge character multiplies the
-original pairing by the number of cosets. No division by this index is used. -/
+original pairing by the number of cosets. -/
 theorem sum_relNorm_mul_period [Fintype (EdgeTuple R r p q)] (f P : EdgeTuple R r p q → C)
     (hP : ∀ k : G, ∀ S : EdgeTuple R r p q,
       P (changeEdgeBases p q (g k) S) = edgeDetCharacter p q g χ k * P S) :
