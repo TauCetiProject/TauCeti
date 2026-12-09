@@ -547,8 +547,9 @@ theorem rescale_smul_h (u : Rˣ) (W : Model R g) :
     congr 1
     group
   rw [smul_h, rescale_t, rescale_e, rescale_M_eq_smul, homogSubst_smul_matrix,
-    homogSubst_eq_comp _ W.natDegree_h_le, smul_eq_C_mul, mul_zero, zero_add, ← mul_assoc,
-    ← C_mul, hu, C_0, add_zero]
+    homogSubst_eq_comp _ W.natDegree_h_le, smul_eq_C_mul]
+  simp only [mul_zero, zero_add, map_zero, add_zero]
+  rw [← mul_assoc, ← C_mul, hu]
 
 /-! ### Changes of coordinates fixing every model -/
 

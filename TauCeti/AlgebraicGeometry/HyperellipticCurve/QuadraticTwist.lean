@@ -199,12 +199,19 @@ theorem quadraticTwist_e : (γ.quadraticTwist t).e = γ.e :=
 theorem quadraticTwist_t : (γ.quadraticTwist t).t = C t * γ.t :=
   (rfl)
 
+/-- Scaling the shear by `1` does nothing; this matches the trivial twist
+`Model.quadraticTwist_one_zero`. -/
+@[simp]
+theorem quadraticTwist_one : γ.quadraticTwist 1 = γ := by
+  ext : 1 <;> simp
+
 @[simp]
 theorem one_quadraticTwist : (1 : CoordChange R g).quadraticTwist t = 1 := by
   ext : 1 <;> simp
 
 /-- Twisting changes of coordinates is multiplicative: the change of coordinates moving twists
 along a composite is the composite of the twisted ones. -/
+@[simp]
 theorem mul_quadraticTwist (δ : CoordChange R g) :
     (γ * δ).quadraticTwist t = γ.quadraticTwist t * δ.quadraticTwist t := by
   ext : 1
@@ -213,6 +220,7 @@ theorem mul_quadraticTwist (δ : CoordChange R g) :
   · simp only [quadraticTwist_t, mul_t, quadraticTwist_e, quadraticTwist_M, C_mul_homogSubst]
     ring
 
+@[simp]
 theorem inv_quadraticTwist : γ⁻¹.quadraticTwist t = (γ.quadraticTwist t)⁻¹ := by
   ext : 1
   · simp
