@@ -344,7 +344,8 @@ theorem tendsto_landweberStep_pow_apply {a : ℝ} (ha : 0 < a) (haK : a * ‖K�
     (hx : x ∈ K.kerᗮ) :
     Tendsto (fun n : ℕ ↦ (landweberStep K a ^ n) x) atTop (𝓝 0) := by
   have hcl : x ∈ closure (Set.range (adjoint K)) := by
-    rw [K.orthogonal_ker] at hx
+    rw [K.orthogonal_ker, ← SetLike.mem_coe, Submodule.topologicalClosure_coe,
+      LinearMap.coe_range, ContinuousLinearMap.range_toLinearMap] at hx
     exact hx
   refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
   obtain ⟨_, ⟨y, rfl⟩, hy⟩ := Metric.mem_closure_iff.mp hcl (ε / 2) (by positivity)

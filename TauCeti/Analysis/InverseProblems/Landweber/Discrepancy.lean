@@ -88,14 +88,16 @@ variable {K}
 /-- If some index meets the discrepancy bound, then the stopping index does. -/
 theorem norm_map_landweberFilter_landweberDiscrepancyIndex_sub_le {a γ δ : ℝ} {yδ : Y}
     (h : ∃ m, ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ) :
-    ‖K (landweberFilter K a (landweberDiscrepancyIndex K a γ δ yδ) yδ) - yδ‖ ≤ γ * δ :=
-  Nat.sInf_mem (s := {m | ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ}) h
+    ‖K (landweberFilter K a (landweberDiscrepancyIndex K a γ δ yδ) yδ) - yδ‖ ≤ γ * δ := by
+  rw [landweberDiscrepancyIndex_def]
+  exact Nat.sInf_mem (s := {m | ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ}) h
 
 /-- The stopping index is at most every index that meets the discrepancy bound. -/
 theorem landweberDiscrepancyIndex_le {a γ δ : ℝ} {yδ : Y} {m : ℕ}
     (hm : ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ) :
-    landweberDiscrepancyIndex K a γ δ yδ ≤ m :=
-  Nat.sInf_le (s := {m | ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ}) hm
+    landweberDiscrepancyIndex K a γ δ yδ ≤ m := by
+  rw [landweberDiscrepancyIndex_def]
+  exact Nat.sInf_le (s := {m | ‖K (landweberFilter K a m yδ) - yδ‖ ≤ γ * δ}) hm
 
 /-- No index before the stopping index meets the discrepancy bound. -/
 theorem lt_norm_map_landweberFilter_sub_of_lt_landweberDiscrepancyIndex {a γ δ : ℝ} {yδ : Y}
@@ -145,8 +147,9 @@ private theorem exists_pos_forall_sqrt_mul_lt {a : ℝ} (haK : a * ‖K‖ ^ 2 �
   -- later ones, and the tail form of the energy estimate bounds `a j ‖K T^(j+N) x‖²`
   have hbdd : BddBelow (Set.range fun n : ℕ ↦ ‖(landweberStep K a ^ n) x‖ ^ 2) :=
     ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩
+  have hmargin : 0 < (c * ε / 2) ^ 2 := by positivity
   obtain ⟨N, hN⟩ := exists_lt_of_ciInf_lt (lt_add_of_pos_right
-    (⨅ n : ℕ, ‖(landweberStep K a ^ n) x‖ ^ 2) (show 0 < (c * ε / 2) ^ 2 by positivity))
+    (⨅ n : ℕ, ‖(landweberStep K a ^ n) x‖ ^ 2) hmargin)
   have htail : ∀ j : ℕ, a * j * ‖K ((landweberStep K a ^ (j + N)) x)‖ ^ 2 < (c * ε / 2) ^ 2 :=
     fun j ↦ by
       have h1 := norm_landweberStep_pow_apply_sq_add_mul_le K ha.le haK x N j
@@ -163,7 +166,8 @@ private theorem exists_pos_forall_sqrt_mul_lt {a : ℝ} (haK : a * ‖K‖ ^ 2 �
     have h4 : a * ((j + N : ℕ) + 1) * δ ^ 2 ≤ a * (4 * j) * δ ^ 2 := by gcongr
     apply (sq_lt_sq₀ (by positivity) hε.le).mp
     rw [mul_pow, Real.sq_sqrt (by positivity)]
-    apply (mul_lt_mul_iff_right₀ (show 0 < c ^ 2 by positivity)).mp
+    have hc_sq : 0 < c ^ 2 := by positivity
+    apply (mul_lt_mul_iff_right₀ hc_sq).mp
     nlinarith only [htail j, h3, h4]
   · have hle : Real.sqrt (a * (m + 1)) ≤ Real.sqrt (a * (2 * (N + 1) + 1)) := by
       gcongr
