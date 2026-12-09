@@ -242,10 +242,10 @@ theorem fixedSubgroup_extendedElementaryMap_eq_sup :
     fixedSubgroup (D.extendedElementaryMap σ) =
       (D.titsSystem K).subgroupB ⊓ fixedSubgroup (D.extendedElementaryMap σ) ⊔
         (D.titsSystem K).subgroupN ⊓ fixedSubgroup (D.extendedElementaryMap σ) :=
-  ((D.titsSystem K).subgroupB_inf_fixedSubgroup_sup_subgroupN_inf_fixedSubgroup _
+  (D.titsSystem K).fixedSubgroup_eq_subgroupB_inf_fixedSubgroup_sup_subgroupN_inf_fixedSubgroup _
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)
-    (fun w _ ↦ D.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset σ w)).symm
+    (fun w _ ↦ D.exists_fixed_rep_bruhatCell_inter_fixedSubgroup_subset σ w)
 
 /-- **Bruhat decomposition of the fixed points of a field endomorphism**, in the point group: a
 point `g` of the extended elementary subgroup fixed by the induced endomorphism is a product
