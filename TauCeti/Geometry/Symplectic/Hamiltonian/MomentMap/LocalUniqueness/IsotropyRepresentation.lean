@@ -10,7 +10,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
-import TauCeti.LinearAlgebra.Basis.NonnegRepr.Real
 
 /-!
 # The isotropy representations of a symplectic toric manifold over a point of its polytope
@@ -52,7 +51,7 @@ gives the symplectomorphism. The weights are pinned down by three properties of 
   (`TauCeti.SmoothTwoForm.IsMomentMap.card_le_finrank_isotropy`).
 
 These are the hypotheses of
-`TauCeti.exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff`, which gives the
+`TauCeti.exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq`, which gives the
 reindexing. Since `K = exp 𝔤_x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.coe_stabilizer_eq_image_mulInvariantExp`), equal weights give
 equal characters.
@@ -300,64 +299,6 @@ private theorem exists_apply_ne_one_of_weight_ne_zero {n : ℕ} {x : M}
 
 end Chart
 
-omit [I.Boundaryless] [CompactSpace G] in
-/-- **Two families of weights on `𝔤_x` with the same cone, lattice and count agree.** Let `β₁`
-and `β₂` be families of covectors on `𝔤`, indexed by `Fin n` for the same `n`, which separate the
-points of a subalgebra `S`, have at most `dim S` members not vanishing on `S`, give the same
-annihilator-plus-cone `{ν | ν|_S = 0} + cone {-βₖ}`, and take values in `2πℤ` on the same points
-of `S`. Then they agree on `S` after reindexing. -/
-private theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq
-    {S : LieSubalgebra ℝ (GroupLieAlgebra I G)} {n₁ n₂ : ℕ} (hn : n₁ = n₂)
-    {β₁ : Fin n₁ → StrongDual ℝ E} {β₂ : Fin n₂ → StrongDual ℝ E}
-    (hsep₁ : ∀ ξ ∈ S, (∀ k, β₁ k ξ = 0) → ξ = 0) (hsep₂ : ∀ ξ ∈ S, (∀ k, β₂ k ξ = 0) → ξ = 0)
-    (hcnt₁ : ∀ s : Finset (Fin n₁), (∀ k ∈ s, ∃ ξ ∈ S, β₁ k ξ ≠ 0) → s.card ≤ finrank ℝ S)
-    (hcnt₂ : ∀ s : Finset (Fin n₂), (∀ k ∈ s, ∃ ξ ∈ S, β₂ k ξ ≠ 0) → s.card ≤ finrank ℝ S)
-    (hcone : {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β₁) =
-      {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β₂))
-    (hint : ∀ ξ ∈ S,
-      (∀ k, (2 * π)⁻¹ * β₁ k ξ ∈ range Int.cast) ↔ ∀ k, (2 * π)⁻¹ * β₂ k ξ ∈ range Int.cast) :
-    ∃ e : Fin n₁ ≃ Fin n₂, ∀ k, ∀ ξ ∈ S, β₂ (e k) ξ = β₁ k ξ := by
-  classical
-  -- The weights restricted to `S`, normalized by `2π`.
-  let F : Submodule ℝ E := S.toSubmodule
-  let r₁ : Fin n₁ → Dual ℝ F := fun k ↦ (2 * π)⁻¹ • ((β₁ k : E →ₗ[ℝ] ℝ).comp F.subtype)
-  let r₂ : Fin n₂ → Dual ℝ F := fun k ↦ (2 * π)⁻¹ • ((β₂ k : E →ₗ[ℝ] ℝ).comp F.subtype)
-  have hr₁ (k : Fin n₁) (ξ : F) : r₁ k ξ = (2 * π)⁻¹ * β₁ k ξ := rfl
-  have hr₂ (k : Fin n₂) (ξ : F) : r₂ k ξ = (2 * π)⁻¹ * β₂ k ξ := rfl
-  have h2π : (2 * π)⁻¹ ≠ 0 := by positivity
-  have hcard {n : ℕ} {β : Fin n → StrongDual ℝ E}
-      (hc : ∀ s : Finset (Fin n), (∀ k ∈ s, ∃ ξ ∈ S, β k ξ ≠ 0) → s.card ≤ finrank ℝ S) :
-      Nat.card {k // (2 * π)⁻¹ • ((β k : E →ₗ[ℝ] ℝ).comp F.subtype) ≠ 0} ≤ finrank ℝ F := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    refine hc _ fun k hk ↦ ?_
-    obtain ⟨ξ, hξ⟩ := not_forall.1 fun h ↦ (Finset.mem_filter.1 hk).2 (LinearMap.ext h)
-    exact ⟨ξ.val, ξ.property, fun h0 ↦ hξ (by simp [h0])⟩
-  have hcomb {ι κ : Type} [Fintype ι] [Fintype κ] {β : ι → StrongDual ℝ E}
-      {β' : κ → StrongDual ℝ E}
-      (h : {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β') =
-        {ν : StrongDual ℝ E | ∀ ξ ∈ S, ν ξ = 0} + range (weightMomentMap β)) (j : κ) :
-      ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧
-        (2 * π)⁻¹ • ((β' j : E →ₗ[ℝ] ℝ).comp F.subtype) =
-          ∑ i, t i • (2 * π)⁻¹ • ((β i : E →ₗ[ℝ] ℝ).comp F.subtype) := by
-    obtain ⟨t, ht, hβ⟩ := exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq h j
-    refine ⟨t, ht, LinearMap.ext fun ξ ↦ ?_⟩
-    simp only [LinearMap.smul_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-      ContinuousLinearMap.coe_coe, LinearMap.sum_apply, smul_eq_mul, hβ ξ ξ.property,
-      Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have hsep {n : ℕ} {β : Fin n → StrongDual ℝ E} (hβ : ∀ ξ ∈ S, (∀ k, β k ξ = 0) → ξ = 0)
-      (ξ : F) (h0 : ∀ k, (2 * π)⁻¹ • ((β k : E →ₗ[ℝ] ℝ).comp F.subtype) ξ = 0) : ξ = 0 :=
-    Subtype.ext (hβ ξ.val ξ.property fun k ↦ (mul_eq_zero.1 (h0 k)).resolve_left h2π)
-  have hint' : ∀ ξ : F, (∀ i, r₁ i ξ ∈ range Int.cast) ↔ ∀ j, r₂ j ξ ∈ range Int.cast := by
-    intro ξ
-    simp only [hr₁, hr₂]
-    exact hint ξ.val ξ.property
-  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff (a := r₁)
-    (b := r₂) (by rw [Fintype.card_fin, Fintype.card_fin, hn]) (hsep hsep₁) (hsep hsep₂)
-    (hcard hcnt₁) (hcard hcnt₂) (hcomb hcone.symm) (hcomb hcone) hint'
-  refine ⟨e, fun k ξ hξ ↦ mul_left_cancel₀ h2π ?_⟩
-  simpa only [hr₁, hr₂] using congrArg (fun φ : Dual ℝ F ↦ φ ⟨ξ, hξ⟩) (he k)
-
 /-! ### Comparing two symplectic toric manifolds over a common value -/
 
 section Compare
@@ -462,7 +403,8 @@ theorem exists_continuousLinearEquiv_of_convexHull_range_eventuallyEq
   rw [hcone₁, hcone₂] at hcone
   -- The two families of real weights agree on `S` after reindexing.
   obtain ⟨e, he⟩ := exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq
-    (hn₁.trans hn₂.symm) (fun ξ hξ ↦ eq_zero_of_forall_weight_eq_zero hχ₁ heff₁ hξ)
+    (𝔱 := E) (S := S.toSubmodule) (by simp [hn₁, hn₂])
+    (fun ξ hξ ↦ eq_zero_of_forall_weight_eq_zero hχ₁ heff₁ hξ)
     (fun ξ hξ ↦ eq_zero_of_forall_weight_eq_zero hχ₂ heff₂ (hiso ▸ hξ))
     (fun s hs ↦ hcnt₁ s fun k hk ↦
       let ⟨_, hξ, hk'⟩ := hs k hk; exists_apply_ne_one_of_weight_ne_zero hχ₁ hξ hk')

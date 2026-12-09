@@ -132,57 +132,35 @@ private theorem apply_nonzeroEval_symm_single (ha : ∀ v, (∀ i, a i v = 0) �
 
 open Classical in
 /-- The nonzero members of a family of covectors which separates points and has at most `dim V`
-nonzero members form a basis of the dual space. -/
+nonzero members form a basis of the dual space: the dual basis of the basis `v_s` of `V`. -/
 private noncomputable def nonzeroBasis (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
     (ha' : Nat.card {i // a i ≠ 0} ≤ finrank ℝ V) :
-    Basis {i // a i ≠ 0} ℝ (Dual ℝ V) := by
-  classical
-  refine basisOfLinearIndependentOfCardEqFinrank' (fun s : {i // a i ≠ 0} ↦ a s) ?_ ?_
-  · refine Fintype.linearIndependent_iff.2 fun c hc s ↦ ?_
-    have h := congrArg (fun φ : Dual ℝ V ↦ φ ((nonzeroEval ha ha').symm (Pi.single s 1))) hc
-    simp only [LinearMap.sum_apply, LinearMap.smul_apply,
-      apply_nonzeroEval_symm_single, smul_eq_mul, mul_ite, mul_one, mul_zero,
-      LinearMap.zero_apply, Subtype.coe_inj, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
-    exact h
-  · rw [Subspace.dual_finrank_eq, ← Module.finrank_fintype_fun_eq_card (R := ℝ),
-      (nonzeroEval ha ha').finrank_eq]
+    Basis {i // a i ≠ 0} ℝ (Dual ℝ V) :=
+  ((Pi.basisFun ℝ _).map (nonzeroEval ha ha').symm).dualBasis
 
 private theorem nonzeroBasis_apply (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
     (ha' : Nat.card {i // a i ≠ 0} ≤ finrank ℝ V) (s : {i // a i ≠ 0}) :
     nonzeroBasis ha ha' s = a s := by
-  simp [nonzeroBasis]
+  ext v
+  simp [nonzeroBasis, nonzeroEval_apply]
 
-open Classical in
-/-- The coordinates of a covector `φ` in the basis of nonzero members are its values on the
-vectors `v_s`. -/
-private theorem nonzeroBasis_repr (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank ℝ V) (φ : Dual ℝ V)
-    (s : {i // a i ≠ 0}) :
-    (nonzeroBasis ha ha').repr φ s = φ ((nonzeroEval ha ha').symm (Pi.single s 1)) := by
-  classical
-  conv_rhs => rw [← (nonzeroBasis ha ha').sum_repr φ]
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, nonzeroBasis_apply,
-    apply_nonzeroEval_symm_single, smul_eq_mul, mul_ite, mul_one, mul_zero, Subtype.coe_inj,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
-/-- The coordinates of a member `b j` of a second family in the basis of nonzero members of `a`
-are nonnegative if `b j` is a nonnegative combination of the `a i`, and integral if every integral
-point of `a` is an integral point of `b`. -/
-private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast {b : κ → Dual ℝ V}
+/-- The coordinates of a nonzero member `b l` of a second family in the basis of nonzero members of
+`a` are nonnegative if `b l` is a nonnegative combination of the `a i`, and integral if every
+integral point of `a` is an integral point of `b`. -/
+private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast [Fintype κ] {b : κ → Dual ℝ V}
     (ha : ∀ v, (∀ i, a i v = 0) → v = 0) (ha' : Nat.card {i // a i ≠ 0} ≤ finrank ℝ V)
+    (hb : ∀ v, (∀ j, b j v = 0) → v = 0) (hb' : Nat.card {j // b j ≠ 0} ≤ finrank ℝ V)
     (hab : ∀ j, ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ b j = ∑ i, t i • a i)
     (hint : ∀ v, (∀ i, a i v ∈ Set.range Int.cast) → ∀ j, b j v ∈ Set.range Int.cast)
-    (j : κ) (s : {i // a i ≠ 0}) :
-    0 ≤ (nonzeroBasis ha ha').repr (b j) s ∧
-      (nonzeroBasis ha ha').repr (b j) s ∈ Set.range Int.cast := by
+    (l : {j // b j ≠ 0}) (s : {i // a i ≠ 0}) :
+    0 ≤ (nonzeroBasis ha ha').repr (nonzeroBasis hb hb' l) s ∧
+      (nonzeroBasis ha ha').repr (nonzeroBasis hb hb' l) s ∈ Set.range Int.cast := by
   classical
-  rw [nonzeroBasis_repr]
-  refine ⟨?_, hint _ (fun i ↦ ?_) j⟩
-  · obtain ⟨t, ht, hbt⟩ := hab j
-    rw [hbt]
-    simp only [LinearMap.sum_apply, LinearMap.smul_apply, apply_nonzeroEval_symm_single,
-      smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    exact ht s
+  -- The coordinate along `a s` is the value at `v_s`.
+  rw [nonzeroBasis_apply, nonzeroBasis, Basis.dualBasis_repr, Basis.map_apply, Pi.basisFun_apply]
+  refine ⟨?_, hint _ (fun i ↦ ?_) l⟩
+  · obtain ⟨t, ht, hbt⟩ := hab l
+    simpa [hbt, apply_nonzeroEval_symm_single] using ht s
   · rw [apply_nonzeroEval_symm_single]
     split_ifs
     · exact ⟨1, Int.cast_one⟩
@@ -213,20 +191,11 @@ theorem exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff [FiniteD
   -- The nonzero members of each family form a basis of the dual space, in which the conditions
   -- say that the coordinates of either basis in the other are nonnegative integers. So the nonzero
   -- members of the two families are the same vectors.
+  have h := nonzeroBasis_repr_nonneg_and_mem_range_intCast ha ha' hb hb' hab fun v ↦ (hint v).1
+  have h' := nonzeroBasis_repr_nonneg_and_mem_range_intCast hb hb' ha ha' hba fun v ↦ (hint v).2
   obtain ⟨e₀, he₀⟩ := Basis.exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast
-    (nonzeroBasis ha ha') (nonzeroBasis hb hb')
-    (fun l k ↦ by
-      simpa only [nonzeroBasis_apply] using (nonzeroBasis_repr_nonneg_and_mem_range_intCast
-        ha ha' hab (fun v ↦ (hint v).1) l k).1)
-    (fun k l ↦ by
-      simpa only [nonzeroBasis_apply] using (nonzeroBasis_repr_nonneg_and_mem_range_intCast
-        hb hb' hba (fun v ↦ (hint v).2) k l).1)
-    (fun l k ↦ by
-      simpa only [nonzeroBasis_apply] using (nonzeroBasis_repr_nonneg_and_mem_range_intCast
-        ha ha' hab (fun v ↦ (hint v).1) l k).2)
-    (fun k l ↦ by
-      simpa only [nonzeroBasis_apply] using (nonzeroBasis_repr_nonneg_and_mem_range_intCast
-        hb hb' hba (fun v ↦ (hint v).2) k l).2)
+    (nonzeroBasis ha ha') (nonzeroBasis hb hb') (fun l k ↦ (h l k).1) (fun k l ↦ (h' k l).1)
+    (fun l k ↦ (h l k).2) (fun k l ↦ (h' k l).2)
   simp only [nonzeroBasis_apply] at he₀
   -- The zero members are matched by cardinality.
   have hzero : Fintype.card {i // ¬a i ≠ 0} = Fintype.card {j // ¬b j ≠ 0} := by

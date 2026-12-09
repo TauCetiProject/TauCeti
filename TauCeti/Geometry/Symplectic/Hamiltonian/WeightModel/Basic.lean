@@ -23,6 +23,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Convex.Cone.Basis
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Real
 
 /-!
 # The weight model of a torus action at a fixed point
@@ -122,6 +123,9 @@ torus.
 * `TauCeti.exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq`: if two families of
   weights give the same image modulo the annihilator of a set `S`, then on `S` every weight of
   either family is a nonnegative combination of the weights of the other.
+* `TauCeti.exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq`: two families of weights
+  with the same image modulo the annihilator of a subspace `S`, the same points of `S` with values
+  in `2πℤ`, and at most `dim S` members not vanishing on `S`, agree on `S` after reindexing.
 * `TauCeti.weightRotation_apply_eq_self_iff`, `TauCeti.weightGenerator_apply_eq_zero_iff`: the
   stabilizer and the infinitesimal stabilizer of a point; coordinatewise,
   `TauCeti.weightRotation_apply_eq_self_iff_apply`.
@@ -559,6 +563,54 @@ theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : 
   rw [← neg_neg (α' j ξ), ← h1, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [← Nonneg.coe_smul]
+
+open scoped Pointwise in
+/-- **Weights with the same cone, lattice and count agree.** Let `α` and `α'` be families of
+weights on a finite-dimensional `𝔱`, indexed by finite types of the same cardinality, which
+separate the points of a subspace `S` and each have at most `dim S` members not vanishing on `S`.
+If the annihilator of `S` plus the image of the weight model is the same for `α` and `α'`, and a
+point of `S` has all values `α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then
+`α` and `α'` agree on `S` after reindexing. -/
+theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq [FiniteDimensional ℝ 𝔱]
+    {κ : Type*} [Fintype κ] {S : Submodule ℝ 𝔱} {α : ι → StrongDual ℝ 𝔱}
+    {α' : κ → StrongDual ℝ 𝔱} (hcard : Fintype.card ι = Fintype.card κ)
+    (hsep : ∀ ξ ∈ S, (∀ i, α i ξ = 0) → ξ = 0) (hsep' : ∀ ξ ∈ S, (∀ j, α' j ξ = 0) → ξ = 0)
+    (hcnt : ∀ s : Finset ι, (∀ i ∈ s, ∃ ξ ∈ S, α i ξ ≠ 0) → s.card ≤ Module.finrank ℝ S)
+    (hcnt' : ∀ s : Finset κ, (∀ j ∈ s, ∃ ξ ∈ S, α' j ξ ≠ 0) → s.card ≤ Module.finrank ℝ S)
+    (hcone : {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α) =
+      {ν : StrongDual ℝ 𝔱 | ∀ ξ ∈ S, ν ξ = 0} + Set.range (weightMomentMap α'))
+    (hint : ∀ ξ ∈ S, (∀ i, (2 * π)⁻¹ * α i ξ ∈ Set.range Int.cast) ↔
+      ∀ j, (2 * π)⁻¹ * α' j ξ ∈ Set.range Int.cast) :
+    ∃ e : ι ≃ κ, ∀ i, ∀ ξ ∈ S, α' (e i) ξ = α i ξ := by
+  classical
+  -- The weights restricted to `S`, normalized by `2π`.
+  let r (φ : StrongDual ℝ 𝔱) : Module.Dual ℝ S := (2 * π)⁻¹ • ((φ : 𝔱 →ₗ[ℝ] ℝ) ∘ₗ S.subtype)
+  have hr (φ : StrongDual ℝ 𝔱) (ξ : S) : r φ ξ = (2 * π)⁻¹ * φ ξ := rfl
+  have h2π : (2 * π)⁻¹ ≠ 0 := by positivity
+  have hr0 {φ : StrongDual ℝ 𝔱} {ξ : S} (h : r φ ξ = 0) : φ ξ = 0 :=
+    (mul_eq_zero.1 h).resolve_left h2π
+  have hne {φ : StrongDual ℝ 𝔱} (h : r φ ≠ 0) : ∃ ξ ∈ S, φ ξ ≠ 0 := by
+    obtain ⟨ξ, hξ⟩ := not_forall.1 fun h' ↦ h (LinearMap.ext h')
+    exact ⟨ξ, ξ.property, fun h0 ↦ hξ (by simp [hr, h0])⟩
+  have hab (j : κ) : ∃ t : ι → ℝ, (∀ i, 0 ≤ t i) ∧ r (α' j) = ∑ i, t i • r (α i) := by
+    obtain ⟨t, ht, h⟩ := exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq
+      hcone.symm j
+    exact ⟨t, ht, LinearMap.ext fun ξ ↦ by simp [hr, h ξ ξ.property, Finset.mul_sum, mul_left_comm]⟩
+  have hba (i : ι) : ∃ t : κ → ℝ, (∀ j, 0 ≤ t j) ∧ r (α i) = ∑ j, t j • r (α' j) := by
+    obtain ⟨t, ht, h⟩ := exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq hcone i
+    exact ⟨t, ht, LinearMap.ext fun ξ ↦ by simp [hr, h ξ ξ.property, Finset.mul_sum, mul_left_comm]⟩
+  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff
+    (a := fun i ↦ r (α i)) (b := fun j ↦ r (α' j)) hcard
+    (fun ξ h0 ↦ Subtype.ext (hsep ξ ξ.property fun i ↦ hr0 (h0 i)))
+    (fun ξ h0 ↦ Subtype.ext (hsep' ξ ξ.property fun j ↦ hr0 (h0 j)))
+    (by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      exact hcnt _ fun i hi ↦ hne (Finset.mem_filter.1 hi).2)
+    (by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      exact hcnt' _ fun j hj ↦ hne (Finset.mem_filter.1 hj).2)
+    hab hba fun ξ ↦ hint ξ ξ.property
+  exact ⟨e, fun i ξ hξ ↦ mul_left_cancel₀ h2π (LinearMap.congr_fun (he i) ⟨ξ, hξ⟩)⟩
 
 /-- **Stabilizers in the weight model, coordinatewise.** The rotation by `θ` fixes the
 coordinate `z_i = q_i + i p_i` exactly when `z_i = 0` or `θ_i ∈ 2πℤ`. -/
