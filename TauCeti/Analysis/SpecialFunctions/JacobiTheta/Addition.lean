@@ -100,6 +100,22 @@ private theorem inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub (z w τ : �
   rw [← mul_inv, inv_pow, sq, thetaMultiplier_mul_thetaMultiplier,
     thetaMultiplier_mul_thetaMultiplier, add_add_sub_cancel]
 
+/-- The multipliers that the half-period translation by `πτ/2` brings to `z + w` and `z - w`
+combine into `M(z|τ)⁻²`: `M(z + w|τ)⁻¹ a · M(z - w|τ)⁻¹ b = M(z|τ)⁻² a b`. -/
+private theorem inv_thetaMultiplier_add_mul_mul_inv_thetaMultiplier_sub_mul (z w τ a b : ℂ) :
+    (thetaMultiplier (z + w) τ)⁻¹ * a * ((thetaMultiplier (z - w) τ)⁻¹ * b) =
+      (thetaMultiplier z τ)⁻¹ ^ 2 * (a * b) := by
+  rw [mul_mul_mul_comm, inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub]
+
+/-- The previous identity with the factor `i` that `θ₁` and `θ₄` pick up under the translation by
+`πτ/2`: `i M(z + w|τ)⁻¹ a · i M(z - w|τ)⁻¹ b = -M(z|τ)⁻² a b`. -/
+private theorem I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul
+    (z w τ a b : ℂ) :
+    I * (thetaMultiplier (z + w) τ)⁻¹ * a * (I * (thetaMultiplier (z - w) τ)⁻¹ * b) =
+      -((thetaMultiplier z τ)⁻¹ ^ 2 * (a * b)) := by
+  rw [← inv_thetaMultiplier_add_mul_mul_inv_thetaMultiplier_sub_mul, ← neg_one_mul, ← I_mul_I]
+  ring
+
 /-- Riemann's formula at `(z + πτ/2, z + πτ/2, w, w)`:
 `2θ₂²(z)θ₃²(w) = θ₃(z + w)θ₃(z - w)θ₂²(0) + θ₂(z + w)θ₂(z - w)θ₃²(0) - θ₁(z + w)θ₁(z - w)θ₄²(0)`.
 -/
@@ -112,15 +128,12 @@ private theorem two_mul_jacobiThetaTwo_sq_mul_jacobiThetaThree_sq (z w τ : ℂ)
     (c := w) (d := w) (a' := z + w + π * τ / 2) (b' := z - w + π * τ / 2) (c' := 0) (d' := 0) τ
     (by ring) (by ring) (by ring) (by ring)
   simp only [jacobiThetaOne_zero, jacobiThetaTwo_add_pi_mul_div_two,
-    jacobiThetaThree_add_pi_mul_div_two, jacobiThetaFour_add_pi_mul_div_two] at h
-  -- `h` is the claim multiplied by `M(z|τ)⁻²`, with `M(z + w|τ)⁻¹ M(z - w|τ)⁻¹` on the right
+    jacobiThetaThree_add_pi_mul_div_two, jacobiThetaFour_add_pi_mul_div_two,
+    inv_thetaMultiplier_add_mul_mul_inv_thetaMultiplier_sub_mul,
+    I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul] at h
+  -- `h` is the claim multiplied by `M(z|τ)⁻²`
   refine mul_left_cancel₀ (pow_ne_zero 2 (inv_ne_zero (thetaMultiplier_ne_zero z τ))) ?_
-  linear_combination h + (jacobiThetaThree (z + w) τ * jacobiThetaThree (z - w) τ *
-      jacobiThetaTwo 0 τ ^ 2 + jacobiThetaTwo (z + w) τ * jacobiThetaTwo (z - w) τ *
-        jacobiThetaThree 0 τ ^ 2 - jacobiThetaOne (z + w) τ * jacobiThetaOne (z - w) τ *
-          jacobiThetaFour 0 τ ^ 2) * inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub z w τ +
-    (thetaMultiplier (z + w) τ)⁻¹ * (thetaMultiplier (z - w) τ)⁻¹ * jacobiThetaOne (z + w) τ *
-      jacobiThetaOne (z - w) τ * jacobiThetaFour 0 τ ^ 2 * I_sq
+  linear_combination h
 
 /-- The previous identity at `(z + π/2, w + π/2)`:
 `2θ₁²(z)θ₄²(w) = θ₃(z + w)θ₃(z - w)θ₂²(0) - θ₂(z + w)θ₂(z - w)θ₃²(0) + θ₁(z + w)θ₁(z - w)θ₄²(0)`.
@@ -198,13 +211,11 @@ theorem jacobiThetaFour_add_mul_jacobiThetaFour_sub_mul_jacobiThetaFour_zero_sq 
   rw [show z + π * τ / 2 + w = z + w + π * τ / 2 by ring,
     show z + π * τ / 2 - w = z - w + π * τ / 2 by ring, jacobiThetaOne_add_pi_mul_div_two,
     jacobiThetaOne_add_pi_mul_div_two, jacobiThetaThree_add_pi_mul_div_two,
-    jacobiThetaTwo_add_pi_mul_div_two] at h
-  -- `h` is the claim multiplied by `-M(z|τ)⁻²`, with `M(z + w|τ)⁻¹ M(z - w|τ)⁻¹` on the left
+    jacobiThetaTwo_add_pi_mul_div_two,
+    I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul] at h
+  -- `h` is the claim multiplied by `-M(z|τ)⁻²`
   refine mul_left_cancel₀ (pow_ne_zero 2 (inv_ne_zero (thetaMultiplier_ne_zero z τ))) ?_
-  linear_combination -h - jacobiThetaFour (z + w) τ * jacobiThetaFour (z - w) τ *
-      jacobiThetaFour 0 τ ^ 2 * inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub z w τ +
-    (thetaMultiplier (z + w) τ)⁻¹ * (thetaMultiplier (z - w) τ)⁻¹ * jacobiThetaFour (z + w) τ *
-      jacobiThetaFour (z - w) τ * jacobiThetaFour 0 τ ^ 2 * I_sq
+  linear_combination -h
 
 /-- The addition formula `θ₄(z + w)θ₄(z - w)θ₄²(0) = θ₄²(z)θ₄²(w) - θ₁²(z)θ₁²(w)`, for all `z`,
 `w` and `τ` (DLMF 20.7.9). -/
@@ -217,14 +228,12 @@ theorem jacobiThetaFour_add_mul_jacobiThetaFour_sub_mul_jacobiThetaFour_zero_sq'
   rw [show z + π * τ / 2 + w = z + w + π * τ / 2 by ring,
     show z + π * τ / 2 - w = z - w + π * τ / 2 by ring, jacobiThetaOne_add_pi_mul_div_two,
     jacobiThetaOne_add_pi_mul_div_two, jacobiThetaOne_add_pi_mul_div_two,
-    jacobiThetaFour_add_pi_mul_div_two] at h
+    jacobiThetaFour_add_pi_mul_div_two,
+    I_mul_inv_thetaMultiplier_add_mul_mul_I_mul_inv_thetaMultiplier_sub_mul] at h
+  simp only [mul_pow, I_sq] at h
+  -- `h` is the claim multiplied by `-M(z|τ)⁻²`
   refine mul_left_cancel₀ (pow_ne_zero 2 (inv_ne_zero (thetaMultiplier_ne_zero z τ))) ?_
-  linear_combination -h - jacobiThetaFour (z + w) τ * jacobiThetaFour (z - w) τ *
-      jacobiThetaFour 0 τ ^ 2 * inv_thetaMultiplier_add_mul_inv_thetaMultiplier_sub z w τ +
-    (thetaMultiplier (z + w) τ)⁻¹ * (thetaMultiplier (z - w) τ)⁻¹ * jacobiThetaFour (z + w) τ *
-      jacobiThetaFour (z - w) τ * jacobiThetaFour 0 τ ^ 2 * I_sq -
-    (thetaMultiplier z τ)⁻¹ ^ 2 * (jacobiThetaFour z τ ^ 2 * jacobiThetaFour w τ ^ 2 -
-      jacobiThetaOne z τ ^ 2 * jacobiThetaOne w τ ^ 2) * I_sq
+  linear_combination -h
 
 /-- The addition formula `θ₃(z + w)θ₃(z - w)θ₄²(0) = θ₄²(z)θ₃²(w) - θ₁²(z)θ₂²(w)`, for all `z`,
 `w` and `τ` (DLMF 20.7.8). -/
@@ -279,11 +288,12 @@ theorem
       (thetaMultiplier z τ)⁻¹ * (thetaMultiplier w τ)⁻¹ := by
     rw [← mul_inv, ← mul_inv, thetaMultiplier_mul_thetaMultiplier,
       thetaMultiplier_mul_thetaMultiplier, add_zero]
-  -- `h` is twice the claim multiplied by `i M(z|τ)⁻¹ M(w|τ)⁻¹`, up to `hM` and `i² = -1`
-  refine mul_left_cancel₀ (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero I_ne_zero)
-    (inv_ne_zero (thetaMultiplier_ne_zero z τ))) (inv_ne_zero (thetaMultiplier_ne_zero w τ))) ?_
-  linear_combination h - 2 * I * jacobiThetaOne (z + w) τ * jacobiThetaThree (z - w) τ *
-    jacobiThetaTwo 0 τ * jacobiThetaFour 0 τ * hM
+  -- `h` is twice the claim multiplied by `i M(z|τ)⁻¹ M(w|τ)⁻¹`, written as
+  -- `i M(z + w|τ)⁻¹ M(0|τ)⁻¹` on the left
+  refine mul_left_cancel₀ (a := 2 * I * ((thetaMultiplier z τ)⁻¹ * (thetaMultiplier w τ)⁻¹))
+    (by simp [thetaMultiplier_ne_zero]) ?_
+  conv_lhs => rw [← hM]
+  linear_combination h
 
 /-- The duplication formula `2 θ₁(z)θ₂(z)θ₃(z)θ₄(z) = θ₁(2z)θ₂(0)θ₃(0)θ₄(0)`, for all `z` and
 `τ` (DLMF 20.7.10). -/
