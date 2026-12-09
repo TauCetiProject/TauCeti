@@ -11,7 +11,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 /-!
 # Restriction of complex interpolation norms to a support
 
-Restriction to a measurable set and extension by zero are contractions on Bochner endpoints.
+Restriction to a set and extension by zero from a null-measurable set are contractions on Bochner
+endpoints.
 Consequently a supported element of the endpoint intersection has the same complex interpolation
 norm before and after restriction. This permits localization of interpolation identities to
 finite-measure supports, without a sigma-finiteness assumption on the original measure.
@@ -90,8 +91,8 @@ theorem norm_ofInter_restrict_le
 
 /-- Extension by zero contracts the complex interpolation norm whenever it preserves the
 upper endpoint submodule. -/
-theorem norm_ofInter_extendByZero_le (hA : MeasurableSet A)
-    (hE : ∀ g : Q, extendByZeroRestrict ℂ μ hA.nullMeasurableSet g.val ∈ P)
+theorem norm_ofInter_extendByZero_le (hA : NullMeasurableSet A μ)
+    (hE : ∀ g : Q, extendByZeroRestrict ℂ μ hA g.val ∈ P)
     {θ : ℝ} (u : D.inter) (v : D'.inter)
     (huv : (D.interFst u : S → X₀) =ᵐ[μ] A.indicator (D'.interFst v)) :
     ‖ofInter θ u‖ ≤ ‖ofInter θ v‖ := by
@@ -99,42 +100,44 @@ theorem norm_ofInter_extendByZero_le (hA : MeasurableSet A)
   swap
   · simp [eq_zero_of_notMem hθ (ofInter θ u)]
   let E₀ :=
-    (extendByZeroRestrict (F := X₀) (p := p₀) ℂ μ hA.nullMeasurableSet).toContinuousLinearMap
-  let e₁ := extendByZeroRestrict (F := X₁) (p := p₁) ℂ μ hA.nullMeasurableSet
+    (extendByZeroRestrict (F := X₀) (p := p₀) ℂ μ hA).toContinuousLinearMap
+  let e₁ := extendByZeroRestrict (F := X₁) (p := p₁) ℂ μ hA
   let E₁ := (e₁.toContinuousLinearMap.comp Q.subtypeL).codRestrict P hE
   have hEcompat (w : D'.inter) :
       D.fstToSum (E₀ (D'.interFst w)) = D.sndToSum (E₁ (D'.interSnd w)) := by
     apply D.sumSpaceEmbed_injective
     simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum]
     apply (hD _ _).2
-    filter_upwards [coeFn_extendByZeroRestrict ℂ hA.nullMeasurableSet (D'.interFst w),
-      coeFn_extendByZeroRestrict ℂ hA.nullMeasurableSet (D'.interSnd w).val,
-      (ae_restrict_iff' hA).1 ((hD' _ _).1 (D'.embed₀_interFst w))] with s h₀ h₁ hs
+    filter_upwards [coeFn_extendByZeroRestrict ℂ hA (D'.interFst w),
+      coeFn_extendByZeroRestrict ℂ hA (D'.interSnd w).val,
+      (ae_restrict_iff'₀ hA).1 ((hD' _ _).1 (D'.embed₀_interFst w))] with s h₀ h₁ hs
     refine (congrArg C.embed₀ h₀).trans (Eq.trans ?_ (congrArg C.embed₁ h₁.symm))
     by_cases h : s ∈ A
     · simpa only [indicator_of_mem h] using hs h
     · simp [indicator_of_notMem h]
   have hu : D.interFst u = E₀ (D'.interFst v) :=
-    Lp.ext (huv.trans (coeFn_extendByZeroRestrict ℂ hA.nullMeasurableSet (D'.interFst v)).symm)
+    Lp.ext (huv.trans (coeFn_extendByZeroRestrict ℂ hA (D'.interFst v)).symm)
   rw [← map_ofInter E₀ E₁ hEcompat hθ hu]
   exact norm_map_le_of_norm_le E₀ E₁ hEcompat
-    (fun f => (extendByZeroRestrict ℂ μ hA.nullMeasurableSet).norm_map f |>.le)
-    (fun g => (extendByZeroRestrict ℂ μ hA.nullMeasurableSet).norm_map g.val |>.le) _
+    (fun f => (extendByZeroRestrict ℂ μ hA).norm_map f |>.le)
+    (fun g => (extendByZeroRestrict ℂ μ hA).norm_map g.val |>.le) _
 
 /-- A supported intersection element has the same complex interpolation norm on the restricted
 measure, provided restriction and extension by zero preserve the upper endpoint submodules. -/
-theorem norm_ofInter_eq_of_restrict (hA : MeasurableSet A)
+theorem norm_ofInter_eq_of_restrict (hA : NullMeasurableSet A μ)
     (hR : ∀ g : P, LpToLpRestrictCLM S X₁ ℂ μ p₁ A g.val ∈ Q)
-    (hE : ∀ g : Q, extendByZeroRestrict ℂ μ hA.nullMeasurableSet g.val ∈ P)
+    (hE : ∀ g : Q, extendByZeroRestrict ℂ μ hA g.val ∈ P)
     {θ : ℝ} (u : D.inter) (v : D'.inter)
     (hsupp : ∀ᵐ s ∂μ, s ∉ A → D.interFst u s = 0)
     (huv : (D'.interFst v : S → X₀) =ᵐ[μ.restrict A] D.interFst u) :
     ‖ofInter θ u‖ = ‖ofInter θ v‖ := by
   apply le_antisymm
   · apply norm_ofInter_extendByZero_le hD hD' hA hE u v
-    exact (indicator_ae_eq_of_restrict_compl_ae_eq_zero hA
-      ((ae_restrict_iff' hA.compl).2 hsupp)).symm.trans
-        ((ae_eq_restrict_iff_indicator_ae_eq₀ hA.nullMeasurableSet).1 huv).symm
+    refine Filter.EventuallyEq.trans ?_ ((ae_eq_restrict_iff_indicator_ae_eq₀ hA).1 huv).symm
+    filter_upwards [hsupp] with s hs
+    by_cases h : s ∈ A
+    · rw [indicator_of_mem h]
+    · rw [indicator_of_notMem h, hs h]
   · exact norm_ofInter_restrict_le hD hD' hR u v huv
 
 end Submodule
@@ -145,7 +148,7 @@ variable
   {D : CompatibleCouple ℂ (Lp X₀ p₀ μ) (linftySigma ℂ X₁ μ) W}
   {D' : CompatibleCouple ℂ (Lp X₀ p₀ (μ.restrict A)) (linftySigma ℂ X₁ (μ.restrict A)) W'}
 
-/-- Restriction to a measurable support preserves the complex interpolation norm with the
+/-- Restriction to a null-measurable support preserves the complex interpolation norm with the
 support-restricted infinity endpoint. No finiteness of the measure or completeness of the fibres
 is required. The hypotheses on the ambient embeddings are exactly their a.e. agreement property. -/
 theorem norm_ofInter_eq_of_restrict_linftySigma
@@ -153,7 +156,7 @@ theorem norm_ofInter_eq_of_restrict_linftySigma
       ∀ᵐ s ∂μ, C.embed₀ (f s) = C.embed₁ (g.val s))
     (hD' : ∀ f g, D'.embed₀ f = D'.embed₁ g ↔
       ∀ᵐ s ∂μ.restrict A, C.embed₀ (f s) = C.embed₁ (g.val s))
-    (hA : MeasurableSet A) {θ : ℝ} (u : D.inter) (v : D'.inter)
+    (hA : NullMeasurableSet A μ) {θ : ℝ} (u : D.inter) (v : D'.inter)
     (hsupp : ∀ᵐ s ∂μ, s ∉ A → D.interFst u s = 0)
     (huv : (D'.interFst v : S → X₀) =ᵐ[μ.restrict A] D.interFst u) :
     ‖ofInter θ u‖ = ‖ofInter θ v‖ := by
