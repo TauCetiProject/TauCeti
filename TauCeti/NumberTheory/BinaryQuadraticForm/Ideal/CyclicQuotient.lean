@@ -15,10 +15,11 @@ Let `O` be the order of discriminant `D` in `ℚ(√D)` (`TauCeti.QuadraticOrder
 ideals `𝔫` of `O` with residue ring `O ⧸ 𝔫 ≃+* ℤ/N` are exactly the form ideals
 `Nℤ + ((-b + √D)/2)ℤ` (`TauCeti.BinaryQuadraticForm.orderIdeal`) of the forms `(N, b, c)` of
 discriminant `D`
-(`TauCeti.BinaryQuadraticForm.nonempty_quotient_ringEquiv_zmod_iff_exists_orderIdeal`). These are
-the Heegner forms of Gross: a form `(N, b, c)` of discriminant `D` exists exactly when
-`b² ≡ D (mod 4 N)`, and its ideal is the level ideal of the Heegner points of discriminant `D` on
-`X₀(N)`.
+(`TauCeti.BinaryQuadraticForm.nonempty_quotient_ringEquiv_zmod_iff_exists_orderIdeal`). A form
+`(N, b, c)` of discriminant `D` exists exactly when `b² ≡ D (mod 4 N)`. The primitive ones are the
+Heegner forms of Gross: their ideals are invertible, and they are the level ideals of the Heegner
+points of discriminant `D` on `X₀(N)`. A non-primitive form `(N, b, c)` gives an ideal that also has
+residue ring `ℤ/N` but is not invertible.
 
 In the integral model `ℤ[ω]`, `ω = (D + √D)/2`, the form ideal of `(N, b, c)` is `(N, ω - r)` with
 `r = (D + b)/2`, a root of the minimal polynomial of `ω` modulo `N`; this reduces the statement to
@@ -46,32 +47,6 @@ open QuadraticAlgebra
 namespace TauCeti.BinaryQuadraticForm
 
 variable {D : ℤ}
-
-/-- **Membership in a form ideal in the basis `1, (D + √D)/2`.** The element
-`m + n (D + √D)/2` lies in the form ideal of `f` exactly when `f.a ∣ m + n (D + f.b)/2`. -/
-theorem smul_one_add_smul_generator_mem_orderIdeal_iff (f : BinaryQuadraticForm ℤ)
-    (hf : f.discrim = D) (m n : ℤ) :
-    m • (1 : QuadraticAlgebra ℚ (D : ℚ) 0) + n • QuadraticOrder.generator D ∈
-        f.orderIdeal D hf ↔
-      f.a ∣ m + n * ((D + f.b) / 2) := by
-  rw [mem_orderIdeal_iff, generator_eq_idealGenerator_add f D hf]
-  constructor
-  · rintro ⟨m', n', h⟩
-    have him := congrArg QuadraticAlgebra.im h
-    have hre := congrArg QuadraticAlgebra.re h
-    simp only [zsmul_eq_mul, im_add, im_mul, re_intCast, im_intCast, mul_zero, zero_mul,
-      add_zero, idealGenerator_im, one_div, idealGenerator_re, zero_add, mul_one, smul_add,
-      mul_eq_mul_right_iff, Int.cast_inj, inv_eq_zero, OfNat.ofNat_ne_zero, or_false, re_add,
-      re_mul] at him hre
-    subst him
-    have hk : (m : ℚ) + n' * (((D + f.b) / 2 : ℤ) : ℚ) = f.a * m' := by linarith
-    exact ⟨m', by exact_mod_cast hk⟩
-  · rintro ⟨t, ht⟩
-    refine ⟨t, n, ?_⟩
-    have htQ : ((m + n * ((D + f.b) / 2) : ℤ) : ℚ) = f.a * t := by exact_mod_cast ht
-    push_cast at htQ
-    ext <;> simp
-    linarith
 
 /-- Membership in a form ideal of an element of the order, in the coordinates of its preimage in the
 integral model `ℤ[ω]`, `ω = (D + √D)/2`. -/

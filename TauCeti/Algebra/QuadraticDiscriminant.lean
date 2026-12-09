@@ -338,11 +338,11 @@ theorem Int.abs_le_discrim_of_mul_pos_of_mul_neg {a b c : ℤ} (h₁ : 0 < a * c
   omega
 
 /-- **A monic integral quadratic has a root modulo `n` exactly when its discriminant is a square
-modulo `4 n`.** For `x² + b x − c`, of discriminant `b² + 4 c`, a root `x` modulo `n` gives
-`s = 2 x + b` with `s² − (b² + 4 c) = 4 (x² + b x − c)`; conversely `4 ∣ s² − b²` forces `s ≡ b`
-modulo `2`, and `x = (s − b) / 2` is a root. -/
+modulo `4 n`.** The quadratic `x² + b x − c` has discriminant `b² + 4 c`, and it has a root modulo
+`n` if and only if `b² + 4 c ≡ s² (mod 4 n)` for some integer `s`. -/
 theorem Int.exists_dvd_sq_add_mul_sub_iff {n b c : ℤ} :
     (∃ x, n ∣ x ^ 2 + b * x - c) ↔ ∃ s, 4 * n ∣ s ^ 2 - (b ^ 2 + 4 * c) := by
+  -- A root `x` gives `s = 2 x + b`; conversely `s ≡ b (mod 2)` and `x = (s - b) / 2` is a root.
   constructor
   · rintro ⟨x, hx⟩
     refine ⟨2 * x + b, ?_⟩
