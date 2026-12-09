@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU2.ClebschGordan.ThreeJ
+public import TauCeti.RepresentationTheory.SU2.ClebschGordan.ThreeJ.Basic
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -77,23 +78,11 @@ private theorem clebschGordanTerm_zero_mul (a b c : ℕ) {z : ℕ} (hz : z ≤ 2
     rw [clebschGordanTerm_eq (a := 2 * c - z) (b := b + c - z) (c := a + c - z)
       (e := b + c - (2 * c - z)) (f := a + c - (2 * c - z)) (by omega) (by omega) (by omega)
       (by omega) (by omega) (by omega)]
-    have e0 := congrArg (Nat.cast : ℕ → ℝ) (Nat.choose_mul_factorial_mul_factorial hz)
-    have e1 := congrArg (Nat.cast : ℕ → ℝ) (Nat.choose_mul_factorial_mul_factorial h5)
-    have e2 := congrArg (Nat.cast : ℕ → ℝ)
-      (Nat.choose_mul_factorial_mul_factorial (show 2 * c - z ≤ b + c by omega))
-    have e3 := congrArg (Nat.cast : ℕ → ℝ) (Nat.choose_mul_factorial_mul_factorial h6)
-    have e4 := congrArg (Nat.cast : ℕ → ℝ)
-      (Nat.choose_mul_factorial_mul_factorial (show 2 * c - z ≤ a + c by omega))
-    push_cast at e0 e1 e2 e3 e4 ⊢
-    rw [div_mul_eq_mul_div, div_eq_iff (by positivity), ← e0]
-    have key : (((b + c)! : ℝ) * (a + c)!) ^ 2 =
-        ((b + c).choose z * z ! * (b + c - z)!) *
-          ((b + c).choose (2 * c - z) * (2 * c - z)! * (b + c - (2 * c - z))!) *
-          (((a + c).choose z * z ! * (a + c - z)!) *
-            ((a + c).choose (2 * c - z) * (2 * c - z)! * (a + c - (2 * c - z))!)) := by
-      rw [e1, e2, e3, e4]
-      ring
-    rw [key]
+    push_cast
+    rw [Nat.cast_choose ℝ hz, Nat.cast_choose ℝ h5,
+      Nat.cast_choose ℝ (by omega : 2 * c - z ≤ b + c), Nat.cast_choose ℝ h6,
+      Nat.cast_choose ℝ (by omega : 2 * c - z ≤ a + c)]
+    field_simp
     refine (hs _).symm.trans ?_
     ring
   · rw [clebschGordanTerm_eq_zero (by rw [hL, h₁, h₂]; exact h), zero_mul]
@@ -129,23 +118,38 @@ theorem sum_clebschGordanTerm_zero (a b c : ℕ) :
     ring
   rw [hg] at hsum
   simp only [ascPochhammer_eval_neg_natCast] at hsum
-  have e0 := congrArg (Nat.cast : ℕ → ℝ) (Nat.centralBinom_eq_two_mul_choose c ▸
-    Nat.choose_mul_factorial_mul_factorial (show c ≤ 2 * c by omega))
-  have e1 := congrArg (Nat.cast : ℕ → ℝ)
-    (Nat.choose_mul_factorial_mul_factorial (show c ≤ b + c by omega))
-  have e2 := congrArg (Nat.cast : ℕ → ℝ)
-    (Nat.choose_mul_factorial_mul_factorial (show c ≤ a + c by omega))
-  have e3 := congrArg (Nat.cast : ℕ → ℝ)
-    (Nat.choose_mul_factorial_mul_factorial (show c ≤ a + b + c by omega))
-  rw [show 2 * c - c = c by omega] at e0
-  rw [Nat.add_sub_cancel] at e1 e2 e3
+  rw [Nat.centralBinom_eq_two_mul_choose] at hsum
+  push_cast at hsum ⊢
+  have hcc : 2 * c - c = c := by omega
+  rw [Nat.cast_choose ℝ (by omega : c ≤ 2 * c), Nat.cast_choose ℝ (by omega : c ≤ b + c),
+    Nat.cast_choose ℝ (by omega : c ≤ a + c), Nat.cast_choose ℝ (by omega : c ≤ a + b + c),
+    Nat.add_sub_cancel, Nat.add_sub_cancel, Nat.add_sub_cancel,
+    hcc] at hsum
   have hs (x : ℝ) : (-1 : ℝ) ^ c * (-1) ^ c * x = x := by
     rw [← pow_add, Even.neg_one_pow ⟨c, rfl⟩, one_mul]
-  push_cast at e0 e1 e2 e3 hsum ⊢
-  rw [eq_div_of_mul_eq (by positivity) hsum, div_eq_div_iff (by positivity) (by positivity),
-    ← e0, ← e1, ← e2, ← e3]
+  rw [eq_div_of_mul_eq (by positivity) hsum]
+  field_simp
   refine Eq.trans ?_ (hs _)
   ring
+
+/-- The triangle coefficient and factorial square root in Racah's formula at zero magnetic
+numbers reduce to the triangle square root times the product of the three spin factorials. -/
+private theorem threeJ_zero_prefactor (a b c : ℕ) :
+    triangleCoefficient (2 * (b + c)) (2 * (a + c)) (2 * (a + b)) *
+        Real.sqrt (((b + c)! * (2 * (b + c) - (b + c))! *
+          (a + c)! * (2 * (a + c) - (a + c))! *
+          (a + b)! * (2 * (a + b) - (a + b))! : ℕ) : ℝ) =
+      Real.sqrt ((((2 * a)! * (2 * b)! * (2 * c)! : ℕ) : ℝ) /
+        ((2 * (a + b + c) + 1)! : ℕ)) * (((b + c)! * (a + c)! * (a + b)! : ℕ) : ℝ) := by
+  have ht : triangleCoefficient (2 * (b + c)) (2 * (a + c)) (2 * (a + b)) =
+      Real.sqrt ((((2 * c)! * (2 * b)! * (2 * a)! : ℕ) : ℝ) /
+        ((2 * (a + b + c) + 1)! : ℕ)) := by
+    rw [triangleCoefficient_def]
+    congr 6 <;> omega
+  have hsub (n : ℕ) : 2 * n - n = n := by omega
+  have hsq (x y z : ℕ) : x * x * y * y * z * z = (x * y * z) ^ 2 := by ring
+  rw [ht, hsub, hsub, hsub, hsq, Nat.cast_pow, Real.sqrt_sq (by positivity)]
+  ac_rfl
 
 /-- **Vanishing magnetic numbers, even sum**, parametrized by `a = g - l₁`, `b = g - l₂` and
 `c = g - l₃`, so that `(l₁, l₂, l₃) = (b + c, a + c, a + b)` runs over all triples of integer
@@ -158,23 +162,14 @@ theorem threeJ_zero_zero_zero_add (a b c : ℕ) :
         ((a + b + c)! / ((a ! * b ! * c ! : ℕ) : ℝ)) := by
   have ht : IsTriad (2 * (b + c)) (2 * (a + c)) (2 * (a + b)) :=
     isTriad_iff.2 ⟨by omega, by omega, by omega, ⟨2 * (a + b + c), by ring⟩⟩
-  rw [threeJ_eq_racahSum ht (by omega) (by omega) (by omega), triangleCoefficient_def,
-    show (2 * (b + c) + 2 * (a + c) - 2 * (a + b)) / 2 = 2 * c by omega,
-    show (2 * (b + c) + 2 * (a + b) - 2 * (a + c)) / 2 = 2 * b by omega,
-    show (2 * (a + c) + 2 * (a + b) - 2 * (b + c)) / 2 = 2 * a by omega,
-    show (2 * (b + c) + 2 * (a + c) + 2 * (a + b)) / 2 = 2 * (a + b + c) by omega,
-    show 2 * (b + c) - (b + c) = b + c by omega, show 2 * (a + c) - (a + c) = a + c by omega,
-    show 2 * (a + b) - (a + b) = a + b by omega, sum_clebschGordanTerm_zero,
-    show (b + c)! * (b + c)! * (a + c)! * (a + c)! * (a + b)! * (a + b)! =
-      ((b + c)! * (a + c)! * (a + b)!) ^ 2 by ring,
-    Nat.cast_pow, Real.sqrt_sq (by positivity),
-    show (2 * c)! * (2 * b)! * (2 * a)! = (2 * a)! * (2 * b)! * (2 * c)! by ring]
-  have hs : (-1 : ℝ) ^ (2 * b + 2 * (2 * (a + b)) - (a + b)) * (-1) ^ c = (-1) ^ (a + b + c) := by
-    rw [← pow_add]
-    exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
-  rw [← hs]
+  have hrange : (2 * (b + c) + 2 * (a + c) - 2 * (a + b)) / 2 = 2 * c := by omega
+  rw [threeJ_eq_racahSum ht (by omega) (by omega) (by omega), mul_assoc _ _ (Real.sqrt _),
+    threeJ_zero_prefactor, hrange, sum_clebschGordanTerm_zero]
   push_cast
   field_simp
+  ring_nf
+  simp only [← pow_add]
+  exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
 
 /-- **Vanishing magnetic numbers, even sum** (Edmonds (3.7.17); DLMF 34.3.5): for integer spins
 `l₁, l₂, l₃` that form an admissible triple and have the even sum `l₁ + l₂ + l₃ = 2g`,
