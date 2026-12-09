@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.NormalPrimitive.Basic
 public import TauCeti.LinearAlgebra.TotallyReal.Complex
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.Analysis.Sobolev.Local.HalfPlane
 
 /-!
 # Examples: the boundary primitive of `ℝ ⊂ ℂ` and finite energy at a puncture
@@ -30,9 +31,9 @@ bounded by the distance to `L`. For `L = ℝ` and the Euclidean `g`, `P z = re z
 * `dβ = dx ∧ dy`, the standard area form (`symplecticForm_span_one`,
   `extDeriv_normalPrimitiveForm_span_one_apply`);
 * the pointwise norm of `β` at `x + i y` is `|y|`, the distance from `x + i y` to `ℝ`
-  (`norm_normalPrimitive_span_one`, `TauCeti.infDist_span_one`);
+  (`norm_normalPrimitive_span_one`, `Complex.infDist_span_one`);
 * with the opposite sign, the primitive `y dx` has differential `-dx ∧ dy`, which is negative on
-  every complex line `(v, i v)` (`neg_normalPrimitive_sub_neg_normalPrimitive_lt_zero`), so it
+  every complex line `(v, i v)` (`neg_normalPrimitive_sub_neg_normalPrimitive_neg`), so it
   would not give a taming form.
 
 **Finite energy at a puncture.** The removal theorems for a punctured disc
@@ -134,7 +135,7 @@ theorem norm_normalPrimitive_span_one (z : ℂ) :
 /-- **The opposite sign gives a negative form.** The primitive `y dx = -β` has differential
 `(-β)_v(w) - (-β)_w(v) = -(dx ∧ dy)(v, w)`, which is negative on every complex line `(v, i v)`,
 `v ≠ 0`. -/
-theorem neg_normalPrimitive_sub_neg_normalPrimitive_lt_zero {v : ℂ} (hv : v ≠ 0) :
+theorem neg_normalPrimitive_sub_neg_normalPrimitive_neg {v : ℂ} (hv : v ≠ 0) :
     (-isMaximalTotallyReal_ofComplexModule_span_one.normalPrimitive (innerₗ ℂ)) v (I * v) -
       (-isMaximalTotallyReal_ofComplexModule_span_one.normalPrimitive (innerₗ ℂ)) (I * v) v <
         0 := by
@@ -211,18 +212,13 @@ theorem fderivWithin_inv_eq_fderiv {z : ℂ} (hz : z ∈ {z : ℂ | 0 ≤ z.im})
   refine ((hasDerivAt_inv hz₀).hasFDerivAt.restrictScalars ℝ).differentiableAt.fderivWithin ?_
   simpa using IsOpen.uniqueDiffOn_inter_setOf_im_nonneg isOpen_univ z ⟨mem_univ z, hz⟩
 
-/-- The punctured half-disc `{z | 0 ≤ im z} ∩ (B(0, R) \ {0})` is measurable. -/
-theorem measurableSet_setOf_im_nonneg_inter_ball_sdiff (R : ℝ) :
-    MeasurableSet ({z : ℂ | 0 ≤ z.im} ∩ (ball 0 R \ {0})) :=
-  (isClosed_le continuous_const continuous_im).measurableSet.inter
-    (measurableSet_ball.diff (measurableSet_singleton 0))
-
 /-- **The integral of `|z|⁻⁴` over a punctured half-disc about `0` diverges.** In polar coordinates
 `z = r e^{iθ}` it is at least `∫₀^π ∫₀^R r⁻⁴ r dr dθ = π ∫₀^R r⁻³ dr = ∞`. -/
 theorem lintegral_norm_inv_pow_four_eq_top {R : ℝ} (hR : 0 < R) :
-    ∫⁻ z in {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R \ {0}), ENNReal.ofReal (‖z‖⁻¹ ^ 4) = ∞ := by
-  set S : Set ℂ := {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R \ {0})
-  have hS : MeasurableSet S := measurableSet_setOf_im_nonneg_inter_ball_sdiff R
+    ∫⁻ z in (ball 0 R \ {0}) ∩ {z : ℂ | 0 ≤ z.im}, ENNReal.ofReal (‖z‖⁻¹ ^ 4) = ∞ := by
+  set S : Set ℂ := (ball 0 R \ {0}) ∩ {z : ℂ | 0 ≤ z.im}
+  have hS : MeasurableSet S :=
+    IsOpen.measurableSet_inter_setOf_im_nonneg (isOpen_ball.sdiff isClosed_singleton)
   set F : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖z‖⁻¹ ^ 4)
   set A : Set (ℝ × ℝ) := Ioo 0 R ×ˢ Ioo 0 π
   have hA : MeasurableSet A := measurableSet_Ioo.prod measurableSet_Ioo
@@ -233,11 +229,11 @@ theorem lintegral_norm_inv_pow_four_eq_top {R : ℝ} (hR : 0 < R) :
     have hnorm : ‖Complex.polarCoord.symm (r, θ)‖ = r := by
       rw [norm_polarCoord_symm, abs_of_pos hr.1]
     have hmem : Complex.polarCoord.symm (r, θ) ∈ S := by
-      refine ⟨?_, by rw [mem_ball_zero_iff, hnorm]; exact hr.2, ?_⟩
-      · simpa [Complex.polarCoord_symm_apply, ← ofReal_sin] using
-          mul_nonneg hr.1.le (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1.le hθ.2.le)
+      refine ⟨⟨by rw [mem_ball_zero_iff, hnorm]; exact hr.2, ?_⟩, ?_⟩
       · rw [mem_singleton_iff, ← norm_eq_zero, hnorm]
         exact hr.1.ne'
+      · simpa [Complex.polarCoord_symm_apply, ← ofReal_sin] using
+          mul_nonneg hr.1.le (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1.le hθ.2.le)
     simp only [indicator_of_mem hmem, F, hnorm, smul_eq_mul]
     rw [← ENNReal.ofReal_mul hr.1.le]
     congr 1
@@ -262,7 +258,7 @@ theorem lintegral_norm_inv_pow_four_eq_top {R : ℝ} (hR : 0 < R) :
 
 /-- `|z|⁻⁴` is not integrable on a punctured half-disc about `0`. -/
 theorem not_integrableOn_norm_inv_pow_four {R : ℝ} (hR : 0 < R) :
-    ¬IntegrableOn (fun z : ℂ ↦ ‖z‖⁻¹ ^ 4) ({z : ℂ | 0 ≤ z.im} ∩ (ball 0 R \ {0})) := by
+    ¬IntegrableOn (fun z : ℂ ↦ ‖z‖⁻¹ ^ 4) ((ball 0 R \ {0}) ∩ {z : ℂ | 0 ≤ z.im}) := by
   intro h
   have := (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun z ↦ by positivity)).1 h.2
   rw [lintegral_norm_inv_pow_four_eq_top hR] at this
@@ -278,10 +274,12 @@ theorem not_integrableOn_norm_fderivWithin_inv_sq {R : ℝ} (hR : 0 < R) :
     ¬IntegrableOn (fun z ↦ ‖fderivWithin ℝ (fun w : ℂ ↦ w⁻¹) {z | 0 ≤ z.im} z 1‖ ^ 2)
       ({z : ℂ | 0 ≤ z.im} ∩ ball 0 R) := by
   refine fun h ↦ not_integrableOn_norm_inv_pow_four hR ?_
-  refine (h.mono_set (inter_subset_inter_right _ sdiff_subset)).congr_fun (fun z hz ↦ ?_)
-    (measurableSet_setOf_im_nonneg_inter_ball_sdiff R)
+  have hsub : (ball 0 R \ {0}) ∩ {z : ℂ | 0 ≤ z.im} ⊆ {z : ℂ | 0 ≤ z.im} ∩ ball 0 R :=
+    (inter_comm _ _).trans_subset (inter_subset_inter_right _ sdiff_subset)
+  refine (h.mono_set hsub).congr_fun (fun z hz ↦ ?_)
+    (IsOpen.measurableSet_inter_setOf_im_nonneg (isOpen_ball.sdiff isClosed_singleton))
   dsimp only
-  rw [fderivWithin_inv_eq_fderiv hz.1 hz.2.2, norm_fderiv_inv_apply_one_sq hz.2.2]
+  rw [fderivWithin_inv_eq_fderiv hz.2 hz.1.2, norm_fderiv_inv_apply_one_sq hz.1.2]
 
 /-- **The interior removal theorem does not apply to `1 / z`.** On every disc about `0`, the energy
 density `‖∂ₛu‖²` of `u(z) = 1 / z` is not integrable: this is the hypothesis `henergy` of
@@ -289,9 +287,9 @@ density `‖∂ₛu‖²` of `u(z) = 1 / z` is not integrable: this is the hypot
 theorem not_integrableOn_norm_fderiv_inv_sq {R : ℝ} (hR : 0 < R) :
     ¬IntegrableOn (fun z ↦ ‖fderiv ℝ (fun w : ℂ ↦ w⁻¹) z 1‖ ^ 2) (ball 0 R) := by
   refine fun h ↦ not_integrableOn_norm_inv_pow_four hR ?_
-  refine (h.mono_set (inter_subset_right.trans sdiff_subset)).congr_fun (fun z hz ↦ ?_)
-    (measurableSet_setOf_im_nonneg_inter_ball_sdiff R)
-  exact norm_fderiv_inv_apply_one_sq hz.2.2
+  refine (h.mono_set (inter_subset_left.trans sdiff_subset)).congr_fun (fun z hz ↦ ?_)
+    (IsOpen.measurableSet_inter_setOf_im_nonneg (isOpen_ball.sdiff isClosed_singleton))
+  exact norm_fderiv_inv_apply_one_sq hz.1.2
 
 /-- The map `1 / z` has no limit at `0` within the closed upper half-plane: it tends to infinity.
 So the conclusion of the removal theorems fails for it, consistently with its divergent energy. -/

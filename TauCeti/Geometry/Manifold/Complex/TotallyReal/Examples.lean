@@ -76,14 +76,10 @@ theorem isTotallyRealEmbedding_ofRealCLM (n : ℕ∞ω) :
       Complex.ofRealCLM := by
   rw [ContinuousLinearMap.isTotallyRealEmbedding_iff]
   refine ⟨by simp, ?_⟩
-  have hJ : (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap =
-      (LinearMap.lsmul ℂ ℂ I).restrictScalars ℝ := by
-    ext v
-    simp [AlmostComplexStructure.ofComplexModule_apply]
   have hr : LinearMap.range Complex.ofRealCLM.toLinearMap = Submodule.span ℝ {(1 : ℂ)} := by
     ext v
     simp [Submodule.mem_span_singleton, Complex.real_smul]
-  rw [hJ, hr]
+  rw [AlmostComplexStructure.ofComplexModule_toLinearMap ℂ, hr]
   exact isMaximalTotallyReal_span_one
 
 attribute [local instance] finrank_real_complex_fact'
