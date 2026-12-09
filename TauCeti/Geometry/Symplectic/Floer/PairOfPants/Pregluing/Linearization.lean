@@ -623,7 +623,7 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_areaTransferCoeff
   have hst := hs t ht
   rw [dist_comm, dist_eq_norm] at hst
   rw [dist_comm, dist_eq_norm, ConformalBandChart.areaTransferCoeff_def, comp_smul, Pi.smul_apply]
-  exact (norm_smul_sub_smul_le_of_le (by positivity) hB
+  exact (norm_smul_sub_smul_le_of_le
     (abs_rpow_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_one q hp hpt _) hst.le
     (hS _ hsS) (hGB t ht)).trans_lt (half_lt_self hε)
 
@@ -762,7 +762,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued
     (hac.ae_le (hcore.mono fun z hz hzR ↦ (hz hzR).trans (half_le_self hδ.le)))
     (hend.mono fun ζ hζ hRζ ↦ by
       rw [ConformalBandChart.areaTransferCoeff_def, comp_smul, Pi.smul_apply, smul_comp]
-      exact norm_smul_sub_smul_le_of_le hδ.le hBN
+      exact norm_smul_sub_smul_le_of_le
         (abs_rpow_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_one q hp hpt ζ)
         (hζ hRζ) (hS' ζ (hRS.trans hRζ)) (hNb _))
   exact ⟨Q, by rwa [floerConformalW1pOperator_def], hQn⟩

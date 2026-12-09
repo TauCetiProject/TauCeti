@@ -77,12 +77,14 @@ theorem norm_smul_sub_smul_le {α β : Type*} [SeminormedRing α] [SeminormedAdd
   exact (norm_add_le _ _).trans (add_le_add (norm_smul_le _ _) (norm_smul_le _ _))
 
 /-- A tolerance form of `TauCeti.norm_smul_sub_smul_le`: if `‖a‖ ≤ 1`, `‖X - Y‖ ≤ δ / 2`,
-`‖a - b‖ ≤ δ / (2 (B + 1))` and `‖Y‖ ≤ B`, for `0 ≤ δ` and `0 ≤ B`, then `‖a • X - b • Y‖ ≤ δ`.
-The `+ 1` keeps the tolerance for `a - b` meaningful when `B = 0`. -/
+`‖a - b‖ ≤ δ / (2 (B + 1))` and `‖Y‖ ≤ B`, then `‖a • X - b • Y‖ ≤ δ`. The hypotheses force
+`0 ≤ δ` and `0 ≤ B`; the `+ 1` keeps the tolerance for `a - b` meaningful when `B = 0`. -/
 theorem norm_smul_sub_smul_le_of_le {α β : Type*} [SeminormedRing α] [SeminormedAddCommGroup β]
-    [Module α β] [IsBoundedSMul α β] {a b : α} {X Y : β} {δ B : ℝ} (hδ : 0 ≤ δ) (hB : 0 ≤ B)
+    [Module α β] [IsBoundedSMul α β] {a b : α} {X Y : β} {δ B : ℝ}
     (ha : ‖a‖ ≤ 1) (hXY : ‖X - Y‖ ≤ δ / 2) (hab : ‖a - b‖ ≤ δ / (2 * (B + 1)))
     (hY : ‖Y‖ ≤ B) : ‖a • X - b • Y‖ ≤ δ := by
+  have hB : 0 ≤ B := (norm_nonneg Y).trans hY
+  have hδ : 0 ≤ δ := by linarith [norm_nonneg (X - Y)]
   have h₁ : ‖a‖ * ‖X - Y‖ ≤ δ / 2 := (mul_le_of_le_one_left (norm_nonneg _) ha).trans hXY
   have h₂ : ‖a - b‖ * ‖Y‖ ≤ δ / 2 := by
     calc ‖a - b‖ * ‖Y‖ ≤ δ / (2 * (B + 1)) * (B + 1) :=
