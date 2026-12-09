@@ -40,40 +40,6 @@ open MvPolynomial
 
 variable (R : Type*) [CommRing R] (n : ℕ)
 
-/-- The left regular nilHecke module is the sum of `n!` polynomial modules. The component
-indexed by an Artin exponent is evaluation of the polynomial operator at that basis monomial. -/
-def regularModuleEquivPolynomial :
-    NilHeckeAlgebra R n ≃ₗ[NilHeckeAlgebra R n]
-      (ArtinExponent n → MvPolynomial (Fin n) R) :=
-  LinearEquiv.ofBijective
-    { toFun a i := a • artinMonomialBasis R n i
-      map_add' a b := by funext i; exact add_smul a b _
-      map_smul' a b := by funext i; exact mul_smul a b _ }
-    (by
-      convert (((artinMonomialBasis R n).constr (symmetricSubalgebra (Fin n) R)).symm.bijective.comp
-        (polynomialRepresentationAlgEquiv R n).bijective) using 1
-      funext a i
-      simp only [Function.comp_apply, Module.Basis.constr_symm_apply,
-        polynomialRepresentationAlgEquiv_apply, smul_eq_polynomialRepresentation]
-      rfl)
-
-/-- The polynomial component is the action on the corresponding Artin monomial. -/
-@[simp]
-theorem regularModuleEquivPolynomial_apply (a : NilHeckeAlgebra R n) (i : ArtinExponent n) :
-    regularModuleEquivPolynomial R n a i = a • artinMonomialBasis R n i := (rfl)
-
-/-- The inverse polynomial decomposition reconstructs the operator from its values on the
-Artin basis over symmetric polynomials. -/
-@[simp]
-theorem polynomialRepresentation_regularModuleEquivPolynomial_symm
-    (f : ArtinExponent n → MvPolynomial (Fin n) R) :
-    polynomialRepresentation R n ((regularModuleEquivPolynomial R n).symm f) =
-      (artinMonomialBasis R n).constr (symmetricSubalgebra (Fin n) R) f := by
-  apply (artinMonomialBasis R n).ext
-  intro i
-  rw [Module.Basis.constr_basis]
-  exact congrFun ((regularModuleEquivPolynomial R n).apply_symm_apply f) i
-
 /-- The left regular nilHecke module is a direct sum of `n!` copies of the divided-power
 left ideal `NHₙ eₙ`. No field, characteristic, or nonzero-ring assumption is needed. -/
 def regularModuleEquivDividedPower :
@@ -87,7 +53,9 @@ through staircase evaluation. -/
 @[simp]
 theorem regularModuleEquivDividedPower_apply (a : NilHeckeAlgebra R n) (i : ArtinExponent n) :
     regularModuleEquivDividedPower R n a i =
-      (dividedPowerModuleEquiv R n).symm (a • artinMonomialBasis R n i) := (rfl)
+      (dividedPowerModuleEquiv R n).symm (a • artinMonomialBasis R n i) := by
+  simp only [regularModuleEquivDividedPower, LinearEquiv.trans_apply,
+    LinearEquiv.piCongrRight_apply, regularModuleEquivPolynomial_apply]
 
 /-- The inverse divided-power decomposition reconstructs the polynomial operator by
 evaluating each left-ideal component at the staircase monomial. -/
@@ -97,12 +65,13 @@ theorem polynomialRepresentation_regularModuleEquivDividedPower_symm
     polynomialRepresentation R n ((regularModuleEquivDividedPower R n).symm f) =
       (artinMonomialBasis R n).constr (symmetricSubalgebra (Fin n) R)
         (fun i => dividedPowerModuleEquiv R n (f i)) := by
-  apply (artinMonomialBasis R n).ext
-  intro i
-  rw [Module.Basis.constr_basis]
-  have h := congrFun ((regularModuleEquivDividedPower R n).apply_symm_apply f) i
-  have he := congrArg (dividedPowerModuleEquiv R n) h
-  simpa only [regularModuleEquivDividedPower_apply, LinearEquiv.apply_symm_apply,
-    smul_eq_polynomialRepresentation] using he
+  have h : (LinearEquiv.piCongrRight
+      (fun _ : ArtinExponent n => (dividedPowerModuleEquiv R n).symm)).symm f =
+        (fun i => dividedPowerModuleEquiv R n (f i)) := by
+    funext i
+    simp only [LinearEquiv.piCongrRight_symm, LinearEquiv.piCongrRight_apply,
+      LinearEquiv.symm_symm]
+  rw [regularModuleEquivDividedPower, LinearEquiv.symm_trans_apply, h]
+  exact polynomialRepresentation_regularModuleEquivPolynomial_symm R n _
 
 end TauCeti.NilHeckeAlgebra
