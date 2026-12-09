@@ -338,7 +338,7 @@ theorem notMem_waveFrontSet_iff_exists_extendBundleDistributionCLM
     rcases waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_union hP u hu with
       (h | h) | h
     · rw [hWF] at h
-      exact h
+      exact Set.notMem_empty _ h
     · exact hPξ h
     · exact hPξ' h
 
@@ -375,7 +375,7 @@ theorem notMem_sobolevWaveFrontSet_iff_exists_extendBundleDistributionCLM
       (s - m) u
     rw [sub_add_cancel, hWF] at h
     rcases h hu with (h | h) | h
-    · exact h
+    · exact Set.notMem_empty _ h
     · exact hPξ h
     · exact hPξ' h
 
