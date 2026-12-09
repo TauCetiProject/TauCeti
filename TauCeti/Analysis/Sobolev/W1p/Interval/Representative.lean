@@ -175,6 +175,20 @@ theorem intervalRepresentativeL_injective (hab : a < b) :
   exact (value_ae_eq_intervalRepresentativeL hab u).trans
     (h ▸ (value_ae_eq_intervalRepresentativeL hab v).symm)
 
+/-- An almost everywhere nonnegative class has a nonnegative continuous representative, endpoints
+included. -/
+theorem intervalRepresentativeL_nonneg (hab : a < b) {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p}
+    (hu : ∀ᵐ t ∂volume.restrict (Ioo a b), 0 ≤ value u t) (t : Icc a b) :
+    0 ≤ intervalRepresentativeL hab u t := by
+  -- The representative equals its positive part, which is also a continuous representative.
+  have h : intervalRepresentativeL hab u =
+      ⟨fun s ↦ max (intervalRepresentativeL hab u s) 0, by fun_prop⟩ := by
+    refine (intervalRepresentativeL_eq_iff hab u _).2 ?_
+    filter_upwards [hu, value_ae_eq_intervalRepresentativeL hab u] with s h₁ h₂
+    rw [ContinuousMap.coe_mk, ← h₂, max_eq_left h₁]
+  rw [h, ContinuousMap.coe_mk]
+  exact le_max_right _ _
+
 /-- The representative of a constant class is the same constant on the closed interval. -/
 -- Rewrite before simplification of the open-set coercion inside the Sobolev carrier.
 @[simp↓]
