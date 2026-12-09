@@ -1,0 +1,226 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.RandomizedSmoothing.CertifiedRadius
+
+/-!
+# Half-space classifiers
+
+The *half-space classifier* with unit normal `u`, threshold `b` and classes `A ≠ B` returns `A`
+on the closed half-space `{y | ⟪y, u⟫ ≤ b}` and `B` elsewhere. It is the model case of
+randomized smoothing, where everything can be computed exactly. Write `Φ` for the standard
+Gaussian cdf and `Φ⁻¹` for its quantile. At noise scale `σ ≠ 0` its class probabilities are
+
+* `classProb σ C A x = Φ ((b - ⟪x, u⟫) / |σ|)`, the smoothing of the half-space indicator;
+* `classProb σ C B x = Φ ((⟪x, u⟫ - b) / |σ|)`;
+* zero for every other class.
+
+So the probit of `P_A(x)` is `(b - ⟪x, u⟫) / |σ|`, and for `σ > 0` the one-sided certified radius
+`σ Φ⁻¹ (P_A(x))`, computed from the exact class probability, is `b - ⟪x, u⟫`: the distance from
+`x` to the decision boundary when `x` lies on the side of `A`. This radius is exact: at every noise
+scale the smoothed classifier is certified at `x` with class `A` and radius `R` exactly when
+`R ≤ max (b - ⟪x, u⟫) 0`. Hence the one-sided radius of Cohen, Rosenfeld and Kolter cannot be
+enlarged for half-space classifiers.
+
+## Main definitions
+
+* `TauCeti.Probability.RandomizedSmoothing.halfSpaceClassifier`: the half-space classifier.
+
+## Main results
+
+* `TauCeti.Probability.RandomizedSmoothing.classProb_halfSpaceClassifier_left` and
+  `TauCeti.Probability.RandomizedSmoothing.classProb_halfSpaceClassifier_right`: the class
+  probabilities in closed form.
+* `TauCeti.Probability.RandomizedSmoothing.smoothCertified_halfSpaceClassifier_iff`: the exact
+  certified radius is the distance to the decision boundary.
+* `TauCeti.Probability.RandomizedSmoothing.isGreatest_smoothCertified_halfSpaceClassifier`: the
+  one-sided certified radius computed from the exact class probability is the greatest certified
+  radius.
+
+## References
+
+* J. Cohen, E. Rosenfeld and J. Z. Kolter, *Certified adversarial robustness via randomized
+  smoothing*, ICML 2019, arXiv:1902.02918, Appendix B, Propositions 3–5.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Set
+open scoped RealInnerProductSpace
+
+namespace TauCeti.Probability.RandomizedSmoothing
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
+
+/-- The *half-space classifier* with normal `u` and threshold `b` returns the class `A` on the
+closed half-space `{y | ⟪y, u⟫ ≤ b}` and the class `B` elsewhere. -/
+def halfSpaceClassifier (u : E) (b : ℝ) (A B : ι) (y : E) : ι :=
+  if ⟪y, u⟫ ≤ b then A else B
+
+variable {u : E} {b : ℝ} {A B c : ι} {σ R : ℝ}
+
+/-- The value of a half-space classifier. -/
+theorem halfSpaceClassifier_apply (u : E) (b : ℝ) (A B : ι) (y : E) :
+    halfSpaceClassifier u b A B y = if ⟪y, u⟫ ≤ b then A else B := (rfl)
+
+/-- On the closed half-space, the half-space classifier returns its first class. -/
+@[simp]
+theorem halfSpaceClassifier_of_inner_le {y : E} (hy : ⟪y, u⟫ ≤ b) :
+    halfSpaceClassifier u b A B y = A := by
+  simp [halfSpaceClassifier_apply, hy]
+
+/-- Off the closed half-space, the half-space classifier returns its second class. -/
+@[simp]
+theorem halfSpaceClassifier_of_lt_inner {y : E} (hy : b < ⟪y, u⟫) :
+    halfSpaceClassifier u b A B y = B := by
+  simp [halfSpaceClassifier_apply, hy.not_ge]
+
+/-- A half-space classifier is measurable. -/
+@[fun_prop]
+theorem measurable_halfSpaceClassifier [MeasurableSpace E] [BorelSpace E] [MeasurableSpace ι] :
+    Measurable (halfSpaceClassifier u b A B) :=
+  Measurable.ite (measurableSet_le (by fun_prop) measurable_const) measurable_const
+    measurable_const
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E]
+
+/-- A half-space classifier returns no class other than its two classes. -/
+@[simp]
+theorem classProb_halfSpaceClassifier_of_ne (hA : c ≠ A) (hB : c ≠ B) (σ : ℝ) (x : E) :
+    classProb σ (halfSpaceClassifier u b A B) c x = 0 := by
+  have : {z : E | halfSpaceClassifier u b A B (x + σ • z) = c} = ∅ := by
+    ext z
+    simp only [halfSpaceClassifier_apply, mem_ofPred_eq, mem_empty_iff_false, iff_false]
+    split_ifs
+    exacts [Ne.symm hA, Ne.symm hB]
+  rw [classProb_def, this, measureReal_empty]
+
+variable [BorelSpace E]
+
+/-- At noise scale `σ ≠ 0`, the noisy input `x + σ • z` lies in the closed half-space
+`{y | ⟪y, u⟫ ≤ b}` with unit normal `u` with probability `Φ ((b - ⟪x, u⟫) / |σ|)`. -/
+private theorem measureReal_stdGaussian_setOf_inner_add_smul_le (hu : ‖u‖ = 1) (hσ : σ ≠ 0)
+    (x : E) :
+    (stdGaussian E).real {z | ⟪x + σ • z, u⟫ ≤ b} =
+      cdf (gaussianReal 0 1) ((b - ⟪x, u⟫) / |σ|) := by
+  rw [← smooth_indicator_setOf_inner_le hu b hσ x, smooth_def,
+    ← integral_indicator_one (measurableSet_le (by fun_prop) measurable_const)]
+  refine integral_congr_ae (.of_forall fun z => ?_)
+  by_cases h : ⟪x + σ • z, u⟫ ≤ b <;> simp [h]
+
+/-- At noise scale `σ ≠ 0`, a half-space classifier with unit normal returns its first class
+`A` with probability `Φ ((b - ⟪x, u⟫) / |σ|)`. -/
+theorem classProb_halfSpaceClassifier_left (hu : ‖u‖ = 1) (hσ : σ ≠ 0) (hAB : A ≠ B) (x : E) :
+    classProb σ (halfSpaceClassifier u b A B) A x =
+      cdf (gaussianReal 0 1) ((b - ⟪x, u⟫) / |σ|) := by
+  have : {z : E | halfSpaceClassifier u b A B (x + σ • z) = A} = {z | ⟪x + σ • z, u⟫ ≤ b} := by
+    ext z
+    rcases le_or_gt ⟪x + σ • z, u⟫ b with h | h
+    · simp [h]
+    · simp [halfSpaceClassifier_of_lt_inner h, h.not_ge, Ne.symm hAB]
+  rw [classProb_def, this, measureReal_stdGaussian_setOf_inner_add_smul_le hu hσ]
+
+/-- At noise scale `σ ≠ 0`, a half-space classifier with unit normal returns its second class
+`B` with probability `Φ ((⟪x, u⟫ - b) / |σ|)`. -/
+theorem classProb_halfSpaceClassifier_right (hu : ‖u‖ = 1) (hσ : σ ≠ 0) (hAB : A ≠ B) (x : E) :
+    classProb σ (halfSpaceClassifier u b A B) B x =
+      cdf (gaussianReal 0 1) ((⟪x, u⟫ - b) / |σ|) := by
+  have : {z : E | halfSpaceClassifier u b A B (x + σ • z) = B} = {z | ⟪x + σ • z, u⟫ ≤ b}ᶜ := by
+    ext z
+    rcases le_or_gt ⟪x + σ • z, u⟫ b with h | h
+    · simp [h, hAB]
+    · simp [halfSpaceClassifier_of_lt_inner h, h.not_ge]
+  rw [classProb_def, this, probReal_compl_eq_one_sub (measurableSet_le (by fun_prop)
+    measurable_const), measureReal_stdGaussian_setOf_inner_add_smul_le hu hσ,
+    ← cdf_gaussianReal_zero_one_neg, ← neg_div, neg_sub]
+
+/-- At noise scale `σ ≠ 0`, the probit of the probability of the first class of a half-space
+classifier with unit normal is the affine function `x ↦ (b - ⟪x, u⟫) / |σ|`. -/
+theorem quantile_classProb_halfSpaceClassifier_left (hu : ‖u‖ = 1) (hσ : σ ≠ 0) (hAB : A ≠ B)
+    (x : E) :
+    (gaussianReal 0 1).quantile (classProb σ (halfSpaceClassifier u b A B) A x) =
+      (b - ⟪x, u⟫) / |σ| := by
+  rw [classProb_halfSpaceClassifier_left hu hσ hAB, quantile_cdf_gaussianReal 0 one_ne_zero]
+
+/-- At every noise scale, strictly inside the closed half-space the first class of a half-space
+classifier with unit normal is strictly more probable than the second. -/
+theorem classProb_halfSpaceClassifier_right_lt_left (hu : ‖u‖ = 1) (hAB : A ≠ B) {y : E}
+    (hy : ⟪y, u⟫ < b) (σ : ℝ) :
+    classProb σ (halfSpaceClassifier u b A B) B y <
+      classProb σ (halfSpaceClassifier u b A B) A y := by
+  rcases eq_or_ne σ 0 with rfl | hσ
+  · simp [classProb_def, hy.le, hAB]
+  rw [classProb_halfSpaceClassifier_left hu hσ hAB, classProb_halfSpaceClassifier_right hu hσ hAB]
+  exact strictMono_cdf_gaussianReal 0 one_ne_zero
+    (div_lt_div_of_pos_right (by linarith) (abs_pos.2 hσ))
+
+/-- At every noise scale, off the closed half-space the second class of a half-space classifier
+with unit normal is strictly more probable than the first. -/
+theorem classProb_halfSpaceClassifier_left_lt_right (hu : ‖u‖ = 1) (hAB : A ≠ B) {y : E}
+    (hy : b < ⟪y, u⟫) (σ : ℝ) :
+    classProb σ (halfSpaceClassifier u b A B) A y <
+      classProb σ (halfSpaceClassifier u b A B) B y := by
+  rcases eq_or_ne σ 0 with rfl | hσ
+  · simp [classProb_def, hy, Ne.symm hAB]
+  rw [classProb_halfSpaceClassifier_left hu hσ hAB, classProb_halfSpaceClassifier_right hu hσ hAB]
+  exact strictMono_cdf_gaussianReal 0 one_ne_zero
+    (div_lt_div_of_pos_right (by linarith) (abs_pos.2 hσ))
+
+/-- **The exact certified radius of a half-space classifier.** At every noise scale, the
+smoothed half-space classifier with unit normal `u` is certified at `x` with its first class and
+radius `R` exactly when `R ≤ max (b - ⟪x, u⟫) 0`: the largest certified radius is the distance
+from `x` to the decision boundary when `x` lies in the closed half-space, and zero otherwise. -/
+theorem smoothCertified_halfSpaceClassifier_iff (hu : ‖u‖ = 1) (hAB : A ≠ B) {x : E} :
+    SmoothCertified σ (halfSpaceClassifier u b A B) x A R ↔ R ≤ max (b - ⟪x, u⟫) 0 := by
+  constructor
+  · -- Beyond the radius, a point `x + s • u` strictly across the boundary lies in the ball.
+    intro h
+    by_contra! hR
+    obtain ⟨s, hs, hsR⟩ := exists_between hR
+    have hs0 : 0 < s := (le_max_right _ _).trans_lt hs
+    have hnorm : ‖s • u‖ < R := by rwa [norm_smul, hu, mul_one, Real.norm_of_nonneg hs0.le]
+    have hcross : b < ⟪x + s • u, u⟫ := by
+      rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hu]
+      linarith [le_max_left (b - ⟪x, u⟫) 0]
+    exact (classProb_halfSpaceClassifier_left_lt_right hu hAB hcross σ).asymm
+      (smoothCertified_iff.1 h _ hnorm B (Ne.symm hAB))
+  · -- Inside the radius, every point of the ball lies strictly inside the half-space.
+    intro hR
+    refine smoothCertified_iff.2 fun δ hδ c hc => ?_
+    have hδ' : ‖δ‖ < b - ⟪x, u⟫ := by
+      rcases lt_max_iff.1 (hδ.trans_le hR) with h | h
+      · exact h
+      · exact absurd h (norm_nonneg δ).not_gt
+    have hy : ⟪x + δ, u⟫ < b := by
+      have := real_inner_le_norm δ u
+      rw [hu, mul_one] at this
+      rw [inner_add_left]
+      linarith
+    have hBA := classProb_halfSpaceClassifier_right_lt_left hu hAB hy σ
+    by_cases hcB : c = B
+    · rwa [hcB]
+    · rw [classProb_halfSpaceClassifier_of_ne hc hcB]
+      exact (classProb_nonneg σ _ B _).trans_lt hBA
+
+/-- **The one-sided radius is sharp for half-space classifiers.** For `σ > 0` and `x` in the
+closed half-space `{y | ⟪y, u⟫ ≤ b}` with unit normal `u`, the one-sided certified radius
+`σ Φ⁻¹ (P_A(x))` of `smoothCertified_of_lower_bound`, computed from the exact probability `P_A(x)`
+of the first class, is the greatest radius at which the smoothed half-space classifier is
+certified at `x` with that class. This radius is `b - ⟪x, u⟫`. -/
+theorem isGreatest_smoothCertified_halfSpaceClassifier (hu : ‖u‖ = 1) (hAB : A ≠ B)
+    (hσ : 0 < σ) {x : E} (hx : ⟪x, u⟫ ≤ b) :
+    IsGreatest {R | SmoothCertified σ (halfSpaceClassifier u b A B) x A R}
+      (σ * (gaussianReal 0 1).quantile (classProb σ (halfSpaceClassifier u b A B) A x)) := by
+  rw [quantile_classProb_halfSpaceClassifier_left hu hσ.ne' hAB, abs_of_pos hσ,
+    mul_div_cancel₀ _ hσ.ne']
+  simp only [IsGreatest, upperBounds, mem_ofPred_eq, smoothCertified_halfSpaceClassifier_iff hu hAB,
+    max_eq_left (sub_nonneg.2 hx)]
+  exact ⟨le_rfl, fun _ h => h⟩
+
+end TauCeti.Probability.RandomizedSmoothing
