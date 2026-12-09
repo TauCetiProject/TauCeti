@@ -146,6 +146,15 @@ theorem lift_comp_quotientMk (f : G →ₜ* A) :
     (lift f).comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure) = f :=
   lift_symm_apply (lift f) ▸ lift.symm_apply_apply f
 
+/-- The underlying homomorphism of `lift f` composed with the projection is `f`: the form of
+`lift_comp_quotientMk` for plain monoid homomorphisms. -/
+@[simp]
+theorem coe_lift_comp_mk' (f : G →ₜ* A) :
+    (lift f : TopologicalAbelianization G →* A).comp
+        (QuotientGroup.mk' (commutator G).topologicalClosure : G →* TopologicalAbelianization G) =
+      f :=
+  MonoidHom.ext (lift_mk f)
+
 /-- A continuous homomorphism out of the topological abelianization that agrees with `f` on
 classes is the lift of `f`. -/
 theorem lift_unique (f : G →ₜ* A) (g : TopologicalAbelianization G →ₜ* A)

@@ -18,7 +18,10 @@ Let `m ≤ m0` be a sub-σ-algebra. If `μ` is σ-finite on `m`, there is an eve
 (`MeasureTheory.Measure.sigmaFinite_trim_withDensity`). A function with finite Lebesgue integral
 has arbitrarily small integral off some `m`-measurable set of finite measure
 (`MeasureTheory.exists_setLIntegral_compl_lt_of_sigmaFinite_trim`), the `m`-measurable form of
-Mathlib's `exists_setLIntegral_compl_lt`.
+Mathlib's `exists_setLIntegral_compl_lt`. If `X` is an `m`-measurable density of `μ` with respect
+to `ν` on `m`, lower integrals of `m`-measurable functions against `μ` over `m`-measurable sets
+are lower integrals against `ν` weighted by `X`
+(`MeasureTheory.setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq`).
 -/
 
 public section
@@ -66,5 +69,20 @@ theorem exists_setLIntegral_compl_lt_of_sigmaFinite_trim (hm : m ≤ m0) {μ : M
   refine ⟨S n, hS n, ?_, by rwa [withDensity_apply _ (hm _ (hS n)).compl] at hn⟩
   rw [← trim_measurableSet_eq hm (hS n)]
   exact measure_spanningSets_lt_top _ n
+
+/-- If `X` is an `m`-measurable density of `μ` with respect to `ν` on a sub-σ-algebra `m`, then
+the lower integral against `μ` of an `m`-measurable function over an `m`-measurable set is its
+lower integral against `ν` weighted by `X`. -/
+theorem setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq (hm : m ≤ m0)
+    {μ ν : Measure α} {X : α → ℝ≥0∞} (hXm : Measurable[m] X)
+    (hX : ∀ s, MeasurableSet[m] s → μ s = ∫⁻ x in s, X x ∂ν) {f : α → ℝ≥0∞}
+    (hf : Measurable[m] f) {s : Set α} (hs : MeasurableSet[m] s) :
+    ∫⁻ x in s, f x ∂μ = ∫⁻ x in s, f x * X x ∂ν := by
+  have htrim : μ.trim hm = (ν.trim hm).withDensity X := by
+    refine @Measure.ext α m _ _ fun t ht ↦ ?_
+    rw [trim_measurableSet_eq _ ht, withDensity_apply _ ht, hX t ht, setLIntegral_trim _ hXm ht]
+  rw [← setLIntegral_trim hm hf hs, htrim, setLIntegral_withDensity_eq_setLIntegral_mul _ hXm hf hs,
+    setLIntegral_trim hm (hXm.mul hf) hs]
+  simp_rw [Pi.mul_apply, mul_comm]
 
 end MeasureTheory

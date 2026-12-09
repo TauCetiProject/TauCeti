@@ -113,6 +113,18 @@ namespace TauCeti
 
 open Polynomial
 
+/-- Bonnet's recurrence for shifted Legendre polynomials evaluated in any ring, not necessarily
+commutative. -/
+theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R) :
+    (n + 2 : R) * (shiftedLegendre (n + 2)).eval₂ (Int.castRingHom R) u =
+      (2 * n + 3) * (1 - 2 * u) * (shiftedLegendre (n + 1)).eval₂ (Int.castRingHom R) u -
+        (n + 1) * (shiftedLegendre n).eval₂ (Int.castRingHom R) u := by
+  have h := congrArg (eval₂RingHom' (Int.castRingHom R) u fun a => Int.cast_commute a u)
+    (shiftedLegendre_succ_succ n)
+  simp only [map_mul, map_sub, map_add, map_natCast, map_ofNat, map_one] at h
+  simpa only [eval₂RingHom'_apply, eval₂_X] using h
+
+
 /-- **The Christoffel–Darboux formula** for the shifted Legendre polynomials, evaluated in any
 commutative ring: with `P*ₖ` Mathlib's `shiftedLegendre k`,
 `2 (v − u) ∑_{k ≤ n} (2k + 1) P*ₖ(u) P*ₖ(v) = (n + 1)(P*ₙ₊₁(u) P*ₙ(v) − P*ₙ(u) P*ₙ₊₁(v))`. -/
@@ -132,9 +144,7 @@ theorem shiftedLegendre_christoffelDarboux {R : Type*} [CommRing R] (n : ℕ) (u
     cases k with
     | zero => simp [shiftedLegendre_one]; ring
     | succ k =>
-      have h := congrArg (Polynomial.eval₂RingHom (Int.castRingHom R) z)
-        (Polynomial.shiftedLegendre_succ_succ k)
-      simp at h
+      have h := shiftedLegendre_eval₂_succ_succ k z
       simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, Nat.add_assoc]
       linear_combination h
   have h := christoffelDarboux_of_recurrence
