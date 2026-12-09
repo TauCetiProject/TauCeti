@@ -125,32 +125,12 @@ private theorem differentiableAt_and_norm_fderiv_comp_positiveEndChart_inf_add_l
     {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
     DifferentiableAt ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) ζ ∧
       ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) ζ‖ ≤ 26 * π * B := by
-  set Φ := (positiveEndBandChart inf).translate (c, 0)
-  have hc : |c| ≤ 1 := (abs_of_nonneg hc₀).trans_le hc₁
-  have hΦ : Φ.chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) :=
-    positiveEndBandChart_translate_chart inf (c, 0)
-  have hS : Φ.chart ζ ∈ thricePuncturedSphereReal := by
-    rw [hΦ]
-    exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hζ
-  have hdu : DifferentiableAt ℝ u (Φ.chart ζ) :=
+  have hS : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le hc₁) hζ
+  have hdu : DifferentiableAt ℝ u (positiveEndChart inf ζ + (c, 0)) :=
     hu.differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)
-  -- On the end, `π ≤ r √ρ ≤ 13π` for the conformal scale `r` of the recentred chart.
-  have hπ : π ≤ Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) :=
-    pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight hc hζ.le
-  have hρ : 0 < √(cylindricalWeight (Φ.chart ζ)) :=
-    pos_of_mul_pos_right (pi_pos.trans_le hπ) (Φ.scale_pos ζ).le
-  have hle : Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) ≤ 13 * π :=
-    Φ.scale_mul_sqrt_le_of_mul_sq_le (by positivity)
-      ((cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁ hζ.le).trans
-        (by nlinarith [pi_pos]))
-  have h := Φ.norm_fderiv_comp_chart_le hdu hρ (huB _ hS)
-  have hB : 0 ≤ B := (norm_nonneg _).trans (huB _ hS)
-  rw [hΦ] at hdu h
-  refine ⟨hdu.comp ζ (((contDiff_positiveEndChart inf 1).differentiable one_ne_zero ζ).add_const
-    (c, 0)), h.trans ?_⟩
-  rw [← hΦ]
-  calc 2 * B * (Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ))) ≤ 2 * B * (13 * π) := by gcongr
-    _ = 26 * π * B := by ring
+  exact ⟨hdu.comp ζ (((contDiff_positiveEndChart inf 1).differentiable one_ne_zero ζ).add_const
+    (c, 0)), norm_fderiv_comp_positiveEndChart_inf_add_le hc₀ hc₁ hζ.le hdu (huB _ hS)⟩
 
 /-- **The `t`-derivative of the map pre-glued at the recentred output end is bounded uniformly in
 the gluing parameter.** Let `0 ≤ c ≤ 1`, let `u` be differentiable on `S` with derivative at most
