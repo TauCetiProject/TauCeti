@@ -537,6 +537,19 @@ theorem inner_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSp
   rw [iteratedFDeriv_two_apply, ← toDual_comp_gradient, LinearIsometryEquiv.comp_fderiv]
   simpa using (toDual_apply_apply (𝕜 := ℝ)).symm
 
+/-- For a C² real function, differentiating its gradient in a fixed direction gives the
+gradient of the derivative in that direction. -/
+theorem _root_.ContDiffAt.fderiv_gradient_apply {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} {x : E}
+    (hu : ContDiffAt ℝ 2 u x) (e : E) :
+    fderiv ℝ (∇ u) x e = ∇ (fun y ↦ fderiv ℝ u y e) x := by
+  apply ext_inner_right ℝ
+  intro v
+  rw [inner_fderiv_gradient, iteratedFDeriv_two_apply, inner_gradient_left,
+    fderiv_clm_apply_const_apply
+      ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero)]
+  exact hu.isSymmSndFDerivAt (by norm_num) e v
+
 /-- **The gradient in Euclidean coordinates**: the `i`-th coordinate of the gradient of a real
 function on `ℝⁿ` is its derivative in the `i`-th coordinate direction. No differentiability is
 needed. -/

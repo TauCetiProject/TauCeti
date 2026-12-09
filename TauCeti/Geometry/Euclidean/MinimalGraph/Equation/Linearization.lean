@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Ellipticity
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Operator
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -160,6 +163,14 @@ theorem fderiv_areaFlux (u : E → ℝ) (x : E) :
   rw [fderiv_zero_of_not_differentiableAt hflux, fderiv_zero_of_not_differentiableAt hu,
     ContinuousLinearMap.comp_zero]
 
+/-- For a C² height, the derivative of the area flux is the flux Jacobian applied to the
+gradient of the directional derivative of the height. -/
+theorem fderiv_areaFlux_apply_of_contDiffAt {u : E → ℝ} {x : E}
+    (hu : ContDiffAt ℝ 2 u x) (e : E) :
+    fderiv ℝ (areaFlux u) x e =
+      fluxJacobian (∇ u x) (∇ (fun y ↦ fderiv ℝ u y e) x) := by
+  rw [fderiv_areaFlux, ContinuousLinearMap.comp_apply, hu.fderiv_gradient_apply]
+
 /-- The graph area flux has one fewer continuous derivative than the height. -/
 theorem contDiffOn_areaFlux {n : WithTop ℕ∞} {u : E → ℝ} {Ω : Set E} (hΩ : IsOpen Ω)
     (hu : ContDiffOn ℝ (n + 1) u Ω) : ContDiffOn ℝ n (areaFlux u) Ω := by
@@ -219,5 +230,66 @@ theorem norm_sq_mul_le_inner_fluxJacobian_of_norm_le (p v : E) {M : ℝ}
     (by norm_num : -(3 / 2 : ℝ) ≤ 0)
   exact (mul_le_mul_of_nonneg_right hw (sq_nonneg ‖v‖)).trans
     (norm_sq_mul_le_inner_fluxJacobian p v)
+
+/-- The flux Jacobian is symmetric as a real linear map. -/
+theorem isSymmetric_fluxJacobian (p : E) : (fluxJacobian p).toLinearMap.IsSymmetric := by
+  intro v w
+  simp only [ContinuousLinearMap.coe_coe, fluxJacobian_apply, principalOperator_apply,
+    real_inner_smul_left, real_inner_smul_right, inner_sub_left, inner_sub_right]
+  rw [real_inner_comm p v]
+  ring
+
+/-- The normalized flux Jacobian has operator norm at most one. -/
+theorem norm_fluxJacobian_le_one (p : E) : ‖fluxJacobian p‖ ≤ 1 := by
+  rw [(fluxJacobian p).norm_eq_iSup_rayleighQuotient (isSymmetric_fluxJacobian p)]
+  refine ciSup_le fun v ↦ ?_
+  rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply,
+    RCLike.re_to_real, abs_div, abs_of_nonneg (sq_nonneg ‖v‖)]
+  have hlo : 0 ≤ ⟪fluxJacobian p v, v⟫_ℝ :=
+    (by positivity : 0 ≤ (1 + ‖p‖ ^ 2) ^ (-(3 / 2 : ℝ)) * ‖v‖ ^ 2).trans
+      (norm_sq_mul_le_inner_fluxJacobian p v)
+  rw [abs_of_nonneg hlo]
+  exact (div_le_div_of_nonneg_right (inner_fluxJacobian_le_norm_sq p v) (sq_nonneg ‖v‖)).trans
+    (div_self_le_one _)
+
+section Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The actual flux Jacobian in standard Euclidean coordinates. -/
+def fluxJacobianMatrix (p : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
+  (Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (fluxJacobian p)
+
+/-- The operator of the coefficient matrix is the actual flux Jacobian. -/
+@[simp] theorem toEuclideanCLM_fluxJacobianMatrix (p : EuclideanSpace ℝ ι) :
+    Matrix.toEuclideanCLM (𝕜 := ℝ) (fluxJacobianMatrix p) = fluxJacobian p :=
+  StarAlgEquiv.apply_symm_apply _ _
+
+/-- The coefficient entries depend smoothly on the gradient variable. -/
+theorem contDiff_fluxJacobianMatrix_apply (i j : ι) :
+    ContDiff ℝ ∞ (fun p : EuclideanSpace ℝ ι ↦ fluxJacobianMatrix p i j) := by
+  simpa only [fluxJacobianMatrix, ContinuousLinearMap.toEuclideanCLM_symm_apply_single,
+    Function.comp_def, euclideanEntryCLM_apply] using
+    (euclideanEntryCLM ℝ i j).contDiff.comp contDiff_fluxJacobian
+
+/-- A bounded field of gradient variables gives uniformly elliptic flux coefficient matrices. -/
+theorem uniformlyEllipticOn_fluxJacobianMatrix {X : Type*} {s : Set X}
+    {p : X → EuclideanSpace ℝ ι} {M : ℝ} (hp : ∀ x ∈ s, ‖p x‖ ≤ M) :
+    PDE.UniformlyEllipticOn s (fun x ↦ fluxJacobianMatrix (p x))
+      ((1 + M ^ 2) ^ (-(3 / 2 : ℝ))) 1 := by
+  rw [PDE.uniformlyEllipticOn_iff]
+  refine ⟨by positivity, Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith) (by norm_num),
+    fun x hx ↦ ⟨fun ξ ↦ ?_, fun η ξ ↦ ?_⟩⟩
+  · rw [← PDE.matrixBilinearForm_self, PDE.matrixBilinearForm_eq_inner_toEuclideanCLM,
+      toEuclideanCLM_fluxJacobianMatrix, real_inner_comm]
+    exact norm_sq_mul_le_inner_fluxJacobian_of_norm_le (p x) ξ (hp x hx)
+  · rw [← PDE.matrixBilinearForm_apply, PDE.matrixBilinearForm_eq_inner_toEuclideanCLM,
+      toEuclideanCLM_fluxJacobianMatrix, one_mul]
+    exact (abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_left (by
+        simpa only [one_mul] using (fluxJacobian (p x)).le_of_opNorm_le
+          (norm_fluxJacobian_le_one (p x)) ξ) (norm_nonneg η))
+
+end Matrix
 
 end TauCeti.MinimalGraph

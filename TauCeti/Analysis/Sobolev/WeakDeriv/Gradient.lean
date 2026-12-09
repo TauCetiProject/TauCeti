@@ -6,7 +6,7 @@ Authors: Otis Chodosh, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Gradient
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 
 /-!
 # Weak derivative transfer against test gradients
@@ -52,6 +52,22 @@ theorem integral_inner_gradient_lineDeriv_eq_neg
       _ = _ := by rw [gradientCLM_apply, TestFunction.fderiv_gradient_apply]
   simp only [hgrad] at h
   simpa only [gradientCLM_apply, real_inner_comm] using h
+
+/-- A weak directional derivative of a solenoidal field is solenoidal. -/
+theorem IsSolenoidalOn.of_hasWeakLineDerivOn [CompleteSpace E] (hG : IsSolenoidalOn μ Ω G)
+    (hGH : HasWeakLineDerivOn μ Ω G H e) : IsSolenoidalOn μ Ω H := by
+  refine isSolenoidalOn_iff.mpr ⟨hGH.locallyIntegrableOn_deriv, fun φ ↦ ?_⟩
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · rw [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
+    simp
+  have h := integral_inner_gradient_lineDeriv_eq_neg hGH φ
+  rw [TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient
+    (∂_{e} φ : 𝓓(Ω, ℝ)) G (∂_{e} φ : 𝓓(Ω, ℝ)).tsupport_subset,
+    (isSolenoidalOn_iff.mp hG).2] at h
+  rw [TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient
+    φ H φ.tsupport_subset] at h
+  exact neg_eq_zero.mp h.symm
 
 end VectorForcing
 
