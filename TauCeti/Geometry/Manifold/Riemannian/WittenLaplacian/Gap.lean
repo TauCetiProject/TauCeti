@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscil
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Localization
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Noncritical
-import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
@@ -43,8 +42,12 @@ basis `(eᵢ)` of `V`.
   in the `TauCeti` namespace).
   Its pullback to `U` extends by zero to `V`
   (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq`), the quadratic form of `Δ_t`
-  is transported along `φ` and along the inclusion of `U` in `V`
-  (`TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_mpullback`), and on
+  and the squared `L²` norm are transported along `φ` and along the inclusion of `U` in `V`
+  (`TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_mpullback` and
+  `TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_mpullback`; both
+  transports are combined in
+  `IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_eq_and_inner_eq_of_mpullback_eq`
+  in the `TauCeti` namespace), and on
   `V` the harmonic-oscillator gap
   (`OrthonormalBasis.two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_model`)
   applies.
@@ -119,8 +122,6 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
           riemannianVolumeForm o x) ≤
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
-  set oV' := Manifold.Orientation.model (I := 𝓘(ℝ, V)) oV
-    ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)
   -- The pullback of `α` to `U` is compactly supported.
   have hγ : SmoothForm.mpullback φ hφ.contMDiff α ∈ compactlySupportedForms 𝓘(ℝ, V) U k := by
     rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
@@ -132,35 +133,12 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
   let g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯ := ⟨fun y ↦ f₀ + diagonalQuadratic a (b.toBasis.equivFunL (y - p)),
     (contDiff_const.add ((contDiff_diagonalQuadratic a).comp
       (b.toBasis.equivFunL.contDiff.comp (contDiff_id.sub contDiff_const)))).contMDiff⟩
-  have hfg : f.comp ⟨φ, hφ.contMDiff⟩ = g.comp ⟨Subtype.val, contMDiff_subtypeVal⟩ := by
-    ext y
-    exact hf y
-  have hgβ := b.two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_model oV
+  -- Transport both integrals from `M` to `V`.
+  obtain ⟨hE, hN⟩ := hφ.integralTopForm_inner_wittenLaplacian_eq_and_inner_eq_of_mpullback_eq hφ'
+    o oV ho (g := g) hf t hkl hαφ hβU hβγ.symm
+  rw [hE, hN]
+  exact b.two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_model oV
     (f := g) (p := p) (f₀ := f₀) ht hc hkl hk hβ fun _ _ ↦ EventuallyEq.rfl
-  -- The top forms `⟨A, α⟩ vol` on `M` are supported in the image of `φ`.
-  have hsupp (A : RoughForm I M ℝ k) :
-      _root_.tsupport (α := E [⋀^Fin n]→L[ℝ] ℝ) (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (A x) (α.val x) • riemannianVolumeForm o x) ⊆
-        range φ := by
-    simp_rw [alternatingFormInner_comm (A _)]
-    exact (RoughForm.tsupport_inner_smul_riemannianVolumeForm_subset o α.val A).trans hαφ
-  -- The top forms `⟨A, β⟩ vol` on `V` are supported in `U`.
-  have hsuppβ (A : RoughForm 𝓘(ℝ, V) V ℝ k) :
-      _root_.tsupport (α := V [⋀^Fin n]→L[ℝ] ℝ) (fun x ↦
-        alternatingFormInner (TangentSpace 𝓘(ℝ, V) x) k (A x) (β.val x) •
-          riemannianVolumeForm oV' x) ⊆ range (Subtype.val : U → V) := by
-    simp_rw [alternatingFormInner_comm (A _)]
-    exact (RoughForm.tsupport_inner_smul_riemannianVolumeForm_subset oV' β.val A).trans
-      fun x hx ↦ ⟨⟨x, hβU hx⟩, rfl⟩
-  have hι := IsLocalRiemannianIsometry.subtype_val (I := 𝓘(ℝ, V)) U
-  have hιo := oV'.isOrientationPreservingAt_restrict U
-  -- Transport both integrals from `M` to `U` along `φ`, and then from `U` to `V`.
-  rw [← hφ.integralTopForm_inner_wittenLaplacian_mpullback hφ' ho f t hkl (hsupp _),
-    ← hφ.integralTopForm_inner_mpullback hφ' ho (hsupp _), hfg,
-    ← SmoothForm.coe_mpullback φ hφ.contMDiff α, ← hβγ,
-    hι.integralTopForm_inner_wittenLaplacian_mpullback U.isOpenEmbedding' hιo g t hkl (hsuppβ _),
-    SmoothForm.coe_mpullback, hι.integralTopForm_inner_mpullback U.isOpenEmbedding' hιo (hsuppβ _)]
-  exact hgβ
 
 end IsLocalRiemannianIsometry
 
