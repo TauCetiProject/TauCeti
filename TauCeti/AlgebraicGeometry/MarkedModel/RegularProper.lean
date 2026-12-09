@@ -644,18 +644,17 @@ space: every morphism from it to such a marked model is an isomorphism. -/
 theorem isMinimal_iff_isMinimalRegularProper (M : RegularProperModel O F C toField) :
     M.IsMinimal ↔
       MarkedModel.IsMinimalRegularProper (regularProperModelEquivalence.functor.obj M) := by
-  rw [MarkedModel.isMinimalRegularProper_iff]
+  rw [MarkedModel.isMinimalRegularProper_iff, isMinimal_iff_forall_isIso]
   refine ⟨fun h N f ↦ ?_, fun h N f ↦ ?_⟩
   · -- `f` corresponds under the equivalence to a morphism `M ⟶ inverse.obj N`, which is an
     -- isomorphism by minimality of `M`.
-    rw [isMinimal_iff_forall_isIso] at h
     have := h _ (regularProperModelEquivalence.toAdjunction.homEquiv M N f)
     rw [← (regularProperModelEquivalence.toAdjunction.homEquiv M N).symm_apply_apply f,
       Adjunction.homEquiv_counit]
     infer_instance
-  · have := h _ (regularProperModelEquivalence.functor.map f)
-    exact (MarkedModel.isIso_iff_isIso_hom (regularProperModelEquivalence.functor.map f).hom).mp
-      inferInstance
+  · -- The image of `f` is an isomorphism by minimality, and an equivalence reflects isomorphisms.
+    have := h _ (regularProperModelEquivalence.functor.map f)
+    exact isIso_of_reflects_iso f regularProperModelEquivalence.functor
 
 /-- **Minimality through the equivalence with marked models**, from the side of marked models. A
 proper marked model with regular total space is minimal among such marked models exactly when the
