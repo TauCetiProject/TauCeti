@@ -37,8 +37,11 @@ triangle inequality gives `a < ‖S n‖`.
 
 ## References
 
-* R. Durrett, *Probability: Theory and Examples*, Exercise 2.5.9, p. 91.
-* Itô–Nisio, proof of Theorem 3.1, p. 38, in the ratio form for Banach-space-valued variables.
+* R. Durrett, *Probability: Theory and Examples*, 5th edition (version of 11 January 2019),
+  Exercise 2.5.9, p. 91.
+* Kiyosi Itô and Makiko Nisio, *On the convergence of sums of independent Banach space valued
+  random variables*, Osaka J. Math. 5 (1968), 35–48, doi:10.18910/11410; proof of Theorem 3.1,
+  p. 38, in the ratio form for Banach-space-valued variables.
 -/
 
 public section
