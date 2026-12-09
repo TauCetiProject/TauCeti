@@ -11,7 +11,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Pi
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Ultrametric
-import TauCeti.GroupTheory.DoubleCoset.Integrality
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 
 /-!
 # The gauge of a vector of a product of dual Weyl modules
@@ -107,7 +107,7 @@ theorem weylGauge_mul_apply_of_comp_eq (h g : G) {ξ ξ' : (∀ τ, BoundedSSYT 
     (hξ : ι ∘ ξ' = (prodSchurRep μ e (π h)).val *ᵥ (ι ∘ ξ)) :
     weylGauge ι μ e π (h * g) ξ' = weylGauge ι μ e π g ξ := by
   -- `ρ(π((h g)⁻¹)) ρ(π(h)) = ρ(π(g⁻¹ h⁻¹ h)) = ρ(π(g⁻¹))`.
-  simp only [weylGauge_apply, hξ, mulVec_mulVec, ← coe_prodSchurRep_map_mul, _root_.mul_inv_rev,
+  simp only [weylGauge_apply, hξ, mulVec_mulVec, ← Units.val_mul, ← map_mul, _root_.mul_inv_rev,
     inv_mul_cancel_right]
 
 /-- **Invariance under integral points.** If `π(k)` is the image of a family of invertible
@@ -184,7 +184,7 @@ theorem norm_dotProduct_prodGramMatrix_mulVec_le_one [IsUltrametricDist R] {ι�
           Matrix.mul_assoc]
       _ = (ι₁ ∘ u) ⬝ᵥ (prodGramMatrix R N μ *ᵥ (ι₂ ∘ v)) := by
         simp only [B, A, ← prodGramMatrix_mul_prodSchurRep hπ, Matrix.mul_assoc,
-          ← coe_prodSchurRep_map_mul, mul_inv_cancel, map_one, Units.val_one, Matrix.mul_one]
+          ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one, Matrix.mul_one]
   have hx : ‖B *ᵥ (ι₁ ∘ u)‖ ≤ 1 := by rwa [weylGauge_apply] at hu
   have hy : ‖A *ᵥ (ι₂ ∘ v)‖ ≤ 1 := by rwa [weylGauge_apply] at hv
   -- The Gram matrix has integer entries, so the pairing of `x` and `y` is integral.
