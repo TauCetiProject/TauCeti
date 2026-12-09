@@ -75,10 +75,8 @@ private theorem actionLinear_lie_single (hQ : d.monoid ≤ Q) (n n' : Γ)
   rw [lie_single_single, actionLinear_single_of_mem d ρ Q (Q.add_mem hn hn'),
     actionLinear_single_of_mem d ρ Q hn, actionLinear_single_of_mem d ρ Q hn',
     lie_monomialDerivation]
-  apply congrArg (monomialDerivation (⟨n + n', Q.add_mem hn hn'⟩ : Q))
-  simpa only [bracketCharacter_def (AddMonoidHom.id Q), AddMonoidHom.id_apply] using
-    (bracketCharacter_comp (AddMonoidHom.id Q) ρ (ρ.comp Q.subtype)
-      (n := ⟨n, hn⟩) (n' := ⟨n', hn'⟩) (p := n) (p' := n') rfl rfl m.val m'.val).symm
+  rw [bracketCharacter_comp (AddMonoidHom.id Q) ρ (ρ.comp Q.subtype) (p := n) (p' := n') rfl rfl,
+    AddSubmonoid.mk_add_mk, Subtype.coe_mk]
 
 /-- The tropical vertex action on `R[Q]`, where `Q` is an additive submonoid of `Γ`
 containing `d.monoid` and its spatial map is the restriction of `ρ`. -/

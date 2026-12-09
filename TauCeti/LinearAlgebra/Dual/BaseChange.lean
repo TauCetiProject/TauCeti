@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.Contraction
+import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
@@ -50,6 +52,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   finite projective module.
 * `TauCeti.Module.Dual.baseChangeLinearMapEquiv`: the scalar extension to `A` of the dual of a
   finite projective module `M` is the module of linear maps `M →ₗ[R] A`.
+* `TauCeti.tangentCharactersEquiv`: flat scalar extension of the integral annihilator of a
+  vector gives the additive characters that vanish on it.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap`: the underlying linear map of
   `baseChangeEvaluationEquiv` is `baseChangeEvaluation`.
 * `LinearMap.map_range_baseChange_dualMap_eq`: when the target module is finitely generated and
@@ -395,6 +399,64 @@ theorem ext_baseChangeEvaluation_one_tmul [Module.Projective R A]
   rw [hcomm, hcomm, h m]
 
 end TauCeti.Module.Dual
+
+namespace TauCeti
+
+variable {Λ : Type*} [AddCommMonoid Λ] in
+/-- The submodule of additive characters annihilating the given vector. -/
+def tangentCharacters (R : Type*) [CommSemiring R] (v : Λ) : Submodule R (Λ →+ R) :=
+  LinearMap.ker ((LinearMap.applyₗ' R (R := ℕ) v).comp (addMonoidHomLequivNat R).toLinearMap)
+
+variable {Λ : Type*} [AddCommMonoid Λ] in
+/-- A character is tangent precisely when it vanishes on the specified vector. -/
+@[simp]
+theorem mem_tangentCharacters {R : Type*} [CommSemiring R] {v : Λ} {m : Λ →+ R} :
+    m ∈ tangentCharacters R v ↔ m v = 0 := (Iff.rfl)
+
+open TauCeti.Module.Dual (baseChangeAddMonoidHomEquiv)
+
+variable {Λ : Type*} [AddCommGroup Λ] [Module.Finite ℤ Λ] [Module.Projective ℤ Λ]
+variable (R : Type*) [CommRing R]
+
+/-- Pulling the tangent characters back along scalar extension gives the base change of
+the kernel of integral evaluation at `v`. -/
+theorem comap_tangentCharacters [Module.Flat ℤ R] (v : Λ) :
+    (tangentCharacters R v).comap (baseChangeAddMonoidHomEquiv R).toLinearMap =
+      (LinearMap.ker (Module.Dual.eval ℤ Λ v)).baseChange R := by
+  let eval := Module.Dual.eval ℤ Λ v
+  have he : (LinearMap.applyₗ' R (R := ℕ) v).comp
+        ((addMonoidHomLequivNat R).toLinearMap.comp (baseChangeAddMonoidHomEquiv R).toLinearMap) =
+      (TensorProduct.AlgebraTensorModule.rid ℤ R R).toLinearMap.comp
+        (LinearMap.baseChange R eval) := by
+    apply TensorProduct.AlgebraTensorModule.ext
+    intro r m
+    simp [eval, ← Int.cast_smul_eq_zsmul R, mul_comm]
+  rw [← LinearMap.ker_baseChange R]
+  ext x
+  rw [Submodule.mem_comap, mem_tangentCharacters, LinearMap.mem_ker]
+  have hx : baseChangeAddMonoidHomEquiv R x v =
+      TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) := by
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.applyₗ'_apply_apply,
+      addMonoidHomLequivNat_apply, AddMonoidHom.coe_toNatLinearMap] using LinearMap.congr_fun he x
+  rw [LinearEquiv.coe_toLinearMap, hx]
+  exact map_eq_zero_iff _ (TensorProduct.AlgebraTensorModule.rid ℤ R R).injective
+
+/-- Over flat coefficients, the `R`-valued characters annihilating `v` are the scalar extension
+of the integral characters annihilating `v`. In particular this applies to `ℚ`-algebras. -/
+noncomputable def tangentCharactersEquiv [Module.Flat ℤ R] (v : Λ) :
+    R ⊗[ℤ] LinearMap.ker (Module.Dual.eval ℤ Λ v) ≃ₗ[R] tangentCharacters R v :=
+  (Submodule.toBaseChange.toLinearEquiv R _).trans
+    ((LinearEquiv.ofEq _ _ (comap_tangentCharacters R v).symm).trans
+      ((baseChangeAddMonoidHomEquiv R).ofSubmodule' _))
+
+/-- The extension of a pure tensor is the coefficient times the integral character. -/
+@[simp]
+theorem tangentCharactersEquiv_tmul [Module.Flat ℤ R] (v w : Λ) (r : R)
+    (m : LinearMap.ker (Module.Dual.eval ℤ Λ v)) :
+    (tangentCharactersEquiv R v (r ⊗ₜ[ℤ] m)).val w = r * (m.val w : R) := by
+  simp [tangentCharactersEquiv]
+
+end TauCeti
 
 namespace IsBaseChange
 

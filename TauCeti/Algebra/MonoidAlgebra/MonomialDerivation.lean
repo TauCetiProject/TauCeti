@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.Algebra.Lie.CharacterBracket
 public import TauCeti.Algebra.MonoidAlgebra.WeightDerivation
 
 /-!
@@ -47,15 +48,15 @@ theorem monomialDerivation_single (n : M) (m : M →+ R) (p : M) (r : R) :
 /-- The commutator weights are obtained by evaluating each character on the other degree. -/
 theorem lie_monomialDerivation {S : Type*} [CommRing S] (n n' : M) (m m' : M →+ S) :
     ⁅monomialDerivation n m, monomialDerivation n' m'⁆ =
-      monomialDerivation (n + n') (m n' • m' - m' n • m) := by
+      monomialDerivation (n + n') (bracketCharacter (AddMonoidHom.id M) n n' m m') := by
   apply Derivation.coe_injective
   refine congrArg (fun f : S[M] →ₗ[S] S[M] ↦ (f : S[M] → S[M])) (lhom_ext' ?_)
   intro p
   apply LinearMap.ext
   intro r
   simp only [LinearMap.comp_apply, lsingle_apply, Derivation.coeFn_coe,
-    Derivation.commutator_apply, monomialDerivation_single, map_add, AddMonoidHom.sub_apply,
-    AddMonoidHom.smul_apply, smul_eq_mul, add_assoc, add_left_comm n' n p, ← single_sub]
+    Derivation.commutator_apply, monomialDerivation_single, map_add, bracketCharacter_apply,
+    AddMonoidHom.id_apply, add_assoc, add_left_comm n' n p, ← single_sub]
   congr 1
   ring
 

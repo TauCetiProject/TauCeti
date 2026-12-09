@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.DirectSum.Internal
-public import TauCeti.Algebra.Lie.CharacterBracket
 public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 public import TauCeti.Algebra.PositiveDegrees.Grading
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # The tropical vertex Lie algebra
@@ -43,15 +43,6 @@ namespace TauCeti
 variable {R Γ Λ : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
 
 namespace TropicalVertex
-
-/-- The characters annihilating the given tangent vector. -/
-def tangentCharacters (R : Type*) [CommSemiring R] (v : Λ) : Submodule R (Λ →+ R) :=
-  LinearMap.ker ((LinearMap.applyₗ' R (R := ℕ) v).comp (addMonoidHomLequivNat R).toLinearMap)
-
-/-- A character is tangent precisely when it vanishes on the specified vector. -/
-@[simp]
-theorem mem_tangentCharacters {S : Type*} [CommSemiring S] {v : Λ} {m : Λ →+ S} :
-    m ∈ tangentCharacters S v ↔ m v = 0 := Iff.rfl
 
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
 
@@ -107,22 +98,21 @@ theorem bracketCharacter_mem {n n' : Γ} {m m' : Λ →+ R}
 
 -- A second set of variables permits recovery of every character from its action.
 private def graphDerivation (n : Γ) : (Λ →+ R) →ₗ[R] Derivation R R[Γ × Λ] R[Γ × Λ] where
-  toFun m := monomialDerivation (n, ρ n) (m.comp (AddMonoidHom.snd Γ Λ))
+  toFun m := monomialDerivation (((AddMonoidHom.id Γ).prod ρ) n) (m.comp (AddMonoidHom.snd Γ Λ))
   map_add' m m' := by rw [AddMonoidHom.add_comp, map_add]
   map_smul' c m := by rw [AddMonoidHom.smul_comp, map_smul, RingHom.id_apply]
+
+private theorem graphDerivation_apply (n : Γ) (m : Λ →+ R) :
+    graphDerivation ρ n m =
+      monomialDerivation (((AddMonoidHom.id Γ).prod ρ) n) (m.comp (AddMonoidHom.snd Γ Λ)) := rfl
 
 private theorem graphDerivation_lie (n n' : Γ) (m m' : Λ →+ R) :
     ⁅graphDerivation ρ n m, graphDerivation ρ n' m'⁆ =
       graphDerivation ρ (n + n') (bracketCharacter ρ n n' m m') := by
   let f := (AddMonoidHom.id Γ).prod ρ
-  let T := AddMonoidHom.snd Γ Λ
-  change ⁅monomialDerivation (f n) (m.comp T), monomialDerivation (f n') (m'.comp T)⁆ =
-    monomialDerivation (f (n + n')) ((bracketCharacter ρ n n' m m').comp T)
-  rw [lie_monomialDerivation, ← f.map_add]
-  apply congrArg (monomialDerivation (f (n + n')))
-  simpa only [bracketCharacter_def (AddMonoidHom.id (Γ × Λ)), AddMonoidHom.id_apply] using
-    bracketCharacter_comp (AddMonoidHom.id (Γ × Λ)) ρ T
-      (n := f n) (n' := f n') (p := n) (p' := n') rfl rfl m m'
+  simp only [graphDerivation_apply]
+  rw [lie_monomialDerivation, ← f.map_add, bracketCharacter_comp (AddMonoidHom.id (Γ × Λ)) ρ
+    (AddMonoidHom.snd Γ Λ) (p := n) (p' := n') rfl rfl]
 
 private def graphPiece (n : Γ) : Submodule R (Derivation R R[Γ × Λ] R[Γ × Λ]) :=
   (characters d ρ R n).map (graphDerivation ρ n)
@@ -203,6 +193,7 @@ private theorem sumFields_of [DecidableEq Γ] (n : Γ) (m : characters d ρ R n)
     sumFields d ρ (DirectSum.of _ n m) = single d ρ n m := by
   unfold sumFields
   rw [← DirectSum.lof_eq_of R]
+  -- The local classical index decision in sumFields agrees with the supplied instance.
   convert DirectSum.toModule_lof R (φ := single d ρ) n m
 
 private theorem sumFields_apply_coeff (x : ⨁ n, characters d ρ R n) (n : Γ) (v : Λ) :
@@ -234,7 +225,7 @@ private theorem sumFields_surjective : Function.Surjective (sumFields (R := R) d
   refine Submodule.iSup_induction (graphPiece d ρ) (motive := fun a ↦
     ∃ x, (sumFields (R := R) d ρ x).val = a) x.property ?_ ⟨0, by simp⟩ ?_
   · rintro n a ⟨m, hm, rfl⟩
-    exact ⟨DirectSum.of _ n ⟨m, hm⟩, by rw [sumFields_of]; rfl⟩
+    exact ⟨DirectSum.of _ n ⟨m, hm⟩, by rw [sumFields_of, single_coe]⟩
   · rintro a b ⟨x, hx⟩ ⟨y, hy⟩
     exact ⟨x + y, by rw [map_add]; exact congrArg₂ (· + ·) hx hy⟩
 
@@ -290,6 +281,24 @@ instance [DecidableEq Γ] : GradedLieAlgebra (grading (R := R) d ρ) where
     rintro n n' x y ⟨m, rfl⟩ ⟨m', rfl⟩
     rw [lie_single_single, vadd_eq_add]
     exact single_mem_grading _ _
+
+/-- The degree component of a field is the single field of its degree character. -/
+@[simp]
+theorem coe_decompose_apply [DecidableEq Γ] (x : tropicalVertexLieAlgebra R d ρ) (n : Γ) :
+    (DirectSum.decompose (grading d ρ) x n).val =
+      single d ρ n ((directSumEquiv d ρ).symm x n) := by
+  rw [← (directSumEquiv d ρ).apply_symm_apply x, LinearEquiv.symm_apply_apply]
+  generalize (directSumEquiv d ρ).symm x = y
+  induction y using DirectSum.induction_on with
+  | zero => simp
+  | of j m =>
+    rw [directSumEquiv_of]
+    by_cases h : j = n
+    · subst j
+      rw [DirectSum.decompose_of_mem_same _ (single_mem_grading n m), DirectSum.of_eq_same]
+    · rw [DirectSum.decompose_of_mem_ne _ (single_mem_grading j m) h,
+        DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), map_zero]
+  | add y z hy hz => simp [hy, hz]
 
 instance : IsPositiveGrading d (grading (R := R) d ρ) where
   eq_bot n hn := by

@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import Mathlib.Algebra.Module.NatInt
 
@@ -41,6 +42,35 @@ theorem bracketCharacter_def {R : Type*} [CommRing R] (ρ : Γ →+ Λ) (n n' : 
 theorem bracketCharacter_apply {R : Type*} [CommRing R] (ρ : Γ →+ Λ) (n n' : Γ)
     (m m' : Λ →+ R) (v : Λ) :
     bracketCharacter ρ n n' m m' v = m (ρ n') * m' v - m' (ρ n) * m v := (rfl)
+
+/-- On integer multiples of two directions, the cross contractions scale by the
+opposite multipliers. -/
+@[simp]
+theorem bracketCharacter_zsmul {R Γ : Type*} [CommRing R] [AddCommGroup Γ]
+    (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ R) (a b : ℤ) :
+    bracketCharacter ρ (a • n) (b • n') m m' =
+      ((b : R) * m (ρ n')) • m' - ((a : R) * m' (ρ n)) • m := by
+  have hm : m (ρ (b • n')) = (b : R) * m (ρ n') := by
+    simpa only [AddMonoidHom.comp_apply, ← Int.cast_smul_eq_zsmul R, smul_eq_mul] using
+      (m.comp ρ).map_zsmul b n'
+  have hm' : m' (ρ (a • n)) = (a : R) * m' (ρ n) := by
+    simpa only [AddMonoidHom.comp_apply, ← Int.cast_smul_eq_zsmul R, smul_eq_mul] using
+      (m'.comp ρ).map_zsmul a n
+  simp only [bracketCharacter_def, hm, hm']
+
+/-- The bracket character annihilates the common kernel of the two input characters. -/
+theorem inf_ker_le_ker_bracketCharacter {R Λ : Type*} [CommRing R] [AddCommGroup Λ]
+    (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ R) :
+    m.ker ⊓ m'.ker ≤ (bracketCharacter ρ n n' m m').ker := by
+  intro v hv
+  obtain ⟨hm, hm'⟩ := AddSubgroup.mem_inf.mp hv
+  simp [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker.mp hm, AddMonoidHom.mem_ker.mp hm']
+
+/-- The bracket character with both directions equal to `n` vanishes at `ρ n`. -/
+@[simp↓]
+theorem bracketCharacter_apply_same {R : Type*} [CommRing R] (ρ : Γ →+ Λ) (n : Γ)
+    (m m' : Λ →+ R) : bracketCharacter ρ n n m m' (ρ n) = 0 := by
+  simp [mul_comm (m (ρ n)) (m' (ρ n))]
 
 /-- The bracket of two tangent characters vanishes on the sum direction. -/
 theorem bracketCharacter_apply_add_eq_zero {R : Type*} [CommRing R] (ρ : Γ →+ Λ)
