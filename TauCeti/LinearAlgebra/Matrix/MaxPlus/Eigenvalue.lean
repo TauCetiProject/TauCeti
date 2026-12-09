@@ -69,6 +69,14 @@ theorem isEigenpair_kleenePlus_col_of_apply_self_eq_zero (A : Matrix n n (WithBo
     rw [hcol, WithBot.coe_zero, zero_add, ← A.mpMul_kleenePlus_sup_self hA l i,
       sup_eq_left.mpr hle]
 
+/-- Along an eigenvector for the eigenvalue `0`, every entry of the Kleene plus satisfies
+`kleenePlus A l i + x i ≤ x l`. -/
+theorem IsEigenpair.kleenePlus_apply_add_le {A : Matrix n n (WithBot R)} {x : n → WithBot R}
+    (hx : A.IsEigenpair 0 x) (l i : n) :
+    kleenePlus A l i + x i ≤ x l := by
+  simp only [kleenePlus_apply, WithBot.finset_sup_add]
+  exact Finset.sup_le fun k _ ↦ by simpa using hx.mpPow_apply_add_le k l i
+
 end KleenePlus
 
 section Irreducible
@@ -96,11 +104,8 @@ theorem exists_isEigenpair_of_isGreatest_cycleMeans (hμ : IsGreatest A.cycleMea
   classical
   -- Normalize: `B` has maximum cycle mean `0`.
   set B := A.map (· + ((-μ : R) : WithBot R))
-  have hB : IsGreatest B.cycleMeans 0 := by
-    rw [cycleMeans_map_add, ← add_neg_cancel μ]
-    exact Monotone.map_isGreatest (f := (· + -μ)) (fun _ _ h ↦ add_le_add_left h _) hμ
-  have hBpow (k : ℕ) (i : n) : B.mpPow (k + 1) i i ≤ 0 := by
-    simpa using B.mpPow_apply_self_le_nsmul hB.2 k i
+  have hB : IsGreatest B.cycleMeans 0 := isGreatest_cycleMeans_map_add_neg hμ
+  have hBpow := mpPow_succ_apply_self_nonpos hB.2
   -- A vertex `i` on a cycle of mean `0` has Kleene-plus diagonal entry `0`.
   obtain ⟨k, i, hk, hki⟩ := B.exists_mpPow_apply_self_eq_of_isGreatest_cycleMeans hB
   have hi : kleenePlus B i i = 0 := le_antisymm (B.kleenePlus_apply_self_nonpos hBpow i)

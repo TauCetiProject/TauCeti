@@ -121,8 +121,7 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexConstantIso_inv_f (n : ℕ)
       fun p ↦ g.mapDomain Subtype.val p := by
   have key := h.twistedCochainComplexXEquiv_dgMorseComplexClassicalIso_inv_f hf hdense hθ hc S 𝔬
     hS ((LocalCoefficientSystem.constantFunctor Y).obj (ModuleCat.of R R)) (-(n : ℤ))
-    (h.twistedMorseComplexConstantXEquiv
-      (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) n g)
+    (h.twistedMorseComplexConstantXEquiv hf 𝔬 n g)
   rw [← twistedMorseComplexConstantIso_inv_f] at key
   refine key.trans (funext fun p ↦ ?_)
   rw [criticalPointsFiberTransportEquiv_symm_apply, twistedMorseComplexConstantIso_inv_f]
@@ -131,8 +130,8 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexConstantIso_inv_f (n : ℕ)
   -- the pullback along `θ` of the constant system is the constant system on `M`, both by
   -- definition (`TauCeti.LocalCoefficientSystem.pullbackConstantIso` is the identity); the fibres
   -- are `R` only up to unfolding `constantFunctor`, so this is applied in term mode.
-  exact (congrFun (twistedMorseComplexToChains_apply (-(n : ℤ)) _).symm p).trans
-    (congrFun (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h _ n g) p)
+  exact (congrFun (h.twistedMorseComplexToChains_apply (-(n : ℤ)) _).symm p).trans
+    (congrFun (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h n g) p)
 
 /-- In degree `-n`, the isomorphism `dgMorseComplexConstantIso` sends a chain of the DG Morse
 complex with trivial coefficients `R` whose family of values (`twistedCochainComplexXEquiv`) is a
