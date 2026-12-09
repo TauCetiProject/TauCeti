@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # The Lions–Peetre second mean norm
@@ -939,22 +940,11 @@ theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ �
   have hlim : Tendsto (fun n ↦ C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ^ (1 - θ) *
       C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ) atTop (𝓝 0) := by
     rcases hp with hp | hp
-    · have hA0 := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto 0).comp
-        (tendsto_meanENormFst_indicator_compl_Icc hp h₀)
-      rw [ENNReal.zero_rpow_of_pos hθ₀] at hA0
-      have hBt : C.meanENormSnd θ p₁ u ^ θ ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ.1.le h₁.ne
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using ENNReal.Tendsto.mul_const hA0 (Or.inr hBt)) (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      exact mul_le_mul_right (ENNReal.rpow_le_rpow (hB n) hθ.1.le) _
-    · have hB0 := ((ENNReal.continuous_rpow_const (y := θ)).tendsto 0).comp
-        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁)
-      rw [ENNReal.zero_rpow_of_pos hθ.1] at hB0
-      have hAt : C.meanENormFst θ p₀ u ^ (1 - θ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ₀.le h₀.ne
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using ENNReal.Tendsto.const_mul hB0 (Or.inr hAt)) (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      exact mul_le_mul_left (ENNReal.rpow_le_rpow (hA n) hθ₀.le) _
+    · exact ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+        (tendsto_meanENormFst_indicator_compl_Icc hp h₀) (.of_forall hB) h₁.ne hθ₀ hθ.1.le
+    · refine (ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁) (.of_forall hA) h₀.ne hθ.1 hθ₀.le).congr
+        fun n ↦ mul_comm _ _
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hbound
 
 /-- **Density of the intersection for the second mean** (Hytönen, van Neerven, Veraar and Weis,
