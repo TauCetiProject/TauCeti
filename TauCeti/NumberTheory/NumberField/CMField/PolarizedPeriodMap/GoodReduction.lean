@@ -204,8 +204,9 @@ theorem exists_thetaCoord_apply_ne_zero
     (AppellHumbertData.differentiable_of_mem_thetaSpace (AppellHumbertData.pow_mem_thetaSpace_nsmul
       (thetaCoord_mem_thetaSpace hϑ'₀ 0) _)).continuous
   have hball := (AppellHumbertData.mem_thetaBall_one hθc hθ0).mpr hf
-  rw [← pow_one D.paddedNorm, ← span_thetaCoord_pow_eq_thetaBall x.hasGoodReduction_one hϑ' 0 1,
-    pow_one] at hball
+  have hspan := span_thetaCoord_pow_eq_thetaBall x.hasGoodReduction_one hϑ' 0 1
+  simp only [pow_one] at hspan
+  rw [← hspan] at hball
   -- evaluation at `z` kills the `θ'_t`, hence the forms of positive degree in them
   set ev := (Pi.evalAlgHom (1 : Valuation ℂ ℝ≥0).valuationSubring (fun _ : V ↦ ℂ) z).toLinearMap
   have h_eval : ev f ∈ (Submodule.span (1 : Valuation ℂ ℝ≥0).valuationSubring
