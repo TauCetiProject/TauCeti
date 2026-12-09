@@ -15,6 +15,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -62,7 +64,9 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   section vanishing for `s ∉ (a, b)`, a function vanishing wherever the jet does has the same
   integral over the strip and over `[a, b] × [0, 1]`
   (`TauCeti.StripSobolev.integral_strip_eq_setIntegral_Icc_of_jet_eq_zero`), and is integrable
-  on the strip when it is continuous (`TauCeti.StripSobolev.integrable_of_jet_eq_zero`). For a
+  on the strip when it is continuous (`TauCeti.StripSobolev.integrable_of_jet_eq_zero`). Near
+  the strip, a `C^n` map vanishing for `|s|` large agrees with a compactly supported one
+  (`TauCeti.StripSobolev.exists_contDiff_hasCompactSupport_eventuallyEq`). For a
   compactly supported `C¹` map, the pairing `⟪g, M (jet ξ)⟫` of a locally integrable function
   with a continuous coefficient field applied to the jet is integrable on the plane
   (`TauCeti.StripSobolev.integrable_inner_apply_jet`). The jet also
@@ -92,7 +96,8 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   (`TauCeti.StripSobolev.jet_comp_add`). It acts on `Lᵖ` of the strip by linear isometric
   equivalences (`TauCeti.StripSobolev.translateLp`), an action of the additive group `ℝ`
   (`TauCeti.StripSobolev.translateLp_zero`, `TauCeti.StripSobolev.translateLp_translateLp`,
-  `TauCeti.StripSobolev.translateLp_symm`).
+  `TauCeti.StripSobolev.translateLp_symm`), strongly continuous for `p < ∞`
+  (`TauCeti.StripSobolev.continuous_translateLp`).
 * For a space `S` of sections with jets in `Lᵖ` (`TauCeti.StripSobolev.HasLpJets`),
   `TauCeti.StripSobolev.jetLp p S` is the `Lᵖ` jet and `TauCeti.StripSobolev.jetClosure p S` the
   closure of the `Lᵖ` jets. For `1 ≤ p < ∞` it is the Sobolev space `W^{1,p}` shared by the strip
@@ -694,6 +699,18 @@ theorem translateLp_symm (a : ℝ) : (translateLp (E := E) (p := p) a).symm = tr
   LinearIsometryEquiv.ext fun x ↦ (LinearIsometryEquiv.symm_apply_eq _).2 <| by
     rw [translateLp_translateLp, add_neg_cancel, translateLp_zero]
 
+/-- **Translation is strongly continuous** on `Lᵖ` of the strip for `p < ∞`: the translates
+`translateLp a x` of a fixed `Lᵖ` class depend continuously on `a`. -/
+theorem continuous_translateLp (hp : p ≠ ∞) (x : Lp E p stripMeasure) :
+    Continuous fun a : ℝ ↦ translateLp a x := by
+  let T : ℝ → C(ℝ × ℝ, ℝ × ℝ) := fun a ↦ ⟨(· + (a, 0)), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  simp only [translateLp_apply]
+  -- `⇑(T a)` unfolds to the translation `(· + (a, 0))`.
+  exact continuous_const.compMeasurePreservingLp hT (fun a ↦ measurePreserving_add_strip a) hp
+
 end
 
 /-- The jet of a compactly supported map has compact support: it vanishes off the support of the
@@ -703,6 +720,29 @@ theorem hasCompactSupport_jet (hξ : HasCompactSupport ξ) : HasCompactSupport (
   by_contra h
   exact hz (by simp [jet_apply, image_eq_zero_of_notMem_tsupport h,
     fderiv_of_notMem_tsupport ℝ h])
+
+/-- A `C^n` map of the plane vanishing for `|s|` large agrees, near every point of the strip
+`ℝ × [0, 1]`, with a compactly supported `C^n` map: multiply it by a bump function of `t` equal to
+one near `[0, 1]`. -/
+theorem exists_contDiff_hasCompactSupport_eventuallyEq {n : ℕ∞} (hξ : ContDiff ℝ n ξ) {R : ℝ}
+    (hR : ∀ s t, R ≤ |s| → ξ (s, t) = 0) :
+    ∃ η : ℝ × ℝ → V, ContDiff ℝ n η ∧ HasCompactSupport η ∧
+      ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, η =ᶠ[𝓝 z] ξ := by
+  let χ : ContDiffBump (1 / 2 : ℝ) := ⟨3 / 2, 2, by norm_num, by norm_num⟩
+  refine ⟨fun z ↦ χ z.2 • ξ z, (χ.contDiff.comp contDiff_snd).smul hξ, ?_, fun z hz ↦ ?_⟩
+  · refine HasCompactSupport.intro (K := Icc (-R) R ×ˢ Metric.closedBall (1 / 2) 2)
+      (isCompact_Icc.prod (isCompact_closedBall _ _)) fun z hz ↦ ?_
+    rw [mem_prod, not_and_or] at hz
+    rcases hz with hz | hz
+    · rw [hR z.1 z.2 (not_le.1 (mt abs_le.1 hz)).le, smul_zero]
+    · rw [Function.notMem_support.1 fun h ↦ hz (Metric.ball_subset_closedBall
+        (χ.support_eq ▸ h)), zero_smul]
+  · have h1 : χ =ᶠ[𝓝 z.2] 1 := χ.eventuallyEq_one_of_mem_ball <| by
+      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+      constructor <;> linarith [hz.2.1, hz.2.2, show χ.rIn = 3 / 2 from rfl]
+    filter_upwards [h1.comp_tendsto continuous_snd.continuousAt] with w hw
+    simp only [Function.comp_apply, Pi.one_apply] at hw
+    rw [hw, one_smul]
 
 open scoped InnerProductSpace in
 /-- For a locally integrable function `g`, a continuous coefficient field `M` and a compactly
@@ -833,6 +873,13 @@ theorem jetLp_apply (ξ : S) :
     jetLp p S ξ = (HasLpJets.memLp_jet _ ξ.property).toLp (jet (ξ : ℝ × ℝ → V)) :=
   (rfl)
 
+variable {p} in
+/-- The `Lᵖ` jet of a section does not depend on the space of sections it is regarded in. -/
+theorem jetLp_inclusion {S' : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S'] (h : S ≤ S') (ξ : S) :
+    jetLp p S' (Submodule.inclusion h ξ) = jetLp p S ξ := by
+  rw [jetLp_apply, jetLp_apply]
+  exact MemLp.toLp_congr _ _ (Eventually.of_forall fun _ ↦ rfl)
+
 /-- The norm of the `Lᵖ` jet of an element of `S` is the `Lᵖ` norm of its jet on the strip. -/
 theorem norm_jetLp (ξ : S) :
     ‖jetLp p S ξ‖ = (eLpNorm (jet (ξ : ℝ × ℝ → V)) p stripMeasure).toReal := by
@@ -921,6 +968,14 @@ theorem jetClosure_subset_of_isClosed {s : Set (Lp (V × V × V) p stripMeasure)
 /-- The jet of an element of `S` lies in `jetClosure p S`. -/
 theorem jetLp_mem_jetClosure (ξ : S) : jetLp p S ξ ∈ jetClosure p S :=
   Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ ξ)
+
+/-- Enlarging the space of sections enlarges the closure of their jets. -/
+theorem jetClosure_mono {S' : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S'] (h : S ≤ S') :
+    jetClosure p S ≤ jetClosure p S' :=
+  jetClosure_subset_of_isClosed (isClosed_jetClosure p S') <| by
+    rintro _ ⟨ξ, rfl⟩
+    rw [← jetLp_inclusion h]
+    exact jetLp_mem_jetClosure _
 
 variable (p S) in
 /-- The jet of an element of `S`, as an element of `jetClosure p S`. -/

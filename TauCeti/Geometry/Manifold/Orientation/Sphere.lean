@@ -174,6 +174,14 @@ def _root_.Orientation.sphereOrientation (o : Orientation ℝ E (Fin (n + 1))) :
   Manifold.Orientation.ofTopForm finrank_euclideanSpace_fin o.sphereVolumeForm.val
     (o.sphereVolumeForm.isSmoothForm.of_le zero_le) o.sphereVolumeForm_apply_ne_zero
 
+/-- The outward-normal orientation of the unit sphere is the orientation of its volume form as a
+nowhere-vanishing top form. -/
+theorem _root_.Orientation.sphereOrientation_def (o : Orientation ℝ E (Fin (n + 1))) :
+    o.sphereOrientation = Manifold.Orientation.ofTopForm finrank_euclideanSpace_fin
+      o.sphereVolumeForm.val (o.sphereVolumeForm.isSmoothForm.of_le zero_le)
+      o.sphereVolumeForm_apply_ne_zero :=
+  (rfl)
+
 /-- A tangent basis `v` of the unit sphere at `u` is positive for the outward-normal orientation
 exactly when `u, v₁, …, vₙ`, read in `E` through the derivative of the inclusion, has positive
 volume, that is, is a positive basis of `E`. -/

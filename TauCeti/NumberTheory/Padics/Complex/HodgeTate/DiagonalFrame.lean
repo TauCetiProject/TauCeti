@@ -24,7 +24,9 @@ equation intertwines the twisted Galois action with `v ↦ N *ᵥ (g • v)`
 algebraic, integral, single-weight-supported, eventually `F`-fixed kernel vector with a coordinate
 equal to `1` (`PadicComplex.exists_mem_ker_of_not_isUnit_of_col_eq`,
 `PadicComplex.exists_mem_ker_of_not_isUnit_mul_diagonal_zpow`), while an invertible `W.map θ` is a
-column Hodge–Tate frame (`PadicComplex.isHodgeTateFrame_of_mul_diagonal_zpow`).
+column Hodge–Tate frame (`PadicComplex.isHodgeTateFrame_of_mul_diagonal_zpow`) and hence witnesses
+the Hodge–Tate jump multiset `Finset.univ.val.map k`
+(`PadicComplex.hasHodgeTateJumps_of_mul_diagonal_zpow`).
 
 ## Provenance
 
@@ -213,6 +215,26 @@ theorem isHodgeTateFrame_of_mul_diagonal_zpow {Γ A T : Type*} [Monoid Γ] [Comm
   (isHodgeTateFrame_iff e (W.map θ) k).mpr ⟨hW, hinv.mono fun g hg l ↦ by
     have hcol := col_eq_of_mul_diagonal_zpow_eq (hφ (j g)) (hθ (j g)) (ht (j g)) (hc (j g)) hg l
     simpa only [Matrix.map_map, ← RingHom.coe_comp, hγα] using hcol⟩
+
+/-- An invertible reduction `W.map θ` of a diagonal-power period matrix `W * diag (t ^ k i)` that is
+eventually invariant along `comap j (𝓝 1)` determines the Hodge–Tate jump multiset
+`Finset.univ.val.map k` of `ρ` at `γ = θ ∘ α`. -/
+theorem hasHodgeTateJumps_of_mul_diagonal_zpow {Γ A T : Type*} [Monoid Γ] [CommSemiring A]
+    [AddCommMonoid T] [Module A T] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+    (hj : Set.range j ∈ 𝓝 1) {ρ : Representation A Γ T} {γ : A →+* ℂ_[p]}
+    (e : Module.Basis ι A T) (hγ : ∀ a : A, ∀ᶠ g in comap j (𝓝 1), j g • γ a = γ a)
+    {α : A →+* R} (hγα : θ.comp α = γ)
+    (hφ : ∀ g x, φK g (algebraMap R K x) = algebraMap R K (φR g x))
+    (hθ : ∀ g x, θ (φR g x) = g • θ x) (ht : ∀ g, φK g t = algebraMap R K (c g) * t)
+    (hc : ∀ g, θ (c g) = twist 1 g.toRingEquiv) {W : Matrix ι ι R} {k : ι → ℤ}
+    (hW : IsUnit (W.map θ))
+    (hinv : ∀ᶠ g in comap j (𝓝 1),
+      (((ρ g).toMatrix e e).map α).map (algebraMap R K) *
+        (W.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)).map (φK (j g)) =
+      W.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) :
+    HasHodgeTateJumps j ρ γ (Finset.univ.val.map k) :=
+  hasHodgeTateJumps_of_cols hj hγ <|
+    isHodgeTateFrame_of_mul_diagonal_zpow (e := e) hγα hφ hθ ht hc hW hinv
 
 end Family
 

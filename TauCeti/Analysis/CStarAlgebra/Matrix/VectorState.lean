@@ -98,19 +98,20 @@ variable (n) in
 /-- The normalized trace as a functional in the weak-* dual. It is a state for a nonempty index
 type, by `CStarMatrix.normalizedTraceFunctional_mem_stateSpace`. -/
 def normalizedTraceFunctional : WeakDual ℂ (CStarMatrix n n ℂ) :=
-  StrongDual.toWeakDual (normalizedTraceMap n).toContinuousLinearMap
+  StrongDual.toWeakDual (normalizedTrace (n := n)).toContinuousLinearMap
 
 /-- `normalizedTraceFunctional n` evaluates to the normalized trace. -/
 @[simp]
 theorem normalizedTraceFunctional_apply (x : CStarMatrix n n ℂ) :
-    normalizedTraceFunctional n x = normalizedTrace x :=
-  normalizedTraceMap_apply x
+    normalizedTraceFunctional n x = normalizedTrace x := by
+  simp only [normalizedTraceFunctional, StrongDual.coe_toWeakDual,
+    PositiveContinuousLinearMap.coe_toContinuousLinearMap]
 
 variable (n) in
 /-- The normalized trace is a state for a nonempty index type. -/
 theorem normalizedTraceFunctional_mem_stateSpace [Nonempty n] :
     normalizedTraceFunctional n ∈ stateSpace (CStarMatrix n n ℂ) :=
-  (normalizedTraceMap n).toWeakDual_mem_stateSpace_iff.2 (norm_normalizedTraceMap n)
+  (normalizedTrace (n := n)).toWeakDual_mem_stateSpace_iff.2 (opNorm_normalizedTrace n)
 
 /-- The normalized trace of `M_n` is the average of the vector states of the standard basis
 vectors. -/

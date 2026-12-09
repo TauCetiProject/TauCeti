@@ -47,6 +47,9 @@ algebraic operators with the classical differential operators of analysis.
   operators of order at most `m` are exactly the coordinate expressions of order `m`.
 * `Module.Basis.coordinateOperator_eq_zero_iff`: the coefficients of a coordinate expression of
   order `m` are unique.
+* `TauCeti.coordinateCoeff_apply_eq_of_forall_apply_eq`: the coefficients at a point only depend
+  on the values of the operator at that point, which lets the coordinate expressions of an
+  operator on a manifold in different chart compressions be glued.
 * `TauCeti.tsupport_coordinateOperator_apply_subset`: coordinate expressions do not enlarge
   supports. For general differential operators on a manifold this is
   `TauCeti.tsupport_differentialOperators_apply_subset`.
@@ -62,6 +65,12 @@ algebraic operators with the classical differential operators of analysis.
 * `Module.Basis.smoothPrincipalSymbol_eq_sum_coordinateCoeff`: hence the principal symbol of a
   differential operator of order at most `m` on `C^∞(E)` is the polynomial
   `ξ ↦ ∑_{|α| = m} c_α(x) ξ^α` in its top-order coordinate coefficients.
+* `Module.Basis.coordinateCoeff_apply_eq_of_forall_apply_eq_sum`,
+  `Module.Basis.smoothPrincipalSymbol_eq_sum_of_forall_apply_eq_sum`: if `D` takes, at a single
+  point `y`, the values of a coordinate expression `∑_{|α| ≤ m} a_α ∂^α` with numbers `a_α`, then
+  these numbers are the values at `y` of its coordinate coefficients, and its principal symbol at
+  `y` is `ξ ↦ ∑_{|α| = m} a_α ξ^α`. This is the form in which operators on a manifold, read in a
+  chart, are compared with their principal symbols.
 
 ## References
 
@@ -135,6 +144,21 @@ theorem coordinateOperator_eq_zero_iff {m : ℕ} {c : (ι → ℕ) → C^∞⟮�
     ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top
 
 end Module.Basis
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The coordinate coefficients `TauCeti.coordinateCoeff u D` of an operator `D` on `C^∞(E)` at a
+point `z` only depend on the values of `D` at `z`. -/
+theorem coordinateCoeff_apply_eq_of_forall_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : ι → C^∞⟮𝓘(ℝ, E), E; ℝ⟯) {D D' : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {z : E}
+    (h : ∀ g, D g z = D' g z) (α : ι → ℕ) :
+    coordinateCoeff u D α z = coordinateCoeff u D' α z := by
+  simp only [coordinateCoeff_def, ContMDiffMap.coe_smul, ContMDiffMap.coe_sum, Pi.smul_apply,
+    Finset.sum_apply, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, h]
+
+end TauCeti
 
 /-! ### Differential operators do not enlarge supports -/
 
@@ -325,5 +349,59 @@ theorem smoothPrincipalSymbol_eq_sum_coordinateCoeff {m : ℕ}
   rw [← TauCeti.smoothPrincipalSymbol_coordinateOperator]
   exact TauCeti.smoothPrincipalSymbol_congr _ rfl
     (b.eq_coordinateOperator_coordinateCoeff D.property) ξ
+
+/-- **Coordinate coefficients from the values at a point.** If, at the point `y`, an operator `D` on
+`C^∞(E)` takes the values of the coordinate expression with the numbers `a_α`, that is
+`(D g)(y) = ∑_{|α| ≤ m} a_α (∂^α g)(y)` for every smooth `g`, then `a_α` is the value at `y` of the
+coordinate coefficient `c_α = TauCeti.coordinateCoeff b.smoothCoord D α`, for `|α| ≤ m`. -/
+theorem coordinateCoeff_apply_eq_of_forall_apply_eq_sum {m : ℕ}
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {y : E} {a : (ι → ℕ) → ℝ}
+    (h : ∀ g, D g y = ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+      a α * TauCeti.multiIndexDeriv (fun i ↦ TauCeti.lineDerivation ℝ (b i))
+        (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) α g y)
+    {β : ι → ℕ} (hβ : ∑ i, β i ≤ m) :
+    TauCeti.coordinateCoeff b.smoothCoord D β y = a β := by
+  -- The coordinate expression `D' = ∑_{|α| ≤ m} a_α ∂^α` with the constant coefficients `a_α` has
+  -- the values of `D` at `y`, so the same coordinate coefficients there.
+  set a' : (ι → ℕ) → C^∞⟮𝓘(ℝ, E), E; ℝ⟯ := fun α ↦ algebraMap ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ (a α)
+  set D' := TauCeti.coordinateOperator (fun i ↦ TauCeti.lineDerivation ℝ (b i))
+    (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) m a'
+  have hD' (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) : D g y = D' g y := by
+    simp [h, D', a', mul_comm]
+  rw [TauCeti.coordinateCoeff_apply_eq_of_forall_apply_eq b.smoothCoord hD' β]
+  -- `D'` is also the coordinate expression with its own coordinate coefficients, and coordinate
+  -- expressions are unique.
+  have h0 : TauCeti.coordinateOperator (fun i ↦ TauCeti.lineDerivation ℝ (b i))
+      (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) m
+      (TauCeti.coordinateCoeff b.smoothCoord D' - a') = 0 := by
+    have hsub : TauCeti.coordinateOperator (fun i ↦ TauCeti.lineDerivation ℝ (b i))
+        (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) m
+        (TauCeti.coordinateCoeff b.smoothCoord D' - a') =
+          TauCeti.coordinateOperator (fun i ↦ TauCeti.lineDerivation ℝ (b i))
+            (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) m
+            (TauCeti.coordinateCoeff b.smoothCoord D') - D' :=
+      LinearMap.ext fun g ↦ by simp [D', mul_sub, Finset.sum_sub_distrib]
+    rw [hsub, ← b.eq_coordinateOperator_coordinateCoeff
+      (TauCeti.coordinateOperator_mem_differentialOperators _ _ m a'), sub_self]
+  have := congr($(b.coordinateOperator_eq_zero_iff.1 h0 β hβ) y)
+  simpa [a', sub_eq_zero] using this
+
+/-- **The principal symbol from the values at a point.** If, at the point `y`, a differential
+operator `D` of order at most `m` on `C^∞(E)` is the coordinate expression with the numbers `a_α`,
+that is `(D g)(y) = ∑_{|α| ≤ m} a_α (∂^α g)(y)` for every smooth `g`, then its principal symbol at
+`y` is the polynomial `ξ ↦ ∑_{|α| = m} a_α ξ^α`, `ξ^α = ∏ᵢ ξ(bᵢ) ^ αᵢ`. -/
+theorem smoothPrincipalSymbol_eq_sum_of_forall_apply_eq_sum {m : ℕ}
+    (D : TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m) {y : E} {a : (ι → ℕ) → ℝ}
+    (h : ∀ g, (D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯) g y =
+      ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+        a α * TauCeti.multiIndexDeriv (fun i ↦ TauCeti.lineDerivation ℝ (b i))
+          (fun i j ↦ TauCeti.commute_lineDerivation (b i) (b j)) α g y)
+    (ξ : TangentSpace 𝓘(ℝ, E) y →L[ℝ] ℝ) :
+    TauCeti.smoothPrincipalSymbol 𝓘(ℝ, E) BoundarylessManifold.isInteriorPoint D ξ =
+      ∑ α ∈ piAntidiag univ m, a α * ∏ i, ξ (b i) ^ α i := by
+  rw [b.smoothPrincipalSymbol_eq_sum_coordinateCoeff D y ξ]
+  refine Finset.sum_congr rfl fun α hα ↦ ?_
+  rw [b.coordinateCoeff_apply_eq_of_forall_apply_eq_sum h (Finset.mem_piAntidiag.1 hα).1.le]
 
 end Module.Basis

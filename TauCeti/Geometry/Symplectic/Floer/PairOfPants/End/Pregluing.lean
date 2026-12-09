@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -206,6 +206,28 @@ theorem preglueEnd_eventuallyEq_of_add_one_lt (hR : 0 ≤ R)
   simp only [fst_positiveEndCoord] at hc
   exact (continuousAt_const.eventually_lt hc h).mono fun _ hw ↦ preglueEnd_of_add_one_le hR hw.le
 
+/-- At a point other than the center of the end `q`, the pre-glued pair of pants only depends on
+the value of `u` at that point. -/
+theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : u z = u' z) :
+    preglueEnd q x u v R z = preglueEnd q x u' v R z := by
+  rw [preglueEnd_def, preglueEnd_def]
+  split_ifs
+  · -- The pre-glued map reads `u` only at the point itself, through the end chart.
+    refine preglue_apply_eq_of_apply_eq ?_
+    simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
+      positiveEndChart_endSign_mul_endCoord hz, h]
+  · exact h
+
+/-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on
+the germ of `u`. -/
+theorem preglueEnd_eventuallyEq_of_eventuallyEq {u' : ℝ × ℝ → V}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : u =ᶠ[𝓝 z] u') :
+    preglueEnd q x u v R =ᶠ[𝓝 z] preglueEnd q x u' v R := by
+  filter_upwards [h, Complex.equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hz]
+    with w hw hwc
+  exact preglueEnd_apply_eq_of_apply_eq hwc hw
+
 /-- **The pre-glued pair of pants on the end.** At the image under the positive end chart of a
 point `(s, t)` with `s > 0`, the pre-glued pair of pants is the pre-glued map at `(s - R, t)`,
 when the loop `x` and the map `v` have period one in `t`. -/
@@ -335,14 +357,65 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
     filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
     have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
       (zero_le_one.trans hR.le) (ζ := (s, t)) hs
-    simp only [heq.sliceDefect_eq, sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right,
-      Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
+    simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
   · -- On the other ends the slice defects are those of `u ∘ φ'_p`.
     exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
       (contDiff_positiveEndChart p 0).continuous
       (fun ζ hζ ↦ preglueEnd_eventuallyEq_of_ne hpq
         (positiveEndChart_mem_thricePuncturedSphereReal hζ)
         (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hpq)
+
+variable {T₀ : ℝ}
+
+/-- **Pre-gluing through a common stationary piece, below the neck.** Suppose that `u ∘ φ'_q`
+is the loop `x` beyond the height `T₀` of the end `q`, and that `v` is `x` for `s ≤ 0`. For
+`R ≥ T₀ + 1`, the pre-glued pair of pants `preglueEnd q x u v R` is `u` at every point whose
+signed longitudinal coordinate on `q` is at most `2R`: on the neck both pieces are `x`. -/
+theorem preglueEnd_eq_of_fst_positiveEndCoord_le (hT₀ : 0 ≤ T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : (positiveEndCoord q z).1 ≤ 2 * R) :
+    preglueEnd q x u v R z = u z := by
+  rcases le_or_gt (positiveEndCoord q z).1 (R - 1) with h₁ | h₁
+  · exact preglueEnd_of_le h₁
+  rw [fst_positiveEndCoord] at h h₁
+  have hz' := positiveEndChart_endSign_mul_endCoord hz
+  set σ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re
+  set τ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im
+  have huz : u z = x τ := by
+    rw [← hz']
+    exact hux (σ, τ) (by dsimp only; linarith)
+  have h₂ : (u ∘ positiveEndChart q) ((σ - R, τ) + (R, 0)) = x τ := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply, hz', huz]
+  have h₃ : v ((σ - R, τ) - (R, 0)) = x τ := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  rw [preglueEnd_def, ite_eq_left (show 0 < σ by linarith), huz]
+  exact preglue_eq_of_eq h₂ h₃
+
+/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
+that `u ∘ φ'_q` is the loop `x` beyond the height `T₀` of the end `q`, and that `v` has period one
+in `t` and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued pair of pants read in the positive
+end chart of `q` is the translate `v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
+theorem preglueEnd_positiveEndChart_of_le (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueEnd q x u v R (positiveEndChart q ζ) = v (ζ.1 - 2 * R, ζ.2) := by
+  -- The loop `x = v(0, ·)` has period one.
+  have hxp : Periodic x 1 := fun t ↦ by
+    rw [← hvx (0, t + 1) le_rfl, ← hvx (0, t) le_rfl]
+    exact hvp 0 t
+  rcases le_or_gt (R + 1) ζ.1 with h | h
+  · exact preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) h ζ.2
+  have h₂ : (u ∘ positiveEndChart q) ((ζ.1 - R, ζ.2) + (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply]
+    exact hux _ hζ
+  have h₃ : v ((ζ.1 - R, ζ.2) - (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  have hv₂ : v (ζ.1 - 2 * R, ζ.2) = x ζ.2 := hvx _ (by dsimp only; linarith)
+  rw [preglueEnd_positiveEndChart hxp hvp (by linarith), hv₂]
+  exact preglue_eq_of_eq h₂ h₃
 
 end Floer
 
@@ -574,15 +647,8 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd (ω : SymplecticForm V)
     have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (Je ζ.2 ((preglueEnd p x u v R ∘ positiveEndChart p) ζ))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H p w.2)
-          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-      have hv₀ := (ω.floerOperator_eq_zero_iff (fun p y ↦ Je p.2 y) _ _ v
-        (ζ + -(2 * R, 0))).1 (hvF _)
-      have htr := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H p w.2) v (-(2 * R, 0)) ζ
-      simp only [Prod.snd_add, Prod.snd_neg, neg_zero, add_zero] at htr hv₀
-      rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
-      simp only [sub_eq_add_neg]
-      rwa [htr]
+          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
+      ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je _ (hvF _) heq
     -- So `w_R` solves the Floer equation of the pair-of-pants perturbation at `z`.
     have hw : DifferentiableAt ℝ (preglueEnd p x u v R) (positiveEndChart p ζ) := by
       rw [hz']

@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Fibres of a composite morphism
@@ -21,10 +22,15 @@ fibre. Hence a closed immersion `j` induces closed immersions of fibres. This is
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
 The file also records that the fibres of a proper morphism are proper over their residue fields,
-and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one. Finally, it
-compares fibre ideals: over a closed point the pulled-back ideal of the point cuts out the
-set-theoretic fibre, and a reduced fibre of `f ≫ g` over the closed point `g y` has the same ideal
-as the fibre of `f` over the closed point `y` when the two fibres have the same underlying set.
+that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one, and that it is a
+closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed point
+the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
+`f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
+`y` when the two fibres have the same underlying set.
+
+For a morphism `f : X ⟶ Y` over `S`, the fibre of `f` over a point `y` of `Y` is a base change of
+the map `Xₛ ⟶ Yₛ` of fibres over the image `s` of `y` in `S`. Hence base-change-stable properties
+pass from the fibres over `S` to the fibres over `Y`.
 
 ## Main declarations
 
@@ -38,11 +44,15 @@ as the fibre of `f` over the closed point `y` when the two fibres have the same 
   are proper over the residue fields.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
+* `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
+  closed point is a closed immersion.
 * `AlgebraicGeometry.Scheme.Hom.coe_support_comap_ker_fromSpecResidueField`: over a closed point
   `y`, the pullback along `f` of the ideal of `y` has support `f⁻¹ {y}`.
 * `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_eq_of_comp`: a reduced fibre of
   `f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
   `y` when the two fibres have the same underlying set.
+* `CategoryTheory.Over.Hom.fiberToSpecResidueField_mem`: the fibre of a morphism over `S` at a
+  point `y` inherits base-change-stable properties from its map of fibres over the image of `y`.
 
 ## References
 
@@ -74,6 +84,14 @@ instance isIso_fiberι (f : X ⟶ S) (s : S) [IsIso (S.fromSpecResidueField s)] 
     IsIso (f.fiberι s) := by
   unfold Scheme.Hom.fiberι
   exact pullback_fst_iso_of_right_iso _ _
+
+/-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over a closed point `s` is a closed
+immersion: it is the base change along `f` of the closed immersion `Spec κ(s) ⟶ S`. -/
+theorem isClosedImmersion_fiberι (f : X ⟶ S) {s : S} (hs : IsClosed ({s} : Set S)) :
+    IsClosedImmersion (f.fiberι s) :=
+  have := isClosed_singleton_iff_isClosedImmersion.mp hs
+  -- By definition, `f.fiberι s` is the first projection of the pullback along `Spec κ(s) ⟶ S`.
+  inferInstanceAs (IsClosedImmersion (pullback.fst f (S.fromSpecResidueField s)))
 
 /-- The fibre over `s` of a composite `j ≫ f` maps to the fibre of `f` over `s`. It is the base
 change of `j` along the embedding of the fibre of `f` (`Scheme.Hom.isPullback_fiberCompMap`). -/
@@ -142,3 +160,32 @@ theorem comap_ker_fromSpecResidueField_eq_of_comp (f : X ⟶ Y) (g : Y ⟶ S) {y
     exact comap_mono f hle
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over.Hom
+
+open AlgebraicGeometry
+
+universe u
+
+variable {S : Scheme.{u}} {X Y : Over S}
+
+/-- The fibre of `f.left` over `y` inherits base-change-stable properties from the map on
+fibres over the image of `y` in the base scheme. -/
+theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] (f : X ⟶ Y) (y : Y.left)
+    (h : P ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left) :
+    P (f.left.fiberToSpecResidueField y) := by
+  -- The residue-field point of `y` factors through the base fibre of `Y`.
+  have houter : IsPullback (f.left.fiberι y) (f.left.fiberToSpecResidueField y) f.left
+      (Y.hom.asFiberHom y ≫ Y.hom.fiberι (Y.hom y)) := by
+    rw [Scheme.Hom.asFiberHom_fiberι]
+    unfold Scheme.Hom.fiberι Scheme.Hom.fiberToSpecResidueField
+    exact IsPullback.of_hasPullback _ _
+  have hbase : IsPullback (X.hom.fiberι (Y.hom y))
+      ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left f.left
+      (Y.hom.fiberι (Y.hom y)) := by
+    unfold Scheme.Hom.fiberι
+    exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip
+  exact P.of_isPullback (houter.of_right' hbase) h
+
+end CategoryTheory.Over.Hom

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -63,6 +64,9 @@ by a Gram matrix.
 ## Main results
 
 * `RingHom.map_toBilin'_apply`: a ring homomorphism commutes with evaluating the form of a matrix.
+* `Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp`: two square matrices are equal if their
+  bilinear pairings agree on a family whose images under an injective ring homomorphism span the
+  extended coordinate space.
 * `Matrix.isAlt_toBilin'_transpose_mul_mul`: rectangular pullback preserves alternation.
 * `Matrix.sum_sum_transpose_mul_mul_apply_mul`: a bilinear map summed against the entries of
   `Wᵀ A W` on vectors `eₖ` is the bilinear map summed against the entries of `A` on the vectors
@@ -113,6 +117,8 @@ by a Gram matrix.
   determinants differing by a unit square, in any finite bases.
 * `LinearMap.BilinForm.Equivalent.isSquare_det_mul_det`: hence the product of their Gram
   determinants is a square.
+* `LinearMap.BilinForm.isSquare_det_toMatrix_iff`: whether a Gram determinant is a square does not
+  depend on the basis.
 * `LinearMap.BilinForm.IsSymm.exists_sq_mul_det_toMatrix_eq_of_dvd_sub`: Gram determinants under
   an approximate isometry agree up to a square and a factor in `1 + 2rR`.
 * `LinearMap.BilinForm.exists_span_range_eq_of_equivalent_toBilin'`: an isometry of Gram forms
@@ -139,6 +145,26 @@ theorem map_toBilin'_apply (f : R →+* S) (A : Matrix n n R) (v w : n → R) :
 end RingHom
 
 namespace Matrix
+
+/-- Two square matrices over a commutative ring `R` are equal if their bilinear pairings
+`v x ⬝ᵥ (A *ᵥ v y)` agree on a family `v : X → (m → R)` whose images under an injective ring
+homomorphism `φ : R →+* K` span `m → K`. -/
+theorem eq_of_dotProduct_mulVec_eq_of_span_range_comp {R K m X : Type*} [CommRing R] [CommRing K]
+    [Fintype m] {φ : R →+* K} (hφ : Function.Injective φ) {v : X → m → R}
+    (hspan : Submodule.span K (Set.range fun x ↦ φ ∘ v x) = ⊤) {A B : Matrix m m R}
+    (h : ∀ x y, v x ⬝ᵥ (A *ᵥ v y) = v x ⬝ᵥ (B *ᵥ v y)) : A = B := by
+  classical
+  suffices hAB : (A - B).map φ = 0 by
+    rw [← sub_eq_zero]
+    exact Matrix.map_injective hφ (hAB.trans (Matrix.map_zero φ (map_zero φ)).symm)
+  refine (Matrix.toLinearMap₂' K).injective (LinearMap.ext_on_range hspan
+    fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
+  have hD : v x ⬝ᵥ ((A - B) *ᵥ v y) = 0 := by
+    rw [sub_mulVec, dotProduct_sub, h x y, sub_self]
+  have hmap : (A - B).map φ *ᵥ (φ ∘ v y) = φ ∘ ((A - B) *ᵥ v y) :=
+    funext fun i ↦ (RingHom.map_mulVec φ _ _ i).symm
+  simp only [toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
+  rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
 
 /-- Over a nontrivial commutative semiring `R`, the standard form `∑ i, x i * y i` on `n → R` is
 alternating only when `n` is empty: it takes the value `1 ≠ 0` on every standard basis vector. -/
@@ -190,6 +216,17 @@ theorem toBilin_one_apply_self_nonneg {n R M : Type*} [Fintype n] [DecidableEq n
 section BilinearAlternation
 
 variable {R I J : Type*} [CommSemiring R] [DecidableEq I] [Fintype I]
+
+/-- In any finite basis, the bilinear form of a matrix is alternating exactly when its
+coordinate form is alternating. -/
+theorem isAlt_toBilin_iff {M : Type*} [AddCommMonoid M] [Module R M]
+    (b : Module.Basis I R M) (A : Matrix I I R) :
+    (Matrix.toBilin b A).IsAlt ↔ A.toBilin'.IsAlt := by
+  have h (x : M) : Matrix.toBilin b A x x = A.toBilin' (b.equivFun x) (b.equivFun x) := by
+    rw [Matrix.toBilin_apply, Matrix.toBilin'_apply, Module.Basis.equivFun_apply]
+  refine ⟨fun hA x ↦ ?_, fun hA x ↦ (h x).trans (hA _)⟩
+  obtain ⟨y, rfl⟩ := b.equivFun.surjective x
+  exact (h y).symm.trans (hA y)
 
 /-- Pulling back an alternating matrix form along a rectangular matrix preserves alternation. -/
 theorem isAlt_toBilin'_transpose_mul_mul [DecidableEq J] [Fintype J]
@@ -616,6 +653,15 @@ theorem Equivalent.isSquare_det_mul_det {N ι κ : Type*} [AddCommGroup N] [Modu
     IsSquare ((B.toMatrix b).det * (C.toMatrix c).det) := by
   obtain ⟨u, hu⟩ := h.exists_det_eq_unit_sq_mul_det b c
   exact ⟨u * (C.toMatrix c).det, by rw [hu]; ring⟩
+
+/-- Whether the Gram determinant of a bilinear form is a square does not depend on the finite
+basis: a change of basis multiplies it by the square of a unit. -/
+theorem isSquare_det_toMatrix_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] (b : Basis ι R M) (c : Basis κ R M) :
+    IsSquare (B.toMatrix b).det ↔ IsSquare (B.toMatrix c).det := by
+  obtain ⟨u, hu⟩ := (Equivalent.refl B).exists_det_eq_unit_sq_mul_det b c
+  rw [hu]
+  exact u.isUnit.isSquare_sq_mul_iff
 
 /-- **Gram determinants under approximate isometries.** Let `B` and `C` be symmetric, and let `b₀`
 be a finite basis of the domain of `C` whose Gram matrix times a matrix `H` is `a • 1`. Let `φ`

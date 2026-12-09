@@ -6,10 +6,11 @@ Authors: Tau Ceti
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuation
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Pfaff
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # The Jacobi function
@@ -23,6 +24,19 @@ principal-branch expression (using the Gauss value at the origin) via
 `Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff`.
 `Complex.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
 poles.
+
+The Pfaff-transformed expression continues `𝐅(a, b; c; ·)` to the half-plane `re z < 1/2`, which
+contains every `-sinh² t` (`Complex.re_neg_ofReal_sinh_sq_lt_one_half`); there it is symmetric in
+the two upper parameters (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm`). This
+gives the evenness `φ_{-λ} = φ_λ` in the spectral parameter (`Complex.jacobiFunction_neg_spectral`),
+alongside the evenness `φ_λ(-t) = φ_λ(t)` in the radius (`Complex.jacobiFunction_neg`), whence
+`φ_λ'(0) = 0` (`Complex.deriv_jacobiFunction_zero`), the trivial
+spherical functions `φ_{±iρ} ≡ 1` when `α + 1` is not a pole of `Γ`
+(`Complex.jacobiFunction_I_mul_rho`, `Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
+(`Complex.differentiable_jacobiFunction`), and real analyticity in the radius
+(`Complex.analyticAt_jacobiFunction`), hence smoothness (`Complex.contDiff_jacobiFunction`). For
+fixed `α` and `β`, the function is jointly continuous in the spectral parameter and radius
+(`Complex.continuous_jacobiFunction`).
 -/
 
 public section
@@ -63,10 +77,7 @@ theorem jacobiFunction_eq_Gamma_mul_regularizedGaussHGFun (α β lam : ℂ) {t :
   have hz : ‖-Real.sinh t ^ 2‖ < 1 := by
     simpa only [norm_neg, ← ofReal_pow, norm_real] using ht
   have htHalf : -Real.sinh t ^ 2 < 1 / 2 := by linarith [sq_nonneg (Real.sinh t)]
-  have hw : ‖(-Real.sinh t ^ 2) / ((-Real.sinh t ^ 2) - 1)‖ < 1 := by
-    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using
-      norm_div_sub_one_lt_one_of_re_lt_half (z := ((-Real.sinh t ^ 2 : ℝ) : ℂ))
-        (by rwa [ofReal_re])
+  have hw := Real.norm_div_sub_one_lt_one_of_lt_half htHalf
   have hpf := regularizedGaussHGFun_pfaff ((α + β + 1 + I * lam) / 2)
     ((α + β + 1 - I * lam) / 2) (α + 1) hz hw
   simp only [ofReal_neg, ofReal_pow] at hpf
@@ -104,5 +115,115 @@ theorem jacobiFunction_zero (α β lam : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k)
   simp only [Real.sinh_zero, Complex.ofReal_zero, zero_pow (by decide : 2 ≠ 0),
     neg_zero, sub_zero, Complex.one_cpow, zero_div, Complex.regularizedGaussHGFun_zero,
     one_mul, mul_inv_cancel₀ hGamma]
+
+/-- The Jacobi function is even in the radius: `φ_λ(-t) = φ_λ(t)`. -/
+@[simp]
+theorem jacobiFunction_neg (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β lam (-t) = jacobiFunction α β lam t := by
+  simp only [jacobiFunction_def, Real.sinh_neg, ofReal_neg, neg_sq]
+
+/-- The Jacobi function has derivative `0` at the origin in the radius, since it is even there. -/
+@[simp]
+theorem deriv_jacobiFunction_zero (α β lam : ℂ) : deriv (jacobiFunction α β lam) 0 = 0 :=
+  Function.Even.deriv_zero fun t => jacobiFunction_neg α β lam t
+
+/-- The point `-sinh² t` lies in the half-plane `re z < 1/2` on which Pfaff’s transformation
+continues the Gauss series. -/
+theorem re_neg_ofReal_sinh_sq_lt_one_half (t : ℝ) : (-(Real.sinh t : ℂ) ^ 2).re < 1 / 2 := by
+  rw [← ofReal_pow, ← ofReal_neg, ofReal_re]
+  linarith [sq_nonneg (Real.sinh t)]
+
+/-- **Evenness in the spectral parameter**: `φ_{-λ} = φ_λ`, for all complex `α`, `β`, `λ`. -/
+@[simp]
+theorem jacobiFunction_neg_spectral (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β (-lam) t = jacobiFunction α β lam t := by
+  -- Changing the sign of `λ` exchanges the two upper parameters `(ρ ± iλ)/2`.
+  have ha : (α + β + 1 + I * -lam) / 2 = (α + β + 1 - I * lam) / 2 := by ring
+  have hb : (α + β + 1 - I * -lam) / 2 = (α + β + 1 + I * lam) / 2 := by ring
+  simp only [jacobiFunction_def, ha, hb, mul_left_comm _ (Gamma (α + 1))]
+  rw [one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm _ _ _
+    (re_neg_ofReal_sinh_sq_lt_one_half t)]
+
+/-- **The trivial spherical function**: `φ_{iρ} ≡ 1`, with `ρ = α + β + 1`, when `α + 1` is not a
+pole of `Γ`. -/
+theorem jacobiFunction_I_mul_rho (α β : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) (t : ℝ) :
+    jacobiFunction α β (I * (α + β + 1)) t = 1 := by
+  have ha : (α + β + 1 + I * (I * (α + β + 1))) / 2 = 0 := by
+    rw [← mul_assoc, I_mul_I]
+    ring
+  rw [jacobiFunction_def, ha, neg_zero, cpow_zero, regularizedGaussHGFun_zero_left, one_mul,
+    mul_inv_cancel₀ (Gamma_ne_zero hα)]
+
+/-- **The trivial spherical function**: `φ_{-iρ} ≡ 1` when `α + 1` is not a pole of `Γ`. -/
+theorem jacobiFunction_neg_I_mul_rho (α β : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) (t : ℝ) :
+    jacobiFunction α β (-(I * (α + β + 1))) t = 1 := by
+  rw [jacobiFunction_neg_spectral, jacobiFunction_I_mul_rho α β hα]
+
+/-- **Holomorphy in the spectral parameter**: `λ ↦ φ_λ(t)` is entire. -/
+theorem differentiable_jacobiFunction (α β : ℂ) (t : ℝ) :
+    Differentiable ℂ fun lam => jacobiFunction α β lam t := by
+  have hw : ‖(-(Real.sinh t : ℂ) ^ 2) / ((-(Real.sinh t : ℂ) ^ 2) - 1)‖ < 1 :=
+    norm_div_sub_one_lt_one_of_re_lt_half (re_neg_ofReal_sinh_sq_lt_one_half t)
+  have hbase : (1 - (-(Real.sinh t : ℂ) ^ 2)) ≠ 0 := by
+    rw [sub_neg_eq_add, ← ofReal_pow, ← ofReal_one, ← ofReal_add, ofReal_ne_zero]
+    positivity
+  simp only [jacobiFunction_def]
+  exact ((differentiable_id.const_mul I).const_add _ |>.div_const 2 |>.neg.const_cpow
+    (.inl hbase)).mul ((Differentiable.regularizedGaussHGFun
+      ((differentiable_id.const_mul I).const_add _ |>.div_const 2)
+      (differentiable_const _ |>.sub ((differentiable_id.const_mul I).const_sub _ |>.div_const 2))
+      (differentiable_const _) (differentiable_const _) fun _ => hw).const_mul _)
+
+/-- **Real analyticity in the radius**: `t ↦ φ_λ(t)` is real analytic at every real `t`, for all
+complex `α`, `β`, `λ`. -/
+theorem analyticAt_jacobiFunction (α β lam : ℂ) (t : ℝ) :
+    AnalyticAt ℝ (jacobiFunction α β lam) t := by
+  have hU := analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one
+    ((α + β + 1 + I * lam) / 2) (α + 1 - (α + β + 1 - I * lam) / 2) (α + 1) _
+    (re_neg_ofReal_sinh_sq_lt_one_half t)
+  have hg : AnalyticAt ℝ (fun s : ℝ => -(Real.sinh s : ℂ) ^ 2) t :=
+    (((ofRealCLM.analyticAt _).comp Real.analyticAt_sinh).pow 2).neg
+  have h := analyticAt_const (v := Gamma (α + 1)).mul
+    ((hU.restrictScalars (𝕜 := ℝ)).comp (f := fun s : ℝ => -(Real.sinh s : ℂ) ^ 2) hg)
+  convert h using 1
+  funext s
+  rw [jacobiFunction_def, mul_left_comm, Pi.mul_apply, Function.comp_apply]
+
+/-- The Jacobi function is smooth in the radius. -/
+theorem contDiff_jacobiFunction {n : WithTop ℕ∞} (α β lam : ℂ) :
+    ContDiff ℝ n (jacobiFunction α β lam) :=
+  AnalyticOnNhd.contDiff fun t _ => analyticAt_jacobiFunction α β lam t
+
+/-- For fixed complex parameters `α` and `β`, the Jacobi function is jointly continuous in
+the complex spectral parameter and the real radius. -/
+theorem continuous_jacobiFunction (α β : ℂ) :
+    Continuous fun p : ℂ × ℝ => jacobiFunction α β p.1 p.2 := by
+  let a (p : ℂ × ℝ) : ℂ := (α + β + 1 + I * p.1) / 2
+  let b (p : ℂ × ℝ) : ℂ := α + 1 - (α + β + 1 - I * p.1) / 2
+  let z (p : ℂ × ℝ) : ℂ := -(Real.sinh p.2 : ℂ) ^ 2
+  let w (p : ℂ × ℝ) : ℂ := z p / (z p - 1)
+  have ha : Continuous a := by dsimp [a]; fun_prop
+  have hb : Continuous b := by dsimp [b]; fun_prop
+  have hz : Continuous z := by dsimp [z]; fun_prop
+  have hRe (p : ℂ × ℝ) : (z p).re < 1 / 2 := re_neg_ofReal_sinh_sq_lt_one_half p.2
+  have hw : Continuous w := hz.div (hz.sub continuous_const) fun p => by
+    refine sub_ne_zero.mpr fun heq => ?_
+    have h := hRe p
+    norm_num [heq] at h
+  have hpow : Continuous fun p => (1 - z p) ^ (-a p) :=
+    (continuous_const.sub hz).cpow ha.neg fun p => by
+      apply mem_slitPlane_iff.mpr ∘ Or.inl
+      simp only [Pi.sub_apply, sub_re, one_re]
+      linarith [hRe p]
+  have hargs : Continuous fun p => (a p, b p, α + 1, w p) :=
+    ha.prodMk (hb.prodMk (continuous_const.prodMk hw))
+  have hGauss : Continuous fun p => regularizedGaussHGFun (a p) (b p) (α + 1) (w p) := by
+    refine continuous_iff_continuousAt.mpr fun p => ?_
+    have hp : ‖w p‖ < 1 := norm_div_sub_one_lt_one_of_re_lt_half (hRe p)
+    have h := (analyticAt_uncurry_regularizedGaussHGFun
+      (p := (a p, b p, α + 1, w p)) hp).continuousAt
+    exact h.comp (f := fun q => (a q, b q, α + 1, w q)) (hargs.continuousAt (x := p))
+  simp only [jacobiFunction_def]
+  exact hpow.mul ((continuous_const (y := Gamma (α + 1))).mul hGauss)
 
 end Complex

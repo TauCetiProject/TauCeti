@@ -55,6 +55,11 @@ commutes with the truncation of symmetric jets to lower order.
   (`TauCeti.SymmetricJet.ker_truncate`), and truncation is onto
   (`TauCeti.SymmetricJet.truncate_surjective`): this is the exact sequence
   `0 → Sym^(r+1)(E, F) → J^(r+1) → J^r → 0` of symmetric jets.
+* `TauCeti.SymmetricJet.symmetricJetCoordChange_ofTop`: coordinate changes preserve the jets with
+  only a top component and act on them tensorially, `A ↦ g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x))`. Its
+  form for tuples is `TauCeti.linearJetCoordChange_single_last`, proved through the comparison
+  `TauCeti.linearJetCoordChange_eq_jetCoordChange` with the higher-order chain rule
+  `TauCeti.jetCoordChange`, whose top-order terms are affine in the top component.
 * `TauCeti.SymmetricJet.oneEquiv`: a symmetric jet of order one is a value and a derivative, and
   its coordinate changes are the first-jet transformations
   `ContinuousLinearMap.firstJetPullback` (`TauCeti.SymmetricJet.oneEquiv_symmetricJetCoordChange`).
@@ -516,6 +521,46 @@ theorem ker_truncate [CharZero 𝕜] :
       exact hj'.symm
   · rintro ⟨A, rfl⟩
     exact truncate_ofTop (Nat.lt_succ_self r) A
+
+/-- The tuple of `ofTop A` has the symmetrization of `A` in the top order and zero below. -/
+theorem toJets_ofTop [CharZero 𝕜] (A : E [×r]→L[𝕜] F) :
+    toJets 𝕜 E F r (ofTop 𝕜 E F r A) = Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F)
+      (Fin.last r) (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F A) := by
+  funext i
+  by_cases hi : i = Fin.last r
+  · subst hi
+    rw [Pi.single_eq_same]
+    exact toJets_ofTop_last A
+  · rw [Pi.single_eq_of_ne hi]
+    exact toJets_ofTop_of_ne_last A hi
+
+/-- `ofTop A` only depends on the symmetrization of `A`. -/
+@[simp]
+theorem ofTop_symmetrize [CharZero 𝕜] (A : E [×r]→L[𝕜] F) :
+    ofTop 𝕜 E F r (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F A) = ofTop 𝕜 E F r A :=
+  toJets_injective (by
+    rw [toJets_ofTop, toJets_ofTop, ContinuousMultilinearMap.symmetrize_symmetrize])
+
+/-- **Coordinate changes of top-order jets are tensorial.** If the coordinate maps `h` and `g` are
+`C^r` at `x`, the coordinate change of symmetric `r`-jets takes `ofTop A` to
+`ofTop (g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x)))`: the jets with only a top component are preserved, and
+on them the coordinate change is the tensorial transformation by the derivatives at `x`. -/
+theorem symmetricJetCoordChange_ofTop [CharZero 𝕜] {h : E' → E} {g : E' → F →L[𝕜] G} {x : E'}
+    (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x) (A : E [×r]→L[𝕜] F) :
+    symmetricJetCoordChange r h g x (ofTop 𝕜 E F r A) =
+      ofTop 𝕜 E' G r
+        ((g x).compContinuousMultilinearMap (A.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h x)) := by
+  rw [symmetricJetCoordChange_apply, toJets_ofTop,
+    linearJetCoordChange_single_last hh hg (ContinuousMultilinearMap.symmetrize_apply_comp_perm A),
+    ofTop_apply]
+  -- Both sides are symmetrizations; their tuples agree on the diagonals.
+  refine symmetrizeJets_eq_of_forall_apply_const_eq fun i v ↦ ?_
+  by_cases hi : i = Fin.last r
+  · subst hi
+    simp only [Pi.single_eq_same, ContinuousLinearMap.compContinuousMultilinearMap_coe,
+      Function.comp_apply, ContinuousMultilinearMap.compContinuousLinearMap_apply]
+    rw [ContinuousMultilinearMap.symmetrize_apply_const]
+  · simp only [Pi.single_eq_of_ne hi]
 
 /-! ### Symmetric jets of order one -/
 

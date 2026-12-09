@@ -193,7 +193,8 @@ private lemma monotone_vertex : Monotone (vertex e) := by
 
 private lemma vertex_precomp {d' : ℕ} (g : Δ[d'] ⟶ Δ[d]) (j : Fin (d' + 1)) :
     vertex (e.precomp g) j = vertex e (yonedaEquiv g j) := by
-  have hp := e.yonedaEquiv_precomp_p_apply g j
+  have hp : yonedaEquiv (e.precomp g).p j = yonedaEquiv e.p (yonedaEquiv g j) := by
+    rw [JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply]
   have hv := stdSimplex.hom_app_obj₀Equiv_symm g j
   apply Fin.ext
   by_cases hj : yonedaEquiv e.p (yonedaEquiv g j) = 0
@@ -333,8 +334,8 @@ when `j ≤ n`. -/
 lemma yonedaEquiv_stdSimplexIso_inv_comp_π (j : Fin (n + m + 2)) :
     yonedaEquiv ((stdSimplexIso n m).inv ≫ π Δ[n] Δ[m]) j = if (j : ℕ) ≤ n then 0 else 1 := by
   rw [yonedaEquiv_comp, π_app, stdSimplex.yonedaEquiv_eq_app_id (stdSimplexIso n m).inv,
-    objEquiv_stdSimplexIso_inv_app, JoinData.yonedaEquiv_precomp_p_apply, Equiv.apply_symm_apply,
-    yonedaEquiv_splitData_p, stdSimplex.yonedaEquiv_id_apply]
+    objEquiv_stdSimplexIso_inv_app, JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply,
+    Equiv.apply_symm_apply, yonedaEquiv_splitData_p, stdSimplex.yonedaEquiv_id_apply]
 
 /-- Under `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, `Δ[n]` is the face on the first `n + 1` vertices. -/
 @[simp]
@@ -485,10 +486,10 @@ lemma stdSimplexIso_zero_zero_hom :
     (stdSimplexIso.{u} 0 0).hom = π (Δ[0] : SSet.{u}) Δ[0] := by
   refine hom_ext_stdSimplex ?_ ?_
   · rw [inl_π]
-    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ ?_
     exact (yonedaEquiv_inl_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
   · rw [inr_π]
-    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ ?_
     exact (yonedaEquiv_inr_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
 
 /-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the cone point is the source of the edge. -/
@@ -511,6 +512,18 @@ lemma δ_zero_comp_stdSimplexIso_inv :
   refine Eq.trans ?_ (yonedaEquiv_inr_comp_stdSimplexIso_hom i).symm
   fin_cases i
   rfl
+
+/-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the cone point is the vertex `0`. -/
+@[reassoc]
+lemma inl_comp_stdSimplexIso_zero_zero_hom :
+    inl (Δ[0] : SSet.{u}) Δ[0] ≫ (stdSimplexIso 0 0).hom = stdSimplex.δ 1 := by
+  rw [← δ_one_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the base of the cone is the vertex `1`. -/
+@[reassoc]
+lemma inr_comp_stdSimplexIso_zero_zero_hom :
+    inr (Δ[0] : SSet.{u}) Δ[0] ≫ (stdSimplexIso 0 0).hom = stdSimplex.δ 0 := by
+  rw [← δ_zero_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- Maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base to `x` are the edges from `y`
 to `x`, through `Δ[0] ⋆ Δ[0] ≅ Δ[1]`. -/
@@ -709,7 +722,8 @@ variable (x : Δ[n + m + 1] _⦋d⦌)
 private lemma yonedaEquiv_splitData_precomp_p (t : Fin (d + 1)) :
     yonedaEquiv ((splitData n m).precomp (yonedaEquiv.symm x)).p t =
       if (x t : ℕ) ≤ n then 0 else 1 := by
-  rw [JoinData.yonedaEquiv_precomp_p_apply, Equiv.apply_symm_apply, yonedaEquiv_splitData_p]
+  rw [JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply, Equiv.apply_symm_apply,
+    yonedaEquiv_splitData_p]
 
 private lemma le_of_mem_joinFiber_zero {a : ℕ} {y : Δ[d] _⦋a⦌}
     (hy : y ∈ (joinFiber ((splitData n m).precomp (yonedaEquiv.symm x)).p 0).obj _)

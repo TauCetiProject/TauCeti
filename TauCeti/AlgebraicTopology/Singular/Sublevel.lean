@@ -38,11 +38,17 @@ natural number coefficients, when no step has homology in degree `n + 1`
 (`TauCeti.sum_range_neg_one_pow_mul_finrank_singularHomology_eq_sum_sublevelPair` and
 `TauCeti.exists_sum_range_monomial_sum_sublevelPair_eq_add_mul`), and the
 lacunary principle `b = c` when of any two consecutive `cᵢ` one vanishes
-(`TauCeti.finrank_singularHomology_eq_sum_sublevelPair`). Over any abelian coefficient category the
-weak inequalities hold modulo a Serre class `Q`: if every step lies in `Q`, so does `Hᵢ(X)`
-(`TauCeti.prop_singularHomology_of_forall_sublevelPair`). These are the filtration statements of
+(`TauCeti.finrank_singularHomology_eq_sum_sublevelPair`). These are the filtration statements of
 `TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank` for the sublevels, read through the
 identification above.
+
+The same subadditivity holds along a single triple of sublevels `{f ≤ a} ⊆ {f ≤ m} ⊆ {f ≤ b}`,
+for ranks over any noetherian ring with the rank-nullity property, such as `ℤ`: if the relative
+homology of `({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` is finitely generated and satisfies
+the strong inequalities against counts `c₁` and `c₂`, then that of `({f ≤ b}, {f ≤ a})` is finitely
+generated and satisfies them against `c₁ + c₂`
+(`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`).
+This is the step along triples of levels of the induction over the critical values of a band.
 
 With coefficients in any abelian category, for instance over `ℤ`, the homology of `X` is
 controlled modulo a Serre class: if every step `Hₙ({f ≤ s (j + 1)}, {f ≤ s j})` lies in a Serre
@@ -159,6 +165,43 @@ theorem singularHomologyIsoSublevelPairOfContractibleSpace_hom (hab : a ≤ b)
   rfl
 
 end Contractible
+
+/-! ### Triples of sublevels -/
+
+variable {k : Type*} [Ring k] [IsNoetherianRing k] [StrongRankCondition k] [HasRankNullity.{u} k]
+  (V : ModuleCat.{u} k) in
+/-- **The strong inequalities along a triple of sublevels.** Let `k` be a noetherian ring with the
+rank-nullity property, such as a division ring or `ℤ`. If the relative homology of
+`({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finitely generated in
+every degree and its ranks satisfy the strong inequalities against counts `c₁` and `c₂`, then that
+of `({f ≤ b}, {f ≤ a})` is finitely generated and satisfies them against `c₁ + c₂`: by the long
+exact sequence of the triple, the alternating sums of ranks are subadditive. This is the step along
+triples of levels of the induction over the critical values of a band, for Morse and Morse–Bott
+functions alike. -/
+theorem finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add
+    {m : β} (ham : a ≤ m) (hmb : m ≤ b) {c₁ c₂ : ℕ → ℤ}
+    (h₁ : ∀ n, Module.Finite k ((sublevelPair f ham).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f ham).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₁ i)
+    (h₂ : ∀ n, Module.Finite k ((sublevelPair f hmb).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f hmb).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₂ i) (n : ℕ) :
+    Module.Finite k ((sublevelPair f (ham.trans hmb)).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f (ham.trans hmb)).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (c₁ i + c₂ i) := by
+  let T := TopTriple.ofInclusions (X := TopCat.of X) (sublevel_mono f ham) (sublevel_mono f hmb)
+  have : ∀ n, Module.Finite k ((TopTriple.innerPair.obj T).singularHomology V n : ModuleCat k) :=
+    fun n ↦ (h₁ n).1
+  have : ∀ n, Module.Finite k ((TopTriple.outerPair.obj T).singularHomology V n : ModuleCat k) :=
+    fun n ↦ (h₂ n).1
+  refine ⟨T.finite_singularHomology_totalPair V n, ?_⟩
+  refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le V n
+    (fun i _ ↦ (h₁ i).1) (fun i _ ↦ (h₂ i).1)).trans ?_
+  simp only [mul_add, Finset.sum_add_distrib]
+  exact add_le_add (h₁ n).2 (h₂ n).2
 
 /-! ### The Morse inequalities of a sublevel filtration -/
 
@@ -283,9 +326,9 @@ theorem finrank_singularHomology_eq_sum_sublevelPair
 
 /-- **The weak Morse inequalities of a sublevel filtration modulo a Serre class.** Let
 `s 0 ≤ ⋯ ≤ s (N + 1)` with `s 0 < f ≤ s (N + 1)` everywhere, and let `Q` be a Serre class in an
-abelian coefficient category, for instance the zero objects. If every step
-`Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; R)` lies in `Q`, so does `Hᵢ(X; R)`. -/
-theorem prop_singularHomology_of_forall_sublevelPair {A : Type v} [Category.{w} A] [Abelian A]
+abelian coefficient category, for instance the torsion abelian groups or the zero objects. If every
+step `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; R)` lies in `Q`, so does `Hᵢ(X; R)`. -/
+theorem prop_singularHomology_of_forall_prop_sublevelPair {A : Type v} [Category.{w} A] [Abelian A]
     [HasCoproducts.{u} A] (R : A) (Q : ObjectProperty A) [Q.IsSerreClass] (i : ℕ)
     (hQ : ∀ j ≤ N, Q ((sublevelPair f (hs j.le_succ)).singularHomology R i)) :
     Q (((AlgebraicTopology.singularHomologyFunctor A i).obj R).obj (TopCat.of X)) :=
@@ -293,24 +336,5 @@ theorem prop_singularHomology_of_forall_sublevelPair {A : Type v} [Category.{w} 
     (prop_singularHomology_ofInclusion_of_monotone (monotone_sublevel hs) R Q i hQ)
 
 end Filtration
-
-/-! ### Sublevel filtrations modulo a Serre class -/
-
-section SerreClass
-
-variable {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A)
-  (P : ObjectProperty A) [P.IsSerreClass] {s : ℕ → β} (hs : Monotone s) {N : ℕ}
-
-/-- **Sublevel filtrations modulo a Serre class.** Let `s 0 ≤ ⋯ ≤ s (N + 1)` with
-`s 0 < f ≤ s (N + 1)` everywhere. If every step `Hₙ({f ≤ s (j + 1)}, {f ≤ s j}; R)` lies in a Serre
-class `P`, for instance the torsion abelian groups, then so does `Hₙ(X; R)`. -/
-theorem prop_singularHomology_of_forall_prop_sublevelPair (hs₀ : ∀ x, s 0 < f x)
-    (hsN : ∀ x, f x ≤ s (N + 1)) (n : ℕ)
-    (h : ∀ j ≤ N, P ((sublevelPair f (hs j.le_succ)).singularHomology R n)) :
-    P (((AlgebraicTopology.singularHomologyFunctor A n).obj R).obj (TopCat.of X)) :=
-  P.prop_of_iso (singularHomologyIsoSublevelPair (hs (Nat.zero_le (N + 1))) hs₀ hsN R n).symm
-    (prop_singularHomology_ofInclusion_of_monotone (monotone_sublevel hs) R P n h)
-
-end SerreClass
 
 end TauCeti

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Data.Set.Countable
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Torsion.Field
@@ -36,16 +39,25 @@ and a surjective semilinear map carries a spanning set to a spanning set
 (`Submodule.span_image_eq_top_of_surjective`).
 A family vanishing off the range of a map `e` spans the same submodule as its restriction along
 `e`. A property closed under `u + a • v` extends from a submodule `S` and a vector `x` to
-`S ⊔ (R ∙ x)`. The span of any countable set admits a spanning sequence indexed by `ℕ`
-(`Set.Countable.exists_span_range_eq_top`). When a generating set is closed under scalar
-multiplication, the additive subgroup underlying its span equals the additive subgroup it
-generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is injective, then
-`r ↦ r • x` identifies `R` with the line `R ∙ x`
+`S ⊔ (R ∙ x)`, and adjoining `x` or `y` to `S` gives the same submodule when `x - y ∈ S`
+(`Submodule.sup_span_singleton_eq_of_sub_mem`). The span of any countable set admits a spanning
+sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a generating set is
+closed under scalar multiplication, the additive subgroup underlying its span equals the additive
+subgroup it generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is
+injective, then `r ↦ r • x` identifies `R` with the line `R ∙ x`
 (`LinearEquiv.toSpanSingletonOfInjective`); for instance a non-zero-divisor `x` of a commutative
-ring identifies the ring with the principal ideal it generates. Evaluation at `x` then identifies
-`Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a Dedekind-finite semiring,
-scaling a vector with trivial scalar stabilizer preserves its singleton span iff the scalar is a
-unit (`Submodule.span_singleton_smul_eq_iff_isUnit`).
+ring identifies the ring with the principal ideal it generates. Dividing by such an `x` and then
+applying a ring homomorphism `σ` gives a `σ`-semilinear map `x R → R'`, `x a ↦ σ a`, whose values
+generate the unit ideal (`RingHom.divSpanSingleton`). Evaluation at `x` then identifies
+`Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a domain, the span of a
+vector of a torsion-free module is free (`Submodule.free_span_singleton`). Over a Dedekind-finite
+semiring, scaling a vector with trivial scalar stabilizer preserves its singleton span iff the
+scalar is a unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra
+`K`, scalar multiplication by `B` on a unit `w : Kˣ` is injective
+(`FaithfulSMul.smul_unit_injective`), and `algebraMap B K y ∈ B ∙ π` implies
+`y • w ∈ B ∙ (π * w)` (`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`,
+a vector `u ∈ F²` lies on the line through a nonzero `v` exactly when `u₀ v₁ = u₁ v₀`
+(`TauCeti.mem_span_singleton_iff_fin_two`).
 -/
 
 public section
@@ -111,6 +123,14 @@ theorem forall_mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid 
   obtain ⟨s, hs, _, ht, rfl⟩ := Submodule.mem_sup.mp hw
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ht
   exact hlin s x a (hS s hs) hx
+
+/-- Adjoining `x` or `y` to a submodule `S` gives the same submodule when `x - y ∈ S`. -/
+theorem sup_span_singleton_eq_of_sub_mem {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {S : Submodule R M} {x y : M} (h : x - y ∈ S) : S ⊔ (R ∙ x) = S ⊔ (R ∙ y) := by
+  have key {a b : M} (hab : a - b ∈ S) : S ⊔ (R ∙ a) ≤ S ⊔ (R ∙ b) :=
+    sup_le le_sup_left <| (span_singleton_le_iff_mem _ _).2 <| sub_add_cancel a b ▸
+      add_mem (mem_sup_left hab) (mem_sup_right (mem_span_singleton_self b))
+  exact le_antisymm (key h) (key (neg_sub x y ▸ S.neg_mem h))
 
 /-- A vector outside the line `R ∙ v` is not cancelled by adding any multiple of `v`. -/
 theorem add_smul_ne_zero_of_notMem_span_singleton {R M : Type*} [Ring R] [AddCommGroup M]
@@ -340,6 +360,42 @@ theorem toSpanSingletonOfInjective_symm_mk_smul (r : R) :
 
 end LinearEquiv
 
+namespace RingHom
+
+variable {R R' : Type*} [CommSemiring R] [Semiring R'] (σ : R →+* R') {t : R}
+  (ht : IsRightRegular t)
+
+/-- For a right-regular element `t` of a commutative semiring `R` and a ring homomorphism
+`σ : R →+* R'`, the `σ`-semilinear map `t R → R'`, `t a ↦ σ a`: divide by `t`
+(`LinearEquiv.toSpanSingletonOfInjective`), then apply `σ`. -/
+noncomputable def divSpanSingleton : R ∙ t →ₛₗ[σ] R' :=
+  σ.toSemilinearMap ∘ₛₗ (LinearEquiv.toSpanSingletonOfInjective t ht).symm.toLinearMap
+
+theorem divSpanSingleton_apply (x : R ∙ t) :
+    σ.divSpanSingleton ht x = σ ((LinearEquiv.toSpanSingletonOfInjective t ht).symm x) :=
+  (rfl)
+
+/-- `σ.divSpanSingleton ht` sends `t a` to `σ a`. -/
+@[simp]
+theorem divSpanSingleton_mul (a : R) :
+    σ.divSpanSingleton ht ⟨t * a, Submodule.mem_span_singleton.mpr ⟨a, mul_comm a t⟩⟩ = σ a := by
+  have : (⟨t * a, Submodule.mem_span_singleton.mpr ⟨a, mul_comm a t⟩⟩ : R ∙ t) =
+      ⟨a • t, Submodule.smul_mem _ a (Submodule.mem_span_singleton_self t)⟩ :=
+    Subtype.ext (mul_comm t a)
+  rw [this, divSpanSingleton_apply, LinearEquiv.toSpanSingletonOfInjective_symm_mk_smul]
+
+/-- `σ t * σ.divSpanSingleton ht x = σ x`, so `σ.divSpanSingleton ht` divides `σ x` by `σ t`. -/
+theorem mul_divSpanSingleton (x : R ∙ t) : σ t * σ.divSpanSingleton ht x = σ x := by
+  rw [divSpanSingleton_apply, ← map_mul, mul_comm, ← smul_eq_mul,
+    LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul]
+
+/-- The values of `σ.divSpanSingleton ht` generate the unit ideal, since `t ↦ 1`. -/
+theorem span_range_divSpanSingleton : Ideal.span (Set.range (σ.divSpanSingleton ht)) = ⊤ :=
+  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span
+    ⟨LinearEquiv.toSpanSingletonOfInjective t ht 1, by simp [divSpanSingleton_apply]⟩) isUnit_one
+
+end RingHom
+
 namespace Submodule
 
 variable {R N : Type*} [Semiring R] [AddCommMonoid N] [Module R N] {x : N} (S : Type*)
@@ -385,3 +441,43 @@ theorem spanSingletonHomEquiv_symm_apply (hx : Function.Injective fun r : R ↦ 
   rw [LinearEquiv.symm_apply_apply, hc, spanSingletonHomEquiv_symm_apply_smul]
 
 end Submodule
+
+namespace Submodule
+
+/-- Over a domain, the span of a single vector of a torsion-free module is free. -/
+instance free_span_singleton {R V : Type*} [Ring R] [IsDomain R] [AddCommGroup V] [Module R V]
+    [Module.IsTorsionFree R V] (v : V) : Module.Free R (span R {v}) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [span_zero_singleton]
+    infer_instance
+  · exact .of_equiv (LinearEquiv.toSpanNonzeroSingleton R V v hv)
+
+end Submodule
+
+/-- In a faithful `B`-algebra `K`, scalar multiplication by `B` on a unit `w : Kˣ` is
+injective. -/
+theorem FaithfulSMul.smul_unit_injective (B K : Type*) [CommSemiring B] [Semiring K] [Algebra B K]
+    [FaithfulSMul B K] (w : Kˣ) : Function.Injective fun y : B ↦ y • (w : K) := fun y₁ y₂ h ↦
+  FaithfulSMul.algebraMap_injective B K (w.mul_left_inj.mp (by
+    rwa [← Algebra.smul_def, ← Algebra.smul_def]))
+
+/-- If `algebraMap B K y ∈ span B {π}`, then `y • w ∈ span B {π * w}`. -/
+theorem Submodule.smul_mem_span_singleton_of_algebraMap_mem {B K : Type*} [CommSemiring B]
+    [Semiring K] [Algebra B K] {π : K} {y : B} (h : algebraMap B K y ∈ Submodule.span B {π})
+    (w : K) : y • w ∈ Submodule.span B {π * w} := by
+  obtain ⟨z, hz⟩ := Submodule.mem_span_singleton.mp h
+  exact Submodule.mem_span_singleton.mpr ⟨z, by rw [← smul_mul_assoc, hz, ← Algebra.smul_def]⟩
+
+/-- A vector `u ∈ F²` lies on the line through a nonzero `v` iff `u₀ v₁ = u₁ v₀`. -/
+theorem TauCeti.mem_span_singleton_iff_fin_two {F : Type*} [Field F] {u v : Fin 2 → F}
+    (hv : v ≠ 0) : u ∈ F ∙ v ↔ u 0 * v 1 = u 1 * v 0 := by
+  rw [Submodule.mem_span_singleton]
+  refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun h ↦ ?_⟩
+  · rw [← ha, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_right_comm]
+  by_cases h0 : v 0 = 0
+  · have h1 : v 1 ≠ 0 := fun h1 ↦ hv (funext (Fin.forall_fin_two.2 ⟨h0, h1⟩))
+    have hu0 : u 0 = 0 := by simpa [h0, h1] using h
+    exact ⟨u 1 / v 1, funext (Fin.forall_fin_two.2 ⟨by simp [h0, hu0], by simp [h1]⟩)⟩
+  refine ⟨u 0 / v 0, funext (Fin.forall_fin_two.2 ⟨by simp [h0], ?_⟩)⟩
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [div_mul_eq_mul_div, div_eq_iff h0, h]

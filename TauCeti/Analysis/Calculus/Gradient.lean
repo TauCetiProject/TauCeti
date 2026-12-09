@@ -11,9 +11,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
--- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the local
--- Lipschitz property of `C¹` maps and the continuity of slice derivatives are used only inside the
--- proofs below.
+-- Private: the derivative sum and scalar rules, the symmetry of second derivatives and the local
+-- Lipschitz property of `C¹` maps are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -22,7 +21,6 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The gradient is an isometric conjugate-linear image of the Fréchet derivative
@@ -73,11 +71,11 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.measurable_gradient`: the gradient of any function is measurable.
 * `TauCeti.gradient_apply_eq_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the `i`-th coordinate
   of the gradient `∇ f` is the partial derivative `∂ᵢ f`.
+* `TauCeti.gradient_comp_ofLp_apply`: for a function `f` on the sup-normed `ι → ℝ` read on
+  `EuclideanSpace ℝ ι` through `WithLp.ofLp`, the `i`-th coordinate of the gradient is `∂ᵢ f`.
 * `ContDiff.gradient_right`: over `ℝ`, where `toDual` is linear, the gradient of a `C^{m+1}`
   function is `Cᵐ`, and `ContDiff.continuous_gradient`: that of a `Cⁿ` function with `n ≠ 0` is
-  continuous; `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable
-  slices of a `C¹` function of two variables are continuous in both variables;
-  `ContDiff.locallyLipschitz_neg_gradient`: the negative gradient field of a `C²`
+  continuous; `ContDiff.locallyLipschitz_neg_gradient`: the negative gradient field of a `C²`
   function is locally Lipschitz; `HasCompactSupport.memLp_gradient`: the gradient of a compactly
   supported `C¹` function is in `Lᵖ(μ)` for every measure `μ` finite on compact sets;
   `ContDiffAt.continuousAt_fderiv_gradient` and
@@ -309,14 +307,6 @@ theorem _root_.ContDiff.continuous_gradient {E : Type*} [NormedAddCommGroup E]
     (hn : n ≠ 0) : Continuous (∇ f) :=
   (toDual ℝ E).symm.continuous.comp (hf.continuous_fderiv hn)
 
-/-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C¹` function of `(a, y)`
-is continuous in `(a, y)`, as is the derivative (`TauCeti.continuous_fderiv_slice_right`). -/
-theorem continuous_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : D → E → ℝ}
-    (hf : ContDiff ℝ 1 fun p : D × E ↦ f p.1 p.2) :
-    Continuous fun p : D × E ↦ ∇ (f p.1) p.2 :=
-  (toDual ℝ E).symm.continuous.comp (continuous_fderiv_slice_right hf)
-
 /-- Over `ℝ`, the negative gradient field `-∇f` of a `C²` function is `C¹`, hence locally
 Lipschitz. -/
 theorem _root_.ContDiff.locallyLipschitz_neg_gradient {E : Type*} [NormedAddCommGroup E]
@@ -545,6 +535,18 @@ theorem gradient_apply_eq_fderiv_apply_single {ι : Type*} [Fintype ι] [Decidab
     ∇ f x i = fderiv ℝ f x (EuclideanSpace.single i 1) := by
   rw [← inner_gradient_left, EuclideanSpace.inner_single_right]
   simp
+
+/-- **The gradient in the coordinates of `ι → ℝ`**: for a real function `f` on the sup-normed
+space `ι → ℝ`, read on Euclidean space through `WithLp.ofLp`, the `i`-th coordinate of the
+gradient is the partial derivative of `f` in the direction `Pi.single i 1`. No differentiability
+is needed. -/
+theorem gradient_comp_ofLp_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (f : (ι → ℝ) → ℝ)
+    (x : EuclideanSpace ℝ ι) (i : ι) :
+    ∇ (fun y : EuclideanSpace ℝ ι => f y.ofLp) x i = fderiv ℝ f x.ofLp (Pi.single i 1) := by
+  have h := (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι => ℝ).comp_right_fderiv (f := f) (x := x)
+  rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
+  rw [gradient_apply_eq_fderiv_apply_single, h, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, PiLp.coe_continuousLinearEquiv, PiLp.ofLp_single]
 
 /-- The real coordinate of the gradient on the complex plane is the derivative in direction
 `1`. -/

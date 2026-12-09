@@ -8,20 +8,25 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 
 /-!
-# Averages over sets of almost full measure
+# Convergence of averages along sets
 
 If the complements of sets `B i` have measures tending to zero along a filter, the averages of an
 integrable function over the sets `B i` tend to its average over the whole space. On a probability
 space the limit is the integral, so this is how the means and second moments under conditional
-measures `μ[|B i]` converge, as when a law is truncated to growing balls. For an increasing
-sequence of sets exhausting a set of finite measure, the analogous statement is
-`TauCeti.tendsto_setAverage_inter_of_monotone`.
+measures `μ[|B i]` converge, as when a law is truncated to growing balls.
+
+Along an increasing sequence of sets `V n` covering a set `s` of finite measure, the measures of
+the pieces `s ∩ V n` converge to that of `s`, and so do the averages of an integrable function, as
+used when an inequality proved on each set of an exhaustion is passed to the whole domain.
 
 ## Main results
 
 * `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
   have measures tending to zero converge to the average over the whole space. Neither finiteness
   of the measure nor measurability of the sets is needed.
+* `TauCeti.tendsto_measureReal_inter_of_monotone`, `TauCeti.tendsto_setAverage_inter_of_monotone`:
+  along an increasing sequence of sets covering `s`, the measures of and averages over the pieces
+  of `s` converge to those over `s`.
 -/
 
 public section
@@ -71,5 +76,35 @@ theorem tendsto_setAverage_of_tendsto_measure_compl {ι : Type*} {l : Filter ι}
   refine ((hmass.inv₀ measureReal_univ_pos.ne').smul hint).congr fun i ↦ ?_
   rw [setAverage_eq, measureReal_def, measureReal_def, measure_toMeasurable,
     Measure.restrict_toMeasurable (measure_ne_top μ _)]
+
+section Exhaustion
+
+variable {s : Set X} {V : ℕ → Set X}
+
+/-- Along an increasing sequence of sets `V n` whose union contains `s`, the measures of the
+pieces `s ∩ V n` converge to the measure of `s`, if it is finite. -/
+theorem tendsto_measureReal_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ n, V n)
+    (hs : μ s ≠ ⊤) : Tendsto (fun n ↦ μ.real (s ∩ V n)) atTop (𝓝 (μ.real s)) := by
+  have hunion : ⋃ n, s ∩ V n = s := by rw [← Set.inter_iUnion, Set.inter_eq_left.2 hsV]
+  refine (ENNReal.tendsto_toReal hs).comp ?_
+  simpa [hunion, Function.comp_def] using
+    tendsto_measure_iUnion_atTop (μ := μ) fun m n hmn ↦ Set.inter_subset_inter_right s (hV hmn)
+
+/-- Along an increasing sequence of sets `V n` whose union contains `s`, the averages of a
+function integrable on `s` over the pieces `s ∩ V n` converge to its average over `s`, if `s` has
+finite measure. -/
+theorem tendsto_setAverage_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ n, V n)
+    (hm : ∀ n, NullMeasurableSet (s ∩ V n) μ) (hs : μ s ≠ ⊤) (hf : IntegrableOn f s μ) :
+    Tendsto (fun n ↦ ⨍ x in s ∩ V n, f x ∂μ) atTop (𝓝 (⨍ x in s, f x ∂μ)) := by
+  rcases eq_or_ne (μ s) 0 with hs0 | hs0
+  · simp [setAverage_eq, measureReal_def, hs0, measure_mono_null Set.inter_subset_left hs0]
+  have hunion : ⋃ n, s ∩ V n = s := by rw [← Set.inter_iUnion, Set.inter_eq_left.2 hsV]
+  simp only [setAverage_eq]
+  refine ((tendsto_measureReal_inter_of_monotone hV hsV hs).inv₀
+    (ENNReal.toReal_pos hs0 hs).ne').smul ?_
+  simpa [hunion] using tendsto_setIntegral_of_monotone₀ hm
+    (fun m n hmn ↦ Set.inter_subset_inter_right s (hV hmn)) (by rwa [hunion])
+
+end Exhaustion
 
 end TauCeti

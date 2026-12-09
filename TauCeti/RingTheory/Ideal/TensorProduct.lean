@@ -26,7 +26,8 @@ A two-sided ideal with flat quotient is recovered by contracting its scalar exte
 injective scalar map (`Ideal.comap_map_includeRight_of_flat_quotient_of_injective`). In particular,
 a flat closed subscheme over a domain is the schematic closure of its generic fibre.
 Contraction of a two-sided ideal to the coefficients commutes with flat scalar extension
-(`Ideal.map_comap_algebraMap_eq_of_flat`).
+(`Ideal.map_comap_algebraMap_eq_of_flat`). The base change of a nilpotent ideal to a commutative
+algebra consists of nilpotent elements (`Ideal.isNilpotent_of_mem_baseChange`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
 scalar extension, without a flatness hypothesis. The coefficient algebra `S` need not be
 commutative; extended ideals are left ideals.
@@ -129,6 +130,16 @@ theorem comap_map_includeRight_of_flat_quotient_of_injective {R A B : Type*} [Co
     simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
       AlgHom.id_apply, Ideal.Quotient.mkₐ_eq_mk, TensorProduct.tmul_zero] using hb'
   exact Ideal.Quotient.eq_zero_iff_mem.mp hzero
+
+/-- For a nilpotent ideal `I` of an `R`-algebra `A` and a commutative `R`-algebra `S`, every element
+of the base change `S ⊗[R] I` is nilpotent. -/
+theorem isNilpotent_of_mem_baseChange {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Type*) [CommSemiring S] [Algebra R S] {I : Ideal A} (hI : IsNilpotent I)
+    {x : S ⊗[R] A} (hx : x ∈ (I.restrictScalars R).baseChange S) : IsNilpotent x := by
+  obtain ⟨n, hn⟩ := hI
+  have hx' := Submodule.pow_mem_pow _ hx (n + 1)
+  rw [← Submodule.baseChange_pow, ← Submodule.restrictScalars_pow n.succ_ne_zero] at hx'
+  exact ⟨n + 1, by simpa [Submodule.pow_succ, hn] using hx'⟩
 
 end Ideal
 

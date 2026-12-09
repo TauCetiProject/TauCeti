@@ -116,6 +116,12 @@ theorem certifiedOn_comp_iff {φ : Y → X} {T : Set Y} :
     CertifiedOn (f ∘ φ) T i ↔ CertifiedOn f (φ '' T) i := by
   simp [certifiedOn_iff]
 
+/-- If `f` maps `S` into the box `Set.Icc lo hi` of logits and the upper bound `hi j` of every
+other class lies below the lower bound `lo i`, then `f` is certified on `S` with class `i`. -/
+theorem certifiedOn_of_mapsTo_Icc {lo hi : ι → ℝ} (hf : MapsTo f S (Icc lo hi))
+    (h : ∀ j, j ≠ i → hi j < lo i) : CertifiedOn f S i :=
+  fun _ hx j hj => ((hf hx).2 j).trans_lt ((h j hj).trans_le ((hf hx).1 i))
+
 /-- A certificate on a ball of positive radius gives the prediction at its centre. -/
 theorem CertifiedOn.lt_of_ball [PseudoMetricSpace X] {x : X} {r : ℝ}
     (h : CertifiedOn f (ball x r) i) (hr : 0 < r) {j : ι} (hj : j ≠ i) : f x j < f x i :=

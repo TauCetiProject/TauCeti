@@ -38,6 +38,8 @@ derivative applies.
   when the corresponding degree-one form does. More generally, a family of linear maps along a map
   `b : N → M` is `C^n` exactly when its family of degree-one forms is
   (`TauCeti.contMDiffAt_sectionAlong_ofSubsingleton_iff`).
+* `TauCeti.RoughForm.contMDiffAt_evalL_iff`: the covectors of a real one-form are `C^n` at a point
+  as a section of the cotangent bundle exactly when the form is.
 * `TauCeti.SmoothBundleForm.degreeOneEquiv`: the linear equivalence between smooth degree-one
   forms and smooth sections of the bundle of fibrewise linear maps.
 * `TauCeti.SmoothBundleForm.tangentIdentity`: the tangent-valued one-form sending a tangent
@@ -57,6 +59,8 @@ derivative applies.
   the differential.
 * `TauCeti.isLocalFrameOn_degreeOneEquiv_iff`: real one-forms are a frame of the cotangent bundle
   on a set exactly when their values are a basis of every cotangent space over it.
+* `ContMDiffAt.contMDiffAt_mextDeriv_ofFunction`: the differential of a function that is `C^(n+1)`
+  at a point is a `C^n` degree-one form there, on a `C¹` manifold.
 * `TauCeti.SmoothForm.degreeOneEquiv_mextDerivₗ`: the section of the exterior derivative `df` of a
   smooth function is its manifold derivative.
 * `ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv_uncurry`,
@@ -138,6 +142,16 @@ theorem contMDiffAt_ofSubsingleton_iff {n : WithTop ℕ∞}
       ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (α x))
         x₀ :=
   contMDiffAt_sectionAlong_ofSubsingleton_iff (b := id)
+
+/-- The covectors `RoughForm.evalL α x` of a real one-form `α` are `C^n` at `x₀` as a section of
+the cotangent bundle exactly when `α` is `C^n` at `x₀`. -/
+theorem RoughForm.contMDiffAt_evalL_iff {n : WithTop ℕ∞} {α : RoughForm I M ℝ 1} {x₀ : M} :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (α.evalL x)) x₀ ↔
+      ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) n
+        (fun x ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) x (α x)) x₀ := by
+  simpa using (contMDiffAt_ofSubsingleton_iff (V := Bundle.Trivial M ℝ) (n := n)
+    (α := α.evalL) (x₀ := x₀)).symm
 
 /-- A family of fibrewise linear maps is a `C^n` section of the bundle of linear maps
 `TangentSpace I x →L[ℝ] V x` exactly when the degree-one form it defines is `C^n`. -/
@@ -226,6 +240,15 @@ theorem isSmoothForm_ofSubsingleton_iff {n : WithTop ℕ∞}
       ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (α x)) := by
   rw [isSmoothForm_def, ← isSmoothBundleForm_def]
   exact isSmoothBundleForm_ofSubsingleton_iff
+
+/-- The differential of a function that is `C^(n+1)` at `x` is a `C^n` section at `x`. -/
+theorem _root_.ContMDiffAt.contMDiffAt_mextDeriv_ofFunction {n : WithTop ℕ∞} {f : M → F} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) f x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) n
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F) y (mextDeriv (RoughForm.ofFunction I f) y))
+      x := by
+  simp only [mextDeriv_ofFunction]
+  exact contMDiffAt_ofSubsingleton_iff.2 hf.contMDiffAt_totalSpaceMk_mvfderiv
 
 end OnceDifferentiable
 
