@@ -153,6 +153,33 @@ theorem sumCircleTimesSphereCurveHomologyEquiv_epsilon (x y : H.Generator) (i j 
   rw [sumCircleTimesSphereCurveHomologyEquiv, AddEquiv.trans_apply,
     mapRegionCurveHomologyEquiv_epsilon, epsilon_addBasepointGenerator, AddEquiv.symm_apply_apply]
 
+/-- The inverse identification sends the class of a cycle of the original diagram to the class of
+its extension by zero on the new circles. -/
+@[simp]
+theorem sumCircleTimesSphereCurveHomologyEquiv_symm_mk (c : H.arcCycles) :
+    (H.sumCircleTimesSphereCurveHomologyEquiv r₀).symm (CurveHomology.mk H c) =
+      CurveHomology.mk _ ⟨addBasepointChain c,
+        by simpa using (H.addBasepointChain_mem_arcCycles_iff (r₀ := r₀)).mpr c.property⟩ := by
+  rw [sumCircleTimesSphereCurveHomologyEquiv, AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
+    addBasepointCurveHomologyEquiv_mk, mapRegionCurveHomologyEquiv_symm_mk]
+
+/-- The inverse identification sends `ε(x, y)` to `ε((x, i), (y, j))`, for any new points `i` and
+`j`. -/
+theorem sumCircleTimesSphereCurveHomologyEquiv_symm_epsilon (x y : H.Generator) (i j : Fin 2) :
+    (H.sumCircleTimesSphereCurveHomologyEquiv r₀).symm (H.epsilon x y) =
+      (H.sumCircleTimesSphere r₀).epsilon (H.addBasepointGenerator r₀ x i)
+        (H.addBasepointGenerator r₀ y j) := by
+  rw [AddEquiv.symm_apply_eq, sumCircleTimesSphereCurveHomologyEquiv_epsilon]
+
+/-- The inverse identification sends `ε(x, y)` to `ε((x, 0), (y, 0))`. This is the case
+`i = j = 0` of `sumCircleTimesSphereCurveHomologyEquiv_symm_epsilon`, stated for `simp`. -/
+@[simp]
+theorem sumCircleTimesSphereCurveHomologyEquiv_symm_epsilon_zero (x y : H.Generator) :
+    (H.sumCircleTimesSphereCurveHomologyEquiv r₀).symm (H.epsilon x y) =
+      (H.sumCircleTimesSphere r₀).epsilon (H.addBasepointGenerator r₀ x 0)
+        (H.addBasepointGenerator r₀ y 0) :=
+  H.sumCircleTimesSphereCurveHomologyEquiv_symm_epsilon r₀ x y 0 0
+
 /-- The generators `(x, i)` and `(y, j)` of the connected sum with `S¹ × S²` lie in the same
 `ε`-class exactly when `x` and `y` lie in the same `ε`-class, whatever the new points `i` and
 `j`. -/
@@ -182,6 +209,21 @@ theorem sumCircleTimesSphereEpsilonClassEquiv_epsilonClass (x : H.Generator) (k 
   rw [sumCircleTimesSphereEpsilonClassEquiv, Equiv.trans_apply,
     mapRegionEpsilonClassEquiv_epsilonClass, Equiv.symm_apply_eq,
     addBasepointEpsilonClassEquiv_epsilonClass]
+
+/-- The inverse identification sends the class of `x` to the class of `(x, k)`, for either new
+point `k`. -/
+theorem sumCircleTimesSphereEpsilonClassEquiv_symm_epsilonClass (x : H.Generator) (k : Fin 2) :
+    (H.sumCircleTimesSphereEpsilonClassEquiv r₀).symm (H.epsilonClass x) =
+      (H.sumCircleTimesSphere r₀).epsilonClass (H.addBasepointGenerator r₀ x k) := by
+  rw [Equiv.symm_apply_eq, sumCircleTimesSphereEpsilonClassEquiv_epsilonClass]
+
+/-- The inverse identification sends the class of `x` to the class of `(x, 0)`. This is the case
+`k = 0` of `sumCircleTimesSphereEpsilonClassEquiv_symm_epsilonClass`, stated for `simp`. -/
+@[simp]
+theorem sumCircleTimesSphereEpsilonClassEquiv_symm_epsilonClass_zero (x : H.Generator) :
+    (H.sumCircleTimesSphereEpsilonClassEquiv r₀).symm (H.epsilonClass x) =
+      (H.sumCircleTimesSphere r₀).epsilonClass (H.addBasepointGenerator r₀ x 0) :=
+  H.sumCircleTimesSphereEpsilonClassEquiv_symm_epsilonClass r₀ x 0
 
 /-- **The connected sum with `S¹ × S²` transports the differences of `ε`-classes**: the
 difference of the images of two `ε`-classes is the image of their difference. -/

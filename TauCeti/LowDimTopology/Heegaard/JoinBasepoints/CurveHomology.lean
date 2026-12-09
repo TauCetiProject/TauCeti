@@ -140,6 +140,24 @@ theorem joinBasepointsCurveHomologyEquiv_epsilon
     H.joinBasepointsCurveHomologyEquiv hz (H.joinBasepoints.epsilon x y) = H.epsilon x y :=
   mapRegionCurveHomologyEquiv_epsilon _ x y
 
+/-- The inverse identification sends the class of a cycle to the class of the same cycle. -/
+@[simp]
+theorem joinBasepointsCurveHomologyEquiv_symm_mk
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (c : H.arcCycles) :
+    (H.joinBasepointsCurveHomologyEquiv hz).symm (CurveHomology.mk H c) =
+      CurveHomology.mk _ ⟨c, by simp⟩ :=
+  mapRegionCurveHomologyEquiv_symm_mk _ c
+
+/-- The inverse identification sends `ε(x, y)` of the multipointed system to `ε(x, y)` of the
+joined system. -/
+@[simp]
+theorem joinBasepointsCurveHomologyEquiv_symm_epsilon
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (x y : H.Generator) :
+    (H.joinBasepointsCurveHomologyEquiv hz).symm (H.epsilon x y) = H.joinBasepoints.epsilon x y :=
+  mapRegionCurveHomologyEquiv_symm_epsilon _ x y
+
 /-- When the basepoints lie in distinct components of `Σ - α`, two generators lie in the same
 `ε`-class of the joined system exactly when they lie in the same `ε`-class of the multipointed
 system. -/
@@ -165,6 +183,15 @@ theorem joinBasepointsEpsilonClassEquiv_epsilonClass
     (x : H.Generator) :
     H.joinBasepointsEpsilonClassEquiv hz (H.joinBasepoints.epsilonClass x) = H.epsilonClass x :=
   mapRegionEpsilonClassEquiv_epsilonClass _ x
+
+/-- The inverse identification sends the class of a generator to its class. -/
+@[simp]
+theorem joinBasepointsEpsilonClassEquiv_symm_epsilonClass
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (x : H.Generator) :
+    (H.joinBasepointsEpsilonClassEquiv hz).symm (H.epsilonClass x) =
+      H.joinBasepoints.epsilonClass x :=
+  mapRegionEpsilonClassEquiv_symm_epsilonClass _ x
 
 /-- **Joining the basepoint regions transports the differences of `ε`-classes**: the difference
 of the images of two `ε`-classes is the image of their difference. -/

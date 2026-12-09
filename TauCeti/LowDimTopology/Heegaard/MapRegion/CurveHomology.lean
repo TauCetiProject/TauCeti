@@ -254,6 +254,23 @@ theorem mapRegionCurveHomologyEquiv_epsilon
     H.mapRegionCurveHomologyEquiv hf b h ((H.mapRegion hf b).epsilon x y) = H.epsilon x y := by
   simp
 
+/-- The inverse identification sends the class of a cycle to the class of the same cycle. -/
+@[simp]
+theorem mapRegionCurveHomologyEquiv_symm_mk
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (c : H.arcCycles) :
+    (H.mapRegionCurveHomologyEquiv hf b h).symm (CurveHomology.mk H c) =
+      CurveHomology.mk _ ⟨c, by simp⟩ :=
+  CurveHomology.mapEquiv_symm_mk _ _ _ _ _ c
+
+/-- The inverse identification sends `ε(x, y)` of the original system to `ε(x, y)` of the
+relabelled one. -/
+@[simp]
+theorem mapRegionCurveHomologyEquiv_symm_epsilon
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x y : H.Generator) :
+    (H.mapRegionCurveHomologyEquiv hf b h).symm (H.epsilon x y) =
+      (H.mapRegion hf b).epsilon x y := by
+  rw [AddEquiv.symm_apply_eq, mapRegionCurveHomologyEquiv_epsilon]
+
 /-- **The relabelled system has the same `ε`-classes** when the boundary of every domain of the
 original system is a relation of the relabelled one. -/
 theorem epsilonClass_mapRegion_eq_iff
@@ -279,6 +296,14 @@ theorem mapRegionEpsilonClassEquiv_epsilonClass
     (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x : H.Generator) :
     H.mapRegionEpsilonClassEquiv hf b h ((H.mapRegion hf b).epsilonClass x) = H.epsilonClass x :=
   EpsilonClass.equivOfSurjective_epsilonClass (H := H.mapRegion hf b) (H' := H) id _ _ x
+
+/-- The inverse identification sends the class of a generator to its class. -/
+@[simp]
+theorem mapRegionEpsilonClassEquiv_symm_epsilonClass
+    (h : ∀ D, H.domainBoundary D ∈ (H.mapRegion hf b).arcRelations) (x : H.Generator) :
+    (H.mapRegionEpsilonClassEquiv hf b h).symm (H.epsilonClass x) =
+      (H.mapRegion hf b).epsilonClass x := by
+  rw [Equiv.symm_apply_eq, mapRegionEpsilonClassEquiv_epsilonClass]
 
 /-- The identification of `ε`-classes carries the differences of classes to their images under the
 identification of curve homology groups. -/
