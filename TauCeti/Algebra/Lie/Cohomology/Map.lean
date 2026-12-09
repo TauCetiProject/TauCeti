@@ -48,6 +48,8 @@ covariant in the coefficients.
   `TauCeti.LieModule.Cohomology.twoCochainEquiv_cochainMap`,
   `TauCeti.LieModule.Cohomology.cochainMap_twoCochainEquiv_symm`: compatibility with the
   low-degree cochain identifications.
+* `TauCeti.LieModule.Cohomology.coe_cohomologyZeroEquiv_cohomologyMap`: in degree zero,
+  `cohomologyMap` is the map on invariant vectors.
 
 ## References
 
@@ -107,6 +109,11 @@ theorem curryLeft_cochainMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) {n :
     (ω : L [⋀^Fin (n + 1)]→ₗ[R] M) (x : L') :
     (cochainMap e φ (n + 1) ω).curryLeft x = cochainMap e φ n (ω.curryLeft (φ x)) := by
   simp [cochainMap]
+
+/-- Along the identity of the Lie algebra, `cochainMap e` composes cochains with `e`. -/
+theorem coe_cochainMap_lieHomId (e : M →ₗ[R] M') (n : ℕ) :
+    ⇑(cochainMap e (LieHom.id : L →ₗ⁅R⁆ L) n) = e.compAlternatingMap :=
+  funext fun ω ↦ by ext v; simp
 
 /-- Identity maps on the Lie algebra and coefficients induce the identity on `n`-cochains. -/
 @[simp]
@@ -234,6 +241,16 @@ theorem cochainMap_comp_d (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L)
     (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆) (n : ℕ) :
     (cochainMap e φ (n + 1)).comp (d R L M n) = (d R L' M' n).comp (cochainMap e φ n) :=
   LinearMap.ext (cochainMap_d e φ he n)
+
+omit [LieModule R L M] in
+/-- A morphism of `L`-modules intertwines the actions along the identity of `L`, stated with the
+coercion to a linear map and `LieHom.id` exactly as in the hypothesis of `cochainMap_d`,
+`cochainComplexMap` and `cohomologyMap`. `LieModuleHom.map_lie` agrees with this statement only up
+to unfolding these coercions, which rewriting with `cochainComplexMap_f` does not see through. -/
+theorem _root_.LieModuleHom.map_lie_lieHomId {N : Type*} [AddCommGroup N] [Module R N]
+    [LieRingModule L N] (f : M →ₗ⁅R,L⁆ N) (x : L) (m : M) :
+    (f : M →ₗ[R] N) ⁅(LieHom.id : L →ₗ⁅R⁆ L) x, m⁆ = ⁅x, (f : M →ₗ[R] N) m⁆ :=
+  f.map_lie x m
 
 end Differential
 
@@ -372,6 +389,22 @@ theorem cohomologyIso_inv (e : M ≃ₗ[R] M') (φ : L' ≃ₗ⁅R⁆ L)
     (cohomologyIso e φ he n).inv =
       cohomologyMap e.symm.toLinearMap φ.symm.toLieHom (e.symm_lie_eq_of_lie_eq φ he) n :=
   (rfl)
+
+/-- In degree zero, `cohomologyMap e φ he` is the map `m ↦ e m` on invariant vectors, under
+`cohomologyZeroEquiv`. -/
+theorem coe_cohomologyZeroEquiv_cohomologyMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L)
+    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆) (b : cohomology R L M 0) :
+    (cohomologyZeroEquiv R L' M' ((cohomologyMap e φ he 0).hom b) : M') =
+      e (cohomologyZeroEquiv R L M b) := by
+  obtain ⟨c, rfl⟩ := (ModuleCat.epi_iff_surjective ((cochainComplex R L M).homologyπ 0)).1
+    inferInstance b
+  rw [homologyπ_cohomologyMap_apply, cohomologyZeroEquiv_homologyπ_apply,
+    cohomologyZeroEquiv_homologyπ_apply, ← ModuleCat.comp_apply, cyclesMap_i, ModuleCat.comp_apply,
+    cochainComplexMap_f]
+  -- The remaining map is `ConcreteCategory.hom (ModuleCat.ofHom (cochainMap e φ 0))`, which is
+  -- `cochainMap e φ 0` by definition; `ModuleCat.hom_ofHom` is stated with `ModuleCat.Hom.hom`
+  -- and does not match it syntactically.
+  exact cochainMap_zero_apply e φ _ _
 
 end Complex
 
