@@ -63,7 +63,10 @@ it for `p`, near every critical point `x₀`, with residual `b = u(x₀)`.
   (`TauCeti.eventually_fderiv_eq_zero_iff_of_eventuallyEq_norm_add_sum_smul_sq_comp`), and the
   preimage of `Σ` under `DΦ(x)` is a maximal subspace on which the Hessian is positive
   semidefinite (`TauCeti.hessianQuadraticForm_nonneg_of_eventuallyEq_norm_add_sum_smul_sq_comp`,
-  `TauCeti.finrank_comap_add_morseIndex_of_eventuallyEq_norm_add_sum_smul_sq_comp`).
+  `TauCeti.finrank_comap_add_morseIndex_of_eventuallyEq_norm_add_sum_smul_sq_comp`). The critical
+  points of `f` near `x` all have the residual `u(Φ x)`
+  (`TauCeti.eventually_add_sum_smul_eq_of_eventuallyEq_norm_add_sum_smul_sq_comp`), so the
+  subspace `Σ` of `x` is also the subspace of each of them.
 
 Here `ℂ` is a real inner product space, `⟪z, z'⟫ = re (conj z * z')`.
 
@@ -401,6 +404,23 @@ theorem eventually_fderiv_eq_zero_iff_of_eventuallyEq_norm_add_sum_smul_sq_comp
     (eventually_fderiv_norm_add_sum_smul_sq_eq_zero_iff_and_eq (hcrit.self_of_nhds.1 hx)), hf]
     with y h₁ h₂ hy
   rw [h₁, h₂, hy, hf.self_of_nhds, Function.comp_apply, Function.comp_apply]
+
+omit [FiniteDimensional ℝ W] in
+/-- **The residual is constant along the critical set.** Let `f = p ∘ Φ` near a critical point `x`
+of `f`, where `p = ‖u‖²` and `Φ` is `C¹` with derivative at `x` having a continuous right inverse.
+Then every critical point `y` of `f` near `x` has the residual of `x`: `u(Φ y) = u(Φ x)`. So the
+subspace `Σ = {zᵢ = 0 whenever ⟪u, wᵢ⟫ < 0}` attached to the residual is the same at all these
+critical points. -/
+theorem eventually_add_sum_smul_eq_of_eventuallyEq_norm_add_sum_smul_sq_comp
+    (hf : f =ᶠ[𝓝 x] (fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2) ∘ Φ)
+    (hΦ : ContDiffAt ℝ 1 Φ x) (hR : fderiv ℝ Φ x ∘L R = .id ℝ _) (hx : fderiv ℝ f x = 0) :
+    ∀ᶠ y in 𝓝 x, fderiv ℝ f y = 0 →
+      ν + (Φ y).1 + ∑ i, ‖(Φ y).2 i‖ ^ 2 • w i = ν + (Φ x).1 + ∑ i, ‖(Φ x).2 i‖ ^ 2 • w i := by
+  have hcrit := eventually_fderiv_eq_zero_iff_fderiv_norm_add_sum_smul_sq hf hΦ hR
+  filter_upwards [hcrit, hΦ.continuousAt.eventually
+    (eventually_fderiv_norm_add_sum_smul_sq_eq_zero_iff (hcrit.self_of_nhds.1 hx))]
+    with y h₁ h₂ hy
+  exact (h₂.1 (h₁.1 hy)).1
 
 omit [FiniteDimensional ℝ W] in
 /-- **The Hessian read through a submersion is positive semidefinite on the tangent space of
