@@ -182,9 +182,8 @@ def pullbackPuncturedComp {A'' : Type u} [CommRing A''] [IsLocalRing A''] [Algeb
     pullbackPunctured ((radical_map_maximalIdeal_iff_of_isScalarTower h).mp h') ≅
       pullbackPunctured h ⋙ pullbackPunctured h' :=
   eqToIso (congrArg TauCeti.FiniteEtaleScheme.pullback (by
-    rw [← cancel_mono (puncturedSpectrum A).ι, Category.assoc, Scheme.Hom.resLE_comp_ι,
-      Scheme.Hom.resLE_comp_ι, Scheme.Hom.resLE_comp_ι_assoc, ← Spec.map_comp,
-      ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq])) ≪≫
+    simp only [Scheme.Hom.resLE_comp_resLE, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq])) ≪≫
     TauCeti.FiniteEtaleScheme.pullbackComp _ _
 
 /-- Let `A` be a Noetherian local ring of depth at least two and `A → A'` a homomorphism of local

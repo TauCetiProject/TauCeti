@@ -20,6 +20,7 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.Etale.HartogsLifting
+import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.RingHom.Quotient
 import TauCeti.RingTheory.TensorProduct.Quotient
@@ -433,10 +434,8 @@ theorem extends_of_extends_quotient_span_singleton (hf : IsSMulRegular A f)
     exact Ideal.mem_map_of_mem _ hfm
   -- The completion `Â` has depth at least three, `f` stays regular on it, and `Â` is complete
   -- along `f`, so the complete case applies to `Â`.
-  have : IsLocalRing (Â ⧸ Ideal.span {f'}) :=
-    have : Nontrivial (Â ⧸ Ideal.span {f'}) := Ideal.Quotient.nontrivial_iff.mpr
-      fun h ↦ (mem_maximalIdeal f').mp hf'm (Ideal.span_singleton_eq_top.mp h)
-    .of_surjective' _ Ideal.Quotient.mk_surjective
+  have : IsLocalRing (Â ⧸ Ideal.span {f'}) := TauCeti.isLocalRing_quotient
+    fun h ↦ (mem_maximalIdeal f').mp hf'm (Ideal.span_singleton_eq_top.mp h)
   have : IsAdicComplete (Ideal.span {f'}) Â := IsAdicComplete.span_singleton_of_mem hf'm
   have hdepth' : 3 ≤ depth (ModuleCat.of Â Â) := by
     rw [depth_eq_add_of_flat (R := A)]
@@ -449,7 +448,9 @@ theorem extends_of_extends_quotient_span_singleton (hf : IsSMulRegular A f)
     Ideal.Quotient.algebraQuotientOfLEComap ((Ideal.span_singleton_le_iff_mem _).mpr
       (Ideal.mem_comap.mpr (Ideal.mem_span_singleton_self f')))
   have : IsScalarTower A (A ⧸ Ideal.span {f}) (Â ⧸ Ideal.span {f'}) :=
-    .of_algebraMap_eq fun _ ↦ rfl
+    .of_algebraMap_eq fun x ↦ by
+      rw [← Ideal.Quotient.mk_algebraMap]
+      exact (Ideal.quotientMap_mk ..).symm
   have hq := radical_map_maximalIdeal_quotient (Ideal.span {f})
   have hq' := radical_map_maximalIdeal_quotient (Ideal.span {f'})
   have h₀ := (radical_map_maximalIdeal_iff_of_isScalarTower hq).mpr
