@@ -108,14 +108,10 @@ private theorem sectionIndex_eq_singularKronecker {z : M} {U : Set M} (hU : IsOp
           (fiberCoord_preimage_subset hs e hz hUz hUe) (n + 1)
           ((hU.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm
             (oM z)).val)).down := by
-  have hUz' : ∀ x ∉ ({⟨z, hz⟩} : Set U), s x.val ≠ 0 := fun x hx h0 ↦
-    hx (Subtype.ext (hUz x.val x.property h0))
-  -- The mathematical input: the pull-back of the Thom class along `s` is the pull-back of the
-  -- generator selected by `ω` along the fibre coordinate.
-  rw [sectionIndex_eq o hF oM hs hU hz hUz,
-    o.singularCohomologyMap_thomPairMapOfNeZero_thomClass hF hs e hUe ho hUz',
-    TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
-    IsOpenEmbedding.coe_localOrientationEquiv_symm, localHomologyMap_def]
+  rw [sectionIndex_eq o hF oM hs hU hz hUz, IsOpenEmbedding.coe_localOrientationEquiv_symm]
+  exact congrArg ULift.down (o.singularKronecker_thomPairMapOfNeZero_thomClass_eq_localHomologyMap
+    hF e hU hz _ _ (fun x ↦ hUe x.property) (fun x ↦ ho x.val x.property) _
+    (fiberCoord_apply hs e hUe) _ (oM z).val)
 
 /-- **The local index in a local trivialization.** Let `e` be a linear trivialization of `E` and
 `U` an open neighbourhood of `z` inside its base set, containing no zero of `s` other than `z`, on
@@ -218,8 +214,8 @@ theorem sectionIndex_eq_sign_det_of_hasFDerivAt (φ : OpenPartialHomeomorph M F)
     (hdet : A.det ≠ 0) :
     o.sectionIndex hF oM hs z = SignType.sign A.det := by
   rw [o.sectionIndex_eq hF oM hs hU hz hUz]
-  exact o.singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det hF oM e φ hU hz hUφ _ _ hsz
-    (fun x ↦ hUe x.property) (fun x ↦ ho x.val x.property) hφ
+  exact o.singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det hF e φ hU hz hUφ _ _ hsz
+    (fun x ↦ hUe x.property) (fun x ↦ ho x.val x.property) (oM z) hφ
     (fun x ↦ by rw [φ.left_inv (hUφ x.property)]; rfl) hA hdet
 
 end VectorBundleOrientation

@@ -751,14 +751,21 @@ theorem thomPairOverMapOfNeZero_comp :
       thomPairOverUnivIso_hom_fst_apply, thomPairMapOfNeZero_fst]
     rfl)
 
+include hfW hS in
+/-- Read in a linear trivialization `e` whose base set contains `W`, the fibre coordinate
+`σ x = (e (f x)).2` of `f` is nonzero off `S`. -/
+theorem mapsTo_compl_of_eq_trivialization_snd (e : Trivialization F (π F E)) [e.IsLinear ℝ]
+    (hW : W ⊆ e.baseSet) {σ : X → F} (hσ : ∀ x, σ x = (e (f x)).2) : MapsTo σ Sᶜ {0}ᶜ :=
+  fun x hx h0 ↦ (e.snd_apply_ne_zero_iff ℝ (hW (hfW x))).2 (hS x hx)
+    ((hσ x).symm.trans (mem_singleton_iff.1 h0))
+
 /-- Read in a linear trivialization `e` whose base set contains `W`, the map `f` is its fibre
 coordinate `σ x = (e (f x)).2`, as a map of pairs `(X, X ∖ S) ⟶ (F, F ∖ {0})`. -/
 theorem thomPairOverMapOfNeZero_comp_thomPairOverIso (e : Trivialization F (π F E))
     [e.IsLinear ℝ] (hW : W ⊆ e.baseSet) (σ : C(X, F)) (hσ : ∀ x, σ x = (e (f x)).2) :
     thomPairOverMapOfNeZero f hfW hS ≫ (e.thomPairOverIso ℝ hW).hom ≫ prodThomPairSnd W F =
-      TopPair.ofSubsetMap (TopCat.ofHom σ) fun x hx ↦ by
-        rw [mem_compl_iff, mem_singleton_iff, ← ne_eq]
-        exact (hσ x).symm ▸ (e.snd_apply_ne_zero_iff ℝ (hW (hfW x))).2 (hS x hx) :=
+      TopPair.ofSubsetMap (TopCat.ofHom σ)
+        (mapsTo_compl_of_eq_trivialization_snd f hfW hS e hW hσ) :=
   TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
     rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
       ConcreteCategory.comp_apply, thomPairOverMapOfNeZero_fst_apply,

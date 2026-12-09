@@ -121,9 +121,11 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
   which a linear trivialization reads the orientation as a single orientation `ω` of the model
   fibre, the Thom class restricts to the pull-back of the generator selected by `ω` along the
   projection to the fibre.
-* `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass`: over such
-  a set, its pull-back along a section is the pull-back of that generator along the fibre
-  coordinate of the section (`TauCeti.fiberCoord`).
+* `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo`:
+  over such a set, its pull-back along any map into the total space lying over the set is the
+  pull-back of that generator along the fibre coordinate `x ↦ (e (f x)).2` of the map;
+  `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass` is its
+  special case for a section, with fibre coordinate `TauCeti.fiberCoord`.
 * `TauCeti.VectorBundleOrientation.thomClass_neg`: reversing the orientation negates it.
 * `TauCeti.VectorBundleOrientation.singularCohomologyMap_pullbackThomPairMap_thomClass`: it is
   natural under pullback of bundles.
@@ -904,9 +906,8 @@ theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo {X : Type 
     (hS : ∀ x ∉ S, (f x).snd ≠ 0) (σ : C(X, F)) (hσ : ∀ x, σ x = (e (f x)).2) :
     TopPair.singularCohomologyMap (thomPairMapOfNeZero f hS) (n + 1) (o.thomClass hF) =
       TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap (TopCat.ofHom σ) fun x hx ↦ by
-          rw [mem_compl_iff, mem_singleton_iff, ← ne_eq]
-          exact (hσ x).symm ▸ (e.snd_apply_ne_zero_iff ℝ (hW (hfW x))).2 (hS x hx))
+        (TopPair.ofSubsetMap (TopCat.ofHom σ)
+          (mapsTo_compl_of_eq_trivialization_snd f hfW hS e hW hσ))
         (n + 1) (ω.localCohomologyClass hF) := by
   rw [← thomPairOverMapOfNeZero_comp f hfW hS, TopPair.singularCohomologyMap_comp_apply,
     o.singularCohomologyMap_thomPairOver_thomClass hF e hW ho,
