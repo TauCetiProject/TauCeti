@@ -39,8 +39,8 @@ coroots is decided by computation.
 ## Main declarations
 
 * `TauCeti.PGSp6.simpleCoroot`, `TauCeti.PGSp6.simpleRoot`: the simple coroots and roots.
-* `TauCeti.PGSp6.pairing`: the linear form on characters given by a cocharacter, additive in
-  the cocharacter (`TauCeti.PGSp6.pairing_add`, `TauCeti.PGSp6.pairing_sum`).
+* `TauCeti.PGSp6.pairing`: the linear form on characters given by a cocharacter, bundled as an
+  additive map in the cocharacter.
 * `TauCeti.PGSp6.simpleReflection`: the simple reflections on characters, involutions
   (`TauCeti.PGSp6.simpleReflection_simpleReflection`) given by the explicit formulas
   `TauCeti.PGSp6.simpleReflection_zero_apply`, `TauCeti.PGSp6.simpleReflection_one_apply` and
@@ -53,7 +53,8 @@ coroots is decided by computation.
   `TauCeti.PGSp6.mem_positiveCoroots`, natural combinations of the simple coroots
   (`TauCeti.PGSp6.exists_eq_sum_nsmul_simpleCoroot`).
   `TauCeti.PGSp6.image_simpleCoreflection_erase_simpleCoroot` says that a simple reflection
-  permutes the positive coroots other than its own, which it negates.
+  permutes the positive coroots other than its own simple coroot, and
+  `TauCeti.PGSp6.simpleCoreflection_simpleCoroot` says that it negates its own.
 * `TauCeti.PGSp6.rootHyperplanes`: the root hyperplanes of the nine positive coroots
   (`TauCeti.PGSp6.mem_rootHyperplanes`), permuted by every simple reflection
   (`TauCeti.PGSp6.image_map_simpleReflection_rootHyperplanes`).
@@ -108,40 +109,13 @@ theorem simpleRoot_dotProduct_simpleCoroot (j : Fin 3) :
 variable {R : Type*} [CommRing R]
 
 /-- The linear form `s ↦ ∑ cᵢ sᵢ` on characters with coefficients in `R` given by an integral
-cocharacter `c`. -/
-def pairing (c : Fin 3 → ℤ) : Module.Dual R (Fin 3 → R) :=
-  dotProductEquiv R (Fin 3) fun i ↦ (c i : R)
+cocharacter `c`, additive in `c`. -/
+def pairing : (Fin 3 → ℤ) →+ Module.Dual R (Fin 3 → R) :=
+  (dotProductEquiv R (Fin 3)).toAddMonoidHom.comp ((Int.castAddHom R).compLeft (Fin 3))
 
 theorem pairing_apply (c : Fin 3 → ℤ) (s : Fin 3 → R) :
     pairing c s = (c 0 : R) * s 0 + c 1 * s 1 + c 2 * s 2 := by
   simp [pairing, dotProduct, Fin.sum_univ_three]
-
-@[simp]
-theorem pairing_zero : pairing (R := R) 0 = 0 := by
-  ext s; simp [pairing_apply]
-
-@[simp]
-theorem pairing_add (c d : Fin 3 → ℤ) : pairing (R := R) (c + d) = pairing c + pairing d := by
-  ext s; simp [pairing_apply]; ring
-
-@[simp]
-theorem pairing_neg (c : Fin 3 → ℤ) : pairing (R := R) (-c) = -pairing c := by
-  ext s; simp [pairing_apply]; ring
-
-@[simp]
-theorem pairing_sub (c d : Fin 3 → ℤ) : pairing (R := R) (c - d) = pairing c - pairing d := by
-  ext s; simp [pairing_apply]; ring
-
-theorem pairing_zsmul (n : ℤ) (c : Fin 3 → ℤ) : pairing (R := R) (n • c) = n • pairing c := by
-  ext s; simp [pairing_apply, zsmul_eq_mul]; ring
-
-theorem pairing_nsmul (n : ℕ) (c : Fin 3 → ℤ) : pairing (R := R) (n • c) = n • pairing c := by
-  ext s; simp [pairing_apply, nsmul_eq_mul]; ring
-
-@[simp]
-theorem pairing_sum {ι : Type*} (t : Finset ι) (c : ι → Fin 3 → ℤ) :
-    pairing (R := R) (∑ i ∈ t, c i) = ∑ i ∈ t, pairing (c i) :=
-  map_sum (AddMonoidHom.mk' pairing pairing_add) c t
 
 @[simp]
 theorem pairing_vecCons (a b d : ℤ) (s : Fin 3 → R) :
