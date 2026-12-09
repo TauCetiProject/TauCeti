@@ -43,7 +43,8 @@ not admissible.
   isometric.
 * `QuadraticForm.equivalent_iff_globalInvariants_eq`: two regular forms are isometric exactly
   when their systems are equal.
-* `TauCeti.RegularFormClass.globalInvariants_injective`: a class is determined by its system.
+* `TauCeti.RegularFormClass.globalInvariants_injective`,
+  `TauCeti.RegularFormClass.globalInvariants_inj`: a class is determined by its system.
 * `TauCeti.RegularFormClass.isAdmissible_globalInvariants_iff`: the system of a class is
   admissible exactly when the rank is at least `1`.
 * `GlobalFormInvariants.isAdmissible_iff_exists_regularFormClass`: a system is admissible exactly
@@ -110,11 +111,9 @@ theorem globalInvariants_mk (p : RegularFormPresentation K) :
 
 /-- The system of the class of a regular form is the system of the form. -/
 @[simp]
-theorem _root_.TauCeti.globalInvariants_formClass {V : Type v} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (Q : _root_.QuadraticForm K V) (hQ : Q.Nondegenerate) :
-    letI : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    (formClass Q hQ).globalInvariants = Q.globalInvariants hQ := by
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+theorem _root_.TauCeti.globalInvariants_formClass [Invertible (2 : K)] {V : Type v}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (Q : _root_.QuadraticForm K V)
+    (hQ : Q.Nondegenerate) : (formClass Q hQ).globalInvariants = Q.globalInvariants hQ := by
   obtain ⟨p, hp⟩ := exists_presentedForm_equivalent Q hQ
   rw [formClass_mk Q hQ p hp, globalInvariants_mk]
   exact (hp.globalInvariants_eq hQ _).symm
@@ -133,6 +132,13 @@ theorem globalInvariants_injective : Function.Injective (globalInvariants (K := 
   refine fun x y => Quotient.inductionOn₂ x y fun p q h => ?_
   rw [globalInvariants_mk, globalInvariants_mk] at h
   exact mk_eq_mk_iff.mpr (_root_.QuadraticForm.equivalent_of_globalInvariants_eq h)
+
+/-- Two classes of regular forms over a number field are equal exactly when their systems of
+local invariants are. -/
+@[simp]
+theorem globalInvariants_inj {x y : RegularFormClass K} :
+    x.globalInvariants = y.globalInvariants ↔ x = y :=
+  globalInvariants_injective.eq_iff
 
 /-- The system of a class is admissible exactly when the rank of the class is at least `1`. -/
 theorem isAdmissible_globalInvariants_iff (x : RegularFormClass K) :
