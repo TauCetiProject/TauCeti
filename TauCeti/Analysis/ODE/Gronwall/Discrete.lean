@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.ODE.DiscreteGronwall
 
 /-!
-# One step of the discrete Grönwall inequality in `gronwallBound` form
+# The discrete Grönwall inequality in `gronwallBound` and product form
 
 Mathlib's `gronwallBound δ K ε x` solves `G' = K G + ε`, `G 0 = δ`. This file shows that it also
 dominates the explicit Euler steps of that equation: one step of size `h ≥ 0` from a value below
@@ -24,6 +25,10 @@ Grönwall constant `(ε / K) (exp (K x) - 1)`. Such recursions are satisfied by 
 one-step methods for ordinary differential equations, and the discrete stability theorem
 `TauCeti.norm_sub_le_gronwallBound_of_oneStep` carries out this induction.
 
+The file also gives the product form of the inequality for a recursion
+`u (k + 1) ≤ c k u k + b k` that holds only for the first `N` steps, as for the errors of a method
+run for `N` steps on a bounded interval.
+
 ## Main results
 
 * `TauCeti.gronwallBound_add_δ`: `gronwallBound` is affine in `δ`, with slope `exp (K x)`.
@@ -34,11 +39,13 @@ one-step methods for ordinary differential equations, and the discrete stability
   inequality.
 * `TauCeti.exists_pos_gronwallBound_le`: with zero initial value, `gronwallBound` is small for
   small positive forcing rates.
+* `TauCeti.discrete_gronwall_prod_of_le`: the discrete Grönwall inequality in product form for a
+  recursion holding for the first `N` steps.
 -/
 
 public section
 
-open Real
+open Finset Real
 
 namespace TauCeti
 
@@ -104,5 +111,42 @@ theorem exists_pos_gronwallBound_le (K x : ℝ) {ε : ℝ} (hε : 0 < ε) :
   obtain ⟨τ, hτε, hτ⟩ := ((hbound.eventually (Iic_mem_nhds hε)).filter_mono
     nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
   exact ⟨τ, hτ, hτε⟩
+
+/-- **Discrete Grönwall inequality for the first `N` steps.** If `u (k + 1) ≤ c k * u k + b k`
+and `0 ≤ c k` for `k < N`, then for `n ≤ N`
+`u n ≤ u 0 * ∏ k < n, c k + ∑ k < n, b k * ∏ k < j < n, c j`. This is
+`discrete_gronwall_prod_general` applied to the recursion frozen after step `N`. -/
+theorem discrete_gronwall_prod_of_le {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u b c : ℕ → R} {N n : ℕ} (hu : ∀ k < N, u (k + 1) ≤ c k * u k + b k)
+    (hc : ∀ k < N, 0 ≤ c k) (hn : n ≤ N) :
+    u n ≤ u 0 * ∏ k ∈ range n, c k + ∑ k ∈ range n, b k * ∏ j ∈ Ico (k + 1) n, c j := by
+  -- After step `N`, the frozen sequence is constant: `c' k = 1` and `b' k = 0`.
+  let c' : ℕ → R := fun k ↦ if k < N then c k else 1
+  let b' : ℕ → R := fun k ↦ if k < N then b k else 0
+  let u' : ℕ → R := fun k ↦ u (min k N)
+  have hrec : ∀ k ≥ 0, u' (k + 1) ≤ c' k * u' k + b' k := by
+    intro k _
+    by_cases hk : k < N
+    · simpa only [u', c', b', hk, ↓reduceIte, min_eq_left hk.le,
+        min_eq_left (Nat.succ_le_of_lt hk)] using hu k hk
+    · have hNk : N ≤ k := not_lt.1 hk
+      simp only [u', c', b', hk, ↓reduceIte, min_eq_right hNk, min_eq_right (hNk.trans k.le_succ),
+        one_mul, add_zero, le_refl]
+  have hc' : ∀ k ≥ 0, 0 ≤ c' k := by
+    intro k _
+    simp only [c']
+    split_ifs with hk
+    exacts [hc k hk, zero_le_one]
+  have hgron := discrete_gronwall_prod_general hrec hc' (Nat.zero_le n)
+  simp only [u', min_eq_left hn, Nat.zero_min, ← Finset.range_eq_Ico] at hgron
+  refine hgron.trans_eq ?_
+  -- Below step `n ≤ N` the frozen coefficients are the true ones.
+  have hcc : ∀ j < n, c' j = c j := fun j hj ↦ ite_eq_left (hj.trans_le hn)
+  congr 1
+  · rw [prod_congr rfl fun j hj ↦ hcc j (Finset.mem_range.1 hj)]
+  · refine sum_congr rfl fun k hk ↦ ?_
+    have hkn := Finset.mem_range.1 hk
+    rw [show b' k = b k from ite_eq_left (hkn.trans_le hn),
+      prod_congr rfl fun j hj ↦ hcc j (Finset.mem_Ico.1 hj).2]
 
 end TauCeti
