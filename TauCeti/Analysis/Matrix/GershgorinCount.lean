@@ -32,7 +32,7 @@ are the diagonal entries, and `A i i ∈ U` exactly when `i ∈ I`.
 
 ## Main statements
 
-* `Matrix.card_roots_charpoly_filter_mem_gershgorinDiscs`: **Gershgorin's count.**
+* `Matrix.card_filter_roots_charpoly_eq_card_of_disjoint_closedBall`: **Gershgorin's count.**
 
 ## References
 
@@ -52,7 +52,7 @@ open scoped Classical in
 /-- **Gershgorin's count.** If the Gershgorin discs of the rows in `I` are disjoint from those
 of the rows outside `I`, the union of the discs of the rows in `I` contains exactly `#I` roots of
 the characteristic polynomial of `A`, counted with multiplicity. -/
-theorem card_roots_charpoly_filter_mem_gershgorinDiscs (A : Matrix n n ℂ) (I : Finset n)
+theorem card_filter_roots_charpoly_eq_card_of_disjoint_closedBall (A : Matrix n n ℂ) (I : Finset n)
     (hI : ∀ i ∈ I, ∀ j ∉ I, Disjoint
       (closedBall (A i i) (∑ k ∈ Finset.univ.erase i, ‖A i k‖))
       (closedBall (A j j) (∑ k ∈ Finset.univ.erase j, ‖A j k‖))) :

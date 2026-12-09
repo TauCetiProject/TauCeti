@@ -18,12 +18,16 @@ Mathlib's `eigenvalue_mem_ball` is **Gershgorin's circle theorem** for the eigen
 disc about a diagonal entry `A k k` with radius the deleted row sum `∑ j ≠ k, ‖A k j‖`. This file
 states it for the roots of the characteristic polynomial, and for the matrices
 `diagonal A.diag + t • (A - diagonal A.diag)` with `‖t‖ ≤ 1`, which keep the diagonal of `A`
-and scale its off-diagonal entries by `t`. Their discs lie in the discs of `A`.
+and scale its off-diagonal entries by `t`. Their discs lie in the discs of `A`, as the discs of
+every matrix with the diagonal of `A` and smaller deleted row sums do.
 
 ## Main statements
 
 * `Matrix.exists_mem_closedBall_of_isRoot_charpoly`: each root of `A.charpoly` lies in a
   Gershgorin disc of `A`.
+* `Matrix.exists_mem_closedBall_of_isRoot_charpoly_of_diag_eq`: if `B` has the diagonal of `A` and
+  deleted row sums at most those of `A`, each root of `B.charpoly` lies in a Gershgorin disc of
+  `A`.
 * `Matrix.exists_mem_closedBall_of_isRoot_charpoly_diagonal_add_smul`: for `‖t‖ ≤ 1`, each root of
   the characteristic polynomial of `diagonal A.diag + t • (A - diagonal A.diag)` lies in a
   Gershgorin disc of `A`.
@@ -51,6 +55,18 @@ theorem exists_mem_closedBall_of_isRoot_charpoly {A : Matrix n n K} {μ : K}
   eigenvalue_mem_ball ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ _).2
     (by rwa [charpoly_mulVecLin]))
 
+/-- **Gershgorin discs under shrinking.** Let `B` have the diagonal of `A` and deleted row sums at
+most those of `A`. Each root of the characteristic polynomial of `B` lies in a Gershgorin disc of
+`A`. -/
+theorem exists_mem_closedBall_of_isRoot_charpoly_of_diag_eq {A B : Matrix n n K}
+    (hdiag : ∀ i, B i i = A i i)
+    (hrow : ∀ i, ∑ k ∈ Finset.univ.erase i, ‖B i k‖ ≤ ∑ k ∈ Finset.univ.erase i, ‖A i k‖)
+    {μ : K} (hμ : B.charpoly.IsRoot μ) :
+    ∃ k, μ ∈ closedBall (A k k) (∑ j ∈ Finset.univ.erase k, ‖A k j‖) := by
+  obtain ⟨k, hk⟩ := exists_mem_closedBall_of_isRoot_charpoly hμ
+  rw [hdiag k] at hk
+  exact ⟨k, closedBall_subset_closedBall (hrow k) hk⟩
+
 /-- For `‖t‖ ≤ 1`, the matrix `diagonal A.diag + t • (A - diagonal A.diag)` has the diagonal of
 `A` and the off-diagonal entries of `A` scaled by `t`. Each root of its characteristic polynomial
 lies in a Gershgorin disc of `A`. -/
@@ -58,14 +74,11 @@ theorem exists_mem_closedBall_of_isRoot_charpoly_diagonal_add_smul {A : Matrix n
     (ht : ‖t‖ ≤ 1) {μ : K}
     (hμ : (diagonal A.diag + t • (A - diagonal A.diag)).charpoly.IsRoot μ) :
     ∃ k, μ ∈ closedBall (A k k) (∑ j ∈ Finset.univ.erase k, ‖A k j‖) := by
-  obtain ⟨k, hk⟩ := exists_mem_closedBall_of_isRoot_charpoly hμ
-  refine ⟨k, closedBall_subset_closedBall' ?_ hk⟩
-  have hkk : (diagonal A.diag + t • (A - diagonal A.diag)) k k = A k k := by simp
-  rw [hkk, dist_self, add_zero]
-  refine Finset.sum_le_sum fun j hj => ?_
-  have hkj : (diagonal A.diag + t • (A - diagonal A.diag)) k j = t * A k j := by
+  refine exists_mem_closedBall_of_isRoot_charpoly_of_diag_eq (fun i => by simp)
+    (fun i => Finset.sum_le_sum fun j hj => ?_) hμ
+  have hij : (diagonal A.diag + t • (A - diagonal A.diag)) i j = t * A i j := by
     simp [diagonal_apply_ne _ (Finset.ne_of_mem_erase hj).symm]
-  rw [hkj, norm_mul]
+  rw [hij, norm_mul]
   exact mul_le_of_le_one_left (norm_nonneg _) ht
 
 end Matrix
