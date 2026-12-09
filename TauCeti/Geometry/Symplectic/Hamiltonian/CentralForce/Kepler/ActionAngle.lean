@@ -58,7 +58,8 @@ checked as follows.
   prescribed energy and angular momentum.
 * `TauCeti.contDiffAt_keplerPeriapsisState`,
   `TauCeti.stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero`: on the regular bound values the
-  pericentre state is smooth, and the standard symplectic form vanishes on its tangent vectors.
+  pericentre state is smooth, and everywhere the standard symplectic form vanishes on its tangent
+  vectors.
 * `TauCeti.exists_lagrangian_section_centralForceEnergyMomentum_kepler`: the pericentre states form
   a smooth Lagrangian section of the bound Kepler fibration.
 * `TauCeti.exists_injective_actionAngle_centralForceEnergyMomentum_kepler`: global action–angle
@@ -96,11 +97,16 @@ def keplerPeriapsisState (m κ : ℝ) (c : Fin 2 → ℝ) : V × V :=
   (keplerPeriapsisRadius m κ (c 1) (c 0) • b 0,
     (c 1 / keplerPeriapsisRadius m κ (c 1) (c 0)) • b 1)
 
-/-- The formula for the pericentre state. -/
-theorem keplerPeriapsisState_apply (m κ : ℝ) (c : Fin 2 → ℝ) :
-    keplerPeriapsisState b m κ c =
-      (keplerPeriapsisRadius m κ (c 1) (c 0) • b 0,
-        (c 1 / keplerPeriapsisRadius m κ (c 1) (c 0)) • b 1) :=
+/-- The position of the pericentre state is `r₋ b₀`. -/
+@[simp]
+theorem keplerPeriapsisState_fst (m κ : ℝ) (c : Fin 2 → ℝ) :
+    (keplerPeriapsisState b m κ c).1 = keplerPeriapsisRadius m κ (c 1) (c 0) • b 0 :=
+  (rfl)
+
+/-- The momentum of the pericentre state is `(ℓ / r₋) b₁`. -/
+@[simp]
+theorem keplerPeriapsisState_snd (m κ : ℝ) (c : Fin 2 → ℝ) :
+    (keplerPeriapsisState b m κ c).2 = (c 1 / keplerPeriapsisRadius m κ (c 1) (c 0)) • b 1 :=
   (rfl)
 
 /-- The pericentre state of a bound value is off the collision set: its position has the
@@ -122,17 +128,17 @@ theorem centralForceEnergyMomentum_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < 
   have hr0 : 0 < r := (kepler_turningRadii_pos_le hm hκ hℓ hmin hE).1
   have hV : effectivePotential m (c 1) (fun r ↦ -κ / r) r = c 0 :=
     (effectivePotential_kepler_eq_iff hm hκ hℓ hmin hE hr0).2 (Or.inl rfl)
-  have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 := orthonormal_iff_ite.1 b.orthonormal
+  rw [← Prod.mk.eta (p := keplerPeriapsisState b m κ c)]
   funext i
   fin_cases i
   · -- The energy is the effective potential at the radius `r₋`.
     rw [effectivePotential_apply] at hV
     simp only [Fin.zero_eta, Fin.isValue, centralForceEnergyMomentum_zero,
-      centralForceHamiltonian_apply, keplerPeriapsisState_apply, ← hr, norm_smul,
-      OrthonormalBasis.norm_eq_one, mul_one, norm_div, Real.norm_eq_abs, abs_of_pos hr0]
+      centralForceHamiltonian_apply, keplerPeriapsisState_fst, keplerPeriapsisState_snd, ← hr,
+      norm_smul, OrthonormalBasis.norm_eq_one, mul_one, norm_div, Real.norm_eq_abs, abs_of_pos hr0]
     rw [← hV, div_pow, sq_abs]
     field_simp
-  · simp [keplerPeriapsisState_apply, ← hr, inner_smul_left, hb]
+  · simp [← hr, inner_smul_left, b.inner_eq_ite]
     field_simp
 
 /-- **The pericentre radius is smooth** as a function of the value `(E, ℓ)` on the regular bound
@@ -145,12 +151,9 @@ theorem contDiffAt_keplerPeriapsisRadius (hm : 0 < m) {c : Fin 2 → ℝ}
     have hbound := (div_lt_iff₀ (by positivity : 0 < 2 * c 1 ^ 2)).1 hmin
     have : 0 < (m * κ ^ 2 + 2 * c 0 * c 1 ^ 2) / m := div_pos (by linarith) hm
     rwa [add_div, mul_div_cancel_left₀ _ hm.ne'] at this
+  have hE' : -2 * c 0 ≠ 0 := by simpa using hE.ne
   simp only [keplerPeriapsisRadius_def]
-  have h0 : ContDiffAt ℝ ∞ (fun c : Fin 2 → ℝ ↦ c 0) c := contDiffAt_apply ℝ (fun _ ↦ ℝ) 0 c
-  have h1 : ContDiffAt ℝ ∞ (fun c : Fin 2 → ℝ ↦ c 1) c := contDiffAt_apply ℝ (fun _ ↦ ℝ) 1 c
-  refine (contDiffAt_const.sub ((contDiffAt_const.add (((contDiffAt_const.mul h0).mul
-    (h1.pow 2)).div_const m)).sqrt hd.ne')).div (contDiffAt_const.mul h0) ?_
-  simpa using hE.ne
+  fun_prop (disch := first | exact hd.ne' | exact hE')
 
 /-- **The pericentre state is smooth** on the regular bound values. -/
 theorem contDiffAt_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < κ) {c : Fin 2 → ℝ}
@@ -161,28 +164,32 @@ theorem contDiffAt_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < κ) {c : Fin 2 �
   exact (hr.smul contDiffAt_const).prodMk (((contDiffAt_apply ℝ (fun _ ↦ ℝ) 1 c).div hr
     (kepler_turningRadii_pos_le hm hκ hℓ hmin.le hE).1.ne').smul contDiffAt_const)
 
-/-- **The pericentre states are isotropic.** On the regular bound values, the differential of
-`c ↦ (r₋ b₀, (ℓ / r₋) b₁)` takes values in the product of the line of `b₀` with the line of `b₁`,
-which are orthogonal, so the standard symplectic form `⟪q, p'⟫ - ⟪p, q'⟫` vanishes on any two of
-its values. -/
-theorem stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero (hm : 0 < m) (hκ : 0 < κ)
-    {c : Fin 2 → ℝ} (hc : c ∈ keplerBoundRegularValues m κ) (v w : Fin 2 → ℝ) :
+/-- **The pericentre states are isotropic.** The differential of `c ↦ (r₋ b₀, (ℓ / r₋) b₁)` takes
+values in the product of the line of `b₀` with the line of `b₁`, which are orthogonal, so the
+standard symplectic form `⟪q, p'⟫ - ⟪p, q'⟫` vanishes on any two of its values. Where the map is not
+differentiable its `fderiv` is zero, so this holds at every value `c`. -/
+theorem stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero (m κ : ℝ) (c v w : Fin 2 → ℝ) :
     stdSymplecticForm (fderiv ℝ (keplerPeriapsisState b m κ) c v)
       (fderiv ℝ (keplerPeriapsisState b m κ) c w) = 0 := by
-  obtain ⟨hℓ, hmin, hE⟩ := mem_keplerBoundRegularValues.1 hc
+  by_cases hd : DifferentiableAt ℝ (keplerPeriapsisState b m κ) c
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hd]
+  set S := keplerPeriapsisState b m κ
   set r : (Fin 2 → ℝ) → ℝ := fun c ↦ keplerPeriapsisRadius m κ (c 1) (c 0)
-  have hr : DifferentiableAt ℝ r c :=
-    (contDiffAt_keplerPeriapsisRadius hm hc).differentiableAt (by simp)
-  have hg : DifferentiableAt ℝ (fun c : Fin 2 → ℝ ↦ c 1 / r c) c :=
-    ((contDiffAt_apply ℝ (fun _ ↦ ℝ) 1 c).div (contDiffAt_keplerPeriapsisRadius hm hc)
-      (kepler_turningRadii_pos_le hm hκ hℓ hmin.le hE).1.ne').differentiableAt (by simp)
-  have hS : HasFDerivAt (keplerPeriapsisState b m κ)
-      (((fderiv ℝ r c).smulRight (b 0)).prod
-        ((fderiv ℝ (fun c : Fin 2 → ℝ ↦ c 1 / r c) c).smulRight (b 1))) c :=
+  set g : (Fin 2 → ℝ) → ℝ := fun c ↦ c 1 / r c
+  -- The coefficients `r₋` and `ℓ / r₋` are the inner products of the position with `b₀` and of
+  -- the momentum with `b₁`, so they are differentiable together with the pericentre state.
+  have hr : DifferentiableAt ℝ r c := by
+    have h : r = fun c ↦ ⟪(S c).1, b 0⟫_ℝ := by funext c; simp [S, r, inner_smul_left]
+    exact h ▸ hd.fst.inner ℝ (differentiableAt_const _)
+  have hg : DifferentiableAt ℝ g c := by
+    have h : g = fun c ↦ ⟪(S c).2, b 1⟫_ℝ := by funext c; simp [S, g, r, inner_smul_left]
+    exact h ▸ hd.snd.inner ℝ (differentiableAt_const _)
+  have hS : HasFDerivAt S
+      (((fderiv ℝ r c).smulRight (b 0)).prod ((fderiv ℝ g c).smulRight (b 1))) c :=
     (hr.hasFDerivAt.smul_const (b 0)).prodMk (hg.hasFDerivAt.smul_const (b 1))
-  have hb : ∀ i j, ⟪b i, b j⟫_ℝ = if i = j then 1 else 0 := orthonormal_iff_ite.1 b.orthonormal
   rw [hS.fderiv, stdSymplecticForm_apply]
-  simp [inner_smul_left, inner_smul_right, hb]
+  simp [inner_smul_left, inner_smul_right, b.inner_eq_ite]
 
 /-! ### Global action–angle coordinates -/
 
@@ -235,7 +242,7 @@ theorem exists_lagrangian_section_centralForceEnergyMomentum_kepler (hm : 0 < m)
     SmoothBundleForm.eval₂_zero, hcomp, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, mfderiv_eq_fderiv]
   exact (SymplecticForm.constSmooth_apply _ _ _ _).trans
-    (stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero b hm hκ (hU c.property) v w)
+    (stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero b m κ c v w)
 
 /-- The actions `(E, ℓ) ↦ (κ √(m / (-2E)) - |ℓ|, ℓ)` of the bound Kepler problem: the radial action
 and the signed angular action as functions of the energy and the angular momentum. -/
@@ -246,14 +253,15 @@ private def keplerActionMap (m κ : ℝ) (c : Fin 2 → ℝ) : Fin 2 → ℝ :=
 private theorem contDiffAt_keplerActionMap (hm : m ≠ 0) {c : Fin 2 → ℝ}
     (hc : c ∈ keplerBoundRegularValues m κ) : ContDiffAt ℝ ∞ (keplerActionMap m κ) c := by
   obtain ⟨hℓ, -, hE⟩ := mem_keplerBoundRegularValues.1 hc
-  have h0 : ContDiffAt ℝ ∞ (fun c : Fin 2 → ℝ ↦ c 0) c := contDiffAt_apply ℝ (fun _ ↦ ℝ) 0 c
-  have h1 : ContDiffAt ℝ ∞ (fun c : Fin 2 → ℝ ↦ c 1) c := contDiffAt_apply ℝ (fun _ ↦ ℝ) 1 c
+  have hE' : -2 * c 0 ≠ 0 := by simpa using hE.ne
+  have hs : m / (-2 * c 0) ≠ 0 := div_ne_zero hm hE'
   refine contDiffAt_pi.2 fun i ↦ ?_
   fin_cases i
-  · exact (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul h0)
-      (by simpa using hE.ne)).sqrt (div_ne_zero hm (mul_ne_zero (by norm_num) hE.ne)))).sub
-      (h1.abs hℓ)
-  · exact h1
+  · simp only [keplerActionMap, Fin.zero_eta, Matrix.cons_val_zero]
+    refine ContDiffAt.sub ?_ (ContDiffAt.abs ?_ hℓ) <;>
+      fun_prop (disch := first | exact hE' | exact hs)
+  · simp only [keplerActionMap, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero]
+    fun_prop
 
 /-- The actions are injective on the regular bound values: `ℓ` is the second action, and
 `E ↦ κ √(m / (-2E))` is injective on `E < 0`. -/
@@ -284,10 +292,13 @@ private theorem mfderiv_keplerActionMap_comp_subtypeVal_apply (hm : m ≠ 0)
   have hA := ((contDiffAt_keplerActionMap hm (hU c.property)).differentiableAt
     (by simp)).hasFDerivAt
   rw [(hasFDerivAt_pi'.1 hA j).fderiv]
-  refine (congrFun (Manifold.mfderiv_comp_subtype_val_apply (I := 𝓘(ℝ, Fin 2 → ℝ))
-    (J := 𝓘(ℝ, Fin 2 → ℝ)) (f := keplerActionMap m κ) (x := c) v) j).trans ?_
-  rw [mfderiv_eq_fderiv]
-  rfl
+  refine (congrFun ((Manifold.mfderiv_comp_subtype_val_apply (I := 𝓘(ℝ, Fin 2 → ℝ))
+    (J := 𝓘(ℝ, Fin 2 → ℝ)) (f := keplerActionMap m κ) (x := c) v).trans
+      (hA.mfderiv_apply v)) j).trans ?_
+  rw [NormedSpace.fromTangentSpace_symm_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.proj_apply]
+  exact congrArg (fun u ↦ fderiv ℝ (keplerActionMap m κ) c u j)
+    (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) _ v)
 
 /-- The covectors `2π da_j` of the actions `a = (I_r, ℓ)` on `U` are `2π dI_r` and `2π dℓ`. -/
 private theorem smul_proj_comp_mfderiv_keplerActionMap (hm : m ≠ 0) {U : Opens (Fin 2 → ℝ)}
@@ -306,13 +317,14 @@ private theorem smul_proj_comp_mfderiv_keplerActionMap (hm : m ≠ 0) {U : Opens
         (keplerActionMap m κ ∘ Subtype.val) c v 0 =
       2 * π * fderiv ℝ (fun c : Fin 2 → ℝ ↦ κ * √(m / (-2 * c 0)) - |c 1|) c v
     rw [mfderiv_keplerActionMap_comp_subtypeVal_apply hm hU]
-    rfl
+    simp [keplerActionMap]
   · change 2 * π * mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
         (keplerActionMap m κ ∘ Subtype.val) c v 1 = 2 * π * v 1
-    rw [mfderiv_keplerActionMap_comp_subtypeVal_apply hm hU,
-      show (fun x : Fin 2 → ℝ ↦ keplerActionMap m κ x 1) = fun x ↦ x 1 from rfl,
-      (hasFDerivAt_apply 1 (c : Fin 2 → ℝ)).fderiv]
-    rfl
+    have h1 : (fun x : Fin 2 → ℝ ↦ keplerActionMap m κ x 1) = fun x ↦ x 1 := by
+      funext x
+      simp [keplerActionMap]
+    rw [mfderiv_keplerActionMap_comp_subtypeVal_apply hm hU, h1,
+      (hasFDerivAt_apply 1 (c : Fin 2 → ℝ)).fderiv, ContinuousLinearMap.proj_apply]
 
 /-- **The bound Kepler problem has global action–angle coordinates.** Let `m, κ > 0` and let `U`
 be an open set of regular bound values `(E, ℓ)`, `ℓ ≠ 0` and `-m κ² / (2 ℓ²) < E < 0`, for instance
