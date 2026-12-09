@@ -10,8 +10,9 @@ public import TauCeti.Algebra.Homology.Contraction.Linear.BaseChange
 public import TauCeti.Algebra.Homology.Hypercube.Transfer
 public import TauCeti.Algebra.Homology.SquareZero.Bockstein
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Change of coefficients for hypercubes of chain complexes
@@ -310,15 +311,6 @@ variable {R ι : Type*} [CommSemiring R] (A : Type*) [CommSemiring A] [Algebra R
   [DecidableEq ι] {C C' : Finset ι → Type*} [∀ S, AddCommMonoid (C S)] [∀ S, Module R (C S)]
   [∀ S, AddCommMonoid (C' S)] [∀ S, Module R (C' S)]
 
-/-- The isomorphism `TensorProduct.piRight` of `A ⊗[R] Π S, C S` with `Π S, A ⊗[R] C S` carries the
-base change of a linear map assembled from blocks `f S T` to the map assembled from the base
-changes of the blocks. -/
-private theorem piRight_comp_baseChange_ofBlocks (f : ∀ S T, C S →ₗ[R] C' T) :
-    (piRight R A A C').toLinearMap ∘ₗ (LinearMap.ofBlocks f).baseChange A =
-      LinearMap.ofBlocks (fun S T ↦ (f S T).baseChange A) ∘ₗ (piRight R A A C).toLinearMap := by
-  ext a x T
-  simp [LinearMap.ofBlocks_apply, tmul_sum]
-
 /-- **The total complex of the base change is the base change of the total complex**: the
 isomorphism `TensorProduct.piRight` of `A ⊗[R] Π S, C S` with `Π S, A ⊗[R] C S` carries the base
 change of the total differential of `H` to the total differential of `H.baseChange A`. -/
@@ -387,32 +379,6 @@ variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι] {C : Finset �
   [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)] (H : ChainHypercube R C) {r : R}
   (hr : ∀ S, IsSMulRegular (C S) r)
 
-/-- The coefficient map to the reduction modulo `r` sends `x` to `(1 ⊗ x_S)_S`. -/
-private theorem reduction_apply (x : (S : Finset ι) → C S) :
-    ((piRight R (R ⧸ Ideal.span {r}) (R ⧸ Ideal.span {r}) C).toLinearMap ∘ₛₗ
-      mkSemilinear R (R ⧸ Ideal.span {r})) x = fun S ↦ (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] x S := by
-  rw [LinearMap.comp_apply, mkSemilinear_apply, LinearEquiv.coe_toLinearMap, piRight_apply,
-    piRightHom_tmul]
-
-/-- The coefficient map to the reduction modulo `r` is onto. -/
-private theorem surjective_reduction :
-    Surjective ((piRight R (R ⧸ Ideal.span {r}) (R ⧸ Ideal.span {r}) C).toLinearMap ∘ₛₗ
-      mkSemilinear R (R ⧸ Ideal.span {r}) (T := (S : Finset ι) → C S)) := fun y ↦ by
-  choose x hx using fun S ↦ exists_one_tmul_eq (Ideal.span {r}) (y S)
-  exact ⟨x, by rw [reduction_apply]; exact funext hx⟩
-
-/-- The kernel of the coefficient map to the reduction modulo `r` is `r` times the total
-complex. -/
-private theorem exact_smul_reduction :
-    Exact (r • · : ((S : Finset ι) → C S) → (S : Finset ι) → C S)
-      ((piRight R (R ⧸ Ideal.span {r}) (R ⧸ Ideal.span {r}) C).toLinearMap ∘ₛₗ
-        mkSemilinear R (R ⧸ Ideal.span {r}) (T := (S : Finset ι) → C S)) := fun x ↦ by
-  simp only [reduction_apply, funext_iff, Pi.zero_apply, one_tmul_eq_zero_iff_exists_smul_eq,
-    Set.mem_range]
-  refine ⟨fun h ↦ ?_, fun ⟨y, hy⟩ S ↦ ⟨y S, by rw [← hy]; rfl⟩⟩
-  choose y hy using h
-  exact ⟨y, hy⟩
-
 /-- The **Bockstein map** of the reduction of a hypercube `H` modulo an element `r` regular on
 every vertex module: the connecting map `LinearMap.bockstein` from the homology of the total
 complex of `H.baseChange (R ⧸ (r))` to the homology of the total complex of `H`, of the short
@@ -423,7 +389,8 @@ noncomputable def bockstein :
         (H.baseChange (R ⧸ Ideal.span {r})).total_comp_total →+
       H.total.homology H.total_comp_total :=
   LinearMap.bockstein H.total_comp_total (H.baseChange (R ⧸ Ideal.span {r})).total_comp_total
-    (IsSMulRegular.pi hr) surjective_reduction exact_smul_reduction
+    (IsSMulRegular.pi hr) (surjective_piRight_comp_mkSemilinear _)
+    (exact_smul_piRight_comp_mkSemilinear r)
     (H.piRight_comp_mkSemilinear_comp_total (R ⧸ Ideal.span {r}))
 
 /-- **The Bockstein map on classes.** If `D b = r a` in the total complex of `H`, the Bockstein of
@@ -435,11 +402,10 @@ theorem bockstein_homologyπ {a b : (S : Finset ι) → C S} (hab : H.total b = 
         (H.baseChange (R ⧸ Ideal.span {r})).total_comp_total
         ⟨fun S ↦ (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] b S, hb⟩) =
       H.total.homologyπ H.total_comp_total ⟨a, ha⟩ := by
-  have hb' := reduction_apply (r := r) b ▸ hb
-  rw [show (⟨fun S ↦ (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] b S, hb⟩ :
-      ker (H.baseChange (R ⧸ Ideal.span {r})).total) = ⟨_, hb'⟩ from
-    Subtype.ext (reduction_apply b).symm]
-  exact LinearMap.bockstein_homologyπ _ _ _ _ _ _ hab hb' ha
+  -- The reduction `(1 ⊗ b_S)_S` of `b` is the image of `b` under the coefficient map.
+  generalize hy : (fun S ↦ (1 : R ⧸ Ideal.span {r}) ⊗ₜ[R] b S) = y at hb ⊢
+  obtain rfl := (piRight_comp_mkSemilinear_apply b).trans hy
+  exact LinearMap.bockstein_homologyπ _ _ _ _ _ _ hab hb ha
 
 include hr in
 /-- **Exactness at the source of the reduction.** A class of the homology of the total complex of
@@ -450,8 +416,8 @@ theorem exact_smul_homologyMap :
           mkSemilinear R (R ⧸ Ideal.span {r}))
         H.total_comp_total (H.baseChange (R ⧸ Ideal.span {r})).total_comp_total
         (H.piRight_comp_mkSemilinear_comp_total (R ⧸ Ideal.span {r}))) :=
-  LinearMap.exact_smul_homologyMap _ _ (IsSMulRegular.pi hr) surjective_reduction
-    exact_smul_reduction _
+  LinearMap.exact_smul_homologyMap _ _ (IsSMulRegular.pi hr)
+    (surjective_piRight_comp_mkSemilinear _) (exact_smul_piRight_comp_mkSemilinear r) _
 
 /-- **Exactness at the reduced homology.** A class of the homology of the total complex of
 `H.baseChange (R ⧸ (r))` is the reduction of a class of `H` exactly when its Bockstein vanishes. -/
@@ -482,7 +448,7 @@ theorem homologyMap_surjective_iff_isSMulRegular :
         (H.piRight_comp_mkSemilinear_comp_total (R ⧸ Ideal.span {r}))) ↔
       IsSMulRegular (H.total.homology H.total_comp_total) r :=
   LinearMap.homologyMap_surjective_iff_isSMulRegular _ _ (IsSMulRegular.pi hr)
-    surjective_reduction exact_smul_reduction _
+    (surjective_piRight_comp_mkSemilinear _) (exact_smul_piRight_comp_mkSemilinear r) _
 
 end Reduction
 

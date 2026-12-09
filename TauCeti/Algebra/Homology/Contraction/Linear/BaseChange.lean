@@ -52,9 +52,8 @@ noncomputable def baseChange : LinearContraction (dM.baseChange A) (dN.baseChang
   proj_comp_dM := by rw [← LinearMap.baseChange_comp, c.proj_comp_dM, LinearMap.baseChange_comp]
   proj_comp_incl := by rw [← LinearMap.baseChange_comp, c.proj_comp_incl, LinearMap.baseChange_id]
   dM_comp_homotopy_add_homotopy_comp_dM := by
-    rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp, ← LinearMap.baseChange_add,
-      c.dM_comp_homotopy_add_homotopy_comp_dM, LinearMap.baseChange_sub, LinearMap.baseChange_id,
-      LinearMap.baseChange_comp]
+    simp only [← LinearMap.baseChange_comp, ← LinearMap.baseChange_add,
+      c.dM_comp_homotopy_add_homotopy_comp_dM, LinearMap.baseChange_sub, LinearMap.baseChange_id]
 
 /-- The inclusion of the base-changed contraction is the base change of the inclusion. -/
 @[simp]
