@@ -8,7 +8,6 @@ module
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.RingTheory.Flat.Descent
-import TauCeti.RingTheory.TensorProduct.Descent
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
@@ -153,13 +152,13 @@ theorem baseChangeMap_injective [Module.Flat k K] {H L : _root_.CommHopfAlgCat.{
   Module.Flat.lTensor_preserves_injective_linearMap φ.hom.toLinearMap hφ
 
 /-- Faithful flatness of a morphism of commutative Hopf algebras descends along a faithfully flat
-extension of the base ring: if the scalar extension of `φ` is faithfully flat, then so is `φ`. -/
-theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap {S : Type v}
-    [CommRing S] [Algebra k S] [Module.FaithfullyFlat k S] {H L : _root_.CommHopfAlgCat.{v} k}
-    (φ : H ⟶ L) (h : (baseChangeMap (K := S) φ).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+extension `K` of the base ring: if the scalar extension of `φ` is faithfully flat, then so is `φ`.
+The extension `K` may lie in a different universe from the Hopf algebras. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap
+    [Module.FaithfullyFlat k K] {H L : _root_.CommHopfAlgCat.{v} k}
+    (φ : H ⟶ L) (h : (baseChangeMap (K := K) φ).hom.toAlgHom.toRingHom.FaithfullyFlat) :
     φ.hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  refine RingHom.FaithfullyFlat.codescendsAlong_faithfullyFlat.of_tensorProduct_map (S := S)
-    φ.hom.toAlgHom ?_
+  refine RingHom.FaithfullyFlat.of_lTensor (S := k) K (f := φ.hom.toAlgHom) ?_
   rwa [hom_baseChangeMap, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom] at h
 
 /-- Base change is functorial on commutative Hopf algebras. -/

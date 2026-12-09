@@ -202,19 +202,35 @@ end Quotient
 
 section SMulTop
 
-variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+variable {R A B : Type*} [CommRing R] [CommRing A] [Ring B] [Algebra R A] [Algebra R B]
 
-/-- For an ideal `I` of a commutative `R`-algebra `A`, an element of `A ⊗[R] B` lies in the
-submodule `I • ⊤` of the `A`-module `A ⊗[R] B` exactly when its image in `(A ⧸ I) ⊗[R] B`
-vanishes. -/
+/-- For an ideal `I` of a commutative `R`-algebra `A` and an `R`-algebra `B`, which need not be
+commutative, an element of `A ⊗[R] B` lies in the submodule `I • ⊤` of the `A`-module `A ⊗[R] B`
+exactly when its image in `(A ⧸ I) ⊗[R] B` vanishes. -/
 theorem mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero (I : Ideal A) {m : A ⊗[R] B} :
     m ∈ I • (⊤ : Submodule A (A ⊗[R] B)) ↔
       Algebra.TensorProduct.map (Quotient.mkₐ R I) (AlgHom.id R B) m = 0 := by
-  have h : (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := B)).toRingHom =
-      algebraMap A (A ⊗[R] B) :=
-    RingHom.ext fun a ↦ by simp
-  rw [← RingHom.mem_ker, ker_tensorProduct_map_quotient_id, leftTensorIdeal_def, h,
-    smul_top_eq_map, Submodule.restrictScalars_mem]
+  -- Both conditions say that `m` lies in the image of `I ⊗[R] B`.
+  rw [← RingHom.mem_ker, ker_tensorProduct_map_quotient_id, mem_leftTensorIdeal_iff]
+  refine ⟨fun hm ↦ ?_, ?_⟩
+  · have key (a : A) (ha : a ∈ I) (t : A ⊗[R] B) :
+        a • t ∈ LinearMap.range ((I.restrictScalars R).subtype.rTensor B) := by
+      induction t using TensorProduct.inductionOn with
+      | tmul x y =>
+        exact ⟨⟨a * x, I.mul_mem_right x ha⟩ ⊗ₜ[R] y, by
+          rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, TensorProduct.smul_tmul',
+            smul_eq_mul]⟩
+      | add s t hs ht => rw [smul_add]; exact add_mem hs ht
+    exact Submodule.smul_induction_on hm (fun a ha t _ ↦ key a ha t) fun s t hs ht ↦
+      add_mem hs ht
+  · rintro ⟨z, rfl⟩
+    induction z using TensorProduct.inductionOn with
+    | tmul a y =>
+      have h : (a : A) ⊗ₜ[R] y = (a : A) • ((1 : A) ⊗ₜ[R] y) := by
+        rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+      rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, h]
+      exact Submodule.smul_mem_smul a.property Submodule.mem_top
+    | add s t hs ht => rw [map_add]; exact add_mem hs ht
 
 end SMulTop
 

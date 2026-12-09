@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Nilpotent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -20,7 +21,9 @@ Equivalently, a commutative Hopf algebra over a field is faithfully flat over ea
 subalgebras, and a homomorphism of affine groups whose coordinate map is injective is a faithfully
 flat quotient map. No reducedness or finiteness hypothesis is needed: the statement covers
 nonreduced `H` in characteristic `p`, such as the inclusion of `k[x ^ p] ⧸ (x ^ p ^ 2)` in
-`k[x] ⧸ (x ^ p ^ 2)`, the coordinate map of the Frobenius quotient `α_{p²} → α_p`.
+`k[x] ⧸ (x ^ p ^ 2)`. This is the coordinate map of the quotient map from `α_{p²}` onto the image
+of its relative Frobenius `α_{p²} → α_{p²}⁽ᵖ⁾`, `x ↦ x ^ p`. Since `α_{p²}` is defined over `𝔽_p`,
+its Frobenius twist is `α_{p²}` again, and the image is the subgroup `α_p`.
 
 The proof has four steps.
 
@@ -105,7 +108,8 @@ private theorem faithfullyFlat_of_injective_of_isReduced_iterateFrobeniusRange [
     [Algebra.FiniteType k H] [Algebra.FiniteType k K] (p n : ℕ) [ExpChar k p] [PerfectRing k p]
     [ExpChar H p] [IsReduced (iterateFrobeniusRange k H p n)] (f : H ⟶ K)
     (hf : Function.Injective f.hom) : f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  have hA := isHopfSubalgebra_iterateFrobeniusRange k H p n
+  have hA : (iterateFrobeniusRange k H p n).IsHopfSubalgebra :=
+    isHopfSubalgebra_iterateFrobeniusRange k H p n
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   have hιf : (hopfSubalgebraι hA ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat :=
     faithfullyFlat_of_dominant _ (RingHom.denseRange_comap_of_injective _
@@ -114,9 +118,10 @@ private theorem faithfullyFlat_of_injective_of_isReduced_iterateFrobeniusRange [
   have hker : (kernelCompositeMap (hopfSubalgebraι hA) f).hom.toAlgHom.toRingHom.FaithfullyFlat :=
     _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_injective_of_isNilpotent_augmentation _
       ((hopfSubalgebraι hA).kernelCompositeMap_injective f hιf.flat hf)
-      (isNilpotent_augmentation_quotient_kernelHopfIdeal_hopfSubalgebraι hA fun x ↦
-        ⟨p ^ n, (pow_pos (expChar_pos k p) n).ne', pow_mem_iterateFrobeniusRange k n x⟩)
-  exact (hopfSubalgebraι hA).faithfullyFlat_of_comp_of_kernelCompositeMap f hιf hker
+      (isNilpotent_augmentation_quotient_kernelHopfIdeal_hopfSubalgebraι hA
+        (IsNoetherian.noetherian _) fun x _ ↦
+          ⟨p ^ n, (pow_pos (expChar_pos k p) n).ne', pow_mem_iterateFrobeniusRange k n x⟩)
+  exact f.faithfullyFlat_of_comp_of_kernelCompositeMap (hopfSubalgebraι hA) hιf hker
 
 /-- An injective morphism of finite-type commutative Hopf algebras over an algebraically closed
 field is faithfully flat. In characteristic zero the source is reduced by Cartier's theorem; in
