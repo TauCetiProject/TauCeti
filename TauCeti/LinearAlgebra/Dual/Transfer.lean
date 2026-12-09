@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Exact
 Let `A` be a commutative algebra over `R` and let `t : A →ₗ[R] R` have perfect
 multiplication pairing. Composing with `t` identifies the `A`-valued dual of every
 `A`-module with its `R`-valued dual. No freeness of the module over `A` is needed.
+For a module reflexive over `R`, the pairing `(f, m) ↦ t (f m)` is then perfect over `R`.
 For a Gorenstein order with a chosen generator of its base-ring dual, this is the
 comparison between order-valued and base-ring-valued lattice duals.
 
@@ -102,6 +103,12 @@ def dualTransferEquiv : (M →ₗ[A] A) ≃ₗ[R] (M →ₗ[R] R) :=
 @[simp]
 theorem dualTransferEquiv_apply (f : M →ₗ[A] A) (m : M) :
     t.dualTransferEquiv f m = t (f m) := (rfl)
+
+/-- For a module reflexive over the base ring, `(f, m) ↦ t (f m)` is a perfect pairing between
+the algebra-valued dual and the module. For instance a finite projective module over a
+Gorenstein order that is finite free over the base ring. -/
+instance isPerfPair_dualTransfer [Module.IsReflexive R M] : (t.dualTransfer (M := M)).IsPerfPair :=
+  .of_bijective _ t.dualTransferEquiv.bijective
 
 /-- The trace identity characterizing the inverse dual comparison. -/
 @[simp]
