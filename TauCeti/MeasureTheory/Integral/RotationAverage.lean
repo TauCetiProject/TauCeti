@@ -87,6 +87,7 @@ theorem rotationAverage_const {m : ℕ} (hm : m ≠ 0) (c : E) :
   ext t
   simp [rotationAverage_apply, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hm]
 
+@[simp]
 theorem rotationAverage_add (m : ℕ) (u v : ℝ → E) :
     rotationAverage m (u + v) = rotationAverage m u + rotationAverage m v := by
   ext t
@@ -98,11 +99,13 @@ theorem rotationAverage_neg (m : ℕ) (u : ℝ → E) :
   ext t
   simp [rotationAverage_apply, Finset.sum_neg_distrib, smul_neg]
 
+@[simp]
 theorem rotationAverage_sub (m : ℕ) (u v : ℝ → E) :
     rotationAverage m (u - v) = rotationAverage m u - rotationAverage m v := by
   ext t
   simp [rotationAverage_apply, Finset.sum_sub_distrib, smul_sub]
 
+@[simp]
 theorem rotationAverage_smul (m : ℕ) (c : ℝ) (u : ℝ → E) :
     rotationAverage m (c • u) = c • rotationAverage m u := by
   ext t
