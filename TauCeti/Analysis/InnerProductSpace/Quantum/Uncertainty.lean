@@ -29,7 +29,7 @@ on a complex inner-product space. The exclusion uses
 - `LinearPMap.IsFormalAdjoint.canonical_commutator_lower_bound` :
   `(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ - a • ψ‖ * ‖Q ψ - b • ψ‖` for all real `a, b`, for formally
   self-adjoint `P, Q` with `P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`.
-- `LinearPMap.IsFormalAdjoint.canonical_commutator_not_eigenvector` :
+- `LinearPMap.IsFormalAdjoint.not_eigenvector_left_and_right_of_canonical_commutator` :
   no nonzero vector in `D(PQ) ∩ D(QP)` with `[P, Q] ψ = I • ψ` for formally self-adjoint
   `P, Q` is an eigenvector of `P` or `Q`.
 
@@ -51,23 +51,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 namespace LinearPMap.IsFormalAdjoint
 
-/-- For a symmetric `A` and a real `c`, the shift `A - c` is symmetric: this is
-`LinearPMap.IsFormalAdjoint.inner_smul_sub_eq` with the shift written as `A x - c • x`. -/
-private lemma inner_sub_ofReal_smul_eq {A : E →ₗ.[ℂ] E} (hA : A.IsFormalAdjoint A) (c : ℝ)
-    (x y : A.domain) :
-    ⟪A x - (c : ℂ) • (x : E), y⟫_ℂ = ⟪(x : E), A y - (c : ℂ) • (y : E)⟫_ℂ := by
-  have h := hA.inner_smul_sub_eq (c : ℂ) x y
-  rwa [Complex.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (A y), inner_neg_right,
-    neg_inj] at h
-
-private lemma map_sub_smul_mem (T : E →ₗ.[ℂ] E) (c : ℝ) {x y : E}
-    (hx : x ∈ T.domain) (hy : y ∈ T.domain) (hxy : x - (c : ℂ) • y ∈ T.domain) :
-    T ⟨x - (c : ℂ) • y, hxy⟩ = T ⟨x, hx⟩ - (c : ℂ) • T ⟨y, hy⟩ := by
-  have hsub : (⟨x - (c : ℂ) • y, hxy⟩ : T.domain) = ⟨x, hx⟩ - (c : ℂ) • ⟨y, hy⟩ :=
-    Subtype.ext (by simp)
-  rw [hsub]
-  exact (T.map_sub _ _).trans (by rw [T.map_smul])
-
 private lemma two_mul_im_inner_sub_eq_norm_commutator {A B : E →ₗ.[ℂ] E}
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) (a b : ℝ) {ψ : E}
     (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
@@ -83,9 +66,9 @@ private lemma two_mul_im_inner_sub_eq_norm_commutator {A B : E →ₗ.[ℂ] E}
   have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ :=
     hB.inner_sub_ofReal_smul_eq b ⟨ψ, hψB⟩ ⟨u, huB⟩
   have hAv : A ⟨v, hvA⟩ = A ⟨B ⟨ψ, hψB⟩, hAB⟩ - (b : ℂ) • A ⟨ψ, hψA⟩ :=
-    map_sub_smul_mem A b hAB hψA hvA
+    A.apply_sub_smul (b : ℂ) hAB hψA hvA
   have hBu : B ⟨u, huB⟩ = B ⟨A ⟨ψ, hψA⟩, hBA⟩ - (a : ℂ) • B ⟨ψ, hψB⟩ :=
-    map_sub_smul_mem B a hBA hψB huB
+    B.apply_sub_smul (a : ℂ) hBA hψB huB
   have hcomm : (A ⟨v, hvA⟩ - (a : ℂ) • v) - (B ⟨u, huB⟩ - (b : ℂ) • u) =
       A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩ := by
     rw [hAv, hBu]
@@ -115,8 +98,9 @@ public theorem commutator_uncertainty {A B : E →ₗ.[ℂ] E}
 
 /-- **Homogeneous canonical commutator bound**: if `P, Q` are formally self-adjoint with
 `P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`, then for all real `a, b`,
-`(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ - a • ψ‖ * ‖Q ψ - b • ψ‖`. Taking `a, b` the expectations of `P, Q`
-gives the lower bound `½‖ψ‖²` on the uncertainty product `Δ_ψ P · Δ_ψ Q`. -/
+`(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ - a • ψ‖ * ‖Q ψ - b • ψ‖`. For a unit vector `ψ` and `a, b` the
+expectations of `P, Q`, the right side is the uncertainty product `Δ_ψ P · Δ_ψ Q`, so
+`Δ_ψ P · Δ_ψ Q ≥ ½`; for a nonzero `ψ`, divide by `‖ψ‖²`. -/
 public theorem canonical_commutator_lower_bound {P Q : E →ₗ.[ℂ] E}
     (hP : P.IsFormalAdjoint P) (hQ : Q.IsFormalAdjoint Q) (a b : ℝ) {ψ : E}
     (hψP : ψ ∈ P.domain) (hψQ : ψ ∈ Q.domain)
@@ -124,13 +108,12 @@ public theorem canonical_commutator_lower_bound {P Q : E →ₗ.[ℂ] E}
     (hPQ : P ⟨Q ⟨ψ, hψQ⟩, hPQ_dom⟩ - Q ⟨P ⟨ψ, hψP⟩, hQP_dom⟩ = Complex.I • ψ) :
     (1 / 2 : ℝ) * ‖ψ‖ ^ 2 ≤ ‖P ⟨ψ, hψP⟩ - (a : ℂ) • ψ‖ * ‖Q ⟨ψ, hψQ⟩ - (b : ℂ) • ψ‖ := by
   have h := commutator_uncertainty hP hQ a b hψP hψQ hPQ_dom hQP_dom
-  rw [hPQ, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_mul, Complex.norm_I, one_mul] at h
-  simpa using h
+  simpa [hPQ, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_mul] using h
 
 /-- **Eigenvector exclusion for canonical pairs**: a nonzero vector `ψ` in `D(PQ) ∩ D(QP)` with
 `P (Q ψ) - Q (P ψ) = I • ψ` for formally self-adjoint `P, Q` cannot be an eigenvector of `P` or
 of `Q`. -/
-public theorem canonical_commutator_not_eigenvector {P Q : E →ₗ.[ℂ] E}
+public theorem not_eigenvector_left_and_right_of_canonical_commutator {P Q : E →ₗ.[ℂ] E}
     (hP : P.IsFormalAdjoint P) (hQ : Q.IsFormalAdjoint Q) {ψ : E}
     (hψ : ψ ≠ 0) (hψP : ψ ∈ P.domain) (hψQ : ψ ∈ Q.domain)
     (hPQ_dom : Q ⟨ψ, hψQ⟩ ∈ P.domain) (hQP_dom : P ⟨ψ, hψP⟩ ∈ Q.domain)

@@ -60,6 +60,8 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
+* `LinearPMap.IsFormalAdjoint.inner_sub_ofReal_smul_eq`: a real shift `A - c` of a symmetric
+  map is symmetric, and `LinearPMap.apply_sub_smul`: a partial linear map is linear on its domain.
 * `LinearPMap.sub_mul_norm_le_norm_smul_sub` and `LinearPMap.norm_apply_le_max_mul_norm_smul_sub`:
   for a map bounded below by `γ` and real `t`, the shift `t - A` dominates `(γ - t) ‖x‖`, and
   for `t < γ` also `‖A x‖ / max 1 (|γ| / (γ - t))`.
@@ -779,6 +781,23 @@ theorem IsFormalAdjoint.inner_smul_sub_eq {A B : E →ₗ.[𝕜] E} (hAB : A.IsF
     inner 𝕜 (c • (x : E) - A x) (y : E) =
       inner 𝕜 (x : E) ((starRingEnd 𝕜) c • (y : E) - B y) := by
   rw [inner_sub_left, inner_smul_left, inner_sub_right, inner_smul_right, hAB x y]
+
+/-- **Real shifts of a symmetric map are symmetric.** If `A` is formally self-adjoint and `c` is
+real, then `A x - c • x` and `A y - c • y` pair as `x` and `y` do. -/
+theorem IsFormalAdjoint.inner_sub_ofReal_smul_eq {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (c : ℝ) (x y : A.domain) :
+    inner 𝕜 (A x - (c : 𝕜) • (x : E)) (y : E) = inner 𝕜 (x : E) (A y - (c : 𝕜) • (y : E)) := by
+  have h := hA.inner_smul_sub_eq (c : 𝕜) x y
+  rwa [RCLike.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (A y), inner_neg_right,
+    neg_inj] at h
+
+/-- A partial linear map is linear on its domain: `T (x - c • y) = T x - c • T y` whenever
+`x`, `y` and `x - c • y` lie in the domain. -/
+theorem apply_sub_smul (T : E →ₗ.[𝕜] E) (c : 𝕜) {x y : E} (hx : x ∈ T.domain)
+    (hy : y ∈ T.domain) (hxy : x - c • y ∈ T.domain) :
+    T ⟨x - c • y, hxy⟩ = T ⟨x, hx⟩ - c • T ⟨y, hy⟩ := by
+  have hsub : (⟨x - c • y, hxy⟩ : T.domain) = ⟨x, hx⟩ - c • ⟨y, hy⟩ := Subtype.ext (by simp)
+  rw [hsub, T.map_sub, T.map_smul]
 
 /-- **Conjugate-shift surjectivity makes the domain dense.** If `B` is a formal adjoint of `A` and
 both `x ↦ c • x - A x` and `y ↦ conj c • y - B y` are surjective, then `A` is densely defined. -/
