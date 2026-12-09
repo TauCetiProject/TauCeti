@@ -192,16 +192,10 @@ theorem isHomotopyKSheaf_localChainKPresheaf (hbot : Z ⊥ = ∅)
       rw [IsColimit.desc_self]
       infer_instance⟩
 
-variable (M) in
-/-- The monotone assignment `K ↦ K` of the compact subsets of `M` to subsets of `M`, along which
-`TauCeti.localChainKPresheaf` gives the local chains `K ↦ C_(p - •)(M, M ∖ K)`. -/
-abbrev compactsCoe : Compacts (TopCat.of M) →o Set M :=
-  ⟨fun K ↦ (K : Set M), fun _ _ ↦ id⟩
-
 /-- **Local chains form a homotopy K-sheaf.** On a locally compact Hausdorff space `M`, the relative
 singular chains `K ↦ C_(p - •)(M, M ∖ K)` on the compact subsets of `M` form a homotopy K-sheaf. -/
 theorem isHomotopyKSheaf_localChainKPresheaf_coe [T2Space M] [LocallyCompactSpace M] :
-    (localChainKPresheaf R (compactsCoe M) p).IsHomotopyKSheaf :=
+    (localChainKPresheaf R (Compacts.coeOrderHom (TopCat.of M)) p).IsHomotopyKSheaf :=
   isHomotopyKSheaf_localChainKPresheaf R _ p rfl (fun _ _ ↦ subset_rfl) (fun _ _ ↦ subset_rfl)
     (fun K ↦ K.isCompact.isClosed) fun K _ hT hTK ↦
       let ⟨L, hL, hLT⟩ := K.exists_mem_compactNhds_disjoint hT.isClosed hTK.symm

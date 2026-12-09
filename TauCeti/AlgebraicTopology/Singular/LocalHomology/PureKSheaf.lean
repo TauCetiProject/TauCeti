@@ -34,9 +34,10 @@ dimension `n`) and `TauCeti.isPure_localChainKPresheaf_coe_halfSpace` (manifolds
 closed half-space of such a space) hold, from the general criterion
 `TauCeti.isPure_localChainKPresheaf_coe_of_isZero`. Its cohomology in degree `0` is the K-sheaf
 `K ↦ Hₙ(M, M ∖ K)`: for a manifold without boundary this is the orientation sheaf `o_M`
-(`TauCeti.orientationKSheaf`), and for a manifold with boundary it is the orientation sheaf
-relative to the boundary, `o_(M rel ∂)` (`TauCeti.isKSheaf_localHomologyKPresheaf_halfSpace`),
-whose stalks vanish at the boundary points.
+(`TauCeti.orientationKSheaf`), and for a manifold with boundary it is a K-sheaf
+(`TauCeti.isKSheaf_localHomologyKPresheaf_halfSpace`) whose stalks vanish at the boundary points,
+a model for the orientation sheaf relative to the boundary, `o_(M rel ∂)`; its identification
+with `o_(M rel ∂)` is not proved here.
 
 Purity is what identifies the cohomology of a homotopy K-sheaf with Čech cohomology of its
 cohomology sheaf in degree `0` (Pardon, Proposition A.5.4). For local chains, restricted to a
@@ -82,8 +83,8 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 the K-presheaf of local chains `K ↦ C_(p - •)(M, M ∖ K)` is the local homology K-presheaf
 `K ↦ Hₖ(M, M ∖ K)`. -/
 def localChainKPresheafHomologyIso (p : ℤ) (k : ℕ) {i : ℤ} (hi : p - k = i) :
-    localChainKPresheaf R (compactsCoe M) p ⋙ homologyFunctor A (ComplexShape.up ℤ) i ≅
-      localHomologyKPresheaf R M k :=
+    localChainKPresheaf R (Compacts.coeOrderHom (TopCat.of M)) p ⋙
+        homologyFunctor A (ComplexShape.up ℤ) i ≅ localHomologyKPresheaf R M k :=
   NatIso.ofComponents
     (fun K ↦ (localChainComplex R (K.unop : Set M)).extendHomologyIso
       (ComplexShape.embeddingUpIntLE p) hi)
@@ -125,7 +126,7 @@ theorem isPure_localChainKPresheaf_coe_of_isZero [T2Space M] [LocallyCompactSpac
     (hx : ∀ (x : M) {k : ℕ}, k ≠ n → IsZero (localHomology R {x} k))
     (hK : ∀ x : M, ∃ U ∈ 𝓝 x, ∃ m : ℕ, ∀ K : Set M, IsCompact K → K ⊆ U →
       ∀ {k : ℕ}, m < k → IsZero (localHomology R K k)) :
-    (localChainKPresheaf R (compactsCoe M) n).IsPure where
+    (localChainKPresheaf R (Compacts.coeOrderHom (TopCat.of M)) n).IsPure where
   toIsHomotopyKSheaf := isHomotopyKSheaf_localChainKPresheaf_coe R n
   exactAt_singleton x i hi := (localChainComplex_extend_exactAt_iff R _ _ _).2
     fun k hk ↦ hx x fun h ↦ hi (by omega)
@@ -150,7 +151,7 @@ Definition A.5.1): the local homology `Hₖ(M, M ∖ {x})` vanishes for `k ≠ n
 vanishes for `k > n` and every compact `K`. Its cohomology in degree `0` is the orientation sheaf
 `K ↦ Hₙ(M, M ∖ K)` (`TauCeti.localChainKPresheafHomologyIso`). -/
 theorem isPure_localChainKPresheaf_coe [ChartedSpace E M] (hn : finrank ℝ E = n) :
-    (localChainKPresheaf N (compactsCoe M) n).IsPure :=
+    (localChainKPresheaf N (Compacts.coeOrderHom (TopCat.of M)) n).IsPure :=
   have := ChartedSpace.locallyCompactSpace E M
   isPure_localChainKPresheaf_coe_of_isZero N
     (fun x _ hk ↦ isZero_singularHomology_complSingleton_of_ne N (chartAt E x)
@@ -164,15 +165,12 @@ variable {f : StrongDual ℝ E}
 functional on a real normed space `E` of dimension `n`, and let `M` be a Hausdorff space charted
 on the half-space `{x | 0 ≤ f x}`, a topological `n`-manifold with boundary. Then the local
 chains `K ↦ C_(n - •)(M, M ∖ K)`, with coefficients in a module, form a pure homotopy K-sheaf
-(Pardon, Definition A.5.1). Its cohomology in degree `0` is the orientation sheaf relative to the
-boundary, `K ↦ Hₙ(M, M ∖ K)` (`TauCeti.localChainKPresheafHomologyIso`), whose stalks vanish at
-the boundary points
+(Pardon, Definition A.5.1). Its cohomology in degree `0` is `K ↦ Hₙ(M, M ∖ K)`
+(`TauCeti.localChainKPresheafHomologyIso`), a K-sheaf whose stalks vanish at the boundary points
 (`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero`). -/
 theorem isPure_localChainKPresheaf_coe_halfSpace [ChartedSpace ↥{x : E | 0 ≤ f x} M]
     (hf : f ≠ 0) (hn : finrank ℝ E = n) :
-    (localChainKPresheaf N (compactsCoe M) n).IsPure :=
-  have : LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
-    (isClosed_le continuous_const f.continuous).locallyCompactSpace
+    (localChainKPresheaf N (Compacts.coeOrderHom (TopCat.of M)) n).IsPure :=
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   isPure_localChainKPresheaf_coe_of_isZero N
     (fun x _ hk ↦ isZero_localHomology_singleton_of_mem_source_halfSpace N _ hf hn

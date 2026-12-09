@@ -52,6 +52,12 @@ The argument is Hatcher's, run on the half-space model.
   (`TauCeti.isZero_localHomology_of_subset_source_halfSpace`), and covering a compact set by
   finitely many compact pieces in chart sources gives the theorem
   (`TauCeti.isZero_localHomology_of_isCompact_of_forall_mem_nhds`).
+* **Points.** At a point of `M` the local homology vanishes outside the dimension
+  (`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace`): at an interior point
+  excision computes it in `E` (`TauCeti.isZero_localHomology_halfSpace_singleton_of_pos`), and at
+  a boundary point it vanishes in every degree
+  (`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero`). This is the
+  input to the purity of local chains on a manifold with boundary.
 
 ## References
 
@@ -106,7 +112,25 @@ theorem isZero_localHomology_halfSpace_singleton (hf : f ≠ 0) {x : ↥{x : E |
   isZero_localHomology_halfSpace_of_starConvex R hf (p := x) (by simpa using starConvex_singleton _)
     (by simp) hx (by simp) k
 
+/-- The inclusion of the open half-space `{x | 0 < f x}` of `H = {x | 0 ≤ f x}` into `E` is an
+open embedding. -/
+private lemma isOpenEmbedding_val_val_halfSpace_pos :
+    IsOpenEmbedding fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E) := by
+  refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
+  have : range (fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E)) = {y : E | 0 < f y} := by
+    ext y
+    refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
+    rintro ⟨z, rfl⟩
+    exact z.property
+  rw [this]
+  exact isOpen_lt continuous_const f.continuous
+
 variable [FiniteDimensional ℝ E] {n : ℕ}
+
+/-- A closed half-space `{x | 0 ≤ f x}` of a finite-dimensional real normed space is locally
+compact. -/
+instance locallyCompactSpace_halfSpace : LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
+  (isClosed_le continuous_const f.continuous).locallyCompactSpace
 
 /-- Local homology of the half-space along a compact convex set in the open half-space `f > 0`
 vanishes above the dimension. The open half-space is open both in `H = {x | 0 ≤ f x}` and in `E`,
@@ -120,15 +144,7 @@ private theorem isZero_localHomology_halfSpace_of_pos (hn : finrank ℝ E = n)
   let j : C(O, ↥{x : E | 0 ≤ f x}) := ⟨Subtype.val, continuous_subtypeVal⟩
   let j' : C(O, E) := ⟨fun z ↦ z.val.val, continuous_subtypeVal.comp continuous_subtypeVal⟩
   have hj : IsOpenEmbedding j := hO.isOpenEmbedding_subtypeVal
-  have hj' : IsOpenEmbedding j' := by
-    refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
-    have : range j' = {y : E | 0 < f y} := by
-      ext y
-      refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
-      rintro ⟨z, rfl⟩
-      exact z.property
-    rw [this]
-    exact isOpen_lt continuous_const f.continuous
+  have hj' : IsOpenEmbedding j' := isOpenEmbedding_val_val_halfSpace_pos
   have hKj : j ⁻¹' K = j' ⁻¹' (Subtype.val '' K) := by
     ext z
     exact (Subtype.val_injective.mem_set_image (a := z.val) (s := K)).symm
@@ -197,26 +213,17 @@ theorem isZero_localHomology_halfSpace_singleton_of_pos (hn : finrank ℝ E = n)
     IsZero (localHomology R {y} k) := by
   let O : Set ↥{x : E | 0 ≤ f x} := {x | 0 < f x}
   have hO : IsOpen O := isOpen_lt continuous_const (f.continuous.comp continuous_subtypeVal)
-  -- The inclusion of the open half-space into `E` is an open embedding.
-  have hj : IsOpenEmbedding fun z : O ↦ (z.val : E) := by
-    refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
-    have : range (fun z : O ↦ (z.val : E)) = {y : E | 0 < f y} := by
-      ext y
-      refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
-      rintro ⟨z, rfl⟩
-      exact z.property
-    rw [this]
-    exact isOpen_lt continuous_const f.continuous
   exact ((isZero_singularHomology_complSingleton_of_ne R (OpenPartialHomeomorph.refl E)
-    (mem_univ (y : E)) hn hk).of_iso (localHomologyIsoOfIsOpenEmbedding R hj ⟨y, hy⟩ k)).of_iso
+    (mem_univ (y : E)) hn hk).of_iso (localHomologyIsoOfIsOpenEmbedding R
+      isOpenEmbedding_val_val_halfSpace_pos (⟨y, hy⟩ : O) k)).of_iso
       (localHomologyIsoOfIsOpenEmbedding R hO.isOpenEmbedding_subtypeVal ⟨y, hy⟩ k).symm
 
 omit [FiniteDimensional ℝ E] in
 /-- **The local homology of a manifold with boundary vanishes at its boundary points.** For a
 chart `φ : M → H = {x | 0 ≤ f x}` with `f ≠ 0` and a point `x` of its source mapped to the
 boundary hyperplane `f = 0`, `Hₖ(M, M ∖ {x})` vanishes in every degree. So the K-sheaf
-`K ↦ Hₙ(M, M ∖ K)` of a manifold with boundary has zero stalks at the boundary: it is the
-orientation sheaf relative to the boundary. -/
+`K ↦ Hₙ(M, M ∖ K)` of a manifold with boundary has zero stalks at the boundary, as the
+orientation sheaf relative to the boundary does. -/
 theorem isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero (hf : f ≠ 0)
     {x : M} (hx : x ∈ φ.source) (hfx : f (φ x) = 0) (k : ℕ) : IsZero (localHomology R {x} k) :=
   (isZero_localHomology_halfSpace_singleton R hf hfx k).of_iso
