@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Embedding
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Prod
 
 /-!
-# Decomposing the increasing pairs of `Fin (m + 1)` and of a finset
+# Decomposing the increasing pairs of `Fin (m + 1)`
 
 The increasing pairs `i < j` of indices in `Fin (m + 1)` split in two ways into the image of the
 increasing pairs of `Fin m` and the pairs through one index. Removing the index `0`, the remaining
@@ -18,18 +17,12 @@ pairs are the shifts `(i + 1, j + 1)`. Removing an index `j`, the pairs avoiding
 under `j.succAbove`. These are the decompositions behind an expansion along the first row, or
 along any row, of a function of the entries `i < j` of a matrix, such as the Pfaffian.
 
-For a finset `s` of `k` elements of a linear order, the increasing pairs with both endpoints in `s`
-are the images of the increasing pairs of `Fin k` under the increasing enumeration of `s`. This
-restricts a function of the entries `i < j` of a matrix to a principal minor.
-
 ## Main results
 
 * `Fin.filter_lt_eq_map_succEmb_union`: the pairs `i < j` in `Fin (m + 1)` are the pairs
   `(0, j + 1)` and the shifts of the pairs `i < j` in `Fin m`.
 * `Fin.filter_lt_eq_map_succAboveEmb_union`: the pairs `i < j` in `Fin (m + 1)` are the images
   under `j.succAbove` of the pairs `i < j` in `Fin m` and the pairs having `j` as an endpoint.
-* `Finset.mem_map_prodMap_orderEmbOfFin_iff`: the images of the pairs `i < j` in `Fin k` under
-  the increasing enumeration of `s` are the pairs `a < b` with `a, b ∈ s`.
 -/
 
 public section
@@ -69,26 +62,3 @@ theorem filter_lt_eq_map_succAboveEmb_union {m : ℕ} (j : Fin (m + 1)) :
     exacts [succAbove_lt_succAbove_iff.2 hab, hab]
 
 end Fin
-
-namespace Finset
-
-/-- **The increasing pairs of a finset.** The images of the pairs `i < j` in `Fin k` under the
-increasing enumeration of a finset `s` of `k` elements of a linear order are the pairs `a < b`
-with both endpoints in `s`. -/
-theorem mem_map_prodMap_orderEmbOfFin_iff {α : Type*} [LinearOrder α] (s : Finset α) {k : ℕ}
-    (h : s.card = k) {p : α × α} :
-    p ∈ ({q | q.1 < q.2} : Finset (Fin k × Fin k)).map
-        ((s.orderEmbOfFin h).toEmbedding.prodMap (s.orderEmbOfFin h).toEmbedding) ↔
-      p.1 < p.2 ∧ p.1 ∈ s ∧ p.2 ∈ s := by
-  constructor
-  · rintro hp
-    obtain ⟨q, hq, rfl⟩ := mem_map.1 hp
-    simpa using hq
-  · rintro ⟨hlt, h₁, h₂⟩
-    obtain ⟨i, hi⟩ : p.1 ∈ Set.range (s.orderEmbOfFin h) := by simpa using h₁
-    obtain ⟨j, hj⟩ : p.2 ∈ Set.range (s.orderEmbOfFin h) := by simpa using h₂
-    refine mem_map.2 ⟨(i, j), ?_, ?_⟩
-    · simpa [← hi, ← hj] using hlt
-    · simp [hi, hj]
-
-end Finset

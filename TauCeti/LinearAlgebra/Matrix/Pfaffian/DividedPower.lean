@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Fin.IncreasingPairs
+import TauCeti.Data.Finset.Sort
 
 /-!
 # The divided powers of a two-form are Pfaffians
@@ -49,9 +50,11 @@ increasing order (`TauCeti.pairDividedPower_eq_sum_pfaffian_smul_prod_ofFn`). Th
 each monomial is thus the signed sum over the decompositions of its index set into `k` disjoint
 pairs, and is integral, with no division by `k!`. Multiplying `u^[k]` on the left by the product
 of the generators outside a set `T` of `2 k` indices keeps only the monomial of `T`
-(`TauCeti.prod_ofFn_mul_pairDividedPower_eq_pfaffian_smul`). On the Picard torus this is the
-pairing `⟨ν(γ₁ ∧ ⋯ ∧ γ_r) u^k / k!, [T]⟩` of the wall-crossing formula with `r` loop insertions:
-the Pfaffian of the minor complementary to the insertions.
+(`TauCeti.prod_ofFn_mul_pairDividedPower_eq_pfaffian_smul`). On the Picard torus `𝕋`, when the
+loops `γ₁, …, γ_r` are basis loops, so that `ν(γ₁ ∧ ⋯ ∧ γ_r)` is the product of the generators
+outside `T`, this computes the pairing `⟨ν(γ₁ ∧ ⋯ ∧ γ_r) u^k / k!, [𝕋]⟩` of the
+wall-crossing formula with `r` loop insertions: it is `± pfaffian M_T`, the Pfaffian of the minor
+complementary to the insertions, with the sign of reordering `ν_{Tᶜ} * ν_T` into increasing order.
 
 The top case is proved by expanding along the generator `ν 0`. The pairs `(0, j)` contribute
 `∑_j M 0 j • ν 0 * ν j * u'^[n - 1]`, where `u'` collects the pairs not containing `0`; the
