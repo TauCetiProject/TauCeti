@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
-import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Module
 
 /-!
