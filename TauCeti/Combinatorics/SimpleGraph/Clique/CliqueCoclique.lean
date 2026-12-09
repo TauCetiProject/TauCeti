@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Group.Action.End
 public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import Mathlib.Data.Fintype.Perm
 import Mathlib.GroupTheory.Index
+import TauCeti.Order.RelIso.Finite
 
 /-!
 # The clique–coclique bound
@@ -38,7 +39,6 @@ theorem card_mul_card_le_of_isPretransitive [Finite V]
   · simp only [Finset.eq_empty_of_isEmpty s, Finset.card_empty, Nat.zero_mul, Nat.zero_le]
   choose a ha using hG.exists_smul_eq o
   let Fix := MulAction.stabilizer (G ≃g G) o
-  let : Finite (G ≃g G) := Finite.of_injective _ RelIso.toEquiv_injective
   -- Send the clique vertex into the independent set, with one choice per stabilizer element.
   let send (p : (s × t) × Fix) : G ≃g G := a p.1.1 * p.2.val * (a p.1.2)⁻¹
   have hsend (p : (s × t) × Fix) : send p p.1.2 = p.1.1 := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.StarHom
 
 /-!
 # Unitary uniqueness of cyclic realizations of a positive functional
@@ -57,8 +58,7 @@ omit [StarModule ℂ A] [IsScalarTower ℂ A A] in
 products. -/
 theorem inner_apply_apply_of_inner_apply_eq (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a) (a b : A) :
     ⟪π a ξ, π b ξ⟫_ℂ = φ (star a * b) := by
-  rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
-    ← StarHomClass.map_star π a, ← mul_apply_eq_comp, ← map_mul, hf]
+  rw [← StarHomClass.inner_star_mul_right, hf]
 
 /-- If `π` realizes `φ` at `ξ`, then each orbit vector `π a ξ` has the norm of the class of `a`
 in the completed GNS space. -/

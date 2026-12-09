@@ -190,6 +190,17 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     rw [preglueEnd_comp_positiveEndChart hxp hvp (by linarith), fderiv_comp_sub]
     exact hR ζ (by rwa [hζ, endBandCoord_apply]) (Ico_subset_Icc_self (endBandCoord_mem q z).2)
 
+/-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
+cylindrical metric on `S`. -/
+theorem aestronglyMeasurable_preglueEnd {q : Puncture} {x : ℝ → V} (hx : Continuous x)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hv : Continuous v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {R : ℝ} (hR : 1 ≤ R) :
+    AEStronglyMeasurable (preglueEnd q x u v R)
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
+  ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hx) hxp (contDiffOn_zero.2 hu)
+    (contDiff_zero.2 hv) hvp hR).continuousOn.aestronglyMeasurable
+      isOpen_thricePuncturedSphereReal.measurableSet).mono_ac areaMeasure_absolutelyContinuous
+
 end Floer
 
 namespace SymplecticForm
@@ -279,7 +290,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add (ω : SymplecticF
   have hwm : AEStronglyMeasurable (w R)
       (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
     (hwR.aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet).mono_ac
-      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
+      areaMeasure_absolutelyContinuous
   have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
   have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
   obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
@@ -335,6 +346,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero (ω : SymplecticForm V) {
       (∀ z ∈ thricePuncturedSphereReal,
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w' z = 0) ∧
       ∀ z, ‖w' z - w R z‖ ≤ C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : (2 : ℕ∞) ≤ ℓ + 1 := by
+    calc (2 : ℕ∞) = 1 + 1 := by norm_num
+      _ ≤ ℓ + 1 := by gcongr
   have hρ := hasBoundedGeometry_cylindricalWeight
   -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
   have hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
@@ -364,10 +379,12 @@ theorem exists_eventually_exists_floerOperator_eq_zero (ω : SymplecticForm V) {
     hξ.mono fun z hz ↦ by rwa [LinearMap.coe_toContinuousLinearMap']
   -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
   refine ⟨fun z ↦ w R z + continuousValue p hρ ξ z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hℓ hJℓ hKsℓ hKtℓ hwR
+    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJℓ hKsℓ hKtℓ (hwR.of_le hℓ')
       (.of_forall fun z ↦ hJ2 z _) hξ',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt hℓ hJℓ
-      hKsℓ hKtℓ hwR (.of_forall fun z ↦ hJ2 z _) hξ' hz, fun z ↦ ?_⟩
+    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
+      (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2))
+      (hKtℓ.of_le (WithTop.coe_le_coe.2 h2)) (hwR.of_le hℓ') (.of_forall fun z ↦ hJ2 z _) hξ' hz,
+    fun z ↦ ?_⟩
   rw [add_sub_cancel_left, mul_assoc]
   calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
         ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
