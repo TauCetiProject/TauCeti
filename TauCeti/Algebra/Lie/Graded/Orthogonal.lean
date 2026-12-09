@@ -5,107 +5,134 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Graded.Sign
 public import TauCeti.Algebra.Lie.Graded.Truncation
 
 /-!
-# Lie algebras orthogonal to a support
+# Lie subalgebras orthogonal to sets of characters
 
-A set of characters of the grading monoid selects the homogeneous pieces whose
-degrees are annihilated by every character of the set. Their sum is a Lie subalgebra.
-For the evaluation image of a scattering wall, this is its label Lie algebra.
-In a positive grading, the degree-zero piece vanishes, and at finite order only the
-retained positive degrees contribute. Passing to lower order maps this subalgebra
-onto the one computed in the lower truncation.
+The homogeneous pieces whose degrees annihilate a set of additive characters form a graded
+Lie subalgebra. Membership is tested on homogeneous components. For one character this is
+the zero sign subalgebra, and taking a positive-degree truncation carries the orthogonal
+subalgebra onto the corresponding subalgebra of the quotient. Applied to characters in a
+scattering wall, the construction specifies the possible logarithms of its labels.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/KS/Orthogonal.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
-Original notice: Copyright (c) 2026 Mei contributors. All rights reserved.
-Authors: Codex.
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
 -/
 
 public section
 
 namespace TauCeti
 
-variable {N A R L : Type*} [AddMonoid A] [CommRing R] [LieRing L] [LieAlgebra R L]
+variable {N R L A : Type*} [AddCommMonoid N] [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddMonoid A] (ℒ : N → Submodule R L)
 
-section
+section General
 
-variable [AddMonoid N] (ℒ : N → Submodule R L) [SetLike.GradedBracket ℒ ℒ]
+variable [SetLike.GradedBracket ℒ ℒ]
 
-/-- The sum of the homogeneous pieces whose degrees are annihilated by all characters in
-the given set. -/
-def orthogonalLieSubalgebra (σ : Set (N →+ A)) : LieSubalgebra R L :=
-  supportedLieSubalgebra ℒ (⨅ θ ∈ σ, (AddMonoidHom.mker θ).toAddSubsemigroup)
+/-- The Lie subalgebra spanned by homogeneous pieces annihilated in degree by every character
+in `S`. -/
+def orthogonalLieSubalgebra (S : Set (N →+ A)) : LieSubalgebra R L :=
+  supportedLieSubalgebra ℒ (⨅ θ ∈ S, (AddMonoidHom.mker θ).toAddSubsemigroup)
 
-/-- The degrees supporting the orthogonal Lie subalgebra form the intersection of the
-character kernels. -/
-theorem orthogonalLieSubalgebra_def (σ : Set (N →+ A)) :
-    orthogonalLieSubalgebra ℒ σ =
-      supportedLieSubalgebra ℒ (⨅ θ ∈ σ, (AddMonoidHom.mker θ).toAddSubsemigroup) := (rfl)
+/-- The orthogonal subalgebra is supported on the intersection of the character kernels. -/
+theorem orthogonalLieSubalgebra_def (S : Set (N →+ A)) :
+    orthogonalLieSubalgebra ℒ S =
+      supportedLieSubalgebra ℒ (⨅ θ ∈ S, (AddMonoidHom.mker θ).toAddSubsemigroup) :=
+  (rfl)
 
-/-- The orthogonal subalgebra contains every homogeneous piece whose degree annihilates
-the support. -/
-theorem le_orthogonalLieSubalgebra {σ : Set (N →+ A)} {n : N}
-    (hn : ∀ θ ∈ σ, θ n = 0) : ℒ n ≤ (orthogonalLieSubalgebra ℒ σ).toSubmodule := by
+/-- Any homogeneous piece whose degree annihilates all characters in the set is contained in
+the orthogonal subalgebra. -/
+theorem le_orthogonalLieSubalgebra {S : Set (N →+ A)} {n : N}
+    (hn : ∀ θ ∈ S, θ n = 0) : ℒ n ≤ (orthogonalLieSubalgebra ℒ S).toSubmodule := by
   rw [orthogonalLieSubalgebra_def]
   apply le_supportedLieSubalgebra
   simpa only [AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup,
     AddMonoidHom.mem_mker] using hn
 
-/-- Enlarging the character set can only shrink the orthogonal subalgebra. -/
-theorem orthogonalLieSubalgebra_antitone : Antitone (orthogonalLieSubalgebra (A := A) ℒ) := by
-  intro σ τ hστ
+/-- Enlarging the character set shrinks its orthogonal Lie subalgebra. -/
+theorem orthogonalLieSubalgebra_antitone : Antitone (orthogonalLieSubalgebra ℒ (A := A)) := by
+  intro S T hST
   simp only [orthogonalLieSubalgebra_def]
   apply supportedLieSubalgebra_mono
-  intro n hn
-  simp only [AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup,
-    AddMonoidHom.mem_mker] at hn ⊢
-  exact fun θ hθ => hn θ (hστ hθ)
+  simp only [IsMemLE.le_iff_mem_imp_mem, AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup,
+    AddMonoidHom.mem_mker]
+  exact fun n hn θ hθ => hn θ (hST hθ)
+
+section Decomposition
 
 variable [DecidableEq N] [DirectSum.Decomposition ℒ]
 
-/-- A component must vanish if any character of the support detects its degree. -/
+/-- An element is orthogonal to the set when every component detected by any of its
+characters vanishes. -/
 @[simp]
-theorem mem_orthogonalLieSubalgebra_iff (σ : Set (N →+ A)) (x : L) :
-    x ∈ orthogonalLieSubalgebra ℒ σ ↔
-      ∀ θ ∈ σ, ∀ n, θ n ≠ 0 → (DirectSum.decompose ℒ x n : L) = 0 := by
+theorem mem_orthogonalLieSubalgebra_iff {S : Set (N →+ A)} {x : L} :
+    x ∈ orthogonalLieSubalgebra ℒ S ↔
+      ∀ θ ∈ S, ∀ n, θ n ≠ 0 → (DirectSum.decompose ℒ x n : L) = 0 := by
   simp only [orthogonalLieSubalgebra_def, mem_supportedLieSubalgebra_iff,
     AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup, AddMonoidHom.mem_mker]
   grind
 
-/-- The orthogonal Lie subalgebra is stable under homogeneous projections. -/
-theorem isHomogeneous_orthogonalLieSubalgebra (σ : Set (N →+ A)) :
-    DirectSum.SetLike.IsHomogeneous ℒ (orthogonalLieSubalgebra ℒ σ) := by
-  rw [orthogonalLieSubalgebra_def]
-  exact isHomogeneous_supportedLieSubalgebra ℒ _
+/-- Every homogeneous projection preserves the orthogonal Lie subalgebra. -/
+theorem isHomogeneous_orthogonalLieSubalgebra (S : Set (N →+ A)) :
+    DirectSum.SetLike.IsHomogeneous ℒ (orthogonalLieSubalgebra ℒ S) :=
+  isHomogeneous_supportedLieSubalgebra ℒ _
 
-/-- The orthogonal Lie subalgebra of a union is the intersection of the two subalgebras. -/
+/-- An empty character set gives the entire Lie algebra. -/
 @[simp]
-theorem orthogonalLieSubalgebra_union (σ τ : Set (N →+ A)) :
-    orthogonalLieSubalgebra ℒ (σ ∪ τ) =
-      orthogonalLieSubalgebra ℒ σ ⊓ orthogonalLieSubalgebra ℒ τ := by
+theorem orthogonalLieSubalgebra_empty : orthogonalLieSubalgebra ℒ (∅ : Set (N →+ A)) = ⊤ := by
+  ext x
+  simp
+
+/-- The subalgebra orthogonal to a union is the intersection of the two subalgebras. -/
+@[simp]
+theorem orthogonalLieSubalgebra_union (S T : Set (N →+ A)) :
+    orthogonalLieSubalgebra ℒ (S ∪ T) =
+      orthogonalLieSubalgebra ℒ S ⊓ orthogonalLieSubalgebra ℒ T := by
   ext x
   simp only [LieSubalgebra.mem_inf, mem_orthogonalLieSubalgebra_iff, Set.mem_union]
   grind
 
-end
+end Decomposition
 
-variable [AddCommMonoid N] [DecidableEq N] (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ]
-  (d : PositiveDegrees N) [IsPositiveGrading d ℒ]
+/-- Orthogonality to a single ordered character selects its zero sign subalgebra. -/
+@[simp]
+theorem orthogonalLieSubalgebra_singleton {B : Type*} [AddCommMonoid B] [LinearOrder B]
+    [IsOrderedAddMonoid B] (θ : N →+ B) :
+    orthogonalLieSubalgebra ℒ {θ} = signSubalgebra ℒ θ 0 := by
+  apply LieSubalgebra.toSubmodule_injective
+  simp only [orthogonalLieSubalgebra_def, signSubalgebra_toSubmodule,
+    supportedLieSubalgebra_toSubmodule, iSup_subtype]
+  congr 1
+  funext n
+  simp [AddSubmonoid.mem_toSubsemigroup]
 
-/-- The degree quotient maps the orthogonal Lie subalgebra onto the corresponding
-subalgebra of the quotient grading. -/
-theorem map_mkQ_orthogonalLieSubalgebra (σ : Set (N →+ A)) (k : ℕ) :
-    (orthogonalLieSubalgebra ℒ σ).map (d.degreeIdeal ℒ k).mkQ =
-      orthogonalLieSubalgebra (d.truncatedGrading ℒ k) σ := by
-  simp only [orthogonalLieSubalgebra_def, d.map_mkQ_supportedLieSubalgebra]
+end General
 
-/-- The cutoff map sends the finer orthogonal Lie subalgebra onto the coarser one. -/
-theorem map_truncationMap_orthogonalLieSubalgebra (σ : Set (N →+ A)) {k l : ℕ} (h : k ≤ l) :
-    (orthogonalLieSubalgebra (d.truncatedGrading ℒ l) σ).map (d.truncationMap ℒ h) =
-      orthogonalLieSubalgebra (d.truncatedGrading ℒ k) σ := by
-  simp only [orthogonalLieSubalgebra_def, d.map_truncationMap_supportedLieSubalgebra]
+namespace PositiveDegrees
+
+variable [DecidableEq N] [GradedLieAlgebra ℒ] (d : PositiveDegrees N) [IsPositiveGrading d ℒ]
+
+/-- The quotient image of an orthogonal Lie subalgebra is the orthogonal Lie subalgebra of
+the truncated grading. -/
+@[simp]
+theorem map_mkQ_orthogonalLieSubalgebra (S : Set (N →+ A)) (k : ℕ) :
+    (orthogonalLieSubalgebra ℒ S).map (d.degreeIdeal ℒ k).mkQ =
+      orthogonalLieSubalgebra (d.truncatedGrading ℒ k) S := by
+  simp [orthogonalLieSubalgebra_def]
+
+/-- Lowering the degree cutoff carries orthogonal Lie subalgebras onto their lower-order
+counterparts. -/
+@[simp]
+theorem map_truncationMap_orthogonalLieSubalgebra (S : Set (N →+ A)) {k l : ℕ} (h : k ≤ l) :
+    (orthogonalLieSubalgebra (d.truncatedGrading ℒ l) S).map (d.truncationMap ℒ h) =
+      orthogonalLieSubalgebra (d.truncatedGrading ℒ k) S := by
+  simp [orthogonalLieSubalgebra_def]
+
+end PositiveDegrees
 
 end TauCeti
