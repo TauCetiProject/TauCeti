@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Dirichlet characters as Galois characters
@@ -37,7 +38,8 @@ particular they then have the same conductor.
 
 ## Main results
 
-* `DirichletCharacter.coe_toGalois_eq_apply_absNorm`: `ε_Gal(Frob_Q) = ε(N(Q ∩ 𝓞 F))`.
+* `DirichletCharacter.coe_toGalois_eq_apply_absNorm`: `ε_Gal(Frob_Q) = ε(N(Q ∩ 𝓞 F))`; over `ℚ`,
+  `DirichletCharacter.coe_toGalois_eq_apply_absNorm_rat` gives `ε_Gal(Frob_p) = ε(p)` for `p ∤ N`.
 * `DirichletCharacter.coe_toGalois_eq_apply_neg_one_of_isConj`: `ε_Gal(c) = ε(-1)`.
 * `DirichletCharacter.toGalois_changeLevel`: invariance under change of level.
 * `DirichletCharacter.isOpen_ker_toGalois`, `DirichletCharacter.continuous_toGalois`: the
@@ -150,6 +152,18 @@ theorem coe_toGalois_eq_apply_absNorm [NeZero N] (ε : DirichletCharacter R N) {
 section Rat
 
 variable [NeZero N]
+
+/-- **Arithmetic Frobenius over `ℚ`.** Let `σ ∈ G_ℚ` be an arithmetic Frobenius lift at a prime `Q`
+of the integral closure of `𝓞 ℚ` in `ℚ^alg` lying over a place `v` of `ℚ` whose rational prime
+`p = N(v)` does not divide `N`. Then `ε_Gal(σ) = ε(p)`. -/
+theorem coe_toGalois_eq_apply_absNorm_rat (ε : DirichletCharacter R N)
+    {v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)}
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
+    (hv : ¬Ideal.absNorm v.asIdeal ∣ N) {σ : Field.absoluteGaloisGroup ℚ}
+    (hσ : GaloisRep.IsArithFrobAtIntegralPrime σ Q) :
+    (ε.toGalois ℚ σ : R) = ε (Ideal.absNorm v.asIdeal) := by
+  rw [ε.coe_toGalois_eq_apply_absNorm hσ (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv hv),
+    hQv]
 
 /-- Over `ℚ`, the Galois character of `ε` is `ε` composed with the restriction to an `N`-th
 cyclotomic field `L ⊆ ℚ^alg` and the isomorphism `IsCyclotomicExtension.Rat.galEquivZMod` of

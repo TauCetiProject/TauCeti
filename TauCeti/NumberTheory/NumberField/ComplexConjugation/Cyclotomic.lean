@@ -163,14 +163,10 @@ theorem localModularCyclotomicCharacter_eq_neg_one_of_isConj {F : Type*} [Field 
     [NeZero (N : F)] {ι : AlgebraicClosure F →+* ℂ} {σ : Field.absoluteGaloisGroup F}
     (hσ : IsConj ι σ) :
     localModularCyclotomicCharacter F N σ = -1 := by
-  obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := Nat.exists_eq_add_one.2 (NeZero.pos_of_neZero_natCast F)
-  refine Units.ext (localModularCyclotomicCharacter_unique F _ σ fun ζ hζ ↦ ?_).symm
-  have hζN : (ζ : AlgebraicClosure F) ^ (n + 1) = 1 := by
-    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ ζ).mp hζ, Units.val_one]
-  have hinv : (ζ : AlgebraicClosure F) ^ ((-1 : (ZMod (n + 1))ˣ) : ZMod (n + 1)).val =
-      (ζ : AlgebraicClosure F)⁻¹ := by
-    rw [Units.val_neg, Units.val_one, ZMod.val_neg_one, ← mul_eq_one_iff_eq_inv₀ ζ.ne_zero,
-      ← pow_succ, hζN]
-  exact (hσ.apply_eq_inv_of_pow_eq_one n.succ_ne_zero hζN).trans hinv.symm
+  have : NeZero N := .of_neZero_natCast F
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure F) N
+  rw [localModularCyclotomicCharacter_apply, ← hζ.autToPow_eq_modularCyclotomicCharacter N F σ]
+  exact (hζ.autToPow_eq_neg_one_iff _).2
+    (hσ.apply_eq_inv_of_pow_eq_one (NeZero.ne N) hζ.pow_eq_one)
 
 end TauCeti

@@ -199,6 +199,7 @@ theorem isOpen_ker_localModularCyclotomicCharacter :
 variable {N} in
 /-- Reducing the cyclotomic character mod `M` modulo a divisor `N` of `M` gives the cyclotomic
 character mod `N`. -/
+@[simp]
 theorem unitsMap_localModularCyclotomicCharacter {M : ℕ} [NeZero (M : K)] (h : N ∣ M)
     (σ : Field.absoluteGaloisGroup K) :
     ZMod.unitsMap h (localModularCyclotomicCharacter K M σ) =

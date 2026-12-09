@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import TauCeti.NumberTheory.DirichletCharacter.GaloisCharacter
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The Galois character of the Dirichlet character of conductor `4`
@@ -30,16 +29,6 @@ namespace TauCeti.Examples.DirichletGaloisCharacter
 variable {v : HeightOneSpectrum (𝓞 ℚ)} {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))}
   {σ : Field.absoluteGaloisGroup ℚ}
 
-/-- A prime `Q` of `O` above a place `v` of `ℚ` whose norm does not divide `N` does not contain
-`N`. -/
-private theorem natCast_notMem (hQv : Q.under (𝓞 ℚ) = v.asIdeal) {N : ℕ}
-    (hv : ¬Ideal.absNorm v.asIdeal ∣ N) : (N : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) ∉ Q := by
-  intro hN
-  apply hv
-  rw [← Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, ← hQv, Ideal.mem_comap,
-    map_natCast]
-  exact hN
-
 /-- An odd norm of a place of `ℚ` does not divide `4`. -/
 private theorem not_absNorm_dvd_four (hv : Ideal.absNorm v.asIdeal % 2 = 1) :
     ¬Ideal.absNorm v.asIdeal ∣ 4 := by
@@ -52,16 +41,16 @@ private theorem not_absNorm_dvd_four (hv : Ideal.absNorm v.asIdeal % 2 = 1) :
 theorem coe_toGalois_χ₄_of_mod_four_eq_one (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hv : Ideal.absNorm v.asIdeal % 4 = 1) (hσ : GaloisRep.IsArithFrobAtIntegralPrime σ Q) :
     (DirichletCharacter.toGalois χ₄ ℚ σ : ℤ) = 1 := by
-  rw [DirichletCharacter.coe_toGalois_eq_apply_absNorm χ₄ hσ
-    (natCast_notMem hQv (not_absNorm_dvd_four (by omega))), hQv]
+  rw [DirichletCharacter.coe_toGalois_eq_apply_absNorm_rat χ₄ hQv
+    (not_absNorm_dvd_four (by omega)) hσ]
   exact χ₄_nat_one_mod_four hv
 
 /-- `χ₄(Frob_p) = -1` for `p ≡ 3 mod 4`; for instance `χ₄(Frob_3) = -1`. -/
 theorem coe_toGalois_χ₄_of_mod_four_eq_three (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hv : Ideal.absNorm v.asIdeal % 4 = 3) (hσ : GaloisRep.IsArithFrobAtIntegralPrime σ Q) :
     (DirichletCharacter.toGalois χ₄ ℚ σ : ℤ) = -1 := by
-  rw [DirichletCharacter.coe_toGalois_eq_apply_absNorm χ₄ hσ
-    (natCast_notMem hQv (not_absNorm_dvd_four (by omega))), hQv]
+  rw [DirichletCharacter.coe_toGalois_eq_apply_absNorm_rat χ₄ hQv
+    (not_absNorm_dvd_four (by omega)) hσ]
   exact χ₄_nat_three_mod_four hv
 
 /-- `χ₄(c) = -1` for every complex conjugation `c ∈ G_ℚ`. -/
