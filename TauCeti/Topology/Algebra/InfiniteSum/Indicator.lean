@@ -16,10 +16,12 @@ sum over `Aᶜ`, which does not contain `j`.
 
 ## Main results
 
-* `tsum_ite_eq_add_tsum_indicator_compl`.
+* `TauCeti.tsum_ite_eq_add_tsum_indicator_compl`.
 -/
 
 public section
+
+namespace TauCeti
 
 variable {ι α : Type*} [AddCommMonoid α] [CompleteLattice α] [CanonicallyOrderedAdd α]
   [TopologicalSpace α] [SupConvergenceClass α] [T2Space α] [ContinuousAdd α] [DecidableEq ι]
@@ -35,3 +37,5 @@ theorem tsum_ite_eq_add_tsum_indicator_compl {A : Set ι} {j : ι} (hj : j ∈ A
   split_ifs with hij
   · rw [zero_add, Set.indicator_of_notMem (Set.notMem_compl_iff.2 (hij ▸ hj))]
   · rw [Set.indicator_self_add_compl_apply]
+
+end TauCeti
