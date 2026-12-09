@@ -153,25 +153,50 @@ theorem hcomp_eq_slideLeftEquiv_vcomp_slideRightEquiv {a b c a' b' c' : D}
         (vcomp (associatorInv m G.loose n') (hcomp (G.slideRightEquiv α) (cellId n'))
           (Category.id_comp _) (Category.id_comp _))
         (Category.id_comp _) (Category.comp_id _) := by
-  simp only [slideLeftEquiv_apply, slideRightEquiv_apply]
-  rw [hcomp_idLeft_vcomp, hcomp_vcomp_idRight,
-    globular_vcomp_vcomp (hcomp (cellId m) (leftUnitorInv m')),
-    ← vcomp_globular_vcomp (hcomp (cellId m) (hcomp G.unit β)) (associatorInv m G.loose n'),
-    PseudoDoubleCategory.associatorInv_naturality (cellId m) G.unit β,
-    globular_vcomp_vcomp (associatorInv m (looseId b) m'),
-    ← globular_vcomp_vcomp (hcomp (cellId m) (leftUnitorInv m'))
-      (associatorInv m (looseId b) m'),
-    triangle_assoc_comp_left_inv,
-    ← vcomp_vcomp_globular (hcomp (hcomp (cellId m) G.unit) β),
-    ← Globular.vcomp_assoc (hcomp (rightUnitorInv m) (cellId m')),
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id _),
-    ← PseudoDoubleCategory.interchange (cellId m) α G.unit G.counit (hg := Category.id_comp g),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id, G.unit_vcomp_counit,
-    ← PseudoDoubleCategory.interchange (hg := Category.id_comp _),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id _),
-    PseudoDoubleCategory.vcomp_id,
-    rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor α]
+  have hreassoc :
+      vcomp (hcomp (cellId m) (G.slideLeftEquiv β)) (associatorInv m G.loose n')
+          (Category.comp_id _) (Category.comp_id _) =
+        vcomp (hcomp (rightUnitorInv m) (cellId m')) (hcomp (hcomp (cellId m) G.unit) β)
+          (Category.id_comp _) (Category.id_comp _) := by
+    simp only [slideLeftEquiv_apply]
+    rw [hcomp_idLeft_vcomp, vcomp_vcomp_globular (hcomp (cellId m) (leftUnitorInv m')),
+      PseudoDoubleCategory.associatorInv_naturality (cellId m) G.unit β,
+      ← globular_vcomp_vcomp (hcomp (cellId m) (leftUnitorInv m')), triangle_assoc_comp_left_inv]
+  have hcancel :
+      vcomp (hcomp (hcomp (cellId m) G.unit) β) (hcomp (hcomp α G.counit) (cellId n'))
+          (Category.id_comp f) (Category.comp_id h) =
+        hcomp (hcomp α (unitCell g)) β := by
+    rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id g),
+      ← PseudoDoubleCategory.interchange (cellId m) α G.unit G.counit (hg := Category.id_comp g),
+      PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id, G.unit_vcomp_counit]
+  symm
+  calc
+    vcomp (hcomp (cellId m) (G.slideLeftEquiv β))
+        (vcomp (associatorInv m G.loose n') (hcomp (G.slideRightEquiv α) (cellId n'))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.comp_id _)
+      = vcomp (vcomp (hcomp (cellId m) (G.slideLeftEquiv β)) (associatorInv m G.loose n')
+            (Category.comp_id _) (Category.comp_id _))
+          (hcomp (G.slideRightEquiv α) (cellId n')) (Category.id_comp _) (Category.comp_id _) := by
+          rw [← vcomp_globular_vcomp]
+    _ = vcomp (vcomp (hcomp (rightUnitorInv m) (cellId m')) (hcomp (hcomp (cellId m) G.unit) β)
+            (Category.id_comp _) (Category.id_comp _))
+          (vcomp (hcomp (hcomp α G.counit) (cellId n')) (hcomp (rightUnitor n) (cellId n'))
+            (Category.comp_id _) (Category.comp_id _))
+          (Category.id_comp _) (Category.comp_id _) := by
+          rw [hreassoc, slideRightEquiv_apply, hcomp_vcomp_idRight]
+    _ = vcomp (vcomp (hcomp (rightUnitorInv m) (cellId m')) (hcomp (hcomp α (unitCell g)) β)
+            (Category.id_comp _) (Category.id_comp _))
+          (hcomp (rightUnitor n) (cellId n')) (Category.comp_id _) (Category.comp_id _) := by
+          rw [globular_vcomp_vcomp (hcomp (rightUnitorInv m) (cellId m')),
+            ← vcomp_vcomp_globular (hcomp (hcomp (cellId m) G.unit) β), hcancel,
+            ← vcomp_vcomp_globular (hcomp (rightUnitorInv m) (cellId m'))]
+    _ = hcomp α β := by
+          rw [← PseudoDoubleCategory.interchange (hg := Category.id_comp _),
+            PseudoDoubleCategory.id_vcomp,
+            ← PseudoDoubleCategory.interchange (hg := Category.comp_id _),
+            PseudoDoubleCategory.vcomp_id,
+            rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor α]
 
 end Companion
 
@@ -270,25 +295,50 @@ theorem hcomp_eq_slideRightEquiv_vcomp_slideLeftEquiv {a b c a' b' c' : D}
         (vcomp (associator n G.loose m') (hcomp (cellId n) (G.slideLeftEquiv β))
           (Category.id_comp _) (Category.id_comp _))
         (Category.comp_id _) (Category.id_comp _) := by
-  simp only [slideRightEquiv_apply, slideLeftEquiv_apply]
-  rw [hcomp_vcomp_idLeft, hcomp_idRight_vcomp,
-    globular_vcomp_vcomp (hcomp (rightUnitorInv m) (cellId m')),
-    ← vcomp_globular_vcomp (hcomp (hcomp α G.unit) (cellId m')) (associator n G.loose m'),
-    PseudoDoubleCategory.associator_naturality α G.unit (cellId m'),
-    globular_vcomp_vcomp (associator m (looseId b) m'),
-    ← globular_vcomp_vcomp (hcomp (rightUnitorInv m) (cellId m'))
-      (associator m (looseId b) m'),
-    triangle_assoc_comp_right_inv,
-    ← vcomp_vcomp_globular (hcomp α (hcomp G.unit (cellId m'))),
-    ← Globular.vcomp_assoc (hcomp (cellId m) (leftUnitorInv m')),
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id _),
-    ← PseudoDoubleCategory.interchange G.unit G.counit (cellId m') β (hg := Category.id_comp g),
-    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp, G.unit_vcomp_counit,
-    ← PseudoDoubleCategory.interchange (hg := Category.id_comp g),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id g),
-    PseudoDoubleCategory.vcomp_id,
-    leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor β]
+  have hreassoc :
+      vcomp (hcomp (G.slideRightEquiv α) (cellId m')) (associator n G.loose m')
+          (Category.comp_id _) (Category.comp_id _) =
+        vcomp (hcomp (cellId m) (leftUnitorInv m')) (hcomp α (hcomp G.unit (cellId m')))
+          (Category.id_comp _) (Category.id_comp _) := by
+    simp only [slideRightEquiv_apply]
+    rw [hcomp_vcomp_idLeft, vcomp_vcomp_globular (hcomp (rightUnitorInv m) (cellId m')),
+      PseudoDoubleCategory.associator_naturality α G.unit (cellId m'),
+      ← globular_vcomp_vcomp (hcomp (rightUnitorInv m) (cellId m')), triangle_assoc_comp_right_inv]
+  have hcancel :
+      vcomp (hcomp α (hcomp G.unit (cellId m'))) (hcomp (cellId n) (hcomp G.counit β))
+          (Category.comp_id f) (Category.id_comp h) =
+        hcomp α (hcomp (unitCell g) β) := by
+    rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id g),
+      ← PseudoDoubleCategory.interchange G.unit G.counit (cellId m') β (hg := Category.id_comp g),
+      PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp, G.unit_vcomp_counit]
+  symm
+  calc
+    vcomp (hcomp (G.slideRightEquiv α) (cellId m'))
+        (vcomp (associator n G.loose m') (hcomp (cellId n) (G.slideLeftEquiv β))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.comp_id _) (Category.id_comp _)
+      = vcomp (vcomp (hcomp (G.slideRightEquiv α) (cellId m')) (associator n G.loose m')
+            (Category.comp_id _) (Category.comp_id _))
+          (hcomp (cellId n) (G.slideLeftEquiv β)) (Category.comp_id _) (Category.id_comp _) := by
+          rw [← vcomp_globular_vcomp]
+    _ = vcomp (vcomp (hcomp (cellId m) (leftUnitorInv m')) (hcomp α (hcomp G.unit (cellId m')))
+            (Category.id_comp _) (Category.id_comp _))
+          (vcomp (hcomp (cellId n) (hcomp G.counit β)) (hcomp (cellId n) (leftUnitor n'))
+            (Category.comp_id _) (Category.comp_id _))
+          (Category.comp_id _) (Category.id_comp _) := by
+          rw [hreassoc, slideLeftEquiv_apply, hcomp_idRight_vcomp]
+    _ = vcomp (vcomp (hcomp (cellId m) (leftUnitorInv m')) (hcomp α (hcomp (unitCell g) β))
+            (Category.id_comp _) (Category.id_comp _))
+          (hcomp (cellId n) (leftUnitor n')) (Category.comp_id _) (Category.comp_id _) := by
+          rw [globular_vcomp_vcomp (hcomp (cellId m) (leftUnitorInv m')),
+            ← vcomp_vcomp_globular (hcomp α (hcomp G.unit (cellId m'))), hcancel,
+            ← vcomp_vcomp_globular (hcomp (cellId m) (leftUnitorInv m'))]
+    _ = hcomp α β := by
+          rw [← PseudoDoubleCategory.interchange (hg := Category.id_comp g),
+            PseudoDoubleCategory.id_vcomp,
+            ← PseudoDoubleCategory.interchange (hg := Category.comp_id g),
+            PseudoDoubleCategory.vcomp_id,
+            leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor β]
 
 end Conjoint
 

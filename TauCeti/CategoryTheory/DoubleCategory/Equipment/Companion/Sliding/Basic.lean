@@ -56,26 +56,52 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-! ### Triangle and unitor cancellation helpers -/
 
+private theorem whiskerRight_zigzag_cancel {a b c : D} {m m₁ m₂ : Loose a b} {n : Loose b c}
+    {p q : Loose a c}
+    {a₁ : Globular (m ⊙ n) p} {a₂ : Globular p (m₁ ⊙ n)}
+    {α : Globular m₁ m₂}
+    {b₁ : Globular (m₂ ⊙ n) q} {b₂ : Globular q (m ⊙ n)}
+    {u : Globular m m₁} {v : Globular m₂ m}
+    (ha : vcomp a₁ a₂ (Category.id_comp _) (Category.id_comp _) = hcomp u (cellId n))
+    (hb : vcomp b₁ b₂ (Category.id_comp _) (Category.id_comp _) = hcomp v (cellId n))
+    (hα : vcomp (vcomp u α (Category.id_comp _) (Category.id_comp _)) v
+        (Category.id_comp _) (Category.id_comp _) = cellId m) :
+    Globular.comp a₁ (Globular.comp a₂
+      (Globular.comp (hcomp α (cellId n)) (Globular.comp b₁ b₂))) = cellId (m ⊙ n) := by
+  simp only [← Globular.comp_def, ← Globular.whiskerRight_def] at ha hb hα ⊢
+  rw [hb, ← Globular.comp_assoc a₁ a₂, ha, ← Globular.comp_assoc,
+    ← Globular.comp_whiskerRight, ← Globular.comp_whiskerRight, hα, ← Globular.id_def,
+    Globular.id_whiskerRight, Globular.id_def]
+
+private theorem whiskerLeft_zigzag_cancel {a b c : D} {m : Loose a b} {n n₁ n₂ : Loose b c}
+    {p q : Loose a c}
+    {a₁ : Globular (m ⊙ n) p} {a₂ : Globular p (m ⊙ n₁)}
+    {α : Globular n₁ n₂}
+    {b₁ : Globular (m ⊙ n₂) q} {b₂ : Globular q (m ⊙ n)}
+    {u : Globular n n₁} {v : Globular n₂ n}
+    (ha : vcomp a₁ a₂ (Category.id_comp _) (Category.id_comp _) = hcomp (cellId m) u)
+    (hb : vcomp b₁ b₂ (Category.id_comp _) (Category.id_comp _) = hcomp (cellId m) v)
+    (hα : vcomp (vcomp u α (Category.id_comp _) (Category.id_comp _)) v
+        (Category.id_comp _) (Category.id_comp _) = cellId n) :
+    Globular.comp a₁ (Globular.comp a₂
+      (Globular.comp (hcomp (cellId m) α) (Globular.comp b₁ b₂))) = cellId (m ⊙ n) := by
+  simp only [← Globular.comp_def, ← Globular.whiskerLeft_def] at ha hb hα ⊢
+  rw [hb, ← Globular.comp_assoc a₁ a₂, ha, ← Globular.comp_assoc,
+    ← Globular.whiskerLeft_comp, ← Globular.whiskerLeft_comp, hα, ← Globular.id_def,
+    Globular.whiskerLeft_id, Globular.id_def]
+
 private theorem companion_slideLeft_right_inv_aux {a c d : D} {f : a ⟶ c}
     (F : Companion f) (n : Loose c d) :
     vcomp (vcomp (leftUnitorInv (F.loose ⊙ n)) (hcomp F.unit (hcomp F.counit (cellId n)))
           (Category.id_comp _) (Category.id_comp _))
         (hcomp (cellId F.loose) (leftUnitor n)) (Category.id_comp _) (Category.id_comp _) =
       cellId (F.loose ⊙ n) := by
-  rw [hcomp_hcomp_eq_associatorInv_vcomp F.unit F.counit (cellId n), F.hcomp_unit_counit,
-    ← Globular.vcomp_assoc (leftUnitorInv (F.loose ⊙ n)),
-    ← Globular.vcomp_assoc (leftUnitorInv (F.loose ⊙ n)),
-    leftUnitorInv_vcomp_associatorInv,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    ← Globular.vcomp_assoc (leftUnitorInv F.loose),
-    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.id_vcomp,
-    triangle_assoc_comp_right_inv,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.leftUnitorInv_vcomp,
-    PseudoDoubleCategory.hcomp_cellId]
+  rw [hcomp_hcomp_eq_associatorInv_vcomp F.unit F.counit (cellId n)]
+  simp only [← Globular.comp_def, Globular.comp_assoc]
+  exact whiskerRight_zigzag_cancel
+    (leftUnitorInv_vcomp_associatorInv F.loose n)
+    (PseudoDoubleCategory.triangle F.loose n)
+    F.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor
 
 private theorem companion_slideRight_right_inv_aux {a b d : D} {g : b ⟶ d}
     (G : Companion g) (m : Loose a b) :
@@ -83,22 +109,12 @@ private theorem companion_slideRight_right_inv_aux {a b d : D} {g : b ⟶ d}
         (vcomp (hcomp (hcomp (cellId m) G.unit) G.counit) (rightUnitor (m ⊙ G.loose))
           (Category.id_comp _) (Category.id_comp _)) (Category.id_comp _) (Category.id_comp _) =
       cellId (m ⊙ G.loose) := by
-  rw [hcomp_hcomp_eq_associator_vcomp (cellId m) G.unit G.counit, G.hcomp_unit_counit,
-    Globular.vcomp_assoc (associator m (looseId b) G.loose),
-    Globular.vcomp_assoc (associator m (looseId b) G.loose),
-    Globular.vcomp_assoc (hcomp (cellId m) (vcomp (leftUnitor G.loose) (rightUnitorInv G.loose)
-      (Category.id_comp _) (Category.id_comp _))),
-    associatorInv_vcomp_rightUnitor,
-    ← Globular.vcomp_assoc (hcomp (rightUnitorInv m) (cellId G.loose)),
-    triangle_assoc_comp_right_inv,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    Globular.vcomp_assoc (leftUnitor G.loose),
-    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
-    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.hcomp_cellId]
+  rw [hcomp_hcomp_eq_associator_vcomp (cellId m) G.unit G.counit]
+  simp only [← Globular.comp_def, Globular.comp_assoc]
+  exact whiskerLeft_zigzag_cancel
+    (triangle_assoc_comp_right_inv m G.loose)
+    (associatorInv_vcomp_rightUnitor m G.loose)
+    G.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor
 
 private theorem conjoint_slideLeft_right_inv_aux {a b c : D} {f : a ⟶ c}
     (F : Conjoint f) (m : Loose a b) :
@@ -106,22 +122,12 @@ private theorem conjoint_slideLeft_right_inv_aux {a b c : D} {f : a ⟶ c}
         (vcomp (hcomp F.counit (hcomp F.unit (cellId m))) (leftUnitor (F.loose ⊙ m))
           (Category.id_comp _) (Category.id_comp _)) (Category.id_comp _) (Category.id_comp _) =
       cellId (F.loose ⊙ m) := by
-  rw [hcomp_hcomp_eq_associatorInv_vcomp F.counit F.unit (cellId m), F.hcomp_counit_unit,
-    Globular.vcomp_assoc (associatorInv F.loose (looseId a) m),
-    Globular.vcomp_assoc (associatorInv F.loose (looseId a) m),
-    Globular.vcomp_assoc (hcomp (vcomp (rightUnitor F.loose) (leftUnitorInv F.loose)
-      (Category.id_comp _) (Category.id_comp _)) (cellId m)),
-    associator_vcomp_leftUnitor,
-    ← Globular.vcomp_assoc (hcomp (cellId F.loose) (leftUnitorInv m)),
-    triangle_assoc_comp_left_inv,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    Globular.vcomp_assoc (rightUnitor F.loose),
-    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.hcomp_cellId]
+  rw [hcomp_hcomp_eq_associatorInv_vcomp F.counit F.unit (cellId m)]
+  simp only [← Globular.comp_def, Globular.comp_assoc]
+  exact whiskerRight_zigzag_cancel
+    (triangle_assoc_comp_left_inv F.loose m)
+    (associator_vcomp_leftUnitor F.loose m)
+    F.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor
 
 private theorem conjoint_slideRight_right_inv_aux {b c d : D} {g : b ⟶ d}
     (G : Conjoint g) (n : Loose c d) :
@@ -129,20 +135,12 @@ private theorem conjoint_slideRight_right_inv_aux {b c d : D} {g : b ⟶ d}
           (Category.id_comp _) (Category.id_comp _))
         (hcomp (rightUnitor n) (cellId G.loose)) (Category.id_comp _) (Category.id_comp _) =
       cellId (n ⊙ G.loose) := by
-  rw [hcomp_hcomp_eq_associator_vcomp (cellId n) G.counit G.unit, G.hcomp_counit_unit,
-    ← Globular.vcomp_assoc (rightUnitorInv (n ⊙ G.loose)),
-    ← Globular.vcomp_assoc (rightUnitorInv (n ⊙ G.loose)),
-    rightUnitorInv_vcomp_associator,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    ← Globular.vcomp_assoc (rightUnitorInv G.loose),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.rightUnitorInv_vcomp,
-    PseudoDoubleCategory.id_vcomp,
-    triangle_assoc_comp_left_inv,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-      (hh := Category.id_comp _),
-    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.hcomp_cellId]
+  rw [hcomp_hcomp_eq_associator_vcomp (cellId n) G.counit G.unit]
+  simp only [← Globular.comp_def, Globular.comp_assoc]
+  exact whiskerLeft_zigzag_cancel
+    (rightUnitorInv_vcomp_associator n G.loose)
+    (triangle_assoc_comp_right n G.loose)
+    G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor
 
 namespace Companion
 
