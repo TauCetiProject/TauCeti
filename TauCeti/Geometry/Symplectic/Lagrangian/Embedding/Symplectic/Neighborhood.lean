@@ -119,40 +119,6 @@ variable {E E' V F H H' G G' Q Q' M N : Type*}
   {n n' : ℕ∞ω} {θ : SmoothTwoForm J M} {hθ : θ.IsNondegenerate}
   {σ : SmoothTwoForm K N} {hσ : σ.IsNondegenerate}
 
-/-- The **tangential part** of an ambient tangent vector `v` along a symplectic submanifold
-`i : Q → M`: the tangent vector `u` of `Q` with `di_q u = v - r`, where `r` is the symplectic
-representative of the normal class of `v` (`SmoothEmbedding.mfderiv_symplecticTangentialPart`).
-With the symplectic projection, it splits `T_(i q) M` as `T_q Q × (T_q Q)^θ`. -/
-def symplecticTangentialPart (θ : SmoothTwoForm J M) (i : SmoothEmbedding I J n Q M) (q : Q) :
-    TangentSpace J (i q) →L[ℝ] TangentSpace I q :=
-  ((i.tangentPairing θ q).comp (mfderiv I J i q)).inverse.comp (i.tangentPairing θ q)
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
-/-- The tangential part of `v` inverts the induced form on the pairings `θ(v, di_q ·)`. -/
-private theorem symplecticTangentialPart_apply (θ : SmoothTwoForm J M)
-    (i : SmoothEmbedding I J n Q M) (q : Q) (v : TangentSpace J (i q)) :
-    symplecticTangentialPart θ i q v = ((i.tangentPairing θ q).comp (mfderiv I J i q)).inverse
-      ((flat θ (i q) v).comp (mfderiv I J i q)) := by
-  rw [symplecticTangentialPart, ContinuousLinearMap.comp_apply, tangentPairing_apply]
-
-/-- The tangential part of `v` is sent by `di_q` to `v` minus the symplectic representative of the
-normal class of `v`. -/
-theorem mfderiv_symplecticTangentialPart (i : SmoothEmbedding I J n Q M)
-    (hi : hθ.HasSymplecticTangentImages I i) (q : Q) (hn : n ≠ 0) (v : TangentSpace J (i q)) :
-    mfderiv I J i q (symplecticTangentialPart θ i q v) =
-      v - i.symplecticNormalRepresentative hi q hn (i.isImmersion.normalClass q hn v) := by
-  rw [i.symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse hi q hn _
-    (i.tangentPairing_comp_apply θ q) v, sub_sub_cancel, symplecticTangentialPart_apply]
-
-/-- The tangential part of the tangent vector `di_q u` of the submanifold is `u`. -/
-@[simp]
-theorem symplecticTangentialPart_mfderiv (i : SmoothEmbedding I J n Q M)
-    (hi : hθ.HasSymplecticTangentImages I i) (q : Q) (hn : n ≠ 0) (u : TangentSpace I q) :
-    symplecticTangentialPart θ i q (mfderiv I J i q u) = u := by
-  apply i.isImmersion.mfderiv_injective hn q
-  rw [mfderiv_symplecticTangentialPart i hi q hn, Manifold.IsImmersion.normalClass_mfderiv,
-    map_zero, sub_zero]
-
 /-- **The ambient extension of tangent and symplectic normal data.** Along symplectic submanifold
 embeddings `i : Q → M` and `j : Q' → N`, a map `f : Q → Q'` and linear maps
 `C q : ν_i(q) → ν_j(f q)` of normal spaces determine the linear map
@@ -209,12 +175,8 @@ theorem symplecticNormalExtension_symplecticNormalRepresentative (q : Q)
     (ν : i.isImmersion.NormalSpace q hn) :
     symplecticNormalExtension θ i j hj f hn hn' C q (i.symplecticNormalRepresentative hi q hn ν) =
       j.symplecticNormalRepresentative hj (f q) hn' (C q ν) := by
-  have h0 : symplecticTangentialPart θ i q (i.symplecticNormalRepresentative hi q hn ν) = 0 := by
-    apply i.isImmersion.mfderiv_injective hn q
-    rw [mfderiv_symplecticTangentialPart i hi q hn, normalClass_symplecticNormalRepresentative,
-      sub_self, map_zero]
-  rw [symplecticNormalExtension_apply, h0, normalClass_symplecticNormalRepresentative, map_zero,
-    map_zero, zero_add]
+  rw [symplecticNormalExtension_apply, symplecticTangentialPart_symplecticNormalRepresentative,
+    normalClass_symplecticNormalRepresentative, map_zero, map_zero, zero_add]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
 /-- The ambient extension induces `C q` on normal spaces. -/
@@ -312,21 +274,6 @@ section Smooth
 variable [IsManifold I ∞ Q] [IsManifold I' ∞ Q']
 
 omit [FiniteDimensional ℝ V] in
-/-- **Smoothness of the tangential part.** Along a smooth symplectic submanifold embedding, the
-tangential part of an ambient tangent vector is a smooth map from the pulled-back ambient tangent
-bundle to the tangent bundle of the submanifold. -/
-theorem contMDiff_symplecticTangentialPart (i : SmoothEmbedding I J ∞ Q M)
-    (hi : hθ.HasSymplecticTangentImages I i) (hn : (∞ : ℕ∞ω) ≠ 0) :
-    ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) ∞
-      (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
-        (⟨p.proj, symplecticTangentialPart θ i p.proj p.snd⟩ : TangentBundle I Q)) :=
-  (i.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp)
-    (i.contMDiff_of_eval₂_mfderiv (by simp) (by simp) (i.tangentPairing_comp_apply θ))
-    (fun q ↦ i.isInvertible_of_eval₂_mfderiv hi q hn _ (i.tangentPairing_comp_apply θ q))
-    (contMDiff_flat θ)).congr fun p ↦
-    congrArg (TotalSpace.mk p.proj) (symplecticTangentialPart_apply θ i p.proj p.snd)
-
-omit [FiniteDimensional ℝ V] in
 /-- **Smoothness of the ambient extension.** For smooth `f` and normal maps `C q` whose
 symplectic representatives `v ↦ r_j (C q [v])` depend smoothly on the ambient tangent vector `v`
 of `M` along `i`, the ambient extension is smooth on the pulled-back ambient tangent bundle. -/
@@ -352,7 +299,7 @@ theorem contMDiff_symplecticNormalExtension (i : SmoothEmbedding I J ∞ Q M)
             (mfderiv I I' f p.proj (symplecticTangentialPart θ i p.proj p.snd)))) :=
     (j.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).comp
       ((hf.contMDiff_tangentMap (m := ∞) (by simp)).comp
-        (contMDiff_symplecticTangentialPart i hi hn))
+        (contMDiff_symplecticTangentialPart i hi))
   exact (ContMDiff.add_sectionAlong ht hC).congr fun p ↦ congrArg (TotalSpace.mk (j (f p.proj)))
     (symplecticNormalExtension_apply i j hj f hn hn C p.proj p.snd)
 

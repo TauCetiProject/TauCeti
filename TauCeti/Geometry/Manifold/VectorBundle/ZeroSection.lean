@@ -179,9 +179,10 @@ theorem trivializationAt_zeroSectionTangentEquiv_symm_inr {b₀ : B} (w : TotalS
       rw [(trivializationAt F V b₀).coe_fst' (x := zeroSection F V q) hq]
       exact hw.2⟩
   -- The tangent trivialization at `x₀` is the differential of the extended chart at `x₀`.
-  rw [TangentBundle.trivializationAt_apply, ← extChartAt, ← extChartAt, ← tangentCoordChange_def,
-    ← mfderiv_chartAt_eq_tangentCoordChange hsrc, ← (hasMFDerivAt_extChartAt hsrc).mfderiv]
-  dsimp only
+  refine (Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜)
+    (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) x₀)
+      (by rwa [TangentBundle.trivializationAt_baseSet]) _).symm.trans ?_
+  rw [TangentBundle.continuousLinearMapAt_trivializationAt hsrc]
   -- The vertical vector is the velocity of the scalar line `t ↦ t • w` through zero.
   rw [zeroSectionTangentEquiv_symm_inr]
   set c : 𝕜 → TotalSpace F V := fun t ↦ ⟨q, t • w.snd⟩

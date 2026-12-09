@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Neighborhood
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Subbundle
 public import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative
 public import TauCeti.Geometry.Symplectic.MinimalCoupling.Bundle
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.FiberBundle.Countable
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -90,26 +88,6 @@ variable {E V H G Q M : Type*}
   [TopologicalSpace M] [ChartedSpace G M] [IsManifold J ∞ M]
   {θ : SmoothTwoForm J M} {hθ : θ.IsNondegenerate} {r : ℕ}
 
-omit [IsManifold I ∞ Q] in
-/-- The tangential part and the symplectic projection split the ambient tangent space along a
-symplectic submanifold: together they form an invertible map
-`T_(i q) M → T_q Q × (T_q Q)^θ`. -/
-theorem isInvertible_symplecticTangentialPart_prod_symplecticNormalProjection
-    (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
-    (hn : (∞ : ℕ∞ω) ≠ 0) (q : Q) :
-    ((symplecticTangentialPart θ i q).prod
-      (i.symplecticNormalProjection hi q hn)).IsInvertible := by
-  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 <|
-    (injective_iff_map_eq_zero _).2 fun v h ↦ ?_
-  · rw [Module.finrank_prod, add_comm]
-    exact (i.finrank_symplecticNormalSpace_add_finrank hθ q hn).symm
-  -- A vector with zero symplectic projection is tangent, `di_q u`, and its tangential part is `u`.
-  obtain ⟨u, rfl⟩ := (i.symplecticNormalProjection_eq_zero_iff hi q hn v).1 (congrArg Prod.snd h)
-  have hu := congrArg Prod.fst h
-  simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_coe,
-    symplecticTangentialPart_mfderiv i hi q hn] at hu
-  simp [hu]
-
 section Model
 
 variable [T2Space Q] (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)
@@ -146,7 +124,7 @@ private theorem contMDiff_zeroSectionTangentEquiv_symm_prod :
           (mfderiv I (I.prod 𝓘(ℝ, Fin r → ℝ)) (zeroSection (Fin r → ℝ) W) p.proj
             (symplecticTangentialPart θ i p.proj p.snd))) :=
     ((contMDiff_zeroSection (n := ∞) ℝ W).contMDiff_tangentMap (m := ∞) (by simp)).comp
-      (contMDiff_symplecticTangentialPart i hi hn)
+      (contMDiff_symplecticTangentialPart i hi)
   have h₂ : ContMDiff (I.prod 𝓘(ℝ, V)) ((I.prod 𝓘(ℝ, Fin r → ℝ)).prod 𝓘(ℝ, E × (Fin r → ℝ))) ∞
       (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
         TotalSpace.mk' (E × (Fin r → ℝ)) (E := TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ)))
@@ -189,11 +167,6 @@ private theorem eval₂_minimalCouplingForm_zeroSectionTangentEquiv_symm_prod :
   let := i.symplecticNormalFiberBundle hi hn hm hm hr
   let := i.symplecticNormalVectorBundle hi hn hm hm hr
   have := i.symplecticNormalContMDiffVectorBundle hi hn hm hm hr
-  have hsplit (v : TangentSpace J (i q)) : v =
-      mfderiv I J i q (symplecticTangentialPart θ i q v) +
-        (i.symplecticNormalProjection hi q hn v : TangentSpace J (i q)) := by
-    rw [mfderiv_symplecticTangentialPart i hi q hn, coe_symplecticNormalProjection_apply,
-      sub_add_cancel]
   have horth (u : TangentSpace I q) (w : TangentSpace J (i q)) :
       SmoothBundleForm.eval₂ θ (i q) (mfderiv I J i q u)
         (i.symplecticNormalProjection hi q hn w) = 0 :=
@@ -206,9 +179,10 @@ private theorem eval₂_minimalCouplingForm_zeroSectionTangentEquiv_symm_prod :
         SmoothBundleForm.eval₂_swap],
     ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
     SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, symplecticNormalSpaceFlat_apply]
-  conv_rhs => rw [hsplit v, hsplit w]
-  rw [SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
-    SmoothBundleForm.eval₂_add_right, horth, horth', add_zero, zero_add]
+  conv_rhs => rw [← mfderiv_symplecticTangentialPart_add_symplecticNormalProjection i hi q hn v,
+    ← mfderiv_symplecticTangentialPart_add_symplecticNormalProjection i hi q hn w]
+  simp only [SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right, horth, horth',
+    add_zero, zero_add]
 
 /-- **The minimal coupling model of a neighbourhood of a compact symplectic submanifold.** Let
 `θ` be a closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold `M`,
@@ -269,16 +243,18 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless] [J.Boundar
       mfderiv I (I.prod 𝓘(ℝ, Fin r → ℝ)) (zeroSection (Fin r → ℝ) W) q := by
     ext u : 1
     apply (e q).injective
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    simp only [A, e, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
       ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-      ContinuousLinearMap.prod_apply, symplecticTangentialPart_mfderiv i hi q hn,
-      symplecticNormalProjection_mfderiv, Bundle.zeroSectionTangentEquiv_mfderiv_zeroSection]
+      symplecticTangentialPart_mfderiv i hi q hn,
+      Bundle.zeroSectionTangentEquiv_mfderiv_zeroSection]
+    -- `symplecticNormalProjection_mfderiv` is stated in `symplecticNormalSpace`, not `W q`.
+    exact congrArg (Prod.mk u) (i.symplecticNormalProjection_mfderiv hi q hn u)
   obtain ⟨U₀, U₁, φ, hφ, hpull⟩ := SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq i hg
     (Bundle.isSmoothEmbedding_zeroSection (I := I) (F := Fin r → ℝ) (n := ∞) W
       (by simp)).isEmbedding.isInducing hθc (fun q ↦ hθ.nondegenerate_bilinFormAt (i q))
     (cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)) hA
     (fun q ↦ ContinuousLinearMap.isInvertible_equiv_comp.2
-      (isInvertible_symplecticTangentialPart_prod_symplecticNormalProjection i hi hn q)) hAi
+      (isInvertible_symplecticTangentialPart_prod_symplecticNormalProjection i hi q hn)) hAi
     (eval₂_minimalCouplingForm_zeroSectionTangentEquiv_symm_prod i hi hn hr cov)
   exact ⟨U₀, U₁, φ, hφ, hpull⟩
 
