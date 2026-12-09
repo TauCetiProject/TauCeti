@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Laurent
+public import TauCeti.Algebra.Cluster.Seed.Reindex
 public import TauCeti.Algebra.Cluster.UpperBound.Lattice
 
 /-!
@@ -16,6 +17,10 @@ chart, with the same choice of frozen inverses in each chart. In a total mutatio
 family this agrees with `Mutation.upperBound`. Thus three-chart inclusions in that family
 identify the upper bound with the intersection of the charts along all mutation words
 and give Laurent membership of their coordinates.
+
+The upper bound is preserved by simultaneous relabelling (`upperBound_reindex`,
+`upperBound_reindex_image`), morphisms of coefficient systems (`upperBound_mapCoefficients`), and
+injective local ambient algebra maps (`upperBound_map`).
 
 The initial and adjacent chart intersection follows Berenstein–Fomin–Zelevinsky,
 *Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1, and
@@ -121,10 +126,7 @@ theorem upperBound_map {C : Type*} [Semiring C] [Algebra R C]
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨hinit, hadj⟩ := mem_upperBound.mp hx
     refine ⟨(hmem s x).mpr hinit, fun k t ht ↦ ?_⟩
-    have hu := ht.isUnit_exchangeElement
-    rw [exchangeElement_map, isUnit_map_iff] at hu
-    obtain ⟨v, hv⟩ := (s.exists_isMutation_iff k).mpr hu
-    rw [ht.eq (hv.map f hf)]
+    obtain ⟨v, rfl, hv⟩ := ht.exists_of_map_of_isLocalHom
     exact (hmem v x).mpr (hadj k v hv)
 
 /-- Changing coefficient presentations over the same scalar semiring preserves the upper
@@ -134,21 +136,51 @@ theorem upperBound_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
     {c' : CoefficientSystem 𝕂' R} (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (f : c.Hom c') :
     (s.mapCoefficients f).upperBound S = s.upperBound S := by
-  have hchart (t : Seed c row u B) : (t.mapCoefficients f).chartAlgebra S = t.chartAlgebra S := by
-    simp only [chartAlgebra_def, mapCoefficients_monomial]
   ext x
-  simp only [mem_upperBound, hchart, and_congr_right_iff]
+  simp only [mem_upperBound, chartAlgebra_mapCoefficients, and_congr_right_iff]
   intro _
   constructor
   · intro hadj k t ht
-    rw [← hchart t]
+    rw [← chartAlgebra_mapCoefficients t S f]
     exact hadj k _ (ht.mapCoefficients f)
   · intro hadj k t ht
-    have hu := ht.isUnit_exchangeElement
-    rw [exchangeElement_mapCoefficients] at hu
-    obtain ⟨v, hv⟩ := (s.exists_isMutation_iff k).mpr hu
-    rw [ht.eq (hv.mapCoefficients f), hchart]
+    obtain ⟨v, rfl, hv⟩ := ht.exists_of_mapCoefficients
+    rw [chartAlgebra_mapCoefficients]
     exact hadj k v hv
+
+section Reindex
+
+variable {I' K' : Type*} [Fintype I'] [DecidableEq I'] [DecidableEq K']
+  {row' : K' ↪ I'} (eI : I ≃ I') (eK : K ≃ K') (hr : ∀ k, eI (row k) = row' (eK k))
+
+/-- Simultaneous relabelling pulls back the frozen inverse set of the upper bound along
+`frozenEquiv`. -/
+@[simp]
+theorem upperBound_reindex (s : Seed c row u B)
+    (S' : Set {i : I' // i ∉ Set.range row'}) :
+    (reindex eI eK hr s).upperBound S' =
+      s.upperBound (frozenEquiv eI eK hr ⁻¹' S') := by
+  ext x
+  simp only [mem_upperBound, chartAlgebra_reindex, and_congr_right_iff]
+  intro _
+  constructor
+  · intro hx k t ht
+    rw [← chartAlgebra_reindex eI eK hr]
+    exact hx (eK k) (reindex eI eK hr t) (ht.reindex eI eK hr)
+  · intro hx k' t' ht'
+    obtain ⟨t, rfl⟩ := (reindex eI eK hr).surjective t'
+    obtain ⟨k, rfl⟩ := eK.surjective k'
+    rw [chartAlgebra_reindex]
+    exact hx k t ((isMutation_reindex_iff eI eK hr).mp ht')
+
+/-- Simultaneous relabelling preserves the upper bound when the frozen inverse set is
+transported by `frozenEquiv`. -/
+theorem upperBound_reindex_image (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    (reindex eI eK hr s).upperBound (frozenEquiv eI eK hr '' S) = s.upperBound S := by
+  rw [upperBound_reindex, Equiv.preimage_image]
+
+end Reindex
 
 /-- When all directions have mutation targets in the given family, the seed upper bound is
 the upper bound of that family's chart algebras. -/
