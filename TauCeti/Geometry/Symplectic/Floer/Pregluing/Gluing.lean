@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
@@ -182,7 +182,7 @@ private theorem continuous_uncurry_derivatives_cylindrical (ω : SymplecticForm 
 
 /-- The velocity `X_{H_t}(x(t))` of a one-periodic orbit of a one-periodic `C²` Hamiltonian is
 bounded. -/
-private theorem exists_forall_norm_hamiltonianVectorField_le (ω : SymplecticForm V)
+theorem exists_forall_norm_hamiltonianVectorField_le (ω : SymplecticForm V)
     {H : ℝ → V → ℝ} {x : ℝ → V} (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1) :
     ∃ Bx, 0 ≤ Bx ∧ ∀ t, ‖ω.hamiltonianVectorField (H t) (x t)‖ ≤ Bx := by
