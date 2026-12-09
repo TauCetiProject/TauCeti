@@ -28,7 +28,7 @@ of `M` on the frame `(e₀, …, e_{ϱ-1}, z)` above its diagonal.
 
 Right multiplication by a block unitriangular matrix `G` acts on the free entries of block
 unitriangular matrices by the affine map `c ↦ L_G c + c(G)` (`TauCeti.besselUFreeEntries_mul`),
-whose linear part `L_G = TauCeti.besselUFreeCoordsMulRight G` preserves Lebesgue measure
+whose linear part `L_G = Matrix.besselUFreeCoordsMulRight G` preserves Lebesgue measure
 (`TauCeti.measurePreserving_besselUFreeCoordsMulRight`): on the complex entries `L_G` is a matrix
 that is unitriangular for the levels of the columns, hence of determinant one, and on the real
 entries it adds a function of the complex ones. It follows that the free entries are injective on
@@ -41,13 +41,15 @@ and has the free entries of `1` as an element of `U⁰`, on which the free entri
 * `TauCeti.IsBesselUFreePos`: the positions of the complex free entries.
 * `TauCeti.BesselUFreeCoords ϱ κ`: the space of free coordinates of `U`.
 * `Matrix.besselUFreeEntries`: the free entries of a matrix, as an `ℝ`-linear map.
-* `TauCeti.besselUFreeMulRightMatrix G`, `TauCeti.besselUFreeCoordsMulRight G`: the linear map by
-  which right multiplication by `G` acts on the free entries, and its complex part.
+* `Matrix.besselUFreeCoordsMulRight G`: the `ℝ`-linear map on all the free coordinates by which
+  right multiplication by `G` acts on the free entries.
+* `Matrix.besselUFreeMulRightMatrix G`: the complex matrix by which that linear map acts on the
+  complex coordinates.
 
 ## Main results
 
 * `TauCeti.besselUFreeEntries_mul`: right multiplication by `G` acts on the free entries of block
-  unitriangular matrices by `c ↦ TauCeti.besselUFreeCoordsMulRight G c + c(G)`.
+  unitriangular matrices by `c ↦ Matrix.besselUFreeCoordsMulRight G c + c(G)`.
 * `TauCeti.measurePreserving_besselUFreeCoordsMulRight`: that linear map preserves Lebesgue
   measure.
 * `TauCeti.eq_one_of_besselUFreeEntries_eq_zero`, `TauCeti.injective_besselUFreeEntries`: the free
@@ -82,6 +84,10 @@ entries of the unipotent Bessel group: those with `a < level i < 2ϱ - a`. These
 `e_b` and `e*_b` with `a < b`, and the columns `x_i` and `z`. -/
 def IsBesselUFreePos (x : Fin ϱ × BesselIndex ϱ κ) : Prop :=
   (x.1 : ℕ) < splitLevel x.2 ∧ splitLevel x.2 < 2 * ϱ - x.1
+
+@[simp] theorem isBesselUFreePos_iff {x : Fin ϱ × BesselIndex ϱ κ} :
+    IsBesselUFreePos x ↔ (x.1 : ℕ) < splitLevel x.2 ∧ splitLevel x.2 < 2 * ϱ - x.1 :=
+  Iff.rfl
 
 instance : DecidablePred (IsBesselUFreePos (ϱ := ϱ) (κ := κ)) :=
   fun x ↦ inferInstanceAs
@@ -143,11 +149,9 @@ theorem continuous_besselUFreeEntries :
   simp only [besselUFreeEntries, LinearMap.coe_mk, AddHom.coe_mk]
   fun_prop
 
-end Matrix
+section MulRight
 
-namespace TauCeti
-
-variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+variable [DecidableEq κ]
 
 /-- The complex part of the linear map by which right multiplication by `G` acts on the free
 entries (`TauCeti.besselUFreeEntries_mul`): the matrix with entry `δ_{xy} + (G - 1)(y₂, x₂)` at
@@ -158,17 +162,17 @@ def besselUFreeMulRightMatrix (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ
       {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} ℂ :=
   1 + of fun x y ↦ if y.val.1 = x.val.1 then (G - 1) y.val.2 x.val.2 else 0
 
-/-- **The matrix `TauCeti.besselUFreeMulRightMatrix G` has determinant one** when `G` is block
-unitriangular for the levels. -/
-theorem det_besselUFreeMulRightMatrix {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
-    (hG : G.BlockUnitriangular splitLevel) : (besselUFreeMulRightMatrix G).det = 1 :=
-  BlockUnitriangular.det_eq_one (b := fun x ↦ -(splitLevel x.val.2 : ℤ)) <|
-    blockUnitriangular_iff_forall_le.2 fun x y hxy ↦ by
-      simp [besselUFreeMulRightMatrix,
-        blockUnitriangular_iff_forall_le.1 hG y.val.2 x.val.2 (by simpa using hxy)]
+/-- The entry of `Matrix.besselUFreeMulRightMatrix G` at free positions `x` and `y`. -/
+@[simp] theorem besselUFreeMulRightMatrix_apply (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+    (x y : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x}) :
+    besselUFreeMulRightMatrix G x y =
+      (if x = y then 1 else 0) + if y.val.1 = x.val.1 then (G - 1) y.val.2 x.val.2 else 0 :=
+  (rfl)
+
+variable [Fintype κ]
 
 /-- The linear map by which right multiplication by `G` acts on the free entries
-(`TauCeti.besselUFreeEntries_mul`): `TauCeti.besselUFreeMulRightMatrix G` on the complex entries,
+(`TauCeti.besselUFreeEntries_mul`): `Matrix.besselUFreeMulRightMatrix G` on the complex entries,
 and on the real entry at `a` the addition of the imaginary part of `Σ_y (G - 1)(y₂, e*_a) q_y`,
 the sum over the free positions `y = (a, y₂)` in row `a`. -/
 def besselUFreeCoordsMulRight (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
@@ -183,14 +187,14 @@ def besselUFreeCoordsMulRight (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ
     refine Prod.ext (mulVec_smul _ _ _) (funext fun a ↦ ?_)
     simp [dotProduct_smul]
 
-/-- The complex part of `TauCeti.besselUFreeCoordsMulRight G q` is
-`TauCeti.besselUFreeMulRightMatrix G *ᵥ q.1`. -/
+/-- The complex part of `Matrix.besselUFreeCoordsMulRight G q` is
+`Matrix.besselUFreeMulRightMatrix G *ᵥ q.1`. -/
 @[simp] theorem besselUFreeCoordsMulRight_fst (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
     (q : BesselUFreeCoords ϱ κ) :
     (besselUFreeCoordsMulRight G q).1 = besselUFreeMulRightMatrix G *ᵥ q.1 :=
   (rfl)
 
-/-- The real part of `TauCeti.besselUFreeCoordsMulRight G q` at `a` adds to `q.2 a` the imaginary
+/-- The real part of `Matrix.besselUFreeCoordsMulRight G q` at `a` adds to `q.2 a` the imaginary
 part of `Σ_y (G - 1)(y₂, e*_a) q_y`, over the free positions `y = (a, y₂)` in row `a`. -/
 @[simp] theorem besselUFreeCoordsMulRight_snd (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
     (q : BesselUFreeCoords ϱ κ) (a : Fin ϱ) :
@@ -198,7 +202,24 @@ part of `Σ_y (G - 1)(y₂, e*_a) q_y`, over the free positions `y = (a, y₂)` 
       ((fun y ↦ if y.val.1 = a then (G - 1) y.val.2 (.inr (.inr a)) else 0) ⬝ᵥ q.1).im :=
   (rfl)
 
-/-- **The linear map `TauCeti.besselUFreeCoordsMulRight G` preserves Lebesgue measure** when `G` is
+end MulRight
+
+end Matrix
+
+namespace TauCeti
+
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- **The matrix `Matrix.besselUFreeMulRightMatrix G` has determinant one** when `G` is block
+unitriangular for the levels. -/
+theorem det_besselUFreeMulRightMatrix {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
+    (hG : G.BlockUnitriangular splitLevel) : (besselUFreeMulRightMatrix G).det = 1 :=
+  BlockUnitriangular.det_eq_one (b := fun x ↦ -(splitLevel x.val.2 : ℤ)) <|
+    blockUnitriangular_iff_forall_le.2 fun x y hxy ↦ by
+      simp [besselUFreeMulRightMatrix,
+        blockUnitriangular_iff_forall_le.1 hG y.val.2 x.val.2 (by simpa using hxy)]
+
+/-- **The linear map `Matrix.besselUFreeCoordsMulRight G` preserves Lebesgue measure** when `G` is
 block unitriangular for the levels. -/
 theorem measurePreserving_besselUFreeCoordsMulRight
     {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ} (hG : G.BlockUnitriangular splitLevel) :
@@ -256,7 +277,7 @@ theorem sub_one_mul_sub_one_apply_inl {M G : Matrix (BesselIndex ϱ κ) (BesselI
 /-- **Right multiplication acts on the free entries by an affine map preserving Lebesgue
 measure**: for complex matrices `M` and `G` that are block unitriangular for the levels,
 `c(M G) = L (c(M)) + c(G)`, where `c` is `Matrix.besselUFreeEntries` and `L` is the linear map
-`TauCeti.besselUFreeCoordsMulRight G`, which preserves Lebesgue measure
+`Matrix.besselUFreeCoordsMulRight G`, which preserves Lebesgue measure
 (`TauCeti.measurePreserving_besselUFreeCoordsMulRight`). -/
 theorem besselUFreeEntries_mul {M G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
     (hM : M.BlockUnitriangular splitLevel) (hG : G.BlockUnitriangular splitLevel) :
