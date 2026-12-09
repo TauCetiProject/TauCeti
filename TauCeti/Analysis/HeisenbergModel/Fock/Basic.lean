@@ -471,6 +471,20 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem posBlock_apply (u : Matrix ι ι ℂ) (i j : {i // ε i ≠ -1}) : posBlock ε u i j = u i j :=
   (rfl)
 
+variable (ε) in
+omit [Fintype ι] [DecidableEq ι] in
+/-- The block `u₋₋` of a positive definite matrix is positive definite, being a principal
+submatrix. -/
+theorem posDef_negBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (negBlock ε u).PosDef :=
+  hu.submatrix Subtype.val_injective
+
+variable (ε) in
+omit [Fintype ι] [DecidableEq ι] in
+/-- The block `u₊₊` of a positive definite matrix is positive definite, being a principal
+submatrix. -/
+theorem posDef_posBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (posBlock ε u).PosDef :=
+  hu.submatrix Subtype.val_injective
+
 /-- The inverse of a signed unitary matrix is `J gᴴ J`, where `J = signMatrix ε`. -/
 theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
     (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
