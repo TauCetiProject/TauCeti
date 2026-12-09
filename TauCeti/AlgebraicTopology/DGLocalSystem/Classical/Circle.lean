@@ -146,22 +146,21 @@ theorem coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_
         ((loopChain_isDGAlgebra (TopCat.of (AddCircle p)) a R).cohomologyEquivRegular
           (groupAlgebraToLoopChainCohomology (TopCat.of (AddCircle p)) a R
             (MonoidAlgebra.single ((AddCircle.windingNumberIso a).symm (.ofAdd (-n))) 1))) := by
-  -- Restriction of scalars does not change elements, and the inverse of
-  -- `ModuleCat.restrictScalarsIsoOfEquiv` applies the ring isomorphism.
-  change (((fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
-          a).isDGRightModule.cohomologyGradingRepresentation 0).asModuleEquiv
-        ((TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso
-            (fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
-              a)
-            (hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration
-              (X := TopCat.of (AddCircle p)) fun _ ↦ AddCircle.subsingleton_homotopyGroup p a)).hom
-          ((TauCeti.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso
-              fun _ ↦ AddCircle.subsingleton_homotopyGroup p a).inv
-            ((monoidAlgebraRingEquivLaurentPolynomial R (AddCircle.windingNumberIso a)).symm
-              (T n)))) :
-        (fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
-          a).isDGRightModule.Cohomology) = _
-  rw [monoidAlgebraRingEquivLaurentPolynomial_symm_T]
+  -- The inverse of `ModuleCat.restrictScalarsIsoOfEquiv` applies the ring isomorphism, sending
+  -- `T n` to the class of winding number `n`; the remaining steps are `Iso.trans_inv`,
+  -- `ConcreteCategory.comp_apply` and `ModuleCat.restrictScalars.map_apply`, which hold by `rfl`
+  -- but cannot be rewritten with, because the circle isomorphisms are typed through the functor of
+  -- `AddCircle.dgLocalSystemDerivedEquivalenceModuleCat`.
+  have h : (dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso R a).inv (T n) =
+      (TauCeti.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso fun _ ↦
+          AddCircle.subsingleton_homotopyGroup p a).inv
+        (MonoidAlgebra.single ((AddCircle.windingNumberIso a).symm (.ofAdd n)) 1) := by
+    rw [← monoidAlgebraRingEquivLaurentPolynomial_symm_T,
+      ← ModuleCat.restrictScalarsIsoOfEquiv_inv_apply]
+    rfl
+  -- `dgLocalSystemDerivedEquivalenceModuleCatObjIso` is the general isomorphism with scalars
+  -- restricted, which does not change elements.
+  rw [h]
   exact (TauCeti.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_single
     _ _ _).trans (by rw [ofAdd_neg, map_inv])
 
