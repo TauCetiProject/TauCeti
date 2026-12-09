@@ -30,7 +30,9 @@ If `ν : U → S¹` has weight `e` and tame part `ψ` on a finite set `Q` of pla
 ## References
 
 * Ported from `New.AutChar.HasWeight.apply_det_eq_charOfTamePart` and
-  `New.Exchange.IsTameFor.apply_det` in `src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of
+  `New.Exchange.IsTameFor.apply_det` in `src/Lib/ClassField/HeckeCharacter/TameModulus.lean`,
+  with the determinant formula of `New.AutChar.HasWeight.apply_det_eq_prod` in
+  `src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean`, of
   [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
 -/

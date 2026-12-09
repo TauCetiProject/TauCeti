@@ -22,10 +22,29 @@ to `1` modulo the maximal ideal, so its kernel is open and every character of th
 read through it, is continuous.
 
 For a place `v` dividing a nonzero ideal `𝔪`, reducing the class of `x ∈ Ô` in `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`
-at `v` gives the residue of the component `x_v`.
+at `v` gives the residue of the component `x_v`. Both facts use that the component at `v` of the
+diagonal image of `r ∈ R` is the image of `r` in `𝒪_v`
+(`IsDedekindDomain.FiniteAdeleRing.integralProj_algebraMap`).
 -/
 
 public section
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
+  [Algebra R K] [IsFractionRing R K]
+
+/-- The component at `v` of the diagonal image of `r ∈ R` in `Ô` is the image of `r` in `𝒪_v`. -/
+@[simp]
+theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
+    integralProj K v (algebraMap R (integralAdeles R K) r) =
+      algebraMap R (v.adicCompletionIntegers K) r := by
+  apply Subtype.ext
+  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
+    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
+    v.algebraMap_adicCompletionIntegers_apply (K := K)]
+
+end IsDedekindDomain.FiniteAdeleRing
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -45,14 +64,8 @@ theorem residue_integralProj_eq_zero_iff (v : HeightOneSpectrum R) (x : integral
   refine ⟨fun hx ↦ ?_, hzero x⟩
   -- Replace the adele modulo the completed ideal by a diagonal integer, whose residue is known.
   obtain ⟨r, hr⟩ := exists_sub_mem_completedIdeal v.ne_bot x
-  have hdiag : integralProj K v (algebraMap R (integralAdeles R K) r) =
-      algebraMap R (v.adicCompletionIntegers K) r := by
-    apply Subtype.ext
-    rw [coe_integralProj_apply, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K,
-      FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
-      v.algebraMap_adicCompletionIntegers_apply (K := K)]
   have he := hzero _ hr
-  rw [map_sub, map_sub, hx, zero_sub, neg_eq_zero, hdiag] at he
+  rw [map_sub, map_sub, hx, zero_sub, neg_eq_zero, integralProj_algebraMap] at he
   have hr' : r ∈ v.asIdeal := by
     simpa only [map_zero, sub_zero] using
       (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K) (x := r) (y := 0)).mp
@@ -110,8 +123,8 @@ theorem continuous_comp_integralUnitsReduction {M : Type*} [MulOneClass M] [Topo
 /-- For a place `v` dividing a nonzero ideal `𝔪`, the residue at `v` of the class in `R ⧸ 𝔪` of
 `x ∈ Ô`, read through `R ⧸ 𝔪 ≃ Ô ⧸ 𝔪Ô`, is the residue of the component `x_v`. -/
 @[simp]
-theorem quotientResidue_symm_quotientEquiv_mk (v : HeightOneSpectrum R) {𝔪 : Ideal R}
-    (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
+theorem quotientResidue_quotientEquivQuotientCompletedIdeal_symm_mk (v : HeightOneSpectrum R)
+    {𝔪 : Ideal R} (h𝔪 : 𝔪 ≠ ⊥) (h : 𝔪 ≤ v.asIdeal) (x : integralAdeles R K) :
     v.quotientResidue K h ((quotientEquivQuotientCompletedIdeal K h𝔪).symm
         (Ideal.Quotient.mk _ x)) =
       IsLocalRing.residue _ (integralProj K v x) := by
@@ -124,13 +137,7 @@ theorem quotientResidue_symm_quotientEquiv_mk (v : HeightOneSpectrum R) {𝔪 : 
   -- `x` and the diagonal image of `r` are congruent modulo `𝔪Ô ⊆ 𝔭_v Ô`.
   have hv := completedIdeal_mono K h hr
   rw [← v.residue_integralProj_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hv
-  rw [hv]
-  congr 1
-  apply Subtype.ext
-  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap,
-    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K),
-    FiniteAdeleRing.algebraMap_apply (R := R) (K := K),
-    v.algebraMap_adicCompletionIntegers_apply (K := K)]
+  rw [hv, integralProj_algebraMap]
 
 end IsDedekindDomain.HeightOneSpectrum
 
