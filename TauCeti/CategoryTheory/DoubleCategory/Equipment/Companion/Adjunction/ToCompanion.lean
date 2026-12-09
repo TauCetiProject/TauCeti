@@ -216,14 +216,6 @@ private theorem toCompanion_pull_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) {
     hr]
   simp only [vcomp_globular_vcomp]
 
-private theorem toCompanion_right_zigzag_bicat {B : Type*} [Bicategory B] {a b : B}
-    {l : a ⟶ b} {g : b ⟶ a} (adj : Bicategory.Adjunction l g) :
-    (ρ_ g).inv ≫ g ◁ adj.unit ≫ (α_ g l g).inv ≫ adj.counit ▷ g ≫ (λ_ g).hom = 𝟙 g := by
-  have htri := adj.right_triangle
-  rw [Bicategory.rightZigzag_eq] at htri
-  rw [reassoc_of% htri]
-  bicategory
-
 private theorem toCompanion_right_zigzag {a b : D} {f : a ⟶ b}
     (G : Conjoint f) {l : Loose a b}
     (adj : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) l G.loose) :
@@ -235,7 +227,7 @@ private theorem toCompanion_right_zigzag {a b : D} {f : a ⟶ b}
           (Category.id_comp _) (Category.id_comp _))
         (Category.id_comp _) (Category.id_comp _))
       (Category.id_comp _) (Category.id_comp _) = cellId G.loose := by
-  exact_looseBicat toCompanion_right_zigzag_bicat adj
+  exact_looseBicat adj.right_triangle_eq_id
 
 private theorem toCompanion_unitor_swap_bicat {B : Type*} [Bicategory B] {a b : B} (l : a ⟶ b) :
     (ρ_ l).hom ≫ (λ_ l).inv =
@@ -317,21 +309,10 @@ private theorem toCompanion_unit_hcomp_counit_bicat {B : Type*} [Bicategory B] {
       l' ◁ ((λ_ g').inv ▷ l') ≫ l' ◁ (α_ (𝟙 b') g' l').hom ≫
         (α_ l' (𝟙 b') (g' ≫ l')).inv ≫ (ρ_ l').hom ▷ (g' ≫ l') =
       𝟙 (l' ≫ (g' ≫ l')) := by bicategory
-  have hcoher :
-      ((λ_ l').inv ≫ (adj.unit ▷ l' ≫ (l' ≫ g') ◁ (λ_ l').inv) ≫
-        (α_ l' g' (𝟙 a' ≫ l')).hom ≫
-        l' ◁ ((α_ g' (𝟙 a') l').inv ≫ ((ρ_ g').hom ≫ (λ_ g').inv) ▷ l' ≫
-          (α_ (𝟙 b') g' l').hom) ≫
-        (α_ l' (𝟙 b') (g' ≫ l')).inv ≫
-        ((ρ_ l').hom ▷ (g' ≫ l') ≫ l' ◁ adj.counit) ≫
-        (ρ_ l').hom) =
-      (λ_ l').inv ≫ Bicategory.leftZigzag adj.unit adj.counit ≫ (ρ_ l').hom := by
-    rw [Bicategory.leftZigzag_eq]
-    simp only [Bicategory.whiskerLeft_comp, Bicategory.comp_whiskerRight,
-      Category.assoc] at hmid hbot ⊢
-    rw [reassoc_of% hmid, reassoc_of% hbot]
-  rw [hcoher, adj.left_triangle]
-  bicategory
+  simp only [Bicategory.whiskerLeft_comp, Bicategory.comp_whiskerRight,
+    Category.assoc] at hmid hbot ⊢
+  rw [reassoc_of% hmid, reassoc_of% hbot]
+  exact adj.left_triangle_eq_id
 
 private theorem toCompanion_unit_hcomp_counit {a b : D} {f : a ⟶ b}
     (G : Conjoint f) {l : Loose a b}

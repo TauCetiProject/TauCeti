@@ -11,9 +11,11 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 # Adjunctions and adjoint equivalences in a bicategory
 
 The composite unit and counit of two specified adjunctions are expressed with explicit
-associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`, and
+associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`,
 `leftZigzag_eq` and `rightZigzag_eq` expand `leftZigzag` and `rightZigzag` with an explicit
-associator. Heterogeneous equality of specified adjunctions across equal endpoints is
+associator, and `Adjunction.left_triangle_eq_id` and `Adjunction.right_triangle_eq_id` give
+the resulting explicit triangle identities equal to `𝟙 f` and `𝟙 g`.
+Heterogeneous equality of specified adjunctions across equal endpoints is
 characterized by `Adjunction.heq_iff_unit_counit`, and `Adjunction.ofEq` transports a
 specified adjunction along equalities of its left and right adjoints.
 
@@ -133,6 +135,30 @@ lemma rightZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε :
     rightZigzag η ε = g ◁ η ≫ (α_ g f g).inv ≫ ε ▷ g := by
   dsimp only [rightZigzag]
   bicategory
+
+namespace Adjunction
+
+/-- The left triangle identity of a bicategorical adjunction, expanded with explicit associator
+and unitors on both sides. -/
+@[reassoc (attr := simp)]
+lemma left_triangle_eq_id {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (λ_ f).inv ≫ adj.unit ▷ f ≫ (α_ f g f).hom ≫ f ◁ adj.counit ≫ (ρ_ f).hom = 𝟙 f := by
+  have htri := adj.left_triangle
+  rw [leftZigzag_eq] at htri
+  rw [reassoc_of% htri]
+  bicategory
+
+/-- The right triangle identity of a bicategorical adjunction, expanded with explicit associator
+and unitors on both sides. -/
+@[reassoc (attr := simp)]
+lemma right_triangle_eq_id {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (ρ_ g).inv ≫ g ◁ adj.unit ≫ (α_ g f g).inv ≫ adj.counit ▷ g ≫ (λ_ g).hom = 𝟙 g := by
+  have htri := adj.right_triangle
+  rw [rightZigzag_eq] at htri
+  rw [reassoc_of% htri]
+  bicategory
+
+end Adjunction
 
 /-- Adjointifying a counit which already satisfies the left triangle identity with `η` does not
 change it. -/
