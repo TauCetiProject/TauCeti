@@ -7,9 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Terminal
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
-public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 
 /-!
 # Preservation of companions and conjoints by lax double functors
@@ -19,22 +16,23 @@ invertible sends any companion `C : Companion f` of `f : a ⟶ b` to a companion
 `F.mapCompanion C : Companion (F.map f)` on `F.mapLoose C.loose`, and any conjoint
 `G : Conjoint f` to a conjoint `F.mapConjoint G : Conjoint (F.map f)`.
 
-Normality is genuinely required: the non-normal lax double functor `LaxDoubleFunctor.boolMonoid`
-from the terminal pseudo double category to `MonoidalDouble (Type 0)` picking the boolean AND
-monoid fails to preserve the identity companion.
+Invertibility of the unit comparison cannot be dropped: the lax double functor
+`LaxDoubleFunctor.boolMonoid` (in
+`TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Functor.LaxCounterexample`), whose unit
+comparison is not invertible, fails to preserve the identity companion.
 
 ## Main declarations
 
 * `TauCeti.LaxDoubleFunctor.mapCompanion` and `TauCeti.LaxDoubleFunctor.mapConjoint`:
   preservation of companions and conjoints with `id`, `comp`, and `mapComp` laws.
-* `TauCeti.LaxDoubleFunctor.boolMonoid`, `TauCeti.LaxDoubleFunctor.not_isNormal_boolMonoid`, and
-  `TauCeti.LaxDoubleFunctor.not_exists_companion_boolMonoid`: non-normal counterexample.
+* `TauCeti.LaxDoubleFunctor.isIsoCell_mapComp_companion` and
+  `TauCeti.LaxDoubleFunctor.isIsoCell_mapComp_conjoint`: invertibility of `F.mapComp` on companion
+  and conjoint pairs when the unit comparisons at the relevant endpoints are invertible.
 
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
-  **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)),
-  §6, the paragraph after Example 6.4.
+  **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §6.
 -/
 
 public section
@@ -59,11 +57,7 @@ private theorem mapCompanion_unit_vcomp_counit (F : LaxDoubleFunctor D E) {a b :
       (vcomp (F.mapCell C.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
         (Category.comp_id _) (by rw [F.map_id, Iso.refl_inv, Category.comp_id]))
       (Category.id_comp _) (Category.comp_id _) = unitCell (F.map f) := by
-  have hinv : vcomp (F.mapUnit b) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-      (Category.id_comp _) (by rw [Category.id_comp, Iso.refl_inv]) =
-      cellId (looseId (F.obj b)) := by
-    have h := (IsIsoCell.toGlobularIso (F.mapUnit b)).hom_inv_id
-    rwa [IsIsoCell.toGlobularIso_hom] at h
+  -- Reassociate to cancel `C.unit` against `C.counit`, then pull `F.mapUnit` past `unitCell`.
   rw [vcomp_assoc_right_globular_left,
     ← vcomp_assoc (F.mapCell C.unit) (F.mapCell C.counit)
       (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
@@ -73,45 +67,8 @@ private theorem mapCompanion_unit_vcomp_counit (F : LaxDoubleFunctor D E) {a b :
       (Category.comp_id _) (by rw [F.map_id, Iso.refl_inv, Category.comp_id]),
     ← F.mapCell_vcomp C.unit C.counit (Category.id_comp f) (Category.comp_id f),
     C.unit_vcomp_counit, vcomp_assoc_globular_left, ← F.mapUnit_naturality f,
-    vcomp_assoc_right_globular_right, hinv, vcomp_id]
-
-private theorem mapCompanion_hcomp_aux (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
-    [IsIsoCell (F.mapUnit b)] (C : Companion f) :
-    hcomp (vcomp (F.mapUnit a) (F.mapCell C.unit)
-        (f'' := 𝟙 (F.obj a)) (g'' := F.map f)
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _))
-      (vcomp (F.mapCell C.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-        (f'' := F.map f) (g'' := 𝟙 (F.obj b))
-        (Category.comp_id _) (by rw [F.map_id, Iso.refl_inv, Category.comp_id])) =
-      vcomp (vcomp (Globular.whiskerRight (F.mapUnit a) (F.mapLoose C.loose))
-          (hcomp (F.mapCell C.unit) (F.mapCell C.counit))
-          (by rw [Category.id_comp, F.map_id]) (Category.id_comp _))
-        (Globular.whiskerLeft (F.mapLoose C.loose) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv)
-        (Category.comp_id _) (by rw [F.map_id, Category.comp_id]) := by
-  have h1 : vcomp (F.mapUnit a) (F.mapCell C.unit) (f'' := 𝟙 (F.obj a)) (g'' := F.map f)
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) =
-      vcomp (vcomp (F.mapUnit a) (F.mapCell C.unit) _ _) (cellId (F.mapLoose C.loose))
-        (Category.comp_id _) (Category.comp_id _) := (vcomp_id _).symm
-  have h2 : vcomp (F.mapCell C.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-      (f'' := F.map f) (g'' := 𝟙 (F.obj b)) (Category.comp_id _)
-      (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) =
-      vcomp (vcomp (cellId (F.mapLoose C.loose)) (F.mapCell C.counit)
-          (Category.id_comp _) (Category.id_comp _))
-        (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (f'' := F.map f) (g'' := 𝟙 (F.obj b))
-        (Category.comp_id _) (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) := by
-    rw [id_vcomp]
-  have hmid : hcomp (vcomp (F.mapUnit a) (F.mapCell C.unit) (f'' := 𝟙 (F.obj a)) (g'' := F.map f)
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _))
-      (vcomp (cellId (F.mapLoose C.loose)) (F.mapCell C.counit)
-        (Category.id_comp _) (Category.id_comp _)) =
-      vcomp (hcomp (F.mapUnit a) (cellId (F.mapLoose C.loose)))
-        (hcomp (F.mapCell C.unit) (F.mapCell C.counit))
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) :=
-    interchange _ _ _ _ _ _ _
-  rw [h1, h2, interchange (f'' := 𝟙 (F.obj a)) (g'' := F.map f) (h'' := 𝟙 (F.obj b))
-      (hf := Category.comp_id _) (hg := Category.comp_id _)
-      (hh := by rw [F.map_id, Iso.refl_inv, Category.comp_id]),
-    hmid, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def]
+    vcomp_assoc_right_globular_right]
+  simp
 
 private theorem mapCompanion_unit_hcomp_counit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (C : Companion f) :
@@ -124,42 +81,41 @@ private theorem mapCompanion_unit_hcomp_counit (F : LaxDoubleFunctor D E) {a b :
         (Category.id_comp _) (Category.id_comp _))
       (rightUnitor (F.mapLoose C.loose)) (Category.id_comp _)
       (Category.comp_id _) = cellId (F.mapLoose C.loose) := by
-  have hfg : vcomp (F.mapCell (hcomp C.unit C.counit)) (F.mapGlobular (rightUnitor C.loose))
-        (by rw [F.map_id, Category.comp_id]) (by rw [F.map_id, Category.comp_id]) =
-      F.mapGlobular (vcomp (hcomp C.unit C.counit) (rightUnitor C.loose)
-        (Category.comp_id _) (Category.comp_id _)) := by
-    have hcomp := (F.mapGlobular_comp (hcomp C.unit C.counit) (rightUnitor C.loose)).symm
-    simp [Globular.comp_def, PrelaxDoubleFunctor.mapGlobular_def] at hcomp ⊢
-  rw [mapCompanion_hcomp_aux F C, vcomp_assoc_right_globular_left, vcomp_assoc_right_globular_right,
-    ← Globular.comp_def _ (rightUnitor (F.mapLoose C.loose)),
-    ← F.mapComp_vcomp_mapGlobular_rightUnitor C.loose, Globular.comp_def,
-    vcomp_assoc (Globular.whiskerRight (F.mapUnit a) (F.mapLoose C.loose))
-      (hcomp (F.mapCell C.unit) (F.mapCell C.counit)) _
-      (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map (𝟙 b)) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map (𝟙 b))
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
-      (Category.comp_id _) (Category.comp_id _),
-    ← vcomp_assoc (hcomp (F.mapCell C.unit) (F.mapCell C.counit))
-      (F.mapComp C.loose (looseId b)) (F.mapGlobular (rightUnitor C.loose))
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b)) (f₁₂₃ := F.map (𝟙 a)) (g₁₂₃ := F.map (𝟙 b))
-      (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _),
-    F.mapComp_naturality C.unit C.counit,
-    vcomp_assoc (F.mapComp (looseId a) C.loose) (F.mapCell (hcomp C.unit C.counit))
-      (F.mapGlobular (rightUnitor C.loose)) (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 b))
-      (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := 𝟙 (F.obj b))
-      (Category.id_comp _) (Category.id_comp _)
-      (by rw [F.map_id, Category.comp_id]) (by rw [F.map_id, Category.comp_id]),
-    hfg,
-    ← vcomp_assoc ((F.mapUnit a).whiskerRight (F.mapLoose C.loose))
-      (F.mapComp (looseId a) C.loose)
-      (F.mapGlobular (vcomp (hcomp C.unit C.counit) (rightUnitor C.loose)
-        (Category.comp_id _) (Category.comp_id _)))
-      (by simp) (by simp) (by simp) (by simp)
-      (Category.id_comp _) (Category.id_comp _) (by simp) (by simp)]
-  simp only [← Globular.comp_def, ← Globular.comp_assoc, ← F.mapGlobular_leftUnitorInv C.loose,
-    ← F.mapGlobular_comp]
-  simp only [Globular.comp_def]
-  exact (congrArg F.mapGlobular C.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor).trans
-    (F.mapGlobular_cellId C.loose)
+  -- Factor `hcomp` of the mapped unit and counit, then rewrite in `Globular.comp` form using
+  -- right/left unitor coherence, `mapComp` naturality, and `C`'s triangle identity.
+  rw [hcomp_vcomp_globular_left_right (F.mapUnit a) (F.mapCell C.unit) (F.mapCell C.counit)
+      (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (F.map_id a) (F.map_id b),
+    ← Globular.comp_def, ← Globular.comp_def]
+  calc
+    Globular.comp (Globular.comp (leftUnitorInv (F.mapLoose C.loose))
+        (Globular.comp (Globular.whiskerRight (F.mapUnit a) (F.mapLoose C.loose))
+          (Globular.comp ((hcomp (F.mapCell C.unit) (F.mapCell C.counit)).cast
+              (F.map_id a) (F.map_id b))
+            (Globular.whiskerLeft (F.mapLoose C.loose)
+              (IsIsoCell.toGlobularIso (F.mapUnit b)).inv))))
+        (rightUnitor (F.mapLoose C.loose))
+      = Globular.comp (leftUnitorInv (F.mapLoose C.loose))
+          (Globular.comp (Globular.whiskerRight (F.mapUnit a) (F.mapLoose C.loose))
+            (Globular.comp ((hcomp (F.mapCell C.unit) (F.mapCell C.counit)).cast
+                (F.map_id a) (F.map_id b))
+              (Globular.comp (F.mapComp C.loose (looseId b))
+                (F.mapGlobular (rightUnitor C.loose))))) := by
+        simp only [Globular.comp_assoc, F.mapComp_comp_mapGlobular_rightUnitor C.loose]
+    _ = Globular.comp (Globular.comp (leftUnitorInv (F.mapLoose C.loose))
+            (Globular.comp (Globular.whiskerRight (F.mapUnit a) (F.mapLoose C.loose))
+              (F.mapComp (looseId a) C.loose)))
+          (Globular.comp (F.mapGlobular (hcomp C.unit C.counit))
+            (F.mapGlobular (rightUnitor C.loose))) := by
+        rw [← Globular.comp_assoc ((hcomp (F.mapCell C.unit) (F.mapCell C.counit)).cast _ _),
+          F.mapComp_naturality_hcomp_globular C.unit C.counit]
+        simp only [Globular.comp_assoc]
+    _ = F.mapGlobular (vcomp (vcomp (leftUnitorInv C.loose) (hcomp C.unit C.counit)
+            (Category.id_comp _) (Category.id_comp _))
+          (rightUnitor C.loose) (Category.comp_id _) (Category.comp_id _)) := by
+        rw [← F.mapGlobular_leftUnitorInv C.loose, ← Globular.comp_assoc,
+          ← F.mapGlobular_comp, ← F.mapGlobular_comp, Globular.comp_def, Globular.comp_def]
+    _ = cellId (F.mapLoose C.loose) := by
+        rw [C.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor, F.mapGlobular_cellId]
 
 /-- A lax double functor whose unit comparison at `b` is invertible sends any companion of
 `f : a ⟶ b` to a companion of `F.map f`. -/
@@ -201,9 +157,9 @@ theorem mapGlobular_uniqueUpToIso_companion (F : LaxDoubleFunctor D E) {a b : D}
       ((F.mapCompanion C₁).uniqueUpToIso (F.mapCompanion C₂)).hom := by
   refine Companion.eq_uniqueUpToIso_hom_of_unit (F.mapCompanion C₁) (F.mapCompanion C₂) _ ?_
   dsimp only [mapCompanion]
-  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell C₁.unit)
-      (F.mapGlobular (C₁.uniqueUpToIso C₂).hom) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map f),
-    F.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right,
+  rw [vcomp_assoc_right_globular_right (F.mapUnit a) (F.mapCell C₁.unit)
+      (F.mapGlobular (C₁.uniqueUpToIso C₂).hom),
+    F.mapGlobular_def, vcomp_cast_right,
     ← F.mapCell_vcomp C₁.unit (C₁.uniqueUpToIso C₂).hom (Category.comp_id _) (Category.comp_id _),
     Companion.unit_vcomp_uniqueUpToIso_hom]
 
@@ -232,55 +188,31 @@ theorem comp_mapCompanion (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
       (by simp) (by simp) (by simp) (by simp),
     ← G.mapCell_vcomp]
 
-private theorem mapComp_companion_aux (F : LaxDoubleFunctor D E) {a b c : D}
-    {f : a ⟶ b} {g : b ⟶ c} (C₁ : Companion f) (C₂ : Companion g) :
-    vcomp (rightUnitorInv (F.mapLoose C₁.loose))
-        (vcomp (vcomp (hcomp (cellId (F.mapLoose C₁.loose)) (F.mapUnit b))
-            (hcomp (F.mapCell (cellId C₁.loose)) (F.mapCell C₂.unit))
-            (f'' := 𝟙 (F.obj a)) (g'' := F.map g)
-            (by rw [Category.id_comp, F.map_id]) (Category.id_comp _))
-          (F.mapComp C₁.loose C₂.loose)
-          (f'' := 𝟙 (F.obj a)) (g'' := F.map g) (Category.comp_id _) (Category.comp_id _))
+private theorem mapComp_rightUnitorInv_aux (F : LaxDoubleFunctor D E) {a b c : D}
+    (m : Loose a b) {n : Loose b c} {g : b ⟶ c} (β : Cell (looseId b) n (𝟙 b) g) :
+    vcomp (rightUnitorInv (F.mapLoose m))
+        (vcomp (hcomp (cellId (F.mapLoose m)) (vcomp (F.mapUnit b) (F.mapCell β)
+            (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)))
+          (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
         (Category.id_comp _) (Category.id_comp _) =
-      vcomp (F.mapGlobular (rightUnitorInv C₁.loose))
-        (F.mapCell (hcomp (cellId C₁.loose) C₂.unit))
-        (f'' := 𝟙 (F.obj a)) (g'' := F.map g)
+      vcomp (F.mapGlobular (rightUnitorInv m)) (F.mapCell (hcomp (cellId m) β))
         (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) := by
-  have hmid :
-      vcomp (vcomp (hcomp (cellId (F.mapLoose C₁.loose)) (F.mapUnit b))
-          (hcomp (F.mapCell (cellId C₁.loose)) (F.mapCell C₂.unit))
-          (f'' := 𝟙 (F.obj a)) (g'' := F.map g)
-          (by rw [Category.id_comp, F.map_id]) (Category.id_comp _))
-        (F.mapComp C₁.loose C₂.loose)
-        (f'' := 𝟙 (F.obj a)) (g'' := F.map g) (Category.comp_id _) (Category.comp_id _) =
-      vcomp (Globular.whiskerLeft (F.mapLoose C₁.loose) (F.mapUnit b))
-        (vcomp (F.mapComp C₁.loose (looseId b)) (F.mapCell (hcomp (cellId C₁.loose) C₂.unit))
-          (Category.id_comp _) (Category.id_comp _))
-        (f'' := 𝟙 (F.obj a)) (g'' := F.map g)
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) :=
-    (vcomp_assoc (hcomp (cellId (F.mapLoose C₁.loose)) (F.mapUnit b))
-        (hcomp (F.mapCell (cellId C₁.loose)) (F.mapCell C₂.unit)) (F.mapComp C₁.loose C₂.loose)
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
-        (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)).trans
-      (by rw [F.mapComp_naturality (cellId C₁.loose) C₂.unit, Globular.whiskerLeft_def])
-  rw [hmid, F.mapGlobular_rightUnitorInv C₁.loose, Globular.comp_def, Globular.comp_def]
-  exact ((vcomp_assoc (rightUnitorInv (F.mapLoose C₁.loose))
-        (vcomp (Globular.whiskerLeft (F.mapLoose C₁.loose) (F.mapUnit b))
-          (F.mapComp C₁.loose (looseId b)) (Category.id_comp _) (Category.id_comp _))
-        (F.mapCell (hcomp (cellId C₁.loose) C₂.unit))
-        (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := 𝟙 (F.obj b))
-        (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := F.map g)
-        (f₁₂₃ := 𝟙 (F.obj a)) (g₁₂₃ := F.map g)
-        (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)).trans
-      (congrArg (fun x => vcomp (rightUnitorInv (F.mapLoose C₁.loose)) x
-          (Category.id_comp _) (Category.id_comp _))
-        (vcomp_assoc (Globular.whiskerLeft (F.mapLoose C₁.loose) (F.mapUnit b))
-          (F.mapComp C₁.loose (looseId b)) (F.mapCell (hcomp (cellId C₁.loose) C₂.unit))
-          (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := 𝟙 (F.obj b))
-          (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)
-          (f₁₂₃ := 𝟙 (F.obj a)) (g₁₂₃ := F.map g)
-          (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)))).symm
+  have hcid : cellId (F.mapLoose m) = vcomp (cellId (F.mapLoose m)) (F.mapCell (cellId m))
+      (by rw [Category.id_comp, F.map_id]) (by rw [Category.id_comp, F.map_id]) := by
+    rw [F.mapCell_id, vcomp_cast_right, id_vcomp]
+  nth_rw 1 [hcid]
+  rw [interchange (hf := by rw [Category.id_comp, F.map_id])
+      (hg := by rw [Category.id_comp, F.map_id]) (hh := Category.id_comp _),
+    ← Globular.whiskerLeft_def,
+    vcomp_assoc (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
+      (hcomp (F.mapCell (cellId m)) (F.mapCell β)) (F.mapComp m n)
+      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)
+      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
+      (Category.comp_id _) (Category.comp_id _),
+    F.mapComp_naturality (cellId m) β, vcomp_assoc_globular_left,
+    vcomp_assoc_globular_left (vcomp (rightUnitorInv (F.mapLoose m)) _ _ _),
+    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
+    ← F.mapGlobular_rightUnitorInv m]
 
 /-- On companions `C₁` and `C₂`, `F.mapComp` agrees with the canonical comparison between
 `(F.mapCompanion C₁).comp (F.mapCompanion C₂)` and `F.mapCompanion (C₁.comp C₂)`. -/
@@ -293,38 +225,33 @@ theorem mapComp_companion_eq_uniqueUpToIso (F : LaxDoubleFunctor D E) {a b c : D
   refine Companion.eq_uniqueUpToIso_hom_of_unit ((F.mapCompanion C₁).comp (F.mapCompanion C₂))
     ((F.mapCompanion (C₁.comp C₂)).cast (F.map_comp f g)) (F.mapComp C₁.loose C₂.loose) ?_
   dsimp only [Companion.comp, mapCompanion, Companion.cast]
-  have hcid : cellId (F.mapLoose C₁.loose) =
-      vcomp (cellId (F.mapLoose C₁.loose)) (F.mapCell (cellId C₁.loose))
-        (by rw [Category.id_comp, F.map_id]) (by rw [Category.id_comp, F.map_id]) := by
-    rw [F.mapCell_id, vcomp_cast_right, id_vcomp]
-  rw [vcomp_assoc (vcomp (F.mapUnit a) (F.mapCell C₁.unit) _ _)
-      (rightUnitorInv (F.mapLoose C₁.loose)) _ (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := F.map g)
-      (f₁₂₃ := 𝟙 (F.obj a)) (g₁₂₃ := F.map f ≫ F.map g),
-    vcomp_assoc _ _ (F.mapComp C₁.loose C₂.loose) (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := F.map g)
-      (f₁₂₃ := 𝟙 (F.obj a)) (g₁₂₃ := F.map f ≫ F.map g),
-    hcid, interchange (hf := by rw [Category.id_comp, F.map_id])
-      (hg := by rw [Category.id_comp, F.map_id]) (hh := Category.id_comp _),
-    vcomp_assoc (rightUnitorInv (F.mapLoose C₁.loose)) _ (F.mapComp C₁.loose C₂.loose)
-      (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map g) (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := F.map g),
-    mapComp_companion_aux F C₁ C₂,
+  -- Reassociate to isolate `mapComp_rightUnitorInv_aux`, then combine mapped cells via
+  -- `mapCell_vcomp`.
+  rw [vcomp_assoc_right_globular_middle (vcomp (F.mapUnit a) (F.mapCell C₁.unit) _ _)
+      (rightUnitorInv (F.mapLoose C₁.loose)) _ (Category.comp_id _) (Category.comp_id _),
+    vcomp_assoc_right_globular_right (vcomp (F.mapUnit a) (F.mapCell C₁.unit) _ _) _
+      (F.mapComp C₁.loose C₂.loose),
+    vcomp_assoc_right_globular_left (rightUnitorInv (F.mapLoose C₁.loose)) _
+      (F.mapComp C₁.loose C₂.loose),
+    mapComp_rightUnitorInv_aux F C₁.loose C₂.unit,
     vcomp_assoc (F.mapUnit a) (F.mapCell C₁.unit) _
-      (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map f) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map f ≫ F.map g)
-      (f₁₂₃ := 𝟙 (F.obj a)) (g₁₂₃ := F.map f ≫ F.map g)
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) (Category.comp_id _) rfl
-      (Category.id_comp _) rfl (by rw [Category.id_comp, F.map_id]) (Category.id_comp _),
-    ← vcomp_assoc (F.mapCell C₁.unit) (F.mapGlobular (rightUnitorInv C₁.loose)) _
-      (Category.comp_id _) (Category.comp_id _) (by rw [Category.id_comp, F.map_id])
-      (Category.id_comp _) (by rw [F.map_id, Category.id_comp]) rfl (Category.comp_id _) rfl,
+      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map f ≫ F.map g)
+      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
+      (Category.comp_id _) rfl (Category.id_comp _) rfl
+      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _),
+    vcomp_assoc_globular_middle (F.mapCell C₁.unit) (F.mapGlobular (rightUnitorInv C₁.loose))
+      (F.mapCell (hcomp (cellId C₁.loose) C₂.unit))
+      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _),
     F.mapGlobular_def, vcomp_cast_right,
     ← F.mapCell_vcomp C₁.unit (rightUnitorInv C₁.loose) (Category.comp_id _) (Category.comp_id _),
     cast_vcomp, ← vcomp_cast_right (F.mapUnit a) _ rfl (F.map_comp f g)
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)]
-  exact congrArg (fun x => vcomp (F.mapUnit a) x
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _))
-    (F.cast_mapCell_vcomp
+      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _),
+    F.cast_mapCell_vcomp
       (vcomp C₁.unit (rightUnitorInv C₁.loose) (Category.comp_id _) (Category.comp_id _))
-      (hcomp (cellId C₁.loose) C₂.unit) (Category.id_comp _) rfl rfl (F.map_comp f g)).symm
+      (hcomp (cellId C₁.loose) C₂.unit) (Category.id_comp _) rfl rfl (F.map_comp f g)]
 
+/-- For a lax double functor `F` with invertible `F.mapUnit b` and `F.mapUnit c`, the composition
+comparison `F.mapComp C₁.loose C₂.loose` on companion pairs is invertible. -/
 instance isIsoCell_mapComp_companion (F : LaxDoubleFunctor D E) {a b c : D}
     {f : a ⟶ b} {g : b ⟶ c} [IsIsoCell (F.mapUnit b)] [IsIsoCell (F.mapUnit c)]
     (C₁ : Companion f) (C₂ : Companion g) :
@@ -339,11 +266,7 @@ private theorem mapConjoint_unit_vcomp_counit (F : LaxDoubleFunctor D E) {a b : 
       (vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
         (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _))
       (Category.comp_id _) (Category.id_comp _) = unitCell (F.map f) := by
-  have hinv : vcomp (F.mapUnit b) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-      (Category.id_comp _) (by rw [Category.id_comp, Iso.refl_inv]) =
-      cellId (looseId (F.obj b)) := by
-    have h := (IsIsoCell.toGlobularIso (F.mapUnit b)).hom_inv_id
-    rwa [IsIsoCell.toGlobularIso_hom] at h
+  -- Reassociate to cancel `G.unit` against `G.counit`, then pull `F.mapUnit` past `unitCell`.
   rw [vcomp_assoc_right_globular_left,
     ← vcomp_assoc (F.mapCell G.unit) (F.mapCell G.counit)
       (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
@@ -353,45 +276,8 @@ private theorem mapConjoint_unit_vcomp_counit (F : LaxDoubleFunctor D E) {a b : 
       (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _),
     ← F.mapCell_vcomp G.unit G.counit (Category.comp_id f) (Category.id_comp f),
     G.unit_vcomp_counit, vcomp_assoc_globular_left, ← F.mapUnit_naturality f,
-    vcomp_assoc_right_globular_right, hinv, vcomp_id]
-
-private theorem mapConjoint_hcomp_aux (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
-    [IsIsoCell (F.mapUnit b)] (G : Conjoint f) :
-    hcomp (vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-        (f'' := 𝟙 (F.obj b)) (g'' := F.map f)
-        (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _))
-      (vcomp (F.mapUnit a) (F.mapCell G.unit)
-        (f'' := F.map f) (g'' := 𝟙 (F.obj a))
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id])) =
-      vcomp (vcomp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
-          (hcomp (F.mapCell G.counit) (F.mapCell G.unit))
-          (Category.id_comp _) (by rw [Category.id_comp, F.map_id]))
-        (Globular.whiskerRight (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (F.mapLoose G.loose))
-        (by rw [F.map_id, Category.comp_id]) (Category.comp_id _) := by
-  have h1 : vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-      (f'' := 𝟙 (F.obj b)) (g'' := F.map f)
-      (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _) =
-      vcomp (vcomp (cellId (F.mapLoose G.loose)) (F.mapCell G.counit)
-          (Category.id_comp _) (Category.id_comp _))
-        (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (f'' := 𝟙 (F.obj b)) (g'' := F.map f)
-        (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _) := by
-    rw [id_vcomp]
-  have h2 : vcomp (F.mapUnit a) (F.mapCell G.unit) (f'' := F.map f) (g'' := 𝟙 (F.obj a))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) =
-      vcomp (vcomp (F.mapUnit a) (F.mapCell G.unit) _ _) (cellId (F.mapLoose G.loose))
-        (Category.comp_id _) (Category.comp_id _) := (vcomp_id _).symm
-  have hmid : hcomp (vcomp (cellId (F.mapLoose G.loose)) (F.mapCell G.counit)
-        (Category.id_comp _) (Category.id_comp _))
-      (vcomp (F.mapUnit a) (F.mapCell G.unit) (f'' := F.map f) (g'' := 𝟙 (F.obj a))
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id])) =
-      vcomp (hcomp (cellId (F.mapLoose G.loose)) (F.mapUnit a))
-        (hcomp (F.mapCell G.counit) (F.mapCell G.unit))
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) :=
-    interchange _ _ _ _ _ _ _
-  rw [h1, h2, interchange (f'' := 𝟙 (F.obj b)) (g'' := F.map f) (h'' := 𝟙 (F.obj a))
-      (hf := by rw [F.map_id, Iso.refl_inv, Category.comp_id])
-      (hg := Category.comp_id _) (hh := Category.comp_id _),
-    hmid, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def]
+    vcomp_assoc_right_globular_right]
+  simp
 
 private theorem mapConjoint_counit_hcomp_unit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (G : Conjoint f) :
@@ -404,42 +290,42 @@ private theorem mapConjoint_counit_hcomp_unit (F : LaxDoubleFunctor D E) {a b : 
         (Category.id_comp _) (Category.id_comp _))
       (leftUnitor (F.mapLoose G.loose)) (Category.comp_id _)
       (Category.comp_id _) = cellId (F.mapLoose G.loose) := by
-  have hfg : vcomp (F.mapCell (hcomp G.counit G.unit)) (F.mapGlobular (leftUnitor G.loose))
-        (by rw [F.map_id, Category.comp_id]) (by rw [F.map_id, Category.comp_id]) =
-      F.mapGlobular (vcomp (hcomp G.counit G.unit) (leftUnitor G.loose)
-        (Category.comp_id _) (Category.comp_id _)) := by
-    have hcomp := (F.mapGlobular_comp (hcomp G.counit G.unit) (leftUnitor G.loose)).symm
-    simp [Globular.comp_def, PrelaxDoubleFunctor.mapGlobular_def] at hcomp ⊢
-  rw [mapConjoint_hcomp_aux F G, vcomp_assoc_right_globular_left, vcomp_assoc_right_globular_right,
-    ← Globular.comp_def _ (leftUnitor (F.mapLoose G.loose)),
-    ← F.mapComp_vcomp_mapGlobular_leftUnitor G.loose, Globular.comp_def,
-    vcomp_assoc (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
-      (hcomp (F.mapCell G.counit) (F.mapCell G.unit)) _
-      (f₁₂ := F.map (𝟙 b)) (g₁₂ := 𝟙 (F.obj a)) (f₂₃ := F.map (𝟙 b)) (g₂₃ := F.map (𝟙 a))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
-      (Category.comp_id _) (Category.comp_id _),
-    ← vcomp_assoc (hcomp (F.mapCell G.counit) (F.mapCell G.unit))
-      (F.mapComp (looseId b) G.loose) (F.mapGlobular (leftUnitor G.loose))
-      (f₁₂ := F.map (𝟙 b)) (g₁₂ := F.map (𝟙 a)) (f₁₂₃ := F.map (𝟙 b)) (g₁₂₃ := F.map (𝟙 a))
-      (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _),
-    F.mapComp_naturality G.counit G.unit,
-    vcomp_assoc (F.mapComp G.loose (looseId a)) (F.mapCell (hcomp G.counit G.unit))
-      (F.mapGlobular (leftUnitor G.loose)) (f₁₂ := F.map (𝟙 b)) (g₁₂ := F.map (𝟙 a))
-      (f₂₃ := 𝟙 (F.obj b)) (g₂₃ := 𝟙 (F.obj a))
-      (Category.id_comp _) (Category.id_comp _)
-      (by rw [F.map_id, Category.comp_id]) (by rw [F.map_id, Category.comp_id]),
-    hfg,
-    ← vcomp_assoc (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
-      (F.mapComp G.loose (looseId a))
-      (F.mapGlobular (vcomp (hcomp G.counit G.unit) (leftUnitor G.loose)
-        (Category.comp_id _) (Category.comp_id _)))
-      (by simp) (by simp) (by simp) (by simp)
-      (Category.id_comp _) (Category.id_comp _) (by simp) (by simp)]
-  simp only [← Globular.comp_def, ← Globular.comp_assoc, ← F.mapGlobular_rightUnitorInv G.loose,
-    ← F.mapGlobular_comp]
-  simp only [Globular.comp_def]
-  exact (congrArg F.mapGlobular G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor).trans
-    (F.mapGlobular_cellId G.loose)
+  -- Factor `hcomp` of the mapped counit and unit, then rewrite in `Globular.comp` form using
+  -- left/right unitor coherence, `mapComp` naturality, and `G`'s triangle identity.
+  rw [hcomp_vcomp_globular_right_left (F.mapCell G.counit)
+      (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (F.mapUnit a) (F.mapCell G.unit)
+      (F.map_id b) (F.map_id a),
+    ← Globular.comp_def, ← Globular.comp_def]
+  calc
+    Globular.comp (Globular.comp (rightUnitorInv (F.mapLoose G.loose))
+        (Globular.comp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
+          (Globular.comp ((hcomp (F.mapCell G.counit) (F.mapCell G.unit)).cast
+              (F.map_id b) (F.map_id a))
+            (Globular.whiskerRight (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
+              (F.mapLoose G.loose)))))
+        (leftUnitor (F.mapLoose G.loose))
+      = Globular.comp (rightUnitorInv (F.mapLoose G.loose))
+          (Globular.comp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
+            (Globular.comp ((hcomp (F.mapCell G.counit) (F.mapCell G.unit)).cast
+                (F.map_id b) (F.map_id a))
+              (Globular.comp (F.mapComp (looseId b) G.loose)
+                (F.mapGlobular (leftUnitor G.loose))))) := by
+        simp only [Globular.comp_assoc, F.mapComp_comp_mapGlobular_leftUnitor G.loose]
+    _ = Globular.comp (Globular.comp (rightUnitorInv (F.mapLoose G.loose))
+            (Globular.comp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
+              (F.mapComp G.loose (looseId a))))
+          (Globular.comp (F.mapGlobular (hcomp G.counit G.unit))
+            (F.mapGlobular (leftUnitor G.loose))) := by
+        rw [← Globular.comp_assoc ((hcomp (F.mapCell G.counit) (F.mapCell G.unit)).cast _ _),
+          F.mapComp_naturality_hcomp_globular G.counit G.unit]
+        simp only [Globular.comp_assoc]
+    _ = F.mapGlobular (vcomp (vcomp (rightUnitorInv G.loose) (hcomp G.counit G.unit)
+            (Category.id_comp _) (Category.id_comp _))
+          (leftUnitor G.loose) (Category.comp_id _) (Category.comp_id _)) := by
+        rw [← F.mapGlobular_rightUnitorInv G.loose, ← Globular.comp_assoc,
+          ← F.mapGlobular_comp, ← F.mapGlobular_comp, Globular.comp_def, Globular.comp_def]
+    _ = cellId (F.mapLoose G.loose) := by
+        rw [G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, F.mapGlobular_cellId]
 
 /-- A lax double functor whose unit comparison at `b` is invertible sends any conjoint of
 `f : a ⟶ b` to a conjoint of `F.map f`. -/
@@ -481,9 +367,9 @@ theorem mapGlobular_uniqueUpToIso_conjoint (F : LaxDoubleFunctor D E) {a b : D} 
       ((F.mapConjoint G₁).uniqueUpToIso (F.mapConjoint G₂)).hom := by
   refine Conjoint.eq_uniqueUpToIso_hom_of_unit (F.mapConjoint G₁) (F.mapConjoint G₂) _ ?_
   dsimp only [mapConjoint]
-  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell G₁.unit)
-      (F.mapGlobular (G₁.uniqueUpToIso G₂).hom) (f₂₃ := F.map f) (g₂₃ := F.map (𝟙 a)),
-    F.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right,
+  rw [vcomp_assoc_right_globular_right (F.mapUnit a) (F.mapCell G₁.unit)
+      (F.mapGlobular (G₁.uniqueUpToIso G₂).hom),
+    F.mapGlobular_def, vcomp_cast_right,
     ← F.mapCell_vcomp G₁.unit (G₁.uniqueUpToIso G₂).hom (Category.comp_id _) (Category.comp_id _),
     Conjoint.unit_vcomp_uniqueUpToIso_hom]
 
@@ -512,55 +398,31 @@ theorem comp_mapConjoint (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
       (by simp) (by simp) (by simp) (by simp),
     ← G.mapCell_vcomp]
 
-private theorem mapComp_conjoint_aux (F : LaxDoubleFunctor D E) {a b c : D}
-    {f : a ⟶ b} {g : b ⟶ c} (G₁ : Conjoint f) (G₂ : Conjoint g) :
-    vcomp (leftUnitorInv (F.mapLoose G₁.loose))
-        (vcomp (vcomp (hcomp (F.mapUnit b) (cellId (F.mapLoose G₁.loose)))
-            (hcomp (F.mapCell G₂.unit) (F.mapCell (cellId G₁.loose)))
-            (f'' := F.map g) (g'' := 𝟙 (F.obj a))
-            (Category.id_comp _) (by rw [Category.id_comp, F.map_id]))
-          (F.mapComp G₂.loose G₁.loose)
-          (f'' := F.map g) (g'' := 𝟙 (F.obj a)) (Category.comp_id _) (Category.comp_id _))
+private theorem mapComp_leftUnitorInv_aux (F : LaxDoubleFunctor D E) {a b c : D}
+    {m : Loose c b} (n : Loose b a) {g : b ⟶ c} (β : Cell (looseId b) m g (𝟙 b)) :
+    vcomp (leftUnitorInv (F.mapLoose n))
+        (vcomp (hcomp (vcomp (F.mapUnit b) (F.mapCell β)
+            (Category.id_comp _) (by rw [Category.id_comp, F.map_id])) (cellId (F.mapLoose n)))
+          (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
         (Category.id_comp _) (Category.id_comp _) =
-      vcomp (F.mapGlobular (leftUnitorInv G₁.loose))
-        (F.mapCell (hcomp G₂.unit (cellId G₁.loose)))
-        (f'' := F.map g) (g'' := 𝟙 (F.obj a))
+      vcomp (F.mapGlobular (leftUnitorInv n)) (F.mapCell (hcomp β (cellId n)))
         (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) := by
-  have hmid :
-      vcomp (vcomp (hcomp (F.mapUnit b) (cellId (F.mapLoose G₁.loose)))
-          (hcomp (F.mapCell G₂.unit) (F.mapCell (cellId G₁.loose)))
-          (f'' := F.map g) (g'' := 𝟙 (F.obj a))
-          (Category.id_comp _) (by rw [Category.id_comp, F.map_id]))
-        (F.mapComp G₂.loose G₁.loose)
-        (f'' := F.map g) (g'' := 𝟙 (F.obj a)) (Category.comp_id _) (Category.comp_id _) =
-      vcomp (Globular.whiskerRight (F.mapUnit b) (F.mapLoose G₁.loose))
-        (vcomp (F.mapComp (looseId b) G₁.loose) (F.mapCell (hcomp G₂.unit (cellId G₁.loose)))
-          (Category.id_comp _) (Category.id_comp _))
-        (f'' := F.map g) (g'' := 𝟙 (F.obj a))
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) :=
-    (vcomp_assoc (hcomp (F.mapUnit b) (cellId (F.mapLoose G₁.loose)))
-        (hcomp (F.mapCell G₂.unit) (F.mapCell (cellId G₁.loose))) (F.mapComp G₂.loose G₁.loose)
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
-        (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id])).trans
-      (by rw [F.mapComp_naturality G₂.unit (cellId G₁.loose), Globular.whiskerRight_def])
-  rw [hmid, F.mapGlobular_leftUnitorInv G₁.loose, Globular.comp_def, Globular.comp_def]
-  exact ((vcomp_assoc (leftUnitorInv (F.mapLoose G₁.loose))
-        (vcomp (Globular.whiskerRight (F.mapUnit b) (F.mapLoose G₁.loose))
-          (F.mapComp (looseId b) G₁.loose) (Category.id_comp _) (Category.id_comp _))
-        (F.mapCell (hcomp G₂.unit (cellId G₁.loose)))
-        (f₁₂ := 𝟙 (F.obj b)) (g₁₂ := 𝟙 (F.obj a))
-        (f₂₃ := F.map g) (g₂₃ := 𝟙 (F.obj a))
-        (f₁₂₃ := F.map g) (g₁₂₃ := 𝟙 (F.obj a))
-        (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)).trans
-      (congrArg (fun x => vcomp (leftUnitorInv (F.mapLoose G₁.loose)) x
-          (Category.id_comp _) (Category.id_comp _))
-        (vcomp_assoc (Globular.whiskerRight (F.mapUnit b) (F.mapLoose G₁.loose))
-          (F.mapComp (looseId b) G₁.loose) (F.mapCell (hcomp G₂.unit (cellId G₁.loose)))
-          (f₁₂ := 𝟙 (F.obj b)) (g₁₂ := 𝟙 (F.obj a))
-          (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a))
-          (f₁₂₃ := F.map g) (g₁₂₃ := 𝟙 (F.obj a))
-          (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)))).symm
+  have hcid : cellId (F.mapLoose n) = vcomp (cellId (F.mapLoose n)) (F.mapCell (cellId n))
+      (by rw [Category.id_comp, F.map_id]) (by rw [Category.id_comp, F.map_id]) := by
+    rw [F.mapCell_id, vcomp_cast_right, id_vcomp]
+  nth_rw 1 [hcid]
+  rw [interchange (hf := Category.id_comp _)
+      (hg := by rw [Category.id_comp, F.map_id]) (hh := by rw [Category.id_comp, F.map_id]),
+    ← Globular.whiskerRight_def,
+    vcomp_assoc (Globular.whiskerRight (F.mapUnit b) (F.mapLoose n))
+      (hcomp (F.mapCell β) (F.mapCell (cellId n))) (F.mapComp m n)
+      (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a))
+      (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
+      (Category.comp_id _) (Category.comp_id _),
+    F.mapComp_naturality β (cellId n), vcomp_assoc_globular_left,
+    vcomp_assoc_globular_left (vcomp (leftUnitorInv (F.mapLoose n)) _ _ _),
+    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
+    ← F.mapGlobular_leftUnitorInv n]
 
 /-- On conjoints `G₁` and `G₂`, `F.mapComp` (in contravariant order) agrees with the canonical
 comparison between `(F.mapConjoint G₁).comp (F.mapConjoint G₂)` and
@@ -574,144 +436,39 @@ theorem mapComp_conjoint_eq_uniqueUpToIso (F : LaxDoubleFunctor D E) {a b c : D}
   refine Conjoint.eq_uniqueUpToIso_hom_of_unit ((F.mapConjoint G₁).comp (F.mapConjoint G₂))
     ((F.mapConjoint (G₁.comp G₂)).cast (F.map_comp f g)) (F.mapComp G₂.loose G₁.loose) ?_
   dsimp only [Conjoint.comp, mapConjoint, Conjoint.cast]
-  have hcid : cellId (F.mapLoose G₁.loose) =
-      vcomp (cellId (F.mapLoose G₁.loose)) (F.mapCell (cellId G₁.loose))
-        (by rw [Category.id_comp, F.map_id]) (by rw [Category.id_comp, F.map_id]) := by
-    rw [F.mapCell_id, vcomp_cast_right, id_vcomp]
-  rw [vcomp_assoc (vcomp (F.mapUnit a) (F.mapCell G₁.unit) _ _)
-      (leftUnitorInv (F.mapLoose G₁.loose)) _ (f₂₃ := F.map g) (g₂₃ := 𝟙 (F.obj a))
-      (f₁₂₃ := F.map f ≫ F.map g) (g₁₂₃ := 𝟙 (F.obj a)),
-    vcomp_assoc _ _ (F.mapComp G₂.loose G₁.loose) (f₂₃ := F.map g) (g₂₃ := 𝟙 (F.obj a))
-      (f₁₂₃ := F.map f ≫ F.map g) (g₁₂₃ := 𝟙 (F.obj a)),
-    hcid, interchange (hf := Category.id_comp _) (hg := by rw [Category.id_comp, F.map_id])
-      (hh := by rw [Category.id_comp, F.map_id]),
-    vcomp_assoc (leftUnitorInv (F.mapLoose G₁.loose)) _ (F.mapComp G₂.loose G₁.loose)
-      (f₁₂ := F.map g) (g₁₂ := 𝟙 (F.obj a)) (f₂₃ := F.map g) (g₂₃ := 𝟙 (F.obj a)),
-    mapComp_conjoint_aux F G₁ G₂,
+  -- Reassociate to isolate `mapComp_leftUnitorInv_aux`, then combine mapped cells via
+  -- `mapCell_vcomp`.
+  rw [vcomp_assoc_right_globular_middle (vcomp (F.mapUnit a) (F.mapCell G₁.unit) _ _)
+      (leftUnitorInv (F.mapLoose G₁.loose)) _ (Category.comp_id _) (Category.comp_id _),
+    vcomp_assoc_right_globular_right (vcomp (F.mapUnit a) (F.mapCell G₁.unit) _ _) _
+      (F.mapComp G₂.loose G₁.loose),
+    vcomp_assoc_right_globular_left (leftUnitorInv (F.mapLoose G₁.loose)) _
+      (F.mapComp G₂.loose G₁.loose),
+    mapComp_leftUnitorInv_aux F G₁.loose G₂.unit,
     vcomp_assoc (F.mapUnit a) (F.mapCell G₁.unit) _
-      (f₁₂ := F.map f) (g₁₂ := 𝟙 (F.obj a)) (f₂₃ := F.map f ≫ F.map g) (g₂₃ := F.map (𝟙 a))
-      (f₁₂₃ := F.map f ≫ F.map g) (g₁₂₃ := 𝟙 (F.obj a))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) rfl (Category.comp_id _)
-      rfl (Category.id_comp _) (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
-    ← vcomp_assoc (F.mapCell G₁.unit) (F.mapGlobular (leftUnitorInv G₁.loose)) _
-      (Category.comp_id _) (Category.comp_id _) (Category.id_comp _)
-      (by rw [Category.id_comp, F.map_id]) rfl (by rw [F.map_id, Category.id_comp])
-      rfl (Category.comp_id _),
+      (f₂₃ := F.map f ≫ F.map g) (g₂₃ := F.map (𝟙 a))
+      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) rfl
+      (Category.comp_id _) rfl (Category.id_comp _)
+      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
+    vcomp_assoc_globular_middle (F.mapCell G₁.unit) (F.mapGlobular (leftUnitorInv G₁.loose))
+      (F.mapCell (hcomp G₂.unit (cellId G₁.loose)))
+      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
     F.mapGlobular_def, vcomp_cast_right,
     ← F.mapCell_vcomp G₁.unit (leftUnitorInv G₁.loose) (Category.comp_id _) (Category.comp_id _),
     cast_vcomp, ← vcomp_cast_right (F.mapUnit a) _ (F.map_comp f g) rfl
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id])]
-  exact congrArg (fun x => vcomp (F.mapUnit a) x
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]))
-    (F.cast_mapCell_vcomp
+      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
+    F.cast_mapCell_vcomp
       (vcomp G₁.unit (leftUnitorInv G₁.loose) (Category.comp_id _) (Category.comp_id _))
-      (hcomp G₂.unit (cellId G₁.loose)) rfl (Category.id_comp _) (F.map_comp f g) rfl).symm
+      (hcomp G₂.unit (cellId G₁.loose)) rfl (Category.id_comp _) (F.map_comp f g) rfl]
 
+/-- For a lax double functor `F` with invertible `F.mapUnit b` and `F.mapUnit c`, the composition
+comparison `F.mapComp G₂.loose G₁.loose` on conjoint pairs is invertible. -/
 instance isIsoCell_mapComp_conjoint (F : LaxDoubleFunctor D E) {a b c : D}
     {f : a ⟶ b} {g : b ⟶ c} [IsIsoCell (F.mapUnit b)] [IsIsoCell (F.mapUnit c)]
     (G₁ : Conjoint f) (G₂ : Conjoint g) :
     IsIsoCell (F.mapComp G₂.loose G₁.loose) := by
   rw [F.mapComp_conjoint_eq_uniqueUpToIso G₁ G₂]
   exact (((F.mapConjoint G₁).comp (F.mapConjoint G₂)).uniqueUpToIso _).isIsoCell
-
-end LaxDoubleFunctor
-
-namespace LaxDoubleFunctor
-
-/-- The non-normal lax double functor from the terminal pseudo double category to
-`MonoidalDouble (Type 0)` picking the boolean AND monoid `(Bool, true, (&&))`. -/
-@[expose] def boolMonoid :
-    LaxDoubleFunctor.{0, 0, 0, 0, 0, 0, 1, 0}
-      (Discrete PUnit.{1}) (MonoidalDouble.{0} (Type 0)) where
-  obj _ := MonoidalDouble.star (Type 0)
-  map f := f
-  map_id _ := rfl
-  map_comp _ _ := rfl
-  mapLoose _ := Bool
-  mapCell _ := 𝟙 (Bool : Type 0)
-  mapCell_id _ := by simp [MonoidalDouble.cellId_def, Cell.cast_rfl]
-  mapCell_vcomp _ _ _ _ := rfl
-  mapUnit _ := TypeCat.ofHom fun (_ : PUnit) => true
-  mapComp _ _ := TypeCat.ofHom fun p : Bool × Bool => p.1 && p.2
-  mapUnit_naturality _ := rfl
-  mapComp_naturality _ _ := by
-    rw [MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalCategory.id_tensorHom_id]
-    exact (Category.id_comp _).trans (Category.comp_id _).symm
-  mapComp_assoc _ _ _ := by
-    simp only [PrelaxDoubleFunctor.mapGlobular_def, Cell.cast_rfl, Globular.comp_def,
-      Globular.whiskerLeft_def, Globular.whiskerRight_def, MonoidalDouble.vcomp_def,
-      MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def, MonoidalDouble.associator_def]
-    apply ConcreteCategory.ext_apply
-    rintro ⟨⟨a, b⟩, c⟩
-    change ((a && b) && c) = (a && (b && c))
-    exact Bool.and_assoc a b c
-  mapUnit_left _ := by
-    simp only [PrelaxDoubleFunctor.mapGlobular_def, Cell.cast_rfl, Globular.comp_def,
-      Globular.whiskerRight_def, MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def,
-      MonoidalDouble.cellId_def, MonoidalDouble.leftUnitor_def]
-    apply ConcreteCategory.ext_apply
-    rintro ⟨p, b⟩
-    change (true && b) = b
-    simp
-  mapUnit_right _ := by
-    simp only [PrelaxDoubleFunctor.mapGlobular_def, Cell.cast_rfl, Globular.comp_def,
-      Globular.whiskerLeft_def, MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def,
-      MonoidalDouble.cellId_def, MonoidalDouble.rightUnitor_def]
-    apply ConcreteCategory.ext_apply
-    rintro ⟨b, p⟩
-    change (b && true) = b
-    simp
-
-@[simp]
-theorem boolMonoid_mapLoose {a b : Discrete PUnit.{1}} (m : Loose a b) :
-    boolMonoid.mapLoose m = Bool := (rfl)
-
-@[simp]
-theorem boolMonoid_mapUnit (a : Discrete PUnit.{1}) :
-    boolMonoid.mapUnit a = TypeCat.ofHom fun (_ : PUnit) => true := (rfl)
-
-@[simp]
-theorem boolMonoid_mapComp {a b c : Discrete PUnit.{1}} (m : Loose a b) (n : Loose b c) :
-    boolMonoid.mapComp m n = TypeCat.ofHom fun p : Bool × Bool => p.1 && p.2 := (rfl)
-
-/-- `LaxDoubleFunctor.boolMonoid` is not normal, since `fun _ : PUnit => true` is not a
-bijection. -/
-theorem not_isNormal_boolMonoid : ¬ boolMonoid.IsNormal := by
-  intro h
-  have : IsIsoCell (boolMonoid.mapUnit (Discrete.mk PUnit.unit)) :=
-    IsNormal.isIsoCell_mapUnit (F := boolMonoid) (Discrete.mk PUnit.unit)
-  have hinv := (IsIsoCell.toGlobularIso (boolMonoid.mapUnit (Discrete.mk PUnit.unit))).inv_hom_id
-  rw [IsIsoCell.toGlobularIso_hom, MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def] at hinv
-  have heq := ConcreteCategory.congr_hom (C := Type 0) hinv
-    (show boolMonoid.mapLoose (looseId (Discrete.mk PUnit.unit)) from false)
-  change true = false at heq
-  exact Bool.false_ne_true heq.symm
-
-/-- `LaxDoubleFunctor.boolMonoid` does not preserve the companion `Companion.id` of the identity
-arrow: `Bool` cannot carry a companion of `𝟙 (MonoidalDouble.star (Type 0))`. -/
-theorem not_exists_companion_boolMonoid :
-    ¬ ∃ C : Companion (boolMonoid.map (𝟙 (Discrete.mk PUnit.unit))),
-      C.loose = boolMonoid.mapLoose (Companion.id (Discrete.mk PUnit.unit)).loose := by
-  rintro ⟨C, hC⟩
-  have hC' : C.loose = Bool := hC
-  let e := C.uniqueUpToIso (Companion.id (MonoidalDouble.star (Type 0)))
-  have hinv := e.hom_inv_id
-  rw [MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def] at hinv
-  have h1 : ∀ x : C.loose, ConcreteCategory.hom (e.hom ≫ e.inv) x = x :=
-    fun x => ConcreteCategory.congr_hom (C := Type 0) hinv x
-  have : Subsingleton C.loose := ⟨fun x y => by
-    have hxy : ConcreteCategory.hom e.hom x = ConcreteCategory.hom e.hom y := by
-      have : Subsingleton (Companion.id (MonoidalDouble.star (Type 0))).loose := by
-        rw [Companion.id_loose, MonoidalDouble.looseId_def]
-        exact inferInstanceAs (Subsingleton PUnit)
-      exact Subsingleton.elim _ _
-    have hx := h1 x
-    have hy := h1 y
-    simp only [ConcreteCategory.comp_apply] at hx hy
-    rw [← hx, ← hy]
-    exact congrArg (ConcreteCategory.hom e.inv) hxy⟩
-  have hsub : Subsingleton Bool := hC' ▸ inferInstance
-  exact Bool.false_ne_true (Subsingleton.elim false true)
 
 end LaxDoubleFunctor
 

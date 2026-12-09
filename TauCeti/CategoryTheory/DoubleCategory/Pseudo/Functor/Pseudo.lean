@@ -140,6 +140,16 @@ theorem toLax_mapComp (F : PseudoDoubleFunctor D E) {a b c : D} (m : Loose a b) 
 instance isNormal_toLax (F : PseudoDoubleFunctor D E) : F.toLax.IsNormal where
   isIsoCell_mapUnit a := inferInstanceAs (IsIsoCell (F.mapUnit a).hom)
 
+/-- The inverse of the underlying lax unit comparison of `F` is `(F.mapUnit a).inv`. -/
+theorem toLax_mapUnit_inv (F : PseudoDoubleFunctor D E) (a : D) :
+    (IsIsoCell.toGlobularIso (F.toLax.mapUnit a)).inv = (F.mapUnit a).inv := by
+  have h : vcomp (F.mapUnit a).hom (IsIsoCell.toGlobularIso (F.toLax.mapUnit a)).inv
+      (Category.id_comp _) (Category.comp_id _) = cellId (looseId (F.obj a)) := by
+    have h0 := (IsIsoCell.toGlobularIso (F.toLax.mapUnit a)).hom_inv_id
+    rw [IsIsoCell.toGlobularIso_hom] at h0
+    exact h0
+  exact ((F.mapUnit a).inv_eq_of_vcomp_eq_id _ h).symm
+
 instance isIsoCell_toLax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toLax.mapComp m n) :=
   inferInstanceAs (IsIsoCell (F.mapComp m n).hom)

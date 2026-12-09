@@ -129,6 +129,18 @@ theorem mapComp_naturality_globular (F : OplaxDoubleFunctor D E) {a b c : D}
     PseudoDoubleCategory.vcomp_cast_left, F.mapCell_globular (hcomp α β),
     PseudoDoubleCategory.vcomp_cast_right, ← Globular.comp_def] using h
 
+/-- Naturality of `mapComp` against two cells whose horizontal composite is globular. -/
+theorem mapComp_naturality_hcomp_globular (F : OplaxDoubleFunctor D E) {a b c b' : D}
+    {m : Loose a b} {n : Loose b c} {m' : Loose a b'} {n' : Loose b' c} {g : b ⟶ b'}
+    (α : Cell m m' (𝟙 a) g) (β : Cell n n' g (𝟙 c)) :
+    Globular.comp (F.mapGlobular (hcomp α β)) (F.mapComp m' n') =
+      Globular.comp (F.mapComp m n)
+        ((hcomp (F.mapCell α) (F.mapCell β)).cast (F.map_id a) (F.map_id c)) := by
+  have h := congrArg (Cell.cast · (F.map_id a) (F.map_id c)) (F.mapComp_naturality α β)
+  rw [Globular.comp_def, Globular.comp_def]
+  simpa only [PseudoDoubleCategory.cast_vcomp, PseudoDoubleCategory.vcomp_cast_right,
+    F.mapCell_globular (hcomp α β), PseudoDoubleCategory.vcomp_cast_left] using h
+
 /-- Naturality of `mapComp` in its left argument, against right whiskering of globular cells. -/
 theorem mapComp_naturality_globular_left (F : OplaxDoubleFunctor D E) {a b c : D}
     {m m' : Loose a b} (α : Globular m m') (n : Loose b c) :
@@ -146,7 +158,7 @@ theorem mapComp_naturality_globular_right (F : OplaxDoubleFunctor D E) {a b c : 
     F.mapComp_naturality_globular (cellId m) β
 
 /-- Left unitor inverse coherence for an oplax double functor. -/
-theorem mapGlobular_leftUnitorInv_vcomp_mapComp (F : OplaxDoubleFunctor D E) {a b : D}
+theorem mapGlobular_leftUnitorInv_comp_mapComp (F : OplaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
     Globular.comp (F.mapGlobular (leftUnitorInv m))
         (Globular.comp (F.mapComp (looseId a) m)
@@ -170,7 +182,7 @@ theorem mapGlobular_leftUnitorInv_vcomp_mapComp (F : OplaxDoubleFunctor D E) {a 
         rw [← F.mapGlobular_comp]; simp [Globular.comp_def]
 
 /-- Right unitor inverse coherence for an oplax double functor. -/
-theorem mapGlobular_rightUnitorInv_vcomp_mapComp (F : OplaxDoubleFunctor D E) {a b : D}
+theorem mapGlobular_rightUnitorInv_comp_mapComp (F : OplaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
     Globular.comp (F.mapGlobular (rightUnitorInv m))
         (Globular.comp (F.mapComp m (looseId b))
@@ -194,7 +206,7 @@ theorem mapGlobular_rightUnitorInv_vcomp_mapComp (F : OplaxDoubleFunctor D E) {a
         rw [← F.mapGlobular_comp]; simp [Globular.comp_def]
 
 /-- Left unitor inverse coherence for an oplax double functor with invertible `F.mapUnit a`. -/
-theorem leftUnitorInv_vcomp_whiskerRight_inv (F : OplaxDoubleFunctor D E)
+theorem leftUnitorInv_comp_whiskerRight_inv (F : OplaxDoubleFunctor D E)
     {a b : D} (m : Loose a b) [IsIsoCell (F.mapUnit a)] :
     Globular.comp (leftUnitorInv (F.mapLoose m))
         (Globular.whiskerRight (IsIsoCell.toGlobularIso (F.mapUnit a)).inv (F.mapLoose m)) =
@@ -217,12 +229,12 @@ theorem leftUnitorInv_vcomp_whiskerRight_inv (F : OplaxDoubleFunctor D E)
           (Globular.comp (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m))
             (Globular.whiskerRight (IsIsoCell.toGlobularIso (F.mapUnit a)).inv
               (F.mapLoose m))) := by
-        rw [← mapGlobular_leftUnitorInv_vcomp_mapComp F m]; simp only [Globular.comp_assoc]
+        rw [← mapGlobular_leftUnitorInv_comp_mapComp F m]; simp only [Globular.comp_assoc]
     _ = Globular.comp (F.mapGlobular (leftUnitorInv m)) (F.mapComp (looseId a) m) := by
         rw [hw, ← Globular.id_def, Globular.comp_id]
 
 /-- Right unitor inverse coherence for an oplax double functor with invertible `F.mapUnit b`. -/
-theorem rightUnitorInv_vcomp_whiskerLeft_inv (F : OplaxDoubleFunctor D E)
+theorem rightUnitorInv_comp_whiskerLeft_inv (F : OplaxDoubleFunctor D E)
     {a b : D} (m : Loose a b) [IsIsoCell (F.mapUnit b)] :
     Globular.comp (rightUnitorInv (F.mapLoose m))
         (Globular.whiskerLeft (F.mapLoose m) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv) =
@@ -245,7 +257,7 @@ theorem rightUnitorInv_vcomp_whiskerLeft_inv (F : OplaxDoubleFunctor D E)
           (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
             (Globular.whiskerLeft (F.mapLoose m)
               (IsIsoCell.toGlobularIso (F.mapUnit b)).inv)) := by
-        rw [← mapGlobular_rightUnitorInv_vcomp_mapComp F m]; simp only [Globular.comp_assoc]
+        rw [← mapGlobular_rightUnitorInv_comp_mapComp F m]; simp only [Globular.comp_assoc]
     _ = Globular.comp (F.mapGlobular (rightUnitorInv m)) (F.mapComp m (looseId b)) := by
         rw [hw, ← Globular.id_def, Globular.comp_id]
 

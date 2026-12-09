@@ -129,6 +129,18 @@ theorem mapComp_naturality_globular (F : LaxDoubleFunctor D E) {a b c : D}
     PseudoDoubleCategory.vcomp_cast_left, F.mapCell_globular (hcomp α β),
     PseudoDoubleCategory.vcomp_cast_right, ← Globular.comp_def] using h
 
+/-- Naturality of `mapComp` against two cells whose horizontal composite is globular. -/
+theorem mapComp_naturality_hcomp_globular (F : LaxDoubleFunctor D E) {a b c b' : D}
+    {m : Loose a b} {n : Loose b c} {m' : Loose a b'} {n' : Loose b' c} {g : b ⟶ b'}
+    (α : Cell m m' (𝟙 a) g) (β : Cell n n' g (𝟙 c)) :
+    Globular.comp ((hcomp (F.mapCell α) (F.mapCell β)).cast (F.map_id a) (F.map_id c))
+        (F.mapComp m' n') =
+      Globular.comp (F.mapComp m n) (F.mapGlobular (hcomp α β)) := by
+  have h := congrArg (Cell.cast · (F.map_id a) (F.map_id c)) (F.mapComp_naturality α β)
+  rw [Globular.comp_def, Globular.comp_def]
+  simpa only [PseudoDoubleCategory.cast_vcomp, PseudoDoubleCategory.vcomp_cast_left,
+    F.mapCell_globular (hcomp α β), PseudoDoubleCategory.vcomp_cast_right] using h
+
 /-- Naturality of `mapComp` in its left argument, against right whiskering of globular cells. -/
 theorem mapComp_naturality_globular_left (F : LaxDoubleFunctor D E) {a b c : D}
     {m m' : Loose a b} (α : Globular m m') (n : Loose b c) :
@@ -174,7 +186,7 @@ theorem mapGlobular_rightUnitorInv (F : LaxDoubleFunctor D E) {a b : D}
     Globular.whiskerLeft_def, ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_right m
 
 /-- Left unitor coherence for a lax double functor with invertible `F.mapUnit a`. -/
-theorem mapComp_vcomp_mapGlobular_leftUnitor (F : LaxDoubleFunctor D E)
+theorem mapComp_comp_mapGlobular_leftUnitor (F : LaxDoubleFunctor D E)
     {a b : D} (m : Loose a b) [IsIsoCell (F.mapUnit a)] :
     Globular.comp (F.mapComp (looseId a) m) (F.mapGlobular (leftUnitor m)) =
       Globular.comp
@@ -197,7 +209,7 @@ theorem mapComp_vcomp_mapGlobular_leftUnitor (F : LaxDoubleFunctor D E)
     heq.symm
 
 /-- Right unitor coherence for a lax double functor with invertible `F.mapUnit b`. -/
-theorem mapComp_vcomp_mapGlobular_rightUnitor (F : LaxDoubleFunctor D E)
+theorem mapComp_comp_mapGlobular_rightUnitor (F : LaxDoubleFunctor D E)
     {a b : D} (m : Loose a b) [IsIsoCell (F.mapUnit b)] :
     Globular.comp (F.mapComp m (looseId b)) (F.mapGlobular (rightUnitor m)) =
       Globular.comp
