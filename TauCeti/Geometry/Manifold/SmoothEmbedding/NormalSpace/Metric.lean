@@ -57,7 +57,6 @@ private theorem contMDiffOn_bilinear_id_of_localFrame
     {W : B → Type*} [TopologicalSpace (TotalSpace F W)]
     [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
     [FiberBundle F W] [VectorBundle ℝ F W]
-    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
     {m : ℕ∞ω} [ContMDiffVectorBundle m F W I]
     {ι : Type*} (b : Module.Basis ι ℝ F)
     {e : Trivialization F (TotalSpace.proj : TotalSpace F W → B)}
