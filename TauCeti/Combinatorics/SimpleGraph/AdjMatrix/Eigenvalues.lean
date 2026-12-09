@@ -64,6 +64,10 @@ eigenvalue at most that of the ambient graph.
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
   Propositions 1.3.1, 1.3.2 and 3.2.1, and Proposition 3.1.2 for the use of Rayleigh bounds.
+* D. Cvetković, P. Rowlinson, S. Simić, *An Introduction to the Theory of Graph Spectra*, LMS
+  Student Texts 75, Cambridge University Press, 2010, Theorem 8.1.25, p. 240 (Hofmeister's bound).
+* Z. Stanić, *Inequalities for Graph Eigenvalues*, LMS Lecture Note Series 423, Cambridge
+  University Press, 2015, (2.4), pp. 31-32 (Hofmeister's bound).
 -/
 
 public section
@@ -439,12 +443,14 @@ theorem adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le [Nonempty V] (x : V → 
     simp only [mulVec_add, mulVec_sub, mulVec_smul, dotProduct_add, add_dotProduct,
       dotProduct_sub, sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_eq_mul,
       hsymm, dotProduct_comm y x] at h₁ h₂ h₃
-    nlinarith
+    linear_combination (h₁ + h₂ + h₃) / 2
   have hθ : 0 ≤ θ := G.largestEigenvalue_nonneg
   rcases hθ.eq_or_lt with h | h
-  · rw [← h] at key ⊢
-    nlinarith [key 1, dotProduct_star_self_nonneg (R := ℝ) y]
-  · nlinarith [key θ]
+  · -- For `θ₁ = 0`, the case `t = 1` reads `2 ‖y‖² ≤ 0`.
+    rw [← h] at key ⊢
+    linear_combination key 1 / 2
+  · -- For `θ₁ > 0`, the case `t = θ₁` reads `θ₁ ‖y‖² ≤ θ₁ (θ₁² ‖x‖²)`.
+    exact le_of_mul_le_mul_left (by linear_combination key θ) h
 
 /-! ### Degree bounds -/
 
@@ -475,7 +481,7 @@ theorem sqrt_sum_sq_degree_le_largestEigenvalue [Nonempty V] :
   have h := G.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le 1
   have hA : G.adjMatrix ℝ *ᵥ (1 : V → ℝ) = fun v ↦ (G.degree v : ℝ) := by
     ext v
-    simp [adjMatrix_mulVec_apply]
+    rw [← Function.const_one, adjMatrix_mulVec_const_apply, mul_one]
   rw [hA, one_dotProduct_one] at h
   simp only [dotProduct, ← sq] at h
   rw [Real.sqrt_le_left G.largestEigenvalue_nonneg, div_le_iff₀ (by positivity)]
