@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Exponential convergence of the ends of a Floer pair of pants in a manifold
@@ -357,10 +358,7 @@ theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
     filter_upwards [eventually_gt_atTop a] with s hs t
     simpa only [positiveEndChart_mk, endSign_mul_endSign_mul] using huB (s, q.endSign * t) hs
   -- The bound `C exp (-κ s)` tends to `0`.
-  have hexp : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-    have h : Tendsto (fun s ↦ Real.exp (-(κ * s))) atTop (𝓝 0) :=
-      Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ)
-    simpa only [mul_zero] using h.const_mul C
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
       ‖φ (u (endChart q (q.endSign * s, t))) - y t‖ +
         ‖fderiv ℝ ((φ ∘ u) ∘ endChart q) (q.endSign * s, t) -
