@@ -100,6 +100,23 @@ theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → 
   · exact mem_singularSupport.mpr (Or.inl ⟨f j, hj⟩)
   · exact mem_singularSupport.mpr (Or.inr ⟨f j, f k, hne, hj, hk⟩)
 
+/-- Inside a region, the singular support is determined by the closed walls that meet it. -/
+theorem sdiff_singularSupport_subtype (W : ι → Set V) (U : Set V)
+    (hclosed : ∀ i, IsClosed (W i)) :
+    U \ singularSupport (fun i : {i | (W i ∩ U).Nonempty} => W i) =
+      U \ singularSupport W := by
+  have hindex {x : V} (hx : x ∈ U) (i : ι) (hxi : x ∈ W i) :
+      i ∈ {j | (W j ∩ U).Nonempty} := ⟨x, hxi, hx⟩
+  ext x
+  refine ⟨fun ⟨hx, hreg⟩ => ⟨hx, ?_⟩, fun ⟨hx, hreg⟩ => ⟨hx, fun hs =>
+    hreg (singularSupport_comp_subset W Subtype.val hs)⟩⟩
+  intro hs
+  apply hreg
+  rw [mem_singularSupport] at hs ⊢
+  rcases hs with ⟨i, hi⟩ | ⟨i, j, hne, hi, hj⟩
+  · exact Or.inl ⟨⟨i, hindex hx i (intrinsicFrontier_subset (hclosed i) hi)⟩, hi⟩
+  · exact Or.inr ⟨⟨i, hindex hx i hi⟩, ⟨j, hindex hx j hj⟩, hne, hi, hj⟩
+
 /-- The singular support of finitely many closed walls is closed in finite
 dimension. No polyhedral or codimension hypothesis is needed. -/
 theorem isClosed_singularSupport [FiniteDimensional ℝ V] [Finite ι]
