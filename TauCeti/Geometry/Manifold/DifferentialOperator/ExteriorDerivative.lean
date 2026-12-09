@@ -65,6 +65,8 @@ derivative is elliptic in no degree `k ≤ dim M`; only the complex is.
   `ξ ∧ ·`.
 * `TauCeti.mextDerivSection_comp_mextDerivSection`, `TauCeti.mextDerivSection_mextDerivSection`:
   `d ∘ d = 0`, also in the applied form `d (d s) = 0`.
+* `TauCeti.mextDerivSection_eq_zero_of_finrank_le`: `d` vanishes on forms of degree at least the
+  dimension, so top-degree forms are closed.
 * `TauCeti.sectionPrincipalSymbol_mextDerivSection_comp_sectionPrincipalSymbol_mextDerivSection`:
   the principal symbols of `d` form a complex.
 * `TauCeti.exact_sectionPrincipalSymbol_mextDerivSection`: this symbol complex is exact at every
@@ -147,6 +149,15 @@ theorem mextDerivSection_mextDerivSection
     (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) :
     mextDerivSection I M (k + 1) (mextDerivSection I M k s) = 0 :=
   LinearMap.congr_fun mextDerivSection_comp_mextDerivSection s
+
+/-- **The exterior derivative vanishes in degrees at least the dimension**: on a manifold of
+finite dimension at most `k`, the exterior derivative of smooth `k`-forms, read on sections of
+`Λᵏ T*M`, is zero. -/
+theorem mextDerivSection_eq_zero_of_finrank_le [FiniteDimensional ℝ E] (h : finrank ℝ E ≤ k) :
+    mextDerivSection I M k = 0 := by
+  ext s x : 2
+  rw [mextDerivSection_apply, mextDeriv_eq_zero_of_finrank_le h, LinearMap.zero_apply,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
 
 /-- **The Leibniz rule** `d (f ω) = df ∧ ω + f dω` for a smooth function `f` and a smooth section
 `ω` of `Λᵏ T*M`, evaluated on tangent vectors: `df ∧ ω` is the wedge of the `1`-form
