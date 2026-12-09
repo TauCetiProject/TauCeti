@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.Mertens.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Tail
+import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
 import TauCeti.NumberTheory.Chebyshev.WeightedTransfer
 
@@ -56,34 +57,6 @@ open scoped Chebyshev Topology
 
 namespace TauCeti
 
-/-! ### The weight `1 / (t log t)` -/
-
-/-- The derivative of `1 / (t log t)` is `-(1 + log t) / (t log t)²`. -/
-private theorem hasDerivAt_inv_div_log {t : ℝ} (ht : 1 < t) :
-    HasDerivAt (fun u ↦ u⁻¹ / log u) (-((1 + log t) / (t * log t) ^ 2)) t := by
-  have ht0 : t ≠ 0 := (zero_lt_one.trans ht).ne'
-  have hl : log t ≠ 0 := (log_pos ht).ne'
-  convert (hasDerivAt_inv ht0).div (hasDerivAt_log ht0) hl using 1
-  field_simp
-  ring
-
-private theorem continuousOn_inv_div_log : ContinuousOn (fun u : ℝ ↦ u⁻¹ / log u) (Ioi 1) :=
-  fun _ ht ↦ (hasDerivAt_inv_div_log ht).continuousAt.continuousWithinAt
-
-private theorem continuousOn_one_add_log_div_sq :
-    ContinuousOn (fun t : ℝ ↦ (1 + log t) / (t * log t) ^ 2) (Ioi 1) := by
-  intro t ht
-  have ht0 : t ≠ 0 := (zero_lt_one.trans ht).ne'
-  have hl : log t ≠ 0 := (log_pos ht).ne'
-  exact ((continuousAt_const.add (continuousAt_log ht0)).div
-    ((continuousAt_id.mul (continuousAt_log ht0)).pow 2)
-    (pow_ne_zero _ (mul_ne_zero ht0 hl))).continuousWithinAt
-
-private theorem intervalIntegrable_neg_one_add_log_div_sq {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
-    IntervalIntegrable (fun t : ℝ ↦ -((1 + log t) / (t * log t) ^ 2)) volume a b :=
-  (continuousOn_one_add_log_div_sq.mono (t := uIcc a b) fun _ ht ↦
-    lt_of_lt_of_le (lt_min ha hb) ht.1).intervalIntegrable.neg
-
 /-! ### The remainder in Mertens' second theorem -/
 
 /-- Above `3`, a bound `|ψ(t) - t| ≤ C t / log³ t` and `|ψ(t) - θ(t)| ≤ 2 √t log t` bound the
@@ -103,14 +76,13 @@ private theorem norm_theta_sub_self_mul_one_add_log_div_sq_le {C t : ℝ} (ht : 
       _ ≤ |ψ t - t| + |ψ t - θ t| := abs_sub _ _
       _ ≤ _ := add_le_add hψ this
   have hw : 0 ≤ (1 + log t) / (t * log t) ^ 2 := by positivity
-  have hsqrt : √t * √t = t := mul_self_sqrt ht0.le
-  have hs0 : 0 < √t := sqrt_pos.mpr ht0
   have hr1 : log t ^ (-4 : ℝ) = (log t ^ 4)⁻¹ := by
     rw [rpow_neg hl0.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
   have hr2 : t ^ (-(3 / 2) : ℝ) = √t / t ^ 2 := by
     rw [rpow_neg ht0.le, show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, rpow_add ht0, rpow_one,
-      ← sqrt_eq_rpow, inv_eq_iff_eq_inv, inv_div, eq_div_iff hs0.ne']
-    linear_combination t * hsqrt
+      ← sqrt_eq_rpow]
+    field_simp
+    rw [sq_sqrt ht0.le]
   rw [Real.norm_eq_abs, mul_div_assoc, abs_mul, abs_of_nonneg hw, hr1, hr2]
   calc |θ t - t| * ((1 + log t) / (t * log t) ^ 2)
       ≤ (C * t / log t ^ 3 + 2 * √t * log t) * (2 * log t / (t * log t) ^ 2) :=
@@ -133,7 +105,7 @@ theorem integrableOn_theta_sub_self_mul_one_add_log_div_sq :
     simpa only [mul_div_assoc] using
       (Chebyshev.theta_mono.intervalIntegrable.sub (continuous_id'.intervalIntegrable 2 3)
         ).mul_continuousOn
-        (continuousOn_one_add_log_div_sq.mono fun t ht ↦ by
+        (Real.continuousOn_one_add_log_div_sq.mono fun t ht ↦ by
           rw [uIcc_of_le (by norm_num)] at ht
           exact lt_of_lt_of_le (by norm_num) ht.1)
   -- On `(3, ∞)` the integrand is at most `2C / (t log⁴ t) + 4 t^(-3/2)`.
@@ -181,9 +153,11 @@ theorem meisselMertensConstant_eq_integral :
           mul_le_mul_of_nonneg_right hθ (by positivity)
       _ = (log 4 + 1) / log x := by field_simp
   have hlim := tendsto_sum_primesLE_sub_integral_div_log (f := fun t ↦ t⁻¹)
-    (continuousOn_inv_div_log.mono fun t ht ↦ lt_of_lt_of_le one_lt_two ht)
-    (fun t ht ↦ hasDerivAt_inv_div_log (one_lt_two.trans ht))
-    (fun x hx ↦ intervalIntegrable_neg_one_add_log_div_sq one_lt_two (one_lt_two.trans_le hx))
+    (by simpa only [pow_one] using
+          (Real.continuousOn_inv_div_log_pow 1).mono (Ici_subset_Ioi.mpr one_lt_two))
+    (fun t ht ↦ Real.hasDerivAt_inv_div_log (one_lt_two.trans ht))
+    (fun x hx ↦ (Real.intervalIntegrable_one_add_log_div_sq one_lt_two
+      (one_lt_two.trans_le hx)).neg)
     integrableOn_theta_sub_self_mul_neg hboundary
   rw [integral_theta_sub_self_mul_neg] at hlim
   have hlim' : Tendsto (fun x : ℝ ↦ (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)⁻¹) - log (log x)) atTop
@@ -203,9 +177,10 @@ theorem sum_primesLE_inv_sub_log_log_sub_meisselMertensConstant_eq {x : ℝ} (hx
     (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)⁻¹) - log (log x) - meisselMertensConstant =
       (θ x - x) / (x * log x) - ∫ t in Ioi x, (θ t - t) * (1 + log t) / (t * log t) ^ 2 := by
   have h := sum_primesLE_eq_integral_div_log_add_integral_Ioi (f := fun t ↦ t⁻¹) hx
-    (continuousOn_inv_div_log.mono fun t ht ↦ lt_of_lt_of_le one_lt_two ht.1)
-    (fun t ht ↦ hasDerivAt_inv_div_log (one_lt_two.trans ht.1))
-    (intervalIntegrable_neg_one_add_log_div_sq one_lt_two (one_lt_two.trans_le hx))
+    (by simpa only [pow_one] using (Real.continuousOn_inv_div_log_pow 1).mono
+          fun t (ht : t ∈ Icc 2 x) ↦ lt_of_lt_of_le one_lt_two ht.1)
+    (fun t ht ↦ Real.hasDerivAt_inv_div_log (one_lt_two.trans ht.1))
+    (Real.intervalIntegrable_one_add_log_div_sq one_lt_two (one_lt_two.trans_le hx)).neg
     integrableOn_theta_sub_self_mul_neg
   rw [integral_inv_div_log one_lt_two (one_lt_two.trans_le hx), integral_theta_sub_self_mul_neg,
     integral_theta_sub_self_mul_neg] at h
@@ -246,9 +221,11 @@ private theorem abs_integral_Ioi_theta_sub_self_mul_le {η k x : ℝ} (hk : 0 < 
           mul_le_mul_of_nonneg_right (hθ t (mem_Ioi.mp ht).le) (by positivity)
       _ = _ := by field_simp
   · have hL : 0 < log x := log_pos hx
+    have hk1 : k + 1 ≠ 0 := by positivity
     rw [integral_const_mul, integral_add h₁ h₂, integral_Ioi_inv_mul_log_rpow hx (by linarith),
-      integral_Ioi_inv_mul_log_rpow hx (by linarith), sub_add_cancel, sub_add_cancel,
-      neg_div_neg_eq, neg_div_neg_eq, rpow_neg hL.le, rpow_neg hL.le, rpow_add_one hL.ne']
+      integral_Ioi_inv_mul_log_rpow hx (by linarith)]
+    simp only [sub_add_cancel, rpow_neg hL.le, rpow_add_one hL.ne']
+    field_simp
 
 /-- **Mertens' second theorem from a bound for `θ`.** If `|θ(t) - t| ≤ η t / log^k t` for every
 `t ≥ x`, where `x ≥ 2` and `k > 0`, then
