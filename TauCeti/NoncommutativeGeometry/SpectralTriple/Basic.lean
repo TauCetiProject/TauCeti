@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
-public import TauCeti.Topology.Algebra.Module.LinearPMap.Sylvester
+public import TauCeti.Topology.Algebra.Module.LinearPMap.CommutatorDomain
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 
 /-!
@@ -24,7 +24,8 @@ anticommuting with `D` on `D(D)`.
 * `TauCeti.SpectralTriple.separableSpace`: `H` is automatically separable.
 * `TauCeti.SpectralTriple.commutator`, `commutator_mul`, `commutator_star`,
   `sylvesterEquation_commutator`: the `ℂ`-linear derivation `a ↦ [D, π(a)]`, its Sylvester
-  equation, and graph-norm bounds (`norm_operator_rep_le`).
+  equation, and graph-norm bounds (`norm_operator_rep_le`). It is the commutator derivation
+  `LinearPMap.commutator` of `D` evaluated at `π(a)` (`operator_commutator_rep`).
 * `SpectralTriple.conj`, `SpectralTriple.comap`, `SpectralTriple.ofFiniteDimensional` (and their
   even counterparts): unitary transport, algebra pullback, and finite-dimensional triples.
 
@@ -126,6 +127,15 @@ def commutator : A →ₗ[ℂ] (H →L[ℂ] H) where
 theorem sylvesterEquation_commutator (a : A) :
     LinearPMap.SylvesterEquation S.operator S.operator (S.rep a) (S.commutator a) :=
   (S.exists_bounded_commutator a).choose_spec
+
+/-- Every `π(a)` lies in the domain of the commutator derivation `δ_D = [D, ·]`. -/
+theorem rep_mem_commutatorDomain (a : A) : S.rep a ∈ S.operator.commutatorDomain :=
+  (S.sylvesterEquation_commutator a).mem_commutatorDomain
+
+/-- The commutator derivation of `D` at `π(a)` is the canonical commutator `[D, π(a)]`. -/
+@[simp]
+theorem operator_commutator_rep (a : A) : S.operator.commutator (S.rep a) = S.commutator a :=
+  (S.sylvesterEquation_commutator a).commutator_eq S.dense_domain
 
 /-- On the domain of `D`, `S.commutator a` agrees with `D (π(a) x) - π(a) (D x)`. -/
 theorem commutator_apply_domain (a : A) (x : S.operator.domain) :
