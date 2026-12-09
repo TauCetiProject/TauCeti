@@ -138,8 +138,12 @@ theorem filteredFrobeniusModule_phi (i : ℤ)
     (x : (filteredFrobeniusModule v p r hσ hp0 hp1 hr).fil i) :
     (filteredFrobeniusModule v p r hσ hp0 hp1 hr).phi i x =
       (if 0 ≤ i then v.periodFrobenius p r i.toNat ⟨x.val, x.property⟩ else 0 :
-        filteredFrobeniusModule v p r hσ hp0 hp1 hr) :=
-  apply_ite (DFunLike.coe · x) _ _ _
+        filteredFrobeniusModule v p r hσ hp0 hp1 hr) := by
+  by_cases hi : 0 ≤ i
+  · simp only [filteredFrobeniusModule, hi, ↓reduceIte]
+    exact periodFrobeniusSemilinearMap_apply hσ hp0 hp1 hr i.toNat x
+  · simp only [filteredFrobeniusModule, hi, ↓reduceIte]
+    exact LinearMap.zero_apply x
 
 /-- In degree `i ≥ 0`, the divided Frobenius map of the object is `φᵢ [x] = [x ^ p / (-p) ^ i]`. -/
 @[simp]
@@ -211,10 +215,9 @@ theorem filteredFrobeniusModuleMap_hom_apply (g : E →+* E') (hg : (v'.comap g)
 theorem filteredFrobeniusModuleMap_id (hg : (v.comap (RingHom.id E)).IsEquiv v)
     (hgΛ : ∀ c : Λ, RingHom.id E (algebraMap Λ v.integer c) = algebraMap Λ v.integer c) :
     filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0 hp1 (RingHom.id E) hg hgΛ = 𝟙 _ :=
-  FilteredFrobeniusModule.hom_ext (LinearMap.ext fun x => by
-    rw [filteredFrobeniusModuleMap_hom_apply, map_id, FilteredFrobeniusModule.hom_id,
-      LinearMap.id_apply]
-    exact RingHom.id_apply _)
+  -- The underlying map is `map p r (RingHom.id E) hg` (`filteredFrobeniusModuleMap_hom_apply`),
+  -- and the identity morphism has underlying map `LinearMap.id` (`hom_id`).
+  FilteredFrobeniusModule.hom_ext (LinearMap.ext (RingHom.congr_fun (map_id hg)))
 
 /-- The morphism induced by a composite of field maps is the composite of the induced
 morphisms. -/
@@ -227,11 +230,9 @@ theorem filteredFrobeniusModuleMap_comp (hp0'' : (p : E'') ≠ 0) (hp1'' : v'' (
     filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0'' hp1'' (g'.comp g) hgg' hgg'Λ =
       filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0' hp1' g hg hgΛ ≫
         filteredFrobeniusModuleMap hσ hp0' hp1' hr hp0'' hp1'' g' hg' hgΛ' :=
-  FilteredFrobeniusModule.hom_ext (LinearMap.ext fun x => by
-    rw [filteredFrobeniusModuleMap_hom_apply, map_comp hg hg' hgg',
-      FilteredFrobeniusModule.hom_comp, LinearMap.comp_apply,
-      filteredFrobeniusModuleMap_hom_apply, filteredFrobeniusModuleMap_hom_apply]
-    exact RingHom.comp_apply _ _ _)
+  -- The underlying maps are the truncation maps `map` (`filteredFrobeniusModuleMap_hom_apply`),
+  -- and the underlying map of a composite is the composite (`hom_comp`).
+  FilteredFrobeniusModule.hom_ext (LinearMap.ext (RingHom.congr_fun (map_comp hg hg' hgg')))
 
 end PeriodTruncation
 
