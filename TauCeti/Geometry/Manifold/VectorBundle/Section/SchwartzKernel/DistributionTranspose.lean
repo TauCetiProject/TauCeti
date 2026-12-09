@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.KernelOperator
 
 /-!
@@ -36,8 +36,8 @@ with `⟨A_{Kᵗ} φ, ψ⟩ = ⟨A_K (ev⁻¹ ψ), φ⟩`
 
 (`TauCeti.BundleDistribution.transposeKernel_dualDensityProd`): transposing swaps the two variables
 of the kernel. The factors of the coefficient bundle trade places as well: `Hom(W, |Λ|_N)` becomes
-the value bundle, and `V` enters as `Hom(Hom(V, |Λ|_M), |Λ|_M)`, the bundle whose dual-density
-tests are the tests of `Hom(V, |Λ|_M)`, isomorphic to `V` by evaluation.
+the value bundle, and `V` enters as `Hom(Hom(V, |Λ|_M), |Λ|_M)`, the dual-density bundle of the
+test bundle `Hom(V, |Λ|_M)`, isomorphic to `V` by evaluation.
 
 * The transposed kernel is characterized by this identity
   (`TauCeti.BundleDistribution.eq_transposeKernel_iff`), and transposition is linear and injective
