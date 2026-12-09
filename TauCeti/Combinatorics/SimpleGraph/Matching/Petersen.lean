@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.TutteBerge
 
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 
 /-!
@@ -32,7 +33,7 @@ in the boundary of the complement of `U`, which has at most `3|U|` pairs. Hence
 
 ## References
 
-* J. Petersen (1891).
+* Petersen (1891).
 * R. Diestel, *Graph Theory*, sixth edition, 2025, Corollary 2.2.2 and its proof, p. 45.
 * A. Schrijver, *A Course in Combinatorial Optimization*, lecture notes, version of March 23,
   2017, Exercise 5.2, p. 80.
@@ -44,13 +45,18 @@ open Finset
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+variable {V : Type*} [Finite V] {G : SimpleGraph V} [G.LocallyFinite]
 
 /-- In a finite `3`-regular graph without bridges, deleting a set `U` of vertices leaves at most
 `|U|` connected components of odd size. -/
 theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOfDegree 3)
     (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) (U : Set V) : G.numOddComponents U ≤ U.ncard := by
   classical
+  cases nonempty_fintype V
+  -- The lemmas on `edgeBoundary` take the degrees for the instance of `G.LocallyFinite` that
+  -- `Fintype V` and `DecidableRel G.Adj` give. Each `convert` below identifies it with the given
+  -- instance: `Fintype` is a subsingleton.
+  have hodd (v : V) : Odd (G.degree v) := by rw [h3.degree_eq]; decide
   set H := (⊤ : G.Subgraph).deleteVerts U
   -- The vertex set of a component of `G − U`, as a finset of vertices of `G`.
   let S : H.coe.ConnectedComponent → Finset V := fun c ↦ {v | v ∈ Subtype.val '' c.supp}
@@ -60,30 +66,29 @@ theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOf
     rintro ⟨a, b⟩ hab
     rw [mk_mem_edgeBoundary, hmemS, hmemS] at hab
     obtain ⟨ha, hb', hadj⟩ := hab
-    have haU : a ∉ U := by
-      obtain ⟨x, -, rfl⟩ := ha
-      simpa [H] using x.property
+    obtain ⟨haH, rfl⟩ := ConnectedComponent.mem_image_val_supp_iff.1 ha
+    have haU : a ∉ U := by simpa [H] using haH
     refine mk_mem_edgeBoundary.2 ⟨by simpa using haU, ?_, hadj⟩
     simp only [mem_compl, Set.mem_toFinset, not_not]
     by_contra hbU
-    -- The coercion of `c` to a set of vertices of `G − U` is `c.supp`.
-    exact hb' (ConnectedComponent.mem_coe_supp_of_adj ha (by simpa [H] using hbU)
-      (by simpa [H, haU, hbU] using hadj))
+    have hbH : b ∈ H.verts := by simpa [H] using hbU
+    exact hb' (ConnectedComponent.mem_image_val_supp_iff.2 ⟨hbH, ConnectedComponent.eq.2
+      (Adj.reachable (by simpa [H, haU, hbU] using hadj.symm))⟩)
   -- An odd component has at least three pairs in its edge boundary.
   have h3le (c) (hc : c ∈ H.coe.oddComponents) : 3 ≤ #(G.edgeBoundary (S c)) := by
     have hcoe : (S c : Set V) = Subtype.val '' c.supp := by ext; simp [S]
     have hcard : #(S c) = c.supp.ncard := by
       rw [← Set.ncard_coe_finset, hcoe, Set.ncard_image_of_injective _ Subtype.val_injective]
-    exact h3.three_le_card_edgeBoundary ⟨1, rfl⟩ hb (by simpa [hcard] using hc)
+    refine three_le_card_edgeBoundary_of_odd_degree (fun v _ ↦ by convert hodd v) hb ?_
+    simpa only [oddComponents, Set.mem_ofPred_eq, hcard] using hc
   have hdisj : (H.coe.oddComponents.toFinset : Set _).PairwiseDisjoint
       fun c ↦ G.edgeBoundary (S c) := by
     intro c _ d _ hcd
     refine Finset.disjoint_left.2 fun p hpc hpd ↦ hcd ?_
-    obtain ⟨x, hx, hxp⟩ := hmemS.1 (mem_edgeBoundary.1 hpc).1
-    obtain ⟨y, hy, hyp⟩ := hmemS.1 (mem_edgeBoundary.1 hpd).1
-    obtain rfl : x = y := Subtype.ext (hxp.trans hyp.symm)
-    exact ConnectedComponent.eq_of_common_vertex hx hy
-  have hU := h3.mul_card_eq_card_interedges_add_card_edgeBoundary U.toFinset
+    exact ConnectedComponent.eq_of_mem_image_val_supp (hmemS.1 (mem_edgeBoundary.1 hpc).1)
+      (hmemS.1 (mem_edgeBoundary.1 hpd).1)
+  have hU := IsRegularOfDegree.mul_card_eq_card_interedges_add_card_edgeBoundary (k := 3)
+    (fun v ↦ by convert h3.degree_eq v) U.toFinset
   rw [numOddComponents_def, Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
   refine Nat.le_of_mul_le_mul_left ?_ (by norm_num : 0 < 3)
   calc 3 * #H.coe.oddComponents.toFinset = ∑ c ∈ H.coe.oddComponents.toFinset, 3 := by
