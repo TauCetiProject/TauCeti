@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.S
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Weitzenbock
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
+import TauCeti.LinearAlgebra.CliffordAlgebra.Module.Basic
 
 /-!
 # The Lichnerowicz formula for a Clifford connection
@@ -58,7 +59,8 @@ twist of `∇` by a
 scalar one-form `θ` along a parallel `J` adds `dθ ⊗ J` to it
 (`CovariantDerivative.twistingCurvature_addOneForm_smulRightOneForm`). The Clifford contraction
 `∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) K(eᵢ, eⱼ)` does not depend on the orthonormal basis
-(`CovariantDerivative.sum_sum_clifford_twistingCurvature_eq_sum_sum`).
+(`CovariantDerivative.sum_sum_clifford_twistingCurvature_eq_sum_sum`), as for every bilinear map
+(`TauCeti.sum_sum_clifford_eq_sum_sum`).
 
 **The Lichnerowicz formula.** Hence
 
@@ -171,24 +173,39 @@ theorem spinCurvature_apply_eq_sum_sum {ι : Type*} [Fintype ι]
   conv_lhs => rw [← b.sum_repr' ((leviCivitaConnection I M).curvatureTensor x u v (b k))]
   simp only [map_sum, map_smul, sum_apply, smul_apply, real_inner_comm]
 
+omit [T2Space M] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The Clifford contraction `∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) B(eᵢ, eⱼ)` of a bilinear map
+`B : T_x M → T_x M → V x` does not depend on the orthonormal basis `eᵢ` of `T_x M`. -/
+theorem sum_sum_clifford_eq_sum_sum {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    (B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] V x)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (b' : OrthonormalBasis ι' ℝ (TangentSpace I x)) :
+    ∑ i, ∑ j, c x (b i) (c x (b j) (B (b i) (b j))) =
+      ∑ i, ∑ j, c x (b' i) (c x (b' j) (B (b' i) (b' j))) := by
+  -- The inner sum is the metric trace of `(q, q') ↦ c(p) c(q) B(p', q')`.
+  have hinner (p p' : TangentSpace I x) :
+      ∑ j, c x p (c x (b j) (B p' (b j))) = ∑ j, c x p (c x (b' j) (B p' (b' j))) := by
+    let B₂ : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] V x :=
+      LinearMap.mk₂ ℝ (fun q q' ↦ c x p (c x q (B p' q')))
+        (fun q q'' q' ↦ by simp only [map_add, add_apply])
+        (fun a q q' ↦ by simp only [map_smul, smul_apply])
+        (fun q q' q'' ↦ by simp only [map_add])
+        (fun a q q' ↦ by simp only [map_smul])
+    simpa [B₂] using (LinearMap.BilinMap.metricTrace_eq_sum B₂ b).symm.trans
+      (LinearMap.BilinMap.metricTrace_eq_sum B₂ b')
+  simp only [hinner _ _]
+  -- The outer sum is the metric trace of `(p, p') ↦ ∑ⱼ c(p) c(e'ⱼ) B(p', e'ⱼ)`.
+  let B₂ : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] V x :=
+    LinearMap.mk₂ ℝ (fun p p' ↦ ∑ j, c x p (c x (b' j) (B p' (b' j))))
+      (fun p p'' p' ↦ by simp only [map_add, add_apply, Finset.sum_add_distrib])
+      (fun a p p' ↦ by simp only [map_smul, smul_apply, Finset.smul_sum])
+      (fun p p' p'' ↦ by simp only [map_add, LinearMap.add_apply, Finset.sum_add_distrib])
+      (fun a p p' ↦ by simp only [map_smul, LinearMap.smul_apply, Finset.smul_sum])
+  simpa [B₂] using (LinearMap.BilinMap.metricTrace_eq_sum B₂ b).symm.trans
+    (LinearMap.BilinMap.metricTrace_eq_sum B₂ b')
+
 variable (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
 include hcl
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Under the Clifford relation, `c` extends to an action on `V x` of the Clifford algebra of
-`Q v = -‖v‖²`. -/
-private theorem exists_algHom_cliffordAlgebra_apply_ι :
-    ∃ φ : CliffordAlgebra (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x))) →ₐ[ℝ]
-      Module.End ℝ (V x), ∀ (v : TangentSpace I x) (s : V x), φ (ι _ v) s = c x v s := by
-  let f : TangentSpace I x →ₗ[ℝ] Module.End ℝ (V x) :=
-    (ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x)
-  have hf : ∀ v, f v * f v = algebraMap ℝ (Module.End ℝ (V x))
-      ((-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x))) v) := fun v ↦
-    LinearMap.ext fun s ↦ by
-      rw [Module.algebraMap_end_apply]
-      simp [f, hcl]
-  exact ⟨CliffordAlgebra.lift _ ⟨f, hf⟩, fun v s ↦ by simp [f]⟩
 
 /-- **The spin curvature is the infinitesimal spin action of the curvature.** Under the Clifford
 relation `c(v)² = -⟪v, v⟫`, the commutator of the spin curvature with a Clifford multiplication is
@@ -196,8 +213,13 @@ the Clifford multiplication by the curvature: `[R^S(u, v), c(w)] = c(R(u, v) w)`
 theorem spinCurvature_apply_clifford_sub (u v w : TangentSpace I x) (s : V x) :
     spinCurvature c x u v (c x w s) - c x w (spinCurvature c x u v s) =
       c x ((leviCivitaConnection I M).curvatureTensor x u v w) s := by
-  -- This is `TauCeti.sum_ι_mul_ι_lie_ι` for the skew `R(u, v)`, carried to `V x`.
-  obtain ⟨φ, hφ⟩ := exists_algHom_cliffordAlgebra_apply_ι hcl
+  -- This is `TauCeti.sum_ι_mul_ι_lie_ι` for the skew `R(u, v)`, carried to `V x` by the action
+  -- of the Clifford algebra of `Q v = -‖v‖²` through `c`.
+  set φ := liftEnd (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x)))
+    ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
+    (fun v s ↦ by simp [hcl])
+  have hφ (v : TangentSpace I x) (s : V x) : φ (CliffordAlgebra.ι _ v) s = c x v s := by
+    simp [φ]
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   set A := (leviCivitaConnection I M).curvatureTensor x u v
   have hskew (p q : TangentSpace I x) : ⟪A p, q⟫ = -⟪p, A q⟫ :=
@@ -220,7 +242,11 @@ theorem sum_sum_clifford_spinCurvature {ι : Type*} [Fintype ι]
     (2 : ℝ)⁻¹ • ∑ i, ∑ j, c x (b i) (c x (b j) (spinCurvature c x (b i) (b j) s)) =
       ((leviCivitaConnection I M).scalarCurvature x / 4) • s := by
   -- The Clifford algebra of `Q v = -‖v‖²` acts on `V x` through `c`.
-  obtain ⟨φ, hφ⟩ := exists_algHom_cliffordAlgebra_apply_ι hcl
+  set φ := liftEnd (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x)))
+    ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
+    (fun v s ↦ by simp [hcl])
+  have hφ (v : TangentSpace I x) (s : V x) : φ (CliffordAlgebra.ι _ v) s = c x v s := by
+    simp [φ]
   have hQ (v : TangentSpace I x) :
       (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x))) v = -‖v‖ ^ 2 := by
     simp
@@ -285,30 +311,35 @@ theorem sum_sum_clifford_curvatureTensor_eq_sum_sum {ι ι' : Type*} [Fintype ι
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (b' : OrthonormalBasis ι' ℝ (TangentSpace I x))
     (s : V x) :
     ∑ i, ∑ j, c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) s)) =
-      ∑ i, ∑ j, c x (b' i) (c x (b' j) (cov.curvatureTensor x (b' i) (b' j) s)) := by
-  -- The inner sum is the metric trace of `(q, q') ↦ c(p) c(q) R(p', q') s`.
-  have hinner (p p' : TangentSpace I x) :
-      ∑ j, c x p (c x (b j) (cov.curvatureTensor x p' (b j) s)) =
-        ∑ j, c x p (c x (b' j) (cov.curvatureTensor x p' (b' j) s)) := by
-    let B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] V x :=
-      LinearMap.mk₂ ℝ (fun q q' ↦ c x p (c x q (cov.curvatureTensor x p' q' s)))
-        (fun q q'' q' ↦ by simp only [map_add, add_apply])
-        (fun a q q' ↦ by simp only [map_smul, smul_apply])
-        (fun q q' q'' ↦ by simp only [map_add, LinearMap.add_apply])
-        (fun a q q' ↦ by simp only [map_smul, LinearMap.smul_apply])
-    simpa [B] using (LinearMap.BilinMap.metricTrace_eq_sum B b).symm.trans
-      (LinearMap.BilinMap.metricTrace_eq_sum B b')
-  simp only [hinner _ _]
-  -- The outer sum is the metric trace of `(p, p') ↦ ∑ⱼ c(p) c(e'ⱼ) R(p', e'ⱼ) s`.
-  let B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] V x :=
-    LinearMap.mk₂ ℝ (fun p p' ↦ ∑ j, c x p (c x (b' j) (cov.curvatureTensor x p' (b' j) s)))
-      (fun p p'' p' ↦ by simp only [map_add, add_apply, Finset.sum_add_distrib])
-      (fun a p p' ↦ by simp only [map_smul, smul_apply, Finset.smul_sum])
-      (fun p p' p'' ↦ by
-        simp only [map_add, LinearMap.add_apply, Finset.sum_add_distrib])
-      (fun a p p' ↦ by simp only [map_smul, LinearMap.smul_apply, Finset.smul_sum])
-  simpa [B] using (LinearMap.BilinMap.metricTrace_eq_sum B b).symm.trans
-    (LinearMap.BilinMap.metricTrace_eq_sum B b')
+      ∑ i, ∑ j, c x (b' i) (c x (b' j) (cov.curvatureTensor x (b' i) (b' j) s)) :=
+  sum_sum_clifford_eq_sum_sum ((cov.curvatureTensor x).compr₂ (LinearMap.applyₗ s)) b b'
+
+/-- The Clifford contraction `∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) K(eᵢ, eⱼ) s` of the twisting curvature does not
+depend on the orthonormal basis `eᵢ` of `T_x M`. -/
+theorem sum_sum_clifford_twistingCurvature_eq_sum_sum {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (b' : OrthonormalBasis ι' ℝ (TangentSpace I x))
+    (s : V x) :
+    ∑ i, ∑ j, c x (b i) (c x (b j) (cov.twistingCurvature c x (b i) (b j) s)) =
+      ∑ i, ∑ j, c x (b' i) (c x (b' j) (cov.twistingCurvature c x (b' i) (b' j) s)) := by
+  -- The twisting curvature is bilinear, as the curvature and the spin curvature are.
+  let e := stdOrthonormalBasis ℝ (TangentSpace I x)
+  let K : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] V x :=
+    LinearMap.mk₂ ℝ (fun u v ↦ cov.twistingCurvature c x u v s)
+      (fun u u' v ↦ by
+        simp only [twistingCurvature_apply, spinCurvature_eq_sum e, map_add, LinearMap.add_apply,
+          ContinuousLinearMap.comp_add, Finset.sum_add_distrib, smul_add, add_apply]
+        abel)
+      (fun a u v ↦ by
+        simp only [twistingCurvature_apply, spinCurvature_eq_sum e, map_smul, LinearMap.smul_apply,
+          ContinuousLinearMap.comp_smul, ← Finset.smul_sum, smul_comm a, smul_apply, smul_sub])
+      (fun u v v' ↦ by
+        simp only [twistingCurvature_apply, spinCurvature_eq_sum e, map_add, LinearMap.add_apply,
+          ContinuousLinearMap.comp_add, Finset.sum_add_distrib, smul_add, add_apply]
+        abel)
+      (fun a u v ↦ by
+        simp only [twistingCurvature_apply, spinCurvature_eq_sum e, map_smul, LinearMap.smul_apply,
+          ContinuousLinearMap.comp_smul, ← Finset.smul_sum, smul_comm a, smul_apply, smul_sub])
+  exact sum_sum_clifford_eq_sum_sum K b b'
 
 variable (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
 include hcl
@@ -341,19 +372,6 @@ theorem sum_sum_clifford_curvatureTensor_eq {ι : Type*} [Fintype ι]
   rw [← sum_sum_clifford_spinCurvature hcl b s, ← smul_add]
   simp only [curvatureTensor_apply_eq_spinCurvature_add cov c, map_add,
     Finset.sum_add_distrib]
-
-/-- Under the Clifford relation `c(v)² = -⟪v, v⟫`, the Clifford contraction
-`∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) K(eᵢ, eⱼ) s` of the twisting curvature does not depend on the orthonormal basis
-`eᵢ` of `T_x M`. -/
-theorem sum_sum_clifford_twistingCurvature_eq_sum_sum {ι ι' : Type*} [Fintype ι] [Fintype ι']
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (b' : OrthonormalBasis ι' ℝ (TangentSpace I x))
-    (s : V x) :
-    ∑ i, ∑ j, c x (b i) (c x (b j) (cov.twistingCurvature c x (b i) (b j) s)) =
-      ∑ i, ∑ j, c x (b' i) (c x (b' j) (cov.twistingCurvature c x (b' i) (b' j) s)) := by
-  have h := (sum_sum_clifford_curvatureTensor_eq hcl b s).symm.trans
-    ((congrArg _ (sum_sum_clifford_curvatureTensor_eq_sum_sum (cov := cov) b b' s)).trans
-      (sum_sum_clifford_curvatureTensor_eq hcl b' s))
-  exact smul_right_injective _ (inv_ne_zero two_ne_zero) (add_left_cancel h)
 
 variable {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ))
   (hcd : ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
