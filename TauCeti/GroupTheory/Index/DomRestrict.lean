@@ -53,7 +53,12 @@ many homomorphisms `G →+ B` have a given pullback along `f`
 pull back to a given sign line of the cover. A subgroup whose finite index is divisible by a prime
 `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`
 (`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`); for `p = 2`, a cover of even degree
-factors through a double cover.
+factors through a double cover. The same holds relative to a subgroup `L ≥ H`, as for towers of
+covers: when `p` divides the finite relative index of `H` in `L`, some nonzero `ι : L →+ ℤ/p` has
+kernel, read in the ambient group, containing `H` and of index `p` in `L`
+(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex`). A homomorphism on `L` vanishes on
+an image `H = N.map L.subtype` exactly when it vanishes on `N`
+(`AddMonoidHom.comp_inclusion_eq_zero_iff_of_eq_map`).
 
 ## Main results
 
@@ -68,6 +73,10 @@ factors through a double cover.
   pullback along a homomorphism with image of finite index.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
   a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
+* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex`: for `H ≤ L` of finite relative
+  index divisible by a prime `p`, a kernel of index `p` in `L` containing `H`.
+* `AddMonoidHom.comp_inclusion_eq_zero_iff_of_eq_map`: a homomorphism on `L` vanishes on
+  `N.map L.subtype` iff its restriction to `N` vanishes.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
@@ -296,6 +305,38 @@ theorem domRestrict_ker_eq_zero_iff_zmod_two {ι χ : G →+ ZMod 2} (hι : ι �
     χ.domRestrict ι.ker = 0 ↔ χ = 0 ∨ χ = ι := by
   rw [domRestrict_eq_zero_iff_of_index_eq (index_ker_zmod hι)]
   exact or_congr_right ⟨eq_of_ker_eq_zmod_two, fun h ↦ h ▸ rfl⟩
+
+/-- A homomorphism on `L` vanishes on a subgroup `H ≤ L` of the ambient group that is the image of a
+subgroup `N` of `L` exactly when its restriction to `N` vanishes. -/
+theorem comp_inclusion_eq_zero_iff_of_eq_map {A : Type*} [AddZeroClass A] {H L : AddSubgroup G}
+    {N : AddSubgroup L} (hH : H = N.map L.subtype) (hHL : H ≤ L) (ψ : L →+ A) :
+    ψ.comp (AddSubgroup.inclusion hHL) = 0 ↔ ψ.domRestrict N = 0 := by
+  constructor
+  · intro h
+    ext ⟨g, hg⟩
+    exact DFunLike.congr_fun h ⟨g, hH ▸ AddSubgroup.mem_map_of_mem L.subtype hg⟩
+  · intro h
+    ext ⟨g, hg⟩
+    obtain ⟨g', hg', rfl⟩ := AddSubgroup.mem_map.1 (hH ▸ hg)
+    exact DFunLike.congr_fun h ⟨g', hg'⟩
+
+/-- **A subgroup of index `p` between `H` and `L`.** For subgroups `H ≤ L` of a commutative group
+with finite relative index divisible by a prime `p`, there is a nonzero `ι : L →+ ℤ/p` whose
+kernel, read as a subgroup of the ambient group, contains `H` and has index `p` in `L`. For
+`p = 2`, a cover of even degree factors through the double cover cut out by `ι`. -/
+theorem exists_ne_zero_le_map_ker_zmod_of_dvd_relIndex {G : Type*} [AddCommGroup G] {p : ℕ}
+    [Fact p.Prime] {H L : AddSubgroup G} (hHL : H ≤ L) (hH : H.relIndex L ≠ 0)
+    (h : p ∣ H.relIndex L) :
+    ∃ ι : L →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker.map L.subtype ∧ (ι.ker.map L.subtype).relIndex L = p := by
+  have : (H.addSubgroupOf L).FiniteIndex := ⟨hH⟩
+  obtain ⟨ι, hι, hle⟩ := exists_ne_zero_le_ker_zmod_of_dvd_index (H := H.addSubgroupOf L) h
+  refine ⟨ι, hι, fun x hx ↦ AddSubgroup.mem_map.2
+    ⟨⟨x, hHL hx⟩, hle (AddSubgroup.mem_addSubgroupOf.2 hx), rfl⟩, ?_⟩
+  -- The relative index of the image of `ker ι` in `L` is the index of `ker ι`.
+  have hmap := AddSubgroup.relIndex_map_map_of_injective ι.ker ⊤ L.subtype_injective
+  rw [← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype,
+    AddSubgroup.relIndex_top_right] at hmap
+  rw [hmap, index_ker_zmod hι]
 
 end AddMonoidHom
 

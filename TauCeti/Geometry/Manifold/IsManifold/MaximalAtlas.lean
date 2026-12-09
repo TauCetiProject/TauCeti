@@ -26,7 +26,10 @@ the same inverse as `e` on `W` (`OpenPartialHomeomorph.exists_mem_maximalAtlas_e
 manifold modelled on a nontrivial finite-dimensional real space, a compact set `K` then carries a
 finite smooth partition of unity each of whose pieces lies in the source of a chart agreeing with a
 given chart `e` over a compact subset of its target
-(`IsCompact.exists_smoothPartition_mem_maximalAtlas_eqOn_symm`).
+(`IsCompact.exists_smoothPartition_mem_maximalAtlas_eqOn_symm`). Restricting the chart at a point to
+the preimage of a small ball gives, around every point, a chart whose target lies in a compact
+subset of the target of a larger chart with the same inverse
+(`OpenPartialHomeomorph.exists_mem_maximalAtlas_target_subset_isCompact`).
 
 Such charts see two distant regions of `M` at once. Since chart compressions of operators are
 taken in every chart of the maximal atlas, this lets a statement made in all charts control how an
@@ -144,6 +147,36 @@ theorem exists_mem_maximalAtlas_eqOn_symm [Nontrivial E] [T2Space M]
     exact e'.map_source (he's ▸ Or.inl hy₁)
   · obtain ⟨hy₁, hy₂⟩ := hWe₁ y hy
     rw [← hy₂, ← he'₁ hy₁, e'.left_inv (he's ▸ Or.inl hy₁), he'₁ hy₁, hy₂]
+
+/-- **Relatively compact charts.** Every point `x` of an open set `U` lies in the source of a chart
+`e` of the maximal atlas whose source lies in the source of a chart `e₁` of the maximal atlas with
+source in `U`, which has the same inverse as `e₁` on its target, and whose target lies in a compact
+subset `K` of the target of `e₁`. -/
+theorem exists_mem_maximalAtlas_target_subset_isCompact [ProperSpace E] {x : M} {U : Set M}
+    (hU : IsOpen U) (hx : x ∈ U) :
+    ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, ∃ e₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M,
+      ∃ K : Set E, x ∈ e.source ∧ e.source ⊆ e₁.source ∧ e₁.source ⊆ U ∧
+        EqOn e.symm e₁.symm e.target ∧ IsCompact K ∧ e.target ⊆ K ∧ K ⊆ e₁.target := by
+  set e₁ := (chartAt E x).restr U
+  have he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M :=
+    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hU
+  have he₁s : e₁.source = (chartAt E x).source ∩ U := (chartAt E x).restr_source' _ hU
+  have hxe₁ : x ∈ e₁.source := he₁s ▸ ⟨mem_chart_source E x, hx⟩
+  have he₁U : e₁.source ⊆ U := he₁s ▸ inter_subset_right
+  -- A closed ball around `e₁ x` inside the target of `e₁`, and `e₁` restricted to the open ball.
+  obtain ⟨r, hr, hrt⟩ := Metric.nhds_basis_closedBall.mem_iff.1
+    (e₁.open_target.mem_nhds (e₁.map_source hxe₁))
+  set O := e₁.source ∩ e₁ ⁻¹' Metric.ball (e₁ x) r
+  have hO : IsOpen O := e₁.isOpen_inter_preimage Metric.isOpen_ball
+  have hes : (e₁.restr O).source = e₁.source ∩ O := e₁.restr_source' _ hO
+  refine ⟨e₁.restr O, restr_mem_maximalAtlas _ he₁ hO, e₁, he₁, Metric.closedBall (e₁ x) r,
+    hes ▸ ⟨hxe₁, hxe₁, Metric.mem_ball_self hr⟩, hes ▸ inter_subset_left, he₁U,
+    fun y _ ↦ rfl, isCompact_closedBall _ _, fun y hy ↦ ?_, hrt⟩
+  -- The target of the restriction lies in the ball.
+  rw [restr_target, hO.interior_eq] at hy
+  obtain ⟨hyt, -, hyb⟩ := hy
+  rw [mem_preimage, e₁.right_inv hyt] at hyb
+  exact Metric.ball_subset_closedBall hyb
 
 end OpenPartialHomeomorph
 
