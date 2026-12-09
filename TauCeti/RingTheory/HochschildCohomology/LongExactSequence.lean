@@ -99,8 +99,8 @@ induced by bimodule homomorphisms `f : M₁ →ₗ[R] M₂` and `g : M₂ →ₗ
 -- cochain complexes and cochain maps, which `simps` records as `rfl` lemmas.
 @[expose, simps] def hochschildBimoduleCochainComplexShortComplex (hfg : g ∘ₗ f = 0) :
     ShortComplex (CochainComplex (ModuleCat.{max v w} R) ℕ) :=
-  ShortComplex.mk (hochschildBimoduleCochainComplexMap (AlgHom.id R A) f hlf hrf)
-    (hochschildBimoduleCochainComplexMap (AlgHom.id R A) g hlg hrg) <|
+  ShortComplex.mk (hochschildBimoduleCochainComplexMap (NonUnitalAlgHom.id R A) f hlf hrf)
+    (hochschildBimoduleCochainComplexMap (NonUnitalAlgHom.id R A) g hlg hrg) <|
     HomologicalComplex.hom_ext _ _ fun n ↦ by
       rw [← cancel_mono (hochschildBimoduleCochainComplexXIso R A M₃ n).hom]
       simp [hochschildBimoduleCochainComplexMap_id_f g hlg hrg n,
@@ -184,25 +184,25 @@ theorem hochschildBimoduleCohomologyδ_def (n : ℕ) :
 include hS in
 /-- Exactness of `HHⁿ(A, M₁) → HHⁿ(A, M₂) → HHⁿ(A, M₃)`. -/
 theorem exact_hochschildBimoduleCohomologyMap_hochschildBimoduleCohomologyMap (n : ℕ) :
-    Function.Exact (hochschildBimoduleCohomologyMap (AlgHom.id R A) f hlf hrf n)
-      (hochschildBimoduleCohomologyMap (AlgHom.id R A) g hlg hrg n) := by
-  rw [hochschildBimoduleCohomologyMap_def (AlgHom.id R A) f hlf hrf n,
-    hochschildBimoduleCohomologyMap_def (AlgHom.id R A) g hlg hrg n]
+    Function.Exact (hochschildBimoduleCohomologyMap (NonUnitalAlgHom.id R A) f hlf hrf n)
+      (hochschildBimoduleCohomologyMap (NonUnitalAlgHom.id R A) g hlg hrg n) := by
+  rw [hochschildBimoduleCohomologyMap_def (NonUnitalAlgHom.id R A) f hlf hrf n,
+    hochschildBimoduleCohomologyMap_def (NonUnitalAlgHom.id R A) g hlg hrg n]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hS.homology_exact₂ n)
 
 /-- Exactness of `HHⁿ(A, M₂) → HHⁿ(A, M₃) → HHⁿ⁺¹(A, M₁)`. -/
 theorem exact_hochschildBimoduleCohomologyMap_hochschildBimoduleCohomologyδ (n : ℕ) :
-    Function.Exact (hochschildBimoduleCohomologyMap (AlgHom.id R A) g hlg hrg n)
+    Function.Exact (hochschildBimoduleCohomologyMap (NonUnitalAlgHom.id R A) g hlg hrg n)
       (hochschildBimoduleCohomologyδ hS n) := by
-  rw [hochschildBimoduleCohomologyMap_def (AlgHom.id R A) g hlg hrg n]
+  rw [hochschildBimoduleCohomologyMap_def (NonUnitalAlgHom.id R A) g hlg hrg n]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
     (hS.homology_exact₃ n (n + 1) rfl)
 
 /-- Exactness of `HHⁿ(A, M₃) → HHⁿ⁺¹(A, M₁) → HHⁿ⁺¹(A, M₂)`. -/
 theorem exact_hochschildBimoduleCohomologyδ_hochschildBimoduleCohomologyMap (n : ℕ) :
     Function.Exact (hochschildBimoduleCohomologyδ hS n)
-      (hochschildBimoduleCohomologyMap (AlgHom.id R A) f hlf hrf (n + 1)) := by
-  rw [hochschildBimoduleCohomologyMap_def (AlgHom.id R A) f hlf hrf (n + 1)]
+      (hochschildBimoduleCohomologyMap (NonUnitalAlgHom.id R A) f hlf hrf (n + 1)) := by
+  rw [hochschildBimoduleCohomologyMap_def (NonUnitalAlgHom.id R A) f hlf hrf (n + 1)]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
     (hS.homology_exact₁ n (n + 1) rfl)
 
@@ -231,23 +231,23 @@ theorem hochschildBimoduleCohomologyδ_naturality (α₁ : M₁ →ₗ[R] N₁)
     (hl₃ : ∀ (a : A) (x : M₃), α₃ (a • x) = a • α₃ x)
     (hr₃ : ∀ (a : A) (x : M₃), α₃ (op a • x) = op a • α₃ x)
     (h₁₂ : α₂ ∘ₗ f = f' ∘ₗ α₁) (h₂₃ : α₃ ∘ₗ g = g' ∘ₗ α₂) (n : ℕ) :
-    hochschildBimoduleCohomologyMap (AlgHom.id R A) α₁ hl₁ hr₁ (n + 1) ∘ₗ
+    hochschildBimoduleCohomologyMap (NonUnitalAlgHom.id R A) α₁ hl₁ hr₁ (n + 1) ∘ₗ
         hochschildBimoduleCohomologyδ hS n =
       hochschildBimoduleCohomologyδ hS' n ∘ₗ
-        hochschildBimoduleCohomologyMap (AlgHom.id R A) α₃ hl₃ hr₃ n := by
+        hochschildBimoduleCohomologyMap (NonUnitalAlgHom.id R A) α₃ hl₃ hr₃ n := by
   -- The three cochain maps form a morphism of short complexes of cochain complexes, whose
   -- connecting maps are natural.
   let φ : hochschildBimoduleCochainComplexShortComplex f g hlf hrf hlg hrg hfg ⟶
       hochschildBimoduleCochainComplexShortComplex f' g' hlf' hrf' hlg' hrg' hfg' :=
-    { τ₁ := hochschildBimoduleCochainComplexMap (AlgHom.id R A) α₁ hl₁ hr₁
-      τ₂ := hochschildBimoduleCochainComplexMap (AlgHom.id R A) α₂ hl₂ hr₂
-      τ₃ := hochschildBimoduleCochainComplexMap (AlgHom.id R A) α₃ hl₃ hr₃
+    { τ₁ := hochschildBimoduleCochainComplexMap (NonUnitalAlgHom.id R A) α₁ hl₁ hr₁
+      τ₂ := hochschildBimoduleCochainComplexMap (NonUnitalAlgHom.id R A) α₂ hl₂ hr₂
+      τ₃ := hochschildBimoduleCochainComplexMap (NonUnitalAlgHom.id R A) α₃ hl₃ hr₃
       comm₁₂ := hochschildBimoduleCochainComplexMap_comm _ _ hlf' hrf' hl₁ hr₁ hl₂ hr₂ hlf hrf
         h₁₂.symm
       comm₂₃ := hochschildBimoduleCochainComplexMap_comm _ _ hlg' hrg' hl₂ hr₂ hl₃ hr₃ hlg hrg
         h₂₃.symm }
-  rw [hochschildBimoduleCohomologyMap_def (AlgHom.id R A) α₁ hl₁ hr₁ (n + 1),
-    hochschildBimoduleCohomologyMap_def (AlgHom.id R A) α₃ hl₃ hr₃ n]
+  rw [hochschildBimoduleCohomologyMap_def (NonUnitalAlgHom.id R A) α₁ hl₁ hr₁ (n + 1),
+    hochschildBimoduleCohomologyMap_def (NonUnitalAlgHom.id R A) α₃ hl₃ hr₃ n]
   exact congrArg ModuleCat.Hom.hom
     (HomologicalComplex.HomologySequence.δ_naturality φ hS hS' n (n + 1) rfl)
 
