@@ -35,6 +35,8 @@ independent.
 ## Main results
 
 * `TauCeti.Probability.mem_dependencyNbhd_comm`: the variable-sharing digraph is symmetric.
+* `TauCeti.Probability.card_dependencyNbhd_eq_card_filter`: for events indexed by a finset, the
+  dependency neighbourhood counts the other members whose variable sets meet.
 * `TauCeti.Probability.isDependencyDigraph_dependencyNbhd`: for mutually independent measurable
   random variables, `dependencyNbhd vbl` is a dependency digraph for events determined by the
   variables in `vbl`.

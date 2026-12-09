@@ -51,6 +51,8 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
   exactly when every assignment satisfies it.
 * `TauCeti.Propositional.satisfies_congr`, `TauCeti.Propositional.models_congr`: satisfaction of a
   clause and of a formula depends only on the values of the assignment at their variables.
+* `TauCeti.Propositional.eq_of_mem_vars_of_not_satisfies`: two assignments that falsify a clause
+  agree at its variables.
 * `TauCeti.Propositional.Models.mono`, `TauCeti.Propositional.Satisfiable.mono`,
   `TauCeti.Propositional.Entails.mono_left`: models and satisfiability are antitone and
   entailment is monotone in the clause set.

@@ -51,6 +51,9 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
+  `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
+  meeting `f a`.
 -/
 
 public section
