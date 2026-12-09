@@ -42,27 +42,39 @@ variable {s : Finset V} {σ : Perm V}
     (hm : ∀ (t : Finset V) (τ : Perm V), τ.IsCycleOn (t : Set V) →
       (∀ x ∉ t, τ x = x) → (∀ a ∈ t, T.Adj a (τ a)) → t.card ≤ s.card)
 
+include hc hf in
+private theorem cycle_insert [DecidableEq V] {a x : V} (ha : a ∈ s) (hx : x ∉ s) :
+    (σ * swap a x).IsCycleOn (↑(insert x s) : Set V) ∧
+      (∀ z ∉ insert x s, (σ * swap a x) z = z) ∧
+      (σ * swap a x) a = x ∧ (σ * swap a x) x = σ a ∧
+      ∀ z, z ≠ a → z ≠ x → (σ * swap a x) z = σ z := by
+  refine ⟨by simpa using hc.mul_swap_insert ha (hf x hx) hx, ?_, ?_, ?_, ?_⟩
+  · intro z hz
+    simp only [Finset.mem_insert, not_or] at hz
+    rw [Perm.mul_apply,
+      swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem ha hz.2).symm hz.1, hf z hz.2]
+  · simp [hf x hx]
+  · simp
+  · intro z hza hzx
+    rw [Perm.mul_apply, swap_apply_of_ne_of_ne hza hzx]
+
 include hc hf he hm
 
 private theorem not_insert {a x : V} (ha : a ∈ s) (hx : x ∉ s)
     (hax : T.Adj a x) (hxa : T.Adj x (σ a)) : False := by
   classical
   -- Replace the arc from `a` to `σ a` by the two arcs through `x`.
-  have hcycle := hc.mul_swap_insert ha (hf x hx) hx
-  have hfix : ∀ z ∉ insert x s, (σ * swap a x) z = z := by
-    intro z hz
-    simp only [Finset.mem_insert, not_or] at hz
-    rw [Perm.mul_apply, swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem ha hz.2).symm hz.1, hf z hz.2]
+  obtain ⟨hcycle, hfix, ha', hx', hother⟩ := cycle_insert hc hf ha hx
   have hadj : ∀ z ∈ insert x s, T.Adj z ((σ * swap a x) z) := by
     intro z hz
     rcases Finset.mem_insert.1 hz with rfl | hz
-    · simpa using hxa
+    · rwa [hx']
     · by_cases hza : z = a
       · subst z
-        simpa [hf x hx] using hax
-      · rw [Perm.mul_apply, swap_apply_of_ne_of_ne hza (ne_of_mem_of_not_mem hz hx)]
+        rwa [ha']
+      · rw [hother z hza (ne_of_mem_of_not_mem hz hx)]
         exact he z hz
-  have := hm (insert x s) (σ * swap a x) (by simpa using hcycle) hfix hadj
+  have := hm (insert x s) (σ * swap a x) hcycle hfix hadj
   simp [Finset.card_insert_of_notMem hx] at this
 
 private theorem not_insert_two {a x y : V} (ha : a ∈ s) (hx : x ∉ s) (hy : y ∉ s)
@@ -72,30 +84,23 @@ private theorem not_insert_two {a x y : V} (ha : a ∈ s) (hx : x ∉ s) (hy : y
   have hay' : a ≠ y := ne_of_mem_of_not_mem ha hy
   have hy' : y ∉ insert x s := by simp [hxy.symm, hy]
   -- Insert the directed path from `a` through `x` and `y` to `σ a`.
-  have hcycle := (hc.mul_swap_insert ha (hf x hx) hx).mul_swap_insert (p := y) (a := x)
-    (Set.mem_insert x _) (by simp [swap_apply_def, hf y hy, hxy.symm, hay'.symm])
-    (by simpa using hy')
-  have hfix : ∀ z ∉ insert y (insert x s), ((σ * swap a x) * swap x y) z = z := by
-    intro z hz
-    simp only [Finset.mem_insert, not_or] at hz
-    rw [Perm.mul_apply, swap_apply_of_ne_of_ne hz.2.1 hz.1, Perm.mul_apply,
-      swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem ha hz.2.2).symm hz.2.1, hf z hz.2.2]
+  obtain ⟨hc₁, hf₁, ha₁, hx₁, hother₁⟩ := cycle_insert hc hf ha hx
+  obtain ⟨hcycle, hfix, hx₂, hy₂, hother₂⟩ :=
+    cycle_insert hc₁ hf₁ (Finset.mem_insert_self x s) hy'
   have hadj : ∀ z ∈ insert y (insert x s),
       T.Adj z (((σ * swap a x) * swap x y) z) := by
     intro z hz
     rcases Finset.mem_insert.1 hz with rfl | hz
-    · simpa [swap_apply_def, Perm.mul_apply, hax'] using hya
+    · rwa [hy₂, hx₁]
     · rcases Finset.mem_insert.1 hz with rfl | hz
-      · simpa [swap_apply_def, Perm.mul_apply, hf y hy, hxy.symm, hay'.symm] using hxy'
+      · rwa [hx₂]
       · by_cases hza : z = a
         · subst z
-          simpa [swap_apply_def, Perm.mul_apply, hax', hay', hf x hx] using hax
-        · rw [Perm.mul_apply, swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem hz hx)
-            (ne_of_mem_of_not_mem hz hy), Perm.mul_apply,
-            swap_apply_of_ne_of_ne hza (ne_of_mem_of_not_mem hz hx)]
+          rwa [hother₂ a hax' hay', ha₁]
+        · rw [hother₂ z (ne_of_mem_of_not_mem hz hx) (ne_of_mem_of_not_mem hz hy),
+            hother₁ z hza (ne_of_mem_of_not_mem hz hx)]
           exact he z hz
-  have := hm (insert y (insert x s)) ((σ * swap a x) * swap x y)
-    (by simpa using hcycle) hfix hadj
+  have := hm (insert y (insert x s)) ((σ * swap a x) * swap x y) hcycle hfix hadj
   simp [Finset.card_insert_of_notMem hx, Finset.card_insert_of_notMem hy'] at this
 
 private theorem uniform_of_notMem (hT : T.IsTournament) {x : V} (hx : x ∉ s) :
