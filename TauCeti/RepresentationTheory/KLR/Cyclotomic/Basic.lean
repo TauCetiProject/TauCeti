@@ -34,7 +34,7 @@ is zero.
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
   Khovanov–Lauda–Rouquier algebras*, §4, for the cyclotomic quotient.
-* The quotient construction follows `TauCeti.Algebra.NilHecke.Cyclotomic`.
+* The quotient construction follows `TauCeti.Algebra.NilHecke.Cyclotomic.Basic`.
 -/
 
 public section

@@ -49,9 +49,13 @@ finite measures are additive.
 * `TauCeti.PointMeasure.coe_count`: the count is the mass.
 * `TauCeti.PointMeasure.isSimple_dirac_add_dirac_iff`: `δ_a + δ_b` is simple exactly when
   `a ≠ b`.
+* `TauCeti.PointMeasure.factorialCountMoment_const`: with every index assigned to one window,
+  the factorial count moment is a single falling factorial of its count.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
   point measure on a standard Borel space, indexed by the naturals below its total count.
+* `TauCeti.PointMeasure.mem_localConfig`: for measurable singletons, the local configuration of
+  a point measure in a window with compact closure consists of the points of positive mass there.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 
@@ -404,6 +408,16 @@ theorem factorialCountMoment_of_unique [Unique ι] (ξ : PointMeasure S) (B : κ
         hj (hi ▸ congrArg c (Unique.eq_default i))
     rw [this, Nat.descFactorial_zero, Nat.cast_one]
 
+/-- With every index assigned to one window `B j` the factorial count moment is the falling
+factorial `ξ(B j)^{(n)}`, where `n` is the number of indices. -/
+@[simp]
+theorem factorialCountMoment_const (ξ : PointMeasure S) (B : κ → Set S) (j : κ) :
+    ξ.factorialCountMoment B (fun _ : ι ↦ j) =
+      (ξ.count (B j)).toNat.descFactorial (Fintype.card ι) := by
+  rw [factorialCountMoment_def, Fintype.prod_eq_single j fun j' hj' ↦ ?_]
+  · simp
+  · simp [Ne.symm hj']
+
 /-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
 counted with multiplicity, than there are indices: some window `B j` then holds fewer points than
 the indices assigned to it, and its falling factorial is `0`. -/
@@ -477,6 +491,15 @@ theorem exists_eq_sum_dirac_lt_count_univ [StandardBorelSpace S] (ξ : PointMeas
     ∃ x : {n : ℕ // (n : ℕ∞) < ξ.count univ} → S,
       (ξ : Measure S) = Measure.sum fun i ↦ Measure.dirac (x i) :=
   ξ.isIntegerValued.exists_eq_sum_dirac_lt_floor
+
+/-- For measurable singletons, in a window with compact closure, such as a bounded window of a
+proper space, the local configuration of a point measure consists of the points of the window of
+positive mass. -/
+theorem mem_localConfig [MeasurableSingletonClass S] (ξ : PointMeasure S) {Δ : Set S}
+    (hΔ : IsCompact (closure Δ)) {a : S} :
+    a ∈ (ξ : Measure S).localConfig Δ ↔ a ∈ Δ ∧ (ξ : Measure S) {a} ≠ 0 :=
+  ξ.isIntegerValued.mem_localConfig
+    (by rw [← coe_count]; exact ENat.toENNReal_ne_top.2 (ξ.count_lt_top hΔ).ne)
 
 end PointMeasure
 
