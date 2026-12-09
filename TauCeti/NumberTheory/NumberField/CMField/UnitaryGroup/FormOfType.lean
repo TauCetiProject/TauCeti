@@ -160,8 +160,7 @@ integrable. -/
 theorem mem_formsOfType_iff (F : V.BoundedAutomorphicFunction) :
     F ∈ V.formsOfType μ e ↔
       (Integrable e μ → ∀ g, adelicUnitaryGroup.infiniteConv μ e F g = F g) := by
-  rw [← Subrepresentation.mem_toSubmodule, formsOfType, Submodule.mem_mk, AddSubmonoid.mem_mk,
-    AddSubsemigroup.mem_mk, Set.mem_ofPred_eq, funext_iff]
+  simp [← Subrepresentation.mem_toSubmodule, formsOfType, funext_iff]
 
 /-- When `e` is not integrable, every bounded automorphic function is a form of type `e`. -/
 theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :=
