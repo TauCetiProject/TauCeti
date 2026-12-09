@@ -40,7 +40,7 @@ measure-preserving map `π : X → Y` intertwining the two systems almost everyw
 * `TauCeti.IsFactorMap.comp_iterate_ae_eq` — a factor map intertwines all iterates almost
   everywhere when `T` is quasi-measure-preserving.
 * `TauCeti.IsFactorMap.exists_measurableSet_mapsTo`, `TauCeti.IsFactorMap.of_measure_compl_eq_zero`,
-  `TauCeti.isFactorMap_iff_exists_measurableSet` — for a measurable quasi-measure-preserving `T`,
+  `TauCeti.isFactorMap_iff_exists_measurableSet` — for a quasi-measure-preserving `T`,
   a measure-preserving map is a factor map exactly when it intertwines `T` and `S` exactly on a
   measurable conull set that is forward invariant under `T`.
 * `TauCeti.IsFactorMap.preErgodic`, `TauCeti.IsFactorMap.ergodic` — pre-ergodicity passes to
@@ -143,14 +143,14 @@ theorem comp_iterate_ae_eq (h : IsFactorMap π T S μ ν) (hT : QuasiMeasurePres
     (k : ℕ) : π ∘ T^[k] =ᵐ[μ] S^[k] ∘ π :=
   hT.comp_iterate_ae_eq h.comp_ae_eq k
 
-/-- **Invariant conull realization for a single map.** A factor map from a measurable
+/-- **Invariant conull realization for a single map.** A factor map from a
 quasi-measure-preserving system `T` satisfies `π ∘ T = S ∘ π` on a measurable conull set that is
 forward invariant under `T`. -/
-theorem exists_measurableSet_mapsTo (h : IsFactorMap π T S μ ν) (hTm : Measurable T)
+theorem exists_measurableSet_mapsTo (h : IsFactorMap π T S μ ν)
     (hT : QuasiMeasurePreserving T μ μ) :
     ∃ X₀ : Set X, MeasurableSet X₀ ∧ μ X₀ᶜ = 0 ∧ Set.MapsTo T X₀ X₀ ∧
       ∀ x ∈ X₀, π (T x) = S (π x) :=
-  exists_measurableSet_mapsTo_of_ae hTm hT h.comp_ae_eq
+  hT.exists_measurableSet_mapsTo_of_ae h.comp_ae_eq
 
 /-- A measure-preserving map that satisfies `π ∘ T = S ∘ π` exactly on a conull set is a factor
 map. -/
@@ -173,13 +173,13 @@ theorem ergodic (h : IsFactorMap π T S μ ν) (hT : Ergodic T μ) (hS : Measura
 
 end IsFactorMap
 
-/-- For a measurable quasi-measure-preserving map `T`, a measure-preserving map `π` is a factor
+/-- For a quasi-measure-preserving map `T`, a measure-preserving map `π` is a factor
 map exactly when `π ∘ T = S ∘ π` on a measurable conull set that is forward invariant under `T`. -/
-theorem isFactorMap_iff_exists_measurableSet (hTm : Measurable T)
+theorem isFactorMap_iff_exists_measurableSet
     (hT : QuasiMeasurePreserving T μ μ) (hπ : MeasurePreserving π μ ν) :
     IsFactorMap π T S μ ν ↔ ∃ X₀ : Set X, MeasurableSet X₀ ∧ μ X₀ᶜ = 0 ∧ Set.MapsTo T X₀ X₀ ∧
       ∀ x ∈ X₀, π (T x) = S (π x) :=
-  ⟨fun h ↦ h.exists_measurableSet_mapsTo hTm hT, fun ⟨_, _, h0, _, h⟩ ↦
+  ⟨fun h ↦ h.exists_measurableSet_mapsTo hT, fun ⟨_, _, h0, _, h⟩ ↦
     .of_measure_compl_eq_zero hπ h0 h⟩
 
 end TauCeti

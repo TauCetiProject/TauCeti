@@ -14,6 +14,8 @@ public import TauCeti.RepresentationTheory.KLR.Parameters.Holonomy
 The rescaling of dots and crossings matches the cyclotomic ideals of every weight `Λ`
 (`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.rescaleAlgEquiv`), so the classification of parameters
 up to rescaling applies to the cyclotomic quotients `R^Λ` as well, over every commutative ring.
+So does the invariance under multiplying the parameter polynomials by units on unordered pairs of
+colours, including Brundan's primed parameters.
 
 ## Main results
 
@@ -22,6 +24,10 @@ up to rescaling applies to the cyclotomic quotients `R^Λ` as well, over every c
   cyclotomic quotients.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.nonempty_algEquiv_of_isFiniteType`: **in finite type,
   all homogeneous parameters give isomorphic cyclotomic quiver Hecke algebras.**
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.nonempty_algEquiv_scale` and
+  `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.nonempty_algEquiv_primed`: scaling the parameter
+  polynomials by units on unordered pairs of colours, for instance passing to Brundan's primed
+  parameters, gives isomorphic cyclotomic quotients.
 
 ## References
 
@@ -29,6 +35,7 @@ up to rescaling applies to the cyclotomic quotients `R^Λ` as well, over every c
   Khovanov–Lauda–Rouquier algebras*, §4, for the cyclotomic quotients.
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups II*,
   final section.
+* J. Brundan, *On the definition of Kac–Moody 2-category*, §2, for the primed parameters.
 -/
 
 public section
@@ -53,5 +60,21 @@ theorem nonempty_algEquiv_of_isFiniteType (hF : IsFiniteType A.cartan) (hP : P.I
     Nonempty (CyclotomicQuiverHeckeAlgebra P n Λ ≃ₐ[k] CyclotomicQuiverHeckeAlgebra P' n Λ) :=
   have ⟨_, _, hμκ⟩ := Parameters.exists_rescale_eq_of_isFiniteType hF hP hP'
   ⟨(rescaleAlgEquiv hμκ).symm⟩
+
+/-- **Multiplying the parameter polynomials by units `c s(i, j)` depending on unordered pairs gives
+isomorphic cyclotomic quiver Hecke algebras**, over every commutative ring, for all parameters and
+every weight. -/
+theorem nonempty_algEquiv_scale (c : Sym2 I → kˣ) (n : ℕ) (Λ : I → ℕ) :
+    Nonempty (CyclotomicQuiverHeckeAlgebra (P.scale c) n Λ ≃ₐ[k]
+      CyclotomicQuiverHeckeAlgebra P n Λ) :=
+  have ⟨_, hκ⟩ := P.exists_rescale_eq_scale c
+  ⟨rescaleAlgEquiv hκ⟩
+
+/-- **Brundan's primed parameters give isomorphic cyclotomic quiver Hecke algebras**, over every
+commutative ring, for all parameters and every weight. -/
+theorem nonempty_algEquiv_primed (n : ℕ) (Λ : I → ℕ) :
+    Nonempty (CyclotomicQuiverHeckeAlgebra P.primed n Λ ≃ₐ[k]
+      CyclotomicQuiverHeckeAlgebra P n Λ) :=
+  ⟨rescaleAlgEquiv P.rescale_inv_t_eq_primed⟩
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

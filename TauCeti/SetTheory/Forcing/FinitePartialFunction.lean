@@ -6,6 +6,9 @@ Authors: Cameron Freer, The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finmap
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Order.Hom.Basic
+import TauCeti.Data.Finmap
 import Mathlib.Data.Fintype.EquivFin
 
 /-!
@@ -29,12 +32,23 @@ have a common strengthening exactly when they agree. Their left-biased union str
 condition always, and is the greatest lower bound of an agreeing pair; a conflicting pair has no
 common lower bound at all.
 
+Every condition has two incompatible strengthenings, so that the forcing notion is atomless,
+exactly when infinitely many coordinates have at least two possible values. Conditions transport
+along an injective map of coordinates and maps of values. Bijections of the values at each
+coordinate, and equivalences of the coordinates when the values lie in a fixed type, act by order
+isomorphisms: for Cohen forcing these are the flips of values at a set of coordinates and the
+permutations of the coordinates.
+
 ## Main definitions
 
 * `TauCeti.Forcing.FinitePartialFunction β`: finite partial functions with values in `β`.
 * `TauCeti.Forcing.FinitePartialFunction.lookup`, `keys`, `insert` and `union`: the value at a
   coordinate, the finite domain, insertion at one coordinate, and the left-biased union.
 * `TauCeti.Forcing.FinitePartialFunction.Agree`: agreement on the common domain.
+* `TauCeti.Forcing.FinitePartialFunction.map`: transport along an injective map of coordinates
+  and maps of values.
+* `TauCeti.Forcing.FinitePartialFunction.congrRight` and `congrLeft`: the actions of bijections
+  of the values and of equivalences of the coordinates, as order isomorphisms.
 
 ## Main results
 
@@ -48,6 +62,10 @@ common lower bound at all.
   condition leaves some coordinate undecided.
 * `TauCeti.Forcing.FinitePartialFunction.exists_le_le_iff_agree`: two conditions have a common
   strengthening exactly when they agree.
+* `TauCeti.Forcing.FinitePartialFunction.exists_keys_eq_iff`: the finite sets of coordinates which
+  are domains of conditions.
+* `TauCeti.Forcing.FinitePartialFunction.forall_exists_incompatible_iff`: every condition has two
+  incompatible strengthenings exactly when infinitely many coordinates have two values.
 
 ## References
 
@@ -161,6 +179,10 @@ theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
   rw [keys, lookup, Finmap.mem_keys]
   exact Finmap.lookup_isSome.symm
 
+/-- A condition decides a coordinate exactly when it assigns it some value. -/
+theorem mem_keys_iff_exists : i ∈ p.keys ↔ ∃ b, p.lookup i = some b :=
+  mem_keys.trans Option.isSome_iff_exists
+
 /-- A condition leaves a coordinate undecided exactly when the coordinate is not in its domain. -/
 @[grind =]
 theorem lookup_eq_none_iff : p.lookup i = none ↔ i ∉ p.keys := by
@@ -260,8 +282,8 @@ end Lookup
 /-- A stronger condition decides every coordinate the weaker one decides. -/
 theorem keys_anti (h : q ≤ p) : p.keys ⊆ q.keys := fun i hi => by
   classical
-  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (mem_keys.1 hi)
-  exact mem_keys.2 (by rw [le_def.1 h hb]; rfl)
+  obtain ⟨b, hb⟩ := mem_keys_iff_exists.1 hi
+  exact mem_keys_iff_exists.2 ⟨b, le_def.1 h hb⟩
 
 /-! ### Agreement and union -/
 
@@ -278,6 +300,17 @@ theorem Agree.symm (h : p.Agree q) : q.Agree p :=
 theorem agree_iff [DecidableEq ι] : p.Agree q ↔
     ∀ ⦃i⦄ ⦃b b' : β i⦄, p.lookup i = some b → q.lookup i = some b' → b = b' := by
   simp only [Agree, lookup_eq_some_iff]
+
+/-- Agreement on the common domain: two conditions agree exactly when they have the same lookup at
+every coordinate both decide. -/
+theorem agree_iff_lookup_eq [DecidableEq ι] :
+    p.Agree q ↔ ∀ ⦃i⦄, i ∈ p.keys → i ∈ q.keys → p.lookup i = q.lookup i := by
+  refine agree_iff.trans ⟨fun h i hp hq => ?_, fun h i b b' hb hb' => ?_⟩
+  · obtain ⟨b, hb⟩ := mem_keys_iff_exists.1 hp
+    obtain ⟨b', hb'⟩ := mem_keys_iff_exists.1 hq
+    rw [hb, hb', h hb hb']
+  · have hi := h (mem_keys_iff_exists.2 ⟨b, hb⟩) (mem_keys_iff_exists.2 ⟨b', hb'⟩)
+    exact Option.some.inj (hb.symm.trans (hi.trans hb'))
 
 section Union
 
@@ -349,6 +382,204 @@ theorem exists_le_le_iff_agree : (∃ r, r ≤ p ∧ r ≤ q) ↔ p.Agree q := b
   refine ⟨fun ⟨r, hrp, hrq⟩ => agree_iff.2 fun _ _ _ hp hq =>
     Option.some.inj ((le_def.1 hrp hp).symm.trans (le_def.1 hrq hq)),
     fun h => ⟨p.union q, union_le_left p q, union_le_right_of_agree h⟩⟩
+
+/-! ### Domains -/
+
+/-- **Prescribed domains.** A finite set of coordinates is the domain of some condition exactly
+when every coordinate in it has a possible value. -/
+theorem exists_keys_eq_iff (s : Finset ι) :
+    (∃ p : FinitePartialFunction β, p.keys = s) ↔ ∀ i ∈ s, Nonempty (β i) := by
+  classical
+  refine ⟨fun ⟨p, hp⟩ i hi => ⟨(p.lookup i).get (mem_keys.1 (hp ▸ hi))⟩, fun h => ?_⟩
+  induction s using Finset.induction_on with
+  | empty => exact ⟨⊤, keys_top⟩
+  | insert i s _ ih =>
+    obtain ⟨p, hp⟩ := ih fun j hj => h j (Finset.mem_insert_of_mem hj)
+    obtain ⟨b⟩ := h i (Finset.mem_insert_self i s)
+    exact ⟨p.insert i b, by rw [keys_insert, hp]⟩
+
+/-! ### Atomlessness -/
+
+/-- **Atomlessness.** Every condition has two incompatible strengthenings exactly when infinitely
+many coordinates have at least two possible values. In particular, finite partial functions from
+an infinite set to `Bool` form an atomless forcing notion. -/
+theorem forall_exists_incompatible_iff :
+    (∀ p : FinitePartialFunction β, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r) ↔
+      {i | Nontrivial (β i)}.Infinite := by
+  classical
+  refine ⟨fun h hfin => ?_, fun h p => ?_⟩
+  · -- A condition deciding the finitely many coordinates with two values has only compatible
+    -- strengthenings: they agree there with it, and elsewhere there is only one value.
+    obtain ⟨p, hp⟩ := (exists_keys_eq_iff hfin.toFinset).2 fun i hi =>
+      (hfin.mem_toFinset.1 hi : Nontrivial (β i)).to_nonempty
+    obtain ⟨q, hq, r, hr, hqr⟩ := h p
+    refine hqr (exists_le_le_iff_agree.2 (agree_iff.2 fun i b b' hb hb' => ?_))
+    by_cases hi : Nontrivial (β i)
+    · have hc := Option.eq_some_of_isSome (mem_keys.1 (hp ▸ hfin.mem_toFinset.2 hi))
+      rw [le_def.1 hq hc] at hb
+      rw [le_def.1 hr hc] at hb'
+      exact (Option.some.inj hb).symm.trans (Option.some.inj hb')
+    · exact (not_nontrivial_iff_subsingleton.1 hi).elim b b'
+  · -- Two different values at a fresh coordinate with two values give incompatible strengthenings.
+    obtain ⟨i, hi, hip⟩ := (h.sdiff p.keys.finite_toSet).nonempty
+    have : Nontrivial (β i) := hi
+    obtain ⟨b, b', hbb'⟩ := exists_pair_ne (β i)
+    refine ⟨p.insert i b, insert_le_self_of_notMem hip, p.insert i b',
+      insert_le_self_of_notMem hip, fun hs => hbb' ?_⟩
+    exact agree_iff.1 (exists_le_le_iff_agree.1 hs) lookup_insert_self lookup_insert_self
+
+/-! ### Transport along coordinates and values -/
+
+section Map
+
+variable {ι' : Type*} {β' : ι' → Type*} {γ : ι → Type*}
+
+/-- Transport a condition along an injective map `f` of coordinates, applying `g i` to the value
+at each coordinate `i`: the image assigns `g i b` to `f i` when the condition assigns `b` to `i`,
+and leaves the coordinates outside the range of `f` undecided. -/
+def map (f : ι ↪ ι') (g : ∀ i, β i → β' (f i)) (p : FinitePartialFunction β) :
+    FinitePartialFunction β' :=
+  ⟨⟨p.toFinmap.entries.map (Sigma.map f g), p.toFinmap.nodupKeys.map_sigmaMap f.injective g⟩⟩
+
+variable (f : ι ↪ ι') (g : ∀ i, β i → β' (f i))
+
+/-- The entries of a transported condition are the transported entries. -/
+@[simp]
+theorem entries_toFinmap_map (p : FinitePartialFunction β) :
+    (p.map f g).toFinmap.entries = p.toFinmap.entries.map (Sigma.map f g) :=
+  (rfl)
+
+/-- Transport decides the images of the coordinates the condition decides. -/
+@[simp]
+theorem keys_map (p : FinitePartialFunction β) : (p.map f g).keys = p.keys.map f :=
+  Finset.val_injective (Multiset.keys_map_sigmaMap f g p.toFinmap.entries)
+
+/-- Transport maps the value at each coordinate. -/
+@[simp]
+theorem lookup_map_apply [DecidableEq ι] [DecidableEq ι'] (p : FinitePartialFunction β) (i : ι) :
+    (p.map f g).lookup (f i) = (p.lookup i).map (g i) := by
+  refine Option.ext fun c => ?_
+  simp only [Option.map_eq_some_iff, lookup_eq_some_iff, entries_toFinmap_map, Multiset.mem_map]
+  refine ⟨fun ⟨⟨j, b⟩, hb, he⟩ => ?_, fun ⟨b, hb, he⟩ => ⟨⟨i, b⟩, hb, he ▸ rfl⟩⟩
+  obtain ⟨hj, hc⟩ := Sigma.mk.inj he
+  obtain rfl := f.injective hj
+  exact ⟨b, hb, eq_of_heq hc⟩
+
+/-- Transport is monotone: it maps strengthenings to strengthenings. -/
+theorem map_mono : Monotone (map f g) := fun _ _ h =>
+  le_iff_entries.2 (Multiset.map_le_map (le_iff_entries.1 h))
+
+/-- Transport maps the weakest condition to the weakest condition. -/
+@[simp]
+theorem map_top : (⊤ : FinitePartialFunction β).map f g = ⊤ :=
+  (rfl)
+
+/-- Transport along the identity of coordinates maps the value at each coordinate. -/
+@[simp]
+theorem lookup_map_refl [DecidableEq ι] (g : ∀ i, β i → γ i) (p : FinitePartialFunction β)
+    (i : ι) : (p.map (.refl ι) g).lookup i = (p.lookup i).map (g i) :=
+  lookup_map_apply (.refl ι) g p i
+
+/-- Transport along an equivalence of coordinates, with values in a fixed type, reads the value at
+a coordinate `j` from the coordinate `e.symm j`. -/
+@[simp]
+theorem lookup_map_toEmbedding [DecidableEq ι] [DecidableEq ι'] {α : Type*} (e : ι ≃ ι')
+    (g : ∀ i, β i → α) (p : FinitePartialFunction β) (j : ι') :
+    (p.map (β' := fun _ => α) e.toEmbedding g).lookup j = (p.lookup (e.symm j)).map (g _) := by
+  obtain ⟨i, rfl⟩ := e.surjective j
+  rw [e.symm_apply_apply]
+  exact lookup_map_apply (β' := fun _ => α) e.toEmbedding g p i
+
+/-- **The action on values.** Applying a bijection `σ i` to the value at each coordinate `i` is an
+order isomorphism of conditions. For finite partial functions to `Bool`, flipping the values at a
+set of coordinates is such an isomorphism. -/
+def congrRight (σ : ∀ i, β i ≃ γ i) : FinitePartialFunction β ≃o FinitePartialFunction γ :=
+  Equiv.toOrderIso
+    { toFun := map (.refl ι) fun i => σ i
+      invFun := map (.refl ι) fun i => (σ i).symm
+      left_inv p := by classical exact ext fun i => by simp [Option.map_map]
+      right_inv p := by classical exact ext fun i => by simp [Option.map_map] }
+    (map_mono _ _) (map_mono _ _)
+
+/-- The action on values applies the bijection at each coordinate. -/
+@[simp]
+theorem lookup_congrRight [DecidableEq ι] (σ : ∀ i, β i ≃ γ i) (p : FinitePartialFunction β)
+    (i : ι) : (congrRight σ p).lookup i = (p.lookup i).map (σ i) :=
+  lookup_map_refl _ p i
+
+/-- The action on values does not change the domain. -/
+@[simp]
+theorem keys_congrRight (σ : ∀ i, β i ≃ γ i) (p : FinitePartialFunction β) :
+    (congrRight σ p).keys = p.keys :=
+  (keys_map _ _ p).trans Finset.map_refl
+
+/-- The identity bijections act trivially. -/
+@[simp]
+theorem congrRight_refl : congrRight (fun i => Equiv.refl (β i)) = OrderIso.refl _ := by
+  classical
+  exact OrderIso.ext (funext fun p => ext fun i => by simp)
+
+/-- The inverse of the action of `σ` is the action of the inverse bijections. -/
+@[simp]
+theorem congrRight_symm (σ : ∀ i, β i ≃ γ i) :
+    (congrRight σ).symm = congrRight fun i => (σ i).symm :=
+  (rfl)
+
+/-- The action on values is compatible with composition of bijections. -/
+@[simp]
+theorem congrRight_trans {δ : ι → Type*} (σ : ∀ i, β i ≃ γ i) (τ : ∀ i, γ i ≃ δ i) :
+    (congrRight σ).trans (congrRight τ) = congrRight fun i => (σ i).trans (τ i) := by
+  classical
+  exact OrderIso.ext (funext fun p => ext fun i => by simp [Option.map_map])
+
+variable {α : Type*}
+
+/-- **The action on coordinates.** Reindexing finite partial functions with values in a fixed type
+`α` along an equivalence of coordinates is an order isomorphism of conditions. For finite partial
+functions to `Bool`, permuting the coordinates is such an isomorphism. -/
+def congrLeft (e : ι ≃ ι') :
+    FinitePartialFunction (fun _ : ι => α) ≃o FinitePartialFunction (fun _ : ι' => α) :=
+  Equiv.toOrderIso
+    { toFun := map e.toEmbedding fun _ => id
+      invFun := map e.symm.toEmbedding fun _ => id
+      left_inv p := by
+        classical exact ext fun i => by simpa using congrArg p.lookup (e.symm_apply_apply i)
+      right_inv p := by
+        classical exact ext fun i => by simpa using congrArg p.lookup (e.apply_symm_apply i) }
+    (map_mono _ _) (map_mono _ _)
+
+/-- Reindexing along `e` reads the value at a coordinate `j` from the coordinate `e.symm j`. -/
+@[simp]
+theorem lookup_congrLeft [DecidableEq ι] [DecidableEq ι'] (e : ι ≃ ι')
+    (p : FinitePartialFunction fun _ : ι => α) (j : ι') :
+    (congrLeft e p).lookup j = p.lookup (e.symm j) :=
+  (lookup_map_toEmbedding e _ p j).trans (congrFun Option.map_id _)
+
+/-- Reindexing along `e` maps the domain along `e`. -/
+@[simp]
+theorem keys_congrLeft (e : ι ≃ ι') (p : FinitePartialFunction fun _ : ι => α) :
+    (congrLeft e p).keys = p.keys.map e.toEmbedding :=
+  keys_map _ _ p
+
+/-- Reindexing along the identity is the identity. -/
+@[simp]
+theorem congrLeft_refl : congrLeft (α := α) (Equiv.refl ι) = OrderIso.refl _ := by
+  classical
+  exact OrderIso.ext (funext fun p => ext fun i => by simp)
+
+/-- The inverse of reindexing along `e` is reindexing along `e.symm`. -/
+@[simp]
+theorem congrLeft_symm (e : ι ≃ ι') : (congrLeft (α := α) e).symm = congrLeft e.symm :=
+  (rfl)
+
+/-- Reindexing is compatible with composition of equivalences. -/
+@[simp]
+theorem congrLeft_trans {ι'' : Type*} (e : ι ≃ ι') (e' : ι' ≃ ι'') :
+    (congrLeft (α := α) e).trans (congrLeft e') = congrLeft (e.trans e') := by
+  classical
+  exact OrderIso.ext (funext fun p => ext fun i => by simp)
+
+end Map
 
 end FinitePartialFunction
 

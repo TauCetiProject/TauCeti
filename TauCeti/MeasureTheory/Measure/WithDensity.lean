@@ -61,6 +61,8 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
+* `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
+  measure with a density with respect to `ν` is quasi-measure-preserving from `μ` to `ν`.
 * `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
   weighted by a pulled-back weight to the target measure weighted by that weight.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
@@ -344,6 +346,15 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (hf : AEMeasurable f μ) (hg : AEMeasurable g (μ.map f)) :
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
+
+/-- An almost everywhere measurable map `f` that sends `μ` to a measure with a density with
+respect to `ν` is quasi-measure-preserving from `μ` to `ν`. -/
+theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Measure β}
+    {f : α → β} {j : β → ℝ≥0∞} (hf : AEMeasurable f μ) (hμ : μ.map f = ν.withDensity j) :
+    QuasiMeasurePreserving f μ ν := by
+  refine ⟨hf, ?_⟩
+  rw [hμ]
+  exact withDensity_absolutelyContinuous ν j
 
 /-- **Translating a weighted invariant measure translates its weight.** If `μ` is invariant under
 right translation, then pushing `μ.withDensity f` forward along `x ↦ x + y` gives `μ` weighted by

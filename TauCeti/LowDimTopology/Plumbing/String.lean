@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 public import TauCeti.LowDimTopology.Plumbing.DiagonalDominance
 
@@ -19,7 +20,11 @@ fraction of the singularity type, and they plumb the lens spaces.
 
 This file sets up the string attached to a digit list, proves that it is negative definite as soon
 as every digit is at least `2`, computes its intersection matrix against a vector as a second
-difference, and identifies the string of the reversed list with the reindexed string.
+difference, and identifies the string of the reversed list with the reindexed string. It also
+solves `A v = -e₁` for the first basis vector `e₁`, with `v₁ = [[L]]⁻¹`, and completes the square
+on the first sphere: `yᵀ A y ≤ -2 t y₁ + t² [[L]]⁻¹` for all rational `y` and `t`. This is the
+contribution of a string attached to another sphere through its first sphere, as the legs of a
+star-shaped plumbing are (`TauCeti.LowDimTopology.Plumbing.Seifert`).
 
 ## Main definitions
 
@@ -36,6 +41,11 @@ difference, and identifies the string of the reversed list with the reindexed st
   `L` read backwards.
 * `TauCeti.eq_comp_stringReverseEquiv_of_mulVec_eq`: on the reversed string, the solution of the
   reindexed equations is the original solution read backwards.
+* `TauCeti.stringPlumbing_mulVec_hjSeq`: the recurrence `u₀ = 1`, `u₁ = [[L]]⁻¹`,
+  `uⱼ₊₂ = L[j] uⱼ₊₁ - uⱼ` gives the solution `v` of `A v = -e₁`, whose first coordinate is
+  `[[L]]⁻¹` (`TauCeti.sum_ite_hjSeq_eq_inv_hjEval`).
+* `TauCeti.dotProduct_mulVec_stringPlumbing_le`: the completed square
+  `yᵀ A y ≤ -2 t y₁ + t² [[L]]⁻¹`, the Schur complement of the first sphere.
 
 ## References
 
@@ -49,7 +59,7 @@ public section
 
 namespace TauCeti
 
-open SimpleGraph
+open SimpleGraph HirzebruchJung
 
 /-- The **string plumbing** of a digit list `L = [b₁, …, bₗ]`: the path graph on `ℓ` spheres, the
 `i`-th of framing `-bᵢ`. -/
@@ -178,5 +188,75 @@ theorem eq_comp_stringReverseEquiv_of_mulVec_eq {K : Type*} [Field K] [CharZero 
     (by simpa using hL)).mulVec_map_intCast_injective
   rw [hz', intersectionMatrix_stringPlumbing_reverse, ← Matrix.submatrix_map,
     Matrix.submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id, hz]
+
+/-! ### Completing the square on a string -/
+
+/-- **The solution of `A v = -e₁` on a string.** For a digit list `L` with every digit at least
+`2`, the vector `vⱼ = uⱼ₊₁` of the recurrence `u₀ = 1`, `u₁ = [[L]]⁻¹`, `uⱼ₊₂ = L[j] uⱼ₊₁ - uⱼ`
+(`TauCeti.HirzebruchJung.hjSeq`) satisfies `A v = -e₁` for the intersection matrix `A` of the
+string, where `e₁` is the first basis vector. -/
+theorem stringPlumbing_mulVec_hjSeq {L : List ℕ} (hL : ∀ c ∈ L, 2 ≤ c) :
+    (stringPlumbing L).intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ
+        (fun j : Fin L.length => hjSeq L 1 (hjEval L)⁻¹ (j + 1)) =
+      fun j : Fin L.length => if (j : ℕ) = 0 then (-1 : ℚ) else 0 := by
+  funext j
+  have h := stringPlumbing_mulVec_apply L (f := fun k => if k = 0 then 0 else
+    hjSeq L (1 : ℚ) (hjEval L)⁻¹ k) (by simp)
+    (by simpa using hjSeq_one_inv_hjEval_length_add_one hL) j
+  simp only [Nat.add_one_ne_zero, ite_false] at h
+  rw [h, hjSeq_add_two j.isLt, nsmul_eq_mul]
+  simp only [Fin.getElem_fin]
+  split_ifs with hj
+  · have h0 : hjSeq L (1 : ℚ) (hjEval L)⁻¹ (j : ℕ) = 1 := by rw [hj, hjSeq_zero]
+    rw [h0]
+    ring
+  · ring
+
+/-- The first coordinate of the solution `v` of `A v = -e₁` on a string is `[[L]]⁻¹`; for the
+empty string both sides are `0`. -/
+theorem sum_ite_hjSeq_eq_inv_hjEval (L : List ℕ) :
+    (∑ j : Fin L.length, if (j : ℕ) = 0 then hjSeq L (1 : ℚ) (hjEval L)⁻¹ (j + 1) else 0) =
+      (hjEval L)⁻¹ := by
+  cases L with
+  | nil => simp
+  | cons c L' =>
+    rw [Finset.sum_eq_single ⟨0, by simp⟩ (fun j _ hj => ite_eq_right_iff.mpr fun h =>
+      absurd (Fin.ext h) hj) (by simp)]
+    simp
+
+/-- Pairing with the solution `v` of `A v = -e₁` on a string reads off minus the first
+coordinate. -/
+theorem dotProduct_stringPlumbing_mulVec_hjSeq {L : List ℕ} (hL : ∀ c ∈ L, 2 ≤ c)
+    (z : Fin L.length → ℚ) :
+    z ⬝ᵥ ((stringPlumbing L).intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ
+        (fun j : Fin L.length => hjSeq L 1 (hjEval L)⁻¹ (j + 1))) =
+      -∑ j : Fin L.length, if (j : ℕ) = 0 then z j else 0 := by
+  rw [stringPlumbing_mulVec_hjSeq hL, dotProduct, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  split_ifs <;> ring
+
+/-- **The completed square on a string.** For a digit list `L` with every digit at least `2`, a
+rational vector `y` on the string and `t : ℚ`, `yᵀ A y ≤ -2 t y₁ + t² [[L]]⁻¹`, where `y₁` is the
+first coordinate of `y` (and `0` for the empty string). Equality holds at `y = t v` for the
+solution `v` of `A v = -e₁` (`TauCeti.stringPlumbing_mulVec_hjSeq`). -/
+theorem dotProduct_mulVec_stringPlumbing_le {L : List ℕ} (hL : ∀ c ∈ L, 2 ≤ c)
+    (y : Fin L.length → ℚ) (t : ℚ) :
+    y ⬝ᵥ ((stringPlumbing L).intersectionMatrix.map (Int.cast : ℤ → ℚ) *ᵥ y) ≤
+      -2 * t * (∑ j : Fin L.length, if (j : ℕ) = 0 then y j else 0) + t ^ 2 * (hjEval L)⁻¹ := by
+  have h1 := (isNegativeDefinite_stringPlumbing hL).dotProduct_map_intCast_mulVec_nonpos
+    (y - t • fun j : Fin L.length => hjSeq L 1 (hjEval L)⁻¹ (j + 1))
+  have h2 := dotProduct_stringPlumbing_mulVec_hjSeq hL y
+  have h3 := dotProduct_stringPlumbing_mulVec_hjSeq hL
+    fun j : Fin L.length => hjSeq L 1 (hjEval L)⁻¹ (j + 1)
+  have h4 := sum_ite_hjSeq_eq_inv_hjEval L
+  have hsymm := ((stringPlumbing L).intersectionMatrix_isSymm.map (Int.cast : ℤ → ℚ)).eq
+  generalize (stringPlumbing L).intersectionMatrix.map (Int.cast : ℤ → ℚ) = A at h1 h2 h3 hsymm ⊢
+  generalize (fun j : Fin L.length => hjSeq L 1 (hjEval L)⁻¹ (j + 1)) = v at h1 h2 h3 h4
+  -- Expand `(y - t v)ᵀ A (y - t v) ≤ 0`, using `A v = -e₁`, `v₁ = [[L]]⁻¹` and the symmetry of `A`.
+  have hvy : v ⬝ᵥ (A *ᵥ y) = y ⬝ᵥ (A *ᵥ v) := by
+    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hsymm, dotProduct_comm]
+  simp only [Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
+    dotProduct_smul, smul_dotProduct, smul_eq_mul, hvy, h2, h3, h4] at h1
+  linarith
 
 end TauCeti
