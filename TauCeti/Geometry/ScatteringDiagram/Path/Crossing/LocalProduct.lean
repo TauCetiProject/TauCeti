@@ -73,6 +73,7 @@ theorem exists_subdivide_orderedCrossings_length_lt (e : x ⟶ y)
   have hl₂ := List.length_pos_of_mem ht₂
   exact ⟨r, z, e₁, e₂, hr, rfl, by omega, by omega⟩
 
+variable (p : AdmissiblePLPath x y)
 variable [Group G] (ν : C.walls → V →ₗ[ℝ] ℝ) (label : C.walls → G) {F : V → G}
   (hF : ∀ θ, (∀ P : C.walls, θ ∉ (P : Set V)) → ∀ᶠ φ in 𝓝 θ, F φ = F θ)
   (hcross : ∀ (P : C.walls) (θ : V), θ ∈ (P : Set V) →
@@ -168,10 +169,11 @@ theorem lift_segmentCrossingWord_eq_mul_inv_of_local (e : x ⟶ y) :
           ih _ (hn ▸ hl) e₁ rfl, ih _ (hn ▸ hr') e₂ rfl]
         group
 
+variable {C} in
 include hF hcross in
 /-- Local signed crossing formulas determine the product of every admissible polygonal path
 as the target value times the inverse source value. This gives endpoint independence. -/
-theorem lift_crossingWord_eq_mul_inv_of_local (p : AdmissiblePLPath x y) :
+theorem _root_.Quiver.Path.lift_crossingWord_eq_mul_inv_of_local :
     FreeGroup.lift label (p.crossingWord ν) = F y.val * (F x.val)⁻¹ := by
   induction p with
   | nil => simp
