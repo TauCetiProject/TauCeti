@@ -11,20 +11,20 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
-# The seesaw principle over an affine base
+# The seesaw principle
 
 Let `f : X ⟶ S` be universally closed with geometrically integral fibres, let `e` be a section of
 `f`, and let `L` be a line bundle on `X` that is trivial on every fibre of `f`. A global section
@@ -42,14 +42,37 @@ When `R` is reduced and Noetherian and `X ⟶ Spec R` is proper, flat and geomet
 fibrewise triviality makes the degree-zero cohomology of every residue fibre one-dimensional, so
 for a line bundle with finite cohomology the canonical degree-zero Grauert comparison gives this
 surjectivity. Such a line bundle is therefore trivial once it is moreover trivial along `e`
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`). For a flat
-projective family with geometrically integral fibres this gives the seesaw equality
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`); the cohomology of
+a line bundle on a proper scheme over a Noetherian ring is finite. For a flat proper family with
+geometrically integral fibres this gives the seesaw equality
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial`): the
 class of a line bundle trivial on all geometric fibres is the pullback of its class along `e`.
+
+Over a non-affine base the affine statements are glued. Let `π : X ⟶ S` have a section `e` and
+satisfy `π_* 𝒪_X = 𝒪_S`, in the form that every `π.app V : Γ(S, V) ⟶ Γ(X, π⁻¹ V)` is surjective.
+Then a section of a line bundle `L` over `π⁻¹ W`, on which `L` is trivial, is determined by its
+pullback along `e` (`TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_pullbackSectionsLE_eq`): the
+difference of two such sections is a function on `π⁻¹ W`, hence pulled back from `W`, where `e`
+recovers it. So if `L` is trivial over `π⁻¹ U` for every member `U` of an open cover of `S`, and
+along `e`, then local sections pulling back to a fixed generator of `e^* L` glue to a nowhere
+vanishing global section, and `L` is trivial
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_pullback_ι_eq_one`). Combined with the
+affine seesaw over the affine opens of `S`, this proves the seesaw over every reduced locally
+Noetherian base for a proper flat family with geometrically integral fibres and `π_* 𝒪_X = 𝒪_S`
+(`LineBundleClass.eq_pullback_of_geometrically_fiberwise_trivial_of_surjective_app`, in the
+namespace `TauCeti.AlgebraicGeometry`).
+
+Over a field `K`, `π_* 𝒪 = 𝒪` holds for the projection `S ×_K X ⟶ S` whenever `X` is proper and
+geometrically integral with a rational point
+(`TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section`), so the seesaw holds for this
+projection over every reduced locally Noetherian `K`-scheme `S`
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial`).
+This is the seesaw principle used to prove the theorem of the cube over a field.
 
 ## References
 
 * B. Conrad, *Abelian Varieties* (notes by T. Feng), Theorem 3.1.1 and Exercise 3.1.4.
+* D. Mumford, *Abelian Varieties*, §5, Corollary 6 (the seesaw theorem).
 -/
 
 public section
@@ -359,6 +382,109 @@ theorem mk_eq_one_of_fiberwise_trivial (L : InvertibleSheaf X)
 
 end AffineSeesaw
 
+section LocalToGlobal
+
+open _root_.AlgebraicGeometry.Scheme.Modules
+
+variable {X S : Scheme.{u}} {π : X ⟶ S} {e : S ⟶ X}
+
+/-- A section `e` of `π` maps every open `W` of `S` into `π⁻¹ W`. -/
+private lemma le_preimage_preimage_of_comp_eq_id (he : e ≫ π = 𝟙 S) (W : S.Opens) :
+    W ≤ e ⁻¹ᵁ π ⁻¹ᵁ W := by
+  intro x hx
+  rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, he]
+  exact hx
+
+/-- Along a section `e` of `π`, the pullback of a function pulled back along `π` is the function
+itself. -/
+private lemma appLE_app_of_comp_eq_id (he : e ≫ π = 𝟙 S) (W : S.Opens)
+    (h : W ≤ e ⁻¹ᵁ π ⁻¹ᵁ W) (g : Γ(S, W)) : e.appLE (π ⁻¹ᵁ W) W h (π.app W g) = g := by
+  have key : ∀ (f : S ⟶ S) (_ : f = 𝟙 S) (h' : W ≤ f ⁻¹ᵁ W), f.appLE W W h' g = g := by
+    rintro f rfl h'
+    change (S.presheaf.map (𝟙 (Opposite.op W))) g = g
+    rw [CategoryTheory.Functor.map_id]
+    rfl
+  rw [← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appLE e π W W h]
+  exact key _ he h
+
+/-- **The restriction of a line bundle to an open is trivial exactly when the line bundle has a
+section over that open vanishing nowhere on it.** -/
+theorem pullback_ι_mk_eq_one_iff (L : InvertibleSheaf X) (V : X.Opens) :
+    LineBundleClass.pullback V.ι (LineBundleClass.mk L) = 1 ↔
+      ∃ t : Γ(L.obj, V), V ≤ L.obj.nonvanishingLocus t := by
+  let i := eqToIso (InvertibleSheaf.pullback_obj_obj V.ι L)
+  have hι (t : Γ(L.obj, V)) : ((Scheme.Modules.pullback V.ι).obj L.obj).nonvanishingLocus
+      (V.ι.pullbackSectionsLE L.obj V ⊤ (by simp) t) = V.ι ⁻¹ᵁ L.obj.nonvanishingLocus t := by
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+  rw [LineBundleClass.pullback_mk, mk_eq_one_iff_exists_nonvanishingLocus_eq_top]
+  constructor
+  · rintro ⟨s, hs⟩
+    obtain ⟨t, ht⟩ := (bijective_pullbackSectionsLE_ι L.obj V ⊤ rfl).surjective (i.hom.app ⊤ s)
+    refine ⟨t, fun x hx ↦ ?_⟩
+    have hx' : (⟨x, hx⟩ : V.toScheme) ∈ V.ι ⁻¹ᵁ L.obj.nonvanishingLocus t := by
+      rw [← hι, ht, nonvanishingLocus_hom_app, hs]
+      trivial
+    exact hx'
+  · rintro ⟨t, ht⟩
+    refine ⟨i.inv.app ⊤ (V.ι.pullbackSectionsLE L.obj V ⊤ (by simp) t), ?_⟩
+    rw [← Iso.symm_hom, nonvanishingLocus_hom_app, hι, eq_top_iff]
+    rintro ⟨x, hx⟩ -
+    exact ht hx
+
+/-- **Sections are determined along a section of the base.** Let `π : X ⟶ S` have a section `e`,
+and let `W` be an open of `S` over which every function on `π⁻¹ W` is pulled back from `W`. If a
+line bundle `L` on `X` is trivial over `π⁻¹ W`, two of its sections over `π⁻¹ W` with the same
+pullback along `e` are equal. -/
+theorem eq_of_pullbackSectionsLE_eq (he : e ≫ π = 𝟙 S) {W : S.Opens}
+    (hπ : Function.Surjective (π.app W)) {L : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L]
+    (hW : W ≤ e ⁻¹ᵁ π ⁻¹ᵁ W) {t : Γ(L, π ⁻¹ᵁ W)} (ht : π ⁻¹ᵁ W ≤ L.nonvanishingLocus t)
+    {s s' : Γ(L, π ⁻¹ᵁ W)}
+    (h : e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW s = e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW s') :
+    s = s' := by
+  -- The difference `s - s'` is a function `f` times the generator `t`, and `f` comes from `S`.
+  obtain ⟨f, hf⟩ := surjective_smul_of_le_nonvanishingLocus ht (s - s')
+  obtain ⟨g, rfl⟩ := hπ f
+  beta_reduce at hf
+  have hzero : g • e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW t = 0 := by
+    have h1 := congrArg (e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW) hf
+    rw [map_sub, h, sub_self, map_smulₛₗ, appLE_app_of_comp_eq_id he W hW] at h1
+    exact h1
+  have hnv : W ≤ ((Scheme.Modules.pullback e).obj L).nonvanishingLocus
+      (e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW t) := by
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE]
+    exact le_inf le_rfl (hW.trans (Scheme.Hom.preimage_mono _ ht))
+  have hg : g = 0 := injective_smul_of_le_nonvanishingLocus hnv (hzero.trans (zero_smul _ _).symm)
+  rw [← sub_eq_zero, ← hf, hg, map_zero, zero_smul]
+
+/-- **Trivializations along a section extend over the preimage.** Let `π : X ⟶ S` have a section
+`e`, and let `L` be a line bundle on `X` trivial over `π⁻¹ W`. Every section of `e^* L` over `W`
+vanishing nowhere on `W` is the pullback along `e` of a section of `L` over `π⁻¹ W` vanishing
+nowhere on `π⁻¹ W`. -/
+theorem exists_pullbackSectionsLE_eq_of_le_nonvanishingLocus (he : e ≫ π = 𝟙 S) {W : S.Opens}
+    (hW : W ≤ e ⁻¹ᵁ π ⁻¹ᵁ W) {L : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L] {t : Γ(L, π ⁻¹ᵁ W)}
+    (ht : π ⁻¹ᵁ W ≤ L.nonvanishingLocus t) {σ : Γ((Scheme.Modules.pullback e).obj L, W)}
+    (hσ : W ≤ ((Scheme.Modules.pullback e).obj L).nonvanishingLocus σ) :
+    ∃ s : Γ(L, π ⁻¹ᵁ W), π ⁻¹ᵁ W ≤ L.nonvanishingLocus s ∧
+      e.pullbackSectionsLE L (π ⁻¹ᵁ W) W hW s = σ := by
+  -- Rescale `t` by the function from `W` comparing its pullback with `σ`.
+  have hgen : W ≤ ((Scheme.Modules.pullback e).obj L).nonvanishingLocus
+      (e.pullbackSectionsLE L _ W hW t) := by
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE]
+    exact le_inf le_rfl (hW.trans (Scheme.Hom.preimage_mono _ ht))
+  obtain ⟨c, hc⟩ := surjective_smul_of_le_nonvanishingLocus hgen σ
+  beta_reduce at hc
+  refine ⟨π.app W c • t, ?_, by rw [map_smulₛₗ, appLE_app_of_comp_eq_id he, hc]⟩
+  have hbasic : W ≤ S.basicOpen c := by
+    have h1 := congrArg ((Scheme.Modules.pullback e).obj L).nonvanishingLocus hc
+    rw [nonvanishingLocus_smul] at h1
+    exact hσ.trans (h1.symm.le.trans inf_le_left)
+  rw [nonvanishingLocus_smul, ← Scheme.preimage_basicOpen]
+  exact le_inf (Scheme.Hom.preimage_mono _ hbasic) ht
+
+end LocalToGlobal
+
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
@@ -370,11 +496,11 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
-/-- **Affine seesaw for projective families.** On a flat projective family with geometrically
-integral fibres over a reduced Noetherian affine base, any line bundle trivial on all
-geometric fibres is pulled back from its restriction along a section. -/
+/-- **Affine seesaw.** On a flat proper family with geometrically integral fibres over a reduced
+Noetherian affine base, any line bundle trivial on all geometric fibres is pulled back from its
+restriction along a section. -/
 theorem eq_pullback_of_geometrically_fiberwise_trivial
-    (c : LineBundleClass X) [X.IsProjectiveOver R] [Flat (X ↘ Spec (.of R))]
+    (c : LineBundleClass X) [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
     [GeometricallyIntegral (X ↘ Spec (.of R))]
     {e : Spec (.of R) ⟶ X} (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _)
     (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (b : Spec (.of K) ⟶ Spec (.of R)),
@@ -393,10 +519,174 @@ theorem eq_pullback_of_geometrically_fiberwise_trivial
     simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv]
     rw [LineBundleClass.pullback_comp e f, he, LineBundleClass.pullback_id, mul_inv_cancel]
   obtain ⟨L, hL⟩ := LineBundleClass.mk_surjective d
-  have hfin (n : ℕ) : Module.Finite R (Cohomology L.obj n) := inferInstance
-  have hL' := L.mk_eq_one_of_fiberwise_trivial he hfin
+  have hL' := L.mk_eq_one_of_fiberwise_trivial he
+    (fun n ↦ _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper R L.obj n)
     (by simpa only [hL] using hd) (by simpa only [hL] using hde)
   have hd' : d = 1 := hL.symm ▸ hL'
   exact div_eq_one.mp hd'
+
+section Global
+
+variable {S X : Scheme.{u}}
+
+/-- A line-bundle class pulled back from the base is trivial on every fibre over a field. -/
+private lemma pullback_fst_pullback_eq_one (π : X ⟶ S) (c : LineBundleClass S) (K : Type u)
+    [Field K] (s : Spec (.of K) ⟶ S) :
+    LineBundleClass.pullback (Limits.pullback.fst π s) (LineBundleClass.pullback π c) = 1 := by
+  rw [LineBundleClass.pullback_comp, Limits.pullback.condition, ← LineBundleClass.pullback_comp,
+    Subsingleton.elim (LineBundleClass.pullback s c) 1, LineBundleClass.pullback_one]
+
+/-- **Triviality along a section is local on the base.** Let `π : X ⟶ S` have a section `e` and
+satisfy `π_* 𝒪_X = 𝒪_S`, in the form that every `π.app V` is surjective. If a line-bundle class
+`c` on `X` is trivial over `π⁻¹ Uᵢ` for every member of an open cover `(Uᵢ)` of `S`, and its
+pullback along `e` is trivial, then `c` is trivial. -/
+theorem eq_one_of_pullback_ι_eq_one {π : X ⟶ S} {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
+    (hπ : ∀ V, Function.Surjective (π.app V)) (c : LineBundleClass X) {ι : Type*}
+    (U : ι → S.Opens) (hU : ⨆ i, U i = ⊤)
+    (hloc : ∀ i, LineBundleClass.pullback (π ⁻¹ᵁ U i).ι c = 1)
+    (hec : LineBundleClass.pullback e c = 1) : c = 1 := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  choose t ht using fun i ↦ (InvertibleSheaf.pullback_ι_mk_eq_one_iff L _).mp (hloc i)
+  rw [LineBundleClass.pullback_mk] at hec
+  obtain ⟨σ₀, hσ₀⟩ := (InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp hec
+  -- Fix a generator `σ` of `e^* L`, and lift its restrictions to generators over the `π⁻¹ Uᵢ`.
+  let E := (Scheme.Modules.pullback e).obj L.obj
+  let σ : Γ(E, ⊤) := (eqToIso (InvertibleSheaf.pullback_obj_obj e L)).hom.app ⊤ σ₀
+  have hσ : E.nonvanishingLocus σ = ⊤ := by
+    rw [nonvanishingLocus_hom_app]
+    exact hσ₀
+  have hW (W : S.Opens) := InvertibleSheaf.le_preimage_preimage_of_comp_eq_id he W
+  choose s hsgen hs using fun i ↦
+    InvertibleSheaf.exists_pullbackSectionsLE_eq_of_le_nonvanishingLocus he (hW (U i)) (ht i)
+      (σ := E.presheaf.map (homOfLE le_top : U i ⟶ ⊤).op σ)
+      (by rw [nonvanishingLocus_map, hσ, inf_top_eq])
+  -- The local lifts agree on overlaps, since they all pull back to `σ`.
+  have key (W : S.Opens) (k : ι) (hk : W ≤ U k) :
+      e.pullbackSectionsLE L.obj (π ⁻¹ᵁ W) W (hW W)
+        (L.obj.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π hk)).op (s k)) =
+        E.presheaf.map (homOfLE le_top : W ⟶ ⊤).op σ := by
+    rw [Scheme.Hom.pullbackSectionsLE_map _ _ _ _ (hk.trans (hW (U k))),
+      ← Scheme.Hom.presheaf_map_pullbackSectionsLE _ _ _ _ (hW (U k)) (homOfLE hk), hs k,
+      ← ConcreteCategory.comp_apply, ← Functor.map_comp]
+    rfl
+  have hcompat : TopCat.Presheaf.IsCompatible L.obj.presheaf (fun i ↦ π ⁻¹ᵁ U i) s := by
+    intro i j
+    have hij : U i ⊓ U j ≤ U i := inf_le_left
+    have htij : π ⁻¹ᵁ (U i ⊓ U j) ≤ L.obj.nonvanishingLocus
+        (L.obj.presheaf.map (homOfLE (Scheme.Hom.preimage_mono π hij)).op (t i)) := by
+      rw [nonvanishingLocus_map]
+      exact le_inf le_rfl ((Scheme.Hom.preimage_mono _ hij).trans (ht i))
+    exact InvertibleSheaf.eq_of_pullbackSectionsLE_eq he (hπ _) _ htij
+      ((key _ i inf_le_left).trans (key _ j inf_le_right).symm)
+  -- The glued section vanishes nowhere.
+  have hcover : (⊤ : X.Opens) ≤ ⨆ i, π ⁻¹ᵁ U i := by
+    rw [← Scheme.Hom.preimage_iSup, hU, Scheme.Hom.preimage_top]
+  obtain ⟨g, hg, -⟩ := TopCat.Sheaf.existsUnique_gluing'
+    (⟨L.obj.presheaf, L.obj.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X) (fun i ↦ π ⁻¹ᵁ U i) ⊤
+    (fun i ↦ homOfLE le_top) hcover s hcompat
+  refine LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus g
+    (hcover.trans (iSup_le fun i ↦ ?_))
+  have h1 := nonvanishingLocus_map (M := L.obj) (homOfLE le_top : π ⁻¹ᵁ U i ⟶ ⊤) g
+  rw [hg i] at h1
+  exact (hsgen i).trans (h1.le.trans inf_le_right)
+
+/-- Over an affine open `U` of a reduced locally Noetherian base, a line-bundle class trivial on
+the geometric fibres and along a section is trivial over `π⁻¹ U`: this is the affine seesaw for
+`π⁻¹ U ⟶ U`. -/
+private lemma pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
+    (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
+    (c : LineBundleClass X)
+    (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst π s) c = 1)
+    (hec : LineBundleClass.pullback e c = 1) {U : S.Opens} (hU : IsAffineOpen U) :
+    LineBundleClass.pullback (π ⁻¹ᵁ U).ι c = 1 := by
+  let R := Γ(S, U)
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  let Y := (π ⁻¹ᵁ U).toScheme
+  let : Y.Over (Spec (.of R)) := ⟨π ∣_ U ≫ hU.isoSpec.hom⟩
+  -- `change` unfolds the structure morphism of `Y` over `Spec R` given just above.
+  have : IsProper (Y ↘ Spec (.of R)) := by
+    change IsProper (π ∣_ U ≫ hU.isoSpec.hom)
+    infer_instance
+  have : Flat (Y ↘ Spec (.of R)) := by
+    change Flat (π ∣_ U ≫ hU.isoSpec.hom)
+    infer_instance
+  have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
+    change GeometricallyIntegral (π ∣_ U ≫ hU.isoSpec.hom)
+    have := MorphismProperty.IsStableUnderBaseChange.respectsIso
+      (P := (@GeometricallyIntegral : MorphismProperty Scheme.{u}))
+    exact MorphismProperty.RespectsIso.postcomp
+      (@GeometricallyIntegral : MorphismProperty Scheme.{u}) _ _ inferInstance
+  have hUe := InvertibleSheaf.le_preimage_preimage_of_comp_eq_id he U
+  let eU : Spec (.of R) ⟶ Y := hU.isoSpec.inv ≫ e.resLE (π ⁻¹ᵁ U) U hUe
+  have hres : e.resLE (π ⁻¹ᵁ U) U hUe ≫ π ∣_ U = 𝟙 _ := by
+    rw [← cancel_mono U.ι, Category.assoc, morphismRestrict_ι, Scheme.Hom.resLE_comp_ι_assoc, he,
+      Category.comp_id, Category.id_comp]
+  have heU : eU ≫ (Y ↘ Spec (.of R)) = 𝟙 _ := by
+    change hU.isoSpec.inv ≫ e.resLE (π ⁻¹ᵁ U) U hUe ≫ π ∣_ U ≫ hU.isoSpec.hom = 𝟙 _
+    rw [reassoc_of% hres, Iso.inv_hom_id]
+  have hcU := eq_pullback_of_geometrically_fiberwise_trivial
+    (LineBundleClass.pullback (π ⁻¹ᵁ U).ι c) heU (fun K _ _ b ↦ ?_)
+  · rw [hcU, LineBundleClass.pullback_comp eU, show eU ≫ (π ⁻¹ᵁ U).ι = (hU.isoSpec.inv ≫ U.ι) ≫ e
+      by simp [eU], ← LineBundleClass.pullback_comp, hec, LineBundleClass.pullback_one,
+      LineBundleClass.pullback_one]
+  · -- A geometric fibre of `π⁻¹ U ⟶ Spec R` maps to the geometric fibre of `π` at the same point.
+    let b' : Spec (.of K) ⟶ S := b ≫ hU.isoSpec.inv ≫ U.ι
+    have hw : (Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ (π ⁻¹ᵁ U).ι) ≫ π =
+        Limits.pullback.snd _ b ≫ b' := by
+      have hc : Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ π ∣_ U ≫ hU.isoSpec.hom =
+          Limits.pullback.snd _ b ≫ b := Limits.pullback.condition
+      simp only [b', Category.assoc, ← morphismRestrict_ι]
+      rw [← reassoc_of% hc, Iso.hom_inv_id_assoc]
+    rw [LineBundleClass.pullback_comp, ← Limits.pullback.lift_fst _ _ hw,
+      ← LineBundleClass.pullback_comp, hC K b', LineBundleClass.pullback_one]
+
+/-- **The seesaw principle over a reduced locally Noetherian base.** Let `π : X ⟶ S` be proper
+and flat with geometrically integral fibres over a reduced locally Noetherian scheme `S`, with a
+section `e`, and suppose `π_* 𝒪_X = 𝒪_S`, in the form that every `π.app V` is surjective. Then a
+line-bundle class on `X` trivial on all geometric fibres of `π` is pulled back from its
+restriction along `e`. -/
+theorem eq_pullback_of_geometrically_fiberwise_trivial_of_surjective_app [IsReduced S]
+    [IsLocallyNoetherian S] (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π]
+    {e : S ⟶ X} (he : e ≫ π = 𝟙 S) (hπ : ∀ V, Function.Surjective (π.app V))
+    (c : LineBundleClass X)
+    (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst π s) c = 1) :
+    c = LineBundleClass.pullback π (LineBundleClass.pullback e c) := by
+  let d := c / LineBundleClass.pullback π (LineBundleClass.pullback e c)
+  have hdC (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S) :
+      LineBundleClass.pullback (Limits.pullback.fst π s) d = 1 := by
+    simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv,
+      hC K s, pullback_fst_pullback_eq_one, inv_one, mul_one]
+  have hde : LineBundleClass.pullback e d = 1 := by
+    simp only [d, div_eq_mul_inv, LineBundleClass.pullback_mul, LineBundleClass.pullback_inv]
+    rw [LineBundleClass.pullback_comp e π, he, LineBundleClass.pullback_id, mul_inv_cancel]
+  refine div_eq_one.mp (eq_one_of_pullback_ι_eq_one he hπ d (fun U : S.affineOpens ↦ U)
+    (iSup_affineOpens_eq_top S) (fun U ↦ ?_) hde)
+  exact pullback_ι_eq_one_of_isAffineOpen π he d hdC hde U.property
+
+variable {K : Type u} [Field K] [X.Over (Spec (.of K))] [S.Over (Spec (.of K))]
+
+/-- **The seesaw principle over a field.** Let `X` be a proper geometrically integral scheme over
+a field `K` with a rational point `x₀`, and `S` a reduced locally Noetherian scheme over `K`. A
+line-bundle class on `S ×_K X` trivial on all geometric fibres of the projection to `S` is pulled
+back from `S`, namely from its restriction along the section `s ↦ (s, x₀)`. -/
+theorem eq_pullback_fst_of_geometrically_fiberwise_trivial [IsReduced S] [IsLocallyNoetherian S]
+    [IsProper (X ↘ Spec (.of K))] [GeometricallyIntegral (X ↘ Spec (.of K))]
+    {x₀ : Spec (.of K) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of K)) = 𝟙 _)
+    (c : LineBundleClass (Limits.pullback (S ↘ Spec (.of K)) (X ↘ Spec (.of K))))
+    (hC : ∀ (L : Type u) [Field L] [IsAlgClosed L] (s : Spec (.of L) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst
+        (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))) s) c = 1) :
+    c = LineBundleClass.pullback (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K)))
+      (LineBundleClass.pullback (Limits.pullback.lift (𝟙 S) ((S ↘ Spec (.of K)) ≫ x₀)
+        (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])) c) := by
+  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of K))
+  refine eq_pullback_of_geometrically_fiberwise_trivial_of_surjective_app _
+    (Limits.pullback.lift_fst _ _ _) (fun V ↦ ?_) c hC
+  exact ((ConcreteCategory.isIso_iff_bijective _).mp
+    (isIso_app_pullback_fst_of_section (X ↘ Spec (.of K)) hx₀ (S ↘ Spec (.of K)) V)).surjective
+
+end Global
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
