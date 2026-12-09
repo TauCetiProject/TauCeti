@@ -94,26 +94,27 @@ private theorem exists_mul_eq_smul_mul_of_isAlgClosed {F N : End K V} (hF : Inje
   obtain ⟨e, he⟩ := TauCeti.exists_apply_mul_eq_add_one_of_not_isOfFinOrder
     (u := Units.mk0 c hc0) (Units.isOfFinOrder_val.not.mp hc)
   let k : K → ℤ := fun μ ↦ if h : μ = 0 then 0 else e (Units.mk0 μ h)
+  have hspan := iSup_maxGenEigenspace_eq_top F
   have hk (μ : K) (hμ : μ ≠ 0) : k (c * μ) = k μ + 1 := by
     have hu : Units.mk0 (c * μ) (mul_ne_zero hc0 hμ) = Units.mk0 μ hμ * Units.mk0 c hc0 :=
       Units.ext (mul_comm c μ)
     simp only [k, hμ, mul_ne_zero hc0 hμ, dite_false, hu, he]
   have hunit (m₁ m₂ : K → ℤ) (h : ∀ μ, m₁ μ + m₂ μ = 0) :
       scalarOn F (fun μ ↦ a ^ m₁ μ) * scalarOn F (fun μ ↦ a ^ m₂ μ) = 1 := by
-    rw [← scalarOn_mul, ← scalarOn_one F]
+    rw [← scalarOn_mul, ← scalarOn_one hspan]
     congr 1
     funext μ
     rw [Pi.mul_apply, Pi.one_apply, ← zpow_add₀ ha, h, zpow_zero]
   refine ⟨⟨scalarOn F fun μ ↦ a ^ k μ, scalarOn F fun μ ↦ a ^ (-k μ),
     hunit _ _ fun μ ↦ add_neg_cancel _, hunit _ _ fun μ ↦ neg_add_cancel _⟩,
     fun T hT ↦ commute_scalarOn hT _, ?_⟩
-  refine LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ ?_
+  refine LinearMap.ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
   rcases eq_or_ne μ 0 with rfl | hμ
   · rw [maxGenEigenspace_zero_eq_bot_of_injective hF, Submodule.mem_bot] at hv
     simp [hv]
   · have hNv := mapsTo_maxGenEigenspace_of_mul_eq_smul_mul hFN μ hv
-    rw [mul_apply_eq_comp, scalarOn_apply F _ hNv, LinearMap.smul_apply,
-      mul_apply_eq_comp, scalarOn_apply F _ hv, map_smul, smul_smul, hk μ hμ,
+    rw [mul_apply_eq_comp, scalarOn_apply hspan _ hNv, LinearMap.smul_apply,
+      mul_apply_eq_comp, scalarOn_apply hspan _ hv, map_smul, smul_smul, hk μ hμ,
       zpow_add_one₀ ha, mul_comm]
 
 end IsAlgClosed
