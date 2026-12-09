@@ -24,10 +24,12 @@ rectangular shape `YoungDiagram.rect a b` in the alphabet `{0, …, a + c - 1}`
 The hook-content formula (`TauCeti.aeval_pow_diagramSchurPoly_mul_prod_qInteger_hookLength`)
 computes the same principal specialization in terms of the hook lengths and contents of the
 rectangle. The cell `(i, j)` of `rect a b` has hook length `(a - 1 - i) + (b - 1 - j) + 1` and
-contributes `[a + c + j - i]_q` on the content side, so after the half turn `i ↦ a - 1 - i`,
-`j ↦ b - 1 - j` the two sides become products of `[i + j + 1]_q` and of `[i + j + c + 1]_q`.
-Cancelling the power of `q` common to both descriptions, which is possible in the polynomial ring
-`ℕ[q]` where `qᵏ` is a regular element, gives **MacMahon's box formula**
+contributes `[a + c + j - i]_q` on the content side. The half turn `i ↦ a - 1 - i`,
+`j ↦ b - 1 - j` turns the hook-length side into a product of `[i + j + 1]_q`
+(`YoungDiagram.prod_hookLength_rect`), and the row reflection `i ↦ a - 1 - i` alone turns the
+content side into a product of `[i + j + c + 1]_q` (`YoungDiagram.prod_cells_rect_apply_add_sub`).
+Cancelling the power of `q` common to both descriptions, which is possible in the polynomial
+semiring `ℕ[q]` where `qᵏ` is a regular element, gives **MacMahon's box formula**
 
 `(∑_π q ^ |π|) · ∏_(i < a) ∏_(j < b) [i + j + 1]_q = ∏_(i < a) ∏_(j < b) [i + j + c + 1]_q`,
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.Combinatorics.Young.Kostka
 public import TauCeti.Order.Hom.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Rectangular Young diagrams and column chains of semistandard tableaux
@@ -134,16 +135,16 @@ theorem prod_hookLength_rect {M : Type*} [CommMonoid M] (d m : ℕ) (f : ℕ →
 /-- **The product over the shifted contents of a rectangle**: for any function `f` and any `k`,
 `∏_((i, j) ∈ rect d m) f (d + k + j - i) = ∏_(i < d) ∏_(j < m) f (i + j + k + 1)`, since the
 reflection `i ↦ d - 1 - i` of the rows carries the cell `(i, j)` to a cell `(i', j)` with
-`d + k + j - i' = i + j + k + 1`. The left side is the content side of the hook-content formula for
-the rectangle in `d + k` variables. -/
+`d + k + j - i' = i + j + k + 1`. Specializing `f` to the `q`-integers `m ↦ [m]_q` gives the
+shifted-content product of the hook-content formula for the rectangle in `d + k` variables. -/
 theorem prod_cells_rect_apply_add_sub {M : Type*} [CommMonoid M] (d m k : ℕ) (f : ℕ → M) :
     ∏ c ∈ (rect d m).cells, f (d + k + c.2 - c.1) =
       ∏ i ∈ Finset.range d, ∏ j ∈ Finset.range m, f (i + j + k + 1) := by
-  rw [cells_rect, Finset.prod_product, ← Finset.prod_range_reflect]
-  refine Finset.prod_congr rfl fun i hi => Finset.prod_congr rfl fun j _ => ?_
-  have := Finset.mem_range.1 hi
-  congr 1
-  omega
+  rw [cells_rect, Finset.prod_product, Finset.prod_comm, Finset.prod_comm (s := Finset.range d)]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  dsimp only
+  rw [show d + k + j = k + j + d by omega, Finset.prod_range_add_sub_eq]
+  exact Finset.prod_congr rfl fun i _ => congrArg f (by omega)
 
 /-- **A Young diagram fits in the `d × m` rectangle** exactly when it has at most `d` rows and its
 first row has at most `m` cells. -/
