@@ -61,12 +61,14 @@ basic theorems about this class.
   `A ‖b‖_{BMO}` (`TauCeti.HasStandardKernel.exists_continuousLinearMap_apply_ae_eq_smul_sub`). On
   a ball `B(x₀, r)` the commutator applied to functions carried by the ball is bounded by the VMO
   modulus of `b` at the scale `16 √n r`
-  (`TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`), so
-  it is small on small balls when `b` has vanishing mean oscillation. The constant `A` depends
-  only on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
+  (`TauCeti.HasStandardKernel.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`), so it
+  is small on small balls when `b` has vanishing mean oscillation. The constant `A` depends only
+  on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
   (`TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel`,
-  `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_hasStandardKernel`). These follow
-  from the commutator theorems on `V` (`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
+  `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_hasStandardKernel`,
+  `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`).
+  These follow from the commutator theorems on `V`
+  (`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
 * **Linear combinations.** If `T₁` and `T₂` have the standard kernels `K₁` and `K₂`, then
   `T₁ + T₂`, `T₁ - T₂`, `c • T₁` and `-T₁` have the kernels `K₁ + K₂`, `K₁ - K₂`, `c • K₁` and `-K₁`
   (`TauCeti.HasStandardKernel.add`, `TauCeti.HasStandardKernel.sub`,
@@ -768,7 +770,6 @@ represents `T` on every ball on which the argument vanishes
 `Lᵖ` norms for any `1 < s < p` (`TauCeti.exists_eLpNorm_le_of_hasStandardKernel`). As there, the
 constants depend only on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`. -/
 
-omit [CompleteSpace F] in
 /-- The hypotheses of the commutator theorems on `V` for the realification `T.restrictScalars ℝ`
 and the operator-valued kernel: measurability, the size estimate, the smoothness estimate in the
 first variable, and the representation on balls on which the argument vanishes. -/
@@ -779,16 +780,36 @@ private theorem commutator_hyps (h : HasStandardKernel T K C δ) :
       ‖opKernel F ℝ K x y - opKernel F ℝ K x' y‖ ≤
         C * (dist x x' ^ δ * dist y x' ^ (-(Module.finrank ℝ V + δ)))) ∧
     (∀ (u : Lp F 2 (volume : Measure V)) (y : V) (ρ : ℝ), (∀ᵐ z, z ∈ ball y ρ → u z = 0) →
-      ∀ᵐ x, x ∈ ball y ρ → T.restrictScalars ℝ u x = ∫ z, opKernel F ℝ K x z (u z)) := by
-  refine ⟨fun x ↦ h.stronglyMeasurable_opKernel.of_uncurry_left.aestronglyMeasurable,
-    h.norm_opKernel_le, fun x x' y hy ↦ ?_,
+      ∀ᵐ x, x ∈ ball y ρ → T.restrictScalars ℝ u x = ∫ z, opKernel F ℝ K x z (u z)) :=
+  -- The first-variable estimate is the second-variable one for the kernel of the adjoint.
+  ⟨fun x ↦ h.stronglyMeasurable_opKernel.of_uncurry_left.aestronglyMeasurable,
+    h.norm_opKernel_le, fun x x' y hy ↦ (norm_opKernel_sub_left_le hy).trans <| by
+      simpa only [← map_sub, RCLike.norm_conj] using h.adjoint.norm_sub_le_mul_rpow hy,
     fun u y ρ hu ↦ h.ae_restrictScalars_apply_eq_integral_opKernel_of_isOpen u isOpen_ball hu⟩
-  -- The first-variable estimate is half of the field `norm_sub_add_norm_sub_le` at `(y, x', x)`.
-  have hK := h.norm_sub_add_norm_sub_le y x' x (by rwa [dist_comm x' x])
-  rw [norm_sub_rev (K x' y), dist_comm x' x] at hK
-  refine (norm_opKernel_sub_left_le hy).trans ((le_add_of_nonneg_left (norm_nonneg _)).trans
-    (hK.trans_eq ?_))
-  rw [Real.rpow_neg dist_nonneg, div_eq_mul_inv, mul_assoc]
+
+/-- The bounds on `T` taken by the commutator theorems on `V`. Unless `δ ≤ 0`, when there is no
+Calderón–Zygmund operator, there is an auxiliary exponent `1 ≤ s < p` such that every
+Calderón–Zygmund operator with constant `C`, exponent `δ` and `‖T‖ ≤ M` is bounded in the `Lˢ` and
+`Lᵖ` norms with constants independent of `T`
+(`TauCeti.exists_eLpNorm_le_of_hasStandardKernel`). The exponents are written as
+`ENNReal.ofReal s` and `ENNReal.ofReal p.toReal`, as the commutator theorems on `V` take them. -/
+private theorem commutator_bounds (C : ℝ≥0) (δ M : ℝ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    δ ≤ 0 ∨ 0 < δ ∧ ∃ s : ℝ, 1 ≤ s ∧ s < p.toReal ∧ ∃ A Aₚ : ℝ≥0,
+      ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)) (K : V → V → ℂ),
+        ‖T‖ ≤ M → HasStandardKernel T K C δ →
+        (∀ f : Lp F 2 (volume : Measure V),
+          eLpNorm (T f) (ENNReal.ofReal s) volume ≤ A * eLpNorm f (ENNReal.ofReal s) volume) ∧
+        ∀ f : Lp F 2 (volume : Measure V), eLpNorm (T f) (ENNReal.ofReal p.toReal) volume ≤
+          Aₚ * eLpNorm f (ENNReal.ofReal p.toReal) volume := by
+  refine (le_or_gt δ 0).imp_right fun hδ ↦ ⟨hδ, ?_⟩
+  obtain ⟨s, hs, hsp⟩ := exists_between <| by
+    rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hp_top, ENNReal.ofReal_one]
+  obtain ⟨A, hA⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ M
+    (p := ENNReal.ofReal s) (by rwa [← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff_of_nonneg
+      zero_le_one]) ENNReal.ofReal_ne_top
+  obtain ⟨Aₚ, hAₚ⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ M hp hp_top
+  rw [ENNReal.ofReal_toReal hp_top]
+  exact ⟨s, hs.le, hsp, A, Aₚ, fun T K hT h ↦ ⟨hA T K hT h, hAₚ T K hT h⟩⟩
 
 /-- **The Coifman–Rochberg–Weiss theorem for Calderón–Zygmund operators, uniformly.** Let
 `1 < p < ∞`. Given `C`, `δ` and `M`, there is a constant `A` with the following property. Let `T`
@@ -807,23 +828,15 @@ theorem _root_.TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel (C : ℝ�
       ∀ f g : Lp F 2 (volume : Measure V), g =ᵐ[volume] (fun y ↦ b y • f y) →
         eLpNorm (fun y ↦ b y • T f y - T g y) p volume ≤ A * N * eLpNorm f p volume := by
   -- Without a positive exponent there is no Calderón–Zygmund operator.
-  rcases le_or_gt δ 0 with hδ | hδ
+  obtain hδ | ⟨hδ, s, hs, hsp, A, Aₚ, hA⟩ := commutator_bounds (V := V) (F := F) C δ M hp hp_top
   · exact ⟨0, fun T K _ h ↦ absurd h.exponent_pos hδ.not_gt⟩
-  -- An auxiliary exponent `1 < s < p`, at which `T` is bounded as well.
-  obtain ⟨s, hs, hsp⟩ := exists_between <| by
-    rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hp_top, ENNReal.ofReal_one]
-  obtain ⟨A, hA⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ M
-    (p := ENNReal.ofReal s) (by rwa [← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff_of_nonneg
-      zero_le_one]) ENNReal.ofReal_ne_top
-  obtain ⟨Aₚ, hAₚ⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ M hp hp_top
   obtain ⟨A', hA'⟩ := exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow (V := V) (E := F) (F := F)
-    hs.le hsp A Aₚ C C hδ
+    hs hsp A Aₚ C C hδ
   refine ⟨A', fun T K hT h b N hb hN f g hg ↦ ?_⟩
-  have hpp : ENNReal.ofReal p.toReal = p := ENNReal.ofReal_toReal hp_top
   obtain ⟨h₁, h₂, h₃, h₄⟩ := h.commutator_hyps
-  have := hA' (T.restrictScalars ℝ) h₁ h₂ h₃ h₄ (hA T K hT h) (by rw [hpp]; exact hAₚ T K hT h)
-    hb hN f g hg
-  simpa only [ContinuousLinearMap.coe_restrictScalars', hpp] using this
+  obtain ⟨hs, hp⟩ := hA T K hT h
+  simpa only [ContinuousLinearMap.coe_restrictScalars', ENNReal.ofReal_toReal hp_top] using
+    hA' (T.restrictScalars ℝ) h₁ h₂ h₃ h₄ hs hp hb hN f g hg
 
 /-- **The Coifman–Rochberg–Weiss theorem for Calderón–Zygmund operators.** Let `1 < p < ∞`. There
 is a constant `A` with the following property. Let `b : V → ℝ` be almost everywhere strongly
@@ -923,22 +936,37 @@ theorem
       g =ᵐ[volume] (fun y ↦ b y • f y) →
       eLpNorm (fun y ↦ b y • T f y - T g y) p (volume.restrict (ball x₀ r)) ≤
         A * N * eLpNorm f p volume := by
-  rcases le_or_gt δ 0 with hδ | hδ
+  obtain hδ | ⟨hδ, s, hs, hsp, A, Aₚ, hA⟩ := commutator_bounds (V := V) (F := F) C δ M hp hp_top
   · exact ⟨0, fun T K _ h ↦ absurd h.exponent_pos hδ.not_gt⟩
-  obtain ⟨s, hs, hsp⟩ := exists_between <| by
-    rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hp_top, ENNReal.ofReal_one]
-  obtain ⟨A, hA⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ M
-    (p := ENNReal.ofReal s) (by rwa [← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff_of_nonneg
-      zero_le_one]) ENNReal.ofReal_ne_top
-  obtain ⟨Aₚ, hAₚ⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ M hp hp_top
   obtain ⟨A', hA'⟩ := exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModulus_le
-    (V := V) (E := F) (F := F) hs.le hsp A Aₚ C C hδ
+    (V := V) (E := F) (F := F) hs hsp A Aₚ C C hδ
   refine ⟨A', fun T K hT h b N hb x₀ r hN f g hf hg ↦ ?_⟩
-  have hpp : ENNReal.ofReal p.toReal = p := ENNReal.ofReal_toReal hp_top
   obtain ⟨h₁, h₂, h₃, h₄⟩ := h.commutator_hyps
-  have := hA' (T.restrictScalars ℝ) h₁ h₂ h₃ h₄ (hA T K hT h) (by rw [hpp]; exact hAₚ T K hT h)
-    hb x₀ r hN f g hf hg
-  simpa only [ContinuousLinearMap.coe_restrictScalars', hpp] using this
+  obtain ⟨hs, hp⟩ := hA T K hT h
+  simpa only [ContinuousLinearMap.coe_restrictScalars', ENNReal.ofReal_toReal hp_top] using
+    hA' (T.restrictScalars ℝ) h₁ h₂ h₃ h₄ hs hp hb x₀ r hN f g hf hg
+
+/-- **The small-radius commutator estimate for Calderón–Zygmund operators.** Let `1 < p < ∞`.
+There is a constant `A` with the following property. For every locally integrable `b : V → ℝ`,
+every ball `B = B(x₀, r)` of the `n`-dimensional space `V` and all `f, g ∈ L²` with `f` vanishing
+off `B` and `g = b f`,
+
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(16 √n r) ‖f‖_p`,
+
+where `η_b` is the VMO modulus of `b`, bounded here by `N`. The constant depends only on `p`, `C`,
+`δ`, `‖T‖` and the dimension of `V`
+(`TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`). -/
+theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le (h : HasStandardKernel T K C δ)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ A : ℝ≥0, ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
+      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ N →
+      ∀ f g : Lp F 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
+      g =ᵐ[volume] (fun y ↦ b y • f y) →
+      eLpNorm (fun y ↦ b y • T f y - T g y) p (volume.restrict (ball x₀ r)) ≤
+        A * N * eLpNorm f p volume :=
+  let ⟨A, hA⟩ := exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le
+    (V := V) (F := F) C δ ‖T‖ hp hp_top
+  ⟨A, hA T K le_rfl h⟩
 
 end HasStandardKernel
 
