@@ -251,6 +251,18 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
 
+/-- Casting natural variable weights and the degree to integers preserves the weighted
+homogeneous submodule. -/
+@[simp]
+theorem weightedHomogeneousSubmodule_natCast (w : σ → ℕ) (n : ℕ) :
+    weightedHomogeneousSubmodule R (fun i ↦ (w i : ℤ)) (n : ℤ) =
+      weightedHomogeneousSubmodule R w n := by
+  ext p
+  have hcast (e : σ →₀ ℕ) :
+      Finsupp.weight (fun i ↦ (w i : ℤ)) e = (Finsupp.weight w e : ℤ) :=
+    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w e
+  simp only [mem_weightedHomogeneousSubmodule, IsWeightedHomogeneous, hcast, Nat.cast_inj]
+
 /-- **Evaluation at homogeneous elements is graded.** If `g i ∈ 𝒜 (w i)` for a graded ring `𝒜`,
 then evaluating at `g` the weighted homogeneous component of weight `m` of a polynomial `φ`, for
 the weights `w`, gives the component of degree `m` of the evaluation of `φ`. -/
