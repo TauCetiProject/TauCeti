@@ -142,7 +142,7 @@ theorem isPositiveDefiniteSub_iff_ae_spatialFourier
 /-- The spatial Gaussian Fourier integral with a Bernstein function in the temporal factor. -/
 private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
     (hψ : IsBernsteinFunction ψ) (r : ℝ≥0)
-    (hψpos : 0 < ψ 0) :
+    (hψpos : ∀ t, 0 ≤ t → 0 < ψ t) :
     IsPositiveDefiniteSub fun z : EuclideanSpace ℝ (Fin d) × ℝ ↦
       ∫ ξ : EuclideanSpace ℝ (Fin d),
         exp (-((ψ (z.2 ^ 2) : ℝ) : ℂ) * ‖ξ‖ ^ 2 +
@@ -158,14 +158,13 @@ private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
       rw [charFun_dirac, real_inner_smul_left, real_inner_comm ξ h]
       push_cast
       ring_nf
-    have hcm := (IsContinuousCompletelyMonotoneOnIoi.of_isCompletelyMonotone
-      (isCompletelyMonotone_exp_neg_mul (sq_nonneg ‖ξ‖))).comp_isBernsteinFunction hψ
+    have hcm := hψ.isContinuousCompletelyMonotoneOnIoi_exp_neg_mul (sq_nonneg ‖ξ‖)
     have htm : IsPositiveDefiniteSub fun u : ℝ ↦
         exp (-((ψ (u ^ 2) : ℝ) : ℂ) * ‖ξ‖ ^ 2) := by
       convert isPositiveDefiniteSub_sq_norm_of_isContinuousCompletelyMonotoneOnIoi (E := ℝ) hcm
         using 2 with u
       -- `‖u‖² = u²`, and the exponent `-(‖ξ‖² ψ(u²))` is `-ψ(u²) ‖ξ‖²`
-      rw [Function.comp_apply, Real.norm_eq_abs, sq_abs, ofReal_exp]
+      rw [Real.norm_eq_abs, sq_abs, ofReal_exp]
       congr 1
       push_cast
       ring
@@ -174,12 +173,11 @@ private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
     rw [exp_add, mul_comm]
   · intro z
     exact GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
-      (by simpa only [ofReal_re] using
-        hψpos.trans_le (hψ.monotoneOn (by simp) (sq_nonneg z.2) (sq_nonneg z.2))) _ _
+      (by simpa only [ofReal_re] using hψpos _ (sq_nonneg z.2)) _ _
 
 /-- A Gaussian spatial profile with Bernstein temporal scaling gives a positive definite kernel. -/
 private theorem isPositiveDefiniteSub_gneiting_gaussian {ψ : ℝ → ℝ}
-    (hψ : IsBernsteinFunction ψ) (hψpos : 0 < ψ 0) (r : ℝ≥0) :
+    (hψ : IsBernsteinFunction ψ) (hψpos : ∀ t, 0 ≤ t → 0 < ψ t) (r : ℝ≥0) :
     IsPositiveDefiniteSub fun z : EuclideanSpace ℝ (Fin d) × ℝ ↦
       ((ψ (z.2 ^ 2) ^ (-(d : ℝ) / 2) * Real.exp (-(‖z.1‖ ^ 2 / ψ (z.2 ^ 2) * r)) : ℝ) : ℂ) := by
   have hp := (isPositiveDefiniteSub_integral_gaussian (d := d) hψ r hψpos).real_smul
@@ -187,8 +185,7 @@ private theorem isPositiveDefiniteSub_gneiting_gaussian {ψ : ℝ → ℝ}
   convert hp using 1
   funext z
   let b := ψ (z.2 ^ 2)
-  have hb : 0 < b :=
-    hψpos.trans_le (hψ.monotoneOn (by simp) (sq_nonneg z.2) (sq_nonneg z.2))
+  have hb : 0 < b := hψpos _ (sq_nonneg z.2)
   dsimp only [Pi.smul_apply, real_smul]
   -- Mathlib's Gaussian Fourier integral leaves a real Gaussian profile.
   rw [GaussianFourier.integral_cexp_neg_mul_sq_norm_add_of_euclideanSpace (b := (b : ℂ))
@@ -230,7 +227,7 @@ theorem isPositiveDefiniteSub_gneiting {φ ψ : ℝ → ℝ}
   obtain ⟨μ, hμ⟩ := exists_representsLaplace_of_isContinuousCompletelyMonotoneOnIoi hφ
   let := hμ.isFiniteMeasure
   have hp := (isPositiveDefiniteSub_integral
-    (μ := μ) (isPositiveDefiniteSub_gneiting_gaussian (d := d) hψ hψpos)
+    (μ := μ) (isPositiveDefiniteSub_gneiting_gaussian (d := d) hψ hψpos')
     (fun z ↦ ((integrable_exp_neg_mul μ (div_nonneg (sq_nonneg ‖z.1‖)
       (hψpos' _ (sq_nonneg z.2)).le)).const_mul _).ofReal)).real_smul hσ
   convert hp using 1

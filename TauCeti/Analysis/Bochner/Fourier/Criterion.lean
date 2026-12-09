@@ -87,7 +87,7 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
     exact isPositiveDefiniteSub_zero
   rw [not_not] at hi
   have hkernel (v x : V) : 𝐞 ⟪x, v⟫ • f x = f x * fourierAtom (-x) v := by
-    rw [fourierAtom_eq_fourierChar, inner_neg_right, neg_neg, real_inner_comm v x,
+    rw [fourierAtom_neg_eq_fourierChar, real_inner_comm v x,
       Circle.smul_def, smul_eq_mul, mul_comm]
   have heq (v : V) : 𝓕⁻ f v = ∫ x, f x * fourierAtom (-x) v := by
     simp only [Real.fourierInv_eq, hkernel]
