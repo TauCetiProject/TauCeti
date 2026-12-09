@@ -52,6 +52,8 @@ to a complete separated uniform space extends uniquely to the Novikov series. Th
 * `TauCeti.NovikovSeries.exists_mem_periodFiltration`: every series lies in some `U_C`.
 * `TauCeti.NovikovSeries.mem_periodFiltration_iff_le_order`: a nonzero series lies in `U_C`
   exactly when `C` is at most its order.
+* `TauCeti.NovikovSeries.mem_periodFiltration_intCast_add_one_iff`: a series on `ℤ` lies in
+  `U_(m + 1)` exactly when its coefficients at the integers `h ≤ m` vanish.
 * `TauCeti.NovikovSeries.exists_pos_mem_periodFiltration_iff`: a series vanishes at every exponent
   of period `≤ 0` exactly when it lies in `U_C` for some `C > 0`.
 * `TauCeti.NovikovSeries.hasBasis_nhds_zero` and `TauCeti.NovikovSeries.hasBasis_uniformity`:
@@ -67,6 +69,8 @@ to a complete separated uniform space extends uniquely to the Novikov series. Th
   there.
 * `TauCeti.NovikovSeries.coeff_eq_finsum_of_hasSum`: a coefficient of a convergent sum is the
   finite sum of the coefficients of its terms.
+* `TauCeti.NovikovSeries.coeff_of_hasSum_single`: a convergent sum of monomials at pairwise
+  distinct exponents has their coefficients.
 * `TauCeti.NovikovSeries.isClosed_setOf_support_subset`: series supported in any fixed set form a
   closed set.
 * `TauCeti.NovikovSeries.summable_sigma_fin_iff` and `TauCeti.NovikovSeries.tsum_sigma_fin`:
@@ -190,6 +194,14 @@ variable (R N) in
 theorem iInf_periodFiltration : ⨅ C, periodFiltration R N C = ⊥ :=
   eq_bot_iff.2 fun _ ha =>
     eq_zero_of_forall_mem_periodFiltration fun C => AddSubgroup.mem_iInf.1 ha C
+
+/-- A Novikov series on `ℤ` lies in the period neighbourhood `U_(m + 1)` of an integer `m`
+exactly when its coefficients at the integers `h ≤ m` vanish. -/
+theorem mem_periodFiltration_intCast_add_one_iff {b : NovikovSeries R ℤ (Int.castAddHom ℝ)}
+    {m : ℤ} :
+    b ∈ periodFiltration R (Int.castAddHom ℝ) (m + 1) ↔ ∀ h : ℤ, h ≤ m → b.coeff h = 0 :=
+  mem_periodFiltration.trans <| forall_congr' fun h ↦ imp_congr_left <| by
+    simpa using (Int.cast_lt (R := ℝ) (m := h) (n := m + 1)).trans Int.lt_add_one_iff
 
 end Filtration
 
@@ -355,6 +367,14 @@ theorem coeff_eq_finsum_of_hasSum {ι : Type*} {f : ι → NovikovSeries R H N}
     ((IsLocallyConstant.iff_eventually_eq _).1 (isLocallyConstant_coeff h) a))
   rw [finsum_eq_sum_of_support_subset _ (s := s ∪ hfin.toFinset)
     (by simp), ← coeff_sum, hs _ Finset.subset_union_left]
+
+/-- **Coefficients of a convergent sum of monomials.** If the monomials `c i e^(g i)`, at pairwise
+distinct exponents `g i`, have sum `a`, then the coefficient of `a` at `g i` is `c i`. -/
+theorem coeff_of_hasSum_single {ι : Type*} {g : ι → H} (hg : Injective g) {c : ι → R}
+    {a : NovikovSeries R H N} (hf : HasSum (fun i => single (g i) (c i)) a) (i : ι) :
+    a.coeff (g i) = c i := by
+  rw [coeff_eq_finsum_of_hasSum hf,
+    finsum_eq_single _ i fun j hj => coeff_single_of_ne (hg.ne hj).symm _, coeff_single_same]
 
 /-- The Novikov series are complete for the period topology: the limit of a Cauchy filter has, at
 each exponent, the coefficient on which the filter eventually agrees. -/

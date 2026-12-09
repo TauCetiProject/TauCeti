@@ -14,6 +14,8 @@ import Mathlib.Analysis.Complex.RealDeriv
 `LSeries.differentiable_sum_term` states that a finite sum of Dirichlet terms is entire.
 It supplies the correction to a holomorphic continuation after finitely many coefficient changes.
 `LSeries.hasDerivAt_sum_term_vertical` differentiates the same polynomial along a vertical line.
+`LSeries.logMul_iterate_apply` evaluates the iterated logarithmic weighting `LSeries.logMul^[m]`,
+whose L-series is, up to sign, the `m`-th derivative.
 -/
 
 public section
@@ -39,5 +41,14 @@ theorem hasDerivAt_sum_term_vertical (s : Finset ℕ) (f : ℕ → ℂ) (z : ℂ
       (((hasDerivAt_term f n (z + t * I)).comp (t : ℂ) hz).comp_ofReal)
   simpa only [Finset.mul_sum, Finset.sum_fn] using
     HasDerivAt.sum (fun n (_ : n ∈ s) ↦ ht n)
+
+/-- Evaluation of an iterated logarithmic weighting: the weight is the `m`-th power of
+`Complex.log n`. -/
+@[simp]
+theorem logMul_iterate_apply (f : ℕ → ℂ) (m n : ℕ) :
+    logMul^[m] f n = Complex.log n ^ m * f n := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [Function.iterate_succ_apply', logMul, ih]; ring
 
 end LSeries

@@ -27,15 +27,18 @@ The real Deligne cone of `A` in twist `p` is the homotopy fibre of the map
 
 All three are instances of `TauCeti.Hodge.DolbeaultComplex.realSubcomplex`: the real cochain
 complex whose terms are a family of real subspaces of `A` stable under `d`. Its terms are the
-subspaces themselves, so their elements are vectors of `A`, and a morphism of real Dolbeault
-complexes carrying one family into another induces a map of these complexes
-(`TauCeti.Hodge.DolbeaultComplex.Hom.realSubcomplexMap`). The inclusions `A_ℝ(p) ⟶ A` and
+subspaces themselves, so their elements are vectors of `A`, and a real-linear map commuting with
+the total differentials and carrying one family into another induces a map of these complexes
+(`TauCeti.Hodge.DolbeaultComplex.realSubcomplexMap`); for a morphism of real Dolbeault complexes
+this is `TauCeti.Hodge.DolbeaultComplex.Hom.realSubcomplexMap`. The inclusions `A_ℝ(p) ⟶ A` and
 `FᵖA ⟶ A` are the maps induced by the identity.
 
 ## Main definitions
 
 * `TauCeti.Hodge.DolbeaultComplex.realSubcomplex`: the real cochain complex of a family of real
   subspaces stable under the total differential.
+* `TauCeti.Hodge.DolbeaultComplex.realSubcomplexMap`: the map of such complexes induced by a
+  real-linear map commuting with the total differentials.
 * `TauCeti.Hodge.DolbeaultComplex.Hom.realSubcomplexMap`: the map of such complexes induced by a
   morphism of real Dolbeault complexes.
 * `TauCeti.Hodge.DolbeaultComplex.totalComplex`: the complex `A`.
@@ -97,6 +100,12 @@ theorem realSubcomplex_d_apply {n m : ℤ} (h : n + 1 = m) (x : (X.realSubcomple
   -- `LinearMap.coe_restrict_apply` cannot be rewritten here and is applied up to that unfolding.
   exact LinearMap.coe_restrict_apply _ x
 
+/-- The zero of a term of a real subcomplex is the zero vector. -/
+@[simp]
+theorem realSubcomplex_coe_zero {n : ℤ} :
+    Subtype.val (p := (· ∈ P n)) (0 : (X.realSubcomplex P hP).X n) = 0 :=
+  (rfl)
+
 /-- Addition in a term of a real subcomplex is addition of vectors. -/
 @[simp]
 theorem realSubcomplex_coe_add {n : ℤ} (x y : (X.realSubcomplex P hP).X n) :
@@ -126,17 +135,52 @@ variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Subm
 
 variable {X}
 
+/-- The map of real subcomplexes induced by a real-linear map `φ : A → B` which commutes with the
+total differentials and carries each subspace `P n` into `Q n`: in each degree, the restriction of
+`φ`. -/
+noncomputable def realSubcomplexMap (φ : A →ₗ[ℝ] B) (hφ : ∀ x, φ (X.d x) = Y.d (φ x))
+    (hφPQ : ∀ n x, x ∈ P n → φ x ∈ Q n) : X.realSubcomplex P hP ⟶ Y.realSubcomplex Q hQ :=
+  CochainComplex.ofHom
+    (fun n ↦ ModuleCat.ofHom (LinearMap.restrict (p := P n) (q := Q n) φ (hφPQ n)))
+    fun n ↦ by
+      ext x
+      simp only [realSubcomplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
+      exact Subtype.ext (hφ x.val)
+
+/-- In each degree, the map of real subcomplexes induced by a real-linear map is the map. -/
+@[simp]
+theorem realSubcomplexMap_f_apply (φ : A →ₗ[ℝ] B) (hφ : ∀ x, φ (X.d x) = Y.d (φ x))
+    (hφPQ : ∀ n x, x ∈ P n → φ x ∈ Q n) (n : ℤ) (x : (X.realSubcomplex P hP).X n) :
+    Subtype.val (p := (· ∈ Q n)) ((realSubcomplexMap (hQ := hQ) φ hφ hφPQ).f n x) =
+      φ (Subtype.val (p := (· ∈ P n)) x) :=
+  (rfl)
+
+variable (X) in
+/-- The identity map induces the identity of a real subcomplex. -/
+@[simp]
+theorem realSubcomplexMap_id :
+    realSubcomplexMap (hP := hP) (hQ := hP) LinearMap.id (fun _ ↦ rfl) (fun _ _ hx ↦ hx) =
+      𝟙 (X.realSubcomplex P hP) := by
+  ext n x
+  exact Subtype.ext (by simp)
+
+/-- The maps of real subcomplexes induced by two real-linear maps compose to the map induced by
+their composite. -/
+@[reassoc (attr := simp)]
+theorem realSubcomplexMap_comp_realSubcomplexMap (φ : A →ₗ[ℝ] B) (ψ : B →ₗ[ℝ] C)
+    (hφ : ∀ x, φ (X.d x) = Y.d (φ x)) (hψ : ∀ y, ψ (Y.d y) = Z.d (ψ y))
+    (hφPQ : ∀ n x, x ∈ P n → φ x ∈ Q n) (hψQR : ∀ n y, y ∈ Q n → ψ y ∈ R n) :
+    realSubcomplexMap (hP := hP) (hQ := hQ) φ hφ hφPQ ≫ realSubcomplexMap (hQ := hR) ψ hψ hψQR =
+      realSubcomplexMap (ψ ∘ₗ φ) (fun x ↦ by simp only [LinearMap.comp_apply, hφ, hψ])
+        fun n x hx ↦ hψQR n _ (hφPQ n x hx) := by
+  ext n x
+  exact Subtype.ext (by simp)
+
 /-- The map of real subcomplexes induced by a morphism of real Dolbeault complexes carrying each
 subspace `P n` into `Q n`: in each degree, the restriction of the underlying linear map. -/
 noncomputable def Hom.realSubcomplexMap (f : Hom X Y) (hf : ∀ n x, x ∈ P n → f x ∈ Q n) :
     X.realSubcomplex P hP ⟶ Y.realSubcomplex Q hQ :=
-  CochainComplex.ofHom
-    (fun n ↦ ModuleCat.ofHom (LinearMap.restrict (p := P n) (q := Q n)
-      (f.toLinearMap.restrictScalars ℝ) (hf n)))
-    fun n ↦ by
-      ext x
-      simp only [realSubcomplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_d x.val).symm
+  DolbeaultComplex.realSubcomplexMap (f.toLinearMap.restrictScalars ℝ) f.map_d hf
 
 /-- In each degree, the map of real subcomplexes induced by a morphism is the morphism. -/
 @[simp]
@@ -152,8 +196,8 @@ variable (X) in
 theorem Hom.realSubcomplexMap_id :
     (Hom.id X).realSubcomplexMap (hP := hP) (hQ := hP) (fun _ _ hx ↦ by rwa [Hom.id_apply]) =
       𝟙 (X.realSubcomplex P hP) := by
-  ext n x
-  exact Subtype.ext (by simp)
+  simp only [Hom.realSubcomplexMap, Hom.id_toLinearMap, LinearMap.restrictScalars_id,
+    DolbeaultComplex.realSubcomplexMap_id]
 
 /-- The maps of real subcomplexes induced by two morphisms compose to the map induced by their
 composite. -/
@@ -163,9 +207,10 @@ theorem Hom.realSubcomplexMap_comp_realSubcomplexMap (f : Hom X Y) (g : Hom Y Z)
     f.realSubcomplexMap (hP := hP) (hQ := hQ) hf ≫ g.realSubcomplexMap (hQ := hR) hg =
       (g.comp f).realSubcomplexMap fun n x hx ↦ by
         rw [Hom.comp_apply]
-        exact hg n _ (hf n x hx) := by
-  ext n x
-  exact Subtype.ext (by simp)
+        exact hg n _ (hf n x hx) :=
+  (DolbeaultComplex.realSubcomplexMap_comp_realSubcomplexMap (f.toLinearMap.restrictScalars ℝ)
+    (g.toLinearMap.restrictScalars ℝ) f.map_d g.map_d hf hg).trans <| by
+    simp only [Hom.realSubcomplexMap, Hom.comp_toLinearMap, LinearMap.restrictScalars_comp]
 
 end Hom
 
@@ -192,11 +237,22 @@ theorem mem_totalPiece {n : ℤ} {x : A} :
     x ∈ totalPiece 𝒜 n ↔ x ∈ ⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n}, 𝒜 i :=
   Iff.rfl
 
+/-- A vector of type `(r, s)` lies in `A^{r+s}`. -/
+theorem mem_totalPiece_of_mem {r s : ℤ} {x : A} (hx : x ∈ 𝒜 (r, s)) :
+    x ∈ totalPiece 𝒜 (r + s) :=
+  Submodule.mem_iSup_of_mem (⟨(r, s), rfl⟩ : {i : ℤ × ℤ | i.1 + i.2 = r + s}) hx
+
 variable {X} in
 /-- A vector lies in `Aⁿ ∩ A_ℝ(p)` if it lies in `Aⁿ` and in the real twist `A_ℝ(p)`. -/
 theorem mem_twistPiece {p n : ℤ} {x : A} :
     x ∈ X.twistPiece p n ↔ x ∈ totalPiece 𝒜 n ∧ x ∈ X.conj.twist p :=
   Iff.rfl
+
+/-- The projection to a real twist preserves `Aⁿ`. -/
+theorem twistProj_mem_totalPiece (p : ℤ) {n : ℤ} {x : A} (hx : x ∈ totalPiece 𝒜 n) :
+    X.conj.twistProj p x ∈ totalPiece 𝒜 n :=
+  mem_totalPiece.2 (X.twistProj_mem_iSup (S := {i | i.1 + i.2 = n})
+    (fun i hi ↦ (add_comm i.2 i.1).trans hi) p (mem_totalPiece.1 hx))
 
 /-- A vector lies in the degree `n` term of `FᵖA` if it is a sum of vectors of types `(r, s)`
 with `r + s = n` and `p ≤ r`. -/

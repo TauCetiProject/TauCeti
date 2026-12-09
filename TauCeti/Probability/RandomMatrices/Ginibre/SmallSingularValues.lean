@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
+import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
 import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -74,8 +75,9 @@ theorem measureReal_infDist_row_span_shifted_ginibreComplex_lt_le
   intro v
   let U := span ℂ (range v)
   have hd : n - (m - 1) ≤ finrank ℂ Uᗮ := by
-    simpa [U, finrank_euclideanSpace] using
-      TauCeti.finrank_sub_card_le_finrank_orthogonal_span (𝕜 := ℂ) v
+    have h := Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span (𝕜 := ℂ) ⊥ v
+    rw [Submodule.bot_orthogonal_eq_top, finrank_top, bot_sup_eq] at h
+    simpa [U, finrank_euclideanSpace] using h
   have hrow : HasLaw (fun ω ↦ X ω i) (Measure.pi fun _ ↦ properComplexGaussianScalar) P :=
     hasLaw_pi_iff.mpr
       ⟨hind.precomp (g := fun j ↦ (i, j)) (fun _ _ h ↦ congrArg Prod.snd h), hentry i⟩

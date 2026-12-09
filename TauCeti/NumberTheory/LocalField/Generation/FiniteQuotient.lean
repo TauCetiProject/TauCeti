@@ -84,11 +84,18 @@ theorem exists_generating_tuple_quotient (U : OpenNormalSubgroup (Field.absolute
   have := Module.Projective.of_equiv e.symm
   -- Its transport to the pro-`p` relation groups lifts `g` to generators of `G_K ⧸ U`.
   let j := tameLayerEmbedding K U
+  -- The equivariant map is stated with the field instances of `L`, the generation lemma with the
+  -- `SubsemiringClass` instances of `tameLayer K U`. They agree after unfolding instances only;
+  -- at default transparency the unifier unfolds the maps' types instead and times out.
   obtain ⟨x, hx, -⟩ := exists_generating_tuple_quotient_of_galoisClassModuleMap K hp U hU g hg
-    (relationModuleToAbelianizationProPEquivariant p K L hg β j)
-    (continuous_relationModuleToAbelianizationProPEquivariant p K L hg β j)
-    ((relationModuleToAbelianizationProPEquivariant_surjective_iff p K L hg β j).mpr hβ)
-    (bijective_explicitCoeff2_relationModuleToAbelianizationProPEquivariant p K L hg β j hβ)
+    (by with_reducible_and_instances
+      exact relationModuleToAbelianizationProPEquivariant p K L hg β j)
+    (by with_reducible_and_instances
+      exact continuous_relationModuleToAbelianizationProPEquivariant p K L hg β j)
+    (by with_reducible_and_instances
+      exact (relationModuleToAbelianizationProPEquivariant_surjective_iff p K L hg β j).mpr hβ)
+    (by with_reducible_and_instances
+      exact bijective_explicitCoeff2_relationModuleToAbelianizationProPEquivariant p K L hg β j hβ)
   exact ⟨x, hx⟩
 
 end TauCeti

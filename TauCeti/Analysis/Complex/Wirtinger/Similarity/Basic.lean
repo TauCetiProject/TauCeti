@@ -47,6 +47,20 @@ namespace TauCeti
 
 variable {k : ℕ∞} {U : Set ℂ}
 
+/-- The conjugate Wirtinger derivative of `exp (-g) f` is
+`exp (-g) (bar∂ f - (bar∂ g) f)`. -/
+theorem conjWirtingerDeriv_exp_neg_mul_apply_one {f g : ℂ → ℂ} {z : ℂ}
+    (hg : DifferentiableAt ℝ g z) (hf : DifferentiableAt ℝ f z) :
+    conjWirtingerDeriv (fun w ↦ exp (-g w) * f w) z 1 =
+      exp (-g z) * (conjWirtingerDeriv f z 1 - conjWirtingerDeriv g z 1 * f z) := by
+  have hd : HasFDerivAt (fun w ↦ exp (-g w) * f w)
+      (exp (-g z) • fderiv ℝ f z + f z • (exp (-g z) • -fderiv ℝ g z)) z :=
+    hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt
+  simp only [conjWirtingerDeriv_apply, smul_eq_mul]
+  rw [hd.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
+  ring
+
 /-- **The integrating factor of a scalar Cauchy–Riemann equation.** If `bar∂ f = a f` and
 `bar∂ g = a` at a point `w`, then `exp (-g) f` is complex differentiable at `w`. -/
 theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f g : ℂ → ℂ}
@@ -54,13 +68,8 @@ theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f
     (hgeq : conjWirtingerDeriv g w 1 = a w) (heq : conjWirtingerDeriv f w 1 = a w * f w) :
     DifferentiableAt ℂ (fun w ↦ exp (-g w) * f w) w := by
   refine (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-    ((hg.neg.cexp).mul hf)).mpr ?_
-  have hG := congrArg (fun c : ℂ ↦ 2 * c) hgeq
-  have hF := congrArg (fun c : ℂ ↦ 2 * c) heq
-  simp only [conjWirtingerDeriv_apply, smul_eq_mul, mul_one] at hG hF ⊢
-  rw [hg.hasFDerivAt.neg.cexp.mul hf.hasFDerivAt |>.fderiv]
-  simp only [add_apply, smul_apply, smul_eq_mul, neg_apply]
-  linear_combination exp (-g w) / 2 * (hF - f w * hG)
+    (f := fun w ↦ exp (-g w) * f w) ((hg.neg.cexp).mul hf)).mpr ?_
+  rw [conjWirtingerDeriv_exp_neg_mul_apply_one hg hf, hgeq, heq, sub_self, mul_zero]
 
 /-- A `Cᵏ` integrating factor makes a solution of `bar∂ f = a f` holomorphic locally. -/
 theorem exists_contDiff_analyticAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f : ℂ → ℂ}

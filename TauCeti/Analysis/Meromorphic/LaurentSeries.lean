@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
@@ -58,6 +59,7 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
 public noncomputable section
 
 open Filter Function HahnSeries Polynomial Topology
+open scoped NNReal
 
 namespace TauCeti.meromorphicGerms
 
@@ -204,12 +206,50 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
     laurentSeries a (mk f hf.meromorphicAt) = ofPowerSeries ℤ 𝕜 (taylorSeries f a) := by
   rw [laurentSeries_eq hf (N := 0) (by simp), Nat.cast_zero, neg_zero, single_zero_one, one_mul]
 
+/-- Taking a Laurent coefficient commutes with multiplication by a constant scalar. -/
+@[simp]
+theorem coeff_laurentSeries_smul (c : 𝕜) (x : meromorphicGerms 𝕜 a) (m : ℤ) :
+    (laurentSeries a (c • x)).coeff m = c * (laurentSeries a x).coeff m := by
+  rw [Algebra.smul_def, map_mul, AlgHom.commutes, laurentSeries_algebraMap_mul_eq_smul]
+  simp [smul_eq_mul]
+
+/-- The nonnegative Laurent coefficients of a meromorphic germ have at most geometric growth. -/
+theorem norm_coeff_laurentSeries_le_mul_pow (x : meromorphicGerms 𝕜 a) :
+    ∃ M R : ℝ, 0 < M ∧ 0 < R ∧
+      ∀ n : ℕ, ‖(laurentSeries a x).coeff (n : ℤ)‖ ≤ M * R ^ n := by
+  obtain ⟨N, f, hf, he⟩ := exists_eq_inv_pow_mul x
+  obtain ⟨p, hp⟩ := hf
+  obtain ⟨M, R, hM, hR, hbound⟩ := p.le_mul_pow_of_radius_pos hp.radius_pos
+  refine ⟨M * R ^ N, R, by positivity, hR, fun n ↦ ?_⟩
+  have hshift : (n : ℤ) - -(N : ℤ) = ((n + N : ℕ) : ℤ) := by omega
+  rw [laurentSeries_eq hp.analyticAt he, coeff_single_mul, one_mul, hshift]
+  rw [LaurentSeries.coeff_coe_powerSeries, hp.coeff_taylorSeries]
+  simpa only [FormalMultilinearSeries.norm_apply_eq_norm_coef, pow_add, mul_assoc,
+    mul_comm (R ^ n)] using hbound (n + N)
+
+/-- A geometrically bounded sequence is realized by a Laurent expansion with no negative
+terms, hence by a germ regular at the center. -/
+theorem exists_meromorphicGerm_with_laurentSeries_coeff_of_coeff_bound [CompleteSpace 𝕜]
+    {r : ℝ≥0} (hr : 0 < r) {c : ℕ → 𝕜} {M : ℝ} (hc : ∀ n, ‖c n‖ * (r : ℝ) ^ n ≤ M) :
+    ∃ x : meromorphicGerms 𝕜 a, (∀ m < 0, (laurentSeries a x).coeff m = 0) ∧
+      ∀ n : ℕ, (laurentSeries a x).coeff n = c n := by
+  let p := mkPiRingSeries 𝕜 c
+  have hp : 0 < p.radius := by
+    refine (ENNReal.coe_pos.mpr hr).trans_le (p.le_radius_of_bound M fun n ↦ ?_)
+    simpa only [p, norm_mkPiRingSeries] using hc n
+  have hs : HasFPowerSeriesAt (fun z ↦ p.sum (z - a)) p a := by
+    simpa only [zero_add] using (p.hasFPowerSeriesOnBall hp).hasFPowerSeriesAt.comp_sub a
+  refine ⟨mk _ hs.analyticAt.meromorphicAt, ?_, ?_⟩
+  · intro m hm
+    rw [laurentSeries_mk_of_analyticAt hs.analyticAt, PowerSeries.coeff_coe, ite_eq_left hm]
+  · intro n
+    rw [laurentSeries_mk_of_analyticAt hs.analyticAt, LaurentSeries.coeff_coe_powerSeries,
+      hs.coeff_taylorSeries, coeff_mkPiRingSeries]
+
 /-- The Laurent expansion of the coordinate `z - a` is the variable `X`. -/
 @[simp]
 theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 := by
-  have hc : coordinate a = mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a)) :=
-    Subtype.ext (by rw [coe_coordinate, coe_mk])
-  rw [hc, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
+  rw [coordinate_eq_mk a, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
     ofPowerSeries_X]
 
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,

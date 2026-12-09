@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
-# Fraction rings of a localization and of the base ring
+# Fraction rings of a localization, the base ring, and fields
 
 Let `S` be the localization of `R` at a submonoid `M`, and let `T` receive compatible algebra maps
 from `R` and `S` (`IsScalarTower R S T`). This file compares total rings of fractions of `R` and
-of `S`, one direction per theorem.
+of `S`, one direction per theorem, and records a criterion for when a field is the fraction field
+of a commutative ring via injectivity and field generation.
 
 ## Main results
 
+* `TauCeti.IsFractionRing.iff_injective_and_closure_range`: a field is the fraction field of
+  a ring exactly when the algebra map is injective and its image generates the field.
 * `TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing`: for commutative rings and
   `M ≤ nonZeroDivisors R`, a total ring of fractions of `S` is one of `R`. The bound on `M` is a
   hypothesis here. The proof uses that `R → S` is injective, which needs commutative rings: in a
@@ -32,11 +36,33 @@ of `S`, one direction per theorem.
   commutative rings and takes that bound as a hypothesis.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
+
+The file also records how a ring isomorphism acts on fraction rings of quotients:
+
+* `RingEquiv.fractionRingQuotientComap`: a ring isomorphism `f : A ≃+* B` identifies the fraction
+  rings of `A ⧸ p.comap f` and `B ⧸ p`.
 -/
 
 public section
 
 namespace TauCeti.IsFractionRing
+
+/-- A field is the fraction field of a commutative ring exactly when the algebra map is
+injective and its image generates the field. -/
+theorem iff_injective_and_closure_range (R F : Type*) [CommRing R] [Field F] [Algebra R F] :
+    IsFractionRing R F ↔
+      Function.Injective (algebraMap R F) ∧ Subfield.closure (Set.range (algebraMap R F)) = ⊤ := by
+  constructor
+  · intro h
+    exact ⟨IsFractionRing.injective R F, IsFractionRing.closure_range_algebraMap R F⟩
+  · rintro ⟨hinj, hgen⟩
+    let : FaithfulSMul R F := (faithfulSMul_iff_algebraMap_injective R F).2 hinj
+    apply IsFractionRing.of_field
+    intro z
+    have hz : z ∈ Subfield.closure (Set.range (algebraMap R F)) := hgen ▸ Subfield.mem_top z
+    rw [Subfield.mem_closure_iff, ← (algebraMap R F).coe_range, Subring.closure_eq] at hz
+    obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hz
+    exact ⟨a, b, hab.symm⟩
 
 variable {R : Type*} [CommRing R] (M : Submonoid R) (S T : Type*) [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
@@ -99,3 +125,25 @@ theorem isFractionRing_of_isLocalization [IsLocalization M S] [IsFractionRing R 
   simp [mul_assoc, e, ← map_mul, hz]
 
 end Submonoid
+
+namespace RingEquiv
+
+variable {A B : Type*} [CommRing A] [CommRing B]
+
+/-- A ring isomorphism `f : A ≃+* B` identifies the fraction rings of `A ⧸ p.comap f` and
+`B ⧸ p`. -/
+noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
+    FractionRing (A ⧸ p.comap f) ≃+* FractionRing (B ⧸ p) :=
+  IsFractionRing.ringEquivOfRingEquiv
+    (Ideal.quotientEquiv (p.comap f) p f
+      (Ideal.map_comap_of_surjective (f : A →+* B) f.surjective p).symm)
+
+/-- The identification of fraction rings reduces `f`. -/
+@[simp]
+theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a : A) :
+    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap f) a)) =
+      algebraMap _ _ (Ideal.Quotient.mk p (f a)) := by
+  rw [fractionRingQuotientComap, IsFractionRing.ringEquivOfRingEquiv_algebraMap]
+  exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)
+
+end RingEquiv

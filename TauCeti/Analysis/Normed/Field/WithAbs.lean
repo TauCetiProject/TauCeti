@@ -11,6 +11,12 @@ public import TauCeti.Analysis.Normed.Ring.WithAbs
 /-!
 # Completion maps along extensions and isomorphisms of absolute values
 
+The image of a field `K` in its completion `v.Completion` at a real absolute value `v` is dense
+(`AbsoluteValue.Completion.denseRange_algebraMap`), and the norm restricts to `v` on it
+(`AbsoluteValue.Completion.norm_algebraMap`). So a ring homomorphism `ψ : K →+* L` into a complete
+normed field with `‖ψ x‖ = v x` extends uniquely to a continuous ring homomorphism
+`AbsoluteValue.Completion.lift ψ hψ : v.Completion →+* L`, which is an isometry.
+
 If `w` is an absolute value on `L` lying over an absolute value `v` on `K`, the completion map
 `AbsoluteValue.Completion.map v w : v.Completion →+* w.Completion` is an isometry, so it preserves
 the norm (`AbsoluteValue.Completion.norm_map`).
@@ -25,6 +31,10 @@ universes.
 
 ## Main definitions
 
+* `AbsoluteValue.Completion.lift`: the isometric extension to `v.Completion` of a ring homomorphism
+  `ψ : K →+* L` into a complete normed field with `‖ψ x‖ = v x`.
+* `AbsoluteValue.Completion.normedAlgebraOfLiesOver`: the normed `v.Completion`-algebra structure
+  on `w.Completion` when `w` lies over `v`.
 * `AbsoluteValue.Completion.congr`: the ring isomorphism `v.Completion ≃+* w.Completion` extending
   `σ : K ≃+* L` when `∀ x, w (σ x) = v x`.
 * `AbsoluteValue.Completion.isometryEquivCongr`: the same map bundled as an isometric equivalence
@@ -32,6 +42,9 @@ universes.
 
 ## Main results
 
+* `AbsoluteValue.Completion.lift_algebraMap`, `AbsoluteValue.Completion.isometry_lift`,
+  `AbsoluteValue.Completion.norm_lift`, `AbsoluteValue.Completion.eq_lift`: `lift ψ hψ` extends
+  `ψ`, is an isometry, and is the only continuous ring homomorphism extending `ψ`.
 * `AbsoluteValue.Completion.norm_map`: `AbsoluteValue.Completion.map` preserves the norm.
 * `AbsoluteValue.Completion.congr_coe`, `AbsoluteValue.Completion.congr_algebraMap`:
   `AbsoluteValue.Completion.congr` extends `σ` on `WithAbs v` and on `K`.
@@ -52,6 +65,74 @@ public section
 
 namespace AbsoluteValue.Completion
 
+section Lift
+
+variable {K : Type*} [Field K] (v : AbsoluteValue K ℝ)
+
+/-- The canonical map `K → v.Completion` sends `WithAbs.ofAbs w` to the image of `w`. -/
+theorem algebraMap_ofAbs (w : WithAbs v) :
+    algebraMap K v.Completion w.ofAbs = (w : v.Completion) := by
+  rw [algebraMap_def, WithAbs.algebraMap_right_apply, Algebra.algebraMap_self_apply,
+    WithAbs.toAbs_ofAbs]
+
+/-- The norm of the image of `x : K` in `v.Completion` is `v x`. -/
+@[simp]
+theorem norm_algebraMap (x : K) : ‖algebraMap K v.Completion x‖ = v x := by
+  rw [← WithAbs.ofAbs_toAbs v x, algebraMap_ofAbs, norm_coe, WithAbs.ofAbs_toAbs]
+
+/-- The image of `K` is dense in `v.Completion`. -/
+theorem denseRange_algebraMap : DenseRange (algebraMap K v.Completion) :=
+  Dense.mono (by rintro _ ⟨w, rfl⟩; exact ⟨_, algebraMap_ofAbs v w⟩) (denseRange_coe v)
+
+variable {v} {L : Type*} [NormedField L] (ψ : K →+* L) (hψ : ∀ x, ‖ψ x‖ = v x)
+
+include hψ in
+private theorem isometry_comp_equiv : Isometry (ψ.comp (WithAbs.equiv v).toRingHom) :=
+  AddMonoidHomClass.isometry_of_norm _ fun w ↦ by
+    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      WithAbs.equiv_apply, hψ, WithAbs.norm_eq_apply_ofAbs]
+
+variable [CompleteSpace L]
+
+/-- A ring homomorphism `ψ : K →+* L` into a complete normed field with `‖ψ x‖ = v x` extends to a
+ring homomorphism `v.Completion →+* L` (`AbsoluteValue.Completion.lift_algebraMap`). The extension
+is isometric (`AbsoluteValue.Completion.isometry_lift`), and it is the only continuous ring
+homomorphism extending `ψ` (`AbsoluteValue.Completion.eq_lift`). -/
+noncomputable def lift : v.Completion →+* L :=
+  (UniformSpace.Completion.extensionHom (ψ.comp (WithAbs.equiv v).toRingHom)
+    (isometry_comp_equiv ψ hψ).continuous).comp toCompletion
+
+@[simp]
+theorem lift_coe (w : WithAbs v) : lift ψ hψ w = ψ w.ofAbs := by
+  rw [lift, RingHom.comp_apply, toCompletion_coe, UniformSpace.Completion.extensionHom_coe,
+    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, WithAbs.equiv_apply]
+
+@[simp]
+theorem lift_algebraMap (x : K) : lift ψ hψ (algebraMap K v.Completion x) = ψ x := by
+  rw [← WithAbs.ofAbs_toAbs v x, algebraMap_ofAbs, lift_coe]
+
+theorem isometry_lift : Isometry (lift ψ hψ) :=
+  (isometry_comp_equiv ψ hψ).completion_extension.comp (isometry_toCompletion v)
+
+@[simp]
+theorem norm_lift (x : v.Completion) : ‖lift ψ hψ x‖ = ‖x‖ :=
+  (isometry_lift ψ hψ).norm_map_of_map_zero (map_zero _) x
+
+/-- A continuous ring homomorphism `v.Completion →+* L` extending `ψ` is
+`AbsoluteValue.Completion.lift ψ hψ`. -/
+theorem eq_lift {g : v.Completion →+* L} (hg : Continuous g)
+    (h : ∀ x, g (algebraMap K v.Completion x) = ψ x) : g = lift ψ hψ :=
+  RingHom.ext <| congrFun <| (denseRange_algebraMap v).equalizer hg (isometry_lift ψ hψ).continuous
+    (funext fun x ↦ by simp [h])
+
+end Lift
+
+/-- For a commutative ring `R` and an `R`-algebra `L`, the algebra structures of the completion
+`w.Completion` over `R` and over `L` form a scalar tower. -/
+instance {R L : Type*} [CommRing R] [Field L] [Algebra R L] {w : AbsoluteValue L ℝ} :
+    IsScalarTower R L w.Completion :=
+  .of_algebraMap_eq fun _ ↦ by simp [algebraMap_def, WithAbs.algebraMap_right_apply]
+
 section LiesOver
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -61,6 +142,16 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 @[simp]
 theorem norm_map (x : v.Completion) : ‖map v w x‖ = ‖x‖ :=
   (isometry_map v w).norm_map_of_map_zero (map_zero _) x
+
+variable (v w) in
+/-- The normed algebra structure on `w.Completion` over `v.Completion` given by
+`AbsoluteValue.Completion.algebraOfLiesOver`, for `w` lying over `v`. -/
+@[expose, instance_reducible]
+noncomputable def normedAlgebraOfLiesOver : NormedAlgebra v.Completion w.Completion :=
+  { algebraOfLiesOver v w with
+    norm_smul_le c x := by
+      let := algebraOfLiesOver v w
+      rw [Algebra.smul_def, norm_mul, algebraMap_apply_of_liesOver, norm_map] }
 
 end LiesOver
 

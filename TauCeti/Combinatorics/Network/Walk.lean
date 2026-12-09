@@ -48,6 +48,8 @@ capacity; for residual capacities these are augmenting walks.
 * `TauCeti.ArrowWalk.bottleneck`: the least capacity along a walk that traverses an arrow.
 * `TauCeti.PositiveReachable c s t`: some walk from `s` to `t` traverses only arrows of positive
   capacity for `c`.
+* `TauCeti.PositiveHom c`: the arrow family of the arrows of positive capacity, with its
+  inclusion `TauCeti.PositiveHom.incl c` into `Q`.
 * `TauCeti.ReachableWithout F s t`: some walk from `s` to `t` traverses no arrow of the set `F`
   of arrows, so `t` stays reachable from `s` after deleting the arrows of `F`.
 * `TauCeti.WithoutHom F`: the arrow family of the arrows outside `F`, with its inclusion
@@ -507,6 +509,39 @@ theorem exists_eq_comp_comp_of_not_isPath {s t : V} {p : ArrowWalk Q s t} (hp : 
       exact ⟨y, p₁, cons (Q := Q) p₂ e, nil y, by simp, by simp [comp]⟩
     · obtain ⟨v, p₁, c, p₂, hc, rfl⟩ := ih hpath
       exact ⟨v, p₁, c, cons (Q := Q) p₂ e, hc, by simp [comp]⟩
+
+/-- Induction on closed walks by splitting off positive-length closed subwalks.
+It suffices to handle the empty walk, a path with its closing arrow, and insertion of a
+closed subwalk into another nonempty closed walk. -/
+@[elab_as_elim]
+theorem closed_induction {motive : ∀ a : V, ArrowWalk Q a a → Prop}
+    (nil : ∀ a, motive a (.nil a))
+    (cycle : ∀ {a b} (p : ArrowWalk Q a b) (e : Q b a), p.IsPath → motive a (p.cons e))
+    (split : ∀ {a b c} (q : ArrowWalk Q a c) (r : ArrowWalk Q c c)
+      (s : ArrowWalk Q c b) (e : Q b a), 0 < r.length → motive c r →
+        motive a ((q.comp s).cons e) → motive a ((q.comp (r.comp s)).cons e))
+    {a : V} (p : ArrowWalk Q a a) : motive a p := by
+  suffices ∀ n, ∀ (a : V) (p : ArrowWalk Q a a), p.length = n → motive a p from
+    this p.length a p rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro a p hn
+    classical
+    cases p with
+    | nil => exact nil a
+    | @cons b _ p e =>
+      by_cases hp : IsPath (Q := Q) p
+      · exact cycle p e hp
+      obtain ⟨c, q, r, s, hr, rfl⟩ := exists_eq_comp_comp_of_not_isPath (Q := Q) hp
+      simp only [length, Quiver.Path.length_cons, Quiver.Path.length_comp] at hn hr
+      apply split q r s e hr
+      · apply ih _ ?_ c r rfl
+        simp only [length]
+        omega
+      · apply ih _ ?_ a ((q.comp s).cons e) rfl
+        simp only [length, Quiver.Path.length_cons, Quiver.Path.length_comp]
+        omega
 
 /-- A walk traversing only arrows of another walk from the same vertex visits only vertices of that
 walk. -/
@@ -1040,6 +1075,47 @@ variable (c) in
 part of `Q` along which positive reachability travels. -/
 abbrev PositiveHom (v w : V) : Type v :=
   {e : Q v w // 0 < c e}
+
+variable (c) in
+/-- The inclusion of the arrows of positive capacity into the arrow family `Q`. -/
+abbrev PositiveHom.incl : @Prefunctor V ⟨PositiveHom c⟩ V ⟨Q⟩ :=
+  @Prefunctor.mk V ⟨PositiveHom c⟩ V ⟨Q⟩ (fun v ↦ v) fun e ↦ e.val
+
+/-- A walk along the arrows of positive capacity traverses, in `Q`, the underlying arrows. -/
+theorem PositiveHom.arrows_mapPath_incl (p : ArrowWalk (PositiveHom c) s t) :
+    ArrowWalk.arrows (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) =
+      p.arrows.map fun a ↦ ⟨a.1, a.2.1, a.2.2.val⟩ :=
+  Prefunctor.arrows_mapPath (incl c) p
+
+/-- Every arrow traversed in `Q` by a walk along the arrows of positive capacity has positive
+capacity. -/
+theorem PositiveHom.pos_of_mem_arrows_mapPath_incl (p : ArrowWalk (PositiveHom c) s t)
+    {a : Σ x y, Q x y} (ha : a ∈ ArrowWalk.arrows (Q := Q)
+      (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p)) :
+    0 < c a.2.2 := by
+  rw [arrows_mapPath_incl] at ha
+  obtain ⟨a, -, rfl⟩ := List.mem_map.1 ha
+  exact a.2.2.property
+
+/-- A walk along the arrows of positive capacity is a cycle exactly when it is a cycle in `Q`. -/
+theorem PositiveHom.isCycle_mapPath_incl_iff {p : ArrowWalk (PositiveHom c) s s} :
+    ArrowWalk.IsCycle (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s s p) ↔
+      p.IsCycle := by
+  rw [ArrowWalk.isCycle_def, ArrowWalk.isCycle_def, ArrowWalk.vertices_mapPath_of_obj_eq_id _ rfl,
+    ← ArrowWalk.length_arrows, arrows_mapPath_incl, List.length_map, ArrowWalk.length_arrows]
+
+/-- A walk traversing only arrows of positive capacity is the image of a walk along the arrows of
+positive capacity. -/
+theorem PositiveHom.exists_mapPath_incl_eq (p : ArrowWalk Q s t)
+    (hp : ∀ a ∈ p.arrows, 0 < c a.2.2) :
+    ∃ p' : ArrowWalk (PositiveHom c) s t,
+      @Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p' = p := by
+  induction p with
+  | nil => exact ⟨ArrowWalk.nil s, rfl⟩
+  | cons q e ih =>
+    simp only [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at hp
+    obtain ⟨q', rfl⟩ := ih fun a ha ↦ hp a (.inl ha)
+    exact ⟨q'.cons ⟨e, hp _ (.inr rfl)⟩, rfl⟩
 
 /-- Positive reachability is reachability along the arrows of positive capacity. -/
 theorem positiveReachable_iff_nonempty_arrowWalk :

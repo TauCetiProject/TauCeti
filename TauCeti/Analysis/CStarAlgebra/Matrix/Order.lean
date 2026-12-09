@@ -5,19 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Star.Unitization
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.Matrix.Spectrum
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
+import TauCeti.Algebra.Star.Basic
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Compression
 
 /-!
-# Spectral order on scalar and Hilbert-space operator matrices
+# Spectral order and positivity by quadratic forms on `CStarMatrix`
 
-The spectral order on `CStarMatrix n n ℂ` agrees with the positive-semidefinite order
-on ordinary complex matrices: the algebraic star equivalence between the two carriers
+For a non-unital C⋆-algebra `A` and a finite type `n`, Mathlib makes `CStarMatrix n n A` a
+C⋆-algebra and orders it by the spectral order. This file proves that a matrix `M` is positive in
+this order exactly when its finite quadratic forms are positive in `A`:
+
+`0 ≤ M ↔ ∀ x : n → A, 0 ≤ ∑ i, ∑ j, star (x i) * M i j * x j`.
+
+No self-adjointness hypothesis is needed for the converse: positivity of all the quadratic forms
+already forces `M` to be self-adjoint, by polarization over `ℂ`. The criterion is the standard way
+to recognise positive matrices over a C⋆-algebra, for instance Gram matrices of vectors in a
+Hilbert C⋆-module.
+
+For scalar matrices `CStarMatrix n n ℂ`, the spectral order agrees with the positive-semidefinite
+order on ordinary complex matrices: the algebraic star equivalence between the two carriers
 preserves and reflects order, independently of their different norm instances.
 
 More generally, for a complex Hilbert space `H`, `M : CStarMatrix n n (H →L[ℂ] H)` is positive in
@@ -27,6 +46,38 @@ nonnegative in `ℂ`. Consequently the C⋆-norm of such an operator matrix is i
 (`CStarMatrix.norm_le_iff_forall_sum_norm_sq_le`, `CStarMatrix.sum_norm_sq_le`).
 
 A complex C⋆-matrix has finite real spectrum (`CStarMatrix.finite_real_spectrum`).
+
+## Main declarations
+
+* `CStarMatrix.sum_star_mul_mul_eq_dotProduct_mulVec`: rewriting a quadratic form as a
+  dot product with `mulVec`.
+* `CStarMatrix.isSelfAdjoint_of_forall_isSelfAdjoint_sum`: a matrix all of whose quadratic forms
+  are self-adjoint is self-adjoint. This is purely algebraic, and holds over any complex
+  star-algebra whose star is proper.
+* `CStarMatrix.nonneg_iff_forall_sum_nonneg`: the quadratic-form criterion for positivity, with
+  `CStarMatrix.ofMatrix_smul_nonneg` (`[pᵢⱼ b]` is positive for positive `[pᵢⱼ]` and `b`) and
+  `CStarMatrix.star_left_conjugate_unitization_nonneg` (compressing a positive matrix over `A⁺¹`
+  by `e ∈ A` gives a positive matrix over `A`).
+* `CStarMatrix.diag_nonneg_of_nonneg`: the diagonal entries of a positive matrix are positive.
+* `CStarMatrix.submatrix_nonneg` and `CStarMatrix.extend_nonneg`: reindexing a positive matrix
+  along any map of indices, or extending it by zero along an injective one, gives a positive
+  matrix.
+* `CStarMatrix.map_fromBlocks_inl_nonneg` and `CStarMatrix.map_toBlocks₂₂_nonneg`: embedding a
+  block matrix into the top-left corner and extracting the bottom-right block preserve positivity.
+* `CStarMatrix.norm_sq_smul_sub_mulLeft_nonneg`: positivity of the matrix
+  `(‖c‖ ^ 2 • (star (a i) * a j) - star (c * a i) * (c * a j))`.
+* `CStarMatrix.nonneg_iff_posSemidef`: positivity in `CStarMatrix n n ℂ` is ordinary positive
+  semidefiniteness.
+* `CStarMatrix.nonneg_iff_forall_sum_inner_nonneg`: positivity in `CStarMatrix n n (H →L[ℂ] H)`
+  by vector quadratic forms.
+* `CStarMatrix.norm_le_iff_forall_sum_norm_sq_le`, `CStarMatrix.sum_norm_sq_le`: C⋆-norm of an
+  operator matrix acting on `Hⁿ`.
+* `CStarMatrix.finite_real_spectrum`: a complex C⋆-matrix has finite real spectrum.
+
+## References
+
+* E. C. Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Lemma 4.1.
+* V. Paulsen, *Completely Bounded Maps and Operator Algebras*, Lemma 3.1.
 -/
 
 public section
@@ -34,6 +85,219 @@ public section
 open scoped MatrixOrder ComplexOrder InnerProductSpace
 
 namespace CStarMatrix
+
+section QuadraticForm
+
+open Matrix
+
+/-- The quadratic form `∑ i, ∑ j, star (x i) * M i j * x j` written as the matrix-vector
+product `star x ⬝ᵥ (ofMatrix.symm M *ᵥ x)`. -/
+theorem sum_star_mul_mul_eq_dotProduct_mulVec {n A : Type*} [Fintype n] [NonUnitalSemiring A]
+    [Star A] (M : CStarMatrix n n A) (x : n → A) :
+    ∑ i, ∑ j, star (x i) * M i j * x j = star x ⬝ᵥ (ofMatrix.symm M *ᵥ x) := by
+  rw [dot_mulVec_eq_sum_sum, Finset.sum_comm]
+  simp [ofMatrix_symm_apply]
+
+/-- A matrix over a complex star-algebra with proper star all of whose quadratic forms are
+self-adjoint is self-adjoint. -/
+theorem isSelfAdjoint_of_forall_isSelfAdjoint_sum {n A : Type*} [Fintype n] [NonUnitalRing A]
+    [StarRing A] [Module ℂ A] [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] [StarModule ℂ A]
+    [IsProperStar A] {M : CStarMatrix n n A}
+    (hM : ∀ x : n → A, IsSelfAdjoint (∑ i, ∑ j, star (x i) * M i j * x j)) :
+    IsSelfAdjoint M := by
+  classical
+  replace hM (x : n → A) : IsSelfAdjoint (star x ⬝ᵥ (ofMatrix.symm M *ᵥ x)) := by
+    rw [← sum_star_mul_mul_eq_dotProduct_mulVec]
+    exact hM x
+  -- Polarization: the sesquilinear form `P x y` satisfies `star (P x y) = P y x`.
+  have hP (x y : n → A) :
+      star (star x ⬝ᵥ (ofMatrix.symm M *ᵥ y)) = star y ⬝ᵥ (ofMatrix.symm M *ᵥ x) := by
+    have h₁ := (hM (x + y)).star_eq
+    have h₂ := (hM (x + Complex.I • y)).star_eq
+    simp only [star_add, star_smul, star_neg, Complex.star_def, Complex.conj_I, mulVec_add,
+      mulVec_smul, add_dotProduct, dotProduct_add, neg_dotProduct, smul_dotProduct,
+      dotProduct_smul, neg_smul, (hM x).star_eq, (hM y).star_eq] at h₁ h₂
+    linear_combination (norm := match_scalars) (1 / 2 : ℂ) • h₁ + (Complex.I / 2) • h₂ <;>
+      simp [Complex.ext_iff] <;> norm_num
+  refine ext fun i j => ?_
+  apply sub_eq_zero.mp
+  refine TauCeti.eq_zero_of_forall_star_mul_mul_eq_zero fun c d => ?_
+  have := hP (Pi.single j c) (Pi.single i d)
+  simp only [← Pi.single_star, single_dotProduct, mulVec_single, Pi.smul_apply, col_apply,
+    MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, star_mul, star_star,
+    ofMatrix_symm_apply] at this
+  rw [star_apply, mul_sub, sub_mul, this, mul_assoc, sub_self]
+
+variable {n A : Type*} [Fintype n] [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- A matrix over a C⋆-algebra is positive exactly when all its finite quadratic forms are
+positive. -/
+theorem nonneg_iff_forall_sum_nonneg {M : CStarMatrix n n A} :
+    0 ≤ M ↔ ∀ x : n → A, 0 ≤ ∑ i, ∑ j, star (x i) * M i j * x j := by
+  -- For `R`, the quadratic form of `star R * R` at `x` is `star (R x) ⬝ᵥ R x`.
+  have key (R : CStarMatrix n n A) (x : n → A) :
+      star x ⬝ᵥ (ofMatrix.symm (star R * R) *ᵥ x) =
+        star (ofMatrix.symm R *ᵥ x) ⬝ᵥ (ofMatrix.symm R *ᵥ x) := by
+    rw [ofMatrix_symm_mul, ofMatrix_symm_star, ← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+  simp_rw [sum_star_mul_mul_eq_dotProduct_mulVec]
+  refine ⟨fun hM x => ?_, fun hQ => ?_⟩
+  · obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+    rw [key]
+    exact dotProduct_star_self_nonneg _
+  have hsa : IsSelfAdjoint M := isSelfAdjoint_of_forall_isSelfAdjoint_sum fun x => by
+    rw [sum_star_mul_mul_eq_dotProduct_mulVec]
+    exact .of_nonneg (hQ x)
+  -- Reduce positivity to showing no compression `star N * M * N` equals a nonzero `-(star R * R)`.
+  refine hsa.nonneg_of_star_mul_mul_eq_neg_imp_eq_zero fun R N hRN => ?_
+  classical
+  have hv (y : n → A) : ofMatrix.symm R *ᵥ y = 0 := by
+    have hneg : ofMatrix.symm (-(star R * R)) = -ofMatrix.symm (star R * R) :=
+      ofMatrix.symm_apply_eq.mpr (by rw [← neg_of, Equiv.apply_symm_apply])
+    have hpair : star (ofMatrix.symm N *ᵥ y) ⬝ᵥ (ofMatrix.symm M *ᵥ (ofMatrix.symm N *ᵥ y)) =
+        -(star (ofMatrix.symm R *ᵥ y) ⬝ᵥ (ofMatrix.symm R *ᵥ y)) := by
+      calc star (ofMatrix.symm N *ᵥ y) ⬝ᵥ (ofMatrix.symm M *ᵥ (ofMatrix.symm N *ᵥ y))
+          = star y ⬝ᵥ (ofMatrix.symm (star N * M * N) *ᵥ y) := by
+            simp [star_mulVec, ← dotProduct_mulVec, mul_assoc]
+        _ = -(star (ofMatrix.symm R *ᵥ y) ⬝ᵥ (ofMatrix.symm R *ᵥ y)) := by
+            rw [hRN, hneg, neg_mulVec, dotProduct_neg, key]
+    have h := Left.nonneg_neg_iff.mp (hpair ▸ hQ (ofMatrix.symm N *ᵥ y))
+    exact dotProduct_star_self_eq_zero.mp (le_antisymm h (dotProduct_star_self_nonneg _))
+  refine ext fun i j => ?_
+  have h := congrFun (hv (Pi.single j (star (R i j)))) i
+  simp only [mulVec_single, Pi.smul_apply, col_apply, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_op, ofMatrix_symm_apply, Pi.zero_apply, mul_star_self_eq_zero] at h
+  rw [h, zero_apply]
+
+/-- The diagonal entries of a positive matrix over a C⋆-algebra are positive. -/
+theorem diag_nonneg_of_nonneg {M : CStarMatrix n n A} (hM : 0 ≤ M) (i : n) : 0 ≤ M i i := by
+  obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+  rw [CStarMatrix.mul_apply]
+  exact Finset.sum_nonneg fun k _ => by
+    simp [CStarMatrix.star_apply]
+
+/-- Reindexing a positive matrix along any map of indices gives a positive matrix. -/
+theorem submatrix_nonneg {m : Type*} [Fintype m] (f : m → n) {M : CStarMatrix n n A}
+    (hM : 0 ≤ M) : 0 ≤ ofMatrix ((ofMatrix.symm M).submatrix f f) := by
+  obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+  refine nonneg_iff_forall_sum_nonneg.mpr fun x => ?_
+  -- The quadratic form at `x` is `∑ k, star (y k) * y k` with `y k = ∑ i, R k (f i) * x i`.
+  have h : ∑ i, ∑ j, star (x i) * ofMatrix ((ofMatrix.symm (star R * R)).submatrix f f) i j * x j =
+      ∑ k, star (∑ i, R k (f i) * x i) * ∑ j, R k (f j) * x j := by
+    simp only [ofMatrix_apply, ofMatrix_symm_apply, Matrix.submatrix_apply, mul_apply,
+      star_apply, star_sum, star_mul, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+    conv_lhs => enter [2, i]; rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+  rw [h]
+  exact Finset.sum_nonneg fun k _ => star_mul_self_nonneg _
+
+/-- Extending a positive matrix by zero along an injective map of indices gives a positive
+matrix. -/
+theorem extend_nonneg {m : Type*} [Fintype m] {f : m → n} (hf : Function.Injective f)
+    {M : CStarMatrix m m A} (hM : 0 ≤ M) :
+    0 ≤ ofMatrix (Matrix.of fun k l =>
+      Function.extend f (fun i => Function.extend f (ofMatrix.symm M i) 0 l) 0 k) := by
+  refine nonneg_iff_forall_sum_nonneg.mpr fun y => ?_
+  convert nonneg_iff_forall_sum_nonneg.mp hM (y ∘ f) using 1
+  symm
+  refine Fintype.sum_of_injective f hf _ _ (fun k hk => ?_) fun i => ?_
+  · refine Finset.sum_eq_zero fun l _ => ?_
+    simp [Function.extend_apply' _ _ _ (by simpa using hk : ¬∃ a, f a = k)]
+  refine Fintype.sum_of_injective f hf _ _ (fun l hl => ?_) fun j => ?_
+  · simp [hf.extend_apply, Function.extend_apply' _ _ _ (by simpa using hl : ¬∃ a, f a = l)]
+  simp [hf.extend_apply]
+
+/-- Embedding a positive block matrix `M : CStarMatrix k k (CStarMatrix n n A)` into the top-left
+block of `CStarMatrix k k (CStarMatrix (n ⊕ m) (n ⊕ m) A)` preserves positivity. -/
+theorem map_fromBlocks_inl_nonneg {k m : Type*} [Fintype k] [Fintype m]
+    {M : CStarMatrix k k (CStarMatrix n n A)} (hM : 0 ≤ M) :
+    0 ≤ M.map fun B =>
+      ofMatrix (Matrix.fromBlocks (ofMatrix.symm B) 0 0 0 : Matrix (n ⊕ m) (n ⊕ m) A) := by
+  let e₁ := compStarAlgEquiv ℂ k n A
+  let e₂ := compStarAlgEquiv ℂ k (n ⊕ m) A
+  have hM₁ : 0 ≤ e₁ M := by simpa using (map_le_map_iff e₁).mpr hM
+  have hf : Function.Injective (Prod.map (id : k → k) (Sum.inl : n → n ⊕ m)) :=
+    Function.injective_id.prodMap Sum.inl_injective
+  rw [← map_le_map_iff e₂, map_zero]
+  convert extend_nonneg hf hM₁ using 1
+  ext ⟨i, p⟩ ⟨j, q⟩
+  have h_ext (g : k × n → A) (e' : k × (n ⊕ m) → A) (i : k) (p : n) :
+      Function.extend (Prod.map id Sum.inl) g e' (i, Sum.inl p) = g (i, p) :=
+    hf.extend_apply g e' (i, p)
+  rcases p with p | p <;> rcases q with q | q
+  · simp [e₂, e₁, h_ext, ofMatrix_symm_apply]
+  · simp [e₂, e₁, h_ext]
+  · simp [e₂, e₁]
+  · simp [e₂, e₁]
+
+/-- Extracting the bottom-right block of each entry of a positive block matrix
+`M : CStarMatrix k k (CStarMatrix (n ⊕ m) (n ⊕ m) A)` preserves positivity. -/
+theorem map_toBlocks₂₂_nonneg {k m : Type*} [Fintype k] [Fintype m]
+    {M : CStarMatrix k k (CStarMatrix (n ⊕ m) (n ⊕ m) A)} (hM : 0 ≤ M) :
+    0 ≤ M.map fun B => ofMatrix (ofMatrix.symm B).toBlocks₂₂ := by
+  let e₂ := compStarAlgEquiv ℂ k (n ⊕ m) A
+  let e₃ := compStarAlgEquiv ℂ k m A
+  have hM₂ : 0 ≤ e₂ M := by simpa using (map_le_map_iff e₂).mpr hM
+  rw [← map_le_map_iff e₃, map_zero]
+  convert submatrix_nonneg (Prod.map id Sum.inr) hM₂ using 1
+  ext ⟨i, p⟩ ⟨j, q⟩
+  simp [e₃, e₂, Matrix.toBlocks₂₂]
+
+/-- For any `c : A` and finite family `a : n → A`, the matrix with `(i, j)`-entry
+`‖c‖ ^ 2 • (star (a i) * a j) - star (c * a i) * (c * a j)` is positive in `CStarMatrix n n A`. -/
+theorem norm_sq_smul_sub_mulLeft_nonneg (c : A) (a : n → A) :
+    0 ≤ ofMatrix (Matrix.of fun i j =>
+      (‖c‖ ^ 2 : ℝ) • (star (a i) * a j) - star (c * a i) * (c * a j)) := by
+  rw [nonneg_iff_forall_sum_nonneg]
+  intro y
+  have hvec (b : n → A) : star y ⬝ᵥ (Matrix.vecMulVec (star b) b *ᵥ y) =
+      star (b ⬝ᵥ y) * (b ⬝ᵥ y) := by
+    rw [Matrix.dotProduct_mulVec, Matrix.vecMul_vecMulVec, smul_dotProduct, smul_eq_mul,
+      Matrix.star_dotProduct_star]
+  let M : Matrix n n A :=
+    (‖c‖ ^ 2 : ℝ) • Matrix.vecMulVec (star a) a - Matrix.vecMulVec (star (c • a)) (c • a)
+  have hM : ofMatrix (Matrix.of fun i j =>
+      (‖c‖ ^ 2 : ℝ) • (star (a i) * a j) - star (c * a i) * (c * a j)) = ofMatrix M := by
+    ext i j
+    simp [M, Matrix.vecMulVec_apply]
+  rw [hM, sum_star_mul_mul_eq_dotProduct_mulVec, ofMatrix.symm_apply_apply]
+  simp only [M, sub_mulVec, smul_mulVec, dotProduct_sub, dotProduct_smul, hvec, smul_dotProduct,
+    smul_eq_mul, star_mul, mul_assoc]
+  rw [sub_nonneg, sq, ← CStarRing.norm_star_mul_self (x := c)]
+  simpa only [← mul_assoc] using CStarAlgebra.star_left_conjugate_le_norm_smul (a ⬝ᵥ y) (star c * c)
+
+/-- The Kronecker product `[pᵢⱼ b]` of a positive scalar matrix `[pᵢⱼ]` and a positive element `b`
+is a positive matrix. -/
+theorem ofMatrix_smul_nonneg {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) {b : A} (hb : 0 ≤ b) :
+    0 ≤ ofMatrix (Matrix.of fun i j => P i j • b) := by
+  obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hP
+  refine nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
+  have h : ∑ i, ∑ j, star (w i) * ofMatrix (Matrix.of fun i j => (star R * R) i j • b) i j * w j =
+      ∑ k, star (∑ i, R k i • w i) * b * ∑ j, R k j • w j := by
+    simp only [ofMatrix_apply, Matrix.of_apply, mul_apply, star_apply, Finset.sum_smul,
+      Finset.mul_sum, Finset.sum_mul, Finset.smul_sum, star_sum, star_smul, smul_mul_assoc,
+      mul_smul_comm, smul_smul, mul_assoc]
+    refine (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans <| Finset.sum_comm.trans <|
+      Finset.sum_congr rfl fun _ _ => Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ =>
+        Finset.sum_congr rfl fun _ _ => by rw [mul_comm]
+  rw [h]
+  exact Finset.sum_nonneg fun k _ => star_left_conjugate_nonneg hb _
+
+/-- Compressing a positive matrix `[λᵢⱼ + aᵢⱼ]` over the unitization `A⁺¹` by `e ∈ A` gives the
+positive matrix `[e⋆ aᵢⱼ e + λᵢⱼ e⋆ e]` over `A`: it is the conjugate `diag(e)⋆ M diag(e)`, whose
+entries lie in `A`. -/
+theorem star_left_conjugate_unitization_nonneg {M : CStarMatrix n n (Unitization ℂ A)}
+    (hM : 0 ≤ M) (e : A) : 0 ≤ ofMatrix
+      (Matrix.of fun i j => star e * (M i j).snd * e + (M i j).fst • (star e * e)) := by
+  refine nonneg_iff_forall_sum_nonneg.mpr fun z => ?_
+  have h := nonneg_iff_forall_sum_nonneg.mp hM fun i => ((e * z i : A) : Unitization ℂ A)
+  rw [← Unitization.inr_nonneg_iff ℂ]
+  convert h using 1
+  simp only [← Unitization.inrNonUnitalStarAlgHom_apply ℂ, map_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  ext <;> simp [mul_assoc, mul_add, add_mul, smul_mul_assoc, mul_smul_comm, add_comm]
+
+end QuadraticForm
 
 /-- Positivity in the matrix C⋆-algebra is ordinary positive semidefiniteness. -/
 theorem nonneg_iff_posSemidef {n : Type*} [Fintype n]

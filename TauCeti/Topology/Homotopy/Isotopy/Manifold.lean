@@ -47,7 +47,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 include E in
 /-- For an isotopy starting at a homeomorphism `f₀` onto a finite-dimensional boundaryless
 manifold, the level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))` is an embedding. -/
-theorem Isotopy.isEmbedding_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁) :
+theorem Isotopy.isEmbedding_totalMap (F : Isotopy f₀.toContinuousMap f₁) :
     IsEmbedding (F.totalMap f₀) := by
   -- Extend the total map to `ℝ × Y` by keeping the endpoint maps constant outside `[0, 1]`.
   -- The extension is an open embedding by invariance of domain; restrict it back to `I × Y`.
@@ -77,7 +77,7 @@ theorem Isotopy.isEmbedding_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁) :
 include E in
 /-- For an isotopy starting at a homeomorphism `f₀` onto a finite-dimensional boundaryless
 manifold, with onto slices, the level-preserving total map is a homeomorphism. -/
-theorem Isotopy.isHomeomorph_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁)
+theorem Isotopy.isHomeomorph_totalMap (F : Isotopy f₀.toContinuousMap f₁)
     (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
     IsHomeomorph (F.totalMap f₀) :=
   ((F.isEmbedding_totalMap (E := E) f₀).toHomeomorphOfSurjective
@@ -86,9 +86,9 @@ theorem Isotopy.isHomeomorph_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁)
 include E in
 /-- An isotopy starting at a homeomorphism `f₀` onto a finite-dimensional boundaryless manifold,
 through onto slices, witnesses that its endpoints are ambient isotopic. -/
-theorem Isotopy.ambientIsotopic_of_surjective (F : Isotopy (f₀ : C(X, Y)) f₁)
+theorem Isotopy.ambientIsotopic_of_surjective (F : Isotopy f₀.toContinuousMap f₁)
     (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
-    AmbientIsotopic (f₀ : C(X, Y)) f₁ := by
+    AmbientIsotopic f₀.toContinuousMap f₁ := by
   have htotal := F.isHomeomorph_totalMap (E := E) f₀ hF
   refine ambientIsotopic_def.2 ⟨AmbientIsotopy.ofIsotopy f₀ F htotal, ?_⟩
   ext x

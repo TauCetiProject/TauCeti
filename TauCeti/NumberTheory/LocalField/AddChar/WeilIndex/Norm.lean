@@ -87,7 +87,8 @@ theorem exists_normSq_quadraticGaussIntegral_eq (hψ : Continuous ψ) (h1 : ψ �
       ((normalizedAbsoluteValue K A.det : ℝ≥0) : ℝ≥0∞)⁻¹ := by
     rw [coe_characterAnnihilator_valuationBox hψ h1 (B := QuadraticMap.polarBilin Q) m,
       addHaar_preimage_linearMap_of_isNonarchimedeanLocalField μ
-        (by rwa [LinearMap.det_toLin']), LinearMap.det_toLin', mul_left_comm,
+        (by rwa [Matrix.toLin'_apply', Matrix.det_mulVecLin]),
+      Matrix.toLin'_apply', Matrix.det_mulVecLin, mul_left_comm,
       pi_selfDualMeasure_valuationBox, pi_selfDualMeasure_valuationBox, ← mul_pow,
       selfDualMeasure_mul_selfDualMeasure, one_pow, mul_one]
   rw [quadraticGaussIntegral_def, ← coe_valuationBox, h, measureReal_def, measureReal_def,

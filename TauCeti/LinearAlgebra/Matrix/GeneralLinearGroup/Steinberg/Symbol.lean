@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Ring.Commute
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.K2
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Steinberg symbols in algebraic `K₂`
@@ -229,13 +229,14 @@ theorem symbolSubgroup_le_iff {H : Subgroup (AlgebraicK2 R)} :
 the diagonal subgroup of `St(R)`, since each Steinberg symbol is the commutator of the diagonal
 elements `h₀₁(u)` and `h₀₂(v)`. -/
 theorem mem_diagonalSubgroup_of_mem_symbolSubgroup {x : AlgebraicK2 R}
-    (hx : x ∈ symbolSubgroup R) : (x : SteinbergGroup R) ∈ SteinbergGroup.diagonalSubgroup R := by
-  refine (symbolSubgroup_le_iff (H := (SteinbergGroup.diagonalSubgroup R).comap
+    (hx : x ∈ symbolSubgroup R) :
+    (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ R := by
+  refine (symbolSubgroup_le_iff (H := (IndexedSteinbergGroup.diagonalSubgroup ℕ R).comap
     (SteinbergGroup.toStableGL R).ker.subtype)).2 (fun u v h ↦ ?_) hx
   rw [Subgroup.mem_comap, Subgroup.coe_subtype, coe_steinbergSymbol_eq_commutatorElement_h]
   exact Subgroup.commutator_le_self _ (Subgroup.commutator_mem_commutator
-    (SteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 1) u)
-    (SteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 2) v))
+    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 1) u)
+    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 2) v))
 
 /-- The homomorphism `K₂(R) →* K₂(S)` induced by a ring homomorphism `f` maps the symbol subgroup
 of `K₂(R)` into that of `K₂(S)`, since it sends `{u, v}` to `{f u, f v}`. -/

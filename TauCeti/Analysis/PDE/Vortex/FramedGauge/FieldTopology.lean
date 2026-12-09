@@ -65,6 +65,9 @@ The continuity of the gauge action on `A_m^k` and the resulting Hausdorff quotie
   (`TauCeti.Vortex.SobolevFieldSpace.toZeroAtInfty_subRef_apply`).
 * `TauCeti.Vortex.SobolevFieldSpace.toFramedFieldSpace`: a continuous field as an element of
   `A_m^s`.
+* `TauCeti.Vortex.SobolevFieldSpace.ofContDiffSub`: for an integer `k`, a field differing from a
+  continuous field of `A_m^k` by a `Cᵏ` field with square-integrable derivatives through order
+  `k`, as a continuous field of `A_m^k`.
 * `TauCeti.Vortex.SobolevFieldSpace.reference`: the reference field `x_m` as a continuous field of
   `A_m^s`, with coordinates `0` (`TauCeti.Vortex.SobolevFieldSpace.subRef_reference`).
 * `TauCeti.Vortex.SobolevFieldSpace.congrOrder`: the identity of fields between `A_m^s` and
@@ -135,6 +138,23 @@ theorem ext {x y : SobolevFieldSpace f m s} (h : ⇑x = ⇑y) : x = y := by
 theorem coe_toFramedFieldSpace (x : SobolevFieldSpace f m s) :
     (x.toFramedFieldSpace : ℂ → EuclideanSpace ℝ (Fin 4)) = x :=
   rfl
+
+/-- **A field differing from a field of `A_m^k` by a classical field.** If `x` is a continuous
+field of `A_m^k` and `y - x` is a `Cᵏ` field whose derivatives through order `k` are square
+integrable, then `y` is a continuous field of `A_m^k`. -/
+def ofContDiffSub {k : ℕ} (x : SobolevFieldSpace f m k) (y : ℂ → EuclideanSpace ℝ (Fin 4))
+    (hy : ContDiff ℝ k (y - ⇑x)) (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (y - ⇑x)) 2 volume) :
+    SobolevFieldSpace f m k where
+  toFun := y
+  mem_framedFieldSpace' := by
+    exact mem_framedFieldSpace_of_memLp_iteratedFDeriv_sub x.mem_framedFieldSpace hy hmem
+  continuous' := by simpa using x.continuous.add hy.continuous
+
+@[simp]
+theorem coe_ofContDiffSub {k : ℕ} (x : SobolevFieldSpace f m k) (y : ℂ → EuclideanSpace ℝ (Fin 4))
+    (hy : ContDiff ℝ k (y - ⇑x)) (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (y - ⇑x)) 2 volume) :
+    ⇑(x.ofContDiffSub y hy hmem) = y :=
+  (rfl)
 
 /-- For `s > 1`, every field of `A_m^s` agrees almost everywhere with a field of
 `SobolevFieldSpace`, by the Sobolev embedding applied to each coordinate of `x - x_m`. -/

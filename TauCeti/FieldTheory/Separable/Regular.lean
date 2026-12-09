@@ -205,15 +205,6 @@ universe u v
 
 variable {k : Type u} {F : Type v} [Field k] [Field F] [Algebra k F]
 
-/-- If `A ⊗[k] L` is a domain for some algebraically closed field `L` over `k`, then the
-commutative `k`-algebra `A` is geometrically reduced over `k`. Together with
-`TauCeti.isIntegrallyClosedIn_of_isDomain_tensorProduct`, this is the converse half of the
-regularity criterion. -/
-theorem isGeometricallyReduced_of_isDomain_tensorProduct {A : Type*} [CommRing A] [Algebra k A]
-    (L : Type*) [Field L] [Algebra k L] [IsAlgClosed L] [IsDomain (A ⊗[k] L)] :
-    Algebra.IsGeometricallyReduced k A :=
-  Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' L
-
 /-- **Algebraically closed tensor criterion for regularity**: for any algebraically closed field
 `L` over `k`, `F ⊗[k] L` is a domain if and only if `k` is integrally closed in `F` and `F / k` is
 geometrically reduced. -/
@@ -221,7 +212,7 @@ theorem isDomain_tensorProduct_iff_of_isAlgClosed (L : Type*) [Field L] [Algebra
     [IsAlgClosed L] :
     IsDomain (F ⊗[k] L) ↔ IsIntegrallyClosedIn k F ∧ Algebra.IsGeometricallyReduced k F :=
   ⟨fun _ ↦ ⟨isIntegrallyClosedIn_of_isDomain_tensorProduct L,
-    isGeometricallyReduced_of_isDomain_tensorProduct L⟩,
+    Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' L⟩,
     fun ⟨hex, _⟩ ↦ isDomain_tensorProduct_of_isGeometricallyReduced hex L⟩
 
 /-- **Universal field-extension criterion for regularity**: `F ⊗[k] K` is a domain for every field
@@ -258,7 +249,7 @@ theorem isDomain_tensorProduct_of_isDomain_tensorProduct_isAlgClosed {B : Type*}
   have : IsDomain (FractionRing B ⊗[k] L) :=
     isDomain_tensorProduct_of_isLocalization (nonZeroDivisors B) le_rfl (FractionRing B) L
   have : Algebra.IsGeometricallyReduced k (FractionRing B) :=
-    isGeometricallyReduced_of_isDomain_tensorProduct L
+    Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' L
   have : IsDomain (FractionRing B ⊗[k] A) :=
     isDomain_tensorProduct_of_isGeometricallyReduced
       (isIntegrallyClosedIn_of_isDomain_tensorProduct L) A
@@ -330,7 +321,7 @@ theorem isGeometricallyReduced_right_of_isFractionRing_tensorProduct
     Algebra.IsGeometricallyReduced K Q := by
   have : IsDomain (Q ⊗[K] AlgebraicClosure K) :=
     isDomain_tensorProduct_right_of_isFractionRing_tensorProduct hex (AlgebraicClosure K)
-  exact isGeometricallyReduced_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure K)
+  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure K)
 
 end LeftRegular
 
@@ -368,7 +359,7 @@ theorem isGeometricallyReduced_left_of_isFractionRing_tensorProduct
     Algebra.IsGeometricallyReduced F Q := by
   have : IsDomain (Q ⊗[F] AlgebraicClosure F) :=
     isDomain_tensorProduct_left_of_isFractionRing_tensorProduct hex (AlgebraicClosure F)
-  exact isGeometricallyReduced_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure F)
+  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure F)
 
 end RightRegular
 
@@ -414,7 +405,7 @@ theorem isGeometricallyReduced_right_of_isFractionRing_tensorProduct_of_isAlgClo
     Algebra.IsGeometricallyReduced K Q := by
   have := isDomain_tensorProduct_right_of_isFractionRing_tensorProduct_of_isAlgClosed k A
     (K := K) (Q := Q) (AlgebraicClosure K)
-  exact isGeometricallyReduced_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure K)
+  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure K)
 
 end Right
 
@@ -451,7 +442,7 @@ theorem isGeometricallyReduced_left_of_isFractionRing_tensorProduct_of_isAlgClos
     Algebra.IsGeometricallyReduced F Q := by
   have := isDomain_tensorProduct_left_of_isFractionRing_tensorProduct_of_isAlgClosed k B
     (F := F) (Q := Q) (AlgebraicClosure F)
-  exact isGeometricallyReduced_of_isDomain_tensorProduct (A := Q) (AlgebraicClosure F)
+  exact Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' (A := Q) (AlgebraicClosure F)
 
 end Left
 
