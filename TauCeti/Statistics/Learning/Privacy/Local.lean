@@ -9,7 +9,8 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Statistics.Learning.Privacy.Basic
 import Mathlib.Probability.Kernel.Integral
-import TauCeti.InformationTheory.KullbackLeibler.QuadraticBound
+import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
@@ -32,10 +33,9 @@ entropy is at most `δ²`.
 * `ProbabilityTheory.Kernel.abs_measureReal_comp_sub_le_of_isLocallyPrivate`: the eventwise bound
   `|(Q ∘ₘ P₁) A - (Q ∘ₘ P₂) A| ≤ (e^ε - 1) (tvDist P₁ P₂ / 2) (Q ∘ₘ P₂) A`.
 * `ProbabilityTheory.Kernel.klDiv_comp_le_of_isLocallyPrivate`: the one-sided contraction.
-* `ProbabilityTheory.Kernel.klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate`:
-  the symmetrized relative entropy is at most `2 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`.
 * `ProbabilityTheory.Kernel.klDiv_add_klDiv_le_of_isLocallyPrivate`:
-  the same with the constant `4` of Duchi, Jordan and Wainwright.
+  the symmetrized relative entropy is at most `2 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`,
+  strengthening the constant `4` of Duchi, Jordan and Wainwright.
 
 ## References
 
@@ -64,7 +64,7 @@ theorem abs_measureReal_comp_sub_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMark
       (Real.exp ε - 1) * (tvDist P₁ P₂ / 2) * (Q ∘ₘ P₂).real A := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure P₁
   have he1 : 0 ≤ Real.exp ε - 1 := sub_nonneg.2 <|
-    hQ.one_le_exp (x := Classical.arbitrary X) MeasurableSet.univ (by simp)
+    Real.one_le_exp_iff.2 (hQ.nonneg (x := Classical.arbitrary X) MeasurableSet.univ (by simp))
   set q : X → ℝ := fun x ↦ (Q x).real A
   have hqm : Measurable q := (Q.measurable_coe hA).ennreal_toReal
   -- the infimum `m` of the release probabilities of `A`, which all lie in `[m, e^ε m]`
@@ -76,10 +76,8 @@ theorem abs_measureReal_comp_sub_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMark
       rw [div_le_iff₀ (Real.exp_pos _), mul_comm]
       exact hQ.measureReal_le x x' hA
     rwa [div_le_iff₀ (Real.exp_pos _), mul_comm] at this
-  have hreal (P : Measure X) [IsProbabilityMeasure P] : (Q ∘ₘ P).real A = ∫ x, q x ∂P := by
-    rw [measureReal_def, Measure.bind_apply hA Q.aemeasurable,
-      ← integral_toReal (Q.measurable_coe hA).aemeasurable (ae_of_all _ fun x ↦ by finiteness)]
-    simp only [q, measureReal_def]
+  have hreal (P : Measure X) [IsProbabilityMeasure P] : (Q ∘ₘ P).real A = ∫ x, q x ∂P :=
+    Measure.bind_apply_real Q.aemeasurable hA (ae_of_all _ fun x ↦ by finiteness)
   have hint (P : Measure X) [IsProbabilityMeasure P] : Integrable q P :=
     IsMarkovKernel.integrable P Q hA
   -- centre `q` at the midpoint of `[m, e^ε m]` and apply the total variation bound
@@ -113,13 +111,14 @@ theorem klDiv_comp_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel Q]
     klDiv (Q ∘ₘ P₁) (Q ∘ₘ P₂) ≤
       ENNReal.ofReal ((Real.exp ε - 1) ^ 2 * (tvDist P₁ P₂ / 2) ^ 2) := by
   rw [← mul_pow]
-  exact Measure.klDiv_le_ofReal_sq_of_abs_measureReal_sub_le _ _ fun A hA ↦
-    abs_measureReal_comp_sub_le_of_isLocallyPrivate Q hQ P₁ P₂ hA
+  simpa using Measure.klDiv_le_ofReal_sq_of_abs_measureReal_sub_le _ _ (fun A hA ↦
+    abs_measureReal_comp_sub_le_of_isLocallyPrivate Q hQ P₁ P₂ hA)
 
 /-- **Contraction under local privacy**, with the constant `2`: for an `ε`-locally private Markov
 kernel `Q`, the symmetrized relative entropy of the release laws is at most
-`2 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`. -/
-theorem klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel Q]
+`2 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`, strengthening the constant `4` of Duchi, Jordan and
+Wainwright. -/
+theorem klDiv_add_klDiv_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel Q]
     (hQ : IsLocallyPrivate (fun x ↦ Q x) ε) (P₁ P₂ : Measure X) [IsProbabilityMeasure P₁]
     [IsProbabilityMeasure P₂] :
     klDiv (Q ∘ₘ P₁) (Q ∘ₘ P₂) + klDiv (Q ∘ₘ P₂) (Q ∘ₘ P₁) ≤
@@ -131,16 +130,5 @@ theorem klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate (Q : Kernel X Y) [IsMarko
   rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1
   ring
-
-/-- **Contraction under local privacy** (Duchi, Jordan and Wainwright): for an `ε`-locally private
-Markov kernel `Q`, the symmetrized relative entropy of the release laws is at most
-`4 (e^ε - 1)² (tvDist P₁ P₂ / 2)²`, where `tvDist P₁ P₂ / 2 = sup_B |P₁ B - P₂ B|`. -/
-theorem klDiv_add_klDiv_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel Q]
-    (hQ : IsLocallyPrivate (fun x ↦ Q x) ε) (P₁ P₂ : Measure X) [IsProbabilityMeasure P₁]
-    [IsProbabilityMeasure P₂] :
-    klDiv (Q ∘ₘ P₁) (Q ∘ₘ P₂) + klDiv (Q ∘ₘ P₂) (Q ∘ₘ P₁) ≤
-      ENNReal.ofReal (4 * (Real.exp ε - 1) ^ 2 * (tvDist P₁ P₂ / 2) ^ 2) :=
-  (klDiv_add_klDiv_le_two_mul_of_isLocallyPrivate Q hQ P₁ P₂).trans <|
-    ENNReal.ofReal_le_ofReal (by gcongr; norm_num)
 
 end ProbabilityTheory.Kernel

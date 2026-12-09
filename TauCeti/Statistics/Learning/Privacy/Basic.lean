@@ -46,7 +46,7 @@ functions with values in `[0, 1]` (`TauCeti.IsDifferentiallyPrivate.lintegral_le
   probability measures as values and Markov kernels, and group privacy for `δ = 0`.
 * `TauCeti.isLocallyPrivate_iff_isDifferentiallyPrivate`: local privacy is differential privacy
   on data sets of one record; `TauCeti.IsLocallyPrivate.postProcess` is post-processing for it.
-* `TauCeti.IsLocallyPrivate.one_le_exp`, `TauCeti.IsLocallyPrivate.nonneg`: a locally private
+* `TauCeti.IsLocallyPrivate.nonneg`: a locally private
   release mechanism that gives some event nonzero probability has `ε ≥ 0`.
 
 The layer-cake proof of the function form follows the first stage of the proof of
@@ -222,18 +222,12 @@ theorem IsLocallyPrivate.mono (h : IsLocallyPrivate Q ε) (hε : ε ≤ ε') :
   (h.measureReal_le x x' hB).trans (by gcongr)
 
 /-- An `ε`-locally private release mechanism that gives some event nonzero probability has
-`e^ε ≥ 1`. -/
-theorem IsLocallyPrivate.one_le_exp (h : IsLocallyPrivate Q ε) {x : X}
-    {B : Set Y} (hB : MeasurableSet B) (hx : (Q x).real B ≠ 0) : 1 ≤ Real.exp ε := by
-  have h1 := h.measureReal_le x x hB
-  have hpos : 0 < (Q x).real B := measureReal_nonneg.lt_of_ne' hx
-  exact le_of_mul_le_mul_right (by linarith) hpos
-
-/-- An `ε`-locally private release mechanism that gives some event nonzero probability has
 `ε ≥ 0`. -/
 theorem IsLocallyPrivate.nonneg (h : IsLocallyPrivate Q ε) {x : X}
-    {B : Set Y} (hB : MeasurableSet B) (hx : (Q x).real B ≠ 0) : 0 ≤ ε :=
-  Real.one_le_exp_iff.1 (h.one_le_exp hB hx)
+    {B : Set Y} (hB : MeasurableSet B) (hx : (Q x).real B ≠ 0) : 0 ≤ ε := by
+  have h1 := h.measureReal_le x x hB
+  have hpos : 0 < (Q x).real B := measureReal_nonneg.lt_of_ne' hx
+  exact Real.one_le_exp_iff.1 (le_of_mul_le_mul_right (by linarith) hpos)
 
 /-- Local privacy is differential privacy, with `δ = 0`, on data sets of one record. -/
 theorem isLocallyPrivate_iff_isDifferentiallyPrivate [DecidableEq X] :
