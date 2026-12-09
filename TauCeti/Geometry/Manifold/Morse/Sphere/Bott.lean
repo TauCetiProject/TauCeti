@@ -223,6 +223,16 @@ theorem deriv_mul_sub_pow_three_eq_zero_of_sq_eq {t : ℝ} (ht : t ^ 2 = b / 3) 
   simp only [deriv_mul_sub_pow_three, ht]
   ring
 
+/-- For `0 ≤ b`, the derivative of `b t - t³` vanishes at `√(b / 3)`. -/
+theorem deriv_mul_sub_pow_three_sqrt_eq_zero (hb : 0 ≤ b) :
+    deriv (fun t : ℝ ↦ b * t - t ^ 3) √(b / 3) = 0 :=
+  deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb)
+
+/-- For `0 ≤ b`, the derivative of `b t - t³` vanishes at `-√(b / 3)`. -/
+theorem deriv_mul_sub_pow_three_neg_sqrt_eq_zero (hb : 0 ≤ b) :
+    deriv (fun t : ℝ ↦ b * t - t ^ 3) (-√(b / 3)) = 0 :=
+  deriv_mul_sub_pow_three_eq_zero_of_sq_eq ((neg_sq _).trans (sq_sqrt_div_three hb))
+
 /-- The derivative of `b t - t³` is negative below `-√(b / 3)`. -/
 theorem deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt {t : ℝ} (ht : t < -√(b / 3)) :
     deriv (fun t : ℝ ↦ b * t - t ^ 3) t < 0 := by
@@ -304,7 +314,7 @@ theorem isNondegenerateCriticalSubmanifold_mul_sub_pow_three_comp_sphereHeight_o
   have ha := sqrt_div_three_mem_Ioo hb₀ hb₃
   exact i.isNondegenerateCriticalSubmanifold_comp_sphereHeight hk hi ha.2.ne
     (by linarith [ha.1]) hdim (by fun_prop)
-    (deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le))
+    (deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le)
     (iteratedDeriv_two_mul_sub_pow_three_sqrt_neg hb₀).ne
 
 end SmoothEmbedding
@@ -317,7 +327,7 @@ theorem manifoldMorseIndex_mul_sub_pow_three_comp_sphereHeight_of_eq_sqrt (hb₀
   have ha := sqrt_div_three_mem_Ioo hb₀ hb₃
   exact manifoldMorseIndex_comp_sphereHeight_eq_one_of_iteratedDeriv_two_neg hx ha.2.ne
     (by linarith [ha.1]) (by fun_prop)
-    (deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le))
+    (deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le)
     (iteratedDeriv_two_mul_sub_pow_three_sqrt_neg hb₀)
 
 namespace SmoothEmbedding
@@ -331,7 +341,7 @@ theorem isNondegenerateCriticalSubmanifold_mul_sub_pow_three_comp_sphereHeight_o
   have ha := sqrt_div_three_mem_Ioo hb₀ hb₃
   refine i.isNondegenerateCriticalSubmanifold_comp_sphereHeight hk hi (by linarith [ha.1])
     (by linarith [ha.2]) hdim (by fun_prop)
-    (deriv_mul_sub_pow_three_eq_zero_of_sq_eq ((neg_sq _).trans (sq_sqrt_div_three hb₀.le))) ?_
+    (deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀.le) ?_
   rw [iteratedDeriv_two_mul_sub_pow_three]
   linarith [ha.1]
 
@@ -344,7 +354,7 @@ theorem manifoldMorseIndex_mul_sub_pow_three_comp_sphereHeight_of_eq_neg_sqrt (h
     manifoldMorseIndex (𝓡 n) ((fun t : ℝ ↦ b * t - t ^ 3) ∘ sphereHeight v) x = 0 := by
   refine manifoldMorseIndex_scalar_comp_eq_zero_of_iteratedDeriv_two_nonneg
     (contMDiff_sphereHeight v x) (by fun_prop)
-    (hx ▸ deriv_mul_sub_pow_three_eq_zero_of_sq_eq ((neg_sq _).trans (sq_sqrt_div_three hb))) ?_
+    (hx ▸ deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb) ?_
   rw [iteratedDeriv_two_mul_sub_pow_three, hx]
   nlinarith [Real.sqrt_nonneg (b / 3)]
 

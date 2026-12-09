@@ -357,22 +357,19 @@ theorem frontier_setOf_inner_nonneg :
 theorem closure_setOf_inner_pos :
     closure {x : sphere (0 : E) 1 | 0 < ⟪(x : E), (p : E)⟫} =
       {x : sphere (0 : E) 1 | 0 ≤ ⟪(x : E), (p : E)⟫} := by
-  refine Subset.antisymm (closure_minimal (fun x (hx : 0 < _) ↦ mem_ofPred_eq ▸ hx.le)
-    (isClosed_le continuous_const (by fun_prop))) fun x hx ↦ ?_
-  rw [mem_ofPred_eq] at hx
-  rcases hx.lt_or_eq with h | h
-  · exact subset_closure h
-  · -- A point `u` of the equator is the limit of the latitude over `u` as `t → 0⁺`.
-    obtain ⟨u, rfl⟩ : x ∈ range (equatorInclusion (p : E)) := by
-      rw [range_equatorInclusion, mem_inter_iff, mem_ofPred_eq, mem_ofPred_eq, inner_neg_right,
-        ← h, neg_zero]
-      exact ⟨le_rfl, le_rfl⟩
-    have h₀ : latitude p u 0 = equatorInclusion (p : E) u := by
-      ext1
-      simp [coe_latitude_of_mem p u (t := 0) ⟨by norm_num, by norm_num⟩]
-    rw [← h₀]
-    exact map_mem_closure (s := Ioi 0) (continuous_latitude p continuous_const continuous_id)
-      (by simp) fun t (ht : 0 < t) ↦ by simp [coe_projIcc, ht]
+  -- The open hemisphere around `p` is the complement of the closed hemisphere around `-p`, whose
+  -- frontier is the equator.
+  have h : {x : sphere (0 : E) 1 | 0 < ⟪(x : E), (p : E)⟫} =
+      {x : sphere (0 : E) 1 | 0 ≤ ⟪(x : E), ((-p : sphere (0 : E) 1) : E)⟫}ᶜ := by
+    ext
+    simp [inner_neg_right]
+  rw [closure_eq_self_union_frontier, h, frontier_compl, frontier_setOf_inner_nonneg,
+    range_equatorInclusion, ← h]
+  ext x
+  simp only [mem_union, mem_inter_iff, mem_ofPred_eq, coe_neg_sphere, inner_neg_right, neg_neg,
+    neg_nonneg]
+  exact ⟨fun hx ↦ hx.elim le_of_lt And.right,
+    fun hx ↦ hx.lt_or_eq.imp_right fun hx ↦ ⟨hx.ge, hx.le⟩⟩
 
 /-- The inner product of `z : S(E)` against `p : S(E)` lies strictly between `-1` and `1` if and
 only if `z` is neither `p` nor `-p`. -/

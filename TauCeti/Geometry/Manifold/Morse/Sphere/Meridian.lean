@@ -657,7 +657,7 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_lt_neg_s
     simp
   · convert hγ.tendsto_atTop_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       le_rfl (by linarith) ⟨h₀, h₁⟩ hderiv
-      (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, ha]))) using 4
+      (Or.inr (deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb)) using 4
     rw [neg_sq, ha]
 
 /-- **The trajectories of `b h - h³` between the critical latitudes run from the upper to the
@@ -687,11 +687,11 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_mem_Ioo
     deriv_mul_sub_pow_three_pos_of_mem_Ioo hc
   constructor
   · convert hγ.tendsto_atBot_of_neg_mgradient_comp_sphereHeight_of_deriv_pos hsymm (by fun_prop)
-      (by linarith) ha₁ h₀ hderiv (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq ha)) using 4
+      (by linarith) ha₁ h₀ hderiv (Or.inr (deriv_mul_sub_pow_three_sqrt_eq_zero hb₀)) using 4
     rw [ha]
   · convert hγ.tendsto_atTop_of_neg_mgradient_comp_sphereHeight_of_deriv_pos hsymm (by fun_prop)
       (by linarith) ha₁ h₀ hderiv
-      (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, ha]))) using 4
+      (Or.inr (deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀)) using 4
     rw [neg_sq, ha]
 
 /-- **The trajectories of `b h - h³` above the upper critical latitude run from it to the north
@@ -716,7 +716,7 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_sqrt_lt
   constructor
   · convert hγ.tendsto_atBot_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       (by linarith) le_rfl ⟨h₀, h₁⟩ hderiv
-      (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq ha)) using 4
+      (Or.inr (deriv_mul_sub_pow_three_sqrt_eq_zero hb)) using 4
     rw [ha]
   · convert hγ.tendsto_atTop_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       (by linarith) le_rfl ⟨h₀, h₁⟩ hderiv (Or.inl rfl) using 2

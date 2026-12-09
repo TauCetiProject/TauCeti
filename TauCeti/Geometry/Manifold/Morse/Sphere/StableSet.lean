@@ -575,7 +575,7 @@ south pole flows down to the latitude `C₀ : h = -a`. -/
 theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_mul_sub_pow_three :
     Φ.unstableSet (-v) = sphereHeight v ⁻¹' Ico (-1) (-√(b / 3)) := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
+  have h₀ := deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀.le
   exact unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg hΦ hsymm (by fun_prop)
     (by linarith) (by linarith) (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
     (.inr h₀)
@@ -585,7 +585,7 @@ the reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad (
 stable set of the south pole is the pole alone. -/
 theorem stableSet_neg_eq_singleton_mul_sub_pow_three : Φ.stableSet (-v) = {-v} := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
+  have h₀ := deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀.le
   exact stableSet_neg_eq_singleton_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith)
     (by linarith) (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2) (.inr h₀)
 
@@ -598,7 +598,7 @@ theorem stableSet_latitude_neg_sqrt_eq_image_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u (-√(b / 3))) = latitude v u '' Ioo (-1) √(b / 3) := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
+  have h₁ := deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le
   exact stableSet_latitude_eq_image_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
     (by linarith) (by linarith) ha₁.le (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
     (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo) (.inl rfl) (.inr h₁) u
@@ -611,7 +611,7 @@ theorem unstableSet_latitude_neg_sqrt_eq_singleton_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u (-√(b / 3))) = {latitude v u (-√(b / 3))} := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
+  have h₁ := deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le
   exact unstableSet_latitude_eq_singleton_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
     (by linarith) (by linarith) ha₁.le (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
     (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo) (.inl rfl) (.inr h₁) u
@@ -625,7 +625,7 @@ theorem unstableSet_latitude_sqrt_eq_image_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u √(b / 3)) = latitude v u '' Ioo (-√(b / 3)) 1 := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
+  have h₀ := deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀.le
   exact unstableSet_latitude_eq_image_of_deriv_pos_of_deriv_neg hΦ hsymm (by fun_prop)
     (by linarith) (by linarith) ha₁ le_rfl (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo)
     (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₀) (.inl rfl) u
@@ -638,7 +638,7 @@ theorem stableSet_latitude_sqrt_eq_singleton_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u √(b / 3)) = {latitude v u √(b / 3)} := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
+  have h₀ := deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀.le
   exact stableSet_latitude_eq_singleton_of_deriv_pos_of_deriv_neg hΦ hsymm (by fun_prop)
     (by linarith) (by linarith) ha₁ le_rfl (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo)
     (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₀) (.inl rfl) u
@@ -650,7 +650,7 @@ north pole receives the trajectories from the latitude `C₃ : h = a`. -/
 theorem stableSet_eq_preimage_sphereHeight_Ioc_mul_sub_pow_three :
     Φ.stableSet v = sphereHeight v ⁻¹' Ioc √(b / 3) 1 := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
+  have h₁ := deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le
   exact stableSet_eq_preimage_sphereHeight_Ioc_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith)
     ha₁ (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₁)
 
@@ -659,7 +659,7 @@ under the reflections in the hyperplanes containing `v` and a flow `Φ` along `-
 the unstable set of the north pole is the pole alone. -/
 theorem unstableSet_eq_singleton_mul_sub_pow_three : Φ.unstableSet v = {v} := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
-  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
+  have h₁ := deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le
   exact unstableSet_eq_singleton_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith) ha₁
     (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₁)
 
