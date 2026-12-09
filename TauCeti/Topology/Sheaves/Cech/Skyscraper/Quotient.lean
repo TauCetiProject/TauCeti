@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Sheaves.Cech.LongExactSequence
-public import TauCeti.Topology.Sheaves.Cech.Skyscraper
+public import TauCeti.Topology.Sheaves.Cech.Skyscraper.Basic
 import TauCeti.LinearAlgebra.Exact
 
 /-!

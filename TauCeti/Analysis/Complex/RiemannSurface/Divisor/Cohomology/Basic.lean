@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.FiniteDimensional
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.FiniteDimensional
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.PointTwist
-public import TauCeti.Topology.Sheaves.Cech.SkyscraperQuotient
+public import TauCeti.Topology.Sheaves.Cech.Skyscraper.Quotient
 
 /-!
 # The cohomology sequence of a point twist

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.FiniteDimension
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.FiniteDimensional
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.PointTwist
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Iterate
-public import TauCeti.Topology.Sheaves.Cech.SkyscraperQuotient
+public import TauCeti.Topology.Sheaves.Cech.Skyscraper.Quotient
 
 /-!
 # The point-twist cohomology sequence of a holomorphic bundle
@@ -108,17 +108,6 @@ private theorem shortExact [CompleteSpace F] :
   rw [← pointTwistSequence_def]
   exact pointTwistSequence_shortExact F V p
 
-omit [IsManifold 𝓘(ℂ) 1 X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)] in
-open Classical in
-/-- On global sections, skyscraper evaluation followed by the identification of the global
-sections of the skyscraper with the fibre is evaluation at `p`. -/
-private theorem evaluationToSkyscraper_app_top :
-    (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p).hom.app (op ⊤) ≫
-        (skyscraperSheafGlobalSectionsIso (X := TopCat.of X) p _).hom =
-      ModuleCat.ofHom (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) := by
-  rw [evaluationToSkyscraper_app_of_mem _ _ _ _ _ (Opens.mem_top p)]
-  simp [skyscraperSheafGlobalSectionsIso_hom]
-
 /-- A global section of `V(p)` is the product of a global section of `V` with the canonical
 section of `𝒪(p)` exactly when it vanishes at `p`. -/
 theorem exact_pointTwistInclusion_sectionEval [CompleteSpace F] :
@@ -126,7 +115,8 @@ theorem exact_pointTwistInclusion_sectionEval [CompleteSpace F] :
       (sectionEval 𝓘(ℂ) F (pointTwistCore F V p).Fiber ⊤ p (Opens.mem_top p)) := by
   classical
   have he := (shortExact F V p).exact_app_top_skyscraper
-  rwa [evaluationToSkyscraper_app_top, ModuleCat.hom_ofHom] at he
+  rwa [evaluationToSkyscraper_app_top_comp_skyscraperSheafGlobalSectionsIso_hom,
+    ModuleCat.hom_ofHom] at he
 
 variable [CompactSpace X] [T2Space X]
 
@@ -155,7 +145,8 @@ theorem exact_sectionEval_pointTwistConnecting [CompleteSpace F] :
       (pointTwistConnecting F V p) := by
   classical
   have he := (shortExact F V p).exact_skyscraperConnecting
-  rwa [evaluationToSkyscraper_app_top, ModuleCat.hom_ofHom] at he
+  rwa [evaluationToSkyscraper_app_top_comp_skyscraperSheafGlobalSectionsIso_hom,
+    ModuleCat.hom_ofHom] at he
 
 /-- The kernel of `H¹(X, 𝒪(V)) → H¹(X, 𝒪(V(p)))` consists exactly of the point-twist
 obstructions. -/
