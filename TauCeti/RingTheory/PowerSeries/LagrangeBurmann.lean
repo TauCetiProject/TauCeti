@@ -25,7 +25,8 @@ The Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)`
   from a compositional inverse of `X / Φ` over a field.
 * `PowerSeries.constantCoeff_eq_zero_of_eq_X_mul_subst` and
   `PowerSeries.hasSubst_of_eq_X_mul_subst` show that a solution `T` has zero constant coefficient
-  and admits substitution.
+  and admits substitution, and `PowerSeries.subst_ne_zero_of_eq_X_mul_subst` that substituting it
+  into a series with nonzero constant coefficient gives a nonzero series.
 * `PowerSeries.mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst` gives the
   generating-function identity for `G(T)`.
 * `PowerSeries.coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst` gives the coefficient
@@ -116,6 +117,16 @@ theorem constantCoeff_eq_zero_of_eq_X_mul_subst {Φ T : R⟦X⟧}
 theorem hasSubst_of_eq_X_mul_subst {Φ T : R⟦X⟧}
     (hT : T = X * Φ.subst T) : HasSubst T :=
   .of_constantCoeff_zero' (constantCoeff_eq_zero_of_eq_X_mul_subst hT)
+
+/-- If `T = X Φ(T)`, substituting `T` into a series with nonzero constant coefficient gives a
+nonzero series, since the substitution keeps the constant coefficient. -/
+theorem subst_ne_zero_of_eq_X_mul_subst {Φ T F : R⟦X⟧} (hT : T = X * Φ.subst T)
+    (hF : constantCoeff F ≠ 0) : F.subst T ≠ 0 := by
+  intro h
+  have := congrArg constantCoeff h
+  rw [constantCoeff_subst_of_constantCoeff_zero' (constantCoeff_eq_zero_of_eq_X_mul_subst hT),
+    map_zero] at this
+  exact hF this
 
 private theorem coefficientSeries_eq {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T) (G : R⟦X⟧) :
     coefficientSeries Φ G = coefficientSeries Φ 1 * G.subst T := by

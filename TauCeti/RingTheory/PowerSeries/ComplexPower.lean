@@ -210,6 +210,9 @@ theorem mul_derivative_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoe
     simp [← map_mul, ← Complex.exp_add]
   simp only [formalCpow_def, Derivation.leibniz, derivative_C, mul_zero, add_zero,
     smul_eq_C_mul, smul_eq_mul] at h ⊢
+  -- With `F = C(e^{-ℓ}) P` and `B = F ^ r` (a binomial power), `P ^ r = C(e^{rℓ}) B` and
+  -- `h : F B′ = r B F′`. Multiplying `h` by `C(e^{rℓ}) C(e^ℓ)` gives the claim up to the factor
+  -- `C(e^ℓ) C(e^{-ℓ})`, which is `1` by `hc`; the second summand accounts for that factor.
   linear_combination C (Complex.exp (r * ℓ)) * C (Complex.exp ℓ) * h +
     (C r * C (Complex.exp (r * ℓ)) * (C (Complex.exp (-ℓ)) * P).binomialPow r * d⁄dX P -
       P * C (Complex.exp (r * ℓ)) * d⁄dX ((C (Complex.exp (-ℓ)) * P).binomialPow r)) * hc

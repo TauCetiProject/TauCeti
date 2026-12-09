@@ -13,6 +13,7 @@ import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
+import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -65,12 +66,6 @@ namespace Asymptotics
 private lemma tendsto_ofReal_nhdsGT_zero : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
   (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
 
-/-- The shift `u ↦ c + u` maps `u → 0+` to the right of `c`. -/
-private lemma tendsto_add_nhdsGT_zero (c : ℝ) : Tendsto (fun u : ℝ => c + u) (𝓝[>] 0) (𝓝[>] c) :=
-  tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 c
-    (by simp)).mono_left nhdsWithin_le_nhds,
-    eventually_nhdsWithin_of_forall fun u (hu : 0 < u) => by simpa using hu⟩
-
 /-- `exp (log x) = x` for real `x > 0`, in `ℂ`. -/
 private lemma cexp_ofReal_log {x : ℝ} (hx : 0 < x) : Complex.exp (Real.log x : ℂ) = x := by
   rw [← Complex.ofReal_exp, Real.exp_log hx]
@@ -86,7 +81,7 @@ private lemma hasAsymptoticExpansion_div_cpow {g : ℝ → ℂ} {a : ℝ} {c : �
   have hgN : (fun u : ℝ => g (a + u) - ∑ s ∈ range N, c s * (u : ℂ) ^ ((s : ℂ) + κ))
       =O[𝓝[>] 0] fun u => u ^ ((N : ℝ) + κ.re) := by
     simpa only [Function.comp_def, add_sub_cancel_left] using
-      (hg N).comp_tendsto (tendsto_add_nhdsGT_zero a)
+      (hg N).comp_tendsto (TauCeti.tendsto_const_add_nhdsGT_zero a)
   have h1 : (fun u : ℝ => (u : ℂ) ^ (-κ)) =O[𝓝[>] 0] fun u => u ^ (-κ.re) := by
     refine IsBigO.of_bound 1 ?_
     filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
@@ -224,9 +219,13 @@ private lemma cpow_eq_cpow_div_mul_cpow {y P v μ : ℝ} (hy : 0 < y) (hP : 0 < 
     (hv : y ^ μ * P = v) (z : ℂ) :
     (y : ℂ) ^ z = (v : ℂ) ^ (z / μ) * (P : ℂ) ^ (-z / μ) := by
   have hP0 : (P : ℂ) ≠ 0 := by exact_mod_cast hP.ne'
-  rw [← hv, Complex.ofReal_mul, Complex.ofReal_mul_cpow (Real.rpow_nonneg hy.le _),
-    ← Complex.cpow_mul_ofReal_nonneg hy.le, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 hμ),
-    mul_assoc, ← Complex.cpow_add _ _ hP0, neg_div, add_neg_cancel, Complex.cpow_zero, mul_one]
+  -- `y ^ z = (y ^ μ) ^ (z/μ)`, and `v ^ (z/μ) = (y ^ μ) ^ (z/μ) P ^ (z/μ)`.
+  have hy' : (y : ℂ) ^ z = ((y ^ μ : ℝ) : ℂ) ^ (z / μ) := by
+    rw [← Complex.cpow_mul_ofReal_nonneg hy.le, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 hμ)]
+  have hv' : (v : ℂ) ^ (z / μ) = ((y ^ μ : ℝ) : ℂ) ^ (z / μ) * (P : ℂ) ^ (z / μ) := by
+    rw [← hv, Complex.ofReal_mul, Complex.ofReal_mul_cpow (Real.rpow_nonneg hy.le _)]
+  rw [hy', hv', mul_assoc, ← Complex.cpow_add _ _ hP0]
+  simp [neg_div]
 
 /-- The scale of DLMF 2.3.16 in terms of `w = v ^ (1/μ)`:
 `v ^ ((s + λ - μ)/μ) = v ^ ((λ - μ)/μ) w ^ s` for `v > 0`. -/
@@ -313,8 +312,8 @@ theorem hasAsymptoticExpansion_laplace_amplitude {T : ℝ → ℝ} (hε : 0 < ε
   obtain ⟨hpT, hTt⟩ := hmono.eventually_apply_and_tendsto_of_leftInvOn hpc hab
     fun t ht => hT t ⟨ht.1, ht.2.trans_lt hbε⟩
   -- With `v = p(t) - p(a)`, `T(p(a) + v)` solves `p(t) = p(a) + v` and `T(p(a) + v) - a → 0+`.
-  replace hpT := (tendsto_add_nhdsGT_zero (p a)).eventually hpT
-  replace hTt := hTt.comp (tendsto_add_nhdsGT_zero (p a))
+  replace hpT := (TauCeti.tendsto_const_add_nhdsGT_zero (p a)).eventually hpT
+  replace hTt := hTt.comp (TauCeti.tendsto_const_add_nhdsGT_zero (p a))
   have hy : Tendsto (fun v => T (p a + v) - a) (𝓝[>] 0) (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.2 ⟨tendsto_sub_nhds_zero_iff.2 (hTt.mono_right nhdsWithin_le_nhds),
       (hTt.eventually self_mem_nhdsWithin).mono fun v (hv : a < _) => sub_pos.2 hv⟩
