@@ -18,7 +18,10 @@ representation of `N` on `k[N]` along `p` gives a representation of `M` that is 
 `N` is the disjoint union of the sets `p(M) T i`, on each of which `M` acts
 simply transitively by left multiplication through `p`
 (`Representation.freeEquivLeftRegularCompOfBijective`). The generator `i` corresponds to the
-monomial at `T i` (`Representation.freeEquivLeftRegularCompOfBijective_single`).
+monomial at `T i` (`Representation.freeEquivLeftRegularCompOfBijective_single`). Consequently an
+`M`-equivariant linear map out of `k[N]` is the same as a family of vectors indexed by `I`, its
+values at the monomials `T i` (`Representation.leftRegularCompMapEquivOfBijective`):
+`Hom_{k[M]}(k[N], V) ≃ (I → V)`.
 
 Two transversals are used:
 
@@ -36,6 +39,8 @@ Two transversals are used:
 
 * `Representation.freeEquivLeftRegularCompOfBijective`: the regular representation of `N`
   restricted along `p : M →* N` is free on any transversal of the image of `p`.
+* `Representation.leftRegularCompMapEquivOfBijective`: an equivariant map out of the restricted
+  regular representation is the family of its values on a transversal.
 * `Representation.freeEquivLeftRegularComp`: the regular representation of `N` restricted along an
   injective `p : M →* N` is the free representation of `M` on the cosets of `p.range`.
 * `Representation.freeEquivLeftRegularCompOfZPowers`: the regular representation of `ℤ` restricted
@@ -98,6 +103,52 @@ theorem freeEquivLeftRegularCompOfZPowers_single (ψ : M →* N) (WM : M ≃* Mu
     freeEquivLeftRegularCompOfZPowers k ψ WM WN hd hψ (Finsupp.single i (single m r)) =
       single (ψ m * WN.symm (.ofAdd (i : ℤ))) r :=
   freeEquivLeftRegularCompOfBijective_single k ψ _ _ i m r
+
+section Hom
+
+variable {V : Type*} [AddCommMonoid V] [Module k V] (σ : Representation k M V)
+
+/-- **Equivariant maps out of the restricted regular representation are families on a
+transversal.** For `p : M →* N` and `T : I → N` such that every element of `N` is uniquely
+`p m * T i`, an `M`-equivariant linear map `F : k[N] → V` is determined by its values `F [T i]`,
+and these values are arbitrary: `F ↦ (F [T i])ᵢ` is a linear equivalence
+`Hom_{k[M]}(k[N], V) ≃ (I → V)`. The inverse sends `v` to the map with `[p m * T i] ↦ σ m (v i)`
+(`Representation.leftRegularCompMapEquivOfBijective_symm_single`). -/
+def leftRegularCompMapEquivOfBijective (p : M →* N) (T : I → N)
+    (hT : Function.Bijective fun im : Σ _ : I, M ↦ p im.2 * T im.1) :
+    IntertwiningMap ((leftRegular k N).comp p) σ ≃ₗ[k] (I → V) where
+  toFun F i := F (single (T i) 1)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun v :=
+    (freeLift σ v).comp (freeEquivLeftRegularCompOfBijective k p T hT).symm.toIntertwiningMap
+  left_inv F := by
+    refine IntertwiningMap.ext (MonoidAlgebra.lhom_ext' fun n ↦ LinearMap.ext_ring ?_)
+    obtain ⟨⟨i, m⟩, rfl⟩ := hT.2 n
+    have h := (freeEquivLeftRegularCompOfBijective k p T hT).symm_apply_apply
+      (Finsupp.single i (single m 1))
+    rw [freeEquivLeftRegularCompOfBijective_single] at h
+    simp [h, ← F.isIntertwining]
+  right_inv v := funext fun i ↦ by
+    have h := (freeEquivLeftRegularCompOfBijective k p T hT).symm_apply_apply
+      (Finsupp.single i (single 1 1))
+    rw [freeEquivLeftRegularCompOfBijective_single, map_one, one_mul] at h
+    simp [h]
+
+/-- The equivariant map with values `v` at the monomials `T i` sends `[p m * T i]` to
+`σ m (v i)`. -/
+@[simp]
+theorem leftRegularCompMapEquivOfBijective_symm_single (p : M →* N) (T : I → N)
+    (hT : Function.Bijective fun im : Σ _ : I, M ↦ p im.2 * T im.1) (v : I → V) (i : I) (m : M)
+    (r : k) :
+    (leftRegularCompMapEquivOfBijective k σ p T hT).symm v (single (p m * T i) r) =
+      r • σ m (v i) := by
+  have h := (freeEquivLeftRegularCompOfBijective k p T hT).symm_apply_apply
+    (Finsupp.single i (single m r))
+  rw [freeEquivLeftRegularCompOfBijective_single] at h
+  simp [leftRegularCompMapEquivOfBijective, h]
+
+end Hom
 
 end Monoid
 
