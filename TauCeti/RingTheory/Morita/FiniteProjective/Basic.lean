@@ -31,8 +31,10 @@ universe w u
 
 variable (A : Type u) [Ring A]
 
-/-- The one-object module equivalence restricts to the finitely generated projectives. -/
-noncomputable def finiteProjectiveModulesEquivProj :
+/-- The one-object module equivalence restricts to the finitely generated projectives. Its body is
+exposed so that the image of `P` has, definitionally, the image of `P.obj` under
+`moduleCatEquivModCat A` as underlying module. -/
+@[expose] noncomputable def finiteProjectiveModulesEquivProj :
     (finiteProjectiveModules A).FullSubcategory ≌
       (ModCat.proj (SingleObj Aᵐᵒᵖ)).FullSubcategory :=
   (moduleCatEquivModCat A).congrFullSubcategory <| by

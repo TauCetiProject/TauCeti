@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.BalancedTor.Basic
+public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Transpose
+public import TauCeti.RingTheory.Morita.FiniteProjective.Dual
+
+/-!
+# `Tor` of the Auslander–Reiten transpose over a ring
+
+For a ring `A`, a finite projective presentation `P₁ ⟶ P₀ ⟶ X ⟶ 0` of a left `A`-module and any
+left `A`-module `N`, this file proves the Auslander–Bridger formula
+
+  `stable Hom_A(X, N) ≃ Tor₁^A(Tr X, N)`,
+
+additively and naturally in `N` (`TauCeti.stableHomAddEquivBalancedTorTranspose` and
+`TauCeti.stableHomAddEquivBalancedTorTranspose_naturality`). Here `Tr X` is the right module
+`TauCeti.AuslanderReitenTranspose`, the cokernel of the dual map `P₀* ⟶ P₁*`, and the stable Hom
+group is the group of morphisms in the projective stable category of `ModuleCat A`.
+
+The formula is deduced from its preadditive version over the one-object category `SingleObj Aᵐᵒᵖ`,
+`TauCeti.ModCat.stableHomAddEquivTorTranspose`. Under `moduleCatMulOppositeEquivModCatOp`, the
+transpose of a morphism `u` of finitely generated projective modules corresponds to
+`TauCeti.ModCat.transpose` of its image under `finiteProjectiveModulesEquivProj`
+(`TauCeti.moduleCatMulOppositeEquivModCatOpTransposeIso`), since both are cokernels of dual maps
+and the duals correspond (`TauCeti.finiteProjectiveModulesEquivProjDualIso`). The equivalence
+`moduleCatEquivModCat` identifies the projective stable categories, and `BalancedTor` corresponds
+to `ModCat.tor` (`TauCeti.balancedTorForgetIso`).
+
+## References
+
+* M. Auslander, *Functors and morphisms determined by objects*, in: Representation theory of
+  algebras (Philadelphia, 1976), Lecture Notes in Pure Appl. Math. 37, Dekker, 1978, 1–244,
+  Part I, Proposition 3.2.
+* M. Auslander, M. Bridger, *Stable module theory*, Mem. Amer. Math. Soc. 94 (1969), Chapter 2,
+  §1, for the transpose.
+* H. Krause, *A short proof for Auslander's defect formula*, Linear Algebra Appl. 365 (2003),
+  267–270.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits Opposite
+
+universe t u
+
+namespace TauCeti
+
+variable {A : Type u} [Ring A]
+
+section Transpose
+
+variable {P Q : (finiteProjectiveModules A).FullSubcategory} (u : P ⟶ Q)
+
+/-- The Auslander–Reiten transpose of a morphism `u` of finitely generated projective
+modules is the cokernel of its dual map. -/
+private def auslanderReitenTransposeIsoCokernel :
+    ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose u.hom.hom) ≅
+      cokernel (ModuleCat.ofHom (u.hom.hom.lcomp Aᵐᵒᵖ A)) :=
+  IsColimit.coconePointUniqueUpToIso
+    (ModuleCat.isColimitCokernelCofork _
+      (ModuleCat.ofHom (AuslanderReitenTranspose.mk u.hom.hom))
+      (LinearMap.exact_iff.2 (AuslanderReitenTranspose.ker_mk _))
+      (AuslanderReitenTranspose.mk_surjective _))
+    (colimit.isColimit _)
+
+/-- Under the one-object module equivalences, the Auslander–Reiten transpose of a morphism `u`
+of finitely generated projective modules is the transpose `ModCat.transpose` of the image of `u`
+in the finitely generated projective modules over `SingleObj Aᵐᵒᵖ`. -/
+def moduleCatMulOppositeEquivModCatOpTransposeIso :
+    (moduleCatMulOppositeEquivModCatOp A).functor.obj
+        (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose u.hom.hom)) ≅
+      ModCat.transpose ((finiteProjectiveModulesEquivProj A).functor.map u) :=
+  (moduleCatMulOppositeEquivModCatOp A).functor.mapIso (auslanderReitenTransposeIsoCokernel u) ≪≫
+    PreservesCokernel.iso _ _ ≪≫
+      cokernel.mapIso _ _ (finiteProjectiveModulesEquivProjDualIso A Q)
+        (finiteProjectiveModulesEquivProjDualIso A P)
+        (finiteProjectiveModulesEquivProjDualIso_hom_naturality A u)
+
+end Transpose
+
+section Cokernel
+
+variable {P Q : (finiteProjectiveModules A).FullSubcategory} (u : P ⟶ Q) {X : ModuleCat.{u} A}
+  (π : Q.obj ⟶ X)
+
+/-- A module presented by a morphism `u` of finitely generated projective modules corresponds to
+the cokernel of the image of `u` over `SingleObj Aᵐᵒᵖ`. -/
+private def moduleCatEquivModCatObjIsoCokernel (hπ : Function.Exact u.hom.hom π.hom)
+    (hπ' : Function.Surjective π) :
+    (moduleCatEquivModCat A).functor.obj X ≅
+      cokernel ((finiteProjectiveModulesEquivProj A).functor.map u).hom :=
+  (moduleCatEquivModCat A).functor.mapIso
+      (IsColimit.coconePointUniqueUpToIso (ModuleCat.isColimitCokernelCofork u.hom π hπ hπ')
+        (colimit.isColimit _)) ≪≫
+    PreservesCokernel.iso _ _
+
+end Cokernel
+
+section Stable
+
+/-- The equivalence `moduleCatEquivModCat` identifies the stable Hom groups over `A` with those
+over `SingleObj Aᵐᵒᵖ`. -/
+private def stableHomAddEquivModCat (X N : ModuleCat.{u} A) :
+    ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+        (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) ≃+
+      ((ExactStructure.abelian (ModCat.{u} (SingleObj Aᵐᵒᵖ))).projectiveStableFunctor.obj
+          ((moduleCatEquivModCat A).functor.obj X) ⟶
+        (ExactStructure.abelian (ModCat.{u} (SingleObj Aᵐᵒᵖ))).projectiveStableFunctor.obj
+          ((moduleCatEquivModCat A).functor.obj N)) :=
+  MorphismIdeal.mapHomAddEquiv (moduleCatEquivModCat A).fullyFaithfulFunctor
+    (ExactStructure.projectiveStableIdeal_eq_comap_of_equivalence _ _ _ fun _ ↦ by
+      rw [ExactStructure.abelian_isProjective_iff, ExactStructure.abelian_isProjective_iff,
+        Equivalence.map_projective_iff]) X N
+
+/-- Precomposition with the inverse of an isomorphism commutes with postcomposition. -/
+private theorem homCongr_refl_comp {𝒞 : Type*} [Category* 𝒞] [Preadditive 𝒞] {Y Y' Z Z' : 𝒞}
+    (α : Y ≅ Y') (ψ : Y ⟶ Z) (h : Z ⟶ Z') :
+    (Linear.homCongr ℤ α (Iso.refl Z')).toAddEquiv (ψ ≫ h) =
+      (Linear.homCongr ℤ α (Iso.refl Z)).toAddEquiv ψ ≫ h := by
+  change (α.inv ≫ ψ ≫ h) ≫ 𝟙 _ = ((α.inv ≫ ψ) ≫ 𝟙 _) ≫ h
+  simp
+
+end Stable
+
+variable (R : Type t) [CommRing R] [Algebra R A]
+
+/-- The right-hand side of `balancedTorForgetIso` at a right module `M`, as a composite. Stating
+this definitional equality separately keeps elaboration of `torTransposeIso` fast. -/
+private theorem comp_tor_obj_eq (M : ModuleCat.{u} Aᵐᵒᵖ) :
+    (moduleCatEquivModCat A).functor ⋙
+        (ModCat.tor 1).obj ((moduleCatMulOppositeEquivModCatOp A).functor.obj M) =
+      ((moduleCatMulOppositeEquivModCatOp A).functor ⋙ ModCat.tor 1 ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat A).functor).obj M :=
+  rfl
+
+/-- `Tor₁` of the image over `SingleObj Aᵐᵒᵖ` of the Auslander–Reiten transpose of `u`, as a
+functor of the left module, is `BalancedTor` of the transpose after forgetting the `R`-module
+structure. -/
+private def torTransposeIso {P Q : (finiteProjectiveModules A).FullSubcategory} (u : P ⟶ Q) :
+    (moduleCatEquivModCat A).functor ⋙
+        (ModCat.tor 1).obj (ModCat.transpose ((finiteProjectiveModulesEquivProj A).functor.map u)) ≅
+      (BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose u.hom.hom)) ⋙
+        forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} :=
+  Functor.isoWhiskerLeft _
+      ((ModCat.tor 1).mapIso (moduleCatMulOppositeEquivModCatOpTransposeIso u).symm) ≪≫
+    eqToIso (comp_tor_obj_eq _) ≪≫ ((balancedTorForgetIso R A 1).app _).symm
+
+/-- The components of `torTransposeIso` are natural in the left module. -/
+private theorem torTransposeIso_app_hom_naturality
+    {P Q : (finiteProjectiveModules A).FullSubcategory} (u : P ⟶ Q) {N N' : ModuleCat.{u} A}
+    (g : N ⟶ N')
+    (y : ((ModCat.tor 1).obj
+      (ModCat.transpose ((finiteProjectiveModulesEquivProj A).functor.map u))).obj
+        ((moduleCatEquivModCat A).functor.obj N)) :
+    ((torTransposeIso R u).app N').hom (((ModCat.tor 1).obj
+        (ModCat.transpose ((finiteProjectiveModulesEquivProj A).functor.map u))).map
+          ((moduleCatEquivModCat A).functor.map g) y) =
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose u.hom.hom))).map g
+        (((torTransposeIso R u).app N).hom y) :=
+  NatTrans.naturality_apply (torTransposeIso R u).hom g y
+
+variable {P₀ P₁ : Type u} [AddCommGroup P₀] [Module A P₀] [Module.Finite A P₀]
+  [Module.Projective A P₀] [AddCommGroup P₁] [Module A P₁] [Module.Finite A P₁]
+  [Module.Projective A P₁] {X : ModuleCat.{u} A} {f : P₁ →ₗ[A] P₀} {π : P₀ →ₗ[A] X}
+
+/-- **The Auslander–Bridger formula over a ring.** For a presentation `P₁ ⟶ P₀ ⟶ X ⟶ 0` by
+finitely generated projective left modules and any left module `N`, the group of morphisms from
+`X` to `N` in the projective stable category is isomorphic to `Tor₁^A(Tr X, N)`, where `Tr X` is
+the Auslander–Reiten transpose of `f`. -/
+def stableHomAddEquivBalancedTorTranspose (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) (N : ModuleCat.{u} A) :
+    ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+        (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) ≃+
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).obj N :=
+  let u : FiniteProjectiveModules.of A P₁ ⟶ FiniteProjectiveModules.of A P₀ :=
+    ObjectProperty.homMk (ModuleCat.ofHom f)
+  (stableHomAddEquivModCat X N).trans <|
+    (Linear.homCongr ℤ ((ExactStructure.abelian _).projectiveStableFunctor.mapIso
+      (moduleCatEquivModCatObjIsoCokernel u (ModuleCat.ofHom π) hfπ hπ))
+        (Iso.refl _)).toAddEquiv.trans <|
+    (ModCat.stableHomAddEquivTorTranspose _ _).trans
+      ((torTransposeIso R u).app N).addCommGroupIsoToAddEquiv
+
+/-- The Auslander–Bridger isomorphism over a ring is natural in the left module. -/
+theorem stableHomAddEquivBalancedTorTranspose_naturality (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) {N N' : ModuleCat.{u} A} (g : N ⟶ N')
+    (φ : (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+      (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) :
+    stableHomAddEquivBalancedTorTranspose R hfπ hπ N'
+        (φ ≫ (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.map g) =
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).map g
+        (stableHomAddEquivBalancedTorTranspose R hfπ hπ N φ) := by
+  simp only [stableHomAddEquivBalancedTorTranspose, AddEquiv.trans_apply, stableHomAddEquivModCat,
+    MorphismIdeal.mapHomAddEquiv_comp_quotientFunctor_map, homCongr_refl_comp,
+    ModCat.stableHomAddEquivTorTranspose_naturality]
+  rw [Iso.addCommGroupIsoToAddEquiv_apply, Iso.addCommGroupIsoToAddEquiv_apply]
+  exact torTransposeIso_app_hom_naturality R _ g _
+
+end TauCeti

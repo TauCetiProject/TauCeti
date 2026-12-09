@@ -26,6 +26,8 @@ a functor between stable categories.
 * `TauCeti.MorphismIdeal.map`: the functor induced between quotient categories.
 * `TauCeti.MorphismIdeal.mapNatTrans` and `TauCeti.MorphismIdeal.mapNatIso`: the natural
   transformation and natural isomorphism induced between quotient functors.
+* `TauCeti.MorphismIdeal.mapHomAddEquiv`: the identification of hom groups of quotients along a
+  fully faithful functor pulling one ideal back to the other.
 
 ## Main results
 
@@ -302,6 +304,44 @@ theorem mul_comap_le_comap_mul (I J : MorphismIdeal D) (F : C ⥤ D) [F.Additive
   rw [mem_comap_hom] at hg hf ⊢
   rw [Functor.map_comp]
   exact comp_mem_mul hg hf
+
+/-! ### Hom groups of quotients along fully faithful functors -/
+
+/-- A fully faithful additive functor `F` pulling `J` back to `I` identifies the hom groups of
+`C/I` with the hom groups of `D/J` between the images under `F`. -/
+noncomputable def mapHomAddEquiv {I : MorphismIdeal C} {J : MorphismIdeal D} {F : C ⥤ D}
+    [F.Additive] (hF : F.FullyFaithful) (h : I = J.comap F) (X Y : C) :
+    (I.quotientFunctor.obj X ⟶ I.quotientFunctor.obj Y) ≃+
+      (J.quotientFunctor.obj (F.obj X) ⟶ J.quotientFunctor.obj (F.obj Y)) :=
+  (I.homAddEquiv X Y).symm.trans <|
+    (QuotientAddGroup.congr _ _ (AddEquiv.mk' hF.homEquiv fun _ _ ↦ by exact F.map_add) (by
+      subst h
+      ext g
+      refine ⟨?_, fun hg ↦ ⟨hF.preimage g, ?_, hF.map_preimage g⟩⟩
+      · rintro ⟨f, hf, rfl⟩
+        exact hf
+      · change F.map (hF.preimage g) ∈ J.hom _ _
+        rwa [hF.map_preimage])).trans
+      (J.homAddEquiv _ _)
+
+/-- The identification `mapHomAddEquiv` sends the class of `f` to the class of `F.map f`. -/
+@[simp]
+theorem mapHomAddEquiv_quotientFunctor_map {I : MorphismIdeal C} {J : MorphismIdeal D}
+    {F : C ⥤ D} [F.Additive] (hF : F.FullyFaithful) (h : I = J.comap F) {X Y : C} (f : X ⟶ Y) :
+    mapHomAddEquiv hF h X Y (I.quotientFunctor.map f) = J.quotientFunctor.map (F.map f) := by
+  rw [← homAddEquiv_mk, mapHomAddEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply,
+    AddEquiv.symm_apply_apply, ← homAddEquiv_mk]
+  rfl
+
+/-- The identification `mapHomAddEquiv` is natural in the target. -/
+theorem mapHomAddEquiv_comp_quotientFunctor_map {I : MorphismIdeal C} {J : MorphismIdeal D}
+    {F : C ⥤ D} [F.Additive] (hF : F.FullyFaithful) (h : I = J.comap F) {X Y Z : C}
+    (φ : I.quotientFunctor.obj X ⟶ I.quotientFunctor.obj Y) (g : Y ⟶ Z) :
+    mapHomAddEquiv hF h X Z (φ ≫ I.quotientFunctor.map g) =
+      mapHomAddEquiv hF h X Y φ ≫ J.quotientFunctor.map (F.map g) := by
+  obtain ⟨φ, rfl⟩ := I.quotientFunctor.map_surjective φ
+  rw [← Functor.map_comp, mapHomAddEquiv_quotientFunctor_map, mapHomAddEquiv_quotientFunctor_map,
+    F.map_comp, Functor.map_comp]
 
 end MorphismIdeal
 
