@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
 # The energy of the capping family at cap classes of its asymptotic orbits
@@ -19,8 +18,8 @@ input end `q ≠ ∞` of the pair of pants `S = ℂ ∖ {0, 1}` with Hamiltonian
 length `L`, giving the perturbation
 `K_L = TauCeti.Floer.plumbedPerturbation (Pi.single ∞ H_q) H q L`. For `L > 2` this datum is
 cylindrical on all three ends of `S`, with the end Hamiltonians `update H q 0`
-(`TauCeti.Floer.plumbedPerturbation_single_inf_eq_smul_endAngularForm`), and it is smooth
-across the capped puncture `q`, the centre of the pole disc of the plane
+(`TauCeti.Floer.plumbedPerturbation_single_inf_eq_smul_endAngularForm`), and for `L > 4` it is
+smooth across the capped puncture `q`, the centre of the pole disc of the plane
 (`TauCeti.Floer.contMDiffAt_plumbedPerturbation_single_inf`).
 
 The counts of this family are indexed by cap classes of the asymptotic orbits, as for the
@@ -56,9 +55,11 @@ plane, where `K_L` vanishes, and the maps counted by the capping family extend a
 extends across `q`, `C¹` there, its loops along the capped end converge to the constant loop at the
 value of `u` at the puncture, in `C¹` through a chart there
 (`TauCeti.Floer.tendsto_comp_endChart_of_continuousAt`,
-`TauCeti.Floer.eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le`), so the hypotheses on
-the capped end hold for this constant loop. Capping it by the constant cap, whose area is `0`, the
-capped end drops out of the identity: for the capping family at `0`,
+`TauCeti.Floer.exists_partialDiffeomorph_eventually_forall_mem_and_norm_le`), so the hypotheses on
+the capped end hold for this constant loop. Capping it by the constant cap, whose class has action
+`0` for the zero Hamiltonian of the capped end
+(`TauCeti.Floer.SphericalCapClass.action_zero_mk_refl`), the capped end drops out of the identity:
+for the capping family at `0`,
 
 `E(u) = A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ_c ⊔_u κ₁) -ᵥ κ) - ∫_S R_{K_L}(u)`,
 
@@ -433,20 +434,8 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_eq_actio
           (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   -- Along the capped end the loops of `u` converge in `C¹`, through a chart at `u(c_q)`, to the
   -- constant loop at `u(c_q)`.
-  obtain ⟨Φ₀, hΦ₀⟩ : ∃ Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ((⊤ : ℕ∞) : WithTop ℕ∞),
-      u (Complex.equivRealProdCLM Puncture.zero.endCenter) ∈ Φ.source :=
-    ⟨_, (mem_extChartPartialDiffeomorph_source _ _ _).2 BoundarylessManifold.isInteriorPoint⟩
-  have hsrc₀ := eventually_forall_mem_of_continuousAt_endCenter hu₀.continuousAt
-    (Φ₀.open_source.mem_nhds hΦ₀)
-  have hconv₀ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₀ (u (endChart .zero (s, t))) - (fun _ : ℝ ↦ Φ₀ (u (Complex.equivRealProdCLM
-        Puncture.zero.endCenter))) t‖ + ‖fderiv ℝ (Φ₀ ∘ u ∘ endChart .zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (deriv (fun _ : ℝ ↦ Φ₀ (u (Complex.equivRealProdCLM Puncture.zero.endCenter))) t)‖ ≤ ε :=
-    fun ε hε ↦ by
-      simpa only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero] using
-        eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le (by exact_mod_cast le_top) hu₀
-          hΦ₀ hε
+  obtain ⟨Φ₀, hΦ₀, hsrc₀, hconv₀⟩ :=
+    exists_partialDiffeomorph_eventually_forall_mem_and_norm_le (I := I) hu₀
   have e :=
     hω.integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_action_add_action_sub_action
     (q := .zero) (by decide) hH hHs hL hu hE hA
@@ -458,9 +447,7 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_eq_actio
     (SphericalCapClass.mk a c (isSmoothBasedCap_refl (I := I) _).homotopyClass) κ₁ κ
   -- The constant cap of the capped end has area `0` and its Hamiltonian is `0`.
   rw [e, update_self, update_of_ne (show Puncture.one ≠ Puncture.zero by decide),
-    SphericalCapClass.action_eq_neg_area_add (q := SphericalCapClass.mk a c _),
-    SphericalCapClass.area_mk, RawCap.area_homotopyClass hσ hdσ, rectangleIntegral_const]
-  simp only [Pi.zero_apply, intervalIntegral.integral_zero]
+    SphericalCapClass.action_zero_mk_refl]
   ring
 
 /-- **The energy identity of the capping family at `1` across the capped puncture.** Plumb the
@@ -534,20 +521,8 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_one_eq_action
           (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   -- Along the capped end the loops of `u` converge in `C¹`, through a chart at `u(c_q)`, to the
   -- constant loop at `u(c_q)`.
-  obtain ⟨Φ₁, hΦ₁⟩ : ∃ Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ((⊤ : ℕ∞) : WithTop ℕ∞),
-      u (Complex.equivRealProdCLM Puncture.one.endCenter) ∈ Φ.source :=
-    ⟨_, (mem_extChartPartialDiffeomorph_source _ _ _).2 BoundarylessManifold.isInteriorPoint⟩
-  have hsrc₁ := eventually_forall_mem_of_continuousAt_endCenter hu₁.continuousAt
-    (Φ₁.open_source.mem_nhds hΦ₁)
-  have hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₁ (u (endChart .one (s, t))) - (fun _ : ℝ ↦ Φ₁ (u (Complex.equivRealProdCLM
-        Puncture.one.endCenter))) t‖ + ‖fderiv ℝ (Φ₁ ∘ u ∘ endChart .one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (deriv (fun _ : ℝ ↦ Φ₁ (u (Complex.equivRealProdCLM Puncture.one.endCenter))) t)‖ ≤ ε :=
-    fun ε hε ↦ by
-      simpa only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero] using
-        eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le (by exact_mod_cast le_top) hu₁
-          hΦ₁ hε
+  obtain ⟨Φ₁, hΦ₁, hsrc₁, hconv₁⟩ :=
+    exists_partialDiffeomorph_eventually_forall_mem_and_norm_le (I := I) hu₁
   have e :=
     hω.integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_action_add_action_sub_action
     (q := .one) (by decide) hH hHs hL hu hE hA hγ₀
@@ -559,9 +534,7 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_one_eq_action
     (SphericalCapClass.mk a c (isSmoothBasedCap_refl (I := I) _).homotopyClass) κ
   -- The constant cap of the capped end has area `0` and its Hamiltonian is `0`.
   rw [e, update_self, update_of_ne (show Puncture.zero ≠ Puncture.one by decide),
-    SphericalCapClass.action_eq_neg_area_add (q := SphericalCapClass.mk a c _),
-    SphericalCapClass.area_mk, RawCap.area_homotopyClass hσ hdσ, rectangleIntegral_const]
-  simp only [Pi.zero_apply, intervalIntegral.integral_zero]
+    SphericalCapClass.action_zero_mk_refl]
   ring
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

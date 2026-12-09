@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
 # The end charts near the centres of their ends
@@ -40,6 +41,9 @@ classes (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the na
   manifold, `C¹` at `c_q`, and a chart `Φ` at `u(c_q)`, eventually the circles of the end are
   mapped into the source of `Φ`, and the loops of `Φ ∘ u` along them are `C¹`-close to the constant
   `Φ(u(c_q))`.
+* `TauCeti.Floer.exists_partialDiffeomorph_eventually_forall_mem_and_norm_le`: on a boundaryless
+  manifold, a chart at `u(c_q)` exists, and in it the loops of `u` along the end converge in `C¹`
+  to the constant loop, in the form of the end hypotheses of the cap-class energy identity.
 -/
 
 public section
@@ -166,5 +170,32 @@ theorem eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le {n : WithTop
   have h := (h₁.add h₂).eventually (gt_mem_nhds (show (0 : ℝ) + 0 < ε by linarith))
   rw [← principal_univ, eventually_prod_principal_iff] at h
   exact h.mono fun s hs t ↦ (hs t (mem_univ t)).le
+
+/-- **A chart in which the loops of a map `C¹` at the centre of an end converge in `C¹`.** Let `u`
+be a map into a boundaryless manifold which is `C¹` at the centre `c_q` of the end `q`. Then the
+restricted extended chart `Φ` at `u(c_q)` contains `u(c_q)` in its source, eventually the circles
+of the end are mapped into its source, and the loops `Φ ∘ u ∘ φ_q(s, ·)` converge in `C¹` to the
+constant loop `ξ = Φ(u(c_q))`, with the derivative `dξ = 0` written as `deriv ξ`, as in the end
+hypotheses of the cap-class energy identity
+(`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`). -/
+theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le [I.Boundaryless]
+    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+    (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u (Complex.equivRealProdCLM q.endCenter)) :
+    ∃ Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ((⊤ : ℕ∞) : WithTop ℕ∞),
+      u (Complex.equivRealProdCLM q.endCenter) ∈ Φ.source ∧
+      (∀ᶠ s in atTop, ∀ t, u (endChart q (s, t)) ∈ Φ.source) ∧
+      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
+        ‖Φ (u (endChart q (s, t))) - Φ (u (Complex.equivRealProdCLM q.endCenter))‖ +
+          ‖fderiv ℝ (Φ ∘ u ∘ endChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+            (deriv (fun _ : ℝ ↦ Φ (u (Complex.equivRealProdCLM q.endCenter))) t)‖ ≤ ε := by
+  have hΦ : u (Complex.equivRealProdCLM q.endCenter) ∈
+      (extChartPartialDiffeomorph I ((⊤ : ℕ∞) : WithTop ℕ∞)
+        (u (Complex.equivRealProdCLM q.endCenter))).source :=
+    (mem_extChartPartialDiffeomorph_source _ _ _).2 BoundarylessManifold.isInteriorPoint
+  refine ⟨_, hΦ, eventually_forall_mem_of_continuousAt_endCenter hu.continuousAt
+    ((PartialDiffeomorph.open_source _).mem_nhds hΦ), fun ε hε ↦ ?_⟩
+  simpa only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero] using
+    eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le (by exact_mod_cast le_top) hu hΦ hε
 
 end TauCeti.Floer
