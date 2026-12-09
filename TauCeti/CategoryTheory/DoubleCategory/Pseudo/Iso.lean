@@ -574,6 +574,70 @@ theorem invCell_invCell {a b c d : D} {m : Loose a b} {n : Loose c d}
   refine invCell_eq_of_vcomp_eq_id (invCell α) _ ?_
   simp
 
+/-- The inverse of a unit cell on an isomorphism is the unit cell of the inverse isomorphism. -/
+@[simp]
+theorem invCell_unitCell {a c : D} (f : a ⟶ c) [IsIso f] :
+    invCell (unitCell f) = unitCell (inv f) :=
+  invCell_eq_of_vcomp_eq_id (unitCell f) (unitCell (inv f)) (by simp)
+
+/-- The inverse of a horizontal composite of invertible cells is the horizontal composite of
+their inverses. -/
+@[simp]
+theorem invCell_hcomp {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
+    {n : Loose a' b'} {n' : Loose b' c'} {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    [IsIso f] [IsIso g] [IsIso h] (α : Cell m n f g) (β : Cell m' n' g h)
+    [IsIsoCell α] [IsIsoCell β] :
+    invCell (hcomp α β) = hcomp (invCell α) (invCell β) :=
+  invCell_eq_of_vcomp_eq_id (hcomp α β) (hcomp (invCell α) (invCell β)) <| by
+    rw [← PseudoDoubleCategory.interchange _ _ _ _ (IsIso.hom_inv_id f) (IsIso.hom_inv_id g)
+      (IsIso.hom_inv_id h)]
+    simp
+
+/-- Inverting the invertible vertical sides of a commuting square of cells yields the inverse
+commuting square. -/
+theorem invCell_naturality {a b c d a' b' c' d' : D}
+    {m : Loose a b} {n : Loose c d} {m' : Loose a' b'} {n' : Loose c' d'}
+    {f₁ : a ⟶ a'} {g₁ : b ⟶ b'} {f₂ : c ⟶ c'} {g₂ : d ⟶ d'}
+    [IsIso f₁] [IsIso g₁] [IsIso f₂] [IsIso g₂]
+    (φ : Cell m m' f₁ g₁) (ψ : Cell n n' f₂ g₂) [IsIsoCell φ] [IsIsoCell ψ]
+    {u : a ⟶ c} {v : b ⟶ d} {u' : a' ⟶ c'} {v' : b' ⟶ d'}
+    {fu : a ⟶ c'} {gv : b ⟶ d'} {fu' : a' ⟶ c} {gv' : b' ⟶ d}
+    (X : Cell m n u v) (Y : Cell m' n' u' v')
+    {hf₁ : u ≫ f₂ = fu} {hg₁ : v ≫ g₂ = gv}
+    {hf₂ : f₁ ≫ u' = fu} {hg₂ : g₁ ≫ v' = gv}
+    (h : vcomp X ψ hf₁ hg₁ = vcomp φ Y hf₂ hg₂)
+    (hf₁' : u' ≫ inv f₂ = fu') (hg₁' : v' ≫ inv g₂ = gv')
+    (hf₂' : inv f₁ ≫ u = fu') (hg₂' : inv g₁ ≫ v = gv') :
+    vcomp Y (invCell ψ) hf₁' hg₁' = vcomp (invCell φ) X hf₂' hg₂' := by
+  have hL : f₁ ≫ fu' = u := by rw [← hf₂', IsIso.hom_inv_id_assoc]
+  have hR : g₁ ≫ gv' = v := by rw [← hg₂', IsIso.hom_inv_id_assoc]
+  refine IsIsoCell.vcomp_cancel_left φ hL hR ?_
+  have hfu : fu ≫ inv f₂ = u := by rw [← hf₁, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  have hgv : gv ≫ inv g₂ = v := by rw [← hg₁, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  calc
+    vcomp φ (vcomp Y (invCell ψ) hf₁' hg₁') hL hR
+        = vcomp (vcomp φ Y hf₂ hg₂) (invCell ψ) hfu hgv :=
+      (PseudoDoubleCategory.vcomp_assoc φ Y (invCell ψ) hf₂ hg₂ hf₁' hg₁' hfu hgv hL hR).symm
+    _ = vcomp (vcomp X ψ hf₁ hg₁) (invCell ψ) hfu hgv := by rw [h]
+    _ = vcomp X (vcomp ψ (invCell ψ) (f'' := 𝟙 c) (g'' := 𝟙 d)
+          (IsIso.hom_inv_id f₂) (IsIso.hom_inv_id g₂))
+          (Category.comp_id u) (Category.comp_id v) :=
+      PseudoDoubleCategory.vcomp_assoc X ψ (invCell ψ) hf₁ hg₁
+        (IsIso.hom_inv_id f₂) (IsIso.hom_inv_id g₂) hfu hgv
+        (Category.comp_id u) (Category.comp_id v)
+    _ = X := by
+      rw [vcomp_invCell ψ (IsIso.hom_inv_id f₂) (IsIso.hom_inv_id g₂),
+        PseudoDoubleCategory.vcomp_id]
+    _ = vcomp (vcomp φ (invCell φ) (f'' := 𝟙 a) (g'' := 𝟙 b)
+          (IsIso.hom_inv_id f₁) (IsIso.hom_inv_id g₁)) X
+          (Category.id_comp u) (Category.id_comp v) := by
+      rw [vcomp_invCell φ (IsIso.hom_inv_id f₁) (IsIso.hom_inv_id g₁),
+        PseudoDoubleCategory.id_vcomp]
+    _ = vcomp φ (vcomp (invCell φ) X hf₂' hg₂') hL hR :=
+      PseudoDoubleCategory.vcomp_assoc φ (invCell φ) X
+        (IsIso.hom_inv_id f₁) (IsIso.hom_inv_id g₁) hf₂' hg₂'
+        (Category.id_comp u) (Category.id_comp v) hL hR
+
 /-! ### Inverse naturality and unit-cell identities -/
 
 namespace PseudoDoubleCategory
