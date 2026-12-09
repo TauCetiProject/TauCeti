@@ -86,18 +86,18 @@ noncomputable section
 
 open Bundle CategoryTheory Module Set Topology
 
-namespace TauCeti
+universe w
 
-variable {N : Type} [TopologicalSpace N] {n : ℕ}
-  {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
-  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
-  (o : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
-  (e : Trivialization F (π F E)) [e.IsLinear ℝ]
+namespace TauCeti
 
 namespace VectorBundleOrientation
 
-variable [T1Space N]
+variable {N : Type w} [TopologicalSpace N] [T1Space N] {n : ℕ}
+  {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  (o : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
+  (e : Trivialization F (π F E)) [e.IsLinear ℝ]
 
 /-- **The local intersection number as a pairing in the fibre.** Let `h : U → E` be a continuous
 map on an open neighbourhood `U` of `z` which meets the zero section at `z` and nowhere else in `U`,
@@ -113,17 +113,17 @@ theorem singularKronecker_thomPairMapOfNeZero_thomClass_eq_localHomologyMap {z :
     {ω : Orientation ℝ F (Fin (n + 1))}
     (ho : ∀ x, e.mapOrientation (Fin (n + 1)) (hUe x) (o (h x).proj) = ω) (σ : C(U, F))
     (hσ : ∀ x, σ x = (e (h x)).2) (hσz : σ ⁻¹' ({0} : Set F) ⊆ {⟨z, hz⟩})
-    (c : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({z} : Set N)
+    (c : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({z} : Set N)
       (n + 1)) :
     ((TopPair.ofSubset ({⟨z, hz⟩}ᶜ : Set (TopCat.of U))).singularKronecker ℤ (n + 1)
         (TopPair.singularCohomologyMap (thomPairMapOfNeZero h hh) (n + 1)
           (o.thomClass hF))).hom
-        ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{w} ℤ))
           hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ (n + 1)).inv c) =
       ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularKronecker ℤ (n + 1)
         (ω.localCohomologyClass hF)).hom
-        (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) σ hσz (n + 1)
-          ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) σ hσz (n + 1)
+          ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{w} ℤ))
             hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ (n + 1)).inv c)) := by
   rw [o.singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo hF h e
     (W := range fun x ↦ (h x).proj) (by rintro _ ⟨x, rfl⟩; exact hUe x) (fun x ↦ ⟨x, rfl⟩)
@@ -149,7 +149,7 @@ theorem singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det
     (hUe : ∀ x, (h x).proj ∈ e.baseSet) {ω : Orientation ℝ F (Fin (n + 1))}
     (ho : ∀ x, e.mapOrientation (Fin (n + 1)) (hUe x) (o (h x).proj) = ω)
     (u : LocalOrientation N z (n + 1))
-    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
         (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
           C(φ.source, F)) (φ.preimage_sub_zero_subset (hUφ hz)) (n + 1)
         ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hUφ hz⟩
@@ -160,7 +160,7 @@ theorem singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det
     (((TopPair.ofSubset ({⟨z, hz⟩}ᶜ : Set (TopCat.of U))).singularKronecker ℤ (n + 1)
         (TopPair.singularCohomologyMap (thomPairMapOfNeZero h hh) (n + 1)
           (o.thomClass hF))).hom
-        ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{w} ℤ))
           hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ (n + 1)).inv u.val)).down =
       SignType.sign A.det := by
   -- The fibre coordinate `σ x = (e (h x)).2` of `h`, a map of pairs `(U, U ∖ {z}) ⟶ (F, F ∖ {0})`.
@@ -168,7 +168,7 @@ theorem singularKronecker_thomPairMapOfNeZero_thomClass_eq_sign_det
     ⟨⟨fun x ↦ (e (h x)).2, continuous_snd.comp
       (e.continuousOn.comp_continuous h.continuous fun x ↦ e.mem_source.2 (hUe x))⟩, fun _ ↦ rfl⟩
   have hσz : σ ⁻¹' ({0} : Set F) ⊆ {⟨z, hz⟩} := fun x hx ↦
-    by_contra fun hne ↦ (e.snd_apply_ne_zero_iff ℝ (hUe x)).2 (hh x hne) ((hσ x).symm.trans hx)
+    by_contra fun hne ↦ mapsTo_compl_of_eq_trivialization_snd h hUe hh e subset_rfl hσ hne hx
   -- The pairing is that of the generator selected by `ω` with the image of `u` under `σ`.
   rw [o.singularKronecker_thomPairMapOfNeZero_thomClass_eq_localHomologyMap hF e hU hz h hh hUe ho
       σ hσ hσz, ← IsOpenEmbedding.coe_localOrientationEquiv_symm,
@@ -180,8 +180,14 @@ end VectorBundleOrientation
 
 namespace HomologicalOrientation
 
-variable [T2Space N] {E' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [ChartedSpace E' N] (oN : HomologicalOrientation N E' (n + 1))
+variable {N : Type} [TopologicalSpace N] [T2Space N] {n : ℕ}
+  {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  (o : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
+  (e : Trivialization F (π F E)) [e.IsLinear ℝ] {E' : Type} [NormedAddCommGroup E']
+  [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [ChartedSpace E' N]
+  (oN : HomologicalOrientation N E' (n + 1))
   {X : Type} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
 
 /-- **A transverse intersection point with the core of a tube contributes the orientation sign.**

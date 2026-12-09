@@ -202,10 +202,7 @@ theorem sectionIndex_eq_sign_det_of_hasFDerivAt (φ : OpenPartialHomeomorph M F)
     (ho : ∀ x (hx : x ∈ U), e.mapOrientation (Fin (n + 1)) (hUe hx) (o x) = ω)
     (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-          C(φ.source, F)) (S := {⟨z, hUφ hz⟩}) (T := {0})
-        (by
-          rintro x hx
-          exact Subtype.ext (φ.injOn x.property (hUφ hz) (sub_eq_zero.1 hx))) (n + 1)
+          C(φ.source, F)) (φ.preimage_sub_zero_subset (hUφ hz)) (n + 1)
         ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hUφ hz⟩
           (n + 1)).symm (oM z)).val =
       (ω.localOrientation hF).val)
