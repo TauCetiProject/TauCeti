@@ -174,20 +174,10 @@ theorem homologyMap_knotSurgeryVerticalMap_bijective {s : ℤ} (hs : ∀ x, A x 
       (M := H.knotInfinitySurgerySubmodule A s) (H.knotSurgeryVerticalMap A s)
       (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
       (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd)
-      (H.knotSurgeryVerticalMap_comp_knotInfinitySurgeryDifferential χ hA s)) := by
+      (H.knotSurgeryVerticalMap_comp_knotInfinitySurgeryDifferential χ hA s)) :=
   -- The vertical map is an isomorphism of complexes.
-  have h := LinearEquiv.homologyEquiv (S := ZMod 2) (T := ZMod 2)
-    (M := H.knotInfinitySurgerySubmodule A s)
-    (LinearEquiv.ofBijective (H.knotSurgeryVerticalMap A s)
-      ⟨knotSurgeryVerticalMap_injective, knotSurgeryVerticalMap_surjective_iff.mpr hs⟩)
-      (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
-      (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd)
-      (H.knotSurgeryVerticalMap_comp_knotInfinitySurgeryDifferential χ hA s) |>.bijective
-  -- `erw`: the additive structure of `A_s` reaches `LinearEquiv.coe_homologyEquiv` through
-  -- `Submodule.addCommGroupOfSubmodule`, which agrees with `Submodule.addCommMonoid` only after
-  -- unfolding instances.
-  erw [LinearEquiv.coe_homologyEquiv] at h
-  exact h
+  homologyMap_bijective_of_bijective _ _ _ _
+    ⟨knotSurgeryVerticalMap_injective, knotSurgeryVerticalMap_surjective_iff.mpr hs⟩
 
 variable (Φ : (H.Generator →₀ (ZMod 2)[X]) →ₗ[ZMod 2] H.Generator →₀ (ZMod 2)[X])
   (hΦ : Φ ∘ₗ ((H.withBasepoints fun _ : Unit => H.basepoint z).minusDifferential χ).restrictScalars
@@ -220,16 +210,13 @@ theorem homologyMap_comp_knotSurgeryHorizontalMap_bijective {s : ℤ} (hs : ∀ 
         (knotDifferential_comp_self_eq_zero_comm.mpr hd))
       (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero hd) hΦ) := by
   -- The horizontal map is an isomorphism of complexes.
-  have he := LinearEquiv.homologyEquiv (S := ZMod 2) (T := ZMod 2)
-    (M := H.knotInfinitySurgerySubmodule A s)
-    (LinearEquiv.ofBijective (H.knotSurgeryHorizontalMap A s)
-      ⟨knotSurgeryHorizontalMap_injective, knotSurgeryHorizontalMap_surjective_iff.mpr hs⟩)
-      (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
-      (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero
-        (knotDifferential_comp_self_eq_zero_comm.mpr hd))
-      (H.knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential χ hA s) |>.bijective
-  -- `erw`, as in `homologyMap_knotSurgeryVerticalMap_bijective`.
-  erw [LinearEquiv.coe_homologyEquiv] at he
+  have he := homologyMap_bijective_of_bijective (S := ZMod 2) (T := ZMod 2)
+    (M := H.knotInfinitySurgerySubmodule A s) _
+    (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
+    (restrictScalars_minusDifferential_withBasepoints_comp_self_eq_zero
+      (knotDifferential_comp_self_eq_zero_comm.mpr hd))
+    (H.knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential χ hA s)
+    ⟨knotSurgeryHorizontalMap_injective, knotSurgeryHorizontalMap_surjective_iff.mpr hs⟩
   rw [homologyMap_comp _ _ _ _ _
     (H.knotSurgeryHorizontalMap_comp_knotInfinitySurgeryDifferential χ hA s) hΦ, coe_comp]
   exact Function.Bijective.of_comp_iff _ he

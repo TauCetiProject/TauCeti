@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Algebra.MvPolynomial.Fin.Two
 public import TauCeti.LowDimTopology.Heegaard.Knot.Differential
 public import TauCeti.RingTheory.MvPolynomial.Basic
+import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 
 /-!
 # The doubly filtered infinity knot complex and `CFK^∞`
@@ -771,17 +772,12 @@ theorem minusDifferential_withBasepoints_comp_self_eq_zero
     (hd : H.knotDifferential χ w z ∘ₗ H.knotDifferential χ w z = 0) :
     (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ ∘ₗ
       (H.withBasepoints fun _ : Unit => H.basepoint w).minusDifferential χ = 0 := by
-  refine LinearMap.ext fun c =>
-    Finsupp.mapRange_injective _ (map_zero _) Polynomial.toLaurent_injective ?_
-  -- Write the image of `c` in `CF^∞` as the image of a chain of `CFK^∞` for the grading `0`.
-  obtain ⟨d, hd'⟩ := (H.knotInfinityAlexanderEquiv 0).surjective
-    (Finsupp.mapRange Polynomial.toLaurent (map_zero _) c)
-  rw [LinearMap.comp_apply, ← infinityDifferential_mapRange_toLaurent,
-    ← infinityDifferential_mapRange_toLaurent, ← hd', knotInfinityAlexanderEquiv_apply,
-    ← knotInfinityForget_knotInfinityDifferential (z := z),
-    ← knotInfinityForget_knotInfinityDifferential (z := z), ← LinearMap.comp_apply
-      (H.knotInfinityDifferential χ w z), knotInfinityDifferential_comp_self_eq_zero_iff.mpr hd]
-  simp
+  refine (infinityDifferential_comp_self_eq_zero_iff
+    (H := H.withBasepoints fun _ : Unit => H.basepoint w)).mp (LinearMap.ext fun c => ?_)
+  -- Write `c` as the image of a chain `d` of `CFK^∞` for the grading `0`.
+  obtain ⟨d, rfl⟩ := (H.knotInfinityAlexanderEquiv 0).surjective c
+  simpa using congr(H.knotInfinityForget
+    ($(knotInfinityDifferential_comp_self_eq_zero_iff.mpr hd) d))
 
 end AlexanderEquiv
 

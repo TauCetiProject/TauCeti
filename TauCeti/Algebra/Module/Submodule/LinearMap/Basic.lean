@@ -49,12 +49,13 @@ end Inclusion
 
 section AddCommGroup
 
-/-- A submodule of a submodule of a module over a ring is an additive group: this is
-`Submodule.addCommGroup`, which instance search does not find for the submodules of a submodule
-`q`, taken over `Submodule.addCommMonoid q` rather than over `Submodule.addCommGroup q`. -/
+/-- A submodule of a submodule of a module over a ring is an additive group: the negation and
+subtraction of `Submodule.addCommGroup`, which instance search does not find for the submodules of
+a submodule `q`, taken over `Submodule.addCommMonoid q` rather than over `Submodule.addCommGroup q`.
+Its additive monoid is `Submodule.addCommMonoid p`, the one the submodules of `p` are taken over. -/
 instance addCommGroupOfSubmodule {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     {q : Submodule R M} (p : Submodule R q) : AddCommGroup p :=
-  @Submodule.addCommGroup R q _ _ _ p
+  { Submodule.addCommMonoid p, @Submodule.addCommGroup R q _ _ _ p with }
 
 end AddCommGroup
 

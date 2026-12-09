@@ -53,6 +53,8 @@ elements of `M`, on which such structure is defined. The image is represented in
   `d` is `d.homology hd`.
 * `LinearMap.homologyMap`: the map on homology induced by a semilinear chain map
   `f` across coefficient rings with `f ∘ d = e ∘ f`.
+* `LinearMap.homologyMap_bijective_of_bijective`: a bijective chain map induces a bijection on
+  homology.
 * `LinearMap.homologyEquivOfHomotopy`: the isomorphism of homologies induced by a chain homotopy
   equivalence.
 * `LinearEquiv.homologyEquiv`: the equivalence of homologies induced by a semilinear equivalence `f`
@@ -328,6 +330,18 @@ theorem homologyMap_injective_iff (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0) 
   · obtain ⟨m, rfl⟩ := d.homologyπ_surjective hd c
     simp only [mem_ker, homologyπ_apply, homologyMap_mk, Submodule.Quotient.mk_eq_zero] at hc ⊢
     exact h m m.property hc
+
+/-- **A bijective chain map induces a bijection on homology.** -/
+theorem homologyMap_bijective_of_bijective (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) (hf : f ∘ₛₗ d = e ∘ₛₗ f) (hb : Function.Bijective f) :
+    Function.Bijective (homologyMap f hd he hf) := by
+  have hfd (m : M) : f (d m) = e (f m) := congr($hf m)
+  refine ⟨(homologyMap_injective_iff f hd he hf).mpr fun m _ ⟨n, hn⟩ ↦ ?_,
+    (homologyMap_surjective_iff f hd he hf).mpr fun n hn ↦ ?_⟩
+  · obtain ⟨n, rfl⟩ := hb.2 n
+    exact ⟨n, hb.1 (by rw [hfd, hn])⟩
+  · obtain ⟨m, rfl⟩ := hb.2 n
+    exact ⟨m, hb.1 (by rw [hfd, mem_ker.mp hn, map_zero]), by simp⟩
 
 variable (d) in
 /-- The identity chain map induces the identity map on homology. -/

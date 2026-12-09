@@ -200,9 +200,8 @@ theorem knotDifferential_comp_self_eq_zero_comm :
   -- Every chain is the exchange of a chain, and the exchange intertwines the two differentials.
   refine LinearMap.ext fun c => ?_
   obtain ⟨c, rfl⟩ := H.knotInfinityIndexSwap.surjective c
-  rw [LinearMap.comp_apply, knotInfinityDifferential_knotInfinityIndexSwap,
-    knotInfinityDifferential_knotInfinityIndexSwap, ← LinearMap.comp_apply
-      (H.knotInfinityDifferential χ a b), h, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+  simpa [knotInfinityDifferential_knotInfinityIndexSwap] using
+    congr(H.knotInfinityIndexSwap ($h c))
 
 end Swap
 
