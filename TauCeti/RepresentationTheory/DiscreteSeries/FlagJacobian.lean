@@ -30,9 +30,12 @@ unitary factor of `x * g = Φ * b` in `U(J)`, so the determinant is the Jacobian
 
 The determinant is computed in the real coordinates
 `Matrix.skewAdjointCoords`, which send a skew-Hermitian `X` to the real matrix with
-entries `re (X a b) + im (X a b)`. Ordering the pairs `(i, j)` by their distance `|o i - o j|` from
-the diagonal, conjugation by `b` multiplies the entry `(i, j)` by `b i i / b j j` and adds only
-entries further from the diagonal, so the matrix of the map is triangular.
+entries `re (X a b) + im (X a b)`. Order the pairs `(i, j)` by their distance `|o i - o j|` from
+the diagonal. On an entry `(i, j)` on or below the diagonal for `o`, conjugation by `b` multiplies
+it by `b i i / b j j` and adds only entries further below the diagonal. The map `L` reads only the
+entries on and below the diagonal, and reconstructs the entries above it from those, so each
+coordinate of the image involves a single entry on or below the diagonal of the conjugate, and the
+matrix of the map is triangular.
 
 ## Main definitions and results
 
