@@ -496,7 +496,9 @@ theorem mem_vectorsOfNorm_four_leechLattice_iff (x : leechLattice) :
     x ∈ leechLattice.vectorsOfNorm 4 ↔
       ∃ a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
         (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2 := by
-  rw [show (4 : ℚ) = ((32 : ℤ) : ℚ) / 8 by norm_num, mem_vectorsOfNorm_leechLattice_iff]
+  -- In congruence coordinates the norm `4` is `32 / 8`.
+  have h4 : (4 : ℚ) = ((32 : ℤ) : ℚ) / 8 := by norm_num
+  rw [h4, mem_vectorsOfNorm_leechLattice_iff]
   refine exists_congr fun a ↦ and_congr_left fun hxa ↦ ?_
   rw [← intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a,
     and_iff_right (hxa ▸ x.property)]
