@@ -116,6 +116,23 @@ theorem matchingPolynomial_def (G : SimpleGraph V) :
       C ((-1) ^ k * (G.matchingCount k : ℤ)) * X ^ (Nat.card V - 2 * k) := by
   rw [matchingPolynomial]
 
+/-- Relabelling the vertices preserves the number of matchings of each size. -/
+theorem Iso.matchingCount_eq {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) (k : ℕ) : G.matchingCount k = H.matchingCount k := by
+  rw [matchingCount_def, matchingCount_def]
+  refine Set.ncard_congr' {
+    toFun := fun ⟨M, hM, hk⟩ ↦ ⟨M.map e.toHom, (Subgraph.Iso.isMatching_map e).2 hM,
+      (Subgraph.ncard_edgeSet_map e.toHom M e.injective.injOn).trans hk⟩
+    invFun := fun ⟨M, hM, hk⟩ ↦ ⟨M.map e.symm.toHom, (Subgraph.Iso.isMatching_map e.symm).2 hM,
+      (Subgraph.ncard_edgeSet_map e.symm.toHom M e.symm.injective.injOn).trans hk⟩
+    left_inv := fun M ↦ Subtype.ext (by simp [← Subgraph.map_comp])
+    right_inv := fun M ↦ Subtype.ext (by simp [← Subgraph.map_comp]) }
+
+/-- Relabelling the vertices preserves the matching polynomial. -/
+theorem Iso.matchingPolynomial_eq {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) : G.matchingPolynomial = H.matchingPolynomial := by
+  simp only [matchingPolynomial_def, Nat.card_congr e.toEquiv, e.matchingCount_eq]
+
 /-! ### The matching numbers -/
 
 /-- The empty subgraph is the only matching without edges. -/
@@ -481,6 +498,27 @@ theorem matchingPolynomial_eq_X_mul_sub_sum [Finite V] (G : SimpleGraph V) (u : 
   have hedge (w : G.neighborSet u) := sum_matchingPolynomial_summand_of_adj w.property
   simp_rw [hedge]
   rw [Finset.sum_neg_distrib, sub_eq_add_neg]
+
+/-- The vertex-deletion recurrence with the graphs in the sum written as successive
+vertex deletions. -/
+theorem matchingPolynomial_eq_X_mul_sub_sum_induce [Finite V] (G : SimpleGraph V) (u : V)
+    [Fintype (G.neighborSet u)] :
+    G.matchingPolynomial = X * (G.induce ({u}ᶜ : Set V)).matchingPolynomial -
+      ∑ w : G.neighborSet u, ((G.induce ({u}ᶜ : Set V)).induce
+        ({⟨w.val, G.neighborSet_subset_compl u w.property⟩}ᶜ :
+          Set ({u}ᶜ : Set V))).matchingPolynomial := by
+  rw [G.matchingPolynomial_eq_X_mul_sub_sum u]
+  congr 1
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  let e : ((G.induce ({u}ᶜ : Set V)).induce
+      ({⟨w.val, G.neighborSet_subset_compl u w.property⟩}ᶜ :
+        Set ({u}ᶜ : Set V))) ≃g G.induce ({u, w.val}ᶜ : Set V) :=
+    { toEquiv := (Equiv.subtypeEquivRight (fun x : ({u}ᶜ : Set V) ↦ by
+          simp [Subtype.ext_iff])).trans <|
+        (Equiv.subtypeSubtypeEquivSubtypeInter (· ≠ u) (· ≠ w.val)).trans
+          (Equiv.subtypeEquivRight (q := fun x ↦ x ∈ ({u, w.val}ᶜ : Set V)) (by simp))
+      map_rel_iff' := Iff.rfl }
+  exact e.matchingPolynomial_eq.symm
 
 /-! ### Edge deletion -/
 

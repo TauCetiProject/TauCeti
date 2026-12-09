@@ -224,4 +224,36 @@ theorem pathTreeRootDeletionIso_symm_apply_tail
       (heq_of_eq (Walk.tail_cons ((G.mem_neighborSet u w).1 w.property)
         (q.2.val.map (Embedding.induce _).toHom))).symm
 
+/-- The neighbours of the path-tree root correspond to the neighbours of the starting vertex.
+The map sends a neighbour to the root of its branch in the root-deleted path tree. -/
+noncomputable def pathTreeRootNeighborEquiv :
+    G.neighborSet u ≃ (G.pathTree u).neighborSet (G.pathTreeRoot u) :=
+  let branchRoot (w : G.neighborSet u) :=
+    (G.induce ({u}ᶜ : Set V)).pathTreeRoot ⟨w.val, G.neighborSet_subset_compl u w.property⟩
+  Equiv.ofBijective
+    (fun w ↦ ⟨(G.pathTreeRootDeletionIso u ⟨w, branchRoot w⟩).val, by
+      dsimp only [branchRoot]
+      rw [mem_neighborSet, pathTreeRootDeletionIso_apply_val, pathTree_adj_root, pathTreeRoot_def]
+      refine ⟨w.property, ?_⟩
+      rw [pathTreePrepend_val]
+      rfl⟩)
+    ⟨fun w v h ↦ by
+      have he := congrArg (fun p : (G.pathTree u).neighborSet (G.pathTreeRoot u) ↦ p.val.1) h
+      apply Subtype.ext
+      simpa only [pathTreeRootDeletionIso_apply_val, branchRoot, pathTreeRoot_fst] using he,
+      fun p ↦ by
+        obtain ⟨ha, _⟩ := pathTree_adj_root.1 p.property
+        refine ⟨⟨p.val.1, ha⟩,
+          G.pathTree_neighbor_end_injective u (G.pathTreeRoot u) ?_⟩
+        simp only [pathTreeRootDeletionIso_apply_val, branchRoot, pathTreeRoot_fst]⟩
+
+/-- Under the root deletion isomorphism, the root of the branch indexed by `w` is the
+one-edge path to `w`. -/
+@[simp]
+theorem pathTreeRootNeighborEquiv_apply_val (w : G.neighborSet u) :
+    (G.pathTreeRootNeighborEquiv u w).val =
+      (G.pathTreeRootDeletionIso u ⟨w,
+        (G.induce ({u}ᶜ : Set V)).pathTreeRoot
+          ⟨w.val, G.neighborSet_subset_compl u w.property⟩⟩).val := (rfl)
+
 end SimpleGraph

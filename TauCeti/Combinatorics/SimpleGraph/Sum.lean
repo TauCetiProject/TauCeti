@@ -184,4 +184,58 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
   obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
   exact h rfl
 
+section Sigma
+
+variable {ι : Type*} {A : ι → Type*} (F : ∀ i, SimpleGraph (A i))
+
+/-- Split off the summand indexed by `i` from the disjoint union on a sigma type. -/
+noncomputable def sumIsoiSupMapSigmaMk (i : ι) :
+    (F i ⊕g (⨆ j : {j // j ≠ i}, (F j.val).map (Function.Embedding.sigmaMk j))) ≃g
+      ⨆ j, (F j).map (Function.Embedding.sigmaMk j) :=
+  RelIso.ofBijective
+    (Sum.elim (Sigma.mk i) (fun x : Σ j : {j // j ≠ i}, A j.val ↦ ⟨x.1.val, x.2⟩))
+    ⟨by
+      rintro (x | ⟨j, x⟩) (y | ⟨k, y⟩) h
+      · simpa using h
+      · exact (k.property (congrArg Sigma.fst h).symm).elim
+      · exact (j.property (congrArg Sigma.fst h)).elim
+      · have hjk : j = k := Subtype.ext (congrArg Sigma.fst h)
+        subst k
+        simpa using h,
+      by
+        rintro ⟨j, x⟩
+        by_cases h : j = i
+        · subst j
+          exact ⟨Sum.inl x, rfl⟩
+        · exact ⟨Sum.inr ⟨⟨j, h⟩, x⟩, rfl⟩⟩
+    (by
+      rintro (x | ⟨j, x⟩) (y | ⟨k, y⟩)
+      · exact (iSup_map_sigmaMk_adj F i x y).trans (sum_adj_inl).symm
+      · exact iff_of_false (not_adj_iSup_map_sigmaMk_of_fst_ne F
+          (p := ⟨i, x⟩) (q := ⟨k.val, y⟩) (Ne.symm k.property)) (by simp)
+      · exact iff_of_false (not_adj_iSup_map_sigmaMk_of_fst_ne F
+          (p := ⟨j.val, x⟩) (q := ⟨i, y⟩) j.property) (by simp)
+      · rw [sum_adj_inr]
+        by_cases h : j = k
+        · subst k
+          exact (iSup_map_sigmaMk_adj F j.val x y).trans
+            (iSup_map_sigmaMk_adj (fun l : {l // l ≠ i} ↦ F l.val) j x y).symm
+        · exact iff_of_false
+            (not_adj_iSup_map_sigmaMk_of_fst_ne F (p := ⟨j.val, x⟩) (q := ⟨k.val, y⟩)
+              (fun he ↦ h (Subtype.ext he)))
+            (not_adj_iSup_map_sigmaMk_of_fst_ne (fun l : {l // l ≠ i} ↦ F l.val)
+              (p := ⟨j, x⟩) (q := ⟨k, y⟩) h))
+
+/-- The summand split sends a vertex in the distinguished summand to its sigma pair. -/
+@[simp]
+theorem sumIsoiSupMapSigmaMk_apply_inl (i : ι) (x : A i) :
+    sumIsoiSupMapSigmaMk F i (Sum.inl x) = ⟨i, x⟩ := (rfl)
+
+/-- The summand split sends all other vertices to their original sigma pairs. -/
+@[simp]
+theorem sumIsoiSupMapSigmaMk_apply_inr (i : ι) (x : Σ j : {j // j ≠ i}, A j.val) :
+    sumIsoiSupMapSigmaMk F i (Sum.inr x) = ⟨x.1.val, x.2⟩ := (rfl)
+
+end Sigma
+
 end SimpleGraph
