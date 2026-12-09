@@ -213,10 +213,7 @@ theorem setIntegral_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s)) (f
     rw [h₁, Finset.sum_eq_single j (fun i _ hi ↦ by simp [hne i hi]) (by simp)]
     simp [hx]
   rw [integral_congr_ae hae, setIntegral_const]
-  rcases eq_or_ne (μ (s j)) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0, measureReal_def, h0]
-  · rw [setAverage_eq, smul_inv_smul₀]
-    exact (ENNReal.toReal_pos h0 (hμs j)).ne'
+  exact measure_smul_setAverage (fun x ↦ f x) (hμs j)
 
 section NontriviallyNormedField
 
