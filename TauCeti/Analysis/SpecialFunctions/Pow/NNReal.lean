@@ -194,6 +194,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
 * `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
   `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
+* `ENNReal.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow`:
+  `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every `q ≥ 0`.
 * `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
   `0 ≤ p`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
@@ -761,6 +763,17 @@ theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [Seminorme
       using ENNReal.ofReal_le_ofReal h
   exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
     (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
+
+/-- The power mean inequality `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every
+`q ≥ 0`: the constant is `2 ^ (q - 1)` for `q ≥ 1` by convexity, and `1` for `q ≤ 1` by
+subadditivity of `t ↦ t ^ q`. -/
+theorem rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (x y : ℝ≥0∞) {q : ℝ} (hq : 0 ≤ q) :
+    (x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q) := by
+  rcases le_total 1 q with h | h
+  · rw [max_eq_left h]
+    exact rpow_add_le_mul_rpow_add_rpow _ _ h
+  · rw [max_eq_right h, sub_self, rpow_zero, one_mul]
+    exact rpow_add_le_add_rpow _ _ hq h
 
 /-- For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family `a` in `ℝ≥0∞` is at most
 the `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family. -/
