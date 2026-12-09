@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Brea
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
 # Matching the levels along an end of the pair of pants with its end orbits
@@ -57,7 +58,9 @@ to `v` and to `g` is only assumed pointwise at heights far enough out, as for th
 Gromov–Floer compactness off their finitely many bubbling points. These are the matching conditions
 for Floer cylinders of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied
 to the readings `uₖ ∘ φ'_q` beyond the height `max T₀ 2`, where they solve the Floer equation of the
-end (`TauCeti.SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`).
+end (`TauCeti.SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`),
+and whose data satisfy the hypotheses of those matching conditions
+(`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`).
 
 ## References
 
@@ -219,8 +222,7 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
     obtain ⟨ρ, hρ⟩ := hE δ hδ
     exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
       (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  rwa [← tendstoUniformlyOn_atTop_comp_add_const_iff T₁]
 
 /-! ### The end orbit of the solutions -/
 
@@ -347,8 +349,7 @@ theorem tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiv
       ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv)
     obtain ⟨ρ, hρ⟩ := hE δ hδ
     exact ⟨ρ - T₁, by simpa only [add_sub_cancel] using hρ⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T₁) tendsto_id)
+  rwa [← tendstoUniformlyOn_atTop_comp_add_const_iff T₁]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -525,8 +526,7 @@ theorem tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_tendstoUniforml
       (fun δ hδ ↦ exists_eventually_setLIntegral_Ioo_add_lt T (hE δ hδ))
       (g := fun z ↦ v (z.1 + T, z.2))
       ((tendsto_atTop_add_const_right atTop T tendsto_id).eventually hv) hg hgx
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T) tendsto_id)
+  rwa [← tendstoUniformlyOn_atTop_comp_add_const_iff T]
 
 /-- **The last level along an end read through affine maps ends at the end orbit of the
 solutions.** Under the hypotheses on the data of
@@ -664,7 +664,6 @@ theorem tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_forall_tendstoU
       ((tendsto_atTop_add_const_right atTop T tendsto_id).eventually hv)
     obtain ⟨ρ, hρ⟩ := hE δ hδ
     exact ⟨ρ - T, by simpa only [add_sub_cancel] using hρ⟩
-  simpa only [comp_def, id_eq, neg_add_cancel_right] using
-    hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T) tendsto_id)
+  rwa [← tendstoUniformlyOn_atTop_comp_add_const_iff T]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
