@@ -40,9 +40,6 @@ Weyl-invariant.
 * `RootPairing.dominantChamber` is the closed dominant chamber of a base.
 * `RootPairing.openDominantChamber` is its open counterpart.
 * `RootPairing.posCorootSum` is the sum of the positive coroot functionals evaluated at a weight.
-* `RootPairing.dominantChamberEquivProd` identifies the closed dominant chamber with the product
-  of a submodule `K` of the common kernel of the coroots and the dominant weights of a complement
-  of `K`.
 
 ## Main results
 
@@ -256,58 +253,6 @@ lemma add_mem_dominantChamber_of_forall_toLinearMap_coroot_eq_zero {x y : M}
   (P.add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero b
     ((P.forall_mem_support_coroot'_eq_zero_iff_forall_toLinearMap_coroot_eq_zero b y).mpr
       hy)).mpr hx
-
-/-- **The closed dominant chamber is a product with the common kernel of the coroots.** For
-complementary submodules `K` and `S` of the weight space with `K ⊆ P.corootKer`, writing a weight
-as `z + s` with `z ∈ K` and `s ∈ S` identifies the closed dominant chamber with the product of `K`
-and the dominant weights lying in `S`. The main case is `K = P.corootKer`. -/
-noncomputable def dominantChamberEquivProd {K S : Submodule R M} (hK : K ≤ P.corootKer)
-    (h : IsCompl K S) :
-    dominantChamber P b ≃ K × {s : S // (s : M) ∈ dominantChamber P b} where
-  toFun x := (((K.prodEquivOfIsCompl S h).symm x).1,
-    ⟨((K.prodEquivOfIsCompl S h).symm x).2, by
-      -- `x = z + s` is dominant and `z` lies in the kernel, so `s` is dominant.
-      have hx := x.property
-      rw [← (K.prodEquivOfIsCompl S h).apply_symm_apply x,
-        Submodule.coe_prodEquivOfIsCompl', add_comm] at hx
-      exact (P.add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero b fun i _ ↦
-        mem_corootKer.mp (hK ((K.prodEquivOfIsCompl S h).symm x).1.property) i).mp hx⟩)
-  invFun zs := ⟨zs.1 + zs.2.val, by
-    rw [add_comm]
-    exact (P.add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero b fun i _ ↦
-      mem_corootKer.mp (hK zs.1.property) i).mpr zs.2.property⟩
-  left_inv x := Subtype.ext ((K.prodEquivOfIsCompl S h).apply_symm_apply x)
-  right_inv zs := by
-    have := (K.prodEquivOfIsCompl S h).symm_apply_apply (zs.1, zs.2.val)
-    rw [Submodule.coe_prodEquivOfIsCompl'] at this
-    ext <;> simp [this]
-
-section EquivProd
-
-variable {K S : Submodule R M} (hK : K ≤ P.corootKer) (h : IsCompl K S)
-
-/-- The inverse of `RootPairing.dominantChamberEquivProd` adds the two components. -/
-@[simp]
-lemma coe_dominantChamberEquivProd_symm_apply
-    (zs : K × {s : S // (s : M) ∈ dominantChamber P b}) :
-    ((P.dominantChamberEquivProd b hK h).symm zs : M) = zs.1 + zs.2.val :=
-  (rfl)
-
-/-- The first component of `RootPairing.dominantChamberEquivProd` is the projection onto `K`
-along `S`. -/
-@[simp]
-lemma dominantChamberEquivProd_apply_fst (x : dominantChamber P b) :
-    (P.dominantChamberEquivProd b hK h x).1 = K.projectionOnto S h x :=
-  congr($(Submodule.prodEquivOfIsCompl_symm_apply h (x : M)).1)
-
-/-- The second component of `RootPairing.dominantChamberEquivProd` is the projection onto `S`
-along `K`. -/
-@[simp]
-lemma coe_dominantChamberEquivProd_apply_snd (x : dominantChamber P b) :
-    ((P.dominantChamberEquivProd b hK h x).2 : S) = S.projectionOnto K h.symm x :=
-  congr($(Submodule.prodEquivOfIsCompl_symm_apply h (x : M)).2)
-
-end EquivProd
 
 /-- The closed dominant chamber is closed under nonnegative scaling. -/
 lemma smul_mem_dominantChamber [PosMulMono R] {t : R} (ht : 0 ≤ t) {x : M}

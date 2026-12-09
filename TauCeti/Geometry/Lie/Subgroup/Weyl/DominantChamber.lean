@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Reduced
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.StabilizerType
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.Geometry.Convex.Cone.ClosedChamber
 
 /-!
 # The dominant chamber of a compact Lie group
@@ -170,57 +171,37 @@ variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
   (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
   (hα : ∀ i, α i ≠ 0) (b : (hD.rootPairing hBs hBp hB hE hα).Base)
 
-/-- Splitting a dominant point of `t` into its central and semisimple components is continuous:
-both components are linear projections of the finite-dimensional space `t`. -/
-private theorem continuous_dominantChamberEquivProd
-    (hK : (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ≤
-      (hD.rootPairing hBs hBp hB hE hα).flip.corootKer)
-    (h : IsCompl ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype)
-      ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype)) :
-    Continuous ((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip hK h) := by
-  have h1 : Continuous fun X ↦
-      ((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip hK h X).1 := by
-    simp only [RootPairing.dominantChamberEquivProd_apply_fst]
-    exact (LinearMap.continuous_of_finiteDimensional _).comp continuous_subtypeVal
-  have h2 : Continuous fun X ↦ ((((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd
-      b.flip hK h X).2 : (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype) : t) := by
-    simp only [RootPairing.coe_dominantChamberEquivProd_apply_snd]
-    exact continuous_subtypeVal.comp
-      ((LinearMap.continuous_of_finiteDimensional _).comp continuous_subtypeVal)
-  exact h1.prodMk ((h2.subtype_mk _).subtype_mk _)
-
-omit [ContinuousSMul ℝ L] [T2Space L] in
-/-- Adding the central and the semisimple component of a point of `C_b ∩ t_ss` is continuous. -/
-private theorem continuous_dominantChamberEquivProd_symm
-    (hK : (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ≤
-      (hD.rootPairing hBs hBp hB hE hα).flip.corootKer)
-    (h : IsCompl ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype)
-      ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype)) :
-    Continuous
-      ((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip hK h).symm := by
-  have h1 : Continuous fun ZS ↦ ((((hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd
-      b.flip hK h).symm ZS : dominantChamber _ b.flip) : t) := by
-    simp only [RootPairing.coe_dominantChamberEquivProd_symm_apply]
-    fun_prop
-  exact h1.subtype_mk _
-
 /-- **The dominant chamber is the product of the centre and its semisimple part.** For a symmetric
 positive definite invariant form on a finite-dimensional real Lie algebra `L` with a topology
 making it a Hausdorff topological vector space, a root-plane decomposition of `L` over `t` with
 nonzero planes and nonzero roots, and a base `b` of the real roots, `t` splits as `𝔷 ⊕ t_ss`
 into its central elements and its part `t_ss = t ∩ [L, L]` in the derived algebra. Writing a
 dominant `X ∈ t` as `Z + S` with `Z ∈ 𝔷` and `S ∈ t_ss` is a homeomorphism from the closed
-dominant chamber `C_b` onto `𝔷 × (C_b ∩ t_ss)`. -/
+dominant chamber `C_b` onto `𝔷 × (C_b ∩ t_ss)`. It is the splitting
+`TauCeti.closedChamberProdHomeomorph` of the closed chamber of a strictly dominant element. -/
 noncomputable def dominantChamberHomeomorphProd :
     dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip ≃ₜ
       (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype ×
         {S : (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype //
-          (S : t) ∈ dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip} where
-  toEquiv := (hD.rootPairing hBs hBp hB hE hα).flip.dominantChamberEquivProd b.flip
-    (hD.corootKer_flip_rootPairing hBs hBp hB hE hα).ge
-    (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB)
-  continuous_toFun := continuous_dominantChamberEquivProd hD hBs hBp hB hE hα b _ _
-  continuous_invFun := continuous_dominantChamberEquivProd_symm hD hBs hBp hB hE hα b _ _
+          (S : t) ∈ dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip} :=
+  have hX₀ := (openDominantChamber_nonempty (hD.rootPairing hBs hBp hB hE hα).flip b.flip).some_mem
+  have hc := hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB
+  have hZ (i : ι) (z : t) (hz : z ∈ (LieAlgebra.center ℝ L).toSubmodule.comap t.subtype) :
+      α i z = 0 :=
+    (hD.mem_center_iff hE z).mp hz i
+  -- The closed chamber of a strictly dominant element is the dominant chamber.
+  have hC (X : t) : X ∈ dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip ↔
+      X ∈ closedChamber α (openDominantChamber_nonempty _ b.flip).some := by
+    rw [← hD.sameSideChamber_eq_dominantChamber hBs hBp hB hE hα b hX₀, mem_sameSideChamber,
+      mem_closedChamber]
+    simp only [mul_comm]
+  ((Homeomorph.refl t).subtype hC).trans <|
+    (closedChamberProdHomeomorph hZ
+      ((Submodule.IsCompl.isTopCompl_iff_projectionOnto hc).mpr
+        (LinearMap.continuous_of_finiteDimensional _)) _).trans <|
+    (Homeomorph.refl _).prodCongr <| (Homeomorph.refl _).subtype fun S ↦ by
+      rw [Homeomorph.refl_apply, id, hC, ← add_mem_closedChamber_iff hZ hc 0, ZeroMemClass.coe_zero,
+        zero_add]
 
 /-- The first component of `IsRootPlaneDecomposition.dominantChamberHomeomorphProd` is the
 projection onto the central elements of `t` along `t ∩ [L, L]`. -/
@@ -230,8 +211,11 @@ theorem dominantChamberHomeomorphProd_apply_fst
     (hD.dominantChamberHomeomorphProd hBs hBp hB hE hα b X).1 =
       ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype).projectionOnto
         ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype)
-        (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB) X :=
-  RootPairing.dominantChamberEquivProd_apply_fst _ _ _ _ X
+        (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB) X := by
+  -- The factors around `closedChamberProdHomeomorph` are identities re-reading chamber membership
+  -- (`Homeomorph.subtype` and `Homeomorph.prodCongr` of `Homeomorph.refl`), so they unfold away.
+  rw [dominantChamberHomeomorphProd]
+  exact closedChamberProdHomeomorph_apply_fst _ _ _ _
 
 /-- The second component of `IsRootPlaneDecomposition.dominantChamberHomeomorphProd` is the
 projection onto `t ∩ [L, L]` along the central elements of `t`. -/
@@ -242,8 +226,11 @@ theorem coe_dominantChamberHomeomorphProd_apply_snd
         (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype) =
       ((LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype).projectionOnto
         ((LieAlgebra.center ℝ L).toSubmodule.comap t.subtype)
-        (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB).symm X :=
-  RootPairing.coe_dominantChamberEquivProd_apply_snd _ _ _ _ X
+        (hD.isCompl_comap_center_comap_derivedSeries hα hBs.isRefl hBp.anisotropic hB).symm X := by
+  -- The factors around `closedChamberProdHomeomorph` are identities re-reading chamber membership
+  -- (`Homeomorph.subtype` and `Homeomorph.prodCongr` of `Homeomorph.refl`), so they unfold away.
+  rw [dominantChamberHomeomorphProd]
+  exact coe_closedChamberProdHomeomorph_apply_snd _ _ _ _
 
 /-- The inverse of `IsRootPlaneDecomposition.dominantChamberHomeomorphProd` adds the central and
 the semisimple component. -/
@@ -253,8 +240,11 @@ theorem coe_dominantChamberHomeomorphProd_symm_apply
       {S : (LieAlgebra.derivedSeries ℝ L 1).toSubmodule.comap t.subtype //
         (S : t) ∈ dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip}) :
     ((hD.dominantChamberHomeomorphProd hBs hBp hB hE hα b).symm ZS : t) =
-      ZS.1 + (ZS.2.val : t) :=
-  RootPairing.coe_dominantChamberEquivProd_symm_apply _ _ _ _ ZS
+      ZS.1 + (ZS.2.val : t) := by
+  -- The factors around `closedChamberProdHomeomorph` are identities re-reading chamber membership
+  -- (`Homeomorph.subtype` and `Homeomorph.prodCongr` of `Homeomorph.refl`), so they unfold away.
+  rw [dominantChamberHomeomorphProd]
+  exact coe_closedChamberProdHomeomorph_symm_apply _ _ _ _
 
 end CenterProd
 
