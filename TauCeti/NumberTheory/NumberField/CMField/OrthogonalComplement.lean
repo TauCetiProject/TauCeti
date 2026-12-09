@@ -8,9 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.OrthogonalComplement
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 import TauCeti.LinearAlgebra.Matrix.OrthogonalComplement
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
@@ -38,6 +39,9 @@ in `Ô`. Let `F` be a `ν × α` matrix and `n` a `ν × β` matrix with `Fᴴ J
   satisfies `[det N] = [det (nᴴ (J + c⁻¹ J p pᴴ J) n)] · i² · [c] ^ #ρ`, now assuming that `F` has
   a left inverse or `[det N] ≠ 0`
   (`NumberField.IsCMField.genIndex_det_fromCols_add_eq_genIndex_det_mul_relIndex_sq_mul_pow`).
+  Under `[det N] ≠ 0` the matrix `F` has a left inverse
+  (`Matrix.exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks`), so the first item also
+  applies under this hypothesis.
 
 The proof of the second completes `n` to an element `g` of `GL_ν(Ô)`
 (`IsDedekindDomain.FiniteAdeleRing.exists_submatrix_eq_of_mul_eq_one`). With `J₂ = Jᴴ`, for which
@@ -51,10 +55,11 @@ by `det (Xᴴ J₂ X) = conj (det (Xᴴ J X))` and `[conj x] = [x]`. Finally the
 
 The third starts from the same `F = k C`, which reduces it to `F = k` at the cost of `[det C]²`
 (`Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`). For `B = (J⁻¹ Lᴴ | n)`, which has an
-integral left inverse, there is `H` with `det (Bᴴ H B) = det (nᴴ (J + c⁻¹ J p pᴴ J) n)` and
-`det H · c ^ #ρ = det J · det N` for `F = k`
-(`Matrix.fromRows_mul_fromCols_eq_one_and_exists_det_conjTranspose_mul_mul_eq`), and conjugating
-by `B` does not change `[det H]` (`NumberField.IsCMField.genIndex_det_conjTranspose_mul_mul`).
+integral left inverse (`Matrix.fromRows_mul_fromCols_eq_one_of_mul_eq_zero`), there is an explicit
+`H` with `det (Bᴴ H B) = det (nᴴ (J + c⁻¹ J p pᴴ J) n)` and `det H · c ^ #ρ = det J · det N` for
+`F = k` (`Matrix.det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols`,
+`Matrix.det_mul_one_add_fromCols_mul_fromRows_mul_pow`), and conjugating by `B` does not change
+`[det H]` (`NumberField.IsCMField.genIndex_det_conjTranspose_mul_mul`).
 
 The generic matrix lemmas are stated with the entrywise conjugate transpose `(M.map conj)ᵀ`; they
 are applied through `Matrix.conjTranspose_eq_transpose_map_finiteAdeleConj`.
@@ -68,8 +73,6 @@ are applied through `Matrix.conjTranspose_eq_transpose_map_finiteAdeleConj`.
   a split frame `n` is spanned by the columns of `F`.
 * `NumberField.IsCMField.genIndex_det_eq_genIndex_det_mul_relIndex_sq`: Jacobi's identity
   `[det (Fᴴ J F)] = [det (nᴴ J n)] · i²`.
-* `NumberField.IsCMField.genIndex_det_conjTranspose_mul_mul`: `[det (Bᴴ H B)] = [det H]` for an
-  integral `B` with an integral left inverse.
 * `NumberField.IsCMField.genIndex_det_fromCols_add_eq_genIndex_det_mul_relIndex_sq_mul_pow`:
   Jacobi's identity with an added block,
   `[det N] = [det (nᴴ (J + c⁻¹ J p pᴴ J) n)] · i² · [c] ^ #ρ`.
@@ -221,8 +224,7 @@ theorem exists_eq_mulVec_of_mulVec_eq_zero {J : Matrix ν ν 𝔸ᶠ[E]} {n : Ma
   have hPB : (nᴴ * J) * (J⁻¹ * lᴴ) = 1 := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, mul_nonsing_inv _ hJ_unit, Matrix.one_mul,
       ← conjTranspose_mul, hln, conjTranspose_one]
-  have hPF : (nᴴ * J) * F = 0 := by
-    simpa [conjTranspose_mul, hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hFn
+  have hPF : (nᴴ * J) * F = 0 := hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hFn
   exact ⟨L *ᵥ u, eq_mulVec_mulVec_of_mulVec_eq_zero e hPB hLF hPF hu⟩
 
 /-- **Jacobi's identity for the orthogonal complement over `Ô`.** Let `J` be a `ν × ν`
@@ -276,28 +278,6 @@ theorem genIndex_det_eq_genIndex_det_mul_relIndex_sq {J : Matrix ν ν 𝔸ᶠ[E
       rw [hn_conj, genIndex_star, relIndex_comap_mulVecLin_eq_genIndex_det (hk hJ't_int)
         (hL hJt_int) hF_int hFk (isUnit_det hFk hF)]
 
-/-- Conjugating by a matrix with entries in `Ô` and a left inverse with entries in `Ô` preserves
-the generalised index of the determinant: if `B : ν × ι` and `B' : ι × ν` have entries in `Ô`,
-`B' B = 1` and `#ι = #ν`, then `[det (Bᴴ H B)] = [det H]` for every `ν × ν` matrix `H`. -/
-theorem genIndex_det_conjTranspose_mul_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {B : Matrix ν ι 𝔸ᶠ[E]} {B' : Matrix ι ν 𝔸ᶠ[E]} (hB : ∀ i j, B i j ∈ integralAdeles (𝓞 E) E)
-    (hB' : ∀ i j, B' i j ∈ integralAdeles (𝓞 E) E) (h : B' * B = 1)
-    (hcard : Fintype.card ι = Fintype.card ν) (H : Matrix ν ν 𝔸ᶠ[E]) :
-    genIndex E (det (Bᴴ * H * B)) = genIndex E (det H) := by
-  let e : ι ≃ ν := Fintype.equivOfCardEq hcard
-  -- reindex `B` to a square `ν × ν` matrix `B₀`, with the left inverse `B₀'`
-  set B₀ := B.submatrix id e.symm with hB₀_def
-  have h₀ : B'.submatrix e.symm id * B₀ = 1 := by
-    simpa [h] using submatrix_mul_equiv B' B e.symm (Equiv.refl ν) e.symm
-  have hB₀ : genIndex E (det B₀) = 1 :=
-    genIndex_det_eq_one_of_mul_eq_one (fun i j ↦ by rw [hB₀_def, submatrix_apply]; exact hB _ _)
-      (fun i j ↦ by rw [submatrix_apply]; exact hB' _ _) (mul_eq_one_comm.1 h₀)
-  rw [← det_submatrix_equiv_self e.symm,
-    show (Bᴴ * H * B).submatrix e.symm e.symm = B₀ᴴ * H * B₀ by
-      simp only [B₀, ← submatrix_mul_equiv _ _ _ (Equiv.refl ν), conjTranspose_submatrix,
-        Equiv.coe_refl, submatrix_id_id],
-    det_mul, det_mul, det_conjTranspose, map_mul, map_mul, genIndex_star, hB₀, one_mul, mul_one]
-
 /-- **Jacobi's identity for the orthogonal complement over `Ô`, with an added block.** Let `J` be
 a hermitian `ν × ν` matrix over the finite adeles `𝔸_f` of a CM field, with entries in `Ô` and an
 inverse with entries in `Ô`; let `n` be a `ν × β` matrix with entries in `Ô` and a left inverse
@@ -324,16 +304,19 @@ theorem genIndex_det_fromCols_add_eq_genIndex_det_mul_relIndex_sq_mul_pow {ρ : 
         genIndex E c ^ Fintype.card ρ := by
   obtain ⟨J', hJ'_int, hJ'⟩ := hJ'
   have hJJ' : J * J' = 1 := mul_eq_one_comm.1 hJ'
-  have hnF : nᴴ * J * F = 0 := by
-    simpa [conjTranspose_mul, hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hFn
+  have hnF : nᴴ * J * F = 0 := hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hFn
   -- `F = k C` for an integral basis `k` of the orthogonal complement of `n`, with `C = L F`
   obtain ⟨k, L, -, hk, hL, -, hLk, hnk, -, h_spanF, -⟩ := exists_basis hJ' hn hl hab
   replace hk := hk hJ'_int
   replace hL := hL hJ_int
   have hFk : F = k * (L * F) := h_spanF F hnF
   obtain ⟨l, hl_int, hln⟩ := hl
-  obtain ⟨hB'B, H, h_tri, h_swap⟩ :=
-    fromRows_mul_fromCols_eq_one_and_exists_det_conjTranspose_mul_mul_eq hJ hJJ' hLk hln hnk p c
+  -- `B = (J' Lᴴ | n)` has the left inverse with the rows of `kᴴ J` above those of
+  -- `l - l J' Lᴴ kᴴ J`, since `kᴴ J J' Lᴴ = (L k)ᴴ = 1` and `kᴴ J n = 0`
+  have hB'B : fromRows (kᴴ * J) (l - l * (J' * Lᴴ) * (kᴴ * J)) * fromCols (J' * Lᴴ) n = 1 := by
+    simpa only [Matrix.one_mul] using fromRows_mul_fromCols_eq_one_of_mul_eq_zero (u := 1)
+      (by rw [Matrix.one_mul, conjTranspose_mul_mul_mul_conjTranspose_eq_one hJJ' hLk])
+      (hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hnk) hln
   -- `B = (J' Lᴴ | n)` and its left inverse have entries in `Ô`
   have hP_int := mul_apply_mem (conjTranspose_apply_mem_integralAdeles hk) hJ_int
   have hQ_int := mul_apply_mem hJ'_int (conjTranspose_apply_mem_integralAdeles hL)
@@ -351,18 +334,17 @@ theorem genIndex_det_fromCols_add_eq_genIndex_det_mul_relIndex_sq_mul_pow {ρ : 
   set C := L * F
   have hdetN := det_conjTranspose_fromCols_mul_mul_add_fromBlocks k C p J ((c : 𝔸ᶠ[E]) • 1)
   rw [← hFk] at hdetN
-  have hC : IsUnit (det C) := by
-    rcases hF with hF | hF
-    · exact isUnit_det (J := J) hFk (Or.inl hF)
-    · have h := not_not.1 fun h' ↦ hF (genIndex_eq_zero_iff.2 h')
-      rw [hdetN] at h
-      exact isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_left h)
+  -- `F` has a left inverse, also when `[det N] ≠ 0`, so `det C` is a unit
+  have hC : IsUnit (det C) := isUnit_det (J := J) hFk <| .inl <| hF.elim id fun h ↦
+    exists_mul_eq_one_of_isUnit_det_mul_fromCols_add_fromBlocks <| by
+      rwa [Ne, genIndex_eq_zero_iff, not_not] at h
   have hdetJ : genIndex E (det J) = 1 := genIndex_det_eq_one_of_mul_eq_one hJ_int hJ'_int hJJ'
-  have h_form : genIndex E (det (nᴴ * (J + ((c⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) • (J * p * pᴴ * J)) * n)) *
-      genIndex E c ^ Fintype.card ρ = genIndex E (det N₀) := by
-    rw [← h_tri, genIndex_det_conjTranspose_mul_mul hB_int hB'_int hB'B
-      (by rw [Fintype.card_sum, add_comm, hab]), ← map_pow, ← map_mul, h_swap, map_mul, hdetJ,
-      one_mul]
+  -- `H = J (1 + X Y)` links the form on `n` to `N₀`, and conjugating by `B` keeps `[det H]`
+  have h_form := congrArg (genIndex E) (det_mul_one_add_fromCols_mul_fromRows_mul_pow hJJ' hLk p c)
+  simp only [map_mul, map_pow, hdetJ, one_mul] at h_form
+  rw [← genIndex_det_conjTranspose_mul_mul hB_int hB'_int hB'B
+    (by rw [Fintype.card_sum, add_comm, hab]),
+    det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols hJ hJJ' hLk hnk] at h_form
   rw [hdetN, map_mul, map_mul, genIndex_star,
     relIndex_comap_mulVecLin_eq_genIndex_det hk hL hF_int hFk hC, ← h_form]
   ring
