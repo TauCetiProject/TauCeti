@@ -15,8 +15,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 /-!
 # Nonnegative conditional expectations and changes of measure
 
-This file supplies the tower and measurable-multiplier laws for native `condLExp`, and
-Bayes' formula for a measure given by a nonnegative density. The multiplication form does
+This file supplies the tower and measurable-multiplier laws for native `condLExp`, its
+self-adjointness `∫⁻ P⁻[X | m] * Z = ∫⁻ X * P⁻[Z | m]`
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`), and Bayes' formula for a measure given by a
+nonnegative density. The multiplication form does
 not require the density to be strictly positive. The quotient form holds almost everywhere
 for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
 Observables may have infinite expectation.
@@ -98,6 +100,18 @@ theorem lintegral_mul_condLExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     _ = ∫⁻ ω, G ω ∂P.withDensity Z := lintegral_trim hm hG
     _ = ∫⁻ ω, Z ω * G ω ∂P :=
       lintegral_withDensity_eq_lintegral_mul₀ hZ (hG.mono hm le_rfl).aemeasurable
+    _ = _ := by simp_rw [mul_comm]
+
+/-- **The nonnegative conditional expectation is self-adjoint.** Testing `P⁻[X | m]` against `Z`
+gives the same integral as testing `X` against `P⁻[Z | m]`, including infinite values. -/
+theorem lintegral_condLExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    (hX : AEMeasurable[m₀] X P) (hZ : AEMeasurable[m₀] Z P) :
+    ∫⁻ ω, P⁻[X | m] ω * Z ω ∂P = ∫⁻ ω, X ω * P⁻[Z | m] ω ∂P := by
+  calc
+    _ = ∫⁻ ω, P⁻[X | m] ω * P⁻[Z | m] ω ∂P :=
+      (lintegral_mul_condLExp hm hZ (measurable_condLExp m P X)).symm
+    _ = ∫⁻ ω, P⁻[Z | m] ω * P⁻[X | m] ω ∂P := by simp_rw [mul_comm]
+    _ = ∫⁻ ω, P⁻[Z | m] ω * X ω ∂P := lintegral_mul_condLExp hm hX (measurable_condLExp m P Z)
     _ = _ := by simp_rw [mul_comm]
 
 /-- The weighted integral identity also holds on every set in the conditioning
