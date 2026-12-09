@@ -34,8 +34,7 @@ theorem truncatedMoebiusDivisorSum_apply (X n : ℕ) :
 /-- The truncated divisor sum agrees with the convolution unit for indices at most `X`. -/
 theorem truncatedMoebiusDivisorSum_apply_of_le {X n : ℕ} (hn : n ≤ X) :
     truncatedMoebiusDivisorSum X n = (1 : ArithmeticFunction ℤ) n := by
-  rw [truncatedMoebiusDivisorSum_apply, filter_true_of_mem fun d hd ↦
-    (le_of_dvd (pos_of_ne_zero (ne_zero_of_mem_divisors hd)) (dvd_of_mem_divisors hd)).trans hn]
+  rw [truncatedMoebiusDivisorSum_apply, filter_true_of_mem fun _ hd ↦ (Nat.divisor_le hd).trans hn]
   rw [← coe_zeta_mul_apply (R := ℤ) (f := μ), coe_zeta_mul_moebius]
 
 /-- The absolute value of the truncated sum is bounded by the number of divisors, even at zero. -/
