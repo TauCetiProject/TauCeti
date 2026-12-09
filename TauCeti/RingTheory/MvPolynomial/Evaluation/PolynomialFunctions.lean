@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.FieldTheory.Finite.Polynomial
 import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.MvPolynomial.Polynomial
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Pi.Coordinates
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
@@ -195,14 +196,11 @@ private theorem natDegree_le_of_eval_smul_eq {f : (ι → K) → K} {d : ℕ} {S
     Polynomial.eq_of_infinite_eval_eq _ _ <| (hS.sdiff (Set.finite_singleton 0)).mono
       fun c hc => by
         obtain ⟨hc, hc0 : c ≠ 0⟩ := hc
-        have : Invertible c⁻¹ := invertibleOfNonzero (inv_ne_zero hc0)
-        have hrevc := Polynomial.eval₂_reverse_mul_pow (RingHom.id K) c⁻¹ q
-        rw [invOf_eq_inv, inv_inv, ← Polynomial.eval, ← Polynomial.eval, inv_pow] at hrevc
         have hrc : r.eval c = c ^ d * q.eval c⁻¹ := by
           rw [hr, hq, ← hf c hc, smul_add, smul_smul, mul_inv_cancel₀ hc0, one_smul, add_comm]
-        rw [Set.mem_ofPred_eq, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, hrc,
-          ← mul_assoc, ← pow_add, Nat.sub_add_cancel hlt.le, ← hrevc]
-        field_simp
+        rw [Set.mem_ofPred_eq, Polynomial.eval_reverse_of_ne_zero q hc0, Polynomial.eval_mul,
+          Polynomial.eval_pow, Polynomial.eval_X, hrc, ← mul_assoc, ← pow_add,
+          Nat.sub_add_cancel hlt.le]
   have h0 := congr_arg (fun p : K[X] => p.coeff 0) hrev
   simp only [Polynomial.coeff_zero_reverse, Polynomial.coeff_X_pow_mul', nonpos_iff_eq_zero,
     Nat.sub_eq_zero_iff_le, not_le.mpr hlt, ite_false] at h0
