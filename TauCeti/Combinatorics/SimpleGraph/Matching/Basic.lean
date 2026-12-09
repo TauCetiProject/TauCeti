@@ -520,6 +520,16 @@ theorem isMatching_subgraphInduceEquiv_iff {s : Set V} {M : (G.induce s).Subgrap
   · rw [subgraphInduceEquiv_apply_coe]
     exact hM.map _ (Embedding.induce (G := G) s).injective
 
+/-- For `G₁ ≤ G₂`, a subgraph of `G₁` is a matching if and only if the corresponding subgraph of
+`G₂` is. -/
+theorem isMatching_subgraphEquivOfLE_iff {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂)
+    {M : G₁.Subgraph} : (subgraphEquivOfLE h M).val.IsMatching ↔ M.IsMatching := by
+  refine ⟨fun hM v hv ↦ ?_, fun hM ↦ hM.map_ofLE h⟩
+  obtain ⟨w, hvw, hw⟩ := hM (v := v) (by simpa using hv)
+  simp only [subgraphEquivOfLE_apply_coe, Subgraph.map_adj, Relation.map_apply, Hom.coe_ofLE,
+    id_eq, exists_eq_right_right, exists_eq_right] at hvw hw
+  exact ⟨w, hvw, fun u hu ↦ hw u (by simpa using hu)⟩
+
 /-- The matchings of the disjoint sum `G ⊕g H` are the pairs of matchings of `G` and `H`, through
 `SimpleGraph.subgraphSumEquiv`. -/
 @[expose, simps apply_fst_coe apply_snd_coe symm_apply_coe]
