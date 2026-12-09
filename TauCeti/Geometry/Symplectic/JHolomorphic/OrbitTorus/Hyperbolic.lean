@@ -10,8 +10,9 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.TwistSign
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.Inverse
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 
 /-!
@@ -53,14 +54,15 @@ segment `D_τ = ∂bar + a + τ b conj`, `0 ≤ τ ≤ 1`.
 * **The crossing is regular.** The crossing direction `D₁ - D₀` sends `i` to the constant form
   `-b i dzbar`. A Sobolev preimage under `D_(a/b)` would be a smooth `u` on the torus
   (`TauCeti.IsRealCauchyRiemannOperator.smoothZeroOneSectionsToSobolev_mem_range_sobolevL_iff`)
-  with `∂s Im u + ∂t Re u = -2 b` in the coordinates `(s, t)`; integrating over a period rectangle
-  with the divergence theorem (`MeasureTheory.integral2_divergence_prod_of_hasFDerivAt`) gives
-  `-2 b ℓ d = 0`. Since the index is `0`, the crossing map is bijective
-  (`ContinuousLinearMap.bijective_parameterToCoker_of_forall_eq_smul`).
+  with `∂bar u + a u + a conj u = -b i`, whose imaginary part is `Im ∂bar u = -b`. Over a period
+  cell `∂bar u` integrates to `0`
+  (`TauCeti.setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirtingerDeriv`),
+  so `b = 0`. Since the index is `0`, the crossing map is bijective
+  (`ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul`).
 
 So the sign changes once, by `(-1) ^ 1`, from the sign `+` of the invertible complex-linear
 operator `D₀` (`TauCeti.IsComplexLinearMap.`
-`detLineSign_canonicalDetLineOrientation_of_bijective_parameterToCoker`).
+`detLineSign_canonicalDetLineOrientation_of_parameterToCoker_bijective`).
 
 ## Main results
 
@@ -257,24 +259,6 @@ section Plane
 
 variable {Λ : AddSubgroup ℂ} {ℓ d : ℝ} {e : ℤ × ℤ ≃+ Λ}
 
-/-- A `Λ`-periodic map on the plane, read in the coordinates `(s, t) ↦ s + t i`, is periodic in
-`s` with period `ℓ = e (1, 0)` and in `t` with period `d`, where `e (0, 1) = d i`. -/
-private theorem comp_equivRealProdCLM_symm_periodic {u : ℂ → ℂ}
-    (hper : ∀ (g : Λ) (z : ℂ), u (z + g) = u z) (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I) :
-    (∀ s t, (u ∘ equivRealProdCLM.symm) (s + ℓ, t) = (u ∘ equivRealProdCLM.symm) (s, t)) ∧
-      ∀ s t, (u ∘ equivRealProdCLM.symm) (s, t + d) = (u ∘ equivRealProdCLM.symm) (s, t) := by
-  refine ⟨fun s t ↦ ?_, fun s t ↦ ?_⟩ <;>
-    simp only [Function.comp_apply, equivRealProdCLM_symm_apply]
-  · convert hper (e (1, 0)) (s + t * I) using 2
-    rw [he₁]
-    push_cast
-    ring
-  · convert hper (e (0, 1)) (s + t * I) using 2
-    rw [he₂]
-    push_cast
-    ring
-
 /-- **The periodic solutions at the crossing are imaginary constants.** Let `a > 0` and let `u` be a
 `C²`, `Λ`-periodic solution of `∂bar u + a u + a conj u = 0` on the plane, where `Λ` has the basis
 `ℓ`, `d i`. In the coordinates `(s, t)` this is the orbit-torus operator of the loop `w ↦ 4 a Re w`
@@ -296,8 +280,19 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
   have hJ₀sq (x : ℂ) :
       (I • ContinuousLinearMap.id ℝ ℂ) ((I • ContinuousLinearMap.id ℝ ℂ) x) = -x := by
     simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, Complex.I_mul_I_mul]
-  obtain ⟨hs₁, hs₂⟩ := comp_equivRealProdCLM_symm_periodic hper he₁ he₂
-  have hs₂' (s t : ℝ) : U (s, t + d) = (1 : ℝ) • U (s, t) := by rw [one_smul]; exact hs₂ s t
+  -- Periodicity in the coordinates `(s, t)`.
+  have htw (g : Λ) {x y : ℝ} (hg : ((g : ℂ).re, (g : ℂ).im) = (x, y)) (q : ℝ × ℝ) :
+      U (q + (x, y)) = (1 : ℝ) • U q := by
+    have h := (comp_equivRealProdCLM_symm_twist_iff (v := u) (a := g) (ε := 1)).2
+      fun z ↦ by rw [one_smul]; exact hper g z
+    rw [hg] at h
+    exact h q
+  have hs₁ (s t : ℝ) : U (s + ℓ, t) = U (s, t) := by
+    have h := htw (e (1, 0)) (x := ℓ) (y := 0) (by simp [he₁]) (s, t)
+    rwa [Prod.mk_add_mk, add_zero, one_smul] at h
+  have hs₂' (s t : ℝ) : U (s, t + d) = (1 : ℝ) • U (s, t) := by
+    have h := htw (e (0, 1)) (x := 0) (y := d) (by simp [he₂]) (s, t)
+    rwa [Prod.mk_add_mk, add_zero] at h
   have hrep := apply_eq_dysonSeriesLeft_apply_of_orbitTorusOperator_eq_zero
     (S := fun _ ↦ constLoop a a) hℓ hd hJ₀ hJ₀sq (fun _ ↦ inner_constLoop a a) continuous_const hU
     (one_pow 2) hs₁ hs₂' hD
@@ -321,55 +316,43 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
   simp
 
 /-- **No periodic solution of the crossing equation with an imaginary constant forcing.** Let `u`
-be a differentiable `Λ`-periodic map on the plane, where `Λ` has the basis `ℓ > 0`, `d i`, `d > 0`,
-with `∂bar u + a u + a conj u = -b i`. In the coordinates `(s, t)` the imaginary part of this
-equation reads `∂s Im u + ∂t Re u = -2 b`. Integrating over the period rectangle
-`[0, ℓ] × [0, d]`, the divergence theorem and periodicity give `0`, while the right side gives
-`-2 b ℓ d`; so `b = 0`. -/
+be a `C¹`, `Λ`-periodic map on the plane, where `Λ` has the basis `ℓ > 0`, `d i`, `d > 0`, with
+`∂bar u + a u + a conj u = -b i`. The imaginary part of this equation reads `Im ∂bar u = -b`, while
+`∂bar u` integrates to `0` over a period cell
+(`TauCeti.setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirtingerDeriv`); so
+`b = 0`. -/
 private theorem eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I {a b : ℝ} (hℓ : 0 < ℓ)
     (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {u : ℂ → ℂ}
-    (hu : Differentiable ℝ u) (hper : ∀ (g : Λ) (z : ℂ), u (z + g) = u z)
+    (hu : ContDiff ℝ 1 u) (hper : ∀ (g : Λ) (z : ℂ), u (z + g) = u z)
     (heq : ∀ z, conjWirtingerDeriv u z 1 + a * u z + a * conj (u z) = -(b * I)) : b = 0 := by
-  obtain ⟨hs₁, hs₂⟩ := comp_equivRealProdCLM_symm_periodic hper he₁ he₂
-  set U : ℝ × ℝ → ℂ := u ∘ equivRealProdCLM.symm with hU_def
-  have hUd : Differentiable ℝ U := hu.comp equivRealProdCLM.symm.differentiable
-  have hdiv (q : ℝ × ℝ) : (fderiv ℝ U q (1, 0)).im + (fderiv ℝ U q (0, 1)).re = -(2 * b) := by
-    have h := orbitTorusOperator_comp_equivRealProdCLM_symm_apply (S := fun _ ↦ constLoop a a)
-      (fun _ w ↦ constLoop_apply a a w) u (equivRealProdCLM.symm q)
-    rw [ContinuousLinearEquiv.apply_symm_apply, heq, orbitTorusOperator_apply] at h
-    have h' := congrArg Complex.im h
-    simp only [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_apply,
-      ContinuousLinearMap.id_apply, smul_eq_mul, constLoop_apply, Complex.add_im, Complex.mul_im,
-      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re,
-      Complex.conj_im, Complex.neg_im] at h'
-    rw [← hU_def] at h'
-    norm_num at h'
+  -- `∂bar u` integrates to `0` over the period cell.
+  have hw (z : ℂ) : wirtingerDeriv (fun _ : ℂ ↦ (1 : ℂ)) z = 0 := by
+    rw [(differentiableAt_const (𝕜 := ℂ) (x := z) (1 : ℂ)).wirtingerDeriv_eq_fderiv,
+      fderiv_fun_const, Pi.zero_apply]
+  have h := setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirtingerDeriv
+    (φ := fun _ ↦ 1) (ω₁ := ℓ) (ω₂ := d * I) (χ₁ := 1) (χ₂ := 1) hu contDiff_const
+    (by simp [hℓ.ne', hd.ne']) (by simp) (by simp)
+    (fun z ↦ by simpa [he₁] using hper (e (1, 0)) z)
+    (fun z ↦ by simpa [he₂] using hper (e (0, 1)) z)
+    (fun _ ↦ by simp) (fun _ ↦ by simp)
+  simp only [hw, map_one, mul_one, zero_apply, map_zero, mul_zero, integral_zero, neg_zero] at h
+  -- Its imaginary part is `-b`.
+  have him (z : ℂ) : (conjWirtingerDeriv u z 1).im = -b := by
+    have h' := congrArg Complex.im (heq z)
+    simp only [Complex.add_im, Complex.conj_im, Complex.neg_im, Complex.mul_im, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.I_re, Complex.I_im] at h'
     linarith only [h']
-  -- The divergence theorem on the period rectangle `[0, ℓ] × [0, d]`.
-  have hint : (fun q : ℝ × ℝ ↦ (Complex.imCLM.comp (fderiv ℝ U q)) (1, 0) +
-      (Complex.reCLM.comp (fderiv ℝ U q)) (0, 1)) = fun _ ↦ -(2 * b) := by
-    funext q
-    simpa using hdiv q
-  have hgreen := integral2_divergence_prod_of_hasFDerivAt (fun q ↦ (U q).im) (fun q ↦ (U q).re)
-    (fun q ↦ Complex.imCLM.comp (fderiv ℝ U q)) (fun q ↦ Complex.reCLM.comp (fderiv ℝ U q))
-    0 0 ℓ d (Complex.continuous_im.comp hUd.continuous).continuousOn
-    (Complex.continuous_re.comp hUd.continuous).continuousOn
-    (fun q _ ↦ Complex.imCLM.hasFDerivAt.comp q (hUd q).hasFDerivAt)
-    (fun q _ ↦ Complex.reCLM.hasFDerivAt.comp q (hUd q).hasFDerivAt)
-    (by
-      rw [hint]
-      exact integrableOn_const ((isCompact_uIcc.prod isCompact_uIcc).measure_lt_top.ne))
-  have hre (x : ℝ) : (U (x, d)).re = (U (x, 0)).re := by
-    rw [← hs₂ x 0, zero_add]
-  have him (y : ℝ) : (U (ℓ, y)).im = (U (0, y)).im := by
-    rw [← hs₁ 0 y, zero_add]
-  simp only [ContinuousLinearMap.comp_apply, Complex.imCLM_apply, Complex.reCLM_apply, hdiv,
-    hre, him, sub_self, zero_add, intervalIntegral.integral_const, smul_eq_mul, sub_zero] at hgreen
-  rcases mul_eq_zero.1 hgreen with h | h
-  · exact absurd h hℓ.ne'
-  rcases mul_eq_zero.1 h with h | h
-  · exact absurd h hd.ne'
-  linarith only [h]
+  have hint : Integrable (fun p : ℝ × ℝ ↦ conjWirtingerDeriv u (p.1 * ℓ + p.2 * (d * I)) 1)
+      (volume.restrict (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) :=
+    ((hu.continuous_conjWirtingerDeriv_apply 1).comp
+      continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn.integrableOn_compact
+        (isCompact_Icc.prod isCompact_Icc)
+  have him' := integral_im hint
+  rw [h] at him'
+  simp only [RCLike.im_to_complex, him, Complex.zero_im] at him'
+  rw [setIntegral_const, Measure.real, Measure.volume_eq_prod, Measure.prod_prod,
+    Real.volume_Icc] at him'
+  simpa using him'
 
 end Plane
 
@@ -380,15 +363,6 @@ section Model
 variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
   (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {ℓ d : ℝ} {e : ℤ × ℤ ≃+ Λ}
-
-omit [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- Realizations of normal operators with equal coefficients agree. -/
-private theorem torusCauchyRiemannSobolevL_congr {ν μ μ' : ℂ ⧸ Λ → ℂ}
-    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
-    (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (h : μ = μ') :
-    torusCauchyRiemannSobolevL A hν hμ p = torusCauchyRiemannSobolevL A hν hμ' p := by
-  subst h
-  rfl
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- The segment from `∂bar + a` to `∂bar + a + b conj` at `τ` is `∂bar + a + τ b conj`. -/
@@ -402,7 +376,7 @@ private theorem torusCauchyRiemannSobolevL_const_add_smul_sub (a b τ : ℝ) :
       torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ ((τ * b : ℝ) : ℂ))
         contMDiff_const contMDiff_const p := by
   rw [← torusCauchyRiemannSobolevL_ofReal_mul A contMDiff_const contMDiff_const p τ]
-  exact torusCauchyRiemannSobolevL_congr A _ _ _ (funext fun _ ↦ by push_cast; ring)
+  exact torusCauchyRiemannSobolevL_congr A _ _ p _ _ rfl (funext fun _ ↦ by push_cast; ring)
 
 /-- **Nondegenerate constant loops give invertible operators.** On the orbit torus with periods
 `ℓ` and `d i`, the realization of `∂bar + a + c conj` is bijective when the return map `P` of the
@@ -425,25 +399,12 @@ private theorem bijective_torusCauchyRiemannSobolevL_const {a c : ℝ} (hp : 1 <
   by_contra hb
   exact hdet (h.1 hb)
 
-/-- The smooth section of the trivial line over `ℂ ⧸ Λ` with constant value `c`. -/
-private def constSection (c : ℂ) : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯ :=
-  ⟨fun _ ↦ c, Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩⟩
-
 variable (p) in
 /-- The Sobolev section of the constant section `i`. -/
 private def sobolevConstI : SobolevSection A volume p 1 :=
   SobolevSection.ofContMDiffSection A volume p 1
-    ⟨constSection (Λ := Λ) I, (constSection (Λ := Λ) I).contMDiff.of_le (by simp)⟩
-
-omit [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- On a constant `c`, the operator `∂bar + α + β conj` is the constant form
-`(α c + β conj c) dzbar`. -/
-private theorem torusCauchyRiemannOperator_const {α β c : ℂ} (x : ℂ ⧸ Λ) (v : ℂ) :
-    torusCauchyRiemannOperator Λ (fun _ ↦ α) (fun _ ↦ β) (fun _ ↦ c) x v =
-      (α * c + β * conj c) * conj v := by
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [torusCauchyRiemannOperator_quotientMk_apply]
-  simp
+    ⟨ContMDiffSection.trivialConst 𝓘(ℝ, ℂ) (ℂ ⧸ Λ) ∞ I,
+      (ContMDiffSection.trivialConst 𝓘(ℝ, ℂ) (ℂ ⧸ Λ) ∞ I).contMDiff.of_le (by simp)⟩
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- **The kernel at the crossing.** On the orbit torus with periods `ℓ` and `d i`, every element of
@@ -475,8 +436,8 @@ private theorem exists_eq_smul_sobolevConstI_of_mem_ker {a : ℝ} (ha : 0 < a) (
   congr 1
   refine ContMDiffSection.ext fun x ↦ ?_
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  simp only [ContMDiffSection.coeFn_mk, ContMDiffSection.coe_smul, Pi.smul_apply, constSection,
-    Complex.real_smul]
+  simp only [ContMDiffSection.coeFn_mk, ContMDiffSection.coe_smul, Pi.smul_apply,
+    ContMDiffSection.trivialConst_apply, Complex.real_smul]
   exact hconst z
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
@@ -489,8 +450,9 @@ private theorem sobolevConstI_mem_ker (a : ℝ) (hp : 1 < p) :
     (isRealCauchyRiemannOperator_torusCauchyRiemannOperator (fun _ ↦ (a : ℂ)) fun _ ↦ (a : ℂ))
     (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl contMDiff_const
       contMDiff_const) hp _).2 fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [constSection, ContMDiffSection.coeFn_mk, zero_apply]
-  exact (torusCauchyRiemannOperator_const x v).trans (by rw [Complex.conj_I]; ring)
+  rw [ContMDiffSection.coeFn_mk, ContMDiffSection.coe_trivialConst, ← Function.const_def,
+    zero_apply]
+  exact (torusCauchyRiemannOperator_const _ _ _ x v).trans (by rw [Complex.conj_I]; ring)
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- The Sobolev section of the constant `i` is not zero. -/
@@ -498,7 +460,7 @@ private theorem sobolevConstI_ne_zero : sobolevConstI A p ≠ 0 := fun h ↦ by
   rw [sobolevConstI, ← map_zero (SobolevSection.ofContMDiffSection A volume p 1)] at h
   have h0 := congrArg (fun σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯ ↦
     (σ (0 : ℂ ⧸ Λ) : ℂ)) (SobolevSection.ofContMDiffSection_injective A volume p 1 h)
-  simp [constSection] at h0
+  simp at h0
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- **The kernel at the crossing is one-dimensional**, spanned by the constant section `i`. -/
@@ -555,6 +517,7 @@ private theorem sub_apply_sobolevConstI_notMem_range {a b : ℝ} (hb : b ≠ 0) 
       ContMDiffSection.coe_sub, Pi.sub_apply, torusCauchyRiemannOperator_quotientMk_apply] at h
     rw [← hu_def, map_one (starRingEnd ℂ), mul_one] at h
     refine h.trans ?_
+    rw [ContMDiffSection.coe_trivialConst, ← Function.const_def]
     -- The difference of the two forms, evaluated at `1`, on the constant section `i`; the fibre
     -- of the form bundle is `ℂ →L[ℝ] ℂ`, where subtraction is evaluated pointwise.
     calc _ = torusCauchyRiemannOperator Λ (fun _ ↦ (a : ℂ)) (fun _ ↦ (b : ℂ)) (fun _ ↦ I) z
@@ -564,22 +527,14 @@ private theorem sub_apply_sobolevConstI_notMem_range {a b : ℝ} (hb : b ≠ 0) 
         rw [torusCauchyRiemannOperator_const, torusCauchyRiemannOperator_const, Complex.conj_I,
           map_one (starRingEnd ℂ)]
         ring
-  exact hb (eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I hℓ hd he₁ he₂
-    (hu.differentiable (by simp))
+  exact hb (eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I hℓ hd he₁ he₂ (hu.of_le (by simp))
     (fun g z ↦ congrArg s' (QuotientAddGroup.mk_add_of_mem z g.property)) heq)
 
 /-- **The untwisted determinant sign of a positive hyperbolic orbit torus is `-1`.** Let `ℂ ⧸ Λ`
 be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of `Λ`, and let
 `0 < a < b` with `a d < π`. The normal operator `∂bar + a + b conj` is the orbit-torus operator of
 the constant loop `S(t) w = 2 (a w + b conj w)`, whose return map is positive hyperbolic. Its
-determinant sign, the untwisted sign `σ` of Taubes's label, is `-1`.
-
-The canonical orientation is transported along the segment `∂bar + a + τ b conj`, `0 ≤ τ ≤ 1`. For
-`τ < a / b` the loop is elliptic, of rotation number `2 √(a² - τ² b²) d / 2π < 1`, and for
-`τ > a / b` it is hyperbolic, so the operators are invertible there. At `τ = a / b` the kernel is
-spanned by the constant `i` and the crossing is regular, so the sign changes once
-(`TauCeti.IsComplexLinearMap.`
-`detLineSign_canonicalDetLineOrientation_of_bijective_parameterToCoker`). -/
+determinant sign, the untwisted sign `σ` of Taubes's label, is `-1`. -/
 theorem torusTwistSign_zero_const_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a < b) (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (had : a * d < Real.pi)
     (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) :
@@ -591,10 +546,10 @@ theorem torusTwistSign_zero_const_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a <
   have hseg := torusCauchyRiemannSobolevL_const_add_smul_sub A (p := p) a b (a / b)
   rw [div_mul_cancel₀ a hb.ne'] at hseg
   rw [torusTwistSign_zero, torusCanonicalDetLineOrientation_def,
-    IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_bijective_parameterToCoker _ _ _
+    IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_parameterToCoker_bijective _ _ _
       ht₀ (fun τ hτ hτ₀ ↦ ?_) (by
         rw [hseg]
-        exact ContinuousLinearMap.bijective_parameterToCoker_of_forall_eq_smul
+        exact ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul
           (isFredholm_torusCauchyRiemannSobolevL A _ _ p hp hp_top)
           (index_torusCauchyRiemannSobolevL_eq_zero A _ _ hp hp_top)
           (fun v hv ↦ exists_eq_smul_sobolevConstI_of_mem_ker A ha hp hℓ hd he₁ he₂ hv)

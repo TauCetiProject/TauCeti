@@ -24,25 +24,24 @@ This file computes the sign when the segment degenerates exactly once, at a regu
 `t₀ ∈ (0, 1)`: the crossing map `ker T(t₀) → F ⧸ range T(t₀)`, `v ↦ [(B - A) v]`, of the segment
 `T(t) = A + t (B - A)` (`ContinuousLinearMap.parameterToCoker`) is bijective. Then the sign of `B`
 is `(-1) ^ k`, where `k = dim ker T(t₀)` (`TauCeti.IsComplexLinearMap.`
-`detLineSign_canonicalDetLineOrientation_of_bijective_parameterToCoker`).
+`detLineSign_canonicalDetLineOrientation_of_parameterToCoker_bijective`).
 Transport from `0` to a point `s ∈ (0, t₀)` stays among invertible operators, so it carries the
 complex orientation of `A` to the orientation given by bijectivity (`TauCeti.IsComplexLinearMap.`
 `detLineOrientationTransport_rayOfNeZero_detLineCongrOfEq_of_isComplexPositiveDetLine`),
 and transport from `s` to `1` across the crossing multiplies the orientation given by
 bijectivity by `(-1) ^ k` (`TauCeti.detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`).
 
-In Taubes's count of pseudoholomorphic curves, this is how a twisted normal operator of a torus
-acquires the determinant sign `-1`: its segment from the complex-linear part crosses the
-degenerate operators once, with a one-dimensional kernel.
+In Taubes's count of pseudoholomorphic curves, this is how the untwisted normal operator of a
+positive hyperbolic orbit torus acquires the determinant sign `-1`: its segment from the
+complex-linear part crosses the degenerate operators once, with a one-dimensional kernel. A
+crossing with a one-dimensional kernel is regular as soon as the crossing direction moves the
+kernel off the range (`ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul`).
 
 ## Main results
 
 * `TauCeti.IsComplexLinearMap.`
-  `detLineSign_canonicalDetLineOrientation_of_bijective_parameterToCoker`: across one regular
+  `detLineSign_canonicalDetLineOrientation_of_parameterToCoker_bijective`: across one regular
   crossing with kernel of dimension `k`, the canonical orientation has sign `(-1) ^ k`.
-* `ContinuousLinearMap.bijective_parameterToCoker_of_forall_eq_smul`: a crossing of a Fredholm
-  operator of index `0` whose kernel is spanned by one vector `w₀` is regular as soon as the
-  crossing direction moves `w₀` off the range.
 
 ## References
 
@@ -58,38 +57,6 @@ noncomputable section
 
 open Set Module
 
-namespace ContinuousLinearMap
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
-
-/-- **Regular crossings with a one-dimensional kernel.** Let `T` be Fredholm of index `0` with
-kernel spanned by `w₀`, and let `K` be an operator with `K w₀ ∉ range T`. Then the crossing map
-`ker T → F ⧸ range T`, `v ↦ [K v]`, is bijective: it is injective, and its source and target have
-the same dimension. -/
-theorem bijective_parameterToCoker_of_forall_eq_smul {T K : E →L[ℝ] F} (hT : T.IsFredholm)
-    (hind : T.index = 0) {w₀ : E}
-    (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[ℝ] F), ∃ y : ℝ, v = y • w₀)
-    (hK : K w₀ ∉ LinearMap.range (T : E →ₗ[ℝ] F)) :
-    Function.Bijective
-      (parameterToCoker T (K ∘L (LinearMap.ker (T : E →ₗ[ℝ] F)).subtypeL)) := by
-  have := hT.finite_ker
-  have := hT.finite_coker
-  have hdim := T.index_eq_finrank_sub
-  rw [hind] at hdim
-  have hinj : Function.Injective
-      (parameterToCoker T (K ∘L (LinearMap.ker (T : E →ₗ[ℝ] F)).subtypeL)) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-    obtain ⟨y, hy⟩ := hker v v.property
-    rw [parameterToCoker_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-      comp_apply, Submodule.subtypeL_apply, hy, map_smul] at hv
-    by_cases hy0 : y = 0
-    · exact Subtype.ext (by rw [hy, hy0, zero_smul, Submodule.coe_zero])
-    · exact absurd ((Submodule.smul_mem_iff _ hy0).1 hv) hK
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by omega)).1 hinj⟩
-
-end ContinuousLinearMap
-
 namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -101,7 +68,7 @@ structures, be Fredholm, and let `B - A` be compact. Suppose that the segment
 `T(t) = A + t (B - A)` is bijective for `t ∈ [0, 1]` except at one `t₀ ∈ (0, 1)`, where the
 crossing map `ker T(t₀) → F ⧸ range T(t₀)`, `v ↦ [(B - A) v]`, is bijective. Then the canonical
 orientation of the determinant line of `B` has sign `(-1) ^ dim ker T(t₀)`. -/
-theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_bijective_parameterToCoker
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_parameterToCoker_bijective
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1)
     (hb : ∀ t ∈ Icc (0 : ℝ) 1, t ≠ t₀ → Function.Bijective ⇑(A + t • (B - A)))
