@@ -38,7 +38,9 @@ coordinates of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 For a real-linear map `L : E → ℂ` on a complex module, the oriented area
 `Im (conj (L ξ) L (I • ξ))` is the real determinant of `w ↦ L (w • ξ)`, the restriction of `L` to
 the complex line through `ξ`. If `L` is onto and its kernel is not a complex subspace, this area
-is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`).
+is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`). For a real-linear map
+`L` of `ℂ` itself, the oriented area of the images of `c` and `I c` is `det L` times `|c|²`
+(`LinearMap.im_conj_apply_mul_apply_I_mul`).
 
 ## Provenance
 
@@ -200,3 +202,27 @@ theorem exists_im_conj_mul_apply_I_smul_neg {L : E →ₗ[ℝ] ℂ} (hL : Functi
 end RealLinear
 
 end TauCeti
+
+namespace LinearMap
+
+open Complex ComplexConjugate
+
+/-- **The oriented area of the image of a complex line.** For a real-linear map `L` of the complex
+plane and `c ∈ ℂ`, the oriented area `Im (conj (L c) L (I c))` of the images of `c` and `I c` is
+`det L` times `|c|²`. -/
+theorem im_conj_apply_mul_apply_I_mul (L : ℂ →ₗ[ℝ] ℂ) (c : ℂ) :
+    (conj (L c) * L (I * c)).im = L.det * normSq c := by
+  -- Write `c` and `I c` in the basis `(1, I)` and change the basis of the pair `(L 1, L I)`.
+  have h₁ : L c = c.re * L 1 + c.im * L I := by
+    simp only [← real_smul, ← map_smul, ← map_add]
+    congr 1
+    apply Complex.ext <;> simp
+  have h₂ : L (I * c) = ((-c.im : ℝ) : ℂ) * L 1 + c.re * L I := by
+    simp only [← real_smul, ← map_smul, ← map_add]
+    congr 1
+    apply Complex.ext <;> simp
+  rw [h₁, h₂, TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add, det_complex, normSq_apply]
+  simp only [mul_im, conj_re, conj_im]
+  ring
+
+end LinearMap
