@@ -17,7 +17,7 @@ import Mathlib.Topology.PartitionOfUnity
 import Mathlib.Topology.TietzeExtension
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.NearIdentity
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Average
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
@@ -210,6 +210,19 @@ private theorem pushforwardOperator_mulLeft_comp_comp_mulLeft_apply
   rw [pushforwardOperator_apply_apply]
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
 
+/-- The map `(y, p) ↦ (c⁻¹ p, ρ g₀ (e⁻¹ y))`, where `c` is the extended chart of `G` at `g₀`, is
+smooth on the product of the targets of `e` and `c`. -/
+private theorem contMDiffOn_extChartAt_symm_prodMk_comp_symm [TopologicalSpace G]
+    [ChartedSpace H G] [IsManifold I ∞ G] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (g₀ : G) :
+    ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) (I.prod 𝓘(ℝ, CoordinateSpace n)) ∞
+      (fun q : CoordinateSpace n × E ↦ ((extChartAt I g₀).symm q.2, ρ g₀ (e.symm q.1)))
+      (e.target ×ˢ (extChartAt I g₀).target) := by
+  refine .prodMk ?_ ?_
+  · exact (contMDiffOn_extChartAt_symm g₀).comp contDiff_snd.contMDiff.contMDiffOn fun _ hq ↦ hq.2
+  · exact (ρ g₀).contMDiff.comp_contMDiffOn ((contMDiffOn_symm_of_mem_maximalAtlas he).comp
+      contDiff_fst.contMDiff.contMDiffOn fun _ hq ↦ hq.1)
+
 /-- The transition maps `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))`, with `g` read in the chart of `G` at
 `g₀`, are smooth jointly in `y` and the chart coordinate of `g` on the open set where they are
 defined. -/
@@ -225,15 +238,7 @@ private theorem isOpen_and_contDiffOn_transition [TopologicalSpace G] [I.Boundar
         e ((ρ ((extChartAt I g₀).symm q.2)).symm (ρ g₀ (e.symm q.1))))
         ((e.target ×ˢ (extChartAt I g₀).target) ∩ (fun q : CoordinateSpace n × E ↦
           (ρ ((extChartAt I g₀).symm q.2)).symm (ρ g₀ (e.symm q.1))) ⁻¹' e.source) := by
-  have h1 : ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) I ∞
-      (fun q : CoordinateSpace n × E ↦ (extChartAt I g₀).symm q.2)
-      (e.target ×ˢ (extChartAt I g₀).target) :=
-    (contMDiffOn_extChartAt_symm g₀).comp contDiff_snd.contMDiff.contMDiffOn fun q hq ↦ hq.2
-  have h2 : ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) 𝓘(ℝ, CoordinateSpace n) ∞
-      (fun q : CoordinateSpace n × E ↦ ρ g₀ (e.symm q.1)) (e.target ×ˢ (extChartAt I g₀).target) :=
-    (ρ g₀).contMDiff.comp_contMDiffOn ((contMDiffOn_symm_of_mem_maximalAtlas he).comp
-      contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1)
-  have hΦ := hρ.comp_contMDiffOn (h1.prodMk h2)
+  have hΦ := hρ.comp_contMDiffOn (contMDiffOn_extChartAt_symm_prodMk_comp_symm (ρ := ρ) he g₀)
   refine ⟨hΦ.continuousOn.isOpen_inter_preimage (e.open_target.prod
     (isOpen_extChartAt_target g₀)) e.open_source, contMDiffOn_iff_contDiffOn.1 ?_⟩
   exact (contMDiffOn_of_mem_maximalAtlas he).comp (hΦ.mono inter_subset_left) fun q hq ↦ hq.2
@@ -791,36 +796,31 @@ private theorem exists_transition_data
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [T2Space G]
   [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] in
 /-- **A weight read in charts.** Let `w g x` be smooth jointly in `g ∈ G` and `x ∈ M`, let `e` be a
-chart of `M` and `c` the chart of `G` at `g₀`. There is a smooth function `W` on `ℝⁿ × E` equal to
-`w (c⁻¹ p) (ρ g₀ (e⁻¹ z))` for `z` in a compact subset of the target of `e` and `p` in a compact
-subset of the target of `c`. -/
+chart of `M`, and let `ι : G → E` agree with the chart `c` of `G` at `g₀` on a compact set `S` in
+the source of `c`. There is a smooth function `W` on `ℝⁿ × E` with
+`W (z, ι g) = w g (ρ g₀ (e⁻¹ z))` for `z` in a compact subset of the target of `e` and `g ∈ S`: a
+smooth extension of the weight read through `c⁻¹` and `ρ g₀ ∘ e⁻¹`. -/
 private theorem exists_contDiff_eq_weight {w : G → M → ℂ}
     (hw : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ w p.1 p.2)
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (g₀ : G)
-    {Kz : Set (CoordinateSpace n)} (hKz : IsCompact Kz) (hKze : Kz ⊆ e.target) {Kp : Set E}
-    (hKp : IsCompact Kp) (hKpc : Kp ⊆ (extChartAt I g₀).target) :
-    ∃ W : CoordinateSpace n × E → ℂ, ContDiff ℝ ∞ W ∧ ∀ z ∈ Kz, ∀ p ∈ Kp,
-      W (z, p) = w ((extChartAt I g₀).symm p) (ρ g₀ (e.symm z)) := by
-  set O := e.target ×ˢ (extChartAt I g₀).target
-  have hO : IsOpen O := e.open_target.prod (isOpen_extChartAt_target g₀)
-  have h1 : ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) I ∞
-      (fun q : CoordinateSpace n × E ↦ (extChartAt I g₀).symm q.2) O :=
-    (contMDiffOn_extChartAt_symm g₀).comp contDiff_snd.contMDiff.contMDiffOn fun q hq ↦ hq.2
-  have h2 : ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) 𝓘(ℝ, CoordinateSpace n) ∞
-      (fun q : CoordinateSpace n × E ↦ ρ g₀ (e.symm q.1)) O :=
-    (ρ g₀).contMDiff.comp_contMDiffOn ((contMDiffOn_symm_of_mem_maximalAtlas he).comp
-      contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1)
+    {Kz : Set (CoordinateSpace n)} (hKz : IsCompact Kz) (hKze : Kz ⊆ e.target) {S : Set G}
+    (hS : IsCompact S) (hSc : S ⊆ (extChartAt I g₀).source) {ι : G → E}
+    (hιS : ∀ g ∈ S, ι g = extChartAt I g₀ g) :
+    ∃ W : CoordinateSpace n × E → ℂ, ContDiff ℝ ∞ W ∧ ∀ z ∈ Kz, ∀ g ∈ S,
+      W (z, ι g) = w g (ρ g₀ (e.symm z)) := by
   have hf : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × E ↦
-      w ((extChartAt I g₀).symm q.2) (ρ g₀ (e.symm q.1))) O :=
-    contMDiffOn_iff_contDiffOn.1 (hw.comp_contMDiffOn (h1.prodMk h2))
-  -- Cut the weight off near the compact set `Kz × Kp`, inside the open set `O` where it is smooth.
-  obtain ⟨β, hβ, -, hβ1, -, hβO⟩ :=
-    IsCompact.exists_contDiff_cutoff_eventuallyEq_one (hKz.prod hKp) hO (prod_mono hKze hKpc)
-  refine ⟨fun q ↦ β q • w ((extChartAt I g₀).symm q.2) (ρ g₀ (e.symm q.1)),
-    hf.contDiff_smul_of_tsupport_subset hO hβ.contDiffOn hβO, fun z hz p hp ↦ ?_⟩
-  simp only [(hβ1 (z, p) ⟨hz, hp⟩).self_of_nhds, one_smul]
-
+      w ((extChartAt I g₀).symm q.2) (ρ g₀ (e.symm q.1))) (e.target ×ˢ (extChartAt I g₀).target) :=
+    contMDiffOn_iff_contDiffOn.1
+      (hw.comp_contMDiffOn (contMDiffOn_extChartAt_symm_prodMk_comp_symm he g₀))
+  obtain ⟨W, hW, -, -, -, hWK⟩ := hf.exists_contDiff_eventuallyEq_on_isCompact
+    (hKz.prod (hS.image_of_continuousOn ((continuousOn_extChartAt g₀).mono hSc)))
+    (e.open_target.prod (isOpen_extChartAt_target g₀))
+    (prod_mono hKze (image_subset_iff.2 fun g hg ↦ (extChartAt I g₀).map_source (hSc hg)))
+  refine ⟨W, hW, fun z hz g hg ↦ ?_⟩
+  rw [hιS g hg, (hWK (z, _) ⟨hz, mem_image_of_mem _ hg⟩).eq_of_nhds]
+  dsimp only
+  rw [(extChartAt I g₀).left_inv (hSc hg)]
 
 /-- **The weighted Haar average of a chart piece, near one group element.** Let `P` be a classical
 pseudodifferential operator of order `m`, `T = r P χ` its piece between two cutoffs `r`, `χ` in a
@@ -880,9 +880,6 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
       ((continuousOn_extChartAt g₀).mono fun g hg ↦ (hU g (hθU hg)).1).domRestrict⟩
   have hιg (g : G) (hg : g ∈ tsupport θ) : ι g = extChartAt I g₀ g :=
     DFunLike.congr_fun hι ⟨g, hg⟩
-  have hcι (g : G) (hg : g ∈ tsupport θ) : (extChartAt I g₀).symm (ι g) = g := by
-    rw [hιg g hg]
-    exact (extChartAt I g₀).left_inv (hU g (hθU hg)).1
   have hgood (g : G) (hg : g ∈ tsupport θ) : (∀ y ∈ L, (ρ g).symm (ρ g₀ (e.symm y)) ∈ e.source ∧
       κ (ι g) y = e ((ρ g).symm (ρ g₀ (e.symm y)))) ∧
       ∀ y, (ρ g).symm (ρ g₀ y) ∈ e.symm '' tsupport r → y ∈ e.source ∧ e y ∈ interior L := by
@@ -900,23 +897,13 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
     (Ω := ⟨e.target, e.open_target⟩) ψ.hasCompactSupport.isCompact ψ.tsupport_subset
   obtain ⟨φ', hφ'1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) hL hLt
-  -- The weights read in the charts, on `L ∪ supp ψ` and the image of `supp θ`.
-  have hKp : IsCompact (ι '' tsupport θ) :=
-    (isClosed_tsupport θ).isCompact.image ι.continuous
-  have hKpc : ι '' tsupport θ ⊆ (extChartAt I g₀).target := by
-    rintro _ ⟨g, hg, rfl⟩
-    rw [hιg g hg]
-    exact (extChartAt I g₀).map_source (hU g (hθU hg)).1
+  -- The weights read in the charts, on `L ∪ supp ψ` and `supp θ`.
   obtain ⟨Wc, hWc, hWceq⟩ := exists_contDiff_eq_weight (ρ := ρ) hc he g₀
-    (hL.union ψ.hasCompactSupport.isCompact) (union_subset hLt ψ.tsupport_subset) hKp hKpc
-  obtain ⟨Wd, hWd, hWdeq⟩ := exists_contDiff_eq_weight (ρ := ρ) (w := fun g x ↦ D g x) hD he
-    g₀ (hL.union ψ.hasCompactSupport.isCompact) (union_subset hLt ψ.tsupport_subset) hKp hKpc
-  have hWceq' (g : G) (hg : g ∈ tsupport θ) (z : CoordinateSpace n) (hz : z ∈ tsupport ψ) :
-      Wc (z, ι g) = c g (ρ g₀ (e.symm z)) := by
-    rw [hWceq z (.inr hz) (ι g) ⟨g, hg, rfl⟩, hcι g hg]
-  have hWdeq' (g : G) (hg : g ∈ tsupport θ) (z : CoordinateSpace n) (hz : z ∈ tsupport ψ) :
-      Wd (z, ι g) = D g (ρ g₀ (e.symm z)) := by
-    rw [hWdeq z (.inr hz) (ι g) ⟨g, hg, rfl⟩, hcι g hg]
+    (hL.union ψ.hasCompactSupport.isCompact) (union_subset hLt ψ.tsupport_subset)
+    (isClosed_tsupport θ).isCompact (fun g hg ↦ (hU g (hθU hg)).1) hιg
+  obtain ⟨Wd, hWd, hWdeq⟩ := exists_contDiff_eq_weight (ρ := ρ) (w := fun g x ↦ D g x) hD he g₀
+    (hL.union ψ.hasCompactSupport.isCompact) (union_subset hLt ψ.tsupport_subset)
+    (isClosed_tsupport θ).isCompact (fun g hg ↦ (hU g (hθU hg)).1) hιg
   obtain ⟨b, hbσ, hb⟩ := ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq a hK
     haK (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) κ hκ hκs ι.continuous ψ.contDiff
     ψ.hasCompactSupport (fun y z _ ↦ hκu _ z) (fun y x _ z _ ↦ hκh _ x z)
@@ -928,7 +915,8 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
     continuous_and_classicalPrincipalSymbol_pushforwardOperator_chartQuantization ν hP he ha hκ hκu
       ι.continuous hδr (hδχ.trans interior_subset) hκδ hθc hθ0 hgood
       (fun z hz ↦ hψ1.self_of_nhdsSet z hz) (fun z hz ↦ hψ'1.self_of_nhdsSet z hz)
-      (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) hWc.continuous hWd.continuous hWceq' hWdeq' hbσ⟩
+      (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) hWc.continuous hWd.continuous
+      (fun g hg z hz ↦ hWceq z (.inr hz) g hg) (fun g hg z hz ↦ hWdeq z (.inr hz) g hg) hbσ⟩
   obtain ⟨y, rfl⟩ : ∃ y, ρ g₀ y = x := ⟨(ρ g₀).symm x, (ρ g₀).apply_symm_apply x⟩
   -- The inputs `v g = (ψ (D(g, ·) uA)) ∘ (κ (ι g))⁻¹`, as Schwartz functions.
   set uA := e.cutoffPushforwardSchwartz he ψ' (compRightComplexAlgEquiv (ρ g₀) u)
@@ -947,7 +935,7 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
       ((hgood g hg).2 y hy).imp_right fun h ↦ interior_subset h⟩)
     (fun z hz ↦ hψ1.self_of_nhdsSet z hz) (fun z hz ↦ hψ'1.self_of_nhdsSet z hz)
     (fun z hz ↦ hφ'1.self_of_nhdsSet z hz)
-    (fun g hg z hz ↦ by rw [hWceq z (.inl hz) (ι g) ⟨g, hg, rfl⟩, hcι g hg]) hWdeq' u y hv hint
+    (fun g hg z hz ↦ hWceq z (.inl hz) g hg) (fun g hg z hz ↦ hWdeq z (.inr hz) g hg) u y hv hint
     heq
 
 /-- **The weighted Haar average of a chart piece.** For a classical pseudodifferential operator `P`
@@ -981,6 +969,8 @@ private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_c
         classicalPrincipalSymbol m Q x ξ = ∫ g, c g x * classicalPrincipalSymbol m
           ((ρ g).pushforwardOperator (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ
             P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x ∂ν := by
+  set T := LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
+    LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)
   choose U hUo hgU hU using
     exists_isOpen_forall_exists_mem_classical_integral_smul ν hP he r χ hρ hc hD
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hUo fun g _ ↦ mem_iUnion.2 ⟨g, hgU g⟩
@@ -994,17 +984,14 @@ private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_c
   refine ⟨∑ i, Q i, Submodule.sum_mem _ fun i _ ↦ hQ i, fun u x ↦ ?_, fun x ξ ↦ ?_⟩
   swap
   · -- The principal symbols split along the partition of unity in the same way.
-    rw [funext (hsplit fun g ↦ c g x * classicalPrincipalSymbol m ((ρ g).pushforwardOperator
-      (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x),
+    rw [funext (hsplit fun g ↦
+      c g x * classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) x ξ * D g x),
       classicalPrincipalSymbol_sum _ fun i _ ↦ hQ i]
     refine ⟨continuous_finsetSum _ fun i _ ↦ (hQσ i x ξ).1, ?_⟩
     rw [integral_finsetSum _ fun i _ ↦
       (hQσ i x ξ).1.integrable_of_hasCompactSupport (.of_compactSpace _)]
     exact Finset.sum_congr rfl fun i _ ↦ (hQσ i x ξ).2
-  rw [funext (hsplit fun g ↦ c g x * (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ
-    (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ
-      (e.complexCutoffPullback he χ 1)) (D g * u) x)]
+  rw [funext (hsplit fun g ↦ c g x * (ρ g).pushforwardOperator T (D g * u) x)]
   refine ⟨integrable_finsetSum _ fun i _ ↦ (hQeq i u x).1, ?_⟩
   rw [integral_finsetSum _ fun i _ ↦ (hQeq i u x).1]
   simp [Finset.sum_apply, fun i ↦ (hQeq i u x).2]
