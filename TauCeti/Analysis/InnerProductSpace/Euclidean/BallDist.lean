@@ -29,6 +29,11 @@ ball the square root and the division give junk values: for instance `ballDist w
 
 ## Main statements
 
+* `TauCeti.ballDist_comm` and `TauCeti.ballDist_self`: symmetry and `ballDist w w = 0`, for all
+  `w` and `w'`.
+* `TauCeti.ballDist_nonneg`: `0 ≤ ballDist w w'` for `‖w‖ ≤ 1`.
+* `TauCeti.ballDist_eq_zero_of_mul_nonpos`: the junk value `0` when
+  `(1 - ‖w‖²)(1 - ‖w'‖²) ≤ 0`.
 * `TauCeti.ballDist_zero_left`: the distance from the origin, `ballDist 0 w = √2 * artanh ‖w‖`.
   This holds for every `w`: for `‖w‖ ≥ 1` both sides are `0`.
 
@@ -58,17 +63,61 @@ theorem ballDist_def (w w' : EuclideanSpace 𝕜 q) :
     ballDist w w' = √2 * arcosh (‖1 - inner 𝕜 w w'‖ / √((1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2))) :=
   (rfl)
 
-/-- The **distance from the origin**: `ballDist 0 w = √2 * artanh ‖w‖`. For `‖w‖ ≥ 1` both sides
-are `0`. -/
+/-- **The junk value off the ball**: `ballDist w w' = 0` when `(1 - ‖w‖²)(1 - ‖w'‖²) ≤ 0`, for
+instance when `w` or `w'` lies on the unit sphere. -/
+theorem ballDist_eq_zero_of_mul_nonpos {w w' : EuclideanSpace 𝕜 q}
+    (h : (1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2) ≤ 0) : ballDist w w' = 0 := by
+  rw [ballDist_def, sqrt_eq_zero_of_nonpos h, div_zero]
+  -- The argument of `arcosh` is `0`, and `arcosh 0 = log (0 + √(0 ^ 2 - 1)) = log 0 = 0`.
+  norm_num [arcosh, sqrt_eq_zero_of_nonpos]
+
+/-- **Symmetry**: `ballDist w w' = ballDist w' w`, since `1 - ⟪w', w⟫` is the conjugate of
+`1 - ⟪w, w'⟫`. This holds for all `w` and `w'`, also off the ball. -/
+theorem ballDist_comm (w w' : EuclideanSpace 𝕜 q) : ballDist w w' = ballDist w' w := by
+  have h : ‖1 - inner 𝕜 w w'‖ = ‖1 - inner 𝕜 w' w‖ := by
+    rw [← inner_conj_symm, ← RCLike.norm_conj, map_sub, map_one, RCLike.conj_conj]
+  rw [ballDist_def, ballDist_def, h, mul_comm (1 - ‖w‖ ^ 2)]
+
+/-- **The distance from a point to itself**: `ballDist w w = 0`. On the open ball the argument of
+`arcosh` is `1`; this also holds for every `w` off the ball. -/
+@[simp]
+theorem ballDist_self (w : EuclideanSpace 𝕜 q) : ballDist w w = 0 := by
+  rcases eq_or_ne (1 - ‖w‖ ^ 2) 0 with h | h
+  · exact ballDist_eq_zero_of_mul_nonpos (by rw [h, zero_mul])
+  · rw [ballDist_def, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_one, ← RCLike.ofReal_pow,
+      ← RCLike.ofReal_sub, RCLike.norm_ofReal, sqrt_mul_self_eq_abs,
+      div_self (abs_ne_zero.mpr h), arcosh_zero, mul_zero]
+
+/-- **Nonnegativity**: `0 ≤ ballDist w w'` for `‖w‖ ≤ 1` and every `w'`. On the open ball the
+argument of `arcosh` is at least `1`, since
+`√((1 - ‖w‖²)(1 - ‖w'‖²)) ≤ 1 - ‖w‖ ‖w'‖ ≤ ‖1 - ⟪w, w'⟫‖`; otherwise the value is the junk value
+`0`. Both points off the closed ball can give a negative value. -/
+theorem ballDist_nonneg {w : EuclideanSpace 𝕜 q} (hw : ‖w‖ ≤ 1) (w' : EuclideanSpace 𝕜 q) :
+    0 ≤ ballDist w w' := by
+  have h0 := norm_nonneg w
+  have h0' := norm_nonneg w'
+  by_cases hpos : 0 < (1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2)
+  swap
+  · exact (ballDist_eq_zero_of_mul_nonpos (not_lt.mp hpos)).ge
+  have hw' : ‖w'‖ < 1 := by
+    have := pos_of_mul_pos_right hpos (by nlinarith)
+    nlinarith
+  rw [ballDist_def]
+  refine mul_nonneg (sqrt_nonneg 2) (arcosh_nonneg ((one_le_div (sqrt_pos.mpr hpos)).mpr ?_))
+  calc √((1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2)) ≤ 1 - ‖w‖ * ‖w'‖ :=
+        sqrt_le_iff.mpr ⟨by nlinarith, by nlinarith [sq_nonneg (‖w‖ - ‖w'‖)]⟩
+    _ ≤ 1 - ‖inner 𝕜 w w'‖ := sub_le_sub_left (norm_inner_le_norm w w') 1
+    _ ≤ ‖1 - inner 𝕜 w w'‖ := by simpa using norm_sub_norm_le (1 : 𝕜) (inner 𝕜 w w')
+
+/-- **The distance from the origin**: `ballDist 0 w = √2 * artanh ‖w‖`. For `‖w‖ ≥ 1` both sides
+are `0` (`TauCeti.ballDist_eq_zero_of_mul_nonpos` and `Real.artanh_eq_zero_iff`). -/
 theorem ballDist_zero_left (w : EuclideanSpace 𝕜 q) : ballDist 0 w = √2 * artanh ‖w‖ := by
-  rw [ballDist_def, inner_zero_left, sub_zero, norm_one, norm_zero]
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero, one_mul]
   rcases lt_or_ge ‖w‖ 1 with hw | hw
-  · rw [← cosh_artanh ⟨by linarith [norm_nonneg w], hw⟩,
+  · rw [ballDist_def, inner_zero_left, sub_zero, norm_one, norm_zero]
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero, one_mul]
+    rw [← cosh_artanh ⟨by linarith [norm_nonneg w], hw⟩,
       arcosh_cosh (artanh_nonneg (norm_nonneg w))]
-  · -- Both sides are `0`: `arcosh 0 = log √(-1) = log 0`.
-    rw [sqrt_eq_zero_of_nonpos (x := 1 - ‖w‖ ^ 2) (by nlinarith), div_zero,
-      artanh_eq_zero_iff.mpr (Or.inr (Or.inr hw))]
-    norm_num [arcosh, sqrt_eq_zero_of_nonpos]
+  · rw [ballDist_eq_zero_of_mul_nonpos (by rw [norm_zero]; nlinarith),
+      artanh_eq_zero_iff.mpr (Or.inr (Or.inr hw)), mul_zero]
 
 end TauCeti
