@@ -531,27 +531,6 @@ end Rigid
 
 /-! ### Integral representing chain systems -/
 
-/-- **The local cross product of two signed point classes, at the image of the pair.** For an open
-embedding `φ` of `A × B` and integers `ε₁` and `ε₂`, the local cross product of `ε₁ [u]` and
-`ε₂ [v]`, restricted to the point `(u, v)` and carried by `φ`, is `ε₁ ε₂ [φ (u, v)]`. -/
-private theorem localHomologyIsoOfIsOpenEmbedding_cross_zsmul_pointClass {A B P : Type}
-    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace P] [T1Space P]
-    {φ : A × B → P} (hφ : IsOpenEmbedding φ) (u : A) (v : B) (ε₁ ε₂ : ℤ) :
-    (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ (u, v) 0).hom
-        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge 0
-          (localHomologyCross {u} {v} 0 0
-            ((ε₁ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {u} u 1) ⊗ₜ
-              (ε₂ • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {v} v 1)))) =
-      (ε₁ * ε₂) •
-        localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ (u, v)} (φ (u, v)) 1 := by
-  -- Move the signs out as scalars of the `ℤ`-modules, through the `ℤ`-linear maps.
-  rw [← Int.cast_smul_eq_zsmul ℤ, ← Int.cast_smul_eq_zsmul ℤ, TensorProduct.smul_tmul_smul,
-    LinearMap.map_smul, LinearMap.map_smul, LinearMap.map_smul, ← Int.cast_mul,
-    Int.cast_smul_eq_zsmul]
-  -- The product of the point classes is the class of the pair, carried to the class of its image.
-  rw [localHomologyCross_localHomologyPointClass_tmul, localHomologyPointClass_restriction_apply,
-    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyPointClass_map_apply, ContinuousMap.coe_mk]
-
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -564,7 +543,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (𝔬 : MorseOrientation f X)
 include h hf hc hdense
 
-omit [Countable ι] in
 /-- **The face relation (5.11) in index difference two.** Let `ind x = ind z + 1 = ind y + 2`, and
 let `o` orient the unbroken trajectories from `x` to `y` so that its boundary orientation at each
 broken trajectory `u · v` is the sign `ε(u) ε(v)` of `u · v` times the class of the point. Along
@@ -588,20 +566,9 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
     [CompactSpace (hX.morseBrokenTrajectorySpace c x y)]
     (hj : IsOpenEmbedding (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
       hX.morseBrokenTrajectorySpace c x y))
-    (hjr : range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-      hX.morseBrokenTrajectorySpace c x y) =
-        (range (Subtype.val : ↥(range (Subtype.val :
-          ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-            hX.morseBrokenTrajectorySpace c x y))ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ)
     (hcol : IsCollared (Subtype.val : ↥(range (Subtype.val :
       ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ →
         hX.morseBrokenTrajectorySpace c x y))
-    (hjr' : range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-      hX.morseBrokenTrajectorySpace c x y) =
-        (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-          hX.morseBrokenTrajectorySpace c x y))ᶜ)
-    (hcol' : IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-      hX.morseBrokenTrajectorySpace c x y))
     (o : HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ F₃ 1)
     (ho : ∀ (q : criticalPoints 𝓘(ℝ, E) f)
         (hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
@@ -611,7 +578,9 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
           hX.morseBrokenTrajectorySpace c x y))ᶜ)),
         (w : hX.morseBrokenTrajectorySpace c x y) =
           hX.morseBrokenTrajectorySpaceComp hc x q y (u, v) →
-        (o.boundary (F := F) hF₃ hj hjr' hcol' rfl w).val =
+        (o.boundary (F := F) hF₃ hj (by rw [Subtype.range_coe, Subtype.range_coe])
+            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x y) (by omega))
+            rfl w).val =
           hX.brokenTrajectorySign 𝔬 x y
               (q, (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x q) hxq u : M),
                 (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q y) hqy v : M)) •
@@ -636,7 +605,8 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
           (localHomologyCross {r.1} {r.2} _ _ ((o₁ r.1).val ⊗ₜ (o₂ r.2).val))) =
       ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z).negOnePow •
-        (o₃.boundary hF₃' hj hjr hcol (m := a + b) hab (F := F)
+        (o₃.boundary hF₃' hj (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]) hcol
+          (m := a + b) hab (F := F)
           ((hX.morseBrokenTrajectorySpaceComp hc x z y).codRestrict _ hA
             (r.1.val, r.2.val))).val := by
   subst ha hb hd
@@ -645,11 +615,16 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   obtain rfl := eq_of_heq e₃
   -- The product of the signed point classes is the signed class of the pair, carried to the
   -- class of the broken trajectory.
-  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply]
-  refine (localHomologyIsoOfIsOpenEmbedding_cross_zsmul_pointClass hφ r.1 r.2 _ _).trans ?_
+  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply, ← map_zsmul,
+    ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
+    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one,
+    map_zsmul]
   -- The boundary orientation of `-o` is minus the signed class, and `ind x - ind z = 1`.
   rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
-    LocalOrientation.coe_neg, o.boundary_congr hF₃ hj hjr' hcol' hab hjr hcol,
+    LocalOrientation.coe_neg, o.boundary_congr hF₃ hj
+      (by rw [Subtype.range_coe, Subtype.range_coe])
+      (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x y) (by omega)) hab _ hcol,
     ho z hxz hzy r.1.val r.2.val _ (ContinuousMap.coe_codRestrict_apply _ _ _ _),
     brokenTrajectorySign_of_morseIndex_eq_add_one hxz hzy,
     show ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z) = 1 by omega]
@@ -657,7 +632,8 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   simp only [Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul,
     neg_neg]
   -- `rfl`: the two sides differ only in the weight of the point class, `1 : ULift ℤ` against its
-  -- unfolding `ULift.up 1`.
+  -- unfolding `ULift.up 1`, and in the point, the bundled map `(u, v) ↦ u · v` applied to `r`
+  -- against its underlying function applied to `(r.1, r.2)`.
   rfl
 
 omit [Countable ι] hc in
@@ -846,10 +822,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
       have hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 2 := by omega
       exact face_eq_negOnePow_smul_boundary_aux (F := EuclideanSpace ℝ (Fin 0)) h hf hc hdense 𝔬
         hxz hzy (by rw [hF]; omega)
-        (by rw [hF]; omega) (by rw [hF]; omega) (hj x y) (hjr x y) (hcol x y (by omega))
-        (by simp only [Subtype.range_coe])
-        (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x y) hxy)
-        (O x y hxy) (hO x y hxy) (by omega) (by omega) (by omega) (o x z hzx) (o z y hyz)
+        (by rw [hF]; omega) (by rw [hF]; omega) (hj x y) (hcol x y (by omega)) (O x y hxy)
+        (hO x y hxy) (by omega) (by omega) (by omega) (o x z hzx) (o z y hyz)
         (o x y (by omega)) (ho₁ x z hzx hxz) (ho₁ z y hyz hzy) (ho₂ x y _ hxy) (hF x y)
         (by omega) (hιA x z y) _ r)
   refine ⟨_, fun x y hyx ↦ ?_, S, hS, fun x y hxy w ↦ ?_⟩
