@@ -37,8 +37,6 @@ No finiteness, smoothness, reducedness or normality hypothesis is needed, and `R
 
 * `CommHopfAlgCat.fppfHomogeneousQuotientMapOfHom`: the morphism `G/N ⟶ G'/N'` induced by a
   morphism of groups, with its value on classes, uniqueness, identity and composition laws.
-* `BialgHom.mapDomain_extendPoint`: a morphism of groups commutes with extending ground-ring-valued
-  points.
 * `CommHopfAlgCat.fppfHomogeneousQuotientTranslation_hom_comp_mapOfHom`: it turns translation by
   `g` into translation by `φ(g)`.
 * `CommHopfAlgCat.fppfHomogeneousQuotientCongr`: the isomorphism `G/N ≅ G'/N'`.
@@ -58,20 +56,6 @@ No finiteness, smoothness, reducedness or normality hypothesis is needed, and `R
 public section
 
 open CategoryTheory Opposite
-
-/-- A morphism `φ : G ⟶ G'` of affine groups with coordinate map `φ` commutes with extending
-ground-ring-valued points: `φ(g_A) = φ(g)_A` for an `R`-point `g` of `G`. -/
--- Not `@[simp]`: `simp` never matches its left-hand side (the carrier `points A` is reduced first);
--- use it by name.
-theorem BialgHom.mapDomain_extendPoint {R : Type*} [CommRing R] {H H' : Type*} [Semiring H]
-    [Semiring H'] [_root_.HopfAlgebra R H] [_root_.HopfAlgebra R H'] (φ : H' →ₐc[R] H)
-    (A : CommAlgCat R) (g : TauCeti.HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
-    φ.mapDomain (TauCeti.HopfAlgebra.extendPoint H A g) =
-      TauCeti.HopfAlgebra.extendPoint H' A (φ.mapDomain g) := by
-  -- Both sides are post- and precomposition, which commute.
-  rw [TauCeti.HopfAlgebra.extendPoint_apply, TauCeti.HopfAlgebra.extendPoint_apply,
-    ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
-  exact DFunLike.congr_fun (φ.mapValue_mapDomain (Algebra.ofId R A)) g
 
 namespace CommHopfAlgCat
 
