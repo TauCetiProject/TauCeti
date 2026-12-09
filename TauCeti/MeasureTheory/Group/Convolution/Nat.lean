@@ -99,15 +99,16 @@ theorem natCast_mul_withDensity_convolutionPower_conv_apply (ν : Measure ℕ) {
     · simp [hi.symm]
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hj
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hjk
-  have hk : j + 1 + r = j + r + 1 := by omega
-  have hD := withDensity_natCast_convolutionPower_succ ν (j + r)
+  -- write `k = j + 1 + r` as `j + r + 1`, the index at which the Leibniz rule applies, and
+  -- evaluate the Leibniz rule for `ν^{*(j+r+1)}` at `{n}`
+  rw [Nat.add_sub_cancel_left, Nat.add_right_comm j 1 r]
+  have hD := congrArg (fun μ : Measure ℕ => μ {n})
+    (withDensity_natCast_convolutionPower_succ ν (j + r))
   rw [withDensity_natCast_convolutionPower_succ, conv_smul_left, conv_assoc,
-    ← convolutionPower_add, Nat.add_sub_cancel_left, hk]
-  rw [← hk] at hD
-  have hD' := congrArg (fun μ : Measure ℕ => μ {n}) hD
+    ← convolutionPower_add]
   simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton, smul_apply,
-    smul_eq_mul] at hD' ⊢
-  rw [← hk, hD']
+    smul_eq_mul] at hD ⊢
+  rw [hD]
   push_cast
   ring
 

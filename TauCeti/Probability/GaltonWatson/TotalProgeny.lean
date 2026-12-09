@@ -17,8 +17,8 @@ public import Mathlib.Topology.Order.MonotoneConvergence
 
 The total progeny of a sequence `x : ℕ → ℕ` of generation sizes is `∑ₙ xₙ`, taken in `ℕ∞`
 (`TauCeti.Probability.totalProgeny`); it is `⊤` exactly when infinitely many generations are
-nonempty. This file proves Dwass's formula for its law: for a Galton–Watson process with offspring
-law `ν` and every `k ≥ 1`,
+nonempty (`TauCeti.Probability.totalProgeny_eq_top_iff`). This file proves Dwass's formula for
+its law: for a Galton–Watson process with offspring law `ν` and every `k ≥ 1`,
 
   `k P(T = k) = ν^{*k}{k - 1}`,
 
@@ -83,6 +83,26 @@ theorem totalProgeny_def (x : ℕ → ℕ) : totalProgeny x = ∑' n, (x n : ℕ
 theorem totalProgeny_zero : totalProgeny 0 = 0 := by
   simp [totalProgeny_def]
 
+/-- The total progeny is `⊤` exactly when infinitely many generations are nonempty. -/
+theorem totalProgeny_eq_top_iff {x : ℕ → ℕ} :
+    totalProgeny x = ⊤ ↔ (Function.support x).Infinite := by
+  refine ⟨fun h hfin => ?_, fun h => ENat.eq_top_iff_forall_ge.2 fun m => ?_⟩
+  · rw [totalProgeny_def, tsum_eq_sum (s := hfin.toFinset) fun n hn => by simpa using hn,
+      ← Nat.cast_sum] at h
+    exact ENat.natCast_ne_top _ h
+  · obtain ⟨t, hts, rfl⟩ := h.exists_subset_card_eq m
+    calc (t.card : ℕ∞) = ∑ _n ∈ t, (1 : ℕ∞) := by simp
+      _ ≤ ∑ n ∈ t, (x n : ℕ∞) := Finset.sum_le_sum fun n hn => by
+          simpa [Nat.one_le_iff_ne_zero] using hts hn
+      _ ≤ totalProgeny x := by rw [totalProgeny_def]; exact sum_le_tsum t
+
+/-- If all generations from `N` on are empty, the total progeny is the finite sum of the first
+`N` generation sizes. -/
+theorem totalProgeny_eq_sum_range {x : ℕ → ℕ} {N : ℕ} (h : ∀ n ≥ N, x n = 0) :
+    totalProgeny x = (∑ n ∈ Finset.range N, x n : ℕ) := by
+  rw [totalProgeny_def, Nat.cast_sum]
+  exact tsum_eq_sum fun n hn => by simp [h n (by simpa using hn)]
+
 /-- The total progeny is the initial generation plus the total progeny of the shifted sequence. -/
 theorem totalProgeny_eq_add_shift (x : ℕ → ℕ) :
     totalProgeny x = x 0 + totalProgeny (shift ℕ x) := by
@@ -133,7 +153,7 @@ variable [IsProbabilityMeasure ν]
 
 /-- Started from `j` individuals, the total progeny is at least `j`: it equals `k < j` with
 probability `0`. -/
-theorem markovChainLaw_gwKernel_totalProgeny_eq_of_lt {j k : ℕ} (hkj : k < j) :
+theorem markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt {j k : ℕ} (hkj : k < j) :
     markovChainLaw (dirac j) ν.gwKernel {x | totalProgeny x = k} = 0 := by
   refine measure_mono_null ?_ (ae_iff.1 (markovChainLaw_dirac_ae_apply_zero ν.gwKernel j))
   intro x hx hx0
@@ -184,7 +204,7 @@ theorem natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq {j k : ℕ} (hjk : j
   rcases hjk.eq_or_lt with rfl | hlt
   · -- `k = j`: only the empty next generation contributes
     rw [Nat.sub_self, tsum_eq_single 0 fun m hm =>
-      by rw [markovChainLaw_gwKernel_totalProgeny_eq_of_lt (Nat.pos_of_ne_zero hm), mul_zero]]
+      by rw [markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt (Nat.pos_of_ne_zero hm), mul_zero]]
     rw [markovChainLaw_dirac_of_apply_eq_dirac gwKernel_zero,
       dirac_apply' _ (measurableSet_totalProgeny_eq _),
       Set.indicator_of_mem (by simp [totalProgeny_def]), Pi.one_apply, mul_one, mul_comm]
@@ -197,7 +217,7 @@ theorem natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq {j k : ℕ} (hjk : j
         ν.convolutionPower (k - j)) {r} := by
     rw [conv_apply_singleton_nat, ← ENNReal.tsum_mul_left,
       tsum_eq_sum (s := Finset.range (r + 1)) fun m hm => by
-        rw [markovChainLaw_gwKernel_totalProgeny_eq_of_lt (by simpa using hm), mul_zero,
+        rw [markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt (by simpa using hm), mul_zero,
           mul_zero]]
     refine Finset.sum_congr rfl fun m hm => ?_
     have hmr : m ≤ r := Nat.le_of_lt_succ (Finset.mem_range.1 hm)
@@ -226,8 +246,7 @@ theorem IsGaltonWatson.natCast_mul_measure_totalProgeny_eq (h : IsGaltonWatson �
       markovChainLaw (dirac 1) ν.gwKernel {x | totalProgeny x = k} := by
     rw [← (isGaltonWatson_iff.1 h).map_eq,
       map_apply_of_aemeasurable (isGaltonWatson_iff.1 h).aemeasurable
-        (measurableSet_totalProgeny_eq _)]
-    rfl
+        (measurableSet_totalProgeny_eq _), Set.preimage_ofPred_eq]
   rw [hpre, natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hk, Nat.cast_one, one_mul]
 
 /-- **Borel's law.** For a Galton–Watson process with Poisson offspring of mean `c`, the total
