@@ -293,9 +293,10 @@ theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
     have := Submodule.mem_pi.mp (h (Submodule.smul_mem_pointwise_smul _ g _ hmem)) a ha
     simpa [Units.smul_def, Matrix.smul_eq_mulVec] using this
   · -- `(g v)_a = ∑_b g_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
-    rintro h _ ⟨v, hv, rfl⟩
+    intro h x hx
+    obtain ⟨v, hv, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
     refine Submodule.mem_pi.mpr fun a ha ↦ ?_
-    simp only [DistribSMul.toLinearMap_apply, Matrix.smul_eq_mulVec, mulVec, dotProduct]
+    simp only [Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct]
     refine Submodule.sum_mem I fun b _ ↦ ?_
     by_cases hb : b ∈ s
     · exact I.mul_mem_left _ (Submodule.mem_pi.mp hv b hb)
