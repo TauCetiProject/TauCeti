@@ -17,8 +17,9 @@ the kernel of the normalized Mumford correspondence
 `TauCeti.GroupScheme.mumfordClass A.toOver : Pic(A) → Pic(A × A)`
 (`TauCeti.GroupScheme.mem_ker_mumfordClass_iff_mumfordPicardMap`). Since every line bundle on
 `Spec K` is trivial, it consists of the classes with `m^*c = p₁^*c · p₂^*c`
-(`AbelianVariety.mem_picZero_iff`), Mumford's definition of `Pic⁰`. Over an algebraically closed
-field these are the classes algebraically equivalent to zero (Mumford, §8).
+(`AbelianVariety.mem_picZero_iff`). This is equivalent to Mumford's definition of `Pic⁰` by
+`T_x^*L ≅ L` for all `x` (Mumford, §8). Over an algebraically closed field these are the classes
+algebraically equivalent to zero (Mumford, §8).
 
 The Néron–Severi group `AbelianVariety.NeronSeveri A` is the quotient `Pic(A) / Pic⁰(A)`, that is,
 `TauCeti.GroupScheme.MumfordQuotient A.toOver`. Its API (the class map, the criterion for two

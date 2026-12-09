@@ -25,7 +25,7 @@ correspondence `mumfordClass G : Pic(G) → Pic(G ×ₛ G)`: a class `c` lies in
 Classes pulled back from `S` lie in the kernel, and the kernel is stable under pullback along
 homomorphisms and under base change. For `c` in the kernel, the map `x ↦ x^*c / 1^*c` is a
 homomorphism from `T`-points of `G` to `Pic(T)` (`kerMumfordClassPointHom`). On a group scheme,
-taking `x` the identity point gives `[n]^*c = cⁿ · π^*(e^*c)^{1 - n}` for every integer `n`
+taking `x = 𝟙 G` (the universal point) gives `[n]^*c = cⁿ · π^*(e^*c)^{1 - n}` for every integer `n`
 (`pullback_zpow_id_of_mem_ker_mumfordClass`).
 
 The quotient `MumfordQuotient G = Pic(G) / ker (mumfordClass G)` carries an injective homomorphism
@@ -143,7 +143,7 @@ theorem mem_ker_mumfordClass_iff_mumfordPicardMap (L : InvertibleSheaf G.left) :
       (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)
     rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, h, LineBundleClass.pullback_one,
       RigidifiedLineBundleClass.toLineBundleClass_one]
-  · -- Evaluate at the identity point of `G`, where the family is the Mumford bundle itself.
+  · -- Evaluate at the universal point `𝟙 G`, where the family is the Mumford bundle itself.
     have h₁ := congrArg RigidifiedLineBundleClass.toLineBundleClass (h G (𝟙 G))
     rwa [toLineBundleClass_mumfordPicardMap_app_eq_pullback, id_whiskerRight, Over.id_left,
       LineBundleClass.pullback_id, RigidifiedLineBundleClass.toLineBundleClass_one] at h₁
