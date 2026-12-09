@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Opposite
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Restriction
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Restriction.Opposite
 import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -28,9 +28,6 @@ and conjoints, and passing to the tight opposite `Dᵒᵖ` dualizes condition (1
 
 ## Main declarations
 
-* `TauCeti.Restriction.tightOpEquivExtension`, `TauCeti.Extension.tightOpEquivRestriction`,
-  `TauCeti.Restriction.looseOpEquiv`, and `TauCeti.Extension.looseOpEquiv`: duality equivalences
-  for restrictions and extensions under tight and loose opposites.
 * `TauCeti.Restriction.ofCompanionConjoint` and `TauCeti.Extension.ofConjointCompanion`: explicit
   restriction and extension formulas `(f_! ⊙ n) ⊙ g^*` and `(f^* ⊙ m) ⊙ g_!`, packaged in
   `TauCeti.exists_restriction_of_companion_of_conjoint` and
@@ -61,325 +58,6 @@ namespace TauCeti
 
 open CategoryTheory Opposite PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
-
-/-! ### Cartesian and opcartesian cells under opposites -/
-
-section Opposites
-
-variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
-
-@[simp]
-theorem isCartesianCell_tightOp_iff {a b c d : Dᵒᵖ} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
-    IsCartesianCell α ↔ IsOpcartesianCell α.unop := by
-  constructor
-  · intro h
-    refine IsOpcartesianCell.mk' α.unop fun {c' d' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsCartesianCell.universal_property (α := α) (TightOp.Cell.op θ)
-      (f' := (h'.op ≫ f : op c' ⟶ c)) (g' := (k'.op ≫ g : op d' ⟶ d))
-      (h := h'.op) (k := k'.op) (p := TightOp.opLoose p) rfl rfl
-    refine ⟨φ.unop, congrArg TightOp.Cell.unop hφ, fun ψ hψ => ?_⟩
-    exact congrArg TightOp.Cell.unop (huniq (TightOp.Cell.op ψ) (TightOp.cell_ext hψ))
-  · intro h
-    refine IsCartesianCell.mk' α fun {a' b' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsOpcartesianCell.universal_property (α := α.unop) θ.unop
-      (f' := (h' ≫ f).unop) (g' := (k' ≫ g).unop) (h := h'.unop) (k := k'.unop) (p := p.unop)
-      rfl rfl
-    refine ⟨TightOp.Cell.op φ, TightOp.cell_ext hφ, fun ψ hψ => ?_⟩
-    exact TightOp.cell_ext (huniq ψ.unop (congrArg TightOp.Cell.unop hψ))
-
-@[simp]
-theorem isOpcartesianCell_tightOp_iff {a b c d : Dᵒᵖ} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
-    IsOpcartesianCell α ↔ IsCartesianCell α.unop := by
-  constructor
-  · intro h
-    refine IsCartesianCell.mk' α.unop fun {a' b' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsOpcartesianCell.universal_property (α := α) (TightOp.Cell.op θ)
-      (f' := (f ≫ h'.op : a ⟶ op a')) (g' := (g ≫ k'.op : b ⟶ op b'))
-      (h := h'.op) (k := k'.op) (p := TightOp.opLoose p) rfl rfl
-    refine ⟨φ.unop, congrArg TightOp.Cell.unop hφ, fun ψ hψ => ?_⟩
-    exact congrArg TightOp.Cell.unop (huniq (TightOp.Cell.op ψ) (TightOp.cell_ext hψ))
-  · intro h
-    refine IsOpcartesianCell.mk' α fun {c' d' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsCartesianCell.universal_property (α := α.unop) θ.unop
-      (f' := (f ≫ h').unop) (g' := (g ≫ k').unop) (h := h'.unop) (k := k'.unop) (p := p.unop)
-      rfl rfl
-    refine ⟨TightOp.Cell.op φ, TightOp.cell_ext hφ, fun ψ hψ => ?_⟩
-    exact TightOp.cell_ext (huniq ψ.unop (congrArg TightOp.Cell.unop hψ))
-
-/-- A restriction in `Dᵒᵖ` along `(f.op, g.op)` is equivalently an extension in `D` along
-`(f, g)`. Exposed so consumers can compute `loose`, `cell`, and factorizations. -/
-@[expose]
-def Restriction.tightOpEquivExtension {a b c d : D} (f : a ⟶ c) (m : Loose a b) (g : b ⟶ d) :
-    Restriction f.op (TightOp.opLoose m) g.op ≃ Extension f m g where
-  toFun R :=
-    { loose := R.loose.unop
-      cell := R.cell.unop
-      desc θ hf hg := (R.lift (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf)
-        (congrArg Quiver.Hom.op hg)).unop
-      vcomp_desc θ hf hg := congrArg TightOp.Cell.unop
-        (R.lift_vcomp (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf) (congrArg Quiver.Hom.op hg))
-      desc_unique θ hf hg φ hφ := congrArg TightOp.Cell.unop
-        (R.lift_unique (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf)
-          (congrArg Quiver.Hom.op hg) (TightOp.Cell.op φ) (TightOp.cell_ext hφ)) }
-  invFun E :=
-    { loose := TightOp.opLoose E.loose
-      cell := TightOp.Cell.op E.cell
-      lift θ hf hg := TightOp.Cell.op (E.desc θ.unop (congrArg Quiver.Hom.unop hf)
-        (congrArg Quiver.Hom.unop hg))
-      lift_vcomp θ hf hg := TightOp.cell_ext
-        (E.vcomp_desc θ.unop (congrArg Quiver.Hom.unop hf) (congrArg Quiver.Hom.unop hg))
-      lift_unique θ hf hg φ hφ := TightOp.cell_ext
-        (E.desc_unique θ.unop (congrArg Quiver.Hom.unop hf) (congrArg Quiver.Hom.unop hg)
-          φ.unop (congrArg TightOp.Cell.unop hφ)) }
-  left_inv _ := Restriction.ext rfl HEq.rfl
-  right_inv _ := Extension.ext rfl HEq.rfl
-
-@[simp]
-theorem Restriction.tightOpEquivExtension_loose {a b c d : D} {f : a ⟶ c} {m : Loose a b}
-    {g : b ⟶ d} (R : Restriction f.op (TightOp.opLoose m) g.op) :
-    (Restriction.tightOpEquivExtension f m g R).loose = R.loose.unop := (rfl)
-
-@[simp]
-theorem Restriction.tightOpEquivExtension_cell {a b c d : D} {f : a ⟶ c} {m : Loose a b}
-    {g : b ⟶ d} (R : Restriction f.op (TightOp.opLoose m) g.op) :
-    (Restriction.tightOpEquivExtension f m g R).cell = R.cell.unop := (rfl)
-
-@[simp]
-theorem Restriction.tightOpEquivExtension_symm_loose {a b c d : D} {f : a ⟶ c} {m : Loose a b}
-    {g : b ⟶ d} (E : Extension f m g) :
-    ((Restriction.tightOpEquivExtension f m g).symm E).loose = TightOp.opLoose E.loose := (rfl)
-
-@[simp]
-theorem Restriction.tightOpEquivExtension_symm_cell {a b c d : D} {f : a ⟶ c} {m : Loose a b}
-    {g : b ⟶ d} (E : Extension f m g) :
-    ((Restriction.tightOpEquivExtension f m g).symm E).cell = TightOp.Cell.op E.cell := (rfl)
-
-/-- An extension in `Dᵒᵖ` along `(f.op, g.op)` is equivalently a restriction in `D` along
-`(f, g)`. Exposed so consumers can compute `loose`, `cell`, and factorizations. -/
-@[expose]
-def Extension.tightOpEquivRestriction {a b c d : D} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d) :
-    Extension f.op (TightOp.opLoose n) g.op ≃ Restriction f n g where
-  toFun E :=
-    { loose := E.loose.unop
-      cell := E.cell.unop
-      lift θ hf hg := (E.desc (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf)
-        (congrArg Quiver.Hom.op hg)).unop
-      lift_vcomp θ hf hg := congrArg TightOp.Cell.unop
-        (E.vcomp_desc (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf) (congrArg Quiver.Hom.op hg))
-      lift_unique θ hf hg φ hφ := congrArg TightOp.Cell.unop
-        (E.desc_unique (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf)
-          (congrArg Quiver.Hom.op hg) (TightOp.Cell.op φ) (TightOp.cell_ext hφ)) }
-  invFun R :=
-    { loose := TightOp.opLoose R.loose
-      cell := TightOp.Cell.op R.cell
-      desc θ hf hg := TightOp.Cell.op (R.lift θ.unop (congrArg Quiver.Hom.unop hf)
-        (congrArg Quiver.Hom.unop hg))
-      vcomp_desc θ hf hg := TightOp.cell_ext
-        (R.lift_vcomp θ.unop (congrArg Quiver.Hom.unop hf) (congrArg Quiver.Hom.unop hg))
-      desc_unique θ hf hg φ hφ := TightOp.cell_ext
-        (R.lift_unique θ.unop (congrArg Quiver.Hom.unop hf) (congrArg Quiver.Hom.unop hg)
-          φ.unop (congrArg TightOp.Cell.unop hφ)) }
-  left_inv _ := Extension.ext rfl HEq.rfl
-  right_inv _ := Restriction.ext rfl HEq.rfl
-
-@[simp]
-theorem Extension.tightOpEquivRestriction_loose {a b c d : D} {f : a ⟶ c} {n : Loose c d}
-    {g : b ⟶ d} (E : Extension f.op (TightOp.opLoose n) g.op) :
-    (Extension.tightOpEquivRestriction f n g E).loose = E.loose.unop := (rfl)
-
-@[simp]
-theorem Extension.tightOpEquivRestriction_cell {a b c d : D} {f : a ⟶ c} {n : Loose c d}
-    {g : b ⟶ d} (E : Extension f.op (TightOp.opLoose n) g.op) :
-    (Extension.tightOpEquivRestriction f n g E).cell = E.cell.unop := (rfl)
-
-@[simp]
-theorem Extension.tightOpEquivRestriction_symm_loose {a b c d : D} {f : a ⟶ c} {n : Loose c d}
-    {g : b ⟶ d} (R : Restriction f n g) :
-    ((Extension.tightOpEquivRestriction f n g).symm R).loose = TightOp.opLoose R.loose := (rfl)
-
-@[simp]
-theorem Extension.tightOpEquivRestriction_symm_cell {a b c d : D} {f : a ⟶ c} {n : Loose c d}
-    {g : b ⟶ d} (R : Restriction f n g) :
-    ((Extension.tightOpEquivRestriction f n g).symm R).cell = TightOp.Cell.op R.cell := (rfl)
-
-@[simp]
-theorem isCartesianCell_looseOp_iff {a b c d : LooseOp D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
-    IsCartesianCell α ↔ IsCartesianCell α.unlop := by
-  constructor
-  · intro h
-    refine IsCartesianCell.mk' α.unlop fun {a' b' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsCartesianCell.universal_property (α := α) (LooseOp.Cell.lop θ)
-      (f' := (LooseOp.lopHom k' ≫ f : LooseOp.lop b' ⟶ c))
-      (g' := (LooseOp.lopHom h' ≫ g : LooseOp.lop a' ⟶ d))
-      (h := LooseOp.lopHom k') (k := LooseOp.lopHom h') (p := LooseOp.lopLoose p) rfl rfl
-    refine ⟨φ.unlop, congrArg LooseOp.Cell.unlop hφ, fun ψ hψ => ?_⟩
-    exact congrArg LooseOp.Cell.unlop (huniq (LooseOp.Cell.lop ψ) (LooseOp.cell_ext hψ))
-  · intro h
-    refine IsCartesianCell.mk' α fun {a' b' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsCartesianCell.universal_property (α := α.unlop) θ.unlop
-      (f' := (k' ≫ g).hom) (g' := (h' ≫ f).hom) (h := k'.hom) (k := h'.hom) (p := p.unlop)
-      rfl rfl
-    refine ⟨LooseOp.Cell.lop φ, LooseOp.cell_ext hφ, fun ψ hψ => ?_⟩
-    exact LooseOp.cell_ext (huniq ψ.unlop (congrArg LooseOp.Cell.unlop hψ))
-
-@[simp]
-theorem isOpcartesianCell_looseOp_iff {a b c d : LooseOp D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
-    IsOpcartesianCell α ↔ IsOpcartesianCell α.unlop := by
-  constructor
-  · intro h
-    refine IsOpcartesianCell.mk' α.unlop fun {c' d' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsOpcartesianCell.universal_property (α := α) (LooseOp.Cell.lop θ)
-      (f' := (f ≫ LooseOp.lopHom k' : a ⟶ LooseOp.lop d'))
-      (g' := (g ≫ LooseOp.lopHom h' : b ⟶ LooseOp.lop c'))
-      (h := LooseOp.lopHom k') (k := LooseOp.lopHom h') (p := LooseOp.lopLoose p) rfl rfl
-    refine ⟨φ.unlop, congrArg LooseOp.Cell.unlop hφ, fun ψ hψ => ?_⟩
-    exact congrArg LooseOp.Cell.unlop (huniq (LooseOp.Cell.lop ψ) (LooseOp.cell_ext hψ))
-  · intro h
-    refine IsOpcartesianCell.mk' α fun {c' d' p h' k'} θ => ?_
-    obtain ⟨φ, hφ, huniq⟩ := IsOpcartesianCell.universal_property (α := α.unlop) θ.unlop
-      (f' := (g ≫ k').hom) (g' := (f ≫ h').hom) (h := k'.hom) (k := h'.hom) (p := p.unlop)
-      rfl rfl
-    refine ⟨LooseOp.Cell.lop φ, LooseOp.cell_ext hφ, fun ψ hψ => ?_⟩
-    exact LooseOp.cell_ext (huniq ψ.unlop (congrArg LooseOp.Cell.unlop hψ))
-
-/-- A restriction in `LooseOp D` along `(lopHom g, lopHom f)` is equivalently a restriction in
-`D` along `(f, g)`. Exposed so consumers can compute `loose`, `cell`, and factorizations. -/
-@[expose]
-def Restriction.looseOpEquiv {a b c d : D} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d) :
-    Restriction (LooseOp.lopHom g) (LooseOp.lopLoose n) (LooseOp.lopHom f) ≃
-      Restriction f n g where
-  toFun R :=
-    { loose := R.loose.unlop
-      cell := R.cell.unlop
-      lift θ hf hg := (R.lift (LooseOp.Cell.lop θ) (congrArg LooseOp.lopHom hg)
-        (congrArg LooseOp.lopHom hf)).unlop
-      lift_vcomp θ hf hg := congrArg LooseOp.Cell.unlop
-        (R.lift_vcomp (LooseOp.Cell.lop θ) (congrArg LooseOp.lopHom hg)
-          (congrArg LooseOp.lopHom hf))
-      lift_unique θ hf hg φ hφ := congrArg LooseOp.Cell.unlop
-        (R.lift_unique (LooseOp.Cell.lop θ) (congrArg LooseOp.lopHom hg)
-          (congrArg LooseOp.lopHom hf) (LooseOp.Cell.lop φ) (LooseOp.cell_ext hφ)) }
-  invFun R :=
-    { loose := LooseOp.lopLoose R.loose
-      cell := LooseOp.Cell.lop R.cell
-      lift θ hf hg := LooseOp.Cell.lop (R.lift θ.unlop (congrArg InducedCategory.Hom.hom hg)
-        (congrArg InducedCategory.Hom.hom hf))
-      lift_vcomp θ hf hg := LooseOp.cell_ext
-        (R.lift_vcomp θ.unlop (congrArg InducedCategory.Hom.hom hg)
-          (congrArg InducedCategory.Hom.hom hf))
-      lift_unique θ hf hg φ hφ := LooseOp.cell_ext
-        (R.lift_unique θ.unlop (congrArg InducedCategory.Hom.hom hg)
-          (congrArg InducedCategory.Hom.hom hf) φ.unlop (congrArg LooseOp.Cell.unlop hφ)) }
-  left_inv _ := Restriction.ext rfl HEq.rfl
-  right_inv _ := Restriction.ext rfl HEq.rfl
-
-@[simp]
-theorem Restriction.looseOpEquiv_loose {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
-    (R : Restriction (LooseOp.lopHom g) (LooseOp.lopLoose n) (LooseOp.lopHom f)) :
-    (Restriction.looseOpEquiv f n g R).loose = R.loose.unlop := (rfl)
-
-@[simp]
-theorem Restriction.looseOpEquiv_cell {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
-    (R : Restriction (LooseOp.lopHom g) (LooseOp.lopLoose n) (LooseOp.lopHom f)) :
-    (Restriction.looseOpEquiv f n g R).cell = R.cell.unlop := (rfl)
-
-@[simp]
-theorem Restriction.looseOpEquiv_symm_loose {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
-    (R : Restriction f n g) :
-    ((Restriction.looseOpEquiv f n g).symm R).loose = LooseOp.lopLoose R.loose := (rfl)
-
-@[simp]
-theorem Restriction.looseOpEquiv_symm_cell {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
-    (R : Restriction f n g) :
-    ((Restriction.looseOpEquiv f n g).symm R).cell = LooseOp.Cell.lop R.cell := (rfl)
-
-/-- An extension in `LooseOp D` along `(lopHom g, lopHom f)` is equivalently an extension in `D`
-along `(f, g)`. Exposed so consumers can compute `loose`, `cell`, and factorizations. -/
-@[expose]
-def Extension.looseOpEquiv {a b c d : D} (f : a ⟶ c) (m : Loose a b) (g : b ⟶ d) :
-    Extension (LooseOp.lopHom g) (LooseOp.lopLoose m) (LooseOp.lopHom f) ≃
-      Extension f m g where
-  toFun E :=
-    { loose := E.loose.unlop
-      cell := E.cell.unlop
-      desc θ hf hg := (E.desc (LooseOp.Cell.lop θ) (congrArg LooseOp.lopHom hg)
-        (congrArg LooseOp.lopHom hf)).unlop
-      vcomp_desc θ hf hg := congrArg LooseOp.Cell.unlop
-        (E.vcomp_desc (LooseOp.Cell.lop θ) (congrArg LooseOp.lopHom hg)
-          (congrArg LooseOp.lopHom hf))
-      desc_unique θ hf hg φ hφ := congrArg LooseOp.Cell.unlop
-        (E.desc_unique (LooseOp.Cell.lop θ) (congrArg LooseOp.lopHom hg)
-          (congrArg LooseOp.lopHom hf) (LooseOp.Cell.lop φ) (LooseOp.cell_ext hφ)) }
-  invFun E :=
-    { loose := LooseOp.lopLoose E.loose
-      cell := LooseOp.Cell.lop E.cell
-      desc θ hf hg := LooseOp.Cell.lop (E.desc θ.unlop (congrArg InducedCategory.Hom.hom hg)
-        (congrArg InducedCategory.Hom.hom hf))
-      vcomp_desc θ hf hg := LooseOp.cell_ext
-        (E.vcomp_desc θ.unlop (congrArg InducedCategory.Hom.hom hg)
-          (congrArg InducedCategory.Hom.hom hf))
-      desc_unique θ hf hg φ hφ := LooseOp.cell_ext
-        (E.desc_unique θ.unlop (congrArg InducedCategory.Hom.hom hg)
-          (congrArg InducedCategory.Hom.hom hf) φ.unlop (congrArg LooseOp.Cell.unlop hφ)) }
-  left_inv _ := Extension.ext rfl HEq.rfl
-  right_inv _ := Extension.ext rfl HEq.rfl
-
-@[simp]
-theorem Extension.looseOpEquiv_loose {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
-    (E : Extension (LooseOp.lopHom g) (LooseOp.lopLoose m) (LooseOp.lopHom f)) :
-    (Extension.looseOpEquiv f m g E).loose = E.loose.unlop := (rfl)
-
-@[simp]
-theorem Extension.looseOpEquiv_cell {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
-    (E : Extension (LooseOp.lopHom g) (LooseOp.lopLoose m) (LooseOp.lopHom f)) :
-    (Extension.looseOpEquiv f m g E).cell = E.cell.unlop := (rfl)
-
-@[simp]
-theorem Extension.looseOpEquiv_symm_loose {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
-    (E : Extension f m g) :
-    ((Extension.looseOpEquiv f m g).symm E).loose = LooseOp.lopLoose E.loose := (rfl)
-
-@[simp]
-theorem Extension.looseOpEquiv_symm_cell {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
-    (E : Extension f m g) :
-    ((Extension.looseOpEquiv f m g).symm E).cell = LooseOp.Cell.lop E.cell := (rfl)
-
-end Opposites
-
-section OppositesLawful
-
-variable (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
-
-/-- `srcTgt Dᵒᵖ` is a fibration iff `(srcTgt D).op` is a fibration. -/
-theorem isFibered_srcTgt_tightOp_iff_isFibered_srcTgt_op :
-    (PseudoDoubleCategory.srcTgt.{u, v, w, x} Dᵒᵖ).IsFibered ↔
-      (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).op.IsFibered := by
-  rw [isFibered_srcTgt_iff_nonempty_restriction, isFibered_srcTgt_op_iff_nonempty_extension]
-  constructor
-  · intro h a b c d f m g
-    exact ⟨Restriction.tightOpEquivExtension f m g (h f.op (TightOp.opLoose m) g.op).some⟩
-  · intro h a b c d f n g
-    exact ⟨(Restriction.tightOpEquivExtension f.unop n.unop g.unop).symm
-      (h f.unop n.unop g.unop).some⟩
-
-/-- `srcTgt (LooseOp D)` is a fibration iff `srcTgt D` is a fibration. -/
-theorem isFibered_srcTgt_looseOp_iff :
-    (PseudoDoubleCategory.srcTgt.{u, v, w, x} (LooseOp D)).IsFibered ↔
-      (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsFibered := by
-  rw [isFibered_srcTgt_iff_nonempty_restriction, isFibered_srcTgt_iff_nonempty_restriction]
-  constructor
-  · intro h a b c d f n g
-    exact ⟨Restriction.looseOpEquiv f n g
-      (h (LooseOp.lopHom g) (LooseOp.lopLoose n) (LooseOp.lopHom f)).some⟩
-  · intro h a b c d f n g
-    exact ⟨((Restriction.looseOpEquiv g.hom n.unlop f.hom).symm
-      (h g.hom n.unlop f.hom).some).cast (LooseOp.lopHom_hom f) (LooseOp.lopHom_hom g)⟩
-
-end OppositesLawful
 
 /-! ### Restrictions and extensions from companions and conjoints -/
 
@@ -463,6 +141,15 @@ theorem Restriction.ofCompanionLeft_cell {a c d : D} {f : a ⟶ c} (F : Companio
       vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
         (Category.comp_id f) (Category.comp_id (𝟙 d)) := (rfl)
 
+@[simp]
+theorem Restriction.ofCompanionLeft_lift {a c d a' b' : D} {f : a ⟶ c} (F : Companion f)
+    (n : Loose c d) {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ d} {f' : a' ⟶ c} {g' : b' ⟶ d}
+    (θ : Cell p n f' g') (hf : h ≫ f = f') (hg : k ≫ 𝟙 d = g') :
+    (Restriction.ofCompanionLeft F n).lift θ hf hg =
+      vcomp (leftUnitorInv p)
+        (hcomp (vcomp (unitCell h) F.unit (Category.comp_id h) hf) θ)
+        (Category.id_comp h) (by rw [Category.id_comp, ← hg, Category.comp_id]) := (rfl)
+
 /-- A conjoint `G` of `g : b ⟶ d` gives a restriction of `m : Loose a d` along `(𝟙 a, g)` with
 underlying loose arrow `m ⊙ G.loose`. Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]
@@ -480,6 +167,15 @@ theorem Restriction.ofConjointRight_cell {a b d : D} {g : b ⟶ d} (m : Loose a 
     (Restriction.ofConjointRight m G).cell =
       vcomp (hcomp (cellId m) G.counit) (rightUnitor m)
         (Category.comp_id (𝟙 a)) (Category.comp_id g) := (rfl)
+
+@[simp]
+theorem Restriction.ofConjointRight_lift {a b d a' b' : D} {g : b ⟶ d} (m : Loose a d)
+    (G : Conjoint g) {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ a} {g' : b' ⟶ d}
+    (θ : Cell p m f' g') (hf : h ≫ 𝟙 a = f') (hg : k ≫ g = g') :
+    (Restriction.ofConjointRight m G).lift θ hf hg =
+      vcomp (rightUnitorInv p)
+        (hcomp θ (vcomp (unitCell k) G.unit hg (Category.comp_id k)))
+        (by rw [Category.id_comp, ← hf, Category.comp_id]) (Category.id_comp k) := (rfl)
 
 /-- A companion `F` of `f : a ⟶ c` and a conjoint `G` of `g : b ⟶ d` give a restriction of
 `n : Loose c d` along `(f, g)` with loose arrow `(F.loose ⊙ n) ⊙ G.loose`. Exposed so `loose`
@@ -505,29 +201,77 @@ theorem Restriction.ofCompanionConjoint_cell_eq {a b c d : D} {f : a ⟶ c} {g :
         (vcomp (hcomp (hcomp F.counit (cellId n)) G.counit) (rightUnitor (looseId c ⊙ n))
           (Category.comp_id f) (Category.comp_id g))
         (leftUnitor n) (Category.comp_id f) (Category.comp_id g) := by
-  have h :
-      vcomp
-          (vcomp (hcomp (cellId (F.loose ⊙ n)) G.counit) (rightUnitor (F.loose ⊙ n))
-            (Category.comp_id (𝟙 a)) (Category.comp_id g))
-          (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
-            (Category.comp_id f) (Category.comp_id (𝟙 d)))
-          (Category.id_comp f) (Category.comp_id g) =
-        vcomp
-          (vcomp (hcomp (hcomp F.counit (cellId n)) G.counit) (rightUnitor (looseId c ⊙ n))
-            (Category.comp_id f) (Category.comp_id g))
-          (leftUnitor n) (Category.comp_id f) (Category.comp_id g) := by
-    rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp F.counit (cellId n)) (leftUnitor n)
-        (f₁₂ := f) (g₁₂ := g),
-      PseudoDoubleCategory.vcomp_assoc _ (rightUnitor (F.loose ⊙ n))
-        (hcomp F.counit (cellId n)) (f₂₃ := f) (g₂₃ := 𝟙 d),
-      ← PseudoDoubleCategory.rightUnitor_naturality (hcomp F.counit (cellId n)),
-      ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId (F.loose ⊙ n)) G.counit) _
-        (rightUnitor (looseId c ⊙ n)) (f₁₂ := f) (g₁₂ := g),
-      ← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
-        (hg := Category.id_comp (𝟙 d)) (hh := Category.comp_id g),
-      PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.unitCell_id,
-      PseudoDoubleCategory.vcomp_id]
-  exact h
+  -- `ofCompanionConjoint` is `(ofCompanionLeft F n).comp (ofConjointRight (F.loose ⊙ n) G)`.
+  -- Expose the concrete loose arrows `(F.loose ⊙ n) ⊙ G.loose` and `F.loose ⊙ n` in the cell
+  -- indices so `vcomp_assoc` and `rightUnitor_naturality` match at `implicit` transparency.
+  change vcomp
+      (vcomp (hcomp (cellId (F.loose ⊙ n)) G.counit) (rightUnitor (F.loose ⊙ n))
+        (Category.comp_id (𝟙 a)) (Category.comp_id g))
+      (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+        (Category.comp_id f) (Category.comp_id (𝟙 d)))
+      (Category.id_comp f) (Category.comp_id g) = _
+  rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp F.counit (cellId n)) (leftUnitor n)
+      (f₁₂ := f) (g₁₂ := g),
+    PseudoDoubleCategory.vcomp_assoc _ (rightUnitor (F.loose ⊙ n))
+      (hcomp F.counit (cellId n)) (f₂₃ := f) (g₂₃ := 𝟙 d),
+    ← PseudoDoubleCategory.rightUnitor_naturality (hcomp F.counit (cellId n)),
+    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId (F.loose ⊙ n)) G.counit) _
+      (rightUnitor (looseId c ⊙ n)) (f₁₂ := f) (g₁₂ := g),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
+      (hg := Category.id_comp (𝟙 d)) (hh := Category.comp_id g),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.vcomp_id]
+
+@[simp]
+theorem Restriction.ofCompanionConjoint_lift {a b c d a' b' : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F : Companion f) (n : Loose c d) (G : Conjoint g)
+    {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ c} {g' : b' ⟶ d}
+    (θ : Cell p n f' g') (hf : h ≫ f = f') (hg : k ≫ g = g') :
+    (Restriction.ofCompanionConjoint F n G).lift θ hf hg =
+      vcomp (rightUnitorInv p)
+        (hcomp
+          (vcomp (leftUnitorInv p)
+            (hcomp (vcomp (unitCell h) F.unit (Category.comp_id h) hf) θ)
+            (Category.id_comp h) (Category.id_comp g'))
+          (vcomp (unitCell k) G.unit hg (Category.comp_id k)))
+        (Category.id_comp h) (Category.id_comp k) := by
+  symm
+  refine (Restriction.ofCompanionConjoint F n G).lift_unique θ hf hg _ ?_
+  -- Align the `@[expose]` `.loose` index `(ofCompanionConjoint F n G).loose` with
+  -- `(F.loose ⊙ n) ⊙ G.loose` so `vcomp_assoc` matches at `implicit` transparency.
+  change vcomp
+      (vcomp (rightUnitorInv p)
+        (hcomp
+          (vcomp (leftUnitorInv p)
+            (hcomp (vcomp (unitCell h) F.unit (Category.comp_id h) hf) θ)
+            (Category.id_comp h) (Category.id_comp g'))
+          (vcomp (unitCell k) G.unit hg (Category.comp_id k)))
+        (Category.id_comp h) (Category.id_comp k))
+      (Restriction.ofCompanionConjoint F n G).cell hf hg = θ
+  rw [Restriction.ofCompanionConjoint_cell_eq,
+    ← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor n) (f₁₂ := f') (g₁₂ := g'),
+    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv p) _
+      (vcomp (hcomp (hcomp F.counit (cellId n)) G.counit) (rightUnitor (looseId c ⊙ n))
+        (Category.comp_id f) (Category.comp_id g))
+      (f₂₃ := f') (g₂₃ := g'),
+    ← PseudoDoubleCategory.vcomp_assoc _ (hcomp (hcomp F.counit (cellId n)) G.counit)
+      (rightUnitor (looseId c ⊙ n)) (f₁₂ := f') (g₁₂ := g'),
+    ← PseudoDoubleCategory.interchange (hf := hf)
+      (hg := Category.comp_id g') (hh := hg),
+    PseudoDoubleCategory.vcomp_assoc (unitCell k) G.unit G.counit (f₂₃ := g) (g₂₃ := g),
+    G.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp k g hg,
+    PseudoDoubleCategory.vcomp_assoc (leftUnitorInv p) _ (hcomp F.counit (cellId n))
+      (f₁₂ := h) (g₁₂ := g') (f₂₃ := f') (g₂₃ := g'),
+    ← PseudoDoubleCategory.interchange (hf := hf) (hg := Category.comp_id f')
+      (hh := Category.comp_id g'),
+    PseudoDoubleCategory.vcomp_assoc (unitCell h) F.unit F.counit (f₂₃ := f) (g₂₃ := f),
+    F.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp h f hf,
+    PseudoDoubleCategory.vcomp_id,
+    PseudoDoubleCategory.rightUnitor_naturality _,
+    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv p) (rightUnitor p) _
+      (f₁₂ := 𝟙 a') (g₁₂ := 𝟙 b'),
+    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
+    PseudoDoubleCategory.leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
 
 /-- A conjoint `F` of `f : a ⟶ c` and a companion `G` of `g : b ⟶ d` give an extension of
 `m : Loose a b` along `(f, g)` with loose arrow `(F.loose ⊙ m) ⊙ G.loose`. Exposed so `loose`
@@ -543,6 +287,29 @@ def Extension.ofConjointCompanion {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
 theorem Extension.ofConjointCompanion_loose {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (m : Loose a b) (G : Companion g) :
     (Extension.ofConjointCompanion F m G).loose = (F.loose ⊙ m) ⊙ G.loose := (rfl)
+
+@[simp]
+theorem Extension.ofConjointCompanion_desc {a b c d c' d' : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F : Conjoint f) (m : Loose a b) (G : Companion g)
+    {p : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (θ : Cell m p f' g') (hf : f ≫ h = f') (hg : g ≫ k = g') :
+    (Extension.ofConjointCompanion F m G).desc θ hf hg =
+      vcomp
+        (hcomp
+          (vcomp
+            (hcomp (vcomp F.counit (unitCell h) (Category.id_comp h) hf) θ)
+            (leftUnitor p) (Category.comp_id h) (Category.comp_id g'))
+          (vcomp G.counit (unitCell k) hg (Category.id_comp k)))
+        (rightUnitor p) (Category.comp_id h) (Category.comp_id k) := by
+  have h := congrArg TightOp.Cell.unop
+    (Restriction.ofCompanionConjoint_lift ((Companion.tightOpEquivConjoint f).symm F)
+      (TightOp.opLoose m) ((Conjoint.tightOpEquivCompanion g).symm G)
+      (TightOp.Cell.op θ) (congrArg Quiver.Hom.op hf) (congrArg Quiver.Hom.op hg))
+  simp only [TightOp.unop_vcomp, TightOp.unop_hcomp, TightOp.unop_rightUnitorInv,
+    TightOp.unop_leftUnitorInv, TightOp.unop_unitCell,
+    Companion.tightOpEquivConjoint_symm_unit, Conjoint.tightOpEquivCompanion_symm_unit,
+    Quiver.Hom.unop_op, unop_op] at h
+  exact h
 
 /-- The opcartesian cell of `Extension.ofConjointCompanion` expressed as the two inverse unitors
 followed by the horizontal composite of `F.unit`, `cellId m`, and `G.unit`. -/
@@ -583,10 +350,11 @@ instance isCartesianCell_companion_counit {a b : D} {f : a ⟶ b} (F : Companion
     rw [Restriction.ofCompanionLeft_cell, ← PseudoDoubleCategory.unitCell_id b,
       PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId,
       PseudoDoubleCategory.rightUnitor_naturality F.counit]
-  have hc : IsCartesianCell (Restriction.ofCompanionLeft F (looseId b)).cell := inferInstance
-  dsimp only [Restriction.ofCompanionLeft] at hcell hc
-  rw [hcell, IsCartesianCell.iso_vcomp_iff (rightUnitor F.loose) F.counit] at hc
-  exact hc
+  have hc : IsCartesianCell
+      (vcomp (rightUnitor F.loose) F.counit (Category.id_comp f) (Category.id_comp (𝟙 b))) := by
+    rw [← hcell]
+    exact (Restriction.ofCompanionLeft F (looseId b)).isCartesianCell
+  exact (IsCartesianCell.iso_vcomp_iff (rightUnitor F.loose) F.counit).mp hc
 
 /-- The counit cell of a conjoint is cartesian. -/
 instance isCartesianCell_conjoint_counit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
@@ -618,6 +386,13 @@ theorem Restriction.ofCompanion_loose {a b : D} {f : a ⟶ b} (F : Companion f) 
 theorem Restriction.ofCompanion_cell {a b : D} {f : a ⟶ b} (F : Companion f) :
     (Restriction.ofCompanion F).cell = F.counit := (rfl)
 
+@[simp]
+theorem Restriction.ofCompanion_lift {a b a' b' : D} {f : a ⟶ b} (F : Companion f)
+    {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ b} {g' : b' ⟶ b}
+    (θ : Cell p (looseId b) f' g') (hf : h ≫ f = f') (hg : k ≫ 𝟙 b = g') :
+    (Restriction.ofCompanion F).lift θ hf hg =
+      IsCartesianCell.lift F.counit θ hf hg := (rfl)
+
 /-- Package a conjoint `G` of `f : a ⟶ b` as a restriction of `looseId b` along `(𝟙 b, f)`.
 Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]
@@ -632,6 +407,13 @@ theorem Restriction.ofConjoint_loose {a b : D} {f : a ⟶ b} (G : Conjoint f) :
 @[simp]
 theorem Restriction.ofConjoint_cell {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     (Restriction.ofConjoint G).cell = G.counit := (rfl)
+
+@[simp]
+theorem Restriction.ofConjoint_lift {a b a' b' : D} {f : a ⟶ b} (G : Conjoint f)
+    {p : Loose a' b'} {h : a' ⟶ b} {k : b' ⟶ a} {f' : a' ⟶ b} {g' : b' ⟶ b}
+    (θ : Cell p (looseId b) f' g') (hf : h ≫ 𝟙 b = f') (hg : k ≫ f = g') :
+    (Restriction.ofConjoint G).lift θ hf hg =
+      IsCartesianCell.lift G.counit θ hf hg := (rfl)
 
 /-- Package a companion `F` of `f : a ⟶ b` as an extension of `looseId a` along `(𝟙 a, f)`.
 Exposed so `loose` and `cell` types reduce definitionally. -/
@@ -648,6 +430,13 @@ theorem Extension.ofCompanion_loose {a b : D} {f : a ⟶ b} (F : Companion f) :
 theorem Extension.ofCompanion_cell {a b : D} {f : a ⟶ b} (F : Companion f) :
     (Extension.ofCompanion F).cell = F.unit := (rfl)
 
+@[simp]
+theorem Extension.ofCompanion_desc {a b c' d' : D} {f : a ⟶ b} (F : Companion f)
+    {p : Loose c' d'} {h : a ⟶ c'} {k : b ⟶ d'} {f' : a ⟶ c'} {g' : a ⟶ d'}
+    (θ : Cell (looseId a) p f' g') (hf : 𝟙 a ≫ h = f') (hg : f ≫ k = g') :
+    (Extension.ofCompanion F).desc θ hf hg =
+      IsOpcartesianCell.desc F.unit θ hf hg := (rfl)
+
 /-- Package a conjoint `G` of `f : a ⟶ b` as an extension of `looseId a` along `(f, 𝟙 a)`.
 Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]
@@ -662,6 +451,13 @@ theorem Extension.ofConjoint_loose {a b : D} {f : a ⟶ b} (G : Conjoint f) :
 @[simp]
 theorem Extension.ofConjoint_cell {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     (Extension.ofConjoint G).cell = G.unit := (rfl)
+
+@[simp]
+theorem Extension.ofConjoint_desc {a b c' d' : D} {f : a ⟶ b} (G : Conjoint f)
+    {p : Loose c' d'} {h : b ⟶ c'} {k : a ⟶ d'} {f' : a ⟶ c'} {g' : a ⟶ d'}
+    (θ : Cell (looseId a) p f' g') (hf : f ≫ h = f') (hg : 𝟙 a ≫ k = g') :
+    (Extension.ofConjoint G).desc θ hf hg =
+      IsOpcartesianCell.desc G.unit θ hf hg := (rfl)
 
 end CompanionConjointFormulas
 
@@ -994,10 +790,7 @@ theorem restrictIsoExtendCompanion_inv {a c : D} (f : a ⟶ c) :
     (restrictIsoExtendCompanion f).inv =
       Globular.comp (companionIsoExtend f).inv (companionIsoRestrict f).hom := by
   unfold restrictIsoExtendCompanion
-  rw [CellIso.trans_inv (companionIsoRestrict f).symm (companionIsoExtend f)
-      (Iso.refl_trans _) (Iso.refl_trans _),
-    CellIso.symm_inv (companionIsoRestrict f)]
-  exact (Globular.comp_def _ _).symm
+  rw [GlobularIso.trans_inv (companionIsoRestrict f).symm (companionIsoExtend f), CellIso.symm_inv]
 
 /-- Canonical globular isomorphism `f^* ≅ restrict (𝟙 c) (looseId c) f`. -/
 noncomputable def conjointIsoRestrict {a c : D} (f : a ⟶ c) :
@@ -1057,10 +850,7 @@ theorem restrictIsoExtendConjoint_inv {a c : D} (f : a ⟶ c) :
     (restrictIsoExtendConjoint f).inv =
       Globular.comp (conjointIsoExtend f).inv (conjointIsoRestrict f).hom := by
   unfold restrictIsoExtendConjoint
-  rw [CellIso.trans_inv (conjointIsoRestrict f).symm (conjointIsoExtend f)
-      (Iso.refl_trans _) (Iso.refl_trans _),
-    CellIso.symm_inv (conjointIsoRestrict f)]
-  exact (Globular.comp_def _ _).symm
+  rw [GlobularIso.trans_inv (conjointIsoRestrict f).symm (conjointIsoExtend f), CellIso.symm_inv]
 
 end IsEquipment
 
