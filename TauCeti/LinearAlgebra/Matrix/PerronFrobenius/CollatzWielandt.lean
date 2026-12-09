@@ -34,7 +34,7 @@ eigenvector.
 ## Main results
 
 * `Matrix.le_of_smul_le_mulVec`: the Collatz–Wielandt bound against a positive vector.
-* `Matrix.norm_le_of_mulVec_le_smul_of_norm_le`: if a real matrix `B` dominates the entry norms of
+* `Matrix.norm_le_of_norm_le_of_mulVec_le_smul`: if a real matrix `B` dominates the entry norms of
   `A` and `B v ≤ r v` for a strictly positive vector `v`, then every eigenvalue of `A` has norm at
   most `r`.
 * `Matrix.norm_le_of_mulVec_le_smul`: if `A v ≤ r v` for a strictly positive vector `v` and an
@@ -98,7 +98,7 @@ variable {v : n → ℝ} {r : ℝ}
 /-- If a real matrix `B` dominates a matrix `A` over a normed field entrywise,
 `‖A i j‖ ≤ B i j`, and `B v ≤ r v` for a vector `v` with strictly positive entries, then `r`
 bounds the norm of every eigenvalue of `A`. -/
-theorem norm_le_of_mulVec_le_smul_of_norm_le {𝕜 : Type*} [NormedField 𝕜] {A : Matrix n n 𝕜}
+theorem norm_le_of_norm_le_of_mulVec_le_smul {𝕜 : Type*} [NormedField 𝕜] (A : Matrix n n 𝕜)
     {B : Matrix n n ℝ} (hAB : ∀ i j, ‖A i j‖ ≤ B i j) (hv : ∀ i, 0 < v i)
     (hBv : B *ᵥ v ≤ r • v) {μ : 𝕜} {z : n → 𝕜} (hz : z ≠ 0)
     (hAz : A *ᵥ z = μ • z) : ‖μ‖ ≤ r :=
@@ -111,8 +111,8 @@ real matrix `A`, then `r` bounds the modulus of every complex eigenvalue. -/
 theorem norm_le_of_mulVec_le_smul {A : Matrix n n ℝ} (hA : ∀ i j, 0 ≤ A i j)
     (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v ≤ r • v) {μ : ℂ} {z : n → ℂ} (hz : z ≠ 0)
     (hAz : A.map (↑) *ᵥ z = μ • z) : ‖μ‖ ≤ r :=
-  le_of_smul_le_mulVec hA hv hAv (fun _ => norm_nonneg _)
-    (fun h => hz (funext fun i => norm_eq_zero.1 (congrFun h i))) (norm_smul_le_mulVec_norm hA hAz)
+  norm_le_of_norm_le_of_mulVec_le_smul _
+    (fun _ _ => (A.norm_map_ofReal_apply_of_nonneg (hA _ _)).le) hv hAv hz hAz
 
 /-- **Weighted row-sum bound on the spectral radius.** If positive weights `w` satisfy
 `∑ j, ‖A i j‖ * w j ≤ r * w i` for every row `i` of a square matrix `A` over a normed field `𝕜`,
@@ -121,22 +121,23 @@ full spectral radius is bounded by taking `𝕜 = ℂ` and `A.map (↑)`. For a 
 `w = 1`, `r` can be the largest row sum `∑ j, ‖A i j‖`. If the index type is empty, the row
 hypotheses hold vacuously and the spectral radius is zero. -/
 theorem spectralRadius_le_ofReal_of_sum_norm_mul_le {𝕜 : Type*} [NormedField 𝕜]
-    {A : Matrix n n 𝕜} {w : n → ℝ} (hw : ∀ i, 0 < w i)
+    (A : Matrix n n 𝕜) {w : n → ℝ} (hw : ∀ i, 0 < w i)
     (h : ∀ i, ∑ j, ‖A i j‖ * w j ≤ r * w i) : spectralRadius 𝕜 A ≤ ENNReal.ofReal r := by
   classical
   rw [spectralRadius_eq_of_unital]
   refine iSup₂_le fun μ hμ => ?_
   obtain ⟨z, hz, hAz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
   rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal <| norm_le_of_mulVec_le_smul_of_norm_le (B := A.map (‖·‖))
-    (fun i j => by simp) hw (fun i => by simpa [mulVec, dotProduct] using h i) hz hAz
+  refine ENNReal.ofReal_le_ofReal <| A.norm_le_of_norm_le_of_mulVec_le_smul (B := A.map (‖·‖))
+    (fun i j => (map_apply ..).ge) hw (fun i => ?_) hz hAz
+  simpa only [mulVec_apply_eq_sum, map_apply, Pi.smul_apply, smul_eq_mul] using h i
 
 /-- If nonnegative weights `w` satisfy the strict inequalities `∑ j, ‖A i j‖ * w j < w i` for every
 row `i` of a square matrix `A` over a normed field `𝕜`, then the spectral radius of `A` over `𝕜` is
 less than `1`. For a real matrix `A`, its full spectral radius is bounded by taking `𝕜 = ℂ` and
 `A.map (↑)`. -/
 theorem spectralRadius_lt_one_of_sum_norm_mul_lt {𝕜 : Type*} [NormedField 𝕜]
-    {A : Matrix n n 𝕜} {w : n → ℝ} (hw : ∀ i, 0 ≤ w i) (h : ∀ i, ∑ j, ‖A i j‖ * w j < w i) :
+    (A : Matrix n n 𝕜) {w : n → ℝ} (hw : ∀ i, 0 ≤ w i) (h : ∀ i, ∑ j, ‖A i j‖ * w j < w i) :
     spectralRadius 𝕜 A < 1 := by
   cases isEmpty_or_nonempty n
   · simp [spectralRadius_of_subsingleton]
@@ -144,7 +145,7 @@ theorem spectralRadius_lt_one_of_sum_norm_mul_lt {𝕜 : Type*} [NormedField �
     (Finset.sum_nonneg fun j _ => mul_nonneg (norm_nonneg _) (hw j)).trans_lt (h i)
   -- On a nonempty index type, the largest weighted row ratio is attained at some `i`.
   obtain ⟨i, hi, -⟩ := TauCeti.exists_le_smul_of_pos hw' fun i => ∑ j, ‖A i j‖ * w j
-  refine (spectralRadius_le_ofReal_of_sum_norm_mul_le
+  refine (A.spectralRadius_le_ofReal_of_sum_norm_mul_le
     (r := (∑ j, ‖A i j‖ * w j) / w i) hw' fun k => by simpa using hi k).trans_lt ?_
   rw [ENNReal.ofReal_lt_one, div_lt_one (hw' i)]
   exact h i

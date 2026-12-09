@@ -70,7 +70,7 @@ theorem sum_norm_mul_lt_of_mapsTo_interior {ι : Type*} [Fintype ι] {C : Matrix
   simp only [Real.norm_eq_abs, hsum]
   have hx' := (h x (mem_box.mpr hx) i).2
   have hy' := (h y (mem_box.mpr hy) i).1
-  simp only [Matrix.mulVec, dotProduct] at hx' hy'
+  rw [Matrix.mulVec_apply_eq_sum] at hx' hy'
   linarith
 
 end TauCeti
@@ -86,7 +86,8 @@ theorem spectralRadius_lt_one_of_mapsTo_interior_of_fintype {ι : Type*} [Fintyp
     (C : Matrix ι ι ℝ) (z : ι → ℝ) (X : ι → NonemptyInterval ℝ)
     (h : ∀ x ∈ box X, z + C *ᵥ x ∈ interior (box X)) :
     spectralRadius ℂ (C.map (algebraMap ℝ ℂ)) < 1 := by
-  refine Matrix.spectralRadius_lt_one_of_sum_norm_mul_lt (w := fun j ↦ (X j).snd - (X j).fst)
+  refine (C.map (algebraMap ℝ ℂ)).spectralRadius_lt_one_of_sum_norm_mul_lt
+    (w := fun j ↦ (X j).snd - (X j).fst)
     (fun j ↦ sub_nonneg.2 (X j).fst_le_snd) fun i ↦ ?_
   simpa only [Matrix.map_apply, norm_algebraMap', Real.norm_eq_abs] using
     sum_norm_mul_lt_of_mapsTo_interior h i

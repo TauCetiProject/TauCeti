@@ -6,7 +6,6 @@ Authors: Tau Ceti
 module
 
 public import Mathlib.Data.List.Nodup
-public import Mathlib.Order.Interval.Basic
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Numerics.Interval.Box
