@@ -31,11 +31,13 @@ through public statements only.
   the values `R(2, t) = t` and `R(3, 3) = 6`, together with instances showing that the hypotheses
   of the recurrence and of the parity refinement cannot be dropped.
 * *Circulant colourings.* The circulant graphs on `ZMod 5` (jumps `±1`, the pentagon) and on
-  `ZMod 8` (jumps `±1` and `4`) witness `R(3, 3) > 5` and `R(3, 4) > 8`. The largest monochromatic
-  sets of the circulant colourings on `ZMod 8`, `ZMod 13` (jumps the nonzero cubes `1, 5, 8, 12`)
-  and `ZMod 17` (jumps the nonzero squares, the Paley graph) are as large as the values
-  `R(3, 4) = 9`, `R(3, 5) = 14` and `R(4, 4) = 18` allow, and multiplication by the non-square `3`
-  is an isomorphism from the Paley graph on `ZMod 17` to its complement.
+  `ZMod 8` (jumps `±1` and `4`) witness `R(3, 3) > 5` and `R(3, 4) > 8`. The circulant colourings
+  on `ZMod 8`, `ZMod 13` (jumps the nonzero cubes `1, 5, 8, 12`) and `ZMod 17` (jumps the nonzero
+  squares, the Paley graph) have monochromatic sets one vertex short of the demands of
+  `R(3, 4) = 9`, `R(3, 5) = 14` and `R(4, 4) = 18`. That they avoid those demands is checked here
+  for `ZMod 8` and proved for `ZMod 13` and `ZMod 17` in `TauCeti.Combinatorics.Ramsey.SmallValues`.
+  Multiplication by the non-square `3` is an isomorphism from the Paley graph on `ZMod 17` to its
+  complement.
 
 ## References
 
@@ -100,8 +102,7 @@ example : ramseyNumber ![3, 3, 2] = 6 := by
   rw [← ramseyNumber_subtype_ne_of_eq_two (k := 2) rfl,
     ← ramseyNumber_comp_equiv _ (finSuccAboveEquiv 2), ← ramseyNumber_three_three]
   congr 1
-  ext i
-  fin_cases i <;> rfl
+  decide
 
 -- The pentagon with its sides in colour `0` and its diagonals in colour `1` has no monochromatic
 -- triangle, so five vertices are not enough for `R(3, 3)`.
@@ -124,11 +125,13 @@ example : ramseyNumber (fun _ : ℕ ↦ 3) = 0 ∧ ¬RamseyProp (fun _ : ℕ ↦
   have h (n : ℕ) : ¬RamseyProp (fun _ : ℕ ↦ 3) n := by
     intro hn
     let e := Fintype.equivFin (Sym2 (Fin n))
-    let C : TopEdgeLabeling (Fin n) ℕ := fun x ↦ e x.val
+    let C : TopEdgeLabeling (Fin n) ℕ :=
+      EdgeLabeling.mk (fun x y _ ↦ e s(x, y)) fun x y _ ↦ by rw [Sym2.eq_swap]
     obtain ⟨k, s, hs⟩ := ramseyProp_iff.1 hn C
     obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.1 hs
     obtain ⟨hab', hk⟩ := (TopEdgeLabeling.labelGraph_adj a b).1 hab
     obtain ⟨hac', hk'⟩ := (TopEdgeLabeling.labelGraph_adj a c).1 hac
+    rw [EdgeLabeling.get_mk] at hk hk'
     have he : (e s(a, b) : ℕ) = e s(a, c) := hk.trans hk'.symm
     exact hbc.ne (Sym2.congr_right.1 (e.injective (Fin.val_injective he)))
   refine ⟨?_, h 2⟩
@@ -194,12 +197,13 @@ example : ramseyNumber ![3, 3, 3] ≤ 17 := by
       ramseyNumber (Function.update ![3, 3, 3] k (![3, 3, 3] k - 1)) = 6 := by
     have hk : Function.update ![3, 3, 3] k (![3, 3, 3] k - 1) k = 2 := by
       rw [Function.update_self]
-      fin_cases k <;> rfl
+      revert k
+      decide
     rw [← ramseyNumber_subtype_ne_of_eq_two hk,
       ← ramseyNumber_comp_equiv _ (finSuccAboveEquiv k), ← ramseyNumber_three_three]
     congr 1
-    ext i
-    fin_cases k <;> fin_cases i <;> rfl
+    revert k
+    decide
   have hle := ramseyNumber_add_card_le ![3, 3, 3] (by decide)
   simp only [Fintype.card_fin, Fin.sum_univ_three] at hle
   rw [hlow, hlow, hlow] at hle
@@ -221,7 +225,7 @@ example :
       2 + ∑ k, ramseyNumber (Function.update ![1, 1] k (![1, 1] k - 1)) := by
   have h1 : ramseyNumber ![1, 1] = 1 := ramseyNumber_eq_one_iff.2 ⟨by decide, 0, rfl⟩
   have h0 (k : Fin 2) : ramseyNumber (Function.update ![1, 1] k (![1, 1] k - 1)) = 0 :=
-    ramseyNumber_eq_zero_iff.2 ⟨k, by fin_cases k <;> rfl⟩
+    ramseyNumber_eq_zero_iff.2 ⟨k, by fin_cases k <;> simp⟩
   simp [h1, h0]
 
 -- The evenness hypotheses of the parity refinement are needed: `R(3, 3) = R(2, 3) + R(3, 2)`, with
@@ -258,13 +262,16 @@ example : (circulantGraph ({1, 4, 7} : Set (ZMod 8))).IsNClique 2 {0, 1} ∧
   decide
 
 -- The cubic-residue graph on `ZMod 13` has an edge and an independent set of `4` vertices, one
--- vertex fewer than the demands `3` and `5` that it avoids.
+-- vertex fewer than the demands `3` and `5` of `R(3, 5)`. That it has no triangle and no
+-- independent set of `5` vertices is proved in `TauCeti.Combinatorics.Ramsey.SmallValues`.
 example : (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).IsNClique 2 {0, 1} ∧
     (circulantGraph ({1, 5, 8, 12} : Set (ZMod 13))).IsNIndepSet 4 {0, 2, 4, 6} := by
   decide
 
 -- The Paley graph on `ZMod 17`, whose jumps are the nonzero squares `±1, ±2, ±4, ±8`, has
--- monochromatic triangles in both colours, one vertex fewer than the demand `4` that it avoids.
+-- monochromatic triangles in both colours, one vertex fewer than the demand `4` of `R(4, 4)`. That
+-- it has no monochromatic set of `4` vertices is proved in
+-- `TauCeti.Combinatorics.Ramsey.SmallValues`.
 example : (circulantGraph ({1, 2, 4, 8, 9, 13, 15, 16} : Set (ZMod 17))).IsNClique 3 {0, 1, 2} ∧
     (circulantGraph ({1, 2, 4, 8, 9, 13, 15, 16} : Set (ZMod 17))).IsNIndepSet 3 {0, 3, 6} := by
   decide
