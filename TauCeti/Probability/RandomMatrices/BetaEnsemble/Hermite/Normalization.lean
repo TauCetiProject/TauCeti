@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 
 /-!
@@ -16,13 +17,14 @@ import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 This file defines the Mehta–Selberg candidate for the normalizing constant of the weight
 `∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. The integral identity is
 not proved in general. The constant is identified with the existing Hermite beta partition
-function when `n = 1` and when `β = 2`.
+function when `n = 1`, for `n = 2` and positive `β`, and when `β = 2`.
 
 ## Main results
 
 * `TauCeti.Probability.hermiteBetaSelbergConst`: the explicit Mehta–Selberg formula.
-* `TauCeti.Probability.hermiteBetaPartition_one_eq_hermiteBetaSelbergConst` and
-  `TauCeti.Probability.hermiteBetaPartition_two_eq_hermiteBetaSelbergConst`: identifications
+* `TauCeti.Probability.hermiteBetaPartition_one_eq_hermiteBetaSelbergConst`,
+  `TauCeti.Probability.hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst`, and
+  `TauCeti.Probability.hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst`: identifications
   with the existing partition function.
 
 ## References
@@ -71,66 +73,80 @@ theorem hermiteBetaSelbergConst_zero (β c : ℝ) : hermiteBetaSelbergConst β c
 
 /-- At `n = 1`, the Mehta–Selberg constant is `√(2 * π / c)`. -/
 @[simp]
-theorem hermiteBetaSelbergConst_one {β c : ℝ} (hβ : -2 < β) (hc : 0 < c) :
+theorem hermiteBetaSelbergConst_one {β c : ℝ} (hβ : -2 < β) (hc : 0 ≤ c) :
     hermiteBetaSelbergConst β c 1 = Real.sqrt (2 * Real.pi / c) := by
   have hG : Real.Gamma (1 + β / 2) ≠ 0 :=
     (Real.Gamma_pos_of_pos (by linarith)).ne'
   unfold hermiteBetaSelbergConst
   simp only [Nat.cast_one, sub_self, mul_zero, zero_div, add_zero, Finset.Icc_self,
     Finset.prod_singleton, one_mul, div_self hG, mul_one]
-  rw [Real.rpow_neg hc.le, Real.sqrt_eq_rpow, Real.div_rpow (by positivity) hc.le, one_div]
+  rw [Real.rpow_neg hc, Real.sqrt_eq_rpow, Real.div_rpow (by positivity) hc, one_div]
   ring
 
 /-- At `n = 1`, the Hermite beta partition function matches the Mehta–Selberg constant for its
-quadratic weight convention `c = β / 2`. -/
+quadratic weight convention `c = β * n / 2`. -/
 theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst {β : ℝ} (hβ : 0 < β) :
-    hermiteBetaPartition β 1 = hermiteBetaSelbergConst β (β / 2) 1 := by
-  rw [hermiteBetaPartition_one, hermiteBetaSelbergConst_one (by linarith) (by linarith)]
+    hermiteBetaPartition β 1 = hermiteBetaSelbergConst β (β * 1 / 2) 1 := by
+  rw [hermiteBetaPartition_one, hermiteBetaSelbergConst_one (by linarith) (by positivity)]
   congr 1
   field_simp
-  norm_num
-
-/-- The two-particle Mehta–Selberg constant with its Vandermonde factor expanded. -/
-theorem hermiteBetaSelbergConst_two (β c : ℝ) (hβ : -2 < β) :
-    hermiteBetaSelbergConst β c 2 =
-      c ^ (-(1 + β / 2)) * (2 * Real.pi) * (Real.Gamma (1 + β) / Real.Gamma (1 + β / 2)) := by
-  have hG : Real.Gamma (1 + β / 2) ≠ 0 :=
-    (Real.Gamma_pos_of_pos (by linarith)).ne'
-  unfold hermiteBetaSelbergConst
-  have hIcc : Finset.Icc 1 2 = {1, 2} := by decide
-  rw [hIcc, Finset.prod_pair (by decide : (1 : ℕ) ≠ 2)]
-  push_cast
-  have hexp : -((2 : ℝ) / 2 + β * 2 * ((2 : ℝ) - 1) / 4) = -(1 + β / 2) := by ring
-  rw [hexp]
-  norm_num
-  simp [hG]
-
-/-- Concrete GUE check (`β = 2`, `c = 2`, `n = 2`): the Mehta–Selberg constant is `π`. -/
-@[simp]
-theorem hermiteBetaSelbergConst_two_two_two :
-    hermiteBetaSelbergConst 2 2 2 = Real.pi := by
-  rw [hermiteBetaSelbergConst_two 2 2 (by norm_num)]
-  norm_num [Real.Gamma_nat_eq_factorial, Real.rpow_intCast]
   ring
 
-/-- Concrete GOE check (`β = 1`, `c = 1`, `n = 2`): the Mehta–Selberg constant is `4 * √π`. -/
-@[simp]
-theorem hermiteBetaSelbergConst_one_one_two :
-    hermiteBetaSelbergConst 1 1 2 = 4 * Real.sqrt Real.pi := by
-  rw [hermiteBetaSelbergConst_two 1 1 (by norm_num)]
-  have hG32 : Real.Gamma (1 + (1 : ℝ) / 2) = (1 / 2 : ℝ) * Real.sqrt Real.pi := by
-    rw [add_comm, Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
-  have hG2 : Real.Gamma (1 + (1 : ℝ)) = 1 := by
-    norm_num [Real.Gamma_nat_eq_factorial]
-  rw [hG32, hG2]
-  norm_num [Real.one_rpow]
-  field_simp
-  nlinarith [Real.mul_self_sqrt Real.pi_pos.le]
+/-- At `n = 2` and positive `β`, the Hermite beta partition function matches the Mehta–Selberg
+constant with the quadratic weight convention `c = β * n / 2`. -/
+theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ} (hβ : 0 < β) :
+    hermiteBetaPartition β 2 = hermiteBetaSelbergConst β (β * 2 / 2) 2 := by
+  rw [← betaGasPartitionFunction_quadratic_eq_hermite,
+    betaGasPartitionFunction_two_quadratic_eq hβ]
+  have hdup := Real.Gamma_mul_Gamma_add_half ((β + 1) / 2)
+  have hshift : (β + 1) / 2 + 1 / 2 = 1 + β / 2 := by ring
+  have hdouble : 2 * ((β + 1) / 2) = 1 + β := by ring
+  have hexp : 1 - (1 + β) = -β := by ring
+  rw [hshift, hdouble] at hdup
+  rw [hexp] at hdup
+  have hGamma : 0 < Real.Gamma (1 + β / 2) :=
+    Real.Gamma_pos_of_pos (by linarith)
+  have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
+  have hpow : (2 : ℝ) ^ (-β) * 2 ^ β = 1 := by
+    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
+    simp
+  have hratio :
+      Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
+        2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
+    apply (div_eq_div_iff hGamma.ne' hpi.ne').2
+    calc
+      Real.Gamma (1 + β) * Real.sqrt Real.pi =
+          Real.Gamma (1 + β) * (2 ^ (-β) * 2 ^ β) * Real.sqrt Real.pi := by
+            rw [hpow]
+            ring
+      _ = (Real.Gamma (1 + β) * 2 ^ (-β) * Real.sqrt Real.pi) * 2 ^ β := by ring
+      _ = (Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2)) * 2 ^ β := by
+            rw [← hdup]
+      _ = (2 ^ β * Real.Gamma ((β + 1) / 2)) * Real.Gamma (1 + β / 2) := by ring
+  have hscale : -((2 : ℝ) / 2 + β * 2 * ((2 : ℝ) - 1) / 4) = -(β + 2) / 2 := by
+    ring
+  have hcoeff : (2 * Real.pi) ^ ((2 : ℝ) / 2) = 2 * Real.pi := by
+    simp
+  have hIcc : Finset.Icc 1 (2 : ℕ) = {1, 2} := by decide
+  have hβscale : β * (2 : ℝ) / 2 = β := by ring
+  unfold hermiteBetaSelbergConst
+  rw [hβscale]
+  push_cast
+  rw [hscale, hcoeff, hIcc,
+    Finset.prod_pair (by decide : (1 : ℕ) ≠ 2)]
+  simp only [neg_add_rev, Nat.cast_one, one_mul, Nat.cast_ofNat, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, mul_div_cancel_left₀]
+  rw [hratio]
+  rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2) β 1, Real.rpow_one]
+  field_simp [hpi.ne']
+  rw [Real.sq_sqrt Real.pi_pos.le]
 
-/-- At `β = 2`, the Mehta–Selberg constant with `c = n` is the existing Hermite beta partition
-function. -/
-theorem hermiteBetaPartition_two_eq_hermiteBetaSelbergConst (n : ℕ) :
-    hermiteBetaPartition 2 n = hermiteBetaSelbergConst 2 n n := by
+/-- At `β = 2`, the Mehta–Selberg constant with `c = β * n / 2` is the existing Hermite beta
+partition function. -/
+theorem hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst (n : ℕ) :
+    hermiteBetaPartition 2 n = hermiteBetaSelbergConst 2 (2 * n / 2) n := by
+  have hscale : (2 : ℝ) * n / 2 = n := by ring
+  rw [hscale]
   rw [hermiteBetaPartition_two]
   by_cases hn0 : n = 0
   · subst n
@@ -151,16 +167,15 @@ theorem hermiteBetaPartition_two_eq_hermiteBetaSelbergConst (n : ℕ) :
     have hexp :
         -((n : ℝ) / 2 + 2 * n * ((n : ℝ) - 1) / 4) = -((n : ℝ) ^ 2 / 2) := by
       ring
-    have hpi : (2 * Real.pi) ^ ((n : ℝ) / 2) = Real.sqrt (2 * Real.pi) ^ n := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity) (1 / 2) n]
-      congr 1
-      ring
+    have hpi : (2 * Real.pi) ^ ((n : ℝ) / 2) = Real.sqrt (2 * Real.pi) ^ n :=
+      by rw [Real.rpow_div_two_eq_sqrt (x := 2 * Real.pi) n (by positivity),
+        Real.rpow_natCast]
     have hpow :
         (n : ℝ) ^ (-((n : ℝ) ^ 2 / 2)) =
           (Real.sqrt (n : ℝ) ^ (n ^ 2))⁻¹ := by
       rw [Real.rpow_neg hn.le]
-      congr 1
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hn.le (1 / 2) (n ^ 2)]
+      rw [Real.rpow_div_two_eq_sqrt ((n : ℝ) ^ 2) hn.le]
+      rw [← Real.rpow_natCast (Real.sqrt (n : ℝ)) (n ^ 2)]
       congr 1
       push_cast
       ring
