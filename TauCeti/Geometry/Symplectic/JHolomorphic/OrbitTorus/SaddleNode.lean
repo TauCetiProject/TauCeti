@@ -42,9 +42,9 @@ the homotopy, so that the second iterates undergo a saddle-node bifurcation crea
 points, and `p` and `q` are nondegenerate fixed points of `φ₁²`, then `det (1 + P)` and
 `det (1 + Q)` have the same sign
 (`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`). For area-preserving maps the
-condition also holds close to the bifurcation for another reason, since `P` and `Q` are then close
-to a return map `P*` of determinant one with eigenvalue `1`: `det (1 + P*) = 4`, and
-`det (1 + Q) > 0` for every `Q` close to `P*`
+condition is also expected close to the bifurcation for another reason, since `P` and `Q` should
+be close to a return map `P*` of determinant one with eigenvalue `1` (not formalized here):
+`det (1 + P*) = 4`, and `det (1 + Q) > 0` for every `Q` close to `P*`
 (`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). When both signs are positive,
 both tori have twist index `0`.
 
@@ -104,10 +104,11 @@ end Signs
 
 /-- **`det (1 + Q) > 0` near a determinant-one matrix with eigenvalue `1`.** If `P` has determinant
 one and eigenvalue `1`, so that `det (1 - P) = 0`, then `trace P = 2` and `det (1 + P) = 4`, and
-`det (1 + Q) > 0` for every `Q` close to `P`. So near a saddle-node bifurcation of area-preserving
-maps, where the return maps are close to such a `P`, the two new fixed points have the same sign
-of `det (1 + ·)`, which `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq` derives instead
-from the absence of points of period two. -/
+`det (1 + Q) > 0` for every `Q` close to `P`. This motivates the same sign of `det (1 + ·)` at the
+two new fixed points of a saddle-node bifurcation of area-preserving maps, where the return maps
+are expected to be close to such a `P` (not formalized here);
+`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq` derives that sign condition instead from
+the absence of points of period two. -/
 theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
     {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 - P).det = 0) :
     ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det := by

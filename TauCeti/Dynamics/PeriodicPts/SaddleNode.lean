@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -119,7 +120,8 @@ theorem comp_self (hH : H.IsSaddleNode U p q)
   isCompact := by
     convert hH.isCompact using 1
     ext x
-    refine ⟨h x.1 x.2 x.2.property, fun hx ↦ ?_⟩
+    refine ⟨fun hx ↦ h x.1 x.2 x.2.property
+      (by simpa only [Set.mem_ofPred_eq, comp_apply] using hx), fun hx ↦ ?_⟩
     rw [Set.mem_ofPred_eq] at hx
     simp only [Set.mem_ofPred_eq, comp_apply, hx]
   setOf_left := by
@@ -195,8 +197,7 @@ theorem sign_det_one_add_eq (hH : H.IsSaddleNode U p q) (hH₂ : (H.comp H).IsSa
   obtain ⟨hp, hq⟩ := hH.apply_and_apply
   -- The index identity for the second iterates, whose derivatives at `p` and `q` are `P²`, `Q²`.
   have h₂ := hH₂.sign_det_one_sub_add_sign_det_one_sub
-    ((show HasFDerivAt φ₁ P (φ₁ p) by rwa [hp]).comp p hP)
-    ((show HasFDerivAt φ₁ Q (φ₁ q) by rwa [hq]).comp q hQ) hP' hQ'
+    (hP.comp_self_of_apply_eq hp) (hQ.comp_self_of_apply_eq hq) hP' hQ'
   rw [ContinuousLinearMap.det_one_sub_comp_self] at hP' hQ' h₂
   rw [ContinuousLinearMap.det_one_sub_comp_self, sign_mul, sign_mul,
     hH.sign_det_one_sub_eq_neg hP hQ (left_ne_zero_of_mul hP') (left_ne_zero_of_mul hQ')] at h₂

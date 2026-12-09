@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -319,7 +320,7 @@ private theorem fixedPointIndex_left_comp_comp (hH : H.IsPeriodDoubling U p₀ p
     ext z
     simpa [Subtype.ext_iff] using Set.ext_iff.1 s₀ z
   have hP₀₂ : HasFDerivAt (φ₀.comp φ₀) (P₀ ∘L P₀) p₀ :=
-    (show HasFDerivAt φ₀ P₀ (φ₀ p₀) by rwa [hH.apply_left]).comp p₀ hP₀
+    hP₀.comp_self_of_apply_eq hH.apply_left
   have hp₀ : (φ₀.comp φ₀) p₀ = p₀ := by simp [hH.apply_left]
   rw [ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ hf₀,
     localFixedPointIndex_comp_self_eq_sign_det (x := ⟨p₀, _⟩) hp₀ hp₀ hP₀₂ hP₀₂ hP₀']
@@ -353,9 +354,9 @@ private theorem fixedPointIndex_right_comp_comp (hH : H.IsPeriodDoubling U p₀ 
   -- `φ₁²` has the derivatives `P₁²` at `p₁`, `B A` at `q` and `A B` at `φ₁ q`, and
   -- `det (1 - (A B)²) = det (1 - (B A)²)`.
   have hP₁₂ : HasFDerivAt (φ₁.comp φ₁) (P₁ ∘L P₁) p₁ :=
-    (show HasFDerivAt φ₁ P₁ (φ₁ p₁) by rwa [hH.apply_right]).comp p₁ hP₁
+    hP₁.comp_self_of_apply_eq hH.apply_right
   have hAB₂ : HasFDerivAt (φ₁.comp φ₁) (A ∘L B) (φ₁ q) :=
-    (show HasFDerivAt φ₁ A (φ₁ (φ₁ q)) by rwa [hH.apply_apply]).comp (φ₁ q) hB
+    (hH.apply_apply.symm ▸ hA).comp (φ₁ q) hB
   have hcomm : (1 - (A ∘L B) ∘L (A ∘L B)).det = (1 - (B ∘L A) ∘L (B ∘L A)).det := by
     simpa only [ContinuousLinearMap.comp_assoc] using
       ContinuousLinearMap.det_one_sub_comp_comm A (B ∘L A ∘L B)
