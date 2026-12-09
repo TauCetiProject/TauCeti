@@ -96,7 +96,8 @@ and the inner product together.
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
   `A ↦ Uᴴ * A * U` by a unitary `U` preserves the squared norm and the norm.
-* `Matrix.frobenius_norm_sq_of_mem_unitaryGroup` — a unitary matrix has squared norm `card ι`.
+* `Matrix.frobenius_norm_sq_of_mem_unitaryGroup`, `Matrix.frobenius_norm_of_mem_unitaryGroup` — a
+  unitary matrix has squared norm `card ι` and norm `√(card ι)`.
 * `Matrix.frobenius_norm_toBlock_sq_eq_sum_ite` — the squared norm of a block is the sum of the
   squared norms of the entries in its rows and columns.
 * `Matrix.frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq` — the squared norm of the commutator
@@ -545,6 +546,12 @@ theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [Decidab
   rw [frobenius_inner_eq_trace_conjTranspose_mul, ← star_eq_conjTranspose,
     mem_unitaryGroup_iff'.mp hU, trace_one] at h
   exact_mod_cast h.symm
+
+/-- A unitary matrix has Frobenius norm `√(card ι)`. -/
+theorem frobenius_norm_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) :
+    ‖U‖ = √(Fintype.card ι) := by
+  rw [← frobenius_norm_sq_of_mem_unitaryGroup U hU, Real.sqrt_sq (norm_nonneg U)]
 
 /-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
 the sum of the squared norms of its entries `d i * A i j - A i j * d j`. -/
