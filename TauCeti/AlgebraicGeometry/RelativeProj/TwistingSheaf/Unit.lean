@@ -28,6 +28,8 @@ relative `Proj`. No hypothesis on `A` (finite generation, generation in degree o
 * `CategoryTheory.CommMon.π_app_relativeProjUnitIsoTwistingSheafZero_hom_app`: on the chart over
   an affine open `U`, the isomorphism is the restriction of functions to the chart followed by the
   identification of the structure sheaf of the chart with its `𝒪(0)`.
+* `CategoryTheory.CommMon.colimit_ι_app_relativeProjUnitIsoTwistingSheafZero_inv_app`: the same
+  description of the inverse of the isomorphism in the charts.
 * `CommMon.relativeProjTwistingSheafMul_relativeProjUnitIsoTwistingSheafZero_hom_app`: the
   section of `𝒪(0)` corresponding to a function `a` multiplies sections of `𝒪(n)` by `a`; in
   particular the section `1` of `𝒪(0)` is a unit for the multiplication of sections.
@@ -159,6 +161,21 @@ theorem π_app_relativeProjUnitIsoTwistingSheafZero_hom_app (U : X.AffineZariski
         ((colimit.ι A.relativeProjGluingData.functor U).app W a) :=
   -- the forward map of the isomorphism is `relativeProjUnitToTwistingSheafZero`
   congr(Scheme.Modules.Hom.app $(A.relativeProjUnitToTwistingSheafZero_comp_π U) W a)
+
+/-- **The inverse of the isomorphism `𝒪 ≅ 𝒪(0)` in the charts**: the restriction to the chart over
+an affine open `U` of the function corresponding to a section `s` of `𝒪(0)` is the function on the
+chart corresponding to the image of `s` in the chart's `𝒪(0)`. -/
+@[simp]
+theorem colimit_ι_app_relativeProjUnitIsoTwistingSheafZero_inv_app (U : X.AffineZariskiSite)
+    (W : A.relativeProj.Opens) (s : Γ(A.relativeProjTwistingSheaf 0, W)) :
+    (colimit.ι A.relativeProjGluingData.functor U).app W
+        (Scheme.Modules.Hom.app A.relativeProjUnitIsoTwistingSheafZero.inv W s) =
+      (Proj.sectionsLinearEquivTwistingSheafZero (A.gradedSectionsGrading U.toOpens) _).symm
+        (((A.relativeProjTwistingSheafGlueData 0).π U).app W s) := by
+  refine (LinearEquiv.eq_symm_apply _).mpr <|
+    (A.π_app_relativeProjUnitIsoTwistingSheafZero_hom_app U W _).symm.trans ?_
+  exact congr(((A.relativeProjTwistingSheafGlueData 0).π U).app W
+    (Scheme.Modules.Hom.app $(A.relativeProjUnitIsoTwistingSheafZero.inv_hom_id) W s))
 
 /-- **A function acts on the twisting sheaves through its section of `𝒪(0)`**: multiplying a
 section `t` of `𝒪(n)` by the section of `𝒪(0)` corresponding to a function `a` is multiplying `t`
