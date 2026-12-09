@@ -61,11 +61,12 @@ inputs of the gluing theorem and assembles it.
 The gluing theorems for the cylindrical datum `K = H_t dt`,
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add` and
 `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue` in
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing`, are the case of constant data. The
-continuity hypotheses of the Newton iteration for data of class `C^ℓ`
-(`TauCeti.SymplecticForm.newton_hypotheses_of_contDiff`) serve both. The uniqueness of
-the glued solutions near `w_R`, and the identification of every solution near the broken
-configuration with one of them, are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing`, are the case of constant data. Both take
+the continuity hypotheses of the Newton iteration for data of class `C^ℓ` from
+`TauCeti.SymplecticForm.newton_hypotheses_of_contDiff` in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton`. The uniqueness of the glued solutions near
+`w_R`, and the identification of every solution near the broken configuration with one of them,
+are not treated here.
 
 ## References
 
@@ -302,35 +303,6 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
       _ = _ := by ring
   · rw [← hz, floerZerothOrder_def, map_sub]
     abel
-
-/-- The continuity hypotheses of the Newton iteration hold for data `(J, K_s, K_t)` with `J` jointly
-`C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `1 ≤ ℓ`, whose derivatives in the target point are `J'`
-and, for the zeroth-order term, `G'`; so does the differentiability of their Hamiltonian vector
-fields. -/
-theorem newton_hypotheses_of_contDiff (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-    (hJ : ContDiff ℝ ℓ fun y : (ℝ × ℝ) × V ↦ J y.1 y.2)
-    (hKs : ContDiff ℝ (ℓ + 1) (uncurry Ks)) (hKt : ContDiff ℝ (ℓ + 1) (uncurry Kt))
-    (hJ' : ∀ z y, HasFDerivAt (J z) (J' z y) y)
-    (hG' : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y) :
-    (Continuous (uncurry J) ∧ Continuous (uncurry (ω.floerZerothOrder J Ks Kt)) ∧
-      Continuous (uncurry J') ∧ Continuous (uncurry G')) ∧
-    ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y ∧
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y := by
-  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have h2 : ((1 : ℕ∞) : WithTop ℕ∞) + 1 ≤ (ℓ : WithTop ℕ∞) + 1 := add_le_add_left hℓ' 1
-  have hJ1 : ContDiff ℝ 1 fun y : (ℝ × ℝ) × V ↦ J y.1 y.2 := hJ.of_le hℓ'
-  have hXs := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKs.of_le h2)
-  have hXt := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKt.of_le h2)
-  have hG1 := ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ1 (hKs.of_le h2) (hKt.of_le h2)
-  refine ⟨⟨hJ1.continuous, hG1.continuous, ?_, ?_⟩, fun z y ↦ ⟨?_, ?_⟩⟩
-  · simpa only [uncurry_def, fun z y ↦ (hJ' z y).fderiv] using continuous_fderiv_slice_right hJ1
-  · simpa only [uncurry_def, fun z y ↦ (hG' z y).fderiv] using continuous_fderiv_slice_right hG1
-  · exact (hXs.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
-      differentiable_id) y
-  · exact (hXt.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
-      differentiable_id) y
 
 /-- **Gluing cylinders with domain-dependent data.** Let `2 < p < ∞` and `1 ≤ ℓ`. Let `J` be a
 `C^ℓ` family of endomorphisms and `H` a `C^(ℓ+1)` Hamiltonian, both of period one in `t`, and let
