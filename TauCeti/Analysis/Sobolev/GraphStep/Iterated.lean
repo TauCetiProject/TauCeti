@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -129,7 +129,7 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace
+open _root_.MeasureTheory TopologicalSpace
 open scoped ENNReal
 
 universe u v
