@@ -111,44 +111,7 @@ theorem isContactDistribution_splitCartanDistribution (hcov : IsCovariantDerivat
 section ZeroSection
 
 -- The splitting of a smooth connection needs `V` of class `C^(∞ + 1)`, which is `C^∞` but is not
--- found by instance search; the helpers below take it as an instance argument.
-
-omit [I.Boundaryless] in
-/-- Along the zero section, the splitting pulls `∇z - p` at the zero vector back to the Cartan form
-at the zero jet. -/
-private theorem splitCartanForm_zeroSection_mfderiv_connectionDiffeomorph
-    [ContMDiffVectorBundle (∞ + 1) ℝ V I] (hcov : IsCovariantDerivativeOn ℝ cov)
-    (hsm : ∀ x, ContMDiffCovariantDerivativeOn ℝ ∞ cov (trivializationAt ℝ V x).baseSet) (x : M)
-    (ζ : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-      (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x)) :
-    splitCartanForm hcov
-        (zeroSection (ℝ × (E →L[ℝ] ℝ)) (V ×ᵇ fun x ↦ TangentSpace I x →L[ℝ] V x) x)
-        (mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-          (connectionDiffeomorph hcov hsm)
-          (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x) ζ) =
-      cartanForm I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x) ζ := by
-  have hθ := splitCartanForm_mfderiv_connectionDiffeomorph hcov hsm
-    (by exact_mod_cast le_top) _ ζ
-  -- The point `Φ_∇ 0ₓ = (z 0ₓ, ∇ 0ₓ)` of `hθ` is the zero vector over `x`.
-  have h0 : ((value I ℝ x 0, covariantDerivative hcov x 0) :
-      V x × (TangentSpace I x →L[ℝ] V x)) = 0 := by
-    rw [map_zero, map_zero]
-    rfl
-  have key : ∀ y : V x × (TangentSpace I x →L[ℝ] V x), y = 0 →
-      splitCartanForm hcov ⟨x, y⟩
-          (mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-            (connectionDiffeomorph hcov hsm)
-            (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x) ζ) =
-        cartanForm I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x) ζ →
-      splitCartanForm hcov
-          (zeroSection (ℝ × (E →L[ℝ] ℝ)) (V ×ᵇ fun x ↦ TangentSpace I x →L[ℝ] V x) x)
-          (mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-            (connectionDiffeomorph hcov hsm)
-            (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x) ζ) =
-        cartanForm I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) x) ζ := by
-    rintro _ rfl h
-    exact h
-  exact key _ h0 hθ
+-- found by instance search; the helper below takes it as an instance argument.
 
 /-- The differential of the connection splitting carries the Levi form of the Cartan distribution
 at `j` to that of `ker (∇z - p)` at `q = Φ_∇ j`: if `w` represents the Levi form on `u` and `v`,
@@ -233,11 +196,16 @@ theorem liftQ_distributionLeviForm_splitCartanDistribution_zeroSection
     (mfderiv_connectionDiffeomorph_zeroSectionTangentEquiv_symm_ofDeriv hcov hsm hn x a' B').symm
     hw]
   refine (Submodule.liftQ_apply _ _ _).trans ?_
-  rw [ContinuousLinearMap.coe_coe, splitCartanForm_zeroSection_mfderiv_connectionDiffeomorph]
   -- The Levi form of the Cartan distribution there is the tautological pairing.
   have hc := liftQ_distributionLeviForm_cartanDistribution_zeroSection x a a' B B'
   rw [← hw, Submodule.mkQ_apply, Submodule.liftQ_apply, ContinuousLinearMap.coe_coe] at hc
-  exact hc
+  refine Eq.trans ?_ hc
+  -- `∇z - p` reads `dΦ_∇ w` as the Cartan form of `w` at `Φ_∇ 0ₓ = (z 0ₓ, ∇ 0ₓ)`, which is the
+  -- zero vector over `x` once the linear maps `z` and `∇` are evaluated at `0`.
+  have hθ := splitCartanForm_mfderiv_connectionDiffeomorph hcov hsm hn _ w
+  rw [zeroSection_snd, map_zero, map_zero] at hθ
+  rw [ContinuousLinearMap.coe_coe]
+  exact hθ
 
 end ZeroSection
 
