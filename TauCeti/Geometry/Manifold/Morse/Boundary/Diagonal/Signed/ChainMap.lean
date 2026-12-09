@@ -127,7 +127,6 @@ private abbrev brokenRecords (p q r : M) (c₀ c₁ c₂ : ℝ) : Set (M × M ×
   hX₀.rootBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ ∪ hX₀.firstLeafBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ ∪
     hX₀.secondLeafBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂
 
-include hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ in
 /-- The record of a broken Y-flow line does not have its second component in
 `S = W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`: it lies on `W^u_{X₀}(a)` with `a ≠ p`, or on
 `W^s_{X₁}(b)` with `b ≠ q`, or on `W^s_{X₂}(c)` with `c ≠ r`. -/
@@ -137,24 +136,16 @@ private theorem notMem_morseYSlice_of_mem_brokenRecords {w : M × M × M × M}
   intro hwS
   obtain ⟨hwp, hwq, hwr⟩ := (hX₀.mem_morseYSlice hX₁ hX₂).1 hwS
   rcases hw with (hw | hw) | hw
-  · rw [hX₀.rootBrokenRecords_eq_image hX₁ hX₂ hc₀ hgap₀] at hw
-    obtain ⟨x, hx, rfl⟩ := hw
-    obtain ⟨hpa, -, -, hy⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
-    exact (Flow.disjoint_unstableSet (x := (p : M)) (y := x.1)
-      (fun hpa' ↦ by rw [hpa'] at hpa; omega)).notMem_of_mem_left hwp
-      ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1
-  · rw [hX₀.firstLeafBrokenRecords_eq_image hX₁ hX₂ hc₁ hgap₁] at hw
-    obtain ⟨x, hx, rfl⟩ := hw
-    obtain ⟨-, hbq, hy, -⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
-    exact (Flow.disjoint_stableSet (x := (x.1 : M)) (y := q)
-      (fun hbq' ↦ by rw [hbq'] at hbq; omega)).notMem_of_mem_left
-      ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.1 hwq
-  · rw [hX₀.secondLeafBrokenRecords_eq_image hX₁ hX₂ hc₂ hgap₂] at hw
-    obtain ⟨x, hx, rfl⟩ := hw
-    obtain ⟨-, hcr, hy, -⟩ := (mem_morseSecondLeafBrokenDiagonalSet hX₂).1 hx
-    exact (Flow.disjoint_stableSet (x := (x.1 : M)) (y := r)
-      (fun hcr' ↦ by rw [hcr'] at hcr; omega)).notMem_of_mem_left
-      ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.2 hwr
+  · obtain ⟨a, hpa, -, -, -, hy, -⟩ := (hX₀.mem_rootBrokenRecords_iff hX₁ hX₂).1 hw
+    exact (Flow.disjoint_unstableSet (x := (p : M)) (y := a)
+      (by rintro rfl; omega)).notMem_of_mem_left hwp ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).1
+  · obtain ⟨b, -, hbq, hy, -⟩ := (hX₀.mem_firstLeafBrokenRecords_iff hX₁ hX₂).1 hw
+    exact (Flow.disjoint_stableSet (x := b) (y := (q : M))
+      (by rintro rfl; omega)).notMem_of_mem_left ((hX₀.mem_morseYSlice hX₁ hX₂).1 hy).2.1 hwq
+  · obtain ⟨c, -, hcr, hy, -⟩ := (hX₀.mem_firstLeafBrokenRecords_iff hX₂ hX₁).1
+      ((hX₀.mem_secondLeafBrokenRecords_iff hX₁ hX₂).1 hw)
+    exact (Flow.disjoint_stableSet (x := c) (y := (r : M))
+      (by rintro rfl; omega)).notMem_of_mem_left ((hX₀.mem_morseYSlice hX₂ hX₁).1 hy).2.1 hwr
 
 include h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ in
 /-- **The records in the compactified Y-slice.** In the closure of the records of the points of
@@ -177,7 +168,7 @@ private theorem yRecords_facts :
   exact isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset
     (π := fun w : M × M × M × M ↦ w.2.1) (fun _ _ ↦ by simp)
     (h.closure_yRecords_subset h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂)
-    (fun _ ↦ notMem_morseYSlice_of_mem_brokenRecords hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂)
+    (fun _ ↦ notMem_morseYSlice_of_mem_brokenRecords)
     (h.finite_brokenRecords h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂)
 
 /-- Coordinates of the records near the records of points of
@@ -278,7 +269,7 @@ private theorem exists_coordinate_of_tendsto_atBot {g : M → M → ℝ}
     rcases hk with rfl | rfl <;> simp
   obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ :=
     exists_orientingCoordinate_of_tendsto_comp_atBot hP'o
-      (notMem_morseYSlice_of_mem_brokenRecords hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hx) (hsep x)
+      (notMem_morseYSlice_of_mem_brokenRecords hx) (hsep x)
       continuous_subtypeVal (π := fun w : M × M × M × M ↦ w.2.1)
       (continuous_fst.comp continuous_snd) hPR (fun _ hw ↦ hw)
       (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he
@@ -651,7 +642,7 @@ private theorem isLocalMax_iff_and_isLocalMin_iff_of_isEndpointCoordinate
       hBm hXm (x := y) hy hAA hA hA'
   have hQ' (y : yRecordClosure hX₀ hX₁ hX₂ p q r c₀ c₁ c₂)
       (hy : (y : M × M × M × M) ∈ brokenRecords hX₀ hX₁ hX₂ p q r c₀ c₁ c₂) :=
-    hQ y (notMem_morseYSlice_of_mem_brokenRecords hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hy)
+    hQ y (notMem_morseYSlice_of_mem_brokenRecords hy)
   refine ⟨fun y c hc hyc ↦ ?_, fun y c hc hyc ↦ ?_, fun y c hc hyc ↦ ?_⟩
   · have hy : (y : M × M × M × M) ∈ brokenRecords hX₀ hX₁ hX₂ p q r c₀ c₁ c₂ := .inl (.inl
       (hyc ▸ hX₀.mem_rootBrokenRecords_of_mem_morseRootBrokenDiagonalSet hX₁ hX₂ hc₀ hgap₀ hc))
