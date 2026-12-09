@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.SchurTest
 
@@ -44,8 +45,7 @@ vanishing off `S`. Plancherel's inequality is the case of the identity matrix an
 
 ## Main results
 
-* `TauCeti.HermitianPlace.continuous_integral_ψ_mul`: the transform of an integrable function is
-  continuous.
+* `TauCeti.HermitianPlace.continuous_integral_ψ_mul`: the transform of a function is continuous.
 * `TauCeti.HermitianPlace.lintegral_ofReal_mul_enorm_integral_sq_le`: the damped inequality.
 * `TauCeti.HermitianPlace.lintegral_enorm_integral_sq_le`: Plancherel's inequality.
 * `TauCeti.HermitianPlace.fourierSqNormLe_one`: Plancherel's inequality as a kernel bound.
@@ -107,33 +107,19 @@ theorem FourierSqNormLe.mono {J : Matrix ι ι A} {ξ : A} {ρ ρ' : Measure (ι
   fun φ hφm hφ hφT ↦ (lintegral_mono_set hT').trans <|
     (h φ hφm hφ fun y hy ↦ hφT y fun hyT ↦ hy (hT hyT)).trans (by gcongr)
 
-/-- Integrating an integrable function against a jointly continuous kernel with values in the unit
-circle gives a continuous function, by dominated convergence. -/
-private theorem continuous_integral_mul_circle {X Y : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-    {μ : Measure Y} {k : X → Y → Circle} (hk : Continuous fun p : X × Y ↦ (k p.1 p.2 : ℂ))
-    {f : Y → ℂ} (hf : Integrable f μ) : Continuous fun x ↦ ∫ y, f y * k x y ∂μ := by
-  refine continuous_of_dominated (bound := fun y ↦ ‖f y‖) (fun x ↦ ?_) (fun x ↦ ?_) hf.norm ?_
-  · exact hf.aestronglyMeasurable.mul
-      (hk.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
-  · exact Eventually.of_forall fun y ↦ by simp
-  · exact Eventually.of_forall fun y ↦
-      continuous_const.mul (hk.comp (continuous_id.prodMk continuous_const))
-
 variable [IsTopologicalRing A] [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A]
 
-/-- The transform `v ↦ ∫ ψ(η · v*w) f(w) dw` of an integrable function `f` on `A^ι` is
-continuous. -/
-theorem continuous_integral_ψ_mul (η : A) {f : (ι → A) → ℂ} (hf : Integrable f) :
+/-- The transform `v ↦ ∫ ψ(η · v*w) f(w) dw` of a function `f` on `A^ι` is continuous. -/
+theorem continuous_integral_ψ_mul (η : A) (f : (ι → A) → ℂ) :
     Continuous fun v : ι → A ↦ ∫ w, (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * f w := by
   simpa only [mul_comm (f _)] using continuous_integral_mul_circle
-    (k := fun v w ↦ P.ψ (η * (star v ⬝ᵥ w))) (P.continuous_ψ_mul_dotProduct η) hf
+    (k := fun v w ↦ P.ψ (η * (star v ⬝ᵥ w))) (P.continuous_ψ_mul_dotProduct η) f
 
-/-- The kernel `z ↦ ∫ W(v) ψ(η · v*z) dv` of an integrable weight is continuous. -/
-private theorem continuous_integral_mul_ψ (η : A) {W : (ι → A) → ℝ} (hW : Integrable W) :
+/-- The kernel `z ↦ ∫ W(v) ψ(η · v*z) dv` of a weight is continuous. -/
+private theorem continuous_integral_mul_ψ (η : A) (W : (ι → A) → ℝ) :
     Continuous fun z : ι → A ↦ ∫ v, (W v : ℂ) * P.ψ (η * (star v ⬝ᵥ z)) :=
   continuous_integral_mul_circle (k := fun z v ↦ P.ψ (η * (star v ⬝ᵥ z)))
-    ((P.continuous_ψ_mul_dotProduct η).comp continuous_swap) hW.ofReal
+    ((P.continuous_ψ_mul_dotProduct η).comp continuous_swap) _
 
 variable [LocallyCompactSpace A] [(volume : Measure A).IsAddHaarMeasure]
 
@@ -198,7 +184,7 @@ theorem lintegral_ofReal_mul_enorm_integral_sq_le (η : A) {W : (ι → A) → �
   -- The left side is the norm of the complex integral `∫ W F conj F`.
   have hint : Integrable fun v ↦ W v * ‖F v‖ ^ 2 := by
     refine (hW.mul_const ((∫ w, ‖f w‖) ^ 2)).mono' (hW.aestronglyMeasurable.mul
-      ((P.continuous_integral_ψ_mul η hf).norm.pow 2).aestronglyMeasurable)
+      ((P.continuous_integral_ψ_mul η f).norm.pow 2).aestronglyMeasurable)
       (Eventually.of_forall fun v ↦ ?_)
     rw [Real.norm_of_nonneg (mul_nonneg (hW0 v) (by positivity))]
     gcongr
@@ -213,7 +199,7 @@ theorem lintegral_ofReal_mul_enorm_integral_sq_le (η : A) {W : (ι → A) → �
     refine lintegral_congr fun v ↦ ?_
     rw [ENNReal.ofReal_mul (hW0 v), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   -- Fubini, then Schur's test for the symmetric kernel `‖K (x - y)‖`.
-  have hK : Continuous K := P.continuous_integral_mul_ψ η hW
+  have hK : Continuous K := P.continuous_integral_mul_ψ η W
   have hfm : AEMeasurable (fun x ↦ ‖f x‖ₑ) := hf.aestronglyMeasurable.eNorm
   calc ∫⁻ v, ENNReal.ofReal (W v) * ‖F v‖ₑ ^ 2
       = ‖∫ p : (ι → A) × (ι → A), f p.1 * conj (f p.2) * K (p.1 - p.2)‖ₑ := by
@@ -234,13 +220,13 @@ theorem lintegral_ofReal_mul_enorm_integral_sq_le (η : A) {W : (ι → A) → �
 
 /-- The transform `z ↦ ∫ ∏ᵢ G(vᵢ) ψ(v*z) dv` of a product of damping kernels has `L¹` norm at most
 `c ^ |ι|` when the transform of `G` has `L¹` norm at most `c`. -/
-private theorem lintegral_enorm_integral_prod_mul_ψ_le {G : A → ℝ} (hGi : Integrable G)
-    {c : ℝ≥0∞} (hG : ∫⁻ w, ‖∫ v, (G v : ℂ) * P.ψ (star v * w)‖ₑ ≤ c) :
+private theorem lintegral_enorm_integral_prod_mul_ψ_le {G : A → ℝ} {c : ℝ≥0∞}
+    (hG : ∫⁻ w, ‖∫ v, (G v : ℂ) * P.ψ (star v * w)‖ₑ ≤ c) :
     ∫⁻ z : ι → A, ‖∫ v, ((∏ i, G (v i) : ℝ) : ℂ) * P.ψ (star v ⬝ᵥ z)‖ₑ ≤ c ^ Fintype.card ι := by
   set Ghat : A → ℂ := fun w ↦ ∫ v, (G v : ℂ) * P.ψ (star v * w)
   have hGhat : Continuous Ghat := continuous_integral_mul_circle (k := fun w v ↦ P.ψ (star v * w))
     (continuous_subtypeVal.comp (P.continuous_ψ.comp
-      ((continuous_star.comp continuous_snd).mul continuous_fst))) hGi.ofReal
+      ((continuous_star.comp continuous_snd).mul continuous_fst))) _
   have hprod (z : ι → A) :
       ∫ v, ((∏ i, G (v i) : ℝ) : ℂ) * P.ψ (star v ⬝ᵥ z) = ∏ i, Ghat (z i) := by
     rw [← integral_fintype_prod_volume_eq_prod]
@@ -307,7 +293,7 @@ theorem lintegral_enorm_integral_sq_le (η : Aˣ) {f : (ι → A) → ℂ} (hf :
     simp only [D] at this ⊢
     rw [this, div_eq_mul_inv, mul_pow, mul_comm, ENNReal.coe_pow,
       ENNReal.coe_inv (P.modulus_ne_zero η)]
-    exact mul_le_mul_left (P.lintegral_enorm_integral_prod_mul_ψ_le hGi hG) _
+    exact mul_le_mul_left (P.lintegral_enorm_integral_prod_mul_ψ_le hG) _
   -- As `u n → 0`, the weights tend to `D 0 = 1`, and Fatou's lemma removes them.
   have hlim (v : ι → A) : Tendsto (fun n ↦ ENNReal.ofReal (D ((u n : A) • v)) * ‖F v‖ₑ ^ 2)
       atTop (𝓝 (‖F v‖ₑ ^ 2)) := by
@@ -317,7 +303,7 @@ theorem lintegral_enorm_integral_sq_le (η : Aˣ) {f : (ι → A) → ℂ} (hf :
     simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal h0) (Or.inl (by simp))
   have hmeas (n : ℕ) : AEMeasurable fun v ↦ ENNReal.ofReal (D ((u n : A) • v)) * ‖F v‖ₑ ^ 2 :=
     ((ENNReal.measurable_ofReal.comp (hDc.comp (continuous_const_smul _)).measurable).mul
-      ((P.continuous_integral_ψ_mul η hf).eNorm.measurable.pow_const 2)).aemeasurable
+      ((P.continuous_integral_ψ_mul η f).eNorm.measurable.pow_const 2)).aemeasurable
   calc ∫⁻ v, ‖F v‖ₑ ^ 2
       = ∫⁻ v, liminf (fun n ↦ ENNReal.ofReal (D ((u n : A) • v)) * ‖F v‖ₑ ^ 2) atTop :=
         lintegral_congr fun v ↦ (hlim v).liminf_eq.symm
