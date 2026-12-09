@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
 # Relative different and discriminant of CM extensions
@@ -24,6 +26,9 @@ maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
 * `NumberField.IsCMField.differentIdeal_eq_top_of_isUnit_sub_ringOfIntegersComplexConj` and
   `NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one`: unit and
   trace-one criteria for `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`.
+* `NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top`:
+  conversely, if `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, some `β : 𝓞 E` has
+  `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
 
@@ -71,6 +76,26 @@ theorem NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplex
     (hβ : β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1) :
     differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤ :=
   TauCeti.NumberField.differentIdeal_eq_top_of_add_mapAlgEquiv_eq_one hi hi_conj hβ
+
+/-- **Trivial relative different, trace one.** If a CM field `E` has trivial relative different
+over its maximal real subfield, then some `β : 𝓞 E` has `β + ringOfIntegersComplexConj E β = 1`,
+as the relative trace `𝓞 E → 𝓞 E⁺`, which is `β ↦ β + conj β`, is then surjective. -/
+theorem NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top
+    (hd : differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤) :
+    ∃ β : 𝓞 E, β + NumberField.IsCMField.ringOfIntegersComplexConj E β = 1 := by
+  -- an integer `β` of relative trace `1`, which is `β + conj β`
+  obtain ⟨β, hβ⟩ :=
+    TauCeti.intTrace_surjective_of_differentIdeal_eq_top
+      (𝓞 (NumberField.maximalRealSubfield E)) hd 1
+  refine ⟨β, FaithfulSMul.algebraMap_injective (𝓞 E) E ?_⟩
+  have h := Algebra.algebraMap_intTrace (A := 𝓞 (NumberField.maximalRealSubfield E))
+    (K := NumberField.maximalRealSubfield E) (L := E) β
+  rw [hβ, map_one] at h
+  rw [map_add, map_one,
+    ← NumberField.RingOfIntegers.coe_eq_algebraMap (ringOfIntegersComplexConj E β),
+    NumberField.IsCMField.coe_ringOfIntegersComplexConj,
+    ← Algebra.IsQuadraticExtension.algebraMap_trace_eq_add _ _
+      (NumberField.IsCMField.complexConj_ne_one E), ← h, map_one]
 
 /-- If a CM field `E` has trivial relative different over its maximal real subfield, then the
 absolute value of the discriminant of `E` equals the square of the discriminant of its maximal real

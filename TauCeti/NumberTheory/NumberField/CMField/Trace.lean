@@ -11,8 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.NumberTheory.NumberField.Norm
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -25,9 +23,7 @@ sum of the squared absolute values `|φ(x)|²` over the complex embeddings of `K
 a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : K⁺] = 2`,
 `Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. For algebraic integers `x` and `y` the traces
 `Tr_{K/ℚ}(x · conj y)` and `Tr_{K⁺/ℚ}(x · conj x)` are rational integers. The relative trace
-`Tr_{K/K⁺}` is `x ↦ x + conj x`. Every infinite place of `K` is complex and its embedding is real
-on `K⁺`, so for `a, b ∈ K⁺` the sum of the `Re Φ_v(a) Re Φ_v(b)` over the infinite places `v` is
-`Tr_{K/ℚ}(ab) / 2`.
+`Tr_{K/K⁺}` is `x ↦ x + conj x`.
 
 ## Main results
 
@@ -36,10 +32,6 @@ on `K⁺`, so for `a, b ∈ K⁺` the sum of the `Re Φ_v(a) Re Φ_v(b)` over th
   for `y ∈ K⁺`.
 * `NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj`: the relative trace
   `Tr_{K/K⁺}` is `x ↦ x + conj x`.
-* `NumberField.IsCMField.trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace`:
-  `Tr_{K/ℚ}(a y) = Tr_{K⁺/ℚ}(a · Tr_{K/K⁺}(y))` for `a ∈ K⁺`.
-* `NumberField.IsCMField.sum_re_embedding_mul_re_embedding_eq_trace_div_two`:
-  `∑_v Re Φ_v(a) Re Φ_v(b) = Tr_{K/ℚ}(ab) / 2` for `a, b ∈ K⁺`.
 * `NumberField.IsCMField.exists_intCast_trace_mul_star` and
   `NumberField.IsCMField.exists_intCast_trace_maximalRealSubfield_mul_star`: integrality of the
   traces for algebraic integers.
@@ -89,26 +81,6 @@ theorem coe_trace_maximalRealSubfield_eq_add_complexConj (x : K) :
     ((Algebra.trace K⁺ K x : K⁺) : K) = x + complexConj K x := by
   rw [← Algebra.algebraMap_ofSubsemiring_apply,
     Algebra.IsQuadraticExtension.algebraMap_trace_eq_add K⁺ K (complexConj_ne_one K) x]
-
-omit [IsCMField K] in
-/-- **Trace in the tower `ℚ ⊆ K⁺ ⊆ K`.** For `a ∈ K⁺` and `y ∈ K`,
-`Tr_{K/ℚ}(a y) = Tr_{K⁺/ℚ}(a · Tr_{K/K⁺}(y))`, as `Tr_{K/K⁺}` is `K⁺`-linear. -/
-theorem trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace (a : K⁺) (y : K) :
-    Algebra.trace ℚ K (a * y) = Algebra.trace ℚ K⁺ (a * Algebra.trace K⁺ K y) := by
-  rw [← Algebra.trace_trace (S := K⁺), ← smul_eq_mul (a : K), ← Subfield.smul_def,
-    LinearMap.map_smul, smul_eq_mul]
-
-omit [IsCMField K] in
-/-- **The trace form on `K⁺` over the infinite places.** For a totally complex `K` and
-`a, b ∈ K⁺`, `∑_v Re Φ_v(a) Re Φ_v(b) = Tr_{K/ℚ}(ab) / 2`, as every place counts twice in the
-trace and `Φ_v` is real on `K⁺`. -/
-theorem sum_re_embedding_mul_re_embedding_eq_trace_div_two [IsTotallyComplex K] (a b : K⁺) :
-    ∑ v : InfinitePlace K, (v.embedding (a : K)).re * (v.embedding (b : K)).re =
-      (Algebra.trace ℚ K (a * b) : ℝ) / 2 := by
-  classical
-  rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace, Finset.sum_div]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  simp [IsTotallyComplex.mult_eq]
 
 /-- `Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. -/
 theorem trace_mul_star_eq_two_mul_trace_maximalRealSubfield (x : K) :

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele
+public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.CMField.Different
@@ -28,9 +28,9 @@ acts on them by translation through `a ↦ ((Re Φ_v(a))_v, a)`
 Always `E⁺ + 𝔡 = 𝔸_f⁺`, for the dual lattice `𝔡 = {z ∈ 𝔸_f⁺ : ψ_f(zÔ) = 1}`; if `E` has an
 algebraic integer `c` with `c + conj c = 1`, then `E⁺` meets `𝔡` in the inverse different of `E⁺`.
 So there is then a bounded measurable `Ω ⊆ ℝ^f` such that `Ω × 𝔡` is a fundamental domain for
-`E⁺`, with `√|D_{E⁺}| · vol(Ω) = 1`; if moreover `E / E⁺` is unramified, then
-`|D_E| = D_{E⁺}²` and this reads `|D_E|^{1/4} · vol(Ω) = 1`. The measure is Lebesgue measure on
-`ℝ^f` times the Haar measure `TauCeti.selfAdjointFiniteAdeleHaar` with `vol(𝔡) = 1`.
+`E⁺`, with `√|D_{E⁺}| · vol(Ω) = 1`. If `E / E⁺` has trivial relative different, such a `c`
+exists and `|D_E| = D_{E⁺}²`, so this reads `|D_E|^{1/4} · vol(Ω) = 1`. The measure is Lebesgue
+measure on `ℝ^f` times the Haar measure `TauCeti.selfAdjointFiniteAdeleHaar` with `vol(𝔡) = 1`.
 
 For `β ∈ E⁺` the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles, with `ψ` the standard
 character of the adeles of `E`, is `TauCeti.selfAdjointAdeleAddChar`; it is trivial on `E⁺`, so
@@ -61,9 +61,9 @@ Ported from `New.exists_fundamentalDomain_real`, `New.realAdele` and
 of https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
 from https://github.com/lsernau/grh-lean), restated on Tau Ceti's self-adjoint finite adeles, their
 dual lattice and Haar measure, and the standard characters of the adeles. The community assumes a
-primitive `5040`-th root of unity; here the hypotheses are an integer `c` with `c + conj c = 1`
-(for instance `TauCeti.WeilData.traceOne`) and, for the form with `|D_E|`, a trivial relative
-different.
+primitive `5040`-th root of unity; here the hypothesis is an integer `c` with `c + conj c = 1`
+(for instance `TauCeti.WeilData.traceOne`), and the form with `|D_E|` assumes a trivial relative
+different, which supplies such a `c`.
 -/
 
 public section
@@ -201,18 +201,19 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele {c : E} (hc_int : IsInteg
     |>.nullMeasurableSet) fun x ↦ s.existsUnique_congr_right.1 (h_unique x)⟩
   -- `vol(Ω) = N(𝔇_{E⁺}⁻¹) √|D_{E⁺}| = |D_{E⁺}|^{-1/2}`, as `N(𝔇_{E⁺}) = |D_{E⁺}|`
   have hD : (|discr E⁺| : ℝ) ≠ 0 := by exact_mod_cast abs_ne_zero.mpr (discr_ne_zero E⁺)
+  have h_one : √|(discr E⁺ : ℝ)| * (|(discr E⁺ : ℝ)|⁻¹ * √|(discr E⁺ : ℝ)|) = 1 := by
+    rw [mul_left_comm, Real.mul_self_sqrt (abs_nonneg _), inv_mul_cancel₀ hD]
   rw [measureReal_def, h_vol, Units.val_mk0, absNorm_dual_one,
     IsTotallyReal.nrComplexPlaces_eq_zero]
-  simp [ENNReal.toReal_ofReal, Real.coe_sqrt, Int.norm_eq_abs]
-  field_simp [hD]
-  exact Real.sq_sqrt (abs_nonneg _)
+  simpa [ENNReal.toReal_ofReal, Real.coe_sqrt, Int.norm_eq_abs] using h_one
 
 variable (E) in
-/-- **A fundamental domain for `E⁺` in its self-adjoint adeles, unramified case.** If moreover the
-relative different of `E / E⁺` is trivial, then `|D_E| = D_{E⁺}²` and the bounded measurable
-`Ω ⊆ ℝ^f` of `exists_isAddFundamentalDomain_selfAdjointAdele` has `|D_E|^{1/4} · vol(Ω) = 1`. -/
-theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top {c : E}
-    (hc_int : IsIntegral ℤ c) (hc : c + star c = 1) (hd : differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤) :
+/-- **A fundamental domain for `E⁺` in its self-adjoint adeles, unramified case.** If the relative
+different of `E / E⁺` is trivial, then `E` has an algebraic integer `c` with `c + conj c = 1` and
+`|D_E| = D_{E⁺}²`, so the bounded measurable `Ω ⊆ ℝ^f` of
+`exists_isAddFundamentalDomain_selfAdjointAdele` has `|D_E|^{1/4} · vol(Ω) = 1`. -/
+theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top
+    (hd : differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤) :
     ∃ Ω : Set (InfinitePlace E → ℝ), MeasurableSet Ω ∧ Bornology.IsBounded Ω ∧
       √√|(discr E : ℝ)| * volume.real Ω = 1 ∧
       IsAddFundamentalDomain (selfAdjointAdeleEmbedding E).range
@@ -221,8 +222,14 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top 
   have h : √|(discr E : ℝ)| = |(discr E⁺ : ℝ)| := by
     rw [← Int.cast_abs, abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top hd,
       Int.cast_pow, Real.sqrt_sq_eq_abs]
+  -- the trivial relative different supplies an integer `c` with `c + conj c = 1`
+  obtain ⟨c, hc⟩ := exists_add_ringOfIntegersComplexConj_eq_one_of_differentIdeal_eq_top hd
+  have hc' := congrArg (algebraMap (𝓞 E) E) hc
+  rw [map_add, map_one, ← RingOfIntegers.coe_eq_algebraMap c,
+    ← RingOfIntegers.coe_eq_algebraMap (ringOfIntegersComplexConj E c),
+    coe_ringOfIntegersComplexConj, ← star_eq_complexConj] at hc'
   rw [h]
-  exact exists_isAddFundamentalDomain_selfAdjointAdele E hc_int hc
+  exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc'
 
 /-! ### The character `z ↦ ψ(zβ/2)` -/
 
@@ -261,10 +268,15 @@ theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
   -- the real part is `Tr_{E/ℚ}(β a / 2)`: every place of `E` is complex, `Φ_v` is real on `E⁺`
   have h_sum : ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re =
       (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
-    rw [sum_re_embedding_mul_re_embedding_eq_trace_div_two, mul_assoc, mul_comm (β : E),
-      show (2⁻¹ : E) = algebraMap ℚ E 2⁻¹ by simp, ← Algebra.smul_def, map_smul, smul_eq_mul]
-    push_cast
-    ring
+    -- `2⁻¹ ∈ E` is the image of `2⁻¹ ∈ ℚ`, so `Tr_{E/ℚ}(2⁻¹ x) = 2⁻¹ Tr_{E/ℚ}(x)`
+    have h_half : (2⁻¹ : E) = algebraMap ℚ E 2⁻¹ := by rw [map_inv₀, map_ofNat]
+    calc ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re
+        = (Algebra.trace ℚ E (a * β) : ℝ) / 2 :=
+          NumberField.InfinitePlace.sum_re_embedding_mul_re_embedding_eq_trace_div_two a β
+      _ = (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
+          rw [h_half, mul_assoc, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (β : E)]
+          push_cast
+          ring
   rw [selfAdjointAdeleAddChar_apply, coe_selfAdjointAdeleEmbedding_snd, ← map_mul,
     finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
   simp only [selfAdjointAdeleEmbedding_fst, h_sum, ← AddChar.map_add_eq_mul, neg_add_cancel,

@@ -81,10 +81,14 @@ theorem exists_existsUnique_add_mem_prod {I V W : Type*} [NormedAddCommGroup V]
       simpa [← h_emb, Function.comp_def] using e.injective.comp (mixedEmbedding_injective I)
     have h_unique : ∃! c : I, (j c).1 + (x - j a).1 ∈ fundamentalDomain b ∧
         c ∈ (J : FractionalIdeal (𝓞 I)⁰ I) := by
+      -- a lattice vector `v` acts on `V` by `v +ᵥ y = v + y`
       obtain ⟨⟨v, hv⟩, h_mem, h_uniq⟩ := exist_unique_vadd_mem_fundamentalDomain b (x - j a).1
+      rw [Submodule.vadd_def, vadd_eq_add] at h_mem
       obtain ⟨c, hc, rfl⟩ := (h_span v).1 hv
-      exact ⟨c, ⟨h_mem, hc⟩, fun d ⟨hd_mem, hd⟩ ↦ h_inj <|
-        congrArg Subtype.val (h_uniq ⟨(j d).1, (h_span _).2 ⟨d, hd, rfl⟩⟩ hd_mem)⟩
+      refine ⟨c, ⟨h_mem, hc⟩, fun d ⟨hd_mem, hd⟩ ↦ h_inj <| congrArg Subtype.val <|
+        h_uniq ⟨(j d).1, (h_span _).2 ⟨d, hd, rfl⟩⟩ ?_⟩
+      beta_reduce
+      rwa [Submodule.vadd_def, vadd_eq_add]
     -- the translate sought is `c - a`
     refine (Equiv.subRight a).existsUnique_congr_right.1 ?_
     simpa [add_comm_sub, add_mem_cancel_right ha, hO] using h_unique

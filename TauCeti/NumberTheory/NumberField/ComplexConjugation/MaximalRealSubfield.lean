@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+public import Mathlib.RingTheory.Trace.Defs
 import TauCeti.FieldTheory.Minpoly.Invariant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.Norm.Quadratic
@@ -61,6 +62,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   maximal real subfield of `E` is `E ∩ K⁺`.
 * `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: the embedding `Φ_v` at an infinite
   place `v` of any field `K` is real on `K⁺`.
+* `NumberField.trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace`: for a number field `K`,
+  `Tr_{K/ℚ}(a y) = Tr_{K⁺/ℚ}(a · Tr_{K/K⁺}(y))` for `a ∈ K⁺`.
 * `NumberField.map_maximalRealSubfield`: an isomorphism of fields `K ≃+* K'` carries `K⁺` onto
   `K'⁺`.
 * `NumberField.CMExtension.maximalRealSubfield_eq_fieldRange`: for a CM extension `K / F`, `K⁺`
@@ -225,6 +228,15 @@ subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
 theorem InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
     (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
   Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
+
+/-- **Trace in the tower `ℚ ⊆ K⁺ ⊆ K`.** For a number field `K`, `a ∈ K⁺` and `y ∈ K`,
+`Tr_{K/ℚ}(a y) = Tr_{K⁺/ℚ}(a · Tr_{K/K⁺}(y))`, as `Tr_{K/K⁺}` is `K⁺`-linear. -/
+theorem trace_coe_mul_eq_trace_maximalRealSubfield_mul_trace {K : Type*} [Field K]
+    [NumberField K] (a : maximalRealSubfield K) (y : K) :
+    Algebra.trace ℚ K (a * y) =
+      Algebra.trace ℚ (maximalRealSubfield K) (a * Algebra.trace (maximalRealSubfield K) K y) := by
+  rw [← Algebra.trace_trace (S := maximalRealSubfield K), ← smul_eq_mul (a : K),
+    ← Subfield.smul_def, LinearMap.map_smul, smul_eq_mul]
 
 /-- **An isomorphism of fields carries the maximal real subfield onto the maximal real
 subfield.** -/
