@@ -198,8 +198,8 @@ def dual : KashiwaraCrystal D B where
   ε := c.φ
   φ := c.ε
   φ_eq_ε_add i x := by
-    rw [c.φ_eq_ε_add, map_neg, LinearMap.neg_apply, add_assoc, ← WithBot.coe_add, add_neg_cancel,
-      WithBot.coe_zero, add_zero]
+    rw [c.φ_eq_ε_add]
+    simp [add_assoc, ← WithBot.coe_add]
   f_eq_some_iff := c.e_eq_some_iff
   wt_of_e_eq_some hf := by rw [c.wt_of_f_eq_some hf, neg_sub, sub_eq_neg_add]
   ε_of_e_eq_some hf := c.φ_of_f_eq_some hf
@@ -522,26 +522,14 @@ def rankOneString [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
       D.pairing_root_coroot_self default, nsmul_eq_mul, ← WithBot.coe_add, WithBot.coe_inj]
     omega
   f_eq_some_iff {_ x y} := by
-    split_ifs with h1 h2
-    · simp only [Option.some.injEq, Fin.ext_iff]
-      omega
-    · simp only [Option.some.injEq, iff_false]
-      intro hxy
-      have := congrArg Fin.val hxy
-      dsimp at this
-      omega
-    · simp only [Option.some.injEq, false_iff]
-      intro hxy
-      have := congrArg Fin.val hxy
-      dsimp at this
-      omega
-    · simp
+    split_ifs <;> simp [Fin.ext_iff] <;> omega
   wt_of_e_eq_some {i x y} he := by
     rw [Unique.eq_default i]
     split_ifs at he with hk
     cases he
-    have hk1 : (x : ℕ) = (x : ℕ) - 1 + 1 := by omega
-    conv_rhs => rw [hk1, add_nsmul, one_nsmul, sub_add_eq_sub_sub, sub_add_cancel]
+    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+    simp [hk, add_nsmul]
+    abel
   ε_of_e_eq_some {_ x y} he := by
     split_ifs at he with hk
     cases he

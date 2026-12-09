@@ -334,7 +334,7 @@ def toKashiwaraCrystalHom (D : CartanDatum b.support X Y')
     KashiwaraCrystal.Hom (c.toKashiwaraCrystal D hroot hpair)
       (d.toKashiwaraCrystal D hroot hpair) where
   toFun x := some (ψ x)
-  wt_of_eq_some := fun hxy => by cases hxy; exact ψ.wt_apply _
+  wt_of_eq_some := fun hxy => by cases hxy; simp
   ε_of_eq_some i := fun hxy => by cases hxy; simp [ψ.ε_apply i _]
   e_of_eq_some i := fun h1 h2 h3 => by
     cases h1; cases h3
@@ -364,8 +364,8 @@ def strictHomEquivKashiwaraCrystalHom (D : CartanDatum b.support X Y')
     ψ.toKashiwaraCrystalHom_isStrict (hroot := hroot) (hpair := hpair), fun _ => rfl⟩
   invFun ψ :=
     { toFun := ψ.val.totalMap ψ.property.2
-      wt_toFun := ψ.val.wt_totalMap ψ.property.2
-      e_toFun := ψ.property.1.e_totalMap ψ.property.2 }
+      wt_toFun := fun x => by simpa using ψ.val.wt_totalMap ψ.property.2 x
+      e_toFun := fun i x => by simpa using ψ.property.1.e_totalMap ψ.property.2 i x }
   left_inv ψ := StrictHom.ext fun x =>
     Option.some.inj ((ψ.toKashiwaraCrystalHom D hroot hpair).some_totalMap (fun _ => rfl) x)
   right_inv ψ :=
@@ -401,9 +401,9 @@ def toKashiwaraCrystalIso (D : CartanDatum b.support X Y')
     KashiwaraCrystal.Iso (c.toKashiwaraCrystal D hroot hpair)
       (d.toKashiwaraCrystal D hroot hpair) where
   toEquiv := ψ.toEquiv
-  wt_toFun := ψ.wt_apply
+  wt_toFun x := by simp
   ε_toFun i x := by simp [ψ.ε_apply]
-  e_toFun := ψ.e_apply
+  e_toFun i x := by simp
 
 @[simp]
 theorem toKashiwaraCrystalIso_apply (D : CartanDatum b.support X Y')
@@ -426,8 +426,12 @@ def strictIsoEquivKashiwaraCrystalIso (D : CartanDatum b.support X Y')
   toFun := StrictIso.toKashiwaraCrystalIso D hroot hpair
   invFun ψ :=
     { toEquiv := ψ.toEquiv
-      wt_toFun := ψ.wt_apply
-      e_toFun := ψ.e_apply }
+      wt_toFun := fun x => by
+        simpa only [toKashiwaraCrystal_wt, Equiv.toFun_as_coe,
+          KashiwaraCrystal.Iso.coe_toEquiv] using ψ.wt_apply x
+      e_toFun := fun i x => by
+        simpa only [toKashiwaraCrystal_e, Equiv.toFun_as_coe,
+          KashiwaraCrystal.Iso.coe_toEquiv] using ψ.e_apply i x }
   left_inv _ := StrictIso.ext fun _ => rfl
   right_inv _ := KashiwaraCrystal.Iso.ext fun _ => rfl
 

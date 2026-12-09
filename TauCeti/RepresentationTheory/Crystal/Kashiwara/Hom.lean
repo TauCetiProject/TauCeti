@@ -183,12 +183,17 @@ theorem IsStrict.fIter_bind (hψ : ψ.IsStrict) (i : ι) (n : ℕ) (x : B) :
 
 /-- A morphism `ψ : Hom c d` is an **embedding** (Banff §7.2) when the induced map
 `B ∪ {0} → B' ∪ {0}` is injective, equivalently `∀ x, ψ x ≠ none` and `Function.Injective ψ`. -/
-@[expose]
 def IsEmbedding (ψ : Hom c d) : Prop :=
   Function.Injective (fun o : Option B => o.bind ψ)
 
+/-- A crystal morphism is an embedding if and only if its extension to `Option` is injective. -/
+theorem isEmbedding_def (ψ : Hom c d) :
+    ψ.IsEmbedding ↔ Function.Injective (fun o : Option B => o.bind ψ) :=
+  Iff.rfl
+
 theorem isEmbedding_iff (ψ : Hom c d) :
     ψ.IsEmbedding ↔ (∀ x, ψ x ≠ none) ∧ Function.Injective ψ := by
+  rw [isEmbedding_def]
   constructor
   · intro hinj
     refine ⟨fun x hx => ?_, fun x₁ x₂ eq => ?_⟩
@@ -210,14 +215,13 @@ theorem isEmbedding_id (c : KashiwaraCrystal D B) : (Hom.id c).IsEmbedding :=
   (isEmbedding_iff _).mpr ⟨fun _ => Option.some_ne_none _, fun _ _ eq => Option.some.inj eq⟩
 
 theorem IsEmbedding.comp {χ : Hom d d'} (hχ : χ.IsEmbedding) (hψ : ψ.IsEmbedding) :
-    (χ.comp ψ).IsEmbedding := by
-  intro o₁ o₂ ho
-  apply hψ
-  apply hχ
-  simpa [Option.bind_assoc] using ho
+    (χ.comp ψ).IsEmbedding :=
+  (isEmbedding_def _).mpr fun o₁ o₂ ho =>
+    (isEmbedding_def ψ).mp hψ ((isEmbedding_def χ).mp hχ (by simpa [Option.bind_assoc] using ho))
 
-theorem IsEmbedding.dual (hψ : ψ.IsEmbedding) : ψ.dual.IsEmbedding :=
-  hψ
+theorem IsEmbedding.dual (hψ : ψ.IsEmbedding) : ψ.dual.IsEmbedding := by
+  rw [isEmbedding_iff]
+  simpa only [dual_apply, Function.Injective] using (isEmbedding_iff ψ).mp hψ
 
 end StrictAndEmbedding
 
@@ -259,9 +263,10 @@ theorem IsStrict.e_totalMap {ψ : Hom c d} (hstrict : ψ.IsStrict) (hψ : ∀ x,
 /-- A morphism whose `Option`-extension is bijective has a bijective `totalMap`. -/
 theorem bijective_totalMap (ψ : Hom c d)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) :
-    Function.Bijective (ψ.totalMap (IsEmbedding.isSome hbij.injective)) := by
-  have hψ : ∀ x, (ψ x).isSome := IsEmbedding.isSome hbij.injective
-  obtain ⟨_, hinj⟩ := (isEmbedding_iff ψ).mp hbij.injective
+    Function.Bijective
+      (ψ.totalMap (IsEmbedding.isSome ((isEmbedding_def ψ).mpr hbij.injective))) := by
+  have hψ : ∀ x, (ψ x).isSome := IsEmbedding.isSome ((isEmbedding_def ψ).mpr hbij.injective)
+  obtain ⟨_, hinj⟩ := (isEmbedding_iff ψ).mp ((isEmbedding_def ψ).mpr hbij.injective)
   refine ⟨fun x₁ x₂ hx => hinj ?_, fun y => ?_⟩
   · rw [← ψ.some_totalMap hψ x₁, ← ψ.some_totalMap hψ x₂, hx]
   · obtain ⟨o, ho⟩ := hbij.surjective (some y)
@@ -403,19 +408,18 @@ theorem refl_apply : Iso.refl c x = x := (rfl)
 theorem refl_toHom : (Iso.refl c).toHom = Hom.id c :=
   Hom.ext fun _ => rfl
 
+private theorem symm_toEquiv_apply (ψ : Iso c d) (x : B) :
+    ψ.toEquiv.symm (ψ x) = x :=
+  ψ.toEquiv.symm_apply_apply x
+
 /-- The inverse of a crystal isomorphism. -/
 def symm : Iso d c where
   toEquiv := ψ.toEquiv.symm
-  wt_toFun y := by
-    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
-    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, wt_apply]
-  ε_toFun i y := by
-    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
-    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, ε_apply]
+  wt_toFun y := by obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y; simp [symm_toEquiv_apply]
+  ε_toFun i y := by obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y; simp [symm_toEquiv_apply]
   e_toFun i y := by
     obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
-    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, e_apply, Option.map_map]
-    simp [← coe_toEquiv, Function.comp_def]
+    simp [symm_toEquiv_apply, Option.map_map, Function.comp_def]
 
 @[simp]
 theorem toEquiv_symm : ψ.symm.toEquiv = ψ.toEquiv.symm := (rfl)
@@ -476,7 +480,7 @@ noncomputable def Iso.ofBijective {c : KashiwaraCrystal D B} {d : KashiwaraCryst
     (ψ : Hom c d) (hstrict : ψ.IsStrict)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) : Iso c d where
   toEquiv := Equiv.ofBijective
-    (ψ.totalMap (Hom.IsEmbedding.isSome hbij.injective))
+    (ψ.totalMap (Hom.IsEmbedding.isSome ((Hom.isEmbedding_def ψ).mpr hbij.injective)))
     (ψ.bijective_totalMap hbij)
   wt_toFun := ψ.wt_totalMap _
   ε_toFun := ψ.ε_totalMap _
@@ -487,7 +491,7 @@ theorem Iso.ofBijective_toEquiv {c : KashiwaraCrystal D B} {d : KashiwaraCrystal
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) :
     (Iso.ofBijective ψ hstrict hbij).toEquiv =
       Equiv.ofBijective
-        (ψ.totalMap (Hom.IsEmbedding.isSome hbij.injective))
+        (ψ.totalMap (Hom.IsEmbedding.isSome ((Hom.isEmbedding_def ψ).mpr hbij.injective)))
         (ψ.bijective_totalMap hbij) :=
   (rfl)
 

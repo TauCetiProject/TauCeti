@@ -141,6 +141,17 @@ theorem isSeminormal_dual_iff (c : KashiwaraCrystal D B) :
     c.dual.IsSeminormal ↔ c.IsSeminormal :=
   ⟨fun h0 => c.dual_dual ▸ h0.dual, fun h0 => h0.dual⟩
 
+private lemma ε_nonneg_and_eq_zero_iff_of_string_length (c : KashiwaraCrystal D B)
+    {i : ι} {x : B} (h : ∃ n : ℕ, c.ε i x = (n : ℤ) ∧ ∀ k : ℕ, (c.eIter i k x).isSome ↔ k ≤ n) :
+    0 ≤ c.ε i x ∧ (c.ε i x = 0 ↔ c.e i x = none) := by
+  obtain ⟨n, hn, hk⟩ := h
+  refine ⟨by rw [hn]; norm_cast; omega, ?_⟩
+  have h1 := hk 1
+  rw [eIter_one, Option.isSome_iff_ne_none, ← not_iff_not, not_ne_iff] at h1
+  rw [hn, h1]
+  norm_cast
+  omega
+
 /-- A crystal is seminormal if and only if `ε i x` and `φ i x` are natural numbers equal to the
 exact lengths of the `e i`- and `f i`-strings through `x`. -/
 theorem isSeminormal_iff_string_length (c : KashiwaraCrystal D B) :
@@ -157,27 +168,12 @@ theorem isSeminormal_iff_string_length (c : KashiwaraCrystal D B) :
     · rw [hc.isSome_fIter_iff, hm]
       norm_cast
   · intro hstr
-    refine ⟨fun i x => ?_, fun i x => ?_, fun i x => ?_, fun i x => ?_⟩
-    · obtain ⟨⟨n, hn, _⟩, _⟩ := hstr i x
-      rw [hn]
-      norm_cast
-      omega
-    · obtain ⟨_, ⟨m, hm, _⟩⟩ := hstr i x
-      rw [hm]
-      norm_cast
-      omega
-    · obtain ⟨⟨n, hn, hk⟩, _⟩ := hstr i x
-      have h1 := hk 1
-      rw [eIter_one, Option.isSome_iff_ne_none, ← not_iff_not, not_ne_iff] at h1
-      rw [hn, h1]
-      norm_cast
-      omega
-    · obtain ⟨_, ⟨m, hm, hk⟩⟩ := hstr i x
-      have h1 := hk 1
-      rw [fIter_one, Option.isSome_iff_ne_none, ← not_iff_not, not_ne_iff] at h1
-      rw [hm, h1]
-      norm_cast
-      omega
+    have hε (i : ι) (x : B) := c.ε_nonneg_and_eq_zero_iff_of_string_length (hstr i x).1
+    have hφ (i : ι) (x : B) : 0 ≤ c.φ i x ∧ (c.φ i x = 0 ↔ c.f i x = none) := by
+      simpa using c.dual.ε_nonneg_and_eq_zero_iff_of_string_length (i := i) (x := x)
+        (by simpa using (hstr i x).2)
+    exact ⟨fun i x => (hε i x).1, fun i x => (hφ i x).1,
+      fun i x => (hε i x).2, fun i x => (hφ i x).2⟩
 
 /-! ### Examples -/
 

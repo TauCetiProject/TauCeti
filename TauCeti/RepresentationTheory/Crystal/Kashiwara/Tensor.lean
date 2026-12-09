@@ -62,8 +62,6 @@ on the left factor.
 * `TauCeti.KashiwaraCrystal.tensor_ofWeight_ε`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_φ`,
   `TauCeti.KashiwaraCrystal.tensor_ofWeight_e`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_f`:
   the crystal `B ⊗ T_λ`.
-* `TauCeti.KashiwaraCrystal.rankOneString_one_tensor_tie`: explicit tie-rule check on
-  `B(1) ⊗ B(1)`.
 
 ## References
 
@@ -643,7 +641,7 @@ theorem tensorAssoc_symm_apply (x : B₁ × B₂ × B₃) :
 
 end AssocIso
 
-/-! ### Tensor product isomorphisms with `T_λ` and `B(1) ⊗ B(1)` -/
+/-! ### Tensor product isomorphisms with `T_λ` -/
 
 section OfWeightIso
 
@@ -702,11 +700,11 @@ theorem ofWeightZeroTensor_symm_apply (c : KashiwaraCrystal D B₁) (x : B₁) :
     c.ofWeightZeroTensor.symm x = ((), x) := by
   simp [Iso.symm_apply, ofWeightZeroTensor]
 
-/-- Explicit verification of Kashiwara's tie convention on `B(1) ⊗ B(1)`:
-`f default (0, 0) = (1, 0)`, `f default (1, 0) = (1, 1)` (the tie `φ default 1 = 0 = ε default 0`
-lowers on the right), and `e default (0, 1) = 0` (the tie `φ default 0 = 1 = ε default 1` raises on
-the left). -/
-theorem rankOneString_one_tensor_tie [Unique ι] (D : CartanDatum ι X Y) (lam : X)
+-- Explicit verification of Kashiwara's tie convention on `B(1) ⊗ B(1)`:
+-- `f default (0, 0) = (1, 0)`, `f default (1, 0) = (1, 1)` (the tie `φ default 1 = 0 = ε default 0`
+-- lowers on the right), and `e default (0, 1) = 0` (the tie `φ default 0 = 1 = ε default 1` raises
+-- on the left).
+example [Unique ι] (D : CartanDatum ι X Y) (lam : X)
     (hlam : D.pairing lam (D.coroot default) = 1) :
     ((rankOneString D 1 lam hlam).tensor (rankOneString D 1 lam hlam)).f default (0, 0) =
         some (1, 0) ∧
