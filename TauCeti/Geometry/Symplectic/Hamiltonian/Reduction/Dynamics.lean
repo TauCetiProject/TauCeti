@@ -64,6 +64,8 @@ reduced functions of smooth functions are smooth and invariance gives the tangen
   Springer, 2001, Lecture 24 (reduction for invariant Hamiltonians).
 * J. Marsden, T. Ratiu, *Introduction to Mechanics and Symmetry*, 2nd ed., Springer, 1999,
   Section 1.2 (reduction of dynamics and of Poisson brackets).
+* J.-P. Ortega, T. S. Ratiu, *Momentum Maps and Hamiltonian Reduction*, Progress in Mathematics
+  222, Birkhäuser, 2004, Section 6.1 (orbit reduction through `G ×_{G_c} μ⁻¹(c) ≅ μ⁻¹(O)`).
 -/
 
 public section
@@ -189,15 +191,6 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryl
   -- The projection of `W_O` to `M` sends `Φ (a • y)` to `a` times the image of `Φ y`.
   have hΦ (a : G) (s : OrbitFiberProduct μ c b) : (Φ (a • Φ.symm s)).val.1 = a • s.val.1 := by
     rw [coe_orbitFiberProductDiffeomorph_smul, Diffeomorph.apply_symm_apply, Prod.smul_fst]
-  -- `μ⁻¹(O)` is the image of the closed set `W_O` under a projection along the compact `O`.
-  have hclosed : IsClosed (Set.range fun s : OrbitFiberProduct μ c b ↦ s.val.1) := by
-    have hW : IsClosed (Set.range (Subtype.val : OrbitFiberProduct μ c b → _)) := by
-      rw [Subtype.range_coe_subtype]
-      exact isClosed_eq ((h.toIsMomentMap.contMDiff_components b).continuous.comp continuous_fst)
-        ((c.contMDiff_orbitMap_coadjointRepresentation_components b).continuous.comp
-          continuous_snd)
-    rw [Set.range_comp' Prod.fst Subtype.val]
-    exact isClosedMap_fst_of_compactSpace _ hW
   -- The function `[g, z] ↦ f'([z])`, read on `W_O`, takes the same value at points over `x` and
   -- `a • x`, which come from `G`-translates in `G ×_{G_c} μ⁻¹(c)`.
   have hinv (a : G) (s s' : OrbitFiberProduct μ c b) (hss' : s'.val.1 = a • s.val.1) :
@@ -208,14 +201,17 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryl
   -- Extend it invariantly from `μ⁻¹(O)`, a closed invariant submanifold.
   obtain ⟨f, hf, hfG, hfW⟩ :=
     ((h.isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace hreg b).of_le hk
-      ).exists_contMDiff_smul_invariant_comp_eq I hclosed (fun a s ↦ ⟨_, hΦ a s⟩)
+      ).exists_contMDiff_smul_invariant_comp_eq I
+      (h.isClosed_range_fst_orbitFiberProduct_of_compactSpace b) (fun a s ↦ ⟨_, hΦ a s⟩)
       (hf'.comp (((BalancedProduct.contMDiff_orbitProj_rightTranslation_of_contMDiff
         (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff).comp
           Φ.symm.contMDiff).of_le hk)) hinv
   refine ⟨f, hf, hfG, funext fun z ↦ ?_⟩
   -- The point `z` of the level is the image of `[1, z]`.
-  simpa [Φ, coe_orbitFiberProductDiffeomorph_mk] using
-    congrFun hfW (Φ (BalancedProduct.mk _ (Subgroup.toRightTranslation _ 1) z))
+  have hz := congrFun hfW (Φ (BalancedProduct.mk _ (Subgroup.toRightTranslation _ 1) z))
+  simp only [comp_apply, Diffeomorph.symm_apply_apply, BalancedProduct.orbitProj_mk, Φ,
+    coe_orbitFiberProductDiffeomorph_mk, one_smul] at hz
+  exact hz
 
 end Descent
 
