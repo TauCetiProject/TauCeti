@@ -318,7 +318,9 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace_of_tendsto_
   exact Lp.tendsto_setIntegral_mul_of_tendsto_eLpNorm_sub (p := ∞) (q := 1)
     (C := κ.toNNReal) (fun n ↦ by
       rw [eLpNorm_exponent_top (hc n)]
-      exact eLpNormEssSup_le_of_ae_bound (hnorm (hcκ n))) hclim hp.le (fun n ↦ Lp.memLp _)
+      refine eLpNormEssSup_le_of_ae_nnNorm_bound ((hnorm (hcκ n)).mono fun x hx ↦ ?_)
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact hx.trans κ.le_coe_toNNReal) hclim hp.le (fun n ↦ Lp.memLp _)
     (Lp.memLp _) ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hval) hS hS'.ne
 
 /-- **Weak limits keep zero boundary values.** If `uₙ → u` weakly in `W^{2,p}(Ω)` and

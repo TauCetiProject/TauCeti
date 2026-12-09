@@ -658,7 +658,9 @@ private theorem exists_strictMono_tendsto_value_zero_of_forall_vmoModulus_le (hp
     (μ := volume.restrict (Omega : Set E)) (p := ∞) (q := 1) ENNReal.one_ne_top κ.toNNReal
     (u := fun k => c (φ₁ k)) fun k => by
       rw [eLpNorm_exponent_top (hc (φ₁ k))]
-      exact eLpNormEssSup_le_of_ae_bound (hcnorm (φ₁ k))
+      refine eLpNormEssSup_le_of_ae_nnNorm_bound ((hcnorm (φ₁ k)).mono fun x hx => ?_)
+      rw [← NNReal.coe_le_coe, coe_nnNorm]
+      exact hx.trans κ.le_coe_toNNReal
   have hHle := Lp.ae_le_of_tendsto_integral_mul (q := 1) (fun k => hcmem (φ₁ (φ₂ k)))
     (Lp.memLp H) hH (b := 0) fun k => hc0 (φ₁ (φ₂ k))
   have hHge := Lp.ae_ge_of_tendsto_integral_mul (q := 1) (fun k => hcmem (φ₁ (φ₂ k)))
