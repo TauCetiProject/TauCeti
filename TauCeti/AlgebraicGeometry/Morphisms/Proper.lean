@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Proper morphisms, integrality over affine opens, and affine schemes
@@ -34,7 +35,10 @@ composite `X ⟶ S` is universally closed
 
 A separated, locally finite type morphism is proper if its composite with a surjective
 morphism on the source is universally closed
-(`AlgebraicGeometry.IsProper.of_comp_surjective`).
+(`AlgebraicGeometry.IsProper.of_comp_surjective`). Separatedness itself descends along a
+universally closed surjection, so a locally finite type morphism is proper if its composite with
+a universally closed surjection is
+(`AlgebraicGeometry.IsProper.of_comp_universallyClosed_surjective`).
 
 For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral
@@ -73,6 +77,16 @@ theorem IsProper.of_comp_surjective {W X S : Scheme.{u}}
     IsProper p := by
   have := UniversallyClosed.of_comp_surjective a p
   exact ⟨⟩
+
+/-- **Properness descends along universally closed surjections.** If `a : W ⟶ X` is universally
+closed and surjective, `a ≫ p` is proper and `p` is locally of finite type, then `p` is proper:
+separatedness descends along `a` (`AlgebraicGeometry.IsSeparated.of_comp_surjective`), and
+then `AlgebraicGeometry.IsProper.of_comp_surjective` applies. -/
+theorem IsProper.of_comp_universallyClosed_surjective {W X S : Scheme.{u}} (a : W ⟶ X)
+    (p : X ⟶ S) [UniversallyClosed a] [Surjective a] [IsProper (a ≫ p)] [LocallyOfFiniteType p] :
+    IsProper p := by
+  have := IsSeparated.of_comp_surjective a p
+  exact IsProper.of_comp_surjective a p
 
 /-- A morphism of affine schemes `Spec S ⟶ Spec R` is proper if and only if the ring map
 `R → S` is finite. -/
