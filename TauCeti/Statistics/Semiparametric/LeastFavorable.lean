@@ -21,19 +21,18 @@ of a family `ℓ i + g i` dominates the efficient information matrix in the Loew
 
 Both statements come from the decomposition `ℓ + g = efficientScore P N ℓ + (Π ℓ + g)`, where
 `Π` is the orthogonal projection onto the nuisance tangent space, whose two summands are
-orthogonal: adding an element of the nuisance tangent space does not change the efficient score.
+orthogonal: adding an element of the nuisance tangent space does not change the efficient score
+(`MeasureTheory.Measure.efficientScore_add_of_mem_tangentSpace` in
+`TauCeti.Statistics.Semiparametric.ScoreSpace`). The equality case is characterized by
+`MeasureTheory.Measure.add_eq_efficientScore_iff` in the same module.
 
 ## Main results
 
-* `MeasureTheory.Measure.efficientScore_add_of_mem_tangentSpace`: the efficient score of `ℓ + g`
-  is that of `ℓ` when `g` lies in the nuisance tangent space.
 * `MeasureTheory.Measure.norm_efficientScore_le_norm_add`,
   `MeasureTheory.Measure.norm_efficientScore_eq_norm_add_iff`: the bound
   `‖efficientScore P N ℓ‖ ≤ ‖ℓ + g‖` and its equality case.
 * `MeasureTheory.Measure.efficientInformation_le_norm_sq_add`: the same for the informations
   `‖efficientScore P N ℓ‖ ^ 2` and `‖ℓ + g‖ ^ 2`.
-* `MeasureTheory.Measure.add_eq_efficientScore_iff`: `ℓ + g` is the efficient score of `ℓ` if and
-  only if `g` is minus the projection of `ℓ` onto the nuisance tangent space.
 * `MeasureTheory.Measure.gram_add_sub_efficientInformationMatrix_eq_gram`,
   `MeasureTheory.Measure.posSemidef_gram_add_sub_efficientInformationMatrix`: the Gram matrix of
   the scores `ℓ i + g i` exceeds the efficient information matrix by the Gram matrix of the
@@ -55,13 +54,6 @@ open scoped InnerProductSpace
 namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X}
-
-/-- Adding an element of the nuisance tangent space to a score does not change its efficient
-score. -/
-theorem efficientScore_add_of_mem_tangentSpace (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P)
-    {g : Lp ℝ 2 P} (hg : g ∈ tangentSpace P N) :
-    efficientScore P N (ℓ + g) = efficientScore P N ℓ := by
-  rw [map_add, (efficientScore_eq_zero_iff N g).mpr hg, add_zero]
 
 /-- The efficient score of `ℓ` has norm at most that of `ℓ + g`, for every `g` in the nuisance
 tangent space. -/
@@ -89,19 +81,6 @@ theorem efficientInformation_le_norm_sq_add (N : Set (Lp ℝ 2 P)) (ℓ g : Lp �
     (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).trans
       (norm_efficientScore_eq_norm_add_iff N ℓ hg)⟩
 
-/-- The score `ℓ + g` is the efficient score of `ℓ` if and only if `g` is minus the orthogonal
-projection of `ℓ` onto the nuisance tangent space (the least favourable direction). -/
-theorem add_eq_efficientScore_iff (N : Set (Lp ℝ 2 P)) (ℓ g : Lp ℝ 2 P) :
-    ℓ + g = efficientScore P N ℓ ↔ g = -(tangentSpace P N).toSubmodule.starProjection ℓ := by
-  rw [efficientScore_eq_sub_starProjection, sub_eq_add_neg, _root_.add_right_inj]
-
-/-- Adding elements of the nuisance tangent space to a family of scores does not change its
-efficient information matrix. -/
-theorem efficientInformationMatrix_add_of_mem_tangentSpace {ι : Type*} (N : Set (Lp ℝ 2 P))
-    (ℓ : ι → Lp ℝ 2 P) {g : ι → Lp ℝ 2 P} (hg : ∀ i, g i ∈ tangentSpace P N) :
-    efficientInformationMatrix P N (fun i ↦ ℓ i + g i) = efficientInformationMatrix P N ℓ := by
-  simp only [efficientInformationMatrix_def, efficientScore_add_of_mem_tangentSpace N _ (hg _)]
-
 /-- For nuisance directions `g i` in the nuisance tangent space, the Gram matrix of the scores
 `ℓ i + g i` exceeds the efficient information matrix of `ℓ` by the Gram matrix of the vectors
 `Π (ℓ i) + g i`, where `Π` is the orthogonal projection onto the nuisance tangent space. -/
@@ -111,7 +90,8 @@ theorem gram_add_sub_efficientInformationMatrix_eq_gram {ι : Type*} (N : Set (L
       Matrix.gram ℝ (fun i ↦ (tangentSpace P N).toSubmodule.starProjection (ℓ i) + g i) := by
   rw [← efficientInformationMatrix_add_of_mem_tangentSpace N ℓ hg, ← informationMatrix_def,
     informationMatrix_sub_efficientInformationMatrix_eq_gram]
-  simp only [map_add, Submodule.starProjection_eq_self_iff.mpr (hg _)]
+  simp only [map_add, Submodule.starProjection_eq_self_iff.mpr
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).mpr (hg _))]
 
 /-- **Least favourable submodels, matrix case**: for nuisance directions `g i` in the nuisance
 tangent space, the Gram matrix of the scores `ℓ i + g i` dominates the efficient information
