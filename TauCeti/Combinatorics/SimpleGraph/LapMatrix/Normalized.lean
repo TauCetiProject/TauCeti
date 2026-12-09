@@ -55,7 +55,7 @@ theorem fiedlerValue_adjMatrix_le_one (G : SimpleGraph V) [DecidableRel G.Adj] (
 
 /-- The complete graph on `n` vertices has spectral gap `n / (n - 1)`
 (Chung, Lemma 1.7(ii)); for `n ≤ 1` both sides are `0`. -/
-theorem fiedlerValue_adjMatrix_top :
+@[simp↓] theorem fiedlerValue_adjMatrix_top :
     fiedlerValue ((⊤ : SimpleGraph V).adjMatrix ℝ) =
       Fintype.card V / ((Fintype.card V : ℝ) - 1) := by
   rcases lt_or_ge (Fintype.card V) 2 with hV | hV
