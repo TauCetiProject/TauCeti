@@ -91,6 +91,17 @@ theorem halfSerreGradedPiece_zero : halfSerreGradedPiece D q 0 = K ∙ 1 :=
 theorem finrank_halfSerreGradedPiece_zero : Module.finrank K (halfSerreGradedPiece D q 0) = 1 := by
   rw [halfSerreGradedPiece_zero, finrank_span_singleton one_ne_zero]
 
+/-- The augmentation kills every homogeneous element of nonzero multidegree. -/
+theorem halfSerreAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0) {x : HalfSerre D q}
+    (hx : x ∈ halfSerreGradedPiece D q ν) : halfSerreAugmentation D q x = 0 := by
+  have hker : halfSerreGradedPiece D q ν ≤ LinearMap.ker (halfSerreAugmentation D q).toLinearMap :=
+    (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => by
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+      cases l with
+      | nil => exact (hν (by simpa using hl.symm)).elim
+      | cons i l => simp
+  exact hker hx
+
 /-! ### The pieces form a direct sum -/
 
 section DirectSum
