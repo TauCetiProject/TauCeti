@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Group.QuasiInvariant
 public import TauCeti.RepresentationTheory.Multiplier.Basic
 public import TauCeti.RepresentationTheory.SU11.Euler
 import Mathlib.Analysis.Complex.Poisson
-import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Haar
