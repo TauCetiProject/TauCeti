@@ -28,15 +28,15 @@ bound for the exponents and avoids a logarithm.
 * `ArithmeticFunction.cardDistinctFactors_le_cardFactors`: `ω n ≤ Ω n`.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg`:
   `0 ≤ Ω n - ω n` in an ordered additive group with one.
-* `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors`:
+* `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primeFactors`:
   `Ω n - ω n = ∑_{p ∈ n.primeFactors} (v_p(n) - 1)`.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primesLE`:
   `Ω n - ω n = ∑_{p ≤ N prime} ∑_{2 ≤ j ≤ N} 1_{p ^ j ∣ n}` for `0 < n ≤ N`.
 
 ## References
 
-* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, lecture notes (2014),
-  Section 4.
+* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, web exposition,
+  23 November 2014, Section 4.
 -/
 
 public section
@@ -60,8 +60,9 @@ theorem natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg {R : Type*}
 
 /-- The difference `Ω n - ω n` is the sum over the prime factors `p` of `n` of the exponent of
 `p` minus one. The casts come before the subtraction. -/
-theorem natCast_cardFactors_sub_natCast_cardDistinctFactors {R : Type*} [AddCommGroupWithOne R]
-    (n : ℕ) : (Ω n : R) - ω n = ∑ p ∈ n.primeFactors, ((n.factorization p : R) - 1) := by
+theorem natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primeFactors {R : Type*}
+    [AddCommGroupWithOne R] (n : ℕ) :
+    (Ω n : R) - ω n = ∑ p ∈ n.primeFactors, ((n.factorization p : R) - 1) := by
   rw [cardFactors_eq_sum_factorization, cardDistinctFactors_eq_card_primeFactors, Finsupp.sum,
     Nat.support_factorization, Nat.cast_sum, sum_sub_distrib, sum_const, nsmul_one]
 
@@ -72,7 +73,7 @@ theorem natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primesLE {R :
     (Ω n : R) - ω n = ∑ p ∈ N.primesLE, ∑ j ∈ Icc 2 N, if p ^ j ∣ n then (1 : R) else 0 := by
   have hv (p : ℕ) : n.factorization p ≤ N := (Nat.factorization_lt p hn).le.trans hnN
   calc (Ω n : R) - ω n = ∑ p ∈ n.primeFactors, ((n.factorization p - 1 : ℕ) : R) := by
-        rw [natCast_cardFactors_sub_natCast_cardDistinctFactors]
+        rw [natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primeFactors]
         refine sum_congr rfl fun p hp => ?_
         rw [Nat.cast_pred ((Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hn
           (Nat.dvd_of_mem_primeFactors hp))]

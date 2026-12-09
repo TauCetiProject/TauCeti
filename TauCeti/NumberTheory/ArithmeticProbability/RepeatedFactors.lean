@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.RepeatedFactors
 # Repeated prime factors of a uniform positive integer
 
 For `m : ℕ` put `N = m + 1` and let `μ_N = empiricalMeasure (· + 1) m` be the uniform probability
-measure on `{1, …, N}`. Put `D(n) = Ω n - ω n`, with casts to `ℝ` before the subtraction. Here
+measure on `{1, ..., N}`. Put `D(n) = Ω n - ω n`, with casts to `ℝ` before the subtraction. Here
 `D` is a local expression and not a new definition.
 
 The finite prime-power expansion of `D` gives the exact mean
@@ -49,8 +49,8 @@ All names are in the namespace `TauCeti.Probability`.
 
 ## References
 
-* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, lecture notes (2014),
-  Section 4.
+* T. Tao, *254A, Notes 1: Elementary multiplicative number theory*, web exposition,
+  23 November 2014, Section 4.
 -/
 
 public section
@@ -64,7 +64,7 @@ namespace TauCeti
 
 namespace Probability
 
-/-- The mean of `Ω n - ω n` under the uniform probability measure on `{1, …, N}` is
+/-- The mean of `Ω n - ω n` under the uniform probability measure on `{1, ..., N}` is
 `∑_{p ≤ N prime} ∑_{2 ≤ j ≤ N} ⌊N / p ^ j⌋ / N`. -/
 theorem integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors (m : ℕ) :
     ∫ n, ((Ω n : ℝ) - ω n) ∂(empiricalMeasure (· + 1) m : Measure ℕ) =
@@ -103,7 +103,7 @@ private lemma sum_Icc_two_empiricalMeasure_add_one_real_pow_dvd_le (m : ℕ) {p 
         field_simp
         ring
 
-/-- The mean of `Ω n - ω n` under the uniform probability measure on `{1, …, N}` is at most
+/-- The mean of `Ω n - ω n` under the uniform probability measure on `{1, ..., N}` is at most
 `1 - 1 / N`. -/
 theorem integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le (m : ℕ) :
     ∫ n, ((Ω n : ℝ) - ω n) ∂(empiricalMeasure (· + 1) m : Measure ℕ) ≤ 1 - (m + 1 : ℝ)⁻¹ := by
@@ -130,24 +130,22 @@ theorem integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le
         ring
 
 /-- **Tail bound for repeated prime factors.** Under the uniform probability measure on
-`{1, …, N}`, the probability of `t ≤ Ω n - ω n` is at most `(1 - 1 / N) / t` for `t > 0`. -/
+`{1, ..., N}`, the probability of `t ≤ Ω n - ω n` is at most `(1 - 1 / N) / t` for `t > 0`. -/
 theorem empiricalMeasure_add_one_real_le_cardFactors_sub_cardDistinctFactors_le (m : ℕ) {t : ℝ}
     (ht : 0 < t) :
     (empiricalMeasure (· + 1) m : Measure ℕ).real {n | t ≤ (Ω n : ℝ) - ω n} ≤
       (1 - (m + 1 : ℝ)⁻¹) / t := by
+  -- the empirical measure is a finite sum of Dirac measures, so `D` is integrable
+  have hint : Integrable (fun n : ℕ => (Ω n : ℝ) - ω n) (empiricalMeasure (· + 1) m) := by
+    rw [empiricalMeasure_toMeasure]
+    exact integrable_finsetSum_measure.2 fun _ _ =>
+      (integrable_dirac (by simp)).smul_measure (by simp)
   rw [le_div_iff₀' ht]
-  refine le_trans ?_ (integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le m)
-  -- Markov's inequality on the finite sample: `t * 1_{t ≤ D(n)} ≤ D(n)` at each sample point
-  rw [measureReal_def, empiricalMeasure_apply_toReal (.of_discrete),
-    integral_empiricalMeasure_add_one, smul_eq_mul, mul_left_comm, mul_sum, Nat.cast_add_one]
-  gcongr with k
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-  split_ifs with hk
-  · rwa [mul_one]
-  · rw [mul_zero]
-    exact natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg _
+  exact (mul_meas_ge_le_integral_of_nonneg
+    (.of_forall natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg) hint t).trans
+    (integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le m)
 
-/-- Under the uniform probability measure on `{1, …, N}`, the mean of `|(Ω n - ω n) / s|` is at
+/-- Under the uniform probability measure on `{1, ..., N}`, the mean of `|(Ω n - ω n) / s|` is at
 most `(1 - 1 / N) / s` for `s ≥ 0`. -/
 theorem integral_empiricalMeasure_add_one_abs_cardFactors_sub_cardDistinctFactors_div_le (m : ℕ)
     {s : ℝ} (hs : 0 ≤ s) :
@@ -170,7 +168,7 @@ theorem measureReal_cardFactors_sub_div_le_le (μ : Measure ℕ) [IsFiniteMeasur
       (Nat.cast_le.2 (cardDistinctFactors_le_cardFactors n)) b) hs).trans hn
 
 /-- **Finite ω-to-Ω distribution comparison.** With the same center `b`, a scale `s ≥ 0` and
-`δ > 0`, under the uniform probability measure on `{1, …, N}`, the probability of
+`δ > 0`, under the uniform probability measure on `{1, ..., N}`, the probability of
 `(ω n - b) / s ≤ x - δ`, minus `(1 - 1 / N) / (s δ)`, is at most the probability of
 `(Ω n - b) / s ≤ x`. -/
 theorem empiricalMeasure_add_one_real_cardDistinctFactors_sub_div_le_sub_le (m : ℕ) {b s δ : ℝ}
