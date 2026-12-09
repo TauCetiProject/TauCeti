@@ -224,6 +224,15 @@ private lemma isSemistable_cokernel_ofLE {K X : Subobject E} (h : K ≤ X) (hss 
     phase_cokernel_ofLE]
   exact div_le_div_of_nonneg_right (hss.2 _ hKL (P.preimage_le_Z _)) Real.pi_pos.le
 
+/-- A nonzero subquotient `Y / K` which is not semistable has a nonzero proper subobject `L / K`
+of larger phase. -/
+private lemma exists_lt_ar_of_not_ss {K Y : Subobject E} (hKY : K < Y) (hY : ¬ SS Z K Y) :
+    ∃ L, K < L ∧ L < Y ∧ ar Z K Y < ar Z K L := by
+  obtain ⟨L, hKL, hLY, hlt⟩ : ∃ L, K < L ∧ L ≤ Y ∧ ar Z K Y < ar Z K L := by
+    by_contra! hc
+    exact hY ⟨hKY, hc⟩
+  exact ⟨L, hKL, hLY.lt_of_ne (by rintro rfl; exact lt_irrefl _ hlt), hlt⟩
+
 /-- `X / M` is a maximal destabilising quotient of `X / K`: a nonzero quotient whose phase is at
 most that of every nonzero quotient `X / L` of `X / K`, with equality only if `M ≤ L`. -/
 private def IsMDQ (K X M : Subobject E) : Prop :=
@@ -250,12 +259,9 @@ private lemma exists_ss {K : Subobject E}
   intro Y ih hKY
   by_cases hY : SS Z K Y
   · exact ⟨Y, hKY, le_rfl, hY, le_rfl⟩
-  obtain ⟨L, hKL, hLY, hlt⟩ : ∃ L, K < L ∧ L ≤ Y ∧ ar Z K Y < ar Z K L := by
-    by_contra! hc
-    exact hY ⟨hKY, hc⟩
-  have hLY' : L < Y := lt_of_le_of_ne hLY (by rintro rfl; exact lt_irrefl _ hlt)
-  obtain ⟨A, hKA, hAL, hA, hle⟩ := ih L ⟨hKL, hLY', hlt⟩ hKL
-  exact ⟨A, hKA, hAL.trans hLY, hA, hlt.le.trans hle⟩
+  obtain ⟨L, hKL, hLY, hlt⟩ := exists_lt_ar_of_not_ss Z hKY hY
+  obtain ⟨A, hKA, hAL, hA, hle⟩ := ih L ⟨hKL, hLY, hlt⟩ hKL
+  exact ⟨A, hKA, hAL.trans hLY.le, hA, hlt.le.trans hle⟩
 
 /-- Under both chain conditions, each nonzero subquotient `X / K` has a maximal destabilising
 quotient (the first step of the proof of Bridgeland's Proposition 2.4). -/
@@ -270,12 +276,10 @@ private lemma exists_isMDQ {X : Subobject E}
   · exact ⟨K, le_rfl, hKX, fun L hKL hLX => ⟨hK.ar_le_ar Z hKL hLX, fun _ => hKL⟩⟩
   -- Otherwise `X / K` has a semistable subobject `A / K` of larger phase, and the quotient
   -- `X / A` has smaller phase, so it has a maximal destabilising quotient `X / M`.
-  obtain ⟨L, hKL, hLX, hlt⟩ : ∃ L, K < L ∧ L ≤ X ∧ ar Z K X < ar Z K L := by
-    by_contra! hc
-    exact hK ⟨hKX, hc⟩
+  obtain ⟨L, hKL, hLX, hlt⟩ := exists_lt_ar_of_not_ss Z hKX hK
   obtain ⟨A, hKA, hAL, hA, hLA⟩ := exists_ss Z (hS K) L hKL
   have hKXA : ar Z K X < ar Z K A := hlt.trans_le hLA
-  have hAX : A < X := lt_of_le_of_ne (hAL.trans hLX) (by rintro rfl; exact lt_irrefl _ hKXA)
+  have hAX : A < X := hAL.trans_lt hLX
   have hAXK : ar Z A X < ar Z K X := (ar_lt_ar_iff Z hKA hAX).1 hKXA
   obtain ⟨M, hAM, hMX, hM⟩ := ih A ⟨hKA, hAX, hAXK⟩ hAX
   have hMA : ar Z M X < ar Z K A := ((hM A le_rfl hAX).1.trans_lt hAXK).trans hKXA

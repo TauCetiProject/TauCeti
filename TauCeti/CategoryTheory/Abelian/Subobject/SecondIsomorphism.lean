@@ -47,9 +47,14 @@ lemma kernelSubobject_ofLE_sup_comp_π :
     kernelSubobject (ofLE S (S ⊔ T) le_sup_left ≫ cokernel.π (ofLE T (S ⊔ T) le_sup_right)) =
       (pullback S.arrow).obj (S ⊓ T) := by
   have hS : (pullback S.arrow).obj S = ⊤ := by simpa using pullback_self S.arrow
-  rw [← pullback_kernelSubobject, kernelSubobject_cokernel_π_of_isNormalMonoCategory,
-    ← pullback_arrow_of_le le_sup_right, ← pullback_comp, ofLE_arrow, inf_pullback, hS,
-    top_inf_eq]
+  calc _ = (pullback (ofLE S (S ⊔ T) le_sup_left)).obj
+          (kernelSubobject (cokernel.π (ofLE T (S ⊔ T) le_sup_right))) :=
+        (pullback_kernelSubobject _ _).symm
+    -- The kernel of the projection onto `(S ⊔ T) / T` is `T`, seen inside `S ⊔ T`.
+    _ = (pullback (ofLE S (S ⊔ T) le_sup_left)).obj ((pullback (S ⊔ T).arrow).obj T) := by
+        rw [kernelSubobject_cokernel_π_of_isNormalMonoCategory, pullback_arrow_of_le]
+    _ = (pullback S.arrow).obj T := by rw [← pullback_comp, ofLE_arrow]
+    _ = (pullback S.arrow).obj (S ⊓ T) := by simp [inf_pullback, hS]
 
 /-- The inclusion of `S` into `S ⊔ T` followed by the projection onto `(S ⊔ T) / T` is an
 epimorphism: the preimage of its image contains both `S` and `T`. -/
