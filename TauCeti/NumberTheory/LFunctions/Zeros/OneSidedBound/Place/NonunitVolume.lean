@@ -62,13 +62,9 @@ private theorem card_le_b_of_forall_mem_auxiliary_modulus
     intro w hw
     simpa [S] using D.rationalPrimeBelow_eq_p₀_or_p₁ (hT w hw)
   have hcard : T.card ≤ 2 * finrank ℚ E := by
-    rw [← Finset.filter_true_of_mem hmem, ← Finset.sum_card_fiberwise_eq_card_filter T S]
-    calc
-      _ ≤ ∑ _ ∈ S, finrank ℚ E :=
-        Finset.sum_le_sum fun p _ ↦ card_filter_rationalPrimeBelow_le_finrank T p
-      _ ≤ _ := by
-        simp only [Finset.sum_const, nsmul_eq_mul]
-        exact Nat.mul_le_mul_right _ (by simp [S, D.p₀_ne_p₁])
+    simpa [S, D.p₀_ne_p₁, Nat.mul_comm] using
+      Finset.card_le_mul_card_image_of_maps_to hmem (finrank ℚ E)
+        (fun p _ ↦ card_filter_rationalPrimeBelow_le_finrank T p)
   have hx₁ : 4 ≤ D.x₁ := (by decide : 4 ≤ 3 ^ 8).trans
     (D.three_pow_eight_le_cutoff.trans D.x_le_x₁_and_x₁_le_b.1)
   calc
