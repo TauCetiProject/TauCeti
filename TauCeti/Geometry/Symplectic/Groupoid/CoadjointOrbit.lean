@@ -128,8 +128,9 @@ theorem orbitHom_mk_eq_smul (g : G) :
 theorem orbitHom_injective : Function.Injective (orbitHom ν) := by
   intro x y hxy
   rw [orbitHom, momentHom_apply, momentHom_apply] at hxy
-  refine (coadjointRepresentation ℝ I G).orbitMap_injective ν (LinearMap.ext fun X ↦ ?_)
-  exact DFunLike.congr_fun (CoadjointModule.of.injective hxy) X
+  exact (coadjointRepresentation ℝ I G).orbitMap_injective ν
+    ((LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective
+      (CoadjointModule.of.injective hxy))
 
 /-- The image of the orbit map is the orbit of `ν` in the coadjoint module. -/
 theorem range_orbitHom :
@@ -163,6 +164,11 @@ def orbitFunctor :
       ActionCategory G (CoadjointModule I G) :=
   ActionCategory.map (MonoidHom.id G) (orbitHom ν)
 
+/-- The orbit functor is the functor between action categories induced by the orbit map. -/
+theorem orbitFunctor_eq_map :
+    orbitFunctor ν = ActionCategory.map (MonoidHom.id G) (orbitHom ν) :=
+  (rfl)
+
 /-- The orbit functor sends a point of the orbit to its covector. -/
 @[simp]
 theorem back_orbitFunctor_obj
@@ -194,7 +200,7 @@ theorem orbitFunctor_obj_injective : Function.Injective (orbitFunctor ν).obj :=
 the covectors of the orbit of `ν`. -/
 theorem range_orbitFunctor_obj :
     Set.range (orbitFunctor ν).obj = {c | c.back ∈ orbit G ((objOf I G ν).back)} := by
-  rw [orbitFunctor, ActionCategory.range_map_obj, range_orbitHom]
+  rw [orbitFunctor_eq_map, ActionCategory.range_map_obj, range_orbitHom]
 
 /-- **The arrows of the restriction.** The arrows of `T*G` in the image of the orbit functor are
 exactly the arrows whose source lies in the orbit of `ν`; their target `Ad*_g a` then lies in
@@ -202,7 +208,7 @@ the orbit as well. In label-source coordinates this is `(T*G)|_O = G × O`. -/
 theorem range_mapTotal_orbitFunctor :
     Set.range (orbitFunctor ν).toPrefunctor.mapTotal =
       {f | f.left.back ∈ orbit G ((objOf I G ν).back)} := by
-  rw [orbitFunctor, ActionCategory.range_mapTotal_map, range_orbitHom, MonoidHom.coe_id,
+  rw [orbitFunctor_eq_map, ActionCategory.range_mapTotal_map, range_orbitHom, MonoidHom.coe_id,
     Set.range_id]
   simp only [Set.mem_univ, true_and]
 

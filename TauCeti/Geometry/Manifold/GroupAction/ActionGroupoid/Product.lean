@@ -196,9 +196,8 @@ theorem contMDiff_map_productTotal {φ : G →* G'} {f : X →ₑ[φ] Y} (hφ : 
   have h : arrowDiffeomorph J' I' n G' Y ∘ (map φ f).toPrefunctor.mapTotal =
       Prod.map φ f ∘ arrowDiffeomorph J I n G X := by
     funext a
-    simp only [Function.comp_apply, arrowDiffeomorph_apply, Prod.map_apply,
-      Prefunctor.mapTotal_hom, Prefunctor.mapTotal_left, Functor.toPrefunctor_map,
-      Functor.toPrefunctor_obj, map_map_hom, back_map_obj]
+    rw [Function.comp_apply, Function.comp_apply, arrowDiffeomorph_apply, arrowDiffeomorph_apply,
+      ← totalEquiv_apply, totalEquiv_mapTotal_map, Prod.map_apply]
   rw [h]
   exact (hφ.prodMap hf).comp (arrowDiffeomorph J I n G X).contMDiff
 
