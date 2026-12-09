@@ -328,6 +328,36 @@ theorem disjoint_brokenRecords (p q r : M) (c₀ c₁ c₂ : ℝ) :
 
 variable {p q r : M} {c₀ c₁ c₂ : ℝ}
 
+/-- Membership in the records of the Y-flow lines broken at the root, unfolded. -/
+theorem mem_rootBrokenRecords_iff {w : M × M × M × M} :
+    w ∈ hX₀.rootBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ ↔
+      ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a =
+          manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r ∧
+        w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
+        w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ a q r ∧
+        w.2.2.1 = hX₁.lowerLevelPoint c₁ w.2.1 ∧ w.2.2.2 = hX₂.lowerLevelPoint c₂ w.2.1 :=
+  Iff.rfl
+
+/-- Membership in the records of the Y-flow lines broken at the first leaf, unfolded. -/
+theorem mem_firstLeafBrokenRecords_iff {w : M × M × M × M} :
+    w ∈ hX₀.firstLeafBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ ↔
+      ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+          manifoldMorseIndex 𝓘(ℝ, E) f₁ b + manifoldMorseIndex 𝓘(ℝ, E) f₂ r ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1 ∧
+        w.2.1 ∈ hX₀.morseYSlice hX₁ hX₂ p b r ∧ w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
+        w.2.2.1 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q ∧ f₁ w.2.2.1 = c₁ ∧
+        w.2.2.2 = hX₂.lowerLevelPoint c₂ w.2.1 :=
+  Iff.rfl
+
+/-- A record is that of a Y-flow line broken at the second leaf exactly when, with its last two
+components exchanged, it is that of a Y-flow line broken at the first leaf for the triple with its
+two leaves exchanged. -/
+theorem mem_secondLeafBrokenRecords_iff {w : M × M × M × M} :
+    w ∈ hX₀.secondLeafBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ ↔
+      (w.1, w.2.1, w.2.2.2, w.2.2.1) ∈ hX₀.firstLeafBrokenRecords hX₂ hX₁ p r q c₀ c₂ c₁ :=
+  Iff.rfl
+
 /-- The records of the Y-flow lines broken at the root are the images of these Y-flow lines,
 moving the point of the trajectory from `p` to the level `c₀`. -/
 theorem rootBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)

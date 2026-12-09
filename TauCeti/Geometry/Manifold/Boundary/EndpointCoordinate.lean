@@ -24,7 +24,11 @@ oriented endpoints are counted
   `ref z` near every other point `z`, orient the space
   (`TauCeti.exists_isOrientingCoordinates_of_forall_notMem`).
 * **Pullback.** Orienting coordinates of a set `S` pull back along a continuous map which is
-  injective on the open preimage of `S` (`TauCeti.exists_pullback_orientingCoordinates`).
+  injective on the open preimage of `S` (`TauCeti.exists_pullback_orientingCoordinates`), giving
+  coordinates `TauCeti.IsPullbackCoordinates`. In the closure of the records of the points of `S`,
+  when its other points are finitely many, the records of points of `S` form such an open
+  preimage, and near every point the other points are such records
+  (`TauCeti.isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset`).
 * **Coordinates at endpoints.** A half-open chart `[0, δ) ≃ₜ N` at a point `q` gives an injective
   path from `q` filling a neighbourhood of `q` (`TauCeti.exists_injOn_path_of_homeomorph_Ico`).
   Along it, a continuous function ordering the space like the coordinates near each point is
@@ -40,6 +44,8 @@ oriented endpoints are counted
 
 * `TauCeti.exists_isOrientingCoordinates_of_forall_notMem`: assembling orienting coordinates.
 * `TauCeti.exists_pullback_orientingCoordinates`: pulling orienting coordinates back.
+* `TauCeti.isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset`: the records of points of
+  `S` in the closure of the records.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_atBot`: a coordinate at an endpoint from a
   function tending to `∓∞` there.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_comp_atBot`: the same, for a function read
@@ -138,6 +144,49 @@ theorem exists_pullback_orientingCoordinates {Y Z : Type*} [TopologicalSpace Y]
     rw [eventually_nhds_subtype_iff S ⟨π z, hzS⟩
       (fun m ↦ g (π x) (π z) < g (π x) m ↔ g (π z) (π z) < g (π z) m)] at hcoh
     exact (tendsto_nhdsWithin_iff.2 ⟨hπc.continuousAt, hP'.mem_nhds hzS⟩).eventually hcoh
+
+/-- Coordinates of a space `Y` near the points that a map `π : Y → Z` sends into a set `S`, read
+through functions `g x` on `Z`: for each point `z` of `π ⁻¹' S`, the function `w ↦ g (π z) (π w)`
+is continuous and injective on an open neighbourhood `Uref z ⊆ π ⁻¹' S` of `z`. These are the
+coordinates given by `TauCeti.exists_pullback_orientingCoordinates`. -/
+abbrev IsPullbackCoordinates {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (S : Set Z)
+    (g : Z → Z → ℝ) (Uref : Y → Set Y) : Prop :=
+  ∀ z ∈ π ⁻¹' S, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ π ⁻¹' S ∧
+    ContinuousOn (fun w ↦ g (π z) (π w)) (Uref z) ∧ InjOn (fun w ↦ g (π z) (π w)) (Uref z)
+
+/-- **The records in the closure of the records of a set.** Let `R : Y → X` record the points of a
+set `S`, read back by `π : X → Y`, and let the limits of records of points of `S` be such records
+or points of a finite set `B`, none of which `π` sends into `S`. In the closure of the records of
+the points of `S`, the points that `π` sends into `S` form an open set, on which each point is the
+record of its image under `π`; the other points are those of `B`; and near every point the other
+points are sent into `S`. -/
+theorem isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset {X Y : Type*}
+    [TopologicalSpace X] [T1Space X] {R : Y → X} {π : X → Y} {S : Set Y} {B : Set X}
+    (hπR : ∀ y ∈ S, π (R y) = y) (hcl : closure (R '' S) ⊆ R '' S ∪ B)
+    (hBS : ∀ w ∈ B, π w ∉ S) (hB : B.Finite) :
+    IsOpen {w : closure (R '' S) | π w ∈ S} ∧
+      (∀ w : closure (R '' S), π w ∈ S → (w : X) = R (π w)) ∧
+      (∀ w : closure (R '' S), (w : X) ∈ B ↔ π w ∉ S) ∧
+      ∀ x : closure (R '' S), ∀ᶠ w : closure (R '' S) in 𝓝[≠] x, π w ∈ S := by
+  have hB' (w : closure (R '' S)) : (w : X) ∈ B ↔ π w ∉ S :=
+    ⟨hBS w, fun hw ↦ (hcl w.property).resolve_left fun ⟨y, hy, hyw⟩ ↦
+      hw (by rw [← hyw, hπR y hy]; exact hy)⟩
+  have hfin : ((↑) ⁻¹' B : Set (closure (R '' S))).Finite :=
+    hB.preimage Subtype.val_injective.injOn
+  refine ⟨?_, fun w hw ↦ ?_, hB', fun x ↦ ?_⟩
+  · have : {w : closure (R '' S) | π w ∈ S} = ((↑) ⁻¹' B)ᶜ := by
+      ext w
+      exact ((not_congr (hB' w)).trans not_not).symm
+    rw [this]
+    exact hfin.isClosed.isOpen_compl
+  · rcases hcl w.property with ⟨y, hy, hyw⟩ | hw'
+    · rw [← hyw, hπR y hy]
+    · exact absurd hw ((hB' w).1 hw')
+  · -- The points of `B` are finitely many, so those other than `x` avoid a neighbourhood of `x`.
+    have hBx := (hfin.sdiff (t := {x})).isClosed.isOpen_compl.mem_nhds fun hx ↦ hx.2 rfl
+    filter_upwards [nhdsWithin_le_nhds hBx, self_mem_nhdsWithin] with w hw hwx
+    by_contra hwS
+    exact hw ⟨(hB' w).2 hwS, hwx⟩
 
 /-! ### Coordinates at endpoints -/
 
