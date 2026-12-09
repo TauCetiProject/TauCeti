@@ -39,8 +39,7 @@ open Finset
 namespace TauCeti
 
 /-- The residues of `a, …, b` form a sum-free subset of `ZMod p` when `b < 2 * a` and
-`2 * b < p + a`: sums of two of them lie in `2a, …, 2b`, which reduces modulo `p` into
-`2a, …, p - 1` or `0, …, 2b - p`. -/
+`2 * b < p + a`. -/
 theorem isSumFree_image_natCast_Icc_of_lt {p a b : ℕ} (hba : b < 2 * a) (hb : 2 * b < p + a) :
     (((Icc a b).image ((↑) : ℕ → ZMod p) : Finset (ZMod p)) : Set (ZMod p)).IsSumFree := by
   refine Set.isSumFree_iff.mpr fun x hx y hy hxy ↦ ?_
@@ -49,6 +48,8 @@ theorem isSumFree_image_natCast_Icc_of_lt {p a b : ℕ} (hba : b < 2 * a) (hb : 
   obtain ⟨v, hv, rfl⟩ := hy
   obtain ⟨w, hw, hwuv⟩ := hxy
   rw [← Nat.cast_add, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega)] at hwuv
+  -- The sum `u + v` lies in `{2a, …, 2b}`; reduced modulo `p` it is either itself, above `b`,
+  -- or `u + v - p ≤ 2b - p`, below `a`.
   rcases lt_or_ge (u + v) p with h | h
   · rw [Nat.mod_eq_of_lt h] at hwuv
     omega
