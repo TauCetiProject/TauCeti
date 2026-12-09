@@ -42,8 +42,10 @@ term `K(u) dβ` that comes from the variation of `κ`. Here `G = ρ ∘ u` for a
 levels `a < ρ < b` the almost complex structure is of contact type and the Hamiltonian is a function
 `h(ρ)` of `ρ`; there `Ψ(x) = h(x) - x h'(x)`. With `κ = 1` these are Floer cylinders, and with `κ`
 depending on `s` continuation cylinders between the Hamiltonians `κ K` at the two ends. Nothing
-is assumed about `θ` beyond the curl where `G ≥ b`: the band `a < G < b` is a wall that the solution
-cannot cross, whatever the Hamiltonian does behind it. The pointwise maximum principle
+is assumed about `θ` beyond the curl where `G ≥ b`. For constant `κ` the curl is the energy density,
+so the band `a < G < b` is a wall that the solution cannot cross, whatever the Hamiltonian does
+behind it. For variable `κ` the Hamiltonian behind the band is constrained only through the sign of
+the term `∂ₛκ K(u)` in the curl. The pointwise maximum principle
 (`TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends`) needs the
 Hamiltonian to be radial on all of `{ρ > a}`.
 
