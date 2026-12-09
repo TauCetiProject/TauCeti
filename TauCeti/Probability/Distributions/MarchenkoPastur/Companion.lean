@@ -40,6 +40,9 @@ There `x = -s⁻¹ + y / (1 + s)`, and `s` is strictly increasing.
   `TauCeti.Probability.neg_inv_add_div_one_add_marchenkoPasturCompanion`,
   `TauCeti.Probability.strictMonoOn_marchenkoPasturCompanion`: range, inversion and monotonicity
   above the edge.
+* `TauCeti.Probability.marchenkoPasturCompanion_quadratic_eq_zero_of_notMem_image_support`,
+  `TauCeti.Probability.im_marchenkoPasturCompanion_pos`: at complex points the companion transform
+  solves the same quadratic equation, and it maps the upper half-plane into itself.
 * `TauCeti.Probability.hasDerivAt_marchenkoPasturCompanion`,
   `TauCeti.Probability.deriv_marchenkoPasturCompanion_mul_two_mul_mul_marchenkoPasturCompanion_add`:
   the derivative of the companion transform, and the relation obtained by differentiating its
@@ -256,5 +259,59 @@ theorem deriv_marchenkoPasturCompanion_mul_two_mul_mul_marchenkoPasturCompanion_
       isOpen_ne.mem_nhds hx0] with w hw hw0
     exact marchenkoPasturCompanion_quadratic_eq_zero hw hw0
   linear_combination hF.unique hF0
+
+section UpperHalfPlane
+
+variable {z : ℂ}
+
+/-- At nonzero complex points off the support of `MP_y`, the companion transform `s` satisfies the
+quadratic equation `z * (s * s) + (z + 1 - y) * s + 1 = 0`. -/
+theorem marchenkoPasturCompanion_quadratic_eq_zero_of_notMem_image_support
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' (marchenkoPastur y).support) (hz0 : z ≠ 0) :
+    z * (marchenkoPasturCompanion y z * marchenkoPasturCompanion y z) +
+      (z + 1 - y) * marchenkoPasturCompanion y z + 1 = 0 := by
+  have hzi : z * z⁻¹ = 1 := mul_inv_cancel₀ hz0
+  have hq := resolventTransform_marchenkoPastur_quadratic_eq_zero hz
+  rw [marchenkoPasturCompanion_def]
+  set m := resolventTransform (marchenkoPastur y) z
+  linear_combination (y : ℂ) * hq +
+    (-2 * y * (1 - y) * m + (1 - y) ^ 2 * z⁻¹ - (1 - y)) * hzi
+
+/-- In the upper half-plane, the companion transform of `MP_y` has positive imaginary part. When
+`y ≥ 1`, the atom `1 - y⁻¹` of `MP_y` at `0` cancels the term `(1 - y) z⁻¹`. What remains is `y`
+times the transform of the part of `MP_y` off `0`, plus `-(1 - y)₊ z⁻¹`. -/
+theorem im_marchenkoPasturCompanion_pos (hz : 0 < z.im) :
+    0 < (marchenkoPasturCompanion y z).im := by
+  set μ := marchenkoPastur y
+  have hsplit : resolventTransform μ z =
+      μ.real {0} * (-z)⁻¹ + resolventTransform (μ.restrict {0}ᶜ) z := by
+    rw [resolventTransform_apply, resolventTransform_apply,
+      ← integral_add_compl (measurableSet_singleton 0)
+        (integrable_resolvent_of_im_ne_zero hz.ne'), integral_singleton,
+      Complex.resolvent_real_eq_inv]
+    simp [Complex.real_smul]
+  set R := resolventTransform (μ.restrict {0}ᶜ) z
+  have hzpos : 0 < z.im / Complex.normSq z :=
+    div_pos hz (Complex.normSq_pos.2 fun h ↦ by simp [h] at hz)
+  have him : (marchenkoPasturCompanion y z).im =
+      y * R.im + (y * μ.real {0} + 1 - y) * (z.im / Complex.normSq z) := by
+    rw [marchenkoPasturCompanion_def, hsplit]
+    simp [Complex.inv_im]
+    ring
+  rw [him]
+  rcases eq_or_lt_of_le y.coe_nonneg with hy | hy
+  · rw [← hy]
+    simpa using hzpos
+  have hc : (y : ℝ) - 1 ≤ y * μ.real {0} := by
+    rw [measureReal_def, marchenkoPastur_singleton_zero, ENNReal.toReal_ofReal']
+    calc (y : ℝ) - 1 = y * ((y - 1) / y) := by field_simp
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+  have hR : 0 < R.im := by
+    refine im_resolventTransform_pos (fun h ↦ ?_) hz
+    rw [Measure.restrict_eq_zero, marchenkoPastur_compl_singleton_zero hy] at h
+    exact (ENNReal.ofReal_pos.2 (lt_min one_pos (inv_pos.2 hy))).ne' h
+  nlinarith [mul_pos hy hR, mul_nonneg (by linarith : (0 : ℝ) ≤ y * μ.real {0} + 1 - y) hzpos.le]
+
+end UpperHalfPlane
 
 end TauCeti.Probability
