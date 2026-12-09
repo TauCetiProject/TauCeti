@@ -41,10 +41,11 @@ theorem distribHaarChar_inv_eq_relIndex_div (g : G) (K : AddSubgroup A)
     (distribHaarChar A g)⁻¹ = ((g • K).relIndex K : ℝ≥0) / (K.relIndex (g • K) : ℝ≥0) := by
   borelize A
   let μ : Measure A := Measure.addHaar
-  let U := g • K
-  have hUo : IsOpen (U : Set A) := by simpa only [U, AddSubgroup.coe_pointwise_smul] using ho.smul g
+  set U := g • K with hU_def
+  have hUo : IsOpen (U : Set A) := by
+    simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using ho.smul g
   have hUc : IsCompact (U : Set A) := by
-    simpa only [U, AddSubgroup.coe_pointwise_smul] using hc.smul g
+    simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using hc.smul g
   -- Compare both subgroups with their intersection `U ⊓ K`, which is compact open.
   have hIo : IsOpen ((U ⊓ K : AddSubgroup A) : Set A) := hUo.inter ho
   have : (U ⊓ K).IsFiniteRelIndex K :=
@@ -61,7 +62,8 @@ theorem distribHaarChar_inv_eq_relIndex_div (g : G) (K : AddSubgroup A)
   have hIt : μ (U ⊓ K : AddSubgroup A) ≠ ∞ :=
     ne_top_of_le_ne_top hc.measure_ne_top (measure_mono inf_le_right)
   have hscaled : μ U = (distribHaarChar A g : ℝ≥0∞) * μ K := by
-    simpa only [U, AddSubgroup.coe_pointwise_smul] using (distribHaarChar_mul μ g (K : Set A)).symm
+    simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using
+      (distribHaarChar_mul μ g (K : Set A)).symm
   have hmul : (K.relIndex U : ℝ≥0) = distribHaarChar A g * (U.relIndex K : ℝ≥0) := by
     have H := congrArg (fun z : ℝ≥0∞ ↦ (z / μ (U ⊓ K : AddSubgroup A)).toNNReal)
       (hU.trans (hscaled.trans (congrArg (_ * ·) hK.symm)))
