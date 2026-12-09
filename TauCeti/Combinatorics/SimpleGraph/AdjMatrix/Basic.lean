@@ -57,7 +57,8 @@ spectra under adding edges rest on this decomposition.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
-  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
+  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
+  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
@@ -201,6 +202,12 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
     Matrix.of (fun _ _ ↦ (1 : R)) * G.adjMatrix R = (d : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
   ext v w
   simp [mul_adjMatrix_apply, hd w]
+
+/-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
+theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
+  simpa [mulVec, dotProduct] using
+    adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
