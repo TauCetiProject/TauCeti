@@ -23,7 +23,8 @@ product. Its inverse is the Coxeter lift `ChevalleyDatum.weylQuotientLift`
 equivalence is compatible with scalar extension
 (`ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap`). Over a field, the kernel of
 the native Weyl projection is exactly that torus, and the quotient equivalence agrees with the
-descended Weyl projection.
+descended Weyl projection, which is therefore unchanged by scalar extension
+(`ChevalleyDatum.weylProjection_weylSubgroupMap`).
 
 The argument reduces to a residue field to construct the homomorphism on `weylSubgroup`, proves
 surjectivity on words in the pinned simple Weyl representatives, and identifies the kernel with the
@@ -260,6 +261,13 @@ theorem weylProjection_list_prod_mul_torusPoints (l : List (Fin t.rank))
     ← D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints K l s,
     D.list_prod_map_simpleWeylLift K l]
   rfl
+
+/-- The Weyl projection is unchanged by scalar extension along a homomorphism of fields. -/
+@[simp]
+theorem weylProjection_weylSubgroupMap {L : Type*} [Field L] (f : K →+* L) (g : Nₖ) :
+    D.weylProjection L (D.weylSubgroupMap K f g) = D.weylProjection K g := by
+  rw [← D.weylSubgroupQuotientMulEquiv_mk, ← D.weylSubgroupQuotientMulEquiv_mk,
+    D.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap]
 
 end
 
