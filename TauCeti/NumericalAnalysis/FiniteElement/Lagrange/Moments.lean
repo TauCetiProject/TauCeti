@@ -119,25 +119,33 @@ theorem exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure
     ∃ g ∈ polynomialsDegLE ι k, ∀ f ∈ polynomialsDegLE ι k,
       (∫ x in K.closedInterior, g x * f x ∂μHE[n]) = f a := by
   obtain ⟨g, hg, hmoment⟩ := K.exists_polynomial_integral_mul_eq_eval k ha
-  let c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin n))) μH[n]
+  set c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin n))) μH[n]
+    with hc_def
   have hc : (c : ℝ) ≠ 0 := by
     exact_mod_cast Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n
   refine ⟨(c : ℝ)⁻¹ • g, Submodule.smul_mem _ _ hg, fun f hf ↦ ?_⟩
-  simp only [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
-    integral_smul_nnreal_measure, Pi.smul_apply, smul_eq_mul, mul_assoc,
-    integral_const_mul, hmoment f hf]
+  have hμ : (μHE[n] : Measure (EuclideanSpace ℝ ι)) = c • μH[n] := by
+    rw [hc_def, Measure.euclideanHausdorffMeasure_def]
+  have hweight :
+      (∫ x in K.closedInterior, ((c : ℝ)⁻¹ • g) x * f x ∂μH[(n : ℝ)]) =
+        (c : ℝ)⁻¹ * f a := by
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul, hmoment f hf]
+  rw [hμ, Measure.restrict_smul, integral_smul_nnreal_measure, hweight]
   -- The normalization factor cancels its reciprocal in the weight.
-  dsimp only [c] at hc ⊢
-  simp only [NNReal.smul_def, smul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+  rw [NNReal.smul_def, smul_eq_mul]
+  field_simp
 
 /-- For an n-simplex in n-dimensional Euclidean space, evaluation on bounded-degree polynomials
 is represented by a polynomial moment for Lebesgue measure. -/
 theorem exists_polynomial_integral_mul_eq_eval_volume
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (k : ℕ)
-    {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ K.closedInterior) :
-    ∃ g ∈ polynomialsDegLE (Fin n) k, ∀ f ∈ polynomialsDegLE (Fin n) k,
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (hn : n = Fintype.card ι) (k : ℕ)
+    {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior) :
+    ∃ g ∈ polynomialsDegLE ι k, ∀ f ∈ polynomialsDegLE ι k,
       (∫ x in K.closedInterior, g x * f x ∂volume) = f a := by
-  simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
+  have hμ : (μHE[n] : Measure (EuclideanSpace ℝ ι)) = volume := by
+    simpa only [finrank_euclideanSpace, ← hn] using
+      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := EuclideanSpace ℝ ι))
+  simpa only [hμ] using
     K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
 
 end Affine.Simplex
