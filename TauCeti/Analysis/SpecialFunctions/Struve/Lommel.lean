@@ -239,14 +239,8 @@ theorem hasSum_lommelSmallS {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 *
   refine ((hasSum_regularizedHGFun_one_pair _ _ z).mul_left _).congr_fun fun k => ?_
   have hA := Gamma_add_natCast_eq_ascPochhammer_eval_mul ha (k + 1)
   have hB := Gamma_add_natCast_eq_ascPochhammer_eval_mul hb (k + 1)
-  have hpa : (ascPochhammer ℂ (k + 1)).eval ((μ - ν + 1) / 2) ≠ 0 := by
-    rw [Ne, ascPochhammer_eval_eq_zero_iff]
-    rintro ⟨m, -, hm⟩
-    exact ha m (by rw [hm, neg_neg])
-  have hpb : (ascPochhammer ℂ (k + 1)).eval ((μ + ν + 1) / 2) ≠ 0 := by
-    rw [Ne, ascPochhammer_eval_eq_zero_iff]
-    rintro ⟨m, -, hm⟩
-    exact hb m (by rw [hm, neg_neg])
+  have hpa := TauCeti.ascPochhammer_eval_ne_zero ha (k + 1)
+  have hpb := TauCeti.ascPochhammer_eval_ne_zero hb (k + 1)
   have h4 : (2 : ℂ) ^ (2 * k) = 4 ^ k := by rw [pow_mul]; norm_num
   have hka : (k : ℂ) + (μ - ν + 3) / 2 = (μ - ν + 1) / 2 + ((k + 1 : ℕ) : ℂ) := by push_cast; ring
   have hkb : (k : ℂ) + (μ + ν + 3) / 2 = (μ + ν + 1) / 2 + ((k + 1 : ℕ) : ℂ) := by push_cast; ring
