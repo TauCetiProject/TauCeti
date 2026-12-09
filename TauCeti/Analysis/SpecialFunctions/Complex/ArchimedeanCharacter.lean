@@ -284,8 +284,8 @@ theorem coe_complexUnitsCharacter_apply (s : ℂ) (k : ℤ) (z : ℂˣ) :
   simp [complexUnitsCharacter]
 
 /-- At a positive real `r`, `complexUnitsCharacter s k` evaluates to `r ^ s`. -/
-theorem coe_complexUnitsCharacter_apply_of_coe_eq_ofReal (s : ℂ) (k : ℤ) {z : ℂˣ} {r : ℝ}
-    (hr : 0 < r) (hz : (z : ℂ) = r) : (complexUnitsCharacter s k z : ℂ) = (r : ℂ) ^ s := by
+theorem coe_complexUnitsCharacter_apply_of_pos_of_coe_eq_ofReal (s : ℂ) (k : ℤ) {z : ℂˣ}
+    {r : ℝ} (hr : 0 < r) (hz : (z : ℂ) = r) : (complexUnitsCharacter s k z : ℂ) = (r : ℂ) ^ s := by
   simp [hz, abs_of_pos hr, hr.ne']
 
 /-- The absolute value of `complexUnitsCharacter s k` at `z` is `|z| ^ re s`; the angular
