@@ -66,6 +66,8 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   nilpotence of `leftInvariantDerivation`.
 * `TauCeti.Bialgebra.commute_leftInvariantDerivation_iff`: two tangent vectors commute exactly
   when their left-invariant derivations commute.
+* `TauCeti.Bialgebra.commute_leftInvariantDerivation_smul`: rescaling two tangent vectors keeps
+  their left-invariant derivations commuting.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_add_eq_zero`: the sum of two commuting
   tangent vectors with locally nilpotent left-invariant derivations has a locally nilpotent
   left-invariant derivation.
@@ -242,6 +244,17 @@ theorem commute_leftInvariantDerivation_iff {d e : Derivation R H (CounitAlgebra
   · have h0 := hlie h
     rw [hde, map_zero, _root_.zero_apply] at h0
     simpa only [mul_apply_eq_comp, Derivation.coeFn_coe] using sub_eq_zero.mp h0.symm
+
+/-- Rescaling two tangent vectors with commuting left-invariant derivations keeps the
+left-invariant derivations commuting. -/
+theorem commute_leftInvariantDerivation_smul {d e : Derivation R H (CounitAlgebra R H R)}
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (s t : R) :
+    Commute (leftInvariantDerivation (s • d) : Module.End R H)
+      (leftInvariantDerivation (t • e)) := by
+  rw [leftInvariantDerivation_smul, leftInvariantDerivation_smul, Derivation.coe_smul_linearMap,
+    Derivation.coe_smul_linearMap]
+  exact (hde.smul_left s).smul_right t
 
 /-- The sum of two tangent vectors with commuting locally nilpotent left-invariant derivations
 has a locally nilpotent left-invariant derivation. By `commute_leftInvariantDerivation_iff` the

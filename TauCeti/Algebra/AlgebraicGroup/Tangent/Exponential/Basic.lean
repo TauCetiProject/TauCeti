@@ -30,6 +30,8 @@ Consequently the product of two exponential points in the monoid of points is
 
 ## Main declarations
 
+* `TauCeti.Bialgebra.hasUniqueDiv_of_algebra_rat`: every algebra over the base ring has no
+  additive torsion, so polynomial identities over it can be checked at natural numbers.
 * `TauCeti.Bialgebra.expPoint`: the exponential `ε ∘ exp D` of a tangent vector whose
   left-invariant derivation is locally nilpotent.
 * `TauCeti.Bialgebra.expPoint_zero`: the exponential of the zero tangent vector is the identity
@@ -51,6 +53,17 @@ public section
 open TensorProduct LinearMap
 
 namespace TauCeti.Bialgebra
+
+/-- Every algebra `B` over the base ring `R` of a bialgebra `H` which is a `ℚ`-algebra has no
+additive torsion: the counit `H → R` followed by the structure map `R → B` makes `B` a
+`ℚ`-module. This applies to `R` itself and to polynomials over `R`, where it shows that a
+polynomial vanishing at all natural numbers is zero
+(`Polynomial.eq_zero_of_eval_natCast_eq_zero`). -/
+theorem hasUniqueDiv_of_algebra_rat (R H B : Type*) [CommRing R] [CommRing H]
+    [_root_.Bialgebra R H] [Algebra ℚ H] [Ring B] [Algebra R B] : HasUniqueDiv B := by
+  let : Module ℚ B := Module.compHom B
+    ((algebraMap R B).comp ((_root_.Bialgebra.counitAlgHom R H).toRingHom.comp (algebraMap ℚ H)))
+  exact .of_module_rat B
 
 variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H]
 

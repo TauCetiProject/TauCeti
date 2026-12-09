@@ -68,23 +68,6 @@ namespace TauCeti.Bialgebra
 
 variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H]
 
-section Commute
-
-variable {d e : Derivation R H (CounitAlgebra R H R)}
-
-/-- Rescaling two tangent vectors with commuting left-invariant vector fields keeps the
-left-invariant vector fields commuting. -/
-private theorem commute_leftInvariantDerivation_smul
-    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
-    (s t : R) :
-    Commute (leftInvariantDerivation (s • d) : Module.End R H)
-      (leftInvariantDerivation (t • e)) := by
-  rw [leftInvariantDerivation_smul, leftInvariantDerivation_smul, Derivation.coe_smul_linearMap,
-    Derivation.coe_smul_linearMap]
-  exact (hde.smul_left s).smul_right t
-
-end Commute
-
 variable [Algebra ℚ H] {d e : Derivation R H (CounitAlgebra R H R)}
   (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
   (he : ∀ h, ∃ n, (leftInvariantDerivation e)^[n] h = 0)
@@ -119,6 +102,13 @@ private theorem commute_expPointAt_base
   rw [expPointAt_eq_toConv_expPoint, expPointAt_eq_toConv_expPoint]
   exact commute_toConv_expPoint _ _ (commute_leftInvariantDerivation_smul hde s t)
 
+/-- The polynomial curve `t ↦ exp (t d)`, as a point with values in polynomials, evaluates to
+the curve at each parameter. -/
+private theorem mapValue_aeval_toConv_expPointPolynomial {B : Type*} [CommRing B] [Algebra R B]
+    (t : B) :
+    AlgHom.mapValue (aeval t) (toConv (expPointPolynomial d hd)) = expPointAt d hd t := by
+  rw [AlgHom.mapValue_apply, ofConv_toConv, expPointAt_def]
+
 /-- The curve `s ↦ exp (s d)` as a point with values in polynomials in two parameters, placed in
 the inner variable, evaluates to the curve at the first parameter. -/
 private theorem mapValue_aevalAeval_mapValue_CAlgHom {B : Type*} [CommRing B] [Algebra R B]
@@ -150,11 +140,8 @@ private theorem commute_mapValue_expPointPolynomial
     Commute (AlgHom.mapValue CAlgHom (toConv (expPointPolynomial d hd)))
       (AlgHom.mapValue (mapAlgHom (Algebra.ofId R R[X]))
         (toConv (expPointPolynomial e he))) := by
-  -- The counit supplies the rational scalars needed for polynomial identities over `R`.
-  let : Algebra ℚ R :=
-    ((_root_.Bialgebra.counitAlgHom R H).toRingHom.comp (algebraMap ℚ H)).toAlgebra
-  have := HasUniqueDiv.of_module_rat R
-  have := HasUniqueDiv.of_module_rat R[X]
+  have := hasUniqueDiv_of_algebra_rat R H R
+  have := hasUniqueDiv_of_algebra_rat R H R[X]
   rw [commute_iff_eq]
   apply WithConv.ext
   ext h : 1
@@ -180,6 +167,17 @@ theorem commute_expPointAt
     (AlgHom.mapValue (aevalAeval s t))
   rwa [mapValue_aevalAeval_mapValue_CAlgHom, mapValue_aevalAeval_mapValue_mapAlgHom] at h
 
+/-- At parameters in the base ring, the one-parameter subgroup of a sum of commuting tangent
+vectors is the product of their one-parameter subgroups. The general case
+`expPointAt_add_of_commute` is deduced from this one. -/
+private theorem expPointAt_add_of_commute_base
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (t : R) :
+    expPointAt (d + e) (exists_iterate_leftInvariantDerivation_add_eq_zero hde hd he) t =
+      expPointAt d hd t * expPointAt e he t := by
+  simp only [expPointAt_eq_toConv_expPoint, smul_add]
+  exact toConv_expPoint_add_of_commute _ _ (commute_leftInvariantDerivation_smul hde t t)
+
 /-- The polynomial curve of a sum of commuting tangent vectors is the product of their polynomial
 curves: the coordinates of both sides are polynomials over a `ℚ`-algebra which agree at all
 natural numbers. -/
@@ -188,23 +186,15 @@ private theorem toConv_expPointPolynomial_add_of_commute
     toConv (expPointPolynomial (d + e)
         (exists_iterate_leftInvariantDerivation_add_eq_zero hde hd he)) =
       toConv (expPointPolynomial d hd) * toConv (expPointPolynomial e he) := by
-  -- The counit supplies the rational scalars needed for polynomial identities over `R`.
-  let : Algebra ℚ R :=
-    ((_root_.Bialgebra.counitAlgHom R H).toRingHom.comp (algebraMap ℚ H)).toAlgebra
-  have := HasUniqueDiv.of_module_rat R
+  have := hasUniqueDiv_of_algebra_rat R H R
   apply WithConv.ext
   ext h : 1
   rw [← sub_eq_zero]
   refine eq_zero_of_eval_natCast_eq_zero (R := R) _ fun m _ => ?_
-  -- At a natural number parameter both sides are exponential points of rescaled vectors.
-  have key : expPointAt (d + e) (exists_iterate_leftInvariantDerivation_add_eq_zero hde hd he)
-      (m : R) = AlgHom.mapValue (aeval (m : R))
-        (toConv (expPointPolynomial d hd) * toConv (expPointPolynomial e he)) := by
-    rw [map_mul, AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv,
-      ← expPointAt_def, ← expPointAt_def, expPointAt_eq_toConv_expPoint,
-      expPointAt_eq_toConv_expPoint, expPointAt_eq_toConv_expPoint,
-      ← toConv_expPoint_add_of_commute _ _ (commute_leftInvariantDerivation_smul hde _ _)]
-    simp only [smul_add]
+  -- At a natural number parameter this is the statement on points over the base ring.
+  have key := expPointAt_add_of_commute_base hd he hde (m : R)
+  rw [← mapValue_aeval_toConv_expPointPolynomial hd, ← mapValue_aeval_toConv_expPointPolynomial he,
+    ← map_mul] at key
   -- The goal evaluates the difference of the two coordinates at `m`.
   simpa [sub_eq_zero, coe_aeval_eq_eval] using
     congrArg (fun g : WithConv (H →ₐ[R] R) => g h) key
@@ -217,9 +207,9 @@ theorem expPointAt_add_of_commute
     {B : Type*} [CommRing B] [Algebra R B] (t : B) :
     expPointAt (d + e) (exists_iterate_leftInvariantDerivation_add_eq_zero hde hd he) t =
       expPointAt d hd t * expPointAt e he t := by
-  rw [expPointAt_def, expPointAt_def, expPointAt_def, ← AlgHom.mapValue_apply,
-    ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply, ← map_mul,
-    toConv_expPointPolynomial_add_of_commute hd he hde]
+  rw [← mapValue_aeval_toConv_expPointPolynomial hd, ← mapValue_aeval_toConv_expPointPolynomial he,
+    ← map_mul, ← toConv_expPointPolynomial_add_of_commute hd he hde,
+    mapValue_aeval_toConv_expPointPolynomial]
 
 section Abelian
 
