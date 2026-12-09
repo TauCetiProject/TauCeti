@@ -348,6 +348,47 @@ theorem gaussianBinomial_one_sq {R : Type*} [CommSemiring R] (t : R) (n : ℕ) :
       _ = t ^ (n + 1) * (1 + t * a) + (t + 1) * (a + t ^ 2 * b) := by ring
       _ = _ := by rw [h₁, hb]
 
+/-- The factorial form of the Gaussian binomial over a commutative semiring: for `k ≤ n`,
+`[n k]_t [k]_t! [n-k]_t! = [n]_t!`, with the q-factorials `[m]_t! = ∏_{d ≤ m} (1 + t + ⋯ + t^(d-1))`
+of `TauCeti.qFactorial`. -/
+theorem gaussianBinomial_mul_qFactorial_mul_qFactorial {R : Type*} [CommSemiring R] (t : R)
+    {n k : ℕ} (h : k ≤ n) :
+    gaussianBinomial t n k * qFactorial t k * qFactorial t (n - k) = qFactorial t n := by
+  induction n generalizing k with
+  | zero => simp [Nat.le_zero.1 h]
+  | succ n ih =>
+    rcases k with _ | k
+    · simp
+    rcases (Nat.succ_le_succ_iff.1 h).lt_or_eq with hk | rfl
+    · -- Split `[n-k]_t! = [d]_t! [d+1]_t` and use the recursion
+      -- `[n+1 k+1] = [n k] + t^(k+1) [n k+1]`.
+      obtain ⟨d, hd⟩ : ∃ d, n - k = d + 1 := ⟨n - k - 1, by omega⟩
+      have e₁ := ih hk.le
+      have e₂ := ih hk
+      rw [hd, qFactorial_succ] at e₁
+      rw [show n - (k + 1) = d by omega, qFactorial_succ] at e₂
+      rw [gaussianBinomial_succ_succ, Nat.succ_sub_succ, hd, qFactorial_succ, qFactorial_succ,
+        qFactorial_succ, show n + 1 = k + 1 + (d + 1) by omega]
+      calc (gaussianBinomial t n k + t ^ (k + 1) * gaussianBinomial t n (k + 1)) *
+            (qFactorial t k * ∑ j ∈ range (k + 1), t ^ j) *
+            (qFactorial t d * ∑ j ∈ range (d + 1), t ^ j)
+          = gaussianBinomial t n k * qFactorial t k * (qFactorial t d *
+              ∑ j ∈ range (d + 1), t ^ j) * ∑ j ∈ range (k + 1), t ^ j +
+            t ^ (k + 1) * (gaussianBinomial t n (k + 1) * (qFactorial t k *
+              ∑ j ∈ range (k + 1), t ^ j) * qFactorial t d) * ∑ j ∈ range (d + 1), t ^ j := by
+            ring
+        _ = qFactorial t n * (∑ j ∈ range (k + 1), t ^ j +
+              t ^ (k + 1) * ∑ j ∈ range (d + 1), t ^ j) := by
+            rw [e₁, e₂]
+            ring
+        _ = qFactorial t n * ∑ j ∈ range (k + 1 + (d + 1)), t ^ j := by
+            rw [sum_range_add (fun j ↦ t ^ j) (k + 1) (d + 1), mul_sum]
+            simp only [pow_add]
+    · rw [gaussianBinomial_succ_succ, gaussianBinomial_self,
+        gaussianBinomial_eq_zero_of_lt t (Nat.lt_succ_self _), Nat.sub_self, qFactorial_zero,
+        qFactorial_succ]
+      ring
+
 /-- The mirrored successor recursion `[n+1 k+1] = t^(n-k) [n k] + [n k+1]`. -/
 theorem gaussianPoly_succ_succ' (n k : ℕ) :
     gaussianPoly (n + 1) (k + 1) = X ^ (n - k) * gaussianPoly n k + gaussianPoly n (k + 1) := by
