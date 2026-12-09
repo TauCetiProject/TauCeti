@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.SpecificLimits.LogOneSubPow
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.PolynomialLaw.Determinant.RootProducts
 
 /-!
 # Exponential growth of the fixed-point counts of toral endomorphisms
@@ -57,9 +57,12 @@ multiplicity. Both sides are `0` when there are infinitely many fixed points. -/
 theorem natCard_fixedPoints_iterate_toralEndomorphism_eq_prod_aroots (A : Matrix ι ι ℤ) (m : ℕ) :
     (Nat.card (fixedPoints (⇑(toralEndomorphism A))^[m]) : ℝ) =
       ((A.charpoly.aroots ℂ).map fun z ↦ ‖1 - z ^ m‖).prod := by
-  have hdet := Matrix.algebraMap_det_aeval_eq_prod_aroots_charpoly (K := ℂ) (A := A)
-    (IsAlgClosed.splits _) (1 - X ^ m)
-  simp only [map_sub, map_one, map_pow, aeval_X, eq_intCast] at hdet
+  -- The determinant law of `Matrix ι ι ℤ` has value `det` and characteristic polynomial `charpoly`.
+  have hdet := Determinant.algebraMap_apply_aeval_eq_prod_aroots
+    (Determinant.algHomDet (AlgHom.id ℤ (Matrix ι ι ℤ))) A (S := ℂ) (IsAlgClosed.splits _)
+    (1 - X ^ m)
+  simp only [Determinant.algHomDet_apply, Determinant.charpoly_algHomDet, AlgHom.id_apply,
+    map_sub, map_one, map_pow, aeval_X, eq_intCast] at hdet
   rw [natCard_fixedPoints_iterate_toralEndomorphism, Nat.cast_natAbs, Int.cast_abs,
     ← Complex.norm_intCast, hdet, Multiset.norm_prod, Multiset.map_map, comp_def]
 
