@@ -24,7 +24,10 @@ its square integrability is proved, as in the closed span of a family of random 
 * `TauCeti.coeFn_toL2`: for a square-integrable `f`, the class `toL2 P f` is `f` almost
   everywhere.
 * `TauCeti.toL2_congr_ae`: almost everywhere equal functions have the same class.
-* `TauCeti.toL2_coeFn`: `toL2 P` of a representative of a class is that class.
+* `MeasureTheory.Lp.toL2_coeFn`: `toL2 P` of a representative of a class is that class.
+* `TauCeti.toL2_zero`, `TauCeti.toL2_neg`, `TauCeti.toL2_smul`: compatibility with zero,
+  negation and scalar multiplication, including outside `L²`.
+* `TauCeti.toL2_add`, `TauCeti.toL2_sub`: sums and differences of square-integrable functions.
 * `TauCeti.toL2_const`: on a finite measure space the class of a constant function is
   `MeasureTheory.Lp.const`.
 * `TauCeti.inner_toL2`: the inner product of two classes is the integral of the pointwise inner
@@ -72,10 +75,40 @@ theorem toL2_congr_ae (hfg : f =ᵐ[P] g) : toL2 P f = toL2 P g := by
     exact MemLp.toLp_congr _ _ hfg
   · rw [toL2_of_not_memLp h, toL2_of_not_memLp fun h' ↦ h (h'.ae_eq hfg.symm)]
 
-/-- The class of a representative of `F : Lp E 2 P` is `F`. -/
+/-- The `L²` class of the zero function is zero. -/
 @[simp]
-theorem toL2_coeFn (F : Lp E 2 P) : toL2 P (F : Ω → E) = F := by
-  rw [toL2_of_memLp (Lp.memLp F), Lp.toLp_coeFn]
+theorem toL2_zero (P : Measure Ω) : toL2 P (0 : Ω → E) = 0 := by
+  rw [toL2_of_memLp (MemLp.zero), MemLp.toLp_zero]
+
+/-- Taking the `L²` class commutes with negation, including outside `L²`. -/
+@[simp]
+theorem toL2_neg (f : Ω → E) : toL2 P (-f) = -toL2 P f := by
+  by_cases hf : MemLp f 2 P
+  · rw [toL2_of_memLp hf.neg, toL2_of_memLp hf, MemLp.toLp_neg]
+  · rw [toL2_of_not_memLp (mt memLp_neg_iff.mp hf), toL2_of_not_memLp hf, neg_zero]
+
+/-- Taking the `L²` class preserves sums of square-integrable functions. -/
+theorem toL2_add (hf : MemLp f 2 P) (hg : MemLp g 2 P) :
+    toL2 P (f + g) = toL2 P f + toL2 P g := by
+  rw [toL2_of_memLp (hf.add hg), toL2_of_memLp hf, toL2_of_memLp hg, MemLp.toLp_add]
+
+/-- Taking the `L²` class preserves differences of square-integrable functions. -/
+theorem toL2_sub (hf : MemLp f 2 P) (hg : MemLp g 2 P) :
+    toL2 P (f - g) = toL2 P f - toL2 P g := by
+  rw [sub_eq_add_neg, toL2_add hf hg.neg, toL2_neg, sub_eq_add_neg]
+
+/-- Taking the `L²` class commutes with scalar multiplication, including outside `L²`. -/
+@[simp]
+theorem toL2_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (c : 𝕜) (f : Ω → E) : toL2 P (c • f) = c • toL2 P f := by
+  by_cases hc : c = 0
+  · simp [hc]
+  by_cases hf : MemLp f 2 P
+  · rw [toL2_of_memLp (hf.const_smul c), toL2_of_memLp hf, MemLp.toLp_const_smul]
+  · have hcf : ¬ MemLp (c • f) 2 P := by
+      intro h
+      exact hf (by simpa [hc] using h.const_smul c⁻¹)
+    rw [toL2_of_not_memLp hcf, toL2_of_not_memLp hf, smul_zero]
 
 /-- On a finite measure space the class of a constant function is `MeasureTheory.Lp.const`. -/
 @[simp]
@@ -92,3 +125,14 @@ theorem inner_toL2 {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] (hf :
   rw [h₁, h₂]
 
 end TauCeti
+
+namespace MeasureTheory.Lp
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {E : Type*} [NormedAddCommGroup E]
+
+/-- The class of a representative of `F : Lp E 2 P` is `F`. -/
+@[simp]
+theorem toL2_coeFn (F : Lp E 2 P) : TauCeti.toL2 P (F : Ω → E) = F := by
+  rw [TauCeti.toL2_of_memLp (Lp.memLp F), Lp.toLp_coeFn]
+
+end MeasureTheory.Lp

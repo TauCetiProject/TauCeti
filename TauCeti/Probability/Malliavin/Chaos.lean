@@ -35,8 +35,8 @@ the mean.
   powers is `δₙₘ n! ⟪h, g⟫ⁿ`.
 * `TauCeti.IsIsonormal.isOrtho_wienerChaos`, `TauCeti.IsIsonormal.orthogonalFamily_wienerChaos`:
   chaoses of different orders are orthogonal.
-* `TauCeti.IsIsonormal.chaosProj_apply_of_mem_wienerChaos_of_ne`: `Jₙ` vanishes on the chaos of
-  every other order.
+* `TauCeti.IsIsonormal.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos`: `Jₙ` vanishes on the
+  chaos of every other order.
 * `TauCeti.wienerChaos_zero`: the chaos of order `0` is the space of constants.
 * `TauCeti.chaosProj_zero_apply`, `TauCeti.chaosProj_zero`: `J₀ F` is the constant `P`-average of
   `F`, the mean of `F` when `P` is a probability measure.
@@ -127,13 +127,9 @@ theorem wienerChaos_zero [Nonempty H] [IsFiniteMeasure P] (W : H → Ω → ℝ)
     simp only [wickPower_zero, Pi.one_def, toL2_const, Set.range_const]
   have hrange : LinearMap.range (Lp.constₗ 2 P ℝ : ℝ →ₗ[ℝ] Lp ℝ 2 P) =
       Submodule.span ℝ {Lp.const 2 P (1 : ℝ)} := by
-    ext F
-    simp only [LinearMap.mem_range, Submodule.mem_span_singleton, Lp.constₗ_apply]
-    refine exists_congr fun c ↦ ?_
-    have hc : c • Lp.const 2 P (1 : ℝ) = Lp.const 2 P c := by
-      simpa only [Lp.constₗ_apply, smul_eq_mul, mul_one] using
-        ((Lp.constₗ 2 P ℝ).map_smul c (1 : ℝ)).symm
-    rw [hc]
+    rw [← LinearMap.range_toSpanSingleton]
+    congr 1
+    exact LinearMap.ext_ring (by simp)
   rw [wienerChaos_def, hgen, hrange]
   exact (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq
 
@@ -181,8 +177,8 @@ theorem orthogonalFamily_wienerChaos (hW : IsIsonormal W P) :
   OrthogonalFamily.of_pairwise fun _ _ hnm ↦ hW.isOrtho_wienerChaos hnm
 
 /-- For an isonormal process, `Jₙ` vanishes on the Wiener chaos of every order `m ≠ n`. -/
-theorem chaosProj_apply_of_mem_wienerChaos_of_ne (hW : IsIsonormal W P) {n m : ℕ} (hnm : n ≠ m)
-    {F : Lp ℝ 2 P} (hF : F ∈ wienerChaos W P m) : chaosProj W P n F = 0 :=
+theorem chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos (hW : IsIsonormal W P) {n m : ℕ}
+    (hnm : n ≠ m) {F : Lp ℝ 2 P} (hF : F ∈ wienerChaos W P m) : chaosProj W P n F = 0 :=
   chaosProj_apply_eq_zero_iff.mpr ((hW.isOrtho_wienerChaos hnm).symm hF)
 
 end IsIsonormal
