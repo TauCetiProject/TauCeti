@@ -48,7 +48,7 @@ uniform boundedness principle, and in a proper space it is compact.
   cell of `x ∈ A` does not meet the cell of another point of `A`.
 * `TauCeti.interior_voronoiCellSet_range`: for finitely many distinct nuclei the interior of the
   cell is the strict Voronoi cell `TauCeti.strictVoronoiCell`.
-* `TauCeti.voronoiCellSet_eq_iInter_inner_sub_le`, `TauCeti.convex_voronoiCellSet`: in a real
+* `TauCeti.voronoiCellSet_eq_biInter_le_inner`, `TauCeti.convex_voronoiCellSet`: in a real
   inner product space the cell is an intersection of closed half-spaces, hence convex.
 * `TauCeti.isBounded_voronoiCellSet`, `TauCeti.isCompact_voronoiCellSet`: the cell of a point in
   the interior of the convex hull of `A` is bounded in a complete space and compact in a proper
@@ -103,14 +103,14 @@ theorem mem_voronoiCellSet_self (A : Set X) (x : X) : x ∈ voronoiCellSet A x :
 
 /-- The Voronoi cell is the intersection, over the points `z` of `A`, of the sets of points at
 least as close to `x` as to `z`. -/
-theorem voronoiCellSet_eq_iInter (A : Set X) (x : X) :
+theorem voronoiCellSet_eq_biInter (A : Set X) (x : X) :
     voronoiCellSet A x = ⋂ z ∈ A, {y | dist y x ≤ dist y z} := by
   ext y
   simp only [mem_voronoiCellSet, mem_iInter, mem_ofPred_eq]
 
 /-- Voronoi cells are closed. -/
 theorem isClosed_voronoiCellSet (A : Set X) (x : X) : IsClosed (voronoiCellSet A x) := by
-  rw [voronoiCellSet_eq_iInter]
+  rw [voronoiCellSet_eq_biInter]
   exact isClosed_biInter fun z _ ↦ isClosed_le (by fun_prop) (by fun_prop)
 
 /-- The Voronoi cell of `x` decreases when points are added to `A`. -/
@@ -277,7 +277,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {A : S
 /-- The Voronoi cell of `x` is an intersection of closed half-spaces, written relative to an
 arbitrary basepoint `c`: the half-space of `z ∈ A` is bounded by the perpendicular bisector of
 `x` and `z`. -/
-theorem voronoiCellSet_eq_iInter_inner_sub_le (A : Set E) (x c : E) :
+theorem voronoiCellSet_eq_biInter_le_inner (A : Set E) (x c : E) :
     voronoiCellSet A x =
       ⋂ z ∈ A, {y | (‖x - c‖ ^ 2 - ‖z - c‖ ^ 2) / 2 ≤ ⟪y - c, x - z⟫} := by
   ext y
@@ -288,14 +288,14 @@ theorem voronoiCellSet_eq_iInter_inner_sub_le (A : Set E) (x c : E) :
 `z ∈ A`: it lies on the side of `x` of the perpendicular bisector of `x` and `z`. -/
 theorem inner_sub_le_of_mem_voronoiCellSet (hy : y ∈ voronoiCellSet A x) (hz : z ∈ A) :
     ⟪y - x, z - x⟫ ≤ ‖z - x‖ ^ 2 / 2 := by
-  rw [voronoiCellSet_eq_iInter_inner_sub_le A x x] at hy
+  rw [voronoiCellSet_eq_biInter_le_inner A x x] at hy
   have h := mem_iInter₂.1 hy z hz
   rw [mem_ofPred_eq, sub_self, norm_zero, ← neg_sub z x, inner_neg_right] at h
   linarith
 
 /-- Voronoi cells in a real inner product space are convex. -/
 theorem convex_voronoiCellSet (A : Set E) (x : E) : Convex ℝ (voronoiCellSet A x) := by
-  simp only [voronoiCellSet_eq_iInter_inner_sub_le A x 0, sub_zero]
+  simp only [voronoiCellSet_eq_biInter_le_inner A x 0, sub_zero]
   exact convex_iInter₂ fun z _ ↦ convex_setOf_le_inner (x - z) _
 
 /-- For `z` in the convex hull of `A`, the functional `y ↦ ⟪y - x, z - x⟫` is bounded above on the
@@ -329,9 +329,9 @@ theorem isBounded_voronoiCellSet [CompleteSpace E] (hx : x ∈ interior (convexH
       field_simp
       nlinarith [norm_nonneg w]
     obtain ⟨C, hC⟩ := exists_forall_inner_sub_le (x := x) (hball hmem)
-    refine ⟨C / (ε / (2 * (‖w‖ + 1))), fun y hy ↦ (le_div_iff₀ hδ).2 ?_⟩
+    refine ⟨C / (ε / (2 * (‖w‖ + 1))), fun y hy ↦ (le_div_iff₀' hδ).2 ?_⟩
     have h := hC y hy
-    rwa [add_sub_cancel_left, real_inner_smul_right, mul_comm] at h
+    rwa [add_sub_cancel_left, real_inner_smul_right] at h
   -- by the uniform boundedness principle the vectors `y - x` are bounded
   have hpt (w : E) : ∃ C : ℝ, ∀ y : voronoiCellSet A x, ‖innerSL ℝ ((y : E) - x) w‖ ≤ C := by
     obtain ⟨C₁, h₁⟩ := key w
