@@ -19,7 +19,7 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.IdeleCharacter
-import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.NumberTheory.QuadraticForm.Global.SignPrescription
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -221,13 +221,9 @@ theorem apply_ideleExtension_eq_one_iff (hυ : υ.IsSplitting Φ)
     rcases (Nat.dvd_prime Nat.prime_two).mp hdvd with h | h
     · exact absurd h hker
     · exact h
-  have hrel : H.relIndex ψ.ker = 1 := by
-    have h := Subgroup.relIndex_mul_index hHψ
-    rw [hkerH, hindex] at h
-    omega
-  have hle : ψ.ker ≤ H := Subgroup.relIndex_eq_one.mp hrel
-  rw [← restrictMaximalRealSubfield_apply, ← MonoidHom.mem_ker]
-  exact ⟨fun h ↦ hle h, fun h ↦ hHψ h⟩
+  have : ψ.ker.FiniteIndex := ⟨by rw [hkerH]; exact two_ne_zero⟩
+  rw [← restrictMaximalRealSubfield_apply, ← MonoidHom.mem_ker,
+    Subgroup.eq_of_index_dvd_index hHψ (by rw [hindex, hkerH])]
 
 /-- **A splitting character restricts to the quadratic character of `E / E⁺`.** On the ideles of
 the maximal real subfield `E⁺` of a CM field `E`, a splitting character of `E` is `-1` exactly off
@@ -266,15 +262,9 @@ theorem exists_apply_ideleExtension_ofAdicCompletion_eq_neg_one (hυ : υ.IsSpli
   obtain ⟨c, hc⟩ := TauCeti.exists_hilbertSymbol_eq_neg_one two_ne_zero hns
   refine ⟨c, (hυ.apply_ideleExtension_eq_neg_one_iff _).mpr fun hmem ↦ ?_⟩
   -- the Hilbert character `(·, δ²)` kills `E⁺^× · N_{E/E⁺}(𝔸_E^×)` but not the idele at `v`
-  have hker : IdeleGroup.principalSubgroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E) ⊔
-      (ideleNormMap (maximalRealSubfield E) E).range ≤ (ideleHilbertCharacter b).ker := by
-    refine sup_le (fun z hz ↦ ?_) (fun z hz ↦ ?_)
-    · obtain ⟨a, rfl⟩ := hz
-      rw [MonoidHom.mem_ker, ideleHilbertCharacter_unitEmbedding, hilbertSymbol_productFormula]
-    · obtain ⟨y, rfl⟩ := hz
-      rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
-      exact ideleHilbertCharacter_ideleNormMap ⟨δ, hb⟩ y
-  have h := hker hmem
+  have h := (sup_range_ideleNormMap_eq_ker_ideleHilbertCharacter ⟨δ, hb⟩
+    (by rw [TauCeti.ClassFieldTheory.index_range_ideleClassNormMap_eq_two]) (Or.inl ⟨v, hns⟩)).le
+    hmem
   rw [MonoidHom.mem_ker, ideleHilbertCharacter_ofAdicCompletion, TauCeti.hilbertSymbol_comm,
     hc] at h
   exact absurd h (by decide)
