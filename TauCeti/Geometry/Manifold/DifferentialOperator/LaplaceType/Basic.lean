@@ -127,8 +127,7 @@ theorem IsLaplaceType.smoothPrincipalSymbol_eq (hD : IsLaplaceType D c) {x : M}
 theorem IsLaplaceType.smoothPrincipalSymbol_lt_zero (hD : IsLaplaceType D c) {x : M}
     (hx : I.IsInteriorPoint x) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     smoothPrincipalSymbol I hx D ξ < 0 := by
-  have hξ' : 0 < ‖ξ‖ :=
-    (norm_nonneg ξ).lt_of_ne' fun h ↦ hξ ((ContinuousLinearMap.opNorm_zero_iff ξ).1 h)
+  have hξ' := (norm_pos_iff (E := TangentSpace I x →L[ℝ] ℝ)).2 hξ
   rw [hD.smoothPrincipalSymbol_eq]
   exact neg_neg_of_pos (mul_pos hD.pos (pow_pos hξ' 2))
 

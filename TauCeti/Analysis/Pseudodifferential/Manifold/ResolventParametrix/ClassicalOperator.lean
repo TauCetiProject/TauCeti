@@ -595,9 +595,8 @@ theorem exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevReali
   obtain ⟨hdom, T, hT⟩ := exists_linearMap_posPow_eq_toL2 hA h hpos hker hD σ
   have hTQ := sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators_of_posPow hA h
     hpos hker hD hd H fun u ↦ ⟨hdom u, hT u⟩
-  refine ⟨T, ?_, fun u ↦ ⟨hdom u, hT u⟩⟩
-  simpa using add_mem hQ
-    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _ hTQ)
+  exact ⟨T, mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators
+    hQ hTQ, fun u ↦ ⟨hdom u, hT u⟩⟩
 
 include hpos hker in
 /-- The negative powers `A^{-σ}`, `0 < σ < 1`, of an operator of Laplace type are classical
@@ -629,9 +628,9 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, (LinearPMap.commute_negPow_negPow hpos 1 σ).eq]
   have hTQ := sub_mem_smoothingPseudodifferentialOperators_of_toL2 hA h hpos hker hQ hGmem hA1
     (T := T) (fun u ↦ by rw [← hT (G u), hG, ← hT u, hcomm]) le_rfl fun s ↦ ?_
-  · have hmem := add_mem hQ
-      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _ hTQ)
-    rw [add_sub_cancel] at hmem
+  · have hmem :=
+      mem_classicalPseudodifferentialOperators_of_sub_mem_smoothingPseudodifferentialOperators
+        hQ hTQ
     refine ⟨T, ?_, hT⟩
     convert hmem using 2
     ring
