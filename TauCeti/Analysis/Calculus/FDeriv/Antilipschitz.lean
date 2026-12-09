@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Convex.Caratheodory
 public import TauCeti.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Quantitative embeddings of compact sets
@@ -112,28 +112,8 @@ theorem exists_antilipschitzWith_of_contDiffOn_injOn [FiniteDimensional ℝ V]
     (hi : InjOn f s) (hD : ∀ x ∈ s, Function.Injective (fderiv ℝ f x)) :
     ∃ L : ℝ≥0, AntilipschitzWith L (s.domRestrict f) := by
   have hDf := hf.continuousOn_fderiv_of_isOpen hU le_rfl
-  have hcont : ContinuousOn (fun p : V × V ↦ ‖fderiv ℝ f p.1 p.2‖)
-      (s ×ˢ sphere (0 : V) 1) :=
-    ((hDf.comp continuous_fst.continuousOn
-      (fun p (hp : p ∈ s ×ˢ sphere (0 : V) 1) ↦ hsU (subset_convexHull ℝ s hp.1))).clm_apply
-        continuous_snd.continuousOn).norm
-  obtain ⟨c, hc, hcD⟩ := (hs.prod (isCompact_sphere (0 : V) 1)).exists_forall_le'
-    hcont (a := 0) fun p hp ↦ by
-      have hp₂ : ‖p.2‖ = 1 := by simpa [mem_sphere] using hp.2
-      apply norm_pos_iff.mpr
-      intro hzero
-      simp [(hD p.1 hp.1) (hzero.trans (map_zero _).symm)] at hp₂
-  have hbound (x : V) (hx : x ∈ s) (v : V) : c * ‖v‖ ≤ ‖fderiv ℝ f x v‖ := by
-    by_cases hv : v = 0
-    · simp [hv]
-    have hp := norm_pos_iff.mpr hv
-    have hu : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by
-      rw [mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hp.le),
-        inv_mul_cancel₀ hp.ne']
-    have hb := hcD (x, ‖v‖⁻¹ • v) ⟨hx, hu⟩
-    dsimp only at hb
-    rwa [map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hp.le),
-      ← div_eq_inv_mul, le_div_iff₀ hp] at hb
+  obtain ⟨c, hc, hbound⟩ := hs.exists_pos_forall_mul_norm_le
+    (hDf.mono ((subset_convexHull ℝ s).trans hsU)) hD
   obtain ⟨L, _, hL⟩ := hs.exists_antilipschitzWith_of_hasFDerivWithinAt hs.convexHull
     (convex_convexHull ℝ s) (subset_convexHull ℝ s)
     (fun x hx ↦ ((hf.contDiffAt (hU.mem_nhds (hsU hx))).differentiableAt

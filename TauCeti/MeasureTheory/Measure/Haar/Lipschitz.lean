@@ -122,8 +122,7 @@ theorem locallyIntegrable_indicator_image_of_antilipschitz
   have hb : Bornology.IsBounded (s ∩ f ⁻¹' A) := by
     have hb' := (LipschitzWith.subtypeVal s).isBounded_image
       (hi.isBounded_preimage (Metric.isBounded_ball : Bornology.IsBounded A))
-    simpa only [domRestrict_eq, preimage_comp, image_preimage_eq_inter_range,
-      Subtype.range_coe, inter_comm] using hb'
+    rwa [domRestrict_eq, preimage_comp, Subtype.image_preimage_coe] at hb'
   have hle := (hf.mono (inter_subset_left : s ∩ f ⁻¹' A ⊆ s)).euclideanHausdorffMeasure_image_le
     (finrank ℝ U)
   rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, image_inter_preimage] at hle
