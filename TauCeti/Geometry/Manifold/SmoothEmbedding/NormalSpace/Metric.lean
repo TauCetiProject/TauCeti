@@ -163,7 +163,7 @@ def normalContMDiffRiemannianMetric (f : SmoothEmbedding I J n M N)
   -- Test the bilinear field on two copies of a local normal frame.
   have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame
     (I := I) (J := I) (n := m) (F := P)
-    (V := fun y : M ↦ f.isImmersion.NormalSpace y hn) b (f := id)
+    (V := fun y : M ↦ f.isImmersion.NormalSpace y hn) b (f := _root_.id)
     (e := e) (u := e.baseSet) (A := A) contMDiffOn_id (fun _ hy ↦ hy)
     (fun i j ↦ contMDiffOn_normalMetric_localFrame f hn hm hdim x i j)
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
