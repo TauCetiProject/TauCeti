@@ -81,7 +81,7 @@ structure ModuleOverlapDatum where
   θ : (res N) ⊗[R] S ≃ₗ[S] S ⊗[R] (res N)
   /-- `θ` is linear for the second factors: `θ (n ⊗ c b) = (1 ⊗ c) • θ (n ⊗ b)`. -/
   θ_tmul_mul (n : res N) (b c : S) :
-    θ (n ⊗ₜ (c * b)) = (DistribSMul.toLinearMap R (res N) c).baseChange S (θ (n ⊗ₜ b))
+    θ (n ⊗ₜ (c * b)) = (Algebra.lsmul R R (res N) c).baseChange S (θ (n ⊗ₜ b))
   /-- The cocycle condition `θ₁₂ ∘ θ₀₁ = θ₀₂` on `N ⊗_R S ⊗_R S`. -/
   cocycle : TensorOverlap.baseChange12 (θ.toLinearMap.restrictScalars R) ∘ₗ
       TensorOverlap.baseChange01 (θ.toLinearMap.restrictScalars R) =

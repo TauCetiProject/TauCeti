@@ -286,8 +286,7 @@ private theorem lTensor_comm_assoc_baseChange_toLinearMap (b c : S) (x : S ⊗[R
   | tmul a n => simp [scaleTail]
 
 variable {d}
-variable (hcounit : ∀ m, (LinearMap.id : M →ₗ[R] M).liftBaseChange S (d m) = m)
-  (hcoassoc : ∀ m, (d.restrictScalars R).baseChange S (d m) =
+variable (hcoassoc : ∀ m, (d.restrictScalars R).baseChange S (d m) =
     (TensorProduct.mk R S M 1).baseChange S (d m))
 include hcoassoc
 
