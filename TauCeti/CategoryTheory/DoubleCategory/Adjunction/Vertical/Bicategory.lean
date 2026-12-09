@@ -408,10 +408,8 @@ theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
           _ ⟨a⟩ ⟨b⟩ F).hom.hom =
       (@CategoryTheory.Bicategory.leftUnitor (Co (Adj B)) _
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom :=
-  (congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map
-    (verticalPreimage_leftUnitor (B := B) (a := Co.co (⟨a⟩ : Adj B))
-      (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F))).symm.trans
-    ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage _)
+  eq_of_heq ((heq_of_eq (verticalGeneratorEvaluation_map₂ B _)).symm.trans
+    ((verticalGeneratorEvaluation B).map₂_leftUnitor_hom_heq (a := ⟨a⟩) (b := ⟨b⟩) F))
 
 /-- Vertical singleton evaluation sends the generator right unitor to the right unitor in the
 2-cell dual of specified adjunctions. -/
@@ -421,10 +419,8 @@ theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
           _ ⟨a⟩ ⟨b⟩ F).hom.hom =
       (@CategoryTheory.Bicategory.rightUnitor (Co (Adj B)) _
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom :=
-  (congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map
-    (verticalPreimage_rightUnitor (B := B) (a := Co.co (⟨a⟩ : Adj B))
-      (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F))).symm.trans
-    ((fullyFaithfulVerticalGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage _)
+  eq_of_heq ((heq_of_eq (verticalGeneratorEvaluation_map₂ B _)).symm.trans
+    ((verticalGeneratorEvaluation B).map₂_rightUnitor_hom_heq (a := ⟨a⟩) (b := ⟨b⟩) F))
 
 /-- The reversed left component of the vertical left-unitor square of `L(B)` is the inverse
 ambient left unitor on `F.l`. -/

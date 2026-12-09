@@ -197,13 +197,9 @@ theorem cellEquiv_verticalRepresentation_repIso_hom
         ((verticalRepresentation B).repIso l).hom.cell =
       (λ_ ((verticalRepresentation B).rep l).l).hom ≫
         eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l)) ≫
-          (ρ_ l.evalAdjunction.l).inv := by
-  rw [← (verticalCellEquiv l _).symm_apply_apply ((verticalRepresentation B).repIso l).hom.cell,
-    verticalCellEquiv_verticalRepresentation_repIso_hom]
-  -- Unfold `Path.evalAdjunction_toPath` on the singleton representative before applying
-  -- `cellEquiv_verticalCellEquiv_symm`.
-  erw [cellEquiv_verticalCellEquiv_symm]
-  rfl
+          (ρ_ l.evalAdjunction.l).inv :=
+  cellEquiv_eq_of_verticalEvaluation_map_eqToHom ((verticalRepresentation B).repIso l).hom
+    (verticalRepresentation_rep B l) (verticalRepresentation_repIso_hom l)
 
 /-- Under `cellEquiv`, the inverse recursive vertical comparison cell is the reversed
 equality transport between evaluated left adjoints flanked by the horizontal unitors. -/
@@ -214,13 +210,9 @@ theorem cellEquiv_verticalRepresentation_repIso_inv
         ((verticalRepresentation B).repIso l).inv.cell =
       (λ_ l.evalAdjunction.l).hom ≫
         eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) ≫
-          (ρ_ ((verticalRepresentation B).rep l).l).inv := by
-  rw [← (verticalCellEquiv _ l).symm_apply_apply ((verticalRepresentation B).repIso l).inv.cell,
-    verticalCellEquiv_verticalRepresentation_repIso_inv]
-  -- Unfold `Path.evalAdjunction_toPath` on the singleton representative before applying
-  -- `cellEquiv_verticalCellEquiv_symm`.
-  erw [cellEquiv_verticalCellEquiv_symm]
-  rfl
+          (ρ_ ((verticalRepresentation B).rep l).l).inv :=
+  cellEquiv_eq_of_verticalEvaluation_map_eqToHom ((verticalRepresentation B).repIso l).inv
+    (verticalRepresentation_rep B l).symm (verticalRepresentation_repIso_inv l)
 
 /-- Vertical globular evaluation preserves right whiskering, with the specified
 adjunction path comparisons at the source and target. -/

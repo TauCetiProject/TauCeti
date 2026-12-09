@@ -208,21 +208,52 @@ theorem mates_verticalPathEvaluation :
     (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
       (verticalPathEvaluation B) =
         leftAdjointDoubleCategory.verticalPathEvaluation B := by
-  refine Pseudofunctor.hext ?_
-    (fun a ↦ (Pseudofunctor.comp_mapId_heq _ _
-      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).mapId_eq_eqToIso a)).trans
-      (heq_of_eq (verticalPathEvaluation_mapId B _)))
-    (fun p q ↦ (Pseudofunctor.comp_mapComp_heq _ _
-      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).mapComp_eq_eqToIso p q)).trans
-      (heq_of_eq (verticalPathEvaluation_mapComp B _ _)))
-  -- The underlying prelax functors agree definitionally on objects and arrows, and on 2-cells
-  -- via `verticalEvaluation_mates_map`.
-  dsimp only [Pseudofunctor.comp, PrelaxFunctor.comp, PrelaxFunctorStruct.comp, Prefunctor.comp,
-    verticalPathEvaluation, leftAdjointDoubleCategory.verticalPathEvaluation]
-  congr 1
-  congr 1
-  funext a b p q α
-  exact verticalEvaluation_mates_map B α
+  have hcancel :
+      (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
+        (matesDoubleIso B).inv.transpose.mapHorizontalBicategory.toPseudofunctor =
+          (StrictPseudofunctor.id _).toPseudofunctor := by
+    rw [← StrictPseudofunctor.comp_toPseudofunctor,
+      ← StrictDoubleFunctor.comp_mapHorizontalBicategory,
+      ← StrictDoubleFunctor.transpose_comp, (matesDoubleIso B).hom_inv_id,
+      StrictDoubleFunctor.transpose_id, StrictDoubleFunctor.id_mapHorizontalBicategory]
+  calc
+    (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
+        (verticalPathEvaluation B)
+      = ((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.comp
+          (matesDoubleIso B).inv.transpose.mapHorizontalBicategory).toPseudofunctor.comp
+          (leftAdjointDoubleCategory.verticalPathEvaluation B) :=
+        Pseudofunctor.hext rfl
+          (fun a ↦
+            (Pseudofunctor.comp_mapId_heq _ _
+              ((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.mapId_eq_eqToIso
+                a)).trans
+            ((Pseudofunctor.comp_mapId_heq _ _
+              ((matesDoubleIso B).inv.transpose.mapHorizontalBicategory.mapId_eq_eqToIso
+                _)).trans
+            (Pseudofunctor.comp_mapId_heq _ _
+              (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.comp
+                (matesDoubleIso B).inv.transpose.mapHorizontalBicategory).mapId_eq_eqToIso
+                  a)).symm))
+          (fun p q ↦
+            (Pseudofunctor.comp_mapComp_heq _ _
+              ((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.mapComp_eq_eqToIso
+                p q)).trans
+            ((Pseudofunctor.comp_mapComp_heq _ _
+              ((matesDoubleIso B).inv.transpose.mapHorizontalBicategory.mapComp_eq_eqToIso
+                _ _)).trans
+            (Pseudofunctor.comp_mapComp_heq _ _
+              (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.comp
+                (matesDoubleIso B).inv.transpose.mapHorizontalBicategory).mapComp_eq_eqToIso
+                  p q)).symm))
+    _ = (StrictPseudofunctor.id _).toPseudofunctor.comp
+          (leftAdjointDoubleCategory.verticalPathEvaluation B) := by
+        rw [StrictPseudofunctor.comp_toPseudofunctor, hcancel]
+    _ = leftAdjointDoubleCategory.verticalPathEvaluation B :=
+        Pseudofunctor.hext rfl
+          (fun a ↦ Pseudofunctor.comp_mapId_heq _ _
+            ((StrictPseudofunctor.id _).mapId_eq_eqToIso a))
+          (fun p q ↦ Pseudofunctor.comp_mapComp_heq _ _
+            ((StrictPseudofunctor.id _).mapComp_eq_eqToIso p q))
 
 /-- Evaluating the right-adjoint vertical nullary comparison gives the identity conjugate pair. -/
 @[simp]

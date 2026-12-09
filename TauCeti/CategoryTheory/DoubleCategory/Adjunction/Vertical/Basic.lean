@@ -286,16 +286,13 @@ theorem cellEquiv_eq_of_verticalEvaluation_map_eqToHom
     (hα : (verticalEvaluation B a b).map α = eqToHom (congrArg Opposite.op h.symm)) :
     cellEquiv Path.nil Path.nil l.edge r.edge α.cell =
       (λ_ r.edge.evalAdjunction.l).hom ≫
-        eqToHom (congrArg Adj.Hom.l h) ≫ (ρ_ l.edge.evalAdjunction.l).inv := by
-  have hcell : α.cell =
-      (verticalCellEquiv l.edge r.edge).symm (eqToHom (congrArg Adj.Hom.l h)) := by
-    have hτ := verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
-      (l := l.edge) (r := r.edge) α h hα
-    exact ((verticalCellEquiv l.edge r.edge).symm_apply_apply
-      (α.cell : (leftAdjointDoubleCategory B).Cell Path.nil Path.nil l.edge r.edge)).symm.trans
-      (congrArg _ hτ)
-  exact (congrArg (cellEquiv Path.nil Path.nil l.edge r.edge) hcell).trans
-    (cellEquiv_verticalCellEquiv_symm l.edge r.edge _)
+        eqToHom (congrArg Adj.Hom.l h) ≫ (ρ_ l.edge.evalAdjunction.l).inv :=
+  (cellEquiv_verticalGlobular α).trans
+    (congrArg (fun σ ↦ (λ_ r.edge.evalAdjunction.l).hom ≫ σ ≫ (ρ_ l.edge.evalAdjunction.l).inv)
+      ((verticalEvaluation_map_τl B α).trans
+        ((congrArg (verticalCellEquiv l.edge r.edge) (VerticalGlobular.homEquiv_apply α)).trans
+          (verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+            (l := l.edge) (r := r.edge) α h hα))))
 
 /-- Represent vertical paths by identity and composite specified adjunctions. The two
 comparison isomorphisms evaluate to identities on the full adjunction data. The body is
