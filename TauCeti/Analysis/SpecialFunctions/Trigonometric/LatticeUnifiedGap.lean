@@ -15,11 +15,11 @@ On the open `N`-site tight-binding chain with `2 ≤ N` the two lowest levels of
 (`t > 0`) are `-2 t cos (π / (N + 1))` and `-2 t cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra
 of Graphs*, Springer Universitext (2012), §1.4.4, p. 9), so their difference in units of `t` is
 `chainSpectralGap N`. The dimensionless mass constant is `massConstantSq d = C_N(d)² - 1`, where
-`CoherenceConstantSq d` is a closed form in the size `d` only; for `2 ≤ d` and nonzero hopping it
+`coherenceConstantSq d` is a closed form in the size `d` only; for `2 ≤ d` and nonzero hopping it
 is the squared energy–position uncertainty ratio of the maximal-current state on the `d`-site open
 chain. The unified lattice gap is the smaller of the two.
 
-Every statement is proved here: `1 < C_N(d)²` for `4 ≤ d` is `one_lt_CoherenceConstantSq`
+Every statement is proved here: `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenceConstantSq`
 (`TightBindingCoherencePos`), which is also `TightBindingChain.one_lt_uncertaintyRatio` in physlib.
 
 ## Main results
@@ -59,7 +59,7 @@ noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
 
 /-- Dimensionless mass constant `C_N(d)² - 1`. -/
-noncomputable def massConstantSq (d : ℕ) : ℝ := CoherenceConstantSq d - 1
+noncomputable def massConstantSq (d : ℕ) : ℝ := coherenceConstantSq d - 1
 
 /-- Unified lattice gap: the smaller of the chain spectral gap and the mass constant. -/
 noncomputable def latticeUnifiedGap (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
@@ -127,20 +127,20 @@ theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
 
 /-- The mass constant vanishes at `d = 2`. -/
 theorem massConstantSq_two : massConstantSq 2 = 0 := by
-  rw [massConstantSq, CoherenceConstantSq_two, sub_self]
+  rw [massConstantSq, coherenceConstantSq_two, sub_self]
 
 /-- The mass constant vanishes at `d = 3`. -/
 theorem massConstantSq_three : massConstantSq 3 = 0 := by
-  rw [massConstantSq, CoherenceConstantSq_three, sub_self]
+  rw [massConstantSq, coherenceConstantSq_three, sub_self]
 
 /-- Closed form of the mass constant at `d = 4`. -/
 theorem massConstantSq_four_eq : massConstantSq 4 = (94 - 42 * √5) / 5 := by
-  rw [massConstantSq, CoherenceConstantSq_four_eq]
+  rw [massConstantSq, coherenceConstantSq_four_eq]
   ring
 
-/-- The mass constant is positive for every `d ≥ 4` (`one_lt_CoherenceConstantSq`). -/
+/-- The mass constant is positive for every `d ≥ 4` (`one_lt_coherenceConstantSq`). -/
 theorem massConstantSq_pos {d : ℕ} (hd : 4 ≤ d) : 0 < massConstantSq d :=
-  sub_pos.mpr (one_lt_CoherenceConstantSq d hd)
+  sub_pos.mpr (one_lt_coherenceConstantSq d hd)
 
 /-- For `2 ≤ d`, the mass constant vanishes exactly at `d = 2, 3`. -/
 theorem massConstantSq_eq_zero_iff {d : ℕ} (hd : 2 ≤ d) :
@@ -173,7 +173,7 @@ theorem latticeUnifiedGap_four_four :
 /-- The closed form `1 / C_N(d)²`, a function of the size `d` only. For `2 ≤ d` and nonzero
 hopping it is the Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the
 maximal-current state (physlib `TightBindingChain.mandelstamTammRatio_maxCurrentState`). -/
-noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / CoherenceConstantSq d
+noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / coherenceConstantSq d
 
 /-- The closed form equals `1` at `d = 2` (with nonzero hopping, Mandelstam–Tamm and Cramér–Rao
 are attained). -/
@@ -192,13 +192,13 @@ theorem mandelstamTammRatio_three : mandelstamTammRatio 3 = 1 := by
 /-- From `d = 4` on the closed form is below `1` (with nonzero hopping, Mandelstam–Tamm and
 Cramér–Rao are both missed). -/
 theorem mandelstamTammRatio_lt_one {d : ℕ} (hd : 4 ≤ d) : mandelstamTammRatio d < 1 := by
-  have h := one_lt_CoherenceConstantSq d hd
+  have h := one_lt_coherenceConstantSq d hd
   rw [mandelstamTammRatio]
   exact (div_lt_one (by linarith)).mpr h
 
 /-- The deficit of the Mandelstam–Tamm ratio is the mass constant over `C_N(d)²`. -/
-theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : CoherenceConstantSq d ≠ 0) :
-    1 - mandelstamTammRatio d = massConstantSq d / CoherenceConstantSq d := by
+theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : coherenceConstantSq d ≠ 0) :
+    1 - mandelstamTammRatio d = massConstantSq d / coherenceConstantSq d := by
   rw [mandelstamTammRatio, massConstantSq]
   field_simp
 
