@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.NumericalAnalysis.Galerkin.SaddlePoint
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.NumericalAnalysis.Galerkin.DiscreteInfSup
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -296,12 +297,6 @@ theorem norm_sub_le_of_isDiscreteMixedSolution_of_le_ker {αh βh : ℝ}
 end Basic
 
 section WellPosedness
-
-/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
-private theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E]
-    [SeminormedAddGroup F] {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖)
-    (hy : y = 0) : x = 0 :=
-  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
 
 variable {𝕜 V Q : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
