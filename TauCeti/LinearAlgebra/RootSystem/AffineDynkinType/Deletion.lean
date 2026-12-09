@@ -63,7 +63,7 @@ with the node it is deleted from. So the theorems below assume only
 * `TauCeti.AffineDynkinType.rank_finiteType_add_one` and
   `TauCeti.AffineDynkinType.Valid.finiteType`: the finite type has one node fewer, and is valid
   when the affine type is.
-* `TauCeti.DynkinType.exists_affineDynkinType_embedding`: every valid simply-laced Dynkin diagram
+* `TauCeti.DynkinType.exists_affineDynkinType_embedding`: every valid Dynkin diagram
   is an induced subgraph of the graph of a valid affine diagram other than `Ã₁`.
 
 ## References
@@ -492,16 +492,21 @@ def bourbakiGraphEmbedding {t : AffineDynkinType} (ht : t.Valid) :
 
 end AffineDynkinType
 
-/-- **Every simply-laced Dynkin diagram is an induced subgraph of an affine diagram.** The diagram
-of a valid simply-laced Dynkin type embeds, as an induced subgraph, into the graph of a valid
-affine simply-laced diagram other than `Ã₁`. For every type but `A₁` this is the affine diagram of
-the same name, with the deletion embedding `TauCeti.AffineDynkinType.bourbakiGraphEmbedding`; the
-single node of `A₁` is sent into the triangle `Ã₂`, since the affine diagram `Ã₁` of the same name
-is not a simple graph. -/
-theorem DynkinType.exists_affineDynkinType_embedding {s : DynkinType} (hs : s.Valid)
-    (hl : s.IsSimplyLaced) :
+/-- **Every Dynkin diagram is an induced subgraph of an affine diagram.** The underlying simple
+graph of a valid Dynkin type embeds, as an induced subgraph, into the graph of a valid affine
+simply-laced diagram other than `Ã₁`. First replace the type by a simply-laced one with the same
+diagram. For every such type but `A₁`, use the affine diagram of the same name and the deletion
+embedding `TauCeti.AffineDynkinType.bourbakiGraphEmbedding`; send the single node of `A₁` into the
+triangle `Ã₂`, since the affine diagram `Ã₁` of the same name is not a simple graph. -/
+theorem DynkinType.exists_affineDynkinType_embedding {s : DynkinType} (hs : s.Valid) :
     ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧
       Nonempty (diagramGraph s.cartanMatrix ↪g t.graph) := by
+  obtain ⟨s, hl, hv, ⟨e⟩⟩ := s.exists_isSimplyLaced_diagramGraph_iso
+  have hs := hv hs
+  suffices ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧
+      Nonempty (diagramGraph s.cartanMatrix ↪g t.graph) by
+    obtain ⟨t, ht, hg, ⟨f⟩⟩ := this
+    exact ⟨t, ht, hg, ⟨e.toEmbedding.trans f⟩⟩
   cases s with
   | A n =>
     obtain rfl | hn := eq_or_ne n 1

@@ -106,8 +106,8 @@ theorem Connected.exists_embedding_of_largestEigenvalue_le_two (hG : G.Connected
     (h : G.largestEigenvalue ≤ 2) :
     ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ↪g t.graph) := by
   obtain hlt | heq := h.lt_or_eq
-  · obtain ⟨s, hs, hl, ⟨e⟩⟩ := hG.largestEigenvalue_lt_two_iff.mp hlt
-    obtain ⟨t, ht, hg, ⟨f⟩⟩ := DynkinType.exists_affineDynkinType_embedding hs hl
+  · obtain ⟨s, hs, -, ⟨e⟩⟩ := hG.largestEigenvalue_lt_two_iff.mp hlt
+    obtain ⟨t, ht, hg, ⟨f⟩⟩ := DynkinType.exists_affineDynkinType_embedding hs
     exact ⟨t, ht, hg, ⟨e.toEmbedding.trans f⟩⟩
   · obtain ⟨t, ⟨ht, hg, ⟨e⟩⟩, -⟩ := hG.largestEigenvalue_eq_two_iff.mp heq
     exact ⟨t, ht, hg, ⟨e.toEmbedding⟩⟩
