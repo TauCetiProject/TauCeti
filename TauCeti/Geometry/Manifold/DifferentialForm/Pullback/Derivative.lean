@@ -118,7 +118,10 @@ theorem hasDerivAt_mpullback_family_zero {p : ℝ → M → N} {t : ℝ} {x : M}
       (Manifold.hasMFDerivAt_curveVelocity hp))).congr_of_eventuallyEq
         (Eventually.of_forall fun u ↦ ?_) |>.congr_deriv ?_
   · -- The two sides are `constOfIsEmpty (g (p u x))`, the second read through the equivalence.
-    rw [mpullback_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty]
+    simp only [mpullback_ofFunction, RoughForm.ofFunction_apply_eq_constOfIsEmpty,
+      Function.comp_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      ContinuousAlternatingMap.constOfIsEmptyLIE_apply]
+    -- The sides differ only in the domain, `TangentSpace I x`, which is by definition `E`.
     rfl
   -- `dg` takes the velocity `V_t x` to the derivative of `g` along it.
   · have hd : contractionAlongMap I I' (p t) (fun y ↦ Manifold.curveVelocity I' (fun u ↦ p u y) t)
@@ -127,8 +130,9 @@ theorem hasDerivAt_mpullback_family_zero {p : ℝ → M → N} {t : ℝ} {x : M}
             (mvfderiv I' g (p t x) (Manifold.curveVelocity I' (fun u ↦ p u x) t)) := by
       ext v
       -- Both sides are `dg (V_t x)`: the left inserts `V_t x` into slot `0` of `dg`.
-      rw [contractionAlongMap_apply, mextDeriv_ofFunction]
-      rfl
+      rw [contractionAlongMap_apply, mextDeriv_ofFunction,
+        ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero,
+        ContinuousAlternatingMap.constOfIsEmpty_apply]
     exact hd.symm
 
 variable [IsManifold I 2 M] [I.Boundaryless] [IsManifold I' 2 N]
