@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # The factor `1 + t m` for real `t`
@@ -16,7 +17,9 @@ import Mathlib.Tactic.Ring
 For real `t` and complex `m` off the real axis, `1 + t m` does not vanish, and the kernel
 `t / (1 + t m)` is bounded by `|Im m|⁻¹`, with imaginary part `-Im m |t / (1 + t m)|²`. These are
 the kernels of Silverstein's equation for the companion transform of a population covariance
-spectrum. Also `Im m ≤ |m| |1 + t m|`, which bounds the kernel in terms of `t` and `m`.
+spectrum. Also `|Im m| ≤ |m| |1 + t m|`, which bounds the kernel in terms of `t` and `m`:
+`|Im m| |t / (1 + t m)| ≤ |m| |t|`, and `|t / (1 + t m)| ≤ |t| + t² / s` when `s |m|² ≤ Im m`
+for some `s > 0`.
 -/
 
 public section
@@ -26,12 +29,8 @@ open Complex
 namespace Complex
 
 /-- For real `t` and `m` off the real axis, `1 + t m ≠ 0`. -/
-theorem one_add_ofReal_mul_ne_zero {m : ℂ} (hm : m.im ≠ 0) (t : ℝ) : 1 + (t : ℂ) * m ≠ 0 := by
-  intro h
-  have h₁ : t * m.im = 0 := by simpa using congrArg im h
-  rcases mul_eq_zero.1 h₁ with rfl | h₂
-  · simp at h
-  · exact hm h₂
+theorem one_add_ofReal_mul_ne_zero {m : ℂ} (hm : m.im ≠ 0) (t : ℝ) : 1 + (t : ℂ) * m ≠ 0 :=
+  slitPlane_ne_zero (TauCeti.one_add_ofReal_mul_mem_slitPlane hm t)
 
 /-- For real `t` and `m` off the real axis, `|t / (1 + t m)| ≤ |Im m|⁻¹`. -/
 theorem norm_ofReal_div_one_add_ofReal_mul_le {m : ℂ} (hm : m.im ≠ 0) (t : ℝ) :
@@ -48,18 +47,59 @@ theorem norm_ofReal_div_one_add_ofReal_mul_le {m : ℂ} (hm : m.im ≠ 0) (t : �
 theorem im_ofReal_div_one_add_ofReal_mul (t : ℝ) (m : ℂ) :
     ((t : ℂ) / (1 + t * m)).im = -m.im * ‖(t : ℂ) / (1 + t * m)‖ ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_div, Complex.normSq_ofReal, Complex.div_im]
-  simp
+  simp only [ofReal_im, add_re, one_re, mul_re, ofReal_re, zero_mul, sub_zero, zero_div, add_im,
+    one_im, mul_im, add_zero, zero_add, zero_sub, neg_mul, neg_inj]
   ring
 
-/-- For real `t`, `Im m ≤ |m| |1 + t m|`, since `Im (conj m (1 + t m)) = -Im m`. -/
-theorem im_le_norm_mul_norm_one_add_ofReal_mul (m : ℂ) (t : ℝ) :
-    m.im ≤ ‖m‖ * ‖1 + (t : ℂ) * m‖ := by
+/-- For real `t`, `|Im m| ≤ |m| |1 + t m|`, since `Im (conj m (1 + t m)) = -Im m`. -/
+theorem abs_im_le_norm_mul_norm_one_add_ofReal_mul (m : ℂ) (t : ℝ) :
+    |m.im| ≤ ‖m‖ * ‖1 + (t : ℂ) * m‖ := by
   have him : ((starRingEnd ℂ) m * (1 + t * m)).im = -m.im := by
     simp only [mul_im, conj_re, conj_im, add_re, add_im, one_re, one_im, mul_re, ofReal_re,
       ofReal_im]
     ring
-  calc m.im ≤ |((starRingEnd ℂ) m * (1 + t * m)).im| := by rw [him, abs_neg]; exact le_abs_self _
+  calc |m.im| = |((starRingEnd ℂ) m * (1 + t * m)).im| := by rw [him, abs_neg]
     _ ≤ ‖(starRingEnd ℂ) m * (1 + t * m)‖ := abs_im_le_norm _
     _ = ‖m‖ * ‖1 + (t : ℂ) * m‖ := by rw [norm_mul, Complex.norm_conj]
+
+/-- For real `t`, `|Im m| |t / (1 + t m)| ≤ |m| |t|`. -/
+theorem abs_im_mul_norm_ofReal_div_one_add_ofReal_mul_le (m : ℂ) (t : ℝ) :
+    |m.im| * ‖(t : ℂ) / (1 + t * m)‖ ≤ ‖m‖ * |t| := by
+  rw [norm_div, Complex.norm_real, Real.norm_eq_abs]
+  rcases eq_or_ne (1 + (t : ℂ) * m) 0 with h | h
+  · rw [h, norm_zero, div_zero, mul_zero]
+    positivity
+  rw [mul_div_assoc', div_le_iff₀ (norm_pos_iff.2 h)]
+  calc |m.im| * |t| ≤ ‖m‖ * ‖1 + (t : ℂ) * m‖ * |t| := by
+        gcongr
+        exact abs_im_le_norm_mul_norm_one_add_ofReal_mul m t
+    _ = ‖m‖ * |t| * ‖1 + (t : ℂ) * m‖ := by ring
+
+/-- If `s |m|² ≤ Im m` for some `s > 0`, then `|t / (1 + t m)| ≤ |t| + t² / s` for real `t`. -/
+theorem norm_ofReal_div_one_add_ofReal_mul_le_abs_add {m : ℂ} {s : ℝ} (hs : 0 < s)
+    (hP : s * ‖m‖ ^ 2 ≤ m.im) (t : ℝ) :
+    ‖(t : ℂ) / (1 + t * m)‖ ≤ |t| + t ^ 2 / s := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · rw [mul_zero, add_zero, div_one, Complex.norm_real, Real.norm_eq_abs]
+    exact le_add_of_nonneg_right (by positivity)
+  have hm : 0 < m.im := (mul_pos hs (pow_pos (norm_pos_iff.2 hm0) 2)).trans_le hP
+  have hd := one_add_ofReal_mul_ne_zero hm.ne' t
+  have hsplit : (t : ℂ) / (1 + t * m) = t - t * (t * m / (1 + t * m)) := by
+    field_simp
+    ring
+  have hbd : ‖(t : ℂ) * m / (1 + t * m)‖ ≤ |t| / s := by
+    -- `Im m ≤ |m| |1 + t m|`, so `|t m / (1 + t m)| ≤ |t| |m|² / Im m ≤ |t| / s`.
+    have hd' := (le_abs_self _).trans (abs_im_le_norm_mul_norm_one_add_ofReal_mul m t)
+    have hpos := norm_pos_iff.2 hd
+    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs, div_le_div_iff₀ hpos hs]
+    have := mul_le_mul_of_nonneg_left hd' (by positivity : 0 ≤ |t| * ‖m‖)
+    nlinarith [abs_nonneg t, norm_nonneg m, mul_le_mul_of_nonneg_left hP (abs_nonneg t)]
+  rw [hsplit]
+  calc ‖(t : ℂ) - t * (t * m / (1 + t * m))‖ ≤ ‖(t : ℂ)‖ + ‖(t : ℂ)‖ * (|t| / s) := by
+        refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
+        rw [norm_mul]
+        gcongr
+    _ = |t| + t ^ 2 / s := by
+        rw [Complex.norm_real, Real.norm_eq_abs, mul_div_assoc', ← sq, sq_abs]
 
 end Complex

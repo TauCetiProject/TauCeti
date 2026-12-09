@@ -49,7 +49,7 @@ form a Cauchy sequence whose limit is a fixed point.
 * `TauCeti.Probability.IsSilversteinSolution.im_eq`: the imaginary part of the equation.
 * `TauCeti.Probability.IsSilversteinSolution.mul_sq_norm_mul_integral_lt_one`: the strict
   bound `y |m|² ∫ |f|² dν < 1`.
-* `TauCeti.Probability.IsSilversteinSolution.norm_le_inv_im`: every solution has
+* `TauCeti.Probability.IsSilversteinSolution.norm_le_inv_im`: for `Im z > 0`, every solution has
   `|m| ≤ (Im z)⁻¹`.
 * `TauCeti.Probability.IsSilversteinSolution.unique`: there is at most one solution.
 * `TauCeti.Probability.existsUnique_isSilversteinSolution`: if `∫ t² dν < ∞`, there is exactly
@@ -131,6 +131,18 @@ theorem norm_integral_ofReal_div_one_add_ofReal_mul_mul_sq_le [IsFiniteMeasure �
         (memLp_norm_ofReal_div_one_add_ofReal_mul hm₁)
         (memLp_norm_ofReal_div_one_add_ofReal_mul hm₂)
 
+/-- The imaginary part of `z - y ∫ t / (1 + t m) dν` is `Im z + y Im m ∫ |t / (1 + t m)|² dν`. -/
+private lemma im_sub_mul_integral [IsFiniteMeasure ν] (hm : m.im ≠ 0) :
+    (z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν).im =
+      z.im + y * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) := by
+  rw [sub_im, im_ofReal_mul, im_integral_ofReal_div_one_add_ofReal_mul hm]
+  ring
+
+/-- For `Im m ≥ 0`, `y Im m ∫ |t / (1 + t m)|² dν ≥ 0`. -/
+private lemma mul_im_mul_integral_nonneg (hm : 0 ≤ m.im) :
+    0 ≤ (y : ℝ) * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) :=
+  mul_nonneg y.coe_nonneg (mul_nonneg hm (integral_nonneg fun _ ↦ by positivity))
+
 /-- `m` solves *Silverstein's equation* for the measure `ν`, the ratio `y` and the spectral
 parameter `z`: it lies in the upper half-plane and `z = -m⁻¹ + y ∫ t / (1 + t m) dν(t)`.
 For population covariance matrices `T_p` with limiting spectral law `ν` and `p / n → y`, the
@@ -145,23 +157,26 @@ structure IsSilversteinSolution (ν : Measure ℝ) (y : ℝ≥0) (z m : ℂ) : P
 
 namespace IsSilversteinSolution
 
+/-- A solution of Silverstein's equation is nonzero. -/
+theorem ne_zero (h : IsSilversteinSolution ν y z m) : m ≠ 0 :=
+  fun h' ↦ by simpa [h'] using h.im_pos
+
 variable [IsFiniteMeasure ν]
 
 /-- The imaginary part of Silverstein's equation: `Im z = Im m (|m|⁻² - y ∫ |t / (1 + t m)|² dν)`.
 -/
 theorem im_eq (h : IsSilversteinSolution ν y z m) :
     z.im = m.im * ((‖m‖ ^ 2)⁻¹ - y * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) := by
-  conv_lhs => rw [h.eq_neg_inv_add_mul_integral]
-  rw [add_im, neg_im, inv_im, im_ofReal_mul,
-    im_integral_ofReal_div_one_add_ofReal_mul h.im_pos.ne', ← Complex.sq_norm]
-  ring
+  have hw : z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν = -m⁻¹ := by
+    linear_combination h.eq_neg_inv_add_mul_integral
+  have him := im_sub_mul_integral (ν := ν) (y := y) (z := z) h.im_pos.ne'
+  rw [hw, neg_im, inv_im, ← Complex.sq_norm] at him
+  linear_combination -him
 
 /-- At a solution with `Im z > 0`, `y |m|² ∫ |t / (1 + t m)|² dν < 1`. -/
 theorem mul_sq_norm_mul_integral_lt_one (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) :
     y * ‖m‖ ^ 2 * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν < 1 := by
-  have hm : 0 < ‖m‖ ^ 2 := by
-    have : m ≠ 0 := fun h' ↦ by simpa [h'] using h.im_pos
-    positivity
+  have hm : 0 < ‖m‖ ^ 2 := pow_pos (norm_pos_iff.2 h.ne_zero) 2
   have hlt : (y : ℝ) * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν < (‖m‖ ^ 2)⁻¹ := by
     have := h.im_eq ▸ hz
     exact sub_pos.1 (pos_of_mul_pos_right this h.im_pos.le)
@@ -169,21 +184,19 @@ theorem mul_sq_norm_mul_integral_lt_one (h : IsSilversteinSolution ν y z m) (hz
     _ < ‖m‖ ^ 2 * (‖m‖ ^ 2)⁻¹ := by gcongr
     _ = 1 := mul_inv_cancel₀ hm.ne'
 
-/-- Every solution of Silverstein's equation satisfies `|m| ≤ (Im z)⁻¹`: by the equation `m⁻¹` is
-`y ∫ t / (1 + t m) dν - z`, whose imaginary part is at most `-Im z`. -/
+/-- For `Im z > 0`, every solution of Silverstein's equation satisfies `|m| ≤ (Im z)⁻¹`. -/
 theorem norm_le_inv_im (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) : ‖m‖ ≤ z.im⁻¹ := by
-  have hm0 : m ≠ 0 := fun h' ↦ by simpa [h'] using h.im_pos
-  have hinv : m⁻¹ = y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν - z := by
+  -- By the equation, `-m⁻¹ = z - y ∫ t / (1 + t m) dν` has imaginary part at least `Im z`.
+  have hw : z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν = -m⁻¹ := by
     linear_combination h.eq_neg_inv_add_mul_integral
   have him : z.im ≤ -(m⁻¹).im := by
-    rw [hinv, sub_im, im_ofReal_mul, im_integral_ofReal_div_one_add_ofReal_mul h.im_pos.ne']
-    have : 0 ≤ (y : ℝ) * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) :=
-      mul_nonneg y.coe_nonneg (mul_nonneg h.im_pos.le (integral_nonneg fun _ ↦ by positivity))
-    linarith
+    have h' := im_sub_mul_integral (ν := ν) (y := y) (z := z) h.im_pos.ne'
+    rw [hw, neg_im] at h'
+    linarith [mul_im_mul_integral_nonneg (ν := ν) (y := y) h.im_pos.le]
   have hle : z.im ≤ ‖m‖⁻¹ := by
     rw [← norm_inv]
     exact him.trans ((neg_le_abs _).trans (abs_im_le_norm _))
-  exact (le_inv_comm₀ hz (norm_pos_iff.2 hm0)).1 hle
+  exact (le_inv_comm₀ hz (norm_pos_iff.2 h.ne_zero)).1 hle
 
 /-- *Uniqueness of the solution of Silverstein's equation*: for a finite measure `ν`, `y ≥ 0` and
 `z` in the upper half-plane, the equation `z = -m⁻¹ + y ∫ t / (1 + t m) dν(t)` has at most one
@@ -191,8 +204,8 @@ solution `m` in the upper half-plane (Silverstein–Bai 1995, §5). -/
 theorem unique (h₁ : IsSilversteinSolution ν y z m₁) (h₂ : IsSilversteinSolution ν y z m₂)
     (hz : 0 < z.im) : m₁ = m₂ := by
   by_contra hne
-  have hm₁ : m₁ ≠ 0 := fun h ↦ by simpa [h] using h₁.im_pos
-  have hm₂ : m₂ ≠ 0 := fun h ↦ by simpa [h] using h₂.im_pos
+  have hm₁ := h₁.ne_zero
+  have hm₂ := h₂.ne_zero
   set I := ∫ t, (t : ℂ) / (1 + t * m₁) * ((t : ℂ) / (1 + t * m₂)) ∂ν
   -- Subtracting the two equations gives `1 = y m₁ m₂ ∫ f₁ f₂ dν`.
   have hone : 1 = (y : ℂ) * m₁ * m₂ * I := by
@@ -228,7 +241,8 @@ end IsSilversteinSolution
 /-! ### Existence by iteration -/
 
 /-- The map `m ↦ -(z - y ∫ t / (1 + t m) dν)⁻¹`. Its fixed points in the upper half-plane are the
-solutions of Silverstein's equation, and it maps the upper half-plane into itself. -/
+solutions of Silverstein's equation, and for `Im z > 0` it maps the upper half-plane into itself.
+-/
 def silversteinMap (ν : Measure ℝ) (y : ℝ≥0) (z m : ℂ) : ℂ :=
   -(z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν)⁻¹
 
@@ -254,23 +268,13 @@ section Existence
 
 variable [IsFiniteMeasure ν]
 
-/-- In the upper half-plane, the imaginary part of `z - y ∫ t / (1 + t m) dν` is
-`Im z + y Im m ∫ |t / (1 + t m)|² dν`. -/
-private lemma im_sub_mul_integral (hm : m.im ≠ 0) :
-    (z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν).im =
-      z.im + y * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) := by
-  rw [sub_im, im_ofReal_mul, im_integral_ofReal_div_one_add_ofReal_mul hm]
-  ring
-
 /-- For `Im z > 0` and `m` in the upper half-plane, `z - y ∫ t / (1 + t m) dν ≠ 0`. -/
 private lemma sub_mul_integral_ne_zero (hz : 0 < z.im) (hm : 0 < m.im) :
     z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν ≠ 0 := by
   intro h
   have := im_sub_mul_integral (ν := ν) (y := y) (z := z) hm.ne'
   rw [h, zero_im] at this
-  have : 0 ≤ (y : ℝ) * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) :=
-    mul_nonneg y.coe_nonneg (mul_nonneg hm.le (integral_nonneg fun _ ↦ by positivity))
-  linarith
+  linarith [mul_im_mul_integral_nonneg (ν := ν) (y := y) hm.le]
 
 /-- The imaginary part of `silversteinMap ν y z m` is
 `|silversteinMap ν y z m|² (Im z + y Im m ∫ |t / (1 + t m)|² dν)`. -/
@@ -286,8 +290,7 @@ theorem im_silversteinMap (hm : m.im ≠ 0) :
 theorem im_pos_and_im_mul_sq_norm_le_im_silversteinMap (hz : 0 < z.im) (hm : 0 < m.im) :
     0 < (silversteinMap ν y z m).im ∧
       z.im * ‖silversteinMap ν y z m‖ ^ 2 ≤ (silversteinMap ν y z m).im := by
-  have hJ : 0 ≤ (y : ℝ) * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) :=
-    mul_nonneg y.coe_nonneg (mul_nonneg hm.le (integral_nonneg fun _ ↦ by positivity))
+  have hJ := mul_im_mul_integral_nonneg (ν := ν) (y := y) hm.le
   have hne : silversteinMap ν y z m ≠ 0 := by
     rw [silversteinMap_def, neg_ne_zero]
     exact inv_ne_zero (sub_mul_integral_ne_zero hz hm)
@@ -300,12 +303,12 @@ private lemma im_mul_integral_le (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν) (
     (hm : 0 < m.im) (hP : z.im * ‖m‖ ^ 2 ≤ m.im) :
     m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν ≤ (∫ t, t ^ 2 ∂ν) / z.im := by
   have hpt (t : ℝ) : m.im ^ 2 * ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ≤ ‖m‖ ^ 2 * t ^ 2 := by
-    have hd := Complex.im_le_norm_mul_norm_one_add_ofReal_mul m t
-    have hpos := norm_pos_iff.2 (Complex.one_add_ofReal_mul_ne_zero hm.ne' t)
-    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, div_pow, sq_abs, ← mul_div_assoc,
-      div_le_iff₀ (by positivity)]
-    have := mul_le_mul hd hd hm.le (by positivity)
-    nlinarith [sq_nonneg t]
+    calc m.im ^ 2 * ‖(t : ℂ) / (1 + t * m)‖ ^ 2 = (|m.im| * ‖(t : ℂ) / (1 + t * m)‖) ^ 2 := by
+          rw [mul_pow, sq_abs]
+      _ ≤ (‖m‖ * |t|) ^ 2 :=
+          pow_le_pow_left₀ (by positivity)
+            (Complex.abs_im_mul_norm_ofReal_div_one_add_ofReal_mul_le m t) 2
+      _ = ‖m‖ ^ 2 * t ^ 2 := by rw [mul_pow, sq_abs]
   have hint := (memLp_norm_ofReal_div_one_add_ofReal_mul (ν := ν) hm.ne').integrable_sq
   have hle : m.im ^ 2 * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν ≤ ‖m‖ ^ 2 * ∫ t, t ^ 2 ∂ν := by
     rw [← integral_const_mul, ← integral_const_mul]
@@ -315,29 +318,6 @@ private lemma im_mul_integral_le (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν) (
   have h2 : ‖m‖ ^ 2 * (∫ t, t ^ 2 ∂ν) * z.im ≤ m.im * ∫ t, t ^ 2 ∂ν := by
     nlinarith [mul_le_mul_of_nonneg_right hP hM]
   nlinarith
-
-/-- In the region `Im z |m|² ≤ Im m`, `|t / (1 + t m)| ≤ |t| + t² / Im z`. -/
-private lemma norm_ofReal_div_one_add_ofReal_mul_le_abs_add (hz : 0 < z.im) (hm : 0 < m.im)
-    (hP : z.im * ‖m‖ ^ 2 ≤ m.im) (t : ℝ) :
-    ‖(t : ℂ) / (1 + t * m)‖ ≤ |t| + t ^ 2 / z.im := by
-  have hd := Complex.one_add_ofReal_mul_ne_zero hm.ne' t
-  have hsplit : (t : ℂ) / (1 + t * m) = t - t * (t * m / (1 + t * m)) := by
-    field_simp
-    ring
-  have hbd : ‖(t : ℂ) * m / (1 + t * m)‖ ≤ |t| / z.im := by
-    -- `Im m ≤ |m| |1 + t m|`, so `|t m / (1 + t m)| ≤ |t| |m|² / Im m ≤ |t| / Im z`.
-    have hd' := Complex.im_le_norm_mul_norm_one_add_ofReal_mul m t
-    have hpos := norm_pos_iff.2 hd
-    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs, div_le_div_iff₀ hpos hz]
-    have := mul_le_mul_of_nonneg_left hd' (by positivity : 0 ≤ |t| * ‖m‖)
-    nlinarith [abs_nonneg t, norm_nonneg m, mul_le_mul_of_nonneg_left hP (abs_nonneg t)]
-  rw [hsplit]
-  calc ‖(t : ℂ) - t * (t * m / (1 + t * m))‖ ≤ ‖(t : ℂ)‖ + ‖(t : ℂ)‖ * (|t| / z.im) := by
-        refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
-        rw [norm_mul]
-        gcongr
-    _ = |t| + t ^ 2 / z.im := by
-        rw [Complex.norm_real, Real.norm_eq_abs, mul_div_assoc', ← sq, sq_abs]
 
 /-- The contraction estimate for `silversteinMap`: writing `Φ = silversteinMap ν y z` and
 `Jᵢ = ∫ |t / (1 + t mᵢ)|² dν`,
@@ -386,8 +366,8 @@ private lemma iterate_silversteinMap_mem (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0
 /-- In the region `Im z |m|² ≤ Im m`, `Im m ≤ |m| ≤ (Im z)⁻¹`. -/
 private lemma im_le_inv_im (hz : 0 < z.im) (hm : 0 < m.im) (hP : z.im * ‖m‖ ^ 2 ≤ m.im) :
     m.im ≤ z.im⁻¹ := by
-  have h2 : m.im ≤ ‖m‖ := (le_abs_self _).trans (abs_im_le_norm _)
-  have hpos : 0 < ‖m‖ := norm_pos_iff.2 fun h ↦ by simp [h] at hm
+  have h2 : m.im ≤ ‖m‖ := im_le_norm m
+  have hpos : 0 < ‖m‖ := hm.trans_le h2
   have : z.im * ‖m‖ ≤ 1 := le_of_mul_le_mul_right (by nlinarith : z.im * ‖m‖ * ‖m‖ ≤ 1 * ‖m‖) hpos
   calc m.im ≤ z.im * ‖m‖ / z.im := by field_simp; exact h2
     _ ≤ 1 / z.im := by gcongr
@@ -401,8 +381,7 @@ private lemma mul_sq_norm_silversteinMap_le (hν : Integrable (fun t : ℝ ↦ t
       y * ((∫ t, t ^ 2 ∂ν) / z.im) / (z.im + y * ((∫ t, t ^ 2 ∂ν) / z.im)) *
         (silversteinMap ν y z m).im := by
   have ha := mul_le_mul_of_nonneg_left (im_mul_integral_le hν hz hm hP) y.coe_nonneg
-  have ha0 : 0 ≤ (y : ℝ) * (m.im * ∫ t, ‖(t : ℂ) / (1 + t * m)‖ ^ 2 ∂ν) :=
-    mul_nonneg y.coe_nonneg (mul_nonneg hm.le (integral_nonneg fun _ ↦ by positivity))
+  have ha0 := mul_im_mul_integral_nonneg (ν := ν) (y := y) hm.le
   have hD : 0 ≤ (y : ℝ) * ((∫ t, t ^ 2 ∂ν) / z.im) :=
     mul_nonneg y.coe_nonneg (div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) hz.le)
   rw [im_silversteinMap hm.ne']
@@ -435,8 +414,8 @@ private lemma exists_dist_iterate_silversteinMap_le (hν : Integrable (fun t : �
     | succ n ih =>
       have hkey := sq_norm_silversteinMap_sub_mul_le (ν := ν) (y := y) hz (hP n).1 (hP (n + 1)).1
       rw [← hu, ← hu] at hkey
-      have hf := mul_le_mul (hfac n) (hfac (n + 1)) (mul_nonneg (mul_nonneg y.coe_nonneg
-        (mul_nonneg (hP (n + 1)).1.le (integral_nonneg fun _ ↦ by positivity))) (sq_nonneg _))
+      have hf := mul_le_mul (hfac n) (hfac (n + 1))
+        (mul_nonneg (mul_im_mul_integral_nonneg (hP (n + 1)).1.le) (sq_nonneg _))
         (mul_nonneg hc0 (hP (n + 1)).1.le)
       have hk : ‖u (n + 1) - u (n + 1 + 1)‖ ^ 2 * ((u n).im * (u (n + 1)).im) ≤
           c ^ (2 * (n + 1)) * δ * ((u (n + 1)).im * (u (n + 1 + 1)).im) *
@@ -479,7 +458,7 @@ private lemma div_sq_le_im_silversteinMap (hν : Integrable (fun t : ℝ ↦ t ^
     gcongr
     exact (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
       (ae_of_all _ fun _ ↦ norm_nonneg _) hint (ae_of_all _
-        (norm_ofReal_div_one_add_ofReal_mul_le_abs_add hz hm hP)))
+        (Complex.norm_ofReal_div_one_add_ofReal_mul_le_abs_add hz hP)))
   have hn : A⁻¹ ≤ ‖silversteinMap ν y z m‖ := by
     rw [silversteinMap_def, norm_neg, norm_inv]
     exact inv_anti₀ (norm_pos_iff.2 (sub_mul_integral_ne_zero hz hm)) hw
@@ -503,7 +482,7 @@ private lemma exists_tendsto_iterate_silversteinMap (hν : Integrable (fun t : �
   set A := ‖z‖ + y * ∫ t, (|t| + t ^ 2 / z.im) ∂ν
   have hlow (n : ℕ) : z.im / A ^ 2 ≤ (u (n + 1)).im :=
     hu n ▸ div_sq_le_im_silversteinMap hν hz (hP n).1 (hP n).2
-  have hA : 0 < A := add_pos_of_pos_of_nonneg (norm_pos_iff.2 fun h ↦ by simp [h] at hz)
+  have hA : 0 < A := add_pos_of_pos_of_nonneg (hz.trans_le (im_le_norm z))
     (mul_nonneg y.coe_nonneg (integral_nonneg fun t ↦ by positivity))
   have hb : 0 < z.im / A ^ 2 := by positivity
   have hmim : 0 < m.im := hb.trans_le <| ge_of_tendsto'
@@ -569,14 +548,14 @@ theorem isSilversteinSolution_dirac_one_iff :
   have hint : ∫ t : ℝ, (t : ℂ) / (1 + t * m) ∂(Measure.dirac 1) = (1 + m)⁻¹ := by
     simp [integral_dirac]
   refine ⟨fun h ↦ ⟨h.im_pos, ?_⟩, fun ⟨hm, hq⟩ ↦ ⟨hm, ?_⟩⟩
-  · have hm0 : m ≠ 0 := fun h' ↦ by simpa [h'] using h.im_pos
+  · have hm0 := h.ne_zero
     have hm1 : 1 + m ≠ 0 := by
       simpa using Complex.one_add_ofReal_mul_ne_zero h.im_pos.ne' 1
     have e := h.eq_neg_inv_add_mul_integral
     rw [hint] at e
     field_simp at e
     linear_combination e
-  · have hm0 : m ≠ 0 := fun h' ↦ by simp [h'] at hm
+  · have hm0 : m ≠ 0 := fun h' ↦ by simp [h'] at hq
     have hm1 : 1 + m ≠ 0 := by
       simpa using Complex.one_add_ofReal_mul_ne_zero hm.ne' 1
     rw [hint]

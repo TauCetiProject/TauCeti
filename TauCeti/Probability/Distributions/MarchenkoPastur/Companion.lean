@@ -277,11 +277,11 @@ theorem marchenkoPasturCompanion_quadratic_eq_zero_of_notMem_image_support
   linear_combination (y : ℂ) * hq +
     (-2 * y * (1 - y) * m + (1 - y) ^ 2 * z⁻¹ - (1 - y)) * hzi
 
-/-- In the upper half-plane, the companion transform of `MP_y` has positive imaginary part. When
-`y ≥ 1`, the atom `1 - y⁻¹` of `MP_y` at `0` cancels the term `(1 - y) z⁻¹`. What remains is `y`
-times the transform of the part of `MP_y` off `0`, plus `-(1 - y)₊ z⁻¹`. -/
+/-- In the upper half-plane, the companion transform of `MP_y` has positive imaginary part. -/
 theorem im_marchenkoPasturCompanion_pos (hz : 0 < z.im) :
     0 < (marchenkoPasturCompanion y z).im := by
+  -- When `y ≥ 1`, the atom `1 - y⁻¹` of `MP_y` at `0` cancels the term `(1 - y) z⁻¹`. What
+  -- remains is `y` times the transform of the part of `MP_y` off `0`, plus `-(1 - y)₊ z⁻¹`.
   set μ := marchenkoPastur y
   have hsplit : resolventTransform μ z =
       μ.real {0} * (-z)⁻¹ + resolventTransform (μ.restrict {0}ᶜ) z := by
@@ -296,7 +296,10 @@ theorem im_marchenkoPasturCompanion_pos (hz : 0 < z.im) :
   have him : (marchenkoPasturCompanion y z).im =
       y * R.im + (y * μ.real {0} + 1 - y) * (z.im / Complex.normSq z) := by
     rw [marchenkoPasturCompanion_def, hsplit]
-    simp [Complex.inv_im]
+    simp only [Complex.coe_algebraMap, inv_neg, mul_neg, Complex.sub_im, Complex.mul_im,
+      Complex.ofReal_re, Complex.add_im, Complex.neg_im, Complex.inv_im, Complex.ofReal_im,
+      Complex.inv_re, zero_mul, add_zero, Complex.add_re, Complex.neg_re, Complex.mul_re, sub_zero,
+      Complex.sub_re, Complex.one_re, Complex.one_im, sub_self]
     ring
   rw [him]
   rcases eq_or_lt_of_le y.coe_nonneg with hy | hy
