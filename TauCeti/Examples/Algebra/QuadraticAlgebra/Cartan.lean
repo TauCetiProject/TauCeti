@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.LinearAlgebra.Matrix.Commute
 
 /-!
-# Orders of Cartan subgroups over small residue fields
+# Orders and normalizers of Cartan subgroups over small rings
 
 Over `𝔽₅`, the split algebra `ω² = ω`, the ramified algebra `ω² = 0` and the field `ω² = 2` give
 Cartan subgroups of orders `16`, `20` and `24`, strictly increasing: `(p - 1)² < p(p - 1) < p² - 1`.
@@ -104,8 +104,8 @@ example :
       extendedCartan 0 1 := by
   set g := involutionZModFour
   have hgv : (g : Matrix (Fin 2) (Fin 2) (ZMod 4)) = !![3, 2; 2, 3] := rfl
-  have hg : g * g = 1 := Units.ext (by decide)
-  have hcomm (c : GL (Fin 2) (ZMod 4)) (hc : c ∈ cartan 0 1) : g * c * g⁻¹ = c := by
+  have hcg (c : GL (Fin 2) (ZMod 4)) (hc : c ∈ cartan 0 1) :
+      Commute (c : Matrix (Fin 2) (Fin 2) (ZMod 4)) g := by
     obtain ⟨h01, h11⟩ := mem_cartan_iff.1 hc
     obtain ⟨w, hw⟩ := ((Matrix.isUnit_iff_isUnit_det _).1 c.isUnit).exists_right_inv
     rw [Matrix.det_fin_two, h01, h11] at hw
@@ -113,20 +113,14 @@ example :
     have h2 : 2 * c 1 0 = 0 := by
       have key : ∀ x y w : ZMod 4, (x * (x + 1 * y) - 0 * y * y) * w = 1 → 2 * y = 0 := by decide
       exact key _ _ _ hw
-    have hcg : Commute (c : Matrix (Fin 2) (Fin 2) (ZMod 4)) g := by
-      rw [commute_fin_two_iff_entries, hgv]
-      simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.empty_val', Matrix.cons_val_fin_one]
-      exact ⟨by linear_combination 2 * h01 - h2, by linear_combination 2 * h11 + h2,
-        by linear_combination 2 * h11 + h2⟩
-    rw [mul_inv_eq_iff_eq_mul]
-    exact Units.ext (by rw [Units.val_mul, Units.val_mul]; exact hcg.eq.symm)
-  have hgN : g ∈ Subgroup.normalizer (cartan (0 : ZMod 4) 1 : Set (GL (Fin 2) (ZMod 4))) := by
-    have hinv : g⁻¹ = g := inv_eq_of_mul_eq_one_right hg
-    refine Subgroup.mem_normalizer_iff.2 fun c ↦ ⟨fun hc ↦ (hcomm c hc).symm ▸ hc, fun hc ↦ ?_⟩
-    have e : g * (g * c * g⁻¹) * g⁻¹ = c := by
-      rw [hinv, ← mul_assoc, ← mul_assoc, hg, one_mul, mul_assoc, hg, mul_one]
-    exact e ▸ (hcomm _ hc).symm ▸ hc
+    rw [commute_fin_two_iff_entries, hgv]
+    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.empty_val', Matrix.cons_val_fin_one]
+    exact ⟨by linear_combination 2 * h01 - h2, by linear_combination 2 * h11 + h2,
+      by linear_combination 2 * h11 + h2⟩
+  have hgN : g ∈ Subgroup.normalizer (cartan (0 : ZMod 4) 1 : Set (GL (Fin 2) (ZMod 4))) :=
+    Subgroup.centralizer_le_normalizer _ (Subgroup.mem_centralizer_iff.2 fun c hc ↦
+      Units.ext (by rw [Units.val_mul, Units.val_mul]; exact (hcg c hc).eq))
   intro h
   rcases mem_extendedCartan_iff.1 (h ▸ hgN) with h1 | h1
   · rw [mem_cartan_iff, hgv] at h1

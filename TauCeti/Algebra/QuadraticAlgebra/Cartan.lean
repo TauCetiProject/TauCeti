@@ -51,8 +51,7 @@ two for every étale `A` over a nontrivial ring, the étale algebras being those
 The Cartan subgroup is the centralizer of the matrix `!![0, a; 1, b]` of `ω`
 (`mem_cartan_iff_commute`). Over a domain whose discriminant `b² + 4a` is nonzero, and when the
 algebra has a unit outside `R`, the extended Cartan subgroup is the whole **normalizer** of the
-Cartan subgroup (`normalizer_cartan_eq_extendedCartan`): an element normalizing it conjugates `ω`
-to an element of the algebra with the trace and norm of `ω`, which is `ω` or `b - ω`. This covers
+Cartan subgroup (`normalizer_cartan_eq_extendedCartan`). This covers
 every algebra of nonzero discriminant over a local domain which is not a field, such as `ℤ_ℓ`,
 ramified algebras and residue characteristic two included, and every algebra of nonzero
 discriminant over a field except the split algebra over `𝔽₂`.
@@ -429,10 +428,10 @@ section Normalizer
 
 /-- **The Cartan subgroup is the centralizer of `ω`.** An invertible matrix lies in the Cartan
 subgroup exactly when it commutes with `!![0, a; 1, b]`, the matrix of multiplication by `ω` in the
-basis `(1, ω)`: the vector `1` is cyclic for `ω`, so the matrices commuting with it are the
-polynomials in it. -/
+basis `(1, ω)`. This holds over any commutative ring. -/
 theorem mem_cartan_iff_commute {g : GL (Fin 2) R} :
     g ∈ cartan a b ↔ Commute (g : Matrix (Fin 2) (Fin 2) R) !![0, a; 1, b] := by
+  -- The vector `1` is cyclic for `ω`, so the matrices commuting with `ω` are the polynomials in it.
   rw [mem_cartan_iff, commute_fin_two_iff_entries]
   simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
     zero_sub, mul_one, one_mul]
@@ -494,8 +493,8 @@ private theorem conj_omega_mem_algebra [IsDomain R] {g : GL (Fin 2) R}
       simp [Algebra.leftMulMatrix_quadraticAlgebra, x, y, mul_comm]
   have hconj : ((g * unitsLeftMulMatrix (basis a b) z * g⁻¹ : GL (Fin 2) R) :
       Matrix (Fin 2) (Fin 2) R) = x • 1 + y • M := by
-    rw [Units.val_mul, Units.val_mul, hZ, hM, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
-      mul_one, Units.mul_inv, mul_smul_comm, smul_mul_assoc, Matrix.mul_assoc]
+    simp only [Units.val_mul, hZ, hM, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+      Matrix.smul_mul, Matrix.mul_one, Units.mul_inv, Matrix.mul_assoc]
   obtain ⟨h01, h11⟩ := mem_cartan_iff.1 hc
   rw [hconj] at h01 h11
   simp only [Matrix.add_apply, Matrix.smul_apply, ne_eq, zero_ne_one, not_false_eq_true,
@@ -505,18 +504,22 @@ private theorem conj_omega_mem_algebra [IsDomain R] {g : GL (Fin 2) R}
 
 /-- **The normalizer of the Cartan subgroup is the extended Cartan subgroup**, over a domain `R`,
 when the discriminant `b² + 4a` is nonzero and the algebra has a unit outside `R` (a unit with
-nonzero `ω`-coordinate). An element normalizing the Cartan subgroup conjugates `ω` into the algebra,
-to an element with the trace and the norm of `ω`; when the discriminant is nonzero this is `ω` or
-`b - ω`, so the element or its product with `starGL b` centralizes `ω`.
+nonzero `ω`-coordinate).
 
-Neither hypothesis can be dropped. Over the dual numbers (`a = b = 0`) the normalizer contains every
-`!![1, 0; 0, u]`. Over `ℤ` with `a = -2` and `b = 0` the only units are `±1`, so the Cartan subgroup
-is `{±1}` and its normalizer is all of `GL₂(ℤ)`; over the field `𝔽₂` the split Cartan subgroup is
-trivial. Over `ℤ/4`, which is not a domain, the split Cartan subgroup is centralized by an element
-outside the extended Cartan subgroup. -/
+None of the three hypotheses (domain, nonzero discriminant, a unit outside `R`) can be dropped.
+* Domain: over `ℤ/4` the split Cartan subgroup is centralized by an element outside the extended
+  Cartan subgroup.
+* Nonzero discriminant: over the dual numbers (`a = b = 0`) the normalizer contains every
+  `!![1, 0; 0, u]`.
+* A unit outside `R`: over `ℤ` with `a = -2` and `b = 0` the only units are `±1`, so the Cartan
+  subgroup is `{±1}` and its normalizer is all of `GL₂(ℤ)`; likewise over the field `𝔽₂` the split
+  Cartan subgroup is trivial. -/
 theorem normalizer_cartan_eq_extendedCartan [IsDomain R] (hd : discr a b ≠ 0)
     (hz : ∃ z : (QuadraticAlgebra R a b)ˣ, (z : QuadraticAlgebra R a b).im ≠ 0) :
     Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)) = extendedCartan a b := by
+  -- An element `g` normalizing the Cartan subgroup conjugates `ω` into the algebra, to an element
+  -- with the trace and the norm of `ω`; when the discriminant is nonzero this is `ω` or `b - ω`,
+  -- so `g` or `starGL b * g` centralizes `ω`.
   refine le_antisymm (fun g hg ↦ ?_) extendedCartan_le_normalizer
   obtain ⟨z, hz⟩ := hz
   set M := (g : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b] * (g⁻¹ : GL (Fin 2) R) with hM
@@ -561,11 +564,11 @@ theorem normalizer_cartan_eq_extendedCartan [IsDomain R] (hd : discr a b ≠ 0)
 
 /-- **The normalizer of the Cartan subgroup over a local domain** which is not a field, such as
 `ℤ_ℓ`, is the extended Cartan subgroup as soon as the discriminant is nonzero: ramified algebras
-(orders such as `ℤ_ℓ[√ℓ]`) are included. A nonzero element `m` of the maximal ideal gives the unit
-`1 + mω`. -/
+(orders such as `ℤ_ℓ[√ℓ]`) are included. -/
 theorem normalizer_cartan_eq_extendedCartan_of_isLocalRing [IsDomain R] [IsLocalRing R]
     (hR : ¬IsField R) (hd : discr a b ≠ 0) :
     Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)) = extendedCartan a b := by
+  -- A nonzero element `m` of the maximal ideal gives the unit `1 + mω` outside `R`.
   refine normalizer_cartan_eq_extendedCartan hd ?_
   obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (mt IsLocalRing.isField_iff_maximalIdeal_eq.2 hR)
