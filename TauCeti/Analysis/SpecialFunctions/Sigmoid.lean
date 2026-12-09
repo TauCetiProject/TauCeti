@@ -39,6 +39,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.sigmoid_log_div_one_sub` — `sigmoid (log (u / (1 - u))) = u` for `0 < u < 1`;
 * `Real.log_sigmoid_div_one_sub` — `log (sigmoid x / (1 - sigmoid x)) = x`;
 * `Real.log_div_one_sub_le_iff` — `log (u / (1 - u)) ≤ y ↔ u ≤ sigmoid y` for `0 < u < 1`;
+* `Real.strictMonoOn_log_div_one_sub` — the logit is strictly increasing on the open unit
+  interval;
 * `Real.measurable_logit_affine` — affine transformations of the logit are measurable;
 * `Real.continuousOn_log_div_one_sub`, `Real.tendsto_log_div_one_sub_nhdsGT_zero`,
   `Real.tendsto_log_div_one_sub_nhdsLT_one` — the logit is continuous on the open unit interval
@@ -89,6 +91,14 @@ sigmoid of `y`. -/
 theorem log_div_one_sub_le_iff {u y : ℝ} (h0 : 0 < u) (h1 : u < 1) :
     log (u / (1 - u)) ≤ y ↔ u ≤ sigmoid y := by
   rw [← sigmoid_le_iff, sigmoid_log_div_one_sub h0 h1]
+
+/-- The logit `u ↦ log (u / (1 - u))` is strictly increasing on the open unit interval, being the
+inverse of the sigmoid there. -/
+theorem strictMonoOn_log_div_one_sub :
+    StrictMonoOn (fun u : ℝ ↦ log (u / (1 - u))) (Set.Ioo 0 1) := fun u hu v hv huv ↦ by
+  refine log_lt_log (div_pos hu.1 (sub_pos.2 hu.2)) ?_
+  rw [div_lt_div_iff₀ (sub_pos.2 hu.2) (sub_pos.2 hv.2)]
+  linarith
 
 /-- An affine transformation of the logit is measurable. -/
 @[fun_prop]
