@@ -48,7 +48,7 @@ theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
   have hnorm : 0 < ‖ι.iso ⟪v, v⟫_ℂ‖ :=
     norm_pos_iff.mpr ((map_ne_zero ι.iso).mpr (inner_self_ne_zero.mpr hv))
   have hprod := mul_le_mul hx hy (by positivity) (norm_nonneg _)
-  have hconj : star ⟪y, v⟫_ℂ = ⟪v, y⟫_ℂ := inner_conj_symm v y
+  have hconj : star ⟪y, v⟫_ℂ = ⟪v, y⟫_ℂ := by rw [← starRingEnd_apply]; exact inner_conj_symm v y
   rw [norm_conj_iso, norm_conj_iso, hconj] at hprod
   have hexp : exp (-e) * exp (-e) * exp (2 * e) = 1 := by
     rw [← exp_add, ← exp_add]
@@ -89,7 +89,7 @@ theorem heightLe_sq_div_inner_self_of_test_pairings
     exact mul_le_mul (hσ σ) (hstar σ) (norm_nonneg _) (exp_pos _).le
   · obtain ⟨x, y, hx, hy, hp⟩ := htest ι
     have h := ι.norm_div_inner_self_le_of_test_pairings hx hy hp
-    have ha : star (a ι : ℂ) = (a ι : ℂ) := Complex.conj_ofReal (a ι)
+    have ha : star (a ι : ℂ) = (a ι : ℂ) := by rw [← starRingEnd_apply]; exact Complex.conj_ofReal _
     rw [star_mul', ha] at h
     convert h using 3
     ring
