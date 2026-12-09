@@ -10,32 +10,25 @@ public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Topology.Order.Compact
-import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
-# Periodic extensions of functions from the annulus strip
+# Periodic extensions of densities from the annulus strip
 
 The strip `ℝ × [a, b]` covers the annulus `(ℝ / ℤ) × [a, b]` under the deck translation
 `(x, y) ↦ (x + 1, y)`, and a function on the annulus is a function on the strip which is
-`1`-periodic in `x`. This file extends such functions from the closed strip to the whole plane,
-keeping the periodicity.
+`1`-periodic in `x`. A function `Cⁿ` on the closed strip and `1`-periodic in `x` there is the
+restriction of a function `Cⁿ` on the plane and `1`-periodic in `x` everywhere
+(`TauCeti.exists_contDiff_periodic_eqOn_univ_prod_Icc`, proved next to Seeley's extension).
 
-* A function `Cⁿ` on the closed strip and `1`-periodic in `x` there is the restriction of a
-  function `Cⁿ` on the plane and `1`-periodic in `x` everywhere
-  (`TauCeti.exists_contDiff_periodic_eqOn_univ_prod_Icc`). Seeley's extension across the two
-  boundary lines (`TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc`) gives some extension,
-  which need not be periodic off the strip; it is periodic in `x` over the heights `y ∈ [a, b]`, so
-  it agrees there with a `C^n` function periodic in `x` everywhere
-  (`TauCeti.exists_contDiff_eqOn_prod_univ_of_periodic`).
-* A density `ρ` which is moreover positive on the strip `ℝ × [0, 1]` extends to a density `Cⁿ`
-  on the plane, `1`-periodic in `x`, and bounded below by a positive constant
-  (`TauCeti.exists_contDiff_periodic_le_eqOn_univ_prod_Icc`): a periodic extension is bounded below
-  on a band `ℝ × (-δ, 1 + δ)` by compactness, and a bump function of the height, equal to `1` on
-  `[0, 1]` and supported in the band, interpolates between it and the constant `1`. So `ρ dx ∧ dy`
-  extends to a positive area form on the whole cylinder `(ℝ / ℤ) × ℝ` whose vertical integrals
-  diverge, as the density normalization of the whole plane needs.
+This file adds a positive lower bound. A density `ρ` which is moreover positive on the strip
+`ℝ × [0, 1]` extends to a density `Cⁿ` on the plane, `1`-periodic in `x`, and bounded below by a
+positive constant (`TauCeti.exists_contDiff_periodic_le_eqOn_univ_prod_Icc`): a periodic extension
+is bounded below on a band `ℝ × (-δ, 1 + δ)` by compactness, and a bump function of the height,
+equal to `1` on `[0, 1]` and supported in the band, interpolates between it and the constant `1`.
+So `ρ dx ∧ dy` extends to a positive area form on the whole cylinder `(ℝ / ℤ) × ℝ` whose vertical
+integrals diverge, as the density normalization of the whole plane needs.
 -/
 
 public section
@@ -45,27 +38,6 @@ noncomputable section
 open Function Set Metric
 
 namespace TauCeti
-
-/-- **Periodic extension from the strip.** A function `Cⁿ` on the closed strip `ℝ × [a, b]` and
-`1`-periodic in `x` there is the restriction of a function `Cⁿ` on the whole plane and `1`-periodic
-in `x` everywhere. -/
-theorem exists_contDiff_periodic_eqOn_univ_prod_Icc {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [CompleteSpace F] {n : ℕ∞} {f : ℝ × ℝ → F} {a b : ℝ}
-    (hf : ContDiffOn ℝ n f (univ ×ˢ Icc a b))
-    (hper : ∀ x, ∀ y ∈ Icc a b, f (x + 1, y) = f (x, y)) :
-    ∃ g : ℝ × ℝ → F, ContDiff ℝ n g ∧ (∀ x y, g (x + 1, y) = g (x, y)) ∧
-      EqOn g f (univ ×ˢ Icc a b) := by
-  obtain ⟨g, hg, hgf⟩ := HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc hf
-  -- With the coordinates exchanged, `g` is periodic in the second one over `y ∈ [a, b]`.
-  have hswap : ContDiff ℝ n fun z : ℝ × ℝ ↦ (z.2, z.1) := contDiff_snd.prodMk contDiff_fst
-  obtain ⟨g', hg', hg'g, hg'per⟩ := exists_contDiff_eqOn_prod_univ_of_periodic (hg.comp hswap)
-    (s := Icc a b) fun y hy x ↦ by
-      simp only [comp_apply]
-      rw [hgf ⟨mem_univ _, hy⟩, hgf ⟨mem_univ _, hy⟩, hper x y hy]
-  refine ⟨fun p ↦ g' (p.2, p.1), hg'.comp hswap, fun x y ↦ hg'per y x, fun p hp ↦ ?_⟩
-  simp only
-  rw [hg'g ⟨hp.2, mem_univ _⟩, comp_apply]
-  exact hgf hp
 
 /-- A function continuous on the plane, `1`-periodic in `x` and positive on the strip `ℝ × [0, 1]`
 is bounded below by a positive constant on a band `ℝ × (-δ, 1 + δ)` around the strip. -/
@@ -86,8 +58,8 @@ private theorem exists_pos_forall_le_of_periodic {g : ℝ × ℝ → ℝ} (hg : 
   obtain ⟨δ, hδ, hsub⟩ :=
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_univ_prod_thickening_subset_open
     (W := {p | g p₀ / 2 < g p}) (isOpen_lt continuous_const hg)
-    (fun x y k (h : g p₀ / 2 < g (x, y)) ↦ show g p₀ / 2 < g (x + k, y) by rwa [hint])
-    fun p hp ↦ show g p₀ / 2 < g p by linarith [hstrip p.1 p.2 hp.2]
+    (fun x y k h ↦ by rw [mem_ofPred_eq] at h ⊢; rwa [hint])
+    fun p hp ↦ by rw [mem_ofPred_eq]; linarith [hstrip p.1 p.2 hp.2]
   refine ⟨g p₀ / 2, half_pos hp₀pos, δ, hδ, fun x y hy ↦ le_of_lt (hsub ⟨mem_univ _, ?_⟩)⟩
   rwa [Real.thickening_Icc hδ zero_le_one, zero_sub]
 

@@ -44,10 +44,11 @@ preserves area there. For a Poincaré–Birkhoff lift `F` for an arbitrary densi
 may be taken smooth on the whole plane, `1`-periodic in `x` and bounded below by a positive constant
 (`TauCeti.IsPoincareBirkhoffLift.exists_contDiff_density`). Its density normalization `Φ` is then a
 diffeomorphism of the whole plane (`TauCeti.stripDensityNormalizationHomeomorph`) commuting with the
-deck translation, mapping the strip onto itself and fixing its boundary lines, so the conjugates
-`Φ ∘ h_t ∘ Φ⁻¹` form a smooth isotopy of the same kind, from the identity to the Poincaré–Birkhoff
-lift `Φ ∘ F ∘ Φ⁻¹` for `dx ∧ dy` (`TauCeti.IsPoincareBirkhoffLift.isPoincareBirkhoffLift_one_conj`).
-Its two fixed points in `[0, 1) × (0, 1)` are the images under `Φ` of two fixed points of `F` there
+deck translation, mapping the strip onto itself and each boundary line onto itself, so the
+conjugates `Φ ∘ h_t ∘ Φ⁻¹` form a smooth isotopy of the same kind, from the identity to the
+Poincaré–Birkhoff lift `Φ ∘ F ∘ Φ⁻¹` for `dx ∧ dy`
+(`TauCeti.IsPoincareBirkhoffLift.isPoincareBirkhoffLift_one_conj`). Its two fixed points in
+`[0, 1) × (0, 1)` are the images under `Φ` of two fixed points of `F` there
 (`TauCeti.IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy`). No intermediate map of the
 isotopy needs to preserve area, and the isotopy need not be Hamiltonian.
 
@@ -227,10 +228,10 @@ private theorem conjIsotopy_contDiff_add_fst (hρ : ContDiff ℝ 4 ρ)
     fun t p ↦ ?_⟩
   · rw [coe_conjIsotopy_symm]
     exact (hΦ.of_le (by norm_num)).comp ((hhs t ht).comp (hΦs.of_le (by norm_num)))
-  · rw [coe_conjIsotopy, comp_apply, comp_apply, comp_apply, comp_apply,
-      stripDensityNormalizationHomeomorph_symm_add_fst hper', hdeck,
-      coe_stripDensityNormalizationHomeomorph, stripDensityNormalization_add_fst_of_forall hcρ hper'
-        (annulusArea_pos_of_forall hcρ fun _ _ _ ↦ hc.trans_le (hle _)).ne']
+  · simp only [coe_conjIsotopy, comp_apply, hdeck,
+      stripDensityNormalizationHomeomorph_symm_add_fst hper',
+      coe_stripDensityNormalizationHomeomorph, stripDensityNormalization_add_fst_of_forall hcρ
+        hper' (annulusArea_pos_of_forall hcρ fun _ _ _ ↦ hc.trans_le (hle _)).ne']
 
 /-- Conjugating by the density normalization `Φ` of a density bounded below keeps an isotopy
 mapping the strip onto itself and each boundary line into itself, with positive Jacobian on the
@@ -251,31 +252,31 @@ private theorem conjIsotopy_strip (hh : ContDiff ℝ 4 (uncurry fun t ↦ ⇑(h 
   have hρpos (p : ℝ × ℝ) : 0 < ρ p := hc.trans_le (hle p)
   have hΦS : Φ.symm '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1 :=
     stripDensityNormalizationHomeomorph_symm_image_univ_prod_Icc
-  have hΦmem {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) : Φ.symm q ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
-    hΦS ▸ mem_image_of_mem _ hq
   refine ⟨fun t ht ↦ ?_, fun t ht x ↦ ?_, fun t ht q hq ↦ ?_, fun q hq ↦ ?_⟩
   · rw [coe_conjIsotopy, image_comp, image_comp, hΦS, hS t ht]
     conv_lhs => rw [← hΦS]
     exact Φ.toEquiv.image_symm_image _
   · obtain ⟨x, rfl⟩ := stripAreaFraction_surjective hcρ hper
       (annulusArea_pos_of_forall hcρ fun _ _ _ ↦ hρpos _).ne' x
-    rw [coe_conjIsotopy, comp_apply, comp_apply, stripDensityNormalizationHomeomorph_symm_mk_zero,
-      comp_apply, comp_apply, stripDensityNormalizationHomeomorph_symm_mk_one,
-      coe_stripDensityNormalizationHomeomorph, ← Prod.mk.eta (p := h t (x, 0)),
-      ← Prod.mk.eta (p := h t (x, 1)), (hline t ht x).1, (hline t ht x).2]
+    have h₀ : h t (x, 0) = ((h t (x, 0)).1, 0) := Prod.ext rfl (hline t ht x).1
+    have h₁ : h t (x, 1) = ((h t (x, 1)).1, 1) := Prod.ext rfl (hline t ht x).2
+    simp only [k, coe_conjIsotopy, comp_apply, stripDensityNormalizationHomeomorph_symm_mk_zero,
+      stripDensityNormalizationHomeomorph_symm_mk_one, coe_stripDensityNormalizationHomeomorph]
+    rw [h₀, h₁]
     exact ⟨stripDensityNormalization_snd_mk_zero _, stripDensityNormalization_snd_mk_one
       (stripColumnMean_pos_of_forall hcρ (fun _ _ _ ↦ hρpos _) _).ne'⟩
   · -- The Jacobian of `k_t` at `Φ(p)` is `ρ(h_t p) det Dh_t(p) / ρ(p)`.
     obtain ⟨p, hp, rfl⟩ : ∃ p ∈ univ ×ˢ Icc (0 : ℝ) 1, Φ p = q :=
-      ⟨Φ.symm q, hΦmem hq, Φ.apply_symm_apply q⟩
+      ⟨Φ.symm q, stripDensityNormalizationHomeomorph_symm_mapsTo hq, Φ.apply_symm_apply q⟩
     have hht : ContDiff ℝ 4 (h t) := hh.comp ((contDiff_const (c := t)).prodMk contDiff_id)
     rw [coe_conjIsotopy, coe_stripDensityNormalizationHomeomorph,
-      coe_stripDensityNormalizationHomeomorph_symm (hpos := fun _ _ _ ↦ hρpos _),
+      coe_stripDensityNormalizationHomeomorph_symm fun _ _ _ ↦ hρpos _,
       det_fderiv_stripDensityNormalization_comp_comp_symm hρ₁ (fun _ _ _ ↦ hρpos _)
         ((stripDensityNormalizationSource_eq_univ hρpos).symm ▸ mem_univ _)
         (hht.differentiable (by simp) _)]
     exact div_pos (mul_pos (hρpos _) (hpos t ht p hp)) (hρpos _)
-  · rw [coe_conjIsotopy, comp_apply, comp_apply, h0 (hΦmem hq), id, Φ.apply_symm_apply, id]
+  · simp only [k, coe_conjIsotopy, comp_apply,
+      h0 (stripDensityNormalizationHomeomorph_symm_mapsTo hq), id_eq, Homeomorph.apply_symm_apply]
 
 end Conj
 
@@ -309,12 +310,10 @@ theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy {ρ : ℝ × ℝ
     (hper := hF'.density_add_one) (hc := hc) (hle := hle) hh hS hline hpos h0
   have hk1 : EqOn (conjIsotopy (stripDensityNormalizationHomeomorph hρ₁ hF'.density_add_one hc hle)
       h 1) (hF'.conj hρ₁) (univ ×ˢ Icc 0 1) := fun q hq ↦ by
-    have hq' : (stripDensityNormalizationHomeomorph hρ₁ hF'.density_add_one hc hle).symm q ∈
-        univ ×ˢ Icc (0 : ℝ) 1 :=
-      stripDensityNormalizationHomeomorph_symm_image_univ_prod_Icc ▸ mem_image_of_mem _ hq
-    rw [IsPoincareBirkhoffLift.coe_conj, coe_conjIsotopy, comp_apply, comp_apply, comp_apply,
-      comp_apply, h1 hq', coe_stripDensityNormalizationHomeomorph,
-      coe_stripDensityNormalizationHomeomorph_symm]
+    simp only [IsPoincareBirkhoffLift.coe_conj, coe_conjIsotopy, comp_apply,
+      h1 (stripDensityNormalizationHomeomorph_symm_mapsTo hq)]
+    rw [coe_stripDensityNormalizationHomeomorph,
+      coe_stripDensityNormalizationHomeomorph_symm hF'.density_pos]
   obtain ⟨p, hp, q, hq, hpq, hpG, hqG⟩ := exists_ne_fixedPoints_of_isotopy_of_density_one
     (hF'.isPoincareBirkhoffLift_one_conj hρ₁ hρ') hkd hks hkdeck hkS hkline hkpos hk0 hk1
   -- The fixed points of the conjugate are the images under `Φ` of those of `F`.
