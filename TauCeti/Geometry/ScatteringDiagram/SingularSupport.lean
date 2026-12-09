@@ -111,6 +111,19 @@ theorem isClosed_singularSupport [FiniteDimensional ℝ V] [Finite ι]
     (isClosed_iUnion_of_finite fun i => isClosed_iUnion_of_finite fun j =>
       isClosed_iUnion_of_finite fun _ => (hclosed i).inter (hclosed j))
 
+/-- A regular point has a ball disjoint from the singular support and every wall
+that does not contain the point. -/
+theorem exists_ball_subset_compl_singularSupport_and_walls [FiniteDimensional ℝ V] [Finite ι]
+    {W : ι → Set V} (hclosed : ∀ i, IsClosed (W i)) {p : V} (hp : p ∉ singularSupport W) :
+    ∃ r > 0, Metric.ball p r ⊆ (singularSupport W)ᶜ ∧
+      ∀ i, p ∉ W i → Metric.ball p r ⊆ (W i)ᶜ := by
+  have hregular := (isClosed_singularSupport W hclosed).isOpen_compl.mem_nhds hp
+  have hwalls := (locallyFinite_of_finite W).iInter_compl_mem_nhds hclosed p
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hregular hwalls)
+  refine ⟨r, hr, fun _ hx => (hball hx).1, ?_⟩
+  intro i hi x hx
+  exact Set.mem_iInter₂.mp (hball hx).2 i hi
+
 /-- The singular support of finitely many codimension-one polyhedra has a
 finite affine cover of codimension at least two. The cover is obtained from
 their boundary covers and intersections of their supporting affine subspaces. -/
