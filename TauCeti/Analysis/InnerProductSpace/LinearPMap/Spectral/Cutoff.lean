@@ -136,7 +136,7 @@ theorem mem_pointSpectrum_of_hilbertBasis
     (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) (k : κ) :
     (lam k : 𝕜) ∈ A.pointSpectrum :=
   have ⟨hk, hAk⟩ := hb k
-  mem_pointSpectrum_of_apply_eq_smul ⟨b k, hk⟩ (b.orthonormal.ne_zero k) hAk
+  mem_pointSpectrum_iff_exists.2 ⟨⟨b k, hk⟩, b.orthonormal.ne_zero k, hAk⟩
 
 /-- The eigenvalues of a symmetric operator `A` with a Hilbert basis `b` of eigenvectors,
 `A (b k) = λ k • b k` with `λ k` real, are exactly the `λ k`. -/

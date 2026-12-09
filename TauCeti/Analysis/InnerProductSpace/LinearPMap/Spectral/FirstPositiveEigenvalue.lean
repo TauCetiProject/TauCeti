@@ -189,11 +189,8 @@ theorem _root_.IsSelfAdjoint.exists_pos_mem_pointSpectrum_iff_ker_ne_top (hA : I
   -- Some eigenvalue `λ k` is nonzero: otherwise the closed kernel contains the dense span of `b`.
   obtain ⟨k, hk⟩ : ∃ k, lam k ≠ 0 := by
     by_contra! hzero
-    refine hker (eq_top_iff.2 ?_)
-    rw [← b.dense_span]
-    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
-      (IsClosed.isClosed_ker hA.isClosed)
-    rintro _ ⟨k, rfl⟩
+    refine hker (eq_top_iff.2 fun x _ ↦ b.apply_mem_of_forall_apply_mem
+      (IsClosed.isClosed_ker hA.isClosed) (ContinuousLinearMap.id ℂ H) (fun k ↦ ?_) x)
     obtain ⟨hk', hAk⟩ := hb k
     exact (coe_mem_ker_iff (x := ⟨b k, hk'⟩)).2 (by simp [hAk, hzero k])
   obtain ⟨_, hAk⟩ := hb k
