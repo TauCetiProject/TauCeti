@@ -24,9 +24,6 @@ its inner products.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
-* `Matrix.inner_designCol_designCol`, `Matrix.inner_designCol_designCol_eq_transpose_mul`: the
-  inner product of two columns is `∑ i, X i j * X i k`, the `(j, k)` entry of the Gram matrix
-  `Xᵀ * X`.
 -/
 
 public section
@@ -63,17 +60,5 @@ theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^
 theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
     ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
   simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
-
-/-- The inner product of two columns is the sum of the products of their entries. -/
-theorem inner_designCol_designCol (X : Matrix m ι ℝ) (j k : ι) :
-    ⟪X.designCol j, X.designCol k⟫ = ∑ i, X i j * X i k := by
-  simp [PiLp.inner_apply, mul_comm]
-
-/-- The inner product of the `j`-th and `k`-th columns of `X` is the `(j, k)` entry of the Gram
-matrix `Xᵀ * X`. -/
-theorem inner_designCol_designCol_eq_transpose_mul (X : Matrix m ι ℝ) (j k : ι) :
-    ⟪X.designCol j, X.designCol k⟫ = (Xᵀ * X) j k := by
-  rw [inner_designCol_designCol, Matrix.mul_apply]
-  simp
 
 end Matrix

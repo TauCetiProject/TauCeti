@@ -207,15 +207,17 @@ theorem card_le_card_mul_one_add_coherence_sq (A : Matrix m ι ℝ) (hcol : ∀ 
     rw [A.coherence_of_subsingleton]
     simp
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
+  have hgram (j k : ι) : (Aᵀ * A) j k = ⟪A.designCol j, A.designCol k⟫ := by
+    simpa only [designCol_def, Matrix.col, conjTranspose_eq_transpose_of_trivial] using
+      (inner_matrix_col_col A A j k).symm
   have htr : (A * Aᵀ).trace = Fintype.card ι := by
     rw [trace_mul_comm, trace]
-    simp only [diag_apply, ← inner_designCol_designCol_eq_transpose_mul,
+    simp only [diag_apply, hgram,
       real_inner_self_eq_norm_sq, hcol, one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one]
   have hsq : ((A * Aᵀ) * (A * Aᵀ)).trace = ∑ j, ∑ k, ⟪A.designCol j, A.designCol k⟫ ^ 2 := by
     have h : A * Aᵀ * (A * Aᵀ) = A * (Aᵀ * A * Aᵀ) := by simp only [Matrix.mul_assoc]
     rw [h, trace_mul_comm, Matrix.mul_assoc, trace]
-    simp only [diag_apply, Matrix.mul_apply (M := Aᵀ * A) (N := Aᵀ * A),
-      ← inner_designCol_designCol_eq_transpose_mul]
+    simp only [diag_apply, Matrix.mul_apply (M := Aᵀ * A) (N := Aᵀ * A), hgram]
     refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ ?_
     rw [real_inner_comm, sq]
   have hCS := sq_trace_le_card_mul_trace_mul_self (S := A * Aᵀ)
