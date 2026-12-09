@@ -161,6 +161,11 @@ theorem mem_pointSpectrum_iff_exists :
   simp only [not_forall, exists_prop, smulSub_apply, sub_eq_zero, ne_eq, Submodule.coe_eq_zero]
   exact exists_congr fun x ↦ ⟨fun h ↦ ⟨h.2, h.1.symm⟩, fun h ↦ ⟨h.2.symm, h.1⟩⟩
 
+/-- A scalar with an eigenvector in the domain is in the point spectrum. -/
+theorem mem_pointSpectrum_of_apply_eq_smul (x : A.domain) (hx0 : (x : X) ≠ 0)
+    (hx : A x = z • (x : X)) : z ∈ A.pointSpectrum :=
+  mem_pointSpectrum_iff_exists.2 ⟨x, hx0, hx⟩
+
 /-- For an everywhere defined linear map, the point spectrum is the set of eigenvalues in the sense
 of Mathlib's `Module.End.HasEigenvalue`. -/
 @[simp]
