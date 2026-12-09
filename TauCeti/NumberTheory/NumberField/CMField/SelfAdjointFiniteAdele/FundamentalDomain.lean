@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.CMField.Different
+import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
@@ -113,6 +114,11 @@ theorem selfAdjointAdeleEmbedding_injective :
   simp only [coe_selfAdjointAdeleEmbedding_snd] at h2
   exact Subtype.ext (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E) h2)
 
+/-- The image of `E⁺` in its self-adjoint adeles is countable. -/
+instance countable_range_selfAdjointAdeleEmbedding :
+    Countable (selfAdjointAdeleEmbedding E).range :=
+  (selfAdjointAdeleEmbedding E).rangeRestrict_surjective.countable
+
 /-- **`E⁺` meets the dual lattice in its inverse different.** If `E` has an algebraic integer `c`
 with `c + conj c = 1`, an element `a` of `E⁺` lies in `𝔡 = {z ∈ 𝔸_f⁺ : ψ_f(zÔ) = 1}` exactly when
 it lies in the inverse different `𝔇_{E⁺}⁻¹` of `E⁺`. -/
@@ -120,14 +126,12 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     (hc_int : IsIntegral ℤ c) (hc : c + star c = 1) (a : E⁺) :
     (selfAdjointAdeleEmbedding E a).2 ∈ selfAdjointFiniteAdeleDual E ↔
       a ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E⁺)⁰ E⁺) := by
-  -- the relative trace is `y ↦ y + conj y`, and `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`
-  have h_tr (y : E) : algebraMap E⁺ E (Algebra.trace E⁺ E y) = y + complexConj E y :=
-    Algebra.IsQuadraticExtension.algebraMap_trace_eq_add E⁺ E (complexConj_ne_one E) y
+  -- `Tr_{E/ℚ}(a y) = Tr_{E⁺/ℚ}(a Tr_{E/E⁺}(y))`
   have h_trace (y : E) : Algebra.trace ℚ E (a * y) =
       Algebra.trace ℚ E⁺ (a * Algebra.trace E⁺ E y) := by
     -- `a y = a • y` for `a ∈ E⁺`, and `Tr_{E/E⁺}` is `E⁺`-linear
-    rw [← Algebra.trace_trace (S := E⁺), ← Subfield.subtype_apply, ← Subfield.algebraMap_ofSubfield,
-      ← Algebra.smul_def, LinearMap.map_smul, smul_eq_mul]
+    rw [← Algebra.trace_trace (S := E⁺), ← smul_eq_mul (a : E), ← Subfield.smul_def,
+      LinearMap.map_smul, smul_eq_mul]
   rw [mem_selfAdjointFiniteAdeleDual_iff_mem_finiteAdelicIdeal, coe_selfAdjointAdeleEmbedding_snd,
     algebraMap_mem_finiteAdelicIdeal_iff, Units.val_mk0,
     FractionalIdeal.mem_dual one_ne_zero, FractionalIdeal.mem_dual one_ne_zero]
@@ -136,8 +140,9 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
   constructor
   · -- for `y ∈ 𝓞 E⁺`, `Tr_{E⁺/ℚ}(a y) = Tr_{E/ℚ}(a y c)`, as `c` has relative trace `1`
     intro h y
-    have hc' : Algebra.trace E⁺ E c = 1 := (algebraMap E⁺ E).injective <| by
-      rw [h_tr, map_one, ← star_eq_complexConj, hc]
+    have hc' : Algebra.trace E⁺ E c = 1 := Subtype.ext <| by
+      rw [coe_trace_maximalRealSubfield_eq_add_complexConj, ← star_eq_complexConj, hc,
+        OneMemClass.coe_one]
     have hint : IsIntegral ℤ (algebraMap E⁺ E (y : E⁺) * c) :=
       (y.isIntegral_coe.algebraMap).mul hc_int
     have := h ⟨_, hint⟩
@@ -163,14 +168,11 @@ theorem exists_sub_selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual
   have h_half : algebraMap E 𝔸ᶠ[E] 2⁻¹ + star (algebraMap E 𝔸ᶠ[E] 2⁻¹) = 1 := by
     have h : (2⁻¹ : E) + complexConj E 2⁻¹ = 1 := by rw [map_inv₀, map_ofNat]; norm_num
     rw [← algebraMap_complexConj, ← map_add, h, map_one]
-  have h_tr : ((Algebra.trace E⁺ E x : E⁺) : E) = x + complexConj E x := by
-    rw [← Subfield.subtype_apply, ← Subfield.algebraMap_ofSubfield,
-      Algebra.IsQuadraticExtension.algebraMap_trace_eq_add E⁺ E (complexConj_ne_one E) x]
   have h_eq : (z - (selfAdjointAdeleEmbedding E (Algebra.trace E⁺ E x)).2 : 𝔸ᶠ[E]) =
       -((algebraMap E 𝔸ᶠ[E] x - algebraMap E 𝔸ᶠ[E] 2⁻¹ * z) +
         star (algebraMap E 𝔸ᶠ[E] x - algebraMap E 𝔸ᶠ[E] 2⁻¹ * z)) := by
-    rw [coe_selfAdjointAdeleEmbedding_snd, h_tr, map_add, algebraMap_complexConj, star_sub,
-      star_mul, hz]
+    rw [coe_selfAdjointAdeleEmbedding_snd, coe_trace_maximalRealSubfield_eq_add_complexConj,
+      map_add, algebraMap_complexConj, star_sub, star_mul, hz]
     linear_combination (-(z : 𝔸ᶠ[E])) * h_half
   rw [AddSubgroupClass.coe_sub, h_eq]
   exact neg_mem (add_mem hx (star_mem_integralAdeles_iff.mpr hx))
@@ -200,18 +202,13 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele {c : E} (hc_int : IsInteg
     (fun a ↦ (h_emb a).trans (funext fun v ↦ (selfAdjointAdeleEmbedding_fst a v).symm))
   let s : E⁺ ≃+ (selfAdjointAdeleEmbedding E).range :=
     (selfAdjointAdeleEmbedding E).ofInjective selfAdjointAdeleEmbedding_injective
-  have : Countable (selfAdjointAdeleEmbedding E).range := s.surjective.countable
   refine ⟨Ω, hΩ, h_bdd, ?_, .mk' (hΩ.prod (isOpen_selfAdjointFiniteAdeleDual E).measurableSet
     |>.nullMeasurableSet) fun x ↦ s.existsUnique_congr_right.1 (h_unique x)⟩
   -- `vol(Ω) = N(𝔇_{E⁺}⁻¹) √|D_{E⁺}| = |D_{E⁺}|^{-1/2}`, as `N(𝔇_{E⁺}) = |D_{E⁺}|`
-  have hJ : FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 E⁺)⁰ E⁺) = (|discr E⁺| : ℚ)⁻¹ := by
-    rw [Units.val_mk0, ← inv_inv (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E⁺)⁰ E⁺)),
-      ← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (L := E⁺) (B := 𝓞 E⁺), map_inv₀,
-      FractionalIdeal.coeIdeal_absNorm, absNorm_differentIdeal E⁺ (𝓞 E⁺)]
-    simp
   have hD : (|discr E⁺| : ℝ) ≠ 0 := by exact_mod_cast abs_ne_zero.mpr (discr_ne_zero E⁺)
-  rw [measureReal_def, h_vol, hJ, IsTotallyReal.nrComplexPlaces_eq_zero, pow_zero, one_mul,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
+  rw [measureReal_def, h_vol, Units.val_mk0, absNorm_dual_one,
+    IsTotallyReal.nrComplexPlaces_eq_zero, pow_zero, one_mul, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (by positivity)]
   simp only [Rat.cast_inv, Rat.cast_abs, Rat.cast_intCast, ENNReal.coe_toReal, Real.coe_sqrt,
     coe_nnNorm, Int.norm_eq_abs]
   rw [mul_left_comm, Real.mul_self_sqrt (abs_nonneg _), inv_mul_cancel₀ hD]
@@ -256,6 +253,12 @@ theorem selfAdjointAdeleAddChar_apply (β : E⁺) (z : (InfinitePlace E → ℝ)
       finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (2⁻¹ * β) * z.2) :=
   (rfl)
 
+/-- For `β = 0` the character `z ↦ ψ(zβ/2)` is trivial. -/
+@[simp]
+theorem selfAdjointAdeleAddChar_zero : selfAdjointAdeleAddChar E 0 = 1 := by
+  ext z
+  simp [selfAdjointAdeleAddChar_apply]
+
 /-- **`z ↦ ψ(zβ/2)` is trivial on `E⁺`**: at `a ∈ E⁺` its two factors are
 `exp(∓2πi Tr_{E/ℚ}(aβ/2))`. -/
 @[simp]
@@ -266,7 +269,7 @@ theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
       (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
     rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    simp [IsTotallyComplex.mult_eq, im_embedding_maximalRealSubfield, map_ofNat]
+    simp [IsTotallyComplex.mult_eq, map_ofNat]
     ring
   rw [selfAdjointAdeleAddChar_apply, coe_selfAdjointAdeleEmbedding_snd, ← map_mul,
     finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
@@ -288,18 +291,15 @@ theorem setIntegral_selfAdjointAdeleAddChar (β : E⁺)
   set χ := selfAdjointAdeleAddChar E β
   -- instances for translating integrals over fundamental domains
   have : μ.IsAddLeftInvariant := inferInstance
-  have : Countable (selfAdjointAdeleEmbedding E).range :=
-    ((selfAdjointAdeleEmbedding E).ofInjective
-      selfAdjointAdeleEmbedding_injective).surjective.countable
   split_ifs with hβ
   · subst hβ
-    simp [χ, selfAdjointAdeleAddChar_apply]
+    simp [χ]
   -- `χ` is invariant under `E⁺`, and the translate by `w = ((2 Re Φ_{v₀}(β))⁻¹ at v₀, 0)`
   -- multiplies it by `χ(w) = exp(-πi) = -1`, so its integral over `D` is its own negative
   obtain ⟨v₀⟩ := (inferInstance : Nonempty (InfinitePlace E))
   set b := (v₀.embedding (β : E)).re
   have hb : b ≠ 0 := fun h ↦ hβ <| Subtype.ext <| (map_eq_zero _).mp <|
-    Complex.ext (by simpa using h) (by simpa using im_embedding_maximalRealSubfield v₀ β)
+    Complex.ext (by simpa using h) (by simp)
   let w : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E] := (Pi.single v₀ (2 * b)⁻¹, 0)
   have hw : (χ w : ℂ) = -1 := by
     simp only [χ, w, selfAdjointAdeleAddChar_apply, Pi.single_apply, ite_mul, zero_mul,

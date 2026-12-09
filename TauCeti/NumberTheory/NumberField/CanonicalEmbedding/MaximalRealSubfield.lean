@@ -37,6 +37,7 @@ open NumberField NumberField.InfinitePlace MeasureTheory
 
 /-- The embedding `Φ_v` at an infinite place `v` of a field `E` is real on the maximal real
 subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
+@[simp]
 theorem NumberField.InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
     (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
   Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
@@ -67,7 +68,7 @@ theorem exists_measurePreserving_mixedSpace_maximalRealSubfield :
   · -- the real embedding of the restriction of `v` is `Φ_v` on `E⁺`, which is real there
     have h_emb := comap_embedding_of_isReal (algebraMap E⁺ E) (w := v) (IsTotallyReal.isReal _)
     have h_re : v.embedding (algebraMap E⁺ E a) = (v.embedding (a : E)).re := by
-      rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply]
+      rw [Algebra.algebraMap_ofSubsemiring_apply]
       exact Complex.ext (Complex.ofReal_re _).symm (by
         rw [Complex.ofReal_im]; exact im_embedding_maximalRealSubfield v a)
     apply Complex.ofReal_injective
