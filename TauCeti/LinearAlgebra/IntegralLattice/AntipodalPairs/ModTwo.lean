@@ -139,6 +139,20 @@ theorem quotSMulTop_two_mk_eq_iff {x y : L}
     · rfl
     · simp
 
+/-- Two norm shells whose norms are distinct and sum to less than four times every nonzero
+lattice norm are represented by disjoint sets of classes modulo `2L`: congruent vectors on them
+would differ by sign, and so have the same norm. -/
+theorem disjoint_normClassesModTwo {m n : ℚ} (hmn : m ≠ n)
+    (hmin : ∀ z : L, z ≠ 0 → m + n < 4 * L.norm z) :
+    Disjoint (L.normClassesModTwo m) (L.normClassesModTwo n) := by
+  refine Set.disjoint_left.mpr fun c hm hn ↦ hmn ?_
+  obtain ⟨x, hx, rfl⟩ := L.mem_normClassesModTwo.mp hm
+  obtain ⟨y, hy, hxy⟩ := L.mem_normClassesModTwo.mp hn
+  rw [mem_vectorsOfNorm] at hx hy
+  rcases (L.quotSMulTop_two_mk_eq_iff (hx ▸ hy ▸ hmin)).mp hxy.symm with rfl | rfl
+  · exact hx.symm.trans hy
+  · rw [← hx, ← hy, Submodule.coe_neg, norm_neg]
+
 /-- Send an antipodal pair to its common residue modulo `2L`. -/
 noncomputable def antipodalPairsToModTwo (n : ℚ) (p : L.antipodalPairs n) :
     L.normClassesModTwo n :=
