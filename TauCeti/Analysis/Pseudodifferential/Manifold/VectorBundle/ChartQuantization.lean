@@ -358,6 +358,18 @@ theorem sectionChartQuantization_eq_add {m₁ m₂ : ℝ} {b : ClassicalSymbol n
     sectionChartQuantization_apply, sectionChartQuantization_apply, h,
     Symbol.quantizeSchwartzValue_coefficient_add, smul_add, map_add]
 
+/-- The chart quantization is homogeneous in the full symbol, also for classical symbols of
+different orders: if the full symbol of `a` is `c` times that of `b`, then
+`Op_e(a) = c • Op_e(b)`. -/
+theorem sectionChartQuantization_eq_smul {m₁ : ℝ} {b : ClassicalSymbol n V W m₁} (c : ℂ)
+    (h : a.toSymbol.coefficient = c • b.toSymbol.coefficient) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a =
+      c • e.sectionChartQuantization he t t' φ ψ hφ hψ b := by
+  ext s x
+  rw [LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+    sectionChartQuantization_apply, sectionChartQuantization_apply, h,
+    quantizeSchwartzValue_smul_left, smul_comm (e.cutoffPullback he φ 1 x) c, map_smul]
+
 /-- A smooth factor `θ` equal to `1` on the support of `φ` can be dropped from the symbol:
 `θ(x) a(x, ξ)` and `a` have the same chart quantization by `φ` and `ψ`. -/
 theorem sectionChartQuantization_smulLeft {θ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ)
