@@ -383,6 +383,15 @@ theorem rootBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
     obtain ⟨a, hpa, hQ, hu, huc, hy⟩ := h.mapsTo ((mem_morseRootBrokenDiagonalSet hX₀).1 hx)
     exact ⟨a, hpa, hQ, hu, huc, hy, rfl, rfl⟩
 
+/-- The record of a Y-flow line broken at the root lies in the records of these Y-flow lines. -/
+theorem mem_rootBrokenRecords_of_mem_morseRootBrokenDiagonalSet (hc₀ : c₀ < f₀ p)
+    (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
+    {x : criticalPoints 𝓘(ℝ, E) f₀ × M × M}
+    (hx : x ∈ morseRootBrokenDiagonalSet f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₀ p q r) :
+    (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2, hX₂.lowerLevelPoint c₂ x.2.2) ∈
+      hX₀.rootBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ :=
+  (hX₀.rootBrokenRecords_eq_image hX₁ hX₂ hc₀ hgap₀).symm.subset (mem_image_of_mem _ hx)
+
 /-- Distinct Y-flow lines broken at the root have distinct records. -/
 theorem injOn_rootBrokenRecords (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
@@ -422,6 +431,16 @@ theorem firstLeafBrokenRecords_eq_image (hc₁ : f₁ q < c₁)
       h.mapsTo ((mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx)
     exact ⟨b, hQ, hbq, hy, rfl, hu, huc, rfl⟩
 
+/-- The record of a Y-flow line broken at the first leaf lies in the records of these Y-flow
+lines. -/
+theorem mem_firstLeafBrokenRecords_of_mem_morseFirstLeafBrokenDiagonalSet (hc₁ : f₁ q < c₁)
+    (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
+    {x : criticalPoints 𝓘(ℝ, E) f₁ × M × M}
+    (hx : x ∈ morseFirstLeafBrokenDiagonalSet f₀ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₁ p q r) :
+    (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2, hX₂.lowerLevelPoint c₂ x.2.1) ∈
+      hX₀.firstLeafBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ :=
+  (hX₀.firstLeafBrokenRecords_eq_image hX₁ hX₂ hc₁ hgap₁).symm.subset (mem_image_of_mem _ hx)
+
 /-- Distinct Y-flow lines broken at the first leaf have distinct records. -/
 theorem injOn_firstLeafBrokenRecords (hc₁ : f₁ q < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x) :
@@ -451,6 +470,16 @@ theorem secondLeafBrokenRecords_eq_image (hc₂ : f₂ r < c₂)
     hX₀.firstLeafBrokenRecords_eq_image hX₂ hX₁ hc₂ hgap₂,
     morseFirstLeafBrokenDiagonalSet_swap hX₀ hX₁ hX₂ p q r, mem_image, Prod.mk.injEq]
   exact exists_congr fun _ ↦ and_congr_right fun _ ↦ by tauto
+
+/-- The record of a Y-flow line broken at the second leaf lies in the records of these Y-flow
+lines. -/
+theorem mem_secondLeafBrokenRecords_of_mem_morseSecondLeafBrokenDiagonalSet (hc₂ : f₂ r < c₂)
+    (hgap₂ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₂, f₂ r < f₂ x → c₂ < f₂ x)
+    {x : criticalPoints 𝓘(ℝ, E) f₂ × M × M}
+    (hx : x ∈ morseSecondLeafBrokenDiagonalSet f₀ f₁ (hX₀.morseYSlice hX₁ hX₂) hX₂ p q r) :
+    (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.lowerLevelPoint c₁ x.2.1, hX₂.levelPoint c₂ x.2.2) ∈
+      hX₀.secondLeafBrokenRecords hX₁ hX₂ p q r c₀ c₁ c₂ :=
+  (hX₀.secondLeafBrokenRecords_eq_image hX₁ hX₂ hc₂ hgap₂).symm.subset (mem_image_of_mem _ hx)
 
 /-- Distinct Y-flow lines broken at the second leaf have distinct records. -/
 theorem injOn_secondLeafBrokenRecords (hc₂ : f₂ r < c₂)

@@ -274,26 +274,14 @@ private theorem exists_isOrientingCoordinates_pairRecordClosure :
         (hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = 1 → IsLocalMax (φ x) x) ∧
           (hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r c = -1 → IsLocalMin (φ x) x)) := by
   obtain ⟨hP'o, hrec, -, -⟩ := pairRecords_facts h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
-  -- The orienting coordinates of the intersection, extended by `0` off it.
+  -- The orienting coordinates of the intersection, to be extended by `0` off it.
   obtain ⟨US, g, hg, hgp⟩ := exists_isOrientingCoordinates (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart r) h hf₀ (𝔬₀.orientation p) (𝔬₁.orientation r)
     (hind.trans (add_comm _ _))
-  classical
-  set G : M → M → ℝ := fun z ↦
-    if hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r then g ⟨z, hz⟩ else fun _ ↦ 0
-    with hG_def
-  have hG (z : M) (hz : z ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) : G z = g ⟨z, hz⟩ := by
-    rw [hG_def]
-    dsimp only
-    split_ifs
-    rfl
-  have hgG : IsOrientingCoordinates US fun x z ↦ G x z := by
-    convert hg using 3 with x z
-    rw [hG x x.property]
   -- Read on the records, and completed by the coordinates at the endpoints.
-  obtain ⟨Uref, hUref, hcoh⟩ := exists_pullback_orientingCoordinates
-    (Y := pairRecordClosure hX₀ hX₁ p r c₀ c₁) (π := fun w ↦ (w : M × M × M).2.1) hgG
-    (fun x z hz ↦ by rw [hG x x.property]; exact (hgp x z hz).1.continuousAt)
+  obtain ⟨G, Uref, hG, hUref, hcoh⟩ := exists_extend_pullback_orientingCoordinates
+    (Y := pairRecordClosure hX₀ hX₁ p r c₀ c₁) (π := fun w ↦ (w : M × M × M).2.1) hg
+    (fun x z hz ↦ (hgp x z hz).1.continuousAt)
     ((continuous_fst.comp continuous_snd).comp continuous_subtypeVal) hP'o
     fun w hw w' hw' hww' ↦ by
       -- `hww'` equates the middle components of `w` and `w'`, applied as functions.

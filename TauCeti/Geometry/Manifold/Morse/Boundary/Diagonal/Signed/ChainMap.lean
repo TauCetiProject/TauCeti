@@ -311,9 +311,8 @@ private theorem exists_coordinate_of_mem_morseRootBrokenDiagonalSet {g : M → M
     𝔬₂ hind hc₀ hgap₀ (c₁ := c₁) (c₂ := c₂) hg hc
   rw [hcx] at hA hB
   obtain ⟨V, ψ, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind
-    hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hUref x (.inl (.inl
-      ((hX₀.rootBrokenRecords_eq_image hX₁ hX₂ hc₀ hgap₀).symm.subset
-        (hcx ▸ mem_image_of_mem _ hc))))
+    hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hUref x (.inl (.inl (hcx ▸
+      hX₀.mem_rootBrokenRecords_of_mem_morseRootBrokenDiagonalSet hX₁ hX₂ hc₀ hgap₀ hc)))
     (κ := Flow.levelCrossingTime hX₀.flow f₀ c₀)
     (h.morseRootBrokenDiagonalSign_eq_one_or_eq_neg_one h₀ hf₀ hc (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁)
       (𝔬₂ := 𝔬₂)) (.inl rfl) (hA.1.congr fun _ ↦ by simp) (by
@@ -352,9 +351,8 @@ private theorem exists_coordinate_of_mem_morseFirstLeafBrokenDiagonalSet {g : M 
     𝔬₀ 𝔬₁ 𝔬₂ hind hc₁ hgap₁ (c₀ := c₀) (c₂ := c₂) hg hc
   rw [hcx] at hA hB
   obtain ⟨V, ψ, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind
-    hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hUref x (.inl (.inr
-      ((hX₀.firstLeafBrokenRecords_eq_image hX₁ hX₂ hc₁ hgap₁).symm.subset
-        (hcx ▸ mem_image_of_mem _ hc))))
+    hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hUref x (.inl (.inr (hcx ▸
+      hX₀.mem_firstLeafBrokenRecords_of_mem_morseFirstLeafBrokenDiagonalSet hX₁ hX₂ hc₁ hgap₁ hc)))
     (κ := Flow.levelCrossingTime hX₁.flow f₁ c₁)
     (h.morseFirstLeafBrokenDiagonalSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hc (𝔬₀ := 𝔬₀)
       (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂)) (.inr rfl)
@@ -397,9 +395,9 @@ private theorem exists_coordinate_of_mem_morseSecondLeafBrokenDiagonalSet {g : M
     hf₂ 𝔬₀ 𝔬₁ 𝔬₂ hind hc₂ hgap₂ (c₀ := c₀) (c₁ := c₁) hg hc
   rw [hcx] at hA hB
   obtain ⟨V, ψ, hψ, hmin, hmax⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind
-    hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hUref x (.inr
-      ((hX₀.secondLeafBrokenRecords_eq_image hX₁ hX₂ hc₂ hgap₂).symm.subset
-        (hcx ▸ mem_image_of_mem _ hc)))
+    hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hUref x (.inr (hcx ▸
+      hX₀.mem_secondLeafBrokenRecords_of_mem_morseSecondLeafBrokenDiagonalSet hX₁ hX₂ hc₂ hgap₂
+        hc))
     (κ := Flow.levelCrossingTime hX₂.flow f₂ c₂)
     (neg_one_pow_mul_morseSecondLeafBrokenDiagonalSign_eq_one_or_eq_neg_one h h₂ hf₀ hf₂ 𝔬₀ 𝔬₁ 𝔬₂
       hc) (.inr rfl) ((tendsto_neg_atTop_atBot.comp hA.1).congr fun _ ↦ by simp) (by
@@ -437,15 +435,12 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
     hc₂ hgap₂
   obtain ⟨hd₀₁, hd₂⟩ := hX₀.disjoint_brokenRecords hX₁ hX₂ p q r c₀ c₁ c₂
   -- A record lies in at most one of the three families of records of broken Y-flow lines.
-  have hm₀ {c}
-      (hc : c ∈ morseRootBrokenDiagonalSet f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₀ p q r) :=
-    hR₀.symm.subset (mem_image_of_mem _ hc)
-  have hm₁ {c}
-      (hc : c ∈ morseFirstLeafBrokenDiagonalSet f₀ f₂ (hX₀.morseYSlice hX₁ hX₂) hX₁ p q r) :=
-    hR₁.symm.subset (mem_image_of_mem _ hc)
-  have hm₂ {c}
-      (hc : c ∈ morseSecondLeafBrokenDiagonalSet f₀ f₁ (hX₀.morseYSlice hX₁ hX₂) hX₂ p q r) :=
-    hR₂.symm.subset (mem_image_of_mem _ hc)
+  have hm₀ {c} := hX₀.mem_rootBrokenRecords_of_mem_morseRootBrokenDiagonalSet hX₁ hX₂ (x := c)
+    (q := q) (r := r) (c₁ := c₁) (c₂ := c₂) hc₀ hgap₀
+  have hm₁ {c} := hX₀.mem_firstLeafBrokenRecords_of_mem_morseFirstLeafBrokenDiagonalSet hX₁ hX₂
+    (x := c) (p := p) (r := r) (c₀ := c₀) (c₂ := c₂) hc₁ hgap₁
+  have hm₂ {c} := hX₀.mem_secondLeafBrokenRecords_of_mem_morseSecondLeafBrokenDiagonalSet hX₁ hX₂
+    (x := c) (p := p) (q := q) (c₀ := c₀) (c₁ := c₁) hc₂ hgap₂
   obtain ⟨-, -, hBr, -⟩ :=
     yRecords_facts h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂
   rcases (hBr x).2 hx with (hx₀ | hx₁) | hx₂
@@ -493,25 +488,14 @@ private theorem exists_isOrientingCoordinates_yRecordClosure :
           IsEndpointCoordinate 𝔬₀ 𝔬₁ 𝔬₂ x (φ x) := by
   obtain ⟨hP'o, hrec, -, -⟩ :=
     yRecords_facts h h₀ h₁ h₂ hf₀ hf₁ hf₂ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂
-  -- The orienting coordinates of the Y-slice, extended by `0` off it.
+  -- The orienting coordinates of the Y-slice, to be extended by `0` off it.
   obtain ⟨US, g, hg, hgp⟩ := exists_isOrientingCoordinates (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) h hf₀ (𝔬₀.orientation p)
     (𝔬₁.orientation q) (𝔬₂.orientation r) (hind.trans (add_comm _ _))
-  classical
-  set G : M → M → ℝ := fun z ↦
-    if hz : z ∈ hX₀.morseYSlice hX₁ hX₂ p q r then g ⟨z, hz⟩ else fun _ ↦ 0 with hG_def
-  have hG (z : M) (hz : z ∈ hX₀.morseYSlice hX₁ hX₂ p q r) : G z = g ⟨z, hz⟩ := by
-    rw [hG_def]
-    dsimp only
-    split_ifs
-    rfl
-  have hgG : IsOrientingCoordinates US fun x z ↦ G x z := by
-    convert hg using 3 with x z
-    rw [hG x x.property]
   -- Read on the records, and completed by the coordinates at the endpoints.
-  obtain ⟨Uref, hUref, hcoh⟩ := exists_pullback_orientingCoordinates
-    (Y := yRecordClosure hX₀ hX₁ hX₂ p q r c₀ c₁ c₂) (π := fun w ↦ (w : M × M × M × M).2.1) hgG
-    (fun x z hz ↦ by rw [hG x x.property]; exact (hgp x z hz).1.continuousAt)
+  obtain ⟨G, Uref, hG, hUref, hcoh⟩ := exists_extend_pullback_orientingCoordinates
+    (Y := yRecordClosure hX₀ hX₁ hX₂ p q r c₀ c₁ c₂) (π := fun w ↦ (w : M × M × M × M).2.1) hg
+    (fun x z hz ↦ (hgp x z hz).1.continuousAt)
     ((continuous_fst.comp continuous_snd).comp continuous_subtypeVal) hP'o
     fun w hw w' hw' hww' ↦ by
       -- `hww'` equates the second components of `w` and `w'`.
@@ -669,19 +653,18 @@ private theorem isLocalMax_iff_and_isLocalMin_iff_of_isEndpointCoordinate
     hQ y (notMem_morseYSlice_of_mem_brokenRecords hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hy)
   refine ⟨fun y c hc hyc ↦ ?_, fun y c hc hyc ↦ ?_, fun y c hc hyc ↦ ?_⟩
   · have hy : (y : M × M × M × M) ∈ brokenRecords hX₀ hX₁ hX₂ p q r c₀ c₁ c₂ := .inl (.inl
-      (hyc ▸ (hX₀.rootBrokenRecords_eq_image hX₁ hX₂ hc₀ hgap₀).symm.subset
-        (mem_image_of_mem _ hc)))
+      (hyc ▸ hX₀.mem_rootBrokenRecords_of_mem_morseRootBrokenDiagonalSet hX₁ hX₂ hc₀ hgap₀ hc))
     obtain ⟨hmin, hmax⟩ := (hQ' y hy).1 c hc hyc
     exact hdir y hy (h.morseRootBrokenDiagonalSign_eq_one_or_eq_neg_one h₀ hf₀ hc).symm hmax hmin
   · have hy : (y : M × M × M × M) ∈ brokenRecords hX₀ hX₁ hX₂ p q r c₀ c₁ c₂ := .inl (.inr
-      (hyc ▸ (hX₀.firstLeafBrokenRecords_eq_image hX₁ hX₂ hc₁ hgap₁).symm.subset
-        (mem_image_of_mem _ hc)))
+      (hyc ▸ hX₀.mem_firstLeafBrokenRecords_of_mem_morseFirstLeafBrokenDiagonalSet hX₁ hX₂ hc₁
+        hgap₁ hc))
     obtain ⟨hmax, hmin⟩ := (hQ' y hy).2.1 c hc hyc
     exact hdir y hy (h.morseFirstLeafBrokenDiagonalSign_eq_one_or_eq_neg_one h₁ hf₀ hf₁ hc) hmax
       hmin
   · have hy : (y : M × M × M × M) ∈ brokenRecords hX₀ hX₁ hX₂ p q r c₀ c₁ c₂ := .inr
-      (hyc ▸ (hX₀.secondLeafBrokenRecords_eq_image hX₁ hX₂ hc₂ hgap₂).symm.subset
-        (mem_image_of_mem _ hc))
+      (hyc ▸ hX₀.mem_secondLeafBrokenRecords_of_mem_morseSecondLeafBrokenDiagonalSet hX₁ hX₂ hc₂
+        hgap₂ hc)
     obtain ⟨hmax, hmin⟩ := (hQ' y hy).2.2 c hc hyc
     exact hdir y hy (neg_one_pow_mul_morseSecondLeafBrokenDiagonalSign_eq_one_or_eq_neg_one h h₂
       hf₀ hf₂ 𝔬₀ 𝔬₁ 𝔬₂ hc) hmax hmin

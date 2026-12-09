@@ -652,19 +652,9 @@ private theorem exists_recordCoordinates :
   obtain ⟨US, g, hg, hgp⟩ := exists_isOrientingCoordinates (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) h hf₀ hΦ₁ (𝔬₀.orientation p) (𝔬₁.orientation q)
     (congrArg (1 + ·) hind)
-  classical
-  set G : ℝ × M → ℝ × M → ℝ := fun z ↦ if hz : z ∈ S then g ⟨z, hz⟩ else fun _ ↦ 0 with hG_def
-  have hG (z : ℝ × M) (hz : z ∈ S) : G z = g ⟨z, hz⟩ := by
-    rw [hG_def]
-    dsimp only
-    split_ifs
-    rfl
-  have hgG : IsOrientingCoordinates US fun x z ↦ G x z := by
-    convert hg using 3 with x z
-    rw [hG x x.property]
-  obtain ⟨Uref, hUref, hcoh⟩ := exists_pullback_orientingCoordinates
+  obtain ⟨G, Uref, hG, hUref, hcoh⟩ := exists_extend_pullback_orientingCoordinates
     (Y := parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁) (π := fun w ↦ (w : M × (ℝ × M) × M).2.1)
-    hgG (fun x z hz ↦ by rw [hG x x.property]; exact (hgp x z hz).1.continuousAt)
+    hg (fun x z hz ↦ (hgp x z hz).1.continuousAt)
     ((continuous_fst.comp continuous_snd).comp continuous_subtypeVal) hSo
     fun w hw w' hw' hww' ↦ by
       -- `hww'` equates the middle components of `w` and `w'`, applied as functions.
