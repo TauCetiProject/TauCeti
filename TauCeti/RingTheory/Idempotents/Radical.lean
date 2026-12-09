@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Ring.Idempotent.Units
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Group.Idempotent
 import TauCeti.Algebra.Polynomial.Semiconj
 
 /-!
@@ -317,11 +318,6 @@ theorem semiconjBy_radicalHom_aeval_sub {k A : Type*} [CommSemiring k] [Ring A] 
   rw [← SemiconjBy.units_val_iff,
     he.coe_radicalHom_of_mem (aeval_sub_aeval_mem_upperBlocks hg h_mem p)]
   exact semiconjBy_one_add_aeval_sub h_range h_fix h_mem
-
-/-- An element commuting with the idempotent `e` satisfies `e * (g * e) = g * e`. -/
-theorem mul_mul_eq_mul_of_commute {M : Type*} [Semigroup M] {e g : M} (he : IsIdempotentElem e)
-    (hg : Commute g e) : e * (g * e) = g * e := by
-  rw [← mul_assoc, ← hg.eq, mul_assoc, he.eq]
 
 section Centralizer
 
