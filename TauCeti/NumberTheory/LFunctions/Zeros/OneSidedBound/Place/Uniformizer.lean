@@ -22,10 +22,10 @@ base, which are the primes used for the minuscule Hecke double cosets at marked 
 
 ## Main results
 
-* `TauCeti.OneSidedBound.Parameters.valued_natCast_hostField_eq_exp_neg_one`: off the level and
+* `Parameters.valued_natCast_hostField_eq_exp_neg_one`: off the level and
   the discriminant, `p` has valuation `exp (-1)` at every host place above it.
-* `TauCeti.OneSidedBound.Parameters.valued_natCast_hostField_eq_exp_neg_one_of_legendreSym`: the
-  same at a prime inert in the quadratic base.
+* `Parameters.valued_natCast_hostField_eq_exp_neg_one_of_legendreSym_eq_neg_one`:
+  the same at a prime inert in the quadratic base.
 
 The statement follows `New.Data.IsMarked.valuation_natCast_eq_exp_neg_one` in
 `New/UpperBound/Divisibility/MarkedPrimes.lean` of
@@ -55,17 +55,16 @@ theorem valued_natCast_hostField_eq_exp_neg_one (P : Parameters) {s p : ℕ}
   have : Algebra.IsUnramifiedAt ℤ (w.asIdeal.under (𝓞 P.baseField)) :=
     (coprime_natAbs_discr_iff_isUnramifiedIn hp).mp hcop _ inferInstance inferInstance
   -- The cyclotomic step is unramified at `w`, since `w` does not contain the level.
-  have hq : (P.q₁ s : 𝓞 (P.hostField s)) ∉ w.asIdeal := by
-    simpa using (w.asIdeal.algebraMap_mem_iff_dvd_of_liesOver (P.q₁ s : ℤ)).not.mpr
-      (Int.natCast_dvd_natCast.not.mpr hlevel)
+  have hq : (P.q₁ s : 𝓞 (P.hostField s)) ∉ w.asIdeal :=
+    w.asIdeal.natCast_mem_iff_dvd_of_liesOver.not.mpr hlevel
   have := w.asIdeal.isUnramifiedAt_int_of_isCyclotomicExtension (K := P.baseField) hq
   rw [w.valued_natCast_eq_exp_neg_ramificationIdx, ramificationIdx_eq_one_of_isUnramifiedAt,
     Nat.cast_one]
 
 /-- A rational prime inert in the quadratic base is a uniformizer at every place of the
 cyclotomic host above it. -/
-theorem valued_natCast_hostField_eq_exp_neg_one_of_legendreSym (P : Parameters) {s p : ℕ}
-    (hinert : legendreSym P.d p = -1)
+theorem valued_natCast_hostField_eq_exp_neg_one_of_legendreSym_eq_neg_one (P : Parameters)
+    {s p : ℕ} (hinert : legendreSym P.d p = -1)
     (w : HeightOneSpectrum (𝓞 (P.hostField s))) [w.asIdeal.LiesOver (span {(p : ℤ)})] :
     Valued.v (p : w.adicCompletion (P.hostField s)) = WithZero.exp (-1) := by
   refine P.valued_natCast_hostField_eq_exp_neg_one ?_ ?_ w
