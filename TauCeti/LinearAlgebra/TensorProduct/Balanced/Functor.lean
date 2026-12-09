@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
@@ -290,6 +292,37 @@ instance : (functor.{v} R A).Additive where
 /-- The balanced tensor product with a fixed left module is additive in the right module. -/
 instance (N : ModuleCat.{v} A) : ((functor R A).flip.obj N).Additive where
   map_add {M M' f₁ f₂} := tensorHom_add_left (M := M) (M' := M') R f₁ f₂ (𝟙 N)
+
+section Linear
+
+open scoped ModuleCat.Algebra
+
+/-- The balanced tensor product with a fixed right module is `R`-linear in the left module, for
+the `R`-linear structure `ModuleCat.Algebra.instLinear` of `ModuleCat A`, where `R` acts through
+`algebraMap R A`. -/
+instance (M : ModuleCat.{v} Aᵐᵒᵖ) : ((functor R A).obj M).Linear R where
+  map_smul {N N'} g r := tensorObj_hom_ext R fun m n ↦ by
+    let := moduleRight R M
+    let := moduleLeft R N'
+    -- Multiplying by `r` in `N'` is the action of `algebraMap R A r`, which is how `moduleLeft`
+    -- lets `R` act on `N'`.
+    exact (tensorHom_tmul R (𝟙 M) (r • g) m n).trans ((tmul_smul R A r m (g n)).trans
+      (congrArg (r • ·) (tensorHom_tmul R (𝟙 M) g m n).symm))
+
+/-- The balanced tensor product is `R`-linear in the right module, for the `R`-linear structure
+`ModuleCat.Algebra.instLinear` of `ModuleCat Aᵐᵒᵖ`, where `R` acts through `algebraMap R Aᵐᵒᵖ`. -/
+instance : (functor.{v} R A).Linear R where
+  map_smul {M M'} f r := by
+    ext N : 2
+    refine tensorObj_hom_ext R fun m n ↦ ?_
+    let := moduleRight R M'
+    let := moduleLeft R N
+    -- Multiplying by `r` in `M'` is the action of `algebraMap R Aᵐᵒᵖ r`, which is how
+    -- `moduleRight` lets `R` act on `M'`.
+    exact (tensorHom_tmul R (r • f) (𝟙 N) m n).trans ((smul_tmul R A r (f m) n).trans
+      (congrArg (r • ·) (tensorHom_tmul R f (𝟙 N) m n).symm))
+
+end Linear
 
 section OfIntIso
 
