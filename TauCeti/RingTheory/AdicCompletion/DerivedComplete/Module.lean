@@ -47,6 +47,11 @@ The telescope map of `f` is the telescope map of the constant sequence `f`
 (`TauCeti.seqTelescope_const`), and its basic properties are special cases of those of
 `TauCeti.seqTelescope`.
 
+The elements `f` whose telescope map is bijective on `M` form an ideal: a multiple `r * f` and a
+sum `f + g` reduce to the invertibility of `1 - f • W` for endomorphisms `W` of `ℕ → M`
+(`Function.Bijective.seqTelescope_const_mul`, `Function.Bijective.seqTelescope_const_add`). Hence
+derived completeness for `Ideal.span s` may be tested on the generators in `s` (Stacks, Tag 091Q).
+
 ## Main definitions
 
 * `TauCeti.telescope M f`: the map `(xₙ) ↦ (xₙ - f • xₙ₊₁)` on `ℕ → M`.
@@ -57,6 +62,8 @@ The telescope map of `f` is the telescope map of the constant sequence `f`
 * `TauCeti.isDerivedComplete_iff_lim_eq_bot_and_subsingleton_limOne`: `M` is derived
   `I`-complete if and only if every tower `M ←f M ←f ⋯` with `f ∈ I` has vanishing `lim` and
   `lim¹`.
+* `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
+  derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
   `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels and extensions of derived complete
   modules are derived complete.
@@ -109,10 +116,17 @@ The telescope map of `f` is the telescope map of the constant sequence `f`
   `IsDerivedComplete.finite_of_le_span_sup_smul` is adapted and generalized from the successive
   approximation argument in `New.Variety.finite_H_ellAdicCoeff`
   (`src/Lib/Cohomology/Etale/EllAdicCohomology.lean`) at the same commit.
+* `src/Lib/PadicComparison/Completion.lean` (`New.Variety.IsDerivedComplete.toTauCeti` and
+  `New.Variety.IsDerivedComplete.ofTauCeti`) in
+  <https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c669ade0e5ddea93cbacb03a83c353d5>,
+  Apache 2.0, Copyright 2026 Anthropic, PBC, which descends from
+  <https://github.com/lsernau/grh-lean>. `TauCeti.isDerivedComplete_span_singleton_iff` follows
+  these two lemmas.
 * B. Bhatt and P. Scholze, *The pro-étale topology for schemes*, Astérisque 369 (2015),
   Section 3.4, Definition 3.4.1, Proposition 3.4.2, Remark 3.4.3 and Lemma 3.4.14.
 * [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
-  particular Lemma 15.93.1 (Tag 091P) for the telescope description.
+  particular Lemma 15.93.1 (Tag 091P) for the telescope description and Lemma 15.93.2
+  (Tag 091Q) for testing on generators.
 -/
 
 public section
@@ -265,6 +279,24 @@ theorem isDerivedComplete_iff :
     IsDerivedComplete I M ↔ ∀ f ∈ I, Bijective (telescope M f) :=
   Iff.rfl
 
+/-- A module `M` is derived `(Ideal.span s)`-complete if and only if the telescope map
+`(xₙ) ↦ (xₙ - f • xₙ₊₁)` is bijective on `M` for every `f ∈ s`. -/
+theorem isDerivedComplete_span_iff {s : Set R} :
+    IsDerivedComplete (Ideal.span s) M ↔ ∀ f ∈ s, Bijective (telescope M f) := by
+  simp only [isDerivedComplete_iff, ← seqTelescope_const]
+  refine ⟨fun h f hf ↦ h f (Ideal.subset_span hf), fun h f hf ↦ ?_⟩
+  induction hf using Submodule.span_induction with
+  | mem f hf => exact h f hf
+  | zero => simpa [seqTelescope_const] using bijective_id
+  | add f g _ _ hf hg => exact hf.seqTelescope_const_add hg
+  | smul r f _ hf => exact hf.seqTelescope_const_mul r
+
+/-- A module `M` is derived `(f)`-complete if and only if the telescope map
+`(xₙ) ↦ (xₙ - f • xₙ₊₁)` is bijective on `M`. -/
+theorem isDerivedComplete_span_singleton_iff {f : R} :
+    IsDerivedComplete (Ideal.span {f}) M ↔ Bijective (telescope M f) := by
+  simp [isDerivedComplete_span_iff]
+
 /-- A module `M` is derived `I`-complete exactly when for every `f ∈ I` the tower
 `M ←f M ←f ⋯` has vanishing `lim` and `lim¹`. -/
 theorem isDerivedComplete_iff_lim_eq_bot_and_subsingleton_limOne :
@@ -355,14 +387,12 @@ theorem of_exact {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCom
 
 /-- Products of derived complete modules are derived complete. -/
 theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-    (h : ∀ i, IsDerivedComplete I (M i)) : IsDerivedComplete I (∀ i, M i) := by
-  intro f hf
-  refine ⟨fun x y hxy ↦ funext fun n ↦ funext fun i ↦ ?_, fun y ↦ ?_⟩
-  · have := ((h i).bijective hf).1 (a₁ := fun n ↦ x n i) (a₂ := fun n ↦ y n i)
-      (funext fun n ↦ by simpa using congr_fun (congr_fun hxy n) i)
-    exact congr_fun this n
-  · choose x hx using fun i ↦ ((h i).bijective hf).2 fun n ↦ y n i
-    exact ⟨fun n i ↦ x i n, funext fun n ↦ funext fun i ↦ by simpa using congr_fun (hx i) n⟩
+    (h : ∀ i, IsDerivedComplete I (M i)) : IsDerivedComplete I (∀ i, M i) :=
+  fun f hf ↦ by
+    rw [← seqTelescope_const]
+    exact bijective_seqTelescope_pi fun i ↦ by
+      rw [seqTelescope_const]
+      exact (h i).bijective hf
 
 /-- In a derived `I`-complete module, every series `∑ fʲ • cⱼ` with `f ∈ I` has a sum `L` whose
 remainder after `n` terms lies in `(f)ⁿ M`. -/

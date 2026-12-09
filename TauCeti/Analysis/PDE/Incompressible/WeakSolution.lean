@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeaklyContinuousRepresentative
@@ -65,7 +66,14 @@ space-time fields `Φ` with divergence-free time slices
 A Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) is a weak solution satisfying the energy
 inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫` for almost every `t`. For
 `f ∈ L¹(a, b; L²)` it then attains its initial value strongly in `L²`
-(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`), the remaining requirement in Leray's definition.
+(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`). This is the energy inequality from the initial
+time only. Leray's own definition (Definition 4.5 of Ozanski and Pooley, there for `f = 0`) asks
+for the strong energy inequality `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² ≤ ‖u(s)‖² + 2 ∫ₛᵗ ⟪f, u⟫` (with the force
+term, in the forced case), for almost every `s` and every later `t`. In dimension three it is not
+known to follow from the energy inequality from `a`, so the class defined here is the weaker one;
+the strong energy inequality is the predicate `TauCeti.SatisfiesStrongEnergyInequality` of
+`TauCeti.Analysis.PDE.Incompressible.StrongEnergyInequality`, and
+`TauCeti.SatisfiesStrongEnergyInequality.isLerayHopfSolution` shows that it implies this class.
 
 For Lebesgue measure and dimension `d ∈ {2, 3, 4}`, a weak solution has a weak time derivative in
 the dual of `H¹_σ(E)`: in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*` the equation reads
@@ -175,7 +183,8 @@ are determined by their initial value.
   Remark 4.3 (the energy equality in the Prodi–Serrin class).
 * W. S. Ozanski, B. C. Pooley, *Leray's fundamental work on the Navier–Stokes equations: a modern
   review of Sur le mouvement d'un liquide visqueux emplissant l'espace*, arXiv:1708.09787,
-  Definition 4.5.
+  Definition 4.5 (Leray's definition, with the strong energy inequality; the class of this file
+  asks for the energy inequality from the initial time only).
 -/
 
 public section
@@ -223,8 +232,13 @@ inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫�
 `L²` norms and inner products in space and the pointwise Hilbert–Schmidt norm of `∇u`.
 
 For `f ∈ L¹(a, b; L²)` such a solution attains its initial value strongly in `L²`
-(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`), which is the remaining condition in Leray's
-definition. -/
+(`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`).
+
+The inequality is required from the initial time `a` only. Leray's definition, as given by Ozanski
+and Pooley (Definition 4.5), asks for the strong energy inequality from almost every starting time
+`s` to every later time; in dimension three this is not known to follow, so this structure is the
+weaker class. The strong energy inequality is `TauCeti.SatisfiesStrongEnergyInequality`, and
+`TauCeti.SatisfiesStrongEnergyInequality.isLerayHopfSolution` is the bridge to this structure. -/
 structure IsLerayHopfSolution (ν : ℝ) (f : ℝ → Lp E 2 μ)
     (u₀ : (solenoidalLp E 2 μ).toSubmodule) (a b : ℝ) (u : ℝ → SolenoidalW1p E 2 μ) : Prop
     extends IsNavierStokesWeakSolution ν f u₀ a b u where
@@ -405,6 +419,17 @@ theorem congr_ae (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hab : a < b)
     refine EventuallyEq.filter_mono ?_ (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)
     filter_upwards [huv] with t ht
     rw [ht]
+
+/-- **Translation in time.** If `u` is a weak solution on `(a, b)` with force `f` and initial value
+`u₀`, then `t ↦ u (t + c)` is a weak solution on `(a - c, b - c)` with force `t ↦ f (t + c)` and
+the same initial value. -/
+theorem comp_add_right (h : IsNavierStokesWeakSolution ν f u₀ a b u) (c : ℝ) :
+    IsNavierStokesWeakSolution ν (fun t ↦ f (t + c)) u₀ (a - c) (b - c) fun t ↦ u (t + c) where
+  memLp := h.memLp.comp_measurePreserving (measurePreserving_add_right_restrict_Ioo a b c)
+  memLp_top := h.memLp_top.comp_measurePreserving (measurePreserving_add_right_restrict_Ioo a b c)
+  hasWeakLineDerivOn φ hφ := (h.hasWeakLineDerivOn φ hφ).comp_add_right
+    (V := ⟨Ioo (a - c) (b - c), isOpen_Ioo⟩) fun t ht ↦ ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  tendsto φ hφ := (h.tendsto φ hφ).comp (tendsto_add_right_nhdsGT_inf_ae a c)
 
 end IsNavierStokesWeakSolution
 

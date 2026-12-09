@@ -300,10 +300,7 @@ private theorem HasBoundedIncrements.mapAlgHom_taylor_aeval_mem
       T.iteratedGaussFiltration c (D.slope c) D.zeroOrder b :=
     (algHom_sub_mem_of_mem_gaussFiltration θ _ (antitone_iteratedGaussFiltration ..) hf h_main ψ
       (by norm_num) h_error algebraMap_mem_iteratedGaussFiltration).left
-  have h_cancel : T.twistedAction (D.swapTransvection r)
-      (T.twistedAction (D.swapTransvection r)⁻¹ f) = f := by
-    rw [← AlgHom.mul_apply, ← map_mul, mul_inv_cancel, map_one, AlgHom.one_apply]
-  rwa [AlgHom.comp_apply, AlgHom.comp_apply, h_cancel] at h_level
+  rwa [AlgHom.comp_apply, AlgHom.comp_apply, twistedAction_apply_inv_apply] at h_level
 
 variable (D) in
 /-- The coefficient, a polynomial in `t`, of the monomial obtained from `x ^ α` by writing `X_i`

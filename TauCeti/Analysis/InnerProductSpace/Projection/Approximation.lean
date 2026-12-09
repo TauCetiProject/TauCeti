@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Orthogonal projections onto approximating subspaces
@@ -23,8 +24,12 @@ norm at most `1`, they also map convergent families to convergent families. Math
   vectors of `U i`, the projections of `v` onto `U i` converge to `v`.
 * `Submodule.tendsto_starProjection_of_tendsto`: if the projections onto `U i` converge to `v`
   at `v` and `v i → v`, then the projections of `v i` converge to `v`.
+* `Submodule.tendsto_starProjection_self_of_tendsto_infDist`: if the distance of `v` to `U i`
+  tends to `0`, the projections of `v` onto `U i` converge to `v`.
 
-The two lemmas are adapted from local steps of `tendsto_inner_galerkinCovariance` in
+The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
+`tendsto_starProjection_of_tendsto` are adapted from local steps of
+`tendsto_inner_galerkinCovariance` in
 `MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
 -/
 
@@ -51,6 +56,14 @@ theorem tendsto_starProjection_self_of_exists_tendsto {v : E}
     _ ≤ ‖v - w i‖ :=
       ciInf_le ⟨0, Set.forall_mem_range.mpr fun _ ↦ norm_nonneg _⟩ (⟨w i, hw i⟩ : U i)
     _ = ‖w i - v‖ := norm_sub_rev _ _
+
+/-- If the distance of `v` to `U i` tends to `0`, then the orthogonal projections of `v` onto
+`U i` converge to `v`. -/
+theorem tendsto_starProjection_self_of_tendsto_infDist {v : E}
+    (hv : Tendsto (fun i ↦ Metric.infDist v (U i : Set E)) l (𝓝 0)) :
+    Tendsto (fun i ↦ (U i).starProjection v) l (𝓝 v) := by
+  rw [tendsto_iff_dist_tendsto_zero]
+  simpa only [dist_comm _ v, dist_starProjection_eq_infDist] using hv
 
 /-- If the orthogonal projections onto `U i` converge to `v` at `v` and `v i → v`, then the
 projections of `v i` onto `U i` converge to `v`. -/
