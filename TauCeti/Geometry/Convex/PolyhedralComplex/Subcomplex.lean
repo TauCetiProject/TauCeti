@@ -104,12 +104,6 @@ noncomputable def wallSubcomplex (C : FinitePolyhedralComplex h) : FinitePolyhed
 theorem wallSubcomplex_eq (C : FinitePolyhedralComplex h) :
     C.wallSubcomplex = C.generatedSubcomplex C.walls := (rfl)
 
-/-- The wall subcomplex is a subcomplex of the original complex. -/
-theorem wallSubcomplex_isSubcomplex (C : FinitePolyhedralComplex h) :
-    C.wallSubcomplex.IsSubcomplex C := by
-  rw [C.wallSubcomplex_eq]
-  exact C.generatedSubcomplex_isSubcomplex C.walls
-
 /-- The wall subcomplex is supported on the union of the original walls. -/
 @[simp]
 theorem support_wallSubcomplex (C : FinitePolyhedralComplex h) :

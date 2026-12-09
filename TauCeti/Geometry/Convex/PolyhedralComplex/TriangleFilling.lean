@@ -72,7 +72,7 @@ theorem dense_setOf_transverse_triangle_fillings {ι μ : Type*} [Countable ι] 
       Disjoint (segment ℝ v z) (C.codimensionGE 2).support := by
     rw [segment_eq_image_lineMap, Set.disjoint_left]
     rintro _ ⟨t, _, rfl⟩
-    exact AffineSubspace.lineMap_notMem_of_subset_iUnion F hcover hv hzv t
+    exact TauCeti.lineMap_notMem_of_subset_iUnion F hcover hv hzv t
   refine ⟨fun j => hzE (.inl j), fun a => ⟨?_, ?_, ?_, ?_⟩⟩
   · exact hspoke ((hbase a).notMem_of_mem_left (left_mem_segment ℝ _ _))
       (fun P => hzE (.inr (.inl (a, P))))
@@ -93,7 +93,8 @@ theorem dense_setOf_transverse_triangle_fillings {ι μ : Type*} [Countable ι] 
 
 /-- A transverse triangle avoiding the higher skeleton meets a joint in at most one point.
 If the intersection is nonempty, its point is in the relative interior of the joint. -/
-theorem inter_joint_eq_singleton_of_isCompl {x y z : V} {J : Set V} (hJ : J ∈ C.joints)
+theorem exists_mem_intrinsicInterior_convexHull_inter_eq_singleton_of_isCompl
+    {x y z : V} {J : Set V} (hJ : J ∈ C.joints)
     (havoid : Disjoint (convexHull ℝ {z, x, y}) (C.codimensionGE 3).support)
     (hcomp : IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ {z, x, y}))
     (hmeet : (convexHull ℝ {z, x, y} ∩ J).Nonempty) :
@@ -104,11 +105,9 @@ theorem inter_joint_eq_singleton_of_isCompl {x y z : V} {J : Set V} (hJ : J ∈ 
   have hsub : convexHull ℝ {z, x, y} ∩ J ⊆
       (affineSpan ℝ J : Set V) ∩ (affineSpan ℝ {z, x, y} : Set V) :=
     fun _ hq => ⟨subset_affineSpan ℝ _ hq.2, hspan hq.1⟩
-  obtain ⟨q, hq⟩ := AffineSubspace.inter_eq_singleton_of_nonempty_of_isCompl
-    ⟨p, subset_affineSpan ℝ _ hpJ⟩ ⟨p, hspan hpT⟩
-    (by simpa only [direction_affineSpan] using hcomp)
-  have hsingle := Set.subsingleton_of_subset_singleton (hq ▸ hsub)
-  refine ⟨p, ?_, hsingle.eq_singleton_of_mem ⟨hpT, hpJ⟩⟩
+  have hsingle := (affineSpan ℝ J).subsingleton_inter_of_disjoint_direction
+    (affineSpan ℝ {z, x, y}) (by simpa only [direction_affineSpan] using hcomp.disjoint)
+  refine ⟨p, ?_, (hsingle.anti hsub).eq_singleton_of_mem ⟨hpT, hpJ⟩⟩
   rw [← intrinsicClosure_sdiff_intrinsicFrontier]
   exact ⟨subset_intrinsicClosure hpJ, fun hpF => havoid.notMem_of_mem_left hpT
     (C.intrinsicFrontier_subset_support_codimensionGE_succ

@@ -209,8 +209,8 @@ theorem exists_mem_open_two_lineMaps_avoid_set {ι κ : Type*} [Countable ι] [C
     · exact hA i
   obtain ⟨z, hzU, hz⟩ := exists_mem_open_genericLocus B hB hU hne
   exact ⟨z, hzU, fun i => hz (.inr i), fun t =>
-    ⟨lineMap_notMem_of_subset_iUnion S hE hx (fun k => hz (.inl (.inl k))) t,
-      lineMap_notMem_of_subset_iUnion S hE hy (fun k => hz (.inl (.inr k))) t⟩⟩
+    ⟨TauCeti.lineMap_notMem_of_subset_iUnion S hE hx (fun k => hz (.inl (.inl k))) t,
+      TauCeti.lineMap_notMem_of_subset_iUnion S hE hy (fun k => hz (.inl (.inr k))) t⟩⟩
 
 /-- Between endpoints outside countably many affine obstacles of codimension at
 least two, an intermediate vertex can be chosen in any nonempty open set so
