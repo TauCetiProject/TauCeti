@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Basis.Basic
 public import TauCeti.LinearAlgebra.Basis.Diagonal
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.RingTheory.Polynomial.Roots
@@ -59,6 +60,8 @@ algebraic closedness, and the answer names the basis vectors involved.
   by the basis vectors it contains.
 * `Module.Basis.exists_apply_eq_and_mem_span_singleton`: a nonzero eigenvector of `f` is a
   multiple of a single basis vector, whose eigenvalue is its eigenvalue.
+* `Module.End.exists_basis_apply_eq_smul_of_card_eq_finrank`: a family of distinct eigenvalues
+  indexed by a finite type of cardinality equal to the dimension gives a basis with those labels.
 * `Module.Basis.eigenspace_eq_span_image` and `Module.Basis.finrank_eigenspace_eq_card`: with
   repeated eigenvalues allowed, the `μ`-eigenspace is spanned by the basis vectors of eigenvalue
   `μ`, and its dimension is their number.
@@ -69,6 +72,24 @@ algebraic closedness, and the answer names the basis vectors involved.
 -/
 
 public section
+
+namespace Module.End
+
+/-- A family of distinct eigenvalues indexed by a finite type of cardinality equal to the
+dimension gives a basis of eigenvectors with exactly those labels. -/
+theorem exists_basis_apply_eq_smul_of_card_eq_finrank {K V ι : Type*}
+    [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Fintype ι]
+    (f : End K V) {a : ι → K} (ha : Function.Injective a) (he : ∀ i, f.HasEigenvalue (a i))
+    (hcard : Fintype.card ι = finrank K V) :
+    ∃ b : Basis ι K V, ∀ i, f (b i) = a i • b i := by
+  classical
+  choose v hv using fun i ↦ (he i).exists_hasEigenvector
+  have hli := f.eigenvectors_linearIndependent' a ha v hv
+  let b := basisOfLinearIndependentOfCardEqFinrank' v hli hcard
+  have hb : (b : ι → V) = v := coe_basisOfLinearIndependentOfCardEqFinrank' v hli hcard
+  exact ⟨b, fun i ↦ by simpa only [hb] using (hv i).apply_eq_smul⟩
+
+end Module.End
 
 namespace TauCeti
 
