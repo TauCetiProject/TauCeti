@@ -49,12 +49,14 @@ def leadingBlock (p : α → Prop) [DecidablePred p] (hp : IsLowerSet {a | p a})
 @[simp] theorem coe_leadingBlock (p : α → Prop) [DecidablePred p]
     (hp : IsLowerSet {a | p a}) (g : blockTriangularGroup R b) :
     (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) =
-      (g.val : Matrix ι ι R).toBlock (fun i ↦ p (b i)) fun i ↦ p (b i) := (rfl)
+      (g.val : Matrix ι ι R).toBlock (fun i ↦ p (b i)) fun i ↦ p (b i) := by
+  rw [leadingBlock, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk]
 
 /-- An entry of a leading block is the corresponding entry of the original matrix. -/
 @[simp] theorem leadingBlock_apply (p : α → Prop) [DecidablePred p]
     (hp : IsLowerSet {a | p a}) (g : blockTriangularGroup R b) (i j : {i // p (b i)}) :
-    (leadingBlock p hp g : Matrix _ _ R) i j = (g.val : Matrix ι ι R) i j := (rfl)
+    (leadingBlock p hp g : Matrix _ _ R) i j = (g.val : Matrix ι ι R) i j := by
+  simp only [coe_leadingBlock, Matrix.toBlock_apply]
 
 /-- A block triangular matrix acts compatibly on nested leading blocks: the two actions
 intertwine the coordinate inclusion from the smaller block into the larger one. -/
