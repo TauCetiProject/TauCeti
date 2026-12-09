@@ -214,7 +214,7 @@ private theorem iteratedDeriv_two_mul_sub_pow_three (t : ℝ) :
   exact (((hasDerivAt_pow 2 t).const_mul 3).const_sub b).deriv.trans (by ring)
 
 /-- For `0 ≤ b`, the square of the critical latitude `√(b / 3)` is `b / 3`. -/
-private theorem sq_sqrt_div_three (hb : 0 ≤ b) : √(b / 3) ^ 2 = b / 3 :=
+theorem sq_sqrt_div_three (hb : 0 ≤ b) : √(b / 3) ^ 2 = b / 3 :=
   Real.sq_sqrt (by positivity)
 
 /-- The derivative of `b t - t³` vanishes where `t² = b / 3`, in particular at `t = ±√(b / 3)`. -/
@@ -223,8 +223,29 @@ theorem deriv_mul_sub_pow_three_eq_zero_of_sq_eq {t : ℝ} (ht : t ^ 2 = b / 3) 
   simp only [deriv_mul_sub_pow_three, ht]
   ring
 
+/-- The derivative of `b t - t³` is negative below `-√(b / 3)`. -/
+theorem deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt {t : ℝ} (ht : t < -√(b / 3)) :
+    deriv (fun t : ℝ ↦ b * t - t ^ 3) t < 0 := by
+  have h := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt (lt_neg.1 ht))).1 (lt_neg.1 ht)
+  simp only [deriv_mul_sub_pow_three]
+  linarith [neg_sq t]
+
+/-- The derivative of `b t - t³` is positive strictly between `-√(b / 3)` and `√(b / 3)`. -/
+theorem deriv_mul_sub_pow_three_pos_of_mem_Ioo {t : ℝ} (ht : t ∈ Ioo (-√(b / 3)) √(b / 3)) :
+    0 < deriv (fun t : ℝ ↦ b * t - t ^ 3) t := by
+  have h := (Real.lt_sqrt (abs_nonneg t)).1 (abs_lt.2 ht)
+  simp only [deriv_mul_sub_pow_three]
+  linarith [sq_abs t]
+
+/-- The derivative of `b t - t³` is negative above `√(b / 3)`. -/
+theorem deriv_mul_sub_pow_three_neg_of_sqrt_lt {t : ℝ} (ht : √(b / 3) < t) :
+    deriv (fun t : ℝ ↦ b * t - t ^ 3) t < 0 := by
+  have h := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt ht)).1 ht
+  simp only [deriv_mul_sub_pow_three]
+  linarith
+
 /-- For `0 < b < 3`, the critical latitude `√(b / 3)` lies strictly between `0` and `1`. -/
-private theorem sqrt_div_three_mem_Ioo (hb₀ : 0 < b) (hb₃ : b < 3) : √(b / 3) ∈ Ioo 0 1 :=
+theorem sqrt_div_three_mem_Ioo (hb₀ : 0 < b) (hb₃ : b < 3) : √(b / 3) ∈ Ioo 0 1 :=
   ⟨Real.sqrt_pos.2 (by positivity), (Real.sqrt_lt' one_pos).2 (by linarith)⟩
 
 /-- For `0 < b`, the second derivative of `b t - t³` at `√(b / 3)` is negative. -/

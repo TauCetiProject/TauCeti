@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
+import Mathlib.Analysis.Calculus.DerivativeTest
 import TauCeti.Dynamics.Flow.FixedLevel
 
 /-!
@@ -91,16 +92,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
 /-! ### Preliminaries -/
 
-/-- If `φ'` changes sign at `c`, then `φ'(c) = 0`. -/
-private theorem deriv_eq_zero_of_deriv_pos_of_deriv_neg (hφ : ContDiff ℝ 2 φ) (hc₁ : c₁ < c)
-    (hc₂ : c < c₂) (hpos : ∀ s ∈ Ioo c₁ c, 0 < deriv φ s)
-    (hneg : ∀ s ∈ Ioo c c₂, deriv φ s < 0) : deriv φ c = 0 := by
-  have hcont := ((hφ.continuous_deriv (by norm_num)).tendsto c)
-  refine le_antisymm (le_of_tendsto (hcont.mono_left (nhdsWithin_le_nhds (s := Ioi c))) ?_)
-    (ge_of_tendsto (hcont.mono_left (nhdsWithin_le_nhds (s := Iio c))) ?_)
-  · filter_upwards [Ioo_mem_nhdsGT hc₂] with s hs using (hneg s hs).le
-  · filter_upwards [Ioo_mem_nhdsLT hc₁] with s hs using (hpos s hs).le
-
 /-- An orbit converging, forwards or backwards, to a point above a critical level `h = c₁` starts
 above that level: an orbit starting at or below it stays there. -/
 private theorem lt_sphereHeight_of_tendsto
@@ -110,8 +101,8 @@ private theorem lt_sphereHeight_of_tendsto
     (hp : c₁ < sphereHeight v p) : c₁ < sphereHeight v x := by
   have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
   refine lt_of_not_ge fun hle ↦ (le_of_tendsto' ((hcont.tendsto p).comp hx)
-    (Flow.apply_flow_le_of_le hcont (flow_apply_eq_of_sphereHeight_eq hΦ hφ ?_) hle)).not_gt hp
-  exact hcrit₁.elim (fun h ↦ .inr (.inl h)) fun h ↦ .inr (.inr h)
+    (Flow.apply_flow_le_of_le hcont (flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁)
+      hle)).not_gt hp
 
 /-- An orbit converging, forwards or backwards, to a point below a critical level `h = c₂` starts
 below that level: an orbit starting at or above it stays there. -/
@@ -122,8 +113,8 @@ private theorem sphereHeight_lt_of_tendsto
     (hp : sphereHeight v p < c₂) : sphereHeight v x < c₂ := by
   have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
   refine lt_of_not_ge fun hle ↦ (ge_of_tendsto' ((hcont.tendsto p).comp hx)
-    (Flow.le_apply_flow_of_le hcont (flow_apply_eq_of_sphereHeight_eq hΦ hφ ?_) hle)).not_gt hp
-  exact hcrit₂.elim .inl fun h ↦ .inr (.inr h)
+    (Flow.le_apply_flow_of_le hcont (flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂)
+      hle)).not_gt hp
 
 /-- A point of a band on which `φ' < 0` lies over a direction `u` of the equator, and its orbit
 runs from the point of direction `u` on the lower level to the point of direction `u` on the upper
@@ -161,11 +152,6 @@ private theorem exists_latitude_of_deriv_pos
     hΦ hsymm hφ hc₁ hc₁₂ hc₂ hderiv hcrit₁ hcrit₂
   exact ⟨_, hΨ ⟨x, hx⟩⟩
 
-/-- A critical level of `φ`, or a pole height `d`, is a critical level of `-φ`, or `d`. -/
-private theorem eq_or_deriv_neg_eq_zero {d : ℝ} (hcrit : c = d ∨ deriv φ c = 0) :
-    c = d ∨ deriv (-φ) c = 0 :=
-  hcrit.imp_right fun h ↦ by rw [deriv.neg, h, neg_zero]
-
 /-! ### Latitudes at the extrema of `φ` -/
 
 /-- **The descending manifold of a point of a latitude at a local maximum of `φ`.** Let the metric
@@ -184,7 +170,9 @@ theorem unstableSet_latitude_eq_image_of_deriv_pos_of_deriv_neg
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u c) = latitude v u '' Ioo c₁ c₂ := by
   have hc : c ∈ Ioo (-1 : ℝ) 1 := ⟨hc₁.trans_lt hc₁c, hcc₂.trans_le hc₂⟩
-  have hcrit := deriv_eq_zero_of_deriv_pos_of_deriv_neg hφ hc₁c hcc₂ hpos hneg
+  have hd := hφ.differentiable (by norm_num)
+  have hcrit := (isLocalMax_of_deriv_Ioo hc₁c hcc₂ hd.continuous.continuousAt hd.differentiableOn
+    hd.differentiableOn (fun s hs ↦ (hpos s hs).le) fun s hs ↦ (hneg s hs).le).deriv_eq_zero
   have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := c) (.inr (.inr hcrit))
   have hp := sphereHeight_latitude_of_mem v u (Ioo_subset_Icc_self hc)
   ext x
@@ -239,7 +227,9 @@ theorem stableSet_latitude_eq_singleton_of_deriv_pos_of_deriv_neg
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u c) = {latitude v u c} := by
   have hc : c ∈ Ioo (-1 : ℝ) 1 := ⟨hc₁.trans_lt hc₁c, hcc₂.trans_le hc₂⟩
-  have hcrit := deriv_eq_zero_of_deriv_pos_of_deriv_neg hφ hc₁c hcc₂ hpos hneg
+  have hd := hφ.differentiable (by norm_num)
+  have hcrit := (isLocalMax_of_deriv_Ioo hc₁c hcc₂ hd.continuous.continuousAt hd.differentiableOn
+    hd.differentiableOn (fun s hs ↦ (hpos s hs).le) fun s hs ↦ (hneg s hs).le).deriv_eq_zero
   have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ (c := c) (.inr (.inr hcrit))
   have hp := sphereHeight_latitude_of_mem v u (Ioo_subset_Icc_self hc)
   refine Subset.antisymm (fun x hx ↦ ?_)
@@ -277,13 +267,16 @@ theorem stableSet_latitude_eq_image_of_deriv_neg_of_deriv_pos
     (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0)
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u c) = latitude v u '' Ioo c₁ c₂ := by
+  have hd := hφ.differentiable (by norm_num)
+  have hcrit := (isLocalMin_of_deriv_Ioo hc₁c hcc₂ hd.continuous.continuousAt hd.differentiableOn
+    hd.differentiableOn (fun s hs ↦ (hneg s hs).le) fun s hs ↦ (hpos s hs).le).deriv_eq_zero
+  obtain ⟨hd₁, h₁, -⟩ := deriv_pos_band_of_deriv_neg hneg hcrit₁ (.inr hcrit)
+  obtain ⟨hd₂, -, h₂⟩ := deriv_neg_band_of_deriv_pos hpos (.inr hcrit) hcrit₂
   -- Reversing time turns the flow into one along `-grad ((-φ) ∘ h)`, at a local maximum of `-φ`.
   rw [← Flow.unstableSet_reverse]
   exact unstableSet_latitude_eq_image_of_deriv_pos_of_deriv_neg
     (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁c hcc₂ hc₂
-    (fun s hs ↦ by rw [deriv.neg, neg_pos]; exact hneg s hs)
-    (fun s hs ↦ by rw [deriv.neg, neg_lt_zero]; exact hpos s hs)
-    (eq_or_deriv_neg_eq_zero hcrit₁) (eq_or_deriv_neg_eq_zero hcrit₂) u
+    hd₁ hd₂ h₁ h₂ u
 
 /-- **Nothing flows out of a latitude at a local minimum of `φ`.** Under the hypotheses of
 `TauCeti.stableSet_latitude_eq_image_of_deriv_neg_of_deriv_pos`, the unstable set of the point of
@@ -297,12 +290,15 @@ theorem unstableSet_latitude_eq_singleton_of_deriv_neg_of_deriv_pos
     (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0)
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u c) = {latitude v u c} := by
+  have hd := hφ.differentiable (by norm_num)
+  have hcrit := (isLocalMin_of_deriv_Ioo hc₁c hcc₂ hd.continuous.continuousAt hd.differentiableOn
+    hd.differentiableOn (fun s hs ↦ (hneg s hs).le) fun s hs ↦ (hpos s hs).le).deriv_eq_zero
+  obtain ⟨hd₁, h₁, -⟩ := deriv_pos_band_of_deriv_neg hneg hcrit₁ (.inr hcrit)
+  obtain ⟨hd₂, -, h₂⟩ := deriv_neg_band_of_deriv_pos hpos (.inr hcrit) hcrit₂
   rw [← Flow.stableSet_reverse]
   exact stableSet_latitude_eq_singleton_of_deriv_pos_of_deriv_neg
     (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁c hcc₂ hc₂
-    (fun s hs ↦ by rw [deriv.neg, neg_pos]; exact hneg s hs)
-    (fun s hs ↦ by rw [deriv.neg, neg_lt_zero]; exact hpos s hs)
-    (eq_or_deriv_neg_eq_zero hcrit₁) (eq_or_deriv_neg_eq_zero hcrit₂) u
+    hd₁ hd₂ h₁ h₂ u
 
 /-! ### The poles -/
 
@@ -366,10 +362,10 @@ theorem stableSet_eq_preimage_sphereHeight_Ioc_of_deriv_neg
     (hφ : ContDiff ℝ 2 φ) (hc₁ : -1 ≤ c₁) (hc₁₁ : c₁ < 1)
     (hneg : ∀ s ∈ Ioo c₁ 1, deriv φ s < 0) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) :
     Φ.stableSet v = sphereHeight v ⁻¹' Ioc c₁ 1 := by
+  obtain ⟨hd, h₁, -⟩ := deriv_pos_band_of_deriv_neg hneg hcrit₁ (.inl rfl)
   rw [← Flow.unstableSet_reverse]
   exact unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos
-    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₁
-    (fun s hs ↦ by rw [deriv.neg, neg_pos]; exact hneg s hs) (eq_or_deriv_neg_eq_zero hcrit₁)
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₁ hd h₁
 
 /-- **Nothing flows out of the north pole.** Under the hypotheses of
 `TauCeti.stableSet_eq_preimage_sphereHeight_Ioc_of_deriv_neg`, the unstable set of the north pole
@@ -381,10 +377,10 @@ theorem unstableSet_eq_singleton_of_deriv_neg
     (hφ : ContDiff ℝ 2 φ) (hc₁ : -1 ≤ c₁) (hc₁₁ : c₁ < 1)
     (hneg : ∀ s ∈ Ioo c₁ 1, deriv φ s < 0) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) :
     Φ.unstableSet v = {v} := by
+  obtain ⟨hd, h₁, -⟩ := deriv_pos_band_of_deriv_neg hneg hcrit₁ (.inl rfl)
   rw [← Flow.stableSet_reverse]
   exact stableSet_eq_singleton_of_deriv_pos
-    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₁
-    (fun s hs ↦ by rw [deriv.neg, neg_pos]; exact hneg s hs) (eq_or_deriv_neg_eq_zero hcrit₁)
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₁ hd h₁
 
 /-- **The descending manifold of the south pole.** Let the metric be invariant under the
 reflections in the hyperplanes containing `v`, let `Φ` be a flow whose orbits are the negative
@@ -448,10 +444,10 @@ theorem stableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc₂₁ : -1 < c₂) (hc₂ : c₂ ≤ 1)
     (hpos : ∀ s ∈ Ioo (-1) c₂, 0 < deriv φ s) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     Φ.stableSet (-v) = sphereHeight v ⁻¹' Ico (-1) c₂ := by
+  obtain ⟨hd, -, h₂⟩ := deriv_neg_band_of_deriv_pos hpos (.inl rfl) hcrit₂
   rw [← Flow.unstableSet_reverse]
   exact unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg
-    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₂₁ hc₂
-    (fun s hs ↦ by rw [deriv.neg, neg_lt_zero]; exact hpos s hs) (eq_or_deriv_neg_eq_zero hcrit₂)
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₂₁ hc₂ hd h₂
 
 /-- **Nothing flows out of the south pole.** Under the hypotheses of
 `TauCeti.stableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_pos`, the unstable set of the south
@@ -463,22 +459,14 @@ theorem unstableSet_neg_eq_singleton_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc₂₁ : -1 < c₂) (hc₂ : c₂ ≤ 1)
     (hpos : ∀ s ∈ Ioo (-1) c₂, 0 < deriv φ s) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     Φ.unstableSet (-v) = {-v} := by
+  obtain ⟨hd, -, h₂⟩ := deriv_neg_band_of_deriv_pos hpos (.inl rfl) hcrit₂
   rw [← Flow.stableSet_reverse]
   exact stableSet_neg_eq_singleton_of_deriv_neg
-    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₂₁ hc₂
-    (fun s hs ↦ by rw [deriv.neg, neg_lt_zero]; exact hpos s hs) (eq_or_deriv_neg_eq_zero hcrit₂)
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₂₁ hc₂ hd h₂
 
 /-! ### Two caps: the function `h²` -/
 
 section Square
-
-/-- `t ↦ t²` increases on the positive reals. -/
-private theorem deriv_sq_pos {s : ℝ} (hs : 0 < s) : 0 < deriv (fun t : ℝ ↦ t ^ 2) s := by
-  simpa using mul_pos two_pos hs
-
-/-- `t ↦ t²` decreases on the negative reals. -/
-private theorem deriv_sq_neg {s : ℝ} (hs : s < 0) : deriv (fun t : ℝ ↦ t ^ 2) s < 0 := by
-  simpa using mul_neg_of_pos_of_neg two_pos hs
 
 variable
   (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
@@ -493,7 +481,7 @@ the north pole is the open northern hemisphere `0 < h`. -/
 theorem unstableSet_eq_preimage_sphereHeight_Ioc_zero_one_sq :
     Φ.unstableSet v = sphereHeight v ⁻¹' Ioc 0 1 :=
   unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num)
-    one_pos (fun _ hs ↦ deriv_sq_pos hs.1) (.inr (by simp))
+    one_pos band_zero_one_sq.1 band_zero_one_sq.2.1
 
 /-- **The descending compactification of the north pole for `h²` is a hemispherical disc.** For a
 metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
@@ -513,7 +501,7 @@ the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the stable set
 the pole alone. -/
 theorem stableSet_eq_singleton_sq : Φ.stableSet v = {v} :=
   stableSet_eq_singleton_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num) one_pos
-    (fun _ hs ↦ deriv_sq_pos hs.1) (.inr (by simp))
+    band_zero_one_sq.1 band_zero_one_sq.2.1
 
 /-- **The descending manifold of the south pole for `h²`.** For a metric invariant under the
 reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the unstable set of
@@ -521,7 +509,7 @@ the south pole is the open southern hemisphere `h < 0`. -/
 theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_neg_one_zero_sq :
     Φ.unstableSet (-v) = sphereHeight v ⁻¹' Ico (-1) 0 :=
   unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg (c₂ := 0) hΦ hsymm (by fun_prop)
-    (by norm_num) (by norm_num) (fun _ hs ↦ deriv_sq_neg hs.2) (.inr (by simp))
+    (by norm_num) (by norm_num) band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.2
 
 /-- **The descending compactification of the south pole for `h²` is a hemispherical disc.** For a
 metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
@@ -544,8 +532,7 @@ the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the stable set
 the pole alone. -/
 theorem stableSet_neg_eq_singleton_sq : Φ.stableSet (-v) = {-v} :=
   stableSet_neg_eq_singleton_of_deriv_neg (c₂ := 0) hΦ hsymm (by fun_prop) (by norm_num)
-    (by norm_num)
-    (fun _ hs ↦ deriv_sq_neg hs.2) (.inr (by simp))
+    (by norm_num) band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.2
 
 /-- **The ascending manifold of a point of the equator for `h²`.** For a metric invariant under the
 reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the stable set of the
@@ -553,8 +540,8 @@ point of direction `u` on the equator is the open half great circle from `-v` to
 theorem stableSet_latitude_zero_eq_image_sq (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u 0) = latitude v u '' Ioo (-1) 1 :=
   stableSet_latitude_eq_image_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
-    (by norm_num) one_pos le_rfl (fun _ hs ↦ deriv_sq_neg hs.2)
-    (fun _ hs ↦ deriv_sq_pos hs.1) (.inl rfl) (.inl rfl) u
+    (by norm_num) one_pos le_rfl band_neg_one_zero_sq.1 band_zero_one_sq.1
+    band_neg_one_zero_sq.2.1 band_zero_one_sq.2.2 u
 
 /-- **Nothing flows out of the equator for `h²`.** For a metric invariant under the reflections in
 the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the unstable set of a point of the
@@ -562,8 +549,8 @@ equator is that point alone. -/
 theorem unstableSet_latitude_zero_eq_singleton_sq (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u 0) = {latitude v u 0} :=
   unstableSet_latitude_eq_singleton_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
-    (by norm_num) one_pos le_rfl (fun _ hs ↦ deriv_sq_neg hs.2)
-    (fun _ hs ↦ deriv_sq_pos hs.1) (.inl rfl) (.inl rfl) u
+    (by norm_num) one_pos le_rfl band_neg_one_zero_sq.1 band_zero_one_sq.1
+    band_neg_one_zero_sq.2.1 band_zero_one_sq.2.2 u
 
 end Square
 
@@ -572,34 +559,6 @@ end Square
 section Cubic
 
 variable {b : ℝ}
-
-omit [Fact (finrank ℝ E = n + 1)]
-  [RiemannianBundle (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
-  [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
-    (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)] in
-/-- The signs of the derivative `b - 3 t²` of `b t - t³` around its zeros `±√(b / 3)`. -/
-private theorem deriv_mul_sub_pow_three_signs (hb : 0 ≤ b) :
-    (∀ s < -√(b / 3), deriv (fun t : ℝ ↦ b * t - t ^ 3) s < 0) ∧
-      (∀ s ∈ Ioo (-√(b / 3)) √(b / 3), 0 < deriv (fun t : ℝ ↦ b * t - t ^ 3) s) ∧
-      (∀ s, √(b / 3) < s → deriv (fun t : ℝ ↦ b * t - t ^ 3) s < 0) := by
-  have ha := Real.sq_sqrt (div_nonneg hb (by norm_num : (0 : ℝ) ≤ 3))
-  have ha₀ := Real.sqrt_nonneg (b / 3)
-  simp only [deriv_mul_sub_pow_three]
-  exact ⟨fun s hs ↦ by nlinarith, fun s hs ↦ by nlinarith [hs.1, hs.2], fun s hs ↦ by nlinarith⟩
-
-omit [Fact (finrank ℝ E = n + 1)]
-  [RiemannianBundle (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
-  [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
-    (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)] in
-/-- The zeros `±√(b / 3)` of the derivative of `b t - t³`, and their position in `(-1, 1)` for
-`0 < b < 3`. -/
-private theorem deriv_mul_sub_pow_three_zeros (hb₀ : 0 < b) (hb₃ : b < 3) :
-    deriv (fun t : ℝ ↦ b * t - t ^ 3) √(b / 3) = 0 ∧
-      deriv (fun t : ℝ ↦ b * t - t ^ 3) (-√(b / 3)) = 0 ∧ 0 < √(b / 3) ∧ √(b / 3) < 1 := by
-  have ha := Real.sq_sqrt (div_nonneg hb₀.le (by norm_num : (0 : ℝ) ≤ 3))
-  refine ⟨deriv_mul_sub_pow_three_eq_zero_of_sq_eq ha,
-    deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, ha]), Real.sqrt_pos.2 (by positivity),
-    (Real.sqrt_lt_sqrt (by positivity) (show b / 3 < 1 by linarith)).trans_eq Real.sqrt_one⟩
 
 variable
   (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
@@ -615,18 +574,20 @@ flow `Φ` along `-grad (b h - h³)`, the unstable set of the south pole `S` is t
 south pole flows down to the latitude `C₀ : h = -a`. -/
 theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_mul_sub_pow_three :
     Φ.unstableSet (-v) = sphereHeight v ⁻¹' Ico (-1) (-√(b / 3)) := by
-  obtain ⟨-, h₀, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
   exact unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg hΦ hsymm (by fun_prop)
-    (by linarith) (by linarith) (fun s hs ↦ (deriv_mul_sub_pow_three_signs hb₀.le).1 s hs.2)
+    (by linarith) (by linarith) (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
     (.inr h₀)
 
 /-- **Nothing flows into the south pole for `b h - h³`.** For `0 < b < 3`, a metric invariant under
 the reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad (b h - h³)`, the
 stable set of the south pole is the pole alone. -/
 theorem stableSet_neg_eq_singleton_mul_sub_pow_three : Φ.stableSet (-v) = {-v} := by
-  obtain ⟨-, h₀, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
   exact stableSet_neg_eq_singleton_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith)
-    (by linarith) (fun s hs ↦ (deriv_mul_sub_pow_three_signs hb₀.le).1 s hs.2) (.inr h₀)
+    (by linarith) (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2) (.inr h₀)
 
 /-- **The ascending manifold of a point of the lower critical latitude for `b h - h³`.** For
 `0 < b < 3` put `a = √(b / 3)`. For a metric invariant under the reflections in the hyperplanes
@@ -636,10 +597,11 @@ the trajectories from the south pole and from the latitude `C₃ : h = a`. -/
 theorem stableSet_latitude_neg_sqrt_eq_image_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u (-√(b / 3))) = latitude v u '' Ioo (-1) √(b / 3) := by
-  obtain ⟨h₁, -, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
-  obtain ⟨hneg, hpos, -⟩ := deriv_mul_sub_pow_three_signs hb₀.le
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
   exact stableSet_latitude_eq_image_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
-    (by linarith) (by linarith) ha₁.le (fun s hs ↦ hneg s hs.2) hpos (.inl rfl) (.inr h₁) u
+    (by linarith) (by linarith) ha₁.le (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
+    (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo) (.inl rfl) (.inr h₁) u
 
 /-- **Nothing flows out of the lower critical latitude for `b h - h³`.** For `0 < b < 3`, a metric
 invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
@@ -648,10 +610,11 @@ alone. -/
 theorem unstableSet_latitude_neg_sqrt_eq_singleton_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u (-√(b / 3))) = {latitude v u (-√(b / 3))} := by
-  obtain ⟨h₁, -, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
-  obtain ⟨hneg, hpos, -⟩ := deriv_mul_sub_pow_three_signs hb₀.le
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
   exact unstableSet_latitude_eq_singleton_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
-    (by linarith) (by linarith) ha₁.le (fun s hs ↦ hneg s hs.2) hpos (.inl rfl) (.inr h₁) u
+    (by linarith) (by linarith) ha₁.le (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
+    (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo) (.inl rfl) (.inr h₁) u
 
 /-- **The descending manifold of a point of the upper critical latitude for `b h - h³`.** For
 `0 < b < 3` put `a = √(b / 3)`. For a metric invariant under the reflections in the hyperplanes
@@ -661,10 +624,11 @@ trajectories to the latitude `C₀ : h = -a` and to the north pole. -/
 theorem unstableSet_latitude_sqrt_eq_image_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u √(b / 3)) = latitude v u '' Ioo (-√(b / 3)) 1 := by
-  obtain ⟨-, h₀, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
-  obtain ⟨-, hpos, hneg⟩ := deriv_mul_sub_pow_three_signs hb₀.le
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
   exact unstableSet_latitude_eq_image_of_deriv_pos_of_deriv_neg hΦ hsymm (by fun_prop)
-    (by linarith) (by linarith) ha₁ le_rfl hpos (fun s hs ↦ hneg s hs.1) (.inr h₀) (.inl rfl) u
+    (by linarith) (by linarith) ha₁ le_rfl (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo)
+    (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₀) (.inl rfl) u
 
 /-- **Nothing flows into the upper critical latitude for `b h - h³`.** For `0 < b < 3`, a metric
 invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
@@ -673,10 +637,11 @@ alone. -/
 theorem stableSet_latitude_sqrt_eq_singleton_mul_sub_pow_three
     (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u √(b / 3)) = {latitude v u √(b / 3)} := by
-  obtain ⟨-, h₀, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
-  obtain ⟨-, hpos, hneg⟩ := deriv_mul_sub_pow_three_signs hb₀.le
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₀ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, sq_sqrt_div_three hb₀.le])
   exact stableSet_latitude_eq_singleton_of_deriv_pos_of_deriv_neg hΦ hsymm (by fun_prop)
-    (by linarith) (by linarith) ha₁ le_rfl hpos (fun s hs ↦ hneg s hs.1) (.inr h₀) (.inl rfl) u
+    (by linarith) (by linarith) ha₁ le_rfl (fun _ ↦ deriv_mul_sub_pow_three_pos_of_mem_Ioo)
+    (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₀) (.inl rfl) u
 
 /-- **The ascending manifold of the north pole for `b h - h³`.** For `0 < b < 3` put
 `a = √(b / 3)`. For a metric invariant under the reflections in the hyperplanes containing `v` and a
@@ -684,17 +649,19 @@ flow `Φ` along `-grad (b h - h³)`, the stable set of the north pole `N` is the
 north pole receives the trajectories from the latitude `C₃ : h = a`. -/
 theorem stableSet_eq_preimage_sphereHeight_Ioc_mul_sub_pow_three :
     Φ.stableSet v = sphereHeight v ⁻¹' Ioc √(b / 3) 1 := by
-  obtain ⟨h₁, -, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
   exact stableSet_eq_preimage_sphereHeight_Ioc_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith)
-    ha₁ (fun s hs ↦ (deriv_mul_sub_pow_three_signs hb₀.le).2.2 s hs.1) (.inr h₁)
+    ha₁ (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₁)
 
 /-- **Nothing flows out of the north pole for `b h - h³`.** For `0 < b < 3`, a metric invariant
 under the reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad (b h - h³)`,
 the unstable set of the north pole is the pole alone. -/
 theorem unstableSet_eq_singleton_mul_sub_pow_three : Φ.unstableSet v = {v} := by
-  obtain ⟨h₁, -, ha₀, ha₁⟩ := deriv_mul_sub_pow_three_zeros hb₀ hb₃
+  obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
+  have h₁ := deriv_mul_sub_pow_three_eq_zero_of_sq_eq (sq_sqrt_div_three hb₀.le)
   exact unstableSet_eq_singleton_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith) ha₁
-    (fun s hs ↦ (deriv_mul_sub_pow_three_signs hb₀.le).2.2 s hs.1) (.inr h₁)
+    (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₁)
 
 end Cubic
 
