@@ -119,24 +119,18 @@ namespace groupCohomology
 universe u
 
 /-- **Sah's lemma for a representation.** If `z` is central in `G` and `A.ρ z - 1` is bijective,
-then `H¹(G, A) = 0`: a one-cocycle `f` is the coboundary of the `m` with `z m - m = f z`. -/
+then `H¹(G, A) = 0`. This is `IsCocycle₁.isCoboundary₁_of_commute` for the action of `G` on `A`
+through `A.ρ`. -/
 theorem subsingleton_H1_of_commute {k G : Type u} [CommRing k] [Group G] (A : Rep.{u} k G)
     {z : G} (hzG : ∀ g, Commute z g) (hbij : Function.Bijective (A.ρ z - 1 : Module.End k A)) :
     Subsingleton (H1 A) := by
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   induction x using H1_induction_on with | h f => ?_
   rw [H1π_eq_zero_iff]
-  have hf := (mem_cocycles₁_iff (f : G → A)).1 f.property
-  obtain ⟨m, hm⟩ := hbij.2 (f z)
-  refine ⟨m, funext fun g ↦ hbij.1 ?_⟩
-  have hc : A.ρ z (A.ρ g m) = A.ρ g (A.ρ z m) := by
-    rw [← mul_apply_eq_comp, ← map_mul, (hzG g).eq, map_mul, mul_apply_eq_comp]
-  have hgz := hf z g
-  rw [(hzG g).eq, hf g z] at hgz
-  simp only [LinearMap.sub_apply, one_apply_eq_self] at hm ⊢
-  -- `z (g m - m) - (g m - m) = g (z m - m) - (z m - m) = g (f z) - f z = z (f g) - f g`
-  rw [d₀₁_hom_apply, map_sub, hc, sub_eq_iff_eq_add.1 hm, eq_sub_of_add_eq hgz.symm]
-  rw [map_add]
-  abel
+  -- view `A` as a `G`-module through `A.ρ`, so that the cocycle form above applies
+  let : DistribMulAction G A := DistribMulAction.compHom A A.ρ
+  obtain ⟨m, hm⟩ := (show IsCocycle₁ (f : G → A) from (mem_cocycles₁_iff _).1 f.property)
+    |>.isCoboundary₁_of_commute hzG hbij
+  exact ⟨m, funext hm⟩
 
 end groupCohomology
