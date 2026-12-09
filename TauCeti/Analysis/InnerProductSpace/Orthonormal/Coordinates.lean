@@ -65,6 +65,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
 * `TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval`: for a vector `v` and a prescribed
   coordinate `i`, there is a linear isometry equivalence `f` with
   `⟪v, x⟫ = ‖v‖ * f x i` for all `x`.
+* `LinearIsometryEquiv.symm_apply_eq_sum_inner`: the coordinates of `φ⁻¹ w` in an orthonormal
+  basis `(oᵢ)`, for a linear isometric equivalence `φ`, are the inner products `⟪φ oᵢ, w⟫`.
 -/
 
 public section
@@ -327,3 +329,16 @@ theorem toMatrix_orthonormalBasis_apply {𝕜 V W : Type*} [RCLike 𝕜] [Normed
   simp [toMatrix_apply, OrthonormalBasis.repr_apply_apply]
 
 end LinearMap
+
+namespace LinearIsometryEquiv
+
+/-- A vector read back through a linear isometric equivalence `φ : V ≃ₗᵢ W`: the coordinates of
+`φ⁻¹ w` in an orthonormal basis `(oᵢ)` of `V` are the inner products `⟪φ oᵢ, w⟫`. -/
+theorem symm_apply_eq_sum_inner {𝕜 V W ι : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [Fintype ι]
+    (φ : V ≃ₗᵢ[𝕜] W) (o : OrthonormalBasis ι 𝕜 V) (w : W) :
+    φ.symm w = ∑ i, ⟪φ (o i), w⟫_𝕜 • o i := by
+  conv_lhs => rw [← o.sum_repr' (φ.symm w)]
+  simp only [inner_map_eq_flip]
+
+end LinearIsometryEquiv

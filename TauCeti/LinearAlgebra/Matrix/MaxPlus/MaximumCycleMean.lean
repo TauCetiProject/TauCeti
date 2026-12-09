@@ -181,6 +181,12 @@ theorem mpPow_apply_self_le_nsmul [Fintype n] [DecidableEq n]
   rw [← A.cycleWeight_init w (hlast.trans hfirst.symm)]
   exact (A.mem_upperBounds_cycleMeans_iff μ).mp hμ k _
 
+/-- If `0` bounds the cycle means, every diagonal entry of a positive max-plus power is at most
+`0`: every closed walk has nonpositive weight. -/
+theorem mpPow_succ_apply_self_nonpos [Fintype n] [DecidableEq n] {A : Matrix n n (WithBot R)}
+    (h0 : 0 ∈ upperBounds A.cycleMeans) (k : ℕ) (i : n) : A.mpPow (k + 1) i i ≤ 0 := by
+  simpa using A.mpPow_apply_self_le_nsmul h0 k i
+
 /-- A max-plus matrix has a cycle mean exactly when some diagonal entry of a positive max-plus
 power is finite. -/
 theorem cycleMeans_nonempty_iff [Fintype n] [DecidableEq n] (A : Matrix n n (WithBot R)) :

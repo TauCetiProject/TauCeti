@@ -92,6 +92,10 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `TauCeti.IsHermitianAction.riemannForm_apply_map`.
 * `TauCeti.IsHermitianAction.pullbackForm`: for a commutative ring, the pull-back
   `B (F c ·, F c ·)` of the form along an injective `F c` is again a form of a Hermitian action.
+* `TauCeti.IsHermitianAction.apply_map_star_apply_map_star`: when `a` commutes with `star a`,
+  `B (F (star a) u, F (star a) v) = B (F a u, F a v)`. For a commutative ring,
+  `TauCeti.IsHermitianAction.riemannForm_apply_map_star_apply_map_star` gives the same for the
+  multiplier term `E (u, F β u)`.
 * `TauCeti.IsHermitianAction.normalizedTranslate_finsum_eq_smul`: the character-weighted `finsum`
   of translates transforms by `ξ` (an eigenvector when nonzero), a case of
   `TauCeti.AppellHumbertData.normalizedTranslate_finsum_eq_smul`.
@@ -254,6 +258,13 @@ theorem riemannForm_apply_map (a : R) (u v : V) :
   simp only [riemannForm_appellHumbertData_apply]
   -- `B (v, F (a) u) = conj (B (F (a) u, v)) = conj (B (u, F (star a) v)) = B (F (star a) v, u)`.
   rw [← h.conj_apply (F a u) v, h.apply_map, h.conj_apply]
+
+/-- When `a` commutes with `star a`, `F (star a)` and `F a` pull `B` back to the same form:
+`B (F (star a) u, F (star a) v) = B (F a u, F a v)`. -/
+theorem apply_map_star_apply_map_star {a : R} (ha : Commute a (star a)) (u v : V) :
+    B (F (star a) u) (F (star a) v) = B (F a u) (F a v) := by
+  rw [h.apply_map, h.apply_map, star_star]
+  simp only [← mul_apply_eq_comp, ← map_mul, ha.eq]
 
 /-- The theta functions of the datum of a Hermitian action are the entire functions fixed by the
 normalised translations `N_l = χ (l)⁻¹ T_l`, `l ∈ L`. -/
@@ -498,6 +509,17 @@ theorem pullbackForm (h : IsHermitianAction L F B β) {c : S} (hc : Function.Inj
     simp only [ContinuousLinearMap.pullbackForm_apply, F.map_apply_map_comm c, h.apply_map]
   star_eq := h.star_eq
 
+/-- For a commutative ring, `F (star c)` and `F c` give the same Riemann-form term
+`E (u, F β u)` of the multiplier:
+`E (F (star c) u, F β (F (star c) u)) = E (F c u, F β (F c u))`. -/
+theorem riemannForm_apply_map_star_apply_map_star (h : IsHermitianAction L F B β) (c : S)
+    (u : V) :
+    h.appellHumbertData.riemannForm (F (star c) u) (F β (F (star c) u)) =
+      h.appellHumbertData.riemannForm (F c u) (F β (F c u)) := by
+  rw [F.map_apply_map_comm β (star c), F.map_apply_map_comm β c]
+  simp [riemannForm_appellHumbertData_apply,
+    h.apply_map_star_apply_map_star (Commute.all c (star c))]
+
 /-- Translating `f ∘ F c ∘ e⁻¹` by `F (star c) w` (where `e` represents `F (star c)`) gives the
 translate of `f` by `F c w`, composed with `F c ∘ e⁻¹`. -/
 theorem normalizedTranslate_map_star_comp_symm (h : IsHermitianAction L F B β) {c : S}
@@ -505,22 +527,15 @@ theorem normalizedTranslate_map_star_comp_symm (h : IsHermitianAction L F B β) 
     h.appellHumbertData.normalizedTranslate (F β) (F (star c) w) (f ∘ F c ∘ e.symm) =
       h.appellHumbertData.normalizedTranslate (F β) (F c w) f ∘ F c ∘ e.symm := by
   have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
-  have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
-    rw [h.apply_map, h.apply_map, star_star, F.map_apply_map_comm c (star c)]
-  have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
-      h.appellHumbertData.riemannForm (F c u) (F c v) := by
-    simp [riemannForm_appellHumbertData_apply, hB]
+  have hB := h.apply_map_star_apply_map_star (Commute.all c (star c))
   ext z
   have hadd : F c (e.symm (z + F (star c) w)) = F c (e.symm z) + F c w := by
     rw [map_add, he_symm, map_add]
   have hBz : B (F (star c) w) z = B (F c w) (F c (e.symm z)) := by
     conv_lhs => rw [← e.apply_symm_apply z, he]; exact hB w (e.symm z)
-  have hEβ : h.appellHumbertData.riemannForm (F (star c) w) (F β (F (star c) w)) =
-      h.appellHumbertData.riemannForm (F c w) (F β (F c w)) := by
-    rw [F.map_apply_map_comm β (star c), F.map_apply_map_comm β c, hE]
   simp only [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul,
     AppellHumbertData.twistedTranslate_apply, form_appellHumbertData, Function.comp_apply,
-    hadd, hBz, hB w w, hEβ]
+    hadd, hBz, hB w w, h.riemannForm_apply_map_star_apply_map_star c w]
 
 /-- **Vanishing of off-diagonal double sums**: when `c` and `star c` are coprime, every
 `l ∈ L` is `F c v` for some `v`, `F (star c)` acts trivially on `L^⊥ ⧸ L`, and `z ≠ 0` lies in

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 public import Mathlib.CategoryTheory.Bicategory.Basic
 
@@ -736,9 +737,110 @@ theorem GlobularIso.toIso_hom {a b : D} {m n : Loose a b} (α : GlobularIso m n)
 theorem GlobularIso.toIso_inv {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
     α.toIso.inv = α.inv := (rfl)
 
+/-- Tight composition of globular isomorphisms agrees with composition in the hom-category. -/
+@[simp]
+theorem GlobularIso.trans_toIso {a b : D} {m n p : Loose a b}
+    (α : GlobularIso m n) (β : GlobularIso n p) :
+    GlobularIso.toIso (α.trans β (Iso.refl_trans _) (Iso.refl_trans _)) = α.toIso ≪≫ β.toIso := by
+  ext
+  simp [LooseHom.comp_def]
+
+/-- A globular isomorphism induced by an equality of loose arrows. -/
+def GlobularIso.eqToIso {a b : D} {m n : Loose a b} (h : m = n) : GlobularIso m n := by
+  subst h
+  exact CellIso.refl m
+
+@[simp]
+theorem GlobularIso.eqToIso_rfl {a b : D} (m : Loose a b) :
+    GlobularIso.eqToIso (rfl : m = m) = CellIso.refl m := (rfl)
+
+@[simp]
+theorem GlobularIso.eqToIso_hom {a b : D} {m n : LooseHom a b} (h : m = n) :
+    (GlobularIso.eqToIso h).hom = CategoryTheory.eqToHom h := by
+  subst h
+  simp [GlobularIso.eqToIso, LooseHom.id_def]
+
+@[simp]
+theorem GlobularIso.eqToIso_inv {a b : D} {m n : LooseHom a b} (h : m = n) :
+    (GlobularIso.eqToIso h).inv = CategoryTheory.eqToHom h.symm := by
+  subst h
+  simp [GlobularIso.eqToIso, LooseHom.id_def]
+
+@[simp]
+theorem GlobularIso.eqToIso_symm {a b : D} {m n : Loose a b} (h : m = n) :
+    (GlobularIso.eqToIso h).symm = GlobularIso.eqToIso h.symm := by
+  subst h
+  rfl
+
+@[simp]
+theorem GlobularIso.eqToIso_trans {a b : D} {m n p : Loose a b} (h₁ : m = n) (h₂ : n = p) :
+    (GlobularIso.eqToIso h₁).trans (GlobularIso.eqToIso h₂)
+        (Iso.refl_trans _) (Iso.refl_trans _) =
+      GlobularIso.eqToIso (h₁.trans h₂) := by
+  subst h₁ h₂
+  exact CellIso.ext_hom (by simp)
+
+/-- An isomorphism in a globular hom-category, regarded as an invertible globular cell. -/
+def _root_.CategoryTheory.Iso.toGlobularIso {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : GlobularIso m n where
+  hom := α.hom
+  inv := α.inv
+  hom_inv_id := by
+    simpa only [LooseHom.comp_def, Globular.comp_def, LooseHom.id_def, Globular.id_def]
+      using α.hom_inv_id
+  inv_hom_id := by
+    simpa only [LooseHom.comp_def, Globular.comp_def, LooseHom.id_def, Globular.id_def]
+      using α.inv_hom_id
+
+@[simp]
+theorem _root_.CategoryTheory.Iso.toGlobularIso_hom {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : α.toGlobularIso.hom = α.hom := (rfl)
+
+@[simp]
+theorem _root_.CategoryTheory.Iso.toGlobularIso_inv {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : α.toGlobularIso.inv = α.inv := (rfl)
+
+@[simp]
+theorem GlobularIso.toIso_toGlobularIso {a b : D} {m n : Loose a b}
+    (α : GlobularIso m n) : α.toIso.toGlobularIso = α :=
+  CellIso.ext_hom (GlobularIso.toIso_hom α)
+
+@[simp]
+theorem _root_.CategoryTheory.Iso.toGlobularIso_toIso {a b : D} {m n : LooseHom a b}
+    (α : m ≅ n) : α.toGlobularIso.toIso = α :=
+  Iso.ext (Iso.toGlobularIso_hom α)
+
+/-- Globular isomorphisms are exactly the isomorphisms in a globular hom-category. -/
+def GlobularIso.equivIso {a b : D} {m n : Loose a b} :
+    GlobularIso m n ≃ Iso (C := LooseHom a b) m n where
+  toFun := GlobularIso.toIso
+  invFun := Iso.toGlobularIso
+  left_inv := GlobularIso.toIso_toGlobularIso
+  right_inv := Iso.toGlobularIso_toIso
+
+@[simp]
+theorem GlobularIso.equivIso_apply {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
+    GlobularIso.equivIso α = α.toIso := (rfl)
+
+@[simp]
+theorem GlobularIso.equivIso_symm_apply {a b : D} {m n : LooseHom a b} (α : m ≅ n) :
+    GlobularIso.equivIso.symm α = α.toGlobularIso := (rfl)
+
 instance Globular.isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) [IsIsoCell α] :
     IsIso α :=
   (IsIsoCell.toGlobularIso α).toIso.isIso_hom
+
+/-- An invertible morphism of a globular hom-category is an invertible cell.
+This is explicit to avoid a typeclass cycle with `Globular.isIso`. -/
+theorem Globular.isIsoCell_of_isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) [IsIso α] :
+    IsIsoCell α :=
+  (asIso α).toGlobularIso.isIsoCell
+
+/-- The categorical and cellwise notions of invertibility agree on globular cells. -/
+@[simp]
+theorem Globular.isIsoCell_iff_isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
+    IsIsoCell α ↔ IsIso α :=
+  ⟨fun _ ↦ inferInstance, fun _ ↦ Globular.isIsoCell_of_isIso α⟩
 
 /-- The objects of a pseudo double category, with loose arrows as 1-morphisms and globular
 cells as 2-morphisms. The wrapper keeps the tight category structure on `D` separate. -/
@@ -861,6 +963,15 @@ theorem hom_comp_def {a b : LooseBicat D} {m n p : a ⟶ b} (α : m ⟶ n) (β :
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
 
+/-- Identity 2-morphism in `LooseBicat D` as `Globular.id`; not `@[simp]`, since
+`hom_id_def` rewrites the same term to `cellId`. -/
+theorem id₂_def {a b : LooseBicat D} (m : a ⟶ b) : (𝟙 m : m ⟶ m) = Globular.id m := (rfl)
+
+/-- Vertical composition of 2-morphisms in `LooseBicat D` as `Globular.comp`; not `@[simp]`,
+since `hom_comp_def` rewrites the same term to `vcomp`. -/
+theorem comp₂_def {a b : LooseBicat D} {m n p : a ⟶ b} (α : m ⟶ n) (β : n ⟶ p) :
+    α ≫ β = Globular.comp α β := (rfl)
+
 @[simp]
 theorem leftUnitor_hom {a b : LooseBicat D} (m : a ⟶ b) :
     (Bicategory.leftUnitor m).hom = leftUnitor m := (rfl)
@@ -894,6 +1005,14 @@ theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m')
     Bicategory.whiskerRight α n = Globular.whiskerRight α n := (rfl)
 
 end LooseBicat
+
+@[simp]
+theorem GlobularIso.eqToIso_toIso {D : Type u₁} [Category.{v₁} D]
+    [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] {a b : LooseBicat D} {m n : a ⟶ b} (h : m = n) :
+    GlobularIso.toIso (GlobularIso.eqToIso h) = CategoryTheory.eqToIso h := by
+  subst h
+  ext
+  simp
 
 namespace PseudoDoubleCategory
 
