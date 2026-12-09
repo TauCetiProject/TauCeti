@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenspace
-public import TauCeti.LinearAlgebra.Projection.Quotient
+public import TauCeti.LinearAlgebra.Quotient.Idempotent
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Analysis.InnerProductSpace.Spectral.JointProjection
 
@@ -119,9 +119,11 @@ private theorem exists_smul_eq_smul_starProjection [IsFractionRing 𝔬 ℂ]
   have hP : p q ∈ span ℂ (Set.range (Module.toModuleEnd ℂ (S := A) V)) := by
     have h := hpad q
     rwa [← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span_of_subset] at h
+    -- side goal: the multiplicative closure of the range of `toModuleEnd` lies in the span, as
+    -- the range is the carrier of the submonoid `mrange` (`MonoidHom.coe_mrange`, `closure_le`)
     intro P hP
-    obtain ⟨a, rfl⟩ := Submonoid.closure_le.2 (MonoidHom.coe_mrange _).superset hP
-    exact subset_span ⟨a, rfl⟩
+    obtain ⟨a, ha⟩ := Submonoid.closure_le.2 (MonoidHom.coe_mrange _).superset hP
+    exact subset_span ⟨a, ha⟩
   obtain ⟨t, ht⟩ := multiple_mem_span_of_mem_localization_span (nonZeroDivisors 𝔬) ℂ _ _ hP
   -- the operators `a • ·` form the range of the `𝔬`-algebra map `Algebra.lsmul`
   have hrange : Set.range (Module.toModuleEnd ℂ (S := A) V) =
