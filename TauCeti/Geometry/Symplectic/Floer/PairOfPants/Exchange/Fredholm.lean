@@ -180,12 +180,11 @@ private theorem exists_forall_le_norm_normSqMulCylindricalWeight {η δ : ℝ} (
     have hZc0 : Z - c ≠ 0 := by rw [hZc]; exact mul_ne_zero hZ0 hg0
     rw [← hinv, norm_inv] at hwg
     rwa [inv_lt_comm₀ (norm_pos_iff.2 hZc0) (by norm_num), one_div, inv_inv] at hwg
-  have hne1 {W : ℂ} (hW : 2 < ‖W‖) : W ≠ 1 := by rintro rfl; norm_num at hW
   have hne0 {W : ℂ} (hW : 2 < ‖W‖) : W ≠ 0 := by rintro rfl; norm_num at hW
   have hfZ : normSqMulCylindricalWeight Z = 1 + ‖(1 - Z⁻¹)⁻¹‖ ^ 2 :=
-    normSqMulCylindricalWeight_eq_one_add hZ0 (hne1 h2Z)
+    normSqMulCylindricalWeight_eq_one_add hZ0
   have hfZc : normSqMulCylindricalWeight (Z - c) = 1 + ‖(1 - Z⁻¹ / (1 - c * Z⁻¹))⁻¹‖ ^ 2 := by
-    rw [normSqMulCylindricalWeight_eq_one_add (hne0 h2Zc) (hne1 h2Zc), hinv]
+    rw [normSqMulCylindricalWeight_eq_one_add (hne0 h2Zc), hinv]
   refine ⟨by rwa [hfZ, hfZc], by rwa [hfZ, hfZc], ?_, by rw [hfZ]; exact h4.le, h2Z.le⟩
   -- The directions differ by the factor `g / |g|`.
   have hdir : Z / ‖Z‖ - (Z - c) / ‖Z - c‖ =
