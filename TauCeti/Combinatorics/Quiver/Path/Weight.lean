@@ -26,8 +26,8 @@ by a prefix.
 
 * `Quiver.Path.weight_inv_mul_mul`: multiplying each arrow weight by vertex factors on
   both ends leaves only the corresponding factors at the path endpoints.
-* `Quiver.Path.addWeight_const`: the constant weight `c` gives a path the weight `p.length • c`.
-* `Quiver.Path.weight_const`: the multiplicative analogue, the weight `c ^ p.length`.
+* `Quiver.Path.weight_const`: the constant weight `c` gives a path the weight `c ^ p.length`;
+  its additive version `Quiver.Path.addWeight_const` gives the weight `p.length • c`.
 * `Prefunctor.addWeight_mapPath`: the weight of a pushed path is the pulled-back weight of the
   original path.
 * `Prefunctor.weight_mapPath`: the multiplicative analogue for monoid-valued weights.
@@ -46,18 +46,11 @@ variable {V : Type u} [Quiver.{v} V] {M : Type*} [AddMonoid M]
 
 namespace Quiver.Path
 
-/-- **A constant weight counts arrows**: with every arrow of weight `c`, a path has weight
-`p.length • c`. -/
-@[simp]
-theorem addWeight_const (c : M) {a b : V} (p : Quiver.Path a b) :
-    p.addWeight (fun _ => c) = p.length • c := by
-  induction p with
-  | nil => simp
-  | cons p e ih => simp [ih, succ_nsmul]
-
 /-- **A constant weight is a power**: with every arrow of weight `c`, a path has weight
 `c ^ p.length`. -/
-@[simp]
+@[to_additive (attr := simp) addWeight_const
+/-- **A constant weight counts arrows**: with every arrow of weight `c`, a path has weight
+`p.length • c`. -/]
 theorem weight_const {N : Type*} [Monoid N] (c : N) {a b : V} (p : Quiver.Path a b) :
     p.weight (fun _ => c) = c ^ p.length := by
   induction p with
