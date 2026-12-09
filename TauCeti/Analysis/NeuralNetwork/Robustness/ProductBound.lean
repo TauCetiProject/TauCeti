@@ -38,7 +38,8 @@ affine, with linear part the weight product `W_L ⋯ W_1`, and its least Lipschi
 operator norm of that product
 (`TauCeti.Neuromanifold.MLPSpec.lipschitzWith_toLp_realize_iff_of_activation_eq_id` and
 `TauCeti.Neuromanifold.MLPSpec.lipschitzWith_realize_iff_of_activation_eq_id`). In depth two with
-`W_2 = W_1ᵀ` the two agree, since `‖W_1ᵀ W_1‖₂ = ‖W_1‖₂²`.
+`W_2 = W_1ᴴ`, the conjugate transpose (the transpose for real weights), the two agree in `ℓ²`,
+since `‖W_1ᴴ W_1‖₂ = ‖W_1‖₂²`.
 
 ## References
 
@@ -175,11 +176,11 @@ example {𝕜 : Type*} [RCLike 𝕜] (A : MLPSpec 𝕜 1) (θ : A.Parameters) (K
   simp
 
 /-- In depth two with identity activation, the least Lipschitz constant is `‖W₂ W₁‖₂`. For
-`W₂ = W₁ᵀ = Wᵀ` it is `‖Wᵀ W‖₂ = ‖Wᵀ‖₂ ‖W‖₂`, the product constant. -/
-example {n h : Type*} [Fintype n] [Fintype h] [DecidableEq n] [DecidableEq h]
-    (W : Matrix h n ℝ) : ‖Wᵀ * W‖₊ = ‖Wᵀ‖₊ * ‖W‖₊ := by
-  rw [← conjTranspose_eq_transpose_of_trivial, l2_opNNNorm_conjTranspose_mul_self,
-    l2_opNNNorm_conjTranspose]
+`W₂ = W₁ᴴ = Wᴴ`, the conjugate transpose (the transpose for real weights), it is
+`‖Wᴴ W‖₂ = ‖Wᴴ‖₂ ‖W‖₂`, the product constant. -/
+example {𝕜 n h : Type*} [RCLike 𝕜] [Fintype n] [Fintype h] [DecidableEq n] [DecidableEq h]
+    (W : Matrix h n 𝕜) : ‖Wᴴ * W‖₊ = ‖Wᴴ‖₊ * ‖W‖₊ := by
+  rw [l2_opNNNorm_conjTranspose_mul_self, l2_opNNNorm_conjTranspose]
 
 end L2
 
