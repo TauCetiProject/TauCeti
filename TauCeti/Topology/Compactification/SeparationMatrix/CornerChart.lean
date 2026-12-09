@@ -106,8 +106,8 @@ theorem gluingProduct_def (ρ : Fin k → ℝ≥0) (a c : Fin (k + 1)) :
 theorem gluingProduct_of_le (ρ : Fin k → ℝ≥0) {a c : Fin (k + 1)} (h : c ≤ a) :
     gluingProduct ρ a c = 1 :=
   Finset.prod_eq_one fun m hm ↦ by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-    exact absurd (hm.1.trans_le hm.2) h.not_gt
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, Fin.le_def] at hm h
+    omega
 
 @[simp]
 theorem gluingProduct_self (ρ : Fin k → ℝ≥0) (a : Fin (k + 1)) : gluingProduct ρ a a = 1 :=
@@ -120,9 +120,9 @@ theorem gluingProduct_castSucc_succ (ρ : Fin k → ℝ≥0) (m : Fin k) :
   rw [gluingProduct, ← Finset.prod_singleton ρ m]
   congr 1
   ext m'
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-    Fin.castSucc_lt_succ_iff, Fin.succ_le_succ_iff]
-  exact ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ ⟨h.ge, h.le⟩⟩
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.lt_def,
+    Fin.le_def, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
+  omega
 
 theorem gluingProduct_eq_zero_iff {ρ : Fin k → ℝ≥0} {a c : Fin (k + 1)} :
     gluingProduct ρ a c = 0 ↔ ∃ m, a < m.succ ∧ m.succ ≤ c ∧ ρ m = 0 := by
@@ -136,18 +136,15 @@ theorem gluingProduct_zero_of_lt {a c : Fin (k + 1)} (h : a < c) :
 
 /-- Crossing the breaks from the block `a` up to `b` and then up to `c` crosses those from `a` up
 to `c`. -/
-theorem gluingProduct_mul (ρ : Fin k → ℝ≥0) {a b c : Fin (k + 1)} (hab : a ≤ b) (hbc : b ≤ c) :
-    gluingProduct ρ a b * gluingProduct ρ b c = gluingProduct ρ a c := by
-  rw [gluingProduct, gluingProduct, gluingProduct, ← Finset.prod_union]
-  · congr 1
-    ext m
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    rcases le_or_gt m.succ b with hm | hm
-    · exact ⟨fun h ↦ h.elim (fun h ↦ ⟨h.1, hm.trans hbc⟩) fun h ↦ absurd h.1 hm.not_gt,
-        fun h ↦ .inl ⟨h.1, hm⟩⟩
-    · exact ⟨fun h ↦ h.elim (fun h ↦ absurd h.2 hm.not_ge) fun h ↦ ⟨hab.trans_lt h.1, h.2⟩,
-        fun h ↦ .inr ⟨hm, h.2⟩⟩
-  · exact Finset.disjoint_filter.2 fun m _ h h' ↦ h.2.not_gt h'.1
+theorem gluingProduct_mul_gluingProduct (ρ : Fin k → ℝ≥0) {a b c : Fin (k + 1)} (hab : a ≤ b)
+    (hbc : b ≤ c) : gluingProduct ρ a b * gluingProduct ρ b c = gluingProduct ρ a c := by
+  -- Split the breaks crossed from `a` up to `c` at the block `b`.
+  rw [gluingProduct, gluingProduct, gluingProduct, ← Finset.prod_filter_mul_prod_filter_not
+    (Finset.univ.filter fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c) (fun m ↦ m.succ ≤ b),
+    Finset.filter_filter, Finset.filter_filter]
+  rw [Fin.le_def] at hab hbc
+  congr 1 <;> refine Finset.prod_congr (Finset.ext fun m ↦ ?_) fun _ _ ↦ rfl <;>
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def, Fin.le_def] <;> omega
 
 theorem continuous_gluingProduct (a c : Fin (k + 1)) :
     Continuous fun ρ : Fin k → ℝ≥0 ↦ gluingProduct ρ a c :=
@@ -173,31 +170,31 @@ theorem blockStartTime_succ (ρ : Fin k → ℝ≥0) (a : Fin k) :
   have hsplit : Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a.succ) =
       insert a (Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a.castSucc)) := by
     ext m
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Fin.succ_le_succ_iff, Fin.succ_le_castSucc_iff]
-    exact ⟨fun h ↦ h.eq_or_lt, fun h ↦ h.elim le_of_eq le_of_lt⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.le_def,
+      Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
+    omega
   rw [blockStartTime, blockStartTime, hsplit,
     Finset.sum_insert (by simp [Fin.succ_le_castSucc_iff])]
   ring
+
+/-- For positive gluing parameters, the block `a` starts at minus the logarithm of the product of
+the gluing parameters of the breaks before it. -/
+theorem blockStartTime_eq_neg_log_gluingProduct {ρ : Fin k → ℝ≥0} (hρ : ∀ m, ρ m ≠ 0)
+    (a : Fin (k + 1)) : blockStartTime ρ a = -Real.log (gluingProduct ρ 0 a) := by
+  simp [blockStartTime, gluingProduct, Real.log_prod fun m _ ↦ NNReal.coe_ne_zero.2 (hρ m),
+    Fin.succ_pos]
 
 /-- For positive gluing parameters, the time from the start of the block `a` to that of a later
 block `c` is minus the logarithm of the product of the gluing parameters in between. -/
 theorem blockStartTime_sub_blockStartTime {ρ : Fin k → ℝ≥0} (hρ : ∀ m, ρ m ≠ 0)
     {a c : Fin (k + 1)} (h : a ≤ c) :
     blockStartTime ρ c - blockStartTime ρ a = -Real.log (gluingProduct ρ a c) := by
-  have hsplit : Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ c) =
-      Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a) ∪
-        Finset.univ.filter (fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c) := by
-    ext m
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    rcases le_or_gt m.succ a with hm | hm
-    · exact ⟨fun _ ↦ .inl hm, fun _ ↦ hm.trans h⟩
-    · exact ⟨fun h' ↦ .inr ⟨hm, h'⟩, fun h' ↦ h'.elim (absurd · hm.not_ge) And.right⟩
-  have hdisj : Disjoint (Finset.univ.filter (fun m : Fin k ↦ m.succ ≤ a))
-      (Finset.univ.filter (fun m : Fin k ↦ a < m.succ ∧ m.succ ≤ c)) :=
-    Finset.disjoint_filter.2 fun m _ hm h' ↦ h'.1.not_ge hm
-  rw [blockStartTime, blockStartTime, hsplit, Finset.sum_union hdisj, gluingProduct,
-    NNReal.coe_prod, Real.log_prod fun m _ ↦ NNReal.coe_ne_zero.2 (hρ m)]
+  have hne (a c : Fin (k + 1)) : (gluingProduct ρ a c : ℝ) ≠ 0 := fun h ↦ by
+    obtain ⟨m, -, -, hm⟩ := gluingProduct_eq_zero_iff.1 (NNReal.coe_eq_zero.1 h)
+    exact hρ m hm
+  rw [blockStartTime_eq_neg_log_gluingProduct hρ, blockStartTime_eq_neg_log_gluingProduct hρ,
+    ← gluingProduct_mul_gluingProduct ρ (Fin.zero_le a) h, NNReal.coe_mul,
+    Real.log_mul (hne _ _) (hne _ _)]
   ring
 
 /-! ### The corner matrix -/
