@@ -166,6 +166,21 @@ theorem envLaw_map_history_arm_reward_succ (n : ℕ) :
     Measure.compProd_assoc, ← envLaw_map_history_arm_succ] at h
   exact h
 
+/-- The joint law of the arm and reward of a round is the law of the arm followed by the
+environment's reward kernel for that round. -/
+theorem envLaw_map_eval (t : ℕ) :
+    (envLaw ρ π).map (fun ω ↦ ω t) =
+      (envLaw ρ π).map (fun ω ↦ (ω t).1) ⊗ₘ ρ t := by
+  cases t with
+  | zero => rw [envLaw_map_eval_zero, envLaw_map_arm_zero]
+  | succ n =>
+    have h := congrArg (fun μ : Measure ((((_ : Iic n) → ι × ℝ) × ι) × ℝ) ↦
+      μ.map (Prod.map Prod.snd id)) (envLaw_map_history_arm_reward_succ ρ π n)
+    rw [Measure.map_map (by fun_prop) (by fun_prop), Kernel.prodMkLeft,
+      Measure.map_prodMap_compProd_comap _ _ measurable_snd,
+      Measure.map_map measurable_snd (by fun_prop)] at h
+    simpa only [Function.comp_def, Prod.map_apply, id_eq, Prod.mk.eta] using h
+
 /-- In round `0`, a function of the arm and reward integrates as the reward integral at each arm,
 averaged over the law of the first arm. -/
 theorem lintegral_envLaw_zero {f : ι × ℝ → ℝ≥0∞} (hf : Measurable f) :
