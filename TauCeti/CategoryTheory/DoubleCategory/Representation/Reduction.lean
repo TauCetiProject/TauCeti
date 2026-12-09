@@ -411,8 +411,8 @@ theorem reduceCellEquiv_hComp_repCompIso {a b c d e f : O}
           (R.hComp (R.reduceCellEquiv p r l m α) (R.reduceCellEquiv q t m n β))) := by
   rw [reduceCellEquiv_apply, reduceCellEquiv_apply, reduceCellEquiv_apply, hComp_def]
   rw [D.changeLeft_hComp, D.changeRight_hComp]
-  rw [R.horizontal.changeTop_repIso_hComp, D.changeBottom_changeTop, D.changeBottom_changeTop,
-    R.horizontal.changeBottom_repIso_hComp]
+  rw [R.horizontal.changeTop_repIso_hComp_repCompIso, D.changeBottom_changeTop,
+    D.changeBottom_changeTop, R.horizontal.changeBottom_repIso_hComp_repCompIso]
   simp only [D.changeBottom_changeTop, D.hComp_changeBottom_changeBottom,
     D.hComp_changeTop_changeTop, ← D.changeBottom_trans, ← D.changeTop_trans]
   congr 2
@@ -464,11 +464,13 @@ theorem reduceCellEquiv_hComp {a b c d e f : O}
     R.horizontal.repCompIso_eq_eqToIso ⟨r⟩ ⟨t⟩]
   -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
   erw [eqToIso_map (D.singletonFunctor a c), eqToIso_map (D.singletonFunctor d f),
-    D.changeBottom_eqToIso, D.changeTop_cast, D.changeTop_eqToIso, Cell.cast_cast]
-  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a c)
-      (R.horizontal.rep_comp p q).symm)
-  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H d f)
-      (R.horizontal.rep_comp r t).symm)
+    D.changeBottom_eqToIso (HorizontalGlobular.ext
+      (congrArg (@Quiver.Hom.toPath O H d f) (R.horizontal.rep_comp r t).symm)),
+    D.changeTop_cast,
+    D.changeTop_eqToIso (HorizontalGlobular.ext
+      (congrArg (@Quiver.Hom.toPath O H a c) (R.horizontal.rep_comp p q).symm)),
+    Cell.cast_cast]
+  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)
 
 omit [Bicategory.Strict R.horizontal.GeneratorBicategory] in
 /-- Vertical reduction is compatible with pasting, by the horizontal law in the
@@ -489,10 +491,12 @@ theorem reduceCellEquiv_vComp {a b c d e f : O}
   -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `transpose.singletonFunctor`.
   erw [eqToIso_map (D.transpose.singletonFunctor a e),
     eqToIso_map (D.transpose.singletonFunctor b f),
-    D.changeRight_eqToIso, D.changeLeft_cast, D.changeLeft_eqToIso, Cell.cast_cast]
-  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O V a e)
-      (R.vertical.rep_comp l n).symm)
-  · exact HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O V b f)
-      (R.vertical.rep_comp m t).symm)
+    D.changeRight_eqToIso (HorizontalGlobular.ext
+      (congrArg (@Quiver.Hom.toPath O V b f) (R.vertical.rep_comp m t).symm)),
+    D.changeLeft_cast,
+    D.changeLeft_eqToIso (HorizontalGlobular.ext
+      (congrArg (@Quiver.Hom.toPath O V a e) (R.vertical.rep_comp l n).symm)),
+    Cell.cast_cast]
+  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)
 
 end TauCeti.ImplicitDoubleCategory.Representation

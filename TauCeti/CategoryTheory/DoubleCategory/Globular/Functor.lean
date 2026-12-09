@@ -116,14 +116,11 @@ theorem map_hCompIso (F : StrictDoubleFunctor D₁ D₂) {a b c : O₁}
         D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
           ((F.horizontalGlobularFunctor b c).mapIso eq) ≪≫
         eqToIso (HorizontalGlobular.ext (F.hMap_comp p' q')).symm := by
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  dsimp only [Iso.trans, eqToIso]
-  -- Unfold `horizontalGlobularFunctor` and `hCompFunctor` object maps to cancel transports.
-  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell, hCompIso_hom_cell]
-  simp only [Functor.mapIso_hom, horizontalGlobularFunctor_map_cell, hCompIso_hom_cell,
-    StrictDoubleFunctor.map_hComp, hComp_cast_cast, Cell.cast_cast]
-  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)
+  refine F.horizontalGlobularFunctor_mapIso_eq_of_map_hom_cell
+    (F.hMap_comp p q) (F.hMap_comp p' q') _ _ ?_
+  dsimp only [StrictDoubleFunctor.horizontalGlobularFunctor]
+  rw [hCompIso_hom_cell, hCompIso_hom_cell, StrictDoubleFunctor.map_hComp]
+  simp only [Functor.mapIso_hom, hComp_cast_cast, Cell.cast_cast]
 
 /-- The natural comparison for vertical pasting of vertical globular cells. The pasting
 bifunctors are the horizontal pasting bifunctors of the transposed double categories. -/

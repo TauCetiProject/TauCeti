@@ -1006,7 +1006,13 @@ def horizontalGlobularFunctor (F : StrictDoubleFunctor D₁ D₂) (a b : O₁) :
     ext
     simp [HorizontalGlobular.comp_cell]
 
+/-- The horizontal globular functor acts on objects by mapping the underlying horizontal edge. -/
 @[simp]
+theorem horizontalGlobularFunctor_obj (F : StrictDoubleFunctor D₁ D₂) (a b : O₁)
+    (p : D₁.HorizontalGlobular a b) :
+    (F.horizontalGlobularFunctor a b).obj p = ⟨F.hMap p.edge⟩ :=
+  (rfl)
+
 theorem horizontalGlobularFunctor_obj_edge (F : StrictDoubleFunctor D₁ D₂) (a b : O₁)
     (p : D₁.HorizontalGlobular a b) :
     ((F.horizontalGlobularFunctor a b).obj p).edge = F.hMap p.edge :=
@@ -1018,6 +1024,23 @@ theorem horizontalGlobularFunctor_map_cell (F : StrictDoubleFunctor D₁ D₂) {
     ((F.horizontalGlobularFunctor a b).map α).cell =
       (F.map α.cell).cast rfl rfl (F.vMap_id a) (F.vMap_id b) :=
   (rfl)
+
+/-- If a strict double functor sends the underlying cell of a horizontal globular isomorphism
+`e₁` to a boundary cast of `e₂`, then `horizontalGlobularFunctor.mapIso` identifies `e₁` with
+`e₂` conjugated by the corresponding horizontal equality isomorphisms. -/
+theorem horizontalGlobularFunctor_mapIso_eq_of_map_hom_cell (F : StrictDoubleFunctor D₁ D₂)
+    {a b : O₁} {p₁ q₁ : Edge H₁ a b} {p₂ q₂ : Edge H₂ (F.obj a) (F.obj b)}
+    (hp : F.hMap p₁ = p₂) (hq : F.hMap q₁ = q₂)
+    (e₁ : D₁.HorizontalIso p₁ q₁) (e₂ : D₂.HorizontalIso p₂ q₂)
+    (h : F.map e₁.hom.cell =
+      e₂.hom.cell.cast hp.symm hq.symm (F.vMap_id a).symm (F.vMap_id b).symm) :
+    (F.horizontalGlobularFunctor a b).mapIso e₁ =
+      eqToIso (HorizontalGlobular.ext hp) ≪≫ e₂ ≪≫ eqToIso (HorizontalGlobular.ext hq).symm := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [Functor.mapIso_hom, horizontalGlobularFunctor_map_cell, h, Cell.cast_cast]
+  dsimp only [horizontalGlobularFunctor]
+  simp only [Iso.trans_hom, eqToIso.hom, HorizontalGlobular.eqToHom_comp_eqToHom_cell]
 
 /-- A strict double functor preserves composition of horizontal globular cells, allowing
 independently specified target cells with equal horizontal boundaries. -/

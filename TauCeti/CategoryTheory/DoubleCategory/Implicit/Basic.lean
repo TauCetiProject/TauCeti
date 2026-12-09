@@ -272,6 +272,19 @@ theorem repIso_triple {a b c d : O} (f : @Quiver.Hom O H a b)
   rw [repIso_cons_cons, repIso_cons_cons_nil]
   rfl
 
+/-- Transporting `R.repIso` along equal paths agrees with conjugating by the equality
+isomorphisms on the path and its representative. -/
+theorem repIso_congr {a b : O} {p p' : @Quiver.Path O H a b} (hp : p = p') :
+    R.repIso p =
+      eqToIso (HorizontalGlobular.ext hp) ≪≫ R.repIso p' ≪≫
+        eqToIso (HorizontalGlobular.ext
+          (congrArg (@Quiver.Hom.toPath O H a b) (congrArg R.rep hp))).symm := by
+  subst hp
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  simp only [Iso.trans_hom, eqToIso.hom, HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  exact eq_of_heq (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ _).symm
+
 /-- Right-associated reduction of a length-three path to its chosen right-associated
 composite generator, using the binary comparison of the last two generators first. -/
 def rightReductionIso {a b c d : O} (f : @Quiver.Hom O H a b)

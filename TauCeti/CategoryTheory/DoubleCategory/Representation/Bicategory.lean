@@ -134,9 +134,17 @@ theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H 
           ((D.singletonFunctor b c).mapIso e) ≪≫
         R.mulIso f g' := by
   apply Iso.ext
-  -- Both sides reduce to conjugation of `hWhiskerLeft` by `R.mulIso`.
-  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_left]
-  rfl
+  apply HorizontalGlobular.hom_ext
+  dsimp only [singletonFunctor, inducedFunctor, Functor.mapIso, Bicategory.whiskerLeftIso]
+  rw [BicategoryInductionData.whiskerLeft_hom (I := R.inductionData)]
+  dsimp only [inductionData]
+  -- Unfold `HorizontalBicategory.homCategory` to rewrite globular composition and whiskering.
+  erw [HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell,
+    HorizontalBicategory.whiskerLeft_cell]
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.symm_inv, HorizontalGlobular.comp_cell,
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell]
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..).symm)
 
 /-- The singleton image of right whiskering an isomorphism in `GeneratorBicategory` conjugates
 globular pasting by the chosen binary comparisons. -/
@@ -149,9 +157,17 @@ theorem singletonFunctor_mapIso_whiskerRightIso {a b c : O} {f f' : D.Horizontal
           (Iso.refl (⟨@Quiver.Hom.toPath O H b c g⟩ : D.HorizontalGlobular b c)) ≪≫
         R.mulIso f' g := by
   apply Iso.ext
-  -- Both sides reduce to conjugation of `hWhiskerRight` by `R.mulIso`.
-  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_right]
-  rfl
+  apply HorizontalGlobular.hom_ext
+  dsimp only [singletonFunctor, inducedFunctor, Functor.mapIso, Bicategory.whiskerRightIso]
+  rw [BicategoryInductionData.whiskerRight_hom (I := R.inductionData)]
+  dsimp only [inductionData]
+  -- Unfold `HorizontalBicategory.homCategory` to rewrite globular composition and whiskering.
+  erw [HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell,
+    HorizontalBicategory.whiskerRight_cell]
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.symm_inv, HorizontalGlobular.comp_cell,
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell]
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..).symm)
 
 /-- The singleton image of the induced left unitor compares the binary and nullary
 comparisons with the path left unitor. -/
@@ -164,9 +180,19 @@ theorem singletonFunctor_mapIso_leftUnitor {a b : O} (f : @Quiver.Hom O H a b) :
         eqToIso (HorizontalGlobular.ext
           (Category.id_comp (self := pathCategory O H) f.toPath)) := by
   apply Iso.ext
-  -- Both sides reduce to `R.mulIso`, `hWhiskerRight (R.unitIso a).inv`, and `eqToHom`.
-  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_right]
-  rfl
+  apply HorizontalGlobular.hom_ext
+  dsimp only [singletonFunctor, inducedFunctor, Functor.mapIso]
+  rw [BicategoryInductionData.leftUnitor_hom_hom (I := R.inductionData)]
+  dsimp only [inductionData, CategoryStruct.id]
+  rw [Bicategory.Strict.leftUnitor_eqToIso]
+  -- Unfold `HorizontalBicategory.homCategory` to rewrite globular composition and whiskering.
+  erw [HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell,
+    HorizontalBicategory.whiskerRight_cell]
+  simp only [Iso.trans_hom, Iso.symm_hom, eqToIso.hom, HorizontalGlobular.comp_cell,
+    HorizontalGlobular.eqToHom_cell, hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell,
+    HorizontalBicategory.comp_edge]
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..).symm)
 
 /-- The singleton image of the induced right unitor compares the binary and nullary
 comparisons with the path right unitor. -/
@@ -179,9 +205,19 @@ theorem singletonFunctor_mapIso_rightUnitor {a b : O} (f : @Quiver.Hom O H a b) 
         eqToIso (HorizontalGlobular.ext
           (Category.comp_id (self := pathCategory O H) f.toPath)) := by
   apply Iso.ext
-  -- Both sides reduce to `R.mulIso`, `hWhiskerLeft (R.unitIso b).inv`, and `eqToHom`.
-  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_refl_left]
-  rfl
+  apply HorizontalGlobular.hom_ext
+  dsimp only [singletonFunctor, inducedFunctor, Functor.mapIso]
+  rw [BicategoryInductionData.rightUnitor_hom_hom (I := R.inductionData)]
+  dsimp only [inductionData, CategoryStruct.id]
+  rw [Bicategory.Strict.rightUnitor_eqToIso]
+  -- Unfold `HorizontalBicategory.homCategory` to rewrite globular composition and whiskering.
+  erw [HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell,
+    HorizontalBicategory.whiskerLeft_cell]
+  simp only [Iso.trans_hom, Iso.symm_hom, eqToIso.hom, HorizontalGlobular.comp_cell,
+    HorizontalGlobular.eqToHom_cell, hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell,
+    HorizontalBicategory.comp_edge]
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..).symm)
 
 end HorizontalRepresentation
 
