@@ -45,8 +45,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
   `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`.
-* `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos_pos`: if `m ≠ 0`, survival to every
-  generation has positive probability.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos_pos`: if `m ≠ 0`, then
+  `P(Z n > 0) > 0` for every `n`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: `P(∃ n, Z n = 0) = q`.
 
 ## References
@@ -208,8 +208,9 @@ theorem IsGaltonWatson.measureReal_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
   rw [measureReal_def, h.measure_pos,
     ENNReal.toReal_ofReal (sub_nonneg.2 (iterate_pgf_zero_mem_Icc ν n).2)]
 
-/-- If the offspring mean is not zero, a Galton–Watson process survives to every generation with
-positive probability. -/
+/-- If the offspring mean is not zero, then for each generation `n`, a
+Bienaymé–Galton–Watson process survives to generation `n` with positive probability:
+`0 < P(Z n > 0)`. -/
 theorem IsGaltonWatson.measureReal_pos_pos (h : IsGaltonWatson ν Z μ)
     (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < μ.real {ω | 0 < Z n ω} := by
   rw [h.measureReal_pos]
