@@ -38,22 +38,23 @@ variable (S : Set {i : I // i ∉ Set.range row})
 variable [DecidableEq K] {s t : Seed c row u B} {k : K}
 
 /-- A mutation preserves the coefficient algebra outside the mutated coordinate. -/
-theorem IsMutation.otherChartAlgebra_eq (h : s.IsMutation k t) :
-    t.otherChartAlgebra S k = s.otherChartAlgebra S k := by
-  rw [otherChartAlgebra_eq_adjoin, otherChartAlgebra_eq_adjoin]
+theorem IsMutation.exchangeCoefficientAlgebra_eq (h : s.IsMutation k t) :
+    t.exchangeCoefficientAlgebra S k = s.exchangeCoefficientAlgebra S k := by
+  rw [exchangeCoefficientAlgebra_eq_adjoin, exchangeCoefficientAlgebra_eq_adjoin]
   congr 1
   exact Set.image_congr fun a ha ↦
-    congrArg Units.val (h.monomial_eq_of_apply_eq_zero ((mem_otherChartExponents S k).mp ha).2)
+    congrArg Units.val
+      (h.monomial_eq_of_apply_eq_zero ((mem_exchangeCoefficientExponents S k).mp ha).2)
 
 omit [DecidableEq K] in
 /-- The right exchange numerator belongs to the coefficient algebra outside the mutated
 coordinate for every choice of frozen inverses. -/
-theorem exchangeElement_mul_coordinate_mem_otherChartAlgebra (s : Seed c row u B) (k : K) :
+theorem exchangeElement_mul_coordinate_mem_exchangeCoefficientAlgebra (s : Seed c row u B) (k : K) :
     s.exchangeElement k * s.chart.monomial (Finsupp.single (row k) 1) ∈
-      s.otherChartAlgebra S k := by
-  rw [otherChartAlgebra_def]
+      s.exchangeCoefficientAlgebra S k := by
+  rw [exchangeCoefficientAlgebra_def]
   refine s.exchangeElement_mul_monomial_mem_subalgebra k (fun l _ ↦ ?_)
-  refine (mem_otherChartExponents S k).mpr ⟨(mem_chartExponents S).mpr ?_, by simp⟩
+  refine (mem_exchangeCoefficientExponents S k).mpr ⟨(mem_chartExponents S).mpr ?_, by simp⟩
   intro i hi _
   have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
   rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero]
@@ -61,49 +62,50 @@ theorem exchangeElement_mul_coordinate_mem_otherChartAlgebra (s : Seed c row u B
 
 /-- Conjugation by the mutated coordinate preserves the common coefficient subsemiring
 outside the mutated row. -/
-theorem IsMutation.toConjAct_coordinate_smul_otherChartAlgebra (h : s.IsMutation k t) :
+theorem IsMutation.toConjAct_coordinate_smul_exchangeCoefficientAlgebra (h : s.IsMutation k t) :
     ConjAct.toConjAct (t.chart.monomial (Finsupp.single (row k) 1)) •
-      (s.otherChartAlgebra S k).toSubsemiring = (s.otherChartAlgebra S k).toSubsemiring := by
-  rw [← h.otherChartAlgebra_eq S]
-  exact t.toConjAct_coordinate_smul_otherChartAlgebra S k
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring =
+        (s.exchangeCoefficientAlgebra S k).toSubsemiring := by
+  rw [← h.exchangeCoefficientAlgebra_eq S]
+  exact t.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S k
 
 /-- The product of the mutated and original coordinates belongs to the common coefficient
 subsemiring outside the mutated row. -/
-theorem IsMutation.coordinate_mul_coordinate_mem_otherChartAlgebra (h : s.IsMutation k t) :
+theorem IsMutation.coordinate_mul_coordinate_mem_exchangeCoefficientAlgebra (h : s.IsMutation k t) :
     ((t.chart.monomial (Finsupp.single (row k) 1) *
       s.chart.monomial (Finsupp.single (row k) 1) : Bˣ) : B) ∈
-        (s.otherChartAlgebra S k).toSubsemiring := by
+        (s.exchangeCoefficientAlgebra S k).toSubsemiring := by
   simpa only [Units.val_mul, h.coordinate_eq, Subalgebra.mem_toSubsemiring] using
-    s.exchangeElement_mul_coordinate_mem_otherChartAlgebra S k
+    s.exchangeElement_mul_coordinate_mem_exchangeCoefficientAlgebra S k
 
 /-- The underlying subsemiring of the overlap of adjacent charts is the intersection of the
 two Laurent adjunctions over the common coefficient subsemiring. -/
 theorem IsMutation.chartAlgebra_inf_chartAlgebra_toSubsemiring (h : s.IsMutation k t) :
     (s.chartAlgebra S ⊓ t.chartAlgebra S).toSubsemiring =
-      (s.otherChartAlgebra S k).toSubsemiring.laurentAdjoin
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring.laurentAdjoin
           (s.chart.monomial (Finsupp.single (row k) 1)) ⊓
-        (s.otherChartAlgebra S k).toSubsemiring.laurentAdjoin
+        (s.exchangeCoefficientAlgebra S k).toSubsemiring.laurentAdjoin
           (t.chart.monomial (Finsupp.single (row k) 1)) := by
   rw [Algebra.inf_toSubsemiring, s.chartAlgebra_toSubsemiring_eq_laurentAdjoin S k,
-    t.chartAlgebra_toSubsemiring_eq_laurentAdjoin S k, h.otherChartAlgebra_eq S]
+    t.chartAlgebra_toSubsemiring_eq_laurentAdjoin S k, h.exchangeCoefficientAlgebra_eq S]
 
 /-- An expansion in the old mutable coordinate lies in the mutated chart algebra exactly when
 each negative coefficient is a left multiple of the corresponding ordered exchange product. -/
 theorem IsMutation.linearCombination_mem_chartAlgebra_iff (h : s.IsMutation k t)
-    (f : ℤ →₀ (s.otherChartAlgebra S k).toSubsemiring) :
-    Finsupp.linearCombination (s.otherChartAlgebra S k).toSubsemiring
+    (f : ℤ →₀ (s.exchangeCoefficientAlgebra S k).toSubsemiring) :
+    Finsupp.linearCombination (s.exchangeCoefficientAlgebra S k).toSubsemiring
       (fun i : ℤ ↦ (↑(s.chart.monomial (Finsupp.single (row k) 1) ^ i) : B)) f ∈
         t.chartAlgebra S ↔
-      ∀ n : ℕ, 0 < n → ∃ d : (s.otherChartAlgebra S k).toSubsemiring,
+      ∀ n : ℕ, 0 < n → ∃ d : (s.exchangeCoefficientAlgebra S k).toSubsemiring,
         (f (-(n : ℤ)) : B) =
           d * (↑(t.chart.monomial (Finsupp.single (row k) 1) ^ n *
             s.chart.monomial (Finsupp.single (row k) 1) ^ n) : B) := by
   rw [← Subalgebra.mem_toSubsemiring, t.chartAlgebra_toSubsemiring_eq_laurentAdjoin S k,
-    h.otherChartAlgebra_eq S]
+    h.exchangeCoefficientAlgebra_eq S]
   exact Subsemiring.linearCombination_mem_laurentAdjoin_iff _
-    (s.toConjAct_coordinate_smul_otherChartAlgebra S k)
-    (h.toConjAct_coordinate_smul_otherChartAlgebra S)
-    (h.coordinate_mul_coordinate_mem_otherChartAlgebra S)
+    (s.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S k)
+    (h.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S)
+    (h.coordinate_mul_coordinate_mem_exchangeCoefficientAlgebra S)
     (s.linearIndependent_zpow_coordinate S k) f
 
 /-- An element of the overlap of adjacent charts has a unique expansion as a finite left
@@ -111,35 +113,35 @@ linear combination over the common coefficient algebra of nonnegative powers of 
 coordinate and strictly positive powers of the new coordinate. -/
 theorem IsMutation.mem_chartAlgebra_inf_iff_existsUnique (h : s.IsMutation k t) {b : B} :
     b ∈ s.chartAlgebra S ⊓ t.chartAlgebra S ↔
-      ∃! g : ℤ →₀ (s.otherChartAlgebra S k).toSubsemiring,
-        Finsupp.linearCombination (s.otherChartAlgebra S k).toSubsemiring
+      ∃! g : ℤ →₀ (s.exchangeCoefficientAlgebra S k).toSubsemiring,
+        Finsupp.linearCombination (s.exchangeCoefficientAlgebra S k).toSubsemiring
           (fun i ↦ (exchangeNormalMonomial (s.chart.monomial (Finsupp.single (row k) 1))
             (t.chart.monomial (Finsupp.single (row k) 1)) i : B)) g = b := by
   rw [← Subalgebra.mem_toSubsemiring, h.chartAlgebra_inf_chartAlgebra_toSubsemiring S]
   exact Subsemiring.mem_inf_laurentAdjoin_iff _
-    (s.toConjAct_coordinate_smul_otherChartAlgebra S k)
-    (h.toConjAct_coordinate_smul_otherChartAlgebra S)
-    (h.coordinate_mul_coordinate_mem_otherChartAlgebra S)
+    (s.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S k)
+    (h.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S)
+    (h.coordinate_mul_coordinate_mem_exchangeCoefficientAlgebra S)
     (s.linearIndependent_zpow_coordinate S k)
 
 /-- The overlap before and after a mutation is generated by the common coefficient
 algebra and the two values of the mutable coordinate. -/
 theorem IsMutation.chartAlgebra_inf_chartAlgebra (h : s.IsMutation k t) :
     s.chartAlgebra S ⊓ t.chartAlgebra S =
-      s.otherChartAlgebra S k ⊔ Algebra.adjoin R
+      s.exchangeCoefficientAlgebra S k ⊔ Algebra.adjoin R
         ({(s.chart.monomial (Finsupp.single (row k) 1) : B),
           (t.chart.monomial (Finsupp.single (row k) 1) : B)} : Set B) := by
   apply Subalgebra.toSubsemiring_injective
   rw [h.chartAlgebra_inf_chartAlgebra_toSubsemiring S, Algebra.sup_toSubsemiring,
     Algebra.adjoin_toSubsemiring, Subsemiring.closure_union, ← sup_assoc]
   have hscalar : Subsemiring.closure (Set.range (algebraMap R B)) ≤
-      (s.otherChartAlgebra S k).toSubsemiring :=
-    Subsemiring.closure_le.mpr (s.otherChartAlgebra S k).range_subset
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring :=
+    Subsemiring.closure_le.mpr (s.exchangeCoefficientAlgebra S k).range_subset
   rw [sup_eq_left.mpr hscalar]
   exact Subsemiring.laurentAdjoin_inf_laurentAdjoin _
-    (s.toConjAct_coordinate_smul_otherChartAlgebra S k)
-    (h.toConjAct_coordinate_smul_otherChartAlgebra S)
-    (h.coordinate_mul_coordinate_mem_otherChartAlgebra S)
+    (s.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S k)
+    (h.toConjAct_coordinate_smul_exchangeCoefficientAlgebra S)
+    (h.coordinate_mul_coordinate_mem_exchangeCoefficientAlgebra S)
     (s.linearIndependent_zpow_coordinate S k)
 
 end TauCeti.Seed

@@ -214,14 +214,6 @@ private theorem exists_exchange_expansion_of_coefficients (f : ℤ →₀ C)
       rw [linearCombination_single, exchangeNormalMonomial_eq_mul]
       simp only [TauCeti.setLike_smul_def, smul_eq_mul, Units.val_mul, hd, mul_assoc]
 
-private theorem sup_closure_pair_le_inf_laurentAdjoin (hE : ((y * x : Bˣ) : B) ∈ C) :
-    C ⊔ closure ({(x : B), (y : B)} : Set B) ≤ C.laurentAdjoin x ⊓ C.laurentAdjoin y := by
-  have hmul : (y : B) * (x : B) ∈ C := by simpa only [Units.val_mul] using hE
-  refine sup_le (le_inf (C.le_laurentAdjoin x) (C.le_laurentAdjoin y)) (closure_le.mpr ?_)
-  rintro b (rfl | rfl)
-  · exact ⟨C.self_mem_laurentAdjoin x, C.mem_laurentAdjoin_of_mul_mem_left hmul⟩
-  · exact ⟨C.mem_laurentAdjoin_of_mul_mem_right hmul, C.self_mem_laurentAdjoin y⟩
-
 /-- An old Laurent expansion belongs to the exchanged Laurent semiring exactly when each
 negative coefficient is a left multiple of its ordered exchange product. -/
 theorem linearCombination_mem_laurentAdjoin_iff (hx : toConjAct x • C = C)

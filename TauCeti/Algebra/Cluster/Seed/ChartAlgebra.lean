@@ -25,7 +25,7 @@ Increasing the selected frozen set increases the chart algebra. Injective ambien
 commutes with its formation. Each element has a unique finite monomial expansion whose
 exponents are nonnegative in every frozen coordinate that is kept polynomial. Inverting all
 frozen coordinates gives the full chart evaluation range. Omitting one mutable coordinate gives
-the other-coordinate coefficient algebra, which is normalized by that coordinate and over
+the exchange coefficient algebra, which is normalized by that coordinate and over
 which its integer powers are left linearly independent.
 -/
 
@@ -291,35 +291,36 @@ theorem chartAlgebra_univ_eq_range (s : Seed c row u B) :
   exact Subalgebra.sum_mem _ fun a _ ↦
     (s.chartAlgebra Set.univ).smul_mem (s.monomial_mem_chartAlgebra_univ a) _
 
-section OtherChart
+section ExchangeCoefficient
 
 omit [Fintype I] [DecidableEq I] in
 /-- The allowed chart exponents with the mutable coordinate at `row k` omitted. -/
-noncomputable def otherChartExponents (S : Set {i : I // i ∉ Set.range row})
+noncomputable def exchangeCoefficientExponents (S : Set {i : I // i ∉ Set.range row})
     (k : K) : AddSubmonoid (I →₀ ℤ) :=
   chartExponents row S ⊓ (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid
 
 omit [Fintype I] [DecidableEq I] in
-/-- The other-coordinate exponents are the chart exponents whose `row k` entry is zero. -/
-theorem otherChartExponents_def (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    otherChartExponents S k =
+/-- The exchange coefficient exponents are the chart exponents whose `row k` entry is zero. -/
+theorem exchangeCoefficientExponents_def (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    exchangeCoefficientExponents S k =
       chartExponents row S ⊓ (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid :=
   (rfl)
 
 omit [Fintype I] [DecidableEq I] in
-/-- The other-coordinate chart uses the usual frozen restrictions and exponent zero in
+/-- Exchange coefficient exponents satisfy the usual frozen restrictions and vanish in
 the selected mutable row. -/
 @[simp]
-theorem mem_otherChartExponents (S : Set {i : I // i ∉ Set.range row}) (k : K) {a : I →₀ ℤ} :
-    a ∈ otherChartExponents S k ↔ a ∈ chartExponents row S ∧ a (row k) = 0 := by
-  simp [otherChartExponents]
+theorem mem_exchangeCoefficientExponents (S : Set {i : I // i ∉ Set.range row})
+    (k : K) {a : I →₀ ℤ} :
+    a ∈ exchangeCoefficientExponents S k ↔ a ∈ chartExponents row S ∧ a (row k) = 0 := by
+  simp [exchangeCoefficientExponents]
 
 omit [Fintype I] [DecidableEq I] in
-/-- Adjoining all integer multiples of the selected mutable row to `otherChartExponents`
+/-- Adjoining all integer multiples of the selected mutable row to `exchangeCoefficientExponents`
 recovers `chartExponents`. -/
-theorem otherChartExponents_sup_zmultiples (S : Set {i : I // i ∉ Set.range row})
+theorem exchangeCoefficientExponents_sup_zmultiples (S : Set {i : I // i ∉ Set.range row})
     (k : K) :
-    otherChartExponents S k ⊔
+    exchangeCoefficientExponents S k ⊔
       (AddSubgroup.zmultiples (Finsupp.single (row k) (1 : ℤ))).toAddSubmonoid =
       chartExponents row S := by
   classical
@@ -328,12 +329,12 @@ theorem otherChartExponents_sup_zmultiples (S : Set {i : I // i ∉ Set.range ro
   constructor
   · rintro ⟨b, hb, d, hd, rfl⟩
     obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hd
-    refine add_mem ((mem_otherChartExponents S k).mp hb).1 ((mem_chartExponents S).mpr ?_)
+    refine add_mem ((mem_exchangeCoefficientExponents S k).mp hb).1 ((mem_chartExponents S).mpr ?_)
     intro i hi _
     have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
     simp [Finsupp.smul_single, Finsupp.single_eq_of_ne hne]
   · intro ha
-    refine ⟨a.erase (row k), (mem_otherChartExponents S k).mpr ⟨?_, Finsupp.erase_same⟩,
+    refine ⟨a.erase (row k), (mem_exchangeCoefficientExponents S k).mpr ⟨?_, Finsupp.erase_same⟩,
       Finsupp.single (row k) (a (row k)), ?_, ?_⟩
     · refine (mem_chartExponents S).mpr fun i hi hS ↦ ?_
       have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
@@ -343,46 +344,46 @@ theorem otherChartExponents_sup_zmultiples (S : Set {i : I // i ∉ Set.range ro
 
 /-- The common coefficient algebra for exchange at `k`, with the same frozen inverses
 as the full seed chart. -/
-noncomputable def otherChartAlgebra (s : Seed c row u B)
+noncomputable def exchangeCoefficientAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) : Subalgebra R B :=
-  s.chart.subalgebra (otherChartExponents S k)
+  s.chart.subalgebra (exchangeCoefficientExponents S k)
 
-/-- The other-coordinate chart algebra is the based-chart subalgebra on the exponents
+/-- The exchange coefficient algebra is the based-chart subalgebra on the exponents
 omitting the selected mutable row. -/
-theorem otherChartAlgebra_def (s : Seed c row u B)
+theorem exchangeCoefficientAlgebra_def (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    s.otherChartAlgebra S k = s.chart.subalgebra (otherChartExponents S k) :=
+    s.exchangeCoefficientAlgebra S k = s.chart.subalgebra (exchangeCoefficientExponents S k) :=
   (rfl)
 
 /-- Its generators are precisely the allowed normalized monomials that omit the selected row. -/
-theorem otherChartAlgebra_eq_adjoin (s : Seed c row u B)
+theorem exchangeCoefficientAlgebra_eq_adjoin (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    s.otherChartAlgebra S k = Algebra.adjoin R
-      ((fun a ↦ (s.chart.monomial a : B)) '' (otherChartExponents S k : Set (I →₀ ℤ))) :=
+    s.exchangeCoefficientAlgebra S k = Algebra.adjoin R
+      ((fun a ↦ (s.chart.monomial a : B)) '' (exchangeCoefficientExponents S k : Set (I →₀ ℤ))) :=
   s.chart.subalgebra_eq_adjoin _
 
-/-- Membership in the other-coordinate chart algebra is membership in the `R`-span of its
+/-- Membership in the exchange coefficient algebra is membership in the `R`-span of its
 allowed monomials. -/
-theorem mem_otherChartAlgebra_iff (s : Seed c row u B)
+theorem mem_exchangeCoefficientAlgebra_iff (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) {b : B} :
-    b ∈ s.otherChartAlgebra S k ↔
+    b ∈ s.exchangeCoefficientAlgebra S k ↔
       b ∈ Submodule.span R
-        ((fun a ↦ (s.chart.monomial a : B)) '' (otherChartExponents S k : Set (I →₀ ℤ))) :=
-  s.chart.mem_subalgebra_iff (otherChartExponents S k)
+        ((fun a ↦ (s.chart.monomial a : B)) '' (exchangeCoefficientExponents S k : Set (I →₀ ℤ))) :=
+  s.chart.mem_subalgebra_iff (exchangeCoefficientExponents S k)
 
-/-- Every normalized monomial with exponent in `otherChartExponents` belongs to the
-other-coordinate chart algebra. -/
-theorem monomial_mem_otherChartAlgebra (s : Seed c row u B)
+/-- Every normalized monomial with exponent in `exchangeCoefficientExponents` belongs to the
+exchange coefficient algebra. -/
+theorem monomial_mem_exchangeCoefficientAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) {a : I →₀ ℤ}
-    (ha : a ∈ otherChartExponents S k) :
-    (s.chart.monomial a : B) ∈ s.otherChartAlgebra S k :=
+    (ha : a ∈ exchangeCoefficientExponents S k) :
+    (s.chart.monomial a : B) ∈ s.exchangeCoefficientAlgebra S k :=
   s.chart.monomial_mem_subalgebra ha
 
-/-- A subalgebra contains the other-coordinate chart exactly when it contains all coordinates
+/-- A subalgebra contains the exchange coefficient algebra exactly when it contains all coordinates
 outside `row k`, the other mutable inverses, and the selected frozen inverses. -/
-theorem otherChartAlgebra_le_iff (s : Seed c row u B)
+theorem exchangeCoefficientAlgebra_le_iff (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) (A : Subalgebra R B) :
-    s.otherChartAlgebra S k ≤ A ↔
+    s.exchangeCoefficientAlgebra S k ≤ A ↔
       (∀ i, i ≠ row k → (s.chart.monomial (Finsupp.single i 1) : B) ∈ A) ∧
       (∀ j, j ≠ k → (((s.chart.monomial (Finsupp.single (row j) 1))⁻¹ : Bˣ) : B) ∈ A) ∧
       ∀ j : {i : I // i ∉ Set.range row}, j ∈ S →
@@ -393,7 +394,8 @@ theorem otherChartAlgebra_le_iff (s : Seed c row u B)
     have hsingle (i : I) (n : ℤ) (hi : i ≠ row k)
         (hn : ∀ hir : i ∉ Set.range row, ⟨i, hir⟩ ∉ S → 0 ≤ n) :
         (s.chart.monomial (Finsupp.single i n) : B) ∈ A := by
-      refine h (s.monomial_mem_otherChartAlgebra S k ((mem_otherChartExponents S k).2 ⟨?_, ?_⟩))
+      refine h (s.monomial_mem_exchangeCoefficientAlgebra S k
+        ((mem_exchangeCoefficientExponents S k).2 ⟨?_, ?_⟩))
       · refine (mem_chartExponents S).2 fun j hj hS ↦ ?_
         by_cases hji : j = i
         · subst j
@@ -408,10 +410,10 @@ theorem otherChartAlgebra_le_iff (s : Seed c row u B)
       rw [s.chart.monomial_inv s.isAlt, ← Finsupp.single_neg]
       exact hsingle j (-1) (fun h ↦ j.property ⟨k, h.symm⟩) fun _ hS ↦ (hS hj).elim
   · rintro ⟨hc, hm, hf⟩
-    rw [s.otherChartAlgebra_eq_adjoin S k]
+    rw [s.exchangeCoefficientAlgebra_eq_adjoin S k]
     apply Algebra.adjoin_le
     rintro _ ⟨a, ha, rfl⟩
-    obtain ⟨ha, hk⟩ := (mem_otherChartExponents S k).mp ha
+    obtain ⟨ha, hk⟩ := (mem_exchangeCoefficientExponents S k).mp ha
     refine s.chart.monomial_mem_of_coordinate_mem s.isAlt A
       (fun i hi ↦ hc i (fun h ↦ hi.ne' (h.symm ▸ hk))) ?_
     intro i hi
@@ -422,49 +424,50 @@ theorem otherChartAlgebra_le_iff (s : Seed c row u B)
       by_contra hS
       exact hi.not_ge ((mem_chartExponents S).mp ha i hir hS)
 
-/-- The other-coordinate chart algebra is contained in the full seed chart algebra. -/
-theorem otherChartAlgebra_le_chartAlgebra (s : Seed c row u B)
+/-- The exchange coefficient algebra is contained in the full seed chart algebra. -/
+theorem exchangeCoefficientAlgebra_le_chartAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    s.otherChartAlgebra S k ≤ s.chartAlgebra S := by
-  rw [otherChartAlgebra_def, chartAlgebra_eq_subalgebra]
+    s.exchangeCoefficientAlgebra S k ≤ s.chartAlgebra S := by
+  rw [exchangeCoefficientAlgebra_def, chartAlgebra_eq_subalgebra]
   exact s.chart.subalgebra_mono (SetLike.coe_subset_coe.mpr inf_le_left)
 
-/-- Selecting more frozen inverses enlarges the other-coordinate chart algebra. -/
-theorem otherChartAlgebra_mono (s : Seed c row u B)
+/-- Selecting more frozen inverses enlarges the exchange coefficient algebra. -/
+theorem exchangeCoefficientAlgebra_mono (s : Seed c row u B)
     {S T : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T) (k : K) :
-    s.otherChartAlgebra S k ≤ s.otherChartAlgebra T k := by
-  rw [otherChartAlgebra_def, otherChartAlgebra_def]
+    s.exchangeCoefficientAlgebra S k ≤ s.exchangeCoefficientAlgebra T k := by
+  rw [exchangeCoefficientAlgebra_def, exchangeCoefficientAlgebra_def]
   refine s.chart.subalgebra_mono fun a ha ↦ ?_
-  obtain ⟨ha₁, ha₂⟩ := (mem_otherChartExponents S k).mp ha
-  exact (mem_otherChartExponents T k).mpr
+  obtain ⟨ha₁, ha₂⟩ := (mem_exchangeCoefficientExponents S k).mp ha
+  exact (mem_exchangeCoefficientExponents T k).mpr
     ⟨(mem_chartExponents T).mpr fun i hi hT ↦
       (mem_chartExponents S).mp ha₁ i hi fun hS ↦ hT (hST hS), ha₂⟩
 
 open scoped Pointwise in
-/-- Conjugation by the selected mutable coordinate preserves the other-coordinate chart
-subsemiring. -/
-theorem toConjAct_coordinate_smul_otherChartAlgebra (s : Seed c row u B)
+/-- Conjugation by the selected mutable coordinate preserves the underlying subsemiring of
+the exchange coefficient algebra. -/
+theorem toConjAct_coordinate_smul_exchangeCoefficientAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
     ConjAct.toConjAct (s.chart.monomial (Finsupp.single (row k) 1)) •
-      (s.otherChartAlgebra S k).toSubsemiring = (s.otherChartAlgebra S k).toSubsemiring := by
-  rw [otherChartAlgebra_def]
-  exact s.chart.toConjAct_monomial_smul_subalgebra (otherChartExponents S k) _
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring =
+        (s.exchangeCoefficientAlgebra S k).toSubsemiring := by
+  rw [exchangeCoefficientAlgebra_def]
+  exact s.chart.toConjAct_monomial_smul_subalgebra (exchangeCoefficientExponents S k) _
 
 /-- The left Laurent coefficients in the selected mutable coordinate are unique
-over its other-coordinate algebra. -/
+over its exchange coefficient algebra. -/
 theorem linearIndependent_zpow_coordinate (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    LinearIndependent (s.otherChartAlgebra S k).toSubsemiring
+    LinearIndependent (s.exchangeCoefficientAlgebra S k).toSubsemiring
       (fun i : ℤ ↦ (↑(s.chart.monomial (Finsupp.single (row k) 1) ^ i) : B)) := by
-  apply s.chart.linearIndependent_zpow_monomial_of_injective (N := otherChartExponents S k)
+  apply s.chart.linearIndependent_zpow_monomial_of_injective (N := exchangeCoefficientExponents S k)
   rintro ⟨a, n⟩ ⟨b, m⟩ h
   have hnm : n = m := by
-    simpa [(mem_otherChartExponents S k).mp a.property |>.2,
-      (mem_otherChartExponents S k).mp b.property |>.2, zsmul_eq_mul] using
+    simpa [(mem_exchangeCoefficientExponents S k).mp a.property |>.2,
+      (mem_exchangeCoefficientExponents S k).mp b.property |>.2, zsmul_eq_mul] using
       congrArg (fun p : I →₀ ℤ ↦ p (row k)) h
   subst m
   exact Prod.ext (Subtype.ext (add_right_cancel h)) rfl
 
-end OtherChart
+end ExchangeCoefficient
 
 end TauCeti.Seed
