@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
-public import TauCeti.CategoryTheory.Exact.Resolution.ChainComplex
+public import TauCeti.CategoryTheory.Exact.Resolution.OfConflations
 
 /-!
 # Finite resolutions as bounded complexes spliced from conflations
 
 A finite `P`-resolution of `X` in an exact category is recorded recursively, as a chain of
 conflations, and `TauCeti.ExactStructure.FiniteResolution.toChainComplex` splices it into a bounded
-augmented chain complex. This file shows that nothing is lost in the passage, for an arbitrary
-exact structure `E`, with no ambient kernels or cokernels.
+augmented chain complex. This file shows that every bounded augmented complex spliced from
+conflations with terms in `P` arises this way, up to an isomorphism of complexes compatible with
+the augmentations, and that the complex of every finite resolution has such a splicing. This
+holds for an arbitrary exact structure `E`, with no ambient kernels or cokernels.
 
 An augmented chain complex `⋯ ⟶ K₁ ⟶ K₀ ⟶ X` is *spliced from conflations* of `E` when there are
 objects `Z₀ = X, Z₁, Z₂, …` and conflations
@@ -69,7 +70,8 @@ The field `Z n` of `TauCeti.ExactStructure.AugmentedAcyclicData` is the syzygy `
 resolution of `X` and no isomorphism `Z₀ ≅ X` has to be carried along. Accordingly the first
 conflation `Z₁ ↪ K₀ ↠ X` and the later ones `Zᵢ₊₂ ↪ Kᵢ₊₁ ↠ Zᵢ₊₁` are separate fields. Internally
 the two are merged into one family indexed by `ℕ`, through a reducible recursion whose value at
-`0` is `X`, as in `TauCeti.ExactStructure.FiniteResolution.ofChainComplex`.
+`0` is `X`. The resolution is then built by
+`TauCeti.ExactStructure.FiniteResolution.ofConflations`, also used by the abelian construction.
 
 ## References
 
@@ -127,6 +129,8 @@ private def p : (n : ℕ) → K.X n ⟶ h.syz n
   | 0 => ε
   | n + 1 => h.π n
 
+private theorem p_zero : h.p 0 = ε := rfl
+
 private theorem ι_comp_p (n : ℕ) : h.ι n ≫ h.p n = 0 := by
   cases n with
   | zero => exact h.ι_comp_ε
@@ -152,54 +156,20 @@ theorem isZero_Z {n : ℕ} (hn : IsZero (K.X (n + 1))) : IsZero (h.Z n) := by
 variable {P : ObjectProperty C} [P.IsClosedUnderIsomorphisms] {n : ℕ} (hn : IsZero (h.Z n))
   (hP : ∀ i ≤ n, P (K.X i))
 
-/-- The resolution of `Zᵢ` by the `m` remaining conflations `Zⱼ₊₁ ↪ Kⱼ ↠ Zⱼ`, `i ≤ j < n`,
-ending at `Zₙ ≅ Kₙ`. -/
-private noncomputable def go : (m i : ℕ) → i + m = n → FiniteResolution E P (h.syz i)
-  | 0, i, hi => FiniteResolution.base (by
-      obtain rfl : i = n := hi
-      have := h.isIso_p hn
-      exact P.prop_of_iso (asIso (h.p i)) (hP i le_rfl))
-  | m + 1, i, hi => FiniteResolution.step (hP i (by omega)) (h.ι i) (h.p i) (h.ι_comp_p i)
-      (h.conflation i) (go m (i + 1) (by omega))
-
 /-- **The finite resolution of a bounded spliced complex.** If `⋯ ⟶ K₁ ⟶ K₀ ⟶ X` is spliced from
 conflations `Zᵢ₊₁ ↪ Kᵢ ↠ Zᵢ` of `E`, with `Zₙ₊₁ = 0` and `K₀, …, Kₙ` satisfying `P`, then the
 conflations `Zᵢ₊₁ ↪ Kᵢ ↠ Zᵢ` for `i < n`, ending at `Zₙ ≅ Kₙ`, form a finite `P`-resolution of `X`
 of length `n`. -/
 noncomputable def toFiniteResolution : FiniteResolution E P X :=
-  h.go hn hP n 0 (zero_add n)
-
-private theorem length_go (m i : ℕ) (hi : i + m = n) : (h.go hn hP m i hi).length = m := by
-  induction m generalizing i with
-  | zero => rw [go, FiniteResolution.length_base]
-  | succ m ih => rw [go, FiniteResolution.length_step, ih]
+  haveI := h.isIso_p hn
+  FiniteResolution.ofConflations (Z := h.syz) h.ι h.p (fun i _ ↦ h.ι_comp_p i)
+    (fun i _ ↦ h.conflation i) hP
 
 /-- The resolution of a spliced complex with `Zₙ₊₁ = 0` has length `n`. -/
 @[simp]
-theorem length_toFiniteResolution : (h.toFiniteResolution hn hP).length = n :=
-  h.length_go hn hP n 0 (zero_add n)
-
-private theorem foldAlternating_go {A : Type*} [AddCommGroup A] (f : ∀ Z : C, P Z → A)
-    (hf : ∀ {Y Z : C} (_ : Y ≅ Z) (hY : P Y) (hZ : P Z), f Y hY = f Z hZ)
-    (m i : ℕ) (hi : i + m = n) :
-    (h.go hn hP m i hi).foldAlternating f =
-      ∑ j : Fin (m + 1),
-        (-1 : ℤ) ^ (j : ℕ) • f (K.X (i + j)) (hP _ (by have := j.isLt; omega)) := by
-  induction m generalizing i with
-  | zero =>
-    obtain rfl : i = n := hi
-    have := h.isIso_p hn
-    rw [go, FiniteResolution.foldAlternating_base, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-    simpa using hf (asIso (h.p i)).symm _ _
-  | succ m ih =>
-    rw [go, FiniteResolution.foldAlternating_step, ih, Fin.sum_univ_succ (n := m + 1),
-      sub_eq_add_neg, ← Finset.sum_neg_distrib]
-    congr 1
-    · simp
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      simp only [Fin.val_succ, pow_succ, mul_neg, mul_one, neg_smul, neg_inj]
-      congr 3
-      omega
+theorem length_toFiniteResolution : (h.toFiniteResolution hn hP).length = n := by
+  have := h.isIso_p hn
+  exact FiniteResolution.length_ofConflations ..
 
 /-- **Alternating sums along the resolution of a bounded spliced complex** are the alternating sums
 `f K₀ - f K₁ + ⋯ + (-1)ⁿ f Kₙ` over the terms of the complex, for any `f` invariant under
@@ -208,93 +178,32 @@ theorem foldAlternating_toFiniteResolution {A : Type*} [AddCommGroup A] (f : ∀
     (hf : ∀ {Y Z : C} (_ : Y ≅ Z) (hY : P Y) (hZ : P Z), f Y hY = f Z hZ) :
     (h.toFiniteResolution hn hP).foldAlternating f =
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • f (K.X i) (hP i (Nat.le_of_lt_succ i.isLt)) := by
-  rw [toFiniteResolution, h.foldAlternating_go hn hP f hf]
-  simp only [zero_add]
+  have := h.isIso_p hn
+  exact FiniteResolution.foldAlternating_ofConflations _ _ _ _ hP f hf
 
 section Complex
 
 variable (hzero : ∀ i, n < i → IsZero (K.X i))
 
-/-- The terms of the resolution of `Zᵢ` are the terms `Kᵢ₊ⱼ` of the complex: the identity below
-the last syzygy, the inverse of `Kₙ ≅ Zₙ` at it, and the unique isomorphism of zero objects
-beyond. -/
-private noncomputable def goTermIso :
-    (m i : ℕ) → (hi : i + m = n) → (j : ℕ) → (h.go hn hP m i hi).term j ≅ K.X (i + j)
-  | 0, i, hi, 0 =>
-    haveI : IsIso (h.p i) := by
-      obtain rfl : i = n := hi
-      exact h.isIso_p hn
-    (asIso (h.p i)).symm
-  | 0, i, hi, j + 1 => (isZero_zero C).iso (hzero _ (by omega))
-  | m + 1, i, _, 0 => Iso.refl _
-  | m + 1, i, hi, j + 1 => goTermIso m (i + 1) (by omega) j ≪≫ K.XIsoOfEq (by omega)
-
-private theorem goTermIso_hom_comp_p (m i : ℕ) (hi : i + m = n) :
-    (h.goTermIso hn hP hzero m i hi 0).hom ≫ h.p i = (h.go hn hP m i hi).aug := by
-  cases m with
-  | zero => simp [goTermIso, go]
-  | succ m => simp [goTermIso, go]
-
-private theorem p_succ_comp_ι (i : ℕ) : h.p (i + 1) ≫ h.ι i = K.d (i + 1) i :=
-  h.π_comp_ι i
-
-private theorem goTermIso_comm (m i : ℕ) (hi : i + m = n) (j : ℕ) :
-    (h.goTermIso hn hP hzero m i hi (j + 1)).hom ≫ K.d (i + (j + 1)) (i + j) =
-      (h.go hn hP m i hi).d j ≫ (h.goTermIso hn hP hzero m i hi j).hom := by
-  induction m generalizing i j with
-  | zero => exact (isZero_zero C).eq_of_src _ _
-  | succ m ih =>
-    cases j with
-    | zero =>
-      simp only [goTermIso, go, FiniteResolution.d_step_zero, Iso.trans_hom, Category.assoc,
-        HomologicalComplex.XIsoOfEq_hom_comp_d, Iso.refl_hom, Category.comp_id]
-      rw [← h.goTermIso_hom_comp_p hn hP hzero m (i + 1) (by omega), Category.assoc,
-        p_succ_comp_ι]
-      -- The two sides differ only by the indices `i + 1 + 0` and `i + 0` of the differential.
-      rfl
-    | succ j =>
-      simp only [goTermIso, go, FiniteResolution.d_step_succ, Iso.trans_hom, Category.assoc,
-        HomologicalComplex.XIsoOfEq_hom_comp_d]
-      rw [← HomologicalComplex.d_comp_XIsoOfEq_hom K (by omega : i + 1 + j = i + (j + 1)),
-        ← Category.assoc, ih, Category.assoc]
-
-/-- The terms of the resolution are the terms of the complex. -/
-private noncomputable def termIso (j : ℕ) : (h.go hn hP n 0 (zero_add n)).term j ≅ K.X j :=
-  h.goTermIso hn hP hzero n 0 (zero_add n) j ≪≫ K.XIsoOfEq (zero_add j)
-
-private theorem termIso_comm (j : ℕ) :
-    (h.termIso hn hP hzero (j + 1)).hom ≫ K.d (j + 1) j =
-      (h.go hn hP n 0 (zero_add n)).toChainComplex.d (j + 1) j ≫
-        (h.termIso hn hP hzero j).hom := by
-  rw [FiniteResolution.toChainComplex_d]
-  simp only [termIso, Iso.trans_hom, Category.assoc, HomologicalComplex.XIsoOfEq_hom_comp_d]
-  rw [← HomologicalComplex.d_comp_XIsoOfEq_hom K (zero_add j), ← Category.assoc,
-    goTermIso_comm, Category.assoc]
-
-private theorem termIso_hom_zero_comp :
-    (h.termIso hn hP hzero 0).hom ≫ ε = (h.go hn hP n 0 (zero_add n)).aug := by
-  rw [← h.goTermIso_hom_comp_p hn hP hzero n 0 (zero_add n), termIso,
-    Iso.trans_hom, Category.assoc, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom,
-    Category.id_comp]
-  rfl
-
-/-- **The complex of the resolution of a bounded spliced complex is that complex**, when it
-vanishes in all degrees above the length: passing from the spliced complex to the recursive
-presentation of the resolution loses nothing. -/
+/-- The complex of the resolution of a bounded spliced complex is isomorphic to that complex,
+when it vanishes in all degrees above the length. -/
 noncomputable def toChainComplexIso :
     (h.toFiniteResolution (h.isZero_Z (hzero _ n.lt_succ_self)) hP).toChainComplex ≅ K :=
-  HomologicalComplex.Hom.isoOfComponents
-    (h.termIso (h.isZero_Z (hzero _ n.lt_succ_self)) hP hzero) (by
-      rintro _ j rfl
-      exact h.termIso_comm (h.isZero_Z (hzero _ n.lt_succ_self)) hP hzero j)
+  haveI := h.isIso_p (h.isZero_Z (hzero _ n.lt_succ_self))
+  FiniteResolution.toChainComplexOfConflationsIso (Z := h.syz) h.ι h.p (fun i _ ↦ h.ι_comp_p i)
+    (fun i _ ↦ h.conflation i) hP hzero (fun i _ ↦ h.π_comp_ι i)
 
 /-- The identification of complexes carries the augmentation of the resolution to the
 augmentation `ε` of the complex. -/
 @[reassoc (attr := simp)]
 theorem toChainComplexIso_hom_f_zero_comp :
     (h.toChainComplexIso hP hzero).hom.f 0 ≫ ε =
-      (h.toFiniteResolution (h.isZero_Z (hzero _ n.lt_succ_self)) hP).aug :=
-  h.termIso_hom_zero_comp (h.isZero_Z (hzero _ n.lt_succ_self)) hP hzero
+      (h.toFiniteResolution (h.isZero_Z (hzero _ n.lt_succ_self)) hP).aug := by
+  have := h.isIso_p (h.isZero_Z (hzero _ n.lt_succ_self))
+  simpa only [toChainComplexIso, toFiniteResolution, p_zero] using
+    FiniteResolution.toChainComplexOfConflationsIso_hom_f_zero_comp
+    h.ι h.p (fun i _ ↦ h.ι_comp_p i) (fun i _ ↦ h.conflation i) hP
+    hzero (fun i _ ↦ h.π_comp_ι i)
 
 end Complex
 
@@ -343,15 +252,77 @@ noncomputable def augmentedAcyclicData :
           rw [toChainComplex_d, d_step_succ, ← toChainComplex_d]
           exact r.augmentedAcyclicData.π_comp_ι n }
 
+/-- All syzygies of a base resolution's splicing vanish. -/
+@[simp]
+theorem augmentedAcyclicData_Z_base {X : C} (hX : P X) (n : ℕ) :
+    (base (E := E) hX).augmentedAcyclicData.Z n = 0 := (rfl)
+
+/-- All inflations of a base resolution's splicing are zero. -/
+@[simp]
+theorem augmentedAcyclicData_ι_base {X : C} (hX : P X) (n : ℕ) :
+    (base (E := E) hX).augmentedAcyclicData.ι n = 0 := (rfl)
+
+/-- All deflations after the augmentation of a base resolution's splicing are zero. -/
+@[simp]
+theorem augmentedAcyclicData_π_base {X : C} (hX : P X) (n : ℕ) :
+    (base (E := E) hX).augmentedAcyclicData.π n = 0 := (rfl)
+
+section Step
+
+variable {X Q K : C} (hQ : P Q) (i : K ⟶ Q) (p : Q ⟶ X) (zero : i ≫ p = 0)
+  (hp : E.Conflation (ShortComplex.mk i p zero)) (r : FiniteResolution E P K)
+
+/-- The first syzygy of a step is the source of its inflation. -/
+@[simp]
+theorem augmentedAcyclicData_Z_step_zero :
+    (step hQ i p zero hp r).augmentedAcyclicData.Z 0 = K := (rfl)
+
+/-- The later syzygies of a step come from the remaining resolution. -/
+@[simp]
+theorem augmentedAcyclicData_Z_step_succ (n : ℕ) :
+    (step hQ i p zero hp r).augmentedAcyclicData.Z (n + 1) = r.augmentedAcyclicData.Z n := (rfl)
+
+/-- The first inflation of a step is its defining inflation. -/
+@[simp]
+theorem augmentedAcyclicData_ι_step_zero :
+    eqToHom (augmentedAcyclicData_Z_step_zero hQ i p zero hp r).symm ≫
+      (step hQ i p zero hp r).augmentedAcyclicData.ι 0 = i := by
+  -- The syzygy equation reduces to reflexivity, so its transport is the identity.
+  exact Category.id_comp i
+
+/-- The later inflations of a step come from the remaining resolution. -/
+@[simp]
+theorem augmentedAcyclicData_ι_step_succ (n : ℕ) :
+    eqToHom (augmentedAcyclicData_Z_step_succ hQ i p zero hp r n).symm ≫
+      (step hQ i p zero hp r).augmentedAcyclicData.ι (n + 1) = r.augmentedAcyclicData.ι n := by
+  -- The syzygy equation reduces to reflexivity, so its transport is the identity.
+  exact Category.id_comp _
+
+/-- The first deflation after the augmentation of a step is the remaining augmentation. -/
+@[simp]
+theorem augmentedAcyclicData_π_step_zero :
+    (step hQ i p zero hp r).augmentedAcyclicData.π 0 ≫
+      eqToHom (augmentedAcyclicData_Z_step_zero hQ i p zero hp r) = r.aug := by
+  simp [augmentedAcyclicData]
+
+/-- The later deflations of a step come from the remaining resolution. -/
+@[simp]
+theorem augmentedAcyclicData_π_step_succ (n : ℕ) :
+    (step hQ i p zero hp r).augmentedAcyclicData.π (n + 1) ≫
+      eqToHom (augmentedAcyclicData_Z_step_succ hQ i p zero hp r n) =
+        r.augmentedAcyclicData.π n := by
+  simp [augmentedAcyclicData]
+
+end Step
+
 /-- The splicing of the complex of a resolution ends at its length: the syzygy beyond the last
 term vanishes. -/
 theorem isZero_augmentedAcyclicData_Z_length {X : C} (r : FiniteResolution E P X) :
     IsZero (r.augmentedAcyclicData.Z r.length) := by
   induction r with
-  | base _ => exact isZero_zero C
+  | base _ => simpa only [length_base, augmentedAcyclicData_Z_base] using isZero_zero C
   | step hQ i p zero hp r ih =>
-    rw [length_step]
-    exact ih
+    simpa only [length_step, augmentedAcyclicData_Z_step_succ] using ih
 
 end FiniteResolution
 
