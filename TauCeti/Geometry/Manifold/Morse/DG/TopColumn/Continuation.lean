@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
@@ -49,6 +50,11 @@ component at the maximum, and only those
 the `0`-chain of `T` on `N(x₀, x₁)` is supported at a single configuration `u`, with a unit
 coefficient, as for a fundamental chain of a point: the element is then a unit times the class of
 a loop (`dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_eq_single`).
+If `φ` is Morse–Smale, `x₀` is the only critical point of `f₀` of index `n`, and `x₁` has exactly
+one preimage under `φ`, as for the identity, then `N(x₀, x₁)` is a single point
+(`IsMorseSmaleMap.exists_homeomorph_morseContinuationSpace_preimage_singleton`),
+so a `0`-chain on it with unit coefficients is a unit multiple of that point
+(`dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_existsUnique`).
 For a general `φ` the element need not be a unit: for fundamental chains its augmentation counts,
 with signs, the configurations from `x₀` to `x₁`, which for a transverse `φ` is the degree of `φ`;
 this remark is not formalized here.
@@ -71,6 +77,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_eq_single`: in
   particular when the `0`-chain from `x₀` to `x₁` is supported at a single configuration, with a
   unit coefficient.
+* `dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_existsUnique`: in
+  particular along a Morse–Smale map, such as the identity, under which the maximum `x₁` has a
+  single preimage, from a Morse function whose only critical point of top index is `x₀`, when the
+  `0`-chain on `N(x₀, x₁)` has unit coefficients.
 * `dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_of_finrank_lt`: from a
   manifold of smaller dimension the continuation map kills the component at the maximum.
 
@@ -220,6 +230,42 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_if
     (hX₀.morseContinuationEvaluation φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ x₀ x₁
       u)))).isUnit
   rwa [MonoidAlgebra.coe_unitsSingle, val_toUnits_apply, IsUnit.unit_spec] at h
+
+/-- **A single preimage of the maximum.** Under the hypotheses of
+`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom`,
+suppose that `φ` is Morse–Smale for `(X₀, X₁)`, that `x₀` is the only critical point of `f₀` of
+index `n`, and that exactly one point of `M` is sent to `x₁` by `φ`, as for the identity of `M`.
+Then the continuation space `N(x₀, x₁)` is a single point
+(`IsMorseSmaleMap.exists_homeomorph_morseContinuationSpace_preimage_singleton`).
+If the `0`-chain of `T` on `N(x₀, x₁)` has a unit coefficient at each point, as a fundamental chain
+of a finite set of points does, the continuation map along `φ` sends a class to one with zero
+component at the maximum exactly when the class has zero component at the maximum. -/
+theorem dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_existsUnique
+    (h : IsMorseSmaleMap hX₀ hX₁ φ) (hdim : finrank ℝ E = finrank ℝ E')
+    (hx₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = finrank ℝ E →
+      x = x₀)
+    (hφ : ∃! y, φ y = x₁)
+    (hT : ∀ u, IsUnit (NormalizedCubicalChain.zeroEquiv _ R (T.chain x₀ x₁ 0) u))
+    {k : ℤ} (α : (hX₀.dgMorseComplex (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀ 𝓕).homology k) :
+    hX₁.dgMorseMaxComponent hf₁ hdense₁ hθ₁ hc₁ S₁ 𝓕 hmax₁ k
+        ((homologyMap (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+          hdense₁ hθ₀ hθ₁ T 𝓕) k).hom α) = 0 ↔
+      hX₀.dgMorseMaxComponent (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀ 𝓕 hmax₀ k α = 0 := by
+  -- The continuation space between the maxima is a copy of the single point of the fibre.
+  obtain ⟨Φ, -⟩ := h.exists_homeomorph_morseContinuationSpace_preimage_singleton (c₀ := c₀)
+    (c₁ := c₁) h₀ h₁ hf₀ hdim (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₀
+    hmax₁
+  obtain ⟨y, hy, hyu⟩ := hφ
+  have hsub : Subsingleton (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x₀ x₁) :=
+    ⟨fun v w ↦ Φ.injective (Subtype.ext ((hyu _ (Φ v).property).trans
+      (hyu _ (Φ w).property).symm))⟩
+  set u := Φ.symm ⟨y, hy⟩
+  refine hX₀.dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_eq_single
+    φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓕 hmax₀ hmax₁ hdim
+    (fun x hx hne ↦ absurd (hx₀ x hx) hne) (u := u) ?_ (hT u) α
+  -- A `0`-chain on a single point is the multiple of that point by its coefficient.
+  ext v
+  rw [Subsingleton.elim v u, Finsupp.single_eq_same]
 
 /-- **From a manifold of smaller dimension the component at the maximum vanishes.** If `M` has
 smaller dimension than `M'`, every critical point of `f₀` has index less than that of the critical
