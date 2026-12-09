@@ -15,6 +15,10 @@ On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomo
 `Pic(G)` to `Pic(G ×ₛ G)`. It kills classes pulled back from `S`, commutes with pullback along
 homomorphisms, and is invariant under interchange of the factors when `G` is commutative. On a
 group scheme, it is unchanged by translating a class with trivial cube class by a section of `G`.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §6, Corollary 4.
 -/
 
 public section

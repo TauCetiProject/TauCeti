@@ -30,6 +30,8 @@ translating `L` by a section (`TauCeti.GroupScheme.mumfordPicardMap_pullback_lef
 ## References
 
 * B. Conrad, *Polarizations*, Example 2.2.
+* D. Mumford, *Abelian Varieties*, §6, Corollaries 2–4.
+* G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Theorem I.1.3.
 -/
 
 public section
