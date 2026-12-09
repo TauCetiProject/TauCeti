@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Derivatives of trigonometric expressions
@@ -28,6 +29,9 @@ The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have deriv
 `TauCeti.hasDerivAt_cos_mul_sub`).
 Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan t` and
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
+
+The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
+(`Complex.deriv_sin_pi_mul_intCast`).
 
 The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
 (`Complex.hasDerivAt_cot`).
@@ -51,6 +55,14 @@ Mathlib's `HasDerivAt.arctan`.
 public section
 
 namespace Complex
+
+open scoped Real
+
+/-- The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`. -/
+theorem deriv_sin_pi_mul_intCast (n : ℤ) :
+    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n := by
+  rw [deriv_csin (by fun_prop), deriv_const_mul_id,
+    mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi, mul_comm]
 
 /-- The derivative of the complex cotangent at a point where the sine is nonzero. -/
 theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z ^ 2) z := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.PartialSups
 public import Mathlib.SetTheory.Cardinal.Aleph
+public import TauCeti.Order.Cofinal
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -26,6 +27,12 @@ for an arbitrary cardinal. The countable case is spelled out with `ℕ`-indexed 
 families (`TauCeti.Forcing.IsCountablyClosed`, `TauCeti.Forcing.IsCountablyDistributive`), which
 are the `κ = ℵ₁` instances.
 
+Distributivity passes along a monotone map `f : P → Q` with dense range satisfying the local range
+condition (every condition below `f p` lies above the image of a strengthening of `p`), and back
+along one reflecting the order. So it is invariant under order isomorphisms and under passing to a
+dense subset, and a preorder with a dense `<κ`-closed subset is `<κ`-distributive. Closure itself is
+a property of the presentation and is not invariant under dense maps.
+
 For a complete Boolean algebra `B` the corresponding notion is the `<κ`-distributive law
 `⨅ i, sSup (S i) = ⨆ f, ⨅ i, f i` for fewer than `κ` sets `S i`, the supremum ranging over choice
 functions. For any completion map `P → B`, distributivity of `P` gives the law in `B`, and for a
@@ -41,6 +48,12 @@ law (`TauCeti.Forcing.isLtDistributiveLaw_of_completelyDistribLattice`).
 * `TauCeti.Forcing.IsLtClosed.isLtDistributive`: closure implies distributivity.
 * `TauCeti.Forcing.isLtClosed_aleph_one_iff`, `TauCeti.Forcing.isLtDistributive_aleph_one_iff`:
   the `<ℵ₁` notions are countable closure and countable distributivity.
+* `TauCeti.Forcing.IsLtDistributive.of_isCoinitial_range`,
+  `TauCeti.Forcing.IsLtDistributive.of_reflect_le`,
+  `TauCeti.Forcing.isLtDistributive_iff_of_isCoinitial_range`: transfer of distributivity along
+  dense maps, with the countable analogues and `OrderIso.isLtDistributive_iff`.
+* `TauCeti.Forcing.isLtDistributive_of_isCoinitial_of_isLtClosed`: a dense closed subset gives
+  distributivity.
 * `TauCeti.Forcing.IsLtDistributiveLaw`: the `<κ`-distributive law of a complete lattice.
 * `TauCeti.Forcing.CompletionMap.isLtDistributiveLaw`: a distributive preorder has a completion
   satisfying the distributive law.
@@ -237,6 +250,105 @@ theorem not_isCountablyDistributive_orderDual_nat : ¬IsCountablyDistributive �
     (fun n _ _ hab hb ↦ hb.trans (OrderDual.ofDual_le_ofDual.2 hab)) (OrderDual.toDual 0)
   exact (Set.mem_iInter.1 hq (OrderDual.ofDual q + 1)).not_gt (Nat.lt_succ_self _)
 
+/-! ### Transfer along dense maps
+
+Let `f : P → Q` be a monotone map with dense (coinitial) range. Distributivity passes from `P` to
+`Q` as soon as `f` satisfies the local range condition: everything below an image `f p` lies above
+the image of a strengthening of `p`. It passes back from `Q` to `P` when `f` reflects the order,
+which also implies the local range condition. The backward transfer fails for maps that only
+reflect compatibility: the tails preorder `ℕᵒᵈ` maps densely and compatibility-reflectingly onto
+the one-condition order, which is distributive, while `ℕᵒᵈ` is not
+(`TauCeti.Forcing.not_isCountablyDistributive_orderDual_nat`). Closure, by contrast, is a property
+of the presentation and is not invariant under dense maps; a dense `<κ`-closed subset is enough to
+make a preorder `<κ`-distributive. -/
+
+section Transfer
+
+variable {Q : Type v} [Preorder Q] {f : P → Q}
+
+/-- Distributivity passes along a monotone map `f` with dense range which satisfies the local range
+condition: every condition below `f p` lies above `f r` for some strengthening `r` of `p`. -/
+theorem IsLtDistributive.of_isCoinitial_range (h : IsLtDistributive κ P) (hf : Monotone f)
+    (hloc : ∀ p, ∀ q ≤ f p, ∃ r ≤ p, f r ≤ q) (hd : IsCoinitial (Set.range f)) :
+    IsLtDistributive κ Q := by
+  intro ι hι E hE hE' q
+  -- The preimages of the dense lower sets `E i` are dense lower sets of `P`.
+  have hD (i : ι) : IsCoinitial (f ⁻¹' E i) := fun p ↦ by
+    obtain ⟨e, he, hep⟩ := hE i (f p)
+    obtain ⟨r, hrp, hre⟩ := hloc p e hep
+    exact ⟨r, hE' i hre he, hrp⟩
+  obtain ⟨p, hp⟩ := Set.exists_range_iff.1 (hd q)
+  obtain ⟨r, hr, hrp⟩ := h.isCoinitial_iInter hι hD (fun i ↦ (hE' i).preimage hf) p
+  rw [← Set.preimage_iInter] at hr
+  exact ⟨f r, hr, (hf hrp).trans hp⟩
+
+/-- Distributivity passes back along a monotone map `f` with dense range which reflects the
+order. -/
+theorem IsLtDistributive.of_reflect_le (h : IsLtDistributive κ Q) (hf : Monotone f)
+    (hr : ∀ p p', f p ≤ f p' → p ≤ p') (hd : IsCoinitial (Set.range f)) :
+    IsLtDistributive κ P := by
+  intro ι hι D hD hD' p
+  -- The downward closures of the images `f '' D i` are dense lower sets of `Q`.
+  have hE (i : ι) : IsCoinitial (lowerClosure (f '' D i) : Set Q) := fun q ↦ by
+    obtain ⟨p, hp⟩ := Set.exists_range_iff.1 (hd q)
+    obtain ⟨d, hd, hdp⟩ := hD i p
+    exact ⟨f d, subset_lowerClosure (Set.mem_image_of_mem f hd), (hf hdp).trans hp⟩
+  obtain ⟨q, hq, hqp⟩ := h.isCoinitial_iInter hι hE (fun i ↦ (lowerClosure _).lower) (f p)
+  obtain ⟨r, hrq⟩ := Set.exists_range_iff.1 (hd q)
+  refine ⟨r, Set.mem_iInter.2 fun i ↦ ?_, hr r p (hrq.trans hqp)⟩
+  obtain ⟨_, ⟨d, hd, rfl⟩, hqd⟩ := mem_lowerClosure.1 (Set.mem_iInter.1 hq i)
+  exact hD' i (hr r d (hrq.trans hqd)) hd
+
+/-- Distributivity is invariant under a monotone map with dense range which reflects the order. -/
+theorem isLtDistributive_iff_of_isCoinitial_range (hf : Monotone f)
+    (hr : ∀ p p', f p ≤ f p' → p ≤ p') (hd : IsCoinitial (Set.range f)) :
+    IsLtDistributive κ P ↔ IsLtDistributive κ Q := by
+  refine ⟨(·.of_isCoinitial_range hf (fun p q hq ↦ ?_) hd), (·.of_reflect_le hf hr hd)⟩
+  -- A map with dense range which reflects the order satisfies the local range condition.
+  obtain ⟨r, hrq⟩ := Set.exists_range_iff.1 (hd q)
+  exact ⟨r, hr r p (hrq.trans hq), hrq⟩
+
+/-- Countable distributivity passes along a monotone map `f` with dense range which satisfies the
+local range condition. -/
+theorem IsCountablyDistributive.of_isCoinitial_range (h : IsCountablyDistributive P)
+    (hf : Monotone f) (hloc : ∀ p, ∀ q ≤ f p, ∃ r ≤ p, f r ≤ q) (hd : IsCoinitial (Set.range f)) :
+    IsCountablyDistributive Q :=
+  isLtDistributive_aleph_one_iff.1 <|
+    (isLtDistributive_aleph_one_iff.2 h : IsLtDistributive (ℵ₁ : Cardinal.{0}) P)
+      |>.of_isCoinitial_range hf hloc hd
+
+/-- Countable distributivity passes back along a monotone map with dense range which reflects the
+order. -/
+theorem IsCountablyDistributive.of_reflect_le (h : IsCountablyDistributive Q) (hf : Monotone f)
+    (hr : ∀ p p', f p ≤ f p' → p ≤ p') (hd : IsCoinitial (Set.range f)) :
+    IsCountablyDistributive P :=
+  isLtDistributive_aleph_one_iff.1 <|
+    (isLtDistributive_aleph_one_iff.2 h : IsLtDistributive (ℵ₁ : Cardinal.{0}) Q).of_reflect_le
+      hf hr hd
+
+/-- Countable distributivity is invariant under a monotone map with dense range which reflects the
+order. -/
+theorem isCountablyDistributive_iff_of_isCoinitial_range (hf : Monotone f)
+    (hr : ∀ p p', f p ≤ f p' → p ≤ p') (hd : IsCoinitial (Set.range f)) :
+    IsCountablyDistributive P ↔ IsCountablyDistributive Q :=
+  isLtDistributive_aleph_one_iff.symm.trans <|
+    (isLtDistributive_iff_of_isCoinitial_range (κ := (ℵ₁ : Cardinal.{0})) hf hr hd).trans
+      isLtDistributive_aleph_one_iff
+
+/-- A preorder of conditions is `<κ`-distributive if and only if a dense subset of it is. -/
+theorem isLtDistributive_subtype_iff {S : Set P} (hS : IsCoinitial S) :
+    IsLtDistributive κ S ↔ IsLtDistributive κ P :=
+  isLtDistributive_iff_of_isCoinitial_range (Subtype.mono_coe _) (fun _ _ h ↦ h)
+    (by rwa [Subtype.range_coe])
+
+/-- **A dense closed presentation gives distributivity.** A preorder of conditions with a dense
+`<κ`-closed subset is `<κ`-distributive. -/
+theorem isLtDistributive_of_isCoinitial_of_isLtClosed {S : Set P} (hS : IsCoinitial S)
+    (h : IsLtClosed κ S) : IsLtDistributive κ P :=
+  (isLtDistributive_subtype_iff hS).1 h.isLtDistributive
+
+end Transfer
+
 /-! ### The distributive law of the completion -/
 
 /-- A complete lattice `B` satisfies the `<κ`-distributive law when meets of fewer than `κ`
@@ -261,6 +373,22 @@ theorem IsLtDistributiveLaw.iInf_sSup_eq [CompleteLattice B] (h : IsLtDistributi
     {ι : Type w} (hι : #ι < κ) (S : ι → Set B) :
     ⨅ i, sSup (S i) = ⨆ f : ∀ i, S i, ⨅ i, (f i : B) :=
   h ι hι S
+
+/-- Under the `<κ`-distributive law, a meet of fewer than `κ` indexed suprema is the supremum, over
+choice functions, of the corresponding meets. This is the indexed form of
+`TauCeti.Forcing.IsLtDistributiveLaw.iInf_sSup_eq`, and the analogue of `iInf_iSup_eq` for
+completely distributive lattices. -/
+theorem IsLtDistributiveLaw.iInf_iSup_eq [CompleteLattice B] (h : IsLtDistributiveLaw κ B)
+    {ι : Type w} (hι : #ι < κ) {β : ι → Sort*} (g : ∀ i, β i → B) :
+    ⨅ i, ⨆ j, g i j = ⨆ f : ∀ i, β i, ⨅ i, g i (f i) := by
+  refine le_antisymm ?_ le_iInf_iSup
+  have hlaw := h.iInf_sSup_eq hι fun i ↦ Set.range (g i)
+  simp only [sSup_range] at hlaw
+  rw [hlaw]
+  -- A choice of a member of each range is the image of a choice of indices.
+  refine iSup_le fun f ↦ ?_
+  choose j hj using fun i ↦ (f i).property
+  exact le_iSup_of_le j (iInf_mono fun i ↦ (hj i).ge)
 
 /-- The distributive law for a larger cardinal implies the law for a smaller one. -/
 theorem IsLtDistributiveLaw.mono [CompleteLattice B] (h : IsLtDistributiveLaw κ B)
@@ -295,7 +423,7 @@ theorem isLtDistributiveLaw (e : CompletionMap P B) (h : IsLtDistributive κ P) 
     by_cases ht : Disjoint (e t) (sSup (S i))
     · exact ⟨t, Or.inr ht, le_rfl⟩
     · obtain ⟨x, hx, htx⟩ := not_forall₂.1 (mt disjoint_sSup_iff.2 ht)
-      obtain ⟨s, hst, hs⟩ := e.exists_le_apply_le_of_inf_ne_bot (disjoint_iff.not.1 htx)
+      obtain ⟨s, hst, hs⟩ := e.exists_le_apply_le_of_inf_ne_bot (_root_.disjoint_iff.not.1 htx)
       exact ⟨s, Or.inl ⟨x, hx, hs⟩, hst⟩
   have hD' (i : ι) : IsLowerSet (D i) := fun s t hts hs ↦ hs.imp
     (fun ⟨x, hx, hsx⟩ ↦ ⟨x, hx, (OrderHomClass.mono e hts).trans hsx⟩)
@@ -329,10 +457,11 @@ theorem isLtDistributive_of_isLtDistributiveLaw (e : CompletionMap P B)
     rw [← inf_top_eq (e p), hlaw, inf_iSup_eq]
     exact iSup_eq_bot.2 hf
   obtain ⟨s, hs⟩ := e.exists_le hf
-  refine ⟨s, Set.mem_iInter.2 fun i ↦ ?_, hsep s p (e.le_iff.1 (hs.trans inf_le_left))⟩
+  refine ⟨s, Set.mem_iInter.2 fun i ↦ ?_,
+    (e.apply_le_apply_iff_of_separative hsep).1 (hs.trans inf_le_left)⟩
   obtain ⟨d, hd, hfd⟩ := (f i).property
-  exact hD' i (hsep s d (e.le_iff.1 ((hs.trans inf_le_right).trans
-    ((iInf_le _ i).trans hfd.ge)))) hd
+  exact hD' i ((e.apply_le_apply_iff_of_separative hsep).1 ((hs.trans inf_le_right).trans
+    ((iInf_le _ i).trans hfd.ge))) hd
 
 /-- **Distributivity is the distributive law of the completion.** A separative preorder of
 conditions is `<κ`-distributive if and only if a complete Boolean algebra it has a completion map
@@ -345,3 +474,24 @@ theorem isLtDistributiveLaw_iff_isLtDistributive (e : CompletionMap P B)
 end CompletionMap
 
 end TauCeti.Forcing
+
+/-! ### Invariance under order isomorphisms -/
+
+namespace OrderIso
+
+open TauCeti.Forcing
+
+variable {P : Type u} {Q : Type v} [Preorder P] [Preorder Q] {κ : Cardinal.{w}}
+
+/-- `<κ`-distributivity is invariant under order isomorphisms. -/
+theorem isLtDistributive_iff (e : P ≃o Q) : IsLtDistributive κ P ↔ IsLtDistributive κ Q :=
+  isLtDistributive_iff_of_isCoinitial_range e.monotone (fun _ _ ↦ e.le_iff_le.1)
+    (e.range_eq ▸ .univ)
+
+/-- Countable distributivity is invariant under order isomorphisms. -/
+theorem isCountablyDistributive_iff (e : P ≃o Q) :
+    IsCountablyDistributive P ↔ IsCountablyDistributive Q :=
+  isCountablyDistributive_iff_of_isCoinitial_range e.monotone (fun _ _ ↦ e.le_iff_le.1)
+    (e.range_eq ▸ .univ)
+
+end OrderIso

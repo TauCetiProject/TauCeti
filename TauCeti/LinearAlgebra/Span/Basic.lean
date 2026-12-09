@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Data.Set.Countable
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Torsion.Field
@@ -36,13 +37,16 @@ and a surjective semilinear map carries a spanning set to a spanning set
 (`Submodule.span_image_eq_top_of_surjective`).
 A family vanishing off the range of a map `e` spans the same submodule as its restriction along
 `e`. A property closed under `u + a • v` extends from a submodule `S` and a vector `x` to
-`S ⊔ (R ∙ x)`. The span of any countable set admits a spanning sequence indexed by `ℕ`
-(`Set.Countable.exists_span_range_eq_top`). When a generating set is closed under scalar
-multiplication, the additive subgroup underlying its span equals the additive subgroup it
-generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is injective, then
-`r ↦ r • x` identifies `R` with the line `R ∙ x`
+`S ⊔ (R ∙ x)`, and adjoining `x` or `y` to `S` gives the same submodule when `x - y ∈ S`
+(`Submodule.sup_span_singleton_eq_of_sub_mem`). The span of any countable set admits a spanning
+sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a generating set is
+closed under scalar multiplication, the additive subgroup underlying its span equals the additive
+subgroup it generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is
+injective, then `r ↦ r • x` identifies `R` with the line `R ∙ x`
 (`LinearEquiv.toSpanSingletonOfInjective`); for instance a non-zero-divisor `x` of a commutative
-ring identifies the ring with the principal ideal it generates. Evaluation at `x` then identifies
+ring identifies the ring with the principal ideal it generates. Dividing by such an `x` and then
+applying a ring homomorphism `σ` gives a `σ`-semilinear map `x R → R'`, `x a ↦ σ a`, whose values
+generate the unit ideal (`RingHom.divSpanSingleton`). Evaluation at `x` then identifies
 `Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a Dedekind-finite semiring,
 scaling a vector with trivial scalar stabilizer preserves its singleton span iff the scalar is a
 unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra `K`, scalar
@@ -114,6 +118,14 @@ theorem forall_mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid 
   obtain ⟨s, hs, _, ht, rfl⟩ := Submodule.mem_sup.mp hw
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ht
   exact hlin s x a (hS s hs) hx
+
+/-- Adjoining `x` or `y` to a submodule `S` gives the same submodule when `x - y ∈ S`. -/
+theorem sup_span_singleton_eq_of_sub_mem {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {S : Submodule R M} {x y : M} (h : x - y ∈ S) : S ⊔ (R ∙ x) = S ⊔ (R ∙ y) := by
+  have key {a b : M} (hab : a - b ∈ S) : S ⊔ (R ∙ a) ≤ S ⊔ (R ∙ b) :=
+    sup_le le_sup_left <| (span_singleton_le_iff_mem _ _).2 <| sub_add_cancel a b ▸
+      add_mem (mem_sup_left hab) (mem_sup_right (mem_span_singleton_self b))
+  exact le_antisymm (key h) (key (neg_sub x y ▸ S.neg_mem h))
 
 /-- A vector outside the line `R ∙ v` is not cancelled by adding any multiple of `v`. -/
 theorem add_smul_ne_zero_of_notMem_span_singleton {R M : Type*} [Ring R] [AddCommGroup M]
@@ -342,6 +354,42 @@ theorem toSpanSingletonOfInjective_symm_mk_smul (r : R) :
   (toSpanSingletonOfInjective x hx).symm_apply_apply r
 
 end LinearEquiv
+
+namespace RingHom
+
+variable {R R' : Type*} [CommSemiring R] [Semiring R'] (σ : R →+* R') {t : R}
+  (ht : IsRightRegular t)
+
+/-- For a right-regular element `t` of a commutative semiring `R` and a ring homomorphism
+`σ : R →+* R'`, the `σ`-semilinear map `t R → R'`, `t a ↦ σ a`: divide by `t`
+(`LinearEquiv.toSpanSingletonOfInjective`), then apply `σ`. -/
+noncomputable def divSpanSingleton : R ∙ t →ₛₗ[σ] R' :=
+  σ.toSemilinearMap ∘ₛₗ (LinearEquiv.toSpanSingletonOfInjective t ht).symm.toLinearMap
+
+theorem divSpanSingleton_apply (x : R ∙ t) :
+    σ.divSpanSingleton ht x = σ ((LinearEquiv.toSpanSingletonOfInjective t ht).symm x) :=
+  (rfl)
+
+/-- `σ.divSpanSingleton ht` sends `t a` to `σ a`. -/
+@[simp]
+theorem divSpanSingleton_mul (a : R) :
+    σ.divSpanSingleton ht ⟨t * a, Submodule.mem_span_singleton.mpr ⟨a, mul_comm a t⟩⟩ = σ a := by
+  have : (⟨t * a, Submodule.mem_span_singleton.mpr ⟨a, mul_comm a t⟩⟩ : R ∙ t) =
+      ⟨a • t, Submodule.smul_mem _ a (Submodule.mem_span_singleton_self t)⟩ :=
+    Subtype.ext (mul_comm t a)
+  rw [this, divSpanSingleton_apply, LinearEquiv.toSpanSingletonOfInjective_symm_mk_smul]
+
+/-- `σ t * σ.divSpanSingleton ht x = σ x`, so `σ.divSpanSingleton ht` divides `σ x` by `σ t`. -/
+theorem mul_divSpanSingleton (x : R ∙ t) : σ t * σ.divSpanSingleton ht x = σ x := by
+  rw [divSpanSingleton_apply, ← map_mul, mul_comm, ← smul_eq_mul,
+    LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul]
+
+/-- The values of `σ.divSpanSingleton ht` generate the unit ideal, since `t ↦ 1`. -/
+theorem span_range_divSpanSingleton : Ideal.span (Set.range (σ.divSpanSingleton ht)) = ⊤ :=
+  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span
+    ⟨LinearEquiv.toSpanSingletonOfInjective t ht 1, by simp [divSpanSingleton_apply]⟩) isUnit_one
+
+end RingHom
 
 namespace Submodule
 

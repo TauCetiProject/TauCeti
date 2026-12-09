@@ -44,6 +44,9 @@ regular case.
 * `QuadraticMap.nondegenerate_neg`: negating a quadratic map does not change its nondegeneracy.
 * `QuadraticMap.radical_smul`, `QuadraticMap.nondegenerate_smul_iff`: scaling a quadratic map by a
   unit does not change its radical or its nondegeneracy.
+* `QuadraticMap.Equivalent.finrank_radical_eq_of_smul`,
+  `QuadraticMap.Equivalent.nondegenerate_iff_of_smul`: similar quadratic maps have radicals of the
+  same rank, and are nondegenerate together.
 * `QuadraticMap.radical_prod_radical_le_radical_prod`: the product of two radicals lies in the
   radical of the orthogonal product, in every characteristic.
 * `QuadraticMap.radical_prod`: the radical of an orthogonal product is the product of the radicals.
@@ -176,8 +179,8 @@ theorem nondegenerate_smul_iff {a : R} (ha : IsUnit a) (Q : QuadraticMap R M P) 
     (a • Q).Nondegenerate ↔ Q.Nondegenerate := by
   have hker : (a • Q).polarBilin.ker = Q.polarBilin.ker := by
     ext x
-    simp only [LinearMap.mem_ker, LinearMap.ext_iff, polarBilin_apply_apply, LinearMap.zero_apply,
-      FunLike.coe_smul, polar_smul, ha.smul_eq_zero]
+    simp only [polarBilin_smul, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.smul_apply,
+      LinearMap.zero_apply, ha.smul_eq_zero]
   constructor
   · rintro ⟨h, hrank⟩
     exact ⟨radical_smul ha Q ▸ h, hker ▸ hrank⟩
@@ -185,6 +188,22 @@ theorem nondegenerate_smul_iff {a : R} (ha : IsUnit a) (Q : QuadraticMap R M P) 
     exact ⟨(radical_smul ha Q).symm ▸ h, hker.symm ▸ hrank⟩
 
 variable {M' : Type*} [AddCommGroup M'] [Module R M']
+
+/-- Similar quadratic maps have radicals of the same rank: if `c • Q` is isometric to `Q'` for a
+unit `c`, then the radicals of `Q` and `Q'` have the same rank. -/
+theorem Equivalent.finrank_radical_eq_of_smul {Q : QuadraticMap R M P} {Q' : QuadraticMap R M' P}
+    {c : Rˣ} (h : ((c : R) • Q).Equivalent Q') :
+    Module.finrank R Q.radical = Module.finrank R Q'.radical := by
+  rw [← radical_smul c.isUnit Q]
+  exact h.rank_radical_eq
+
+/-- Similarity preserves nondegeneracy: if `c • Q` is isometric to `Q'` for a unit `c`, then `Q`
+is nondegenerate exactly when `Q'` is. -/
+theorem Equivalent.nondegenerate_iff_of_smul {Q : QuadraticMap R M P} {Q' : QuadraticMap R M' P}
+    {c : Rˣ} (h : ((c : R) • Q).Equivalent Q') : Q.Nondegenerate ↔ Q'.Nondegenerate := by
+  obtain ⟨e⟩ := h
+  rw [← nondegenerate_smul_iff c.isUnit Q]
+  exact e.nondegenerate_iff
 
 /-- The product of the radicals of two quadratic maps lies in the radical of their orthogonal
 product. The inclusion can be strict when two is not invertible: in characteristic two, `(1, 1)`
@@ -369,13 +388,16 @@ theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
     (polarQuotientBilin Q).SeparatingLeft :=
   (isRefl_polarBilin Q).separatingLeft_liftQ₂_ker
 
-/-- The polar form on the quotient by the polar kernel is reflexive. -/
-theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl := by
-  intro x y
+/-- The polar form on the quotient by the polar kernel is symmetric. -/
+theorem polarQuotientBilin_comm (Q : QuadraticMap R M P) (x y : M ⧸ LinearMap.ker (polarBilin Q)) :
+    polarQuotientBilin Q x y = polarQuotientBilin Q y x := by
   induction x using Submodule.Quotient.induction_on with | H x => ?_
   induction y using Submodule.Quotient.induction_on with | H y => ?_
   rw [polarQuotientBilin_mk, polarQuotientBilin_mk, polar_comm]
-  exact id
+
+/-- The polar form on the quotient by the polar kernel is reflexive. -/
+theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl :=
+  fun x y h ↦ by rwa [polarQuotientBilin_comm]
 
 /-- The polar form on the quotient by the polar kernel is nondegenerate. -/
 theorem nondegenerate_polarQuotientBilin (Q : QuadraticMap R M P) :

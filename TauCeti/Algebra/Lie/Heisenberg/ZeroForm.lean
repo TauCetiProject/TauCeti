@@ -5,7 +5,7 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra
+public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Basic
 public import TauCeti.Algebra.Vertex.Commutative
 import Mathlib.Algebra.Module.Rat
 
