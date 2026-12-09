@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -19,13 +21,15 @@ import TauCeti.Analysis.Real.Sqrt
 
 For a σ-finite measure `μ`, embedding the real-valued Radon–Nikodym derivative
 `(μ.rnDeriv ν ·).toReal` back into `ℝ≥0∞` recovers `μ.rnDeriv ν` `ν`-almost everywhere
-(`MeasureTheory.Measure.ofReal_toReal_rnDeriv`).
+(`MeasureTheory.Measure.ofReal_toReal_rnDeriv`), and when `μ ≪ ν` the real derivative is positive
+`μ`-almost everywhere (`MeasureTheory.Measure.toReal_rnDeriv_pos`).
 
 The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable with
 respect to any reference measure `ν`
 (`MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`), since its square integrates to at most
 the mass of `μ`. Square roots of densities are the objects compared in `L²(ν)` by the Hellinger
-distance.
+distance. The chain rule for root densities describes their change across reference measures
+(`MeasureTheory.Measure.sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv`).
 
 For finite `μ` and `ν` and any reference measure `κ`, the geometric mean `√(dμ/dκ · dν/dκ)` of
 the two densities is integrable, being dominated by their arithmetic mean, and so is the squared
@@ -42,7 +46,11 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
   agrees `ν`-almost everywhere with `μ.rnDeriv ν` for σ-finite `μ`.
+* `MeasureTheory.Measure.toReal_rnDeriv_pos`: `0 < (μ.rnDeriv ν ·).toReal` holds `μ`-almost
+  everywhere when `μ ≪ ν`.
 * `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`: `√(dμ/dν) ∈ L²(ν)` for finite `μ`.
+* `MeasureTheory.Measure.sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv`: the chain rule
+  `√(dμ/dν) * √(dν/dκ) = √(dμ/dκ)`, `κ`-almost everywhere, for `μ ≪ ν`.
 * `MeasureTheory.Measure.integrable_sqrt_toReal_rnDeriv_mul`: `√(dμ/dκ · dν/dκ)` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
@@ -71,6 +79,13 @@ theorem ofReal_toReal_rnDeriv (μ ν : Measure α) [SigmaFinite μ] :
     (fun x ↦ ENNReal.ofReal (μ.rnDeriv ν x).toReal) =ᵐ[ν] μ.rnDeriv ν :=
   (μ.rnDeriv_lt_top ν).mono fun _ hx ↦ ENNReal.ofReal_toReal hx.ne
 
+/-- For `μ ≪ ν` with `μ` σ-finite, the real Radon–Nikodym derivative `(μ.rnDeriv ν ·).toReal`
+is positive `μ`-almost everywhere. -/
+theorem toReal_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition μ ν] [SigmaFinite μ]
+    (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (μ.rnDeriv ν x).toReal := by
+  filter_upwards [rnDeriv_pos hμν, hμν.ae_le (rnDeriv_lt_top μ ν)] with x h0 htop
+  exact ENNReal.toReal_pos h0.ne' htop.ne
+
 /-- The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable,
 whatever the reference measure `ν`: its square integrates to at most the mass of `μ`. -/
 theorem memLp_two_sqrt_toReal_rnDeriv (μ ν : Measure α) [IsFiniteMeasure μ] :
@@ -90,7 +105,7 @@ theorem integrable_sqrt_toReal_rnDeriv_mul (μ ν κ : Measure α) [IsFiniteMeas
   · exact ((μ.measurable_rnDeriv κ).ennreal_toReal.mul
       (ν.measurable_rnDeriv κ).ennreal_toReal).sqrt.aestronglyMeasurable
   · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_of_nonneg (by positivity)]
-    exact Real.sqrt_mul_le_half_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+    exact Real.sqrt_mul_le_half_add (by positivity)
 
 /-- The squared difference `(√(dμ/dκ) - √(dν/dκ))²` of the square roots of the densities of
 finite measures `μ` and `ν` is integrable, whatever the reference measure `κ`. -/
@@ -147,5 +162,14 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
   refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
     (withDensity_rnDeriv_le ν μ).absolutelyContinuous
   filter_upwards [h] with x hx using hx.ne'
+
+/-- **Chain rule for root densities.** If `μ ≪ ν`, then `√(dμ/dν) * √(dν/dκ) = √(dμ/dκ)`
+almost everywhere for `κ`. -/
+theorem sqrt_toReal_rnDeriv_mul_sqrt_toReal_rnDeriv {μ ν κ : Measure α} [SigmaFinite μ]
+    [SigmaFinite ν] [SigmaFinite κ] (hμν : μ ≪ ν) :
+    (fun x ↦ √(μ.rnDeriv ν x).toReal * √(ν.rnDeriv κ x).toReal) =ᵐ[κ]
+      fun x ↦ √(μ.rnDeriv κ x).toReal := by
+  filter_upwards [rnDeriv_mul_rnDeriv (κ := κ) hμν] with x hx
+  rw [← hx, Pi.mul_apply, ENNReal.toReal_mul, Real.sqrt_mul ENNReal.toReal_nonneg]
 
 end MeasureTheory.Measure
