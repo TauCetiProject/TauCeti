@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
-public import Mathlib.CategoryTheory.ConcreteCategory.ReflectsIso
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -112,64 +112,21 @@ theorem continuousSMul (α : A.LinearAction G) : ContinuousSMul G X where
 
 section WhitneySum
 
-variable (A D)
-
-private theorem fiberMap_comp_apply {C : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) (f' : D ⟶ C) (x : X)
-    (v : A.Fiber x) : (f ≫ f').fiberMap x v = f'.fiberMap x (f.fiberMap x v) := (rfl)
-
-private theorem fst_inl (x : X) (a : A.Fiber x) :
-    (whitneyFst A D).fiberMap x ((whitneyInl A D).fiberMap x a) = a := by
-  simpa only [fiberMap_comp_apply, fiberMap_id, LinearMap.id_apply, fiberMap_zero,
-    LinearMap.zero_apply] using congrArg (fun f ↦ f.fiberMap x a) (whitneyInl_fst A D)
-
-private theorem snd_inl (x : X) (a : A.Fiber x) :
-    (whitneySnd A D).fiberMap x ((whitneyInl A D).fiberMap x a) = 0 := by
-  simpa only [fiberMap_comp_apply, fiberMap_id, LinearMap.id_apply, fiberMap_zero,
-    LinearMap.zero_apply] using congrArg (fun f ↦ f.fiberMap x a) (whitneyInl_snd A D)
-
-private theorem fst_inr (x : X) (d : D.Fiber x) :
-    (whitneyFst A D).fiberMap x ((whitneyInr A D).fiberMap x d) = 0 := by
-  simpa only [fiberMap_comp_apply, fiberMap_id, LinearMap.id_apply, fiberMap_zero,
-    LinearMap.zero_apply] using congrArg (fun f ↦ f.fiberMap x d) (whitneyInr_fst A D)
-
-private theorem snd_inr (x : X) (d : D.Fiber x) :
-    (whitneySnd A D).fiberMap x ((whitneyInr A D).fiberMap x d) = d := by
-  simpa only [fiberMap_comp_apply, fiberMap_id, LinearMap.id_apply, fiberMap_zero,
-    LinearMap.zero_apply] using congrArg (fun f ↦ f.fiberMap x d) (whitneyInr_snd A D)
-
-private theorem inl_fst_add_inr_snd (x : X) (v : (FiniteRankAtlas.whitneySum A D).Fiber x) :
-    (whitneyInl A D).fiberMap x ((whitneyFst A D).fiberMap x v) +
-      (whitneyInr A D).fiberMap x ((whitneySnd A D).fiberMap x v) = v := by
-  simpa only [fiberMap_add, LinearMap.add_apply, fiberMap_comp_apply, fiberMap_id,
-    LinearMap.id_apply] using
-    congrArg (fun f ↦ f.fiberMap x v) (whitney_total A D)
-
-variable {A D}
-
-/-- Two points of a Whitney sum over equal base points are equal when their two blocks are. -/
-private theorem mk_inl_add_inr_eq {y x : X} (h : y = x) {a : A.Fiber y} {a' : A.Fiber x}
-    {d : D.Fiber y} {d' : D.Fiber x} (ha : (⟨y, a⟩ : TotalSpace Unit A.Fiber) = ⟨x, a'⟩)
-    (hd : (⟨y, d⟩ : TotalSpace Unit D.Fiber) = ⟨x, d'⟩) :
-    (⟨y, (whitneyInl A D).fiberMap y a + (whitneyInr A D).fiberMap y d⟩ :
-      TotalSpace Unit (FiniteRankAtlas.whitneySum A D).Fiber) =
-      ⟨x, (whitneyInl A D).fiberMap x a' + (whitneyInr A D).fiberMap x d'⟩ := by
-  subst h
-  rw [TotalSpace.mk_inj] at ha hd
-  rw [ha, hd]
-
 /-- The diagonal action on the Whitney sum of two atlases with actions: each block is moved by the
 action on its summand. -/
 noncomputable def whitneySum (α : A.LinearAction G) (β : D.LinearAction G) :
     (FiniteRankAtlas.whitneySum A D).LinearAction G where
   act g x := (whitneyInl A D).fiberMap (g • x) ∘ₗ α.act g x ∘ₗ (whitneyFst A D).fiberMap x +
     (whitneyInr A D).fiberMap (g • x) ∘ₗ β.act g x ∘ₗ (whitneySnd A D).fiberMap x
-  mk_act_one x v := (mk_inl_add_inr_eq (one_smul G x) (α.mk_act_one x _)
-    (β.mk_act_one x _)).trans (TotalSpace.mk_inj.2 (inl_fst_add_inr_snd A D x v))
+  mk_act_one x v := (mk_whitneyInl_add_whitneyInr_congr (one_smul G x) (α.mk_act_one x _)
+    (β.mk_act_one x _)).trans (TotalSpace.mk_inj.2 (whitney_total_apply A D x v))
   mk_act_mul g h x v := by
-    refine (mk_inl_add_inr_eq (mul_smul g h x) (α.mk_act_mul g h x _)
+    refine (mk_whitneyInl_add_whitneyInr_congr (mul_smul g h x) (α.mk_act_mul g h x _)
       (β.mk_act_mul g h x _)).trans (TotalSpace.mk_inj.2 ?_)
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, map_zero, fst_inl, fst_inr,
-      snd_inl, snd_inr, add_zero, zero_add]
+    simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, map_zero,
+      fiberMap_whitneyFst_fiberMap_whitneyInl, fiberMap_whitneyFst_fiberMap_whitneyInr,
+      fiberMap_whitneySnd_fiberMap_whitneyInl, fiberMap_whitneySnd_fiberMap_whitneyInr, add_zero,
+      zero_add]
   continuous_act :=
     (FiniteRankAtlas.whitneySum A D).continuous_add
       ((whitneyInl A D).continuous_totalSpaceMap.comp (α.continuous_act.comp
@@ -190,7 +147,8 @@ theorem fiberMap_whitneyFst_whitneySum_act (g : G) (x : X)
     (v : (FiniteRankAtlas.whitneySum A D).Fiber x) :
     (whitneyFst A D).fiberMap (g • x) ((α.whitneySum β).act g x v) =
       α.act g x ((whitneyFst A D).fiberMap x v) := by
-  rw [whitneySum_act, map_add, fst_inl, fst_inr, add_zero]
+  rw [whitneySum_act, map_add, fiberMap_whitneyFst_fiberMap_whitneyInl,
+    fiberMap_whitneyFst_fiberMap_whitneyInr, add_zero]
 
 /-- The second block of the diagonal action on a Whitney sum is the action on the second
 summand. -/
@@ -198,19 +156,22 @@ theorem fiberMap_whitneySnd_whitneySum_act (g : G) (x : X)
     (v : (FiniteRankAtlas.whitneySum A D).Fiber x) :
     (whitneySnd A D).fiberMap (g • x) ((α.whitneySum β).act g x v) =
       β.act g x ((whitneySnd A D).fiberMap x v) := by
-  rw [whitneySum_act, map_add, snd_inl, snd_inr, zero_add]
+  rw [whitneySum_act, map_add, fiberMap_whitneySnd_fiberMap_whitneyInl,
+    fiberMap_whitneySnd_fiberMap_whitneyInr, zero_add]
 
 /-- The diagonal action on a Whitney sum commutes with the inclusion of the first summand. -/
 theorem whitneySum_act_fiberMap_whitneyInl (g : G) (x : X) (a : A.Fiber x) :
     (α.whitneySum β).act g x ((whitneyInl A D).fiberMap x a) =
       (whitneyInl A D).fiberMap (g • x) (α.act g x a) := by
-  rw [whitneySum_act, fst_inl, snd_inl, map_zero, map_zero, add_zero]
+  rw [whitneySum_act, fiberMap_whitneyFst_fiberMap_whitneyInl,
+    fiberMap_whitneySnd_fiberMap_whitneyInl, map_zero, map_zero, add_zero]
 
 /-- The diagonal action on a Whitney sum commutes with the inclusion of the second summand. -/
 theorem whitneySum_act_fiberMap_whitneyInr (g : G) (x : X) (d : D.Fiber x) :
     (α.whitneySum β).act g x ((whitneyInr A D).fiberMap x d) =
       (whitneyInr A D).fiberMap (g • x) (β.act g x d) := by
-  rw [whitneySum_act, fst_inr, snd_inr, map_zero, map_zero, zero_add]
+  rw [whitneySum_act, fiberMap_whitneyFst_fiberMap_whitneyInr,
+    fiberMap_whitneySnd_fiberMap_whitneyInr, map_zero, map_zero, zero_add]
 
 end WhitneySum
 
@@ -320,7 +281,7 @@ theorem isoMk_inv_hom (e : A.toFiniteRankAtlas ≅ D.toFiniteRankAtlas) (he) :
 inverse bundle map is automatically equivariant. -/
 instance : (forget 𝕜 G X).ReflectsIsomorphisms where
   reflects f hf := by
-    have : IsIso f.hom := hf
+    have : IsIso f.hom := by rwa [forget_map] at hf
     exact (isoMk (asIso f.hom) f.comm).isIso_hom
 
 /-! ### The preadditive structure -/
