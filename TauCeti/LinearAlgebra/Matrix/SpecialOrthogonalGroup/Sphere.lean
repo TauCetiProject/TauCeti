@@ -89,7 +89,7 @@ instance : ContinuousSMul (specialOrthogonalGroup ι ℝ) (EuclideanSpace ℝ ι
 /-! ### The action on the unit sphere -/
 
 /-- `SO(n)` acts on the unit sphere of `EuclideanSpace ℝ ι`. -/
-noncomputable instance : MulAction (specialOrthogonalGroup ι ℝ)
+noncomputable instance instMulActionSphere : MulAction (specialOrthogonalGroup ι ℝ)
     (Metric.sphere (0 : EuclideanSpace ℝ ι) 1) where
   smul g x := ⟨g • (x : EuclideanSpace ℝ ι), by simp⟩
   one_smul x := Subtype.ext (one_smul _ (x : EuclideanSpace ℝ ι))
