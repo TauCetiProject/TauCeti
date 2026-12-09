@@ -329,11 +329,11 @@ theorem two_mul_divergenceL_le {ν : ℝ} (hν : 0 < ν) (F : Lp (E →L[ℝ] E)
 
 /-- The gradient form on the diagonal is the sum of the squared `L²` norms of the partial
 derivatives `∂ᵢ v = (∇v) bᵢ`, for an orthonormal basis `(bᵢ)` of `E`. -/
-theorem gradientForm_self_eq_sum_norm_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+theorem gradientForm_self_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (v : SolenoidalW1p E 2 μ) :
     gradientForm μ v v = ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 μ v)‖ ^ 2 := by
-  rw [gradientForm_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
-  simp only [compLpL_apply, real_inner_self_eq_norm_sq]
+  rw [gradientForm_apply_self, Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq _ b]
+  simp only [compLpL_apply]
 
 /-- **Young's inequality for the force term**, by columns:
 `2 ⟨div F, v⟩ ≤ ν ‖∇v‖² + ν⁻¹ ∑ᵢ ‖F bᵢ‖²` for `ν > 0`. This is

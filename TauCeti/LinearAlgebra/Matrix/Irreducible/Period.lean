@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
+public import TauCeti.Data.Matrix.Mul
+public import TauCeti.NumberTheory.FrobeniusNumber
+
+import TauCeti.Combinatorics.Quiver.Path.LoopErasure
+import TauCeti.Combinatorics.Quiver.Path.Weight
+
+/-!
+# The period of an index of a square matrix
+
+For a square matrix `A` over an ordered semiring and an index `i`, the *return lengths* of `i` are
+the `k ≥ 1` with `0 < (A ^ k) i i`, and the *period* `A.period i` is their gcd, computed with
+Mathlib's `Nat.setGcd`; an index with no return length has period `0`. Neither definition
+assumes anything about the signs of the entries. For an entrywise nonnegative `A`, the return
+lengths of `i` are the lengths of the closed walks at `i` in the quiver `Matrix.toQuiver A` of
+positive entries (`Matrix.pow_apply_pos_iff_nonempty_path`), so `A.period i` is the gcd of the
+lengths of those closed walks.
+
+For a nonnegative matrix positive entries of powers chain (`Matrix.pow_add_apply_pos`), so the
+return lengths are closed under addition, every sufficiently large multiple of the period is a
+return length, and two indices that reach each other have the same period. In particular all
+indices of an irreducible matrix have the same period, which lies between `1` and the number of
+indices. A nonnegative matrix is primitive, some positive power being entrywise positive, exactly
+when it is irreducible of period one.
+
+The period is the invariant behind the cyclic structure of irreducible nonnegative matrices, and,
+through the `0/1` pattern of the finite entries, behind the cyclicity of max-plus matrices.
+
+The development adapts the period of a Markov kernel in `TauCeti.Probability.MarkovChain.Period`:
+the arguments here for `Matrix.period_eq_period_of_pow_pos` and `Matrix.modEq_period_of_pow_pos`
+follow those of `ProbabilityTheory.Kernel.period_eq_period_of_pos` and
+`ProbabilityTheory.Kernel.modEq_period_of_pos`, with powers of a nonnegative matrix in place of
+powers of a kernel.
+
+## Main definitions
+
+* `Matrix.returnLengths A i`: the `k ≥ 1` with `0 < (A ^ k) i i`.
+* `Matrix.period A i`: their gcd.
+
+## Main statements
+
+* `Matrix.period_eq_period_of_pow_pos`: for a nonnegative matrix, indices that reach each other
+  have the same period.
+* `Matrix.period_eq_period_of_isIrreducible`: all indices of an irreducible matrix have the same
+  period.
+* `Matrix.period_mem_Icc`: the period of an index of an irreducible matrix lies between `1` and
+  the number of indices.
+* `Matrix.modEq_period_of_pow_pos`: lengths of walks from `i` to an index that reaches back to `i`
+  are congruent modulo the period of `i`.
+* `Matrix.eventually_pos_pow_period_mul_apply_self`: for a nonnegative matrix, every sufficiently
+  large multiple of the period of `i` is a return length of `i`.
+* `Matrix.isPrimitive_iff_period_eq_one`: a matrix is primitive if and only if it is irreducible
+  and some, equivalently every, index has period one.
+
+## References
+
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer (2012), §2.2.
+* M. Boyle, *Notes on the Perron–Frobenius theory of nonnegative matrices*, Definition 3.2 and
+  Proposition 3.3.
+* E. Seneta, *Non-negative Matrices and Markov Chains*, Springer (2006), Chapter 1.
+-/
+
+public section
+
+open Filter
+
+namespace Matrix
+
+variable {n R : Type*} [Fintype n] [DecidableEq n]
+
+section Defs
+
+variable [Semiring R] [LT R] {A : Matrix n n R} {i : n} {k : ℕ}
+
+variable (A) in
+/-- The return lengths of an index `i` of a square matrix `A`: the `k ≥ 1` with
+`0 < (A ^ k) i i`. For an entrywise nonnegative `A` these are the lengths of the closed walks at `i`
+in the quiver `Matrix.toQuiver A` of positive entries. -/
+def returnLengths (i : n) : Set ℕ :=
+  {k | 0 < k ∧ 0 < (A ^ k) i i}
+
+@[simp]
+theorem mem_returnLengths : k ∈ A.returnLengths i ↔ 0 < k ∧ 0 < (A ^ k) i i :=
+  Iff.rfl
+
+variable (A) in
+/-- The period of an index `i` of a square matrix `A`: the gcd of the `k ≥ 1` with
+`0 < (A ^ k) i i`, and `0` when there is no such `k`. For an entrywise nonnegative `A` this is the
+gcd of the lengths of the closed walks at `i` in the quiver of positive entries. -/
+noncomputable def period (i : n) : ℕ :=
+  Nat.setGcd (A.returnLengths i)
+
+/-- The defining equation of the period: the gcd of the return lengths. -/
+theorem period_def : A.period i = Nat.setGcd (A.returnLengths i) :=
+  (rfl)
+
+/-- The period of an index divides each of its return lengths. -/
+theorem period_dvd_of_mem_returnLengths (h : k ∈ A.returnLengths i) : A.period i ∣ k :=
+  Nat.setGcd_dvd_of_mem h
+
+/-- The period of an index divides every `k` with `0 < (A ^ k) i i`; for `k = 0` this is
+trivial. -/
+theorem period_dvd_of_pow_apply_pos (h : 0 < (A ^ k) i i) : A.period i ∣ k := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · exact dvd_zero _
+  · exact period_dvd_of_mem_returnLengths ⟨hk, h⟩
+
+/-- The characterizing property of the period: it is the greatest common divisor of the return
+lengths. -/
+theorem dvd_period_iff_forall_mem_returnLengths {d : ℕ} :
+    d ∣ A.period i ↔ ∀ k ∈ A.returnLengths i, d ∣ k :=
+  Nat.dvd_setGcd_iff
+
+/-- An index has period zero exactly when it has no return length. -/
+theorem period_eq_zero_iff : A.period i = 0 ↔ A.returnLengths i = ∅ := by
+  rw [period_def, Nat.setGcd_eq_zero_iff, Set.eq_empty_iff_forall_notMem]
+  exact ⟨fun h k hk ↦ hk.1.ne' (h hk), fun h k hk ↦ (h k hk).elim⟩
+
+/-- An index has positive period exactly when it has a return length. -/
+theorem period_pos_iff : 0 < A.period i ↔ (A.returnLengths i).Nonempty := by
+  rw [Nat.pos_iff_ne_zero, ← Set.ne_empty_iff_nonempty, Ne, period_eq_zero_iff]
+
+/-- An index with a positive diagonal entry has period one. -/
+theorem period_eq_one_of_pos (h : 0 < A i i) : A.period i = 1 :=
+  Nat.dvd_one.mp (period_dvd_of_mem_returnLengths ⟨Nat.one_pos, by rwa [pow_one]⟩)
+
+end Defs
+
+section Nonneg
+
+variable [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix n n R} {i j : n}
+
+/-- For an entrywise nonnegative matrix, the return lengths of an index are closed under
+addition. -/
+theorem add_mem_returnLengths (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ} (ha : a ∈ A.returnLengths i)
+    (hb : b ∈ A.returnLengths i) : a + b ∈ A.returnLengths i :=
+  ⟨Nat.add_pos_left ha.1 b, pow_add_apply_pos hA ha.2 hb.2⟩
+
+/-- For an entrywise nonnegative matrix, if `i` reaches `j` and `j` reaches `i`, then the period of
+`i` divides the period of `j`. -/
+theorem period_dvd_period_of_pow_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ}
+    (hij : 0 < (A ^ a) i j) (hji : 0 < (A ^ b) j i) : A.period i ∣ A.period j := by
+  -- A round trip `i → j → i` has length `a + b`, and inserting a closed walk of length `m` at `j`
+  -- gives one of length `a + m + b`; the period of `i` divides both.
+  refine dvd_period_iff_forall_mem_returnLengths.mpr fun m hm ↦ ?_
+  have hab := period_dvd_of_pow_apply_pos (pow_add_apply_pos hA hij hji)
+  have hamb :=
+    period_dvd_of_pow_apply_pos (pow_add_apply_pos hA (pow_add_apply_pos hA hij hm.2) hji)
+  rw [show a + m + b = m + (a + b) by lia] at hamb
+  exact (Nat.dvd_add_left hab).mp hamb
+
+/-- **The period is a class property.** For an entrywise nonnegative matrix, indices that reach
+each other have the same period. -/
+theorem period_eq_period_of_pow_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ}
+    (hij : 0 < (A ^ a) i j) (hji : 0 < (A ^ b) j i) : A.period i = A.period j :=
+  Nat.dvd_antisymm (period_dvd_period_of_pow_pos hA hij hji)
+    (period_dvd_period_of_pow_pos hA hji hij)
+
+/-- For an entrywise nonnegative matrix, if `i` reaches `j` by walks of lengths `a` and `a'`, and
+`j` reaches `i`, then `a` and `a'` are congruent modulo the period of `i`: both `a + b` and
+`a' + b` are lengths of closed walks at `i`. -/
+theorem modEq_period_of_pow_pos (hA : ∀ i j, 0 ≤ A i j) {a a' b : ℕ}
+    (ha : 0 < (A ^ a) i j) (ha' : 0 < (A ^ a') i j) (hb : 0 < (A ^ b) j i) :
+    a ≡ a' [MOD A.period i] := by
+  exact Nat.ModEq.add_right_cancel' b <|
+    (Nat.modEq_zero_iff_dvd.2 (period_dvd_of_pow_apply_pos (pow_add_apply_pos hA ha hb))).trans
+      (Nat.modEq_zero_iff_dvd.2 (period_dvd_of_pow_apply_pos (pow_add_apply_pos hA ha' hb))).symm
+
+/-- For an entrywise nonnegative matrix, every sufficiently large multiple of the period of `i` is
+the length of a closed walk at `i`. For an index of period zero this only says
+`0 < (A ^ 0) i i`. -/
+theorem eventually_pos_pow_period_mul_apply_self (hA : ∀ i j, 0 ≤ A i j) (i : n) :
+    ∀ᶠ m in atTop, 0 < (A ^ (A.period i * m)) i i := by
+  rcases (A.period i).eq_zero_or_pos with h0 | hpos
+  · simp [h0]
+  have hmem := Nat.eventually_mem_of_setGcd_dvd (s := A.returnLengths i)
+    fun a ha b hb ↦ add_mem_returnLengths hA ha hb
+  rw [eventually_atTop] at hmem ⊢
+  obtain ⟨N, hN⟩ := hmem
+  exact ⟨N, fun m hm ↦ (hN _ (hm.trans (Nat.le_mul_of_pos_left m hpos))
+    (dvd_mul_right _ _)).2⟩
+
+/-- For an entrywise nonnegative matrix, an index of period one is the base of closed walks of
+every sufficiently large length. -/
+theorem eventually_pos_pow_apply_self_of_period_eq_one (hA : ∀ i j, 0 ≤ A i j)
+    (h : A.period i = 1) : ∀ᶠ m in atTop, 0 < (A ^ m) i i := by
+  simpa [h] using eventually_pos_pow_period_mul_apply_self hA i
+
+end Nonneg
+
+section Irreducible
+
+variable [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {A : Matrix n n R}
+
+/-- **The period of an irreducible matrix.** All indices of an irreducible matrix have the same
+period. -/
+theorem period_eq_period_of_isIrreducible (hA : A.IsIrreducible) (i j : n) :
+    A.period i = A.period j := by
+  obtain ⟨a, -, ha⟩ := (isIrreducible_iff_exists_pow_pos hA.nonneg).mp hA i j
+  obtain ⟨b, -, hb⟩ := (isIrreducible_iff_exists_pow_pos hA.nonneg).mp hA j i
+  exact period_eq_period_of_pow_pos hA.nonneg ha hb
+
+/-- Every index of an irreducible matrix has a closed walk of positive length at most the number
+of indices. -/
+theorem IsIrreducible.exists_mem_returnLengths_le_card (hA : A.IsIrreducible) (i : n) :
+    ∃ k ∈ A.returnLengths i, k ≤ Fintype.card n := by
+  let := toQuiver A
+  obtain ⟨p, hp⟩ := hA.connected i i
+  -- With the zero weight every closed path has weight `0`, so loop erasure only shortens `p`.
+  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
+    (fun _ c ↦ by rw [Quiver.Path.addWeight_const, smul_zero]) hp
+  exact ⟨q.length, ⟨hq, (pow_apply_pos_iff_nonempty_path hA.nonneg _ i i).mpr ⟨⟨q, rfl⟩⟩⟩, hqn⟩
+
+/-- The period of an index of an irreducible matrix lies between `1` and the number of
+indices. -/
+theorem period_mem_Icc (hA : A.IsIrreducible) (i : n) :
+    A.period i ∈ Set.Icc 1 (Fintype.card n) := by
+  obtain ⟨k, hk, hkn⟩ := hA.exists_mem_returnLengths_le_card i
+  exact ⟨period_pos_iff.mpr ⟨k, hk⟩, (Nat.le_of_dvd hk.1 (period_dvd_of_mem_returnLengths hk)).trans
+    hkn⟩
+
+/-- **Primitivity is period one.** A matrix is primitive if and only if it is irreducible and an
+index, equivalently every index, has period one. -/
+theorem isPrimitive_iff_period_eq_one (i : n) :
+    A.IsPrimitive ↔ A.IsIrreducible ∧ A.period i = 1 := by
+  constructor
+  · -- Both `A ^ k` and `A ^ (k + 1)` are entrywise positive, so `k` and `k + 1` are return
+    -- lengths of `i`, and the period divides their difference `1`.
+    intro hP
+    obtain ⟨hnn, k, hk, hpos⟩ := id hP
+    have h₁ := period_dvd_of_mem_returnLengths (A := A) (i := i) ⟨hk, hpos i i⟩
+    have h₂ := period_dvd_of_mem_returnLengths (A := A) (i := i)
+      ⟨k.succ_pos, pow_apply_pos_of_le hnn hk hpos k.le_succ i i⟩
+    exact ⟨hP.isIrreducible, Nat.dvd_one.mp ((Nat.dvd_add_right h₁).mp h₂)⟩
+  · -- Walks `j → i` of length `a j`, closed walks at `i` of every length `≥ M`, and walks
+    -- `i → l` of length `b l` combine into walks `j → l` of every length `≥ sup a + M + sup b`.
+    rintro ⟨hA, h1⟩
+    obtain ⟨M, hM⟩ := eventually_atTop.mp (eventually_pos_pow_apply_self_of_period_eq_one
+      hA.nonneg h1)
+    have hirr := (isIrreducible_iff_exists_pow_pos hA.nonneg).mp hA
+    choose a _ ha using fun j ↦ hirr j i
+    choose b _ hb using fun l ↦ hirr i l
+    refine ⟨hA.nonneg, Finset.univ.sup a + M + Finset.univ.sup b + 1, by lia, fun j l ↦ ?_⟩
+    have hj := Finset.le_sup (f := a) (Finset.mem_univ j)
+    have hl := Finset.le_sup (f := b) (Finset.mem_univ l)
+    rw [show Finset.univ.sup a + M + Finset.univ.sup b + 1 =
+      a j + (Finset.univ.sup a - a j + M + (Finset.univ.sup b - b l) + 1) + b l by lia]
+    exact pow_add_apply_pos hA.nonneg (pow_add_apply_pos hA.nonneg (ha j) (hM _ (by lia))) (hb l)
+
+end Irreducible
+
+end Matrix

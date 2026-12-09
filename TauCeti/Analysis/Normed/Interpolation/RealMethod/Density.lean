@@ -82,34 +82,6 @@ variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
 
 /-! ### Near-optimal decompositions -/
 
-/-- Every `u` has, for each `s > 0`, a decomposition `u = a₀(s) + a₁(s)` with
-`‖a₀(s)‖ + s ‖a₁(s)‖ ≤ 2 K(s, u)`. -/
-private theorem exists_decomposition_le_two_mul [T1Space V] (u : C.SumSpace) :
-    ∃ (a₀ : ℝ → X₀) (a₁ : ℝ → X₁), (∀ s, 0 < s → C.fstToSum (a₀ s) + C.sndToSum (a₁ s) = u) ∧
-      ∀ s, 0 < s → ‖a₀ s‖ + s * ‖a₁ s‖ ≤ 2 * C.kFunctional s u := by
-  have (s : ℝ) (hs : 0 < s) :
-      ∃ x₀ x₁, C.fstToSum x₀ + C.sndToSum x₁ = u ∧ ‖x₀‖ + s * ‖x₁‖ ≤ 2 * C.kFunctional s u := by
-    rcases eq_or_ne u 0 with rfl | hu
-    · exact ⟨0, 0, by simp, by simpa using kFunctional_nonneg (C := C) hs.le (u := 0)⟩
-    have hK : 0 < C.kFunctional s u :=
-      (kFunctional_nonneg hs.le).lt_of_ne' fun h => hu ((kFunctional_eq_zero_iff hs).1 h)
-    obtain ⟨x₀, x₁, h, hlt⟩ := (kFunctional_lt_iff hs.le).1 (by linarith :
-      C.kFunctional s u < 2 * C.kFunctional s u)
-    exact ⟨x₀, x₁, h, hlt.le⟩
-  choose! a₀ a₁ ha hle using this
-  exact ⟨a₀, a₁, ha, hle⟩
-
-/-- For a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ 2 K(s, u)`, `t ‖x₁‖ ≤ 2 K(t, u)` for
-`t ≤ s`. -/
-private theorem mul_norm_le_two_mul_kFunctional (ht : 0 < t) (hts : t ≤ s)
-    (hx : ‖x₀‖ + s * ‖x₁‖ ≤ 2 * C.kFunctional s u) : t * ‖x₁‖ ≤ 2 * C.kFunctional t u := by
-  have hs : 0 < s := ht.trans_le hts
-  -- `K(t, u) / t` is decreasing: `t K(s, u) ≤ s K(t, u)`
-  have hK := kFunctional_le_max_mul ht hs.le u
-  rw [max_eq_right ((one_le_div ht).2 hts), div_mul_eq_mul_div, le_div_iff₀ ht] at hK
-  refine le_of_mul_le_mul_left ?_ hs
-  nlinarith [mul_le_mul_of_nonneg_left hx ht.le, mul_nonneg ht.le (norm_nonneg x₀)]
-
 /-- The `X₀`-part of a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ 2 K(s, u)` is dominated
 by `u`: `K(t, x₀) ≤ 3 K(t, u)` for every `t > 0`. -/
 private theorem kFunctional_fstToSum_le_three_mul (ht : 0 < t) (hs : 0 < s)
@@ -126,7 +98,7 @@ private theorem kFunctional_fstToSum_le_three_mul (ht : 0 < t) (hs : 0 < s)
     rw [norm_neg] at h₁
     rw [hx₀]
     linarith [kFunctional_add_le ht.le u (C.sndToSum (-x₁)),
-      mul_norm_le_two_mul_kFunctional ht hts hx]
+      mul_norm_le_mul_kFunctional zero_le_two ht hts hx]
 
 /-- The `X₁`-part of a decomposition `u = x₀ + x₁` with `‖x₀‖ + s ‖x₁‖ ≤ 2 K(s, u)` is dominated
 by `u`: `K(t, x₁) ≤ 3 K(t, u)` for every `t > 0`. -/
@@ -134,7 +106,8 @@ private theorem kFunctional_sndToSum_le_three_mul (ht : 0 < t) (hs : 0 < s)
     (h : C.fstToSum x₀ + C.sndToSum x₁ = u) (hx : ‖x₀‖ + s * ‖x₁‖ ≤ 2 * C.kFunctional s u) :
     C.kFunctional t (C.sndToSum x₁) ≤ 3 * C.kFunctional t u := by
   rcases le_total t s with hts | hst
-  · linarith [C.kFunctional_sndToSum_le ht.le x₁, mul_norm_le_two_mul_kFunctional ht hts hx,
+  · linarith [C.kFunctional_sndToSum_le ht.le x₁,
+      mul_norm_le_mul_kFunctional zero_le_two ht hts hx,
       kFunctional_nonneg (C := C) ht.le (u := u)]
   · have hx₁ : C.sndToSum x₁ = u + C.fstToSum (-x₀) := by
       rw [map_neg, ← h]
@@ -331,12 +304,6 @@ theorem tendsto_of_mem_closure_range_ofInter (hθ : θ ∈ Ioo 0 1) {u : C.KMeth
     tendsto_of_mem_closure (eventually_gt_atTop 0) hθ hu
       (tendsto_rpow_neg_mul_kFunctional_interFst_atTop hθ.1)⟩
 
-/-- `K(s, u) ≤ s ^ θ c_{θ,q}⁻¹ ‖u‖_{θ,q}`. -/
-private theorem kFunctional_le_rpow_mul (u : C.KMethodSpace θ q) (hs : 0 < s) :
-    C.kFunctional s (toSumₗ u) ≤ s ^ θ * ((kMethodConst θ q).toReal⁻¹ * ‖u‖) := by
-  have h := rpow_mul_kFunctional_le_norm u hs
-  rwa [Real.rpow_neg hs.le, inv_mul_le_iff₀ (Real.rpow_pos_of_pos hs θ)] at h
-
 /-- For finite `q`, the `X₀`-parts of near-optimal decompositions of `u` at `s` tend to `0` in
 `(X₀, X₁)_{θ,q}` as `s → 0`. -/
 private theorem tendsto_kMethodENorm_fstToSum_nhdsGT_zero (hθ : 0 < θ) (hq : q ≠ ∞)
@@ -389,7 +356,7 @@ private theorem tendsto_kMethodENorm_sndToSum_atTop (hθ : θ < 1) (hq : q ≠ �
 theorem denseRange_ofInter (hθ : θ ∈ Ioo 0 1) (hq : q ≠ ∞) :
     DenseRange (ofInter θ q hθ : C.inter → C.KMethodSpace θ q) := by
   intro u
-  obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_two_mul (toSumₗ u)
+  obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_mul one_lt_two (toSumₗ u)
   have h₀ := tendsto_kMethodENorm_fstToSum_nhdsGT_zero hθ.1 hq u ha hle
   have h₁ := tendsto_kMethodENorm_sndToSum_atTop hθ.2 hq u ha hle
   -- `u - (a₁(ε) - a₁(R)) = a₀(ε) + a₁(R)` is small for small `ε` and large `R`
@@ -434,7 +401,7 @@ theorem mem_closure_range_ofInter_top_iff (hθ : θ ∈ Ioo 0 1) {u : C.KMethodS
     rw [Real.dist_eq, sub_zero] at this
     exact (le_abs_self _).trans this.le
   -- the approximant `a₁(ε) - a₁(R)` from the intersection
-  obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_two_mul (toSumₗ u)
+  obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_mul one_lt_two (toSumₗ u)
   obtain ⟨w, hw⟩ := exists_inter_sub_eq (ha _ hε) (ha _ hR)
   refine ⟨ofInter θ ∞ hθ w, mem_range_self w, ?_⟩
   rw [dist_eq_norm, norm_def, map_sub, toSumₗ_ofInter, hw]

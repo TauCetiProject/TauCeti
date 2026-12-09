@@ -343,13 +343,9 @@ private theorem sum_enorm_fourier_compLpₗᵢ_complexificationOfRealₗᵢ_appl
       fun ξ ↦ ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
         ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f) :
           Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  refine Lp.sum_enorm_fourier_sq_ae_eq_of_lineDerivOp_eq b _ fun i ↦ ?_
   -- `∂ᵢ` of the complexification of `f` is the complexification of `D bᵢ`.
-  have h := hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D)
-    (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap (b i)
-  rw [Lp.toLp_coeFn, ← ContinuousLinearMap.compLp_compLp,
-    LinearIsometry.toContinuousLinearMap_compLp, LinearIsometry.toContinuousLinearMap_compLp] at h
-  exact h
+  exact Lp.sum_enorm_fourier_apply_sq_ae_eq b _ fun i ↦
+    hD.lineDerivOp_toTemperedDistribution_complexificationOfRealLpₗᵢ (b i)
 
 /-- **One derivative more.** For a real field with an `L²` gradient `D` and an orthonormal basis
 `(bᵢ)`, `‖f‖²_{H^{s+1}} = ‖f‖²_{Hˢ} + (2π)⁻² ∑ᵢ ‖∂ᵢ f‖²_{Hˢ}`, with `∂ᵢ f = D bᵢ`. -/

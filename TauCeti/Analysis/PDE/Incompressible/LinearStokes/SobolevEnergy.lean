@@ -141,7 +141,7 @@ theorem IsLinearStokesSolution.norm_sq_convolutionLp_add_integral_le
   have hG (r : ℝ) : gradientForm volume (SolenoidalW1p.convolution E hk (u r))
       (SolenoidalW1p.convolution E hk (u r)) =
         ∑ i, ‖K ((apply ℝ E (bE i)).compLp (weakFDerivL E 2 volume (u r)))‖ ^ 2 := by
-    rw [gradientForm_self_eq_sum_norm_sq bE, weakFDerivL_convolution]
+    rw [gradientForm_self_eq_sum bE, weakFDerivL_convolution]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     exact congrArg (‖·‖ ^ 2) (compLpL_convolutionLp ENNReal.ofNat_ne_top k _ _)
   have hFc (r : ℝ) (i : ι) :

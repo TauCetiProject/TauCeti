@@ -53,11 +53,11 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
 * `MeasureTheory.Lp.fourierTransformₗᵢ_apply`: the linear isometry `Lp.fourierTransformₗᵢ` is the
   Fourier transform `𝓕` on `L²`.
+* `MeasureTheory.Lp.ext_fourier`: two `L²` functions with almost everywhere equal Fourier
+  transforms are equal, and `MeasureTheory.Lp.eq_zero_iff_fourier_ae_eq_zero`, its form for `0`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
-* `MeasureTheory.Lp.enorm_sq_eq_lintegral_fourier`: Plancherel in the form
-  `‖f‖² = ∫ ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -168,6 +168,19 @@ theorem fourierTransformₗᵢ_symm_apply (f : Lp F 2 (volume : Measure E)) :
     (fourierTransformₗᵢ E F).symm f = 𝓕⁻ f :=
   rfl
 
+/-- **Fourier uniqueness on `L²`.** Two `L²` functions whose Fourier transforms agree almost
+everywhere are equal. -/
+theorem ext_fourier {f g : Lp F 2 (volume : Measure E)}
+    (h : (𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] (𝓕 g : Lp F 2 (volume : Measure E))) :
+    f = g :=
+  (fourierTransformₗᵢ E F).injective (Lp.ext h)
+
+/-- An `L²` function vanishes exactly when its Fourier transform vanishes almost everywhere. -/
+theorem eq_zero_iff_fourier_ae_eq_zero {f : Lp F 2 (volume : Measure E)} :
+    f = 0 ↔ (𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] 0 := by
+  rw [← (fourierTransformₗᵢ E F).map_eq_zero_iff, fourierTransformₗᵢ_apply,
+    Lp.eq_zero_iff_ae_eq_zero]
+
 /-- **The Fourier transform of a derivative.** If a tempered distribution `f` has the `L^q`
 Fourier transform `v` and its derivative in the direction `m` is an `L²` function `d`, then
 `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere. -/
@@ -207,14 +220,6 @@ theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
 theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
     eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
   rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
-
-/-- **Plancherel** in the form `‖f‖² = ∫ ‖𝓕 f(ξ)‖² dξ`, as extended reals. -/
-theorem enorm_sq_eq_lintegral_fourier (f : Lp F 2 (volume : Measure E)) :
-    ‖f‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
-    (Lp.aestronglyMeasurable (𝓕 f : Lp F 2 (volume : Measure E)))
-  simp only [ENNReal.coe_ofNat, eLpNorm_fourier_eq, NNReal.coe_ofNat, ENNReal.rpow_two] at h
-  exact h
 
 /-! ### Dilations -/
 
