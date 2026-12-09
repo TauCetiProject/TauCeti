@@ -162,6 +162,31 @@ private theorem lintegral_floerEnergyDensity_le_ofReal (hω : ω.IsNondegenerate
       (hω.tames_of_mul_norm_sq_le (hde _) hc (hJc z.2 _)) (hfl z))]
   exact ENNReal.ofReal_le_ofReal hE
 
+variable (ω H J e) in
+/-- The maps `w n` converge to a level `v` of period one in `t` between the `1`-periodic orbits
+`γs` and `γe`, off the translates `Z + (0, ℤ)` of a finite set `Z` of the strip with
+`#Z * κ ≤ E₀`: `v` is a `C¹` Floer cylinder there with energy at most `E₀`, the limit of the
+`w n` locally uniformly after `e`, and runs from `γs` to `γe`, pointwise in `M` and uniformly
+after `e`. -/
+private def IsLevelLimit (κ E₀ : ℝ) (w : ℕ → ℝ × ℝ → M) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M)
+    (γs γe : ℝ → M) : Prop :=
+  (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * κ ≤ E₀ ∧
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+    (∀ s t, v (s, t + 1) = v (s, t)) ∧
+    TendstoLocallyUniformlyOn (fun n ↦ e ∘ w n) (e ∘ v) atTop
+      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+    (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v y).toLinearMap) ∧
+    IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v) (univ ×ˢ Ico 0 1) ∧
+    ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y ≤ E₀ ∧
+    γs ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
+    TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γs) atBot ∧
+    (∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (γs t))) ∧
+    γe ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
+    TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γe) atTop ∧
+    ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (γe t))
+
 /-- **Floer cylinders read at finitely many heights converge to levels between orbits.** Let `ω` be
 a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a `C⁴` Hamiltonian of
 period one in time all of whose `1`-periodic orbits are nondegenerate, and let `J_t(x)` be almost
@@ -229,35 +254,18 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_trans
       hHper hJ hJper he he_inj hde hc hJc hnd
   refine ⟨κ, hκ, fun u E₀ hu hper hfl hint hE ι _ σ ↦ ?_⟩
   obtain ⟨ψ, hψ, hlev⟩ := extraction_forall_mem_finset (s := (Finset.univ : Finset ι))
-    (P := fun i ψ ↦ ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (γs γe : ℝ → M),
-      (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * κ ≤ E₀ ∧
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
-      (∀ s t, v (s, t + 1) = v (s, t)) ∧
-      TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (ψ n) (z + (σ i (ψ n), 0))) (e ∘ v)
-        atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
-      (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v y).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v) (univ ×ˢ Ico 0 1)
-        volume ∧
-      ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v y ≤ E₀ ∧
-      γs ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
-      TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γs) atBot ∧
-      (∀ t, Tendsto (fun s ↦ v (s, t)) atBot (𝓝 (γs t))) ∧
-      γe ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
-      TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γe) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (γe t)))
+    (P := fun i ψ ↦ ∃ Z v γs γe,
+      IsLevelLimit ω H J e κ E₀ (fun n z ↦ u (ψ n) (z + (σ i (ψ n), 0))) Z v γs γe)
     (fun i _ ψ _ ↦ by
       -- The translates at the heights `σ i` are Floer cylinders on the bands `[-n, n] × ℝ`.
-      have htr (n : ℕ) := translate_of_floer hω hc hde hJc (hu (ψ n)) (hper _) (hfl _) (hint _)
-        (hE _) (σ i (ψ n)) n
+      choose hwC hwper hwfl hwint hwE using fun n : ℕ ↦ translate_of_floer hω hc hde hJc
+        (hu (ψ n)) (hper _) (hfl _) (hint _) (hE _) (σ i (ψ n)) n
       obtain ⟨ψ', Z, v, hψ', hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE,
           ⟨γs, hγs, hUs, hps⟩, γe, hγe, hUe, hpe⟩ :=
         hcomp (σ := fun n ↦ -(n : ℝ)) (τ := fun n ↦ (n : ℝ))
           (u := fun n w ↦ u (ψ n) (w + (σ i (ψ n), 0)))
           (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
-          (fun n ↦ (htr n).1) (fun n ↦ (htr n).2.1) (fun n z _ ↦ (htr n).2.2.1 z)
-          (fun n ↦ (htr n).2.2.2.1) (fun n ↦ (htr n).2.2.2.2)
+          hwC hwper (fun n z _ ↦ hwfl n z) hwint hwE
       exact ⟨ψ', hψ', Z, v, γs, γe, hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE, hγs, hUs, hps,
         hγe, hUe, hpe⟩)
     fun i _ ψ ψ' hψ' ⟨Z, v, γs, γe, hZ, hcard, hvC1, hvper, hconv, hrest⟩ ↦
