@@ -209,6 +209,12 @@ instance : CoeFun (β.Representation X) fun _ ↦ W → X →L[ℂ] X := ⟨toFu
 
 theorem apply_apply : ϱ x (ϱ y v) = β x y • ϱ (x + y) v := ϱ.apply_apply' x y v
 
+/-- If `β x y = 1`, the operators `ϱ x` and `ϱ y` compose without a phase:
+`ϱ (x + y) v = ϱ x (ϱ y v)`. -/
+theorem apply_add_of_apply_eq_one {x y : W} (h : β x y = 1) (v : X) :
+    ϱ (x + y) v = ϱ x (ϱ y v) := by
+  rw [apply_apply, h, one_smul]
+
 @[simp]
 theorem norm_apply : ‖ϱ x v‖ = ‖v‖ := ϱ.norm_apply' x v
 

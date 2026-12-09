@@ -62,7 +62,7 @@ variable {W A X : Type*} [AddCommGroup W] [TopologicalSpace W] {β : HeisenbergD
 `ϱ (φ (a + b)) v = ϱ (φ a) (ϱ (φ b) v)`. -/
 theorem map_add_apply (hφ : ∀ a b, β (φ a) (φ b) = 1) (a b : A) (v : X) :
     ϱ (φ (a + b)) v = ϱ (φ a) (ϱ (φ b) v) := by
-  rw [apply_apply, hφ, one_smul, map_add]
+  rw [map_add, ϱ.apply_add_of_apply_eq_one (hφ a b)]
 
 variable {Γ : AddSubgroup A} {ℓ : X →L[ℂ] ℂ}
 
@@ -113,6 +113,7 @@ noncomputable def isotropicMean (hφ : ∀ a b, β (φ a) (φ b) = 1)
         (ℓ.le_opNorm _).trans_eq (by rw [ϱ.norm_apply]))).trans_eq (by ring)
 
 /-- The mean of an invariant form is the integral `∫ ℓ (ϱ (φ a) v) dν(a)` over `A ⧸ Γ`. -/
+@[simp]
 theorem isotropicMean_apply (hφ : ∀ a b, β (φ a) (φ b) = 1)
     (hℓ : ∀ γ ∈ Γ, ∀ v, ℓ (ϱ (φ γ) v) = ℓ v) (v : X) :
     ϱ.isotropicMean ν hφ hℓ v = ∫ q, ℓ (ϱ (φ (Quotient.out q)) v) ∂ν := by
