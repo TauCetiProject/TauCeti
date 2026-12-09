@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Network.Cycle.Weights
 public import TauCeti.Combinatorics.Network.MinCost.NegativeCycle
 
+import TauCeti.Combinatorics.Quiver.Path.Weight
+
 /-!
 # Reduced-cost optimality of minimum-cost flows
 
@@ -25,6 +27,8 @@ finitely many arrows has a potential.
 
 ## Main results
 
+* `TauCeti.isMinCost_iff_isConservative`: minimum cost means that the residual costs are
+  conservative on the residual network.
 * `TauCeti.isMinCost_iff_exists_isPotential`: reduced-cost optimality.
 
 ## References
@@ -40,23 +44,27 @@ namespace TauCeti
 variable {V : Type*} {Q : V → V → Type*}
 variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K] {lo hi : Assignment Q K}
 
-/-- A potential for the residual costs on the residual network of `f` rises along a residual walk
-of positive residual capacities by at most the residual cost of the walk. -/
-private theorem le_add_walkWeight_of_isPotential {c f : Assignment Q K} {p : V → K}
-    (hp : IsPotential (Q := PositiveHom (residualCapacity lo hi f))
-      (fun _ _ a ↦ residualCost c a.val) p)
-    {s t : V} (P : ArrowWalk (ResidualHom Q) s t)
-    (hpos : ∀ a ∈ P.arrows, 0 < residualCapacity lo hi f a.2.2) :
-    p t ≤ p s + walkWeight (residualCost c) P := by
-  induction P with
-  | nil => rw [walkWeight_nil, add_zero]
-  | cons P a ih =>
-    simp only [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at hpos
-    rw [walkWeight_cons, ← add_assoc]
-    exact (isPotential_def.1 hp ⟨a, hpos _ (.inr rfl)⟩).trans
-      (add_le_add_left (ih fun a' ha' ↦ hpos a' (.inl ha')) _)
-
 variable [Fintype V] [∀ x y, Fintype (Q x y)] {b : V → K}
+
+/-- A feasible assignment `f` of prescribed excess has minimum cost if and only if the residual
+costs are conservative on the residual arrows of positive residual capacity: no closed walk along
+them has negative residual cost. -/
+theorem isMinCost_iff_isConservative (c : Assignment Q K) (f : ExcessFlow lo hi b) :
+    IsMinCost c f ↔
+      IsConservative (Q := PositiveHom (residualCapacity lo hi f.val))
+        (fun _ _ a ↦ residualCost c a.val) := by
+  rw [isMinCost_iff_forall_isCycle, isConservative_iff_forall_isCycle]
+  -- Pushing a walk to the residual arrows keeps its residual cost.
+  have hcost {v : V} (C : ArrowWalk (PositiveHom (residualCapacity lo hi f.val)) v v) :=
+    @Prefunctor.addWeight_mapPath V ⟨PositiveHom (residualCapacity lo hi f.val)⟩ K _ V
+      ⟨ResidualHom Q⟩ (PositiveHom.incl _) (fun {_ _} a ↦ residualCost c a) v v C
+  refine ⟨fun h v C hC ↦ ?_, fun h v C hC hpos ↦ ?_⟩
+  · -- A cycle along the arrows of positive capacity is a residual cycle of the same cost.
+    exact (h _ (PositiveHom.isCycle_mapPath_incl_iff.2 hC)
+      fun _ ↦ PositiveHom.pos_of_mem_arrows_mapPath_incl C).trans_eq (hcost C)
+  · -- A residual cycle of positive capacities is a cycle along those arrows.
+    obtain ⟨C, rfl⟩ := PositiveHom.exists_mapPath_incl_eq C hpos
+    exact (h C (PositiveHom.isCycle_mapPath_incl_iff.1 hC)).trans_eq (hcost C).symm
 
 /-- **Reduced-cost optimality.** A feasible assignment `f` of prescribed excess has minimum cost if
 and only if some function `p` on the vertices is a potential for the residual costs on the
@@ -66,28 +74,6 @@ theorem isMinCost_iff_exists_isPotential (c : Assignment Q K) (f : ExcessFlow lo
     IsMinCost c f ↔ ∃ p : V → K,
       IsPotential (Q := PositiveHom (residualCapacity lo hi f.val))
         (fun _ _ a ↦ residualCost c a.val) p := by
-  rw [isMinCost_iff_forall_isCycle]
-  refine ⟨fun h ↦ exists_isPotential_iff.2 (isConservative_iff_forall_isCycle.2 fun v C hC ↦ ?_),
-    fun ⟨p, hp⟩ v C _ hpos ↦ ?_⟩
-  · -- A cycle along the arrows of positive capacity is a residual cycle of the same cost.
-    let φ : @Prefunctor V ⟨PositiveHom (residualCapacity lo hi f.val)⟩ V ⟨ResidualHom Q⟩ :=
-      @Prefunctor.mk V ⟨PositiveHom (residualCapacity lo hi f.val)⟩ V ⟨ResidualHom Q⟩ id
-        fun a ↦ a.val
-    let C' : ArrowWalk (ResidualHom Q) v v :=
-      @Prefunctor.mapPath V ⟨PositiveHom (residualCapacity lo hi f.val)⟩ V ⟨ResidualHom Q⟩ φ v v C
-    have harrows : C'.arrows = C.arrows.map fun a ↦ ⟨a.1, a.2.1, a.2.2.val⟩ :=
-      Prefunctor.arrows_mapPath φ C
-    have hcyc : C'.IsCycle := by
-      rw [ArrowWalk.isCycle_def, ArrowWalk.vertices_mapPath_of_obj_eq_id φ rfl,
-        ← ArrowWalk.length_arrows, harrows, List.length_map, ArrowWalk.length_arrows]
-      exact (ArrowWalk.isCycle_def C).1 hC
-    have hpos : ∀ a ∈ C'.arrows, 0 < residualCapacity lo hi f.val a.2.2 := by
-      intro a ha
-      obtain ⟨a, -, rfl⟩ := List.mem_map.1 (harrows ▸ ha)
-      exact a.2.2.property
-    simpa only [walkWeight_eq_sum_arrows, harrows, List.map_map, Function.comp_def] using
-      h C' hcyc hpos
-  · -- Summing the potential inequalities around a cycle shows that its cost is nonnegative.
-    exact le_add_iff_nonneg_right _ |>.1 (le_add_walkWeight_of_isPotential hp C hpos)
+  rw [isMinCost_iff_isConservative, exists_isPotential_iff]
 
 end TauCeti
