@@ -232,16 +232,6 @@ section PlaneFamily
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {Λ : Type*} [TopologicalSpace Λ]
   {u : Λ → ℝ × ℝ → X}
 
-/-- The neck loops `t ↦ u μ (φ_q(L/2, t))` of a family of maps continuous jointly in the member
-and the point of the cylinder `ℂ ∖ {c_r}` are continuous jointly in the member and the angle. -/
-private theorem continuous_apply_endChart_half_family (hq : q ≠ inf) (hL : 0 < L)
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
-      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})) :
-    Continuous fun w : Λ × ℝ ↦ u w.1 (endChart q (L / 2, w.2)) :=
-  hU.comp_continuous (continuous_fst.prodMk ((contDiff_endChart q 0).continuous.comp
-    (by fun_prop))) fun _ ↦ ⟨mem_univ _, ne_endCenter (mem_thricePuncturedSphereReal_iff.1
-      (endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; linarith))) r⟩
-
 /-- **The caps of the inserted planes of a continuous family are a continuous family of paths of
 loops.** Let `u μ` be maps of the cylinder `ℂ ∖ {c_r}`, continuous jointly in the member and the
 point, obtained by plumbing the negative plane into the input `q ≠ r` of the pair of pants. Then
@@ -259,7 +249,8 @@ theorem exists_continuous_plumbedPlaneCap_eq (hq : q ≠ inf) (hr : r ≠ inf) (
         ∀ μ, plumbedPlaneCap (hu μ) hq hr hrq hL =
           FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (p μ)) := by
   have hP := continuous_plumbedInsertedMap_family hq hr hrq hL hU
-  have hN := continuous_apply_endChart_half_family hq hL hU
+  have hN := continuous_apply_endChart_half_family
+    (hU.mono fun _ hz ↦ ⟨mem_univ _, ne_endCenter hz.2.1 r⟩) hq hL
   -- Beyond the middle circle, the end loops of the inserted halves are the neck loops.
   have hlim (μ : Λ) (t : I) : Tendsto
       (fun w : Λ × ℝ × ℝ ↦ PSSPlane.negative.endLoopMap (plumbedInsertedMap q L (u w.1)) w.2)
@@ -374,43 +365,63 @@ end Cylinder
 
 section ReceivingFamily
 
-variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {Z : Type*} {l : Filter Z}
-  {v : Z → ℝ × ℝ → X} {t : ℝ} {a : X}
+variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {u : I → ℝ × ℝ → X}
+  {y₁ y : X} {γ₁ : Path y₁ y₁} {γ : Path y y}
 
-/-- Along another input end, the receiving halves of a family of maps converge along a filter of
-members wherever the maps do, since there they are the maps. -/
-private theorem tendsto_plumbedReceivingMap_endChart_of_ne_family (hq : q ≠ inf) (hL : 2 < L)
-    (hr : r ≠ inf) (hrq : r ≠ q)
-    (h : Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (endChart r z.2)) (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a)) :
-    Tendsto (fun z : Z × ℝ × ℝ ↦ plumbedReceivingMap q L (v z.1) (endChart r z.2))
-      (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a) := by
-  refine h.congr' ?_
-  filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
-  exact (plumbedReceivingMap_endChart_of_ne hq hL hr hrq hz).symm
-
-/-- Along the output end, the receiving halves of a family of maps converge along a filter of
-members wherever the maps do, since there they are the maps. -/
-private theorem tendsto_plumbedReceivingMap_endChart_inf_family
-    (h : Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (endChart inf z.2)) (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a)) :
-    Tendsto (fun z : Z × ℝ × ℝ ↦ plumbedReceivingMap q L (v z.1) (endChart inf z.2))
-      (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a) := by
-  refine h.congr' ?_
-  filter_upwards [((eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 t)).prod_inr l]
-    with z hz
-  exact (plumbedReceivingMap_endChart_inf hz).symm
-
-/-- Along the capped end `q`, the receiving halves of a family of maps whose neck loops are
-continuous jointly in the member and the angle converge to the neck loops, locally uniformly in
-the member: beyond the middle circle their loops are the neck loops. -/
-private theorem tendsto_plumbedReceivingMap_endChart_self_family {Λ : Type*} [TopologicalSpace Λ]
-    {u : Λ → ℝ × ℝ → X} (hN : Continuous fun w : Λ × ℝ ↦ u w.1 (endChart q (L / 2, w.2)))
-    (μ : Λ) (t : ℝ) :
-    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart q z.2))
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 (u μ (endChart q (L / 2, t)))) := by
-  refine ((hN.tendsto (μ, t)).comp (tendsto_fst.prodMk_nhds
-    (tendsto_snd.comp tendsto_snd))).congr' ?_
-  filter_upwards [((eventually_ge_atTop (L / 2)).prod_inl (𝓝 t)).prod_inr (𝓝 μ)] with z hz
-  exact (plumbedReceivingMap_endChart_of_le hz _).symm
+/-- The receiving halves of a continuous family of maps capped by a plane at the input `q`, whose
+loops along the other input `r` and the output converge to `γ₁` and `γ` locally uniformly in the
+member, form a continuous family of pairs of pants. Their loops converge along the three ends,
+member by member and locally uniformly in the member: at `q` to the neck loops, which form a
+continuous family of loops, and along `r` and the output to `γ₁` and `γ`. -/
+private theorem plumbedReceivingMap_family_facts (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
+    (hL : 4 < L)
+    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2)
+      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}))
+    (hu : ∀ μ, ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter})
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart r z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
+    ContinuousOn (fun z : I × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) z.2)
+        (univ ×ˢ thricePuncturedSphereReal) ∧
+      (∀ μ, ContinuousOn (plumbedReceivingMap q L (u μ)) thricePuncturedSphereReal) ∧
+      (Continuous fun w : I × I ↦ plumbedNeckLoop (continuousOn_plumbedSphere q L (hu w.1)) hq
+        (by linarith : (0 : ℝ) < L) w.2) ∧
+      (∀ μ (t : I), Tendsto (plumbedReceivingMap q L (u μ) ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ))
+        (𝓝 (plumbedNeckLoop (continuousOn_plumbedSphere q L (hu μ)) hq
+          (by linarith : (0 : ℝ) < L) t))) ∧
+      (∀ μ (t : I), Tendsto (plumbedReceivingMap q L (u μ) ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ))
+        (𝓝 (γ₁ t))) ∧
+      (∀ μ (t : I), Tendsto (plumbedReceivingMap q L (u μ) ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ))
+        (𝓝 (γ t))) ∧
+      (∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart q z.2))
+        (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (plumbedNeckLoop
+          (continuousOn_plumbedSphere q L (hu μ)) hq (by linarith : (0 : ℝ) < L) t))) ∧
+      (∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart r z.2))
+        (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t))) ∧
+      ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ plumbedReceivingMap q L (u z.1) (endChart inf z.2))
+        (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)) := by
+  have hU' : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :=
+    hU.mono fun _ hz ↦ ⟨mem_univ _, ne_endCenter hz.2.1 r⟩
+  have hN := continuous_apply_endChart_half_family hU' hq (by linarith : (0 : ℝ) < L)
+  refine ⟨continuousOn_plumbedReceivingMap_family hU' hq (by linarith),
+    fun μ ↦ continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere q L (hu μ)) hq
+      (by linarith),
+    (hN.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
+      fun w ↦ (plumbedNeckLoop_apply _ _ _ w.2).symm,
+    fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (continuousOn_plumbedSphere q L (hu μ)) hq
+      (by linarith),
+    fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne hq (by linarith) hr hrq
+      ((Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)),
+    fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf
+      ((Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)),
+    fun μ t ↦ ?_,
+    fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family hq (by linarith) hr hrq (Hγ₁ μ t),
+    fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (Hγ μ t)⟩
+  rw [plumbedNeckLoop_apply]
+  exact tendsto_plumbedReceivingMap_endChart_self_family hN μ t
 
 end ReceivingFamily
 
@@ -578,15 +589,11 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous
       glue (plumbedPlaneHomLeft hL hu₁ h₁γ₁ h₁γ)
         (transport (plumbedReceivingSeam (continuousOn_plumbedSphere zero L hu₁) (by decide) hL
           (by decide) (by decide) h₁γ₁ h₁γ) q₁) := by
-  -- Every member is continuous and converges along the ends.
   have hu (μ : I) : ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ one.endCenter} :=
     hU.comp (continuousOn_const.prodMk continuousOn_id) fun _ hp ↦ ⟨mem_univ _, hp⟩
-  have hγ₁ (μ : I) (t : I) : Tendsto (u μ ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
-    (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
-    (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hN := continuous_apply_endChart_half_family (q := zero) (L := L) (by decide)
-    (by linarith) hU
+  -- The receiving halves are a continuous family of pairs of pants with convergent ends.
+  obtain ⟨hV, hv, hN, hvN, hvγ₁, hvγ, HvN, Hvγ₁, Hvγ⟩ := plumbedReceivingMap_family_facts
+    (q := zero) (by decide) (by decide) (by decide) hL hU hu Hγ₁ Hγ
   -- The caps of the inserted planes are a continuous family of paths of loops.
   obtain ⟨p, hp, hpE⟩ := exists_continuous_plumbedPlaneCap_eq (q := zero) (by decide)
     (by decide) (by decide) (by linarith) hU hu
@@ -601,26 +608,9 @@ theorem glue_plumbedPlaneHomLeft_eq_of_continuous
   induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
   -- Glue the plane caps and the cap of `γ₁` along the continuous family of receiving halves.
   exact RawCap.transportAlong_pairOfPantsOutputHomotopy_pantsGlue_eq_of_continuous
-    (u := fun μ ↦ plumbedReceivingMap zero L (u μ))
-    (continuousOn_plumbedReceivingMap_family
-      (hU.mono fun _ hz ↦ ⟨mem_univ _, ne_endCenter hz.2.1 one⟩) (by decide) (by linarith))
-    (fun μ ↦ continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere zero L (hu μ))
-      (by decide) (by linarith))
-    ((hN.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
-      fun w ↦ (plumbedNeckLoop_apply _ _ _ w.2).symm)
-    (γ₁.continuous.comp continuous_snd)
-    (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (continuousOn_plumbedSphere zero L (hu μ))
-      (by decide) (by linarith))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
-      (by decide) (hγ₁ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
-    (fun μ t ↦ by
-      rw [plumbedNeckLoop_apply]
-      exact tendsto_plumbedReceivingMap_endChart_self_family hN μ t)
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family (by decide) (by linarith)
-      (by decide) (by decide) (Hγ₁ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (Hγ μ t))
-    p hp (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
+    (u := fun μ ↦ plumbedReceivingMap zero L (u μ)) hV hv hN (γ₁.continuous.comp continuous_snd)
+    hvN hvγ₁ hvγ HvN Hvγ₁ Hvγ p hp (fun _ ↦ d₁)
+    ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
 
 /-- **The glued cap class is constant along a continuous family of maps capped by a plane at the
 input `1`.** Let `u μ`, for `μ ∈ [0, 1]`, be maps of the cylinder `ℂ ∖ {0}`, obtained by plumbing
@@ -649,15 +639,11 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous
       glue (plumbedPlaneHomRight hL hu₁ h₁γ₁ h₁γ)
         (transport (plumbedReceivingSeam (continuousOn_plumbedSphere one L hu₁) (by decide) hL
           (by decide) (by decide) h₁γ₁ h₁γ) q₁) := by
-  -- Every member is continuous and converges along the ends.
   have hu (μ : I) : ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ zero.endCenter} :=
     hU.comp (continuousOn_const.prodMk continuousOn_id) fun _ hp ↦ ⟨mem_univ _, hp⟩
-  have hγ₁ (μ : I) (t : I) : Tendsto (u μ ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)) :=
-    (Hγ₁ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hγ (μ : I) (t : I) : Tendsto (u μ ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
-    (Hγ μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hN := continuous_apply_endChart_half_family (q := one) (L := L) (by decide)
-    (by linarith) hU
+  -- The receiving halves are a continuous family of pairs of pants with convergent ends.
+  obtain ⟨hV, hv, hN, hvN, hvγ₁, hvγ, HvN, Hvγ₁, Hvγ⟩ := plumbedReceivingMap_family_facts
+    (q := one) (by decide) (by decide) (by decide) hL hU hu Hγ₁ Hγ
   -- The caps of the inserted planes are a continuous family of paths of loops.
   obtain ⟨p, hp, hpE⟩ := exists_continuous_plumbedPlaneCap_eq (q := one) (by decide)
     (by decide) (by decide) (by linarith) hU hu
@@ -672,26 +658,9 @@ theorem glue_plumbedPlaneHomRight_eq_of_continuous
   induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
   -- Glue the cap of `γ₁` and the plane caps along the continuous family of receiving halves.
   exact RawCap.transportAlong_pairOfPantsOutputHomotopy_pantsGlue_eq_of_continuous
-    (u := fun μ ↦ plumbedReceivingMap one L (u μ))
-    (continuousOn_plumbedReceivingMap_family
-      (hU.mono fun _ hz ↦ ⟨mem_univ _, ne_endCenter hz.2.1 zero⟩) (by decide) (by linarith))
-    (fun μ ↦ continuousOn_plumbedReceivingMap (continuousOn_plumbedSphere one L (hu μ))
-      (by decide) (by linarith))
-    (γ₁.continuous.comp continuous_snd)
-    ((hN.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).congr
-      fun w ↦ (plumbedNeckLoop_apply _ _ _ w.2).symm)
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
-      (by decide) (hγ₁ μ t))
-    (fun μ ↦ tendsto_plumbedReceivingMap_endChart_self (continuousOn_plumbedSphere one L (hu μ))
-      (by decide) (by linarith))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ μ t))
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_of_ne_family (by decide) (by linarith)
-      (by decide) (by decide) (Hγ₁ μ t))
-    (fun μ t ↦ by
-      rw [plumbedNeckLoop_apply]
-      exact tendsto_plumbedReceivingMap_endChart_self_family hN μ t)
-    (fun μ t ↦ tendsto_plumbedReceivingMap_endChart_inf_family (Hγ μ t))
-    (fun _ ↦ d₁) ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd) p hp
+    (u := fun μ ↦ plumbedReceivingMap one L (u μ)) hV hv (γ₁.continuous.comp continuous_snd) hN
+    hvγ₁ hvN hvγ Hvγ₁ HvN Hvγ (fun _ ↦ d₁)
+    ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd) p hp
 
 end Family
 

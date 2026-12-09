@@ -95,6 +95,12 @@ here.
 * `TauCeti.Floer.continuousOn_plumbedReceivingMap_family`: the receiving halves of a family of maps
   continuous jointly in the member and the point are continuous jointly in the member and the
   point.
+* `TauCeti.Floer.continuous_apply_endChart_half_family`,
+  `TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self_family`,
+  `TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_of_ne_family`,
+  `TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_inf_family`: the neck loops of such a family
+  are continuous jointly in the member and the angle, and the loops of the receiving halves
+  converge along the three ends locally uniformly in the member.
 * `SphericalCapClass.vsub_glue₃_plumbedSphereHomLeft_eq_productClass_add_productClass`,
   `SphericalCapClass.vsub_glue₃_plumbedSphereHomRight_eq_productClass_add_productClass`:
   the class of the map is the sum of the classes of its two halves.
@@ -213,6 +219,19 @@ private theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) (t : �
       (by rw [endSign_eq_one hq, one_mul]; linarith)))
     (by rw [re_endCoord_endChart, endSign_eq_one hq, one_mul])
 
+/-- The loops `t ↦ v μ (φ_q(L/2, t))` along the middle circle of the neck of a family of maps
+continuous jointly in the member and the point of the plumbed sphere are continuous jointly in the
+member and the angle. -/
+theorem continuous_apply_endChart_half_family {Λ : Type*} [TopologicalSpace Λ]
+    {v : Λ → ℝ × ℝ → X}
+    (hv : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ v z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
+    (hq : q ≠ inf) (hL : 0 < L) :
+    Continuous fun w : Λ × ℝ ↦ v w.1 (endChart q (L / 2, w.2)) :=
+  hv.comp_continuous (continuous_fst.prodMk ((contDiff_endChart q 0).continuous.comp
+    (by fun_prop))) fun w ↦ ⟨mem_univ _, endChart_mem_plumbedSphere hq hL w.2⟩
+
 variable (hu : ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
   Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
 include hu
@@ -220,8 +239,8 @@ include hu
 /-- The loop `t ↦ u(φ_q(L/2, t))` of `u` along the middle circle of the neck is continuous. -/
 private theorem continuous_apply_endChart_half (hq : q ≠ inf) (hL : 0 < L) :
     Continuous fun t : ℝ ↦ u (endChart q (L / 2, t)) :=
-  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    (endChart_mem_plumbedSphere hq hL)
+  (continuous_apply_endChart_half_family (v := fun _ : Unit ↦ u)
+    (hu.comp continuousOn_snd fun _ hz ↦ hz.2) hq hL).comp (Continuous.prodMk_right ())
 
 /-- The **neck loop** of a map `u` of the plumbed four-punctured sphere: the loop
 `t ↦ u(φ_q(L/2, t))` of `u` along the middle circle `s_q = L/2` of the neck, which the plumbing map
@@ -282,15 +301,29 @@ theorem continuousOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
       ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
       (mem_thricePuncturedSphereReal_iff.1 hz)
 
+omit hu in
+/-- **The receiving halves along the end `q` converge to the neck loops, locally uniformly in the
+member**: for a family of maps whose loops along the middle circle of the neck are continuous
+jointly in the member and the angle, beyond the middle circle the loops of the receiving halves
+are these loops. -/
+theorem tendsto_plumbedReceivingMap_endChart_self_family {Λ : Type*} [TopologicalSpace Λ]
+    {v : Λ → ℝ × ℝ → X} (hN : Continuous fun w : Λ × ℝ ↦ v w.1 (endChart q (L / 2, w.2)))
+    (μ : Λ) (t : ℝ) :
+    Tendsto (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (v z.1) (endChart q z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 (v μ (endChart q (L / 2, t)))) := by
+  refine ((hN.tendsto (μ, t)).comp (tendsto_fst.prodMk_nhds
+    (tendsto_snd.comp tendsto_snd))).congr' ?_
+  filter_upwards [((eventually_ge_atTop (L / 2)).prod_inl (𝓝 t)).prod_inr (𝓝 μ)] with z hz
+  exact (plumbedReceivingMap_endChart_of_le hz _).symm
+
 /-- **The receiving half along the end `q` converges to the neck loop**: beyond the middle circle
 its loops are the neck loop. -/
 theorem tendsto_plumbedReceivingMap_endChart_self (hq : q ≠ inf) (hL : 0 < L) (t : I) :
     Tendsto (plumbedReceivingMap q L u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ))
-      (𝓝 (plumbedNeckLoop hu hq hL t)) := by
-  refine (((continuous_apply_endChart_half hu hq hL).tendsto (t : ℝ)).comp
-    tendsto_snd).congr' ?_
-  filter_upwards [(eventually_ge_atTop (L / 2)).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_of_le (u := u) hz]
+      (𝓝 (plumbedNeckLoop hu hq hL t)) :=
+  (tendsto_plumbedReceivingMap_endChart_self_family (v := fun _ : Unit ↦ u)
+    ((continuous_apply_endChart_half hu hq hL).comp continuous_snd) () t).comp
+      (tendsto_const_nhds.prodMk tendsto_id)
 
 omit hu [TopologicalSpace X] in
 /-- **The receiving half on another input end**: on the part `s ≥ 0` of the input end `r ≠ q` it
@@ -308,16 +341,30 @@ theorem plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L) {r : Pu
   linarith
 
 omit hu in
+/-- **The receiving halves of a family along another input end.** Along the input end `r ≠ q`,
+the receiving halves of a family of maps converge along a filter of members wherever the maps do:
+on the part `s ≥ 0` of that end they are the maps. -/
+theorem tendsto_plumbedReceivingMap_endChart_of_ne_family (hq : q ≠ inf) (hL : 2 < L)
+    {r : Puncture} (hr : r ≠ inf) (hrq : r ≠ q) {Z : Type*} {l : Filter Z}
+    {v : Z → ℝ × ℝ → X} {t : ℝ} {a : X}
+    (h : Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (endChart r z.2)) (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a)) :
+    Tendsto (fun z : Z × ℝ × ℝ ↦ plumbedReceivingMap q L (v z.1) (endChart r z.2))
+      (l ×ˢ (atTop ×ˢ 𝓝 t)) (𝓝 a) := by
+  refine h.congr' ?_
+  filter_upwards [((eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 t)).prod_inr l] with z hz
+  exact (plumbedReceivingMap_endChart_of_ne hq hL hr hrq hz).symm
+
+omit hu in
 /-- **The receiving half along another input end.** If the loops of `u` along the input end
 `r ≠ q` converge to `γ`, so do those of the receiving half: on the part `s ≥ 0` of that end it is
 `u`. -/
 theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L) {r : Puncture}
     (hr : r ≠ inf) (hrq : r ≠ q) {y : X} {γ : Path y y} {t : I}
     (hγ : Tendsto (u ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
-    Tendsto (plumbedReceivingMap q L u ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
-  refine hγ.congr' ?_
-  filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_of_ne hq hL hr hrq hz]
+    Tendsto (plumbedReceivingMap q L u ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+  (tendsto_plumbedReceivingMap_endChart_of_ne_family (l := (⊤ : Filter Unit))
+    (v := fun _ ↦ u) hq hL hr hrq (hγ.comp tendsto_snd)).comp
+      ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
 
 omit hu [TopologicalSpace X] in
 /-- **The receiving half on the output end**: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
@@ -342,15 +389,29 @@ theorem plumbedReceivingMap_endChart_inf {z : ℝ × ℝ} (hz : z.1 ≤ min 0 (L
     0 ≤ 2 - ‖q.endScale‖)]
 
 omit hu in
+/-- **The receiving halves of a family along the output end.** Along the output end, the
+receiving halves of a family of maps converge along a filter of members wherever the maps do: on
+the part `s ≤ min 0 (L/2 - 1)` of that end they are the maps. -/
+theorem tendsto_plumbedReceivingMap_endChart_inf_family {Z : Type*} {l : Filter Z}
+    {v : Z → ℝ × ℝ → X} {t : ℝ} {a : X}
+    (h : Tendsto (fun z : Z × ℝ × ℝ ↦ v z.1 (endChart inf z.2)) (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a)) :
+    Tendsto (fun z : Z × ℝ × ℝ ↦ plumbedReceivingMap q L (v z.1) (endChart inf z.2))
+      (l ×ˢ (atBot ×ˢ 𝓝 t)) (𝓝 a) := by
+  refine h.congr' ?_
+  filter_upwards [((eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 t)).prod_inr l]
+    with z hz
+  exact (plumbedReceivingMap_endChart_inf hz).symm
+
+omit hu in
 /-- **The receiving half along the output end.** If the loops of `u` along the output end converge
 to `γ`, so do those of the receiving half: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
 `u`. -/
 theorem tendsto_plumbedReceivingMap_endChart_inf {y : X} {γ : Path y y} {t : I}
     (hγ : Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
-    Tendsto (plumbedReceivingMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
-  refine hγ.congr' ?_
-  filter_upwards [(eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_inf hz]
+    Tendsto (plumbedReceivingMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+  (tendsto_plumbedReceivingMap_endChart_inf_family (l := (⊤ : Filter Unit))
+    (v := fun _ ↦ u) (hγ.comp tendsto_snd)).comp
+      ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
 
 omit hu in
 /-- **The inserted half along an input end.** If the loops of `u ∘ ψ` along the input end `p` of
