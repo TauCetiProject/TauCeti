@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.Combinatorics.Additive.Fourier.CharSum
 import Mathlib.Algebra.Module.ZMod
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.NumberTheory.AddCharacter.Classification
 
 /-!
@@ -42,7 +43,7 @@ outside `R` by Parseval's identity.
 
 public section
 
-open scoped Pointwise ComplexConjugate
+open scoped Pointwise
 
 namespace Finset
 
@@ -58,20 +59,12 @@ theorem card_mul_card_filter_eq_sum_norm_charSum_pow_four_mul (A : Finset G) (x 
   have hterm (ψ : AddChar G ℂ) :
       (‖charSum A ψ‖ : ℂ) ^ 4 * ψ (-x) =
         ∑ t ∈ A ×ˢ A ×ˢ A ×ˢ A, ψ (t.1 + t.2.1 - t.2.2.1 - t.2.2.2 - x) := by
-    have hconj : conj (charSum A ψ) = ∑ a ∈ A, ψ (-a) := by
-      rw [← charSum_neg, charSum_def]
-      simp only [AddChar.neg_apply, AddChar.map_neg_eq_inv]
-    have hnorm : (‖charSum A ψ‖ : ℂ) ^ 4 =
-        charSum A ψ * (charSum A ψ * (conj (charSum A ψ) * conj (charSum A ψ))) := by
-      rw [(by norm_num : (4 : ℕ) = 2 * 2), pow_mul, ← Complex.mul_conj']
-      ring
-    have hψ (t : G × G × G × G) : ψ (t.1 + t.2.1 - t.2.2.1 - t.2.2.2 - x) =
-        ψ t.1 * (ψ t.2.1 * (ψ (-t.2.2.1) * (ψ (-t.2.2.2) * ψ (-x)))) := by
-      simp only [← AddChar.map_add_eq_mul]
-      congr 1
-      abel
-    rw [hnorm, hconj, charSum_def]
-    simp only [hψ, sum_product, ← mul_sum, ← sum_mul, mul_assoc]
+    rw [(by norm_num : 4 = 2 * 2), pow_mul, norm_charSum_sq_eq_sum, sq]
+    simp only [sum_mul, mul_sum, sum_product, ← AddChar.map_add_eq_mul]
+    refine sum_congr rfl fun _ _ ↦ ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ congrArg ψ ?_
+    abel
   simp_rw [hterm]
   rw [AddChar.sum_sum_apply_eq_card_mul_card_filter]
   simp only [sub_eq_zero]
@@ -184,12 +177,9 @@ theorem exists_submodule_subset_add_sub {p : ℕ} [Fact p.Prime] {V : Type*} [Ad
         Fintype.card V ^ 2 := by
   obtain ⟨R, hcard, hsub⟩ := A.exists_bohr_subset_add_sub hA
   -- Each character is `ZMod.stdAddChar ∘ l` for an additive map `l : V →+ ZMod p`.
-  have hstd : IsUnit ((ZMod.stdAddChar (N := p)) 1 - 1) :=
-    (sub_ne_zero.mpr fun h ↦ one_ne_zero (ZMod.injective_stdAddChar
-      (h.trans (AddChar.map_zero_eq_one _).symm))).isUnit
   choose l hl using fun ψ : AddChar V ℂ ↦
-    ((ZMod.stdAddChar (N := p)).existsUnique_compAddMonoidHom hstd ψ
-      (ZModModule.char_nsmul_eq_zero p)).exists
+    ((ZMod.stdAddChar (N := p)).existsUnique_compAddMonoidHom ZMod.isUnit_stdAddChar_one_sub_one
+      ψ (ZModModule.char_nsmul_eq_zero p)).exists
   -- `W` is the common kernel of the functionals attached to the characters in `R`.
   let L : V →ₗ[ZMod p] (R → ZMod p) := LinearMap.pi fun ψ ↦ (l ψ).toZModLinearMap p
   refine ⟨LinearMap.ker L, fun x hx ↦ hsub x fun ψ hψ ↦ ?_, ?_⟩
