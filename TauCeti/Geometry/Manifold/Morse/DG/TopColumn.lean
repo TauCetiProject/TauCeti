@@ -78,10 +78,17 @@ coefficients (`coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainCompl
 
 The component at the maximum is compatible with the comparisons of the DG Morse complexes for
 different choices of data, under the Morse–Smale condition; these comparisons are the continuation
-maps of Barraud–Damian–Humilière–Oancea's book, Chapter 6. There are no trajectories between
-critical points of equal index, so in each comparison only the diagonal entry at `x_max`
-contributes to the component at the maximum
-(`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne`):
+maps of Barraud–Damian–Humilière–Oancea's book, Chapter 6. In each comparison only the entries
+into the maximum from critical points of index `n` contribute to the component at the maximum
+(`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom`), and when only one
+of them is nonzero the class of that entry acts on the component at its source
+(`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_continuationHom_of_forall_ne`). For
+the comparisons for one Morse function (changing the chain system or the collapse map) there are no
+trajectories between distinct critical points of equal index, so only the diagonal entry at
+`x_max` contributes. For a continuation map between two Morse functions the contributing entry is
+the one from the maximum `x₀` of the first function to the maximum `x₁` of the second; the
+entries into `x₁` from the other critical points of index `n` of the first function need not
+vanish, so their vanishing is a hypothesis:
 
 * the continuation isomorphism of a homotopy of chain systems
   (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy`), whose diagonal entries are the
@@ -94,7 +101,7 @@ contributes to the component at the maximum
   (`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom`),
   a unit, so whether the component at the maximum vanishes does not depend on the collapse map
   (`dgMorseMaxComponent_homologyMap_dgMorseComplexCollapseHom_eq_zero_iff`, in the namespace
-  `TauCeti.IsAdaptedPseudoGradient`).
+  `TauCeti.IsAdaptedPseudoGradient`);
 * the continuation map along a map `φ : M₀ → M₁` between two Morse functions on `n`-manifolds
   (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`), for `φ` the identity the
   comparison of two Morse functions on one manifold, multiplies it by the class in
