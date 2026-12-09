@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
-public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients
+public import TauCeti.RepresentationTheory.KLR.UniversalCoefficients.Basic
 
 /-!
 # The universal quiver Hecke parameter family
