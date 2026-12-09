@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin
 
 /-!
 # Continuous oriented volume forms
@@ -71,6 +72,23 @@ def volumeFormL (o : Orientation ℝ E (Fin n)) : E [⋀^Fin n]→L[ℝ] ℝ :=
 @[simp]
 theorem volumeFormL_apply (o : Orientation ℝ E (Fin n)) (v : Fin n → E) :
     o.volumeFormL v = o.volumeForm v := (rfl)
+
+/-- Replacing the head of an orthonormal basis multiplies its oriented volume by the inner
+product with that head. -/
+theorem volumeForm_cons_succ_orthonormalBasis {k : ℕ}
+    [Fact (Module.finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
+    (b : OrthonormalBasis (Fin (k + 1)) ℝ E) (v : E) :
+    o.volumeForm (Fin.cons v (fun i ↦ b i.succ)) = ⟪v, b 0⟫ * o.volumeForm b := by
+  -- This calculation was extracted from the basis evaluation originally used in
+  -- TauCeti.volumeForm_cons_mfderiv_subtypeVal_boundary.
+  have hcons : Fin.cons v (fun i ↦ b i.succ) =
+      Matrix.vecCons v ((0 : Fin (k + 1)).removeNth b.toBasis) := by
+    rw [Fin.removeNth_zero]
+    simp only [Matrix.vecCons, OrthonormalBasis.coe_toBasis, Fin.tail_def]
+  rw [hcons, o.volumeForm.map_vecCons_removeNth_basis b.toBasis v 0,
+    OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
+    real_inner_comm v (b 0)]
+  simp only [Fin.val_zero, pow_zero, one_mul, smul_eq_mul, OrthonormalBasis.coe_toBasis]
 
 /-- `volumeFormL` evaluates to one on a positively oriented orthonormal basis. -/
 theorem volumeFormL_apply_orthonormal (o : Orientation ℝ E (Fin n))
