@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Data.Fin.Sum
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The square-minor formula for Reidemeister torsion
@@ -303,19 +304,6 @@ variable {ι : Type*} [Add ι] [One ι] {cs : ComplexShape ι}
 variable (hrel : ∀ i, cs.Rel (i + 1) i) (hC : C.Acyclic) (c : ∀ i, Basis (Fin (n i)) F (C.X i))
 include hrel hC
 
-omit hrel hC in
-/-- In each degree `i` some of the basis vectors of `c i` have classes forming a basis of the
-quotient of `Cᵢ` by the boundaries. -/
-private theorem exists_linearIndependent_mkQ (i : ι) :
-    ∃ (κ : Type) (_ : Fintype κ) (a : κ → Fin (n i)), Function.Injective a ∧
-      LinearIndependent F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a) ∧
-      Submodule.span F (Set.range ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a)) = ⊤ := by
-  obtain ⟨κ, a, ha, hspan, hli⟩ :=
-    exists_linearIndependent' F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i)
-  refine ⟨κ, Fintype.ofInjective a ha, a, ha, hli, ?_⟩
-  rw [← Function.comp_assoc, hspan]
-  simp [Set.range_comp, Submodule.span_image]
-
 /-- If the classes of the basis vectors `a'` of `Cᵢ₊₁` form a basis of `Cᵢ₊₁ ⧸ Bᵢ₊₁` and those of
 the basis vectors `a` of `Cᵢ` form a basis of `Cᵢ ⧸ Bᵢ`, then the images under `d` of the first,
 followed by the second, form a basis of `Cᵢ`. -/
@@ -352,14 +340,18 @@ private theorem isBasis_sumElim (i : ι) {κ' κ : Type} {a' : κ' → Fin (n (i
   have hWle : W ≤ Submodule.span F (Set.range (d ∘ c (i + 1) ∘ a')) := by
     simpa [W, Submodule.map_sup, LinearMap.le_ker_iff_map.1 hW', Submodule.map_span,
       ← Set.range_comp] using (congrArg (Submodule.map d) hsup').ge
-  refine ⟨LinearIndependent.sumElim_of_quotient (M' := W) (f := fun k ↦ ⟨_, ⟨_, rfl⟩⟩)
-    (.of_comp W.subtype hdli) _ hli, eq_top_iff.2 ?_⟩
-  have hsup : W ⊔ Submodule.span F (Set.range (c i ∘ a)) = ⊤ := by
-    rw [← Submodule.map_mkQ_eq_top, ← Submodule.span_image, ← Set.range_comp]
-    exact hsp
-  rw [← hsup, Set.Sum.elim_range]
-  exact sup_le (hWle.trans (Submodule.span_mono Set.subset_union_left))
-    (Submodule.span_mono Set.subset_union_right)
+  have hex : Function.Exact (Submodule.span F (Set.range (d ∘ c (i + 1) ∘ a'))).subtype W.mkQ :=
+    LinearMap.exact_iff.2 <| by
+      rw [Submodule.ker_mkQ, Submodule.range_subtype]
+      exact le_antisymm hWle
+        (Submodule.span_le.2 (Set.range_subset_iff.2 fun _ ↦ LinearMap.mem_range_self _ _))
+  -- The images `d (a')` are a basis of `W`, and the vectors `a` lift a basis of `Cᵢ ⧸ W`, so
+  -- together they form the basis of `Cᵢ` given by the short exact sequence `0 → W → Cᵢ → Cᵢ ⧸ W`.
+  let b := Basis.ofExactLift (Submodule.injective_subtype _) hex (Basis.span hdli)
+    (Basis.mk hli hsp.ge) (c i ∘ a) fun k ↦ (Basis.mk_apply hli hsp.ge k).symm
+  have hb : ⇑b = Sum.elim (fun k ↦ d (c (i + 1) (a' k))) (c i ∘ a) := by
+    ext (k | k) <;> simp [b]
+  exact hb ▸ ⟨b.linearIndependent, b.span_eq⟩
 
 /-- **Every acyclic complex has a nonvanishing square-minor chart.** Let `C` be an acyclic complex
 of vector spaces, for a shape in which the differentials go from `i + 1` to `i`, with finite
@@ -371,7 +363,9 @@ theorem exists_det_squareMinor_reindex_ne_zero :
       (σ : ∀ i, Equiv.Perm (Fin (n i))),
       ∀ i, (squareMinor (fun i ↦ (c i).reindex (σ i)) hn i (i + 1) (hpq i)).det ≠ 0 := by
   classical
-  choose κ hκ a ha hli hsp using exists_linearIndependent_mkQ c
+  choose κ a ha hli hsp using fun i ↦
+    (LinearMap.range (C.d (i + 1) i).hom).exists_linearIndependent_mkQ (c i).span_eq
+  have (i : ι) : Fintype (κ i) := Fintype.ofInjective (a i) (ha i)
   set p : ι → ℕ := fun i ↦ Fintype.card (κ i)
   have hbasis (i : ι) := isBasis_sumElim hrel hC c i (hli (i + 1)) (hsp (i + 1)) (hli i) (hsp i)
   have hn (i : ι) : n i = p (i + 1) + p i := by

@@ -24,7 +24,8 @@ quotient by that inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻
 sends every multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and
 `W` has the dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the
 only vector of `W` sent into `S`. In general the vectors of `W` sent into `S` form its kernel, of
-dimension `dim W - dim (N ⧸ S)`.
+dimension `dim W - dim (N ⧸ S)`. A spanning family of a vector space has a subfamily whose images
+form a basis of the quotient by any submodule.
 
 ## Main results
 
@@ -46,6 +47,8 @@ dimension `dim W - dim (N ⧸ S)`.
 * `Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top`: when the image of `W`
   and `S` span the target, the vectors of `W` sent into `S` have dimension
   `dim W - dim (N ⧸ S)`.
+* `Submodule.exists_linearIndependent_mkQ`: a spanning family has a subfamily whose images form a
+  basis of the quotient by a given submodule.
 * `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
   with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
@@ -55,6 +58,8 @@ dimension `dim W - dim (N ⧸ S)`.
 -/
 
 public section
+
+universe u
 
 namespace Submodule
 
@@ -157,6 +162,18 @@ theorem finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top {K V N : Type*}
   rw [LinearMap.range_eq_top.2 (surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top h), finrank_top,
     ← finrank_map_subtype_eq, hker] at hrn
   rw [← hrn, add_comm]
+
+/-- A family `v` spanning a vector space `V` has a subfamily `v ∘ a`, with `a` injective, whose
+images in the quotient `V ⧸ W` by any submodule `W` are linearly independent and span the quotient,
+that is, form a basis of it. -/
+theorem exists_linearIndependent_mkQ {K V : Type*} {ι : Type u} [DivisionRing K] [AddCommGroup V]
+    [Module K V] (W : Submodule K V) {v : ι → V} (hv : span K (Set.range v) = ⊤) :
+    ∃ (κ : Type u) (a : κ → ι), Function.Injective a ∧ LinearIndependent K (W.mkQ ∘ v ∘ a) ∧
+      span K (Set.range (W.mkQ ∘ v ∘ a)) = ⊤ := by
+  obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' K (W.mkQ ∘ v)
+  refine ⟨κ, a, ha, hli, ?_⟩
+  rw [← Function.comp_assoc, hspan]
+  simp [Set.range_comp, span_image, hv]
 
 end Submodule
 
