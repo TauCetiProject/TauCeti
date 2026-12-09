@@ -102,7 +102,7 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`), and `vₖ → v`
   weakly in `W^{2,p}(Ω)`, which is reflexive, and in `Lᵖ(Ω)` by Rellich–Kondrachov. Moving
   `cₖ vₖ` to the right, the equation passes to the limit
-  (`TauCeti.ae_traceCLM_comp_add_mul_eq_zero_of_tendsto`), so `v` solves the
+  (`TauCeti.ae_traceCLM_comp_add_mul_eq_of_tendsto`), so `v` solves the
   homogeneous problem with coefficients `A₀`, `c` and is `0` by uniqueness. Then `‖vₖ‖_{Lᵖ} → 0`,
   contradicting `1 = ‖vₖ‖ ≤ C (‖fₖ‖ + ‖vₖ‖_{Lᵖ})`.
 
@@ -645,16 +645,19 @@ private theorem exists_strictMono_tendsto_value_of_vmoModulus_le (hp : 1 < p) (h
   have hH0 := Lp.ae_le_of_tendsto_integral_mul (fun k => hcm (φ₁ (φ₂ k))) (Lp.memLp H) hH
     fun k => hc0 (φ₁ (φ₂ k))
   -- The limit solves the homogeneous limit problem.
-  have hlimeq := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hu₀ hv (A := fun k => A (ψ k))
+  have hlimeq := ae_traceCLM_comp_add_mul_eq_of_tendsto hp hu₀ hv (A := fun k => A (ψ k))
     (fun k => (hAm (ψ k)).restrict) (Λ := Λ) (fun k => ae_of_all _ (hAΛ (ψ k)))
     (ae_restrict_of_ae (hA₁.mono fun x hx => hx.comp (hφ₂.comp hφ₃).tendsto_atTop))
     (fun k => hc (ψ k)) (fun k => hcκ (ψ k)) (Lp.aestronglyMeasurable H) hHκ
-    (fun g => (hH g).comp hφ₃.tendsto_atTop) (hf.comp hψm.tendsto_atTop) fun k => heq (ψ k)
+    (fun g => (hH g).comp hφ₃.tendsto_atTop)
+    ((WeakSpace.continuous_toWeakSpace.tendsto 0).comp (hf.comp hψm.tendsto_atTop))
+    fun k => heq (ψ k)
   -- By uniqueness for the limit problem, `u₀ = 0`.
   have hu₀z : u₀ = 0 := eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top hΩ
     hbdry hA₀ hA₀Λ hW hΩW hlam hA₀ell (b := 0) (β := 0) aestronglyMeasurable_const
     (ae_of_all _ fun _ => by simp) (Lp.aestronglyMeasurable H) hHκ hH0 hu₀0
-    (hlimeq.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
+    (hlimeq.and (Lp.coeFn_zero ℝ p _) |>.mono fun x ⟨hx, h0⟩ => by
+      rw [Pi.zero_apply, inner_zero_left, add_zero, hx, h0, Pi.zero_apply])
   refine ⟨ψ, hψm, ?_⟩
   rwa [hu₀z, value_zero'] at hv
 

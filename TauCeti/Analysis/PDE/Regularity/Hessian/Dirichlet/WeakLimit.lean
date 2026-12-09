@@ -49,7 +49,7 @@ after passing to a subsequence they converge almost everywhere; lower-order coef
 merely bounded need not, and only have weak-* limits. The theorems here therefore apply to that
 argument when the lower-order coefficients also converge almost everywhere, for instance when they
 are held fixed; a zero-order coefficient that converges only weak-* is handled, without a drift
-and given strong convergence in `Lᵖ(Ω)`, by `TauCeti.ae_traceCLM_comp_add_mul_eq_zero_of_tendsto`.
+and given strong convergence in `Lᵖ(Ω)`, by `TauCeti.ae_traceCLM_comp_add_mul_eq_of_tendsto`.
 The theorems here give a weak limit solving the homogeneous problem with limit
 coefficients. That this limit is nonzero, which contradicts uniqueness for that problem, is not
 part of this file: a weak limit of normalized solutions can vanish, and excluding this needs a

@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Trace
 import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
@@ -44,8 +45,8 @@ convergence almost everywhere, as fields with a common bound and a common modulu
 mean oscillation are, the limit solves the limit equation. A zero-order term `cₙ uₙ` with bounded
 `cₙ` is handled by moving it into `fₙ`: when `Ω` has finite measure, `uₙ → u₀` strongly in
 `Lᵖ(Ω)`, as a compact embedding provides, and `cₙ → c₀` weak-* in `L^∞(Ω)`, then
-`∫_S cₙ uₙ → ∫_S c₀ u₀`. So if `tr (Aₙ ∘ D²uₙ) + cₙ uₙ = fₙ` with `fₙ → 0` in `Lᵖ(Ω)`, the limit
-solves `tr (A₀ ∘ D²u₀) + c₀ u₀ = 0` (`TauCeti.ae_traceCLM_comp_add_mul_eq_zero_of_tendsto`).
+`∫_S cₙ uₙ → ∫_S c₀ u₀`. So if `tr (Aₙ ∘ D²uₙ) + cₙ uₙ = fₙ` with `fₙ → f₀` weakly in `Lᵖ(Ω)`,
+the limit solves `tr (A₀ ∘ D²u₀) + c₀ u₀ = f₀` (`TauCeti.ae_traceCLM_comp_add_mul_eq_of_tendsto`).
 
 ## References
 
@@ -62,7 +63,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Filter MeasureTheory TopologicalSpace
+open Filter _root_.MeasureTheory TopologicalSpace
 open scoped ENNReal Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -121,9 +122,9 @@ theorem ae_traceCLM_comp_iteratedGradient_eq_of_tendsto_toWeakSpace (hp : 1 < p)
 `1 < p`, let `Ω` have finite measure, let `wₖ → u₀` weakly in `W^{2,p}(Ω)` and in `Lᵖ(Ω)`, let the
 coefficient fields `Aₖ` be bounded by `Λ` and converge almost everywhere on `Ω` to `A₀`, and let
 `|cₖ| ≤ κ` converge weak-* in `L^∞(Ω)` to `H` with `|H| ≤ κ`. If
-`tr (Aₖ ∘ D²wₖ) + cₖ wₖ = fₖ` almost everywhere on `Ω` with `fₖ → 0` in `Lᵖ(Ω)`, then
-`tr (A₀ ∘ D²u₀) + H u₀ = 0` almost everywhere on `Ω`. -/
-theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p)
+`tr (Aₖ ∘ D²wₖ) + cₖ wₖ = fₖ` almost everywhere on `Ω` with `fₖ → f₀` weakly in `Lᵖ(Ω)`, then
+`tr (A₀ ∘ D²u₀) + H u₀ = f₀` almost everywhere on `Ω`. -/
+theorem ae_traceCLM_comp_add_mul_eq_of_tendsto (hp : 1 < p)
     [IsFiniteMeasure (μ.restrict Omega)] {w : ℕ → Wkp μ Omega p 2} {u₀ : Wkp μ Omega p 2}
     (hw : Tendsto (fun k ↦ toWeakSpace ℝ _ (w k)) atTop (𝓝 (toWeakSpace ℝ _ u₀)))
     (hwv : Tendsto (fun k ↦ Wkp.value 2 (w k)) atTop (𝓝 (Wkp.value 2 u₀)))
@@ -138,12 +139,13 @@ theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p)
     (hlim : ∀ ψ : Lp ℝ 1 (μ.restrict Omega),
       Tendsto (fun k ↦ ∫ x, c k x * ψ x ∂μ.restrict Omega) atTop
         (𝓝 (∫ x, H x * ψ x ∂μ.restrict Omega)))
-    {f : ℕ → Lp ℝ p (μ.restrict Omega)} (hf : Tendsto f atTop (𝓝 0))
+    {f : ℕ → Lp ℝ p (μ.restrict Omega)} {f₀ : Lp ℝ p (μ.restrict Omega)}
+    (hf : Tendsto (fun k ↦ toWeakSpace ℝ _ (f k)) atTop (𝓝 (toWeakSpace ℝ _ f₀)))
     (heq : ∀ k, ∀ᵐ x ∂μ.restrict Omega,
       traceCLM ℝ V (A k x ∘L Wkp.iteratedGradient 1 (w k) x) + c k x * Wkp.value 2 (w k) x =
         f k x) :
     ∀ᵐ x ∂μ.restrict Omega,
-      traceCLM ℝ V (A₀ x ∘L Wkp.iteratedGradient 1 u₀ x) + H x * Wkp.value 2 u₀ x = 0 := by
+      traceCLM ℝ V (A₀ x ∘L Wkp.iteratedGradient 1 u₀ x) + H x * Wkp.value 2 u₀ x = f₀ x := by
   have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
   have hint {a : V → ℝ} (ha : AEStronglyMeasurable a (μ.restrict Omega))
       (haκ : ∀ᵐ x ∂μ.restrict Omega, |a x| ≤ κ) (v : Lp ℝ p (μ.restrict Omega)) :
@@ -155,24 +157,23 @@ theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p)
     (heq k).mono fun x hx ↦ eq_sub_of_add_eq hx
   -- Move the zero-order term to the right: `tr (Aₖ ∘ D²wₖ) = fₖ - cₖ wₖ`.
   have key := ae_traceCLM_comp_iteratedGradient_eq_of_tendsto_toWeakSpace hp hA hAΛ hAlim hw
-    (f₀ := fun x ↦ -(H x * Wkp.value 2 u₀ x))
-    (fun S _ _ ↦ (hint hH hHκ _).neg.integrableOn) ?_ heq'
+    (f₀ := fun x ↦ f₀ x - H x * Wkp.value 2 u₀ x)
+    (fun S _ _ ↦ (((Lp.memLp f₀).integrable hp1).sub (hint hH hHκ _)).integrableOn) ?_ heq'
   · filter_upwards [key] with x hx
     rw [hx]
     ring
-  -- `∫_S fₖ → 0` and `∫_S cₖ wₖ → ∫_S H u₀`.
+  -- `∫_S fₖ → ∫_S f₀` and `∫_S cₖ wₖ → ∫_S H u₀`.
   intro S hS _
-  -- Set integrals are continuous on `L¹ ⊇ Lᵖ`.
-  have h1 : Tendsto (fun k ↦ ∫ x in S, f k x ∂μ.restrict Omega) atTop (𝓝 0) := by
-    have h := (((continuous_setIntegral S).comp (Lp.ofExponentLEL ℝ ℝ hp1).continuous).tendsto
-      0).comp hf
-    simp only [Function.comp_def, map_zero, Lp.coeFn_ofExponentLEL] at h
-    rw [integral_congr_ae (ae_restrict_of_ae (Lp.coeFn_zero ℝ 1 _))] at h
-    simpa using h
+  -- Set integrals are continuous linear functionals on `L¹ ⊇ Lᵖ`.
+  have h1 : Tendsto (fun k ↦ ∫ x in S, f k x ∂μ.restrict Omega) atTop
+      (𝓝 (∫ x in S, f₀ x ∂μ.restrict Omega)) := by
+    simpa using tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hf
+      ((L1.setIntegralCLM ℝ S).comp (Lp.ofExponentLEL ℝ ℝ hp1))
   have h2 := Lp.tendsto_setIntegral_mul_of_tendsto hc hcκ hlim hwv hS
-  have e (k : ℕ) := integral_sub (((Lp.memLp (f k)).integrable hp1).integrableOn (s := S))
-    (hint (hc k) (hcκ k) (Wkp.value 2 (w k))).integrableOn
-  simp only [integral_neg, e]
-  simpa using h1.sub h2
+  have e (g : Lp ℝ p (μ.restrict Omega)) {a : V → ℝ} {v : Lp ℝ p (μ.restrict Omega)}
+      (ha : Integrable (fun x ↦ a x * v x) (μ.restrict Omega)) :=
+    integral_sub (((Lp.memLp g).integrable hp1).integrableOn (s := S)) ha.integrableOn
+  rw [e f₀ (hint hH hHκ _)]
+  simpa only [e _ (hint (hc _) (hcκ _) _)] using h1.sub h2
 
 end TauCeti
