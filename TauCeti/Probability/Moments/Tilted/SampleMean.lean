@@ -73,22 +73,24 @@ theorem map_sampleMean_eq_tilted (P : Measure ℝ) {s : ℝ}
   let D : ℝ → ℝ≥0∞ := fun y ↦
     ENNReal.ofReal (exp (Fintype.card ι * (s * y)) / (∫ x, exp (s * x) ∂P) ^ Fintype.card ι)
   have hD : Measurable D := by fun_prop
+  have hprod (x : ι → ℝ) :
+      ∏ i, exp (s * x i) = exp (Fintype.card ι * (s * finiteMean ℝ x)) := by
+    rw [← exp_sum, ← Finset.mul_sum, sum_eq_card_smul_finiteMean (R := ℝ)]
+    simp [mul_left_comm]
   have hpi : (Measure.pi fun _ : ι ↦ P.tilted fun x ↦ s * x) =
       (Measure.pi fun _ : ι ↦ P).withDensity (D ∘ finiteMean ℝ) := by
     rw [pi_tilted_eq_withDensity _ fun _ ↦ by fun_prop]
     congr 1
     funext x
-    rw [Function.comp_apply, ← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity,
-      Finset.prod_div_distrib, Finset.prod_const, ← exp_sum, ← Finset.mul_sum,
-      sum_eq_card_smul_finiteMean (R := ℝ)]
-    simp [D, mul_left_comm]
+    rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
+    simp [D, Finset.prod_div_distrib, hprod]
   -- The tilting factor is the reciprocal of the product density.
   have hinv : (fun y ↦ ENNReal.ofReal (exp (Fintype.card ι * (cgf id P s - s * y)))) =
       fun y ↦ (D y)⁻¹ := by
     funext y
     dsimp only [D]
-    rw [← ENNReal.ofReal_inv_of_pos (by positivity), hK, mul_sub, exp_sub,
-      exp_natCast_mul _ (log _), exp_log hM, inv_div]
+    rw [← ENNReal.ofReal_inv_of_pos (by positivity), hK]
+    simp [mul_sub, exp_sub, exp_natCast_mul, exp_log hM]
   rw [hpi, map_withDensity_comp hm.aemeasurable hD.aemeasurable, hinv,
     withDensity_inv_same hD (by filter_upwards with y using by dsimp [D]; positivity)
       (by filter_upwards with y using ENNReal.ofReal_ne_top)]

@@ -143,8 +143,8 @@ theorem withDensity_tilted_exp_neg {α : Type*} [MeasurableSpace α] {μ : Measu
     (by fun_prop) (by filter_upwards with x using by positivity)
     (by filter_upwards with x using ENNReal.ofReal_ne_top) using 2
   funext x
-  rw [← ENNReal.ofReal_inv_of_pos (by positivity), inv_div', ← exp_neg,
-    div_eq_mul_inv, inv_inv]
+  rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
+  simp [exp_neg, div_eq_mul_inv, mul_comm]
 
 /-- A measure for which some exponential weight `exp ∘ f` is integrable is σ-finite. -/
 theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Measure α}
