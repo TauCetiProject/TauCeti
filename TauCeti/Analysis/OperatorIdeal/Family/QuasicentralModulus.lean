@@ -39,7 +39,7 @@ liminf is taken along the order filter, not as an infimum: the infimum over all 
 
 * `TauCeti.directedOn_finiteRankPositiveContractions`: the finite-rank positive contractions are
   directed, with the orthogonal projections onto finite-dimensional subspaces cofinal
-  (`TauCeti.starProjection_mem_finiteRankPositiveContractions`).
+  (`Submodule.starProjection_mem_finiteRankPositiveContractions`).
 * `TauCeti.mem_finiteRankCutoffFilter_iff`: the sets of the order filter are those containing
   every cutoff above some cutoff `B₀`.
 * `TauCeti.quasicentralModulus_le_of_forall_exists`,
@@ -96,8 +96,9 @@ theorem zero_mem_finiteRankPositiveContractions :
 
 /-- The orthogonal projection onto a finite-dimensional subspace is a finite-rank positive
 contraction. -/
-theorem starProjection_mem_finiteRankPositiveContractions (K : Submodule 𝕜 H)
-    [FiniteDimensional 𝕜 K] : K.starProjection ∈ finiteRankPositiveContractions 𝕜 H := by
+theorem _root_.Submodule.starProjection_mem_finiteRankPositiveContractions
+    (K : Submodule 𝕜 H) [FiniteDimensional 𝕜 K] :
+    K.starProjection ∈ finiteRankPositiveContractions 𝕜 H := by
   refine ⟨?_, nonneg_iff_isPositive.2 (.of_isStarProjection isStarProjection_starProjection), ?_⟩
   · rw [mem_finiteRankOperators, LinearMap.HasFiniteRange]
     rw [K.range_starProjection]
@@ -113,7 +114,7 @@ theorem directedOn_finiteRankPositiveContractions :
   set K := LinearMap.range (B₁ : H →ₗ[𝕜] H) ⊔ LinearMap.range (B₂ : H →ₗ[𝕜] H)
   have : FiniteDimensional 𝕜 K := Module.Finite.iff_fg.2
     ((mem_finiteRankOperators.1 hB₁.1).sup (mem_finiteRankOperators.1 hB₂.1))
-  exact ⟨K.starProjection, starProjection_mem_finiteRankPositiveContractions K,
+  exact ⟨K.starProjection, K.starProjection_mem_finiteRankPositiveContractions,
     le_starProjection_of_range_le hB₁.2.2 K le_sup_left,
     le_starProjection_of_range_le hB₂.2.2 K le_sup_right⟩
 
@@ -211,8 +212,8 @@ variable {K : Type v} [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [Complet
 
 /-- Conjugation by an isometric isomorphism of Hilbert spaces preserves the finite-rank positive
 contractions. -/
-theorem conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff (e : H ≃ₗᵢ[𝕜] K)
-    {B : H →L[𝕜] H} :
+theorem _root_.LinearIsometryEquiv.conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff
+    (e : H ≃ₗᵢ[𝕜] K) {B : H →L[𝕜] H} :
     e.conjStarAlgEquiv B ∈ finiteRankPositiveContractions 𝕜 K ↔
       B ∈ finiteRankPositiveContractions 𝕜 H := by
   have hrank : e.conjStarAlgEquiv B ∈ finiteRankOperators 𝕜 K ↔ B ∈ finiteRankOperators 𝕜 H := by
@@ -224,21 +225,22 @@ theorem conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff (e : H ≃ₗᵢ
 
 /-- Conjugation by an isometric isomorphism of Hilbert spaces carries the order filter of cutoffs
 on `H` to the order filter of cutoffs on `K`. -/
-theorem map_conjStarAlgEquiv_finiteRankCutoffFilter (e : H ≃ₗᵢ[𝕜] K) :
+theorem _root_.LinearIsometryEquiv.map_conjStarAlgEquiv_finiteRankCutoffFilter
+    (e : H ≃ₗᵢ[𝕜] K) :
     map e.conjStarAlgEquiv (finiteRankCutoffFilter 𝕜 H) = finiteRankCutoffFilter 𝕜 K := by
   ext s
   rw [mem_map, mem_finiteRankCutoffFilter_iff, mem_finiteRankCutoffFilter_iff]
   constructor
   · rintro ⟨B₀, hB₀, h⟩
     refine ⟨e.conjStarAlgEquiv B₀,
-      (conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff e).2 hB₀, fun C hC hC₀ ↦ ?_⟩
+      e.conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff.2 hB₀, fun C hC hC₀ ↦ ?_⟩
     obtain ⟨B, rfl⟩ := e.conjStarAlgEquiv.surjective C
-    exact h B ((conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff e).1 hC)
+    exact h B (e.conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff.1 hC)
       (e.conjStarAlgEquiv_le_conjStarAlgEquiv_iff.1 hC₀)
   · rintro ⟨C₀, hC₀, h⟩
     obtain ⟨B₀, rfl⟩ := e.conjStarAlgEquiv.surjective C₀
-    exact ⟨B₀, (conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff e).1 hC₀,
-      fun B hB hB₀ ↦ h _ ((conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff e).2 hB)
+    exact ⟨B₀, e.conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff.1 hC₀,
+      fun B hB hB₀ ↦ h _ (e.conjStarAlgEquiv_mem_finiteRankPositiveContractions_iff.2 hB)
         (e.conjStarAlgEquiv_le_conjStarAlgEquiv_iff.2 hB₀)⟩
 
 /-- **Unitary invariance.** Conjugating every operator of the family by an isometric isomorphism
@@ -248,7 +250,7 @@ theorem quasicentralModulus_conjStarAlgEquiv (Φ : OperatorIdealFamily.{u, v, v}
     (e : H ≃ₗᵢ[𝕜] K) {ι : Type*} (t : ι → H →L[𝕜] H) :
     quasicentralModulus Φ (fun j ↦ e.conjStarAlgEquiv (t j)) = quasicentralModulus Φ t := by
   rw [quasicentralModulus_def, quasicentralModulus_def,
-    ← map_conjStarAlgEquiv_finiteRankCutoffFilter e, ← liminf_comp]
+    ← e.map_conjStarAlgEquiv_finiteRankCutoffFilter, ← liminf_comp]
   congr 1
   ext B
   simp only [Function.comp_apply, Ring.lie_def, ← map_mul, ← map_sub, Φ.gauge_conjStarAlgEquiv]
@@ -264,7 +266,7 @@ private theorem starProjection_add_mem_finiteRankPositiveContractions
     (hR : R ∈ finiteRankPositiveContractions 𝕜 H) :
     K.starProjection + (1 - K.starProjection) * R * (1 - K.starProjection) ∈
       finiteRankPositiveContractions 𝕜 H := by
-  have hP := starProjection_mem_finiteRankPositiveContractions K
+  have hP := K.starProjection_mem_finiteRankPositiveContractions
   obtain ⟨hRr, hR0, hR1⟩ := hR
   have hQ := (Submodule.starProjection_orthogonal' K).symm
   refine ⟨add_mem hP.1 (mem_finiteRankOperators.2 ?_), ?_, ?_⟩
@@ -348,7 +350,7 @@ theorem quasicentralModulus_le_liminf_of_tendsto {Φ : OperatorIdealFamily.{u, v
   have hc : c ≠ ∞ := ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
     (ENNReal.sum_ne_top.2 fun j _ ↦ eNorm_ne_top))
     (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
-      (hΦ P (starProjection_mem_finiteRankPositiveContractions K).1))
+      (hΦ P K.starProjection_mem_finiteRankPositiveContractions.1))
   -- Strong convergence `R a → 1` is uniform on the finite-dimensional range of `P`.
   have : FiniteDimensional 𝕜 (LinearMap.range (P : H →ₗ[𝕜] H)) :=
     K.range_starProjection ▸ inferInstance
