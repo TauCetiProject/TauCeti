@@ -40,6 +40,9 @@ the `p`-adic absolute values of the values of algebraic Hecke characters.
   `RingHom.norm_finiteAdeleRingExtension_eq_iff`: its norm is at most `1` exactly when the
   component at the prime of `σ` is integral, in particular on the integral finite adeles, and it
   detects the valuation at the prime of `σ`.
+* `RingHom.finiteAdeleRingExtension_comp_ringEquiv`: for a field isomorphism `g`, the extension of
+  `σ ∘ g` to the finite adeles is the extension of `σ` after transporting finite adeles along
+  `TauCeti.GlobalNumberFields.finiteAdeleEquiv g`.
 
 ## References
 

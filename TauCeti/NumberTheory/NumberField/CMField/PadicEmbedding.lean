@@ -21,7 +21,7 @@ conjugation of finite adeles.
 ## Main results
 
 * `RingHom.padicPrime_comp_complexConj`: `v_{σ ∘ conj} = conj v_σ`.
-* `RingHom.finiteAdeleRingExtension_comp_complexConj_star`: `(σ ∘ conj)_𝔸 (conj a) = σ_𝔸 a` for
+* `RingHom.finiteAdeleRingExtension_comp_complexConj_apply`: `(σ ∘ conj)_𝔸 a = σ_𝔸 (conj a)` for
   every finite adele `a`.
 
 ## Provenance
@@ -45,24 +45,25 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {F : Type*} [Normed
 
 /-- **The prime of the conjugate embedding.** For a CM field `E`, the prime of `σ ∘ conj` is the
 conjugate of the prime of `σ`: `v_{σ ∘ conj} = conj v_σ`. -/
+@[simp]
 theorem padicPrime_comp_complexConj :
     (σ.comp (complexConj E : E →+* E)).padicPrime p = (σ.padicPrime p).conjPlace := by
-  rw [show (complexConj E : E →+* E) = ((complexConj E).toRingEquiv : E →+* E) from rfl,
-    padicPrime_comp_ringEquiv]
+  rw [← AlgEquiv.toRingEquiv_toRingHom, padicPrime_comp_ringEquiv]
   refine HeightOneSpectrum.ext (Ideal.ext fun x ↦ ?_)
-  rw [asIdeal_equivOfRingEquiv_symm, Ideal.mem_comap, mem_asIdeal_conjPlace_iff]
-  -- Both sides are `conj x ∈ v_σ`: `mapRingEquiv conj` and `ringOfIntegersComplexConj E` both
-  -- restrict `complexConj E` to `𝓞 E`.
-  exact Iff.rfl
+  have hx : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
+      ringOfIntegersComplexConj E x :=
+    RingOfIntegers.ext (by
+      rw [RingOfIntegers.mapRingEquiv_apply, coe_ringOfIntegersComplexConj,
+        AlgEquiv.coe_toRingEquiv])
+  rw [asIdeal_equivOfRingEquiv_symm, Ideal.mem_comap, mem_asIdeal_conjPlace_iff, hx]
 
 /-- **The adelic extension of the conjugate embedding.** For a CM field `E`, the extension of
-`σ ∘ conj` to the finite adeles, applied to the conjugate of a finite adele `a`, is the extension
-of `σ` applied to `a`. -/
-theorem finiteAdeleRingExtension_comp_complexConj_star (a : FiniteAdeleRing (𝓞 E) E) :
-    (σ.comp (complexConj E : E →+* E)).finiteAdeleRingExtension p (star a) =
-      σ.finiteAdeleRingExtension p a := by
-  rw [show (complexConj E : E →+* E) = ((complexConj E).toRingEquiv : E →+* E) from rfl,
-    finiteAdeleRingExtension_comp_ringEquiv, RingHom.comp_apply, RingHom.coe_coe,
-    ← finiteAdeleConj_def, finiteAdeleConj_apply, star_star]
+`σ ∘ conj` to the finite adeles is the extension of `σ` precomposed with the conjugation of finite
+adeles: `(σ ∘ conj)_𝔸 a = σ_𝔸 (conj a)`. -/
+theorem finiteAdeleRingExtension_comp_complexConj_apply (a : FiniteAdeleRing (𝓞 E) E) :
+    (σ.comp (complexConj E : E →+* E)).finiteAdeleRingExtension p a =
+      σ.finiteAdeleRingExtension p (star a) := by
+  rw [← AlgEquiv.toRingEquiv_toRingHom, finiteAdeleRingExtension_comp_ringEquiv,
+    RingHom.comp_apply, RingHom.coe_coe, ← finiteAdeleConj_def, finiteAdeleConj_apply]
 
 end RingHom
