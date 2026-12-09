@@ -40,7 +40,9 @@ exactness is proved by diagram chases up to refinements
 * `TauCeti.ExactCouple.iterate`: the iterated derived couples.
 * `TauCeti.ExactCouple.spectralSequence`: the spectral sequence of an exact couple, starting at
   the page `1`.
-* `TauCeti.ExactCouple.isIso_i_of_isZero`: if `E` vanishes, every `i` is an isomorphism.
+* `TauCeti.ExactCouple.isIso_i_of_isZero`: `i : D x ⟶ D (x + a)` is an isomorphism when
+  `E (x - c)` and `E (x + a + b)` vanish; `TauCeti.ExactCouple.isIso_i_of_forall_isZero`: if `E`
+  vanishes, every `i` is an isomorphism.
 
 ## References
 
@@ -48,7 +50,7 @@ exactness is proved by diagram chases up to refinements
 * J. M. Boardman, *Conditionally convergent spectral sequences*, §0.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 namespace TauCeti
 
@@ -117,7 +119,7 @@ lemma d_comp_k ⦃x y z : κ⦄ (hxy : x + c + b = y) (hyz : y + c = z) :
   simp [d]
 
 /-- The same exact couple, with the degree `b` of `j` rewritten along an equality `b = b'`. -/
-@[simps D E i k]
+@[expose, simps D E i k]
 def ofDegreeEq {b' : κ} (hb : b = b') : ExactCouple C a b' c where
   D := X.D
   E := X.E
@@ -142,13 +144,17 @@ section Abelian
 
 variable [Abelian C] {κ : Type*} [AddCommGroup κ] {a b c : κ} (X : ExactCouple C a b c)
 
-/-- If every `E x` is zero, every map `i` of the couple is an isomorphism. -/
-lemma isIso_i_of_isZero (hE : ∀ x, IsZero (X.E x)) ⦃x y : κ⦄ (h : x + a = y) :
-    IsIso (X.i h) := by
-  have : Mono (X.i h) :=
-    (X.exact_ki (sub_add_cancel x c) h).mono_g ((hE _).eq_of_src _ _)
-  have : Epi (X.i h) := (X.exact_ij h rfl).epi_f ((hE _).eq_of_tgt _ _)
+/-- The map `i : D x ⟶ D y` is an isomorphism when `E (x - c)` and `E (y + b)` are zero. -/
+lemma isIso_i_of_isZero ⦃x y : κ⦄ (h : x + a = y) (h₁ : IsZero (X.E (x - c)))
+    (h₂ : IsZero (X.E (y + b))) : IsIso (X.i h) := by
+  have : Mono (X.i h) := (X.exact_ki (sub_add_cancel x c) h).mono_g (h₁.eq_of_src _ _)
+  have : Epi (X.i h) := (X.exact_ij h rfl).epi_f (h₂.eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
+
+/-- If every `E x` is zero, every map `i` of the couple is an isomorphism. -/
+lemma isIso_i_of_forall_isZero (hE : ∀ x, IsZero (X.E x)) ⦃x y : κ⦄ (h : x + a = y) :
+    IsIso (X.i h) :=
+  X.isIso_i_of_isZero h (hE _) (hE _)
 
 /-- The short complex `E (y - (c + b)) ⟶ E y ⟶ E (y + (c + b))` of differentials `d`, whose
 homology is the object `E' y` of the derived couple. -/
@@ -159,11 +165,13 @@ abbrev shortComplex (y : κ) : ShortComplex C :=
 open scoped Classical in
 /-- The objects `E x` with the differentials `d`, as a complex of shape `ComplexShape.up' v`
 for any `v = c + b`. -/
+@[expose]
 def eComplex (v : κ) (hv : c + b = v) : HomologicalComplex C (ComplexShape.up' v) where
   X := X.E
   d x y := if h : x + v = y then X.d (by rw [add_assoc, hv]; exact h) else 0
   shape _ _ h := dite_eq_right h
   d_comp_d' x y z hxy hyz := by
+    -- `(ComplexShape.up' v).Rel x y` is `x + v = y` by definition; `rw` needs the unfolded form.
     rw [dite_eq_left (show x + v = y from hxy), dite_eq_left (show y + v = z from hyz)]
     exact X.d_comp_d _ _
 
@@ -189,6 +197,30 @@ def eComplexHomologyIso (v : κ) (hv : c + b = v) (y : κ) :
           (show y - (c + b) + c + b = y by abel)])
         (by simp [X.eComplex_d _ rfl rfl (add_assoc y c b)]))
 
+lemma eComplex_iCycles_comp_shortComplex_g (v : κ) (hv : c + b = v) (y : κ) :
+    (X.eComplex v hv).iCycles y ≫ (X.shortComplex y).g = 0 := by
+  subst hv
+  dsimp only
+  rw [← X.eComplex_d _ rfl rfl (add_assoc y c b)]
+  exact (X.eComplex _ rfl).iCycles_d _ _
+
+/-- The isomorphism `TauCeti.ExactCouple.eComplexHomologyIso` sends the class of a cycle of
+`TauCeti.ExactCouple.eComplex` to its class in the homology of
+`TauCeti.ExactCouple.shortComplex`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_comp_eComplexHomologyIso_hom (v : κ) (hv : c + b = v) (y : κ) :
+    (X.eComplex v hv).homologyπ y ≫ (X.eComplexHomologyIso v hv y).hom =
+      (X.shortComplex y).liftCycles ((X.eComplex v hv).iCycles y)
+        (X.eComplex_iCycles_comp_shortComplex_g v hv y) ≫ (X.shortComplex y).homologyπ := by
+  subst hv
+  simp only [eComplexHomologyIso, Iso.trans_hom, ShortComplex.homologyMapIso_hom]
+  rw [HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyπ_naturality, ← assoc]
+  congr 1
+  rw [← cancel_mono (X.shortComplex y).iCycles]
+  refine Eq.trans ?_ ((X.shortComplex y).liftCycles_i _ _).symm
+  rw [assoc, ShortComplex.cyclesMap_i, HomologicalComplex.cyclesIsoSc'_hom_iCycles_assoc]
+  exact comp_id _
+
 /-! ### The derived couple -/
 
 /-- The object `D' y` of the derived couple: the image of `i : D (y - a) ⟶ D y`. -/
@@ -213,9 +245,16 @@ def toDerivedD ⦃x y : κ⦄ (h : x + a = y) : X.D x ⟶ X.derivedD y :=
 lemma toDerivedD_ι ⦃x y : κ⦄ (h : x + a = y) : X.toDerivedD h ≫ X.derivedDι y = X.i h :=
   kernel.lift_ι _ _ _
 
+/-- At the index `y - a`, the corestriction `TauCeti.ExactCouple.toDerivedD` is
+`CategoryTheory.Abelian.factorThruImage`. -/
+lemma toDerivedD_eq_factorThruImage (y : κ) :
+    X.toDerivedD (sub_add_cancel y a) = Abelian.factorThruImage (X.i (sub_add_cancel y a)) := by
+  simp [← cancel_mono (X.derivedDι y)]
+
 instance ⦃x y : κ⦄ (h : x + a = y) : Epi (X.toDerivedD h) := by
   obtain rfl : x = y - a := eq_sub_of_add_eq h
-  exact (inferInstance : Epi (Abelian.factorThruImage (X.i (sub_add_cancel y a))))
+  rw [toDerivedD_eq_factorThruImage]
+  infer_instance
 
 @[reassoc (attr := simp)]
 lemma k_comp_toDerivedD ⦃x y z : κ⦄ (hxy : x + c = y) (hyz : y + a = z) :
@@ -226,12 +265,14 @@ lemma k_comp_toDerivedD ⦃x y z : κ⦄ (hxy : x + c = y) (hyz : y + a = z) :
 lemma derivedDι_comp_j (y : κ) ⦃z : κ⦄ (h : y + b = z) : X.derivedDι y ≫ X.j h = 0 := by
   simp [← cancel_epi (X.toDerivedD (sub_add_cancel y a))]
 
+@[reassoc (attr := simp)]
+lemma i_comp_cokernel_π_derivedDι ⦃x y : κ⦄ (h : x + a = y) :
+    X.i h ≫ cokernel.π (X.derivedDι y) = 0 := by
+  rw [← X.toDerivedD_ι h, assoc, cokernel.condition, comp_zero]
+
 /-- The map `i' : D' x ⟶ D' y` of the derived couple, the restriction of `i`. -/
 def derivedI ⦃x y : κ⦄ (h : x + a = y) : X.derivedD x ⟶ X.derivedD y :=
-  Abelian.monoLift (X.derivedDι y) (X.derivedDι x ≫ X.i h) (by
-    rw [← cancel_epi (X.toDerivedD (sub_add_cancel x a)), comp_zero, ← assoc, ← assoc,
-      toDerivedD_ι, ← X.toDerivedD_ι h]
-    simp only [assoc, cokernel.condition, comp_zero])
+  Abelian.monoLift (X.derivedDι y) (X.derivedDι x ≫ X.i h) (by simp)
 
 @[reassoc (attr := simp)]
 lemma derivedI_ι ⦃x y : κ⦄ (h : x + a = y) :
@@ -248,21 +289,29 @@ lemma toDerivedD_comp_derivedI ⦃w x y u : κ⦄ (hwx : w + a = x) (hxy : x + a
 lemma j_comp_shortComplex_g ⦃x y : κ⦄ (h : x + b = y) : X.j h ≫ (X.shortComplex y).g = 0 :=
   X.j_comp_d _ _
 
+/-- The class of `j(u)` vanishes for `u` in the kernel of the corestriction
+`TauCeti.ExactCouple.toDerivedD`: such a `u` is killed by `i`, hence is `k(e)`, and then `j(u)` is
+the boundary `d(e)`. -/
+lemma kernel_ι_toDerivedD_comp_liftCycles_j_homologyπ ⦃w x y : κ⦄ (hwx : w + a = x)
+    (hwy : w + b = y) :
+    kernel.ι (X.toDerivedD hwx) ≫ (X.shortComplex y).liftCycles (X.j hwy)
+      (X.j_comp_shortComplex_g hwy) ≫ (X.shortComplex y).homologyπ = 0 := by
+  obtain ⟨A', π, _, e, he⟩ := (X.exact_ki (show y - (c + b) + c = w by rw [← hwy]; abel)
+    hwx).exact_up_to_refinements _ (show kernel.ι _ ≫ X.i hwx = 0 by
+      rw [← X.toDerivedD_ι hwx, kernel.condition_assoc, zero_comp])
+  rw [← cancel_epi π, comp_zero, reassoc_of% he, ShortComplex.comp_liftCycles_assoc,
+    ShortComplex.comp_liftCycles_assoc]
+  exact (X.shortComplex y).liftCycles_homologyπ_eq_zero_of_boundary _ e
+    (congrArg (e ≫ ·) (X.d_eq _ _ _).symm)
+
 /-- The map `j' : D' x ⟶ E' y` of the derived couple, of degree `b'` with `b' + a = b`: it sends
 `i(u)` to the class of `j(u)`. -/
 def derivedJ {b' : κ} (hb : b' + a = b) ⦃x y : κ⦄ (h : x + b' = y) :
     X.derivedD x ⟶ X.derivedE y :=
   Abelian.epiDesc (X.toDerivedD (sub_add_cancel x a))
     ((X.shortComplex y).liftCycles (X.j (show x - a + b = y by rw [← h, ← hb]; abel))
-      (X.j_comp_shortComplex_g _) ≫ (X.shortComplex y).homologyπ) (by
-      obtain ⟨A', π, _, e, he⟩ := (X.exact_ki (show y - (c + b) + c = x - a by
-        rw [← h, ← hb]; abel) (sub_add_cancel x a)).exact_up_to_refinements _
-          (show kernel.ι _ ≫ X.i _ = 0 by
-            rw [← X.toDerivedD_ι (sub_add_cancel x a), kernel.condition_assoc, zero_comp])
-      rw [← cancel_epi π, comp_zero, reassoc_of% he, ShortComplex.comp_liftCycles_assoc,
-        ShortComplex.comp_liftCycles_assoc]
-      exact (X.shortComplex y).liftCycles_homologyπ_eq_zero_of_boundary _ e
-        (congrArg (e ≫ ·) (X.d_eq _ _ _).symm))
+      (X.j_comp_shortComplex_g _) ≫ (X.shortComplex y).homologyπ)
+    (X.kernel_ι_toDerivedD_comp_liftCycles_j_homologyπ _ _)
 
 @[reassoc]
 lemma toDerivedD_comp_derivedJ {b' : κ} (hb : b' + a = b) ⦃w x y : κ⦄ (hwx : w + a = x)
@@ -280,19 +329,23 @@ lemma iCycles_comp_k_comp_j ⦃x y z : κ⦄ (hxy : x + c = y) (hyz : y + b = z)
   rw [← X.d_eq (add_assoc x c b) hxy hyz]
   exact (X.shortComplex x).iCycles_g
 
+/-- The image of `k` on cycles of `d` lies in the image `D' y` of `i`: a cycle `e` has
+`j(k(e)) = 0`, so `k(e)` is `i(u)`. -/
+@[reassoc (attr := simp)]
+lemma iCycles_comp_k_comp_cokernel_π_derivedDι ⦃x y : κ⦄ (h : x + c = y) :
+    (X.shortComplex x).iCycles ≫ X.k h ≫ cokernel.π (X.derivedDι y) = 0 := by
+  rw [← assoc]
+  refine (CokernelCofork.IsColimit.comp_π_eq_zero_iff_up_to_refinements
+    (cokernelIsCokernel _) _).2 ?_
+  obtain ⟨A', π, _, u, hu⟩ := (X.exact_ij (sub_add_cancel y a) rfl).exact_up_to_refinements
+    ((X.shortComplex x).iCycles ≫ X.k h) (by simp)
+  exact ⟨A', π, inferInstance, u ≫ X.toDerivedD _, by simpa using hu⟩
+
 /-- The map `k' : E' x ⟶ D' y` of the derived couple, induced by `k`. -/
 def derivedK ⦃x y : κ⦄ (h : x + c = y) : X.derivedE x ⟶ X.derivedD y :=
   (X.shortComplex x).descHomology
-    (Abelian.monoLift (X.derivedDι y) ((X.shortComplex x).iCycles ≫ X.k h) (by
-      refine (CokernelCofork.IsColimit.comp_π_eq_zero_iff_up_to_refinements
-        (cokernelIsCokernel _) _).2 ?_
-      obtain ⟨A', π, _, u, hu⟩ := (X.exact_ij (sub_add_cancel y a) rfl).exact_up_to_refinements
-        ((X.shortComplex x).iCycles ≫ X.k h) (by rw [assoc]; exact X.iCycles_comp_k_comp_j h rfl)
-      exact ⟨A', π, inferInstance, u ≫ X.toDerivedD _, by simpa using hu⟩))
-    (by
-      rw [← cancel_mono (X.derivedDι y), assoc, Abelian.monoLift_comp, ← assoc,
-        ShortComplex.toCycles_i]
-      simp)
+    (Abelian.monoLift (X.derivedDι y) ((X.shortComplex x).iCycles ≫ X.k h) (by simp))
+    (by simp [← cancel_mono (X.derivedDι y)])
 
 @[reassoc (attr := simp)]
 lemma homologyπ_derivedK_ι ⦃x y : κ⦄ (h : x + c = y) :
@@ -401,6 +454,7 @@ lemma derived_exact_ki ⦃x y z : κ⦄ (hxy : x + c = y) (hyz : y + a = z) :
 /-- The derived couple of an exact couple: `D' = im i`, `E' = ker d / im d`, with the maps
 `i'`, `j'` and `k'` induced by `i`, by `i(u) ↦ [j(u)]` and by `k`. The map `j'` has degree `b'`
 for `b' + a = b`. -/
+@[expose]
 def derived (b' : κ) (hb : b' + a = b) : ExactCouple C a b' c where
   D := X.derivedD
   E := X.derivedE
@@ -426,13 +480,14 @@ variable (b' : κ) (hb : b' + a = b)
 
 end Derived
 
-/-- If every `E x` is zero, so is every `E' x` of the derived couple. -/
-lemma isZero_derivedE (hE : ∀ x, IsZero (X.E x)) (y : κ) : IsZero (X.derivedE y) :=
-  ShortComplex.isZero_homology_of_isZero_X₂ _ (hE y)
+/-- If `E y` is zero, so is the object `E' y` of the derived couple. -/
+lemma isZero_derivedE {y : κ} (hy : IsZero (X.E y)) : IsZero (X.derivedE y) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ hy
 
 /-! ### The spectral sequence of an exact couple -/
 
 /-- The `n`-th derived couple of an exact couple; its map `j` has degree `b - n • a`. -/
+@[expose]
 def iterate : (n : ℕ) → ExactCouple C a (b - n • a) c
   | 0 => X.ofDegreeEq (by simp)
   | n + 1 => (iterate n).derived _ (by rw [succ_nsmul]; abel)
@@ -454,16 +509,17 @@ lemma iterate_E_eq_derivedE ⦃n m : ℕ⦄ (h : n + 1 = m) (y : κ) :
   subst h
   rfl
 
-/-- If every `E x` is zero, so is `E` of every iterated derived couple. -/
-lemma isZero_iterate_E (hE : ∀ x, IsZero (X.E x)) (n : ℕ) (y : κ) :
+/-- If `E y` is zero, so is `E y` of every iterated derived couple. -/
+lemma isZero_iterate_E (n : ℕ) {y : κ} (hy : IsZero (X.E y)) :
     IsZero ((X.iterate n).E y) := by
-  induction n generalizing y with
-  | zero => exact hE y
-  | succ n ih => exact (X.iterate n).isZero_derivedE ih y
+  induction n with
+  | zero => exact hy
+  | succ n ih => exact (X.iterate n).isZero_derivedE ih
 
 /-- The spectral sequence of an exact couple, starting at the page `1`: its `r`-th page is `E`
 of the `(r - 1)`-th derived couple, with the differential `d = j ∘ k` of that couple, of degree
 `c + b - (r - 1) • a`. -/
+@[expose]
 def spectralSequence :
     SpectralSequence C (fun r ↦ ComplexShape.up' (c + b - (r - 1) • a)) 1 where
   page r hr := (X.iterate (r - 1).toNat).eComplex _ (by
@@ -473,6 +529,14 @@ def spectralSequence :
     abel)
   iso r r' y hrr' hr := (X.iterate (r - 1).toNat).eComplexHomologyIso _ _ y ≪≫
     eqToIso (X.iterate_E_eq_derivedE (by omega) y).symm
+
+/-- The page `r` of the spectral sequence of an exact couple is the complex
+`TauCeti.ExactCouple.eComplex` of the `(r - 1)`-th derived couple. -/
+lemma spectralSequence_page (r : ℤ) (hr : 1 ≤ r) :
+    X.spectralSequence.page r hr = (X.iterate (r - 1).toNat).eComplex _ (by
+      rw [← natCast_zsmul, Int.toNat_of_nonneg (by omega)]
+      abel) :=
+  rfl
 
 @[simp]
 lemma spectralSequence_page_X (r : ℤ) (hr : 1 ≤ r) (y : κ) :
@@ -494,10 +558,25 @@ lemma spectralSequence_page_one_d ⦃x y : κ⦄ (h : x + c + b = y) :
     (X.spectralSequence.page 1).d x y = X.d h :=
   X.spectralSequence_page_d 1 le_rfl (by rw [← h]; simp [add_assoc]) (by simpa using h)
 
-/-- If every `E x` is zero, every page of the spectral sequence is zero. -/
-lemma isZero_spectralSequence_page_X (hE : ∀ x, IsZero (X.E x)) (r : ℤ) (hr : 1 ≤ r) (y : κ) :
+/-- The homology isomorphisms of the spectral sequence of an exact couple are the isomorphisms
+`TauCeti.ExactCouple.eComplexHomologyIso` of the derived couples, up to the identifications of the
+pages given by `TauCeti.ExactCouple.spectralSequence_page`. -/
+lemma spectralSequence_iso_hom (r r' : ℤ) (y : κ) (hrr' : r + 1 = r') (hr : 1 ≤ r) :
+    (X.spectralSequence.iso r r' y hrr' hr).hom =
+      eqToHom (by rw [X.spectralSequence_page r hr]) ≫
+        ((X.iterate (r - 1).toNat).eComplexHomologyIso (c + b - (r - 1) • a) (by
+          rw [← natCast_zsmul, Int.toNat_of_nonneg (by omega)]
+          abel) y).hom ≫
+        eqToHom ((X.iterate_E_eq_derivedE (n := (r - 1).toNat) (m := (r' - 1).toNat) (by omega)
+          y).symm.trans (X.spectralSequence_page_X r' (by omega) y).symm) := by
+  dsimp only [spectralSequence, Iso.trans_hom, eqToIso.hom]
+  exact (id_comp _).symm
+
+/-- If `E y` is zero, so is the object at `y` of every page of the spectral sequence. In
+particular, if every `E x` is zero, every page of the spectral sequence is zero. -/
+lemma isZero_spectralSequence_page_X (r : ℤ) (hr : 1 ≤ r) {y : κ} (hy : IsZero (X.E y)) :
     IsZero ((X.spectralSequence.page r hr).X y) :=
-  X.isZero_iterate_E hE _ y
+  X.isZero_iterate_E _ hy
 
 end Abelian
 
