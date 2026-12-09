@@ -36,6 +36,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   vanishes exactly when it vanishes on every vector.
 * `ContinuousAlternatingMap.ext_of_subsingleton`: two alternating maps of a subsingleton family
   of vectors agree when they agree on every constant family.
+* `ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff`: a linear map read as an alternating map
+  of one vector vanishes exactly when the linear map does.
 * `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map of two vectors changes sign
   when they are exchanged.
 * `ContinuousAlternatingMap.apply_vecCons_add_right`,
@@ -116,6 +118,18 @@ theorem ext_of_subsingleton {R M N ι : Type*} [Semiring R]
     exact h 0
   · rw [show w = fun _ ↦ w i from funext fun j ↦ by rw [Subsingleton.elim j i]]
     exact h (w i)
+
+/-- A continuous linear map read as an alternating map of a single vector vanishes exactly when
+the linear map does. -/
+@[simp]
+theorem ofSubsingleton_eq_zero_iff {R M N ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommMonoid N] [Module R N] [TopologicalSpace N] [Subsingleton ι] (i : ι)
+    {f : M →L[R] N} : ofSubsingleton R M N i f = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h ↦ ?_⟩
+  · simpa using congr($h fun _ ↦ v)
+  · ext
+    simp [h]
 
 /-- A continuous alternating map of two vectors changes sign when they are exchanged. -/
 theorem apply_vecCons_swap {R M N : Type*} [Semiring R]
