@@ -136,17 +136,39 @@ theorem transfer_eq_circleMappingTorus : B.transfer c = circleMappingTorus R u :
 `TauCeti.BottChainData.transfer_eq_circleMappingTorus`, a special contraction of the total Bott
 differential of `B` on `∏_C M C` onto the Bott differential of the finite model. It is a
 contraction of ungraded endomorphisms; for graded chains and contractions it is the homotopy
-equivalence `TauCeti.BottChainData.circleMappingTorusReductionHomotopyEquiv`. Its inclusion,
-projection and homotopy are those of `TauCeti.BottChainData.reduction`
-(`TauCeti.BottChainData.reductionOfTransferEq_incl`,
-`TauCeti.BottChainData.reductionOfTransferEq_proj`,
-`TauCeti.BottChainData.reductionOfTransferEq_homotopy`). -/
-noncomputable abbrev circleMappingTorusReduction :
+equivalence `TauCeti.BottChainData.circleMappingTorusReductionHomotopyEquiv`. -/
+noncomputable def circleMappingTorusReduction :
     LinearSpecialContraction B.differential (circleMappingTorus R u).differential :=
-  -- the body of an `abbrev` is exposed, so the private lemma is used only inside a proof
   B.reductionOfTransferEq c B.emitValue (B.pushforward_eq_zero_of_emitValue_le
-    (by exact B.receive_or_emit_eq_zero_of_circleMappingTorus hreceive hemit))
+    (B.receive_or_emit_eq_zero_of_circleMappingTorus hreceive hemit))
     (B.transfer_eq_circleMappingTorus c hrank hdim hreceive hemit hcomp)
+
+/-- The inclusion of the reduction of the circle mapping torus is `i - h X i`. -/
+@[simp]
+theorem circleMappingTorusReduction_incl :
+    (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).incl =
+      (B.diagonalContraction c).incl - (B.diagonalContraction c).homotopy ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).incl := by
+  rw [circleMappingTorusReduction, reductionOfTransferEq_incl, reduction_incl]
+
+/-- The projection of the reduction of the circle mapping torus is `p - p X h`. -/
+@[simp]
+theorem circleMappingTorusReduction_proj :
+    (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).proj =
+      (B.diagonalContraction c).proj - (B.diagonalContraction c).proj ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).homotopy := by
+  rw [circleMappingTorusReduction, reductionOfTransferEq_proj, reduction_proj]
+
+/-- The homotopy of the reduction of the circle mapping torus is `h - h X h`. -/
+@[simp]
+theorem circleMappingTorusReduction_homotopy :
+    (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).homotopy =
+      (B.diagonalContraction c).homotopy - (B.diagonalContraction c).homotopy ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).homotopy := by
+  rw [circleMappingTorusReduction, reductionOfTransferEq_homotopy, reduction_homotopy]
 
 end TauCeti.BottChainData
 
