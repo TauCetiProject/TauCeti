@@ -35,6 +35,10 @@ polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
 for nonnegative `u` and `v`.
 
+The numbers `choose m k · n (n - 1) ⋯ (n - k + 1)` are the coefficients in Leibniz's rule for the
+`n`-th derivative of `t ^ m exp t`. Since `n (n - 1) ⋯ (n - k + 1) ≤ n ^ k`, the binomial theorem
+bounds the sum `∑ₖ choose m k · n (n - 1) ⋯ (n - k + 1) · X ^ k · Y ^ (m - k)` by `(n X + Y) ^ m`.
+
 ## Main results
 
 * `TauCeti.choose_mul_pow_mul_pow_le_add_pow`: the single-term binomial bound
@@ -47,6 +51,9 @@ for nonnegative `u` and `v`.
 * `Nat.multichoose_le_pow`: `n.multichoose k ≤ n ^ k`.
 * `Nat.sum_range_descFactorial_mul_pow_le`: `∑_{k < N} m.descFactorial k · A ^ (m - k) ≤
   (m + A) ^ m` for `0 ≤ A` in an ordered commutative semiring.
+* `Nat.sum_range_choose_mul_descFactorial_mul_pow_le`:
+  `∑_{k < N} choose m k · n.descFactorial k · X ^ k · Y ^ (m - k) ≤ (n X + Y) ^ m` for `0 ≤ X, Y`
+  in an ordered commutative semiring.
 * `Nat.sum_range_factorial_mul_pow_le`: `∑_{k ≤ m} k! · A ^ k ≤ (1 + m A) ^ m` for `0 ≤ A` in an
   ordered commutative semiring.
 * `Nat.pow_mul_sum_range_choose_mul_mul`: weighting the terms of a binomial sum
@@ -165,6 +172,27 @@ theorem Nat.sum_range_descFactorial_mul_pow_le {α : Type*} [CommSemiring α] [P
   simpa only [one_pow, mul_one] using Nat.sum_range_mul_pow_mul_pow_le m
     (fun k hk ↦ (m.descFactorial_le_pow k).trans (Nat.le_mul_of_pos_left _ (Nat.choose_pos hk)))
     zero_le_one hA
+
+/-- The binomial sum `∑_{k < N} choose m k · n (n - 1) ⋯ (n - k + 1) · X ^ k · Y ^ (m - k)`, with
+descending-factorial weights, is at most `(n X + Y) ^ m` when `0 ≤ X, Y`, whatever the number `N`
+of terms: the terms with `k > m` vanish, and `n (n - 1) ⋯ (n - k + 1) ≤ n ^ k`. -/
+theorem Nat.sum_range_choose_mul_descFactorial_mul_pow_le {α : Type*} [CommSemiring α]
+    [PartialOrder α] [IsOrderedRing α] (m n N : ℕ) {X Y : α} (hX : 0 ≤ X) (hY : 0 ≤ Y) :
+    ∑ k ∈ range N, (m.choose k : α) * n.descFactorial k * X ^ k * Y ^ (m - k) ≤
+      (n * X + Y) ^ m := by
+  have hle : ∑ k ∈ range N, (m.choose k : α) * n.descFactorial k * X ^ k * Y ^ (m - k) ≤
+      ∑ k ∈ range (m + 1), (m.choose k : α) * n.descFactorial k * X ^ k * Y ^ (m - k) := by
+    rcases le_total N (m + 1) with h | h
+    · exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 h) fun _ _ _ ↦ by positivity
+    · refine (sum_subset (range_subset_range.2 h) fun k _ hk ↦ ?_).ge
+      rw [Nat.choose_eq_zero_of_lt (by simpa using hk), Nat.cast_zero, zero_mul, zero_mul,
+        zero_mul]
+  refine hle.trans ((sum_le_sum fun k _ ↦ ?_).trans (add_pow ((n : α) * X) Y m).ge)
+  have h : (n.descFactorial k : α) ≤ (n : α) ^ k := by
+    simpa only [Nat.cast_pow] using Nat.mono_cast (α := α) (n.descFactorial_le_pow k)
+  calc (m.choose k : α) * n.descFactorial k * X ^ k * Y ^ (m - k)
+      ≤ (m.choose k : α) * (n : α) ^ k * X ^ k * Y ^ (m - k) := by gcongr
+    _ = _ := by ring
 
 /-- The factorial-weighted power sum `∑_{k ≤ m} k! · A ^ k` is at most `(1 + m A) ^ m` when
 `0 ≤ A`, since `k! ≤ choose m k · m ^ k` for `k ≤ m`. -/

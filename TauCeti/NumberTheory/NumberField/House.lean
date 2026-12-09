@@ -13,6 +13,8 @@ public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.NumberTheory.NumberField.AdjoinPair
 
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.Data.Nat.Choose.Bounds
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Bounds on the house of an algebraic number
@@ -59,6 +61,12 @@ theorem.
   have a common denominator `δ ≥ 1` and a bound `G ≥ δ` on the houses of their multiples by `δ`.
 * `NumberField.exists_numberField_denominator`: finitely many algebraic numbers in a field of
   characteristic zero lie in a number field inside it, where they have such a common denominator.
+* `NumberField.mul_sum_natCast_mul_isIntegral_house_le`,
+  `NumberField.pow_sum_mul_prod_pow_isIntegral_house_le`: the sizes of combinations with natural
+  coefficients, and of products of powers, of numbers with a common denominator.
+* `NumberField.natCast_pow_mul_sum_choose_mul_descFactorial_isIntegral_house_le`: the size of the
+  Taylor coefficients of an exponential monomial `(ξ + t) ^ τ * exp (w * t)` with `ξ` and `w` of
+  denominator `δ`.
 
 ## References
 
@@ -232,6 +240,95 @@ theorem exists_numberField_denominator {Ω : Type*} [Field Ω] [CharZero Ω] {ι
         ∀ i, IsIntegral ℤ ((δ : F) * x' i) ∧ house ((δ : F) * x' i) ≤ G := by
   obtain ⟨F, hF, x', hx'⟩ := TauCeti.exists_numberField_comp hx
   exact ⟨F, hF, x', fun i ↦ congr_fun hx' i, exists_natCast_mul_isIntegral_house_le x'⟩
+
+/-! ### Sizes over a common denominator
+
+The lemmas below take numbers `x` with a common denominator `δ` and a bound for the house of
+`δ * x`, in the form in which `exists_natCast_mul_isIntegral_house_le` supplies them. -/
+
+section CommonDenominator
+
+/-- **Combinations with natural coefficients.** If every `δ * x i` with `i ∈ s` is an algebraic
+integer of house at most `H i`, then for natural numbers `c i` the product
+`δ * ∑ i ∈ s, c i * x i` is an algebraic integer of house at most `∑ i ∈ s, c i * H i`. -/
+theorem mul_sum_natCast_mul_isIntegral_house_le {ι : Type*} {s : Finset ι} {δ : K} {x : ι → K}
+    {H : ι → ℝ} (hx : ∀ i ∈ s, IsIntegral ℤ (δ * x i) ∧ house (δ * x i) ≤ H i) (c : ι → ℕ) :
+    IsIntegral ℤ (δ * ∑ i ∈ s, (c i : K) * x i) ∧
+      house (δ * ∑ i ∈ s, (c i : K) * x i) ≤ ∑ i ∈ s, c i * H i := by
+  have hterm (i : ι) : δ * ((c i : K) * x i) = (c i : K) * (δ * x i) := mul_left_comm _ _ _
+  simp only [mul_sum, hterm]
+  refine ⟨IsIntegral.sum _ fun i hi ↦ (isIntegral_natCast _).mul (hx i hi).1,
+    (house_sum_le_sum_house _ _).trans (sum_le_sum fun i hi ↦ ?_)⟩
+  rw [house_nat_mul]
+  exact mul_le_mul_of_nonneg_left (hx i hi).2 (Nat.cast_nonneg _)
+
+/-- **Products of powers.** If every `δ * x i` with `i ∈ s` is an algebraic integer of house at
+most `H i`, then `δ ^ (∑ i ∈ s, m i) * ∏ i ∈ s, x i ^ m i` is an algebraic integer of house at
+most `∏ i ∈ s, H i ^ m i`. -/
+theorem pow_sum_mul_prod_pow_isIntegral_house_le {ι : Type*} {s : Finset ι} {δ : K} {x : ι → K}
+    {H : ι → ℝ} (hx : ∀ i ∈ s, IsIntegral ℤ (δ * x i) ∧ house (δ * x i) ≤ H i) (m : ι → ℕ) :
+    IsIntegral ℤ (δ ^ (∑ i ∈ s, m i) * ∏ i ∈ s, x i ^ m i) ∧
+      house (δ ^ (∑ i ∈ s, m i) * ∏ i ∈ s, x i ^ m i) ≤ ∏ i ∈ s, H i ^ m i := by
+  have hpow (i : ι) : δ ^ m i * x i ^ m i = (δ * x i) ^ m i := (mul_pow _ _ _).symm
+  refine ⟨IsIntegral.pow_sum_mul_prod fun i hi ↦ ?_, house_pow_sum_mul_prod_le fun i hi ↦ ?_⟩
+  · rw [hpow]
+    exact (hx i hi).1.pow _
+  · rw [hpow]
+    exact house_pow_le_of_le (hx i hi).2 _
+
+/-- **Taylor coefficients of exponential monomials.** Let `δ` be a natural number such that
+`δ * ξ` and `δ * w` are algebraic integers of houses at most `B` and `W`, with `1 ≤ W`. Then
+`δ ^ (τ + σ)` times `∑ k ≤ σ, C(τ, k) σ (σ - 1) ⋯ (σ - k + 1) ξ ^ (τ - k) w ^ (σ - k)` is an
+algebraic integer of house at most `(δ² σ + B) ^ τ W ^ σ`. The sum is `σ !` times the coefficient
+of `t ^ σ` in the expansion of `(ξ + t) ^ τ * exp (w * t)`. -/
+theorem natCast_pow_mul_sum_choose_mul_descFactorial_isIntegral_house_le {δ : ℕ} {ξ w : K}
+    {B W : ℝ} (hξ : IsIntegral ℤ ((δ : K) * ξ) ∧ house ((δ : K) * ξ) ≤ B)
+    (hw : IsIntegral ℤ ((δ : K) * w) ∧ house ((δ : K) * w) ≤ W) (hW : 1 ≤ W) (τ σ : ℕ) :
+    IsIntegral ℤ ((δ : K) ^ (τ + σ) * ∑ k ∈ range (σ + 1),
+        ((τ.choose k * σ.descFactorial k : ℕ) : K) * ξ ^ (τ - k) * w ^ (σ - k)) ∧
+      house ((δ : K) ^ (τ + σ) * ∑ k ∈ range (σ + 1),
+        ((τ.choose k * σ.descFactorial k : ℕ) : K) * ξ ^ (τ - k) * w ^ (σ - k)) ≤
+        ((δ : ℝ) ^ 2 * σ + B) ^ τ * W ^ σ := by
+  have hB : 0 ≤ B := (house_nonneg _).trans hξ.2
+  have hterm : ∀ k ∈ range (σ + 1), (δ : K) ^ (τ + σ) *
+      (((τ.choose k * σ.descFactorial k : ℕ) : K) * ξ ^ (τ - k) * w ^ (σ - k)) =
+        ((τ.choose k * σ.descFactorial k * δ ^ (2 * k) : ℕ) : K) *
+          (((δ : K) * ξ) ^ (τ - k) * ((δ : K) * w) ^ (σ - k)) := by
+    intro k hk
+    obtain hkτ | hkτ := le_or_gt k τ
+    · have hτ : τ + σ = 2 * k + (τ - k) + (σ - k) := by
+        have := Nat.lt_succ_iff.1 (mem_range.1 hk)
+        omega
+      rw [hτ]
+      push_cast
+      ring
+    · simp [Nat.choose_eq_zero_of_lt hkτ]
+  have hbound : ∀ k ∈ range (σ + 1),
+      ((τ.choose k * σ.descFactorial k * δ ^ (2 * k) : ℕ) : ℝ) * (B ^ (τ - k) * W ^ (σ - k)) ≤
+        (τ.choose k : ℝ) * σ.descFactorial k * ((δ : ℝ) ^ 2) ^ k * B ^ (τ - k) * W ^ σ := by
+    intro k _
+    have hWk : W ^ (σ - k) ≤ W ^ σ := pow_le_pow_right₀ hW (Nat.sub_le σ k)
+    calc ((τ.choose k * σ.descFactorial k * δ ^ (2 * k) : ℕ) : ℝ) * (B ^ (τ - k) * W ^ (σ - k))
+        = (τ.choose k : ℝ) * σ.descFactorial k * ((δ : ℝ) ^ 2) ^ k * B ^ (τ - k) *
+          W ^ (σ - k) := by
+          push_cast
+          ring
+      _ ≤ _ := by gcongr
+  have hsum := Nat.sum_range_choose_mul_descFactorial_mul_pow_le τ σ (σ + 1)
+    (sq_nonneg (δ : ℝ)) hB
+  rw [mul_comm (σ : ℝ)] at hsum
+  refine ⟨IsIntegral.pow_mul_sum fun k hk ↦ ?_, (house_pow_mul_sum_le fun k hk ↦ ?_).trans
+    ((sum_le_sum hbound).trans ?_)⟩
+  · rw [hterm k hk]
+    exact (isIntegral_natCast _).mul ((hξ.1.pow _).mul (hw.1.pow _))
+  · rw [hterm k hk, house_nat_mul]
+    exact mul_le_mul_of_nonneg_left
+      (house_mul_le_of_le (house_pow_le_of_le hξ.2 _) (house_pow_le_of_le hw.2 _))
+      (Nat.cast_nonneg _)
+  · rw [← sum_mul]
+    exact mul_le_mul_of_nonneg_right hsum (pow_nonneg (zero_le_one.trans hW) σ)
+
+end CommonDenominator
 
 end Size
 
