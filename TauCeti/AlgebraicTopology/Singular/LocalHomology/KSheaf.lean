@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.KSheaf
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Compact
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.HalfSpace
 public import TauCeti.Topology.Sets.Compacts
 
 /-!
@@ -57,6 +58,9 @@ while `H₀(S¹, S¹ ∖ (K₁ ∪ K₂)) = H₀(S¹)` is not zero.
   K-presheaf is a K-sheaf.
 * `TauCeti.orientationKSheaf`: the orientation K-sheaf of a manifold, as an object of
   `TopCat.KSheaf`.
+* `TauCeti.isKSheaf_localHomologyKPresheaf_halfSpace`: for a manifold with boundary, the local
+  homology K-presheaf in the dimension is a K-sheaf, the orientation sheaf relative to the
+  boundary.
 
 ## References
 
@@ -192,5 +196,29 @@ lemma orientationKSheaf_obj :
   (rfl)
 
 end Manifold
+
+section HalfSpace
+
+variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ) {M : Type w} [TopologicalSpace M] [T2Space M]
+  {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : StrongDual ℝ E} {n : ℕ}
+
+/-- **The orientation sheaf of a manifold with boundary, relative to the boundary.** For a
+Hausdorff space `M` charted on the half-space `{x | 0 ≤ f x}` of a real normed space of
+dimension `n`, with `f ≠ 0`, the local homology K-presheaf `K ↦ Hₙ(M, M ∖ K)`, with coefficients
+in a module, is a K-sheaf. Its stalks are the local orientations at the interior points and
+vanish at the boundary points
+(`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero`): it is the
+orientation sheaf `o_(M rel ∂)` of `M` relative to its boundary. -/
+theorem isKSheaf_localHomologyKPresheaf_halfSpace [ChartedSpace ↥{x : E | 0 ≤ f x} M]
+    (hf : f ≠ 0) (hn : Module.finrank ℝ E = n) :
+    (localHomologyKPresheaf N M n).IsKSheaf :=
+  have : LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
+    (isClosed_le continuous_const f.continuous).locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
+  isKSheaf_localHomologyKPresheaf_of_isZero N fun K ↦
+    isZero_localHomology_of_isCompact_halfSpace N hf hn K.isCompact (Nat.lt_succ_self n)
+
+end HalfSpace
 
 end TauCeti
