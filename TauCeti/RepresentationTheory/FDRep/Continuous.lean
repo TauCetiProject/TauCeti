@@ -209,12 +209,12 @@ variable {k G V : Type*} [Field k] [TopologicalSpace k] [Monoid G] [TopologicalS
   [AddCommGroup V] [Module k V] {ρ : Representation k G V}
 
 /-- **Matrix coefficients of a subrepresentation are continuous** when those of the ambient
-representation are: a linear form on the subspace extends to the whole space, so each matrix
-coefficient `g ↦ f (σ g v)` of the subrepresentation is a matrix coefficient of `ρ`. -/
+representation are: if every `g ↦ f (ρ g v)` is continuous, so is every `g ↦ f (σ g v)`. -/
 theorem continuous_dual_apply_toRepresentation (σ : Subrepresentation ρ)
     (hρ : ∀ (f : Module.Dual k V) (v : V), Continuous fun g => f (ρ g v))
     (f : Module.Dual k σ.toSubmodule) (v : σ.toSubmodule) :
     Continuous fun g => f (σ.toRepresentation g v) := by
+  -- Extend `f` to the whole space; then each matrix coefficient of `σ` is one of `ρ`.
   obtain ⟨F, hF⟩ := LinearMap.exists_extend f
   have h (g : G) : f (σ.toRepresentation g v) = F (ρ g v) := by
     rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply, coe_toRepresentation_apply]

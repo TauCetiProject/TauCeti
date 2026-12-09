@@ -404,11 +404,9 @@ namespace Representation
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
 
 include hT in
-/-- **An irreducible continuous representation of the circle group has a Fourier character.** The
-group is commutative and `ℂ` is algebraically closed, so it acts through a linear character
-(`Representation.IsIrreducible.exists_linearCharacter_of_commute`); that character is a matrix
-coefficient, hence continuous, hence a Fourier character (`MonoidHom.exists_fourierChar_eq`), and on
-the line that carries the representation the trace character is that scalar.
+/-- **An irreducible continuous representation of the circle group has a Fourier character.** For
+a finite-dimensional irreducible representation of `Multiplicative (AddCircle T)` over `ℂ` with
+continuous matrix coefficients, the character is `x ↦ fourier n x` for some `n : ℤ`.
 
 This is the form of `ContRepresentation.exists_nonempty_equiv_fourierRep` for a carrier without a
 chosen norm, with continuity expressed through the matrix coefficients. -/
@@ -416,6 +414,9 @@ theorem IsIrreducible.exists_character_eq_fourier
     (ρ : Representation ℂ (Multiplicative (AddCircle T)) V) [hρirr : ρ.IsIrreducible]
     (hρ : ∀ (f : Module.Dual ℂ V) (v : V), Continuous fun g => f (ρ g v)) :
     ∃ n : ℤ, ∀ x, ρ.character x = AddCircle.fourier n x.toAdd := by
+  -- The group is commutative and `ℂ` is algebraically closed, so `ρ` acts through a linear
+  -- character `χ`; `χ` is a matrix coefficient, hence continuous, hence a Fourier character, and on
+  -- the line carrying `ρ` the trace character is that scalar.
   have := hρirr.nontrivial
   obtain ⟨χ, hχ⟩ := hρirr.exists_linearCharacter_of_commute ρ fun g h => (Commute.all g h).map ρ
   obtain ⟨v, hv⟩ := exists_ne (0 : V)

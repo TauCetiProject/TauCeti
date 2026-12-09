@@ -320,11 +320,10 @@ theorem fourierAddChar_injective (hT : T ≠ 0) :
     Function.Injective (fourierAddChar (T := T)) := fun _ _ h =>
   fourier_injective hT (ContinuousMap.ext fun x => DFunLike.congr_fun h x)
 
-/-- **The Fourier monomials are linearly independent** as functions on `AddCircle T`: they are
-pairwise distinct characters (`TauCeti.fourierAddChar_injective`), so this is Dedekind's lemma
-`linearIndependent_monoidHom`. -/
+/-- **The Fourier monomials are linearly independent** as functions on `AddCircle T`. -/
 theorem linearIndependent_fourier (hT : T ≠ 0) :
     LinearIndependent ℂ fun n : ℤ => ⇑(AddCircle.fourier (T := T) n) := by
+  -- The monomials are pairwise distinct characters, so this is Dedekind's lemma.
   have h : LinearIndependent ℂ (M := AddCircle T → ℂ)
       fun n : ℤ => ⇑(AddChar.toMonoidHomEquiv (fourierAddChar (T := T) n)) :=
     (linearIndependent_monoidHom (Multiplicative (AddCircle T)) ℂ).comp _
