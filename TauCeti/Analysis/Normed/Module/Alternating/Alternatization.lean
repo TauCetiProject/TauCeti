@@ -69,9 +69,11 @@ theorem ContinuousAlternatingMap.inv_factorial_smul_alternatizationL
     [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
     ((Fintype.card ι).factorial : 𝕜)⁻¹ •
       ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap = φ := by
-  -- The bundled map `alternatizationL` has `alternatization` as its underlying function.
   have h : ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap =
-      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap := rfl
+      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap := by
+    ext v
+    rw [ContinuousMultilinearMap.alternatizationL_apply,
+      ContinuousMultilinearMap.alternatization_apply_apply]
   rw [h, ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
     ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
 
