@@ -54,7 +54,9 @@ is finite exactly when `det A ≠ 0`
 `1 - A`, it counts the fixed points of the toral automorphism induced by `A`
 (`AddCircle.nat_card_fixedPoints_generalLinearGroup_smul`). When `det A ≠ 0` the map of the torus
 induced by `A` is moreover surjective, `[t]` being the image of `[A⁻¹ t]`
-(`Matrix.smulVecHom_addCircle_surjective`).
+(`Matrix.smulVecHom_addCircle_surjective`), and only then
+(`Matrix.smulVecHom_addCircle_surjective_iff`): when `det A = 0`, a nonzero integer vector `w` with
+`w A = 0` gives a character of the torus vanishing on the image of `A`.
 -/
 
 public section
@@ -348,5 +350,43 @@ theorem smulVecHom_addCircle_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq y
   refine ⟨fun i ↦ (((A.map ((↑) : ℤ → K))⁻¹ *ᵥ t) i : AddCircle p), ?_⟩
   rw [smulVecHom_coe_pi, mulVec_mulVec, mul_nonsing_inv _ (isUnit_det_map_intCast hA), one_mulVec]
+
+/-- **Surjectivity of an integer matrix acting on a torus.** A square integer matrix `A` induces a
+surjective map of the torus `ι → AddCircle p` exactly when `det A ≠ 0`. When `det A = 0`, a nonzero
+integer vector `w` with `w A = 0` gives a character `x ↦ ∑ i, w i • x i` of the torus which vanishes
+on the image of `A` but not on the whole torus. -/
+theorem smulVecHom_addCircle_surjective_iff (A : Matrix ι ι ℤ) :
+    Function.Surjective (A.smulVecHom (AddCircle p)) ↔ A.det ≠ 0 := by
+  refine ⟨fun hs hA ↦ ?_, smulVecHom_addCircle_surjective p⟩
+  obtain ⟨w, hw, hwA⟩ := exists_vecMul_eq_zero_iff.2 hA
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hw
+  -- The character `χ x = ∑ i, w i • x i` vanishes on the image of `A`, since `w A = 0`.
+  have hχ (x : ι → AddCircle p) : ∑ i, w i • A.smulVecHom (AddCircle p) x i = 0 := by
+    simp only [smulVecHom_apply, Finset.smul_sum, smul_smul]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.sum_smul]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    have hk : ∑ i, w i * A i k = 0 := by simpa [vecMul, dotProduct] using congrFun hwA k
+    rw [hk, zero_smul]
+  -- A point `[s]` of the circle which is not `0`: `s = p / 2` if `p ≠ 0`, and `s = 1` if `p = 0`.
+  obtain ⟨s, hs₀⟩ : ∃ s : K, (s : AddCircle p) ≠ 0 := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · exact ⟨1, fun h ↦ by simpa using (AddCircle.coe_eq_zero_iff (0 : K)).1 h⟩
+    · refine ⟨p / 2, fun h ↦ ?_⟩
+      obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff p).1 h
+      have h2 : ((2 * n : ℤ) : K) = ((1 : ℤ) : K) := by
+        rw [zsmul_eq_mul] at hn
+        push_cast
+        field_simp at hn ⊢
+        linear_combination hn
+      have := Int.cast_injective h2
+      omega
+  -- The point `y = (0, …, [s / w j], …, 0)` has character `[s] ≠ 0`.
+  obtain ⟨x, hx⟩ := hs (Pi.single j ((s / (w j : K) : K) : AddCircle p))
+  have h := hχ x
+  rw [hx, Fintype.sum_eq_single j fun i hi ↦ by rw [Pi.single_eq_of_ne hi, smul_zero],
+    Pi.single_eq_same, ← AddCircle.coe_zsmul, zsmul_eq_mul,
+    mul_div_cancel₀ s (Int.cast_ne_zero.2 hj)] at h
+  exact hs₀ h
 
 end Matrix
