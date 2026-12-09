@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -50,6 +51,8 @@ one factor after the other.
   similitude groups under multiplication and inversion.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
   a similitude `M J Mᵀ = r J` with unit multiplier satisfies `Mᵀ J M = r J`.
+* `TauCeti.inv_mul_inv_mul_transpose_inv_eq_inv_smul_inv`: the contragredient scales the inverse
+  Gram matrix by the inverse multiplier.
 * `Matrix.smul_transpose_map_mul_mul_mul_eq` and
   `Matrix.smul_transpose_map_mul_mul_eq_of_mul_eq_one`: twisted similitudes
   `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
@@ -216,6 +219,19 @@ theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
         simp only [← Matrix.mul_assoc, hJ, Matrix.neg_mul, Matrix.one_mul, neg_neg]
     _ = (r : R) • J := by
         rw [hJM, Matrix.mul_smul, Matrix.mul_one, neg_smul, neg_neg]
+
+/-- The contragredient of a similitude scales the inverse Gram matrix by the inverse
+multiplier. This also holds for singular matrices with the totalized inverse. -/
+theorem _root_.TauCeti.inv_mul_inv_mul_transpose_inv_eq_inv_smul_inv {n R : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R] {r J : Matrix n n R} {μ : Rˣ}
+    (h : rᵀ * J * r = (μ : R) • J) :
+    r⁻¹ * J⁻¹ * r⁻¹ᵀ = ((μ⁻¹ : Rˣ) : R) • J⁻¹ := by
+  by_cases hJ : IsUnit J.det
+  · have hi := congrArg (fun M : Matrix n n R => M⁻¹) h
+    simp only [Matrix.mul_inv_rev, ← transpose_nonsing_inv, ← Matrix.mul_assoc] at hi
+    rw [← Units.smul_def, inv_smul' J μ hJ, Units.smul_def] at hi
+    exact hi
+  · simp [nonsing_inv_apply_not_isUnit J hJ]
 
 section Twisted
 

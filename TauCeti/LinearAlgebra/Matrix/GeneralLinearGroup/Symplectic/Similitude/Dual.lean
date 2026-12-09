@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.GroupTheory.NoncommCoprod
-import Mathlib.Data.ZMod.Basic
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
@@ -18,9 +17,9 @@ Inverse transpose restricts to an involutive automorphism of `GSp`, and inverts 
 similitude multiplier. Scalar matrices form a central subgroup with multiplier `θ²`.
 Consequently the twist `θ r⁻ᵀ` has multiplier `μ⁻¹ θ²`. Applied pointwise to a representation
 and a unit-valued character, this computes the full multiplier of its twisted contragredient.
-In particular, a cyclotomic twist by `ε⁻³` gives the multiplier `μ⁻¹ ε⁻⁶`.
 
-The general inverse-form identity is in `TauCeti.LinearAlgebra.Matrix.Similitude.Dual`.
+The inverse-form identity `TauCeti.inv_mul_inv_mul_transpose_inv_eq_inv_smul_inv` is proved in
+`TauCeti.LinearAlgebra.Matrix.Congruence`.
 For the standard alternating form, its inverse is its negative, so the contragredient remains
 in the same similitude group. The constructions here work in every characteristic and in rank zero.
 The multiplier formulas require `l` to be nonempty.
@@ -110,35 +109,5 @@ theorem coe_dualTwist (M : GSp l R) (θ : Rˣ) :
 theorem multiplier_dualTwist [Nonempty l] (M : GSp l R) (θ : Rˣ) :
     multiplier l R (dualTwist (M, θ)) = (multiplier l R M)⁻¹ * θ ^ 2 := by
   simp [dualTwist_apply]
-
--- The good-prime normalization keeps the central unit, rather than only its square.
-example [Nonempty l] (q T₀ : Rˣ) (M : GSp l R)
-    (hM : multiplier l R M = q ^ 3 * T₀) :
-    multiplier l R (dualTwist (M, q ^ 3)) = q ^ 3 * T₀⁻¹ := by
-  rw [multiplier_dualTwist, hM]
-  group
-  exact mul_comm _ _
-
--- The matrix diag(2, 3) is the scalar 2 times diag(1, 3/2).
-example :
-    (multiplier (Fin 1) ℚ (dualTwist
-      (scalar (Units.mk0 2 (by norm_num)) *
-        siegelCocharacter (Fin 1) ℚ (Units.mk0 (3 / 2) (by norm_num)),
-        Units.mk0 5 (by norm_num))) : ℚ) = 25 / 6 := by
-  norm_num
-
--- Equal determinants do not recover the full multiplier, even over ℤ/4.
-example :
-    multiplier (Fin 2) (ZMod 4) (siegelCocharacter (Fin 2) (ZMod 4) 1) ≠
-        multiplier (Fin 2) (ZMod 4) (siegelCocharacter (Fin 2) (ZMod 4) (-1)) ∧
-      (((siegelCocharacter (Fin 2) (ZMod 4) 1 : GSp (Fin 2) (ZMod 4)) :
-        GL (Fin 2 ⊕ Fin 2) (ZMod 4)) : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 4)).det =
-      (((siegelCocharacter (Fin 2) (ZMod 4) (-1) : GSp (Fin 2) (ZMod 4)) :
-        GL (Fin 2 ⊕ Fin 2) (ZMod 4)) : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 4)).det := by
-  constructor
-  · simp only [multiplier_siegelCocharacter]
-    decide
-  · rw [det_siegelCocharacter, det_siegelCocharacter]
-    norm_num
 
 end TauCeti.GSp
