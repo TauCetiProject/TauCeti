@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Weighted cosecant row bound
@@ -107,14 +107,13 @@ private theorem integral_inv_sin_sq_pi_mul_spacing_le {d : ℝ} (hd : 0 < d) :
 private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : Finset ι}
     {x δ : ι → ℝ} {i : ι} (hi : i ∈ s)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
-    let z j := π * Int.fract (x j - x i)
-    let r j := π * δ j
-    (∀ j ∈ s.erase i, π * δ i / 2 ≤ z j - r j / 2 ∧ z j + r j / 2 ≤ π - π * δ i / 2) ∧
-      (∀ j ∈ s.erase i, ∀ k ∈ s.erase i, j ≠ k → r j ≤ |z j - z k|) := by
+    (∀ j ∈ s.erase i, π * δ i / 2 ≤ π * Int.fract (x j - x i) - π * δ j / 2 ∧
+      π * Int.fract (x j - x i) + π * δ j / 2 ≤ π - π * δ i / 2) ∧
+    (∀ j ∈ s.erase i, ∀ k ∈ s.erase i, j ≠ k →
+      π * δ j ≤ |π * Int.fract (x j - x i) - π * Int.fract (x k - x i)|) := by
   let y j := Int.fract (x j - x i)
   have hy (j) : ((y j : ℝ) : UnitAddCircle) = ((x j - x i : ℝ) : UnitAddCircle) :=
     AddCircle.coe_fract _
-  dsimp only
   constructor
   · intro j hj
     have hji := Finset.ne_of_mem_erase hj
@@ -140,14 +139,6 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
       ((hsep j (Finset.mem_of_mem_erase hj) k (Finset.mem_of_mem_erase hk) hne).trans hdist)
       pi_pos.le
 
-private theorem sin_sq_pi_mul_fract (t : ℝ) : sin (π * Int.fract t) ^ 2 = sin (π * t) ^ 2 := by
-  have h : π * Int.fract t = π * t + ((-⌊t⌋ : ℤ) : ℝ) * π := by
-    rw [← Int.self_sub_floor]
-    push_cast
-    ring
-  have hsq := congrArg (fun u : ℝ ↦ u ^ 2) (abs_sin_add_int_mul_pi (π * t) (-⌊t⌋))
-  simpa only [h, sq_abs] using hsq
-
 /-- The squared cosecant row at `i`, with varying spacing weights `δ j`, is at most
 `4 / (π² * δ i)`. Each `δ j` is a lower bound for all circular distances from `x j` to the
 other points. Only the reference spacing must be positive; negative weights contribute
@@ -166,9 +157,12 @@ theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
   -- Compare the scaled row with the integral between the two outer cutoffs.
   obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hi hsep
   have hmain := sum_spacing_mul_inv_sin_sq_le_integral (s.erase i)
+    (z := fun j ↦ π * Int.fract (x j - x i)) (r := fun j ↦ π * δ j)
     (by positivity : 0 < π * δ i / 2) (sub_lt_self π (by positivity : 0 < π * δ i / 2))
     (by linarith [mul_lt_mul_of_pos_left hd pi_pos]) hends hsep'
-  simp_rw [sin_sq_pi_mul_fract, mul_assoc, ← div_eq_mul_inv, ← Finset.mul_sum] at hmain
+  have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
+    fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
+  simp_rw [hper.apply_fract, mul_assoc, ← div_eq_mul_inv, ← Finset.mul_sum] at hmain
   exact (mul_le_mul_iff_right₀ pi_pos).mp <|
     (hmain.trans (integral_inv_sin_sq_pi_mul_spacing_le hδi)).trans_eq (by
       field_simp [pi_pos.ne', hδi.ne'])
