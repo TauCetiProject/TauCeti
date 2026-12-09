@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
-import TauCeti.Data.Int.Sign
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -60,6 +60,7 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
+* `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial, so `Δ_∞` does not vanish
   (`TauCeti.Fock.multiplier_ne_zero`).
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
@@ -140,10 +141,6 @@ theorem conjTranspose_signMatrix : (signMatrix ε)ᴴ = signMatrix ε := by
 
 theorem isUnit_signMatrix : IsUnit (signMatrix ε) :=
   ⟨⟨_, _, signMatrix_mul_signMatrix, signMatrix_mul_signMatrix⟩, rfl⟩
-
-/-- `U(ε)` is second countable, being a subspace of the matrices. -/
-instance : SecondCountableTopology (unitaryGroup ε) :=
-  (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).isEmbedding.secondCountableTopology
 
 /-- `U(ε)` is locally compact, being a closed subset of the matrices. -/
 instance : LocallyCompactSpace (unitaryGroup ε) :=
@@ -340,6 +337,42 @@ theorem holomorphicCoord_holomorphicCoord (x : ι → ℂ) :
   split_ifs <;> simp
 
 omit [DecidableEq ι] in
+/-- The holomorphic coordinates `ζ` preserve the measure `π^{-|ι|} dx`: on each coordinate `ζ` is
+the identity or the complex conjugation, a linear isometry of `ℂ`. -/
+theorem measurePreserving_holomorphicCoord :
+    MeasurePreserving (holomorphicCoord ε) (measure ι) (measure ι) := by
+  -- `ζ` acts coordinatewise, so it is a product of measure-preserving maps of `ℂ`.
+  have hζ : holomorphicCoord ε = fun (x : ι → ℂ) i ↦ if ε i = 1 then conj (x i) else x i :=
+    funext fun x ↦ funext fun i ↦ holomorphicCoord_apply x i
+  have h : MeasurePreserving (holomorphicCoord ε) (volume : Measure (ι → ℂ)) volume := by
+    rw [hζ]
+    refine volume_preserving_pi (α' := fun _ : ι ↦ ℂ) (β' := fun _ : ι ↦ ℂ)
+      (f := fun i (z : ℂ) ↦ if ε i = 1 then conj z else z) fun i ↦ ?_
+    split_ifs
+    · exact Complex.conjLIE.measurePreserving
+    · exact MeasurePreserving.id _
+  rw [measure_def]
+  exact h.smul_measure _
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The holomorphic coordinates `ζ` are a measurable embedding, being a measurable involution. -/
+theorem measurableEmbedding_holomorphicCoord :
+    MeasurableEmbedding (holomorphicCoord (ι := ι) ε) :=
+  have hm : Measurable (holomorphicCoord (ι := ι) ε) := .of_eval fun i ↦ by
+    simp_rw [holomorphicCoord_apply]
+    split_ifs
+    · exact Complex.continuous_conj.measurable.comp (measurable_pi_apply i)
+    · exact measurable_pi_apply i
+  (MeasurableEquiv.ofInvolutive _ holomorphicCoord_holomorphicCoord hm).measurableEmbedding
+
+omit [DecidableEq ι] in
+/-- The Gaussian is invariant under the holomorphic coordinates: `e(ζ(x)) = e(x)`. -/
+@[simp]
+theorem gaussian_holomorphicCoord (x : ι → ℂ) :
+    gaussian ι (holomorphicCoord ε x) = gaussian ι x := by
+  simp [gaussian_apply]
+
+omit [DecidableEq ι] in
 private theorem ofReal_norm_sq (z : ℂ) : (‖z‖ : ℂ) ^ 2 = conj z * z := (conj_mul' z).symm
 
 /-- **The reproducing kernel of the Gaussian**: with `ζ` the holomorphic coordinates,
@@ -435,6 +468,20 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem posBlock_apply (u : Matrix ι ι ℂ) (i j : {i // ε i ≠ -1}) : posBlock ε u i j = u i j :=
   (rfl)
 
+variable (ε) in
+omit [Fintype ι] [DecidableEq ι] in
+/-- The block `u₋₋` of a positive definite matrix is positive definite, being a principal
+submatrix. -/
+theorem posDef_negBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (negBlock ε u).PosDef :=
+  hu.submatrix Subtype.val_injective
+
+variable (ε) in
+omit [Fintype ι] [DecidableEq ι] in
+/-- The block `u₊₊` of a positive definite matrix is positive definite, being a principal
+submatrix. -/
+theorem posDef_posBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (posBlock ε u).PosDef :=
+  hu.submatrix Subtype.val_injective
+
 /-- The inverse of a signed unitary matrix is `J gᴴ J`, where `J = signMatrix ε`. -/
 theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
     (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
@@ -519,7 +566,7 @@ private theorem conjTranspose_posProj : (posProj ε)ᴴ = posProj ε := by
 /-- The determinant of `P₊ + P₋ x` is the minor of `x` on the indices of sign `-1`. -/
 private theorem det_posProjAdd (x : Matrix ι ι ℂ) : (posProjAdd ε x).det = (negBlock ε x).det := by
   let e := Equiv.sumCompl fun i ↦ ε i = -1
-  have h_pos (i : {i // ¬ ε i = -1}) : ε i = 1 := Int.units_eq_one_of_ne_neg_one i.property
+  have h_pos (i : {i // ¬ ε i = -1}) : ε i = 1 := (Int.units_eq_one_or _).resolve_right i.property
   have h_blocks : (posProjAdd ε x).submatrix e e =
       fromBlocks (negBlock ε x) (x.submatrix Subtype.val Subtype.val) 0 1 := by
     ext (i | i) (j | j)

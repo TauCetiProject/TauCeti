@@ -36,6 +36,13 @@ theorem pi_pow_le_factorial_of_eq_zero_or_seven_le {n : ℕ} (hn : n = 0 ∨ 7 �
       _ = ((n + 1).factorial : ℝ) := by
         rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, mul_comm]
 
+/-- When `n` is zero or at least seven, every natural power of `π ^ n / n!` is at most one. -/
+theorem pi_pow_div_factorial_pow_le_one_of_eq_zero_or_seven_le {n : ℕ}
+    (hn : n = 0 ∨ 7 ≤ n) (m : ℕ) : (π ^ n / (n.factorial : ℝ)) ^ m ≤ 1 := by
+  have h := (div_le_one (by positivity : 0 < (n.factorial : ℝ))).2
+    (pi_pow_le_factorial_of_eq_zero_or_seven_le hn)
+  exact pow_le_one₀ (by positivity) h
+
 /-- The factorial dominates the corresponding power of `π` exactly at zero and from seven on. -/
 theorem pi_pow_le_factorial_iff {n : ℕ} : π ^ n ≤ (n.factorial : ℝ) ↔ n = 0 ∨ 7 ≤ n := by
   refine ⟨fun h ↦ ?_, pi_pow_le_factorial_of_eq_zero_or_seven_le⟩
