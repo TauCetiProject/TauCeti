@@ -510,8 +510,8 @@ diffeomorphism of the torus `ι → AddCircle p` homotopic to the map `x ↦ A �
 perturbation of `x ↦ A • x`, and let `x i` be points of least periods `d i > 0`, one on each
 periodic orbit of `ψ`. Over a field `k` of characteristic zero, the pushforward of the orbit zeta
 function of the mapping torus of `ψ` along the integral time period is the image at `t = e^1` of the
-Lefschetz zeta function `exp (∑_{n ≥ 1} L(Aⁿ) tⁿ / n)` of `x ↦ A • x`, whose coefficients are the
-`det (1 - Aⁿ)` (`Matrix.lefschetzZeta_smulVecHom`). No iterate of `x ↦ A • x` needs to be
+Lefschetz zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f(x) = A • x`, whose Lefschetz numbers
+are `L(fⁿ) = det (1 - Aⁿ)` (`Matrix.lefschetzZeta_smulVecHom`). No iterate of `f` needs to be
 nondegenerate. -/
 theorem mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_homotopic_smul
     {ψ : (ι → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ),
