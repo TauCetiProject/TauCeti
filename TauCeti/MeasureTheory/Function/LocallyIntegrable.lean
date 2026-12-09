@@ -54,6 +54,9 @@ Pointwise suprema and infima of locally integrable functions are locally integra
 normed lattice with solid norm, and finite sums of functions locally integrable on a set are
 locally integrable on it.
 
+Local integrability is a local property: it holds on a set once it holds on an open neighbourhood
+of each point of the set.
+
 Local integrability on the trace `U ∩ s` of a closed set on an open set is local integrability on
 `U` for the measure restricted to `s`.
 
@@ -129,6 +132,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   `MeasureTheory.LocallyIntegrableOn.integrableOn_uIcc_of_Ici` on every `uIcc a b` with `a ≤ b`.
 * `MeasureTheory.locallyIntegrableOn_iff_forall_isCompact_closure`: characterization by
   relatively compact open subdomains.
+* `MeasureTheory.locallyIntegrableOn_of_forall_exists_mem_nhdsWithin`: local integrability on a
+  set follows from local integrability on a neighbourhood within it of each of its points.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
   null-measurable set is locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.indicator_of_isClosed`: local integrability of relative
@@ -414,6 +419,17 @@ namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] [TopologicalSpace X] {μ : Measure X}
 
+open Topology in
+/-- **Local integrability is local.** A function is locally integrable on a set `s` as soon as
+every point of `s` has a neighbourhood within `s` on which it is locally integrable. -/
+theorem locallyIntegrableOn_of_forall_exists_mem_nhdsWithin {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {f : X → ε} {s : Set X}
+    (h : ∀ x ∈ s, ∃ t ∈ 𝓝[s] x, LocallyIntegrableOn f t μ) :
+    LocallyIntegrableOn f s μ := by
+  intro x hx
+  obtain ⟨t, ht, hf⟩ := h x hx
+  exact (hf x (mem_of_mem_nhdsWithin hx ht)).filter_mono (nhdsWithin_le_of_mem ht)
+
 section RelativelyCompactSubdomains
 
 variable {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
@@ -428,13 +444,13 @@ theorem locallyIntegrableOn_iff_forall_isCompact_closure :
   constructor
   · intro hf V _ hV
     exact hf.mono_set (subset_closure.trans hV)
-  · intro h x hx
+  · intro h
+    refine locallyIntegrableOn_of_forall_exists_mem_nhdsWithin fun x hx => ?_
     obtain ⟨V, hVo, hxV, hVΩ, hVc⟩ :=
       exists_open_between_and_isCompact_closure isCompact_singleton Ω.isOpen
         (singleton_subset_iff.mpr hx)
-    have hf := h ⟨V, hVo⟩ hVc hVΩ x (hxV (mem_singleton x))
-    simp only [Opens.coe_mk, hVo.nhdsWithin_eq (hxV (mem_singleton x))] at hf
-    exact hf.filter_mono nhdsWithin_le_nhds
+    exact ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds (hxV (mem_singleton x))),
+      h ⟨V, hVo⟩ hVc hVΩ⟩
 
 end RelativelyCompactSubdomains
 

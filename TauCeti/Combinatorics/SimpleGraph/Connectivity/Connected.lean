@@ -30,6 +30,8 @@ components.
 
 * `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
   reachability.
+* `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
+  the ends of every edge of `G₁` are joined in `G₂`.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
@@ -176,6 +178,15 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
   induction p with
   | nil => rfl
   | cons hadj _ ih => exact (hf hadj).trans ih
+
+/-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
+`G₁`. -/
+theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V}
+    (h : ∀ ⦃a b⦄, G₁.Adj a b → G₂.Reachable a b) {u v : V} (huv : G₁.Reachable u v) :
+    G₂.Reachable u v := by
+  rw [reachable_iff_reflTransGen] at huv ⊢
+  exact Relation.ReflTransGen.lift' id
+    (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
 
 /-- The functions on the connected components of a graph are the functions on its vertices that
 are constant along its edges. -/

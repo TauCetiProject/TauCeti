@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
 # Hermitian spaces with an adelic frame over a CM field
@@ -201,22 +202,18 @@ embedding of `w` transposes the Hermitian matrix. -/
 theorem posDef_map_gram (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (φ : E →+* ℂ) :
     (V.gram.map φ).PosDef := by
   let w := InfinitePlace.mk φ
-  let f : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hf (a : InfiniteAdeleRing E) : f (star a) = star (f a) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply a w
-  have hw : f.comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding :=
-    InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w
   let A := (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))
   have hA : star A * V.gram.map (algebraMap E (InfiniteAdeleRing E)) * A = 1 := by
     simpa [A] using V.star_mul_gram_mul_fst
-  have heq : star (A.map f) * V.gram.map w.embedding * A.map f = 1 := by
-    have h := congrArg (Matrix.map · f) hA
-    simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, hw,
-      Matrix.map_one f (map_zero f) (map_one f), star_eq_conjTranspose,
-      Matrix.conjTranspose_map f hf] using h
+  have heq : star (A.map (infiniteAdeleToComplex E w)) * V.gram.map w.embedding *
+      A.map (infiniteAdeleToComplex E w) = 1 := by
+    have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) hA
+    simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
+      infiniteAdeleToComplex_comp_algebraMap, Matrix.map_one _ (map_zero _) (map_one _),
+      star_eq_conjTranspose, Matrix.conjTranspose_map _ (infiniteAdeleToComplex_star w)] using h
   have hpos : (V.gram.map w.embedding).PosDef := by
-    apply (V.frame.1.isUnit.map f.mapMatrix).posDef_star_left_conjugate_iff.mp
+    apply (V.frame.1.isUnit.map
+      (infiniteAdeleToComplex E w).mapMatrix).posDef_star_left_conjugate_iff.mp
     simpa only [RingHom.mapMatrix_apply, A, heq] using (Matrix.PosDef.one :
       (1 : Matrix ι ι ℂ).PosDef)
   -- The conjugate embedding transposes the Hermitian matrix, preserving positivity.
@@ -511,21 +508,14 @@ theorem exists_nsmul_mem_lattice_of_mem_lattice_smul {S : Set (adelicUnitaryGrou
     Units.continuous_val.comp (continuous_snd.comp continuous_subtypeVal)
   have hT : IsCompact T := isCompact_iUnion fun i ↦ isCompact_iUnion fun j ↦
     hS.image ((continuous_apply j).comp ((continuous_apply i).comp hfin))
-  obtain ⟨b, hb, hbT⟩ := FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles_of_isCompact hT
-  -- replace the denominator `b ∈ 𝓞_E` by the positive integer `N(b) ∈ (b)`
-  have hb0 : Ideal.span {b} ≠ ⊥ := Ideal.span_singleton_eq_bot.not.2 (nonZeroDivisors.ne_zero hb)
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (Ideal.absNorm_mem (Ideal.span {b}))
-  refine ⟨Ideal.absNorm (Ideal.span {b}), (Ideal.absNorm_eq_zero_iff.not.2 hb0), ?_⟩
+  obtain ⟨N, hN0, hNT⟩ :=
+    NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles_of_isCompact hT
+  refine ⟨N, hN0, ?_⟩
   intro h hh V y hy
-  set N := Ideal.absNorm (Ideal.span {b})
   set g := (h : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2
   have hN (i j : ι) : (N : 𝔸ᶠ[E]) * (g : Matrix ι ι 𝔸ᶠ[E]) i j ∈
-      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-    have hmem := hbT _ (Set.mem_iUnion₂.2 ⟨i, j, h, hh, rfl⟩)
-    have hNcb : (N : 𝔸ᶠ[E]) = algebraMap (𝓞 E) 𝔸ᶠ[E] c * algebraMap (𝓞 E) 𝔸ᶠ[E] b := by
-      rw [← map_mul, hc, map_natCast]
-    rw [hNcb, mul_assoc, mul_comm (algebraMap (𝓞 E) 𝔸ᶠ[E] b)]
-    exact mul_mem (Subalgebra.algebraMap_mem _ _) hmem
+      FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+    hNT _ (Set.mem_iUnion₂.2 ⟨i, j, h, hh, rfl⟩)
   -- `x_f⁻¹ (N y) = (N h_f) ((x h)_f⁻¹ y)`
   have hframe : (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
       (↑g : Matrix ι ι 𝔸ᶠ[E]) * (↑(MulOpposite.op h • V).frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) := by
