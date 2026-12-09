@@ -155,13 +155,15 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom
   -- The other critical points of index `n` have no entry into `x₁`.
   refine (coe_dgMorseMaxComponent_homologyMap_continuationHom hX₀ (θ := θ.comp φ) hf₀ hdense₀ hθ₀
     hc₀ S₀ 𝓕 hmax₀ hmax₁ hdim
-    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T)
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ (θ.comp φ)
+      (fun _ ↦ rfl) T)
     (fun x hx hne ↦ by rw [morseContinuationCocycle_ν, hT x hx hne, map_zero])
     (dgMorseComplexContinuationHom_def ..) α).trans ?_
   -- The entry from `x₀` is the push-forward of a `0`-chain, whose class counts loops.
   rw [ContinuationCocycle.indexClassicalClass_def, quotientMk_eq_groupAlgebraToLoopChainCohomology
       ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁
-        T).ν_mem_zero_of_eq (x := x₀) (y := x₁) (by rw [hmax₀, hmax₁, hdim])),
+        (θ.comp φ) (fun _ ↦ rfl) T).ν_mem_zero_of_eq (x := x₀) (y := x₁)
+          (by rw [hmax₀, hmax₁, hdim])),
     morseContinuationCocycle_ν, loopChainToGroupAlgebra_cubicalChainSumMap]
 
 /-- **Classes with nonzero component at the maximum under the continuation map along `φ`.** Under
