@@ -23,6 +23,19 @@ or error-integrability assumption is needed.
 
 The proof combines `TauCeti.IsFlowOn.dist_le_integral`, the coupling induced by the two time
 maps, and Minkowski's integral inequality `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top`.
+
+## References
+
+The quadratic-error precedents are the following results for probability laws and `p = 2`.
+The bound here extends the constant-Lipschitz setting to every `1 ≤ p < ∞` and s-finite
+initial measures, retaining the time-dependent exponential weight inside the integral.
+
+* J. Benton, G. Deligiannidis and A. Doucet, *Error bounds for flow matching methods*,
+  Transactions on Machine Learning Research, 2024,
+  [arXiv:2305.16860v2](https://arxiv.org/abs/2305.16860v2), Theorem 1
+  (which also allows a time-dependent Lipschitz constant).
+* M. S. Albergo and E. Vanden-Eijnden, *Building normalizing flows with stochastic interpolants*,
+  ICLR 2023, [arXiv:2209.15571v3](https://arxiv.org/abs/2209.15571v3), Proposition 3, equation (26).
 -/
 
 public section
