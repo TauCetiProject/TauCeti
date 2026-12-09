@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.RegularSolution
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 
 /-!
-# The recurrence in `ℓ` and the zero-energy case of the regular Coulomb function
+# The regular Coulomb function: recurrence in `ℓ`, ladder relations and zero energy
 
 For real `ε` and `ℓ : ℕ`, the regular Coulomb function `f(ε, ℓ; r) = r^{ℓ+1} ∑_k α_k r^k`
 (`TauCeti.coulombEnergyF`, DLMF 33.19.1) satisfies the three-term recurrence in `ℓ`
@@ -30,12 +31,19 @@ The recurrence is proved from the series. The coefficients `α^{(ℓ)}_k` of `f(
 `α^{(ℓ)}_{k+1} = (ℓ + 1)(k + 2ℓ + 4) α^{(ℓ+1)}_{k+1} - α^{(ℓ+1)}_k`, which does not involve `ε`
 and holds by induction on `k`; it is the coefficient form of the lowering relation
 `r f_ℓ = (ℓ + 1) r f'_{ℓ+1} + ((ℓ + 1)² - r) f_{ℓ+1}`. Together with the recurrence of the
-`α^{(ℓ+1)}_k` it gives the coefficient form of the raising relation (DLMF 33.17.3), and the two
-combine to the recurrence, coefficient by coefficient.
+`α^{(ℓ+1)}_k` it gives the coefficient form of the raising relation (DLMF 33.17.3). The two
+ladder relations follow from their coefficient forms and the series
+`r f'_ℓ = r^{ℓ+1} ∑_k (k + ℓ + 1) α_k r^k` of the derivative. The three-term recurrence
+(DLMF 33.17.1) is `(ℓ + 2)` times the lowering relation at `ℓ` plus `(ℓ + 1)` times the
+raising relation at `ℓ + 1`.
 
 ## Main results
 
 * `TauCeti.coulombEnergyF_recurrence`: the three-term recurrence in `ℓ` (DLMF 33.17.1).
+* `TauCeti.coulombEnergyF_raising`: the raising relation
+  `(ℓ + 1) r f'_ℓ = ((ℓ + 1)² - r) f_ℓ - (1 + (ℓ + 1)² ε) r f_{ℓ+1}` (DLMF 33.17.3).
+* `TauCeti.coulombEnergyF_lowering`: the lowering relation
+  `r f_ℓ = (ℓ + 1) r f'_{ℓ+1} + ((ℓ + 1)² - r) f_{ℓ+1}`.
 * `TauCeti.coulombEnergyCoeff_zero_left`: the coefficients `α_k` at `ε = 0`.
 * `TauCeti.coulombEnergyF_zero_left`: `f(0, ℓ; r) = (2r)^{1/2} J_{2ℓ+1}((8r)^{1/2})` for `r ≥ 0`
   (DLMF 33.20.1).
@@ -52,7 +60,9 @@ The statements follow the lean-DLMF project (B. Braams, `lean-DLMF`,
 `DLMF/Coulomb/Energy/Recurrence.lean`, proved there for `ℓ ≥ 1` from the Kummer form of `f`, and
 `coulombEnergyF_zero_eq_besselJ`, `coulombEnergyF_zero_eq_besselI` in
 `DLMF/Coulomb/Energy/Series.lean`, whose term-by-term comparison of the Bessel series is adapted
-here; the proof of the recurrence from the series is new.
+here; the proof of the recurrence from the series is new. The raising relation is
+`coulombEnergyF_deriv` in `DLMF/Coulomb/Energy/Recurrence.lean`, proved there from the Kummer
+form.
 -/
 
 public section
@@ -122,6 +132,85 @@ private theorem coulombEnergyCoeff_raise (ε : ℝ) (ℓ k : ℕ) :
   linear_combination ((ℓ : ℝ) + 1) * ((k : ℝ) + 2) * h2 + coulombEnergyCoeff_succ_eq_succ ε ℓ k +
     ((ℓ : ℝ) + 1) ^ 2 * hβ
 
+/-! ### The ladder relations -/
+
+/-- The derivative of `f(ε, ℓ; ·)` from the series: `∑_k k α_k r^k` converges, with sum `S`, and
+`r f'(r) = (ℓ + 1) f(r) + r^{ℓ+1} S`. -/
+private theorem exists_hasSum_natCast_mul_coulombEnergyCoeff (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
+    ∃ S : ℝ, HasSum (fun k : ℕ ↦ k * coulombEnergyCoeff ε ℓ k * r ^ k) S ∧
+      r * deriv (coulombEnergyF ε ℓ) r =
+        ((ℓ : ℝ) + 1) * coulombEnergyF ε ℓ r + r ^ (ℓ + 1) * S := by
+  have hg := hasFPowerSeriesOnBall_tsum_mul_pow (coulombEnergyCoeff ε ℓ) (r := ⊤) (by simp)
+    (FormalMultilinearSeries.le_radius_ofScalars_of_summable _
+      fun x _ _ ↦ summable_coulombEnergyCoeff_mul_pow_real ε ℓ x)
+  refine ⟨_, hg.hasSum_mul_deriv_ofScalars (y := r) (by simp), ?_⟩
+  have hd := (hasDerivAt_pow (ℓ + 1) r).fun_mul
+    (hg.analyticAt_of_mem (y := r) (by simp)).differentiableAt.hasDerivAt
+  rw [funext (coulombEnergyF_def ε ℓ), hd.deriv, Nat.add_sub_cancel]
+  push_cast
+  ring
+
+/-- **The raising relation** of the regular Coulomb function (DLMF 33.17.3): for every real `ε`
+and `r`, `(ℓ + 1) r f'(ε, ℓ; r) = ((ℓ + 1)² - r) f(ε, ℓ; r) - (1 + (ℓ + 1)² ε) r f(ε, ℓ + 1; r)`,
+the derivative being in `r`. -/
+theorem coulombEnergyF_raising (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
+    ((ℓ : ℝ) + 1) * r * deriv (coulombEnergyF ε ℓ) r =
+      (((ℓ : ℝ) + 1) ^ 2 - r) * coulombEnergyF ε ℓ r -
+        (1 + ((ℓ : ℝ) + 1) ^ 2 * ε) * r * coulombEnergyF ε (ℓ + 1) r := by
+  obtain ⟨S, hS, hd⟩ := exists_hasSum_natCast_mul_coulombEnergyCoeff ε ℓ r
+  have ha := (summable_coulombEnergyCoeff_mul_pow_real ε ℓ r).hasSum
+  have hb := (summable_coulombEnergyCoeff_mul_pow_real ε (ℓ + 1) r).hasSum
+  -- The coefficients of `r^{k+2}` in `(ℓ + 1) r ψ_ℓ' + r ψ_ℓ + (1 + (ℓ + 1)² ε) r² ψ_{ℓ+1}`
+  -- vanish by the raising relation of the coefficients.
+  have hsum := ((((hasSum_nat_add_iff' 2).2 hS).mul_left ((ℓ : ℝ) + 1)).add
+    (((hasSum_nat_add_iff' 1).2 ha).mul_left r)).add
+      (hb.mul_left ((1 + ((ℓ : ℝ) + 1) ^ 2 * ε) * r ^ 2))
+  have hterm : ∀ k : ℕ, ((ℓ : ℝ) + 1) * (((k + 2 : ℕ) : ℝ) * coulombEnergyCoeff ε ℓ (k + 2) *
+        r ^ (k + 2)) + r * (coulombEnergyCoeff ε ℓ (k + 1) * r ^ (k + 1)) +
+      (1 + ((ℓ : ℝ) + 1) ^ 2 * ε) * r ^ 2 * (coulombEnergyCoeff ε (ℓ + 1) k * r ^ k) = 0 :=
+    fun k ↦ by
+      push_cast
+      linear_combination r ^ (k + 2) * coulombEnergyCoeff_raise ε ℓ k
+  simp only [hterm, sum_range_succ, sum_range_zero, pow_zero, pow_one, zero_add, mul_one,
+    Nat.cast_zero, Nat.cast_one, zero_mul, one_mul] at hsum
+  simp only [coulombEnergyF_def] at hd ⊢
+  linear_combination ((ℓ : ℝ) + 1) * hd - r ^ (ℓ + 1) * (hasSum_zero.unique hsum) +
+    r ^ (ℓ + 2) * coulombEnergyCoeff_one_mul ε ℓ
+
+/-- **The lowering relation** of the regular Coulomb function: for every real `ε` and `r`,
+`r f(ε, ℓ; r) = (ℓ + 1) r f'(ε, ℓ + 1; r) + ((ℓ + 1)² - r) f(ε, ℓ + 1; r)`, the derivative being
+in `r`. -/
+theorem coulombEnergyF_lowering (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
+    r * coulombEnergyF ε ℓ r =
+      ((ℓ : ℝ) + 1) * r * deriv (coulombEnergyF ε (ℓ + 1)) r +
+        (((ℓ : ℝ) + 1) ^ 2 - r) * coulombEnergyF ε (ℓ + 1) r := by
+  obtain ⟨T, hT, hd⟩ := exists_hasSum_natCast_mul_coulombEnergyCoeff ε (ℓ + 1) r
+  have ha := (summable_coulombEnergyCoeff_mul_pow_real ε ℓ r).hasSum
+  have hb := (summable_coulombEnergyCoeff_mul_pow_real ε (ℓ + 1) r).hasSum
+  -- The coefficients of `r^{k+1}` in `ψ_ℓ` and in `(ℓ + 1)(2ℓ + 3) ψ_{ℓ+1} + (ℓ + 1) r ψ_{ℓ+1}'
+  -- - r ψ_{ℓ+1}` agree by the lowering relation of the coefficients.
+  have hsum := ((((hasSum_nat_add_iff' 1).2 hb).mul_left (((ℓ : ℝ) + 1) * (2 * ℓ + 3))).add
+    (((hasSum_nat_add_iff' 1).2 hT).mul_left ((ℓ : ℝ) + 1))).sub (hb.mul_left r)
+  have hterm : ∀ k : ℕ, ((ℓ : ℝ) + 1) * (2 * ℓ + 3) *
+        (coulombEnergyCoeff ε (ℓ + 1) (k + 1) * r ^ (k + 1)) +
+      ((ℓ : ℝ) + 1) * (((k + 1 : ℕ) : ℝ) * coulombEnergyCoeff ε (ℓ + 1) (k + 1) * r ^ (k + 1)) -
+        r * (coulombEnergyCoeff ε (ℓ + 1) k * r ^ k) =
+      coulombEnergyCoeff ε ℓ (k + 1) * r ^ (k + 1) := fun k ↦ by
+    push_cast
+    linear_combination (-r ^ (k + 1)) * coulombEnergyCoeff_succ_eq_succ ε ℓ k
+  simp only [hterm, sum_range_succ, sum_range_zero, pow_zero, zero_add, mul_one,
+    Nat.cast_zero, zero_mul] at hsum
+  have h := ((hasSum_nat_add_iff' 1).2 ha).unique hsum
+  simp only [sum_range_succ, sum_range_zero, pow_zero, zero_add, mul_one] at h
+  have hd' : r * deriv (coulombEnergyF ε (ℓ + 1)) r = ((ℓ : ℝ) + 2) * coulombEnergyF ε (ℓ + 1) r +
+      r ^ (ℓ + 2) * T := by
+    rw [hd]
+    push_cast
+    ring
+  simp only [coulombEnergyF_def] at hd' ⊢
+  linear_combination r ^ (ℓ + 2) * h - ((ℓ : ℝ) + 1) * hd' +
+    r ^ (ℓ + 2) * coulombEnergyCoeff_zero_eq_succ ε ℓ
+
 /-! ### The recurrence in `ℓ` -/
 
 /-- The three-term recurrence of the regular Coulomb function in `ℓ` (DLMF 33.17.1, written at
@@ -132,34 +221,9 @@ theorem coulombEnergyF_recurrence (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
     ((ℓ : ℝ) + 2) * r * coulombEnergyF ε ℓ r -
         (2 * ℓ + 3) * (((ℓ : ℝ) + 1) * (ℓ + 2) - r) * coulombEnergyF ε (ℓ + 1) r +
       ((ℓ : ℝ) + 1) * (1 + ((ℓ : ℝ) + 2) ^ 2 * ε) * r * coulombEnergyF ε (ℓ + 2) r = 0 := by
-  have ha := (summable_coulombEnergyCoeff_mul_pow_real ε ℓ r).hasSum
-  have hb := (summable_coulombEnergyCoeff_mul_pow_real ε (ℓ + 1) r).hasSum
-  have hc := (summable_coulombEnergyCoeff_mul_pow_real ε (ℓ + 2) r).hasSum
-  -- The coefficients of `r^{k+2}` in the series of `(f_ℓ, f_{ℓ+1}, r f_{ℓ+1}, r² f_{ℓ+2})/r^{ℓ+2}`
-  -- combine to `0`, by the lowering relation at `ℓ` and the raising relation at `ℓ + 1`.
-  have hsum := ((((hasSum_nat_add_iff' 2).2 ha).mul_left ((ℓ : ℝ) + 2)).sub
-    (((hasSum_nat_add_iff' 2).2 hb).mul_left
-      ((2 * (ℓ : ℝ) + 3) * (((ℓ : ℝ) + 1) * ((ℓ : ℝ) + 2))))).add
-    ((((hasSum_nat_add_iff' 1).2 hb).mul_left ((2 * (ℓ : ℝ) + 3) * r)).add
-      (hc.mul_left (((ℓ : ℝ) + 1) * (1 + ((ℓ : ℝ) + 2) ^ 2 * ε) * r ^ 2)))
-  have hterm : ∀ k : ℕ, ((ℓ : ℝ) + 2) * (coulombEnergyCoeff ε ℓ (k + 2) * r ^ (k + 2)) -
-      (2 * (ℓ : ℝ) + 3) * (((ℓ : ℝ) + 1) * ((ℓ : ℝ) + 2)) *
-        (coulombEnergyCoeff ε (ℓ + 1) (k + 2) * r ^ (k + 2)) +
-      ((2 * (ℓ : ℝ) + 3) * r * (coulombEnergyCoeff ε (ℓ + 1) (k + 1) * r ^ (k + 1)) +
-        ((ℓ : ℝ) + 1) * (1 + ((ℓ : ℝ) + 2) ^ 2 * ε) * r ^ 2 *
-          (coulombEnergyCoeff ε (ℓ + 2) k * r ^ k)) = 0 := fun k ↦ by
-    have hr := coulombEnergyCoeff_raise ε (ℓ + 1) k
-    have hl := coulombEnergyCoeff_succ_eq_succ ε ℓ (k + 1)
-    push_cast at hr hl
-    linear_combination r ^ (k + 2) * (((ℓ : ℝ) + 2) * hl + ((ℓ : ℝ) + 1) * hr)
-  simp only [hterm, sum_range_succ, sum_range_zero, pow_zero, pow_one, zero_add, mul_one] at hsum
-  have h0 := coulombEnergyCoeff_zero_eq_succ ε ℓ
-  have h1 := coulombEnergyCoeff_succ_eq_succ ε ℓ 0
-  have h1' := coulombEnergyCoeff_one_mul ε (ℓ + 1)
-  push_cast at h1 h1'
-  simp only [coulombEnergyF_def]
-  linear_combination (-r ^ (ℓ + 2)) * (hasSum_zero.unique hsum) +
-    r ^ (ℓ + 2) * (((ℓ : ℝ) + 2) * h0 + ((ℓ : ℝ) + 2) * r * h1 + ((ℓ : ℝ) + 1) * r * h1')
+  have hr := coulombEnergyF_raising ε (ℓ + 1) r
+  push_cast at hr
+  linear_combination ((ℓ : ℝ) + 2) * coulombEnergyF_lowering ε ℓ r + ((ℓ : ℝ) + 1) * hr
 
 /-! ### Zero energy -/
 
