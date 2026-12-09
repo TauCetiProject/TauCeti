@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.Additive.Sidon.Basic
+import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.Pow
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 import Mathlib.Tactic.LinearCombination
@@ -71,35 +72,6 @@ theorem mem_boseSet {θ : L} {x : ZMod n} :
   simp only [boseSet, mem_image, mem_filter, mem_range, and_assoc]
 
 end
-
-private theorem bose_order_factor : n = (q + 1) * (q - 1) := by
-  simpa using Nat.sq_sub_sq q 1
-
-/-- At most `q (q - 1)` residues modulo `q² - 1` have a representative not divisible by
-`q + 1`. -/
-private theorem bose_card_filter_not_dvd [NeZero n] :
-    #(univ.filter fun g : ZMod n => ¬q + 1 ∣ g.val) ≤ q * (q - 1) := by
-  have hlt {t : ℕ} (ht : t < q - 1) : (q + 1) * t < n := by
-    rw [bose_order_factor k]
-    exact (Nat.mul_lt_mul_left (Nat.succ_pos _)).2 ht
-  have hsub : (range (q - 1)).image (fun t : ℕ => (((q + 1) * t : ℕ) : ZMod n)) ⊆
-      univ.filter fun g : ZMod n => q + 1 ∣ g.val := by
-    intro g hg
-    obtain ⟨t, ht, rfl⟩ := mem_image.1 hg
-    rw [mem_filter, ZMod.val_natCast, Nat.mod_eq_of_lt (hlt (mem_range.1 ht))]
-    exact ⟨mem_univ _, dvd_mul_right _ _⟩
-  have hinj : Set.InjOn (fun t : ℕ => (((q + 1) * t : ℕ) : ZMod n)) (range (q - 1)) := by
-    intro s hs t ht hst
-    have := congrArg ZMod.val hst
-    simp only [ZMod.val_natCast, Nat.mod_eq_of_lt (hlt (mem_range.1 hs)),
-      Nat.mod_eq_of_lt (hlt (mem_range.1 ht))] at this
-    exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos _) this
-  have hM := card_le_card hsub
-  rw [card_image_of_injOn hinj, card_range] at hM
-  have htot := card_filter_add_card_filter_not (s := univ) (fun g : ZMod n => q + 1 ∣ g.val)
-  rw [card_univ, ZMod.card] at htot
-  have hn : n = q * (q - 1) + (q - 1) := by rw [bose_order_factor k, add_mul, one_mul]
-  omega
 
 variable [Field k] [CommRing L] [IsDomain L] [Algebra k L]
 
@@ -233,7 +205,7 @@ theorem not_dvd_val_sub_of_mem_boseSet (hθ : orderOf θ = n) {x y : ZMod n}
   rintro ⟨t, ht⟩
   -- `θ ^ (q + 1)` lies in the base field, so `θ` to the difference is some `algebraMap e`
   obtain ⟨c, hc⟩ := FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd (K := k) (a := θ)
-    (m := q + 1) (by rw [hθ, bose_order_factor k])
+    (m := q + 1) (by rw [hθ, (by simpa using Nat.sq_sub_sq q 1 : n = (q + 1) * (q - 1))])
   set x := boseResidue hθ a - boseResidue hθ b
   have hx : θ ^ x.val = algebraMap k L (c ^ t) := by rw [ht, pow_mul, ← hc, map_pow]
   have h := TauCeti.pow_val_add (hθ ▸ pow_orderOf_eq_one θ) (boseResidue hθ b) x
@@ -261,7 +233,9 @@ theorem existsUnique_sub_mem_boseSet (hθ : orderOf θ = n) {g : ZMod n}
     (fun x hx y hy hxy => ?_) ?_ (by simpa using hg)
   · simpa using not_dvd_val_sub_of_mem_boseSet hθ hx hy hxy
   · rw [card_boseSet hθ]
-    exact bose_card_filter_not_dvd k
+    -- `q² - 1 = (q + 1)(q - 1)`, so `(q + 1 - 1)(q - 1) = q (q - 1)` residues qualify
+    rw [ZMod.card_filter_not_dvd_val (a := q + 1) (b := q - 1)
+      (by simpa using (Nat.sq_sub_sq q 1).symm), Nat.add_sub_cancel]
 
 /-- **Bose's theorem.** For a generator of order `q² - 1`, Bose's set has `q` elements, is a
 Sidon set, and represents each residue modulo `q² - 1` whose representative is not divisible by

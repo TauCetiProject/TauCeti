@@ -70,6 +70,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.card_filter_not_self_dvd_val`: the residues whose representative the modulus does not
   divide, the base case of such a count.
 * `ZMod.card_filter_dvd_val_and_ne_zero`: the nonzero residues whose representative `k` divides.
+* `ZMod.card_filter_not_dvd_val`: modulo `a b`, exactly `(a - 1) b` residues have a
+  representative that `a` does not divide.
 * `ZMod.card_filter_not_isUnit_prime_pow`: modulo a positive prime power `p ^ k`, exactly
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
@@ -235,6 +237,32 @@ theorem card_filter_dvd_val_and_ne_zero [NeZero m] (k : ℕ) :
   refine card_nbij' val (↑) (fun z hz ↦ ?_) (fun i hi ↦ ?_) (fun z _ ↦ natCast_zmod_val z)
     fun i hi ↦ val_natCast_of_lt ?_ <;>
     simp_all [val_lt, Nat.mod_eq_of_lt, ← val_eq_zero]
+
+/-- **Counting the residues with representative not divisible by a factor.** Modulo `m = a b`,
+the representatives divisible by `a` are the `b` multiples `0, a, …, a (b - 1)`, so the other
+`(a - 1) b` residues have a representative that `a` does not divide. -/
+theorem card_filter_not_dvd_val [NeZero m] {a b : ℕ} (hab : a * b = m) :
+    #{z : ZMod m | ¬a ∣ z.val} = (a - 1) * b := by
+  have ha : a ≠ 0 := left_ne_zero_of_mul (hab ▸ NeZero.ne m)
+  have hb : b ≠ 0 := right_ne_zero_of_mul (hab ▸ NeZero.ne m)
+  -- `a` divides the representative of `0` and of `b - 1` nonzero residues
+  have hne := card_filter_dvd_val_and_ne_zero (m := m) a
+  have hdiv : (m - 1) / a = b - 1 := by
+    obtain ⟨a, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha
+    obtain ⟨b, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hb
+    have hsplit : (a + 1) * (b + 1) - 1 = a + (a + 1) * b := by ring_nf; omega
+    rw [← hab, hsplit, Nat.add_mul_div_left _ _ a.succ_pos, Nat.div_eq_of_lt a.lt_succ_self]
+    simp
+  have hzero : #{z : ZMod m | a ∣ z.val} = #{z : ZMod m | a ∣ z.val ∧ z ≠ 0} + 1 := by
+    rw [← card_insert_of_notMem (s := {z : ZMod m | a ∣ z.val ∧ z ≠ 0}) (a := 0) (by simp)]
+    congr 1
+    ext z
+    by_cases hz : z = 0 <;> simp [hz]
+  have htot := card_filter_add_card_filter_not (s := univ) (fun z : ZMod m ↦ a ∣ z.val)
+  rw [card_univ, ZMod.card, hzero, hne, hdiv] at htot
+  have hm : (a - 1) * b = m - b := by rw [Nat.sub_one_mul, hab]
+  rw [hm]
+  omega
 
 /-- **Counting the nonunits modulo a prime power.** Modulo a positive power `p ^ k` of a prime,
 the nonunits are the residues reducing to zero modulo `p`, so there are `p ^ (k - 1)` of them. -/
