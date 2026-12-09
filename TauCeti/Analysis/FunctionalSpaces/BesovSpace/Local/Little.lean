@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.LocalRegularity
+public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfVariables
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
@@ -35,15 +37,25 @@ that it can be read chart by chart on manifolds.
   (`Distribution.memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt`). For
   `1 < p ≤ ∞` every cut-off distribution `χ T` lies in some `b^s_{p,∞}`
   (`Distribution.exists_memLittleBesov_cutoffTempered`).
+* **Smooth points and conjugation.** Every distribution is `b^s_{p,∞}` near every point outside
+  its singular support, where its cut-offs are Schwartz functions
+  (`Distribution.isLocallyMemLittleBesovAt_of_notMem_singularSupport`). Its complex conjugate
+  is `b^s_{p,∞}` near the same points (`Distribution.isLocallyMemLittleBesovAt_conj_iff`), and so
+  is its real part (`Distribution.IsLocallyMemLittleBesovAt.re`).
 * **Invariance.** Being `b^s_{p,∞}` near a point is an invariant notion of local regularity
   (`Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt`): it is preserved by smooth
   multiples, restriction and pullback along smooth changes of variables
-  (`Distribution.isLocallyMemLittleBesovAt_compCLMOfOpenPartialHomeomorph_iff`).
+  (`Distribution.isLocallyMemLittleBesovAt_compCLMOfOpenPartialHomeomorph_iff`). Read as a notion
+  of microlocal regularity which does not depend on the covector, it is invariant as well
+  (`Distribution.isInvariantMicrolocalRegularity_isLocallyMemLittleBesovAt`), so it transfers to
+  distributional sections of vector bundles over manifolds.
 
 Local `b^s_{p,∞}` regularity implies local `B^s_{p,∞}` regularity
 (`Distribution.IsLocallyMemLittleBesovAt.isLocallyMemBesovAt`), and for `p < ∞` it follows from
 local `B^s_{p,q}` regularity with `q < ∞`
-(`Distribution.IsLocallyMemBesovAt.isLocallyMemLittleBesovAt_of_ne_top`).
+(`Distribution.IsLocallyMemBesovAt.isLocallyMemLittleBesovAt_of_ne_top`). For a regular
+distribution it does not depend on the add Haar measure defining it
+(`Distribution.isLocallyMemLittleBesovAt_ofFun_iff_volume`).
 
 ## References
 
@@ -188,17 +200,51 @@ theorem isLocallyMemLittleBesovAt_neg_iff :
     (-T).IsLocallyMemLittleBesovAt φ s p x ↔ T.IsLocallyMemLittleBesovAt φ s p x := by
   rw [← neg_one_smul ℂ T, isLocallyMemLittleBesovAt_smul_iff (neg_ne_zero.2 one_ne_zero)]
 
+/-- Local `b^s_{p,∞}` regularity of a regular distribution does not depend on the add Haar measure
+defining it. -/
+theorem isLocallyMemLittleBesovAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure]
+    {f : E → ℂ} :
+    (ofFun Ω f μ ⊤).IsLocallyMemLittleBesovAt φ s p x ↔
+      (ofFun Ω f volume ⊤).IsLocallyMemLittleBesovAt φ s p x := by
+  rw [ofFun_addHaar_eq_smul f μ volume, ← Complex.coe_smul]
+  exact isLocallyMemLittleBesovAt_smul_iff <| Complex.ofReal_ne_zero.2 <| NNReal.coe_ne_zero.2
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
+
 /-- The sum of two distributions `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
 theorem IsLocallyMemLittleBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemLittleBesovAt φ s p x)
     (hT : T.IsLocallyMemLittleBesovAt φ s p x) : (S + T).IsLocallyMemLittleBesovAt φ s p x :=
   exists_mem_nhds_forall_cutoffTempered_add (P := (·.MemLittleBesov φ s p))
     (fun _ _ ↦ MemLittleBesov.add) hS hT
 
+/-- A finite sum of distributions `b^s_{p,∞}` near a point `x ∈ Ω` is `b^s_{p,∞}` near `x`. -/
+theorem IsLocallyMemLittleBesovAt.sum {ι : Type*} {t : Finset ι} {T : ι → 𝓓'(Ω, ℂ)} (hx : x ∈ Ω)
+    (h : ∀ i ∈ t, (T i).IsLocallyMemLittleBesovAt φ s p x) :
+    (∑ i ∈ t, T i).IsLocallyMemLittleBesovAt φ s p x :=
+  Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemLittleBesovAt φ s p x)
+    (fun _ _ ↦ .add) (isLocallyMemLittleBesovAt_zero_iff.2 hx) h
+
 /-- The difference of two distributions `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
 theorem IsLocallyMemLittleBesovAt.sub {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemLittleBesovAt φ s p x)
     (hT : T.IsLocallyMemLittleBesovAt φ s p x) : (S - T).IsLocallyMemLittleBesovAt φ s p x := by
   rw [sub_eq_add_neg]
   exact hS.add (isLocallyMemLittleBesovAt_neg_iff.2 hT)
+
+/-- The complex conjugate of `T` is `b^s_{p,∞}` near `x` exactly when `T` is. -/
+@[simp]
+theorem isLocallyMemLittleBesovAt_conj_iff :
+    (mapCLM Complex.conjCLE.toContinuousLinearMap T).IsLocallyMemLittleBesovAt φ s p x ↔
+      T.IsLocallyMemLittleBesovAt φ s p x := by
+  have hconj {S : 𝓓'(Ω, ℂ)} (h : S.IsLocallyMemLittleBesovAt φ s p x) :
+      (mapCLM Complex.conjCLE.toContinuousLinearMap S).IsLocallyMemLittleBesovAt φ s p x :=
+    exists_mem_nhds_forall_cutoffTempered_mapCLM_conjCLE (P := (·.MemLittleBesov φ s p))
+      (fun _ hu ↦ hu.conjPostcompCLM _) h
+  exact ⟨fun h ↦ mapCLM_conj_mapCLM_conj T ▸ hconj h, hconj⟩
+
+/-- The real part of a distribution `b^s_{p,∞}` near `x` is `b^s_{p,∞}` near `x`. -/
+theorem IsLocallyMemLittleBesovAt.re (h : T.IsLocallyMemLittleBesovAt φ s p x) :
+    (mapCLM (Complex.ofRealCLM ∘L Complex.reCLM) T).IsLocallyMemLittleBesovAt φ s p x := by
+  rw [mapCLM_ofRealCLM_comp_reCLM]
+  exact (h.add (isLocallyMemLittleBesovAt_conj_iff.2 h)).smul _
 
 /-- At a point of an open subset `Ω' ≤ Ω`, the restriction `T|_{Ω'}` is `b^s_{p,∞}` near `x`
 exactly when `T` is. -/
@@ -228,6 +274,24 @@ theorem isLocallyMemLittleBesovAt_iff_exists_ne_zero_memLittleBesov_cutoffTemper
       ∃ χ : 𝓓(Ω, ℂ), χ x ≠ 0 ∧ (T.cutoffTempered χ).MemLittleBesov φ s p :=
   exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero (P := (·.MemLittleBesov φ s p))
     fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ
+
+/-- Where a smooth function `g` does not vanish, the smooth multiple `g T` is `b^s_{p,∞}` near `x`
+exactly when `T` is. -/
+theorem isLocallyMemLittleBesovAt_smulLeftCLM_iff {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
+    (hx : g x ≠ 0) :
+    (Distribution.smulLeftCLM hg T).IsLocallyMemLittleBesovAt φ s p x ↔
+      T.IsLocallyMemLittleBesovAt φ s p x :=
+  exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff (P := (·.MemLittleBesov φ s p))
+    (fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ) hg hx
+
+/-- **Smooth points.** A distribution is `b^s_{p,∞}` near every point of `Ω` outside its singular
+support: near such a point it is a smooth function, whose cut-offs are Schwartz functions. -/
+theorem isLocallyMemLittleBesovAt_of_notMem_singularSupport (hx : x ∈ Ω)
+    (hxT : x ∉ T.singularSupport) : T.IsLocallyMemLittleBesovAt φ s p x :=
+  let ⟨χ, hχ, _, hg⟩ :=
+    exists_eventually_eq_one_and_cutoffTempered_eq_of_notMem_singularSupport hx hxT
+  isLocallyMemLittleBesovAt_iff_exists_memLittleBesov_cutoffTempered.2
+    ⟨χ, hχ, hg ▸ SchwartzMap.memLittleBesov φ s p _⟩
 
 /-- A tempered distribution in `b^s_{p,∞}` is `b^s_{p,∞}` near every point, as a distribution on
 `Ω`. -/
@@ -297,6 +361,23 @@ theorem isInvariantLocalRegularity_isLocallyMemLittleBesovAt (s : ℝ) :
   smulLeftCLM hg hT := hT.smulLeftCLM hg
   restrictCLM_iff h _ _ hx := isLocallyMemLittleBesovAt_restrictCLM_iff h hx
   compCLMOfOpenPartialHomeomorph _ _ _ _ _ _ hx hT := hT.compCLMOfOpenPartialHomeomorph hx
+
+variable (φ p) in
+/-- Being `b^s_{p,∞}` near a point, read as a notion of microlocal regularity which does not depend
+on the covector, is invariant. So the constructions for invariant notions of microlocal regularity,
+such as their transfer to vector bundles over manifolds, apply to local little Besov regularity. -/
+theorem isInvariantMicrolocalRegularity_isLocallyMemLittleBesovAt (s : ℝ) :
+    IsInvariantMicrolocalRegularity
+      fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x (_ : E) ↦ T.IsLocallyMemLittleBesovAt φ s p x where
+  isOpen_setOf _ T := (isOpen_setOf_isLocallyMemLittleBesovAt φ s p T).preimage continuous_fst
+  zero hx _ := isLocallyMemLittleBesovAt_zero_iff.2 hx
+  add hS hT := hS.add hT
+  smul c hT := hT.smul c
+  smul_covector _ hT := hT
+  smulLeftCLM hg hT := hT.smulLeftCLM hg
+  smulLeftCLM_iff hg hx := isLocallyMemLittleBesovAt_smulLeftCLM_iff hg hx
+  restrictCLM_iff h _ _ hx _ := isLocallyMemLittleBesovAt_restrictCLM_iff h hx
+  compCLMOfOpenPartialHomeomorph _ _ _ _ _ _ _ hx hT := hT.compCLMOfOpenPartialHomeomorph hx
 
 /-- **Local little Besov regularity is invariant under changes of variables.** The pullback `e^* T`
 of a distribution `T` along `e` is `b^s_{p,∞}` near a point `x ∈ U` exactly when `T` is

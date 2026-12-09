@@ -47,7 +47,7 @@ theorem TauCeti.D_eq_zero_iff_isAlgebraic : D k F x = 0 ↔ IsAlgebraic k x := b
     have hinj := TauCeti.injective_kaehlerDifferential_map_of_subsingleton_h1Cotangent
       k (RatFunc k) F
     simpa only [map_D, TauCeti.algebraMap_ratFuncAlgebraOfTranscendental_X hx] using
-      ((map_ne_zero_iff _ hinj).mpr (RatFunc.D_X_ne_zero k))
+      ((map_ne_zero_iff _ hinj).mpr (TauCeti.RatFunc.D_X_ne_zero k))
   · intro hx
     exact of_not_not fun h ↦ TauCeti.transcendental_of_D_ne_zero h hx
 

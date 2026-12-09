@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 public import TauCeti.Geometry.Manifold.Algebra.LeftToRight
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Related
@@ -69,6 +70,8 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   `d(s · g) v = d(R_g) (ds v) + (d(L_{g⁻¹}) (dg v))♯` for the derivative of `y ↦ s y · g y`.
 * `TauCeti.mfderiv_op_smul_rightFundamentalVectorField`: right-translation equivariance
   `d(R_g)_x (ξ♯ x) = (Ad(g⁻¹) ξ)♯ (x · g)`.
+* `MonoidHom.mfderiv_rightFundamentalVectorField_of_map_op_smul`: a map with
+  `f (x · g) = f x · φ g` for a homomorphism `φ` carries `ξ♯` to `(dφ ξ)♯`.
 * `TauCeti.mlieBracket_rightFundamentalVectorField`: Lie bracket homomorphism
   `[ξ♯, η♯] = ⁅ξ, η⁆♯`.
 * `TauCeti.isMIntegralCurve_op_mulInvariantExp_smul`,
@@ -80,6 +83,7 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   orbit differential at free points without separation assumptions on `M`, together with `lieExp`
   and `LeftInvariantDerivation` compatibility bridges.
 * `TauCeti.LeftToRightAction.mfderiv_equiv_symm_rightFundamentalVectorField`,
+  `TauCeti.LeftToRightAction.rightFundamentalVectorField_apply_eq_neg`,
   `TauCeti.LeftToRightAction.mpullback_equiv_rightFundamentalVectorField`,
   `TauCeti.LeftToRightAction.mpullback_equiv_rightFundamentalVectorField_self`: converting a left
   action via `p · g = g⁻¹ • p` negates the fundamental vector field, giving
@@ -208,6 +212,29 @@ theorem mfderiv_rightFundamentalVectorField_of_map_op_smul {E'' : Type*} [Normed
   rw [rightFundamentalVectorField_apply, rightFundamentalVectorField_apply, ← hcomp]
   exact (mfderiv_comp_apply_of_eq (1 : G) hf horbit (by simp) ξ).symm
 
+/-- **Naturality of fundamental vector fields along a homomorphism.** Let `f : M → N` intertwine
+right actions of `G` and `K` along a group homomorphism `φ : G →* K`, that is
+`f (x · g) = f x · φ g`. Then the differential of `f` carries the fundamental vector field of `ξ`
+at `x` to the fundamental vector field of `dφ ξ` at `f x`. -/
+theorem _root_.MonoidHom.mfderiv_rightFundamentalVectorField_of_map_op_smul
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H'']
+    {I'' : ModelWithCorners 𝕜 E'' H''} {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N]
+    {EK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] {HK : Type*} [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [MulAction Kᵐᵒᵖ N] (φ : G →* K) {f : M → N} {x : M} (hf : MDifferentiableAt I' I'' f x)
+    (hφ : MDifferentiableAt I J φ 1)
+    (horbit : MDifferentiableAt I I' (fun g : G => op g • x) 1)
+    (horbit' : MDifferentiableAt J I'' (fun k : K => op k • f x) 1)
+    (hfx : ∀ g : G, f (op g • x) = op (φ g) • f x) (ξ : GroupLieAlgebra I G) :
+    mfderiv I' I'' f x (rightFundamentalVectorField I' ξ x) =
+      rightFundamentalVectorField I'' (φ.groupLieAlgebraMap I J ξ) (f x) := by
+  -- Both sides differentiate the orbit map `g ↦ f (x · g) = f x · φ g` of `x` at `1`.
+  have hcomp : (f ∘ fun g : G => op g • x) = (fun k : K => op k • f x) ∘ φ := funext hfx
+  rw [rightFundamentalVectorField_apply, rightFundamentalVectorField_apply,
+    MonoidHom.groupLieAlgebraMap_apply, ← mfderiv_comp_apply_of_eq (1 : G) hf horbit (by simp) ξ,
+    hcomp]
+  exact mfderiv_comp_apply_of_eq (1 : G) horbit' hφ (map_one φ) ξ
+
 /-- For a jointly `C^n` right action `(x, g) ↦ op g • x`, the right fundamental vector field of `ξ`
 is a `C^m` vector field whenever `m + 1 ≤ n`. -/
 theorem contMDiff_rightFundamentalVectorField {m n : ℕ∞ω} [IsManifold I 1 G] [IsManifold I' 1 M]
@@ -270,7 +297,8 @@ private theorem mfderiv_op_smul_const [ContMDiffMul I 1 G] (x : M) (g : G) :
     mfderiv I I' (fun h : G => op h • x) g =
       (mfderiv I I' (fun h : G => op h • (op g • x)) 1).comp (mfderiv I I (g⁻¹ * ·) g) := by
   let φ : G ≃ₘ^(1 : ℕ∞ω)⟮I, I⟯ G := Diffeomorph.smul I I 1 g⁻¹
-  have hcomp := φ.mfderiv_comp_diffeomorph (K := I') one_ne_zero (fun h : G => op h • (op g • x)) g
+  have hcomp := (φ.isLocalDiffeomorph g).mfderiv_comp (I' := I') one_ne_zero
+    (fun h : G => op h • (op g • x))
   rw [op_smul_comp_smul_inv (I := I) x g] at hcomp
   have hφg : φ g = 1 := inv_mul_cancel g
   rw [hcomp, mfderiv_congr_point (I := I) (I' := I') hφg,
@@ -290,8 +318,8 @@ if the derivative at `1` of `h ↦ op h • (op g • x)` is injective. -/
 theorem injective_mfderiv_op_smul_const_iff [ContMDiffMul I 1 G] {x : M} {g : G} :
     Injective (mfderiv I I' (fun h : G => op h • x) g) ↔
       Injective (mfderiv I I' (fun h : G => op h • (op g • x)) 1) := by
-  have h := (Diffeomorph.smul I I 1 g⁻¹).mfderiv_comp_diffeomorph_injective_iff (K := I')
-    one_ne_zero (f := fun h : G => op h • (op g • x)) (x := g)
+  have h := ((Diffeomorph.smul I I 1 g⁻¹).isLocalDiffeomorph g).injective_mfderiv_comp_iff
+    (I' := I') one_ne_zero (g := fun h : G => op h • (op g • x))
   rw [op_smul_comp_smul_inv (I := I) x g, Diffeomorph.smul_apply, smul_eq_mul, inv_mul_cancel] at h
   exact h
 
@@ -710,6 +738,16 @@ theorem mfderiv_equiv_symm_rightFundamentalVectorField
       -fundamentalVectorField I' ξ x :=
   mfderiv_equiv_symm_rightFundamentalVectorField_of_mdifferentiableAt
     ((ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero) ξ
+
+/-- **The converted right action negates the generator**, read on the common tangent spaces of `M`
+and `LeftToRightAction G M`: `ξ♯ y = -ξ_M (equiv⁻¹ y)`. -/
+theorem rightFundamentalVectorField_apply_eq_neg
+    [LieGroup I 1 G] [MulAction G M] [ContMDiffSMul I I' 1 G M]
+    (ξ : GroupLieAlgebra I G) (y : LeftToRightAction G M) :
+    rightFundamentalVectorField I' ξ y = -fundamentalVectorField I' ξ ((equiv G M).symm y) :=
+  -- `equiv G M ((equiv G M).symm y)` is `y` by definition, as `equiv G M` is the identity.
+  (mfderiv_equiv_symm_apply _ _).symm.trans
+    (mfderiv_equiv_symm_rightFundamentalVectorField ξ ((equiv G M).symm y))
 
 /-- Pulling `rightFundamentalVectorField I' ξ` on `LeftToRightAction G M` back along `equiv G M`
 gives `-fundamentalVectorField I' ξ` on `M`. -/

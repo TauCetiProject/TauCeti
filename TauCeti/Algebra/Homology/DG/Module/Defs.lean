@@ -130,7 +130,8 @@ theorem map_decompose (hM : IsDGLeftModule h ℳ dM) (p : ℤ) (x : M) :
 
 /-- If every relative cycle `(c, w)` of a degree-zero map `f`, with `dM c = 0` and `f c = dN w`, is
 a relative boundary `(dM u, f u + dN v)`, then a homogeneous relative cycle is the relative
-boundary of homogeneous elements of the matching degrees: take homogeneous components. -/
+boundary of homogeneous elements of the matching degrees: take homogeneous components, as in
+`TauCeti.exists_mem_relative_boundary_of_forall_exists`. -/
 theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] {𝒩 : ℤ → Submodule R N} [SetLike.GradedSMul 𝒜 𝒩]
     [DirectSum.Decomposition 𝒩] {dN : N →ₗ[R] N} (hM : IsDGLeftModule h ℳ dM)
@@ -139,13 +140,11 @@ theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [M
     {n : ℤ} {c : M} {w : N} (hc : c ∈ ℳ n) (hw : w ∈ 𝒩 (n - 1)) (hdc : dM c = 0)
     (hcw : f c = dN w) :
     ∃ u v, u ∈ ℳ (n - 1) ∧ v ∈ 𝒩 (n - 1 - 1) ∧ dM u = c ∧ f u + dN v = w := by
-  obtain ⟨u, v, hu, huv⟩ := hrel c w hdc hcw
-  refine ⟨decompose ℳ u (n - 1), decompose 𝒩 v (n - 1 - 1), SetLike.coe_mem _,
-    SetLike.coe_mem _, ?_, ?_⟩
-  · rw [hM.map_decompose, sub_add_cancel, hu, decompose_of_mem_same _ hc]
-  · rw [hf.map_decompose, hN.map_decompose, add_zero, sub_add_cancel,
-      ← Submodule.coe_add, ← DirectSum.add_apply, ← decompose_add, huv,
-      decompose_of_mem_same _ hw]
+  obtain ⟨u, hu, v, hv, huv⟩ := exists_mem_relative_boundary_of_forall_exists
+    hM.isHomogeneous hN.isHomogeneous (Φ := f.restrictScalars R)
+    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx) hrel
+    (by rwa [sub_add_cancel]) hw hdc hcw
+  exact ⟨u, v, hu, hv, huv⟩
 
 /-- Every homogeneous projection of a boundary is again a boundary. -/
 theorem decompose_mem_range (hM : IsDGLeftModule h ℳ dM) {x : M} (hx : x ∈ LinearMap.range dM)
@@ -164,8 +163,7 @@ theorem map_decompose_eq_zero (hM : IsDGLeftModule h ℳ dM) {x : M} (hx : dM x 
 
 /-- The converse of `exists_mem_of_forall_exists`: if every **homogeneous** relative cycle of a
 degree-zero map `f` is a relative boundary, then so is every relative cycle. This is
-`TauCeti.exists_relative_boundary_of_forall_homogeneous` with the zero submodules for the relative
-cycles and boundaries and the whole module for the second chain. -/
+`TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous` for `f`. -/
 theorem exists_of_forall_mem_exists {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] {𝒩 : ℤ → Submodule R N} [SetLike.GradedSMul 𝒜 𝒩]
     [DirectSum.Decomposition 𝒩] {dN : N →ₗ[R] N} (hM : IsDGLeftModule h ℳ dM)
@@ -173,23 +171,10 @@ theorem exists_of_forall_mem_exists {N : Type*} [AddCommGroup N] [Module R N] [M
     (hrel : ∀ n c w, c ∈ ℳ n → w ∈ 𝒩 (n - 1) → dM c = 0 → f c = dN w →
       ∃ u v, dM u = c ∧ f u + dN v = w)
     (c : M) (w : N) (hc : dM c = 0) (hcw : f c = dN w) :
-    ∃ u v, dM u = c ∧ f u + dN v = w := by
-  have hrel' : ∀ n, ∀ c ∈ ℳ n, ∀ w ∈ 𝒩 (n - 1), dM c ∈ (⊥ : Submodule R M) →
-      w ∈ (⊤ : Submodule R N) → f.restrictScalars R c - dN w ∈ (⊥ : Submodule R N) →
-      ∃ u v, v ∈ (⊤ : Submodule R N) ∧ dM u - c ∈ (⊥ : Submodule R M) ∧
-        f.restrictScalars R u + dN v - w ∈ (⊥ : Submodule R N) := by
-    intro n c hc w hw hdc _ hcw
-    obtain ⟨u, v, hu, huv⟩ :=
-      hrel n c w hc hw (by simpa using hdc) (by simpa [sub_eq_zero] using hcw)
-    exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩
-  obtain ⟨u, v, -, hu, huv⟩ := exists_relative_boundary_of_forall_homogeneous
-    hM.isHomogeneous hN.isHomogeneous (Φ := f.restrictScalars R)
-    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx)
-    (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
-    (fun _ _ hx ↦ by simp [(Submodule.mem_bot R).1 hx])
-    (fun _ _ _ ↦ Submodule.mem_top) hrel' (by simpa using hc) Submodule.mem_top
-    (by simpa [sub_eq_zero] using hcw)
-  exact ⟨u, v, by simpa [sub_eq_zero] using hu, by simpa [sub_eq_zero] using huv⟩
+    ∃ u v, dM u = c ∧ f u + dN v = w :=
+  exists_differential_eq_and_add_eq_of_forall_homogeneous hM.isHomogeneous hN.isHomogeneous
+    (Φ := f.restrictScalars R) (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx)
+    (fun n c hc w hw ↦ hrel n c w hc hw) hc hcw
 
 /-- The Leibniz rule against a cycle: the sign disappears with the term it multiplies, so the
 scalar need not be homogeneous. -/

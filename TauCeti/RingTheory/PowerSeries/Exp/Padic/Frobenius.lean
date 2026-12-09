@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.RingTheory.PowerSeries.Cubic
+import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.GaussNorm.Substitution
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -18,11 +18,12 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 /-!
 # From a low-degree congruence to a congruence in a formal parameter
 
-A polynomial in an integral coordinate of order `d` is controlled by its Taylor coefficients
-through `d` times its degree. On the normalized cubic, if `exp(q g(z) - g(πz))` has the
-assumed polynomial formula and `g` satisfies the stated coefficient bounds, this gives
-divisibility in the formal parameter `y` for both `exp(q g(z) - g(πz)) - 1` and
-`q g(z) - g(πz)`. The intended application is `g = -log θ`, when the exponential is
+For an integral coordinate of order `d` with leading coefficient of norm one, a bound on the
+Taylor coefficients of a polynomial in that coordinate through `d` times the polynomial's degree
+bounds the coefficients of the polynomial itself. On the normalized cubic, if
+`exp(q g(z) - g(πz))` has the assumed polynomial formula and `g` satisfies the stated coefficient
+bounds, this gives divisibility in the formal parameter `y` for both `exp(q g(z) - g(πz)) - 1`
+and `q g(z) - g(πz)`. The intended application is `g = -log θ`, when the exponential is
 `θ(πz) / θ(z)^q`.
 
 The theta application follows `New.CMLattice.exists_rescale_theta_eq_pow_mul_one_add_smul`
@@ -37,8 +38,8 @@ namespace PowerSeries
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [Algebra ℚ K] [NormedAlgebra ℚ_[p] K]
 
-/-- Suppose `exp(G) = P(x(y))`, where `x` is an integral series of positive order `d`
-with unit leading coefficient and `y` has constant term zero and unit linear coefficient.
+/-- Suppose `exp(G) = P(x(y))`, where `x` is an integral series of positive order `d` with leading
+coefficient of norm one, and `y` has constant term zero and linear coefficient of norm one.
 Assume `G` has constant term zero and `‖π‖` is at most the p-adic exponential radius.
 If `d * P.natDegree < L` and, in degrees below `L`, the coefficients of `y` are integral
 and those of `G` are divisible by `π`, then `exp(G) - 1` and `G` are `π` times integral
@@ -61,8 +62,7 @@ theorem exists_subst_exp_eq_one_add_smul_subst_of_eq_aeval_subst
   have hyo : (1 : ℕ∞) ≤ y.order := one_le_order_iff_constCoeff_eq_zero.mpr hy0
   let F : K⟦X⟧ := subst x (↑(P - 1) : K⟦X⟧)
   have hdiff : F.subst y = (exp K).subst G - 1 := by
-    dsimp only [F]
-    rw [subst_coe hxs, map_sub, map_one, subst_sub hys, subst_one, h]
+    simp [F, subst_coe hxs, subst_sub hys, ← h]
   have he (i : ℕ) (hi : i < L) : ‖coeff i F‖ ≤ ‖π‖ := by
     apply norm_coeff_le_of_norm_coeff_subst_le (d := 1) Nat.one_pos hyo hy1
     · exact fun j hj ↦ hy j ((by simpa using hj : j ≤ i).trans_lt hi)
@@ -109,7 +109,7 @@ theorem exists_subst_exp_frobenius_congruence_of_cubic
     {π a : K} (hπ : ‖π‖ ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {q : ℕ} (hq : ‖(q : K)‖ ≤ ‖π‖ ^ 2)
     {g x y : K⟦X⟧} (hg0 : constantCoeff g = 0) (hg1 : coeff 1 g = 0)
-    (hg : ∀ i < q, ‖π‖ * ‖coeff i g‖ ≤ 1)
+    (hg : ∀ i, 2 ≤ i → i < q → ‖π‖ * ‖coeff i g‖ ≤ 1)
     (ha : ‖a‖ ≤ 1) (hx0 : constantCoeff x = 0) (hy0 : constantCoeff y = 0)
     (hy1 : ‖coeff 1 y‖ = 1) (hy : ∀ i < q, ‖coeff i y‖ ≤ 1)
     (hc : y ^ 2 + C a * x * y = x ^ 3 + x)
@@ -140,27 +140,29 @@ theorem exists_subst_exp_frobenius_congruence_of_cubic
   have hπ1 : ‖π‖ ≤ 1 := hπ.trans (Real.rpow_le_one_of_one_le_of_nonpos hp
     (neg_nonpos.mpr (inv_nonneg.mpr (sub_nonneg.mpr hp))))
   have hys : HasSubst y := .of_constantCoeff_zero' hy0
-  have hxy : x₀.subst y = x := he
   refine exists_subst_exp_eq_one_add_smul_subst_of_eq_aeval_subst hπ (by decide : 0 < 2)
     hxo hx2 hx hy0 hy1 hy hP (by simp [constantCoeff_rescale, hg0]) ?_ ?_
   · intro i hi
     rcases i with _ | _ | i
     · simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_rescale, hg0]
     · simp [coeff_rescale, hg1]
-    rw [map_sub, map_nsmul, coeff_rescale, nsmul_eq_mul, ← sub_mul, norm_mul]
+    have hcoeff : coeff (i + 2) (q • g - rescale π g) =
+        ((q : K) - π ^ (i + 2)) * coeff (i + 2) g := by
+      simp [coeff_rescale, nsmul_eq_mul, sub_mul]
     have hpow : ‖π‖ ^ (i + 2) ≤ ‖π‖ ^ 2 :=
       pow_le_pow_of_le_one (norm_nonneg _) hπ1 (by omega)
     have hdiff : ‖(q : K) - π ^ (i + 2)‖ ≤ ‖π‖ ^ 2 := by
       rw [sub_eq_add_neg]
       exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hq (by simpa using hpow))
+    rw [hcoeff, norm_mul]
     calc
       _ ≤ ‖π‖ ^ 2 * ‖coeff (i + 2) g‖ := mul_le_mul_of_nonneg_right hdiff (norm_nonneg _)
       _ = ‖π‖ * (‖π‖ * ‖coeff (i + 2) g‖) := by ring
-      _ ≤ ‖π‖ := mul_le_of_le_one_right (norm_nonneg _) (hg _ hi)
+      _ ≤ ‖π‖ := mul_le_of_le_one_right (norm_nonneg _) (hg _ (by omega) hi)
   · calc
       _ = Polynomial.aeval x P := h
       _ = Polynomial.aeval ((substAlgHom hys) x₀) P := by
-        rw [coe_substAlgHom hys, hxy]
+        rw [coe_substAlgHom hys, he]
       _ = (Polynomial.aeval x₀ P).subst y := by
         rw [Polynomial.aeval_algHom_apply (substAlgHom hys : K⟦X⟧ →ₐ[K] K⟦X⟧),
           coe_substAlgHom hys]

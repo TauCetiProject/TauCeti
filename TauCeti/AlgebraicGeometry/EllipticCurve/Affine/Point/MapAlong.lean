@@ -41,6 +41,8 @@ the points of the curve `W.map f` over `S`, with no fields and no tower involved
   sends `(x, y)` to `(x ^ (p ^ n), y ^ (p ^ n))`.
 * `WeierstrassCurve.Affine.Point.mapAlong_add` and `mapAlong_zsmul`: over fields the transport is
   additive and commutes with integer multiples.
+* `WeierstrassCurve.Affine.Point.mapAlongHom`: over fields, the transport as a group homomorphism,
+  injective by `mapAlongHom_injective`.
 * `WeierstrassCurve.Affine.Point.mapAlongAddEquiv`: over a bijective homomorphism of fields, the
   transport as a group isomorphism.
 * `WeierstrassCurve.torsionMapAlong`: over fields, its restriction `E[N] → (W.map f)[N]` to the
@@ -67,9 +69,9 @@ Ported from the AINTLIB `HasseWeil` project (`github.com/CBirkbeck/AINTLIB`, Apa
 `dev/hasse-weil @ 513e83879e2f`), `HasseWeil/EC/AffinePointMap.lean`,
 declarations `map`, `map_zero`, `map_some` and `map_neg`.
 
-The source's `mapAddMonoidHom` and `map_zsmul` are **not** ported; over fields they are Mathlib's
-`Affine.Point.map` under `f.toAlgebra`. The source's `map_add` corresponds to `mapAlong_add`, proved
-through the same bridge.
+The source's `mapAddMonoidHom` and `map_zsmul` are **not** ported: `mapAlongHom` and
+`mapAlong_zsmul` are built here from `mapAlong_add`, which corresponds to the source's `map_add` and
+is proved through Mathlib's `Affine.Point.map` under `f.toAlgebra`.
 
 Changes from the source. The names take an `Along` suffix (`mapAlong`), Mathlib having taken
 `Point.map` for the `AlgHom` version. The computation rules are stated in simp-normal form, and
@@ -237,21 +239,36 @@ theorem _root_.WeierstrassCurve.Affine.Point.mapAlong_add (P Q : W.toAffine.Poin
   simpa only using!
     (Affine.Point.map (W' := W) (Algebra.ofId F K)).map_add P Q
 
+/-- **Over fields the point map is a group homomorphism** `W.Point →+ (W.map f).Point`. -/
+noncomputable def _root_.WeierstrassCurve.Affine.Point.mapAlongHom :
+    W.toAffine.Point →+ (W.map f).toAffine.Point :=
+  AddMonoidHom.mk' (WeierstrassCurve.Affine.Point.mapAlong f hf)
+    (WeierstrassCurve.Affine.Point.mapAlong_add f hf)
+
+/-- The group homomorphism sends a point to its transport along `f`. -/
+@[simp]
+theorem _root_.WeierstrassCurve.Affine.Point.mapAlongHom_apply (P : W.toAffine.Point) :
+    WeierstrassCurve.Affine.Point.mapAlongHom f hf P =
+      WeierstrassCurve.Affine.Point.mapAlong f hf P :=
+  (rfl)
+
+/-- **The group homomorphism is injective**, since the point map is. -/
+theorem _root_.WeierstrassCurve.Affine.Point.mapAlongHom_injective :
+    Function.Injective (WeierstrassCurve.Affine.Point.mapAlongHom f hf (W := W)) :=
+  WeierstrassCurve.Affine.Point.mapAlong_injective f hf
+
 /-- **Over fields the point map commutes with integer multiples.** -/
 @[simp]
 theorem _root_.WeierstrassCurve.Affine.Point.mapAlong_zsmul (n : ℤ) (P : W.toAffine.Point) :
     WeierstrassCurve.Affine.Point.mapAlong f hf (n • P) =
       n • WeierstrassCurve.Affine.Point.mapAlong f hf P :=
-  map_zsmul (AddMonoidHom.mk' (WeierstrassCurve.Affine.Point.mapAlong f hf)
-    (WeierstrassCurve.Affine.Point.mapAlong_add f hf)) n P
+  map_zsmul (WeierstrassCurve.Affine.Point.mapAlongHom f hf) n P
 
 /-- **Over a bijective homomorphism of fields the point map is a group isomorphism**
 `W.Point ≃+ (W.map f).Point`. -/
 noncomputable def _root_.WeierstrassCurve.Affine.Point.mapAlongAddEquiv
     (hb : Function.Bijective f) : W.toAffine.Point ≃+ (W.map f).toAffine.Point :=
-  AddEquiv.ofBijective
-    (AddMonoidHom.mk' (WeierstrassCurve.Affine.Point.mapAlong f hb.1)
-      (WeierstrassCurve.Affine.Point.mapAlong_add f hb.1))
+  AddEquiv.ofBijective (WeierstrassCurve.Affine.Point.mapAlongHom f hb.1)
     ⟨WeierstrassCurve.Affine.Point.mapAlong_injective f hb.1,
       WeierstrassCurve.Affine.Point.mapAlong_surjective f hb.1 hb.2⟩
 
@@ -268,8 +285,8 @@ variable (W) in
 `WeierstrassCurve.Affine.Point.mapAlong`, restricted to `E[N]`. -/
 noncomputable def _root_.WeierstrassCurve.torsionMapAlong (N : ℤ) :
     Submodule.torsionBy ℤ W.toAffine.Point N →+ Submodule.torsionBy ℤ (W.map f).toAffine.Point N :=
-  (torsionByMap N (AddMonoidHom.mk' (WeierstrassCurve.Affine.Point.mapAlong f f.injective)
-    (WeierstrassCurve.Affine.Point.mapAlong_add f f.injective)).toIntLinearMap).toAddMonoidHom
+  (torsionByMap N
+    (WeierstrassCurve.Affine.Point.mapAlongHom f f.injective).toIntLinearMap).toAddMonoidHom
 
 variable (W) in
 /-- The point underlying the image of an `N`-torsion point is its image under the point map. -/

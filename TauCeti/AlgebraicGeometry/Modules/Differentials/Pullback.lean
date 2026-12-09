@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Differentials.BaseTower
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Kaehler.BaseChange
@@ -92,14 +93,7 @@ def pushforwardDerivationOfCommSq
   letI : X.Over (Spec (.of R)) :=
     ⟨(X ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom (algebraMap R S))⟩
   haveI : f.IsOver (Spec (.of R)) := ⟨C.w⟩
-  pushforwardDerivation R f
-    { d := d.d
-      d_mul := d.d_mul
-      d_map := d.d_map
-      d_app {U} r :=
-        (congrArg (d.d (X := U))
-          (X.baseRingToStructurePresheaf_app_algebraMap (R := R) (S := S) rfl U.unop r).symm).trans
-          (d.d_app (algebraMap R S r)) }
+  pushforwardDerivation R f (Scheme.Modules.Derivation.restrictScalars rfl d)
 
 /-- Evaluating `pushforwardDerivationOfCommSq` on a local function `a` differentiates `f.app U a`.
 -/
@@ -112,7 +106,9 @@ lemma pushforwardDerivationOfCommSq_d
   letI : X.Over (Spec (.of R)) :=
     ⟨(X ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom (algebraMap R S))⟩
   haveI : f.IsOver (Spec (.of R)) := ⟨C.w⟩
-  pushforwardDerivation_d R f _ U a
+  (pushforwardDerivation_d R f (Scheme.Modules.Derivation.restrictScalars rfl d) U a).trans
+    (DFunLike.congr_fun (Scheme.Modules.Derivation.restrictScalars_d rfl d (op (f ⁻¹ᵁ U)))
+      (f.app U a))
 
 /-- The canonical morphism `f^* Ω_{Y/R} ⟶ Ω_{X/S}` associated to a commutative square over
 `Spec S ⟶ Spec R`, obtained by transposing the universal `S`-derivation of `X` across the universal
@@ -509,7 +505,7 @@ theorem cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv
       KaehlerDifferential.mapBaseChange R Γ(Y, V) Γ(X, U)
   suffices hL : L₁ = L₂ from fun ω ↦ congr($hL ω)
   refine TauCeti.kaehlerBaseChange_linearMap_ext fun b ↦ ?_
-  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [pullbackRelativeDifferentialsSectionsEquiv_tmul_D, one_smul,
     KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D, one_smul,
     relativeDifferentialsSectionsEquiv_D, RingHom.algebraMap_toAlgebra]
@@ -580,7 +576,7 @@ theorem isIso_relativeDifferentialsPullbackHom :
       e₁.symm.trans (e₃.trans e₂) := by
     ext x
     have hx := congrArg e₂ congr($hφ (e₁.symm x))
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply] at hx ⊢
+    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply] at hx ⊢
     rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] at hx
     exact hx
   rw [hfun]

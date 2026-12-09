@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Set.PowersetCard
 import Mathlib.Data.Fintype.CardEmbedding
+import Mathlib.Logic.Equiv.Fintype
 
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fintype.Card.Embedding
@@ -30,6 +31,9 @@ of a finite type, and `Set.powersetCard.subsingleton_of_card_eq` together with t
 For `p + 1 = Fintype.card α`, `Set.powersetCard.omitOne` is the equivalence sending `a : α` to the
 `p`-element subset `Finset.univ.erase a` omitting `a`.
 
+Two distinct `n`-element subsets meet in fewer than `n` points
+(`Set.powersetCard.card_inter_lt_of_ne`).
+
 `Set.powersetCard.val_ofFinEmb_fin_three` lists the three elements of the subset enumerated by an
 embedding of `Fin 3`.
 
@@ -49,6 +53,12 @@ of `TauCeti.natCard_embedding_map_univ_eq_factorial`). Precomposing an embedding
 (`Set.powersetCard.ofFinEmb_trans_perm`, `Set.powersetCard.ofFinEmb_comp_perm`), and two embeddings
 `Fin r ↪ β` have the same unordered image precisely when they differ by a permutation of `Fin r`
 (`Set.powersetCard.ofFinEmb_eq_iff_exists_perm`).
+
+A bijection `e : α ≃ β` induces a bijection `Equiv.finsetCardCongr e k` of the `k`-element subsets
+of `α` with those of `β`, which is `Set.powersetCard.map k e.toEmbedding`
+(`Equiv.finsetCardCongr_apply_eq_map`) and respects identities, composites and inverses. Any
+`k`-element subset is carried to any other by a permutation of the ground type
+(`Equiv.Perm.exists_finsetCardCongr_apply_eq`).
 -/
 
 public section
@@ -207,6 +217,13 @@ theorem omitOne_symm_notMem (hm : p + 1 = Fintype.card α) (s : powersetCard α 
 
 end OmitOne
 
+/-- Two distinct `n`-element subsets of `α` meet in fewer than `n` points. -/
+theorem card_inter_lt_of_ne {α : Type*} [DecidableEq α] {n : ℕ} {s t : powersetCard α n}
+    (h : s ≠ t) : ((s : Finset α) ∩ t).card < n := by
+  by_contra! hn
+  refine h (eq_iff_subset.2 (Finset.inter_eq_left.1 ?_))
+  exact Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [card_eq]; exact hn)
+
 /-- The three-element subset enumerated by an embedding `f : Fin 3 ↪ α` is `{f 0, f 1, f 2}`. -/
 theorem val_ofFinEmb_fin_three {α : Type*} [DecidableEq α] (f : Fin 3 ↪ α) :
     (ofFinEmb 3 α f : Finset α) = {f 0, f 1, f 2} := by
@@ -308,3 +325,54 @@ theorem ofFinEmb_eq_iff_exists_perm (f g : Fin r ↪ β) :
     rw [htr, ofFinEmb_trans_perm]
 
 end Set.powersetCard
+
+namespace Equiv
+
+variable {α β γ : Type*}
+
+/-- A bijection `e : α ≃ β` induces a bijection of the `k`-element subsets of `α` with those of
+`β`, given by `s ↦ s.map e`. -/
+def finsetCardCongr (e : α ≃ β) (k : ℕ) :
+    {s : Finset α | s.card = k} ≃ {s : Finset β | s.card = k} :=
+  e.finsetCongr.subtypeEquiv fun s => by simp
+
+/-- The bijection `e.finsetCardCongr k` sends `s` to `s.map e`. -/
+@[simp]
+theorem val_finsetCardCongr_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
+    (e.finsetCardCongr k s : Finset β) = (s : Finset α).map e.toEmbedding :=
+  (rfl)
+
+/-- The bijection `e.finsetCardCongr k` is the map of `k`-element subsets induced by the
+embedding `e.toEmbedding`. -/
+theorem finsetCardCongr_apply_eq_map (e : α ≃ β) (k : ℕ) (s : Set.powersetCard α k) :
+    e.finsetCardCongr k s = Set.powersetCard.map k e.toEmbedding s :=
+  (rfl)
+
+/-- The identity of `α` induces the identity of its `k`-element subsets. -/
+@[simp]
+theorem finsetCardCongr_refl (k : ℕ) : (Equiv.refl α).finsetCardCongr k = Equiv.refl _ := by
+  ext s : 2
+  simp
+
+/-- The bijection induced by a composite of bijections is the composite of the induced
+bijections. -/
+@[simp]
+theorem finsetCardCongr_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
+    (e.trans f).finsetCardCongr k = (e.finsetCardCongr k).trans (f.finsetCardCongr k) := by
+  ext s : 2
+  simp [Finset.map_map]
+
+/-- The inverse of the bijection induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem finsetCardCongr_symm (e : α ≃ β) (k : ℕ) :
+    (e.finsetCardCongr k).symm = e.symm.finsetCardCongr k :=
+  (rfl)
+
+/-- Any `k`-element subset of `α` is carried to any other by the bijection induced by a
+permutation of `α`. -/
+theorem Perm.exists_finsetCardCongr_apply_eq {k : ℕ} (A B : {s : Finset α | s.card = k}) :
+    ∃ σ : Equiv.Perm α, σ.finsetCardCongr k A = B :=
+  let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (A : Finset α) B (A.property.trans B.property.symm)
+  ⟨σ, Subtype.ext hσ⟩
+
+end Equiv

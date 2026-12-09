@@ -13,6 +13,7 @@ import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Antisymmetrized normalized Hochschild cycles
@@ -22,6 +23,10 @@ Hochschild–Kostant–Rosenberg comparison. For a commutative algebra the signe
 permutation tensors give cycles and homology classes alternating in the entries
 after the initial coefficient. In every degree the classes are linear in the initial
 coefficient for the zeroth-factor action (`zerothFactorHomologyAction_antisymmetrizedClass`).
+
+For any `A` with a unit, Connes' boundary `B` sends the antisymmetrization of
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to that of `1 ⊗ a₀ ⊗ ⋯ ⊗ aₙ` (`B_antisymmetrizedChain`); this is the chain-level
+input to the comparison of `B` with the de Rham differential under the HKR map.
 
 ## References
 
@@ -67,6 +72,18 @@ theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
   rw [antisymmetrizedChain_apply, Fintype.sum_unique]
   simp
 
+/-- In degree two the antisymmetrized chain is the difference of the two orders of its
+noninitial entries. -/
+@[simp]
+theorem antisymmetrizedChain_two (a₀ : A) (a : Fin 2 → A) :
+    antisymmetrizedChain R A 2 a₀ a =
+      tensor R A 2 ![a₀, a 0, a 1] - tensor R A 2 ![a₀, a 1, a 0] := by
+  have huniv : (Finset.univ : Finset (Perm (Fin 2))) = {1, Equiv.swap 0 1} := by decide
+  obtain ⟨b, c, rfl⟩ : ∃ b c, a = ![b, c] :=
+    ⟨a 0, a 1, by simp [funext_iff, Fin.forall_fin_two]⟩
+  rw [antisymmetrizedChain_apply, huniv, Finset.sum_pair (by decide)]
+  simp [sub_eq_add_neg]
+
 /-- An antisymmetrized chain with a unit among its noninitial entries vanishes. -/
 theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
     (hi : a i = 1) : antisymmetrizedChain R A n a₀ a = 0 := by
@@ -74,6 +91,24 @@ theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n �
   refine Finset.sum_eq_zero fun σ _ ↦ ?_
   rw [tensor_eq_zero R A _ (σ.symm i).succ (Fin.succ_ne_zero _) (by simp [hi])]
   exact smul_zero (Perm.sign σ)
+
+/-- **Connes' boundary of an antisymmetrized chain**: `B` sends the antisymmetrization of
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to the antisymmetrization of `1 ⊗ a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. -/
+@[simp]
+theorem B_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
+    B R A n (antisymmetrizedChain R A n a₀ a) =
+      antisymmetrizedChain R A (n + 1) 1 (Fin.cons a₀ a) := by
+  -- The cyclic rotations of the words `a₀ a_σ(1) ⋯ a_σ(n)` run once through all orderings of
+  -- `a₀, …, aₙ` (`Equiv.Perm.finRotatePowEquiv`), and the sign `(-1)^(nk)` of the `k`-th rotation
+  -- is the sign of the `k`-th power of the cyclic permutation of `n + 1` letters.
+  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum,
+    ← (Perm.finRotatePowEquiv n).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [Units.smul_def, map_zsmul, B_tensor, ← Fin.sum_univ_eq_sum_range, ← Finset.sum_zsmul]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Perm.sign_finRotatePowEquiv, Perm.finRotatePowEquiv_apply, Perm.coe_mul, ← comp_assoc,
+    ← Fin.cons_comp_perm]
+  simp [mul_smul, Units.smul_def]
 
 end Chain
 

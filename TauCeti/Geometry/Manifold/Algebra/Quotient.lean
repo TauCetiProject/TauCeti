@@ -21,6 +21,7 @@ public import TauCeti.Topology.Covering.Quotient
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Algebra.Module.ZLattice.Ker
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.DiscretePreimage
 
@@ -116,6 +117,8 @@ Each of the following results also has an additive counterpart in the `AddSubgro
 
 * `Subgroup.isLocalDiffeomorph_quotientMk`: the coset projection by a discrete subgroup is a
   local diffeomorphism.
+* `Subgroup.isLocalDiffeomorph_quotientMapOfLE`: so is the projection `G ⧸ N → G ⧸ N'` for
+  discrete subgroups `N ≤ N'`, such as a finite covering map of complex tori.
 * `Subgroup.instLieGroupDiscreteQuotient`: the quotient by a discrete normal subgroup is a
   Lie group.
 * `Subgroup.contMDiff_quotient_iff`: smoothness on the coset space is equivalent to smoothness
@@ -231,6 +234,24 @@ theorem isLocalDiffeomorph_quotientMk :
     IsLocalDiffeomorph I I n (QuotientGroup.mk (s := N)) :=
   (isLocalHomeomorph_quotientMk N).isLocalDiffeomorph_chartedSpaceOfRightInverse (I := I) (n := n)
     QuotientGroup.mk_surjective.hasRightInverse.choose_spec (quotientMk_smooth_deck N)
+
+/-- **The projection between quotients by nested discrete subgroups is a local diffeomorphism.**
+For discrete subgroups `N ≤ N'`, the projection `G ⧸ N → G ⧸ N'` is a `C^n` local diffeomorphism:
+its composite with the projection of `G` onto `G ⧸ N` is the projection onto `G ⧸ N'`. -/
+@[to_additive /-- **The projection between quotients by nested discrete additive subgroups is a
+local diffeomorphism.** For discrete additive subgroups `N ≤ N'`, the projection `G ⧸ N → G ⧸ N'`
+is a `C^n` local diffeomorphism. For a full lattice `Λ` of `ℂ` and a sublattice `Λ'` of `Λ` this is
+the finite covering map `ℂ ⧸ Λ' → ℂ ⧸ Λ` of complex tori. -/]
+theorem isLocalDiffeomorph_quotientMapOfLE {N' : Subgroup G} [DiscreteTopology N'] (h : N ≤ N') :
+    IsLocalDiffeomorph I I n (quotientMapOfLE h) := by
+  intro y
+  obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective y
+  have hcomp : quotientMapOfLE h ∘ QuotientGroup.mk (s := N) = QuotientGroup.mk :=
+    funext (quotientMapOfLE_apply_mk h)
+  have hfe : IsLocalDiffeomorphAt I I n (quotientMapOfLE h ∘ QuotientGroup.mk (s := N)) z := by
+    rw [hcomp]
+    exact isLocalDiffeomorph_quotientMk N' z
+  exact hfe.of_comp_right (isLocalDiffeomorph_quotientMk N z)
 
 /-- Quotients by discrete normal subgroups are Lie groups for their native group structure
 and the covering charts. -/
@@ -363,6 +384,15 @@ subgroup is the identity. -/
 theorem mfderiv_quotientMk (x : E) :
     mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x = ContinuousLinearMap.id 𝕜 E :=
   (N.hasMFDerivAt_quotientMk x).mfderiv
+
+/-- The differential of the projection onto a quotient of a normed space by a discrete subgroup
+fixes every tangent vector, the tangent spaces of `E` and of `E ⧸ N` both being `E` by definition.
+In particular the projection relates the lift `z ↦ V (π z)` of a vector field `V` on `E ⧸ N` to
+`V`. -/
+theorem mfderiv_quotientMk_apply (x v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (QuotientAddGroup.mk : E → E ⧸ N) x v = v := by
+  rw [N.mfderiv_quotientMk]
+  rfl
 
 end AddSubgroup
 

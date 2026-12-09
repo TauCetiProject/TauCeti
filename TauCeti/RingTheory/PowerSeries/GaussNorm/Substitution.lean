@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.GaussNorm.CoeffBound
-import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Recovering coefficient bounds from a substitution
@@ -46,20 +47,10 @@ theorem norm_coeff_le_of_norm_coeff_subst_le {R : Type*} [SeminormedCommRing R]
       · exact ih i hi (fun j hj ↦ hg j (hj.trans (Nat.mul_le_mul_left d hi.le)))
           fun j hj ↦ hf j (hj.trans (Nat.mul_le_mul_left d hi.le))
       · simpa using hr
-    -- Only the degree `n` term can contribute to the coefficient of degree `d * n`
-    -- in the substituted tail.
+    have htOrder : (n : ℕ∞) ≤ (f - t).order :=
+      nat_le_order _ _ fun i hi ↦ X_pow_dvd_iff.mp (X_pow_dvd_sub_trunc n f) i hi
     have htail : coeff (d * n) ((f - t).subst g) = coeff n f * coeff d g ^ n := by
-      rw [coeff_subst' (.of_constantCoeff_zero' hg0), finsum_eq_single _ n]
-      · simp [t, coeff_trunc, coeff_pow_mul_of_le_order ho n, smul_eq_mul]
-      intro i hi
-      rcases lt_or_gt_of_ne hi with hlt | hgt
-      · simp [t, coeff_trunc, hlt]
-      · have hdvd : X ^ d ∣ g := X_pow_dvd_iff.mpr fun j hj ↦
-          coeff_of_lt_order j ((Nat.cast_lt.mpr hj).trans_le ho)
-        have hpow : X ^ (d * i) ∣ g ^ i := by
-          rw [pow_mul]
-          exact pow_dvd_pow_of_dvd hdvd i
-        rw [X_pow_dvd_iff.mp hpow _ (Nat.mul_lt_mul_of_pos_left hgt hd), smul_zero]
+      simpa [t, coeff_trunc] using (f - t).coeff_subst_of_le_order hd ho htOrder
     have htSubst := norm_coeff_subst_le_of_le hg0 hg (f := t) (by simpa using ht)
     have hkey : ‖coeff n f‖ = ‖coeff (d * n) (f.subst g) - coeff (d * n) (t.subst g)‖ := by
       rw [← map_sub (coeff (d * n)), ← subst_sub (.of_constantCoeff_zero' hg0), htail]

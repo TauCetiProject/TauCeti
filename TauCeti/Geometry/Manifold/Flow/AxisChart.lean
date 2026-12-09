@@ -8,20 +8,20 @@ module
 public import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Flow.Straightening
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Straightening charts along a closed orbit
 
-Let `v` be a smooth vector field on a manifold `M` modelled on a finite-dimensional space `E`, with
-a closed orbit through `p` of least period `T₀ > 0`. Near `p` the field does not vanish, so a
-partial diffeomorphism `φ` centred at `p` carries it to a constant field `u`
-(`TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`). In such a chart the orbit runs along the
-axis `ℝ • u`: up to a short time `σ < T₀` it is the image under `φ⁻¹` of the axis segment
-`[0, σ] • u`, which lies in a prescribed ball around `0`
-(`TauCeti.exists_partialDiffeomorph_axis`).
+Let `v` be a smooth vector field on a manifold `M` modelled on a finite-dimensional space `E`, not
+vanishing at `p`, as at every point of a closed orbit of least period `T₀ > 0`
+(`TauCeti.apply_ne_zero_of_forall_flowOf_ne`). Then a partial diffeomorphism `φ` centred at `p`
+carries `v` to a constant field `u` (`TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`). In such
+a chart the trajectories are the lines `z + t • u` while they stay in the chart
+(`PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`), and the trajectory of `p` runs along the axis
+`ℝ • u`: up to a short time `σ < T₀` it is the image under `φ⁻¹` of the axis segment `[0, σ] • u`,
+which lies in a prescribed ball around `0` (`TauCeti.exists_partialDiffeomorph_axis`).
 
 These charts are where the flow-box perturbations of the Kupka–Smale argument are built: a field
 on `E` perturbing `u` near the axis segment is transplanted through `φ` to `M`, and its flow is read
@@ -32,7 +32,10 @@ off through `φ` as long as the trajectories stay in the target of `φ`
 
 * `TauCeti.flowOf_eq_symm_smul_of_axis`: a trajectory running along the axis in a chart, and the
   derivative of its time map, read on the manifold.
-* `TauCeti.exists_partialDiffeomorph_axis`: a centred straightening chart along a closed orbit.
+* `PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`: in a straightening chart the trajectories are
+  straight lines.
+* `TauCeti.exists_partialDiffeomorph_axis`: a centred straightening chart along the trajectory of a
+  non-rest point.
 
 ## References
 
@@ -90,18 +93,37 @@ theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M] [BoundarylessManifold I M
     -- `E`, so the two sides agree by `rfl`.
     rfl
 
+/-- **Trajectories in a straightening chart.** Let a partial diffeomorphism `φ` onto an open subset
+of the model space carry a `C¹` vector field `v` to the constant field `u`. If the segment from `z`
+to `z + t • u`, with `t ≥ 0`, lies in the target of `φ`, then the trajectory of `φ⁻¹ z` is defined
+up to time `t` and its time-`t` point is `φ⁻¹ (z + t • u)`. -/
+theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul [IsManifold I 1 M]
+    [BoundarylessManifold I M] {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
+    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {t : ℝ} (ht : 0 ≤ t)
+    {z : E} (hz : ∀ s ∈ Icc 0 t, z + s • u ∈ φ.target) :
+    (t, φ.symm z) ∈ flowDomain v ∧ flowOf v t (φ.symm z) = φ.symm (z + t • u) := by
+  have hz0 : z ∈ φ.target := by simpa using hz 0 ⟨le_rfl, ht⟩
+  have h := φ.flowOf_eq_symm_flowOf hn hv (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const)
+    hφv (φ.map_target hz0) ((isCompleteVectorField_const u).mem_flowDomain t _) fun s hs ↦ by
+      rw [φ.right_inv hz0, flowOf_const]
+      rw [uIcc_of_le ht] at hs
+      exact hz s hs
+  rwa [φ.right_inv hz0, flowOf_const] at h
+
 variable [I.Boundaryless] [IsManifold I ∞ M]
 
-/-- **A centred straightening chart along a closed orbit.** Let `v` be a smooth field with a closed
-orbit through `p` of least period `T₀ > 0`, and `N` a neighbourhood of `p`. There are a smooth
-partial diffeomorphism `φ` with `φ p = 0` carrying `v` to a constant field `u`, a functional `ℓ`
-with `ℓ u = 1`, a ball `ball 0 r` in the target of `φ` which `φ⁻¹` maps into the interior of `N`,
-and a time `0 < σ < T₀` such that the axis segment `[0, σ] • u` lies in the ball and `φ⁻¹` carries
-it onto the orbit of `p` up to time `σ`, the time-`σ` map of `v` having derivative `dφ⁻¹ ∘ dφ_p`
-at `p`. -/
+/-- **A centred straightening chart along a trajectory.** Let `v` be a smooth field with `v p ≠ 0`,
+let `T₀ > 0`, and let `N` be a neighbourhood of `p`. There are a smooth partial diffeomorphism `φ`
+with `φ p = 0` carrying `v` to a constant field `u`, a functional `ℓ` with `ℓ u = 1`, a ball
+`ball 0 r` in the target of `φ` which `φ⁻¹` maps into the interior of `N`, and a time `0 < σ < T₀`
+such that the axis segment `[0, σ] • u` lies in the ball and `φ⁻¹` carries it onto the trajectory
+of `p` up to time `σ`, the time-`σ` map of `v` having derivative `dφ⁻¹ ∘ dφ_p` at `p`. For a
+trajectory that does not return to `p` in `(0, T₀)`, as on a closed orbit of least period `T₀`,
+`TauCeti.apply_ne_zero_of_forall_flowOf_ne` gives `v p ≠ 0`. -/
 theorem exists_partialDiffeomorph_axis {v : (x : M) → TangentSpace I x} {p : M}
-    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
-    (hT₀ : 0 < T₀) (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) {N : Set M} (hN : N ∈ 𝓝 p) :
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (hvp : v p ≠ 0)
+    (hT₀ : 0 < T₀) {N : Set M} (hN : N ∈ 𝓝 p) :
     ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) (u : E) (ℓ : StrongDual ℝ E) (r σ : ℝ),
       p ∈ φ.source ∧ φ p = 0 ∧ ℓ u = 1 ∧ (∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) ∧
       ball (0 : E) r ⊆ φ.target ∩ φ.symm ⁻¹' interior N ∧ 0 < σ ∧ σ < T₀ ∧
@@ -111,9 +133,7 @@ theorem exists_partialDiffeomorph_axis {v : (x : M) → TangentSpace I x} {p : M
         (mfderiv 𝓘(ℝ, E) I φ.symm (σ • u) (mfderiv I 𝓘(ℝ, E) φ p ξ)) := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
-  -- The orbit is not a rest point, so `v p ≠ 0`, and a partial diffeomorphism `φ` centred at `p`
-  -- carries `v` to a constant field `u`.
-  have hvp : v p ≠ 0 := apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin
+  -- A partial diffeomorphism `φ` centred at `p` carries `v` to a constant field `u`.
   obtain ⟨φ, u, hpφ, hφp, hu, hφv⟩ := exists_partialDiffeomorph_mfderiv_eq_const (m := ⊤)
     (n := ∞) le_top (by simp) hv.contMDiffOn univ_mem hvp
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu

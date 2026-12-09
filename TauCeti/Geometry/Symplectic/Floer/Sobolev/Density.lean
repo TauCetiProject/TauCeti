@@ -29,6 +29,8 @@ records the derivatives of a section cut off by a function of `s`.
 
 * `TauCeti.Floer.sobolevDensity_nonneg`, `TauCeti.Floer.norm_sq_le_sobolevDensity`: the density
   is nonnegative and bounds `‖ξ‖²`.
+* `TauCeti.Floer.abs_det_mul_norm_sq_le_mul_sobolevDensity`: a pointwise bound
+  `det dφ ‖η ∘ φ‖² ≤ (1 + N)² ‖ξ‖²` turns into a bound of `|det dφ| ‖η ∘ φ‖²` by the density of `ξ`.
 * `TauCeti.Floer.continuous_sobolevDensity`, `TauCeti.Floer.continuousAt_sobolevDensity`: the
   density of a `C¹` map is continuous, and that of a map `C¹` at a point is continuous there.
 * `TauCeti.Floer.sobolevDensity_congr_of_eventuallyEq`: the density at `z` depends only on the
@@ -85,6 +87,20 @@ theorem norm_sq_le_sobolevDensity (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
   nlinarith [sq_nonneg ‖fderiv ℝ ξ z stdComplexLineReal‖,
     sq_nonneg ‖fderiv ℝ ξ z stdComplexLineImag‖]
 
+/-- If `det dφ ‖η ∘ φ‖² ≤ (1 + N)² ‖ξ‖²` at `ζ` with `det dφ > 0` and `0 ≤ N ≤ B`, then
+`|det dφ| ‖η ∘ φ‖²` is at most `(1 + B)²` times the energy density of `ξ` at `ζ`. This is the
+pointwise comparison by which the energy of the pullback `ξ` of a form `η` to an end bounds the
+`L²` norm of `η` on that end, after changing variables along a holomorphic end chart `φ`. -/
+theorem abs_det_mul_norm_sq_le_mul_sobolevDensity {E : Type*} [NormedAddCommGroup E]
+    {φ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} {η : ℝ × ℝ → E} {ξ : ℝ × ℝ → V} {N B : ℝ}
+    (hdet : 0 < (fderiv ℝ φ ζ).det)
+    (h : (fderiv ℝ φ ζ).det * ‖η (φ ζ)‖ ^ 2 ≤ (1 + N) ^ 2 * ‖ξ ζ‖ ^ 2) (hN : 0 ≤ N)
+    (hB : N ≤ B) :
+    |(fderiv ℝ φ ζ).det| * ‖η (φ ζ)‖ ^ 2 ≤ (1 + B) ^ 2 * sobolevDensity ξ ζ := by
+  rw [abs_of_pos hdet]
+  exact h.trans (mul_le_mul (pow_le_pow_left₀ (by positivity) (by linarith) 2)
+    (norm_sq_le_sobolevDensity ξ ζ) (sq_nonneg _) (sq_nonneg _))
+
 /-- The zero map has zero energy density. -/
 @[simp]
 theorem sobolevDensity_zero (z : ℝ × ℝ) : sobolevDensity (0 : ℝ × ℝ → V) z = 0 := by
@@ -135,64 +151,97 @@ theorem fderiv_smul_fst_apply_stdComplexLineReal {ξ : ℝ × ℝ → V} {β : �
 
 /-- The `t`-derivative of a section cut off by a function `β(s)`: `∂t (β ξ) = β ∂t ξ`. -/
 theorem fderiv_smul_fst_apply_stdComplexLineImag {ξ : ℝ × ℝ → V} {β : ℝ → ℝ} {z : ℝ × ℝ}
-    (hβ : DifferentiableAt ℝ β z.1) (hξ : DifferentiableAt ℝ ξ z) :
+    (hβ : DifferentiableAt ℝ β z.1) :
     fderiv ℝ (fun w ↦ β w.1 • ξ w) z stdComplexLineImag =
       β z.1 • fderiv ℝ ξ z stdComplexLineImag := by
-  have hd : HasFDerivAt (fun w : ℝ × ℝ ↦ β w.1 • ξ w) _ z :=
-    (hβ.hasDerivAt.hasFDerivAt.comp z hasFDerivAt_fst).smul hξ.hasFDerivAt
-  rw [hd.fderiv]
-  simp [stdComplexLineImag_eq]
+  by_cases hξ : DifferentiableAt ℝ ξ z
+  · have hd : HasFDerivAt (fun w : ℝ × ℝ ↦ β w.1 • ξ w) _ z :=
+      (hβ.hasDerivAt.hasFDerivAt.comp z hasFDerivAt_fst).smul hξ.hasFDerivAt
+    rw [hd.fderiv]
+    simp [stdComplexLineImag_eq]
+  have hβ' : DifferentiableAt ℝ (fun w : ℝ × ℝ ↦ β w.1) z := hβ.comp z differentiableAt_fst
+  by_cases hp : DifferentiableAt ℝ (fun w : ℝ × ℝ ↦ β w.1 • ξ w) z
+  · by_cases hβ0 : β z.1 = 0
+    · -- The cut-off section vanishes on the line `{z.1} × ℝ`, so it has no `t`-derivative.
+      rw [hβ0, zero_smul]
+      have hγ : HasDerivAt (fun t : ℝ ↦ (z.1, t)) ((0 : ℝ), (1 : ℝ)) z.2 :=
+        (hasDerivAt_const z.2 z.1).prodMk (hasDerivAt_id z.2)
+      have h := hp.hasFDerivAt.comp_hasDerivAt z.2 hγ
+      have h0 : ((fun w : ℝ × ℝ ↦ β w.1 • ξ w) ∘ fun t : ℝ ↦ (z.1, t)) = fun _ ↦ 0 := by
+        funext t
+        simp [hβ0]
+      rw [h0] at h
+      rw [stdComplexLineImag_eq]
+      exact ((hasDerivAt_const z.2 (0 : V)).unique h).symm
+    · exact absurd (((hβ'.inv hβ0).smul hp).congr_of_eventuallyEq
+        ((hβ'.continuousAt.eventually_ne hβ0).mono fun w hw ↦ by simp [hw])) hξ
+  · rw [fderiv_zero_of_not_differentiableAt hp, fderiv_zero_of_not_differentiableAt hξ]
+    simp
 
 /-- The `W^{1,2}` energy density of a section splits over a sum: the density of `ξ₁ + ξ₂` is at
-most twice the sum of the densities of `ξ₁` and `ξ₂`. -/
-theorem sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {z : ℝ × ℝ} (h₁ : DifferentiableAt ℝ ξ₁ z)
-    (h₂ : DifferentiableAt ℝ ξ₂ z) :
+most twice the sum of the densities of `ξ₁` and `ξ₂`. Only `ξ₁` needs to be differentiable at `z`:
+if `ξ₂` is not, neither is `ξ₁ + ξ₂`, and the derivative terms of both vanish. -/
+theorem sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {z : ℝ × ℝ} (h₁ : DifferentiableAt ℝ ξ₁ z) :
     sobolevDensity (ξ₁ + ξ₂) z ≤ 2 * sobolevDensity ξ₁ z + 2 * sobolevDensity ξ₂ z := by
   have hsq (x y : V) : ‖x + y‖ ^ 2 ≤ 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2) :=
     (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le x y) 2).trans add_sq_le
-  simp only [sobolevDensity_apply]
-  rw [fderiv_add h₁ h₂]
-  simp only [add_apply, Pi.add_apply]
-  linarith [hsq (fderiv ℝ ξ₁ z stdComplexLineReal) (fderiv ℝ ξ₂ z stdComplexLineReal),
-    hsq (fderiv ℝ ξ₁ z stdComplexLineImag) (fderiv ℝ ξ₂ z stdComplexLineImag), hsq (ξ₁ z) (ξ₂ z)]
+  by_cases h₂ : DifferentiableAt ℝ ξ₂ z
+  · simp only [sobolevDensity_apply]
+    rw [fderiv_add h₁ h₂]
+    simp only [add_apply, Pi.add_apply]
+    linarith [hsq (fderiv ℝ ξ₁ z stdComplexLineReal) (fderiv ℝ ξ₂ z stdComplexLineReal),
+      hsq (fderiv ℝ ξ₁ z stdComplexLineImag) (fderiv ℝ ξ₂ z stdComplexLineImag),
+      hsq (ξ₁ z) (ξ₂ z)]
+  · -- If `ξ₂` is not differentiable at `z`, then neither is `ξ₁ + ξ₂`: both derivatives vanish.
+    have h : ¬DifferentiableAt ℝ (ξ₁ + ξ₂) z := by rwa [h₁.add_iff_right]
+    simp only [sobolevDensity_apply, fderiv_zero_of_not_differentiableAt h,
+      fderiv_zero_of_not_differentiableAt h₂, zero_apply, norm_zero, Pi.add_apply]
+    nlinarith [hsq (ξ₁ z) (ξ₂ z), sq_nonneg ‖fderiv ℝ ξ₁ z stdComplexLineReal‖,
+      sq_nonneg ‖fderiv ℝ ξ₁ z stdComplexLineImag‖]
 
 /-- The `W^{1,2}` energy of a sum over a measurable set `s` is at most twice the sum of the
-energies: `sobolevDensity_add_le`, integrated. -/
+energies: `sobolevDensity_add_le`, integrated. Only `ξ₁` needs to be differentiable on `s`. -/
 theorem setIntegral_sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {s : Set (ℝ × ℝ)}
     (hs : MeasurableSet s) (h₁ : ∀ z ∈ s, DifferentiableAt ℝ ξ₁ z)
-    (h₂ : ∀ z ∈ s, DifferentiableAt ℝ ξ₂ z) (hi₁ : IntegrableOn (sobolevDensity ξ₁) s)
+    (hi₁ : IntegrableOn (sobolevDensity ξ₁) s)
     (hi₂ : IntegrableOn (sobolevDensity ξ₂) s) :
     ∫ z in s, sobolevDensity (ξ₁ + ξ₂) z ≤
       2 * (∫ z in s, sobolevDensity ξ₁ z) + 2 * ∫ z in s, sobolevDensity ξ₂ z :=
   setIntegral_le_mul_add_mul_of_le hs (fun _ _ ↦ sobolevDensity_nonneg _ _) hi₁ hi₂ fun z hz ↦
-    sobolevDensity_add_le (h₁ z hz) (h₂ z hz)
+    sobolevDensity_add_le (h₁ z hz)
 
 /-- If a `C¹` map `g` agrees with `η` on a compact set `s`, the `L²` norm of `η` on `s` is at most
 the `W^{1,2}` energy of `g` there. -/
 theorem setIntegral_norm_sq_le_setIntegral_sobolevDensity {η g : ℝ × ℝ → V} {s : Set (ℝ × ℝ)}
-    (hs : IsCompact s) (hηi : IntegrableOn (fun z ↦ ‖η z‖ ^ 2) s) (hg : ContDiff ℝ 1 g)
-    (hgη : EqOn g η s) :
+    (hs : IsCompact s) (hg : ContDiff ℝ 1 g) (hgη : EqOn g η s) :
     ∫ z in s, ‖η z‖ ^ 2 ≤ ∫ z in s, sobolevDensity g z :=
-  setIntegral_mono_on hηi ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hs)
+  setIntegral_mono_on
+    (((hg.continuous.norm.pow 2).continuousOn.integrableOn_compact hs).congr_fun
+      (fun z hz ↦ by simp only [Pi.pow_apply, hgη hz]) hs.measurableSet)
+    ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hs)
     hs.measurableSet fun z hz ↦ by
       rw [sobolevDensity_apply, ← hgη hz]
       have := sq_nonneg ‖fderiv ℝ g z stdComplexLineReal‖
       have := sq_nonneg ‖fderiv ℝ g z stdComplexLineImag‖
       linarith
 
-/-- **Comparing with a cut-off map.** If `β = 1` near every point of a measurable set `s`, and `s`
+/-- **Comparing with a cut-off map.** If `β = 1` near every point of a set `s`, and `s`
 lies in a compact set `t`, then the `W^{1,2}` energy of `ξ` on `s` is at most the energy of the
 `C¹` map `β ξ` on `t`. -/
 theorem setIntegral_sobolevDensity_le_of_eventuallyEq_one {ξ : ℝ × ℝ → V} {β : ℝ × ℝ → ℝ}
-    {s t : Set (ℝ × ℝ)} (hs : MeasurableSet s) (ht : IsCompact t) (hst : s ⊆ t)
+    {s t : Set (ℝ × ℝ)} (ht : IsCompact t) (hst : s ⊆ t)
     (hβ1 : ∀ z ∈ s, β =ᶠ[𝓝 z] 1) (hβξ : ContDiff ℝ 1 fun z ↦ β z • ξ z) :
     ∫ z in s, sobolevDensity ξ z ≤ ∫ z in t, sobolevDensity (fun z ↦ β z • ξ z) z := by
-  refine le_of_eq_of_le (setIntegral_congr_fun hs fun z hz ↦ ?_)
+  -- The set `U` of points near which `β = 1` is open, hence measurable, and contains `s`.
+  have hU : IsOpen {z | β =ᶠ[𝓝 z] 1} := isOpen_setOfPred_eventually_nhds
+  have hae : ∀ᵐ z ∂(volume.restrict {z | β =ᶠ[𝓝 z] 1}),
+      sobolevDensity ξ z = sobolevDensity (fun z ↦ β z • ξ z) z :=
+    ae_restrict_of_forall_mem hU.measurableSet fun z hz ↦
+      (sobolevDensity_congr_of_eventuallyEq (hz.mono fun z' h ↦ by simp [h])).symm
+  exact le_of_eq_of_le
+    (integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (fun z hz ↦ hβ1 z hz) hae))
     (setIntegral_mono_set ((continuous_sobolevDensity hβξ).continuousOn.integrableOn_compact ht)
       (ae_of_all _ fun z ↦ sobolevDensity_nonneg _ z) (ae_of_all _ hst))
-  -- Near `s` the cut-off map agrees with `ξ`.
-  refine (sobolevDensity_congr_of_eventuallyEq ((hβ1 z hz).mono fun z' h ↦ ?_)).symm
-  simp [h]
 
 /-- **The weighted energy on a compact set.** On a compact set `K` where a weight `ρ` is at most
 `B ≥ 0`, the weighted energy `∫_K (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)` of a `C¹` section is at most `B + 1`

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Hive.Basic
+public import TauCeti.Combinatorics.Hive.Boundary
 public import TauCeti.Combinatorics.Hive.Octahedron.Recurrence
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
