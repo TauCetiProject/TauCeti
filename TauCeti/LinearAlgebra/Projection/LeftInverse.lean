@@ -31,7 +31,16 @@ When `φ` and `ψ` are endomorphisms, `id - φ` carries the `ψ`-fixed vectors `
 into `ker ψ`, since `ψ (x - φ x) = ψ x - x`. The kernel of this restriction consists of the
 vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial ring `R[X]` with
 `φ` multiplication by `X` and `ψ = Polynomial.divX`, the only `ψ`-fixed polynomial is `0`, while
-`ker ψ` consists of the constants (`TauCeti.DivXLeftInverse.not_surjective_restrict_id_sub`).
+`ker ψ` consists of the constants (`TauCeti.DivXLeftInverse.not_surjective_fixedSubmoduleToKer`).
+On `R[X]` with `φ = Polynomial.expand R 3` and `ψ = Polynomial.contract 3`, the variable `X`
+lies in `ker ψ` but is not `x - φ x` for any `ψ`-fixed `x`
+(`TauCeti.ExpandContractLeftInverse.exists_not_surjective_fixedSubmoduleToKer`). Both examples
+are in `TauCeti.Examples.LinearAlgebra.Projection.LeftInverse`.
+
+## Main definitions
+
+* `LinearMap.fixedSubmoduleToKer`: for endomorphisms with `ψ ∘ₗ φ = id`, the map `id - φ` from
+  the `ψ`-fixed vectors to `ker ψ`.
 
 ## Main results
 
@@ -47,8 +56,10 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
   `LinearMap.projection_ker_range_of_comp_eq_id`: the projections of this decomposition are
   `φ ∘ₗ ψ` and `id - φ ∘ₗ ψ`.
 * `LinearMap.id_sub_apply_mem_ker_of_mem_fixedSubmodule`: for endomorphisms, `id - φ` maps the
-  `ψ`-fixed vectors into `ker ψ`, and `LinearMap.ker_restrict_id_sub_of_comp_eq_id` computes the
-  kernel of the restriction.
+  `ψ`-fixed vectors into `ker ψ`.
+* `LinearMap.ker_fixedSubmoduleToKer` and `LinearMap.map_ker_fixedSubmoduleToKer`: the kernel of
+  `LinearMap.fixedSubmoduleToKer` consists of the `ψ`-fixed vectors also fixed by `φ`; viewed in
+  `M`, it is `φ.fixedSubmodule ⊓ ψ.fixedSubmodule`.
 
 ## References
 
@@ -117,13 +128,29 @@ theorem id_sub_apply_mem_ker_of_mem_fixedSubmodule (h : ψ ∘ₗ φ = id) {x : 
   rw [mem_fixedSubmodule_iff] at hx
   simpa [hx, sub_eq_zero] using congr($h x).symm
 
-/-- If `ψ ∘ₗ φ = id`, the kernel of `id - φ`, restricted to a map from the `ψ`-fixed vectors to
-the kernel of `ψ`, consists of the `ψ`-fixed vectors that are also fixed by `φ`. -/
-theorem ker_restrict_id_sub_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
-    ker ((id - φ : Module.End R M).restrict fun _ ↦ id_sub_apply_mem_ker_of_mem_fixedSubmodule h) =
-      φ.fixedSubmodule.comap ψ.fixedSubmodule.subtype := by
+/-- If `ψ ∘ₗ φ = id`, the map `id - φ` from the `ψ`-fixed vectors to the kernel of `ψ`. -/
+def fixedSubmoduleToKer (h : ψ ∘ₗ φ = id) : ψ.fixedSubmodule →ₗ[R] ker ψ :=
+  (id - φ : Module.End R M).restrict fun _ ↦ id_sub_apply_mem_ker_of_mem_fixedSubmodule h
+
+/-- `LinearMap.fixedSubmoduleToKer` sends a `ψ`-fixed vector `x` to `x - φ x`. -/
+@[simp]
+theorem coe_fixedSubmoduleToKer_apply (h : ψ ∘ₗ φ = id) (x : ψ.fixedSubmodule) :
+    (fixedSubmoduleToKer h x : M) = x - φ x :=
+  (rfl)
+
+/-- If `ψ ∘ₗ φ = id`, the kernel of `id - φ` on the `ψ`-fixed vectors consists of the `ψ`-fixed
+vectors that are also fixed by `φ`. -/
+theorem ker_fixedSubmoduleToKer (h : ψ ∘ₗ φ = id) :
+    ker (fixedSubmoduleToKer h) = φ.fixedSubmodule.comap ψ.fixedSubmodule.subtype := by
   ext x
-  simp [ker_restrict, sub_eq_zero, eq_comm (a := (x : M))]
+  simp [← Submodule.coe_eq_zero, sub_eq_zero, eq_comm (a := (x : M))]
+
+/-- If `ψ ∘ₗ φ = id`, the kernel of `id - φ` on the `ψ`-fixed vectors, viewed in `M`, is the
+submodule of vectors fixed by both `φ` and `ψ`. -/
+theorem map_ker_fixedSubmoduleToKer (h : ψ ∘ₗ φ = id) :
+    (ker (fixedSubmoduleToKer h)).map ψ.fixedSubmodule.subtype =
+      φ.fixedSubmodule ⊓ ψ.fixedSubmodule := by
+  rw [ker_fixedSubmoduleToKer h, Submodule.map_comap_subtype, inf_comm]
 
 end Endomorphism
 
