@@ -124,14 +124,16 @@ theorem setConditional_congr
 theorem blockNormalizer_updateFinset (w : ∀ j : A, E j) :
     blockNormalizer ρ π A (Function.updateFinset x A w) = blockNormalizer ρ π A x := by
   refine blockNormalizer_congr fun v ↦ ?_
-  exact congrArg π (Function.updateFinset_updateFinset_of_subset subset_rfl x w v)
+  simpa only [Function.updateFinset_def] using
+    congrArg π (Function.updateFinset_updateFinset_of_subset subset_rfl x w v)
 
 /-- Updating coordinates inside the block does not change its conditional density. -/
 @[simp]
 theorem setConditional_updateFinset (w : ∀ j : A, E j) :
     setConditional ρ π A (Function.updateFinset x A w) = setConditional ρ π A x := by
   refine setConditional_congr fun v ↦ ?_
-  exact congrArg π (Function.updateFinset_updateFinset_of_subset subset_rfl x w v)
+  simpa only [Function.updateFinset_def] using
+    congrArg π (Function.updateFinset_updateFinset_of_subset subset_rfl x w v)
 
 /-- The block normalizer of a multiple of the density is the multiple of the block
 normalizer. -/
@@ -164,6 +166,7 @@ theorem setConditional_singleton (ρ : ∀ i, Measure (E i))
     (π : (∀ i, E i) → ℝ≥0) (i : S) (x z : ∀ i, E i) :
     setConditional ρ π {i} x z = fullConditional ρ π i x (z i) := by
   rw [setConditional_def, fullConditional_def, blockNormalizer_singleton]
+  -- Finset.piecewise unfolds to the nondependent if in the numerator.
   exact congrArg (fun y ↦ (π y : ℝ≥0∞) / siteNormalizer ρ π i x)
     (piecewise_singleton z x i)
 
@@ -177,8 +180,10 @@ theorem lintegral_setConditional (h0 : blockNormalizer ρ π A x ≠ 0)
   rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.mpr h0)]
   rw [← ENNReal.mul_inv_cancel h0 htop]
   congr 1
-  rw [blockNormalizer_eq_lmarginal]
+  rw [blockNormalizer_eq_lmarginal, lmarginal]
   refine lintegral_congr fun w ↦ ?_
+  -- The piecewise integrand is an updateFinset with the restriction of the updated vector;
+  -- updateFinset unfolds to the dependent if, which reduces to the nondependent if here.
   exact congrArg (fun v ↦ (π (Function.updateFinset x A v) : ℝ≥0∞))
     (Function.restrict_updateFinset x w)
 
