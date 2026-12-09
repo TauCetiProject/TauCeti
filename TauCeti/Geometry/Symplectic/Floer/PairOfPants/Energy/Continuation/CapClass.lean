@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 
 /-!
 # The energy of pairs of pants with continuation necks at cap classes
