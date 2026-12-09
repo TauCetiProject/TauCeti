@@ -79,6 +79,20 @@ variable {X Y Z : Type}
   [CompactSpace Z] [T2Space Z] [ConnectedSpace Z]
   (σ : MeromorphicFunction Y →ₐ[ℂ] MeromorphicFunction X)
 
+omit [CompactSpace X] [T2Space X] in
+/-- A meromorphic function taking the finite value `c` at `x` minus the constant `c` vanishes
+at `x`. -/
+private theorem sub_algebraMap_apply_eq_zero {f : MeromorphicFunction X} {x : X} {c : ℂ}
+    (hc : f x = c) : (f - algebraMap ℂ _ c) x = ((0 : ℂ) : OnePoint ℂ) := by
+  rw [sub_apply_of_eq_coe hc (by rw [coe_algebraMap]), sub_self]
+
+omit [CompactSpace X] [T2Space X] in
+/-- A meromorphic function whose difference with the constant `c` is zero takes the value `c`
+everywhere. -/
+private theorem apply_eq_of_sub_algebraMap_eq_zero {f : MeromorphicFunction X} {c : ℂ}
+    (h : f - algebraMap ℂ _ c = 0) (x : X) : f x = c := by
+  rw [sub_eq_zero.mp h, coe_algebraMap]
+
 /-- If the valuation ring of the place at `y` consists of the meromorphic functions `g` on `Y` for
 which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. A value `c`
 of `g` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to the pole of
@@ -96,10 +110,11 @@ private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
   obtain ⟨c, hc⟩ := ne_infty_iff_exists.mp hσg
   rw [← hc]
   by_cases hg : g - algebraMap ℂ _ c = 0
-  · rw [sub_eq_zero.mp hg, coe_algebraMap]
+  · exact apply_eq_of_sub_algebraMap_eq_zero hg y
   -- `σ g - c` vanishes at `x`, so the inverse of `g - c` has a pole at `y` and `g - c` vanishes.
   have hσ : (σ (g - algebraMap ℂ _ c)) x = ((0 : ℂ) : OnePoint ℂ) := by
-    rw [map_sub, AlgHom.commutes, sub_apply_of_eq_coe hc.symm (by rw [coe_algebraMap]), sub_self]
+    rw [map_sub, AlgHom.commutes]
+    exact sub_algebraMap_apply_eq_zero hc.symm
   have hzero : (g - algebraMap ℂ _ c) y = ((0 : ℂ) : OnePoint ℂ) := by
     rwa [← inv_apply_eq_infty_iff hg, hinf, map_inv₀,
       inv_apply_eq_infty_iff ((map_ne_zero σ).mpr hg)]
@@ -124,11 +139,12 @@ theorem exists_forall_apply_eq (x : X) : ∃ y : Y, ∀ g : MeromorphicFunction 
     obtain ⟨y₁, y₂, hy⟩ := (PerfectSpace.nontrivial Y).exists_pair_ne
     obtain ⟨g, hg⟩ := exists_apply_ne_apply_of_ne hy
     obtain ⟨c, hc⟩ := ne_infty_iff_exists.mp (hmem g)
-    have hne : g - algebraMap ℂ _ c ≠ 0 := fun h0 ↦ hg <| by
-      rw [sub_eq_zero.mp h0, coe_algebraMap]
+    have hne : g - algebraMap ℂ _ c ≠ 0 := fun h0 ↦ hg <|
+      (apply_eq_of_sub_algebraMap_eq_zero h0 y₁).trans
+        (apply_eq_of_sub_algebraMap_eq_zero h0 y₂).symm
     refine hmem (g - algebraMap ℂ _ c)⁻¹ ?_
-    rw [map_inv₀, inv_apply_eq_infty_iff ((map_ne_zero σ).mpr hne), map_sub, AlgHom.commutes,
-      sub_apply_of_eq_coe hc.symm (by rw [coe_algebraMap]), sub_self]
+    rw [map_inv₀, inv_apply_eq_infty_iff ((map_ne_zero σ).mpr hne), map_sub, AlgHom.commutes]
+    exact sub_algebraMap_apply_eq_zero hc.symm
   obtain ⟨Q, hQ, -⟩ := Place.existsUnique_integers_eq isFunctionField hk hA
   exact ⟨placeEquiv.symm Q,
     apply_eq_of_integers_place_eq σ (by rw [place_placeEquiv_symm, hQ])⟩
@@ -193,6 +209,7 @@ theorem pointMap_id : pointMap (AlgHom.id ℂ (MeromorphicFunction X)) = id :=
 
 /-- **Functoriality of the point map**: the point map of a composite of algebra maps is the
 composite of their point maps, in the opposite order. -/
+@[simp]
 theorem pointMap_comp (τ : MeromorphicFunction Z →ₐ[ℂ] MeromorphicFunction Y) :
     pointMap (σ.comp τ) = pointMap τ ∘ pointMap σ :=
   funext fun x ↦ (pointMap_eq_iff _).mpr fun g ↦ by

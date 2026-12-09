@@ -183,9 +183,8 @@ private theorem β_pointMap_meromorphicAlgHom
     Q.β (pointMap (meromorphicAlgHom σ) x) = P.β x := by
   have h := apply_pointMap (meromorphicAlgHom σ)
     (Q.toAlgebraicBelyiPairEquiv (algebraMap (RatFunc ℂ) Q.toAlgebraicBelyiPair RatFunc.X)) x
-  rwa [meromorphicAlgHom_apply, AlgEquiv.symm_apply_apply, AlgHom.commutes,
-    toAlgebraicBelyiPair_algebraMap, toAlgebraicBelyiPair_algebraMap, comap_apply, comap_apply,
-    ratFuncEquiv_X, coordinate_apply, coordinate_apply] at h
+  rw [meromorphicAlgHom_apply, AlgEquiv.symm_apply_apply] at h
+  simpa [-apply_pointMap] using h
 
 /-- **The morphism of a `ℂ(t)`-algebra map of function fields**: a `ℂ(t)`-algebra map from the
 function field of `Q` to that of `P` is the algebraization of a morphism `P → Q`, whose value at
