@@ -34,6 +34,8 @@ extensions of the coefficient field.
 * `PrimeSpectrum.vanishingIdeal_range_comap_comp_toPrimeSpectrum_eq_ker`: for `R → B → C` with
   `B` reduced, `B → C` injective and `C` Jacobson, the images of the closed points of `Spec C`
   cut out `ker (R → B)`.
+* `TauCeti.krullDimLE_zero_of_finite_maximalSpectrum`: a Jacobson ring with finitely many maximal
+  ideals has Krull dimension zero, since its closed points are dense in `Spec R`.
 
 ## References
 
@@ -85,3 +87,19 @@ theorem vanishingIdeal_range_comap_comp_toPrimeSpectrum_eq_ker {B C : Type*} [Co
   exact (isRadical_bot.comap _).radical
 
 end PrimeSpectrum
+
+namespace TauCeti
+
+/-- A Jacobson ring with finitely many maximal ideals has Krull dimension zero: the maximal ideals
+are the closed points of `Spec R`, which in a Jacobson space are dense in every closed subset, so
+finitely many of them make up all of `Spec R`. The Jacobson hypothesis is needed: a discrete
+valuation ring has one maximal ideal and Krull dimension one. -/
+theorem krullDimLE_zero_of_finite_maximalSpectrum (R : Type*) [CommRing R] [IsJacobsonRing R]
+    [Finite (MaximalSpectrum R)] : Ring.KrullDimLE 0 R := by
+  have hfin : (closedPoints (PrimeSpectrum R)).Finite :=
+    (Set.finite_range MaximalSpectrum.toPrimeSpectrum).subset fun x hx ↦
+      ⟨⟨x.asIdeal, (PrimeSpectrum.isClosed_singleton_iff_isMaximal x).mp hx⟩, rfl⟩
+  have := JacobsonSpace.discreteTopology hfin
+  exact (PrimeSpectrum.discreteTopology_iff_finite_and_krullDimLE_zero.mp this).2
+
+end TauCeti
