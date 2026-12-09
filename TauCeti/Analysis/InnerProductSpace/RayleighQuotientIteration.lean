@@ -29,7 +29,9 @@ Suppose that every eigenvalue `d i ≠ λ` lies within `c` of `λ` and at distan
   `t_{k+1} ≤ (2 c / δ) t_k³`,
 
 and they tend to `0`, at least as fast as `qᵏ t₀` with `q = 2 c t₀² / δ < 1`. The eigenvalue `λ`
-may be multiple: the iterates converge in angle to its whole eigenspace.
+may be multiple: the tangents measure the angle to its whole eigenspace. Inside the basin an
+iterate can still be `0`, when a shift equals an eigenvalue exactly; no angle is defined there,
+and the bounds hold for it only through the convention `t(0) = 0`.
 
 One step combines two earlier bounds. With `σ` the Rayleigh quotient of `x`, its quadratic
 accuracy (`ContinuousLinearMap.sq_norm_mul_norm_rayleigh_sub_le`) gives `‖σ - λ‖ ≤ c t(x)²`,
@@ -120,6 +122,21 @@ theorem tanToEigenspace_nonneg (x : E) : 0 ≤ T.tanToEigenspace lam x := by
 @[simp]
 theorem tanToEigenspace_apply_zero : T.tanToEigenspace lam 0 = 0 := by
   simp [tanToEigenspace_def]
+
+/-- A vector whose projection onto the eigenspace vanishes has tangent `0`, by convention. -/
+theorem tanToEigenspace_of_starProjection_eq_zero {x : E}
+    (hx : (eigenspace (T : E →ₗ[𝕜] E) lam).starProjection x = 0) :
+    T.tanToEigenspace lam x = 0 := by
+  rw [tanToEigenspace_def, hx, norm_zero, div_zero]
+
+/-- The tangent vanishes exactly for the vectors of the eigenspace, where the angle is `0`, and
+for the vectors whose projection onto the eigenspace vanishes, by convention. -/
+theorem tanToEigenspace_eq_zero_iff {x : E} :
+    T.tanToEigenspace lam x = 0 ↔
+      x ∈ eigenspace (T : E →ₗ[𝕜] E) lam ∨
+        (eigenspace (T : E →ₗ[𝕜] E) lam).starProjection x = 0 := by
+  rw [tanToEigenspace_def, div_eq_zero_iff, norm_eq_zero, norm_eq_zero, sub_eq_zero, eq_comm,
+    Submodule.starProjection_eq_self_iff]
 
 /-- A vector of the eigenspace makes the angle `0` with it. -/
 theorem tanToEigenspace_of_mem_eigenspace {x : E} (hx : x ∈ eigenspace (T : E →ₗ[𝕜] E) lam) :
@@ -280,9 +297,10 @@ include hbd in
 /-- **Local cubic convergence of Rayleigh quotient iteration.** Let `T` have an orthonormal
 eigenbasis `(b, d)`, let every eigenvalue `d i ≠ λ` lie within `c` of `λ` and at distance at least
 `δ` from `λ`, and let `P` be the orthogonal projection onto the eigenspace of `λ`. If
-`2 c ‖x₀ - P x₀‖² < δ ‖P x₀‖²`, then the tangents `t_k` of the angles between the Rayleigh quotient
-iterates and the eigenspace satisfy `t_{k+1} ≤ (2 c / δ) t_k³` for every `k`
-(Arbenz, Theorem 7.14). -/
+`2 c ‖x₀ - P x₀‖² < δ ‖P x₀‖²`, then the tangents `t_k = T.tanToEigenspace lam (T.rqiSeq x₀ k)`
+of the Rayleigh quotient iterates satisfy `t_{k+1} ≤ (2 c / δ) t_k³` for every `k`
+(Arbenz, Theorem 7.14). An iterate can be `0`, when a shift equals an eigenvalue exactly; it makes
+no angle with the eigenspace, and its tangent is `0` only by convention. -/
 theorem tanToEigenspace_rqiSeq_succ_le (hc : ∀ i, d i ≠ lam → ‖d i - lam‖ ≤ c)
     (hδ : ∀ i, d i ≠ lam → δ ≤ ‖d i - lam‖) {x₀ : E}
     (h₀ : 2 * c * ‖x₀ - (eigenspace (T : E →ₗ[𝕜] E) lam).starProjection x₀‖ ^ 2 <
@@ -331,8 +349,9 @@ theorem tanToEigenspace_rqiSeq_le (hc : ∀ i, d i ≠ lam → ‖d i - lam‖ �
       _ = (2 * c * t₀ ^ 2 / δ) ^ (k + 1) * t₀ := by ring
 
 include hbd in
-/-- Under the hypotheses of `ContinuousLinearMap.tanToEigenspace_rqiSeq_succ_le`, the angles
-between the Rayleigh quotient iterates and the eigenspace of `λ` tend to `0`. -/
+/-- Under the hypotheses of `ContinuousLinearMap.tanToEigenspace_rqiSeq_succ_le`, the tangents
+`T.tanToEigenspace lam (T.rqiSeq x₀ k)` tend to `0`. An iterate can be `0`, when a shift equals
+an eigenvalue exactly; its tangent is then `0` only by convention. -/
 theorem tendsto_tanToEigenspace_rqiSeq (hc : ∀ i, d i ≠ lam → ‖d i - lam‖ ≤ c)
     (hδ : ∀ i, d i ≠ lam → δ ≤ ‖d i - lam‖) {x₀ : E}
     (h₀ : 2 * c * ‖x₀ - (eigenspace (T : E →ₗ[𝕜] E) lam).starProjection x₀‖ ^ 2 <
