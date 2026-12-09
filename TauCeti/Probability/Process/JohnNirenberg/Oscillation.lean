@@ -159,7 +159,7 @@ private theorem setLIntegral_eNorm_sub_rpow_le_of_lt (hf : ∀ n, AEStronglyMeas
     _ ≤ _ := by gcongr
 
 /-- The finite partial sums of the decomposition of the stopped moment along the sets
-`A ∩ {τ = k + i}` (`MeasureTheory.IsStoppingTime.setLIntegral_stoppedValue_eq_tsum`) are bounded
+`A ∩ {τ = k + i}` (`MeasureTheory.setLIntegral_stoppedValue_eq_tsum_add`) are bounded
 by `2^max(q, 1) A_q^q μ(A)`: compare each stopped increment with the increment from the time
 `k + N`, which is a test of the conditional oscillation on `A` itself. -/
 private theorem sum_setLIntegral_inter_eq_le (hf : ∀ n, AEStronglyMeasurable (f n) μ)
@@ -205,7 +205,8 @@ theorem setLIntegral_eNorm_stoppedValue_sub_rpow_le_of_ne_top
     ∫⁻ ω in A ∩ {ω | τ ω ≠ ⊤}, ‖stoppedValue f τ ω - f (k - 1) ω‖ₑ ^ q ∂μ ≤
       2 ^ max q 1 * conditionalOscillation μ F f q ^ q * μ A :=
   -- The integrand is the stopped value of the process `n ↦ ‖fₙ - fₖ₋₁‖ₑ ^ q`.
-  (hτ.setLIntegral_stoppedValue_eq_tsum hA hk fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ ^ q).trans_le
+  (setLIntegral_stoppedValue_eq_tsum_add (fun j ↦ F.le j _ (hτ.measurableSet_eq j)) (F.le k _ hA) hk
+    fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ ^ q).trans_le
     (ENNReal.tsum_le_of_sum_range_le (sum_setLIntegral_inter_eq_le hf hq hτ hA hA_top))
 
 /-- **Stopped oscillation moment.** Let `τ ≥ k` be a stopping time on an `ℱₖ`-measurable set
@@ -236,12 +237,11 @@ theorem setLIntegral_eNorm_stoppedValue_sub_rpow_le [SigmaFinite (μ.trim (F.le 
         gcongr
         exact inter_subset_left
 
-/-- Markov's inequality for the stopped increments: the part of `A` where `τ ≥ k` is finite and
+/-- Markov's inequality for the stopped increments: the part of `A` where `τ` is finite and
 `‖f_τ - fₖ₋₁‖ > a` has `a^q` times its measure bounded by `∫_A ‖f_τ - fₖ₋₁‖^q`. -/
 private theorem rpow_mul_measure_inter_lt_eNorm_sub_le_setLIntegral
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hq : 0 ≤ q) {τ : Ω → WithTop ℤ}
-    (hτ : IsStoppingTime F τ) (hA : MeasurableSet[F k] A) (hk : ∀ ω ∈ A, (k : WithTop ℤ) ≤ τ ω)
-    (a : ℝ≥0∞) :
+    (hτ : IsStoppingTime F τ) (hA : MeasurableSet[F k] A) (a : ℝ≥0∞) :
     a ^ q * μ (A ∩ {ω | ∃ j : ℤ, τ ω = j ∧ a < ‖f j ω - f (k - 1) ω‖ₑ}) ≤
       ∫⁻ ω in A ∩ {ω | τ ω ≠ ⊤}, ‖stoppedValue f τ ω - f (k - 1) ω‖ₑ ^ q ∂μ :=
   calc a ^ q * μ (A ∩ {ω | ∃ j : ℤ, τ ω = j ∧ a < ‖f j ω - f (k - 1) ω‖ₑ})
@@ -249,7 +249,8 @@ private theorem rpow_mul_measure_inter_lt_eNorm_sub_le_setLIntegral
         gcongr
         exact fun hlt ↦ ENNReal.rpow_le_rpow hlt.le hq
     -- The integrand is the stopped value of the process `n ↦ ‖fₙ - fₖ₋₁‖ₑ ^ q`.
-    _ ≤ _ := hτ.mul_measure_inter_le_setLIntegral_stoppedValue hA hk
+    _ ≤ _ := mul_measure_inter_le_setLIntegral_stoppedValue
+        (fun j ↦ F.le j _ (hτ.measurableSet_eq j)) (F.le k _ hA)
         (g := fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ ^ q)
         (fun n ↦ ((hf n).sub (hf _)).eNorm.pow_const q) (a ^ q)
 
@@ -262,7 +263,7 @@ theorem rpow_mul_measure_inter_lt_eNorm_sub_le_conditionalOscillation_of_ne_top
     (hk : ∀ ω ∈ A, (k : WithTop ℤ) ≤ τ ω) (a : ℝ≥0∞) :
     a ^ q * μ (A ∩ {ω | ∃ j : ℤ, τ ω = j ∧ a < ‖f j ω - f (k - 1) ω‖ₑ}) ≤
       2 ^ max q 1 * conditionalOscillation μ F f q ^ q * μ A :=
-  (rpow_mul_measure_inter_lt_eNorm_sub_le_setLIntegral hf hq hτ hA hk a).trans
+  (rpow_mul_measure_inter_lt_eNorm_sub_le_setLIntegral hf hq hτ hA a).trans
     (setLIntegral_eNorm_stoppedValue_sub_rpow_le_of_ne_top hf hq hτ hA hA_top hk)
 
 /-- **Stopped oscillation tail.** Let `τ ≥ k` be a stopping time on an `ℱₖ`-measurable set `A`,
@@ -276,7 +277,7 @@ theorem rpow_mul_measure_inter_lt_eNorm_sub_le_conditionalOscillation
     (hk : ∀ ω ∈ A, (k : WithTop ℤ) ≤ τ ω) (a : ℝ≥0∞) :
     a ^ q * μ (A ∩ {ω | ∃ j : ℤ, τ ω = j ∧ a < ‖f j ω - f (k - 1) ω‖ₑ}) ≤
       2 ^ max q 1 * conditionalOscillation μ F f q ^ q * μ A :=
-  (rpow_mul_measure_inter_lt_eNorm_sub_le_setLIntegral hf hq hτ hA hk a).trans
+  (rpow_mul_measure_inter_lt_eNorm_sub_le_setLIntegral hf hq hτ hA a).trans
     (setLIntegral_eNorm_stoppedValue_sub_rpow_le hf hq hτ hA hk)
 
 end TauCeti
