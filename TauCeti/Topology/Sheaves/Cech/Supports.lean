@@ -11,6 +11,7 @@ public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 public import TauCeti.Topology.Sheaves.InfFunctor
 public import TauCeti.Topology.Sheaves.SupportedCohomology
+import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
 # Čech cohomology with supports
@@ -299,17 +300,6 @@ section Restrict
 
 variable (W : Opens X) {S} {S' : Closeds ((Opens.toTopCat X).obj W)}
 
-/-- The image in `X` of an open `V ⊆ W` minus the trace `S'` of `S` on `W` is the image of `V`
-minus `S`. -/
-private lemma isOpenMap_functor_obj_inf_compl
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    (V : Opens ((Opens.toTopCat X).obj W)) :
-    W.isOpenEmbedding.isOpenMap.functor.obj (V ⊓ S'.compl) =
-      W.isOpenEmbedding.isOpenMap.functor.obj V ⊓ S.compl := by
-  ext x
-  simp only [IsOpenMap.coe_functor_obj, Opens.coe_inf, Closeds.coe_compl, h]
-  rw [← Set.preimage_compl, Set.image_inter_preimage]
-
 /-- Over an open `V ⊆ W`, the sections of `P` supported in `S` are the sections of the
 restriction of `P` to `W` supported in the trace `S'` of `S`: both are the kernel of the
 restriction from `V` to `V ∖ S`. -/
@@ -323,7 +313,7 @@ private def supportedSectionsRestrictIsoApp
     ((W.isOpenEmbedding.isOpenMap.functor.op ⋙ P).map (S'.complInclusion V.unop).op) fun _ φ ↦ ?_)
     (isLimitSupportedSectionsObjObj S' (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) V.unop)
   -- the two restrictions differ by the identification of their targets
-  have e := isOpenMap_functor_obj_inf_compl W h V.unop
+  have e := Opens.isOpenMap_functor_obj_inf_compl h V.unop
   have : (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P).map (S'.complInclusion V.unop).op =
       P.map (S.complInclusion _).op ≫ P.map (eqToHom e).op := by
     rw [Functor.comp_map, ← P.map_comp]
@@ -393,7 +383,8 @@ theorem supportedSectionsRestrictIso_hom_naturality
 
 /-- `supportedSectionsRestrictIso` is compatible with the enlargements of supports. -/
 @[reassoc]
-theorem supportedSectionsRestrictIso_hom_comp_supportedSectionsMap {T : Closeds X}
+theorem whiskerLeft_supportedSectionsMap_app_comp_supportedSectionsRestrictIso_hom
+    {T : Closeds X}
     {T' : Closeds ((Opens.toTopCat X).obj W)} (hST : S ≤ T) (hST' : S' ≤ T')
     (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
     (h' : (T' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' T) (P : (Opens X)ᵒᵖ ⥤ A) :

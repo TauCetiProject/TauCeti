@@ -62,16 +62,6 @@ variable {A : Type v} [Category.{w} A] [Preadditive A] [HasProducts.{u} A] [HasK
   [HasColimitsOfShape (PointOpenCover X) A]
   [HasColimitsOfShape (PointOpenCover ((Opens.toTopCat X).obj U)) A] (n : ℕ)
 
-private lemma coe_compactsMap_subset (K : Compacts ((Opens.toTopCat X).obj U)) :
-    ((K.map U.inclusion' U.inclusion'.hom.continuous).toCloseds : Set X) ⊆ U := by
-  rintro _ ⟨x, -, rfl⟩
-  exact x.property
-
-private lemma coe_toCloseds_eq_preimage (K : Compacts ((Opens.toTopCat X).obj U)) :
-    (K.toCloseds : Set ((Opens.toTopCat X).obj U)) =
-      U.inclusion' ⁻¹' ((K.map U.inclusion' U.inclusion'.hom.continuous).toCloseds : Set X) :=
-  (Set.preimage_image_eq _ Subtype.val_injective).symm
-
 /-- **Supports in `U` of an extension by zero.** For a compact subset `K` of an open subset `U`
 of `X` and a sheaf `F` on `U`, the Čech cohomology of `X` with supports in `K` of the extension by
 zero `j_! F` is the Čech cohomology of `U` with supports in `K` of `F`,
@@ -82,10 +72,21 @@ def supportedCechCohomologyExtendByZeroIso (K : Compacts ((Opens.toTopCat X).obj
         (K.map U.inclusion' U.inclusion'.hom.continuous).toCloseds).obj
           ((U.extendByZero A).obj F).obj ≅
       ((supportedCechCohomology ((Opens.toTopCat X).obj U) A n).obj K.toCloseds).obj F.obj :=
-  supportedCechCohomologyRestrictIso U n (coe_compactsMap_subset U K)
-      (coe_toCloseds_eq_preimage U K) _ ≪≫
+  supportedCechCohomologyRestrictIso U n (Opens.compacts_map_inclusion'_subset K)
+      (Opens.preimage_compacts_map_inclusion' K).symm _ ≪≫
     ((supportedCechCohomology ((Opens.toTopCat X).obj U) A n).obj K.toCloseds).mapIso
       ((sheafToPresheaf _ A).mapIso ((U.extendByZeroCompSheafRestrictIso A).app F))
+
+/-- `supportedCechCohomologyExtendByZeroIso` is excision onto `U`, followed by the identification
+of the restriction of `j_! F` to `U` with `F`. -/
+theorem supportedCechCohomologyExtendByZeroIso_hom (K : Compacts ((Opens.toTopCat X).obj U))
+    (F : Sheaf (Opens.grothendieckTopology U) A) :
+    (supportedCechCohomologyExtendByZeroIso U n K F).hom =
+      (supportedCechCohomologyRestrictIso U n (Opens.compacts_map_inclusion'_subset K)
+          (Opens.preimage_compacts_map_inclusion' K).symm _).hom ≫
+        ((supportedCechCohomology ((Opens.toTopCat X).obj U) A n).obj K.toCloseds).map
+          ((sheafToPresheaf _ A).map ((U.extendByZeroCompSheafRestrictIso A).hom.app F)) :=
+  (rfl)
 
 /-- The isomorphisms `Hⁿ_K(X; j_! F) ≅ Hⁿ_K(U; F)` are compatible with the enlargements of
 supports. -/
@@ -103,8 +104,9 @@ theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyExtendByZero
   -- first enlarge the supports on `X` and restrict to `U`, then identify the restriction with `F`
   exact (supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_hom_assoc U n
       (Compacts.toCloseds_mono (Compacts.map_mono _ _ hKL)) (Compacts.toCloseds_mono hKL)
-      (coe_compactsMap_subset U K) (coe_compactsMap_subset U L) (coe_toCloseds_eq_preimage U K)
-      (coe_toCloseds_eq_preimage U L) _ _).trans
+      (Opens.compacts_map_inclusion'_subset K) (Opens.compacts_map_inclusion'_subset L)
+      (Opens.preimage_compacts_map_inclusion' K).symm
+      (Opens.preimage_compacts_map_inclusion' L).symm _ _).trans
     ((_ ≫= (((supportedCechCohomology ((Opens.toTopCat X).obj U) A n).map
       (homOfLE (Compacts.toCloseds_mono hKL))).naturality _).symm).trans
       (Category.assoc _ _ _).symm)
@@ -123,12 +125,12 @@ def compactSupportCechCohomologyExtendByZero (F : Sheaf (Opens.grothendieckTopol
       (compactSupportCechCohomologyι X A n
         (K.map U.inclusion' U.inclusion'.hom.continuous)).app _)
     fun K L h ↦ by
-      -- the inverse form of the compatibility with the enlargements of supports
-      have hinv := (Iso.comp_inv_eq _).2 (((Iso.eq_inv_comp _).2
-        (supportedCechCohomology_map_app_comp_supportedCechCohomologyExtendByZeroIso_hom U n
-          (leOfHom h) F).symm).trans (Category.assoc _ _ _).symm)
-      exact ((Category.assoc _ _ _).symm.trans (hinv =≫ _)).trans ((Category.assoc _ _ _).trans
-        (_ ≫= supportedCechCohomology_map_app_comp_compactSupportCechCohomologyι_app n _ _))
+      -- move the isomorphism for `K` across, then use the compatibility with the enlargements of
+      -- supports on `U` and on `X`
+      rw [Iso.eq_inv_comp, show h = homOfLE (leOfHom h) from rfl,
+        ← supportedCechCohomology_map_app_comp_supportedCechCohomologyExtendByZeroIso_hom_assoc U n
+          (leOfHom h) F, Iso.hom_inv_id_assoc,
+        supportedCechCohomology_map_app_comp_compactSupportCechCohomologyι_app]
 
 @[reassoc (attr := simp)]
 theorem compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtendByZero

@@ -39,9 +39,10 @@ extension by zero preserves finite limits.
   presheaf extension by zero.
 * `TopologicalSpace.Opens.preservesFiniteLimits_extendByZero`: extension by zero preserves finite
   limits.
-* `TopologicalSpace.Opens.extendByZeroCompSheafRestrictIso`: restricting the extension by zero of
-  `F` back to `U` recovers `F`, so the unit of `TopologicalSpace.Opens.extendByZeroAdjunction` is
-  an isomorphism (`TopologicalSpace.Opens.isIso_extendByZeroAdjunction_unit`).
+* `TopologicalSpace.Opens.isIso_extendByZeroAdjunction_unit`,
+  `TopologicalSpace.Opens.extendByZeroCompSheafRestrictIso`: the unit of
+  `TopologicalSpace.Opens.extendByZeroAdjunction` is an isomorphism, so restricting the extension by
+  zero of `F` back to `U` recovers `F`.
 * `TopologicalSpace.Opens.extendByZeroCompStalkFunctorIso`: at a point of `U`, the stalk of the
   extension by zero of `F` is naturally the stalk of `F`.
 * `TopologicalSpace.Opens.isZero_stalk_extendByZero_obj`: at a point outside `U`, the stalk of the
@@ -106,18 +107,28 @@ instance preservesFiniteLimits_extendByZero [HasFiniteLimits A] :
     PreservesFiniteLimits (U.extendByZero A) :=
   preservesFiniteLimits_of_natIso (U.extendByZeroIsoSheafPullback A).symm
 
-/-- **Restricting the extension by zero recovers the sheaf.** The restriction to `U` of the
-extension by zero of a sheaf `F` on `U` is naturally isomorphic to `F`. -/
-noncomputable def extendByZeroCompSheafRestrictIso : U.extendByZero A ⋙ U.sheafRestrict ≅ 𝟭 _ :=
-  Functor.isoWhiskerLeft U.sheafEquivOver.inverse (Functor.isoWhiskerRight
-    (asIso ((Over.forget U).sheafAdjunctionContinuous A
-      ((Opens.grothendieckTopology X).over U) (Opens.grothendieckTopology X)).unit).symm
-    U.sheafEquivOver.functor) ≪≫ U.sheafEquivOver.counitIso
-
 /-- The unit `F ⟶ (j_! F)|_U` of the adjunction between extension by zero and restriction is an
 isomorphism: extension by zero is fully faithful. -/
 instance isIso_extendByZeroAdjunction_unit : IsIso (U.extendByZeroAdjunction A).unit :=
-  Adjunction.isIso_unit_of_iso _ (U.extendByZeroCompSheafRestrictIso A)
+  -- extension by zero is an equivalence followed by a sheaf pullback with invertible unit
+  have hU : (U.extendByZero A).FullyFaithful := U.sheafEquivOver.fullyFaithfulInverse.comp
+    ((Over.forget U).sheafAdjunctionContinuous A _ _).fullyFaithfulLOfIsIsoUnit
+  have := hU.full
+  have := hU.faithful
+  inferInstance
+
+/-- **Restricting the extension by zero recovers the sheaf.** The restriction to `U` of the
+extension by zero of a sheaf `F` on `U` is naturally isomorphic to `F`, by the inverse of the unit
+of `TopologicalSpace.Opens.extendByZeroAdjunction`. -/
+noncomputable def extendByZeroCompSheafRestrictIso : U.extendByZero A ⋙ U.sheafRestrict ≅ 𝟭 _ :=
+  (asIso (U.extendByZeroAdjunction A).unit).symm
+
+/-- The inverse of `TopologicalSpace.Opens.extendByZeroCompSheafRestrictIso` is the unit of
+`TopologicalSpace.Opens.extendByZeroAdjunction`. -/
+@[simp]
+theorem extendByZeroCompSheafRestrictIso_inv_app (F : Sheaf (Opens.grothendieckTopology U) A) :
+    (U.extendByZeroCompSheafRestrictIso A).inv.app F = (U.extendByZeroAdjunction A).unit.app F :=
+  (rfl)
 
 end
 

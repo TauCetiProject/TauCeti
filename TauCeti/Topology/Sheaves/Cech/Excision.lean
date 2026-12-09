@@ -294,7 +294,7 @@ theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_
   -- the supported cohomologies are Čech cohomologies of the supported sections, so the square is
   -- the naturality of restriction followed by the support enlargement on `W`
   have h₂ := congrArg (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-    (supportedSectionsRestrictIso_hom_comp_supportedSectionsMap W hST hST' h h' P)
+    (whiskerLeft_supportedSectionsMap_app_comp_supportedSectionsRestrictIso_hom W hST hST' h h' P)
   rw [Functor.map_comp, Functor.map_comp] at h₂
   exact (Opens.cechCohomologyRestrict_naturality_assoc W n _ _ _).trans
     ((W.cechCohomologyRestrict n _ ≫= h₂).trans (Category.assoc _ _ _).symm)
