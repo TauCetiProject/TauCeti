@@ -18,8 +18,8 @@ symmetric form `a` on `V`, which is coercive: `α ‖u‖² ≤ a(u, u)` with `�
 solution map on `V` and `Sᵢ` its solution maps on a family of subspaces `Lᵢ` of `V`
 (`TauCeti.CompactFormPair.IsSolutionMap`). The solution operators `T = j ∘ S₀` and `Tᵢ = j ∘ Sᵢ`
 on `H` are the objects whose spectra are compared in the spectral approximation of the
-variational eigenproblem: the eigenvalues of `T` are the reciprocals of the eigenvalues of the
-pair, and those of `Tᵢ` the reciprocals of the Ritz values on `Lᵢ`.
+variational eigenproblem: the nonzero eigenvalues of `T` are the reciprocals of the eigenvalues
+of the pair, and the nonzero eigenvalues of `Tᵢ` the reciprocals of the Ritz values on `Lᵢ`.
 
 This file proves that pointwise convergence `Tᵢ f → T f` for every `f ∈ H` already forces
 convergence in operator norm, `‖T - Tᵢ‖ → 0`
@@ -139,11 +139,8 @@ theorem tendsto_iff_forall_tendsto_inclusion_apply (P : CompactFormPair ℝ V H)
   have hbound : ∀ i, ‖S i - S₀‖ ≤ √(‖P.form‖ / α) * ‖A i ∘L S₀‖ := fun i ↦
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ by
       have hdist : infDist (S₀ f) (L i : Set V) ≤ ‖A i (S₀ f)‖ := by
-        rw [← infDist_closure, ← Submodule.topologicalClosure_coe]
-        refine (infDist_le_dist_of_mem
-          ((L i).topologicalClosure.starProjection_apply_mem (S₀ f))).trans_eq ?_
-        simp only [A, dist_eq_norm, Submodule.starProjection_orthogonal', sub_apply,
-          one_apply_eq_self]
+        rw [Submodule.norm_starProjection_eq_infDist, Submodule.orthogonal_orthogonal,
+          Submodule.topologicalClosure_coe, infDist_closure]
       calc ‖(S i - S₀) f‖ = ‖S₀ f - S i f‖ := by
             rw [sub_apply, norm_sub_rev]
         _ ≤ √(‖P.form‖ / α) * infDist (S₀ f) (L i : Set V) :=

@@ -51,6 +51,8 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 * `TauCeti.CompactFormPair.form_solutionMap_sub_eq_zero`: Galerkin orthogonality.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
+* `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
+  `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
   solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it is
   compact (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`) and has dense range
@@ -65,6 +67,22 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 public section
 
 open scoped InnerProductSpace
+
+namespace InnerProductSpace
+
+variable {𝕜 V H : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The Lax--Milgram solution map `h ↦ u`, `B u v = ⟪h, j v⟫` for all `v`, along a compact
+operator `j` between Hilbert spaces is compact, since it factors as `B♯⁻¹ ∘ j†`. -/
+theorem isCompactOperator_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : IsCompactOperator j) :
+    IsCompactOperator (formSolutionMap B hB j) := by
+  rw [formSolutionMap_eq_comp_adjoint, ContinuousLinearMap.coe_comp]
+  exact hj.adjoint.clm_comp _
+
+end InnerProductSpace
 
 namespace TauCeti
 
