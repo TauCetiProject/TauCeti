@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
@@ -19,7 +20,10 @@ when `L'` is only known to be isomorphic to `f^* L`: lifts of a translation of a
 the sections of a line bundle are the action of its theta group.
 
 A lift is additive and semilinear over pull-back of global functions, so it is linear over a
-common base ring. Lifts compose. For line bundles, a lift from `L` to `L'` exists exactly when the
+common base ring. Lifts compose. Two lifts to a line bundle differ by a unit global function of the
+source, since an automorphism of a line bundle is multiplication by such a unit; so they are
+proportional by an element of the base ring `R` when every global function of the source comes
+from `R`. For line bundles, a lift from `L` to `L'` exists exactly when the
 class of `L'` is the pull-back of the class of `L`, and a lift along a quasi-compact
 scheme-theoretically dominant morphism is injective, because pull-back of sections of a line
 bundle along such a morphism is
@@ -42,6 +46,11 @@ bundle along such a morphism is
   `f.appTop`, and linear over `R` when `f` is a morphism over `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.injective`: a lift along a quasi-compact
   scheme-theoretically dominant morphism, from an invertible sheaf, is injective.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_units_eq_smul`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.isSectionLift_iff_exists_units_eq_smul`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_eq_base_smul`: two lifts to an invertible
+  sheaf differ by a unit global function of the source, and by an element of `R` when the source is
+  a scheme over `Spec R` all of whose global functions come from `R`.
 * `TauCeti.AlgebraicGeometry.exists_isSectionLift_iff`: a lift of `f` from a line bundle `L` to a
   line bundle `L'` exists exactly when `[L'] = f^* [L]`.
 * `TauCeti.AlgebraicGeometry.exists_linearMap_isSectionLift_iff`: for `f` over `Spec R`, an
@@ -52,8 +61,9 @@ bundle along such a morphism is
 * D. Mumford, *On the equations defining abelian varieties I*, Invent. Math. 1 (1966), §1, for
   lifts of translations to the sections of a line bundle.
 * Compare `New.Variety.IsSectionLift`, `New.Variety.exists_isSectionLift`,
-  `New.Variety.IsSectionLift.picClass_eq`, `New.Variety.IsSectionLift.injective` and
-  `New.Variety.IsSectionLift.comp` (`Lib/Shimura/ThetaGroup`, in the folder `grh` of
+  `New.Variety.IsSectionLift.picClass_eq`, `New.Variety.IsSectionLift.injective`,
+  `New.Variety.IsSectionLift.exists_eq_smul` and `New.Variety.IsSectionLift.comp`
+  (`Lib/Shimura/ThetaGroup`, in the folder `grh` of
   https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
   Copyright 2026 Anthropic, PBC), cited for lifts of a morphism to sections of line bundles.
 -/
@@ -144,6 +154,59 @@ theorem injective [QuasiCompact f] [IsSchemeTheoreticallyDominant f]
   have h := (ConcreteCategory.bijective_of_isIso (e.hom.app ⊤)).1 hst
   rw [pullbackSectionsLE_top, pullbackSectionsLE_top] at h
   exact f.pullbackSections_injective_of_isSchemeTheoreticallyDominant M ⊤ h
+
+/-- A lift of a morphism multiplied by a unit global function of the source is a lift. -/
+theorem units_smul (hΦ : f.IsSectionLift M M' Φ) (u : Γ(X', ⊤)ˣ) :
+    f.IsSectionLift M M' fun s ↦ (u : Γ(X', ⊤)) • Φ s := by
+  obtain ⟨e, he⟩ := hΦ
+  refine ⟨e ≪≫ asIso (M'.globalSectionsSmul u), fun s ↦ ?_⟩
+  simp only [he, Iso.trans_hom, asIso_hom, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, Scheme.Modules.globalSectionsSmul_app_top_apply]
+
+/-- **Two lifts are proportional.** Two lifts of a morphism to an invertible sheaf differ by a
+unit global function of the source: the two isomorphisms `f^* M ≅ M'` differ by an automorphism of
+`M'`, which is multiplication by a unit. -/
+theorem exists_units_eq_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ) :
+    ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
+  obtain ⟨e, he⟩ := hΦ
+  obtain ⟨e', he'⟩ := hΨ
+  -- `e'` is `e` followed by the automorphism `e.symm ≪≫ e'` of `M'`, which is multiplication by
+  -- the unit `u` attached to it
+  set u := (Scheme.Modules.unitsGlobalSectionsMulEquivAut M').symm (.of (e.symm ≪≫ e'))
+  have h : e'.hom = e.hom ≫ M'.globalSectionsSmul u := by simp [u]
+  refine ⟨u, fun s ↦ ?_⟩
+  simp only [he, he', h, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    Scheme.Modules.globalSectionsSmul_app_top_apply]
+
+/-- Given a lift `Φ` of a morphism to an invertible sheaf, the lifts of the morphism are the
+multiples of `Φ` by the unit global functions of the source. -/
+theorem isSectionLift_iff_exists_units_eq_smul
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M'] {Ψ : Γ(M, ⊤) → Γ(M', ⊤)}
+    (hΦ : f.IsSectionLift M M' Φ) :
+    f.IsSectionLift M M' Ψ ↔ ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
+  refine ⟨hΦ.exists_units_eq_smul, ?_⟩
+  rintro ⟨u, hu⟩
+  obtain rfl : Ψ = _ := funext hu
+  exact hΦ.units_smul u
+
+section Proportional
+
+open Scheme.Modules
+
+variable {R : Type u} [CommRing R] [X'.Over (Spec (.of R))]
+
+/-- Two lifts of a morphism to an invertible sheaf on a scheme `X'` over `Spec R` are proportional
+by an element of `R`, when every global function on `X'` comes from `R`. -/
+theorem exists_eq_base_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hR : Function.Surjective (baseRingToGlobalSections R X'))
+    (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ) :
+    ∃ c : R, ∀ s, Ψ s = c • Φ s := by
+  obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
+  obtain ⟨c, hc⟩ := hR u
+  exact ⟨c, fun s ↦ by rw [hu, base_smul_globalSections, hc]⟩
+
+end Proportional
 
 section Base
 
