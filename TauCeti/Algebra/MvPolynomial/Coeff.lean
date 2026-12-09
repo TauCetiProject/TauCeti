@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # Coefficients of multivariate polynomials
@@ -32,6 +33,10 @@ equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
 Every integer multivariate polynomial is the difference of two multivariate polynomials with
 natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
 
+A polynomial has all its coefficients in an additive subgroup `A` exactly when it lies in
+`MvPolynomial.coeffsIn` for `A` viewed as a `ℤ`-submodule
+(`MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`).
+
 ## Main results
 
 * `MvPolynomial.eq_zero_of_add_self_eq_zero`: a polynomial is zero if adding it to itself is
@@ -52,6 +57,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
 * `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
   difference of two multivariate polynomials with natural-number coefficients.
+* `MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`: `p ∈ coeffsIn σ A.toIntSubmodule` exactly
+  when every coefficient of `p` lies in the additive subgroup `A`.
 * `AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem`: if a finite family of integer
   polynomials admits finite integer dual functionals on monomial coefficients, then any additive
   subgroup containing all coefficients of an `R`-linear combination contains every scalar.
@@ -75,6 +82,13 @@ theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
   ext m
   rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
   exact Int.toNat_sub_toNat_neg (f.coeff m)
+
+/-- A polynomial lies in `MvPolynomial.coeffsIn` for an additive subgroup `A` viewed as a
+`ℤ`-submodule exactly when all of its coefficients lie in `A`. -/
+@[simp]
+theorem mem_coeffsIn_toIntSubmodule_iff {R : Type*} [CommRing R] {A : AddSubgroup R}
+    {p : MvPolynomial σ R} : p ∈ coeffsIn σ A.toIntSubmodule ↔ ∀ m, p.coeff m ∈ A :=
+  mem_coeffsIn.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_toIntSubmodule _ _
 
 end
 
