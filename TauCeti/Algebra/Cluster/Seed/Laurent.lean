@@ -65,6 +65,19 @@ theorem monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra
   simp only [smul_mul_assoc, mul_smul_comm, s.chart.val_monomial_mul, smul_smul]
   exact (s.chart.subalgebra N).smul_mem (s.chart.monomial_mem_subalgebra hmem) _
 
+/-- Clearing a summand's exchange denominator makes its exponent vanish in its exchange
+direction and nonnegative in every direction. -/
+theorem exchangeTerm_mul_coordinate_mem_pairHalfspace (s : Seed c row u B) (k j : K) (l : ℕ) :
+    (c.toScalar ((s.state.polynomial k).coeff l) •
+        (s.chart.monomial (s.state.exchangeExponent k l) : B)) *
+        s.chart.monomial (Finsupp.single (row k) 1) ∈
+      s.chart.subalgebra (pairHalfspace (row k) (row j)) := by
+  simpa only [BasedChart.monomial_zero, Units.val_one, one_mul] using
+    s.monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra k l
+      (N := pairHalfspace (row k) (row j)) (a := 0) (b := Finsupp.single (row k) 1)
+      (mem_pairHalfspace.mpr ⟨by simp, by
+        simpa only [zero_add] using s.state.exchangeExponent_add_single_nonneg k l (row j)⟩)
+
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 
 /-- Every target coordinate of a mutation lies in the source chart with the chosen frozen

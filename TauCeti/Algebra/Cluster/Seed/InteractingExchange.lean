@@ -142,13 +142,7 @@ private theorem exchangeElement_mul_coordinate_mem_closure_of_matrix_row_pos
     Subalgebra.coe_toSubring,
     ← s.chart.subalgebra_pairHalfspace_toSubring_eq_closure s.isAlt (row.injective.ne hji),
     Subalgebra.mem_toSubring, s.exchangeElement_def, Finset.sum_mul]
-  refine Subalgebra.sum_mem _ fun l _ ↦ ?_
-  simpa only [BasedChart.monomial_zero, Units.val_one, one_mul] using
-    s.monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra j l
-      (N := pairHalfspace (row j) (row i)) (a := 0) (b := single (row j) 1)
-      (mem_pairHalfspace.mpr ⟨by simp, by
-        simpa [row.injective.ne hji.symm] using
-          s.state.exchangeExponent_nonneg_of_ne j l (row.injective.ne hji.symm)⟩)
+  exact Subalgebra.sum_mem _ fun l _ ↦ s.exchangeTerm_mul_coordinate_mem_pairHalfspace j i l
 
 private theorem exists_mul_coordinate_eq_coordinate_mul (s : Seed c row u B) (k l : K) :
     ∀ a ∈ (s.pairCoefficientAlgebra k l).toSubring,
@@ -226,9 +220,8 @@ private theorem coordinate_mul_exchangeElement_mem_unitConstantTerms_of_matrix_r
       (z : B) * ∑ l ∈ Finset.range r,
         (((z⁻¹ : Bˣ) : B) * ((x : B) * (c.toScalar ((s.state.polynomial i).coeff l) •
           (s.chart.monomial (s.state.exchangeExponent i l) : B)))) := by
-    rw [s.exchangeElement_def, Finset.sum_range_succ, add_comm, mul_add, Finset.mul_sum,
-      Finset.mul_sum]
-    exact congrArg (_ + ·) (Finset.sum_congr rfl fun l _ ↦ by simp)
+    rw [s.exchangeElement_def, Finset.sum_range_succ, add_comm]
+    simp only [r, mul_add, Finset.mul_sum, ← mul_assoc, Units.mul_inv, one_mul]
   rw [hsplit]
   have hlead_exp :
       single (row i) 1 + s.state.exchangeExponent i r ∈ pairLattice (row i) (row j) := by
@@ -360,8 +353,12 @@ private theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_matrix_row_pos [D
     ⟨algebraMap R B ((u ^ (2 * s.form (single (row i) 1) (single (row j) 1)) : Rˣ) : R),
       Subring.subset_closure
         (Set.mem_insert_of_mem _ ((s.pairCoefficientAlgebra i j).algebraMap_mem _)),
-      by rw [s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt, smul_mul_assoc, mul_assoc,
-          Units.mul_inv, mul_one, Algebra.smul_def, Algebra.commutes]⟩
+      by
+        dsimp only [x, z]
+        simp only [s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt
+          (single (row i) 1) (single (row j) 1), mul_assoc, Units.mul_inv, mul_one,
+          Algebra.smul_def]
+        exact Algebra.commutes _ _⟩
   obtain ⟨hzP, hxP⟩ := exists_semiconjBy_pairSubring s i j
   have hCP : C ≤ P := fun _ ha ↦
     Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ ha))

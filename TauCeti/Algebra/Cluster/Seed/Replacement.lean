@@ -195,20 +195,6 @@ variable {R I K D : Type*} [CommRing R] [Fintype I] [DecidableEq I] [DecidableEq
   {p q : Seed (CoefficientSystem.trivial R) row u D} {k j : K}
 
 omit [DecidableEq K] in
-private theorem exchangeTerm_mul_coordinate_mem (p : Seed (CoefficientSystem.trivial R) row u D)
-    (hp : 0 < p.state.dividedColumn j (row k)) (l : ℕ) :
-    exchangeTerm p k l * p.chart.monomial (Finsupp.single (row k) 1) ∈
-      p.chart.subalgebra (pairHalfspace (row k) (row j)) := by
-  have hj := p.state.ne_of_dividedColumn_row_ne_zero hp.ne'
-  simpa only [BasedChart.monomial_zero, Units.val_one, one_mul, CoefficientSystem.trivial_toScalar,
-      MonoidWithZeroHom.id_apply] using
-    p.monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra k l
-      (N := pairHalfspace (row k) (row j)) (a := 0) (b := Finsupp.single (row k) 1)
-      (mem_pairHalfspace.mpr ⟨by simp, by
-        simpa [row.injective.ne hj] using
-          p.state.exchangeExponent_nonneg_of_ne k l (row.injective.ne hj)⟩)
-
-omit [DecidableEq K] in
 private theorem inv_mul_exchangeTerm_mul_coordinate_mem
     (p : Seed (CoefficientSystem.trivial R) row u D)
     (hp : 0 < p.state.dividedColumn j (row k)) {l : ℕ}
@@ -239,9 +225,12 @@ private theorem first_exchange_defect (p : Seed (CoefficientSystem.trivial R) ro
   constructor
   · simp only [Seed.exchangeElement_def, CoefficientSystem.trivial_toScalar,
       MonoidWithZeroHom.id_apply, Finset.sum_mul]
-    exact Subalgebra.sum_mem _ fun l _ ↦ exchangeTerm_mul_coordinate_mem p hp l
+    exact Subalgebra.sum_mem _ fun l _ ↦ by
+      simpa only [CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply] using
+        p.exchangeTerm_mul_coordinate_mem_pairHalfspace k j l
   constructor
-  · exact exchangeTerm_mul_coordinate_mem p hp _
+  · simpa only [CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply] using
+      p.exchangeTerm_mul_coordinate_mem_pairHalfspace k j (p.state.polynomial k).degree
   · have hsum : p.exchangeElement k * x - p.leadingExchangeTerm k * x =
         ∑ l ∈ Finset.range (p.state.polynomial k).degree, exchangeTerm p k l * x := by
       rw [Seed.exchangeElement_def, Finset.sum_range_succ]

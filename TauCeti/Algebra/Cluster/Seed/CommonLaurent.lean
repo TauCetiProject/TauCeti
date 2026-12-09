@@ -56,7 +56,8 @@ private theorem exists_simultaneousPath_centralPrincipalExtension [IsDomain R] [
   have hmem : a₀.exchangeElement k ∈ s.centralPrincipalExtension.chart.eval.range := by
     rw [← hb₀.coordinate_eq, ← chartAlgebra_univ_eq_range]
     exact coordinate_mem_chartAlgebra_of_linearIndependent s.centralPrincipalExtension
-      s.linearIndependent_centralPrincipalExtension
+      (by simpa only [centralPrincipalExtension_state, Int.coe_castRingHom] using
+        s.state.linearIndependent_degreePrincipalExtension)
       (ha₀.trans hb₀.step.reachable) _
   exact ⟨b₀, ha₀.trans hb₀.step.reachable,
     .tail hpath (simultaneousMutationStepWithin_iff.mpr ⟨k, hb₀, hab, hmem⟩)⟩
@@ -71,7 +72,8 @@ theorem Reachable.coordinate_mem_chartAlgebra {s t : Seed c row u D}
   let : Fintype K := Fintype.ofInjective row row.injective
   obtain ⟨t₀, ht₀, hpath⟩ := exists_simultaneousPath_centralPrincipalExtension s ht
   have hmem := coordinate_mem_chartAlgebra_of_linearIndependent s.centralPrincipalExtension
-    s.linearIndependent_centralPrincipalExtension ht₀ (Sum.inl i)
+    (by simpa only [centralPrincipalExtension_state, Int.coe_castRingHom] using
+      s.state.linearIndependent_degreePrincipalExtension) ht₀ (Sum.inl i)
   rw [chartAlgebra_univ_eq_range] at hmem
   obtain ⟨a, ha⟩ := (AlgHom.mem_range _).mp hmem
   have hspec :=
