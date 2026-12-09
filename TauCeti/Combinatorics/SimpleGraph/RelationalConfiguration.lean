@@ -49,7 +49,8 @@ countable graph is one of these events, cut out by the graph's Scott sentence.
 * `SimpleGraph.measurableEmbedding_toRelationalConfiguration` — on a countable vertex type, the
   encoding is a measurable embedding onto the simple-graph configurations
   (`SimpleGraph.range_toRelationalConfiguration`), which is closed
-  (`TauCeti.RelationalConfiguration.isClosed_setOf_isSimpleGraph`);
+  (`SimpleGraph.isClosed_range_toRelationalConfiguration`, from
+  `TauCeti.RelationalConfiguration.isClosed_setOf_isSimpleGraph`);
 * `SimpleGraph.measurableSet_setOf_realize` and
   `SimpleGraph.measurableSet_setOf_realize_sentenceInf` — on a countable vertex type, infinitary
   formulas and sentences with countable branching define measurable events on `SimpleGraph V`;
@@ -300,6 +301,12 @@ theorem range_toRelationalConfiguration :
   refine Set.Subset.antisymm (Set.range_subset_iff.2 isSimpleGraph_toRelationalConfiguration)
     fun c hc => ⟨relationalConfigurationEquiv.symm ⟨c, hc⟩,
       congrArg Subtype.val (relationalConfigurationEquiv.apply_symm_apply ⟨c, hc⟩)⟩
+
+/-- The configurations of simple graphs form a closed set, for every vertex type. -/
+theorem isClosed_range_toRelationalConfiguration :
+    IsClosed (Set.range
+      (toRelationalConfiguration : SimpleGraph V → RelationalConfiguration Language.graph V)) :=
+  range_toRelationalConfiguration ▸ isClosed_setOf_isSimpleGraph
 
 /-- Encoding simple graphs as configurations is injective. -/
 theorem toRelationalConfiguration_injective :
