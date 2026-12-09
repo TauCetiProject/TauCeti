@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Covering.PackingNumber
 import TauCeti.Order.Filter.AtTopBot.Cluster
+import TauCeti.Order.Filter.AtTopBot.Finite
 
 /-!
 # Heavy windows of finite measures on the line
@@ -190,11 +191,11 @@ theorem exists_strictMono_forall_tendsto_atTop_and_le_measure_Ioo_imp_exists_abs
   obtain ⟨φ, hφ, m, σ, D, htop, hσ, hheavy, hcov⟩ :=
     exists_strictMono_forall_tendsto_atTop_of_measure_Iic ν hE hν ha hδ hℓ
   -- Eventually all heights are at least `a`; drop the first `N` terms.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 <| (eventually_all_finite (finite_lt_nat m)).2
-    fun i (hi : i < m) ↦ (htop i hi).eventually_ge_atTop a
+  obtain ⟨N, hN⟩ := exists_forall_le_comp_add_of_tendsto_atTop (f := fun n (i : Fin m) ↦ σ i n)
+    (fun i ↦ htop i i.isLt) tendsto_id a
   have hshift : StrictMono fun n ↦ n + N := fun _ _ h ↦ Nat.add_lt_add_right h N
   exact ⟨φ ∘ fun n ↦ n + N, hφ.comp hshift, m, fun i n ↦ σ i (n + N), D,
-    fun i hi n ↦ hN (n + N) (Nat.le_add_left N n) i hi,
+    fun i hi n ↦ hN n ⟨i, hi⟩,
     fun i hi ↦ (htop i hi).comp (tendsto_add_atTop_nat N),
     fun i j hij hj ↦ (hσ i j hij hj).comp (tendsto_add_atTop_nat N),
     fun i hi n ↦ hheavy i hi (n + N), fun n s hs hδs ↦ hcov (n + N) s hs hδs⟩
