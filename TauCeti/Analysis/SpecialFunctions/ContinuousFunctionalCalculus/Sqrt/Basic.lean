@@ -50,6 +50,7 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
 * `CFC.sqrt_smul`: `√(c • a) = √c • √a` for real `c ≥ 0`.
 * `CFC.unop_sqrt`, `CFC.op_sqrt`: the square root may be computed in `A` or in `Aᵐᵒᵖ`.
 * `Commute.cfcSqrt`: `CFC.sqrt x` commutes with every element commuting with `x`.
+* `CFC.isSelfAdjoint_conjSqrt`: conjugation by a square root preserves self-adjointness.
 * `CFC.conjSqrt_algebraMap`: `CFC.conjSqrt c (algebraMap ℝ A r) = r • c` for `0 ≤ c`.
 * `CFC.conjSqrt_le_conjSqrt_iff`: for strictly positive `c`, `CFC.conjSqrt c` reflects order.
 * `CFC.conjSqrt_le_iff`, `CFC.le_conjSqrt_iff`, `CFC.conjSqrt_ringInverse_le_iff`,
@@ -186,7 +187,14 @@ open scoped Ring
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
+
+/-- Conjugation by a square root preserves self-adjointness. -/
+theorem isSelfAdjoint_conjSqrt [SeparatelyContinuousMul A] {b : A} (c : A)
+    (hb : IsSelfAdjoint b := by cfc_tac) : IsSelfAdjoint (conjSqrt c b) := by
+  rw [conjSqrt_apply]
+  exact hb.conjugate_self (sqrt_nonneg c).isSelfAdjoint
+
+variable [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
 
 omit [NonnegSpectrumClass ℝ A] in
 /-- For nonnegative `c`, conjugating a real scalar `algebraMap ℝ A r` by `√c` yields `r • c`. -/
@@ -267,15 +275,12 @@ theorem ringInverse_conjSqrt_ringInverse {a : A} (b : A)
 
 omit [NonnegSpectrumClass ℝ A] in
 /-- For strictly positive `a` and self-adjoint `b`, if the spectrum of `√a⁻¹ * b * √a⁻¹` is
-contained in `{1}`, then that element is `1` and `a = b`. -/
+contained in `{1}`, then `a = b`. -/
 theorem eq_of_spectrum_conjSqrt_ringInverse_subset_one {a b : A}
     (h : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ {1}) (ha : IsStrictlyPositive a := by cfc_tac)
     (hb : IsSelfAdjoint b := by cfc_tac) : a = b := by
-  -- `TauCeti.isSelfAdjoint_conjSqrt` is downstream of this file, in `GeometricMean`
-  have hX : IsSelfAdjoint (conjSqrt a⁻¹ʳ b) := by
-    rw [conjSqrt_apply]
-    exact hb.conjugate_self (sqrt_nonneg _).isSelfAdjoint
-  rw [← conjSqrt_conjSqrt_ringInverse a b ha, eq_one_of_spectrum_subset_one _ h hX,
+  rw [← conjSqrt_conjSqrt_ringInverse a b ha,
+    eq_one_of_spectrum_subset_one _ h (isSelfAdjoint_conjSqrt a⁻¹ʳ hb),
     conjSqrt_one a ha.nonneg]
 
 end ConjSqrt
