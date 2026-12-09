@@ -91,19 +91,19 @@ private noncomputable def laurentPolynomialToContRepRing :
   (AddMonoidAlgebra.lift ℤ (contRepRing ℂ (Multiplicative (AddCircle T))) ℤ
     (fourierClassHom T)).toRingHom
 
+private theorem laurentPolynomialToContRepRing_apply (p : LaurentPolynomial ℤ) :
+    laurentPolynomialToContRepRing T p = p.coeff.sum fun n a => a • fourierClass T n := by
+  simp [laurentPolynomialToContRepRing, AddMonoidAlgebra.lift_apply, fourierClassHom_apply]
+
 private theorem laurentPolynomialToContRepRing_T (n : ℤ) :
     laurentPolynomialToContRepRing T (LaurentPolynomial.T n) = fourierClass T n := by
-  rw [LaurentPolynomial.T]
-  simp only [laurentPolynomialToContRepRing, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    AddMonoidAlgebra.lift_single, one_smul, fourierClassHom_apply, toAdd_ofAdd]
+  rw [laurentPolynomialToContRepRing_apply, LaurentPolynomial.T, AddMonoidAlgebra.coeff_single]
+  simp
 
 private theorem character_laurentPolynomialToContRepRing (p : LaurentPolynomial ℤ) :
     repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ (laurentPolynomialToContRepRing T p)) =
       p.coeff.sum fun n a => a • fun x => AddCircle.fourier n x.toAdd := by
-  rw [laurentPolynomialToContRepRing, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    AddMonoidAlgebra.lift_apply,
-    map_finsuppSum, map_finsuppSum]
-  simp only [map_zsmul, fourierClassHom_apply, toAdd_ofAdd, character_fourierClass]
+  simp [laurentPolynomialToContRepRing_apply, map_finsuppSum, character_fourierClass]
 
 private theorem laurentPolynomialToContRepRing_injective :
     Function.Injective (laurentPolynomialToContRepRing T) := by
@@ -117,8 +117,8 @@ private theorem laurentPolynomialToContRepRing_injective :
     linearIndependent_fourier hT.out.ne'
   have h0 := linearIndependent_iff.1 hli
     (p.coeff.mapRange (Int.cast) Int.cast_zero) (by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp), ← h]
-      simp only [Int.cast_smul_eq_zsmul])
+      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+      simpa [Int.cast_smul_eq_zsmul] using h)
   have hc : p.coeff = 0 :=
     Finsupp.mapRange_injective _ Int.cast_zero Int.cast_injective (by simpa using h0)
   exact AddMonoidAlgebra.coeff_injective (by simpa using hc)
@@ -144,6 +144,10 @@ private theorem laurentPolynomialToContRepRing_surjective :
   obtain ⟨q, hq⟩ := h W
   exact ⟨p - q, by rw [map_sub, hp, hq]⟩
 
+private theorem laurentPolynomialToContRepRing_bijective :
+    Function.Bijective (laurentPolynomialToContRepRing T) :=
+  ⟨laurentPolynomialToContRepRing_injective T, laurentPolynomialToContRepRing_surjective T⟩
+
 /-- **The representation ring of the circle group is the ring of Laurent polynomials.** For a
 positive period `T`, the representation ring `R(S¹)` of continuous finite-dimensional complex
 representations of `Multiplicative (AddCircle T)` is isomorphic to `ℤ[t, t⁻¹]`, the class of the
@@ -152,16 +156,16 @@ Fourier character `fourierRep T n` corresponding to `t ^ n`
 noncomputable def contRepRingAddCircleEquiv :
     contRepRing ℂ (Multiplicative (AddCircle T)) ≃+* LaurentPolynomial ℤ :=
   (RingEquiv.ofBijective (laurentPolynomialToContRepRing T)
-    ⟨laurentPolynomialToContRepRing_injective T,
-      laurentPolynomialToContRepRing_surjective T⟩).symm
+    (laurentPolynomialToContRepRing_bijective T)).symm
 
 /-- The inverse of `TauCeti.contRepRingAddCircleEquiv` sends `t ^ n` to the class of the Fourier
 character `fourierRep T n`. -/
 @[simp]
 theorem contRepRingAddCircleEquiv_symm_T (n : ℤ) :
     (contRepRingAddCircleEquiv T).symm (LaurentPolynomial.T n) =
-      SplitK0.of (ContFDRep.ofContRepresentation (fourierRep T n) (continuous_fourierRep T n)) :=
-  laurentPolynomialToContRepRing_T T n
+      SplitK0.of (ContFDRep.ofContRepresentation (fourierRep T n) (continuous_fourierRep T n)) := by
+  rw [contRepRingAddCircleEquiv, RingEquiv.symm_symm, RingEquiv.ofBijective_apply,
+    laurentPolynomialToContRepRing_T, fourierClass]
 
 /-- `TauCeti.contRepRingAddCircleEquiv` sends the class of the Fourier character `fourierRep T n`
 to `t ^ n`. -/
