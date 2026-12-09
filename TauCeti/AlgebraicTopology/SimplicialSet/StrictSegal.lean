@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Truncated
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Strict Segal simplicial sets
@@ -61,7 +62,8 @@ an isomorphism, since simplices correspond to their spines.
 * `SSet.IsStrictSegal.exists_boundary_extension`: every map `∂Δ[n + 3] ⟶ X` extends to
   `Δ[n + 3]`.
 * `SSet.Edge.CompStruct.eq_of_isStrictSegal`: in a strict Segal simplicial set, the edge `e₀₂` of
-  a `CompStruct e₀₁ e₁₂ e₀₂` is determined by the spine edges `e₀₁` and `e₁₂`.
+  a `CompStruct e₀₁ e₁₂ e₀₂` is determined by the spine edges `e₀₁` and `e₁₂`; it is `e₀₁` when
+  `e₁₂` is degenerate (`SSet.Edge.CompStruct.edge_eq_of_isStrictSegal`).
 * `SSet.StrictSegal.core`: a strict Segal structure gives `SSet.StrictSegalCore` in every
   dimension.
 * `SSet.IsStrictSegal.of_isColimit`: a filtered colimit of strict Segal simplicial sets is strict
@@ -335,6 +337,14 @@ lemma Edge.CompStruct.eq_of_isStrictSegal [X.IsStrictSegal] {x₀ x₁ x₂ : X 
     IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0) (h.d₀.trans h'.d₀.symm)
       (h.d₂.trans h'.d₂.symm)
   exact Edge.ext (by rw [← h.d₁, ← h'.d₁, this])
+
+/-- In a strict Segal simplicial set, a composite of `e₀₁` with an edge whose underlying simplex is
+degenerate has the underlying simplex of `e₀₁`. -/
+lemma Edge.CompStruct.edge_eq_of_isStrictSegal [X.IsStrictSegal] {x₀ x₁ x₂ z : X _⦋0⦌}
+    {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ : Edge x₀ x₂} (h : CompStruct e₀₁ e₁₂ e₀₂)
+    (h₁₂ : e₁₂.edge = (Edge.id z).edge) : e₀₂.edge = e₀₁.edge := by
+  cases Edge.sigma_ext h₁₂
+  rw [h.eq_of_isStrictSegal (.compId e₀₁)]
 
 end Core
 
