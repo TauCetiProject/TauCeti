@@ -29,12 +29,14 @@ This file develops the part of the theory that needs no measurability of `X`:
 * for an integrably bounded map, the integrable selections are exactly the almost-everywhere
   strongly measurable almost-sure selections, and the selection expectation lies in the closed
   ball whose radius is the integral of the bound, so it is compact in a proper space;
-* the selection expectation is convex when `X` is almost surely convex, it lies in the closed
-  convex hull of any set containing `X` almost surely, and for a probability measure it contains
-  the closure of any set contained in `X` almost surely; a deterministic convex set has the
-  closure of that set as its selection expectation;
-* in a real Hilbert space, the support function of the selection expectation is bounded above
-  by the mean support function of `X`.
+* the selection expectation is convex when `X` is almost surely convex; for a probability
+  measure on a complete space, it lies in the closed convex hull of any set containing `X`
+  almost surely and contains the closure of any set contained in `X` almost surely, and a
+  deterministic convex set has the closure of that set as its selection expectation;
+* in a real Hilbert space, when the selection expectation is nonempty, the support function of
+  the selection expectation in a direction `u` is bounded above by the mean support function of
+  `X` in direction `u`, provided `x ↦ ⟪x, u⟫` is almost surely bounded above on `X ω` and
+  `ω ↦ h_{X ω}(u)` is integrable.
 
 ## Main declarations
 
@@ -143,14 +145,15 @@ theorem IsIntegrablyBounded.mono (hY : P.IsIntegrablyBounded Y) (h : ∀ᵐ ω �
     P.IsIntegrablyBounded X :=
   (lintegral_mono_ae (h.mono fun _ hω ↦ biSup_mono hω)).trans_lt hY
 
-/-- For a finite measure, a set-valued map almost surely contained in a fixed closed ball about
-`0` is integrably bounded. -/
-theorem isIntegrablyBounded_of_ae_subset_closedBall [IsFiniteMeasure P] {R : ℝ}
-    (h : ∀ᵐ ω ∂P, X ω ⊆ closedBall 0 R) : P.IsIntegrablyBounded X := by
+/-- For a finite measure, a set-valued map almost surely contained in a fixed bounded set is
+integrably bounded. -/
+theorem isIntegrablyBounded_of_ae_subset [IsFiniteMeasure P] {K : Set E}
+    (hK : Bornology.IsBounded K) (h : ∀ᵐ ω ∂P, X ω ⊆ K) : P.IsIntegrablyBounded X := by
+  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
   refine (lintegral_mono_ae (g := fun _ ↦ ENNReal.ofReal R) (h.mono fun ω hω ↦ ?_)).trans_lt ?_
   · refine iSup₂_le fun x hx ↦ ?_
     rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (mem_closedBall_zero_iff.mp (hω hx))
+    exact ENNReal.ofReal_le_ofReal (mem_closedBall_zero_iff.mp (hR (hω hx)))
   · rw [lintegral_const]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top P univ)
 
