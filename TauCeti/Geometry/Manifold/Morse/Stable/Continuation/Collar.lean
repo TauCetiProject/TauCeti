@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.Topology.Homeomorph.Closure
 import TauCeti.Topology.Order.OrderClosed
 
@@ -40,9 +41,14 @@ condition for the pair gives `ind b ≤ ind a`. Hence:
 * if `ind p ≤ ind r`, its boundary is empty
   (`IsMorseSmalePair.morseContinuationSpaceBoundary_eq_empty`): the rigid continuation
   trajectories never break;
+* if `ind p ≤ ind r`, the continuation space is finite
+  (`IsMorseSmalePair.finite_morseContinuationSpace`), being the finite intersection
+  `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`;
 * if `ind p = ind r + 1`, a broken configuration breaks exactly once, either at the source,
   along a trajectory of `X₀` from `p` to a critical point `a` with `ind a = ind r`, or at the
-  target, along a trajectory of `X₁` from a critical point `b` with `ind b = ind p` to `r`.
+  target, along a trajectory of `X₁` from a critical point `b` with `ind b = ind p` to `r`; for
+  levels dense between the critical values the boundary is then the finite union of these
+  composites of rigid pieces (`IsMorseSmalePair.finite_morseContinuationSpaceBoundary`).
 
 In the last case the boundary is collared
 (`IsMorseSmalePair.isCollared_morseContinuationSpaceBoundary`): there is an open embedding
@@ -68,6 +74,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmalePair.isEmpty_morseContinuationSpace`,
   `IsMorseSmalePair.morseContinuationSpaceBoundary_eq_empty`: the continuation spaces of negative
   dimension are empty, and those of dimension zero have empty boundary.
+* `IsMorseSmalePair.finite_morseContinuationSpace`,
+  `IsMorseSmalePair.finite_morseContinuationSpaceBoundary`: the continuation spaces of dimension
+  zero are finite, and so are the boundaries of those of dimension at most one.
 * `IsMorseSmalePair.exists_homeomorph_morseContinuationSpace_closure_pairRecords`: in dimension
   one, reading two levels identifies the continuation space with the compactified intersection.
 * `IsMorseSmalePair.isCollared_morseContinuationSpaceBoundary`: in dimension one, the boundary of
@@ -200,6 +209,68 @@ theorem morseContinuationSpaceBoundary_eq_empty
     omega
   · have := hv (mem_morseLatourCellBoundary.1 hv')
     omega
+
+/-- **The rigid continuation spaces are finite.** For a Morse–Smale pair of Morse–Smale
+pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` no configuration from `p` to `r` is
+broken, and the unbroken ones are the finitely many points of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`. -/
+theorem finite_morseContinuationSpace
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
+    Finite (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) := by
+  obtain ⟨Φ, -⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀)
+    (φ := .id M) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
+  have : Finite ↥(hX₀.flow.unstableSet p ∩ (ContinuousMap.id M) ⁻¹' hX₁.flow.stableSet r) :=
+    (h.finite_unstableSet_inter_stableSet h₀ h₁ hf₀ hf₁ hind).to_subtype
+  have : Finite ↥(hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r)ᶜ :=
+    .of_equiv _ Φ.symm.toEquiv
+  -- Nothing is broken, so the unbroken configurations are all of them.
+  rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hind, compl_empty] at this
+  exact .of_equiv _ (Equiv.Set.univ _)
+
+/-- **In dimension at most one, the boundary of a continuation space is finite.** For a
+Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, and levels containing
+no critical value of `f₀` and of `f₁`, dense between `f₀ p` and the critical values of `f₀` below it
+and between `f₁ r` and those of `f₁` above it, if `ind p ≤ ind r + 1` every broken configuration
+from `p` to `r` is a composite of a rigid trajectory and a rigid configuration, of which there are
+finitely many. -/
+theorem finite_morseContinuationSpaceBoundary
+    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ p) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E) f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁))
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1) :
+    (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r).Finite := by
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hf₁.finite_criticalPoints.to_subtype
+  -- A nonempty continuation space has nonnegative dimension.
+  have hle {z : criticalPoints 𝓘(ℝ, E) f₀} {w : criticalPoints 𝓘(ℝ, E) f₁}
+      (d : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z w) :
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ w ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ z :=
+    not_lt.1 fun hlt ↦ (h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀)
+      (c₁ := c₁) hlt).false d
+  rw [morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ p r hdense₀ hdense₁]
+  refine (finite_iUnion fun z ↦ ?_).union (finite_iUnion fun w ↦ ?_)
+  · -- A face at the source is the image of a product of rigid spaces, or of an empty product.
+    rcases isEmpty_or_nonempty (hX₀.morseBrokenTrajectorySpace c₀ p z ×
+        hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z r) with hP | ⟨a, d⟩
+    · exact finite_range _
+    have hpz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
+    have hzr := hle d
+    have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) (x := p) (z := z)
+      (by omega)
+    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (p := z)
+      (r := r) (by omega)
+    exact finite_range _
+  · -- So is a face at the target.
+    rcases isEmpty_or_nonempty (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p w ×
+        hX₁.morseBrokenTrajectorySpace c₁ w r) with hP | ⟨e, b⟩
+    · exact finite_range _
+    have hpw := hle e
+    have hwr := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.property
+    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (p := p)
+      (r := w) (by omega)
+    have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) (x := w) (z := r)
+      (by omega)
+    exact finite_range _
 
 variable {j₀ : c₀ ⁻¹' Iio (f₀ p)} {j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)}
 

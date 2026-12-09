@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Face
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 import TauCeti.Geometry.Manifold.Instances.Sigma
-import TauCeti.Geometry.Manifold.ModelTransport.Finrank
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
 
 /-!
 # Charts on the configurations broken exactly once
@@ -231,14 +230,10 @@ private theorem nonempty_chartedSpace_compl_prod_compl_source [Countable ι]
     (x := x) (y := z) (d := d₁) fun _ ↦ by omega
   obtain ⟨C₂⟩ := hφ.nonempty_chartedSpace_compl_morseContinuationSpaceBoundary hf₀ hφ' hf₁ c₀ c₁
     (p := z) (r := r) (d := d₂) fun _ ↦ by omega
-  -- The product is charted on `ℝ^(d₁ + d₂)`, which is a copy of `ℝ^d`.
+  -- The product is charted on `ℝ^(d₁ + d₂)`, and `d₁ + d₂ = d`.
   let := C₁
   let := C₂
-  let := prodEuclideanChartedSpace (𝕜 := ℝ) (n := d₁) (m := d₂)
-    (M := ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ)
-    (N := ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ)
-  exact ⟨ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin (d₁ + d₂))) _
-    (by simp only [finrank_euclideanSpace_fin]; omega)⟩
+  exact nonempty_chartedSpace_prod (n := d₁) (m := d₂) (by omega)
 
 include h₁ hf₀ hc₁ hdense₁ hφ hφ' in
 /-- The product of the unbroken configurations from `x` to `w` and the unbroken trajectories of
@@ -266,14 +261,10 @@ private theorem nonempty_chartedSpace_compl_prod_compl_target [Countable ι]
     (p := x) (r := w) (d := d₁) fun _ ↦ by omega
   obtain ⟨C₂⟩ := h₁.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ hdense₁
     (x := w) (y := r) (d := d₂) fun _ ↦ by omega
-  -- The product is charted on `ℝ^(d₁ + d₂)`, which is a copy of `ℝ^d`.
+  -- The product is charted on `ℝ^(d₁ + d₂)`, and `d₁ + d₂ = d`.
   let := C₁
   let := C₂
-  let := prodEuclideanChartedSpace (𝕜 := ℝ) (n := d₁) (m := d₂)
-    (M := ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ)
-    (N := ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)
-  exact ⟨ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin (d₁ + d₂))) _
-    (by simp only [finrank_euclideanSpace_fin]; omega)⟩
+  exact nonempty_chartedSpace_prod (n := d₁) (m := d₂) (by omega)
 
 include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ hφ' in
 /-- **The configurations broken exactly once form a manifold of dimension `ind x - ind r - 1`.**

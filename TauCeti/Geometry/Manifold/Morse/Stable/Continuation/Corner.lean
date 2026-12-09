@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar
 import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Topology.OpenPartialHomeomorph.TwoArcs
 
@@ -82,6 +83,76 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M] {ι : Type*}
 
+/-! ### Arcs and neighbourhoods in a face through a corner -/
+
+/-- **An arc in a face, moving the second factor along a collar.** Let `K : P × Q → Y` be continuous
+and injective with values in `D`, and open from `Aᶜ × Bᶜ` to `D`; let `a ∉ A` be isolated in `Aᶜ`
+and `u` a point of a discrete collared subset `B` of `Q`. Fixing `a` and moving `u` along the collar
+is an arc `α` in `D` from `K (a, u)`, injective on `[0, 1/2]`, landing in `K '' (Aᶜ ×ˢ Bᶜ)` at
+positive depth, with open image of `(0, 1/2)`, and whose image of `[0, 1/2)` contains
+`K '' ({a} ×ˢ O)` for an open neighbourhood `O` of `u`. -/
+private theorem exists_arc_snd_of_isCollared {P Q Y : Type*} [TopologicalSpace P]
+    [TopologicalSpace Q] [TopologicalSpace Y] {A : Set P} {B : Set Q} [DiscreteTopology B]
+    (hB : IsCollared (Subtype.val : B → Q)) {D : Set Y} {K : P × Q → Y} (hK : Continuous K)
+    (hKi : Injective K) (hKD : ∀ q, K q ∈ D)
+    (hKo : IsOpenMap fun q : ↥Aᶜ × ↥Bᶜ ↦ (⟨K (q.1, q.2), hKD _⟩ : D)) {a : P} (ha : a ∉ A)
+    (haO : IsOpen ({⟨a, ha⟩} : Set ↥Aᶜ)) {u : Q} (hu : u ∈ B) :
+    ∃ α : ℝ → D, Continuous α ∧ (α 0 : Y) = K (a, u) ∧ InjOn α (Icc 0 (1 / 2)) ∧
+      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), (α s : Y) ∈ K '' (Aᶜ ×ˢ Bᶜ)) ∧ IsOpen (α '' Ioo 0 (1 / 2)) ∧
+      ∃ O : Set Q, IsOpen O ∧ u ∈ O ∧ K '' ({a} ×ˢ O) ⊆ Subtype.val '' (α '' Ico 0 (1 / 2)) := by
+  -- `K` after the isolated `a` is open on `Bᶜ`.
+  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared hB hu
+    (Φ := fun v ↦ (⟨K (a, v), hKD _⟩ : D))
+    ((hK.comp (continuous_const.prodMk continuous_id)).subtype_mk _)
+    (fun v v' hv ↦ (Prod.mk.inj (hKi (congrArg Subtype.val hv))).2) fun U hU ↦ by
+      convert hKo _ (haO.prod hU) using 1
+      rw [singleton_prod, image_image]
+      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
+  refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
+  · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
+    exact ⟨(a, v), ⟨ha, hv⟩, congrArg Subtype.val hvs⟩
+  · rintro _ ⟨⟨a', v⟩, ⟨rfl, hv⟩, rfl⟩
+    obtain ⟨t, ht, hts⟩ := hαO ⟨v, hv, rfl⟩
+    exact ⟨α t, ⟨t, ht, rfl⟩, congrArg Subtype.val hts⟩
+
+/-- **An arc in a face, moving the first factor along a collar**: `exists_arc_snd_of_isCollared`
+with the factors exchanged, fixing an isolated `n ∉ B` and moving a point `u` of a discrete
+collared subset `A` of `P`. -/
+private theorem exists_arc_fst_of_isCollared {P Q Y : Type*} [TopologicalSpace P]
+    [TopologicalSpace Q] [TopologicalSpace Y] {A : Set P} {B : Set Q} [DiscreteTopology A]
+    (hA : IsCollared (Subtype.val : A → P)) {D : Set Y} {K : P × Q → Y} (hK : Continuous K)
+    (hKi : Injective K) (hKD : ∀ q, K q ∈ D)
+    (hKo : IsOpenMap fun q : ↥Aᶜ × ↥Bᶜ ↦ (⟨K (q.1, q.2), hKD _⟩ : D)) {n : Q} (hn : n ∉ B)
+    (hnO : IsOpen ({⟨n, hn⟩} : Set ↥Bᶜ)) {u : P} (hu : u ∈ A) :
+    ∃ α : ℝ → D, Continuous α ∧ (α 0 : Y) = K (u, n) ∧ InjOn α (Icc 0 (1 / 2)) ∧
+      (∀ s ∈ Ioc (0 : ℝ) (1 / 2), (α s : Y) ∈ K '' (Aᶜ ×ˢ Bᶜ)) ∧ IsOpen (α '' Ioo 0 (1 / 2)) ∧
+      ∃ O : Set P, IsOpen O ∧ u ∈ O ∧ K '' (O ×ˢ {n}) ⊆ Subtype.val '' (α '' Ico 0 (1 / 2)) := by
+  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_snd_of_isCollared hA
+    (K := K ∘ Prod.swap) (hK.comp continuous_swap) (hKi.comp Prod.swap_injective)
+    (fun _ ↦ hKD _) (hKo.comp (Homeomorph.prodComm _ _).isOpenMap) hn hnO hu
+  refine ⟨α, hαc, hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
+  · rw [← image_swap_prod, ← image_comp]
+    exact hα₁ s hs
+  · rw [← image_swap_prod, ← image_comp]
+    exact hαO
+
+/-- Through an embedding `g : X → Y` with values in `B`, a subset `S` of `B` whose image contains
+the values of `g` on a neighbourhood of `q` is a neighbourhood of `g q` within the range of `g`. -/
+private theorem mem_nhdsWithin_of_isEmbedding {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {B : Set Y} {g : X → Y} (hg : IsEmbedding g) (hgB : ∀ q, g q ∈ B) {q : X}
+    {v : B} (hq : g q = v) {U : Set X} (hU : U ∈ 𝓝 q) {S : Set B}
+    (hUS : g '' U ⊆ Subtype.val '' S) : S ∈ 𝓝[Subtype.val ⁻¹' range g] v := by
+  have hrange : range (codRestrict g B hgB) = Subtype.val ⁻¹' range g := by
+    ext p
+    exact ⟨fun ⟨q', hq'⟩ ↦ ⟨q', congrArg Subtype.val hq'⟩, fun ⟨q', hq'⟩ ↦ ⟨q', Subtype.ext hq'⟩⟩
+  obtain rfl : codRestrict g B hgB q = v := Subtype.ext hq
+  rw [← hrange]
+  refine Filter.mem_of_superset ((hg.codRestrict B hgB).isInducing.image_mem_nhdsWithin hU) ?_
+  rintro _ ⟨q', hq', rfl⟩
+  obtain ⟨p, hp, hpq⟩ := hUS ⟨q', hq', rfl⟩
+  obtain rfl : p = codRestrict g B hgB q' := Subtype.ext hpq
+  exact hp
+
 namespace IsAdaptedPseudoGradient
 
 /-! ### The boundary in dimension at most two, along the identity -/
@@ -126,67 +197,6 @@ private theorem notMem_morseContinuationSpaceBoundary_of_le {z : criticalPoints 
     d ∉ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ z r := fun hd ↦
   (h.lt_of_mem_morseContinuationSpaceBoundary h₀ h₁ hf₀ hd).not_ge hzr
 
-/-! #### Finiteness in dimension at most one -/
-
-include h h₀ h₁ hf₀ in
-/-- **The rigid continuation spaces along the identity are finite.** When `ind z ≤ ind r`, no
-configuration from `z` to `r` is broken, and the unbroken ones are the finitely many points of
-`W^u_{X₀}(z) ∩ W^s_{X₁}(r)`. -/
-private theorem finite_morseContinuationSpace {z : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E) f₁}
-    (hzr : manifoldMorseIndex 𝓘(ℝ, E) f₀ z ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
-    Finite (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z r) := by
-  obtain ⟨Φ, -⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀)
-    (φ := .id M) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) z r
-  have : Finite ↥(hX₀.flow.unstableSet z ∩ (ContinuousMap.id M) ⁻¹' hX₁.flow.stableSet r) :=
-    (h.finite_unstableSet_inter_stableSet h₀ h₁ hf₀ hf₁ hzr).to_subtype
-  have : Finite ↥(hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ z r)ᶜ :=
-    .of_equiv _ Φ.symm.toEquiv
-  exact .of_injective (fun d ↦ (⟨d, h.notMem_morseContinuationSpaceBoundary_of_le h₀ h₁ hf₀ hzr d⟩ :
-    ↥(hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ z r)ᶜ))
-    fun _ _ hd ↦ congrArg Subtype.val hd
-
-include h h₀ h₁ hf₀ in
-/-- **In dimension at most one, the boundary of a continuation space along the identity is
-finite.** When `ind x ≤ ind r + 1`, every broken configuration is a composite of a rigid
-trajectory and a rigid configuration, of which there are finitely many. -/
-private theorem finite_morseContinuationSpaceBoundary
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-    (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E) f₁}
-    (hxr : manifoldMorseIndex 𝓘(ℝ, E) f₀ x ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1) :
-    (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r).Finite := by
-  have := hf₀.finite_criticalPoints.to_subtype
-  have := hf₁.finite_criticalPoints.to_subtype
-  rw [morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r (hdense₀ x) (hdense₁ · r)]
-  refine (finite_iUnion fun z ↦ ?_).union (finite_iUnion fun w ↦ ?_)
-  · -- A face at the source is the image of a product of rigid spaces, or of an empty product.
-    rcases isEmpty_or_nonempty (hX₀.morseBrokenTrajectorySpace c₀ x z ×
-        hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z r) with hP | ⟨a, d⟩
-    · exact finite_range _
-    have hxz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
-    have hzr := h.le_of_morseContinuationSpace h₀ h₁ hf₀ d
-    have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀)
-      (x := x) (z := z) (by omega)
-    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
-      (z := z) (r := r)
-      (by omega)
-    exact finite_range _
-  · -- So is a face at the target.
-    rcases isEmpty_or_nonempty (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x w ×
-        hX₁.morseBrokenTrajectorySpace c₁ w r) with hP | ⟨e, b⟩
-    · exact finite_range _
-    have hxw := h.le_of_morseContinuationSpace h₀ h₁ hf₀ e
-    have hwr := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.property
-    have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
-      (z := x) (r := w)
-      (by omega)
-    have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁)
-      (x := w) (z := r) (by omega)
-    exact finite_range _
-
 /-! #### Arcs in the faces through a corner -/
 
 variable (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
@@ -222,28 +232,16 @@ private theorem exists_arc_source_snd [Countable ι] {x z : criticalPoints 𝓘(
       ∃ O : Set (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z r), IsOpen O ∧ u ∈ O ∧
         hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r '' ({a} ×ˢ O) ⊆
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ hdense₀ hdense₁
-    (x := z) (r := r) hzr.le).to_subtype
+  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ (hdense₀ z)
+    (hdense₁ · r) hzr.le).to_subtype
   have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
   -- Composition at the source after the isolated `a` is open on the unbroken configurations.
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared
-    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hz hr hzr) hu
-    (Φ := fun v ↦ ⟨hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r (a, v),
-      morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z) _⟩)
-    (((map_continuous _).comp (continuous_const.prodMk continuous_id)).subtype_mk _)
-    (fun v v' hv ↦ (Prod.mk.inj ((injective_morseContinuationSpaceSourceComp hc₀ _ _ _)
-      (congrArg Subtype.val hv))).2) fun U hU ↦ by
-      convert (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl
-        hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x z r).isOpenMap _ ((isOpen_discrete
-          {(⟨a, ha⟩ : ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ)}).prod hU) using 1
-      rw [singleton_prod, image_image]
-      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
-  refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
-  · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
-    exact ⟨(a, v), ⟨ha, hv⟩, congrArg Subtype.val hvs⟩
-  · rintro _ ⟨⟨a', v⟩, ⟨rfl, hv⟩, rfl⟩
-    obtain ⟨t, ht, hts⟩ := hαO ⟨v, hv, rfl⟩
-    exact ⟨α t, ⟨t, ht, rfl⟩, congrArg Subtype.val hts⟩
+  exact exists_arc_snd_of_isCollared
+    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hz hr hzr) (map_continuous _)
+    (injective_morseContinuationSpaceSourceComp hc₀ _ _ _)
+    (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
+    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
+      hf₀ hdense₀ hdense₁ x z r).isOpenMap ha (isOpen_discrete _) hu
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **The arc of a corner in a face at the source, moving the trajectory.** For
@@ -273,25 +271,12 @@ private theorem exists_arc_source_fst [Countable ι] {x z : criticalPoints 𝓘(
   have := h₀.discreteTopology_morseBrokenTrajectorySpaceBoundary hc₀ hf₀ hdense₀ hxz.le
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hzr.le
   -- Composition at the source before the isolated `n` is open on the unbroken trajectories.
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared
-    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ (hdense₀ x z) hxz) hu
-    (Φ := fun v ↦ ⟨hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r (v, n),
-      morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z) _⟩)
-    (((map_continuous _).comp (continuous_id.prodMk continuous_const)).subtype_mk _)
-    (fun v v' hv ↦ (Prod.mk.inj ((injective_morseContinuationSpaceSourceComp hc₀ _ _ _)
-      (congrArg Subtype.val hv))).1) fun U hU ↦ by
-      convert (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl
-        hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x z r).isOpenMap _ (hU.prod (isOpen_discrete
-          {(⟨n, hn⟩ : ↥(hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ z r)ᶜ)}))
-        using 1
-      rw [prod_singleton, image_image]
-      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
-  refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
-  · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
-    exact ⟨(v, n), ⟨hv, hn⟩, congrArg Subtype.val hvs⟩
-  · rintro _ ⟨⟨v, n'⟩, ⟨hv, rfl⟩, rfl⟩
-    obtain ⟨t, ht, hts⟩ := hαO ⟨v, hv, rfl⟩
-    exact ⟨α t, ⟨t, ht, rfl⟩, congrArg Subtype.val hts⟩
+  exact exists_arc_fst_of_isCollared
+    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ (hdense₀ x z) hxz) (map_continuous _)
+    (injective_morseContinuationSpaceSourceComp hc₀ _ _ _)
+    (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
+    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
+      hf₀ hdense₀ hdense₁ x z r).isOpenMap hn (isOpen_discrete _) hu
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **The arc of a corner in a face at the target, moving the configuration.** For
@@ -319,28 +304,16 @@ private theorem exists_arc_target_fst [Countable ι] {x : criticalPoints 𝓘(�
       ∃ O : Set (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x w), IsOpen O ∧ u ∈ O ∧
         hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r '' (O ×ˢ {b}) ⊆
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
-  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ hdense₀ hdense₁
-    (x := x) (r := w) hxw.le).to_subtype
+  have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ (hdense₀ x)
+    (hdense₁ · w) hxw.le).to_subtype
   have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hwr
   -- Composition at the target before the isolated `b` is open on the unbroken configurations.
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared
-    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hx hw hxw) hu
-    (Φ := fun v ↦ ⟨hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r (v, b),
-      morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r) _⟩)
-    (((map_continuous _).comp (continuous_id.prodMk continuous_const)).subtype_mk _)
-    (fun v v' hv ↦ (Prod.mk.inj ((injective_morseContinuationSpaceTargetComp hc₁ _ _ _)
-      (congrArg Subtype.val hv))).1) fun U hU ↦ by
-      convert (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl
-        hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x w r).isOpenMap _ (hU.prod (isOpen_discrete
-          {(⟨b, hb⟩ : ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ)})) using 1
-      rw [prod_singleton, image_image]
-      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
-  refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
-  · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
-    exact ⟨(v, b), ⟨hv, hb⟩, congrArg Subtype.val hvs⟩
-  · rintro _ ⟨⟨v, b'⟩, ⟨hv, rfl⟩, rfl⟩
-    obtain ⟨t, ht, hts⟩ := hαO ⟨v, hv, rfl⟩
-    exact ⟨α t, ⟨t, ht, rfl⟩, congrArg Subtype.val hts⟩
+  exact exists_arc_fst_of_isCollared
+    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hx hw hxw) (map_continuous _)
+    (injective_morseContinuationSpaceTargetComp hc₁ _ _ _)
+    (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
+    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
+      hf₀ hdense₀ hdense₁ x w r).isOpenMap hb (isOpen_discrete _) hu
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **The arc of a corner in a face at the target, moving the trajectory.** For `ind x = ind w`
@@ -370,27 +343,12 @@ private theorem exists_arc_target_snd [Countable ι] {x : criticalPoints 𝓘(�
   have := h₁.discreteTopology_morseBrokenTrajectorySpaceBoundary hc₁ hf₁ hdense₁ hwr.le
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hxw.le
   -- Composition at the target after the isolated `n` is open on the unbroken trajectories.
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared
-    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ (hdense₁ w r) hwr) hu
-    (Φ := fun v ↦ ⟨hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r (n, v),
-      morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r) _⟩)
-    (((map_continuous _).comp (continuous_const.prodMk continuous_id)).subtype_mk _)
-    (fun v v' hv ↦ (Prod.mk.inj ((injective_morseContinuationSpaceTargetComp hc₁ _ _ _)
-      (congrArg Subtype.val hv))).2) fun U hU ↦ by
-      convert (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl
-        hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x w r).isOpenMap _ ((isOpen_discrete
-          {(⟨n, hn⟩ : ↥(hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ)}).prod hU)
-        using 1
-      rw [singleton_prod, image_image]
-      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
-  refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
-  · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
-    exact ⟨(n, v), ⟨hn, hv⟩, congrArg Subtype.val hvs⟩
-  · rintro _ ⟨⟨n', v⟩, ⟨rfl, hv⟩, rfl⟩
-    obtain ⟨t, ht, hts⟩ := hαO ⟨v, hv, rfl⟩
-    exact ⟨α t, ⟨t, ht, rfl⟩, congrArg Subtype.val hts⟩
-
-/-! #### The corners in dimension two -/
+  exact exists_arc_snd_of_isCollared
+    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ (hdense₁ w r) hwr) (map_continuous _)
+    (injective_morseContinuationSpaceTargetComp hc₁ _ _ _)
+    (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
+    (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
+      hf₀ hdense₀ hdense₁ x w r).isOpenMap hn (isOpen_discrete _) hu
 
 include h h₀ h₁ hf₀ in
 /-- **The corners in dimension two.** For `ind x = ind r + 2`, a configuration of `∂N(x, r)` that is
@@ -606,72 +564,6 @@ private theorem faces_of_target_target {x : criticalPoints 𝓘(ℝ, E) f₀}
 
 /-! #### Charts at the corners -/
 
-include hdense₀ in
-/-- A subset of `∂N(x, r)` containing the composites at the source of the points of a
-neighbourhood of `q` is a neighbourhood of their value within the face at the source: the
-composition map is an embedding into the boundary. -/
-private theorem mem_nhdsWithin_source {x z : criticalPoints 𝓘(ℝ, E) f₀}
-    {r : criticalPoints 𝓘(ℝ, E) f₁}
-    {v : hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r}
-    {q : hX₀.morseBrokenTrajectorySpace c₀ x z ×
-      hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z r}
-    (hq : hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r q = v)
-    {U : Set (hX₀.morseBrokenTrajectorySpace c₀ x z ×
-      hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ z r)} (hU : U ∈ 𝓝 q)
-    {S : Set (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r)}
-    (hUS : hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r '' U ⊆ Subtype.val '' S) :
-    S ∈ 𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r)]
-      v := by
-  have hmem := morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary (r := (r : M))
-    (hX₀ := hX₀) (φ := .id M) (hX₁ := hX₁) (hf₁ := hf₁) (c₁ := c₁) hc₀
-    (hdense₀ x z)
-  have hg := (isEmbedding_morseContinuationSpaceSourceComp (φ := .id M) hc₀ x z (r : M)).codRestrict
-    _ hmem
-  have hrange : range (codRestrict _ _ hmem) =
-      Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r) := by
-    ext p
-    exact ⟨fun ⟨q', hq'⟩ ↦ ⟨q', congrArg Subtype.val hq'⟩, fun ⟨q', hq'⟩ ↦ ⟨q', Subtype.ext hq'⟩⟩
-  have hgq : codRestrict _ _ hmem q = v := Subtype.ext hq
-  rw [← hrange, ← hgq]
-  refine Filter.mem_of_superset (hg.isInducing.image_mem_nhdsWithin hU) ?_
-  rintro _ ⟨q', hq', rfl⟩
-  obtain ⟨p, hp, hpq⟩ := hUS ⟨q', hq', rfl⟩
-  obtain rfl : p = codRestrict _ _ hmem q' := Subtype.ext hpq
-  exact hp
-
-include hdense₁ in
-/-- A subset of `∂N(x, r)` containing the composites at the target of the points of a
-neighbourhood of `q` is a neighbourhood of their value within the face at the target, as in
-`mem_nhdsWithin_source`. -/
-private theorem mem_nhdsWithin_target {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {w r : criticalPoints 𝓘(ℝ, E) f₁}
-    {v : hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r}
-    {q : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x w ×
-      hX₁.morseBrokenTrajectorySpace c₁ w r}
-    (hq : hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r q = v)
-    {U : Set (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x w ×
-      hX₁.morseBrokenTrajectorySpace c₁ w r)} (hU : U ∈ 𝓝 q)
-    {S : Set (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r)}
-    (hUS : hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r '' U ⊆ Subtype.val '' S) :
-    S ∈ 𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r)]
-      v := by
-  have hmem := morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary (p := (x : M))
-    (hX₀ := hX₀) (φ := .id M) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) hc₁
-    (hdense₁ w r)
-  have hg := (isEmbedding_morseContinuationSpaceTargetComp (φ := .id M) hc₁ (x : M) w r).codRestrict
-    _ hmem
-  have hrange : range (codRestrict _ _ hmem) =
-      Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r) := by
-    ext p
-    exact ⟨fun ⟨q', hq'⟩ ↦ ⟨q', congrArg Subtype.val hq'⟩, fun ⟨q', hq'⟩ ↦ ⟨q', Subtype.ext hq'⟩⟩
-  have hgq : codRestrict _ _ hmem q = v := Subtype.ext hq
-  rw [← hrange, ← hgq]
-  refine Filter.mem_of_superset (hg.isInducing.image_mem_nhdsWithin hU) ?_
-  rintro _ ⟨q', hq', rfl⟩
-  obtain ⟨p, hp, hpq⟩ := hUS ⟨q', hq', rfl⟩
-  obtain rfl : p = codRestrict _ _ hmem q' := Subtype.ext hpq
-  exact hp
-
 include h₀ h₁ hf₀ hdense₀ hdense₁ in
 /-- **A neighbourhood of a point of `∂N(x, r)` read on the faces through it.** If `v` lies on no
 face at the source of a critical point outside `T₀` and on no face at the target of a critical
@@ -732,6 +624,37 @@ private theorem mem_nhds_of_mem_nhdsWithin_faces [Countable ι] {x : criticalPoi
   exact Filter.mem_sup.2 ⟨Filter.mem_iSup.2 fun z ↦ Filter.mem_iSup.2 (hS₀ z),
     Filter.mem_iSup.2 fun w ↦ Filter.mem_iSup.2 (hS₁ w)⟩
 
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- **Two arcs through a corner form a chart.** Let `v ∈ ∂N(x, r)` lie on no face at the source of
+a critical point outside `T₀` and on no face at the target of a critical point outside `T₁`, and let
+`α` and `β` be arcs from `v` as in `TauCeti.exists_openPartialHomeomorph_real_mem_source_of_arcs`
+whose images of `[0, 1/2)` together form a neighbourhood of `v` within each face of `T₀` and of
+`T₁`. Then `v` lies in the source of an open partial homeomorphism from `∂N(x, r)` to `ℝ`. -/
+private theorem exists_openPartialHomeomorph_of_arcs [Countable ι]
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E) f₁}
+    (T₀ : Set (criticalPoints 𝓘(ℝ, E) f₀)) (T₁ : Set (criticalPoints 𝓘(ℝ, E) f₁))
+    {v : hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r}
+    (hv₀ : ∀ z ∉ T₀,
+      (v : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x r) ∉
+        range (hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r))
+    (hv₁ : ∀ w ∉ T₁,
+      (v : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x r) ∉
+        range (hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r))
+    {α β : ℝ → hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r} (hαc : Continuous α)
+    (hβc : Continuous β) (hα0 : α 0 = v) (hβ0 : β 0 = v) (hαi : InjOn α (Icc 0 (1 / 2)))
+    (hβi : InjOn β (Icc 0 (1 / 2)))
+    (hαβ : ∀ s ∈ Ioc (0 : ℝ) (1 / 2), ∀ t ∈ Ioc (0 : ℝ) (1 / 2), α s ≠ β t)
+    (hαo : IsOpen (α '' Ioo 0 (1 / 2))) (hβo : IsOpen (β '' Ioo 0 (1 / 2)))
+    (hS₀ : ∀ z ∈ T₀, α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈
+      𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z r)] v)
+    (hS₁ : ∀ w ∈ T₁, α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈
+      𝓝[Subtype.val ⁻¹' range (hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w r)] v) :
+    ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r) ℝ,
+      v ∈ e.source := by
+  subst hα0
+  exact exists_openPartialHomeomorph_real_mem_source_of_arcs hαc hβc hβ0 hαi hβi hαβ hαo hβo
+    (mem_nhds_of_mem_nhdsWithin_faces h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ T₀ T₁ hv₀ hv₁ hS₀ hS₁)
+
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **A chart at a corner broken twice at the source.** The arcs in the faces of the two breaks,
 along the collars of the boundaries of `N(z, r)` and of `L₀(x, z₂)`, form a chart of `∂N(x, r)` at
@@ -757,37 +680,34 @@ private theorem exists_openPartialHomeomorph_source_source [Countable ι]
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
     exists_arc_source_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ (r := r) hxz (by omega)
       ((Iio_subset_Iio (hX₀.value_lt_of_mem_morseBrokenTrajectorySpace a.property).le).trans hx) hr
-      ha (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ z z₂) _)
+      ha (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ z z₂)
+        (a', n))
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O₂, hO₂, hu₂, hβO⟩ :=
     exists_arc_source_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ (x := x) (by omega) hz₂r
       (hX₀.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc₀ hdense₀ x z z₂
         (a, a')) n
-  have hα0' : α 0 = v := Subtype.ext (hα0.trans hv)
-  have hβ0' : β 0 = v := Subtype.ext (hβ0.trans (hassoc.trans hv))
   have hzz₂' : z ≠ z₂ := fun he ↦ by rw [he] at hzz₂; omega
-  -- Away from the corner the arcs are broken exactly once, at `z` and at `z₂`, so they do not
-  -- meet.
-  have hαβ : ∀ s ∈ Ioc (0 : ℝ) (1 / 2), ∀ t ∈ Ioc (0 : ℝ) (1 / 2), α s ≠ β t := fun s hs t ht hst ↦
-    disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hdense₀ hzz₂')
-      (image_subset_range _ _ (hα₁ s hs)) (congrArg Subtype.val hst ▸ hβ₁ t ht)
   obtain ⟨hF₁, hF₀⟩ :=
     faces_of_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxz hzz₂ hz₂r ha ha' n
+  refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z, z₂} ∅
+    (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
+    (fun w _ ⟨q, hq⟩ ↦ hF₁ w q (hq.trans hv.symm)) hαc hβc (Subtype.ext (hα0.trans hv))
+    (Subtype.ext (hβ0.trans (hassoc.trans hv))) hαi hβi (fun s hs t ht hst ↦ ?_) hαo hβo ?_
+    fun w hw ↦ absurd hw (notMem_empty w)
+  · -- Away from the corner the arcs are broken exactly once, at `z` and at `z₂`, so they do not
+    -- meet.
+    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hdense₀ hzz₂')
+      (image_subset_range _ _ (hα₁ s hs)) (congrArg Subtype.val hst ▸ hβ₁ t ht)
   -- Together the arcs contain a neighbourhood of the corner.
-  have hn : α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈ 𝓝 (α 0) := by
-    rw [hα0']
-    refine mem_nhds_of_mem_nhdsWithin_faces h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z, z₂} ∅
-      (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
-      (fun w _ ⟨q, hq⟩ ↦ hF₁ w q (hq.trans hv.symm)) ?_ fun w hw ↦ absurd hw (notMem_empty w)
-    rintro z' (rfl | rfl)
-    · exact mem_nhdsWithin_source hc₀ hdense₀ hv
-        (prod_mem_nhds ((isOpen_discrete {a}).mem_nhds rfl) (hO₁.mem_nhds hu₁))
-        (hαO.trans (image_mono subset_union_left))
-    · exact mem_nhdsWithin_source hc₀ hdense₀ (hassoc.trans hv)
-        (prod_mem_nhds (hO₂.mem_nhds hu₂) ((isOpen_discrete {n}).mem_nhds rfl))
-        (hβO.trans (image_mono subset_union_right))
-  obtain ⟨e, he⟩ := exists_openPartialHomeomorph_real_mem_source_of_arcs hαc hβc
-    (hβ0'.trans hα0'.symm) hαi hβi hαβ hαo hβo hn
-  exact ⟨e, hα0' ▸ he⟩
+  rintro z' (rfl | rfl)
+  · exact mem_nhdsWithin_of_isEmbedding (isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _)
+      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z')) hv
+      (prod_mem_nhds ((isOpen_discrete {a}).mem_nhds rfl) (hO₁.mem_nhds hu₁))
+      (hαO.trans (image_mono subset_union_left))
+  · exact mem_nhdsWithin_of_isEmbedding (isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _)
+      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z'))
+      (hassoc.trans hv) (prod_mem_nhds (hO₂.mem_nhds hu₂) ((isOpen_discrete {n}).mem_nhds rfl))
+      (hβO.trans (image_mono subset_union_right))
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **A chart at a corner broken once at the source and once at the target.** The arcs in the face
@@ -816,38 +736,35 @@ private theorem exists_openPartialHomeomorph_source_target [Countable ι]
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
     exists_arc_source_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ (r := r) hxz (by omega)
       ((Iio_subset_Iio (hX₀.value_lt_of_mem_morseBrokenTrajectorySpace a.property).le).trans hx) hr
-      ha (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r) _)
+      ha (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r)
+        (n, b))
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O₂, hO₂, hu₂, hβO⟩ :=
     exists_arc_target_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ (x := x) (by omega) hwr hx
       ((Ioi_subset_Ioi (hX₁.value_lt_of_mem_morseBrokenTrajectorySpace b.property).le).trans hr)
-      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z) _) hb
-  have hα0' : α 0 = v := Subtype.ext (hα0.trans hv)
-  have hβ0' : β 0 = v := Subtype.ext (hβ0.trans (hcomm.trans hv))
-  -- Away from the corner the arcs are broken exactly once, at the source and at the target, so
-  -- they do not meet.
-  have hαβ : ∀ s ∈ Ioc (0 : ℝ) (1 / 2), ∀ t ∈ Ioc (0 : ℝ) (1 / 2), α s ≠ β t := fun s hs t ht hst ↦
-    disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp hc₀ hc₁
-      (hdense₀ x z)) (image_subset_range _ _ (hα₁ s hs))
-      (image_mono (prod_mono subset_rfl (subset_univ _)) (congrArg Subtype.val hst ▸ hβ₁ t ht))
+      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z)
+        (a, n)) hb
   obtain ⟨hF₀, hF₁⟩ :=
     faces_of_source_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxz hzw hwr ha n hb
+  refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z} {w}
+    (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
+    (fun w' hw' ⟨q, hq⟩ ↦ hw' (hF₁ w' q (hq.trans hv.symm))) hαc hβc (Subtype.ext (hα0.trans hv))
+    (Subtype.ext (hβ0.trans (hcomm.trans hv))) hαi hβi (fun s hs t ht hst ↦ ?_) hαo hβo ?_ ?_
+  · -- Away from the corner the arcs are broken exactly once, at the source and at the target, so
+    -- they do not meet.
+    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp hc₀ hc₁
+      (hdense₀ x z)) (image_subset_range _ _ (hα₁ s hs))
+      (image_mono (prod_mono subset_rfl (subset_univ _)) (congrArg Subtype.val hst ▸ hβ₁ t ht))
   -- Together the arcs contain a neighbourhood of the corner.
-  have hn : α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈ 𝓝 (α 0) := by
-    rw [hα0']
-    refine mem_nhds_of_mem_nhdsWithin_faces h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z} {w}
-      (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
-      (fun w' hw' ⟨q, hq⟩ ↦ hw' (hF₁ w' q (hq.trans hv.symm))) ?_ ?_
-    · rintro z' rfl
-      exact mem_nhdsWithin_source hc₀ hdense₀ hv
-        (prod_mem_nhds ((isOpen_discrete {a}).mem_nhds rfl) (hO₁.mem_nhds hu₁))
-        (hαO.trans (image_mono subset_union_left))
-    · rintro w' rfl
-      exact mem_nhdsWithin_target hc₁ hdense₁ (hcomm.trans hv)
-        (prod_mem_nhds (hO₂.mem_nhds hu₂) ((isOpen_discrete {b}).mem_nhds rfl))
-        (hβO.trans (image_mono subset_union_right))
-  obtain ⟨e, he⟩ := exists_openPartialHomeomorph_real_mem_source_of_arcs hαc hβc
-    (hβ0'.trans hα0'.symm) hαi hβi hαβ hαo hβo hn
-  exact ⟨e, hα0' ▸ he⟩
+  · rintro z' rfl
+    exact mem_nhdsWithin_of_isEmbedding (isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _)
+      (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z')) hv
+      (prod_mem_nhds ((isOpen_discrete {a}).mem_nhds rfl) (hO₁.mem_nhds hu₁))
+      (hαO.trans (image_mono subset_union_left))
+  · rintro w' rfl
+    exact mem_nhdsWithin_of_isEmbedding (isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _)
+      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w' r))
+      (hcomm.trans hv) (prod_mem_nhds (hO₂.mem_nhds hu₂) ((isOpen_discrete {b}).mem_nhds rfl))
+      (hβO.trans (image_mono subset_union_right))
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **A chart at a corner broken twice at the target.** The arcs in the faces of the two breaks,
@@ -874,38 +791,34 @@ private theorem exists_openPartialHomeomorph_target_target [Countable ι]
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
     exists_arc_target_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ (x := x) (by omega) hw₁r hx
       ((Ioi_subset_Ioi (hX₁.value_lt_of_mem_morseBrokenTrajectorySpace b.property).le).trans hr)
-      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w₂ w₁) _) hb
+      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w₂ w₁)
+        (n, b')) hb
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O₂, hO₂, hu₂, hβO⟩ :=
     exists_arc_target_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ (r := r) hxw₂ (by omega) n
       (hX₁.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc₁ hdense₁ w₂ w₁ r
         (b', b))
-  have hα0' : α 0 = v := Subtype.ext (hα0.trans hv)
-  have hβ0' : β 0 = v := Subtype.ext (hβ0.trans (hassoc.symm.trans hv))
   have hw₁₂ : w₁ ≠ w₂ := fun he ↦ by rw [he] at hw₂w₁; omega
-  -- Away from the corner the arcs are broken exactly once, at `w₁` and at `w₂`, so they do not
-  -- meet.
-  have hαβ : ∀ s ∈ Ioc (0 : ℝ) (1 / 2), ∀ t ∈ Ioc (0 : ℝ) (1 / 2), α s ≠ β t := fun s hs t ht hst ↦
-    disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image hc₁ hdense₁ hw₁₂)
-      (image_subset_range _ _ (hα₁ s hs)) (congrArg Subtype.val hst ▸ hβ₁ t ht)
   obtain ⟨hF₀, hF₁⟩ :=
     faces_of_target_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxw₂ hw₂w₁ hw₁r n hb' hb
+  refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ ∅ {w₁, w₂}
+    (fun z _ ⟨q, hq⟩ ↦ hF₀ z q (hq.trans hv.symm))
+    (fun w' hw' ⟨q, hq⟩ ↦ hw' (hF₁ w' q (hq.trans hv.symm))) hαc hβc (Subtype.ext (hα0.trans hv))
+    (Subtype.ext (hβ0.trans (hassoc.symm.trans hv))) hαi hβi (fun s hs t ht hst ↦ ?_) hαo hβo
+    (fun z hz ↦ absurd hz (notMem_empty z)) ?_
+  · -- Away from the corner the arcs are broken exactly once, at `w₁` and at `w₂`, so they do not
+    -- meet.
+    exact disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image hc₁ hdense₁ hw₁₂)
+      (image_subset_range _ _ (hα₁ s hs)) (congrArg Subtype.val hst ▸ hβ₁ t ht)
   -- Together the arcs contain a neighbourhood of the corner.
-  have hn : α '' Ico 0 (1 / 2) ∪ β '' Ico 0 (1 / 2) ∈ 𝓝 (α 0) := by
-    rw [hα0']
-    refine mem_nhds_of_mem_nhdsWithin_faces h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ ∅ {w₁, w₂}
-      (fun z _ ⟨q, hq⟩ ↦ hF₀ z q (hq.trans hv.symm))
-      (fun w' hw' ⟨q, hq⟩ ↦ hw' (hF₁ w' q (hq.trans hv.symm)))
-      (fun z hz ↦ absurd hz (notMem_empty z)) ?_
-    rintro w' (rfl | rfl)
-    · exact mem_nhdsWithin_target hc₁ hdense₁ hv
-        (prod_mem_nhds (hO₁.mem_nhds hu₁) ((isOpen_discrete {b}).mem_nhds rfl))
-        (hαO.trans (image_mono subset_union_left))
-    · exact mem_nhdsWithin_target hc₁ hdense₁ (hassoc.symm.trans hv)
-        (prod_mem_nhds ((isOpen_discrete {n}).mem_nhds rfl) (hO₂.mem_nhds hu₂))
-        (hβO.trans (image_mono subset_union_right))
-  obtain ⟨e, he⟩ := exists_openPartialHomeomorph_real_mem_source_of_arcs hαc hβc
-    (hβ0'.trans hα0'.symm) hαi hβi hαβ hαo hβo hn
-  exact ⟨e, hα0' ▸ he⟩
+  rintro w' (rfl | rfl)
+  · exact mem_nhdsWithin_of_isEmbedding (isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _)
+      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w' r)) hv
+      (prod_mem_nhds (hO₁.mem_nhds hu₁) ((isOpen_discrete {b}).mem_nhds rfl))
+      (hαO.trans (image_mono subset_union_left))
+  · exact mem_nhdsWithin_of_isEmbedding (isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _)
+      (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w' r))
+      (hassoc.symm.trans hv) (prod_mem_nhds ((isOpen_discrete {n}).mem_nhds rfl) (hO₂.mem_nhds hu₂))
+      (hβO.trans (image_mono subset_union_right))
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **A chart at every corner in dimension two.** For `ind x = ind r + 2`, a configuration of
@@ -962,8 +875,8 @@ theorem nonempty_chartedSpace_morseContinuationSpaceBoundary [Countable ι]
     manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 2) with h₁' | h₂'
   · -- In dimension one the boundary is finite, hence discrete.
     obtain rfl : d = 0 := by omega
-    have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ hdense₀ hdense₁
-      h₁'.le).to_subtype
+    have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) hc₀ hc₁ (hdense₀ x)
+      (hdense₁ · r) h₁'.le).to_subtype
     exact ⟨ChartedSpace.ofDiscreteTopology⟩
   -- In dimension two, chart the configurations broken once by the charts of their open subspace,
   -- and the corners by the arcs of the two faces through them.
@@ -972,26 +885,14 @@ theorem nonempty_chartedSpace_morseContinuationSpaceBoundary [Countable ι]
     hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ (isMorseSmaleMap_id_iff.2 h) contMDiff_id (x := x) (r := r)
     (d := 1)
     fun _ ↦ by omega
-  have hU := (IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior (φ := .id M) (hf₁ := hf₁) hc₀
-    hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x r).isOpenEmbedding_subtypeVal
-  let e₁ : ℝ ≃ₜ EuclideanSpace ℝ (Fin 1) :=
-    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toHomeomorph
-  have hchart (p : hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r) :
-      ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ x r)
-        (EuclideanSpace ℝ (Fin 1)), p ∈ e.source := by
-    by_cases hp : p ∈ hX₀.morseContinuationSpaceFaceInterior (.id M) hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r
-    · exact ⟨(chartAt (EuclideanSpace ℝ (Fin 1)) (⟨p, hp⟩ :
-        hX₀.morseContinuationSpaceFaceInterior (.id M) hX₁ hf₁ c₀ c₁ hc₀ hc₁ x
-          r)).lift_openEmbedding hU, ⟨⟨p, hp⟩, mem_chart_source _ _, rfl⟩⟩
-    obtain ⟨e, he⟩ := exists_openPartialHomeomorph_of_notMem_morseContinuationSpaceFaceInterior h h₀
-      h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hx hr h₂' hp
-    exact ⟨e.trans e₁.toOpenPartialHomeomorph, by simpa using he⟩
-  choose e he using hchart
-  exact ⟨{
-    atlas := range e
-    chartAt := e
-    mem_chart_source := he
-    chart_mem_atlas := mem_range_self }⟩
+  refine nonempty_chartedSpace_of_isOpen
+    (IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior (φ := .id M) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁
+      hf₀ hdense₀ hdense₁ x r) fun p hp ↦ ?_
+  obtain ⟨e, he⟩ := exists_openPartialHomeomorph_of_notMem_morseContinuationSpaceFaceInterior h h₀
+    h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hx hr h₂' hp
+  exact ⟨e.trans
+    (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toHomeomorph.toOpenPartialHomeomorph,
+    by simpa using he⟩
 
 end IsMorseSmalePair
 

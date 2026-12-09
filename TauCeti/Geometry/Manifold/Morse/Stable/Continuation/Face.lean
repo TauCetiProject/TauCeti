@@ -78,8 +78,10 @@ those faces, while `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceIn
 faces at every critical point. Its associativity hypotheses and `hκB`, `hκ'B` already hold for the
 composition maps. The remaining hypotheses, that emptiness, the charts and collars of the
 boundaries and the local generators, need the transversality of `φ` to the stable manifolds of
-`X₁` and are not proved here; the charts of the boundaries in dimension at most two along the
-identity are in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`.
+`X₁` and are not proved here. The configurations broken exactly once are charted in every
+dimension in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries
+in dimension at most two along the identity in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main definitions
 
