@@ -199,6 +199,7 @@ theorem immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero {
         Nat.cast_zero, zero_mul]
   have h := immersionMeanCurvatureVector_eq_iff_laplaceBeltrami_inner_eq hf hg hm (0 : F)
   simp only [inner_zero_left, mul_zero] at h
+  -- The zero of `TangentSpace 𝓘(ℝ, F) (f x)` is the zero of `F`.
   exact h
 
 /-- **Minimal immersions are those with harmonic coordinate functions.** An isometric immersion
