@@ -45,8 +45,9 @@ open Topology in
 of a finite discrete group into a Hausdorff group. -/
 theorem isClosedEmbedding_realCliffordSpinMulSign_comp_inr :
     IsClosedEmbedding
-      ((realCliffordSpinMulSign n).comp (MonoidHom.inr _ (Multiplicative (ZMod 2)))) :=
-  continuous_of_discreteTopology.isClosedEmbedding fun ε ε' h ↦
-    (realCliffordSpinDoubleCoverZero n).inl_injective (by simpa using h)
+      ((realCliffordSpinMulSign n).comp (MonoidHom.inr _ (Multiplicative (ZMod 2)))) := by
+  rw [realCliffordSpinMulSign_comp_inr]
+  exact continuous_of_discreteTopology.isClosedEmbedding
+    (realCliffordSpinDoubleCoverZero n).inl_injective
 
 end CliffordAlgebra
