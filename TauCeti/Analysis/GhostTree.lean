@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MarkCollision
 public import TauCeti.Order.NestedOrDisjoint
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -106,13 +107,6 @@ structure IsGhostTree (w : κ → ℕ → E) (𝒞 : Finset (Finset κ)) : Prop 
 /-- The empty family of clusters is a ghost tree. -/
 theorem isGhostTree_empty (w : κ → ℕ → E) : IsGhostTree w ∅ :=
   ⟨by simp, by simp⟩
-
-/-- The difference of two points of a bounded set, rescaled by its diameter, has norm at most
-one. -/
-private theorem norm_inv_diam_smul_sub_le_one {s : Set E} (hs : Bornology.IsBounded s) {x y : E}
-    (hx : x ∈ s) (hy : y ∈ s) : ‖(diam s)⁻¹ • (x - y)‖ ≤ 1 := by
-  rw [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg), ← dist_eq_norm]
-  exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem hs hx hy) diam_nonneg
 
 namespace IsGhostTree
 
