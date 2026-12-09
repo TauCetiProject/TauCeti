@@ -715,19 +715,8 @@ summand. This holds at every slope and for the empty sum. -/
 theorem convolutionPower_map_affine (μ : Measure ℝ) [SFinite μ] (a b : ℝ) (n : ℕ) :
     (μ.map (fun x ↦ a + b * x)).convolutionPower n =
       (μ.convolutionPower n).map (fun x ↦ (n : ℝ) * a + b * x) := by
-  have hmap : μ.map (fun x ↦ a + b * x) = (μ.map (b * ·)).map (a + ·) := by
-    rw [map_map (measurable_const_add a) (by fun_prop)]
-    rfl
-  have hscale : (μ.map (b * ·)).convolutionPower n =
-      (μ.convolutionPower n).map (b * ·) := by
-    let f : ℝ →+ ℝ := b • AddMonoidHom.id ℝ
-    have hf : (f : ℝ → ℝ) = (b * ·) := by
-      ext x
-      simp [f, smul_eq_mul]
-    have hfm : Measurable f := by rw [hf]; fun_prop
-    simpa only [hf] using (map_convolutionPower μ f hfm n).symm
-  rw [hmap, convolutionPower_map_add, hscale, map_map (by fun_prop) (by fun_prop)]
-  simp [nsmul_eq_mul, Function.comp_def]
+  simpa only [smul_eq_mul, nsmul_eq_mul, add_comm] using
+    convolutionPower_map_smul_add μ b a n
 
 end MeasureTheory.Measure
 

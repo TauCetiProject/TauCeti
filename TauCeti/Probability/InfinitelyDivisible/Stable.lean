@@ -153,9 +153,6 @@ theorem iidSumLaw_eq_map_mul_add_iff_charFun (μ : Measure ℝ) [IsFiniteMeasure
     (a b : ℝ) :
     (iidSumLaw μ n = μ.map fun x ↦ a * x + b) ↔
       ∀ t : ℝ, charFun μ t ^ n = cexp (b * t * I) * charFun μ (a * t) := by
-  have : IsFiniteMeasure (iidSumLaw μ n) := by
-    rw [iidSumLaw_def]
-    infer_instance
   have hmap : (fun x : ℝ ↦ a * x + b) = fun x ↦ b + a * x := funext fun x ↦ add_comm _ _
   rw [hmap]
   refine ⟨fun h t ↦ ?_, fun h ↦ Measure.ext_of_charFun (funext fun t ↦ ?_)⟩

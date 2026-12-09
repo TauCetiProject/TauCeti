@@ -122,6 +122,12 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
 
+/-- The sum law of finitely many draws from a finite measure is finite. -/
+instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
+    IsFiniteMeasure (iidSumLaw μ n) := by
+  rw [iidSumLaw_def]
+  infer_instance
+
 instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
     IsProbabilityMeasure (iidSumLaw μ n) := by
   rw [iidSumLaw_def]
@@ -174,13 +180,8 @@ finite measure `μ` under `x ↦ a • x + b` is the image of `iidSumLaw μ n` u
 `x ↦ a • x + n • b`. -/
 theorem iidSumLaw_map_smul_add (μ : Measure E) [IsFiniteMeasure μ] (a : ℝ) (b : E) (n : ℕ) :
     iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
-  let f : E →+ E := DistribSMul.toAddMonoidHom E a
-  have hf : Measurable f := measurable_id.const_smul a
-  have hmap (ρ : Measure E) (c : E) : (ρ.map fun x ↦ a • x + c) = (ρ.map f).map (c + ·) := by
-    rw [Measure.map_map (by fun_prop) hf]
-    simp [f, Function.comp_def, add_comm]
-  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower, hmap,
-    Measure.convolutionPower_map_add, ← Measure.map_convolutionPower μ f hf, ← hmap]
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
+    Measure.convolutionPower_map_smul_add]
 
 /-- **Affine images.** The image of an infinitely divisible law under `x ↦ a • x + b` is
 infinitely divisible: the image of an `n`-th root under `x ↦ a • x + n⁻¹ • b` is an `n`-th root
