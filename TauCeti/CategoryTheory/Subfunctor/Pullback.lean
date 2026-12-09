@@ -64,7 +64,7 @@ def NatTrans.kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : 
 `Types.PullbackObj (u.app c) (u.app c)`.
 
 Not `@[simp]`: rewriting with it would change the implicit object arguments of
-`u.kernelPair.map f`, so the `kernelPair_map_*` simp lemmas below could no longer fire. -/
+`u.kernelPair.map f`, so `kernelPair_map_apply` below could no longer fire. -/
 lemma NatTrans.kernelPair_obj {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
     (c : J) :
     u.kernelPair.obj c = Types.PullbackObj (u.app c) (u.app c) :=
@@ -75,20 +75,6 @@ lemma NatTrans.kernelPair_obj {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
 lemma NatTrans.kernelPair_map_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
     {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
     (u.kernelPair.map f p).val = (E.map f p.val.fst, E.map f p.val.snd) :=
-  rfl
-
-/-- The first component of `u.kernelPair.map f p` is `E.map f p.val.fst`. -/
-@[simp]
-lemma NatTrans.kernelPair_map_fst {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
-    {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
-    (u.kernelPair.map f p).val.fst = E.map f p.val.fst :=
-  rfl
-
-/-- The second component of `u.kernelPair.map f p` is `E.map f p.val.snd`. -/
-@[simp]
-lemma NatTrans.kernelPair_map_snd {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
-    {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
-    (u.kernelPair.map f p).val.snd = E.map f p.val.snd :=
   rfl
 
 end CategoryTheory

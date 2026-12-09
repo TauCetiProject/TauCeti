@@ -18,8 +18,10 @@ import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import Mathlib.CategoryTheory.Subfunctor.Equalizer
 import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.FlatPresentation
 import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.FunctorCategory
 
 /-!
@@ -238,23 +240,15 @@ theorem exists_epi_coproduct_cokernel_of_isZariskiLocallyZero {N : C ⥤ AddComm
         (e i).freeHomAddEquiv_symm_apply_app_of]
       exact (N.mem_annihilatorSubfunctor_iff i.fst i.snd f.val).mp f.property
   let π : (∐ Q) ⟶ N := Sigma.desc q
-  have hπ_app (c : C) : Epi (π.app c) :=
-    (AddCommGrpCat.epi_iff_surjective _).mpr fun s ↦ by
-      let i : J := ⟨c, s⟩
-      let πi : R i ⋙ AddCommGrpCat.free ⟶ Q i :=
-        cokernel.π (Functor.whiskerRight (U i).ι AddCommGrpCat.free)
-      let x : (Q i).obj c := πi.app c (AddCommGrpCat.freeMk ((e i).homEquiv (𝟙 c)))
-      refine ⟨(Sigma.ι Q i).app c x, ?_⟩
-      have happ := congrArg (fun g ↦ g.app c x) (Sigma.ι_comp_desc q i)
-      simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at happ
-      rw [happ]
-      have hq_desc : πi ≫ q i = ((e i).freeHomAddEquiv N).symm s := cokernel.π_desc _ _ _
-      have hdesc := congrArg (fun g ↦ g.app c (AddCommGrpCat.freeMk ((e i).homEquiv (𝟙 c))))
-        hq_desc
-      dsimp only [x]
-      rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, hdesc,
-        AddCommGrpCat.freeMk_eq_of, ← (e i).freeHomAddEquiv_apply, AddEquiv.apply_symm_apply]
-  exact ⟨J, Sigma.fst, U, π, NatTrans.epi_of_epi_app π,
+  have hfac : Limits.Sigma.map (fun i : J ↦
+      cokernel.π (Functor.whiskerRight (U i).ι AddCommGrpCat.free)) ≫ π =
+      Abelian.freeCoproductUliftCoyonedaπ N := by
+    refine Sigma.hom_ext _ _ fun i ↦ ?_
+    rw [Abelian.ι_freeCoproductUliftCoyonedaπ]
+    dsimp only [Limits.Sigma.map, Sigma.ι]
+    rw [ι_colimMap_assoc, Discrete.natTrans_app]
+    exact (congrArg (cokernel.π _ ≫ ·) (Sigma.ι_comp_desc q i)).trans (cokernel.π_desc _ _ _)
+  exact ⟨J, Sigma.fst, U, π, epi_of_epi_fac hfac,
     fun i ↦ hN.isZariskiLocallyTop_annihilatorSubfunctor i.fst i.snd⟩
 
 /-- If `N` is Zariski-locally zero for `ι` and `F` has Zariski descent, then `Extⁿ(N, F)` vanishes
@@ -317,23 +311,31 @@ variable {C : Type u} [Category.{v} C]
 /-- The subfunctor of the kernel pair `u.kernelPair` consisting of pairs `(a, b)` with the same
 image under `u` that have the same class modulo `u⁻¹ U` (either `a = b`, or both lie in `u⁻¹ U`). -/
 def Subfunctor.sameClassLocus {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
-    Subfunctor u.kernelPair where
-  obj c := {p | p.val.fst = p.val.snd ∨
-    (u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c)}
-  map f p hp := by
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, NatTrans.kernelPair_map_fst,
-      NatTrans.kernelPair_map_snd] at hp ⊢
-    exact hp.imp (congrArg (E.map f)) fun ⟨h₁, h₂⟩ ↦
-      ⟨by rw [NatTrans.naturality_apply]; exact U.map f h₁,
-       by rw [NatTrans.naturality_apply]; exact U.map f h₂⟩
+    Subfunctor u.kernelPair :=
+  let p₁ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.fst }
+  let p₂ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.snd }
+  Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ p₁)
+      ((⊤ : Subfunctor u.kernelPair).ι ≫ p₂) ⊔ U.preimage (p₁ ≫ u)
 
 /-- Membership in `Subfunctor.sameClassLocus u U`. -/
 @[simp]
 theorem Subfunctor.mem_sameClassLocus_iff {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
     {c : C} (p : u.kernelPair.obj c) :
     p ∈ (Subfunctor.sameClassLocus u U).obj c ↔
-      p.val.fst = p.val.snd ∨ (u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c) :=
-  Iff.rfl
+      p.val.fst = p.val.snd ∨ (u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c) := by
+  let p₁ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.fst }
+  let p₂ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.snd }
+  have heq : p ∈ (Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ p₁)
+      ((⊤ : Subfunctor u.kernelPair).ι ≫ p₂)).obj c ↔ p.val.fst = p.val.snd :=
+    Subfunctor.mem_equalizer_iff ((⊤ : Subfunctor u.kernelPair).ι ≫ p₁)
+      ((⊤ : Subfunctor u.kernelPair).ι ≫ p₂) ⟨p, trivial⟩
+  have hpre : p ∈ (U.preimage (p₁ ≫ u)).obj c ↔
+      u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c := by
+    simp only [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.comp_app,
+      ConcreteCategory.comp_apply, p₁, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+    exact ⟨fun h ↦ ⟨h, p.property ▸ h⟩, And.left⟩
+  simpa only [Subfunctor.sameClassLocus, Subfunctor.max_obj, Set.mem_union] using
+    or_congr heq hpre
 
 /-- If `u : E ⟶ Y` is componentwise injective, then `Subfunctor.sameClassLocus u U` is
 Zariski-locally everything. -/
@@ -401,10 +403,9 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
     ← NatTrans.naturality_apply πE f (AddCommGrpCat.freeMk x₂), Functor.comp_map,
     AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
   rcases (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf) with heq | ⟨h₁, h₂⟩
-  · rw [NatTrans.kernelPair_map_fst, NatTrans.kernelPair_map_snd] at heq
+  · simp only [NatTrans.kernelPair_map_apply] at heq
     rw [heq, sub_self]
-  · rw [NatTrans.kernelPair_map_fst] at h₁
-    rw [NatTrans.kernelPair_map_snd] at h₂
+  · simp only [NatTrans.kernelPair_map_apply] at h₁ h₂
     rw [(U.preimage u).cokernel_π_free_app_freeMk_of_mem h₁,
       (U.preimage u).cokernel_π_free_app_freeMk_of_mem h₂, sub_self]
 
@@ -443,19 +444,17 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
       · rfl
   let ev := (evaluation C AddCommGrpCat.{w}).obj c
   refine ⟨(PreservesCokernel.iso ev (Functor.whiskerRight U.ι AddCommGrpCat.free)).hom ≫
-      cokernel.desc ((Functor.whiskerRight U.ι AddCommGrpCat.free).app c) ψ hψU,
+      cokernel.desc (ev.map (Functor.whiskerRight U.ι AddCommGrpCat.free)) ψ hψU,
     (cancel_epi (πE.app c)).mp <| AddCommGrpCat.free_hom_ext fun x ↦ ?_⟩
-  have hπiso : πY.app c ≫
-      (PreservesCokernel.iso ev (Functor.whiskerRight U.ι AddCommGrpCat.free)).hom =
-      cokernel.π ((Functor.whiskerRight U.ι AddCommGrpCat.free).app c) := by
-    rw [← Iso.eq_comp_inv, PreservesCokernel.iso_inv]; exact (π_comp_cokernelComparison _ ev).symm
   have hdesc := congrArg (fun g ↦ g.app c (AddCommGrpCat.freeMk x))
     (Subfunctor.cokernel_π_relFreeMap u U)
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply] at hdesc
   rw [AddCommGrpCat.free_map_apply] at hdesc
   simp only [ConcreteCategory.comp_apply]
-  rw [hdesc, ← ConcreteCategory.comp_apply (πY.app c), hπiso, ← ConcreteCategory.comp_apply,
-    cokernel.π_desc, AddCommGrpCat.freeDesc_apply]
+  rw [hdesc, ← ConcreteCategory.comp_apply (πY.app c),
+    ← evaluation_obj_map (C := C) (D := AddCommGrpCat.{w}) c πY,
+    PreservesCokernel.π_iso_hom ev (Functor.whiskerRight U.ι AddCommGrpCat.free),
+    ← ConcreteCategory.comp_apply, cokernel.π_desc, AddCommGrpCat.freeDesc_apply]
   dsimp only [ψfun]; split_ifs with hex
   · rw [← sub_eq_zero, ← map_sub]; exact (QuotientAddGroup.eq_zero_iff _).mpr
       (sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus ι u U hinj hex.choose_spec)

@@ -93,10 +93,9 @@ morphism `u : E ⟶ Y` and a subfunctor `U : Subfunctor Y`. -/
 noncomputable def Subfunctor.relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
     cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free) ⟶
       cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
-  cokernel.desc _ (Functor.whiskerRight u AddCommGrpCat.free ≫
-    cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)) <| by
-    rw [← Category.assoc, ← Functor.whiskerRight_comp, ← U.fromPreimage_ι u,
-      Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+  cokernel.map _ _ (Functor.whiskerRight (U.fromPreimage u) AddCommGrpCat.free)
+    (Functor.whiskerRight u AddCommGrpCat.free) <| by
+    rw [← Functor.whiskerRight_comp, ← Functor.whiskerRight_comp, U.fromPreimage_ι u]
 
 /-- Compatibility of `Subfunctor.relFreeMap` with the cokernel projections. -/
 @[reassoc (attr := simp)]
