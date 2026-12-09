@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.SchurAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The weight idempotents of the Schur algebra
@@ -72,25 +73,6 @@ theorem weightIdempotent_apply (α : ι →₀ ℕ) (x : (homogeneousSubcoalgebr
     weightIdempotent R ι d α x = (diagonalBialgHom R ι x).coeff (.ofAdd α) := by
   simp [weightIdempotent]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- A matrix exponent is the diagonal exponent of `α` exactly when it is supported on the
-diagonal and its row content is `α`. -/
-private theorem eq_mapDomain_diag_iff (s : ι × ι →₀ ℕ) (α : ι →₀ ℕ) :
-    s = α.mapDomain (fun i ↦ (i, i)) ↔
-      (∀ ij ∈ s.support, ij.1 = ij.2) ∧ s.mapDomain Prod.fst = α := by
-  classical
-  constructor
-  · rintro rfl
-    refine ⟨fun ij hij ↦ ?_, ?_⟩
-    · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hij)
-      rfl
-    · rw [← Finsupp.mapDomain_comp]
-      exact Finsupp.mapDomain_id
-  · rintro ⟨hs, rfl⟩
-    rw [← Finsupp.mapDomain_comp]
-    conv_lhs => rw [← Finsupp.mapDomain_id (v := s)]
-    exact Finsupp.mapDomain_congr rfl fun ij hij ↦ Prod.ext rfl (hs ij hij).symm
-
 /-- The weight idempotent `e_α` takes the value `1` on the diagonal monomial `∏ₐ Xₐₐ^{αₐ}`
 and `0` on every other matrix monomial. -/
 @[simp]
@@ -99,9 +81,9 @@ theorem weightIdempotent_apply_basis (α : ι →₀ ℕ) (s : {s : ι × ι →
       if s.val = α.mapDomain (fun i ↦ (i, i)) then 1 else 0 := by
   rw [weightIdempotent_apply, coe_homogeneousSubcoalgebraBasis, diagonalBialgHom_monomial]
   by_cases hd : ∀ ij ∈ s.val.support, ij.1 = ij.2
-  · simp only [eq_true hd, eq_mapDomain_diag_iff, true_and, ite_true]
+  · simp only [eq_true hd, Finsupp.eq_mapDomain_diag_iff, true_and, ite_true]
     by_cases hα : s.val.mapDomain Prod.fst = α <;> simp [hα]
-  · simp only [eq_false hd, eq_mapDomain_diag_iff, false_and, ite_false]
+  · simp only [eq_false hd, Finsupp.eq_mapDomain_diag_iff, false_and, ite_false]
     simp
 
 /-- For `α` of degree `d`, the weight idempotent `e_α` is the element of the Schur basis dual to
@@ -141,7 +123,7 @@ theorem sum_weightIdempotent :
     ∑ α ∈ Finset.univ.finsuppAntidiag d, weightIdempotent R ι d α = 1 := by
   refine (basis R ι d).ext_elem fun s ↦ ?_
   rw [map_sum, Finsupp.finsetSum_apply]
-  simp only [basis_repr_apply, weightIdempotent_apply_basis, eq_mapDomain_diag_iff]
+  simp only [basis_repr_apply, weightIdempotent_apply_basis, Finsupp.eq_mapDomain_diag_iff]
   have hone (x : (homogeneousSubcoalgebra R ι d).toSubmodule) :
       (1 : SchurAlgebra R ι d) x = Coalgebra.counit (R := R) (diagonalBialgHom R ι x) := by
     simp

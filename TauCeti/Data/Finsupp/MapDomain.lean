@@ -42,6 +42,25 @@ public section
 
 namespace Finsupp
 
+/-- A finitely supported function on pairs is the diagonal push-forward of `α` exactly when
+it is supported on the diagonal and its push-forward along the first projection is `α`. -/
+theorem eq_mapDomain_diag_iff {ι M : Type*} [AddCommMonoid M]
+    (s : ι × ι →₀ M) (α : ι →₀ M) :
+    s = α.mapDomain (fun i ↦ (i, i)) ↔
+      (∀ ij ∈ s.support, ij.1 = ij.2) ∧ s.mapDomain Prod.fst = α := by
+  classical
+  constructor
+  · rintro rfl
+    refine ⟨fun ij hij ↦ ?_, ?_⟩
+    · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hij)
+      rfl
+    · rw [← Finsupp.mapDomain_comp]
+      exact Finsupp.mapDomain_id
+  · rintro ⟨hs, rfl⟩
+    rw [← Finsupp.mapDomain_comp]
+    conv_lhs => rw [← Finsupp.mapDomain_id (v := s)]
+    exact Finsupp.mapDomain_congr rfl fun ij hij ↦ Prod.ext rfl (hs ij hij).symm
+
 /-- Pushing a finitely supported function along an injection extends its values by zero
 outside the image. -/
 theorem coe_mapDomain_eq_extend {α β M : Type*} [AddCommMonoid M]
