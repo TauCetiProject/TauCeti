@@ -114,9 +114,8 @@ theorem conjCores_comp {B' : Type u} [Group B'] (M : Rep k G) (A : Subgroup G)
     simp [conjCoresHom, MonoidHom.comp_apply, MonoidHom.codRestrict_apply]
   · ext m
     simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
-      LinearMap.coe_comp, Function.comp_apply, Rep.hom_id,
-      resMap_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap]
-    simp only [LinearMap.id_apply]
+      LinearMap.coe_comp, Function.comp_apply, Rep.hom_id, Representation.IntertwiningMap.id,
+      resMap_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap, LinearMap.id_apply]
 
 /-- At `g = 1`, conjugation-corestriction is the ordinary change-of-group map
 with the identity coefficient morphism. -/
@@ -129,7 +128,8 @@ theorem conjCores_one (M : Rep k G) (A : Subgroup G) (β : B →* G)
   simp only [conjCoresCoeff_hom_toLinearMap, inv_one, map_one, Module.End.one_eq_id]
   exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res β M))).symm
 
-/-- Right multiplication by a target subgroup element preserves the conjugation membership condition. -/
+/-- Right multiplication by a target subgroup element preserves the conjugation
+membership condition. -/
 theorem conjCores_mul_right_mem (A : Subgroup G) (β : B →* G) (g : G)
     (h : ∀ b, g⁻¹ * β b * g ∈ A) (a : A) (b : B) :
     (g * a)⁻¹ * β b * (g * a) ∈ A := by
