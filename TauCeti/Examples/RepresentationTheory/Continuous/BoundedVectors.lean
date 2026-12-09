@@ -79,8 +79,8 @@ theorem boundedVectors_scaling_p_eq_bot :
   obtain ⟨r, hr⟩ := hx
   have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (r / ‖x‖) hp
-  have := hr (Multiplicative.ofAdd (-(m : ℤ))) (mem_univ _)
-  simp [scaling_apply] at this
+  have : (p : ℝ) ^ m * ‖x‖ ≤ r := by
+    simpa [scaling_apply] using hr (Multiplicative.ofAdd (-(m : ℤ))) (mem_univ _)
   rw [div_lt_iff₀ (norm_pos_iff.2 hx0)] at hm
   linarith
 

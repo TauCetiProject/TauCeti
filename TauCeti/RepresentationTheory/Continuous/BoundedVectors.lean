@@ -207,7 +207,7 @@ variable {𝕜 G E : Type*} [Monoid G] [AddCommGroup E] [UniformSpace E] [IsUnif
 theorem boundedVectors_eq_top_of_equicontinuousAt [NormedField 𝕜] [Module 𝕜 E]
     [ContinuousSMul 𝕜 E] {π : ContRepresentation 𝕜 G E}
     (hπ : EquicontinuousAt (fun g ↦ ⇑(π g)) 0) : π.boundedVectors = ⊤ := by
-  refine eq_top_iff.2 fun v _ V hV ↦ ?_
+  refine eq_top_iff.2 fun v _ ↦ mem_boundedVectors.2 <| (isVonNBounded_iff _).2 fun V hV ↦ ?_
   -- A neighbourhood `N` of `0` with `π g N ⊆ V` for all `g` absorbs `v`, so `V` absorbs the orbit.
   have hN : {x | ∀ g, π g x ∈ V} ∈ 𝓝 (0 : E) := by
     have hV' : {p : E × E | p.2 - p.1 ∈ V} ∈ 𝓤 E := by
@@ -215,10 +215,12 @@ theorem boundedVectors_eq_top_of_equicontinuousAt [NormedField 𝕜] [Module �
       exact preimage_mem_comap hV
     filter_upwards [hπ _ hV'] with x hx g
     simpa using hx g
-  refine (absorbent_nhds_zero (𝕜 := 𝕜) hN v).eventually.mono fun a ha ↦ ?_
-  obtain ⟨x, hx, hxv⟩ := ha rfl
-  rintro _ ⟨g, rfl⟩
-  exact ⟨π g x, hx g, by simp [← hxv]⟩
+  have hv : Absorbs 𝕜 {x | ∀ g, π g x ∈ V} {v} :=
+    absorbent_iff_forall_absorbs_singleton.1 (absorbent_nhds_zero hN) v
+  -- `Absorbs 𝕜 V t` means that `t ⊆ a • V` for every `a` outside a bounded set.
+  refine hv.eventually.mono fun a ha ↦ range_subset_iff.2 fun g ↦ ?_
+  obtain ⟨x, hx, hxv⟩ := mem_smul_set.1 (singleton_subset_iff.1 ha)
+  exact mem_smul_set.2 ⟨π g x, hx g, by simp [← hxv]⟩
 
 /-- **Banach–Steinhaus for `G`-bounded vectors.** On a barrelled locally convex space, every vector
 is `G`-bounded exactly when the operators `π g` form an equicontinuous family. -/
