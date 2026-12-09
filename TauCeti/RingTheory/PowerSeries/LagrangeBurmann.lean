@@ -30,6 +30,8 @@ The Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)`
   generating-function identity for `G(T)`.
 * `PowerSeries.coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst` gives the coefficient
   of `Xⁿ⁺¹` in `G(T)` as `[Xⁿ⁺¹] G Φⁿ⁺¹ - [Xⁿ] G Φ' Φⁿ`.
+* `PowerSeries.coeff_subst_mul_derivative_of_eq_X_mul_subst` gives the coefficient of `Xⁿ` in
+  `G(T) T'` as `[Xⁿ] G Φⁿ⁺¹`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst` gives
   `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for `n ≥ 1`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow` gives
@@ -174,6 +176,33 @@ theorem coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst
   rw [← coefficientSeries, mul_sub, mul_one, mul_left_comm, hmul] at h
   simpa only [map_sub, coeff_succ_X_mul, coefficientSeries, coeff_mk] using
     congrArg (coeff (n + 1)) h.symm
+
+/-- **Lagrange–Bürmann formula against the derivative.** If `T = X Φ(T)`, the coefficient of
+`Xⁿ` in `G(T) T'` is the coefficient of `Xⁿ` in `G Φⁿ⁺¹`. This is the formal form of the residue
+identity `res_w w⁻ⁿ⁻¹ G(T(w)) T'(w) = res_t t⁻ⁿ⁻¹ G(t) Φ(t)ⁿ⁺¹`. -/
+theorem coeff_subst_mul_derivative_of_eq_X_mul_subst {Φ T : R⟦X⟧}
+    (hT : T = X * Φ.subst T) (G : R⟦X⟧) (n : ℕ) :
+    coeff n (G.subst T * d⁄dX T) = coeff n (G * Φ ^ (n + 1)) := by
+  have hS := hasSubst_of_eq_X_mul_subst hT
+  set V : R⟦X⟧ := 1 - X * (d⁄dX Φ).subst T
+  have hV : IsUnit V := by
+    rw [isUnit_iff_constantCoeff]
+    simp [V]
+  -- Differentiating `T = X Φ(T)` gives `T' (1 - X Φ'(T)) = Φ(T)`.
+  have hD : d⁄dX T * V = Φ.subst T := by
+    have h := congrArg (derivative (R := R)) hT
+    rw [Derivation.leibniz, derivative_X, derivative_subst hS] at h
+    simp only [smul_eq_mul, mul_one] at h
+    linear_combination h
+  -- Both `G(T) T'` and the series of coefficients of `G Φⁿ⁺¹` give `(G Φ)(T)` after
+  -- multiplication by the unit `1 - X Φ'(T)`.
+  have hM := mk_coeff_mul_pow_mul_one_sub_eq_subst_of_eq_X_mul_subst hT (G * Φ)
+  rw [subst_mul hS] at hM
+  have hEq : G.subst T * d⁄dX T = mk fun n => coeff n (G * Φ * Φ ^ n) :=
+    hV.mul_left_injective (by
+      dsimp only
+      rw [mul_assoc, hD, ← hM])
+  rw [hEq, coeff_mk, mul_assoc, ← pow_succ']
 
 /-- If `T = X Φ(T)`, then `n [Xⁿ] G(T) = [Xⁿ⁻¹] G' Φⁿ` for positive `n`. -/
 theorem natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst
