@@ -39,10 +39,6 @@ over `A`, and conversely.
 
 ## Main results
 
-* `TauCeti.ModuleTower.exists_forall_mem_of_continuous`: a map of `A` that extends to a
-  continuous map of the completion is continuous for the `J`-adic topology.
-* `TauCeti.ModuleTower.limSmul_restrictScalars`: the action of the completion on a module with
-  restricted scalars.
 * `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete`,
   `TauCeti.ModuleTower.leftLinearDiscreteModulesToSmooth`: the two functors of
   `TauCeti.ModuleTower.smoothModulesEquivalence` are equivariant for the twisting actions, with
@@ -68,46 +64,6 @@ universe u w
 
 variable {A : Type u} [Ring A] {J : ℕ → Submodule A A} {hJ : Antitone J}
 
-section Map
-
-/-- **A map extending to a continuous map of the completion is `J`-adically continuous.** If
-`f : A → A` and a continuous map `g` of `lim A ⧸ Jₙ` satisfy `g ∘ ι = ι ∘ f` and `f 0 = 0`, then
-`f` carries some `Jₘ` into each `Jₙ`. -/
-theorem exists_forall_mem_of_continuous {f : A → A} (hf : f 0 = 0)
-    {g : (quotients J hJ).lim → (quotients J hJ).lim} (hg : Continuous g)
-    (hfg : ∀ x, g (toLimQuotients J hJ x) = toLimQuotients J hJ (f x)) (n : ℕ) :
-    ∃ m, ∀ c ∈ J m, f c ∈ J n := by
-  have h0 : g 0 ∈ LinearMap.ker ((quotients J hJ).limπ n) := by
-    rw [← map_zero (toLimQuotients J hJ), hfg, hf, map_zero]
-    exact zero_mem _
-  obtain ⟨m, -, hm⟩ := (quotients J hJ).hasBasis_nhds_zero.mem_iff.1
-    ((((quotients J hJ).isOpen_ker_limπ n).preimage hg).mem_nhds h0)
-  refine ⟨m, fun c hc ↦ ?_⟩
-  have hc' : toLimQuotients J hJ c ∈ LinearMap.ker ((quotients J hJ).limπ m) := by
-    rwa [← Submodule.mem_comap, comap_toLimQuotients_ker_limπ]
-  have hfc := hm hc'
-  rwa [Set.mem_preimage, hfg, SetLike.mem_coe, ← Submodule.mem_comap,
-    comap_toLimQuotients_ker_limπ] at hfc
-
-/-- **The action of the completion on a module with restricted scalars.** If `f : A →+* A` and a
-continuous map `g` of `lim A ⧸ Jₙ` satisfy `g ∘ ι = ι ∘ f`, then the completion acts on the
-restriction of scalars of a smooth module `M` along `f` by `x • m = g x • m`. -/
-theorem limSmul_restrictScalars {f : A →+* A} {g : (quotients J hJ).lim → (quotients J hJ).lim}
-    (hg : Continuous g) (hfg : ∀ x, g (toLimQuotients J hJ x) = toLimQuotients J hJ (f x))
-    {M : ModuleCat.{w} A} (hM : smoothModules J M)
-    (hM' : smoothModules J ((ModuleCat.restrictScalars f).obj M))
-    (x : (quotients J hJ).lim) (m : M) :
-    limSmul hM' x m = limSmul hM (g x) m :=
-  -- Both sides are locally constant in `x` and extend the action `c • m = f c • m` of `A`. The
-  -- restriction of scalars has the same carrier as `M`.
-  (congrFun (eq_limSmul_of_isLocallyConstant hM' (m := m)
-    (g := (fun y ↦ limSmul hM (g y) m : (quotients J hJ).lim → M))
-    ((isLocallyConstant_limSmul hM m).comp_continuous hg) fun c ↦
-      ((congrArg (limSmul hM · m) (hfg c)).trans (limSmul_toLimQuotients hM (f c) m)).trans
-        (ModuleCat.restrictScalars.smul_def f c m).symm) x).symm
-
-end Map
-
 section Twist
 
 variable (hJr : ∀ (b : A) (n : ℕ), ∃ m, ∀ c ∈ J m, c * b ∈ J n)
@@ -118,14 +74,27 @@ variable (b : letI := limRing (hJ := hJ) hJr; H →* RingAut (quotients J hJ).li
     ∀ h x, b h (toLimQuotients J hJ x) = toLimQuotients J hJ (a h x))
   (hb : letI := limRing (hJ := hJ) hJr; ∀ h, Continuous (b h).symm)
 
+include hab in
+/-- The inverses of compatible automorphisms are compatible. -/
+private theorem symm_toLimQuotients (h : H) (x : A) :
+    letI := limRing (hJ := hJ) hJr
+    (b h).symm (toLimQuotients J hJ x) = toLimQuotients J hJ ((a h).symm x) := by
+  let := limRing (hJ := hJ) hJr
+  rw [RingEquiv.symm_apply_eq, hab, RingEquiv.apply_symm_apply]
+
+include hab in
+/-- The canonical ring homomorphism `ι` intertwines `a` and `b`. -/
+private theorem toLimRingHom_compat (h : H) (x : A) :
+    letI := limRing (hJ := hJ) hJr
+    toLimRingHom hJr (a h x) = b h (toLimRingHom hJr x) := by
+  rw [coe_toLimRingHom, hab]
+
 include hab hb in
 /-- If ring automorphisms `a h` of `A` and `b h` of the completion are compatible with `ι`, and
 each `(b h)⁻¹` is continuous, then `(a h)⁻¹` pulls each `Jₙ` back to a superset of some `Jₘ`. So
 the twists by `a` preserve smooth modules (`MonoidHom.isStableUnderLeftAction_smoothModules`). -/
-theorem exists_le_comap_symm (h : H) (n : ℕ) : ∃ m, J m ≤ Ideal.comap (a h).symm (J n) := by
-  let := limRing (hJ := hJ) hJr
-  refine exists_forall_mem_of_continuous (map_zero _) (hb h) (fun x ↦ ?_) n
-  rw [RingEquiv.symm_apply_eq, hab, RingEquiv.apply_symm_apply]
+theorem exists_le_comap_symm (h : H) (n : ℕ) : ∃ m, J m ≤ Ideal.comap (a h).symm (J n) :=
+  exists_forall_mem_of_continuous (map_zero _) (hb h) (symm_toLimQuotients hJr a b hab h) n
 
 /-- **Restriction to `A` of discrete modules over the completion is equivariant** for the twisting
 actions of `H` through `b` and through `a`: both twists of a module `M` are restriction of scalars
@@ -142,7 +111,7 @@ def leftLinearDiscreteModulesToSmooth :
   letI := b.isStableUnderLeftAction_discreteModules.{w} hb
   letI := a.isStableUnderLeftAction_smoothModules.{w} J (exists_le_comap_symm hJr a b hab hb)
   letI := (toLimRingHom hJr).leftLinearRestrictScalars.{w} (a := a) (b := b)
-    fun h x ↦ by rw [coe_toLimRingHom, hab]
+    (toLimRingHom_compat hJr a b hab)
   inferInstanceAs (((smoothModules J).lift
     ((discreteModules _).ι ⋙ ModuleCat.restrictScalars (toLimRingHom hJr)) _).LeftLinear
       (Discrete H))
@@ -161,7 +130,7 @@ lemma leftLinearDiscreteModulesToSmooth_μₗ_hom_apply (c : Discrete H)
   -- By definition the functor is `lift` of `ι ⋙ ModuleCat.restrictScalars (toLimRingHom hJr)`,
   -- whose lineators are those of `RingHom.leftLinearRestrictScalars`.
   (toLimRingHom hJr).leftLinearRestrictScalars_μₗ_apply (a := a) (b := b)
-    (fun h x ↦ by rw [coe_toLimRingHom, hab]) c M.obj x
+    (toLimRingHom_compat hJr a b hab) c M.obj x
 
 /-- The oplax lineators of `TauCeti.ModuleTower.leftLinearDiscreteModulesToSmooth` are identity
 maps. -/
@@ -177,15 +146,7 @@ lemma leftLinearDiscreteModulesToSmooth_δₗ_hom_apply (c : Discrete H)
   -- By definition the functor is `lift` of `ι ⋙ ModuleCat.restrictScalars (toLimRingHom hJr)`,
   -- whose lineators are those of `RingHom.leftLinearRestrictScalars`.
   (toLimRingHom hJr).leftLinearRestrictScalars_δₗ_apply (a := a) (b := b)
-    (fun h x ↦ by rw [coe_toLimRingHom, hab]) c M.obj x
-
-include hab in
-/-- The inverses of compatible automorphisms are compatible. -/
-private theorem symm_toLimQuotients (h : H) (x : A) :
-    letI := limRing (hJ := hJ) hJr
-    (b h).symm (toLimQuotients J hJ x) = toLimQuotients J hJ ((a h).symm x) := by
-  let := limRing (hJ := hJ) hJr
-  rw [RingEquiv.symm_apply_eq, hab, RingEquiv.apply_symm_apply]
+    (toLimRingHom_compat hJr a b hab) c M.obj x
 
 /-- The lax lineator of extension to the completion: the identity map of the underlying module,
 from the twist of the extension of a smooth module to the extension of its twist. -/

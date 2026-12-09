@@ -92,6 +92,15 @@ private theorem toLimQuotients_compat (h : H)
   simpa only [coe_toCompletedEnveloping] using hαβ h x
 
 include hαβ hβ in
+/-- The case of `TauCeti.CurrentAlgebra.exists_orderLeftIdeal_le_comap_symm` for the left ideals
+`I_n` of natural orders, from `TauCeti.ModuleTower.exists_le_comap_symm`. -/
+private theorem exists_orderLeftIdeal_natCast_le_comap_symm (h : H) (n : ℕ) :
+    ∃ m : ℕ, orderLeftIdeal Φ hΦ hΦs a m ≤
+      Ideal.comap (α h).symm (orderLeftIdeal Φ hΦ hΦs a n) :=
+  ModuleTower.exists_le_comap_symm (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) α β
+    (toLimQuotients_compat α β hαβ) hβ h n
+
+include hαβ hβ in
 /-- If ring automorphisms `α h` of `U` and `β h` of `Û` are compatible with `U → Û`, and each
 `(β h)⁻¹` is continuous, then `(α h)⁻¹` pulls each left ideal `I_N` back to a superset of some
 `I_{N'}`. So the twists by `α` preserve smooth `U`-modules
@@ -99,9 +108,7 @@ include hαβ hβ in
 theorem exists_orderLeftIdeal_le_comap_symm (h : H) (N : ℤ) :
     ∃ N', orderLeftIdeal Φ hΦ hΦs a N' ≤
       Ideal.comap (α h).symm (orderLeftIdeal Φ hΦ hΦs a N) := by
-  obtain ⟨m, hm⟩ := ModuleTower.exists_le_comap_symm
-    (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) α β (toLimQuotients_compat α β hαβ)
-    hβ h N.toNat
+  obtain ⟨m, hm⟩ := exists_orderLeftIdeal_natCast_le_comap_symm α β hαβ hβ h N.toNat
   exact ⟨m, hm.trans (Ideal.comap_mono
     (orderLeftIdeal_antitone Φ hΦ hΦs a (Int.self_le_toNat N)))⟩
 
@@ -119,8 +126,7 @@ def leftLinearSmoothModulesEquivalenceFunctor :
   letI := α.smoothModulesMonoidalLeftAction.{v} (orderLeftIdeal Φ hΦ hΦs a)
     (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
   letI := α.smoothModulesMonoidalLeftAction.{v} (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
-    (ModuleTower.exists_le_comap_symm (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
-      α β (toLimQuotients_compat α β hαβ) hβ)
+    (exists_orderLeftIdeal_natCast_le_comap_symm α β hαβ hβ)
   -- By definition, the functor first views a module smooth for the `I_N` as smooth for the `I_n`
   -- of natural orders, then extends its action to `Û`. The first step restricts the identity.
   letI : ((smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)).lift
@@ -131,8 +137,7 @@ def leftLinearSmoothModulesEquivalenceFunctor :
     letI := α.isStableUnderLeftAction_smoothModules.{v} (orderLeftIdeal Φ hΦ hΦs a)
       (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
     letI := α.isStableUnderLeftAction_smoothModules.{v} (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
-      (ModuleTower.exists_le_comap_symm (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
-        α β (toLimQuotients_compat α β hαβ) hβ)
+      (exists_orderLeftIdeal_natCast_le_comap_symm α β hαβ hβ)
     inferInstance
   letI := ModuleTower.leftLinearSmoothModulesToDiscrete
     (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) α β (toLimQuotients_compat α β hαβ) hβ
@@ -156,8 +161,7 @@ def leftLinearSmoothModulesEquivalenceInverse :
   letI := α.smoothModulesMonoidalLeftAction.{v} (orderLeftIdeal Φ hΦ hΦs a)
     (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
   letI := α.smoothModulesMonoidalLeftAction.{v} (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
-    (ModuleTower.exists_le_comap_symm (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
-      α β (toLimQuotients_compat α β hαβ) hβ)
+    (exists_orderLeftIdeal_natCast_le_comap_symm α β hαβ hβ)
   -- By definition, the inverse first restricts the action of `Û` to `U`, as a module smooth for
   -- the `I_n` of natural orders, then views it as smooth for all the `I_N`. The second step
   -- restricts the identity.
@@ -169,8 +173,7 @@ def leftLinearSmoothModulesEquivalenceInverse :
     letI := α.isStableUnderLeftAction_smoothModules.{v} (orderLeftIdeal Φ hΦ hΦs a)
       (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
     letI := α.isStableUnderLeftAction_smoothModules.{v} (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
-      (ModuleTower.exists_le_comap_symm (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
-        α β (toLimQuotients_compat α β hαβ) hβ)
+      (exists_orderLeftIdeal_natCast_le_comap_symm α β hαβ hβ)
     inferInstance
   letI := ModuleTower.leftLinearDiscreteModulesToSmooth
     (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) α β (toLimQuotients_compat α β hαβ) hβ
