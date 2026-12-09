@@ -29,3 +29,17 @@ example {K : Type*} [Field K] :
   · ext i
     fin_cases i <;> simp [vecMul, dotProduct, Fin.sum_univ_two]
   · simp [dotProduct, Fin.sum_univ_two]
+
+-- The same data and `dotProduct_ne_zero_of_rootMultiplicity_eq_one` show that `0` is not a
+-- simple root of the characteristic polynomial of the Jordan block.
+example {K : Type*} [Field K] : (!![(0 : K), 1; 0, 0]).charpoly.rootMultiplicity 0 ≠ 1 := by
+  intro h
+  refine dotProduct_ne_zero_of_rootMultiplicity_eq_one h (x := ![1, 0]) (w := ![0, 1]) ?_ ?_ ?_
+    ?_ ?_
+  · ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+  · simp
+  · ext i
+    fin_cases i <;> simp [vecMul, dotProduct, Fin.sum_univ_two]
+  · simp
+  · simp [dotProduct, Fin.sum_univ_two]
