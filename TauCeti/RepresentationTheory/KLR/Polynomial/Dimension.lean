@@ -41,10 +41,8 @@ theorem hasLaurentSeriesSupport_polynomialGrade
   have heq : polynomialGrade (k := k) A c = fun d : ℤ ↦
       MvPolynomial.weightedHomogeneousSubmodule k
         (fun a ↦ ((2 * A.symmetrizer (c a) : ℕ) : ℤ)) (d - polynomialShift A c) := by
-    funext d
-    ext f
-    simp only [mem_polynomialGrade, MvPolynomial.mem_weightedHomogeneousSubmodule,
-      Nat.cast_mul, Nat.cast_ofNat]
+    simpa only [Function.comp_def, Equiv.subRight_apply, Nat.cast_mul, Nat.cast_ofNat] using
+      polynomialGrade_eq_comp_subRight (k := k) A c
   rw [heq]
   exact (hasLaurentSeriesSupport_weightedHomogeneousSubmodule_natCast (R := k)
       (fun a ↦ 2 * A.symmetrizer (c a)) (fun a ↦ by
@@ -61,10 +59,8 @@ theorem gradedDimensionSeries_polynomialGrade_eq_single_mul_prod_inverse [Nontri
   have heq : polynomialGrade (k := k) A c = fun d : ℤ ↦
       MvPolynomial.weightedHomogeneousSubmodule k
         (fun a ↦ ((2 * A.symmetrizer (c a) : ℕ) : ℤ)) (d - polynomialShift A c) := by
-    funext d
-    ext f
-    simp only [mem_polynomialGrade, MvPolynomial.mem_weightedHomogeneousSubmodule,
-      Nat.cast_mul, Nat.cast_ofNat]
+    simpa only [Function.comp_def, Equiv.subRight_apply, Nat.cast_mul, Nat.cast_ofNat] using
+      polynomialGrade_eq_comp_subRight (k := k) A c
   -- Revert the certificate so rewriting also transports its dependent series argument.
   revert h
   rw [heq]
