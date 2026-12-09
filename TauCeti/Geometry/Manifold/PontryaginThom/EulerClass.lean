@@ -61,7 +61,8 @@ the cores related to any class `z` of `B` by it,
 
 `z ⌢ e(E) = ∑ i, m i • (f i)_* y i`
 
-(`TauCeti.VectorBundleOrientation.singularCap_eulerClass_eq_sum_nsmul_of_eq`). The general cap
+(`TauCeti.VectorBundleOrientation.`
+`singularCap_eulerClass_eq_sum_nsmul_of_singularHomologyToLocalHomology_eq`). The general cap
 formula of a framed tube in this convention (`TauCeti.IsFramedTube.`
 `singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq`) carries the sign
 `(-1) ^ (r q)` of exchanging a fibre of dimension `r` and a core of dimension `q`; for a plane
@@ -70,8 +71,8 @@ orientations. So for a fundamental class `[B]` of an oriented manifold, the zero
 orientations of the cores for which the orientation of each core followed by that of the fibre is
 the orientation of `B`. Identifying these with given orientations of the cores, such as the
 complex orientations of pseudoholomorphic curves, is a local statement at the points of the cores,
-which `TauCeti.VectorBundleOrientation.singularCap_eulerClass_eq_sum_nsmul_of_eq` takes as its
-hypothesis.
+which `TauCeti.VectorBundleOrientation.`
+`singularCap_eulerClass_eq_sum_nsmul_of_singularHomologyToLocalHomology_eq` takes as its hypothesis.
 
 The cap formulas of framed tubes are stated with the unit coefficients `ℤ` of `ModuleCat ℤ` rather
 than `ULift ℤ`; the two are compared through `TauCeti.integralCoeffIso` and the
@@ -110,7 +111,8 @@ of the tube is the identity at the core
   a fundamental class of `B` caps the Euler class to the zero cycle `∑ i, m i • (f i)_*[S i]`, for
   the fundamental classes `[S i]` of the cores that it induces by the convention "core followed by
   fibre".
-* `TauCeti.VectorBundleOrientation.singularCap_eulerClass_eq_sum_nsmul_of_eq`: every class `z` of
+* `TauCeti.VectorBundleOrientation.`
+  `singularCap_eulerClass_eq_sum_nsmul_of_singularHomologyToLocalHomology_eq`: every class `z` of
   `B` caps the Euler class to `∑ i, m i • (f i)_* y i`, for classes `y i` of compact manifold cores
   related to `z` by the convention "core followed by fibre".
 
@@ -471,7 +473,8 @@ class of `y i` times the complex local orientation of the fibre. Then `z` caps
 
 It is stated for every presentation `L` of the `ℤ`-linear structure of `ModuleCat ℤ`, as
 `exists_singularKronecker_eq_one_and_singularCap_sum_nsmul` is. -/
-private theorem exists_singularKronecker_eq_one_and_singularCap_sum_nsmul_of_eq
+private theorem
+    exists_singularKronecker_eq_one_and_singularCap_sum_nsmul_of_singularHomologyToLocalHomology_eq
     (L : Linear ℤ (ModuleCat.{0} ℤ)) [MonoidalLinear ℤ (ModuleCat.{0} ℤ)]
     (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ) {F : ι → Type}
     [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)] [∀ i, FiniteDimensional ℝ (F i)]
@@ -532,9 +535,10 @@ The fundamental classes of the cores are those that `[B]` induces by the convent
 by fibre", the fibre `ℂ` of each tube carrying its complex orientation: at every point `x` of `S i`,
 the local class of `[B]` at `f i x` is the image under the tube of the local class of `[S i]` at `x`
 times the complex local orientation `TauCeti.complexUnitLocalOrientation`. Since the fibre has even
-dimension, this is also the convention "fibre followed by core". With this convention the formula
-holds for every class of `B`, not only for fundamental classes
-(`TauCeti.VectorBundleOrientation.singularCap_eulerClass_eq_sum_nsmul_of_eq`).
+dimension, this is also the convention "fibre followed by core". When the cores are compact
+`d`-manifolds, the formula holds in this convention for every class of `B`, not only for
+fundamental classes (`TauCeti.VectorBundleOrientation.`
+`singularCap_eulerClass_eq_sum_nsmul_of_singularHomologyToLocalHomology_eq`).
 
 All homology and cohomology is taken with the integral coefficients `ULift ℤ` of Euler classes and
 fundamental classes, and the cap product is the one along the right unitors of `ULift ℤ`, as in
@@ -597,7 +601,7 @@ says that the orientation of `B` along each core is that of the core followed by
 fibre, and the conclusion is `[B] ⌢ e(E) = ∑ i, m i • (f i)_*[S i]` for these orientations. The
 classes, coefficients and cap product are those of
 `TauCeti.VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul`. -/
-theorem singularCap_eulerClass_eq_sum_nsmul_of_eq
+theorem singularCap_eulerClass_eq_sum_nsmul_of_singularHomologyToLocalHomology_eq
     (h : ∀ i, IsFramedTube (f i) (τ i)) (hZd : Pairwise (Disjoint on fun i ↦ range (f i)))
     (hZ : ∀ b ∉ ⋃ i, range (f i), s b ≠ 0) {W : ι → Set B} (hW : ∀ i, IsOpen (W i))
     (hZW : ∀ i, range (f i) ⊆ W i) (hWZ : ∀ i, W i ∩ (range (f i))ᶜ ⊆ (⋃ j, range (f j))ᶜ)
@@ -627,8 +631,9 @@ theorem singularCap_eulerClass_eq_sum_nsmul_of_eq
         (o.eulerClass Complex.finrank_real_complex)) z =
       ∑ i, m i • (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
         (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (h i).continuous⟩)) (y i) := by
-  obtain ⟨θ, hθ, hcap⟩ := exists_singularKronecker_eq_one_and_singularCap_sum_nsmul_of_eq
-    Linear.preadditiveIntLinear h m hF hn z y hy
+  obtain ⟨θ, hθ, hcap⟩ :=
+    exists_singularKronecker_eq_one_and_singularCap_sum_nsmul_of_singularHomologyToLocalHomology_eq
+      Linear.preadditiveIntLinear h m hF hn z y hy
   rw [o.eulerClass_eq_sum_nsmul_pontryaginThomCollapse hs h hZd hZ hW hZW hWZ e hWe ho u g hu
     hg m hsug hgτ θ ((Orientation.eq_localCohomologyClass_iff _ _ _).2 hθ), hcap]
 
