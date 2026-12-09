@@ -33,6 +33,10 @@ through the product with a point, whose homology vanishes in positive degrees. F
 every class of `H₂(S¹ × Y; k)` in the image of `[S¹] × H₁(Y; k)` maps to zero in `H₂(Y; k)`, so
 every class pulled back from `Y` along the projection vanishes on it.
 
+In degree zero, the cross product of the classes of two points is the class of the pair, with the
+product of the coefficients: `(a [x]) × (b [y]) = (a b) [(x, y)]`
+(`TopCat.singularHomologyCrossBilinear_singularHomology₀Section`).
+
 In bidegree `(1, 1)` the cross product is computed on cycles by the shuffle product. For singular
 `1`-simplices `x` of `A` and `y` of `B`, the shuffle product
 `(s₁ x, s₀ y) - (s₀ x, s₁ y)` (`TopCat.shuffleChainOneOne`) is a cycle when the chains of `x` and
@@ -191,6 +195,78 @@ theorem singularHomologyMap_fst_singularHomologyCrossBilinear_eq_zero {A B : Typ
       (of PUnit.{w + 1}) q).elim _ _
   rw [hfst, ContinuousMap.singularHomologyMap_comp, singularHomologyCrossBilinear_naturality_right,
     hc, map_zero, map_zero]
+
+/-- The cross product of the classes of two points with coefficient `1` is the class of the pair
+with coefficient `1`. -/
+private theorem singularHomologyCrossBilinear_singularHomology₀Section_one {A B : Type w}
+    [TopologicalSpace A] [TopologicalSpace B] (x : A) (y : B) :
+    singularHomologyCrossBilinear k (of A) (of B) 0 0 (0 + 0) rfl
+        (singularHomology₀Section (ModuleCat.of k k) (X := of A) x (1 : k))
+        (singularHomology₀Section (ModuleCat.of k k) (X := of B) y (1 : k)) =
+      singularHomology₀Section (ModuleCat.of k k) (X := of (A × B)) (x, y) (1 : k) := by
+  -- The cross product with `[y]` is the inclusion of `A` at `y`, after the coefficient maps.
+  have h := congr(($(singularHomology₀Section_singularHomologyCross (of A) (of B)
+    (𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) 0 y (𝟙 _))).hom
+      (singularHomology₀Section (ModuleCat.of k k) (X := of A) x (1 : k)))
+  simp only [Category.id_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply] at h
+  refine (singularHomologyCrossBilinear_apply k _ _ 0 0 (0 + 0) rfl _ _).trans ?_
+  -- `h` is stated in degree `0` with coefficients `𝟙_ (ModuleCat k)`, the goal in degree `0 + 0`
+  -- with coefficients `ModuleCat.of k k`. These agree by definition: `0 + 0` reduces to `0`, and
+  -- the monoidal unit of `ModuleCat k` is `ModuleCat.of k k`. So `erw` is needed to match them.
+  erw [h]
+  -- The coefficient maps and the inclusion carry the class of `x` to the class of `(x, y)`.
+  have key : singularHomology₀Section (ModuleCat.of k k) (X := of A) x ≫
+      ((singularHomologyFunctor (ModuleCat.{w} k) 0).map
+        ((ρ_ (𝟙_ (ModuleCat.{w} k))).inv ≫ 𝟙_ (ModuleCat.{w} k) ◁ 𝟙 (𝟙_ (ModuleCat.{w} k)))).app _ ≫
+      ((singularHomologyFunctor (ModuleCat.{w} k) 0).obj
+        (𝟙_ (ModuleCat.{w} k) ⊗ 𝟙_ (ModuleCat.{w} k))).map
+          (CartesianMonoidalCategory.lift (𝟙 (of A)) (ofHom (ContinuousMap.const A y))) ≫
+      ((singularHomologyFunctor (ModuleCat.{w} k) 0).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app _ =
+      ((ρ_ (𝟙_ (ModuleCat.{w} k))).inv ≫ (λ_ (𝟙_ (ModuleCat.{w} k))).hom) ≫
+        singularHomology₀Section (ModuleCat.of k k) (X := of (A × B)) (x, y) := by
+    rw [singularHomology₀Section_coefficient_naturality_assoc,
+      singularHomology₀Section_naturality_assoc, singularHomology₀Section_coefficient_naturality,
+      TopCat.lift_apply]
+    simp only [MonoidalCategory.whiskerLeft_id, Category.comp_id, Category.assoc, TopCat.hom_id,
+      TopCat.hom_ofHom, ContinuousMap.id_apply, ContinuousMap.const_apply]
+    -- The two sides differ only in the spelling `𝟙_ (ModuleCat k)` of the coefficients
+    -- `ModuleCat.of k k`, which is the definition of the monoidal unit.
+    rfl
+  have := congr(($key).hom (1 : k))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.leftUnitor_hom_apply, one_smul] at this
+  -- `this` is the goal in degree `0`, which is `0 + 0` by definition.
+  exact this
+
+/-- **The cross product of the classes of two points is the class of the pair**:
+`(a [x]) × (b [y]) = (a b) [(x, y)]` in `H₀(A × B; k)`. -/
+@[simp]
+theorem singularHomologyCrossBilinear_singularHomology₀Section {A B : Type w}
+    [TopologicalSpace A] [TopologicalSpace B] (x : A) (y : B) (a b : k) :
+    singularHomologyCrossBilinear k (of A) (of B) 0 0 (0 + 0) rfl
+        (singularHomology₀Section (ModuleCat.of k k) (X := of A) x a)
+        (singularHomology₀Section (ModuleCat.of k k) (X := of B) y b) =
+      singularHomology₀Section (ModuleCat.of k k) (X := of (A × B)) (x, y) (a * b) := by
+  -- By bilinearity, it suffices to treat the coefficients `a = b = 1`.
+  have hs {Z : TopCat.{w}} (z : Z) (c : k) :
+      singularHomology₀Section (ModuleCat.of k k) z c =
+        c • singularHomology₀Section (ModuleCat.of k k) z (1 : k) := by
+    rw [← map_smul, smul_eq_mul, mul_one]
+  have hB (u : ((singularChains k).obj (of A)).homology 0)
+      (v : ((singularChains k).obj (of B)).homology 0) :
+      singularHomologyCrossBilinear k (of A) (of B) 0 0 (0 + 0) rfl (a • u) (b • v) =
+        (a * b) • singularHomologyCrossBilinear k (of A) (of B) 0 0 (0 + 0) rfl u v := by
+    rw [LinearMap.map_smul₂, map_smul, smul_smul]
+  -- The classes live in `H₀` presented by the singular homology functor; `congrArg₂` and `hB`
+  -- read them in the definitionally equal homology of `singularChains k`.
+  refine (congrArg₂ (fun u v ↦ singularHomologyCrossBilinear k (of A) (of B) 0 0 (0 + 0) rfl u v)
+    (hs (Z := of A) x a) (hs (Z := of B) y b)).trans ((hB _ _).trans ?_)
+  rw [hs (Z := of (A × B)) (x, y) (a * b)]
+  congr 1
+  exact singularHomologyCrossBilinear_singularHomology₀Section_one k x y
 
 /-! ### The cross product of two classes of degree one -/
 

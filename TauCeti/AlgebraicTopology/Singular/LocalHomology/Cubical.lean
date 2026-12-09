@@ -61,6 +61,10 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
 * `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
   class relative to a collared subspace `B` of a compact `T₁` space whose complement is an
   `n`-manifold, when `1` is the only unit of `k`.
+* `TauCeti.HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel`: the cubical
+  relative fundamental class of an orientation is a fundamental class relative to the boundary.
+* `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
+  collared map presenting the boundary.
 -/
 
 public section
@@ -430,6 +434,26 @@ theorem cubicalFundamentalClassRel_neg :
     (-o).cubicalFundamentalClassRel hn hι hιf hf = -o.cubicalFundamentalClassRel hn hι hιf hf := by
   rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel, fundamentalClassRel_neg, map_neg,
     map_neg]
+
+/-- The cubical relative fundamental class does not depend on the collared map `f` presenting the
+boundary `X ∖ ι(M)`. -/
+theorem cubicalFundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' : N' → X}
+    (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f') :
+    o.cubicalFundamentalClassRel hn hι hιf hf = o.cubicalFundamentalClassRel hn hι hιf' hf' := by
+  rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel, o.eq_fundamentalClassRel hn hι hιf'
+    hf' (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)]
+
+/-- **The cubical relative fundamental class is a fundamental class relative to the boundary**:
+its image generates the integral local homology `Hₙ(X, X ∖ {ι x}; ℤ)` at every interior point,
+where it is the image of the local orientation of `o` at `x`. -/
+theorem isFundamentalClassRel_cubicalFundamentalClassRel :
+    IsFundamentalClassRel (o.cubicalFundamentalClassRel hn hι hιf hf) := by
+  refine (isFundamentalClassRel_compl_range_iff _).2 fun x ↦ ?_
+  -- The local orientation generates, and the open embedding identifies the local homologies.
+  rw [singularCubicalHomologyIso_inv_cubicalFundamentalClassRel,
+    localHomologyRestriction_uliftInt_fundamentalClassRel,
+    ← localHomologyIsoOfIsOpenEmbedding_hom _ hι, ModuleCat.span_singleton_apply_eq_top_iff]
+  exact isLocalOrientation_iff_span_uliftIntSingularHomologyIso_hom_eq_top.1 (o x).property
 
 end HomologicalOrientation
 

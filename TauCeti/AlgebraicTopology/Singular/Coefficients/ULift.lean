@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+public import TauCeti.AlgebraicTopology.Singular.Reduced
 
 /-!
 # Singular homology with universe-lifted ring coefficients
@@ -34,7 +35,9 @@ When `R = ℤ : Type 0`, `max 0 u` is definitionally `u`, so these declarations 
 
 In the lowest universe the `ℤ`-module `ULift ℤ`, the coefficients of fundamental classes, is
 isomorphic to `ℤ` itself (`TauCeti.uliftIntIso`), so singular homology with either coefficients is
-the same, naturally in the space (`TauCeti.uliftIntHomologyIso`).
+the same, naturally in the space (`TauCeti.uliftIntHomologyIso`), and the class of a point with
+coefficient `a` corresponds to the class of the point with coefficient `a.down`
+(`TauCeti.uliftIntHomologyIso_hom_singularHomology₀Section`).
 
 ## Main declarations
 
@@ -238,6 +241,21 @@ theorem uliftIntHomologyIso_hom (X : TopCat.{0}) (k : ℕ) :
     (uliftIntHomologyIso X k).hom =
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).app X :=
   (rfl)
+
+/-- Changing the coefficients from `ULift ℤ` to `ℤ` carries the class of a point with coefficient
+`a` to the class of the point with coefficient `a.down`. -/
+@[simp]
+theorem uliftIntHomologyIso_hom_singularHomology₀Section {M : Type} [TopologicalSpace M] (x : M)
+    (a : ULift.{0} ℤ) :
+    (uliftIntHomologyIso (TopCat.of M) 0).hom
+        (singularHomology₀Section (ModuleCat.of ℤ (ULift.{0} ℤ)) (X := TopCat.of M) x a) =
+      singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x a.down := by
+  have h := congr(($(singularHomology₀Section_coefficient_naturality uliftIntIso.hom
+    (X := TopCat.of M) x)).hom a)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [uliftIntIso_hom_apply] at h
+  rw [uliftIntHomologyIso_hom]
+  exact h
 
 /-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps induced by continuous
 maps. -/
