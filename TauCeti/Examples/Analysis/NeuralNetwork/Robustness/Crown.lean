@@ -108,13 +108,12 @@ theorem isLeast_crownBound {ε : 𝕜} (hε : 0 < ε) (hε₁ : ε ≤ 1) (α : 
 
 /-- **The CROWN certificate.** For `ε < 1 / 2`, the network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
 `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is certified with class `0` on the box of
-radius `ε` about `(1, -1)`. For `0 < ε`, with the interval bounds of the pre-activations, the
-least value `1 - 2ε` of the CROWN lower bound of the gap on the box is positive; a box of radius
-`ε ≤ 0` lies in the box of radius `1 / 4`. -/
+radius `ε` about `(1, -1)`, by its CROWN lower bound. -/
 theorem certifiedOn_Icc {ε : ℝ} (hε : ε < 1 / 2) :
     CertifiedOn (fun x ↦ !![(1 : ℝ), -1; 0, 0] *ᵥ fun p ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) p))
       (Icc (![1, -1] - Function.const _ ε) (![1, -1] + Function.const _ ε)) 0 := by
-  -- The box grows with its radius, so it suffices to certify the radius `δ = max ε (1 / 4)`.
+  -- The box grows with its radius, so it suffices to certify the radius `δ = max ε (1 / 4)`,
+  -- where the least value `1 - 2δ` of the CROWN lower bound of the gap is positive.
   set δ := max ε (1 / 4)
   have hδ : 0 < δ := lt_max_of_lt_right (by norm_num)
   have hδ₁ : δ < 1 / 2 := max_lt hε (by norm_num)
