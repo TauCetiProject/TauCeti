@@ -646,7 +646,8 @@ theorem coeFn_inclusionLp_zero_field_ae_eq {s : ℝ} (hs : 0 ≤ s) (a : Fin 4) 
   exact (Lp.coeFn_zero _ _ _).trans (.of_forall fun _ ↦ by simp)
 
 /-- An element `v` of `H^k(ℂ)³` whose coordinates are almost everywhere those of a continuous real
-field `e` vanishes exactly when `e` does. -/
+field `e` vanishes exactly when `e` does: the coordinatewise form of
+`BesselPotentialSpace.eq_zero_iff_of_inclusionLp_ae_eq`. -/
 theorem eq_zero_iff_of_coeFn_inclusionLp_ae_eq {v : Fin 3 → H^{(k : ℝ)}(ℂ)}
     {e : ℂ → EuclideanSpace ℝ (Fin 3)} (he : Continuous e)
     (hv : ∀ i, ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (v i)) =ᵐ[volume]
@@ -655,21 +656,9 @@ theorem eq_zero_iff_of_coeFn_inclusionLp_ae_eq {v : Fin 3 → H^{(k : ℝ)}(ℂ)
   have hc (i : Fin 3) : Continuous fun z ↦ (e z i : ℂ) :=
     continuous_ofReal.comp
       ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ).continuous.comp he)
-  constructor
-  · intro h
-    funext z
-    ext i
-    have h0 : (fun z ↦ (e z i : ℂ)) =ᵐ[volume] 0 := by
-      have h₁ := (hv i).symm
-      rw [h, Pi.zero_apply, map_zero] at h₁
-      exact h₁.trans (Lp.coeFn_zero _ _ _)
-    simpa using congrFun (Measure.eq_of_ae_eq h0 (hc i) continuous_zero) z
-  · rintro rfl
-    funext i
-    refine ext_of_ae_eq_inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) ?_
-    rw [Pi.zero_apply, map_zero]
-    exact (hv i).trans ((Filter.EventuallyEq.of_eq (funext fun _ ↦ by simp)).trans
-      (Lp.coeFn_zero _ _ _).symm)
+  simp only [funext_iff, Pi.zero_apply,
+    fun i ↦ eq_zero_iff_of_inclusionLp_ae_eq k.cast_nonneg (hc i) (hv i)]
+  exact ⟨fun h z ↦ by ext i; simpa using h i z, fun h i z ↦ by simp [h z]⟩
 
 /-- The equation defect of the reference field is, as an `L²` function, the pointwise defect
 `equation x_m`. -/
