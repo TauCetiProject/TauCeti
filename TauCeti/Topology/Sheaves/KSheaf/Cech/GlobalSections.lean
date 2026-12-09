@@ -143,8 +143,13 @@ private def mayerVietorisRestrictInf (hY : Y ≤ V₀ ⊔ V₁) :
     NatTrans.mappingConeFunctor (restrictInfToBiprod F Y V₀ V₁) ⟶
       F.restrictInf (Y ⊓ V₀ ⊓ V₁) where
   app K := F.mayerVietorisDesc (bicartSq_restrictInf hY K.unop)
-  naturality K K' _ :=
-    F.mappingConeMap_comp_mayerVietorisDesc_of_le (bicartSq_restrictInf hY K.unop)
+  naturality K K' _ := by
+    rw [NatTrans.mappingConeFunctor_map]
+    -- the components of `restrictInfToBiprod` and the maps of `restrictInf` and of the pointwise
+    -- biproduct are by definition the restrictions of `F` (`restrictInfMap_app`,
+    -- `restrictInf_map`, `pointwiseBinaryBicone_pt_map`); they cannot be rewritten inside the
+    -- dependent `mappingCone.map`
+    exact F.mappingConeMap_comp_mayerVietorisDesc_of_le (bicartSq_restrictInf hY K.unop)
       (bicartSq_restrictInf hY K'.unop) _ _ _ _
 
 variable (Y V₀ V₁) in

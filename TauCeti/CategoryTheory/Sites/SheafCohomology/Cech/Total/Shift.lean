@@ -77,6 +77,14 @@ variable {A : Type u'} [Category.{v'} A] [Preadditive A] [HasZeroObject A]
 
 variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] [HasProducts.{w} A]
 
+/-- The components in one degree of the inverse and the hom of an isomorphism of complexes
+compose to the identity. -/
+@[reassoc]
+private lemma inv_f_hom_f {V : Type*} [Category V] [HasZeroMorphisms V] {ι' : Type*}
+    {c : ComplexShape ι'} {K L : HomologicalComplex V c} (e : K ≅ L) (i : ι') :
+    e.inv.f i ≫ e.hom.f i = 𝟙 _ :=
+  (HomologicalComplex.Hom.isoApp e i).inv_hom_id
+
 section Total
 
 variable {ι κ : Type w} (U : ι → C) {V : κ → C} (y : ℤ)
@@ -200,44 +208,24 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
   simp only [cechTotalComplexAugmentationColumn_f, CochainComplex.shiftFunctor_map_f',
     cechTotalComplexAugmentation_f, HomologicalComplex.eval_map, zero_mul, Int.negOnePow_zero,
     one_smul, Category.assoc]
-  have hA := map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U
-    (shiftFunctor (CochainComplex A ℤ) y) hT P
-  rw [HomologicalComplex.extendMap_f _ _ (i := 0) (i' := (0 : ℤ)) rfl]
-  simp only [HomologicalComplex.comp_f, Category.assoc]
-  have h₁ := congrArg (fun φ ↦ HomologicalComplex.Hom.f φ n)
-    (((cechComplexFunctor U).obj (P ⋙ shiftFunctor _ y)).extendXIso
-      ComplexShape.embeddingUpNat (i := 0) (i' := (0 : ℤ)) rfl).inv_hom_id
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f] at h₁
-  -- the Čech complex of `P[y]` also appears through the whiskering in `cechComplexFunctorMapIso`
-  dsimp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj] at h₁ ⊢
-  rw [reassoc_of% h₁]
   have h₂ : (cechAugmentation U hT (P ⋙ shiftFunctor _ y)).f 0 ≫
       ((cechComplexFunctorMapIso U (shiftFunctor (CochainComplex A ℤ) y)).inv.app P).f 0 =
       (shiftFunctor (CochainComplex A ℤ) y).map ((cechAugmentation U hT P).f 0) := by
-    rw [← hA, Category.assoc, ← HomologicalComplex.comp_f, Iso.hom_inv_id_app,
-      HomologicalComplex.id_f]
+    rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U _ hT P, Category.assoc,
+      ← HomologicalComplex.comp_f, Iso.hom_inv_id_app, HomologicalComplex.id_f]
     exact Category.comp_id _
-  have h₂' := congrArg (fun φ ↦ HomologicalComplex.Hom.f φ n) h₂
-  simp only [HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f'] at h₂'
-  rw [reassoc_of% h₂']
-  -- the comparison of the extended Čech complexes of `P[y]` and `P` in Čech degree `0`
-  let e₀ := ((cechComplexFunctor U).obj P).extendXIso ComplexShape.embeddingUpNat
-    (i := 0) (i' := (0 : ℤ)) rfl
-  let e₁ := (((shiftFunctor (CochainComplex A ℤ) y).mapHomologicalComplex (ComplexShape.up ℕ)).obj
-    ((cechComplexFunctor U).obj P)).extendXIso ComplexShape.embeddingUpNat
-      (i := 0) (i' := (0 : ℤ)) rfl
-  have h₃ : ((shiftFunctor (CochainComplex A ℤ) y).mapHomologicalComplexExtendObjIso
-      ComplexShape.embeddingUpNat ((cechComplexFunctor U).obj P)).inv.f 0 =
-      e₁.hom ≫ (shiftFunctor (CochainComplex A ℤ) y).map e₀.inv := by
-    rw [Functor.mapHomologicalComplexExtendObjIso_inv_f,
-      Functor.mapHomologicalComplexExtendXIso_inv _ _ (i := 0) (i' := (0 : ℤ)) rfl]
-  have h₄ := congrArg (fun φ ↦ HomologicalComplex.Hom.f φ n) e₁.inv_hom_id
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f] at h₄
-  rw [h₃, HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f', Category.assoc]
-  rw [reassoc_of% h₄]
-  simp only [shiftFunctor₂XXIso_refl, Iso.refl_hom, Category.id_comp,
-    CochainComplex.shiftFunctorObjXIso, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_inv,
-    Category.comp_id, e₀]
+  rw [HomologicalComplex.extendMap_f _ _ (i := 0) (i' := (0 : ℤ)) rfl,
+    Functor.mapHomologicalComplexExtendObjIso_inv_f,
+    Functor.mapHomologicalComplexExtendXIso_inv _ _ (i := 0) (i' := (0 : ℤ)) rfl]
+  simp only [HomologicalComplex.comp_f, Category.assoc]
+  -- the Čech complex of `P[y]` also appears through the whiskering in `cechComplexFunctorMapIso`
+  dsimp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj]
+  -- cancel the identifications of the extended Čech complexes of `P[y]` and `P` in Čech degree `0`
+  rw [inv_f_hom_f_assoc, ← HomologicalComplex.comp_f_assoc, h₂, CochainComplex.shiftFunctor_map_f',
+    inv_f_hom_f_assoc]
+  simp only [CochainComplex.shiftFunctor_map_f', shiftFunctor₂XXIso_refl, Iso.refl_hom,
+    Category.id_comp, CochainComplex.shiftFunctorObjXIso, HomologicalComplex.XIsoOfEq_rfl,
+    Iso.refl_inv, Category.comp_id]
 
 variable {U} in
 /-- The inverse of `cechTotalComplexShiftIso` commutes with the maps induced by morphisms of
