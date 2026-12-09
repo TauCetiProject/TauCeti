@@ -24,6 +24,9 @@ hyperplane theorem. This file proves the explicit numerical steps of that argume
   which is the hypothesis of the small-height hyperplane theorem for `∑ bᵢ (yᵢ / bᵢ) = 1`.
 * `TauCeti.rpow_lt_exp_of_large_height`: in the large-height regime `h > 4 n log n`, the
   twisted-height parameter `Q = exp ((4n + 1) h)` exceeds `n ^ (2 / δ)`.
+* `TauCeti.parametric_bound_mul_pattern_count_le` compares the Evertse–Ferretti bound per
+  twisted-height system, multiplied by the number of logarithmic patterns, with the
+  large-solution budget of Evertse, Schlickewei and Schmidt.
 * `TauCeti.two_pow_mul_pow_add_two_pow_add_exp_mul_pow_lt_exp`: for `n ≥ 2`, the large-solution
   bound `2^(2(n+9)²) (8n² + 2n)^(n+4+r)`, the `2ⁿ` subsum hyperplanes of the degenerate solutions
   and the small-solution bound `q₀ (16 n³ q₀)^r` add up to less than `exp((5n)^(3n) (r + 1))`.
@@ -37,6 +40,8 @@ exceeds `1 / q₀` as soon as `n ≥ 2`.
 * J.-H. Evertse, H. P. Schlickewei and W. M. Schmidt, *Linear equations in variables
   which lie in a multiplicative group*, Annals of Mathematics 155 (2002), §§10–11,
   Corollary 10.2, Lemma 11.2, Corollary 11.3 and (11.19).
+* J.-H. Evertse and R. G. Ferretti, *A further improvement of the quantitative subspace
+  theorem*, Theorem 1.1.
 -/
 
 public section
@@ -155,6 +160,59 @@ theorem rpow_lt_exp_of_large_height {n : ℕ} (hn : 0 < n) {h : ℝ}
     ring
   rw [hexp]
   nlinarith only [mul_lt_mul_of_pos_left hh hp]
+
+/-- At `δ⁻¹ = 2n(4n + 1)`, the per-system bound of Evertse and Ferretti is at most
+`2^(2(n+9)²)`. -/
+private theorem parametric_bound_le_two_pow {n : ℕ} (hn : 1 ≤ n) :
+    let D := 2 * (n : ℝ) * (4 * n + 1)
+    (10 : ℝ) ^ 6 * 2 ^ (2 * n) * (n : ℝ) ^ 10 * D ^ 3 * log (6 * n * D) ^ 2 ≤
+      2 ^ (2 * (n + 9) ^ 2) := by
+  intro D
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hD : 1 ≤ D := by
+    dsimp only [D]
+    nlinarith
+  have hD_le : D ≤ 10 * (n : ℝ) ^ 2 := by
+    dsimp only [D]
+    nlinarith
+  have harg : 1 ≤ 6 * (n : ℝ) * D := by
+    nlinarith only [mul_le_mul hn' hD zero_le_one (zero_le_one.trans hn')]
+  have hlog := log_nonneg harg
+  have hlog_le : log (6 * (n : ℝ) * D) ≤ 60 * (n : ℝ) ^ 3 := calc
+    _ ≤ 6 * (n : ℝ) * D - 1 := log_le_sub_one_of_pos (zero_lt_one.trans_le harg)
+    _ ≤ 6 * (n : ℝ) * D := sub_le_self _ zero_le_one
+    _ ≤ 6 * (n : ℝ) * (10 * (n : ℝ) ^ 2) := by gcongr
+    _ = 60 * (n : ℝ) ^ 3 := by ring
+  have hpow : (n : ℝ) ≤ 2 ^ n := by exact_mod_cast n.lt_two_pow_self.le
+  -- Replace the logarithm by a polynomial before comparing powers of two.
+  calc
+    _ ≤ (10 : ℝ) ^ 6 * 2 ^ (2 * n) * n ^ 10 * (10 * n ^ 2) ^ 3 * (60 * n ^ 3) ^ 2 := by
+      gcongr
+    _ = (10 : ℝ) ^ 9 * 60 ^ 2 * 2 ^ (2 * n) * n ^ 22 := by ring
+    _ ≤ (2 : ℝ) ^ 42 * 2 ^ (2 * n) * (2 ^ n) ^ 22 := by
+      gcongr
+      norm_num
+    _ = (2 : ℝ) ^ (24 * n + 42) := by
+      rw [← pow_mul, ← pow_add, ← pow_add]
+      congr 1
+      omega
+    _ ≤ _ := pow_le_pow_right₀ one_le_two (by nlinarith)
+
+/-- For positive dimension `n`, the Evertse–Ferretti subspace bound for one system at
+`δ = 1/(2n(4n + 1))`, multiplied by the budget `(1 + 8n²)^r` for the number of systems,
+fits within the large-solution cover bound of Evertse, Schlickewei and Schmidt. -/
+theorem parametric_bound_mul_pattern_count_le {n : ℕ} (hn : 1 ≤ n) (r : ℕ) :
+    let D := 2 * (n : ℝ) * (4 * n + 1)
+    (10 : ℝ) ^ 6 * 2 ^ (2 * n) * (n : ℝ) ^ 10 * D ^ 3 * log (6 * n * D) ^ 2 *
+        (1 + 8 * n ^ 2 : ℝ) ^ r ≤
+      (2 : ℝ) ^ (2 * (n + 9) ^ 2) * (8 * n ^ 2 + 2 * n : ℝ) ^ (n + 4 + r) := by
+  dsimp only
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hbase : 1 ≤ (8 * n ^ 2 + 2 * n : ℝ) := by nlinarith
+  refine mul_le_mul (parametric_bound_le_two_pow hn) ?_ (by positivity) (by positivity)
+  calc
+    _ ≤ (8 * n ^ 2 + 2 * n : ℝ) ^ r := pow_le_pow_left₀ (by positivity) (by linarith) _
+    _ ≤ _ := pow_le_pow_right₀ hbase (by omega)
 
 /-- For `n ≥ 2` and `r ≥ 0`, the large-solution bound `2^(2(n+9)²) (8n² + 2n)^(n+4+r)`, the
 number `2ⁿ` of subsum hyperplanes and the small-solution bound `q₀ (16 n³ q₀)^r`, with
