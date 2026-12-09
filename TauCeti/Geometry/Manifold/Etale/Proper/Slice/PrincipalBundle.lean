@@ -16,19 +16,21 @@ Let a group `G` act on `M` and let `σ : X → M` be a map. The pullback of the 
 `G ⋉ M` along `σ`, Mathlib's induced category
 `CategoryTheory.InducedCategory (ActionCategory G M) σ`, has the points of `X` as objects and the
 elements `h ∈ G` with `h • σ x = σ y` as arrows from `x` to `y`. When the slice map
-`(h, y) ↦ h • σ y` is a local diffeomorphism `G × X → M`, it is the étale slice presentation of
-the orbit space `M ⧸ G`
-(`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`).
+`(h, y) ↦ h • σ y` is a local diffeomorphism `G × X → M` and the action is proper, it is a proper
+étale Lie groupoid
+(`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`), and when
+moreover the slices meet every orbit, it is the étale slice presentation of the orbit space `M ⧸ G`.
 
-This file constructs the principal `G`-bundle over this presentation that presents the projection
-`M → M ⧸ G`. On objects it is the trivial bundle `P = X × G → X` (`TauCeti.sliceBundleProj`), with
-the right action
+This file constructs the principal `G`-bundle over this groupoid that, when the slices meet every
+orbit (`TauCeti.surjective_sliceBundleMap_iff`), presents the projection `M → M ⧸ G`. On objects it
+is the trivial bundle `P = X × G → X` (`TauCeti.sliceBundleProj`), with the right action
 `(x, t) · k = (x, t k)` of `G`. An arrow `h : x ⟶ y` acts by
 
 `(x, t) ↦ (y, h t)`
 
-(`TauCeti.GroupoidAction.instInducedActionCategoryProd`), and this action commutes with the right
-action (`TauCeti.GroupoidAction.act_inducedActionCategoryProd_mk_mul`). The map
+(`TauCeti.GroupoidAction.instInducedActionCategoryProd`), and the right action by each `k` is
+equivariant for it (`TauCeti.GroupoidAction.isEquivariant_inducedActionCategoryProd_mul_right`).
+The map
 
 `π : P → M`, `(x, t) ↦ t⁻¹ • σ x`
 
@@ -62,8 +64,8 @@ smoothly on it (`CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeo
 
 ## Main results
 
-* `TauCeti.GroupoidAction.act_inducedActionCategoryProd_mk_mul`: the arrows commute with the right
-  action of `G` on `X × G`.
+* `TauCeti.GroupoidAction.isEquivariant_inducedActionCategoryProd_mul_right`: the right action of
+  `G` on `X × G` is equivariant for the action of the arrows.
 * `TauCeti.sliceBundleMap_act`: the map to `M` is invariant under the arrows.
 * `TauCeti.sliceBundleMap_mk_mul`: it intertwines the right actions.
 * `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`: its fibres are the orbits of the arrows.
@@ -131,15 +133,13 @@ theorem act_inducedActionCategoryProd (a : Quiver.Total (InducedCategory (Action
     act (p := sliceBundleProj G σ) a q h = (a.right, a.hom.hom.hom * q.2) :=
   (rfl)
 
-/-- **The arrows commute with the right action.** Acting by an arrow on `(x, t k)` gives the
-image of `(x, t)` multiplied on the right by `k`. -/
-theorem act_inducedActionCategoryProd_mk_mul (a : Quiver.Total (InducedCategory
-    (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x))) (x : X) (t k : G)
-    (h : a.left = x) :
-    act (p := sliceBundleProj G σ) a (x, t * k) h =
-      ((act (p := sliceBundleProj G σ) a (x, t) h).1,
-        (act (p := sliceBundleProj G σ) a (x, t) h).2 * k) := by
-  simp [mul_assoc]
+/-- **The arrows commute with the right action.** For each `k : G`, the right action
+`(x, t) ↦ (x, t k)` is equivariant for the action of the arrows: acting by an arrow on `(x, t k)`
+gives the image of `(x, t)` multiplied on the right by `k`. -/
+theorem isEquivariant_inducedActionCategoryProd_mul_right (k : G) :
+    IsEquivariant (sliceBundleProj G σ) (sliceBundleProj G σ) fun q : X × G ↦ (q.1, q.2 * k) where
+  p_comp _ := rfl
+  map_act _ _ _ := Prod.ext rfl (mul_assoc _ _ _)
 
 end GroupoidAction
 
@@ -247,7 +247,7 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [J
 /-- **The arrows act smoothly on the principal bundle.** If a Lie group `G` acts continuously and
 properly on `M`, and the slice map `(h, y) ↦ h • σ y` is a smooth local diffeomorphism
 `G × X → M`, the action `(x, t) ↦ (y, h t)` of the arrows `h : x ⟶ y` of the proper étale Lie
-groupoid presenting `M ⧸ G` on `X × G` is smooth. -/
+groupoid, the pullback of `G ⋉ M` along `σ`, on `X × G` is smooth. -/
 theorem isLieGroupoidAction_inducedActionCategoryProd [LieGroup I ∞ G] [IsTopologicalGroup G]
     [ContinuousSMul G M] [ProperSMul G M]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2) :

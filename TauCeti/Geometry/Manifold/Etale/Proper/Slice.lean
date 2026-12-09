@@ -30,13 +30,14 @@ The source of this groupoid is a local homeomorphism
 total arrows carry the charts of `X` pulled back along the source
 (`IsLocalHomeomorph.chartedSpaceComap`). For these charts:
 
-* the label and the target are smooth
+* the inverse label and the target are smooth
   (`CategoryTheory.InducedCategory.contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul`,
   `CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`, and for a Lie
   group `CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`): near an arrow
   from `x` to `y` labelled `g`, the arrow out of `x'` is labelled `g'` with
-  `(g'⁻¹, y') = Φ⁻¹ (σ x')` for the local inverse of `Φ` at `(g⁻¹, y)`, so its label `g'` and its
-  target `y'` are smooth functions of its source;
+  `(g'⁻¹, y') = Φ⁻¹ (σ x')` for the local inverse of `Φ` at `(g⁻¹, y)`, so its inverse label
+  `g'⁻¹` and its target `y'` are smooth functions of its source, and for a Lie group so is its
+  label `g'`;
 * the target is then a local diffeomorphism
   (`CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`), as in
   any topological groupoid with these charts whose target is smooth
@@ -60,7 +61,8 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
 ## Main results
 
 * `CategoryTheory.InducedCategory.contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul`:
-  the label and the target of an arrow of the pullback along a slice depend smoothly on the arrow.
+  the inverse label and the target of an arrow of the pullback along a slice depend smoothly on the
+  arrow.
 * `CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`: the target of the
   pullback along a slice is smooth for the charts pulled back along the source.
 * `CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`: for a Lie group, so
@@ -94,7 +96,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
   [TopologicalSpace X] [ChartedSpace K X] {σ : X → M}
 
-/-- **The labels and targets of the pullback along a slice are smooth.** If the slice map
+/-- **The inverse labels and targets of the pullback along a slice are smooth.** If the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the map sending an arrow of the
 pullback of `G ⋉ M` along `σ` from `x` to `y` labelled `g` to `(g⁻¹, y)` is `C^n` for the charts of
 its total arrows pulled back along the source. -/
