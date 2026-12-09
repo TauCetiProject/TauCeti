@@ -44,6 +44,8 @@ the moments and the extinction of the process.
   branching property, `κ (j + k) = κ j ∗ κ k` for the kernel `κ` and all its powers.
 * `MeasureTheory.Measure.gwKernel_pow_apply`: after `n` generations, `j` individuals have the
   descendants of `j` independent individuals.
+* `TauCeti.Probability.pgf_apply_eq_self_of_measure_singleton_eq_one`: for the point mass at `1`,
+  the offspring generating function is the identity.
 * `MeasureTheory.Measure.gwKernel_pow_apply_zero`: the state `0` is absorbing.
 * `MeasureTheory.Measure.markovChainLaw_conv_gwKernel`,
   `MeasureTheory.Measure.markovChainLaw_dirac_add_gwKernel`: the branching property of the path
@@ -115,6 +117,12 @@ theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k 
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
+
+/-- The generating function of the point mass at `1` is the identity. -/
+theorem _root_.TauCeti.Probability.pgf_apply_eq_self_of_measure_singleton_eq_one
+    [IsProbabilityMeasure ν] (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
+  rw [Measure.eq_dirac_of_measure_singleton_eq_one h1]
+  simp
 
 /-- A nonzero offspring mean makes the PGF strictly below one on `(-1, 1)`. -/
 theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbabilityMeasure ν]

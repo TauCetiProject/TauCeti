@@ -59,7 +59,7 @@ private theorem tendsto_ofReal_inv_one_sub_pgf_iterate_sub (hmean : ν.offspring
   have hlim := tendsto_ofReal_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one hmean
   by_cases h1 : ν {1} = 1
   · -- The point mass at one: `f` is the identity, so every defect vanishes, and so does `σ²`.
-    have hf (t : ℝ) : pgf id ν t = t := pgf_eq_id_of_measure_singleton_eq_one h1 t
+    have hf (t : ℝ) : pgf id ν t = t := pgf_apply_eq_self_of_measure_singleton_eq_one h1 t
     have hσ : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] / 2 = 0 :=
       tendsto_nhds_unique hlim (by simp [hf])
     simp [hf, hσ]

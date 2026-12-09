@@ -88,7 +88,7 @@ theorem tendsto_one_sub_iterate_pgf_zero_succ_div (hm : ν.offspringMean ≤ 1) 
       (𝓝 ν.offspringMean.toReal) := by
   by_cases h1 : ν {1} = 1
   · have hν : ν = Measure.dirac 1 := Measure.eq_dirac_of_measure_singleton_eq_one h1
-    have hpgf : pgf id ν = id := funext (pgf_eq_id_of_measure_singleton_eq_one h1)
+    have hpgf : pgf id ν = id := funext (pgf_apply_eq_self_of_measure_singleton_eq_one h1)
     have hs (n : ℕ) : (pgf id ν)^[n] 0 = 0 := by rw [hpgf]; simp
     rw [hν] at hs ⊢
     simp [hs]

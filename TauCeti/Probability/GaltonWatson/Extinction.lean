@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.GaltonWatson.FixedPoint
 public import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.MarkovChain.Reachability
-import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # The extinction probability of a Galton–Watson process
@@ -42,8 +41,6 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `ν {1} ≠ 1`.
 * `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
   point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
-* `TauCeti.Probability.pgf_eq_id_of_measure_singleton_eq_one`: for the point mass at `1`, the
-  offspring generating function is the identity.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
@@ -168,12 +165,6 @@ theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
     rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
   exact tendsto_nhdsWithin_iff.2 ⟨hs_top,
     .of_forall fun n ↦ (iterate_pgf_zero_mem_Ico hm0 n).2⟩
-
-/-- The generating function of the point mass at `1` is the identity. -/
-theorem _root_.TauCeti.Probability.pgf_eq_id_of_measure_singleton_eq_one
-    (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
-  rw [Measure.eq_dirac_of_measure_singleton_eq_one h1]
-  simp
 
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
