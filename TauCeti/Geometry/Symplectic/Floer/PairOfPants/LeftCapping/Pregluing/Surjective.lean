@@ -161,28 +161,6 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd
   · rw [update_self]
     exact tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_inf_add hxp hvp hvy (by linarith)
 
-omit [FiniteDimensional ℝ V] in
-/-- The end structures of the capped surface are values of `J` there, so they are compatible
-with `ω` when `J` is. -/
-private theorem compatible_capped_endStructure (ω : SymplecticForm V) {c : ℝ} (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
-    (hJc : ∀ z ∈ cappedDomain, ∀ y, ω.Compatible (J z y))
-    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
-    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
-    (q : Puncture) (hq : q ≠ zero) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
-  match q with
-  | zero => exact absurd rfl hq
-  | one =>
-    have h := hJc _ (thricePuncturedSphereReal_subset_cappedDomain
-      (positiveEndChart_mem_thricePuncturedSphereReal (q := one) (z := (max R₁ 1, t))
-        (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
-    rwa [hJeq (max R₁ 1, t) (le_max_left _ _)] at h
-  | inf =>
-    have h := hJc _ (mem_cappedDomain.2 (equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one
-      (ζ := (max R₁ 1, t)) hc₀ hc₁ (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
-    rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
-
 /-- **The linearized operator along the capped input-exchange family pre-glued at its output end
 has closed range.** Under the hypotheses of
 `memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd`, let `J` be compatible
@@ -271,7 +249,7 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     | inf => rwa [update_self]
   refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
     hc₁ hX hx' hnd' hJe
-    (fun q hq t ↦ ω.compatible_capped_endStructure hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
+    (fun q hq t ↦ ω.compatible_of_forall_compatible_cappedDomain hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
     (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)

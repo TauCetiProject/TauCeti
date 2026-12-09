@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Adjoint
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -56,6 +58,25 @@ the input end and the translate of `v` beyond `R + 1`.
   depend on `R`.
 * **The cokernel vanishes.** Hence, for every large `R`, the orthogonal complement of the range of
   the realization `D_{w_R} : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is zero.
+* **The ends of the pre-glued map.** For `R > 1`, beyond the height `R + 1` of the input end `w_R`
+  is the translate `v(s - 2R, t)`, and beyond the height `1` of the output end recentred at `c` it
+  is `u`, since those points lie on the output end of the pair of pants, away from the input end.
+  So its loops and slice defects on the input end are those of `v`, converging to the far orbit
+  `y` of `v`, and on the recentred output end those of `u`, and it solves the Floer equation of
+  `K_c` far out on both ends
+  (`isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd`).
+* **The range is closed, so `D_{w_R}` is onto.** With these ends, the coefficient field of `D_{w_R}`
+  is essentially bounded
+  (`memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd`) and, when `y` and the
+  orbit of `u` at the recentred output end are nondegenerate, the range of `D_{w_R}` is closed
+  (`isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd`), by the
+  Fredholm theory of the capped family
+  (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_cappedExchangePerturbation`,
+  `TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation`).
+  Together with the vanishing cokernel, `D_{w_R}` is onto for every large `R`
+  (`eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd`).
+  This is the input-end counterpart of the surjectivity at the recentred output end,
+  `eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_preglueAffineEnd`.
 
 ## Main results
 
@@ -69,8 +90,16 @@ In the namespace `TauCeti.SymplecticForm`:
   injectivity estimate along `w_R`, with a constant independent of `R`.
 * `eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot_of_cappedExchange`:
   the cokernel of `D_{w_R}` vanishes for long necks.
+* `isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd`: `w_R` solves the
+  Floer equation far out on both ends.
+* `memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd` and
+  `isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd`: the
+  coefficient field of `D_{w_R}` is essentially bounded and its range is closed.
+* `eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd`:
+  `D_{w_R}` is onto for long necks.
 
-The target is a symplectic vector space.
+The target is a symplectic vector space. A bound on a right inverse of `D_{w_R}` uniform in `R`,
+which the Newton iteration of the gluing theorem needs, is not treated here.
 
 ## References
 
@@ -90,7 +119,7 @@ public section
 open Set Function Filter MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart realChart_zero_add_one_mul)
-open scoped Topology ENNReal Real
+open scoped Topology ENNReal NNReal Real Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -445,6 +474,302 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_ca
   rw [max_eq_left (by positivity)]
   ring
 
+/-! ### The ends of the map pre-glued at the input end -/
+
+omit [FiniteDimensional ℝ V] in
+/-- Beyond the height `1` of the output end recentred at `c ∈ [0, 1]`, the map pre-glued at the
+input end at `1` is `u`, for `R > 1`: such points lie in `S` and beyond the height `0` of the
+output end, away from the input end. -/
+private theorem preglueEnd_one_eventuallyEq_add {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ}
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hR : 1 < R) {z : ℝ × ℝ}
+    (hz : 1 < (positiveEndCoord inf z).1) : preglueEnd one x u v R =ᶠ[𝓝 (z + (c, 0))] u := by
+  have h := mem_thricePuncturedSphereReal_and_pos_of_one_lt (abs_le.2 ⟨by linarith, hc₁⟩)
+    (z := z + (c, 0)) (by rwa [add_sub_cancel_right])
+  exact preglueEnd_eventuallyEq_of_ne (by decide : inf ≠ one) h.1 h.2 hR
+
+/-- **The map pre-glued at the input end of the capped family solves the Floer equation far out
+on its ends.** Let `H` be period-one Hamiltonians differentiable in the target point, `L ≥ 0` and
+`0 ≤ c ≤ 1`, let `x` be a `C¹` loop and `v` a `C¹` Floer cylinder for `J_e(t)` and `H_1(t) dt`,
+both of period one in `t`, and let `u` be `C¹` on the capped surface `ℂ ∖ {1}` and solve the Floer
+equation of the capped input-exchange datum `TauCeti.Floer.cappedExchangePerturbation H L c`
+beyond the height `R₁` of the output end recentred at `c`. Let the structure be `J_e(ζ.2)` at the
+points `φ'_1(ζ)` of the input end with `ζ.1 ≥ R₁`. Then for `R > 1` the map
+`w_R = preglueEnd 1 x u v R` solves the Floer equation of the capped datum beyond the height
+`max R₁ (R + 2)` of the input end, where it is the translate of `v`, and of the recentred output
+end, where it is `u`. -/
+theorem isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHd : ∀ q t, Differentiable ℝ (H q t)) {L : ℝ} (hL : 0 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je ζ.2)
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u cappedDomain)
+    (hF_inf : ∀ z : ℝ × ℝ, R₁ ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (c, 0)) (u (z + (c, 0))))
+        (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
+    {R : ℝ} (hR : 1 < R) :
+    (∀ z ∈ thricePuncturedSphereReal, max R₁ (R + 2) ≤ (positiveEndCoord one z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z (preglueEnd one x u v R z)) (ω.perturbedFDeriv
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (preglueEnd one x u v R) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∀ z : ℝ × ℝ, max R₁ (R + 2) ≤ (positiveEndCoord inf z).1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (J (z + (c, 0)) (preglueEnd one x u v R (z + (c, 0)))) (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (preglueEnd one x u v R) (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
+  refine ⟨fun z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩
+  · -- On the input end beyond the height `R + 2`, the capped datum is the pair-of-pants datum.
+    have hK (w : ℝ × ℝ) (_ : w ∈ thricePuncturedSphereReal)
+        (hw : max R₁ (R + 2) ≤ (positiveEndCoord one w).1) (e : ℂ) :
+        (fun y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm w) y e) =
+          fun y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm w) y e :=
+      funext fun y ↦ by
+        rw [cappedExchangePerturbation_eq_of_pos_fst_positiveEndCoord_one hL hc₀ hc₁
+          (by linarith [le_max_right R₁ (R + 2)])]
+    exact ω.isComplexLinearMap_perturbedFDeriv_preglueEnd_self hH hHd (R₁ := max R₁ (R + 2))
+      (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
+      (fun w hw hwR ↦ ⟨hK w hw hwR 1, hK w hw hwR Complex.I⟩) hx hxp
+      (hu.mono thricePuncturedSphereReal_subset_cappedDomain) hv hvp
+      (by rwa [positiveEndHamiltonian_of_endSign_eq_one H endSign_one]) hR hz
+      (by rwa [max_assoc, max_self])
+  · -- On the recentred output end, `w_R` agrees with `u` near `z + (c, 0)`.
+    have heq := preglueEnd_one_eventuallyEq_add (x := x) (u := u) (v := v) hc₀ hc₁ hR
+      (z := z) (by linarith [le_max_right R₁ (R + 2)])
+    rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
+    exact hF_inf z ((le_max_left _ _).trans hzR)
+
+/-- **The ends of the map pre-glued at the input end.** For `R > 1`, the loops and slice defects
+of `w_R = preglueEnd 1 x u v R` on the input end are those of `v` at `s - 2R`, so they converge to
+the far loop `y` of `v` and to zero; on the output end recentred at `c ∈ [0, 1]` they are those of
+`u`. -/
+private theorem tendstoUniformlyOn_preglueEnd_one_ends (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {x x' y : ℝ → V}
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) x'
+      atTop (Icc 0 1))
+    (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop (Icc 0 1))
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1))
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H one t)) v (s, t)) 0 atTop (Icc 0 1))
+    {R : ℝ} (hR : 1 < R) :
+    TendstoUniformlyOn (fun s t ↦ preglueEnd one x u v R (positiveEndChart one (s, t))) y atTop
+        (Icc 0 1) ∧
+      TendstoUniformlyOn
+        (fun s t ↦ preglueEnd one x u v R (positiveEndChart inf (s, t) + (c, 0))) x' atTop
+        (Icc 0 1) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H one t))
+          (preglueEnd one x u v R ∘ positiveEndChart one) (s, t)) 0 atTop (Icc 0 1) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+          (fun ζ ↦ preglueEnd one x u v R (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop
+        (Icc 0 1) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith)
+  · -- On the recentred output end the loops are those of `u`.
+    refine hux_inf.congr ?_
+    filter_upwards [eventually_gt_atTop 1] with s hs t _
+    refine ((preglueEnd_one_eventuallyEq_add hc₀ hc₁ hR ?_).eq_of_nhds).symm
+    rwa [fst_positiveEndCoord_positiveEndChart]
+  · rw [positiveEndHamiltonian_of_endSign_eq_one H endSign_one]
+    exact tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_self hxp hvp _ hδv
+      (zero_le_one.trans hR.le)
+  · -- On the recentred output end the slice defects are those of `u`.
+    exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 1)
+      (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+      ((contDiff_positiveEndChart inf 0).continuous.add continuous_const)
+      (fun ζ hζ ↦ preglueEnd_one_eventuallyEq_add hc₀ hc₁ hR
+        (by rwa [fst_positiveEndCoord_positiveEndChart])) hδ_inf
+
+/-- **The coefficient field along the capped input-exchange family pre-glued at its input end is
+essentially bounded.** Let `H_q` be jointly `C²` period-one Hamiltonians, `L > 4` and
+`0 ≤ c ≤ 1`, and let `J` be `C¹` on the capped surface `ℂ ∖ {1}` times `V`, equal beyond the height
+`R₁` of the input end at `1` to the structures `J_e,1(t)` and beyond the height `R₁` of the output
+end recentred at `c` to `J_e,∞(t)`, for `C¹` families `J_e`. Let `u` be `C¹` on `ℂ ∖ {1}`, solve
+the Floer equation of the capped datum `TauCeti.Floer.cappedExchangePerturbation H L c` beyond
+`R₁` on the recentred output end, and have loops there converging uniformly to a loop `x_∞` with
+slice defects tending uniformly to zero. Let `v` be a `C¹` Floer cylinder for `J_e,1(t)` and
+`H_1(t) dt`, of period one in `t` like the `C¹` loop `x_1`, whose loops converge uniformly to `y` as
+`s → ∞` with slice defects tending to zero, all loops continuous on `[0, 1]`. Then for `R > 1` the
+coefficient field of the linearized Floer operator on conformal jets along
+`w_R = preglueEnd 1 x_1 u v R` is essentially bounded on `ℂ ∖ {1}`. -/
+theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {x : Puncture → ℝ → V} (hx : ContDiff ℝ 1 (x one)) (hxp : Periodic (x one) 1)
+    (hxc : ContinuousOn (x inf) (Icc 0 1)) {y : ℝ → V} (hy : ContinuousOn y (Icc 0 1))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJ : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    (hJe : ∀ q, q ≠ zero →
+      ContDiff ℝ 1 fun p : ℝ × V ↦ (Je q p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u cappedDomain)
+    (hF_inf : ∀ z : ℝ × ℝ, R₁ ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (c, 0)) (u (z + (c, 0))))
+        (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) (x inf)
+      atTop (Icc 0 1))
+    (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop (Icc 0 1))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je one p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1))
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H one t)) v (s, t)) 0 atTop (Icc 0 1))
+    {R : ℝ} (hR : 1 < R) :
+    MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (preglueEnd one (x one) u v R)) ∞
+        (volume.restrict {z | Complex.equivRealProdCLM.symm z ≠ 1}) := by
+  have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
+    ((hHs q).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
+  obtain ⟨hFw, hFw_inf⟩ :=
+    ω.isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd hH hHd
+      (by linarith) hc₀ hc₁ hJeq hx hxp hu hF_inf hv hvp hvF hR
+  have hw := contDiffOn_preglueEnd_one_cappedDomain hx hxp hv hvp hR.le hu
+  have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
+  -- The limit loops of `w_R` are `y` on the input end and those of `u` on the output end.
+  have hends := tendstoUniformlyOn_preglueEnd_one_ends ω hc₀ hc₁ hxp hux_inf hδ_inf hvp hvy hδv hR
+  refine ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
+    (x := update x one y) (fun q hq ↦ ?_) hJe (R₁ := max R₁ (R + 2))
+    (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
+    (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
+    (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hFw hFw_inf
+    (by rw [update_self]; exact hends.1)
+    (by rw [update_of_ne (by decide : Puncture.inf ≠ one)]; exact hends.2.1) hends.2.2.1
+    hends.2.2.2
+  match q with
+  | zero => exact absurd rfl hq
+  | one => rwa [update_self]
+  | inf => rwa [update_of_ne (by decide : Puncture.inf ≠ one)]
+
+
+/-- **The linearized operator along the capped input-exchange family pre-glued at its input end
+has closed range.** Under the hypotheses of
+`memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd`, let `J` be compatible with
+`ω` on the capped surface, let `x_1` and `y` be orbits of `H_1`, with `y` nondegenerate, and let
+the loop `x_∞` of the recentred output end be a nondegenerate orbit of the end Hamiltonian `H'_∞`,
+the end Hamiltonians having globally Lipschitz suspended vector fields. Then for `R > 1` the
+realization `D_{w_R} : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` of the linearized Floer operator of
+the capped datum along `w_R = preglueEnd 1 x_1 u v R` has closed range. -/
+theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {Λ : Puncture → ℝ≥0}
+    (hX : ∀ q (_ : q ≠ zero), LipschitzWith (Λ q)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)))
+    {x : Puncture → ℝ → V}
+    (hx : ∀ t, HasDerivAt (x one) (ω.hamiltonianVectorField (H one t) (x one t)) t)
+    (hxp : Periodic (x one) 1)
+    (hx_inf : ∀ t, HasDerivAt (x inf)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x inf t)) t)
+    (hnd_inf : IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H inf) (hX inf (by decide)) 0 1)
+      (x inf 0))
+    {y : ℝ → V} (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H one t) (y t)) t)
+    (hndy : IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H one) (hX one (by decide)) 0 1)
+      (y 0))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJ : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    (hJc : ∀ z ∈ cappedDomain, ∀ y, ω.Compatible (J z y))
+    (hJe : ∀ q, q ≠ zero →
+      ContDiff ℝ 1 fun p : ℝ × V ↦ (Je q p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u cappedDomain)
+    (hF_inf : ∀ z : ℝ × ℝ, R₁ ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (c, 0)) (u (z + (c, 0))))
+        (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) (x inf)
+      atTop (Icc 0 1))
+    (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop (Icc 0 1))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je one p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1))
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H one t)) v (s, t)) 0 atTop (Icc 0 1))
+    {R : ℝ} (hR : 1 < R) :
+    IsClosed ((ω.floerConformalSobolevOperator {z | Complex.equivRealProdCLM.symm z ≠ 1}
+      cappedCylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (preglueEnd one (x one) u v R)).range :
+        Set (Lp V 2 (volume.restrict {z | Complex.equivRealProdCLM.symm z ≠ 1}))) := by
+  have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
+    ((hHs q).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
+  have hx₁ : ContDiff ℝ 1 (x one) :=
+    ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) ((hHs one).of_le (by norm_num)) hx
+  obtain ⟨hFw, hFw_inf⟩ :=
+    ω.isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd hH hHd
+      (by linarith) hc₀ hc₁ hJeq hx₁ hxp hu hF_inf hv hvp hvF hR
+  have hw := contDiffOn_preglueEnd_one_cappedDomain hx₁ hxp hv hvp hR.le hu
+  have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
+  -- The orbits at the ends of `w_R` are `y` on the input end and those of `u` on the output end.
+  have h1 : positiveEndHamiltonian H one = H one :=
+    positiveEndHamiltonian_of_endSign_eq_one H endSign_one
+  have hx' : ∀ q, q ≠ zero → ∀ t, HasDerivAt (update x one y q)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (update x one y q t)) t := by
+    intro q hq
+    match q with
+    | zero => exact absurd rfl hq
+    | one => simpa only [update_self, h1] using hy
+    | inf => simpa only [update_of_ne (by decide : Puncture.inf ≠ one)] using hx_inf
+  have hnd' : ∀ q (hq : q ≠ zero), IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q hq) 0 1)
+      (update x one y q 0) := by
+    intro q hq
+    match q with
+    | zero => exact absurd rfl hq
+    | one => rwa [update_self]
+    | inf => rwa [update_of_ne (by decide : Puncture.inf ≠ one)]
+  have hends := tendstoUniformlyOn_preglueEnd_one_ends ω hc₀ hc₁ hxp hux_inf hδ_inf hvp hvy hδv hR
+  refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
+    hc₁ hX hx' hnd' hJe
+    (fun q hq t ↦ ω.compatible_of_forall_compatible_cappedDomain hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
+    (R₁ := max R₁ (R + 2))
+    (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
+    (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
+    (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz)))
+    (fun z hz ↦ hJc z (mem_cappedDomain.2 hz) _) hFw hFw_inf
+    (by rw [update_self]; exact hends.1)
+    (by rw [update_of_ne (by decide : Puncture.inf ≠ one)]; exact hends.2.1) hends.2.2.1
+    hends.2.2.2
+
 end NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -554,5 +879,144 @@ eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot_of_c
     (fun z hz ↦ contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c hz _ 1)
     (fun z hz ↦ contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c hz _ Complex.I)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hM hT hR
+
+
+/-- **The linearized operator along the capped input-exchange family pre-glued at its input end is
+onto for long necks.** Let `H_q` be jointly `C⁴` period-one Hamiltonians, whose end Hamiltonians
+`H'_q` have globally Lipschitz suspended vector fields, and let `L > 4` and `0 ≤ c ≤ 1`. Let `J` be
+`C³` and compatible with `ω` on the capped surface `ℂ ∖ {1}` times `V`, equal beyond the height `2`
+of the input end at `1` to the structures `J_e,1(t)`, and beyond the height `R₁` of the output end
+recentred at `c` to `J_e,∞(t)`, for `C²` families `J_e`. Let `u` be `C³` on `ℂ ∖ {1}` and solve the
+Floer equation of the capped input-exchange datum `TauCeti.Floer.cappedExchangePerturbation H L c`
+beyond `2` on the input end and beyond `R₁` on the recentred output end, converging in `C¹` at the
+exponential rate `κ` to an orbit `x_1` of `H_1` along the input end, and with loops converging on
+the recentred output end to a nondegenerate orbit `x_∞` and slice defects tending to zero. Let `v`
+be a `C³` Floer cylinder for `J_e,1(t)` and `H_1(t) dt`, of period one in `t`, converging in `C¹` at
+the rate `κ` to `x_1` as `s → -∞`, and with loops converging to a nondegenerate orbit `y` as
+`s → ∞` with slice defects tending to zero. Suppose that the formal adjoints `D^*_u` and `D^*_v`
+satisfy the injectivity estimates under which the cokernel along the capped family pre-glued at
+its input end vanishes
+(`eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot_of_cappedExchange`).
+Then for every large gluing parameter `R` the realization
+`D_{w_R} : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` of the linearized Floer operator of the capped
+datum along the map `w_R = preglueEnd 1 x_1 u v R` pre-glued at the input end is onto. -/
+theorem eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 4 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {Λ : Puncture → ℝ≥0}
+    (hX : ∀ q (_ : q ≠ zero), LipschitzWith (Λ q)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)))
+    {x : Puncture → ℝ → V}
+    (hx : ∀ t, HasDerivAt (x one) (ω.hamiltonianVectorField (H one t) (x one t)) t)
+    (hxp : Periodic (x one) 1)
+    (hx_inf : ∀ t, HasDerivAt (x inf)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x inf t)) t)
+    (hnd_inf : IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H inf) (hX inf (by decide)) 0 1)
+      (x inf 0))
+    {y : ℝ → V} (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H one t) (y t)) t)
+    (hndy : IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H one) (hX one (by decide)) 0 1)
+      (y 0))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJ : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 3
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    (hJc : ∀ z ∈ cappedDomain, ∀ y, ω.Compatible (J z y))
+    (hJe : ∀ q, q ≠ zero →
+      ContDiff ℝ 2 fun p : ℝ × V ↦ (Je q p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJeq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 3 u cappedDomain)
+    (hF : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart one ζ) (u (positiveEndChart one ζ)))
+      (ω.perturbedFDeriv
+        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hF_inf : ∀ z : ℝ × ℝ, R₁ ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (c, 0)) (u (z + (c, 0))))
+        (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V))
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) (x inf)
+      atTop (Icc 0 1))
+    (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop (Icc 0 1))
+    (hv : ContDiff ℝ 3 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je one p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1))
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (H one t)) v (s, t)) 0 atTop (Icc 0 1))
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (positiveEndChart one (s, t)) - x one t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart one) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H one t) (x one t))‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x one t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H one t) (x one t))‖ ≤ C * Real.exp (κ * s))
+    {T C₀ Cv : ℝ} (hT : 0 ≤ T) (hC₀ : 0 ≤ C₀) (hCv : 0 ≤ Cv)
+    (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
+      tsupport η ⊆ cappedDomain →
+      (∑ e, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (cappedEndChart c e)
+          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
+        ∫ z in cappedCore c T, sobolevDensity η z ≤
+      C₀ * ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u η z‖ ^ 2)
+    (hestv : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → (∀ s t, η (s, t + 1) = η (s, t)) →
+      ∀ ⦃a b : ℝ⦄, a ≤ b → (∀ s t, s ∉ Ioo a b → η (s, t) = 0) →
+        ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, (‖fderiv ℝ η z stdComplexLineReal‖ ^ 2 +
+            ‖fderiv ℝ η z stdComplexLineImag‖ ^ 2 + ‖η z‖ ^ 2) ≤
+          Cv * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint
+            (fun p y ↦ (Je one p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            (fun p ↦ H one p.2) v η z‖ ^ 2) :
+    ∀ᶠ R in atTop, Surjective (ω.floerConformalSobolevOperator
+      {z | Complex.equivRealProdCLM.symm z ≠ 1} cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (preglueEnd one (x one) u v R)) := by
+  have hx₁ : ContDiff ℝ 1 (x one) :=
+    ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0) ((hHs one).of_le (by norm_num)) hx
+  have hxc : ContinuousOn (x inf) (Icc 0 1) :=
+    (continuous_iff_continuousAt.2 fun t ↦ (hx_inf t).continuousAt).continuousOn
+  have hyc : ContinuousOn y (Icc 0 1) :=
+    (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt).continuousOn
+  have hR₁ {r : ℝ} (hr : max R₁ 3 ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
+  have h2 {r : ℝ} (hr : max R₁ 3 ≤ r) : 2 < r := by linarith [le_max_right R₁ 3]
+  -- The cokernel of `D_{w_R}` vanishes for long necks wherever its coefficient field is bounded.
+  have hcok :=
+    eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot_of_cappedExchange
+    ω hH hHs hL hc₀ hc₁ hJ (hJe one (by decide)) hJeq hx hxp hu hF hv hvp hvF hκ hux hdux hvx hdvx
+    hT hC₀ hCv hest hestv
+  filter_upwards [hcok, eventually_gt_atTop 1] with R hR hR1
+  -- The coefficient field of `D_{w_R}` is essentially bounded, so its cokernel vanishes.
+  have hM := ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hL hc₀ hc₁ hx₁ hxp hxc hyc
+    (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) (fun q hq ↦ (hJe q hq).of_le one_le_two)
+    (R₁ := max R₁ 3) (fun ζ hζ ↦ hJeq ζ (h2 hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
+    (hu.of_le (by norm_num)) (fun z hz ↦ hF_inf z (hR₁ hz)) hux_inf hδ_inf
+    (hv.of_le (by norm_num)) hvp hvF hvy hδv hR1
+  have hperp := hR hM
+  -- Its range is closed, so it is onto.
+  have hcl :=
+    ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_preglueEnd hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hL hc₀ hc₁ hX hx hxp hx_inf hnd_inf hy hndy
+      (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJc (fun q hq ↦ (hJe q hq).of_le one_le_two)
+      (R₁ := max R₁ 3) (fun ζ hζ ↦ hJeq ζ (h2 hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
+      (hu.of_le (by norm_num)) (fun z hz ↦ hF_inf z (hR₁ hz)) hux_inf hδ_inf
+      (hv.of_le (by norm_num)) hvp hvF hvy hδv hR1
+  have := hcl.completeSpace_coe
+  exact LinearMap.range_eq_top.1 (Submodule.orthogonal_eq_bot_iff.1 hperp)
 
 end TauCeti.SymplecticForm
