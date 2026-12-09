@@ -28,9 +28,6 @@ For the pulled-back datum `φ^*K` (`TauCeti.Floer.perturbationPullback`) and the
   `SmoothTwoForm.eval₂_mfderiv_comp_stdComplexLine`,
   `SmoothTwoForm.hamiltonianCurvature_perturbationPullback`).
 
-Here the symplectic area density is `ω(du(1, 0), du(0, 1))`, written as `ω.eval₂` on the
-derivatives of `u` along the standard complex line (`SmoothTwoForm.eval₂_mfderiv_stdComplexLine`).
-
 By the change of variables formula, the energy, the symplectic area, the integrated curvature, and
 the curvature allowance over a region may therefore be computed in any orientation-preserving
 (or, for the curvature allowance, arbitrary injective) chart. These are the manifold-target
@@ -195,14 +192,6 @@ theorem floerEnergyDensity_perturbationPullback (ω : SmoothTwoForm I M)
     ω.perturbedMFDeriv_perturbationPullback hφ hu hKs hKt]
   simp only [ContinuousLinearMap.comp_apply, hP, stdComplexLineReal_eq, stdComplexLineImag_eq]
   exact ω.eval₂_smul_add_smul_det _ (fderiv ℝ φ w : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) _ _
-
-/-- The `eval₂` form of `ω` on the derivatives of `u` along the real and imaginary directions of
-the standard complex line is `ω` on `du (1, 0)` and `du (0, 1)`. -/
-theorem eval₂_mfderiv_stdComplexLine (ω : SmoothTwoForm I M) (z : ℝ × ℝ) :
-    (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
-      ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  rw [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
 
 /-- **The area density is a two-form.** The symplectic area density `ω(∂_s (u ∘ φ), ∂_t (u ∘ φ))`
 at `w` is the Jacobian determinant of `φ` times the area density `ω(∂_s u, ∂_t u)` at `φ w`. -/

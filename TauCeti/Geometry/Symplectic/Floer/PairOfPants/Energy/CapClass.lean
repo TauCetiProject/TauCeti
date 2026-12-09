@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
