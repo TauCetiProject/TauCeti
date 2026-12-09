@@ -114,7 +114,8 @@ theorem conjCores_comp {B' : Type u} [Group B'] (M : Rep k G) (A : Subgroup G)
     simp [conjCoresHom, MonoidHom.comp_apply, MonoidHom.codRestrict_apply]
   · ext m
     simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
-      LinearMap.coe_comp, Function.comp_apply, Rep.hom_id, Representation.IntertwiningMap.id,
+      LinearMap.coe_comp, Function.comp_apply, Rep.hom_id,
+      Representation.IntertwiningMap.toLinearMap_id,
       resMap_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap, LinearMap.id_apply]
 
 /-- At `g = 1`, conjugation-corestriction is the ordinary change-of-group map
