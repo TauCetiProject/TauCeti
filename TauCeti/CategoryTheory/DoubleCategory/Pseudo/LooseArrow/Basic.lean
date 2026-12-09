@@ -164,6 +164,29 @@ theorem comp_right {X Y Z : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y �
 theorem comp_cell {X Y Z : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) (ψ : Y ⟶ Z) :
     (φ ≫ ψ).cell = vcomp φ.cell ψ.cell rfl rfl := (rfl)
 
+/-- The left vertical component of `eqToHom h` in `LooseArrow D` is `eqToHom` of the
+equality on `src`. -/
+@[simp]
+theorem eqToHom_left {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {X Y : LooseArrow D} (h : X = Y) :
+    (eqToHom h).left = eqToHom (congrArg LooseArrow.src h) := by
+  subst h; rfl
+
+/-- The right vertical component of `eqToHom h` in `LooseArrow D` is `eqToHom` of the
+equality on `tgt`. -/
+@[simp]
+theorem eqToHom_right {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {X Y : LooseArrow D} (h : X = Y) :
+    (eqToHom h).right = eqToHom (congrArg LooseArrow.tgt h) := by
+  subst h; rfl
+
+/-- Precomposing by equality transport preserves the underlying cell up to
+heterogeneous equality. -/
+theorem eqToHom_cell_vcomp_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {X Y Z : LooseArrow D} (h : X = Y) (φ : Y ⟶ Z) :
+    (eqToHom h ≫ φ).cell ≍ φ.cell := by
+  subst h; rw [eqToHom_refl, Category.id_comp]
+
 end Category
 
 end LooseArrow
@@ -293,6 +316,21 @@ theorem cell_cast_eq_of_eq {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : X ⟶ Y} (
     φ.cell.cast (congrArg Hom.left h) (congrArg Hom.right h) = ψ.cell := by
   subst h
   exact Cell.cast_rfl _
+
+/-- An equation of composites of loose-arrow morphisms is equivalent to the equation of
+underlying cells with the specified composite frames. -/
+theorem mk_comp_mk_eq_mk_iff {X Y Z : LooseArrow.{u, v, w, x} D}
+    {f : X.src ⟶ Y.src} {g : X.tgt ⟶ Y.tgt} {f' : Y.src ⟶ Z.src} {g' : Y.tgt ⟶ Z.tgt}
+    {h : X.src ⟶ Z.src} {k : X.tgt ⟶ Z.tgt}
+    {α : Cell X.loose Y.loose f g} {β : Cell Y.loose Z.loose f' g'}
+    {θ : Cell X.loose Z.loose h k} (hf : f ≫ f' = h) (hg : g ≫ g' = k) :
+    ((⟨f, g, α⟩ : X ⟶ Y) ≫ ⟨f', g', β⟩ : X ⟶ Z) = ⟨h, k, θ⟩ ↔
+      vcomp α β hf hg = θ := by
+  constructor
+  · intro heq
+    simpa only [comp_cell, PseudoDoubleCategory.cast_vcomp] using cell_cast_eq_of_eq heq
+  · intro heq
+    exact Hom.ext hf hg (by simpa only [comp_cell, PseudoDoubleCategory.cast_vcomp] using heq)
 
 /-- A composite equal to the identity has identity underlying cell, after frame transport. -/
 theorem vcomp_cell_eq_id_of_comp_eq_id {X Y : LooseArrow.{u, v, w, x} D}
@@ -532,6 +570,17 @@ theorem ComposablePair.snd_map {X Y : ComposablePair.{u, v, w, x} D} (φ : X ⟶
 theorem ComposablePair.fst_comp_tgt_eq_snd_comp_src :
     ComposablePair.fst.{u, v, w, x} D ⋙ PseudoDoubleCategory.tgt D =
       ComposablePair.snd.{u, v, w, x} D ⋙ PseudoDoubleCategory.src D := rfl
+
+/-- Two morphisms of `LooseArrow.ComposablePair D` over equal objects are heterogeneously equal
+when their components are heterogeneously equal. -/
+theorem ComposablePair.Hom.hext {X X' Y Y' : ComposablePair.{u, v, w, x} D}
+    {φ : X ⟶ Y} {ψ : X' ⟶ Y'} (hX : X = X') (hY : Y = Y')
+    (hl : φ.left ≍ ψ.left) (hm : φ.mid ≍ ψ.mid) (hr : φ.right ≍ ψ.right)
+    (hf : φ.fstCell ≍ ψ.fstCell) (hs : φ.sndCell ≍ ψ.sndCell) :
+    φ ≍ ψ := by
+  cases hX; cases hY
+  exact heq_of_eq (ComposablePair.Hom.ext'
+    (eq_of_heq hl) (eq_of_heq hm) (eq_of_heq hr) hf hs)
 
 end ComposableCategory
 
