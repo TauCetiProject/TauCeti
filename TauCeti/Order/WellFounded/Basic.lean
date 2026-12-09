@@ -21,8 +21,13 @@ Dually, a nonempty finite set has an element that is `r`-related to no element o
 starting point of a descent that removes such elements one at a time. For a transitive `r`, every
 element is minimal or lies above a minimal element.
 
+Finite dependency sets along a well-founded relation admit natural-number levels that are
+strictly increasing along each dependency.
+
 ## Main results
 
+* `WellFounded.exists_nat_level_of_finset`: finite dependency sets along a well-founded
+  relation admit natural-number levels strictly increasing along dependencies.
 * `WellFounded.exists_forall_of_forall_exists`: if an admissible value exists at every point as
   soon as the values at its `r`-predecessors are admissible, then some function takes admissible
   values everywhere.
