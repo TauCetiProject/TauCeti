@@ -23,7 +23,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Convex.Cone.Basis
-import TauCeti.LinearAlgebra.Basis.NonnegRepr.Real
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Integral
 
 /-!
 # The weight model of a torus action at a fixed point

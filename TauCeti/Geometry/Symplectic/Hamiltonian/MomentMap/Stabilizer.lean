@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
+import TauCeti.Geometry.Manifold.GroupAction.TangentCharacters
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Geometry.Symplectic.Manifold.Invariants
 import TauCeti.Geometry.Symplectic.WeightDecomposition
@@ -41,7 +41,7 @@ The argument is linear algebra on `T_x M`, where `n = dim G`, `2n = dim M` and `
   `(q₁, p₁, …, qₙ, pₙ)` and continuous characters `χⱼ : G_x → S¹` such that `ρ(g)` rotates each
   plane `span(qⱼ, pⱼ)` by `χⱼ(g)`. The action is effective and `G_x` is compact, so an element of
   `G_x` with `dg_x = 1` is `1` (`TauCeti.eq_one_of_mfderiv_eq_id`): an element of `G_x` is
-  determined by its characters `χⱼ(g)`.
+  determined by its characters `χⱼ(g)` (`TauCeti.eq_of_forall_apply_eq_of_tangentRepresentation`).
 * **At most `k` weights are nontrivial.** Let `s` be the set of indices `j` with `χⱼ ≠ 1`. The orbit
   tangent space `W = 𝔤 · x` has dimension `n - k`, is isotropic, and is fixed by `G_x`, since `G`
   is commutative. A fixed vector has no component in the planes `span(qⱼ, pⱼ)`, `j ∈ s`, so these
@@ -61,10 +61,7 @@ This is the subtorus part of the face and isotropy dictionary of a symplectic to
 
 ## Main results
 
-* `TauCeti.eq_of_forall_apply_eq_of_tangentRepresentation`: under an effective action, elements
-  of `G_x` with the same characters in a weight decomposition of `T_x M` are equal.
-
-The remaining declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `card_le_finrank_isotropy`: in a weight decomposition of `(T_x M, σ_x)` for `G_x`, at most
   `dim 𝔤_x` characters are nontrivial.
@@ -92,6 +89,10 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
+namespace SmoothTwoForm
+
+namespace IsMomentMap
+
 /-! ### The weights of the isotropy representation -/
 
 section Toric
@@ -108,39 +109,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
   [CompactSpace M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
-include I in
-/-- **Elements of the stabilizer are determined by their weights.** Let a compact group act smoothly
-and effectively on a connected manifold, and let the differentials `dg_x` of the stabilizer of `x`
-rotate every plane `span(qⱼ, pⱼ)` of a basis of `T_x M` by a character `χⱼ`. Two elements of the
-stabilizer with the same characters are equal. -/
-theorem eq_of_forall_apply_eq_of_tangentRepresentation [FaithfulSMul G M] [SigmaCompactSpace M]
-    {x : M} (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
-    {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ E'} {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle}
-    (hrot : ∀ g k, (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 0)) =
-      (χ k g : ℂ).re • b (k, 0) + (χ k g : ℂ).im • b (k, 1) ∧
-      (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 1)) =
-        -(χ k g : ℂ).im • b (k, 0) + (χ k g : ℂ).re • b (k, 1))
-    {g g' : MulAction.stabilizer G x} (h : ∀ k, χ k g = χ k g') : g = g' := by
-  -- The two elements have the same differential at `x`.
-  let T : MulAction.stabilizer G x → E' →L[ℝ] E' := fun g ↦ tangentRepresentation hd g
-  have key : (T g : E' →ₗ[ℝ] E') = T g' := b.ext fun ⟨k, i⟩ ↦ by
-    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
-    · exact ((hrot g k).1.trans (by rw [h k])).trans (hrot g' k).1.symm
-    · exact ((hrot g k).2.trans (by rw [h k])).trans (hrot g' k).2.symm
-  have hρ : tangentRepresentation hd g = tangentRepresentation hd g' :=
-    ContinuousLinearMap.coe_injective key
-  -- So `g'⁻¹ g` fixes `x` with derivative the identity, and it is `1`.
-  have h1 : tangentRepresentation hd (g'⁻¹ * g) = 1 := by
-    rw [map_mul, hρ, ← map_mul, inv_mul_cancel, map_one]
-  rw [tangentRepresentation_apply, ContinuousLinearMap.one_def] at h1
-  have := eq_one_of_mfderiv_eq_id I' I (p := x) (g'⁻¹ * g).property h1
-  exact (inv_mul_eq_one.1 (Subtype.ext this)).symm
-
-namespace SmoothTwoForm
-
-namespace IsMomentMap
 
 omit [IsTopologicalGroup G] [CompactSpace G] [T2Space M] in
 /-- **At most `dim 𝔤_x` weights are nontrivial.** On a symplectic toric manifold, let the
@@ -329,10 +297,10 @@ theorem stabilizer_eq_of_map_smul [FaithfulSMul G M]
   rw [← isotropy_fundamental_eq_of_map_smul hφ hφy hinj] at hξ
   simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
 
+end Toric
+
 end IsMomentMap
 
 end SmoothTwoForm
-
-end Toric
 
 end TauCeti
