@@ -13,6 +13,9 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 If a domain contains a primitive `n`th root, evaluation at its `n`th roots of unity detects
 polynomial divisibility by `X ^ n - 1`. The tested polynomial can have coefficients in a
 smaller ring: monicity lets the divisibility descend along an injective coefficient map.
+
+Adapted from [Tau Ceti PR #51607](https://github.com/TauCetiProject/TauCeti/pull/51607) by
+@sqrt-of-2, at commit `9173d61ce6ddaa47194a1bc771acc526b96d65d1`.
 -/
 
 public section
@@ -28,13 +31,11 @@ theorem X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero {R K : Type*}
     {ζ : K} (hζ : IsPrimitiveRoot ζ n) {P : R[X]} :
     X ^ n - 1 ∣ P ↔ ∀ z : K, z ^ n = 1 → P.eval₂ f z = 0 := by
   constructor
-  · intro h z hz
-    exact eval₂_eq_zero_of_dvd_of_eval₂_eq_zero f z h (by simp [hz])
+  · exact fun h z hz ↦ eval₂_eq_zero_of_dvd_of_eval₂_eq_zero f z h (by simp [hz])
   · intro h
     obtain rfl | hP := eq_or_ne P 0
     · exact dvd_zero _
-    have hm : (X ^ n - 1 : R[X]).Monic := by
-      simpa only [C_1] using monic_X_pow_sub_C (1 : R) hn.ne'
+    have hm : (X ^ n - 1 : R[X]).Monic := by simpa using monic_X_pow_sub_C (1 : R) hn.ne'
     apply (map_dvd_map f hf hm).mp
     rw [Polynomial.map_sub, Polynomial.map_pow, map_X, Polynomial.map_one,
       X_pow_sub_one_eq_prod hn hζ]

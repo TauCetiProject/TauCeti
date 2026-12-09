@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 
 /-!
 # Maps determined by their value on a primitive root
@@ -418,14 +419,8 @@ theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K 
     [Field K] [Field L] [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
     {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
   have : NeZero n := ⟨hn.ne'⟩
-  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
-  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
-    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
-  refine Finset.prod_dvd_of_coprime
-    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
-  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
-  exact hp r hr
+  exact (X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ (algebraMap K L).injective hn hζ).mpr
+    fun z hz ↦ by obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one hz; exact hp r hr
 
 open Polynomial in
 /-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
