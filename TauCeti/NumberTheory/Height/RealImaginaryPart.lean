@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.Height.NumberField
 import Mathlib.Analysis.Complex.IsIntegral
 import TauCeti.Analysis.Complex.AlgebraicReIm
+import TauCeti.NumberTheory.Height.FiniteOrder
 
 /-!
 # Heights of the real and imaginary parts of an algebraic number
@@ -64,12 +65,9 @@ theorem absLogHeight₁_im_le (x : ℂ) (hx : IsAlgebraic ℚ x) :
   have hc : IsAlgebraic ℚ (conj x) := isAlgebraic_conj hx
   have h2 : IsAlgebraic ℚ (2 : ℂ) := isAlgebraic_algebraMap (2 : ℚ)
   have hI : IsAlgebraic ℚ I := (isIntegral_I ℚ).isAlgebraic
-  -- `i` is a root of unity, so it has height zero.
-  have hI₀ : absLogHeight₁ I = 0 := by
-    have h := absLogHeight₁_pow I 4
-    rw [I_pow_four, absLogHeight₁_one] at h
-    push_cast at h
-    linarith
+  -- `i` is a root of unity, so it has height zero by Kronecker's criterion.
+  have hI₀ : absLogHeight₁ I = 0 := (absLogHeight₁_eq_zero_iff (isIntegral_I ℚ)).mpr
+    (.inr (isOfFinOrder_iff_pow_eq_one.mpr ⟨4, by norm_num, I_pow_four⟩))
   have h₁ := absLogHeight₁_sub_le hx hc
   have h₂ := absLogHeight₁_mul_le (hx.sub hc) (h2.mul hI).inv
   have h₃ := absLogHeight₁_mul_le h2 hI
