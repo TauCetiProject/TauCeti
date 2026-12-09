@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 
@@ -81,6 +80,7 @@ namespace TauCeti
 /-- The closed triangle `{(t, s) : 0 ≤ s ≤ t ≤ T}` on which a Volterra kernel lives. -/
 def volterraTriangle (T : ℝ) : Set (ℝ × ℝ) := {p | 0 ≤ p.2 ∧ p.2 ≤ p.1 ∧ p.1 ≤ T}
 
+@[simp]
 theorem mem_volterraTriangle {T : ℝ} {p : ℝ × ℝ} :
     p ∈ volterraTriangle T ↔ 0 ≤ p.2 ∧ p.2 ≤ p.1 ∧ p.1 ≤ T :=
   Iff.rfl
@@ -142,10 +142,6 @@ private theorem exists_volterraExtend_bound {T : ℝ} (hT : 0 ≤ T) {K : ℝ �
 private noncomputable def volterraProd (F G : ℝ → ℝ → ℝ) (t s : ℝ) : ℝ :=
   ∫ v in s..t, F t v * G v s
 
-private theorem continuous_slice_mul {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F))
-    (hG : Continuous (Function.uncurry G)) (t s : ℝ) : Continuous fun v ↦ F t v * G v s :=
-  (hF.uncurry_left t).mul (hG.uncurry_right s)
-
 /-- The Volterra product of two continuous kernels is continuous. -/
 private theorem continuous_volterraProd {F G : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F))
     (hG : Continuous (Function.uncurry G)) : Continuous (Function.uncurry (volterraProd F G)) := by
@@ -157,7 +153,7 @@ private theorem continuous_volterraProd {F G : ℝ → ℝ → ℝ} (hF : Contin
   have h2 := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (μ := volume)
     (a₀ := 0) hf continuous_snd
   refine (h1.sub h2).congr fun p ↦ ?_
-  have hs := continuous_slice_mul hF hG p.1 p.2
+  have hs := (hF.uncurry_left p.1).mul (hG.uncurry_right p.2)
   exact intervalIntegral.integral_interval_sub_left (hs.intervalIntegrable _ _)
     (hs.intervalIntegrable _ _)
 
@@ -210,24 +206,6 @@ private theorem continuous_volterraIterate {H : ℝ → ℝ → ℝ} (hH : Conti
   | 0 => hH
   | n + 1 => continuous_volterraProd hH (continuous_volterraIterate hH n)
 
-private theorem integral_sub_pow (n : ℕ) (s t : ℝ) :
-    ∫ v in s..t, (v - s) ^ n = (t - s) ^ (n + 1) / (n + 1) := by
-  rw [intervalIntegral.integral_comp_sub_right (fun x ↦ x ^ n) s, sub_self, integral_pow,
-    zero_pow (Nat.succ_ne_zero n), sub_zero]
-
-private theorem mul_div_factorial_succ (c L : ℝ) (n : ℕ) :
-    c / (n.factorial : ℝ) * (L / (↑n + 1)) = c * L / ((n + 1).factorial : ℝ) := by
-  rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one]
-  field_simp
-
-private theorem pow_succ_mul_pow_div_factorial (M L : ℝ) (n : ℕ) :
-    M ^ (n + 1) * L ^ n / (n.factorial : ℝ) = M * (M * L) ^ n / (n.factorial : ℝ) := by
-  rw [pow_succ', mul_assoc, ← mul_pow]
-
-private theorem summable_mul_pow_div_factorial (c x : ℝ) :
-    Summable fun n : ℕ ↦ c * x ^ n / (n.factorial : ℝ) := by
-  simpa [mul_div_assoc] using (Real.summable_pow_div_factorial x).mul_left c
-
 /-- The iterated kernels of a continuous kernel bounded by `M` satisfy
 `|Kₙ₊₁(t, s)| ≤ Mⁿ⁺¹ (t - s)ⁿ / n!` for `s ≤ t`. -/
 private theorem norm_volterraIterate_le {H : ℝ → ℝ → ℝ} {M : ℝ}
@@ -236,7 +214,7 @@ private theorem norm_volterraIterate_le {H : ℝ → ℝ → ℝ} {M : ℝ}
       ‖volterraIterate H n t s‖ ≤ M ^ (n + 1) * (t - s) ^ n / (n.factorial : ℝ)
   | 0, t, s, _ => by simpa [volterraIterate] using hbound t s
   | n + 1, t, s, hst => by
-    have hslice := continuous_slice_mul hH (continuous_volterraIterate hH n) t s
+    have hslice := (hH.uncurry_left t).mul ((continuous_volterraIterate hH n).uncurry_right s)
     have hmaj : Continuous fun v ↦ M ^ (n + 2) / (n.factorial : ℝ) * (v - s) ^ n := by fun_prop
     refine (intervalIntegral.norm_integral_le_integral_norm hst).trans ?_
     refine (intervalIntegral.integral_mono_on hst (hslice.intervalIntegrable s t).norm
@@ -247,7 +225,12 @@ private theorem norm_volterraIterate_le {H : ℝ → ℝ → ℝ} {M : ℝ}
             mul_le_mul (hbound t v) (norm_volterraIterate_le hH hM0 hbound n v s hv.1)
               (norm_nonneg _) hM0
         _ = M ^ (n + 2) / (n.factorial : ℝ) * (v - s) ^ n := by ring
-    · rw [intervalIntegral.integral_const_mul, integral_sub_pow, mul_div_factorial_succ]
+    · rw [intervalIntegral.integral_const_mul]
+      have h := integral_sub_const_rpow (r := (n : ℝ))
+        (by linarith [Nat.cast_nonneg (α := ℝ) n]) s t
+      simp only [← Nat.cast_add_one, Real.rpow_natCast] at h
+      rw [h, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one]
+      field_simp
 
 /-- The sum of the iterated kernels: the resolvent kernel of `H`. -/
 private noncomputable def volterraSeries (H : ℝ → ℝ → ℝ) (t s : ℝ) : ℝ :=
@@ -256,16 +239,16 @@ private noncomputable def volterraSeries (H : ℝ → ℝ → ℝ) (t s : ℝ) :
 private theorem summable_volterraIterate {H : ℝ → ℝ → ℝ} {M : ℝ}
     (hH : Continuous (Function.uncurry H)) (hM0 : 0 ≤ M) (hbound : ∀ t s, ‖H t s‖ ≤ M)
     {t s : ℝ} (hst : s ≤ t) : Summable fun n ↦ volterraIterate H n t s :=
-  .of_norm_bounded (summable_mul_pow_div_factorial M (M * (t - s))) fun n ↦
+  .of_norm_bounded ((Real.summable_pow_div_factorial (M * (t - s))).mul_left M) fun n ↦
     (norm_volterraIterate_le hH hM0 hbound n t s hst).trans_eq
-      (pow_succ_mul_pow_div_factorial M (t - s) n)
+      (by rw [pow_succ', mul_assoc, ← mul_pow, mul_div_assoc])
 
 /-- The sum of the iterated kernels is continuous on the triangle. -/
 private theorem continuousOn_volterraSeries {H : ℝ → ℝ → ℝ} {M : ℝ} (T : ℝ)
     (hH : Continuous (Function.uncurry H)) (hM0 : 0 ≤ M) (hbound : ∀ t s, ‖H t s‖ ≤ M) :
     ContinuousOn (Function.uncurry (volterraSeries H)) (volterraTriangle T) := by
   refine (continuousOn_tsum (fun n ↦ (continuous_volterraIterate hH n).continuousOn)
-    (summable_mul_pow_div_factorial M (M * T)) fun n p hp ↦ ?_).congr fun p _ ↦ rfl
+    ((Real.summable_pow_div_factorial (M * T)).mul_left M) fun n p hp ↦ ?_).congr fun p _ ↦ rfl
   calc ‖volterraIterate H n p.1 p.2‖
       ≤ M ^ (n + 1) * (p.1 - p.2) ^ n / (n.factorial : ℝ) :=
         norm_volterraIterate_le hH hM0 hbound n p.1 p.2 hp.2.1
@@ -273,20 +256,21 @@ private theorem continuousOn_volterraSeries {H : ℝ → ℝ → ℝ} {M : ℝ} 
         gcongr
         · exact sub_nonneg.2 hp.2.1
         · linarith [hp.1, hp.2.2]
-    _ = M * (M * T) ^ n / (n.factorial : ℝ) := pow_succ_mul_pow_div_factorial M T n
+    _ = M * ((M * T) ^ n / (n.factorial : ℝ)) := by
+        rw [pow_succ', mul_assoc, ← mul_pow, mul_div_assoc]
 
 private theorem summable_integral_norm_volterraIterate {H : ℝ → ℝ → ℝ} {M : ℝ}
     (hH : Continuous (Function.uncurry H)) (hM0 : 0 ≤ M) (hbound : ∀ t s, ‖H t s‖ ≤ M)
     {t s : ℝ} (hst : s ≤ t) :
     Summable fun n ↦ ∫ v in Ioc s t, ‖H t v * volterraIterate H n v s‖ := by
   refine .of_nonneg_of_le (fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (summable_mul_pow_div_factorial ((t - s) * M ^ 2) (M * (t - s)))
-  have hslice := continuous_slice_mul hH (continuous_volterraIterate hH n) t s
+    ((Real.summable_pow_div_factorial (M * (t - s))).mul_left ((t - s) * M ^ 2))
+  have hslice := (hH.uncurry_left t).mul ((continuous_volterraIterate hH n).uncurry_right s)
   rw [← intervalIntegral.integral_of_le hst]
   refine (intervalIntegral.integral_mono_on hst (hslice.norm.intervalIntegrable s t)
     (intervalIntegrable_const (c := M * (M ^ (n + 1) * (t - s) ^ n / (n.factorial : ℝ))))
     fun v hv ↦ ?_).trans_eq ?_
-  · rw [norm_mul]
+  · simp only [Pi.mul_apply, norm_mul]
     refine mul_le_mul (hbound t v) ((norm_volterraIterate_le hH hM0 hbound n v s hv.1).trans ?_)
       (norm_nonneg _) hM0
     gcongr
@@ -302,7 +286,7 @@ private theorem volterraSeries_eq {H : ℝ → ℝ → ℝ} {M : ℝ}
     {t s : ℝ} (hst : s ≤ t) :
     volterraSeries H t s = H t s + volterraProd H (volterraSeries H) t s := by
   have hint (n : ℕ) : IntegrableOn (fun v ↦ H t v * volterraIterate H n v s) (Ioc s t) :=
-    (continuous_slice_mul hH (continuous_volterraIterate hH n) t s).integrableOn_Ioc
+    ((hH.uncurry_left t).mul ((continuous_volterraIterate hH n).uncurry_right s)).integrableOn_Ioc
   rw [volterraSeries, (summable_volterraIterate hH hM0 hbound hst).tsum_eq_zero_add]
   refine congrArg (H t s + ·) ?_
   simp only [volterraIterate, volterraProd, volterraSeries, intervalIntegral.integral_of_le hst]
@@ -312,8 +296,8 @@ private theorem volterraSeries_eq {H : ℝ → ℝ → ℝ} {M : ℝ}
 
 /-! ### Uniqueness for the homogeneous equation -/
 
-/-- A continuous solution on `[a, T]` of the homogeneous Volterra equation
-`e(t) = ∫ₐᵗ K(t, v) e(v) dv` vanishes, by Grönwall's inequality. -/
+/-- For `0 ≤ a` and `K` continuous on `volterraTriangle T`, a continuous solution on `[a, T]`
+of the homogeneous Volterra equation `e(t) = ∫ₐᵗ K(t, v) e(v) dv` vanishes. -/
 theorem eqOn_zero_of_eq_integral_volterra {T a : ℝ} (ha : 0 ≤ a) {K : ℝ → ℝ → ℝ}
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) {e : ℝ → ℝ}
     (he : ContinuousOn e (Icc a T)) (heq : ∀ t ∈ Icc a T, e t = ∫ v in a..t, K t v * e v) :
@@ -385,15 +369,15 @@ private theorem volterraProd_add_volterraProd {T : ℝ} {H R : ℝ → ℝ → �
       = volterraProd H H t s + volterraProd H (volterraProd R H) t s := by
         simp only [volterraProd, mul_add]
         exact intervalIntegral.integral_add
-          ((continuous_slice_mul hH hH t s).intervalIntegrable _ _)
-          ((continuous_slice_mul hH hRHc t s).intervalIntegrable _ _)
+          (((hH.uncurry_left t).mul (hH.uncurry_right s)).intervalIntegrable _ _)
+          (((hH.uncurry_left t).mul (hRHc.uncurry_right s)).intervalIntegrable _ _)
     _ = volterraProd H H t s + volterraProd (volterraProd H R) H t s := by
         rw [volterraProd_assoc hH hR hH]
     _ = ∫ v in s..t, (H t v + volterraProd H R t v) * H v s := by
         simp only [add_mul]
         exact (intervalIntegral.integral_add
-          ((continuous_slice_mul hH hH t s).intervalIntegrable _ _)
-          ((continuous_slice_mul hHRc hH t s).intervalIntegrable _ _)).symm
+          (((hH.uncurry_left t).mul (hH.uncurry_right s)).intervalIntegrable _ _)
+          (((hHRc.uncurry_left t).mul (hH.uncurry_right s)).intervalIntegrable _ _)).symm
     _ = volterraProd R H t s := intervalIntegral.integral_congr fun v hv ↦ by
         rw [uIcc_of_le hp.2.1] at hv
         simp only [← hRH (t, v) ⟨hp.1.trans hv.1, hv.2, hp.2.2⟩]
@@ -436,8 +420,7 @@ theorem volterra_resolvent_eq_integral_mul {T : ℝ} {K R : ℝ → ℝ → ℝ}
 /-- **The resolvent kernel.** A kernel `K` continuous on the triangle `0 ≤ s ≤ t ≤ T` has a
 continuous resolvent kernel `R` with `R(t, s) = K(t, s) + ∫ₛᵗ K(t, v) R(v, s) dv` on the
 triangle. It also satisfies `R(t, s) = K(t, s) + ∫ₛᵗ R(t, v) K(v, s) dv`, and every continuous
-solution of the first equation agrees with it on the triangle. The kernel `R` is the sum of the
-iterated kernels of `K`. -/
+solution of the first equation agrees with it on the triangle. -/
 theorem exists_volterra_resolvent {T : ℝ} {K : ℝ → ℝ → ℝ}
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) :
     ∃ R : ℝ → ℝ → ℝ, ContinuousOn (Function.uncurry R) (volterraTriangle T) ∧
