@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.Deriv.Indicator
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -208,20 +209,6 @@ noncomputable def entropyDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ
 theorem entropyDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
     e.entropyDerivative z = deriv (fun s ↦ e.pressure (z.1, s)) z.2 := (rfl)
 
-/-- Extending a pressure by zero outside an open set keeps its density derivative on the set. -/
-private theorem deriv_indicator_density {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
-    {z : ℝ × ℝ} (hz : z ∈ d) :
-    deriv (fun ρ ↦ d.indicator p (ρ, z.2)) z.1 = deriv (fun ρ ↦ p (ρ, z.2)) z.1 :=
-  EqOn.deriv (s := (·, z.2) ⁻¹' d) (fun _ hρ ↦ indicator_of_mem (s := d) hρ p)
-    (hd.preimage (Continuous.prodMk_left z.2)) hz
-
-/-- Extending a pressure by zero outside an open set keeps its entropy derivative on the set. -/
-private theorem deriv_indicator_entropy {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
-    {z : ℝ × ℝ} (hz : z ∈ d) :
-    deriv (fun s ↦ d.indicator p (z.1, s)) z.2 = deriv (fun s ↦ p (z.1, s)) z.2 :=
-  EqOn.deriv (s := (z.1, ·) ⁻¹' d) (fun _ hs ↦ indicator_of_mem (s := d) hs p)
-    (hd.preimage (Continuous.prodMk_right z.1)) hz
-
 /-- The equation of state of a pressure formula that is smooth with positive density derivative
 on an open set of states with positive density. The pressure is extended by zero outside the
 set. -/
@@ -234,7 +221,8 @@ noncomputable def ofPressureOn (d : Set (ℝ × ℝ)) (hd : IsOpen d) (hsub : d 
   pressure := d.indicator p
   pressure_eq_zero_of_notMem _ h := indicator_of_notMem h _
   contDiffOn_pressure := hp.congr fun _ hz ↦ indicator_of_mem hz _
-  deriv_density_pos z hz := (hderiv z hz).trans_eq (deriv_indicator_density hd p hz).symm
+  deriv_density_pos z hz := (hderiv z hz).trans_eq (deriv_indicator_comp_of_mem_nhds
+    (hd.mem_nhds hz) (Continuous.prodMk_left z.2).continuousAt).symm
 
 /-- The law built from a pressure formula on a set has that set as its domain. -/
 @[simp] theorem ofPressureOn_domain (d : Set (ℝ × ℝ)) (hd : IsOpen d) (hsub : d ⊆ Ioi 0 ×ˢ univ)
@@ -255,7 +243,8 @@ formula. -/
     (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
     (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
     (ofPressureOn d hd hsub p hp hderiv).densityDerivative z = deriv (fun ρ ↦ p (ρ, z.2)) z.1 :=
-  deriv_indicator_density hd p hz
+  deriv_indicator_comp_of_mem_nhds (hd.mem_nhds hz)
+    (Continuous.prodMk_left z.2).continuousAt
 
 /-- On its set, the law built from a pressure formula has the entropy derivative of that
 formula. -/
@@ -263,7 +252,8 @@ formula. -/
     (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
     (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
     (ofPressureOn d hd hsub p hp hderiv).entropyDerivative z = deriv (fun s ↦ p (z.1, s)) z.2 :=
-  deriv_indicator_entropy hd p hz
+  deriv_indicator_comp_of_mem_nhds (hd.mem_nhds hz)
+    (Continuous.prodMk_right z.1).continuousAt
 
 /-- At every admissible state, the density derivative is the pressure differential applied to
 the density direction. -/

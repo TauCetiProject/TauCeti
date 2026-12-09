@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.FDeriv.SpacetimeDivergence
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -16,8 +17,8 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 For a full equation of state `(𝒪, P)` with `α = ∂_ρ P > 0`, `β = ∂_s P` and sound speed
 `c = √α`, pack a fluid state `(ρ, v, s) ∈ ℝ × ℝⁿ × ℝ` into `ℝⁿ⁺²` via
-`TauCeti.CompressibleEuler.stateEquiv` with density at index `0`, velocity at indices
-`1, …, n`, and entropy at `n + 1`. In material form the full Euler equations read
+`TauCeti.CompressibleEuler.EquationOfState.stateEquiv` with density at index `0`, velocity at
+indices `1, …, n`, and entropy at `n + 1`. In material form the full Euler equations read
 `∂ₜ U + ∑ᵢ Mⁱ(U) ∂ᵢ U = 0`, where `Mⁱ(U)` has `vⁱ` on the diagonal, `ρ` at `(ρ, vⁱ)`,
 `α / ρ` at `(vⁱ, ρ)`, and `β / ρ` at `(vⁱ, s)`. Multiplying on the left by the symmetric
 positive definite symmetrizer
@@ -31,7 +32,10 @@ hyperbolic system `TauCeti.CompressibleEuler.EquationOfState.quasilinearSystem`.
 Because `S` is positive definite on the admissible state region, a `C¹` fluid field is a classical
 solution of the full Euler system (`EquationOfState.IsSolution`) exactly when its packed form is a
 classical solution of `quasilinearSystem`
-(`TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_isClassicalSolution`). The entries of the
+(`TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_isClassicalSolution`): by the
+symmetrisation criterion `TauCeti.QuasilinearSystem.isClassicalSolution_iff_material`, the
+symmetrized and the material form of the system have the same classical solutions, and the material
+form is the full Euler system in packed variables. The entries of the
 coefficient matrices are recorded explicitly, and for an entropy-independent law the symmetrizer is
 the diagonal matrix `diag(c² / ρ, ρ, …, ρ, 1)`. The principal symbol of the system, its
 characteristic variety and the cones dominating it are analysed in
@@ -56,8 +60,11 @@ namespace TauCeti.CompressibleEuler
 
 /-! ### Packing full fluid states into `ℝ^{n + 2}` -/
 
-/-- The linear equivalence packing a fluid state `(ρ, v, s)` into `ℝ^{n + 2}`, placing density at
-index `0`, velocity component `v i` at `i.castSucc.succ`, and entropy at `Fin.last (n + 1)`. -/
+namespace EquationOfState
+
+/-- The linear equivalence packing a full fluid state `(ρ, v, s)` into `ℝ^{n + 2}`, placing
+density at index `0`, velocity component `v i` at `i.castSucc.succ`, and entropy at
+`Fin.last (n + 1)`. -/
 private def stateLinearEquiv (n : ℕ) :
     (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (n + 2)) where
   toFun u := WithLp.toLp 2 (Fin.cons u.1 (Fin.snoc u.2.1.ofLp u.2.2))
@@ -77,7 +84,7 @@ private def stateLinearEquiv (n : ℕ) :
     ext k
     refine Fin.cases ?_ (fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j) k <;> simp [Fin.succ_last]
 
-/-- Continuous linear equivalence packing a fluid state `(ρ, v, s)` into `ℝ^{n + 2}`, placing
+/-- Continuous linear equivalence packing a full fluid state `(ρ, v, s)` into `ℝ^{n + 2}`, placing
 density at index `0`, velocity component `v i` at `i.castSucc.succ`, and entropy at
 `Fin.last (n + 1)`. -/
 noncomputable def stateEquiv (n : ℕ) :
@@ -118,11 +125,9 @@ theorem stateEquiv_symm_apply_snd_fst {n : ℕ} (U : EuclideanSpace ℝ (Fin (n 
 theorem stateEquiv_symm_apply_snd_snd {n : ℕ} (U : EuclideanSpace ℝ (Fin (n + 2))) :
     ((stateEquiv n).symm U).2.2 = U (Fin.last (n + 1)) := (rfl)
 
-namespace EquationOfState
+/-! ### Symmetrizer, material coefficients, and quasilinear system -/
 
 variable (e : EquationOfState)
-
-/-! ### Symmetrizer, material coefficients, and quasilinear system -/
 
 /-- The pressure differential vector `(∂_ρ P, 0, …, 0, ∂_s P)` in packed state coordinates, where
 the density derivative sits at index `0` and the entropy derivative at index `n + 1`. -/
@@ -147,10 +152,7 @@ theorem pressureVec_zero {n : ℕ} (U : EuclideanSpace ℝ (Fin (n + 2))) :
 @[simp]
 theorem pressureVec_castSucc_succ {n : ℕ} (U : EuclideanSpace ℝ (Fin (n + 2)))
     (i : Fin n) : e.pressureVec n U i.castSucc.succ = 0 := by
-  have h2 : i.castSucc.succ ≠ Fin.last (n + 1) := by
-    rw [← Fin.succ_last]
-    exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne
-  simp [pressureVec, h2]
+  simp [pressureVec, Fin.succ_ne_last_of_lt (Fin.castSucc_lt_last i)]
 
 /-- The last component of `pressureVec` is `∂_s P`. -/
 @[simp]
@@ -174,18 +176,18 @@ theorem symmetrizer_def (n : ℕ) (U : EuclideanSpace ℝ (Fin (n + 2))) :
           vecMulVec (e.pressureVec n U) (e.pressureVec n U) +
         diagonal (Fin.cons 0 (Fin.snoc (fun _ : Fin n ↦ U 0) 1)) := (rfl)
 
-/-- The spatial flux matrix `Aⁱ = S Mⁱ = vⁱ S + w eᵢᵀ + eᵢ wᵀ` in packed state coordinates, where
-`S` is the symmetrizer, `w` the pressure differential vector and `eᵢ` the `i`-th velocity unit
-vector. -/
-noncomputable def spatialFlux (n : ℕ) (i : Fin n) (U : EuclideanSpace ℝ (Fin (n + 2))) :
+/-- The `i`-th symmetrized spatial coefficient matrix `Aⁱ = S Mⁱ = vⁱ S + w eᵢᵀ + eᵢ wᵀ` in packed
+state coordinates, where `S` is the symmetrizer, `w` the pressure differential vector and `eᵢ` the
+`i`-th velocity unit vector. -/
+noncomputable def symmetrizedCoefficient (n : ℕ) (i : Fin n) (U : EuclideanSpace ℝ (Fin (n + 2))) :
     Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ :=
   U i.castSucc.succ • e.symmetrizer n U +
     vecMulVec (e.pressureVec n U) (Pi.single i.castSucc.succ 1) +
     vecMulVec (Pi.single i.castSucc.succ 1) (e.pressureVec n U)
 
-/-- Unfolds `spatialFlux` in terms of `symmetrizer` and `pressureVec`. -/
-theorem spatialFlux_def (n : ℕ) (i : Fin n) (U : EuclideanSpace ℝ (Fin (n + 2))) :
-    e.spatialFlux n i U =
+/-- Unfolds `symmetrizedCoefficient` in terms of `symmetrizer` and `pressureVec`. -/
+theorem symmetrizedCoefficient_def (n : ℕ) (i : Fin n) (U : EuclideanSpace ℝ (Fin (n + 2))) :
+    e.symmetrizedCoefficient n i U =
       U i.castSucc.succ • e.symmetrizer n U +
         vecMulVec (e.pressureVec n U) (Pi.single i.castSucc.succ 1) +
         vecMulVec (Pi.single i.castSucc.succ 1) (e.pressureVec n U) := (rfl)
@@ -206,21 +208,24 @@ theorem materialCoefficient_def (n : ℕ) (i : Fin n) (U : EuclideanSpace ℝ (F
         U 0 • vecMulVec (Pi.single 0 1) (Pi.single i.castSucc.succ 1) +
         (U 0)⁻¹ • vecMulVec (Pi.single i.castSucc.succ 1) (e.pressureVec n U) := (rfl)
 
-private theorem isHermitian_symmetrizer {n : ℕ} (U : EuclideanSpace ℝ (Fin (n + 2))) :
+/-- The Euler symmetrizer is symmetric. -/
+theorem isHermitian_symmetrizer {n : ℕ} (U : EuclideanSpace ℝ (Fin (n + 2))) :
     (e.symmetrizer n U).IsHermitian := by
   have h1 : (vecMulVec (e.pressureVec n U) (e.pressureVec n U)).IsHermitian := by
     rw [isHermitian_iff_isSymm, IsSymm, transpose_vecMulVec]
   exact (h1.smul (IsSelfAdjoint.all _)).add
     (isHermitian_diagonal_of_self_adjoint _ (IsSelfAdjoint.all _))
 
-private theorem isHermitian_spatialFlux {n : ℕ} (i : Fin n) (U : EuclideanSpace ℝ (Fin (n + 2))) :
-    (e.spatialFlux n i U).IsHermitian := by
+/-- The symmetrized spatial coefficient matrices are symmetric. -/
+theorem isHermitian_symmetrizedCoefficient {n : ℕ} (i : Fin n)
+    (U : EuclideanSpace ℝ (Fin (n + 2))) :
+    (e.symmetrizedCoefficient n i U).IsHermitian := by
   have hcross : (vecMulVec (e.pressureVec n U) (Pi.single i.castSucc.succ 1) +
       vecMulVec (Pi.single i.castSucc.succ 1) (e.pressureVec n U)).IsHermitian := by
     rw [isHermitian_iff_isSymm, IsSymm]
     ext k l
     simp [vecMulVec_apply, add_comm, mul_comm]
-  rw [spatialFlux, add_assoc]
+  rw [symmetrizedCoefficient, add_assoc]
   exact ((e.isHermitian_symmetrizer U).smul (IsSelfAdjoint.all _)).add hcross
 
 /-- The quadratic form of the Euler symmetrizer:
@@ -247,7 +252,8 @@ theorem dotProduct_symmetrizer_mulVec {n : ℕ} (U : EuclideanSpace ℝ (Fin (n 
   rw [symmetrizer, add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul,
     hv, hd, add_assoc]
 
-private theorem posDef_symmetrizer {n : ℕ} {U : EuclideanSpace ℝ (Fin (n + 2))}
+/-- **The Euler symmetrizer is positive definite** at every admissible packed state. -/
+theorem posDef_symmetrizer {n : ℕ} {U : EuclideanSpace ℝ (Fin (n + 2))}
     (hU : (U 0, U (Fin.last (n + 1))) ∈ e.domain) :
     (e.symmetrizer n U).PosDef := by
   have hρ : 0 < U 0 := (e.domain_subset hU).1
@@ -297,7 +303,8 @@ private theorem contDiffOn_pressureVec_apply {n : ℕ} (k : Fin (n + 2)) :
   simpa [pressureVec, Pi.add_apply, Pi.smul_apply] using
     (hα.mul contDiffOn_const).add (hβ.mul contDiffOn_const)
 
-private theorem contDiffOn_symmetrizer {n : ℕ} :
+/-- The Euler symmetrizer is smooth on the admissible packed states. -/
+theorem contDiffOn_symmetrizer {n : ℕ} :
     ContDiffOn ℝ ∞ (e.symmetrizer n) {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain} := by
   have hρ : ContDiffOn ℝ ∞ (fun U : EuclideanSpace ℝ (Fin (n + 2)) ↦ U 0)
       {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain} :=
@@ -324,22 +331,23 @@ private theorem contDiffOn_symmetrizer {n : ℕ} :
   simpa [symmetrizer, vecMulVec_apply] using
     (hinv.mul ((e.contDiffOn_pressureVec_apply k).mul (e.contDiffOn_pressureVec_apply l))).add hdiag
 
-private theorem contDiffOn_spatialFlux {n : ℕ} (i : Fin n) :
-    ContDiffOn ℝ ∞ (e.spatialFlux n i) {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain} := by
+/-- The symmetrized spatial coefficient matrices are smooth on the admissible packed states. -/
+theorem contDiffOn_symmetrizedCoefficient {n : ℕ} (i : Fin n) :
+    ContDiffOn ℝ ∞ (e.symmetrizedCoefficient n i) {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain} := by
   have hvi : ContDiffOn ℝ ∞ (fun U : EuclideanSpace ℝ (Fin (n + 2)) ↦ U i.castSucc.succ)
       {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain} :=
     (EuclideanSpace.proj (𝕜 := ℝ) i.castSucc.succ).contDiff.contDiffOn
   refine contDiffOn_pi' fun k ↦ contDiffOn_pi' fun l ↦ ?_
   have hS := (contDiffOn_pi.mp (contDiffOn_pi.mp e.contDiffOn_symmetrizer k)) l
-  simpa [spatialFlux, vecMulVec_apply] using
+  simpa [symmetrizedCoefficient, vecMulVec_apply] using
     ((hvi.mul hS).add ((e.contDiffOn_pressureVec_apply k).mul contDiffOn_const)).add
       (contDiffOn_const.mul (e.contDiffOn_pressureVec_apply l))
 
 /-- **The full compressible Euler equations as a quasilinear symmetric hyperbolic system.**
 The state space is the open subset `{U : (U 0, U (last (n + 1))) ∈ e.domain}` of `ℝ^{n + 2}`
 (representing `(ρ, v, s)` via `stateEquiv n`), the time coefficient is the symmetrizer `S`, the
-spatial coefficients are `Aⁱ = S Mⁱ`, and the source is zero. Coefficients vanish outside the
-admissible state domain. -/
+spatial coefficients are the symmetrized coefficient matrices `Aⁱ = S Mⁱ`, and the source is zero.
+Coefficients vanish outside the admissible state domain. -/
 noncomputable def quasilinearSystem (n : ℕ) : QuasilinearSystem n (n + 2) where
   domain := {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain}
   isOpen_domain := e.isOpen_domain.preimage
@@ -348,15 +356,16 @@ noncomputable def quasilinearSystem (n : ℕ) : QuasilinearSystem n (n + 2) wher
   timeCoefficient := Set.indicator {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain}
     (e.symmetrizer n)
   spaceCoefficient i := Set.indicator {U | (U 0, U (Fin.last (n + 1))) ∈ e.domain}
-    (e.spatialFlux n i)
+    (e.symmetrizedCoefficient n i)
   source := 0
   contDiffOn_timeCoefficient := e.contDiffOn_symmetrizer.congr fun _ h ↦ indicator_of_mem h _
-  contDiffOn_spaceCoefficient i := (e.contDiffOn_spatialFlux i).congr fun _ h ↦ indicator_of_mem h _
+  contDiffOn_spaceCoefficient i :=
+    (e.contDiffOn_symmetrizedCoefficient i).congr fun _ h ↦ indicator_of_mem h _
   contDiffOn_source := contDiffOn_const
   posDef_timeCoefficient _ hU := by
     simpa [indicator_of_mem hU] using e.posDef_symmetrizer hU
   isHermitian_spaceCoefficient i _ hU := by
-    simpa [indicator_of_mem hU] using e.isHermitian_spatialFlux i _
+    simpa [indicator_of_mem hU] using e.isHermitian_symmetrizedCoefficient i _
   timeCoefficient_of_notMem _ hU := indicator_of_notMem hU _
   spaceCoefficient_of_notMem _ _ hU := indicator_of_notMem hU _
   source_of_notMem _ _ := rfl
@@ -377,11 +386,11 @@ theorem timeCoefficient_eq_symmetrizer {n : ℕ}
     (e.quasilinearSystem n).timeCoefficient U = e.symmetrizer n U :=
   indicator_of_mem hU _
 
-/-- At an admissible state, the `i`-th spatial coefficient of the Euler system is the flux matrix
-`S Mⁱ`. -/
-theorem spaceCoefficient_eq_spatialFlux {n : ℕ} (i : Fin n)
+/-- At an admissible state, the `i`-th spatial coefficient of the Euler system is the symmetrized
+coefficient matrix `Aⁱ = S Mⁱ`. -/
+theorem spaceCoefficient_eq_symmetrizedCoefficient {n : ℕ} (i : Fin n)
     {U : EuclideanSpace ℝ (Fin (n + 2))} (hU : U ∈ (e.quasilinearSystem n).domain) :
-    (e.quasilinearSystem n).spaceCoefficient i U = e.spatialFlux n i U :=
+    (e.quasilinearSystem n).spaceCoefficient i U = e.symmetrizedCoefficient n i U :=
   indicator_of_mem hU _
 
 /-- At an admissible state, the `(0, 0)` entry of `A⁰(U)` is `∂_ρ P / ρ`. -/
@@ -391,7 +400,7 @@ theorem timeCoefficient_quasilinearSystem_zero_zero {n : ℕ} {U : EuclideanSpac
     (e.quasilinearSystem n).timeCoefficient U 0 0 =
       e.densityDerivative (U 0, U (Fin.last (n + 1))) / U 0 := by
   have hα : e.densityDerivative (U 0, U (Fin.last (n + 1))) ≠ 0 :=
-    (e.densityDerivative_pos hU).ne'
+    (e.densityDerivative_pos (e.mem_quasilinearSystem_domain_iff.mp hU)).ne'
   rw [e.timeCoefficient_eq_symmetrizer hU]
   simp only [symmetrizer, Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply,
     e.pressureVec_zero, diagonal_apply_eq, Fin.cons_zero, add_zero, smul_eq_mul]
@@ -404,8 +413,8 @@ theorem timeCoefficient_quasilinearSystem_zero_last {n : ℕ} {U : EuclideanSpac
     (e.quasilinearSystem n).timeCoefficient U 0 (Fin.last (n + 1)) =
       e.entropyDerivative (U 0, U (Fin.last (n + 1))) / U 0 := by
   have hα : e.densityDerivative (U 0, U (Fin.last (n + 1))) ≠ 0 :=
-    (e.densityDerivative_pos hU).ne'
-  have hne : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by simp [Fin.ext_iff]
+    (e.densityDerivative_pos (e.mem_quasilinearSystem_domain_iff.mp hU)).ne'
+  have hne : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by simp
   rw [e.timeCoefficient_eq_symmetrizer hU]
   simp only [symmetrizer, Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply,
     e.pressureVec_zero, e.pressureVec_last, diagonal_apply_ne _ hne, add_zero, smul_eq_mul]
@@ -468,9 +477,8 @@ theorem timeCoefficient_quasilinearSystem_vel_zero {n : ℕ} {U : EuclideanSpace
 theorem timeCoefficient_quasilinearSystem_last_vel {n : ℕ} {U : EuclideanSpace ℝ (Fin (n + 2))}
     (hU : U ∈ (e.quasilinearSystem n).domain) (i : Fin n) :
     (e.quasilinearSystem n).timeCoefficient U (Fin.last (n + 1)) i.castSucc.succ = 0 := by
-  have hne : Fin.last (n + 1) ≠ i.castSucc.succ := by
-    rw [← Fin.succ_last]
-    exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne'
+  have hne : Fin.last (n + 1) ≠ i.castSucc.succ :=
+    (Fin.succ_ne_last_of_lt (Fin.castSucc_lt_last i)).symm
   rw [e.timeCoefficient_eq_symmetrizer hU]
   simp [symmetrizer, vecMulVec_apply, hne]
 
@@ -479,9 +487,8 @@ theorem timeCoefficient_quasilinearSystem_last_vel {n : ℕ} {U : EuclideanSpace
 theorem timeCoefficient_quasilinearSystem_vel_last {n : ℕ} {U : EuclideanSpace ℝ (Fin (n + 2))}
     (hU : U ∈ (e.quasilinearSystem n).domain) (i : Fin n) :
     (e.quasilinearSystem n).timeCoefficient U i.castSucc.succ (Fin.last (n + 1)) = 0 := by
-  have hne : i.castSucc.succ ≠ Fin.last (n + 1) := by
-    rw [← Fin.succ_last]
-    exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne
+  have hne : i.castSucc.succ ≠ Fin.last (n + 1) :=
+    Fin.succ_ne_last_of_lt (Fin.castSucc_lt_last i)
   rw [e.timeCoefficient_eq_symmetrizer hU]
   simp [symmetrizer, vecMulVec_apply, hne]
 
@@ -492,7 +499,8 @@ theorem timeCoefficient_quasilinearSystem_toEquationOfState {n : ℕ}
     (hU : U ∈ (b.toEquationOfState.quasilinearSystem n).domain) :
     (b.toEquationOfState.quasilinearSystem n).timeCoefficient U =
       diagonal (Fin.cons (b.soundSpeed (U 0) ^ 2 / U 0) (Fin.snoc (fun _ : Fin n ↦ U 0) 1)) := by
-  have hρ : U 0 ∈ b.domain := by simpa using hU
+  have hρ : U 0 ∈ b.domain := by
+    simpa using (b.toEquationOfState.mem_quasilinearSystem_domain_iff).mp hU
   have hα : b.toEquationOfState.densityDerivative (U 0, U (Fin.last (n + 1))) =
       b.soundSpeed (U 0) ^ 2 := by
     simp [b.soundSpeed_sq hρ]
@@ -501,33 +509,29 @@ theorem timeCoefficient_quasilinearSystem_toEquationOfState {n : ℕ}
       b.soundSpeed (U 0) ^ 2 • Pi.single 0 1 := by
     simp [pressureVec, hα]
   rw [b.toEquationOfState.timeCoefficient_eq_symmetrizer hU, symmetrizer, hpv, hα,
-    smul_vecMulVec, vecMulVec_smul, smul_smul, smul_smul]
+    smul_vecMulVec, vecMulVec_smul, ← Matrix.single_eq_single_vecMulVec_single (0 : Fin (n + 2)) 0,
+    smul_smul, smul_smul]
   ext k l
   by_cases hkl : k = l
   · subst hkl
     refine Fin.cases ?_ (fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j) k
-    · simp only [Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply, Pi.single_eq_same,
-        diagonal_apply_eq, Fin.cons_zero, mul_one, add_zero, smul_eq_mul]
+    · simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.single_apply, diagonal_apply_eq,
+        Fin.cons_zero, add_zero, smul_eq_mul, and_self, ite_true]
       field_simp [hα0]
-    · simp [vecMulVec_apply, Fin.succ_last]
-    · simp [vecMulVec_apply]
-  · have hzero : ((Pi.single (0 : Fin (n + 2)) (1 : ℝ) : Fin (n + 2) → ℝ) k) *
-        ((Pi.single (0 : Fin (n + 2)) (1 : ℝ) : Fin (n + 2) → ℝ) l) = 0 := by
-      by_cases hk : k = 0
-      · subst hk
-        simp [Pi.single_eq_of_ne (Ne.symm hkl)]
-      · simp [Pi.single_eq_of_ne hk]
-    simp [vecMulVec_apply, diagonal_apply_ne _ hkl, hzero]
+    · simp
+    · simp [(Fin.succ_ne_zero _).symm]
+  · have hne : ¬ (0 = k ∧ 0 = l) := fun h ↦ hkl (h.1.symm.trans h.2)
+    simp [diagonal_apply_ne _ hkl, hne]
 
 /-- At an admissible state, multiplying the material coefficient matrix `Mⁱ(U)` on the left by the
-symmetrizer `A⁰(U) = S` yields the spatial flux matrix `Aⁱ(U)`. -/
+symmetrizer `A⁰(U) = S` yields the symmetrized coefficient matrix `Aⁱ(U)`. -/
 theorem timeCoefficient_mul_materialCoefficient {n : ℕ} (i : Fin n)
     {U : EuclideanSpace ℝ (Fin (n + 2))} (hU : U ∈ (e.quasilinearSystem n).domain) :
     (e.quasilinearSystem n).timeCoefficient U * e.materialCoefficient n i U =
       (e.quasilinearSystem n).spaceCoefficient i U := by
-  have hρ : U 0 ≠ 0 := (e.domain_subset hU).1.ne'
+  have hρ : U 0 ≠ 0 := (e.domain_subset (e.mem_quasilinearSystem_domain_iff.mp hU)).1.ne'
   have hα : e.densityDerivative (U 0, U (Fin.last (n + 1))) ≠ 0 :=
-    (e.densityDerivative_pos hU).ne'
+    (e.densityDerivative_pos (e.mem_quasilinearSystem_domain_iff.mp hU)).ne'
   have hS0 : e.symmetrizer n U *ᵥ Pi.single 0 1 = (U 0)⁻¹ • e.pressureVec n U := by
     rw [symmetrizer, add_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
       dotProduct_single, mul_one, e.pressureVec_zero]
@@ -550,9 +554,10 @@ theorem timeCoefficient_mul_materialCoefficient {n : ℕ} (i : Fin n)
       simp
     · simp [Pi.single_eq_of_ne hk]
   rw [e.timeCoefficient_eq_symmetrizer hU,
-    e.spaceCoefficient_eq_spatialFlux i hU]
-  simp only [materialCoefficient, spatialFlux, mul_add, Matrix.mul_smul, mul_one, mul_vecMulVec,
-    hS0, hSi, smul_vecMulVec, smul_smul, mul_inv_cancel₀ hρ, inv_mul_cancel₀ hρ, one_smul]
+    e.spaceCoefficient_eq_symmetrizedCoefficient i hU]
+  simp only [materialCoefficient, symmetrizedCoefficient, mul_add, Matrix.mul_smul, mul_one,
+    mul_vecMulVec, hS0, hSi, smul_vecMulVec, smul_smul, mul_inv_cancel₀ hρ, inv_mul_cancel₀ hρ,
+    one_smul]
 
 /-! ### Equivalence of classical solutions -/
 
@@ -587,8 +592,8 @@ private theorem fderivWithin_pressure_eq_dotProduct {n : ℕ}
     Finset.sum_const_zero]
   ring
 
-/-- Expanding `(1, v)` in the standard spatial basis splits the material derivative of
-`stateEquiv ∘ U`. -/
+/-- Expanding the material derivative `∂ₜ + v · ∇` in the time and coordinate directions splits the
+derivative of `stateEquiv n ∘ U`. -/
 private theorem fderivWithin_stateEquiv_material {n : ℕ}
     (D : Set (ℝ × EuclideanSpace ℝ (Fin n))) (q : ℝ × EuclideanSpace ℝ (Fin n))
     (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
@@ -596,20 +601,9 @@ private theorem fderivWithin_stateEquiv_material {n : ℕ}
         ∑ i, (U q).2.1 i •
           (stateEquiv n (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1))).ofLp =
       (stateEquiv n (fderivWithin ℝ U D q (1, (U q).2.1))).ofLp := by
-  have hv : ((1 : ℝ), (U q).2.1) =
-      (1, 0) + ∑ i, (U q).2.1 i • ((0 : ℝ), EuclideanSpace.single i 1) := by
-    rw [Prod.ext_iff]
-    refine ⟨by simp [Prod.fst_sum], ?_⟩
-    simpa [Prod.snd_sum, EuclideanSpace.basisFun_apply] using
-      ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (U q).2.1).symm
-  have hB : fderivWithin ℝ U D q (1, (U q).2.1) =
-      fderivWithin ℝ U D q (1, 0) +
-        ∑ i, (U q).2.1 i • fderivWithin ℝ U D q (0, EuclideanSpace.single i 1) := by
-    conv_lhs => rw [hv]
-    rw [map_add, map_sum]
-    simp_rw [map_smul]
-  rw [hB, map_add, map_sum]
-  simp [map_smul]
+  rw [ContinuousLinearMap.prod_apply_eq_smul_add_sum_single (fderivWithin ℝ U D q) 1 ((U q).2.1),
+    map_add, map_sum]
+  simp
 
 /-- The material coefficient matrix `Mⁱ` acting on the packed spatial derivative: the velocity row
 `vⁱ` times the packed derivative, plus the density and entropy rows of the material form. -/
@@ -647,7 +641,9 @@ private theorem material_lhs_stateEquiv {n : ℕ}
               (0, EuclideanSpace.single i 1),
           (fderivWithin ℝ U D q (1, (U q).2.1)).2.2)).ofLp := by
   have hcomp (y) : fderivWithin ℝ (stateEquiv n ∘ U) D q y =
-      stateEquiv n (fderivWithin ℝ U D q y) := by rw [(stateEquiv n).comp_fderivWithin hq]; rfl
+      stateEquiv n (fderivWithin ℝ U D q y) := by
+    rw [(stateEquiv n).comp_fderivWithin hq, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe]
   have hB' := fderivWithin_stateEquiv_material (n := n) D q U
   simp only [hcomp, e.materialCoefficient_mulVec hq hU hmem, Finset.sum_add_distrib]
   ext k
@@ -658,12 +654,10 @@ private theorem material_lhs_stateEquiv {n : ℕ}
       add_zero, ← Finset.mul_sum, stateEquiv_apply_zero] at h0 ⊢
     linarith
   · have hkli (i : Fin n) :
-        (Pi.single i.castSucc.succ (1 : ℝ) : Fin (n + 2) → ℝ) (Fin.last (n + 1)) = 0 := by
-      refine Pi.single_eq_of_ne ?_ _
-      rw [← Fin.succ_last]
-      exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne'
+        (Pi.single i.castSucc.succ (1 : ℝ) : Fin (n + 2) → ℝ) (Fin.last (n + 1)) = 0 :=
+      Pi.single_eq_of_ne (Fin.succ_ne_last_of_lt (Fin.castSucc_lt_last i)).symm _
     have hkl0 : (Pi.single (0 : Fin (n + 2)) (1 : ℝ) : Fin (n + 2) → ℝ) (Fin.last (n + 1)) = 0 :=
-      Pi.single_eq_of_ne (by simp [Fin.ext_iff]) _
+      Pi.single_eq_of_ne (by simp) _
     have hlast := congrFun hB' (Fin.last (n + 1))
     simp only [Fin.succ_last, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       hkl0, hkli, mul_zero, Finset.sum_const_zero, add_zero, stateEquiv_apply_last] at hlast ⊢
@@ -678,7 +672,7 @@ private theorem material_lhs_stateEquiv {n : ℕ}
       · simp
       · intro l _ hli
         have hne : i.castSucc.succ ≠ l.castSucc.succ :=
-          fun h ↦ hli (Fin.castSucc_injective _ (Fin.succ_injective _ h)).symm
+          ((Fin.castSucc_injective _).comp (Fin.succ_injective _)).ne hli.symm
         simp [Pi.single_eq_of_ne hne]
       · simp
     have hi := congrFun hB' i.castSucc.succ
@@ -687,42 +681,26 @@ private theorem material_lhs_stateEquiv {n : ℕ}
       stateEquiv_apply_castSucc_succ] at hi ⊢
     linarith
 
-/-- Pointwise equivalence between the quasilinear system equation on `stateEquiv n ∘ U` and the
-material Euler equations on `U`. -/
-private theorem quasilinearSystem_equation_iff {n : ℕ}
+/-- Pointwise equivalence between the material left-hand side `∂ₜ V + ∑ᵢ Mⁱ(V) ∂ᵢ V` of the
+packed fluid field `V = stateEquiv n ∘ U` and the material Euler equations on `U`. -/
+private theorem material_eq_zero_iff {n : ℕ}
     {D : Set (ℝ × EuclideanSpace ℝ (Fin n))} {q : ℝ × EuclideanSpace ℝ (Fin n)}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hq : UniqueDiffWithinAt ℝ D q) (hU : DifferentiableWithinAt ℝ U D q)
     (hmem : ((U q).1, (U q).2.2) ∈ e.domain) :
-    ((e.quasilinearSystem n).timeCoefficient (stateEquiv n (U q)) *ᵥ
-        (fderivWithin ℝ (stateEquiv n ∘ U) D q (1, 0)).ofLp +
-      ∑ i, (e.quasilinearSystem n).spaceCoefficient i (stateEquiv n (U q)) *ᵥ
-        (fderivWithin ℝ (stateEquiv n ∘ U) D q (0, EuclideanSpace.single i 1)).ofLp = 0) ↔
+    ((fderivWithin ℝ (stateEquiv n ∘ U) D q (1, 0)).ofLp +
+        ∑ i, e.materialCoefficient n i (stateEquiv n (U q)) *ᵥ
+          (fderivWithin ℝ (stateEquiv n ∘ U) D q (0, EuclideanSpace.single i 1)).ofLp = 0) ↔
     ((fderivWithin ℝ U D q (1, (U q).2.1)).1 =
         -(U q).1 * ∑ i, (fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)).2.1 i ∧
       (∀ w : EuclideanSpace ℝ (Fin n),
         ⟪(fderivWithin ℝ U D q (1, (U q).2.1)).2.1, w⟫ =
           -((U q).1)⁻¹ * fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q (0, w)) ∧
       (fderivWithin ℝ U D q (1, (U q).2.1)).2.2 = 0) := by
-  have hdom : stateEquiv n (U q) ∈ (e.quasilinearSystem n).domain := by simpa using hmem
-  have hS := (e.quasilinearSystem n).posDef_timeCoefficient _ hdom
-  have hfactor :
-      (e.quasilinearSystem n).timeCoefficient (stateEquiv n (U q)) *ᵥ
-          (fderivWithin ℝ (stateEquiv n ∘ U) D q (1, 0)).ofLp +
-        ∑ i, (e.quasilinearSystem n).spaceCoefficient i (stateEquiv n (U q)) *ᵥ
-          (fderivWithin ℝ (stateEquiv n ∘ U) D q (0, EuclideanSpace.single i 1)).ofLp =
-        (e.quasilinearSystem n).timeCoefficient (stateEquiv n (U q)) *ᵥ
-          ((fderivWithin ℝ (stateEquiv n ∘ U) D q (1, 0)).ofLp +
-            ∑ i, e.materialCoefficient n i (stateEquiv n (U q)) *ᵥ
-              (fderivWithin ℝ (stateEquiv n ∘ U) D q (0, EuclideanSpace.single i 1)).ofLp) := by
-    simp_rw [← e.timeCoefficient_mul_materialCoefficient _ hdom, ← mulVec_mulVec,
-      ← mulVec_sum, mulVec_add]
-  rw [hfactor, ← mulVec_zero ((e.quasilinearSystem n).timeCoefficient (stateEquiv n (U q))),
-    hS.mulVec_injective.eq_iff, e.material_lhs_stateEquiv hq hU hmem]
   have hzero (y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : (stateEquiv n y).ofLp = 0 ↔ y = 0 := by
     rw [← WithLp.ofLp_zero (p := 2) (V := Fin (n + 2) → ℝ),
       (WithLp.ofLp_injective 2).eq_iff, map_eq_zero_iff _ (stateEquiv n).injective]
-  rw [hzero, Prod.mk_eq_zero, Prod.mk_eq_zero]
+  rw [e.material_lhs_stateEquiv hq hU hmem, hzero, Prod.mk_eq_zero, Prod.mk_eq_zero]
   refine and_congr (by constructor <;> intro h <;> linarith) (and_congr ?_ Iff.rfl)
   refine ⟨fun hv w ↦ ?_, fun hv ↦ ?_⟩
   · have hcoord (i : Fin n) : (fderivWithin ℝ U D q (1, (U q).2.1)).2.1 i =
@@ -731,14 +709,14 @@ private theorem quasilinearSystem_equation_iff {n : ℕ}
       have := congrArg (fun v : EuclideanSpace ℝ (Fin n) ↦ v i) hv
       simp only [PiLp.zero_apply] at this
       linarith
-    have hw : ((0 : ℝ), w) = ∑ i, w i • ((0 : ℝ), EuclideanSpace.single i 1) := by
-      rw [Prod.ext_iff]
-      refine ⟨by simp [Prod.fst_sum], ?_⟩
-      simpa [Prod.snd_sum, EuclideanSpace.basisFun_apply] using
-        ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w).symm
-    conv_rhs => rw [hw, map_sum]
-    simp only [map_smul, smul_eq_mul, Finset.mul_sum, PiLp.inner_apply, RCLike.inner_apply,
-      conj_trivial, hcoord]
+    -- Expand the spatial direction `w` in the coordinate directions `(0, eᵢ)`.
+    have hw : fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q (0, w) =
+        ∑ i, w i * fderivWithin ℝ (fun r ↦ e.pressure ((U r).1, (U r).2.2)) D q
+          (0, EuclideanSpace.single i 1) := by
+      rw [ContinuousLinearMap.prod_apply_eq_smul_add_sum_single _ 0 w]
+      simp
+    rw [hw]
+    simp only [Finset.mul_sum, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, hcoord]
     refine Finset.sum_congr rfl fun i _ ↦ by ring
   · ext i
     have h := hv (EuclideanSpace.single i 1)
@@ -752,22 +730,32 @@ theorem isSolution_iff_isClassicalSolution {n : ℕ}
     {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ} :
     e.IsSolution D U ↔ (e.quasilinearSystem n).IsClassicalSolution D (stateEquiv n ∘ U) := by
+  -- By the symmetrisation criterion, the classical solutions of `e.quasilinearSystem n` are the
+  -- solutions of its material form `∂ₜ V + ∑ᵢ Mⁱ(V)∂ᵢV = 0`.
+  have hmaterial := (e.quasilinearSystem n).isClassicalSolution_iff_material (D := D)
+    (U := stateEquiv n ∘ U) (e.materialCoefficient n) 0
+    (fun i x hx ↦ (e.timeCoefficient_mul_materialCoefficient i hx).symm) (fun x _ ↦ by simp)
   constructor
   · intro h
-    refine ⟨h.uniqueDiffOn, (stateEquiv n).comp_contDiffOn_iff.mpr h.contDiffOn,
-      fun q hq ↦ by simpa using h.mem_domain q hq, fun q hq ↦ ?_⟩
-    simp only [Function.comp_apply, quasilinearSystem_source, Pi.zero_apply, WithLp.ofLp_zero]
-    exact (e.quasilinearSystem_equation_iff (h.uniqueDiffOn q hq)
-      ((h.contDiffOn.differentiableOn one_ne_zero) q hq) (h.mem_domain q hq)).mpr
-      ⟨h.mass q hq, h.momentum q hq, h.entropy q hq⟩
+    have hV : ContDiffOn ℝ 1 (stateEquiv n ∘ U) D :=
+      (stateEquiv n).comp_contDiffOn_iff.mpr h.contDiffOn
+    have hdom : MapsTo (stateEquiv n ∘ U) D (e.quasilinearSystem n).domain :=
+      fun q hq ↦ e.mem_quasilinearSystem_domain_iff.mpr (by simpa using h.mem_domain q hq)
+    rw [hmaterial h.uniqueDiffOn hV hdom]
+    intro z hz
+    simp only [Function.comp_apply, Pi.zero_apply, WithLp.ofLp_zero]
+    exact (e.material_eq_zero_iff (h.uniqueDiffOn z hz)
+      ((h.contDiffOn.differentiableOn one_ne_zero) z hz) (h.mem_domain z hz)).mpr
+      ⟨h.mass z hz, h.momentum z hz, h.entropy z hz⟩
   · intro h
+    have heq := (hmaterial h.uniqueDiffOn h.contDiffOn_state h.mapsTo_state).mp h
     have hcont : ContDiffOn ℝ 1 U D := (stateEquiv n).comp_contDiffOn_iff.mp h.contDiffOn_state
-    have hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain :=
-      fun q hq ↦ by simpa using h.mapsTo_state hq
-    have hparts (q) (hq : q ∈ D) :=
-      (e.quasilinearSystem_equation_iff (h.uniqueDiffOn q hq)
-        ((hcont.differentiableOn one_ne_zero) q hq) (hmem q hq)).mp
-        (by simpa [quasilinearSystem_source] using h.equation q hq)
+    have hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain := fun q hq ↦ by
+      have hq' := e.mem_quasilinearSystem_domain_iff.mp (h.mapsTo_state hq)
+      simpa using hq'
+    have hparts (q) (hq : q ∈ D) := (e.material_eq_zero_iff (h.uniqueDiffOn q hq)
+        ((hcont.differentiableOn one_ne_zero) q hq) (hmem q hq)).mp (by
+      simpa using heq q hq)
     exact ⟨h.uniqueDiffOn, hcont, hmem, fun q hq ↦ (hparts q hq).1,
       fun q hq ↦ (hparts q hq).2.1, fun q hq ↦ (hparts q hq).2.2⟩
 

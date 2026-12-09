@@ -79,6 +79,18 @@ private theorem covectorVelVec_last {n : ℕ} (ζ : (ℝ × EuclideanSpace ℝ (
     covectorVelVec ζ (Fin.last (n + 1)) = 0 := by
   simp [covectorVelVec, ← Fin.succ_last]
 
+/-- The velocity components of `covectorVelVec ζ` are the coordinates of the Riesz representative
+of the spatial part of `ζ`. -/
+private theorem covectorVelVec_toDual_symm_apply {n : ℕ}
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (i : Fin n) :
+    covectorVelVec ζ i.castSucc.succ =
+      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm
+        (ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))) i := by
+  rw [covectorVelVec_castSucc_succ]
+  have hi := InnerProductSpace.inner_toDual_symm_comp_inr ζ (EuclideanSpace.single i 1)
+  rw [EuclideanSpace.inner_single_right, one_mul, conj_trivial] at hi
+  exact hi.symm
+
 private theorem sum_smul_single_eq_covectorVelVec {n : ℕ}
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ∑ i : Fin n,
@@ -89,15 +101,14 @@ private theorem sum_smul_single_eq_covectorVelVec {n : ℕ}
   · simp [covectorVelVec_zero]
   · rw [Fin.succ_last, covectorVelVec_last, Finset.sum_apply]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hne : Fin.last (n + 1) ≠ i.castSucc.succ := by
-      rw [← Fin.succ_last]
-      exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne'
+    have hne : Fin.last (n + 1) ≠ i.castSucc.succ :=
+      (Fin.succ_ne_last_of_lt (Fin.castSucc_lt_last i)).symm
     simp [hne]
   · rw [covectorVelVec_castSucc_succ, Finset.sum_apply, Finset.sum_eq_single i]
     · simp
     · intro l _ hli
       have hne : i.castSucc.succ ≠ l.castSucc.succ :=
-        fun h ↦ hli (Fin.castSucc_injective _ (Fin.succ_injective _ h)).symm
+        ((Fin.castSucc_injective _).comp (Fin.succ_injective _)).ne hli.symm
       simp [Pi.single_eq_of_ne hne]
     · simp
 
@@ -112,18 +123,16 @@ private theorem symbol_quasilinearSystem_of_mem {n : ℕ} {U : EuclideanSpace �
         vecMulVec (covectorVelVec ζ) (e.pressureVec n U) := by
   have hζ : ζ (1, ((stateEquiv n).symm U).2.1) =
       ζ (1, 0) + ∑ i : Fin n, ζ (0, EuclideanSpace.single i 1) * U i.castSucc.succ := by
-    have hv : ((1 : ℝ), ((stateEquiv n).symm U).2.1) =
-        (1, 0) + ∑ i, U i.castSucc.succ • ((0 : ℝ), EuclideanSpace.single i 1) := by
-      rw [Prod.ext_iff]
-      refine ⟨by simp [Prod.fst_sum], ?_⟩
-      simpa [Prod.snd_sum, EuclideanSpace.basisFun_apply] using
-        ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr ((stateEquiv n).symm U).2.1).symm
-    conv_lhs => rw [hv]
-    rw [map_add, map_sum]
-    simp_rw [map_smul, smul_eq_mul, mul_comm]
+    rw [ContinuousLinearMap.prod_apply_eq_smul_add_sum_single ζ 1
+      ((stateEquiv n).symm U).2.1]
+    have hcomm (i : Fin n) :
+        ((stateEquiv n).symm U).2.1 i • ζ (0, EuclideanSpace.single i 1) =
+          ζ (0, EuclideanSpace.single i 1) * U i.castSucc.succ := by
+      rw [stateEquiv_symm_apply_snd_fst, smul_eq_mul, mul_comm]
+    simp only [one_smul, hcomm]
   rw [QuasilinearSystem.symbol_apply, e.timeCoefficient_eq_symmetrizer hU]
-  simp_rw [e.spaceCoefficient_eq_spatialFlux _ hU, spatialFlux_def, smul_add, smul_smul,
-    Finset.sum_add_distrib, ← Finset.sum_smul]
+  simp_rw [e.spaceCoefficient_eq_symmetrizedCoefficient _ hU, symmetrizedCoefficient_def, smul_add,
+    smul_smul, Finset.sum_add_distrib, ← Finset.sum_smul]
   rw [hζ, add_smul, ← add_assoc, ← add_assoc]
   congr 1
   · congr 1
@@ -159,7 +168,7 @@ private theorem det_congruenceMatrix {n : ℕ} (U : EuclideanSpace ℝ (Fin (n +
     simp only [congruenceMatrix, Matrix.sub_apply, diagonal_apply_ne _ hkl,
       Matrix.smul_apply, vecMulVec_apply, Pi.single_eq_of_ne hk0, zero_mul, smul_zero, sub_zero]
   rw [det_of_isUpperTriangular htri, Fin.prod_univ_succ, Fin.prod_univ_castSucc]
-  have h0ne : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by simp [Fin.ext_iff]
+  have h0ne : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by simp
   simp only [congruenceMatrix, Matrix.sub_apply, diagonal_apply_eq, Matrix.smul_apply,
     vecMulVec_apply, Pi.single_eq_same, Pi.single_eq_of_ne h0ne,
     Pi.single_eq_of_ne (Fin.succ_ne_zero _), Fin.cons_zero, Fin.cons_succ, Fin.snoc_castSucc,
@@ -174,6 +183,21 @@ private theorem isUnit_congruenceMatrix {n : ℕ} {U : EuclideanSpace ℝ (Fin (
   rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, e.det_congruenceMatrix]
   positivity
 
+/-- The transpose of the congruence matrix acts on a vector through its diagonal factor, corrected
+along the entropy direction `e_{n + 1}` by the density component of the vector. -/
+private theorem congruenceMatrix_transpose_mulVec {n : ℕ} (U : EuclideanSpace ℝ (Fin (n + 2)))
+    (x : Fin (n + 2) → ℝ) :
+    (e.congruenceMatrix n U)ᵀ *ᵥ x =
+      diagonal (Fin.cons (√(U 0 / e.densityDerivative (U 0, U (Fin.last (n + 1)))))
+          (Fin.snoc (fun _ : Fin n ↦ (√(U 0))⁻¹) 1)) *ᵥ x -
+        (x 0 * (e.entropyDerivative (U 0, U (Fin.last (n + 1))) /
+          e.densityDerivative (U 0, U (Fin.last (n + 1))))) • Pi.single (Fin.last (n + 1)) 1 := by
+  rw [congruenceMatrix, transpose_sub, diagonal_transpose, transpose_smul, transpose_vecMulVec,
+    sub_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, single_dotProduct, one_mul]
+  congr 1
+  ext k
+  simp [Pi.smul_apply, mul_left_comm, mul_assoc]
+
 private theorem congruenceMatrix_transpose_mulVec_pressureVec {n : ℕ}
     {U : EuclideanSpace ℝ (Fin (n + 2))} (hU : U ∈ (e.quasilinearSystem n).domain) :
     (e.congruenceMatrix n U)ᵀ *ᵥ e.pressureVec n U =
@@ -181,15 +205,13 @@ private theorem congruenceMatrix_transpose_mulVec_pressureVec {n : ℕ}
   have hU' := e.mem_quasilinearSystem_domain_iff.mp hU
   have hρ : 0 < U 0 := (e.domain_subset hU').1
   have hα : 0 < e.densityDerivative (U 0, U (Fin.last (n + 1))) := e.densityDerivative_pos hU'
-  rw [congruenceMatrix, transpose_sub, diagonal_transpose, transpose_smul, transpose_vecMulVec,
-    sub_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, single_dotProduct, one_mul,
-    e.pressureVec_zero]
+  rw [e.congruenceMatrix_transpose_mulVec U (e.pressureVec n U), e.pressureVec_zero]
   ext k
   rw [Pi.sub_apply, mulVec_diagonal, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
   refine Fin.cases ?_ (fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j) k
-  · simp only [Fin.cons_zero, e.pressureVec_zero, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
-      mul_one, Pi.single_eq_of_ne (by simp [Fin.ext_iff] : (0 : Fin (n + 2)) ≠ Fin.last (n + 1)),
-      mul_zero, sub_zero, Real.sqrt_div hρ.le, Real.sqrt_mul hρ.le]
+  · simp only [Fin.cons_zero, e.pressureVec_zero, Pi.single_eq_same, mul_one,
+      Pi.single_eq_of_ne (by simp : (0 : Fin (n + 2)) ≠ Fin.last (n + 1)), mul_zero, sub_zero,
+      Real.sqrt_div hρ.le, Real.sqrt_mul hρ.le]
     have hsq : √(e.densityDerivative (U 0, U (Fin.last (n + 1)))) ≠ 0 := by positivity
     calc √(U 0) / √(e.densityDerivative (U 0, U (Fin.last (n + 1)))) *
           e.densityDerivative (U 0, U (Fin.last (n + 1)))
@@ -199,21 +221,17 @@ private theorem congruenceMatrix_transpose_mulVec_pressureVec {n : ℕ}
       _ = √(U 0) * √(e.densityDerivative (U 0, U (Fin.last (n + 1)))) := by
           field_simp [hsq]
   · rw [Fin.cons_succ, Fin.snoc_last]
-    simp only [Fin.succ_last, e.pressureVec_last, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
-      mul_one, one_mul, Pi.single_eq_of_ne (by simp [Fin.ext_iff] : Fin.last (n + 1) ≠ 0), mul_zero]
+    simp only [Fin.succ_last, e.pressureVec_last, Pi.single_eq_same, mul_one,
+      Pi.single_eq_of_ne (by simp : Fin.last (n + 1) ≠ 0), mul_zero]
     field_simp [hα.ne']
     ring
-  · have hne : i.castSucc.succ ≠ Fin.last (n + 1) := by
-      rw [← Fin.succ_last]
-      exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne
-    simp [e.pressureVec_castSucc_succ, hne]
+  · simp [e.pressureVec_castSucc_succ]
 
 private theorem congruenceMatrix_transpose_mulVec_covectorVelVec {n : ℕ}
     (U : EuclideanSpace ℝ (Fin (n + 2))) (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     (e.congruenceMatrix n U)ᵀ *ᵥ covectorVelVec ζ = (√(U 0))⁻¹ • covectorVelVec ζ := by
-  rw [congruenceMatrix, transpose_sub, diagonal_transpose, transpose_smul, transpose_vecMulVec,
-    sub_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, single_dotProduct, one_mul,
-    covectorVelVec_zero, zero_smul, smul_zero, sub_zero]
+  rw [e.congruenceMatrix_transpose_mulVec U (covectorVelVec ζ), covectorVelVec_zero, zero_mul,
+    zero_smul, sub_zero]
   ext k
   rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
   refine Fin.cases ?_ (fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j) k
@@ -279,18 +297,17 @@ private theorem congruenceMatrix_transpose_mul_timeCoefficient {n : ℕ}
       smul_vecMulVec, vecMulVec_smul, smul_smul, Real.mul_self_sqrt (mul_pos hρ hα).le]
   rw [e.timeCoefficient_eq_symmetrizer hU, symmetrizer_def, mul_add, add_mul,
     Matrix.mul_smul, Matrix.smul_mul, h1, e.congruenceMatrix_transpose_mul_diagonal hU,
-    smul_smul, inv_mul_cancel₀ (mul_pos hρ hα).ne', one_smul]
+    ← Matrix.single_eq_single_vecMulVec_single (0 : Fin (n + 2)) 0, smul_smul,
+    inv_mul_cancel₀ (mul_pos hρ hα).ne', one_smul]
   ext k l
   by_cases hkl : k = l
   · subst hkl
-    refine Fin.cases ?_ (fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j) k <;>
-      simp [vecMulVec_apply, Fin.succ_last]
-  · have hzero : ((Pi.single (0 : Fin (n + 2)) (1 : ℝ) : Fin (n + 2) → ℝ) k) *
-        ((Pi.single (0 : Fin (n + 2)) (1 : ℝ) : Fin (n + 2) → ℝ) l) = 0 := by
-      by_cases hk : k = 0
-      · subst hk; simp [Pi.single_eq_of_ne (Ne.symm hkl)]
-      · simp [Pi.single_eq_of_ne hk]
-    simp [vecMulVec_apply, diagonal_apply_ne _ hkl, one_apply_ne hkl, hzero]
+    refine Fin.cases ?_ (fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j) k
+    · simp
+    · simp
+    · simp [(Fin.succ_ne_zero _).symm]
+  · have hne : ¬ (0 = k ∧ 0 = l) := fun h ↦ hkl (h.1.symm.trans h.2)
+    simp [diagonal_apply_ne _ hkl, hne, Matrix.one_apply_ne hkl]
 
 private theorem congruenceMatrix_transpose_mul_symbol {n : ℕ}
     {U : EuclideanSpace ℝ (Fin (n + 2))} (hU : U ∈ (e.quasilinearSystem n).domain)
@@ -301,23 +318,29 @@ private theorem congruenceMatrix_transpose_mul_symbol {n : ℕ}
           (vecMulVec (Pi.single 0 1) (covectorVelVec ζ) +
             vecMulVec (covectorVelVec ζ) (Pi.single 0 1)) := by
   have hρ : 0 < U 0 := (e.domain_subset (e.mem_quasilinearSystem_domain_iff.mp hU)).1
-  have hw : e.pressureVec n U ᵥ* e.congruenceMatrix n U =
-      √(U 0 * e.densityDerivative (U 0, U (Fin.last (n + 1)))) • Pi.single 0 1 := by
-    rw [← mulVec_transpose, e.congruenceMatrix_transpose_mulVec_pressureVec hU]
-  have hz : covectorVelVec ζ ᵥ* e.congruenceMatrix n U = (√(U 0))⁻¹ • covectorVelVec ζ := by
-    rw [← mulVec_transpose, e.congruenceMatrix_transpose_mulVec_covectorVelVec]
   have hprod : √(U 0 * e.densityDerivative (U 0, U (Fin.last (n + 1)))) * (√(U 0))⁻¹ =
       e.soundSpeed (U 0, U (Fin.last (n + 1))) := by
     rw [soundSpeed_def, Real.sqrt_mul hρ.le]
     have hs : √(U 0) ≠ 0 := by positivity
     field_simp
-  rw [e.symbol_quasilinearSystem_of_mem hU ζ, mul_add, mul_add, add_mul, add_mul,
-    Matrix.mul_smul, Matrix.smul_mul, e.congruenceMatrix_transpose_mul_timeCoefficient hU,
-    mul_vecMulVec, vecMulVec_mul, mul_vecMulVec, vecMulVec_mul,
-    e.congruenceMatrix_transpose_mulVec_pressureVec hU,
-    e.congruenceMatrix_transpose_mulVec_covectorVelVec, hw, hz,
-    smul_vecMulVec, vecMulVec_smul, smul_vecMulVec, vecMulVec_smul,
-    smul_smul, smul_smul, mul_comm ((√(U 0))⁻¹), hprod, add_assoc, ← smul_add]
+  have hw : e.pressureVec n U ᵥ* e.congruenceMatrix n U =
+      √(U 0 * e.densityDerivative (U 0, U (Fin.last (n + 1)))) • Pi.single 0 1 := by
+    rw [← mulVec_transpose, e.congruenceMatrix_transpose_mulVec_pressureVec hU]
+  have hz : covectorVelVec ζ ᵥ* e.congruenceMatrix n U = (√(U 0))⁻¹ • covectorVelVec ζ := by
+    rw [← mulVec_transpose, e.congruenceMatrix_transpose_mulVec_covectorVelVec]
+  -- Under the congruence, the acoustic coupling becomes `c` times the arrowhead coupling.
+  have hcross : (e.congruenceMatrix n U)ᵀ *
+      (vecMulVec (e.pressureVec n U) (covectorVelVec ζ) +
+        vecMulVec (covectorVelVec ζ) (e.pressureVec n U)) * e.congruenceMatrix n U =
+      e.soundSpeed (U 0, U (Fin.last (n + 1))) •
+        (vecMulVec (Pi.single 0 1) (covectorVelVec ζ) +
+          vecMulVec (covectorVelVec ζ) (Pi.single 0 1)) := by
+    rw [mul_add, add_mul, mul_vecMulVec, vecMulVec_mul, mul_vecMulVec, vecMulVec_mul,
+      e.congruenceMatrix_transpose_mulVec_pressureVec hU,
+      e.congruenceMatrix_transpose_mulVec_covectorVelVec, hw, hz, ← hprod]
+    simp only [smul_vecMulVec, vecMulVec_smul, smul_smul, mul_comm, smul_add]
+  rw [e.symbol_quasilinearSystem_of_mem hU ζ, add_assoc, mul_add, add_mul, Matrix.mul_smul,
+    Matrix.smul_mul, e.congruenceMatrix_transpose_mul_timeCoefficient hU, hcross]
 
 /-! ### Determinants, characteristic polynomial and characteristic roots -/
 
@@ -373,9 +396,9 @@ private theorem reindex_congruenceSymbol {n : ℕ}
         (if k = 0 then c * covectorVelVec ζ l else 0) := by
     by_cases hk : k = 0 <;> by_cases hl : l = 0 <;> by_cases hkl : k = l <;>
       simp [hMdef, vecMulVec_apply, hk, hl, hkl, Matrix.one_apply] <;> ring
-  have h0last : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by simp [Fin.ext_iff]
-  have hvlast (i : Fin n) : i.castSucc.succ ≠ Fin.last (n + 1) := by
-    rw [← Fin.succ_last]; exact (Fin.succ_injective _).ne (Fin.castSucc_lt_last i).ne
+  have h0last : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by simp
+  have hvlast (i : Fin n) : i.castSucc.succ ≠ Fin.last (n + 1) :=
+    Fin.succ_ne_last_of_lt (Fin.castSucc_lt_last i)
   refine ⟨ι, ?_⟩
   ext a b
   rcases a with (⟨⟩ | i) | ⟨⟩ <;> rcases b with (⟨⟩ | j) | ⟨⟩
@@ -386,7 +409,7 @@ private theorem reindex_congruenceSymbol {n : ℕ}
   · by_cases hij : i = j
     · subst hij; simp [ι, g, hM, Fin.succ_ne_zero]
     · have hne : i.castSucc.succ ≠ j.castSucc.succ :=
-        fun h ↦ hij (Fin.castSucc_injective _ (Fin.succ_injective _ h))
+        ((Fin.castSucc_injective _).comp (Fin.succ_injective _)).ne hij
       simp [ι, g, hM, Fin.succ_ne_zero, hij, hne]
   · simp [ι, g, hM, Fin.succ_ne_zero, hvlast i, h0last.symm]
   · simp [ι, g, hM, covectorVelVec_last, h0last.symm]
@@ -415,9 +438,8 @@ private theorem det_congruenceSymbol_of_ne {n : ℕ}
     rw [← (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.norm_map,
       EuclideanSpace.norm_sq_eq]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi := InnerProductSpace.inner_toDual_symm_comp_inr ζ (EuclideanSpace.single i 1)
-    rw [EuclideanSpace.inner_single_right, one_mul, conj_trivial] at hi
-    rw [hi, Real.norm_eq_abs, sq_abs]
+    rw [← covectorVelVec_castSucc_succ, covectorVelVec_toDual_symm_apply ζ i, Real.norm_eq_abs,
+      sq_abs]
   have hsum : ∑ i : Fin n, c * ζ (0, EuclideanSpace.single i 1) * μ⁻¹ *
         (c * ζ (0, EuclideanSpace.single i 1)) =
       μ⁻¹ * (c * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖) ^ 2 := by
@@ -467,6 +489,20 @@ private theorem det_symbol_sub_smul_of_ne {n : ℕ} {U : EuclideanSpace ℝ (Fin
         rw [hC1, one_mul]
     _ = _ := by ring
 
+/-- Evaluation of the characteristic polynomial of the symbol pencil at a scalar `lam` is the
+determinant of the pencil `σ(U; ζ) - lam • A⁰(U)`. -/
+private theorem eval_det_map_symbol_sub_X_smul {n : ℕ} {U : EuclideanSpace ℝ (Fin (n + 2))}
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (lam : ℝ) :
+    eval lam (((e.quasilinearSystem n).symbol U ζ).map C -
+      (X : ℝ[X]) • ((e.quasilinearSystem n).timeCoefficient U).map C).det =
+      ((e.quasilinearSystem n).symbol U ζ -
+        lam • (e.quasilinearSystem n).timeCoefficient U).det := by
+  rw [← coe_evalRingHom, RingHom.map_det]
+  congr 1
+  ext k l
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.smul_apply,
+    coe_evalRingHom, eval_sub, eval_mul, eval_X, eval_C, smul_eq_mul]
+
 /-- **Characteristic polynomial of the full compressible Euler symbol pencil.** At an admissible
 state `U = (ρ, v, s)` and covector `ζ`,
 `det (σ(U; ζ) - X A⁰(U)) = det A⁰(U) · (η - X)ⁿ · (η - c |ζ′| - X) · (η + c |ζ′| - X)`
@@ -487,16 +523,8 @@ theorem det_map_symbol_sub_X_smul_quasilinearSystem {n : ℕ}
   refine Polynomial.eq_of_infinite_eval_eq _ _
     ((Set.infinite_univ.sdiff (Set.finite_singleton (ζ (1, ((stateEquiv n).symm U).2.1)))).mono ?_)
   intro lam hlam
-  have heval : eval lam (((e.quasilinearSystem n).symbol U ζ).map C -
-        (X : ℝ[X]) • ((e.quasilinearSystem n).timeCoefficient U).map C).det =
-      ((e.quasilinearSystem n).symbol U ζ -
-        lam • (e.quasilinearSystem n).timeCoefficient U).det := by
-    rw [← coe_evalRingHom, RingHom.map_det]
-    congr 1
-    ext k l
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.smul_apply,
-      coe_evalRingHom, eval_sub, eval_mul, eval_X, eval_C, smul_eq_mul]
-  rw [Set.mem_ofPred_eq, heval, e.det_symbol_sub_smul_of_ne hU ζ (by simpa using hlam)]
+  rw [Set.mem_ofPred_eq, eval_det_map_symbol_sub_X_smul,
+    e.det_symbol_sub_smul_of_ne hU ζ (by simpa using hlam)]
   simp only [eval_mul, eval_pow, eval_sub, eval_C, eval_X]
   ring
 
@@ -512,16 +540,7 @@ theorem det_symbol_sub_smul_quasilinearSystem {n : ℕ}
           (e.soundSpeed (U 0, U (Fin.last (n + 1))) *
             ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖) ^ 2) := by
   have h := congrArg (eval lam) (e.det_map_symbol_sub_X_smul_quasilinearSystem hU ζ)
-  have heval : eval lam (((e.quasilinearSystem n).symbol U ζ).map C -
-        (X : ℝ[X]) • ((e.quasilinearSystem n).timeCoefficient U).map C).det =
-      ((e.quasilinearSystem n).symbol U ζ -
-        lam • (e.quasilinearSystem n).timeCoefficient U).det := by
-    rw [← coe_evalRingHom, RingHom.map_det]
-    congr 1
-    ext k l
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.smul_apply,
-      coe_evalRingHom, eval_sub, eval_mul, eval_X, eval_C, smul_eq_mul]
-  rw [heval] at h
+  rw [eval_det_map_symbol_sub_X_smul] at h
   simp only [eval_mul, eval_pow, eval_sub, eval_C, eval_X] at h
   linarith [h]
 
@@ -692,20 +711,16 @@ private theorem dotProduct_congruenceSymbol_mulVec {n : ℕ}
       covectorVelVec_zero, covectorVelVec_last, zero_mul, zero_mul, zero_add, add_zero,
       PiLp.inner_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi := InnerProductSpace.inner_toDual_symm_comp_inr ζ (EuclideanSpace.single i 1)
-    rw [EuclideanSpace.inner_single_right, one_mul, conj_trivial] at hi
-    simp [covectorVelVec_castSucc_succ, hi, mul_comm]
+    simp [covectorVelVec_toDual_symm_apply ζ i, mul_comm]
   have h1 : x ⬝ᵥ (1 : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ) *ᵥ x =
       x 0 ^ 2 + ‖WithLp.toLp 2 (fun i : Fin n ↦ x i.castSucc.succ)‖ ^ 2 +
         x (Fin.last (n + 1)) ^ 2 := by
     rw [one_mulVec, dotProduct, Fin.sum_univ_succ, Fin.sum_univ_castSucc, Fin.succ_last, hx_norm]
     simp only [sq]
     ring
-  rw [add_mulVec, smul_mulVec, smul_mulVec, add_mulVec, vecMulVec_mulVec, vecMulVec_mulVec,
-    op_smul_eq_smul, op_smul_eq_smul, single_dotProduct, one_mul, dotProduct_add,
-    dotProduct_smul, dotProduct_smul, dotProduct_add, dotProduct_smul, dotProduct_smul,
-    dotProduct_single, mul_one, dotProduct_comm x (covectorVelVec ζ), hzx, h1]
-  simp only [smul_eq_mul]
+  simp only [add_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, single_dotProduct,
+    one_mul, dotProduct_add, dotProduct_smul, dotProduct_single, smul_eq_mul,
+    dotProduct_comm x (covectorVelVec ζ), hzx, h1]
   ring
 
 private theorem le_of_posSemidef_congruenceSymbol {n : ℕ}
@@ -727,7 +742,7 @@ private theorem le_of_posSemidef_congruenceSymbol {n : ℕ}
       ext i; simp
     have hlast0 :
         (Pi.single (0 : Fin (n + 2)) (1 : ℝ) : Fin (n + 2) → ℝ) (Fin.last (n + 1)) = 0 :=
-      Pi.single_eq_of_ne (by simp [Fin.ext_iff]) _
+      Pi.single_eq_of_ne (by simp) _
     simp only [Pi.single_eq_same, hv0, hlast0, norm_zero, inner_zero_right, mul_zero,
       zero_pow two_ne_zero, one_pow, add_zero, mul_one] at h0
     simpa [hζ'] using h0
@@ -828,11 +843,6 @@ theorem posDef_symbol_quasilinearSystem_iff {n : ℕ}
 noncomputable def acousticalConeMap (n : ℕ) (U : EuclideanSpace ℝ (Fin (n + 2))) :
     ℝ × EuclideanSpace ℝ (Fin n) :=
   (e.soundSpeed (U 0, U (Fin.last (n + 1))), ((stateEquiv n).symm U).2.1)
-
-/-- Unfolds `acousticalConeMap` into the sound speed and velocity components. -/
-theorem acousticalConeMap_def (n : ℕ) (U : EuclideanSpace ℝ (Fin (n + 2))) :
-    e.acousticalConeMap n U =
-      (e.soundSpeed (U 0, U (Fin.last (n + 1))), ((stateEquiv n).symm U).2.1) := (rfl)
 
 /-- The first component of the acoustical cone map is the sound speed. -/
 @[simp]

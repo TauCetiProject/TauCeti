@@ -22,18 +22,39 @@ differentiable, it equals `B f + f div v`, where `B = ∂ₜ + v · ∇` is the 
 All derivatives are taken within a set `D` of spacetime at a point of unique differentiability, so
 that the identity also holds up to the boundary of, for instance, a relatively open subset of a
 half-space. The material derivative of `f` at `q` is its derivative within `D` applied to the
-spacetime vector `(1, v(q))`.
+spacetime vector `(1, v(q))`. A continuous linear map applied to a spacetime vector `(a, v)` is
+`a` times its value on the time direction plus the velocity components weighting its values on the
+coordinate directions (`ContinuousLinearMap.prod_apply_eq_smul_add_sum_single`), so a
+material derivative splits into a time derivative and velocity-weighted coordinate derivatives.
 
 ## Main results
 
+* `ContinuousLinearMap.prod_apply_eq_smul_add_sum_single`: `L (a, v) = a • L (1, 0) +
+  ∑ⱼ vⱼ • L (0, eⱼ)` for a continuous linear map `L` on spacetime.
 * `TauCeti.fderivWithin_add_sum_fderivWithin_mul_eq`: `∂ₜ f + div (f v) = B f + f div v`.
 -/
 
 public section
 
-namespace TauCeti
-
 variable {n : ℕ}
+
+/-- **A continuous linear map on spacetime in the coordinate directions.** Applied to a spacetime
+vector `(a, v)`, the map is `a` times its value on the time direction `(1, 0)` plus the velocity
+components weighting its values on the coordinate directions `(0, eⱼ)`. -/
+theorem ContinuousLinearMap.prod_apply_eq_smul_add_sum_single {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] F) (a : ℝ)
+    (v : EuclideanSpace ℝ (Fin n)) :
+    L (a, v) = a • L (1, 0) + ∑ j, v j • L (0, EuclideanSpace.single j 1) := by
+  have h0 : ((0 : ℝ), v) = ∑ j, v j • ((0 : ℝ), EuclideanSpace.single j 1) := by
+    rw [Prod.ext_iff]
+    refine ⟨by simp [Prod.fst_sum], ?_⟩
+    simpa [Prod.snd_sum, EuclideanSpace.basisFun_apply] using
+      ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr v).symm
+  have h : (a, v) = a • ((1 : ℝ), (0 : EuclideanSpace ℝ (Fin n))) + (0, v) := by ext <;> simp
+  rw [h, map_add, map_smul, h0, map_sum]
+  simp only [map_smul]
+
+namespace TauCeti
 
 /-- **Conservative and material forms of a transported density.** For a scalar field `f` and a
 velocity field `v` on spacetime, both differentiable within `D` at `q`,
@@ -60,9 +81,8 @@ theorem fderivWithin_add_sum_fderivWithin_mul_eq {D : Set (ℝ × EuclideanSpace
   -- Expand `(0, v q)` in the coordinate directions `(0, eⱼ)`.
   have hsum : ∑ j, v q j * fderivWithin ℝ f D q (0, EuclideanSpace.single j 1) =
       fderivWithin ℝ f D q (0, v q) := by
-    have := congrArg ((fderivWithin ℝ f D q).comp (ContinuousLinearMap.inr ℝ ℝ _))
-      ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (v q))
-    simpa [map_sum] using this
+    simpa [zero_smul, zero_add] using
+      (ContinuousLinearMap.prod_apply_eq_smul_add_sum_single (fderivWithin ℝ f D q) 0 (v q)).symm
   have hsplit : fderivWithin ℝ f D q (1, v q) =
       fderivWithin ℝ f D q (1, 0) + fderivWithin ℝ f D q (0, v q) := by
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
