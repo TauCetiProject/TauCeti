@@ -23,6 +23,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Representation.ker_asGroupHom_ofGL`: the kernel of `ofGL ρ` as a group homomorphism is the
+  kernel of `ρ`.
 * `Representation.ofGL_mapEquiv_toMatrix_asGroupHom`: converting an action on `n → A` to
   invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
@@ -56,6 +58,14 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 @[simp]
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
+
+/-- An element of a group acts trivially through `ofGL ρ` exactly when `ρ` sends it to the
+identity matrix. -/
+theorem ker_asGroupHom_ofGL {G : Type*} [Group G] (ρ : G →* GL n A) :
+    (ofGL ρ).asGroupHom.ker = ρ.ker := by
+  ext g
+  simp only [MonoidHom.mem_ker, Units.ext_iff, asGroupHom_apply, ofGL_apply, Units.val_one]
+  exact map_eq_one_iff Matrix.toLinAlgEquiv' Matrix.toLinAlgEquiv'.injective
 
 /-- Passing a representation on a finite function space to invertible matrices and back recovers
 its original action. The inverse of the matrix-to-linear units equivalence is written in simp

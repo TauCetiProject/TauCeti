@@ -90,27 +90,14 @@ theorem eq_transvection_of_sub_one_sq_eq_zero {M : Matrix (Fin 2) (Fin 2) K}
     (hi : M *ᵥ Pi.single i 1 = Pi.single i 1) : M = transvection i j (M i j) := by
   have hcol (k : Fin 2) : M k i = (Pi.single i (1 : K) : Fin 2 → K) k := by
     simpa using congrFun hi k
-  -- The `(a, b)` entry of `(M - 1) ^ 2 = 0`.
-  have hent (a b : Fin 2) : (M - 1) a 0 * (M - 1) 0 b + (M - 1) a 1 * (M - 1) 1 b = 0 := by
-    rw [← Fin.sum_univ_two (fun c ↦ (M - 1) a c * (M - 1) c b), ← Matrix.mul_apply, ← sq, hM,
-      Matrix.zero_apply]
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) := by
-    fin_cases i <;> fin_cases j <;> simp_all
-  · have ha : M 0 0 = 1 := by rw [hcol 0, Pi.single_eq_same]
-    have hc : M 1 0 = 0 := by rw [hcol 1, Pi.single_eq_of_ne one_ne_zero]
-    have hd : M 1 1 = 1 := by
-      have h := hent 1 1
-      rwa [Matrix.sub_apply, Matrix.sub_apply, Matrix.sub_apply, hc, one_apply_eq,
-        one_apply_ne one_ne_zero, sub_zero, zero_mul, zero_add, mul_self_eq_zero, sub_eq_zero] at h
-    ext a b
-    fin_cases a <;> fin_cases b <;> simp [transvection, ha, hc, hd]
-  · have hb : M 0 1 = 0 := by rw [hcol 0, Pi.single_eq_of_ne zero_ne_one]
-    have hd : M 1 1 = 1 := by rw [hcol 1, Pi.single_eq_same]
-    have ha : M 0 0 = 1 := by
-      have h := hent 0 0
-      rwa [Matrix.sub_apply, Matrix.sub_apply, Matrix.sub_apply, hb, one_apply_eq,
-        one_apply_ne zero_ne_one, sub_zero, zero_mul, add_zero, mul_self_eq_zero, sub_eq_zero] at h
-    ext a b
-    fin_cases a <;> fin_cases b <;> simp [transvection, ha, hb, hd]
+  have hii : M i i = 1 := by rw [hcol i, Pi.single_eq_same]
+  have hji : M j i = 0 := by rw [hcol j, Pi.single_eq_of_ne hij.symm]
+  -- The `(j, j)` entry of `(M - 1) ^ 2 = 0` is `(M j j - 1) ^ 2`, since `M j i = 0`.
+  have hjj : M j j = 1 := by
+    have h := congrFun (congrFun hM j) j
+    rw [sq, Matrix.mul_apply, Fintype.sum_eq_add i j hij (by omega)] at h
+    simpa [hji, one_apply_ne hij.symm, mul_self_eq_zero, sub_eq_zero] using h
+  ext a b
+  fin_cases i <;> fin_cases j <;> fin_cases a <;> fin_cases b <;> simp_all [transvection]
 
 end Matrix
