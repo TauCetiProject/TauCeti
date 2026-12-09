@@ -43,7 +43,9 @@ Frobenius norms, neither depending on the size of the matrices:
 When every `Aᵢ` commutes with `Q` the formula is exact with `R = 0` and `Σ′ = 0`.
 
 The first bound expands `exp A₁ ⋯ exp Aₘ` to second order, comparing each norm with the
-corresponding coefficient of `Real.exp s`, and combines it with the trace expansion
+corresponding coefficient of `Real.exp s` (to zeroth and first order these are
+`TauCeti.norm_list_prod_map_exp_sub_one_le` and `TauCeti.norm_list_prod_map_exp_sub_one_sub_sum_le`,
+in any complete normed `ℚ`-algebra), and combines it with the trace expansion
 `Matrix.exists_det_one_add_eq_exp_sum_trace_pow` of `det (1 + Y)`. The traces are bounded by
 `‖tr (X Y)‖ ≤ ‖X‖ ‖Y‖`, never through `‖1‖`, which keeps the bounds free of the dimension.
 For the second bound, write `Aᵢ = Dᵢ + Cᵢ` with `Dᵢ` commuting with `Q` and `Cᵢ` crossing it, and
@@ -194,20 +196,6 @@ theorem det_one_add_mul_list_prod_exp_sub_one_of_forall_commute {𝕜 : Type*} [
 
 section ThirdOrder
 
-private theorem norm_exp_sub_one_le (A : Matrix n n ℂ) : ‖exp A - 1‖ ≤ Real.exp ‖A‖ - 1 := by
-  have h := TauCeti.norm_exp_sub_sum_le_exp_norm_sub_sum (𝕜 := ℂ) A (n := 1) one_pos
-  simp only [sum_range_one, Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul,
-    div_one] at h
-  exact h
-
-private theorem norm_exp_sub_one_sub_le (A : Matrix n n ℂ) :
-    ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ := by
-  have h := TauCeti.norm_exp_sub_sum_le_exp_norm_sub_sum (𝕜 := ℂ) A (n := 2) two_pos
-  simp only [sum_range_succ, sum_range_zero, zero_add, Nat.factorial_zero, Nat.factorial_one,
-    Nat.cast_one, inv_one, pow_zero, pow_one, one_smul, div_one] at h
-  rw [sub_sub, sub_sub]
-  exact h
-
 /-- The trace of `Q` times the tail of the exponential series after the quadratic term is bounded
 by the tail of the real exponential series. -/
 private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProjection Q)
@@ -239,35 +227,6 @@ private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProje
   rw [sub_sub, sub_sub, sub_sub, sub_sub]
   exact h
 
-/-- The expansion of `∏ exp Aᵢ` to zeroth and first order, each with its error bounded by the
-matching tail of `Real.exp (∑ ‖Aᵢ‖)`. -/
-private theorem prod_exp_norm_bounds (L : List (Matrix n n ℂ)) :
-    ‖(L.map exp).prod - 1‖ ≤ Real.exp (L.map (‖·‖)).sum - 1 ∧
-    ‖(L.map exp).prod - 1 - L.sum‖ ≤ Real.exp (L.map (‖·‖)).sum - 1 - (L.map (‖·‖)).sum := by
-  induction L with
-  | nil => simp
-  | cons A L ih =>
-    obtain ⟨h1, h2⟩ := ih
-    simp only [List.map_cons, List.prod_cons, List.sum_cons]
-    set M := (L.map exp).prod
-    have e1 := norm_exp_sub_one_le A
-    have e2 := norm_exp_sub_one_sub_le A
-    have hp := mul_le_mul e1 h1 (norm_nonneg (M - 1)) ((norm_nonneg _).trans e1)
-    have hexp : Real.exp (‖A‖ + (L.map (‖·‖)).sum) =
-        Real.exp ‖A‖ * Real.exp (L.map (‖·‖)).sum := Real.exp_add _ _
-    have e : exp A * M - 1 = (exp A - 1) + (M - 1) + (exp A - 1) * (M - 1) := by noncomm_ring
-    have e' : exp A * M - 1 - (A + L.sum) =
-        (exp A - 1 - A) + (M - 1 - L.sum) + (exp A - 1) * (M - 1) := by noncomm_ring
-    refine ⟨?_, ?_⟩
-    · rw [e, hexp]
-      calc _ ≤ ‖exp A - 1‖ + ‖M - 1‖ + ‖exp A - 1‖ * ‖M - 1‖ :=
-            (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
-        _ ≤ _ := by linarith
-    · rw [e', hexp]
-      calc _ ≤ ‖exp A - 1 - A‖ + ‖M - 1 - L.sum‖ + ‖exp A - 1‖ * ‖M - 1‖ :=
-            (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
-        _ ≤ _ := by linarith
-
 /-- The expansion of `∏ exp Aᵢ` to second order, read through the trace against `Q`, with its
 error bounded by the matching tail of `Real.exp (∑ ‖Aᵢ‖)`. -/
 private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection Q)
@@ -278,7 +237,11 @@ private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection
   induction L with
   | nil => simp
   | cons A L ih =>
-    obtain ⟨h1, h2⟩ := prod_exp_norm_bounds L
+    have h1 : ‖(L.map exp).prod - 1‖ ≤ Real.exp (L.map (‖·‖)).sum - 1 :=
+      TauCeti.norm_list_prod_map_exp_sub_one_le L
+    have h2 : ‖(L.map exp).prod - 1 - L.sum‖ ≤
+        Real.exp (L.map (‖·‖)).sum - 1 - (L.map (‖·‖)).sum :=
+      TauCeti.norm_list_prod_map_exp_sub_one_sub_sum_le L
     simp only [List.map_cons, List.prod_cons, List.sum_cons, crossTrace_cons]
     set S := L.sum
     set M := (L.map exp).prod
@@ -299,7 +262,7 @@ private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection
       simp only [Matrix.mul_assoc] at hc ⊢
       linear_combination (-1 / 2 : ℂ) * hc
     rw [hsplit, Real.exp_add]
-    have e2 := norm_exp_sub_one_sub_le A
+    have e2 : ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ := TauCeti.norm_exp_sub_one_sub_le A
     have e3 := norm_trace_mul_exp_sub_le hQ A
     have t1 : ‖(Q * (exp A - 1 - A) * (M - 1)).trace‖ ≤ ‖exp A - 1 - A‖ * ‖M - 1‖ :=
       (frobenius_norm_trace_mul_le _ _).trans (mul_le_mul_of_nonneg_right
@@ -341,11 +304,12 @@ theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le (Q : 
     ∃ r : ℂ, (1 + Q * ((L.map exp).prod - 1)).det =
         Complex.exp ((Q * L.sum).trace + crossTrace Q L + r) ∧
       ‖r‖ ≤ 3 * (L.map (‖·‖)).sum ^ 3 := by
-  obtain ⟨h1, h2⟩ := prod_exp_norm_bounds L
   have h3 := prod_exp_trace_bound hQ L
   set s := (L.map (‖·‖)).sum
   set S := L.sum
   set X := (L.map exp).prod - 1 with hXdef
+  have h1 : ‖X‖ ≤ Real.exp s - 1 := TauCeti.norm_list_prod_map_exp_sub_one_le L
+  have h2 : ‖X - S‖ ≤ Real.exp s - 1 - s := TauCeti.norm_list_prod_map_exp_sub_one_sub_sum_le L
   have hs0 : 0 ≤ s := List.sum_nonneg (by simp)
   have hS : ‖S‖ ≤ s := List.le_sum_of_subadditive _ norm_zero.le norm_add_le L
   -- polynomial bounds for the tails of `Real.exp s`
