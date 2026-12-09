@@ -50,7 +50,8 @@ that is exact on its search space terminates after at most `g` steps.
 ## References
 
 * Y. Saad, *Iterative Methods for Sparse Linear Systems*, 2nd ed., SIAM, 2003, §6.2,
-  Propositions 6.1 and 6.2.
+  Propositions 6.1 to 6.3. Saad defines the grade of `r` as the degree of the minimal polynomial
+  of `r` with respect to `A`, which equals the dimension of `K_n(A, r)` used here.
 -/
 
 public section
