@@ -56,6 +56,10 @@ with compact closed intervals (`CompactIccSpace`), in a topological vector space
 convex hull of a finite union of sets with compact convex hulls is compact
 (`TauCeti.isCompact_convexHull_union`, `Finset.isCompact_convexHull_biUnion`), although the convex
 hull of a single compact set need not be in infinite dimension.
+
+If the unit ray `t • x`, for `t ∈ [0, 1]`, lies in an open set, it has an open parameter
+neighborhood whose rays stay in the set throughout a common closed time interval
+(`IsOpen.exists_open_radialParameterSet`).
 -/
 
 public section
@@ -170,6 +174,42 @@ theorem isCompact_segment (𝕜 : Type*) {E : Type*} [Ring 𝕜] [PartialOrder �
   exact isCompact_Icc.image (by fun_prop)
 
 end TauCeti
+
+/-- If every point of the unit-time ray through `x` lies in an open set, the ray has an open
+parameter neighborhood whose rays remain in that set throughout a common closed time interval. -/
+theorem IsOpen.exists_open_radialParameterSet {V : Type*} [TopologicalSpace V]
+    [SMul ℝ V] [ContinuousSMul ℝ V] {U : Set V} (hU : IsOpen U) {x : V}
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1, t • x ∈ U) :
+    ∃ l r : ℝ, l < r ∧ ∃ W : Set (ℝ × V), IsOpen W ∧
+      (∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W) ∧
+      (∀ z ∈ W, z.1 ∈ Icc l r) ∧
+      (∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U) := by
+  let O := {z : ℝ × V | z.1 • z.2 ∈ U}
+  have hO : IsOpen O := hU.preimage (continuous_fst.smul continuous_snd)
+  have hseg : Icc (0 : ℝ) 1 ×ˢ {x} ⊆ O := by
+    rintro ⟨s, y⟩ ⟨hs, rfl : y = x⟩
+    exact hx s hs
+  obtain ⟨T, N, hT, hN, h01, hxN, hTN⟩ :=
+    generalized_tube_lemma isCompact_Icc isCompact_singleton hO hseg
+  have ht0 := hT.mem_nhds (h01 (left_mem_Icc.mpr zero_le_one))
+  have ht1 := hT.mem_nhds (h01 (right_mem_Icc.mpr zero_le_one))
+  obtain ⟨l, u, _, h0, hlT⟩ := exists_Icc_mem_subset_of_mem_nhds ht0
+  obtain ⟨v, r, _, h1, hrT⟩ := exists_Icc_mem_subset_of_mem_nhds ht1
+  have h0' : (0 : ℝ) ∈ Ioo l u := by
+    rwa [← interior_Icc, mem_interior_iff_mem_nhds]
+  have h1' : (1 : ℝ) ∈ Ioo v r := by
+    rwa [← interior_Icc, mem_interior_iff_mem_nhds]
+  have hlr : Icc l r ⊆ T := by
+    intro t ht
+    rcases lt_or_ge t 0 with hneg | hnonneg
+    · exact hlT ⟨ht.1, hneg.le.trans h0'.2.le⟩
+    rcases le_or_gt t 1 with hone | hlarge
+    · exact h01 ⟨hnonneg, hone⟩
+    · exact hrT ⟨h1'.1.le.trans hlarge.le, ht.2⟩
+  refine ⟨l, r, h0'.1.trans (zero_lt_one.trans h1'.2), Ioo l r ×ˢ N, isOpen_Ioo.prod hN,
+    fun t ht ↦ ⟨⟨h0'.1.trans_le ht.1, ht.2.trans_lt h1'.2⟩, hxN (mem_singleton x)⟩,
+    fun z hz ↦ ⟨hz.1.1.le, hz.1.2.le⟩, fun z hz s hs ↦ ?_⟩
+  exact hTN (a := (s, z.2)) ⟨hlr hs, hz.2⟩
 
 section Segments
 

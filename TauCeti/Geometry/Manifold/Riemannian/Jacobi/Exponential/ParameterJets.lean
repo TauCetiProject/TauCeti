@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Basic
 public import TauCeti.Analysis.ODE.SecondOrder.ParameterJets
+public import TauCeti.Analysis.Normed.Operator.NormedSpace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
@@ -20,8 +22,8 @@ read in that frame, solve the ordinary Jacobi equation. The coefficient is the a
 Levi-Civita curvature tensor transported to the initial tangent space.
 
 This gives the geometric equation used in normal-coordinate parameter estimates.
-The quantitative hypotheses concern the transported curvature coefficient and the parameter
-regularity of the constructed fields; conversion from covariant curvature bounds is separate.
+The norm of the transported curvature coefficient at each time is controlled by the
+Riemann curvature norm there and the squared length of the initial radial vector.
 
 ## References
 
@@ -35,15 +37,7 @@ public noncomputable section
 open Bundle CovariantDerivative Filter Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
-/-- The canonical normed group on operator spaces, cached during geometric differentiation. -/
-private local instance operatorGroup {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
-    NormedAddCommGroup (F →L[𝕜] G) := ContinuousLinearMap.toNormedAddCommGroup
-
-/-- The canonical scalar action on operator spaces, cached during geometric differentiation. -/
-private local instance operatorSpace {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
-    NormedSpace 𝕜 (F →L[𝕜] G) := ContinuousLinearMap.toNormedSpace
+attribute [local instance] TauCeti.OperatorNorm.operatorGroup TauCeti.OperatorNorm.operatorSpace
 
 namespace TauCeti.Manifold
 
@@ -81,6 +75,37 @@ theorem radialJacobiCurvature_apply (h : IsNormalDomain I M p U)
           (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t)
           (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t)) := by
   rfl
+
+/-- The radial Jacobi curvature operator has norm at most the full curvature norm at
+`exp (t • x)` at time `t`, multiplied by the squared norm of the initial radial vector. -/
+theorem norm_radialJacobiCurvature_le (h : IsNormalDomain I M p U)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l < r)
+    {x : TangentSpace I p}
+    (h0 : 0 ∈ Icc l r) (hseg : ∀ s ∈ Icc l r, s • x ∈ U) {t : ℝ} (ht : t ∈ Icc l r) :
+    ‖h.radialJacobiCurvature b x hlr.le hseg t‖ ≤
+      (leviCivitaConnection I M).riemannCurvatureNorm (riemannianExp I M p (t • x)) * ‖x‖ ^ 2 := by
+  let cov := leviCivitaConnection I M
+  let q := riemannianExp I M p (t • x)
+  let P := h.radialParallelIsometry b x hlr hseg h0 ht
+  let K := cov.riemannCurvatureNorm q
+  have hK : 0 ≤ K := cov.riemannCurvatureNorm_nonneg q
+  have hP (u : TangentSpace I p) : h.radialParallelLinearMap b x hlr.le hseg t u = P u :=
+    (h.radialParallelIsometry_apply b x hlr hseg h0 ht u).symm
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hK (sq_nonneg _)) fun w ↦ ?_
+  rw [radialJacobiCurvature_apply, h.norm_radialFrameCoordinates b x hlr hseg h0 ht,
+    ← h.radialParallelLinearMap_radial b x hlr hseg h0 ht]
+  simp only [hP]
+  let R := cov.curvatureTensor q (P w) (P x) (P x)
+  have hN : ‖innerSL ℝ R‖ ≤ K * ‖x‖ ^ 2 * ‖w‖ := by
+    refine ContinuousLinearMap.opNorm_le_bound _
+      (mul_nonneg (mul_nonneg hK (sq_nonneg _)) (norm_nonneg _)) fun a ↦ ?_
+    have hR := cov.abs_riemannCurvatureTensor_le q (P w) (P x) (P x) a
+    rw [innerSL_apply_apply, Real.norm_eq_abs]
+    simp only [CovariantDerivative.riemannCurvatureTensor_apply, P.norm_map] at hR
+    calc
+      _ ≤ K * ‖w‖ * ‖x‖ * ‖x‖ * ‖a‖ := hR
+      _ = _ := by ring
+  simpa only [innerSL_apply_norm, R] using hN
 
 /-- The differential of the radial exponential variation, read in the parallel frame. -/
 def radialJacobiPosition (h : IsNormalDomain I M p U)
