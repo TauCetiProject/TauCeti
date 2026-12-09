@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-public import TauCeti.MeasureTheory.Measure.Hausdorff.Simplex
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.MeasureTheory.Function.L2Space.FiniteDimensionalMoments
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
@@ -37,6 +37,15 @@ namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ}
 
+/-- A polynomial of bounded total degree lies in every Lᵖ on a closed simplex for Hausdorff
+measure in the dimension of the simplex. -/
+theorem memLp_hausdorffMeasure_of_mem_polynomialsDegLE
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : f ∈ polynomialsDegLE ι k) (p : ℝ≥0∞) :
+    MemLp f p (μH[(n : ℝ)].restrict K.closedInterior) :=
+  K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
+    (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p
+
 /-- For any point of a closed simplex, evaluation of polynomials of total degree at most k
 is represented by integration against a polynomial of total degree at most k, using
 Hausdorff measure in the dimension of the simplex. No hypothesis that the simplex spans
@@ -48,8 +57,7 @@ theorem exists_polynomial_integral_mul_eq_eval (K : Simplex ℝ (EuclideanSpace 
   let S := polynomialsDegLE ι k
   let L := (LinearMap.proj a : (EuclideanSpace ℝ ι → ℝ) →ₗ[ℝ] ℝ).comp S.subtype
   obtain ⟨g, hg⟩ := (S.exists_integral_mul_eq_iff
-    (fun f ↦ K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
-      (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn 2) L).2
+    (fun f ↦ K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE f.property 2) L).2
     (fun f hf ↦ by
       have heq := K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure
         (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn
@@ -71,8 +79,8 @@ theorem eqOn_of_forall_polynomial_integral_mul_eq (K : Simplex ℝ (EuclideanSpa
     (s := K.closedInterior)
   have hhc := (contDiff_of_mem_polynomialsDegLE (n := 0) hh).continuous.continuousOn
     (s := K.closedInterior)
-  have hg2 := K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hgc 2
-  have hh2 := K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hhc 2
+  have hg2 := K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg 2
+  have hh2 := K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hh 2
   apply K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure hgc hhc
   apply ae_eq_of_integral_mul_eq_of_integral_sq_eq
     (hg2.integrable_mul hg2) (hh2.integrable_mul hh2) (heq g hg).symm
@@ -89,13 +97,10 @@ theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ
       ∃ L : StrongDual ℝ (Lp ℝ p (μH[(n : ℝ)].restrict K.closedInterior)),
         (∀ u, L u = ∫ x in K.closedInterior, g x * u x ∂μH[(n : ℝ)]) ∧
         ∀ f (hf : f ∈ polynomialsDegLE ι k),
-          L ((K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
-            (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p).toLp f) =
-              f a := by
+          L ((K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).toLp f) = f a := by
   obtain ⟨g, hg, hmoment⟩ := K.exists_polynomial_integral_mul_eq_eval k ha
   let μ := μH[(n : ℝ)].restrict K.closedInterior
-  have hgq := K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
-    (contDiff_of_mem_polynomialsDegLE (n := 0) hg).continuous.continuousOn q
+  have hgq := K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg q
   let L := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q p (hgq.toLp g)
   have hL (u : Lp ℝ p μ) : L u = ∫ x, g x * u x ∂μ := by
     simp only [L, ContinuousLinearMap.lpPairing_mul_eq_integral]
@@ -103,8 +108,7 @@ theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ
   refine ⟨g, hg, L, hL, fun f hf ↦ ?_⟩
   rw [hL, ← hmoment f hf]
   exact integral_congr_ae ((MemLp.coeFn_toLp
-    (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
-      (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p)).mono
+    (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p)).mono
       fun x hx ↦ congrArg (g x * ·) hx)
 
 /-- Polynomial evaluation on a closed simplex is also represented by a polynomial moment for
