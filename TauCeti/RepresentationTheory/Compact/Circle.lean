@@ -426,9 +426,8 @@ theorem IsIrreducible.exists_character_eq_fourier
     simpa only [h] using hρ f v
   obtain ⟨n, hn⟩ := MonoidHom.exists_fourierChar_eq χ hcont
   refine ⟨n, fun x => ?_⟩
-  rw [← coe_fourierChar, hn, character, hχ, map_smul, LinearMap.trace_id,
-    IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
-  simp
+  rw [← coe_fourierChar, hn]
+  simp [character, hχ, IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
 
 include hT in
 /-- **The character of a continuous representation of the circle group is a sum of Fourier

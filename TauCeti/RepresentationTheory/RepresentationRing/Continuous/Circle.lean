@@ -136,13 +136,8 @@ private theorem laurentPolynomialToContRepRing_surjective :
     funext x
     simp only [map_finsuppSum, map_nsmul, laurentPolynomialToContRepRing_T, character_fourierClass,
       contRepRingToRepRing_of, repRingCharacter_of]
-    rw [← FDRep.character_ρ, hm]
-    -- Evaluate the sum of functions at `x` through the evaluation homomorphism.
-    have he := map_finsuppSum (Pi.evalAddMonoidHom (fun _ : Multiplicative (AddCircle T) => ℂ) x)
-      m fun n k => k • fun y => AddCircle.fourier n y.toAdd
-    simp only [Pi.evalAddMonoidHom_apply, Pi.smul_apply] at he
-    rw [he]
-    simp only [nsmul_eq_mul]
+    rw [← FDRep.character_ρ, hm, Finsupp.sum_apply']
+    simp only [Pi.smul_apply, nsmul_eq_mul]
   intro x
   obtain ⟨V, W, rfl⟩ := SplitK0.exists_eq_sub x
   obtain ⟨p, hp⟩ := h V
