@@ -52,12 +52,12 @@ one at `X` if some `Y` maps to `X` under `ι` and to `P` under `red`, and zero o
 def residuePointDatum (ι : R →+* L) (red : R →+* S) (P : Matrix m n S) (X : Matrix m n L) : k :=
   ((fun Y : Matrix m n R ↦ Y.map ι) '' {Y | Y.map red = P}).indicator (fun _ ↦ 1) X
 
-open Classical in
-/-- The value of the point datum, as an `if`. -/
+/-- The value of the point datum, as an `if`, for any decidability instance. -/
 theorem residuePointDatum_apply (ι : R →+* L) (red : R →+* S) (P : Matrix m n S)
-    (X : Matrix m n L) :
+    (X : Matrix m n L) [Decidable (∃ Y : Matrix m n R, Y.map ι = X ∧ Y.map red = P)] :
     residuePointDatum (k := k) ι red P X =
       if ∃ Y : Matrix m n R, Y.map ι = X ∧ Y.map red = P then 1 else 0 := by
+  classical
   simp only [residuePointDatum, Set.indicator, Set.mem_image, Set.mem_ofPred_eq, and_comm]
 
 /-- The value of the point datum at an integral matrix, for an injective `ι`. -/
