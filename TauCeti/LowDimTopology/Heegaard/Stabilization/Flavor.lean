@@ -333,7 +333,7 @@ theorem infinityToPlus_infinityHomologyStabilizeEquiv
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ b
   rw [infinityHomologyStabilizeEquiv_mk, infinityToPlus_mk, infinityToPlus_mk,
     plusHomologyStabilizeEquiv_mk]
-  congr 2
+  simp only [stabilizePlusChainEquiv_mk]
 
 /-- A class of `HF⁺` lies in the image of `HF^∞` exactly when its image under the identification
 by stabilization lies in the image of `HF^∞` of the stabilized diagram. -/

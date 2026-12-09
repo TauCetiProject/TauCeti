@@ -142,6 +142,14 @@ theorem isHomogeneous_minusDifferential_minusGrading (h : H.IsMaslovGrading χ g
   rw [minusGrading_piece]
   exact h.isHomogeneous_minusDifferential
 
+/-- The infinity differential, as a map over `(ZMod 2)[X]`, has degree `-1` for the grading
+`TauCeti.HeegaardRegionSystem.infinityGrading` of `CF^∞`. -/
+theorem isHomogeneous_infinityDifferential_infinityGrading (h : H.IsMaslovGrading χ gr) :
+    LinearMap.IsHomogeneous ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])
+      (H.infinityGrading (ZMod 2) gr).piece (H.infinityGrading (ZMod 2) gr).piece (-1) := by
+  rw [infinityGrading_piece]
+  exact h.isHomogeneous_infinityDifferential.restrictScalars _
+
 variable (hd) in
 /-- The **grading of `HF⁻`** by a Maslov grading `gr`: its piece of degree `q` consists of the
 classes of cycles of `CF⁻` of degree `q`, in which `U ^ k x` has degree `gr(x) - 2 k`. -/
@@ -155,8 +163,7 @@ classes of cycles of `CF^∞` of degree `q`, in which `U ^ k x` has degree `gr(x
 integer `k`. -/
 noncomputable def infinityHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading (ZMod 2) (H.infinityHomology χ hd) ℚ :=
-  (H.infinityGrading (ZMod 2) gr).homology
-    (by rw [infinityGrading_piece]; exact h.isHomogeneous_infinityDifferential.restrictScalars _)
+  (H.infinityGrading (ZMod 2) gr).homology h.isHomogeneous_infinityDifferential_infinityGrading
     (restrictScalars_infinityDifferential_comp_self_eq_zero hd)
 
 variable (hd) in
@@ -177,9 +184,7 @@ theorem minusHomologyGrading_def (h : H.IsMaslovGrading χ gr) :
 /-- The grading of `HF^∞` is the grading of the homology of `CF^∞` with its grading by `gr`. -/
 theorem infinityHomologyGrading_def (h : H.IsMaslovGrading χ gr) :
     h.infinityHomologyGrading hd =
-      (H.infinityGrading (ZMod 2) gr).homology
-        (show LinearMap.IsHomogeneous _ _ _ (-1) by
-          rw [infinityGrading_piece]; exact h.isHomogeneous_infinityDifferential.restrictScalars _)
+      (H.infinityGrading (ZMod 2) gr).homology h.isHomogeneous_infinityDifferential_infinityGrading
         (restrictScalars_infinityDifferential_comp_self_eq_zero hd) :=
   (rfl)
 
