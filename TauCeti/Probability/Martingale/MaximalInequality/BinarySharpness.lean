@@ -78,9 +78,8 @@ private theorem leadLength_succ_mul_add {M : ℕ} (d q : ℕ) {s : ℕ}
     (hs : s < M ^ d) :
     leadLength M (d + 1) (q * M ^ d + s) =
       if q = M - 1 then 0 else leadLength M d s + 1 := by
-  rw [leadLength, Nat.mul_add_mod_of_lt hs, Nat.div_eq_of_lt_le (Nat.le_add_right _ _) (by
-    rw [Nat.add_one_mul]
-    exact Nat.add_lt_add_left hs _)]
+  rw [leadLength, Nat.mul_add_mod_of_lt hs, Nat.add_comm,
+    Nat.add_mul_div_right _ _ (Nat.zero_lt_of_lt hs), Nat.div_eq_of_lt hs, Nat.zero_add]
 
 /-- The leading digits of an index with prefix `i` and suffix `j`: they continue into the suffix
 exactly when no digit of the prefix is `M - 1`. -/
@@ -131,7 +130,7 @@ private theorem sum_leadLength {M : ℕ} (hM : 0 < M) (d : ℕ) (φ : ℕ → �
       obtain ⟨M', rfl⟩ : ∃ M', M = M' + 1 := ⟨M - 1, by omega⟩
       rw [sum_range_succ, sum_ite_of_false fun q hq => by simpa using (mem_range.1 hq).ne,
         sum_const, card_range, nsmul_eq_mul]
-      simp
+      simp only [add_tsub_cancel_right, ↓reduceIte, Nat.cast_add, Nat.cast_one]
       ring
     rw [hsum, sum_range_succ']
     have key := ih fun t => φ (t + 1)
@@ -337,6 +336,11 @@ private theorem average_extremalValue {M m : ℕ} (hM : M = 2 ^ m) {K k : ℕ} {
   linear_combination (lam * ρ ^ k) * geom_sum_mul_neg (r * ρ) (K - k) -
     ρ ^ k * (∑ i ∈ range (K - k), (r * ρ) ^ i) * hlam
 
+/-- The weight `r ^ t` cancels the `p`-th power of `ρ ^ t` in the `p`-th power of `λ ρ ^ t`. -/
+private theorem pow_mul_mul_pow_rpow {r ρ lam p : ℝ} (hρ : 0 ≤ ρ) (hlam : 0 ≤ lam)
+    (hnorm : ∀ t : ℕ, r ^ t * (ρ ^ t) ^ p = 1) (t : ℕ) : r ^ t * (lam * ρ ^ t) ^ p = lam ^ p := by
+  rw [Real.mul_rpow hlam (pow_nonneg hρ t), mul_left_comm, hnorm, mul_one]
+
 /-- The `p`-th moment of the extremal terminal value is `K (1 - r) + λ ^ p`. -/
 private theorem lintegral_extremalValue {M : ℕ} (hM : 0 < M) (K : ℕ) {p ρ lam : ℝ} (hp : 0 ≤ p)
     (hρ : 0 ≤ ρ) (hlam : 0 ≤ lam) (hnorm : ∀ t : ℕ, (1 - (M : ℝ)⁻¹) ^ t * (ρ ^ t) ^ p = 1) :
@@ -350,8 +354,8 @@ private theorem lintegral_extremalValue {M : ℕ} (hM : 0 < M) (K : ℕ) {p ρ l
     rw [Real.eNorm_eq_ofReal (hnn _), ENNReal.ofReal_rpow_of_nonneg (hnn _) hp]
   rw [hpow, lintegral_ofReal_leadLength hM K _ fun t => Real.rpow_nonneg (hnn t) _,
     sum_congr rfl fun t ht => by rw [extremalValue_of_lt ρ lam (mem_range.1 ht), mul_assoc,
-      hnorm, mul_one], sum_const, card_range, nsmul_eq_mul, extremalValue_self,
-    Real.mul_rpow hlam (by positivity), mul_left_comm, hnorm, mul_one]
+      hnorm, mul_one], extremalValue_self, pow_mul_mul_pow_rpow hρ hlam hnorm]
+  simp
 
 /-- The `p`-th moment of the maximal function of the extremal martingale over the binary
 generations is at least `λ ^ p (K (1 - r) + 1)`. -/
@@ -379,9 +383,8 @@ private theorem le_lintegral_iSup_condExp_extremalValue {M m : ℕ} (hM : M = 2 
       Real.eNorm_eq_ofReal (by positivity)]
   refine le_trans (le_of_eq ?_) (lintegral_mono_ae hpt)
   rw [lintegral_ofReal_leadLength hM0 K (fun t => (lam * ρ ^ t) ^ p) fun t => by positivity,
-    sum_congr rfl fun t _ => by rw [Real.mul_rpow hlam (by positivity), mul_left_comm,
-      mul_assoc, hnorm, mul_one], Real.mul_rpow hlam (by positivity), mul_left_comm, hnorm,
-    mul_one, sum_const, card_range, nsmul_eq_mul]
+    sum_congr rfl fun t _ => by rw [mul_assoc, pow_mul_mul_pow_rpow hρ hlam hnorm],
+    pow_mul_mul_pow_rpow hρ hlam hnorm, sum_const, card_range, nsmul_eq_mul]
   congr 1
   ring
 

@@ -67,10 +67,9 @@ theorem condExp_comap_cellIdx_comp_cellIdx_mul_ae_eq {E : Type*} [NormedAddCommG
   have hblock (q : ℕ) : (∑ j ∈ Finset.range n,
       if (q * n + j) / n = i then F (q * n + j) else 0) =
       if q = i then ∑ j ∈ Finset.range n, F (q * n + j) else 0 := by
-    have hdiv (j : ℕ) (hj : j ∈ Finset.range n) : (q * n + j) / n = q :=
-      Nat.div_eq_of_lt_le (Nat.le_add_right _ _) (by
-        rw [Nat.add_one_mul]
-        exact Nat.add_lt_add_left (Finset.mem_range.1 hj) _)
+    have hdiv (j : ℕ) (hj : j ∈ Finset.range n) : (q * n + j) / n = q := by
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt (Finset.mem_range.1 hj),
+        Nat.zero_add]
     split_ifs with h
     · exact Finset.sum_congr rfl fun j hj => by rw [hdiv j hj]; simp [h]
     · exact Finset.sum_eq_zero fun j hj => by rw [hdiv j hj]; simp [h]
