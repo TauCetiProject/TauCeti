@@ -62,7 +62,7 @@ twist of `∇` by a scalar one-form `θ` along a parallel `J` adds `dθ ⊗ J` t
 `u, v` and antisymmetric (`CovariantDerivative.twistingCurvature_antisymm`). The Clifford
 contraction `∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) K(eᵢ, eⱼ)` does not depend on the orthonormal basis
 (`CovariantDerivative.sum_sum_clifford_twistingCurvature_eq_sum_sum`), as for every bilinear map
-(`TauCeti.sum_sum_clifford_eq_sum_sum`).
+(`LinearMap.sum_sum_clifford_eq_sum_sum`).
 
 **The Lichnerowicz formula.** Hence
 
@@ -304,7 +304,7 @@ theorem sum_sum_clifford_twistingCurvature_eq_sum_sum {ι ι' : Type*} [Fintype 
     (s : V x) :
     ∑ i, ∑ j, c x (b i) (c x (b j) (cov.twistingCurvature c x (b i) (b j) s)) =
       ∑ i, ∑ j, c x (b' i) (c x (b' j) (cov.twistingCurvature c x (b' i) (b' j) s)) :=
-  sum_sum_clifford_eq_sum_sum
+  LinearMap.sum_sum_clifford_eq_sum_sum
     ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
     ((cov.twistingCurvature c x).compr₂ (LinearMap.applyₗ s)) b b'
 
