@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.Regularity
-public import TauCeti.Analysis.PDE.Regularity.Boundary.LowerRange
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.LowerRange
-import TauCeti.Analysis.InnerProductSpace.ReifenbergFlat
-import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Data.ENNReal.Holder
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -74,27 +69,14 @@ coefficients continuous up to the boundary these are the theorems of
 
 ## The argument
 
-The uniform statements are those on Reifenberg-flat domains, as above. For one coefficient field,
-as for continuous coefficients, the estimate is the dual of the regularity statement above `2`
-applied to the adjoint problem
-(`TauCeti.PDE.exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose`). For a
-bounded field `g` vanishing off a set of finite measure, the solution `v ∈ H¹₀(Ω)` of
-`-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` has `‖∇v‖_{L^q} ≤ C ‖g‖_{L^q}`: for `q = 2` this is the energy estimate, and
-for `q > 2` it is global `W^{1,q}` regularity for the coefficient `aᵀ`. That coefficient is
-uniformly elliptic with the constants of `a`, and its operators, the adjoints of those of `a`,
-again have vanishing mean oscillation (`Matrix.memVMO_toEuclideanCLM_transpose_iff`). Existence
-follows by density
-(`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le`), and
-uniqueness from the estimate with datum `0`
-(`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`). The two
-classes of test functions agree on a bounded Lipschitz domain
-(`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_isLipschitzDomain`).
+All these statements are those on Reifenberg-flat domains, as above. For one coefficient field the
+VMO modulus falls below `δ` at some scale `r₀` (`TauCeti.memVMO_iff`), and the factor
+`1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)` is folded into the constant. Uniqueness follows from the
+estimate with datum `0`
+(`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`).
 
 ## References
 
-* N. G. Meyers, *An `Lᵖ`-estimate for the gradient of solutions of second order elliptic
-  divergence equations*, Ann. Scuola Norm. Sup. Pisa **17** (1963), 189–206, Theorem 1 (the
-  duality argument below `2`).
 * S.-S. Byun, L. Wang, *Elliptic equations with BMO coefficients in Reifenberg domains*, Comm. Pure
   Appl. Math. **57** (2004), 1283–1310, Theorem 1.5.
 * P. Auscher, M. Qafsaoui, *Observations on `W^{1,p}` estimates for divergence elliptic equations
@@ -113,6 +95,22 @@ namespace PDE
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
+
+/-- The constant `C (1 + (|Ω| / |B(0, ρ)|)^(1/2))` of the uniform estimates is finite on a set
+`Ω` of finite measure, so it is the constant of one coefficient field. -/
+private theorem exists_coe_eq_mul_one_add_rpow (C : ℝ≥0) {Ω : Set E} (hΩ : volume Ω ≠ ⊤) {ρ : ℝ}
+    (hρ : 0 < ρ) : ∃ C' : ℝ≥0,
+      (C' : ℝ≥0∞) = C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)) := by
+  refine ⟨C * (1 + (volume Ω / volume (ball (0 : E) ρ)) ^ (2⁻¹ : ℝ)).toNNReal, ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
+    ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+      (ENNReal.div_ne_top hΩ (measure_ball_pos volume _ hρ).ne')⟩)]
+
+/-- A coefficient field of vanishing mean oscillation is a.e. strongly measurable. -/
+private theorem aestronglyMeasurable_of_memVMO {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) :
+    AEStronglyMeasurable a volume :=
+  aestronglyMeasurable_toEuclideanCLM_iff.1 hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
 
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain, uniformly in the VMO modulus of the
 coefficients, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`. There are constants `C`
@@ -272,15 +270,16 @@ theorem exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph_of_le_two
             -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ) →
       eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
         C * eLpNorm F p (volume.restrict Ω) := by
-  have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
-  have ham : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  -- Above `2`, the adjoint problem is regular: its coefficient `aᵀ` again has vanishing mean
-  -- oscillation.
-  exact exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose hp2
-    hΩ.measure_lt_top.ne (hell.mono_set (subset_univ _)) ham.restrict fun hq2 =>
-      exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph hq2 hq_top hΩ hbdry
-        (memVMO_toEuclideanCLM_transpose_iff.2 hvmo) hell.transpose
+  obtain ⟨C, δ, hδ, hunif⟩ :=
+    exists_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph_of_le_two (n := n) (q := q) hp
+      hp2 lam Lam
+  obtain ⟨R, hR, hest⟩ := hunif hΩ hbdry
+  -- The VMO modulus of `a` falls below `δ` at some scale `r₀`.
+  obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
+  obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
+  refine ⟨C', fun u F hu => ?_⟩
+  rw [hC']
+  exact hest hr₀ (aestronglyMeasurable_of_memVMO hvmo) hell hη u F hu
 
 /-- **The global `W^{1,p}` estimate on a bounded `C¹` domain for coefficients of vanishing mean
 oscillation, `1 < p ≤ 2`, against `W^{1,q}_0` test functions.** Let `1 < p ≤ 2` with conjugate
@@ -302,13 +301,16 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_
         -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) →
       eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
         C * eLpNorm F p (volume.restrict Ω) := by
-  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
-  have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
-  obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph_of_le_two
-    (q := q) hp hp2 hΩ hbdry hvmo hell
-  exact ⟨C, fun u F hu => hC u F ((forall_energyFormIntegral_eq_iff_of_isLipschitzDomain
-    (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (n := n) (by simp)) hΩ hq hq_top a F _).1
-      hu)⟩
+  obtain ⟨C, δ, hδ, hunif⟩ :=
+    exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_vmoModulus_le_of_contDiff_graph
+      (n := n) (q := q) hp hp2 lam Lam
+  obtain ⟨R, hR, hest⟩ := hunif hΩ hbdry
+  -- The VMO modulus of `a` falls below `δ` at some scale `r₀`.
+  obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
+  obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
+  refine ⟨C', fun u F hu => ?_⟩
+  rw [hC']
+  exact hest hr₀ (aestronglyMeasurable_of_memVMO hvmo) hell hη u F hu
 
 /-- **The Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data and coefficients of
 vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let
@@ -333,12 +335,16 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_
           -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) ∧
         eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
           C * eLpNorm F p (volume.restrict Ω) := by
-  have ham : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
-  obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph_of_le_two
-    (q := q) hp hp2 hΩ hbdry hvmo hell
-  exact ⟨C, fun F hF => exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le hp2
-    hΩ.measure_lt_top.ne (hell.mono_set (subset_univ _)) ham.restrict ENNReal.coe_ne_top hC hF⟩
+  obtain ⟨C, δ, hδ, hunif⟩ :=
+    exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph
+      (n := n) (q := q) hp hp2 lam Lam
+  obtain ⟨R, hR, hest⟩ := hunif hΩ hbdry
+  -- The VMO modulus of `a` falls below `δ` at some scale `r₀`.
+  obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
+  obtain ⟨C', hC'⟩ := exists_coe_eq_mul_one_add_rpow C hΩ.measure_lt_top.ne (lt_min hr₀ hR)
+  refine ⟨C', fun F hF => ?_⟩
+  rw [hC']
+  exact hest hr₀ (aestronglyMeasurable_of_memVMO hvmo) hell hη F hF
 
 /-- **Uniqueness for the Dirichlet problem on a bounded `C¹` domain with divergence data and
 coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent
@@ -360,14 +366,12 @@ theorem eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_grap
         (jetField (u₂ : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
       -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) :
     u₁ = u₂ := by
-  have ham : AEStronglyMeasurable a volume := aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_memVMO_of_contDiff_graph (q := q)
       hp hp2 hΩ hbdry hvmo hell
   exact eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
-    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) (hell.mono_set (subset_univ _)) ham.restrict hC
-    hu₁ hu₂
+    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) (hell.mono_set (subset_univ _))
+    (aestronglyMeasurable_of_memVMO hvmo).restrict hC hu₁ hu₂
 
 /-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data
 and coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate
