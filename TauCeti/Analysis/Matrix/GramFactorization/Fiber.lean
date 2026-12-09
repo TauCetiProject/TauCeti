@@ -25,9 +25,9 @@ unitary group, is in `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Witt`.
 
 ## Main results
 
-* `TauCeti.exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq`: equal Gram
-  matrices of the restrictions to each label give a unitary matrix respecting the labels and
-  carrying `X` to `Y`.
+* `TauCeti.exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submatrix_mul_self_eq`:
+  equal Gram matrices of the restrictions to each label give a unitary matrix respecting the
+  labels and carrying `X` to `Y`.
 
 ## Provenance
 
@@ -48,8 +48,8 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
 `c` the restrictions of `X` and of `Y` to the rows labelled `c` have the same Gram matrix, then
 there is a unitary matrix `U`, with `U i j = 0` whenever `s i ≠ s j`, such that `U * X = Y`. -/
-theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq (s : n → σ)
-    [∀ c, DecidablePred fun i : n ↦ s i = c] {X Y : Matrix n p 𝕜}
+theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submatrix_mul_self_eq
+    (s : n → σ) [∀ c, DecidablePred fun i : n ↦ s i = c] {X Y : Matrix n p 𝕜}
     (h : ∀ c, (X.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
         X.submatrix (Subtype.val : {i // s i = c} → n) id =
       (Y.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
@@ -63,14 +63,16 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq (s
   let G (c : Set.range s) : Matrix {i // s i = c.val} {i // s i = c.val} 𝕜 := g c.val
   let e : n ≃ Σ c : Set.range s, {i // s i = c.val} :=
     (Equiv.sigmaSubtypeFiberEquiv s (· ∈ Set.range s) fun i ↦ Set.mem_range_self i).symm
+  have hproj (c : Set.range s) (i : {i // s i = c.val}) : e.symm ⟨c, i⟩ = i.val := by
+    simp [e, Equiv.sigmaSubtypeFiberEquiv, Equiv.sigmaFiberEquiv,
+      Equiv.sigmaSubtypeEquivOfSubset, Equiv.subtypeSigmaEquiv]
   have he (c : Set.range s) (i : {i // s i = c.val}) : e i.val = ⟨c, i⟩ :=
-    e.eq_symm_apply.mp rfl
+    e.eq_symm_apply.mp (hproj c i).symm
   have he' (i : n) : e i = ⟨⟨s i, i, rfl⟩, ⟨i, rfl⟩⟩ := he ⟨s i, i, rfl⟩ ⟨i, rfl⟩
   -- `U` is the block diagonal matrix of these unitary matrices.
   let U : Matrix n n 𝕜 := (blockDiagonal' G).submatrix e e
   have hzero (i j : n) (hij : s i ≠ s j) : U i j = 0 := by
-    -- Unfold `U` to its entry of the block diagonal matrix.
-    change blockDiagonal' G (e i) (e j) = 0
+    simp only [U, submatrix_apply]
     rw [he', he']
     exact blockDiagonal'_apply_ne G _ _ fun h ↦ hij (congrArg Subtype.val h)
   refine ⟨U, submatrix_equiv_mem_unitary.mpr ?_, hzero, ?_⟩
@@ -86,14 +88,14 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq (s
     have hfiber :
         U.submatrix (Subtype.val : {j // s j = s i} → n) Subtype.val = G ⟨s i, i, rfl⟩ := by
       ext a b
-      -- Unfold `U` to its entry of the block diagonal matrix.
-      change blockDiagonal' G (e a) (e b) = _
+      simp only [U, submatrix_apply]
       rw [he ⟨s i, i, rfl⟩ a, he ⟨s i, i, rfl⟩ b, blockDiagonal'_apply_eq]
     calc (U * X) i k
-        = ((U * X).submatrix (Subtype.val : {j // s j = s i} → n) id) ⟨i, rfl⟩ k := rfl
+        = ((U * X).submatrix (Subtype.val : {j // s j = s i} → n) id) ⟨i, rfl⟩ k := by
+          rw [submatrix_apply, id]
       _ = (G ⟨s i, i, rfl⟩ * X.submatrix (Subtype.val : {j // s j = s i} → n) id) ⟨i, rfl⟩ k := by
           rw [submatrix_val_mul_of_forall U X id fun a b ha hb ↦ hzero a b (ha.trans_ne
             (Ne.symm hb)), hfiber]
-      _ = Y i k := by rw [← hg (s i), submatrix_apply]; rfl
+      _ = Y i k := by rw [← hg (s i), submatrix_apply, id]
 
 end TauCeti

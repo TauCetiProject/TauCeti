@@ -58,11 +58,11 @@ theorem exists_mem_unitaryGroup_commute_diagonal_mul_eq (s : n → ℤˣ) {X Y :
       Yᴴ * diagonal (fun i ↦ ((s i : ℤ) : 𝕜)) * Y) :
     ∃ U ∈ unitaryGroup n 𝕜, Commute (diagonal fun i ↦ ((s i : ℤ) : 𝕜)) U ∧ U * X = Y := by
   obtain ⟨U, hU, hzero, hUXY⟩ :=
-    exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq s fun c ↦
-      smul_right_injective _ (two_ne_zero (α := 𝕜))
-        ((two_smul_conjTranspose_submatrix_mul_self_eq s c X).trans
+    exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submatrix_mul_self_eq s
+      fun c ↦ smul_right_injective _ (two_ne_zero (α := 𝕜))
+        ((two_smul_conjTranspose_submatrix_mul_submatrix_eq s c X X).trans
           ((congrArg₂ _ h₁ (congrArg _ h₂)).trans
-            (two_smul_conjTranspose_submatrix_mul_self_eq s c Y).symm))
+            (two_smul_conjTranspose_submatrix_mul_submatrix_eq s c Y Y).symm))
   refine ⟨U, hU, commute_diagonal_of_apply_eq_zero fun i j hij ↦ hzero i j ?_, hUXY⟩
   rintro hs
   exact hij (by rw [hs])
@@ -79,12 +79,13 @@ theorem exists_mem_unitarySubgroup_subgroupOf_unitaryGroupOf_diagonal_mul_eq (s 
         (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))),
       ((κ : GL n 𝕜) : Matrix n n 𝕜) * X = Y := by
   obtain ⟨U, hU, hcomm, hUXY⟩ := exists_mem_unitaryGroup_commute_diagonal_mul_eq s h₁ h₂
-  -- The unitary matrix `U`, as an element of the unitary subgroup of `GL n 𝕜`.
-  let κ := unitarySubgroupUnitsEquiv.symm ⟨U, hU⟩
-  have hκ : ((κ : GL n 𝕜) : Matrix n n 𝕜) = U := by
-    rw [coe_unitarySubgroupUnitsEquiv_symm_apply, Unitary.val_toUnits_apply]
-  refine ⟨⟨κ, ?_⟩, Subgroup.mem_subgroupOf.mpr κ.property, by rw [hκ, hUXY]⟩
-  rw [mem_unitaryGroupOf_iff, hκ]
-  exact (commute_unitary_iff_star_left_conjugate hU).mp hcomm.symm
+  -- `U` lies in the unitary part of `U(diag s)`, which matches the subgroup `U(n) ∩ U(diag s)`.
+  let u : (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))).unitaryPart :=
+    ⟨⟨U, hU⟩, Subgroup.mem_unitaryPart.mpr <| by
+      rw [mem_unitaryGroupOf_iff, Unitary.val_toUnits_apply]
+      exact (commute_unitary_iff_star_left_conjugate hU).mp hcomm.symm⟩
+  let κ := (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))).unitarySubgroupSubgroupOfEquiv.symm u
+  refine ⟨κ, κ.property, ?_⟩
+  rw [Subgroup.coe_unitarySubgroupSubgroupOfEquiv_symm_apply, Unitary.val_toUnits_apply, hUXY]
 
 end TauCeti
