@@ -370,6 +370,16 @@ instance instMulAction {α : Type*} [Monoid α] [∀ b, MulAction α (E b)] :
     obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
     simp [mul_smul]
 
+/-- A fibrewise map that is equivariant along `f : α → β` on every fibre,
+`φ b (a • p) = f a • φ b p`, is equivariant along `f` on the charted total space. -/
+theorem fiberwiseMap_smul {F' : Type*} {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')]
+    {α β : Type*} [∀ b, SMul α (E b)] [∀ b, SMul β (E' b)] {f : α → β}
+    {φ : ∀ b, E b → E' b} (hφ : ∀ b (p : E b) (a : α), φ b (a • p) = f a • φ b p) (a : α)
+    (x : ManifoldTotalSpace F E) :
+    fiberwiseMap (F' := F') φ (a • x) = f a • fiberwiseMap φ x := by
+  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
+  simp only [smul_homeomorph, fiberwiseMap_homeomorph, hφ]
+
 end SMul
 
 /-- The copy is charted by the trivializations of the atlas followed by the charts of the product
