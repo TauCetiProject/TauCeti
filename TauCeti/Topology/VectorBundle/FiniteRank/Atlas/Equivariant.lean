@@ -469,6 +469,26 @@ theorem whitneyInr_hom :
   (rfl)
 
 variable (A D) in
+/-- Composing the first inclusion with the first projection is the identity on `A`. -/
+@[reassoc (attr := simp)] theorem whitneyInl_fst : whitneyInl A D ≫ whitneyFst A D = 𝟙 A :=
+  hom_ext (FiniteRankAtlas.whitneyInl_fst _ _)
+
+variable (A D) in
+/-- Composing the first inclusion with the second projection is zero. -/
+@[reassoc (attr := simp)] theorem whitneyInl_snd : whitneyInl A D ≫ whitneySnd A D = 0 :=
+  hom_ext (FiniteRankAtlas.whitneyInl_snd _ _)
+
+variable (A D) in
+/-- Composing the second inclusion with the first projection is zero. -/
+@[reassoc (attr := simp)] theorem whitneyInr_fst : whitneyInr A D ≫ whitneyFst A D = 0 :=
+  hom_ext (FiniteRankAtlas.whitneyInr_fst _ _)
+
+variable (A D) in
+/-- Composing the second inclusion with the second projection is the identity on `D`. -/
+@[reassoc (attr := simp)] theorem whitneyInr_snd : whitneyInr A D ≫ whitneySnd A D = 𝟙 D :=
+  hom_ext (FiniteRankAtlas.whitneyInr_snd _ _)
+
+variable (A D) in
 /-- The Whitney sum of `G`-vector bundles with its two projections and two inclusions. -/
 -- Expose the point so that the types of the four legs reduce to `whitneySum A D`.
 @[expose]
@@ -478,22 +498,10 @@ noncomputable def whitneyBicone : BinaryBicone A D where
   snd := whitneySnd A D
   inl := whitneyInl A D
   inr := whitneyInr A D
-  inl_fst := by
-    ext1
-    simp only [comp_hom, whitneyInl_hom, whitneyFst_hom, id_hom]
-    exact FiniteRankAtlas.whitneyInl_fst _ _
-  inl_snd := by
-    ext1
-    simp only [comp_hom, whitneyInl_hom, whitneySnd_hom, zero_hom]
-    exact FiniteRankAtlas.whitneyInl_snd _ _
-  inr_fst := by
-    ext1
-    simp only [comp_hom, whitneyInr_hom, whitneyFst_hom, zero_hom]
-    exact FiniteRankAtlas.whitneyInr_fst _ _
-  inr_snd := by
-    ext1
-    simp only [comp_hom, whitneyInr_hom, whitneySnd_hom, id_hom]
-    exact FiniteRankAtlas.whitneyInr_snd _ _
+  inl_fst := whitneyInl_fst A D
+  inl_snd := whitneyInl_snd A D
+  inr_fst := whitneyInr_fst A D
+  inr_snd := whitneyInr_snd A D
 
 @[simp]
 theorem whitneyBicone_pt : (whitneyBicone A D).pt = whitneySum A D := (rfl)
