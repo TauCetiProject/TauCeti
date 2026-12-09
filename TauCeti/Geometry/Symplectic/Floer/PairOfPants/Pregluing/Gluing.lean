@@ -88,6 +88,12 @@ if any, need not be bounded in `R`. On the pair of pants the iteration therefore
 * `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`: under the
   same hypotheses and for `C^ℓ` data, for every large `R` a classical `C^ℓ` Floer pair of pants lies
   within `C' e^{-κ R}` of the pre-glued pair of pants at every point.
+* In the namespace `TauCeti.SymplecticForm`,
+  `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error` and
+  `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error`: the same two conclusions
+  for data that may depend on the gluing parameter, taking the pre-gluing error estimate as a
+  hypothesis; the two theorems above, and the gluing of a continuation cylinder into an end, are
+  derived from them.
 
 ## References
 
@@ -202,7 +208,212 @@ open Floer Real
 
 variable [FiniteDimensional ℝ V] {H : Puncture → ℝ → V → ℝ} {q : Puncture}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
-  {Ks Kt : ℝ × ℝ → V → ℝ}
+
+/-- **Gluing at an end of a pair of pants, from the pre-gluing error.** Let `(J, K_s^R, K_t^R)` be
+Floer data on `S` whose Hamiltonians may depend on the gluing parameter `R`. Let `u` be `C¹` on `S`
+with end `q` converging in `C¹` at the exponential rate `κ > 0` to a loop `x` of period one with
+`x' = X_{H_e}(x)`, and let `v` be `C¹`, of period one in `t`, converging to `x` at the same rate as
+`s → -∞`; let the derivatives of `u` in the cylindrical metric `ρ (ds² + dt²)` and of `v` be
+bounded. Let `2 < p < ∞`, and let the data satisfy the bounds of the Newton iteration
+`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` uniformly in `R`. If for
+every large `R` the pre-gluing error `ρ^(-1/2) F_R(w_R)` of `w_R = preglueEnd q x u v R` is at most
+`C_F e^{-κ R}` in `Lᵖ(S, ρ ds dt)` and the linearized operator
+`D_{w_R} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the data at `R` has a right inverse of norm at most
+`C₁`, then for every large `R` there is `ξ ∈ W^{1,p}_0(S)` of norm at most `C' e^{-κ R}` such that
+`w_R + ξ` solves the Floer equation of the data at `R` in jet form, read in the orthonormal frame
+of the cylindrical metric, almost everywhere on `S`. -/
+theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error
+    (ω : SymplecticForm V) {He : ℝ → V → ℝ} {Ks Kt : ℝ → ℝ × ℝ → V → ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (He t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z ∈ thricePuncturedSphereReal,
+      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJc : ContinuousOn (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hGc : ∀ R, ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)))
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
+    (hG'c : ∀ R, ContinuousOn (uncurry (G' R)) (thricePuncturedSphereReal ×ˢ univ))
+    {CJ : ℝ} {K L M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
+    (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
+    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
+    (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
+    (hF : ∃ CF, ∀ᶠ R in atTop,
+      MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
+            (preglueEnd q x u v R) z) p
+          (areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+        (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
+            (preglueEnd q x u v R) z) p
+          (areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
+          CF * exp (-(κ * R)))
+    {C₁ : ℝ}
+    (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
+        →L[ℝ] W1p V thricePuncturedSphereReal cylindricalWeight p,
+      (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
+        (preglueEnd q x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁) :
+    ∃ C', ∀ᶠ R in atTop, ∃ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p,
+      ‖ξ‖ ≤ C' * exp (-(κ * R)) ∧
+      ∀ᵐ z ∂(areaMeasure thricePuncturedSphereReal cylindricalWeight),
+        (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (1, 0) +
+            ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
+              z).2.1 +
+          (J z (preglueEnd q x u v R z +
+              continuousValue p hasBoundedGeometry_cylindricalWeight ξ z)).toLinearMap
+            ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1) +
+              ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
+                z).2.2) +
+          ω.floerConformalZerothOrder cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z
+            (preglueEnd q x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) =
+          0 := by
+  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
+  -- defect is `O(e^{-κ R})`, so the smallness condition of the iteration holds for large `R`.
+  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
+    hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
+    hdux hvx
+  obtain ⟨CF, hCF⟩ := hF
+  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
+    (2 * K + M * max B' 0 + N)
+  have hsmall : ∀ᶠ R in atTop, 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R))) < 1 := by
+    have h : Tendsto (fun R ↦ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))) atTop (𝓝 0) := by
+      simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp
+        (tendsto_id.const_mul_atTop hκ)).const_mul CF).const_mul (2 * C₁ ^ 2 * Λ)
+    exact h.eventually (gt_mem_nhds one_pos)
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  refine ⟨2 * C₁ * CF, ?_⟩
+  filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
+    ⟨Q, hQR, hQn⟩ hsm hR1
+  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
+  have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
+  have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
+  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
+    hJc (hGc R) hJ'c (hG'c R) hw hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R)
+    hQR hFm
+    ((by gcongr : 2 * ‖Q‖ ^ 2 * Λ * _ ≤ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))).trans_lt hsm)
+  refine ⟨ξ, hξn.trans ?_, hξ⟩
+  calc 2 * ‖Q‖ * _ ≤ 2 * C₁ * (CF * exp (-(κ * R))) := by gcongr
+    _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
+
+/-- **Gluing at an end of a pair of pants gives classical solutions, from the pre-gluing error.**
+Under the hypotheses of
+`exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error`, in the namespace
+`TauCeti.SymplecticForm`, with `1 ≤ ℓ ≤ ∞`, let moreover `u` and `v` be of class `C^ℓ`, the
+Hamiltonian `H_e` of the orbit of class `C^(ℓ+1)`, and on `S × V` the structures `J` of class `C^ℓ`
+and, for every `R`, the Hamiltonians `K_s^R`, `K_t^R` of class `C^(ℓ+1)`. Then for every large `R`
+there is a map `w`, of class `C^ℓ` on `S`, which solves the Floer equation of the data at `R` at
+every point of `S` and lies within `C' e^{-κ R}` of `w_R` at every point of the plane. -/
+theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error (ω : SymplecticForm V)
+    {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) {He : ℝ → V → ℝ} (hHe : ContDiff ℝ (ℓ + 1) (uncurry He))
+    {Ks Kt : ℝ → ℝ × ℝ → V → ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ ℓ u thricePuncturedSphereReal)
+    (hv : ContDiff ℝ ℓ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (He t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z ∈ thricePuncturedSphereReal,
+      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
+    (hJℓ : ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKsℓ : ∀ R, ContDiffOn ℝ (ℓ + 1) (uncurry (Ks R)) (thricePuncturedSphereReal ×ˢ univ))
+    (hKtℓ : ∀ R, ContDiffOn ℝ (ℓ + 1) (uncurry (Kt R)) (thricePuncturedSphereReal ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
+    (hG'c : ∀ R, ContinuousOn (uncurry (G' R)) (thricePuncturedSphereReal ×ˢ univ))
+    {CJ : ℝ} {K L M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
+    (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
+    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
+    (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
+    (hF : ∃ CF, ∀ᶠ R in atTop,
+      MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
+            (preglueEnd q x u v R) z) p
+          (areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+        (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
+            (preglueEnd q x u v R) z) p
+          (areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
+          CF * exp (-(κ * R)))
+    {C₁ : ℝ}
+    (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
+        →L[ℝ] W1p V thricePuncturedSphereReal cylindricalWeight p,
+      (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
+        (preglueEnd q x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V, ContDiffOn ℝ ℓ w thricePuncturedSphereReal ∧
+      (∀ z ∈ thricePuncturedSphereReal,
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) w z =
+          0) ∧
+      ∀ z, ‖w z - preglueEnd q x u v R z‖ ≤ C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ℓ + 1 := by
+    refine WithTop.coe_le_coe.2 ?_
+    calc (2 : ℕ∞) = 1 + 1 := by norm_num
+      _ ≤ ℓ + 1 := by gcongr
+  have hρ := hasBoundedGeometry_cylindricalWeight
+  -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
+  have hGc (R : ℝ) : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)))
+      (thricePuncturedSphereReal ×ˢ univ) :=
+    ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
+      (ω.contDiffOn_uncurry_floerZerothOrder hρ.isWeight.isOpen hJℓ (hKsℓ R)
+        (hKtℓ R)).continuousOn
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error
+    hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hvp hκ hux hdux hvx huB hvB hp hpt hJℓ.continuousOn hGc
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hF hQ
+  -- The orbit `x` is as regular as `H_e`, so `w_R` is `C^ℓ` on `S`.
+  have hxℓ : ContDiff ℝ ℓ x :=
+    (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hHe hx).of_le le_self_add
+  refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
+  filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
+  have hw := contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1
+  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
+  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
+  -- continuous linear map.
+  have hξ' := hξ.mono fun z hz ↦ by
+    rwa [← LinearMap.coe_toContinuousLinearMap' (J z _).toLinearMap] at hz
+  -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
+  refine ⟨fun z ↦ preglueEnd q x u v R z + continuousValue p hρ ξ z,
+    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJℓ (hKsℓ R) (hKtℓ R)
+      (hw.of_le hℓ') (.of_forall fun z ↦ hJ2 z _) hξ',
+    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
+      (hJℓ.of_le hℓ') ((hKsℓ R).of_le h2) ((hKtℓ R).of_le h2) (hw.of_le hℓ')
+      (.of_forall fun z ↦ hJ2 z _) hξ' hz, fun z ↦ ?_⟩
+  rw [add_sub_cancel_left, mul_assoc]
+  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
+        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
+    _ ≤ _ := by gcongr
+
+variable {Ks Kt : ℝ × ℝ → V → ℝ}
 
 /-- **Gluing a Floer cylinder to the end of a Floer pair of pants, given uniformly bounded right
 inverses.** Let `u` be a `C¹` Floer pair of pants on `S`, for data `(J, K_s, K_t)` equal to the
@@ -284,34 +495,13 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
           ω.floerConformalZerothOrder cylindricalWeight
             (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
             (preglueEnd q x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) =
-          0 := by
-  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
-  -- defect is `O(e^{-κ R})`, so the smallness condition of the iteration holds for large `R`.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
-    hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
-    hdux hvx
-  obtain ⟨CF, hCF⟩ := exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le
-    ω hH hHs hJe hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
-  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-    (2 * K + M * max B' 0 + N)
-  have hsmall : ∀ᶠ R in atTop, 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R))) < 1 := by
-    have h : Tendsto (fun R ↦ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))) atTop (𝓝 0) := by
-      simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hκ)).const_mul CF).const_mul (2 * C₁ ^ 2 * Λ)
-    exact h.eventually (gt_mem_nhds one_pos)
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨2 * C₁ * CF, ?_⟩
-  filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
-    ⟨Q, hQR, hQn⟩ hsm hR1
-  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
-  have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
-  have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
-    hJc hGc hJ'c hG'c hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQR hFm
-    ((by gcongr : 2 * ‖Q‖ ^ 2 * Λ * _ ≤ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))).trans_lt hsm)
-  refine ⟨ξ, hξn.trans ?_, hξ⟩
-  calc 2 * ‖Q‖ * _ ≤ 2 * C₁ * (CF * exp (-(κ * R))) := by gcongr
-    _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
+          0 :=
+  ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error (Ks := fun _ ↦ Ks)
+    (Kt := fun _ ↦ Kt) (G' := fun _ ↦ G') hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJc
+    (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L)
+    (fun _ ↦ hKs) (fun _ ↦ hKt)
+    (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le ω hH hHs hJe
+      hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p) hQ
 
 
 /-- **Gluing a Floer cylinder to the end of a Floer pair of pants gives classical Floer pairs of
@@ -380,54 +570,17 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
       (∀ z ∈ thricePuncturedSphereReal,
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z = 0) ∧
       ∀ z, ‖w z - preglueEnd q x u v R z‖ ≤ C' * exp (-(κ * R)) := by
-  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
   have h2 : (2 : ℕ∞) ≤ ℓ + 1 := by
     calc (2 : ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr
-  have hρ := hasBoundedGeometry_cylindricalWeight
-  -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
-  have hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt))
-      (thricePuncturedSphereReal ×ˢ univ) :=
-    ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-      (ω.contDiffOn_uncurry_floerZerothOrder hρ.isWeight.isOpen hJℓ hKsℓ hKtℓ).continuousOn
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add hH
-    (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJe hJeq hK hx hxp (hu.of_le hℓ') huF
-    (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ.continuousOn hGc hJ'c hG'c hJC
-    hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
-  -- The orbit `x` is as regular as the end Hamiltonian, so `w_R` is `C^ℓ` on `S`.
-  have hxℓ : ContDiff ℝ ℓ x := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField
-    (contDiff_uncurry_positiveEndHamiltonian hHs) hx).of_le le_self_add
-  refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
-  filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
-  have hw := contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
-  -- continuous linear map.
-  have hξ' : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (1, 0) +
-          ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-            z).2.1 +
-        (J z (preglueEnd q x u v R z + continuousValue p hρ ξ z)).toLinearMap.toContinuousLinearMap
-          ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1) +
-            ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-              z).2.2) +
-        ω.floerConformalZerothOrder cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
-          (preglueEnd q x u v R z + continuousValue p hρ ξ z) = 0 :=
-    hξ.mono fun z hz ↦ by rwa [LinearMap.coe_toContinuousLinearMap']
-  -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
-  refine ⟨fun z ↦ preglueEnd q x u v R z + continuousValue p hρ ξ z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJℓ hKsℓ hKtℓ (hw.of_le hℓ')
-      (.of_forall fun z ↦ hJ2 z _) hξ',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
-      (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2))
-      (hKtℓ.of_le (WithTop.coe_le_coe.2 h2)) (hw.of_le hℓ') (.of_forall fun z ↦ hJ2 z _) hξ' hz,
-    fun z ↦ ?_⟩
-  rw [add_sub_cancel_left, mul_assoc]
-  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
-        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
-    _ ≤ _ := by gcongr
+  exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error hℓ
+    (contDiff_uncurry_positiveEndHamiltonian hHs) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
+    (G' := fun _ ↦ G') hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJℓ (fun _ ↦ hKsℓ)
+    (fun _ ↦ hKtℓ) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
+    (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt)
+    (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le ω hH
+      (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJe hJeq hK hx hxp (hu.of_le (by exact_mod_cast hℓ))
+      huF (hv.of_le (by exact_mod_cast hℓ)) hvp hvF hκ hux hdux hvx hdvx p) hQ
 
 end SymplecticForm
 

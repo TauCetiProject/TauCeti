@@ -287,6 +287,17 @@ theorem contDiffOn_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Peri
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hv.contDiffAt
     ).contDiffWithinAt
 
+/-- **The pre-glued pair of pants is smooth on the end chart.** If `u` is `Cⁿ` on `S`, the loop `x`
+and the map `v` are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued pair of pants read in
+the positive end chart of `q` is `Cⁿ` on the half-plane `s > 0`. -/
+theorem contDiffOn_preglueEnd_comp_positiveEndChart {n : ℕ∞} (hx : ContDiff ℝ n x)
+    (hxper : Periodic x 1) (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hv : ContDiff ℝ n v)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 1 ≤ R) :
+    ContDiffOn ℝ n (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} := fun ζ hζ ↦
+  ((contDiffAt_preglueEnd_positiveEndChart hx hxper hvper hR
+    (contDiffAt_positiveEndChart_of_contDiffOn hu hζ) hv.contDiffAt).comp ζ
+    (contDiff_positiveEndChart q _).contDiffAt).contDiffWithinAt
+
 /-- **On the other ends the pre-glued pair of pants is `u`.** For `R > 1`, near a point of `S`
 with positive signed longitudinal coordinate on an end `p` other than the glued end `q`, the
 pre-glued pair of pants agrees with `u`. -/
