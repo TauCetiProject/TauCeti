@@ -577,8 +577,11 @@ theorem invCell_invCell {a b c d : D} {m : Loose a b} {n : Loose c d}
 /-- The inverse of a unit cell on an isomorphism is the unit cell of the inverse isomorphism. -/
 @[simp]
 theorem invCell_unitCell {a c : D} (f : a ⟶ c) [IsIso f] :
-    invCell (unitCell f) = unitCell (inv f) :=
-  invCell_eq_of_vcomp_eq_id (unitCell f) (unitCell (inv f)) (by simp)
+    invCell (unitCell f) = unitCell (inv f) := by
+  have h : IsIsoCell.toCellIso (unitCell f) = CellIso.unitCell (asIso f) :=
+    CellIso.ext_hom rfl
+  simpa only [IsIsoCell.toCellIso_inv, CellIso.unitCell_inv, asIso_inv] using
+    congrArg CellIso.inv h
 
 /-- The inverse of a horizontal composite of invertible cells is the horizontal composite of
 their inverses. -/
@@ -587,11 +590,11 @@ theorem invCell_hcomp {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'} {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     [IsIso f] [IsIso g] [IsIso h] (α : Cell m n f g) (β : Cell m' n' g h)
     [IsIsoCell α] [IsIsoCell β] :
-    invCell (hcomp α β) = hcomp (invCell α) (invCell β) :=
-  invCell_eq_of_vcomp_eq_id (hcomp α β) (hcomp (invCell α) (invCell β)) <| by
-    rw [← PseudoDoubleCategory.interchange _ _ _ _ (IsIso.hom_inv_id f) (IsIso.hom_inv_id g)
-      (IsIso.hom_inv_id h)]
-    simp
+    invCell (hcomp α β) = hcomp (invCell α) (invCell β) := by
+  have h : IsIsoCell.toCellIso (hcomp α β) =
+      (IsIsoCell.toCellIso α).hcomp (IsIsoCell.toCellIso β) :=
+    CellIso.ext_hom rfl
+  simpa only [IsIsoCell.toCellIso_inv, CellIso.hcomp_inv] using congrArg CellIso.inv h
 
 /-- Inverting the invertible vertical sides of a commuting square of cells yields the inverse
 commuting square. -/

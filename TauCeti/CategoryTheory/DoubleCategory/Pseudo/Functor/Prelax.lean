@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
@@ -177,14 +176,21 @@ theorem mapLooseArrow_obj (X : LooseArrow.{u₁, v₁, w₁, x₁} D) :
 theorem mapLooseArrow_map {X Y : LooseArrow.{u₁, v₁, w₁, x₁} D} (φ : X ⟶ Y) :
     F.mapLooseArrow.map φ = ⟨F.map φ.left, F.map φ.right, F.mapCell φ.cell⟩ := (rfl)
 
+/-- The loose-arrow functor `F.mapLooseArrow` forms a strict commuting square with the source
+projections `PseudoDoubleCategory.src` and the underlying tight functor `F.toFunctor`. -/
 theorem mapLooseArrow_comp_src :
     F.mapLooseArrow ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F.toFunctor :=
   rfl
 
+/-- The loose-arrow functor `F.mapLooseArrow` forms a strict commuting square with the target
+projections `PseudoDoubleCategory.tgt` and the underlying tight functor `F.toFunctor`. -/
 theorem mapLooseArrow_comp_tgt :
     F.mapLooseArrow ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F.toFunctor :=
   rfl
 
+/-- The loose-arrow functor `F.mapLooseArrow` commutes strictly with the paired source–target
+projections `PseudoDoubleCategory.srcTgt` and the product tight functor
+`F.toFunctor.prod F.toFunctor`. -/
 theorem mapLooseArrow_comp_srcTgt :
     F.mapLooseArrow ⋙ PseudoDoubleCategory.srcTgt E =
       PseudoDoubleCategory.srcTgt D ⋙ F.toFunctor.prod F.toFunctor :=

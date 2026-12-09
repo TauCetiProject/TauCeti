@@ -317,18 +317,18 @@ theorem whisker_exchange {F G : LaxDoubleFunctor D E} {H K' : LaxDoubleFunctor E
     whiskerRight τ H ≫ whiskerLeft G σ = whiskerLeft F σ ≫ whiskerRight τ K' :=
   ext_toPrelax (PrelaxTightTrans.whisker_exchange _ _)
 
-theorem hcomp_id (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
+theorem id_hcomp_id (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
     hcomp (𝟙 F) (𝟙 G) = 𝟙 (F.comp G) := by
   simp [hcomp_def]
 
 @[simp]
-theorem hcomp_id_left {F G : LaxDoubleFunctor D E} (H : LaxDoubleFunctor E K)
+theorem hcomp_id {F G : LaxDoubleFunctor D E} (H : LaxDoubleFunctor E K)
     (τ : F ⟶ G) :
     hcomp τ (𝟙 H) = whiskerRight τ H := by
   simp [hcomp_def]
 
 @[simp]
-theorem hcomp_id_right (F : LaxDoubleFunctor D E) {G H : LaxDoubleFunctor E K}
+theorem id_hcomp (F : LaxDoubleFunctor D E) {G H : LaxDoubleFunctor E K}
     (σ : G ⟶ H) :
     hcomp (𝟙 F) σ = whiskerLeft F σ := by
   simp [hcomp_def]
@@ -339,73 +339,54 @@ theorem hcomp_comp {F₁ F₂ F₃ : LaxDoubleFunctor D E} {G₁ G₂ G₃ : Lax
     hcomp (τ₁ ≫ τ₂) (σ₁ ≫ σ₂) = hcomp τ₁ σ₁ ≫ hcomp τ₂ σ₂ :=
   ext_toPrelax (PrelaxTightTrans.hcomp_comp _ _ _ _)
 
+/-- Left unitor coherence for left whiskering by `LaxDoubleFunctor.id D`, transporting along
+`LaxDoubleFunctor.id_comp`. -/
 theorem whiskerLeft_id_comp {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
     whiskerLeft (LaxDoubleFunctor.id D) τ ≫ eqToHom (LaxDoubleFunctor.id_comp G) =
       eqToHom (LaxDoubleFunctor.id_comp F) ≫ τ := by
-  refine ext_toPrelax (PrelaxTightTrans.ext' (fun a => ?_) (fun m => ?_))
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_app_self _ _ a (τ.app a) HEq.rfl).trans
-      (PrelaxTightTrans.eqToHom_vcomp_app_self _ _ a (τ.app a) HEq.rfl).symm
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_appLoose_heq _ _ m).trans
-      (PrelaxTightTrans.eqToHom_vcomp_appLoose_heq _ _ m).symm
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.whiskerLeft_id_comp τ.toPrelaxTightTrans
 
+/-- Right unitor coherence for right whiskering by `LaxDoubleFunctor.id E`, transporting along
+`LaxDoubleFunctor.comp_id`. -/
 theorem whiskerRight_comp_id {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
     whiskerRight τ (LaxDoubleFunctor.id E) ≫ eqToHom (LaxDoubleFunctor.comp_id G) =
       eqToHom (LaxDoubleFunctor.comp_id F) ≫ τ := by
-  refine ext_toPrelax (PrelaxTightTrans.ext' (fun a => ?_) (fun m => ?_))
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_app_self _ _ a _ HEq.rfl).trans
-      (PrelaxTightTrans.eqToHom_vcomp_app_self _ _ a _ HEq.rfl).symm
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_appLoose_heq _ _ m).trans
-      (PrelaxTightTrans.eqToHom_vcomp_appLoose_heq _ _ m).symm
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, whiskerRight_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.whiskerRight_comp_id τ.toPrelaxTightTrans
 
+/-- Associativity coherence for iterated right whiskering, transporting along
+`LaxDoubleFunctor.comp_assoc`. -/
 theorem whiskerRight_comp_assoc {F G : LaxDoubleFunctor D E} (τ : F ⟶ G)
     (H : LaxDoubleFunctor E K) (L : LaxDoubleFunctor K L) :
     whiskerRight (whiskerRight τ H) L ≫ eqToHom (LaxDoubleFunctor.comp_assoc G H L) =
       eqToHom (LaxDoubleFunctor.comp_assoc F H L) ≫ whiskerRight τ (H.comp L) := by
-  refine ext_toPrelax (PrelaxTightTrans.ext' (fun a => ?_) (fun m => ?_))
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_app_self _ _ a _ HEq.rfl).trans
-      (PrelaxTightTrans.eqToHom_vcomp_app_self _ _ a _ HEq.rfl).symm
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_appLoose_heq _ _ m).trans
-      (PrelaxTightTrans.eqToHom_vcomp_appLoose_heq _ _ m).symm
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, whiskerRight_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.whiskerRight_comp_assoc τ.toPrelaxTightTrans _ _
 
+/-- Associativity coherence intertwining left and right whiskering, transporting along
+`LaxDoubleFunctor.comp_assoc`. -/
 theorem whisker_assoc (F : LaxDoubleFunctor D E) {G H : LaxDoubleFunctor E K}
     (τ : G ⟶ H) (L : LaxDoubleFunctor K L) :
     whiskerRight (whiskerLeft F τ) L ≫ eqToHom (LaxDoubleFunctor.comp_assoc F H L) =
       eqToHom (LaxDoubleFunctor.comp_assoc F G L) ≫ whiskerLeft F (whiskerRight τ L) := by
-  refine ext_toPrelax (PrelaxTightTrans.ext' (fun a => ?_) (fun m => ?_))
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_app_self _ _ a _ HEq.rfl).trans
-      (PrelaxTightTrans.eqToHom_vcomp_app_self _ _ a _ HEq.rfl).symm
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_appLoose_heq _ _ m).trans
-      (PrelaxTightTrans.eqToHom_vcomp_appLoose_heq _ _ m).symm
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans,
+    whiskerRight_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.whisker_assoc _ τ.toPrelaxTightTrans _
 
+/-- Associativity coherence for iterated left whiskering, transporting along
+`LaxDoubleFunctor.comp_assoc`. -/
 theorem whiskerLeft_comp_assoc (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
     {H K' : LaxDoubleFunctor K L} (τ : H ⟶ K') :
     whiskerLeft (F.comp G) τ ≫ eqToHom (LaxDoubleFunctor.comp_assoc F G K') =
       eqToHom (LaxDoubleFunctor.comp_assoc F G H) ≫ whiskerLeft F (whiskerLeft G τ) := by
-  refine ext_toPrelax (PrelaxTightTrans.ext' (fun a => ?_) (fun m => ?_))
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_app_self _ _ a _ HEq.rfl).trans
-      (PrelaxTightTrans.eqToHom_vcomp_app_self _ _ a _ HEq.rfl).symm
-  · rw [comp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans, comp_toPrelaxTightTrans,
-      eqToHom_toPrelaxTightTrans]
-    exact (PrelaxTightTrans.vcomp_eqToHom_appLoose_heq _ _ m).trans
-      (PrelaxTightTrans.eqToHom_vcomp_appLoose_heq _ _ m).symm
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.whiskerLeft_comp_assoc _ _ τ.toPrelaxTightTrans
 
 /-! ### Isomorphisms -/
 
