@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Analysis.Normed.Group.FiniteSum
 
 /-!
 # The componentwise backward error of a linear system
@@ -57,12 +58,6 @@ theorem norm_sub_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fi
   refine (norm_sub_le _ _).trans (add_le_add ?_ hΔb)
   simpa only [mul_assoc] using hrow
 
-/-- The denominator `∑ j, E i j ‖y j‖ + f i` is nonnegative when `E` and `f` are. -/
-private theorem sum_mul_norm_add_nonneg {α m n : Type*} [SeminormedAddGroup α] [Fintype n]
-    {E : Matrix m n ℝ} {f : m → ℝ} (hE : ∀ i j, 0 ≤ E i j) (hf : ∀ i, 0 ≤ f i) (y : n → α)
-    (i : m) : 0 ≤ ∑ j, E i j * ‖y j‖ + f i :=
-  add_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (hE i j) (norm_nonneg _)) (hf i)
-
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype n]
 
 /-- The perturbation of Oettli and Prager: if `E` and `f` are entrywise nonnegative and each row
@@ -78,7 +73,8 @@ theorem exists_norm_le_div_mul_and_add_mulVec_eq_add
       (∀ i, ‖Δb i‖ ≤ ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) * f i) ∧
       (A + ΔA) *ᵥ y = b + Δb := by
   set D : m → ℝ := fun i => ∑ j, E i j * ‖y j‖ + f i with hD
-  have hD0 : ∀ i, 0 ≤ D i := sum_mul_norm_add_nonneg hE hf y
+  have hD0 : ∀ i, 0 ≤ D i := fun i =>
+    add_nonneg (TauCeti.sum_mul_norm_nonneg (fun j _ => hE i j) y) (hf i)
   -- a unit-modulus phase `c j` turns `y j` into `‖y j‖`
   choose c hc1 hcx using fun j => RCLike.exists_norm_eq_mul_self (y j)
   set d : m → 𝕜 := fun i => (b - A *ᵥ y) i / (D i : 𝕜)
@@ -115,7 +111,8 @@ theorem isLeast_componentwise_backwardError [Finite m]
     IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix m n 𝕜) (Δb : m → 𝕜),
       (∀ i j, ‖ΔA i j‖ ≤ ε * E i j) ∧ (∀ i, ‖Δb i‖ ≤ ε * f i) ∧ (A + ΔA) *ᵥ y = b + Δb}
       (⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)) := by
-  have hD0 : ∀ i, 0 ≤ ∑ j, E i j * ‖y j‖ + f i := sum_mul_norm_add_nonneg hE hf y
+  have hD0 : ∀ i, 0 ≤ ∑ j, E i j * ‖y j‖ + f i := fun i =>
+    add_nonneg (TauCeti.sum_mul_norm_nonneg (fun j _ => hE i j) y) (hf i)
   have hle : ∀ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) ≤
       ⨆ i, ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i) := fun i =>
     le_ciSup (Set.finite_range fun i => ‖(b - A *ᵥ y) i‖ / (∑ j, E i j * ‖y j‖ + f i)).bddAbove i
