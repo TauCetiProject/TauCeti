@@ -155,7 +155,8 @@ not made here.
   changing the collapse map multiplies it by the class of the track of the homotopy at `x_max`.
 * `coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom` (in the namespace
   `TauCeti.IsAdaptedPseudoGradient`): a continuation map along `φ` between Morse functions
-  multiplies it by the class of the continuation chain from one maximum to the other.
+  multiplies it by the class of the continuation chain from one maximum to the other, when no
+  other critical point of index `n` of the first function has a chain into the second maximum.
 
 ## References
 
