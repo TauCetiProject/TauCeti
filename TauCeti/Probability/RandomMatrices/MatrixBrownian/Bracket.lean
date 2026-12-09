@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
-public import TauCeti.Probability.RandomMatrices.MatrixBrownian
+public import TauCeti.Probability.RandomMatrices.MatrixBrownian.Basic
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Covariance
 
 /-!
@@ -32,8 +32,6 @@ covariance identities of the ensemble.
 
 ## Main results
 
-* `TauCeti.Probability.re_trace_mul_matrixBrownian`: `Re tr (X H(t))` as a constant plus a
-  linear combination of the coordinates.
 * `TauCeti.Probability.tendstoInMeasure_covariationSum_re_trace_mul_matrixBrownian`: the limit
   of the cross-increment sums for all complex matrices `X` and `Y` and every `β`, as a sum over
   the coordinate directions.
@@ -60,17 +58,6 @@ namespace TauCeti
 namespace Probability
 
 variable {Ω : Type*} {β n : ℕ} {H₀ : Matrix (Fin n) (Fin n) ℂ} {B : Fin n × Fin n → ℝ≥0 → Ω → ℝ}
-
-/-- The real part of the trace of `X` times matrix Brownian motion is its value at the start
-plus the combination of the coordinates `B ab` with the coefficients `Re tr (X E ab)`, for the
-coordinate directions `E ab = gaussianEnsemble β n (Pi.single ab 1)`. -/
-theorem re_trace_mul_matrixBrownian (X : Matrix (Fin n) (Fin n) ℂ) (t : ℝ≥0) (ω : Ω) :
-    (X * matrixBrownian β n H₀ B t ω).trace.re = (X * H₀).trace.re +
-      ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re * B ab t ω := by
-  rw [matrixBrownian_def, gaussianEnsemble_eq_sum_smul_single, Matrix.mul_add, trace_add,
-    Complex.add_re, Matrix.mul_sum, trace_sum, Complex.re_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun ab _ ↦ ?_)
-  rw [Matrix.mul_smul, trace_smul, Complex.smul_re, smul_eq_mul, mul_comm]
 
 variable [MeasurableSpace Ω] {P : Measure Ω} {ι : Type*} {l : Filter ι} {N : ι → ℕ}
   {grid : ∀ k, Fin (N k + 1) → ℝ≥0} {a b : ℝ≥0} {δ : ι → ℝ}
