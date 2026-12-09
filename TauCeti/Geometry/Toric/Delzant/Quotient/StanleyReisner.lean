@@ -99,46 +99,6 @@ attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 /-- The coefficients `ULift ℤ` of integral Euler and Chern classes. -/
 local notation "𝐙" => ModuleCat.of ℤ (ULift ℤ)
 
-/-! ### Classes supported off open sets -/
-
-section Support
-
-variable {X : TopCat.{0}}
-
-/-- A class coming from `Hⁿ(X, S)` comes from `Hⁿ(X, S')` for every `S' ⊆ S`. -/
-private theorem mem_range_singularCohomologyπ_of_subset {S S' : Set X} (h : S' ⊆ S) {n : ℕ}
-    {x : X.singularCohomology 𝐙 ℤ 𝐙 n}
-    (hx : x ∈ range ((TopPair.ofSubset S).singularCohomologyπ 𝐙 ℤ 𝐙 n)) :
-    x ∈ range ((TopPair.ofSubset S').singularCohomologyπ 𝐙 ℤ 𝐙 n) := by
-  obtain ⟨a, rfl⟩ := hx
-  exact ⟨_, ConcreteCategory.congr_hom
-    (TopPair.singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ
-      (R := 𝐙) (k := ℤ) (M := 𝐙) (fun _ hx ↦ h hx) n) a⟩
-
-/-- The cup product of classes coming from `Hᵖ(X, U)` and `H^q(X, V)`, for open `U` and `V`, comes
-from `Hⁿ(X, U ∪ V)`, through the relative cup product. -/
-private theorem singularCup_mem_range_singularCohomologyπ {U V : Set X} (hU : IsOpen U)
-    (hV : IsOpen V) {p q n : ℕ} (h : p + q = n) {x : X.singularCohomology 𝐙 ℤ 𝐙 p}
-    {y : X.singularCohomology 𝐙 ℤ 𝐙 q}
-    (hx : x ∈ range ((TopPair.ofSubset U).singularCohomologyπ 𝐙 ℤ 𝐙 p))
-    (hy : y ∈ range ((TopPair.ofSubset V).singularCohomologyπ 𝐙 ℤ 𝐙 q)) :
-    X.singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
-        p q n h x y ∈ range ((TopPair.ofSubset (U ∪ V)).singularCohomologyπ 𝐙 ℤ 𝐙 n) := by
-  obtain ⟨a, rfl⟩ := hx
-  obtain ⟨b, rfl⟩ := hy
-  exact ⟨_, TopCat.singularCohomologyπ_singularRelativeCup ℤ _ _ U V
-    (hU.preimage continuous_subtypeVal) (hV.preimage continuous_subtypeVal) p q n h a b⟩
-
-/-- A class coming from `Hⁿ(X, X)` vanishes. -/
-private theorem eq_zero_of_mem_range_singularCohomologyπ {S : Set X} (hS : S = univ) {n : ℕ}
-    {x : X.singularCohomology 𝐙 ℤ 𝐙 n}
-    (hx : x ∈ range ((TopPair.ofSubset S).singularCohomologyπ 𝐙 ℤ 𝐙 n)) : x = 0 := by
-  subst hS
-  obtain ⟨a, rfl⟩ := hx
-  exact ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_ofSubset_univ _ _) a
-
-end Support
-
 /-- The complement `{x | ⟨μ_Δ x, u_j⟩ ≠ c_j}` of the `j`-th facet divisor is open. -/
 private theorem isOpen_setOf_reducedMomentMap_apply_ne {ι N V : Type} [AddCommGroup N]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N}
@@ -148,6 +108,18 @@ private theorem isOpen_setOf_reducedMomentMap_apply_ne {ι N V : Type} [AddCommG
       DelzantQuotient.reducedMomentMap hβ x (i (u j)) ≠ c j} :=
   isOpen_ne_fun ((ContinuousLinearMap.apply ℝ ℝ (i (u j))).continuous.comp
     (DelzantQuotient.continuous_reducedMomentMap hβ)) continuous_const
+
+/-- For a nonface `s`, every point of `M_Δ` lies off the divisor of one of the facets in `s`. -/
+private theorem exists_reducedMomentMap_apply_ne_of_isNonface {ι N V : Type} [AddCommGroup N]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N}
+    {c : ι → ℝ} [Fintype ι]
+    (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) {s : Finset ι}
+    (hs : IsNonface i u c s) (x : DelzantQuotient i u c) :
+    ∃ j ∈ s, DelzantQuotient.reducedMomentMap hβ x (i (u j)) ≠ c j := by
+  by_contra hx
+  push Not at hx
+  exact isNonface_def.1 hs _ (DelzantQuotient.reducedMomentMap_mem_facetPolyhedron hβ x)
+    fun j hj ↦ mem_activeSet_facetPairing.2 (hx j hj)
 
 namespace IsDelzant
 
@@ -202,8 +174,7 @@ theorem singularCohomologyMap_facetClass_eq_zero
       {x : TopCat.of (DelzantQuotient i u c) |
         DelzantQuotient.reducedMomentMap hβ x (i (u j)) ≠ c j}).map 2 (hΔ.facetClass hi j) = 0 := by
   obtain ⟨a, ha⟩ := hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j
-  rw [← ha, ← ConcreteCategory.comp_apply, TopPair.singularCohomologyπ_comp_singularCohomologyMap]
-  rfl
+  rw [← ha, TopPair.singularCohomologyπ_comp_singularCohomologyMap_apply]
 
 /-! ### Products of facet classes -/
 
@@ -247,7 +218,7 @@ theorem facetMonomial_mem_range_singularCohomologyπ
   induction l with
   | nil =>
     -- The empty union is empty, and `Hⁿ(X, ∅) ⟶ Hⁿ(X)` is an isomorphism.
-    refine mem_range_singularCohomologyπ_of_subset (S := ∅) (fun x hx ↦ by simp at hx) ?_
+    refine TopPair.mem_range_singularCohomologyπ_of_subset (S := ∅) (fun x hx ↦ by simp at hx) ?_
     have : IsEmpty (TopPair.ofSubset (∅ : Set (TopCat.of (DelzantQuotient i u c)))).snd :=
       ⟨fun x ↦ notMem_empty _ x.property⟩
     exact (ConcreteCategory.bijective_of_isIso
@@ -263,9 +234,11 @@ theorem facetMonomial_mem_range_singularCohomologyπ
         simp
       rw [h]
       exact isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ isOpen_setOf_reducedMomentMap_apply_ne hβ k
-    refine mem_range_singularCohomologyπ_of_subset ?_ (singularCup_mem_range_singularCohomologyπ
-      (isOpen_setOf_reducedMomentMap_apply_ne hβ j) hopen' _
-      (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j) ih)
+    refine TopPair.mem_range_singularCohomologyπ_of_subset ?_
+      (TopCat.singularCup_mem_range_singularCohomologyπ ℤ _ _
+        ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
+        (hopen'.preimage continuous_subtypeVal) _
+        (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j) ih)
     rintro x ⟨k, hk, hx⟩
     rcases List.mem_cons.1 hk with rfl | hk
     · exact Or.inl hx
@@ -278,14 +251,12 @@ theorem facetMonomial_mem_range_singularCohomologyπ
 theorem facetMonomial_eq_zero_of_isNonface {s : Finset ι} (hs : IsNonface i u c s) {l : List ι}
     (hl : ∀ j ∈ s, j ∈ l) : hΔ.facetMonomial hi l = 0 := by
   have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
-  refine eq_zero_of_mem_range_singularCohomologyπ ?_
+  refine TopPair.eq_zero_of_mem_range_singularCohomologyπ ?_
     (hΔ.facetMonomial_mem_range_singularCohomologyπ hi hβ l)
   -- Every point of `M_Δ` lies off the divisor of one of the facets.
-  refine eq_univ_of_forall fun x ↦ by_contra fun hx ↦ ?_
-  refine isNonface_def.1 hs _ (DelzantQuotient.reducedMomentMap_mem_facetPolyhedron hβ x)
-    fun j hj ↦ ?_
-  rw [mem_activeSet_facetPairing]
-  exact by_contra fun hne ↦ hx ⟨j, hl j hj, hne⟩
+  refine eq_univ_of_forall fun x ↦ ?_
+  obtain ⟨j, hj, hne⟩ := exists_reducedMomentMap_apply_ne_of_isNonface hβ hs x
+  exact ⟨j, hl j hj, hne⟩
 
 /-- **Disjoint facets.** If the facets `j` and `k` of the Delzant polytope `Δ` do not meet, then
 the product `D_j ⌣ D_k` of their facet classes vanishes in `H⁴(M_Δ; ℤ)`. -/
@@ -295,22 +266,19 @@ theorem singularCup_facetClass_facetClass_eq_zero [DecidableEq ι] {j k : ι}
       (ModuleCat.uliftTensorSelfIso ℤ).hom 2 2 4 rfl (hΔ.facetClass hi j)
         (hΔ.facetClass hi k) = 0 := by
   have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
-  have h := singularCup_mem_range_singularCohomologyπ (p := 2) (q := 2) (n := 4)
-    (isOpen_setOf_reducedMomentMap_apply_ne hβ j) (isOpen_setOf_reducedMomentMap_apply_ne hβ k)
+  have h := TopCat.singularCup_mem_range_singularCohomologyπ ℤ (p := 2) (q := 2) (n := 4)
+    (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
+    ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
+    ((isOpen_setOf_reducedMomentMap_apply_ne hβ k).preimage continuous_subtypeVal)
     rfl (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j)
     (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ k)
-  refine eq_zero_of_mem_range_singularCohomologyπ ?_ h
+  refine TopPair.eq_zero_of_mem_range_singularCohomologyπ ?_ h
   -- Every point of `M_Δ` lies off one of the two facet divisors.
-  refine eq_univ_of_forall fun x ↦ by_contra fun hx ↦ ?_
-  rw [mem_union, not_or] at hx
-  refine isNonface_def.1 hjk _ (DelzantQuotient.reducedMomentMap_mem_facetPolyhedron hβ x)
-    fun l hl ↦ ?_
-  rw [mem_activeSet_facetPairing]
-  rcases Finset.mem_insert.1 hl with hl | hl
-  · rw [hl]
-    exact not_not.1 hx.1
-  · rw [Finset.mem_singleton.1 hl]
-    exact not_not.1 hx.2
+  refine eq_univ_of_forall fun x ↦ ?_
+  obtain ⟨l, hl, hne⟩ := exists_reducedMomentMap_apply_ne_of_isNonface hβ hjk x
+  rcases Finset.mem_insert.1 hl with rfl | hl
+  · exact Or.inl hne
+  · exact Or.inr (Finset.mem_singleton.1 hl ▸ hne)
 
 end IsDelzant
 
