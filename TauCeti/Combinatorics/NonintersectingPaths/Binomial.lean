@@ -74,8 +74,7 @@ theorem det_choose_eq_disjointWeight {n : ℕ} {r c : Fin n → ℕ} (hr : Monot
   -- `P i` then starts below the path `P k` on the vertical axis and ends to its left.
   obtain ⟨i, k, hik, hσ'⟩ : ∃ i k, i < k ∧ σ k < σ i := by
     by_contra! H
-    exact hσ ((Equiv.Perm.monotone_iff σ).mp fun i k hle ↦
-      hle.eq_or_lt.elim (fun h ↦ h ▸ le_rfl) (H i k))
+    exact hσ ((Equiv.Perm.monotone_iff σ).mp (monotone_iff_forall_lt.mpr H))
   obtain ⟨w, hw, hw'⟩ := LatticeQuiver.exists_mem_vertices_of_crossing (P i) (P k) le_rfl
     (by simpa using hr hσ'.le) (by simpa using hc hik.le) (by simpa using hc hik.le)
   exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'

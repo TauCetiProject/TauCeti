@@ -52,10 +52,7 @@ of the quiver are the unit east steps `(x, y) ⟶ (x + 1, y)` and the unit north
 
 namespace LatticeQuiver
 
-/-- The points of the lattice quiver are the points of `ℤ × ℤ`.
-
-This definition is exposed so that its projection lemmas hold by `rfl`. -/
-@[expose]
+/-- The points of the lattice quiver are the points of `ℤ × ℤ`. -/
 def equivProd : LatticeQuiver ≃ ℤ × ℤ where
   toFun w := (w.x, w.y)
   invFun w := ⟨w.1, w.2⟩
@@ -63,12 +60,12 @@ def equivProd : LatticeQuiver ≃ ℤ × ℤ where
 /-- A point of the lattice quiver corresponds to the pair of its coordinates. -/
 @[simp]
 theorem equivProd_apply (w : LatticeQuiver) : equivProd w = (w.x, w.y) :=
-  rfl
+  (rfl)
 
 /-- A pair of integers corresponds to the point with those coordinates. -/
 @[simp]
 theorem equivProd_symm_apply (w : ℤ × ℤ) : equivProd.symm w = ⟨w.1, w.2⟩ :=
-  rfl
+  (rfl)
 
 /-- An arrow `u ⟶ v` is a unit east or north step: `v` is weakly north-east of `u` and its level
 `v.x + v.y` is one more than that of `u`. -/
