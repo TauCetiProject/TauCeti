@@ -34,18 +34,14 @@ local notation "A" => 𝔸[K]
 local notation "Af" => FiniteAdeleRing (𝓞 K) K
 local notation "Q" => A ⧸ AdeleRing.principalSubgroup (𝓞 K) K
 
-namespace NumberField.AdeleRing
+namespace TauCeti.GlobalNumberFields
 
 /-- The finite adeles have dense image in the additive adele class group. -/
 theorem denseRange_quotient_mk_finite : DenseRange (fun z : Af ↦ (↑((0, z) : A) : Q)) := by
-  refine ((principalSubgroup (𝓞 K) K).denseRange_quotient_mk_zero_prod_iff).2 ?_
+  refine ((AdeleRing.principalSubgroup (𝓞 K) K).denseRange_quotient_mk_zero_prod_iff).2 ?_
   refine (InfiniteAdeleRing.denseRange_algebraMap K).mono ?_
   rintro _ ⟨x, rfl⟩
-  exact ⟨⟨algebraMap K A x, ⟨x, rfl⟩⟩, algebraMap_fst_def (𝓞 K) K x⟩
-
-end NumberField.AdeleRing
-
-namespace TauCeti.GlobalNumberFields
+  exact ⟨⟨algebraMap K A x, ⟨x, rfl⟩⟩, AdeleRing.algebraMap_fst_def (𝓞 K) K x⟩
 
 variable {ι V : Type*} [SeminormedAddGroup V]
 
@@ -101,7 +97,7 @@ theorem forall_normSqOnQuotient_le_iff {f : (ι → A) → V} (hf : Continuous (
     (hperiod : ∀ (γ : ι → K) x, ‖f ((fun i ↦ algebraMap K A (γ i)) + x)‖ = ‖f x‖) {M : ℝ} :
     (∀ x, normSqOnQuotient f hf hperiod x ≤ M) ↔ ∀ z : ι → Af, ‖f (fun i ↦ (0, z i))‖ ^ 2 ≤ M := by
   have hd : DenseRange (fun z : ι → Af ↦ q (fun i ↦ (0, z i))) :=
-    DenseRange.piMap fun _ : ι ↦ AdeleRing.denseRange_quotient_mk_finite (K := K)
+    DenseRange.piMap fun _ : ι ↦ denseRange_quotient_mk_finite (K := K)
   exact ⟨fun h z ↦ by simpa only [normSqOnQuotient_mk] using h (fun i ↦ ((0, z i) : A)),
     fun h ↦ isClosed_property hd (isClosed_le (map_continuous _) continuous_const) fun z ↦
       (normSqOnQuotient_mk f hf hperiod (fun i ↦ (0, z i))).symm ▸ h z⟩
