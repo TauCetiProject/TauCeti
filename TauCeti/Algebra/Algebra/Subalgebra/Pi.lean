@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Algebra.Subalgebra.Pi
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
@@ -42,6 +43,13 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
 `i` and `0` at `j`, and the product of these is the indicator `Pi.single i 1` of `i`
 (`Subalgebra.single_one_mem_of_separatesPoints`).
 
+## Product subalgebras
+
+A subalgebra of a finite product `∀ i, B i` is the product (`Subalgebra.pi`) of its coordinate
+projections exactly when it contains the coordinate idempotents `Pi.single i 1`
+(`Subalgebra.eq_pi_map_evalAlgHom_iff`). For instance the subring `{(a, b) ∈ ℤ² | a ≡ b mod 2}` of
+`ℚ²` is not a product of subrings of the factors, since it does not contain `(1, 0)`.
+
 ## Main results
 
 * `Subalgebra.isUnit_iff_forall_isUnit_apply_of_isIntegral`: an element of a subalgebra of an
@@ -58,6 +66,8 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
+* `Subalgebra.eq_pi_map_evalAlgHom_iff`: a subalgebra of a finite product is the product of its
+  coordinate projections exactly when it contains every `Pi.single i 1`.
 -/
 
 public section
@@ -241,5 +251,31 @@ theorem eq_top_of_separatesPoints (h : (S : Set (ι → K)).SeparatesPoints) : S
   exact S.smul_mem (single_one_mem_of_separatesPoints h i) _
 
 end SeparatesPoints
+
+section Product
+
+variable {R ι : Type*} [CommSemiring R] [Finite ι] {B : ι → Type*} [∀ i, Semiring (B i)]
+  [∀ i, Algebra R (B i)]
+
+/-- **Product subalgebras of a finite product.** A subalgebra `S` of a finite product
+`∀ i, B i` is the product of its coordinate projections exactly when it contains the coordinate
+idempotents `Pi.single i 1`. -/
+theorem eq_pi_map_evalAlgHom_iff [DecidableEq ι] {S : Subalgebra R (∀ i, B i)} :
+    S = pi Set.univ (fun i ↦ S.map (Pi.evalAlgHom R B i)) ↔ ∀ i, Pi.single i 1 ∈ S := by
+  have := Fintype.ofFinite ι
+  refine ⟨fun h i ↦ h ▸ fun j _ ↦ ?_, fun h ↦ ?_⟩
+  · rcases eq_or_ne j i with rfl | hji
+    · exact ⟨1, S.one_mem, by simp⟩
+    · exact ⟨0, S.zero_mem, by simp [hji]⟩
+  refine le_antisymm (fun x hx i _ ↦ ⟨x, hx, rfl⟩) fun x hx ↦ ?_
+  choose y hy hyx using fun i ↦ hx i (Set.mem_univ i)
+  -- `x` agrees with `y i` at `i`, so it is the sum of the products `Pi.single i 1 * y i`
+  have hsum : x = ∑ i, Pi.single i 1 * y i := by
+    funext j
+    rw [Finset.sum_apply, Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij.symm]) (by simp)]
+    simp [← hyx j]
+  exact hsum ▸ S.sum_mem fun i _ ↦ S.mul_mem (h i) (hy i)
+
+end Product
 
 end Subalgebra

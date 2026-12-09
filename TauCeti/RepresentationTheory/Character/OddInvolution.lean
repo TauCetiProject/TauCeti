@@ -19,6 +19,7 @@ import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RingTheory.Pseudocharacter.Basic
 
 /-!
 # Rank-two representations from a trace with an odd involution
@@ -72,52 +73,27 @@ section TraceAlgebra
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
-/-- A linear form `τ` on an algebra satisfying the identities of the trace of a rank-two
-representation: `τ 1 = 2`, `τ (u v) = τ (v u)`, and the polarized Cayley–Hamilton identity. -/
-private structure IsRankTwoTrace (τ : A →ₗ[K] K) : Prop where
-  map_one : τ 1 = 2
-  comm : ∀ u v, τ (u * v) = τ (v * u)
-  identity : ∀ u v w, τ (u * v * w) + τ (u * w * v) - τ (u * w) * τ v - τ (w * v) * τ u -
-      τ (v * u) * τ w + τ u * τ v * τ w = 0
+namespace IsPseudocharacter
 
-namespace IsRankTwoTrace
-
-variable {τ : A →ₗ[K] K} (hτ : IsRankTwoTrace τ)
+variable {τ : A →ₗ[K] K} (hτ : IsPseudocharacter τ 2)
 include hτ
 
 /-- Cyclic invariance of `τ`, with both sides given up to reassociation. -/
 private lemma cyc (p q : A) {s r : A} (hs : s = p * q) (hr : q * p = r) : τ s = τ r := by
-  rw [hs, hτ.comm, hr]
-
-/-- For an idempotent `f` of trace one, `f A f` is the line `K f` modulo the kernel of the trace
-pairing: `τ (f y f w) = τ (f y) τ (f w)`. -/
-private lemma trace_mul_idem {f : A} (hf : IsIdempotentElem f) (hf1 : τ f = 1) (y w : A) :
-    τ (f * y * f * w) = τ (f * y) * τ (f * w) := by
-  set z := f * y * f with hz
-  have hfz : f * z = z := by rw [hz, ← mul_assoc, ← mul_assoc, hf.eq]
-  have hzf : z * f = z := by rw [hz, mul_assoc, hf.eq]
-  have h := hτ.identity f z w
-  have h1 : τ (f * w * z) = τ (z * w) := by rw [hτ.comm, ← mul_assoc, hzf]
-  have h3 : τ z = τ (f * y) := by rw [hz, hτ.comm, ← mul_assoc, hf.eq]
-  rw [hfz, h1, hτ.comm w z, hzf, hf1] at h
-  rw [← h3]
-  linear_combination h
-
-private lemma trace_one_sub {e : A} (he1 : τ e = 1) : τ (1 - e) = 1 := by
-  rw [map_sub, hτ.map_one, he1]; norm_num
+  rw [hs, hτ.map_mul_comm, hr]
 
 variable {e : A} (he : IsIdempotentElem e) (he1 : τ e = 1)
 include he he1
 
-/-- `trace_mul_idem` for the complementary idempotent `1 - e`. -/
+/-- `map_mul_mul_mul_of_isIdempotentElem` for the complementary idempotent `1 - e`. -/
 private lemma trace_mul_idem' (y w : A) :
     τ ((1 - e) * y * (1 - e) * w) = τ ((1 - e) * y) * τ ((1 - e) * w) :=
-  hτ.trace_mul_idem he.one_sub (hτ.trace_one_sub he1) y w
+  hτ.map_mul_mul_mul_of_isIdempotentElem he.one_sub (hτ.map_one_sub_eq_one he1) y w
 
 private lemma trace_mul_mul (y z : A) :
     τ (e * (y * z)) = τ (e * y) * τ (e * z) + τ (e * y * (1 - e) * z) := by
   rw [show e * (y * z) = e * y * e * z + e * y * (1 - e) * z by noncomm_ring, map_add,
-    hτ.trace_mul_idem he he1]
+    hτ.map_mul_mul_mul_of_isIdempotentElem he he1]
 
 private lemma trace_one_sub_mul_mul (y z : A) :
     τ ((1 - e) * (y * z)) = τ (e * z * (1 - e) * y) + τ ((1 - e) * y) * τ ((1 - e) * z) := by
@@ -130,7 +106,8 @@ private lemma trace_one_sub_mul_mul (y z : A) :
 private lemma trace_offDiag_mul_left (y z z₀ : A) :
     τ (e * (y * z) * (1 - e) * z₀) =
       τ (e * y) * τ (e * z * (1 - e) * z₀) + τ (e * y * (1 - e) * z₀) * τ ((1 - e) * z) := by
-  have h₁ := hτ.trace_mul_idem he he1 y (z * (1 - e) * z₀)
+  have h₁ :=
+    hτ.map_mul_mul_mul_of_isIdempotentElem he he1 y (z * (1 - e) * z₀)
   have h₂ := hτ.trace_mul_idem' he he1 z (z₀ * e * y)
   have h₃ : τ (e * y * (1 - e) * z * (1 - e) * z₀) =
       τ ((1 - e) * z * (1 - e) * (z₀ * e * y)) :=
@@ -147,7 +124,8 @@ private lemma trace_offDiag_mul_right (y₀ y z : A) :
       τ (e * y₀ * (1 - e) * y) * τ (e * z) + τ ((1 - e) * y) * τ (e * y₀ * (1 - e) * z) := by
   have h₁ : τ (e * y₀ * (1 - e) * y * e * z) = τ (e * z * e * (y₀ * (1 - e) * y)) :=
     hτ.cyc (e * y₀ * (1 - e) * y) (e * z) (by noncomm_ring) (by noncomm_ring)
-  have h₂ := hτ.trace_mul_idem he he1 z (y₀ * (1 - e) * y)
+  have h₂ :=
+    hτ.map_mul_mul_mul_of_isIdempotentElem he he1 z (y₀ * (1 - e) * y)
   have h₃ : τ (e * y₀ * (1 - e) * y * (1 - e) * z) =
       τ ((1 - e) * y * (1 - e) * (z * e * y₀)) :=
     hτ.cyc (e * y₀) ((1 - e) * y * (1 - e) * z) (by noncomm_ring) (by noncomm_ring)
@@ -163,7 +141,8 @@ private lemma trace_offDiag_mul_right (y₀ y z : A) :
 private lemma trace_offDiag_mul_trace_offDiag (y z y₀ z₀ : A) :
     τ (e * y * (1 - e) * z) * τ (e * y₀ * (1 - e) * z₀) =
       τ (e * y * (1 - e) * z₀) * τ (e * y₀ * (1 - e) * z) := by
-  have h₁ := hτ.trace_mul_idem he he1 (y * (1 - e) * z₀) (y₀ * (1 - e) * z)
+  have h₁ := hτ.map_mul_mul_mul_of_isIdempotentElem he he1
+    (y * (1 - e) * z₀) (y₀ * (1 - e) * z)
   have h₂ := hτ.trace_mul_idem' he he1 (z₀ * e * y₀) (z * e * y)
   have h₃ : τ ((1 - e) * (z₀ * e * y₀) * (1 - e) * (z * e * y)) =
       τ (e * (y * (1 - e) * z₀) * e * (y₀ * (1 - e) * z)) :=
@@ -208,7 +187,7 @@ private noncomputable def model {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z
         ext i j; fin_cases i <;> fin_cases j <;> simp [mul_div_assoc] }
     (by
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [hτ.trace_one_sub he1, he1, trace_offDiag_one_left he,
+        simp [hτ.map_one_sub_eq_one he1, he1, trace_offDiag_one_left he,
           hτ.trace_offDiag_one_right he])
     (fun y z => by
       have h := hτ.div_mul_trace_offDiag he he1 hx
@@ -249,7 +228,7 @@ private lemma model_offDiag_iff {y₀ z₀ : A} (hx : τ (e * y₀ * (1 - e) * z
   · intro h u
     simp [model_apply, hzero (by simpa [model_apply] using h z₀)]
 
-end IsRankTwoTrace
+end IsPseudocharacter
 
 end TraceAlgebra
 
@@ -273,15 +252,15 @@ private lemma traceLin_single (T : G → K) (g : G) (r : K) :
 private lemma traceLin_of (T : G → K) (g : G) : traceLin T (MonoidAlgebra.of K G g) = T g := by
   rw [MonoidAlgebra.of_apply, traceLin_single, one_mul]
 
-/-- The rank-two trace identities of `T` on `G` extend to its linearization on `K[G]`. -/
-private lemma isRankTwoTrace_traceLin {T : G → K} (h_one : T 1 = 2)
+/-- The rank-two trace identities of `T` on `G` make its linearization on `K[G]` a
+`2`-dimensional pseudocharacter. -/
+private lemma isPseudocharacter_traceLin {T : G → K} (h_one : T 1 = 2)
     (h_comm : ∀ g h : G, T (g * h) = T (h * g))
     (h_trace : ∀ g h k : G,
       T (g * h * k) + T (g * k * h) - T (g * k) * T h - T (k * h) * T g -
         T (h * g) * T k + T g * T h * T k = 0) :
-    IsRankTwoTrace (traceLin T) where
-  map_one := by rw [MonoidAlgebra.one_def, traceLin_single, one_mul, h_one]
-  comm u v := by
+    IsPseudocharacter (traceLin T) 2 where
+  map_mul_comm u v := by
     induction u using MonoidAlgebra.induction_linear with
     | zero => simp
     | add u₁ u₂ h₁ h₂ => simp [add_mul, mul_add, h₁, h₂]
@@ -290,10 +269,13 @@ private lemma isRankTwoTrace_traceLin {T : G → K} (h_one : T 1 = 2)
       | zero => simp
       | add v₁ v₂ h₁ h₂ => simp [add_mul, mul_add, h₁, h₂]
       | single h s => simp [MonoidAlgebra.single_mul_single, traceLin_single, h_comm g h, mul_comm]
-  identity u v w := by
+  map_one := by rw [MonoidAlgebra.one_def, traceLin_single, one_mul, h_one, Nat.cast_ofNat]
+  cycleSum_eq_zero x := by
+    rw [cycleSum_fin_three]
+    generalize x 0 = u, x 1 = v, x 2 = w
     induction u using MonoidAlgebra.induction_linear with
     | zero => simp
-    | add u₁ u₂ h₁ h₂ => simp only [add_mul, mul_add, map_add]; linear_combination h₁ + h₂
+    | add u₁ u₂ h₁ h₂ => simp only [add_mul, map_add]; linear_combination h₁ + h₂
     | single g r =>
       induction v using MonoidAlgebra.induction_linear with
       | zero => simp
@@ -304,7 +286,7 @@ private lemma isRankTwoTrace_traceLin {T : G → K} (h_one : T 1 = 2)
         | add w₁ w₂ h₁ h₂ => simp only [add_mul, mul_add, map_add]; linear_combination h₁ + h₂
         | single k t =>
           simp only [MonoidAlgebra.single_mul_single, traceLin_single]
-          linear_combination (r * s * t) * h_trace g h k
+          linear_combination (r * s * t) * (h_trace g h k + T g * h_comm k h + T k * h_comm h g)
 
 /-- The idempotent `(1 + c) / 2` of `K[G]` attached to an involution `c`. -/
 private noncomputable def halfOnePlus (c : G) : K[G] := (2 : K)⁻¹ • (1 + MonoidAlgebra.of K G c)
@@ -564,7 +546,7 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
     have := h_trace g h 1
     rw [mul_one, mul_one, one_mul, h_one] at this
     exact mul_left_cancel₀ h2 (by linear_combination this)
-  have hτ := isRankTwoTrace_traceLin h_one h_comm h_trace
+  have hτ := isPseudocharacter_traceLin h_one h_comm h_trace
   have he := isIdempotentElem_halfOnePlus (K := K) h2 hc
   have he1 := traceLin_halfOnePlus h2 h_one h_odd
   set τ := traceLin T
@@ -592,7 +574,7 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
       hτ.trace_model, traceLin_of]
   · simp only [hρ, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
       Matrix.col_apply]
-    fin_cases i <;> fin_cases j <;> simp only [M, IsRankTwoTrace.model_apply]
+    fin_cases i <;> fin_cases j <;> simp only [M, IsPseudocharacter.model_apply]
     · exact ⟨e, 1, 1, fun g => by simp⟩
     · exact ⟨e, (1 - e) * z₀, (τ (e * y₀ * (1 - e) * z₀))⁻¹, fun g => by
         simp [mul_assoc, div_eq_mul_inv]⟩

@@ -50,6 +50,8 @@ normed spaces:
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
   vectors of norm at most `c` has norm at most `2 ^ r * c`.
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
+* `TauCeti.eNorm_smul_sub_self_le`: `‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) ‖x‖ₑ`, the domination of the
+  error of a scalar multiplier by `x` itself.
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
@@ -81,6 +83,8 @@ normed spaces:
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real seminormed space, a point `c` is at
+  extended distance at least `‖x‖ₑ` from `x` or from `-x`.
 * `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
   `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
@@ -419,6 +423,17 @@ theorem norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub {R E : Type*}
     ‖x‖ ≤ ‖(2⁻¹ : R) • (x + y)‖ + ‖(2⁻¹ : R) • (x - y)‖ :=
   (norm_add_le _ _).trans_eq' (by rw [inv_two_smul_add_add_inv_two_smul_sub])
 
+/-- The extended norm of `x` is at most the larger of those of `x - c` and `-x - c`, since the
+two differ by `2 • x`: a point `c` cannot be close to both `x` and `-x`. -/
+theorem enorm_le_max_enorm_sub_enorm_neg_sub {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (x c : E) : ‖x‖ₑ ≤ max ‖x - c‖ₑ ‖-x - c‖ₑ := by
+  have h := norm_sub_le (x - c) (-x - c)
+  have hsub : x - c - (-x - c) = (2 : ℝ) • x := by module
+  rw [hsub, norm_smul, Real.norm_two] at h
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_max]
+  exact ENNReal.ofReal_le_ofReal <| by
+    linarith [le_max_left ‖x - c‖ ‖-x - c‖, le_max_right ‖x - c‖ ‖-x - c‖]
+
 /-- A bound on the absolute values of a real function on the sphere of radius `R ≥ 0` about the
 origin of a nontrivial real normed space is nonnegative, since that sphere is nonempty. -/
 theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -439,6 +454,16 @@ theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAdd
   have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
   rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
+
+/-- A scalar multiple `c • x` differs from `x` by at most `‖c‖ + 1` times `‖x‖`, in extended
+norms: `‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) ‖x‖ₑ`. -/
+theorem eNorm_smul_sub_self_le {R E : Type*} [SeminormedRing R] [NormOneClass R]
+    [SeminormedAddCommGroup E] [Module R E] [NormSMulClass R E] (c : R) (x : E) :
+    ‖c • x - x‖ₑ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
+  calc ‖c • x - x‖ₑ = ‖c - 1‖ₑ * ‖x‖ₑ := by rw [← eNorm_smul, sub_smul, one_smul]
+    _ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
+      gcongr
+      exact eNorm_sub_le.trans_eq (by rw [eNorm_one])
 
 /-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
 `n ≠ 0`. -/

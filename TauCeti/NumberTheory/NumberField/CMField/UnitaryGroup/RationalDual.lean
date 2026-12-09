@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import Mathlib.LinearAlgebra.BilinearForm.DualLattice
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
@@ -34,8 +35,8 @@ are bounded below in two ways.
 The Hermitian dual of `L` lies in its trace dual
 (`TauCeti.FramedHermitianSpace.gramDual_le_traceForm_dualSubmodule`), so for a full lattice the
 index `[L∨ : L ∩ L∨]` is finite (`TauCeti.FramedHermitianSpace.relIndex_gramDual_ne_zero`), even
-when `L` is not integral. When `L` is integral, `L ⊆ L∨` and `L∨` is itself a full lattice
-(`TauCeti.FramedHermitianSpace.isFullLattice_gramDual`).
+when `L` is not integral. The discriminant carries the trace dual into the Hermitian dual,
+so the latter is itself a full lattice (`TauCeti.FramedHermitianSpace.isFullLattice_gramDual`).
 
 Both bounds are the dual-side input of the short-basis argument of
 `New.Space.exists_short_basis_stdSpace` in
@@ -48,7 +49,7 @@ Both bounds are the dual-side input of the short-basis argument of
 public section
 
 open IsDedekindDomain Matrix NumberField NumberField.IsCMField
-open scoped ComplexOrder NumberField.AdeleRing nonZeroDivisors RealInnerProductSpace
+open scoped ComplexOrder NumberField.AdeleRing nonZeroDivisors Pointwise RealInnerProductSpace
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -75,25 +76,7 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
   have hd : (N : E) • x ∈ W.gramDual W.lattice := by
     rw [gramDual_def]
     exact W.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hNat
-  let e (y : ι → E) : ι → 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] ∘ y
-  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  have hNx : (N : E) • x ∈ W.lattice := by
-    refine (W.mem_finiteLattice_one_iff _).mp <|
-      (W.mem_finiteLattice_iff_finiteForm 1 (e ((N : E) • x))).mpr fun z hz ↦ ?_
-    rw [← W.star_finiteForm, star_mem_integralAdeles_iff]
-    -- A nonintegral pairing on the finite lattice would yield one at a rational point.
-    by_contra hn
-    have hopen : IsOpen {z | W.finiteForm (e ((N : E) • x)) z ∉ O} :=
-      ((FiniteAdeleRing.isClosed_integralAdeles (𝓞 E) E).preimage
-        (W.continuous_finiteForm _)).isOpen_compl
-    have he : DenseRange e :=
-      DenseRange.piMap fun _ : ι ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E
-    obtain ⟨y, hy, hbad⟩ := he.exists_mem_open ((W.isOpen_finiteLattice 1).inter hopen)
-      ⟨z, hz, hn⟩
-    have hy' := (W.mem_finiteLattice_one_iff y).mp hy
-    simp only [Set.mem_ofPred_eq, e, O, W.finiteForm_algebraMap, ← W.gramForm_apply,
-      FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at hbad
-    exact hbad ((W.mem_gramDual_iff _ _).mp hd y hy')
+  have hNx : (N : E) • x ∈ W.lattice := W.gramDual_lattice_le hd
   obtain ⟨k, hk⟩ := ZLattice.mem_dual.mp hx (W.traceCoords ((N : E) • x))
     (Submodule.mem_map_of_mem hNx)
   have heq : ⟪W.traceCoords x, W.traceCoords ((N : E) • x)⟫ =
@@ -151,7 +134,7 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual
 
 /-- The Hermitian dual lies in the trace dual, since the trace of an algebraic integer is an
 integer. Neither integrality nor fullness of the original submodule is needed. -/
-theorem gramDual_le_traceForm_dualSubmodule (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+theorem gramDual_le_traceForm_dualSubmodule {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
     (L : Submodule (𝓞 E) (ι → E)) :
     (V.gramDual L).restrictScalars ℤ ≤ V.traceForm.dualSubmodule (L.restrictScalars ℤ) := by
   intro x hx
@@ -187,29 +170,45 @@ theorem discr_sq_mul_relIndex_gramDual_pos (V : FramedHermitianSpace E (1 : ι �
   mul_pos (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
     (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
 
-/-- If the Hermitian dual `Lᵛ` of a full lattice `L` lies in `L`, the discriminant-index quantity
+/-- If an integer submodule `L` contains its Hermitian dual `Lᵛ`, then
 `(|disc E|² * [Lᵛ : L ∩ Lᵛ]) ^ (1 / [E : ℚ])` is `rd(E)²`, since the index is `1`. -/
-theorem discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq
-    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
+theorem discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) (L : Submodule (𝓞 E) (ι → E))
     (hdual : V.gramDual L ≤ L) :
     ((discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup : ℝ) ^
       ((Module.finrank ℚ E : ℝ)⁻¹) = rootDiscr E ^ 2 := by
-  rw [AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual), Nat.cast_one,
-    mul_one, rootDiscr_def, Int.abs_eq_natAbs, Int.cast_natCast,
-    ← Real.rpow_mul_natCast (Nat.cast_nonneg _) _ 2,
-    ← Real.rpow_natCast_mul (Nat.cast_nonneg _) 2, mul_comm, Nat.cast_ofNat]
+  have hindex := AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual)
+  simpa only [hindex, Nat.cast_one, mul_one, rootDiscr_def, Int.abs_eq_natAbs, Int.cast_natCast]
+    using (Real.rpow_pow_comm (Nat.cast_nonneg (α := ℝ) (discr E).natAbs)
+      ((Module.finrank ℚ E : ℝ)⁻¹) 2).symm
 
-/-- The Hermitian dual of an integral full lattice `L` is a full lattice: it contains `L` and lies
-in the trace dual of `L`, a full rational lattice. -/
-theorem isFullLattice_gramDual (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ]
-    (hint : L ≤ V.gramDual L) : ((V.gramDual L).restrictScalars ℤ).IsFullLattice ℚ := by
+/-- The Hermitian dual of a full lattice lies between the trace dual and its multiple by the
+field discriminant, and hence is itself a full lattice. -/
+theorem isFullLattice_gramDual {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ] :
+    ((V.gramDual L).restrictScalars ℤ).IsFullLattice ℚ := by
   let D := V.traceForm.dualSubmodule (L.restrictScalars ℤ)
   have : Module.Free ℤ (L.restrictScalars ℤ) := Submodule.IsLattice.free ℚ _
   have : D.IsFullLattice ℚ :=
     V.traceForm.isFullLattice_dualSubmodule V.nondegenerate_traceForm _
   have : Module.Finite ℤ D := Submodule.IsLattice.finite ℚ D
-  exact Submodule.IsFullLattice.of_le_of_fg ℚ (Submodule.restrictScalars_mono ℤ hint)
+  let d : ℚˣ := Units.mk0 (discr E : ℚ) (Int.cast_ne_zero.mpr (discr_ne_zero E))
+  refine Submodule.IsFullLattice.of_le_of_fg ℚ (M := d • D) ?_
     (Submodule.FG.of_le_of_isNoetherian (V.gramDual_le_traceForm_dualSubmodule L))
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+  have htrace (z : ι → E) (hz : z ∈ L) :
+      Algebra.trace ℚ E (V.gramForm y z) ∈ (algebraMap ℤ ℚ).range := by
+    simpa only [V.gramForm_apply, ← V.traceForm_apply, Submodule.mem_one, RingHom.mem_range] using
+      (LinearMap.BilinForm.mem_dualSubmodule V.traceForm).mp hy z hz
+  have hd : ((complexConj E).restrictScalars ℚ).toRingHom (discr E : E) ∈
+      (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) :=
+    (FractionalIdeal.mem_coeIdeal _).mpr
+      ⟨(discr E : 𝓞 E), discr_mem_differentIdeal E (𝓞 E), by simp⟩
+  have hy' : (discr E : E) • y ∈ V.gramDual L := by
+    rw [gramDual_def]
+    exact V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hd
+  simpa only [Submodule.restrictScalars_mem, Units.smul_def, d, Units.val_mk0,
+    Int.cast_smul_eq_zsmul] using hy'
 
 end TauCeti.FramedHermitianSpace

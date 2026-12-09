@@ -66,6 +66,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   theorem `H ⧸ J ≅ (H ⧸ I) ⧸ (J / I)` for `I ≤ J`, compatible with the quotient morphisms.
 * `CommHopfAlgCat.quotientBotIso`: quotienting by the zero Hopf ideal does not
   change a commutative Hopf algebra.
+* `CommHopfAlgCat.isReduced_quotient_bot_iff`: hence the quotient by the zero Hopf ideal is
+  reduced exactly when the Hopf algebra is.
 * `CommHopfAlgCat.Hom.quotientIsoOfSurjective`: a surjective ambient morphism identifies
   the source quotient by an inverse-image Hopf ideal with the target quotient.
 * `CommHopfAlgCat.Hom.isReduced_quotient_comapOfSurjective_iff`: reducedness transfers across
@@ -559,6 +561,14 @@ lemma quotientBotIso_hom (H : _root_.CommHopfAlgCat.{v} R) :
 lemma quotientBotIso_inv (H : _root_.CommHopfAlgCat.{v} R) :
     (quotientBotIso H).inv = mkQuotient H (⊥ : HopfIdeal R H) :=
   (rfl)
+
+/-- The quotient of a commutative Hopf algebra by the zero Hopf ideal is reduced exactly when the
+Hopf algebra itself is, since the two are isomorphic. -/
+theorem isReduced_quotient_bot_iff (H : _root_.CommHopfAlgCat.{v} R) :
+    IsReduced (quotient H (⊥ : HopfIdeal R H)) ↔ IsReduced H := by
+  let e := _root_.CommHopfAlgCat.ofIso (quotientBotIso H)
+  exact ⟨fun _ ↦ isReduced_of_injective e.symm.toAlgEquiv.toRingHom e.symm.injective,
+    fun _ ↦ isReduced_of_injective e.toAlgEquiv.toRingHom e.injective⟩
 
 /-- A surjective morphism of commutative Hopf algebras identifies the quotient by its Hopf-ideal
 kernel with its target. -/

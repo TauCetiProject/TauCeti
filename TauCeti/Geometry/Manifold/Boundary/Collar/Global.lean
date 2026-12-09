@@ -25,7 +25,8 @@ gluing: restriction along an open subset of the boundary, shrinking a collar unt
 above a point lies in a given neighbourhood (`TauCeti.IsCollar.exists_isCollar_forall_mem`), and
 the injectivity and zero-slice consequences.  Separately, `TauCeti.IsCollared.subtypeVal_range`
 collars the inclusion of the image of a collared map, so that the boundary can be collared as a
-subset, as for the boundary fundamental class.
+subset, as for the boundary fundamental class, and `TauCeti.IsCollared.of_homeomorph` transports
+the collar of a subset along a homeomorphism.
 
 The collar-neighborhood formulation follows J. Lee, *Introduction to Smooth Manifolds*, 2nd ed.,
 Theorem 9.25; this declaration is its topological abstraction.  The API adapts the existing
@@ -230,6 +231,15 @@ theorem subtypeVal_range (h : IsCollared f) : IsCollared (Subtype.val : range f 
   have hf : f ∘ h.isEmbedding.toHomeomorph.symm = Subtype.val :=
     funext fun y ↦ congrArg Subtype.val (h.isEmbedding.toHomeomorph.apply_symm_apply y)
   exact hf ▸ h.comp_homeomorph h.isEmbedding.toHomeomorph.symm
+
+/-- **A collar of a subset transports along a homeomorphism.** If `Ψ : P ≃ₜ M` carries a subset
+`A` of `P` onto a subset `B` of `M` and the inclusion of `B` is collared, so is the inclusion of
+`A`. -/
+theorem of_homeomorph {A : Set P} {B : Set M} (Ψ : P ≃ₜ M) (hAB : ∀ x, x ∈ A ↔ Ψ x ∈ B)
+    (h : IsCollared (Subtype.val : B → M)) : IsCollared (Subtype.val : A → P) := by
+  convert (h.comp_homeomorph (Ψ.subtype hAB)).isOpenEmbedding_comp Ψ.symm.isOpenEmbedding using 1
+  funext w
+  simp only [Function.comp_apply, Homeomorph.subtype_apply_coe, Homeomorph.symm_apply_apply]
 
 end IsCollared
 

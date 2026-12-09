@@ -184,6 +184,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
 * `TauCeti.fderiv_clm_apply_comp_inr`: the derivative of `(z, v) ↦ g z v` along the second factor
   is `g x`.
+* `HasFDerivAt.clm_comp_fst_apply`, `HasStrictFDerivAt.clm_comp_fst_apply`: the derivative of
+  `v ↦ π v.1 (S v)` for a family `π` of continuous linear maps depending on the first variable.
 -/
 
 public section
@@ -891,6 +893,27 @@ theorem fderiv_clm_apply_comp_inr {g : E → F →L[𝕜] G} {x : E} (hg : Diffe
   dsimp only [Function.comp_def] at hd
   ext w
   simp [hd]
+
+/-- The derivative of `v ↦ π v.1 (S v)` at `u`, for a family `π : E → F →L[𝕜] G` of continuous
+linear maps with derivative `π'` at `u.1` and `S : E × X → F` with derivative `S'` at `u`:
+`π u.1 ∘ S' + (v ↦ π' v.1 (S u))`. -/
+theorem _root_.HasFDerivAt.clm_comp_fst_apply {π : E → F →L[𝕜] G} {π' : E →L[𝕜] F →L[𝕜] G}
+    {S : E × X → F} {S' : E × X →L[𝕜] F} {u : E × X} (hπ : HasFDerivAt π π' u.1)
+    (hS : HasFDerivAt S S' u) :
+    HasFDerivAt (fun v ↦ π v.1 (S v))
+      (π u.1 ∘L S' + π'.flip (S u) ∘L ContinuousLinearMap.fst 𝕜 E X) u :=
+  (HasFDerivAt.clm_apply (hπ.comp u hasFDerivAt_fst) hS).congr_fderiv (by ext <;> simp)
+
+/-- The strict derivative of `v ↦ π v.1 (S v)` at `u`, for a family `π : E → F →L[𝕜] G` of
+continuous linear maps with strict derivative `π'` at `u.1` and `S : E × X → F` with strict
+derivative `S'` at `u`: `π u.1 ∘ S' + (v ↦ π' v.1 (S u))`. -/
+theorem _root_.HasStrictFDerivAt.clm_comp_fst_apply {π : E → F →L[𝕜] G}
+    {π' : E →L[𝕜] F →L[𝕜] G} {S : E × X → F} {S' : E × X →L[𝕜] F} {u : E × X}
+    (hπ : HasStrictFDerivAt π π' u.1) (hS : HasStrictFDerivAt S S' u) :
+    HasStrictFDerivAt (fun v ↦ π v.1 (S v))
+      (π u.1 ∘L S' + π'.flip (S u) ∘L ContinuousLinearMap.fst 𝕜 E X) u :=
+  (HasStrictFDerivAt.clm_apply (hπ.comp u hasStrictFDerivAt_fst) hS).congr_fderiv
+    (by ext <;> simp)
 
 end FstClmApplySnd
 
