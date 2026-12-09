@@ -57,6 +57,12 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   proof applies the variational inequality of `B`
   (`LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`) at `G_B f` and `c⁻¹ G_A f`, that is the
   characterization `re ⟪f, G_B f⟫ = sup (2 re ⟪f, w⟫ - re ⟪B w, w⟫)` of the inverse.
+* `IsSelfAdjoint.starProjection_ker_map_of_intertwines` and
+  `LinearPMap.greenOperator_map_of_intertwines`: a continuous additive map `J`, possibly between
+  spaces over different fields, with `A (J v) = J (T v)` on the domain of a self-adjoint `T`,
+  carries the orthogonal projection onto `ker T` to that onto `ker A`, and solutions `w ⊥ ker T`
+  of `T w = f - Π f` to `G_A (J f)`. The example is `1 ⊗ ·` from a real operator to a complex one
+  restricting to it.
 * `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot` and
   `ContinuousLinearMap.greenOperator_domainOperator`: for an injective `ι : D →L H` from a Banach
   space `D` and `T : D →L H`, if the operator `ι x ↦ T x` with domain the range of `ι`
@@ -80,6 +86,71 @@ noncomputable section
 open scoped InnerProductSpace
 
 namespace LinearPMap
+
+section Intertwining
+
+/-! ### Maps intertwining two operators
+
+Let `J : E → K` be a map between inner product spaces, possibly over different fields, sending the
+domain of `T` into that of `A` with `A (J v) = J (T v)`. If `J` is additive it sends `ker T` into
+`ker A`; if moreover `T` is self-adjoint, `A` is symmetric and `J` is continuous, it sends
+`(ker T)ᗮ` into `(ker A)ᗮ`, and so carries the orthogonal projection onto `ker T` to that onto
+`ker A`. The main example is `1 ⊗ · : E → ℂ ⊗ E` for a real self-adjoint operator `T` and a
+complex self-adjoint operator `A` restricting to it. -/
+
+variable {𝕜 𝕜' E K : Type*} [RCLike 𝕜] [RCLike 𝕜'] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup K] [InnerProductSpace 𝕜' K] {T : E →ₗ.[𝕜] E} {A : K →ₗ.[𝕜'] K}
+
+/-- An additive map `J` sending the domain of `T` into that of `A`, with `A (J v) = J (T v)`,
+sends the kernel of `T` into the kernel of `A`. -/
+theorem map_mem_ker_of_intertwines {J : E →+ K}
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E} (hu : u ∈ T.ker) :
+    J u ∈ A.ker := by
+  obtain ⟨v, rfl, hv⟩ := mem_ker_iff.1 hu
+  obtain ⟨h, hAv⟩ := hJ v
+  exact mem_ker_iff.2 ⟨⟨J v, h⟩, rfl, by rw [hAv, hv, J.map_zero]⟩
+
+/-- **Orthogonal complements of the kernels.** Let `T` be self-adjoint and `A` symmetric, and let
+`J` be a continuous map sending the domain of `T` into that of `A`, with `A (J v) = J (T v)`. Then
+`J` sends `(ker T)ᗮ` into `(ker A)ᗮ`: `(ker T)ᗮ` is the closure of the range of `T`, which `J` sends
+into the range of `A`, and `(ker A)ᗮ` is closed. -/
+theorem _root_.IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A) {J : E → K} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E}
+    (hu : u ∈ T.kerᗮ) : J u ∈ A.kerᗮ := by
+  rw [← hT.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure, ← SetLike.mem_coe,
+    Submodule.topologicalClosure_coe] at hu
+  refine closure_minimal (t := J ⁻¹' A.kerᗮ) ?_ ((Submodule.isClosed_orthogonal _).preimage hJc) hu
+  rintro _ ⟨v, rfl⟩
+  obtain ⟨h, hAv⟩ := hJ v
+  rw [Set.mem_preimage, toFun_eq_coe, ← hAv]
+  exact hA.apply_mem_orthogonal_ker _
+
+/-- **Kernel projections along an intertwining map.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, if `u` splits as
+`u = v + (u - v)` with `v ∈ ker T` and `u - v ⊥ ker T`, then the orthogonal projection onto
+`ker A` sends `J u` to `J v`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A) {J : E →+ K} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [A.ker.HasOrthogonalProjection] {u v : E} (hv : v ∈ T.ker) (huv : u - v ∈ T.kerᗮ) :
+    A.ker.starProjection (J u) = J v := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal (map_mem_ker_of_intertwines hJ hv) ?_
+  rw [← J.map_sub]
+  exact hT.map_mem_orthogonal_ker_of_intertwines hA hJc hJ huv
+
+/-- **An intertwining map commutes with the kernel projections.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, `Π_A (J u) = J (Π_T u)`,
+where `Π_T` and `Π_A` are the orthogonal projections onto `ker T` and `ker A`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A) {J : E →+ K} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [T.ker.HasOrthogonalProjection] [A.ker.HasOrthogonalProjection] (u : E) :
+    A.ker.starProjection (J u) = J (T.ker.starProjection u) :=
+  hT.starProjection_ker_map_eq_of_intertwines hA hJc hJ (T.ker.starProjection_apply_mem u)
+    (T.ker.sub_starProjection_mem_orthogonal u)
+
+end Intertwining
 
 section Complex
 
@@ -397,6 +468,26 @@ theorem Intertwines.comp_greenOperator {K : Type*} [NormedAddCommGroup K]
   rw [A.apply_greenOperator_of_ker_eq_bot hA h hkerA] at happ
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, happ,
     B.greenOperator_apply_apply_of_ker_eq_bot hB h' hkerB]
+
+/-- **Green operators along an intertwining map.** Let `T` be a self-adjoint operator on a Hilbert
+space `E` over `𝕜`, and `J : E → H` a continuous additive map sending the domain of `T` into that of
+`A`, with `A (J v) = J (T v)`. If `w ∈ D(T)` is orthogonal to `ker T` and solves `T w = f` up to an
+element of `ker T`, then `G_A (J f) = J w`. Since `T w ⊥ ker T`, the condition on `w` says that
+`T w = f - Π f`, where `Π` is the orthogonal projection onto `ker T`. -/
+theorem greenOperator_map_of_intertwines {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] {T : E →ₗ.[𝕜] E} (hT : IsSelfAdjoint T)
+    {J : E →+ H} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {f : E} (w : T.domain)
+    (hw : (w : E) ∈ T.kerᗮ) (hf : f - T w ∈ T.ker) :
+    A.greenOperator hA h (J f) = J w := by
+  have := h.hasOrthogonalProjection_ker
+  obtain ⟨hwd, hAw⟩ := hJ w
+  refine greenOperator_eq_of_apply_eq hA h (u := ⟨J w, hwd⟩)
+    (hT.map_mem_orthogonal_ker_of_intertwines hA.isFormalAdjoint hJc hJ hw) ?_
+  -- The projection of `J f` onto `ker A` is `J (f - T w)`, since `T w` is orthogonal to `ker T`.
+  rw [hT.starProjection_ker_map_eq_of_intertwines hA.isFormalAdjoint hJc hJ hf
+    (by rw [sub_sub_cancel]; exact hT.isFormalAdjoint.apply_mem_orthogonal_ker w), hAw, J.map_sub,
+    sub_sub_cancel]
 
 /-- A bounded operator commuting with a strictly positive operator `A` commutes with its Green
 operator. -/

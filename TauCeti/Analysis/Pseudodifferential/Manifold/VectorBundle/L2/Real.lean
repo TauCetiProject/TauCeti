@@ -598,7 +598,10 @@ theorem oneTmulLp_apply_eq_complexifiedRealization
 
 The identification of `T` with the realization `A` of `P_ℂ` on real sections passes to the objects
 of Hodge theory built from them: the kernels, the orthogonal projections onto the kernels, and the
-Green operators. -/
+Green operators. Apart from the kernel statement, these are the abstract transfer lemmas
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`,
+`IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines` and
+`LinearPMap.greenOperator_map_of_intertwines` applied to `1 ⊗ ·`, which intertwines `T` with `A`. -/
 
 /-- **The kernel of `T` is the real part of the kernel of the realization.** Under the hypotheses of
 `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, a real section `u ∈ L²(V, μ)` lies in the
@@ -655,22 +658,12 @@ theorem oneTmulLp_mem_orthogonal_ker_complexifiedRealization
     g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u) ∈
       (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).kerᗮ := by
   hermitian_fibres g F V
-  -- `(ker T)ᗮ` is the closure of the range of `T`, and the preimage of the closed `(ker A)ᗮ` under
-  -- the continuous `1 ⊗ ·` is closed, so it suffices to treat `u` in the range of `T`.
-  rw [← hT.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure, ← SetLike.mem_coe,
-    Submodule.topologicalClosure_coe] at hu
-  refine closure_minimal (t := {u | g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u) ∈
-      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).kerᗮ}) ?_
-    ((Submodule.isClosed_orthogonal _).preimage
-      ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)) hu
-  -- `u = T v` lies in the range of `T`, so `1 ⊗ u = A (1 ⊗ v)` lies in the range of `A`.
-  rintro _ ⟨v, rfl⟩
-  have hv := (mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b hψ
-    hρψ hm hG hP hPe hPP hT hTP).1 v.property
-  rw [Set.mem_ofPred_eq, LinearPMap.toFun_eq_coe, oneTmulLp_apply_eq_complexifiedRealization hμ g he
-    ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT hTP v hv]
-  exact (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe
-    hPP).isFormalAdjoint.apply_mem_orthogonal_ker _
+  exact hT.map_mem_orthogonal_ker_of_intertwines
+    (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe hPP).isFormalAdjoint
+    ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)
+    (fun v ↦ ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
+      hPP hT hTP v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b
+        hψ hρψ hm hG hP hPe hPP hT hTP).1 v.property)).symm⟩) hu
 
 /-- **Kernel projections of real sections are computed on real sections.** Under the hypotheses
 of `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, if a real section `u ∈ L²(V, μ)`
@@ -703,12 +696,13 @@ theorem starProjection_ker_complexifiedRealization_oneTmulLp_of_mem
         g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG v) := by
   hermitian_fibres g F V
   intro _
-  refine Submodule.eq_starProjection_of_mem_orthogonal
-    ((oneTmulLp_mem_ker_complexifiedRealization_iff hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP hT
-      hTP).2 hv) ?_
-  rw [← map_sub, ← map_sub]
-  exact oneTmulLp_mem_orthogonal_ker_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
-    hPP hT hTP huv
+  exact hT.starProjection_ker_map_eq_of_intertwines (J := ((g.oneTmulLp μ 2).toLinearMap ∘ₗ
+      (WithFiberMetric.lpSectionCongr μ 2 hG).toLinearEquiv.toLinearMap).toAddMonoidHom)
+    (g.isSelfAdjoint_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe hPP).isFormalAdjoint
+    ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)
+    (fun v ↦ ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
+      hPP hT hTP v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b
+        hψ hρψ hm hG hP hPe hPP hT hTP).1 v.property)).symm⟩) hv huv
 
 /-- **The kernel projection of a real section is real.** Under the hypotheses of
 `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, the orthogonal projection onto the
@@ -777,19 +771,11 @@ theorem greenOperator_complexifiedRealization_oneTmulLp
         g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG w) := by
   hermitian_fibres g F V
   intro hA hc
-  have := hc.hasOrthogonalProjection_ker
-  have hwd := (mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b hψ
-    hρψ hm hG hP hPe hPP hT hTP).1 w.property
-  have hAw := oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP
-    hT hTP w hwd
-  -- The projection of `1 ⊗ f` onto the kernel of `A` is `1 ⊗ (f - T w)`, since `T w` is
-  -- orthogonal to the kernel of `T`.
-  have hproj := starProjection_ker_complexifiedRealization_oneTmulLp_of_mem hμ g he ψ t ρ hρ b hψ
-    hρψ hm hG hP hPe hPP hT hTP hf
-    (by rw [sub_sub_cancel]; exact hT.isFormalAdjoint.apply_mem_orthogonal_ker w)
-  refine LinearPMap.greenOperator_eq_of_apply_eq hA hc (u := ⟨_, hwd⟩)
-    (oneTmulLp_mem_orthogonal_ker_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe hPP
-      hT hTP hw) ?_
-  rw [← hAw, hproj, map_sub, map_sub, sub_sub_cancel]
+  exact LinearPMap.greenOperator_map_of_intertwines hA hc hT (J := ((g.oneTmulLp μ 2).toLinearMap ∘ₗ
+      (WithFiberMetric.lpSectionCongr μ 2 hG).toLinearEquiv.toLinearMap).toAddMonoidHom)
+    ((g.oneTmulLp μ 2).continuous.comp (WithFiberMetric.lpSectionCongr μ 2 hG).continuous)
+    (fun v ↦ ⟨_, (oneTmulLp_apply_eq_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ hm hG hP hPe
+      hPP hT hTP v ((mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b
+        hψ hρψ hm hG hP hPe hPP hT hTP).1 v.property)).symm⟩) w hw hf
 
 end TauCeti
