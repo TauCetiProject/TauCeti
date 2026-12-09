@@ -148,6 +148,19 @@ theorem leadingRatio_rescale (P : Parameters A k) (μ : I → kˣ) (κ : ∀ i j
   simp only [ofMul_mul, ofMul_div, ofMul_inv]
   abel
 
+/-- Symmetric scaling preserves leading ratios: the common scale factor cancels. -/
+@[simp]
+theorem leadingRatio_scale (P : Parameters A k) (c : Sym2 I → kˣ)
+    {i j : I} (h : i ≠ j) :
+    (P.scale c).leadingRatio i j h = P.leadingRatio i j h := by
+  simp [leadingRatio_def, Sym2.eq_swap]
+
+/-- Brundan's primed parameters have the same leading ratios as the original family. -/
+@[simp]
+theorem leadingRatio_primed (P : Parameters A k) {i j : I} (h : i ≠ j) :
+    P.primed.leadingRatio i j h = P.leadingRatio i j h := by
+  simp [leadingRatio_def, div_eq_mul_inv, mul_comm]
+
 /-! ### Families without lower coefficients -/
 
 /-- **Families without lower coefficients are rescalings of one another exactly when their leading
@@ -202,6 +215,21 @@ def ratioClass (P : Parameters A k) : (diagramGraph A.cartan).FirstCohomology k�
 
 theorem ratioClass_def (P : Parameters A k) :
     P.ratioClass = FirstCohomology.mk _ _ P.ratioCochain := (rfl)
+
+/-- Symmetric scaling preserves the cohomology class of the leading ratios. -/
+@[simp]
+theorem ratioClass_scale (P : Parameters A k) (c : Sym2 I → kˣ) :
+    (P.scale c).ratioClass = P.ratioClass := by
+  rw [ratioClass_def, ratioClass_def]
+  congr 1
+  exact Subtype.ext (funext fun d ↦ by simp only [ratioCochain_apply, leadingRatio_scale])
+
+/-- Brundan's primed parameters have the same cohomology class of leading ratios. -/
+@[simp]
+theorem ratioClass_primed (P : Parameters A k) : P.primed.ratioClass = P.ratioClass := by
+  rw [ratioClass_def, ratioClass_def]
+  congr 1
+  exact Subtype.ext (funext fun d ↦ by simp only [ratioCochain_apply, leadingRatio_primed])
 
 /-- Change of coefficient ring maps the class of the leading ratios along the induced map of unit
 groups. -/

@@ -239,6 +239,7 @@ theorem map_scale (f : k →+* k') :
   ext <;> simp [map_mul]
 
 /-- Scaling multiplies each parameter polynomial of distinct colours by its unit. -/
+@[simp]
 theorem Q_scale {i j : I} (h : i ≠ j) : (P.scale c).Q i j = C (c s(i, j) : k) * P.Q i j := by
   obtain ⟨κ, hκ⟩ := TauCeti.exists_mul_swap_eq_of_symm (fun i j (_ : i ≠ j) ↦ c s(i, j))
     fun i j _ ↦ by rw [Sym2.eq_swap]
@@ -292,6 +293,7 @@ theorem rescale_inv_t_eq_primed :
   · simp [mul_inv_rev, mul_comm]
 
 /-- The primed parameter polynomials are `Q' i j = (t i j * t j i)⁻¹ Q i j`. -/
+@[simp]
 theorem Q_primed {i j : I} (h : i ≠ j) :
     P.primed.Q i j = C (((P.t i j h * P.t j i h.symm)⁻¹ : kˣ) : k) * P.Q i j := by
   rw [← rescale_inv_t_eq_primed, Q_rescale_one P _ h, ← Units.val_mul, ← mul_inv_rev,
