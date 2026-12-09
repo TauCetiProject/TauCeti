@@ -10,6 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Rectifiable.TangentialFDeriv
 import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.AreaFormula
@@ -110,7 +111,7 @@ theorem ae_tangentialJacobian_orthogonalProjectionOnto_reducedBoundary
 written as line sections and the target measure as volume, together with the measurability of its
 right side. -/
 private theorem aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum
-    (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) {w : E → ℝ≥0∞}
+    (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : e ≠ 0) {w : E → ℝ≥0∞}
     (hw : AEMeasurable w (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))) :
     AEMeasurable (fun y : (ℝ ∙ e)ᗮ =>
         ∑' t : {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}, w ((y : E) + (t : ℝ) • e))
@@ -121,9 +122,8 @@ private theorem aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum
         ∫⁻ y : (ℝ ∙ e)ᗮ, ∑' t : {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s},
           w ((y : E) + (t : ℝ) • e) := by
   have := isFiniteMeasure_restrict_reducedBoundary hP
-  have he0 : e ≠ 0 := norm_ne_zero_iff.mp (he.symm ▸ one_ne_zero)
   have hvol : (μHE[finrank ℝ E - 1] : Measure (ℝ ∙ e)ᗮ) = volume := by
-    rw [← Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one he0,
+    rw [← Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one he,
       InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
   have hg : LocallyLipschitzOn (reducedBoundary volume Ω s) (ℝ ∙ e)ᗮ.orthogonalProjectionOnto :=
     (ℝ ∙ e)ᗮ.orthogonalProjectionOnto.lipschitzWith.locallyLipschitz.locallyLipschitzOn
@@ -133,13 +133,13 @@ private theorem aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum
   have hm := hg.aemeasurable_tsum_fiber hE hEm hw
   have heq := hg.lintegral_tangentialJacobian_mul_eq_lintegral_tsum hE hEm hw
   rw [hvol] at hm heq
-  simp_rw [tsum_inter_preimage_orthogonalProjectionOnto_singleton he0 _ w] at hm heq
+  simp_rw [tsum_inter_preimage_orthogonalProjectionOnto_singleton he _ w] at hm heq
   exact ⟨hm, heq⟩
 
 /-- The line sums of an a.e. measurable weight over the points where the lines parallel to `e`
-meet the reduced boundary form an a.e. measurable function on `(ℝ ∙ e)ᗮ`. -/
+meet the reduced boundary form an a.e. measurable function on `(ℝ ∙ e)ᗮ`, for any nonzero `e`. -/
 theorem aemeasurable_tsum_lineSection_reducedBoundary (hP : perimeter volume Ω s ≠ ∞)
-    {e : E} (he : ‖e‖ = 1) {w : E → ℝ≥0∞}
+    {e : E} (he : e ≠ 0) {w : E → ℝ≥0∞}
     (hw : AEMeasurable w (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))) :
     AEMeasurable (fun y : (ℝ ∙ e)ᗮ =>
       ∑' t : {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}, w ((y : E) + (t : ℝ) • e))
@@ -158,7 +158,8 @@ theorem setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum (hn : 2 ≤ fin
         ENNReal.ofReal |⟪outerNormal volume Ω s x, e⟫| * w x ∂μHE[finrank ℝ E - 1] =
       ∫⁻ y : (ℝ ∙ e)ᗮ, ∑' t : {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s},
         w ((y : E) + (t : ℝ) • e) := by
-  rw [← (aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum hP he hw).2]
+  rw [← (aemeasurable_tsum_and_setLIntegral_eq_lintegral_tsum hP (ne_zero_of_norm_ne_zero
+    (he ▸ one_ne_zero)) hw).2]
   refine setLIntegral_congr_fun_ae measurableSet_reducedBoundary ?_
   filter_upwards [ae_tangentialJacobian_orthogonalProjectionOnto_reducedBoundary hn hP he]
     with x hx hxs
@@ -206,11 +207,10 @@ theorem ae_inner_outerNormal_add_smul_ne_zero (hn : 2 ≤ finrank ℝ E)
   have h0 := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he hw
   -- The weight vanishes where `|⟪ν_s, e⟫|` does not, so the left side of the area formula is `0`.
   have hzero (x : E) : ENNReal.ofReal |⟪outerNormal volume Ω s x, e⟫| * Z.indicator 1 x = 0 := by
-    by_cases hx : x ∈ Z
-    · simp [hx, show ⟪outerNormal volume Ω s x, e⟫ = 0 from hx]
-    · simp [hx]
-  rw [lintegral_congr hzero, lintegral_zero, eq_comm,
-    lintegral_eq_zero_iff' (aemeasurable_tsum_lineSection_reducedBoundary hP he hw)] at h0
+    by_cases hx : ⟪outerNormal volume Ω s x, e⟫ = 0 <;> simp [Z, hx]
+  rw [lintegral_congr hzero, lintegral_zero, eq_comm, lintegral_eq_zero_iff'
+    (aemeasurable_tsum_lineSection_reducedBoundary hP
+      (ne_zero_of_norm_ne_zero (he ▸ one_ne_zero)) hw)] at h0
   filter_upwards [h0] with y hy t ht
   simpa [Z] using tsum_eq_zero_iff.1 hy ⟨t, ht⟩
 
@@ -244,15 +244,11 @@ theorem setLIntegral_tsum_inv_abs_inner_outerNormal_eq (hn : 2 ≤ finrank ℝ E
     by_cases hx : (ℝ ∙ e)ᗮ.orthogonalProjectionOnto x ∈ G
     · by_cases hcx : ⟪outerNormal volume Ω s x, e⟫ = 0
       · simp [T, hx, hcx]
-      · rw [indicator_of_mem hx, indicator_of_mem (mem_inter (mem_preimage.2 hx) hcx),
-          Pi.one_apply, Pi.one_apply, one_mul, ← ENNReal.ofReal_mul (abs_nonneg _),
-          mul_inv_cancel₀ (abs_ne_zero.2 hcx), ENNReal.ofReal_one]
+      · simp [T, hx, hcx, ENNReal.mul_inv_cancel]
     · simp [T, hx]
   -- On the right, every point of the line through `y` projects to `y`.
-  have hproj (y : (ℝ ∙ e)ᗮ) (t : ℝ) : (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ((y : E) + t • e) = y :=
-    (Submodule.orthogonalProjectionOnto_orthogonal_span_singleton_eq_iff y _).2 ⟨t, rfl⟩
   have h := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he hw.aemeasurable
-  simp only [hleft, hproj, ENNReal.tsum_mul_left] at h
+  simp only [hleft, Submodule.orthogonalProjectionOnto_add_smul, ENNReal.tsum_mul_left] at h
   rw [lintegral_indicator_one hT, Measure.restrict_apply hT] at h
   have hset : reducedBoundary volume Ω s ∩ (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ⁻¹' G ∩
       {x | ⟪outerNormal volume Ω s x, e⟫ ≠ 0} = T ∩ reducedBoundary volume Ω s := by

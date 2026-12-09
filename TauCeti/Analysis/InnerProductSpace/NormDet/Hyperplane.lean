@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 
 /-!
 # The Jacobian of the projection between two hyperplanes
@@ -64,21 +65,18 @@ projection onto `(ℝ ∙ e)ᗮ`, restricted to the hyperplane `(ℝ ∙ ν)ᗮ`
 theorem normDet_domRestrict_orthogonalProjectionOnto {ν e : E} (hν : ‖ν‖ = 1) (he : ‖e‖ = 1) :
     ((ℝ ∙ e)ᗮ.orthogonalProjectionOnto.toLinearMap.domRestrict (ℝ ∙ ν)ᗮ).normDet =
       |⟪ν, e⟫| := by
-  have hcoe {v : E} (hv : ‖v‖ = 1) (x : E) :
-      ((ℝ ∙ v)ᗮ.orthogonalProjectionOnto x : E) = x - ⟪v, x⟫ • v := by
-    rw [← Submodule.starProjection_apply, Submodule.starProjection_orthogonal_val,
-      Submodule.starProjection_unit_singleton ℝ hv]
   set a := (ℝ ∙ ν)ᗮ.orthogonalProjectionOnto e
   have ha : ‖a‖ ^ 2 = 1 - ⟪ν, e⟫ ^ 2 := by
-    rw [← Submodule.norm_coe, hcoe hν, @norm_sub_sq_real, he, norm_smul, hν,
-      real_inner_smul_right, real_inner_comm e, Real.norm_eq_abs, mul_one, sq_abs]
+    rw [← Submodule.norm_coe, Submodule.coe_orthogonalProjectionOnto_orthogonal_singleton hν]
+    simp [norm_sub_sq_real, norm_smul, hν, he, real_inner_smul_right, real_inner_comm]
     ring
   have key (u : (ℝ ∙ ν)ᗮ) : ⟪a, u⟫ = ⟪e, (u : E)⟫ :=
     Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right u e
   rw [normDet_eq_sqrt_one_sub_norm_sq_of_inner _ a fun v w => ?_, ha, sub_sub_cancel,
     Real.sqrt_sq_eq_abs]
   rw [key, key]
-  simp only [domRestrict_apply, ContinuousLinearMap.coe_coe, hcoe he, inner_sub_left,
+  simp only [domRestrict_apply, ContinuousLinearMap.coe_coe,
+    Submodule.coe_orthogonalProjectionOnto_orthogonal_singleton he, inner_sub_left,
     inner_sub_right, real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, he,
     real_inner_comm e, Submodule.coe_inner]
   ring
