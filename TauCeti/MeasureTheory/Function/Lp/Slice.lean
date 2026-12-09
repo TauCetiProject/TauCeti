@@ -33,14 +33,16 @@ for `w` outside its projection to `X`, so the family of their classes has compac
 continuous operator on `Lᵖ` and a norm, as for the distance of a slice to a closed subspace of
 `L²`, then gives continuous compactly supported, hence integrable, functions of the parameter.
 
-When the parameter space `X` is a real normed space and `Φ` is differentiable in the parameter,
-with derivative `Φ' w z : X →L[ℝ] E` jointly continuous in `(w, z)`, the classes are moreover
-differentiable, and their derivative is the class of the derivative of the slices:
-`D_w [Φ w] v = [z ↦ Φ' w z v]` (`MeasureTheory.Lp.hasFDerivAt_of_ae_eq_of_hasFDerivAt`). By the
-mean value inequality, `‖Φ w' z - Φ w z - Φ' w z (w' - w)‖` is at most
-`sup_{t ∈ [w, w']} ‖Φ' t z - Φ' w z‖ ‖w' - w‖`, the supremum tends to zero uniformly in `z ∈ K`
-by compactness of `K`, and the slices vanish off `K`, which has finite measure. For a
-finite-dimensional parameter space the derivative exists as soon as the pointwise derivatives do
+When the parameter space `X` is a real normed space and `Φ` is differentiable in the parameter
+near `w`, with derivative `Φ' w' z : X →L[ℝ] E` jointly continuous in `(w', z)` at the points
+`(w, z)`, `z ∈ K`, the classes are moreover differentiable at `w`, and their derivative is the
+class of the derivative of the slices: `D_w [Φ w] v = [z ↦ Φ' w z v]`
+(`MeasureTheory.Lp.hasFDerivAt_of_ae_eq_of_hasFDerivAt`). By the mean value inequality,
+`‖Φ w' z - Φ w z - Φ' w z (w' - w)‖` is at most `sup_{t ∈ [w, w']} ‖Φ' t z - Φ' w z‖ ‖w' - w‖`,
+the supremum tends to zero uniformly in `z ∈ K` by compactness of `K`, and the slices vanish off
+`K`, which has finite measure. For a finite-dimensional parameter space, with `Φ` differentiable
+in the parameter everywhere and `Φ'` jointly continuous, the `Lᵖ` derivative need not be
+supplied: the classes of `z ↦ Φ' w z v` assemble into it
 (`MeasureTheory.Lp.exists_hasFDerivAt_of_ae_eq_of_hasFDerivAt`), in particular for the slices
 `Ξ (w, ·)` of a compactly supported `C¹` function on a product
 (`MeasureTheory.Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff`): this is how the base derivatives of
@@ -112,75 +114,54 @@ variable {X Y E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [Topological
 
 omit [TopologicalSpace Y] [MeasurableSpace Y] in
 /-- A family vanishing off `K` for every parameter has zero derivative there. -/
-private theorem eq_zero_of_hasFDerivAt_of_forall_eq_zero
-    (hΦ : ∀ w z, HasFDerivAt (fun w' ↦ Φ w' z) (Φ' w z) w) (hΦK : ∀ w, ∀ z ∉ K, Φ w z = 0)
-    (w : X) {z : Y} (hz : z ∉ K) : Φ' w z = 0 :=
-  (hΦ w z).unique (by simpa only [hΦK _ z hz] using hasFDerivAt_const (0 : E) w)
-
-omit [TopologicalSpace Y] [NormedSpace ℝ E] [Fact (1 ≤ p)] in
-/-- **An `Lᵖ` bound from a uniform bound on a set of finite measure.** An `Lᵖ` class represented
-by a function bounded by `M` and vanishing off a set `K` of finite measure has norm at most
-`ν(K) ^ (1 / p) M`. -/
-theorem Lp.norm_le_of_ae_eq_of_forall_norm_le (hK : ν K ≠ ∞) {f : Lp E p ν} {g : Y → E}
-    (hfg : f =ᵐ[ν] g) {M : ℝ} (hM : 0 ≤ M) (hgM : ∀ z, ‖g z‖ ≤ M)
-    (hgK : ∀ z ∉ K, g z = 0) :
-    ‖f‖ ≤ (ν K).toReal ^ p.toReal⁻¹ * M := by
-  have hg : AEStronglyMeasurable g ν := (Lp.aestronglyMeasurable f).congr hfg
-  have hsupp : Function.support g ⊆ K := fun z hz ↦ by_contra fun h ↦ hz (hgK z h)
-  have hle : eLpNorm g p ν ≤ ν K ^ p.toReal⁻¹ * ENNReal.ofReal M := by
-    rw [← eLpNorm_restrict_eq_of_support_subset hg hsupp]
-    simpa [Measure.restrict_apply_univ] using
-      eLpNorm_le_of_ae_bound (μ := ν.restrict K) (p := p) hg.restrict
-        (.of_forall fun z ↦ hgM z)
-  rw [Lp.norm_def, eLpNorm_congr_ae hfg]
-  calc (eLpNorm g p ν).toReal
-      ≤ (ν K ^ p.toReal⁻¹ * ENNReal.ofReal M).toReal :=
-        ENNReal.toReal_mono (by finiteness) hle
-    _ = (ν K).toReal ^ p.toReal⁻¹ * M := by
-        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM]
+private theorem eq_zero_of_hasFDerivAt_of_forall_eq_zero (hΦK : ∀ w, ∀ z ∉ K, Φ w z = 0) {w : X}
+    {z : Y} (hz : z ∉ K) (hd : HasFDerivAt (fun w' ↦ Φ w' z) (Φ' w z) w) : Φ' w z = 0 :=
+  hd.unique (by simpa only [hΦK _ z hz] using hasFDerivAt_const (0 : E) w)
 
 /-- **Slices of a `C¹` family are differentiable in the parameter in `Lᵖ`.** Let `Φ : X → Y → E`
-be differentiable in the parameter, with derivative `Φ' w z` jointly continuous in `(w, z)`, and
-with every slice `Φ w` vanishing outside a fixed compact set `K`. If `u w ∈ Lᵖ(Y, ν; E)` is the
-class of `Φ w` and `L v` is the class of `z ↦ Φ' w z v` for every `v`, then `u` has derivative
-`L` at `w`. -/
-theorem Lp.hasFDerivAt_of_ae_eq_of_hasFDerivAt [IsFiniteMeasureOnCompacts ν]
-    (hΦ : ∀ w z, HasFDerivAt (fun w' ↦ Φ w' z) (Φ' w z) w)
-    (hΦ' : Continuous (Function.uncurry Φ')) (hK : IsCompact K)
-    (hΦK : ∀ w, ∀ z ∉ K, Φ w z = 0) {u : X → Lp E p ν} (hu : ∀ w, u w =ᵐ[ν] Φ w) {w : X}
+have every slice `Φ w` vanishing outside a fixed compact set `K`, and near `w` be differentiable
+in the parameter, with derivative `Φ' w' z` jointly continuous in `(w', z)` at every point `(w, z)`
+with `z ∈ K`. If `u w' ∈ Lᵖ(Y, ν; E)` is the class of `Φ w'` and `L v` is the class of
+`z ↦ Φ' w z v` for every `v`, then `u` has derivative `L` at `w`. -/
+theorem Lp.hasFDerivAt_of_ae_eq_of_hasFDerivAt [IsFiniteMeasureOnCompacts ν] {w : X}
+    (hΦ : ∀ᶠ w' in 𝓝 w, ∀ z, HasFDerivAt (fun w'' ↦ Φ w'' z) (Φ' w' z) w')
+    (hΦ' : ∀ z ∈ K, ContinuousAt (Function.uncurry Φ') (w, z)) (hK : IsCompact K)
+    (hΦK : ∀ w, ∀ z ∉ K, Φ w z = 0) {u : X → Lp E p ν} (hu : ∀ w, u w =ᵐ[ν] Φ w)
     {L : X →L[ℝ] Lp E p ν} (hL : ∀ v, L v =ᵐ[ν] fun z ↦ Φ' w z v) :
     HasFDerivAt u L w := by
   rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
   intro ε hε
-  set C := (ν K).toReal ^ p.toReal⁻¹
+  set C := ν.real K ^ p.toReal⁻¹
   set ε' := ε / (C + 1)
   have hε' : 0 < ε' := by positivity
   -- By compactness of `K`, `Φ' w' z` is uniformly close to `Φ' w z` for `w'` near `w`, `z ∈ K`.
   have hnear : ∀ᶠ w' in 𝓝 w, ∀ z ∈ K, ‖Φ' w' z - Φ' w z‖ < ε' := by
-    refine hK.eventually_forall_of_forall_eventually fun z _ ↦ ?_
+    refine hK.eventually_forall_of_forall_eventually fun z hz ↦ ?_
     have h₁ : ∀ᶠ q : X × Y in 𝓝 (w, z), ‖Φ' q.1 q.2 - Φ' w z‖ < ε' / 2 :=
-      (hΦ'.continuousAt (x := (w, z))).eventually (Metric.ball_mem_nhds _ (half_pos hε'))
+      (hΦ' z hz).eventually (Metric.ball_mem_nhds _ (half_pos hε'))
         |>.mono fun q hq ↦ by rw [← _root_.dist_eq_norm]; exact hq
     have h₂ : ∀ᶠ q : X × Y in 𝓝 (w, z), ‖Φ' w q.2 - Φ' w z‖ < ε' / 2 :=
-      ((hΦ'.comp ((continuous_const (y := w)).prodMk continuous_snd)).continuousAt
-        (x := (w, z))).eventually (Metric.ball_mem_nhds _ (half_pos hε')) |>.mono fun q hq ↦ by
+      ((hΦ' z hz).comp (f := fun q : X × Y ↦ (w, q.2)) (x := (w, z))
+        (continuousAt_const.prodMk continuousAt_snd)).eventually
+        (Metric.ball_mem_nhds _ (half_pos hε')) |>.mono fun q hq ↦ by
           rw [← _root_.dist_eq_norm]; exact hq
     filter_upwards [h₁, h₂] with q hq₁ hq₂
     refine (norm_sub_le_norm_sub_add_norm_sub _ (Φ' w z) _).trans_lt ?_
     rw [norm_sub_rev (Φ' w z)]
     linarith
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hnear
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hnear.and hΦ)
   filter_upwards [Metric.ball_mem_nhds (0 : X) hδ] with h hh
   rw [Metric.mem_ball, dist_zero_right] at hh
   -- The remainder vanishes off `K` and, by the mean value inequality, is at most `ε' ‖h‖` on `K`.
   have hgK : ∀ z ∉ K, Φ (w + h) z - Φ w z - Φ' w z h = 0 := fun z hz ↦ by
-    rw [hΦK _ z hz, hΦK _ z hz, eq_zero_of_hasFDerivAt_of_forall_eq_zero hΦ hΦK w hz]
+    rw [hΦK _ z hz, hΦK _ z hz, eq_zero_of_hasFDerivAt_of_forall_eq_zero hΦK hz (hΦ.self_of_nhds z)]
     simp
   have hpt (z : Y) : ‖Φ (w + h) z - Φ w z - Φ' w z h‖ ≤ ε' * ‖h‖ := by
     by_cases hz : z ∈ K
     · have hmem : w + h ∈ Metric.ball w δ := by simpa [dist_eq_norm] using hh
       simpa using (convex_ball w δ).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-        (fun w' _ ↦ (hΦ w' z).hasFDerivWithinAt) (fun w' hw' ↦ (hball w' hw' z hz).le)
+        (fun w' hw' ↦ ((hball w' hw').2 z).hasFDerivWithinAt)
+        (fun w' hw' ↦ ((hball w' hw').1 z hz).le)
         (Metric.mem_ball_self hδ) hmem
     · simpa [hgK z hz] using mul_nonneg hε'.le (norm_nonneg h)
   have hfg : u (w + h) - u w - L h =ᵐ[ν] fun z ↦ Φ (w + h) z - Φ w z - Φ' w z h := by
@@ -212,7 +193,7 @@ theorem Lp.exists_hasFDerivAt_of_ae_eq_of_hasFDerivAt [FiniteDimensional ℝ X]
     ((hΦ'.comp (continuous_const.prodMk continuous_id)).clm_apply
       continuous_const).memLp_of_hasCompactSupport
       (HasCompactSupport.intro hK fun z hz ↦ by
-        simp [eq_zero_of_hasFDerivAt_of_forall_eq_zero hΦ hΦK w hz])
+        simp [eq_zero_of_hasFDerivAt_of_forall_eq_zero hΦK hz (hΦ w z)])
   let L₀ : X →ₗ[ℝ] Lp E p ν :=
     { toFun v := (hmem v).toLp _
       map_add' v v' := by
@@ -227,7 +208,8 @@ theorem Lp.exists_hasFDerivAt_of_ae_eq_of_hasFDerivAt [FiniteDimensional ℝ X]
         rw [RingHom.id_apply, h₂, h₁, Pi.smul_apply, h₃, map_smul] }
   have hL (v : X) : LinearMap.toContinuousLinearMap L₀ v =ᵐ[ν] fun z ↦ Φ' w z v :=
     (hmem v).coeFn_toLp
-  exact ⟨_, Lp.hasFDerivAt_of_ae_eq_of_hasFDerivAt hΦ hΦ' hK hΦK hu hL, hL⟩
+  exact ⟨_, Lp.hasFDerivAt_of_ae_eq_of_hasFDerivAt (.of_forall fun w' z ↦ hΦ w' z)
+    (fun z _ ↦ hΦ'.continuousAt) hK hΦK hu hL, hL⟩
 
 /-- **Slices of a compactly supported `C¹` function on a product are differentiable in `Lᵖ`.**
 Let `Ξ : X × Y → E` be `C¹` with compact support, `X` finite-dimensional, and let

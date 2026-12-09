@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Connection
 import TauCeti.MeasureTheory.Function.Lp.Slice
-import TauCeti.Topology.Algebra.Support
 
 /-!
 # The slow equation of the normal model along a moving divisor
@@ -23,8 +22,8 @@ of the normal model is
 
 `P (w, ·) = L_{y_{σ w}}* Η (w, ·) + pairedBaseCoupling (D_w Ξ (w, ·))`,
 
-with `pairedBaseCoupling D = D 1 + J (D i)`
-(`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`). At a vortex of degree `m ≥ 1`
+with `pairedBaseCoupling D = D 1 + J (D i)` (`TauCeti.SeibergWitten.pairedBaseCoupling`, in
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic`). At a vortex of degree `m ≥ 1`
 the gauge-fixed operator `L_{y_c}` has a kernel `K_c` of real dimension `2m`, with frame
 `F_c : ℂᵐ → L²` and kernel coordinates `κ_c`, its orthogonal left inverse
 (`TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric`). The *slow* variables of the model are the
@@ -32,10 +31,11 @@ kernel coordinates `γ w = κ_{σ w} (u w)` of the classes `u w ∈ L²` of the 
 `Ξ (w, ·)`, and the *slow equation* is the kernel component `κ_{σ w} [P (w, ·)]` of the paired
 row. This file computes it.
 
-**The slow equation.** For compactly supported `C¹` families `Ξ`, `Η` and `σ` differentiable at
-`w`, the slices `u` are differentiable in `L²` with derivative the class of `D_w Ξ (w, ·)`
+**The slow equation.** For a compactly supported `C¹` family `Ξ`, a compactly supported `C¹`
+paired slice `η = Η (w, ·)` and `σ` differentiable at `w`, the slices `u` are differentiable in
+`L²` with derivative the class of `D_w Ξ (w, ·)`
 (`MeasureTheory.Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff`), so the class of `P (w, ·)` is
-`[L_{y_{σ w}}* Η (w, ·)] + ∂_s u + J ∂_t u`. The first term has no kernel component
+`[L_{y_{σ w}}* η] + ∂_s u + J ∂_t u`. The first term has no kernel component
 (`TauCeti.Vortex.`
 `orthogonalLeftInverse_normalizedVortexKernelFrame_eq_zero_of_ae_eq_gaugeFixedAdjoint`), and the
 kernel component of the other two along the moving divisor is computed in `TauCeti.Vortex.`
@@ -47,7 +47,7 @@ Hence
 (`TauCeti.SeibergWitten.orthogonalLeftInverse_gaugeFixedAdjoint_add_pairedBaseCoupling_eq`), where
 `∇_d γ = ∂_d γ + A_{σ w}(∂_d σ) γ` is the covariant derivative of the `L²` connection of the
 kernel bundle (`TauCeti.Vortex.normalizedVortexKernelConnectionForm`) and `Π_c` the orthogonal
-projection onto `K_c`. The paired family `Η` does not enter. So the slow block of the moving
+projection onto `K_c`. The paired slice `η` does not enter. So the slow block of the moving
 normal model is twice the Cauchy–Riemann operator `∂bar^A` of the kernel bundle pulled back by
 `σ`, coupled to the fast part `u - Π_σ u` only through the derivative of the moving projection.
 Over a compact window of divisors that coupling is at most a constant times
@@ -93,17 +93,17 @@ local notation "L²ℝ⁴" => Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measur
 local notation "Jℝ⁴" =>
   (Vortex.variationComplexStructure : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 
-variable {m : ℕ} (hm : 0 < m) {σ : ℂ → Fin m → ℂ} {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
-  {u : ℂ → L²ℝ⁴} {w : ℂ} {q : L²ℝ⁴}
+variable {m : ℕ} (hm : 0 < m) {σ : ℂ → Fin m → ℂ} {Ξ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
+  {η : ℂ → EuclideanSpace ℝ (Fin 4)} {u : ℂ → L²ℝ⁴} {w : ℂ} {q : L²ℝ⁴}
 
 include hm in
 /-- The kernel coordinates of the class `q` of the paired row are those of `∂_s u + J ∂_t u`:
-the paired family contributes `L_{y_{σ w}}* Η (w, ·)`, which has no kernel component. -/
+the paired slice contributes `L_{y_{σ w}}* η`, which has no kernel component. -/
 private theorem orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBaseCoupling
-    (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ) (hΗ : ContDiff ℝ 1 Η)
-    (hΗc : HasCompactSupport Η) (hu : ∀ w, u w =ᵐ[volume] fun z ↦ Ξ (w, z))
+    (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ) (hη : ContDiff ℝ 1 η)
+    (hηc : HasCompactSupport η) (hu : ∀ w, u w =ᵐ[volume] fun z ↦ Ξ (w, z))
     (hq : q =ᵐ[volume] fun z ↦
-      Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) (fun z' ↦ Η (w, z')) z +
+      Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) η z +
         pairedBaseCoupling (fderiv ℝ (fun w' ↦ Ξ (w', z)) w)) :
     DifferentiableAt ℝ u w ∧
       (Vortex.normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse q =
@@ -112,9 +112,9 @@ private theorem orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBa
   obtain ⟨L, hL, hLv⟩ := Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff hΞ hΞc hu w
   refine ⟨hL.differentiableAt, ?_⟩
   rw [hL.fderiv]
-  -- The difference is the class of `L_{y_{σ w}}* Η (w, ·)`.
+  -- The difference is the class of `L_{y_{σ w}}* η`.
   have hdiff : q - (L 1 + (Jℝ⁴).compLpL 2 volume (L I)) =ᵐ[volume]
-      Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) (fun z' ↦ Η (w, z')) := by
+      Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) η := by
     filter_upwards [Lp.coeFn_sub q (L 1 + (Jℝ⁴).compLpL 2 volume (L I)),
       Lp.coeFn_add (L 1) ((Jℝ⁴).compLpL 2 volume (L I)),
       (Jℝ⁴).coeFn_compLpL (L I), hq, hLv 1, hLv I] with z h₁ h₂ h₃ h₄ h₅ h₆
@@ -122,25 +122,26 @@ private theorem orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBa
     simp
   have h0 :=
     Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_eq_zero_of_ae_eq_gaugeFixedAdjoint hm
-      (σ w) (hΗ.comp (contDiff_prodMk_right w)) (hΗc.comp_prodMk_right w) hdiff
+      (σ w) hη hηc hdiff
   rwa [map_sub, sub_eq_zero] at h0
 
 include hm in
 /-- **The slow equation of the normal model along a moving divisor.** Let `σ : ℂ → ℂᵐ` be a
-family of divisor coordinates, differentiable at `w`, and `Ξ`, `Η` compactly supported `C¹`
-families of plane fields over the base `w = s + i t`. Let `u w' ∈ L²` be the class of the normal
+family of divisor coordinates, differentiable at `w`, `Ξ` a compactly supported `C¹` family of
+plane fields over the base `w = s + i t`, and `η` a compactly supported `C¹` plane field, the
+paired slice at `w`. Let `u w' ∈ L²` be the class of the normal
 slice `Ξ (w', ·)`, with slow coordinates `γ w' = κ_{σ w'} (u w')`, and `q` the class of the paired
-row `L_{y_{σ w}}* Η (w, ·) + pairedBaseCoupling (D_w Ξ (w, ·))` of the normal model at the moving
+row `L_{y_{σ w}}* η + pairedBaseCoupling (D_w Ξ (w, ·))` of the normal model at the moving
 vortices. Then the kernel coordinates of `q` are
 `∇_s γ + i ∇_t γ`, for the covariant derivative `∇_d γ = ∂_d γ + A_{σ w}(∂_d σ) γ` of the `L²`
 connection of the kernel bundle, minus `(∂_{∂_s σ} κ + i ∂_{∂_t σ} κ)` applied to the fast part
 `u w - Π_{σ w} (u w)`. -/
 theorem orthogonalLeftInverse_gaugeFixedAdjoint_add_pairedBaseCoupling_eq
     (hσ : DifferentiableAt ℝ σ w) (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ)
-    (hΗ : ContDiff ℝ 1 Η) (hΗc : HasCompactSupport Η)
+    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hu : ∀ w, u w =ᵐ[volume] fun z ↦ Ξ (w, z))
     (hq : q =ᵐ[volume] fun z ↦
-      Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) (fun z' ↦ Η (w, z')) z +
+      Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) η z +
         pairedBaseCoupling (fderiv ℝ (fun w' ↦ Ξ (w', z)) w)) :
     (Vortex.normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse q =
         (fderiv ℝ (fun w' ↦
@@ -160,7 +161,7 @@ theorem orthogonalLeftInverse_gaugeFixedAdjoint_add_pairedBaseCoupling_eq
               (u w - (Vortex.weakGaugeFixedKernel
                 (Vortex.normalizedVortex (σ w))).starProjection (u w))) := by
   obtain ⟨hud, hκ⟩ :=
-    orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBaseCoupling hm hΞ hΞc hΗ hΗc
+    orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBaseCoupling hm hΞ hΞc hη hηc
       hu hq
   exact hκ.trans
     (Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_add_compLpL_fderiv_eq_add_sub
@@ -174,12 +175,13 @@ Over a compact window `S` of divisor coordinates there is `C ≥ 0` such that, i
 at most `C (|∂_s σ| + |∂_t σ|) ‖u w - Π_{σ w} (u w)‖`. -/
 theorem exists_norm_orthogonalLeftInverse_gaugeFixedAdjoint_add_pairedBaseCoupling_sub_le
     {S : Set (Fin m → ℂ)} (hS : IsCompact S) :
-    ∃ C, 0 ≤ C ∧ ∀ (σ : ℂ → Fin m → ℂ) (Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (u : ℂ → L²ℝ⁴)
-      (w : ℂ) (q : L²ℝ⁴), σ w ∈ S → DifferentiableAt ℝ σ w → ContDiff ℝ 1 Ξ →
-      HasCompactSupport Ξ → ContDiff ℝ 1 Η → HasCompactSupport Η →
+    ∃ C, 0 ≤ C ∧ ∀ (σ : ℂ → Fin m → ℂ) (Ξ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4))
+      (η : ℂ → EuclideanSpace ℝ (Fin 4)) (u : ℂ → L²ℝ⁴) (w : ℂ) (q : L²ℝ⁴), σ w ∈ S →
+      DifferentiableAt ℝ σ w → ContDiff ℝ 1 Ξ → HasCompactSupport Ξ → ContDiff ℝ 1 η →
+      HasCompactSupport η →
       (∀ w, u w =ᵐ[volume] fun z ↦ Ξ (w, z)) →
       (q =ᵐ[volume] fun z ↦
-        Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) (fun z' ↦ Η (w, z')) z +
+        Vortex.gaugeFixedAdjoint (Vortex.normalizedVortex (σ w)) η z +
           pairedBaseCoupling (fderiv ℝ (fun w' ↦ Ξ (w', z)) w)) →
       ‖(Vortex.normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse q -
           ((fderiv ℝ (fun w' ↦
@@ -195,9 +197,9 @@ theorem exists_norm_orthogonalLeftInverse_gaugeFixedAdjoint_add_pairedBaseCoupli
             (Vortex.normalizedVortex (σ w))).starProjection (u w)‖ := by
   obtain ⟨C, hC, hb⟩ :=
     Vortex.exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le_mul_norm_sub hm hS
-  refine ⟨C, hC, fun σ Ξ Η u w q hw hσ hΞ hΞc hΗ hΗc hu hq ↦ ?_⟩
+  refine ⟨C, hC, fun σ Ξ η u w q hw hσ hΞ hΞc hη hηc hu hq ↦ ?_⟩
   obtain ⟨hud, hκ⟩ :=
-    orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBaseCoupling hm hΞ hΞc hΗ hΗc
+    orthogonalLeftInverse_eq_of_ae_eq_gaugeFixedAdjoint_add_pairedBaseCoupling hm hΞ hΞc hη hηc
       hu hq
   rw [hκ]
   exact hb σ u w hw hσ hud

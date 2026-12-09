@@ -449,12 +449,11 @@ theorem exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le_mul_n
   obtain ⟨C, hC⟩ := hS.exists_norm_fderiv_le (f := fun c ↦
     (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (n := ∞) (by simp) fun c _ ↦
     (contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame hm).contDiffAt
-  refine ⟨max C 0, le_max_right _ _, fun σ u w hw hσ hu ↦ ?_⟩
+  refine ⟨C, C.coe_nonneg, fun σ u w hw hσ hu ↦ ?_⟩
   set D := fderiv ℝ (fun c ↦ (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (σ w)
   set f := u w - (weakGaugeFixedKernel (normalizedVortex (σ w))).starProjection (u w)
-  have hD : ‖D‖ ≤ max C 0 := (hC _ hw).trans (le_max_left _ _)
-  have hb (a : Fin m → ℂ) : ‖D a f‖ ≤ max C 0 * ‖a‖ * ‖f‖ :=
-    ((D a).le_opNorm f).trans (by gcongr; exact (D.le_opNorm a).trans (by gcongr))
+  have hb (a : Fin m → ℂ) : ‖D a f‖ ≤ C * ‖a‖ * ‖f‖ :=
+    (D.le_opNorm₂ a f).trans (by gcongr; exact hC _ hw)
   rw [orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_add_compLpL_fderiv_eq_add_sub hm hσ
     hu, sub_sub_cancel_left, norm_neg]
   refine (norm_add_le _ _).trans ?_
