@@ -151,6 +151,17 @@ theorem abs_empiricalCdf_sub_le_ksTwoSample (x : κ → ℝ) (y : κ' → ℝ) (
   obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hb
   exact ⟨q, hsub ⟨hq₁, hq₂⟩, le_ciSup (bddAbove_range_abs_empiricalCdf_sub x y) q⟩
 
+/-- The two-sample Kolmogorov–Smirnov statistic is at most `a` exactly when the empirical
+distribution functions differ by at most `a` at every real point. -/
+theorem ksTwoSample_le_iff (x : κ → ℝ) (y : κ' → ℝ) {a : ℝ} :
+    ksTwoSample x y ≤ a ↔ ∀ t : ℝ, |empiricalCdf x t - empiricalCdf y t| ≤ a := by
+  constructor
+  · intro h t
+    exact (abs_empiricalCdf_sub_le_ksTwoSample x y t).trans h
+  · intro h
+    rw [ksTwoSample_def]
+    exact ciSup_le fun q ↦ h q
+
 /-- The two-sample Kolmogorov–Smirnov statistic is the supremum of `|F_x(t) - F_y(t)|` over all real
 `t`. -/
 theorem ksTwoSample_eq_iSup_real (x : κ → ℝ) (y : κ' → ℝ) :
