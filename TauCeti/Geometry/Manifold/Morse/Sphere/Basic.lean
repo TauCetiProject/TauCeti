@@ -293,6 +293,7 @@ theorem sphereHeight_eq_innerSL_comp (v : sphere (0 : E) 1) :
   simp [real_inner_comm]
 
 /-- The height function is continuous. -/
+@[fun_prop]
 theorem continuous_sphereHeight (v : sphere (0 : E) 1) : Continuous (sphereHeight v) := by
   rw [sphereHeight_eq_innerSL_comp]
   fun_prop

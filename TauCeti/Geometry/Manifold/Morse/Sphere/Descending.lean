@@ -384,16 +384,6 @@ theorem exists_forall_latitude_eq_flow_neg_of_deriv_neg
 
 /-! ### The two caps of `h²` -/
 
-/-- The northern band `0 < h < 1` of `h²` ends at the critical level `h = 0`, and `t ↦ t²` increases
-on it. -/
-private theorem deriv_sq_pos : ∀ t ∈ Ioo (0 : ℝ) 1, 0 < deriv (fun t : ℝ ↦ t ^ 2) t :=
-  fun t ht ↦ by simpa using mul_pos two_pos ht.1
-
-/-- The southern band `-1 < h < 0` of `h²` ends at the critical level `h = 0`, and `t ↦ t²`
-decreases on it. -/
-private theorem deriv_sq_neg : ∀ t ∈ Ioo (-1 : ℝ) 0, deriv (fun t : ℝ ↦ t ^ 2) t < 0 :=
-  fun t ht ↦ by simpa using mul_neg_of_pos_of_neg two_pos ht.2
-
 /-- **The descending set of the north pole of `h²` is the open northern hemisphere.** -/
 theorem unstableSet_sq_comp_sphereHeight
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
@@ -402,7 +392,7 @@ theorem unstableSet_sq_comp_sphereHeight
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
     Φ.unstableSet v = sphereHeight v ⁻¹' Ioi 0 :=
   unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num)
-    one_pos deriv_sq_pos (.inr (by simp))
+    one_pos band_zero_one_sq.1 band_zero_one_sq.2.1
 
 /-- **The descending set of the south pole of `h²` is the open southern hemisphere.** -/
 theorem unstableSet_neg_sq_comp_sphereHeight
@@ -412,7 +402,7 @@ theorem unstableSet_neg_sq_comp_sphereHeight
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
     Φ.unstableSet (-v) = sphereHeight v ⁻¹' Iio 0 :=
   unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg hΦ hsymm (by fun_prop) (by norm_num)
-    zero_le_one deriv_sq_neg (.inr (by simp))
+    zero_le_one band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.2
 
 /-- **The descending set of a point of the equator for `h²` is that point.** The equator is the
 critical `(n - 1)`-sphere of `h²` of index `0`: every other point lies in the descending set of a
@@ -453,7 +443,7 @@ theorem closure_unstableSet_sq_comp_sphereHeight
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
     closure (Φ.unstableSet v) = sphereHeight v ⁻¹' Ici 0 :=
   closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos hΦ hsymm (by fun_prop)
-    ⟨by norm_num, by norm_num⟩ deriv_sq_pos (by simp)
+    ⟨by norm_num, by norm_num⟩ band_zero_one_sq.1 (by simp)
 
 /-- **The compactified descending set of the south pole of `h²` is the closed southern
 hemisphere.** -/
@@ -464,6 +454,6 @@ theorem closure_unstableSet_neg_sq_comp_sphereHeight
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
     closure (Φ.unstableSet (-v)) = sphereHeight v ⁻¹' Iic 0 :=
   closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg hΦ hsymm (by fun_prop)
-    ⟨by norm_num, by norm_num⟩ deriv_sq_neg (by simp)
+    ⟨by norm_num, by norm_num⟩ band_neg_one_zero_sq.1 (by simp)
 
 end TauCeti

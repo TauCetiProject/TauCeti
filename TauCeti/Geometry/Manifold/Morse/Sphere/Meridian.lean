@@ -1048,7 +1048,7 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
 
 /-- The northern band `0 < h < 1` of `h²` lies between the critical level `h = 0` and the north
 pole, and `t ↦ t²` increases on it. -/
-private theorem band_zero_one_sq :
+theorem band_zero_one_sq :
     (∀ c ∈ Ioo (0 : ℝ) 1, 0 < deriv (fun t : ℝ ↦ t ^ 2) c) ∧
       ((0 : ℝ) = -1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 0 = 0) ∧
       ((1 : ℝ) = 1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 1 = 0) :=
@@ -1056,7 +1056,7 @@ private theorem band_zero_one_sq :
 
 /-- The southern band `-1 < h < 0` of `h²` lies between the south pole and the critical level
 `h = 0`, and `t ↦ t²` decreases on it. -/
-private theorem band_neg_one_zero_sq :
+theorem band_neg_one_zero_sq :
     (∀ c ∈ Ioo (-1 : ℝ) 0, deriv (fun t : ℝ ↦ t ^ 2) c < 0) ∧
       ((-1 : ℝ) = -1 ∨ deriv (fun t : ℝ ↦ t ^ 2) (-1) = 0) ∧
       ((0 : ℝ) = 1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 0 = 0) :=
