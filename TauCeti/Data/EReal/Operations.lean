@@ -65,6 +65,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   bound;
 * `TauCeti.EReal.coe_ennreal_le_coe_iff_le_ofReal` — a nonnegative real bound `(x : EReal) ≤ r` on
   `x : ℝ≥0∞` is the bound `x ≤ ENNReal.ofReal r`;
+* `TauCeti.EReal.coe_ennreal_eq_coe_iff` — the `EReal` image of `x : ℝ≥0∞` is a real number `t`
+  exactly when `0 ≤ t` and `x = ENNReal.ofReal t`;
 * `TauCeti.EReal.le_neg_coe_ennreal_of_forall_ofReal_le` — a bound `a ≤ -d` by an extended
   nonnegative real `d` follows from the bounds `a ≤ -s` at the real thresholds `s` with
   `ofReal s ≤ d`;
@@ -501,6 +503,16 @@ in `ℝ≥0∞`. -/
 theorem coe_ennreal_le_coe_iff_le_ofReal {x : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r) :
     (x : EReal) ≤ r ↔ x ≤ ENNReal.ofReal r := by
   rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal, max_eq_left hr]
+
+/-- The `EReal` image of `x : ℝ≥0∞` is a real number `t` exactly when `t` is nonnegative and
+`x = ENNReal.ofReal t`. -/
+theorem coe_ennreal_eq_coe_iff {x : ℝ≥0∞} {t : ℝ} :
+    (x : EReal) = t ↔ 0 ≤ t ∧ x = ENNReal.ofReal t := by
+  refine ⟨fun h ↦ ?_, fun ⟨ht, hx⟩ ↦ ?_⟩
+  · have ht : 0 ≤ t := by exact_mod_cast h ▸ EReal.coe_ennreal_nonneg x
+    refine ⟨ht, ?_⟩
+    rw [← EReal.coe_ennreal_eq_coe_ennreal_iff, h, EReal.coe_ennreal_ofReal, max_eq_left ht]
+  · rw [hx, EReal.coe_ennreal_ofReal, max_eq_left ht]
 
 /-- An extended real that is at most `-s` for every real `s` with `ENNReal.ofReal s ≤ d` is at
 most `-d`. For `d = ∞` the hypothesis covers every real `s`, and the conclusion is `a = ⊥`. -/
