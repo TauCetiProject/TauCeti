@@ -70,6 +70,8 @@ curvature form, its failure to have type `(1,1)`. That estimate is not made here
 * `TauCeti.norm_conjWirtingerDeriv_sliceMoment_pow_add_add_le`: `‖E_k(z)‖ ≤ k R^(k-1) Δ(z)`.
 * `TauCeti.norm_sum_newtonCoeff_sliceMoment_smul_le`: the pointwise bound of `A_j` by `Δ`.
 * `TauCeti.eLpNorm_sum_newtonCoeff_sliceMoment_smul_le`: the `Lᵖ` bound of `A_j` by `Δ`.
+* `TauCeti.integral_abs_slice_le`: a slice of flux `m` whose negative part has mass at most `δ`
+  has total variation at most `m + 2 δ`.
 * `TauCeti.exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le`: the `Lᵖ`
   bound of the remainder of the equation of the Newton coefficients of the slices by `Δ`.
 
@@ -367,9 +369,9 @@ private theorem withDensity_compl_closedBall_eq_zero (hKR : K ⊆ closedBall 0 R
     (lintegral_zero (μ := volume.restrict (closedBall 0 R)ᶜ))
   simp [hT z w fun h ↦ hw (hKR h), hf0]
 
-/-- A slice of flux `m` whose negative part has mass at most `δ` has total variation at most
-`m + 2 δ`. -/
-private theorem integral_abs_slice_le (hK : IsCompact K) (hTc : Continuous T)
+/-- **The total variation of a slice.** A slice `T(z, w)(∂_x, ∂_y) dw` of flux `m` whose negative
+part has mass at most `δ` has total variation at most `m + 2 δ`. -/
+theorem integral_abs_slice_le (hK : IsCompact K) (hTc : Continuous T)
     (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V) {m δ : ℝ}
     (hm : ∫ w, T (z, w) ![(0, 1), (0, I)] = m)
     (hneg : ∫ w, max (-T (z, w) ![(0, 1), (0, I)]) 0 ≤ δ) :
