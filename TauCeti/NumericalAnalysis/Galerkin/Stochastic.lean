@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import TauCeti.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.Function.Lp.BilinearMap
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
@@ -85,6 +85,15 @@ def stochasticForm (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (X Y : Lp U 2 P) : �
 theorem stochasticForm_def (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (X Y : Lp U 2 P) :
     stochasticForm A X Y = ∫ θ, A θ (X θ) (Y θ) ∂P := (rfl)
 
+/-- The averaged form is the integrated bilinear map of its essentially bounded coefficient
+field. -/
+theorem stochasticForm_eq_lpBilinearMap {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : MemLp A ⊤ P)
+    (X Y : Lp U 2 P) : stochasticForm A X Y = lpBilinearMap P (hA.toLp A) X Y := by
+  rw [stochasticForm_def, lpBilinearMap_apply]
+  apply integral_congr_ae
+  filter_upwards [MemLp.coeFn_toLp (E := U →L[ℝ] U →L[ℝ] ℝ) hA] with θ hθ
+  exact congrArg (fun B : U →L[ℝ] U →L[ℝ] ℝ ↦ B (X θ) (Y θ)) hθ.symm
+
 /-- For a strongly measurable family of forms with `‖A(θ)‖ ≤ C` almost everywhere, the integrand
 `A(θ)(X(θ), Y(θ))` of the averaged form is integrable for `X, Y ∈ L²`. -/
 theorem integrable_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
@@ -98,21 +107,15 @@ theorem integrable_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA :
 theorem stochasticForm_add_left {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
     {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X X' Y : Lp U 2 P) :
     stochasticForm A (X + X') Y = stochasticForm A X Y + stochasticForm A X' Y := by
-  rw [stochasticForm_def, stochasticForm_def, stochasticForm_def,
-    ← integral_add (integrable_stochasticForm hA hbd X Y) (integrable_stochasticForm hA hbd X' Y)]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_add X X'] with θ hθ
-  rw [hθ, Pi.add_apply, map_add, add_apply]
+  have hAmem := memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd
+  simp only [stochasticForm_eq_lpBilinearMap hAmem, map_add, add_apply]
 
 /-- The averaged form is additive in its second argument. -/
 theorem stochasticForm_add_right {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
     {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X Y Y' : Lp U 2 P) :
     stochasticForm A X (Y + Y') = stochasticForm A X Y + stochasticForm A X Y' := by
-  rw [stochasticForm_def, stochasticForm_def, stochasticForm_def,
-    ← integral_add (integrable_stochasticForm hA hbd X Y) (integrable_stochasticForm hA hbd X Y')]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_add Y Y'] with θ hθ
-  rw [hθ, Pi.add_apply, map_add]
+  have hAmem := memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd
+  simp only [stochasticForm_eq_lpBilinearMap hAmem, map_add]
 
 /-- The averaged form is homogeneous in its first argument. -/
 @[simp] theorem stochasticForm_smul_left (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (a : ℝ) (X Y : Lp U 2 P) :
@@ -154,13 +157,15 @@ theorem stochasticForm_add_right {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : 
 theorem stochasticForm_sub_left {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
     {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X X' Y : Lp U 2 P) :
     stochasticForm A (X - X') Y = stochasticForm A X Y - stochasticForm A X' Y := by
-  simp only [sub_eq_add_neg, stochasticForm_add_left hA hbd, stochasticForm_neg_left]
+  have hAmem := memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd
+  simp only [stochasticForm_eq_lpBilinearMap hAmem, map_sub, sub_apply]
 
 /-- The averaged form preserves subtraction in its second argument. -/
 theorem stochasticForm_sub_right {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
     {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X Y Y' : Lp U 2 P) :
     stochasticForm A X (Y - Y') = stochasticForm A X Y - stochasticForm A X Y' := by
-  simp only [sub_eq_add_neg, stochasticForm_add_right hA hbd, stochasticForm_neg_right]
+  have hAmem := memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd
+  simp only [stochasticForm_eq_lpBilinearMap hAmem, map_sub]
 
 /-- The averaged form of an almost everywhere symmetric family is symmetric. -/
 theorem stochasticForm_comm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ}
@@ -213,12 +218,10 @@ theorem mul_norm_sq_le_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ}
 continuous bilinear form on `L²(Θ, P; U)`. -/
 theorem exists_continuousLinearMap_eq_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ}
     (hA : AEStronglyMeasurable A P) {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) :
-    ∃ 𝔄 : Lp U 2 P →L[ℝ] Lp U 2 P →L[ℝ] ℝ, ∀ X Y, 𝔄 X Y = stochasticForm A X Y :=
-  ⟨LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℝ (stochasticForm A) (stochasticForm_add_left hA hbd)
-      (stochasticForm_smul_left A) (stochasticForm_add_right hA hbd)
-      (stochasticForm_smul_right A))
-    C (abs_stochasticForm_le hbd), fun _ _ ↦ rfl⟩
+    ∃ 𝔄 : Lp U 2 P →L[ℝ] Lp U 2 P →L[ℝ] ℝ, ∀ X Y, 𝔄 X Y = stochasticForm A X Y := by
+  have hAmem := memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd
+  exact ⟨lpBilinearMap P (hAmem.toLp A),
+    fun X Y ↦ (stochasticForm_eq_lpBilinearMap hAmem X Y).symm⟩
 
 /-! ### The averaged load -/
 
