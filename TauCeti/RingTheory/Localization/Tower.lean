@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Localizations in a tower of algebras
@@ -141,9 +142,7 @@ theorem iff_exists_mul_eq_zero_of_surjective {A B S : Type*} [CommRing A] [CommS
   · simpa using heq x 0 (by simpa using hx)
   · obtain ⟨a, rfl⟩ := hAB b
     exact ⟨1, M.one_mem, a, by simp⟩
-  · have hmem : x - y ∈ RingHom.ker (algebraMap A B) := by
-      rw [RingHom.mem_ker, sub_eq_add_neg, map_add, hxy, ← map_add, add_neg_cancel, map_zero]
-    obtain ⟨m, hm, hmx⟩ := hker (x - y) hmem
+  · obtain ⟨m, hm, hmx⟩ := hker (x - y) ((RingHom.sub_mem_ker_iff_eq _).mpr hxy)
     exact ⟨m, hm, sub_eq_zero.mp (by rwa [← mul_sub])⟩
 
 end IsLocalization

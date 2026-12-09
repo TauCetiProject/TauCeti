@@ -55,13 +55,23 @@ If the images of any two elements of `I` are comparable for divisibility, as whe
 target is a valuation ring, the extension of `I` consists of the multiples of images of elements
 of `I`. The greatest ideal whose contraction is contained in a prime `p` is prime.
 Membership in an ideal product is witnessed in the image of any map containing suitable
-finitely many elements. For a surjective ring homomorphism from a ring to a semiring, the
+finitely many elements. For a ring homomorphism from a ring to a semiring, `x - y` lies in the
+kernel if and only if `f x = f y` (`RingHom.sub_mem_ker_iff_eq`); when `f` is surjective, the
 contraction of an extended ideal `I` is `I ⊔ RingHom.ker f`
 (`Ideal.comap_map_eq_sup_ker_of_surjective`) and the extension of a prime ideal containing the
 kernel is prime (`Ideal.isPrime_map_of_surjective`).
 -/
 
 public section
+
+/-- For a ring homomorphism `f` from a ring `R` to a semiring `S`, `x - y` lies in `RingHom.ker f`
+if and only if `f x = f y`. Unlike `RingHom.sub_mem_ker_iff`, the target `S` need only be a
+semiring. -/
+theorem RingHom.sub_mem_ker_iff_eq {R S F : Type*} [Ring R] [Semiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) {x y : R} :
+    x - y ∈ RingHom.ker f ↔ f x = f y :=
+  ⟨fun h ↦ by rw [← sub_add_cancel x y, map_add, RingHom.mem_ker.mp h, zero_add],
+   fun h ↦ by rw [RingHom.mem_ker, sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]⟩
 
 namespace Ideal
 
@@ -349,8 +359,8 @@ theorem comap_map_eq_sup_ker_of_surjective {R S F : Type*} [Ring R] [Semiring S]
   refine le_antisymm (fun r hr ↦ ?_)
     (sup_le le_comap_map (RingHom.ker_eq_comap_bot f ▸ comap_mono bot_le))
   obtain ⟨a, ha, har⟩ := (mem_map_iff_of_surjective f hf).mp hr
-  refine Submodule.mem_sup.mpr ⟨a, ha, r - a, ?_, add_sub_cancel a r⟩
-  rw [RingHom.mem_ker, sub_eq_add_neg, map_add, ← har, ← map_add, add_neg_cancel, map_zero]
+  exact Submodule.mem_sup.mpr
+    ⟨a, ha, r - a, (RingHom.sub_mem_ker_iff_eq f).mpr har.symm, add_sub_cancel a r⟩
 
 /-- For a surjective ring homomorphism `f` from a ring `R` to a semiring `S`, the extension of a
 prime ideal `I` containing `RingHom.ker f` is prime. Unlike `Ideal.map_isPrime_of_surjective`,
@@ -358,19 +368,15 @@ the target `S` need only be a semiring. -/
 theorem isPrime_map_of_surjective {R S F : Type*} [Ring R] [Semiring S]
     [FunLike F R S] [RingHomClass F R S] {f : F} (hf : Function.Surjective f) {I : Ideal R}
     [H : I.IsPrime] (hk : RingHom.ker f ≤ I) : (I.map f).IsPrime := by
-  refine ⟨fun h ↦ H.ne_top (eq_top_iff.mpr ?_), fun {x y} hxy ↦ ?_⟩
-  · have htop := congr(comap f $h)
-    rw [comap_map_eq_sup_ker_of_surjective hf, comap_top] at htop
-    exact htop ▸ sup_le le_rfl hk
-  · obtain ⟨a, rfl⟩ := hf x
-    obtain ⟨b, rfl⟩ := hf y
-    rw [← map_mul, mem_map_iff_of_surjective f hf] at hxy
-    obtain ⟨c, hc, hc'⟩ := hxy
-    have hsub : a * b - c ∈ RingHom.ker f := by
-      rw [RingHom.mem_ker, sub_eq_add_neg, map_add, ← hc', ← map_add, add_neg_cancel, map_zero]
-    have hab : a * b ∈ I := by
-      simpa using I.add_mem hc (hk hsub)
-    exact (H.mem_or_mem hab).imp (mem_map_of_mem f) (mem_map_of_mem f)
+  have hcomap : (I.map f).comap f = I := by
+    rw [comap_map_eq_sup_ker_of_surjective hf, sup_eq_left.mpr hk]
+  refine ⟨fun h ↦ H.ne_top (by rw [← hcomap, h, comap_top]), fun {x y} hxy ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := hf x
+  obtain ⟨b, rfl⟩ := hf y
+  have hab : a * b ∈ I := by
+    rw [← hcomap, mem_comap, map_mul]
+    exact hxy
+  exact (H.mem_or_mem hab).imp (mem_map_of_mem f) (mem_map_of_mem f)
 
 end Ideal
 
