@@ -76,7 +76,10 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
 A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
-along any nontrivial filter.
+along any nontrivial filter. A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to
+`0` when `a → 0` and `b` is eventually bounded by a finite constant. Its geometric-mean case
+`r + s = 1` is the last step of density arguments in interpolation, where one endpoint error
+vanishes and the other stays bounded.
 
 A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as `ofReal a ^ d * ofReal r ^ d`
 for every exponent `d`, since neither factor is `∞`. This rescales the gauge `(2 r) ^ d` of
@@ -178,6 +181,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_const_mul_rpow_one_div_atTop`: `M * c ^ (1 / p) → M` as `p → ∞` for
   `c ∉ {0, ∞}` and any `M : ℝ≥0∞`.
 * `ENNReal.liminf_rpow`: `(liminf u) ^ q = liminf (u ^ q)` for `0 ≤ q` along a nontrivial filter.
+* `ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero`: `a ^ r * b ^ s → 0` when `a → 0`, `b` is
+  eventually at most a finite `c`, `0 < r` and `0 ≤ s`.
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
@@ -597,6 +602,20 @@ along a nontrivial filter. -/
 theorem liminf_rpow {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → ℝ≥0∞) {q : ℝ} (hq : 0 ≤ q) :
     Filter.liminf u l ^ q = Filter.liminf (fun i ↦ u i ^ q) l :=
   (monotone_rpow_of_nonneg hq).map_liminf_of_continuousAt u continuous_rpow_const.continuousAt
+
+/-- A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to `0` when `a` tends to
+`0` and `b` is eventually bounded by a finite constant. The weights need not sum to `1`; the
+geometric-mean case is `r + s = 1`. -/
+theorem tendsto_rpow_mul_rpow_of_tendsto_zero {ι : Type*} {l : Filter ι} {a b : ι → ℝ≥0∞}
+    {c : ℝ≥0∞} {r s : ℝ} (ha : Filter.Tendsto a l (𝓝 0)) (hb : ∀ᶠ i in l, b i ≤ c)
+    (hc : c ≠ ∞) (hr : 0 < r) (hs : 0 ≤ s) :
+    Filter.Tendsto (fun i ↦ a i ^ r * b i ^ s) l (𝓝 0) := by
+  have h0 := ((continuous_rpow_const (y := r)).tendsto 0).comp ha
+  rw [zero_rpow_of_pos hr] at h0
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using Tendsto.mul_const h0 (.inr (rpow_ne_top_of_nonneg hs hc)))
+    (.of_forall fun _ ↦ zero_le) (hb.mono fun i hi ↦ ?_)
+  exact mul_le_mul' le_rfl (rpow_le_rpow hi hs)
 
 /-- As `ε → 0⁺` in `ℝ≥0`, `ε⁻¹ ^ d → ∞` for every positive exponent `d`. -/
 theorem tendsto_inv_rpow_nhdsGT_zero {d : ℝ} (hd : 0 < d) :
