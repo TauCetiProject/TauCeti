@@ -28,6 +28,7 @@ the unit circle `Circle` of `ℂ`, through the homeomorphism induced by `t ↦ e
 ## Main definitions
 
 * `TauCeti.FlatTorus.circleMk`: the projection `ℝ → ℝ / ℤ` onto the flat circle.
+* `TauCeti.FlatTorus.circleMkMap`: the projection as a continuous map.
 * `TauCeti.FlatTorus.homeomorphCircle`: the homeomorphism of the flat circle with the unit circle
   `Circle`, induced by `t ↦ exp (2πit)`.
 
@@ -42,7 +43,9 @@ the unit circle `Circle` of `ℂ`, through the homeomorphism induced by `t ↦ e
   less than `1`.
 * `TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`: the distance of the flat circle is
   attained by lifts.
-* `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map.
+* `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map, hence a quotient
+  map (`TauCeti.FlatTorus.isQuotientMap_circleMk`); so is its bundled form
+  (`TauCeti.FlatTorus.isCoveringMap_circleMkMap`, `TauCeti.FlatTorus.isQuotientMap_circleMkMap`).
 * `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
   of a preconnected space have the same displacements.
 * `TauCeti.FlatTorus.homeomorphCircle_circleMk`: the homeomorphism with `Circle` sends `π t` to
@@ -74,6 +77,14 @@ theorem circleMk_def (t : ℝ) : circleMk t = mk (EuclideanSpace.single 0 t) :=
 theorem continuous_circleMk : Continuous circleMk :=
   continuous_mk.comp (Isometry.of_dist_eq fun s t ↦
     PiLp.dist_single_same 2 (fun _ : Fin 1 ↦ ℝ) 0 s t).continuous
+
+/-- The projection `π : ℝ → S¹` as a continuous map. -/
+def circleMkMap : C(ℝ, FlatTorus 1) :=
+  ⟨circleMk, continuous_circleMk⟩
+
+@[simp]
+theorem coe_circleMkMap : ⇑circleMkMap = circleMk :=
+  (rfl)
 
 theorem circleMk_surjective : Surjective circleMk := fun b ↦ by
   obtain ⟨x, rfl⟩ := mk_surjective b
@@ -148,6 +159,20 @@ theorem isCoveringMap_circleMk : IsCoveringMap circleMk := by
     rfl
   rw [he]
   exact isCoveringMap_mk.comp_homeomorph e
+
+/-- The projection `ℝ → S¹` is a quotient map, being a surjective covering map. -/
+theorem isQuotientMap_circleMk : Topology.IsQuotientMap circleMk :=
+  isCoveringMap_circleMk.isQuotientMap circleMk_surjective
+
+/-- The bundled projection `ℝ → S¹` is a covering map. -/
+theorem isCoveringMap_circleMkMap : IsCoveringMap circleMkMap := by
+  rw [coe_circleMkMap]
+  exact isCoveringMap_circleMk
+
+/-- The bundled projection `ℝ → S¹` is a quotient map. -/
+theorem isQuotientMap_circleMkMap : Topology.IsQuotientMap circleMkMap := by
+  rw [coe_circleMkMap]
+  exact isQuotientMap_circleMk
 
 /-- **Two lifts to `ℝ` of the same map into the flat circle have the same displacements**: on a
 preconnected space, two continuous `f, g : X → ℝ` with `π ∘ f = π ∘ g` differ by a constant
