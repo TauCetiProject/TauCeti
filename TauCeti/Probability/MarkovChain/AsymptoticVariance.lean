@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -372,23 +371,6 @@ theorem two_mul_sum_sub_dirichletForm_fundamentalMatrix_mulVec {κ : Kernel S S}
         TauCeti.sum_measureReal_mul_sub_integral, zero_mul]
   rw [asymptoticVariance_eq_two_mul_dirichletForm hπ, ← hE]
   ring
-
-omit [DecidableEq S] in
-/-- For a Markov kernel reversible with respect to `π`, the Dirichlet form is the quadratic form
-of the self-adjoint operator `1 - P` on `ℓ²(π)`, so
-`E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`. -/
-private theorem IsReversible.dirichletForm_sub {κ : Kernel S S} [IsMarkovKernel κ]
-    (hrev : κ.IsReversible π) (g u : S → ℝ) :
-    κ.dirichletForm π (g - u) = κ.dirichletForm π g -
-      2 * ∑ x, π.real {x} * (u x - (κ.transitionMatrix *ᵥ u) x) * g x +
-        κ.dirichletForm π u := by
-  have hπ := hrev.invariant
-  have hs := hrev.sum_transitionMatrix_mulVec_mul u g
-  rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, hπ.dirichletForm_eq_sum_sub_sum_mulVec,
-    hπ.dirichletForm_eq_sum_sub_sum_mulVec, Matrix.mulVec_sub, ← sub_eq_zero,
-    ← sub_eq_zero.mpr hs.symm]
-  simp only [Pi.sub_apply, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun x _ => by ring
 
 /-- For a Markov kernel reversible with respect to a probability `π` such that `1 - P + Π` is
 invertible (for instance an irreducible kernel), every `g` satisfies
