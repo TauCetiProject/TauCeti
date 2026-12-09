@@ -25,15 +25,22 @@ definition, for every `α`; then `e_α = 0` unless `α` has degree `d`.
 
 Since every `tᵅ` is group-like, the coefficient functionals are orthogonal idempotents for
 convolution, and pulling back along a coalgebra map preserves convolution. Hence the `e_α` are
-pairwise orthogonal idempotents. Since the counit of `R[ℕ^ι]` is the sum of all coefficients,
-the `e_α` with `α` of degree `d` sum to the identity of `S_R(ι, d)`.
+pairwise orthogonal idempotents
+(`TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`). Since the counit
+of `R[ℕ^ι]` is the sum of all coefficients, the `e_α` with `α` of degree `d` sum to the identity
+of `S_R(ι, d)`.
 
 On a polynomial representation `M` of degree `d`, that is a right comodule over the homogeneous
 coordinates of degree `d`, the Schur algebra acts by contraction of the coaction. There `e_α`
 acts as the projection onto the weight space of weight `α` for the diagonal matrices, so its
-image is that weight space. Everything holds over an arbitrary commutative ring, including
-finite fields, where the diagonal matrices with entries in the base field do not separate the
-weights.
+image is that weight space. This is the case `π = homogeneousDiagonalCoalgHom` of the
+corresponding statements for an arbitrary coalgebra map `π` to a monoid algebra, such as
+`TauCeti.DiagonalizableGroup.range_convolutionAction_convPrecomp_monoidCoeff`.
+
+The weight spaces here are defined by the coaction corestricted along the diagonal coordinate map,
+not by the action of points. Everything holds over an arbitrary commutative ring, including a
+finite field, where the diagonal matrices with entries in the field can fail to distinguish
+distinct weights.
 
 ## Main declarations
 
@@ -108,9 +115,8 @@ theorem weightIdempotent_eq_zero {α : ι →₀ ℕ} (hα : α.degree ≠ d) :
 /-- **The weight idempotents are orthogonal idempotents.** -/
 theorem orthogonalIdempotents_weightIdempotent :
     OrthogonalIdempotents (weightIdempotent R ι d) :=
-  ((Comodule.orthogonalIdempotents_toConv_monoidCoeff R (Multiplicative (ι →₀ ℕ))).map
-    (homogeneousDiagonalCoalgHom R ι d).convPrecomp.toRingHom).embedding
-      Multiplicative.ofAdd.toEmbedding
+  (DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff
+    (homogeneousDiagonalCoalgHom R ι d)).embedding Multiplicative.ofAdd.toEmbedding
 
 /-- The product of two weight idempotents. -/
 @[simp]
@@ -158,50 +164,36 @@ projection onto the `α`-weight component for the diagonal matrices. -/
 theorem convolutionAction_weightIdempotent_eq_weightProj (α : ι →₀ ℕ) :
     letI := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
     Comodule.convolutionAction (M := M) (weightIdempotent R ι d α) =
-      Comodule.weightProj R (Multiplicative (ι →₀ ℕ)) M (.ofAdd α) := by
-  let := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
-  ext m
-  rw [Comodule.convolutionAction_apply, Comodule.weightProj_apply,
-    Comodule.corestrict_coact_apply, LinearMap.tensorComponent_map, LinearMap.id_apply]
-  simp [weightIdempotent]
+      Comodule.weightProj R (Multiplicative (ι →₀ ℕ)) M (.ofAdd α) :=
+  DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff M _ _
 
 /-- The weight idempotent `e_α` maps a polynomial representation of degree `d` into its
 `α`-weight space for the diagonal matrices. -/
 theorem convolutionAction_weightIdempotent_mem_weightSpace (α : ι →₀ ℕ) (m : M) :
     Comodule.convolutionAction (weightIdempotent R ι d α) m ∈
-      DiagonalizableGroup.weightSpace M (homogeneousDiagonalCoalgHom R ι d) (.ofAdd α) := by
-  let := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
-  rw [convolutionAction_weightIdempotent_eq_weightProj,
-    DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace]
-  exact Comodule.weightProj_mem_weightSpace _ _
+      DiagonalizableGroup.weightSpace M (homogeneousDiagonalCoalgHom R ι d) (.ofAdd α) :=
+  DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace _ _ m
 
 /-- The weight idempotent `e_α` fixes the `α`-weight space for the diagonal matrices. -/
 theorem convolutionAction_weightIdempotent_of_mem {α : ι →₀ ℕ} {m : M}
     (hm : m ∈ DiagonalizableGroup.weightSpace M (homogeneousDiagonalCoalgHom R ι d) (.ofAdd α)) :
-    Comodule.convolutionAction (weightIdempotent R ι d α) m = m := by
-  let := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
-  rw [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at hm
-  rw [convolutionAction_weightIdempotent_eq_weightProj]
-  exact Comodule.weightProj_of_mem hm
+    Comodule.convolutionAction (weightIdempotent R ι d α) m = m :=
+  DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_of_mem hm
 
 /-- The weight idempotent `e_α` kills the `β`-weight space for the diagonal matrices when
 `β ≠ α`. -/
 theorem convolutionAction_weightIdempotent_of_mem_of_ne {α β : ι →₀ ℕ} (hne : α ≠ β) {m : M}
     (hm : m ∈ DiagonalizableGroup.weightSpace M (homogeneousDiagonalCoalgHom R ι d) (.ofAdd β)) :
-    Comodule.convolutionAction (weightIdempotent R ι d α) m = 0 := by
-  let := Comodule.Corestrict (M := M) (homogeneousDiagonalCoalgHom R ι d)
-  rw [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at hm
-  rw [convolutionAction_weightIdempotent_eq_weightProj]
-  exact Comodule.weightProj_of_mem_of_ne (Multiplicative.ofAdd.injective.ne hne) hm
+    Comodule.convolutionAction (weightIdempotent R ι d α) m = 0 :=
+  DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
+    (Multiplicative.ofAdd.injective.ne hne) hm
 
 /-- **On a polynomial representation of degree `d`, the image of the weight idempotent `e_α` is
 the `α`-weight space for the diagonal matrices.** -/
 theorem range_convolutionAction_weightIdempotent (α : ι →₀ ℕ) :
     LinearMap.range (Comodule.convolutionAction (M := M) (weightIdempotent R ι d α)) =
-      DiagonalizableGroup.weightSpace M (homogeneousDiagonalCoalgHom R ι d) (.ofAdd α) := by
-  refine le_antisymm ?_ fun m hm ↦ ⟨m, convolutionAction_weightIdempotent_of_mem hm⟩
-  rintro _ ⟨m, rfl⟩
-  exact convolutionAction_weightIdempotent_mem_weightSpace α m
+      DiagonalizableGroup.weightSpace M (homogeneousDiagonalCoalgHom R ι d) (.ofAdd α) :=
+  DiagonalizableGroup.range_convolutionAction_convPrecomp_monoidCoeff M _ _
 
 end Comodule
 
