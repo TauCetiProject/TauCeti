@@ -16,20 +16,23 @@ public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 Let `X` be a real Hilbert space, `Ω` an open set in a finite-dimensional real normed space `E`,
 and `b` a basis of `E` indexed by a finite linearly ordered type. The graph norm of the
 Banach-valued Sobolev space `W^{k,2}(Ω; X)` (`TauCeti.sobolevGraph μ Ω 2 X k`) is built from
-operator norms of fields of multilinear maps, so it is not a Hilbert norm. This file gives the
-Hilbert norm of `W^{k,2}(Ω; X)`: the square root of the sum of the squared `L²` norms of the
-weak partial derivatives `∂ᵅu`, `|α| ≤ k`, in the coordinates of `b`, each multi-index counted
-once.
+operator norms of fields of multilinear maps, so it is not a Hilbert norm. This file identifies
+`W^{k,2}(Ω; X)` with a closed subspace of a Hilbert space whose norm is the square-sum norm: the
+square root of the sum of the squared `L²` norms of the weak partial derivatives `∂ᵅu`,
+`|α| ≤ k`, in the coordinates of `b`, each multi-index counted once.
 
 The weak partial derivatives form a continuous linear map
 `TauCeti.sobolevGraphL2CoordinatesL` into the `ℓ²` product of copies of `L²(Ω; X)`, a Hilbert
 space whose squared norm is that sum (`TauCeti.norm_sobolevGraphL2CoordinatesL_apply_sq`) and
 whose inner product is the sum of the `L²` inner products of the partial derivatives
-(`TauCeti.inner_sobolevGraphL2CoordinatesL_apply`). The graph norm is bounded by a constant times
-this Hilbert norm (`TauCeti.norm_le_mul_norm_sobolevGraphL2CoordinatesL_apply`), so the map is
-injective with closed range, and its range is a Hilbert space. Pulling back its inner product
-along the resulting isomorphism `TauCeti.sobolevGraphL2CoordinatesEquiv` gives `W^{k,2}(Ω; X)`
-the Hilbert norm, equivalent to the graph norm and complete.
+(`TauCeti.inner_sobolevGraphL2CoordinatesL_apply`). Since the coordinate map into the plain
+product is antilipschitz with closed range (`TauCeti.antilipschitz_sobolevGraphCoordinatesL`,
+`TauCeti.isClosed_range_sobolevGraphCoordinatesL`), this map is injective with closed range, and
+its range is a Hilbert space. The resulting continuous linear equivalence
+`TauCeti.sobolevGraphL2CoordinatesEquiv` identifies `W^{k,2}(Ω; X)` with this closed subspace of a
+Hilbert space; through it the norm of the range is the square-sum norm, equivalent to the graph
+norm, and its inner product is the sum of the `L²` inner products. The file does not put a new
+norm or inner product on the carrier of `W^{k,2}(Ω; X)` itself.
 
 ## Main declarations
 
@@ -38,19 +41,17 @@ the Hilbert norm, equivalent to the graph norm and complete.
 * `TauCeti.norm_sobolevGraphL2CoordinatesL_apply_sq`,
   `TauCeti.inner_sobolevGraphL2CoordinatesL_apply`: the square-sum norm and the sum of the `L²`
   inner products.
-* `TauCeti.norm_le_mul_norm_sobolevGraphL2CoordinatesL_apply`,
-  `TauCeti.antilipschitz_sobolevGraphL2CoordinatesL`,
-  `TauCeti.sobolevGraphL2CoordinatesL_injective`,
-  `TauCeti.isClosed_range_sobolevGraphL2CoordinatesL`: the graph norm is controlled by the
-  square-sum norm, so the coordinates determine the element and have closed range.
+* `TauCeti.sobolevGraphL2CoordinatesL_injective`,
+  `TauCeti.isClosed_range_sobolevGraphL2CoordinatesL`: the coordinates determine the element and
+  have closed range.
 * `TauCeti.sobolevGraphL2CoordinatesEquiv`: the isomorphism of `W^{k,2}(Ω; X)` with the range, a
   closed subspace of a Hilbert space, with `TauCeti.norm_sobolevGraphL2CoordinatesEquiv_apply_sq`
   and `TauCeti.inner_sobolevGraphL2CoordinatesEquiv_apply`.
 
 ## References
 
-* L. C. Evans, *Partial Differential Equations*, Chapter 5, §5.2 (Theorem 2: `H^k = W^{k,2}` is a
-  Hilbert space).
+* L. C. Evans, *Partial Differential Equations*, Chapter 5, §5.2.2 (`H^k = W^{k,2}` is a Hilbert
+  space) and §5.2.3, Theorem 2 (`W^{k,p}` is a Banach space).
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I*,
   Section 2.5 (weak derivatives of Bochner functions).
 -/
@@ -113,36 +114,6 @@ theorem inner_sobolevGraphL2CoordinatesL_apply (b : Module.Basis ι ℝ E)
           sobolevGraphIteratedLineDerivL a.1.is_le (b ∘ a.2.val) v⟫_ℝ := by
   simp only [PiLp.inner_apply, sobolevGraphL2CoordinatesL_apply]
 
-variable [BorelSpace E]
-
-/-- **The graph norm is controlled by the square-sum norm.** The graph norm of `u` is at most a
-constant, depending only on `b` and `k`, times the square root of the sum of the squared `L²` norms
-of its weak partial derivatives `∂ᵅu`, `|α| ≤ k`. -/
-theorem norm_le_mul_norm_sobolevGraphL2CoordinatesL_apply (b : Module.Basis ι ℝ E)
-    (u : (sobolevGraph μ Ω 2 X k).Carrier) :
-    ‖u‖ ≤ (∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)) *
-      Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w}) *
-        ‖sobolevGraphL2CoordinatesL b k u‖ := by
-  refine (norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply b u).trans ?_
-  rw [mul_assoc]
-  gcongr
-  -- Each coordinate is bounded by the `ℓ²` norm of the whole family.
-  refine (Finset.sum_le_card_nsmul _ _ ‖sobolevGraphL2CoordinatesL b k u‖ fun a _ => ?_).trans_eq ?_
-  · rw [sobolevGraphCoordinatesL_apply, ← sobolevGraphL2CoordinatesL_apply]
-    exact PiLp.norm_apply_le _ a
-  · rw [nsmul_eq_mul, Finset.card_univ]
-
-/-- The coordinate map is antilipschitz, with the constant of
-`TauCeti.norm_le_mul_norm_sobolevGraphL2CoordinatesL_apply`. -/
-theorem antilipschitz_sobolevGraphL2CoordinatesL (b : Module.Basis ι ℝ E) :
-    AntilipschitzWith
-      ((∑ n : Fin (k + 1), (‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ * Fintype.card ι) ^ (n : ℕ)) *
-        Fintype.card (Σ n : Fin (k + 1), {w : Fin n → ι // Monotone w})).toNNReal
-      (sobolevGraphL2CoordinatesL (μ := μ) (Ω := Ω) (X := X) b k) :=
-  ContinuousLinearMap.antilipschitz_of_bound _ fun u => by
-    rw [Real.coe_toNNReal _ (by positivity)]
-    exact norm_le_mul_norm_sobolevGraphL2CoordinatesL_apply b u
-
 end Fintype
 
 section Finite
@@ -154,14 +125,15 @@ variable [Finite ι] [BorelSpace E]
 theorem sobolevGraphL2CoordinatesL_injective (b : Module.Basis ι ℝ E) :
     Function.Injective (sobolevGraphL2CoordinatesL (μ := μ) (Ω := Ω) (X := X) b k) :=
   have := Fintype.ofFinite ι
-  (antilipschitz_sobolevGraphL2CoordinatesL b).injective
+  (PiLp.continuousLinearEquiv 2 ℝ _).symm.injective.comp
+    (antilipschitz_sobolevGraphCoordinatesL b).injective
 
 /-- **The coordinate map has closed range** in the `ℓ²` product of copies of `L²(Ω; X)`. -/
 theorem isClosed_range_sobolevGraphL2CoordinatesL (b : Module.Basis ι ℝ E) :
-    IsClosed (Set.range (sobolevGraphL2CoordinatesL (μ := μ) (Ω := Ω) (X := X) b k)) :=
-  have := Fintype.ofFinite ι
-  (antilipschitz_sobolevGraphL2CoordinatesL b).isClosed_range
-    (sobolevGraphL2CoordinatesL b k).uniformContinuous
+    IsClosed (Set.range (sobolevGraphL2CoordinatesL (μ := μ) (Ω := Ω) (X := X) b k)) := by
+  rw [sobolevGraphL2CoordinatesL, ContinuousLinearMap.coe_comp, Set.range_comp]
+  exact (PiLp.continuousLinearEquiv 2 ℝ _).symm.toHomeomorph.isClosedMap _
+    (isClosed_range_sobolevGraphCoordinatesL b k)
 
 /-- The range of the coordinate map, a closed subspace of a Hilbert space, is complete, hence a
 Hilbert space. -/
@@ -172,12 +144,14 @@ instance completeSpace_range_sobolevGraphL2CoordinatesL (b : Module.Basis ι ℝ
   rw [LinearMap.coe_range]
   exact isClosed_range_sobolevGraphL2CoordinatesL b
 
-/-- **The Hilbert space structure of `W^{k,2}(Ω; X)`.** The weak partial derivatives `∂ᵅu`,
-`|α| ≤ k`, in the coordinates of a finite basis `b` identify `W^{k,2}(Ω; X)` with a closed subspace
-of the `ℓ²` product of copies of `L²(Ω; X)`, a Hilbert space. Its norm is the square root of
-`∑ ‖∂ᵅu‖²` (`TauCeti.norm_sobolevGraphL2CoordinatesEquiv_apply_sq`) and its inner product is
-`∑ ⟪∂ᵅu, ∂ᵅv⟫` (`TauCeti.inner_sobolevGraphL2CoordinatesEquiv_apply`). Being a continuous linear
-equivalence, it shows that this Hilbert norm is equivalent to the graph norm. -/
+/-- **`W^{k,2}(Ω; X)` as a closed subspace of a Hilbert space.** The weak partial derivatives
+`∂ᵅu`, `|α| ≤ k`, in the coordinates of a finite basis `b` identify `W^{k,2}(Ω; X)`, with its graph
+norm, isomorphically with a closed subspace of the `ℓ²` product of copies of `L²(Ω; X)`, a Hilbert
+space. The norm of the image of `u` is the square root of `∑ ‖∂ᵅu‖²`
+(`TauCeti.norm_sobolevGraphL2CoordinatesEquiv_apply_sq`) and the inner product of the images of
+`u` and `v` is `∑ ⟪∂ᵅu, ∂ᵅv⟫` (`TauCeti.inner_sobolevGraphL2CoordinatesEquiv_apply`). Being a
+continuous linear equivalence, it shows that this square-sum norm is equivalent to the graph
+norm. -/
 def sobolevGraphL2CoordinatesEquiv (b : Module.Basis ι ℝ E) (k : ℕ) :
     (sobolevGraph μ Ω 2 X k).Carrier ≃L[ℝ]
       (sobolevGraphL2CoordinatesL (μ := μ) (Ω := Ω) (X := X) b k).range :=
