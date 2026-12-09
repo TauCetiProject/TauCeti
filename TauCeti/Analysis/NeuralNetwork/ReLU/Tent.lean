@@ -10,9 +10,9 @@ public import TauCeti.Analysis.NeuralNetwork.ReLU.Breakpoints
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Group.Nat.Even
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Floor.Digits
 import TauCeti.Analysis.Real.AffineOffFinset
 
 /-!
@@ -41,7 +41,7 @@ behind Telgarsky's depth separation and Yarotsky's approximation of `x ↦ x ^ 2
 * `TauCeti.affineOffFinset_tent_iterate`: `Δ^[m]` is affine off the `2 ^ m + 1` points
   `k / 2 ^ m`, `0 ≤ k ≤ 2 ^ m`.
 * `TauCeti.image_subset_of_affineOffFinset_tent_iterate`,
-  `TauCeti.card_le_of_affineOffFinset_tent_iterate`: for `m ≠ 0`, every finite set off which
+  `TauCeti.le_card_of_affineOffFinset_tent_iterate`: for `m ≠ 0`, every finite set off which
   `Δ^[m]` is affine contains these points, so `Δ^[m]` has exactly `2 ^ m + 2` affine pieces.
 * `TauCeti.reluNetComputes_tent_iterate`: `Δ^[m]` is computed by a ReLU network of depth `m + 1`
   whose hidden layers all have width `3`.
@@ -141,8 +141,8 @@ theorem tent_fract_of_mem_Icc {y : ℝ} {j : ℤ} (hy : y ∈ Icc (j : ℝ) (j +
     tent (Int.fract y) = tent (y - j) := by
   rcases hy.2.lt_or_eq with h | h
   · rw [(Int.fract_eq_iff (b := y - j)).2 ⟨by linarith [hy.1], by linarith, j, by ring⟩]
-  · rw [h, add_sub_cancel_left, ← Int.cast_one, ← Int.cast_add, Int.fract_intCast, tent_zero,
-      Int.cast_one, tent_one]
+  · rw [h]
+    simp
 
 /-- The tent map of the fractional part is even, since `fract (-y) = 1 - fract y` unless
 `fract y = 0`. -/
@@ -220,18 +220,16 @@ theorem tent_iterate_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
     rw [tent_iterate_succ_eq_tent_fract n hx01]
     have hpow : (2 : ℝ) ^ (n + 1) = 2 * 2 ^ n := by ring
     rw [hpow] at hlo hhi ⊢
-    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-    · have hj : 2 ^ n * x ∈ Icc ((j : ℤ) : ℝ) ((j : ℤ) + 1) := by
-        constructor <;> push_cast at hlo hhi ⊢ <;> linarith
-      rw [tent_fract_of_mem_Icc hj, ite_eq_left (even_two_mul j)]
-      push_cast at hlo hhi ⊢
-      rw [tent_of_le_half (by linarith) (by linarith)]
+    -- `2 ^ n * x` lies in `[j, j + 1]` for `j = k / 2`; only the piece of `Δ` depends on parity.
+    obtain ⟨j, hj⟩ := Nat.even_or_odd' k
+    have hjx : 2 ^ n * x ∈ Icc ((j : ℤ) : ℝ) ((j : ℤ) + 1) := by
+      rcases hj with rfl | rfl <;> constructor <;> push_cast at hlo hhi ⊢ <;> linarith
+    rw [tent_fract_of_mem_Icc hjx]
+    rcases hj with rfl | rfl <;> push_cast at hlo hhi ⊢
+    · rw [ite_eq_left (even_two_mul j), tent_of_le_half (by linarith) (by linarith)]
       ring
-    · have hj : 2 ^ n * x ∈ Icc ((j : ℤ) : ℝ) ((j : ℤ) + 1) := by
-        constructor <;> push_cast at hlo hhi ⊢ <;> linarith
-      rw [tent_fract_of_mem_Icc hj, ite_eq_right (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j))]
-      push_cast at hlo hhi ⊢
-      rw [tent_of_half_le (by linarith) (by linarith)]
+    · rw [ite_eq_right (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)),
+        tent_of_half_le (by linarith) (by linarith)]
       ring
 
 /-- The iterate `Δ^[m]` is `0` at the even and `1` at the odd multiples `k / 2 ^ m` of `2 ^ (-m)`
@@ -248,46 +246,6 @@ theorem tent_iterate_natCast_div_two_pow {m k : ℕ} (hk : k ≤ 2 ^ m) :
     · simp
     · rw [tent_iterate_eq_zero_of_notMem_Ioo hm.ne' (by simp),
         ite_eq_left ((Nat.even_pow' hm.ne').2 even_two)]
-
-/-- An open interval containing none of the dyadic points `k / 2 ^ m`, `0 ≤ k ≤ 2 ^ m`, either
-misses `(0, 1)` or lies in one dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`:
-that of its midpoint. -/
-private theorem disjoint_or_subset_Icc_dyadic {m : ℕ} {a b : ℝ}
-    (hab : ∀ k : ℕ, k ≤ 2 ^ m → (k : ℝ) / 2 ^ m ∉ Ioo a b) :
-    Disjoint (Ioo a b) (Ioo 0 1) ∨
-      ∃ k : ℕ, k < 2 ^ m ∧ Ioo a b ⊆ Icc ((k : ℝ) / 2 ^ m) ((k + 1) / 2 ^ m) := by
-  have h2 : (0 : ℝ) < 2 ^ m := by positivity
-  rcases le_or_gt b a with hba | hab'
-  · exact .inl (by rw [Ioo_eq_empty (not_lt.2 hba)]; exact disjoint_bot_left)
-  set c := (a + b) / 2
-  have hac : a < c := by simp only [c]; linarith
-  have hcb : c < b := by simp only [c]; linarith
-  have h0 : (0 : ℝ) ∉ Ioo a b := by simpa using hab 0 (Nat.zero_le _)
-  have h1 : (1 : ℝ) ∉ Ioo a b := by simpa [h2.ne'] using hab (2 ^ m) le_rfl
-  rcases le_or_gt c 0 with hc0 | hc0
-  · exact .inl (disjoint_left.2 fun x hx hx' => h0 ⟨by linarith, by linarith [hx.2, hx'.1]⟩)
-  rcases le_or_gt 1 c with hc1 | hc1
-  · exact .inl (disjoint_left.2 fun x hx hx' => h1 ⟨by linarith [hx.1, hx'.2], by linarith⟩)
-  -- The dyadic interval containing the midpoint `c` has index `k = ⌊2 ^ m * c⌋`.
-  set k := ⌊2 ^ m * c⌋₊
-  have hk : k < 2 ^ m := by
-    have : 2 ^ m * c < (2 ^ m : ℕ) := by push_cast; nlinarith
-    exact (Nat.floor_lt (by positivity)).2 this
-  have hkc : (k : ℝ) / 2 ^ m ≤ c := by
-    rw [div_le_iff₀ h2, mul_comm]
-    exact Nat.floor_le (by positivity)
-  have hck : c < ((k : ℝ) + 1) / 2 ^ m := by
-    rw [lt_div_iff₀ h2, mul_comm]
-    exact Nat.lt_floor_add_one _
-  have hak : (k : ℝ) / 2 ^ m ≤ a := by
-    by_contra h
-    exact hab k hk.le ⟨not_le.1 h, by linarith⟩
-  have hkb : b ≤ ((k : ℝ) + 1) / 2 ^ m := by
-    by_contra h
-    have := hab (k + 1) hk
-    push_cast at this
-    exact this ⟨by linarith, not_le.1 h⟩
-  exact .inr ⟨k, hk, fun x hx => ⟨hak.trans hx.1.le, hx.2.le.trans hkb⟩⟩
 
 /-- The iterate `Δ^[m]` is affine off the `2 ^ m + 1` dyadic points `k / 2 ^ m`,
 `0 ≤ k ≤ 2 ^ m`: it is affine on each dyadic interval of length `2 ^ (-m)` in `[0, 1]`, and for
@@ -411,7 +369,7 @@ theorem image_subset_of_affineOffFinset_tent_iterate {m : ℕ} (hm : m ≠ 0) {s
 
 /-- For `m ≠ 0`, `Δ^[m]` is affine off no set of fewer than `2 ^ m + 1` points: it has exactly
 `2 ^ m + 2` affine pieces on `ℝ`. -/
-theorem card_le_of_affineOffFinset_tent_iterate {m : ℕ} (hm : m ≠ 0) {s : Finset ℝ}
+theorem le_card_of_affineOffFinset_tent_iterate {m : ℕ} (hm : m ≠ 0) {s : Finset ℝ}
     (hs : AffineOffFinset tent^[m] s) : 2 ^ m + 1 ≤ s.card := by
   have hinj : Function.Injective fun k : ℕ => (k : ℝ) / 2 ^ m :=
     fun a b h => Nat.cast_injective ((div_left_inj₀ (by positivity)).1 h)
@@ -459,10 +417,6 @@ theorem reluNetComputes_tent_iterate (m : ℕ) :
       have := j.isLt
       split_ifs <;> omega
     · rw [Fin.append_right]
-      fin_cases j <;> simp only [Fin.ext_iff, Fin.val_cast, Fin.val_natAdd, Fin.val_last]
-      · rw [ite_eq_right (by simp)]
-        rfl
-      · rw [ite_eq_left (by simp)]
-        rfl
+      fin_cases j <;> simp [Fin.ext_iff, Fin.tail]
 
 end TauCeti
