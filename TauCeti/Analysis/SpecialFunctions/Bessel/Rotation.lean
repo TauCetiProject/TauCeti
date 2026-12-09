@@ -172,8 +172,9 @@ theorem besselY_conj (ν : ℂ) {z : ℂ} (hz : arg z ≠ π) :
       simpa using besselJ_conj (conj μ) hz
     rw [map_intCast, besselY_intCast, besselY_intCast, hfun, deriv_conj_conj]
     simp
-  · have hν' : ∀ n : ℤ, ν ≠ n := fun n h ↦ hν ⟨n, h.symm⟩
-    have hν'' : ∀ n : ℤ, conj ν ≠ n := fun n h ↦ hν' n (by simpa using congrArg conj h)
+  · have hν' : ν ∈ integerComplement := mem_integerComplement_iff.mpr hν
+    have hν'' : conj ν ∈ integerComplement := mem_integerComplement_iff.mpr
+      fun ⟨n, h⟩ ↦ hν ⟨n, by simpa using congrArg conj h⟩
     rw [besselY_eq_div_sin hν'', besselY_eq_div_sin hν', ← map_neg, besselJ_conj ν hz,
       besselJ_conj (-ν) hz]
     simp [← cos_conj, ← sin_conj]
