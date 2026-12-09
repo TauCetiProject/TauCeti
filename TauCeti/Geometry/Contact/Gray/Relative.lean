@@ -56,8 +56,9 @@ in `B`, where the field vanishes at the times of `[0, 1]`, and by compactness of
 trajectories start from an open set. Wherever the trajectories of two such pieces meet, both
 fields are the Gray vector field nearby, so the trajectories agree at all times of `[0, 1]`
 (`TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq`). Hence the pieces glue to
-one map `φ`, and two of its trajectories meeting at a time of `[0, 1]` start at the same point,
-which makes each `φ_t` injective. As throughout this file, the model `I` is assumed boundaryless
+one map `φ` (`TauCeti.exists_eventuallyEq_timeDependentFlowOf_of_forall_eq`), and two of its
+trajectories meeting at a time of `[0, 1]` start at the same point, which makes each `φ_t`
+injective. As throughout this file, the model `I` is assumed boundaryless
 (`[I.Boundaryless]`), which is stronger than `M` having no boundary
 (`BoundarylessManifold I M`).
 
@@ -557,70 +558,6 @@ private theorem timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorFie
   filter_upwards [hXB u hu _ (hz u hu).2, hYB u hu _ (he ▸ (hw u hu).2)] with q hq hq'
   rw [hq, hq']
 
-/-- **Gluing time maps of flows with common trajectories.** Let `X x₀`, for `x₀` in a set `K`, be
-smooth time-dependent vector fields, and let `W x₀` be open sets from which the flow of `X x₀` from
-time `0` is defined at all times of `[0, 1]`. Suppose that a trajectory of `X x₀` from `W x₀` and a
-trajectory of `X y₀` from `W y₀` which meet at one time of `[0, 1]` agree at all times of `[0, 1]`.
-Then the time maps of these flows glue to a smooth map `φ` on `[0, 1] × ⋃_{x₀ ∈ K} W x₀` with
-`φ_0 = id`, whose time maps are injective local diffeomorphisms there, and which near each point of
-`W x₀` is the time map of the flow of `X x₀`. -/
-private theorem exists_eventuallyEq_timeDependentFlowOf_of_forall_eq {K : Set M}
-    {X : M → ℝ → (x : M) → TangentSpace I x}
-    (hX : ∀ x₀, ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      (fun p : ℝ × M ↦ (⟨p.2, X x₀ p.1 p.2⟩ : TangentBundle I M)))
-    {W : M → Set M} (hWo : ∀ x₀, IsOpen (W x₀))
-    (hW : ∀ x₀, ∀ z ∈ W x₀, ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      ((0, t), z) ∈ timeDependentFlowDomain (X x₀))
-    (hagr : ∀ x₀ ∈ K, ∀ y₀ ∈ K, ∀ z ∈ W x₀, ∀ w ∈ W y₀, ∀ t₀ ∈ Set.Icc (0 : ℝ) 1,
-      timeDependentFlowOf (X x₀) 0 t₀ z = timeDependentFlowOf (X y₀) 0 t₀ w →
-      ∀ t ∈ Set.Icc (0 : ℝ) 1,
-        timeDependentFlowOf (X x₀) 0 t z = timeDependentFlowOf (X y₀) 0 t w) :
-    ∃ φ : ℝ → M → M,
-      ContMDiffOn (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry φ)
-        (Set.Icc 0 1 ×ˢ ⋃ x₀ ∈ K, W x₀) ∧
-      (∀ x ∈ ⋃ x₀ ∈ K, W x₀, φ 0 x = x) ∧
-      (∀ t ∈ Set.Icc (0 : ℝ) 1, IsLocalDiffeomorphOn I I ∞ (φ t) (⋃ x₀ ∈ K, W x₀) ∧
-        Set.InjOn (φ t) (⋃ x₀ ∈ K, W x₀)) ∧
-      ∀ x₀ ∈ K, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ z ∈ W x₀,
-        φ t =ᶠ[𝓝 z] timeDependentFlowOf (X x₀) 0 t := by
-  classical
-  -- At a point `z` of `⋃_{x₀ ∈ K} W x₀`, flow along the field of a chosen `x₀` with `z ∈ W x₀`.
-  set c : M → M := fun z ↦ if h : ∃ x₀ ∈ K, z ∈ W x₀ then h.choose else z
-  have hc (z : M) (hz : z ∈ ⋃ x₀ ∈ K, W x₀) : c z ∈ K ∧ z ∈ W (c z) := by
-    have h : ∃ x₀ ∈ K, z ∈ W x₀ := by simpa using hz
-    have hcz : c z = h.choose := by simp only [c, h, ↓reduceDIte]
-    rw [hcz]
-    exact h.choose_spec
-  set φ : ℝ → M → M := fun t z ↦ timeDependentFlowOf (X (c z)) 0 t z
-  have hφ (x₀ : M) (hx₀ : x₀ ∈ K) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) (z : M) (hz : z ∈ W x₀) :
-      φ t z = timeDependentFlowOf (X x₀) 0 t z :=
-    hagr _ (hc z (Set.mem_biUnion hx₀ hz)).1 x₀ hx₀ z (hc z (Set.mem_biUnion hx₀ hz)).2 z hz 0
-      ⟨le_rfl, zero_le_one⟩ (by rw [timeDependentFlowOf_self, timeDependentFlowOf_self]) t ht
-  have hφe (x₀ : M) (hx₀ : x₀ ∈ K) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) (z : M)
-      (hz : z ∈ W x₀) : φ t =ᶠ[𝓝 z] timeDependentFlowOf (X x₀) 0 t :=
-    Filter.eventually_of_mem ((hWo x₀).mem_nhds hz) (hφ x₀ hx₀ t ht)
-  refine ⟨φ, contMDiffOn_of_locally_contMDiffOn fun p hp ↦ ?_,
-    fun z _ ↦ timeDependentFlowOf_self _ 0 z, fun t ht ↦ ⟨fun z ↦ ?_, ?_⟩, hφe⟩
-  · -- Smoothness, from the joint smoothness of the flow of each `X x₀` on its domain.
-    obtain ⟨x₀, hx₀, hpW⟩ := Set.mem_iUnion₂.1 hp.2
-    refine ⟨Set.univ ×ˢ W x₀, isOpen_univ.prod (hWo x₀), ⟨trivial, hpW⟩, ?_⟩
-    have hs := (contMDiffOn_timeDependentFlowOf le_top (hX x₀)).comp
-      ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffOn
-      (s := (Set.Icc 0 1 ×ˢ ⋃ x₀ ∈ K, W x₀) ∩ Set.univ ×ˢ W x₀)
-      fun q hq ↦ hW x₀ q.2 hq.2.2 q.1 hq.1.1
-    exact hs.congr fun q hq ↦ hφ x₀ hx₀ q.1 hq.1.1 q.2 hq.2.2
-  · -- Local diffeomorphism: near `z`, `φ_t` is a time map of the flow of one field.
-    obtain ⟨x₀, hx₀, hzW⟩ := Set.mem_iUnion₂.1 z.property
-    exact (isLocalDiffeomorphAt_timeDependentFlowOf le_top (hX x₀) (hW x₀ z hzW t ht))
-      |>.congr_of_eventuallyEq (hφe x₀ hx₀ t ht z hzW)
-  · -- Injectivity: two trajectories meeting at time `t` agree at time `0`.
-    intro z hz w hw hzw
-    obtain ⟨x₀, hx₀, hzW⟩ := Set.mem_iUnion₂.1 hz
-    obtain ⟨y₀, hy₀, hwW⟩ := Set.mem_iUnion₂.1 hw
-    rw [hφ x₀ hx₀ t ht z hzW, hφ y₀ hy₀ t ht w hwW] at hzw
-    simpa only [timeDependentFlowOf_self] using
-      hagr x₀ hx₀ y₀ hy₀ z hzW w hwW t ht hzw 0 ⟨le_rfl, zero_le_one⟩
-
 variable (hsmooth : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
     (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E)))
   (hcontact : ∀ t ∈ Set.Icc (0 : ℝ) 1, IsContactDistribution I ∞ (ξ t))
@@ -729,11 +666,12 @@ theorem exists_relative_isotopy_map_mfderiv_eq {K : Set M}
     rw [(hK x hx t ht).2]
     exact hxB x⟩
   -- Trajectories through `W x₀` and `W y₀` which meet once agree, so the flows glue.
-  obtain ⟨φ, hφs, hφ0, hφd, hφe⟩ := exists_eventuallyEq_timeDependentFlowOf_of_forall_eq hX hWo
-    (fun x₀ z hz t ht ↦ (hz t ht).1) fun x₀ _ y₀ _ z hz w hw t₀ ht₀ h₀ t ht ↦
-      timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField (hX x₀) (hX y₀)
-        (fun s hs x hx ↦ (hXB x₀ s hs x hx).2) (fun s hs x hx ↦ (hXB y₀ s hs x hx).2) hz hw ht₀
-        h₀ ht
+  obtain ⟨φ, hφs, hφ0, hφd, hφe⟩ :=
+    exists_eventuallyEq_timeDependentFlowOf_of_forall_eq le_top hX hWo
+      (fun x₀ z hz t ht ↦ (hz t ht).1) fun x₀ _ y₀ _ z hz w hw t₀ ht₀ h₀ t ht ↦
+        timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField (hX x₀) (hX y₀)
+          (fun s hs x hx ↦ (hXB x₀ s hs x hx).2) (fun s hs x hx ↦ (hXB y₀ s hs x hx).2) hz hw
+          ht₀ h₀ ht
   refine ⟨_, isOpen_biUnion fun x₀ _ ↦ hWo x₀, fun x hx ↦ Set.mem_biUnion hx (hKW x hx), φ, hφs,
     hφ0, fun t ht x hx ↦ ?_, hφd, fun t ht z hz ↦ ?_⟩
   · -- `φ` fixes `K`, where the fields vanish.
