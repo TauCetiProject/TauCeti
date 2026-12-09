@@ -469,4 +469,54 @@ theorem Reachable.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
     let ⟨_, hk⟩ := step_iff.mp hst
     (hk.mapCoefficients f).step
 
+/-- Under an injective local homomorphism, a mutation of the mapped seed lifts to a mutation
+of the source seed. -/
+theorem IsMutation.exists_of_map_of_isLocalHom {B' : Type*} [Semiring B'] [Algebra R B']
+    {f : B →ₐ[R] B'} {hf : Function.Injective f} [IsLocalHom f] {v : Seed c row u B'}
+    (h : (s.map f hf).IsMutation k v) :
+    ∃ t, t.map f hf = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_map, isUnit_map_iff] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).map f hf).eq h,
+    s.isMutation_mutation k hu⟩
+
+/-- Under an injective local homomorphism, the reachable seeds of a mapped seed are the
+images of the reachable seeds of the source seed. -/
+theorem reachable_map_iff {B' : Type*} [Semiring B'] [Algebra R B'] (f : B →ₐ[R] B')
+    (hf : Function.Injective f) [IsLocalHom f] {v : Seed c row u B'} :
+    (s.map f hf).Reachable v ↔ ∃ t, t.map f hf = v ∧ s.Reachable t := by
+  constructor
+  · intro h
+    refine h.induction_on ⟨s, rfl, .refl s⟩ ?_
+    rintro _ _ k _ hstep ⟨a, rfl, ha⟩
+    obtain ⟨b, rfl, hb⟩ := hstep.exists_of_map_of_isLocalHom
+    exact ⟨b, rfl, ha.trans hb.step.reachable⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ht.map f hf
+
+/-- A mutation of a seed transported along a morphism of coefficient systems lifts to a
+mutation of the source seed. -/
+theorem IsMutation.exists_of_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} {g : c.Hom c'} {v : Seed c' row u B}
+    (h : (s.mapCoefficients g).IsMutation k v) :
+    ∃ t, t.mapCoefficients g = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_mapCoefficients] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).mapCoefficients g).eq h,
+    s.isMutation_mutation k hu⟩
+
+/-- Transporting a seed along a morphism of coefficient systems preserves the reachable seeds
+bijectively. -/
+theorem reachable_mapCoefficients_iff {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} (g : c.Hom c') {v : Seed c' row u B} :
+    (s.mapCoefficients g).Reachable v ↔ ∃ t, t.mapCoefficients g = v ∧ s.Reachable t := by
+  constructor
+  · intro h
+    refine h.induction_on ⟨s, rfl, .refl s⟩ ?_
+    rintro _ _ k _ hstep ⟨a, rfl, ha⟩
+    obtain ⟨b, rfl, hb⟩ := hstep.exists_of_mapCoefficients
+    exact ⟨b, rfl, ha.trans hb.step.reachable⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ht.mapCoefficients g
+
 end TauCeti.Seed

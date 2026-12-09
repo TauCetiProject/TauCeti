@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
+public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
 import TauCeti.Algebra.Group.FreeAbelianCharacter
@@ -417,5 +418,126 @@ theorem GaugeEquivalent.exists_isMutation (h : GaugeEquivalent s t) {k : K}
   exact ⟨_, t.isMutation_mutation k ht, hs.eq_mutation ▸ h.mutation k _ ht⟩
 
 end Mutation
+
+section ClusterAlgebra
+
+variable [DecidableEq K] {s' : Seed c row u B}
+
+/-- Gauge equivalence matches every reachable seed along the same mutation path. -/
+theorem GaugeEquivalent.exists_reachable (h : GaugeEquivalent s t)
+    (hs : s.Reachable s') :
+    ∃ t', t.Reachable t' ∧ GaugeEquivalent s' t' := by
+  refine hs.induction_on ⟨t, .refl t, h⟩ ?_
+  rintro _ _ k _ hstep ⟨a, hta, ha⟩
+  obtain ⟨b, hab, hb⟩ := ha.exists_isMutation hstep
+  exact ⟨b, hta.trans hab.step.reachable, hb⟩
+
+private theorem GaugeEquivalent.upperBound_le (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.upperBound S ≤ s.upperBound S := by
+  refine le_upperBound_iff.mpr ⟨?_, fun k s' hs' ↦ ?_⟩
+  · rw [← h.chartAlgebra_eq S]
+    exact t.upperBound_le_chartAlgebra S
+  · obtain ⟨t', ht', hs't'⟩ := h.exists_isMutation hs'
+    rw [← hs't'.chartAlgebra_eq S]
+    exact ht'.upperBound_le_chartAlgebra S
+
+/-- Gauge-equivalent seeds have the same one-step upper bound. -/
+theorem GaugeEquivalent.upperBound_eq (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.upperBound S = s.upperBound S :=
+  le_antisymm (h.upperBound_le S) (h.symm.upperBound_le S)
+
+omit [DecidableEq K] in
+private theorem GaugeEquivalent.frozenAlgebra_le (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.frozenAlgebra S ≤ s.frozenAlgebra S := by
+  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
+  refine (t.frozenAlgebra_le_iff S _).mpr ⟨fun j ↦ ?_, fun j hj ↦ ?_⟩
+  · rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+    exact (s.frozenAlgebra S).smul_mem (s.frozen_coordinate_mem_frozenAlgebra S j) _
+  · have hinv : ((t.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) =
+        Units.map (algebraMap R B) (χ (ofAdd (Finsupp.single j.val 1)))⁻¹ *
+          (s.chart.monomial (Finsupp.single j.val 1))⁻¹ := by
+      rw [hM, mul_inv_rev, ← map_inv]
+      apply Units.ext
+      simpa only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+        MonoidHom.coe_ofClass] using
+        (Algebra.commutes (((χ (ofAdd (Finsupp.single j.val 1)))⁻¹ : Rˣ) : R)
+          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)).symm
+    rw [hinv, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+    exact (s.frozenAlgebra S).smul_mem (s.inv_frozen_mem_frozenAlgebra S hj) _
+
+omit [DecidableEq K] in
+/-- Gauge-equivalent seeds have the same frozen algebra. -/
+theorem GaugeEquivalent.frozenAlgebra_eq (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.frozenAlgebra S = s.frozenAlgebra S :=
+  le_antisymm (h.frozenAlgebra_le S) (h.symm.frozenAlgebra_le S)
+
+private theorem GaugeEquivalent.clusterAlgebra_le (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.clusterAlgebra S ≤ s.clusterAlgebra S := by
+  refine (t.clusterAlgebra_le_iff S _).mpr ⟨fun t' ht' k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
+  · obtain ⟨s', hs', hs't'⟩ := h.symm.exists_reachable ht'
+    obtain ⟨χ, _, hM, _⟩ := hs't'.symm.exists_rescaling
+    rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+    exact (s.clusterAlgebra S).smul_mem (mutable_coordinate_mem_clusterAlgebra hs' S k) _
+  · exact s.frozenAlgebra_le_clusterAlgebra S
+      (h.frozenAlgebra_eq S ▸ t.frozen_coordinate_mem_frozenAlgebra S j)
+  · exact s.frozenAlgebra_le_clusterAlgebra S
+      (h.frozenAlgebra_eq S ▸ t.inv_frozen_mem_frozenAlgebra S hj)
+
+/-- Gauge-equivalent seeds generate the same cluster algebra over the common scalar semiring. -/
+theorem GaugeEquivalent.clusterAlgebra_eq (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.clusterAlgebra S = s.clusterAlgebra S :=
+  le_antisymm (h.clusterAlgebra_le S) (h.symm.clusterAlgebra_le S)
+
+private theorem GaugeEquivalent.upperClusterAlgebra_le (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.upperClusterAlgebra S ≤ s.upperClusterAlgebra S := by
+  refine le_upperClusterAlgebra_iff.mpr fun s' hs' ↦ ?_
+  obtain ⟨t', ht', hs't'⟩ := h.exists_reachable hs'
+  rw [← hs't'.chartAlgebra_eq S]
+  exact t.upperClusterAlgebra_le_chartAlgebra ht' S
+
+/-- Gauge-equivalent seeds have the same upper cluster algebra over the common scalar
+semiring. -/
+theorem GaugeEquivalent.upperClusterAlgebra_eq (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    t.upperClusterAlgebra S = s.upperClusterAlgebra S :=
+  le_antisymm (h.upperClusterAlgebra_le S) (h.symm.upperClusterAlgebra_le S)
+
+/-- Scalar realization preserves the one-step upper bound. -/
+@[simp]
+theorem upperBound_toScalarSeed (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.toScalarSeed.upperBound S = s.upperBound S :=
+  (gaugeEquivalent_toScalarSeed s).upperBound_eq S
+
+omit [DecidableEq K] in
+/-- Scalar realization preserves the frozen algebra. -/
+@[simp]
+theorem frozenAlgebra_toScalarSeed (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.toScalarSeed.frozenAlgebra S = s.frozenAlgebra S :=
+  (gaugeEquivalent_toScalarSeed s).frozenAlgebra_eq S
+
+/-- Scalar realization preserves the cluster algebra. -/
+@[simp]
+theorem clusterAlgebra_toScalarSeed (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.toScalarSeed.clusterAlgebra S = s.clusterAlgebra S :=
+  (gaugeEquivalent_toScalarSeed s).clusterAlgebra_eq S
+
+/-- Scalar realization preserves the upper cluster algebra. -/
+@[simp]
+theorem upperClusterAlgebra_toScalarSeed (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.toScalarSeed.upperClusterAlgebra S = s.upperClusterAlgebra S :=
+  (gaugeEquivalent_toScalarSeed s).upperClusterAlgebra_eq S
+
+end ClusterAlgebra
 
 end TauCeti.Seed
