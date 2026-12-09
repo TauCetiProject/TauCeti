@@ -6,7 +6,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
-public import Mathlib.Combinatorics.SimpleGraph.Copy
+public import TauCeti.Combinatorics.SimpleGraph.Copy
 
 /-!
 # Monotonicity of the index under copies
@@ -20,6 +20,9 @@ a vertex or an edge, the inequality is strict. On a single vertex type the weak 
 
 * `SimpleGraph.Copy.largestEigenvalue_le`: `θ₁(H) ≤ θ₁(G)` for a copy of `H` in `G`, strictly
   when `G` is connected and has more vertices or more edges than `H`.
+* `SimpleGraph.Copy.adjMatrix_mulVec_le_extend`, `SimpleGraph.Copy.adjMatrix_mulVec_lt_extend`:
+  along a copy, a row of `A_H` at a nonnegative vector is at most the row of `A_G` at its
+  extension by zero, strictly at `a` when the copy misses an edge `a b` with positive weight at `b`.
 
 ## Implementation notes
 
@@ -50,70 +53,34 @@ variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 namespace Copy
 
-/-- Summing against a vector extended by zero along a copy only sees the image. -/
-private lemma sum_extend_mul [Fintype V] [Fintype W] (f : Copy H G) (x : W → ℝ) (F : V → ℝ) :
-    ∑ v, extend f x 0 v * F v = ∑ b, x b * F (f b) :=
+/-- Along a copy, each row of `A_H` at a nonnegative vector is at most the corresponding row of
+`A_G` at its extension by zero. -/
+theorem adjMatrix_mulVec_le_extend [Fintype V] [Fintype W] [DecidableRel G.Adj]
+    [DecidableRel H.Adj] (f : Copy H G) {x : W → ℝ} (hx : 0 ≤ x) (a : W) :
+    (H.adjMatrix ℝ *ᵥ x) a ≤ (G.adjMatrix ℝ *ᵥ extend f x 0) (f a) := by
   have hf : Injective (f : W → V) := f.injective
-  (Fintype.sum_of_injective f hf _ _
-    (fun v hv => by rw [extend_apply' _ _ _ hv, Pi.zero_apply, zero_mul])
-    (fun b => by rw [hf.extend_apply])).symm
+  rw [adjMatrix_mulVec_apply, adjMatrix_mulVec_apply]
+  calc ∑ b ∈ H.neighborFinset a, x b = ∑ b ∈ H.neighborFinset a, extend f x 0 (f b) :=
+        sum_congr rfl fun b _ => (hf.extend_apply _ _ b).symm
+    _ ≤ _ := f.sum_neighborFinset_comp_le fun w _ _ => extend_nonneg hx le_rfl w
 
-/-- The adjacency quadratic form of `G` at a vector extended by zero along a copy. -/
-private lemma dotProduct_mulVec_extend [Fintype V] [Fintype W] [DecidableRel G.Adj]
-    (f : Copy H G) (x : W → ℝ) :
-    extend f x 0 ⬝ᵥ (G.adjMatrix ℝ *ᵥ extend f x 0) =
-      ∑ a, x a * ∑ b, G.adjMatrix ℝ (f a) (f b) * x b := by
-  simp only [dotProduct, mulVec, sum_extend_mul]
-  refine sum_congr rfl fun a _ => ?_
-  simp_rw [mul_comm (G.adjMatrix ℝ (f a) _), sum_extend_mul]
-
-/-- Each adjacency entry of `H` is at most the corresponding entry of `G` along a copy. -/
-private lemma adjMatrix_le [DecidableRel G.Adj] [DecidableRel H.Adj] (f : Copy H G) (a b : W) :
-    H.adjMatrix ℝ a b ≤ G.adjMatrix ℝ (f a) (f b) := by
-  rw [adjMatrix_apply, adjMatrix_apply]
-  by_cases h : H.Adj a b
-  · have hG : G.Adj (f a) (f b) := f.toHom.map_adj h
-    simp [h, hG]
-  · simp only [h, ↓reduceIte]
-    split_ifs <;> norm_num
-
-/-- Along a copy, the adjacency quadratic form of `H` at a nonnegative vector is at most that of
-`G` at its extension by zero. -/
-private lemma dotProduct_mulVec_le [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (f : Copy H G) {x : W → ℝ} (hx : 0 ≤ x) :
-    x ⬝ᵥ (H.adjMatrix ℝ *ᵥ x) ≤ extend f x 0 ⬝ᵥ (G.adjMatrix ℝ *ᵥ extend f x 0) := by
-  rw [dotProduct_mulVec_extend]
-  simp only [dotProduct, mulVec]
-  exact sum_le_sum fun a _ => mul_le_mul_of_nonneg_left
-    (sum_le_sum fun b _ => mul_le_mul_of_nonneg_right (f.adjMatrix_le a b) (hx b)) (hx a)
-
-/-- A copy that is surjective and reflects adjacency is an isomorphism. -/
-private noncomputable def isoOfSurjective (f : Copy H G) (hs : Surjective f)
-    (hadj : ∀ a b, G.Adj (f a) (f b) → H.Adj a b) : H ≃g G where
-  toEquiv := Equiv.ofBijective f ⟨f.injective, hs⟩
-  map_rel_iff' := ⟨hadj _ _, f.toHom.map_adj⟩
-
-/-- If a strictly positive vector gives equal quadratic forms along a copy, the copy reflects
-adjacency. -/
-private lemma adj_of_forall_pos [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (f : Copy H G) {x : W → ℝ} (hx : ∀ a, 0 < x a)
-    (heq : x ⬝ᵥ (H.adjMatrix ℝ *ᵥ x) =
-      extend f x 0 ⬝ᵥ (G.adjMatrix ℝ *ᵥ extend f x 0)) (a b : W)
-    (h : G.Adj (f a) (f b)) : H.Adj a b := by
-  rw [dotProduct_mulVec_extend] at heq
-  have hterm (a b : W) : 0 ≤ (G.adjMatrix ℝ (f a) (f b) - H.adjMatrix ℝ a b) * x b :=
-    mul_nonneg (sub_nonneg.mpr (f.adjMatrix_le a b)) (hx b).le
-  have hsum : ∑ a, x a * ∑ b, (G.adjMatrix ℝ (f a) (f b) - H.adjMatrix ℝ a b) * x b = 0 := by
-    simp only [sub_mul, sum_sub_distrib, mul_sub]
-    simp only [dotProduct, mulVec] at heq
-    linarith
-  have hrow := (sum_eq_zero_iff_of_nonneg fun a _ => mul_nonneg (hx a).le
-    (sum_nonneg fun b _ => hterm a b)).mp hsum a (mem_univ a)
-  have hent := (sum_eq_zero_iff_of_nonneg fun b _ => hterm a b).mp
-    ((mul_eq_zero.mp hrow).resolve_left (hx a).ne') b (mem_univ b)
-  have hAB := sub_eq_zero.mp ((mul_eq_zero.mp hent).resolve_right (hx b).ne')
-  by_contra hH
-  simp [adjMatrix_apply, h, hH] at hAB
+/-- Along a copy, if `f a` and `f b` are adjacent in `G` but `a` and `b` are not adjacent in `H`,
+and the vector is nonnegative and positive at `b`, the inequality of rows at `a` is strict. -/
+theorem adjMatrix_mulVec_lt_extend [Fintype V] [Fintype W] [DecidableRel G.Adj]
+    [DecidableRel H.Adj] (f : Copy H G) {x : W → ℝ} (hx : 0 ≤ x) {a b : W}
+    (hG : G.Adj (f a) (f b)) (hH : ¬H.Adj a b) (hb : 0 < x b) :
+    (H.adjMatrix ℝ *ᵥ x) a < (G.adjMatrix ℝ *ᵥ extend f x 0) (f a) := by
+  have hf : Injective (f : W → V) := f.injective
+  have hnot : f b ∉ (H.neighborFinset a).map f.toEmbedding := fun hm => by
+    obtain ⟨c, hc, hcb⟩ := mem_map.1 hm
+    exact hH (hf hcb ▸ (mem_neighborFinset _ _ _).1 hc)
+  have hsum : (H.adjMatrix ℝ *ᵥ x) a =
+      ∑ w ∈ (H.neighborFinset a).map f.toEmbedding, extend f x 0 w := by
+    rw [adjMatrix_mulVec_apply, sum_map]
+    exact sum_congr rfl fun c _ => (hf.extend_apply _ _ c).symm
+  rw [hsum, adjMatrix_mulVec_apply]
+  exact sum_lt_sum_of_subset (f.map_neighborFinset_subset a) ((mem_neighborFinset _ _ _).2 hG)
+    hnot (by rwa [hf.extend_apply]) fun w _ _ => extend_nonneg hx le_rfl w
 
 end Copy
 
@@ -127,14 +94,23 @@ theorem Copy.largestEigenvalue_le [Fintype V] [DecidableEq V] [Fintype W] [Decid
           #H.edgeFinset < #G.edgeFinset) →
         H.largestEigenvalue < G.largestEigenvalue) := by
   obtain ⟨x, hx0, hxne, hAx⟩ := H.exists_nonneg_mulVec_eq_largestEigenvalue_smul
-  have hyx (a : W) : extend f x 0 (f a) = x a := f.injective.extend_apply _ _ a
+  have hf : Injective (f : W → V) := f.injective
+  have hyx (a : W) : extend f x 0 (f a) = x a := hf.extend_apply _ _ a
+  have hy0 : 0 ≤ extend f x 0 := extend_nonneg hx0 le_rfl
   have hyy : extend f x 0 ⬝ᵥ extend f x 0 = x ⬝ᵥ x := by
-    simp only [dotProduct, f.sum_extend_mul, hyx]
+    rw [extend_zero_dotProduct hf]
+    exact congrArg _ (funext hyx)
+  -- The quadratic form of `G` at the extension only sees the rows of the image.
+  have hGy : extend f x 0 ⬝ᵥ (G.adjMatrix ℝ *ᵥ extend f x 0) =
+      x ⬝ᵥ ((G.adjMatrix ℝ *ᵥ extend f x 0) ∘ f) := extend_zero_dotProduct hf _ _
+  have hrow := f.adjMatrix_mulVec_le_extend hx0
+  have hle : x ⬝ᵥ (H.adjMatrix ℝ *ᵥ x) ≤ extend f x 0 ⬝ᵥ (G.adjMatrix ℝ *ᵥ extend f x 0) := by
+    rw [hGy]
+    exact sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hrow a) (hx0 a)
   have hxx : 0 < x ⬝ᵥ x := lt_of_le_of_ne (sum_nonneg fun i _ => mul_self_nonneg (x i))
     (by rwa [ne_comm, Ne, dotProduct_self_eq_zero])
   have hH : x ⬝ᵥ (H.adjMatrix ℝ *ᵥ x) = H.largestEigenvalue * (x ⬝ᵥ x) := by
     rw [hAx, dotProduct_smul, smul_eq_mul]
-  have hle := f.dotProduct_mulVec_le hx0
   have hG := G.dotProduct_mulVec_adjMatrix_le (extend f x 0)
   rw [hyy] at hG
   have hweak : H.largestEigenvalue ≤ G.largestEigenvalue :=
@@ -143,12 +119,6 @@ theorem Copy.largestEigenvalue_le [Fintype V] [DecidableEq V] [Fintype W] [Decid
   rw [hθ] at hH
   have hAy : G.adjMatrix ℝ *ᵥ extend f x 0 = G.largestEigenvalue • extend f x 0 :=
     (G.dotProduct_mulVec_adjMatrix_eq_largestEigenvalue_mul_iff _).mp (by rw [hyy]; linarith)
-  have hy0 : 0 ≤ extend f x 0 := fun v => by
-    by_cases hv : ∃ a, f a = v
-    · obtain ⟨a, rfl⟩ := hv
-      rw [hyx]
-      exact hx0 a
-    · rw [extend_apply' _ _ _ hv]
   have hyne : extend f x 0 ≠ 0 := fun h => hxne (funext fun a => by rw [← hyx, h]; rfl)
   have hpos := (hconn.eigenvalue_eq_of_nonneg hy0 hyne hAy).2
   have hs : Surjective f := fun v => by
@@ -156,10 +126,18 @@ theorem Copy.largestEigenvalue_le [Fintype V] [DecidableEq V] [Fintype W] [Decid
     have := hpos v
     rw [extend_apply' _ _ _ hv] at this
     exact lt_irrefl _ this
-  let e := f.isoOfSurjective hs
-    (f.adj_of_forall_pos (fun a => hyx a ▸ hpos (f a)) (by linarith))
+  -- A missing edge would make one row, hence the pairing, strictly smaller.
+  have hadj (a b : W) (h : G.Adj (f a) (f b)) : H.Adj a b := by
+    by_contra hH'
+    have hrow' := f.adjMatrix_mulVec_lt_extend hx0 h hH' (hyx b ▸ hpos (f b))
+    have hlt : x ⬝ᵥ (H.adjMatrix ℝ *ᵥ x) < extend f x 0 ⬝ᵥ (G.adjMatrix ℝ *ᵥ extend f x 0) := by
+      rw [hGy]
+      exact sum_lt_sum (fun c _ => mul_le_mul_of_nonneg_left (hrow c) (hx0 c))
+        ⟨a, mem_univ a, mul_lt_mul_of_pos_left hrow' (hyx a ▸ hpos (f a))⟩
+    linarith
+  let e : H ≃g G := RelIso.ofBijective f ⟨hf, hs⟩ fun a b => ⟨hadj a b, f.toHom.map_adj⟩
   rcases hcard with hc | hc
-  · exact hc.ne (Fintype.card_congr e.toEquiv)
+  · exact hc.ne e.card_eq
   · exact hc.ne e.card_edgeFinset_eq
 
 end SimpleGraph
