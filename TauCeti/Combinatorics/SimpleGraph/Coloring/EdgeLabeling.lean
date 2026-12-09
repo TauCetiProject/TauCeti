@@ -17,7 +17,9 @@ import TauCeti.Combinatorics.SimpleGraph.Finite
 For an edge labelling `C` of a graph and a label `k`, Mathlib's `C.labelGraph k` is the graph of
 the edges labelled `k`. The degrees of these graphs at a vertex sum to the size of its
 neighbourhood in the original graph (`SimpleGraph.EdgeLabeling.sum_degree_labelGraph`), which is
-`Fintype.card V - 1` for a complete graph on a finite vertex type.
+`Fintype.card V - 1` for a complete graph on a finite vertex type. For two colours on a complete
+graph, the graph of colour `0` is the complement of the graph of colour `1`
+(`SimpleGraph.TopEdgeLabeling.labelGraph_zero_eq_compl`).
 
 This file also computes colour graphs for two operations on labellings: pulling a labelling back
 along a graph homomorphism (`SimpleGraph.EdgeLabeling.pullback`), which gives the pulled-back graph
@@ -92,6 +94,14 @@ the pullback of the graph of the edges of label `k`. -/
 theorem TopEdgeLabeling.labelGraph_pullback (C : TopEdgeLabeling V K) (f : V' ↪ V) (k : K) :
     (C.pullback f).labelGraph k = (C.labelGraph k).comap f := by
   simp [EdgeLabeling.labelGraph_pullback]
+
+/-- In a two-colouring of the edges of a complete graph, the graph of the edges of colour `0` is the
+complement of the graph of the edges of colour `1`. -/
+theorem TopEdgeLabeling.labelGraph_zero_eq_compl (C : TopEdgeLabeling V (Fin 2)) :
+    C.labelGraph 0 = (C.labelGraph 1)ᶜ := by
+  classical
+  conv_lhs => rw [← C.labelGraph_toTopEdgeLabeling]
+  exact toTopEdgeLabeling_labelGraph_compl _
 
 /-- In a colouring of the edges of the complete graph on a finite vertex type, a set `s` of vertices
 is a clique of colour `k` exactly when the `(#s).choose 2` edges inside `s` all have colour `k`, so

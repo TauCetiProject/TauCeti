@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
+public import TauCeti.Probability.Kernel.IonescuTulcea.PartialTraj
 public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.Process.PathLaw.FiniteMarginals
 public import Mathlib.Probability.HasLaw
@@ -159,21 +160,18 @@ private theorem iicEquivFin_symm_apply (n : ℕ) (w : Fin (n + 1) → α) (j : �
       (((Iic n).orderIsoOfFin (k := n + 1) (by simp)).symm j)
     simpa using h.symm
 
-/-- The kernel family driving the Ionescu–Tulcea construction of a homogeneous chain: from a
-trajectory up to time `n`, step by `κ` out of the state occupied at time `n`. -/
-private def markovStep (κ : Kernel α α) (n : ℕ) : Kernel ((_ : ↥(Iic n)) → α) α :=
-  κ.comap (fun u => u ⟨n, mem_Iic.2 le_rfl⟩) (measurable_pi_apply _)
-
-private instance (κ : Kernel α α) [IsMarkovKernel κ] (n : ℕ) : IsMarkovKernel (markovStep κ n) :=
-  inferInstanceAs (IsMarkovKernel (κ.comap _ _))
-
 /-- **The path law of a homogeneous Markov chain** with initial law `ν` and transition kernel `κ`:
-the Ionescu–Tulcea measure of the time-indexed homogeneous family `markovStep κ` induced by the
-fixed transition kernel `κ`. -/
+the Ionescu–Tulcea measure of the time-indexed homogeneous family `chainStep (fun _ ↦ κ)`
+induced by the fixed transition kernel `κ`. -/
 def markovChainLaw (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ] : Measure (ℕ → α) :=
-  Kernel.trajMeasure (X := fun _ => α) ν (markovStep κ)
+  Kernel.trajMeasure (X := fun _ => α) ν (chainStep (fun _ ↦ κ))
 
 variable (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ]
+
+/-- The homogeneous chain law is the trajectory measure of the kernels that apply `κ` to
+the last state of each prefix. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_eq_trajMeasure :
+    markovChainLaw ν κ = Kernel.trajMeasure (X := fun _ ↦ α) ν (chainStep (fun _ ↦ κ)) := (rfl)
 
 instance [IsProbabilityMeasure ν] : IsProbabilityMeasure (markovChainLaw ν κ) :=
   inferInstanceAs (IsProbabilityMeasure (Kernel.trajMeasure _ _))
@@ -189,7 +187,8 @@ instance [SFinite ν] : SFinite (markovChainLaw ν κ) :=
 a kernel, it records that this law depends measurably on the starting state, and every path law of
 the chain is its mixture over the initial law (`markovChainLaw_eq_comp`). -/
 def _root_.ProbabilityTheory.Kernel.markovChainKernel : Kernel α (ℕ → α) :=
-  (Kernel.traj (markovStep κ) 0).comap (MeasurableEquiv.piUnique fun _ : ↥(Iic (0 : ℕ)) => α).symm
+  (Kernel.traj (chainStep (fun _ ↦ κ)) 0).comap
+    (MeasurableEquiv.piUnique fun _ : ↥(Iic (0 : ℕ)) => α).symm
     (MeasurableEquiv.measurable _)
 
 instance : IsMarkovKernel κ.markovChainKernel :=
@@ -259,11 +258,11 @@ theorem markovChainLaw_map_prefix_succ_eq_compProd [SFinite ν] (n : ℕ) :
           (measurable_pi_apply (Fin.last n)) := by
   have he : Measurable (iicEquivFin α n) := (iicEquivFin α n).measurable
   have hmap : Measurable (Prod.map (iicEquivFin α n) (id : α → α)) := he.prodMap measurable_id
-  have hstep : markovStep κ n
+  have hstep : chainStep (fun _ ↦ κ) n
       = (κ.comap (fun w : Fin (n + 1) → α => w (Fin.last n))
           (measurable_pi_apply (Fin.last n))).comap (iicEquivFin α n) he := by
     ext u s _
-    simp [markovStep, Kernel.comap_apply, iicEquivFin_apply]
+    simp [chainStep_apply, pathEval_apply, Kernel.comap_apply, iicEquivFin_apply]
   calc (markovChainLaw ν κ).map (fun x => ((fun i : Fin (n + 1) => x i.val), x (n + 1)))
       = ((markovChainLaw ν κ).map (fun x => (frestrictLe n x, x (n + 1)))).map
           (Prod.map (iicEquivFin α n) id) := by
@@ -274,7 +273,7 @@ theorem markovChainLaw_map_prefix_succ_eq_compProd [SFinite ν] (n : ℕ) :
         · funext i
           simp [frestrictLe, iicEquivFin_apply]
         · rfl
-    _ = (((markovChainLaw ν κ).map (frestrictLe n)) ⊗ₘ markovStep κ n).map
+    _ = (((markovChainLaw ν κ).map (frestrictLe n)) ⊗ₘ chainStep (fun _ ↦ κ) n).map
           (Prod.map (iicEquivFin α n) id) := by
         rw [markovChainLaw,
           Kernel.map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure_of_sFinite]

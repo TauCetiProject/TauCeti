@@ -70,6 +70,13 @@ the new diagram, and its relative grading is
 `gr((x, i), (y, j)) = gr(x, y) + j - i` modulo the periodic Maslov indices
 (`TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_addBasepoint`).
 
+The move is the nice type-`b` stabilization of Ozsváth, Stipsicz and Szabó when `r₀` contains a
+basepoint. The crescents and the lens are bigons, and `r₀` gains the two corners of its remainder
+at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
+`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inr`). Since the lens and the remainder of
+`r₀` contain basepoints, the new diagram is nice exactly when the old one is
+(`TauCeti.HeegaardRegionSystem.isNice_addBasepoint_iff`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.addBasepoint`: the diagram with a basepoint added in a region.
@@ -93,7 +100,9 @@ the new diagram, and its relative grading is
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_addBasepoint`: the hat coefficient from `(x, i)`
   to `(y, j)` is that from `x` to `y` when `i = j` and zero otherwise.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_addBasepointChainEquiv`: the hat
-  differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`.
+  differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`, and
+  `TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv_comp_hatDifferential`: it is `∂ × ∂`
+  on `CF̂_b × CF̂_b`.
 * `TauCeti.HeegaardRegionSystem.single_mem_hatDomains_addBasepoint`: each crescent is a counted
   domain from `(x, 0)` to `(x, 1)`, of Maslov index one and avoiding all basepoints.
 * `TauCeti.HeegaardRegionSystem.mem_periodicDomains_addBasepoint_iff` and
@@ -103,6 +112,8 @@ the new diagram, and its relative grading is
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_addBasepoint_iff`: adding a basepoint preserves
   and reflects each kind of admissibility.
+* `TauCeti.HeegaardRegionSystem.isNice_addBasepoint_iff`: adding a basepoint in a region
+  containing one preserves and reflects niceness.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_sub_two_mul_sum_addBasepoint`: the quantity
   `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` of a domain from `(x, i)` to `(y, j)` is that of its restriction plus
   `j - i`.
@@ -118,7 +129,8 @@ the new diagram, and its relative grading is
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830)
   (multipointed nice diagrams, whose hat homology is that of a singly pointed diagram tensored
-  with one two-dimensional factor for each additional basepoint).
+  with one two-dimensional factor for each additional basepoint; Definition 3.5 and Theorem 3.8,
+  nice type-`b` stabilizations preserve niceness).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander
   polynomial*, Algebr. Geom. Topol. **8** (2008),
   [arXiv:math/0512286](https://arxiv.org/abs/math/0512286), §3 (periodic domains, admissibility
@@ -583,6 +595,45 @@ end Euler
 
 end MaslovIndex
 
+section Nice
+
+variable [Fintype Point] [DecidableEq Region] (r₀ : Region)
+
+/-- An old region keeps its corners, except that `r₀` gains the two corners of its remainder at
+the new points. -/
+@[simp]
+theorem cornerCount_addBasepoint_inl (r : Region) :
+    (H.addBasepoint r₀).cornerCount (Sum.inl r) = H.cornerCount r + if r₀ = r then 2 else 0 := by
+  simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  by_cases h : r₀ = r <;> simp [cornerRegion_eq, h]
+
+/-- The two crescents and the lens are bigons, with their corners at the two new points. -/
+@[simp]
+theorem cornerCount_addBasepoint_inr (k : Fin 3) :
+    (H.addBasepoint r₀).cornerCount (Sum.inr k) = 2 := by
+  simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  fin_cases k <;> simp [cornerRegion_eq]
+
+/-- **Nice type-`b` stabilization.** When `r₀` contains a basepoint, the diagram with a basepoint
+added in `r₀` is nice exactly when the original one is: the two crescents are bigons, the lens
+contains the new basepoint, the remainder of `r₀` keeps its basepoint, and the other regions keep
+their Euler characteristics and corners. -/
+theorem isNice_addBasepoint_iff {χ : Region → ℤ} (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    (H.addBasepoint r₀).IsNice (addBasepointEuler χ r₀) ↔ H.IsNice χ := by
+  obtain ⟨z₀, rfl⟩ := hr₀
+  simp only [isNice_iff, Sum.forall, addBasepoint_basepoint, Sum.elim_inl, Sum.elim_inr,
+    Function.comp_apply, ne_eq, Sum.inl.injEq, reduceCtorEq, not_false_eq_true, implies_true,
+    and_true, cornerCount_addBasepoint_inr, addBasepointEuler_inr, true_and]
+  -- The crescents are bigons and the lens contains the new basepoint.
+  rw [and_iff_left fun k hk => by fin_cases k <;> simp_all]
+  refine forall_congr' fun r => forall_congr' fun hr => ?_
+  have hne : H.basepoint z₀ ≠ r := hr z₀
+  simp [cornerCount_addBasepoint_inl, hne]
+
+end Nice
+
 section Hat
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] (r₀ : Region) {χ : Region → ℤ}
@@ -775,6 +826,21 @@ theorem hatDifferential_comp_addBasepointChainEquiv (hr₀ : r₀ ∈ Set.range 
   obtain ⟨⟨y, m⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp [hatCoefficient_addBasepoint _ _ hr₀, finsuppTensorFinsupp'_apply_apply,
     Finsupp.single_apply]
+
+/-- The hat differential of the diagram with an added basepoint in a region containing a
+basepoint is the hat differential of the original diagram on each component of the splitting
+`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv` into the components at the generators
+`(x, 0)` and `(x, 1)`. -/
+theorem addBasepointChainProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    (H.addBasepointChainProdEquiv r₀).toLinearMap ∘ₗ
+        (H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀) =
+      (H.hatDifferential χ).prodMap (H.hatDifferential χ) ∘ₗ
+        (H.addBasepointChainProdEquiv r₀).toLinearMap := by
+  refine Finsupp.lhom_ext fun g a => ?_
+  obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
+  rw [addBasepointGeneratorEquiv_apply]
+  refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_) <;>
+    fin_cases k <;> simp [hatDifferential_single_apply, hatCoefficient_addBasepoint _ _ hr₀]
 
 end Differential
 

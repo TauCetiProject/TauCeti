@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.GroupWithZero.Pi
+import Mathlib.Algebra.Group.Action.Defs
 
 /-!
 # Products of `MulZeroClass`, `MulZeroOneClass`, and `MonoidWithZero` families
@@ -16,6 +17,8 @@ This file supplements `Mathlib.Algebra.GroupWithZero.Pi` with orthogonality, ide
 non-zero-divisor lemmas in a dependent product `∀ k, α k`:
 
 * `Pi.single_mul_single_of_ne`: the product of elements supported at distinct coordinates vanishes.
+* `Pi.smul_single_one`: `b • Pi.single i 1 = Pi.single i b`, the analogue of
+  `Finsupp.smul_single_one`.
 * `Pi.mem_nonZeroDivisors_iff`: an element of `∀ k, α k` is a non-zero-divisor if and only if
   every coordinate is a non-zero-divisor.
 * `IsIdempotentElem.piSingle`, `IsIdempotentElem.piSingle_iff`, `IsIdempotentElem.piSingle_one`:
@@ -36,6 +39,14 @@ theorem single_mul_single_of_ne [DecidableEq ι] [∀ k, MulZeroClass (α k)] {i
     (a : α i) (b : α j) :
     (Pi.single i a : ∀ k, α k) * Pi.single j b = 0 := by
   rw [← Pi.single_mul_left, Pi.single_eq_of_ne h, mul_zero, Pi.single_zero]
+
+/-- Scaling the single-coordinate unit `Pi.single i 1` by `b` gives `Pi.single i b`; this is the
+`Pi` analogue of `Finsupp.smul_single_one`. -/
+@[simp]
+theorem smul_single_one [DecidableEq ι] {R : Type*} [MulZeroOneClass R] (i : ι) (b : R) :
+    b • (Pi.single i 1 : ι → R) = Pi.single i b := by
+  ext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*, smul_eq_mul]
 
 /-- An element of a dependent product of `MonoidWithZero`s is a non-zero-divisor if and only if
 every coordinate is a non-zero-divisor. -/

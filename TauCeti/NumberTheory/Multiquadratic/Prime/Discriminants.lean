@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Squarefree
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Even
 public import Mathlib.Data.Rat.Lemmas
+public import Mathlib.Data.Nat.PrimeFin
 import Mathlib.Algebra.GCDMonoid.FinsetLemmas
 import Mathlib.Data.Int.NatAbs
 import Mathlib.Tactic.LinearCombination
@@ -554,6 +555,16 @@ theorem IsPrimeDiscriminant.ne_zero {D : ℤ} (hD : IsPrimeDiscriminant D) : D �
   rcases isPrimeDiscriminant_iff.mp hD with hev | ⟨p, hp, _, rfl⟩
   · rcases hev with rfl | rfl | rfl <;> norm_num
   · exact oddPrimeDiscriminant_ne_zero.mpr hp.ne_zero
+
+/-- The prime factors of the absolute value of a prime discriminant form a singleton. -/
+theorem IsPrimeDiscriminant.natAbs_primeFactors {D : ℤ} (hD : IsPrimeDiscriminant D) :
+    D.natAbs.primeFactors = {primeDiscriminantPrime D} := by
+  ext p
+  rw [Finset.mem_singleton, Nat.mem_primeFactors, ← Int.natCast_dvd]
+  refine ⟨fun hp ↦ (natCast_dvd_primeDiscriminant_iff hD hp.1).mp hp.2.1, ?_⟩
+  rintro rfl
+  exact ⟨prime_primeDiscriminantPrime hD, primeDiscriminantPrime_dvd D,
+    Int.natAbs_ne_zero.mpr hD.ne_zero⟩
 
 /-- A product of prime discriminants is nonzero. -/
 theorem prod_ne_zero_of_forall_isPrimeDiscriminant {s : Finset ℤ}

@@ -191,6 +191,14 @@ theorem coefficientDifferential_single_sub_apply_of_m_eq_zero (x : P) (α : M) {
     rw [Finsupp.single_add, map_add, map_add, Finsupp.single_add, add_sub_add_comm,
       Finsupp.add_apply, hα, hβ, add_zero]
 
+/-- At a generator `x` whose row vanishes, the coefficient differential of an elementary vector at
+`x` is the differential of the module applied to its coefficient. -/
+theorem coefficientDifferential_single_of_forall_m_eq_zero (x : P) (α : M)
+    (hx : ∀ z, m.m x z = 0) :
+    m.coefficientDifferential hM (Finsupp.single x α) = Finsupp.single x (dM α) :=
+  sub_eq_zero.1 <| Finsupp.ext fun z ↦
+    m.coefficientDifferential_single_sub_apply_of_m_eq_zero hM x α (hx z)
+
 /-- At a generator `x` occurring in the row of no generator that carries `f`, the coefficient
 differential of `f` is the differential of the module applied to the coefficient of `x`. -/
 theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : P}

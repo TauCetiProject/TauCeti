@@ -15,7 +15,7 @@ public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import TauCeti.Algebra.DualNumber.Basic
-public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
+public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 
 /-!
 # `Extⁿ` over the dual numbers is free of rank one in every degree

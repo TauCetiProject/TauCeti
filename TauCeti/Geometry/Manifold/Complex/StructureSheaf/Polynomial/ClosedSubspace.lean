@@ -42,6 +42,11 @@ theorem toHolomorphic_def (I : Ideal 𝒫) :
     toHolomorphic I = I.map (polynomialToHolomorphic n).toRingHom :=
   (rfl)
 
+/-- Extension from polynomial ideals to global holomorphic functions is monotone. -/
+theorem toHolomorphic_mono {I J : Ideal 𝒫} (h : I ≤ J) :
+    I.toHolomorphic ≤ J.toHolomorphic :=
+  Ideal.map_mono h
+
 /-- The extended ideal cuts out the common zeros of the original polynomial equations. -/
 @[simp high]
 theorem mem_zeroLocus_toHolomorphic_iff {I : Ideal 𝒫} {x : 𝒰} :

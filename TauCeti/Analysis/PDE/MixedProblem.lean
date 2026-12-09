@@ -731,7 +731,7 @@ def mixedForcingL (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain
     (h : Lp ℝ 2 ((μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι)).restrict
       (frontier (Omega : Set (EuclideanSpace ℝ ι)) \ Γ))) :
     StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ) :=
-  Lp.pairingL f (W1p.valueL.comp (W1pVanishingOn mu Omega 2 Γ).subtypeL) +
+  Lp.pairingL f (W1p.value.comp (W1pVanishingOn mu Omega 2 Γ).subtypeL) +
     Lp.pairingL h ((Lp.restrictOfSubsetL sdiff_subset).comp
       ((W1p.frontierTraceOfIsLipschitzDomain (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb).comp
         (W1pVanishingOn mu Omega 2 Γ).subtypeL))
@@ -750,7 +750,7 @@ theorem mixedForcingL_apply (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipsc
           W1p.frontierTraceOfIsLipschitzDomain (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb
             (v : W1p mu Omega 2) y ∂μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] := by
   simp only [mixedForcingL, add_apply, Lp.pairingL_apply, ContinuousLinearMap.comp_apply,
-    W1p.valueL_apply, Submodule.subtypeL_apply]
+      Submodule.subtypeL_apply]
   refine congrArg _ (integral_congr_ae ?_)
   filter_upwards [Lp.coeFn_restrictOfSubsetL sdiff_subset
     (W1p.frontierTraceOfIsLipschitzDomain (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb
@@ -770,10 +770,10 @@ theorem norm_mixedForcingL_le (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLip
   set T := W1p.frontierTraceOfIsLipschitzDomain (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb
   set S := (W1pVanishingOn mu Omega 2 Γ).subtypeL
   have hS : ‖S‖ ≤ 1 := Submodule.norm_subtypeL_le _
-  have hV : ‖(W1p.valueL : W1p mu Omega 2 →L[ℝ] _).comp S‖ ≤ 1 :=
+  have hV : ‖(W1p.value : W1p mu Omega 2 →L[ℝ] _).comp S‖ ≤ 1 :=
     calc _ ≤ 1 * 1 := (ContinuousLinearMap.opNorm_comp_le _ _).trans <| by
           gcongr
-          exact W1p.norm_valueL_le
+          exact W1p.opNorm_value_le
       _ = 1 := one_mul 1
   have hR : ‖(Lp.restrictOfSubsetL (sdiff_subset (t := Γ))).comp (T.comp S)‖ ≤ ‖T‖ :=
     calc _ ≤ 1 * (‖T‖ * 1) := (ContinuousLinearMap.opNorm_comp_le _ _).trans <| by

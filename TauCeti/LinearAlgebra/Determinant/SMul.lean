@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Norm.Transitivity
+public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Basis.Semilinear
@@ -32,22 +33,18 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
   `det_E(a | V) = c ^ dim_E V`.
 * `TauCeti.smulDet_prod`: the determinant on `V × W` is the product of the determinants, since
   `a` acts on `V × W` componentwise (`DistribSMul.toLinearMap_prod`).
-* `TauCeti.smulDet_baseChange`: `det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)`.
 
 ## Base change
 
 Let `V` be a module over `E` with a commuting action of a commutative ring `C`, and `k` a
 commutative `C`-algebra. Then `E` acts on `k ⊗_C V` through `V` (`TauCeti.baseChangeToModuleEnd`,
-the module structure `TauCeti.baseChangeModule`), commuting with `k`, and for `a ∈ k`, `k` free
-over `C` and `V` free over `E`
-
-`det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)`
-
-(`TauCeti.smulDet_baseChange`). In the basis `κ_i ⊗ β_j` of `k ⊗_C V` over `E`
-(`TauCeti.baseChangeBasis`) the matrix of `a` is the block matrix whose blocks are the matrices of
-the entries of the matrix of multiplication by `a` on `k`; these commute, so Silvester's theorem
-(Mathlib's `Matrix.det_det`) computes its determinant. If `k` has infinite rank over `C` or `V`
-has infinite rank over `E`, both sides are the junk value `1`.
+the module structure `TauCeti.baseChangeModule`), commuting with `k`, and a basis `κ` of `k` over
+`C` and a basis `β` of `V` over `E` give the basis `κ_i ⊗ β_j` of `k ⊗_C V` over `E`
+(`TauCeti.baseChangeBasis`). In it the identity
+`det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)` is computed (`TauCeti.smulDet_baseChange`, in
+`TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Norm`). If `C`, `k`, `E` and `V` are
+compatible algebras and modules over a further ring `F`, the action of `F` on `k ⊗_C V` through
+`k` forms a scalar tower with that of `E` (`TauCeti.isScalarTower_baseChangeModule`).
 -/
 
 public section
@@ -235,67 +232,29 @@ theorem baseChangeBasis_repr_tmul {ι n : Type*} (κ : Module.Basis ι C k)
   classical
   simp [baseChangeBasis]
 
-private theorem smulDet_baseChange_of_finite [Module.Free C k] [Module.Finite C k]
-    [Module.Free E V] [Module.Finite E V] (a : k) :
-    smulDet E k (k ⊗[C] V) a = smulDet E C V (Algebra.norm C a) := by
-  classical
-  have : SMulCommClass k E (k ⊗[C] V) := .symm E k _
-  have : SMulCommClass C E V := .symm E C V
-  let κ := Module.Free.chooseBasis C k
-  let β := Module.Free.chooseBasis E V
-  let γ := baseChangeBasis κ β
-  -- The matrix in `β` of the action of `C` on `V`, as a ring homomorphism.
-  let f : C →+* Matrix (Module.Free.ChooseBasisIndex E V) (Module.Free.ChooseBasisIndex E V) E :=
-    (LinearMap.toMatrixAlgEquiv β).toRingHom.comp (Module.toModuleEnd E V)
-  have hf (t : C) : LinearMap.toMatrix β β (DistribSMul.toLinearMap E V t) = f t := by
-    ext
-    simp [f, LinearMap.toMatrix_apply, LinearMap.toMatrixAlgEquiv_apply]
-  rw [smulDet_apply, smulDet_apply, ← LinearMap.det_toMatrix γ, ← LinearMap.det_toMatrix β,
-    Algebra.norm_eq_matrix_det κ, hf, Matrix.det_det]
-  congr 1
-  ext ⟨i, j⟩ ⟨i', j'⟩
-  rw [LinearMap.toMatrix_apply, baseChangeBasis_apply, DistribSMul.toLinearMap_apply,
-    TensorProduct.smul_tmul', smul_eq_mul, baseChangeBasis_repr_tmul]
-  simp [← hf, LinearMap.toMatrix_apply, Algebra.leftMulMatrix_eq_repr_mul]
-
-/-- **Base change of the determinant of a scalar action.** For `a ∈ k`,
-`det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)` for `k` free over `C` and `V` free over `E`. If `k`
-has infinite rank over `C` or `V` has infinite rank over `E`, both sides are the junk value `1`. -/
-theorem smulDet_baseChange [Module.Free C k] [Module.Free E V] (a : k) :
-    smulDet E k (k ⊗[C] V) a = smulDet E C V (Algebra.norm C a) := by
-  by_cases h : Module.Finite C k ∧ Module.Finite E V
-  · obtain ⟨_, _⟩ := h
-    exact smulDet_baseChange_of_finite a
-  nontriviality E
-  rcases subsingleton_or_nontrivial k with _ | _
-  · -- If `k = 0`, then `a = 1`.
-    rw [Subsingleton.elim a 1, map_one, map_one, map_one]
-  have : SMulCommClass k E (k ⊗[C] V) := .symm E k _
-  have : SMulCommClass C E V := .symm E C V
-  let κ := Module.Free.chooseBasis C k
-  let β := Module.Free.chooseBasis E V
-  have : Nonempty (Module.Free.ChooseBasisIndex C k) := κ.index_nonempty
-  cases isEmpty_or_nonempty (Module.Free.ChooseBasisIndex E V) with
-  | inl _ =>
-    -- `V = 0`, so `k ⊗_C V = 0`.
-    have : Subsingleton V := β.repr.toEquiv.subsingleton
-    have : Subsingleton (k ⊗[C] V) := (baseChangeBasis κ β).repr.toEquiv.subsingleton
-    rw [smulDet_apply, smulDet_apply, LinearMap.det_eq_one_of_subsingleton,
-      LinearMap.det_eq_one_of_subsingleton]
-  | inr _ =>
-    -- One of the bases `κ` and `β`, hence `κ ⊗ β`, is infinite.
-    rcases not_and_or.1 h with hk | hV
-    · have : Infinite (Module.Free.ChooseBasisIndex C k) :=
-        not_finite_iff_infinite.1 fun _ ↦ hk (Module.Finite.of_basis κ)
-      rw [Algebra.norm_eq_one_of_not_module_finite hk, map_one, smulDet_apply,
-        LinearMap.det_eq_one_of_not_module_finite
-          (Module.not_finite_of_infinite_basis (baseChangeBasis κ β))]
-    · have : Infinite (Module.Free.ChooseBasisIndex E V) :=
-        not_finite_iff_infinite.1 fun _ ↦ hV (Module.Finite.of_basis β)
-      rw [smulDet_apply, smulDet_apply, LinearMap.det_eq_one_of_not_module_finite hV,
-        LinearMap.det_eq_one_of_not_module_finite
-          (Module.not_finite_of_infinite_basis (baseChangeBasis κ β))]
-
 end BaseChange
+
+section BaseChangeScalarTower
+
+variable {F C k E V : Type*} [CommRing F] [CommRing C] [CommRing k] [CommRing E] [Algebra F C]
+  [Algebra F k] [Algebra C k] [IsScalarTower F C k] [Algebra F E] [AddCommGroup V] [Module E V]
+  [Module C V] [SMulCommClass E C V] [Module F V] [IsScalarTower F E V] [IsScalarTower F C V]
+
+-- `TauCeti.baseChangeModule` would also give a second `F`-module structure on `k ⊗_C V`, through
+-- `V`; at low priority, `F` acts through `k` (`TensorProduct.leftModule`).
+attribute [local instance 100] baseChangeModule
+
+/-- The `F`-module structure of `k ⊗_C V` coming from `k` is compatible with the action of `E`
+through `V` (`TauCeti.baseChangeModule`). -/
+theorem isScalarTower_baseChangeModule : IsScalarTower F E (k ⊗[C] V) where
+  smul_assoc t c w := by
+    induction w with
+    | add x y hx hy => simp only [smul_add, hx, hy]
+    | tmul x v =>
+      -- Both sides are `algebraMap F C t • (x ⊗ c v)`, moving `t` across the tensor sign.
+      simp only [baseChangeModule_smul_tmul, smul_assoc, TensorProduct.smul_tmul',
+        ← algebraMap_smul C t x, ← algebraMap_smul C t (c • v), TensorProduct.smul_tmul]
+
+end BaseChangeScalarTower
 
 end TauCeti

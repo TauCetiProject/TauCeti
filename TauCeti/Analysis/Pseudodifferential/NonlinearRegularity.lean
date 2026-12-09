@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Holder
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.SobolevEmbedding
+import TauCeti.Data.ENNReal.Holder
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -44,8 +45,10 @@ priori only an `L^{3/2}` function. It is still subcritical for this equation (th
 `3 → 12 → 6`:
 
 * the Sobolev embedding `H^{1,3}(ℝ⁴) ⊆ L^{12}` (`1 / 12 = 1 / 3 - 1 / 4`,
+  `TemperedDistribution.MemSobolev.zero_twelve_of_one_three`, an instance of
   `TemperedDistribution.MemSobolev.of_add_of_inv_eq`) puts `χ Q (f, f)` in `L^6`
-  (`1 / 6 = 1 / 12 + 1 / 12`) for every compactly supported cutoff `χ`;
+  (`1 / 6 = 1 / 12 + 1 / 12`, `ENNReal.HolderTriple.instTwelveTwelveSix` with
+  `ContinuousLinearMap.memLp_of_bilin`) for every compactly supported cutoff `χ`;
 * interior elliptic regularity on `H^{s,6}`
   (`IsEllipticAbove.memSobolev_smulLeftCLM_of_memSobolev_quantizeUniformBesselPotentialSpace` in
   the namespace `TauCeti.Symbol`)
@@ -89,18 +92,26 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteD
   [CompleteSpace V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   [CompleteSpace W]
 
+/-- **The first Sobolev exponent of the bootstrap**: `H^{1,3}(ℝ⁴) ⊆ L^{12} = H^{0,12}`, since
+`1 / 12 = 1 / 3 - 1 / 4`. -/
+theorem _root_.TemperedDistribution.MemSobolev.zero_twelve_of_one_three {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {f : 𝓢'(CoordinateSpace 4, F)}
+    (hf : MemSobolev 1 (3 : ℝ≥0) f) : MemSobolev 0 (12 : ℝ≥0) f := by
+  refine MemSobolev.of_add_of_inv_eq (δ := 1) (p := 3) (q := 12) one_pos (by norm_num) ?_
+    (by simpa using hf)
+  simp only [finrank_euclideanSpace, Fintype.card_fin]
+  norm_num
+
 omit [FiniteDimensional ℂ V] in
 /-- The Sobolev exponents of the bootstrap: `H^{1,3}(ℝ⁴) ⊆ L^{12}` and `H^{1,3}(ℝ⁴) ⊆ L^6`. -/
 private theorem memSobolev_zero_twelve_and_six {f : 𝓢'(CoordinateSpace 4, V)}
     (hf : MemSobolev 1 (3 : ℝ≥0) f) :
     MemSobolev 0 (12 : ℝ≥0) f ∧ MemSobolev 0 (6 : ℝ≥0) f := by
-  have hn : (Module.finrank ℝ (CoordinateSpace 4) : ℝ) = 4 := by simp
-  refine ⟨MemSobolev.of_add_of_inv_eq (δ := 1) (p := 3) (q := 12) one_pos (by norm_num) ?_
-      (by simpa using hf),
+  refine ⟨hf.zero_twelve_of_one_three,
     MemSobolev.of_add_of_inv_eq (δ := 2 / 3) (p := 3) (q := 6) (by norm_num) (by norm_num) ?_
-      ((by simpa using hf.of_le (by norm_num : (2 / 3 : ℝ) ≤ 1)))⟩ <;>
-  · rw [hn]
-    norm_num
+      ((by simpa using hf.of_le (by norm_num : (2 / 3 : ℝ) ≤ 1)))⟩
+  simp only [finrank_euclideanSpace, Fintype.card_fin]
+  norm_num
 
 variable {R : ℝ} {a c : Symbol 4 V W 1} {U : Set (CoordinateSpace 4)}
   {Q : CoordinateSpace 4 → V →L[ℝ] V →L[ℝ] W}
@@ -118,9 +129,6 @@ private theorem exists_lp_six_ae_eq (hQ : ContDiff ℝ ∞ Q)
   -- An `L^{12}` representative `g` of `f`.
   obtain ⟨g, hg⟩ := memSobolev_zero_iff.1 (memSobolev_zero_twelve_and_six hf).1
   have hfg : f =ᵐ[volume] g := Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hg
-  have h₁₂ : ((12 : ℝ≥0)⁻¹ + 12⁻¹ : ℝ≥0) = 6⁻¹ := by norm_num
-  have : ENNReal.HolderTriple ((12 : ℝ≥0) : ℝ≥0∞) ((12 : ℝ≥0) : ℝ≥0∞) ((6 : ℝ≥0) : ℝ≥0∞) :=
-    ⟨by exact_mod_cast h₁₂⟩
   have hg2 : MemLp (fun x ↦ ‖g x‖ * ‖g x‖) ((6 : ℝ≥0) : ℝ≥0∞) volume :=
     (ContinuousLinearMap.mul ℝ ℝ).memLp_of_bilin _ (Lp.memLp g).norm (Lp.memLp g).norm
   -- `χ Q` is bounded by `M`.

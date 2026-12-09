@@ -7,8 +7,10 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Full
-public import TauCeti.AlgebraicTopology.SimplexCategory.Faithful
+public import TauCeti.AlgebraicTopology.SimplexCategory.Rigidity
 public import Mathlib.CategoryTheory.IsoCat
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # The positive hom-category of the walking adjunction
@@ -20,7 +22,10 @@ generating unit. Fullness and bijectivity on objects then give a strict inverse.
 
 The ordinal with `n` elements corresponds to `(fg)ⁿ`, including the empty ordinal
 and the empty path. The inverse uses the unique preimage of each presented cell,
-so both round trips are equalities of functors.
+so both round trips are equalities of functors. It agrees with the concrete ordinal
+interpretation `plusOrdinal` on both objects and cells: realizing and interpreting
+back fixes the two interval vertices, which determine an object-preserving simplex
+endofunctor.
 
 Use Mathlib's `Functor.asIsomorphism` and `Functor.strictInv`, by Fernando Chu,
 to package the strict inverse from fullness, faithfulness and the object bijection.
@@ -78,6 +83,11 @@ simplex object and map. -/
 instance : plusSimplex.IsIso where
   bijective_obj := plusSimplex_obj_bijective
 
+/-- The empty positive endopath is initial in its hom-category. -/
+def isInitialIdPlus : Limits.IsInitial (𝟙 plus : plus ⟶ plus) :=
+  (WithInitial.starInitial.isInitialObj plusSimplex .star).ofIso
+    (eqToIso plusSimplex_obj_star)
+
 /-- The augmented simplex category is isomorphic to the positive endomorphism
 category of the walking adjunction, with strict inverse functor laws. -/
 def plusSimplexIso : IsoCat AugmentedSimplexCategory (plus ⟶ plus) :=
@@ -86,14 +96,88 @@ def plusSimplexIso : IsoCat AugmentedSimplexCategory (plus ⟶ plus) :=
 @[simp]
 theorem plusSimplexIso_functor : plusSimplexIso.functor = plusSimplex := (rfl)
 
-/-- The inverse sends a path to its finite ordinal, with the same object convention
-as the concrete ordinal interpretation. -/
+/-- Interpreting a realized augmented simplex map recovers that map, as an equality
+of functors including the empty ordinal. -/
 @[simp]
-theorem plusSimplexIso_inverse_obj (p : plus ⟶ plus) :
-    plusSimplexIso.inverse.obj p = plusOrdinal.obj p := by
-  apply plusSimplex_obj_bijective.injective
-  rw [plusSimplex_obj_plusOrdinal_obj]
-  simpa only [Functor.comp_obj, Functor.id_obj, plusSimplexIso_functor] using
-    Functor.congr_obj plusSimplexIso.counit_eq p
+theorem plusSimplex_comp_plusOrdinal :
+    plusSimplex ⋙ plusOrdinal = 𝟭 AugmentedSimplexCategory := by
+  apply Functor.eq_id_of_obj_eq_of_map_augmented_δ _ plusOrdinal_obj_plusSimplex_obj
+  all_goals
+    apply eq_of_heq
+    simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  · exact HEq.trans (heq_of_eq (congrArg plusOrdinal.map
+      (eq_of_heq plusSimplex_map_δ_zero_heq))) (heq_of_eq plusOrdinal_map_whiskerLeft_unit)
+  · exact HEq.trans (heq_of_eq (congrArg plusOrdinal.map
+      (eq_of_heq plusSimplex_map_δ_one_heq))) (heq_of_eq plusOrdinal_map_unit_whiskerRight)
+
+/-- The strict inverse of positive realization is the concrete ordinal interpretation,
+including its action on arbitrary presented cells. -/
+@[simp]
+theorem plusSimplexIso_inverse_eq_plusOrdinal :
+    plusSimplexIso.inverse = plusOrdinal := by
+  apply plusSimplexIso.functor_comp_injective
+  rw [← plusSimplexIso.unit_eq]
+  exact plusSimplex_comp_plusOrdinal.symm
+
+/-- Realization after concrete ordinal interpretation fixes every positive path
+and every cell, as an equality of functors. -/
+@[simp]
+theorem plusOrdinal_comp_plusSimplex :
+    plusOrdinal ⋙ plusSimplex = 𝟭 (plus ⟶ plus) := by
+  rw [← plusSimplexIso_inverse_eq_plusOrdinal, ← plusSimplexIso_functor]
+  exact plusSimplexIso.counit_eq
+
+/-- Concrete ordinal interpretation is an isomorphism of categories, so it is full
+and faithful as well as bijective on positive endopaths. -/
+instance : plusOrdinal.IsIso := by
+  rw [← plusSimplexIso_inverse_eq_plusOrdinal]
+  exact plusSimplexIso.symm.isIso_functor
+
+/-- Any doubly whiskered generating unit acts under `plusOrdinal` as the corresponding
+coface map in `AugmentedSimplexCategory`, provided the total loop count is positive. -/
+theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :
+    plusOrdinal.map (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) ≍
+      _root_.AugmentedSimplexCategory.inclusion.map
+        (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) := by
+  have hres : ((plusComonad.resolutionFace (k + 1) ⟨m, by omega⟩).app (op (𝟙 plus))).unop ≍
+      ((plusComonad.resolutionFace (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop :=
+    TauCeti.unop_heq (by rw [h]) (by rw [h])
+      (plusComonad.resolutionFace_app_heq h.symm rfl (op (𝟙 plus)))
+  have hδ : plusSimplex.map (X := .of ⦋k⦌) (Y := .of ⦋k + 1⦌)
+      (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) ≍
+      ((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m := by
+    rw [plusSimplex_map_δ]
+    exact hres.trans (resolutionFace_heq_unit n m)
+  have hmap := plusOrdinal.map_heq
+    (by rw [plusSimplex_obj_of, Strict.comp_id, loopPow_comp_loopPow, h])
+    (by
+      rw [plusSimplex_obj_of, loopPow_comp_self, loopPow_comp_loopPow]
+      congr 1; omega) hδ
+  have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
+    (X := .of ⦋k⦌) (Y := .of ⦋k + 1⦌) (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩)
+  exact hmap.symm.trans hid
+
+/-- Any doubly whiskered generating counit acts under `plusOrdinal` as the corresponding
+codegeneracy map in `AugmentedSimplexCategory`. -/
+theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
+    plusOrdinal.map ((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) ≍
+      _root_.AugmentedSimplexCategory.inclusion.map
+        (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩) := by
+  have hσ : plusSimplex.map (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
+      (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩) ≍
+      (((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m) := by
+    rw [plusSimplex_map_σ]
+    exact resolutionDegeneracy_heq_counit n m
+  have hmap := plusOrdinal.map_heq
+    (by
+      rw [plusSimplex_obj_of, fg_loopPow_comp_f_comp_gf,
+        fg_loopPow_comp_f_comp_g_comp_fg_loopPow]
+      congr 1; omega)
+    (by rw [plusSimplex_obj_of, Strict.comp_id, fg_loopPow_comp_f_comp_g_comp_fg_loopPow])
+    hσ
+  have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
+    (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
+    (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩)
+  exact hmap.symm.trans hid
 
 end TauCeti.WalkingAdjunction

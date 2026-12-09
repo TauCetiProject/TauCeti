@@ -35,7 +35,9 @@ lying in the underlying space of another one after cutting along its simplices.
 
 Both restrictions `K.restrict B` and `K.restrictConvexHull B` of a locally finite complex to a
 compact set `B` have finitely many faces (`Geometry.SimplicialComplex.finite_faces_restrict`,
-`Geometry.SimplicialComplex.finite_faces_restrictConvexHull`).
+`Geometry.SimplicialComplex.finite_faces_restrictConvexHull`). In particular, a locally finite
+complex with compact underlying space has finitely many faces
+(`Geometry.SimplicialComplex.finite_faces_of_isCompact_space`).
 
 ## Main definitions
 
@@ -189,6 +191,13 @@ theorem finite_faces_restrict (hK : LocallyFinite fun s : K.faces => convexHull 
   intro s hs
   obtain ⟨v, hv⟩ := K.nonempty_of_mem_faces hs.1
   exact ⟨⟨s, hs.1⟩, ⟨v, subset_convexHull 𝕜 _ hv, hs.2 hv⟩, rfl⟩
+
+/-- A locally finite geometric complex with compact underlying space has finitely many faces. -/
+theorem finite_faces_of_isCompact_space
+    (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E))
+    (hc : IsCompact K.space) : K.faces.Finite := by
+  have hfin := finite_faces_restrict hK hc
+  rwa [restrict_eq_self_of_space_subset Subset.rfl] at hfin
 
 /-- Only finitely many simplices of a locally finite complex lie in a compact set. -/
 theorem finite_faces_restrictConvexHull

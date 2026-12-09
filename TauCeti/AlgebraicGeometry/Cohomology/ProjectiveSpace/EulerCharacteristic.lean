@@ -8,8 +8,13 @@ module
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
+public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Vanishing
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
 # Euler characteristics of the twisting sheaves on projective space
@@ -30,8 +35,13 @@ in between. On the projective plane this is the quadratic formula
 ## Main declarations
 
 * `Module.Basis.eulerCharBelow_twistingSheaf`: `χ(ℙ^{n+1}, 𝒪(m)) = Ring.choose (m + n + 1) (n + 1)`.
+* `Module.Basis.eulerCharBelow_twistingSheaf_of_le`: the same value for every truncation degree
+  above the dimension.
 * `Module.Basis.two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three`:
   `2 χ(ℙ², 𝒪(m)) = (m + 1)(m + 2)`.
+* `TauCeti.SymmetricAlgebra.two_mul_eulerCharBelow_zpow_twistingSheaf_one`: the same formula
+  for the `m`-th power `hᵐ` of the hyperplane class `h = [𝒪(1)]` in the group of line-bundle
+  classes.
 
 ## References
 
@@ -122,6 +132,21 @@ theorem eulerCharBelow_twistingSheaf (b : Basis κ k M) (m : ℤ) {n : ℕ}
     rw [hadd, Ring.choose_natCast, htop, b.finrank_cohomology_top_twistingSheaf_eq_multichoose
       j hn, hn, hcount, Int.cast_id]
 
+/-- The cohomology of projective space of dimension `n + 1` vanishes above degree `n + 1`, so
+truncating the Euler characteristic of a twisting sheaf at any `q ≥ n + 2` still gives
+`Ring.choose (m + n + 1) (n + 1)`. -/
+theorem eulerCharBelow_twistingSheaf_of_le (b : Basis κ k M) (m : ℤ) {n q : ℕ}
+    (hn : Fintype.card κ = n + 2) (hq : n + 2 ≤ q) :
+    eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) q =
+      Ring.choose (m + ((n + 1 : ℕ) : ℤ)) (n + 1) := by
+  have : Nonempty κ := Fintype.card_pos_iff.mp (by omega)
+  induction q, hq using Nat.le_induction with
+  | base => exact b.eulerCharBelow_twistingSheaf m hn
+  | succ q hq ih =>
+    have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) q (by omega)
+    rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero,
+      add_zero]
+
 /-- **The Euler characteristic of the twisting sheaves on the projective plane.** On the
 projective plane `Proj (Sym M)` over a field `k`, with `M` of dimension three,
 `2 χ(𝒪(m)) = (m + 1)(m + 2)` for every `m : ℤ`. -/
@@ -135,3 +160,25 @@ theorem two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three (b : Basis κ k M)
   linear_combination -h
 
 end Module.Basis
+
+namespace TauCeti.SymmetricAlgebra
+
+variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
+
+local notation "𝒮" => homogeneousSubmodule k V
+
+/-- On the projective plane, twice the Euler characteristic of the `m`-th power of the
+hyperplane class is `(m + 1)(m + 2)`. -/
+theorem two_mul_eulerCharBelow_zpow_twistingSheaf_one (hV : Module.finrank k V = 3)
+    (m : ℤ) :
+    2 * TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow k
+        (TauCeti.AlgebraicGeometry.LineBundleClass.mk
+          ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m) 3 =
+      (m + 1) * (m + 2) := by
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
+  rw [← lineBundleClass_twistingSheaf_eq_zpow k V,
+    TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_mk]
+  exact (Module.finBasisOfFinrankEq k V hV).two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three
+    (Fintype.card_fin 3) m
+
+end TauCeti.SymmetricAlgebra
