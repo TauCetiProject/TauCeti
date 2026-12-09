@@ -80,27 +80,22 @@ theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
     rw [he]
     exact fun x y h ↦ hπS (by simpa only [neg_mul, neg_inj] using h)
   obtain ⟨V, hV₀, hV₁, hV⟩ := exists_rescale_eq_C_mul (c := φ c) hT₀ (by simp [hT₁])
-  rw [hT₁, one_mul] at hV
+  rw [hT₁, one_mul, ← smul_eq_C_mul, algebraMap_smul S] at hV
   let F : R⟦X⟧ := C π * X + C (b : R) * X ^ (k + 1) + X ^ (2 * k + 1) * H
   obtain ⟨G, hG₁, hGπ, hF⟩ := exists_rescale_eq_mul_lubinTate_normalization hk hc H
   -- Conjugate the equation by the scaling `c` and cancel `c` on both sides.
   have hv : rescale (φ π) V = φ π • G.subst V := by
-    have h := congrArg (rescale (φ c)) hT
-    rw [rescale_rescale, mul_comm, ← rescale_rescale, hV, map_mul, rescale_C] at h
-    have hcomp : rescale (φ c) (F.subst T) = (rescale c F).subst V := by
-      have hX : HasSubst ((φ c) • (X : S⟦X⟧)) := .of_constantCoeff_zero' (by simp)
-      have ht : HasSubst T := .of_constantCoeff_zero' hT₀
-      have hv : HasSubst V := .of_constantCoeff_zero' hV₀
-      rw [rescale_eq_subst, subst_comp_subst_apply ht hX, ← rescale_eq_subst, hV,
-        rescale_eq_subst, subst_comp_subst_apply (.of_constantCoeff_zero' (by simp)) hv]
-      congr 1
-      rw [subst_smul hv, subst_X hv, ← algebraMap_smul S, smul_eq_C_mul]
-    rw [hcomp, hF, ← smul_eq_C_mul G, subst_smul (.of_constantCoeff_zero' hV₀),
-      ← algebraMap_smul S, smul_eq_C_mul, map_mul, C.map_mul] at h
-    rw [mul_assoc, mul_left_comm] at h
+    have hVs : HasSubst V := .of_constantCoeff_zero' hV₀
+    have h : c • rescale (φ π) V = c • (π • G.subst V) := calc
+      _ = rescale (φ π) (rescale (φ c) T) := by rw [hV, rescale_smul]
+      _ = rescale (φ c) (rescale (φ π) T) := by simp only [rescale_rescale, mul_comm]
+      _ = rescale (φ c) (F.subst T) := congrArg (rescale (φ c)) hT
+      _ = (rescale c F).subst V := rescale_subst_eq_subst_rescale F hVs hV
+      _ = _ := by rw [hF, ← smul_eq_C_mul, subst_smul hVs, mul_comm π c, mul_smul]
+    have hcV : φ c • rescale (φ π) V = φ c • (φ π • G.subst V) := by
+      simpa only [φ, algebraMap_smul S] using h
     ext n
-    apply hcS
-    simpa only [coeff_C_mul, smul_eq_C_mul] using congrArg (coeff n) h
+    exact hcS (by simpa only [coeff_smul, smul_eq_mul] using congrArg (coeff n) hcV)
   obtain ⟨Y, hY⟩ := mem_map_range (p := V) φ |>.mpr
     (coeff_mem_range_of_rescale_eq_smul_subst hπ hπS hG₁ hV₀
       (by rw [hV₁]; exact ⟨1, map_one φ⟩) hv)
@@ -115,7 +110,7 @@ theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
     have hb : HasSubst V := .of_constantCoeff_zero' hV₀
     rw [he, subst_comp_subst_apply HasSubst.X' hb, subst_X hb]
     exact hv
-  refine ⟨Y, hV.trans (by rw [hY]), hY₀, hY₁, ?_⟩
+  refine ⟨Y, by rw [hV, hY, ← smul_eq_C_mul, algebraMap_smul S], hY₀, hY₁, ?_⟩
   refine C_dvd_sub_pow_sub_X_of_rescale_eq_smul_subst (fun x y h ↦ hφ ?_) hGπ hY₀ hY₁ hYeq
   exact hπS (by simpa only [map_mul] using congrArg φ h)
 
