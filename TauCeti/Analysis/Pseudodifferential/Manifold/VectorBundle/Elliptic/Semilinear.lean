@@ -30,10 +30,9 @@ through the extension `P_k : W^{k,q}(E) → W^{0,q}(F) = L^q(F)` of `P`
 `x ↦ φ x (f x, …, f x)`.
 
 Solutions are more integrable than assumed, as long as the nonlinearity is not too strong. By the
-Sobolev embedding `W^{k,q}(E) ⊆ L^{q⋆}(E)`, `1/q⋆ = 1/q - k/n`
-(`TauCeti.SobolevSection.exists_sobolevEmbeddingL_of_inv_add_eq`), and Hölder's inequality
-(`TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`), the
-right-hand side lies in `Lʳ(F)` for `1/r = 1/p₀ + |ι|/q⋆`. When `q ≤ r < ∞`, elliptic regularity
+Sobolev embedding `W^{k,q}(E) ⊆ L^{q⋆}(E)`, `1/q⋆ = 1/q - k/n`, and Hölder's inequality
+(`TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`),
+the right-hand side lies in `Lʳ(F)` for `1/r = 1/p₀ + |ι|/q⋆`. When `q ≤ r < ∞`, elliptic regularity
 in the integrability exponent
 (`exists_ofExponentLEL_eq_of_sectionWkpExtension_eq_ofExponentLEL`, in the namespace
 `TauCeti.IsSectionClassicalElliptic`) places `f` in `W^{k,r}(E)`
@@ -125,18 +124,11 @@ theorem exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_multilinear_ap
     (hf : (sectionWkpExtension A B P k 0 f).Represents fun x ↦ φ x fun _ ↦ s x) :
     ∃ f' : SobolevSection A volume r k, A.sectionChartData.ofExponentLEL volume k hqr f' = f ∧
       (sectionWkpExtension A B P k 0 f').Represents fun x ↦ φ x fun _ ↦ s x := by
-  have : Fact (1 ≤ qstar) := ⟨one_le_of_inv_add_eq_inv hexp⟩
-  -- The Sobolev embedding places `s` in `L^{q⋆}(E)`.
-  have hemb := SobolevSection.exists_sobolevEmbeddingL_of_inv_add_eq A volume 0 k hqstar
-    (by simpa using hexp)
-  -- The embedding is stated on `W^{0 + k,q}`; `0 + k` is not syntactically `k`.
-  rw [zero_add] at hemb
-  obtain ⟨T, hT⟩ := hemb
-  -- Hölder's inequality places `φ(s, …, s)` in `Lʳ`, in the charts of `A` and then of `B`.
+  -- The Sobolev embedding `W^{k,q}(E) ⊆ L^{q⋆}(E)` and Hölder's inequality place `φ(s, …, s)` in
+  -- `Lʳ`, in the charts of `A` and then of `B`.
   obtain ⟨w, hw⟩ :=
-    SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv A h
-      (p := fun _ ↦ qstar) (by simpa [Finset.card_univ, nsmul_eq_mul] using hr) hφ
-      (ξ := fun _ ↦ T f) fun _ i ↦ (hT f i).trans (hs i)
+    SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv A h
+      hqstar (by simpa using hexp) hr hφ hs
   obtain ⟨g, hg⟩ := SobolevSection.transfersTo_iff.1
     (SobolevSection.transfersTo_of_contMDiffVectorBundle (A := A.ofBaseSet h) (B := B)) w _ hw
   -- So the equation reads `P_k f = g` in `L^q(F)`, with `g ∈ Lʳ(F)`.
