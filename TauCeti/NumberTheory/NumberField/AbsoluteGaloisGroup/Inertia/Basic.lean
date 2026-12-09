@@ -47,6 +47,15 @@ restriction to `E`.
 * `TauCeti.GaloisRep.restrictNormalHom_eq_of_isArithFrobAtIntegralPrime`: above a place
   unramified in a finite normal subextension `E`, all Frobenius lifts at a prime restrict to the
   same element of `Gal(E/F)`.
+
+## References
+
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, file
+  `src/Lib/ClassField/Places/ValuationSubrings.lean` (declaration `New.finite_ramified`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. `eventually_inertiaGroup_le_of_isOpen` and
+  `eventually_map_inertiaSubgroup_le_of_isOpen` state its result for Tau Ceti's inertia groups;
+  their proofs were written independently on Tau Ceti's API.
 -/
 
 public section
