@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Topology.Algebra.Group.Neighborhood
+import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -144,13 +145,11 @@ theorem continuous_of_finitePadicExtension (f : K →+* K') : Continuous f := by
 /-- **Ring homomorphisms are `ℚ_[p]`-linear.** Every ring homomorphism between finite extensions
 of `ℚ_[p]` commutes with the structure maps from `ℚ_[p]`. -/
 theorem comp_algebraMap_of_finitePadicExtension (f : K →+* K') :
-    f.comp (algebraMap ℚ_[p] K) = algebraMap ℚ_[p] K' := by
-  -- The two continuous ring homomorphisms `ℚ_[p] → K'` agree on the dense subfield `ℚ`.
-  refine DFunLike.coe_injective ((Padic.denseRange_ratCast p).equalizer
+    f.comp (algebraMap ℚ_[p] K) = algebraMap ℚ_[p] K' :=
+  Padic.ringHom_ext_of_continuous
     ((continuous_of_finitePadicExtension p f).comp
       (continuous_algebraMap_of_valuativeExtension ℚ_[p] K))
-    (continuous_algebraMap_of_valuativeExtension ℚ_[p] K') (funext fun q ↦ ?_))
-  simp
+    (continuous_algebraMap_of_valuativeExtension ℚ_[p] K')
 
 /-- A ring homomorphism between finite extensions of `ℚ_[p]`, as a homomorphism of
 `ℚ_[p]`-algebras. -/
