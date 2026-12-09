@@ -61,8 +61,9 @@ theorem isClosed_setOfPred_isFrob (q : ℕ) : IsClosed {σ : Γ | A.IsFrob Γ q 
 
 /-- **The inertia group is closed** when `Γ` acts continuously on the discrete `Ω`. -/
 instance isClosed_inertiaGroup : IsClosed (A.inertiaGroup Γ : Set Γ) := by
-  rw [show (A.inertiaGroup Γ : Set Γ) = {σ : Γ | A.IsFrob Γ 1 σ} from
-    Set.ext fun _ ↦ mem_inertiaGroup_iff Γ A]
+  have h : (A.inertiaGroup Γ : Set Γ) = {σ : Γ | A.IsFrob Γ 1 σ} :=
+    Set.ext fun _ ↦ mem_inertiaGroup_iff Γ A
+  rw [h]
   exact isClosed_setOfPred_isFrob Γ A 1
 
 end ValuationSubring
