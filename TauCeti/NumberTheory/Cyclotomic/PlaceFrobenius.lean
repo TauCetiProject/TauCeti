@@ -16,7 +16,9 @@ Let a group `Γ` act on a field `Ω` by ring automorphisms and let `A` be a valu
 `Ω`. A Frobenius element `σ` for `q` at `A` (`ValuationSubring.IsFrob`) raises every `N`-th root
 of unity to its `q`-th power when `N` is a unit at `A`, that is prime to the residue
 characteristic. So the cyclotomic characters take the value `q` at `σ`, and inertia elements fix
-these roots of unity and lie in the kernels of the cyclotomic characters. This reads the results of
+these roots of unity and lie in the kernels of the cyclotomic characters. Being a unit at `A` is
+stated as `A.valuation N = 1`, which is `¬ ringChar (ResidueField A) ∣ N` by
+`ValuationSubring.valuation_natCast_eq_one_iff`. This reads the results of
 `TauCeti/NumberTheory/Cyclotomic/ValuationFrobenius.lean`, stated there for ring automorphisms
 satisfying a valuation congruence, at the decomposition and inertia groups of a place.
 

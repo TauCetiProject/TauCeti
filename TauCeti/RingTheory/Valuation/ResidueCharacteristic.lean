@@ -26,6 +26,8 @@ field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic 
   characteristic of `K` exactly when `O` contains the prime subfield of `K`.
 * `ValuationSubring.ringChar_residueField_eq_iff_algebraicClosure_subset`: equivalently, when `O`
   contains the constant field of `K`.
+* `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
+  exactly when the residue characteristic does not divide it.
 * `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
   isomorphism does not change the characteristic of its residue field.
 
@@ -101,5 +103,12 @@ theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : V
     ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
   letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
   Algebra.ringChar_eq _ _
+
+/-- **Natural numbers prime to the residue characteristic.** A natural number `n` has valuation
+`1` at a valuation subring `O` exactly when the characteristic of the residue field of `O` does
+not divide `n`. -/
+theorem valuation_natCast_eq_one_iff {n : ℕ} :
+    O.valuation n = 1 ↔ ¬ ringChar (ResidueField O) ∣ n := by
+  rw [← isUnit_natCast_iff_not_dvd, O.valuation_eq_one_iff, ← map_natCast O.subtype, coe_subtype]
 
 end ValuationSubring
