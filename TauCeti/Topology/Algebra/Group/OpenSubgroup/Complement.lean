@@ -24,7 +24,7 @@ open set meeting `K` only in `k`: as a space, `G` is a disjoint union of copies 
 
 A typical case is a group `G` with an open subgroup `H` of index two and an element of order two
 outside `H` (`Subgroup.isComplement'_zpowers_of_index_eq_two`). Then `G` is homeomorphic to two
-copies of `H`, and every homotopy-theoretic statement about `H` transfers to `G`.
+disjoint copies of `H`, so the homotopy type of `G` is determined by that of `H`.
 
 ## Main results
 
