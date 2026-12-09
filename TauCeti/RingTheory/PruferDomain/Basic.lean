@@ -16,8 +16,9 @@ invertible, as a fractional ideal of the fraction field of `R`. This file define
 shows that Bézout domains, so in particular fields, principal ideal domains and valuation rings,
 are Prüfer domains. The invertibility of finitely generated fractional ideals is in
 `TauCeti/RingTheory/PruferDomain/FractionalIdeal.lean`, the characterizations by ideals with two
-generators and by localizations are in `TauCeti/RingTheory/PruferDomain/Localization.lean`, and
-the comparison with Dedekind domains is in `TauCeti/RingTheory/PruferDomain/Dedekind.lean`.
+generators and by localizations are in `TauCeti/RingTheory/PruferDomain/Localization.lean`, those
+by ideal arithmetic are in `TauCeti/RingTheory/PruferDomain/Ideal.lean`, and the comparison with
+Dedekind domains is in `TauCeti/RingTheory/PruferDomain/Dedekind.lean`.
 
 ## Main definitions
 
