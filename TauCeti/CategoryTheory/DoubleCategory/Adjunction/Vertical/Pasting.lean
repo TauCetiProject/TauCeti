@@ -163,6 +163,31 @@ theorem verticalRepresentation_repIso_inv
     Iso.ext (verticalRepresentation_repIso_hom l)
   exact congrArg Iso.inv h
 
+/-- The reversed left component of the forward recursive vertical comparison cell is the
+equality transport identifying the representative's left adjoint with the evaluated path's
+left adjoint. -/
+theorem verticalCellEquiv_verticalRepresentation_repIso_hom
+    (l : @Path B (adjunctionQuiver B) a b) :
+    verticalCellEquiv l
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep l))
+      ((verticalRepresentation B).repIso l).hom.cell =
+      eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l)) :=
+  verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+    ((verticalRepresentation B).repIso l).hom (verticalRepresentation_rep B l)
+    (verticalRepresentation_repIso_hom l)
+
+/-- The reversed left component of the inverse recursive vertical comparison cell is the
+reversed equality transport between evaluated left adjoints. -/
+theorem verticalCellEquiv_verticalRepresentation_repIso_inv
+    (l : @Path B (adjunctionQuiver B) a b) :
+    verticalCellEquiv
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep l)) l
+      ((verticalRepresentation B).repIso l).inv.cell =
+      eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) :=
+  verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+    ((verticalRepresentation B).repIso l).inv (verticalRepresentation_rep B l).symm
+    (verticalRepresentation_repIso_inv l)
+
 /-- Under `cellEquiv`, the forward recursive vertical comparison cell is the equality
 transport between evaluated left adjoints flanked by the horizontal unitors. -/
 theorem cellEquiv_verticalRepresentation_repIso_hom
@@ -172,10 +197,13 @@ theorem cellEquiv_verticalRepresentation_repIso_hom
         ((verticalRepresentation B).repIso l).hom.cell =
       (λ_ ((verticalRepresentation B).rep l).l).hom ≫
         eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l)) ≫
-          (ρ_ l.evalAdjunction.l).inv :=
-  cellEquiv_eq_of_verticalEvaluation_map_eqToHom
-    ((verticalRepresentation B).repIso l).hom (verticalRepresentation_rep B l)
-    (verticalRepresentation_repIso_hom l)
+          (ρ_ l.evalAdjunction.l).inv := by
+  rw [← (verticalCellEquiv l _).symm_apply_apply ((verticalRepresentation B).repIso l).hom.cell,
+    verticalCellEquiv_verticalRepresentation_repIso_hom]
+  -- Unfold `Path.evalAdjunction_toPath` on the singleton representative before applying
+  -- `cellEquiv_verticalCellEquiv_symm`.
+  erw [cellEquiv_verticalCellEquiv_symm]
+  rfl
 
 /-- Under `cellEquiv`, the inverse recursive vertical comparison cell is the reversed
 equality transport between evaluated left adjoints flanked by the horizontal unitors. -/
@@ -186,10 +214,13 @@ theorem cellEquiv_verticalRepresentation_repIso_inv
         ((verticalRepresentation B).repIso l).inv.cell =
       (λ_ l.evalAdjunction.l).hom ≫
         eqToHom (congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) ≫
-          (ρ_ ((verticalRepresentation B).rep l).l).inv :=
-  cellEquiv_eq_of_verticalEvaluation_map_eqToHom
-    ((verticalRepresentation B).repIso l).inv (verticalRepresentation_rep B l).symm
-    (verticalRepresentation_repIso_inv l)
+          (ρ_ ((verticalRepresentation B).rep l).l).inv := by
+  rw [← (verticalCellEquiv _ l).symm_apply_apply ((verticalRepresentation B).repIso l).inv.cell,
+    verticalCellEquiv_verticalRepresentation_repIso_inv]
+  -- Unfold `Path.evalAdjunction_toPath` on the singleton representative before applying
+  -- `cellEquiv_verticalCellEquiv_symm`.
+  erw [cellEquiv_verticalCellEquiv_symm]
+  rfl
 
 /-- Vertical globular evaluation preserves right whiskering, with the specified
 adjunction path comparisons at the source and target. -/

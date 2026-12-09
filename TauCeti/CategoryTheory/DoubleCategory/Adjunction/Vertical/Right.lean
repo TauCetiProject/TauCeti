@@ -266,32 +266,15 @@ theorem verticalEvaluation_repIso_hom {a b : B} (l : @Path B (adjunctionQuiver B
     (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom =
       eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
         (verticalRepresentation_rep B l).symm) := by
-  have hp : (⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
-        ((verticalRepresentation B).rep l)⟩ :
-        (rightAdjointDoubleCategory B).VerticalGlobular a b) =
-      ⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
-        ((leftAdjointDoubleCategory.verticalRepresentation B).rep l)⟩ :=
-    congrArg (fun x ↦ (⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ x⟩ :
-      (rightAdjointDoubleCategory B).VerticalGlobular a b))
-      ((mates_preservesVerticalRepresentation B).map_rep l).symm
-  have h₀ : ((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso
-        ((leftAdjointDoubleCategory.verticalRepresentation B).repIso l) =
-      (verticalRepresentation B).repIso l ≪≫ eqToIso hp :=
-    (mates_preservesVerticalRepresentation B).map_repIso l
-  have h := congrArg (verticalEvaluation B a b).mapIso h₀
-  erw [Functor.mapIso_trans, eqToIso_map] at h
-  have hm : (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom ≫
-      (eqToIso (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
-        ((mates_preservesVerticalRepresentation B).map_rep l).symm)).hom =
-      (verticalEvaluation B a b).map
-        (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map
-          ((leftAdjointDoubleCategory.verticalRepresentation B).repIso l).hom) :=
-    (congrArg Iso.hom h).symm
-  rw [verticalEvaluation_mates_map,
-    leftAdjointDoubleCategory.verticalRepresentation_repIso_hom] at hm
-  have hres := (Iso.eq_comp_inv _).mpr hm
-  dsimp only [eqToIso.inv] at hres
-  exact hres.trans (eqToHom_trans _ _)
+  have h := congrArg (fun e ↦ (verticalEvaluation B a b).map e.hom)
+    ((mates_preservesVerticalRepresentation B).map_repIso l)
+  dsimp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at h
+  -- `(verticalEvaluation B a b)` acts on `VerticalGlobular` while `map_repIso` uses
+  -- `verticalGlobularFunctor` (a `HorizontalGlobular` functor on `transpose`); `erw` bridges
+  -- those wrappers for `map_comp` and `eqToHom_map`.
+  erw [verticalEvaluation_mates_map, leftAdjointDoubleCategory.verticalRepresentation_repIso_hom,
+    Functor.map_comp, eqToHom_map] at h
+  exact ((CategoryTheory.comp_eqToHom_iff _ _ _).mp h.symm).trans (eqToHom_trans _ _)
 
 /-- Evaluating the inverse recursive vertical comparison of `R(B)` gives the opposite
 equality map. -/
@@ -308,35 +291,27 @@ theorem verticalEvaluation_repIso_inv {a b : B} (l : @Path B (adjunctionQuiver B
 
 /-! ### Explicit right-adjoint cell formulas for vertical representation comparisons -/
 
-private theorem verticalGlobular_cell_eq_of_verticalEvaluation_map_id {a b : B}
-    {l r : (rightAdjointDoubleCategory B).VerticalGlobular a b} (β : l ⟶ r)
-    {F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
-    (hl : l.edge.evalAdjunction = F) (hr : r.edge.evalAdjunction = F)
-    (hβ : HEq ((verticalEvaluation B a b).map β) (𝟙 (Opposite.op F))) :
-    HEq β.cell ((ρ_ F.r).hom ≫ (λ_ F.r).inv) := by
-  rw [verticalGlobular_cell β]
-  have aux : ∀ {X Y : (⟨a⟩ : Adj B) ⟶ ⟨b⟩} (_ : X = F) (_ : Y = F)
-      (φ : (Opposite.op X : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩)ᵒᵖ) ⟶ Opposite.op Y),
-      HEq φ (𝟙 (Opposite.op F)) →
-      HEq ((ρ_ X.r).hom ≫ φ.unop.τr ≫ (λ_ Y.r).inv) ((ρ_ F.r).hom ≫ (λ_ F.r).inv) := by
-    rintro X Y rfl rfl φ hφ
-    cases eq_of_heq hφ
-    simp
-  exact aux hl hr ((verticalEvaluation B a b).map β) hβ
-
 /-- The forward vertical nullary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the identity `1`-cell. -/
 theorem verticalRepresentation_unitIso_hom_cell (a : B) :
     ((verticalRepresentation B).unitIso a).hom.cell = (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
-  eq_of_heq (verticalGlobular_cell_eq_of_verticalEvaluation_map_id B _ rfl rfl
-    (heq_of_eq (verticalEvaluation_unitIso_hom B a)))
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).unitIso a).hom rfl
+    (verticalEvaluation_unitIso_hom B a)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `𝟙 a`.
+      change (ρ_ (𝟙 a)).hom ≫ eqToHom rfl ≫ (λ_ (𝟙 a)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- The inverse vertical nullary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the identity `1`-cell. -/
 theorem verticalRepresentation_unitIso_inv_cell (a : B) :
     ((verticalRepresentation B).unitIso a).inv.cell = (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
-  eq_of_heq (verticalGlobular_cell_eq_of_verticalEvaluation_map_id B _ rfl rfl
-    (heq_of_eq (verticalEvaluation_unitIso_inv B a)))
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).unitIso a).inv rfl
+    (verticalEvaluation_unitIso_inv B a)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `𝟙 a`.
+      change (ρ_ (𝟙 a)).hom ≫ eqToHom rfl ≫ (λ_ (𝟙 a)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- The forward vertical binary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the reversed composite right adjoint `g.r ≫ f.r`. -/
@@ -344,8 +319,12 @@ theorem verticalRepresentation_mulIso_hom_cell {a b c : B}
     (f : Adj.Hom a b) (g : Adj.Hom b c) :
     ((verticalRepresentation B).mulIso f g).hom.cell =
       (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
-  eq_of_heq (verticalGlobular_cell_eq_of_verticalEvaluation_map_id B _ rfl rfl
-    (heq_of_eq (verticalEvaluation_mulIso_hom B f g)))
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).mulIso f g).hom rfl
+    (verticalEvaluation_mulIso_hom B f g)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `g.r ≫ f.r`.
+      change (ρ_ (g.r ≫ f.r)).hom ≫ eqToHom rfl ≫ (λ_ (g.r ≫ f.r)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- The inverse vertical binary comparison cell of `R(B)` is the right unitor followed by
 the inverse left unitor on the reversed composite right adjoint `g.r ≫ f.r`. -/
@@ -353,8 +332,12 @@ theorem verticalRepresentation_mulIso_inv_cell {a b c : B}
     (f : Adj.Hom a b) (g : Adj.Hom b c) :
     ((verticalRepresentation B).mulIso f g).inv.cell =
       (ρ_ (g.r ≫ f.r)).hom ≫ (λ_ (g.r ≫ f.r)).inv :=
-  eq_of_heq (verticalGlobular_cell_eq_of_verticalEvaluation_map_id B _ rfl rfl
-    (heq_of_eq (verticalEvaluation_mulIso_inv B f g)))
+  (verticalGlobular_cell_eq_of_verticalEvaluation_map_eqToHom
+    ((verticalRepresentation B).mulIso f g).inv rfl
+    (verticalEvaluation_mulIso_inv B f g)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `g.r ≫ f.r`.
+      change (ρ_ (g.r ≫ f.r)).hom ≫ eqToHom rfl ≫ (λ_ (g.r ≫ f.r)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- The forward recursive vertical comparison cell of `R(B)` is the equality transport
 between evaluated right adjoints flanked by the horizontal unitors. -/

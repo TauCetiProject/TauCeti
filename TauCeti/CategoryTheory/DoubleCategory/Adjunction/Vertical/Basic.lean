@@ -287,13 +287,15 @@ theorem cellEquiv_eq_of_verticalEvaluation_map_eqToHom
     cellEquiv Path.nil Path.nil l.edge r.edge α.cell =
       (λ_ r.edge.evalAdjunction.l).hom ≫
         eqToHom (congrArg Adj.Hom.l h) ≫ (ρ_ l.edge.evalAdjunction.l).inv := by
-  have hτ : ((verticalEvaluation B a b).map α).unop.τl = eqToHom (congrArg Adj.Hom.l h) :=
-    (congrArg (fun σ ↦ σ.unop.τl) hα).trans
-      ((congrArg Adj.Hom₂.τl (CategoryTheory.eqToHom_unop (congrArg Opposite.op h.symm))).trans
-        (Adj.eqToHom_τl h))
-  exact (cellEquiv_verticalGlobular α).trans
-    (congrArg (fun σ ↦ (λ_ r.edge.evalAdjunction.l).hom ≫ σ ≫
-      (ρ_ l.edge.evalAdjunction.l).inv) hτ)
+  have hcell : α.cell =
+      (verticalCellEquiv l.edge r.edge).symm (eqToHom (congrArg Adj.Hom.l h)) := by
+    have hτ := verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B
+      (l := l.edge) (r := r.edge) α h hα
+    exact ((verticalCellEquiv l.edge r.edge).symm_apply_apply
+      (α.cell : (leftAdjointDoubleCategory B).Cell Path.nil Path.nil l.edge r.edge)).symm.trans
+      (congrArg _ hτ)
+  exact (congrArg (cellEquiv Path.nil Path.nil l.edge r.edge) hcell).trans
+    (cellEquiv_verticalCellEquiv_symm l.edge r.edge _)
 
 /-- Represent vertical paths by identity and composite specified adjunctions. The two
 comparison isomorphisms evaluate to identities on the full adjunction data. The body is
@@ -350,23 +352,6 @@ theorem verticalRepresentation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj
   dsimp only [verticalRepresentation, Functor.FullyFaithful.preimageIso]
   exact (fullyFaithfulVerticalEvaluation B a c).map_preimage _
 
-private theorem cellEquiv_eq_of_verticalEvaluation_map_id
-    {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
-    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r)
-    {F : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
-    (hl : l.edge.evalAdjunction = F) (hr : r.edge.evalAdjunction = F)
-    (hα : HEq ((verticalEvaluation B a b).map α) (𝟙 (Opposite.op F))) :
-    HEq (cellEquiv Path.nil Path.nil l.edge r.edge α.cell) ((λ_ F.l).hom ≫ (ρ_ F.l).inv) := by
-  rw [cellEquiv_verticalGlobular α]
-  have aux : ∀ {X Y : (⟨a⟩ : Adj B) ⟶ ⟨b⟩} (_ : X = F) (_ : Y = F)
-      (φ : (Opposite.op X : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩)ᵒᵖ) ⟶ Opposite.op Y),
-      HEq φ (𝟙 (Opposite.op F)) →
-      HEq ((λ_ Y.l).hom ≫ φ.unop.τl ≫ (ρ_ X.l).inv) ((λ_ F.l).hom ≫ (ρ_ F.l).inv) := by
-    rintro X Y rfl rfl φ hφ
-    cases eq_of_heq hφ
-    simp
-  exact aux hl hr ((verticalEvaluation B a b).map α) hα
-
 /-- Under `cellEquiv`, the forward vertical nullary comparison cell is the left unitor
 followed by the inverse right unitor on the identity `1`-cell. -/
 theorem cellEquiv_verticalRepresentation_unitIso_hom {B : Type u}
@@ -375,8 +360,11 @@ theorem cellEquiv_verticalRepresentation_unitIso_hom {B : Type u}
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).unit a))
         ((verticalRepresentation B).unitIso a).hom.cell =
       (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
-  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
-    (heq_of_eq (verticalRepresentation_unitIso_hom B a)))
+  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom ((verticalRepresentation B).unitIso a).hom rfl
+    (verticalRepresentation_unitIso_hom B a)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `𝟙 a`.
+      change (λ_ (𝟙 a)).hom ≫ eqToHom rfl ≫ (ρ_ (𝟙 a)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- Under `cellEquiv`, the inverse vertical nullary comparison cell is the left unitor
 followed by the inverse right unitor on the identity `1`-cell. -/
@@ -387,8 +375,11 @@ theorem cellEquiv_verticalRepresentation_unitIso_inv {B : Type u}
         (@Path.nil B (adjunctionQuiver B) a)
         ((verticalRepresentation B).unitIso a).inv.cell =
       (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv :=
-  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
-    (heq_of_eq (verticalRepresentation_unitIso_inv B a)))
+  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom ((verticalRepresentation B).unitIso a).inv rfl
+    (verticalRepresentation_unitIso_inv B a)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `𝟙 a`.
+      change (λ_ (𝟙 a)).hom ≫ eqToHom rfl ≫ (ρ_ (𝟙 a)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- Under `cellEquiv`, the forward vertical binary comparison cell is the left unitor
 followed by the inverse right unitor on the composite left adjoint. -/
@@ -402,8 +393,11 @@ theorem cellEquiv_verticalRepresentation_mulIso_hom {B : Type u}
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).mul f g))
         ((verticalRepresentation B).mulIso f g).hom.cell =
       (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv :=
-  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
-    (heq_of_eq (verticalRepresentation_mulIso_hom B f g)))
+  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom ((verticalRepresentation B).mulIso f g).hom rfl
+    (verticalRepresentation_mulIso_hom B f g)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `f.l ≫ g.l`.
+      change (λ_ (f.l ≫ g.l)).hom ≫ eqToHom rfl ≫ (ρ_ (f.l ≫ g.l)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- Under `cellEquiv`, the inverse vertical binary comparison cell is the left unitor
 followed by the inverse right unitor on the composite left adjoint. -/
@@ -417,8 +411,11 @@ theorem cellEquiv_verticalRepresentation_mulIso_inv {B : Type u}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g))
         ((verticalRepresentation B).mulIso f g).inv.cell =
       (λ_ (f.l ≫ g.l)).hom ≫ (ρ_ (f.l ≫ g.l)).inv :=
-  eq_of_heq (cellEquiv_eq_of_verticalEvaluation_map_id _ rfl rfl
-    (heq_of_eq (verticalRepresentation_mulIso_inv B f g)))
+  (cellEquiv_eq_of_verticalEvaluation_map_eqToHom ((verticalRepresentation B).mulIso f g).inv rfl
+    (verticalRepresentation_mulIso_inv B f g)).trans (by
+      -- Both evaluated endpoints reduce definitionally to `f.l ≫ g.l`.
+      change (λ_ (f.l ≫ g.l)).hom ≫ eqToHom rfl ≫ (ρ_ (f.l ≫ g.l)).inv = _
+      simp only [eqToHom_refl, Category.id_comp])
 
 /-- The recursive representing generator retains exactly the specified adjunction obtained
 by left-associated path evaluation, including its unit and counit. -/
