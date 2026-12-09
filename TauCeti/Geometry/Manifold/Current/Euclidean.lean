@@ -8,6 +8,11 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 public import TauCeti.Geometry.Manifold.Current.Boundary
+public import TauCeti.Analysis.Distribution.Mass.Measure
+public import TauCeti.Analysis.Distribution.Mass.Normal
+public import TauCeti.Geometry.Manifold.Current.Measure
+public import TauCeti.Geometry.Manifold.Current.Normal
+public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Analysis.Distribution.Constancy.Current
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
@@ -183,4 +188,234 @@ theorem existsUnique_apply_eq_mul_integrationCurrent_of_boundaryCLM_eq_zero
   · ext φ
     simpa [hT'_apply] using h (e.symm φ)
 
+end TauCeti.Current
+
+/-! ## Comparison of Euclidean and manifold current mass -/
+
+open Bundle MeasureTheory Set TopologicalSpace
+open scoped ContDiff Distributions ENNReal Manifold TauCeti Topology
+
+namespace TauCeti.TestForm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] {k : ℕ}
+
+/-- The Euclidean support is the image of the pointwise support of the manifold test form. -/
+theorem image_support_testFunctionEquiv (s : TestForm 𝓘(ℝ, E) Ω k) :
+    Subtype.val '' {x | s x ≠ 0} = Function.support (testFunctionEquiv Ω k s) := by
+  ext y
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [Function.mem_support, testFunctionEquiv_apply Ω s x.property]
+    exact fun h ↦ hx (formEquiv_apply_eq_zero_iff.1 h)
+  · intro hy
+    have hΩ : y ∈ Ω := (testFunctionEquiv Ω k s).tsupport_subset (subset_tsupport _ hy)
+    refine ⟨⟨y, hΩ⟩, ?_, rfl⟩
+    refine fun h ↦ hy ?_
+    rw [testFunctionEquiv_apply Ω s hΩ]
+    exact formEquiv_apply_eq_zero_iff.2 h
+
+/-- The closed support of a manifold test form maps exactly to its Euclidean closed support. -/
+theorem image_tsupport_testFunctionEquiv (s : TestForm 𝓘(ℝ, E) Ω k) :
+    Subtype.val '' closure {x | s x ≠ 0} = tsupport (testFunctionEquiv Ω k s) := by
+  apply le_antisymm
+  · simpa only [image_support_testFunctionEquiv, tsupport] using
+      image_closure_subset_closure_image continuous_subtypeVal (s := {x | s x ≠ 0})
+  · apply closure_minimal
+    · rw [← image_support_testFunctionEquiv]
+      exact image_mono subset_closure
+    · exact (s.isCompact_tsupport.image continuous_subtypeVal).isClosed
+
+end TauCeti.TestForm
+
+namespace TauCeti.Current
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] (k : ℕ)
+
+/-- Manifold currents on a Euclidean open set, identified with distributional currents. -/
+def euclideanEquiv : Current 𝓘(ℝ, E) Ω k ≃ₗ[ℝ]
+    (𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) :=
+  (ContinuousLinearMap.toUniformConvergenceCLM (RingHom.id ℝ) ℝ
+    {s : Set (TestForm 𝓘(ℝ, E) Ω k) | IsCompact s}).symm.trans
+      ((TestForm.testFunctionEquiv Ω k).arrowCongrEquivₛₗ (.refl ℝ ℝ))
+
+end TauCeti.Current
+
+namespace TauCeti.Current
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] {k : ℕ}
+
+/-- The current identification acts by the inverse of the native test-form equivalence. -/
+@[simp] theorem euclideanEquiv_apply (T : Current 𝓘(ℝ, E) Ω k)
+    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
+    euclideanEquiv Ω k T φ = T ((TestForm.testFunctionEquiv Ω k).symm φ) := (rfl)
+
+/-- The current identification commutes with the boundary. -/
+@[simp] theorem euclideanEquiv_boundaryCLM (T : Current 𝓘(ℝ, E) Ω (k + 1)) :
+    euclideanEquiv Ω k (boundaryCLM T) =
+      euclideanEquiv Ω (k + 1) T ∘L TestFunction.extDerivCLM := by
+  ext φ
+  simp [euclideanEquiv_apply, boundaryCLM_apply]
+
+end TauCeti.Current
+
+namespace TauCeti.Current
+
+variable {E : Type*} [hE : NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] {k : ℕ}
+
+
+/-- Local mass agrees on every ambient set, with the inherited Euclidean metric. -/
+theorem localMass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
+    Distribution.localMass (euclideanEquiv Ω k T) U =
+      localMass T (Subtype.val ⁻¹' U) := by
+  apply le_antisymm
+  · refine Distribution.localMass_le_iff.2 fun φ hφ hφn ↦ ?_
+    rw [euclideanEquiv_apply]
+    refine eNorm_apply_le_localMass (s := (TestForm.testFunctionEquiv Ω k).symm φ) ?_ ?_
+    · intro x hx
+      have h := (TestForm.image_tsupport_testFunctionEquiv Ω
+        ((TestForm.testFunctionEquiv Ω k).symm φ)).subset ⟨x, hx, rfl⟩
+      rw [ContinuousLinearEquiv.apply_symm_apply] at h
+      exact hφ h
+    · intro x
+      apply ContinuousAlternatingMap.opNorm_le_bound _ zero_le_one
+      intro m
+      have hb := (φ (x : E)).le_of_opNorm_le (hφn x) (fun i ↦ (m i : E))
+      rw [TestForm.formEquiv_testFunctionEquiv_symm_apply]
+      apply hb.trans_eq
+      congr 1
+      apply Finset.prod_congr rfl
+      intro i _
+      exact (TauCeti.Manifold.norm_tangentSpace_open_vectorSpace Ω x (m i)).symm
+  · refine localMass_le_iff.2 fun s hs hsn ↦ ?_
+    have he : euclideanEquiv Ω k T (TestForm.testFunctionEquiv Ω k s) = T s := by
+      simp
+    rw [← he]
+    apply Distribution.enorm_le_localMass
+    · rw [← TestForm.image_tsupport_testFunctionEquiv]
+      rintro _ ⟨x, hx, rfl⟩
+      exact hs hx
+    · intro y
+      by_cases hy : y ∈ Ω
+      · apply ContinuousAlternatingMap.opNorm_le_bound _ zero_le_one
+        intro m
+        have hb := (TestForm.formEquiv s ⟨y, hy⟩).le_of_opNorm_le (hsn ⟨y, hy⟩)
+          (fun i ↦ (m i : TangentSpace 𝓘(ℝ, E) (⟨y, hy⟩ : Ω)))
+        rw [TestForm.testFunctionEquiv_apply Ω s hy]
+        apply hb.trans_eq
+        congr 1
+        apply Finset.prod_congr rfl
+        intro i _
+        exact TauCeti.Manifold.norm_tangentSpace_open_vectorSpace Ω ⟨y, hy⟩ (m i)
+      · rw [TestForm.testFunctionEquiv_apply_of_notMem Ω s hy, norm_zero]
+        exact zero_le_one
+
+/-- The current identification preserves total mass, including infinite mass. -/
+theorem mass_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
+    Distribution.mass (euclideanEquiv Ω k T) = mass T := by
+  rw [← Distribution.localMass_univ, localMass_euclideanEquiv, preimage_univ, localMass_univ]
+end TauCeti.Current
+
+namespace TauCeti.Current
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] {k : ℕ}
+
+/-- Local finiteness of mass is preserved and reflected by the current identification. -/
+theorem hasLocallyFiniteMass_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
+    Distribution.HasLocallyFiniteMass (euclideanEquiv Ω k T) ↔ HasLocallyFiniteMass T := by
+  rw [Distribution.hasLocallyFiniteMass_iff_localMass_ne_top,
+    hasLocallyFiniteMass_iff_localMass_ne_top]
+  constructor
+  · intro h K hK
+    have hb := h (Subtype.val '' K) (hK.image continuous_subtypeVal)
+      (by rintro _ ⟨x, _, rfl⟩; exact x.property)
+    rwa [localMass_euclideanEquiv, preimage_image_eq _ Subtype.val_injective] at hb
+  · intro h K hK hKΩ
+    rw [localMass_euclideanEquiv]
+    exact h _ (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKΩ))
+
+/-- The current identification preserves and reflects local normality in every degree. -/
+theorem isLocallyNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
+    Distribution.IsLocallyNormal (euclideanEquiv Ω k T) ↔ IsLocallyNormal T := by
+  cases k with
+  | zero =>
+    rw [Distribution.isLocallyNormal_finZero_iff, isLocallyNormal_finZero_iff,
+      hasLocallyFiniteMass_euclideanEquiv_iff]
+  | succ k =>
+    rw [Distribution.isLocallyNormal_succ_iff, isLocallyNormal_succ_iff,
+      ← euclideanEquiv_boundaryCLM,
+      hasLocallyFiniteMass_euclideanEquiv_iff, hasLocallyFiniteMass_euclideanEquiv_iff]
+
+/-- The current identification preserves and reflects normality in every degree. -/
+theorem isNormal_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) :
+    Distribution.IsNormal (euclideanEquiv Ω k T) ↔ IsNormal T := by
+  cases k with
+  | zero =>
+    rw [Distribution.isNormal_finZero_iff, isNormal_finZero_iff, mass_euclideanEquiv]
+  | succ k =>
+    rw [Distribution.isNormal_succ_iff, isNormal_succ_iff,
+      ← euclideanEquiv_boundaryCLM, mass_euclideanEquiv, mass_euclideanEquiv]
+
+variable [MeasurableSpace E] [BorelSpace E]
+/-- The Euclidean and manifold mass measures on the open subtype agree. -/
+theorem massMeasure_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
+    Distribution.massMeasure (euclideanEquiv Ω k T) = massMeasure T := by
+  by_cases hT : HasLocallyFiniteMass T
+  · have hD := (hasLocallyFiniteMass_euclideanEquiv_iff Ω T).2 hT
+    apply eq_massMeasure_of_isOpen T hT
+    intro U hU
+    have hU' : IsOpen (Subtype.val '' U : Set E) :=
+      (Ω.isOpen.isOpenMap_subtypeVal) _ hU
+    have he := Distribution.massMeasure_preimage_coe hD hU'
+    rw [localMass_euclideanEquiv, preimage_image_eq _ Subtype.val_injective] at he
+    simpa only [preimage_image_eq _ Subtype.val_injective] using he
+  · rw [massMeasure_of_not_hasLocallyFiniteMass hT,
+      Distribution.massMeasure_of_not_hasLocallyFiniteMass]
+    exact fun h ↦ hT ((hasLocallyFiniteMass_euclideanEquiv_iff Ω T).1 h)
+end TauCeti.Current
+
+namespace TauCeti.Current
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] {k : ℕ}
+
+/-- Vanishing on an ambient set is equivalent to vanishing on its preimage in the open subtype. -/
+theorem isVanishingOn_euclideanEquiv_iff (T : Current 𝓘(ℝ, E) Ω k) (U : Set E) :
+    Distribution.IsVanishingOn (euclideanEquiv Ω k T) U ↔
+      BundleTest.IsVanishingOn T (Subtype.val ⁻¹' U) := by
+  rw [BundleTest.isVanishingOn_iff]
+  constructor
+  · intro h s hs
+    have hb := h (TestForm.testFunctionEquiv Ω k s) (by
+      rw [← TestForm.image_tsupport_testFunctionEquiv]
+      rintro _ ⟨x, hx, rfl⟩
+      exact hs hx)
+    simpa only [euclideanEquiv_apply, ContinuousLinearEquiv.symm_apply_apply] using hb
+  · intro h φ hφ
+    rw [euclideanEquiv_apply]
+    apply h
+    intro x hx
+    have hb := (TestForm.image_tsupport_testFunctionEquiv Ω
+      ((TestForm.testFunctionEquiv Ω k).symm φ)).subset ⟨x, hx, rfl⟩
+    rw [ContinuousLinearEquiv.apply_symm_apply] at hb
+    exact hφ hb
+
+/-- The distributional support pulls back to the native manifold-current support. -/
+theorem preimage_dsupport_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :
+    Subtype.val ⁻¹' Distribution.dsupport (euclideanEquiv Ω k T) = BundleTest.dsupport T := by
+  ext x
+  apply not_iff_not.mp
+  rw [mem_preimage, Distribution.notMem_dsupport_iff, BundleTest.notMem_dsupport_iff]
+  constructor
+  · rintro ⟨U, hT, hU, hx⟩
+    exact ⟨Subtype.val ⁻¹' U, hU.preimage continuous_subtypeVal, hx,
+      (isVanishingOn_euclideanEquiv_iff Ω T U).1 hT⟩
+  · rintro ⟨U, hU, hx, hT⟩
+    refine ⟨Subtype.val '' U, ?_, Ω.isOpen.isOpenMap_subtypeVal _ hU, ⟨x, hx, rfl⟩⟩
+    apply (isVanishingOn_euclideanEquiv_iff Ω T _).2
+    simpa only [preimage_image_eq _ Subtype.val_injective] using hT
 end TauCeti.Current
