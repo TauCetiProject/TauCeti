@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Coefficients
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision.RestrictIso
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.System
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
+import TauCeti.AlgebraicTopology.LocalCoefficient.Chart
 import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
-import TauCeti.Topology.OpenPartialHomeomorph.Ball
 
 /-!
 # Coefficient extension in twisted local homology
@@ -81,130 +81,6 @@ open scoped TensorProduct
 universe u
 
 namespace TauCeti
-
-/-! ### Integral coefficient maps -/
-
-/-- The map of integral coefficients `ℤ ⟶ N`, with `ℤ` realised as `ULift ℤ`, sending `1` to
-`a`. Its effect on singular chains is multiplication of an integral chain by `a`. -/
-def uliftIntHom {N : ModuleCat.{u} ℤ} (a : N) : ModuleCat.of ℤ (ULift.{u} ℤ) ⟶ N :=
-  ModuleCat.ofHom ((LinearMap.toSpanSingleton ℤ N a).comp
-    (ULift.moduleEquiv (R := ℤ) (M := ℤ)).toLinearMap)
-
-@[simp]
-lemma uliftIntHom_apply {N : ModuleCat.{u} ℤ} (a : N) (n : ModuleCat.of ℤ (ULift.{u} ℤ)) :
-    (uliftIntHom a).hom n = n.down • a := by
-  simp only [uliftIntHom, ModuleCat.hom_ofHom, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    Function.comp_apply, ULift.moduleEquiv_apply, LinearMap.toSpanSingleton_apply]
-  exact Int.cast_smul_eq_zsmul ℤ n.down a
-
-lemma uliftIntHom_add {N : ModuleCat.{u} ℤ} (a b : N) :
-    uliftIntHom (a + b) = uliftIntHom a + uliftIntHom b := by
-  ext n
-  rw [ModuleCat.hom_add, LinearMap.add_apply, uliftIntHom_apply, uliftIntHom_apply,
-    uliftIntHom_apply, zsmul_add]
-
-@[reassoc]
-lemma uliftIntHom_comp {N N' : ModuleCat.{u} ℤ} (a : N) (f : N ⟶ N') :
-    uliftIntHom a ≫ f = uliftIntHom (f a) := by
-  ext n
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, uliftIntHom_apply, uliftIntHom_apply]
-  exact map_zsmul f.hom n.down a
-
-/-! ### Constant coefficients -/
-
-section Constant
-
-variable {M : Type u} [TopologicalSpace M]
-
-private lemma singularHomologyCoefficientMap_add {P : TopPair.{u}} {N N' : ModuleCat.{u} ℤ}
-    (f g : N ⟶ N') (k : ℕ) :
-    P.singularHomologyCoefficientMap (f + g) k =
-      P.singularHomologyCoefficientMap f k + P.singularHomologyCoefficientMap g k := by
-  simp only [TopPair.singularHomologyCoefficientMap_def, Functor.map_add, NatTrans.app_add,
-    HomologicalComplex.homologyMap_add]
-
-variable (N : ModuleCat.{u} ℤ) (S : Set M) (k : ℕ)
-
-/-- **Coefficient extension for constant coefficients.** For a module `N` over `ℤ`, the map
-`N ⊗ Hₖ(M, M ∖ S; ℤ) ⟶ Hₖ(M, M ∖ S; N)` sending `a ⊗ c` to the image of `c` under the map of
-coefficients `ℤ ⟶ N`, `1 ↦ a`: on chains, an integral chain is multiplied by `a`. It is stated as
-an additive map, since the two `ℤ`-module structures of a tensor product over `ℤ` are not
-definitionally equal. -/
-def localHomologyCoefficientExtension :
-    N ⊗[ℤ] localHomology (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) S k →+
-      localHomology (A := ModuleCat.{u} ℤ) N S k :=
-  let G : N →+ (localHomology (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) S k →+
-      localHomology (A := ModuleCat.{u} ℤ) N S k) :=
-    AddMonoidHom.mk' (fun a ↦ (TopPair.singularHomologyCoefficientMap (uliftIntHom a)
-      (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))) k).hom.toAddMonoidHom) fun a b ↦ by
-        rw [uliftIntHom_add, singularHomologyCoefficientMap_add]
-        rfl
-  (TensorProduct.lift (LinearMap.mk₂ ℤ (fun a c ↦ G a c) (fun a a' c ↦ by rw [map_add]; rfl)
-    (fun r a c ↦ by simpa using map_intCast_smul ((AddMonoidHom.eval c).comp G) ℤ ℤ r a)
-    (fun a c c' ↦ map_add _ c c') (fun r a c ↦ by simpa using map_intCast_smul (G a) ℤ ℤ r c)
-    )).toAddMonoidHom
-
-@[simp]
-lemma localHomologyCoefficientExtension_tmul (a : N)
-    (c : localHomology (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) S k) :
-    localHomologyCoefficientExtension N S k (a ⊗ₜ c) =
-      (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
-        (uliftIntHom a) k c :=
-  (rfl)
-
-variable [T2Space M] {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [ChartedSpace E M]
-
-/-- The identification `H_d(M, M ∖ {x}; R) ≅ R` read through the chart at `x` and an orientation of
-`E`, natural in the coefficients. -/
-private def localHomologyIsoOfChart {d : ℕ} (hd : finrank ℝ E = d) (x : M)
-    (R : ModuleCat.{u} ℤ) : localHomology (A := ModuleCat.{u} ℤ) R ({x} : Set M) d ≅ R :=
-  singularHomologyComplSingletonIsoOfChart R (chartAt E x) (mem_chart_source E x) d ≪≫
-    TopPair.singularHomologyMapIso R (TopPair.ofSubsetIso (X := TopCat.of E) (Y := TopCat.of E)
-      (B := ({chartAt E x x}ᶜ : Set E)) (B' := ({0}ᶜ : Set E))
-      (Homeomorph.subRight (chartAt E x x)) fun y ↦ by simp [sub_eq_zero]) d ≪≫
-    Orientation.localHomologyIso R (Module.finBasisOfFinrankEq ℝ E hd).orientation hd
-
-private lemma localHomologyIsoOfChart_hom_naturality {d : ℕ} (hd : finrank ℝ E = d) (x : M)
-    {R R' : ModuleCat.{u} ℤ} (f : R ⟶ R') :
-    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap f d ≫
-        (localHomologyIsoOfChart hd x R').hom =
-      (localHomologyIsoOfChart hd x R).hom ≫ f := by
-  simp only [localHomologyIsoOfChart, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
-    Category.assoc]
-  rw [singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality_assoc,
-    ← TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,
-    Orientation.localHomologyIso_hom_coefficient_naturality]
-
-/-- **Coefficient extension is bijective in the top degree.** On a manifold `M` of dimension `d`,
-the local homology `H_d(M, M ∖ {x}; ℤ)` is infinite cyclic, and the coefficient extension
-`N ⊗ H_d(M, M ∖ {x}; ℤ) ⟶ H_d(M, M ∖ {x}; N)` is an isomorphism for every module `N` over `ℤ`. -/
-theorem bijective_localHomologyCoefficientExtension {d : ℕ} (hd : finrank ℝ E = d) (x : M) :
-    Function.Bijective (localHomologyCoefficientExtension N ({x} : Set M) d) := by
-  let ψ := localHomologyIsoOfChart hd x
-  let e := (TensorProduct.congr (LinearEquiv.refl ℤ N)
-      ((ψ (ModuleCat.of ℤ (ULift.{u} ℤ))).toLinearEquiv.trans
-        (ULift.moduleEquiv (R := ℤ) (M := ℤ)))).trans
-    ((TensorProduct.rid ℤ N).trans (ψ N).toLinearEquiv.symm)
-  suffices h : ⇑(localHomologyCoefficientExtension N ({x} : Set M) d) = ⇑e from
-    h ▸ e.bijective
-  funext t
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => rw [map_add, map_add, hs, ht]
-  | tmul a c =>
-    rw [localHomologyCoefficientExtension_tmul]
-    apply (ψ N).toLinearEquiv.injective
-    have hn := ConcreteCategory.congr_hom (localHomologyIsoOfChart_hom_naturality hd x
-      (uliftIntHom a)) c
-    simp only [ConcreteCategory.comp_apply] at hn
-    have hψ (z : N) : (ψ N).hom ((ψ N).toLinearEquiv.symm z) = z :=
-      (ψ N).toLinearEquiv.apply_symm_apply z
-    simp only [Iso.toLinearEquiv_apply, e, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-      LinearEquiv.refl_apply, TensorProduct.rid_tmul, ULift.moduleEquiv_apply, hψ]
-    rw [hn, uliftIntHom_apply]
-    exact (Int.cast_smul_eq_zsmul ℤ _ a).symm
-
-end Constant
 
 /-! ### Twisted coefficients -/
 
@@ -396,78 +272,7 @@ private lemma extendOfIso_eq_of_subset {U W : Set M} (hU : IsOpen U) (hW : IsOpe
 
 section Chart
 
-variable (L) {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-omit [T2Space M] in
-/-- Over the part of a chart lying over a set star-convex about `φ x`, straight lines to `x`
-identify `L` with the constant system at its fibre over `x`. -/
-private lemma nonempty_iso_of_starConvex (φ : OpenPartialHomeomorph M E) {V : Set E} {x : M}
-    (hx : x ∈ φ.source) (hV : StarConvex ℝ (φ x) V) (hVφ : V ⊆ φ.target) :
-    Nonempty ((pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of ↥(φ.source ∩ φ ⁻¹' V), TopCat.of M))).obj L ≅
-      (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of ↥(φ.source ∩ φ ⁻¹' V), TopCat.of M))).obj
-          ((constantFunctor (TopCat.of M)).obj (L.obj (FundamentalGroupoid.mk x)))) :=
-  ⟨pullbackIsoConstantOfHomotopy (φ.starConvexHomotopy hx hV hVφ
-      (g := ⟨Subtype.val, continuous_subtypeVal⟩) fun z ↦ z.property) L ≪≫
-    (pullbackConstantIso _ _).symm⟩
-
-/-- Near a compact convex subset `K` of the target of a chart, `L` is identified with a constant
-system. -/
-private lemma exists_iso_of_isCompact (φ : OpenPartialHomeomorph M E) {K : Set E}
-    (hK : Convex ℝ K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target) {z : E} (hz : z ∈ K) :
-    ∃ U : Set M, IsOpen U ∧ closure (φ.symm '' K) ⊆ U ∧ ∃ N : ModuleCat.{u} ℤ,
-      Nonempty ((pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-          C(TopCat.of U, TopCat.of M))).obj L ≅
-        (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-          C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N)) := by
-  obtain ⟨δ, hδ, hδK⟩ := hKc.exists_cthickening_subset_open φ.open_target hKφ
-  have hVt : Metric.thickening δ K ⊆ φ.target :=
-    (Metric.thickening_subset_cthickening δ K).trans hδK
-  have hx : φ.symm z ∈ φ.source := φ.map_target (hKφ hz)
-  have hxz : φ (φ.symm z) = z := φ.right_inv (hKφ hz)
-  refine ⟨φ.source ∩ φ ⁻¹' Metric.thickening δ K, φ.isOpen_inter_preimage isOpen_thickening, ?_,
-    _, nonempty_iso_of_starConvex L φ hx ((hK.thickening δ).starConvex
-      (hxz.symm ▸ Metric.self_subset_thickening hδ K hz)) hVt⟩
-  rw [(hKc.image_of_continuousOn (φ.continuousOn_symm.mono hKφ)).isClosed.closure_eq]
-  rintro _ ⟨w, hw, rfl⟩
-  refine ⟨φ.map_target (hKφ hw), ?_⟩
-  rw [Set.mem_preimage, φ.right_inv (hKφ hw)]
-  exact Metric.self_subset_thickening hδ K hw
-
-variable [ChartedSpace E M]
-
-omit [T2Space M] in
-variable (E) in
-include E in
-/-- Every neighbourhood of `x` contains an open neighbourhood, path-connected through `x`, on
-which `L` is identified with a constant system. -/
-private lemma exists_iso_of_mem {V : Set M} (hV : IsOpen V) {x : M} (hx : x ∈ V) :
-    ∃ W : Set M, IsOpen W ∧ x ∈ W ∧ W ⊆ V ∧ (∀ y ∈ W, JoinedIn W x y) ∧
-      ∃ N : ModuleCat.{u} ℤ,
-        Nonempty ((pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-            C(TopCat.of W, TopCat.of M))).obj L ≅
-          (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-            C(TopCat.of W, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N)) := by
-  let φ := chartAt E x
-  have hxφ : x ∈ φ.source := mem_chart_source E x
-  obtain ⟨ε, hε, hεV⟩ := Metric.isOpen_iff.1 (φ.isOpen_inter_preimage_symm hV) (φ x)
-    ⟨φ.map_source hxφ, by rwa [Set.mem_preimage, φ.left_inv hxφ]⟩
-  have hBt : Metric.ball (φ x) ε ⊆ φ.target := hεV.trans inter_subset_left
-  have hBW : φ.symm '' Metric.ball (φ x) ε ⊆ φ.source ∩ φ ⁻¹' Metric.ball (φ x) ε := by
-    rintro _ ⟨b, hb, rfl⟩
-    exact ⟨φ.map_target (hBt hb), by rwa [Set.mem_preimage, φ.right_inv (hBt hb)]⟩
-  have hpc : IsPathConnected (φ.symm '' Metric.ball (φ x) ε) :=
-    ((convex_ball _ _).isPathConnected ⟨φ x, Metric.mem_ball_self hε⟩).image'
-      (φ.continuousOn_symm.mono hBt)
-  refine ⟨φ.source ∩ φ ⁻¹' Metric.ball (φ x) ε, φ.isOpen_inter_preimage isOpen_ball,
-    ⟨hxφ, Metric.mem_ball_self hε⟩, fun z hz ↦ ?_, fun y hy ↦ ?_, _,
-    nonempty_iso_of_starConvex L φ hxφ ((convex_ball _ _).starConvex (Metric.mem_ball_self hε))
-      hBt⟩
-  · have := (hεV hz.2).2
-    rwa [Set.mem_preimage, φ.left_inv hz.1] at this
-  · exact (hpc.joinedIn x ⟨φ x, Metric.mem_ball_self hε, φ.left_inv hxφ⟩ y
-      ⟨φ y, hy.2, φ.left_inv hy.1⟩).mono hBW
+variable (L) {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M]
 
 /-- An identification of `L` with a constant system on an open neighbourhood of `x`. -/
 private structure LocalTrivialization (x : M) where
@@ -487,7 +292,7 @@ omit [T2Space M] in
 variable (E) in
 include E in
 private lemma nonempty_localTrivialization (x : M) : Nonempty (LocalTrivialization L x) := by
-  obtain ⟨W, hW, hxW, -, -, N, ⟨e⟩⟩ := exists_iso_of_mem L E isOpen_univ (mem_univ x)
+  obtain ⟨W, hW, hxW, -, -, N, ⟨e⟩⟩ := exists_iso_constant_of_mem L E isOpen_univ (mem_univ x)
   exact ⟨⟨W, hW, hxW, N, e⟩⟩
 
 variable (E) in
@@ -534,10 +339,17 @@ theorem twistedLocalHomologyCoefficientExtension_tmul {U : Set M} (hU : IsOpen U
             (uliftIntHom (e.hom.app (FundamentalGroupoid.mk ⟨x, hx⟩) ℓ))
             (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M))) k).hom c)) := by
   let t := Classical.choice (nonempty_localTrivialization L E x)
-  obtain ⟨W, hW, hxW, hWV, hWx, N', ⟨e'⟩⟩ := exists_iso_of_mem L E (t.isOpen.inter hU) ⟨t.mem, hx⟩
+  obtain ⟨W, hW, hxW, hWV, hWx, N', ⟨e'⟩⟩ :=
+    exists_iso_constant_of_mem L E (t.isOpen.inter hU) ⟨t.mem, hx⟩
   have key := (extendOfIso_eq_of_subset t.isOpen hW (hWV.trans inter_subset_left) hxW hWx t.iso e'
     k ℓ).trans (extendOfIso_eq_of_subset hU hW (hWV.trans inter_subset_right) hxW hWx e e' k ℓ).symm
-  exact congrArg (fun f ↦ f.hom c) key
+  refine Eq.trans ?_ (congrArg (fun f ↦ f.hom c) key)
+  -- By definition, the coefficient extension at `ℓ ⊗ c` is the constant coefficient extension of
+  -- `t.iso ℓ ⊗ c` followed by the two isomorphisms, for the chosen trivialization `t`.
+  exact congrArg (fun v ↦ (TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen
+      (closure_singleton_subset t.mem) t.iso k).inv.hom
+    ((TopPair.twistedHomologyConstantIso (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M)))
+      t.N k).inv.hom v)) (localHomologyCoefficientExtension_tmul t.N ({x} : Set M) k _ c)
 
 /-- The coefficient extension through an identification with a constant system, as a
 trivialized coefficient extension. -/
@@ -570,11 +382,17 @@ theorem twistedLocalHomologyCoefficientExtension_constantFunctor_tmul (N : Modul
     (subset_univ (closure ({x} : Set (TopCat.of M))))
     (Iso.refl ((constantFunctor (TopCat.of M)).obj N)) k
   rw [Functor.mapIso_refl] at h
-  have hI := (Category.id_comp _).symm.trans ((congrArg (· ≫ _)
-    (h.trans (TopPair.twistedHomologyCoefficientMap_id (k := k) ..)).symm).trans
-    (Iso.hom_inv_id _))
-  exact (((constantFunctor (TopCat.of M)).obj N).twistedLocalHomologyCoefficientExtension_tmul
-    isOpen_univ (Iso.refl _) (mem_univ x) k a c).trans ((ConcreteCategory.congr_hom hI _).trans rfl)
+  have hI := (Iso.inv_eq_inv _ (Iso.refl _)).2
+    (h.trans (TopPair.twistedHomologyCoefficientMap_id (k := k) ..))
+  refine (((constantFunctor (TopCat.of M)).obj N).twistedLocalHomologyCoefficientExtension_tmul
+    isOpen_univ (Iso.refl _) (mem_univ x) k a c).trans ((ConcreteCategory.congr_hom hI _).trans ?_)
+  -- `hI` removes the change of coefficients along the identity. What remains is the constant
+  -- coefficient extension of `a ⊗ c`, since the identity of the constant system fixes `a`;
+  -- `rw` cannot reach these terms, which are type-correct only up to unfolding
+  -- `TopPair.ofSubset`, so the identities are removed by `exact`.
+  exact congrArg (TopPair.twistedHomologyConstantIso
+      (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M))) N k).inv.hom
+    (localHomologyCoefficientExtension_tmul N ({x} : Set M) k a c).symm
 
 variable [FiniteDimensional ℝ E]
 
@@ -596,7 +414,7 @@ private lemma twistedLocalHomologyTransport_coefficientExtension_mk
             (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y)
             c) := by
   obtain ⟨z, hzK, hzx⟩ := γ.source ▸ hγ 0
-  obtain ⟨U, hU, hKU, N, ⟨e⟩⟩ := exists_iso_of_isCompact L φ hK hKc hKφ hzK
+  obtain ⟨U, hU, hKU, N, ⟨e⟩⟩ := exists_iso_constant_of_isCompact L φ hK hKc hKφ hzK
   have hSU : φ.symm '' K ⊆ U := subset_closure.trans hKU
   have hxS : x ∈ φ.symm '' K := γ.source ▸ hγ 0
   have hyS : y ∈ φ.symm '' K := γ.target ▸ hγ 1
@@ -611,9 +429,15 @@ private lemma twistedLocalHomologyTransport_coefficientExtension_mk
   obtain ⟨c', rfl⟩ : ∃ c', localHomologyRestriction (ModuleCat.of ℤ (ULift.{u} ℤ))
       (singleton_subset_iff.2 hxS) k c' = c :=
     ((ConcreteCategory.bijective_of_isIso _).2 c)
-  have he := ConcreteCategory.congr_hom
-    (map_comp_iso_hom_app e (x := ⟨x, hxU⟩) (y := ⟨y, hyU⟩) γ fun t ↦ hSU (hγ t)) ℓ
-  erw [ConcreteCategory.comp_apply] at he
+  -- `e` is invariant under transport along `γ`, applied to `ℓ`. The composite in
+  -- `map_comp_iso_hom_app` passes through the fibre of the pullback of `L`, a fibre of `L` only up
+  -- to unfolding `pullback`, so `ConcreteCategory.comp_apply` is applied by unification.
+  have he : e.hom.app (FundamentalGroupoid.mk ⟨y, hyU⟩)
+        (L.map (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x ⟶
+          FundamentalGroupoid.mk y) ℓ) =
+      e.hom.app (FundamentalGroupoid.mk ⟨x, hxU⟩) ℓ :=
+    (ConcreteCategory.comp_apply _ _ ℓ).symm.trans (ConcreteCategory.congr_hom
+      (map_comp_iso_hom_app e (x := ⟨x, hxU⟩) (y := ⟨y, hyU⟩) γ fun t ↦ hSU (hγ t)) ℓ)
   have key (a : N) : L.twistedLocalHomologyTransport E k
         (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x ⟶
           FundamentalGroupoid.mk y)
@@ -703,7 +527,11 @@ theorem bijective_twistedLocalHomologyCoefficientExtension {d : ℕ} (hd : finra
   have hmap : ⇑(TensorProduct.map (t.iso.hom.app (FundamentalGroupoid.mk ⟨x, t.mem⟩)).hom
       (LinearMap.id (R := ℤ) (M := localHomology (A := ModuleCat.{u} ℤ)
         (ModuleCat.of ℤ (ULift.{u} ℤ)) ({x} : Set M) d))) =
-      ⇑(TensorProduct.congr ex (LinearEquiv.refl _ _)) := rfl
+      ⇑(TensorProduct.congr ex (LinearEquiv.refl _ _)) := by
+    rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
+      Iso.toLinearMap_toLinearEquiv, Iso.app_hom, LinearEquiv.refl_toLinearMap]
+  -- The coefficient extension is defined through the chosen trivialization `t`, as the composite
+  -- of `t ⊗ id`, the constant coefficient extension and two isomorphisms.
   unfold twistedLocalHomologyCoefficientExtension
   simp only [AddMonoidHom.coe_comp]
   refine (((TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen (closure_singleton_subset t.mem)
