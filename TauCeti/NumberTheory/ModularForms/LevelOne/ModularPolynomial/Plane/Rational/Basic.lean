@@ -45,7 +45,7 @@ private theorem map_rationalModularPolynomial : (Φℚ).map (mapRingHom (algebra
   Ideal.span {Φℚ}
 
 /-- Rational polynomial relations between the meromorphic functions `j(τ)` and `j(nτ)`. -/
-theorem ker_aevalAeval_j_scaleGL_rat :
+theorem ker_aevalAeval_j_scaleGL_smul_eq_rationalModularPolynomialPlaneIdeal :
     RingHom.ker (aevalAeval (R := ℚ) J JN).toRingHom = rationalModularPolynomialPlaneIdeal n := by
   let i := mapRingHom (algebraMap ℚ ℂ)
   have hi : Function.Injective i := map_injective _ (algebraMap ℚ ℂ).injective
@@ -59,7 +59,7 @@ theorem ker_aevalAeval_j_scaleGL_rat :
     ← hφ, map_dvd_map i hi ((monic_modularPolynomial n).map _)] using hker
 
 instance : (rationalModularPolynomialPlaneIdeal n).IsPrime := by
-  rw [← ker_aevalAeval_j_scaleGL_rat]
+  rw [← ker_aevalAeval_j_scaleGL_smul_eq_rationalModularPolynomialPlaneIdeal]
   exact RingHom.ker_isPrime _
 
 /-- The ring of rational polynomial functions on the plane modular equation. -/
@@ -81,7 +81,8 @@ instance : IsIntegral (rationalModularPolynomialPlane n) := by
 as the subalgebra they generate. -/
 def rationalModularPolynomialCoordinateEquiv :
     RationalModularPolynomialCoordinateRing n ≃ₐ[ℚ] Algebra.adjoin ℚ {J, JN} :=
-  ((Ideal.quotientEquivAlgOfEq ℚ (ker_aevalAeval_j_scaleGL_rat n).symm).trans
+  ((Ideal.quotientEquivAlgOfEq ℚ
+    (ker_aevalAeval_j_scaleGL_smul_eq_rationalModularPolynomialPlaneIdeal n).symm).trans
     (Ideal.quotientKerEquivRange (aevalAeval (R := ℚ) J JN))).trans
       (Subalgebra.equivOfEq _ _ (aevalAeval_range (R := ℚ) J JN))
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.RationalPlane
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Rational.Basic
 public import TauCeti.AlgebraicGeometry.Normalization.Modification
 public import TauCeti.AlgebraicGeometry.Normalization.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
@@ -56,13 +56,9 @@ instance : Module.Free ℚ[X] (RationalModularPolynomialCoordinateRing n) :=
 theorem finrank_rationalModularPolynomialCoordinateRing :
     (Module.finrank ℚ[X] (RationalModularPolynomialCoordinateRing n) : ℤ) =
       ArithmeticFunction.dedekindPsi n := by
-  let h := (monic_modularPolynomial n).map (mapRingHom (Int.castRingHom ℚ))
-  have hdim := (AdjoinRoot.powerBasis' h).finrank
-  rw [AdjoinRoot.powerBasis'_dim] at hdim
-  change Module.finrank ℚ[X] (RationalModularPolynomialCoordinateRing n) =
-    ((modularPolynomial n).map (mapRingHom (Int.castRingHom ℚ))).natDegree at hdim
-  rw [hdim, (monic_modularPolynomial n).natDegree_map, natDegree_modularPolynomial,
-    FixedDetMatrices.card_primitiveReps, Int.natAbs_natCast]
+  rw [(AdjoinRoot.powerBasis' ((monic_modularPolynomial n).map _)).finrank,
+    AdjoinRoot.powerBasis'_dim, (monic_modularPolynomial n).natDegree_map,
+    natDegree_modularPolynomial, FixedDetMatrices.card_primitiveReps, Int.natAbs_natCast]
 
 /-- Projection of the modular equation to the source $j$-line. -/
 abbrev rationalModularPolynomialPlaneSource :
@@ -80,9 +76,8 @@ instance : Flat (rationalModularPolynomialPlaneSource n) :=
 /-- The rational modular-polynomial plane curve has dimension one. -/
 theorem topologicalKrullDim_rationalModularPolynomialPlane :
     topologicalKrullDim (rationalModularPolynomialPlane n) = 1 := by
-  rw [rationalModularPolynomialPlane, AlgebraicGeometry.topologicalKrullDim_Spec]
-  change ringKrullDim (RationalModularPolynomialCoordinateRing n) = 1
-  rw [ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := ℚ[X])
+  rw [rationalModularPolynomialPlane, AlgebraicGeometry.topologicalKrullDim_Spec,
+    ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := ℚ[X])
     (S := RationalModularPolynomialCoordinateRing n),
     Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, zero_add]
 
@@ -140,10 +135,7 @@ on pullbacks of rational functions. -/
     rationalModularPolynomialNormalizationFunctionFieldEquiv n
       ((η).fromNormalization.functionFieldMap x) =
       rationalModularPolynomialPlaneFunctionFieldEquiv n x := by
-  change rationalModularPolynomialPlaneFunctionFieldEquiv n
-    ((η).fromNormalization.functionFieldEquiv.symm
-      ((η).fromNormalization.functionFieldMap.hom x)) = _
-  rw [← Scheme.Hom.functionFieldEquiv_apply, RingEquiv.symm_apply_apply]
+  simp [rationalModularPolynomialNormalizationFunctionFieldEquiv]
 
 /-- At level one the modular equation is `V - U` (`modularPolynomial_one`), so projection to the
 source coordinate identifies the level-one plane with the affine line. -/
