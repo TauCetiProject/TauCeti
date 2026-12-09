@@ -140,16 +140,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **The spin curvature** of a Clifford multiplication `c` at `x`: the Levi-Civita curvature
 `R(u, v)`, a skew endomorphism of `T_x M`, acting through the Clifford multiplication as
 `R^S(u, v) = (1 / 4) ∑ₖ c(eₖ) c(R(u, v) eₖ)` for an orthonormal basis `eₖ`
-(`TauCeti.spinCurvature_eq_sum`). On the spinor bundle of a spin manifold it is the curvature of
+(`TauCeti.spinCurvature_eq_sum`); it is defined basis-free as a metric contraction
+(`LinearMap.metricTraceCompl₂`). On the spinor bundle of a spin manifold it is the curvature of
 the spin connection (Lawson–Michelsohn, Theorem II.4.15). -/
 def spinCurvature (x : M) (u v : TangentSpace I x) : V x →L[ℝ] V x :=
-  (4 : ℝ)⁻¹ • LinearMap.BilinMap.metricTrace
-    (LinearMap.mk₂ ℝ
-      (fun p q ↦ (c x p).comp (c x ((leviCivitaConnection I M).curvatureTensor x u v q)))
-      (fun p p' q ↦ by simp only [map_add, ContinuousLinearMap.add_comp])
-      (fun a p q ↦ by simp only [map_smul, ContinuousLinearMap.smul_comp])
-      (fun p q q' ↦ by simp only [map_add, ContinuousLinearMap.comp_add])
-      (fun a p q ↦ by simp only [map_smul, ContinuousLinearMap.comp_smul]))
+  (4 : ℝ)⁻¹ • (LinearMap.mul ℝ (V x →L[ℝ] V x) ∘ₗ
+      (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x)).metricTraceCompl₂
+    ((c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x) ∘ₗ
+      (leviCivitaConnection I M).curvatureTensor x u v)
 
 variable {c} {x : M}
 
@@ -159,8 +157,9 @@ theorem spinCurvature_eq_sum {ι : Type*} [Fintype ι]
     spinCurvature c x u v =
       (4 : ℝ)⁻¹ • ∑ k,
         (c x (b k)).comp (c x ((leviCivitaConnection I M).curvatureTensor x u v (b k))) := by
-  rw [spinCurvature, LinearMap.BilinMap.metricTrace_eq_sum _ b]
-  rfl
+  simp only [spinCurvature, LinearMap.metricTraceCompl₂_apply,
+    LinearMap.BilinMap.metricTrace_eq_sum _ b, LinearMap.compl₂_apply, LinearMap.comp_apply,
+    LinearMap.mul_apply', ContinuousLinearMap.coe_coe, ContinuousLinearMap.mul_def]
 
 /-- The spin curvature as a double sum over an orthonormal basis,
 `R^S(u, v) s = (1 / 4) ∑ₖ ∑ₗ ⟪R(u, v) eₖ, eₗ⟫ c(eₖ) c(eₗ) s`, with the coefficients written
@@ -214,6 +213,21 @@ theorem spinCurvature_antisymm (u v : TangentSpace I x) :
 variable (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
 include hcl
 
+/-- The action of the Clifford algebra of `Q v = -‖v‖²` on `V x` through the Clifford
+multiplication `c x`, which satisfies the Clifford relation `hcl`. -/
+private def cliffordAction :
+    CliffordAlgebra (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x))) →ₐ[ℝ]
+      Module.End ℝ (V x) :=
+  liftEnd _ ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
+    (fun v s ↦ by simp [hcl])
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+@[simp]
+private theorem cliffordAction_ι (v : TangentSpace I x) (s : V x) :
+    cliffordAction hcl (CliffordAlgebra.ι _ v) s = c x v s := by
+  simp [cliffordAction]
+
 /-- **The spin curvature is the infinitesimal spin action of the curvature.** Under the Clifford
 relation `c(v)² = -⟪v, v⟫`, the commutator of the spin curvature with a Clifford multiplication is
 the Clifford multiplication by the curvature: `[R^S(u, v), c(w)] = c(R(u, v) w)`. -/
@@ -221,21 +235,16 @@ theorem spinCurvature_apply_clifford_sub (u v w : TangentSpace I x) (s : V x) :
     spinCurvature c x u v (c x w s) - c x w (spinCurvature c x u v s) =
       c x ((leviCivitaConnection I M).curvatureTensor x u v w) s := by
   -- This is `TauCeti.sum_ι_mul_ι_lie_ι` for the skew `R(u, v)`, carried to `V x` by the action
-  -- of the Clifford algebra of `Q v = -‖v‖²` through `c`.
-  set φ := liftEnd (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x)))
-    ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
-    (fun v s ↦ by simp [hcl])
-  have hφ (v : TangentSpace I x) (s : V x) : φ (CliffordAlgebra.ι _ v) s = c x v s := by
-    simp [φ]
+  -- `cliffordAction` of the Clifford algebra of `Q v = -‖v‖²` through `c`.
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   set A := (leviCivitaConnection I M).curvatureTensor x u v
   have hskew (p q : TangentSpace I x) : ⟪A p, q⟫ = -⟪p, A q⟫ :=
     (CovariantDerivative.isMetricCompatible_leviCivitaConnection I).inner_curvatureTensor_eq_neg
       x u v p q
-  have key := LinearMap.congr_fun (congrArg φ
+  have key := LinearMap.congr_fun (congrArg (cliffordAction hcl)
     (sum_ι_mul_ι_lie_ι (fun v ↦ by simp) b hskew w)) s
   simp only [Ring.lie_def, map_sub, map_mul, map_sum, map_smul, LinearMap.sub_apply,
-    mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.smul_apply, hφ] at key
+    mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.smul_apply, cliffordAction_ι] at key
   rw [spinCurvature_eq_sum b]
   simp only [smul_apply, sum_apply, ContinuousLinearMap.comp_apply, map_smul, map_sum]
   linear_combination (norm := module) (4 : ℝ)⁻¹ • key
@@ -248,22 +257,16 @@ theorem sum_sum_clifford_spinCurvature {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (s : V x) :
     (2 : ℝ)⁻¹ • ∑ i, ∑ j, c x (b i) (c x (b j) (spinCurvature c x (b i) (b j) s)) =
       ((leviCivitaConnection I M).scalarCurvature x / 4) • s := by
-  -- The Clifford algebra of `Q v = -‖v‖²` acts on `V x` through `c`.
-  set φ := liftEnd (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x)))
-    ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
-    (fun v s ↦ by simp [hcl])
-  have hφ (v : TangentSpace I x) (s : V x) : φ (CliffordAlgebra.ι _ v) s = c x v s := by
-    simp [φ]
   have hQ (v : TangentSpace I x) :
       (-LinearMap.BilinMap.toQuadraticMap (innerₗ (TangentSpace I x))) v = -‖v‖ ^ 2 := by
     simp
   have hr := CovariantDerivative.IsMetricCompatible.isAlgebraicCurvature_curvatureFourTensor _
     (CovariantDerivative.isMetricCompatible_leviCivitaConnection I)
     (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I) x
-  have key := LinearMap.congr_fun (congrArg φ
+  have key := LinearMap.congr_fun (congrArg (cliffordAction hcl)
     (FourTensor.sum_sum_inv_two_smul_ι_mul_ι_mul_inv_four_smul_sum_sum_smul_ι_mul_ι hQ hr b)) s
   simp only [map_sum, map_smul, map_mul, LinearMap.sum_apply, LinearMap.smul_apply,
-    mul_apply_eq_comp, hφ, AlgHom.commutes, Module.algebraMap_end_apply,
+    mul_apply_eq_comp, cliffordAction_ι, AlgHom.commutes, Module.algebraMap_end_apply,
     CovariantDerivative.scalar_curvatureFourTensor] at key
   rw [← key]
   simp only [spinCurvature_apply_eq_sum_sum b, map_smul, map_sum, Finset.smul_sum]
@@ -349,18 +352,6 @@ theorem twistingCurvature_antisymm (u v : TangentSpace I x) :
   rw [twistingCurvature_apply, cov.curvatureTensor_antisymm x u v, spinCurvature_antisymm u v]
   simp only [LinearMap.neg_apply, neg_apply, twistingCurvature_apply]
   abel
-
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The Clifford contraction `∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R(eᵢ, eⱼ) s` of the curvature does not depend on
-the orthonormal basis `eᵢ` of `T_x M`. -/
-theorem sum_sum_clifford_curvatureTensor_eq_sum_sum {ι ι' : Type*} [Fintype ι] [Fintype ι']
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (b' : OrthonormalBasis ι' ℝ (TangentSpace I x))
-    (s : V x) :
-    ∑ i, ∑ j, c x (b i) (c x (b j) (cov.curvatureTensor x (b i) (b j) s)) =
-      ∑ i, ∑ j, c x (b' i) (c x (b' j) (cov.curvatureTensor x (b' i) (b' j) s)) :=
-  sum_sum_clifford_eq_sum_sum
-    ((ContinuousLinearMap.coeLM ℝ).comp (c x : TangentSpace I x →ₗ[ℝ] V x →L[ℝ] V x))
-    ((cov.curvatureTensor x).compr₂ (LinearMap.applyₗ s)) b b'
 
 /-- The Clifford contraction `∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) K(eᵢ, eⱼ) s` of the twisting curvature does not
 depend on the orthonormal basis `eᵢ` of `T_x M`. -/

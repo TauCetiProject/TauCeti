@@ -90,7 +90,6 @@ theorem sum_ι_mul_ι_lie_ι (v : V) :
   refine TauCeti.sum_ι_mul_ι_lie_ι hQ b (A := J.toLinearMap) (fun p q ↦ ?_) v
   have h := J.polar_apply_left_eq_neg_polar_apply_right hQJ p q
   rw [hpolar, hpolar] at h
-  change ⟪J p, q⟫ = -⟪p, J q⟫
   linarith
 
 include hQJ hQ in
