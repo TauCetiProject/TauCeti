@@ -102,8 +102,10 @@ theorem mul_inv_one_sub_exp_neg_le {P₀ : ℝ} (hP₀ : 1 ≤ P₀) :
   rw [← div_eq_mul_inv, div_le_iff₀ hr]
   nlinarith [mul_le_mul_of_nonneg_right h2 hr.le]
 
-/-- At a point `s > 0`, only the level points `t n ≥ s` contribute to
-`∑ₙ e ^ (-n P₀) s ^ P₀ 1_{s ≤ t n}`, and for them `l e ^ (-n a) ≤ F(s)`. -/
+/-- Let `a, l, P₀ > 0`, let `F` be antitone on `(0, ∞)`, and let `t n > 0`, `n ∈ ℤ`, satisfy
+`F (t n) = l e ^ (-n a)`. Then at every point `s > 0`,
+`∑ₙ e ^ (-n P₀) s ^ P₀ 1_{s ≤ t n} ≤ (s ^ a F(s) / l) ^ (P₀ / a) / (1 - e ^ (-P₀))`.
+Only the level points `t n ≥ s` contribute, and for them `l e ^ (-n a) ≤ F(s)`. -/
 theorem tsum_indicator_Iic_le {t : ℤ → ℝ} {F : ℝ → ℝ} {a l P₀ : ℝ} (ha : 0 < a)
     (hl : 0 < l) (hP₀ : 0 < P₀) (hF : AntitoneOn F (Ioi 0)) (ht : ∀ n, 0 < t n)
     (hFt : ∀ n, F (t n) = l * Real.exp (-(n * a))) {s : ℝ} (hs : 0 < s) :
