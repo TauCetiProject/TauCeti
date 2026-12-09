@@ -39,7 +39,8 @@ a chart with the inverse Gram matrix of the chart frame.
   most its Hilbert–Schmidt norm.
 * `CovariantDerivative.innerCovariantDerivative_self_le_finrank_mul_norm_sq`: conversely, the
   squared Hilbert–Schmidt norm of `∇σ` is at most `n` times its squared operator norm, in
-  dimension `n`.
+  dimension `n`; `CovariantDerivative.innerCovariantDerivative_self_le_of_norm_le_add` turns
+  an operator-norm bound `‖∇σ‖ ≤ a + b` into `⟪∇σ, ∇σ⟫ ≤ 2 n a² + 2 n b²`.
 * `CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative` and
   `CovariantDerivative.norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative`: the
   covariant derivative of `σ` in a direction is bounded by the Hilbert–Schmidt norm of `∇σ`.
@@ -138,6 +139,19 @@ theorem innerCovariantDerivative_self_le_finrank_mul_norm_sq (σ : Π x : M, V x
   have h : |cov.innerCovariantDerivative σ σ x| ≤ Module.finrank ℝ E * ‖cov σ x‖ * ‖cov σ x‖ :=
     (cov σ x).abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (cov σ x)
   linarith [le_abs_self (cov.innerCovariantDerivative σ σ x)]
+
+/-- An operator-norm bound `‖∇σ‖ ≤ a + b` at `x` gives the Hilbert–Schmidt bound
+`⟪∇σ, ∇σ⟫ ≤ 2 n a² + 2 n b²`, for `n` the dimension of the model space `E`. -/
+theorem innerCovariantDerivative_self_le_of_norm_le_add (σ : Π x : M, V x) (x : M) {a b : ℝ}
+    (h : ‖cov σ x‖ ≤ a + b) :
+    cov.innerCovariantDerivative σ σ x ≤
+      2 * Module.finrank ℝ E * a ^ 2 + 2 * Module.finrank ℝ E * b ^ 2 := by
+  have hsq : ‖cov σ x‖ ^ 2 ≤ 2 * a ^ 2 + 2 * b ^ 2 := by
+    nlinarith [pow_le_pow_left₀ (by positivity) h 2, sq_nonneg (a - b)]
+  calc cov.innerCovariantDerivative σ σ x ≤ Module.finrank ℝ E * ‖cov σ x‖ ^ 2 :=
+        cov.innerCovariantDerivative_self_le_finrank_mul_norm_sq σ x
+    _ ≤ Module.finrank ℝ E * (2 * a ^ 2 + 2 * b ^ 2) := by gcongr
+    _ = _ := by ring
 
 /-- The covariant derivative of `σ` in the direction `v` is bounded by the Hilbert–Schmidt norm:
 `‖∇_v σ‖ ≤ √⟪∇σ, ∇σ⟫ ‖v‖`. -/

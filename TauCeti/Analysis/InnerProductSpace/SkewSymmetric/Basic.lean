@@ -121,10 +121,9 @@ and of the same norm, so `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x�
 theorem norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id {f : E → E}
     (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) (p q : ℝ) (x : E) :
     ‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) * ‖x‖ ^ 2 := by
-  rw [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right,
-    inner_self_apply_eq_zero_of_skew hf, norm_smul, norm_smul,
-    norm_apply_of_skew_of_sq_neg_id hf hsq, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow,
-    sq_abs, sq_abs]
+  rw [norm_add_sq_real]
+  simp [real_inner_smul_left, real_inner_smul_right, inner_self_apply_eq_zero_of_skew hf,
+    norm_smul, norm_apply_of_skew_of_sq_neg_id hf hsq, mul_pow]
   ring
 
 /-- A skew-symmetric map satisfying `f (f y) = -y` sends a unit vector `x` to a unit vector
