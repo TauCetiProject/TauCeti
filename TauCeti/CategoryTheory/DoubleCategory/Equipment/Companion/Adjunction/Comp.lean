@@ -130,25 +130,24 @@ private theorem adjunction_comp_unit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
       ((F.adjunction G).comp (F'.adjunction G')).unit =
         ((ρ_ (𝟙 a')).inv ≫ u₁) ≫ (ρ_ f₁).inv ▷ g₁ ≫ (f₁ ◁ ((ρ_ (𝟙 b')).inv ≫ u₂)) ▷ g₁ ≫
           (α_ f₁ f₂ g₂).inv ▷ g₁ ≫ (α_ (f₁ ≫ f₂) g₂ g₁).hom := by
-    dsimp only [Bicategory.Adjunction.comp]
-    rw [Bicategory.Adjunction.compUnit_eq, adjunction_unit, adjunction_unit]
     have hu₁ : (F.adjunction G).unit = (ρ_ (𝟙 a')).inv ≫ u₁ := by
       rw [adjunction_unit, LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
     have hu₂ : (F'.adjunction G').unit = (ρ_ (𝟙 b')).inv ≫ u₂ := by
       rw [adjunction_unit, LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv]; rfl
-    simpa only [adjunction_unit] using
-      congrArg (fun x => x ≫ (ρ_ f₁).inv ▷ g₁ ≫ (f₁ ◁ (F'.adjunction G').unit) ▷ g₁ ≫
-        (α_ f₁ f₂ g₂).inv ▷ g₁ ≫ (α_ (f₁ ≫ f₂) g₂ g₁).hom) hu₁ |>.trans
-      (by rw [hu₂])
+    dsimp only [Bicategory.Adjunction.comp]
+    rw [Bicategory.Adjunction.compUnit_eq, hu₁, hu₂]
+  have hbicat :
+      (ρ_ (𝟙 a')).inv ≫
+          (u₁ ≫ ((ρ_ f₁).inv ▷ g₁ ≫ (f₁ ≫ 𝟙 b') ◁ (λ_ g₁).inv) ≫
+            ((α_ f₁ (𝟙 b') (𝟙 b' ≫ g₁)).hom ≫
+              f₁ ◁ ((α_ (𝟙 b') (𝟙 b') g₁).inv ≫ u₂ ▷ g₁ ≫ (α_ f₂ g₂ g₁).hom) ≫
+              (α_ f₁ f₂ (g₂ ≫ g₁)).inv)) =
+        ((ρ_ (𝟙 a')).inv ≫ u₁) ≫ (ρ_ f₁).inv ▷ g₁ ≫ (f₁ ◁ ((ρ_ (𝟙 b')).inv ≫ u₂)) ▷ g₁ ≫
+          (α_ f₁ f₂ g₂).inv ▷ g₁ ≫ (α_ (f₁ ≫ f₂) g₂ g₁).hom := by
+    bicategory
   rw [hlhs, hrhs, hpast]
-  change (ρ_ (𝟙 a')).inv ≫
-      (u₁ ≫ ((ρ_ f₁).inv ▷ g₁ ≫ (f₁ ≫ 𝟙 b') ◁ (λ_ g₁).inv) ≫
-        ((α_ f₁ (𝟙 b') (𝟙 b' ≫ g₁)).hom ≫
-          f₁ ◁ ((α_ (𝟙 b') (𝟙 b') g₁).inv ≫ u₂ ▷ g₁ ≫ (α_ f₂ g₂ g₁).hom) ≫
-          (α_ f₁ f₂ (g₂ ≫ g₁)).inv)) =
-    ((ρ_ (𝟙 a')).inv ≫ u₁) ≫ (ρ_ f₁).inv ▷ g₁ ≫ (f₁ ◁ ((ρ_ (𝟙 b')).inv ≫ u₂)) ▷ g₁ ≫
-      (α_ f₁ f₂ g₂).inv ▷ g₁ ≫ (α_ (f₁ ≫ f₂) g₂ g₁).hom
-  bicategory
+  -- Identify `(F.comp F').loose` and `(G.comp G').loose` with `f₁ ≫ f₂` and `g₂ ≫ g₁`.
+  exact hbicat
 
 private theorem adjunction_comp_counit_past {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (F : Companion f) (F' : Companion g) (G : Conjoint f) (G' : Conjoint g) :
@@ -210,22 +209,24 @@ private theorem adjunction_comp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
       ((F.adjunction G).comp (F'.adjunction G')).counit =
         (α_ (g₂ ≫ g₁) f₁ f₂).inv ≫ (α_ g₂ g₁ f₁).hom ▷ f₂ ≫
           (g₂ ◁ (c₁ ≫ (ρ_ (𝟙 b')).hom)) ▷ f₂ ≫ (ρ_ g₂).hom ▷ f₂ ≫ (c₂ ≫ (ρ_ (𝟙 c')).hom) := by
-    dsimp only [Bicategory.Adjunction.comp]
-    rw [Bicategory.Adjunction.compCounit_eq]
     have hc₁ : (F.adjunction G).counit = c₁ ≫ (ρ_ (𝟙 b')).hom := by
       rw [adjunction_counit, LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
     have hc₂ : (F'.adjunction G').counit = c₂ ≫ (ρ_ (𝟙 c')).hom := by
       rw [adjunction_counit, LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom]; rfl
-    rw [hc₁, hc₂]
+    dsimp only [Bicategory.Adjunction.comp]
+    rw [Bicategory.Adjunction.compCounit_eq, hc₁, hc₂]
+  have hbicat :
+      ((((α_ g₂ g₁ (f₁ ≫ f₂)).hom ≫
+          g₂ ◁ ((α_ g₁ f₁ f₂).inv ≫ c₁ ▷ f₂ ≫ (α_ (𝟙 b') (𝟙 b') f₂).hom) ≫
+          (α_ g₂ (𝟙 b') (𝟙 b' ≫ f₂)).inv) ≫
+        ((ρ_ g₂).hom ▷ (𝟙 b' ≫ f₂) ≫ g₂ ◁ (λ_ f₂).hom) ≫ c₂) ≫ (ρ_ (𝟙 c')).hom :
+        (g₂ ≫ g₁) ≫ (f₁ ≫ f₂) ⟶ 𝟙 c') =
+        (α_ (g₂ ≫ g₁) f₁ f₂).inv ≫ (α_ g₂ g₁ f₁).hom ▷ f₂ ≫
+          (g₂ ◁ (c₁ ≫ (ρ_ (𝟙 b')).hom)) ▷ f₂ ≫ (ρ_ g₂).hom ▷ f₂ ≫ (c₂ ≫ (ρ_ (𝟙 c')).hom) := by
+    bicategory
   rw [hlhs, hrhs, hpast]
-  change ((((α_ g₂ g₁ (f₁ ≫ f₂)).hom ≫
-      g₂ ◁ ((α_ g₁ f₁ f₂).inv ≫ c₁ ▷ f₂ ≫ (α_ (𝟙 b') (𝟙 b') f₂).hom) ≫
-      (α_ g₂ (𝟙 b') (𝟙 b' ≫ f₂)).inv) ≫
-    ((ρ_ g₂).hom ▷ (𝟙 b' ≫ f₂) ≫ g₂ ◁ (λ_ f₂).hom) ≫ c₂) ≫ (ρ_ (𝟙 c')).hom :
-    (g₂ ≫ g₁) ≫ (f₁ ≫ f₂) ⟶ 𝟙 c') =
-    (α_ (g₂ ≫ g₁) f₁ f₂).inv ≫ (α_ g₂ g₁ f₁).hom ▷ f₂ ≫
-      (g₂ ◁ (c₁ ≫ (ρ_ (𝟙 b')).hom)) ▷ f₂ ≫ (ρ_ g₂).hom ▷ f₂ ≫ (c₂ ≫ (ρ_ (𝟙 c')).hom)
-  bicategory
+  -- Identify `(F.comp F').loose` and `(G.comp G').loose` with `f₁ ≫ f₂` and `g₂ ≫ g₁`.
+  exact hbicat
 
 /-- The adjunction of composite companions and conjoints is the composite adjunction. -/
 @[simp]
