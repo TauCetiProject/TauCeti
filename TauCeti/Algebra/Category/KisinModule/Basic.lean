@@ -416,7 +416,7 @@ theorem rankOne_frobenius_apply (c : S) (hc : ∃ h, c ∣ E ^ h) (x : S) :
 /-- The rank-one Kisin module with Frobenius `x ↦ c • σ x` has `E`-height at most `h` exactly when
 `c` divides `E ^ h`. -/
 @[simp]
-theorem rankOne_hasHeightLE_iff (c : S) (hc : ∃ h, c ∣ E ^ h) {h : ℕ} :
+theorem hasHeightLE_rankOne_frobenius_iff (c : S) (hc : ∃ h, c ∣ E ^ h) {h : ℕ} :
     (rankOne σ E c hc).frobenius.HasHeightLE E h ↔ c ∣ E ^ h :=
   LinearMap.hasHeightLE_smul_toSemilinearMap_iff σ
 
@@ -431,8 +431,8 @@ theorem unit_frobenius_apply (x : S) : (unit σ E).frobenius x = σ x :=
   (rankOne_frobenius_apply 1 _ x).trans (one_mul (σ x))
 
 /-- The unit Kisin module has `E`-height at most `h` for every `h`, in particular `E`-height `0`. -/
-theorem unit_hasHeightLE (h : ℕ) : (unit σ E).frobenius.HasHeightLE E h :=
-  (rankOne_hasHeightLE_iff 1 _).mpr (one_dvd _)
+theorem hasHeightLE_unit_frobenius (h : ℕ) : (unit σ E).frobenius.HasHeightLE E h :=
+  (hasHeightLE_rankOne_frobenius_iff 1 _).mpr (one_dvd _)
 
 end KisinModule
 
