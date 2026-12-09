@@ -36,10 +36,11 @@ computation data: only the kernel-checked evaluations of the words at the seven 
 proofs, so nothing depends on how the words were found.
 
 That the model has at most `4030387200` elements is not shown here. The lower bound is the half
-of the comparison with the presented group that concerns the model: a surjection from a group with
-at most `4030387200` elements onto the model is injective, so a bound
-`Nat.card SporadicName.He.Group ≤ 4030387200` would identify the presented group with the model
-and give the exact order of both.
+of the comparison with the presented group that concerns the model: a surjection from a finite
+group with at most `4030387200` elements onto the model is injective, so a proof of
+`Finite SporadicName.He.Group` together with a bound `Nat.card SporadicName.He.Group ≤ 4030387200`
+would identify the presented group with the model and give the exact order of both. The
+finiteness is needed separately, because `Nat.card` of an infinite group is `0`.
 
 ## Main declarations
 
