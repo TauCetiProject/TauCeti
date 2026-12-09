@@ -17,8 +17,9 @@ On a polygonal path admissible for both complexes, the ordered crossings of the 
 complex are obtained by keeping the crossings whose fine walls lie in coarse walls, with
 unchanged times. The induced map of free groups inverts a generator when the two
 coorientations disagree and sends walls with no coarse wall to the identity.
-In particular, subdivision with inherited labels and coorientations preserves the
-ordered path product. The label group may be noncommutative.
+The ordered path product is preserved when a fine wall inherits the label of its containing
+wall, inverted if their coorientations disagree, and walls with no coarse wall carry the
+identity. The label group may be noncommutative.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Subdivision.lean` and
 `Mei/Geometry/ScatteringDiagram/Refinement/Basic.lean` in
@@ -82,34 +83,39 @@ theorem orderedCrossings_coarsen (hCD : C.IsSubdivision D) (e : x ⟶ y) (e' : x
     (hx : x.val = x'.val) (hy : y.val = y'.val) :
     D.orderedCrossings e' = (C.orderedCrossings e).filterMap
       (fun a => (D.containingWall a.1).map (·, a.2)) := by
-  apply (D.orderedCrossings_eq_iff e' _).mpr
+  refine C.orderedCrossings_eq_filterMap e e' _
+    (fun _ _ hab => (map_containingWall_eq_some.mp hab).2) ?_
+  rintro ⟨P, t⟩
+  rw [WallComplement.mem_crossings, ← hx, ← hy]
   constructor
-  · exact (C.pairwise_orderedCrossings e).filterMap _ (by
-      intro a a' haa b hb b' hb'
-      rw [map_containingWall_eq_some] at hb hb'
-      simpa only [← hb.2, ← hb'.2] using haa)
-  · rintro ⟨P, t⟩
-    rw [List.mem_filterMap, WallComplement.mem_crossings, ← hx, ← hy]
-    constructor
-    · rintro ⟨⟨Q, u⟩, ha, hab⟩
-      obtain ⟨hQP, rfl⟩ := map_containingWall_eq_some.mp hab
-      obtain ⟨ht, htQ⟩ := (WallComplement.mem_crossings x y Q u).mp
-        ((C.mem_orderedCrossings e _).mp ha)
-      exact ⟨ht, hQP htQ⟩
-    · rintro ⟨ht, hP⟩
-      obtain ⟨Q, hQ, hQP, hxQ⟩ := hCD.exists_mem_cellsOfCodimension_subset P.property hP
-      exact ⟨(⟨Q, hQ⟩, t), (C.mem_orderedCrossings e _).mpr
-        ((WallComplement.mem_crossings x y _ t).mpr ⟨ht, hxQ⟩),
-        map_containingWall_eq_some.mpr ⟨hQP, rfl⟩⟩
+  · rintro ⟨⟨Q, u⟩, ha, hab⟩
+    obtain ⟨hQP, rfl⟩ := map_containingWall_eq_some.mp hab
+    obtain ⟨ht, htQ⟩ := (WallComplement.mem_crossings x y Q u).mp ha
+    exact ⟨ht, hQP htQ⟩
+  · rintro ⟨ht, hP⟩
+    obtain ⟨Q, hQ, hQP, hxQ⟩ := hCD.exists_mem_cellsOfCodimension_subset P.property hP
+    exact ⟨(⟨Q, hQ⟩, t), (WallComplement.mem_crossings x y _ t).mpr ⟨ht, hxQ⟩,
+      map_containingWall_eq_some.mpr ⟨hQP, rfl⟩⟩
 
-private theorem wallCoarsening_crossingLetter
-    (hν : ∀ Q, LinearMap.ker (ν Q) = (affineSpan ℝ (Q : Set V)).direction)
-    (hμ : ∀ P, LinearMap.ker (μ P) = (affineSpan ℝ (P : Set V)).direction)
-    {Q : C.walls} {P : D.walls} (hQP : (Q : Set V) ⊆ P)
+private theorem ker_eq_direction_of_le {Q : C.walls} {f : V →ₗ[ℝ] ℝ}
+    (hf : LinearMap.ker f ≤ (affineSpan ℝ (Q : Set V)).direction) :
+    LinearMap.ker f = (affineSpan ℝ (Q : Set V)).direction := by
+  let := h.finiteDimensional
+  have hdim := (mem_cellsOfCodimension.mp Q.property).2
+  have hrange := (LinearMap.range f).finrank_le
+  rw [Module.finrank_self] at hrange
+  have hker := f.finrank_range_add_finrank_ker
+  exact Submodule.eq_of_le_of_finrank_le hf (by omega)
+
+private theorem wallCoarsening_crossingLetter {Q : C.walls} {P : D.walls}
+    (hν : LinearMap.ker (ν Q) ≤ (affineSpan ℝ (Q : Set V)).direction)
+    (hμ : LinearMap.ker (μ P) ≤ (affineSpan ℝ (P : Set V)).direction)
+    (hQP : (Q : Set V) ⊆ P)
     (hx : x.val = x'.val) (hy : y.val = y'.val) (hv : ν Q (y.val - x.val) ≠ 0) :
     C.wallCoarsening D ν μ (C.crossingLetter ν x y Q) = D.crossingLetter μ x' y' P := by
   have hker : LinearMap.ker (μ P) = LinearMap.ker (ν Q) := by
-    rw [hν, hμ, direction_eq_of_subset_of_mem_cellsOfCodimension Q.property P.property hQP]
+    rw [ker_eq_direction_of_le hν, ker_eq_direction_of_le hμ,
+      direction_eq_of_subset_of_mem_cellsOfCodimension Q.property P.property hQP]
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
     (Module.Dual.mem_span_singleton_of_ker_le_ker hker.le)
   have heval : ν Q (y.val - x.val) = c * μ P (y.val - x.val) := by
@@ -130,8 +136,8 @@ private theorem wallCoarsening_crossingLetter
 
 /-- Coarsening maps the crossing word of a common admissible segment to its coarse word. -/
 theorem segmentCrossingWord_coarsen (hCD : C.IsSubdivision D)
-    (hν : ∀ Q, LinearMap.ker (ν Q) = (affineSpan ℝ (Q : Set V)).direction)
-    (hμ : ∀ P, LinearMap.ker (μ P) = (affineSpan ℝ (P : Set V)).direction)
+    (hν : ∀ Q, LinearMap.ker (ν Q) ≤ (affineSpan ℝ (Q : Set V)).direction)
+    (hμ : ∀ P, LinearMap.ker (μ P) ≤ (affineSpan ℝ (P : Set V)).direction)
     (e : x ⟶ y) (e' : x' ⟶ y') (hx : x.val = x'.val) (hy : y.val = y'.val) :
     D.segmentCrossingWord μ e' = C.wallCoarsening D ν μ (C.segmentCrossingWord ν e) := by
   rw [segmentCrossingWord_def, segmentCrossingWord_def, orderedCrossings_coarsen hCD e e' hx hy,
@@ -151,9 +157,9 @@ theorem segmentCrossingWord_coarsen (hCD : C.IsSubdivision D)
   | some P =>
     simp only [Option.map_some, Option.toList_some, List.map_cons, List.map_nil,
       List.prod_singleton]
-    exact (wallCoarsening_crossingLetter ν μ hν hμ (containingWall_eq_some.mp hw) hx hy
+    exact (wallCoarsening_crossingLetter ν μ (hν a.1) (hμ P) (containingWall_eq_some.mp hw) hx hy
       (e.down.apply_sub_ne_zero_of_mem_crossings ((C.mem_orderedCrossings e a).mp
-        (List.mem_reverse.mp ha)) (hν a.1).le)).symm
+        (List.mem_reverse.mp ha)) (hν a.1))).symm
 
 end TauCeti.FinitePolyhedralComplex
 
@@ -167,8 +173,8 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 /-- Coarsening maps the crossing word of a common admissible polygonal path to its coarse word. -/
 theorem crossingWord_coarsen (hCD : C.IsSubdivision D) (ν : C.walls → V →ₗ[ℝ] ℝ)
     (μ : D.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ Q, LinearMap.ker (ν Q) = (affineSpan ℝ (Q : Set V)).direction)
-    (hμ : ∀ P, LinearMap.ker (μ P) = (affineSpan ℝ (P : Set V)).direction)
+    (hν : ∀ Q, LinearMap.ker (ν Q) ≤ (affineSpan ℝ (Q : Set V)).direction)
+    (hμ : ∀ P, LinearMap.ker (μ P) ≤ (affineSpan ℝ (P : Set V)).direction)
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
     (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
     q.crossingWord μ = C.wallCoarsening D ν μ (p.crossingWord ν) := by
@@ -193,15 +199,17 @@ theorem crossingWord_coarsen (hCD : C.IsSubdivision D) (ν : C.walls → V →�
         FinitePolyhedralComplex.segmentCrossingWord_coarsen ν μ hCD hν hμ e e' hz
           hw]
 
+open scoped Classical in
 /-- Compatible subdivision preserves each path product. A fine wall in a coarse wall
-inherits its label and coorientation, and all other fine walls carry the identity. -/
+inherits its label when their coorientations agree and its inverse when they oppose.
+All other fine walls carry the identity. -/
 theorem lift_crossingWord_eq_of_complex_subdivision {G : Type*} [Group G]
     (hCD : C.IsSubdivision D) (ν : C.walls → V →ₗ[ℝ] ℝ) (μ : D.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ Q, LinearMap.ker (ν Q) = (affineSpan ℝ (Q : Set V)).direction)
-    (hμ : ∀ P, LinearMap.ker (μ P) = (affineSpan ℝ (P : Set V)).direction)
+    (hν : ∀ Q, LinearMap.ker (ν Q) ≤ (affineSpan ℝ (Q : Set V)).direction)
+    (hμ : ∀ P, LinearMap.ker (μ P) ≤ (affineSpan ℝ (P : Set V)).direction)
     (label : C.walls → G) (label' : D.walls → G)
     (hinherit : ∀ (Q : C.walls) (P : D.walls), (Q : Set V) ⊆ P →
-      (∃ c : ℝ, 0 < c ∧ ν Q = c • μ P) ∧ label Q = label' P)
+      label Q = if ∃ c : ℝ, 0 < c ∧ ν Q = c • μ P then label' P else (label' P)⁻¹)
     (hnew : ∀ Q : C.walls, (∀ P : D.walls, ¬ (Q : Set V) ⊆ P) → label Q = 1)
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y')
     (hpq : p.vertices.map WallComplement.val = q.vertices.map WallComplement.val) :
@@ -218,8 +226,7 @@ theorem lift_crossingWord_eq_of_complex_subdivision {G : Type*} [Group G]
     rw [FinitePolyhedralComplex.wallCoarsening_of_of_forall_not_subset ν μ hQ, map_one, hnew Q hQ]
   | some P =>
     have hQP := FinitePolyhedralComplex.containingWall_eq_some.mp hw
-    obtain ⟨hscale, hlabel⟩ := hinherit Q P hQP
-    rw [FinitePolyhedralComplex.wallCoarsening_of_of_subset ν μ hQP, ite_eq_left hscale,
-      FreeGroup.lift_apply_of, hlabel]
+    rw [FinitePolyhedralComplex.wallCoarsening_of_of_subset ν μ hQP]
+    simpa only [apply_ite, map_inv, FreeGroup.lift_apply_of] using (hinherit Q P hQP).symm
 
 end Quiver.Path

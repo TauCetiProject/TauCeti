@@ -137,6 +137,19 @@ theorem orderedCrossings_eq_iff (e : x ⟶ y) (l : List (C.walls × ℝ)) :
     exact (C.pairwise_orderedCrossings e).eq_of_mem_iff hpair
       fun a => (C.mem_orderedCrossings e a).trans (hmem a).symm
 
+/-- A partial map of crossings that preserves times and has exactly the target crossings as
+its image filters and maps the ordered crossing list. -/
+theorem orderedCrossings_eq_filterMap {D : FinitePolyhedralComplex h}
+    {x' y' : WallComplement (fun P : D.walls => (P : Set V))}
+    (e : x ⟶ y) (e' : x' ⟶ y') (f : C.walls × ℝ → Option (D.walls × ℝ))
+    (htime : ∀ a b, f a = some b → a.2 = b.2)
+    (hmem : ∀ b, (∃ a ∈ crossings x y, f a = some b) ↔ b ∈ crossings x' y') :
+    D.orderedCrossings e' = (C.orderedCrossings e).filterMap f := by
+  refine (D.orderedCrossings_eq_iff e' _).mpr ⟨?_, fun b => ?_⟩
+  · refine (C.pairwise_orderedCrossings e).filterMap f fun a a' haa b hb b' hb' => ?_
+    simpa only [← htime a b hb, ← htime a' b' hb'] using haa
+  · simpa only [List.mem_filterMap, mem_orderedCrossings] using hmem b
+
 /-- The distinct crossing times of a segment through a complex are the times of its ordered
 crossings. -/
 theorem orderedCrossingTimes_eq_map_snd (e : x ⟶ y) :
@@ -409,21 +422,18 @@ theorem orderedCrossings_restrictPrefunctor (e : x ⟶ y) :
     · simp only [f, ha, dite_true, Option.some.injEq, Prod.mk.injEq, Subtype.mk.injEq]
     · simp only [f, ha, dite_false, reduceCtorEq, false_iff, not_and]
       exact fun hab => (ha (hab ▸ hQ)).elim
-  refine (D.orderedCrossings_eq_iff _ _).mpr ⟨?_, fun b => ?_⟩
-  · refine (C.pairwise_orderedCrossings e).filterMap f fun a a' haa b hb b' hb' => ?_
-    rw [hsome] at hb hb'
-    simpa only [← hb.2, ← hb'.2] using haa
-  · rcases b with ⟨P, t⟩
-    have hmem := WallComplement.mem_crossings_restrictPrefunctor
-      (W := fun P : C.walls => (P : Set V))
-      (fun P : D.walls => (⟨P.val, hW P.property⟩ : C.walls)) x y P t
-    simp only [List.mem_filterMap, mem_orderedCrossings, Prod.exists]
-    constructor
-    · rintro ⟨Q, s, ha, hf⟩
-      obtain ⟨hab, rfl⟩ := (hsome (Q, s) (P, t)).mp hf
-      obtain rfl : Q = ⟨P.val, hW P.property⟩ := Subtype.ext hab
-      exact hmem.mpr ha
-    · exact fun hb => ⟨⟨P.val, hW P.property⟩, t, hmem.mp hb, (hsome _ _).mpr ⟨rfl, rfl⟩⟩
+  refine C.orderedCrossings_eq_filterMap e _ f (fun a b hab => ((hsome a b).mp hab).2) ?_
+  rintro ⟨P, t⟩
+  have hmem := WallComplement.mem_crossings_restrictPrefunctor
+    (W := fun P : C.walls => (P : Set V))
+    (fun P : D.walls => (⟨P.val, hW P.property⟩ : C.walls)) x y P t
+  simp only [Prod.exists]
+  constructor
+  · rintro ⟨Q, s, ha, hf⟩
+    obtain ⟨hab, rfl⟩ := (hsome (Q, s) (P, t)).mp hf
+    obtain rfl : Q = ⟨P.val, hW P.property⟩ := Subtype.ext hab
+    exact hmem.mpr ha
+  · exact fun hb => ⟨⟨P.val, hW P.property⟩, t, hmem.mp hb, (hsome _ _).mpr ⟨rfl, rfl⟩⟩
 
 /-- Wall deletion sends a crossing letter of a retained wall to the crossing letter of that wall
 at the restricted endpoints, and the letter of a deleted wall to `1`. -/
