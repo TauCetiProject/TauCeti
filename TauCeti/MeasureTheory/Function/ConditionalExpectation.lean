@@ -304,6 +304,9 @@ theorem condExp_ae_eq_condExp_of_forall_exists_ae_eq {Ω E : Type*} [NormedAddCo
   have hsup {a b : MeasurableSpace Ω} (h : ∀ s, MeasurableSet[b] s → ∃ t, MeasurableSet[a] t ∧
       s =ᵐ[μ] t) (s : Set Ω) (hs : MeasurableSet[a ⊔ b] s) :
       ∃ t, MeasurableSet[a] t ∧ s =ᵐ[μ] t :=
+    -- By definition, `MeasurableSet[eventuallyMeasurableSpace a (ae μ)] s` unfolds to
+    -- `∃ t, MeasurableSet[a] t ∧ s =ᵐ[μ] t`; this term uses that unfolding twice, to read `h` as
+    -- `b ≤ eventuallyMeasurableSpace a (ae μ)` and to read off the conclusion.
     (sup_le (le_eventuallyMeasurableSpace (l := ae μ)) h : a ⊔ b ≤ _) s hs
   refine (condExp_ae_eq_of_forall_exists_ae_eq le_sup_left (sup_le h₁ h₂) (hsup h₂₁)).symm.trans ?_
   refine condExp_ae_eq_of_forall_exists_ae_eq le_sup_right (sup_le h₁ h₂) fun s hs ↦ ?_
