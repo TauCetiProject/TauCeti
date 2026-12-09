@@ -141,8 +141,7 @@ private theorem crossingWord_conj_mem_of_edges (p : AdmissiblePLPath x y)
     group
 
 /-- Every admissible polygonal loop in a convex open set reduces to transverse triangular
-relations in that set if each wall functional's kernel lies in its wall's direction.
-The original boundary segments are kept fixed. -/
+relations in that set if each wall functional's kernel lies in its wall's direction. -/
 theorem crossingWord_mem_normalClosure_transverseTriangleWords (p : AdmissiblePLPath x x)
     (ν : C.walls → V →ₗ[ℝ] ℝ)
     (hν : ∀ P, (ν P).ker ≤ (affineSpan ℝ (P : Set V)).direction)
