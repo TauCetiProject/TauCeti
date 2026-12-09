@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.StrongLaw
+public import TauCeti.Analysis.Convex.FiniteMean
 -- Public: the statement is about `Measure.infinitePi`.
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
@@ -22,7 +23,8 @@ import TauCeti.Data.Nat.Pairing.Square
 Mathlib's `ProbabilityTheory.strong_law_ae` takes a sequence of pairwise independent, identically
 distributed, integrable random variables on an abstract probability space. The canonical carrier of
 such a sequence is the countable power `Measure.infinitePi fun _ : ℕ => Q` with its coordinate maps,
-and this file specializes the strong law to it. It also proves the infinite-mean extension for
+and this file specializes the strong law to it. It also states the strong law for the sample
+mean `TauCeti.finiteMean` and proves the infinite-mean extension for
 real variables whose positive part has infinite mean and whose negative part has finite mean: their
 averages tend almost surely to infinity. This form permits inverting sums in renewal and occupation
 limit theorems without a finite-mean hypothesis.
@@ -39,6 +41,8 @@ law then controls the averages over these corners.
 
 ## Main results
 
+* `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
+  distributed, integrable sequence converge almost surely to the common mean.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
 * `TauCeti.Probability.measurableSet_tendsto_average_integral` — the corresponding convergence
@@ -97,6 +101,20 @@ open Filter MeasureTheory ProbabilityTheory
 open scoped Topology
 
 namespace TauCeti
+
+/-- **Strong consistency of the sample mean.** For a pairwise independent, identically
+distributed sequence of integrable random vectors in a real Banach space, the sample mean of the
+first `R` terms converges almost surely to the mean. This is Etemadi's strong law of large
+numbers. -/
+theorem tendsto_finiteMean_ae {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] (Z : ℕ → Ω → E)
+    (hZ : Integrable (Z 0) μ) (hind : Pairwise fun i j ↦ Z i ⟂ᵢ[μ] Z j)
+    (hident : ∀ i, IdentDistrib (Z i) (Z 0) μ μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun R : ℕ ↦ finiteMean ℝ (fun r : Fin R ↦ Z r ω)) atTop (𝓝 μ[Z 0]) := by
+  filter_upwards [strong_law_ae Z hZ hind hident] with ω hω
+  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
+    Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
 
 namespace Probability
 

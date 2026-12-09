@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Mapping spaces into topological groups

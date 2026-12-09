@@ -66,7 +66,10 @@ domain `Ω`, shared with `TauCeti.CkHolderSpace`.
 * `TauCeti.CkHolderSpaceOn.instCompleteSpace`: completeness when the codomain is complete.
 * `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_contDiffOn_of_isCompact`: for `α ≤ 1`, a function
   that is `C^{k+1}` on a neighbourhood of a compact set containing `Ω` defines an element of
-  `C^{k,α}(Ω)`. `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_differentiableOn_of_holderOnWith`:
+  `C^{k,α}(Ω)`, and
+  `TauCeti.CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact`: a function
+  that is only `Cᵏ` there defines an element of `C^{k,0}(Ω)`.
+  `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_differentiableOn_of_holderOnWith`:
   for `α > 0` and bounded `Ω`, a bounded function that is differentiable on `Ω` with an `α`-Hölder
   derivative on `Ω` defines an element of `C^{1,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.restrictL`: restriction to a smaller open set, of operator norm at
@@ -607,6 +610,33 @@ theorem norm_apply_le_iteratedFDeriv_zero (f : CkHolderSpaceOn k α Ω F) (x : �
   rw [← norm_iteratedFDeriv_zero]
   exact (f.iteratedFDeriv 0).norm_coe_le_norm x
 
+/-- **The norm of a constant.** On a nonempty open set, an element of `C^{k,α}(Ω)` with constant
+value `c` has norm `‖c‖`: its value field has supremum norm `‖c‖`, its higher derivative fields
+vanish, and the Hölder seminorm of its `k`-th field is `0`. -/
+theorem norm_eq_norm_of_forall_apply_eq [Nonempty Ω] {f : CkHolderSpaceOn k α Ω F} {c : F}
+    (hf : ∀ x, f x = c) : ‖f‖ = ‖c‖ := by
+  have hfield (i : Fin (k + 1)) (x : Ω) :
+      f.iteratedFDeriv i x = _root_.iteratedFDeriv ℝ i (fun _ : E ↦ c) x :=
+    (f.iteratedFDeriv_eq (fun y ↦ (hf y).symm) i x).symm
+  -- Every derivative field is constant on `Ω`, and those of positive order vanish.
+  have hconst (i : Fin (k + 1)) (x y : Ω) : f.iteratedFDeriv i x = f.iteratedFDeriv i y := by
+    rw [hfield, hfield]
+    rcases eq_or_ne (i : ℕ) 0 with hi | hi
+    · rw [hi, iteratedFDeriv_zero_eq_comp, Function.comp_apply, Function.comp_apply]
+    · rw [iteratedFDeriv_const_of_ne hi, Pi.zero_apply, Pi.zero_apply]
+  have hzero (i : Fin k) : f.iteratedFDeriv i.succ = 0 := by
+    ext1 x
+    rw [hfield, iteratedFDeriv_const_of_ne (by simp), Pi.zero_apply, zero_apply]
+  have h0 : ‖f.iteratedFDeriv 0‖ = ‖c‖ := by
+    have hx (x : Ω) : ‖f.iteratedFDeriv 0 x‖ = ‖c‖ := by rw [norm_iteratedFDeriv_zero, hf]
+    obtain ⟨x₀⟩ := ‹Nonempty Ω›
+    exact le_antisymm ((BoundedContinuousFunction.norm_le (norm_nonneg c)).2 fun x ↦ (hx x).le)
+      ((hx x₀).symm.trans_le ((f.iteratedFDeriv 0).norm_coe_le_norm x₀))
+  have hsemi : nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F) = 0 :=
+    f.memHolder_iteratedFDeriv.nnHolderNorm_eq_zero.2 (hconst _)
+  simp only [norm_eq, hsemi, NNReal.coe_zero, add_zero, Fin.sum_univ_succ, hzero, norm_zero,
+    Finset.sum_const_zero, h0]
+
 /-- The iterated derivatives through order `k` of a function that agrees with an element of
 `C^{k,α}(Ω)` on `Ω` are controlled on `Ω` by the `C^{k,α}(Ω)` norm. -/
 theorem norm_iteratedFDeriv_apply_le (f : CkHolderSpaceOn k α Ω F) {g : E → F}
@@ -1142,11 +1172,10 @@ derivative is `α`-Hölder on `K`. -/
 theorem exists_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E} (hU : IsOpen U)
     (hg : ContDiffOn ℝ (k + 1) g U) (hK : IsCompact K) (hKU : K ⊆ U) (hΩK : (Ω : Set E) ⊆ K)
     (hα : α ≤ 1) : ∃ f : CkHolderSpaceOn k α Ω F, ∀ x : Ω, f x = g x := by
-  have hbdd : ∀ i ≤ k, ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C := fun i hi ↦ by
-    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
-      ((ContinuousOn.continuousOn_iteratedFDeriv hg hU (by exact_mod_cast hi.trans k.le_succ)).mono
-        hKU)
-    exact ⟨C, fun x ↦ hC x (hΩK x.property)⟩
+  obtain ⟨C, -, hC⟩ :=
+    (hg.of_le (by exact_mod_cast k.le_succ)).exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
+  have hbdd (i : ℕ) (hi : i ≤ k) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C :=
+    ⟨C, fun x ↦ hC i hi x (hΩK x.property)⟩
   -- Near each point of `K` the `k`-th derivative is `C¹`, hence `α`-Hölder on a ball.
   obtain ⟨δ, hδ, L, -, hL, -⟩ := hK.exists_holderOnWith_thickening_and_norm_le fun x hx ↦
     (((hg.contDiffAt (hU.mem_nhds (hKU hx))).iteratedFDeriv_right (m := 1) (i := k)
@@ -1155,6 +1184,23 @@ theorem exists_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E} (
     ⟨L, (hL.mono (hΩK.trans (Metric.self_subset_thickening hδ K))).holderWith⟩
   exact ⟨ofContDiffOn g ((hg.mono (hΩK.trans hKU)).of_le (by exact_mod_cast k.le_succ)) hbdd
     hholder, ofContDiffOn_apply g _ hbdd hholder⟩
+
+/-- **`Cᵏ` functions near a compact set are `C^{k,0}`.** A function that is `Cᵏ` on an open set
+`U` containing a compact set `K` defines an element of `C^{k,0}(Ω)` for every open `Ω ⊆ K`: its
+derivatives through order `k` are bounded on `K`, and a bound `C` on the `k`-th derivative bounds
+its oscillation, its Hölder seminorm of exponent `0`, by `2 C`. -/
+theorem exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E}
+    (hU : IsOpen U) (hg : ContDiffOn ℝ k g U) (hK : IsCompact K) (hKU : K ⊆ U)
+    (hΩK : (Ω : Set E) ⊆ K) : ∃ f : CkHolderSpaceOn k 0 Ω F, ∀ x : Ω, f x = g x := by
+  obtain ⟨C, -, hC⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
+  have hbdd (i : ℕ) (hi : i ≤ k) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ C :=
+    ⟨C, fun x ↦ hC i hi x (hΩK x.property)⟩
+  have hholder : MemHolder 0 fun x : Ω ↦ _root_.iteratedFDeriv ℝ k g x :=
+    ⟨_, holderWith_zero_of_nnnorm_le (M := C.toNNReal) fun x ↦ by
+      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
+      exact (hC k le_rfl x (hΩK x.property)).trans (le_max_left _ _)⟩
+  exact ⟨ofContDiffOn g (hg.mono (hΩK.trans hKU)) hbdd hholder,
+    ofContDiffOn_apply g _ hbdd hholder⟩
 
 end isCompact
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 
 /-!
 # The box tensor product of type `DA` bimodules over the idempotents
@@ -87,6 +88,9 @@ orthogonal. Each generator `z` of `Q` lies on the left in the summand of its ide
 
 ## Main results
 
+* `TauCeti.TypeDAStructure.sum_blockMatrix_eq_zero_of_isRightIdemCompatibleFamily`: sums over cuts
+  and paths of a family compatible with right idempotents do not leave the generators with
+  matching idempotents.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_isRightIdemCompatible`: the generators with
   matching idempotents are closed under the operations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero`: the operations of
@@ -131,6 +135,42 @@ section BoxTensor
 
 variable {idemA : Y → T}
 
+omit [DecidableEq Y] [Fintype Y] [CharP R 2] in
+/-- **Sums over cuts and paths do not leave the generators with matching idempotents.** Let `φ` be
+a family of coefficient matrices from `Y` to `Y'` compatible with right idempotents `idemA` and
+`idemA'` (`TauCeti.IsRightIdemCompatibleFamily`), such as the operations of a type `DA` bimodule
+compatible with right idempotents, or the coefficients of a homomorphism or a homotopy, and let
+the idempotents of `A` be orthogonal. Then the sum, over the cuts of `c₁, …, cₙ` and the paths of
+generators of `Q` from `z` to `z'`, of the coefficients of `φ` on the entries of the block matrix of
+`Q`, vanishes from `(y, z)` with `idemA y = Q.idem z` to `(y', z')` with `idemA' y' ≠ Q.idem z'`.
+With no block the path is constant, and `φ` preserves the right idempotents in length zero;
+otherwise the last input is an entry of `Q` to `z'`, which `ιA (idemA' y')` annihilates. These sums
+are the coefficients of `P ⊠ Q` (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`) and of the maps
+induced on it (`TauCeti.TypeDAHom.boxTypeDA_coeff_eq_sum`). -/
+theorem sum_blockMatrix_eq_zero_of_isRightIdemCompatibleFamily {Y' : Type*} {idemA' : Y' → T}
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B))
+    (hφ : IsRightIdemCompatibleFamily φ ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (K n : ℕ) (c : Fin n → C) {p : Y × Z} {q : Y' × Z}
+    (hp : idemA p.1 = Q.idem p.2) (hq : idemA' q.1 ≠ Q.idem q.2) :
+    (∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z,
+      if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w 0 = p.2 ∧ w (Fin.last k) = q.2 then
+        φ k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ)) p.1 q.1
+      else 0) = 0 := by
+  refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
+    fun w _ => ite_eq_right_iff.mpr fun hx => ?_
+  cases k with
+  | zero =>
+    -- With no block, the path of generators of `Q` is constant, and the length-zero coefficient
+    -- of `φ` preserves the right idempotents.
+    have hz : p.2 = q.2 := hx.2.2.1.symm.trans hx.2.2.2
+    exact hφ.coeff_zero_eq_zero _ fun h => hq (h.symm.trans (hp.trans (congrArg Q.idem hz)))
+  | succ k =>
+    -- The last input is an entry of `Q` to `q.2`, which `ιA (idemA' q.1)` annihilates.
+    rw [← hφ.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last k),
+      Matrix.zero_apply]
+    simp only [Function.update_self, Fin.succ_last, hx.2.2.2]
+    rw [← Q.blockMatrix_apply_mul_idem, mul_assoc, hιA _ _ (Ne.symm hq), mul_zero]
+
 /-- **The generators of `P ⊠ Q` over the idempotents are closed under the operations.** If `P` is
 compatible with right idempotents `idemA` and the idempotents of `A` are orthogonal, the
 coefficients of `P ⊠ Q` from a generator `(y, z)` with `idemA y = Q.idem z` to a generator
@@ -143,20 +183,7 @@ theorem boxTypeDACoeff_eq_zero_of_isRightIdemCompatible (hP : P.IsRightIdemCompa
     P.boxTypeDACoeff Q hdB n c p q = 0 := by
   obtain ⟨K, hK⟩ := hK
   rw [P.boxTypeDACoeff_eq_sum Q hdB hK]
-  refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
-    fun w _ => ite_eq_right_iff.mpr fun hx => ?_
-  cases k with
-  | zero =>
-    -- With no block, the path of generators of `Q` is constant, and `δ¹₁` of `P` preserves the
-    -- right idempotents.
-    have hz : p.2 = q.2 := hx.2.2.1.symm.trans hx.2.2.2
-    exact hP.coeff_zero_eq_zero _ fun h => hq (h.symm.trans (hp.trans (congrArg Q.idem hz)))
-  | succ k =>
-    -- The last input is an entry of `Q` to `q.2`, which `ιA (idemA q.1)` annihilates.
-    rw [← hP.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last k),
-      Matrix.zero_apply]
-    simp only [Function.update_self, Fin.succ_last, hx.2.2.2]
-    rw [← Q.blockMatrix_apply_mul_idem, mul_assoc, hιA _ _ (Ne.symm hq), mul_zero]
+  exact Q.sum_blockMatrix_eq_zero_of_isRightIdemCompatibleFamily P.coeff hP hιA K n c hp hq
 
 variable [DecidableEq T]
 

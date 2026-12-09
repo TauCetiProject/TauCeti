@@ -83,6 +83,8 @@ being the image of the `C^m` vector field `[V, U]` under the `C^n` quotient map 
 * `TauCeti.distributionLeviForm_restrict_mfderiv`: naturality, for a `C²` map whose differentials
   carry `D` onto `D'` near a point: the differential carries the Levi form of `D` to that of `D'`,
   up to the induced map `T_x M ⧸ D x → T_(f x) M' ⧸ D' (f x)` of quotients.
+* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism whose
+  differentials carry `D` onto `D'` preserves Levi forms.
 * `TauCeti.distributionLeviForm_standardContactDistribution_apply` and
   `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
   contact distribution `ker (dz - x dy)` on `ℝ³` sends its frame `∂_x`, `∂_y + x ∂_z` to
@@ -538,6 +540,31 @@ theorem distributionLeviForm_restrict_mfderiv (hD : IsContMDiffDistribution I 1 
     distributionLeviForm_apply hD le_rfl (hV'd.mpullback_vectorField hf hfx hn)
       (hW'd.mpullback_vectorField hf hfx hn) hVD hWD]
   simp [hbracket]
+
+/-- **A partial diffeomorphism carrying `D` onto `D'` preserves Levi forms.** The differential of a
+`C²` partial diffeomorphism `φ` whose differentials carry `D` onto `D'` at every point of its source
+carries the Levi form of `D` at a point `x` of its source to that of `D'` at `φ x`, through the map
+of quotients it induces. The target point is read as any `y` equal to `φ x`, to avoid transporting
+tangent spaces along the equality. -/
+theorem _root_.PartialDiffeomorph.distributionLeviForm_restrict_mfderiv
+    (φ : PartialDiffeomorph I I' M M' n) (hD : IsContMDiffDistribution I 1 k D)
+    (hD' : IsContMDiffDistribution I' 1 k' D') (hn : 2 ≤ n)
+    (hφ : ∀ x ∈ φ.source, (D x).map (mfderiv I I' φ x).toLinearMap = D' (φ x)) {x : M}
+    (hx : x ∈ φ.source) {y : M'} (hy : φ x = y)
+    (hle : D x ≤ (D' y).comap (mfderiv I I' φ x).toLinearMap) (u v : D x) :
+    distributionLeviForm D' y ((mfderiv I I' φ x).toLinearMap.restrict hle u)
+        ((mfderiv I I' φ x).toLinearMap.restrict hle v) =
+      (D x).mapQ (D' y) (mfderiv I I' φ x).toLinearMap hle (distributionLeviForm D x u v) := by
+  subst hy
+  have hn0 : n ≠ 0 := (lt_of_lt_of_le (by norm_num) hn).ne'
+  refine TauCeti.distributionLeviForm_restrict_mfderiv hD hD'
+    ((φ.contMDiffOn _ hx).contMDiffAt (φ.open_source.mem_nhds hx)) hn
+    (φ.isInvertible_mfderiv hn0 hx) _ ?_ u v
+  filter_upwards [φ.open_source.mem_nhds hx] with z hz w hw
+  rw [(φ.isLocalDiffeomorphAt I I' n hz).eq_comap_mfderiv_of_map_mfderiv_eq hn0 (hφ z hz),
+    Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    (φ.isInvertible_mfderiv hn0 hz).self_apply_inverse]
+  exact hw
 
 end NaturalityInvertible
 

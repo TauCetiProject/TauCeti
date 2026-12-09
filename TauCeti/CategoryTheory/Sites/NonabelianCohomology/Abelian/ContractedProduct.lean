@@ -441,7 +441,6 @@ private lemma toMulMulLeft_hom_app {U : Cᵒᵖ}
   simp only [toMulMulLeft, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
     comp_apply, ← tensorHom_id, tensorHom_hom_app, toMul_hom_app,
     ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
-  rw [toMul_hom_app x.1]
 
 variable {P Q R} in
 /-- The morphism `(P × Q) × R ⟶ P ∧ (Q ∧ R)` sends `((p, q), r)` to `[p, [q, r]]`. -/

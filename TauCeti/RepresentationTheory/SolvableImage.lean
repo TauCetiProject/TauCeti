@@ -42,9 +42,6 @@ residual Galois representations, where it survives the solvable base changes of 
   representation with nonsolvable image is irreducible.
 * `Representation.not_isSolvable_range_asGroupHom_comp_subtype`: restriction to a normal subgroup
   with solvable quotient keeps the image nonsolvable.
-* `Representation.isIrreducible_comp_subtype_of_not_isSolvable_range_asGroupHom`: a
-  two-dimensional representation with nonsolvable image stays irreducible on a normal subgroup
-  with solvable quotient.
 
 ## References
 
@@ -136,14 +133,5 @@ theorem not_isSolvable_range_asGroupHom_comp_subtype {ρ : Representation k G V}
   exact h (ρ.asGroupHom.isSolvable_range_of_isSolvable_map N)
 
 end Restriction
-
-/-- A two-dimensional representation with nonsolvable image stays irreducible on every normal
-subgroup with solvable quotient. -/
-theorem isIrreducible_comp_subtype_of_not_isSolvable_range_asGroupHom [Field k] [Module k V]
-    {ρ : Representation k G V} (hV : finrank k V = 2) (N : Subgroup G) [N.Normal]
-    [Group.IsSolvable (G ⧸ N)] (h : ¬ Group.IsSolvable ρ.asGroupHom.range) :
-    IsIrreducible (ρ.comp N.subtype) :=
-  isIrreducible_of_not_isSolvable_range_asGroupHom hV
-    (not_isSolvable_range_asGroupHom_comp_subtype N h)
 
 end Representation

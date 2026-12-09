@@ -87,7 +87,7 @@ theorem toContinuousMap_extendZero_complSingleton {K : Type*} [TopologicalSpace 
     (g : C₀({x : K // x ≠ x₀}, β)) :
     (extendZero (TauCeti.isOpenEmbedding_complSingleton x₀ isClosed_singleton)
       g).toContinuousMap =
-      g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm := by
+      g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm.toContinuousMap := by
   ext x
   by_cases hx : x = x₀
   · subst hx

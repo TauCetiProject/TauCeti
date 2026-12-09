@@ -88,7 +88,7 @@ variable (𝕜 : Type*) [RCLike 𝕜]
 
 /-- A compactly supported real function as a compactly supported `𝕜`-valued function. -/
 def realToRCLike (f : C_c(X, ℝ)) : C_c(X, 𝕜) where
-  toContinuousMap := ContinuousMap.realToRCLike 𝕜 f
+  toContinuousMap := ContinuousMap.realToRCLike 𝕜 f.toContinuousMap
   hasCompactSupport' := f.hasCompactSupport.comp_left (g := ((↑) : ℝ → 𝕜)) RCLike.ofReal_zero
 
 @[simp]

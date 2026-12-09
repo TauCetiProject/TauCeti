@@ -80,6 +80,8 @@ triple integral.
 * `TauCeti.Symbol.isAsymptoticSum_properAdjoint`: the adjoint expansion.
 * `TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`: on distributions, the adjoint symbol
   `a*` of a scalar symbol acts as the transpose of `Op(a)`, `Op(a*) T (φ) = T (conj (Op(a) φ))`.
+* `TauCeti.Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM`: if `Op(a') = φ Op(c*) ψ` on
+  test functions, then the adjoint of `a'` acts on distributions by `ψ Op(c) (φ ·)`.
 * `TauCeti.ClassicalSymbol.properAdjoint`: the adjoint of a properly supported classical symbol,
   with `TauCeti.ClassicalSymbol.principal_properAdjoint` and
   `TauCeti.ClassicalSymbol.isElliptic_properAdjoint_iff`.
@@ -436,6 +438,27 @@ theorem quantizeDistribution_properAdjoint_apply {a : Symbol n ℂ ℂ m}
         properAdjoint_properAdjoint ha hR]
   rw [quantizeDistribution_apply,
     ← quantizeTestFunctionCLM_properAdjoint (ha.properAdjoint hR) (lt_add_one R'), h]
+
+/-- **The adjoint of a localized adjoint.** If `Op(a') = φ₁ Op(c*) ψ₁` on test functions, then on
+distributions the adjoint `a'*` of `a'` acts by `Op(a'*) U = ψ₁ Op(c) (φ₁ U)`. -/
+theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM [FiniteDimensional ℂ V]
+    [FiniteDimensional ℂ W] {m' : ℝ} {a' : Symbol n V W m} {c : Symbol n W V m'} {R' ε r : ℝ}
+    (ha' : a'.HasNearDiagonalKernel R) (hR : R < R') (hc : c.HasNearDiagonalKernel ε)
+    (hεr : ε < r) {φ₁ ψ₁ : CoordinateSpace n → ℝ} (hφ₁ : ContDiff ℝ ∞ φ₁)
+    (hψ₁ : ContDiff ℝ ∞ ψ₁)
+    (htest : ∀ g, quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM hφ₁
+      (quantizeTestFunctionCLM (hc.properAdjoint hεr) (TestFunction.smulLeftCLM hψ₁ g)))
+    (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), W)) :
+    quantizeDistribution (ha'.properAdjoint hR) U = Distribution.smulLeftCLM hψ₁
+      (quantizeDistribution hc (Distribution.smulLeftCLM hφ₁ U)) := by
+  ext1 φ
+  refine ext_inner_left ℂ fun v ↦ ?_
+  rw [inner_quantizeDistribution_apply, adjointTestFunctionCLM_properAdjoint ha' hR, htest,
+    Distribution.smulLeftCLM_apply, inner_quantizeDistribution_apply,
+    ← quantizeTestFunctionCLM_properAdjoint hc hεr, Distribution.innerPairing_smulLeftCLM]
+  congr 3
+  refine TestFunction.ext fun y ↦ ?_
+  simp [TestFunction.smulLeftCLM_apply, smul_smul]
 
 end Transpose
 

@@ -56,6 +56,11 @@ pieces of the smaller one (`TauCeti.InternalGrading.quotientHomologyProdPieceEqu
   (`TauCeti.InternalGrading.isHomogeneous_homologyπ`).
 * `TauCeti.InternalGrading.smul_mem_homology_piece`: a scalar moving the degree of `M` by `q`
   moves the degree of the homology by `q`.
+* `TauCeti.InternalGrading.map_homology_restrictScalars_piece`: restricting the scalars of `d` to
+  `R` does not change the graded homology.
+* `TauCeti.InternalGrading.homologyMap_mem_homology_piece` and
+  `TauCeti.InternalGrading.isHomogeneous_homologyMap`: a chain map moving degrees by `a` induces a
+  map on homology moving degrees by `a`.
 * `TauCeti.InternalGrading.mem_quotientHomology_piece_iff`: a class of quotient homology is
   homogeneous of degree `p` exactly when it is the class of an element of degree `p`.
 * `TauCeti.InternalGrading.isHomogeneous_quotientHomologyProdEquiv`: the splitting along a
@@ -138,7 +143,61 @@ theorem smul_mem_homology_piece {s : S} {q : ι}
   rw [← map_smul]
   exact G.homologyπ_mem_homology_piece hhom hd (z := s • z) (hs hz)
 
+/-- **Restricting the scalars of `d` does not change the graded homology.** The identification
+`LinearMap.homologyRestrictScalarsEquiv` of the homology of `d`, viewed as an `R`-linear map, with
+the homology of `d` carries the degree-`p` piece of one homology grading onto that of the other. -/
+theorem map_homology_restrictScalars_piece
+    (hd' : d.restrictScalars R ∘ₗ d.restrictScalars R = 0) (p : ι) :
+    ((G.homology (hhom.restrictScalars R) hd').piece p).map
+        (d.homologyRestrictScalarsEquiv R hd).toLinearMap =
+      (G.homology hhom hd).piece p := by
+  ext y
+  simp only [Submodule.mem_map, G.mem_homology_piece_iff, LinearEquiv.coe_toLinearMap,
+    LinearMap.homologyπ_apply]
+  -- The cycles of `d.restrictScalars R` and of `d` have the same carrier, `d.restrictScalars R`
+  -- being `d` as a function (`LinearMap.ker_restrictScalars`), so `⟨z, z.property⟩` moves a cycle
+  -- from one kernel to the other. The degree condition `hz` is on the underlying element of `M`,
+  -- so it is the same statement for both.
+  constructor
+  · rintro ⟨-, ⟨z, hz, rfl⟩, rfl⟩
+    exact ⟨⟨z, z.property⟩, hz, (d.homologyRestrictScalarsEquiv_mk R hd z).symm⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨_, ⟨⟨z, z.property⟩, hz, rfl⟩, d.homologyRestrictScalarsEquiv_mk R hd _⟩
+
 end Ring
+
+section HomologyMap
+
+variable {N T : Type*} [Ring R] [Ring S] [Ring T] [SMul R S] [SMul R T] {σ : S →+* T}
+  [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommGroup N] [Module R N] [Module T N] [IsScalarTower R T N]
+  (GM : InternalGrading R M ι) (GN : InternalGrading R N ι) {r r' : ι}
+  {d : M →ₗ[S] M} {e : N →ₗ[T] N} (hdG : LinearMap.IsHomogeneous d GM.piece GM.piece r)
+  (heG : LinearMap.IsHomogeneous e GN.piece GN.piece r') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+
+/-- **A chain map moving degrees by `a` moves the degrees of homology by `a`.** If `f` commutes
+with the differentials and sends the degree-`p` piece of `M` into the degree-`(p + a)` piece of
+`N`, then the induced map on homology sends classes of degree `p` to classes of degree `p + a`.
+This is stated on elements, since `f` may be semilinear. -/
+theorem homologyMap_mem_homology_piece {f : M →ₛₗ[σ] N} (hf : f ∘ₛₗ d = e ∘ₛₗ f) {a : ι}
+    (hfG : ∀ ⦃p : ι⦄ ⦃x : M⦄, x ∈ GM.piece p → f x ∈ GN.piece (p + a)) {p : ι}
+    {y : d.homology hd} (hy : y ∈ (GM.homology hdG hd).piece p) :
+    LinearMap.homologyMap f hd he hf y ∈ (GN.homology heG he).piece (p + a) := by
+  obtain ⟨⟨z, hz⟩, hzp, rfl⟩ := (GM.mem_homology_piece_iff hdG hd).mp hy
+  rw [LinearMap.homologyMap_homologyπ]
+  exact GN.homologyπ_mem_homology_piece heG he (hfG hzp)
+
+/-- **A homogeneous chain map induces a homogeneous map on homology**, of the same degree. -/
+theorem isHomogeneous_homologyMap [Module S N] [IsScalarTower R S N] {e : N →ₗ[S] N}
+    (heG : LinearMap.IsHomogeneous e GN.piece GN.piece r') (he : e ∘ₗ e = 0) {f : M →ₗ[S] N}
+    (hf : f ∘ₗ d = e ∘ₗ f) {a : ι}
+    (hfG : LinearMap.IsHomogeneous f GM.piece GN.piece a) :
+    LinearMap.IsHomogeneous (LinearMap.homologyMap f hd he hf) (GM.homology hdG hd).piece
+      (GN.homology heG he).piece a :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hy =>
+    GM.homologyMap_mem_homology_piece GN hdG heG hd he hf (fun _ _ hx => hfG.map_mem hx) hy
+
+end HomologyMap
 
 section QuotientHomology
 
@@ -227,7 +286,7 @@ theorem isHomogeneous_quotientHomologyProdEquiv :
   obtain ⟨b, hbp, hb, rfl⟩ := (G.mem_quotientHomology_piece_iff hdG hd hN hNG).1 hxy.2
   have hhb : h b ∈ G.piece p := by
     simpa only [neg_add_cancel_right] using hhG.map_mem hbp
-  rw [add_zero, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+  rw [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
     LinearMap.quotientHomologyClass_def, LinearMap.quotientHomologyClass_def,
     LinearMap.quotientHomologyProdEquiv_mk hd hN hN' hNN' hvN' hN'N hh hreg hhom a b ha hb]
   have hab : d (a + h b) ∈ N' := by

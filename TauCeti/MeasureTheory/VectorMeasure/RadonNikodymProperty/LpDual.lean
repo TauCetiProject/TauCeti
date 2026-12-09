@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
@@ -369,9 +370,8 @@ private theorem HasRNPWith.exists_aestronglyMeasurable_density [SigmaFinite μ]
       hs _ ⟨mem_spanningSetsIndex μ s, hsT⟩)] with s hs
     exact hs
   refine ⟨G, ?_, fun T hT hμT ↦ ⟨D T hT hμT, hD _ _ _, hG T hT hμT, hΦD _ _ _⟩⟩
-  rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
-  exact fun n ↦ (hD _ _ _).aestronglyMeasurable.restrict.congr
-    (hG _ (measurableSet_spanningSets μ n) (measure_spanningSets_lt_top μ n).ne).symm
+  exact aestronglyMeasurable_of_forall_restrict fun T hT hμT ↦
+    (hD _ _ _).aestronglyMeasurable.restrict.congr (hG T hT hμT.ne).symm
 
 /-- The `L^q` bound for a density of a functional on `Lᵖ(μ; X)`, on a σ-finite measure space. -/
 private theorem eLpNorm_le_of_forall_ae_eq [SigmaFinite μ] [p.HolderConjugate q]

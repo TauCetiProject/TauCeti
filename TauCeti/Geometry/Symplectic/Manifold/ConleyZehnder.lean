@@ -75,6 +75,8 @@ index of the capped orbit, which grades the generators of the capped Floer compl
   square, with change of frame a loop on every segment and constant along the far edge, give the
   same index.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_eq`: independence of the frame over a cap.
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_symm`: along the reversed loop, in the
+  reversed frame, the family `Φ'(t) = Φ(1 - t) Φ(1)⁻¹` has the opposite index.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`: existence of symplectic frames,
   and `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame_loop` of periodic ones along
   loops.
@@ -303,6 +305,36 @@ theorem frameConleyZehnderIndex_trans [FiniteDimensional ℝ W] [FiniteDimension
     ext v
     rw [Path.map_coe, Function.comp_apply]
     simp
+
+/-- **The reflection identity along a loop.** Let `χ` be a symplectic frame along `γ`, and `Φ` a
+family of linear maps along `γ` preserving `σ` which starts at the identity, such as the
+linearized flow along a one-periodic orbit. Along the reversed loop `t ↦ γ (1 - t)`, read in the
+reversed frame `t ↦ χ (1 - t)`, a family `Φ'` with `Φ'(t) ∘ Φ(1) = Φ(1 - t)`, that is
+`Φ'(t) = Φ(1 - t) Φ(1)⁻¹`, has the opposite Conley–Zehnder index. For the linearized flow of a
+Hamiltonian `H` along a one-periodic orbit `x`, `Φ'` is the linearized flow of the reflected
+Hamiltonian `H∨_t = -H_{-t}` along the reflected orbit `x∨(t) = x(-t)`. -/
+theorem frameConleyZehnderIndex_comp_symm [FiniteDimensional ℝ W]
+    (hχ : IsSymplecticFrame σ ω₀ γ χ)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
+    {Φ' : ∀ t, TangentSpace I (γ (unitInterval.symm 0)) ≃L[ℝ]
+      TangentSpace I (γ (unitInterval.symm t))}
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ (unitInterval.symm 0)) ↦
+      (⟨γ (unitInterval.symm q.1), Φ' q.1 q.2⟩ : TangentBundle I M))
+    (hΦ'σ : ∀ t u v, σ.eval₂ (γ (unitInterval.symm t)) (Φ' t u) (Φ' t v) =
+      σ.eval₂ (γ (unitInterval.symm 0)) u v)
+    (hΦ'Φ : ∀ t v, Φ' t (Φ 1 v) = Φ (unitInterval.symm t) v) :
+    frameConleyZehnderIndex ω₀ (γ := γ ∘ unitInterval.symm)
+        (hχ.comp unitInterval.continuous_symm) hΦ' hΦ'σ =
+      -frameConleyZehnderIndex ω₀ hχ hΦ hΦσ := by
+  rw [frameConleyZehnderIndex_def, frameConleyZehnderIndex_def]
+  refine ω₀.conleyZehnderIndex_eq_neg_of_apply_apply_eq _ _ _ _ ?_ fun t v ↦ ?_
+  · ext v
+    simp [hΦ₀]
+  · -- `χ(1 - t)⁻¹ Φ'(t) χ(1) χ(1)⁻¹ Φ(1) χ(0) = χ(1 - t)⁻¹ Φ(1 - t) χ(0)`.
+    have h₁ (w : W) : χ (unitInterval.symm 0) w = χ 1 w := by rw [unitInterval.symm_zero]
+    simpa [h₁] using hΦ'Φ t (χ 0 v)
 
 /-- **The index of a nondegenerate return map is an integer.** Let `χ` be a symplectic frame along
 `γ` carried from its value at the start to its value at the end by a map

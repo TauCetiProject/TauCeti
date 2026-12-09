@@ -52,7 +52,8 @@ that `d₀` and the rows of the linearization form a complex, with the gauge-fix
   `d₀,c* d₀ f = -Δ f + c |ψ|² f / 4`
   (`flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor`), and under the dilation
   `z ↦ x₀ + t • z` the row at coupling `t² c` of the pulled-back fields is `t²` times the row at
-  coupling `c` (`flatCoupledDeformationGauge_comp_add_smul`).
+  coupling `c` (`flatCoupledDeformationGauge_comp_add_smul`). It is linear in the variation
+  (`flatCoupledDeformationGauge_smul`, `flatCoupledDeformationGauge_add`).
 * **Comparison with the plane.** At the pullback `(b_x, α_x u₀)` of a plane field `x`, the gauge
   action of a phase `φ` pulled back along the normal coordinate `z` is the normal model of the
   plane gauge direction `TauCeti.Vortex.gaugeDirection x φ`, the infinitesimal gauge action of
@@ -223,6 +224,25 @@ theorem flatCoupledDeformationGauge_smul (c t : ℝ) (b' : V → V [⋀^Fin 1]�
   simp only [flatCoupledDeformationGauge_def, hk, ← Finset.mul_sum, re_inner_coe_smul]
   ring
 
+/-- The gauge-fixing row at coupling `c` is additive in the variation `(b', ζ)`, for connection
+variations differentiable at the point. -/
+theorem flatCoupledDeformationGauge_add (c : ℝ) {b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ}
+    (ψ : V → positiveHalfSpinors o ρ) {ζ₁ ζ₂ : V → positiveHalfSpinors o ρ} {y : V}
+    (hb₁ : DifferentiableAt ℝ b₁ y) (hb₂ : DifferentiableAt ℝ b₂ y) :
+    flatCoupledDeformationGauge e c (b₁ + b₂) ψ (ζ₁ + ζ₂) y =
+      flatCoupledDeformationGauge e c b₁ ψ ζ₁ y + flatCoupledDeformationGauge e c b₂ ψ ζ₂ y := by
+  have hk (k : Fin 4) : fderiv ℝ (fun y' ↦ (b₁ + b₂) y' (fun _ ↦ e k)) y (e k) =
+      fderiv ℝ (fun y' ↦ b₁ y' (fun _ ↦ e k)) y (e k) +
+        fderiv ℝ (fun y' ↦ b₂ y' (fun _ ↦ e k)) y (e k) := by
+    rw [fderiv_continuousAlternatingMap_apply_const_apply (hb₁.add hb₂),
+      fderiv_continuousAlternatingMap_apply_const_apply hb₁,
+      fderiv_continuousAlternatingMap_apply_const_apply hb₂, fderiv_add hb₁ hb₂,
+      add_apply, add_apply]
+  rw [flatCoupledDeformationGauge_def, flatCoupledDeformationGauge_def,
+    flatCoupledDeformationGauge_def, Finset.sum_congr rfl fun k _ ↦ hk k, Finset.sum_add_distrib]
+  simp only [Pi.add_apply, Submodule.coe_add, inner_add_right, Complex.add_re]
+  ring
+
 /-- The gauge-fixing row at coupling `c` vanishes on the zero variation. -/
 @[simp]
 theorem flatCoupledDeformationGauge_zero (c : ℝ) (ψ : V → positiveHalfSpinors o ρ) (y : V) :
@@ -315,7 +335,7 @@ theorem flatDeformationDirac_neg_differentialOneForm_flatGaugeSpinor
   rw [fderiv_coe_flatGaugeSpinor_apply hf hψ, coe_flatGaugeSpinor, covariantDeriv_apply,
     ← LinearMap.map_smul (ρ (ι Q (e k)))]
   congr 1
-  simp only [Pi.neg_apply, ContinuousAlternatingMap.neg_apply, differentialOneForm_apply,
+  simp only [Pi.neg_apply, neg_apply, differentialOneForm_apply,
     ofReal_neg, smul_add, smul_smul, ← Complex.coe_smul]
   module
 
@@ -347,7 +367,7 @@ private theorem mul_flatDeformationGauge_eq {b' : V → V [⋀^Fin 1]→L[ℝ] �
   have hinner : (⟪(flatGaugeSpinor f ψ y : W), (ζ y : W)⟫_ℂ).re =
       f y * (⟪I • (ψ y : W), (ζ y : W)⟫_ℂ).re := by
     rw [coe_flatGaugeSpinor, mul_smul, inner_smul_left, conj_ofReal, re_ofReal_mul]
-  simp only [flatDeformationGauge_def, hinner, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [flatDeformationGauge_def, hinner, Pi.neg_apply, neg_apply,
     differentialOneForm_apply, fderiv_fun_mul hf (hbk _), add_apply,
     smul_apply, smul_eq_mul, Finset.sum_add_distrib,
     neg_mul, Finset.sum_neg_distrib]
@@ -431,7 +451,7 @@ theorem neg_differentialOneForm_comp_normalCoord (x : ℂ → EuclideanSpace ℝ
     apply Complex.ext <;> simp
   rw [hv, normalConnection_apply, normalCoord_re, normalCoord_im,
     Vortex.gaugeDirection_apply_zero, Vortex.gaugeDirection_apply_one,
-    ContinuousAlternatingMap.neg_apply, differentialOneForm_apply, Function.comp_def,
+    neg_apply, differentialOneForm_apply, Function.comp_def,
     fderiv_comp_normalCoord_apply hφ, hz, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   ring
 

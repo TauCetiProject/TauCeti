@@ -70,6 +70,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   tangent-lifted action covers `ξ_M`.
 * `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the curve `t ↦ exp(t ξ) • x` is an
   integral curve of `ξ_M`, so `ξ_M` generates the flow `(t, x) ↦ exp(t ξ) • x`.
+* `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
+  one-parameter subgroup `t ↦ exp (t v)` is an integral curve of the right-invariant field `v^R`.
 * `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt`: a map sends `ξ_M(x)` to the
   derivative at `t = 0` of its values along `t ↦ exp(t ξ) • x`.
 * `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
@@ -87,6 +89,10 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   (`TauCeti.finrank_orbitTangent_fundamental_smul`) and the fundamental vector fields span
   `T_{g • x} M` exactly when they span `T_x M`
   (`TauCeti.orbitTangent_fundamental_smul_eq_top_iff`).
+* `TauCeti.orbitTangent_fundamental_eq_map`,
+  `TauCeti.isotropy_fundamental_eq_of_apply_fundamental_eq`: a linear map `A : T_x M → T_y N`
+  sending each `ξ_M(x)` to `ξ_N(y)` carries `𝔤 · x` onto `𝔤 · y`, and if it is injective, `x` and
+  `y` have the same isotropy algebra.
 * `TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`: the tangent representation of the
   stabilizer of `x` preserves the orbit tangent space `𝔤 · x`.
 * `TauCeti.InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff`: `ξ_M` vanishes identically
@@ -600,6 +606,19 @@ theorem isMIntegralCurve_mulInvariantExp_smul_smul [CompleteSpace E]
     (one_smul ℝ _)).trans (key (mulInvariantExp ((t - t) • ξ)) (by simp))).trans
       (one_smul ℝ _).symm
 
+/-- **One-parameter subgroups are integral curves of right-invariant fields.** The one-parameter
+subgroup `t ↦ exp (t v)`, the integral curve through `1` of the left-invariant field `v^L`, is also
+an integral curve of the right-invariant field `v^R`: it is the exponential flow through `1` of the
+action of `G` on itself by left multiplication, whose fundamental vector field is `v^R`. -/
+theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField
+    [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+    (v : GroupLieAlgebra I G) :
+    IsMIntegralCurve (mulInvariantIntegralCurve v 1) (mulRightInvariantVectorField (I := I) v) := by
+  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by norm_num)
+  have h := isMIntegralCurve_mulInvariantExp_smul_smul (I' := I) v (1 : G)
+  simpa only [smul_eq_mul, mul_one, mulInvariantExp_smul,
+    fundamentalVectorField_eq_mulRightInvariantVectorField] using h
+
 /-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → F` is
 differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at `t = 0`, then the
 differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
@@ -838,6 +857,18 @@ theorem isotropy_fundamental_eq_of_map_smul (hφ : MDifferentiableAt I' J φ x)
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
       (by simp)) hφx, hξ, map_zero]
 
+/-- **Isotropy algebras under a linear map matching the orbit directions.** An injective linear
+map `A : T_x M → T_y N` sending each orbit direction `ξ_M(x)` to `ξ_N(y)` shows that `x` and `y`
+have the same isotropy algebra. -/
+theorem isotropy_fundamental_eq_of_apply_fundamental_eq {y : N}
+    {A : TangentSpace I' x →L[ℝ] TangentSpace J y} (hA : Function.Injective A)
+    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I' M ξ x) =
+      InfinitesimalAction.fundamental I G J N ξ y) :
+    (InfinitesimalAction.fundamental I G J N).isotropy y =
+      (InfinitesimalAction.fundamental I G I' M).isotropy x := by
+  ext ξ
+  simp only [InfinitesimalAction.mem_isotropy_iff, ← hAG, map_eq_zero_iff A hA]
+
 end Equivariant
 
 section Homomorphism
@@ -938,6 +969,27 @@ theorem orbitTangent_fundamental_smul_eq_top_iff (g : G) (x : M) :
     (Diffeomorph.smul I I' 1 g).isInvertible_mfderiv one_ne_zero
   rw [orbitTangent_fundamental_smul, ← he]
   exact Submodule.map_eq_top_iff (e := e.toLinearEquiv)
+
+section LinearMap
+
+variable {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [TopologicalSpace HN] {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace HN N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
+
+/-- **Orbit tangent spaces under a linear map matching the orbit directions.** A linear map
+`A : T_x M → T_y N` sending each orbit direction `ξ_M(x)` to `ξ_N(y)` carries the orbit tangent
+space `𝔤 · x` onto `𝔤 · y`. -/
+theorem orbitTangent_fundamental_eq_map {x : M} {y : N}
+    {A : TangentSpace I' x →L[ℝ] TangentSpace J y}
+    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I' M ξ x) =
+      InfinitesimalAction.fundamental I G J N ξ y) :
+    (InfinitesimalAction.fundamental I G J N).orbitTangent y =
+      ((InfinitesimalAction.fundamental I G I' M).orbitTangent x).map A.toLinearMap := by
+  ext v
+  simp only [InfinitesimalAction.mem_orbitTangent_iff, Submodule.mem_map, ← hAG]
+  exact ⟨fun ⟨Z, hZ⟩ ↦ ⟨_, ⟨Z, rfl⟩, hZ⟩, fun ⟨_, ⟨Z, hZ⟩, h⟩ ↦ ⟨Z, hZ ▸ h⟩⟩
+
+end LinearMap
 
 /-- **The stabilizer preserves the orbit tangent space.** The tangent representation
 `g ↦ dg_x` of the stabilizer of `x` maps the orbit tangent space `𝔤 · x` of the fundamental vector

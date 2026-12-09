@@ -236,8 +236,7 @@ theorem quantizeTempered_cutoffTempered (ha : a.HasNearDiagonalKernel R) (hp : p
         Metric.cthickening R (tsupport ψ) := by
     refine (tsupport_adjointTestFunctionCLM_subset ha _).trans
       (Metric.cthickening_subset_of_subset R ?_)
-    rw [TestFunction.postcompCLM_apply]
-    refine (tsupport_comp_subset (map_zero _) _).trans (closure_mono fun y hy ↦ ?_)
+    refine (TestFunction.tsupport_postcompCLM_subset _ _).trans (closure_mono fun y hy ↦ ?_)
     rw [Function.mem_support] at hy ⊢
     exact left_ne_zero_of_mul (hg y ▸ hy)
   by_cases hx : x ∈ Metric.cthickening R (tsupport ψ)

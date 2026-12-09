@@ -125,4 +125,19 @@ theorem hasLaw_renewalCountNat_sub_poissonMeasure
     (measurable_pi_apply s)
   exact h.symm.hasLaw (hasLaw_renewalCountNat_poissonMeasure hindep hlaw s)
 
+/-- The count increment `N t - N s` has Poisson law with mean `r * (t - s)`. For `t ≤ s` both
+sides are degenerate: the truncated difference of counts and the mean both vanish. -/
+theorem hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure
+    (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (s t : ℝ≥0) :
+    HasLaw (fun ω ↦ renewalCountNat T t ω - renewalCountNat T s ω)
+      (poissonMeasure (r * (t - s))) P := by
+  rcases le_total s t with hst | hts
+  · have h := hasLaw_renewalCountNat_sub_poissonMeasure hT hindep hlaw s (t - s)
+    rwa [add_tsub_cancel_of_le hst] at h
+  · have := hindep.isProbabilityMeasure
+    rw [tsub_eq_zero_of_le hts, mul_zero, poissonMeasure_zero]
+    exact hasLaw_dirac_of_ae_eq (ae_of_all _ fun ω ↦
+      Nat.sub_eq_zero_of_le (monotone_renewalCountNat T ω hts))
+
 end TauCeti.Probability

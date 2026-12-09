@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
 # The asymptotic operator of a Hamiltonian orbit
@@ -892,7 +893,8 @@ theorem eq_zero_of_stationaryCylinderOperator_eq_zero (hJ : ∀ t, ω.Compatible
   -- Hence `∂s ξ` vanishes on every slice `[0, 1]`, and by periodicity everywhere.
   have hs0 (s t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : fderiv ℝ ξ (s, t) stdComplexLineReal = 0 := by
     have hz := eqOn_zero_of_setIntegral_rect_eq_zero (show s - 1 < s + 1 by linarith)
-      zero_lt_one hfc hf0 (by rw [hid (by linarith), hΦ, hΦ, sub_self])
+      zero_lt_one hfc.continuousOn (fun z _ ↦ hf0 z)
+      (by rw [hid (by linarith), hΦ, hΦ, sub_self])
       (show (s, t) ∈ Icc (s - 1) (s + 1) ×ˢ Icc 0 1 from ⟨⟨by linarith, by linarith⟩, ht⟩)
     by_contra hne
     have h₁ := (hJ t).associated_pos hne
@@ -1066,6 +1068,22 @@ theorem exists_loop_eq_fderiv_hamiltonianVectorField (ω : SymplecticForm V) {H 
   refine ⟨⟨hper.lift, (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2 hf.continuous⟩,
     fun t ↦ hper.lift_coe t, ?_⟩
   simpa only [ContinuousMap.coe_mk, hper.lift_coe] using hf
+
+/-- **Linearized Hamiltonian vector fields along a periodic family form a path of loops.** For a
+jointly `C²` family of Hamiltonians `K_{(s, t)}` on the cylinder and a continuous map `v`, both of
+period one in `t`, the linearized Hamiltonian vector fields `dX_{K_{(s, t)}}(v(s, t))` descend to a
+continuous path `s ↦ S(s)` of continuous loops on the circle `ℝ / ℤ`. -/
+theorem exists_continuous_eq_fderiv_hamiltonianVectorField (ω : SymplecticForm V)
+    {K : ℝ × ℝ → V → ℝ} (hK : ContDiff ℝ 2 (uncurry K))
+    (hKp : ∀ s t, K (s, t + 1) = K (s, t)) {v : ℝ × ℝ → V} (hv : Continuous v)
+    (hvp : ∀ s t, v (s, t + 1) = v (s, t)) :
+    ∃ S : ℝ → C(AddCircle (1 : ℝ), V →L[ℝ] V), Continuous S ∧
+      ∀ z : ℝ × ℝ, S z.1 z.2 = fderiv ℝ (ω.hamiltonianVectorField (K z)) (v z) := by
+  have hg : Continuous fun z : ℝ × ℝ ↦ fderiv ℝ (ω.hamiltonianVectorField (K z)) (v z) :=
+    (ContDiff.fderiv (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hK)
+      (contDiff_zero.2 hv) le_rfl).continuous
+  let L := AddCircle.liftCurry (p := (1 : ℝ)) _ hg fun s t ↦ by simp only [hKp, hvp]
+  exact ⟨L, L.continuous, fun z ↦ AddCircle.liftCurry_apply_coe _ hg _ z.1 z.2⟩
 
 section Sobolev
 

@@ -1,0 +1,461 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Analytic.Constructions
+public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
+
+/-!
+# Holomorphic functions of a weight for `U(ε)`
+
+Let `n` be a finite index type, `ε : n → ℤˣ` a sign vector with unitary group
+`U(ε) = TauCeti.Fock.unitaryGroup ε`, `o : n → ℤ` an ordering of the indices, and
+`u : Φ → n → ℤ` a family of weights indexed by a finite type `Φ`. This file sets up the
+holomorphic-weight layer of the holomorphic discrete series of `U(ε)`:
+
+* the sign and gap conditions `TauCeti.DiscreteSeries.IsPosFirstOrder ε o` (the indices of
+  sign `+1` come first in the order `o`) and `TauCeti.DiscreteSeries.HasHolGap ε w γ` (a weight
+  jumps by at least `γ` from the positive block to the negative block);
+* holomorphic functions of weight `u`,
+  `TauCeti.DiscreteSeries.IsHolOfWeight ε o u F`: a function `F` on `U(ε)^Φ` that extends to a
+  function `F'` on tuples of matrices, analytic at every product `h * b` with `h ∈ U(ε)^Φ` and
+  `b` a tuple of elements of the block triangular group `TauCeti.blockTriangularGroup ℂ o`,
+  transforming by
+  `F'(h * b) = (∏ τ, Matrix.diagChar (u τ) (b τ)) * F h`; an optional second sign vector `ε'`
+  (default `1`, for which the restriction is vacuous) restricts the conditions to pairs
+  `(h, b)` whose components are block diagonal for `ε'`;
+* the minor quotients `TauCeti.DiscreteSeries.holMinors ε w b` and
+  `TauCeti.DiscreteSeries.holMinorsPi ε u h` built from `Matrix.principalMinorProd`.
+
+The layer's basic constructions live with their canonical topics: the diagonal character
+`Matrix.diagChar` beside `Matrix.principalMinorProd`, the block triangular group
+`TauCeti.blockTriangularGroup` with the general linear group, and the block diagonal algebra
+`TauCeti.Fock.blockDiagonalSubalgebra` and the diagonal torus `TauCeti.Fock.diagTorus` beside
+`TauCeti.Fock.unitaryGroup` in the Fock model.
+
+The companion dominance notion, `TauCeti.IsKDominant ε o w` (a weight does not increase along
+`o` within a sign block), already lives in
+`TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant` and is reused unchanged: it is
+the same condition as `New.IsKDominant` of the source.
+
+## Main definitions
+
+* `TauCeti.DiscreteSeries.IsPosFirstOrder`, `TauCeti.DiscreteSeries.HasHolGap`: the sign
+  order and holomorphic gap conditions.
+* `TauCeti.DiscreteSeries.IsHolOfWeight`: holomorphic functions of a weight.
+* `TauCeti.DiscreteSeries.holMinors`, `TauCeti.DiscreteSeries.holMinorsPi`: quotients of
+  products of principal minors, with `holMinors_one`, `holMinorsPi_one`, `holMinorsPi_eq_div`,
+  `holMinors_diagonal_mul`, and `holMinorsPi_diagTorus_mul`.
+* `TauCeti.DiscreteSeries.IsHolOfWeight.sum`, `TauCeti.DiscreteSeries.IsHolOfWeight.mul`:
+  closure of holomorphic functions of a weight under finite linear combinations and products.
+* `TauCeti.DiscreteSeries.isHolOfWeight_principalMinorProd`: for invertible `y`,
+  `h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`; the analyticity
+  input is `Matrix.analyticAt_principalMinorProd`.
+* `TauCeti.DiscreteSeries.IsPosFirstOrder.isKDominant_shift`: shifting a `K`-dominant weight on
+  the positive block makes both the shifted weight and the shift globally dominant for `o`.
+* `TauCeti.DiscreteSeries.principalMinorProd_ite_ne_zero`,
+  `TauCeti.DiscreteSeries.isHolOfWeight_holMinorsPi`: the denominator of `holMinorsPi` does not
+  vanish on `U(ε)^Φ`, and `holMinorsPi ε u` is holomorphic of weight `u` for a positive-first
+  ordering `o` and weights `u` that are `K`-dominant for `o`.
+
+## References
+
+* M. Flensted-Jensen, *Discrete series for semisimple symmetric spaces*, Ann. of Math. 111
+  (1980), 253–311.
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0): the definitions of this file follow `New.IsPosFirstOrder`, `New.HasHolGap`,
+  `New.IsHolOfWeight`, `New.holMinors` and `New.holMinorsPi` in
+  `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, the closure lemmas `IsHolOfWeight.sum` and
+  `IsHolOfWeight.mul` follow `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`,
+  `isHolOfWeight_principalMinorProd` follows `isHolOfWeight_weightMinors` in
+  `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, and
+  the minor-quotient, shift and holomorphy lemmas follow `holMinorsPi_one`,
+  `holMinorsPi_eq_div`, `holMinorsPi_diagTorus_mul`, `IsPosFirstOrder.isKDominant_shift` and
+  `isHolOfWeight_holMinorsPi` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`, with
+  `New.weightMinors` replaced by `Matrix.principalMinorProd` and `New.USign ε` by
+  `TauCeti.Fock.unitaryGroup ε`; the source's `New.IsBorelMatrix` corresponds to the existing
+  `TauCeti.blockTriangularGroup` rather than a port here.
+-/
+
+public section
+
+namespace TauCeti.DiscreteSeries
+
+variable {n Φ : Type*} [Fintype n] [DecidableEq n] [Fintype Φ]
+
+omit [Fintype n] [DecidableEq n] [Fintype Φ] in
+/-- The ordering `o : n → ℤ` is **positive-first** for the sign vector `ε : n → ℤˣ` if it is
+injective and puts every index of sign `+1` before every index of sign `-1`. -/
+def IsPosFirstOrder (ε : n → ℤˣ) (o : n → ℤ) : Prop :=
+  Function.Injective o ∧ ∀ i j : n, ε i = 1 → ε j = -1 → o i < o j
+
+omit [Fintype n] [DecidableEq n] [Fintype Φ] in
+/-- Characterization of `TauCeti.DiscreteSeries.IsPosFirstOrder` as injectivity of the order
+plus the positive-before-negative condition. -/
+theorem isPosFirstOrder_iff {ε : n → ℤˣ} {o : n → ℤ} :
+    IsPosFirstOrder ε o ↔
+      Function.Injective o ∧ ∀ i j : n, ε i = 1 → ε j = -1 → o i < o j := Iff.rfl
+
+/-- A mixed-sign witness: on `Fin 2` with signs `![1, -1]`, the order `![0, 1]` is
+positive-first. -/
+example : IsPosFirstOrder (n := Fin 2) ![1, -1] ![0, 1] := by
+  refine ⟨?_, ?_⟩
+  · intro a b hab
+    fin_cases a <;> fin_cases b <;> simp_all
+  · intro i j hi hj
+    fin_cases i <;> fin_cases j <;> simp_all
+
+omit [Fintype n] [DecidableEq n] [Fintype Φ] in
+/-- The **holomorphic gap condition** on a sign vector `ε : n → ℤˣ`, a weight `w : n → ℤ` and
+a natural number `γ`: `w i + γ ≤ w j` whenever `ε i = +1` and `ε j = -1`. -/
+def HasHolGap (ε : n → ℤˣ) (w : n → ℤ) (γ : ℕ) : Prop :=
+  ∀ i j : n, ε i = 1 → ε j = -1 → w i + (γ : ℤ) ≤ w j
+
+omit [Fintype n] [DecidableEq n] [Fintype Φ] in
+/-- Characterization of `TauCeti.DiscreteSeries.HasHolGap` as the jump condition across the
+sign blocks. -/
+theorem hasHolGap_iff {ε : n → ℤˣ} {w : n → ℤ} {γ : ℕ} :
+    HasHolGap ε w γ ↔ ∀ i j : n, ε i = 1 → ε j = -1 → w i + (γ : ℤ) ≤ w j := Iff.rfl
+
+/-- A mixed-sign witness: on `Fin 2` with signs `![1, -1]`, the weight `![0, 2]` has
+holomorphic gap `2`. -/
+example : HasHolGap (n := Fin 2) ![1, -1] ![0, 2] 2 := by
+  intro i j hi hj
+  fin_cases i <;> fin_cases j <;> simp_all
+
+/-- A function `F` on `U(ε)^Φ` is **holomorphic of weight `u`** (for the ordering `o`) if
+some function `F'` of tuples of matrices is analytic at every product `h * b`, with
+`F' (h * b) = (∏ τ, Matrix.diagChar (u τ) (b τ)) * F h`. Here `h` ranges over all of `U(ε)^Φ` and
+`b` over all tuples of elements of the block triangular group
+`TauCeti.blockTriangularGroup ℂ o`, and the identity and analyticity are required for
+every such pair `(h, b)` satisfying the side condition that both `h τ` and `b τ` lie in
+the block diagonal algebra of the second sign vector `ε'`. The analyticity is stated on
+the function space `Φ → n → n → ℂ` with its global Pi norm: `F'` composed with the
+entrywise identification `Matrix.of` is analytic at the point `h * b` read as a tuple of
+entries, so the notion does not depend on a scoped norm on matrices. For the default
+`ε' = 1` the side condition is vacuous, since `TauCeti.Fock.blockDiagonalSubalgebra 1 = ⊤`
+(`TauCeti.Fock.blockDiagonalSubalgebra_one`). -/
+def IsHolOfWeight (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ)
+    (F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) (ε' : n → ℤˣ := 1) : Prop :=
+  ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
+    ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → TauCeti.blockTriangularGroup ℂ o),
+      (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
+        ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
+      let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) *
+        ((b τ : GL n ℂ) : Matrix n n ℂ)
+      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
+        F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h
+
+/-- Characterization of `TauCeti.DiscreteSeries.IsHolOfWeight` by its existential witness
+and the analyticity and transformation conditions on that witness. -/
+theorem isHolOfWeight_iff {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} {ε' : n → ℤˣ} :
+    IsHolOfWeight ε o u F ε' ↔
+      ∃ F' : (Φ → Matrix n n ℂ) → ℂ,
+        ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → TauCeti.blockTriangularGroup ℂ o),
+          (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
+            ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
+          let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) *
+            ((b τ : GL n ℂ) : Matrix n n ℂ)
+          AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
+            F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h :=
+  Iff.rfl
+
+/-- The zero function is holomorphic of every weight, with extension `F' = 0`, for every
+second sign vector `ε'`. -/
+@[simp]
+theorem isHolOfWeight_zero (ε : n → ℤˣ) (o : n → ℤ) (u : Φ → n → ℤ) {ε' : n → ℤˣ} :
+    IsHolOfWeight ε o u (0 : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ) ε' := by
+  refine ⟨0, fun h b _ ↦ ⟨?_, ?_⟩⟩
+  · exact analyticAt_const
+  · simp
+
+/-- The constant function `1` is holomorphic of weight `0`, with constant extension
+`F' = 1`: the transformation factor is `Matrix.diagChar 0 b = 1`. This holds for every
+second sign vector `ε'`. -/
+@[simp]
+theorem isHolOfWeight_const_one (ε : n → ℤˣ) (o : n → ℤ) {ε' : n → ℤˣ} :
+    IsHolOfWeight ε o (0 : Φ → n → ℤ) (fun _ ↦ (1 : ℂ)) ε' := by
+  refine ⟨fun _ ↦ 1, fun h b _ ↦ ⟨?_, ?_⟩⟩
+  · exact analyticAt_const
+  · simp
+
+/- A non-degenerate witness: on the one-element index type, with `ε = 1`, the single
+diagonal entry of `h`, raised to the power `k`, is holomorphic of the constant weight
+`fun _ _ ↦ (k : ℤ)`. The extension is the same entry power on tuples of matrices, and the
+transformation factor is genuinely exercised: `Matrix.diagChar (fun _ ↦ (k : ℤ)) b =
+(b 0 0) ^ k`, which is not `1` for general `b` in the block triangular group. -/
+example (k : ℕ) :
+    IsHolOfWeight (n := Fin 1) (Φ := Fin 1) (1 : Fin 1 → ℤˣ) (0 : Fin 1 → ℤ)
+      (fun _ _ ↦ (k : ℤ))
+      (fun h ↦ (((h 0 : GL (Fin 1) ℂ) : Matrix (Fin 1) (Fin 1) ℂ) 0 0) ^ k) := by
+  refine ⟨fun z ↦ (z 0 0 0) ^ k, fun h b _ ↦ ⟨?_, ?_⟩⟩
+  · let e : (Fin 1 → Fin 1 → Fin 1 → ℂ) →L[ℂ] ℂ :=
+      (ContinuousLinearMap.proj (0 : Fin 1) : (Fin 1 → ℂ) →L[ℂ] ℂ).comp
+        ((ContinuousLinearMap.proj (0 : Fin 1) :
+            (Fin 1 → Fin 1 → ℂ) →L[ℂ] (Fin 1 → ℂ)).comp
+          (ContinuousLinearMap.proj (0 : Fin 1) :
+            (Fin 1 → Fin 1 → Fin 1 → ℂ) →L[ℂ] (Fin 1 → Fin 1 → ℂ)))
+    -- The composed projection `e` unfolds definitionally through the `ContinuousLinearMap`
+    -- composition and projection evaluations to the entry map `w ↦ w 0 0 0`: `he` states
+    -- that unfolding (it is proved by `rfl`), and `hfun` rewrites the goal's composed
+    -- entry power into the `e`-power with it (through the entrywise identification
+    -- `Matrix.of`, which is definitional), so the closing `exact` does not rely on the
+    -- unfolding silently.
+    have he : ∀ w, e w = w 0 0 0 := fun _ ↦ rfl
+    have hfun : ((fun z ↦ (z 0 0 0) ^ k) ∘ fun w τ ↦ Matrix.of (w τ)) =
+        (fun w ↦ (e w) ^ k) :=
+      funext fun w ↦ congrArg (· ^ k) (he w).symm
+    rw [hfun]
+    exact (e.analyticAt _).pow k
+  · simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.diagChar_def, Fin.prod_univ_one,
+      zpow_natCast, mul_pow]
+    exact mul_comm _ _
+
+/-- For a sign vector `ε`, a weight `w` and a matrix `b`, the quotient
+`m_{w + c}(b) / m_c(b)` of products of principal minors `m = Matrix.principalMinorProd`,
+where `c i = 2 * ∑ j, |w j|` if `ε i = 1` and `c i = 0` otherwise. -/
+noncomputable def holMinors (ε : n → ℤˣ) (w : n → ℤ) (b : Matrix n n ℂ) : ℂ :=
+  let c : n → ℤ := fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0
+  b.principalMinorProd (fun i ↦ w i + c i) / b.principalMinorProd c
+
+/-- Definitional unfolding of `TauCeti.DiscreteSeries.holMinors`: the quotient of the
+products of principal minors of weights `w + c` and `c`, where
+`c i = 2 * ∑ j, |w j|` on the positive sign block and `c i = 0` off it. -/
+theorem holMinors_def (ε : n → ℤˣ) (w : n → ℤ) (b : Matrix n n ℂ) :
+    holMinors ε w b =
+      b.principalMinorProd
+          (fun i ↦ w i + (if ε i = 1 then 2 * ∑ j : n, |w j| else 0)) /
+        b.principalMinorProd (fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0) :=
+  (rfl)
+
+/-- For weights `u τ` and a tuple `h` in `U(ε)^Φ`, the product over `τ` of the minor
+quotients `TauCeti.DiscreteSeries.holMinors ε (u τ)` evaluated at the matrices `h τ`. -/
+noncomputable def holMinorsPi (ε : n → ℤˣ) (u : Φ → n → ℤ)
+    (h : Φ → TauCeti.Fock.unitaryGroup ε) : ℂ :=
+  ∏ τ : Φ, holMinors ε (u τ) ((h τ : GL n ℂ) : Matrix n n ℂ)
+
+/-- Definitional unfolding of `TauCeti.DiscreteSeries.holMinorsPi`. -/
+theorem holMinorsPi_def (ε : n → ℤˣ) (u : Φ → n → ℤ)
+    (h : Φ → TauCeti.Fock.unitaryGroup ε) :
+    holMinorsPi ε u h = ∏ τ : Φ, holMinors ε (u τ) ((h τ : GL n ℂ) : Matrix n n ℂ) :=
+  (rfl)
+
+/-- A finite complex linear combination of functions holomorphic of weight `u` is holomorphic of
+weight `u`, for any block-diagonal restriction `ε'`. -/
+theorem IsHolOfWeight.sum {ι : Type*} {T : Finset ι} {ε ε' : n → ℤˣ} {o : n → ℤ}
+    {u : Φ → n → ℤ} {f : ι → (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (c : ι → ℂ)
+    (hf : ∀ i ∈ T, IsHolOfWeight ε o u (f i) ε') :
+    IsHolOfWeight ε o u (fun g ↦ ∑ i ∈ T, c i * f i g) ε' := by
+  choose f' hf' using fun i : T ↦ hf i.val i.property
+  refine ⟨fun z ↦ ∑ i ∈ T.attach, c i.val * f' i z, fun g b hmem ↦ ⟨?_, ?_⟩⟩
+  · exact Finset.analyticAt_fun_sum T.attach fun i _ ↦ analyticAt_const.mul (hf' i g b hmem).1
+  · rw [Finset.mul_sum, ← Finset.sum_attach T]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [(hf' i g b hmem).2]
+    ring
+
+/-- For an injective order `o`, the product of functions holomorphic of weights `u` and `v` is
+holomorphic of weight `u + v`, for any block-diagonal restriction `ε'`. -/
+theorem IsHolOfWeight.mul {ε ε' : n → ℤˣ} {o : n → ℤ} {u v : Φ → n → ℤ}
+    {F G : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (ho : Function.Injective o)
+    (hF : IsHolOfWeight ε o u F ε') (hG : IsHolOfWeight ε o v G ε') :
+    IsHolOfWeight ε o (u + v) (F * G) ε' := by
+  obtain ⟨F', hF'⟩ := hF
+  obtain ⟨G', hG'⟩ := hG
+  refine ⟨F' * G', fun h b hmem ↦ ?_⟩
+  obtain ⟨hF_an, hF_eq⟩ := hF' h b hmem
+  obtain ⟨hG_an, hG_eq⟩ := hG' h b hmem
+  refine ⟨hF_an.mul hG_an, ?_⟩
+  have h_char (τ : Φ) :
+      Matrix.diagChar ((u + v) τ) ((b τ : GL n ℂ) : Matrix n n ℂ) =
+        Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ) *
+          Matrix.diagChar (v τ) ((b τ : GL n ℂ) : Matrix n n ℂ) :=
+    Matrix.diagChar_add
+      (TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) (b τ).property ho)
+  simp only [Pi.mul_apply, hF_eq, hG_eq, h_char, Finset.prod_mul_distrib]
+  ring
+
+/-- **Products of minors are holomorphic.** For an injective order `o`, weights `u τ` that are
+`K`-dominant for `ε'` and an invertible matrix `y`, the function
+`h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`, in the variant
+with `ε'`. -/
+theorem isHolOfWeight_principalMinorProd {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    (ho : Function.Injective o) (hu : ∀ τ, TauCeti.IsKDominant ε' o (u τ))
+    {y : Matrix n n ℂ} (hy : IsUnit y) :
+    IsHolOfWeight ε o u
+      (fun h ↦ ∏ τ, (y * ((h τ : GL n ℂ) : Matrix n n ℂ)).principalMinorProd (u τ)) ε' := by
+  -- The extension is the same formula on tuples of matrices; it transforms by
+  -- `TauCeti.IsKDominant.principalMinorProd_mul_right`.
+  refine ⟨fun z ↦ ∏ τ, (y * z τ).principalMinorProd (u τ), fun h b hmem ↦ ⟨?_, ?_⟩⟩
+  · refine Finset.analyticAt_fun_prod _ fun τ _ ↦
+      Matrix.analyticAt_principalMinorProd (fun a c ↦ ?_) ?_ (u τ)
+    · simp only [Matrix.mul_apply, Matrix.of_apply]
+      refine Finset.analyticAt_fun_sum _ fun k _ ↦ analyticAt_const.mul ?_
+      exact ContinuousLinearMap.analyticAt (((ContinuousLinearMap.proj c).comp
+        (ContinuousLinearMap.proj k)).comp
+          (ContinuousLinearMap.proj τ : (Φ → n → n → ℂ) →L[ℂ] (n → n → ℂ))) _
+    · exact ((Matrix.isUnit_iff_isUnit_det _).1
+        (hy.mul ((h τ : GL n ℂ).isUnit.mul (b τ : GL n ℂ).isUnit))).ne_zero
+  · rw [← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun τ _ ↦ ?_
+    have hb := (b τ).property
+    rw [← Matrix.mul_assoc, (hu τ).principalMinorProd_mul_right ho
+      (TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 (hmem τ).2)
+      (TauCeti.mem_blockTriangularGroup_iff.1 hb)
+      (TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) hb ho), mul_comm]
+
+/-- The minor quotient `holMinors ε w` evaluates to `1` at the identity matrix. -/
+@[simp]
+theorem holMinors_one (ε : n → ℤˣ) (w : n → ℤ) : holMinors ε w 1 = 1 := by
+  simp [holMinors_def]
+
+/-- The product of minor quotients `holMinorsPi ε u` evaluates to `1` at `1`. -/
+@[simp]
+theorem holMinorsPi_one (ε : n → ℤˣ) (u : Φ → n → ℤ) : holMinorsPi ε u 1 = 1 := by
+  simp [holMinorsPi_def]
+
+/-- `holMinorsPi ε u h` is the quotient of the products of `principalMinorProd` at weights
+`u τ + c τ` and `c τ`, where `c τ` is `2 * ∑ j, |u τ j|` on the positive sign block. -/
+theorem holMinorsPi_eq_div (ε : n → ℤˣ) (u : Φ → n → ℤ) (h : Φ → TauCeti.Fock.unitaryGroup ε) :
+    let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
+    holMinorsPi ε u h =
+      (∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (u τ + c τ)) /
+        ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) := by
+  simp [holMinorsPi_def, holMinors_def, Pi.add_def, Finset.prod_div_distrib]
+
+/-- Left multiplication by an invertible diagonal matrix `Matrix.diagonal d` multiplies
+`holMinors ε w` by the diagonal character `∏ i, d i ^ w i`. -/
+theorem holMinors_diagonal_mul (ε : n → ℤˣ) (w : n → ℤ) {d : n → ℂ} (hd : ∀ i, d i ≠ 0)
+    (x : Matrix n n ℂ) :
+    holMinors ε w (Matrix.diagonal d * x) = (∏ i : n, d i ^ w i) * holMinors ε w x := by
+  have hmul (v : n → ℤ) :
+      (Matrix.diagonal d * x).principalMinorProd v =
+        (∏ i : n, d i ^ v i) * x.principalMinorProd v := by
+    rw [(Matrix.blockTriangular_diagonal d).principalMinorProd_mul_left,
+      Matrix.principalMinorProd_diagonal hd]
+  have hne : ∏ i : n, d i ^ (if ε i = 1 then 2 * ∑ j : n, |w j| else 0) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hd i)
+  rw [holMinors_def, holMinors_def, hmul, hmul]
+  -- Split the character of the shifted weight `w + c` as the characters of `w` and of `c`,
+  -- then cancel the common nonzero factor `∏ i, d i ^ c i`.
+  simp only [zpow_add₀ (hd _), Finset.prod_mul_distrib]
+  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ hne]
+
+/-- Left translation by an element `fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)` of the torus of
+`U(ε)^Φ` multiplies `holMinorsPi ε u` by the character `∏ τ, ∏ i, (t τ i : ℂ) ^ u τ i`. -/
+theorem holMinorsPi_diagTorus_mul (ε : n → ℤˣ) (u : Φ → n → ℤ) (t : Φ → n → Circle)
+    (h : Φ → TauCeti.Fock.unitaryGroup ε) :
+    holMinorsPi ε u ((fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) * h) =
+      (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * holMinorsPi ε u h := by
+  simp only [holMinorsPi_def, Pi.mul_apply, Subgroup.coe_mul, Units.val_mul,
+    TauCeti.Fock.val_diagTorus, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun τ _ ↦
+    holMinors_diagonal_mul ε (u τ) (fun i ↦ Circle.coe_ne_zero (t τ i)) _
+
+omit [DecidableEq n] [Fintype Φ] in
+/-- For a positive-first ordering `o` and a `K`-dominant weight `w`, shifting `w` by
+`2 * ∑ j, |w j|` on the positive sign block makes both the shifted weight and the shift itself
+globally dominant (`IsKDominant 1 o`). -/
+theorem IsPosFirstOrder.isKDominant_shift {ε : n → ℤˣ} {o : n → ℤ} (ho : IsPosFirstOrder ε o)
+    {w : n → ℤ} (hw : TauCeti.IsKDominant ε o w) :
+    (TauCeti.IsKDominant (1 : n → ℤˣ) o fun i : n ↦
+        w i + if ε i = 1 then 2 * ∑ j : n, |w j| else 0) ∧
+      TauCeti.IsKDominant (1 : n → ℤˣ) o fun i : n ↦
+        if ε i = 1 then 2 * ∑ j : n, |w j| else 0 := by
+  have h_signs {i j : n} (hij : o i < o j) : ε i = ε j ∨ ε i = 1 ∧ ε j = -1 := by
+    rcases Int.units_eq_one_or (ε i) with hi | hi <;> rcases Int.units_eq_one_or (ε j) with hj | hj
+    · exact Or.inl (hi.trans hj.symm)
+    · exact Or.inr ⟨hi, hj⟩
+    · exact absurd (ho.2 j i hj hi) hij.not_gt
+    · exact Or.inl (hi.trans hj.symm)
+  have h_abs (k : n) : |w k| ≤ ∑ m : n, |w m| :=
+    Finset.single_le_sum (fun m _ ↦ abs_nonneg (w m)) (Finset.mem_univ k)
+  have h_diff (i j : n) : w j ≤ w i + 2 * ∑ m : n, |w m| := by
+    have hi := neg_abs_le (w i)
+    have hj := le_abs_self (w j)
+    linarith [h_abs i, h_abs j]
+  rw [TauCeti.isKDominant_iff, TauCeti.isKDominant_iff]
+  refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> rcases h_signs hij with h_same | ⟨hi, hj⟩
+  · simpa [h_same] using (TauCeti.isKDominant_iff.1 hw) i j h_same hij
+  · simpa [hi, hj] using h_diff i j
+  · simp [h_same]
+  · simpa [hi, hj] using Finset.sum_nonneg fun k _ ↦ abs_nonneg (w k)
+
+omit [Fintype Φ] in
+/-- For `h ∈ U(ε)` and `k ≥ 0`, the product of principal minors of `h` of weight `k` on the
+positive sign block and `0` off it is nonzero. This is the denominator of `holMinorsPi`. -/
+theorem principalMinorProd_ite_ne_zero (ε : n → ℤˣ) (h : TauCeti.Fock.unitaryGroup ε) {k : ℤ}
+    (hk : 0 ≤ k) :
+    ((h : GL n ℂ) : Matrix n n ℂ).principalMinorProd (fun i ↦ if ε i = 1 then k else 0) ≠ 0 := by
+  -- Each factor is the minor on a superlevel set (all indices, the positive block or none)
+  -- divided by `det h` or `1`.
+  have hdet := Matrix.GeneralLinearGroup.det_ne_zero (h : GL n ℂ)
+  rw [Matrix.principalMinorProd_def]
+  refine Finset.prod_ne_zero_iff.2 fun t _ ↦ div_ne_zero ?_ (by split_ifs <;> simp [hdet])
+  by_cases ht : t ≤ 0
+  · rw [Finset.filter_true_of_mem fun a _ ↦ by split_ifs <;> omega, Matrix.principalMinor_univ]
+    exact hdet
+  by_cases htk : t ≤ k
+  · -- The superlevel set is the positive sign block, whose minor is `det` of the positive block.
+    rw [Finset.filter_congr fun a _ ↦ show t ≤ (if ε a = 1 then k else 0) ↔ ε a = 1 by
+      split_ifs <;> simp_all, Matrix.principalMinor_def]
+    let e : {a // a ∈ Finset.univ.filter (ε · = 1)} ≃ {a // ε a ≠ -1} :=
+      Equiv.subtypeEquivRight fun a ↦ by simp [Int.units_ne_iff_eq_neg]
+    have hpb : TauCeti.Fock.posBlock ε ((h : GL n ℂ) : Matrix n n ℂ) =
+        ((h : GL n ℂ) : Matrix n n ℂ).submatrix (fun i : {i // ε i ≠ -1} ↦ i.val) Subtype.val := by
+      ext i j
+      exact TauCeti.Fock.posBlock_apply _ _ _
+    have hne := TauCeti.Fock.det_posBlock_ne_zero ε h
+    rw [hpb] at hne
+    exact (Matrix.det_submatrix_equiv_self e _).trans_ne hne
+  · rw [Finset.filter_false_of_mem fun a _ ↦ by split_ifs <;> omega, Matrix.principalMinor_empty]
+    exact one_ne_zero
+
+/-- **The model function is holomorphic.** For a positive-first ordering `o` and weights `u τ`
+that are `K`-dominant for `o`, the product of minor quotients `holMinorsPi ε u` is holomorphic
+of weight `u`. -/
+theorem isHolOfWeight_holMinorsPi {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    (ho : IsPosFirstOrder ε o) (hu : ∀ τ, TauCeti.IsKDominant ε o (u τ)) :
+    IsHolOfWeight ε o u (holMinorsPi ε u) := by
+  -- `holMinorsPi` is the quotient of the products of minors of the globally dominant weights
+  -- `u + c` and `c`; their extensions are given by `isHolOfWeight_principalMinorProd`.
+  let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
+  obtain ⟨G₁, hG₁⟩ := isHolOfWeight_principalMinorProd (ε := ε) (ε' := 1) (u := u + c) ho.1
+    (fun τ ↦ (ho.isKDominant_shift (hu τ)).1) isUnit_one
+  obtain ⟨G₂, hG₂⟩ := isHolOfWeight_principalMinorProd (ε := ε) (ε' := 1) (u := c) ho.1
+    (fun τ ↦ (ho.isKDominant_shift (hu τ)).2) isUnit_one
+  refine ⟨G₁ / G₂, fun h b hmem ↦ ?_⟩
+  obtain ⟨h_an₁, h_eq₁⟩ := hG₁ h b hmem
+  obtain ⟨h_an₂, h_eq₂⟩ := hG₂ h b hmem
+  have hd (τ : Φ) : ∀ i, ((b τ : GL n ℂ) : Matrix n n ℂ) i i ≠ 0 :=
+    TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) (b τ).property ho.1
+  have h_char_ne : ∏ τ, Matrix.diagChar (c τ) ((b τ : GL n ℂ) : Matrix n n ℂ) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun τ _ ↦ by
+      rw [Matrix.diagChar_def]
+      exact Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hd τ i)
+  have h_minors_ne : ∏ τ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun τ _ ↦ principalMinorProd_ite_ne_zero ε (h τ)
+      (mul_nonneg zero_le_two (Finset.sum_nonneg fun j _ ↦ abs_nonneg (u τ j)))
+  simp only [one_mul] at h_eq₁ h_eq₂
+  refine ⟨h_an₁.div h_an₂ (h_eq₂.trans_ne (mul_ne_zero h_char_ne h_minors_ne)), ?_⟩
+  have h_char (τ : Φ) : Matrix.diagChar ((u + c) τ) ((b τ : GL n ℂ) : Matrix n n ℂ) =
+      Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ) *
+        Matrix.diagChar (c τ) ((b τ : GL n ℂ) : Matrix n n ℂ) :=
+    Matrix.diagChar_add (hd τ)
+  rw [Pi.div_apply, h_eq₁, h_eq₂, holMinorsPi_eq_div]
+  simp only [h_char, Finset.prod_mul_distrib]
+  simp only [c, Pi.add_def] at h_char_ne h_minors_ne ⊢
+  field_simp
+
+end TauCeti.DiscreteSeries

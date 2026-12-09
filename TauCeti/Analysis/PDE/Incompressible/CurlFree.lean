@@ -94,7 +94,7 @@ and `b`. -/
 theorem le_curlFreeLp_iff {K : Submodule ℝ (Lp E p μ)} :
     K ≤ (curlFreeLp E p μ).toSubmodule ↔ ∀ u ∈ K, ∀ (φ : 𝓓((⊤ : Opens E), ℝ)) (a b : E),
       ∫ x, (∂_{b} φ) x * ⟪a, u x⟫ ∂μ = ∫ x, (∂_{a} φ) x * ⟪b, u x⟫ ∂μ := by
-  simp only [IsConcreteLE.le_iff, ClosedSubmodule.mem_toSubmodule_iff, mem_curlFreeLp_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, ClosedSubmodule.mem_toSubmodule_iff, mem_curlFreeLp_iff]
 
 /-- **A weak gradient in `Lᵖ` is curl free**, by the symmetry of weak second derivatives. -/
 theorem HasWeakFDerivOn.mem_curlFreeLp {q : E → ℝ} {w : Lp E p μ}
