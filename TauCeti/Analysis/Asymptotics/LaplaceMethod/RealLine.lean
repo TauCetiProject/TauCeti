@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Asymptotics.LaplaceMethod.ChangeOfVariables
 public import TauCeti.Analysis.Asymptotics.LaplaceMethod.Coefficients
-import Mathlib.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.Asymptotics.Expansion.ComplexPowerLog
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
@@ -69,52 +68,6 @@ private lemma tendsto_ofReal_nhdsGT_zero : Tendsto (fun u : ℝ => (u : ℂ)) (�
 /-- `exp (log x) = x` for real `x > 0`, in `ℂ`. -/
 private lemma cexp_ofReal_log {x : ℝ} (hx : 0 < x) : Complex.exp (Real.log x : ℂ) = x := by
   rw [← Complex.ofReal_exp, Real.exp_log hx]
-
-/-- An expansion `g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` as `t → a+` makes `g(a + u) / u ^ κ` an
-asymptotic power series in `u` as `u → 0+`. -/
-private lemma hasAsymptoticExpansion_div_cpow {g : ℝ → ℂ} {a : ℝ} {c : ℕ → ℂ} {κ : ℂ}
-    (hg : ∀ N, (fun t => g t - ∑ s ∈ range N, c s * ((t - a : ℝ) : ℂ) ^ ((s : ℂ) + κ))
-      =O[𝓝[>] a] fun t => (t - a) ^ ((N : ℝ) + κ.re)) :
-    HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n) (fun n => coeff n (mk c))
-      fun u => g (a + u) / (u : ℂ) ^ κ := by
-  refine .of_isBigO fun N => ?_
-  have hgN : (fun u : ℝ => g (a + u) - ∑ s ∈ range N, c s * (u : ℂ) ^ ((s : ℂ) + κ))
-      =O[𝓝[>] 0] fun u => u ^ ((N : ℝ) + κ.re) := by
-    simpa only [Function.comp_def, add_sub_cancel_left] using
-      (hg N).comp_tendsto (TauCeti.tendsto_const_add_nhdsGT_zero a)
-  have h1 : (fun u : ℝ => (u : ℂ) ^ (-κ)) =O[𝓝[>] 0] fun u => u ^ (-κ.re) := by
-    refine IsBigO.of_bound 1 ?_
-    filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos hu, Real.norm_of_nonneg (Real.rpow_nonneg hu.le _),
-      one_mul, Complex.neg_re]
-  refine ((hgN.mul h1).trans (IsBigO.of_bound 1 ?_)).congr' ?_ EventuallyEq.rfl
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    rw [← Real.rpow_add hu, add_neg_cancel_right, Real.rpow_natCast, one_mul, norm_pow, norm_pow,
-      Complex.norm_real]
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    have hu0 : (u : ℂ) ≠ 0 := by exact_mod_cast hu.ne'
-    simp only [coeff_mk, smul_eq_mul, sub_mul, Finset.sum_mul, Complex.cpow_neg,
-      div_eq_mul_inv]
-    congr 1
-    refine sum_congr rfl fun s _ => ?_
-    rw [Complex.cpow_add _ _ hu0, Complex.cpow_natCast]
-    field_simp [Complex.cpow_ne_zero_iff, hu0]
-
-/-- The real form of `hasAsymptoticExpansion_div_cpow`: an expansion
-`g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` as `t → a+` with real data makes `g(a + u) / u ^ κ` an asymptotic
-power series in `u` as `u → 0+`. -/
-private lemma hasAsymptoticExpansion_div_rpow {g : ℝ → ℝ} {a : ℝ} {c : ℕ → ℝ} {κ : ℝ}
-    (hg : ∀ N, (fun t => g t - ∑ s ∈ range N, c s * (t - a) ^ ((s : ℝ) + κ))
-      =O[𝓝[>] a] fun t => (t - a) ^ ((N : ℝ) + κ)) :
-    HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n)
-      (fun n => coeff n (mk fun s => (c s : ℂ))) fun u => ((g (a + u) / u ^ κ : ℝ) : ℂ) := by
-  refine (hasAsymptoticExpansion_div_cpow (g := fun t => (g t : ℂ)) (a := a) (κ := κ)
-    fun N => ?_).congr' ?_
-  · refine (Complex.isBigO_ofReal_left.2 (hg N)).congr' ?_ (by simp)
-    filter_upwards [self_mem_nhdsWithin] with t (ht : a < t)
-    simp [Complex.ofReal_cpow (sub_pos.2 ht).le]
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    simp [Complex.ofReal_cpow hu.le]
 
 /-- Near the endpoint, the phase of Laplace's method is continuous and increasing: if
 `p(t) - p(a) ∼ ∑ pₛ (t - a) ^ (s + μ)` and `p′(t) ∼ ∑ (s + μ) pₛ (t - a) ^ (s + μ - 1)` as

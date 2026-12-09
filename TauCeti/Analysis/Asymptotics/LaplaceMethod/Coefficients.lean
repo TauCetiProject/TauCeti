@@ -220,15 +220,14 @@ private lemma subst_mul_derivative_of_eq_X_mul_subst_formalCpow {μ : ℝ} (hμ 
     have hc : C (μ : ℂ) * C (-1 / μ : ℂ) = -1 := by simp [← map_mul, mul_div_assoc', hμc]
     linear_combination (C (μ : ℂ) * X) * hPΦ + X * Φ * d⁄dX P * hc
   -- Differentiating `U = X Φ(U)` gives `U′ = Φ(U) + X Φ′(U) U′`.
-  have hU' : d⁄dX U = Φ.subst U + X * ((d⁄dX Φ).subst U * d⁄dX U) := by
-    have h := congrArg (derivative (R := ℂ)) hU
-    rwa [Derivation.leibniz, derivative_X, derivative_subst hS, smul_eq_mul, smul_eq_mul,
-      mul_one, add_comm] at h
+  have hU' : d⁄dX U = Φ.subst U + X * ((d⁄dX Φ).subst U * d⁄dX U) :=
+    derivative_eq_of_eq_X_mul_subst hU
   have hsub := congrArg (fun F => F.subst U) hDΦ
   simp only [← smul_eq_C_mul, smul_mul_assoc, subst_smul hS, subst_mul hS, subst_add hS,
     subst_sub hS, subst_X hS] at hsub ⊢
-  have hΦ0 : Φ.subst U ≠ 0 := subst_ne_zero_of_eq_X_mul_subst hU
-    (by simp [Φ, constantCoeff_formalCpow hP, Complex.exp_ne_zero])
+  have hΦ0 : Φ.subst U ≠ 0 :=
+    subst_ne_zero_of_constantCoeff_eq_zero (constantCoeff_eq_zero_of_eq_X_mul_subst hU)
+      (by simp [Φ, constantCoeff_formalCpow hP, Complex.exp_ne_zero])
   refine mul_right_cancel₀ hΦ0 ?_
   simp only [smul_eq_C_mul] at hsub ⊢
   linear_combination d⁄dX U * hsub + C (μ : ℂ) * P.subst U * Φ.subst U * hU' -
@@ -249,7 +248,8 @@ theorem coeff_subst_eq_laplaceCoeff {μ : ℝ} (hμ : μ ≠ 0) {lam ℓ : ℂ} 
   have hμc : (μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hμ
   have hD0 : constantCoeff D ≠ 0 := by
     simpa [D, hP] using hμc
-  have hDU0 : D.subst U ≠ 0 := subst_ne_zero_of_eq_X_mul_subst hU hD0
+  have hDU0 : D.subst U ≠ 0 :=
+    subst_ne_zero_of_constantCoeff_eq_zero (constantCoeff_eq_zero_of_eq_X_mul_subst hU) hD0
   -- The exponents: `P ^ (-(λ - μ)/μ) = P ^ ((1 - λ)/μ) P Φ` and
   -- `G Φ ^ (s + 1) = Q P ^ (-(λ + s)/μ)`.
   have hA : P.formalCpow ℓ (-(lam - μ) / μ) = P.formalCpow ℓ ((1 - lam) / μ) * P * Φ := by
