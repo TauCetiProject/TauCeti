@@ -218,9 +218,7 @@ theorem hasSectionChartFullSymbol_zero :
     HasSectionChartFullSymbol (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) he t hE t' hF (0 : ClassicalSymbol n V W m) :=
   hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ by
-  rw [e.sectionChartQuantization_eq_smul he t t' φ ψ _ _ _ (b := (0 : ClassicalSymbol n V W m)) 0
-    (by rw [zero_smul, ClassicalSymbol.toSymbol_zero, Symbol.coefficient_zero]), zero_smul,
-    LinearMap.zero_comp, smul_zero, sub_zero]
+  rw [e.sectionChartQuantization_zero, LinearMap.zero_comp, smul_zero, sub_zero]
   exact zero_mem _
 
 /-- A symbol is a full symbol of the zero operator in a chart and frames exactly when all its chart
@@ -243,9 +241,7 @@ theorem HasSectionChartFullSymbol.add
     (hb : HasSectionChartFullSymbol Q he t hE t' hF b) :
     HasSectionChartFullSymbol (P + Q) he t hE t' hF (a + b) :=
   hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ by
-  rw [e.sectionChartQuantization_eq_add he t t' φ ψ _ _ _ (b := a) (c := b)
-    (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add]), LinearMap.add_comp, smul_add,
-    add_sub_add_comm]
+  rw [e.sectionChartQuantization_add, LinearMap.add_comp, smul_add, add_sub_add_comm]
   exact add_mem (hasSectionChartFullSymbol_iff.1 ha φ ψ) (hasSectionChartFullSymbol_iff.1 hb φ ψ)
 
 /-- Full symbols in a chart and frames are homogeneous: if `a` is a full symbol of `P`, then
@@ -254,9 +250,7 @@ theorem HasSectionChartFullSymbol.smul {a : ClassicalSymbol n V W m}
     (ha : HasSectionChartFullSymbol P he t hE t' hF a) (c : ℂ) :
     HasSectionChartFullSymbol (c • P) he t hE t' hF (c • a) :=
   hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ by
-  rw [e.sectionChartQuantization_eq_smul he t t' φ ψ _ _ _ (b := a) c
-    (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul]), LinearMap.smul_comp,
-    smul_comm _ c, ← smul_sub]
+  rw [e.sectionChartQuantization_smul, LinearMap.smul_comp, smul_comm _ c, ← smul_sub]
   exact Submodule.smul_mem _ c (hasSectionChartFullSymbol_iff.1 ha φ ψ)
 
 /-- Compatibility of symbols in two charts and frames is symmetric. -/
@@ -273,11 +267,8 @@ theorem IsSectionChartSymbolCompatible.add {a b : ClassicalSymbol n V W m}
     (hb : IsSectionChartSymbolCompatible he t hE t' hF b he' t₂ hE₂ t₂' hF₂ b') :
     IsSectionChartSymbolCompatible he t hE t' hF (a + b) he' t₂ hE₂ t₂' hF₂ (a' + b') :=
   isSectionChartSymbolCompatible_iff.2 fun φ ψ ρ τ ↦ by
-  rw [e.sectionChartQuantization_eq_add he t t' φ ψ _ _ _ (b := a) (c := b)
-      (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add]),
-    e'.sectionChartQuantization_eq_add he' t₂ t₂' ρ τ _ _ _ (b := a') (c := b')
-      (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add]),
-    LinearMap.add_comp, LinearMap.add_comp, smul_add, smul_add, add_sub_add_comm]
+  rw [e.sectionChartQuantization_add, e'.sectionChartQuantization_add, LinearMap.add_comp,
+    LinearMap.add_comp, smul_add, smul_add, add_sub_add_comm]
   exact add_mem (isSectionChartSymbolCompatible_iff.1 ha φ ψ ρ τ)
     (isSectionChartSymbolCompatible_iff.1 hb φ ψ ρ τ)
 
@@ -287,11 +278,8 @@ theorem IsSectionChartSymbolCompatible.smul {a : ClassicalSymbol n V W m}
     (h : IsSectionChartSymbolCompatible he t hE t' hF a he' t₂ hE₂ t₂' hF₂ a') (c : ℂ) :
     IsSectionChartSymbolCompatible he t hE t' hF (c • a) he' t₂ hE₂ t₂' hF₂ (c • a') :=
   isSectionChartSymbolCompatible_iff.2 fun φ ψ ρ τ ↦ by
-  rw [e.sectionChartQuantization_eq_smul he t t' φ ψ _ _ _ (b := a) c
-      (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul]),
-    e'.sectionChartQuantization_eq_smul he' t₂ t₂' ρ τ _ _ _ (b := a') c
-      (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul]),
-    LinearMap.smul_comp, LinearMap.smul_comp, smul_comm _ c, smul_comm _ c, ← smul_sub]
+  rw [e.sectionChartQuantization_smul, e'.sectionChartQuantization_smul, LinearMap.smul_comp,
+    LinearMap.smul_comp, smul_comm _ c, smul_comm _ c, ← smul_sub]
   exact Submodule.smul_mem _ c (isSectionChartSymbolCompatible_iff.1 h φ ψ ρ τ)
 
 /-- **A symbol is compatible with itself.** In a single chart and pair of frames, the operators

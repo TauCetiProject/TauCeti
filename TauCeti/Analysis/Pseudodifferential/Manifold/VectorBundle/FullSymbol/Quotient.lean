@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FullSymbol.Composition
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FullSymbol.Existence
 
 /-!
 # Operators between bundles modulo order `-∞` as compatible families of full symbols
