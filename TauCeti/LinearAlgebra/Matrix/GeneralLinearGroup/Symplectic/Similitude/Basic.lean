@@ -430,7 +430,7 @@ variable (m : ℕ)
 `c ↦ diag(1, c)` with blocks `1` and `c • 1`, reindexed along `finSumFinEquiv` as `TauCeti.JFin`
 is. Its matrix is `diag(1, …, 1, c, …, c)`, with `m` entries `1` followed by `m` entries `c`. -/
 def siegelCocharacterFin : Rˣ →* GL (Fin (m + m)) R :=
-  (Equiv.reindexGL finSumFinEquiv R).toMonoidHom.comp
+  (Matrix.GeneralLinearGroup.reindex R finSumFinEquiv).toMonoidHom.comp
     ((GSp (Fin m) R).subtype.comp (siegelCocharacter (Fin m) R))
 
 variable {m}
@@ -440,8 +440,10 @@ variable {m}
 theorem coe_siegelCocharacterFin (c : Rˣ) :
     (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R) =
       (fromBlocks 1 0 0 ((c : R) • 1)).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
-  simp only [siegelCocharacterFin, MonoidHom.coe_comp, Function.comp_apply,
-    MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype, Equiv.coe_reindexGL, coe_siegelCocharacter]
+  simp only [siegelCocharacterFin, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp,
+    MonoidHom.coe_ofClass, Subgroup.coe_subtype, Function.comp_apply,
+    GeneralLinearGroup.reindex_apply, Units.coe_map, coe_siegelCocharacter,
+    MulEquiv.coe_toMulEquiv, coe_reindexRingEquiv, reindex_apply]
 
 /-- **The Siegel cocharacter scales `Jₘ` by `c`**: `μ(c) Jₘ μ(c)ᵀ = c Jₘ`. -/
 theorem siegelCocharacterFin_mul_JFin_mul_transpose (c : Rˣ) :
@@ -459,7 +461,8 @@ theorem map_siegelCocharacterFin {S : Type*} [CommRing S] (f : R →+* S) (c : R
     Matrix.GeneralLinearGroup.map f (siegelCocharacterFin m c) =
       siegelCocharacterFin m (Units.map (f : R →* S) c) := by
   simp only [siegelCocharacterFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Equiv.map_reindexGL, Subgroup.coe_subtype, ← coe_map, map_siegelCocharacter]
+    ← Matrix.GeneralLinearGroup.reindex_map, Subgroup.coe_subtype, ← coe_map,
+    map_siegelCocharacter]
 
 end FinIndex
 

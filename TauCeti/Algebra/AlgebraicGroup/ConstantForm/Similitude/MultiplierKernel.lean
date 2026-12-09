@@ -9,9 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 
 /-!
 # The constant-form group scheme is the kernel of the similitude multiplier
@@ -30,7 +29,7 @@ exactly when its similitude `(h, r)` has `r = 1`
 with the matrices preserving `C` (`TauCeti.ConstantFormSimilitude.kerMultiplierPointsMulEquiv`),
 naturally in the value algebra. By Yoneda (`TauCeti.CommHopfAlgCat.pointsFunctor` is fully
 faithful) the natural isomorphism of functors of points comes from an isomorphism of coordinate
-Hopf algebras.
+Hopf algebras; this form-independent step is `TauCeti.CommHopfAlgCat.isoQuotientOfMulEquiv`.
 
 The resulting closed immersion `G_C → GSim(C)`, `h ↦ (h, 1)`, has coordinate morphism
 `TauCeti.ConstantFormSimilitude.kernelInclusionCoordinateMap`. Together with `ν` it forms a short
@@ -233,19 +232,15 @@ theorem multiplierKernelPointsMulEquiv_mapValue {A B : CommAlgCat.{u} R} (φ : A
 
 /-- **`G_C` represents the kernel of the multiplier on `GSim(C)`**: the functor of points of the
 quotient of `O(GSim(C))` by `multiplierKernelHopfIdeal` is naturally isomorphic to that of
-`G_C`. -/
+`G_C`, through `multiplierKernelPointsMulEquiv`. -/
 noncomputable def multiplierKernelPointsIso :
     HopfAlgebra.pointsFunctor (R := R) (H := CommHopfAlgCat.quotient
         (coordinateHopfAlgebra R n C) (multiplierKernelHopfIdeal R n C)) ≅
       HopfAlgebra.pointsFunctor (R := R) (H := ConstantForm.coordinateHopfAlgebra R n C) :=
-  (CommHopfAlgCat.quotientPointsSubgroupRepresentingIso _ _ (multiplierKernelPoints R n C)
-      fun A f ↦ mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n C f).trans
-    (NatIso.ofComponents (fun A ↦ (multiplierKernelPointsMulEquiv R n C A).toGrpIso)
-      fun {A B} φ ↦ by
-      ext f
-      -- Both composites compute as `multiplierKernelPointsMulEquiv` and postcomposition with
-      -- `φ`; the explicitly typed naturality theorem avoids unfolding them.
-      exact multiplierKernelPointsMulEquiv_mapValue R n C φ f)
+  CommHopfAlgCat.quotientPointsIsoOfMulEquiv _ _ (multiplierKernelPoints R n C)
+    (fun A f ↦ (mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n C f).trans
+      (mem_multiplierKernelPoints_iff R n C A f).symm) _
+    (multiplierKernelPointsMulEquiv R n C) (multiplierKernelPointsMulEquiv_mapValue R n C)
 
 /-- The matrix of the point of `G_C` attached to a point of the quotient by
 `multiplierKernelHopfIdeal` is the matrix of its image in `GSim(C)`. -/
@@ -259,12 +254,8 @@ theorem coe_hopfIdealPointsSubgroupMulEquiv_multiplierKernelPointsIso_hom_app_ap
         ((multiplierKernelPointsIso R n C).hom.app A f) : GL (Fin n) A) =
       ((pointsMulEquiv R n C (A := A) (CommHopfAlgCat.quotientPointsHom _ _ A f) :
         pointsSubgroup R n C A) : GL (Fin n) A × Aˣ).1 := by
-  rw [← CommHopfAlgCat.coe_quotientPointsSubgroupRepresentingIso_hom_app_apply _ _
-    (multiplierKernelPoints R n C)
-    (fun _ f ↦ mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n C f)]
-  -- The component of `multiplierKernelPointsIso` is by definition that of the representing
-  -- isomorphism followed by `multiplierKernelPointsMulEquiv`.
-  exact coe_hopfIdealPointsSubgroupMulEquiv_multiplierKernelPointsMulEquiv R n C A _
+  rw [multiplierKernelPointsIso, CommHopfAlgCat.quotientPointsIsoOfMulEquiv_hom_app_apply,
+    coe_hopfIdealPointsSubgroupMulEquiv_multiplierKernelPointsMulEquiv]
 
 /-- The point of `GSim(C)` underlying the quotient point attached to a point `g` of `G_C` is the
 similitude `(g, 1)`. -/
@@ -277,15 +268,9 @@ theorem coe_pointsMulEquiv_quotientPointsHom_multiplierKernelPointsIso_inv_app_a
           GL (Fin n) A × Aˣ) =
       ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (ConstantForm.definingHopfIdeal R n C) A
         g : GL (Fin n) A), 1) := by
-  -- The component of `multiplierKernelPointsIso.inv` is by definition the inverse of
-  -- `multiplierKernelPointsMulEquiv` followed by that of the representing isomorphism.
-  rw [← coe_pointsMulEquiv_multiplierKernelPointsMulEquiv_symm]
-  exact congrArg (fun f ↦ ((pointsMulEquiv R n C (A := A) f : pointsSubgroup R n C A) :
-    GL (Fin n) A × Aˣ))
-    (CommHopfAlgCat.quotientPointsHom_quotientPointsSubgroupRepresentingIso_inv_app_apply _ _
-      (multiplierKernelPoints R n C)
-      (fun _ f ↦ mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n C f) A
-      ((multiplierKernelPointsMulEquiv R n C A).symm g))
+  rw [multiplierKernelPointsIso,
+    CommHopfAlgCat.quotientPointsHom_quotientPointsIsoOfMulEquiv_inv_app_apply,
+    coe_pointsMulEquiv_multiplierKernelPointsMulEquiv_symm]
 
 /-! ### The kernel as a closed subgroup scheme -/
 
@@ -295,16 +280,17 @@ isomorphism is the Hopf morphism whose map on points is `multiplierKernelPointsI
 noncomputable def multiplierKernelCoordinateIso :
     ConstantForm.coordinateHopfAlgebra R n C ≅
       CommHopfAlgCat.quotient (coordinateHopfAlgebra R n C) (multiplierKernelHopfIdeal R n C) :=
-  ((CommHopfAlgCat.pointsFunctor (R := R)).preimageIso (multiplierKernelPointsIso R n C)).unop
+  CommHopfAlgCat.isoQuotientOfMulEquiv _ _ (multiplierKernelPoints R n C)
+    (fun A f ↦ (mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff R n C f).trans
+      (mem_multiplierKernelPoints_iff R n C A f).symm) _
+    (multiplierKernelPointsMulEquiv R n C) (multiplierKernelPointsMulEquiv_mapValue R n C)
 
 /-- On points, `multiplierKernelCoordinateIso` is `multiplierKernelPointsIso`. -/
 @[simp]
 theorem mapPointsFunctor_multiplierKernelCoordinateIso_hom :
     CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (multiplierKernelCoordinateIso R n C).hom =
       (multiplierKernelPointsIso R n C).hom :=
-  -- `mapPointsFunctor` of a coordinate morphism is by definition the map of the functor of
-  -- points on its opposite, so this is `map_preimage` for that fully faithful functor.
-  (CommHopfAlgCat.pointsFunctor (R := R)).map_preimage (multiplierKernelPointsIso R n C).hom
+  CommHopfAlgCat.mapPointsFunctor_isoQuotientOfMulEquiv_hom ..
 
 /-- On points, the inverse of `multiplierKernelCoordinateIso` is the inverse of
 `multiplierKernelPointsIso`. -/
@@ -312,7 +298,7 @@ theorem mapPointsFunctor_multiplierKernelCoordinateIso_hom :
 theorem mapPointsFunctor_multiplierKernelCoordinateIso_inv :
     CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (multiplierKernelCoordinateIso R n C).inv =
       (multiplierKernelPointsIso R n C).inv :=
-  (CommHopfAlgCat.pointsFunctor (R := R)).map_preimage (multiplierKernelPointsIso R n C).inv
+  CommHopfAlgCat.mapPointsFunctor_isoQuotientOfMulEquiv_inv ..
 
 /-- The coordinate morphism `O(GSim(C)) ⟶ O(G_C)` of the closed immersion `G_C → GSim(C)`,
 `h ↦ (h, 1)`: the quotient map onto the kernel of the multiplier followed by the identification

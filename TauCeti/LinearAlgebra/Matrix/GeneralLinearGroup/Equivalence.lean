@@ -21,8 +21,8 @@ semiring.
   invertible transformation.
 * `Equiv.reindexGL`: reindexing the rows and columns of a general linear group along an
   equivalence of index types, with identity, inverse, and composition laws, membership in the
-  image of a subgroup (`Equiv.mem_map_reindexGL_iff`), compatibility with change of ring
-  (`Equiv.map_reindexGL`), and invariance of the determinant over a commutative ring.
+  image of a subgroup (`Equiv.mem_map_reindexGL_iff`), and invariance of the determinant over a
+  commutative ring.
 -/
 
 namespace Matrix.GeneralLinearGroup
@@ -103,14 +103,6 @@ theorem mem_map_reindexGL_iff {H : Subgroup (GL n R)} {M : GL p R} :
 theorem det_reindexGL {S : Type*} [CommRing S] (M : GL n S) :
     Matrix.GeneralLinearGroup.det (e.reindexGL S M) = Matrix.GeneralLinearGroup.det M :=
   Units.ext (by simp [Matrix.GeneralLinearGroup.val_det_apply])
-
-/-- Reindexing commutes with change of ring: applying a ring homomorphism entrywise to a
-reindexed invertible matrix is reindexing the image. This is Mathlib's
-`Matrix.GeneralLinearGroup.reindex_map`, read for `Equiv.reindexGL`. -/
-theorem map_reindexGL {S T : Type*} [CommRing S] [CommRing T] (φ : S →+* T) (M : GL n S) :
-    Matrix.GeneralLinearGroup.map φ (e.reindexGL S M) =
-      e.reindexGL T (Matrix.GeneralLinearGroup.map φ M) :=
-  (Matrix.GeneralLinearGroup.reindex_map (R := S) e φ M).symm
 
 end
 
