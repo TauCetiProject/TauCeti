@@ -42,6 +42,8 @@ oriented endpoints are counted
 * `TauCeti.exists_pullback_orientingCoordinates`: pulling orienting coordinates back.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_atBot`: a coordinate at an endpoint from a
   function tending to `∓∞` there.
+* `TauCeti.exists_orientingCoordinate_of_tendsto_comp_atBot`: the same, for a function read
+  through maps to other spaces and tending to `∓∞` along a set of an ambient space.
 -/
 
 public section
@@ -338,5 +340,47 @@ theorem exists_orientingCoordinate_of_tendsto_atBot {X : Type*} [TopologicalSpac
     · rw [hwq]
     · rw [hψq, hψw hwq, h1, neg_one_mul, Left.neg_nonpos_iff]
       exact (Real.exp_pos _).le
+
+/-- **A coordinate at an endpoint from a function tending to infinity in an ambient space.** This
+is `TauCeti.exists_orientingCoordinate_of_tendsto_atBot` for a space `X` mapped continuously by `ι`
+into an ambient space `Y`, the open set `P'` going into a set `R` and the coordinates and `κ` being
+read through a continuous map `π : Y → Z`, `P'` going into a set `S`. The limit `s κ → -∞` and the
+ordering of `S` by `ε κ` like `G` are required only along `R` near `ι q`, and on `S`. -/
+theorem exists_orientingCoordinate_of_tendsto_comp_atBot {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {P' : Set X} (hP' : IsOpen P') {q : X} (hqP : q ∉ P')
+    (hqP' : ∀ᶠ w in 𝓝[≠] q, w ∈ P') {ι : X → Y} (hι : Continuous ι) {π : Y → Z}
+    (hπ : Continuous π) {R : Set Y} {S : Set Z} (hPR : ∀ w ∈ P', ι w ∈ R)
+    (hPS : ∀ w ∈ P', π (ι w) ∈ S) {G : Z → Z → ℝ} {Uref : X → Set X}
+    (hUref : ∀ z ∈ P', IsOpen (Uref z) ∧ z ∈ Uref z ∧
+      ContinuousOn (fun w ↦ G (π (ι z)) (π (ι w))) (Uref z) ∧
+      InjOn (fun w ↦ G (π (ι z)) (π (ι w))) (Uref z))
+    {N : Set X} (hN : N ∈ 𝓝 q) {δ : ℝ} (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N)
+    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = q) {κ : Z → ℝ} {ε s : ℝ} (hε : ε = 1 ∨ ε = -1)
+    (hs : s = 1 ∨ s = -1) (hlim : Tendsto (fun y ↦ s * κ (π y)) (𝓝[R] (ι q)) atBot)
+    (hκ : ∀ᶠ y in 𝓝[R] (ι q), ContinuousWithinAt κ S (π y) ∧
+      ∀ᶠ z in 𝓝[S] (π y), (ε * κ (π y) < ε * κ z ↔ G (π y) (π y) < G (π y) z) ∧
+        (ε * κ z < ε * κ (π y) ↔ G (π y) z < G (π y) (π y))) :
+    ∃ (V : Set X) (ψ : X → ℝ), IsOpen V ∧ q ∈ V ∧ ContinuousOn ψ V ∧ InjOn ψ V ∧
+      (∀ z ∈ V, z ≠ q → z ∈ P' ∧
+        ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ G (π (ι z)) (π (ι z)) < G (π (ι z)) (π (ι w)))) ∧
+      (ε * s = 1 → IsLocalMin ψ q) ∧ (ε * s = -1 → IsLocalMax ψ q) := by
+  -- Near `q`, the other points go into `R`.
+  have hval : Tendsto ι (𝓝[≠] q) (𝓝[R] (ι q)) :=
+    tendsto_nhdsWithin_iff.2 ⟨hι.continuousAt.tendsto.mono_left nhdsWithin_le_nhds,
+      hqP'.mono hPR⟩
+  -- So near `q`, `κ` is continuous on `X` and orders it like `G`.
+  have hnear : ∀ᶠ w in 𝓝 q, w ≠ q → w ∈ P' ∧ ContinuousAt (fun w ↦ κ (π (ι w))) w ∧
+      ∀ᶠ w' in 𝓝 w, (ε * κ (π (ι w)) < ε * κ (π (ι w')) ↔
+          G (π (ι w)) (π (ι w)) < G (π (ι w)) (π (ι w'))) ∧
+        (ε * κ (π (ι w')) < ε * κ (π (ι w)) ↔
+          G (π (ι w)) (π (ι w')) < G (π (ι w)) (π (ι w))) := by
+    filter_upwards [eventually_nhdsWithin_iff.1 (hqP'.and (hval.eventually hκ))] with w hw hwq
+    obtain ⟨hwP, hwc, hwB⟩ := hw hwq
+    have hπw : Tendsto (fun w ↦ π (ι w)) (𝓝 w) (𝓝[S] (π (ι w))) :=
+      tendsto_nhdsWithin_iff.2 ⟨(hπ.comp hι).continuousAt,
+        Filter.mem_of_superset (hP'.mem_nhds hwP) hPS⟩
+    exact ⟨hwP, hwc.tendsto.comp hπw, hπw.eventually hwB⟩
+  exact exists_orientingCoordinate_of_tendsto_atBot hP' hqP hUref hN hδ e he hε hs hnear
+    (hlim.comp hval)
 
 end TauCeti

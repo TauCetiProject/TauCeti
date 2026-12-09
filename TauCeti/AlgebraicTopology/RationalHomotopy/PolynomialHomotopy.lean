@@ -98,6 +98,11 @@ theorem tensorEval_comp_dgTensorIncludeLeft (hA : IsDGAlgebra 𝒜 dA) (a : K) :
     (tensorEval hA a).comp (dgTensorIncludeLeft hA (isDGAlgebra K)) = DGAlgHom.id hA :=
   DGAlgHom.ext fun _ ↦ by simp
 
+/-- Every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is surjective: it sends `x ⊗ 1` to `x`. -/
+theorem tensorEval_surjective (hA : IsDGAlgebra 𝒜 dA) (a : K) :
+    Function.Surjective (tensorEval hA a) :=
+  fun x ↦ ⟨dgTensorIncludeLeft hA (isDGAlgebra K) x, by simp⟩
+
 /-- The evaluation of `1 ⊗ y` is the scalar `y (a)`. -/
 @[simp]
 theorem tensorEval_comp_dgTensorIncludeRight (hA : IsDGAlgebra 𝒜 dA) (a : K) :

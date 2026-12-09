@@ -40,6 +40,10 @@ transpose this extends `A`: the distributional section of a test `t` goes to tha
 criterion that `T ↦ T ∘ Aᵗ` sends the distributional section of `u` to that of `v` when
 `∫ (Aᵗ φ) (u) = ∫ φ (v)` for every `φ`
 (`ContinuousLinearMap.extendBundleDistributionCLM_ofSection_of_integralDensity_eq`).
+If `Aᵗ` has finite propagation, so that for each compact `L ⊆ N` the values of `Aᵗ φ` on `L` only
+depend on `φ` near a fixed compact set, then `T ↦ T ∘ Aᵗ` sends distributional sections of compact
+support to distributional sections of compact support
+(`ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`).
 
 ## Main declarations
 
@@ -56,11 +60,14 @@ criterion that `T ↦ T ∘ Aᵗ` sends the distributional section of `u` to tha
   distributional sections.
 * `ContinuousLinearMap.IsDensityTranspose.extendBundleDistributionCLM_ofSection`: when `A` has a
   density transpose, this action extends `A` from tests to distributional sections.
+* `ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`: when `Aᵗ` has finite
+  propagation, this action preserves compactly supported distributional sections.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
-  Springer, 1990, §6.3 (operators between sections of vector bundles and their transposes on
+  Springer, 1990, §5.2 (properly supported kernels and their action on distributions of compact
+  support) and §6.3 (operators between sections of vector bundles and their transposes on
   dual-density sections).
 -/
 
@@ -187,6 +194,39 @@ theorem extendBundleDistributionCLM_apply (T : BundleDistribution J N F' W)
     (φ : DualDensityTest I M F V) :
     A.extendBundleDistributionCLM T φ = T (A.densityTranspose φ) :=
   precompCompactConvergenceCLM_apply_apply _ _ _
+
+variable [T2Space M] [T2Space N] in
+open BundleTest Filter Topology in
+/-- **An operator whose density transpose has finite propagation preserves compactly supported
+distributional sections.** Let `A : Γ_c(W) → Γ_c(V)` be a continuous linear map between bundle
+tests, and suppose that for every compact `L ⊆ N` there is a compact `L' ⊆ M` such that `Aᵗ φ`
+vanishes on `L` whenever the dual-density test `φ` vanishes near `L'`. Then its action
+`T ↦ T ∘ Aᵗ` on distributional sections (`ContinuousLinearMap.extendBundleDistributionCLM`) sends a
+distributional section of compact support to one of compact support. -/
+theorem isCompact_dsupport_extendBundleDistributionCLM
+    (A : BundleTest J F' W →L[ℝ] BundleTest I F V)
+    (hA : ∀ L : Set N, IsCompact L → ∃ L' : Set M, IsCompact L' ∧ ∀ φ : DualDensityTest I M F V,
+      (∀ᶠ x in 𝓝ˢ L', φ x = 0) → ∀ y ∈ L, A.densityTranspose φ y = 0)
+    {T : BundleDistribution J N F' W} (hT : IsCompact (dsupport T)) :
+    IsCompact (dsupport (A.extendBundleDistributionCLM T)) := by
+  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
+  -- A compact neighbourhood `L` of the support of `T`, and the compact `L' ⊆ M` such that `Aᵗ φ`
+  -- vanishes on `L` whenever `φ` vanishes near `L'`.
+  obtain ⟨L, hL, hTL⟩ := exists_compact_superset hT
+  obtain ⟨L', hL', hAL'⟩ := hA L hL
+  refine hL'.of_isClosed_subset (isClosed_dsupport _) fun x hx ↦ by_contra fun hxL' ↦ ?_
+  -- `A T` vanishes off `L'`: a dual-density test `φ` supported off `L'` vanishes near `L'`, so
+  -- `Aᵗ φ` vanishes on `L`, a neighbourhood of the support of `T`.
+  refine (notMem_dsupport_iff.2 ⟨L'ᶜ, hL'.isClosed.isOpen_compl, hxL',
+    isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩) hx
+  have hAφ : ∀ y ∈ L, A.densityTranspose φ y = 0 := hAL' φ <| mem_nhdsSet_iff_exists.2
+    ⟨(closure {x | φ x ≠ 0})ᶜ, isClosed_closure.isOpen_compl, Set.subset_compl_comm.1 hφ,
+      fun x hx ↦ not_not.1 fun h ↦ hx (subset_closure h)⟩
+  rw [extendBundleDistributionCLM_apply]
+  refine map_eq_zero_of_disjoint_dsupport T (Set.disjoint_of_subset_right hTL
+    (Set.subset_compl_iff_disjoint_right.1 ?_))
+  exact closure_minimal (fun y hy hyL ↦ hy (hAφ y (interior_subset hyL)))
+    isOpen_interior.isClosed_compl
 
 variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
   [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] in

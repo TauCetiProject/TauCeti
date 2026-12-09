@@ -19,7 +19,8 @@ import TauCeti.Algebra.Field.Subfield.Basic
 This file records consequences of algebraic independence and Mathlib's transcendence-degree
 tower inequality `lift_trdeg_add_le` for towers of commutative rings, and compares transcendence
 bases of two domains with comparable transcendence degrees. Over a countable commutative ring
-acting faithfully, the transcendence degree of an uncountable domain equals its cardinality.
+acting faithfully, the transcendence degree of an uncountable domain equals its cardinality. A
+transcendence degree of at least `n` provides `n` algebraically independent elements.
 
 ## Main results
 
@@ -42,6 +43,8 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
   cardinality.
 * `TauCeti.trdeg_eq_cardinalMk`: the transcendence degree of an uncountable integral domain over a
   countable commutative ring acting faithfully is its cardinality.
+* `TauCeti.exists_algebraicIndependent_fin`: an algebra of transcendence degree at least `n`
+  contains an algebraically independent family indexed by `Fin n`.
 -/
 
 public section
@@ -217,3 +220,22 @@ theorem TauCeti.trdeg_eq_cardinalMk {k : Type*} {E : Type u} [CommRing k] [Count
   obtain ⟨t, ht⟩ := exists_isTranscendenceBasis k E
   rw [← ht.cardinalMk_eq_trdeg]
   exact Cardinal.lift_inj.1 (ht.lift_cardinalMk_eq_of_aleph0_lt hE)
+
+open Cardinal in
+/-- An algebra whose transcendence degree over `R` is at least `n` contains an algebraically
+independent family over `R` indexed by `Fin n`. -/
+theorem TauCeti.exists_algebraicIndependent_fin {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [FaithfulSMul R A] {n : ℕ} (hn : (n : Cardinal) ≤ Algebra.trdeg R A) :
+    ∃ x : Fin n → A, AlgebraicIndependent R x := by
+  cases n with
+  | zero => exact ⟨Fin.elim0,
+      algebraicIndependent_empty_type_iff.2 (FaithfulSMul.algebraMap_injective R A)⟩
+  | succ m =>
+    -- `m < trdeg R A`, so some algebraically independent set has more than `m` elements.
+    obtain ⟨s, hs⟩ := exists_lt_of_lt_ciSup'
+      (f := fun s : {s : Set A // AlgebraicIndepOn R id s} ↦ #s.val)
+      ((Nat.cast_lt.2 m.lt_succ_self).trans_le hn)
+    obtain ⟨e⟩ : Nonempty (Fin (m + 1) ↪ s.val) := by
+      rw [← lift_mk_le', mk_fin, lift_natCast, lift_uzero]
+      exact_mod_cast Order.succ_le_of_lt hs
+    exact ⟨_, s.property.comp e e.injective⟩

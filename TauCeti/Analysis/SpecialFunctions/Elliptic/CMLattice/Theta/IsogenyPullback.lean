@@ -62,33 +62,15 @@ theorem semichar_translatedTheta_cmOmega_mul (h : L.IsCMPoint d t) (hd : d % 8 =
       AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar
         ⟨a * l, h.mul_mem ha hl⟩ =
       1 := by
-  set D := ZLattice.sigmaSignData L.lattice
   have hnotMem : (2 * t + a * l) / 2 ∉ L.lattice := fun hx ↦ by
     have hkill := L.mul_one_sub_mul_mem hd ha (by rwa [mul_div_cancel₀ l two_ne_zero])
     have h1a : (1 - a) * t ∈ L.lattice := by
       convert sub_mem (sub_mem hx (h.mul_mem ha hx)) hkill using 1
       ring
     exact h.mul_notMem (one_sub_eq_cmOmega_or_eq_conj ha) h1a
-  set x : L.lattice := ⟨2 * t, h.two_mul_mem⟩
-  set y : L.lattice := ⟨a * l, h.mul_mem ha hl⟩
-  have hcoc := D.semichar_add_eq_circleExp_mul x y
-  have hsignx : D.semichar x = -1 := by
-    rw [ZLattice.semichar_sigmaSignData]
-    exact ZLattice.sigmaSign_of_div_two_notMem (by simpa [x] using h.notMem)
-  have hsignxy : D.semichar (x + y) = -1 := by
-    rw [ZLattice.semichar_sigmaSignData]
-    exact ZLattice.sigmaSign_of_div_two_notMem (by simpa [x, y] using hnotMem)
-  have hexp : Circle.exp (π * D.riemannForm x y) = D.riemannChar t y := by
-    rw [AppellHumbertData.riemannChar_apply]
-    congr 1
-    simp only [x, two_mul, map_add, LinearMap.add_apply]
-    ring
-  rw [hsignx, hsignxy, hexp] at hcoc
-  rw [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply]
-  apply mul_left_cancel (a := (-1 : Circle))
-  rw [mul_one]
-  exact (by ac_rfl : (-1 : Circle) * (D.semichar y * D.riemannChar t y) =
-    D.riemannChar t y * (-1 : Circle) * D.semichar y).trans hcoc.symm
+  rw [ZLattice.semichar_sigmaSignData_add_ofAddChar_riemannChar h.two_mul_mem,
+    ZLattice.sigmaSign_of_div_two_notMem (by simpa using h.notMem),
+    ZLattice.sigmaSign_of_div_two_notMem hnotMem, neg_mul_neg, one_mul]
 
 /-- For `d ≡ 7 mod 8` and `l ∈ Λ`, `n = ‖l‖² * √d / (2 * covolume L)` is an integer and the
 translated-theta semicharacter satisfies `χ_θ(l) = (-1) ^ n`. -/

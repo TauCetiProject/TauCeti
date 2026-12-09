@@ -41,6 +41,10 @@ empty; both have vanishing `H¹`. The rank matters in the connectivity step: ove
 the nonzero vectors of `H` are the nonzero vectors of `E_x`, which form two components when `E_x` is
 a line.
 
+For a line bundle `E` the tautological line of every point of `P(E)` is the whole fibre of `E`, so a
+nowhere-vanishing section of `E` gives one of the tautological line bundle, and the line class
+vanishes (`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`).
+
 ## Main definitions
 
 * `TauCeti.ProjectiveBundle.modTwoLineClass`: the line class `a ∈ H¹(P(E); 𝔽₂)`, the mod `2`
@@ -57,6 +61,8 @@ a line.
   class restricts on every fibre to a generator of its first cohomology.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`: over a
   compact base, `1, a, …, aᴺ` is a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`.
+* `TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`: the line class of a line
+  bundle with a nowhere-vanishing section vanishes.
 
 ## References
 
@@ -320,5 +326,34 @@ theorem lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective [CompactSpac
         TopCat.singularCohomologyPow (modTwoLineClass F E V) d (mul_one d)) :=
   lerayHirsch_singularCohomologyPow_bijective hN (modTwoLineClass F E V)
     (span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top) n
+
+/-! ### Line bundles with a nowhere-vanishing section -/
+
+/-- **The line class of a line bundle with a nowhere-vanishing section vanishes.** For a line
+bundle `E` the tautological line of every point of `P(E)` is the whole fibre of `E`, so a section
+`s` of `E` without zeros gives the section `y ↦ s (π y)` of the tautological line bundle without
+zeros, which kills its Euler class. -/
+theorem modTwoLineClass_eq_zero_of_forall_ne_zero (h : finrank ℝ F = 1) {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (hs₀ : ∀ b, s b ≠ 0) :
+    modTwoLineClass F E V = 0 := by
+  -- The section `y ↦ s (π y)` of the tautological line bundle, through its tautological lines.
+  let t : ∀ y, TautologicalBundle ℝ F E V y := fun y ↦
+    ⟨s y.proj, mem_pullbackTautologicalLine_iff.2 <| by
+      rw [tautologicalLine_eq_top_of_finrank_eq_one h]
+      exact Submodule.mem_top⟩
+  have ht : Continuous fun y ↦ TotalSpace.mk' (Fin 1 → ℝ) y (t y) := by
+    -- The total space of the tautological line bundle has the topology of a subspace of `π^* E`.
+    refine (isEmbedding_totalSpace_subbundle F (Fin 1 → ℝ)
+      (pullbackTautologicalLine ℝ F E V)).continuous_iff.2 ?_
+    exact (inducing_pullbackTotalSpaceEmbedding F E _).continuous_iff.2
+      (continuous_id.prodMk (hs.comp (FiberBundle.continuous_proj (ℙ ℝ V) _)))
+  have hu := (existsUnique_isThomClass_of_subsingleton_units (F := Fin 1 → ℝ)
+    (E := TautologicalBundle ℝ F E V) (ZMod 2)).exists.choose_spec
+  have h0 := singularCohomologyMap_modTwoLineClass_eq_zero_iff (E := E) (V := V) (𝟙 _) hu
+  rw [TopCat.singularCohomologyMap_id, TopCat.singularCohomologyMap_id] at h0
+  refine h0.2 ?_
+  rw [eulerClass_eq_zero_of_forall_ne_zero (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) ht
+    (fun y h' ↦ hs₀ y.proj (congrArg Subtype.val h'))]
+  simp
 
 end TauCeti.ProjectiveBundle

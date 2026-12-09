@@ -388,13 +388,16 @@ theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
     (polarQuotientBilin Q).SeparatingLeft :=
   (isRefl_polarBilin Q).separatingLeft_liftQ₂_ker
 
-/-- The polar form on the quotient by the polar kernel is reflexive. -/
-theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl := by
-  intro x y
+/-- The polar form on the quotient by the polar kernel is symmetric. -/
+theorem polarQuotientBilin_comm (Q : QuadraticMap R M P) (x y : M ⧸ LinearMap.ker (polarBilin Q)) :
+    polarQuotientBilin Q x y = polarQuotientBilin Q y x := by
   induction x using Submodule.Quotient.induction_on with | H x => ?_
   induction y using Submodule.Quotient.induction_on with | H y => ?_
   rw [polarQuotientBilin_mk, polarQuotientBilin_mk, polar_comm]
-  exact id
+
+/-- The polar form on the quotient by the polar kernel is reflexive. -/
+theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl :=
+  fun x y h ↦ by rwa [polarQuotientBilin_comm]
 
 /-- The polar form on the quotient by the polar kernel is nondegenerate. -/
 theorem nondegenerate_polarQuotientBilin (Q : QuadraticMap R M P) :

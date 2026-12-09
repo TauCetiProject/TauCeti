@@ -384,6 +384,15 @@ def integralProj (w : HeightOneSpectrum (𝓞 E)) :
   (GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w)).comp
     ((unitarySubgroup _).subtype.comp (integralAdelicUnitaryGroupEquiv E ι).symm.toMonoidHom)
 
+/-- On a unitary matrix over the integral adeles, the integral component is obtained by mapping
+its entries to the local integers. -/
+@[simp]
+theorem integralProj_integralAdelicUnitaryGroupEquiv (w : HeightOneSpectrum (𝓞 E))
+    (a : unitarySubgroup (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) :
+    integralProj E ι w (integralAdelicUnitaryGroupEquiv E ι a) =
+      GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w) (a : GL ι _) := by
+  simp [integralProj]
+
 /-- The entries of the integral component of `g ∈ K₀` at `w` are the entries of `g` at `w`. -/
 @[simp]
 theorem coe_integralProj_apply (w : HeightOneSpectrum (𝓞 E))

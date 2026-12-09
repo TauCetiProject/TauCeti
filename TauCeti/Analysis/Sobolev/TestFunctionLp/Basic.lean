@@ -121,6 +121,19 @@ theorem testFunctionLp_sub (q : ENNReal) (phi psi : 𝓓(Omega, ℝ)) :
       testFunctionLp (mu := mu) q phi - testFunctionLp (mu := mu) q psi :=
   (testFunctionLpₗ mu Omega q).map_sub phi psi
 
+/-- If at every point one of two test functions vanishes, the `L^q` distance of their classes is
+at least the `L^q` norm of the first. -/
+theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {q : ENNReal} {phi psi : 𝓓(Omega, ℝ)}
+    (h : ∀ y, phi y = 0 ∨ psi y = 0) :
+    (eLpNorm (phi : E → ℝ) q mu).toReal ≤
+      ‖testFunctionLp (mu := mu) q phi - testFunctionLp (mu := mu) q psi‖ := by
+  rw [← testFunctionLp_sub, Lp.norm_def, ← Lp.eNorm_def, enorm_testFunctionLp_eq_eLpNorm]
+  refine ENNReal.toReal_mono ((phi - psi).continuous.memLp_of_hasCompactSupport
+    (phi - psi).hasCompactSupport).eLpNorm_ne_top
+    (eLpNorm_mono phi.continuous.aestronglyMeasurable fun y => ?_)
+  rw [FunLike.coe_sub, Pi.sub_apply]
+  rcases h y with h | h <;> simp [h]
+
 section Injectivity
 
 variable {F : Type*} [MeasurableSpace F] [NormedAddCommGroup F] [NormedSpace ℝ F]

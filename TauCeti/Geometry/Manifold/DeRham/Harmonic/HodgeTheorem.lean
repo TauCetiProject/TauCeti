@@ -130,7 +130,7 @@ theorem exists_hodgeLaplacian_eq_sub_harmonicProjection
     exact Submodule.sub_starProjection_mem_orthogonal _
   obtain ⟨⟨v, hv⟩, hu⟩ :=
     ((L2Form.isSelfAdjoint_hodgeLaplacian o hkl).exists_apply_eq_iff_mem_orthogonal_ker
-      (L2Form.hasCompactResolvent_hodgeLaplacian o hkl)).2 hψ
+      (L2Form.hasCompactResolvent_hodgeLaplacian o hkl).isClosed_range).2 hψ
   -- By elliptic regularity `u` is the class of a smooth form `β`, and `Δ [β] = [Δβ]`.
   obtain ⟨β, rfl⟩ := (L2Form.mem_range_toL2Form_iff_hodgeLaplacian o hkl ⟨v, hv⟩).2
     (hu ▸ LinearMap.mem_range_self _ _)
@@ -147,8 +147,7 @@ theorem range_hodgeLaplacian_eq_ker_harmonicProjection :
       LinearMap.ker (harmonicProjection o hkl hkl') := by
   refine le_antisymm ?_ fun φ hφ ↦ ?_
   · rintro _ ⟨β, rfl⟩
-    rw [LinearMap.mem_ker, SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, map_add,
-      harmonicProjection_codifferential, harmonicProjection_mextDerivₗ, add_zero]
+    exact harmonicProjection_hodgeLaplacian o hkl hkl' β
   · obtain ⟨β, hβ⟩ := exists_hodgeLaplacian_eq_sub_harmonicProjection o hkl hkl' φ
     exact ⟨β, by rw [hβ, LinearMap.mem_ker.1 hφ, Submodule.coe_zero, sub_zero]⟩
 

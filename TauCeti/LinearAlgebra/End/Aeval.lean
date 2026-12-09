@@ -34,7 +34,9 @@ complementary (`Module.End.isCompl_ker_aeval_of_isCoprime`).
 
 Polynomial identities in an endomorphism are local on `Spec R`: a polynomial kills `f` once its
 image kills the base change of `f` to the localization at every maximal ideal
-(`Module.End.aeval_eq_zero_of_forall_baseChange_localization`).
+(`Module.End.aeval_eq_zero_of_forall_baseChange_localization`). More generally, any family of
+semilinear maps with trivial common kernel intertwining endomorphisms and coefficient actions
+reflects polynomial annihilation (`Polynomial.eval₂_eq_zero_of_trivial_common_kernel`).
 -/
 
 public section
@@ -68,6 +70,26 @@ theorem _root_.LinearMap.comp_eval₂_eq_eval₂_map_comp {A A' M M' R R' : Type
             rw [(commute_pow_left_of_commute h.symm n).symm]
       _ = (Polynomial.eval₂ c' β ((Polynomial.monomial n r).map φ)).comp ψ := by
             simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+
+/-- If a family of semilinear maps `ψ i : M →ₛₗ[σ i] N i` has trivial common kernel, intertwines
+`(c', β)` with `(c i ∘ φ, β' i)`, and `Q.map φ` annihilates `(c i, β' i)` for every `i`, then
+`Q` annihilates `(c', β)`. -/
+theorem _root_.Polynomial.eval₂_eq_zero_of_trivial_common_kernel {R' R B M : Type*}
+    [Semiring R'] [Semiring R] [Semiring B] [AddCommMonoid M] [Module B M]
+    {κ : Sort*} {B' N : κ → Type*}
+    [∀ i, Semiring (B' i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module (B' i) (N i)]
+    {σ : ∀ i, B →+* B' i} {φ : R' →+* R} {c' : R' →+* End B M}
+    {c : ∀ i, R →+* End (B' i) (N i)} {β : End B M}
+    {β' : ∀ i, End (B' i) (N i)} (Q : R'[X])
+    (ψ : ∀ i, M →ₛₗ[σ i] N i) (hker : ∀ x : M, (∀ i, ψ i x = 0) → x = 0)
+    (hβ : ∀ i, (ψ i).comp β = (β' i).comp (ψ i))
+    (hc : ∀ i a, (ψ i).comp (c' a) = (c i (φ a)).comp (ψ i))
+    (hQ : ∀ i, Polynomial.eval₂ (c i) (β' i) (Q.map φ) = 0) :
+    Polynomial.eval₂ c' β Q = 0 :=
+  LinearMap.ext fun x ↦ hker _ fun i ↦ by
+    have hcomm := (ψ i).comp_eval₂_eq_eval₂_map_comp (hβ i) (hc i) Q
+    simpa only [LinearMap.comp_apply, hQ i, LinearMap.zero_apply] using
+      LinearMap.congr_fun hcomm x
 
 end Semiring
 

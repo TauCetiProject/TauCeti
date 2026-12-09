@@ -395,6 +395,15 @@ theorem integral_empiricalMeasureOfFintype [NormedAddCommGroup E] [NormedSpace �
   rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype, integral_empiricalFiniteMeasure hf]
 
+/-- When singletons are measurable, integrating any function against a finite empirical population
+is averaging over its values; no measurability of the integrand is needed. -/
+theorem integral_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {x : κ → α} (f : α → E) :
+    ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α) =
+      ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+
 /-- The Lebesgue integral against a finite empirical population is the average of the values. -/
 theorem lintegral_empiricalMeasureOfFintype {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ y, f y ∂(empiricalMeasureOfFintype x : Measure α) =
@@ -425,6 +434,29 @@ theorem exists_finset_ae_mem_empiricalMeasureOfFintype [MeasurableSingletonClass
   refine ⟨Finset.univ.image x, ?_⟩
   rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
   exact ae_mem_image_empiricalFiniteMeasure x
+
+/-- When singletons are measurable, every map is almost everywhere measurable for a finite
+empirical population, which is a finite sum of Dirac masses. -/
+@[fun_prop]
+theorem aemeasurable_empiricalMeasureOfFintype [MeasurableSingletonClass α] {β : Type*}
+    [MeasurableSpace β] (x : κ → α) (f : α → β) :
+    AEMeasurable f (empiricalMeasureOfFintype x : Measure α) := by
+  rw [empiricalMeasureOfFintype_toMeasure, ← Measure.sum_fintype]
+  exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
+
+/-- When singletons are measurable, pushing a finite empirical population forward along any map,
+measurable or not, gives the empirical measure of the image population. -/
+theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
+    {β : Type*} [MeasurableSpace β] (f : α → β) (x : κ → α) :
+    (empiricalMeasureOfFintype x : Measure α).map f =
+      (empiricalMeasureOfFintype (f ∘ x) : Measure β) := by
+  have hf := aemeasurable_empiricalMeasureOfFintype x f
+  rw [empiricalMeasureOfFintype_toMeasure] at hf ⊢
+  rw [empiricalMeasureOfFintype_toMeasure, Measure.map_finset_sum hf]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- `f` agrees with the constant `f (x i)` almost everywhere for `δ_{x i}`
+  rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f)]
+  simp [← Function.const_def]
 
 end FinitePopulation
 

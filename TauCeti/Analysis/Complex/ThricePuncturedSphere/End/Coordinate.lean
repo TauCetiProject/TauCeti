@@ -60,7 +60,8 @@ it is `S_R` cut short along a circle of that end
 (`TauCeti.ThricePuncturedSphere.truncation_inter_eq_truncationAt`). For `R ≥ 0`, `S_R` is
 `S₀ = {1/2 ≤ ‖w‖, 1/2 ≤ ‖w - 1‖, ‖w‖ ≤ 2}` (`TauCeti.ThricePuncturedSphere.mem_truncation_zero_iff`)
 together with the annuli of the three ends between the heights `0` and `R`
-(`TauCeti.ThricePuncturedSphere.truncation_eq_union`). In the real coordinates
+(`TauCeti.ThricePuncturedSphere.truncation_eq_union`); `S₀` contains the disc of radius `1/2`
+about `-1` (`TauCeti.ThricePuncturedSphere.ball_subset_truncation_zero`). In the real coordinates
 `ℝ × ℝ ≃ ℂ` the longitudinal coordinates are measurable
 (`Puncture.measurable_re_endCoord`), and so are the truncation and its parts `±s ≤ c` on an end
 (`TauCeti.ThricePuncturedSphere.measurableSet_preimage_truncation`,
@@ -1011,6 +1012,18 @@ theorem mem_truncation_zero_iff {w : ℂ} :
     w ∈ truncation 0 ↔ 1 / 2 ≤ ‖w‖ ∧ 1 / 2 ≤ ‖w - 1‖ ∧ ‖w‖ ≤ 2 := by
   rw [truncation_eq]
   simp [and_assoc]
+
+/-- The disc of radius `1 / 2` about `-1` lies in the truncation `S₀`. -/
+theorem ball_subset_truncation_zero : Metric.ball (-1 : ℂ) (1 / 2) ⊆ truncation 0 := by
+  intro w hw
+  rw [Metric.mem_ball, dist_eq_norm, sub_neg_eq_add] at hw
+  have h₁ := norm_sub_le (w + 1) w
+  have h₂ := norm_sub_le (w + 1) (w - 1)
+  have h₃ := norm_sub_le (w + 1) 1
+  rw [add_sub_cancel_left, norm_one] at h₁
+  rw [show w + 1 - (w - 1) = 2 by ring, Complex.norm_two] at h₂
+  rw [add_sub_cancel_right, norm_one] at h₃
+  exact mem_truncation_zero_iff.2 ⟨by linarith, by linarith, by linarith⟩
 
 /-- For `R ≥ 0`, the truncation `S_R` is the truncation `S₀` together with the annuli of the three
 ends between the heights `0` and `R`. -/

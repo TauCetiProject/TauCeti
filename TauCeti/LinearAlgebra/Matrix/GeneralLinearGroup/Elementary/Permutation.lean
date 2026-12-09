@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Permutation matrices in the elementary subgroup
@@ -49,7 +50,7 @@ matrix to the lower right.
   `-1 ≠ 1`, a permutation matrix is elementary exactly when the permutation is even.
 * `TauCeti.coe_signedCycleGL_apply`, `TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`:
   the entries of the signed cyclic permutation matrix and of its conjugates.
-* `TauCeti.signedCycleGL_succ_mul_transvectionWeylElement`,
+* `TauCeti.signedCycleGL_zero`, `TauCeti.signedCycleGL_succ_mul_transvectionWeylElement`,
   `TauCeti.signedCycleGL_mem_elementarySubgroup`: the recursion for the signed cyclic permutation
   matrix, and hence that it is elementary.
 
@@ -121,47 +122,43 @@ variable {A : Type*} [Ring A]
 
 /-- The **signed cyclic permutation matrix** of size `m + 1`: it sends the first standard basis
 vector to the last one and, for `k < m`, the `(k + 1)`-st to minus the `k`-th. It is the
-permutation matrix of the cycle `(Fin.last m).cycleRange.symm` with every row but the last
-negated; this cycle is the inverse of `finRotate (m + 1)`. Conjugation by it moves the upper
-left `m × m` block of a matrix to the lower right
-(`TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`), and it is elementary
+permutation matrix of `(finRotate (m + 1)).symm`, which sends `c` to `c - 1`, with every row but
+the last negated. Conjugation by it moves the upper left `m × m` block of a matrix to the lower
+right (`TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`), and it is elementary
 (`TauCeti.signedCycleGL_mem_elementarySubgroup`). -/
 def signedCycleGL (m : ℕ) : GL (Fin (m + 1)) A :=
-  diagGL (fun c ↦ if c = Fin.last m then 1 else -1) * permutationGL (Fin.last m).cycleRange.symm
+  diagGL (fun c ↦ if c = Fin.last m then 1 else -1) * permutationGL (finRotate (m + 1)).symm
 
 /-- The entries of the signed cyclic permutation matrix: the only nonzero entry of the `c`-th
-column lies in the row `(Fin.last m).cycleRange.symm c`; it is `1` in the first column and `-1`
-in the others. -/
+column lies in the row `c - 1`; it is `1` in the first column and `-1` in the others. -/
 theorem coe_signedCycleGL_apply (m : ℕ) (a c : Fin (m + 1)) :
     (signedCycleGL (A := A) m : Matrix (Fin (m + 1)) (Fin (m + 1)) A) a c =
-      if a = (Fin.last m).cycleRange.symm c then (if c = 0 then 1 else -1) else 0 := by
-  rw [signedCycleGL, coe_mul_permutationGL_apply, diagGL_apply]
-  by_cases h : a = (Fin.last m).cycleRange.symm c
+      if a = c - 1 then (if c = 0 then 1 else -1) else 0 := by
+  rw [signedCycleGL, coe_mul_permutationGL_apply, diagGL_apply, finRotate_symm_apply]
+  by_cases h : a = c - 1
   · subst h
-    simp only [↓reduceIte, Equiv.symm_apply_eq, Fin.cycleRange_self]
+    simp only [↓reduceIte, sub_eq_iff_eq_add, Fin.last_add_one]
     split_ifs <;> simp
   · simp only [h, ↓reduceIte]
 
-/-- Conjugation by the signed cyclic permutation matrix relabels both indices along the cycle
-`σ = (Fin.last m).cycleRange.symm`, up to sign: the `(i, j)` entry of
-`(signedCycleGL m)⁻¹ * g * signedCycleGL m` is `g (σ i) (σ j)`, negated when exactly one of `i`
-and `j` is `0`. Since `σ (k + 1) = k` for `k < m`, the lower right `m × m` block of the conjugate
-is the upper left block of `g`. -/
+/-- Conjugation by the signed cyclic permutation matrix shifts both indices down by one, up to
+sign: the `(i, j)` entry of `(signedCycleGL m)⁻¹ * g * signedCycleGL m` is `g (i - 1) (j - 1)`,
+negated when exactly one of `i` and `j` is `0`. Since `(k + 1) - 1 = k` for `k < m`, the lower
+right `m × m` block of the conjugate is the upper left block of `g`. -/
 theorem coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply (m : ℕ) (g : GL (Fin (m + 1)) A)
     (i j : Fin (m + 1)) :
     (((signedCycleGL m)⁻¹ * g * signedCycleGL m : GL (Fin (m + 1)) A) :
         Matrix (Fin (m + 1)) (Fin (m + 1)) A) i j =
-      (if i = 0 then 1 else -1) * (g : Matrix (Fin (m + 1)) (Fin (m + 1)) A)
-        ((Fin.last m).cycleRange.symm i) ((Fin.last m).cycleRange.symm j) *
-          (if j = 0 then 1 else -1) := by
+      (if i = 0 then 1 else -1) * (g : Matrix (Fin (m + 1)) (Fin (m + 1)) A) (i - 1) (j - 1) *
+        (if j = 0 then 1 else -1) := by
   have h : (signedCycleGL m)⁻¹ * g * signedCycleGL m =
-      (permutationGL (Fin.last m).cycleRange.symm)⁻¹ *
+      (permutationGL (finRotate (m + 1)).symm)⁻¹ *
         ((diagGL fun c ↦ if c = Fin.last m then 1 else -1)⁻¹ * g *
           diagGL fun c ↦ if c = Fin.last m then 1 else -1) *
-        permutationGL (k := A) (Fin.last m).cycleRange.symm := by
+        permutationGL (k := A) (finRotate (m + 1)).symm := by
     simp only [signedCycleGL, _root_.mul_inv_rev, mul_assoc]
   rw [h, coe_permutationGL_inv_mul_mul_permutationGL_apply, diagGL_inv_mul_mul_apply]
-  simp only [Equiv.symm_apply_eq, Fin.cycleRange_self]
+  simp only [finRotate_symm_apply, sub_eq_iff_eq_add, Fin.last_add_one]
   split_ifs <;> simp
 
 /-- The recursion for the signed cyclic permutation matrix: multiplied on the right by the signed
@@ -173,18 +170,19 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
   rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, ← mul_assoc]
   have h0 : (0 : Fin (m + 2)) ∉ Set.range (Fin.succEmb (m + 1)) := by
     rintro ⟨i, hi⟩
+    rw [Fin.coe_succEmb] at hi
     exact Fin.succ_ne_zero i hi
   have hE (i j : Fin (m + 1)) : ((Fin.succEmb (m + 1)).extendGL A (signedCycleGL m) :
       Matrix (Fin (m + 2)) (Fin (m + 2)) A) i.succ j.succ =
-        (signedCycleGL (A := A) m : Matrix (Fin (m + 1)) (Fin (m + 1)) A) i j :=
-    Function.Embedding.coe_extendGL_apply_apply (e := Fin.succEmb (m + 1)) _ i j
-  have hσ1 : (Fin.last (m + 1)).cycleRange.symm 1 = 0 := Fin.cycleRange_symm_succ _ 0
+        (signedCycleGL (A := A) m : Matrix (Fin (m + 1)) (Fin (m + 1)) A) i j := by
+    simpa only [Fin.coe_succEmb] using
+      Function.Embedding.coe_extendGL_apply_apply (e := Fin.succEmb (m + 1)) _ i j
   ext a b
   rw [coe_mul_permutationGL_apply, Units.val_mul, diagGL_coe, mul_diagonal, coe_signedCycleGL_apply]
   induction b using Fin.cases with
   | zero =>
     rw [Function.Embedding.coe_extendGL_apply_of_notMem_right _ _ h0]
-    induction a using Fin.cases <;> simp [-Fin.cycleRange_last, hσ1]
+    induction a using Fin.cases <;> simp
   | succ b =>
     induction b using Fin.cases with
     | zero =>
@@ -192,10 +190,10 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
       | zero =>
         rw [Function.Embedding.coe_extendGL_apply_of_notMem_left _ h0,
           Matrix.one_apply_ne (Fin.succ_ne_zero (0 : Fin (m + 1))).symm]
-        simp [-Fin.cycleRange_last, (Fin.last_pos' (n := m + 1)).ne]
+        simp
       | succ a =>
         rw [hE, coe_signedCycleGL_apply]
-        simp [-Fin.cycleRange_last]
+        simp [Fin.neg_one_eq_last]
     | succ j =>
       have h0' : (j.succ.succ : Fin (m + 2)) ≠ 0 := Fin.succ_ne_zero _
       have h1 : (j.succ.succ : Fin (m + 2)) ≠ 1 :=
@@ -203,24 +201,28 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
       induction a using Fin.cases with
       | zero =>
         rw [Function.Embedding.coe_extendGL_apply_of_notMem_left _ h0]
-        simp [-Fin.cycleRange_last, Equiv.swap_apply_of_ne_of_ne h0' h1, h1,
+        simp [Equiv.swap_apply_of_ne_of_ne h0' h1, h1,
           (Fin.succ_ne_zero _).symm]
       | succ a =>
         rw [hE, coe_signedCycleGL_apply]
-        simp [-Fin.cycleRange_last, Equiv.swap_apply_of_ne_of_ne h0' h1, h1]
+        simp [Equiv.swap_apply_of_ne_of_ne h0' h1, h1]
+
+/-- The signed cyclic permutation matrix of size one is the identity. -/
+@[simp]
+theorem signedCycleGL_zero : signedCycleGL (A := A) 0 = 1 := by
+  ext a b
+  obtain rfl : a = 0 := Fin.fin_one_eq_zero a
+  obtain rfl : b = 0 := Fin.fin_one_eq_zero b
+  rw [coe_signedCycleGL_apply]
+  simp
 
 /-- **The signed cyclic permutation matrix is elementary.** -/
 theorem signedCycleGL_mem_elementarySubgroup (m : ℕ) :
     signedCycleGL m ∈ elementarySubgroup (Fin (m + 1)) A := by
   induction m with
   | zero =>
-    have h : signedCycleGL 0 = (1 : GL (Fin 1) A) := by
-      ext a b
-      obtain rfl : a = 0 := Fin.fin_one_eq_zero a
-      obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-      rw [coe_signedCycleGL_apply, Fin.cycleRange_symm_zero]
-      simp
-    exact h ▸ one_mem _
+    rw [signedCycleGL_zero]
+    exact one_mem _
   | succ m ih =>
     rw [eq_mul_inv_of_mul_eq (signedCycleGL_succ_mul_transvectionWeylElement m)]
     exact mul_mem (Function.Embedding.map_extendGL_elementarySubgroup_le _ A ⟨_, ih, rfl⟩)

@@ -274,6 +274,13 @@ noncomputable def hatHomologyGrading (h : H.IsMaslovGrading χ gr)
     InternalGrading (ZMod 2) (H.hatHomology χ hd) ℚ :=
   (H.hatGrading (ZMod 2) gr).homology h.isHomogeneous_hatDifferential hd
 
+/-- The grading of `HF̂` is the grading of the homology of `CF̂` with its free grading by `gr`. -/
+theorem hatHomologyGrading_def (h : H.IsMaslovGrading χ gr)
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
+    h.hatHomologyGrading hd =
+      (H.hatGrading (ZMod 2) gr).homology h.isHomogeneous_hatDifferential hd :=
+  (rfl)
+
 /-- A class of `HF̂` has degree `q` exactly when it is the class of a cycle of degree `q`. -/
 theorem mem_hatHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr)
     {hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0} {q : ℚ} {y : H.hatHomology χ hd} :
