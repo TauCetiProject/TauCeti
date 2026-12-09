@@ -27,10 +27,6 @@ moduli `2`, `4` and `8`.
   `Int.negOnePow k` at the class of `k : ℤ`.
 * `ZMod.negOnePow_eq_one_iff`, `ZMod.negOnePow_eq_neg_one_iff`: it is `1` or `-1` according to
   the reduction of `p` modulo `2`.
-* `ZMod.neg_one_pow_val_add`, `ZMod.neg_one_pow_val_mul_self`,
-  `ZMod.neg_one_pow_val_eq_one_iff`: on `ZMod 2`, the sign `(-1) ^ p.val` in any monoid with a
-  distributive negation is multiplicative and squares to `1`, and it is `1` exactly at `p = 0`
-  when `-1 ≠ 1`.
 * `ZMod.apply_intCast_eq_negOnePow`: a sign function which is `1` at `0` and alternates along
   `p ↦ p + 1` is `Int.negOnePow k` at the class of `k`, for every `n`.
 * `Int.negOnePow_eq_negOnePow_iff_intCast`: two integers have the same sign exactly when they
@@ -141,24 +137,6 @@ theorem negOnePow_eq_neg_one_iff (p : ZMod n) :
 /-- The sign of `p` is `(-1)^k` for the integer representative `k` of `p`. -/
 theorem negOnePow_eq (p : ZMod n) : p.negOnePow = (p.cast : ℤ).negOnePow := by
   rw [← negOnePow_intCast (n := n), intCast_zmod_cast]
-
-/-- For `p q : ZMod 2`, the sign `(-1) ^ p.val` is multiplicative in `p`, in any monoid with a
-distributive negation. -/
-theorem neg_one_pow_val_add {R : Type*} [Monoid R] [HasDistribNeg R] (p q : ZMod 2) :
-    (-1 : R) ^ (p + q).val = (-1) ^ p.val * (-1) ^ q.val := by
-  rw [← pow_add, ZMod.val_add, ← pow_eq_pow_mod _ neg_one_sq]
-
-/-- For `p : ZMod 2`, the sign `(-1) ^ p.val` squares to `1`, in any monoid with a distributive
-negation. -/
-theorem neg_one_pow_val_mul_self {R : Type*} [Monoid R] [HasDistribNeg R] (p : ZMod 2) :
-    (-1 : R) ^ p.val * (-1) ^ p.val = 1 := by
-  rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-
-/-- For `p : ZMod 2`, the sign `(-1) ^ p.val` is `1` exactly when `p = 0`, in any monoid with a
-distributive negation in which `-1 ≠ 1`. -/
-theorem neg_one_pow_val_eq_one_iff {R : Type*} [Monoid R] [HasDistribNeg R] (hR : (-1 : R) ≠ 1)
-    (p : ZMod 2) : (-1 : R) ^ p.val = 1 ↔ p = 0 := by
-  rw [neg_one_pow_eq_one_iff_even hR, ← natCast_eq_zero_iff_even, natCast_zmod_val]
 
 end ZMod
 

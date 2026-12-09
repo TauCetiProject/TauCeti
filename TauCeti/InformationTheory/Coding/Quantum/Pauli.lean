@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Data.ZMod.NegOnePow
 import TauCeti.InformationTheory.Coding.CharacterSum
 
 /-!
@@ -58,7 +57,9 @@ on `(ι → ZMod 2) × (ι → ZMod 2)`:
 * `TauCeti.commute_pauliOp_iff`: `X(a) Z(b)` and `X(a') Z(b')` commute if and only if
   `ω((a, b), (a', b')) = 0`, and `TauCeti.pauliOp_mul_pauliOp_eq_neg_iff`: they anticommute
   otherwise.
-* `TauCeti.trace_pauliOp`, `TauCeti.trace_conjTranspose_pauliOp_mul_pauliOp`: trace orthogonality.
+* `TauCeti.trace_pauliOp`, `TauCeti.trace_conjTranspose_pauliOp_mul_pauliOp`: trace orthogonality,
+  and `TauCeti.trace_conjTranspose_pauliOp_mul_sum`: it extracts the coefficients of a linear
+  combination of Pauli operators.
 * `TauCeti.linearIndependent_pauliOp`, `TauCeti.span_pauliOp_eq_top`: the Pauli operators are a
   basis, and `TauCeti.pauliBasis_repr_apply` gives the coordinates as traces.
 
@@ -78,6 +79,27 @@ open Matrix Module
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
+
+/-- The sign `(-1) ^ p.val` on `ZMod 2` is the additive character `AddChar.zmodChar 2` at `-1`,
+so it is multiplicative in `p`. -/
+private theorem neg_one_pow_val_add (p q : ZMod 2) :
+    (-1 : ℂ) ^ (p + q).val = (-1) ^ p.val * (-1) ^ q.val :=
+  (AddChar.zmodChar 2 (neg_one_sq (R := ℂ))).map_add_eq_mul p q
+
+/-- The sign `(-1) ^ p.val` on `ZMod 2` squares to `1`. -/
+private theorem neg_one_pow_val_mul_self (p : ZMod 2) : (-1 : ℂ) ^ p.val * (-1) ^ p.val = 1 := by
+  rw [← neg_one_pow_val_add, ZModModule.add_self, ZMod.val_zero, pow_zero]
+
+/-- For `p : ZMod 2`, conjugating the phase `i ^ p.val` and multiplying by the sign `(-1) ^ p.val`
+gives the phase back. -/
+private theorem star_I_pow_val_mul_neg_one_pow_val (p : ZMod 2) :
+    star (Complex.I ^ p.val) * (-1) ^ p.val = Complex.I ^ p.val := by
+  rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) p with rfl | rfl <;> simp [ZMod.val_one]
+
+/-- For `p : ZMod 2`, the phase `i ^ p.val` squares to the sign `(-1) ^ p.val`. -/
+private theorem I_pow_val_mul_self_mul_neg_one_pow_val (p : ZMod 2) :
+    Complex.I ^ p.val * Complex.I ^ p.val * (-1) ^ p.val = 1 := by
+  rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) p with rfl | rfl <;> simp [ZMod.val_one]
 
 /-! ### Pauli operators and the product rule -/
 
@@ -122,7 +144,7 @@ theorem pauliOp_mul_pauliOp [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
   ext s u
   rw [Matrix.mul_apply, Fintype.sum_eq_single (u + a') fun t ht ↦ by simp [pauliOp_apply, ht]]
   simp only [pauliOp_apply, Matrix.smul_apply, smul_eq_mul, dotProduct_add, add_dotProduct,
-    ZMod.neg_one_pow_val_add, add_comm a a', ← add_assoc]
+    neg_one_pow_val_add, add_comm a a', ← add_assoc]
   split_ifs <;> ring
 
 /-- A Pauli operator squares to `(-1) ^ (a ⬝ᵥ b)`. -/
@@ -139,7 +161,7 @@ theorem conjTranspose_pauliOp (a b : ι → ZMod 2) :
   by_cases h : s = t + a
   · subst h
     simp only [conjTranspose_apply, Matrix.smul_apply, pauliOp_apply, add_assoc,
-      ZModModule.add_self, add_zero, ite_true, dotProduct_add, ZMod.neg_one_pow_val_add,
+      ZModModule.add_self, add_zero, ite_true, dotProduct_add, neg_one_pow_val_add,
       dotProduct_comm b a, smul_eq_mul, star_mul', star_pow, star_neg, star_one]
     ring
   · have h' : t ≠ s + a := fun h' ↦ h (by rw [h', add_assoc, ZModModule.add_self, add_zero])
@@ -154,13 +176,13 @@ theorem pauliOp_ne_zero (a b : ι → ZMod 2) : pauliOp a b ≠ 0 := fun h ↦ b
 theorem conjTranspose_pauliOp_mul_self [DecidableEq ι] (a b : ι → ZMod 2) :
     (pauliOp a b)ᴴ * pauliOp a b = 1 := by
   rw [conjTranspose_pauliOp, smul_mul_assoc, pauliOp_mul_self, smul_smul,
-    ZMod.neg_one_pow_val_mul_self, one_smul]
+    neg_one_pow_val_mul_self, one_smul]
 
 /-- `X(a) Z(b)` is unitary: `X(a) Z(b) (X(a) Z(b))ᴴ = 1`. -/
 theorem pauliOp_mul_conjTranspose_self [DecidableEq ι] (a b : ι → ZMod 2) :
     pauliOp a b * (pauliOp a b)ᴴ = 1 := by
   rw [conjTranspose_pauliOp, mul_smul_comm, pauliOp_mul_self, smul_smul,
-    ZMod.neg_one_pow_val_mul_self, one_smul]
+    neg_one_pow_val_mul_self, one_smul]
 
 /-- Pauli operators are unitary. -/
 theorem pauliOp_mem_unitaryGroup [DecidableEq ι] (a b : ι → ZMod 2) :
@@ -172,24 +194,20 @@ theorem isHermitian_pauliOp_iff (a b : ι → ZMod 2) :
     (pauliOp a b).IsHermitian ↔ a ⬝ᵥ b = 0 := by
   rw [IsHermitian, conjTranspose_pauliOp,
     (smul_left_injective ℂ (pauliOp_ne_zero a b)).eq_iff' (one_smul ℂ _),
-    ZMod.neg_one_pow_val_eq_one_iff (by norm_num)]
+    neg_one_pow_eq_one_iff_even (by norm_num), ← ZMod.natCast_eq_zero_iff_even,
+    ZMod.natCast_zmod_val]
 
 /-- The rescaled Pauli operator `i ^ (a ⬝ᵥ b) X(a) Z(b)` is Hermitian. -/
 theorem isHermitian_I_pow_smul_pauliOp (a b : ι → ZMod 2) :
     (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b).IsHermitian := by
-  rw [IsHermitian, conjTranspose_smul, conjTranspose_pauliOp, smul_smul]
-  congr 1
-  have hk := ZMod.val_lt (a ⬝ᵥ b)
-  generalize (a ⬝ᵥ b).val = k at hk ⊢
-  interval_cases k <;> simp
+  rw [IsHermitian, conjTranspose_smul, conjTranspose_pauliOp, smul_smul,
+    star_I_pow_val_mul_neg_one_pow_val]
 
 /-- The rescaled Pauli operator `i ^ (a ⬝ᵥ b) X(a) Z(b)` squares to `1`. -/
 theorem I_pow_smul_pauliOp_mul_self [DecidableEq ι] (a b : ι → ZMod 2) :
     (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b) * (Complex.I ^ (a ⬝ᵥ b).val • pauliOp a b) = 1 := by
-  rw [smul_mul_smul_comm, pauliOp_mul_self, smul_smul]
-  have hk := ZMod.val_lt (a ⬝ᵥ b)
-  generalize (a ⬝ᵥ b).val = k at hk ⊢
-  interval_cases k <;> simp
+  rw [smul_mul_smul_comm, pauliOp_mul_self, smul_smul, I_pow_val_mul_self_mul_neg_one_pow_val,
+    one_smul]
 
 /-! ### The symplectic form and commutation -/
 
@@ -228,8 +246,8 @@ theorem pauliOp_mul_pauliOp_comm [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
     pauliOp a b * pauliOp a' b' =
       (-1 : ℂ) ^ (symplecticForm (a, b) (a', b')).val • (pauliOp a' b' * pauliOp a b) := by
   rw [pauliOp_mul_pauliOp, pauliOp_mul_pauliOp, smul_smul, symplecticForm_apply,
-    ZMod.neg_one_pow_val_add, add_comm a', add_comm b', dotProduct_comm a b', mul_right_comm,
-    ZMod.neg_one_pow_val_mul_self, one_mul]
+    neg_one_pow_val_add, add_comm a', add_comm b', dotProduct_comm a b', mul_right_comm,
+    neg_one_pow_val_mul_self, one_mul]
 
 /-- The product of two Pauli operators is nonzero. -/
 private theorem pauliOp_mul_pauliOp_ne_zero [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
@@ -243,7 +261,8 @@ theorem commute_pauliOp_iff [DecidableEq ι] (a b a' b' : ι → ZMod 2) :
     Commute (pauliOp a b) (pauliOp a' b') ↔ symplecticForm (a, b) (a', b') = 0 := by
   rw [Commute, SemiconjBy, pauliOp_mul_pauliOp_comm,
     (smul_left_injective ℂ (pauliOp_mul_pauliOp_ne_zero a' b' a b)).eq_iff' (one_smul ℂ _),
-    ZMod.neg_one_pow_val_eq_one_iff (by norm_num)]
+    neg_one_pow_eq_one_iff_even (by norm_num), ← ZMod.natCast_eq_zero_iff_even,
+    ZMod.natCast_zmod_val]
 
 /-- Two Pauli operators `X(a) Z(b)` and `X(a') Z(b')` anticommute if and only if the symplectic
 form is `1` on their labels. Together with `TauCeti.commute_pauliOp_iff`, any two Pauli operators
@@ -281,8 +300,18 @@ theorem trace_conjTranspose_pauliOp_mul_pauliOp [DecidableEq ι] (a b a' b' : ι
   simp only [add_eq_zero_iff_eq_neg, ZModModule.neg_eq_self]
   split_ifs with h
   · obtain ⟨rfl, rfl⟩ := h
-    rw [dotProduct_comm b a, ZMod.neg_one_pow_val_mul_self, one_smul]
+    rw [dotProduct_comm b a, neg_one_pow_val_mul_self, one_smul]
   · rw [smul_zero]
+
+/-- Trace orthogonality extracts coefficients: for a linear combination
+`M = ∑ g (a', b') X(a') Z(b')` of Pauli operators, `tr ((X(a) Z(b))ᴴ M)` is `2 ^ |ι|` times the
+coefficient `g (a, b)`. -/
+theorem trace_conjTranspose_pauliOp_mul_sum [DecidableEq ι]
+    (g : (ι → ZMod 2) × (ι → ZMod 2) → ℂ) (w : (ι → ZMod 2) × (ι → ZMod 2)) :
+    trace ((pauliOp w.1 w.2)ᴴ * ∑ v, g v • pauliOp v.1 v.2) = g w * 2 ^ Fintype.card ι := by
+  simp only [Finset.mul_sum, mul_smul_comm, trace_sum, trace_smul,
+    trace_conjTranspose_pauliOp_mul_pauliOp, ← Prod.ext_iff, smul_eq_mul, mul_ite, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- The `4 ^ |ι|` Pauli operators are linearly independent. -/
 theorem linearIndependent_pauliOp :
@@ -290,11 +319,9 @@ theorem linearIndependent_pauliOp :
   classical
   rw [Fintype.linearIndependent_iff]
   intro g hg w
-  have h := congrArg (fun M ↦ trace ((pauliOp w.1 w.2)ᴴ * M)) hg
-  simp only [Finset.mul_sum, mul_smul_comm, trace_sum, trace_smul,
-    trace_conjTranspose_pauliOp_mul_pauliOp, ← Prod.ext_iff, smul_eq_mul, mul_ite, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true, trace_zero] at h
-  simpa using h
+  have h := trace_conjTranspose_pauliOp_mul_sum g w
+  rw [hg, Matrix.mul_zero, trace_zero] at h
+  simpa using h.symm
 
 /-- The Pauli operators span the space of all operators. -/
 theorem span_pauliOp_eq_top :
@@ -320,9 +347,7 @@ theorem pauliBasis_repr_apply [DecidableEq ι] (M : Matrix (ι → ZMod 2) (ι �
     (v : (ι → ZMod 2) × (ι → ZMod 2)) :
     pauliBasis.repr M v = trace ((pauliOp v.1 v.2)ᴴ * M) / 2 ^ Fintype.card ι := by
   conv_rhs => rw [← pauliBasis.sum_repr M]
-  simp only [Finset.mul_sum, mul_smul_comm, trace_sum, trace_smul, pauliBasis_apply,
-    trace_conjTranspose_pauliOp_mul_pauliOp, ← Prod.ext_iff, smul_eq_mul, mul_ite, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  simp only [pauliBasis_apply, trace_conjTranspose_pauliOp_mul_sum]
   exact (mul_div_cancel_right₀ _ (pow_ne_zero _ two_ne_zero)).symm
 
 end TauCeti
