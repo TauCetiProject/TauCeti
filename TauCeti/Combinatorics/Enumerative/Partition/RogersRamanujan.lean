@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.QCalculus.RogersRamanujan
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
 # Partitions with gaps at least two
@@ -308,9 +309,7 @@ theorem gapTwoGenFun_mul_qPochhammer (k l : ℕ) :
 `k` parts, and all parts larger than `l` have generating series `X ^ (k² + l k) / (X; X)_k`. -/
 theorem gapTwoGenFun_eq_X_pow_mul_invOfUnit (k l : ℕ) :
     gapTwoGenFun R k l = X ^ (k ^ 2 + l * k) * (TauCeti.qPochhammer X X k).invOfUnit 1 := by
-  have hunit : TauCeti.qPochhammer (X : R⟦X⟧) X k * (TauCeti.qPochhammer X X k).invOfUnit 1 = 1 :=
-    mul_invOfUnit _ _ (by simp [TauCeti.qPochhammer_def])
-  rw [← gapTwoGenFun_mul_qPochhammer, mul_assoc, hunit, mul_one]
+  rw [← gapTwoGenFun_mul_qPochhammer, mul_assoc, TauCeti.qPochhammer_X_X_mul_invOfUnit, mul_one]
 
 end Ring
 
