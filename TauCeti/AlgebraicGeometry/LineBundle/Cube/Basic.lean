@@ -25,9 +25,13 @@ itself is then determined by pullbacks along the point and its inverse, and a sy
 satisfies the parallelogram law. Cube classes are compatible with arbitrary base
 change of a monoid scheme.
 
+A trivial cube class gives the theorem of the square on test points,
+`(x y z)^*c · z^*c = (x z)^*c · (y z)^*c · ⟨x, y⟩_c`
+(`pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`).
+
 ## References
 
-* J. S. Milne, *Abelian Varieties* (2008), Corollary 5.2.
+* J. S. Milne, *Abelian Varieties* (2008), Corollary 5.2 and Theorem 5.5.
 * B. Conrad, *Abelian Varieties*, notes by T. Feng (2015), Theorem 3.1.6.
 -/
 
@@ -106,6 +110,22 @@ lemma pairing_mul_right_of_cubeClass_eq_one {c : LineBundleClass G.left} (h : cu
   have hAssoc := pairing_mul_pairing_assoc c x y z
   rw [pairing_mul_left_of_cubeClass_eq_one h, ← mul_assoc] at hAssoc
   exact (mul_right_cancel hAssoc).symm
+
+/-- **The theorem of the square** on test points. For a class with trivial cube,
+`(x y z)^*c · z^*c = (x z)^*c · (y z)^*c · ⟨x, y⟩_c` for all `T`-points `x`, `y`, `z`. Taking
+`T = G`, `z = 𝟙 G` and for `x`, `y` the constant points at `S`-points `a`, `b`, this says that the
+left translates satisfy `t_{a b}^*c · c = t_a^*c · t_b^*c` up to the pullback of the class
+`⟨a, b⟩_c` from the base. -/
+lemma pullback_mul_mul_mul_pullback_of_cubeClass_eq_one {c : LineBundleClass G.left}
+    (h : cubeClass c = 1) {T : Over S} (x y z : T ⟶ G) :
+    pullback (x * y * z).left c * pullback z.left c =
+      pullback (x * z).left c * pullback (y * z).left c * pairing c x y := by
+  have hxy := pairing_mul_left_of_cubeClass_eq_one h x y z
+  rw [← div_eq_one] at hxy ⊢
+  refine Eq.trans ?_ hxy
+  apply Additive.ofMul.injective
+  simp only [pairing_def, ofMul_div, ofMul_mul, ofMul_inv]
+  abel
 
 /-- The pairing of a class with trivial cube is a monoid homomorphism in each point variable. -/
 noncomputable def pairingHom {c : LineBundleClass G.left} (hc : cubeClass c = 1) (T : Over S) :
