@@ -279,7 +279,10 @@ theorem singularHomologyMap_snd_singularHomologySphereProdMap (x₀ : sphere.{w}
   have h := singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero k
     (A := sphere.{w} (d + 1)) (B := B) (rfl : d + 1 + n = d + 1 + n) (by omega)
     (singularHomologyTopCatSphereGenerator k d) x.2
-  rw [singularHomologySphereProdMap_apply, map_add, ← ContinuousMap.singularHomologyMap_comp]
+  have hsnd : (ContinuousMap.snd : C(sphere.{w} (d + 1) × B, B)).comp
+      ((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) = ContinuousMap.id B := by
+    ext; rfl
+  rw [singularHomologySphereProdMap_apply, map_add, ← ContinuousMap.singularHomologyMap_comp, hsnd]
   -- `h` is stated for the homology of `of (sphere (d + 1))`, which is that of `sphere (d + 1)`
   -- up to the structure eta of `TopCat`, so it is used through `exact` rather than `rw`
   exact (congrArg (_ + ·) h).trans ((add_zero _).trans (ContinuousMap.singularHomologyMap_id x.1))

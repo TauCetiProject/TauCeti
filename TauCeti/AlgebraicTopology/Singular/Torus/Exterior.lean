@@ -205,7 +205,8 @@ private lemma surjective_pontryaginExteriorPower_add_two
     (TopCat.of B) (n + 2)
     ((LinearMap.range (pontryaginExteriorPower k (TopCat.of G) (n + 2))).comap
       (((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map e).hom)
-    (map_cross_mem_range_pontryaginExteriorPower k f g hB n)
+    fun p q h a b ↦ Submodule.mem_comap.2
+      (map_cross_mem_range_pontryaginExteriorPower k f g hB n p q h a b)
   intro y
   -- `y` is the image under `e` of its image under `r`
   have hy : y = ((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map e
@@ -213,7 +214,7 @@ private lemma surjective_pontryaginExteriorPower_add_two
     rw [← CategoryTheory.comp_apply, ← Functor.map_comp, hre, CategoryTheory.Functor.map_id,
       CategoryTheory.id_apply]
   rw [← LinearMap.mem_range, hy]
-  exact (Submodule.eq_top_iff'.1 hS _ :)
+  exact Submodule.mem_comap.1 (Submodule.eq_top_iff'.1 hS _)
 
 end Step
 

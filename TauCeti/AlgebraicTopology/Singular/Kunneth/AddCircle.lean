@@ -151,7 +151,10 @@ theorem fst_singularHomologyAddCircleProdEquiv_symm_apply (s₀ : AddCircle p) {
   rw [singularHomologyAddCircleProdEquiv_apply, singularHomologyAddCircleProdMap_apply, map_add,
     singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero ℤ rfl one_ne_zero, add_zero,
     ← ContinuousMap.singularHomologyMap_comp]
-  exact (ContinuousMap.singularHomologyMap_id _).symm
+  have hsnd : (ContinuousMap.snd : C(AddCircle p × B, B)).comp
+      ((ContinuousMap.const B s₀).prodMk (ContinuousMap.id B)) = ContinuousMap.id B := by
+    ext; rfl
+  rw [hsnd, ContinuousMap.singularHomologyMap_id]
 
 /-- **Crossing with the circuit class is injective**: `c ↦ [ℝ / pℤ] × c` is an injective map
 `Hₙ(B; ℤ) → H_{1+n}((ℝ / pℤ) × B; ℤ)`, torsion classes included. For a mapping torus `B = Y_φ` and
