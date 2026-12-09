@@ -18,9 +18,8 @@ At a relative interior point of a wall of a finite affine arrangement, a row tha
 there vanishes on the whole wall. If the vanishing rows are oriented positively on a common
 direction, they are positive multiples of any wall equation oriented along that direction.
 Near the point, all nonzero row signs stay fixed, and the vanishing rows simultaneously take
-the sign of the wall equation. In a bounded-degree arrangement for a positively graded Lie
-algebra, the degree functional supplies the common direction. This determines how the three
-sign factors change across the wall in scattering diagram reconstruction.
+the sign of the wall equation. In scattering diagram reconstruction, this rule describes how
+the sign factors change across the wall once a common positive direction is supplied.
 The same sign rule describes which closed sign cells meet the relative interior of the wall.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/KS/LocalSigns.lean` in
