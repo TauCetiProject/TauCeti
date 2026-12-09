@@ -136,11 +136,18 @@ theorem valueAtOne_def (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row
       ∑ l ∈ Finset.range ((d.polynomial k).degree + 1), c.toScalar ((d.polynomial k).coeff l) :=
   (rfl)
 
+/-- For a scaled binomial exchange polynomial `a (1 + y T)`, the value at one is
+`φ(a) * (1 + φ(y))`. -/
+theorem valueAtOne_of_scale_binomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
+    {k : K} (y a : 𝕂ˣ) (hk : d.polynomial k = (ExchangePolynomial.binomial y).scale a) :
+    d.valueAtOne c k = c.toScalar (a : 𝕂) * (1 + c.toScalar (y : 𝕂)) := by
+  rw [valueAtOne_def, hk]
+  simp [Finset.sum_range_succ, mul_add]
+
 theorem valueAtOne_of_binomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K}
     (y : 𝕂ˣ) (hk : d.polynomial k = ExchangePolynomial.binomial y) :
     d.valueAtOne c k = 1 + c.toScalar (y : 𝕂) := by
-  rw [valueAtOne_def, hk]
-  simp [Finset.sum_range_succ]
+  simpa using d.valueAtOne_of_scale_binomial c y 1 (by simpa using hk)
 
 theorem valueAtOne_of_binary (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K}
     (hk : d.polynomial k = ExchangePolynomial.binary) : d.valueAtOne c k = 2 := by
@@ -582,6 +589,93 @@ theorem reindex_mutationWord [DecidableEq I] [DecidableEq I'] [DecidableEq K] [D
   exact (List.foldl_hom (reindex eI eK h) fun s k ↦ s.mutation_reindex eI eK h c k).symm
 
 end Reindex
+
+/-! ### Row restriction -/
+
+section RestrictRows
+
+variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
+  {I I' K : Type*} {row : K ↪ I}
+
+variable (e : I ↪ I') in
+/-- Restrict the rows of an exchange datum along an embedding containing all mutable rows.
+The coefficients and column labels are unchanged. -/
+def restrictRows (d : ExchangeData 𝕂 (row.trans e)) : ExchangeData 𝕂 row where
+  exchange := d.exchange.submatrix e id (by intro k; simp)
+  polynomial := d.polynomial
+  degree_dvd i k := by
+    simpa only [ExchangeMatrix.submatrix_matrix, Matrix.submatrix_apply, id_eq] using
+      d.degree_dvd (e i) k
+
+/-- Row restriction takes the corresponding submatrix. -/
+@[simp]
+theorem restrictRows_exchange (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) :
+    (d.restrictRows e).exchange = d.exchange.submatrix e id (by intro k; simp) :=
+  (rfl)
+
+/-- Row restriction leaves the exchange polynomials unchanged. -/
+@[simp]
+theorem restrictRows_polynomial (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) :
+    (d.restrictRows e).polynomial = d.polynomial :=
+  (rfl)
+
+/-- Restricting along the identity embedding leaves the exchange data unchanged. -/
+@[simp]
+theorem restrictRows_refl (d : ExchangeData 𝕂 row) :
+    d.restrictRows (Function.Embedding.refl I) = d := by
+  ext : 1
+  · rw [restrictRows_exchange (row := row) (Function.Embedding.refl I) d]
+    exact ExchangeMatrix.submatrix_id _ _
+  · exact restrictRows_polynomial (row := row) (Function.Embedding.refl I) d
+
+/-- Restricting rows twice agrees with restricting along the composite embedding. -/
+@[simp]
+theorem restrictRows_restrictRows {I'' : Type*} (e : I ↪ I') (f : I' ↪ I'')
+    (d : ExchangeData 𝕂 ((row.trans e).trans f)) :
+    (d.restrictRows f).restrictRows e = d.restrictRows (e.trans f) := by
+  ext : 1
+  · rw [restrictRows_exchange, restrictRows_exchange, ExchangeMatrix.submatrix_submatrix,
+      restrictRows_exchange (row := row) (e.trans f) d]
+    simp only [Function.Embedding.coe_trans, Function.comp_id]
+    rfl
+  · rw [restrictRows_polynomial, restrictRows_polynomial,
+      restrictRows_polynomial (row := row) (e.trans f) d]
+
+/-- Dividing columns commutes with row restriction. -/
+@[simp]
+theorem restrictRows_dividedColumn (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
+    (k : K) (i : I) : (d.restrictRows e).dividedColumn k i = d.dividedColumn k (e i) := by
+  simp [dividedColumn_def, ExchangeMatrix.submatrix_matrix]
+
+section Mutation
+
+variable [DecidableEq I] [DecidableEq I'] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+
+/-- Restricting rows which retain every mutable row commutes with polynomial mutation. -/
+@[simp]
+theorem restrictRows_mutation (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) (k : K) :
+    (d.mutation c k).restrictRows e = (d.restrictRows e).mutation c k := by
+  ext : 1
+  · simpa only [restrictRows_exchange, mutation_exchange, id_eq] using
+      d.exchange.submatrix_mutation (g := id) e.injective (by intro k; simp) k
+  · funext j
+    obtain rfl | hj := eq_or_ne j k
+    · simp
+    · simp [mutatedPolynomial_of_ne _ _ hj]
+
+/-- Restricting rows which retain every mutable row commutes with polynomial mutation along
+any word. -/
+@[simp]
+theorem restrictRows_mutationWord (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
+    (w : List K) :
+    (d.mutationWord c w).restrictRows e = (d.restrictRows e).mutationWord c w := by
+  induction w generalizing d with
+  | nil => simp
+  | cons k w ih => simp only [mutationWord_cons, ih, restrictRows_mutation]
+
+end Mutation
+
+end RestrictRows
 
 /-! ### Checks -/
 
