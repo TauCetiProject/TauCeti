@@ -186,7 +186,7 @@ private theorem foldl_cnf (w : List Bool) (F : List (List (Literal ℕ))) (all :
     simp [Bool.and_assoc]
 
 /-- On a complete CNF code, the checker evaluates the formula under the certificate assignment. -/
-theorem check_encodeCNF_iff (F : List (List (Literal ℕ))) (w : List Bool) :
+theorem check_encodeCNF_eq_true_iff (F : List (List (Literal ℕ))) (w : List Bool) :
     check (encodeCNF F) w = true ↔
       Models (fun v => CertificateSearch.search (Computability.encodeNat v) w)
         (cnfOfLists F : Set (Clause ℕ)) := by
@@ -281,9 +281,9 @@ theorem check_eq_true_iff (x w : List Bool) :
   constructor
   · intro h
     obtain ⟨F, rfl⟩ := exists_encodeCNF_of_check h
-    exact ⟨F, rfl, (check_encodeCNF_iff F w).mp h⟩
+    exact ⟨F, rfl, (check_encodeCNF_eq_true_iff F w).mp h⟩
   · rintro ⟨F, rfl, h⟩
-    exact (check_encodeCNF_iff F w).mpr h
+    exact (check_encodeCNF_eq_true_iff F w).mpr h
 
 /-!
 ### TM2 verification
@@ -464,7 +464,7 @@ theorem checkPair_eq_true_iff (bits : List Bool) :
       obtain ⟨F, rfl, hF⟩ := (check_eq_true_iff x w).mp hx
       exact ⟨F, w, BitString.unpair_eq_some_iff.mp hd, hF⟩
   · rintro ⟨F, w, rfl, h⟩
-    simpa only [checkPair_pair] using (check_encodeCNF_iff F w).mpr h
+    simpa only [checkPair_pair] using (check_encodeCNF_eq_true_iff F w).mpr h
 
 private def advanceField : Instruction :=
   .load (fun s => (((s.1.1.1, s.1.1.2.next (s.2.getD false)), s.1.2), s.2)) .halt
