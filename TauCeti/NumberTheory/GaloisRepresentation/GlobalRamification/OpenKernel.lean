@@ -16,10 +16,9 @@ Let `F` be a number field and `G_F` its absolute Galois group. For a finite norm
 of `F^alg / F`, the inertia group at a prime above a place `v` of `F` unramified in `E` fixes `E`
 pointwise (`TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup`).
 
-A continuous representation `ρ` of `G_F` whose kernel is open has a kernel containing the fixing
-subgroup of some finite normal `E`, by the definition of the Krull topology. It is therefore
-unramified at every place unramified in `E`, and since only finitely many places of `F` ramify in
-`E` (`NumberField.Chebotarev.ramifiedPrimes`), its ramification set is finite
+For an open subgroup `U` of `G_F` the inertia groups above all but finitely many places lie in `U`
+(`TauCeti.GaloisRep.eventually_inertiaGroup_le_of_isOpen`). Applied to the kernel, a continuous
+representation `ρ` of `G_F` whose kernel is open has finite ramification set
 (`TauCeti.ContinuousRep.finite_ramificationSet_of_isOpen_ker`). Open kernel is the right
 hypothesis: finite image alone does not suffice, since over an indiscrete coefficient ring the
 kernel of a character with finite image can be dense.
@@ -66,18 +65,15 @@ theorem ramificationSet_subset_ramifiedPrimes (E : IntermediateField F (Algebrai
   rw [← coe_toRepresentation, ← MonoidHom.mem_ker]
   exact hE (GaloisRep.inertiaGroup_le_fixingSubgroup E hQv hvE hσ)
 
-/-- **A representation with open kernel has finite ramification set.** The kernel contains the
-fixing subgroup of a finite normal subextension `E` of `F^alg / F` (Krull topology), `ρ` is
-unramified at the places unramified in `E`, and only finitely many places ramify in `E`. -/
+/-- **A representation with open kernel has finite ramification set.** -/
 theorem finite_ramificationSet_of_isOpen_ker
     (hρ : IsOpen (ρ.toRepresentation.ker : Set (Field.absoluteGaloisGroup F))) :
-    ρ.ramificationSet.Finite := by
-  obtain ⟨E, hfin, hnormal, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal F
-    (AlgebraicClosure F) (ρ.toRepresentation.ker : Set (Field.absoluteGaloisGroup F))).1
-      (hρ.mem_nhds (one_mem _))
-  have : NumberField E := NumberField.of_module_finite F E
-  exact (Chebotarev.ramifiedPrimes F E).finite_toSet.subset
-    (ramificationSet_subset_ramifiedPrimes E hE)
+    ρ.ramificationSet.Finite :=
+  (Filter.eventually_cofinite.1 (GaloisRep.eventually_inertiaGroup_le_of_isOpen hρ)).subset
+    fun _ hv h ↦ mem_ramificationSet_iff.1 hv <| isUnramifiedAt_iff.2
+      fun Q (hQ : Q.IsMaximal) hQv σ hσ ↦ by
+        rw [← coe_toRepresentation, ← MonoidHom.mem_ker]
+        exact h Q hQ.isPrime hQv hσ
 
 /-- **Ramification of a representation and of its kernel field.** If the kernel of `ρ` is the
 fixing subgroup of a finite normal subextension `E` of `F^alg / F`, then `ρ` is unramified at a
