@@ -92,7 +92,7 @@ def principalSubgroupEquiv [Nontrivial (AdeleRing R K)] : Kˣ ≃* principalSubg
 @[simp]
 theorem coe_principalSubgroupEquiv_apply [Nontrivial (AdeleRing R K)] (u : Kˣ) :
     (principalSubgroupEquiv R K u : IdeleGroup R K) = unitEmbedding R K u :=
-  (rfl)
+  MonoidHom.ofInjective_apply (unitEmbedding_injective R K)
 
 variable {R K} in
 /-- The group of principal ideles is countable when the fraction field is countable. -/
