@@ -92,6 +92,22 @@ theorem rid_counit_distrib {M : Type*} [AddCommMonoid M] [Module R M] (a : A) (z
 
 end TauCeti.Coalgebra
 
+namespace Coalgebra.TensorProduct
+
+/-- The underlying linear map of scalar extension of a coalgebra morphism is its linear-map
+base change. -/
+theorem map_id_baseChange {R C D : Type*} [CommSemiring R]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C]
+    [AddCommMonoid D] [Module R D] [Coalgebra R D] (A : Type*)
+    [CommSemiring A] [Algebra R A] (f : C →ₗc[R] D) :
+    (map (CoalgHom.id A A) f : A ⊗[R] C →ₗ[A] A ⊗[R] D) =
+      (f : C →ₗ[R] D).baseChange A :=
+  TensorProduct.AlgebraTensorModule.ext fun a c ↦ by
+    rw [LinearMap.baseChange_tmul]
+    exact map_tmul (CoalgHom.id A A) f a c
+
+end Coalgebra.TensorProduct
+
 namespace TensorProduct
 
 variable {R A C M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
