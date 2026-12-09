@@ -31,10 +31,10 @@ they restrict to the finite Witt groups `W_n^m = ker(F^m : W_n → W_n)`
 * the *inclusion* `i : W_n^m ↪ W_n^{m'}` for `m ≤ m'`;
 * the *Frobenius* `f : W_n^{m+k} → W_n^m` induced by `F^k`, which maps `W_n^{m+k}` into `W_n^m`.
 
-They satisfy `i ∘ f = F^k` on `W_n^{m+k}` and `f ∘ i = F^k` on `W_n^m`, and all four maps commute
-with one another where this makes sense. In particular the `W_n^m` form a direct system under `v`
-and `i`: the contravariant Dieudonné module of a local–local finite commutative group scheme `G`
-over a perfect field is the colimit of the groups `Hom(G, W_n^m)` along this system.
+They satisfy `i ∘ f = F^k` on `W_n^{m+k}` and `f ∘ i = F^k` on `W_n^m`, and `r` and `v` commute
+with one another and with each of `i` and `f`. In particular the `W_n^m` form a direct system
+under `v` and `i`: the contravariant Dieudonné module of a local–local finite commutative group
+scheme `G` over a perfect field is the colimit of the groups `Hom(G, W_n^m)` along this system.
 
 All maps are stated contravariantly, as morphisms of coordinate Hopf algebras, and each map of
 finite Witt groups is characterized by its compatibility with the inclusions `W_n^m ↪ W_n`, that
