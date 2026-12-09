@@ -32,6 +32,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
 * `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
   along a set `s` preserves the measure when both pull a measurable set back to `s`; for
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
+* `MeasureTheory.MeasurePreserving.of_countable_fibers` — gluing measure-preserving maps between
+  corresponding fibers of measurable countable-valued index maps preserves the measure.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
