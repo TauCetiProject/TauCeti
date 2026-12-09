@@ -11,6 +11,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Concatenation
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Reduction
+import TauCeti.CategoryTheory.DoubleCategory.Representation.Functor
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -37,16 +39,6 @@ universe w v u
 namespace TauCeti.Bicategory
 
 open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
-
-/-- Extract an inverse morphism equality from an isomorphism equality of the form
-`F.mapIso e = eqToIso h1 ≪≫ m ≪≫ eqToIso h2`. -/
-private theorem evaluation_repCompIso_inv {C D : Type*} [Category* C] [Category* D]
-    (F : C ⥤ D) {x y : C} (e : x ≅ y) {a c : D} {h1 : F.obj x = a} {h2 : c = F.obj y}
-    {m : a ≅ c} (h : F.mapIso e = eqToIso h1 ≪≫ m ≪≫ eqToIso h2) :
-    F.map e.inv = eqToHom h2.symm ≫ m.inv ≫ eqToHom h1.symm := by
-  have h' := congrArg Iso.inv h
-  simp only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv, Category.assoc] at h'
-  exact h'
 
 /-! ### Left-adjoint horizontal and vertical concatenation comparisons -/
 
@@ -105,7 +97,7 @@ theorem horizontalEvaluation_repCompIso_inv {a b c : B}
           (horizontalRepresentation_rep q)) ≫
         (Path.evalComp p q).inv ≫
         eqToHom (horizontalRepresentation_rep (p.comp q)).symm :=
-  evaluation_repCompIso_inv (horizontalEvaluation B a c)
+  Functor.map_inv_of_mapIso_eq_eqToIso_trans (horizontalEvaluation B a c)
     (((leftAdjointDoubleCategory B).singletonFunctor a c).mapIso
       ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩))
     (horizontalEvaluation_repCompIso p q)
@@ -168,7 +160,7 @@ theorem verticalEvaluation_repCompIso_inv {a b c : B}
         (Path.evalAdjunctionComp p q).op.hom ≫
         eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩) → _)
           (verticalRepresentation_rep B (@Path.comp B (adjunctionQuiver B) _ _ _ p q)).symm) :=
-  evaluation_repCompIso_inv (verticalEvaluation B a c)
+  Functor.map_inv_of_mapIso_eq_eqToIso_trans (verticalEvaluation B a c)
     (((leftAdjointDoubleCategory B).transpose.singletonFunctor a c).mapIso
       ((verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩))
     (verticalEvaluation_repCompIso p q)
@@ -189,7 +181,7 @@ theorem mates_map_horizontalRepCompIso_hom_heq {a b c : B}
       ((matesDoubleIso B).hom.map
         (((leftAdjointDoubleCategory.horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom.cell))
       (((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom.cell) :=
-  (heq_of_eq ((representedMatesDoubleIso B).hom.map_horizontal_repCompIso_hom_cell ⟨p⟩ ⟨q⟩)).trans
+  (heq_of_eq ((representedMatesDoubleIso B).hom.horizontal.map_repCompIso_hom_cell ⟨p⟩ ⟨q⟩)).trans
     (DoubleCategoryStruct.Cell.cast_heq ..)
 
 /-- Taking mates sends the inverse horizontal `repCompIso` cell of arbitrary paths to the
@@ -200,7 +192,7 @@ theorem mates_map_horizontalRepCompIso_inv_heq {a b c : B}
       ((matesDoubleIso B).hom.map
         (((leftAdjointDoubleCategory.horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell))
       (((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell) :=
-  (heq_of_eq ((representedMatesDoubleIso B).hom.map_horizontal_repCompIso_inv_cell ⟨p⟩ ⟨q⟩)).trans
+  (heq_of_eq ((representedMatesDoubleIso B).hom.horizontal.map_repCompIso_inv_cell ⟨p⟩ ⟨q⟩)).trans
     (DoubleCategoryStruct.Cell.cast_heq ..)
 
 /-- Right-adjoint horizontal evaluation sends `repCompIso` of arbitrary paths to `Path.evalComp`,
@@ -286,7 +278,7 @@ theorem horizontalEvaluation_repCompIso_inv {a b c : B}
           (horizontalRepresentation_rep B q)) ≫
         (Path.evalComp p q).inv ≫
         eqToHom (horizontalRepresentation_rep B (p.comp q)).symm :=
-  evaluation_repCompIso_inv (horizontalEvaluation B a c)
+  Functor.map_inv_of_mapIso_eq_eqToIso_trans (horizontalEvaluation B a c)
     (((rightAdjointDoubleCategory B).singletonFunctor a c).mapIso
       ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩))
     (horizontalEvaluation_repCompIso p q)
@@ -395,7 +387,7 @@ theorem verticalEvaluation_repCompIso_inv {a b c : B}
         (Path.evalAdjunctionComp p q).op.hom ≫
         eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨c⟩) → _)
           (verticalRepresentation_rep B (@Path.comp B (adjunctionQuiver B) _ _ _ p q)).symm) :=
-  evaluation_repCompIso_inv (verticalEvaluation B a c)
+  Functor.map_inv_of_mapIso_eq_eqToIso_trans (verticalEvaluation B a c)
     (((rightAdjointDoubleCategory B).transpose.singletonFunctor a c).mapIso
       ((verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩))
     (verticalEvaluation_repCompIso p q)
@@ -409,9 +401,35 @@ theorem mates_map_reduceCellEquiv_heq {a b c d : B}
     HEq
       ((matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).reduceCellEquiv
         p q l r α))
-      ((representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α)) :=
-  (heq_of_eq ((representedMatesDoubleIso B).hom.map_reduceCellEquiv α)).trans
-    (DoubleCategoryStruct.Cell.cast_heq ..)
+      ((representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α)) := by
+  have h := (representedMatesDoubleIso B).hom.mapSquare_reduceCellEquiv α
+  rw [ImplicitDoubleFunctor.mapSquare_def] at h
+  have hcast :
+      (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
+      (representation B).reduceCellEquiv ((representedMatesDoubleIso B).hom.hMap p)
+        ((representedMatesDoubleIso B).hom.hMap q) ((representedMatesDoubleIso B).hom.vMap l)
+        ((representedMatesDoubleIso B).hom.vMap r) ((representedMatesDoubleIso B).hom.map α) :=
+    (DoubleCategoryStruct.Cell.cast_heq
+      (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _).symm.trans
+      ((heq_of_eq h).trans
+        (DoubleCategoryStruct.Cell.cast_heq
+          (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
+  refine (heq_of_eq (representedMatesDoubleIso_hom_map B _)).symm.trans (hcast.trans ?_)
+  have hfn : (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor = matesFunctor B :=
+    representedMatesDoubleIso_hom_toImplicitDoubleFunctor B
+  -- Rewrite the underlying implicit double functor along `hfn` so boundary maps compute.
+  change (representation B).reduceCellEquiv
+    ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.hMap p)
+    ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.hMap q)
+    ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.vMap l)
+    ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.vMap r)
+    ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.map α) ≍
+    (representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α)
+  rw [hfn]
+  -- `matesFunctor` fixes objects and paths by definition, and agrees with `matesDoubleIso`
+  -- on cells.
+  rfl
 
 /-- Taking mates commutes with non-strict horizontal pasting of reduced squares along `repCompIso`
 for arbitrary boundary paths. -/

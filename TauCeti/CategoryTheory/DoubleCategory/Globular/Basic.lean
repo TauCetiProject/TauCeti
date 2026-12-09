@@ -191,6 +191,17 @@ theorem hCompFunctor_map_cell {p q : D.HorizontalGlobular a b × D.HorizontalGlo
     (α : p ⟶ q) : (D.hCompFunctor.map α).cell = D.hComp α.1.cell α.2.cell :=
   rfl
 
+/-- Pasting two equality isomorphisms of horizontal edges gives the equality isomorphism
+between their composite edges. -/
+theorem hCompFunctor_mapIso_prod_eqToIso {p₁ p₂ : D.HorizontalGlobular a b}
+    {q₁ q₂ : D.HorizontalGlobular b c} (hp : p₁ = p₂) (hq : q₁ = q₂) :
+    D.hCompFunctor.mapIso (Iso.prod (eqToIso hp) (eqToIso hq)) =
+      eqToIso (HorizontalGlobular.ext (congrArg₂ (edgeComp H)
+        (congrArg HorizontalGlobular.edge hp) (congrArg HorizontalGlobular.edge hq))) := by
+  subst hp hq
+  apply Iso.ext
+  exact D.hCompFunctor.map_id (p₁, q₁)
+
 /-- Right whiskering of horizontal globular cells by a horizontal edge `r`: composition with
 `r` on edges, and horizontal pasting with the vertical identity cell of `r` on cells. It is the
 restriction of `D.hCompFunctor` to the identity of `r` in the second argument. -/

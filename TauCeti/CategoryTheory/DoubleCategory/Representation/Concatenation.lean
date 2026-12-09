@@ -145,9 +145,8 @@ theorem repCompIso_cons_singleton {a b c d : O} (p : @Quiver.Path O H a b)
         (R.mulIso (R.rep (p.cons g)) f).hom =
     𝟙 (⟨(R.mul (R.rep (p.cons g)) f).toPath⟩ : D.HorizontalGlobular a d)
   erw [R.repIso_cons_cons p g f, R.repIso_cons_nil f, D.hCompIso_refl_right,
-    Iso.trans_inv, Functor.mapIso_inv, Functor.mapIso_hom]
-  erw [Category.assoc, ← Category.assoc ((D.hWhiskerRight f.toPath).map (R.repIso (p.cons g)).inv),
-    ← (D.hWhiskerRight f.toPath).map_comp, Iso.inv_hom_id,
+    Iso.trans_inv, Functor.mapIso_inv, Functor.mapIso_hom, Category.assoc,
+    ← (D.hWhiskerRight f.toPath).map_comp_assoc, Iso.inv_hom_id,
     (D.hWhiskerRight f.toPath).map_id, Category.id_comp]
   exact (R.mulIso (R.rep (p.cons g)) f).inv_hom_id
 
@@ -171,28 +170,17 @@ theorem repCompIso_nil_left {a b : O} (p : D.HorizontalGlobular a b) :
   dsimp only [Iso.trans_hom, Iso.symm_hom]
   -- `leftUnitor` uses the `Bicategory.homCategory` instance on `R.GeneratorBicategory`.
   erw [InducedCategory.comp_hom, repCompIso_hom_hom, eqToIso.hom,
-    horizontalGenerator_eqToHom_hom, R.generatorBicategory_leftUnitor_inv_hom]
-  dsimp only [HorizontalGlobular.edge, HorizontalRepresentation.rep]
+    horizontalGenerator_eqToHom_hom,
+    BicategoryInductionData.leftUnitor_inv_hom (I := R.inductionData)]
+  dsimp only [inductionData_obj, inductionData_map, inductionData_mul, inductionData_mapMul,
+    inductionData_mapUnit, Iso.symm_hom, Iso.symm_inv, HorizontalGlobular.edge,
+    HorizontalRepresentation.rep]
   rw [R.repIso_nil a, D.hCompIso_hom_eq_whiskerLeft_comp_whiskerRight]
-  have hnat :
-      @CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨a⟩ ⟨b⟩
-          (HorizontalGlobular.mk (@Quiver.Path.nil O H a)) (HorizontalGlobular.mk p.edge)
-          (HorizontalGlobular.mk (R.rep p.edge).toPath) (R.repIso p.edge).hom =
-        eqToHom (congrArg HorizontalGlobular.mk (Quiver.Path.nil_comp p.edge)) ≫
-          (R.repIso p.edge).hom ≫
-          (@CategoryTheory.Bicategory.leftUnitor D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩
-            (HorizontalGlobular.mk (R.rep p.edge).toPath)).inv := by
-    rw [← Category.assoc]
-    apply (Iso.eq_comp_inv _).2
-    rw [Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom]
-    exact @CategoryTheory.Bicategory.leftUnitor_naturality D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩
-      (HorizontalGlobular.mk p.edge) (HorizontalGlobular.mk (R.rep p.edge).toPath)
-      (R.repIso p.edge).hom
-  rw [Bicategory.Strict.leftUnitor_eqToIso, eqToIso.inv]
-  erw [Category.assoc, hnat, Category.assoc (eqToHom _),
-    ← Category.assoc (R.repIso (Quiver.Path.nil.comp p.edge)).inv (eqToHom _),
-    ← eqToHom_comp_repIso_inv (R := R) (Quiver.Path.nil_comp p.edge), Category.assoc,
-    Category.assoc (R.repIso p.edge).hom, Iso.inv_hom_id_assoc]
+  erw [Category.assoc, Bicategory.id_whiskerLeft, Bicategory.Strict.leftUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv, Category.assoc, Category.assoc,
+    eqToHom_iso_inv_naturality_assoc (fun x : @Quiver.Path O H a b ↦ R.repIso x)
+      (Quiver.Path.nil_comp p.edge),
+    Iso.inv_hom_id_assoc]
   -- Both sides represent the same `eqToHom ≫ (leftUnitor _).inv ≫ whiskerRight ≫ mulIso`
   -- after unfolding `𝟙 ⟨a⟩ ≫ p` to `nil.comp p.edge`.
   rfl
@@ -210,6 +198,7 @@ theorem repCompIso_nil_singleton {a b : O} (f : @Quiver.Hom O H a b) :
 
 /-- Comparing an arbitrary path followed by an empty path inserts the inverse right
 unitor of the represented generator bicategory. -/
+@[simp]
 theorem repCompIso_nil_right {a b : O} (p : D.HorizontalGlobular a b) :
     R.repCompIso p ⟨@Quiver.Path.nil O H b⟩ =
       (@Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ (R.rep p.edge)).symm := by
@@ -220,25 +209,13 @@ theorem repCompIso_nil_right {a b : O} (p : D.HorizontalGlobular a b) :
   dsimp only [HorizontalGlobular.edge, HorizontalRepresentation.rep]
   rw [R.repIso_nil b, D.hCompIso_hom_eq_whiskerRight_comp_whiskerLeft]
   -- `rightUnitor` uses the `Bicategory.homCategory` instance on `R.GeneratorBicategory`.
-  erw [R.generatorBicategory_rightUnitor_inv_hom]
-  have hn :
-      @CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨b⟩
-          (HorizontalGlobular.mk p.edge) (HorizontalGlobular.mk (R.rep p.edge).toPath)
-          (R.repIso p.edge).hom (𝟙 (⟨b⟩ : D.HorizontalBicategory)) =
-        eqToHom (congrArg HorizontalGlobular.mk (Quiver.Path.comp_nil p.edge)) ≫
-          (R.repIso p.edge).hom ≫
-          (@CategoryTheory.Bicategory.rightUnitor D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩
-            (HorizontalGlobular.mk (R.rep p.edge).toPath)).inv := by
-    rw [← Category.assoc]
-    apply (Iso.eq_comp_inv _).2
-    rw [Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom]
-    exact (@CategoryTheory.Bicategory.rightUnitor_naturality D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩
-      (HorizontalGlobular.mk p.edge) (HorizontalGlobular.mk (R.rep p.edge).toPath)
-      (R.repIso p.edge).hom)
-  rw [Bicategory.Strict.rightUnitor_eqToIso, eqToIso.inv, Category.assoc]
+  erw [BicategoryInductionData.rightUnitor_inv_hom (I := R.inductionData)]
+  dsimp only [inductionData_obj, inductionData_map, inductionData_mul, inductionData_mapMul,
+    inductionData_mapUnit, Iso.symm_hom, Iso.symm_inv]
+  erw [Category.assoc, Bicategory.whiskerRight_id, Bicategory.Strict.rightUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv]
   dsimp only [Quiver.Path.comp_nil]
-  erw [hn]
-  simp only [eqToHom_refl, Category.id_comp, Category.assoc, Iso.inv_hom_id_assoc]
+  erw [eqToHom_refl, Category.id_comp, Category.assoc, Iso.inv_hom_id_assoc]
   -- Both sides match after unfolding `p ≫ 𝟙 ⟨b⟩` to `p.edge.comp nil` (= `p.edge`).
   rfl
 
@@ -291,15 +268,12 @@ private theorem singletonFunctor_map_repCompIso_whiskerRight {a b c d : O}
         (R.mulIso (R.rep p.edge) (R.mul (R.rep q.edge) (R.rep r.edge))).hom := by
   refine (R.generatorBicategory_comp_whiskerRight_associator_hom_hom
     (R.repCompIso ⟨p.edge.comp q.edge⟩ r).hom (R.repCompIso p q).hom).trans ?_
-  change @Eq ((HorizontalGlobular.mk (R.rep ((p.edge.comp q.edge).comp r.edge)).toPath :
-      D.HorizontalGlobular a d) ⟶
-    (HorizontalGlobular.mk (R.mul (R.rep p.edge) (R.mul (R.rep q.edge) (R.rep r.edge))).toPath :
-      D.HorizontalGlobular a d)) _ _
+  dsimp only [HorizontalBicategory.homCategory]
   rw [R.repCompIso_hom_hom, R.repCompIso_hom_hom,
     D.hCompIso_hom_eq_whiskerLeft_comp_whiskerRight
       (R.repIso (p.edge.comp q.edge)) (R.repIso r.edge),
     D.hCompIso_hom_eq_whiskerRight_comp_whiskerLeft (R.repIso p.edge) (R.repIso q.edge)]
-  dsimp only [HorizontalGlobular.edge, HorizontalBicategory.homCategory]
+  dsimp only [HorizontalGlobular.edge]
   repeat erw [Bicategory.comp_whiskerRight]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
   erw [@CategoryTheory.Bicategory.hom_inv_whiskerRight_assoc D.HorizontalBicategory _ ⟨a⟩ ⟨c⟩ ⟨d⟩
@@ -363,44 +337,23 @@ private theorem singletonFunctor_map_repCompIso_whiskerLeft {a b c d : O}
             (R.rep p.edge) (R.rep (q.edge.comp r.edge)) (R.mul (R.rep q.edge) (R.rep r.edge))
             (R.repCompIso q r).hom).hom :=
     rfl
-  rw [h1, horizontalGenerator_eqToHom_hom, R.generatorBicategory_whiskerLeft_hom,
+  rw [h1, horizontalGenerator_eqToHom_hom]
+  erw [BicategoryInductionData.whiskerLeft_hom (I := R.inductionData),
     R.repCompIso_hom_hom, R.repCompIso_hom_hom,
     D.hCompIso_hom_eq_whiskerRight_comp_whiskerLeft (R.repIso p.edge)
       (R.repIso (q.edge.comp r.edge)),
     D.hCompIso_hom_eq_whiskerRight_comp_whiskerLeft (R.repIso q.edge) (R.repIso r.edge)]
-  dsimp only [HorizontalGlobular.edge, HorizontalBicategory.homCategory]
-  repeat rw [Bicategory.whiskerLeft_comp]
-  repeat erw [Category.assoc]
-  erw [← Category.assoc (eqToHom _),
-    eqToHom_comp_repIso_inv (R := R) (Quiver.Path.comp_assoc p.edge q.edge r.edge),
+  dsimp only [inductionData_obj, inductionData_map, inductionData_mul, inductionData_mapMul,
+    Iso.symm_hom, Iso.symm_inv, HorizontalGlobular.edge, HorizontalBicategory.homCategory]
+  erw [Bicategory.whiskerLeft_comp, Bicategory.whiskerLeft_comp, Bicategory.whiskerLeft_comp,
+    Category.assoc, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
+    ← eqToHom_iso_inv_naturality_assoc (fun x : @Quiver.Path O H a d ↦ R.repIso x)
+      (Quiver.Path.comp_assoc p.edge q.edge r.edge),
     Category.assoc, Iso.hom_inv_id_assoc,
     @CategoryTheory.Bicategory.whiskerLeft_hom_inv_assoc D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩
       (HorizontalGlobular.mk (R.rep p.edge).toPath) _ _ (R.repIso (q.edge.comp r.edge))]
   -- The `HorizontalGlobular.mk (q.edge.comp r.edge)` endpoints unfold to `mk q.edge ≫ mk r.edge`.
   rfl
-
-private theorem whiskerLeft_whisker_exchange_assoc {a b c d : O}
-    {f : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩}
-    {g g' : (⟨b⟩ : D.HorizontalBicategory) ⟶ ⟨c⟩}
-    {h h' : (⟨c⟩ : D.HorizontalBicategory) ⟶ ⟨d⟩}
-    (η : g ⟶ g') (θ : h ⟶ h') {Z : D.HorizontalGlobular a d} (k : f ≫ (g' ≫ h') ⟶ Z) :
-    (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩ f (g ≫ h) (g ≫ h')
-        (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨b⟩ ⟨c⟩ ⟨d⟩ g h h' θ)) ≫
-      (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩
-          f (g ≫ h') (g' ≫ h')
-        (@CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨b⟩ ⟨c⟩ ⟨d⟩
-          g g' η h')) ≫
-      k =
-    (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩ f (g ≫ h) (g' ≫ h)
-        (@CategoryTheory.Bicategory.whiskerRight D.HorizontalBicategory _ ⟨b⟩ ⟨c⟩ ⟨d⟩ g g' η h)) ≫
-      (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩
-          f (g' ≫ h) (g' ≫ h')
-        (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨b⟩ ⟨c⟩ ⟨d⟩ g' h h' θ)) ≫
-      k := by
-  have hwe := @CategoryTheory.Bicategory.whisker_exchange D.HorizontalBicategory _ ⟨b⟩ ⟨c⟩ ⟨d⟩
-    g g' h h' η θ
-  rw [← Category.assoc _ (_ ◁ _), ← Bicategory.whiskerLeft_comp, hwe,
-    Bicategory.whiskerLeft_comp, Category.assoc]
 
 /-- Associativity of the concatenation comparison: comparing `((p ++ q) ++ r)` via
 `repCompIso` and reassociating in `GeneratorBicategory` agrees with reassociating paths
@@ -449,8 +402,15 @@ theorem repCompIso_assoc {a b c d : O} (p : D.HorizontalGlobular a b)
       (HorizontalGlobular.mk (R.rep r.edge).toPath) (R.repIso r.edge).hom)
   erw [hw1]
   congr 1
-  exact whiskerLeft_whisker_exchange_assoc (D := D)
-    (R.repIso q.edge).hom (R.repIso r.edge).hom _
+  have hwe := @CategoryTheory.Bicategory.whisker_exchange D.HorizontalBicategory _ ⟨b⟩ ⟨c⟩ ⟨d⟩
+    (HorizontalGlobular.mk q.edge) (HorizontalGlobular.mk (R.rep q.edge).toPath)
+    (HorizontalGlobular.mk r.edge) (HorizontalGlobular.mk (R.rep r.edge).toPath)
+    (R.repIso q.edge).hom (R.repIso r.edge).hom
+  have hw2 := congrArg
+    (@CategoryTheory.Bicategory.whiskerLeft D.HorizontalBicategory _ ⟨a⟩ ⟨b⟩ ⟨d⟩
+      (HorizontalGlobular.mk (R.rep p.edge).toPath) _ _) hwe
+  simp only [Bicategory.whiskerLeft_comp] at hw2
+  erw [reassoc_of% hw2]
 
 /-- The recursive comparison of a concatenation factors through the separate
 path reductions and the binary comparison. The correction between the two

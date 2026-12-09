@@ -44,6 +44,8 @@ and avoid exposing the definitional equality of the objects being transported.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with
   applying the functor and transporting directly along the composed equalities.
+* `CategoryTheory.Functor.map_inv_of_mapIso_eq_eqToIso_trans`: extracting an inverse morphism
+  equality from a conjugated `mapIso` equality.
 * `CategoryTheory.Functor.map_comp_eqToHom_of_isThin`: on a thin category, the images under a
   functor of two morphisms between equal endpoints agree up to the transports along those
   equalities.
@@ -199,6 +201,15 @@ theorem eqToHom_conjugate_map_conjugate {C D : Type*} [Category* C] [Category* D
         eqToHom (hB.trans (congrArg F.obj hY)).symm := by
   subst hX hY hA hB
   simp
+
+/-- If `F.mapIso e` is a conjugate of `m` by `eqToIso`, then `F.map e.inv` is the reverse
+conjugate of `m.inv` by `eqToHom`. -/
+theorem map_inv_of_mapIso_eq_eqToIso_trans {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) {x y : C} (e : x ≅ y) {a c : D} {h1 : F.obj x = a} {h2 : c = F.obj y}
+    {m : a ≅ c} (h : F.mapIso e = eqToIso h1 ≪≫ m ≪≫ eqToIso h2) :
+    F.map e.inv = eqToHom h2.symm ≫ m.inv ≫ eqToHom h1.symm := by
+  simpa only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv, Category.assoc] using
+    congrArg Iso.inv h
 
 /-- On a thin category, such as a preorder, the images under a functor `F` of two morphisms
 `f : X ⟶ Y` and `g : X' ⟶ Y'` between equal endpoints agree up to the transports along those
