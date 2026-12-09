@@ -1215,19 +1215,12 @@ theorem continuous_blockContMDiffAlmostComplexStructure_cayleyPath_frameTopology
   intro _
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e' U' hU'
   refine (ContMDiffAlmostComplexStructure.continuous_frameTopology_iff e' U' hU').2 ?_
-  -- Give the `C^n` sections of `End(V)` the compact derivative topology of the trivialization
-  -- atlas, whose base sets cover `X_φ`.
-  let e₀ (q : UnitAddCircle × SmoothMappingTorus φ) :=
-    trivializationAt ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
-      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
-  let U₀ (q : UnitAddCircle × SmoothMappingTorus φ) :
-      TopologicalSpace.Opens (UnitAddCircle × SmoothMappingTorus φ) :=
-    ⟨(e₀ q).baseSet, (e₀ q).open_baseSet⟩
-  have hU₀ (q : UnitAddCircle × SmoothMappingTorus φ) : (U₀ q : Set _) ⊆ (e₀ q).baseSet :=
-    subset_rfl
-  have hcover (q : UnitAddCircle × SmoothMappingTorus φ) : ∃ i, q ∈ U₀ i :=
-    ⟨q, mem_baseSet_trivializationAt _ _ q⟩
+  -- Give the `C^n` sections of `End(V)` the compact derivative topology of a covering frame
+  -- system, such as the trivialization atlas.
+  obtain ⟨e₀, _, U₀, hU₀, hcover⟩ := ContMDiffSection.exists_covering_frames
+    ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+    (fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+      suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q)
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (n := n) e₀ U₀ hU₀
   exact (continuous_blockSection_frameTopology e₀ U₀ hU₀ e' U' hU' hcover).comp
     (continuous_cayleyPath_frameTopology h₀ h₁ e₀ U₀ hU₀ hcover hS₀ hS₁ hS)

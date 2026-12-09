@@ -38,12 +38,12 @@ compatible structures (`TauCeti.Bundle.compatibleCayleyContraction`).
 When `σ` is a smooth field over a Hausdorff σ-compact manifold, a smooth compatible complex
 structure exists (`TauCeti.Bundle.exists_compatible_contMDiff`), so the spaces of tame and of
 compatible `C^n` complex structures on `V` are contractible
-(`TauCeti.Bundle.contractibleSpace_tameComplexStructures`,
-`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures`). This is the bundle version of the
-contractibility of the spaces of tame and compatible almost complex structures on a symplectic
-manifold (`TauCeti.ContMDiffAlmostComplexStructure.contractibleSpace_compatible_frameTopology`),
-for bundles which are not tangent bundles, such as the vertical bundle of a symplectic mapping
-torus.
+(`TauCeti.Bundle.contractibleSpace_tameComplexStructures_frameTopology`,
+`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_frameTopology`). This is the bundle
+version of the contractibility of the spaces of tame and compatible almost complex structures on a
+symplectic manifold
+(`TauCeti.ContMDiffAlmostComplexStructure.contractibleSpace_compatible_frameTopology`), for bundles
+which are not tangent bundles, such as the vertical bundle of a symplectic mapping torus.
 
 ## Main definitions
 
@@ -58,9 +58,9 @@ torus.
 
 * `TauCeti.Bundle.coe_tameCayleyContraction_apply`: at time `t` the deformation is the Cayley path
   from `J₀` to `J` at time `1 - t`.
-* `TauCeti.Bundle.contractibleSpace_tameComplexStructures`,
-  `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures`: the spaces of tame and of
-  compatible `C^n` complex structures on a smooth symplectic vector bundle over a Hausdorff
+* `TauCeti.Bundle.contractibleSpace_tameComplexStructures_frameTopology`,
+  `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_frameTopology`: the spaces of tame
+  and of compatible `C^n` complex structures on a smooth symplectic vector bundle over a Hausdorff
   σ-compact manifold are contractible.
 
 ## References
@@ -218,6 +218,7 @@ theorem cayleyPathSection_mem (hS₀ : ∀ b, S₀ b = J₀ b)
 variable (hS₀ : ∀ b, S₀ b = J₀ b) (h₀ : ∀ b, (σ b).Compatible (J₀.almostComplexStructureAt b))
 
 /-- At time `1` the Cayley path section is the target section. -/
+@[simp]
 theorem cayleyPathSection_one (S : tameComplexStructures IB F n σ) :
     cayleyPathSection hS₀ h₀ S 1 = S :=
   ContMDiffSection.ext fun b ↦ by
@@ -225,12 +226,14 @@ theorem cayleyPathSection_one (S : tameComplexStructures IB F n σ) :
       tameComplexStructures.apply_eq S b]
 
 /-- At time `0` the Cayley path section is `J₀`. -/
+@[simp]
 theorem cayleyPathSection_zero (S : tameComplexStructures IB F n σ) :
     cayleyPathSection hS₀ h₀ S 0 = S₀ :=
   ContMDiffSection.ext fun b ↦ by
     rw [cayleyPathSection_apply, ContinuousComplexStructure.cayleyPath_of_nonpos _ _ le_rfl, hS₀ b]
 
 /-- The Cayley path section from `J₀` to itself is constant. -/
+@[simp]
 theorem cayleyPathSection_self (t : ℝ) :
     cayleyPathSection hS₀ h₀ ⟨S₀, mem_tameComplexStructures_of_compatible hS₀ h₀⟩ t = S₀ :=
   ContMDiffSection.ext fun b ↦ by
@@ -244,7 +247,7 @@ variable [IsManifold IB ∞ B] [LocallyCompactSpace EB] [ContMDiffVectorBundle �
   (U : ι → Opens B) (hU : ∀ i, (U i : Set B) ⊆ (e i).baseSet)
 
 /-- **The Cayley path sections depend continuously on the time and the endpoint.** -/
-theorem continuous_cayleyPathSection (hcover : ∀ b, ∃ i, b ∈ U i) :
+theorem continuous_cayleyPathSection_frameTopology (hcover : ∀ b, ∃ i, b ∈ U i) :
     let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
     Continuous fun p : ℝ × tameComplexStructures IB F n σ ↦ cayleyPathSection hS₀ h₀ p.2 p.1 := by
   intro _
@@ -270,7 +273,7 @@ def tameCayleyContraction (hcover : ∀ b, ∃ i, b ∈ U i) :
   { toFun := fun p ↦ ⟨cayleyPathSection hS₀ h₀ p.2 (unitInterval.symm p.1 : ℝ),
       cayleyPathSection_mem hS₀ h₀ p.2 _⟩
     continuous_toFun := Continuous.subtype_mk
-      ((continuous_cayleyPathSection hS₀ h₀ e U hU hcover).comp
+      ((continuous_cayleyPathSection_frameTopology hS₀ h₀ e U hU hcover).comp
       ((continuous_subtypeVal.comp (unitInterval.continuous_symm.comp continuous_fst)).prodMk
         continuous_snd)) _
     map_zero_left S := Subtype.ext <| by
@@ -371,7 +374,7 @@ include hΩ hσ in
 smooth field `σ` of symplectic forms on a smooth vector bundle of finite rank over a Hausdorff
 σ-compact manifold with finite-dimensional model, the `C^n` complex structures tamed by `σ` form a
 contractible space for the `C^n` topology of any covering frame system of `End(V)`. -/
-theorem contractibleSpace_tameComplexStructures (hcover : ∀ b, ∃ i, b ∈ U i) :
+theorem contractibleSpace_tameComplexStructures_frameTopology (hcover : ∀ b, ∃ i, b ∈ U i) :
     let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
     ContractibleSpace (tameComplexStructures IB F n σ) := by
   intro _
@@ -385,7 +388,7 @@ For a smooth field `σ` of symplectic forms on a smooth vector bundle of finite 
 Hausdorff σ-compact manifold with finite-dimensional model, the `C^n` complex structures compatible
 with `σ` form a contractible space for the `C^n` topology of any covering frame system of
 `End(V)`. -/
-theorem contractibleSpace_compatibleComplexStructures (hcover : ∀ b, ∃ i, b ∈ U i) :
+theorem contractibleSpace_compatibleComplexStructures_frameTopology (hcover : ∀ b, ∃ i, b ∈ U i) :
     let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
     ContractibleSpace (compatibleComplexStructures IB F n σ) := by
   intro _
