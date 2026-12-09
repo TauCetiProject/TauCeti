@@ -22,6 +22,9 @@ algebra.
 
 ## Main results
 
+* `Polynomial.exists_ne_zero_and_forall_sum_apply_mul_X_pow_eq_zero` gives the shared
+  interpolation step over a ring with the strong rank condition. It constructs polynomial
+  coefficients annihilating a finite family of linear constraints with bounded output degree.
 * `Polynomial.exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero`: if `M ≤ q` and
   `∑_{ℓ<M} (ℓ m + D + J) < e J (D + 1)`, then there are `A_0, …, A_{e-1} ∈ F[X][Y]`, not all
   zero, whose coefficients have degree at most `D` and whose `Y`-degrees are less than `J`, such
@@ -35,10 +38,12 @@ Since `f^(N - ℓ)` divides `D^ℓ(f^N B)`, the polynomial `G_{N,ℓ}(B) = f^ℓ
 (`Polynomial.hasseDerivCofactor`) has degree at most `ℓ m + deg B`, and it is linear in `B`.
 At `x ∈ S` we have `x^q = x` and `f(x)^(i c) = 1`, so `f(x)^ℓ (D^ℓ R)(x) = T_ℓ(x)` for
 `T_ℓ = ∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j`.
-The conditions `T_ℓ = 0` for `ℓ < M` are `∑_{ℓ<M} (ℓ m + D + J)` linear equations in the
-`e J (D + 1)` coefficients of the `B_{ij}`, so they have a nonzero solution
-(`TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank`). This argument needs `c > 0`,
-so that `f(x) ≠ 0` on `S`. For `c = 0` the sum `R` does not depend on `f`, and the case `f = 1`,
+For arbitrary linear operators `T ℓ i` taking inputs of degree at most `D` to outputs of degree
+at most `K ℓ`, the coefficient count gives at most `∑_{ℓ<M} (K ℓ + J)` equations in
+`e J (D + 1)` unknowns. Strict inequality gives a nonzero solution. This count serves both the
+multiplicative construction here, where `K ℓ = ℓ m + D`, and the trace construction in
+`TauCeti.FieldTheory.Finite.Stepanov.Trace.Interpolation`. In the multiplicative argument,
+`c > 0` gives `f(x) ≠ 0` on `S`. When `c = 0`, `R` is independent of `f`, and the case `f = 1`,
 `c = 1` gives the statement. The main result is stated over a domain: a finite domain is a field,
 and over an infinite domain `Nat.card` is `0`, so `M = 0` and only the degree conditions remain.
 
