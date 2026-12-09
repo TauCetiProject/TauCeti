@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Free.Dynkin.Basic
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # Dynkin's formula for the universal BCH element
@@ -58,11 +59,6 @@ private noncomputable def blockTerm {c : ℕ} (p : Fin (c + 1) × Fin (c + 1)) :
 private noncomputable def expProductSubOne (c : ℕ) : U :=
   ∑ p : Block c, blockTerm p.val
 
-private theorem mk_pow_succ_eq_zero_of_mem_augmentation (c : ℕ) {a : U} (ha : a ∈ J) :
-    (π[c] a) ^ (c + 1) = 0 := by
-  rw [← map_pow, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.pow_mem_pow ha _
-
 private theorem expProductSubOne_eq (c : ℕ) :
     expProductSubOne c = (∑ p : Fin (c + 1) × Fin (c + 1), blockTerm p) - 1 := by
   classical
@@ -73,8 +69,10 @@ private theorem expProductSubOne_eq (c : ℕ) :
 
 private theorem mk_expProductSubOne (c : ℕ) :
     π[c] (expProductSubOne c) = IsNilpotent.exp (π[c] X) * IsNilpotent.exp (π[c] Y) - 1 := by
-  have hι (x : F) : (π[c] (ι ℚ x)) ^ (c + 1) = 0 :=
-    mk_pow_succ_eq_zero_of_mem_augmentation c (HopfIdeal.mem_toIdeal.mpr (ι_mem_augmentation ℚ F x))
+  have hι (x : F) : (π[c] (ι ℚ x)) ^ (c + 1) = 0 := by
+    rw [Ideal.Quotient.mkₐ_eq_mk]
+    exact Ideal.Quotient.mk_pow_eq_zero_of_mem
+      (HopfIdeal.mem_toIdeal.mpr (ι_mem_augmentation ℚ F x)) (c + 1)
   rw [expProductSubOne_eq, map_sub, map_one,
     IsNilpotent.exp_eq_sum (hι (of ℚ 0)), IsNilpotent.exp_eq_sum (hι (of ℚ 1)),
     Finset.sum_mul_sum, map_sum, Fintype.sum_prod_type, ← Fin.sum_univ_eq_sum_range]
@@ -104,9 +102,10 @@ private noncomputable def logExpansion (c : ℕ) : U :=
 
 private theorem mk_logExpansion (c : ℕ) :
     π[c] (logExpansion c) = lowerCentralQuotientι ℚ F c (bchElement c) := by
-  have hp := mk_pow_succ_eq_zero_of_mem_augmentation c (expProductSubOne_mem c)
+  have hp := Ideal.Quotient.mk_pow_eq_zero_of_mem (expProductSubOne_mem c) (c + 1)
+  rw [← Ideal.Quotient.mkₐ_eq_mk ℚ, mk_expProductSubOne] at hp
   rw [lowerCentralQuotientι_bchElement, ← Ideal.Quotient.mkₐ_eq_mk ℚ,
-    IsNilpotent.log_eq_sum (by rwa [mk_expProductSubOne] at hp), Nat.range_succ_eq_Icc_zero,
+    IsNilpotent.log_eq_sum hp, Nat.range_succ_eq_Icc_zero,
     sum_Icc_zero_eq_sum_Icc_one (by simp), logExpansion]
   simp only [map_sum, map_smul, map_pow, mk_expProductSubOne]
 
@@ -181,7 +180,7 @@ theorem bchElement_eq_sum_rightNormedBracket (c : ℕ) :
   apply Finset.sum_congr rfl
   intro p _
   rw [prod_blockTerm, map_smul, truncatedDynkinBracketing_word, smul_ite_zero, smul_smul]
-  simp only [apply_ite (ι ℚ), map_smul, map_zero, sequenceWord, blockWord, blockCoeff]
-  rfl
+  unfold sequenceWord blockWord blockCoeff
+  simp only [apply_ite (ι ℚ), map_smul, map_zero]
 
 end TauCeti.FreeLieAlgebra
