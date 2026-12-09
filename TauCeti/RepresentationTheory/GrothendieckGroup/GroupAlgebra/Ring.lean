@@ -124,7 +124,11 @@ theorem fdRepK0RingEquiv_of (V : FDRep k G) :
     (ExactK0.of_congr (ObjectProperty.isoMk _ (eqToIso (fdRepEquivalence_functor_obj_obj k G V))))
 
 /-- The class of a bundled representation agrees under `Representation.asModuleFG` and under
-`TauCeti.fdRepK0RingEquiv`. -/
+`TauCeti.fdRepK0RingEquiv`.
+
+Ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 theorem exactK0_of_asModuleFG_eq_fdRep {F M W : Type u} [Field F] [Monoid M] [Finite M]
     [AddCommGroup W] [Module F W] [FiniteDimensional F W] (ρ : Representation F M W) :
     (ExactK0.of (Representation.asModuleFG ρ) : ExactK0 (finiteModulesExactStructure F[M])) =

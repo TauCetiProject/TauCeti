@@ -34,8 +34,6 @@ the middle term back and pushing it forward along the sequence.
 
 - `TauCeti.decompositionMapK0`: the decomposition ring homomorphism `G₀(K[G]) →+* G₀(k[G])`.
 - `TauCeti.decompositionMapK0_of_lattice`: its characterization by any stable lattice.
-- `TauCeti.decompositionMapK0_fdRepK0RingEquiv_of`: its value on classes coming from
-  finite-dimensional representations via `TauCeti.fdRepK0RingEquiv`.
 
 ## Attribution
 
@@ -69,11 +67,11 @@ variable {R K k G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R
 section ChosenLattice
 
 /-- Local `R`-module structure on an `FDRep K H` carrier via `algebraMap R K`. -/
-local instance instModuleRFDRep {H : Type u} [Group H] (V : FDRep K H) : Module R V :=
+private local instance instModuleRFDRep {H : Type u} [Group H] (V : FDRep K H) : Module R V :=
   Module.compHom V (algebraMap R K)
 
 /-- Local scalar tower `IsScalarTower R K V` on an `FDRep K H` carrier. -/
-local instance instIsScalarTowerRKFDRep {H : Type u} [Group H] (V : FDRep K H) :
+private local instance instIsScalarTowerRKFDRep {H : Type u} [Group H] (V : FDRep K H) :
     IsScalarTower R K V :=
   IsScalarTower.of_compHom R K V
 
@@ -425,25 +423,24 @@ private lemma fdRepReductionObj_tensorObj
         (FDRep.of (_root_.Representation.baseChange k WY.ρ)) :=
     baseChangeFDRepTensorIso k WX WY
   have hXY_eq : fdRepReductionObj (R := R) (k := k) (MonoidalCategoryStruct.tensorObj X Y) =
-      fdRepK0RingEquiv k G (ExactK0.of (FDRep.of (_root_.Representation.baseChange k
-        (MonoidalCategoryStruct.tensorObj WX WY).ρ))) := by
-    have hWX : WX.ρ = ρX := FDRep.of_ρ' ρX
-    have hWY : WY.ρ = ρY := FDRep.of_ρ' ρY
+      fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
+        (_root_.Representation.baseChange k (ρX.tprod ρY)))) := by
     have hρ : (MonoidalCategoryStruct.tensorObj WX WY).ρ = ρX.tprod ρY := by
       ext g : 1
-      rw [FDRep.tensor_ρ, _root_.Representation.tprod_apply, hWX, hWY]
-    rw [fdRepK0RingEquiv_of, hρ, FDRep.of_ρ', ← Representation.asModuleFG_def]
-    exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker _ (ρX.tprod ρY) eXY
+      rw [FDRep.tensor_ρ, _root_.Representation.tprod_apply, FDRep.of_ρ' ρX, FDRep.of_ρ' ρY]
+    rw [← hρ]
+    exact (fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker _ (ρX.tprod ρY) eXY).trans
+      (exactK0_of_asModuleFG_eq_fdRep _)
   have hX_eq : fdRepReductionObj (R := R) (k := k) X =
-      fdRepK0RingEquiv k G (ExactK0.of (FDRep.of (_root_.Representation.baseChange k WX.ρ))) := by
-    have hWX : WX.ρ = ρX := FDRep.of_ρ' ρX
-    rw [fdRepK0RingEquiv_of, hWX, FDRep.of_ρ', ← Representation.asModuleFG_def]
-    exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker X ρX eX
+      fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
+        (_root_.Representation.baseChange k ρX))) := by
+    exact (fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker X ρX eX).trans
+      (exactK0_of_asModuleFG_eq_fdRep _)
   have hY_eq : fdRepReductionObj (R := R) (k := k) Y =
-      fdRepK0RingEquiv k G (ExactK0.of (FDRep.of (_root_.Representation.baseChange k WY.ρ))) := by
-    have hWY : WY.ρ = ρY := FDRep.of_ρ' ρY
-    rw [fdRepK0RingEquiv_of, hWY, FDRep.of_ρ', ← Representation.asModuleFG_def]
-    exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker Y ρY eY
+      fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
+        (_root_.Representation.baseChange k ρY))) := by
+    exact (fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker Y ρY eY).trans
+      (exactK0_of_asModuleFG_eq_fdRep _)
   rw [hXY_eq, hX_eq, hY_eq, ← map_mul, ExactK0.of_mul_of]
   exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr iso_k)
 
@@ -485,24 +482,12 @@ theorem decompositionMapK0_of_lattice
     (ρL : _root_.Representation R G L)
     (e : (_root_.Representation.baseChange K ρL).Equiv ρ) :
     decompositionMapK0 hπ_surj hπ_ker (ExactK0.of (_root_.Representation.asModuleFG ρ)) =
-      ExactK0.of (_root_.Representation.asModuleFG (_root_.Representation.baseChange k ρL)) := by
+      reductionK0 k ρL := by
   rw [exactK0_of_asModuleFG_eq_fdRep, decompositionMapK0, RingHom.comp_apply,
     RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply,
     decompositionMapFDRep, ExactK0.liftRingHom_of]
+  rw [← exactK0_of_asModuleFG_baseChange]
   exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker (FDRep.of ρ) ρL e
-
-/-- **Explicit equation for `TauCeti.decompositionMapK0` via `TauCeti.fdRepK0RingEquiv`.** -/
-theorem decompositionMapK0_fdRepK0RingEquiv_of
-    (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
-    (V : FDRep K G)
-    {L : Type u} [AddCommGroup L] [Module R L] [Module.Finite R L] [Module.IsTorsionFree R L]
-    (ρL : _root_.Representation R G L)
-    (e : (_root_.Representation.baseChange K ρL).Equiv V.ρ) :
-    decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G (ExactK0.of V)) =
-      ExactK0.of (_root_.Representation.asModuleFG (_root_.Representation.baseChange k ρL)) := by
-  rw [fdRepK0RingEquiv_of, ← Representation.asModuleFG_def]
-  exact decompositionMapK0_of_lattice hπ_surj hπ_ker V.ρ ρL e
 
 end ChosenLattice
 
