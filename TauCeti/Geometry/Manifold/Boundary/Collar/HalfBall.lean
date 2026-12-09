@@ -16,7 +16,7 @@ Let `F` be a normed group. The *half-ball* of radius `δ` is `[0, δ) × B(0, δ
 points of first coordinate `0` form its *face* `{0} × B(0, δ)`. This file proves two facts about
 spaces locally modelled on a half-ball.
 
-* **Charts from compactness.** Let `L` be a compact Hausdorff space, `w ∈ L` and `Ξ : L → ℝ × F`
+* **Charts from compactness.** Let `L` be a locally compact space, `w ∈ L` and `Ξ : L → ℝ × F`
   a map that is continuous and injective on an open neighbourhood of `w`, with nonnegative first
   coordinate there and `Ξ w = 0`. If the points of positive first coordinate near `0` are hit,
   `Ξ (Λ s) = s`, by points `Λ s` that converge to `w` as `s` tends to `0`, then `Ξ` restricts to a
@@ -31,9 +31,9 @@ spaces locally modelled on a half-ball.
   (`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`). This is the local collar of M. Brown's
   collaring theorem (`TauCeti.IsLocallyCollared`).
 
-Together they produce local collars of a boundary from an injective reading of a compact space by
-coordinates near a point of the boundary, which is how compactified spaces of trajectories are
-shown to be collared along their once-broken trajectories. The corner models
+Together they produce local collars of a boundary from an injective reading of a locally compact
+space by coordinates near a point of the boundary, which is how compactified spaces of trajectories
+are shown to be collared along their once-broken trajectories. The corner models
 `[0, δ)^ι × B(0, δ)` are treated in `TauCeti.Geometry.Manifold.Boundary.Collar.CornerBall`.
 
 ## References
@@ -88,13 +88,14 @@ theorem exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O
   -- At depth `0` the face point is unchanged.
   exact Subtype.ext (Prod.ext ((zero_mul δ).trans a.property.symm) rfl)
 
-variable [CompactSpace L] [T2Space L]
+variable [LocallyCompactSpace L]
 
-/-- **A half-ball chart from a locally injective map of a compact space.** Let `L` be compact
-Hausdorff and `Ξ : L → ℝ × F` continuous and injective on an open neighbourhood `O₁` of `w`, with
-nonnegative first coordinate on `O₁` and `Ξ w = 0`. If the points `s` of positive first coordinate
-near `0` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`, then `Ξ` maps an
-open neighbourhood of `w` inside `O₁` homeomorphically onto a half-ball `[0, δ) × B(0, δ)`. -/
+/-- **A half-ball chart from a locally injective map of a locally compact space.** Let `L` be
+locally compact and `Ξ : L → ℝ × F` continuous and injective on an open neighbourhood `O₁` of
+`w`, with nonnegative first coordinate on `O₁` and `Ξ w = 0`. If the points `s` of positive first
+coordinate near `0` are values `Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`, then
+`Ξ` maps an open neighbourhood of `w` inside `O₁` homeomorphically onto a half-ball
+`[0, δ) × B(0, δ)`. -/
 theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {O₁ : Set L}
     (hO₁ : IsOpen O₁) (hw : w ∈ O₁) (hcont : ContinuousOn Ξ O₁) (hinj : InjOn Ξ O₁)
     (hnonneg : ∀ ρ ∈ O₁, 0 ≤ (Ξ ρ).1) (hw0 : Ξ w = 0) {Λ : ℝ × F → L}
