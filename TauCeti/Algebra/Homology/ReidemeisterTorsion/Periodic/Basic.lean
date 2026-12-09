@@ -113,8 +113,9 @@ torsion of a closed manifold.
   same lengths, whose boundaries have the same total dimension, are acyclic together.
 * `HomologicalComplex.parityTorsion_eq_mul_det`: the change of the torsion under a change of the
   bases.
-* `HomologicalComplex.parityTorsion_reindex`, `HomologicalComplex.parityTorsion_unitsSMul`: the
-  change of the torsion under a reordering, and under a rescaling by units, of the bases.
+* `HomologicalComplex.parityTorsion_reindex`, `HomologicalComplex.parityTorsion_eq_reindex_mul`,
+  `HomologicalComplex.parityTorsion_unitsSMul`: the change of the torsion under a reordering, read
+  in either direction, and under a rescaling by units, of the bases.
 * `HomologicalComplex.parityTorsion_of_d_zero_one`,
   `HomologicalComplex.parityTorsion_of_d_one_zero`: the torsion when one differential vanishes.
 * `HomologicalComplex.parityTorsion_eq_one`: the zero complex has torsion `1`.
@@ -295,6 +296,17 @@ theorem parityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
         (((Equiv.Perm.sign (σ 0) : ℤ) : F) * ((Equiv.Perm.sign (σ 1) : ℤ) : F)) := by
   rw [parityTorsion_eq_mul_det c, Basis.det_reindex_self, Basis.det_reindex_self]
   rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with hσ | hσ <;> simp [hσ]
+
+/-- The torsion in the bases `c i` is the torsion in the bases reordered by permutations `σ i`,
+times the product of the signs of `σ 0` and `σ 1`. -/
+theorem parityTorsion_eq_reindex_mul (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.parityTorsion c =
+      C.parityTorsion (fun i ↦ (c i).reindex (σ i)) *
+        (((Equiv.Perm.sign (σ 0) : ℤ) : F) * ((Equiv.Perm.sign (σ 1) : ℤ) : F)) := by
+  have hc : (fun i ↦ ((c i).reindex (σ i)).reindex (σ i).symm) = c :=
+    funext fun i ↦ Basis.eq_of_apply_eq fun x ↦ by simp
+  simpa only [hc, Equiv.Perm.sign_symm] using
+    parityTorsion_reindex (fun i ↦ (c i).reindex (σ i)) fun i ↦ (σ i).symm
 
 /-- Rescaling the vectors of the bases `c i` of `C` by units `w i l` multiplies the torsion by
 `(∏ₗ w 0 l) · (∏ₗ w 1 l)⁻¹`. -/
