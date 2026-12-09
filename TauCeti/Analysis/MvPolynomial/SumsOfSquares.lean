@@ -12,7 +12,7 @@ import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.Algebra.MvPolynomial.SumsOfSquares
+import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Basic
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 

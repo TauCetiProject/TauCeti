@@ -45,6 +45,8 @@ faces of a Morse box, where `n` is the dimension.
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
   sign-dependent group power when negative scaling inverts the base.
+* `TauCeti.ite_and_mul_lt_zero`: the sign factor `if p ∧ x < 0 then -1 else 1` is multiplicative
+  in `x` over nonzero factors.
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
@@ -75,6 +77,15 @@ theorem ite_inv_zpow_ite_mul_pos {S G : Type*} [Ring S] [LinearOrder S] [IsStric
     · simp [hneg.not_gt, hvneg.not_gt, mul_pos_of_neg_of_neg hneg hvneg]
     · simp [hneg.not_gt, hvpos, (mul_neg_of_neg_of_pos hneg hvpos).not_gt]
   · simp [hpos, mul_pos_iff_of_pos_left hpos]
+
+/-- The sign factor `if p ∧ x < 0 then -1 else 1` is multiplicative in `x` over nonzero factors. -/
+theorem ite_and_mul_lt_zero {α β : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
+    [MulOneClass β] [HasDistribNeg β] {p : Prop} [Decidable p] {x y : α}
+    (hx : x ≠ 0) (hy : y ≠ 0) :
+    (if p ∧ x * y < 0 then (-1 : β) else 1) =
+      (if p ∧ x < 0 then (-1 : β) else 1) * (if p ∧ y < 0 then (-1 : β) else 1) := by
+  rcases hx.lt_or_gt with hx | hx <;> rcases hy.lt_or_gt with hy | hy <;> by_cases hp : p <;>
+    simp [hp, hx, hy, hx.not_gt, hy.not_gt, mul_neg_iff]
 
 /-- For `c ≥ 0` and `p ≥ 1`, the condition `a p > -c` implies `a > -c`, since multiplying a
 negative `a` by `p` only decreases it. With `c` the dimension of the space: when `‖x‖ ^ a` is

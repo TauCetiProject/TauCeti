@@ -18,7 +18,10 @@ simple roots: agreement at one parameter forces agreement everywhere.
 
 Locally, distinctness can be replaced by persistence of collisions: if every family member
 agreeing with the chosen member at the central parameter continues to agree nearby, a
-continuous selection agrees with that member on a neighborhood.
+continuous selection agrees with that member on a neighborhood. In particular, a continuous
+selection among continuous branches through the points of a multiset is, near the central
+parameter, the branch through its central value
+(`TauCeti.eventually_apply_eq_of_eventually_mem_map`).
 -/
 
 public section
@@ -44,6 +47,27 @@ theorem eventuallyEq_of_continuousAt_mem_range {B Y ι : Type*} [TopologicalSpac
     · exact ((hr j).ne_iff_eventually_ne hf).1 (h₀ ▸ hj) |>.mono fun _ hb heq ↦ (hb heq).elim
   filter_upwards [hmem, hsep] with b ⟨j, hj⟩ hsb
   exact (hsb j hj).symm.trans hj
+
+/-- **A continuous selection among finitely many branches follows one branch.** Let `f w`, for `w`
+in a multiset `s`, be maps into a Hausdorff space, continuous at `x` with `f w x = w`, and let `u`
+be continuous at `x` with `u z` one of the values `f w z`, `w ∈ s`, for every `z` near `x`. Then
+near `x` the map `u` is the branch through `u x`: `f (u x) z = u z`. For instance, a continuous
+root of a family of polynomials follows the branch of roots through its value. -/
+theorem eventually_apply_eq_of_eventually_mem_map {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {s : Multiset Y} {f : Y → X → Y} {u : X → Y} {x : X}
+    (hf : ∀ w ∈ s, f w x = w ∧ ContinuousAt (f w) x) (hu : ContinuousAt u x)
+    (hmem : ∀ᶠ z in 𝓝 x, u z ∈ s.map fun w ↦ f w z) : ∀ᶠ z in 𝓝 x, f (u x) z = u z := by
+  classical
+  -- the branches are indexed by the distinct points of `s`, and the one through `u x` is unique
+  have hf' (w : s.toFinset) := hf w (Multiset.mem_toFinset.1 w.property)
+  have hx : u x ∈ s.toFinset := by
+    obtain ⟨w, hw, hwx⟩ := Multiset.mem_map.1 hmem.self_of_nhds
+    rwa [← hwx, (hf w hw).1, Multiset.mem_toFinset]
+  exact eventuallyEq_of_continuousAt_mem_range (r := fun w : s.toFinset ↦ f w) (i := ⟨u x, hx⟩)
+    (fun w ↦ (hf' w).2) hu (hmem.mono fun z hz ↦ by
+      obtain ⟨w, hw, hwz⟩ := Multiset.mem_map.1 hz
+      exact ⟨⟨w, Multiset.mem_toFinset.2 hw⟩, hwz⟩) (hf' ⟨u x, hx⟩).1
+    fun j hj ↦ by rw [Subtype.ext ((hf' j).1.symm.trans (hj.trans (hf' ⟨u x, hx⟩).1))]
 
 /-- A continuous choice from finitely many continuous functions on a preconnected space agrees
 everywhere with the member it chooses at one point, provided that member is pointwise distinct

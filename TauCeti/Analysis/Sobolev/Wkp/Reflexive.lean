@@ -26,9 +26,8 @@ lower-order norms.
 
 By induction on `k`. At order `0` the space is `Lᵖ(Ω)`, which is uniformly convex, hence reflexive
 (`MeasureTheory.Lp.surjective_inclusionInDoubleDual`). At order `k + 1`, the map
-`u ↦ (lowerOrder k u, iteratedGradient k u)` into `W^{k,p}(Ω) × Lᵖ(Ω; ∇ᵏ)` satisfies
-`‖u‖ ≤ ‖lowerOrder k u‖ + ‖iteratedGradient k u‖`
-(`TauCeti.Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient`), so it is antilipschitz.
+`u ↦ (lowerOrder k u, iteratedGradient k u)` into `W^{k,p}(Ω) × Lᵖ(Ω; ∇ᵏ)` is antilipschitz
+(`TauCeti.Wkp.antilipschitzWith_lowerOrderL_prod_iteratedGradientL`).
 Its target is reflexive: `W^{k,p}(Ω)` by induction, `Lᵖ` with values in the finite-dimensional
 space of `k + 1`-st derivatives by
 `MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_finiteDimensional`, and their product by
@@ -62,19 +61,8 @@ theorem surjective_inclusionInDoubleDual (hp : 1 < p) (hp_top : p ≠ ⊤) :
     ∀ k : ℕ, Surjective (inclusionInDoubleDual ℝ (Wkp mu Omega p k))
   | 0 => Lp.surjective_inclusionInDoubleDual (E := ℝ) hp hp_top
   | k + 1 => by
-    let T : Wkp mu Omega p (k + 1) →L[ℝ]
-        Wkp mu Omega p k × Lp (IteratedGradient E k) p (mu.restrict Omega) :=
-      (lowerOrderL k).prod (iteratedGradientL k)
-    -- `‖u‖ ≤ ‖lowerOrder k u‖ + ‖iteratedGradient k u‖ ≤ 2 ‖T u‖`.
-    have hT : AntilipschitzWith 2 T := T.antilipschitz_of_bound fun u => by
-      have hTu : T u = (lowerOrder k u, iteratedGradient k u) := by
-        rw [ContinuousLinearMap.prod_apply, lowerOrderL_apply, iteratedGradientL_apply]
-      rw [hTu, Prod.norm_mk]
-      have := norm_le_norm_lowerOrder_add_norm_iteratedGradient k u
-      push_cast
-      linarith [le_max_left ‖lowerOrder k u‖ ‖iteratedGradient k u‖,
-        le_max_right ‖lowerOrder k u‖ ‖iteratedGradient k u‖]
-    exact T.surjective_inclusionInDoubleDual_of_antilipschitz hT
+    exact ContinuousLinearMap.surjective_inclusionInDoubleDual_of_antilipschitz _
+      (antilipschitzWith_lowerOrderL_prod_iteratedGradientL k)
       (surjective_inclusionInDoubleDual_prod (surjective_inclusionInDoubleDual hp hp_top k)
         (Lp.surjective_inclusionInDoubleDual_of_finiteDimensional hp hp_top))
 
