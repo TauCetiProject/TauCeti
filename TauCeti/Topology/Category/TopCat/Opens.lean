@@ -116,6 +116,17 @@ lemma exists_compacts_map_inclusion'_eq {U : Opens X} {K : Compacts X} (hK : (K 
     (by rwa [set_range_inclusion'])
   exact ⟨K', congrArg SetLike.coe hK'⟩
 
+/-- A compact subset of an open set `U` is the preimage in `U` of its image in `X`. -/
+lemma preimage_inclusion'_compacts_map (U : Opens X) (K : Compacts ((toTopCat X).obj U)) :
+    inclusion' U ⁻¹' (K.map (inclusion' U) (map_continuous _) : Set X) = K :=
+  Set.preimage_image_eq _ U.isOpenEmbedding.injective
+
+/-- The image in `X` of a compact subset of an open set `U` lies in `U`. -/
+lemma compacts_map_inclusion'_subset (U : Opens X) (K : Compacts ((toTopCat X).obj U)) :
+    (K.map (inclusion' U) (map_continuous _) : Set X) ⊆ U := by
+  rintro _ ⟨x, -, rfl⟩
+  exact x.property
+
 /-- An open subset of a Hausdorff space is Hausdorff. -/
 instance t2Space_toTopCat_obj [T2Space X] (V : Opens X) : T2Space ((toTopCat X).obj V) :=
   inferInstanceAs (T2Space V)
