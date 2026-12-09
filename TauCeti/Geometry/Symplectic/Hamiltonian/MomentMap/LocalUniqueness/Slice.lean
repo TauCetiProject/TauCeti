@@ -441,23 +441,6 @@ private theorem weightRotation_eq_id_iff_of_faithful {F : Type*} {K₁ K₂ : Su
   exact ⟨circleExp_eq_one_of_forall_circleExp_eq_one h₁ h₂ hχ₁ hχ₂ hfaith₁,
     circleExp_eq_one_of_forall_circleExp_eq_one h₂ h₁ hχ₂ hχ₁ hfaith₂⟩
 
-omit [TopologicalSpace G] [CompactSpace G] in
-/-- **Relabelling weight coordinates.** Let `S₁ : ℂ^ι₁ ≃ V₁` and `S₂ : ℂ^ι₂ ≃ V₂` carry the
-rotations by angles `θ₁` and `θ₂` to maps `ρ₁` and `ρ₂`. If `e : ι₁ ≃ ι₂` matches the angles,
-then `S₂ ∘ e ∘ S₁⁻¹` intertwines `ρ₁` and `ρ₂`. -/
-private theorem trans_weightReindex_trans_apply {ι₁ ι₂ V₁ V₂ : Type*} [Fintype ι₁] [Fintype ι₂]
-    [AddCommGroup V₁] [Module ℝ V₁] [AddCommGroup V₂] [Module ℝ V₂]
-    (S₁ : (EuclideanSpace ℝ ι₁ × EuclideanSpace ℝ ι₁) ≃ₗ[ℝ] V₁)
-    (S₂ : (EuclideanSpace ℝ ι₂ × EuclideanSpace ℝ ι₂) ≃ₗ[ℝ] V₂) (e : ι₁ ≃ ι₂) {θ₁ : ι₁ → ℝ}
-    {θ₂ : ι₂ → ℝ} (hθ : θ₁ ∘ e.symm = θ₂) {ρ₁ : V₁ → V₁} {ρ₂ : V₂ → V₂}
-    (hρ₁ : ∀ z, S₁ (weightRotation θ₁ z) = ρ₁ (S₁ z))
-    (hρ₂ : ∀ z, S₂ (weightRotation θ₂ z) = ρ₂ (S₂ z)) (v : V₁) :
-    (S₁.symm ≪≫ₗ (weightReindex e).toLinearEquiv ≪≫ₗ S₂) (ρ₁ v) =
-      ρ₂ ((S₁.symm ≪≫ₗ (weightReindex e).toLinearEquiv ≪≫ₗ S₂) v) := by
-  obtain ⟨z, rfl⟩ := S₁.surjective v
-  simp only [LinearEquiv.trans_apply, ← hρ₁, LinearEquiv.symm_apply_apply,
-    ContinuousLinearEquiv.coe_toLinearEquiv, weightReindex_weightRotation, hθ, hρ₂]
-
 variable [PreconnectedSpace G]
   {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℝ, E₁) ∞ M₁] [T2Space M₁]
@@ -546,7 +529,7 @@ theorem exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq
   exact ⟨S₁.symm ≪≫ₗ (weightReindex e).toLinearEquiv ≪≫ₗ S₂,
     (hS₁.symm.trans (SymplecticForm.isSymplectomorphism_iff.2
       (stdSymplecticForm_weightReindex e))).trans hS₂, fun g hg₁ hg₂ ↦
-      trans_weightReindex_trans_apply S₁ S₂ e (hθ g hg₁ hg₂) (hS₁g _) (hS₂g _)⟩
+      trans_weightReindex_trans_apply e S₁ S₂ (hθ g hg₁ hg₂) (hS₁g _) (hS₂g _)⟩
 
 end Compare
 
