@@ -354,7 +354,7 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
           (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
           (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
         rwa [endCenter_inf, sub_zero] at h
-      have h8 := mul_le_mul_of_nonneg_right (cylindricalWeight_add_le hc₀ hc₁ hZ)
+      have h8 := mul_le_mul_of_nonneg_right (cylindricalWeight_add_le hc₀ hc₁ (by linarith))
         (sq_nonneg ‖Z‖)
       have hρ : √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) ≤ 7 / ‖Z‖ := by
         rw [show 7 / ‖Z‖ = √((7 / ‖Z‖) ^ 2) from (Real.sqrt_sq (by positivity)).symm]

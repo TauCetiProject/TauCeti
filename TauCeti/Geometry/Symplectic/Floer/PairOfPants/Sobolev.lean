@@ -60,8 +60,8 @@ of every end
 `TauCeti.Floer.norm_sub_endCenter_sq_le_mul_inv_cylindricalWeight`): the distance
 `|w - c_q|` to the center of the end is, up to the constant `2π`, the conformal factor of the end
 chart. In the positive end chart this distance is `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`
-(`TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`). Far from the
-punctures, at `|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the weight by at most a factor `8`
+(`TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`). Away from the
+punctures, at `|w| ≥ 2`, translating by `c ∈ [0, 1]` changes the weight by at most a factor `8`
 (`TauCeti.Floer.cylindricalWeight_add_le`), so energies measured in the end chart of the output
 end and in its translate by `c` are comparable; as `w → ∞`, translating by any `v` changes it by a
 factor tending to `1`
@@ -255,11 +255,11 @@ theorem cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (q : 
   rwa [det_fderiv_endChart, ← positiveEndChart_apply, ← det_fderiv_positiveEndChart,
     ← sq_positiveEndChartScale] at h
 
-/-- **The cylindrical weight under a horizontal translation.** Far from the punctures, at
-`|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the cylindrical weight `ρ` of the pair of pants by
+/-- **The cylindrical weight under a horizontal translation.** Away from the punctures, at
+`|w| ≥ 2`, translating by `c ∈ [0, 1]` changes the cylindrical weight `ρ` of the pair of pants by
 at most a factor `8`: `ρ(w + c) ≤ 8 ρ(w)`. -/
 theorem cylindricalWeight_add_le {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {v : ℝ × ℝ}
-    (hv : 4 ≤ ‖Complex.equivRealProdCLM.symm v‖) :
+    (hv : 2 ≤ ‖Complex.equivRealProdCLM.symm v‖) :
     cylindricalWeight (v + (c, 0)) ≤ 8 * cylindricalWeight v := by
   set w := Complex.equivRealProdCLM.symm v
   have hw : Complex.equivRealProdCLM.symm (v + (c, 0)) = w + c :=

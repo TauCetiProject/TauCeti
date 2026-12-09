@@ -233,7 +233,7 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
   have hJec (q : Puncture) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
     rcases eq_or_ne q inf with rfl | hq
     · have h := hJc _ (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (ζ := (max R₁ 1, t))
-        (abs_le.2 ⟨by linarith, hc₁⟩) (le_max_right R₁ 1)) y
+        (abs_le.2 ⟨by linarith, hc₁⟩) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
       rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
     · have h := hJc _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q)
         (z := (max R₁ 1, t)) (zero_lt_one.trans_le (le_max_right R₁ 1))) y
