@@ -47,11 +47,12 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
-/-- A full lattice `L` in a definite Hermitian space contains a basis over the CM field with each
-squared trace length at most `B`, for any bound `B` on the squares of all successive minima of the
-trace-coordinate lattice of `L`. The vectors need not form a basis over the ring of integers. -/
-theorem exists_basis_traceCoords_sq_le_of_minima
-    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
+/-- A full lattice `L` in a Hermitian space with a frame of any signs contains a basis over the CM
+field with each squared trace length at most `B`, for any bound `B` on the squares of all
+successive minima of the trace-coordinate lattice of `L`. The vectors need not form a basis over
+the ring of integers. -/
+theorem exists_basis_traceCoords_sq_le_of_minima {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) (L : Submodule (𝓞 E) (ι → E))
     [(L.restrictScalars ℤ).IsFullLattice ℚ] {B : ℝ}
     (hB : ∀ i, ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤ B) :

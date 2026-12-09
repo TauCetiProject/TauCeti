@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.NumberTheory.GeometryOfNumbers.PlanarTransference
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Algebra.Module.ZLattice.ShortVectorSpan
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Deviation
@@ -19,7 +20,10 @@ import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Mass
 In dimension at least three, the last minimum of a full lattice times the first minimum
 of its dual is at most the dimension. Gaussian tails at radius `√(dim / 2)` on both
 lattices give a covering bound of `dim / (2 * λ₁(Lᵛ))`. Testing coverage along a normal to the
-span of the short primal vectors then gives the endpoint bound.
+span of the short primal vectors then gives the endpoint bound. In the plane the bound of
+`PlanarTransference.lean` is stronger, so the endpoint bound holds in every dimension at least
+two. Conversely, every point lies within `dim · λ_dim(L)` of `L`: round its coordinates in a
+basis attaining the successive minima.
 
 The reciprocal-coset Gaussian comparison follows Oded Regev, *Transference Theorems*,
 Lecture 11, proof of Theorem 4, with scale `2` and a smaller radius in dimension at least three.
@@ -154,13 +158,46 @@ theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_div_two_mul_successiveMi
       field_simp [hd.ne', hr.ne']
       nlinarith only [hrsq]
 
+/-- Every point lies within `dim` times the last Euclidean successive minimum of a full lattice
+`L` of some vector of `L`. -/
+theorem _root_.Submodule.exists_mem_norm_sub_le_finrank_mul_successiveMin_last
+    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] (hn : 0 < finrank ℝ E) (u : E) :
+    ∃ x ∈ L, ‖u - x‖ ≤ finrank ℝ E *
+      successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ := by
+  have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
+    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+  obtain ⟨b, hbL, hbg, -, -⟩ := exists_basis_gauge_eq_successiveMin L hK
+  -- Subtracting the integer part of `u` in a basis attaining the minima leaves its fractional
+  -- part, of length at most the sum of the basis lengths.
+  refine ⟨ZSpan.floor b u, span_le.2 (Set.range_subset_iff.2 hbL) (ZSpan.floor b u).property, ?_⟩
+  rw [← ZSpan.fract_apply]
+  refine (ZSpan.norm_fract_le b u).trans ?_
+  calc ∑ i, ‖b i‖
+    _ ≤ ∑ _i : Fin (finrank ℝ E),
+        successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ :=
+      Finset.sum_le_sum fun i _ ↦ by
+        have h := hbg i
+        rw [ConvexBody.coe_closedUnitBall, gauge_closedBall zero_le_one, div_one] at h
+        exact h ▸ monotone_successiveMin L hK (Fin.le_def.mpr (by simp only; omega))
+    _ = _ := by simp
+
 /-- The last Euclidean successive minimum of a full lattice times the first Euclidean
 successive minimum of its inner-product dual is at most the dimension, in dimension at
-least three. -/
+least two. -/
 theorem successiveMin_last_mul_successiveMin_dual_zero_le_finrank (L : Submodule ℤ E)
-    [DiscreteTopology L] [IsZLattice ℝ L] (hn : 3 ≤ finrank ℝ E) :
+    [DiscreteTopology L] [IsZLattice ℝ L] (hn : 2 ≤ finrank ℝ E) :
     successiveMin L (ConvexBody.closedUnitBall E) ⟨finrank ℝ E - 1, by omega⟩ *
       successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, by omega⟩ ≤ finrank ℝ E := by
+  rcases hn.eq_or_lt with h2 | hn
+  · -- In the plane the product is at most `2 / √3`.
+    have hrev : (⟨finrank ℝ E - 1, by omega⟩ : Fin (finrank ℝ E)).rev = ⟨0, by omega⟩ :=
+      Fin.ext (by simp only [Fin.val_rev]; omega)
+    have h := successiveMin_mul_successiveMin_dual_rev_le_of_finrank_eq_two L h2.symm
+      ⟨finrank ℝ E - 1, by omega⟩
+    rw [hrev] at h
+    refine h.trans ?_
+    rw [← h2, Nat.cast_ofNat]
+    exact div_le_self zero_le_two (one_le_sqrt.mpr (by norm_num))
   let d := successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, by omega⟩
   have hd : 0 < d := successiveMin_pos (dual L)
     (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) _
