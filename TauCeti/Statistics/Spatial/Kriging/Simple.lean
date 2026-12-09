@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Analysis.Matrix.PosSemidef.Block
+public import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 public import TauCeti.MeasureTheory.Integral.Bochner.Finset
 public import TauCeti.Probability.RandomField.Basic
 
@@ -42,6 +43,10 @@ vector of means.
   `TauCeti.exists_isBestAffinePredictor_of_memLp` gives existence for general `Y` and `ψ`.
 * `TauCeti.isBestAffinePredictor_bestAffineWeights`, `TauCeti.integral_predictionError`: the
   chosen predictor is best, and its error has mean zero.
+* `TauCeti.IsBestAffinePredictor.integral_mul_eq_zero`,
+  `TauCeti.integral_predictionError_mul`: the normal equations, the error of a best affine
+  predictor is orthogonal to every affine combination of the observations; for centred variables
+  the intercept is zero (`TauCeti.IsBestAffinePredictor.eq_zero_of_integral_eq_zero`).
 * `TauCeti.isBestAffinePredictor_simpleKriging`: for nonsingular `𝐊` the best affine predictor
   is `m(x₀) + 𝐤ᵀ𝐊⁻¹(𝐙 − 𝐦)`, with mean squared error the simple kriging variance
   `k₀ − 𝐤ᵀ𝐊⁻¹𝐤 ≤ k₀`.
@@ -360,5 +365,54 @@ theorem integral_predictionError {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i
   rw [integral_sub_sub_sum_mul (fun i ↦ (hY i).integrable one_le_two)
     (hψ.integrable one_le_two), hc]
   ring
+
+omit [IsProbabilityMeasure P] in
+/-- The error of the best affine predictor chosen under any law `P'` is square integrable under
+`P`, for observations and predictand that are square integrable under `P`. -/
+theorem memLp_predictionError {P : Measure Ω} [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (P' : Measure Ω) :
+    MemLp (predictionError P' Y ψ) 2 P :=
+  memLp_sub_sub_sum_mul hY hψ _ _
+
+omit [IsProbabilityMeasure P] in
+/-- **The normal equations of best affine prediction**: the error of a best affine predictor is
+orthogonal in `L²` to every affine combination `c' + ∑ uᵢ Yᵢ` of the observations. -/
+theorem IsBestAffinePredictor.integral_mul_eq_zero [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    {ψ : Ω → ℝ} {c : ℝ}
+    {w : ι → ℝ} (h : IsBestAffinePredictor P Y ψ c w) (hY : ∀ i, MemLp (Y i) 2 P)
+    (hψ : MemLp ψ 2 P) (c' : ℝ) (u : ι → ℝ) :
+    ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) * (c' + ∑ i, u i * Y i ω) ∂P = 0 := by
+  have hd : MemLp (fun ω ↦ c' + ∑ i, u i * Y i ω) 2 P :=
+    memLp_const_add_sum_mul hY c' u
+  refine (memLp_sub_sub_sum_mul hY hψ c w).integral_mul_eq_zero_of_forall_integral_sq_le hd
+    fun t ↦ ?_
+  -- Moving along the line is the change of predictor `(c - t c', w - t • u)`.
+  refine (h (c - t * c') (w - t • u)).trans_eq (integral_congr_ae (ae_of_all _ fun ω ↦ ?_))
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib,
+    mul_assoc, ← Finset.mul_sum]
+  ring
+
+/-- The error of the chosen best affine predictor is orthogonal in `L²` to every affine
+combination of the observations. -/
+theorem integral_predictionError_mul {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ}
+    (hψ : MemLp ψ 2 P) (c' : ℝ) (u : ι → ℝ) :
+    ∫ ω, predictionError P Y ψ ω * (c' + ∑ i, u i * Y i ω) ∂P = 0 :=
+  (isBestAffinePredictor_bestAffineWeights hY hψ).integral_mul_eq_zero hY hψ c' u
+
+/-- A best affine predictor of a centred predictand from centred observations has zero
+intercept. -/
+theorem IsBestAffinePredictor.eq_zero_of_integral_eq_zero {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ}
+    {w : ι → ℝ} (h : IsBestAffinePredictor P Y ψ c w) (hY : ∀ i, MemLp (Y i) 2 P)
+    (hψ : MemLp ψ 2 P) (hcY : ∀ i, P[Y i] = 0) (hcψ : P[ψ] = 0) : c = 0 := by
+  rw [((isBestAffinePredictor_iff_of_memLp hY hψ c w).1 h).2, hcψ, funext hcY, dotProduct_zero',
+    sub_zero]
+
+/-- For a centred predictand and centred observations, the error of the chosen best affine
+predictor is `ψ − ∑ wᵢ Yᵢ`, with no intercept. -/
+theorem predictionError_apply_of_integral_eq_zero {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
+    {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (hcY : ∀ i, P[Y i] = 0) (hcψ : P[ψ] = 0) (ω : Ω) :
+    predictionError P Y ψ ω = ψ ω - ∑ i, (bestAffineWeights P Y ψ).2 i * Y i ω := by
+  rw [predictionError_apply, (isBestAffinePredictor_bestAffineWeights hY
+    hψ).eq_zero_of_integral_eq_zero hY hψ hcY hcψ, sub_zero]
 
 end TauCeti
