@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Recurrence
+public import TauCeti.Probability.Process.Occupation.Measure
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Invariance
 
@@ -167,6 +168,14 @@ theorem cycleOccupation_def (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
         ((markovChainLaw (Measure.dirac x) κ).restrict
           {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map fun w => w n := (rfl)
 
+/-- The cycle occupation measure is the occupation measure, before the first positive return time
+to `x`, of the coordinate process of the chain started at `x`. -/
+theorem cycleOccupation_eq_occupationMeasure (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
+    κ.cycleOccupation x =
+      (markovChainLaw (Measure.dirac x) κ).occupationMeasure (fun n w => w n)
+        (hittingAfter (fun k w => w k) {x} 1) := by
+  rw [cycleOccupation_def, Measure.occupationMeasure_def]
+
 /-- The cycle occupation measure at any state of a Markov kernel is s-finite, as a countable sum
 of pushforwards of restricted probability laws. -/
 instance instSFiniteCycleOccupation (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
@@ -188,11 +197,8 @@ theorem cycleOccupation_apply (κ : Kernel α α) [IsMarkovKernel κ] (x : α) {
     κ.cycleOccupation x s =
       ∑' n : ℕ, markovChainLaw (Measure.dirac x) κ
         {w | w n ∈ s ∧ (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} := by
-  rw [cycleOccupation_def, Measure.sum_apply _ hs]
-  refine tsum_congr fun n => ?_
-  rw [Measure.map_apply (measurable_pi_apply n) hs,
-    Measure.restrict_apply (hs.preimage (measurable_pi_apply n))]
-  rfl
+  rw [cycleOccupation_eq_occupationMeasure]
+  exact Measure.occupationMeasure_apply (fun n => (measurable_pi_apply n).aemeasurable) hs
 
 /-- Singleton evaluation of `Kernel.cycleOccupation`. -/
 theorem cycleOccupation_apply_singleton [MeasurableSingletonClass α] (κ : Kernel α α)
@@ -217,14 +223,9 @@ theorem lintegral_cycleOccupation [MeasurableSingletonClass α] (κ : Kernel α 
   have hE : ∀ n : ℕ, MeasurableSet
       {w : ℕ → α | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} :=
     fun n => Filtration.le _ n _ (hτ.measurableSet_gt n)
-  have hfm : ∀ n : ℕ, AEMeasurable
-      ({w : ℕ → α | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}.indicator
-        fun w => f (w n))
-      (markovChainLaw (Measure.dirac x) κ) :=
-    fun n => ((hf.comp (measurable_pi_apply n)).indicator (hE n)).aemeasurable
-  rw [cycleOccupation_def, lintegral_sum_measure, lintegral_tsum hfm]
-  refine tsum_congr fun n => ?_
-  rw [MeasureTheory.lintegral_map hf (measurable_pi_apply n), lintegral_indicator (hE n)]
+  rw [cycleOccupation_eq_occupationMeasure]
+  exact Measure.lintegral_occupationMeasure_eq_lintegral_tsum
+    (fun n => (measurable_pi_apply n).aemeasurable) hE hf.aemeasurable
 
 /-- The total mass of the cycle occupation measure is the mean return time. -/
 @[simp]
@@ -238,13 +239,9 @@ theorem cycleOccupation_univ [MeasurableSingletonClass α] (κ : Kernel α α) [
 even without measurable singletons. -/
 theorem meanReturnTime_le_cycleOccupation_univ (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     κ.meanReturnTime x ≤ κ.cycleOccupation x Set.univ := by
-  refine (meanReturnTime_def.trans_le (lintegral_enat_le_tsum _ _)).trans_eq ?_
-  rw [κ.cycleOccupation_apply x MeasurableSet.univ]
-  refine tsum_congr fun n => congrArg (markovChainLaw (Measure.dirac x) κ) (Set.ext fun w => ?_)
-  -- `ℕ∞` is `WithTop ℕ`, so the `ℕ∞` cast comparison in `lintegral_enat_le_tsum` agrees with
-  -- the `WithTop ℕ` cast comparison from `hittingAfter`.
-  simp only [Set.mem_ofPred_eq, Set.mem_univ, true_and]
-  cases hittingAfter (fun k w => w k) {x} 1 w <;> norm_cast
+  rw [cycleOccupation_eq_occupationMeasure]
+  exact meanReturnTime_def.trans_le (Measure.lintegral_le_occupationMeasure_univ
+    fun n => (measurable_pi_apply n).aemeasurable)
 
 /-- At any state that is not positive recurrent, the cycle occupation measure has infinite total
 mass, even without measurable singletons. -/
