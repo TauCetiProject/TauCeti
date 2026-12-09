@@ -55,8 +55,6 @@ along `h ↦ 1 ⊗ h`.
   change, an element lies in a Hopf ideal exactly when `1 ⊗ x` lies in its base change.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective`: base change commutes with
   pulling a Hopf ideal back along a surjective morphism.
-* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso`: its special case for an ambient
-  isomorphism.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv`: base
   change along the identity of the base ring recovers the original Hopf ideal.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal`: base change of Hopf ideals
@@ -234,19 +232,6 @@ theorem baseChangeHopfIdeal_comapOfSurjective (J : HopfIdeal k L) (f : H ⟶ L)
   rw [mem_baseChangeHopfIdeal_iff, HopfIdeal.mem_comapOfSurjective, mem_baseChangeHopfIdeal_iff,
     ← baseChangeFunctor_map, ← baseChangeFunctor_map, ← baseChangeFunctor_map, ← hx]
   exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso (F.mapIso q).hom).1).symm
-
-/-- Base change commutes with pulling a Hopf ideal back along an ambient Hopf-algebra
-isomorphism. This is `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective` with the
-surjectivity proofs read off the isomorphism, the form in which transported subgroups are
-stated. -/
-theorem baseChangeHopfIdeal_comapOfIso (J : HopfIdeal k L) (e : H ≅ L) :
-    baseChangeHopfIdeal (K := K)
-        (J.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) =
-      (baseChangeHopfIdeal (K := K) J).comapOfSurjective
-        (baseChangeMap (K := K) e.hom).hom
-        (ConcreteCategory.bijective_of_isIso
-          ((baseChangeFunctor (K := K)).mapIso e).hom).2 :=
-  baseChangeHopfIdeal_comapOfSurjective J e.hom _
 
 /-- **Base change along the identity is trivial on closed subgroups**: pulling the base change
 `k ⊗[k] J` back along `H ≅ k ⊗[k] H` recovers `J`. -/
