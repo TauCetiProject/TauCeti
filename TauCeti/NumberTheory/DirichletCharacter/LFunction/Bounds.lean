@@ -38,8 +38,10 @@ every character `χ` of level `N`, principal or nonprincipal.
 
 The bounds on `Re(s) > 0` above are for the native analytic continuation, not the Dirichlet
 series (which need not converge absolutely in this half-plane). No zero-free hypothesis is
-required. With the principal pole removed, the Möbius series gives a level-independent lower
-bound on `Re s > 1`.
+required. On `Re s > 1` the Möbius series gives the level-independent lower bound
+`‖L(s, χ)‖ ≥ 1 / (1 + (Re s - 1)⁻¹)`
+(`DirichletCharacter.one_div_one_add_inv_sub_one_le_norm_LFunction`), and a corresponding bound
+for the L-function with the principal pole removed.
 
 On `Re(s) ≥ 1 + 1 / A`, where the Dirichlet series converges absolutely, comparison with
 `ζ(Re s) < 1 + 1 / (Re s - 1)` gives `‖L(s, χ)‖ ≤ 1 + A`
@@ -153,21 +155,27 @@ theorem norm_LFunction_le {s : ℂ} (hs : 0 < s.re) (h1 : s ≠ 1 ∨ χ ≠ 1) 
       _ ≤ (N : ℝ) * (‖s - 1‖⁻¹ + 1 + ‖s‖ / s.re) :=
           mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by positivity)) (Nat.cast_nonneg N)
 
+/-- On `Re s > 1`, the norm of the L-function is bounded below by `1 / (1 + (Re s - 1)⁻¹)`,
+independently of the level: `‖L(s, χ)‖ ≥ ζ(2 Re s) / ζ(Re s)`, with `ζ(2 Re s) > 1` and
+`ζ(Re s) < 1 + (Re s - 1)⁻¹`. -/
+theorem one_div_one_add_inv_sub_one_le_norm_LFunction {s : ℂ} (hs : 1 < s.re) :
+    1 / (1 + (s.re - 1)⁻¹) ≤ ‖χ.LFunction s‖ := by
+  have hζ := TauCeti.norm_riemannZeta_lt_one_add_one_div_sub_one (s := (s.re : ℂ))
+    (by simpa using hs)
+  refine le_trans ?_ (χ.norm_riemannZeta_two_mul_re_div_le_norm_LFunction hs)
+  rw [norm_div]
+  have hden : 0 < ‖riemannZeta s.re‖ :=
+    norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by simpa using hs))
+  have hnum := (TauCeti.one_lt_riemannZeta_re (by linarith : 1 < 2 * s.re)).le.trans
+    (re_le_norm (riemannZeta ((2 * s.re : ℝ) : ℂ)))
+  push_cast at hnum
+  exact div_le_div₀ (norm_nonneg _) hnum hden (by simpa [one_div] using hζ.le)
+
 /-- On `Re s > 1`, the norm of the pole-removed L-function is bounded below by
 `min 1 ‖s - 1‖ / (1 + (Re s - 1)⁻¹)`, independently of the level. -/
 theorem min_one_norm_sub_one_div_le_norm_entireLFunction {s : ℂ} (hs : 1 < s.re) :
     min 1 ‖s - 1‖ / (1 + (s.re - 1)⁻¹) ≤ ‖χ.entireLFunction s‖ := by
-  have hζ := TauCeti.norm_riemannZeta_lt_one_add_one_div_sub_one (s := (s.re : ℂ))
-    (by simpa using hs)
-  have hL : 1 / (1 + (s.re - 1)⁻¹) ≤ ‖χ.LFunction s‖ := by
-    refine le_trans ?_ (χ.norm_riemannZeta_two_mul_re_div_le_norm_LFunction hs)
-    rw [norm_div]
-    have hden : 0 < ‖riemannZeta s.re‖ :=
-      norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by simpa using hs))
-    have hnum := (TauCeti.one_lt_riemannZeta_re (by linarith : 1 < 2 * s.re)).le.trans
-      (re_le_norm (riemannZeta ((2 * s.re : ℝ) : ℂ)))
-    push_cast at hnum
-    exact div_le_div₀ (norm_nonneg _) hnum hden (by simpa [one_div] using hζ.le)
+  have hL := χ.one_div_one_add_inv_sub_one_le_norm_LFunction hs
   rw [div_eq_mul_one_div]
   have hnonneg : (0 : ℝ) ≤ 1 / (1 + (s.re - 1)⁻¹) := by positivity
   by_cases hχ : χ = 1

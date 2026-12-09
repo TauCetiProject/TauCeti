@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -55,8 +54,8 @@ finite-dimensional normed space, such as a Whitney embedding, and the convergenc
 to `v` and to `g` is only assumed pointwise at heights far enough out, as for the limits of
 Gromov–Floer compactness off their finitely many bubbling points. These are the matching conditions
 for Floer cylinders of `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking`, applied
-to the readings `wₖ` beyond the height `max T₀ 2`, with the reversed end data
-(`contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian`). No bound
+to the readings `wₖ` beyond the height `max T₀ 2`, with the reversed end data `-H_∞(-t) dt` and
+`J_∞(-t)` (`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`). No bound
 on the energy of the solutions is assumed. They are stated in the reversed frame of the
 positive end chart; run backwards, the orbits of `-H_∞(-t)` are those of `H_∞`
 (`TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`).
@@ -92,9 +91,10 @@ omit [FiniteDimensional ℝ F] in
 /-- The reversed data `-H_∞(-t) dt` and `J_∞(-t)` of the output end satisfy the hypotheses of the
 matching conditions for Floer cylinders: the reversed Hamiltonian is `C²` and of period one, the
 data read on the cylinder are `C²` in the charts of `M`, the structures are uniformly tame through
-`e`, and the one-periodic orbits of the reversed Hamiltonian are isolated. These are the end data
-of `∞` (`contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian`) for
-the structures `J_∞(-t)`. -/
+`e`, and the one-periodic orbits of the reversed Hamiltonian are isolated. These are the data of a
+nondegenerate Floer cylinder
+(`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`) for the end Hamiltonian
+`H'_∞(t) = -H_∞(-t)` of `∞` and the structures `J_∞(-t)`. -/
 private theorem reversedEndData (hω : ω.IsNondegenerate) (hH : Periodic (H inf) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H inf)))
     (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
@@ -114,11 +114,13 @@ private theorem reversedEndData (hω : ω.IsNondegenerate) (hH : Periodic (H inf
       ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1,
         ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
           (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1, x' 0 = y → x' = x := by
-  simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using
-    contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian hω hH hHs
+  have hH₃ := contMDiff_uncurry_positiveEndHamiltonian (q := inf) hHs
+  have hHper := periodic_positiveEndHamiltonian (q := inf) hH
+  rw [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at hH₃ hHper
+  exact ⟨hH₃.of_le (by norm_num), hHper,
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃
       (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
-        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj
-      (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
+        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj hnd⟩
 
 /-! ### The first level of the output end -/
 

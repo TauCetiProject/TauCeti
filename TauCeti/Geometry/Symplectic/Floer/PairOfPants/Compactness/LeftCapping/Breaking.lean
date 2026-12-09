@@ -120,16 +120,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [TopologicalSpace M] [CompactSpace M] in
-/-- Beyond the height `max T₀ Λ ≥ L` of the input end at `1`, every member `K_{L,c}`, `L > 2`,
-`0 ≤ c ≤ 1`, of the left capping family is the cylindrical datum `H_1(t) dt`. -/
-private theorem cappedExchangePerturbation_eq_smul_endAngularForm_one {Λ T₀ L c : ℝ} (hL : 2 < L)
-    (hLΛ : L ≤ Λ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (w : ℂ) (x : M)
-    (hw : max T₀ Λ ≤ one.endSign * (one.endCoord w).re) :
-    cappedExchangePerturbation H L c w x = H one (one.endCoord w).im x • one.endAngularForm w := by
-  rw [cappedExchangePerturbation_eq_smul_endAngularForm hL hc₀ hc₁ (by decide)
-    ((hLΛ.trans (le_max_right T₀ Λ)).trans hw) x, update_of_ne (by decide)]
-
 /-- The end chart of the end at `1` never takes the value `1`, so it maps into `S₁ = ℂ ∖ {1}`. -/
 private theorem equivRealProdCLM_symm_endChart_one_ne_one (ζ : ℝ × ℝ) :
     equivRealProdCLM.symm (endChart one ζ) ≠ 1 := by
@@ -216,8 +206,10 @@ theorem
   refine ⟨δ, hδ, fun Λ T₀ L c u J R E₀ hL2 hLΛ hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ Λ` the data are `H_1(t) dt` and the structures `J_1(t)`, and `φ_1` maps into
   -- `S₁`.
-  exact h1 (fun k ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one (hL2 k) (hLΛ k) (hc₀ k)
-      (hc₁ k)) (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
+  exact h1 (fun k w x hw ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one
+      (by linarith [hL2 k]) (hc₀ k) (hc₁ k)
+      (by linarith [hL2 k, hLΛ k, le_max_right T₀ Λ]) x)
+    (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
     (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
     equivRealProdCLM_symm_endChart_one_ne_one hR hu hfl hE0 hE
 
@@ -294,8 +286,10 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_o
   refine ⟨δ, hδ, fun Λ T₀ L c u J R E₀ hL2 hLΛ hc₀ hc₁ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- Beyond `max T₀ Λ` the data are `H_1(t) dt` and the structures `J_1(t)`, and `φ_1` maps into
   -- `S₁`.
-  exact h1 (fun k ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one (hL2 k) (hLΛ k) (hc₀ k)
-      (hc₁ k)) (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
+  exact h1 (fun k w x hw ↦ cappedExchangePerturbation_eq_smul_endAngularForm_one
+      (by linarith [hL2 k]) (hc₀ k) (hc₁ k)
+      (by linarith [hL2 k, hLΛ k, le_max_right T₀ Λ]) x)
+    (fun k s t x hs ↦ hJe k s t x ((le_max_left T₀ Λ).trans hs))
     (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
     equivRealProdCLM_symm_endChart_one_ne_one hR hu hfl hE0 hE
 
@@ -317,13 +311,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-/-- The positive end chart `ζ ↦ φ_∞(-ζ)` of `∞`, followed by the recentred chart `w ↦ c + 1 w`, is
-`ζ ↦ φ_∞(-ζ) + (c, 0)`. -/
-private theorem realChart_ofReal_add_one_mul_positiveEndChart_inf (c : ℝ) (z : ℝ × ℝ) :
-    realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf z) = endChart inf (-z) + (c, 0) := by
-  rw [TauCeti.Complex.realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-    neg_one_smul]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The recentred output end of a solution of the left capping family solves the Floer
@@ -353,9 +340,7 @@ theorem contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExcha
         (Jq (-z.2) (u (endChart inf (-z) + (c, 0))))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
           (fun z ↦ u (endChart inf (-z) + (c, 0))) z).toLinearMap := by
-  have hcomp : ((u ∘ realChart fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf) =
-      fun z ↦ u (endChart inf (-z) + (c, 0)) :=
-    funext fun z ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c z)
+  have hcomp := comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf u c
   have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H inf t) :=
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
   obtain ⟨hucomp, hufl, -⟩ :=
@@ -416,14 +401,6 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
         (fun z ↦ u (endChart inf (-z) + (c, 0)))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
       ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w x ↦ -H inf (-w.2) x) (fun z ↦ u (endChart inf (-z) + (c, 0))) z ≤ E₀ := by
-  -- The reading solves the Floer equation of the reversed end data beyond `max T₀ 2`.
-  obtain ⟨hucomp, hper, hufl⟩ :=
-    contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange hH
-      (hHs.of_le one_le_two) hL hc₀ hc₁ hJe hn hu hfl
-  -- Its energy over `[max T₀ 2 + 1, ∞) × [0, 1)` is integrable and at most `E₀`.
-  have hcomp : ((u ∘ realChart fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf) =
-      fun z ↦ u (endChart inf (-z) + (c, 0)) :=
-    funext fun z ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c z)
   have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
     (K := cappedExchangePerturbation H L c) (q := inf) (c := c) (a := 1) one_ne_zero
     (T := max T₀ 2)
@@ -439,8 +416,8 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
       rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
       exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) (fun t x ↦ hJt (-t) x) hfl hE0 hE
     (b := max T₀ 2 + 1) (lt_add_one _)
-  rw [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend
-  exact ⟨hucomp, hper, fun z hz ↦ hufl z ((lt_add_one _).trans_le hz), hend.2.2.2⟩
+  rwa [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+    positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend
 
 /-- **The translated recentred output ends of solutions of the left capping family in a closed
 manifold converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate
