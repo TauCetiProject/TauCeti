@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Topology.Algebra.Module.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 
 /-!
 # Pulling operator fields through conditional expectations
@@ -28,10 +30,17 @@ a σ-integrable `f`, then `ω ↦ v ω (g ω)` is a relative conditional expecta
 this gives `μ[v f | m] = v μ[f | m]` almost everywhere whenever `f` and `v f` are integrable
 (`TauCeti.condExp_clm_apply_of_forall`).
 
-For a continuous bilinear map and a strongly `m`-measurable left factor the corresponding statement
-is `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left`, whose proof approximates the
-factor by simple `m`-measurable functions. An operator field that is only strongly measurable
-admits no such approximation, so the argument here approximates the vector instead, in three steps.
+For a continuous bilinear map `B` and an almost everywhere strongly `m`-measurable factor `a`, the
+field `ω ↦ B (a ω)` has strongly `m`-measurable orbits, so `x ↦ B (a x) (g x)` is a relative
+conditional expectation of `x ↦ B (a x) (f x)`
+(`TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left`). Consequently, on an
+`m`-measurable set on which both mixed pairings `B f v` and `B u k` of two σ-integrable functions
+and their relative conditional expectations are integrable, the twice-conditioned pairing `B u v`
+is integrable and all three pairings have the same integral
+(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`).
+
+An operator field that is only strongly measurable admits no approximation by simple
+`m`-measurable fields, so the proof approximates the vector instead, in three steps.
 
 * For an integrable input and an operator field bounded almost everywhere, Mathlib's conditional
   expectation commutes with the field. For indicators of constants this is the scalar pull-out
@@ -48,6 +57,11 @@ admits no such approximation, so the argument here approximates the vector inste
 * `TauCeti.IsRelativeCondExp.clm_apply_of_forall`: a strongly `m`-measurable operator field passes
   through relative conditional expectations.
 * `TauCeti.condExp_clm_apply_of_forall`: the same for Mathlib's conditional expectation.
+* `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left`,
+  `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_right`: pulling an `m`-measurable
+  factor out of a bilinear map.
+* `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
+  pairing have equal integrals.
 
 ## References
 
@@ -68,16 +82,6 @@ variable {α E F : Type*} {m m0 : MeasurableSpace α} {μ : Measure α}
 
 section Bounded
 
-/-- An almost everywhere bounded, orbitwise strongly `m`-measurable operator field sends integrable
-functions to integrable functions. -/
-private theorem integrable_clm_apply_of_norm_le (hm : m ≤ m0) {v : α → E →L[ℝ] F}
-    (hv : ∀ x, StronglyMeasurable[m] fun ω ↦ v ω x) {K : ℝ} (hK : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ K)
-    {u : α → E} (hu : Integrable u μ) : Integrable (fun ω ↦ v ω (u ω)) μ := by
-  refine Integrable.mono' (hu.norm.const_mul K)
-    (hu.aestronglyMeasurable.clm_apply_of_forall fun x ↦ ((hv x).mono hm).aestronglyMeasurable) ?_
-  filter_upwards [hK] with ω hω
-  exact (v ω).le_of_opNorm_le hω (u ω)
-
 variable [CompleteSpace E] [CompleteSpace F]
 
 /-- The `L¹` seminorm of the defect `μ[v f | m] - v μ[f | m]` changes by at most `2 K ‖f - u‖₁`
@@ -88,7 +92,8 @@ private theorem eLpNorm_condExp_clm_apply_sub_le (hm : m ≤ m0)
     eLpNorm (μ[fun ω ↦ v ω (f ω) | m] - fun ω ↦ v ω (μ[f | m] ω)) 1 μ ≤
       eLpNorm (μ[fun ω ↦ v ω (u ω) | m] - fun ω ↦ v ω (μ[u | m] ω)) 1 μ +
         2 * ENNReal.ofReal K * eLpNorm (f - u) 1 μ := by
-  have hint {w : α → E} (hw : Integrable w μ) := integrable_clm_apply_of_norm_le hm hv hK hw
+  have hint {w : α → E} (hw : Integrable w μ) :=
+    hw.clm_apply_of_forall (fun x ↦ ((hv x).mono hm).aestronglyMeasurable) hK
   have hmeas {w : α → E} (hw : AEStronglyMeasurable w μ) :
       AEStronglyMeasurable (fun ω ↦ v ω (w ω)) μ :=
     hw.clm_apply_of_forall fun x ↦ ((hv x).mono hm).aestronglyMeasurable
@@ -151,7 +156,8 @@ private theorem condExp_clm_apply_of_norm_le (hm : m ≤ m0)
     {v : α → E →L[ℝ] F} (hv : ∀ x, StronglyMeasurable[m] fun ω ↦ v ω x) {K : ℝ}
     (hK : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ K) {f : α → E} (hf : Integrable f μ) :
     μ[fun ω ↦ v ω (f ω) | m] =ᵐ[μ] fun ω ↦ v ω (μ[f | m] ω) := by
-  have hint {u : α → E} (hu : Integrable u μ) := integrable_clm_apply_of_norm_le hm hv hK hu
+  have hint {u : α → E} (hu : Integrable u μ) :=
+    hu.clm_apply_of_forall (fun x ↦ ((hv x).mono hm).aestronglyMeasurable) hK
   refine Integrable.induction
     (P := fun f ↦ μ[fun ω ↦ v ω (f ω) | m] =ᵐ[μ] fun ω ↦ v ω (μ[f | m] ω)) ?_ ?_ ?_ ?_ hf
   · intro c s hs hμs
@@ -251,14 +257,9 @@ private theorem integral_clm_apply_eq_of_forall_setIntegral_eq (hm : m ≤ m0)
   have hfw (ω : α) : ‖f ω‖ ≤ w ω := by simp [w]
   have hgw (ω : α) : ‖g ω‖ ≤ w ω := by simp [w]
   have hφint {u : α → E} (hu : Integrable u μ) (huw : ∀ ω, ‖u ω‖ ≤ w ω) :
-      Integrable (φ u) ρ := by
-    refine Integrable.of_bound
-      ((hw.coe_nnreal_real.inv.aestronglyMeasurable.smul hu.aestronglyMeasurable).mono_ac hρμ) 1
-      (ae_of_all _ fun ω ↦ ?_)
-    by_cases h0 : (w ω : ℝ) = 0
-    · simp [φ, h0]
-    · rw [norm_smul, norm_inv, Real.norm_of_nonneg (w ω).coe_nonneg]
-      exact inv_mul_le_one_of_le₀ (huw ω) (w ω).coe_nonneg
+      Integrable (φ u) ρ :=
+    (integrable_withDensity_iff_integrable_smul₀ hw).2 <| by
+      simpa only [NNReal.smul_def, hφ huw] using hu
   have hφE₀ {u : α → E} (huE₀ : ∀ᵐ ω ∂μ, u ω ∈ E₀) : ∀ᵐ ω ∂ρ, φ u ω ∈ E₀ :=
     hρμ.ae_le (huE₀.mono fun ω h ↦ E₀.smul_mem _ h)
   have hint {u : α → E} (huw : ∀ ω, ‖u ω‖ ≤ w ω) :
@@ -284,21 +285,6 @@ private theorem integral_clm_apply_eq_of_forall_setIntegral_eq (hm : m ≤ m0)
 
 end Bounded
 
-/-- Two almost everywhere strongly measurable functions take values almost everywhere in a common
-closed separable subspace. -/
-private theorem exists_isSeparable_submodule_ae_mem {f g : α → E} (hf : AEStronglyMeasurable f μ)
-    (hg : AEStronglyMeasurable g μ) :
-    ∃ E₀ : Submodule ℝ E, IsClosed (E₀ : Set E) ∧ IsSeparable (E₀ : Set E) ∧
-      (∀ᵐ ω ∂μ, f ω ∈ E₀) ∧ ∀ᵐ ω ∂μ, g ω ∈ E₀ := by
-  obtain ⟨t₁, ht₁, hft₁⟩ := hf.isSeparable_ae_range
-  obtain ⟨t₂, ht₂, hgt₂⟩ := hg.isSeparable_ae_range
-  refine ⟨(Submodule.span ℝ (t₁ ∪ t₂)).topologicalClosure,
-    Submodule.isClosed_topologicalClosure _, ?_,
-    hft₁.mono fun ω hω ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inl hω)),
-    hgt₂.mono fun ω hω ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inr hω))⟩
-  rw [Submodule.topologicalClosure_coe]
-  exact (ht₁.union ht₂).span.closure
-
 variable [CompleteSpace E] {hm : m ≤ m0} {f g : α → E}
 
 /-- **Pull-out property for operator fields.** Let `f` be σ-integrable with respect to `m` and let
@@ -319,8 +305,9 @@ theorem IsRelativeCondExp.clm_apply_of_forall (h : IsRelativeCondExp hm μ f g)
       AEStronglyMeasurable (fun ω ↦ v ω (u ω)) ν :=
     hu.clm_apply_of_forall fun x ↦ ((hv x).mono hm).aestronglyMeasurable
   -- A closed separable subspace `E₀` containing the values of `f` and `g`.
-  obtain ⟨E₀, hE₀c, hE₀, hfE₀, hgE₀⟩ := exists_isSeparable_submodule_ae_mem
-    hf.aestronglyMeasurable (h.aestronglyMeasurable.mono hm)
+  obtain ⟨E₀, hE₀c, hE₀, hfE₀, hgE₀⟩ :=
+    hf.aestronglyMeasurable.exists_isSeparable_submodule_ae_mem (R := ℝ)
+      (h.aestronglyMeasurable.mono hm)
   have : CompleteSpace E₀ := hE₀c.completeSpace_coe
   -- Test on a cover by `m`-measurable sets `A n` on which `f` is integrable and `v` is bounded
   -- by `n` on `E₀`.
@@ -374,5 +361,72 @@ theorem condExp_clm_apply_of_forall [CompleteSpace F] {v : α → E →L[ℝ] F}
     exact ae_of_all _ fun _ ↦ (map_zero _).symm
   exact ((hf.isRelativeCondExp_condExp (hm := hm)).clm_apply_of_forall hf.sigmaIntegrable
     hv).ae_eq_condExp hvf |>.symm
+
+section Bilinear
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {a : α → F}
+
+namespace IsRelativeCondExp
+
+/-- **Pull-out property.** Let `f` be σ-integrable with respect to `m` and let `g` be a relative
+conditional expectation of `f`. For a continuous bilinear map `B` and an almost everywhere strongly
+`m`-measurable `a`, the function `x ↦ B (a x) (g x)` is a relative conditional expectation of
+`x ↦ B (a x) (f x)`. Neither `a` nor `f` needs to be integrable or bounded, and `μ.trim hm` need
+not be σ-finite. -/
+theorem bilin_of_aestronglyMeasurable_left (h : IsRelativeCondExp hm μ f g)
+    (B : F →L[ℝ] E →L[ℝ] G) (ha : AEStronglyMeasurable[m] a μ) (hf : SigmaIntegrable m f μ) :
+    IsRelativeCondExp hm μ (fun x ↦ B (a x) (f x)) (fun x ↦ B (a x) (g x)) := by
+  -- The field `x ↦ B (a₀ x)` for the strongly `m`-measurable representative `a₀` of `a` has
+  -- strongly `m`-measurable orbits.
+  have hB (u : α → E) : (fun x ↦ B (ha.mk a x) (u x)) =ᵐ[μ] fun x ↦ B (a x) (u x) := by
+    filter_upwards [ha.ae_eq_mk] with x hx
+    rw [hx]
+  refine ((h.clm_apply_of_forall hf (v := fun x ↦ B (ha.mk a x)) fun y ↦ ?_).congr_left
+    (hB f)).congr_right (hB g)
+  exact Continuous.comp_stronglyMeasurable (g := fun z ↦ B z y) (by fun_prop)
+    ha.stronglyMeasurable_mk
+
+/-- **Pull-out property.** Let `f` be σ-integrable with respect to `m` and let `g` be a relative
+conditional expectation of `f`. For a continuous bilinear map `B` and an almost everywhere strongly
+`m`-measurable `a`, the function `x ↦ B (g x) (a x)` is a relative conditional expectation of
+`x ↦ B (f x) (a x)`. -/
+theorem bilin_of_aestronglyMeasurable_right (h : IsRelativeCondExp hm μ f g)
+    (B : E →L[ℝ] F →L[ℝ] G) (ha : AEStronglyMeasurable[m] a μ) (hf : SigmaIntegrable m f μ) :
+    IsRelativeCondExp hm μ (fun x ↦ B (f x) (a x)) (fun x ↦ B (g x) (a x)) := by
+  simpa only [ContinuousLinearMap.flip_apply] using
+    h.bilin_of_aestronglyMeasurable_left B.flip ha hf
+
+/-- **Conditioning either factor of a pairing.** Let `u` and `v` be relative conditional
+expectations of `f` and `k`, both σ-integrable with respect to `m`, and let `B` be a continuous
+bilinear map. On an `m`-measurable set `s` on which both mixed pairings `B f v` and `B u k` are
+integrable, the twice-conditioned pairing `B u v` is integrable, and the integrals of both mixed
+pairings are equal to its integral. -/
+theorem setIntegral_bilin_eq [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
+    {u : α → E} {k v : α → F} (hu : IsRelativeCondExp hm μ f u) (hv : IsRelativeCondExp hm μ k v)
+    (hf : SigmaIntegrable m f μ) (hk : SigmaIntegrable m k μ) {s : Set α}
+    (hs : MeasurableSet[m] s) (hfv : IntegrableOn (fun x ↦ B (f x) (v x)) s μ)
+    (huk : IntegrableOn (fun x ↦ B (u x) (k x)) s μ) :
+    IntegrableOn (fun x ↦ B (u x) (v x)) s μ ∧
+      ∫ x in s, B (f x) (v x) ∂μ = ∫ x in s, B (u x) (v x) ∂μ ∧
+      ∫ x in s, B (u x) (k x) ∂μ = ∫ x in s, B (u x) (v x) ∂μ := by
+  have hfuv := hu.bilin_of_aestronglyMeasurable_right B hv.aestronglyMeasurable hf
+  by_cases hG : CompleteSpace G
+  · exact ⟨hfuv.integrableOn hs hfv, (hfuv.setIntegral_eq_of_integrableOn hs hfv).symm,
+      ((hv.bilin_of_aestronglyMeasurable_left B hu.aestronglyMeasurable hk
+        ).setIntegral_eq_of_integrableOn hs huk).symm⟩
+  -- Integrals with values in an incomplete space vanish. Integrability is tested after the
+  -- isometric embedding `ι` of `G` into its completion.
+  refine ⟨?_, by simp only [integral_of_not_completeSpace hG],
+    by simp only [integral_of_not_completeSpace hG]⟩
+  let ι : G →ₗᵢ[ℝ] UniformSpace.Completion G := UniformSpace.Completion.toComplₗᵢ
+  have hι {w : α → G} : Integrable (ι ∘ w) (μ.restrict s) ↔ IntegrableOn w s μ :=
+    ι.lipschitzWith.integrable_comp_iff_of_antilipschitz ι.antilipschitzWith ι.map_zero
+  exact hι.1 ((hu.bilin_of_aestronglyMeasurable_right
+    ((ContinuousLinearMap.compL ℝ F G _ ι.toContinuousLinearMap).comp B) hv.aestronglyMeasurable
+    hf).integrableOn hs (hι.2 hfv))
+
+end IsRelativeCondExp
+
+end Bilinear
 
 end TauCeti
