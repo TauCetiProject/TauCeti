@@ -37,7 +37,9 @@ distance, transported to Euclidean balls. In positive dimension the factor `√n
 first comparison is the volume of the Euclidean ball of radius `√n`, the diameter of the unit
 cube. The factor `√nⁿ` of the second comparison comes from the Euclidean ball of radius `r`
 lying between the cubes of half-sides `r / √n` and `r` about its centre, whose volumes differ by
-that factor.
+that factor: the centred maximal function for Euclidean balls is at most `√nⁿ` times the one for
+balls of the sup distance read in coordinates
+(`TauCeti.maximalFunction_le_ofReal_mul_maximalFunction_comp_toLp`).
 
 ## References
 
@@ -111,6 +113,31 @@ theorem dyadicMaximalFunction_comp_toLp_le_mul_maximalFunction (f : EuclideanSpa
     exact PiLp.preimage_ofLp_ball_subset_ball x (2 ^ k)
       (mem_ball.2 (dist_lt_of_mem_dyadicCube hy hx))
 
+/-- **The centred maximal function for Euclidean balls is controlled by the one for balls of the
+sup distance**: on `EuclideanSpace ℝ ι` of positive dimension `n = #ι`,
+`M f x ≤ √nⁿ M (f ∘ toLp) (ofLp x)`, where the right-hand maximal function is taken on `ι → ℝ`
+with balls of the sup distance. The coordinate map `WithLp.ofLp` is `1`-Lipschitz and preserves
+volume, and its inverse is `√n`-Lipschitz, so this is
+`TauCeti.maximalFunction_le_ofReal_mul_maximalFunction_map`. -/
+theorem maximalFunction_le_ofReal_mul_maximalFunction_comp_toLp [Nonempty ι]
+    (f : EuclideanSpace ℝ ι → F) (x : EuclideanSpace ℝ ι) :
+    maximalFunction volume f x ≤ ENNReal.ofReal (√(Fintype.card ι) ^ Fintype.card ι) *
+      maximalFunction volume (fun y => f (WithLp.toLp 2 y)) (WithLp.ofLp x) := by
+  have hs : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+  have h := maximalFunction_le_ofReal_mul_maximalFunction_map volume
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι => ℝ)) one_pos hs
+    (fun y => by
+      rw [PiLp.coe_continuousLinearEquiv, one_mul, ← dist_zero_right, ← dist_zero_right,
+        ← WithLp.ofLp_zero]
+      exact PiLp.dist_ofLp_le y 0)
+    (fun z => by
+      rw [PiLp.coe_symm_continuousLinearEquiv, ← dist_zero_right, ← dist_zero_right,
+        ← WithLp.toLp_zero]
+      simpa only [WithLp.ofLp_toLp] using
+        PiLp.dist_le_sqrt_card_mul_dist_ofLp (WithLp.toLp 2 z) (WithLp.toLp 2 0)) f x
+  rwa [PiLp.coe_continuousLinearEquiv, PiLp.coe_symm_continuousLinearEquiv,
+    (PiLp.volume_preserving_ofLp ι).map_eq, one_mul, finrank_euclideanSpace] at h
+
 /-- **The centred maximal function is controlled by the dyadic one in measure, for Euclidean
 balls**: on `EuclideanSpace ℝ ι` of positive dimension `n = #ι`, for `f` with finite `L¹` norm and
 `t ≠ 0`,
@@ -132,22 +159,11 @@ theorem volume_lt_maximalFunction_le_mul_volume_lt_dyadicMaximalFunction_comp_to
   set K := ENNReal.ofReal (√(n : ℝ) ^ n)
   have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   have hK : K ≠ 0 := (ENNReal.ofReal_pos.2 (pow_pos hs n)).ne'
-  -- The coordinate map changes the maximal function by at most the factor `√nⁿ`.
-  set e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι => ℝ)
-  have hM (x : EuclideanSpace ℝ ι) : maximalFunction volume f x ≤
-      K * maximalFunction volume g (WithLp.ofLp x) := by
-    have h := maximalFunction_le_ofReal_mul_maximalFunction_map volume e one_pos hs
-      (fun y => by simpa [e, PiLp.coe_continuousLinearEquiv] using PiLp.dist_ofLp_le y 0)
-      (fun z => by
-        simpa [e, PiLp.coe_symm_continuousLinearEquiv] using
-          PiLp.dist_le_sqrt_card_mul_dist_ofLp (WithLp.toLp 2 z) 0) f x
-    simpa [e, g, K, n, PiLp.coe_continuousLinearEquiv, PiLp.coe_symm_continuousLinearEquiv,
-      (PiLp.volume_preserving_ofLp ι).map_eq] using h
   have hsub : {x | 3 ^ n * K * t < maximalFunction volume f x} ⊆
       WithLp.ofLp ⁻¹' {y | 3 ^ n * t < maximalFunction volume g y} := fun x hx => by
     refine (ENNReal.mul_lt_mul_iff_right hK ENNReal.ofReal_ne_top).1 ?_
     rw [mul_left_comm, ← mul_assoc]
-    exact hx.trans_le (hM x)
+    exact hx.trans_le (maximalFunction_le_ofReal_mul_maximalFunction_comp_toLp f x)
   have hg : ∫⁻ y, ‖g y‖ₑ ≠ ∞ := by
     exact ne_of_eq_of_ne ((PiLp.volume_preserving_toLp ι).lintegral_comp_emb
       (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding fun x => ‖f x‖ₑ) hf
