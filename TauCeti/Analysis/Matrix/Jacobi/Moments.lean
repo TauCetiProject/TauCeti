@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Jacobi.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Density
+public import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
@@ -35,6 +36,9 @@ Jacobi matrices with strictly positive subdiagonal entries:
   `TauCeti.Analysis.Matrix.Jacobi.Reconstruction` shows that `TauCeti.jacobiSpectralChart` maps
   `TauCeti.jacobiDomain n` bijectively onto `TauCeti.spectralDomain n`, and that
   `TauCeti.spectralMomentMap` is injective on `spectralDomain n` with the same image.
+
+This module extracts and adapts the formalization from
+[TauCetiProject/TauCeti#43456](https://github.com/TauCetiProject/TauCeti/pull/43456).
 
 ## References
 
@@ -130,6 +134,7 @@ def spectralCoordEquiv (n : ℕ) :
 theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val, by omega⟩ = a k := by
+  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
   change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (interleaveIndexEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (a, b))
     (interleaveIndexEquiv n (.inl k)) = a k
@@ -139,6 +144,7 @@ theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin
 @[simp]
 theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin n) :
     jacobiCoordEquiv n (a, b) ⟨2 * k.val + 1, by omega⟩ = b k := by
+  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
   change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (interleaveIndexEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (a, b))
     (interleaveIndexEquiv n (.inr k)) = b k
@@ -165,6 +171,7 @@ theorem jacobiCoordEquiv_symm_snd (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : F
 theorem spectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (k : Fin (n + 1)) :
     spectralCoordEquiv n (lam, q') ⟨k.val, by omega⟩ = lam k := by
+  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
   change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (spectralIndexEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (lam, q'))
     (spectralIndexEquiv n (.inl k)) = lam k
@@ -179,6 +186,7 @@ theorem spectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → ℝ)
         have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
         omega⟩ =
         q' j := by
+  -- Unfold this composite measurable equivalence to expose its sum and pi reindexings.
   change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (spectralIndexEquiv n))
     ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (lam, q'))
     (spectralIndexEquiv n (.inr j)) = q' j
@@ -319,6 +327,23 @@ def jacobiMomentMap (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)
   let p := (jacobiCoordEquiv n).symm x
   (symmJacobi p.1 p.2 ^ (r.val + 1)) 0 0
 
+/-- The `r`-th moment is the `(0, 0)` entry of the indicated power of the reconstructed matrix. -/
+@[simp]
+theorem jacobiMomentMap_apply (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) :
+    jacobiMomentMap n x r =
+      (symmJacobi ((jacobiCoordEquiv n).symm x).1 ((jacobiCoordEquiv n).symm x).2 ^
+        (r.val + 1)) 0 0 := by
+  simp [jacobiMomentMap]
+
+/-- Evaluating the moment map on interleaved Jacobi coordinates gives the corresponding matrix
+moment. -/
+@[simp]
+theorem jacobiMomentMap_jacobiCoordEquiv_apply (n : ℕ) (a : Fin (n + 1) → ℝ)
+    (b : Fin n → ℝ) (r : Fin (2 * n + 1)) :
+    jacobiMomentMap n (jacobiCoordEquiv n (a, b)) r =
+      (symmJacobi a b ^ (r.val + 1)) 0 0 := by
+  simp [jacobiMomentMap]
+
 /-- The spectral moment map sending spectral chart coordinates `y` to the first `2 * n + 1`
 moments `r ↦ ∑ k, dirichletChart (Fin.last n) q' k * lam k ^ (r + 1)`. -/
 def spectralMomentMap (n : ℕ) (y : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) : ℝ :=
@@ -339,14 +364,14 @@ theorem spectralMomentMap_jacobiSpectralChart {n : ℕ} {p : (Fin (n + 1) → �
   have hbne : ∀ j, p.2 j ≠ 0 := fun j => (hp j).ne'
   funext r
   simp only [spectralMomentMap, jacobiMomentMap, MeasurableEquiv.symm_apply_apply]
-  rw [jacobiMatrix_pow_zero_zero hbne (r.val + 1)]
+  rw [symmJacobi_pow_zero_zero hbne (r.val + 1)]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [dirichletChart_jacobiSpectralChart_snd hp k, jacobiSpectralChart_fst]
 
 /-! ### Triangular structure and Jacobian of the Jacobi moment map -/
 
 /-- Entry formula for `symmJacobi a b i r` via the public entry lemmas. -/
-private theorem jacobiMatrix_apply_eq {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+private theorem symmJacobi_apply_eq {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (i r : Fin (n + 1)) :
     symmJacobi a b i r =
       if i = r then a i
@@ -361,23 +386,23 @@ private theorem jacobiMatrix_apply_eq {n : ℕ} (a : Fin (n + 1) → ℝ) (b : F
       let k : Fin n := ⟨i.val, by omega⟩
       have hi : i = k.castSucc := Fin.ext rfl
       have hr : r = k.succ := Fin.ext (by simp [k, h1])
-      rw [show symmJacobi a b i r = symmJacobi a b k.castSucc k.succ by rw [hi, hr],
-        jacobiMatrix_apply_castSucc_succ]
+      have hentry := congrArg₂ (fun i r => symmJacobi a b i r) hi hr
+      rw [hentry, symmJacobi_apply_castSucc_succ]
     · rw [dite_eq_right h1]
       by_cases h2 : r.val + 1 = i.val
       · rw [dite_eq_left h2]
         let k : Fin n := ⟨r.val, by omega⟩
         have hr : r = k.castSucc := Fin.ext rfl
         have hi : i = k.succ := Fin.ext (by simp [k, h2])
-        rw [show symmJacobi a b i r = symmJacobi a b k.succ k.castSucc by rw [hi, hr],
-          jacobiMatrix_apply_succ_castSucc]
+        have hentry := congrArg₂ (fun i r => symmJacobi a b i r) hi hr
+        rw [hentry, symmJacobi_apply_succ_castSucc]
       · rw [dite_eq_right h2]
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne h0) with hlt | hgt
-        · exact jacobiMatrix_apply_of_add_one_lt_right a b (by omega)
-        · exact jacobiMatrix_apply_of_add_one_lt_left a b (by omega)
+        · exact symmJacobi_apply_of_add_one_lt_right a b (by omega)
+        · exact symmJacobi_apply_of_add_one_lt_left a b (by omega)
 
 /-- Entrywise expansion of `(J ^ (m + 1)) i 0` using the tridiagonal structure of `J`. -/
-private theorem jacobiMatrix_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+private theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (m : ℕ) (i : Fin (n + 1)) :
     (symmJacobi a b ^ (m + 1)) i 0 =
       a i * (symmJacobi a b ^ m) i 0 +
@@ -396,7 +421,7 @@ private theorem jacobiMatrix_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → 
           b ⟨i.val - 1, by omega⟩ *
             (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0 else 0) := by
     intro r
-    rw [jacobiMatrix_apply_eq]
+    rw [symmJacobi_apply_eq]
     split_ifs <;>
       simp only [Fin.ext_iff] at * <;>
       first
@@ -419,7 +444,7 @@ private theorem jacobiMatrix_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → 
     · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
 
 /-- `(symmJacobi a b ^ m) i 0` depends only on interleaved coordinates `< m + i.val`. -/
-private theorem jacobiMatrix_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
+private theorem symmJacobi_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
     (m : ℕ) (i : Fin (n + 1))
     (ha : ∀ j : Fin (n + 1), 2 * j.val < m + i.val → a j = a' j)
     (hb : ∀ j : Fin n, 2 * j.val + 1 < m + i.val → b j = b' j) :
@@ -427,11 +452,11 @@ private theorem jacobiMatrix_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → �
   induction m generalizing i with
   | zero => simp
   | succ m ih =>
-      rw [jacobiMatrix_pow_succ_apply_zero, jacobiMatrix_pow_succ_apply_zero]
+      rw [symmJacobi_pow_succ_apply_zero, symmJacobi_pow_succ_apply_zero]
       have h1 : a i * (symmJacobi a b ^ m) i 0 = a' i * (symmJacobi a' b' ^ m) i 0 := by
         by_cases hmi : m < i.val
-        · rw [jacobiMatrix_pow_apply_zero_of_lt a b m hmi,
-            jacobiMatrix_pow_apply_zero_of_lt a' b' m hmi, mul_zero, mul_zero]
+        · rw [symmJacobi_pow_apply_zero_of_lt a b m hmi,
+          symmJacobi_pow_apply_zero_of_lt a' b' m hmi, mul_zero, mul_zero]
         · rw [ha i (by omega),
             ih i (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))]
       have h2 : (if h : i.val < n then
@@ -441,10 +466,13 @@ private theorem jacobiMatrix_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → �
         by_cases h : i.val < n
         · rw [dite_eq_left h, dite_eq_left h]
           by_cases hmi : m < i.val + 1
-          · rw [jacobiMatrix_pow_apply_zero_of_lt a b m (i := ⟨i.val + 1, by omega⟩) hmi,
-              jacobiMatrix_pow_apply_zero_of_lt a' b' m (i := ⟨i.val + 1, by omega⟩) hmi,
+          · rw [symmJacobi_pow_apply_zero_of_lt a b m (i := ⟨i.val + 1, by omega⟩) hmi,
+              symmJacobi_pow_apply_zero_of_lt a' b' m (i := ⟨i.val + 1, by omega⟩) hmi,
               mul_zero, mul_zero]
-          · rw [hb ⟨i.val, h⟩ (by change 2 * i.val + 1 < _; omega),
+          · rw [hb ⟨i.val, h⟩ (by
+              -- Reduce this constructed `Fin` to its value before applying the cutoff.
+              change 2 * i.val + 1 < _
+              omega),
               ih ⟨i.val + 1, by omega⟩
                 (fun j hj => ha j (by dsimp only at hj; omega))
                 (fun j hj => hb j (by dsimp only at hj; omega))]
@@ -456,10 +484,13 @@ private theorem jacobiMatrix_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → �
         by_cases h : 0 < i.val
         · rw [dite_eq_left h, dite_eq_left h]
           by_cases hmi : m < i.val - 1
-          · rw [jacobiMatrix_pow_apply_zero_of_lt a b m (i := ⟨i.val - 1, by omega⟩) hmi,
-              jacobiMatrix_pow_apply_zero_of_lt a' b' m (i := ⟨i.val - 1, by omega⟩) hmi,
+          · rw [symmJacobi_pow_apply_zero_of_lt a b m (i := ⟨i.val - 1, by omega⟩) hmi,
+              symmJacobi_pow_apply_zero_of_lt a' b' m (i := ⟨i.val - 1, by omega⟩) hmi,
               mul_zero, mul_zero]
-          · rw [hb ⟨i.val - 1, by omega⟩ (by change 2 * (i.val - 1) + 1 < _; omega),
+          · rw [hb ⟨i.val - 1, by omega⟩ (by
+              -- Reduce the predecessor `Fin` to its value before applying the cutoff.
+              change 2 * (i.val - 1) + 1 < _
+              omega),
               ih ⟨i.val - 1, by omega⟩
                 (fun j hj => ha j (by dsimp only at hj; omega))
                 (fun j hj => hb j (by dsimp only at hj; omega))]
@@ -467,7 +498,7 @@ private theorem jacobiMatrix_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → �
       rw [h1, h2, h3]
 
 /-- Leading linear dependence of `(J ^ m) i 0` on `a k` when `m + i = 2 * k + 1` and `i ≤ k`. -/
-private theorem jacobiMatrix_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
+private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
     (k : Fin (n + 1)) (m : ℕ) (i : Fin (n + 1))
     (hmi : m + i.val = 2 * k.val + 1) (hik : i.val ≤ k.val)
     (ha : ∀ j : Fin (n + 1), j.val < k.val → a j = a' j)
@@ -479,9 +510,9 @@ private theorem jacobiMatrix_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ}
   induction m generalizing i with
   | zero => omega
   | succ m ih =>
-      rw [jacobiMatrix_pow_succ_apply_zero a' b', jacobiMatrix_pow_succ_apply_zero a b]
+      rw [symmJacobi_pow_succ_apply_zero a' b', symmJacobi_pow_succ_apply_zero a b]
       have hprev : (symmJacobi a' b' ^ m) i 0 = (symmJacobi a b ^ m) i 0 :=
-        (jacobiMatrix_pow_eq_of_eq_lt m i
+        (symmJacobi_pow_eq_of_eq_lt m i
           (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))).symm
       have hdn : (if h : 0 < i.val then
           b' ⟨i.val - 1, by omega⟩ * (symmJacobi a' b' ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) =
@@ -489,8 +520,11 @@ private theorem jacobiMatrix_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ}
           b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
         by_cases h : 0 < i.val
         · rw [dite_eq_left h, dite_eq_left h,
-            (hb ⟨i.val - 1, by omega⟩ (by change i.val - 1 < _; omega)).symm,
-            (jacobiMatrix_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
+            (hb ⟨i.val - 1, by omega⟩ (by
+              -- The index constructor hides the value needed by this cutoff.
+              change i.val - 1 < _
+              omega)).symm,
+            (symmJacobi_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
               (fun j hj => ha j (by dsimp only at hj; omega))
               (fun j hj => hb j (by dsimp only at hj; omega))).symm]
         · rw [dite_eq_right h, dite_eq_right h]
@@ -505,15 +539,15 @@ private theorem jacobiMatrix_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ}
             b ⟨i.val, h⟩ * (symmJacobi a b ^ i.val) ⟨i.val + 1, by omega⟩ 0 else 0) = 0 := by
           by_cases h : i.val < n
           · rw [dite_eq_left h, dite_eq_left h,
-              jacobiMatrix_pow_apply_zero_of_lt a' b' i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
-              jacobiMatrix_pow_apply_zero_of_lt a b i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
+              symmJacobi_pow_apply_zero_of_lt a' b' i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
+              symmJacobi_pow_apply_zero_of_lt a b i.val (i := ⟨i.val + 1, by omega⟩) (by simp),
               mul_zero, mul_zero]
             exact ⟨rfl, rfl⟩
           · rw [dite_eq_right h, dite_eq_right h]; exact ⟨rfl, rfl⟩
         have hemp : Finset.univ.filter (fun j : Fin n => i.val ≤ j.val ∧ j.val < i.val) = ∅ := by
           ext j; simp
         rw [hup.1, hup.2, hprev, hdn, hemp, Finset.prod_empty, mul_one,
-          jacobiMatrix_pow_apply_zero_self]
+          symmJacobi_pow_apply_zero_self]
         ring
       · have hilt : i.val < k.val := by omega
         have hin : i.val < n := by omega
@@ -535,7 +569,7 @@ private theorem jacobiMatrix_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ}
           _ = _ := by rw [hih]; ring
 
 /-- Leading quadratic dependence of `(J ^ m) i 0` on `b k` when `m + i = 2 * k + 2` and `i ≤ k`. -/
-private theorem jacobiMatrix_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
+private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
     (k : Fin n) (m : ℕ) (i : Fin (n + 1))
     (hmi : m + i.val = 2 * k.val + 2) (hik : i.val ≤ k.val)
     (ha : ∀ j : Fin (n + 1), j.val ≤ k.val → a j = a' j)
@@ -547,11 +581,11 @@ private theorem jacobiMatrix_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} 
   induction m generalizing i with
   | zero => omega
   | succ m ih =>
-      rw [jacobiMatrix_pow_succ_apply_zero a' b', jacobiMatrix_pow_succ_apply_zero a b]
+      rw [symmJacobi_pow_succ_apply_zero a' b', symmJacobi_pow_succ_apply_zero a b]
       have hin : i.val < n := by omega
       have hai : a' i = a i := (ha i hik).symm
       have hprev : (symmJacobi a' b' ^ m) i 0 = (symmJacobi a b ^ m) i 0 :=
-        (jacobiMatrix_pow_eq_of_eq_lt m i
+        (symmJacobi_pow_eq_of_eq_lt m i
           (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))).symm
       have hdn : (if h : 0 < i.val then
           b' ⟨i.val - 1, by omega⟩ * (symmJacobi a' b' ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) =
@@ -559,8 +593,11 @@ private theorem jacobiMatrix_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} 
           b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
         by_cases h : 0 < i.val
         · rw [dite_eq_left h, dite_eq_left h,
-            (hb ⟨i.val - 1, by omega⟩ (by change i.val - 1 < _; omega)).symm,
-            (jacobiMatrix_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
+            (hb ⟨i.val - 1, by omega⟩ (by
+              -- The index constructor hides the value needed by this cutoff.
+              change i.val - 1 < _
+              omega)).symm,
+            (symmJacobi_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
               (fun j hj => ha j (by dsimp only at hj; omega))
               (fun j hj => hb j (by dsimp only at hj; omega))).symm]
         · rw [dite_eq_right h, dite_eq_right h]
@@ -576,12 +613,12 @@ private theorem jacobiMatrix_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} 
           omega
         have hself : (symmJacobi a b ^ (k.val + 1)) k.succ 0 =
             b k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j := by
-          have h1 := jacobiMatrix_pow_apply_zero_self a b k.succ
+          have h1 := symmJacobi_pow_apply_zero_self a b k.succ
           simp only [Fin.val_succ] at h1
           rw [h1, hset, Finset.prod_insert (by simp)]
         have hself' : (symmJacobi a' b' ^ (k.val + 1)) k.succ 0 =
             b' k * ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j := by
-          have h1 := jacobiMatrix_pow_apply_zero_self a' b' k.succ
+          have h1 := symmJacobi_pow_apply_zero_self a' b' k.succ
           simp only [Fin.val_succ] at h1
           rw [h1, hset, Finset.prod_insert (by simp)]
           congr 1
@@ -608,14 +645,14 @@ private theorem jacobiMatrix_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} 
               (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
           _ = _ := by rw [hih]; ring
 
-/-- Specialization of `jacobiMatrix_pow_sub_even` at `i = 0`. -/
+/-- Specialization of `symmJacobi_pow_sub_even` at `i = 0`. -/
 private theorem jacobiMomentMap_sub_even {n : ℕ} {x x' : Fin (2 * n + 1) → ℝ} (k : Fin (n + 1))
     (h : ∀ c : Fin (2 * n + 1), c.val < 2 * k.val → x c = x' c) :
     jacobiMomentMap n x' ⟨2 * k.val, by omega⟩ - jacobiMomentMap n x ⟨2 * k.val, by omega⟩ =
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val),
         ((jacobiCoordEquiv n).symm x).2 j) ^ 2 *
       (x' ⟨2 * k.val, by omega⟩ - x ⟨2 * k.val, by omega⟩) := by
-  have h0 := jacobiMatrix_pow_sub_even (a := ((jacobiCoordEquiv n).symm x).1)
+  have h0 := symmJacobi_pow_sub_even (a := ((jacobiCoordEquiv n).symm x).1)
     (a' := ((jacobiCoordEquiv n).symm x').1) (b := ((jacobiCoordEquiv n).symm x).2)
     (b' := ((jacobiCoordEquiv n).symm x').2) k (2 * k.val + 1) 0 (by simp) (by simp)
     (fun j hj => by simpa using h ⟨2 * j.val, by omega⟩ (by simp; omega))
@@ -623,7 +660,7 @@ private theorem jacobiMomentMap_sub_even {n : ℕ} {x x' : Fin (2 * n + 1) → �
   simp only [jacobiMomentMap, Fin.val_zero, zero_le, true_and, jacobiCoordEquiv_symm_fst] at h0 ⊢
   rw [h0, ← sq]
 
-/-- Specialization of `jacobiMatrix_pow_sub_odd` at `i = 0`. -/
+/-- Specialization of `symmJacobi_pow_sub_odd` at `i = 0`. -/
 private theorem jacobiMomentMap_sub_odd {n : ℕ} {x x' : Fin (2 * n + 1) → ℝ} (k : Fin n)
     (h : ∀ c : Fin (2 * n + 1), c.val < 2 * k.val + 1 → x c = x' c) :
     jacobiMomentMap n x' ⟨2 * k.val + 1, by omega⟩ -
@@ -631,7 +668,7 @@ private theorem jacobiMomentMap_sub_odd {n : ℕ} {x x' : Fin (2 * n + 1) → �
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val),
         ((jacobiCoordEquiv n).symm x).2 j) ^ 2 *
       (x' ⟨2 * k.val + 1, by omega⟩ ^ 2 - x ⟨2 * k.val + 1, by omega⟩ ^ 2) := by
-  have h0 := jacobiMatrix_pow_sub_odd (a := ((jacobiCoordEquiv n).symm x).1)
+  have h0 := symmJacobi_pow_sub_odd (a := ((jacobiCoordEquiv n).symm x).1)
     (a' := ((jacobiCoordEquiv n).symm x').1) (b := ((jacobiCoordEquiv n).symm x).2)
     (b' := ((jacobiCoordEquiv n).symm x').2) k (2 * k.val + 2) 0 (by simp) (by simp)
     (fun j hj => by simpa using h ⟨2 * j.val, by omega⟩ (by simp; omega))
@@ -687,7 +724,7 @@ theorem injOn_jacobiMomentMap (n : ℕ) :
   exact hcoord r.val r.isLt
 
 /-- Every entry of `(symmJacobi p.1 p.2 ^ m)` is differentiable in the interleaved coordinates. -/
-private theorem differentiable_jacobiMatrix_pow_entry (n : ℕ) (m : ℕ) (i j : Fin (n + 1)) :
+private theorem differentiable_symmJacobi_pow_entry (n : ℕ) (m : ℕ) (i j : Fin (n + 1)) :
     Differentiable ℝ fun x : Fin (2 * n + 1) → ℝ =>
       (symmJacobi ((jacobiCoordEquiv n).symm x).1 ((jacobiCoordEquiv n).symm x).2 ^ m) i j := by
   induction m generalizing i j with
@@ -697,7 +734,7 @@ private theorem differentiable_jacobiMatrix_pow_entry (n : ℕ) (m : ℕ) (i j :
       refine Differentiable.fun_sum fun r _ => ?_
       have hJ : Differentiable ℝ fun x : Fin (2 * n + 1) → ℝ =>
           symmJacobi ((jacobiCoordEquiv n).symm x).1 ((jacobiCoordEquiv n).symm x).2 i r := by
-        simp_rw [jacobiMatrix_apply_eq]
+        simp_rw [symmJacobi_apply_eq]
         split_ifs
         · simpa using differentiable_apply (⟨2 * i.val, by omega⟩ : Fin (2 * n + 1))
         · simpa using differentiable_apply (⟨2 * i.val + 1, by omega⟩ : Fin (2 * n + 1))
@@ -709,19 +746,7 @@ private theorem differentiable_jacobiMatrix_pow_entry (n : ℕ) (m : ℕ) (i j :
 theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMomentMap n) := by
   rw [differentiable_pi]
   intro r
-  exact differentiable_jacobiMatrix_pow_entry n (r.val + 1) 0 0
-
-/-- The `(r, j)` matrix entry of `fderiv ℝ f x` equals the directional derivative along `update`. -/
-private theorem toMatrix'_fderiv_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {f : (ι → ℝ) → (ι → ℝ)} {x : ι → ℝ} (hf : DifferentiableAt ℝ f x) (r j : ι) :
-    LinearMap.toMatrix' (fderiv ℝ f x : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) r j =
-      deriv (fun t => f (Function.update x j t) r) (x j) := by
-  have hfx : HasFDerivAt f (fderiv ℝ f x) (Function.update x j (x j)) := by
-    simpa [Function.update_eq_self] using hf.hasFDerivAt
-  have hcomp := hfx.comp_hasDerivAt (x j) (hasDerivAt_update x j (x j))
-  have hcoord := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) r).hasFDerivAt
-    |>.comp_hasDerivAt (x j) hcomp
-  simpa [LinearMap.toMatrix'_apply, Function.comp_def] using hcoord.deriv.symm
+  exact differentiable_symmJacobi_pow_entry n (r.val + 1) 0 0
 
 /-- Product-of-prefixes algebraic identity for the lower-triangular diagonal product of `DΦ`. -/
 private theorem prod_jacobi_diagonal (n : ℕ) (b : Fin n → ℝ) :
@@ -785,7 +810,7 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
     rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
     have hconst : ∀ t, jacobiMomentMap n (Function.update x j t) r = jacobiMomentMap n x r := by
       intro t
-      exact (jacobiMatrix_pow_eq_of_eq_lt (r.val + 1) 0
+      exact (symmJacobi_pow_eq_of_eq_lt (r.val + 1) 0
         (fun k hk => by
           simp only [jacobiCoordEquiv_symm_fst]
           have hne : (⟨2 * k.val, by omega⟩ : Fin (2 * n + 1)) ≠ j := by
@@ -879,7 +904,7 @@ theorem jacobiSpectralChart_image_domain (n : ℕ) :
         jacobiSpectralWeight_pos hbne (Fin.last n)
       linarith
   · rintro ⟨hlam, hq'⟩
-    obtain ⟨a, b, hb, hlam_eq, hq_eq⟩ := exists_jacobiMatrix_of_strictAnti_weights hlam
+    obtain ⟨a, b, hb, hlam_eq, hq_eq⟩ := exists_symmJacobi_of_strictAnti_weights hlam
       (dirichletChart_pos hq') (sum_dirichletChart (Fin.last n) q')
     refine ⟨(a, b), hb, Prod.ext hlam_eq (funext fun j => ?_)⟩
     dsimp only [jacobiSpectralChart]

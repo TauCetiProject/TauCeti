@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Jacobi.Moments
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
@@ -36,6 +37,9 @@ restricted to `TauCeti.spectralDomain n`.
   between Jacobi and spectral chart coordinates.
 * `TauCeti.map_jacobiSpectralChart_withDensity`: pushforward presentation of restricted Lebesgue
   measure on `TauCeti.spectralDomain n`.
+
+This module extracts and adapts the formalization from
+[TauCetiProject/TauCeti#43456](https://github.com/TauCetiProject/TauCeti/pull/43456).
 
 ## References
 
@@ -213,52 +217,6 @@ private theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → 
       ∑ j ∈ Finset.univ.erase j₀, q' j * lam j.val ^ (r.val + 1))
   rw [hd.deriv, mul_one]
 
-/-- Adding column `Fin.last (2 * n + 1)` to each column `n + 1 + j` (`j < m`) preserves the
-determinant of a `(2 * n + 2) × (2 * n + 2)` matrix. -/
-private theorem det_add_lastCol_prefix {n : ℕ}
-    (A : Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ) (m : ℕ) (hm : m ≤ n) :
-    (Matrix.of fun r c : Fin (2 * n + 2) =>
-      if n + 1 ≤ c.val ∧ c.val < n + 1 + m then A r c + A r (Fin.last (2 * n + 1))
-      else A r c).det = A.det := by
-  induction m with
-  | zero =>
-      have heq : (Matrix.of fun r c : Fin (2 * n + 2) =>
-          if n + 1 ≤ c.val ∧ c.val < n + 1 + 0 then A r c + A r (Fin.last (2 * n + 1))
-          else A r c) = A := by
-        ext r c
-        have h : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + 0) := by omega
-        change (if n + 1 ≤ c.val ∧ c.val < n + 1 + 0 then _ else _) = A r c
-        rw [ite_eq_right h]
-      rw [heq]
-  | succ m ih =>
-      let B : Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ :=
-        Matrix.of fun r c =>
-          if n + 1 ≤ c.val ∧ c.val < n + 1 + m then A r c + A r (Fin.last (2 * n + 1))
-          else A r c
-      let c₀ : Fin (2 * n + 2) := ⟨n + 1 + m, by omega⟩
-      have hne : c₀ ≠ Fin.last (2 * n + 1) := by
-        intro heq; have := congrArg Fin.val heq; simp [c₀] at this; omega
-      have hstep : (Matrix.of fun r c : Fin (2 * n + 2) =>
-          if n + 1 ≤ c.val ∧ c.val < n + 1 + (m + 1) then A r c + A r (Fin.last (2 * n + 1))
-          else A r c) =
-          B.updateCol c₀ (fun r => B r c₀ + (1 : ℝ) • B r (Fin.last (2 * n + 1))) := by
-        ext r c
-        by_cases hc : c = c₀
-        · subst hc
-          have h1 : n + 1 ≤ c₀.val ∧ c₀.val < n + 1 + (m + 1) := by simp [c₀]
-          have h2 : ¬(n + 1 ≤ c₀.val ∧ c₀.val < n + 1 + m) := by simp [c₀]
-          have h3 : ¬(n + 1 ≤ (Fin.last (2 * n + 1)).val ∧
-              (Fin.last (2 * n + 1)).val < n + 1 + m) := by simp; omega
-          simp only [Matrix.of_apply, Matrix.updateCol_self, one_smul, B]
-          rw [ite_eq_left h1, ite_eq_right h2, ite_eq_right h3]
-        · have hiff : (n + 1 ≤ c.val ∧ c.val < n + 1 + (m + 1)) ↔
-              (n + 1 ≤ c.val ∧ c.val < n + 1 + m) := by
-            have hvc : c.val ≠ n + 1 + m := fun h => hc (Fin.ext h)
-            omega
-          simp only [Matrix.of_apply, Matrix.updateCol_ne hc, B]
-          rw [if_congr hiff rfl rfl]
-      rw [hstep, Matrix.det_updateCol_add_smul_self B hne 1, ih (by omega)]
-
 /-- Splitting `Fin (2 * n + 2)` into jet pairs `(k, 1)` for `c < n + 1` and `(k, 0)` for
 `c ≥ n + 1`. -/
 private def splitHalfEquiv (n : ℕ) : Fin (2 * n + 2) ≃ (_ : Fin (n + 1)) × Fin 2 where
@@ -316,22 +274,8 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
     ext r c
     rw [Matrix.submatrix_apply, Fin.succAbove_last]
     dsimp only [M]
-    have hMrc : LinearMap.toMatrix'
-        (fderiv ℝ (spectralMomentMap n) (spectralCoordEquiv n (lam, q')) :
-          (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ)) r c =
-        deriv (fun t => spectralMomentMap n
-          (Function.update (spectralCoordEquiv n (lam, q')) c t) r)
-          (spectralCoordEquiv n (lam, q') c) := by
-      have hfx : HasFDerivAt (spectralMomentMap n)
-          (fderiv ℝ (spectralMomentMap n) (spectralCoordEquiv n (lam, q')))
-          (Function.update (spectralCoordEquiv n (lam, q')) c
-            (spectralCoordEquiv n (lam, q') c)) := by
-        simpa [Function.update_eq_self] using
-          (differentiable_spectralMomentMap n (spectralCoordEquiv n (lam, q'))).hasFDerivAt
-      have hcomp := hfx.comp_hasDerivAt _ (hasDerivAt_update _ c _)
-      have hcoord := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (2 * n + 1) => ℝ) r)
-        |>.hasFDerivAt.comp_hasDerivAt _ hcomp
-      simpa [LinearMap.toMatrix'_apply, Function.comp_def] using hcoord.deriv.symm
+    have hMrc := toMatrix'_fderiv_apply
+      (differentiable_spectralMomentMap n (spectralCoordEquiv n (lam, q'))) r c
     rw [hMrc]
     simp only [A, of_apply, Fin.val_castSucc, Fin.val_succ, Nat.choose_one_right,
       add_tsub_cancel_right, q]
@@ -366,7 +310,14 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       abs_neg, abs_one, one_pow, one_mul]
   let B : Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ := Matrix.of fun m c =>
     if n + 1 ≤ c.val ∧ c.val < n + 1 + n then A m c + A m (Fin.last (2 * n + 1)) else A m c
-  have hBdet : B.det = A.det := det_add_lastCol_prefix A n le_rfl
+  let colRange : Finset (Fin (2 * n + 2)) :=
+    Finset.univ.filter fun c => n + 1 ≤ c.val ∧ c.val < n + 1 + n
+  have hlast : Fin.last (2 * n + 1) ∉ colRange := by
+    simp only [colRange, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last]
+    omega
+  have hBdet : B.det = A.det := by
+    simpa [B, A, colRange, one_smul] using
+      (Matrix.det_add_smul_col_finset A colRange (Fin.last (2 * n + 1)) 1 hlast)
   let e : Fin (∑ _ : Fin (n + 1), (2 : ℕ)) ≃ Fin (2 * n + 2) := finCongr (by simp; omega)
   let σ : Equiv.Perm (Fin (2 * n + 2)) := (confluentColEquiv n).trans e
   let w : Fin (2 * n + 2) → ℝ := fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1
@@ -429,6 +380,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
     rw [h4, abs_of_nonneg]
     exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
+  -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _
   rw [← hAdet, ← hBdet, hBfac, Matrix.det_mul, Matrix.det_permute',
     Matrix.det_submatrix_equiv_self, Matrix.det_transpose, Matrix.det_diagonal, hprodw, abs_mul,
