@@ -9,18 +9,16 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Bessel averages of matrix coefficients
 
 A scalar matrix coefficient on `G` can be averaged along a homomorphism `j : S →* G`
-against the inverse of a unitary action of `S`. For a right-invariant averaging measure,
+against the inverse of an isometric action of `S`. For a right-invariant averaging measure,
 the average is covariant under left translation along `j`. Absolute integrability of the
 orbital translates and a uniform bound on their masses suffice to interchange the subgroup
-average with an integrable reproducing right convolution kernel. In the Bessel model the
-action restricts to the Bessel character on the unipotent subgroup and to the specified
-type on the compact factor.
+average with an integrable reproducing right convolution kernel.
 
 The normalization and the change of variables follow `New.DiscreteSeries.besselAverage` and
 `New.DiscreteSeries.convolve_besselAverage` in `New/Spanning/Bessel/Average.lean` and
@@ -141,6 +139,7 @@ theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j
     (hc.comp harg).stronglyMeasurable.smul (hv.stronglyMeasurable_mk.comp_measurable measurable_fst)
   convert hF.integral_prod_left' (μ := ν) using 1
   funext y
+  rw [besselAverage_def]
   exact integral_congr_ae (hv.ae_eq_mk.mono fun s hs ↦ congrArg (c (x⁻¹ * j s * y) • ·) hs)
 
 /-- A reproducing right-convolution kernel reproduces the Bessel average at `y` if the orbital
