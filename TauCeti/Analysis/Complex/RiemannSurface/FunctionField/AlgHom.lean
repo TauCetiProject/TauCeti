@@ -79,19 +79,20 @@ variable {X Y Z : Type}
   [CompactSpace Z] [T2Space Z] [ConnectedSpace Z]
   (σ : MeromorphicFunction Y →ₐ[ℂ] MeromorphicFunction X)
 
-omit [CompactSpace X] [T2Space X] in
-/-- A meromorphic function taking the finite value `c` at `x` minus the constant `c` vanishes
-at `x`. -/
-private theorem sub_algebraMap_apply_eq_zero {f : MeromorphicFunction X} {x : X} {c : ℂ}
-    (hc : f x = c) : (f - algebraMap ℂ _ c) x = ((0 : ℂ) : OnePoint ℂ) := by
-  rw [sub_apply_of_eq_coe hc (by rw [coe_algebraMap]), sub_self]
+omit [CompactSpace Y] [T2Space Y] in
+/-- The meromorphic functions on `Y` in the valuation ring of the place at `x` contracted along `σ`
+are those `g` for which `σ g` has no pole at `x`. -/
+private theorem mem_comap_integers_place_iff {x : X} {g : MeromorphicFunction Y} :
+    g ∈ (place x).integers.comap σ.toRingHom ↔ σ g x ≠ ∞ :=
+  mem_integers_place_iff
 
-omit [CompactSpace X] [T2Space X] in
-/-- A meromorphic function whose difference with the constant `c` is zero takes the value `c`
-everywhere. -/
-private theorem apply_eq_of_sub_algebraMap_eq_zero {f : MeromorphicFunction X} {c : ℂ}
-    (h : f - algebraMap ℂ _ c = 0) (x : X) : f x = c := by
-  rw [sub_eq_zero.mp h, coe_algebraMap]
+omit [CompactSpace X] [T2Space X] [CompactSpace Y] [T2Space Y] in
+/-- If `σ g` takes the finite value `c` at `x` and `g` is not the constant `c`, then
+`σ ((g - c)⁻¹) = (σ g - c)⁻¹` has a pole at `x`. -/
+private theorem map_inv_sub_algebraMap_apply_eq_infty {g : MeromorphicFunction Y} {x : X} {c : ℂ}
+    (hc : σ g x = c) (hne : g - algebraMap ℂ _ c ≠ 0) : σ (g - algebraMap ℂ _ c)⁻¹ x = ∞ := by
+  rw [map_inv₀, inv_apply_eq_infty_iff ((map_ne_zero σ).mpr hne), map_sub, AlgHom.commutes]
+  exact sub_algebraMap_apply_eq_zero hc
 
 /-- If the valuation ring of the place at `y` consists of the meromorphic functions `g` on `Y` for
 which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. A value `c`
@@ -102,8 +103,7 @@ private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
     g y = σ g x := by
   have hinf : ∀ g : MeromorphicFunction Y, g y = ∞ ↔ σ g x = ∞ := fun g ↦ by
     have hg := Iff.of_eq (congrArg (g ∈ ·) h)
-    rw [mem_integers_place_iff, ValuationSubring.mem_comap, mem_integers_place_iff,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hg
+    rw [mem_integers_place_iff, mem_comap_integers_place_iff] at hg
     exact not_iff_not.mp hg
   rcases eq_or_ne (σ g x) ∞ with hσg | hσg
   · rw [hσg, hinf g, hσg]
@@ -111,13 +111,10 @@ private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
   rw [← hc]
   by_cases hg : g - algebraMap ℂ _ c = 0
   · exact apply_eq_of_sub_algebraMap_eq_zero hg y
-  -- `σ g - c` vanishes at `x`, so the inverse of `g - c` has a pole at `y` and `g - c` vanishes.
-  have hσ : (σ (g - algebraMap ℂ _ c)) x = ((0 : ℂ) : OnePoint ℂ) := by
-    rw [map_sub, AlgHom.commutes]
-    exact sub_algebraMap_apply_eq_zero hc.symm
+  -- `σ ((g - c)⁻¹)` has a pole at `x`, so `(g - c)⁻¹` has a pole at `y` and `g - c` vanishes.
   have hzero : (g - algebraMap ℂ _ c) y = ((0 : ℂ) : OnePoint ℂ) := by
-    rwa [← inv_apply_eq_infty_iff hg, hinf, map_inv₀,
-      inv_apply_eq_infty_iff ((map_ne_zero σ).mpr hg)]
+    rw [← inv_apply_eq_infty_iff hg, hinf]
+    exact map_inv_sub_algebraMap_apply_eq_infty σ hc.symm hg
   simpa using add_apply_of_eq_coe hzero (congrFun (coe_algebraMap (X := Y) c) y)
 
 /-- **An algebra map of function fields sends each point to a point.** For every point `x` of
@@ -126,15 +123,14 @@ private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
 theorem exists_forall_apply_eq (x : X) : ∃ y : Y, ∀ g : MeromorphicFunction Y, g y = σ g x := by
   have hk : ∀ c : ℂ, algebraMap ℂ (MeromorphicFunction Y) c ∈
       (place x).integers.comap σ.toRingHom := fun c ↦ by
-    rw [ValuationSubring.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes]
-    exact Place.algebraMap_mem_integers _ c
+    rw [mem_comap_integers_place_iff, AlgHom.commutes, coe_algebraMap]
+    exact OnePoint.coe_ne_infty c
   -- The contracted valuation ring is proper: for a nonconstant `g` with `σ g x = c`, the function
   -- `(σ g - c)⁻¹ = σ ((g - c)⁻¹)` has a pole at `x`.
   have hA : (place x).integers.comap σ.toRingHom ≠ ⊤ := by
     intro htop
-    have hmem : ∀ g : MeromorphicFunction Y, σ g x ≠ ∞ := fun g ↦ by
-      have hg : g ∈ (place x).integers.comap σ.toRingHom := htop ▸ ValuationSubring.mem_top g
-      rwa [ValuationSubring.mem_comap, mem_integers_place_iff] at hg
+    have hmem : ∀ g : MeromorphicFunction Y, σ g x ≠ ∞ := fun g ↦
+      (mem_comap_integers_place_iff σ).mp (htop ▸ ValuationSubring.mem_top g)
     have := ChartedSpace.perfectSpace (H := ℂ) (X := Y)
     obtain ⟨y₁, y₂, hy⟩ := (PerfectSpace.nontrivial Y).exists_pair_ne
     obtain ⟨g, hg⟩ := exists_apply_ne_apply_of_ne hy
@@ -142,9 +138,7 @@ theorem exists_forall_apply_eq (x : X) : ∃ y : Y, ∀ g : MeromorphicFunction 
     have hne : g - algebraMap ℂ _ c ≠ 0 := fun h0 ↦ hg <|
       (apply_eq_of_sub_algebraMap_eq_zero h0 y₁).trans
         (apply_eq_of_sub_algebraMap_eq_zero h0 y₂).symm
-    refine hmem (g - algebraMap ℂ _ c)⁻¹ ?_
-    rw [map_inv₀, inv_apply_eq_infty_iff ((map_ne_zero σ).mpr hne), map_sub, AlgHom.commutes]
-    exact sub_algebraMap_apply_eq_zero hc.symm
+    exact hmem _ (map_inv_sub_algebraMap_apply_eq_infty σ hc.symm hne)
   obtain ⟨Q, hQ, -⟩ := Place.existsUnique_integers_eq isFunctionField hk hA
   exact ⟨placeEquiv.symm Q,
     apply_eq_of_integers_place_eq σ (by rw [place_placeEquiv_symm, hQ])⟩

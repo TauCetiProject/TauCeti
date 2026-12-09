@@ -514,6 +514,12 @@ theorem coe_algebraMap (c : ℂ) :
     ⇑(algebraMap ℂ (MeromorphicFunction X) c) = fun _ ↦ (c : OnePoint ℂ) :=
   sphereMap_const c
 
+/-- A meromorphic function whose difference with the constant `c` is zero takes the value `c`
+everywhere. -/
+theorem apply_eq_of_sub_algebraMap_eq_zero {c : ℂ} (h : f - algebraMap ℂ _ c = 0) (x : X) :
+    f x = c := by
+  rw [sub_eq_zero.mp h, coe_algebraMap]
+
 /-- A meromorphic function outside the range of the constant functions takes two distinct
 values on the Riemann sphere. -/
 theorem exists_apply_ne_of_notMem_range_algebraMap
@@ -618,6 +624,12 @@ theorem sub_apply_of_eq_coe {a b : ℂ} (hf : f x = a) (hg : g x = b) : (f - g) 
 theorem sub_apply (hf : f x ≠ ∞) (hg : g x ≠ ∞) :
     (f - g) x = ↑(f.finitePart x - g.finitePart x) :=
   sub_apply_of_eq_coe (coe_finitePart hf).symm (coe_finitePart hg).symm
+
+/-- A meromorphic function taking the finite value `c` at `x` minus the constant `c` vanishes
+at `x`. -/
+theorem sub_algebraMap_apply_eq_zero {c : ℂ} (hc : f x = c) :
+    (f - algebraMap ℂ _ c) x = ((0 : ℂ) : OnePoint ℂ) := by
+  rw [sub_apply_of_eq_coe hc (by rw [coe_algebraMap]), sub_self]
 
 /-- At a point where `f` is finite and nonzero, `f⁻¹` takes the inverse of its value. -/
 theorem inv_apply (hf : f x ≠ ∞) (hf0 : f x ≠ ((0 : ℂ) : OnePoint ℂ)) :
