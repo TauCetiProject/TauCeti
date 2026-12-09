@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 import Mathlib.NumberTheory.Basic
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.Distinguished
 
 /-!
@@ -40,6 +41,16 @@ available in `O⟦T⟧`. When `p` is a prime element of a domain `R` (for instan
 The file also records the coefficient below the leading one of `Φ_{p ^ (m + 1)}` itself, which is
 `1` for `m = 0` and `0` otherwise; it gives the trace of a root of unity of `p`-power order.
 
+Undoing the shift, the congruence `ξ_{n+1} ≡ X ^ φ(p ^ (n + 1))` modulo `p` becomes the integral
+decomposition `Φ_{p ^ (n + 1)} = p u + (X - 1) ^ φ(p ^ (n + 1))` with `u(1) = 1`; for `n = 0` it
+reads `[p]_q = p u + (q - 1) ^ (p - 1)` for the `q`-integer `[p]_q = 1 + q + ⋯ + q ^ (p - 1)`.
+Evaluated at an element `t` of a commutative ring, it shows that the ideals
+`(p, Φ_{p ^ (n + 1)}(t))` and `(p, (t - 1) ^ φ(p ^ (n + 1)))` coincide, so that
+`(p, Φ_{p ^ (n + 1)}(t))` and `(p, t - 1)` have the same radical, and that
+`(t - 1) ^ φ(p ^ (n + 1))` is `p` times a unit at a root `t` of `Φ_{p ^ (n + 1)}` with `t - 1` in
+the Jacobson radical. For the `q`-de Rham prism `ℤ_p⟦q - 1⟧` with ideal `([p]_q)`, the equality of
+radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)`.
+
 ## Main results
 
 * `Polynomial.nextCoeff_cyclotomic_prime_pow`: the coefficient below the leading one of
@@ -56,12 +67,26 @@ The file also records the coefficient below the leading one of `Φ_{p ^ (m + 1)}
 * `Polynomial.IsDistinguishedAt.sq_dvd_aeval_cyclotomic_prime_pow_comp_X_add_one_sub`: at a root
   `t` of a polynomial `F` distinguished at `I` with `I ^ e ⊆ (p)` in any `O`-algebra,
   `ξ_{n+1}(t) ≡ p` modulo `p ^ 2` for `n > deg F * e`.
+* `Polynomial.exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow`:
+  `Φ_{p ^ (n + 1)} = p u + (X - 1) ^ φ(p ^ (n + 1))` with `u(1) = 1`, over any ring.
+* `Polynomial.cyclotomic_prime_decomposition`: `[p]_q = p u + (q - 1) ^ (p - 1)` in `ℤ[q]` with
+  `u(1) = 1`.
+* `Polynomial.span_natCast_eval_cyclotomic_prime_pow_eq_span_natCast_sub_one_pow`,
+  `Polynomial.radical_span_natCast_eval_cyclotomic_prime_pow`: `(p, Φ_{p ^ (n + 1)}(t))` equals
+  `(p, (t - 1) ^ φ(p ^ (n + 1)))` and has the same radical as `(p, t - 1)`.
+* `Polynomial.associated_sub_one_pow_totient_of_isRoot_cyclotomic_prime_pow`: at a root `t` of
+  `Φ_{p ^ (n + 1)}` with `t - 1` in the Jacobson radical, `(t - 1) ^ φ(p ^ (n + 1))` is associated
+  to `p`.
 
 ## References
 
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, second edition,
   Grundlehren 323, §5.3, (5.3.5) and (5.3.13)–(5.3.18).
 * L. Washington, *Introduction to Cyclotomic Fields*, second edition, GTM 83, §7.1.
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), §16: the
+  `q`-de Rham prism `(ℤ_p⟦q - 1⟧, ([p]_q))`.
+* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A: the
+  decomposition of `[p]_q` in the denominator estimates for `q`-divided powers.
 -/
 
 public section
@@ -220,6 +245,111 @@ theorem sq_dvd_eval_cyclotomic_prime_pow_comp_X_add_one_sub {R : Type*} [Ring R]
     simp [heval_pow, sum_sub_distrib, ← pow_mul, mul_comm]
   rw [hsum]
   exact dvd_sum fun i _ ↦ hn.trans (sub_one_dvd_pow_sub_one _ i)
+
+/-! ### The decomposition `Φ_{p ^ (n + 1)} = p u + (X - 1) ^ φ(p ^ (n + 1))` -/
+
+/-- **`Φ_{p ^ (n + 1)}` is `p` times a polynomial with value `1` at `1`, plus
+`(X - 1) ^ φ(p ^ (n + 1))`.** The decomposition and the normalization `u(1) = 1` hold over every
+ring `R`, including those in which `p` is a zero divisor, where `u(1) = 1` does not follow from
+evaluating the decomposition at `1`. Its case `R = ℤ`, `n = 0` is
+`Polynomial.cyclotomic_prime_decomposition`. -/
+theorem exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow {R : Type*} [Ring R] (p : ℕ)
+    [hp : Fact p.Prime] (n : ℕ) :
+    ∃ u : R[X], cyclotomic (p ^ (n + 1)) R = C (p : R) * u + (X - 1) ^ (p ^ (n + 1)).totient ∧
+      u.eval 1 = 1 := by
+  -- Over `ℤ`, Habiro's congruence for the orders `p ^ (n + 1)` and `1` gives `v` with
+  -- `Φ_{p ^ (n + 1)} - (X - 1) ^ φ(p ^ (n + 1)) = p v`.
+  obtain ⟨v, hv⟩ := TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow ℤ hp.out.not_dvd_one (n + 1)
+  rw [mul_one, cyclotomic_one] at hv
+  -- Evaluating at `1`, where `Φ_{p ^ (n + 1)}(1) = p`, gives `p = p * v(1)`.
+  have hv1 : v.eval 1 = 1 := by
+    have h := congrArg (eval 1) hv
+    simp only [eval_sub, eval_pow, eval_X, eval_one, sub_self,
+      zero_pow (Nat.totient_pos.2 (pow_pos hp.out.pos _)).ne', sub_zero, eval_mul, eval_C,
+      eval_one_cyclotomic_prime_pow] at h
+    exact (mul_right_eq_self₀.1 h.symm).resolve_right (by exact_mod_cast hp.out.ne_zero)
+  -- Over `R`, take `u` to be the image of `v`, which keeps `u(1) = 1` even when `p` is a zero
+  -- divisor in `R`.
+  refine ⟨v.map (Int.castRingHom R), ?_, by simp [eval_one_map, hv1]⟩
+  simpa [map_cyclotomic_int, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    sub_eq_iff_eq_add] using congrArg (Polynomial.map (Int.castRingHom R)) hv
+
+/-- **The integral decomposition `[p]_q = p u + (q - 1) ^ (p - 1)` with `u(1) = 1`**, for the
+`p`-th cyclotomic polynomial `[p]_q = 1 + q + ⋯ + q ^ (p - 1)` over `ℤ`. For instance `u = 1` at
+`p = 2`, since `[2]_q = 2 + (q - 1)`, and `u = q` at `p = 3`, since `[3]_q = 3 q + (q - 1) ^ 2`.
+In the `q`-de Rham prism `ℤ_p⟦q - 1⟧` with ideal `([p]_q)`, it makes `(q - 1) ^ (p - 1)` and `p`
+differ by a unit modulo `[p]_q`
+(`Polynomial.associated_sub_one_pow_totient_of_isRoot_cyclotomic_prime_pow`), and it identifies
+the radicals of `(p, [p]_q)` and `(p, q - 1)`
+(`Polynomial.radical_span_natCast_eval_cyclotomic_prime_pow`). -/
+theorem cyclotomic_prime_decomposition (p : ℕ) [Fact p.Prime] :
+    ∃ u : ℤ[X], cyclotomic p ℤ = C (p : ℤ) * u + (X - 1) ^ (p - 1) ∧ u.eval 1 = 1 := by
+  simpa [Nat.totient_prime (Fact.out : p.Prime)] using
+    exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow (R := ℤ) p 0
+
+section Eval
+
+variable {S : Type*} [CommRing S] (p : ℕ) [hp : Fact p.Prime]
+
+/-- **The decomposition evaluated at an element**: for every `t` in a commutative ring,
+`Φ_{p ^ (n + 1)}(t) = p (1 + (t - 1) w) + (t - 1) ^ φ(p ^ (n + 1))` for some `w`. -/
+theorem exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow (t : S) (n : ℕ) :
+    ∃ w : S, (cyclotomic (p ^ (n + 1)) S).eval t =
+      p * (1 + (t - 1) * w) + (t - 1) ^ (p ^ (n + 1)).totient := by
+  obtain ⟨u, hu, hu1⟩ := exists_cyclotomic_prime_pow_eq_C_mul_add_X_sub_one_pow (R := S) p n
+  obtain ⟨v, hv⟩ : X - C 1 ∣ u - 1 := dvd_iff_isRoot.2 (by simp [IsRoot, hu1])
+  refine ⟨v.eval t, ?_⟩
+  rw [hu, eq_add_of_sub_eq' hv]
+  simp
+
+/-- The ideals `(p, Φ_{p ^ (n + 1)}(t))` and `(p, (t - 1) ^ φ(p ^ (n + 1)))` coincide. For
+`t = q` and `n = 0` these are `(p, [p]_q)` and `(p, (q - 1) ^ (p - 1))`. -/
+theorem span_natCast_eval_cyclotomic_prime_pow_eq_span_natCast_sub_one_pow (t : S) (n : ℕ) :
+    Ideal.span {(p : S), (cyclotomic (p ^ (n + 1)) S).eval t} =
+      Ideal.span {(p : S), (t - 1) ^ (p ^ (n + 1)).totient} := by
+  obtain ⟨w, hw⟩ := exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p t n
+  rw [hw, add_comm, Ideal.span_pair_add_left_mul]
+
+/-- The ideal `(p, Φ_{p ^ (n + 1)}(t))` is contained in `(p, t - 1)`. -/
+theorem span_natCast_eval_cyclotomic_prime_pow_le_span_natCast_sub_one (t : S) (n : ℕ) :
+    Ideal.span {(p : S), (cyclotomic (p ^ (n + 1)) S).eval t} ≤ Ideal.span {(p : S), t - 1} := by
+  rw [span_natCast_eval_cyclotomic_prime_pow_eq_span_natCast_sub_one_pow, Ideal.span_le,
+    Set.insert_subset_iff, Set.singleton_subset_iff]
+  exact ⟨Ideal.subset_span (by simp), Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) _
+    (Nat.totient_pos.2 (pow_pos hp.out.pos _))⟩
+
+/-- **The ideals `(p, Φ_{p ^ (n + 1)}(t))` and `(p, t - 1)` have the same radical.** For `t = q`
+and `n = 0` this identifies the radicals of `(p, [p]_q)` and `(p, q - 1)`. As both ideals are
+finitely generated, each then contains a power of the other, so they define the same adic
+topology. -/
+theorem radical_span_natCast_eval_cyclotomic_prime_pow (t : S) (n : ℕ) :
+    (Ideal.span {(p : S), (cyclotomic (p ^ (n + 1)) S).eval t}).radical =
+      (Ideal.span {(p : S), t - 1}).radical := by
+  refine le_antisymm
+    (Ideal.radical_mono (span_natCast_eval_cyclotomic_prime_pow_le_span_natCast_sub_one p t n))
+    (Ideal.radical_le_radical_iff.2 ?_)
+  rw [span_natCast_eval_cyclotomic_prime_pow_eq_span_natCast_sub_one_pow, Ideal.span_le,
+    Set.insert_subset_iff, Set.singleton_subset_iff]
+  exact ⟨Ideal.le_radical (Ideal.subset_span (by simp)),
+    ⟨(p ^ (n + 1)).totient, Ideal.subset_span (by simp)⟩⟩
+
+/-- **At a root `t` of `Φ_{p ^ (n + 1)}` with `t - 1` in the Jacobson radical,
+`(t - 1) ^ φ(p ^ (n + 1))` is `p` times a unit.** This applies to the image of `q` in the quotient
+`A⟦q - 1⟧ ⧸ ([p]_q)` for any commutative ring `A`, such as the quotient `ℤ_p⟦q - 1⟧ ⧸ ([p]_q)` of
+the `q`-de Rham prism, where `(q - 1) ^ (p - 1)` and `p` thus differ by a unit. For a primitive
+root of unity in a domain the Jacobson hypothesis is not needed
+(`IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow`). -/
+theorem associated_sub_one_pow_totient_of_isRoot_cyclotomic_prime_pow {t : S} {n : ℕ}
+    (ht : (cyclotomic (p ^ (n + 1)) S).IsRoot t) (hj : t - 1 ∈ Ring.jacobson S) :
+    Associated ((t - 1) ^ (p ^ (n + 1)).totient) (p : S) := by
+  obtain ⟨w, hw⟩ := exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p t n
+  have hunit : IsUnit (-(1 + (t - 1) * w)) := by
+    simpa [add_comm] using (Ring.mem_jacobson_iff.1 hj w).neg
+  refine Associated.symm ⟨hunit.unit, ?_⟩
+  rw [IsUnit.unit_spec]
+  linear_combination hw - ht.eq_zero
+
+end Eval
 
 end Polynomial
 
