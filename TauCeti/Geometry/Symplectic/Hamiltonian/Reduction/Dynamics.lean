@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
 import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Projection
 
 /-!
 # Hamiltonian dynamics on the Marsden–Weinstein–Meyer reduced space
@@ -28,9 +30,13 @@ here are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   (`existsUnique_contMDiff_comp_coe_eq_comp_quotientMk`). Conversely, any map `f'` with
   `f ∘ i = f' ∘ π` is `C^m` when `f` is (`contMDiff_of_comp_coe_eq_comp_quotientMk`), so the
   reduced function of a smooth function needs no separate smoothness hypothesis below. For a
-  compact group `G`, a σ-compact `M` and a value `c` fixed by the coadjoint action, every `C^k` map
-  `f'` on `Z / G` arises in this way from a `G`-invariant `C^k` map `f` on `M`
-  (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk`).
+  compact group `G` and a σ-compact `M`, every `C^k` map `f'` on `Z / G_c` arises in this way from
+  a `G`-invariant `C^k` map `f` on `M`
+  (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk`), also when `c` is not fixed by
+  the coadjoint action and `Z` is not `G`-invariant. Through `G ×_{G_c} Z ≅ μ⁻¹(O)`, for the
+  coadjoint orbit `O` of `c`, the function `[g, z] ↦ f'([z])` is a smooth invariant function on the
+  closed invariant submanifold `G • Z = μ⁻¹(O)`, and averaging over `G` a smooth extension of it
+  gives `f`.
 * For a `G`-invariant differentiable function `f`, every Hamiltonian vector field `X` of `f` is
   tangent to the level (**Noether's theorem**,
   `mem_range_mfderiv_coe_levelSubMulAction_of_smul_invariant`), and for a `C¹` function `f` with
@@ -74,6 +80,7 @@ namespace SmoothTwoForm
 namespace IsEquivariantMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  Lie.isClosed_stabilizer_coadjointRepresentation
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -144,13 +151,14 @@ theorem existsUnique_contMDiff_comp_coe_eq_comp_quotientMk (hm : m ≤ ∞) {f :
         exact (hfc k z).symm)
   exact ⟨f', ⟨hf', hcomp.symm⟩, fun f'' hf'' ↦ huniq f'' ⟨hf''.1, hf''.2.symm⟩⟩
 
-/-- **Every smooth function on the reduced space is a reduced function.** Let `G` be compact,
-let `M` be σ-compact, and let `c` be fixed by the coadjoint action of `G`, as is every value for
-a torus, so that `G_c = G` preserves the level `μ⁻¹(c)`. Then every `C^k` map `f'` on the reduced
-space `μ⁻¹(c) / G`, with values in a Banach space, is the reduced function of a `G`-invariant
-`C^k` map `f` on `M`: `f ∘ i = f' ∘ π`. -/
-theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [CompactSpace G] [T2Space G]
-    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
+/-- **Every smooth function on the reduced space is a reduced function.** Let `G` be compact and
+let `M` be σ-compact. Then every `C^k` map `f'` on the reduced space `μ⁻¹(c) / G_c`, with values in
+a Banach space, is the reduced function of a `G`-invariant `C^k` map `f` on `M`: `f ∘ i = f' ∘ π`.
+The value `c` need not be fixed by the coadjoint action, so the level `μ⁻¹(c)` need not be
+`G`-invariant; `f` is then determined on `G • μ⁻¹(c) = μ⁻¹(O)`, for the coadjoint orbit `O` of
+`c`, by `f(g • z) = f'([z])`. -/
+theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryless]
+    [CompactSpace G] [T2Space G] [SigmaCompactSpace M]
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {k : ℕ∞}
     {f' : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
       (h.levelSubMulAction c) → V} :
@@ -160,23 +168,54 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [CompactSpac
         f ∘ Subtype.val = f' ∘ Quotient.mk
           (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
             (h.levelSubMulAction c)) := by
-  let := h.levelSubMulActionChartedSpace c hreg hn
-  let := h.orbitRelQuotientChartedSpace c hreg hn d
-  intro hf'
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  let := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (M := G) (I'' := I)
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+  let := BalancedProduct.rightTranslationChartedSpace
+    ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c) I
+    𝓘(ℝ, Fin n → ℝ) E₀
+  let := h.orbitFiberProductChartedSpace c hreg b
+  intro hf'
   have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
-  -- Extend `f' ∘ π` invariantly from the level, which is a closed invariant submanifold.
-  refine ((h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).of_le hk
-    |>.exists_contMDiff_smul_invariant_comp_eq I ?_ (fun g z ↦ ?_)
-    (hf'.comp ((h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff.of_le hk))
-    fun g z z' hzz' ↦ ?_)
-  · rw [Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq, coe_levelSubMulAction]
-    exact h.toIsMomentMap.isClosed_preimage_singleton c
-  · refine ⟨⟨g • (z : M), ?_⟩, rfl⟩
-    rw [mem_levelSubMulAction]
-    exact h.apply_smul_eq_of_mem_stabilizer (hc g) ((h.mem_levelSubMulAction).1 z.property)
-  · exact congrArg f' ((h.quotientMk_eq_quotientMk_iff_levelSubMulAction z' z).2 ⟨g, hzz'.symm⟩)
+  set Φ := h.orbitFiberProductDiffeomorph hreg hn d b
+  -- The projection of `W_O` to `M` sends `Φ (a • y)` to `a` times the image of `Φ y`.
+  have hΦ (a : G) (s : OrbitFiberProduct μ c b) : (Φ (a • Φ.symm s)).val.1 = a • s.val.1 := by
+    rw [coe_orbitFiberProductDiffeomorph_smul, Diffeomorph.apply_symm_apply, Prod.smul_fst]
+  -- `μ⁻¹(O)` is the image of the closed set `W_O` under a projection along the compact `O`.
+  have hclosed : IsClosed (Set.range fun s : OrbitFiberProduct μ c b ↦ s.val.1) := by
+    have hW : IsClosed (Set.range (Subtype.val : OrbitFiberProduct μ c b → _)) := by
+      rw [Subtype.range_coe_subtype]
+      exact isClosed_eq ((h.toIsMomentMap.contMDiff_components b).continuous.comp continuous_fst)
+        ((c.contMDiff_orbitMap_coadjointRepresentation_components b).continuous.comp
+          continuous_snd)
+    rw [Set.range_comp' Prod.fst Subtype.val]
+    exact isClosedMap_fst_of_compactSpace _ hW
+  -- The function `[g, z] ↦ f'([z])`, read on `W_O`, takes the same value at points over `x` and
+  -- `a • x`, which come from `G`-translates in `G ×_{G_c} μ⁻¹(c)`.
+  have hinv (a : G) (s s' : OrbitFiberProduct μ c b) (hss' : s'.val.1 = a • s.val.1) :
+      f' (BalancedProduct.orbitProj (Φ.symm s')) = f' (BalancedProduct.orbitProj (Φ.symm s)) := by
+    obtain rfl : s' = Φ (a • Φ.symm s) :=
+      injective_fst_orbitFiberProduct b (hss'.trans (hΦ a s).symm)
+    simp [BalancedProduct.orbitProj_smul]
+  -- Extend it invariantly from `μ⁻¹(O)`, a closed invariant submanifold.
+  obtain ⟨f, hf, hfG, hfW⟩ :=
+    ((h.isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace hreg b).of_le hk
+      ).exists_contMDiff_smul_invariant_comp_eq I hclosed (fun a s ↦ ⟨_, hΦ a s⟩)
+      (hf'.comp (((BalancedProduct.contMDiff_orbitProj_rightTranslation_of_contMDiff
+        (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff).comp
+          Φ.symm.contMDiff).of_le hk)) hinv
+  refine ⟨f, hf, hfG, funext fun z ↦ ?_⟩
+  -- The point `z` of the level is the image of `[1, z]`.
+  simpa [Φ, coe_orbitFiberProductDiffeomorph_mk] using
+    congrFun hfW (Φ (BalancedProduct.mk _ (Subgroup.toRightTranslation _ 1) z))
 
 end Descent
 
