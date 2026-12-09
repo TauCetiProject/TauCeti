@@ -50,6 +50,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   tangent representation carries `ξ_M(x)` to `(Ad_g ξ)_M(x)`.
 * `MonoidHom.fundamentalVectorField_groupLieAlgebraMap`: for an action through a homomorphism
   `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`.
+* `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
+  `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
 * `TauCeti.fundamentalVectorField_prod_of_smul_eq`: for an action on `M × N` through
   homomorphisms `φ`, `ψ` to groups acting on `M` and `N`, such as the factorwise action of a
   product group, `ξ_{M × N}` is the product of `(dφ ξ)_M` and `(dψ ξ)_N`.
@@ -227,6 +229,28 @@ theorem mfderiv_fundamentalVectorField_of_map_smul {E'' : Type*} [NormedAddCommG
   have hcomp : (f ∘ fun g : G => g • x) = fun g : G => g • f x := funext hfx
   rw [fundamentalVectorField_apply, fundamentalVectorField_apply, ← hcomp]
   exact (mfderiv_comp_apply_of_eq (1 : G) hf horbit (one_smul G x) ξ).symm
+
+/-- **Maps equivariant along a homomorphism relate fundamental vector fields.** Let `φ : G →* R`
+be a homomorphism and `f : M → N` satisfy `f (g • x) = φ g • f x` for every `g`, where `R` acts on
+`N`. If `f`, `φ` and the orbit maps of `x` and `f x` are differentiable, then the derivative of `f`
+at `x` sends `ξ_M(x)` to `(dφ ξ)_N(f x)`. -/
+theorem mfderiv_fundamentalVectorField_of_map_smul_monoidHom {E'' : Type*}
+    [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H'']
+    {I'' : ModelWithCorners 𝕜 E'' H''} {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N]
+    {ER HR : Type*} [NormedAddCommGroup ER] [NormedSpace 𝕜 ER] [TopologicalSpace HR]
+    {IR : ModelWithCorners 𝕜 ER HR} {R : Type*} [TopologicalSpace R] [ChartedSpace HR R]
+    [Group R] [MulAction R N] (φ : G →* R) {f : M → N} {x : M}
+    (hf : MDifferentiableAt I' I'' f x) (horbit : MDifferentiableAt I I' (fun g : G => g • x) 1)
+    (horbit' : MDifferentiableAt IR I'' (fun r : R => r • f x) 1)
+    (hφ : MDifferentiableAt I IR φ 1) (hfx : ∀ g : G, f (g • x) = φ g • f x)
+    (ξ : GroupLieAlgebra I G) :
+    mfderiv I' I'' f x (fundamentalVectorField I' ξ x) =
+      fundamentalVectorField I'' (φ.groupLieAlgebraMap I IR ξ) (f x) := by
+  -- The orbit map of `f x` composed with `φ` is `f` composed with the orbit map of `x`.
+  have hcomp : (f ∘ fun g : G => g • x) = (fun r : R => r • f x) ∘ φ := funext hfx
+  rw [fundamentalVectorField_apply, fundamentalVectorField_apply, φ.groupLieAlgebraMap_apply,
+    ← mfderiv_comp_apply_of_eq (1 : G) hf horbit (one_smul G x),
+    ← mfderiv_comp_apply_of_eq (1 : G) horbit' hφ (map_one φ), hcomp]
 
 /-- **Maps of a product equivariant in the first factor relate fundamental vector fields.** If
 `f : M × N → N'` satisfies `f (g • x, y) = g • f (x, y)` for every `g`, and `f` and the orbit map

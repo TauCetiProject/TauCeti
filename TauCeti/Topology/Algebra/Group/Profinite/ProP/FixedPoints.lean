@@ -7,7 +7,6 @@ module
 
 import TauCeti.Algebra.Group.Action.Pow
 public import TauCeti.Algebra.GroupAction.QuotientAddGroup
-public import TauCeti.GroupTheory.PGroup.Additive
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
 
@@ -30,10 +29,8 @@ holds for every such module.
 
 The finite case, a `p`-group acting on a nonzero finite `p`-group fixes a nonzero element, is
 Mathlib's `IsPGroup.exists_fixed_point_of_prime_dvd_card_of_fixed_point`; this file extends it to
-pro-`p` groups. The order computations for `p`-primary additive groups are in
-`TauCeti.GroupTheory.PGroup.Additive`, and the induced action on the quotient by a `G`-stable
-subgroup, `AddSubgroup.quotientDistribMulAction`, is in
-`TauCeti.Algebra.GroupAction.QuotientAddGroup`.
+pro-`p` groups. The induced action on the quotient by a `G`-stable subgroup,
+`AddSubgroup.quotientDistribMulAction`, is in `TauCeti.Algebra.GroupAction.QuotientAddGroup`.
 
 ## Main results
 
