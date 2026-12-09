@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
 # Multiplicative functions along a composition series
 
-Let `Δ` be a group, `z : Δ`, `ℓ : ℕ` and `R` a ring, and let `φ` assign to every
-`R[Δ]`-module a value in a commutative monoid `β`, multiplicative in the short exact
+Let `A` be a ring, `a : A`, `ℓ : ℕ`, and let `φ` assign to every
+`A`-module a value in a commutative monoid `β`, multiplicative in the short exact
 sequences whose middle term is finite, killed by `ℓ`, and on which
-`MonoidAlgebra.of R Δ z` fixes no nonzero vector — the multiplicativity hypothesis of
-`TauCeti.eq_one_of_multiplicative_of_eq_one_of_higman`, there with `β = ℚ≥0`. Together with the
+`a` fixes no nonzero vector. The motivating special case is the group algebra:
+for a group `Δ`, a ring `R` and `z : Δ`, take `A := R[Δ]` (the monoid algebra
+`MonoidAlgebra R Δ`) and `a := MonoidAlgebra.of R Δ z`; the predicate below is
+then exactly the multiplicativity hypothesis of
+`TauCeti.eq_one_of_multiplicative_of_eq_one_of_higman`, there with `β = ℚ≥0`,
+whose `h_mul` hypothesis is this predicate at that instantiation, passed
+directly with no transport step. Together with the
 normalization `φ 0 = 1`, for such a module `M`, `φ` is the product of its values
 on the composition factors:
 `φ M = ∏ i, φ (S i) ^ [M : S i]`, the product over any family `S` of pairwise
@@ -39,7 +43,6 @@ public section
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ZeroObject
-open scoped MonoidAlgebra
 
 universe u v w
 
@@ -47,78 +50,78 @@ universe u v w
 
 section Multiplicative
 
-variable {R : Type u} [Ring R] {Δ : Type} [Group Δ] {z : Δ} {ℓ : ℕ}
-variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} R[Δ] → β}
+variable {A : Type u} [Ring A] {a : A} {ℓ : ℕ}
+variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
 
 /-- The multiplicativity hypothesis on `φ`, in the form in which it is consumed here: `φ`
-is multiplicative in the short exact sequences of `R[Δ]`-modules whose middle term is
-finite, killed by `ℓ`, and on which `MonoidAlgebra.of R Δ z` fixes no nonzero vector.
+is multiplicative in the short exact sequences of `A`-modules whose middle term is
+finite, killed by `ℓ`, and on which `a` fixes no nonzero vector.
 The values lie in a commutative monoid `β`; the case of interest downstream is
 `β = ℚ≥0`. -/
-abbrev MultiplicativeInClass (z : Δ) (ℓ : ℕ) {β : Type*} [CommMonoid β]
-    (φ : ModuleCat.{v} R[Δ] → β) : Prop :=
-  ∀ S : ShortComplex (ModuleCat.{v} R[Δ]), S.ShortExact → Finite S.X₂ →
+abbrev MultiplicativeInClass (a : A) (ℓ : ℕ) {β : Type*} [CommMonoid β]
+    (φ : ModuleCat.{v} A → β) : Prop :=
+  ∀ S : ShortComplex (ModuleCat.{v} A), S.ShortExact → Finite S.X₂ →
     (∀ m : S.X₂, ℓ • m = 0) →
-    (∀ m : S.X₂, MonoidAlgebra.of R Δ z • m = m → m = 0) →
+    (∀ m : S.X₂, a • m = m → m = 0) →
     φ S.X₂ = φ S.X₁ * φ S.X₃
 
 /-- **A multiplicative function is invariant under isomorphism**, at modules of the class:
 if `φ` is multiplicative in short exact sequences with middle term in the class, then
-isomorphic modules `X ≃ₗ[R[Δ]] Y` with `Y` in the class have the same value. No
+isomorphic modules `X ≃ₗ[A] Y` with `Y` in the class have the same value. No
 normalization `φ 0 = 1` is assumed: `X` inherits the class conditions of `Y` along `e`,
 so `h_mul` applied to `0 → 0 → X → X → 0` gives `φ X = φ 0 * φ X`, and combined with
 `φ Y = φ X * φ 0` from the short exact sequence `0 → X → Y → 0 → 0`, whose first map is
 the isomorphism, the conclusion follows. -/
-theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass z ℓ φ)
-    {X Y : Type v} [AddCommGroup X] [Module R[Δ] X] [AddCommGroup Y] [Module R[Δ] Y]
-    (e : X ≃ₗ[R[Δ]] Y) (hfinY : Finite Y) (hℓY : ∀ m : Y, ℓ • m = 0)
-    (hzY : ∀ m : Y, MonoidAlgebra.of R Δ z • m = m → m = 0) :
-    φ (ModuleCat.of R[Δ] X) = φ (ModuleCat.of R[Δ] Y) := by
-  let S : ShortComplex (ModuleCat.{v} R[Δ]) :=
+theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
+    {X Y : Type v} [AddCommGroup X] [Module A X] [AddCommGroup Y] [Module A Y]
+    (e : X ≃ₗ[A] Y) (hfinY : Finite Y) (hℓY : ∀ m : Y, ℓ • m = 0)
+    (hzY : ∀ m : Y, a • m = m → m = 0) :
+    φ (ModuleCat.of A X) = φ (ModuleCat.of A Y) := by
+  let S : ShortComplex (ModuleCat.{v} A) :=
     ShortComplex.mk e.toModuleIso.hom
-      (0 : ModuleCat.of R[Δ] Y ⟶ 0) (by simp)
+      (0 : ModuleCat.of A Y ⟶ 0) (by simp)
   have hS : S.ShortExact :=
     (ShortComplex.Splitting.ofIsIsoOfIsZero (S := S) inferInstance (isZero_zero _)).shortExact
   have hfinX : Finite X := Finite.of_equiv Y e.symm.toEquiv
   have hℓX : ∀ m : X, ℓ • m = 0 := fun m ↦
     e.injective (by rw [map_nsmul, hℓY, map_zero])
-  have hzX : ∀ m : X, MonoidAlgebra.of R Δ z • m = m → m = 0 := fun m hm ↦ by
-    have h1 : MonoidAlgebra.of R Δ z • e m = e m := by
+  have hzX : ∀ m : X, a • m = m → m = 0 := fun m hm ↦ by
+    have h1 : a • e m = e m := by
       rw [← map_smul, hm]
     have h2 := hzY _ h1
     exact e.injective (show e m = e 0 by rw [h2, map_zero])
-  let A : ShortComplex (ModuleCat.{v} R[Δ]) :=
-    ShortComplex.mk (0 : (0 : ModuleCat.{v} R[Δ]) ⟶ ModuleCat.of R[Δ] X)
-      (𝟙 (ModuleCat.of R[Δ] X)) (by simp)
-  have hA : A.ShortExact :=
-    (ShortComplex.Splitting.ofIsZeroOfIsIso (S := A) (isZero_zero _) inferInstance).shortExact
-  have hAX : φ (ModuleCat.of R[Δ] X) = φ 0 * φ (ModuleCat.of R[Δ] X) :=
-    h_mul A hA hfinX hℓX hzX
-  have h : φ (ModuleCat.of R[Δ] Y) = φ (ModuleCat.of R[Δ] X) * φ 0 :=
+  let W : ShortComplex (ModuleCat.{v} A) :=
+    ShortComplex.mk (0 : (0 : ModuleCat.{v} A) ⟶ ModuleCat.of A X)
+      (𝟙 (ModuleCat.of A X)) (by simp)
+  have hA : W.ShortExact :=
+    (ShortComplex.Splitting.ofIsZeroOfIsIso (S := W) (isZero_zero _) inferInstance).shortExact
+  have hAX : φ (ModuleCat.of A X) = φ 0 * φ (ModuleCat.of A X) :=
+    h_mul W hA hfinX hℓX hzX
+  have h : φ (ModuleCat.of A Y) = φ (ModuleCat.of A X) * φ 0 :=
     h_mul S hS hfinY hℓY hzY
-  have hX0 : φ (ModuleCat.of R[Δ] X) * φ 0 = φ (ModuleCat.of R[Δ] X) := by
+  have hX0 : φ (ModuleCat.of A X) * φ 0 = φ (ModuleCat.of A X) := by
     rw [mul_comm]
     exact hAX.symm
   exact hX0.symm.trans h.symm
 
 /-- **A multiplicative function is `1` on the zero module of the class**: a module with a
 single element, finite, killed by `ℓ` and fixing no nonzero vector under
-`MonoidAlgebra.of R Δ z`, has value `1`, provided `φ 0 = 1` — the short exact sequence
+`a`, has value `1`, provided `φ 0 = 1` — the short exact sequence
 `0 → 0 → M → 0 → 0` is exact because every element of `M` is `0`. No class hypotheses are
 needed: a one-element module is finite, is killed by every `ℓ`, and the fixed-point
 condition is vacuous. -/
-theorem eq_one_of_subsingleton_of_multiplicative (h_mul : MultiplicativeInClass z ℓ φ)
-    (hφ0 : φ 0 = 1) {M : Type v} [AddCommGroup M] [Module R[Δ] M] [Subsingleton M] :
-    φ (ModuleCat.of R[Δ] M) = 1 := by
-  let S : ShortComplex (ModuleCat.{v} R[Δ]) :=
-    ShortComplex.mk (0 : (0 : ModuleCat.{v} R[Δ]) ⟶ ModuleCat.of R[Δ] M)
-      (0 : ModuleCat.of R[Δ] M ⟶ 0) (by simp)
+theorem eq_one_of_subsingleton_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
+    (hφ0 : φ 0 = 1) {M : Type v} [AddCommGroup M] [Module A M] [Subsingleton M] :
+    φ (ModuleCat.of A M) = 1 := by
+  let S : ShortComplex (ModuleCat.{v} A) :=
+    ShortComplex.mk (0 : (0 : ModuleCat.{v} A) ⟶ ModuleCat.of A M)
+      (0 : ModuleCat.of A M ⟶ 0) (by simp)
   have hiso : IsIso S.f :=
     isIso_of_source_target_iso_zero _ (Iso.refl _)
       ((ModuleCat.isZero_of_subsingleton _).iso (isZero_zero _))
   have hS : S.ShortExact :=
     (ShortComplex.Splitting.ofIsIsoOfIsZero _ hiso (isZero_zero _)).shortExact
-  have h : φ (ModuleCat.of R[Δ] M) = φ 0 * φ 0 :=
+  have h : φ (ModuleCat.of A M) = φ 0 * φ 0 :=
     h_mul S hS inferInstance (fun m ↦ by simp [Subsingleton.elim m 0])
       (fun m _ ↦ Subsingleton.elim m 0)
   rw [hφ0, one_mul] at h
@@ -128,23 +131,23 @@ end Multiplicative
 
 section Step
 
-variable {R : Type u} [Ring R] {Δ : Type} [Group Δ] {z : Δ} {ℓ : ℕ}
-variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} R[Δ] → β}
+variable {A : Type u} [Ring A] {a : A} {ℓ : ℕ}
+variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
 variable {I : Type w} [Fintype I] (S : I → Type v)
-variable [∀ i, AddCommGroup (S i)] [∀ i, Module R[Δ] (S i)]
+variable [∀ i, AddCommGroup (S i)] [∀ i, Module A (S i)]
 
 /-- The product of the values `φ (S i)` raised to the multiplicities of a simple module
 `M ⧸ N` is the single value at the family member isomorphic to it: the multiplicity of
 `S i` in `M ⧸ N` is `1` at that member and `0` at every other, the family being pairwise
 nonisomorphic. -/
 private theorem prod_pow_jordanHolderMultiplicity_quotient
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[R[Δ]] S j))
-    {M : Type v} [AddCommGroup M] [Module R[Δ] M] (N : Submodule R[Δ] M)
-    [IsSimpleModule R[Δ] (M ⧸ N)] {i₀ : I} (e : (M ⧸ N) ≃ₗ[R[Δ]] S i₀) :
-    (∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] (M ⧸ N) (S i)) =
-      φ (ModuleCat.of R[Δ] (S i₀)) := by
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
+    {M : Type v} [AddCommGroup M] [Module A M] (N : Submodule A M)
+    [IsSimpleModule A (M ⧸ N)] {i₀ : I} (e : (M ⧸ N) ≃ₗ[A] S i₀) :
+    (∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A (M ⧸ N) (S i)) =
+      φ (ModuleCat.of A (S i₀)) := by
   classical
-  have hmultQ : ∀ i, jordanHolderMultiplicity R[Δ] (M ⧸ N) (S i) = if i = i₀ then 1 else 0 := by
+  have hmultQ : ∀ i, jordanHolderMultiplicity A (M ⧸ N) (S i) = if i = i₀ then 1 else 0 := by
     intro i
     split_ifs with hi
     · subst hi
@@ -163,23 +166,23 @@ if the product formula holds for a submodule `N` of `M` with simple quotient, an
 modules `S i` of the class exhaust the simple modules of the class, then it holds
 for `M`. The short exact sequence `0 → N → M → M ⧸ N → 0` has both ends in the class, by
 `ShortComplex.ShortExact.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self`. -/
-private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : MultiplicativeInClass z ℓ φ)
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[R[Δ]] S j))
-    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module R[Δ] T], IsSimpleModule R[Δ] T →
+private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : MultiplicativeInClass a ℓ φ)
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
+    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module A T], IsSimpleModule A T →
       Finite T → (∀ m : T, ℓ • m = 0) →
-      (∀ m : T, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-      ∃ i, Nonempty (T ≃ₗ[R[Δ]] S i))
-    {M : Type v} [AddCommGroup M] [Module R[Δ] M] [Finite M] (N : Submodule R[Δ] M)
-    [IsSimpleModule R[Δ] (M ⧸ N)] (hℓM : ∀ m : M, ℓ • m = 0)
-    (hzM : ∀ m : M, MonoidAlgebra.of R Δ z • m = m → m = 0)
+      (∀ m : T, a • m = m → m = 0) →
+      ∃ i, Nonempty (T ≃ₗ[A] S i))
+    {M : Type v} [AddCommGroup M] [Module A M] [Finite M] (N : Submodule A M)
+    [IsSimpleModule A (M ⧸ N)] (hℓM : ∀ m : M, ℓ • m = 0)
+    (hzM : ∀ m : M, a • m = m → m = 0)
     (ih : (∀ m : N, ℓ • m = 0) →
-      (∀ m : N, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-      φ (ModuleCat.of R[Δ] N) =
-        ∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] N (S i)) :
-    φ (ModuleCat.of R[Δ] M) =
-      ∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] M (S i) := by
+      (∀ m : N, a • m = m → m = 0) →
+      φ (ModuleCat.of A N) =
+        ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A N (S i)) :
+    φ (ModuleCat.of A M) =
+      ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
   classical
-  let T : ShortComplex (ModuleCat.{v} R[Δ]) :=
+  let T : ShortComplex (ModuleCat.{v} A) :=
     ShortComplex.mk (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.mkQ) (by
       ext x
       simp)
@@ -190,22 +193,22 @@ private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : Multiplica
       (Submodule.injective_subtype N) (Submodule.mkQ_surjective N)
   have : Finite T.X₂ := inferInstance
   have hclass := hT.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self
-    (a := MonoidAlgebra.of R Δ z) hℓM hzM
+    (a := a) hℓM hzM
   obtain ⟨⟨_hfinN, hℓN, hzN⟩, ⟨hfinQ, hℓQ, hzQ⟩⟩ := hclass
   have ih' := ih hℓN hzN
-  have hφ : φ (ModuleCat.of R[Δ] M) =
-      φ (ModuleCat.of R[Δ] N) * φ (ModuleCat.of R[Δ] (M ⧸ N)) :=
+  have hφ : φ (ModuleCat.of A M) =
+      φ (ModuleCat.of A N) * φ (ModuleCat.of A (M ⧸ N)) :=
     h_mul T hT inferInstance hℓM hzM
   obtain ⟨i₀, ⟨e⟩⟩ := hexhaustive (M ⧸ N) inferInstance hfinQ hℓQ hzQ
-  have hφQ : φ (ModuleCat.of R[Δ] (M ⧸ N)) = φ (ModuleCat.of R[Δ] (S i₀)) :=
+  have hφQ : φ (ModuleCat.of A (M ⧸ N)) = φ (ModuleCat.of A (S i₀)) :=
     (eq_of_linearEquiv_of_multiplicative h_mul e.symm hfinQ hℓQ hzQ).symm
-  have hprodQ : (∏ i, φ (ModuleCat.of R[Δ] (S i)) ^
-      jordanHolderMultiplicity R[Δ] (M ⧸ N) (S i)) = φ (ModuleCat.of R[Δ] (S i₀)) :=
+  have hprodQ : (∏ i, φ (ModuleCat.of A (S i)) ^
+      jordanHolderMultiplicity A (M ⧸ N) (S i)) = φ (ModuleCat.of A (S i₀)) :=
     prod_pow_jordanHolderMultiplicity_quotient S hnoniso N e
-  calc φ (ModuleCat.of R[Δ] M) = φ (ModuleCat.of R[Δ] N) * φ (ModuleCat.of R[Δ] (M ⧸ N)) := hφ
-    _ = (∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] N (S i)) *
-        φ (ModuleCat.of R[Δ] (S i₀)) := by rw [ih', hφQ]
-    _ = ∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] M (S i) := by
+  calc φ (ModuleCat.of A M) = φ (ModuleCat.of A N) * φ (ModuleCat.of A (M ⧸ N)) := hφ
+    _ = (∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A N (S i)) *
+        φ (ModuleCat.of A (S i₀)) := by rw [ih', hφQ]
+    _ = ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
         rw [← hprodQ, ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         rw [← pow_add]
@@ -215,23 +218,23 @@ end Step
 
 section Main
 
-variable {R : Type u} [Ring R] {Δ : Type} [Group Δ] {z : Δ} {ℓ : ℕ}
-variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} R[Δ] → β}
+variable {A : Type u} [Ring A] {a : A} {ℓ : ℕ}
+variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
 variable {I : Type w} [Fintype I] (S : I → Type v)
-variable [∀ i, AddCommGroup (S i)] [∀ i, Module R[Δ] (S i)]
+variable [∀ i, AddCommGroup (S i)] [∀ i, Module A (S i)]
 
-private theorem eq_prod_pow_jordanHolderMultiplicity_aux (h_mul : MultiplicativeInClass z ℓ φ)
+private theorem eq_prod_pow_jordanHolderMultiplicity_aux (h_mul : MultiplicativeInClass a ℓ φ)
     (hφ0 : φ 0 = 1)
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[R[Δ]] S j))
-    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module R[Δ] T], IsSimpleModule R[Δ] T →
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
+    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module A T], IsSimpleModule A T →
       Finite T → (∀ m : T, ℓ • m = 0) →
-      (∀ m : T, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-      ∃ i, Nonempty (T ≃ₗ[R[Δ]] S i)) :
-    ∀ (M : Type v) [AddCommGroup M] [Module R[Δ] M], IsFiniteLength R[Δ] M →
+      (∀ m : T, a • m = m → m = 0) →
+      ∃ i, Nonempty (T ≃ₗ[A] S i)) :
+    ∀ (M : Type v) [AddCommGroup M] [Module A M], IsFiniteLength A M →
       ∀ (_hfin : Finite M) (_hℓ : ∀ m : M, ℓ • m = 0)
-        (_hz : ∀ m : M, MonoidAlgebra.of R Δ z • m = m → m = 0),
-        φ (ModuleCat.of R[Δ] M) =
-          ∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] M (S i) := by
+        (_hz : ∀ m : M, a • m = m → m = 0),
+        φ (ModuleCat.of A M) =
+          ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
   intro M _ _ h
   induction h with
   | of_subsingleton =>
@@ -244,28 +247,28 @@ private theorem eq_prod_pow_jordanHolderMultiplicity_aux (h_mul : Multiplicative
         hexhaustive N hℓ hz (fun hℓN hzN ↦ ih inferInstance hℓN hzN)
 
 /-- **The product formula for a multiplicative function along a composition series.** Let
-`φ` assign to every `R[Δ]`-module a value in a commutative monoid `β` (the case of
+`φ` assign to every `A`-module a value in a commutative monoid `β` (the case of
 interest downstream is `β = ℚ≥0`), multiplicative in the
 short exact sequences whose middle term is finite, killed by `ℓ`, and on which
-`MonoidAlgebra.of R Δ z` fixes no nonzero vector, and with `φ 0 = 1`. Let `S` be a family
-of pairwise nonisomorphic `R[Δ]`-modules exhausting the simple modules with those three
+`a` fixes no nonzero vector, and with `φ 0 = 1`. Let `S` be a family
+of pairwise nonisomorphic `A`-modules exhausting the simple modules with those three
 properties: every simple module that is finite, killed by `ℓ` and on which
-`MonoidAlgebra.of R Δ z` fixes no nonzero vector is isomorphic to some `S i` (which then
+`a` fixes no nonzero vector is isomorphic to some `S i` (which then
 inherits the three properties along the isomorphism, so no hypotheses on the family
-itself are needed). Then every finite `R[Δ]`-module `M` killed by `ℓ` and on which
-`MonoidAlgebra.of R Δ z` fixes no nonzero vector satisfies
+itself are needed). Then every finite `A`-module `M` killed by `ℓ` and on which
+`a` fixes no nonzero vector satisfies
 `φ M = ∏ i, φ (S i) ^ [M : S i]`: the value of `φ` on `M` is the product of its values on
 the composition factors of `M`, each repeated with its Jordan–Hölder multiplicity. -/
-theorem eq_prod_pow_jordanHolderMultiplicity_of_multiplicative (h_mul : MultiplicativeInClass z ℓ φ)
+theorem eq_prod_pow_jordanHolderMultiplicity_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
     (hφ0 : φ 0 = 1)
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[R[Δ]] S j))
-    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module R[Δ] T], IsSimpleModule R[Δ] T →
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
+    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module A T], IsSimpleModule A T →
       Finite T → (∀ m : T, ℓ • m = 0) →
-      (∀ m : T, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-      ∃ i, Nonempty (T ≃ₗ[R[Δ]] S i))
-    (M : ModuleCat.{v} R[Δ]) [Finite M] (hℓM : ∀ m : M, ℓ • m = 0)
-    (hzM : ∀ m : M, MonoidAlgebra.of R Δ z • m = m → m = 0) :
-    φ M = ∏ i, φ (ModuleCat.of R[Δ] (S i)) ^ jordanHolderMultiplicity R[Δ] M (S i) :=
+      (∀ m : T, a • m = m → m = 0) →
+      ∃ i, Nonempty (T ≃ₗ[A] S i))
+    (M : ModuleCat.{v} A) [Finite M] (hℓM : ∀ m : M, ℓ • m = 0)
+    (hzM : ∀ m : M, a • m = m → m = 0) :
+    φ M = ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) :=
   eq_prod_pow_jordanHolderMultiplicity_aux S h_mul hφ0 hnoniso hexhaustive
     M (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
     inferInstance hℓM hzM
