@@ -813,17 +813,17 @@ variable {Γ A M : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing A] [Topolo
 /-- **Extension of scalars to the coefficient ring itself is trivial**: `A ⊗[A] M ≅ M` through
 `TensorProduct.lid`, equivariantly and homeomorphically. -/
 def baseChangeSelfIso (ρ : ContinuousRep Γ A M) : Iso (ρ.baseChange A) ρ :=
-  .ofEquiv (.mk (TensorProduct.lid A M) fun g => by ext; simp)
+  .ofEquiv ρ.toRepresentation.baseChangeSelfEquiv
 
 @[simp]
 theorem baseChangeSelfIso_tmul (ρ : ContinuousRep Γ A M) (a : A) (x : M) :
     ρ.baseChangeSelfIso (a ⊗ₜ x) = a • x :=
-  TensorProduct.lid_tmul x a
+  ρ.toRepresentation.baseChangeSelfEquiv_tmul a x
 
 @[simp]
 theorem baseChangeSelfIso_symm_apply (ρ : ContinuousRep Γ A M) (x : M) :
     ρ.baseChangeSelfIso.symm x = 1 ⊗ₜ x :=
-  TensorProduct.lid_symm_apply x
+  ρ.toRepresentation.baseChangeSelfEquiv_symm_apply x
 
 end BaseChangeSelf
 

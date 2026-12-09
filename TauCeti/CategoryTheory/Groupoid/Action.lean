@@ -41,7 +41,9 @@ when an arrow `ξ ⟶ ξ` carries the first to the second
 `f : ξ ⟶ η` induces the bijection `[x] ↦ [f · x]` of orbit spaces
 (`TauCeti.GroupoidAction.isotropyQuotientEquiv`): a second arrow `f' : ξ ⟶ η` differs from `f` by
 the arrow `inv f ≫ f'` of the isotropy group at `η`, so the bijection does not depend on the arrow
-(`TauCeti.GroupoidAction.isotropyQuotientEquiv_eq`), although conjugation `Γ_ξ → Γ_η` by `f` does.
+(`TauCeti.GroupoidAction.isotropyQuotientEquiv_eq`), although conjugation `Γ_ξ → Γ_η` along `f`
+(`TauCeti.Isotropy.conj`) does: transport along `f` carries `g · x` to `(f g f⁻¹) · (f · x)`
+(`TauCeti.GroupoidAction.fiberMap_smul`).
 These bijections respect identities, composites and inverses, and maps over `C` commuting with two
 actions (`TauCeti.GroupoidAction.IsEquivariant`) induce maps of orbit spaces commuting with them
 (`TauCeti.GroupoidAction.IsEquivariant.isotropyQuotientMap_isotropyQuotientEquiv`). A function on
@@ -297,15 +299,14 @@ theorem isotropyQuotient_mk_eq_mk_iff {ξ : C} (x y : {x : X // p x = ξ}) :
       ∃ f : ξ ⟶ ξ, fiberMap f x = y :=
   Quotient.eq''.trans (orbitRel_iff x y)
 
-/-- The orbit of a point `f · x` transported along `f : ξ ⟶ η` only depends on the orbit of `x`:
-the isotropy element `g` at `ξ` is carried to the isotropy element `inv f ≫ g ≫ f` at `η`. -/
-theorem exists_fiberMap_smul_eq_smul_fiberMap {ξ η : C} (f : ξ ⟶ η) (g : Isotropy C ξ)
-    (x : {x : X // p x = ξ}) :
-    ∃ k : Isotropy C η, fiberMap f (g • x) = k • fiberMap f x := by
+/-- Transport along `f : ξ ⟶ η` intertwines the isotropy actions at `ξ` and `η` through
+conjugation along `f`: it carries `g · x` to `(f g f⁻¹) · (f · x)`. -/
+theorem fiberMap_smul {ξ η : C} (f : ξ ⟶ η) (g : Isotropy C ξ) (x : {x : X // p x = ξ}) :
+    fiberMap f (g • x) = Isotropy.conj f g • fiberMap f x := by
   induction g using Isotropy.induction_on with
   | hom e =>
-    refine ⟨⟨⟨η, η, inv f ≫ e ≫ f⟩, rfl, rfl⟩, ?_⟩
-    rw [← fiberMap_eq_smul, ← fiberMap_eq_smul, ← fiberMap_comp, ← fiberMap_comp]
+    rw [Isotropy.conj_mk, ← fiberMap_eq_smul, ← fiberMap_eq_smul, ← fiberMap_comp,
+      ← fiberMap_comp]
     simp
 
 /-- Two arrows `f f' : ξ ⟶ η` transport every point of the fibre over `ξ` into the same orbit of
@@ -319,8 +320,8 @@ def isotropyQuotientMap {ξ η : C} (f : ξ ⟶ η) :
     IsotropyQuotient C p ξ → IsotropyQuotient C p η :=
   Quotient.map' (fiberMap f) fun x y h ↦ by
     obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-    obtain ⟨k, hk⟩ := exists_fiberMap_smul_eq_smul_fiberMap f g y
-    exact MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨k, by rw [← hk, hg]⟩)
+    exact MulAction.orbitRel_apply.mpr
+      (MulAction.mem_orbit_iff.mpr ⟨Isotropy.conj f g, by rw [← fiberMap_smul, hg]⟩)
 
 @[simp]
 theorem isotropyQuotientMap_mk {ξ η : C} (f : ξ ⟶ η) (x : {x : X // p x = ξ}) :
