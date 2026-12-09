@@ -293,9 +293,9 @@ relator of a list over `Fin m` evaluates to `1` at `f ∘ Fin.cast h`, then ever
 list cast to `Fin n` evaluates to `1` at `f`. This is the step needed when a presentation stores
 its relators behind a `cast` along the equation giving its number of generators. -/
 theorem eval_eq_one_of_mem_cast {G : Type*} [Group G] {m n : ℕ} (h : m = n)
-    (hty : List (Relator (Fin m)) = List (Relator (Fin n))) {l : List (Relator (Fin m))}
-    {f : Fin n → G} (H : ∀ r ∈ l, r.eval (fun i ↦ f (Fin.cast h i)) = 1) :
-    ∀ r ∈ cast hty l, r.eval f = 1 := by
+    {l : List (Relator (Fin m))} {f : Fin n → G}
+    (H : ∀ r ∈ l, r.eval (fun i ↦ f (Fin.cast h i)) = 1) :
+    ∀ r ∈ cast (congrArg (fun k ↦ List (Relator (Fin k))) h) l, r.eval f = 1 := by
   subst h
   exact H
 

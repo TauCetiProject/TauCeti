@@ -34,8 +34,8 @@ No order of the model or of the presented group is asserted here, and the surjec
 to be injective.
 
 The lift and range arguments use `GroupPresentation.homEquiv` and
-`GroupPresentation.exists_surjective_of_closure_range_eq`, and the relator list is moved over
-along the generator count by `Relator.eval_eq_one_of_mem_cast`.
+`GroupPresentation.range_homEquiv_symm`, and the relator list is moved over along the generator
+count by `Relator.eval_eq_one_of_mem_cast`.
 
 ## Main declarations
 
@@ -43,7 +43,10 @@ along the generator count by `Relator.eval_eq_one_of_mem_cast`.
 * `TauCeti.Sporadic.Th.lift_presentationImage_toFreeGroup_eq_one`: the thirty-nine relators hold.
 * `TauCeti.Sporadic.Th.closure_range_presentationImage`: the images generate the model.
 * `TauCeti.Sporadic.Th.presentationHom`, `TauCeti.Sporadic.Th.range_presentationHom`: the
-  homomorphism from the presented group and its range.
+  homomorphism from the presented group to `GL (Fin 248) (ZMod 2)` and its range.
+* `TauCeti.Sporadic.Th.presentationHomRestrict`,
+  `TauCeti.Sporadic.Th.presentationHomRestrict_surjective`: the same homomorphism with values in
+  the model, and its surjectivity.
 * `TauCeti.Sporadic.exists_surjective_Th`: the presented group maps onto the model.
 
 ## References
@@ -214,7 +217,7 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
     exact key _ SporadicName.presentation_Th r hr
   rintro P rfl
   rw [Thompson.presentation_transcribed]
-  refine Relator.eval_eq_one_of_mem_cast Thompson.presentation_generatorCount.symm _ fun r hr ↦ ?_
+  refine Relator.eval_eq_one_of_mem_cast Thompson.presentation_generatorCount.symm fun r hr ↦ ?_
   -- The relators are evaluated on the packed matrices and transported along `BitMatrix.toGL`.
   have himage : (fun i : Fin 8 ↦ [imageA, a, imageC, imageD, imageE, imageS, imageT,
       imageU].getD (Fin.cast Thompson.presentation_generatorCount.symm i : ℕ) 1) =
@@ -245,6 +248,13 @@ theorem closure_range_presentationImage :
           (Subgroup.subset_closure (by simp))) (Subgroup.subset_closure (by simp)))
           (Subgroup.subset_closure (by simp))
 
+/-- Each image of a presentation generator lies in the model. -/
+@[simp]
+theorem presentationImage_mem (i : Fin SporadicName.Th.presentation.generatorCount) :
+    presentationImage i ∈ Th := by
+  rw [← closure_range_presentationImage]
+  exact Subgroup.subset_closure (Set.mem_range_self i)
+
 /-- The homomorphism from the group presented by the presentation of `Th` to
 `GL (Fin 248) (ZMod 2)` sending the presentation generators to `presentationImage`. -/
 def presentationHom : SporadicName.Th.Group →* GL (Fin 248) (ZMod 2) :=
@@ -265,19 +275,48 @@ theorem presentationHom_of (i : Fin SporadicName.Th.presentation.generatorCount)
   GroupPresentation.homEquiv_symm_apply_of _ _ i
 
 /-- The range of `presentationHom` is the matrix model `Th`. -/
+@[simp]
 theorem range_presentationHom : presentationHom.range = Th :=
   (GroupPresentation.range_homEquiv_symm _ _).trans closure_range_presentationImage
+
+/-- The values of `presentationHom` lie in the model. -/
+@[simp]
+theorem presentationHom_mem (x : SporadicName.Th.Group) : presentationHom x ∈ Th :=
+  range_presentationHom ▸ MonoidHom.mem_range.2 ⟨x, rfl⟩
+
+/-- The homomorphism from the group presented by the presentation of `Th` to the matrix model
+`Th`: the homomorphism `presentationHom` with its codomain restricted to the model. -/
+def presentationHomRestrict : SporadicName.Th.Group →* Th :=
+  presentationHom.codRestrict Th presentationHom_mem
+
+/-- The restricted homomorphism unfolded: `presentationHom` with its codomain restricted along
+`presentationHom_mem`. -/
+theorem presentationHomRestrict_def :
+    presentationHomRestrict = presentationHom.codRestrict Th presentationHom_mem :=
+  (rfl)
+
+/-- As a matrix, the value of `presentationHomRestrict` is that of `presentationHom`. -/
+@[simp]
+theorem coe_presentationHomRestrict (x : SporadicName.Th.Group) :
+    (presentationHomRestrict x : GL (Fin 248) (ZMod 2)) = presentationHom x :=
+  (rfl)
+
+/-- The homomorphism `presentationHomRestrict` from the presented group to the model is
+surjective. -/
+theorem presentationHomRestrict_surjective : Function.Surjective presentationHomRestrict := by
+  rintro ⟨g, hg⟩
+  rw [← range_presentationHom] at hg
+  obtain ⟨x, rfl⟩ := hg
+  exact ⟨x, rfl⟩
 
 end Th
 
 /-- **The presented group of `Th` maps onto the matrix model.** The group defined by the
 presentation of `Th` carried by `TauCeti.SporadicName.presentation` has a surjective homomorphism
-onto `Th`. -/
+onto `Th`, namely `Th.presentationHomRestrict`. -/
 theorem exists_surjective_Th :
     ∃ f : SporadicName.Th.Group →* Th, Function.Surjective f :=
-  SporadicName.Th.presentation.exists_surjective_of_closure_range_eq
-    ⟨Th.presentationImage, Th.lift_presentationImage_toFreeGroup_eq_one⟩
-    Th.closure_range_presentationImage
+  ⟨Th.presentationHomRestrict, Th.presentationHomRestrict_surjective⟩
 
 /-- The group presented by the presentation of `Th` is nontrivial, since it maps onto the
 nontrivial matrix model `Th`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Tactic.Group
+import Mathlib.Tactic.Group
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Thompson.Basic
 
 /-!
@@ -37,9 +37,10 @@ generators `Th.a` and `Th.b` of the model. Nothing about that computation is use
 The images lie in the model. The involutions `imageC`, `imageD`, `imageE` and the two further
 involutions `imageS * imageD` and `imageD * imageE * imageC * imageD * imageC * imageE * imageD *
 imageU` are conjugates of `Th.a`, written here as words in `Th.a` and `Th.b` (`Th.imageC_eq`,
-`Th.imageD_eq`, `Th.imageE_eq`, `Th.imageS_mul_imageD_eq`, and a private lemma for the last); these
-words were found by computer, by a search through the conjugates of the two involutions concerned.
-The images of `s` and `u` are quotients of these, and those of `a` and `t` are words in the others.
+`Th.imageD_eq`, `Th.imageE_eq`, `Th.imageS_mul_imageD_eq`, and a private lemma for the last, whose
+solved form is `Th.imageU_eq`); these words were found by computer, by a search through the
+conjugates of the two involutions concerned. The images of `s` and `u` are quotients of these, and
+those of `a` and `t` are words in the others.
 
 These equations are computed on the packed matrices of `TauCeti.BitMatrix`: an equation between
 words is decided on the packed side and transported along `TauCeti.BitMatrix.toGL`.
@@ -53,7 +54,8 @@ No relator is checked in this file, and no order of the model is asserted.
   `TauCeti.Sporadic.Th.imageU`: the images of the generators `a, c, d, e, s, t, u`.
 * `TauCeti.Sporadic.Th.b_eq`: the second generator of the model as a word in the images.
 * `TauCeti.Sporadic.Th.imageC_eq`, `TauCeti.Sporadic.Th.imageD_eq`, `TauCeti.Sporadic.Th.imageE_eq`,
-  `TauCeti.Sporadic.Th.imageS_mul_imageD_eq`: images as words in the generators of the model.
+  `TauCeti.Sporadic.Th.imageS_mul_imageD_eq`, `TauCeti.Sporadic.Th.imageU_eq`: images as words in
+  the generators of the model.
 * `TauCeti.Sporadic.Th.imageA_mem`, …, `TauCeti.Sporadic.Th.imageU_mem`: the images lie in the
   model.
 
@@ -1093,6 +1095,21 @@ private theorem involution_mul_imageU_eq :
       a * b⁻¹ * a * b⁻¹ := by
   simp only [imageC_def, imageD_def, imageE_def, imageU_def, a_def, b_def, ← map_inv, ← map_mul]
   exact congrArg _ (by decide +kernel)
+
+/-- The image of `u` as a word in the images of `c`, `d` and `e` and the generators of the model:
+the inverse of the involution `d e c d c e d` at the images, times a word of 119 letters in the
+generators of the model that is a conjugate of the first generator. With `imageC_eq`, `imageD_eq`
+and `imageE_eq` this writes the image of `u` in the generators of the model. -/
+theorem imageU_eq :
+    imageU = (imageD * imageE * imageC * imageD * imageC * imageE * imageD)⁻¹ *
+      (b * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ *
+      a * b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a *
+      b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a * b *
+      a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a *
+      b * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ *
+      a * b⁻¹ * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b *
+      a * b⁻¹ * a * b⁻¹) := by
+  rw [← involution_mul_imageU_eq, inv_mul_cancel_left]
 
 /-- The image of `c` lies in the model. -/
 @[simp]

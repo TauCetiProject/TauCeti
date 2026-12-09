@@ -467,16 +467,19 @@ private theorem entry_checks :
 /-! ### Orders -/
 
 /-- The first generator is an involution. -/
+@[simp]
 theorem orderOf_a : orderOf a = 2 :=
   (orderOf_injective _ BitMatrix.toGL_injective packedA).trans
     (orderOf_eq_prime (by decide +kernel) (by decide +kernel))
 
 /-- The second generator has order three. -/
+@[simp]
 theorem orderOf_b : orderOf b = 3 :=
   (orderOf_injective _ BitMatrix.toGL_injective packedB).trans
     (orderOf_eq_prime (by decide +kernel) (by decide +kernel))
 
 /-- The product of the two generators has order `19`. -/
+@[simp]
 theorem orderOf_a_mul_b : orderOf (a * b) = 19 :=
   haveI : Fact (Nat.Prime 19) := ⟨by decide⟩
   (congrArg orderOf (map_mul (BitMatrix.toGL (ZMod 2)) packedA packedB).symm).trans <|
