@@ -266,6 +266,7 @@ theorem exists_ne_zero_iteratedPointTwist [Nontrivial F]
   rw [← Module.finrank_pos_iff_exists_ne_zero (R := ℂ)]
   nlinarith
 
+omit [FiniteDimensional ℂ F] in
 /-- **Some twist of a holomorphic line bundle has a nonzero section.** For a holomorphic line
 bundle `V` on a compact Hausdorff Riemann surface and a point `p`, some twist `V((n + 1) p)` has a
 nonzero global holomorphic section: a nonzero section of `V` that is holomorphic away from `p`,
@@ -274,6 +275,7 @@ works. -/
 theorem exists_ne_zero_iteratedPointTwist_of_finrank_eq_one (hF : finrank ℂ F = 1) :
     ∃ (n : ℕ) (s : (holomorphicSectionSheaf 𝓘(ℂ) F (iteratedPointTwistCore F V p n).Fiber).obj.obj
       (op ⊤)), s ≠ 0 := by
+  have := Module.finite_of_finrank_eq_succ hF
   have := RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one (V := V) hF
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
   exact ⟨_, exists_ne_zero_iteratedPointTwist F V p le_rfl⟩

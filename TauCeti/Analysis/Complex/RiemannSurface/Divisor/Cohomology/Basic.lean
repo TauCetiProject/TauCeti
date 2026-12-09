@@ -95,24 +95,6 @@ theorem pointTwistGlobalCoefficient_apply
     pointTwistGlobalCoefficient D x f = divisorSections.pointTwistCoefficient D ⊤
       ⟨x, trivial⟩ (divisorSheafSectionsEquiv _ ⊤ f) := (rfl)
 
-open Classical in
-private def skyscraperSectionsIso :
-    (skyscraperSheaf (X := TopCat.of X) x (ModuleCat.of ℂ (ULift ℂ))).obj.obj (op ⊤) ≅
-      ModuleCat.of ℂ ℂ :=
-  skyscraperSheafGlobalSectionsIso (X := TopCat.of X) x (ModuleCat.of ℂ (ULift ℂ)) ≪≫
-    (ULift.moduleEquiv : ULift ℂ ≃ₗ[ℂ] ℂ).toModuleIso
-
-open Classical in
-private theorem coefficient_comp_skyscraperSectionsIso :
-    ModuleCat.ofHom (pointTwistGlobalCoefficient D x) ≫ (skyscraperSectionsIso x).inv =
-      (pointTwistMap D x).hom.app (op ⊤) := by
-  apply (cancel_mono (skyscraperSectionsIso x).hom).mp
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  simp only [skyscraperSectionsIso, Iso.trans_hom, skyscraperSheafGlobalSectionsIso_hom]
-  ext f
-  simpa [pointTwistGlobalCoefficient] using
-    congrArg ULift.down (pointTwistMap_app_apply_of_mem D x (U := ⊤) trivial f).symm
-
 /-- The map on Čech cohomology induced by the inclusion `O(D) → O(D+x)`. -/
 def pointTwistCohomologyMap (n : ℕ) :
     divisorCechCohomology D n →ₗ[ℂ] divisorCechCohomology (D + WeilDivisor.ofPoint x) n :=
@@ -196,9 +178,9 @@ private theorem pointTwistGlobalCoefficient_eq_comp :
     pointTwistGlobalCoefficient D x = (ULift.moduleEquiv : ULift ℂ ≃ₗ[ℂ] ℂ).toLinearMap ∘ₗ
       ((pointTwistMap D x).hom.app (op ⊤) ≫ (skyscraperSheafGlobalSectionsIso (X := TopCat.of X)
         x (ModuleCat.of ℂ (ULift ℂ))).hom).hom := by
-  rw [← coefficient_comp_skyscraperSectionsIso]
-  ext
-  simp [skyscraperSectionsIso, -skyscraperSheafGlobalSectionsIso_hom]
+  ext f
+  simpa [pointTwistGlobalCoefficient, skyscraperSheafGlobalSectionsIso_hom] using
+    congrArg ULift.down (pointTwistMap_app_apply_of_mem D x (U := ⊤) trivial f).symm
 
 /-- A global section of `O(D+x)` comes from `O(D)` exactly when its new coefficient vanishes. -/
 theorem exact_pointTwist_globalSections_coefficient :
