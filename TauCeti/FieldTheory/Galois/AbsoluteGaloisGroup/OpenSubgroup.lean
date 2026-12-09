@@ -7,14 +7,15 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
 # Finite separable subextensions and open fixing subgroups
 
 In a normal extension `Ω/K`, a separable intermediate field has an open fixing subgroup
-exactly when it is finite over `K`, and its degree is the index of that subgroup. Hence the
-finite intermediate fields of a separable `L/K` inside `Ω` correspond, reversing inclusion,
-to the open subgroups of `Gal(Ω/K)` containing `L.fixingSubgroup`.
+exactly when it is finite over `K`. Hence the finite intermediate fields of a separable
+`L/K` inside `Ω` correspond, reversing inclusion, to the open subgroups of `Gal(Ω/K)`
+containing `L.fixingSubgroup`.
 
 The inverse takes the separable part of the fixed field. This is essential over an imperfect
 base: the full fixed field in an algebraic closure can contain purely inseparable elements.
@@ -33,29 +34,17 @@ namespace IntermediateField
 
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω]
 
-/-- The degree of a separable intermediate field in a normal extension equals the index of
-its fixing subgroup. Neither the intermediate field nor the ambient extension need be finite. -/
-theorem finrank_eq_fixingSubgroup_index_of_le_separableClosure
-    (M : IntermediateField K Ω) (hM : M ≤ separableClosure K Ω) :
-    Module.finrank K M = M.fixingSubgroup.index := by
-  have hdegree := (restrictAlgEquiv hM).toLinearEquiv.finrank_eq
-  have hindex := (restrict hM).map_fixingSubgroup_index (E' := Ω)
-  have hmap : (restrict hM).map (IsScalarTower.toAlgHom K (separableClosure K Ω) Ω) = M :=
-    lift_restrict hM
-  rw [hmap] at hindex
-  exact hdegree.trans
-    ((finrank_eq_fixingSubgroup_index (separableClosure K Ω) (restrict hM)).trans hindex.symm)
-
 /-- A separable intermediate field of a normal extension has an open fixing subgroup exactly
 when it is finite over the base field. -/
 theorem isOpen_fixingSubgroup_iff_of_le_separableClosure
     (M : IntermediateField K Ω) (hM : M ≤ separableClosure K Ω) :
     IsOpen (M.fixingSubgroup : Set Gal(Ω/K)) ↔ FiniteDimensional K M := by
   refine ⟨fun hopen ↦ ?_, fun _ ↦ M.fixingSubgroup_isOpen⟩
+  have := (le_separableClosure_iff K Ω M).mp hM
   have := Subgroup.quotient_finite_of_isOpen M.fixingSubgroup hopen
   have : M.fixingSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   apply Module.finite_of_finrank_pos
-  rw [finrank_eq_fixingSubgroup_index_of_le_separableClosure M hM]
+  rw [finrank_eq_fixingSubgroup_index_of_normal M]
   exact Nat.pos_of_ne_zero (Subgroup.index_ne_zero (H := M.fixingSubgroup))
 
 /-- The separable part of the fixed field of an open subgroup of a normal extension is finite

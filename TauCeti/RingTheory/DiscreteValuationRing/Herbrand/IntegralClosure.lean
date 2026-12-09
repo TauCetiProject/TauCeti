@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.Basic
 public import TauCeti.RingTheory.LocalRing.Herbrand.IntegralClosure
 import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.RingTheory.IntegralClosure.Action.Basic
 import TauCeti.RingTheory.IntegralClosure.Action.EmbeddingSubgroup
 
