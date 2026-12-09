@@ -38,10 +38,10 @@ namespace TauCeti.Comodule
 universe u v w x y z
 
 variable {R : Type u} [CommRing R] (A : Type v) [CommRing A] [Algebra R A]
-variable {C : Type w} [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Flat R C]
-variable {D : Type x} [AddCommGroup D] [Module R D] [Coalgebra R D]
+variable {C : Type w} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+variable {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]
 variable (f : C →ₗc[R] D)
-variable {M : Type y} [AddCommGroup M] [Module R M] [Comodule R D M]
+variable {M : Type y} [AddCommMonoid M] [Module R M] [Comodule R D M]
 
 attribute [local instance] cofree baseChange
 
@@ -132,6 +132,10 @@ theorem mem_induced_baseChange_iff [Module.Flat R A] {t : A ⊗[R] (M ⊗[R] C)}
     rw [Subcomodule.mem_toSubmodule, mem_induced_iff, LinearMap.mem_eqLocus]
     dsimp only [l, r]
     rw [Hom.coe_toLinearMap, Hom.cofreeLift_lTensor_apply]
+  -- Mathlib's flat equalizer lemmas are stated for additive groups; over a ring every module
+  -- is one, so the group structure is derived from the scalars.
+  let : AddCommGroup (M ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup ((M ⊗[R] D) ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
   rw [h, LinearMap.eqLocus_eq_ker_sub, ← LinearMap.ker_baseChange,
     LinearMap.mem_ker, LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
   exact mem_induced_distribBaseChange_iff A f t
@@ -232,7 +236,7 @@ theorem inducedEval_inducedBaseChangeHom (t : A ⊗[R] induced f M) :
     rw [cofreeBaseChangeHom_apply] at h
     simpa only [LinearMap.baseChange_tmul, Hom.coe_toLinearMap, inducedEval_apply] using h
 
-variable {N : Type z} [AddCommGroup N] [Module R N] [Comodule R D N]
+variable {N : Type z} [AddCommMonoid N] [Module R N] [Comodule R D N]
 
 omit [Module.Flat R A] in
 /-- Base change of induction is natural in the coefficient comodule. -/
