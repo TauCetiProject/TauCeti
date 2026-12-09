@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Coproduct
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.Right
 
@@ -44,6 +45,10 @@ coderived category.
 * `TauCeti.CurvedDGRightModuleCat.RightResolution.sumTotalLof` and
   `TauCeti.CurvedDGRightModuleCat.RightResolution.sumTotalComponent`: the inclusion of the
   `n`-th summand `J_n` and the `n`-th component `Tot^⊕(r) →ₗ[Aᵐᵒᵖ] J_n`.
+* `TauCeti.CurvedDGRightModuleCat.RightResolution.sumTotalToGradedIso` and
+  `TauCeti.CurvedDGRightModuleCat.RightResolution.sumTotalToSigmaIso`: the identifications of
+  `toGradedModuleCat r.sumTotal` with the degreewise graded direct sum `⨁ₙ J_n[-n]` and with the
+  categorical coproduct `∐ (fun n ↦ toGradedModuleCat (J_n[-n]))`.
 * `TauCeti.CurvedDGRightModuleCat.RightResolution.sumTotalCoaug`: the closed coaugmentation
   `M ⟶ Tot^⊕(r)`.
 
@@ -90,6 +95,13 @@ variable {M : CurvedDGRightModuleCat.{u, u, u} h} (r : RightResolution M)
 
 /-! ### Direct-sum totalization and coaugmentation -/
 
+private theorem negOnePow_neg_succ (k : ℕ) :
+    (-((k + 1 : ℕ) : ℤ)).negOnePow = -(k : ℤ).negOnePow := by
+  rw [Int.negOnePow_neg, Nat.cast_add, Nat.cast_one, Int.negOnePow_succ]
+
+private theorem add_one_add_neg_succ (p : ℤ) (k : ℕ) : p + 1 + -((k + 1 : ℕ) : ℤ) = p - k := by
+  push_cast; ring
+
 /-- The direct sum `⨁ₙ J_n[-n]` with the summandwise differential, the underlying object of the
 direct-sum totalization before adding the horizontal differential. -/
 private noncomputable abbrev sumTotalSum : CurvedDGRightModuleCat.{u, u, u} h :=
@@ -121,7 +133,8 @@ private theorem sumTotalHorizontal_mem {p : ℤ}
   rw [directSum_grading] at hy ⊢
   refine InternalGrading.toModule_mem_of_mem_directSumPiece G _ _ (fun n x hx ↦ ?_) hy
   rw [InternalGrading.ofDecomposition_piece, shift_grading] at hx
-  have heq : p + 1 + -((n.down + 1 : ℕ) : ℤ) = p + -(n.down : ℤ) := by push_cast; ring
+  have heq : p + 1 + -((n.down + 1 : ℕ) : ℤ) = p + -(n.down : ℤ) :=
+    (add_one_add_neg_succ p n.down).trans (sub_eq_add_neg _ _)
   have hδ : closedHom (r.diff n.down) x ∈ (G (ULift.up (n.down + 1))).piece (p + 1) := by
     rw [InternalGrading.ofDecomposition_piece, shift_grading]
     exact heq ▸ closedHom_mem (r.diff n.down) hx
@@ -152,10 +165,7 @@ private theorem directSum_differential_sumTotalHorizontal_add
       r.sumTotalHorizontal_lof n.down x, r.sumTotalHorizontal_lof n.down, lof_eq_of Aᵐᵒᵖ,
       directSum_differential_of, ← lof_eq_of Aᵐᵒᵖ, ← map_add]
     simp only [shift_differential_apply, map_zsmul_unit, differential_closedHom]
-    have hs : (-((n.down + 1 : ℕ) : ℤ)).negOnePow = -(-(n.down : ℤ)).negOnePow := by
-      rw [Nat.cast_add, Nat.cast_one, neg_add, Int.negOnePow_add, Int.negOnePow_neg 1,
-        Int.negOnePow_one, mul_neg_one]
-    rw [hs, Units.neg_smul, neg_add_cancel, map_zero]
+    rw [negOnePow_neg_succ, ← Int.negOnePow_neg, Units.neg_smul, neg_add_cancel, map_zero]
   | add y z hy hz =>
     rw [map_add, map_add, map_add, map_add, add_add_add_comm, hy, hz, add_zero]
 
@@ -343,6 +353,71 @@ theorem sumTotalComponent_differential_succ (n : ℕ) (y : r.sumTotal) :
     simp only [map_add, smul_add, hx, hy]
     abel
 
+/-! ### The underlying graded module -/
+
+/-- Forgetting the differential of `r.sumTotal` recovers the degreewise graded direct sum
+`⨁ₙ toGradedModuleCat ((r.term n)[-n])`. -/
+noncomputable def sumTotalToGradedIso :
+    toGradedModuleCat r.sumTotal ≅
+      GradedModuleCat.directSumObj fun n : ULift.{u} ℕ ↦
+        toGradedModuleCat ((r.term n.down).shift (-(n.down : ℤ))) :=
+  GradedModuleCat.isoMk r.sumTotalEquiv fun p y ↦ by
+    change y ∈ (toGradedModuleCat r.sumTotal).grading.piece p ↔
+      r.sumTotalEquiv y ∈ (GradedModuleCat.directSumObj fun n : ULift.{u} ℕ ↦
+        toGradedModuleCat ((r.term n.down).shift (-(n.down : ℤ)))).grading.piece p
+    rw [toGradedModuleCat_piece, sumTotalEquiv_mem_iff, mem_directSum_grading_iff,
+      InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff]
+    simp only [toGradedModuleCat_piece]
+
+/-- On elements, each component of `sumTotalToGradedIso.hom` is `sumTotalComponent`. -/
+@[simp]
+theorem sumTotalToGradedIso_hom_apply (y : toGradedModuleCat r.sumTotal) (n : ULift.{u} ℕ) :
+    r.sumTotalToGradedIso.hom.hom y n = r.sumTotalComponent n.down y := by
+  rw [sumTotalToGradedIso, GradedModuleCat.isoMk_hom_hom, sumTotalComponent_eq]
+  rfl
+
+/-- On elements, `sumTotalToGradedIso.inv` has the given components. -/
+@[simp]
+theorem sumTotalToGradedIso_inv_apply (n : ℕ)
+    (y : GradedModuleCat.directSumObj fun k : ULift.{u} ℕ ↦
+      toGradedModuleCat ((r.term k.down).shift (-(k.down : ℤ)))) :
+    r.sumTotalComponent n (r.sumTotalToGradedIso.inv.hom y) = y ⟨n⟩ := by
+  rw [sumTotalToGradedIso, GradedModuleCat.isoMk_inv_hom, sumTotalComponent_eq]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  rfl
+
+/-- The underlying graded right module of `r.sumTotal` is isomorphic to the categorical coproduct
+`∐ (fun n : ULift ℕ ↦ toGradedModuleCat ((r.term n.down)[-n.down]))`. -/
+noncomputable def sumTotalToSigmaIso :
+    toGradedModuleCat r.sumTotal ≅
+      ∐ fun n : ULift.{u} ℕ ↦ toGradedModuleCat ((r.term n.down).shift (-(n.down : ℤ))) :=
+  r.sumTotalToGradedIso ≪≫
+    (colimit.isoColimitCocone
+      ⟨GradedModuleCat.coproductCofan _, GradedModuleCat.coproductCofanIsColimit _⟩).symm
+
+/-- Composing the `n`-th categorical coproduct injection with `sumTotalToSigmaIso.inv` gives the
+`n`-th degreewise direct-sum injection composed with `sumTotalToGradedIso.inv`. -/
+@[reassoc (attr := simp)]
+theorem ι_sumTotalToSigmaIso_inv (n : ULift.{u} ℕ) :
+    Sigma.ι (fun k : ULift.{u} ℕ ↦
+        toGradedModuleCat ((r.term k.down).shift (-(k.down : ℤ)))) n ≫
+        r.sumTotalToSigmaIso.inv =
+      (GradedModuleCat.coproductCofan _).inj n ≫ r.sumTotalToGradedIso.inv := by
+  rw [sumTotalToSigmaIso, Iso.trans_inv, Iso.symm_inv, colimit.isoColimitCocone_ι_hom_assoc]
+  rfl
+
+/-- On elements, `sumTotalToSigmaIso.inv` sends the `n`-th categorical coproduct injection to the
+`n`-th summand inclusion `sumTotalLof`. -/
+@[simp]
+theorem sumTotalToSigmaIso_inv_ι_apply (n : ULift.{u} ℕ)
+    (x : toGradedModuleCat ((r.term n.down).shift (-(n.down : ℤ)))) :
+    r.sumTotalToSigmaIso.inv.hom ((Sigma.ι (fun k : ULift.{u} ℕ ↦
+        toGradedModuleCat ((r.term k.down).shift (-(k.down : ℤ)))) n).hom x) =
+      r.sumTotalLof n.down x := by
+  rw [← LinearMap.comp_apply, ← GradedModuleCat.hom_comp, ι_sumTotalToSigmaIso_inv,
+    GradedModuleCat.hom_comp, LinearMap.comp_apply, GradedModuleCat.hom_coproductCofan_inj]
+  rfl
+
 /-- The closed coaugmentation `K_0 ⟶ Tot^⊕(r)`, given by `ι_0` into the `0`-th summand. -/
 private noncomputable def sumTotalCoaugZero :
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (r.cosyzygy 0) ⟶
@@ -382,8 +457,8 @@ theorem closedHom_sumTotalCoaug_injective : Function.Injective (closedHom r.sumT
 
 /-- The closed coaugmentation `M ⟶ Tot^⊕(r)` of a right resolution is a monomorphism. -/
 instance mono_sumTotalCoaug : Mono r.sumTotalCoaug :=
-  (forgetDifferential (h := h)).mono_of_mono_map
-    ((GradedModuleCat.mono_iff_injective _).2 r.closedHom_sumTotalCoaug_injective)
+  (forgetDifferential (h := h)).mono_of_mono_map ((GradedModuleCat.mono_iff_injective _).2
+    (by rw [forgetDifferential_map_hom]; exact r.closedHom_sumTotalCoaug_injective))
 
 
 /-! ### Smart truncations and coacyclicity of `cone sumTotalCoaug` -/
@@ -458,9 +533,7 @@ private theorem cosyzygySum_lof_mem {p : ℤ} {k : ℕ} {a : r.cosyzygy (k + 1)}
         (fun n : ULift.{u} ℕ ↦ (r.cosyzygy (n.down + 1)).shift (-((n.down + 1 : ℕ) : ℤ))) ⟨k⟩ a ∈
       r.cosyzygySum.grading (p + 1) := by
   have ha' : a ∈ ((r.cosyzygy (k + 1)).shift (-((k + 1 : ℕ) : ℤ))).grading (p + 1) := by
-    rw [shift_grading]
-    have heq : p + 1 + -((k + 1 : ℕ) : ℤ) = p - k := by push_cast; ring
-    rwa [heq]
+    rwa [shift_grading, add_one_add_neg_succ]
   have hmem := closedHom_mem (closedDirectSumι
     (fun n : ULift.{u} ℕ ↦ (r.cosyzygy (n.down + 1)).shift (-((n.down + 1 : ℕ) : ℤ))) ⟨k⟩) ha'
   rwa [closedHom_closedDirectSumι] at hmem
@@ -519,10 +592,6 @@ private theorem truncLin_mem {p : ℤ} (k : ℕ) {y : r.sumTotal} (hy : y ∈ r.
   · exact Submodule.zero_mem _
 
 
-private theorem negOnePow_neg_succ (k : ℕ) :
-    (-((k + 1 : ℕ) : ℤ)).negOnePow = -(k : ℤ).negOnePow := by
-  rw [Int.negOnePow_neg, Nat.cast_add, Nat.cast_one, Int.negOnePow_succ]
-
 private theorem cosyzygySum_differential_lof (k : ℕ) (a : r.cosyzygy (k + 1)) :
     r.cosyzygySum.differential (lof Aᵐᵒᵖ (ULift.{u} ℕ)
         (fun n : ULift.{u} ℕ ↦ (r.cosyzygy (n.down + 1)).shift (-((n.down + 1 : ℕ) : ℤ))) ⟨k⟩ a) =
@@ -552,8 +621,10 @@ private theorem truncMap_differential_snd (k : ℕ) (x : r.cosyzygy 0) (y : r.su
       have h3 : ¬k < n := by omega
       simp only [r.sumTotalComponent_sumTotalLof_of_ne h1, h2, h3, ↓reduceIte, map_zero,
         smul_zero, add_zero]
-    · simp only [sumTotalComponent_sumTotalLof_self, lt_add_iff_pos_right, Nat.lt_one_iff,
-        pos_of_gt, lt_irrefl, ↓reduceIte, map_zero, add_zero, closedHom_diff_apply]
+    · have h1 : n < n + 1 := by omega
+      have h2 : ¬n < n := by omega
+      simp only [sumTotalComponent_sumTotalLof_self, h1, h2, ↓reduceIte, map_zero, add_zero,
+        closedHom_diff_apply]
       abel
     · have h1 : n + 1 ≠ k + 1 := by omega
       have h2 : k < n + 1 := by omega
@@ -863,9 +934,61 @@ private theorem isZero_homotopy_truncGap (k : ℕ) :
     IsZero (DGHomotopyCategory.of R (r.truncGap k)) :=
   isZero_homotopy_cone_isIso _
 
-private theorem closedHom_π_succ_sumTotalComponent_kernelι (k : ℕ) (c : r.truncObj k) :
+private theorem closedHom_π_sumTotalComponent_kernelι (k : ℕ) (c : r.truncObj k) :
     closedHom (r.π k) (r.sumTotalComponent k (closedHom (kernelι (r.truncMap k)) c).2) = 0 :=
   ((r.truncMap_eq_zero_iff k _).1 (r.truncMap_kernelι_apply k c)).1
+
+/-- The top component `F_k →ₗ[Aᵐᵒᵖ] ker π_k` of the `k`-th smart truncation, sending `(x, y)` to
+`y_k`. -/
+private noncomputable def truncTopLin (k : ℕ) : r.truncObj k →ₗ[Aᵐᵒᵖ] kernelObj (r.π k) :=
+  (kernelEquiv (r.π k)).symm.toLinearMap.comp
+    (LinearMap.codRestrict (LinearMap.ker (closedHom (r.π k)))
+      ((r.sumTotalComponent k).comp ((LinearMap.snd Aᵐᵒᵖ (r.cosyzygy 0) r.sumTotal).comp
+        (closedHom (kernelι (r.truncMap k)))))
+      (r.closedHom_π_sumTotalComponent_kernelι k))
+
+private theorem closedHom_kernelι_truncTopLin (k : ℕ) (c : r.truncObj k) :
+    closedHom (kernelι (r.π k)) (r.truncTopLin k c) =
+      r.sumTotalComponent k (closedHom (kernelι (r.truncMap k)) c).2 :=
+  closedHom_kernelι_kernelEquiv_symm _ _
+
+private theorem closedHom_kernelι_truncTopLin_truncMk (k : ℕ) (u : cone r.sumTotalCoaugZero)
+    (hu : closedHom (r.truncMap k) u = 0) :
+    closedHom (kernelι (r.π k)) (r.truncTopLin k (r.truncMk k u hu)) =
+      r.sumTotalComponent k u.2 := by
+  rw [closedHom_kernelι_truncTopLin, closedHom_kernelι_truncMk]
+
+/-- The top component of an element of degree `p` of `F_k` has degree `p` in `(ker π_k)[-k]`. -/
+private theorem truncTopLin_mem {p : ℤ} (k : ℕ) {c : r.truncObj k}
+    (hc : c ∈ (r.truncObj k).grading p) :
+    r.truncTopLin k c ∈ ((kernelObj (r.π k)).shift (-(k : ℤ))).grading p := by
+  have hu := closedHom_mem (kernelι (r.truncMap k)) hc
+  rw [cone_grading, Submodule.mem_prod, mem_sumTotal_grading_iff] at hu
+  have hmem := hu.2 k
+  rw [← closedHom_kernelι_truncTopLin, sub_eq_add_neg, hom_kernelι] at hmem
+  rwa [shift_grading, mem_kernelObj_grading_iff]
+
+/-- The top component of the differential of an element of `F_k`, computed in the cone. -/
+private theorem closedHom_kernelι_truncTopLin_differential (k : ℕ) (c : r.truncObj k) :
+    closedHom (kernelι (r.π k)) (r.truncTopLin k ((r.truncObj k).differential c)) =
+      r.sumTotalComponent k
+          (closedHom r.sumTotalCoaugZero (closedHom (kernelι (r.truncMap k)) c).1) +
+        r.sumTotalComponent k
+          (r.sumTotal.differential (closedHom (kernelι (r.truncMap k)) c).2) := by
+  rw [closedHom_kernelι_truncTopLin, ← differential_closedHom, cone_differential_apply, map_add]
+
+private theorem truncGap_differential_fst (k : ℕ) (v : r.truncGap k) :
+    ((r.truncGap k).differential v).1 =
+      -((-(k : ℤ)).negOnePow • (r.cosyzygy k).differential v.1) := by
+  rw [cone_differential_apply, shift_differential_apply]
+
+private theorem closedHom_kernelι_truncGap_differential_snd (k : ℕ) (v : r.truncGap k) :
+    closedHom (kernelι (r.π k)) ((r.truncGap k).differential v).2 =
+      closedHom (r.ι k) v.1 +
+        (-(k : ℤ)).negOnePow • (r.term k).differential (closedHom (kernelι (r.π k)) v.2) := by
+  rw [cone_differential_apply, map_add, closedHom_closedShiftFunctor_map,
+    closedHom_kernelι_cosyzygyToKernel_apply, shift_differential_apply, map_zsmul_unit,
+    ← differential_closedHom]
 
 /-- The underlying map of the quotient `F_{k+1} ⟶ F_{k+1} / F_k`, sending `(x, y)` to
 `(π_k(y_k), y_{k+1})`. -/
@@ -874,21 +997,16 @@ private noncomputable def truncQuotLin (k : ℕ) :
   ((closedHom (r.π k) : r.term k →ₗ[Aᵐᵒᵖ] r.cosyzygy (k + 1)).comp
       ((r.sumTotalComponent k).comp ((LinearMap.snd Aᵐᵒᵖ (r.cosyzygy 0) r.sumTotal).comp
         (closedHom (kernelι (r.truncMap (k + 1))))))).prod
-    ((kernelEquiv (r.π (k + 1))).symm.toLinearMap.comp
-      (LinearMap.codRestrict (LinearMap.ker (closedHom (r.π (k + 1))))
-        ((r.sumTotalComponent (k + 1)).comp ((LinearMap.snd Aᵐᵒᵖ (r.cosyzygy 0) r.sumTotal).comp
-          (closedHom (kernelι (r.truncMap (k + 1))))))
-        fun c ↦ r.closedHom_π_succ_sumTotalComponent_kernelι (k + 1) c))
+    (r.truncTopLin (k + 1))
 
 private theorem truncQuotLin_fst (k : ℕ) (c : r.truncObj (k + 1)) :
     (r.truncQuotLin k c).1 = closedHom (r.π k)
       (r.sumTotalComponent k (closedHom (kernelι (r.truncMap (k + 1))) c).2) :=
   rfl
 
-private theorem closedHom_kernelι_truncQuotLin_snd (k : ℕ) (c : r.truncObj (k + 1)) :
-    closedHom (kernelι (r.π (k + 1))) (r.truncQuotLin k c).2 =
-      r.sumTotalComponent (k + 1) (closedHom (kernelι (r.truncMap (k + 1))) c).2 :=
-  closedHom_kernelι_kernelEquiv_symm _ _
+private theorem truncQuotLin_snd (k : ℕ) (c : r.truncObj (k + 1)) :
+    (r.truncQuotLin k c).2 = r.truncTopLin (k + 1) c :=
+  rfl
 
 /-- The closed quotient map `F_{k+1} ⟶ cone(K_{k+1}[-(k+1)] ⟶ (ker π_{k+1})[-(k+1)])` with kernel
 `F_k`. -/
@@ -897,32 +1015,23 @@ private noncomputable def truncQuot (k : ℕ) :
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (r.truncGap (k + 1)) :=
   closedHomOf (r.truncQuotLin k)
     (fun p c hc ↦ by
+      rw [cone_grading, Submodule.mem_prod]
+      refine ⟨?_, r.truncTopLin_mem (k + 1) hc⟩
       have hu := closedHom_mem (kernelι (r.truncMap (k + 1))) hc
       rw [cone_grading, Submodule.mem_prod, mem_sumTotal_grading_iff] at hu
-      rw [cone_grading, Submodule.mem_prod, shift_grading, shift_grading]
-      refine ⟨?_, ?_⟩
-      · rw [truncQuotLin_fst]
-        have heq : p + 1 + -((k + 1 : ℕ) : ℤ) = p - k := by push_cast; ring
-        rw [heq]
-        exact closedHom_mem (r.π k) (hu.2 k)
-      · have hmem := hu.2 (k + 1)
-        rw [← closedHom_kernelι_truncQuotLin_snd, sub_eq_add_neg] at hmem
-        rw [mem_kernelObj_grading_iff]
-        rwa [hom_kernelι] at hmem)
+      rw [truncQuotLin_fst, shift_grading, add_one_add_neg_succ]
+      exact closedHom_mem (r.π k) (hu.2 k))
     (fun c ↦ by
       apply Prod.ext
-      · rw [cone_differential_apply, truncQuotLin_fst, truncQuotLin_fst, ← differential_closedHom,
-          cone_differential_apply, map_add, map_add, closedHom_π_sumTotalComponent_coaugZero,
-          closedHom_π_sumTotalComponent_differential, zero_add, shift_differential_apply,
-          negOnePow_neg_succ, Units.neg_smul, neg_neg]
+      · rw [truncGap_differential_fst, truncQuotLin_fst, truncQuotLin_fst,
+          ← differential_closedHom, cone_differential_apply, map_add, map_add,
+          closedHom_π_sumTotalComponent_coaugZero, closedHom_π_sumTotalComponent_differential,
+          zero_add, negOnePow_neg_succ, Units.neg_smul, neg_neg]
       · apply closedHom_kernelι_injective
-        rw [cone_differential_apply, map_add, closedHom_kernelι_truncQuotLin_snd,
-          closedHom_closedShiftFunctor_map, closedHom_kernelι_cosyzygyToKernel_apply,
-          shift_differential_apply, map_zsmul_unit, ← differential_closedHom,
-          closedHom_kernelι_truncQuotLin_snd, ← differential_closedHom, cone_differential_apply]
-        simp only [map_add, sumTotalComponent_coaugZero_succ, zero_add,
-          sumTotalComponent_differential_succ, closedHom_diff_apply, truncQuotLin_fst,
-          Int.negOnePow_neg]
+        rw [closedHom_kernelι_truncGap_differential_snd, truncQuotLin_snd, truncQuotLin_snd,
+          closedHom_kernelι_truncTopLin_differential, closedHom_kernelι_truncTopLin,
+          sumTotalComponent_coaugZero_succ, zero_add, sumTotalComponent_differential_succ,
+          closedHom_diff_apply, truncQuotLin_fst, Int.negOnePow_neg]
         abel)
 
 private theorem closedHom_truncQuot_apply (k : ℕ) (c : r.truncObj (k + 1)) :
@@ -939,7 +1048,7 @@ private theorem truncIncl_comp_truncQuot (k : ℕ) : r.truncIncl k ≫ r.truncQu
   · rw [truncQuotLin_fst, closedHom_kernelι_truncIncl_apply]
     exact hc.1
   · apply closedHom_kernelι_injective
-    rw [closedHom_kernelι_truncQuotLin_snd, closedHom_kernelι_truncIncl_apply,
+    rw [truncQuotLin_snd, closedHom_kernelι_truncTopLin, closedHom_kernelι_truncIncl_apply,
       hc.2 (k + 1) (Nat.lt_succ_self k), Prod.snd_zero, map_zero]
 
 /-- Consecutive smart truncations fit into a short exact sequence
@@ -948,9 +1057,9 @@ private theorem truncQuot_shortExact (k : ℕ) :
     (ShortComplex.mk (r.truncIncl k) (r.truncQuot k)
       (r.truncIncl_comp_truncQuot k)).ShortExact := by
   refine shortExact_iff.2 ⟨fun c₁ c₂ hc ↦ ?_, fun ab ↦ ?_, fun c ↦ ⟨fun hc ↦ ?_, ?_⟩⟩
-  · have hc' : closedHom (r.truncIncl k) c₁ = closedHom (r.truncIncl k) c₂ := hc
+  · dsimp only at hc
     apply closedHom_kernelι_injective
-    have h := congrArg (closedHom (kernelι (r.truncMap (k + 1)))) hc'
+    have h := congrArg (closedHom (kernelι (r.truncMap (k + 1)))) hc
     rwa [closedHom_kernelι_truncIncl_apply, closedHom_kernelι_truncIncl_apply] at h
   · obtain ⟨a, b⟩ := ab
     obtain ⟨y, hy⟩ := r.closedHom_π_surjective k a
@@ -971,7 +1080,7 @@ private theorem truncQuot_shortExact (k : ℕ) :
         sumTotalComponent_sumTotalLof_self, r.sumTotalComponent_sumTotalLof_of_ne hk1, add_zero,
         hy]
     · apply closedHom_kernelι_injective
-      rw [closedHom_kernelι_truncQuotLin_snd, closedHom_kernelι_truncMk, map_add,
+      rw [truncQuotLin_snd, closedHom_kernelι_truncTopLin_truncMk, map_add,
         r.sumTotalComponent_sumTotalLof_of_ne hk1.symm, sumTotalComponent_sumTotalLof_self,
         zero_add]
   · rw [closedHom_truncQuot_apply] at hc
@@ -979,7 +1088,7 @@ private theorem truncQuot_shortExact (k : ℕ) :
     have h1 : closedHom (r.π k) (r.sumTotalComponent k v.2) = 0 := by
       rw [hv, ← truncQuotLin_fst, hc, Prod.fst_zero]
     have h2 : r.sumTotalComponent (k + 1) v.2 = 0 := by
-      rw [hv, ← closedHom_kernelι_truncQuotLin_snd, hc, Prod.snd_zero, map_zero]
+      rw [hv, ← closedHom_kernelι_truncTopLin, ← truncQuotLin_snd, hc, Prod.snd_zero, map_zero]
     have hv1 := ((r.truncMap_eq_zero_iff (k + 1) v).1 (r.truncMap_kernelι_apply (k + 1) c)).2
     have hvk : closedHom (r.truncMap k) v = 0 := by
       refine (r.truncMap_eq_zero_iff k v).2 ⟨h1, fun n hn ↦ ?_⟩
@@ -992,30 +1101,20 @@ private theorem truncQuot_shortExact (k : ℕ) :
   · rintro ⟨c₀, rfl⟩
     exact closedHom_apply_eq_zero_of_comp_eq_zero (r.truncIncl_comp_truncQuot k) c₀
 
-private theorem truncQuotZeroLin_mem (c : r.truncObj 0) :
-    r.sumTotalComponent 0 (closedHom (kernelι (r.truncMap 0)) c).2 ∈
-      LinearMap.ker (closedHom (r.π 0)) :=
-  r.closedHom_π_succ_sumTotalComponent_kernelι 0 c
-
 /-- The underlying map of the identification of the `0`-th smart truncation with
 `cone(K_0 ⟶ ker π_0)`, sending `(x, y)` to `(x, y_0)`. -/
 private noncomputable def truncQuotZeroLin : r.truncObj 0 →ₗ[Aᵐᵒᵖ] r.truncGap 0 :=
   ((LinearMap.fst Aᵐᵒᵖ (r.cosyzygy 0) r.sumTotal).comp
       (closedHom (kernelι (r.truncMap 0)))).prod
-    ((kernelEquiv (r.π 0)).symm.toLinearMap.comp
-      (LinearMap.codRestrict (LinearMap.ker (closedHom (r.π 0)))
-        ((r.sumTotalComponent 0).comp ((LinearMap.snd Aᵐᵒᵖ (r.cosyzygy 0) r.sumTotal).comp
-          (closedHom (kernelι (r.truncMap 0)))))
-        r.truncQuotZeroLin_mem))
+    (r.truncTopLin 0)
 
 private theorem truncQuotZeroLin_fst (c : r.truncObj 0) :
     (r.truncQuotZeroLin c).1 = (closedHom (kernelι (r.truncMap 0)) c).1 :=
   rfl
 
-private theorem closedHom_kernelι_truncQuotZeroLin_snd (c : r.truncObj 0) :
-    closedHom (kernelι (r.π 0)) (r.truncQuotZeroLin c).2 =
-      r.sumTotalComponent 0 (closedHom (kernelι (r.truncMap 0)) c).2 :=
-  closedHom_kernelι_kernelEquiv_symm _ _
+private theorem truncQuotZeroLin_snd (c : r.truncObj 0) :
+    (r.truncQuotZeroLin c).2 = r.truncTopLin 0 c :=
+  rfl
 
 /-- The closed identification of the `0`-th smart truncation with `cone(K_0 ⟶ ker π_0)`. -/
 private noncomputable def truncQuotZero :
@@ -1023,28 +1122,23 @@ private noncomputable def truncQuotZero :
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (r.truncGap 0) :=
   closedHomOf r.truncQuotZeroLin
     (fun p c hc ↦ by
+      rw [cone_grading, Submodule.mem_prod]
+      refine ⟨?_, r.truncTopLin_mem 0 hc⟩
       have hu := closedHom_mem (kernelι (r.truncMap 0)) hc
-      rw [cone_grading, Submodule.mem_prod, mem_sumTotal_grading_iff] at hu
-      rw [cone_grading, Submodule.mem_prod, shift_grading, shift_grading, Nat.cast_zero, neg_zero,
-        add_zero, add_zero]
-      refine ⟨hu.1, ?_⟩
-      have hmem := hu.2 0
-      rw [← closedHom_kernelι_truncQuotZeroLin_snd, Nat.cast_zero, sub_zero] at hmem
-      rw [mem_kernelObj_grading_iff]
-      rwa [hom_kernelι] at hmem)
+      rw [cone_grading, Submodule.mem_prod] at hu
+      rw [truncQuotZeroLin_fst, shift_grading, Nat.cast_zero, neg_zero, add_zero]
+      exact hu.1)
     (fun c ↦ by
       apply Prod.ext
-      · rw [cone_differential_apply, truncQuotZeroLin_fst, truncQuotZeroLin_fst,
-          ← differential_closedHom, cone_differential_apply, shift_differential_apply]
+      · rw [truncGap_differential_fst, truncQuotZeroLin_fst, truncQuotZeroLin_fst,
+          ← differential_closedHom, cone_differential_apply]
         simp only [Nat.cast_zero, neg_zero, Int.negOnePow_zero, one_smul]
       · apply closedHom_kernelι_injective
-        rw [cone_differential_apply, map_add, closedHom_kernelι_truncQuotZeroLin_snd,
-          closedHom_closedShiftFunctor_map, closedHom_kernelι_cosyzygyToKernel_apply,
-          shift_differential_apply, map_zsmul_unit, ← differential_closedHom,
-          closedHom_kernelι_truncQuotZeroLin_snd, ← differential_closedHom,
-          cone_differential_apply]
-        simp only [map_add, sumTotalComponent_coaugZero_zero, sumTotalComponent_differential_zero,
-          truncQuotZeroLin_fst, Nat.cast_zero, neg_zero, Int.negOnePow_zero, one_smul])
+        rw [closedHom_kernelι_truncGap_differential_snd, truncQuotZeroLin_snd,
+          truncQuotZeroLin_snd, closedHom_kernelι_truncTopLin_differential,
+          closedHom_kernelι_truncTopLin, sumTotalComponent_coaugZero_zero,
+          sumTotalComponent_differential_zero, truncQuotZeroLin_fst]
+        simp only [Nat.cast_zero, neg_zero, Int.negOnePow_zero, one_smul])
 
 private theorem closedHom_truncQuotZero_apply (c : r.truncObj 0) :
     closedHom r.truncQuotZero c = r.truncQuotZeroLin c := by
@@ -1061,8 +1155,8 @@ private instance isIso_truncQuotZero : IsIso r.truncQuotZero := by
     · rw [← truncQuotZeroLin_fst, ← truncQuotZeroLin_fst, hc]
     · cases n with
       | zero =>
-        rw [← closedHom_kernelι_truncQuotZeroLin_snd, ← closedHom_kernelι_truncQuotZeroLin_snd,
-          hc]
+        rw [← closedHom_kernelι_truncTopLin, ← closedHom_kernelι_truncTopLin,
+          ← truncQuotZeroLin_snd, ← truncQuotZeroLin_snd, hc]
       | succ n => rw [hzero c₁ (n + 1) n.succ_pos, hzero c₂ (n + 1) n.succ_pos]
   · obtain ⟨a, b⟩ := ab
     let u : cone r.sumTotalCoaugZero := (a, r.sumTotalLof 0 (closedHom (kernelι (r.π 0)) b))
@@ -1076,7 +1170,7 @@ private instance isIso_truncQuotZero : IsIso r.truncQuotZero := by
     apply Prod.ext
     · rw [truncQuotZeroLin_fst, closedHom_kernelι_truncMk]
     · apply closedHom_kernelι_injective
-      rw [closedHom_kernelι_truncQuotZeroLin_snd, closedHom_kernelι_truncMk,
+      rw [truncQuotZeroLin_snd, closedHom_kernelι_truncTopLin_truncMk,
         sumTotalComponent_sumTotalLof_self]
 
 /-- Every smart truncation `F_k` is coacyclic: `F_0` is contractible, and `F_{k+1}` is an

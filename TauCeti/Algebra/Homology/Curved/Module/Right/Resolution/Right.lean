@@ -236,9 +236,9 @@ theorem closedHom_π_surjective (n : ℕ) : Function.Surjective (closedHom (r.π
   (shortExact_iff.1 (r.shortExact n)).2.1
 
 /-- The coaugmentation `M ⟶ J_0` is injective on elements. -/
-theorem closedHom_coaug_injective : Function.Injective (closedHom r.coaug) :=
-  (GradedModuleCat.mono_iff_injective _).1
-    (inferInstance : Mono ((forgetDifferential (h := h)).map r.coaug))
+theorem closedHom_coaug_injective : Function.Injective (closedHom r.coaug) := by
+  rw [← forgetDifferential_map_hom (h := h)]
+  exact (GradedModuleCat.mono_iff_injective _).1 inferInstance
 
 /-- In a right resolution, `closedHom (r.ι n)` and `closedHom (r.π n)` are exact. -/
 theorem exact_ι_π (n : ℕ) : Function.Exact (closedHom (r.ι n)) (closedHom (r.π n)) :=

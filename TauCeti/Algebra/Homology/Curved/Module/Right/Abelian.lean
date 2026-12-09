@@ -96,7 +96,7 @@ theorem isIso_of_bijective {M N : CurvedDGRightModuleCat.{u, u, u} h}
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N)
     (hf : Function.Bijective (closedHom f)) : IsIso f :=
   have : IsIso ((forgetDifferential (h := h)).map f) :=
-    (GradedModuleCat.isIso_iff_bijective _).2 hf
+    (GradedModuleCat.isIso_iff_bijective _).2 (by rwa [forgetDifferential_map_hom])
   isIso_of_reflects_iso f (forgetDifferential (h := h))
 
 /-- For an epimorphism `g` in the closed category of curved right modules, the short complex
