@@ -10,14 +10,14 @@ public import Mathlib.GroupTheory.Subgroup.Center
 import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
-# Central differences of wall transports
+# Central differences of wall path products
 
 On a common wall presentation, consider two labellings whose images in a
-central quotient agree wall by wall. Their relative transport is the transport
-of the pointwise differences in the kernel. The difference labelling is
-consistent when the original labellings are. For graded nilpotent labels,
-one can then test each homogeneous component by projecting the kernel-valued
-transport.
+central quotient agree wall by wall. The quotient of their wall path products
+is the image of the wall path product of their pointwise differences in the
+kernel. The difference labelling is consistent when the original labellings are.
+For graded nilpotent labels, one can then test each homogeneous component by
+projecting the kernel-valued path product.
 
 Adapted from `Mei/Geometry/Convex/Polyhedron/Path/CentralDifference.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -40,8 +40,9 @@ variable {V ι G H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite �
   {hc : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (c i) (c j)}
   {x y : WallComplement W}
 
-/-- A pointwise product of two labellings gives the product of their transports when
-the mapped correction labels commute with the other labels across all indices. -/
+/-- Multiplying a labelling by the mapped correction labelling on the left multiplies
+its wall path product by the mapped correction's wall path product on the left,
+provided the mapped correction labels commute with the other labels across all indices. -/
 theorem wallPathProduct_eq_map_mul_of_eq_mul (p : AdmissiblePLPath x y) (f : H →* G)
     (hcb : ∀ i j, Commute (f (c i)) (b j)) (ha' : ∀ i, a i = f (c i) * b i) :
     p.wallPathProduct ν a ha = f (p.wallPathProduct ν c hc) * p.wallPathProduct ν b hb := by
@@ -82,8 +83,8 @@ theorem IsConsistent.of_eq_mul (hA : IsConsistent ν a ha) (hB : IsConsistent ν
   exact mul_right_cancel (hp.symm.trans hq)
 
 /-- The differences between two labellings that agree in a central quotient form a
-kernel-valued labelling. Its transport maps to the quotient of the two original products,
-and is consistent whenever both original labellings are. -/
+kernel-valued labelling that is consistent whenever both original labellings are.
+Its wall path product maps to the quotient of the two original wall path products. -/
 theorem IsConsistent.exists_central_label_difference
     (hA : IsConsistent ν a ha) (hB : IsConsistent ν b hb)
     (f : G →* H) (hker : f.ker ≤ Subgroup.center G) (hab : ∀ i, f (a i) = f (b i)) :
