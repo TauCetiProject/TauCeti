@@ -33,15 +33,15 @@ public section
 
 namespace TauCeti
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
-  {W : Submodule R M} {β : M [⋀^Fin k]→ₗ[R] R}
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] {k : ℕ} {W : Submodule R M} {β : M [⋀^Fin k]→ₗ[R] N}
 
 /-- Adjoining a functional to a conormal form gives a form conormal to the
 intersection with its kernel. -/
 theorem alternatizeUncurryFin_smulRight_mem_conormalForms
-    (hβ : β ∈ W.conormalForms (Fin k) R) (l : M →ₗ[R] R) :
+    (hβ : β ∈ W.conormalForms (Fin k) N) (l : M →ₗ[R] R) :
     AlternatingMap.alternatizeUncurryFin (l.smulRight β) ∈
-      (W ⊓ l.ker).conormalForms (Fin (k + 1)) R := by
+      (W ⊓ l.ker).conormalForms (Fin (k + 1)) N := by
   classical
   rw [Submodule.mem_conormalForms] at hβ ⊢
   intro v j hj
@@ -59,7 +59,7 @@ theorem alternatizeUncurryFin_smulRight_mem_conormalForms
 /-- Contracting the extended form by a vector tangent to the original form's
 conormal subspace leaves only the term evaluating the functional at that vector. -/
 theorem curryLeft_alternatizeUncurryFin_smulRight_of_mem
-    (hβ : β ∈ W.conormalForms (Fin k) R) (l : M →ₗ[R] R) {n : M} (hn : n ∈ W) :
+    (hβ : β ∈ W.conormalForms (Fin k) N) (l : M →ₗ[R] R) {n : M} (hn : n ∈ W) :
     (AlternatingMap.alternatizeUncurryFin (l.smulRight β)).curryLeft n = l n • β := by
   classical
   rw [Submodule.mem_conormalForms] at hβ
@@ -72,8 +72,8 @@ theorem curryLeft_alternatizeUncurryFin_smulRight_of_mem
   simp [hz]
 
 /-- The covector wedge is nonzero when its covector is nonzero on the tangent space. -/
-theorem alternatizeUncurryFin_smulRight_ne_zero [IsDomain R] {α : M [⋀^Fin k]→ₗ[R] R}
-    (hα : α ∈ W.conormalForms (Fin k) R) (hα0 : α ≠ 0) (l : M →ₗ[R] R)
+theorem alternatizeUncurryFin_smulRight_ne_zero [IsCancelMulZero R] [Module.IsTorsionFree R N]
+    {α : M [⋀^Fin k]→ₗ[R] N} (hα : α ∈ W.conormalForms (Fin k) N) (hα0 : α ≠ 0) (l : M →ₗ[R] R)
     (hl : ∃ n ∈ W, l n ≠ 0) :
     AlternatingMap.alternatizeUncurryFin (l.smulRight α) ≠ 0 := by
   obtain ⟨n, hn, hln⟩ := hl
