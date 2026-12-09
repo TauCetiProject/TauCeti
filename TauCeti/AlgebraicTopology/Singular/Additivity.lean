@@ -56,6 +56,8 @@ enters inductions over the open subsets of a space.
   singular homologies of the `X i`.
 * `TauCeti.toSSet_map_app_bijective_of_isEmbedding`: the singular simplices of a space are those of
   a family of embedded pieces with disjoint ranges that each simplex lands in.
+* `TauCeti.toSSet_map_subtypeVal_app_bijective_of_joined`: the singular simplices of a space are
+  those of the pieces of a partition of it into pieces closed under joining by paths.
 * `TauCeti.isColimitCofanSingularChainComplexOpens`,
   `TauCeti.isColimitCofanSingularHomologyOpens`: the same for a union of pairwise disjoint open
   subsets of a space.
@@ -254,6 +256,35 @@ lemma toSSet_map_app_bijective_of_isEmbedding (hg : ∀ i, IsEmbedding (g i))
 
 end Embedding
 
+section Joined
+
+open Function Set Topology
+
+variable {M : Type w} [TopologicalSpace M] (s : ι → Set M)
+
+/-- **The singular simplices of a space are those of the pieces of a partition closed under
+paths.** If `M` is partitioned into pairwise disjoint pieces `s i`, each closed under joining by
+paths, then in each degree every singular simplex of `M` comes from a unique piece and a unique
+singular simplex of that piece: the topological simplex is path connected. -/
+lemma toSSet_map_subtypeVal_app_bijective_of_joined (hs : Pairwise (Disjoint on s))
+    (hcover : ∀ x, ∃ i, x ∈ s i) (hjoined : ∀ i x y, Joined x y → x ∈ s i → y ∈ s i) :
+    Function.Bijective
+      (fun p : Σ i, (toSSet.obj (of (s i))).obj n ↦
+        (toSSet.map (ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).app n p.2) := by
+  refine toSSet_map_app_bijective_of_isEmbedding n
+    (fun i ↦ ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (fun _ ↦ .subtypeVal)
+    (fun i j hij ↦ ?_) fun τ ↦ ?_
+  · simpa only [Function.onFun, hom_ofHom, ContinuousMap.coe_mk, Subtype.range_coe] using hs hij
+  obtain ⟨x₀⟩ : Nonempty (StdSimplex ℝ (Fin (n.unop.len + 1))) := inferInstance
+  let f := toSSetObjEquiv (of M) n τ
+  obtain ⟨i, hi⟩ := hcover (f x₀)
+  refine ⟨i, ?_⟩
+  simp only [hom_ofHom, ContinuousMap.coe_mk, Subtype.range_coe]
+  rintro _ ⟨x, rfl⟩
+  exact hjoined i _ _ ((PathConnectedSpace.joined x₀ x).map f.continuous) hi
+
+end Joined
+
 section Opens
 
 open Function Set Topology TopologicalSpace
@@ -270,23 +301,18 @@ lemma toSSet_map_inclusion_app_bijective (hs : Pairwise (Disjoint on s)) : Funct
         p.2) := by
   have hs' : Pairwise (Disjoint on fun i ↦ (s i : Set M)) := fun i j hij ↦
     Opens.coe_disjoint.2 (hs hij)
-  have hrange (i : ι) :
-      range (Opens.inclusion (le_iSup s i)) = {x : ↥(⨆ i, s i) | (x : M) ∈ s i} := by
-    ext x
-    exact ⟨by rintro ⟨y, rfl⟩; exact y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   refine toSSet_map_app_bijective_of_isEmbedding n
     (fun i ↦ ofHom ⟨Opens.inclusion (le_iSup s i), continuous_inclusion _⟩)
     (fun i ↦ IsEmbedding.inclusion (le_iSup s i)) (fun i j hij ↦ ?_) fun τ ↦ ?_
-  · change Disjoint (range (Opens.inclusion (le_iSup s i)))
-      (range (Opens.inclusion (le_iSup s j)))
-    rw [hrange, hrange]
+  · simp only [Function.onFun, hom_ofHom, ContinuousMap.coe_mk]
+    rw [Set.range_inclusion (le_iSup s i), Set.range_inclusion (le_iSup s j)]
     exact Set.disjoint_left.2 fun x hi hj ↦ (hs' hij).ne_of_mem hi hj rfl
   obtain ⟨x₀⟩ : Nonempty (StdSimplex ℝ (Fin (n.unop.len + 1))) := inferInstance
   let f := toSSetObjEquiv (of ↥(⨆ i, s i)) n τ
   obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (f x₀).property
   refine ⟨i, ?_⟩
-  change _ ⊆ range (Opens.inclusion (le_iSup s i))
-  rw [hrange]
+  simp only [hom_ofHom, ContinuousMap.coe_mk]
+  rw [Set.range_inclusion (le_iSup s i)]
   rintro _ ⟨x, rfl⟩
   exact (isPreconnected_range (continuous_subtypeVal.comp f.continuous)).subset_of_subset_iUnion
     (fun j ↦ (s j).isOpen) hs'

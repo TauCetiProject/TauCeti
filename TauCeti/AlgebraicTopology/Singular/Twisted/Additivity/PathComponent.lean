@@ -22,8 +22,6 @@ of the second page of the Serre spectral sequence over a base that is not path c
 
 ## Main results
 
-* `TauCeti.toSSet_map_subtypeVal_app_bijective_of_joined`: the singular simplices of `X` are those
-  of the pieces of a partition of `X` into pieces closed under joining by paths.
 * `TauCeti.LocalCoefficientSystem.isColimitCofanTwistedHomologyOfJoined`: twisted homology is
   additive over such a partition.
 
@@ -47,28 +45,6 @@ variable {ι : Type v} {X : Type v} [TopologicalSpace X] (s : ι → Set X)
   (hs : Pairwise (Disjoint on s)) (hcover : ∀ x, ∃ i, x ∈ s i)
   (hjoined : ∀ i x y, Joined x y → x ∈ s i → y ∈ s i)
 
-include hs hcover hjoined in
-/-- **The singular simplices of a space are those of the pieces of a partition closed under
-paths.** If `X` is partitioned into pairwise disjoint pieces `s i`, each closed under joining by
-paths, then in each degree every singular simplex of `X` comes from a unique piece and a unique
-singular simplex of that piece: the topological simplex is path connected. -/
-lemma toSSet_map_subtypeVal_app_bijective_of_joined (n : SimplexCategoryᵒᵖ) : Function.Bijective
-    (fun p : Σ i, (toSSet.obj (TopCat.of (s i))).obj n ↦
-      (toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).app n p.2) := by
-  refine toSSet_map_app_bijective_of_isEmbedding n
-    (fun i ↦ TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (fun _ ↦ .subtypeVal)
-    (fun i j hij ↦ ?_) fun τ ↦ ?_
-  · change Disjoint (range ((↑) : s i → X)) (range ((↑) : s j → X))
-    simpa only [Subtype.range_coe] using hs hij
-  obtain ⟨x₀⟩ : Nonempty (StdSimplex ℝ (Fin (n.unop.len + 1))) := inferInstance
-  let f := toSSetObjEquiv (TopCat.of X) n τ
-  obtain ⟨i, hi⟩ := hcover (f x₀)
-  refine ⟨i, ?_⟩
-  change _ ⊆ range ((↑) : s i → X)
-  rw [Subtype.range_coe]
-  rintro _ ⟨x, rfl⟩
-  exact hjoined i _ _ ((PathConnectedSpace.joined x₀ x).map f.continuous) hi
-
 namespace LocalCoefficientSystem
 
 variable {R : Type u} [Ring R] (L : LocalCoefficientSystem.{u, v, max v w} R (TopCat.of X))
@@ -90,7 +66,7 @@ def isColimitCofanTwistedHomologyOfJoined (k : ℕ) :
     (HomologicalComplex.eval (ModuleCat.{max v w} R) (ComplexShape.down ℕ) n) _ _).symm
       (isColimitCofanTwistedChainComplexXOfBijective (fun i ↦ TopCat.of (s i))
         (fun _ ↦ TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) L n
-        (toSSet_map_subtypeVal_app_bijective_of_joined s hs hcover hjoined (Opposite.op ⦋n⦌)))
+        (toSSet_map_subtypeVal_app_bijective_of_joined (Opposite.op ⦋n⦌) s hs hcover hjoined))
 
 end LocalCoefficientSystem
 

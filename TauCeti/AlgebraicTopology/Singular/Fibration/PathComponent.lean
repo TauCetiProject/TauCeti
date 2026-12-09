@@ -38,10 +38,8 @@ regrouping the cells by path components
 `CategoryTheory.Limits.Cofan.isColimitOfIsColimitSigma`) splits the first page over `C` as the
 coproduct of the first pages over the `S_c`. Elsewhere the first pages vanish.
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.TopCat.serreSpectralSequenceSubcomplexMap`: the morphism from the Serre spectral
-  sequence over a subcomplex to the Serre spectral sequence over the whole complex.
 * `TauCeti.TopCat.isColimitCofanSerreSpectralSequencePathComponent`: the Serre spectral sequence
   over a CW base is the coproduct of the Serre spectral sequences over its path components.
 
@@ -70,16 +68,6 @@ variable (R : Type u) [Ring R] {E B : _root_.TopCat.{u}} [T2Space B] {p : E ⟶ 
 section Subcomplex
 
 variable {C D : Set B} [RelCWComplex C D]
-
-variable (p) in
-/-- **The Serre spectral sequence over a subcomplex maps to the one over the complex.** For a
-subcomplex `S` of a relative CW complex `C ⊆ B`, the preimages under `p` of the skeleta of `S` lie
-in those of `C`, which induces a morphism from the Serre spectral sequence of `p` over `S` to the
-Serre spectral sequence of `p` over `C`. -/
-abbrev serreSpectralSequenceSubcomplexMap (S : Subcomplex C) :
-    serreSpectralSequence (S : Set B) p R ⟶ serreSpectralSequence C p R :=
-  serreSpectralSequenceMap (S : Set B) C R (f := 𝟙 E) (g := 𝟙 B) (by simp) fun n _ hx ↦
-    skeletonLT_subcomplex_subset S n hx
 
 variable (p) in
 /-- The map from the relative homology of the pullback `(Pⱼ, ∂Pⱼ)` of `p` along the characteristic
