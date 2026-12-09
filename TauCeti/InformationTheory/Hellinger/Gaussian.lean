@@ -16,8 +16,8 @@ import TauCeti.Probability.Distributions.Gaussian.PDF
 
 For a variance `v ≠ 0`, the Hellinger affinity of the normal laws `N(a, v)` and `N(b, v)` is
 `exp (-(a - b)² / (8v))`: the geometric mean of the two densities is `exp (-(a - b)² / (8v))`
-times the density of `N((a + b)/2, v)`
-(`TauCeti.Probability.sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
+times the density of `N((a + b)/2, v)`, the case `α = 1/2` of
+`TauCeti.Probability.gaussianPDFReal_rpow_mul_rpow_one_sub`.
 
 The Gaussian sequence laws `⊗ⱼ N(θⱼ, v)` and `⊗ⱼ N(θ'ⱼ, v)` with `θ - θ'` finitely supported
 have the same factors off the support, so their affinity is the finite product of the coordinate
@@ -60,7 +60,14 @@ theorem hellingerAffinity_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) 
   have eb := gaussianReal_of_var_ne_zero b hv
   rw [hellingerAffinity_eq_integral_of_eq_withDensity ea eb
     (measurable_gaussianPDF a v).aemeasurable (measurable_gaussianPDF b v).aemeasurable]
-  simp only [toReal_gaussianPDF, Probability.sqrt_gaussianPDFReal_mul_gaussianPDFReal]
+  have h (x : ℝ) : √(gaussianPDFReal a v x * gaussianPDFReal b v x) =
+      Real.exp (-(a - b) ^ 2 / (8 * v)) * gaussianPDFReal ((a + b) / 2) v x := by
+    have := Probability.gaussianPDFReal_rpow_mul_rpow_one_sub a b v (1 / 2) x
+    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.mul_rpow (gaussianPDFReal_nonneg _ _ _)
+      (gaussianPDFReal_nonneg _ _ _), ← Real.sqrt_eq_rpow] at this
+    rw [this]
+    congr 2 <;> ring
+  simp only [toReal_gaussianPDF, h]
   rw [integral_const_mul, integral_gaussianPDFReal_eq_one _ hv, mul_one]
 
 /-- The squared Hellinger distance of the normal laws `N(a, v)` and `N(b, v)` with `v ≠ 0` is
