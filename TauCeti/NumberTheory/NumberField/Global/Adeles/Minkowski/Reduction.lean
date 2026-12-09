@@ -87,12 +87,17 @@ theorem exists_mem_closedAdeleBox_mul_twoInf_zpow_mul_eq_algebraMap (a : 𝔸[K]
     ∃ b ∈ closedAdeleBox K 1, ∃ ξ : K, ξ ≠ 0 ∧
       (a : 𝔸[K]) * ((twoInf K ^ N : 𝔸[K]ˣ) : 𝔸[K]) * b = algebraMap K 𝔸[K] ξ := by
   set t : 𝔸[K]ˣ := twoInf K ^ N
-  -- Minkowski's first theorem for the `1 × 1` matrix `a t` gives `0 ≠ ξ ∈ K` with
-  -- `(a t)⁻¹ ξ` in the open unit box
+  -- the `1 × 1` matrix `a t` has determinant of idele norm `|a|_𝔸 · (2 ^ [K : ℚ]) ^ N`
+  have hnorm : ((ideleNorm (GeneralLinearGroup.det (diagGL fun _ : Unit ↦ a * t)) : ℝ≥0) : ℝ) =
+      ((ideleNorm a : ℝ≥0) : ℝ) * ((2 : ℝ) ^ finrank ℚ K) ^ N := by
+    rw [det_diagGL, Fintype.prod_unique, map_mul, Units.val_mul, NNReal.coe_mul,
+      coe_ideleNorm_twoInf_zpow]
+  -- Minkowski's first theorem for `a t` gives `0 ≠ ξ ∈ K` with `(a t)⁻¹ ξ` in the open unit box
   obtain ⟨ξ, hξ0, hξ⟩ := Matrix.GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem
     (diagGL fun _ : Unit ↦ a * t) (by
-      rw [← NNReal.coe_lt_coe]
-      simpa [t, det_diagGL, coe_ideleNorm_twoInf, Int.norm_eq_abs] using h)
+      rw [← NNReal.coe_lt_coe, hnorm]
+      push_cast [Fintype.card_unit, pow_one, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
+      exact h)
   refine ⟨(((a * t)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] (ξ ()), ?_, ξ (),
     fun h ↦ hξ0 (funext fun u ↦ by rwa [Subsingleton.elim u ()]), ?_⟩
   · have h : _ ∈ adeleBox K 1 := hξ () (mem_univ _)
@@ -206,8 +211,12 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
         GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) i j =
         ((twoInf K ^ (-x j) : 𝔸[K]ˣ) : 𝔸[K]) *
           ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j)) i := by
-      simp only [Units.val_mul, ← map_inv, diagGL_coe, mul_diagonal]
-      simp [← _root_.zpow_neg, mul_comm, Matrix.mul_apply, mulVec, dotProduct, map_apply]
+      have hcol : ((map (algebraMap K 𝔸[K]) Y : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]).col j =
+          algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j :=
+        funext fun k ↦ by simp only [col_apply, GeneralLinearGroup.map_apply, Function.comp_apply]
+      -- the right diagonal factor scales column `j`, which is `y⁻¹` applied to the column `Y_j`
+      rw [Units.val_mul, Units.val_mul, ← map_inv, diagGL_coe, mul_diagonal, ← col_apply (_ * _),
+        col_mul_eq_mulVec_col, hcol, Pi.inv_apply, ← _root_.zpow_neg, mul_comm]
     rw [hentry]
     refine mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
     · rw [norm_fst_twoInf_zpow_mul_apply, _root_.zpow_neg, inv_mul_le_iff₀ (by positivity),

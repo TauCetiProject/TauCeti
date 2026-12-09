@@ -129,8 +129,8 @@ theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) 
         Set (InfiniteAdeleRing K)) ×ˢ (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])) := by
     -- membership in the product is membership of the two components
     ext a
-    refine and_congr ?_ Iff.rfl
-    simp
+    rw [mem_closedAdeleBox, Set.mem_prod, Set.mem_univ_pi, SetLike.mem_coe]
+    simp only [Metric.mem_closedBall, dist_zero_right]
   rw [hset]
   exact (isCompact_univ_pi hball).prod FiniteAdeleRing.isCompact_integralAdeles
 
