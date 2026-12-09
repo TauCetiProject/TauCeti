@@ -95,7 +95,7 @@ open Ideal IsDedekindDomain Module
 /-- Over a completely split rational prime of a CM field, a conjugate factor whose product
 with its conjugate has valuation one selects as many primes as there are infinite places. -/
 theorem card_conjugateFactor_places {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    {p : ℕ} [Fact p.Prime] {a : 𝓞 E} {c : ℤ}
+    {p : ℕ} {a : 𝓞 E} {c : ℤ}
     (hs : ((span {(p : ℤ)}).primesOver (𝓞 E)).ncard = finrank ℚ E)
     (hc : c ∉ span {(p : ℤ)})
     (hmul : a * ringOfIntegersComplexConj E a = algebraMap ℤ (𝓞 E) ((p : ℤ) * c))
@@ -104,6 +104,18 @@ theorem card_conjugateFactor_places {E : Type*} [Field E] [NumberField E] [IsCMF
     W.card = Fintype.card (InfinitePlace E) := by
   classical
   let P : Ideal ℤ := span {(p : ℤ)}
+  -- The zero ideal has just one prime above it, whereas the CM degree is positive and even.
+  have hp₀ : p ≠ 0 := by
+    rintro rfl
+    simp only [Nat.cast_zero, span_singleton_zero, primesOver_bot, Set.ncard_singleton,
+      IsTotallyComplex.finrank] at hs
+    omega
+  obtain ⟨Q, hQ⟩ := Set.nonempty_of_ncard_ne_zero (hs.trans_ne finrank_pos.ne')
+  have : Q.IsPrime := hQ.1
+  have : Q.LiesOver P := hQ.2
+  have hP : P.IsPrime := by rw [Q.over_def P]; infer_instance
+  let : Fact p.Prime := ⟨Nat.prime_iff_prime_int.mpr <|
+    (span_singleton_prime (Int.ofNat_ne_zero.mpr hp₀)).mp hP⟩
   have : Finite (P.primesOver (𝓞 E)) := (Algebra.QuasiFinite.finite_primesOver P).to_subtype
   have he (w : P.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 :=
     w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank P hs

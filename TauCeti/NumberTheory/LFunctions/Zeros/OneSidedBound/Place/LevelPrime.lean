@@ -94,7 +94,6 @@ cardinality. In particular the number of scalar ramification tests is the number
 infinite places, not the absolute degree of the host. -/
 theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (InfinitePlace E) := by
   classical
-  let : Fact D.N.Prime := ⟨D.prime_N⟩
   let : IsCMField E := IsCMField.of_isAbelianGalois E
   apply card_conjugateFactor_places D.ncard_primesOver_levelPrime (c := 1) (a := D.πN)
     (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h)))

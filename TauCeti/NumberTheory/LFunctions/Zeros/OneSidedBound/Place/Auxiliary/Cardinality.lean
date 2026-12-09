@@ -47,6 +47,8 @@ private theorem chosen_mul_complexConj [IsCMField E] :
     have h := complexConj_smul_algebraMap_ringOfIntegers E
       (ringOfIntegersComplexConj P.baseField D.πM)
     rw [D.auxiliaryLevelFactor_def]
+    -- On each ring of integers the Galois action and `ringOfIntegersComplexConj` both restrict
+    -- the same field automorphism. Use the ring-equivalence form to rewrite conjugation twice.
     change ringOfIntegersComplexConj E (ι (ringOfIntegersComplexConj P.baseField D.πM)) =
       ι (ringOfIntegersComplexConj P.baseField (ringOfIntegersComplexConj P.baseField D.πM)) at h
     rwa [ringOfIntegersComplexConj_apply_apply] at h
