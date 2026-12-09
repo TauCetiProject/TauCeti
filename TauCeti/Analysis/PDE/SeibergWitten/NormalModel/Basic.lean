@@ -467,6 +467,16 @@ theorem familyNormalModelConnection_add (Ξ₁ Ξ₂ Η₁ Η₂ : ℂ × ℂ �
   congr 1
   abel
 
+/-- The connection of the normal model of a family is homogeneous in the family. -/
+theorem familyNormalModelConnection_smul (c : ℝ) (Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    familyNormalModelConnection e (c • Ξ) (c • Η) = c • familyNormalModelConnection e Ξ Η := by
+  funext y
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
+  simp only [familyNormalModelConnection_apply, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul,
+    smul_apply]
+  ring
+
 variable {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 
 /-- The connection of the normal model of a family is differentiable where the family is. -/
@@ -573,6 +583,16 @@ theorem familyNormalModelSpinor_add (u₀ : positiveHalfSpinors o ρ)
   simp only [familyNormalModelSpinor_apply, Vortex.sectionValue_apply, Pi.add_apply,
     PiLp.add_apply, ofReal_add]
   module
+
+/-- A paired family whose section vanishes everywhere does not change the spinor of the normal
+model of a family: the spinor is `α_Ξ u₀ + α_Η β₀`, and `α_Η = 0`. -/
+theorem familyNormalModelSpinor_eq_of_sectionValue_eq_zero (u₀ : positiveHalfSpinors o ρ)
+    (Ξ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hΗ : ∀ p : ℂ × ℂ, Vortex.sectionValue (fun z ↦ Η (p.1, z)) p.2 = 0) :
+    familyNormalModelSpinor e u₀ Ξ Η = familyNormalModelSpinor e u₀ Ξ 0 := by
+  funext y
+  simp only [familyNormalModelSpinor_apply, Pi.zero_apply]
+  rw [hΗ (baseCoord e y, normalCoord e y), ← Pi.zero_def, Vortex.sectionValue_zero]
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The section `α_Ξ (w, z) = 2 (Ξ₂ + i Ξ₃)` of a family, as a function of `(w, z)`, is
