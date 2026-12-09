@@ -22,8 +22,10 @@ For lattice functions `v 0, …, v N`, a mesh `h` and a time step `k`, `timeInte
 polygonal interpolation `TauCeti.polygonalInterpolation 0 k N` of the points
 `m ↦ interp h (v m) x`, where each `interp h (v m)` is multilinear on each spatial cell. For
 `k > 0` it equals `interp h (v m)` at the time `m k`, `m ≤ N` (`timeInterp_natCast_mul`), and
-is affine in `t` between two such times (`timeInterp_eq_of_mem_Icc`). Through it the iterates
-of a difference scheme become functions on `[0, N k] × ℝⁿ`.
+is affine in `t` between two such times (`timeInterp_eq_of_mem_Icc`); at `t = 0` it is
+`interp h (v 0)` (`timeInterp_apply_zero`). It is linear in the sequence `v` (`timeInterp_zero`,
+`timeInterp_add`, `timeInterp_neg`, `timeInterp_sub`, `timeInterp_smul`, `map_timeInterp`).
+Through it the iterates of a difference scheme become functions on `[0, N k] × ℝⁿ`.
 
 Bounds on the values, on the forward differences in space and on the increments in time make the
 interpolant bounded and Lipschitz in `(t, x)` (`norm_timeInterp_le`, `norm_timeInterp_sub_le`),
@@ -71,6 +73,12 @@ theorem timeInterp_natCast_mul (h : ℝ) {k : ℝ} (hk : 0 < k) {N m : ℕ} (hm 
   simpa [timeInterp_def] using
     polygonalInterpolation_apply_grid (a := 0) (fun m ↦ interp h (v m) x) hk hm
 
+/-- At the time `0` the space-time interpolant is the interpolant of the initial level `v 0`. -/
+@[simp]
+theorem timeInterp_apply_zero (h : ℝ) {k : ℝ} (hk : 0 < k) (N : ℕ) (v : ℕ → (Fin n → ℤ) → E)
+    (x : EuclideanSpace ℝ (Fin n)) : timeInterp h k N v 0 x = interp h (v 0) x := by
+  simpa only [Nat.cast_zero, zero_mul] using timeInterp_natCast_mul h hk N.zero_le v x
+
 /-- **The affine formula on a time step.** On `[m k, (m + 1) k]`, for `m < N`, the space-time
 interpolant is the affine segment from the interpolant of `v m` to that of `v (m + 1)`. -/
 theorem timeInterp_eq_of_mem_Icc (h : ℝ) {k : ℝ} (hk : 0 < k) {N m : ℕ} (hm : m < N)
@@ -88,6 +96,49 @@ theorem map_timeInterp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →
     (N : ℕ) (v : ℕ → (Fin n → ℤ) → E) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     L (timeInterp h k N v t x) = timeInterp h k N (fun m j ↦ L (v m j)) t x := by
   simp only [timeInterp_def, map_polygonalInterpolation, map_interp]
+
+/-- The space-time interpolant of the zero sequence is zero. -/
+@[simp]
+theorem timeInterp_zero (h k : ℝ) (N : ℕ) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k N (0 : ℕ → (Fin n → ℤ) → E) t x = 0 := by
+  rw [timeInterp_def, ← polygonalInterpolation_zero (E := E) 0 k N t]
+  congr 1 with m
+  simp
+
+/-- The space-time interpolant of a sum of sequences is the sum of their interpolants. -/
+@[simp]
+theorem timeInterp_add (h k : ℝ) (N : ℕ) (v w : ℕ → (Fin n → ℤ) → E) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k N (v + w) t x = timeInterp h k N v t x + timeInterp h k N w t x := by
+  rw [timeInterp_def, timeInterp_def, timeInterp_def, ← polygonalInterpolation_add]
+  congr 1 with m
+  simp
+
+/-- The space-time interpolant of the negated sequence is the negated interpolant. -/
+@[simp]
+theorem timeInterp_neg (h k : ℝ) (N : ℕ) (v : ℕ → (Fin n → ℤ) → E) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : timeInterp h k N (-v) t x = -timeInterp h k N v t x := by
+  rw [timeInterp_def, timeInterp_def, ← polygonalInterpolation_neg]
+  congr 1 with m
+  simp
+
+/-- The space-time interpolant of a difference of sequences is the difference of their
+interpolants. -/
+@[simp]
+theorem timeInterp_sub (h k : ℝ) (N : ℕ) (v w : ℕ → (Fin n → ℤ) → E) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k N (v - w) t x = timeInterp h k N v t x - timeInterp h k N w t x := by
+  rw [timeInterp_def, timeInterp_def, timeInterp_def, ← polygonalInterpolation_sub]
+  congr 1 with m
+  simp
+
+/-- The space-time interpolant of a sequence scaled by `c` is the interpolant scaled by `c`. -/
+@[simp]
+theorem timeInterp_smul (h k : ℝ) (N : ℕ) (c : ℝ) (v : ℕ → (Fin n → ℤ) → E) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : timeInterp h k N (c • v) t x = c • timeInterp h k N v t x := by
+  rw [timeInterp_def, timeInterp_def, ← polygonalInterpolation_smul]
+  congr 1 with m
+  simp
 
 /-- **Support**: if every lattice cell meeting the support of one of the grid functions lies in
 the box `|xᵢ| ≤ R`, that is `h (|jᵢ| + 1) ≤ R` on the supports, then the space-time interpolant

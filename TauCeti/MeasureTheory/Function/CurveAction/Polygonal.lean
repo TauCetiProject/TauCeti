@@ -49,7 +49,9 @@ measures.
   before `a` and after `a + N * h` only the hat function of `x 0`, respectively `x N`, remains.
 * `TauCeti.polygonalInterpolation_apply_grid`: the interpolation passes through `x k` at time
   `a + k * h`.
-* `TauCeti.map_polygonalInterpolation`, `TauCeti.polygonalInterpolation_sub`: linearity in the
+* `TauCeti.map_polygonalInterpolation`, `TauCeti.polygonalInterpolation_zero`,
+  `TauCeti.polygonalInterpolation_add`, `TauCeti.polygonalInterpolation_neg`,
+  `TauCeti.polygonalInterpolation_sub`, `TauCeti.polygonalInterpolation_smul`: linearity in the
   points.
 * `TauCeti.continuous_polygonalInterpolation`: joint continuity in the points and the time.
 * `TauCeti.norm_max_zero_one_sub_abs_div_smul_le`: the hat weights do not increase norms.
@@ -112,6 +114,33 @@ theorem polygonalInterpolation_sub (a h : ℝ) (N : ℕ) (x y : ℕ → E) (t : 
     polygonalInterpolation a h N (x - y) t =
       polygonalInterpolation a h N x t - polygonalInterpolation a h N y t := by
   simp only [polygonalInterpolation_def, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+
+/-- The polygonal interpolation of the zero sequence is zero. -/
+@[simp]
+theorem polygonalInterpolation_zero (a h : ℝ) (N : ℕ) (t : ℝ) :
+    polygonalInterpolation a h N (0 : ℕ → E) t = 0 := by
+  simp only [polygonalInterpolation_def, Pi.zero_apply, smul_zero, Finset.sum_const_zero]
+
+/-- The polygonal interpolation of a sum of point sequences is the sum of their
+interpolations. -/
+@[simp]
+theorem polygonalInterpolation_add (a h : ℝ) (N : ℕ) (x y : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (x + y) t =
+      polygonalInterpolation a h N x t + polygonalInterpolation a h N y t := by
+  simp only [polygonalInterpolation_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+
+/-- The polygonal interpolation of the negated points is the negated interpolation. -/
+@[simp]
+theorem polygonalInterpolation_neg (a h : ℝ) (N : ℕ) (x : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (-x) t = -polygonalInterpolation a h N x t := by
+  simp only [polygonalInterpolation_def, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+
+/-- The polygonal interpolation of the points scaled by `c` is the interpolation scaled by
+`c`. -/
+@[simp]
+theorem polygonalInterpolation_smul (a h : ℝ) (N : ℕ) (c : ℝ) (x : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (c • x) t = c • polygonalInterpolation a h N x t := by
+  simp only [polygonalInterpolation_def, Pi.smul_apply, Finset.smul_sum, smul_comm c]
 
 /-- **The affine formula on a cell.** On `[a + k * h, a + (k + 1) * h]`, for `k < N`, the
 polygonal interpolation is the affine segment from `x k` to `x (k + 1)`. -/
