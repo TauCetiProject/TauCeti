@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Divided splittings and the algebraic glued-lattice construction
@@ -23,14 +24,17 @@ translate by the scalar stabilizer of `ϖ • 1` satisfying the two block normal
 This identifies the indicator of the glued equation with a sum of block-normalised indicators.
 
 Over a pre-valuation ring, Hermite normal form provides the divisor of the stacked matrix and
-the column operation. The construction uses a parameter `ϖ` satisfying `IsSquareZeroParameter`:
-`ϖ` has square zero, and products of two elements annihilated by `ϖ` vanish.
+the column operation. These two witnesses can be assembled componentwise over products of
+pre-valuation rings. The construction uses a parameter `ϖ` with square zero and with the property
+that products of two elements annihilated by `ϖ` vanish.
 
 ## Main results
 
 * `TauCeti.ThetaLift.DividedSplitting.exists_isGlued`: over a pre-valuation ring with a
   square-zero parameter satisfying the annihilator-product condition, every matrix admits a
   glued divided lattice.
+* `TauCeti.ThetaLift.DividedSplitting.exists_isGlued_of_ringEquiv_pi`: the same existence result
+  over a ring presented as a product of pre-valuation rings.
 * `TauCeti.ThetaLift.DividedSplitting.IsGlued.indicator_eq_sum`: the glued indicator is the sum of
   the block-normalised indicators over the scalar stabilizer.
 
@@ -74,17 +78,17 @@ structure DividedLattice (R : Type*) [CommRing R] (n : Type*) [Fintype n] [Decid
   exists_adjoint : ∃ C : Matrix n n R, C * reducedInverse = varpi • 1
 
 /-- Products of two `ϖ`-annihilators vanish, and `ϖ` itself has square zero. -/
-structure IsSquareZeroParameter {R : Type*} [CommRing R] (varpi : R) : Prop where
+structure IsSquareZeroAnnihilatorParameter {R : Type*} [CommRing R] (varpi : R) : Prop where
   /-- The square-zero identity. -/
   sq_zero : varpi * varpi = 0
   /-- The annihilator ideal has square zero (a weakening of `ann ϖ = (ϖ)`). -/
   mul_eq_zero {x y : R} : varpi * x = 0 → varpi * y = 0 → x * y = 0
 
 /-- Divisibility of `ϖ`-annihilators gives the annihilator-product hypothesis. -/
-theorem IsSquareZeroParameter.of_annihilator_dvd {R : Type*} [CommRing R] {varpi : R}
+theorem IsSquareZeroAnnihilatorParameter.of_annihilator_dvd {R : Type*} [CommRing R] {varpi : R}
     (h_sq : varpi * varpi = 0)
     (h_div : ∀ x : R, varpi * x = 0 → ∃ u : R, x = varpi * u) :
-    IsSquareZeroParameter varpi where
+    IsSquareZeroAnnihilatorParameter varpi where
   sq_zero := h_sq
   mul_eq_zero {x y} hx hy := by
     obtain ⟨u, rfl⟩ := h_div x hx
@@ -145,7 +149,7 @@ theorem stack_submatrix_inr (varpi : R) (s : Matrix a N R) :
 /-- The second-summand rows of `x` equal the identity columns selected by `V.z`.
 Multiplying the first-summand rows by `stack varpi s` agrees with multiplying the identity
 columns selected by `V.fixed` by that stack. -/
-def IsBlockNormalised (varpi : R) (s : Matrix a N R) (x : Matrix n r R) : Prop :=
+def IsBlockNormalized (varpi : R) (s : Matrix a N R) (x : Matrix n r R) : Prop :=
   x.submatrix (V.epsilon ∘ Sum.inr) id = (1 : Matrix m m R).submatrix id V.z ∧
     stack varpi s * x.submatrix (V.epsilon ∘ Sum.inl) id =
       stack varpi s * (1 : Matrix N N R).submatrix id V.fixed
@@ -153,8 +157,8 @@ def IsBlockNormalised (varpi : R) (s : Matrix a N R) (x : Matrix n r R) : Prop :
 omit [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [Fintype m]
   [Fintype a] [DecidableEq a] in
 /-- Block normalisation specifies the lower rows and the stacked equation on the upper rows. -/
-theorem isBlockNormalised_iff (varpi : R) (s : Matrix a N R) (x : Matrix n r R) :
-    V.IsBlockNormalised varpi s x ↔
+theorem isBlockNormalized_iff (varpi : R) (s : Matrix a N R) (x : Matrix n r R) :
+    V.IsBlockNormalized varpi s x ↔
       x.submatrix (V.epsilon ∘ Sum.inr) id = (1 : Matrix m m R).submatrix id V.z ∧
       stack varpi s * x.submatrix (V.epsilon ∘ Sum.inl) id =
         stack varpi s * (1 : Matrix N N R).submatrix id V.fixed := Iff.rfl
@@ -168,14 +172,14 @@ structure IsGlued (varpi : R) (s : Matrix a N R) (L : DividedLattice R n varpi) 
   /-- A solution of the glued equation has a unique block normaliser. -/
   existsUnique (x : Matrix n r R)
     (hx : L.reducedInverse * x = varpi • (1 : Matrix n n R).submatrix id V.incl) :
-    ∃! Y : scalarStabilizer r varpi, V.IsBlockNormalised varpi s
+    ∃! Y : scalarStabilizer r varpi, V.IsBlockNormalized varpi s
       (x * ((Y : GL r R) : Matrix r r R))
   /-- Every block-normalised translate solves the glued equation. -/
-  mul_eq_of_isBlockNormalised (x : Matrix n r R) (Y : scalarStabilizer r varpi)
-    (hY : V.IsBlockNormalised varpi s (x * ((Y : GL r R) : Matrix r r R))) :
+  mul_eq_of_isBlockNormalized (x : Matrix n r R) (Y : scalarStabilizer r varpi)
+    (hY : V.IsBlockNormalized varpi s (x * ((Y : GL r R) : Matrix r r R))) :
     L.reducedInverse * x = varpi • (1 : Matrix n n R).submatrix id V.incl
   /-- Outside the divided columns, the corrected first-summand columns are annihilated by `ϖ`. -/
-  exists_cols_eq_zero : ∃ K : GL N R, ∀ i : n, ∀ j : N, j ∉ Set.range V.divided →
+  exists_varpi_mul_cols_eq_zero : ∃ K : GL N R, ∀ i : n, ∀ j : N, j ∉ Set.range V.divided →
     varpi * (L.reducedInverse.submatrix id (V.epsilon ∘ Sum.inl) *
       (K : Matrix N N R)) i j = 0
 
@@ -330,15 +334,15 @@ private theorem lowerDiagonal_mul_eq_iff {varpi : R} {X : Matrix m r R} {z : r �
 
 omit [Fintype n] [DecidableEq n] [DecidableEq a] in
 /-- Block normalisation is the split-coordinate glued equation together with unit `V.z`-rows. -/
-private theorem isBlockNormalised_iff_normalForm {varpi : R} {s : Matrix a N R}
+private theorem isBlockNormalized_iff_normalForm {varpi : R} {s : Matrix a N R}
     (F : StackNormalForm varpi s) (x : Matrix n r R) :
-    V.IsBlockNormalised varpi s x ↔ x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id = 1 ∧
+    V.IsBlockNormalized varpi s x ↔ x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id = 1 ∧
       glueMatrix varpi V.z V.fixed F.D * x.submatrix V.epsilon id =
         varpi • (1 : Matrix (N ⊕ m) (N ⊕ m) R).submatrix id (Sum.inr ∘ V.z) := by
   have h_select :
       F.D * (1 : Matrix N N R).submatrix id V.fixed = F.D.submatrix id V.fixed :=
     Matrix.mul_submatrix_one (.refl N) V.fixed F.D
-  rw [IsBlockNormalised, F.mul_eq_mul_iff, h_select, V.glueMatrix_mul_eq_iff]
+  rw [IsBlockNormalized, F.mul_eq_mul_iff, h_select, V.glueMatrix_mul_eq_iff]
   have h_split : x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id =
       (x.submatrix (V.epsilon ∘ Sum.inr) id).submatrix V.z id := by
     simp only [Matrix.submatrix_submatrix, Function.comp_id, Function.comp_assoc]
@@ -381,11 +385,11 @@ private theorem dividedLatticeOfNormalForm_mul_eq_iff {varpi : R} {s : Matrix a 
 
 omit [DecidableEq a] in
 /-- Characterise block normalisation after translation by a scalar stabilizer element. -/
-private theorem isBlockNormalised_mul_iff {varpi : R} {s : Matrix a N R}
+private theorem isBlockNormalized_mul_iff {varpi : R} {s : Matrix a N R}
     (F : StackNormalForm varpi s) (epsilon' : N ⊕ m ≃ n)
     (h_epsilon' : ∀ i : r, epsilon' (Sum.inr (V.z i)) = V.incl i)
     (x : Matrix n r R) (Y : scalarStabilizer r varpi) :
-    V.IsBlockNormalised varpi s (x * ((Y : GL r R) : Matrix r r R)) ↔
+    V.IsBlockNormalized varpi s (x * ((Y : GL r R) : Matrix r r R)) ↔
       x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id =
           (((Y⁻¹ : scalarStabilizer r varpi) : GL r R) : Matrix r r R) ∧
         (V.dividedLatticeOfNormalForm F epsilon').reducedInverse * x =
@@ -396,7 +400,7 @@ private theorem isBlockNormalised_mul_iff {varpi : R} {s : Matrix a N R}
         (V.epsilon ∘ Sum.inr ∘ V.z) id = 1 := by
     rw [Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_id_id]
     exact ((Y : GL r R).mul_eq_one_iff_eq_inv).symm
-  rw [h_top, V.isBlockNormalised_iff_normalForm F,
+  rw [h_top, V.isBlockNormalized_iff_normalForm F,
     ← V.dividedLatticeOfNormalForm_mul_eq_iff F epsilon' h_epsilon',
     ← Matrix.mul_assoc, mul_scalarStabilizer_eq_smul_iff]
 
@@ -464,7 +468,7 @@ private theorem smul_one_sub_submatrix_eq_zero {p q : Type*}
 
 omit [DecidableEq a] in
 /-- The glued equation has a unique block normaliser for the explicit construction. -/
-private theorem existsUnique_blockNormalised {varpi : R} {s : Matrix a N R}
+private theorem existsUnique_blockNormalized {varpi : R} {s : Matrix a N R}
     (h_ann : ∀ {x y : R}, varpi * x = 0 → varpi * y = 0 → x * y = 0)
     (F : StackNormalForm varpi s)
     (epsilon' : N ⊕ m ≃ n)
@@ -472,7 +476,7 @@ private theorem existsUnique_blockNormalised {varpi : R} {s : Matrix a N R}
     (x : Matrix n r R)
     (hx : (V.dividedLatticeOfNormalForm F epsilon').reducedInverse * x =
       varpi • (1 : Matrix n n R).submatrix id V.incl) :
-    ∃! Y : scalarStabilizer r varpi, V.IsBlockNormalised varpi s
+    ∃! Y : scalarStabilizer r varpi, V.IsBlockNormalized varpi s
       (x * ((Y : GL r R) : Matrix r r R)) := by
   have h_lower := ((V.glueMatrix_mul_eq_iff F.D x).1
     ((V.dividedLatticeOfNormalForm_mul_eq_iff F epsilon' h_epsilon' x).1 hx)).2
@@ -487,7 +491,7 @@ private theorem existsUnique_blockNormalised {varpi : R} {s : Matrix a N R}
         (IsNilpotent.isUnit_one_sub
           ⟨2, by simpa only [pow_two] using Matrix.mul_eq_zero_of_smul_eq_zero h_ann h_one h_one⟩)
   have h_iff (Y : scalarStabilizer r varpi) :=
-    V.isBlockNormalised_mul_iff F epsilon' h_epsilon' x Y
+    V.isBlockNormalized_mul_iff F epsilon' h_epsilon' x Y
   refine ⟨Y, (h_iff Y).2 ⟨hY.symm, hx⟩, fun Y' hY' ↦
     inv_injective (Subtype.ext (Units.ext ?_))⟩
   rw [hY, ((h_iff Y').1 hY').1]
@@ -495,14 +499,14 @@ private theorem existsUnique_blockNormalised {varpi : R} {s : Matrix a N R}
 omit [DecidableEq a] in
 /-- Assemble the explicit reduced inverse into a glued divided lattice. -/
 private theorem isGlued_of_normalForm {varpi : R} {s : Matrix a N R}
-    (hvarpi : IsSquareZeroParameter varpi) (F : StackNormalForm varpi s)
+    (hvarpi : IsSquareZeroAnnihilatorParameter varpi) (F : StackNormalForm varpi s)
     (C : ColumnClearing V s) (epsilon' : N ⊕ m ≃ n)
     (h_epsilon' : ∀ i : r, epsilon' (Sum.inr (V.z i)) = V.incl i) :
     V.IsGlued varpi s (V.dividedLatticeOfNormalForm F epsilon') where
-  existsUnique := V.existsUnique_blockNormalised hvarpi.mul_eq_zero F epsilon' h_epsilon'
-  mul_eq_of_isBlockNormalised x Y hY :=
-    ((V.isBlockNormalised_mul_iff F epsilon' h_epsilon' x Y).1 hY).2
-  exists_cols_eq_zero := V.exists_glued_columns hvarpi.sq_zero F C epsilon'
+  existsUnique := V.existsUnique_blockNormalized hvarpi.mul_eq_zero F epsilon' h_epsilon'
+  mul_eq_of_isBlockNormalized x Y hY :=
+    ((V.isBlockNormalized_mul_iff F epsilon' h_epsilon' x Y).1 hY).2
+  exists_varpi_mul_cols_eq_zero := V.exists_glued_columns hvarpi.sq_zero F C epsilon'
 
 omit [Fintype r] [Fintype n] [Fintype N] [Fintype m] [Fintype a] [DecidableEq r]
   [DecidableEq n] [DecidableEq N] [DecidableEq m] [DecidableEq a] in
@@ -520,7 +524,7 @@ private theorem exists_row_equivalence [Finite r] : ∃ epsilon' : N ⊕ m ≃ n
 omit [Fintype m] [DecidableEq a] in
 /-- Existence of a glued reduced inverse from the two explicit normal-form principles. -/
 private theorem exists_isGlued_of_normalForm {varpi : R}
-    (hvarpi : IsSquareZeroParameter varpi)
+    (hvarpi : IsSquareZeroAnnihilatorParameter varpi)
     (s : Matrix a N R) (F : StackNormalForm varpi s) (C : ColumnClearing V s) :
     ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L := by
   have : Finite m := Finite.of_injective (V.epsilon ∘ Sum.inr)
@@ -566,15 +570,101 @@ private theorem exists_columnClearing_of_preValuationRing [PreValuationRing R]
 
 omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- Over a pre-valuation ring, every `s` admits a glued divided lattice for a parameter
-satisfying `IsSquareZeroParameter`. -/
+satisfying `IsSquareZeroAnnihilatorParameter`. -/
 theorem exists_isGlued {varpi : R} [PreValuationRing R]
-    (hvarpi : IsSquareZeroParameter varpi) (s : Matrix a N R) :
+    (hvarpi : IsSquareZeroAnnihilatorParameter varpi) (s : Matrix a N R) :
     ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L := by
   have : Finite a := Finite.of_injective V.divided V.divided.injective
   let _ := Fintype.ofFinite a
   obtain ⟨F⟩ := exists_stackNormalForm_of_preValuationRing varpi s
   obtain ⟨C⟩ := V.exists_columnClearing_of_preValuationRing s
   exact V.exists_isGlued_of_normalForm hvarpi s F C
+
+section Product
+
+variable {ι : Type*} {S : ι → Type*} [∀ i, CommRing (S i)]
+  (e : R ≃+* Π i, S i)
+
+private def project (i : ι) : R →+* S i :=
+  (Pi.evalRingHom S i).comp e.toRingHom
+
+private def assemble {p q : Type*} (A : ∀ i, Matrix p q (S i)) : Matrix p q R :=
+  (Matrix.piEquiv.symm A).map e.symm
+
+@[simp]
+private theorem map_assemble {p q : Type*} (A : ∀ i, Matrix p q (S i)) (i : ι) :
+    (assemble e A).map (project e i) = A i := by
+  ext j k
+  simp [assemble, project]
+
+private theorem eq_of_project {p q : Type*} {A B : Matrix p q R}
+    (h : ∀ i, A.map (project e i) = B.map (project e i)) : A = B := by
+  ext j k
+  apply e.injective
+  funext i
+  exact congrFun₂ (h i) j k
+
+omit [Fintype N] [Fintype a] [DecidableEq a] in
+private theorem map_stack {varpi : R} (s : Matrix a N R) (i : ι) :
+    (stack varpi s).map (project e i) = stack (project e i varpi) (s.map (project e i)) := by
+  rw [stack_def, stack_def, Matrix.fromRows_map,
+    Matrix.map_smul' _ _ _ (map_mul (project e i)),
+    Matrix.map_one _ (map_zero _) (map_one _)]
+
+omit [Fintype r] [Fintype n] [Fintype m] [DecidableEq r] [DecidableEq n]
+  [DecidableEq m] [DecidableEq a] in
+private theorem exists_stackNormalForm_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
+    (e : R ≃+* Π i, S i) (varpi : R) (s : Matrix a N R) : Nonempty (StackNormalForm varpi s) := by
+  classical
+  let F (i : ι) := (exists_stackNormalForm_of_preValuationRing
+    (project e i varpi) (s.map (project e i))).some
+  refine ⟨⟨assemble e (fun i ↦ (F i).B), assemble e (fun i ↦ (F i).D),
+    assemble e (fun i ↦ (F i).P), assemble e (fun i ↦ (F i).Q), ?_, ?_, ?_⟩⟩
+  · apply eq_of_project e
+    intro i
+    rw [Matrix.map_mul, map_assemble, map_assemble,
+      Matrix.map_smul' _ _ _ (map_mul (project e i)), Matrix.map_one _ (map_zero _) (map_one _)]
+    exact (F i).mul_D
+  · apply eq_of_project e
+    intro i
+    simpa only [map_stack, Matrix.map_mul, map_assemble] using (F i).stack_eq
+  · apply eq_of_project e
+    intro i
+    simpa only [map_stack, Matrix.map_mul, map_assemble] using (F i).D_eq
+
+omit [Fintype r] [Fintype n] [Fintype m] [Fintype a] [DecidableEq r] [DecidableEq n]
+  [DecidableEq m] [DecidableEq a] in
+private theorem exists_columnClearing_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
+    (e : R ≃+* Π i, S i) (s : Matrix a N R) : Nonempty (ColumnClearing V s) := by
+  classical
+  let C (i : ι) :=
+    (V.exists_columnClearing_of_preValuationRing (s.map (project e i))).some
+  let K := (mapEquiv N e).symm ((GeneralLinearGroup.piEquiv S).symm fun i ↦ (C i).K)
+  have hK (i : ι) : (K : Matrix N N R).map (project e i) = ((C i).K : Matrix N N (S i)) := by
+    ext j k
+    simp [K, project]
+  refine ⟨⟨K, fun j k hk ↦ ?_⟩⟩
+  apply e.injective
+  rw [map_zero]
+  funext i
+  have h : (s * (K : Matrix N N R)).map (project e i) =
+      s.map (project e i) * ((C i).K : Matrix N N (S i)) := by
+    rw [Matrix.map_mul, hK]
+  exact (congrFun₂ h j k).trans ((C i).cleared j k hk)
+
+omit [Fintype m] [Fintype a] [DecidableEq a] in
+/-- A matrix over a product of pre-valuation rings admits a glued divided lattice for a
+square-zero parameter whose annihilator has square zero. -/
+theorem exists_isGlued_of_ringEquiv_pi [∀ i, PreValuationRing (S i)] {varpi : R}
+    (e : R ≃+* Π i, S i) (hvarpi : IsSquareZeroAnnihilatorParameter varpi) (s : Matrix a N R) :
+    ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L := by
+  have : Finite a := Finite.of_injective V.divided V.divided.injective
+  let _ := Fintype.ofFinite a
+  obtain ⟨F⟩ := exists_stackNormalForm_of_ringEquiv_pi e varpi s
+  obtain ⟨C⟩ := V.exists_columnClearing_of_ringEquiv_pi e s
+  exact V.exists_isGlued_of_normalForm hvarpi s F C
+
+end Product
 
 omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- A glued indicator is the finite sum of its block-normalised indicators. -/
@@ -584,10 +674,10 @@ theorem IsGlued.indicator_eq_sum {V : DividedSplitting r n N m a} {varpi : R}
     (x : Matrix n r R) (c : A)
     [Decidable (L.reducedInverse * x = varpi • (1 : Matrix n n R).submatrix id V.incl)]
     [DecidablePred fun Y : scalarStabilizer r varpi ↦
-      V.IsBlockNormalised varpi s (x * ((Y : GL r R) : Matrix r r R))] :
+      V.IsBlockNormalized varpi s (x * ((Y : GL r R) : Matrix r r R))] :
     (if L.reducedInverse * x = varpi • (1 : Matrix n n R).submatrix id V.incl then c else 0) =
       ∑ Y : scalarStabilizer r varpi,
-        if V.IsBlockNormalised varpi s (x * ((Y : GL r R) : Matrix r r R)) then c else 0 := by
+        if V.IsBlockNormalized varpi s (x * ((Y : GL r R) : Matrix r r R)) then c else 0 := by
   classical
   split_ifs with hx
   · obtain ⟨Y, hY, h_unique⟩ := hL.existsUnique x hx
@@ -595,7 +685,7 @@ theorem IsGlued.indicator_eq_sum {V : DividedSplitting r n N m a} {varpi : R}
       ite_eq_right (mt (h_unique Y') h_ne), ite_eq_left hY]
     simp
   · rw [Finset.sum_eq_zero fun Y _ ↦
-      ite_eq_right (mt (hL.mul_eq_of_isBlockNormalised x Y) hx)]
+      ite_eq_right (mt (hL.mul_eq_of_isBlockNormalized x Y) hx)]
 
 end DividedSplitting
 

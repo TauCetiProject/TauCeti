@@ -122,6 +122,21 @@ open scoped Matrix
 
 namespace Matrix
 
+/-- The product of two matrices annihilated by a scalar is zero when the product of
+any two elements annihilated by that scalar is zero. -/
+theorem mul_eq_zero_of_smul_eq_zero {R p q s : Type*} [Mul R] [AddCommMonoid R]
+    [Fintype q] {varpi : R}
+    (h_ann : ∀ {x y : R}, varpi * x = 0 → varpi * y = 0 → x * y = 0)
+    {X : Matrix p q R} {Y : Matrix q s R} (hX : varpi • X = 0) (hY : varpi • Y = 0) :
+    X * Y = 0 := by
+  ext i k
+  simp only [Matrix.mul_apply, Matrix.zero_apply]
+  apply Finset.sum_eq_zero
+  intro j _
+  apply h_ann
+  · simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] using congrFun₂ hX i j
+  · simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] using congrFun₂ hY j k
+
 /-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
 theorem mul_apply_nonneg {R m n o : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
     [Fintype n] {A : Matrix m n R} {B : Matrix n o R} (hA : ∀ i j, 0 ≤ A i j)
