@@ -66,6 +66,9 @@ multiplication by a left-regular element commutes with `finsum` even when the su
   family has finite multiplicative support jointly in both variables.
 * `TauCeti.finprod_mem_eq_prod_filter_of_mulSupport_subset`: a product over `s` of a family
   supported in a finset `t` is the product over the elements of `t` that lie in `s`.
+* `TauCeti.finprod_mem_eq_prod_of_mulSupport_inter_finite` and
+  `TauCeti.finsum_mem_eq_sum_of_support_inter_finite`: a product over `s` of a family that is
+  trivial wherever `D` is trivial is the finite product over the points of `s` where `D` is not.
 * `TauCeti.hasFiniteMulSupport_of_forall_eq_one` and
   `TauCeti.hasFiniteSupport_of_forall_eq_zero`: a sequence on `ℕ` whose values from `K` onwards
   are `1` (or `0`) has finite multiplicative (or additive) support.
@@ -299,6 +302,19 @@ theorem finprod_mem_eq_prod_filter_of_mulSupport_subset (f : α → M) (s : Set 
     ext x
     simp only [mem_inter_iff, Finset.coe_filter, mem_ofPred_eq]
     exact ⟨fun h ↦ ⟨⟨ht h.2, h.1⟩, h.2⟩, fun h ↦ ⟨h.1.2, h.2⟩⟩
+
+/-- A product over `s` of a family `g` that is `1` wherever `D` is `1` is the product over the
+finitely many points of `s` where `D` is not `1`. -/
+@[to_additive /-- A sum over `s` of a family `g` that is `0` wherever `D` is `0` is the sum over
+the finitely many points of `s` where `D` is not `0`. -/]
+theorem finprod_mem_eq_prod_of_mulSupport_inter_finite {N : Type*} [One N] {D : α → N}
+    {g : α → M} {s : Set α} (hg : ∀ x ∈ s, D x = 1 → g x = 1)
+    (hfin : (mulSupport D ∩ s).Finite) : ∏ᶠ x ∈ s, g x = ∏ x ∈ hfin.toFinset, g x := by
+  refine finprod_mem_eq_prod_of_subset _ (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · rw [Finite.coe_toFinset]
+    exact ⟨fun h ↦ hx.2 (hg x hx.1 h), hx.1⟩
+  · rw [Finite.coe_toFinset] at hx
+    exact hx.2
 
 /-- A sequence on `ℕ` whose values from `K` onwards are `1` has finite multiplicative support. -/
 @[to_additive /-- A sequence on `ℕ` whose values from `K` onwards are `0` has finite support. -/]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import Mathlib.Analysis.Meromorphic.RCLike
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 
 /-!
@@ -31,8 +32,9 @@ function is periodic (`Function.Periodic.divisor`).
 * `PeriodPair.IsEllipticFunction.finsum_toNat_divisor_sub_const`: an elliptic function takes
   every value `c` as often as its order in a period parallelogram, counted with multiplicity
   (Whittaker–Watson §20.13, p. 432), since `f - c` has the poles of `f`.
-* `PeriodPair.IsEllipticFunction.ellipticOrder_eq_zero_iff`: an elliptic function has order `0`
-  exactly when it is constant off a discrete set.
+* `PeriodPair.IsEllipticFunction.ellipticOrder_eq_zero_iff_forall_meromorphicOrderAt_nonneg` and
+  `PeriodPair.IsEllipticFunction.ellipticOrder_eq_zero_iff`: an elliptic function has order `0`
+  exactly when it has no pole, and exactly when it is constant off a discrete set.
 * `PeriodPair.IsEllipticFunction.two_le_ellipticOrder`: a non-constant elliptic function has
   order at least `2` (Whittaker–Watson §20.13, p. 432; Freitag–Busam Proposition V.1.6, p. 257),
   because a single simple pole would carry a nonzero residue, against Liouville's second theorem.
@@ -40,7 +42,8 @@ function is periodic (`Function.Periodic.divisor`).
   `PeriodPair.ellipticOrder_deriv_le_two_mul`: a meromorphic function of order `m ≠ 0` has a
   derivative of order between `m + 1` and `2 m` (Freitag–Busam Exercise V.2.4, p. 267), since a
   pole of order `k` of `f` is a pole of order `k + 1` of its derivative. With
-  `ellipticOrder_eq_zero_iff` this applies to every non-constant elliptic function.
+  `ellipticOrder_eq_zero_iff` this applies to every non-constant elliptic function
+  (`PeriodPair.IsEllipticFunction.ellipticOrder_deriv`).
 
 As everywhere for elliptic functions, orders are Mathlib's `meromorphicOrderAt` and divisors are
 `MeromorphicOn.divisor f Set.univ`, so the identically zero function has divisor `0` and the
@@ -76,6 +79,13 @@ theorem ellipticOrder_def (L : PeriodPair) (f : ℂ → ℂ) :
 theorem ellipticOrder_const (L : PeriodPair) (c : ℂ) : L.ellipticOrder (fun _ ↦ c) = 0 := by
   simp [ellipticOrder_def]
 
+/-- The order of `f` is the sum of the pole orders of `f` over the finitely many zeros and poles of
+`f` in the period parallelogram with corner `0`. -/
+theorem ellipticOrder_eq_sum (L : PeriodPair) (f : ℂ → ℂ)
+    (hfin : (Function.support (divisor f univ) ∩ L.periodParallelogram 0).Finite) :
+    L.ellipticOrder f = ∑ z ∈ hfin.toFinset, (-divisor f univ z).toNat :=
+  TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin
+
 /-- The order of `f` depends only on `f` up to equality off a discrete set. -/
 theorem ellipticOrder_congr (L : PeriodPair) {f g : ℂ → ℂ} (h : f =ᶠ[codiscrete ℂ] g) :
     L.ellipticOrder f = L.ellipticOrder g := by
@@ -109,10 +119,8 @@ theorem finsum_divisor_eq_zero (hf : L.IsEllipticFunction f) (a : ℂ) :
   have h := hf.logDeriv.finsum_residue_eq_zero a
   rw [finsum_mem_congr rfl fun z _ ↦ TauCeti.Contour.residue_logDeriv_eq_meromorphicOrderAt
     (hf.meromorphic z) (hmo.coe_divisor_eq_meromorphicOrderAt (mem_univ z) (htop z)).symm,
-    finsum_mem_comp_divisor_eq_sum Int.cast_zero hfin] at h
-  have hid := finsum_mem_comp_divisor_eq_sum (φ := id) rfl hfin
-  simp only [id] at hid
-  rw [hid]
+    TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin] at h
+  rw [TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun _ _ h ↦ h) hfin]
   exact_mod_cast h
 
 /-- An elliptic function takes every value `c` as often as its order in a period parallelogram,
@@ -136,35 +144,38 @@ theorem finsum_toNat_divisor_sub_const (hf : L.IsEllipticFunction f) (a c : ℂ)
   have hfin := L.finite_support_divisor_inter_periodParallelogram g a
   have hsum : ∑ z ∈ hfin.toFinset, divisor g univ z = 0 := by
     rw [← hg.finsum_divisor_eq_zero a]
-    exact (finsum_mem_comp_divisor_eq_sum (φ := id) rfl hfin).symm
-  rw [finsum_mem_comp_divisor_eq_sum (φ := Int.toNat) rfl hfin,
-    finsum_mem_comp_divisor_eq_sum (φ := fun n ↦ (-n).toNat) rfl hfin]
+    exact (TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun _ _ h ↦ h) hfin).symm
+  rw [TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin,
+    TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin]
   have hsub : ∑ z ∈ hfin.toFinset, ((divisor g univ z).toNat : ℤ) -
       ∑ z ∈ hfin.toFinset, ((-divisor g univ z).toNat : ℤ) = 0 := by
     rw [← Finset.sum_sub_distrib]
     simpa [Int.toNat_sub_toNat_neg] using hsum
   exact_mod_cast sub_eq_zero.1 hsub
 
-/-- An elliptic function of order `0` has no pole at all. -/
-private theorem meromorphicOrderAt_nonneg_of_ellipticOrder_eq_zero (hf : L.IsEllipticFunction f)
-    (h : L.ellipticOrder f = 0) (z : ℂ) : 0 ≤ meromorphicOrderAt f z := by
-  have hfin := L.finite_support_divisor_inter_periodParallelogram f 0
-  rw [ellipticOrder_def, finsum_mem_comp_divisor_eq_sum (φ := fun n ↦ (-n).toNat) rfl hfin,
-    Finset.sum_eq_zero_iff] at h
-  -- The divisor is periodic, so it suffices to look at the representative of `z` in `P(0)`.
-  obtain ⟨⟨l, hl⟩, hzl, -⟩ := L.existsUnique_add_mem_periodParallelogram 0 z
-  refine ((meromorphicOn_univ.2 hf.meromorphic).toNat_neg_divisor_apply_eq_zero_iff
-    (mem_univ z)).1 ?_
-  rw [← (hf.periodic l hl).divisor z]
-  by_cases hs : z + l ∈ Function.support (divisor f univ)
-  · exact h (z + l) ((Finite.mem_toFinset hfin).2 ⟨hs, hzl⟩)
-  · simp [Function.notMem_support.1 hs]
+/-- An elliptic function has order `0` exactly when it has no pole at all. -/
+theorem ellipticOrder_eq_zero_iff_forall_meromorphicOrderAt_nonneg
+    (hf : L.IsEllipticFunction f) : L.ellipticOrder f = 0 ↔ ∀ z, 0 ≤ meromorphicOrderAt f z := by
+  have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf.meromorphic
+  refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
+  · have hfin := L.finite_support_divisor_inter_periodParallelogram f 0
+    rw [L.ellipticOrder_eq_sum f hfin, Finset.sum_eq_zero_iff] at h
+    -- The divisor is periodic, so it suffices to look at the representative of `z` in `P(0)`.
+    obtain ⟨⟨l, hl⟩, hzl, -⟩ := L.existsUnique_add_mem_periodParallelogram 0 z
+    refine (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).1 ?_
+    rw [← (hf.periodic l hl).divisor z]
+    by_cases hs : z + l ∈ Function.support (divisor f univ)
+    · exact h (z + l) ((Finite.mem_toFinset hfin).2 ⟨hs, hzl⟩)
+    · simp [Function.notMem_support.1 hs]
+  · rw [ellipticOrder_def]
+    exact finsum_mem_eq_zero_of_forall_eq_zero fun z _ ↦
+      (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).2 (h z)
 
 /-- An elliptic function has order `0` exactly when it is constant off a discrete set. -/
 theorem ellipticOrder_eq_zero_iff (hf : L.IsEllipticFunction f) :
     L.ellipticOrder f = 0 ↔ ∃ c : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ c := by
   refine ⟨fun h ↦ hf.exists_eventuallyEq_const
-    (hf.meromorphicOrderAt_nonneg_of_ellipticOrder_eq_zero h), fun ⟨c, hc⟩ ↦ ?_⟩
+    (hf.ellipticOrder_eq_zero_iff_forall_meromorphicOrderAt_nonneg.1 h), fun ⟨c, hc⟩ ↦ ?_⟩
   rw [L.ellipticOrder_congr hc, ellipticOrder_const]
 
 /-- A non-constant elliptic function has order at least `2`. -/
@@ -175,7 +186,7 @@ theorem two_le_ellipticOrder (hf : L.IsEllipticFunction f)
   have h0 : L.ellipticOrder f ≠ 0 := hf.ellipticOrder_eq_zero_iff.not.2 hc
   by_contra h2
   have h1 : ∑ z ∈ hfin.toFinset, (-divisor f univ z).toNat = 1 := by
-    rw [← finsum_mem_comp_divisor_eq_sum (φ := fun n ↦ (-n).toNat) rfl hfin, ← ellipticOrder_def]
+    rw [← L.ellipticOrder_eq_sum f hfin]
     omega
   -- There is exactly one pole `z₀` in `P(0)`, and it is simple.
   obtain ⟨z₀, hz₀t, hz₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h1.trans_ne one_ne_zero)
@@ -220,14 +231,9 @@ and poles of `f` in the period parallelogram with corner `0`, since `deriv f` ha
 poles. -/
 private theorem ellipticOrder_deriv_eq_sum (L : PeriodPair) {f : ℂ → ℂ} (hf : Meromorphic f)
     (hfin : (Function.support (divisor f univ) ∩ L.periodParallelogram 0).Finite) :
-    L.ellipticOrder (deriv f) = ∑ z ∈ hfin.toFinset, (-divisor (deriv f) univ z).toNat := by
-  rw [ellipticOrder_def]
-  refine finsum_mem_eq_sum_of_subset _ (fun z hz ↦ ?_) fun z hz ↦ ?_
-  · rw [Finite.coe_toFinset]
-    refine ⟨fun h ↦ hz.2 ?_, hz.1⟩
-    simp [(meromorphicOn_univ.2 hf).toNat_neg_divisor_deriv z, h]
-  · rw [Finite.coe_toFinset] at hz
-    exact hz.2
+    L.ellipticOrder (deriv f) = ∑ z ∈ hfin.toFinset, (-divisor (deriv f) univ z).toNat :=
+  TauCeti.finsum_mem_eq_sum_of_support_inter_finite
+    (fun z _ h ↦ by simp [(meromorphicOn_univ.2 hf).toNat_neg_divisor_deriv z, h]) hfin
 
 /-- The derivative of a meromorphic function `f` has at most twice as many poles as `f` in the
 period parallelogram with corner `0`, counted with multiplicity: a pole of order `k` of `f` is a
@@ -235,8 +241,7 @@ pole of order `k + 1 ≤ 2 k` of `deriv f`. -/
 theorem ellipticOrder_deriv_le_two_mul (L : PeriodPair) {f : ℂ → ℂ} (hf : Meromorphic f) :
     L.ellipticOrder (deriv f) ≤ 2 * L.ellipticOrder f := by
   have hfin := L.finite_support_divisor_inter_periodParallelogram f 0
-  rw [L.ellipticOrder_deriv_eq_sum hf hfin, ellipticOrder_def,
-    finsum_mem_comp_divisor_eq_sum (φ := fun n ↦ (-n).toNat) rfl hfin, Finset.mul_sum]
+  rw [L.ellipticOrder_deriv_eq_sum hf hfin, L.ellipticOrder_eq_sum f hfin, Finset.mul_sum]
   refine Finset.sum_le_sum fun z _ ↦ ?_
   rw [(meromorphicOn_univ.2 hf).toNat_neg_divisor_deriv z]
   split_ifs <;> omega
@@ -248,8 +253,7 @@ theorem ellipticOrder_add_one_le_ellipticOrder_deriv (L : PeriodPair) {f : ℂ �
     L.ellipticOrder f + 1 ≤ L.ellipticOrder (deriv f) := by
   have hfin := L.finite_support_divisor_inter_periodParallelogram f 0
   rw [L.ellipticOrder_deriv_eq_sum hf hfin]
-  rw [ellipticOrder_def, finsum_mem_comp_divisor_eq_sum (φ := fun n ↦ (-n).toNat) rfl hfin]
-    at h ⊢
+  rw [L.ellipticOrder_eq_sum f hfin] at h ⊢
   -- Some pole `z₀` lies in `P(0)`, and it contributes one more to the order of `deriv f`.
   obtain ⟨z₀, hz₀t, hz₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   calc ∑ z ∈ hfin.toFinset, (-divisor f univ z).toNat + 1
@@ -259,5 +263,14 @@ theorem ellipticOrder_add_one_le_ellipticOrder_deriv (L : PeriodPair) {f : ℂ �
         refine Finset.sum_le_sum fun z _ ↦ ?_
         rw [(meromorphicOn_univ.2 hf).toNat_neg_divisor_deriv z]
         split_ifs with h₁ h₂ <;> subst_vars <;> omega
+
+/-- The derivative of a non-constant elliptic function of order `m` has order between `m + 1` and
+`2 m`. -/
+theorem IsEllipticFunction.ellipticOrder_deriv {L : PeriodPair} {f : ℂ → ℂ}
+    (hf : L.IsEllipticFunction f) (hc : ¬ ∃ c : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ c) :
+    L.ellipticOrder f + 1 ≤ L.ellipticOrder (deriv f) ∧
+      L.ellipticOrder (deriv f) ≤ 2 * L.ellipticOrder f :=
+  ⟨L.ellipticOrder_add_one_le_ellipticOrder_deriv hf.meromorphic
+    (hf.ellipticOrder_eq_zero_iff.not.2 hc), L.ellipticOrder_deriv_le_two_mul hf.meromorphic⟩
 
 end PeriodPair
