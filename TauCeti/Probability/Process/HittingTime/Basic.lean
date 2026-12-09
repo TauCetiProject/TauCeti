@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.HittingTime
+import Mathlib.Order.Int.ConditionallyCompleteOrder
 
 /-!
 # Basic properties and composition identities for hitting times
 
 General order-theoretic and set-theoretic properties of Mathlib's `MeasureTheory.hittingAfter` for
-arbitrary processes, without measurability, filtration, or topological assumptions.
+arbitrary processes, without topological assumptions.
 
 Postcomposing a process `u` with a state-space map `f` pulls back the target set in
 `MeasureTheory.hittingAfter` along `f` (`MeasureTheory.hittingAfter_comp`), and whenever `f` maps
@@ -24,6 +25,14 @@ target at time `m` hits it after time `m` exactly when it hits it after time `m 
 set between two times depends only on the path at the times in between
 (`MeasureTheory.hittingBtwn_congr`).
 
+Mathlib's description of a finite discrete hitting time assumes a well-founded time axis. On `ℤ`
+every reached hitting time after `n` is still a first entrance time
+(`MeasureTheory.exists_hittingAfter_eq_int`), it is at most `j` exactly when the process enters
+the set during `[n, j]` (`MeasureTheory.hittingAfter_le_iff_int`), and it is a stopping time as
+soon as the entrance events at the times `l ≥ n` are measurable at time `l`
+(`MeasureTheory.isStoppingTime_hittingAfter_int`). The last condition only concerns times after
+`n`, as for oscillations `‖u l - u (n - 1)‖` restarted at time `n`.
+
 ## Main statements
 
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
@@ -35,6 +44,8 @@ set between two times depends only on the path at the times in between
   not in.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
+* `MeasureTheory.exists_hittingAfter_eq_int`, `MeasureTheory.hittingAfter_le_iff_int`,
+  `MeasureTheory.isStoppingTime_hittingAfter_int`: hitting times on `ℤ`.
 -/
 
 public section
@@ -113,6 +124,47 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
   · exact iff_of_true ((hittingBtwn_le ω).trans hi) ((hittingBtwn_le ω).trans hi)
 
 end DiscreteTime
+
+section IntegerTime
+
+variable {Ω β : Type*} {u : ℤ → Ω → β} {s : Set β} {n : ℤ} {ω : Ω}
+
+/-- On `ℤ`, a process that enters `s` after time `n` has a finite hitting time, at which it lies
+in `s`. -/
+theorem exists_hittingAfter_eq_int (h : ∃ l, n ≤ l ∧ u l ω ∈ s) :
+    ∃ j : ℤ, hittingAfter u s n ω = j ∧ n ≤ j ∧ u j ω ∈ s := by
+  classical
+  have hmem := Int.csInf_mem (s := {i | n ≤ i ∧ u i ω ∈ s}) h ⟨n, fun _ hi ↦ hi.1⟩
+  exact ⟨_, by simp [hittingAfter, h], hmem⟩
+
+/-- On `ℤ`, the hitting time of `s` after time `n` is at most `j` exactly when the process enters
+`s` during `[n, j]`. -/
+theorem hittingAfter_le_iff_int {j : ℤ} :
+    hittingAfter u s n ω ≤ j ↔ ∃ l ∈ Set.Icc n j, u l ω ∈ s := by
+  constructor
+  · intro hle
+    have hex : ∃ l, n ≤ l ∧ u l ω ∈ s := by
+      by_contra hne
+      refine WithTop.coe_ne_top (a := j) (top_le_iff.1 ?_)
+      rwa [← hittingAfter_eq_top_iff.2 fun l hl hls ↦ hne ⟨l, hl, hls⟩]
+    obtain ⟨i, hi, hni, his⟩ := exists_hittingAfter_eq_int hex
+    exact ⟨i, ⟨hni, by simpa [hi] using hle⟩, his⟩
+  · rintro ⟨l, hl, hls⟩
+    exact (hittingAfter_le_of_mem hl.1 hls).trans (WithTop.coe_le_coe.2 hl.2)
+
+/-- On `ℤ`, the hitting time of `s` after time `n` is a stopping time when the entrance events at
+the times `l ≥ n` are measurable at time `l`. The process need not be adapted before time `n`. -/
+theorem isStoppingTime_hittingAfter_int {m : MeasurableSpace Ω} {F : Filtration ℤ m}
+    (hu : ∀ l, n ≤ l → MeasurableSet[F l] {ω | u l ω ∈ s}) :
+    IsStoppingTime F (hittingAfter u s n) := by
+  intro j
+  have heq : {ω | hittingAfter u s n ω ≤ j} = ⋃ l ∈ Set.Icc n j, {ω | u l ω ∈ s} := by
+    ext ω
+    simp [hittingAfter_le_iff_int]
+  rw [heq]
+  exact MeasurableSet.biUnion (Set.to_countable _) fun l hl ↦ F.mono hl.2 _ (hu l hl.1)
+
+end IntegerTime
 
 end MeasureTheory
 
