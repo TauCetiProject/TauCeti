@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
-public import TauCeti.RingTheory.Derivation.BaseChange
 
 /-!
 # Polynomial exponentials commute with base change
@@ -20,7 +19,8 @@ Let `H` be a commutative bialgebra over `R`, the coordinate ring of an affine mo
 `G_S = Spec (S ⊗[R] H)`, which sends `s ⊗ h` to `s * d h`.
 
 The left-invariant vector field of the extended tangent vector is the scalar extension
-`Derivation.baseChange`, `s ⊗ h ↦ s ⊗ D h`, of the left-invariant vector field `D` of `d`. Hence,
+`Derivation.baseChange`, `s ⊗ h ↦ s ⊗ D h`, of the left-invariant vector field `D` of `d`
+(`TauCeti.Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue`). Hence,
 by `Derivation.exists_iterate_baseChange_eq_zero_iff`, local nilpotence of `D` passes to the base
 change, and it is reflected whenever `h ↦ 1 ⊗ h` is injective, in particular along every
 extension of fields. When `D` is locally nilpotent and `H` is a `ℚ`-algebra, the
@@ -31,9 +31,6 @@ of the exponential curve of `d`.
 
 ## Main declarations
 
-* `TauCeti.Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue`: the
-  left-invariant vector field of the extended tangent vector is the scalar extension
-  `Derivation.baseChange` of that of `d`.
 * `TauCeti.Bialgebra.expPointPolynomial_tangentBaseChangeLieEquiv_mapValue_tmul`: the coordinate
   map of the exponential curve of the extended tangent vector.
 * `TauCeti.Bialgebra.expPointAt_tangentBaseChangeLieEquiv_mapValue`: the exponential curve of the
@@ -56,35 +53,6 @@ namespace TauCeti.Bialgebra
 
 variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [_root_.Bialgebra R H]
-
-section InvariantDerivation
-
-variable (d : Derivation R H (CounitAlgebra R H R))
-
-/-- **The invariant vector field of a base-changed tangent vector is the scalar extension of the
-invariant vector field**: if `D` is the left-invariant derivation of `d`, the left-invariant
-derivation of the `S`-linear extension of `d` to `S ⊗[R] H` is `Derivation.baseChange` of `D`,
-which sends `s ⊗ h` to `s ⊗ D h`. -/
-@[simp]
-theorem leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue :
-    leftInvariantDerivation
-        (tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId R S) d)) =
-      (leftInvariantDerivation d).baseChange S := by
-  refine Derivation.baseChange_ext fun h ↦ ?_
-  rw [Derivation.baseChange_tmul, leftInvariantDerivation_apply, leftInvariantDerivation_apply]
-  simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
-  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
-  | tmul x y =>
-    -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-    simp only [AlgebraTensorModule.tensorTensorTensorComm_tmul, LinearMap.tensorComponent_tmul,
-      LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
-      tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply, Derivation.mapValue_apply,
-      CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, TensorProduct.smul_tmul', smul_eq_mul,
-      mul_one, TensorProduct.tmul_smul]
-    rw [Algebra.smul_def, mul_comm]
-
-end InvariantDerivation
 
 section Exponential
 
