@@ -64,6 +64,15 @@ and `Φ(x, y) = (u(x), v(x, y))` (`TauCeti.stripDensityNormalization`). Then:
   open partial homeomorphism of the plane
   (`TauCeti.stripDensityNormalizationOpenPartialHomeomorph`), smooth with smooth inverse when `ρ`
   is smooth (`TauCeti.contDiffOn_stripDensityNormalizationOpenPartialHomeomorph_symm`).
+* On the whole plane: when `ρ` is bounded below by a positive constant everywhere, `v(x, y)` grows
+  at least linearly in `y` in both directions, so `Φ` is onto
+  (`TauCeti.surjective_stripDensityNormalization`) and is a homeomorphism of the plane
+  (`TauCeti.stripDensityNormalizationHomeomorph`), smooth with smooth inverse when `ρ` is smooth
+  (`TauCeti.contDiff_stripDensityNormalizationHomeomorph_symm`). When `ρ` is moreover `1`-periodic
+  in `x` on the whole plane, `Φ` and its inverse commute with the deck translation everywhere
+  (`TauCeti.stripDensityNormalization_add_fst_of_forall`,
+  `TauCeti.stripDensityNormalizationHomeomorph_symm_add_fst`). Conjugating by this global
+  diffeomorphism transports isotopies of the plane, not only single maps defined near the strip.
 * Conjugating by `Φ` turns a map preserving `ρ dx ∧ dy` into a map preserving `dx ∧ dy`: the
   Jacobian determinant of `Φ ∘ F ∘ Φ⁻¹` at `Φ(p)` is `ρ(F p) det DF_p / ρ(p)`
   (`TauCeti.det_fderiv_stripDensityNormalization_comp_comp_symm`).
@@ -734,6 +743,164 @@ theorem stripDensityNormalizationOpenPartialHomeomorph_symm_add_fst
       (univ_prod_Icc_subset_stripDensityNormalizationSource hpos ⟨mem_univ _, hp'⟩),
     stripDensityNormalizationOpenPartialHomeomorph_symm_apply_apply
       (univ_prod_Icc_subset_stripDensityNormalizationSource hpos hp)]
+
+end
+
+/-! ### The normalization of a density bounded below on the plane -/
+
+/-- For a density `1`-periodic in `x` on the whole plane, the normalization commutes with the deck
+translation `(x, y) ↦ (x + 1, y)` everywhere, not only on the strip. -/
+theorem stripDensityNormalization_add_fst_of_forall (hρ : ContinuousOn ρ (univ ×ˢ Icc 0 1))
+    (hper : ∀ x y, ρ (x + 1, y) = ρ (x, y)) (ha : annulusArea ρ ≠ 0) (p : ℝ × ℝ) :
+    stripDensityNormalization ρ (p + (1, 0)) = stripDensityNormalization ρ p + (1, 0) := by
+  ext
+  · simp [stripAreaFraction_add_one hρ (fun x y _ ↦ hper x y) ha]
+  · simp [stripDensityNormalization_snd, (stripColumnMean_periodic fun x y _ ↦ hper x y) p.1, hper]
+
+/-- For a density positive on the whole plane, the domain of injectivity of the normalization is
+the whole plane. -/
+theorem stripDensityNormalizationSource_eq_univ (hpos : ∀ p, 0 < ρ p) :
+    stripDensityNormalizationSource ρ = univ :=
+  eq_univ_of_forall fun _ _ _ ↦ hpos _
+
+/-- Over a column on which `ρ ≥ c`, the integral `∫₀ʸ ρ(x, r) dr` is at least `c y` for `y ≥ 0`. -/
+private theorem mul_le_integral_of_le {x c : ℝ} (hρ : Continuous fun r ↦ ρ (x, r))
+    (hle : ∀ r, c ≤ ρ (x, r)) {y : ℝ} (hy : 0 ≤ y) : c * y ≤ ∫ r in (0 : ℝ)..y, ρ (x, r) := by
+  have h := intervalIntegral.integral_mono_on hy
+    (intervalIntegrable_const (μ := MeasureTheory.volume)) (hρ.intervalIntegrable 0 y)
+    fun r _ ↦ hle r
+  rwa [intervalIntegral.integral_const, smul_eq_mul, sub_zero, mul_comm] at h
+
+/-- Over a column on which `ρ ≥ c`, the integral `∫₀ʸ ρ(x, r) dr` is at most `c y` for `y ≤ 0`. -/
+private theorem integral_le_mul_of_le {x c : ℝ} (hρ : Continuous fun r ↦ ρ (x, r))
+    (hle : ∀ r, c ≤ ρ (x, r)) {y : ℝ} (hy : y ≤ 0) : ∫ r in (0 : ℝ)..y, ρ (x, r) ≤ c * y := by
+  have h := intervalIntegral.integral_mono_on hy
+    (intervalIntegrable_const (μ := MeasureTheory.volume)) (hρ.intervalIntegrable y 0)
+    fun r _ ↦ hle r
+  rw [intervalIntegral.integral_const, smul_eq_mul, zero_sub] at h
+  rw [intervalIntegral.integral_symm]
+  linarith
+
+/-- **The normalization is onto.** For a continuous density `1`-periodic on the strip and bounded
+below by a positive constant on the whole plane, every point of the plane is a value of the
+normalization: `u` is onto, and on each column `v(x, y)` grows at least linearly in `y` in both
+directions. -/
+theorem surjective_stripDensityNormalization (hρ : Continuous ρ)
+    (hper : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, ρ (x + 1, y) = ρ (x, y)) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ p, c ≤ ρ p) : Surjective (stripDensityNormalization ρ) := by
+  have hpos (x : ℝ) (y : ℝ) (_ : y ∈ Icc (0 : ℝ) 1) : 0 < ρ (x, y) := hc.trans_le (hle _)
+  rintro ⟨u, v⟩
+  obtain ⟨x, rfl⟩ := stripAreaFraction_surjective hρ.continuousOn hper
+    (annulusArea_pos_of_forall hρ.continuousOn hpos).ne' u
+  have hs := stripColumnMean_pos_of_forall hρ.continuousOn hpos x
+  have hcol : Continuous fun r ↦ ρ (x, r) := by fun_prop
+  have hk : 0 < (stripColumnMean ρ x)⁻¹ * c := mul_pos (inv_pos.2 hs) hc
+  -- `v(x, y)` lies above `s⁻¹ c y` for `y ≥ 0` and below it for `y ≤ 0`.
+  have htop : Tendsto (fun y ↦ (stripDensityNormalization ρ (x, y)).2) atTop atTop := by
+    refine tendsto_atTop_mono' _ ?_ (tendsto_id.const_mul_atTop hk)
+    filter_upwards [eventually_ge_atTop 0] with y hy
+    rw [stripDensityNormalization_snd, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (mul_le_integral_of_le hcol (fun r ↦ hle _) hy)
+      (inv_pos.2 hs).le
+  have hbot : Tendsto (fun y ↦ (stripDensityNormalization ρ (x, y)).2) atBot atBot := by
+    refine tendsto_atBot_mono' _ ?_ (tendsto_id.const_mul_atBot hk)
+    filter_upwards [eventually_le_atBot 0] with y hy
+    rw [stripDensityNormalization_snd, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (integral_le_mul_of_le hcol (fun r ↦ hle _) hy)
+      (inv_pos.2 hs).le
+  obtain ⟨y, hy⟩ := ((continuous_stripDensityNormalization_curry_right hcol).snd).surjective
+    htop hbot v
+  exact ⟨(x, y), Prod.ext rfl hy⟩
+
+section
+
+variable {c : ℝ}
+
+/-- The density normalization of a `C¹` density, `1`-periodic on the strip and bounded below by a
+positive constant `c` on the whole plane, as a homeomorphism of the plane. It is smooth with smooth
+inverse when `ρ` is (`TauCeti.contDiff_stripDensityNormalization_of_forall`,
+`TauCeti.contDiff_stripDensityNormalizationHomeomorph_symm`). -/
+def stripDensityNormalizationHomeomorph (hρ₁ : ContDiff ℝ 1 ρ)
+    (hper : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, ρ (x + 1, y) = ρ (x, y)) (hc : 0 < c)
+    (hle : ∀ p, c ≤ ρ p) : ℝ × ℝ ≃ₜ ℝ × ℝ :=
+  (stripDensityNormalizationOpenPartialHomeomorph hρ₁ fun _ _ _ ↦ hc.trans_le (hle _))
+    |>.toHomeomorphOfSourceEqUnivTargetEqUniv
+      (stripDensityNormalizationSource_eq_univ fun _ ↦ hc.trans_le (hle _)) (by
+        rw [stripDensityNormalizationOpenPartialHomeomorph_target,
+          stripDensityNormalizationSource_eq_univ fun _ ↦ hc.trans_le (hle _), image_univ,
+          (surjective_stripDensityNormalization hρ₁.continuous hper hc hle).range_eq])
+
+variable {hρ₁ : ContDiff ℝ 1 ρ} {hper : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, ρ (x + 1, y) = ρ (x, y)}
+  {hc : 0 < c} {hle : ∀ p, c ≤ ρ p}
+
+@[simp]
+theorem coe_stripDensityNormalizationHomeomorph :
+    ⇑(stripDensityNormalizationHomeomorph hρ₁ hper hc hle) = stripDensityNormalization ρ :=
+  (rfl)
+
+/-- The inverse of the homeomorphism is the inverse of the open partial homeomorphism
+`TauCeti.stripDensityNormalizationOpenPartialHomeomorph`. -/
+theorem coe_stripDensityNormalizationHomeomorph_symm
+    {hpos : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, 0 < ρ (x, y)} :
+    ⇑(stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm =
+      (stripDensityNormalizationOpenPartialHomeomorph hρ₁ hpos).symm :=
+  (rfl)
+
+/-- The inverse sends `(u(x), 0)` to `(x, 0)`: it preserves the lower boundary line. -/
+@[simp]
+theorem stripDensityNormalizationHomeomorph_symm_mk_zero (x : ℝ) :
+    (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm (stripAreaFraction ρ x, 0) =
+      (x, 0) := by
+  rw [Homeomorph.symm_apply_eq, coe_stripDensityNormalizationHomeomorph]
+  exact Prod.ext rfl (stripDensityNormalization_snd_mk_zero x).symm
+
+/-- The inverse sends `(u(x), 1)` to `(x, 1)`: it preserves the upper boundary line. -/
+@[simp]
+theorem stripDensityNormalizationHomeomorph_symm_mk_one (x : ℝ) :
+    (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm (stripAreaFraction ρ x, 1) =
+      (x, 1) := by
+  rw [Homeomorph.symm_apply_eq, coe_stripDensityNormalizationHomeomorph]
+  refine Prod.ext rfl (stripDensityNormalization_snd_mk_one ?_).symm
+  exact (stripColumnMean_pos_of_forall hρ₁.continuous.continuousOn
+    (fun _ _ _ ↦ hc.trans_le (hle _)) x).ne'
+
+/-- **Smoothness of the inverse.** For a `C^n` density, the inverse of the normalization is `C^n`
+on the whole plane. -/
+theorem contDiff_stripDensityNormalizationHomeomorph_symm {n : ℕ∞} (hρ : ContDiff ℝ n ρ) :
+    ContDiff ℝ n (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm := by
+  have h := contDiffOn_stripDensityNormalizationOpenPartialHomeomorph_symm hρ₁
+    (fun _ _ _ ↦ hc.trans_le (hle _)) hρ
+  rw [stripDensityNormalizationOpenPartialHomeomorph_target,
+    stripDensityNormalizationSource_eq_univ fun _ ↦ hc.trans_le (hle _), image_univ,
+    (surjective_stripDensityNormalization hρ₁.continuous hper hc hle).range_eq,
+    contDiffOn_univ] at h
+  rw [coe_stripDensityNormalizationHomeomorph_symm (hpos := fun _ _ _ ↦ hc.trans_le (hle _))]
+  exact h
+
+/-- For a density `1`-periodic in `x` on the whole plane, the inverse of the normalization commutes
+with the deck translation. -/
+theorem stripDensityNormalizationHomeomorph_symm_add_fst (hper' : ∀ x y, ρ (x + 1, y) = ρ (x, y))
+    (q : ℝ × ℝ) :
+    (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm (q + (1, 0)) =
+      (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm q + (1, 0) := by
+  have hc' := hρ₁.continuous.continuousOn (s := univ ×ˢ Icc 0 1)
+  rw [Homeomorph.symm_apply_eq, coe_stripDensityNormalizationHomeomorph,
+    stripDensityNormalization_add_fst_of_forall hc' hper'
+      (annulusArea_pos_of_forall hc' fun _ _ _ ↦ hc.trans_le (hle _)).ne',
+    ← coe_stripDensityNormalizationHomeomorph (hρ₁ := hρ₁) (hper := hper) (hc := hc)
+      (hle := hle), Homeomorph.apply_symm_apply]
+
+/-- For a density `1`-periodic on the strip, the normalization maps the strip onto itself, and so
+does its inverse. -/
+theorem stripDensityNormalizationHomeomorph_symm_image_univ_prod_Icc :
+    (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm '' (univ ×ˢ Icc 0 1) =
+      univ ×ˢ Icc 0 1 := by
+  have h := (bijOn_stripDensityNormalization hρ₁.continuous.continuousOn hper
+    fun _ _ _ ↦ hc.trans_le (hle _)).image_eq
+  rw [← coe_stripDensityNormalizationHomeomorph (hρ₁ := hρ₁) (hper := hper) (hc := hc)
+    (hle := hle)] at h
+  conv_lhs => rw [← h]
+  exact (stripDensityNormalizationHomeomorph hρ₁ hper hc hle).symm_image_image _
 
 end
 
