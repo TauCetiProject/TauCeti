@@ -85,7 +85,8 @@ unbroken trajectories carry an orientation whose boundary orientation at a broke
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Orientation`). The cross product of the
 classes of two points is the class of the pair
 (`TauCeti.localHomologyCross_localHomologyPointClass_tmul`), so along the face `u · v` the
-product orientation of the rigid orientations is also `ε(u) ε(v)` times the class of the point.
+product orientation of the rigid orientations is also `ε(u) ε(v)` times the class of the point
+(`TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul`).
 Reversing the orientation in index difference two therefore gives the sign `(-1) ^ (ind x - ind z)
 = -1` of relation (5.11). Hence, when no two critical points have Morse indices differing by more
 than two, some twisting chain system with integral coefficients represents fundamental classes of
@@ -616,11 +617,8 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   obtain rfl := eq_of_heq e₃
   -- The product of the signed point classes is the signed class of the pair, carried to the
   -- class of the broken trajectory.
-  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply, ← map_zsmul,
-    ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
-    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
-    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one,
-    map_zsmul]
+  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply,
+    localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul]
   -- The boundary orientation of `-o` is minus the signed class, and `ind x - ind z = 1`.
   rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
     LocalOrientation.coe_neg, o.boundary_congr hF₃ hj
