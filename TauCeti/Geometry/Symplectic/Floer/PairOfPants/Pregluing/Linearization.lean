@@ -51,7 +51,7 @@ operator has the right inverse of `D_v` preceded by multiplication by the invers
 `a' - b' J_t(v)` (`TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`). Since the rotation
 is invertible on both sides (`TauCeti.Floer.endModelRotation_neg_comp_endModelRotation`), the
 rotated operator is Fredholm of the same index as `D_v` when `D_v` is Fredholm
-(`TauCeti.isFredholm_jetOperator_comp_comp`, `TauCeti.index_jetOperator_comp_comp`).
+(`TauCeti.Floer.isFredholm_and_index_jetOperator_endModelRotation_comp`).
 
 Both are proved once, for any family of data and maps whose coefficient fields are glued from
 those of `D_u` and of the rotated operator of the linearized operator along a cylinder of an
@@ -261,25 +261,18 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued
   obtain ⟨B, hglued⟩ := hglued
   obtain ⟨hRot, hRot', hFv⟩ :=
     memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
-  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
-  -- index.
-  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ
-  have hG'G : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ).comp
-        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
+  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
+  -- index.
+  obtain ⟨hDv', hindv⟩ :=
+    isFredholm_and_index_jetOperator_endModelRotation_comp q hRot hRot' hFv hDv
   -- The index additivity of the linear gluing at the end `q`.
   obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq q
-    hM (hRot.clm_comp ∞ hFv) hMG hNG hDu
-    (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
+    hM (hRot.clm_comp ∞ hFv) hMG hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   obtain ⟨hF, hind⟩ := hglue R hR _ hM' hM'B hcore hend
-  rw [index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G] at hind
+  rw [hindv] at hind
   simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
   exact ⟨hF, hind⟩
 

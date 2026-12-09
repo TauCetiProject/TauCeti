@@ -38,10 +38,10 @@ and `D_v` are Fredholm, then so is `D_{w_R}` for every large `R`, and
 `ind D_{w_R} = ind D_u + ind D_v`
 (`eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAffineEnd` in the same
 namespace). When `D_u` and `D_v` have bounded right inverses and finite-dimensional kernels,
-`D_{w_R}` is onto and `dim ker D_{w_R} = dim ker D_u + dim ker D_v`
+`dim ker D_{w_R} = dim ker D_u + dim ker D_v`
 (`eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueAffineEnd` in
-the same namespace): near a broken configuration of regular pieces, the glued solutions have the
-expected number of parameters. These are the counterparts for a recentred output end of
+the same namespace), the kernel count that the nonlinear gluing at this end needs. These are the
+counterparts for a recentred output end of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`,
 `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd` and
 `eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueEnd`, in the same
@@ -429,18 +429,17 @@ private theorem exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem
   obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
     (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
   set k := ‖Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ)‖
-  refine ⟨max 0 (r + k), fun ⟨s, t⟩ hs hK ↦ ?_⟩
+  refine ⟨max (r + k + 1) 0, fun ζ hs hK ↦ ?_⟩
   have h := hr _ hK
   rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart, map_add] at h
-  -- `‖φ'_∞(s, t)‖ = 2 e^{2πs}` exceeds `r + k` for `s ≥ max 0 (r + k)`.
+  -- `‖φ'_∞(ζ)‖` is at least `r + k + 1` for `ζ.1 ≥ max (r + k + 1) 0`.
+  have hR := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := r + k + 1) hs
   have htri := norm_sub_le
-    (Complex.equivRealProdCLM.symm (positiveEndChart inf (s, t)) +
+    (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) +
       Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
     (Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-  rw [add_sub_cancel_right, norm_equivRealProdCLM_symm_positiveEndChart_inf] at htri
-  have hs0 : 0 ≤ s := le_of_max_le_left hs
-  have hsr : r + k ≤ s := le_of_max_le_right hs
-  nlinarith [Real.add_one_le_exp (2 * Real.pi * s), Real.two_le_pi]
+  rw [add_sub_cancel_right] at htri
+  linarith
 
 end Floer
 
@@ -1189,19 +1188,13 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   obtain ⟨β, τ, Tr, hTr, hβN, hτ, hβ1⟩ := exists_transferH1_translate_positiveEndBandChart_inf
     (V := V) hc₀ hc₁
   obtain ⟨a, hρ⟩ := exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight c
-  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
-  -- index.
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
-  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation inf (fun t ↦ Je t (v (ζ.1, t))) ζ).comp
-        (endModelRotation inf (fun t ↦ -Je t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ
-  have hG'G : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation inf (fun t ↦ -Je t (v (ζ.1, t))) ζ).comp
-        (endModelRotation inf (fun t ↦ Je t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation inf _ ζ
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
+  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
+  -- index.
+  obtain ⟨hDv', hindv⟩ :=
+    isFredholm_and_index_jetOperator_endModelRotation_comp inf hRot hRot' hFv hDv
   -- The index additivity of the linear gluing along the recentred chart, whose chart is `C²`.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
   have hφ : ContDiff ℝ 2 Φc.chart := by
@@ -1212,10 +1205,10 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
     (Tr := Tr) (a := max 3 a) measurable_cylindricalWeight hφ
     (fun _ _ hK ↦ exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem c hK) hTr hβN
     hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
-    hN hMGc hNG hDu (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
+    hN hMGc hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   obtain ⟨hF, hind⟩ := hglue R hR _ hM' hMB hcore hend
-  rw [index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G] at hind
+  rw [hindv] at hind
   simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
   exact ⟨hF, hind⟩
 
