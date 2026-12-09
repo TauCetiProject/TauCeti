@@ -582,12 +582,12 @@ theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal (z : ℂ) {q : �
     (hI.const_mul (C ^ q.toReal)).mono'
       (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity), hnorm]
+  have hexp : -(2 * q.toReal) / 2 = -q.toReal := by ring
   calc k x ^ q.toReal ≤ (C / (1 + x ^ 2)) ^ q.toReal :=
         Real.rpow_le_rpow (hn x) (hdecay x) (by linarith)
     _ = C ^ q.toReal * (1 + ‖x‖ ^ 2) ^ (-(2 * q.toReal) / 2) := by
         rw [Real.div_rpow hC (by positivity), Real.norm_eq_abs, sq_abs,
-          show -(2 * q.toReal) / 2 = -q.toReal by ring, Real.rpow_neg (by positivity),
-          div_eq_mul_inv]
+          hexp, Real.rpow_neg (by positivity), div_eq_mul_inv]
 
 /-- The complex-valued Poisson kernel of a point `z` lies in `L^q` for Lebesgue measure for every
 exponent `q ≥ 1`. -/
