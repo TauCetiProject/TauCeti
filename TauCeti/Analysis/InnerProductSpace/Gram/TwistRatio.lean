@@ -81,7 +81,7 @@ theorem exists_normDet_sq_div_eq_pow_mul_prod_of_hasNormUpToPower :
 /-- The reciprocal normalized chain ratio has the reference determinant in the numerator,
 as needed for height bounds. The scalar multiplier and the individual lift ratios are
 inverted. The identity uses totalized division. -/
-theorem exists_normDet_sq_ref_div_eq_pow_mul_prod_of_hasNormUpToPower :
+theorem exists_normDet_sq_div_eq_inv_pow_mul_prod_of_hasNormUpToPower :
     ∃ e : ℤ, ∀ i, (f i₀).normDet ^ 2 / (f i).normDet ^ 2 =
       (((N i : ℕ) : ℝ) ^ ((e : ℝ) / 2) * |R i|)⁻¹ ^ finrank 𝕜 U *
         ∏ j, ((g i₀ j).normDet ^ 2 / (g i j).normDet ^ 2) := by

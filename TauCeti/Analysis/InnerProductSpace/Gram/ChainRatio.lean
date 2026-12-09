@@ -134,7 +134,7 @@ theorem normDet_sq_mul_prod_norm_pow_eq_of_inner_map_map_eq :
 omit [FiniteDimensional 𝕜 U] in
 /-- Under the factored Gram identities, an injective chain with nonzero lift scales has
 strictly positive single-lift Gram determinants. No nonvanishing hypothesis on `q` is needed. -/
-theorem single_normDet_sq_pos_of_chain_injective
+theorem normDet_apply_sq_pos_of_injective_of_inner_map_map_eq
     (ha : ∀ j, a j ≠ 0) (hinj : Function.Injective f) (j : Fin m) : 0 < (g j).normDet ^ 2 := by
   by_cases hU : finrank 𝕜 U = 0
   · have : Subsingleton (S j) := finrank_zero_iff.mp ((hdim j).trans hU)
