@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import TauCeti.Analysis.Normed.Group.Real
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Linear forms of independent sub-Gaussian coordinates

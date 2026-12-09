@@ -88,6 +88,11 @@ Neither normality nor a separation axiom is needed.
   preimage of a subset of the base is a quotient covering map onto that subset.
 * `AddSubgroup.isAddQuotientCoveringMap_quotientMk`: the orbit projection for translation by a
   discrete additive subgroup is a quotient covering map.
+* `IsAddQuotientCoveringMap.apply_eq_apply_iff_sub_mem`: a quotient covering map for the
+  translations of `L` identifies two points exactly when they differ by an element of `L`.
+* `IsAddQuotientCoveringMap.apply_add_sub_eq_of_apply_eq`: a lift of such a quotient covering map
+  through a covering map that identifies two points is invariant under translation by their
+  difference.
 
 ## Implementation notes
 
@@ -423,3 +428,35 @@ theorem AddSubgroup.isAddQuotientCoveringMap_quotientMk {E : Type*} [AddGroup E]
   isQuotientMap_quotient_mk'.isAddQuotientCoveringMap_of_addSubgroup L
     (isDiscrete_iff_discreteTopology.2 ‹_›) fun {_ _} ↦
       Quotient.eq.trans QuotientAddGroup.rightRel_apply
+
+namespace IsAddQuotientCoveringMap
+
+variable {E B X : Type*} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace X]
+  {q : E → B} {p : X → B}
+
+/-- Two points have the same image under a quotient covering map for the translations of `L`
+exactly when they differ by an element of `L`. -/
+theorem apply_eq_apply_iff_sub_mem [AddGroup E] {L : AddSubgroup E}
+    (hq : IsAddQuotientCoveringMap q L) {z w : E} : q z = q w ↔ w - z ∈ L := by
+  simpa only [sub_eq_add_neg] using hq.apply_eq_iff_mem_orbit.trans QuotientAddGroup.rightRel_apply
+
+/-- Let `q` be a quotient covering map for the translations of `L`, with `E` preconnected, and let
+`ℓ : E → X` be a continuous lift of `q` through a covering map `p`. If `ℓ z = ℓ w`, then `ℓ` is
+invariant under translation by `w - z`. -/
+theorem apply_add_sub_eq_of_apply_eq [AddCommGroup E] [PreconnectedSpace E] {L : AddSubgroup E}
+    (hq : IsAddQuotientCoveringMap q L) (hp : IsCoveringMap p) {ℓ : E → X} (hℓc : Continuous ℓ)
+    (hℓ : p ∘ ℓ = q) {z w : E} (hzw : ℓ z = ℓ w) (u : E) : ℓ (u + (w - z)) = ℓ u := by
+  have hL : w - z ∈ L := hq.apply_eq_apply_iff_sub_mem.1 <|
+    (congrFun hℓ z).symm.trans ((congrArg p hzw).trans (congrFun hℓ w))
+  have hadd : Continuous fun u ↦ u + (w - z) := by
+    simpa only [AddSubgroup.vadd_def, vadd_eq_add, add_comm] using
+      hq.continuous_const_vadd (⟨w - z, hL⟩ : L)
+  -- The translate of `ℓ` by `w - z ∈ L` is another lift of `q` agreeing with `ℓ` at `z`.
+  refine congrFun (hp.eq_of_comp_eq (g₁ := fun u ↦ ℓ (u + (w - z))) (hℓc.comp hadd) hℓc ?_ z
+    (by simpa using hzw.symm)) u
+  ext u
+  have hℓ' (a : E) : p (ℓ a) = q a := congrFun hℓ a
+  simp only [Function.comp_apply, hℓ']
+  exact hq.apply_eq_apply_iff_sub_mem.2 (by simpa using L.neg_mem hL)
+
+end IsAddQuotientCoveringMap

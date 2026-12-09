@@ -57,6 +57,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.sqrt_card_pos`: the square root of the dimension is positive.
 * `EuclideanSpace.isBigO_apply_div_norm`: a real Euclidean coordinate divided by the norm,
   `x j / ‖x‖`, is `O(1)` along any filter.
+* `EuclideanSpace.abs_apply_le_norm`: a real Euclidean coordinate is bounded in absolute value by
+  the norm.
 * `EuclideanSpace.surjective_proj`: every coordinate projection is surjective.
 * `EuclideanSpace.toDual_symm_proj`: the Riesz representative of the coordinate projection
   `x ↦ xᵢ` is the basis vector `eᵢ`.
@@ -82,6 +84,8 @@ Borel measurable structure on the scalar field.
   for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`).
 * `EuclideanSpace.norm_single_one_sub_single_one`: the difference `e_j - e_i` of two distinct
   standard basis vectors has norm `√2`.
+* `EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff`: a vector is orthogonal to the constant
+  vector `1` exactly when its coordinates sum to zero.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
@@ -119,6 +123,10 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
+  the coordinate projection are adjoint to each other.
+* `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
+  embedding `f : ι ↪ κ` reads off the coordinates in the range of `f`.
 * `EuclideanSpace.basisFun_toBasis_constrL_apply`:
   `(EuclideanSpace.basisFun ι 𝕜).toBasis.constrL y g` expands as `∑ i, g i • y i`.
 * `EuclideanSpace.truncVec` and `EuclideanSpace.tailVec`: coordinatewise truncation to `[-t, t]`
@@ -232,6 +240,10 @@ theorem isBigO_apply_div_norm (l : Filter (EuclideanSpace ℝ ι)) (j : ι) :
   ((Asymptotics.isBigO_inv_norm_smul_apply _ (fun _ ↦ EuclideanSpace.proj j) id).trans
     (Asymptotics.isBigO_const_const _ one_ne_zero _)).congr_left fun x ↦ by
       simp [div_eq_inv_mul]
+
+/-- A coordinate of a real Euclidean vector is bounded in absolute value by its norm. -/
+theorem abs_apply_le_norm (x : EuclideanSpace ℝ ι) (i : ι) : |x i| ≤ ‖x‖ := by
+  simpa using PiLp.norm_apply_le x i
 
 /-- A real vector lies on the unit sphere of Euclidean space exactly when the dot product of its
 coordinates with themselves is `1`. -/
@@ -371,6 +383,12 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
 theorem norm_single_one_sub_single_one [RCLike 𝕜] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
     ‖single j (1 : 𝕜) - single i 1‖ = √2 :=
   orthonormal_single.norm_sub_eq_sqrt_two hij.symm
+
+/-- A Euclidean vector is orthogonal to the constant vector `1` exactly when its coordinates sum
+to zero. -/
+theorem mem_orthogonal_singleton_toLp_one_iff [RCLike 𝕜] {x : EuclideanSpace 𝕜 ι} :
+    x ∈ (𝕜 ∙ WithLp.toLp 2 (1 : ι → 𝕜))ᗮ ↔ ∑ i, x i = 0 := by
+  simp [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_eq_star_dotProduct, dotProduct]
 
 section take
 
@@ -825,18 +843,6 @@ theorem finCastLEEquiv_symm_fst_sumComplEquivProd (hm : m ≤ n) (x : EuclideanS
   ext j
   simp
 
-/-- Taking the first `m` coordinates is the adjoint of the zero extension along `Fin.castLE`. -/
-@[simp]
-theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) :
-    ContinuousLinearMap.adjoint
-        (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb hm)).toContinuousLinearMap x =
-      take hm x := by
-  refine ext_inner_right 𝕜 fun w ↦ ?_
-  rw [ContinuousLinearMap.adjoint_inner_left, LinearIsometry.coe_toContinuousLinearMap,
-    ← finCastLEEquiv_symm_fst_sumComplEquivProd, LinearIsometryEquiv.inner_map_eq_flip,
-    LinearIsometryEquiv.symm_symm, inner_fst_sumComplEquivProd,
-    sumComplEquivProd_symm_finCastLEEquiv]
-
 variable (𝕜) in
 /-- The first factor of the splitting of `𝕜ⁿ` along `j < m`, for `m ≤ n`, has dimension `m`. -/
 theorem finrank_subtype_val_lt (hm : m ≤ n) :
@@ -1092,7 +1098,63 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
 
+section Adjoint
+
+/-! These are stated for a constant family `fun _ ↦ H`: for a dependent family `F`, the coordinate
+`F i` is the first implicit argument of `ContinuousLinearMap.adjoint`, and `rw` and `simp` cannot
+solve `H =?= ?F ?i` to apply a dependent version to a constant family. -/
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The adjoint of a coordinate inclusion into a Hilbert sum is the coordinate projection. -/
+@[simp]
+theorem adjoint_singleCLM (i : ι) :
+    ContinuousLinearMap.adjoint (singleCLM 2 𝕜 (fun _ : ι ↦ H) i) = proj 2 (fun _ : ι ↦ H) i :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun v h ↦ by simp).symm
+
+/-- The adjoint of a coordinate projection of a Hilbert sum is the coordinate inclusion. -/
+@[simp]
+theorem adjoint_proj (i : ι) :
+    ContinuousLinearMap.adjoint (proj 2 (fun _ : ι ↦ H) i : PiLp 2 (fun _ : ι ↦ H) →L[𝕜] H) =
+      singleCLM 2 𝕜 (fun _ : ι ↦ H) i := by
+  rw [← adjoint_singleCLM, ContinuousLinearMap.adjoint_adjoint]
+
+end Adjoint
+
 end PiLp
+
+namespace LinearIsometry
+
+variable {ι κ 𝕜 H : Type*} [Fintype ι] [Fintype κ] [RCLike 𝕜] [NormedAddCommGroup H]
+  [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The adjoint of the zero extension along an embedding `f : ι ↪ κ` restricts a vector of the
+Hilbert sum over `κ` to the coordinates in the range of `f`. -/
+@[simp]
+theorem adjoint_piLpExtendByZero_apply (f : ι ↪ κ) (v : PiLp 2 fun _ : κ ↦ H) (i : ι) :
+    ContinuousLinearMap.adjoint (piLpExtendByZero 2 𝕜 H f).toContinuousLinearMap v i =
+      v (f i) := by
+  classical
+  refine ext_inner_right 𝕜 fun h ↦ ?_
+  rw [← PiLp.inner_single_right, ContinuousLinearMap.adjoint_inner_left, coe_toContinuousLinearMap,
+    piLpExtendByZero_apply_single, PiLp.inner_single_right]
+
+end LinearIsometry
+
+namespace EuclideanSpace
+
+variable {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ}
+
+/-- Taking the first `m` coordinates is the adjoint of the zero extension along `Fin.castLE`. -/
+@[simp]
+theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) :
+    ContinuousLinearMap.adjoint
+        (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb hm)).toContinuousLinearMap x =
+      take hm x := by
+  ext i
+  simp [take_apply]
+
+end EuclideanSpace
 
 namespace EuclideanSpace
 

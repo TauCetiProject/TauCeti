@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Sets.BaseChangeNhds
 public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import TauCeti.Topology.Sets.Opens
 
 /-!
 # Images and preimages of compact sets
@@ -49,6 +51,10 @@ A compact open set is nonempty exactly when it is not `⊥`
 `TopologicalSpace.Compacts.mem_inf_compl_toCloseds` describes the intersection of an open set with
 the open complement of a compact set of a Hausdorff space. Finally, inducing maps pull back compact
 sets contained in their range (`IsInducing.preimageCompacts`).
+
+In a compact Hausdorff space, a finite categorical product of compact sets is their intersection
+(`TopologicalSpace.Compacts.coe_piObj`), so it lies in the product of any open sets containing
+its factors (`TopologicalSpace.Compacts.coe_piObj_subset_piObj`).
 -/
 
 public section
@@ -258,6 +264,30 @@ lemma exists_map_le_of_mem_compactNhds {f : α → β} (hf : Continuous f) {K : 
   ⟨K', hK', subset_of_mem_compactNhds hL'⟩
 
 end CompactNhds
+
+section PiObj
+
+open CategoryTheory Limits
+
+variable [CompactSpace α] [T2Space α] {J : Type*} [Finite J]
+
+/-- In a compact Hausdorff space, a finite product of compact sets, in the category of compact
+sets, is their intersection. -/
+@[simp, norm_cast]
+theorem coe_piObj (K : J → Compacts α) : ((∏ᶜ K : Compacts α) : Set α) = ⋂ j, (K j : Set α) := by
+  let L : Compacts α :=
+    ⟨⋂ j, (K j : Set α), (isClosed_iInter fun j ↦ (K j).isCompact.isClosed).isCompact⟩
+  exact (Set.subset_iInter fun j ↦ leOfHom (Pi.π K j)).antisymm
+    (leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j) : L ⟶ ∏ᶜ K))
+
+/-- A finite product of compact sets lies in the product of open sets containing them: both are
+the intersections of their factors. -/
+theorem coe_piObj_subset_piObj {K : J → Compacts α} {U : J → Opens α}
+    (h : ∀ j, (K j : Set α) ⊆ U j) : ((∏ᶜ K : Compacts α) : Set α) ⊆ (∏ᶜ U : Opens α) := by
+  rw [coe_piObj, Opens.coe_piObj]
+  exact Set.iInter_mono h
+
+end PiObj
 
 end TopologicalSpace.Compacts
 
