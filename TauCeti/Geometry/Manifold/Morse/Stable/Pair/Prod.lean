@@ -22,8 +22,9 @@ and stable manifolds of the product fields `(Xᵢ, Yᵢ)` on `M × N`
 
 (`TauCeti.IsAdaptedPseudoGradient.unstableSet_inter_stableSet_prod`), and the product of two
 Morse–Smale pairs is a Morse–Smale pair
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.prod`). This is the pair version of
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`.
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.prod`). Taking both pairs to be a single field
+twice (`TauCeti.IsAdaptedPseudoGradient.isMorseSmalePair_self_iff`), the product of two Morse–Smale
+pseudo-gradients is Morse–Smale (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`).
 
 As in `TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod`, the charts of `M × N` are read on the
 normed space `E × E'` (`TauCeti.chartedSpaceProd` and `TauCeti.isManifold_chartedSpaceProd`, local
@@ -35,6 +36,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `unstableSet_inter_stableSet_prod`: the intersections of a product of pairs.
 * `IsMorseSmalePair.prod`: the product of two Morse–Smale pairs is a Morse–Smale pair.
+* `IsMorseSmale.prod`: the product of two Morse–Smale pseudo-gradients is Morse–Smale.
 
 ## References
 
@@ -91,6 +93,15 @@ theorem IsMorseSmalePair.prod (hX : IsMorseSmalePair hX₀ hX₁) (hY : IsMorseS
     ← Submodule.prod_sup_prod, modelWithCornersSelf_prod]
   exact sup_le_sup (prod_span_mtangentConeAt_le (subset_closure hy₁.1) (subset_closure hy₂.1))
     (prod_span_mtangentConeAt_le (subset_closure hy₁.2) (subset_closure hy₂.2))
+
+/-- **The product of Morse–Smale pseudo-gradients is Morse–Smale.** On compact Hausdorff
+manifolds, if the unstable and stable manifolds of `X` meet transversally, and so do those of `Y`,
+then so do those of the product field `(X, Y)`. This is the case `X₀ = X₁` and `Y₀ = Y₁` of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.prod`. -/
+theorem IsMorseSmale.prod (hXs : hX₀.IsMorseSmale) (hYs : hY₀.IsMorseSmale) :
+    (hX₀.prod hY₀).IsMorseSmale :=
+  (isMorseSmalePair_self_iff _).1
+    (((isMorseSmalePair_self_iff hX₀).2 hXs).prod ((isMorseSmalePair_self_iff hY₀).2 hYs))
 
 end IsAdaptedPseudoGradient
 
