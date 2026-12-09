@@ -20,7 +20,7 @@ A separable Hilbert space supplies such a family without a nontriviality assumpt
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, first edition, AMS, 2009,
-  Section 3.3, Lemma 3.16, for maximal spectral measures of self-adjoint operators.
+  Sections 3.1 and 3.3, Lemma 3.16, for spectral and maximal spectral measures.
 -/
 
 public noncomputable section
