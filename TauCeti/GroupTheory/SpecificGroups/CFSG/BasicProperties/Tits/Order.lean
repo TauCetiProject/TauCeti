@@ -11,9 +11,12 @@ import TauCeti.Data.Nat.BitField
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
+import Mathlib.Algebra.FreeMonoid.Basic
 import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Algebra.Group.Submonoid.BigOperators
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Set.Card
+import Mathlib.Tactic.FinCases
 
 /-!
 # The order of the Tits group model
@@ -38,12 +41,14 @@ transporting it along the generators, and the kernel checks that the two generat
 neighbours of each point onto the neighbours of its image. Only this check is used, not the
 way the table was produced. A permutation in the group that fixes `0` therefore preserves the
 neighbours of `0`, which bounds the second orbit. For the other two levels the points are
-coloured by iterated counting: a point is first coloured by its adjacencies to the base points
-fixed so far, and then by its own colour together with the colours of its neighbours. Every
-element of the group fixing those base points preserves each such colouring. With `0` and `64`
-fixed, the points coloured like `4` are the `36` points reached by the explicit words. With
-`0`, `64` and `4` fixed, seven points get a colour of their own, so they are fixed as well, and
-the adjacencies to them separate all `1600` points.
+coloured by iterated counting: a point is first coloured by its pattern of equalities and
+adjacencies to the base points fixed so far, and then by its own colour together with the
+colours of its neighbours. Every element of the group fixing those base points preserves each
+such colouring. With `0` and `64` fixed, the points that are coloured like `4`, and that still
+are after the colouring is refined once more, are the `36` points reached by the explicit words.
+With `0`, `64` and `4` fixed, seven points get a colour of their own, so they are fixed as well,
+and no two of the `1600` points agree both in their colour and in their pattern of equalities
+and adjacencies to these seven points.
 
 The tables are numbers read as arrays of bit fields (`Nat.bitField`). The loops evaluated by the
 kernel are written with the binary operations of `ℕ` and with recursors, which the kernel
@@ -111,9 +116,6 @@ noncomputable section
 private def readField (w Φ z : ℕ) : ℕ :=
   Nat.land (Nat.shiftRight Φ (Nat.mul w z)) (Nat.sub (Nat.shiftLeft 1 w) 1)
 
-/-- Field `x` of width `12` of the table `T`. -/
-private def entry (T x : ℕ) : ℕ := Nat.land (Nat.shiftRight T (Nat.mul 12 x)) 4095
-
 /-- Write `f k` into field `k` of width `w` for all `k < n`, starting from the table `M`. The
 `match` forces each intermediate table to a numeral before the next step. -/
 private def packAux (w : ℕ) (f : ℕ → ℕ) : ℕ → ℕ → ℕ
@@ -142,11 +144,8 @@ private theorem force_eq {α : Type} (v : ℕ) (k : ℕ → α) : force v k = k 
 /-! ### The tables of the generators -/
 
 private theorem readField_eq_bitField (w Φ z : ℕ) : readField w Φ z = Nat.bitField w Φ z := by
-  change Φ >>> (w * z) &&& (1 <<< w - 1) = _
-  rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.bitField]
-
-private theorem entry_eq_bitField (T x : ℕ) : entry T x = Nat.bitField 12 T x :=
-  readField_eq_bitField 12 T x
+  rw [readField, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq, Nat.sub_eq, Nat.shiftLeft_eq',
+    Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.bitField]
 
 private theorem packAux_succ (w : ℕ) (f : ℕ → ℕ) (k M : ℕ) :
     packAux w f (k + 1) M = packAux w f k (Nat.setBitField w M k (f k)) := by
@@ -165,45 +164,49 @@ private theorem readField_pack {w : ℕ} {f : ℕ → ℕ} (hf : ∀ k, f k < 2 
     readField w (pack w f) z.val = f z.val := by
   simp only [readField_eq_bitField, pack, bitField_packAux w f hf, z.isLt, ↓reduceIte]
 
-private theorem entry_pack (g : Equiv.Perm (Fin 1600)) (x : Fin 1600) :
-    entry (pack 12 fun k ↦ (g (Fin.ofNat 1600 k)).val) x.val = (g x).val := by
-  rw [entry_eq_bitField, ← readField_eq_bitField,
-    readField_pack fun k ↦ (Fin.isLt _).trans (by norm_num), Fin.ofNat_eq_cast,
+private theorem readField_pack_apply (g : Equiv.Perm (Fin 1600)) (x : Fin 1600) :
+    readField 12 (pack 12 fun k ↦ (g (Fin.ofNat 1600 k)).val) x.val = (g x).val := by
+  rw [readField_pack fun k ↦ (Fin.isLt _).trans (by norm_num), Fin.ofNat_eq_cast,
     Fin.cast_val_eq_self]
 
-private theorem entry_aTable (x : Fin 1600) : entry aTable x.val = (a x).val := entry_pack a x
+private theorem readField_aTable (x : Fin 1600) : readField 12 aTable x.val = (a x).val :=
+  readField_pack_apply a x
 
-private theorem entry_bTable (x : Fin 1600) : entry bTable x.val = (b x).val := entry_pack b x
+private theorem readField_bTable (x : Fin 1600) : readField 12 bTable x.val = (b x).val :=
+  readField_pack_apply b x
 
-/-! ### Explicit orbit witnesses -/
+/-! ### Explicit orbit witnesses
 
-/-- The product of the generators named by a word: `0` stands for `a` and `1` for `b`. -/
-private def word (w : List (Fin 2)) : Equiv.Perm (Fin 1600) :=
-  (w.map fun i ↦ if i = 0 then a else b).prod
+A word is a list over `Fin 2`, in which `0` stands for `a` and `1` for `b`; the product of the
+generators it names is its image under `FreeMonoid.lift ![a, b]`. -/
 
-private theorem word_mem (w : List (Fin 2)) : word w ∈ TitsGroup := by
+private theorem lift_ofList_mem (w : List (Fin 2)) :
+    FreeMonoid.lift ![a, b] (FreeMonoid.ofList w) ∈ TitsGroup := by
+  rw [FreeMonoid.lift_ofList]
   apply list_prod_mem
   simp only [List.mem_map]
   rintro _ ⟨i, _, rfl⟩
-  split
+  fin_cases i
   · exact a_mem
   · exact b_mem
 
-/-- The image of the point `x` under `word w`, computed on the tables of the generators. -/
+/-- The image of the point `x` under the product of the generators named by the word `w`,
+computed on the tables of the generators; see `wordAt_eq`. -/
 private def wordAt : List (Fin 2) → ℕ → ℕ
   | [], x => x
-  | i :: w, x => entry (if i = 0 then aTable else bTable) (wordAt w x)
+  | i :: w, x => readField 12 (if i = 0 then aTable else bTable) (wordAt w x)
 
 private theorem wordAt_eq (w : List (Fin 2)) (x : Fin 1600) :
-    wordAt w x.val = (word w x).val := by
+    wordAt w x.val = (FreeMonoid.lift ![a, b] (FreeMonoid.ofList w) x).val := by
   induction w with
   | nil => rfl
   | cons i w ih =>
-    have hcons : word (i :: w) x = (if i = 0 then a else b) (word w x) := rfl
-    rw [wordAt, ih, hcons]
+    rw [wordAt, ih, FreeMonoid.ofList_cons, map_mul, FreeMonoid.lift_eval_of,
+      Equiv.Perm.mul_apply]
     by_cases hi : i = 0
-    · simp only [hi, ↓reduceIte, entry_aTable]
-    · simp only [hi, ↓reduceIte, entry_bTable]
+    · simp only [hi, ↓reduceIte, Matrix.cons_val_zero, readField_aTable]
+    · obtain rfl := Fin.eq_one_of_ne_zero i hi
+      simp only [hi, ↓reduceIte, Matrix.cons_val_one, Matrix.cons_val_zero, readField_bTable]
 
 /-- A descent certificate for a basic orbit: `R` is a table of ranks with four bits per point,
 rank `15` marking the points outside the orbit, and `W` is a list of words fixing the first `n`
@@ -214,28 +217,29 @@ private theorem subset_orbit_stabilizerChain {n R : ℕ} {W : List (List (Fin 2)
       ∃ w ∈ W, Nat.bitField 4 R (wordAt w k) < Nat.bitField 4 R k) :
     {x : Fin 1600 | Nat.bitField 4 R x.val < 15} ⊆
       orbit (TitsGroup.stabilizerChain basePoint n) c := by
-  have hS : Subgroup.closure (word '' {w | w ∈ W}) ≤ TitsGroup.stabilizerChain basePoint n := by
+  set S : Set (Equiv.Perm (Fin 1600)) :=
+    (fun w ↦ FreeMonoid.lift ![a, b] (FreeMonoid.ofList w)) '' {w | w ∈ W}
+  have hS : Subgroup.closure S ≤ TitsGroup.stabilizerChain basePoint n := by
     rw [Subgroup.closure_le]
     rintro _ ⟨w, hw, rfl⟩
     exact (Subgroup.mem_stabilizerChain_iff _ _).mpr
-      ⟨word_mem w, fun j hj ↦ Fin.ext ((wordAt_eq w _).symm.trans (hfix w hw j hj))⟩
-  refine (subset_orbit_closure_of_forall_exists_lt (S := word '' {w | w ∈ W})
+      ⟨lift_ofList_mem w, fun j hj ↦ Fin.ext ((wordAt_eq w _).symm.trans (hfix w hw j hj))⟩
+  refine (subset_orbit_closure_of_forall_exists_lt (S := S)
     (fun x : Fin 1600 ↦ Nat.bitField 4 R x.val) fun x hx hxc ↦ ?_).trans
     (orbit_subgroup_mono hS c)
   obtain ⟨w, hw, hlt⟩ := hdesc x.val (List.mem_range.mpr x.isLt) hx (Fin.val_ne_of_ne hxc)
   rw [wordAt_eq] at hlt
-  exact ⟨word w, ⟨w, hw, rfl⟩, hlt.trans hx, hlt⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, hlt.trans hx, hlt⟩
 
 private theorem ncard_setOf_bitField_lt {R k : ℕ}
     (h : ((Finset.range 1600).filter fun j ↦ Nat.bitField 4 R j < 15).card = k) :
     {x : Fin 1600 | Nat.bitField 4 R x.val < 15}.ncard = k := by
-  rw [← h, ← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Fin.val_injective]
-  refine congrArg Set.ncard (Set.ext fun j ↦ ?_)
-  simp only [Set.mem_image, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_range]
-  exact ⟨fun ⟨x, hx, hxj⟩ ↦ hxj ▸ ⟨x.isLt, hx⟩, fun ⟨hj, hP⟩ ↦ ⟨⟨j, hj⟩, hP, rfl⟩⟩
+  rw [← h, ← Set.ncard_coe_finset, ← Set.ncard_preimage_of_injective_subset_range
+    Fin.val_injective fun j hj ↦ ⟨⟨j, Finset.mem_range.mp (Finset.mem_filter.mp hj).1⟩, rfl⟩]
+  exact congrArg Set.ncard (Set.ext fun x ↦ by simp)
 
--- Ranks for the second basic orbit: one less than the length of a shortest product of the two
--- words below taking the point to `64`, and `15` at the points outside the orbit.
+-- Descent ranks for the second basic orbit: `0` at `64`, `15` at the points outside the orbit,
+-- and at every other point of the orbit a rank that one of the two words below lowers.
 private def rankOne : ℕ :=
   Nat.ofDigits (2 ^ 360) [
     0xfffffffffffffffffffff89fa0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
@@ -267,7 +271,9 @@ private theorem card_rankOne :
     ((Finset.range 1600).filter fun j ↦ Nat.bitField 4 rankOne j < 15).card = 312 := by
   decide +kernel
 
--- Ranks for the third basic orbit, as for the second, with base point `4`.
+-- Descent ranks for the third basic orbit, as for the second: `0` at `4`, `15` at the points
+-- outside the orbit, and at every other point of the orbit a rank that one of the two words
+-- below lowers.
 private def rankTwo : ℕ :=
   Nat.ofDigits (2 ^ 360) [
     0x7fffffffffffffffffffffffffffffffff3ffffffffffffffffffffffffffffffffffffffffffffffffff0ffff,
@@ -327,21 +333,17 @@ private def seedRow : ℕ :=
     0x60d6086046015fe5f75f65ed5ec5e95e85df5d95c85bb5b75b65b45aa5a55a159f59559459158f58858458357a,
     0x00000000000000000000000000000000000000000000000000000063f63d63c63663563062762361f61d616614]
 
-/-- Row `x` of a table of rows of `312` twelve-bit fields. -/
-private def rowAt (S x : ℕ) : ℕ :=
-  Nat.land (Nat.shiftRight S (Nat.mul 3744 x)) (Nat.sub (Nat.shiftLeft 1 3744) 1)
-
 /-- The row whose first `n` fields are the images under the table `T` of those of `r`. -/
 private def mapRow (T : ℕ) : ℕ → ℕ → ℕ :=
   Nat.rec (fun _ ↦ 0) fun _ ih r ↦
-    Nat.lor (entry T (Nat.land r 4095)) (Nat.shiftLeft (ih (Nat.shiftRight r 12)) 12)
+    Nat.lor (readField 12 T (Nat.land r 4095)) (Nat.shiftLeft (ih (Nat.shiftRight r 12)) 12)
 
 /-- If the image of `x` under the table `T` has no row yet, according to the bit mask `D`, give
 it the image under `T` of the row `r` of `x`; then continue with `k`. -/
 private def pushStep (T x r S D : ℕ) (k : ℕ → ℕ → ℕ) : ℕ :=
-  bif Nat.beq (Nat.land 1 (Nat.shiftRight D (entry T x))) 0 then
-    k (Nat.lor S (Nat.shiftLeft (mapRow T 312 r) (Nat.mul 3744 (entry T x))))
-      (Nat.lor D (Nat.shiftLeft 1 (entry T x)))
+  bif Nat.beq (Nat.land 1 (Nat.shiftRight D (readField 12 T x))) 0 then
+    k (Nat.lor S (Nat.shiftLeft (mapRow T 312 r) (Nat.mul 3744 (readField 12 T x))))
+      (Nat.lor D (Nat.shiftLeft 1 (readField 12 T x)))
   else k S D
 
 /-- Visit the points `1600 - n, …, 1599` in turn, giving a row to the images under `a` and `b`
@@ -349,17 +351,18 @@ of each of them that have none. -/
 private def buildRows : ℕ → ℕ → ℕ → ℕ
   | 0, S, _ => S
   | k + 1, S, D =>
-    pushStep aTable (Nat.sub 1599 k) (rowAt S (Nat.sub 1599 k)) S D fun S' D' ↦
-      pushStep bTable (Nat.sub 1599 k) (rowAt S (Nat.sub 1599 k)) S' D' fun S'' D'' ↦
+    pushStep aTable (Nat.sub 1599 k) (readField 3744 S (Nat.sub 1599 k)) S D fun S' D' ↦
+      pushStep bTable (Nat.sub 1599 k) (readField 3744 S (Nat.sub 1599 k)) S' D' fun S'' D'' ↦
         buildRows k S'' D''
 
 /-- The table of neighbour lists: the row of `0` is `seedRow`, and the row of every other point
 is the image of the row of an earlier point under a generator. -/
 private def rowTable : ℕ := buildRows 1600 seedRow 1
 
-/-- The neighbour list of the point `x`, as `312` twelve-bit fields. The index is forced first,
-so that the kernel builds the table only for a row whose index is a numeral. -/
-private def row (x : ℕ) : ℕ := force x (rowAt rowTable)
+/-- The neighbour list of the point `x`, as `312` twelve-bit fields: field `x` of width `3744`
+of the table of neighbour lists. The index is forced first, so that the kernel builds the table
+only for a row whose index is a numeral. -/
+private def row (x : ℕ) : ℕ := force x (readField 3744 rowTable)
 
 /-- The first `n` fields of a row, read as points. -/
 private def rowList : ℕ → ℕ → List (Fin 1600)
@@ -378,7 +381,8 @@ private def maskRow : ℕ → ℕ → ℕ → Option ℕ :=
 the mask `m`; see `testRow_eq`. -/
 private def testRow (T m : ℕ) : ℕ → ℕ → Bool :=
   Nat.rec (fun _ ↦ true) fun _ ih r ↦
-    bif Nat.beq (Nat.land 1 (Nat.shiftRight m (entry T (Nat.mod (Nat.land r 4095) 1600)))) 0 then
+    bif Nat.beq
+        (Nat.land 1 (Nat.shiftRight m (readField 12 T (Nat.mod (Nat.land r 4095) 1600)))) 0 then
       false
     else ih (Nat.shiftRight r 12)
 
@@ -388,8 +392,8 @@ private def checkRow (x : ℕ) : Bool :=
   match maskRow 312 (row x) 0 with
   | none => false
   | some m =>
-    (force (entry aTable x) fun y ↦ testRow aTable m 312 (row y)) &&
-      force (entry bTable (entry bTable x)) fun y ↦ testRow bTable m 312 (row y)
+    (force (readField 12 aTable x) fun y ↦ testRow aTable m 312 (row y)) &&
+      force (readField 12 bTable (readField 12 bTable x)) fun y ↦ testRow bTable m 312 (row y)
 
 /-- The neighbours of `x` as a bit mask. -/
 private def maskOf (x : ℕ) : ℕ := (maskRow 312 (row x) 0).getD 0
@@ -435,8 +439,8 @@ private theorem checkRow_all :
       ∀ k ∈ List.range 1600, force k checkRow = true := by
   decide +kernel
 
-/-- The colouring for the stabilizer of `0` and `64`: adjacency to the two points, refined once
-by counting the neighbours of each colour. -/
+/-- The colouring for the stabilizer of `0` and `64`: the pattern of equalities and adjacencies
+to the two points, refined once by counting the neighbours of each colour. -/
 private def tableTwo : ℕ :=
   refine (fun v ↦ Nat.shiftLeft 1 (Nat.mul 9 v)) 4 (mark 0 0 [0, 64] 4)
 
@@ -444,8 +448,8 @@ private def tableTwo : ℕ :=
 private def tableThree : ℕ :=
   refine (fun v ↦ Nat.shiftLeft 1 (Nat.mul 9 v)) 8 (mark 0 0 [0, 64, 4] 8)
 
-/-- Seven points whose colours in `tableThree` occur once, and the adjacencies to which
-separate all points. -/
+/-- Seven points whose colours in `tableThree` occur once. No two points agree both in their
+colour in `tableThree` and in their pattern of equalities and adjacencies to these seven. -/
 private def markers : List ℕ := [313, 142, 1153, 32, 1333, 96, 5]
 
 private theorem table_spec :
@@ -463,8 +467,8 @@ private theorem table_spec :
 
 private theorem land_one_shiftRight (m p : ℕ) :
     Nat.land 1 (Nat.shiftRight m p) = (m.testBit p).toNat := by
-  change 1 &&& m >>> p = _
-  rw [Nat.toNat_testBit, Nat.one_and_eq_mod_two, Nat.shiftRight_eq_div_pow]
+  rw [Nat.land_eq, Nat.shiftRight_eq', Nat.toNat_testBit, Nat.one_and_eq_mod_two,
+    Nat.shiftRight_eq_div_pow]
 
 private theorem beq_land_one_shiftRight (m p : ℕ) :
     Nat.beq (Nat.land 1 (Nat.shiftRight m p)) 0 = !m.testBit p := by
@@ -500,35 +504,53 @@ private theorem length_rowList (n r : ℕ) : (rowList n r).length = n := by
   | zero => rfl
   | succ n ih => rw [rowList, List.length_cons, ih]
 
+/-! The loops `maskRow`, `testRow` and `sumRow` are direct applications of `Nat.rec`, for the
+sake of the kernel, so they have no equation lemmas. The three lemmas below state their
+successor steps, with `Nat.mod` written as `%`; they hold by the computation rule of the
+recursor. -/
+
+private theorem maskRow_succ (n r m : ℕ) :
+    maskRow (n + 1) r m =
+      bif Nat.beq (Nat.land 1 (Nat.shiftRight m (Nat.land r 4095 % 1600))) 0 then
+        maskRow n (Nat.shiftRight r 12) (Nat.lor m (Nat.shiftLeft 1 (Nat.land r 4095 % 1600)))
+      else none :=
+  rfl
+
+private theorem testRow_succ (T m n r : ℕ) :
+    testRow T m (n + 1) r =
+      bif Nat.beq (Nat.land 1 (Nat.shiftRight m (readField 12 T (Nat.land r 4095 % 1600)))) 0 then
+        false
+      else testRow T m n (Nat.shiftRight r 12) :=
+  rfl
+
+private theorem sumRow_succ (f : ℕ → ℕ) (w Φ n r : ℕ) :
+    sumRow f w Φ (n + 1) r =
+      f (readField w Φ (Nat.land r 4095 % 1600)) + sumRow f w Φ n (Nat.shiftRight r 12) :=
+  rfl
+
 private theorem maskRow_eq (n r m : ℕ) :
     maskRow n r m = maskList ((rowList n r).map fun y ↦ y.val) m := by
   induction n generalizing r m with
   | zero => rfl
   | succ n ih =>
-    change (bif Nat.beq (Nat.land 1 (Nat.shiftRight m (Nat.land r 4095 % 1600))) 0 then
-      maskRow n (Nat.shiftRight r 12) (Nat.lor m (Nat.shiftLeft 1 (Nat.land r 4095 % 1600)))
-        else none) = _
-    rw [beq_land_one_shiftRight, ih, rowList, List.map_cons, maskList, Fin.val_ofNat]
+    rw [maskRow_succ, beq_land_one_shiftRight, ih, rowList, List.map_cons, maskList,
+      Fin.val_ofNat]
     cases m.testBit (Nat.land r 4095 % 1600) <;> rfl
 
 private theorem testRow_eq (T m n r : ℕ) :
-    testRow T m n r = (rowList n r).all fun y ↦ m.testBit (entry T y.val) := by
+    testRow T m n r = (rowList n r).all fun y ↦ m.testBit (readField 12 T y.val) := by
   induction n generalizing r with
   | zero => rfl
   | succ n ih =>
-    change (bif Nat.beq (Nat.land 1 (Nat.shiftRight m (entry T (Nat.land r 4095 % 1600)))) 0 then
-      false else testRow T m n (Nat.shiftRight r 12)) = _
-    rw [beq_land_one_shiftRight, ih, rowList, List.all_cons, Fin.val_ofNat]
-    cases m.testBit (entry T (Nat.land r 4095 % 1600)) <;> rfl
+    rw [testRow_succ, beq_land_one_shiftRight, ih, rowList, List.all_cons, Fin.val_ofNat]
+    cases m.testBit (readField 12 T (Nat.land r 4095 % 1600)) <;> rfl
 
 private theorem sumRow_eq (f : ℕ → ℕ) (w Φ n r : ℕ) :
     sumRow f w Φ n r = ((rowList n r).map fun y ↦ f (readField w Φ y.val)).sum := by
   induction n generalizing r with
   | zero => rfl
   | succ n ih =>
-    change f (readField w Φ (Nat.land r 4095 % 1600)) + sumRow f w Φ n (Nat.shiftRight r 12) = _
-    rw [ih, rowList, List.map_cons, List.sum_cons]
-    rfl
+    rw [sumRow_succ, ih, rowList, List.map_cons, List.sum_cons, Fin.val_ofNat]
 
 /-! ### The invariant graph -/
 
@@ -542,8 +564,8 @@ private theorem checkRow_eq_true (x : Fin 1600) : checkRow x.val = true :=
   (force_eq x.val checkRow).symm.trans (checkRow_all.2 x.val (List.mem_range.mpr x.isLt))
 
 private theorem checkRow_spec (x : Fin 1600) : ∃ m, maskRow 312 (row x.val) 0 = some m ∧
-    testRow aTable m 312 (row (entry aTable x.val)) = true ∧
-      testRow bTable m 312 (row (entry bTable (entry bTable x.val))) = true := by
+    testRow aTable m 312 (row (readField 12 aTable x.val)) = true ∧
+      testRow bTable m 312 (row (readField 12 bTable (readField 12 bTable x.val))) = true := by
   have h := checkRow_eq_true x
   rw [checkRow] at h
   cases hm : maskRow 312 (row x.val) 0 with
@@ -570,7 +592,7 @@ private theorem testBit_eq_true_iff_mem_neighbors {x : Fin 1600} {m : ℕ}
   simp [Fin.val_inj]
 
 private theorem smul_neighbors_eq {g : Equiv.Perm (Fin 1600)} {T : ℕ}
-    (hT : ∀ x : Fin 1600, entry T x.val = (g x).val) {x x' : Fin 1600} {m : ℕ}
+    (hT : ∀ x : Fin 1600, readField 12 T x.val = (g x).val) {x x' : Fin 1600} {m : ℕ}
     (hm : maskRow 312 (row x.val) 0 = some m) (ht : testRow T m 312 (row x'.val) = true) :
     g • neighbors x' = neighbors x := by
   refine Finset.eq_of_subset_of_card_le (fun y hy ↦ ?_) ?_
@@ -595,11 +617,11 @@ private theorem neighbors_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGrou
   refine apply_smul_eq_of_mem_closure (f := neighbors) ?_ hh x
   rintro _ (rfl | rfl) p
   · obtain ⟨m, hm, ht, -⟩ := checkRow_spec (a p)
-    rw [entry_aTable, a_apply_a] at ht
-    exact (smul_neighbors_eq entry_aTable hm ht).symm
+    rw [readField_aTable, a_apply_a] at ht
+    exact (smul_neighbors_eq readField_aTable hm ht).symm
   · obtain ⟨m, hm, -, ht⟩ := checkRow_spec (b p)
-    rw [entry_bTable, entry_bTable, b_apply_b_apply_b] at ht
-    exact (smul_neighbors_eq entry_bTable hm ht).symm
+    rw [readField_bTable, readField_bTable, b_apply_b_apply_b] at ht
+    exact (smul_neighbors_eq readField_bTable hm ht).symm
 
 private theorem mem_neighbors_apply_iff {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
     {p : Fin 1600} (hp : h p = p) (z : Fin 1600) : h z ∈ neighbors p ↔ z ∈ neighbors p := by
@@ -639,8 +661,8 @@ private theorem readField_mark_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ Tit
   have hlt (k : ℕ) : Nat.mod
       (Nat.add (Nat.mul 3 (readField w Φ k)) (pattern (ps.map fun p ↦ p.val) k))
       (Nat.shiftLeft 1 w') < 2 ^ w' := by
-    change _ % 1 <<< w' < _
-    rw [Nat.one_shiftLeft]
+    -- `Nat.mod` is the function behind `%`, so `Nat.mod_lt` applies as it stands.
+    rw [Nat.shiftLeft_eq', Nat.one_shiftLeft]
     exact Nat.mod_lt _ (Nat.two_pow_pos w')
   rw [mark, readField_pack hlt, readField_pack hlt, hΦ, pattern_apply hh hps]
 
