@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
 
+import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.KrullDimension.Zero
@@ -37,6 +38,8 @@ element of `I`. So every unimodular row of `(R ⧸ I)²` is the bottom row of a 
 
 * `TauCeti.units_map_quotient_factor_surjective`: reduction `R ⧸ J → R ⧸ I` is surjective on units
   for `J ≤ I` and `J ≠ ⊥`.
+* `TauCeti.exists_units_map_quotient_factor_eq`: the Chinese remainder theorem for units, lifting
+  a family of units modulo pairwise coprime ideals `I i ⊇ J` to one unit modulo `J`.
 * `IsCoprime.exists_quotientMk_lifts`: coprime residues modulo any ideal lift to coprime elements.
 -/
 
@@ -63,6 +66,26 @@ theorem units_map_quotient_factor_surjective {I J : Ideal R} (h : J ≤ I) (hJ :
   have : Ring.KrullDimLE 0 (R ⧸ J) := J.krullDimLE_zero_quotient_of_ne_bot hJ
   have : IsArtinianRing (R ⧸ J) := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   exact (factor h).surjective_units_map_of_surjective (factor_surjective h)
+
+/-- **The Chinese remainder theorem for units**: if a nonzero ideal `J` of a Dedekind domain is
+contained in each of the pairwise coprime ideals `I i`, then every family of units modulo the
+`I i` is the reduction of a single unit modulo `J`. -/
+theorem exists_units_map_quotient_factor_eq {ι : Type*} [Finite ι] {I : ι → Ideal R}
+    {J : Ideal R} (hI : Pairwise fun i j ↦ IsCoprime (I i) (I j)) (h : ∀ i, J ≤ I i) (hJ : J ≠ ⊥)
+    (u : ∀ i, (R ⧸ I i)ˣ) :
+    ∃ v : (R ⧸ J)ˣ, ∀ i, Units.map (factor (h i)).toMonoidHom v = u i := by
+  have : Ring.KrullDimLE 0 (R ⧸ J) := J.krullDimLE_zero_quotient_of_ne_bot hJ
+  have : IsArtinianRing (R ⧸ J) := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
+  -- Reduction `R ⧸ J → ∏ i, R ⧸ I i` is onto by the Chinese remainder theorem, so it is onto
+  -- on units because `R ⧸ J` is semilocal.
+  let f : R ⧸ J →+* ∀ i, R ⧸ I i := RingHom.pi fun i ↦ factor (h i)
+  have hf : Function.Surjective f := fun x ↦ by
+    obtain ⟨r, hr⟩ := Ideal.pi_quotient_surjective hI x
+    exact ⟨mk J r, funext hr⟩
+  obtain ⟨v, hv⟩ := f.surjective_units_map_of_surjective hf
+    (MulEquiv.piUnits.symm u : (∀ i, R ⧸ I i)ˣ)
+  refine ⟨v, fun i ↦ Units.ext ?_⟩
+  simpa [f] using congrFun (congrArg Units.val hv) i
 
 /-- **Coprime pairs lift along reduction modulo an ideal of a Dedekind domain**: if `a` and `c`
 are coprime in `R ⧸ I`, they are the residues of coprime elements of `R`. Over `ℤ` this is the

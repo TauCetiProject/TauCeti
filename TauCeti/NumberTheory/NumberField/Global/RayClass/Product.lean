@@ -31,6 +31,7 @@ Iwasawa theory.
   sum of the exponents.
 * `Modulus.ofIdeal_mul_ofIdeal`, `Modulus.spanNat_mul`: the product of purely finite moduli is
   the modulus of the product ideal.
+* `Modulus.exists_forall_dvd`: finitely many moduli have a common multiple.
 -/
 
 public section
@@ -110,6 +111,20 @@ theorem ofIdeal_mul_ofIdeal {I J : Ideal (𝓞 K)} (hI : I ≠ ⊥) (hJ : J ≠ 
     ofIdeal I hI * ofIdeal J hJ =
       ofIdeal (I * J) (Ideal.mul_eq_bot.not.mpr (by simp [hI, hJ])) := by
   ext <;> simp
+
+/-- **Finitely many moduli have a common multiple**, for instance their product. -/
+theorem exists_forall_dvd {ι : Type*} [Finite ι] (𝔮 : ι → Modulus K) :
+    ∃ 𝔫 : Modulus K, ∀ i, 𝔮 i ∣ 𝔫 := by
+  have := Fintype.ofFinite ι
+  suffices ∀ s : Finset ι, ∃ 𝔫 : Modulus K, ∀ i ∈ s, 𝔮 i ∣ 𝔫 by
+    simpa using this Finset.univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => exact ⟨one K, by simp⟩
+  | insert a s _ ih =>
+    obtain ⟨𝔫, h𝔫⟩ := ih
+    refine ⟨𝔮 a * 𝔫, Finset.forall_mem_insert _ _ _ |>.mpr
+      ⟨dvd_mul_right _ _, fun i hi ↦ dvd_trans (h𝔫 i hi) (dvd_mul_left _ _)⟩⟩
 
 /-- The modulus `(a b)` is the product of the moduli `(a)` and `(b)`. -/
 theorem spanNat_mul (a b : ℕ) [NeZero a] [NeZero b] :
