@@ -325,6 +325,42 @@ theorem exists_eval_pderiv_ne_zero_iff_dehomogenize_div (i : Fin (n + 1))
 
 end Semifield
 
+section Coefficients
+
+universe u
+
+/-- The equation and its affine partial derivatives generate the unit ideal in chart `i`
+if its normalized zeros have nonzero gradient after every specialization to a field.
+It suffices to test fields in the universe of the coefficient ring. -/
+theorem _root_.MvPolynomial.IsHomogeneous.span_insert_range_pderiv_dehomogenize_eq_top
+    {R : Type u} [CommRing R] {p : MvPolynomial (Fin (n + 1)) R} {d : ℕ}
+    (hp : p.IsHomogeneous d) (i : Fin (n + 1))
+    (hsm : ∀ (K : Type u) [Field K] (f : R →+* K) (a : Fin n → K),
+      eval (i.insertNth 1 a) (map f p) = 0 →
+        ∃ j, eval (i.insertNth 1 a) (pderiv j (map f p)) ≠ 0) :
+    Ideal.span (insert (dehomogenize i p) (Set.range fun j ↦ pderiv j (dehomogenize i p))) =
+      ⊤ := by
+  by_contra h
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ h
+  let := Ideal.Quotient.field m
+  let φ := Ideal.Quotient.mk m
+  let f := φ.comp C
+  let a : Fin n → _ := fun j ↦ φ (X j)
+  have heval (q : MvPolynomial (Fin n) R) : eval a (map f q) = φ q := by
+    rw [eval_map]
+    exact (eval₂_comp_left φ C X q).symm.trans (congrArg φ (eval₂_eta q))
+  have heq : eval a (dehomogenize i (map f p)) = 0 := by
+    rw [← map_dehomogenize, heval]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hle (Ideal.subset_span (Set.mem_insert _ _)))
+  obtain ⟨j, hj⟩ := (exists_eval_pderiv_ne_zero_iff_dehomogenize i (hp.map f) a heq).mp
+    (hsm _ f a (by rwa [eval_dehomogenize] at heq))
+  apply hj
+  rw [← map_dehomogenize, pderiv_map, heval]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr
+    (hle (Ideal.subset_span (Set.mem_insert_of_mem _ ⟨j, rfl⟩)))
+
+end Coefficients
+
 section Field
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]

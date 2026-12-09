@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.PlaneCurve.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
-public import TauCeti.RingTheory.Smooth.Hypersurface
 
 /-!
 # Smooth projective plane curves
@@ -62,43 +61,18 @@ theorem locally_isStandardSmoothOfRelativeDimension_away (i : Fin 3) :
     RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension 1)
       (algebraMap k (HomogeneousLocalization.Away (ideal hG).quotientGrading
         (Ideal.Quotient.mk (ideal hG).toIdeal (X i)))) := by
-  let e := ((ideal hG).awayEquivDehomogenize i).trans
-    (Ideal.quotientEquivAlgOfEq k (map_dehomogenize_ideal hG i))
-  have hspan := span_insert_range_pderiv_dehomogenize_eq_top (K := K) hG i fun a ha ↦
+  refine (ideal hG).locally_isStandardSmoothOfRelativeDimension_away (toIdeal_ideal hG) i ?_
+  exact span_insert_range_pderiv_dehomogenize_eq_top (K := K) hG i fun a ha ↦
     hsm (i.insertNth 1 a) (fun h ↦ (one_ne_zero : (1 : K) ≠ 0)
       (by simpa using congrFun h i)) ha
-  have h := MvPolynomial.locally_isStandardSmoothOfRelativeDimension_quotient
-    (dehomogenize i G) hspan
-  have he : e.symm.toRingEquiv.toRingHom.comp (algebraMap k _) = algebraMap k _ :=
-    e.symm.toAlgHom.comp_algebraMap
-  rw [← he]
-  exact (RingHom.locally_respectsIso
-    RingHom.isStandardSmoothOfRelativeDimension_respectsIso).left _ e.symm.toRingEquiv
-      (by simpa using h)
-
-/-- The chart inclusion followed by the structure morphism of a nonsingular plane curve
-is smooth of relative dimension one. -/
-private theorem smoothOfRelativeDimension_awayι (i : Fin 3) :
-    SmoothOfRelativeDimension 1
-      (Proj.awayι _ _ ((ideal hG).mk_X_mem_quotientGrading i) one_pos ≫
-        (projectivePlaneCurve hG ↘ Spec (.of k))) := by
-  rw [HomogeneousIdeal.over_proj_quotientGrading, Proj.awayι_toSpecCoeff,
-    HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1)]
-  exact locally_isStandardSmoothOfRelativeDimension_away hG hsm i
 
 /-- **A nonsingular projective plane equation defines a smooth scheme of relative dimension
 one.** Nonsingularity is tested over any algebraically closed extension of the base field.
 The characteristic may divide the degree. -/
 theorem smoothOfRelativeDimension :
     SmoothOfRelativeDimension 1 (projectivePlaneCurve hG ↘ Spec (.of k)) := by
-  let I := ideal hG
-  let 𝒰 := (Proj.affineOpenCoverOfIrrelevantLESpan I.quotientGrading
-    (fun i ↦ Ideal.Quotient.mk I.toIdeal (X i)) I.mk_X_mem_quotientGrading
-    (fun _ ↦ one_pos) I.irrelevant_le_span_range_mk_X).openCover
-  have (i : 𝒰.I₀) : IsAffine (𝒰.X i) := inferInstanceAs (IsAffine (Spec _))
-  exact HasRingHomProperty.of_source_openCover (P := @SmoothOfRelativeDimension 1) 𝒰
-    fun i ↦ (HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension 1)).mp
-      (smoothOfRelativeDimension_awayι hG hsm i)
+  exact (ideal hG).smoothOfRelativeDimension_proj_of_span_dehomogenize (toIdeal_ideal hG)
+    ((MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff (K := K) hG).mp hsm)
 
 /-- All local rings of a nonsingular projective plane curve over a field are regular. -/
 theorem isRegularLocalRing_stalk (x : projectivePlaneCurve hG) :
