@@ -48,7 +48,7 @@ hermitian matrix fixing `X`, its orthonormal frame `T = 1 + W * (aᴴ * a - 1)`
   (Apache 2.0; it descends from `lsernau/grh-lean`), file
   `src/Lib/Adelic/Witt/WittTheorem.lean` (`New.IsPrimitiveMatrix.exists_map_subtype_eq`,
   `New.exists_isUnit_mul_eq_and_conjTranspose_mul_eq`, `New.witt_Ô`, `New.witt_Ô_of_orthonormal`).
-  The ported auxiliary results live in `TauCeti.Algebra.Ring.Idempotent.UnitCorrection`,
+  The ported auxiliary results live in `TauCeti.Algebra.Ring.Idempotent.Units`,
   `TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Matrix`,
   `TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm` and
   `TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian`.

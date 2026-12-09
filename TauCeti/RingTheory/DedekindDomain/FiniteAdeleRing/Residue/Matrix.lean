@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.Algebra.Ring.Idempotent.UnitCorrection
+import TauCeti.Algebra.Ring.Idempotent.Units
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
 /-!
@@ -93,15 +93,8 @@ theorem exists_isUnit_add_mul_mul (a x y : Matrix ι ι (integralAdeles R K)) :
     ext i
     split_ifs with h <;> simp [h]
   have heD : f.mapMatrix e * f.mapMatrix D = 0 := by
-    rw [hD, he, diagonal_mul_diagonal, ← diagonal_zero]
-    congr 1
-    ext i
-    split_ifs with h <;> simp [h]
-  have hee : f.mapMatrix e * f.mapMatrix e = f.mapMatrix e := by
-    rw [he, diagonal_mul_diagonal]
-    congr 1
-    ext i
-    split_ifs <;> simp
+    -- diagonal matrices commute
+    rw [hD, he, (commute_diagonal _ _).eq, ← hD, ← he, hDe]
   have hDe_unit : IsUnit (f.mapMatrix D + f.mapMatrix e) := by
     rw [hD, he, diagonal_add, isUnit_diagonal, Pi.isUnit_iff]
     intro i
@@ -110,6 +103,6 @@ theorem exists_isUnit_add_mul_mul (a x y : Matrix ι ι (integralAdeles R K)) :
   rw [ha]
   simp only [map_add, map_mul, map_sub, map_one]
   exact TauCeti.isUnit_add_one_sub_mul_mul_mul_one_sub_mul ((Units.isUnit _).map _)
-    ((Units.isUnit _).map _) hDe heD hee hDe_unit _ _
+    ((Units.isUnit _).map _) hDe heD hDe_unit _ _
 
 end IsDedekindDomain.FiniteAdeleRing

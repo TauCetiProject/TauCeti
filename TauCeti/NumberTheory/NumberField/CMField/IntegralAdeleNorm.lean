@@ -46,8 +46,6 @@ The proof is place by place.
   primitive fourth and a primitive seventh root of unity, and
   `NumberField.IsCMField.exists_star_mul_self_eq_neg_one`: then `conj ν * ν = -1` for a unit `ν`
   of `Ô`.
-* `NumberField.IsCMField.star_algebraMap_integralAdeles`: conjugation on `Ô` extends complex
-  conjugation of the ring of integers `𝓞 E`.
 * `NumberField.IsCMField.exists_isUnit_sub_star_integralAdeles`: when `E` contains a primitive
   fourth and a primitive seventh root of unity, some `c ∈ Ô` has `c - conj c` invertible, namely
   `c = i * α` for a fourth root of unity `i` and the Gauss period `α = -(η + η ^ 2 + η ^ 4)` of a
@@ -177,17 +175,6 @@ theorem coe_star_mul_self_eq_neg_one {ν : (integralAdeles (𝓞 E) E)ˣ}
     (hν : star ν * ν = -1) : star ((ν : _) : 𝔸ᶠ[E]) * ((ν : _) : 𝔸ᶠ[E]) = -1 := by
   simpa [coe_star_integralAdeles] using
     congrArg (fun u : (integralAdeles (𝓞 E) E)ˣ ↦ ((u : _) : 𝔸ᶠ[E])) hν
-
-/-- Conjugation on the integral finite adeles `Ô` extends complex conjugation of the ring of
-integers `𝓞 E`. -/
-@[simp]
-theorem star_algebraMap_integralAdeles (y : 𝓞 E) :
-    star (algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) y) =
-      algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) (ringOfIntegersComplexConj E y) := by
-  apply Subtype.ext
-  rw [coe_star_integralAdeles, coe_algebraMap_integralAdeles, coe_algebraMap_integralAdeles,
-    ← algebraMap_complexConj]
-  exact congrArg _ (coe_ringOfIntegersComplexConj (K := E) y).symm
 
 /-- If the CM field `E` contains a primitive fourth and a primitive seventh root of unity, some
 integral finite adele `c` has `c - conj c` invertible in the integral finite adeles `Ô`. -/

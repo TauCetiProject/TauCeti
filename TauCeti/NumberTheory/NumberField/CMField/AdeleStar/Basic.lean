@@ -60,6 +60,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `NumberField.IsCMField.instStarRingIntegralAdeles` on the integral finite adeles, which
   conjugation preserves (`NumberField.IsCMField.star_mem_integralAdeles_iff`, and coordinatewise
   `NumberField.IsCMField.forall_star_apply_mem_integralAdeles_iff`).
+* `NumberField.IsCMField.star_algebraMap_integralAdeles`: conjugation on `Ô` extends complex
+  conjugation of the ring of integers `𝓞 E`.
 * `IsDedekindDomain.FiniteAdeleRing.finiteAdeleConj_finiteAdeleConj`,
   `NumberField.InfiniteAdeleRing.infiniteAdeleConj_infiniteAdeleConj`: the conjugations are
   involutions.
@@ -348,6 +350,24 @@ theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
 end IsDedekindDomain.FiniteAdeleRing
+
+namespace NumberField.IsCMField
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- Conjugation on the integral finite adeles `Ô` extends complex conjugation of the ring of
+integers `𝓞 E`. -/
+@[simp]
+theorem star_algebraMap_integralAdeles (y : 𝓞 E) :
+    star (algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E) y) =
+      algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E)
+        (ringOfIntegersComplexConj E y) := by
+  apply Subtype.ext
+  rw [coe_star_integralAdeles, FiniteAdeleRing.coe_algebraMap_integralAdeles,
+    FiniteAdeleRing.coe_algebraMap_integralAdeles, ← FiniteAdeleRing.algebraMap_complexConj]
+  exact congrArg _ (coe_ringOfIntegersComplexConj (K := E) y).symm
+
+end NumberField.IsCMField
 
 namespace RingEquiv
 
