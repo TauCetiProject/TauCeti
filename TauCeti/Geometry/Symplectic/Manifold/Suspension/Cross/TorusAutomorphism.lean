@@ -198,12 +198,8 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_nsmul_of_coe_eq_catMa
         (range fun i ↦ range (orbitTorus φ (hxd i)))
         (circleCrossHom φ (n • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))) =
       if n = 0 then 1 else -(n : ℤ) := by
-  have hA (n : ℕ) (hn : 0 < n) :
-      (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
-    rw [coe_catMapUnit]
-    exact (det_one_sub_catMap_pow_neg hn.ne').ne
   have h := intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_coe_eq_smul hxd hd
-    hmin hrep hJ hpos hfin hσn hw hφ hA
+    hmin hrep hJ hpos hfin hσn hw hφ (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne')
     (n • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
   rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul hφ hxd hd hmin
     hrep, coeff_ofPowerSeries_nsmul, PowerSeries.coeff_mk] at h
@@ -223,12 +219,8 @@ theorem configurationCount_range_orbitTorus_eq_zero_of_coe_eq_catMapUnit_smul
       circleCrossHom φ (n • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1)) ≠ B) :
     configurationCount Disjoint (embeddedCurveClass J) w
       (range fun i ↦ range (orbitTorus φ (hxd i))) B = 0 := by
-  have hA (n : ℕ) (hn : 0 < n) :
-      (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
-    rw [coe_catMapUnit]
-    exact (det_one_sub_catMap_pow_neg hn.ne').ne
   refine configurationCount_range_orbitTorus_eq_zero_of_coe_eq_smul hxd hd hmin hrep hJ hpos hfin
-    hσn hw hφ hA fun c k hck ↦ hB k ?_
+    hσn hw hφ (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne') fun c k hck ↦ hB k ?_
   -- Since `det (1 - P) = -1`, the torsion group `ℤ² / (1 - P) ℤ²` is trivial.
   have : Subsingleton ((Fin 2 → ℤ) ⧸
       (LinearMap.range (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ)).mulVecLin).toAddSubgroup) :=
