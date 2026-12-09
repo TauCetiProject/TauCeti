@@ -6,7 +6,7 @@ Authors: Jincheng Guu
 module
 
 public import Mathlib.Topology.Separation.Regular
-public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.InductiveDimension.Functions
 
 /-!
@@ -15,7 +15,13 @@ public import Mathlib.Topology.InductiveDimension.Functions
 A topological space embeds into `ℕ → Bool` precisely when it is T₀, second countable,
 and zero dimensional. Empty spaces are included.
 
-The clopen-coordinate continuity proof follows Mathlib's `Nobeling.isClosedEmbedding`.
+The construction uses a countable clopen basis and its Boolean indicator coordinates.
+The clopen-coordinate embedding argument also appears in Mathlib's `Nobeling.isClosedEmbedding`.
+
+## References
+
+* M. Francis, *Two topological uniqueness theorems for spaces of real numbers*, Proposition 3.
+* A. Tserunyan, *Introduction to descriptive set theory*, Theorem 5.6.
 -/
 
 public section
@@ -29,7 +35,6 @@ variable {X : Type*} [TopologicalSpace X]
 /-- A second countable zero dimensional space has a sequence of clopens forming a basis. -/
 theorem exists_seq_clopen_basis [SecondCountableTopology X] [ZeroDimensionalSpace X] :
     ∃ b : ℕ → Set X, (∀ n, IsClopen (b n)) ∧ IsTopologicalBasis (range b) := by
-  classical
   obtain ⟨s, hs, hsc, hsb⟩ := (isTopologicalBasis_isClopen (X := X)).exists_countable
   have hb : IsTopologicalBasis (insert ∅ s) :=
     hsb.of_isOpen_of_subset (by
@@ -48,45 +53,35 @@ theorem exists_seq_clopen_basis [SecondCountableTopology X] [ZeroDimensionalSpac
   · simpa [h] using (isClopen_empty : IsClopen (∅ : Set X))
   · exact hs h
 
-open Classical in
 /-- Clopen basis coordinates induce the original topology. -/
-theorem isInducing_clopen_basis {b : ℕ → Set X} (hc : ∀ n, IsClopen (b n))
+theorem isInducing_clopen_basis {ι : Type*} {b : ι → Set X} (hc : ∀ i, IsClopen (b i))
     (hb : IsTopologicalBasis (range b)) :
-    IsInducing (fun x n ↦ decide (x ∈ b n)) := by
-  classical
-  let f : X → (ℕ → Bool) := fun x n ↦ decide (x ∈ b n)
-  have hf : Continuous f := by
-    refine continuous_pi fun n ↦ ?_
-    rw [← IsLocallyConstant.iff_continuous, IsLocallyConstant.iff_isOpen_fiber]
-    rintro ⟨⟩
-    · convert (hc n).compl.isOpen using 1
-      ext x
-      simp [f]
-    · convert (hc n).isOpen using 1
-      ext x
-      simp [f]
+    IsInducing (fun x i ↦ (b i).boolIndicator x) := by
+  let f : X → (ι → Bool) := fun x i ↦ (b i).boolIndicator x
+  have hf : Continuous f :=
+    continuous_pi fun i ↦ (continuous_boolIndicator_iff_isClopen (b i)).mpr (hc i)
   refine isInducing_iff_nhds.mpr fun x ↦ le_antisymm (hf.tendsto x).le_comap ?_
   refine hb.nhds_hasBasis.ge_iff.mpr ?_
-  rintro U ⟨⟨n, rfl⟩, hx⟩
-  have ho : IsOpen {z : ℕ → Bool | z n = true} := by
+  rintro U ⟨⟨i, rfl⟩, hx⟩
+  have ho : IsOpen {z : ι → Bool | z i = true} := by
     convert (isOpen_discrete ({true} : Set Bool)).preimage
-      (continuous_apply n : Continuous (fun z : ℕ → Bool ↦ z n)) using 1
+      (continuous_apply i : Continuous (fun z : ι → Bool ↦ z i)) using 1
     ext z
     simp
-  have hn : {z : ℕ → Bool | z n = true} ∈ 𝓝 (f x) :=
-    ho.mem_nhds (by simpa [f] using hx)
-  have hp : f ⁻¹' {z : ℕ → Bool | z n = true} ∈ comap f (𝓝 (f x)) :=
+  have hn : {z : ι → Bool | z i = true} ∈ 𝓝 (f x) :=
+    ho.mem_nhds ((b i).mem_iff_boolIndicator x |>.mp hx)
+  have hp : f ⁻¹' {z : ι → Bool | z i = true} ∈ comap f (𝓝 (f x)) :=
     preimage_mem_comap hn
-  simpa [f] using hp
+  simpa only [f, Set.preimage_setOf_eq, ← Set.mem_iff_boolIndicator, Set.setOf_mem_eq] using hp
 
 /-- Every second countable zero dimensional space has a map inducing its topology from Cantor. -/
-theorem exists_isInducing_cantor [SecondCountableTopology X] [ZeroDimensionalSpace X] :
+theorem exists_isInducing_nat_bool [SecondCountableTopology X] [ZeroDimensionalSpace X] :
     ∃ f : X → (ℕ → Bool), IsInducing f := by
   obtain ⟨b, hc, hb⟩ := exists_seq_clopen_basis (X := X)
   exact ⟨_, isInducing_clopen_basis hc hb⟩
 
 /-- A space embeds into Cantor space iff it is T₀, second countable, and zero dimensional. -/
-theorem exists_isEmbedding_cantor_iff :
+theorem exists_isEmbedding_nat_bool_iff :
     (∃ f : X → (ℕ → Bool), IsEmbedding f) ↔
       T0Space X ∧ SecondCountableTopology X ∧ ZeroDimensionalSpace X := by
   constructor
@@ -95,10 +90,7 @@ theorem exists_isEmbedding_cantor_iff :
       hf.isInducing.hasSmallInductiveDimensionLT
         (inferInstance : ZeroDimensionalSpace (ℕ → Bool))⟩
   · rintro ⟨h0, h2, hz⟩
-    let := h0
-    let := h2
-    let := hz
-    obtain ⟨f, hf⟩ := exists_isInducing_cantor (X := X)
+    obtain ⟨f, hf⟩ := exists_isInducing_nat_bool (X := X)
     exact ⟨f, hf.isEmbedding⟩
 
 end TauCeti
