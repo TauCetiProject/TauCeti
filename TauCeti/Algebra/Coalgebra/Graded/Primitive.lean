@@ -89,10 +89,8 @@ theorem isSkewPrimitiveElem_of_eq_zero_of_lt_height
     refine f.toLinearMap.injective_comp_subtype_iSup_of_injOn
       (ℳ := G.piece) (𝒩 := H.piece) (S := {i | height i < height d})
       (fun i a ha => by simpa only [add_zero] using hf.map_mem ha) ?_
-    intro i hi a ha b hb hab
-    apply sub_eq_zero.mp
-    apply hmin i hi _ (sub_mem ha hb)
-    simpa only [map_sub, sub_eq_zero, coe_toLinearMap] using hab
+    intro i hi
+    exact LinearMap.disjoint_ker_iff_injOn.mp (LinearMap.disjoint_ker.mpr (hmin i hi))
   have hεx : counit (R := K) x = 0 := by
     rw [← CoalgHomClass.counit_comp_apply f, hx, map_zero]
   have hred : comul x - g ⊗ₜ[K] x - x ⊗ₜ[K] g ∈
@@ -104,8 +102,11 @@ theorem isSkewPrimitiveElem_of_eq_zero_of_lt_height
     apply TensorProduct.map_injective_of_flat_flat _ _ hinj hinj
     rw [map_zero, TensorProduct.map_comp, LinearMap.comp_apply, hz]
     simp [CoalgHomClass.map_comp_comul_apply, hx]
-  rw [hz0, map_zero, eq_comm, sub_eq_zero, sub_eq_iff_eq_add] at hz
-  exact ⟨hεx, hz.trans (add_comm _ _)⟩
+  have hvanish : comul x - g ⊗ₜ[K] x - x ⊗ₜ[K] g = 0 := by
+    simpa only [hz0, map_zero] using hz.symm
+  refine ⟨hεx, sub_eq_zero.mp ?_⟩
+  abel_nf at hvanish ⊢
+  exact hvanish
 
 end Graded
 

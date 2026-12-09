@@ -74,13 +74,9 @@ theorem map_comul_sub_counit {R A : Type*} [CommRing R] [AddCommGroup A] [Module
   set q : A →ₗ[R] A := counit.smulRight g with hq
   have hη : q = η ∘ₗ counit := LinearMap.ext fun a => by simp [q, η]
   have hleft : q.rTensor A (comul x) = g ⊗ₜ[R] x := by
-    rw [hη, LinearMap.rTensor_comp, LinearMap.comp_apply, rTensor_counit_comul,
-      LinearMap.rTensor_tmul]
-    simp [η]
+    simp [hη, η, LinearMap.rTensor_comp_apply]
   have hright : q.lTensor A (comul x) = x ⊗ₜ[R] g := by
-    rw [hη, LinearMap.lTensor_comp, LinearMap.comp_apply, lTensor_counit_comul,
-      LinearMap.lTensor_tmul]
-    simp [η]
+    simp [hη, η, LinearMap.lTensor_comp_apply]
   rw [← LinearMap.lTensor_comp_rTensor]
   simp only [LinearMap.comp_apply, LinearMap.rTensor_sub, LinearMap.lTensor_sub,
     LinearMap.rTensor_id, LinearMap.lTensor_id, LinearMap.sub_apply, LinearMap.id_apply,
