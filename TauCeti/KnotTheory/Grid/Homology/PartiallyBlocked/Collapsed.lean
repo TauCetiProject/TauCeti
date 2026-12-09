@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Collapsed
 public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Link
-import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.Data.Set.Function
 import TauCeti.KnotTheory.Grid.XHomotopy.Grading
 
 /-!
@@ -84,13 +84,8 @@ collapsed bigrading: a monomial involves a blocked variable whatever its bidegre
 theorem isHomogeneous_blockedChains_collapsedBigradedChainMinusGrading (R : Type*) [CommRing R]
     (S : Finset (Fin n)) :
     DirectSum.SetLike.IsHomogeneous (G.collapsedBigradedChainMinusGrading R).piece
-      (blockedChains R S) := by
-  intro g c hc
-  rw [mem_blockedChains_iff] at hc ⊢
-  intro x
-  rw [mem_ideal_span_X_image]
-  exact fun m hm => mem_ideal_span_X_image.mp (hc x) m
-    (G.support_decompose_collapsedBigradedChainMinusGrading_subset R c g x hm)
+      (blockedChains R S) :=
+  isHomogeneous_blockedChains_monomialDegreeGrading R G.collapsedMonomialBidegree S
 
 /-! ### The collapsed bigrading of partially blocked homology -/
 
@@ -308,7 +303,9 @@ theorem exists_isHomogeneous_linearEquiv_partiallyBlockedHomology_of_bijOn
     obtain ⟨e₁, he₁⟩ := G.exists_isHomogeneous_linearEquiv_partiallyBlockedHomology_insert
       (G.componentOfColumn_eq_iff.mp hji.symm) hiT hjT
     -- Exchanging `i` for `j` keeps exactly one column on each component.
-    have hT := G.bijOn_componentOfColumn_insert_of_eq hS hiT hjT hji
+    have hT : Set.BijOn G.componentOfColumn (insert j T : Finset (Fin n)) Set.univ := by
+      rw [Finset.coe_insert] at hS ⊢
+      exact Set.BijOn.insert_exchange hS (by exact_mod_cast hiT) (by exact_mod_cast hjT) hji
     have hcard : (insert j T \ S').card = k := by
       rw [Finset.insert_sdiff_of_notMem _ hiS', Finset.card_insert_of_notMem
         (fun h => hiT (Finset.mem_sdiff.mp h).1)] at hk

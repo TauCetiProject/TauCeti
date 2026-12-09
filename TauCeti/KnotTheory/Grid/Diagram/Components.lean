@@ -66,9 +66,7 @@ relabelings, as well as by diagonal reflection, half-turn rotation, and exchangi
 
 * `TauCeti.GridDiagram.exists_bijOn_componentOfColumn` and
   `TauCeti.GridDiagram.card_eq_componentCount_of_bijOn`: some set of columns contains exactly one
-  column of each link component, and every such set has `componentCount` columns. Exchanging one
-  of its columns for another column on the same component keeps this property
-  (`TauCeti.GridDiagram.bijOn_componentOfColumn_insert_of_eq`).
+  column of each link component, and every such set has `componentCount` columns.
 
 ## References
 
@@ -348,22 +346,6 @@ theorem card_eq_componentCount_of_bijOn {S : Finset (Fin n)}
     (hS : Set.BijOn G.componentOfColumn S Set.univ) : S.card = G.componentCount := by
   rw [← G.card_components, ← Finset.card_univ]
   exact Set.BijOn.finsetCard_eq _ (by rwa [Finset.coe_univ])
-
-/-- Exchanging the column `i` of a set containing exactly one column of each link component for
-another column `j` on the same component gives again a set containing exactly one column of each
-component. -/
-theorem bijOn_componentOfColumn_insert_of_eq {T : Finset (Fin n)} {i j : Fin n}
-    (hS : Set.BijOn G.componentOfColumn (insert i T : Finset (Fin n)) Set.univ) (hiT : i ∉ T)
-    (hjT : j ∉ T) (hji : G.componentOfColumn j = G.componentOfColumn i) :
-    Set.BijOn G.componentOfColumn (insert j T : Finset (Fin n)) Set.univ := by
-  rw [Finset.coe_insert] at hS ⊢
-  refine ⟨fun _ _ => Set.mem_univ _, ?_, fun c _ => ?_⟩
-  · rw [Set.injOn_insert (by exact_mod_cast hjT), hji]
-    exact (Set.injOn_insert (by exact_mod_cast hiT)).mp hS.injOn
-  · obtain ⟨x, hx, rfl⟩ := hS.surjOn (Set.mem_univ c)
-    rcases hx with rfl | hx
-    · exact ⟨j, Set.mem_insert _ _, hji⟩
-    · exact ⟨x, Set.mem_insert_of_mem _ hx, rfl⟩
 
 /-- If the columns `S` meet every link component, every column lies on the component of a column
 of `S`. -/

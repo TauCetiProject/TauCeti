@@ -10,7 +10,6 @@ public import TauCeti.KnotTheory.Grid.Homology.FullyBlocked.Bigraded
 public import TauCeti.KnotTheory.Grid.Homology.HatBigrading
 public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Basic
 public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Collapsed
-import Mathlib.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The bigrading of partially blocked grid homology
@@ -79,13 +78,8 @@ local notation "F" => ZMod 2
 involves a blocked variable whatever its bidegree. -/
 theorem isHomogeneous_blockedChains (R : Type*) [CommRing R] (S : Finset (Fin n)) :
     DirectSum.SetLike.IsHomogeneous (G.bigradedChainMinusGrading R).piece
-      (GridDiagram.blockedChains R S) := by
-  intro g c hc
-  rw [GridDiagram.mem_blockedChains_iff] at hc ⊢
-  intro x
-  rw [mem_ideal_span_X_image]
-  exact fun m hm => mem_ideal_span_X_image.mp (hc x) m
-    (G.support_decompose_bigradedChainMinusGrading_subset R c g x hm)
+      (GridDiagram.blockedChains R S) :=
+  GridDiagram.isHomogeneous_blockedChains_monomialDegreeGrading R G.monomialBidegree S
 
 /-! ### The bigrading of partially blocked homology -/
 
