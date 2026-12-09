@@ -858,16 +858,17 @@ theorem lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α} {g : α → ℝ}
   -- The layer-cake formula for `G (s) = exp (σ s) - 1 = ∫_0^s σ exp (σ t) dt`.
   have hG (s : ℝ) : ∫ t in (0 : ℝ)..s, σ * Real.exp (σ * t) = Real.exp (σ * s) - 1 := by
     rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_mul_left (fun t => Real.exp t) hσ.ne', integral_exp,
-      mul_zero, Real.exp_zero, smul_eq_mul, mul_inv_cancel_left₀ hσ.ne']
+      intervalIntegral.integral_comp_mul_left (fun t => Real.exp t) hσ.ne']
+    simp [hσ.ne']
   have hlc := lintegral_comp_eq_lintegral_meas_lt_mul ν hg hgm
     (fun t _ => hcont.intervalIntegrable 0 t) (ae_of_all _ fun t => by positivity)
   -- The tail weight integrates to `σ / (c - σ)`.
   have hint : IntegrableOn (fun t => σ * Real.exp (-(c - σ) * t)) (Ioi 0) :=
     (exp_neg_integrableOn_Ioi 0 hcσ).const_mul σ
   have hval : ∫ t in Ioi 0, σ * Real.exp (-(c - σ) * t) = σ / (c - σ) := by
-    rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hcσ), mul_zero, Real.exp_zero,
-      neg_div_neg_eq, mul_one_div]
+    rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hcσ)]
+    field_simp
+    simp
   calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν
       = ∫⁻ x, (1 + ENNReal.ofReal (∫ t in (0 : ℝ)..g x, σ * Real.exp (σ * t))) ∂ν := by
         refine lintegral_congr_ae (hg.mono fun x hx => ?_)
@@ -883,10 +884,11 @@ theorem lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α} {g : α → ℝ}
             ≤ a * ENNReal.ofReal (Real.exp (-(c * t))) *
                 ENNReal.ofReal (σ * Real.exp (σ * t)) := by gcongr; exact htail t ht
           _ = a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
-            rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, mul_left_comm,
-              ← Real.exp_add]
-            congr 4
-            ring
+            have he : Real.exp (-(c * t)) * (σ * Real.exp (σ * t)) =
+                σ * Real.exp (-(c - σ) * t) := by
+              rw [mul_left_comm, ← Real.exp_add]
+              ring_nf
+            rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, he]
     _ = ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
         rw [lintegral_const_mul _ (by fun_prop), ← hval,
           ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun t => by positivity)]

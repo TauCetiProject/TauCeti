@@ -88,24 +88,32 @@ variable {ι : Type*} [Fintype ι] {E : Type*} [NormedAddCommGroup E] [NormedSpa
   [CompleteSpace E] {μ : Measure (ι → ℝ)} [μ.IsAddHaarMeasure] {f : (ι → ℝ) → E}
 
 /-- **The John–Nirenberg inequality for functions of bounded mean oscillation on cubes.** On
-`ℝⁿ = ι → ℝ`, `n ≥ 1`, with the sup distance and an additive Haar measure `μ`, let `f` be locally
+`ℝⁿ = ι → ℝ` with the sup distance and an additive Haar measure `μ`, let `f` be locally
 integrable with `‖f‖_{BMO} ≤ M`. Then on every cube `Q` (open ball) and for every `s`,
 
 `μ {x ∈ Q : ‖f x - f_Q‖ > s} ≤ 2 exp (-(log 2) s / (2ⁿ⁺¹ M)) μ Q`. -/
-theorem measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le [Nonempty ι]
+theorem measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le
     (hf : LocallyIntegrable f μ) {M : ℝ≥0} (hM : bmoSeminorm f μ ≤ M) (c : ι → ℝ) (r s : ℝ) :
     μ {x ∈ ball c r | s < ‖f x - ⨍ y in ball c r, f y ∂μ‖} ≤
       ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / (2 ^ (Fintype.card ι + 1) * M)))) *
         μ (ball c r) := by
-  -- Closed and open balls agree up to a null set, so the BMO bound applies to closed balls.
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  -- Each closed ball agrees with an open ball up to a null set, so the BMO bound applies to it.
   have hMc : ∀ y ρ, closedBall y ρ ⊆ closedBall c r →
       ⨍⁻ x in closedBall y ρ, ‖f x - ⨍ z in closedBall y ρ, f z ∂μ‖ₑ ∂μ ≤ M := fun y ρ _ => by
-    rw [μ.restrict_closedBall_eq_restrict_ball y ρ]
-    exact (setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ y ρ).trans hM
+    obtain ⟨ρ', hρ'⟩ : ∃ ρ', μ.restrict (closedBall y ρ) = μ.restrict (ball y ρ') := by
+      rcases eq_or_ne ρ 0 with rfl | hρ
+      · rcases subsingleton_or_nontrivial (ι → ℝ) with _ | _
+        · exact ⟨1, by congr 1; ext x; simp [Subsingleton.elim x y]⟩
+        · exact ⟨0, μ.restrict_closedBall_eq_restrict_ball y 0⟩
+      · exact ⟨ρ, μ.restrict_closedBall_eq_restrict_ball_of_ne_zero y hρ⟩
+    rw [hρ']
+    exact (setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ y ρ').trans hM
   have hJN := measure_lt_norm_sub_setAverage_closedBall_le
     (hf.integrableOn_isCompact (isCompact_closedBall c r)) hMc s
-  rw [μ.restrict_closedBall_eq_restrict_ball c r,
-    measure_congr (μ.addHaar_closedBall_ae_eq_ball c r)] at hJN
+  rw [μ.restrict_closedBall_eq_restrict_ball_of_ne_zero c hr,
+    measure_congr (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero c r hr)] at hJN
   refine (measure_mono fun x hx => ?_).trans hJN
   exact ⟨ball_subset_closedBall hx.1, hx.2⟩
 
@@ -124,20 +132,12 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le
   have h0 : μ B ≠ 0 := (measure_ball_pos μ c hr).ne'
   have htop : μ B ≠ ∞ := measure_ball_lt_top.ne
   rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
-  -- In dimension zero, or for `ε ≤ 0`, the integrand is at most `1`.
-  have hle_one (h : ∀ x, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in B, f y ∂μ‖)) ≤ 1) :
-      ∫⁻ x in B, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in B, f y ∂μ‖)) ∂μ ≤ 2 * μ B :=
-    calc _ ≤ ∫⁻ _ in B, 1 ∂μ := lintegral_mono h
+  rcases le_or_gt ε 0 with hε0 | hε0
+  · -- For `ε ≤ 0` the integrand is at most `1`.
+    calc _ ≤ ∫⁻ _ in B, 1 ∂μ := lintegral_mono fun x => ENNReal.ofReal_le_one.2
+            (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hε0 (norm_nonneg _)))
       _ = μ B := by rw [setLIntegral_const, one_mul]
       _ ≤ 2 * μ B := le_mul_of_one_le_left' one_le_two
-  rcases le_or_gt ε 0 with hε0 | hε0
-  · exact hle_one fun x => ENNReal.ofReal_le_one.2
-      (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hε0 (norm_nonneg _)))
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · refine hle_one fun x => ?_
-    have hfc : f = fun _ => f c := funext fun y => congrArg f (Subsingleton.elim _ _)
-    rw [hfc, setAverage_const h0 htop, sub_self, norm_zero, mul_zero, Real.exp_zero,
-      ENNReal.ofReal_one]
   -- Replace `M` by the largest admissible bound `M'`, for which the John–Nirenberg rate is `3ε`.
   set K : ℝ := 2 ^ (Fintype.card ι + 1)
   have hK : 0 < K := by positivity
@@ -162,10 +162,10 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le
   have hhalf : ε / (3 * ε - ε) = 2⁻¹ := by
     field_simp
     ring
-  rw [Measure.restrict_apply_univ, hhalf, ENNReal.ofReal_inv_of_pos zero_lt_two,
-    ENNReal.ofReal_ofNat, mul_assoc, mul_comm (μ B), ← mul_assoc,
-    ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul] at hexp
-  exact hexp.trans_eq (two_mul _).symm
+  have hhalf' : 2 * μ B * ENNReal.ofReal (ε / (3 * ε - ε)) = μ B := by
+    rw [hhalf, ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat, mul_right_comm,
+      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+  exact hexp.trans_eq (by rw [Measure.restrict_apply_univ, hhalf', two_mul])
 
 /-- **Exponential integrability of functions of bounded mean oscillation**, with the constant of
 Hytönen, van Neerven, Veraar and Weis. On `ℝⁿ = ι → ℝ` with the sup distance and an additive Haar
