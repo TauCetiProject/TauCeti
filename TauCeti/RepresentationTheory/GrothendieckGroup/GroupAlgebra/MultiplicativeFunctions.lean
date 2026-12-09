@@ -197,19 +197,8 @@ private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : Multiplica
       φ (ModuleCat.of R[Δ] N) * φ (ModuleCat.of R[Δ] (M ⧸ N)) :=
     h_mul T hT inferInstance hℓM hzM
   obtain ⟨i₀, ⟨e⟩⟩ := hexhaustive (M ⧸ N) inferInstance hfinQ hℓQ hzQ
-  have hfinSi : Finite (S i₀) := Finite.of_equiv _ e.toEquiv
-  have hℓSi : ∀ m : S i₀, ℓ • m = 0 := fun m ↦ by
-    obtain ⟨q, rfl⟩ := e.surjective m
-    rw [← map_nsmul, hℓQ, map_zero]
-  have hzSi : ∀ m : S i₀, MonoidAlgebra.of R Δ z • m = m → m = 0 := fun m hm ↦ by
-    obtain ⟨q, rfl⟩ := e.surjective m
-    have hq : MonoidAlgebra.of R Δ z • q = q := by
-      apply e.injective
-      rw [map_smul]
-      exact hm
-    simp [hzQ q hq]
   have hφQ : φ (ModuleCat.of R[Δ] (M ⧸ N)) = φ (ModuleCat.of R[Δ] (S i₀)) :=
-    eq_of_linearEquiv_of_multiplicative h_mul e hfinSi hℓSi hzSi
+    (eq_of_linearEquiv_of_multiplicative h_mul e.symm hfinQ hℓQ hzQ).symm
   have hprodQ : (∏ i, φ (ModuleCat.of R[Δ] (S i)) ^
       jordanHolderMultiplicity R[Δ] (M ⧸ N) (S i)) = φ (ModuleCat.of R[Δ] (S i₀)) :=
     prod_pow_jordanHolderMultiplicity_quotient S hnoniso N e

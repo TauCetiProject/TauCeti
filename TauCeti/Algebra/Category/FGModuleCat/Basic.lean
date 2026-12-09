@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Colimits
+public import Mathlib.Algebra.Category.FGModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
@@ -30,6 +31,8 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   takes underlying modules and morphisms.
 * `FGModuleCat.forget₂_additive`: the forgetful functor to `ModuleCat R` is additive, over any
   ring.
+* The inclusion `(ModuleCat.isFG R).ι` preserves finite limits over a Noetherian ring, and
+  finite colimits over any ring.
 * `FGModuleCat.finite_comp_forget₂_obj`: the values of a functor to `FGModuleCat R`, composed
   with the forgetful functor, are finitely generated modules.
 * `FGModuleCat.hom_hom_add`, `FGModuleCat.hom_hom_smul`: morphisms of finitely generated modules
@@ -92,6 +95,30 @@ instance _root_.FGModuleCat.forget₂_additive (R : Type u) [Ring R] :
   -- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the
   -- instance of `(ModuleCat.isFG R).ι` transfers by `inferInstanceAs`.
   inferInstanceAs ((ModuleCat.isFG.{v} R).ι.Additive)
+
+/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
+finite limits: it is definitionally the forgetful functor
+`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
+`ModuleCat.isFG R` — and the instance is transported along that definitional equality.
+These instances are shared by every consumer of the inclusion, in place of a local
+transport at each use site. -/
+instance {R : Type u} [Ring R] [IsNoetherianRing R] :
+    PreservesFiniteLimits (ModuleCat.isFG.{v} R).ι :=
+  (show (ModuleCat.isFG.{v} R).ι = forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R) from
+    rfl).symm ▸
+    (inferInstance :
+      PreservesFiniteLimits (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)))
+
+/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
+finite colimits: it is definitionally the forgetful functor
+`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
+`ModuleCat.isFG R` — and the instance is transported along that definitional equality. -/
+instance {R : Type u} [Ring R] :
+    PreservesFiniteColimits (ModuleCat.isFG.{v} R).ι :=
+  (show (ModuleCat.isFG.{v} R).ι = forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R) from
+    rfl).symm ▸
+    (inferInstance :
+      PreservesFiniteColimits (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)))
 
 /-- The values of a functor to finitely generated modules, regarded as modules, are finitely
 generated. This lets results stated for functors `F : D ⥤ ModuleCat R` with finitely generated

@@ -76,28 +76,6 @@ section Coordinate
 
 variable (R) (S : Type w) [AddCommGroup S] [Module R S]
 
-/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
-finite limits: it is definitionally the forgetful functor
-`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
-`ModuleCat.isFG R` — and the instance is transported along that definitional equality.
-These instances are shared by every consumer of the inclusion, in place of a local
-transport at each use site. -/
-instance : PreservesFiniteLimits (ModuleCat.isFG.{u} R).ι :=
-  (show (ModuleCat.isFG.{u} R).ι = forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R) from
-    rfl).symm ▸
-    (inferInstance :
-      PreservesFiniteLimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
-
-/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
-finite colimits: it is definitionally the forgetful functor
-`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
-`ModuleCat.isFG R` — and the instance is transported along that definitional equality. -/
-instance : PreservesFiniteColimits (ModuleCat.isFG.{u} R).ι :=
-  (show (ModuleCat.isFG.{u} R).ι = forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R) from
-    rfl).symm ▸
-    (inferInstance :
-      PreservesFiniteColimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
-
 /-- **Additivity of the Jordan–Hölder multiplicity in a short exact sequence** of finitely
 generated modules over an Artinian ring: `[X₂ : T] = [X₁ : T] + [X₃ : T]`. This is the
 `FGModuleCat` form of `TauCeti.jordanHolderMultiplicity_eq_add_of_exact`: the inclusion of
