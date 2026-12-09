@@ -150,7 +150,7 @@ theorem iteratedDeriv_integral_div_add {μ : Measure ℝ≥0}
   have hjumpEq : (fun u : ℝ => ∫ x : ℝ≥0, u / (u + x) ∂μ) =
       fun u => u • F u := by
     funext u
-    exact integral_div_add_eq_mul_integral_inv_add μ u
+    simpa only [smul_eq_mul] using integral_div_add_eq_mul_integral_inv_add μ u
   rw [hjumpEq, iteratedDeriv_succ_id_smul n (by exact_mod_cast hFdiff), smul_eq_mul, nsmul_eq_mul]
   have hn := iteratedDeriv_integral_inv_add hμ n ht
   have hn1 := iteratedDeriv_integral_inv_add hμ (n + 1) ht
