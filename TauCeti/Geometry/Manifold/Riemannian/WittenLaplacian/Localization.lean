@@ -47,6 +47,9 @@ which sums over a partition by squares (`TauCeti.SmoothForm.sum_funSMulₗ_funSM
 
 ## Main results
 
+* `TauCeti.SmoothForm.tsupport_funSMulₗ_subset_left` and
+  `TauCeti.SmoothForm.funSMulₗ_mem_compactlySupportedForms`: the piece `g α` of a compactly
+  supported form `α` is compactly supported in the support of `g`.
 * `TauCeti.sum_smul_wittenLaplacian_funSMulₗ_apply`: the IMS formula for the Witten Laplacian, at
   every point.
 * `TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ`: its integrated form for compactly
@@ -86,6 +89,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {m k l : ℕ} {ι : Type*} [Fintype ι] {J : ι → C^∞⟮I, M; ℝ⟯}
+
+/-! ### The pieces of a form -/
+
+namespace SmoothForm
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The piece `g α` of a smooth form `α` is supported in the support of `g`. -/
+theorem tsupport_funSMulₗ_subset_left (g : C^∞⟮I, M; ℝ⟯) (α : SmoothForm I M ℝ k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (funSMulₗ g α).val ⊆ _root_.tsupport g := by
+  rw [coe_funSMulₗ]
+  exact tsupport_smul_subset_left _ _
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The piece `g α` of a compactly supported smooth form `α` is compactly supported. -/
+theorem funSMulₗ_mem_compactlySupportedForms (g : C^∞⟮I, M; ℝ⟯) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) : funSMulₗ g α ∈ compactlySupportedForms I M k := by
+  refine (mem_compactlySupportedForms I).2
+    (((mem_compactlySupportedForms I).1 hα).of_isClosed_subset (isClosed_tsupport _) ?_)
+  rw [coe_funSMulₗ]
+  exact tsupport_smul_subset_right _ _
+
+end SmoothForm
+
+/-! ### The IMS localization formula -/
 
 /-- **The IMS localization formula for the Witten Laplacian**: for smooth functions `Jₐ` on an
 oriented Riemannian manifold, indexed by a finite type, with `∑ₐ Jₐ² = 1`, at every point,
@@ -270,10 +299,7 @@ on an oriented Riemannian manifold of positive dimension, indexed by a finite ty
 `∑ₐ Jₐ² = 1` and potential `∑ₐ |grad Jₐ|² ≤ C`. If a compactly supported smooth form `α` has
 pieces `Jₐ α` satisfying `e ∫_M |Jₐ α|² vol ≤ ∫_M ⟨Δ_t (Jₐ α), Jₐ α⟩ vol` for every `a`, then
 
-`(e - C) ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol`.
-
-The IMS localization inequality (`TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le`)
-reassembles the pieces. -/
+`(e - C) ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol`. -/
 theorem sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_funSMulₗ [NeZero m]
     (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
     (hJ : ∀ x, ∑ a, J a x ^ 2 = 1) {C : ℝ} (hC : ∀ x, ∑ a, ‖Manifold.mgradient I (J a) x‖ ^ 2 ≤ C)
@@ -288,6 +314,7 @@ theorem sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_funS
         alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) ≤
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
+  -- The IMS localization inequality reassembles the pieces.
   have hsum := Finset.sum_le_sum fun a (_ : a ∈ Finset.univ) ↦ he a
   rw [← Finset.mul_sum, sum_integralTopForm_inner_funSMulₗ o hJ hα] at hsum
   have hIMS := sum_integralTopForm_inner_wittenLaplacian_funSMulₗ_le o f t hJ hC hkl hα
@@ -319,12 +346,10 @@ theorem sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian [NeZero
         alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) ≤
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
-  have hαc := (mem_compactlySupportedForms I).1 hα
   -- Each piece `Jₐ α` is compactly supported in the support of `Jₐ`.
-  refine sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_funSMulₗ o f t hJ hC
+  exact sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_funSMulₗ o f t hJ hC
     hkl hα fun a ↦ he a (SmoothForm.funSMulₗ (J a) α)
-      (hαc.of_isClosed_subset (isClosed_tsupport _)
-        (by rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_right _ _))
-      (by rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_left _ _)
+      ((mem_compactlySupportedForms I).1 (SmoothForm.funSMulₗ_mem_compactlySupportedForms _ hα))
+      (SmoothForm.tsupport_funSMulₗ_subset_left _ _)
 
 end TauCeti

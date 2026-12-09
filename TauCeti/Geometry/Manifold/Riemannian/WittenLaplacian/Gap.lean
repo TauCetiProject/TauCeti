@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.Coordinates
 public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
@@ -26,11 +27,11 @@ nondegenerate quadratic form in an isometric chart there, then
 
 `(2 t c - C) ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol`
 
-for all large `t` and all compactly supported smooth `k`-forms `α` whose pieces near the critical
-points of Morse index `k` are orthogonal to the ground states of the quadratic models there, where
+for all large `t` and all compactly supported smooth `k`-forms `α` whose pieces `Jₚ α` in the
+charts of Morse index `k` are orthogonal to the ground states of the quadratic models there, where
 `c` bounds the moduli of the Hessian eigenvalues from below and `C` does not depend on `t`. In a
-degree `k` which is not the Morse index of any critical point this holds for all compactly
-supported `α`. This file proves these bounds for a partition by squares adapted to such charts,
+degree `k` which is not the Morse index of any chart this holds for all compactly supported
+`α`. This file proves these bounds for a partition by squares adapted to such charts,
 given as a hypothesis.
 
 An *isometric Morse chart* is an orientation-preserving local Riemannian isometry `φ : U → M`
@@ -42,7 +43,7 @@ basis `(eᵢ)` of `V`.
   bound `2 t c ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol` for `t ≥ 0` and `c ≤ |aᵢ|`, if the pullback of
   `α` to `U` is orthogonal, in the coordinates of `(eᵢ)`, to the Gaussian ground state
   `Ψ_{0,s₀}` of the model (`TauCeti.diagonalQuadraticWittenEigenform`) in the degree of its Morse
-  index `#{i | aᵢ < 0}`
+  index `#{i | aᵢ < 0}`, that is, if their pairing `TauCeti.groundStatePairing` vanishes
   (`two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal` in the
   `TauCeti.IsLocalRiemannianIsometry` namespace). This orthogonality is automatic when `k` is not
   the Morse index (`two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian` in the
@@ -70,8 +71,11 @@ basis `(eᵢ)` of `V`.
   `2 t c` for large `t`, and the IMS localization formula reassembles them
   (`TauCeti.sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_funSMulₗ`).
 
-## Main results
+## Main definitions and results
 
+* `TauCeti.groundStatePairing`: the `L²` pairing on the domain of a chart of the pullback of a form
+  with the ground state of the quadratic model, additive (`TauCeti.groundStatePairing_add`) and
+  homogeneous (`TauCeti.groundStatePairing_smul`) in the form.
 * `two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal` (in the
   `TauCeti.IsLocalRiemannianIsometry` namespace): the harmonic-oscillator gap above the ground
   state for forms supported in an isometric Morse chart, and its special case
@@ -99,61 +103,6 @@ noncomputable section
 open Bundle Filter MeasureTheory Module Set TopologicalSpace
 open scoped ContDiff Manifold Topology
 
-namespace OrthonormalBasis
-
-open TauCeti
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  {k : ℕ} {ι : Type*} [Fintype ι] [LinearOrder ι]
-
-/-- **The pairing of a form with a coordinate family on a chart domain.** For a smooth form `β` on
-`V` supported in an open subset `U`, the integral over `U` of the pairing of the restriction of
-`β` to `U` with a family `Θ`, in the coordinates of an orthonormal basis `b`, is the integral over
-`V` of the pairing of `β` with `Θ`. -/
-theorem integral_comap_sum_mul_alternatingFormCoeffs_mpullback_subtypeVal [MeasurableSpace V]
-    [BorelSpace V] (b : OrthonormalBasis ι ℝ V) {U : Opens V} (Θ : V → Finset ι → ℝ)
-    {β : SmoothForm 𝓘(ℝ, V) V ℝ k} (hβU : _root_.tsupport (α := V [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U) :
-    ∫ y : U, ∑ s, Θ y s * b.alternatingFormCoeffs k
-        ((SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β).val y) s
-        ∂(volume.comap Subtype.val) =
-      ∫ x, ∑ s, Θ x s * b.alternatingFormCoeffs k (β.val x) s := by
-  simp only [SmoothForm.coe_mpullback_subtype_val_apply]
-  refine (integral_subtype_comap U.isOpen.measurableSet
-    (fun x ↦ ∑ s, Θ x s * b.alternatingFormCoeffs k (β.val x) s)).trans
-      (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_)
-  have h0 : b.alternatingFormCoeffs k (β.val x) = 0 := by
-    rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hβU h)]
-    exact LinearMap.map_zero _
-  simp [h0]
-
-/-- For a compactly supported smooth form `β` on `V` and a continuous family `Θ`, the pairing on an
-open subset `U` of the restriction of `β` to `U` with `Θ`, in the coordinates of an orthonormal
-basis `b`, is integrable. -/
-theorem integrable_comap_sum_mul_alternatingFormCoeffs_mpullback_subtypeVal [MeasurableSpace V]
-    [BorelSpace V] (b : OrthonormalBasis ι ℝ V) {U : Opens V} {Θ : V → Finset ι → ℝ}
-    (hΘ : Continuous Θ) {β : SmoothForm 𝓘(ℝ, V) V ℝ k}
-    (hβ : β ∈ compactlySupportedForms 𝓘(ℝ, V) V k) :
-    Integrable (fun y : U ↦ ∑ s, Θ y s * b.alternatingFormCoeffs k
-      ((SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β).val y) s)
-      (volume.comap Subtype.val) := by
-  simp only [SmoothForm.coe_mpullback_subtype_val_apply]
-  set g : V → ℝ := fun x ↦ ∑ s, Θ x s * b.alternatingFormCoeffs k (β.val x) s
-  -- The pairing `g` on `V` is continuous and vanishes wherever `β` does.
-  have hg : Continuous g := continuous_finsetSum _ fun s _ ↦
-    ((continuous_apply s).comp hΘ).mul ((continuous_apply s).comp
-      ((LinearMap.toContinuousLinearMap (b.alternatingFormCoeffs k)).continuous.comp
-        (isSmoothForm_modelSpace_iff.1 β.isSmoothForm).continuous))
-  have hg0 (x : V) (hx : β.val x = 0) : g x = 0 := by
-    have h0 : b.alternatingFormCoeffs k (β.val x) = 0 := by rw [hx]; exact LinearMap.map_zero _
-    simp [g, h0]
-  have hgc : HasCompactSupport g :=
-    ((mem_compactlySupportedForms 𝓘(ℝ, V)).1 hβ).of_isClosed_subset (isClosed_tsupport _)
-      (closure_mono fun x hx h ↦ hx (hg0 x h))
-  exact (integrableOn_iff_comap_subtypeVal U.isOpen.measurableSet).1
-    (hg.integrable_of_hasCompactSupport (μ := volume) hgc).integrableOn
-
-end OrthonormalBasis
-
 namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -164,27 +113,75 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {n k l : ℕ} [Fact (finrank ℝ V = n)] {ι : Type*} [Fintype ι] [LinearOrder ι]
 
-/-! ### Forms supported in a chart and their pairings on the chart domain -/
+/-! ### The pairing with the ground state of an isometric Morse chart -/
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ V] in
-/-- Let `φ : U → M` be a smooth open embedding from an open subset `U` of a finite-dimensional
-space `V`. The pullback to `U` of a compactly supported smooth form `α` on `M` supported in the
-image of `φ` is the restriction to `U` of a compactly supported smooth form on `V` supported in
-`U`. -/
-theorem compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback {U : Opens V}
-    {φ : U → M} (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (hφ' : Topology.IsOpenEmbedding φ)
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- **The pairing with the ground state of a chart.** For a smooth map `φ : U → M` from an open
+subset `U` of a Euclidean space `V`, an orthonormal basis `(eᵢ)` of `V`, and the quadratic model
+`∑ᵢ aᵢ ⟨eᵢ, y - p⟩² / 2`, the `L²` pairing on `U`, in the coordinates of `(eᵢ)`, of the pullback
+along `φ` of a smooth `k`-form `α` on `M` with the Gaussian ground state `Ψ_{0,s₀}` of the model at
+`t` (`TauCeti.diagonalQuadraticWittenEigenform`), centred at `p`, in the degree
+`s₀ = {i | aᵢ < 0}` of its Morse index. -/
+def groundStatePairing [MeasurableSpace V] [BorelSpace V] {U : Opens V} (φ : U → M)
+    (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (b : OrthonormalBasis ι ℝ V) (a : ι → ℝ) (t : ℝ) (p : V)
+    (α : SmoothForm I M ℝ k) : ℝ :=
+  ∫ y : U, ∑ s, diagonalQuadraticWittenEigenform a t 0 (Finset.univ.filter fun i ↦ a i < 0)
+      (b.toBasis.equivFunL ((y : V) - p)) s *
+    b.alternatingFormCoeffs k ((SmoothForm.mpullback φ hφ α).val y) s ∂(volume.comap Subtype.val)
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing with the ground state of a chart is homogeneous. -/
+theorem groundStatePairing_smul [MeasurableSpace V] [BorelSpace V] {U : Opens V} (φ : U → M)
+    (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (b : OrthonormalBasis ι ℝ V) (a : ι → ℝ) (t : ℝ) (p : V)
+    (r : ℝ) (α : SmoothForm I M ℝ k) :
+    groundStatePairing φ hφ b a t p (r • α) = r * groundStatePairing φ hφ b a t p α := by
+  rw [groundStatePairing, groundStatePairing, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  simp only [map_smul, SetLike.val_smul, Pi.smul_apply, Finset.mul_sum, mul_left_comm r]
+  exact Finset.sum_congr rfl fun s _ ↦ congrArg _ (congrFun (LinearMap.map_smul _ _ _) s)
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- For a smooth open embedding `φ : U → M` and a compactly supported smooth form `α` supported in
+the image of `φ`, the integrand of the pairing with the ground state of the chart is integrable. -/
+private theorem integrable_groundStatePairing_integrand [MeasurableSpace V] [BorelSpace V]
+    {U : Opens V} {φ : U → M} (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ)
+    (hφ' : Topology.IsOpenEmbedding φ) (b : OrthonormalBasis ι ℝ V) {a : ι → ℝ} {t : ℝ} {p : V}
     {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k)
     (hαφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ range φ) :
-    ∃ β ∈ compactlySupportedForms 𝓘(ℝ, V) V k,
-      _root_.tsupport (α := V [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U ∧
-        SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β = SmoothForm.mpullback φ hφ α := by
-  refine compactlySupportedForms.exists_mpullback_subtypeVal_eq U ?_
-  rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
-  exact (hφ'.isInducing.isCompact_preimage_iff hαφ |>.2 ((mem_compactlySupportedForms I).1 hα))
-    |>.of_isClosed_subset (isClosed_tsupport _)
-      (RoughForm.tsupport_mpullback_subset_preimage hφ'.continuous _)
+    Integrable (fun y : U ↦ ∑ s, diagonalQuadraticWittenEigenform a t 0
+      (Finset.univ.filter fun i ↦ a i < 0) (b.toBasis.equivFunL ((y : V) - p)) s *
+        b.alternatingFormCoeffs k ((SmoothForm.mpullback φ hφ α).val y) s)
+      (volume.comap Subtype.val) := by
+  -- The pullback of `α` is the restriction of a compactly supported form on `V`.
+  obtain ⟨β, hβ, -, hβγ⟩ :=
+    compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback hφ hφ' hα hαφ
+  rw [← hβγ]
+  exact b.integrable_comap_sum_mul_alternatingFormCoeffs_mpullback_subtypeVal
+    ((contDiff_diagonalQuadraticWittenEigenform (n := 0) _ _ _ _).continuous.comp
+      (b.toBasis.equivFunL.continuous.comp (continuous_id.sub continuous_const))) hβ
 
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing with the ground state of a chart is additive on the compactly supported smooth
+forms supported in the image of a smooth open embedding `φ`. -/
+theorem groundStatePairing_add [MeasurableSpace V] [BorelSpace V] {U : Opens V} {φ : U → M}
+    (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ) (hφ' : Topology.IsOpenEmbedding φ)
+    (b : OrthonormalBasis ι ℝ V) (a : ι → ℝ) (t : ℝ) (p : V) {α β : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k)
+    (hαφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ range φ)
+    (hβ : β ∈ compactlySupportedForms I M k)
+    (hβφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ range φ) :
+    groundStatePairing φ hφ b a t p (α + β) =
+      groundStatePairing φ hφ b a t p α + groundStatePairing φ hφ b a t p β := by
+  rw [groundStatePairing, groundStatePairing, groundStatePairing,
+    ← integral_add (integrable_groundStatePairing_integrand hφ hφ' b hα hαφ)
+      (integrable_groundStatePairing_integrand hφ hφ' b hβ hβφ)]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  simp only [map_add, Submodule.coe_add, Pi.add_apply, ← Finset.sum_add_distrib, ← mul_add]
+  exact Finset.sum_congr rfl fun s _ ↦ congrArg _ (congrFun (LinearMap.map_add _ _ _) s)
 
 /-! ### The gap in an isometric Morse chart -/
 
@@ -197,7 +194,7 @@ an open subset `U` of a Euclidean space `V` (with its standard metric and the co
 basis `(eᵢ)` of `V`, with `c ≤ |aᵢ|` for every `i`. Let `α` be a smooth `k`-form on `M` with
 compact support in the image of `φ`, whose pullback to `U` is orthogonal, in the coordinates of
 `(eᵢ)`, to the Gaussian ground state `Ψ_{0,s₀}` of the model, centred at `p`, in the degree
-`s₀ = {i | aᵢ < 0}` of its Morse index. Then for `t ≥ 0`,
+`s₀ = {i | aᵢ < 0}` of its Morse index (`TauCeti.groundStatePairing`). Then for `t ≥ 0`,
 `2 t c ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol`. -/
 theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal
     [MeasurableSpace V] [BorelSpace V]
@@ -212,10 +209,7 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_
     {t c : ℝ} (ht : 0 ≤ t) (hc : ∀ i, c ≤ |a i|) (hkl : k + l = n) {α : SmoothForm I M ℝ k}
     (hαc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val))
     (hαφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ range φ)
-    (horth : ∫ y : U, ∑ s, diagonalQuadraticWittenEigenform a t 0
-      (Finset.univ.filter fun i ↦ a i < 0) (b.toBasis.equivFunL ((y : V) - p)) s *
-        b.alternatingFormCoeffs k ((SmoothForm.mpullback φ hφ.contMDiff α).val y) s
-          ∂(volume.comap Subtype.val) = 0) :
+    (horth : groundStatePairing φ hφ.contMDiff b a t p α = 0) :
     2 * t * c * integralTopForm o (fun x ↦
         alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
           riemannianVolumeForm o x) ≤
@@ -227,10 +221,10 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_
   -- supported in `U` and orthogonal to the ground state.
   obtain ⟨β, hβ, hβU, hβγ⟩ := compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback
     hφ.contMDiff hφ' ((mem_compactlySupportedForms I).2 hαc) hαφ
-  rw [← hβγ] at horth
+  rw [groundStatePairing, ← hβγ] at horth
   replace horth := (b.integral_comap_sum_mul_alternatingFormCoeffs_mpullback_subtypeVal
-    (fun x ↦ diagonalQuadraticWittenEigenform a t 0 (Finset.univ.filter fun i ↦ a i < 0)
-      (b.toBasis.equivFunL (x - p))) hβU).symm.trans horth
+    (μ := volume) (fun x ↦ diagonalQuadraticWittenEigenform a t 0
+      (Finset.univ.filter fun i ↦ a i < 0) (b.toBasis.equivFunL (x - p))) hβU).symm.trans horth
   -- The quadratic model, as a smooth function on `V`; `f ∘ φ` is its restriction to `U`.
   let g : C^∞⟮𝓘(ℝ, V), V; ℝ⟯ := ⟨fun y ↦ f₀ + diagonalQuadratic a (b.toBasis.equivFunL (y - p)),
     (contDiff_const.add ((contDiff_diagonalQuadratic a).comp
@@ -293,7 +287,9 @@ theorem two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
   borelize V
   refine hφ.two_mul_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal hφ'
-    o oV ho b hf ht hc hkl hαc hαφ (integral_eq_zero_of_ae (Eventually.of_forall fun y ↦ ?_))
+    o oV ho b hf ht hc hkl hαc hαφ ?_
+  rw [groundStatePairing]
+  refine integral_eq_zero_of_ae (Eventually.of_forall fun y ↦ ?_)
   -- The ground state lives in the degree of the Morse index, in which `α` has no component.
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   rw [diagonalQuadraticWittenEigenform_apply, Pi.smul_apply, smul_eq_mul]
@@ -322,7 +318,7 @@ Then for all large `t`, every compactly supported smooth `k`-form `α` satisfies
 
 provided that, for each chart of Morse index `#{i | aₚᵢ < 0} = k`, the pullback of the piece
 `Jₚ α` to `Uₚ` is orthogonal, in the coordinates of `(eₚᵢ)`, to the Gaussian ground state
-`Ψ_{0,s₀}` of the model, centred at `xₚ`. -/
+`Ψ_{0,s₀}` of the model, centred at `xₚ` (`TauCeti.groundStatePairing`). -/
 theorem eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal
     [MeasurableSpace V] [BorelSpace V] [T2Space M] [SigmaCompactSpace M] [BoundarylessManifold I M]
     [NeZero n]
@@ -347,10 +343,8 @@ theorem eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLap
     (hKf : ∀ q, ∀ x ∈ _root_.tsupport (K q), Manifold.mgradient I f x ≠ 0) :
     ∀ᶠ t in atTop, ∀ α ∈ compactlySupportedForms I M k,
       (∀ p, (Finset.univ.filter fun i ↦ a p i < 0).card = k →
-        ∫ y : U p, ∑ s, diagonalQuadraticWittenEigenform (a p) t 0
-          (Finset.univ.filter fun i ↦ a p i < 0) ((b p).toBasis.equivFunL ((y : V) - x₀ p)) s *
-            (b p).alternatingFormCoeffs k ((SmoothForm.mpullback (φ p) (hφ p).contMDiff
-              (SmoothForm.funSMulₗ (J p) α)).val y) s ∂(volume.comap Subtype.val) = 0) →
+        groundStatePairing (φ p) (hφ p).contMDiff (b p) (a p) t (x₀ p)
+          (SmoothForm.funSMulₗ (J p) α) = 0) →
       (2 * t * c - C) * integralTopForm o (fun x ↦
           alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
             riemannianVolumeForm o x) ≤
@@ -370,17 +364,12 @@ theorem eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLap
     exists_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian o f hkl (hKc q) (hc'K q)
   filter_upwards [eventually_ge_atTop 0,
     eventually_all.2 fun q ↦ eventually_ge_atTop ((2 * c + C' q) / c' q)] with t ht htq α hα horth
-  have hαc := (mem_compactlySupportedForms I).1 hα
   refine sub_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_funSMulₗ
     (J := Sum.elim J K) o f t (by simpa using hJK) (by simpa using hC) hkl hα fun i ↦ ?_
   -- Each piece `Jᵢ α` is compactly supported in the support of `Jᵢ`.
-  have hβc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ)
-      (SmoothForm.funSMulₗ (Sum.elim J K i) α).val) :=
-    hαc.of_isClosed_subset (isClosed_tsupport _)
-      (by rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_right _ _)
-  have hβJ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ)
-      (SmoothForm.funSMulₗ (Sum.elim J K i) α).val ⊆ _root_.tsupport ⇑(Sum.elim J K i) := by
-    rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_left _ _
+  have hβc := (mem_compactlySupportedForms I).1
+    (SmoothForm.funSMulₗ_mem_compactlySupportedForms (Sum.elim J K i) hα)
+  have hβJ := SmoothForm.tsupport_funSMulₗ_subset_left (Sum.elim J K i) α
   rcases i with p | q
   · -- A piece in an isometric Morse chart: the harmonic-oscillator gap, above the ground state
     -- when the chart has Morse index `k`.

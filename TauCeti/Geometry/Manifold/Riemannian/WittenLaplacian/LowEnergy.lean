@@ -10,24 +10,27 @@ import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
-# At most as many low-energy forms of the Witten Laplacian as critical points
+# At most as many low-energy forms of the Witten Laplacian as Morse charts of index `k`
 
 Let `f` be a smooth function on an oriented Riemannian manifold `M` of dimension `n`, and
 `Δ_t = Δ + t K_f + t² |df|²` its Witten Laplacian (`TauCeti.wittenLaplacian`). Witten's analytic
 proof of the Morse inequalities shows that, for large `t`, the number of low-lying eigenvalues of
 `Δ_t` in degree `k` is at most the number of critical points of Morse index `k`. This file proves
-this upper bound for the quadratic form of `Δ_t` on compactly supported smooth forms, in the
-setting of `TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Gap`: a partition by squares
+the corresponding upper bound by the number of isometric Morse charts of index `k`, for the
+quadratic form of `Δ_t` on compactly supported smooth forms, in the setting of
+`TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Gap`: a partition by squares
 `∑ₚ Jₚ² + ∑_q K_q² = 1` with bounded potential, each `Jₚ` supported in an isometric Morse chart
 `φₚ : Uₚ → M` in which `f` is the quadratic model `f₀ₚ + ∑ᵢ aₚᵢ ⟨eₚᵢ, y - xₚ⟩² / 2` with
 `0 < c ≤ |aₚᵢ|`, and each `K_q` compactly supported away from the critical points of `f`.
 
 For all large `t`, every space `W` of compactly supported smooth `k`-forms on which
 `∫_M ⟨Δ_t α, α⟩ vol ≤ t c ∫_M |α|² vol` has dimension at most the number `N` of charts of Morse
-index `k` (`TauCeti.eventually_forall_rank_le_of_integralTopForm_inner_wittenLaplacian_le`). The
-`N` linear functionals `α ↦ ⟨φₚ^* (Jₚ α), Ψₚ⟩`, the pairings on `Uₚ` of the localized pieces with
-the Gaussian ground states `Ψₚ` of the charts of Morse index `k`, are injective on `W`. Indeed, on
-their common kernel the linear-in-`t` gap above the ground states
+index `k` (`TauCeti.eventually_forall_rank_le_of_integralTopForm_inner_wittenLaplacian_le`). When
+the charts are centred at pairwise distinct critical points `φₚ xₚ` of `f`, `N` is at most the
+number of critical points of Morse index `k`. The `N` linear functionals `α ↦ ⟨φₚ^* (Jₚ α), Ψₚ⟩`
+(`TauCeti.groundStatePairing`), the pairings on `Uₚ` of the localized pieces with the Gaussian
+ground states `Ψₚ` of the charts of Morse index `k`, are injective on `W`. Indeed, on their common
+kernel the linear-in-`t` gap above the ground states
 (`eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian_of_orthogonal` in
 the `TauCeti` namespace) gives
 `(2 t c - C) ∫_M |α|² vol ≤ ∫_M ⟨Δ_t α, α⟩ vol ≤ t c ∫_M |α|² vol`, which forces `α = 0` once
@@ -69,42 +72,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {n k l : ℕ} [Fact (finrank ℝ V = n)] {ι : Type*} [Fintype ι] [LinearOrder ι]
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- For a smooth function `g` supported in the image of a smooth open embedding `φ : U → M` and a
-compactly supported smooth form `α`, the pairing on `U` of the pullback of `g α` with a translated
-ground state, in the coordinates of an orthonormal basis `b` of `V`, is integrable. -/
-private theorem integrable_comap_groundStatePairing_funSMulₗ [MeasurableSpace V] [BorelSpace V]
-    {U : Opens V} {φ : U → M} (hφ : ContMDiff 𝓘(ℝ, V) I ∞ φ)
-    (hφ' : Topology.IsOpenEmbedding φ) (b : OrthonormalBasis ι ℝ V) {a : ι → ℝ} {t : ℝ} {p : V}
-    {g : C^∞⟮I, M; ℝ⟯} (hgφ : _root_.tsupport g ⊆ range φ) {α : SmoothForm I M ℝ k}
-    (hα : α ∈ compactlySupportedForms I M k) :
-    Integrable (fun y : U ↦ ∑ s, diagonalQuadraticWittenEigenform a t 0
-      (Finset.univ.filter fun i ↦ a i < 0) (b.toBasis.equivFunL ((y : V) - p)) s *
-        b.alternatingFormCoeffs k ((SmoothForm.mpullback φ hφ (SmoothForm.funSMulₗ g α)).val y) s)
-      (volume.comap Subtype.val) := by
-  -- The form `g α` is compactly supported in the image of `φ`, so its pullback is the
-  -- restriction of a compactly supported form on `V`.
-  have hβc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (SmoothForm.funSMulₗ g α).val) :=
-    ((mem_compactlySupportedForms I).1 hα).of_isClosed_subset (isClosed_tsupport _)
-      (by rw [SmoothForm.coe_funSMulₗ]; exact tsupport_smul_subset_right _ _)
-  have hβφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (SmoothForm.funSMulₗ g α).val ⊆
-      range φ := by
-    rw [SmoothForm.coe_funSMulₗ]; exact (tsupport_smul_subset_left _ _).trans hgφ
-  obtain ⟨β, hβ, -, hβγ⟩ := compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback hφ hφ'
-    ((mem_compactlySupportedForms I).2 hβc) hβφ
-  have h := b.integrable_comap_sum_mul_alternatingFormCoeffs_mpullback_subtypeVal (U := U)
-    (Θ := fun x ↦ diagonalQuadraticWittenEigenform a t 0 (Finset.univ.filter fun i ↦ a i < 0)
-      (b.toBasis.equivFunL (x - p)))
-    ((contDiff_diagonalQuadraticWittenEigenform (n := 0) _ _ _ _).continuous.comp
-      (b.toBasis.equivFunL.continuous.comp (continuous_id.sub continuous_const))) hβ
-  rw [hβγ] at h
-  exact h
-
-/-- **At most as many low-energy forms as critical points.** Let `f` be a smooth function on an
-oriented, Hausdorff, σ-compact, boundaryless Riemannian manifold `M` of positive dimension `n`, and
-let `Jₚ`, `K_q` be smooth functions indexed by finite types, forming a partition by squares,
-`∑ₚ Jₚ² + ∑_q K_q² = 1`, with potential `∑ₚ |grad Jₚ|² + ∑_q |grad K_q|² ≤ C`. Suppose that
+/-- **At most as many low-energy forms as Morse charts of index `k`.** Let `f` be a smooth
+function on an oriented, Hausdorff, σ-compact, boundaryless Riemannian manifold `M` of positive
+dimension `n`, and let `Jₚ`, `K_q` be smooth functions indexed by finite types, forming a
+partition by squares, `∑ₚ Jₚ² + ∑_q K_q² = 1`, with potential
+`∑ₚ |grad Jₚ|² + ∑_q |grad K_q|² ≤ C`. Suppose that
 
 * each `Jₚ` is supported in the image of an isometric Morse chart `φₚ : Uₚ → M`: an
   orientation-preserving local Riemannian isometry and open embedding from an open subset `Uₚ` of a
@@ -151,32 +123,24 @@ theorem eventually_forall_rank_le_of_integralTopForm_inner_wittenLaplacian_le
     with t hgap htC W hW hWE
   classical
   set Pk := Finset.univ.filter fun p ↦ (Finset.univ.filter fun i ↦ a p i < 0).card = k
-  -- The pairing of the piece `Jₚ α` with the ground state of the chart at `p`, on `Uₚ`.
-  set F : (p : P) → SmoothForm I M ℝ k → U p → ℝ := fun p α y ↦ ∑ s,
-    diagonalQuadraticWittenEigenform (a p) t 0 (Finset.univ.filter fun i ↦ a p i < 0)
-      ((b p).toBasis.equivFunL ((y : V) - x₀ p)) s * (b p).alternatingFormCoeffs k
-        ((SmoothForm.mpullback (φ p) (hφ p).contMDiff (SmoothForm.funSMulₗ (J p) α)).val y) s
-  have hF (p : P) (α β : SmoothForm I M ℝ k) : F p (α + β) = F p α + F p β := by
-    funext y
-    simp only [F, map_add, Submodule.coe_add, Pi.add_apply, ← Finset.sum_add_distrib, ← mul_add]
-    exact Finset.sum_congr rfl fun s _ ↦ congrArg _ (congrFun (LinearMap.map_add _ _ _) s)
-  -- These pairings are integrable for the forms of `W`.
-  have hint (α : W) (p : P) : Integrable (F p α) (volume.comap Subtype.val) :=
-    integrable_comap_groundStatePairing_funSMulₗ (hφ p).contMDiff (hφ' p) (b p) (hJφ p)
-      (hW α.property)
+  -- The pieces `Jₚ α` of the forms of `W` are compactly supported in the image of `φₚ`.
+  have hpiece (α : W) (p : P) :=
+    SmoothForm.funSMulₗ_mem_compactlySupportedForms (J p) (hW α.property)
+  have hpieceφ (α : SmoothForm I M ℝ k) (p : P) :=
+    (SmoothForm.tsupport_funSMulₗ_subset_left (J p) α).trans (hJφ p)
+  -- The pairings of the pieces `Jₚ α` with the ground states of the charts of Morse index `k`.
+  let G : W → Pk → ℝ := fun α p ↦
+    groundStatePairing (φ p) (hφ p).contMDiff (b p) (a p) t (x₀ p)
+      (SmoothForm.funSMulₗ (J p) (α : SmoothForm I M ℝ k))
   let L : W →ₗ[ℝ] Pk → ℝ :=
-    { toFun := fun α p ↦ ∫ y, F p α y ∂(volume.comap Subtype.val)
-      map_add' := fun α β ↦ by
-        funext p
-        simp only [Submodule.coe_add, hF, Pi.add_apply]
-        exact integral_add (hint α p) (hint β p)
-      map_smul' := fun r α ↦ by
-        funext p
-        simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
-        rw [← integral_const_mul]
-        refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-        simp only [F, SetLike.val_smul, map_smul, Pi.smul_apply, Finset.mul_sum, mul_left_comm r]
-        exact Finset.sum_congr rfl fun s _ ↦ congrArg _ (congrFun (LinearMap.map_smul _ _ _) s) }
+    { toFun := G
+      map_add' := fun α β ↦ funext fun p ↦ by
+        simp only [G, Submodule.coe_add, map_add, Pi.add_apply]
+        exact groundStatePairing_add (hφ p).contMDiff (hφ' p) (b p) (a p) t (x₀ p) (hpiece α p)
+          (hpieceφ α p) (hpiece β p) (hpieceφ β p)
+      map_smul' := fun r α ↦ funext fun p ↦ by
+        simp only [G, SetLike.val_smul, map_smul, RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
+        exact groundStatePairing_smul (φ p) (hφ p).contMDiff (b p) (a p) t (x₀ p) r _ }
   -- A form of `W` orthogonal to the ground states is zero, by the gap above the ground states.
   have hL : Function.Injective L := by
     -- Instance search for the additive group of `W` times out without this hint.
