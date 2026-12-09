@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.StrictConvexSpace
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Topology.Sets.Compacts
-public import TauCeti.Geometry.Euclidean.StrictVoronoi
+public import TauCeti.Geometry.Euclidean.Voronoi.Strict
 
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Topology.MetricSpace.HausdorffDistance
@@ -37,7 +37,7 @@ uniform boundedness principle, and in a proper space it is compact.
 
 ## Main results
 
-* `TauCeti.isClosed_voronoiCellSet`, `TauCeti.self_mem_voronoiCellSet`,
+* `TauCeti.isClosed_voronoiCellSet`, `TauCeti.mem_voronoiCellSet_self`,
   `TauCeti.voronoiCellSet_anti`: the cell is closed, contains its nucleus and decreases in `A`.
 * `TauCeti.iUnion_voronoiCellSet_eq_univ`: the cells of the points of a nonempty closed subset of
   a proper space cover the space.
@@ -97,7 +97,7 @@ theorem mem_voronoiCellSet_iff_le_infDist (hA : A.Nonempty) :
   rw [mem_voronoiCellSet, le_infDist hA]
 
 /-- Every point lies in its own Voronoi cell. -/
-theorem self_mem_voronoiCellSet (A : Set X) (x : X) : x ∈ voronoiCellSet A x := fun z _ ↦ by
+theorem mem_voronoiCellSet_self (A : Set X) (x : X) : x ∈ voronoiCellSet A x := fun z _ ↦ by
   rw [dist_self]
   exact dist_nonneg
 
@@ -156,15 +156,14 @@ theorem strictVoronoiCell_subset_voronoiCellSet {ι : Type*} (p : ι → X) (i :
 def voronoiCellNC (A : Set X) (x : X) : NonemptyCompacts X :=
   open Classical in
   if h : IsCompact (voronoiCellSet A x) then
-    ⟨⟨voronoiCellSet A x, h⟩, ⟨x, self_mem_voronoiCellSet A x⟩⟩
+    ⟨⟨voronoiCellSet A x, h⟩, ⟨x, mem_voronoiCellSet_self A x⟩⟩
   else {x}
 
 /-- When the Voronoi cell is compact, `voronoiCellNC A x` is the Voronoi cell. -/
 theorem coe_voronoiCellNC (h : IsCompact (voronoiCellSet A x)) :
     (voronoiCellNC A x : Set X) = voronoiCellSet A x := by
   simp only [voronoiCellNC, h, ↓reduceDIte]
-  -- the carrier of the nonempty compact set built from the cell is the cell, by definition
-  rfl
+  exact (NonemptyCompacts.coe_mk _ _).trans (Compacts.coe_mk _ _)
 
 /-- When the Voronoi cell is not compact, `voronoiCellNC A x` is the singleton `{x}`. -/
 theorem voronoiCellNC_of_not_isCompact (h : ¬ IsCompact (voronoiCellSet A x)) :
@@ -172,10 +171,10 @@ theorem voronoiCellNC_of_not_isCompact (h : ¬ IsCompact (voronoiCellSet A x)) :
   simp only [voronoiCellNC, h, ↓reduceDIte]
 
 /-- The nucleus `x` belongs to `voronoiCellNC A x`, whether or not the cell is compact. -/
-theorem self_mem_voronoiCellNC (A : Set X) (x : X) : x ∈ voronoiCellNC A x := by
+theorem mem_voronoiCellNC_self (A : Set X) (x : X) : x ∈ voronoiCellNC A x := by
   by_cases h : IsCompact (voronoiCellSet A x)
   · rw [← SetLike.mem_coe, coe_voronoiCellNC h]
-    exact self_mem_voronoiCellSet A x
+    exact mem_voronoiCellSet_self A x
   · rw [voronoiCellNC_of_not_isCompact h]
     exact mem_singleton x
 
@@ -202,7 +201,7 @@ section Metric
 variable {X : Type*} [MetricSpace X] {A : Set X} {x x' : X}
 
 /-- The only point of `A` in the Voronoi cell of `x` is `x` itself. -/
-theorem eq_of_mem_voronoiCellSet_of_mem (hx' : x' ∈ A) (h : x' ∈ voronoiCellSet A x) :
+theorem eq_of_mem_of_mem_voronoiCellSet (hx' : x' ∈ A) (h : x' ∈ voronoiCellSet A x) :
     x' = x := by
   have h0 := h x' hx'
   rw [dist_self] at h0
@@ -210,7 +209,7 @@ theorem eq_of_mem_voronoiCellSet_of_mem (hx' : x' ∈ A) (h : x' ∈ voronoiCell
 
 /-- Distinct points of `A` have distinct Voronoi cells. -/
 theorem voronoiCellSet_injOn (A : Set X) : InjOn (voronoiCellSet A) A := fun _ _ x' hx' h ↦
-  (eq_of_mem_voronoiCellSet_of_mem hx' (h ▸ self_mem_voronoiCellSet A x')).symm
+  (eq_of_mem_of_mem_voronoiCellSet hx' (h ▸ mem_voronoiCellSet_self A x')).symm
 
 end Metric
 
@@ -325,8 +324,9 @@ theorem isBounded_voronoiCellSet [CompleteSpace E] (hx : x ∈ interior (convexH
   have key (w : E) : ∃ C : ℝ, ∀ y ∈ voronoiCellSet A x, ⟪y - x, w⟫ ≤ C := by
     have hδ : 0 < ε / (2 * (‖w‖ + 1)) := by positivity
     have hmem : x + (ε / (2 * (‖w‖ + 1))) • w ∈ ball x ε := by
-      rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hδ.le,
-        div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+      simp only [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
+        Real.norm_of_nonneg hδ.le]
+      field_simp
       nlinarith [norm_nonneg w]
     obtain ⟨C, hC⟩ := exists_forall_inner_sub_le (x := x) (hball hmem)
     refine ⟨C / (ε / (2 * (‖w‖ + 1))), fun y hy ↦ (le_div_iff₀ hδ).2 ?_⟩
