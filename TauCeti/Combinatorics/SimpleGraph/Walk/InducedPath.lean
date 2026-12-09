@@ -13,8 +13,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 
 An *induced path* (`SimpleGraph.Walk.IsInducedPath`) is a path whose vertices are adjacent in the
 graph only when they are consecutive on the path, that is, a chordless path. A *hole*
-(`SimpleGraph.Walk.IsHole`) is a chordless cycle of length at least four. The *interior*
-(`SimpleGraph.Walk.interior`) of a walk is the set of its vertices other than its two ends.
+(`SimpleGraph.Walk.IsHole`) is a chordless cycle of length at least four. The statements use the
+interior `SimpleGraph.Walk.interior` of a walk, the set of its vertices other than its two ends.
 
 The main result is the closing-up lemma: two internally disjoint induced paths between the same
 two distinct nonadjacent vertices, with no edge between the two interiors, form a hole.
@@ -27,7 +27,6 @@ induced paths is `SimpleGraph.Reachable.exists_isPath_isChordless`, and, inside 
 ## Main definitions
 
 * `SimpleGraph.Walk.IsInducedPath p`: `p` is a chordless path.
-* `SimpleGraph.Walk.interior p`: the vertices of `p` other than its ends.
 * `SimpleGraph.Walk.IsHole c`: `c` is a chordless cycle of length at least four.
 
 ## Main results
@@ -156,60 +155,6 @@ theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj 
     · exact .inl p.end_mem_support
     · exact .inr rfl
 
-/-! ### The interior of a walk -/
-
-/-- The *interior* of a walk from `u` to `v` is the set of its vertices other than `u` and `v`. -/
-def interior (p : G.Walk u v) : Set V :=
-  {y | y ∈ p.support ∧ y ≠ u ∧ y ≠ v}
-
-@[simp]
-theorem mem_interior {p : G.Walk u v} : x ∈ p.interior ↔ x ∈ p.support ∧ x ≠ u ∧ x ≠ v :=
-  Iff.rfl
-
-/-- A vertex of a walk is one of its two ends or lies in its interior. -/
-theorem mem_support_iff_eq_or_mem_interior {p : G.Walk u v} :
-    x ∈ p.support ↔ x = u ∨ x = v ∨ x ∈ p.interior := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · by_cases hu : x = u
-    · exact .inl hu
-    by_cases hv : x = v
-    · exact .inr (.inl hv)
-    exact .inr (.inr ⟨h, hu, hv⟩)
-  · rintro (rfl | rfl | h)
-    exacts [p.start_mem_support, p.end_mem_support, h.1]
-
-/-- Two walks with the same ends are internally disjoint exactly when their interiors are
-disjoint. -/
-theorem internallyDisjoint_iff_disjoint_interior {p q : G.Walk u v} :
-    p.InternallyDisjoint q ↔ Disjoint p.interior q.interior := by
-  rw [internallyDisjoint_def, Set.disjoint_left]
-  refine ⟨fun h y hp hq ↦ (h y hp.1 hq.1).elim hp.2.1 hp.2.2, fun h y hp hq ↦ ?_⟩
-  by_contra! hne
-  exact h ⟨hp, hne⟩ ⟨hq, hne⟩
-
-@[simp]
-theorem interior_nil : (nil : G.Walk u u).interior = ∅ := by
-  ext; simp +contextual
-
-@[simp]
-theorem interior_toWalk (h : G.Adj u v) : h.toWalk.interior = ∅ := by
-  ext; simp; tauto
-
-@[simp]
-theorem interior_reverse (p : G.Walk u v) : p.reverse.interior = p.interior := by
-  ext; simp [and_comm (a := _ ≠ v)]
-
-/-- An injective homomorphism maps the interior of a walk onto the interior of its image. -/
-theorem interior_map {f : G →g H} (hf : Function.Injective f) (p : G.Walk u v) :
-    (p.map f).interior = f '' p.interior := by
-  ext y
-  simp only [mem_interior, support_map, List.mem_map, Set.mem_image]
-  constructor
-  · rintro ⟨⟨z, hz, rfl⟩, hzu, hzv⟩
-    exact ⟨z, ⟨hz, fun h ↦ hzu (h ▸ rfl), fun h ↦ hzv (h ▸ rfl)⟩, rfl⟩
-  · rintro ⟨z, ⟨hz, hzu, hzv⟩, rfl⟩
-    exact ⟨⟨z, hz, rfl⟩, hf.ne hzu, hf.ne hzv⟩
-
 /-! ### Holes -/
 
 /-- A closed walk is a *hole* if it is a chordless cycle of length at least four. A hole of the
@@ -316,7 +261,7 @@ theorem IsInducedPath.isHole_concat_concat {p : G.Walk u v} (hp : p.IsInducedPat
   · rw [concat_eq_append, concat_eq_append, ← append_assoc]
     simp
   · exact internallyDisjoint_iff_disjoint_interior.2 <|
-      Set.disjoint_left.2 fun y hyp hyq ↦ hx (hqi y hyq ▸ hyp.1)
+      Set.disjoint_left.2 fun y hyp hyq ↦ hx (hqi y hyq ▸ (mem_interior.1 hyp).1)
   · intro y hy z hz
     exact hqi z hz ▸ hn y hy
 
