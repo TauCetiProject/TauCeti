@@ -13,6 +13,8 @@ import TauCeti.Probability.Martingale.AntitoneLimit
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Telescoping
+import TauCeti.Topology.Algebra.Group.Telescoping
 
 /-!
 # Martingale convergence theorems
@@ -45,6 +47,13 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   `p < ∞`. An indicator `𝟙_s c` reduces to the real indicator of `s`, and its bounded step
   `tendsto_eLpNorm_condExp_of_ae_bdd` upgrades `L¹` convergence to `Lᵖ` convergence, for `p < ∞`,
   for an essentially bounded real function.
+- `tendsto_ae_condExp_int` and `MemLp.tendsto_eLpNorm_condExp_int`: the almost everywhere and `Lᵖ`
+  forms of Lévy's upward theorem for a filtration `ℱ` indexed by `ℤ`, as `j → +∞`.
+- `MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub` and `tendsto_ae_add_sum_Ioc_condExp`: for a
+  filtration indexed by `ℤ`, if `μ[f | ℱ j]` has the limit `g` as `j → -∞`, then
+  `μ[f | ⨆ j, ℱ j]` is `g` plus the sum of all the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]`,
+  in `Lᵖ` and almost everywhere, where the two ends `a < j ≤ b` of the summation range tend to
+  `-∞` and `+∞` independently.
 - `exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`: asymptotic
   independence along a decreasing filtration with `μ`-trivial intersection — for a measurable
   `A` and `ε > 0`, some `n` has `|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`.
@@ -60,6 +69,7 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 * Kallenberg, *Probabilistic Symmetries and Invariance Principles* (2005), Section 1
 * Durrett, *Probability: Theory and Examples* (2019), Section 5.5
 * Williams, *Probability with Martingales* (1991), Theorem 12.12
+* Hytönen, van Neerven, Veraar and Weis, *Analysis in Banach Spaces I* (2016), Section 3.3
 
 The downward theorems are adapted from `cameronfreer/exchangeability`
 (`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`). The
@@ -366,6 +376,73 @@ theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℕ
     Tendsto (fun n => eLpNorm (μ[f | ℱ n] - μ[f | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) :=
   hf.tendsto_eLpNorm_condExp_of_tendsto
     (fun g => MeasureTheory.tendsto_eLpNorm_condExp g) hp
+
+/-! ### Filtrations indexed by `ℤ`
+
+Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge to
+`μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
+filtrations indexed by `ℕ`, applied to `n ↦ ℱ n`. Given in addition a limit `g` of the
+`μ[f | ℱ j]` as `j → -∞`, the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand
+`μ[f | ⨆ j, ℱ j]` as `g` plus the ordered sum of all of them. For example `g` is the tail value
+`μ[f | ⨅ j, ℱ j]` by Lévy's downward theorem (`tendsto_ae_condExp_iInf` and
+`MemLp.tendsto_eLpNorm_condExp_iInf`, applied to `n ↦ ℱ (-n)`). -/
+
+/-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a real function `f` and a
+filtration `ℱ` indexed by `ℤ`, `μ[f | ℱ j]` converges almost everywhere to `μ[f | ⨆ j, ℱ j]` as
+`j → +∞`. No integrability hypothesis is needed. -/
+theorem tendsto_ae_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ} (f : Ω → ℝ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atTop (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
+  -- The levels at the natural numbers form a filtration `𝒢` indexed by `ℕ` with the same
+  -- supremum. Its level `𝒢 n` is `ℱ n` by definition, so a limit along `𝒢` is the limit of the
+  -- sequence `n ↦ ℱ n`, which is the limit along `ℤ` since `ℕ` is cofinal in it.
+  let 𝒢 : Filtration ℕ mΩ := ⟨fun n => ℱ n, fun _ _ h => ℱ.mono (Int.ofNat_le.2 h), fun n => ℱ.le n⟩
+  have h𝒢 : ⨆ n, 𝒢 n = ⨆ j, ℱ j := ℱ.mono'.iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
+  filter_upwards [h𝒢 ▸ tendsto_ae_condExp (ℱ := 𝒢) f] with ω hω
+  rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
+  exact hω
+
+/-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** For a filtration `ℱ`
+indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real Banach space, `μ[f | ℱ j]`
+converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. -/
+theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
+    Tendsto (fun j => eLpNorm (μ[f | ℱ j] - μ[f | ⨆ j, ℱ j]) p μ) atTop (𝓝 0) := by
+  -- The levels at the natural numbers form a filtration `𝒢` indexed by `ℕ` with the same
+  -- supremum. Its level `𝒢 n` is `ℱ n` by definition, so a limit along `𝒢` is the limit of the
+  -- sequence `n ↦ ℱ n`, which is the limit along `ℤ` since `ℕ` is cofinal in it.
+  let 𝒢 : Filtration ℕ mΩ := ⟨fun n => ℱ n, fun _ _ h => ℱ.mono (Int.ofNat_le.2 h), fun n => ℱ.le n⟩
+  have h𝒢 : ⨆ n, 𝒢 n = ⨆ j, ℱ j := ℱ.mono'.iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
+  rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
+  exact h𝒢 ▸ hf.tendsto_eLpNorm_condExp (ℱ := 𝒢) hp
+
+/-- **Expansion of a generated martingale into its differences, in `Lᵖ`.** Let `ℱ` be a
+filtration indexed by `ℤ`, `p` a finite exponent and `f ∈ Lᵖ` with values in a real Banach space,
+and let `μ[f | ℱ j]` converge in `Lᵖ` to `g` as `j → -∞`. Then `g` plus the differences
+`μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as
+`a → -∞` and `b → +∞` independently. -/
+theorem MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub [IsFiniteMeasure μ]
+    {ℱ : Filtration ℤ mΩ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f g : Ω → E} (hf : MemLp f p μ)
+    (hg : Tendsto (fun j => eLpNorm (μ[f | ℱ j] - g) p μ) atBot (𝓝 0)) :
+    Tendsto (fun t : ℤ × ℤ => eLpNorm (g +
+      ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] - μ[f | ℱ (j - 1)]) - μ[f | ⨆ j, ℱ j]) p μ)
+      (atBot ×ˢ atTop) (𝓝 0) :=
+  TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub hg (hf.tendsto_eLpNorm_condExp_int hp)
+
+/-- **Expansion of a generated martingale into its differences, almost everywhere.** Let `ℱ` be a
+filtration indexed by `ℤ` and `f` a real function, and let `μ[f | ℱ j]` converge almost
+everywhere to `g` as `j → -∞`. Then, almost everywhere, `g` plus the differences
+`μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges to `μ[f | ⨆ j, ℱ j]` as `a → -∞` and
+`b → +∞` independently. -/
+theorem tendsto_ae_add_sum_Ioc_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ}
+    {f g : Ω → ℝ} (hg : ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atBot (𝓝 (g ω))) :
+    ∀ᵐ ω ∂μ, Tendsto (fun t : ℤ × ℤ => g ω +
+      ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] ω - μ[f | ℱ (j - 1)] ω))
+      (atBot ×ˢ atTop) (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
+  filter_upwards [hg, tendsto_ae_condExp_int (ℱ := ℱ) f] with ω hl hu
+  have h := (TauCeti.tendsto_sum_Ioc_sub_sub_one _ hl hu).const_add (g ω)
+  rwa [add_sub_cancel] at h
 
 /-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
 intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable
