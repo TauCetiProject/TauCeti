@@ -425,6 +425,21 @@ instance (a b : B) : (verticalEvaluation B a b).EssSurj where
 bicategory of specified adjunctions, with their full units and counits retained. -/
 instance (a b : B) : (verticalEvaluation B a b).IsEquivalence where
 
+/-- Taking mates preserves the full conjugate pair, not just one of its components. -/
+@[simp]
+theorem mates_verticalEvaluation (a b : B) :
+    (matesDoubleIso B).hom.verticalGlobularFunctor a b ⋙ verticalEvaluation B a b =
+      leftAdjointDoubleCategory.verticalEvaluation B a b := by
+  dsimp only [verticalEvaluation]
+  have h : ((matesDoubleIso B).hom.comp (matesDoubleIso B).inv).verticalGlobularFunctor a b =
+      (StrictDoubleFunctor.id (leftAdjointDoubleCategory B)).verticalGlobularFunctor a b :=
+    eq_of_heq (congr_arg_heq (fun F ↦ F.verticalGlobularFunctor a b)
+      (matesDoubleIso B).hom_inv_id)
+  -- `(matesDoubleIso B).hom` and `.inv` fix objects definitionally
+  -- (`transportIso` is not reducible).
+  erw [← Functor.assoc, ← StrictDoubleFunctor.comp_verticalGlobularFunctor, h,
+    StrictDoubleFunctor.id_verticalGlobularFunctor, Functor.id_comp]
+
 /-- Evaluating the mate of a vertical globular left-adjoint morphism agrees with left-adjoint
 vertical evaluation as full conjugate pairs. -/
 @[simp]
@@ -433,15 +448,9 @@ theorem verticalEvaluation_mates_map {B : Type u} [CategoryTheory.Bicategory.{w,
     (verticalEvaluation B a b).map
         (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α) =
       (leftAdjointDoubleCategory.verticalEvaluation B a b).map α := by
-  apply Quiver.Hom.unop_inj
-  apply Adj.hom₂_ext
   -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
-  erw [verticalEvaluation_map_τl, leftAdjointDoubleCategory.verticalEvaluation_map_τl,
-    VerticalGlobular.homEquiv_apply, StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
-    verticalCellEquiv_mates_map, Equiv.symm_apply_apply]
-  -- `verticalGlobularFunctor_obj_edge` reduces the mapped `VerticalGlobular` edges
-  -- to `l.edge` and `r.edge`.
-  rfl
+  erw [← Functor.comp_map]
+  exact eq_of_heq (congr_arg_heq (fun F ↦ F.map α) (mates_verticalEvaluation B a b))
 
 variable {B} in
 /-- If `β` has cell heterogeneously equal to the mate of a left-adjoint vertical globular
@@ -464,17 +473,6 @@ theorem verticalEvaluation_map_heq_of_mates_map_cell_heq
   rw [← hm]
   -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
   erw [verticalEvaluation_mates_map]
-
-/-- Taking mates preserves the full conjugate pair, not just one of its components. -/
-@[simp]
-theorem mates_verticalEvaluation (a b : B) :
-    (matesDoubleIso B).hom.verticalGlobularFunctor a b ⋙ verticalEvaluation B a b =
-      leftAdjointDoubleCategory.verticalEvaluation B a b := by
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
-  intro l r α
-  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
-  erw [Functor.comp_map, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact verticalEvaluation_mates_map α
 
 end Vertical
 

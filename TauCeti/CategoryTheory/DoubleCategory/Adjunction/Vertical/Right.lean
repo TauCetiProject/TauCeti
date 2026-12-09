@@ -172,7 +172,7 @@ variable {B}
 /-- Evaluating the recursive vertical representation isomorphism in `rightAdjointDoubleCategory`
 gives the opposite equality map from the evaluated adjunction to its representative. -/
 @[simp]
-theorem verticalRepresentation_repIso_hom {a b : B}
+theorem verticalEvaluation_repIso_hom {a b : B}
     (l : @Quiver.Path B (adjunctionQuiver B) a b) :
     (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom =
       eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
@@ -195,7 +195,7 @@ theorem verticalRepresentation_repIso_hom {a b : B}
 
 /-- Evaluating the inverse recursive vertical comparison gives the opposite equality map. -/
 @[simp]
-theorem verticalRepresentation_repIso_inv {a b : B}
+theorem verticalEvaluation_repIso_inv {a b : B}
     (l : @Quiver.Path B (adjunctionQuiver B) a b) :
     (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).inv =
       eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
@@ -203,7 +203,7 @@ theorem verticalRepresentation_repIso_inv {a b : B}
   have h : (verticalEvaluation B a b).mapIso ((verticalRepresentation B).repIso l) =
       eqToIso (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
         (verticalRepresentation_rep B l).symm) :=
-    Iso.ext (verticalRepresentation_repIso_hom l)
+    Iso.ext (verticalEvaluation_repIso_hom l)
   exact congrArg Iso.inv h
 
 /-- The underlying cell of the recursive vertical representation isomorphism in
@@ -216,7 +216,7 @@ theorem verticalRepresentation_repIso_hom_cell {a b : B}
         (λ_ ((verticalRepresentation B).rep l).r).inv := by
   have h := verticalGlobular_cell ((verticalRepresentation B).repIso l).hom
   -- `verticalEvaluation` has a semireducible object map, so `erw` aligns the endpoints.
-  erw [verticalRepresentation_repIso_hom, eqToHom_unop, Adj.eqToHom_τr] at h
+  erw [verticalEvaluation_repIso_hom, eqToHom_unop, Adj.eqToHom_τr] at h
   exact h
 
 /-- The underlying cell of the inverse recursive vertical comparison is the opposite equality
@@ -229,32 +229,8 @@ theorem verticalRepresentation_repIso_inv_cell {a b : B}
         (λ_ l.evalAdjunction.r).inv := by
   have h := verticalGlobular_cell ((verticalRepresentation B).repIso l).inv
   -- `verticalEvaluation` has a semireducible object map, so `erw` aligns the endpoints.
-  erw [verticalRepresentation_repIso_inv, eqToHom_unop, Adj.eqToHom_τr] at h
+  erw [verticalEvaluation_repIso_inv, eqToHom_unop, Adj.eqToHom_τr] at h
   exact h
-
-/-- Taking mates sends the vertical left unitor cell of `L(B)` to that of `R(B)`. -/
-theorem mates_map_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
-    (matesDoubleIso B).hom.map
-        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
-          (@CategoryTheory.Bicategory.leftUnitor
-            (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
-            ⟨a⟩ ⟨b⟩ F).hom).cell =
-      (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
-        (@CategoryTheory.Bicategory.leftUnitor
-          (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell :=
-  eq_of_heq ((representedMatesDoubleIso B).hom.vertical.map_generator_leftUnitor_heq F)
-
-/-- Taking mates sends the vertical right unitor cell of `L(B)` to that of `R(B)`. -/
-theorem mates_map_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
-    (matesDoubleIso B).hom.map
-        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
-          (@CategoryTheory.Bicategory.rightUnitor
-            (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
-            ⟨a⟩ ⟨b⟩ F).hom).cell =
-      (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
-        (@CategoryTheory.Bicategory.rightUnitor
-          (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell :=
-  eq_of_heq ((representedMatesDoubleIso B).hom.vertical.map_generator_rightUnitor_heq F)
 
 /-- Vertical singleton evaluation sends the generator left unitor of `R(B)` to the left
 unitor in the 2-cell dual of specified adjunctions. -/
@@ -266,7 +242,7 @@ theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
       (@CategoryTheory.Bicategory.leftUnitor (Co (Adj B)) _
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom :=
   (eq_of_heq (verticalEvaluation_map_heq_of_mates_map_cell_heq rfl rfl
-    (heq_of_eq (mates_map_verticalLeftUnitor_hom F)))).trans
+    ((representedMatesDoubleIso B).hom.vertical.map_generator_leftUnitor_heq F))).trans
     (leftAdjointDoubleCategory.verticalEvaluation_map_leftUnitor_hom F)
 
 /-- Vertical singleton evaluation sends the generator right unitor of `R(B)` to the right
@@ -279,7 +255,7 @@ theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
       (@CategoryTheory.Bicategory.rightUnitor (Co (Adj B)) _
         (Co.co ⟨a⟩) (Co.co ⟨b⟩) (Opposite.op F)).hom :=
   (eq_of_heq (verticalEvaluation_map_heq_of_mates_map_cell_heq rfl rfl
-    (heq_of_eq (mates_map_verticalRightUnitor_hom F)))).trans
+    ((representedMatesDoubleIso B).hom.vertical.map_generator_rightUnitor_heq F))).trans
     (leftAdjointDoubleCategory.verticalEvaluation_map_rightUnitor_hom F)
 
 /-- Vertical singleton evaluation sends the generator associator of `R(B)` to the associator

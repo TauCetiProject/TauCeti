@@ -411,7 +411,9 @@ theorem verticalEvaluation_map_leftUnitor_hom {a b : B} (F : Adj.Hom a b) :
   have hp := verticalPreimage_leftUnitor (B := B)
     (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F)
   have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map hp
-  erw [Functor.FullyFaithful.map_preimage] at ha
+  -- `fullyFaithfulVerticalGeneratorEvaluation` and `mapFunctor` unfold to `map₂`.
+  erw [Functor.FullyFaithful.map_preimage, PrelaxFunctor.mapFunctor_map,
+    verticalGeneratorEvaluation_map₂] at ha
   exact ha.symm
 
 /-- Vertical singleton evaluation sends the generator right unitor to the right unitor in the
@@ -425,7 +427,9 @@ theorem verticalEvaluation_map_rightUnitor_hom {a b : B} (F : Adj.Hom a b) :
   have hp := verticalPreimage_rightUnitor (B := B)
     (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B)) (Opposite.op F)
   have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩).map hp
-  erw [Functor.FullyFaithful.map_preimage] at ha
+  -- `fullyFaithfulVerticalGeneratorEvaluation` and `mapFunctor` unfold to `map₂`.
+  erw [Functor.FullyFaithful.map_preimage, PrelaxFunctor.mapFunctor_map,
+    verticalGeneratorEvaluation_map₂] at ha
   exact ha.symm
 
 /-- The reversed left component of the vertical left unitor cell of `L(B)` on a specified
