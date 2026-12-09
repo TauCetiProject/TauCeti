@@ -333,8 +333,11 @@ theorem StrictMono.range_eq_Ioo_of_tendsto [LinearOrder X] [PreconnectedSpace X]
 end points, with limits `a` at `-∞` and `b` at `+∞`, has range the open interval `(b, a)`. -/
 theorem StrictAnti.range_eq_Ioo_of_tendsto [LinearOrder X] [PreconnectedSpace X] [Nonempty X]
     [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : StrictAnti f) (hfc : Continuous f) {a b : α}
-    (ha : Tendsto f atBot (𝓝 a)) (hb : Tendsto f atTop (𝓝 b)) : range f = Ioo b a :=
-  (hf.dual_right.range_eq_Ioo_of_tendsto (α := αᵒᵈ) hfc ha hb).trans (ext fun _ ↦ and_comm)
+    (ha : Tendsto f atBot (𝓝 a)) (hb : Tendsto f atTop (𝓝 b)) : range f = Ioo b a := by
+  refine Subset.antisymm (range_subset_iff.2 fun x ↦ ⟨hf.lt_of_tendsto hb x, hf.gt_of_tendsto ha x⟩)
+    fun c hc ↦ mem_range_of_exists_le_of_exists_ge hfc ?_ ?_
+  · exact (hb.eventually (Iio_mem_nhds hc.1)).exists.imp fun _ h ↦ le_of_lt h
+  · exact (ha.eventually (Ioi_mem_nhds hc.2)).exists.imp fun _ h ↦ le_of_lt h
 
 /-- A function `f` with `f (x + c) = -f x` for all `x`, with values in an ordered additive group,
 vanishes somewhere on `[[a, a + c]]` if it is continuous there. -/

@@ -155,7 +155,7 @@ theorem IsNondegenerate.coe_length_floerMoorePath :
   rw [hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu
     (fun z ↦ hper z.1 z.2) (fun z ↦ J z.2 (u z)) (fun _ _ ↦ hJt _ _)
     (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl z)) hcap h₀ h₁,
-    length_floerMoorePath, ENNReal.ofReal]
+    length_floerMoorePath, ENNReal.ofNNReal_toNNReal]
 
 /-- **The Moore path of a Floer cylinder is characterized by its length and its points on the
 levels of the action.** A Moore path in the free loop space of length `L₀ - L₁` whose point at the
