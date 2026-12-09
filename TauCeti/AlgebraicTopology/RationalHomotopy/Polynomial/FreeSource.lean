@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.TensorProduct
 Two DG maps from a free graded-commutative algebra on closed generators
 are polynomially homotopic exactly when each generator image differs by a
 homogeneous boundary. Choosing those primitives gives a single homotopy and
-transitivity for this source, advancing RationalHomotopyModels §2.3 and §2.4.
+transitivity for this source.
 The generator family may be empty or infinite, with arbitrary nonnegative degrees.
 
 ## References
@@ -152,8 +152,8 @@ theorem homotopic_iff_generator_boundaries [CharZero K]
     let := invertibleOfNonzero (show (2 : K) ≠ 0 by norm_num)
     exact hx.homotopic_of_generator_boundaries hdx hAc f₀ f₁ hb hdb
 
-/-- Adding generator primitives gives a single homotopy and proves transitivity
-for maps out of a free algebra on closed generators. -/
+/-- Polynomial homotopy is transitive for DG maps from a free graded-commutative algebra
+on closed generators to a graded-commutative target, over a field of characteristic zero. -/
 theorem homotopic_trans_of_closed_generators [CharZero K]
     (hx : IsFreeGradedCommutative ℳ x deg) (hdx : ∀ i, dM (x i) = 0)
     (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →

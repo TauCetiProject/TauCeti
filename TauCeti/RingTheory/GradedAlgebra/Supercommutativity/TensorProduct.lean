@@ -12,7 +12,8 @@ import TauCeti.Algebra.Ring.NegOnePow
 # Supercommutativity of the graded tensor product
 
 The Koszul tensor product of two internally graded supercommutative algebras
-is supercommutative in total degree. The carrier, product and grading are native.
+is supercommutative in total degree, using Mathlib’s GradedTensorProduct multiplication
+and gradedTensorGrading.
 -/
 
 public section
