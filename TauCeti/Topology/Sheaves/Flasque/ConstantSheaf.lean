@@ -151,9 +151,9 @@ theorem constantSheaf_map_hom_app_surjective
   intro s
   obtain ⟨b, rfl⟩ := (bijective_toSheafify_app_const B hne hU).2 s
   obtain ⟨a, rfl⟩ := hφ b
-  refine ⟨(toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj A)).app (op U) a, ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, toSheafify_comp_constantSheaf_map_hom,
-    NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.const_map_app]
+  exact ⟨(toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj A)).app (op U) a, by
+    simpa using ConcreteCategory.congr_hom
+      (NatTrans.congr_app (toSheafify_comp_constantSheaf_map_hom _ φ) (op U)) a⟩
 
 /-- Over a preconnected open `U`, if `A` has two distinct elements, the canonical map from `A` to
 the sections of the constant sheaf `A_X` over `U` is bijective exactly when `U` is nonempty: over

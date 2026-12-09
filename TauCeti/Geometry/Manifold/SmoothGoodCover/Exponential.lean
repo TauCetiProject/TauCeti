@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cech
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.ConstantExponential
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.ConstantSheaf
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
-import TauCeti.CategoryTheory.Limits.Lattice
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
 /-!
@@ -79,8 +78,6 @@ form of `TauCeti.smoothSheafAddCommGroup.exponentialδAddEquiv`.
 
 ## Main results
 
-* `TauCeti.SmoothGoodCover.simplyConnectedSpace_pi_openSet`: nonempty tuple intersections of a
-  smooth good cover are simply connected.
 * `TauCeti.SmoothGoodCover.shortExact_cechComplex_exponentialShortComplex` and
   `TauCeti.SmoothGoodCover.shortExact_cechComplex_constantAddCircleShortComplex`: the smooth and
   the constant exponential sequences are short exact on the Čech complexes of `C`.
@@ -112,32 +109,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} {M : Type} [TopologicalSpace M]
   [ChartedSpace HM M] (C : SmoothGoodCover IM (M := M))
 
-/-- Every nonempty finite product `C.openSet (i j₁) × ⋯ × C.openSet (i jₖ)` of members of a smooth
-good cover, repetitions allowed, is simply connected: it is a nonempty finite intersection of
-members, which is smoothly contractible. -/
-theorem simplyConnectedSpace_pi_openSet {J : Type*} [Finite J] [Nonempty J] (i : J → C.Index)
-    (hne : ((∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) : Set (TopCat.of M)).Nonempty) :
-    SimplyConnectedSpace ↥(∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) := by
-  refine CompleteLattice.finite_product_of_forall_finset_inf
-    (p := fun W : Opens (TopCat.of M) ↦
-      (W : Set (TopCat.of M)).Nonempty → SimplyConnectedSpace W) C.openSet
-    (fun s hs hW ↦ ?_) i hne
-  have := C.contractibleSpace_inf s hs hW
-  exact SimplyConnectedSpace.ofContractible _
-
-/-- Over every finite intersection of members of a smooth good cover, a surjection `φ : A ⟶ B` of
-abelian groups is surjective on the sections of the constant sheaves `A_M ⟶ B_M`: the intersection
-is connected when nonempty, so its sections are constants. -/
-theorem constantSheaf_map_hom_app_pi_surjective {A B : AddCommGrpCat.{0}} {φ : A ⟶ B}
-    (hφ : Function.Surjective φ) {n : ℕ} (i : Fin (n + 1) → C.Index) :
-    Function.Surjective
-      (((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).map φ).hom.app
-        (op (∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)))) := by
-  rcases Set.eq_empty_or_nonempty
-    ((∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) : Set (TopCat.of M)) with hW | hW
-  · exact fun s ↦ ⟨0, (TopCat.Sheaf.subsingleton_obj_of_eq_empty _ hW).elim _ _⟩
-  · exact Topology.constantSheaf_map_hom_app_surjective hφ hW (C.isPreconnected_pi_openSet i)
-
 variable (p : ℝ) [Fact (0 < p)]
 
 /-- **Smooth logarithms on the tuple intersections of a smooth good cover.** Over every finite
@@ -145,12 +116,10 @@ intersection of members of a smooth good cover, every smooth function with value
 class of a smooth real function. -/
 theorem coeAddCircle_app_pi_surjective {n : ℕ} (i : Fin (n + 1) → C.Index) :
     Function.Surjective ((smoothSheafAddCommGroup.coeAddCircle IM M p).hom.app
-      (op (∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)))) := by
-  rcases Set.eq_empty_or_nonempty
-    ((∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) : Set (TopCat.of M)) with hW | hW
-  · exact fun s ↦ ⟨0, (TopCat.Sheaf.subsingleton_obj_of_eq_empty _ hW).elim _ _⟩
-  · have := C.simplyConnectedSpace_pi_openSet i hW
-    exact smoothSheafAddCommGroup.coeAddCircle_app_surjective
+      (op (∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)))) :=
+  TopCat.Sheaf.surjective_app_of_nonempty_imp _ fun hW ↦
+    have := C.simplyConnectedSpace_pi_openSet i hW
+    smoothSheafAddCommGroup.coeAddCircle_app_surjective
 
 /-- **The smooth exponential sequence on the Čech complexes of a smooth good cover.** The sequence
 `0 → Č(C; ℤ_M) → Č(C; C^∞(-, ℝ)) → Č(C; C^∞(-, ℝ/pℤ)) → 0` of Čech complexes is short exact. -/

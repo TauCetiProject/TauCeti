@@ -363,6 +363,15 @@ theorem forget₂Iso_hom_app_apply {U : Opens (TopCat.of M)}
       (sectionsEquiv I ℝ V U f).val x :=
   (rfl)
 
+/-- The inverse of `forget₂Iso` sends a smooth function, as a section of
+`smoothSheafAddCommGroup I 𝓘(ℝ, V) M V`, to the section of `smoothSheafModule I M ℝ V` given by the
+same function. It is meant for `rw`, not `simp`: `simp` rewrites the implicit codomain
+`(F ⋙ forget₂).obj (op U)` of the inverse component, so this left-hand side is not in simp normal
+form. -/
+theorem forget₂Iso_inv_app_apply {U : Opens (TopCat.of M)} (g : C^∞⟮I, U; 𝓘(ℝ, V), V⟯) (x : U) :
+    (sectionsEquiv I ℝ V U ((forget₂Iso I M V).inv.app (op U) g)).val x = g x :=
+  congrFun (congrArg Subtype.val ((sectionsEquiv I ℝ V U).apply_symm_apply _)) x
+
 end smoothSheafModule
 
 namespace smoothSheafAddCommGroup
