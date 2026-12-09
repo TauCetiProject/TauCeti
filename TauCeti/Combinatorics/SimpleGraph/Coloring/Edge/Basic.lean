@@ -88,13 +88,12 @@ theorem colorClassSubgraph_adj (c : G.EdgeColoring C) (i : C) {u w : V} :
     (c.colorClassSubgraph i).Adj u w ↔ ∃ h : G.Adj u w, c ⟨s(u, w), h⟩ = i :=
   (Iff.rfl)
 
-/-- An edge lies in the colour class of `i` exactly when it has colour `i`. -/
+/-- An edge lies in the colour class of `i` exactly when it is an edge of `G` of colour `i`. -/
 @[simp]
-theorem mem_edgeSet_colorClassSubgraph (c : G.EdgeColoring C) (i : C) (e : G.edgeSet) :
-    (e : Sym2 V) ∈ (c.colorClassSubgraph i).edgeSet ↔ c e = i := by
-  obtain ⟨e, he⟩ := e
+theorem mem_edgeSet_colorClassSubgraph (c : G.EdgeColoring C) (i : C) {e : Sym2 V} :
+    e ∈ (c.colorClassSubgraph i).edgeSet ↔ ∃ h : e ∈ G.edgeSet, c ⟨e, h⟩ = i := by
   induction e using Sym2.ind with
-  | _ u w => exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨he, h⟩⟩
+  | _ u w => exact Iff.rfl
 
 /-- Pull a proper edge-colouring back along a copy of a graph. -/
 def ofCopy (f : Copy G G') (c : G'.EdgeColoring C) : G.EdgeColoring C :=
