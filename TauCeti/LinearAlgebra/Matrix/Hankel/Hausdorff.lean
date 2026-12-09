@@ -164,4 +164,15 @@ theorem isCompletelyMonotoneSeq_iff_exists_represents (m : ℕ → ℝ) :
     IsCompletelyMonotoneSeq m ↔ ∃ μ : Measure ℝ, Represents μ m ∧ ∀ᵐ x ∂μ, x ∈ Set.Icc 0 1 :=
   ⟨IsCompletelyMonotoneSeq.exists_represents, fun ⟨_, h, hμ⟩ => h.isCompletelyMonotoneSeq hμ⟩
 
+/-! ### Checks -/
+
+/-- The moments `1, 1/2, 1/2, …` of `(δ₀ + δ₁) / 2` form a completely monotone sequence. -/
+example : IsCompletelyMonotoneSeq
+    ((ENNReal.ofReal (1 / 2)).toReal • ((fun k : ℕ => (0 : ℝ) ^ k) + fun k => (1 : ℝ) ^ k)) := by
+  refine (((represents_dirac 0).add (represents_dirac 1)).smul
+    ENNReal.ofReal_ne_top).isCompletelyMonotoneSeq ?_
+  exact Measure.ae_smul_measure (ae_add_measure_iff.mpr
+    ⟨(ae_dirac_iff measurableSet_Icc).mpr (by norm_num),
+      (ae_dirac_iff measurableSet_Icc).mpr (by norm_num)⟩) _
+
 end TauCeti
