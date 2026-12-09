@@ -120,7 +120,8 @@ private def pairingBilin (n : SimplexCategory) :
     refine twistedChains_hom_ext K fun σ ↦ ?_
     rw [Linear.comp_smul, ιTwistedChains_pairingOf, ιTwistedChains_pairingOf, ← Linear.smul_comp,
       map_smul, LinearMap.map_smul]
-    rfl
+    ext
+    simp
 
 /-- The pairing of cochains with twisted chains in one simplicial degree, as a morphism. -/
 private def pairing (n : SimplexCategory) :

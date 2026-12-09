@@ -176,10 +176,10 @@ private lemma capCycles_toCycles (i q n : ℕ) (h : i + 1 + q = n) (x : K.X i) :
   have hd' : P.capChain (i + 1) q (i + q + 1) h (K.d i (i + 1) x) =
       E.d (i + q + 1) (i + q) ≫ P.capChain i q (i + q) rfl x -
         ((-1 : ℤ) ^ i) • (P.capChain i (q + 1) (i + q + 1) (by omega) x ≫ B.d (q + 1) q) := by
-    rw [hd, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul, sub_sub_cancel]
-  rw [← cancel_mono (B.iCycles q), Category.assoc, capCycles_i, toCycles_i, hx, hd',
-    Preadditive.comp_sub, iCycles_d_assoc, zero_comp, zero_sub, Preadditive.zsmul_comp,
-    Category.assoc, Preadditive.comp_zsmul, neg_smul]
+    rw [hd]
+    simp [smul_smul, ← mul_pow]
+  rw [← cancel_mono (B.iCycles q), Category.assoc, capCycles_i, toCycles_i, hx, hd']
+  simp
 
 /-- Capping with a fixed cocycle, on homology. -/
 private def capHomologyOfCycles (p q n : ℕ) (h : p + q = n) (φ : K.cycles p) :
