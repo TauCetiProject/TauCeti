@@ -254,8 +254,7 @@ public theorem conjRes_mul_of_mem (a : A) (n : ℕ) :
       ext x
       simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
         conjResCoeff_hom_toLinearMap, LinearMap.comp_apply]
-      change M.ρ (g * (a : G)) x =
-        M.ρ g ((innerConjCoeff a α hα (res A.subtype M)).hom x)
+      dsimp only [ι]
       rw [innerConjCoeff_hom_apply]
       simp only [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply]
       rfl

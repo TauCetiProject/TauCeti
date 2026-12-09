@@ -216,10 +216,8 @@ variable {B : Type u} [Group B] (M : Rep k G) (A : Subgroup G)
 
 /-- Inverse conjugation followed by the given homomorphism, with values in `A`.
 The homomorphism `β` need not be injective. -/
-public def conjResHom : B →* A where
-  toFun b := ⟨g⁻¹ * β b * g, h b⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' b c := Subtype.ext (by simp [mul_assoc])
+public def conjResHom : B →* A :=
+  (((MulAut.conj g).symm.toMonoidHom).comp β).codRestrict A h
 
 /-- The ambient value of the homomorphism used for conjugation and restriction. -/
 @[simp]
