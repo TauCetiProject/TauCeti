@@ -64,8 +64,7 @@ is how Manolescu and Ozsváth relate the two descriptions; that comparison is no
   (`linkSurgeryDifferential_eq_of_forall`), and if every component is beyond the Alexander gradings
   on one side, `A⁻(H, s)` is the minus complex of the diagram pointed, on each component, at its
   `w`'s or at its `z`'s (`linkSurgeryDifferential_eq_aevalFullDifferential`). This is what
-  localizes `A⁻(H, s)` to the sublink `L - M` when `s` is large on `M`, and what makes the surgery
-  hypercube finite.
+  localizes `A⁻(H, s)` to the sublink `L - M` when `s` is large on `M`.
 
 As for the other differentials of `TauCeti.HeegaardRegionSystem`, the coefficients count
 nonnegative domains rather than holomorphic disks, and `∂ ∘ ∂ = 0` is a hypothesis rather than a
@@ -104,6 +103,11 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} {K : Type*}
 
+/-- No product of powers of the variables `U_q` vanishes. -/
+private theorem prod_X_pow_ne_zero [Fintype K] (e : K → ℕ) :
+    ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q ≠ 0 :=
+  Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q)
+
 section Variable
 
 variable [Fintype K] [DecidableEq Basepoint]
@@ -136,7 +140,7 @@ theorem prod_componentVariable_pow [Fintype Basepoint] (vs : K → Finset Basepo
 theorem prod_componentVariable_pow_ne_zero [Fintype Basepoint] (vs : K → Finset Basepoint)
     (m : Basepoint → ℕ) : ∏ b, componentVariable vs b ^ m b ≠ 0 := by
   rw [prod_componentVariable_pow]
-  exact Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q)
+  exact prod_X_pow_ne_zero _
 
 end Variable
 
@@ -158,7 +162,7 @@ theorem linkSurgeryShift_def (x : H.Generator) :
   (rfl)
 
 theorem linkSurgeryShift_ne_zero (x : H.Generator) : H.linkSurgeryShift A s x ≠ 0 :=
-  Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q)
+  prod_X_pow_ne_zero _
 
 /-- `U^{a(x)} = 1` exactly when `s` is at least every Alexander grading of `x`. -/
 theorem linkSurgeryShift_eq_one_iff {x : H.Generator} :
@@ -203,6 +207,12 @@ theorem linkSurgeryVerticalMap_single (x : H.Generator) (a : MvPolynomial K (ZMo
     H.linkSurgeryVerticalMap A s (Finsupp.single x a) =
       Finsupp.single x (a * H.linkSurgeryShift A s x) := by
   rw [linkSurgeryVerticalMap, Finsupp.linearCombination_single, Finsupp.smul_single, smul_eq_mul]
+
+/-- The vertical map sends the generator `x` to `U^{a(x)} x`. -/
+theorem linkSurgeryVerticalMap_single_one (x : H.Generator) :
+    H.linkSurgeryVerticalMap A s (Finsupp.single x 1) =
+      H.linkSurgeryShift A s x • Finsupp.single x 1 := by
+  rw [linkSurgeryVerticalMap_single, one_mul, Finsupp.smul_single_one]
 
 /-- The vertical map multiplies the coefficient of each generator `x` by `U^{a(x)}`. -/
 theorem linkSurgeryVerticalMap_apply (c : H.Generator →₀ MvPolynomial K (ZMod 2))
@@ -265,7 +275,7 @@ theorem linkSurgeryInclusion_apply (c : H.Generator →₀ MvPolynomial K (ZMod 
 /-- The inclusion is injective. -/
 theorem linkSurgeryInclusion_injective : Function.Injective (H.linkSurgeryInclusion A s s') :=
   Finsupp.linearCombination_single_injective fun _ =>
-    (IsRegular.of_ne_zero (Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q))).right
+    (IsRegular.of_ne_zero (prod_X_pow_ne_zero _)).right
 
 /-- **The vertical map factors through the inclusions.** For `s ≤ s'`, the vertical map of
 `A⁻(H, s)` is the inclusion into `A⁻(H, s')` followed by the vertical map of `A⁻(H, s')`. -/
@@ -352,8 +362,17 @@ theorem linkSurgeryCoefficient_def : H.linkSurgeryCoefficient χ ws A s x y =
 theorem linkSurgeryCoefficient_eq_zero_of_infinite (h : (H.minusDomains χ x y).Infinite) :
     H.linkSurgeryCoefficient χ ws A s x y = 0 :=
   finsum_mem_eq_zero_of_infinite <| by
-    rwa [Set.inter_eq_left.mpr fun D _ => Function.mem_support.mpr <|
-      Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q)]
+    rwa [Set.inter_eq_left.mpr fun D _ => Function.mem_support.mpr <| prod_X_pow_ne_zero _]
+
+omit [Fintype K] in
+/-- The multiplicities of a nonnegative domain at a set of basepoints are nonnegative, so their sum
+is the sum of their truncations to `ℕ`. -/
+private theorem cast_sum_toNat_basepoint_of_mem_minusDomains
+    {D : Region → ℤ} (hD : D ∈ H.minusDomains χ x y) (vs : Finset Basepoint) :
+    ((∑ b ∈ vs, (D (H.basepoint b)).toNat : ℕ) : ℤ) = ∑ b ∈ vs, D (H.basepoint b) := by
+  rw [Nat.cast_sum]
+  exact Finset.sum_congr rfl fun b _ =>
+    Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)
 
 omit [Fintype K] in
 /-- **The exponents of the generalized Floer differential.** For an Alexander multigrading `A` and
@@ -370,10 +389,7 @@ private theorem toNat_add_toNat_eq
   rw [componentAlexanderMultiplicity_apply] at hxy
   have hz : 0 ≤ ∑ b ∈ zs q, D (H.basepoint b) :=
     Finset.sum_nonneg fun b _ => basepoint_nonneg_of_mem_minusDomains hD b
-  have hw : ((∑ b ∈ ws q, (D (H.basepoint b)).toNat : ℕ) : ℤ) = ∑ b ∈ ws q, D (H.basepoint b) := by
-    rw [Nat.cast_sum]
-    exact Finset.sum_congr rfl fun b _ =>
-      Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)
+  have hw := cast_sum_toNat_basepoint_of_mem_minusDomains hD (ws q)
   omega
 
 /-- **The generalized Floer coefficients are conjugate to the minus coefficients.** For an
@@ -478,8 +494,7 @@ theorem linkSurgeryDifferential_comp_self_eq_zero_iff
   · -- `U^{a(x)} x` is in the image of the vertical map, and chains have no torsion.
     have h := key (Finsupp.single x 1)
     rw [← LinearMap.comp_apply (H.linkSurgeryDifferential χ ws A s), hd, LinearMap.zero_apply,
-      map_zero, linkSurgeryVerticalMap_single, one_mul, ← mul_one (H.linkSurgeryShift A s x),
-      ← smul_eq_mul, ← Finsupp.smul_single, map_smul, map_smul] at h
+      map_zero, linkSurgeryVerticalMap_single_one, map_smul, map_smul] at h
     exact (smul_eq_zero.mp h).resolve_left (linkSurgeryShift_ne_zero x)
   · refine LinearMap.ext fun c => linkSurgeryVerticalMap_injective (A := A) (s := s) ?_
     rw [LinearMap.comp_apply, ← key, ← LinearMap.comp_apply, he, LinearMap.zero_apply,
@@ -561,14 +576,9 @@ theorem linkSurgeryDifferential_eq_aevalFullDifferential (S : Finset K)
   rw [prod_componentVariable_pow]
   refine Finset.prod_congr rfl fun q _ => ?_
   congr 1
-  have hcast (vs : Finset Basepoint) :
-      ((∑ b ∈ vs, (D (H.basepoint b)).toNat : ℕ) : ℤ) = ∑ b ∈ vs, D (H.basepoint b) := by
-    rw [Nat.cast_sum]
-    exact Finset.sum_congr rfl fun b _ =>
-      Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)
-  have hw := hcast (ws q)
+  have hw := cast_sum_toNat_basepoint_of_mem_minusDomains hD (ws q)
   split_ifs with hq
-  · have hz := hcast (zs q)
+  · have hz := cast_sum_toNat_basepoint_of_mem_minusDomains hD (zs q)
     have hxy := hA (mem_minusDomains_iff.mp hD).1 q hq
     rw [componentAlexanderMultiplicity_apply] at hxy
     have := hS q hq x

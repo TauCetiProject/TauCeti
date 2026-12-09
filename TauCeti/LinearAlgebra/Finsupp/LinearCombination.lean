@@ -274,7 +274,7 @@ end Finsupp
 
 namespace Finsupp
 
-variable {ι R : Type*} [CommSemiring R]
+variable {ι R : Type*} [Semiring R]
 
 /-- The diagonal `R`-linear map on finitely supported functions sending the basis vector `i` to
 `m i • i` multiplies the coefficient of each `i` by `m i`. -/

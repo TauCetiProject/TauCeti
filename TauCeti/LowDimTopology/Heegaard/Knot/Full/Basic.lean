@@ -356,9 +356,8 @@ theorem aevalFullDifferential_comp_self_eq_zero (g : Basepoint → S)
       Finsupp.mapRange (aeval g) (map_zero _)
         (Finsupp.single x (1 : MvPolynomial Basepoint (ZMod 2))) := by
     rw [Finsupp.mapRange_single, map_one]
-  rw [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.comp_apply, hx,
-    ← mapRange_aeval_fullDifferential, ← mapRange_aeval_fullDifferential, ← LinearMap.comp_apply,
-    h, LinearMap.zero_apply, Finsupp.mapRange_zero, LinearMap.zero_comp, LinearMap.zero_apply]
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, hx, ← mapRange_aeval_fullDifferential]
+  simp [← LinearMap.comp_apply, h]
 
 /-- Setting every variable to `U` in the full differential gives the minus differential. -/
 @[simp]
