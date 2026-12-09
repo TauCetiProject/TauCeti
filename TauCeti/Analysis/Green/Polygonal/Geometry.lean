@@ -64,6 +64,13 @@ theorem im_div_sub_pos_of_triangleDet_pos {p q r : ℂ} (h : 0 < triangleDet p q
   rw [im_div_sub_eq_triangleDet]
   exact div_pos h (Complex.normSq_pos.mpr (sub_ne_zero_of_triangleDet_pos h))
 
+/-- A negative oriented determinant places the third vertex strictly right of the first edge. -/
+theorem im_div_sub_neg_of_triangleDet_neg {p q r : ℂ} (h : triangleDet p q r < 0) :
+    ((r - p) / (q - p)).im < 0 := by
+  rw [im_div_sub_eq_triangleDet]
+  have hv : q - p ≠ 0 := fun hv ↦ h.ne (by simp [triangleDet, hv])
+  exact div_neg_of_neg_of_pos h (Complex.normSq_pos.mpr hv)
+
 /-- An interior point lies strictly on the side of an edge containing the third vertex. -/
 theorem im_div_pos_of_mem_interior_convexHull_triangle {p q r z : ℂ}
     (hr : 0 ≤ ((r - p) / (q - p)).im)

@@ -273,6 +273,15 @@ theorem cutoffPullback_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, �
   filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hθ] with x' hx' hθx'
   rw [cutoffPullback_apply_of_mem he _ _ hx', Function.comp_apply, hθx', Pi.one_apply, one_mul]
 
+/-- Near a point `y` of the chart target such that the cutoff `θ` is `1` near `y`, the pullback
+`(θ g) ∘ e` read through the chart is `g`. -/
+theorem cutoffPullback_comp_symm_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {y : E}
+    (hy : y ∈ e.target) (hθ : (θ : E → ℝ) =ᶠ[𝓝 y] 1) (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    (e.cutoffPullback he θ g : M → ℝ) ∘ e.symm =ᶠ[𝓝 y] g := by
+  filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
+  rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz), e.right_inv hz,
+    hθz, Pi.one_apply, one_mul]
+
 omit [T2Space M] in
 /-- Near a point `y` such that the cutoff `θ` is `1` near `y`, the pushforward `θ · (h ∘ e⁻¹)` is
 `h ∘ e⁻¹`. -/
@@ -818,6 +827,19 @@ theorem complexCutoffPullback_congr {e' : OpenPartialHomeomorph M E}
     · exact complexCutoffPullback_apply_of_notMem he'' _ _ hxs
   rw [hzero he ψ hx, hzero he' ψ' hx']
 
+/-- **Changing the chart of a real pullback.** If two charts have the same inverse on the support
+of the cutoff `ψ`, read as a test function on both chart targets, then pulling a real-valued
+function back through either chart gives the same function on `M`: the real part of
+`complexCutoffPullback_congr`. -/
+theorem cutoffPullback_congr {e' : OpenPartialHomeomorph M E}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : (ψ : E → ℝ) = ψ')
+    (h : EqOn e.symm e'.symm (tsupport ψ)) :
+    e.cutoffPullback he ψ = e'.cutoffPullback he' ψ' := by
+  ext f : 1
+  rw [← ContMDiffMap.ofReal_re f, ← complexCutoffPullback_re, ← complexCutoffPullback_re,
+    complexCutoffPullback_congr he he' hψ h]
+
 omit [T2Space M] in
 /-- **Changing the chart of a pushforward.** If two charts have the same inverse on the support of
 the cutoff `φ`, read as a test function on both chart targets, then pushing forward through either
@@ -995,6 +1017,18 @@ theorem finsum_complexCutoffPullback_one_apply {ι : Type*} {e : ι → OpenPart
     ∑ᶠ i, (e i).complexCutoffPullback (he i) (ψ i) 1 x =
       ((∑ᶠ i, (e i).cutoffPullback (he i) (ψ i) 1 x : ℝ) : ℂ) := by
   simp only [OpenPartialHomeomorph.complexCutoffPullback_one_apply]
+  exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- Powers of complex pullbacks of chart cutoffs add up to the sum of the powers of the real
+pullbacks, read as a complex number. The sums are `finsum`s, so no finiteness of the family is
+needed. -/
+theorem finsum_complexCutoffPullback_one_pow_apply {ι : Type*}
+    {e : ι → OpenPartialHomeomorph M E} (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (k : ℕ) (x : M) :
+    ∑ᶠ i, (e i).complexCutoffPullback (he i) (ψ i) 1 x ^ k =
+      ((∑ᶠ i, (e i).cutoffPullback (he i) (ψ i) 1 x ^ k : ℝ) : ℂ) := by
+  simp only [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_pow]
   exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
