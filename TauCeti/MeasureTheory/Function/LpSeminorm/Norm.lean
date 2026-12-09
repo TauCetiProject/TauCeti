@@ -13,7 +13,10 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 Passing from an almost everywhere strongly measurable function `f` to its pointwise norms
 `x ↦ ‖f x‖` does not change the `Lᵖ` seminorm, for values in any seminormed additive group
 (`MeasureTheory.eLpNorm_norm_of_seminormedAddGroup`). Mathlib's `MeasureTheory.eLpNorm_norm`
-states this for normed additive commutative groups only.
+states this for normed additive commutative groups only. Similarly, the `Lᵖ` seminorm of a finite
+sum of almost everywhere nonnegative real functions is that of the sum of their `ℝ≥0∞`-valued
+versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
+`MeasureTheory.eLpNorm_ofReal`.
 -/
 
 public section
@@ -35,5 +38,16 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
+
+/-- The `Lᵖ` seminorm of a finite sum of almost everywhere nonnegative real functions is that of the
+sum of their `ℝ≥0∞`-valued versions. This is the finite-sum form of Mathlib's
+`MeasureTheory.eLpNorm_ofReal`. -/
+theorem eLpNorm_sum_ofReal {ι : Type*} {s : Finset ι} {f : ι → α → ℝ}
+    (hf : ∀ i ∈ s, 0 ≤ᵐ[μ] f i) :
+    eLpNorm (fun x ↦ ∑ i ∈ s, ENNReal.ofReal (f i x)) p μ =
+      eLpNorm (fun x ↦ ∑ i ∈ s, f i x) p μ := by
+  have hf' : ∀ᵐ x ∂μ, ∀ i ∈ s, 0 ≤ f i x := (Filter.eventually_all_finset s).2 hf
+  rw [← eLpNorm_ofReal _ (hf'.mono fun x hx ↦ Finset.sum_nonneg hx)]
+  exact eLpNorm_congr_ae (hf'.mono fun x hx ↦ (ENNReal.ofReal_sum_of_nonneg hx).symm)
 
 end MeasureTheory
