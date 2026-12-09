@@ -9,15 +9,14 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
-import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Data.Fintype.Fiber
 import TauCeti.Probability.DysonBrownianMotion.Lyapunov
 import TauCeti.RingTheory.Polynomial.Jacobi.Equilibrium
+import TauCeti.RingTheory.Polynomial.Roots
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -268,13 +267,9 @@ theorem isMaxOn_stieltjesEnergy_iff {α β : ℝ} (hα : -1 < α) (hβ : -1 < β
     ⟨(fun _ ↦ 0 : Fin n → ℝ), Set.mem_univ_pi.mpr fun _ ↦ by norm_num⟩
     (continuous_stieltjesEnergy hp.le hq.le).continuousOn
   have hyeq := key (Set.mem_univ_pi.mp hy) hymax
-  have hm : univ.val.map y = univ.val.map x := by
-    rw [← roots_multiset_prod_X_sub_C (univ.val.map y),
-      ← roots_multiset_prod_X_sub_C (univ.val.map x), Multiset.map_map, Multiset.map_map]
-    exact congrArg roots (hyeq.trans h.symm)
-  obtain ⟨σ, hxy⟩ := Function.exists_perm_of_map_univ_eq hm
+  obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C (hyeq.trans h.symm)
   intro z hz
-  rw [Set.mem_ofPred_eq, ← stieltjesEnergy_comp_perm _ _ σ x, hxy]
+  rw [Set.mem_ofPred_eq, show x = y ∘ σ from _root_.funext hσ, stieltjesEnergy_comp_perm]
   exact hymax hz
 
 end Polynomial
