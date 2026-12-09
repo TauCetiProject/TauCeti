@@ -26,7 +26,7 @@ variable {X : Type*} [MeasurableSpace X]
 def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
   ofFunction (fun x => NormedSpace.normalize (f x))
     (TauCeti.measurable_normalize.comp hf)
-    ⟨1, zero_le_one, fun x => NormedSpace.norm_normalize_le_one _⟩
+    ⟨1, zero_le_one, fun x => NormedSpace.norm_normalize_le_one (f x)⟩
 
 /-- Coercing the phase constructor gives the original normalization function. -/
 theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
