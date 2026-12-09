@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
-public import TauCeti.LinearAlgebra.Dimension.Localization
-public import TauCeti.RingTheory.FractionalIdeal.Projective
-import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 /-!
 # Finite submodules of finite free modules
@@ -18,9 +15,10 @@ If every finitely generated left ideal of a ring is projective, every finite mod
 that embeds in a finite power of the ring is projective. The proof splits off the ideal
 obtained by projection to one coordinate, and proceeds by induction on the number of coordinates.
 
-If every nonzero finitely generated ideal of a commutative ring is invertible in its total
-fraction ring, every finite torsion-free module is projective. The ideal condition forces
-a nontrivial ring to be a domain; the subsingleton ring is handled separately.
+## References
+
+* H. Lombardi and C. Quitté, *Commutative algebra: constructive methods. Finite projective
+  modules*, arXiv:1605.04832, Theorems XII-4.1 and XII-4.5.
 -/
 
 public section
@@ -53,10 +51,12 @@ theorem projective_of_injective_pi_of_projective_fg_ideals
       q.surjective_rangeRestrict
     let p : M →ₗ[R] LinearMap.ker g := (LinearMap.id - t.comp g).codRestrict
       (LinearMap.ker g) (fun x => by
+        -- Kernel membership and the codomain restriction reduce to the splitting equation.
         change g (x - t (g x)) = 0
         rw [map_sub, ← LinearMap.comp_apply, ht, LinearMap.id_apply, sub_self])
     have hp (x : LinearMap.ker g) : p x = x := by
       apply Subtype.ext
+      -- The subtype coercion of `p` is the difference of the identity and the split map.
       change (x : M) - t (g x) = x
       rw [x.property, map_zero, sub_zero]
     have : Module.Finite R (LinearMap.ker g) := Module.Finite.of_surjective p
@@ -69,55 +69,17 @@ theorem projective_of_injective_pi_of_projective_fg_ideals
       apply hf
       funext i
       refine Fin.cases ?_ (fun j => ?_) i
-      · have hx : f x 0 = 0 := congrArg Subtype.val x.property
+      · -- `g` is the range restriction of the zeroth coordinate; coercing its kernel equation
+        -- to `R` gives that this coordinate vanishes.
+        have hx : f x 0 = 0 := congrArg Subtype.val x.property
         have hy : f y 0 = 0 := congrArg Subtype.val y.property
         exact hx.trans hy.symm
       · exact congrFun hxy j
     have : Module.Projective R (LinearMap.ker g) := ih k hk
     exact Module.Projective.of_split (p.prod g) ((LinearMap.ker g).subtype.coprod t) (by
       ext x
+      -- Expanding the product/coproduct and the restricted projection gives this sum in `M`.
       change (x - t (g x)) + t (g x) = x
       exact sub_add_cancel x (t (g x)))
-
-variable {R : Type u} [CommRing R]
-
-open scoped nonZeroDivisors in
-/-- Every finite torsion-free module is projective if each nonzero finitely generated ideal
-is invertible in the total fraction ring. No domain or Noetherian hypothesis is required. -/
-theorem projective_of_finite_isTorsionFree_of_isUnit_fg_ideals
-    (hR : ∀ I : Ideal R, I.FG → I ≠ ⊥ →
-      IsUnit (I : FractionalIdeal R⁰ (FractionRing R)))
-    (M : Type v) [AddCommMonoid M] [Module R M] [Module.Finite R M]
-    [Module.IsTorsionFree R M] : Module.Projective R M := by
-  classical
-  let := Module.addCommMonoidToAddCommGroup R (M := M)
-  rcases subsingleton_or_nontrivial R with h | h
-  · have : Subsingleton M := Module.subsingleton R M
-    infer_instance
-  have : NoZeroDivisors R := ⟨fun {a b} hab => by
-    by_cases ha : a = 0
-    · exact Or.inl ha
-    right
-    have hunit := hR (Ideal.span {a}) (Submodule.fg_span_singleton a)
-      (fun hz => ha (Ideal.span_singleton_eq_bot.mp hz))
-    have hprod : (Ideal.span {a} : Ideal R) * Ideal.span {b} = ⊥ := by
-      rw [Ideal.span_singleton_mul_span_singleton, hab, Ideal.span_singleton_eq_bot.mpr rfl]
-    have hzero : (Ideal.span {b} : FractionalIdeal R⁰ (FractionRing R)) = 0 := by
-      apply hunit.mul_left_cancel
-      rw [← FractionalIdeal.coeIdeal_mul, hprod, FractionalIdeal.coeIdeal_bot, mul_zero]
-    exact Ideal.span_singleton_eq_bot.mp
-      ((FractionalIdeal.coeIdeal_eq_zero' le_rfl).mp hzero)⟩
-  have : IsDomain R := { }
-  have hI : ∀ I : Ideal R, I.FG → Module.Projective R I := by
-    intro I hfg
-    by_cases hzero : I = ⊥
-    · subst I
-      infer_instance
-    · have : Module.Projective R (I : FractionalIdeal R⁰ (FractionRing R)) :=
-        FractionalIdeal.projective_units (hR I hfg hzero).unit
-      exact Module.Projective.of_equiv
-        (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) I)
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree R M
-  exact projective_of_injective_pi_of_projective_fg_ideals hI n f hf
 
 end TauCeti
