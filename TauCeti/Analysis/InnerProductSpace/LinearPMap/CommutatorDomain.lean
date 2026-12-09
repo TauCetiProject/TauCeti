@@ -80,12 +80,16 @@ theorem SylvesterEquation.star (hA : IsSelfAdjoint A) {T C : E →L[𝕜] E}
   rwa [isSelfAdjoint_def.1 hA, ← ContinuousLinearMap.star_eq_adjoint,
     ← ContinuousLinearMap.star_eq_adjoint] at h'
 
+/-- For self-adjoint `A`, the operators of a star-closed subalgebra `S` whose commutator with `A`
+extends to an operator in `S` form a star-closed set: `A.commutatorSubalgebra S` is closed under
+adjoints provided `S` is (hypothesis `hS`). -/
 theorem star_mem_commutatorSubalgebra (hA : IsSelfAdjoint A) {S : Subalgebra 𝕜 (E →L[𝕜] E)}
     (hS : ∀ T ∈ S, star T ∈ S) {T : E →L[𝕜] E} (hT : T ∈ A.commutatorSubalgebra S) :
     star T ∈ A.commutatorSubalgebra S := by
   obtain ⟨hTS, C, hC, h⟩ := mem_commutatorSubalgebra_iff.1 hT
   exact mem_commutatorSubalgebra_iff.2 ⟨hS T hTS, -star C, neg_mem (hS C hC), h.star hA⟩
 
+/-- For self-adjoint `A`, the domain of the iterate `δ_A^k` is closed under adjoints. -/
 theorem star_mem_iterCommutatorDomain (hA : IsSelfAdjoint A) {k : ℕ} {T : E →L[𝕜] E}
     (hT : T ∈ A.iterCommutatorDomain k) : star T ∈ A.iterCommutatorDomain k := by
   induction k generalizing T with
@@ -94,15 +98,34 @@ theorem star_mem_iterCommutatorDomain (hA : IsSelfAdjoint A) {k : ℕ} {T : E �
     rw [iterCommutatorDomain_succ] at hT ⊢
     exact star_mem_commutatorSubalgebra hA (fun _ ↦ ih) hT
 
+/-- For self-adjoint `A`, the domain of the commutator derivation `δ_A` is closed under
+adjoints. -/
 theorem star_mem_commutatorDomain (hA : IsSelfAdjoint A) {T : E →L[𝕜] E}
     (hT : T ∈ A.commutatorDomain) : star T ∈ A.commutatorDomain :=
   let ⟨_, h⟩ := mem_commutatorDomain_iff.1 hT
   (h.star hA).mem_commutatorDomain
 
+/-- For self-adjoint `A`, `T*` lies in the domain of `δ_A^k` exactly when `T` does. -/
+@[simp]
+theorem star_mem_iterCommutatorDomain_iff (hA : IsSelfAdjoint A) {k : ℕ} {T : E →L[𝕜] E} :
+    star T ∈ A.iterCommutatorDomain k ↔ T ∈ A.iterCommutatorDomain k :=
+  ⟨fun h ↦ star_star T ▸ star_mem_iterCommutatorDomain hA h, star_mem_iterCommutatorDomain hA⟩
+
+/-- For self-adjoint `A`, `T*` lies in the domain of `δ_A` exactly when `T` does. -/
+theorem star_mem_commutatorDomain_iff (hA : IsSelfAdjoint A) {T : E →L[𝕜] E} :
+    star T ∈ A.commutatorDomain ↔ T ∈ A.commutatorDomain :=
+  ⟨fun h ↦ star_star T ▸ star_mem_commutatorDomain hA h, star_mem_commutatorDomain hA⟩
+
+/-- For self-adjoint `A`, the smooth domain of `δ_A` is closed under adjoints. -/
 theorem star_mem_smoothCommutatorDomain (hA : IsSelfAdjoint A) {T : E →L[𝕜] E}
     (hT : T ∈ A.smoothCommutatorDomain) : star T ∈ A.smoothCommutatorDomain :=
   mem_smoothCommutatorDomain_iff.2 fun _ ↦
     star_mem_iterCommutatorDomain hA (mem_smoothCommutatorDomain_iff.1 hT _)
+
+/-- For self-adjoint `A`, `T*` lies in the smooth domain of `δ_A` exactly when `T` does. -/
+theorem star_mem_smoothCommutatorDomain_iff (hA : IsSelfAdjoint A) {T : E →L[𝕜] E} :
+    star T ∈ A.smoothCommutatorDomain ↔ T ∈ A.smoothCommutatorDomain :=
+  ⟨fun h ↦ star_star T ▸ star_mem_smoothCommutatorDomain hA h, star_mem_smoothCommutatorDomain hA⟩
 
 /-- For self-adjoint `A`, `δ_A(T*) = -δ_A(T)*`; both sides vanish when `T` is outside the domain
 of `δ_A`. -/
@@ -111,9 +134,8 @@ theorem commutator_star (hA : IsSelfAdjoint A) (T : E →L[𝕜] E) :
     A.commutator (star T) = -star (A.commutator T) := by
   by_cases hT : T ∈ A.commutatorDomain
   · exact ((sylvesterEquation_commutator hT).star hA).commutator_eq hA.dense_domain
-  · have hT' : star T ∉ A.commutatorDomain := fun h ↦
-      hT (by simpa using star_mem_commutatorDomain hA h)
-    rw [commutator_of_notMem hT, commutator_of_notMem hT', star_zero, neg_zero]
+  · rw [commutator_of_notMem hT,
+      commutator_of_notMem ((star_mem_commutatorDomain_iff hA).not.2 hT), star_zero, neg_zero]
 
 /-- For self-adjoint `A`, `δ_A^k(T*) = (-1)^k δ_A^k(T)*`. -/
 theorem iterate_commutator_star (hA : IsSelfAdjoint A) (k : ℕ) (T : E →L[𝕜] E) :
@@ -155,6 +177,8 @@ theorem commutator_units_inv_of_isSelfAdjoint (hA : IsSelfAdjoint A) (u : (E →
     A.commutator ↑u⁻¹ = -(↑u⁻¹ * A.commutator ↑u * ↑u⁻¹) :=
   commutator_units_inv hA.dense_domain u hu (units_inv_mem_commutatorDomain hA u hu)
 
+/-- **Inverse-closedness of the iterated domains.** For self-adjoint `A`, if an invertible bounded
+operator `u` lies in the domain of `δ_A^k`, so does `u⁻¹`. -/
 theorem units_inv_mem_iterCommutatorDomain (hA : IsSelfAdjoint A) {k : ℕ} (u : (E →L[𝕜] E)ˣ)
     (hu : (u : E →L[𝕜] E) ∈ A.iterCommutatorDomain k) :
     ((u⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) ∈ A.iterCommutatorDomain k := by
@@ -169,6 +193,8 @@ theorem units_inv_mem_iterCommutatorDomain (hA : IsSelfAdjoint A) {k : ℕ} (u :
     rw [commutator_units_inv_of_isSelfAdjoint hA u hu₁]
     exact neg_mem (mul_mem (mul_mem hinv hδ) hinv)
 
+/-- **Inverse-closedness of the smooth domain.** For self-adjoint `A`, if an invertible bounded
+operator `u` lies in the smooth domain of `δ_A`, so does `u⁻¹`. -/
 theorem units_inv_mem_smoothCommutatorDomain (hA : IsSelfAdjoint A) (u : (E →L[𝕜] E)ˣ)
     (hu : (u : E →L[𝕜] E) ∈ A.smoothCommutatorDomain) :
     ((u⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) ∈ A.smoothCommutatorDomain :=

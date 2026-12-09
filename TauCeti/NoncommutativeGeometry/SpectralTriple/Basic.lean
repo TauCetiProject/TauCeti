@@ -108,35 +108,33 @@ theorem ext_of_eqOn_domain {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
   ContinuousLinearMap.ext <| congrFun <| Continuous.ext_on S.dense_domain
     T₁.continuous T₂.continuous h
 
+/-- Every `π(a)` lies in the domain of the commutator derivation `δ_D = [D, ·]`. -/
+theorem rep_mem_commutatorDomain (a : A) : S.rep a ∈ S.operator.commutatorDomain :=
+  LinearPMap.mem_commutatorDomain_iff.2 (S.exists_bounded_commutator a)
+
 /-- The canonical bounded extension `a ↦ [D, π(a)]` of the commutator with `D`, as a `ℂ`-linear
-map `A →ₗ[ℂ] (H →L[ℂ] H)`. -/
+map `A →ₗ[ℂ] (H →L[ℂ] H)`: the commutator derivation `LinearPMap.commutator` of `D` evaluated at
+`π(a)`. -/
 def commutator : A →ₗ[ℂ] (H →L[ℂ] H) where
-  toFun a := (S.exists_bounded_commutator a).choose
-  map_add' a b := (S.exists_bounded_commutator (a + b)).choose_spec.eq_of_dense
-    (by
-      simpa only [map_add] using (S.exists_bounded_commutator a).choose_spec.add
-        (S.exists_bounded_commutator b).choose_spec)
-    S.dense_domain
-  map_smul' c a := (S.exists_bounded_commutator (c • a)).choose_spec.eq_of_dense
-    (by
-      simpa only [map_smul, RingHom.id_apply] using
-        (S.exists_bounded_commutator a).choose_spec.smul c)
-    S.dense_domain
+  toFun a := S.operator.commutator (S.rep a)
+  map_add' a b := by
+    rw [map_add]
+    exact LinearPMap.commutator_add S.dense_domain (S.rep_mem_commutatorDomain a)
+      (S.rep_mem_commutatorDomain b)
+  map_smul' c a := by
+    rw [map_smul]
+    exact LinearPMap.commutator_smul S.dense_domain c (S.rep_mem_commutatorDomain a)
+
+/-- The commutator derivation of `D` at `π(a)` is the canonical commutator `[D, π(a)]`. -/
+@[simp]
+theorem operator_commutator_rep (a : A) : S.operator.commutator (S.rep a) = S.commutator a := by
+  rfl
 
 /-- The canonical commutator `S.commutator a` solves the domain-aware Sylvester equation
 `D π(a) - π(a) D = [D, π(a)]`. -/
 theorem sylvesterEquation_commutator (a : A) :
     LinearPMap.SylvesterEquation S.operator S.operator (S.rep a) (S.commutator a) :=
-  (S.exists_bounded_commutator a).choose_spec
-
-/-- Every `π(a)` lies in the domain of the commutator derivation `δ_D = [D, ·]`. -/
-theorem rep_mem_commutatorDomain (a : A) : S.rep a ∈ S.operator.commutatorDomain :=
-  (S.sylvesterEquation_commutator a).mem_commutatorDomain
-
-/-- The commutator derivation of `D` at `π(a)` is the canonical commutator `[D, π(a)]`. -/
-@[simp]
-theorem operator_commutator_rep (a : A) : S.operator.commutator (S.rep a) = S.commutator a :=
-  (S.sylvesterEquation_commutator a).commutator_eq S.dense_domain
+  LinearPMap.sylvesterEquation_commutator (S.rep_mem_commutatorDomain a)
 
 /-- On the domain of `D`, `S.commutator a` agrees with `D (π(a) x) - π(a) (D x)`. -/
 theorem commutator_apply_domain (a : A) (x : S.operator.domain) :

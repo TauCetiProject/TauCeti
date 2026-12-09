@@ -53,6 +53,13 @@ structure SylvesterEquation
   equation : ∀ x : B.domain,
     A ⟨X (x : F), mapsTo_domain x⟩ - X (B x) = C (x : F)
 
+/-- The homogeneous domain-aware Sylvester equation `A X - X B = 0` says exactly that `X`
+intertwines `B` with `A`. -/
+theorem sylvesterEquation_zero_iff_intertwines {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F}
+    {X : F →L[𝕜] E} : SylvesterEquation A B X 0 ↔ B.Intertwines A X :=
+  ⟨fun h => ⟨h.mapsTo_domain, fun x => (sub_eq_zero.mp (by simpa using h.equation x)).symm⟩,
+    fun h => ⟨h.mem_domain, fun x => by simpa using sub_eq_zero.mpr (h.apply_eq x).symm⟩⟩
+
 namespace SylvesterEquation
 
 variable {X Y C D : F →L[𝕜] E}
@@ -131,13 +138,12 @@ theorem sum [ContinuousAdd E] {ι : Type*} (s : Finset ι) {f g : ι → F →L[
     simpa only [Finset.sum_cons] using h.1.add (ih h.2)
 
 /-- The identity solves the homogeneous domain-aware Sylvester equation `A 1 - 1 A = 0`. -/
-theorem one (A : E →ₗ.[𝕜] E) : SylvesterEquation A A 1 0 where
-  mapsTo_domain x := x.property
-  equation x := by simp
+theorem one (A : E →ₗ.[𝕜] E) : SylvesterEquation A A 1 0 :=
+  sylvesterEquation_zero_iff_intertwines.2 (intertwines_id A)
 
 /-- **Leibniz rule for Sylvester equations.** If `A X - X B = C` and `B Y - Y B' = D`, then
 `A (X Y) - (X Y) B' = C Y + X D`. -/
-theorem comp [IsTopologicalAddGroup E] {B' : G →ₗ.[𝕜] G} {Y D : G →L[𝕜] F}
+theorem comp [ContinuousAdd E] {B' : G →ₗ.[𝕜] G} {Y D : G →L[𝕜] F}
     (hX : SylvesterEquation A B X C) (hY : SylvesterEquation B B' Y D) :
     SylvesterEquation A B' (X ∘L Y) (C ∘L Y + X ∘L D) where
   mapsTo_domain x := hX.mapsTo_domain ⟨Y x, hY.mapsTo_domain x⟩
@@ -151,7 +157,7 @@ theorem comp [IsTopologicalAddGroup E] {B' : G →ₗ.[𝕜] G} {Y D : G →L[�
 
 /-- **Leibniz rule for endomorphisms.** If `A X - X A = C` and `A Y - Y A = D`, then
 `A (X Y) - (X Y) A = C Y + X D`. -/
-theorem mul [IsTopologicalAddGroup E] {A : E →ₗ.[𝕜] E} {X Y C D : E →L[𝕜] E}
+theorem mul [ContinuousAdd E] {A : E →ₗ.[𝕜] E} {X Y C D : E →L[𝕜] E}
     (hX : SylvesterEquation A A X C) (hY : SylvesterEquation A A Y D) :
     SylvesterEquation A A (X * Y) (C * Y + X * D) :=
   hX.comp hY
@@ -179,13 +185,6 @@ theorem sylvesterEquation_iff_forall_mem_graph {A : E →ₗ.[𝕜] E} {B : F �
   refine ⟨hmem, fun x ↦ sub_eq_iff_eq_add'.2 ?_⟩
   rw [← hy₂ x]
   exact congrArg A (Subtype.ext (hy₁ x).symm)
-
-/-- The homogeneous domain-aware Sylvester equation `A X - X B = 0` says exactly that `X`
-intertwines `B` with `A`. -/
-theorem sylvesterEquation_zero_iff_intertwines {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F}
-    {X : F →L[𝕜] E} : SylvesterEquation A B X 0 ↔ B.Intertwines A X :=
-  ⟨fun h => ⟨h.mapsTo_domain, fun x => (sub_eq_zero.mp (by simpa using h.equation x)).symm⟩,
-    fun h => ⟨h.mem_domain, fun x => by simpa using sub_eq_zero.mpr (h.apply_eq x).symm⟩⟩
 
 section Closed
 
