@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.StandardFrame
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
+import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
@@ -387,10 +388,7 @@ by `(z - a) ^ k` followed by a smooth family `F` of injective real-linear maps `
 linear for `J (u z)`. Thus `F z` spans the `J`-complex line `im du_z` off `a`, and also at `a`,
 where `du_a` may vanish; the exponent `k` is zero exactly when `a` is a regular point, and is the
 order of `a` as a critical point otherwise. Off `a`, the exponent and the leading value `F a` are
-determined by `du` (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`).
-
-The proof reads `u` through a real-linear isomorphism `Φ : ℂⁿ → V` and applies the holomorphic
-factorization in a complex frame there. -/
+determined by `du` (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`). -/
 theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     {Ω : Opens ℂ} {W : Set V} {u : ℂ → V} {J : V → V →L[ℝ] V}
@@ -402,43 +400,54 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
       ContDiffOn ℝ ∞ F (ball a r) ∧ (∀ z ∈ ball a r, Injective (F z)) ∧
       (∀ z ∈ ball a r, J (u z) ∘L F z = F z ∘L j) ∧
       ∀ z ∈ ball a r, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - a) ^ k) := by
+  -- Read `u` through a real-linear isomorphism `Φ : ℂⁿ → V`: the curve `u' = Φ⁻¹ ∘ u` solves the
+  -- equation for the structure `J' = Φ⁻¹ J Φ`, so the holomorphic factorization applies to it.
   obtain ⟨n, Φ, -⟩ := (J (u a)).exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
     (ContinuousLinearMap.ext (hJ₂ a ha))
-  -- The curve `u' = Φ⁻¹ ∘ u` in `ℂⁿ` solves the equation for the structure `J' = Φ⁻¹ J Φ`.
   let Ψ : V →L[ℝ] EuclideanSpace ℂ (Fin n) := Φ.symm
   let Φ' : EuclideanSpace ℂ (Fin n) →L[ℝ] V := Φ
-  let u' := fun z ↦ Ψ (u z)
-  let J' := fun w ↦ Ψ ∘L J (Φ w) ∘L Φ'
+  let u' := Ψ ∘ u
+  let J' := fun w ↦ Ψ ∘L J (Φ' w) ∘L Φ'
+  have hΦΨ (v : V) : Φ' (Ψ v) = v := Φ.apply_symm_apply v
+  have hΨΦ (w : EuclideanSpace ℂ (Fin n)) : Ψ (Φ' w) = w := Φ.symm_apply_apply w
+  have hJ'u (z : ℂ) (w : EuclideanSpace ℂ (Fin n)) : J' (u' z) w = Ψ (J (u z) (Φ' w)) := by
+    change Ψ (J (Φ' (Ψ (u z))) (Φ' w)) = _
+    rw [hΦΨ]
   have hfd (z : ℂ) : fderiv ℝ u' z = Ψ ∘L fderiv ℝ u z := Φ.symm.comp_fderiv
   have hu' : ContDiffOn ℝ ∞ u' Ω := Ψ.contDiff.comp_contDiffOn hu
-  have huW' : MapsTo u' Ω (Φ ⁻¹' W) := fun z hz ↦ by simpa [u', Ψ] using huW hz
-  have hJ' : ContDiffOn ℝ ∞ J' (Φ ⁻¹' W) :=
-    contDiffOn_const.clm_comp ((hJ.comp Φ.contDiff.contDiffOn fun _ h ↦ h).clm_comp
+  have huW' : MapsTo u' Ω (Φ' ⁻¹' W) := fun z hz ↦ by
+    simpa only [mem_preimage, u', Function.comp_apply, hΦΨ] using huW hz
+  have hJ' : ContDiffOn ℝ ∞ J' (Φ' ⁻¹' W) :=
+    contDiffOn_const.clm_comp ((hJ.comp Φ'.contDiff.contDiffOn fun _ h ↦ h).clm_comp
       contDiffOn_const)
   have hJ₂' (z : ℂ) (hz : z ∈ Ω) (v : EuclideanSpace ℂ (Fin n)) :
       J' (u' z) (J' (u' z) v) = -v := by
-    simp [J', u', Ψ, Φ', hJ₂ z hz]
+    rw [hJ'u, hJ'u, hΦΨ, hJ₂ z hz, map_neg, hΨΦ]
   have hhol' (z : ℂ) (hz : z ∈ Ω) : cauchyRiemannOperator j J' u' z = 0 := by
-    ext1 v
-    have h := congr($(hhol z hz) v)
-    rw [cauchyRiemannOperator_apply, zero_apply] at h
-    rw [cauchyRiemannOperator_apply, zero_apply, hfd]
-    simp only [J', u', Ψ, Φ', ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply, ← map_sub, h, map_zero]
+    have hJK : (fderiv ℝ Ψ (u z)).comp (J (u z)) = (J' (Ψ (u z))).comp (fderiv ℝ Ψ (u z)) := by
+      refine ContinuousLinearMap.ext fun v ↦ ?_
+      rw [Ψ.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+      exact (congrArg Ψ (congrArg (J (u z)) (hΦΨ v))).symm.trans (hJ'u z (Ψ v)).symm
+    rw [cauchyRiemannOperator_comp j J J' u Ψ z
+      ((hu.differentiableOn (by simp)).differentiableAt (Ω.isOpen.mem_nhds hz))
+      Ψ.differentiableAt hJK, hhol z hz, comp_zero]
   have h_nonzero' : ¬ ∀ᶠ z in 𝓝 a, fderiv ℝ u' z 1 = 0 := fun h ↦ h_nonzero <| by
     filter_upwards [h] with z hz
-    simpa [hfd, Ψ] using hz
+    rw [hfd, ContinuousLinearMap.comp_apply] at hz
+    rw [← hΦΨ (fderiv ℝ u z 1), hz, map_zero]
   obtain ⟨k, r, hr, hsub, F', hF', hinj', hJF', hfac'⟩ :=
     exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann_complex hu'
-      (hW.preimage Φ.continuous) huW' hJ' hJ₂' hhol' ha h_nonzero'
+      (hW.preimage Φ'.continuous) huW' hJ' hJ₂' hhol' ha h_nonzero'
   refine ⟨k, r, hr, hsub, fun z ↦ Φ' ∘L F' z, contDiffOn_const.clm_comp hF',
     fun z hz ↦ Φ.injective.comp (hinj' z hz), fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · ext w
-    have h := congr(Φ ($(hJF' z hz) w))
-    simpa [J', u', Ψ, Φ'] using h
-  · ext w
-    have h := congr(Φ ($(hfac' z hz) w))
-    simpa [hfd, Ψ, Φ'] using h
+  · refine ContinuousLinearMap.ext fun w ↦ ?_
+    have h := congr(Φ' ($(hJF' z hz) w))
+    rw [ContinuousLinearMap.comp_apply, hJ'u, hΦΨ] at h
+    simpa only [ContinuousLinearMap.comp_apply] using h
+  · refine ContinuousLinearMap.ext fun w ↦ ?_
+    have h := congr(Φ' ($(hfac' z hz) w))
+    rw [hfd, ContinuousLinearMap.comp_apply, hΦΨ] at h
+    simpa only [ContinuousLinearMap.comp_apply] using h
 
 /-- The derivative of a nonconstant smooth pseudoholomorphic curve on a connected open set, in a
 finite-dimensional real normed space `V`, factors near every point `a` as

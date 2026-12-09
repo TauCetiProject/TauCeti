@@ -44,7 +44,7 @@ derivative in the charts at `x₀` and `u x₀` gives the fibres at all nearby p
 definition, and at the other points, which are regular, because `F z` and `du` there have the same
 range read in the chart at `u x₀`. The sections with coordinates `F z 1` and `F z i` in the
 trivialization of the tangent bundle at `u x₀` are therefore a smooth local frame. So the fibres
-are `J`-invariant planes (`TauCeti.mem_generalizedTangentSpace_of_mem`,
+are `J`-invariant planes (`TauCeti.toEndomorphism_apply_mem_generalizedTangentSpace`,
 `TauCeti.finrank_generalizedTangentSpace`) with smooth local frames of size two
 (`TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`). By
 `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiffVectorBundle` they form a smooth vector bundle,
@@ -58,8 +58,14 @@ a subbundle of the pullback `u *ᵖ TangentSpace I` of the tangent bundle.
 
 * `TauCeti.generalizedTangentSpace_eq_range_mfderiv`: at a regular point it is the range of the
   derivative.
-* `TauCeti.mem_generalizedTangentSpace_of_mem`, `TauCeti.finrank_generalizedTangentSpace`: each
-  fibre is a `J`-invariant real plane, a complex line.
+* `TauCeti.leadingRange_eq_range_of_fderiv_eq`,
+  `TauCeti.mem_generalizedTangentSpace_iff_of_fderiv_eq`: at any point it is the range of the
+  leading value of a factorization of the derivative in charts.
+* `TauCeti.exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow`: such a factorization exists
+  for a nonconstant smooth pseudoholomorphic curve on a connected Riemann surface.
+* `TauCeti.toEndomorphism_apply_mem_generalizedTangentSpace`,
+  `TauCeti.finrank_generalizedTangentSpace`: each fibre is a `J`-invariant real plane, a complex
+  line.
 * `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the fibres have smooth local
   frames of size two in the pullback of the tangent bundle.
 
@@ -87,12 +93,36 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
 variable (I) in
 /-- The fibre at `x` of the **generalized tangent bundle** of a curve `u : S → N` on a Riemann
 surface: the leading range at the chart image of `x` of the derivative of the coordinate expression
-of `u` in the preferred charts at `x` and `u x`. At a regular point of a `C¹` curve it is the image
-of `du_x` (`TauCeti.generalizedTangentSpace_eq_range_mfderiv`); at a critical point of a smooth
-pseudoholomorphic curve it is the range of the leading value of the derivative. -/
+of `u` in the preferred charts at `x` and `u x` (`TauCeti.generalizedTangentSpace_def`). At a
+regular point of a `C¹` curve it is the image of `du_x`
+(`TauCeti.generalizedTangentSpace_eq_range_mfderiv`). At a critical point of a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface it is the range of the leading value of the
+derivative (`TauCeti.mem_generalizedTangentSpace_iff_of_fderiv_eq`). Where the derivative has no
+leading factorization, for example everywhere along a constant curve, the fibre is `⊥`
+(`TauCeti.leadingRange_eq_bot`). -/
 def generalizedTangentSpace (u : S → N) (x : S) : Submodule ℝ (TangentSpace I (u x)) :=
   (leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x) :
     Submodule ℝ E)
+
+variable (I) in
+/-- The generalized tangent space at `x` is the leading range at the chart image of `x` of the
+derivative of the coordinate expression of `u` in the preferred charts at `x` and `u x`. The
+tangent space `TangentSpace I (u x)` is the model space `E` by definition, so this equation of
+submodules of `E` is the unfolding of `TauCeti.generalizedTangentSpace`. -/
+theorem generalizedTangentSpace_def (u : S → N) (x : S) :
+    generalizedTangentSpace I u x =
+      (leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x) :
+        Submodule ℝ E) :=
+  (rfl)
+
+/-- Membership form of `TauCeti.generalizedTangentSpace_def`: a tangent vector at `u x`, which is a
+vector of the model space `E`, lies in the generalized tangent space exactly when it lies in the
+leading range. -/
+theorem mem_generalizedTangentSpace_iff_mem_leadingRange {u : S → N} {x : S}
+    (w : TangentSpace I (u x)) :
+    w ∈ generalizedTangentSpace I u x ↔
+      w ∈ leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x) :=
+  Iff.rfl
 
 /-- **The generalized tangent space at a regular point.** At a point where a `C¹` curve has
 nonzero derivative, the generalized tangent space is the range of the derivative. -/
@@ -103,8 +133,9 @@ theorem generalizedTangentSpace_eq_range_mfderiv {u : S → N} {x : S}
   have hg : ContDiffAt ℝ 1 (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u) (extChartAt 𝓘(ℝ, ℂ) x x) := by
     have h := (contMDiffAt_iff.1 hu).2
     rwa [modelWithCornersSelf_coe, range_id, contDiffWithinAt_univ] at h
-  rw [generalizedTangentSpace, leadingRange_eq_range (hg.continuousAt_fderiv one_ne_zero)
+  rw [generalizedTangentSpace_def, leadingRange_eq_range (hg.continuousAt_fderiv one_ne_zero)
     (by rwa [hd]), hd]
+  -- Both sides are the range of `du_x`, in `E` and in `TangentSpace I (u x)`, which is `E`.
   rfl
 
 section Factor
@@ -114,7 +145,7 @@ variable {u : S → N} {x₀ : S} {k : ℕ} {r : ℝ} {F : ℂ → ℂ →L[ℝ]
 /-- At the centre `x₀`, the generalized tangent space is the range of the leading value of any
 factorization `dg_z = F z ∘ (z - a) ^ k` of the derivative of the coordinate expression `g` of `u`
 on a ball about the chart image `a` of `x₀`, with `F` continuous and injective there. -/
-private theorem leadingRange_eq_range_of_fderiv_eq (hr : 0 < r)
+theorem leadingRange_eq_range_of_fderiv_eq (hr : 0 < r)
     (hF : ContinuousOn F (ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
     (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
     (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
@@ -128,8 +159,10 @@ private theorem leadingRange_eq_range_of_fderiv_eq (hr : 0 < r)
   exact leadingRange_eq (hF.continuousAt (ball_mem_nhds _ hr)) h₀
     (eventually_of_mem (nhdsWithin_le_nhds (ball_mem_nhds _ hr)) hfac)
 
-/-- Membership form of `leadingRange_eq_range_of_fderiv_eq`, for tangent vectors at `u x₀`. -/
-private theorem mem_generalizedTangentSpace_iff_of_fderiv_eq (hr : 0 < r)
+/-- Membership form of `TauCeti.leadingRange_eq_range_of_fderiv_eq`: at the centre `x₀`, a tangent
+vector at `u x₀` lies in the generalized tangent space exactly when it lies in the range of the
+leading value of the factorization. -/
+theorem mem_generalizedTangentSpace_iff_of_fderiv_eq (hr : 0 < r)
     (hF : ContinuousOn F (ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
     (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
     (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
@@ -137,9 +170,8 @@ private theorem mem_generalizedTangentSpace_iff_of_fderiv_eq (hr : 0 < r)
         F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k))
     (w : TangentSpace I (u x₀)) :
     w ∈ generalizedTangentSpace I u x₀ ↔ w ∈ (F (extChartAt 𝓘(ℝ, ℂ) x₀ x₀)).range := by
-  change w ∈ (leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u))
-    (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) : Submodule ℝ E) ↔ _
-  rw [leadingRange_eq_range_of_fderiv_eq hr hF hinj hfac]
+  rw [mem_generalizedTangentSpace_iff_mem_leadingRange,
+    leadingRange_eq_range_of_fderiv_eq hr hF hinj hfac]
 
 variable [IsManifold 𝓘(ℝ, ℂ) 1 S] [IsManifold I 1 N]
 
@@ -169,6 +201,7 @@ private theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff
   rcases eq_or_ne x x₀ with rfl | hxx
   · rw [mem_generalizedTangentSpace_iff_of_fderiv_eq hr hF hinj hfac,
       Manifold.continuousLinearMapAt_trivializationAt_self]
+    -- The two sides differ only by the identification `TangentSpace I (u x₀) = E`.
     exact Iff.rfl
   set φ := extChartAt 𝓘(ℝ, ℂ) x₀
   set g := writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u
@@ -216,11 +249,12 @@ section Curve
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [IsManifold I ∞ N]
   [PreconnectedSpace S] {J : SmoothAlmostComplexStructure I N} {u : S → N}
 
-/-- The leading factor of a nonconstant smooth pseudoholomorphic curve in the preferred charts at
+/-- **The leading factor of a pseudoholomorphic curve in charts.** The derivative of a nonconstant
+smooth pseudoholomorphic curve on a connected Riemann surface factors in the preferred charts at
 `x₀` and `u x₀`: on a ball about the chart image `a` of `x₀`, mapped by the coordinate expression
 `g` into the target chart, `dg_z = F z ∘ (z - a) ^ k` with `F z` injective and complex linear for
 the structure read in the chart. -/
-private theorem exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow
+theorem exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow
     (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (x₀ : S) :
     ∃ k : ℕ, ∃ r, 0 < r ∧
@@ -262,7 +296,7 @@ private theorem exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow
 /-- **The generalized tangent space is a complex line.** The almost complex structure maps each
 fibre of the generalized tangent bundle of a nonconstant smooth pseudoholomorphic curve on a
 connected Riemann surface into itself. -/
-theorem mem_generalizedTangentSpace_of_mem (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+theorem toEndomorphism_apply_mem_generalizedTangentSpace (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {x : S} {w : TangentSpace I (u x)} (hw : w ∈ generalizedTangentSpace I u x) :
     J.toEndomorphism (u x) w ∈ generalizedTangentSpace I u x := by
@@ -285,23 +319,23 @@ theorem finrank_generalizedTangentSpace (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (x : S) : Module.finrank ℝ (generalizedTangentSpace I u x) = 2 := by
   obtain ⟨k, r, hr, -, F, hF, hinj, -, hfac⟩ :=
     exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow hu hJu hne x
-  change Module.finrank ℝ (leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u))
-    (extChartAt 𝓘(ℝ, ℂ) x x) : Submodule ℝ E) = 2
-  rw [leadingRange_eq_range_of_fderiv_eq hr hF.continuousOn hinj hfac,
-    LinearMap.finrank_range_of_inj (hinj _ (mem_ball_self hr)), Complex.finrank_real_complex]
+  rw [generalizedTangentSpace_def, leadingRange_eq_range_of_fderiv_eq hr hF.continuousOn hinj hfac]
+  -- The range of `F` at the centre, as a submodule of `TangentSpace I (u x)`, which is `E`.
+  exact (LinearMap.finrank_range_of_inj (hinj _ (mem_ball_self hr))).trans
+    Complex.finrank_real_complex
 
 /-- **The generalized tangent bundle is a smooth subbundle.** The generalized tangent spaces of a
 nonconstant smooth pseudoholomorphic curve `u` on a connected Riemann surface have smooth local
-frames of size two in the pullback `u *ᵖ TangentSpace I` of the tangent bundle. Near `x₀` the
-frame has coordinates `F z 1` and `F z i` in the trivialization at `u x₀`, for the leading factor
-`F` of the derivative in the charts at `x₀` and `u x₀`, evaluated at the chart image `z` of the
-point. -/
+frames of size two in the pullback `u *ᵖ TangentSpace I` of the tangent bundle. -/
 theorem hasLocalContMDiffSubbundleFrames_generalizedTangentSpace
     (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     HasLocalContMDiffSubbundleFrames 𝓘(ℝ, ℂ) ∞ E (Fin 2)
       (E := (u : S → N) *ᵖ (TangentSpace I)) (generalizedTangentSpace I u) := by
   refine hasLocalContMDiffSubbundleFrames_iff.mpr fun x₀ ↦ ?_
+  -- Near `x₀` the frame has coordinates `F z 1` and `F z i` in the trivialization at `u x₀`, for
+  -- the leading factor `F` of the derivative in the charts at `x₀` and `u x₀`, evaluated at the
+  -- chart image `z` of the point.
   obtain ⟨k, r, hr, hs, F, hF, hinj, -, hfac⟩ :=
     exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow u.contMDiff hJu hne x₀
   set φ := extChartAt 𝓘(ℝ, ℂ) x₀
