@@ -116,31 +116,32 @@ namespace IsExposed
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {P F : Set V} {n : V}
 
+/-- Prescribe the value of an exposing functional on a transverse direction while
+preserving its maximizers on the base. -/
+private theorem exists_eq_toExposed_of_transverse (hF : IsExposed ℝ P F) (hne : F.Nonempty)
+    (hn : n ∉ vectorSpan ℝ P) (a : ℝ) :
+    ∃ g : StrongDual ℝ V, g n = a ∧ F = g.toExposed P := by
+  obtain ⟨l, rfl⟩ := hF hne
+  obtain ⟨f, c, hfn, hf⟩ := Set.exists_sweep_height (hne.mono hF.subset) hn
+  let height : StrongDual ℝ V := LinearMap.toContinuousLinearMap f
+  refine ⟨l - (l n - a) • height, ?_, ?_⟩
+  · simp [height, hfn]
+  · exact (l.toExposed_sub_smul_of_eq height P (l n - a) hf).symm
+
 /-- An exposed face of a transverse base is exposed as a subset of the entire sweep. -/
 theorem in_sweep_of_transverse (hF : IsExposed ℝ P F) (hn : n ∉ vectorSpan ℝ P) :
     IsExposed ℝ (Set.sweep ℝ P n) F := by
   intro hne
-  obtain ⟨l, rfl⟩ := hF hne
-  obtain ⟨f, c, hfn, hf⟩ := Set.exists_sweep_height (hne.mono hF.subset) hn
-  let height : StrongDual ℝ V := ⟨f, f.continuous_of_finiteDimensional⟩
-  let g := l - (l n - 1) • height
-  have hgn : 0 < g n := by simp [g, height, hfn]
-  have hg := l.toExposed_sub_smul_of_eq height P (l n - 1) hf
-  exact ⟨g, ((g.toExposed_sweep_of_pos P hgn).trans hg).symm⟩
+  obtain ⟨g, hgn, rfl⟩ := hF.exists_eq_toExposed_of_transverse hne hn 1
+  exact ⟨g, (g.toExposed_sweep_of_pos P (by simp [hgn])).symm⟩
 
 /-- Sweeping an exposed face in a direction transverse to its base preserves exposure. -/
 theorem sweep_of_transverse (hF : IsExposed ℝ P F) (hn : n ∉ vectorSpan ℝ P) :
     IsExposed ℝ (Set.sweep ℝ P n) (Set.sweep ℝ F n) := by
   rintro ⟨y, hy⟩
   obtain ⟨x, hx, _, _, _⟩ := Set.mem_sweep_iff_exists.mp hy
-  obtain ⟨l, rfl⟩ := hF ⟨x, hx⟩
-  obtain ⟨f, c, hfn, hf⟩ := Set.exists_sweep_height ⟨x, hx.1⟩ hn
-  let height : StrongDual ℝ V := ⟨f, f.continuous_of_finiteDimensional⟩
-  let g := l - l n • height
-  have hgn : g n = 0 := by simp [g, height, hfn]
-  have hg := l.toExposed_sub_smul_of_eq height P (l n) hf
-  exact ⟨g, ((g.toExposed_sweep_of_eq_zero P hgn).trans
-    (congrArg (fun S => Set.sweep ℝ S n) hg)).symm⟩
+  obtain ⟨g, hgn, rfl⟩ := hF.exists_eq_toExposed_of_transverse ⟨x, hx⟩ hn 0
+  exact ⟨g, (g.toExposed_sweep_of_eq_zero P hgn).symm⟩
 
 end IsExposed
 
@@ -168,17 +169,17 @@ theorem isExposed_sweep_codimension_one_iff (hP : P.Nonempty)
     G = P ∨ ∃ F, F.Nonempty ∧ IsExposed ℝ P F ∧
       finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P) ∧ G = sweep ℝ F n := by
   have hdimP := finrank_vectorSpan_sweep hP hn
+  have hdimF {F : Set V} (hne : F.Nonempty) (hF : IsExposed ℝ P F) :=
+    finrank_vectorSpan_sweep hne (fun hm => hn (vectorSpan_mono ℝ hF.subset hm))
   constructor
   · rintro ⟨hex, hdim⟩
     obtain ⟨F, hFne, hF, rfl | rfl⟩ := hex.exists_eq_base_or_sweep hG
     · exact Or.inl (hF.eq_of_finrank_vectorSpan_eq hFne (Nat.add_right_cancel (hdim.trans hdimP)))
-    · have hnF : n ∉ vectorSpan ℝ F := fun hm => hn (vectorSpan_mono ℝ hF.subset hm)
-      rw [finrank_vectorSpan_sweep hFne hnF, hdimP] at hdim
+    · rw [hdimF hFne hF, hdimP] at hdim
       exact Or.inr ⟨F, hFne, hF, Nat.add_right_cancel hdim, rfl⟩
   · rintro (rfl | ⟨F, hFne, hF, hdim, rfl⟩)
     · exact ⟨(IsExposed.refl _).in_sweep_of_transverse hn, hdimP.symm⟩
-    · have hnF : n ∉ vectorSpan ℝ F := fun hm => hn (vectorSpan_mono ℝ hF.subset hm)
-      exact ⟨hF.sweep_of_transverse hn, by rw [finrank_vectorSpan_sweep hFne hnF, hdimP, hdim]⟩
+    · exact ⟨hF.sweep_of_transverse hn, by rw [hdimF hFne hF, hdimP, hdim]⟩
 
 /-- Index the sweep facets by the base itself (the left summand) and one side facet
 for each exposed facet of the base (the right summand). -/

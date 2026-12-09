@@ -15,6 +15,9 @@ public import TauCeti.Analysis.Convex.Extreme
 
 An exposed subset of a set `P` which meets the intrinsic interior of `P` is all of `P`
 (`IsExposed.eq_of_mem_intrinsicInterior`), by extreme-subset rigidity.
+A nonempty exposed subset with the same finite affine dimension as `P` is also all of `P`
+(`IsExposed.eq_of_finrank_vectorSpan_eq`). Subtracting a multiple of a functional constant
+on `P` preserves the maximizers on `P` (`ContinuousLinearMap.toExposed_sub_smul_of_eq`).
 Continuous affine equivalences carry exposed subsets to
 exposed subsets (`IsExposed.image_continuousAffineEquiv`): composing an exposing functional with
 the inverse linear part preserves all comparisons, since the inverse translation contributes the
