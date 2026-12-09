@@ -60,8 +60,8 @@ span `A` independently is never needed for these compatibilities.
   complex.
 * `TauCeti.sum_ite_mem_iSup_of_homogeneousMatrices`: multilinear maps along paths of homogeneous
   matrices carry graded row vectors to graded entries.
-* `TauCeti.mem_iSup_boxGradedPart_iff`: the sum of the graded parts over a set of degrees, read off
-  entrywise.
+* `TauCeti.mem_iSup_boxGradedPartAlong_iff`: the sum of the graded parts over a set of degrees,
+  read off entrywise.
 * `TauCeti.continuationMap_mem_boxGradedPart`: homogeneous morphisms act on box tensor products
   by the corresponding shift of the balanced product.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxGradedPart`: the box tensor differential is
@@ -150,6 +150,37 @@ theorem mem_boxGradedPartAlong_iff {π : S → U → V} {gr : X → U} {v : V} {
     φ ∈ boxGradedPartAlong Mg π gr v ↔ ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s :=
   Iff.rfl
 
+/-- **Sums of graded parts of row vectors.** For finitely many generators, a row vector lies in
+the sum of the parts of degree `v` along `π` over the degrees `v` satisfying a predicate `p` exactly
+when each entry `φ x` is a sum of elements of the `Mg s` with `p (π s (gr x))`. -/
+theorem mem_iSup_boxGradedPartAlong_iff [Finite X] {π : S → U → V} {gr : X → U} {p : V → Prop}
+    {φ : X → M} :
+    φ ∈ ⨆ v : {v // p v}, boxGradedPartAlong Mg π gr v.val ↔
+      ∀ x, φ x ∈ ⨆ s : {s : S // p (π s (gr x))}, Mg s := by
+  classical
+  have := Fintype.ofFinite X
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · -- Evaluating at `x` carries each graded part into the supremum of the entries.
+    refine Submodule.iSup_induction _ (motive := fun ψ : X → M ↦ ψ x ∈ _) h ?_ (zero_mem _)
+      fun _ _ ↦ add_mem
+    rintro ⟨v, hv⟩ ψ hψ
+    have hle : ⨆ s : {s : S // π s (gr x) = v}, Mg s ≤ ⨆ s : {s : S // p (π s (gr x))}, Mg s :=
+      iSup_le fun s ↦ le_iSup_of_le ⟨s.val, by rw [s.property]; exact hv⟩ le_rfl
+    exact hle (mem_boxGradedPartAlong_iff.mp hψ x)
+  · -- Split `φ` into its entries; an entry of degree `s` at `x` has degree `π s (gr x)`.
+    rw [← Finset.univ_sum_single φ]
+    refine Submodule.sum_mem _ fun x _ ↦ ?_
+    refine Submodule.iSup_induction _ (motive := fun m ↦ Pi.single x m ∈ _) (h x) ?_
+      (by rw [Pi.single_zero]; exact zero_mem _)
+      fun m m' hm hm' ↦ by rw [Pi.single_add]; exact add_mem hm hm'
+    rintro ⟨s, hs⟩ m hm
+    refine Submodule.mem_iSup_of_mem ⟨_, hs⟩ (mem_boxGradedPartAlong_iff.mpr fun x' ↦ ?_)
+    rcases eq_or_ne x' x with rfl | hx
+    · rw [Pi.single_eq_same]
+      exact Submodule.mem_iSup_of_mem ⟨s, rfl⟩ hm
+    · rw [Pi.single_eq_of_ne hx]
+      exact zero_mem _
+
 /-- **Multilinear maps along paths of homogeneous matrices.** Let `F₁, …, Fₙ` be matrices
 homogeneous of degree `l`, and let a multilinear map `Φ` send inputs `aⱼ` of degrees `gⱼ` and
 elements of degree `s` to elements of degree `e g s`. If `e g` carries every `s` with
@@ -215,38 +246,6 @@ theorem mem_boxGradedPart_iff {gr : X → T} {u : BalancedProduct G S T} {φ : X
     φ ∈ boxGradedPart Mg gr u ↔
       ∀ x, φ x ∈ ⨆ s : {s : S // BalancedProduct.mk G s (gr x) = u}, Mg s :=
   mem_boxGradedPartAlong_iff
-
-/-- **Sums of graded parts of row vectors.** For finitely many generators, a row vector lies in
-the sum of the parts of the degrees `u` satisfying a predicate `p` exactly when each entry `φ x` is
-a sum of elements of the `Mg s` with `p ⟦s, gr x⟧`. -/
-theorem mem_iSup_boxGradedPart_iff [Finite X] {gr : X → T} {p : BalancedProduct G S T → Prop}
-    {φ : X → M} :
-    φ ∈ ⨆ u : {u // p u}, boxGradedPart Mg gr u.val ↔
-      ∀ x, φ x ∈ ⨆ s : {s : S // p (BalancedProduct.mk G s (gr x))}, Mg s := by
-  classical
-  have := Fintype.ofFinite X
-  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
-  · -- Evaluating at `x` carries each graded part into the supremum of the entries.
-    refine Submodule.iSup_induction _ (motive := fun ψ : X → M ↦ ψ x ∈ _) h ?_ (zero_mem _)
-      fun _ _ ↦ add_mem
-    rintro ⟨u, hu⟩ ψ hψ
-    have hle : ⨆ s : {s : S // BalancedProduct.mk G s (gr x) = u}, Mg s ≤
-        ⨆ s : {s : S // p (BalancedProduct.mk G s (gr x))}, Mg s :=
-      iSup_le fun s ↦ le_iSup_of_le ⟨s.val, by rw [s.property]; exact hu⟩ le_rfl
-    exact hle (mem_boxGradedPart_iff.mp hψ x)
-  · -- Split `φ` into its entries; an entry of degree `s` at `x` has degree `⟦s, gr x⟧`.
-    rw [← Finset.univ_sum_single φ]
-    refine Submodule.sum_mem _ fun x _ ↦ ?_
-    refine Submodule.iSup_induction _ (motive := fun m ↦ Pi.single x m ∈ _) (h x) ?_
-      (by rw [Pi.single_zero]; exact zero_mem _)
-      fun m m' hm hm' ↦ by rw [Pi.single_add]; exact add_mem hm hm'
-    rintro ⟨s, hs⟩ m hm
-    refine Submodule.mem_iSup_of_mem ⟨_, hs⟩ (mem_boxGradedPart_iff.mpr fun x' ↦ ?_)
-    rcases eq_or_ne x' x with rfl | hx
-    · rw [Pi.single_eq_same]
-      exact Submodule.mem_iSup_of_mem ⟨s, rfl⟩ hm
-    · rw [Pi.single_eq_of_ne hx]
-      exact zero_mem _
 
 /-- A row vector supported on `X` has the degree of its `X`-part, whatever the grading of the
 generators `Y` of the other summand. -/

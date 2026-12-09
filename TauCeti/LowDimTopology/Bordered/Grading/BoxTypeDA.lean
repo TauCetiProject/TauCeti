@@ -415,16 +415,12 @@ theorem mem_boxGradedPart_boxGradedPart_iff {gr : Y → U} {grN : X → T}
       (fun p : Y × X ↦ φ p.2 p.1) ∈
         boxGradedPart Mg (fun p ↦ BisetProduct.mk GA (gr p.1) (grN p.2))
           (BalancedProduct.bisetProductAssoc GB S GA U T w) := by
-  simp only [mem_boxGradedPart_iff, mem_iSup_boxGradedPart_iff, Prod.forall]
+  simp only [← boxGradedPartAlong_mk, mem_boxGradedPartAlong_iff,
+    mem_iSup_boxGradedPartAlong_iff, Prod.forall]
   rw [forall_comm]
   refine forall₂_congr fun y x ↦ ?_
   -- The associator matches the conditions on the degrees of the entries.
-  have h : (fun s ↦ BalancedProduct.mk GA (BalancedProduct.mk GB s (gr y)) (grN x) = w) =
-      fun s ↦ BalancedProduct.mk GB s (BisetProduct.mk GA (gr y) (grN x)) =
-        BalancedProduct.bisetProductAssoc GB S GA U T w := by
-    funext s
-    rw [← BalancedProduct.bisetProductAssoc_mk_mk, Equiv.apply_eq_iff_eq]
-  rw [h]
+  simp only [iSup_subtype, ← BalancedProduct.bisetProductAssoc_mk_mk, Equiv.apply_eq_iff_eq]
 
 end Assoc
 
