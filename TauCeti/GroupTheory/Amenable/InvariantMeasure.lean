@@ -51,9 +51,8 @@ is needed.
 
 ## References
 
-* B. Bekka, P. de la Harpe, A. Valette, *Kazhdan's Property (T)*, Theorem G.1.7.
-* F. P. Greenleaf, *Invariant means on topological groups and their applications* (1969),
-  Theorem 3.3.1.
+* B. Bekka, P. de la Harpe, A. Valette, *Kazhdan's Property (T)*, Appendix G.1.
+* F. P. Greenleaf, *Invariant means on topological groups and their applications* (1969).
 -/
 
 public section
