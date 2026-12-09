@@ -49,7 +49,7 @@ periodic, and every point is fixed by `f^[0] = id`.
 ## References
 
 * M. Baake, J. A. G. Roberts and A. Weiss, *Periodic orbits of linear endomorphisms on the
-  2-torus and its lattices*, arXiv:0808.3489 (2008), equations (2) and (3).
+  2-torus and its lattices*, arXiv:0808.3489v1 (2008), equations (2) and (3).
 -/
 
 public section
@@ -64,7 +64,7 @@ variable {α : Type*} {f : α → α} {m n : ℕ}
 theorem ptsOfPeriod_eq_fixedPoints_iterate (f : α → α) (n : ℕ) :
     ptsOfPeriod f n = fixedPoints f^[n] :=
   -- `IsPeriodicPt f n x` is defined as `IsFixedPt f^[n] x`.
-  rfl
+  (rfl)
 
 /-- **Points of period `n` by minimal period.** If `n ≠ 0` and `f` has finitely many points of
 period `n`, their number is the sum, over the divisors `k` of `n`, of the number of points of
@@ -116,7 +116,7 @@ theorem dvd_natCard_setOfPred_minimalPeriod_eq (hm : m ≠ 0) :
     rw [Nat.card_eq_zero_of_infinite]
     exact dvd_zero m
   have hper : S ⊆ periodicPts f := fun x (hx : minimalPeriod f x = m) ↦
-    minimalPeriod_pos_iff_mem_periodicPts.1 (hx ▸ Nat.pos_of_ne_zero hm)
+    minimalPeriod_pos_iff_mem_periodicPts.1 (by rw [hx]; exact Nat.pos_of_ne_zero hm)
   obtain ⟨ι, _, p, hpS, hcover, hdisj⟩ := exists_orbit_representatives hS hper
   have hp (i : ι) : minimalPeriod f (p i) = m := hpS i
   -- The points of `S` are the points `f^[j] (p i)` with `j < m`, each one counted once.
@@ -124,7 +124,7 @@ theorem dvd_natCard_setOfPred_minimalPeriod_eq (hm : m ≠ 0) :
     (minimalPeriod_apply_iterate (hper (hpS ij.1)) ij.2).trans (hp ij.1)⟩
   have he : Bijective e := by
     refine ⟨fun ⟨i, j⟩ ⟨i', j'⟩ hij ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-    · have hij : f^[j] (p i) = f^[j'] (p i') := congrArg Subtype.val hij
+    · have hij : f^[j] (p i) = f^[j'] (p i') := Subtype.ext_iff.1 hij
       have hii' : i' = i := hdisj (j := m - j + j') <| by
         rw [iterate_add_apply, ← hij, ← iterate_add_apply, Nat.sub_add_cancel j.isLt.le, ← hp i]
         exact isPeriodicPt_minimalPeriod f (p i)
