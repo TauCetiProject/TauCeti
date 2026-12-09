@@ -86,7 +86,7 @@ theorem mem_invariants_coind_comp_subtype_iff {H' : Type*} [Group H'] (ρ : Repr
     {φ : H' →* G} {f : coindV φ ρ} :
     f ∈ invariants ((coind φ ρ).comp K.subtype) ↔ ∀ g, ∀ k ∈ K, f.val (g * k) = f.val g := by
   refine mem_invariants_comp_subtype_iff.trans ⟨fun hf g k hk ↦ ?_, fun hf k hk ↦ ?_⟩
-  · simpa [coind_apply_coe_apply] using congrArg (fun f ↦ f.val g) (mem_stabilizer.1 (hf hk))
+  · simpa [coe_coind_apply] using congrArg (fun f ↦ f.val g) (mem_stabilizer.1 (hf hk))
   · exact mem_stabilizer.2 (Subtype.ext (funext fun g ↦ by simpa using hf g k hk))
 
 /-- The value of a `K`-invariant coinduced function at `h * x * k` (`h ∈ H`, `k ∈ K`) is

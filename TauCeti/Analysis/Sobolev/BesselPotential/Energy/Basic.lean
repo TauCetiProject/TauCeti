@@ -9,12 +9,12 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Complexification
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
 import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Sobolev.BesselPotential.FourierWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.Sobolev.Homogeneous
+import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
