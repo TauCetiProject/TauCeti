@@ -199,8 +199,7 @@ noncomputable def quotientSpanAlgEquivAdjoinRoot {R σ : Type*} [CommRing R] [Un
     (f : MvPolynomial σ R) :
     (MvPolynomial σ R ⧸ Ideal.span {f}) ≃ₐ[R] AdjoinRoot (uniqueAlgEquiv R σ f) :=
   Ideal.quotientEquivAlg _ _ (uniqueAlgEquiv R σ) <| by
-    rw [Ideal.map_span, Set.image_singleton]
-    rfl
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
 
 /-- `quotientSpanAlgEquivAdjoinRoot` sends the class of `g` to the class of
 `uniqueAlgEquiv R σ g`. -/
@@ -210,6 +209,8 @@ theorem quotientSpanAlgEquivAdjoinRoot_mk {R σ : Type*} [CommRing R] [Unique σ
     quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ g) =
       AdjoinRoot.mk _ (uniqueAlgEquiv R σ g) := by
   rw [quotientSpanAlgEquivAdjoinRoot]
+  -- `AdjoinRoot.mk` is by definition `Ideal.Quotient.mk`; Mathlib has no lemma stating this.
+  change _ = Ideal.Quotient.mk _ (uniqueAlgEquiv R σ g)
   exact Ideal.quotientEquivAlg_mk ..
 
 section Map
