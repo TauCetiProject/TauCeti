@@ -108,6 +108,13 @@ structure IsGhostTree (w : κ → ℕ → E) (𝒞 : Finset (Finset κ)) : Prop 
 theorem isGhostTree_empty (w : κ → ℕ → E) : IsGhostTree w ∅ :=
   ⟨by simp, by simp⟩
 
+/-- The difference of two points of a bounded set, rescaled by its diameter, has norm at most
+one. -/
+private theorem norm_inv_diam_smul_sub_le_one {s : Set E} (hs : Bornology.IsBounded s) {x y : E}
+    (hx : x ∈ s) (hy : y ∈ s) : ‖(diam s)⁻¹ • (x - y)‖ ≤ 1 := by
+  rw [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg), ← dist_eq_norm]
+  exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem hs hx hy) diam_nonneg
+
 namespace IsGhostTree
 
 variable {w : κ → ℕ → E} {𝒞 : Finset (Finset κ)}
@@ -134,10 +141,8 @@ theorem exists_tendsto_diam_eq_one (h : IsGhostTree w 𝒞) {S : Finset κ} (hS 
   · -- Each rescaled difference has norm at most one, and so does its limit.
     rintro _ ⟨k, hk, rfl⟩ _ ⟨l, hl, rfl⟩
     rw [dist_eq_norm]
-    refine le_of_tendsto' (hlim k hk l hl).norm fun n ↦ ?_
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg diam_nonneg, ← dist_eq_norm]
-    exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem (S.finite_toSet.image _).isBounded
-      (mem_image_of_mem _ hk) (mem_image_of_mem _ hl)) diam_nonneg
+    exact le_of_tendsto' (hlim k hk l hl).norm fun n ↦ norm_inv_diam_smul_sub_le_one
+      (S.finite_toSet.image _).isBounded (mem_image_of_mem _ hk) (mem_image_of_mem _ hl)
   · rw [← hab, ← dist_eq_norm]
     exact dist_le_diam_of_mem (S.finite_toSet.image _).isBounded (mem_image_of_mem _ ha)
       (mem_image_of_mem _ hb)
@@ -164,7 +169,7 @@ theorem tendsto_diam_div_diam_of_ssubset (h : IsGhostTree w 𝒞) {S T : Finset 
   refine Tendsto.congr' ?_ hquot
   filter_upwards [hden.eventually (lt_mem_nhds zero_lt_one)] with n hn
   have hbdd : Bornology.IsBounded ((w · n) '' S) := (S.finite_toSet.image _).isBounded
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg diam_nonneg] at hn
+  rw [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg)] at hn
   have hT₀ : 0 < diam ((w · n) '' T) := by
     by_contra! h₀
     rw [le_antisymm h₀ diam_nonneg, inv_zero, zero_mul] at hn
@@ -174,7 +179,7 @@ theorem tendsto_diam_div_diam_of_ssubset (h : IsGhostTree w 𝒞) {S T : Finset 
     rintro h₀
     rw [h₀, mul_zero] at hn
     exact hn.false
-  simp only [norm_smul, norm_inv, Real.norm_of_nonneg diam_nonneg]
+  simp only [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg)]
   field_simp
 
 end IsGhostTree
@@ -199,11 +204,9 @@ theorem exists_strictMono_tendsto_inv_diam_smul_sub [ProperSpace E] {w : κ → 
     mem_image_of_mem _ hb, hab n⟩ (hbdd n)
   -- The marks rescaled at the mark `a` by the diameter lie in the closed unit ball.
   set y : ℕ → S → E := fun n k ↦ (d n)⁻¹ • (w k n - w a n)
-  have hy (n : ℕ) : y n ∈ Set.pi univ fun _ ↦ closedBall (0 : E) 1 := fun k _ ↦ by
-    rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg (hd n).le,
-      ← dist_eq_norm]
-    exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem (hbdd n) (mem_image_of_mem _ k.property)
-      (mem_image_of_mem _ ha)) (hd n).le
+  have hy (n : ℕ) : y n ∈ Set.pi univ fun _ ↦ closedBall (0 : E) 1 := fun k _ ↦
+    mem_closedBall_zero_iff.2 <| norm_inv_diam_smul_sub_le_one (hbdd n)
+      (mem_image_of_mem _ k.property) (mem_image_of_mem _ ha)
   obtain ⟨ζ', -, φ, hφ, hlim⟩ :=
     (isCompact_univ_pi fun _ ↦ isCompact_closedBall (0 : E) 1).tendsto_subseq hy
   set ζ : κ → E := fun k ↦ if hk : k ∈ S then ζ' ⟨k, hk⟩ else 0
@@ -225,7 +228,7 @@ theorem exists_strictMono_tendsto_inv_diam_smul_sub [ProperSpace E] {w : κ → 
       simp only [d]
       rw [diam, hkl, ← dist_edist, dist_eq_norm]
     exact ⟨(⟨k, hk⟩, ⟨l, hl⟩), by
-      rw [norm_smul, norm_inv, Real.norm_of_nonneg (hd n).le, ← hdn, inv_mul_cancel₀ (hd n).ne']⟩
+      rw [norm_smul_of_nonneg (inv_nonneg.2 (hd n).le), ← hdn, inv_mul_cancel₀ (hd n).ne']⟩
   obtain ⟨⟨k, l⟩, hp⟩ :=
     frequently_exists.1 (Eventually.of_forall (f := atTop) fun n ↦ hpair (φ n)).frequently
   exact ⟨k, k.property, l, l.property, isClosed_singleton.mem_of_frequently_of_tendsto hp
