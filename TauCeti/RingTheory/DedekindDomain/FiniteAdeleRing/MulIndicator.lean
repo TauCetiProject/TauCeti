@@ -27,7 +27,7 @@ On a module over the integral finite adeles, the indicator of `S` fixes every ve
 indicator of `Sᶜ` kills (`IsDedekindDomain.FiniteAdeleRing.indicatorOne_smul_eq_self`). On a
 module on which `indicatorOne {v}ᶜ` acts by zero, so that the module lives at the single place
 `v`, every element of the Dedekind domain outside `v` acts bijectively
-(`IsDedekindDomain.FiniteAdeleRing.bijective_algebraMap_smul`).
+(`IsDedekindDomain.FiniteAdeleRing.algebraMap_smul_bijective`).
 -/
 
 public noncomputable section
@@ -186,7 +186,7 @@ theorem indicatorOne_smul_eq_self {S : Set (HeightOneSpectrum R)} {q : Q}
 
 /-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
 than `v` acts by zero, every `r ∉ v` acts bijectively. -/
-theorem bijective_algebraMap_smul {v : HeightOneSpectrum R} {r : R} (hr : r ∉ v.asIdeal)
+theorem algebraMap_smul_bijective {v : HeightOneSpectrum R} {r : R} (hr : r ∉ v.asIdeal)
     (h_kill : ∀ q : Q,
       (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0) :
     Function.Bijective fun q : Q ↦ algebraMap R (integralAdeles R K) r • q := by

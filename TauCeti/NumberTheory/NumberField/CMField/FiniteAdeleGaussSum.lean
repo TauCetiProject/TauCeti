@@ -166,7 +166,7 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
   have h2 : (2 : 𝓞 E) ∉ v.asIdeal := (two_notMem_and_exists_sub_notMem_of_isPrimitiveRoot h₄ h₇
     v.asIdeal (HeightOneSpectrum.map_asIdeal_of_conjPlace_eq hv)).1
   have h_tors (q : Q) (hq : -q = q) : q = 0 :=
-    (bijective_algebraMap_smul h2 h_kill).1 <| by
+    (algebraMap_smul_bijective h2 h_kill).1 <| by
       dsimp only
       rw [smul_zero, map_ofNat, two_smul]
       nth_rw 1 [← hq]
