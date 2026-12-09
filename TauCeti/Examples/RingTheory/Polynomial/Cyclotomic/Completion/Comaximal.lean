@@ -13,9 +13,10 @@ import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.RestrictInje
 
 Over `ℤ` the cyclotomic polynomials `Φ₁` and `Φ₆` are coprime, as `Φ₆ - q Φ₁ = 1`, so the
 restrictions give `ℤ[q]^{1, 6} ≃ ℤ[q]^{1} × ℤ[q]^{6}`, which keeps every polynomial, such as `q`,
-`q ^ 2` and `1 - q`, in each factor. In particular `ℤ[q]^{1, 6}` is not a domain. For the orders
-`1` and `2` the restrictions do not give the product: no element of `ℤ[q]^{1, 2}` restricts to `1`
-at order one and to `0` at order two. The roadmap's statement of the decomposition, for parts of
+`q ^ 2` and `1 - q`, in each factor. In particular `ℤ[q]^{1, 6}` has two nonzero orthogonal
+idempotents summing to `1`, so it is not a domain. For the orders `1` and `2` the restrictions do
+not give the product: no element of `ℤ[q]^{1, 2}` restricts to `1` at order one and to `0` at order
+two. The roadmap's statement of the decomposition, for parts of
 `⋃ i, C i`, follows without its disjointness hypothesis.
 -/
 
@@ -39,16 +40,31 @@ example (p : ℤ[X]) :
       (fromPoly ℤ _ p, fromPoly ℤ _ p) := by
   rw [comaximalProdEquiv_apply, restrict_fromPoly, restrict_fromPoly]
 
+/-- The parts `{1}` and `{6}` of `{1, 6}`, indexed by `Bool`, have coprime cyclotomic polynomials
+across parts over `ℤ`. -/
+theorem isCoprime_cyclotomic_cond_one_six :
+    ∀ i j : Bool, i ≠ j → ∀ m ∈ cond i ({1} : Set ℕ) {6}, ∀ n ∈ cond j ({1} : Set ℕ) {6},
+      IsCoprime (cyclotomic m ℤ) (cyclotomic n ℤ) := by
+  rintro (_ | _) (_ | _) hij m hm n hn <;>
+    simp only [Bool.cond_true, Bool.cond_false, Set.mem_singleton_iff] at hm hn <;> subst hm hn
+  exacts [absurd rfl hij, isCoprime_cyclotomic_one_six.symm, isCoprime_cyclotomic_one_six,
+    absurd rfl hij]
+
+/-- `ℤ[q]^{1, 6}` has two nonzero orthogonal idempotents summing to `1`: the elements restricting to
+`1` at one of the orders `1` and `6` and to `0` at the other. -/
+example : ∃ e : Bool → CycloCompletion ℤ ({1} ∪ {6}),
+    CompleteOrthogonalIdempotents e ∧ ∀ b, e b ≠ 0 :=
+  ⟨_, completeOrthogonalIdempotents_comaximalEquiv_symm_single isCoprime_cyclotomic_cond_one_six
+    (by rintro (_ | _) <;> simp) Set.union_eq_iUnion.subset, fun b ↦
+    comaximalEquiv_symm_single_ne_zero isCoprime_cyclotomic_cond_one_six
+      (by rintro (_ | _) <;> simp) Set.union_eq_iUnion.subset (m := cond b 1 6)
+      (by cases b <;> simp) (by cases b <;> norm_num)⟩
+
 /-- `ℤ[q]^{1, 6}` is not a domain: the orders `1` and `6` lie in different comaximal parts. -/
 example : ¬IsDomain (CycloCompletion ℤ ({1} ∪ {6})) :=
-  not_isDomain_of_comaximal (C := fun b ↦ cond b {1} {6})
-    (by
-      rintro (_ | _) (_ | _) hij m hm n hn <;>
-        simp only [Bool.cond_true, Bool.cond_false, Set.mem_singleton_iff] at hm hn <;> subst hm hn
-      exacts [absurd rfl hij, isCoprime_cyclotomic_one_six.symm, isCoprime_cyclotomic_one_six,
-        absurd rfl hij])
-    (by rintro (_ | _) <;> simp) Set.union_eq_iUnion.subset (i := true) (j := false) (by decide)
-    (m := 1) (by simp) one_pos (n := 6) (by simp) (by norm_num)
+  not_isDomain_of_comaximal isCoprime_cyclotomic_cond_one_six (by rintro (_ | _) <;> simp)
+    Set.union_eq_iUnion.subset (i := true) (j := false) (by decide) (m := 1) (by simp) one_pos
+    (n := 6) (by simp) (by norm_num)
 
 /-- For the orders `1` and `2` over `ℤ`, no element restricts to `1` at order one and to `0` at
 order two: a representative `p` would satisfy `p(1) = 1` and `p(-1) = 0`, yet `2` divides

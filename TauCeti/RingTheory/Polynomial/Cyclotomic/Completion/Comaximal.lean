@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -18,8 +19,11 @@ completion splits as the product of the completions along the parts,
 order restrictions (`TauCeti.CycloCompletion.comaximalEquiv`). For two parts this is
 `R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` (`TauCeti.CycloCompletion.comaximalProdEquiv`).
 
-No hypothesis on `R` is needed, and the parts need not be disjoint. When two different parts
-contain positive orders, `R[q]^S` is not a domain.
+No hypothesis on `R` is needed, and the parts need not be disjoint. The elements restricting to
+`1` on one part and to `0` on all other parts are orthogonal idempotents of `R[q]^S`, which sum to
+`1` when there are finitely many parts. Over a nontrivial ring the idempotent of a part containing
+a positive order is nonzero, so two different such parts give nontrivial idempotents and zero
+divisors, and `R[q]^S` is not a domain.
 
 `TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex` decides when two cyclotomic polynomials
 are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q Φ₁ = 1`, so
@@ -37,6 +41,12 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
 * `TauCeti.CycloCompletion.comaximalEquiv_apply`,
   `TauCeti.CycloCompletion.comaximalProdEquiv_apply`: the components of both decompositions are
   the order restrictions.
+* `TauCeti.CycloCompletion.orthogonalIdempotents_comaximalEquiv_symm_single`,
+  `TauCeti.CycloCompletion.completeOrthogonalIdempotents_comaximalEquiv_symm_single`: the elements
+  restricting to `1` on one part and to `0` on the others are orthogonal idempotents, complete
+  for finitely many parts.
+* `TauCeti.CycloCompletion.comaximalEquiv_symm_single_ne_zero`: over a nontrivial ring, the
+  idempotent of a part containing a positive order is nonzero.
 * `TauCeti.CycloCompletion.not_isDomain_of_comaximal`: two different parts containing positive
   orders make `R[q]^S` fail to be a domain.
 
@@ -203,6 +213,37 @@ theorem restrict_comaximalEquiv_symm
     restrict R (hCS i) ((comaximalEquiv hC hCS hSC).symm y) = y i := by
   rw [← comaximalEquiv_apply hC hCS hSC, ContinuousAlgEquiv.apply_symm_apply]
 
+/-- The elements of `R[q]^S` restricting to `1` on one part and to `0` on all other parts are
+orthogonal idempotents. -/
+theorem orthogonalIdempotents_comaximalEquiv_symm_single [DecidableEq ι]
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) :
+    OrthogonalIdempotents fun i ↦ (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) := by
+  have he : OrthogonalIdempotents fun i ↦ (Pi.single i 1 : ∀ i, CycloCompletion R (C i)) :=
+    ⟨fun i ↦ by simp [IsIdempotentElem, ← Pi.single_mul], fun i j hij ↦ by
+      simp [← Pi.single_mul_left, Pi.single_eq_of_ne hij]⟩
+  exact he.map ((comaximalEquiv hC hCS hSC).symm :
+    (∀ i, CycloCompletion R (C i)) →+* CycloCompletion R S)
+
+/-- For finitely many parts, the elements of `R[q]^S` restricting to `1` on one part and to `0` on
+all other parts are complete orthogonal idempotents: they also sum to `1`. -/
+theorem completeOrthogonalIdempotents_comaximalEquiv_symm_single [Fintype ι] [DecidableEq ι]
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) :
+    CompleteOrthogonalIdempotents fun i ↦ (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) :=
+  (CompleteOrthogonalIdempotents.single fun i ↦ CycloCompletion R (C i)).map
+    ((comaximalEquiv hC hCS hSC).symm : (∀ i, CycloCompletion R (C i)) →+* CycloCompletion R S)
+
+/-- Over a nontrivial ring, the element of `R[q]^S` restricting to `1` on a part containing a
+positive order and to `0` on all other parts is nonzero. -/
+theorem comaximalEquiv_symm_single_ne_zero [DecidableEq ι] [Nontrivial R]
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) {i : ι} {m : ℕ} (hm : m ∈ C i) (hm0 : 0 < m) :
+    (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) ≠ 0 := by
+  have := nontrivial_of_pos (R := R) hm hm0
+  intro h
+  simpa using congrArg (restrict R (hCS i)) h
+
 /-- If two different parts `C i ⊆ S` covering `S`, with coprime cyclotomic polynomials across
 parts, contain positive orders, then `R[q]^S` is not a domain. -/
 theorem not_isDomain_of_comaximal
@@ -213,14 +254,10 @@ theorem not_isDomain_of_comaximal
   intro hS
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact false_of_nontrivial_of_subsingleton (CycloCompletion R S)
-  have := nontrivial_of_pos (R := R) hm hm0
-  have := nontrivial_of_pos (R := R) hn hn0
-  -- The idempotents supported on the parts `i` and `j` are nonzero with product zero.
-  have h0 : (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) *
-      (comaximalEquiv hC hCS hSC).symm (Pi.single j 1) = 0 := by
-    rw [← map_mul, ← Pi.single_mul_left, Pi.single_eq_of_ne hij, mul_zero, Pi.single_zero,
-      map_zero]
-  rcases mul_eq_zero.1 h0 with h | h <;> simp at h
+  rcases mul_eq_zero.1 ((orthogonalIdempotents_comaximalEquiv_symm_single hC hCS hSC).ortho hij)
+    with h | h
+  exacts [comaximalEquiv_symm_single_ne_zero hC hCS hSC hm hm0 h,
+    comaximalEquiv_symm_single_ne_zero hC hCS hSC hn hn0 h]
 
 /-- **Two-part comaximal decomposition**: if every cyclotomic polynomial of an order in `S` is
 coprime to every one of an order in `T`, then `R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` by the order
