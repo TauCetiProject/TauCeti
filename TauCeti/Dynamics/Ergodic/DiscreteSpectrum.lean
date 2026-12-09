@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.PurePoint
+import TauCeti.Analysis.Fourier.AddCircle
 
 /-!
 # Measure-preserving maps with discrete spectrum
@@ -17,10 +18,10 @@ A measure-preserving map `T` of `(X, μ)` acts on `L²(μ; ℂ)` by its Koopman 
 `L²(μ; ℂ)`, that is, when the pure point subspace of the Koopman isometry
 (`LinearIsometry.purePointSubspace`) is the whole space. Equivalently, the spectral measure of
 every `f ∈ L²(μ; ℂ)` is carried by a countable subset of the circle
-(`TauCeti.hasDiscreteSpectrum_iff`). Discrete spectrum is the opposite extreme to weak mixing, for
-which the constants are the only eigenfunctions. By the Halmos–von Neumann theorem (not proved
-here), ergodic invertible maps with discrete spectrum are classified by their groups of
-eigenvalues.
+(`TauCeti.hasDiscreteSpectrum_iff_forall_exists_countable_spectralMeasure_compl_eq_zero`).
+Discrete spectrum is the opposite extreme to weak mixing, for which the constants are the only
+eigenfunctions. By the Halmos–von Neumann theorem (not proved here), ergodic invertible maps with
+discrete spectrum are classified by their groups of eigenvalues.
 
 Rotations of the circle are the basic examples. For the rotation `x ↦ x + a` of
 `AddCircle q` with its Haar probability measure, the Fourier mode `eₙ = fourierLp 2 n` is an
@@ -69,7 +70,8 @@ theorem hasDiscreteSpectrum_iff_dense (hT : MeasurePreserving T μ μ) :
 /-- **Discrete spectrum and spectral measures.** A measure-preserving map has discrete spectrum
 exactly when the spectral measure of every `f ∈ L²(μ; ℂ)` for its Koopman isometry is carried by a
 countable subset of the circle. -/
-theorem hasDiscreteSpectrum_iff (hT : MeasurePreserving T μ μ) :
+theorem hasDiscreteSpectrum_iff_forall_exists_countable_spectralMeasure_compl_eq_zero
+    (hT : MeasurePreserving T μ μ) :
     HasDiscreteSpectrum T μ ↔ ∀ f : Lp ℂ 2 μ, ∃ S : Set Circle, S.Countable ∧
       (Lp.compMeasurePreservingₗᵢ ℂ T hT : Lp ℂ 2 μ →ₗᵢ[ℂ] Lp ℂ 2 μ).spectralMeasure f Sᶜ = 0 := by
   simp_rw [← LinearIsometry.mem_purePointSubspace_iff, ← Submodule.eq_top_iff']
@@ -80,23 +82,6 @@ end TauCeti
 namespace AddCircle
 
 variable {q : ℝ} [Fact (0 < q)]
-
-/-- The Fourier mode `eₙ = fourierLp 2 n` is an eigenfunction of the rotation `x ↦ x + a` of the
-circle, with eigenvalue `eₙ(a)`: `eₙ(x + a) = eₙ(a) eₙ(x)`. -/
-@[simp]
-theorem compMeasurePreserving_add_right_fourierLp (a : AddCircle q) (n : ℤ) :
-    Lp.compMeasurePreserving (· + a) (measurePreserving_add_right haarAddCircle a)
-      (fourierLp 2 n) = fourier n a • fourierLp 2 n := by
-  refine Lp.ext_iff.2 ?_
-  filter_upwards [Lp.coeFn_compMeasurePreserving (fourierLp 2 n)
-      (measurePreserving_add_right haarAddCircle a),
-    (measurePreserving_add_right haarAddCircle a).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_fourierLp 2 n),
-    Lp.coeFn_smul (fourier n a : ℂ) (fourierLp 2 n), coeFn_fourierLp (T := q) 2 n] with
-    x h₁ h₂ h₃ h₄
-  simp only [Function.comp_apply] at h₁ h₂
-  rw [h₁, h₂, h₃, Pi.smul_apply, h₄]
-  simp [toCircle_add, mul_comm]
 
 /-- The Fourier mode `eₙ` lies in the eigenspace of the Koopman isometry of the rotation
 `x ↦ x + a` for the eigenvalue `eₙ(a)`. -/

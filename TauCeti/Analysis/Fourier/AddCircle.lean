@@ -123,6 +123,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 * `TauCeti.fourierCoeff_comp_add_right`: translation by `θ` multiplies the `n`-th Fourier
   coefficient by `fourier n θ`; at the half period `fourier n (T / 2) = (-1) ^ n`
   (`TauCeti.fourier_coe_half_period`).
+* `AddCircle.compMeasurePreserving_add_right_fourierLp`: translating the `L²` mode `e_n` by `a`
+  multiplies it by `fourier n a`.
 * `ContinuousLinearMap.fourierCoeff_comp`, `ContinuousLinearMap.fourierCoeff_compLpL`: Fourier
   coefficients commute with continuous linear maps on integrable and `Lᵖ` functions.
 * `MeasureTheory.Integrable.fourierCoeff_piLp_apply`, `MeasureTheory.Lp.fourierCoeff_piLp_apply`:
@@ -455,6 +457,23 @@ theorem fourierCoeff_comp_add_right {E : Type*} [NormedAddCommGroup E] [NormedSp
   rw [fourier_apply_add, smul_smul]
   congr 1
   linear_combination -AddCircle.fourier (-n) x * fourier_neg_mul_fourier n θ
+
+/-- The Fourier mode `eₙ = fourierLp 2 n` is an eigenfunction of the rotation `x ↦ x + a` of the
+circle, with eigenvalue `eₙ(a)`: `eₙ(x + a) = eₙ(a) eₙ(x)`. -/
+@[simp]
+theorem _root_.AddCircle.compMeasurePreserving_add_right_fourierLp (a : AddCircle T) (n : ℤ) :
+    Lp.compMeasurePreserving (· + a) (measurePreserving_add_right haarAddCircle a)
+      (AddCircle.fourierLp 2 n) = AddCircle.fourier n a • AddCircle.fourierLp 2 n := by
+  refine Lp.ext_iff.2 ?_
+  filter_upwards [Lp.coeFn_compMeasurePreserving (AddCircle.fourierLp 2 n)
+      (measurePreserving_add_right haarAddCircle a),
+    (measurePreserving_add_right haarAddCircle a).quasiMeasurePreserving.ae_eq_comp
+      (AddCircle.coeFn_fourierLp 2 n),
+    Lp.coeFn_smul (AddCircle.fourier n a : ℂ) (AddCircle.fourierLp 2 n),
+    AddCircle.coeFn_fourierLp (T := T) 2 n] with
+    x h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₁ h₂
+  rw [h₁, h₂, h₃, Pi.smul_apply, h₄, smul_eq_mul, fourier_apply_add, mul_comm]
 
 /-- The Fourier coefficients of a difference of integrable functions. -/
 theorem fourierCoeff_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
