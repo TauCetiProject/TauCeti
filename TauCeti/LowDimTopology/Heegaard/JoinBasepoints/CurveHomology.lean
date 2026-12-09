@@ -91,13 +91,10 @@ theorem domainBoundary_mem_arcRelations_joinBasepoints
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (D : Region → ℤ) : H.domainBoundary D ∈ H.joinBasepoints.arcRelations := by
   have := Fintype.ofFinite Basepoint
-  -- the combination of the component domains with the multiplicities of `D` at the basepoints
-  set E := ∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z)
-  have hEz (z : Basepoint) : E (H.basepoint z) = D (H.basepoint z) :=
-    H.sum_smul_alphaComponentDomain_basepoint_apply_basepoint (ι := id) hz D z
-  obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_iff (D := D - E).2 fun z z' => by
-    simp [hEz]
-  have hE : H.domainBoundary E ∈ H.joinBasepoints.arcRelations := by
+  obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_sub_sum_smul_alphaComponentDomain hz D
+  -- the boundary of the combination of the component domains is a combination of `α`-curves
+  have hE : H.domainBoundary (∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z)) ∈
+      H.joinBasepoints.arcRelations := by
     refine H.joinBasepoints.curveCycles_le_arcRelations ?_
     rw [curveCycles_mapRegion, map_sum]
     exact sum_mem fun z _ => by
