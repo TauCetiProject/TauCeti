@@ -81,6 +81,10 @@ it never meets the topology of the disjoint union.
 
 ## References
 
+* R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper no. 14,
+  Lemma 4.2, pp. 7–8, for the set-chaining argument of
+  `TauCeti.IsMetricCoupling.measure_le_comp`.
 * A. Greven, P. Pfaffelhuber and A. Winter, *Convergence in distribution of random metric measure
   spaces (Λ-coalescent measure trees)*, Probab. Theory Related Fields 145 (2009), 285--322, §5,
   Definition 5.1 and Remark 5.2(ii), for the Gromov–Prokhorov metric as an infimum of Prokhorov
@@ -353,22 +357,13 @@ theorem IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le
       (letI := hg.pseudoEMetricSpace;
         levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)) := by
   let := (hf.comp hg).pseudoEMetricSpace
-  calc
-    levyProkhorovEDist (μ.map Sum.inl) (ρ.map Sum.inr) ≤
-        (⨅ a > (letI := hf.pseudoEMetricSpace;
-          levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)), a) +
-        (⨅ b > (letI := hg.pseudoEMetricSpace;
-          levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)), b) := by
-      refine ENNReal.le_iInf₂_add_iInf₂ fun a ha b hb ↦ ?_
-      obtain ⟨hf₁, hf₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf ha
-      obtain ⟨hg₁, hg₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hg hb
-      obtain ⟨h₁, h₂⟩ := hf.measure_le_comp hg hf₁ hf₂ hg₁ hg₂
-      exact levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf.comp hg) h₁ h₂
-    _ = (letI := hf.pseudoEMetricSpace;
-          levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)) +
-        (letI := hg.pseudoEMetricSpace;
-          levyProkhorovEDist (ν.map Sum.inl) (ρ.map Sum.inr)) := by
-      simp only [ENNReal.iInf_gt_eq_self]
+  refine (ENNReal.le_iInf₂_add_iInf₂ fun a ha b hb ↦ by
+    obtain ⟨hf₁, hf₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf ha
+    obtain ⟨hg₁, hg₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hg hb
+    obtain ⟨h₁, h₂⟩ := hf.measure_le_comp hg (μ := μ) (ν := ν) (ρ := ρ)
+      (a := a) (b := b) hf₁ hf₂ hg₁ hg₂
+    exact levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf.comp hg) h₁ h₂).trans_eq ?_
+  simp only [ENNReal.iInf_gt_eq_self]
 
 /-- The quantitative triangle inequality: Gromov–Prokhorov distances less than `a` and `b` give a
 distance at most `a + b`. -/
@@ -384,13 +379,10 @@ private theorem gromovProkhorovEDist_le_add_of_lt {ρ : Measure Z} {a b : ℝ≥
 measurable: the two metric couplings glue along the middle space. -/
 theorem gromovProkhorovEDist_triangle (μ : Measure X) (ν : Measure Y) (ρ : Measure Z) :
     gromovProkhorovEDist μ ρ ≤ gromovProkhorovEDist μ ν + gromovProkhorovEDist ν ρ := by
-  calc
-    gromovProkhorovEDist μ ρ ≤
-        (⨅ a > gromovProkhorovEDist μ ν, a) +
-          (⨅ b > gromovProkhorovEDist ν ρ, b) :=
-      ENNReal.le_iInf₂_add_iInf₂ fun _ ha _ hb ↦ gromovProkhorovEDist_le_add_of_lt ha hb
-    _ = gromovProkhorovEDist μ ν + gromovProkhorovEDist ν ρ := by
-      simp only [ENNReal.iInf_gt_eq_self]
+  simpa only [ENNReal.iInf_gt_eq_self] using
+    (ENNReal.le_iInf₂_add_iInf₂ (a := gromovProkhorovEDist μ ρ)
+      (f := fun a _ ↦ a) (g := fun b _ ↦ b) fun _ ha _ hb ↦
+        gromovProkhorovEDist_le_add_of_lt ha hb)
 
 end Triangle
 

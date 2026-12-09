@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import TauCeti.Topology.EMetricSpace.MetricCoupling
 
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Order.Compact
-import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Distances to sets
@@ -42,10 +40,7 @@ points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
 The Hausdorff extended distance between `range T` and `range S` is
 `max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
-(`Metric.hausdorffEDist_range_eq_max`). For metric couplings, the same formula applies to the two
-carriers in the glued space (`TauCeti.IsMetricCoupling.hausdorffEDist_range_inl_inr`), and the
-Hausdorff edistance of the carriers for a composite coupling is at most the sum of those for the
-two couplings (`TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`).
+(`Metric.hausdorffEDist_range_eq_max`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -397,39 +392,3 @@ above the endpoint. -/
       using infEDist_le_edist_of_mem (x := x) (mem_Iic.mpr (le_refl c))
   · rw [edist_dist, Real.dist_eq]
     exact ENNReal.ofReal_le_ofReal ((sub_le_sub_left hy x).trans (le_abs_self _))
-
-namespace TauCeti
-
-universe u v w
-
-variable {X : Type u} {Y : Type v} {Z : Type w}
-
-open Metric Set
-
-/-- **The Hausdorff term of a metric coupling.** In `X ⊕ Y` glued by `f`, the Hausdorff edistance
-between the two carriers is `max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)`. -/
-theorem IsMetricCoupling.hausdorffEDist_range_inl_inr [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
-    letI := hf.pseudoEMetricSpace
-    hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) =
-      max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) := by
-  let := hf.pseudoEMetricSpace
-  rw [hausdorffEDist_range_eq_max]
-  simp only [hf.pseudoEMetricSpace_edist_inl_inr]
-
-/-- The Hausdorff edistance between the carriers for a composite coupling is at most the sum of
-those for the two couplings. -/
-theorem IsMetricCoupling.hausdorffEDist_comp_le [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
-    [PseudoEMetricSpace Z] {f : X → Y → ℝ≥0∞} {g : Y → Z → ℝ≥0∞}
-    (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
-    letI := (hf.comp hg).pseudoEMetricSpace
-    hausdorffEDist (range (Sum.inl : X → X ⊕ Z)) (range Sum.inr) ≤
-      (letI := hf.pseudoEMetricSpace
-       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr)) +
-      (letI := hg.pseudoEMetricSpace
-       hausdorffEDist (range (Sum.inl : Y → Y ⊕ Z)) (range Sum.inr)) := by
-  let := (hf.comp hg).pseudoEMetricSpace
-  simp only [IsMetricCoupling.hausdorffEDist_range_inl_inr]
-  exact ENNReal.max_iSup_iInf_comp_le
-
-end TauCeti

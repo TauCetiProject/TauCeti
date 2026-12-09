@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.Topology.MetricSpace.HausdorffDistance
+
+import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Metric couplings of two extended pseudometric spaces
@@ -62,6 +65,9 @@ coupling or identically `∞`.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
 * `TauCeti.IsMetricCoupling.continuous`: joint continuity of the cross distances.
 * `TauCeti.IsMetricCoupling.isOpen_setOf_exists_lt`: cross thickenings are open.
+* `TauCeti.IsMetricCoupling.hausdorffEDist_range_inl_inr` and
+  `TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`: the Hausdorff edistance between the two
+  carriers, and its subadditivity under composition.
 
 ## References
 
@@ -297,6 +303,31 @@ theorem comp (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
       _ ≤ g y z + (edist y y' + g y' z') := by gcongr; exact hg.le_edist_add_left y y' z'
       _ ≤ g y z + ((f x y + f x y') + g y' z') := by gcongr; exact hf.edist_right_le x y y'
       _ = f x y + g y z + (f x y' + g y' z') := by ring
+
+open Metric Set in
+/-- **The Hausdorff term of a metric coupling.** In `X ⊕ Y` glued by `f`, the Hausdorff edistance
+between the two carriers is `max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)`. -/
+theorem hausdorffEDist_range_inl_inr (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) =
+      max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) := by
+  let := hf.pseudoEMetricSpace
+  rw [hausdorffEDist_range_eq_max]
+  simp only [hf.pseudoEMetricSpace_edist_inl_inr]
+
+open Metric Set in
+/-- The Hausdorff edistance between the carriers for a composite coupling is at most the sum of
+those for the two couplings. -/
+theorem hausdorffEDist_comp_le (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
+    letI := (hf.comp hg).pseudoEMetricSpace
+    hausdorffEDist (range (Sum.inl : X → X ⊕ Z)) (range Sum.inr) ≤
+      (letI := hf.pseudoEMetricSpace
+       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr)) +
+      (letI := hg.pseudoEMetricSpace
+       hausdorffEDist (range (Sum.inl : Y → Y ⊕ Z)) (range Sum.inr)) := by
+  let := (hf.comp hg).pseudoEMetricSpace
+  simp only [hausdorffEDist_range_inl_inr]
+  exact ENNReal.max_iSup_iInf_comp_le
 
 end IsMetricCoupling
 
