@@ -64,6 +64,8 @@ It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback co
   cohomology ring, which is commutative.
 * `TopCat.singularCohomologyAlgHom`, `TopCat.evenSingularCohomologyAlgHom`: the pullbacks along a
   continuous map, as `k`-algebra homomorphisms.
+* `TopCat.evenSingularCohomologyAlgEquiv`: the isomorphism of even cohomology rings induced by an
+  isomorphism of spaces.
 * `TopCat.singularCohomologyPow a d h`: the cup power `aᵈ ∈ Hⁿ(X; k)` of `a ∈ Hᵐ(X; k)`, for
   `h : d * m = n`.
 
@@ -472,6 +474,27 @@ theorem evenSingularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       (evenSingularCohomologyAlgHom f).comp (evenSingularCohomologyAlgHom g) := by
   ext i a : 2
   simp [lof_eq_of, singularCohomologyMap_comp]
+
+/-- **An isomorphism of spaces induces an isomorphism of even cohomology rings**: for
+`e : X ≅ Y`, the pullbacks along `e.hom` and `e.inv` are inverse isomorphisms of commutative
+`k`-algebras `⨁ i, H²ⁱ(Y; k) ≃ ⨁ i, H²ⁱ(X; k)`. -/
+def evenSingularCohomologyAlgEquiv (e : X ≅ Y) :
+    (⨁ i, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+        Type w)) ≃ₐ[k]
+      ⨁ i, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+        Type w) :=
+  AlgEquiv.ofAlgHom (evenSingularCohomologyAlgHom e.hom) (evenSingularCohomologyAlgHom e.inv)
+    (by rw [← evenSingularCohomologyAlgHom_comp, e.hom_inv_id, evenSingularCohomologyAlgHom_id])
+    (by rw [← evenSingularCohomologyAlgHom_comp, e.inv_hom_id, evenSingularCohomologyAlgHom_id])
+
+/-- The isomorphism of even cohomology rings induced by `e : X ≅ Y` is the pullback along
+`e.hom`. -/
+@[simp]
+theorem evenSingularCohomologyAlgEquiv_apply (e : X ≅ Y)
+    (y : ⨁ i, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+      Type w)) :
+    evenSingularCohomologyAlgEquiv e y = evenSingularCohomologyAlgHom e.hom y :=
+  (rfl)
 
 end Naturality
 
