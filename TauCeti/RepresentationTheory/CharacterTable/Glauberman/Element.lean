@@ -44,33 +44,38 @@ variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Gro
 
 /-- **Glauberman's sign at one acting element** (Glauberman 1968, Corollary 4).
 For any `a : S`, the canonical extension on `a C_Γ(a)` is a signed irreducible character of
-`C_Γ(a)`. No cyclicity or solvability of `S` is required. -/
+`C_Γ(a)`, assuming only that `|Γ|` is coprime to `|⟨a⟩|`. No cyclicity or solvability of
+`S` is required. -/
 theorem IsCanonicalExtension.exists_sign_mul_irreducibleCharacter_zpowers
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ irreducibleCharacters k Γ)
-    (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) (a : S) :
+    (a : S) (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
+    (hχ : χ ∈ irreducibleCharacters k Γ)
+    (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) :
     ∃ (ε : ℤˣ) (β : FixedPoints.subgroup (zpowers a) Γ → k),
       β ∈ irreducibleCharacters k _ ∧
         ∀ t : FixedPoints.subgroup (zpowers a) Γ,
           ψ (inr a * inl (t : Γ)) = ((ε : ℤ) : k) * β t := by
-  have hcop' := hcop.coprime_dvd_right (zpowers a).card_subgroup_dvd_card
   have hres := hψ.comp_map (zpowers a).subtype hχ
   -- The restricted action's homomorphism is the composite with the subgroup inclusion.
   have hres' : IsCanonicalExtension (MulDistribMulAction.toMulAut (zpowers a) Γ) χ
-      (ψ ∘ SemidirectProduct.map (MonoidHom.id Γ) (zpowers a).subtype fun _ => rfl) := hres
+      (ψ ∘ SemidirectProduct.map (MonoidHom.id Γ) (zpowers a).subtype
+        (fun _ => (MonoidHom.id_comp _).trans (MonoidHom.comp_id _).symm)) := hres
   have hgen : zpowers (⟨a, mem_zpowers a⟩ : zpowers a) = ⊤ := by
     apply Subgroup.map_injective (zpowers a).subtype_injective
     simp
-  obtain ⟨ε, β, hβ, h⟩ := hres'.exists_sign_mul_irreducibleCharacter hcop' hχ hgen
+  obtain ⟨ε, β, hβ, h⟩ := hres'.exists_sign_mul_irreducibleCharacter hcop hχ hgen
   -- The semidirect-product map includes both coordinates into the original product.
-  exact ⟨ε, β, hβ, fun t => h t⟩
+  refine ⟨ε, β, hβ, fun t => ?_⟩
+  simpa only [Function.comp_apply, map_mul, SemidirectProduct.map_inl,
+    SemidirectProduct.map_inr, MonoidHom.id_apply, Subgroup.coe_subtype] using h t
 
-/-- The canonical extension of an invariant irreducible character under a coprime action
-never vanishes on the acting factor. -/
+/-- The canonical extension of an invariant irreducible character does not vanish at an
+acting element whose order is coprime to `|Γ|`. -/
 theorem IsCanonicalExtension.apply_inr_ne_zero
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ irreducibleCharacters k Γ)
-    (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) (a : S) :
+    (a : S) (hcop : (Nat.card Γ).Coprime (Nat.card (zpowers a)))
+    (hχ : χ ∈ irreducibleCharacters k Γ)
+    (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) :
     ψ (inr a) ≠ 0 := by
-  obtain ⟨ε, β, hβ, h⟩ := hψ.exists_sign_mul_irreducibleCharacter_zpowers hcop hχ a
+  obtain ⟨ε, β, hβ, h⟩ := hψ.exists_sign_mul_irreducibleCharacter_zpowers a hcop hχ
   simpa using (h 1).trans_ne (mul_ne_zero (Int.cast_ne_zero.2 (Units.ne_zero ε))
     (apply_one_ne_zero_of_mem_irreducibleCharacters hβ))
 
