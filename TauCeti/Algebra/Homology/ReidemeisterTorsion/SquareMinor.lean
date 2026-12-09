@@ -24,7 +24,12 @@ need not map `Dⱼ₊₁` into the span of `Eⱼ`.
 If every square minor is invertible, then `C` is acyclic
 (`HomologicalComplex.acyclic_of_det_torsionMinor_ne_zero`): in each degree `j` the boundaries
 `d (Dⱼ₊₁)` and the vectors `Dⱼ` form a basis of `Cⱼ`, whose matrix with respect to `c j` is
-block triangular with diagonal blocks the square minor and the identity. Applied to these boundary
+block triangular with diagonal blocks the square minor and the identity. Conversely, the bases of
+an acyclic complex can be reordered so that every square minor is invertible
+(`HomologicalComplex.exists_det_squareMinor_reindex_ne_zero`): take for `Dⱼ` basis vectors whose
+classes form a basis of the quotient of `Cⱼ` by the boundaries. So a complex is acyclic exactly when
+it has a nonvanishing square-minor chart after reordering its bases
+(`HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`). Applied to these boundary
 bases and to the lifts `Dⱼ₊₁`, the defining alternating product of the torsion becomes a product of
 minors. For a bounded complex this gives the *square-minor formula*
 (`HomologicalComplex.reidemeisterTorsion_eq_finprod_det_torsionMinor`)
@@ -62,12 +67,19 @@ hypothesis. The two-periodic square-minor formula in
   `squareMinorBoundaryBasis` and the lifts `squareMinorLift` is the determinant of a square minor.
 * `HomologicalComplex.acyclic_of_det_torsionMinor_ne_zero`: a complex whose square minors are all
   invertible is acyclic.
+* `HomologicalComplex.exists_det_squareMinor_reindex_ne_zero`: conversely, for a shape whose
+  differentials go from `i + 1` to `i`, the bases of an acyclic complex can be reordered so that
+  all square minors are invertible.
+* `HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`: a `ℤ`-graded complex is
+  acyclic exactly when its square minors are invertible after reordering its bases.
 * `HomologicalComplex.reidemeisterTorsion_eq_finprod_det_torsionMinor`: the square-minor formula.
 
 ## References
 
 * V. Turaev, *Introduction to Combinatorial Torsions*, Birkhäuser 2001, Chapter I, Section 2
   (matrices and τ-chains).
+* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
+  209–244, Appendix A, Proposition A.2 (existence of invertible minors for acyclic complexes).
 * J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), 358–426.
 -/
 
@@ -135,6 +147,10 @@ private theorem splitEquiv_inl (i : ι) (r : Fin (q i)) :
 private theorem splitEquiv_inr (i : ι) (k : Fin (p i)) :
     splitEquiv hn i (.inr k) = Fin.cast (hn i).symm (Fin.natAdd (q i) k) :=
   rfl
+
+private theorem splitEquiv_symm_cast_natAdd (i : ι) (k : Fin (p i)) :
+    (splitEquiv hn i).symm (Fin.cast (hn i).symm (Fin.natAdd (q i) k)) = .inr k := by
+  rw [← splitEquiv_inr hn, Equiv.symm_apply_apply]
 
 /-- The family of `Cᵢ` made of the boundaries `d (Dⱼ)` followed by the block `Dᵢ` of `c i`. -/
 private def minorFamily (i j : ι) (h : p j = q i) : Fin (q i) ⊕ Fin (p i) → C.X i :=
@@ -266,6 +282,135 @@ theorem coe_squareMinorBoundaryBasis {i j k : ι} {h₁ : p j = q k} {h₀ : p i
 
 end General
 
+/-! ### Every acyclic complex has a nonvanishing square-minor chart
+
+Conversely to `exactAt_of_det_squareMinor_ne_zero`, the bases of an acyclic complex can be
+reordered so that all square minors are invertible. Write `Bᵢ` for the boundaries in degree `i`.
+Choose in each degree `i` basis vectors `Dᵢ` whose classes form a basis of `Cᵢ ⧸ Bᵢ`. By
+exactness, `d : Cᵢ₊₁ → Cᵢ` is injective on the span of `Dᵢ₊₁`, which is a complement of the cycles,
+so `d (Dᵢ₊₁)` is a basis of `Bᵢ`, and `d (Dᵢ₊₁)` followed by `Dᵢ` is a basis of `Cᵢ`. Moving `Dᵢ`
+to the end of the basis of `Cᵢ` makes this the family whose determinant is the square minor.
+
+The statement is for a shape in which the differentials go from `i + 1` to `i`, as for chain
+complexes graded by `ℤ` and for two-periodic complexes. -/
+
+section Existence
+
+variable {ι : Type*} [Add ι] [One ι] {cs : ComplexShape ι}
+  {C : HomologicalComplex (ModuleCat F) cs} {n : ι → ℕ}
+
+/-- An injective family `a` of indices of `Fin m`, enumerated by `e : Fin p ≃ κ`, can be moved to
+the second block of `Fin q ⊕ Fin p` by a reordering of `Fin m`, when `m = q + p`. -/
+private theorem exists_equiv_sum_inr {m q p : ℕ} (hm : m = q + p) {κ : Type*}
+    (e : Fin p ≃ κ) {a : κ → Fin m} (ha : Function.Injective a) :
+    ∃ τ : Fin q ⊕ Fin p ≃ Fin m, ∀ k, τ (.inr k) = a (e k) := by
+  classical
+  let _ : Fintype κ := .ofEquiv _ e
+  have hS : Fintype.card (Set.range a) = p := by
+    rw [Set.card_range_of_injective ha, ← Fintype.card_congr e, Fintype.card_fin]
+  have hSc : Fintype.card ((Set.range a)ᶜ : Set (Fin m)) = q := by
+    rw [Fintype.card_compl_set, hS, Fintype.card_fin]
+    omega
+  refine ⟨(Equiv.sumCongr (Fintype.equivFinOfCardEq hSc).symm (e.trans (.ofInjective a ha))).trans
+    ((Equiv.sumComm _ _).trans (Equiv.Set.sumCompl _)), fun k ↦ ?_⟩
+  simp
+
+variable (hrel : ∀ i, cs.Rel (i + 1) i) (hC : C.Acyclic) (c : ∀ i, Basis (Fin (n i)) F (C.X i))
+include hrel hC
+
+omit hrel hC in
+/-- In each degree `i` some of the basis vectors of `c i` have classes forming a basis of the
+quotient of `Cᵢ` by the boundaries. -/
+private theorem exists_linearIndependent_mkQ (i : ι) :
+    ∃ (κ : Type) (_ : Fintype κ) (a : κ → Fin (n i)), Function.Injective a ∧
+      LinearIndependent F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a) ∧
+      Submodule.span F (Set.range ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a)) = ⊤ := by
+  obtain ⟨κ, a, ha, hspan, hli⟩ :=
+    exists_linearIndependent' F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i)
+  refine ⟨κ, Fintype.ofInjective a ha, a, ha, hli, ?_⟩
+  rw [← Function.comp_assoc, hspan, Set.range_comp, Submodule.span_image, (c i).span_eq,
+    Submodule.map_top, Submodule.range_mkQ]
+
+/-- If the classes of the basis vectors `a'` of `Cᵢ₊₁` form a basis of `Cᵢ₊₁ ⧸ Bᵢ₊₁` and those of
+the basis vectors `a` of `Cᵢ` form a basis of `Cᵢ ⧸ Bᵢ`, then the images under `d` of the first,
+followed by the second, form a basis of `Cᵢ`. -/
+private theorem isBasis_sumElim (i : ι) {κ' κ : Type} {a' : κ' → Fin (n (i + 1))}
+    {a : κ → Fin (n i)}
+    (hli' : LinearIndependent F
+      ((LinearMap.range (C.d (i + 1 + 1) (i + 1)).hom).mkQ ∘ c (i + 1) ∘ a'))
+    (hsp' : Submodule.span F
+      (Set.range ((LinearMap.range (C.d (i + 1 + 1) (i + 1)).hom).mkQ ∘ c (i + 1) ∘ a')) = ⊤)
+    (hli : LinearIndependent F ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a))
+    (hsp : Submodule.span F (Set.range ((LinearMap.range (C.d (i + 1) i).hom).mkQ ∘ c i ∘ a)) =
+      ⊤) :
+    LinearIndependent F (Sum.elim (fun k ↦ (C.d (i + 1) i).hom (c (i + 1) (a' k))) (c i ∘ a)) ∧
+      Submodule.span F
+        (Set.range (Sum.elim (fun k ↦ (C.d (i + 1) i).hom (c (i + 1) (a' k))) (c i ∘ a))) =
+        ⊤ := by
+  set d := (C.d (i + 1) i).hom
+  set W := LinearMap.range d
+  set W' := LinearMap.range (C.d (i + 1 + 1) (i + 1)).hom
+  have hW' : W' ≤ LinearMap.ker d := by
+    rintro _ ⟨y, rfl⟩
+    simp [d, d_comp_d_apply]
+  -- The vectors `a'` span a complement of `W' = ker d`, on which `d` is injective.
+  have hdisj : Disjoint (Submodule.span F (Set.range (c (i + 1) ∘ a'))) (LinearMap.ker d) := by
+    have := Submodule.range_ker_disjoint hli'
+    rw [Submodule.ker_mkQ] at this
+    exact this.mono_right <| (ShortComplex.moduleCat_exact_iff_ker_sub_range _).1 <|
+      (C.exactAt_iff' _ _ _ (cs.prev_eq' (hrel _)) (cs.next_eq' (hrel _))).1 (hC (i + 1))
+  have hdli : LinearIndependent F (d ∘ c (i + 1) ∘ a') := (hli'.of_comp _).map hdisj
+  -- The images `d (a')` span `W`.
+  have hsup' : W' ⊔ Submodule.span F (Set.range (c (i + 1) ∘ a')) = ⊤ := by
+    rw [← Submodule.map_mkQ_eq_top, ← Submodule.span_image, ← Set.range_comp]
+    exact hsp'
+  have hWle : W ≤ Submodule.span F (Set.range (d ∘ c (i + 1) ∘ a')) := by
+    rw [show W = Submodule.map d ⊤ from (Submodule.map_top d).symm, ← hsup', Submodule.map_sup,
+      LinearMap.le_ker_iff_map.1 hW', bot_sup_eq, Submodule.map_span, ← Set.range_comp]
+  refine ⟨LinearIndependent.sumElim_of_quotient (M' := W) (f := fun k ↦ ⟨_, ⟨_, rfl⟩⟩)
+    (.of_comp W.subtype hdli) _ hli, eq_top_iff.2 ?_⟩
+  have hsup : W ⊔ Submodule.span F (Set.range (c i ∘ a)) = ⊤ := by
+    rw [← Submodule.map_mkQ_eq_top, ← Submodule.span_image, ← Set.range_comp]
+    exact hsp
+  rw [← hsup, Set.Sum.elim_range]
+  exact sup_le (hWle.trans (Submodule.span_mono Set.subset_union_left))
+    (Submodule.span_mono Set.subset_union_right)
+
+/-- **Every acyclic complex has a nonvanishing square-minor chart.** Let `C` be an acyclic complex
+of vector spaces, for a shape in which the differentials go from `i + 1` to `i`, with finite
+ordered bases `c i`. Then the bases can be reordered by permutations `σ i`, and split into a first
+block of `q i` vectors followed by a second block of `p i` vectors with `p (i + 1) = q i`, so that
+every square minor of `d : Cᵢ₊₁ → Cᵢ` in the reordered bases is invertible. -/
+theorem exists_det_squareMinor_reindex_ne_zero :
+    ∃ (q p : ι → ℕ) (hn : ∀ i, n i = q i + p i) (hpq : ∀ i, p (i + 1) = q i)
+      (σ : ∀ i, Equiv.Perm (Fin (n i))),
+      ∀ i, (squareMinor (fun i ↦ (c i).reindex (σ i)) hn i (i + 1) (hpq i)).det ≠ 0 := by
+  classical
+  choose κ hκ a ha hli hsp using exists_linearIndependent_mkQ c
+  set p : ι → ℕ := fun i ↦ Fintype.card (κ i)
+  have hbasis (i : ι) := isBasis_sumElim hrel hC c i (hli (i + 1)) (hsp (i + 1)) (hli i) (hsp i)
+  have hn (i : ι) : n i = p (i + 1) + p i := by
+    rw [← Fintype.card_sum, ← Module.finrank_eq_card_basis (.mk (hbasis i).1 (hbasis i).2.ge),
+      Module.finrank_eq_card_basis (c i), Fintype.card_fin]
+  choose τ hτ using fun i ↦ exists_equiv_sum_inr (hn i) (Fintype.equivFin (κ i)).symm (ha i)
+  refine ⟨fun i ↦ p (i + 1), p, hn, fun _ ↦ rfl,
+    fun i ↦ ((splitEquiv hn i).symm.trans (τ i)).symm, fun i ↦ ?_⟩
+  -- The family whose determinant is the square minor is the basis of `isBasis_sumElim`,
+  -- reindexed along the enumerations of the chosen vectors.
+  have hfam : minorFamily (fun i ↦ (c i).reindex (((splitEquiv hn i).symm.trans (τ i)).symm)) hn
+      i (i + 1) rfl = Sum.elim (fun k ↦ (C.d (i + 1) i).hom (c (i + 1) (a (i + 1) k)))
+        (c i ∘ a i) ∘ Equiv.sumCongr (Fintype.equivFin (κ (i + 1))).symm
+          (Fintype.equivFin (κ i)).symm := by
+    ext (r | k)
+    · simp [minorFamily, splitEquiv_symm_cast_natAdd, hτ]
+    · simp [minorFamily, hτ]
+  rw [← det_minorFamily, ← isUnit_iff_ne_zero, ← Basis.is_basis_iff_det, hfam]
+  refine ⟨(hbasis i).1.comp _ (Equiv.injective _), ?_⟩
+  rw [Set.range_comp, Set.range_eq_univ.2 (Equiv.surjective _), Set.image_univ]
+  exact (hbasis i).2
+
+end Existence
+
 /-! ### Chain complexes graded by `ℤ` -/
 
 variable {C : ChainComplex (ModuleCat F) ℤ} {n q p : ℤ → ℕ}
@@ -303,6 +448,17 @@ theorem acyclic_of_det_torsionMinor_ne_zero : C.Acyclic := fun i ↦ by
   simp only [torsionMinor_eq_squareMinor] at hA
   simpa using exactAt_of_det_squareMinor_ne_zero (c := c) (hn := hn) (j := i - 1 + 1)
     (by simp) (by simp) (hA (i - 1 + 1)) (hA (i - 1))
+
+omit hA in
+/-- **Acyclicity through square minors.** A `ℤ`-graded complex with finite ordered bases `c i` is
+acyclic exactly when, after reordering the bases by permutations `σ i` and splitting them into
+blocks of `q i` and `p i` vectors with `p (j + 1) = q j`, every square minor is invertible. -/
+theorem acyclic_iff_exists_det_torsionMinor_ne_zero (c : ∀ i, Basis (Fin (n i)) F (C.X i)) :
+    C.Acyclic ↔ ∃ (q p : ℤ → ℕ) (hn : ∀ i, n i = q i + p i) (hpq : ∀ j, p (j + 1) = q j)
+      (σ : ∀ i, Equiv.Perm (Fin (n i))),
+      ∀ j, (torsionMinor (fun i ↦ (c i).reindex (σ i)) hn hpq j).det ≠ 0 :=
+  ⟨fun hC ↦ exists_det_squareMinor_reindex_ne_zero (fun _ ↦ rfl) hC c,
+    fun ⟨_, _, _, _, _, hA⟩ ↦ acyclic_of_det_torsionMinor_ne_zero hA⟩
 
 /-- **The square-minor formula.** Let `C` be a bounded complex with bases `c i`, each split by
 `hn` into a first block `Eᵢ` of `q i` vectors followed by a second block `Dᵢ` of `p i` vectors,
