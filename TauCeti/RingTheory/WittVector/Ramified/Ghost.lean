@@ -53,6 +53,9 @@ are the case `Q = X ^ q` of those in `TauCeti.RingTheory.WittVector.Ramified.Twi
 * `TauCeti.ramifiedGhost_injective`: the ghost map is injective when `π` is a nonzerodivisor.
 * `TauCeti.not_injective_ramifiedGhost_of_algebraMap_eq_zero`: it is not injective when `π` maps
   to `0` in a nontrivial algebra.
+* `TauCeti.dvd_sub_of_forall_le_pow_succ_dvd_ramifiedGhost_sub`: if `π ∣ q` and `π` is a
+  nonzerodivisor, ghost components congruent modulo `π ^ (k + 1)` for `k ≤ n` force the
+  coordinates up to `n` to be congruent modulo `π`.
 * `TauCeti.exists_ramifiedGhost_eq_iff`: the ramified Dwork criterion for the ghost image.
 * `TauCeti.exists_ramifiedGhost_natCard_residueField_eq_iff`: the criterion over a local ring
   whose maximal ideal lies in `(π)`, with `q = Nat.card` of the residue field. This is zero when
@@ -197,6 +200,45 @@ theorem pow_succ_dvd_ramifiedGhost_sub_ramifiedGhost (hq : algebraMap O A π ∣
     algebraMap O A π ^ (n + 1) ∣ ramifiedGhost π q n x - ramifiedGhost π q n y := by
   simpa only [twistedGhost_X_pow] using
     pow_succ_dvd_twistedGhost_sub_twistedGhost hq map_X_pow_eq_X_pow h
+
+/-- Conversely, if `π ∣ q`, `π` is a nonzerodivisor of `A`, and `w_k(x) ≡ w_k(y)` modulo
+`π ^ (k + 1)` for every `k ≤ n`, then `x_k ≡ y_k` modulo `π` for every `k ≤ n`. -/
+theorem dvd_sub_of_forall_le_pow_succ_dvd_ramifiedGhost_sub (hq : algebraMap O A π ∣ (q : A))
+    (hπ : algebraMap O A π ∈ nonZeroDivisors A) {n : ℕ} {x y : ℕ → A}
+    (h : ∀ k ≤ n, algebraMap O A π ^ (k + 1) ∣ ramifiedGhost π q k x - ramifiedGhost π q k y) :
+    ∀ k ≤ n, algebraMap O A π ∣ x k - y k := by
+  induction n with
+  | zero => simpa using h 0 le_rfl
+  | succ m ih =>
+    have ih := ih fun k hk ↦ h k (hk.trans m.le_succ)
+    intro k hk
+    rcases hk.lt_or_eq with hk | rfl
+    · exact ih k (Nat.lt_succ_iff.1 hk)
+    -- The terms of `w_{m+1}` before the last one agree modulo `π ^ (m + 2)`: they are those of
+    -- `w_{m+1}` at the sequences with last coordinate replaced by `0`.
+    set π' := algebraMap O A π
+    have hlow : π' ^ (m + 2) ∣ ramifiedGhost π q m (fun i ↦ x i ^ q) -
+        ramifiedGhost π q m (fun i ↦ y i ^ q) := by
+      have key := pow_succ_dvd_ramifiedGhost_sub_ramifiedGhost (n := m + 1) hq
+        (x := Function.update x (m + 1) 0) (y := Function.update y (m + 1) 0) fun i hi ↦ by
+          rcases hi.lt_or_eq with hi | rfl
+          · have hi' : i ≠ m + 1 := hi.ne
+            simpa [Function.update_of_ne hi'] using ih i (Nat.lt_succ_iff.1 hi)
+          · simp
+      have hcongr (z : ℕ → A) : ramifiedGhost π q m (fun i ↦ Function.update z (m + 1) 0 i ^ q) =
+          ramifiedGhost π q m (fun i ↦ z i ^ q) :=
+        ramifiedGhost_congr fun i hi ↦ by
+          rw [Function.update_of_ne (by omega)]
+      simpa [ramifiedGhost_succ, hcongr] using key
+    have hfull := h (m + 1) le_rfl
+    rw [ramifiedGhost_succ, ramifiedGhost_succ] at hfull
+    have hlast : π' ^ (m + 1) * π' ∣ π' ^ (m + 1) * (x (m + 1) - y (m + 1)) := by
+      rw [← pow_succ, mul_sub]
+      convert dvd_sub hfull hlow using 1
+      ring
+    obtain ⟨c, hc⟩ := hlast
+    exact ⟨c, (mul_cancel_left_mem_nonZeroDivisors (pow_mem hπ (m + 1))).1
+      (hc.trans (mul_assoc _ _ _))⟩
 
 /-- If `π ∣ q` and `σ` lifts `a ↦ a ^ q` modulo `π`, then every sequence of ghost components
 satisfies Dwork's congruence `w_{n+1}(x) ≡ σ (w_n(x))` modulo `π ^ (n + 1)`. -/
