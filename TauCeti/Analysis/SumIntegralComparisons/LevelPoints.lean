@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Sums over level points of an antitone function
@@ -16,14 +15,12 @@ Let `F` be antitone on `(0, ∞)`. Points `t n > 0`, `n ∈ ℤ`, at which `F` t
 values `l e ^ (-n a)`, with `a, l > 0`, are *level points* of `F`. A sum of powers of the
 `t n` is controlled by an integral of `F` against `ds / s`: writing `t n ^ P₀` as an integral
 over `(0, t n]`, only the levels `l e ^ (-n a) ≤ F(s)` contribute at a point `s`, and these form
-the tail of a geometric series. This is how the second mean of real interpolation with an
-infinite exponent is bounded by the `K`-method norm, after Lions and Peetre.
+the tail of a geometric series. Level points of a continuous such `F` exist by
+`ContinuousOn.exists_monotone_eq_of_antitoneOn`. This is how the second mean of real
+interpolation with an infinite exponent is bounded by the `K`-method norm, after Lions and Peetre.
 
 ## Main declarations
 
-* `ContinuousOn.exists_monotone_eq_of_antitoneOn`: a continuous function, antitone on `(0, ∞)`,
-  tending to `∞` at `0` and to `0` at `∞`, attains a strictly antitone family of positive values
-  along a monotone family of positive points.
 * `TauCeti.tsum_indicator_ofReal_exp_le`: the terms `e ^ (-n P₀)` over indices with
   `e ^ (-n a) ≤ y` sum to at most `y ^ (P₀ / a) / (1 - e ^ (-P₀))`.
 * `TauCeti.mul_inv_one_sub_exp_neg_le`: `P₀ / (1 - e ^ (-P₀)) ≤ 2 ^ P₀` for `P₀ ≥ 1`.
@@ -41,32 +38,6 @@ public section
 
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
-
-/-- **Level points.** Let `F` be continuous and antitone on `(0, ∞)`, tending to `∞` at `0` and
-to `0` at `∞`. Then every strictly antitone family `y` of positive values is attained along a
-monotone family of positive points: `F (t i) = y i` with `t i > 0` and `t` monotone. -/
-theorem ContinuousOn.exists_monotone_eq_of_antitoneOn {ι : Type*} [PartialOrder ι] {F : ℝ → ℝ}
-    (hcont : ContinuousOn F (Ioi 0)) (hanti : AntitoneOn F (Ioi 0))
-    (h0 : Tendsto F (𝓝[>] 0) atTop) (hinf : Tendsto F atTop (𝓝 0)) {y : ι → ℝ}
-    (hy : ∀ i, 0 < y i) (hyanti : StrictAnti y) :
-    ∃ t : ι → ℝ, (∀ i, 0 < t i) ∧ (∀ i, F (t i) = y i) ∧ Monotone t := by
-  -- the intermediate value theorem on `[r, s]` with `F r ≥ y i > F s`
-  have hex (i : ι) : ∃ t, 0 < t ∧ F t = y i := by
-    obtain ⟨r, hyr, hr⟩ :=
-      ((h0.eventually (eventually_ge_atTop (y i))).and self_mem_nhdsWithin).exists
-    obtain ⟨s, hsy, hrs⟩ :=
-      ((hinf.eventually (gt_mem_nhds (hy i))).and (eventually_gt_atTop r)).exists
-    obtain ⟨t, ht, hFt⟩ := intermediate_value_Icc' hrs.le
-      (hcont.mono fun t ht ↦ lt_of_lt_of_le hr ht.1) ⟨hsy.le, hyr⟩
-    exact ⟨t, lt_of_lt_of_le hr ht.1, hFt⟩
-  choose t ht hFt using hex
-  refine ⟨t, ht, hFt, fun i j hij ↦ le_of_not_gt fun h ↦ ?_⟩
-  -- the values decrease strictly, while `F` is antitone
-  rcases hij.eq_or_lt with rfl | hij
-  · exact lt_irrefl _ h
-  · have hle := hanti (ht j) (ht i) h.le
-    rw [hFt, hFt] at hle
-    exact (hyanti hij).not_ge hle
 
 namespace TauCeti
 

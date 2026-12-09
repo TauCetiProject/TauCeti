@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
 import TauCeti.Analysis.SumIntegralComparisons.LevelPoints
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Analysis.SpecialFunctions.Log.Floor
 
 /-!
