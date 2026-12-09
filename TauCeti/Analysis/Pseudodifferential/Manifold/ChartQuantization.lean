@@ -232,6 +232,7 @@ theorem chartQuantization_eq_smul (φ ψ : 𝓓(⟨e.target, e.open_target⟩, �
       chartQuantization_apply_of_notMem he φ ψ b u hp, mul_zero]
 
 /-- The chart quantization is additive in the symbol: `Op_e(a + b) = Op_e(a) + Op_e(b)`. -/
+@[simp]
 theorem chartQuantization_add (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     (a b : ClassicalSymbol n ℂ ℂ m) :
     e.chartQuantization he φ ψ (a + b) =
@@ -239,6 +240,7 @@ theorem chartQuantization_add (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
   chartQuantization_eq_add he φ ψ (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add])
 
 /-- The chart quantization is homogeneous in the symbol: `Op_e(c • a) = c • Op_e(a)`. -/
+@[simp]
 theorem chartQuantization_smul (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (c : ℂ)
     (a : ClassicalSymbol n ℂ ℂ m) :
     e.chartQuantization he φ ψ (c • a) = c • e.chartQuantization he φ ψ a :=
@@ -246,6 +248,7 @@ theorem chartQuantization_smul (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)
     (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul])
 
 /-- The chart quantization of the zero symbol is zero. -/
+@[simp]
 theorem chartQuantization_zero (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
     e.chartQuantization he φ ψ (0 : ClassicalSymbol n ℂ ℂ m) = 0 := by
   rw [← zero_smul ℂ (0 : ClassicalSymbol n ℂ ℂ m), chartQuantization_smul, zero_smul]

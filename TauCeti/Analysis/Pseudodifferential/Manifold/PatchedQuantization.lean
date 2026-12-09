@@ -68,6 +68,10 @@ manifold, using that the patched quantization is additive in the symbols
 * `TauCeti.sub_patchedQuantization_mem_smoothingPseudodifferentialOperators`: a classical
   pseudodifferential operator differs from the patched quantization of its chart symbols, for a
   locally finite partition of unity in charts, by an operator of order `-∞`.
+* `TauCeti.exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source`: on a
+  σ-compact manifold, prescribed charts around every point carry cutoffs `φᵢ` whose pullbacks add
+  up to `1` and cutoffs `ψᵢ` equal to `1` near their supports, with locally finite chart preimages,
+  as the patched quantization needs.
 * `TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators`: on a
   σ-compact manifold, every classical pseudodifferential operator of order `m` is a patched
   quantization of classical symbols of order `m` modulo an operator of order `-∞`, for charts and
@@ -392,6 +396,31 @@ theorem sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
       hTsupp hprop
 
 end ModuloSmoothing
+
+/-- **Cutoffs for patched quantizations in prescribed charts.** Let `M` be σ-compact, with every
+point `x` in the source of a chart `eₓ` of the maximal atlas. There are points `cᵢ` and cutoffs
+`φᵢ`, `ψᵢ` in the targets of the charts `e_{cᵢ}` such that the pullbacks of the `φᵢ` add up to `1`,
+each `ψᵢ` is equal to `1` near the support of `φᵢ`, and the chart preimages of their supports form a
+locally finite family. -/
+theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source
+    [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    (e : M → OpenPartialHomeomorph M (CoordinateSpace n))
+    (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hx : ∀ x, x ∈ (e x).source) :
+    ∃ (κ : Type u) (c : κ → M) (φ ψ : ∀ i, 𝓓(⟨(e (c i)).target, (e (c i)).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) ∧
+        (∀ x, ∑ᶠ i, (e (c i)).complexCutoffPullback (he (c i)) (φ i) 1 x = 1) ∧
+        ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1 := by
+  -- A partition of unity `φᵢ` in the charts, inside open sets `Wᵢ` with locally finite preimages.
+  obtain ⟨κ, c, φ, W, hW, hWf, hφ⟩ :=
+    exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
+  -- Cutoffs `ψᵢ` equal to `1` near the supports of the `φᵢ`, supported in the `Wᵢ`.
+  choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (φ i).hasCompactSupport.isCompact
+    (hW i).1 (hW i).2.1 (hW i).2.2
+  refine ⟨κ, c, φ, ψ, hWf.subset fun i ↦ image_mono (union_subset (hW i).2.1 (hψW i)),
+    fun x ↦ ?_, hψ⟩
+  rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hφ x, Complex.ofReal_one]
 
 /-- **On a σ-compact manifold, classical pseudodifferential operators are patched quantizations
 modulo order `-∞`.** There are points `cᵢ` and cutoffs `φᵢ`, `ψᵢ` in the preferred charts at the

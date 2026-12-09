@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.FullSymbol.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.FullSymbol.Existence
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # Operators modulo order `-∞` as compatible families of full symbols
@@ -37,9 +36,9 @@ symbols chart by chart:
   (`TauCeti.exists_hasChartFullSymbol`), then `Q` induces a linear equivalence from the compatible
   families modulo the smoothing families onto `Ψ^m / Ψ^{-∞}`, whose inverse sends the class of an
   operator to the class of its full symbols
-  (`TauCeti.patchedQuantizationQuotientEquiv_symm_mk`);
-* `exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasChartFullSymbol`, in the
-  namespace `TauCeti`: on a σ-compact manifold, such charts and cutoffs exist;
+  (`TauCeti.patchedQuantizationQuotientEquiv_symm_mk`). On a σ-compact manifold such charts and
+  cutoffs exist
+  (`TauCeti.exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasChartFullSymbol`);
 * `patchedQuantization_comp_patchedQuantization_sub_mem_smoothingPseudodifferentialOperators`, in
   the namespace `TauCeti`: if `a` and `b` are compatible and `cᵢ ∼ ∑ₖ sharpTerm aᵢ bᵢ k` in each
   chart, then `c` is compatible and `Q(a) ∘ Q(b) - Q(c)` has order `-∞`. So the composition of
@@ -231,33 +230,6 @@ theorem patchedQuantization_comp_patchedQuantization_sub_mem_smoothingPseudodiff
       (patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ b hS))
     (mem_compatibleChartSymbols_of_forall_isAsymptoticSum_sharpTerm he hS hφ hψ ha hb hc)).1
     (hasChartFullSymbol_patchedQuantization_comp_patchedQuantization he hS hφ hψ ha hb hc)
-
-omit hφ hψ in
-/-- On a σ-compact manifold, charts in which every operator has full symbols carry cutoffs as in
-`TauCeti.patchedQuantizationQuotientEquiv`. -/
-theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasChartFullSymbol
-    [SigmaCompactSpace M] :
-    ∃ (κ : Type u) (e : κ → OpenPartialHomeomorph M (CoordinateSpace n))
-      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-      (φ ψ : (i : κ) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
-      (LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) ∧
-        (∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (φ i) 1 x = 1) ∧
-        (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧
-        ∀ (m : ℝ) (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
-          P ∈ classicalPseudodifferentialOperators m → ∀ i,
-            ∃ a : ClassicalSymbol n ℂ ℂ m, HasChartFullSymbol P (he i) a := by
-  obtain ⟨e₀, he₀, hx, hfull⟩ := exists_forall_hasChartFullSymbol (n := n) (M := M)
-  obtain ⟨κ, c, ρ, W, hW, hWf, hρ⟩ :=
-    exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e₀ he₀ hx
-  -- Cutoffs `χᵢ` equal to `1` near the supports of the `ρᵢ`, supported in the `Wᵢ`.
-  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e₀ (c i)).target, (e₀ (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact
-    (hW i).1 (hW i).2.1 (hW i).2.2
-  refine ⟨κ, fun i ↦ e₀ (c i), fun i ↦ he₀ (c i), ρ, χ,
-    hWf.subset fun i ↦ image_mono (union_subset (hW i).2.1 (hχW i)), fun x ↦ ?_, hχ,
-    fun m P hP i ↦ hfull m P hP (c i)⟩
-  rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he₀ (c i)), hρ x, Complex.ofReal_one]
 
 /-! ### Operators modulo order `-∞` -/
 
