@@ -204,16 +204,14 @@ theorem pathIntegral_radialPrimitive_circleMap_eq_zero_of_loopClass_eq_zero
     {x : N} {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c (2 * π * t - π))
     (h0 : loopClass R (X := .of N) γ = 0) :
     pathIntegral σ.radialPrimitive.val (fun θ ↦ u (circleMap z₀ b θ)) (-π) π = 0 := by
-  have hclosed := σ.isClosed_mpullback_radialPrimitive hi hiso
-  rw [SmoothForm.isClosed_def, SmoothForm.coe_mpullback] at hclosed
+  obtain ⟨hsmooth, hclosed⟩ :=
+    σ.isSmoothForm_mpullback_radialPrimitive_and_mextDeriv_eq_zero hi hiso
   rw [pathIntegral_congr_of_eqOn_uIoo (γ' := i ∘ c) fun θ hθ ↦ hbd θ (uIoo_subset_uIcc_self hθ),
     ← pathIntegral_mpullback _ (fun θ _ ↦ (hi (c θ)).mdifferentiableAt (by simp))
       fun θ _ ↦ (hc θ).mdifferentiableAt one_ne_zero]
-  refine pathIntegral_eq_zero_of_loopClass_eq_zero ?_ hclosed hc (fun t ↦ ?_) h0
-  · rw [← SmoothForm.coe_mpullback i hi]
-    exact (SmoothForm.mpullback i hi σ.radialPrimitive).isSmoothForm.of_le (by simp)
-  · rw [hγ t]
-    ring_nf
+  refine pathIntegral_eq_zero_of_loopClass_eq_zero hsmooth hclosed hc (fun t ↦ ?_) h0
+  rw [hγ t]
+  ring_nf
 
 /-- **The energy of a disc bounding on an isotropic submanifold.** For a compatible pair
 `(σ, J)`, let `u` be `C²` on the open disc `D = {‖z - z₀‖ < b}` and `C¹` up to its boundary circle,

@@ -105,11 +105,8 @@ theorem pathClassIntegral_mpullback_radialPrimitive_pos
     (hc : ContMDiff 𝓘(ℝ, ℝ) I' 1 c) (hbd : ∀ θ ∈ uIcc (-π) π, u (circleMap z₀ b θ) = i (c θ))
     {x : N} {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c (2 * π * t - π)) :
     0 < pathClassIntegral (mpullback I' 𝓘(ℝ, V) i σ.radialPrimitive.val) (.mk γ) := by
-  have hclosed := σ.isClosed_mpullback_radialPrimitive hi hiso
-  rw [SmoothForm.isClosed_def, SmoothForm.coe_mpullback] at hclosed
-  have hsmooth : IsSmoothForm I' 1 (mpullback I' 𝓘(ℝ, V) i σ.radialPrimitive.val) := by
-    rw [← SmoothForm.coe_mpullback i hi]
-    exact (SmoothForm.mpullback i hi σ.radialPrimitive).isSmoothForm.of_le (by simp)
+  obtain ⟨hsmooth, hclosed⟩ :=
+    σ.isSmoothForm_mpullback_radialPrimitive_and_mextDeriv_eq_zero hi hiso
   rw [pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add hsmooth hclosed hc
     (a := -π) (b := π) fun t ↦ by rw [hγ t]; ring_nf]
   exact pathIntegral_mpullback_radialPrimitive_pos hu hu₁ hhol htame
@@ -151,14 +148,17 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   [T2Space N] [IsManifold I' ∞ N] {i : N → V}
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold I' ∞ N] in
-/-- The boundary loop of a disc of positive radius, `C¹` up to its boundary circle, whose boundary
-lies on a smoothly embedded submanifold `i : N → V`, lifts along `i` to a `C¹` curve `c` in `N`,
-which traces the loop `t ↦ c (2π t - π)` over one turn. -/
-private theorem exists_contMDiff_lift_circleMap (hb : 0 < b)
+/-- The boundary loop of a disc, nonconstant on its closed disc and `C¹` up to its boundary
+circle, whose boundary lies on a smoothly embedded submanifold `i : N → V`, lifts along `i` to a
+`C¹` curve `c` in `N`, which traces the loop `t ↦ c (2π t - π)` over one turn. -/
+private theorem exists_contMDiff_lift_circleMap (hne : ¬∃ x, EqOn u (fun _ ↦ x) (closedBall z₀ b))
     (hu₁ : ContDiffOn ℝ 1 u (closedBall z₀ b)) (hi : IsSmoothEmbedding I' 𝓘(ℝ, V) ∞ i)
     (hbd : ∀ θ, u (circleMap z₀ b θ) ∈ range i) :
     ∃ c : ℝ → N, ContMDiff 𝓘(ℝ, ℝ) I' 1 c ∧ (∀ θ, u (circleMap z₀ b θ) = i (c θ)) ∧
       ∃ γ : Path (c (-π)) (c (-π)), ∀ t : unitInterval, γ t = c (2 * π * t - π) := by
+  -- A closed disc of nonpositive radius is at most a point, on which `u` is constant.
+  have hb : 0 < b := lt_of_not_ge fun hb ↦
+    hne (Function.IsConstOn.of_subsingleton (subsingleton_closedBall z₀ hb) u).exists_eqOn_const
   choose c hc using hbd
   have hlift (θ : ℝ) : u (circleMap z₀ b θ) = i (c θ) := (hc θ).symm
   -- A curve into a smoothly embedded submanifold is `C¹` when its image in `V` is.
@@ -191,11 +191,7 @@ theorem exists_loopClass_ne_zero_of_mem_range (hu : ∀ z ∈ ball z₀ b, ContD
     ∃ (x : N) (γ : Path x x), (∀ t : unitInterval, i (γ t) = u (circleMap z₀ b (2 * π * t - π))) ∧
       0 < pathClassIntegral (mpullback I' 𝓘(ℝ, V) i σ.radialPrimitive.val) (.mk γ) ∧
       loopClass ℝ (X := .of N) γ ≠ 0 := by
-  rcases le_or_gt b 0 with hb | hb
-  · -- A closed disc of nonpositive radius is at most a point.
-    exact absurd
-      (Function.IsConstOn.of_subsingleton (subsingleton_closedBall z₀ hb) u).exists_eqOn_const hne
-  obtain ⟨c, hc, hlift, γ, hγ⟩ := exists_contMDiff_lift_circleMap hb hu₁ hi hbd
+  obtain ⟨c, hc, hlift, γ, hγ⟩ := exists_contMDiff_lift_circleMap hne hu₁ hi hbd
   exact ⟨c (-π), γ, fun t ↦ by rw [hγ, hlift],
     pathClassIntegral_mpullback_radialPrimitive_pos hu hu₁ hhol htame hne hi.contMDiff hiso hc
       (fun θ _ ↦ hlift θ) hγ,
@@ -216,11 +212,7 @@ theorem mk_mpullback_radialPrimitive_ne_zero_of_mem_range
     (hbd : ∀ θ, u (circleMap z₀ b θ) ∈ range i) :
     deRhamCohomology.mk I' 1 ⟨SmoothForm.mpullback i hi.contMDiff σ.radialPrimitive,
       (σ.isClosed_mpullback_radialPrimitive hi.contMDiff hiso).mem_closedForms⟩ ≠ 0 := by
-  rcases le_or_gt b 0 with hb | hb
-  · -- A closed disc of nonpositive radius is at most a point.
-    exact absurd
-      (Function.IsConstOn.of_subsingleton (subsingleton_closedBall z₀ hb) u).exists_eqOn_const hne
-  obtain ⟨c, hc, hlift, γ, hγ⟩ := exists_contMDiff_lift_circleMap hb hu₁ hi hbd
+  obtain ⟨c, hc, hlift, γ, hγ⟩ := exists_contMDiff_lift_circleMap hne hu₁ hi hbd
   exact mk_mpullback_radialPrimitive_ne_zero hu hu₁ hhol htame hne hi.contMDiff hiso hc
     (fun θ _ ↦ hlift θ) hγ
 
