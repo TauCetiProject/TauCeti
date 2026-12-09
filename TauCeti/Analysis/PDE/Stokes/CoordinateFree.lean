@@ -92,8 +92,8 @@ theorem isSelfAdjoint_newtonianStressOperator (μ p : ℝ) (A : F →L[ℝ] F) :
     IsSelfAdjoint (newtonianStressOperator μ p A) := by
   rw [IsSelfAdjoint, star_eq_adjoint, adjoint_newtonianStressOperator]
 
-/-- The Newtonian stress operator depends on the velocity gradient only through its symmetric
-part. -/
+/-- The Newtonian stress operator is unchanged when the velocity gradient is replaced by its
+adjoint: `σ(A†,p) = σ(A,p)`. -/
 @[simp]
 theorem newtonianStressOperator_adjoint (μ p : ℝ) (A : F →L[ℝ] F) :
     newtonianStressOperator μ p (adjoint A) = newtonianStressOperator μ p A := by
@@ -165,6 +165,11 @@ noncomputable def stressOperator (μ : ℝ) (u : F → F) (p : F → ℝ) (x : F
 
 theorem stressOperator_def (μ : ℝ) (u : F → F) (p : F → ℝ) (x : F) :
     stressOperator μ u p x = newtonianStressOperator μ (p x) (fderiv ℝ u x) := (rfl)
+
+@[simp]
+theorem adjoint_stressOperator (μ : ℝ) (u : F → F) (p : F → ℝ) (x : F) :
+    adjoint (stressOperator μ u p x) = stressOperator μ u p x :=
+  adjoint_newtonianStressOperator μ (p x) _
 
 theorem isSelfAdjoint_stressOperator (μ : ℝ) (u : F → F) (p : F → ℝ) (x : F) :
     IsSelfAdjoint (stressOperator μ u p x) :=

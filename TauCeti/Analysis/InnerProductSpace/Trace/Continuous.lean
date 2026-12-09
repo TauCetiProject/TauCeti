@@ -67,14 +67,6 @@ theorem _root_.ContinuousLinearMap.traceL_apply_eq_metricTrace (H : E →L[ℝ] 
     traceL H = LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ H) := by
   rw [traceL, LinearMap.mkContinuous_apply, LinearMap.comp_apply]
 
-/-- The trace of a bilinear map is the sum of its diagonal values on the standard orthonormal
-basis. -/
-theorem _root_.ContinuousLinearMap.traceL_apply (H : E →L[ℝ] E →L[ℝ] F) :
-    traceL H = ∑ i, H (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E i) := by
-  rw [H.traceL_apply_eq_metricTrace,
-    LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ E)]
-  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
-
 /-- In any orthonormal basis `b`, the trace of a bilinear map is the sum of its diagonal values
 `∑ᵢ H bᵢ bᵢ`. -/
 theorem _root_.ContinuousLinearMap.traceL_apply_eq_sum {ι : Type*} [Fintype ι]
@@ -82,6 +74,12 @@ theorem _root_.ContinuousLinearMap.traceL_apply_eq_sum {ι : Type*} [Fintype ι]
     traceL H = ∑ i, H (b i) (b i) := by
   rw [H.traceL_apply_eq_metricTrace, LinearMap.BilinMap.metricTrace_eq_sum _ b]
   simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+
+/-- The trace of a bilinear map is the sum of its diagonal values on the standard orthonormal
+basis. -/
+theorem _root_.ContinuousLinearMap.traceL_apply (H : E →L[ℝ] E →L[ℝ] F) :
+    traceL H = ∑ i, H (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E i) :=
+  H.traceL_apply_eq_sum (stdOrthonormalBasis ℝ E)
 
 /-- The trace of a continuous bilinear map is bounded by the dimension of `E` times its norm:
 `‖traceL H‖ ≤ dim E * ‖H‖`. -/
