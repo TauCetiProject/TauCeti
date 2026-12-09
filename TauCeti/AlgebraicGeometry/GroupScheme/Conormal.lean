@@ -33,13 +33,6 @@ namespace TauCeti.GroupScheme
 
 universe u
 
-/-- The identity section of a group scheme is an immersion, as is every section. -/
-instance isImmersion_one {S : Scheme.{u}} (G : Over S) [GrpObj G] : IsImmersion η[G].left :=
-  have : IsImmersion (η[G].left ≫ G.hom) := by
-    rw [show η[G].left ≫ G.hom = 𝟙 _ from Over.w η[G]]
-    infer_instance
-  .of_comp _ G.hom
-
 /-- The difference map `(x, y) ↦ y⁻¹x` of a flat group scheme is flat. -/
 instance flat_leftTranslationProd_inv_fst {S : Scheme.{u}} (G : Over S) [GrpObj G]
     [Flat G.hom] : Flat ((leftTranslationProd (𝟙 G)).inv ≫ fst G G).left := by

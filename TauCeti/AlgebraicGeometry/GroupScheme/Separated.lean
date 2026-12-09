@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
@@ -15,7 +16,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 /-!
 # Separated group schemes
 
-A group scheme is separated whenever its identity section is a closed immersion.
+The identity section of a group scheme is always an immersion, and the group scheme is separated
+whenever it is a closed immersion.
 Translation by the tautological point carries the base change of the identity section to the
 relative diagonal. The resulting pullback square identifies the diagonal with the inverse image
 of the identity section under `(x, y) ↦ y⁻¹x`. Over a base with at most one point, every section
@@ -69,6 +71,10 @@ end TauCeti.GroupScheme
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
+
+/-- The identity section of a group scheme is an immersion. -/
+instance isImmersion_one {S : Scheme.{u}} (G : Over S) [GrpObj G] : IsImmersion η[G].left :=
+  η[G].left.isImmersion_of_comp_eq_id (Over.w η[G])
 
 /-- The identity section of a separated group scheme is a closed immersion. -/
 instance isClosedImmersion_one_of_isSeparated {S : Scheme.{u}} (G : Over S) [GrpObj G]
