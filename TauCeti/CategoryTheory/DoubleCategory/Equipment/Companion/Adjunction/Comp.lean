@@ -349,7 +349,7 @@ private theorem equivOfIso_counit_inv_hom_id {a b : D} (e : a ≅ b)
 /-- A companion `F` and a conjoint `G` of a tight isomorphism `e : a ≅ b` induce an adjoint
 equivalence `⟨a⟩ ≌ ⟨b⟩` in `LooseBicat D`. -/
 -- Body exposed so consumers can compute `hom`/`inv` in the types of `unit`, `counit`, and `adj`.
-@[expose] def equivalenceOfIso {a b : D} (e : a ≅ b) (F : Companion e.hom) (G : Conjoint e.hom) :
+@[expose] def equivalenceOfIso {a b : D} {e : a ≅ b} (F : Companion e.hom) (G : Conjoint e.hom) :
     Bicategory.Equivalence (B := LooseBicat D) ⟨a⟩ ⟨b⟩ where
   hom := F.loose
   inv := G.loose
@@ -374,39 +374,39 @@ equivalence `⟨a⟩ ≌ ⟨b⟩` in `LooseBicat D`. -/
   left_triangle := Iso.ext (F.adjunction G).left_triangle
 
 @[simp]
-theorem equivalenceOfIso_hom {a b : D} (e : a ≅ b) (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).hom = F.loose := rfl
+theorem equivalenceOfIso_hom {a b : D} {e : a ≅ b} (F : Companion e.hom) (G : Conjoint e.hom) :
+    (F.equivalenceOfIso G).hom = F.loose := rfl
 
 @[simp]
-theorem equivalenceOfIso_inv {a b : D} (e : a ≅ b) (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).inv = G.loose := rfl
+theorem equivalenceOfIso_inv {a b : D} {e : a ≅ b} (F : Companion e.hom) (G : Conjoint e.hom) :
+    (F.equivalenceOfIso G).inv = G.loose := rfl
 
 @[simp]
-theorem equivalenceOfIso_unit_hom {a b : D} (e : a ≅ b)
+theorem equivalenceOfIso_unit_hom {a b : D} {e : a ≅ b}
     (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).unit.hom = (F.adjunction G).unit := rfl
+    (F.equivalenceOfIso G).unit.hom = (F.adjunction G).unit := rfl
 
 @[simp]
-theorem equivalenceOfIso_unit_inv {a b : D} (e : a ≅ b)
+theorem equivalenceOfIso_unit_inv {a b : D} {e : a ≅ b}
     (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).unit.inv =
+    (F.equivalenceOfIso G).unit.inv =
       ((G.toCompanionInv e).adjunction (F.toConjointInv e)).counit := rfl
 
 @[simp]
-theorem equivalenceOfIso_counit_hom {a b : D} (e : a ≅ b)
+theorem equivalenceOfIso_counit_hom {a b : D} {e : a ≅ b}
     (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).counit.hom = (F.adjunction G).counit := rfl
+    (F.equivalenceOfIso G).counit.hom = (F.adjunction G).counit := rfl
 
 @[simp]
-theorem equivalenceOfIso_counit_inv {a b : D} (e : a ≅ b)
+theorem equivalenceOfIso_counit_inv {a b : D} {e : a ≅ b}
     (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).counit.inv =
+    (F.equivalenceOfIso G).counit.inv =
       ((G.toCompanionInv e).adjunction (F.toConjointInv e)).unit := rfl
 
-/-- The underlying adjunction of `F.equivalenceOfIso e G` is `F.adjunction G`. -/
+/-- The underlying adjunction of `F.equivalenceOfIso G` is `F.adjunction G`. -/
 @[simp]
-theorem equivalenceOfIso_adj {a b : D} (e : a ≅ b) (F : Companion e.hom) (G : Conjoint e.hom) :
-    (F.equivalenceOfIso e G).adj = F.adjunction G := by
+theorem equivalenceOfIso_adj {a b : D} {e : a ≅ b} (F : Companion e.hom) (G : Conjoint e.hom) :
+    (F.equivalenceOfIso G).adj = F.adjunction G := by
   ext <;> rfl
 
 end Companion

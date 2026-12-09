@@ -462,6 +462,98 @@ theorem cast_unitCell {a c : D} {f f' : a ⟶ c} (hf : f = f') :
 
 end CompCast
 
+section Pasting
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Factor a horizontal composite with identity right and left frames as a tight composite
+with the left factor first. -/
+theorem hcomp_eq_vcomp_left {a b c a' c' : D} {m : Loose a b} {m' : Loose a' b}
+    {n : Loose b c} {n' : Loose b c'} {f : a ⟶ a'} {h : c ⟶ c'}
+    (α : Cell m m' f (𝟙 b)) (β : Cell n n' (𝟙 b) h) :
+    hcomp α β = vcomp (hcomp α (cellId n)) (hcomp (cellId m') β)
+      (Category.comp_id f) (Category.id_comp h) := by
+  rw [← PseudoDoubleCategory.interchange α (cellId m') (cellId n) β
+    (Category.comp_id f) (Category.id_comp _) (Category.id_comp h)]
+  simp
+
+/-- Factor a horizontal composite with identity right and left frames as a tight composite
+with the right factor first. -/
+theorem hcomp_eq_vcomp_right {a b c a' c' : D} {m : Loose a b} {m' : Loose a' b}
+    {n : Loose b c} {n' : Loose b c'} {f : a ⟶ a'} {h : c ⟶ c'}
+    (α : Cell m m' f (𝟙 b)) (β : Cell n n' (𝟙 b) h) :
+    hcomp α β = vcomp (hcomp (cellId m) β) (hcomp α (cellId n'))
+      (Category.id_comp f) (Category.comp_id h) := by
+  rw [← PseudoDoubleCategory.interchange (cellId m) α β (cellId n')
+    (Category.id_comp f) (Category.id_comp _) (Category.comp_id h)]
+  simp
+
+/-- Distribute `hcomp (cellId m) _` over a tight composite with identity left frames. -/
+theorem hcomp_cellId_vcomp {a b c c₁ c₂ : D} (m : Loose a b)
+    {n₁ : Loose b c} {n₂ : Loose b c₁} {n₃ : Loose b c₂}
+    {h₁ : c ⟶ c₁} {h₂ : c₁ ⟶ c₂} {h₃ : c ⟶ c₂}
+    (β₁ : Cell n₁ n₂ (𝟙 b) h₁) (β₂ : Cell n₂ n₃ (𝟙 b) h₂)
+    (hg : 𝟙 b ≫ 𝟙 b = 𝟙 b := Category.id_comp _) (hh : h₁ ≫ h₂ = h₃ := by cat_disch) :
+    hcomp (cellId m) (vcomp β₁ β₂ hg hh) =
+      vcomp (hcomp (cellId m) β₁) (hcomp (cellId m) β₂) (Category.id_comp _) hh := by
+  rw [← PseudoDoubleCategory.interchange (cellId m) (cellId m) β₁ β₂ (Category.id_comp _) hg hh,
+    PseudoDoubleCategory.id_vcomp]
+
+/-- Distribute `hcomp _ (cellId n)` over a tight composite with identity right frames. -/
+theorem hcomp_vcomp_cellId {a a₁ a₂ b c : D}
+    {m₁ : Loose a b} {m₂ : Loose a₁ b} {m₃ : Loose a₂ b}
+    {f₁ : a ⟶ a₁} {f₂ : a₁ ⟶ a₂} {f₃ : a ⟶ a₂}
+    (α₁ : Cell m₁ m₂ f₁ (𝟙 b)) (α₂ : Cell m₂ m₃ f₂ (𝟙 b)) (n : Loose b c)
+    (hf : f₁ ≫ f₂ = f₃ := by cat_disch) (hg : 𝟙 b ≫ 𝟙 b = 𝟙 b := Category.id_comp _) :
+    hcomp (vcomp α₁ α₂ hf hg) (cellId n) =
+      vcomp (hcomp α₁ (cellId n)) (hcomp α₂ (cellId n)) hf (Category.id_comp _) := by
+  rw [← PseudoDoubleCategory.interchange α₁ α₂ (cellId n) (cellId n) hf hg (Category.id_comp _),
+    PseudoDoubleCategory.id_vcomp]
+
+/-- Naturality of `leftUnitor` against a cell with identity left frame. -/
+theorem vcomp_hcomp_cellId_leftUnitor {a b d : D} {m : Loose a b} {n : Loose a d}
+    {g : b ⟶ d} (α : Cell m n (𝟙 a) g) :
+    vcomp (hcomp (cellId (looseId a)) α) (leftUnitor n)
+        (Category.comp_id _) (Category.comp_id g) =
+      vcomp (leftUnitor m) α (Category.id_comp _) (Category.id_comp g) := by
+  rw [← PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.leftUnitor_naturality]
+
+/-- Naturality of `rightUnitor` against a cell with identity right frame. -/
+theorem vcomp_hcomp_cellId_rightUnitor {a b c : D} {m : Loose a b} {n : Loose c b}
+    {f : a ⟶ c} (α : Cell m n f (𝟙 b)) :
+    vcomp (hcomp α (cellId (looseId b))) (rightUnitor n)
+        (Category.comp_id f) (Category.comp_id _) =
+      vcomp (rightUnitor m) α (Category.id_comp f) (Category.id_comp _) := by
+  rw [← PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.rightUnitor_naturality]
+
+/-- Left cancellation of `leftUnitorInv` against `leftUnitor` inside a right-associated
+composite. -/
+@[simp]
+theorem leftUnitorInv_vcomp_assoc {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    vcomp (leftUnitorInv m)
+        (vcomp (leftUnitor m) α (Category.id_comp f) (Category.id_comp g))
+        (Category.id_comp f) (Category.id_comp g) = α := by
+  rw [← PseudoDoubleCategory.vcomp_assoc (leftUnitorInv m) (leftUnitor m) α
+    (Category.id_comp _) (Category.id_comp _) (Category.id_comp f) (Category.id_comp g)
+    (Category.id_comp f) (Category.id_comp g) (Category.id_comp f) (Category.id_comp g)]
+  simp
+
+/-- Left cancellation of `rightUnitorInv` against `rightUnitor` inside a right-associated
+composite. -/
+@[simp]
+theorem rightUnitorInv_vcomp_assoc {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    vcomp (rightUnitorInv m)
+        (vcomp (rightUnitor m) α (Category.id_comp f) (Category.id_comp g))
+        (Category.id_comp f) (Category.id_comp g) = α := by
+  rw [← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m) (rightUnitor m) α
+    (Category.id_comp _) (Category.id_comp _) (Category.id_comp f) (Category.id_comp g)
+    (Category.id_comp f) (Category.id_comp g) (Category.id_comp f) (Category.id_comp g)]
+  simp
+
+end Pasting
+
 end PseudoDoubleCategory
 
 /-! ### Globular cells -/

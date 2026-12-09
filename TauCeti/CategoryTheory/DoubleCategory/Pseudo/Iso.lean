@@ -594,6 +594,22 @@ theorem rightUnitorInv_naturality {a b c d : D} {m : Loose a b} {n : Loose c d}
   CellIso.inv_naturality (rightUnitorIso m) (rightUnitorIso n) _ _
     (PseudoDoubleCategory.rightUnitor_naturality α)
 
+/-- Naturality of `leftUnitorInv` against a cell with identity left frame. -/
+theorem vcomp_leftUnitorInv {a b d : D} {m : Loose a b} {n : Loose a d}
+    {g : b ⟶ d} (α : Cell m n (𝟙 a) g) :
+    vcomp α (leftUnitorInv n) (Category.comp_id _) (Category.comp_id g) =
+      vcomp (leftUnitorInv m) (hcomp (cellId (looseId a)) α)
+        (Category.id_comp _) (Category.id_comp g) := by
+  rw [PseudoDoubleCategory.leftUnitorInv_naturality, PseudoDoubleCategory.unitCell_id]
+
+/-- Naturality of `rightUnitorInv` against a cell with identity right frame. -/
+theorem vcomp_rightUnitorInv {a b c : D} {m : Loose a b} {n : Loose c b}
+    {f : a ⟶ c} (α : Cell m n f (𝟙 b)) :
+    vcomp α (rightUnitorInv n) (Category.comp_id f) (Category.comp_id _) =
+      vcomp (rightUnitorInv m) (hcomp α (cellId (looseId b)))
+        (Category.id_comp f) (Category.id_comp _) := by
+  rw [PseudoDoubleCategory.rightUnitorInv_naturality, PseudoDoubleCategory.unitCell_id]
+
 /-- Naturality of `associatorInv` against arbitrary cells. -/
 @[simp]
 theorem associatorInv_naturality {a b c d a' b' c' d' : D}
@@ -982,6 +998,110 @@ theorem triangle_assoc_comp_right {a b c : D} (m : Loose a b) (n : Loose b c) :
     LooseBicat.rightUnitor_hom, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
     Globular.comp_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def] using h
+
+/-- Slide a pasting of cells into `looseId b` across `leftUnitor` and `rightUnitor`. -/
+theorem vcomp_hcomp_leftUnitor_vcomp {a b c : D} {m : Loose a b} {r : Loose b c}
+    {f : a ⟶ b} {g : c ⟶ b}
+    (α : Cell m (looseId b) f (𝟙 b)) (γ : Cell r (looseId b) (𝟙 b) g) :
+    vcomp (hcomp α (cellId r))
+        (vcomp (leftUnitor r) γ (Category.id_comp _) (Category.id_comp g))
+        (Category.comp_id f) (Category.id_comp g) =
+      vcomp (hcomp (cellId m) γ)
+        (vcomp (rightUnitor m) α (Category.id_comp f) (Category.id_comp _))
+        (Category.id_comp f) (Category.comp_id g) := by
+  calc
+    _ = vcomp (hcomp α γ) (leftUnitor (looseId b))
+        (Category.comp_id f) (Category.comp_id g) := by
+      rw [hcomp_eq_vcomp_left α γ, vcomp_vcomp_globular, vcomp_hcomp_cellId_leftUnitor]
+    _ = vcomp (hcomp α γ) (rightUnitor (looseId b))
+        (Category.comp_id f) (Category.comp_id g) := by
+      rw [leftUnitor_looseId_eq_rightUnitor_looseId]
+    _ = _ := by
+      rw [hcomp_eq_vcomp_right α γ, vcomp_vcomp_globular, vcomp_hcomp_cellId_rightUnitor]
+
+/-- Slide a cell `α` with identity left frame past `rightUnitorInv` and a cell `u` with
+identity right frame, yielding `leftUnitorInv` followed by `associator`. -/
+theorem vcomp_hcomp_rightUnitorInv_vcomp {a a' b c : D} {m : Loose a' b} {r : Loose b a}
+    {n : Loose a c} {k : a ⟶ a'} {f : a ⟶ c}
+    (u : Cell (looseId a) (m ⊙ r) k (𝟙 a)) (α : Cell (looseId a) n (𝟙 a) f) :
+    vcomp u
+        (vcomp (hcomp (cellId m) (rightUnitorInv r))
+          (hcomp (cellId m) (hcomp (cellId r) α))
+          (Category.id_comp _) (Category.id_comp f))
+        (Category.comp_id k) (Category.id_comp f) =
+      vcomp (vcomp α (leftUnitorInv n) (Category.comp_id _) (Category.comp_id f))
+        (vcomp (hcomp u (cellId n)) (associator m r n)
+          (Category.comp_id k) (Category.comp_id _))
+        (Category.id_comp k) (Category.comp_id f) := by
+  calc
+    _ = vcomp (vcomp u (rightUnitorInv (m ⊙ r)) (Category.comp_id k) (Category.comp_id _))
+          (vcomp (associator m r (looseId a)) (hcomp (cellId m) (hcomp (cellId r) α))
+            (Category.id_comp _) (Category.id_comp f))
+          (Category.comp_id k) (Category.id_comp f) := by
+      rw [← rightUnitorInv_vcomp_associator]
+      simp only [vcomp_globular_vcomp]
+    _ = vcomp (rightUnitorInv (looseId a))
+          (vcomp (hcomp u (cellId (looseId a)))
+            (vcomp (hcomp (cellId (m ⊙ r)) α) (associator m r n)
+              (Category.comp_id _) (Category.comp_id f))
+            (Category.comp_id k) (Category.id_comp f))
+          (Category.id_comp k) (Category.id_comp f) := by
+      rw [vcomp_rightUnitorInv, ← PseudoDoubleCategory.associator_naturality,
+        PseudoDoubleCategory.hcomp_cellId]
+      simp only [globular_vcomp_vcomp]
+    _ = vcomp (rightUnitorInv (looseId a))
+          (vcomp (hcomp (cellId (looseId a)) α)
+            (vcomp (hcomp u (cellId n)) (associator m r n)
+              (Category.comp_id k) (Category.comp_id _))
+            (Category.id_comp k) (Category.comp_id f))
+          (Category.id_comp k) (Category.id_comp f) := by
+      rw [← vcomp_vcomp_globular, ← hcomp_eq_vcomp_left, hcomp_eq_vcomp_right]
+      simp only [vcomp_vcomp_globular]
+    _ = _ := by
+      rw [← leftUnitorInv_looseId_eq_rightUnitorInv_looseId, ← globular_vcomp_vcomp,
+        ← vcomp_leftUnitorInv]
+
+/-- Slide a cell `α` with identity right frame past `leftUnitorInv` and a cell `u` with
+identity left frame, yielding `rightUnitorInv` followed by `associatorInv`. -/
+theorem vcomp_hcomp_leftUnitorInv_vcomp {a a' b c : D} {l : Loose a b} {m : Loose b a'}
+    {n : Loose c a} {k : a ⟶ a'} {f : a ⟶ c}
+    (u : Cell (looseId a) (l ⊙ m) (𝟙 a) k) (α : Cell (looseId a) n f (𝟙 a)) :
+    vcomp u
+        (vcomp (hcomp (leftUnitorInv l) (cellId m))
+          (hcomp (hcomp α (cellId l)) (cellId m))
+          (Category.id_comp f) (Category.id_comp _))
+        (Category.id_comp f) (Category.comp_id k) =
+      vcomp (vcomp α (rightUnitorInv n) (Category.comp_id f) (Category.comp_id _))
+        (vcomp (hcomp (cellId n) u) (associatorInv n l m)
+          (Category.id_comp _) (Category.comp_id k))
+        (Category.comp_id f) (Category.id_comp k) := by
+  calc
+    _ = vcomp (vcomp u (leftUnitorInv (l ⊙ m)) (Category.id_comp _) (Category.comp_id k))
+          (vcomp (associatorInv (looseId a) l m) (hcomp (hcomp α (cellId l)) (cellId m))
+            (Category.id_comp f) (Category.id_comp _))
+          (Category.id_comp f) (Category.comp_id k) := by
+      rw [← leftUnitorInv_vcomp_associatorInv]
+      simp only [vcomp_globular_vcomp]
+    _ = vcomp (leftUnitorInv (looseId a))
+          (vcomp (hcomp (cellId (looseId a)) u)
+            (vcomp (hcomp α (cellId (l ⊙ m))) (associatorInv n l m)
+              (Category.comp_id f) (Category.comp_id _))
+            (Category.id_comp f) (Category.comp_id k))
+          (Category.id_comp f) (Category.id_comp k) := by
+      rw [vcomp_leftUnitorInv, ← PseudoDoubleCategory.associatorInv_naturality,
+        PseudoDoubleCategory.hcomp_cellId]
+      simp only [globular_vcomp_vcomp]
+    _ = vcomp (leftUnitorInv (looseId a))
+          (vcomp (hcomp α (cellId (looseId a)))
+            (vcomp (hcomp (cellId n) u) (associatorInv n l m)
+              (Category.id_comp _) (Category.comp_id k))
+            (Category.comp_id f) (Category.id_comp k))
+          (Category.id_comp f) (Category.id_comp k) := by
+      rw [← vcomp_vcomp_globular, ← hcomp_eq_vcomp_right, hcomp_eq_vcomp_left]
+      simp only [vcomp_vcomp_globular]
+    _ = _ := by
+      rw [leftUnitorInv_looseId_eq_rightUnitorInv_looseId, ← globular_vcomp_vcomp,
+        ← vcomp_rightUnitorInv]
 
 end PseudoDoubleCategory
 
