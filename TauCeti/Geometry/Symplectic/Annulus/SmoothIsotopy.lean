@@ -221,7 +221,7 @@ private theorem conjIsotopy_contDiff_add_fst (hρ : ContDiff ℝ 4 ρ)
   have hcρ := hρ₁.continuous.continuousOn (s := univ ×ˢ Icc 0 1)
   have hΦ : ContDiff ℝ 4 (stripDensityNormalizationHomeomorph hρ₁ hper hc hle) := by
     rw [coe_stripDensityNormalizationHomeomorph]
-    exact contDiff_stripDensityNormalization_of_forall hρ fun _ _ _ ↦ hc.trans_le (hle _)
+    exact contDiff_stripDensityNormalization_of_forall hρ (density_pos_of_forall_le hc hle)
   have hΦs := contDiff_stripDensityNormalizationHomeomorph_symm (hρ₁ := hρ₁) (hper := hper)
     (hc := hc) (hle := hle) hρ
   refine ⟨hΦ.comp (hh.comp (contDiff_fst.prodMk (hΦs.comp contDiff_snd))), fun t ht ↦ ?_,
@@ -231,7 +231,7 @@ private theorem conjIsotopy_contDiff_add_fst (hρ : ContDiff ℝ 4 ρ)
   · simp only [coe_conjIsotopy, comp_apply, hdeck,
       stripDensityNormalizationHomeomorph_symm_add_fst hper',
       coe_stripDensityNormalizationHomeomorph, stripDensityNormalization_add_fst_of_forall hcρ
-        hper' (annulusArea_pos_of_forall hcρ fun _ _ _ ↦ hc.trans_le (hle _)).ne']
+        hper' (annulusArea_ne_zero_of_forall_le hcρ hc hle)]
 
 /-- Conjugating by the density normalization `Φ` of a density bounded below keeps an isotopy
 mapping the strip onto itself and each boundary line into itself, with positive Jacobian on the
@@ -257,21 +257,21 @@ private theorem conjIsotopy_strip (hh : ContDiff ℝ 4 (uncurry fun t ↦ ⇑(h 
     conv_lhs => rw [← hΦS]
     exact Φ.toEquiv.image_symm_image _
   · obtain ⟨x, rfl⟩ := stripAreaFraction_surjective hcρ hper
-      (annulusArea_pos_of_forall hcρ fun _ _ _ ↦ hρpos _).ne' x
+      (annulusArea_ne_zero_of_forall_le hcρ hc hle) x
     have h₀ : h t (x, 0) = ((h t (x, 0)).1, 0) := Prod.ext rfl (hline t ht x).1
     have h₁ : h t (x, 1) = ((h t (x, 1)).1, 1) := Prod.ext rfl (hline t ht x).2
     simp only [k, coe_conjIsotopy, comp_apply, stripDensityNormalizationHomeomorph_symm_mk_zero,
       stripDensityNormalizationHomeomorph_symm_mk_one, coe_stripDensityNormalizationHomeomorph]
     rw [h₀, h₁]
     exact ⟨stripDensityNormalization_snd_mk_zero _, stripDensityNormalization_snd_mk_one
-      (stripColumnMean_pos_of_forall hcρ (fun _ _ _ ↦ hρpos _) _).ne'⟩
+      (stripColumnMean_pos_of_forall hcρ (density_pos_of_forall_le hc hle) _).ne'⟩
   · -- The Jacobian of `k_t` at `Φ(p)` is `ρ(h_t p) det Dh_t(p) / ρ(p)`.
     obtain ⟨p, hp, rfl⟩ : ∃ p ∈ univ ×ˢ Icc (0 : ℝ) 1, Φ p = q :=
       ⟨Φ.symm q, stripDensityNormalizationHomeomorph_symm_mapsTo hq, Φ.apply_symm_apply q⟩
     have hht : ContDiff ℝ 4 (h t) := hh.comp ((contDiff_const (c := t)).prodMk contDiff_id)
     rw [coe_conjIsotopy, coe_stripDensityNormalizationHomeomorph,
-      coe_stripDensityNormalizationHomeomorph_symm fun _ _ _ ↦ hρpos _,
-      det_fderiv_stripDensityNormalization_comp_comp_symm hρ₁ (fun _ _ _ ↦ hρpos _)
+      coe_stripDensityNormalizationHomeomorph_symm (density_pos_of_forall_le hc hle),
+      det_fderiv_stripDensityNormalization_comp_comp_symm hρ₁ (density_pos_of_forall_le hc hle)
         ((stripDensityNormalizationSource_eq_univ hρpos).symm ▸ mem_univ _)
         (hht.differentiable (by simp) _)]
     exact div_pos (mul_pos (hρpos _) (hpos t ht p hp)) (hρpos _)

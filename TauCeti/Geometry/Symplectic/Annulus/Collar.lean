@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.PoincareBirkhoffLift
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.PeriodicExtension
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -132,7 +133,7 @@ theorem exists_contDiff_add_eqOn_univ_prod_Icc {n : ℕ∞} {f : ℝ × ℝ → 
       simp only [id, h]
       ext <;> simp
   refine ⟨u, hu, fun p hp ↦ by simp [huf hp], fun ⟨x, y⟩ k ↦ ?_⟩
-  simpa using (show Periodic (fun x ↦ u (x, y)) 1 from fun x ↦ hper x y).int_mul k x
+  simpa using apply_add_int_mul_of_periodic_fst hper k x y
 
 /-! ### Uniform bands -/
 
