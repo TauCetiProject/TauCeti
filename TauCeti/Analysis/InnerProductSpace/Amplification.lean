@@ -19,8 +19,9 @@ For a Hilbert space `H` over `ℝ` or `ℂ` and a finite index type `ι`, an ope
 acts diagonally on the Hilbert sum `PiLp 2 (fun _ : ι => H)` of copies of `H`, as
 `s ⊕ ⋯ ⊕ s`. This diagonal amplification is a star algebra homomorphism,
 `PiLp.diagStarAlgHom`, defined as the block-diagonal operator `PiLp.piMap 2` with every block
-`s` (`PiLp.diagStarAlgHom_eq_piMap`). Conversely, every operator `T` on the Hilbert sum has matrix
-entries `ContinuousLinearMap.piLpEntry T i j : H →L[𝕜] H`, and `T` acts through them
+`s` (`PiLp.diagStarAlgHom_eq_piMap`). Conversely, for normed spaces `E` and `F`, every operator
+`T` between the Hilbert sums of copies of `E` and of `F` has matrix entries
+`ContinuousLinearMap.piLpEntry T i j : E →L[𝕜] F`, and `T` acts through them
 (`ContinuousLinearMap.apply_eq_sum_piLpEntry`), so it is determined by them
 (`ContinuousLinearMap.ext_piLpEntry`). Every family of entries arises from the operator
 `ContinuousLinearMap.ofPiLpEntries`. Entries compute products as matrix products
@@ -30,8 +31,8 @@ entries `ContinuousLinearMap.piLpEntry T i j : H →L[𝕜] H`, and `T` acts thr
 `PiLp.inner_single_left`. The amplification of `s` has `s` on the diagonal
 and `0` off it (`ContinuousLinearMap.piLpEntry_diagStarAlgHom`).
 
-In the opposite direction, `PiLp.singleEntryCLM i j s` places `s` in the `(i, j)` block and `0`
-elsewhere. For `i ≠ j`, the self-adjoint off-diagonal block
+In the opposite direction, `PiLp.singleEntryCLM i j s` places `s : E →L[𝕜] F` in the `(i, j)`
+block and `0` elsewhere. For `i ≠ j`, the self-adjoint off-diagonal block
 `singleEntryCLM i j s + singleEntryCLM j i (star s)` has operator norm equal to `‖s‖`
 (`PiLp.norm_singleEntryCLM_add_singleEntryCLM_star`).
 
@@ -46,6 +47,7 @@ public section
 open scoped InnerProductSpace
 
 variable {𝕜 H ι : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 namespace ContinuousLinearMap
 
@@ -53,42 +55,47 @@ section EntryAlgebra
 
 variable [DecidableEq ι]
 
-/-- The `(i, j)` matrix entry of an operator on the Hilbert sum of copies of `H`: the component
-at `i` of the image of a vector supported at `j`. -/
-noncomputable def piLpEntry (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
-    (i j : ι) : H →L[𝕜] H :=
-  PiLp.proj 2 (fun _ : ι => H) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : ι => H) j
+/-- The `(i, j)` matrix entry of an operator between the Hilbert sums of copies of `E` and of
+`F`: the component at `i` of the image of a vector supported at `j`. -/
+noncomputable def piLpEntry (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i j : ι) : E →L[𝕜] F :=
+  PiLp.proj 2 (fun _ : ι => F) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : ι => E) j
+
+theorem piLpEntry_def (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
+    T.piLpEntry i j =
+      PiLp.proj 2 (fun _ : ι => F) i ∘L T ∘L PiLp.singleCLM 2 𝕜 (fun _ : ι => E) j :=
+  (rfl)
 
 @[simp]
-theorem piLpEntry_apply (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
-    (i j : ι) (h : H) : T.piLpEntry i j h = T (PiLp.single 2 j h) i := by
+theorem piLpEntry_apply (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (i j : ι) (h : E) : T.piLpEntry i j h = T (PiLp.single 2 j h) i := by
   simp [piLpEntry]
 
 @[simp]
 theorem piLpEntry_zero (i j : ι) :
-    (0 : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)).piLpEntry i j = 0 := by ext; simp
+    (0 : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)).piLpEntry i j = 0 := by ext; simp
 
 @[simp]
-theorem piLpEntry_add (S T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_add (S T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
     (S + T).piLpEntry i j = S.piLpEntry i j + T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_neg (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_neg (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
     (-T).piLpEntry i j = -T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_sub (S T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_sub (S T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
     (S - T).piLpEntry i j = S.piLpEntry i j - T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_smul {R : Type*} [Monoid R] [DistribMulAction R H] [SMulCommClass 𝕜 R H]
-    [ContinuousConstSMul R H] (c : R) (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
+theorem piLpEntry_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
+    [ContinuousConstSMul R F] (c : R) (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
     (i j : ι) :
     (c • T).piLpEntry i j = c • T.piLpEntry i j := by ext; simp
 
 @[simp]
 theorem piLpEntry_sum {α : Type*} (s : Finset α)
-    (T : α → PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+    (T : α → PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)) (i j : ι) :
     (∑ a ∈ s, T a).piLpEntry i j = ∑ a ∈ s, (T a).piLpEntry i j := by ext; simp [sum_apply]
 
 @[simp]
@@ -97,17 +104,17 @@ theorem piLpEntry_one (i j : ι) :
       if i = j then 1 else 0 := by
   ext h; by_cases hij : i = j <;> simp [hij]
 
-/-- An operator on the Hilbert sum acts through its matrix entries. -/
+/-- An operator between Hilbert sums acts through its matrix entries. -/
 theorem apply_eq_sum_piLpEntry [Fintype ι]
-    (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
-    (w : PiLp 2 (fun _ : ι => H)) (i : ι) : T w i = ∑ j, T.piLpEntry i j (w j) := by
+    (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
+    (w : PiLp 2 (fun _ : ι => E)) (i : ι) : T w i = ∑ j, T.piLpEntry i j (w j) := by
   have hw : w = ∑ j, WithLp.toLp 2 (Pi.single j (w j)) := by ext k; simp [Pi.single_apply]
   conv_lhs => rw [hw]
   simp [map_sum]
 
-/-- Two operators on the Hilbert sum with the same matrix entries are equal. -/
+/-- Two operators between Hilbert sums with the same matrix entries are equal. -/
 theorem ext_piLpEntry [Finite ι]
-    {T U : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)}
+    {T U : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F)}
     (h : ∀ i j, T.piLpEntry i j = U.piLpEntry i j) : T = U := by
   have := Fintype.ofFinite ι
   ext w i
@@ -155,8 +162,9 @@ theorem piLpEntry_star [CompleteSpace H]
     ← PiLp.inner_single_left (F := fun _ : ι => H) i u, adjoint_inner_right, ← inner_conj_symm,
     PiLp.inner_single_left (F := fun _ : ι => H) j, inner_conj_symm]
 
-/-- Every matrix entry of an operator on the Hilbert sum has norm at most that of the operator. -/
-theorem norm_piLpEntry_le (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
+/-- Every matrix entry of an operator between Hilbert sums has norm at most that of the
+operator. -/
+theorem norm_piLpEntry_le (T : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F))
     (i j : ι) : ‖T.piLpEntry i j‖ ≤ ‖T‖ :=
   opNorm_le_bound _ (norm_nonneg T) fun h => by
     rw [piLpEntry_apply]
@@ -202,43 +210,48 @@ section SingleEntry
 
 variable [DecidableEq ι]
 
-/-- The operator on `PiLp 2 (fun _ : ι => H)` with `s` in the `(i, j)` matrix entry and `0`
-everywhere else: it sends `w` to `PiLp.single 2 i (s (w j))`. -/
-noncomputable def singleEntryCLM (i j : ι) (s : H →L[𝕜] H) :
-    PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H) :=
-  PiLp.singleCLM 2 𝕜 (fun _ : ι => H) i ∘L s ∘L PiLp.proj 2 (fun _ : ι => H) j
+/-- The operator from `PiLp 2 (fun _ : ι => E)` to `PiLp 2 (fun _ : ι => F)` with `s` in the
+`(i, j)` matrix entry and `0` everywhere else: it sends `w` to `PiLp.single 2 i (s (w j))`. -/
+noncomputable def singleEntryCLM (i j : ι) (s : E →L[𝕜] F) :
+    PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => F) :=
+  PiLp.singleCLM 2 𝕜 (fun _ : ι => F) i ∘L s ∘L PiLp.proj 2 (fun _ : ι => E) j
+
+theorem singleEntryCLM_def (i j : ι) (s : E →L[𝕜] F) :
+    singleEntryCLM i j s =
+      PiLp.singleCLM 2 𝕜 (fun _ : ι => F) i ∘L s ∘L PiLp.proj 2 (fun _ : ι => E) j :=
+  (rfl)
 
 @[simp]
-theorem singleEntryCLM_apply (i j : ι) (s : H →L[𝕜] H) (w : PiLp 2 (fun _ : ι => H)) :
+theorem singleEntryCLM_apply (i j : ι) (s : E →L[𝕜] F) (w : PiLp 2 (fun _ : ι => E)) :
     singleEntryCLM i j s w = PiLp.single 2 i (s (w j)) := by
   simp [singleEntryCLM]
 
 @[simp]
-theorem _root_.ContinuousLinearMap.piLpEntry_singleEntryCLM (i j k l : ι) (s : H →L[𝕜] H) :
+theorem _root_.ContinuousLinearMap.piLpEntry_singleEntryCLM (i j k l : ι) (s : E →L[𝕜] F) :
     (singleEntryCLM i j s).piLpEntry k l = if k = i ∧ l = j then s else 0 := by
   ext h; by_cases hki : k = i <;> by_cases hlj : l = j <;> simp [hki, hlj]
 
 @[simp]
-theorem singleEntryCLM_zero (i j : ι) : singleEntryCLM i j (0 : H →L[𝕜] H) = 0 := by ext w k; simp
+theorem singleEntryCLM_zero (i j : ι) : singleEntryCLM i j (0 : E →L[𝕜] F) = 0 := by ext w k; simp
 
 @[simp]
-theorem singleEntryCLM_add (i j : ι) (s t : H →L[𝕜] H) :
+theorem singleEntryCLM_add (i j : ι) (s t : E →L[𝕜] F) :
     singleEntryCLM i j (s + t) = singleEntryCLM i j s + singleEntryCLM i j t := by
   ext w k; simp [PiLp.single_add]
 
 @[simp]
-theorem singleEntryCLM_neg (i j : ι) (s : H →L[𝕜] H) :
+theorem singleEntryCLM_neg (i j : ι) (s : E →L[𝕜] F) :
     singleEntryCLM i j (-s) = -singleEntryCLM i j s := by
   ext w k; by_cases hki : k = i <;> simp [hki]
 
 @[simp]
-theorem singleEntryCLM_sub (i j : ι) (s t : H →L[𝕜] H) :
+theorem singleEntryCLM_sub (i j : ι) (s t : E →L[𝕜] F) :
     singleEntryCLM i j (s - t) = singleEntryCLM i j s - singleEntryCLM i j t := by
   ext w k; simp [PiLp.single_sub]
 
 @[simp]
-theorem singleEntryCLM_smul {R : Type*} [Monoid R] [DistribMulAction R H] [SMulCommClass 𝕜 R H]
-    [ContinuousConstSMul R H] (i j : ι) (c : R) (s : H →L[𝕜] H) :
+theorem singleEntryCLM_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
+    [ContinuousConstSMul R F] (i j : ι) (c : R) (s : E →L[𝕜] F) :
     singleEntryCLM i j (c • s) = c • singleEntryCLM i j s := by
   ext w m; by_cases hm : m = i <;> simp [hm]
 
@@ -271,7 +284,7 @@ theorem _root_.ContinuousLinearMap.piLpEntry_mul_singleEntryCLM (i j k l : ι) (
 variable [Fintype ι]
 
 @[simp]
-theorem norm_singleEntryCLM (i j : ι) (s : H →L[𝕜] H) :
+theorem norm_singleEntryCLM (i j : ι) (s : E →L[𝕜] F) :
     ‖singleEntryCLM i j s‖ = ‖s‖ := by
   refine le_antisymm ((singleEntryCLM i j s).opNorm_le_bound (norm_nonneg s) fun w => ?_) ?_
   · rw [singleEntryCLM_apply, PiLp.norm_single]
