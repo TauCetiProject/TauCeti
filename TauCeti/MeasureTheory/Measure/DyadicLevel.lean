@@ -77,7 +77,7 @@ def DyadicLevel (μ : Measure Ω) (a : MeasurableSpace Ω) : Prop :=
 
 /-- Unfolding `TauCeti.DyadicLevel`: the cells, their measures, and the description of the sets of
 `a` as unions of cells up to null sets. -/
-theorem dyadicLevel_def : DyadicLevel μ a ↔
+theorem dyadicLevel_iff : DyadicLevel μ a ↔
     ∃ (k : ℕ) (D : Fin (2 ^ k) → Set Ω), (∀ i, MeasurableSet[a] (D i) ∧ μ (D i) = 2⁻¹ ^ k) ∧
       Pairwise (Disjoint on D) ∧ ⋃ i, D i = univ ∧
       ∀ A, MeasurableSet[a] A → ∃ I : Set (Fin (2 ^ k)), A =ᵐ[μ] ⋃ i ∈ I, D i :=
