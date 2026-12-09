@@ -60,12 +60,14 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
   homeomorphisms of a weakly locally compact space, the orbit space is compact exactly when some
   compact set meets every orbit.
-* `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`: the first of these for the right action
-  of a subgroup `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any
-  topology on the group `G`.
-* `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`: its specialization to the right
-  action of a subgroup `Γ`: in a weakly locally compact group with separately continuous
-  multiplication, `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
+* `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`: the specialization of
+  `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` to the right action of a subgroup
+  `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any topology on the
+  group `G`.
+* `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`: the specialization of
+  `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
+  subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
+  `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
 * `MulAction.orbitRel.Quotient.continuousSMul_quotientGroup`: if `G` acts continuously on `X` and
   `N` is a normal subgroup, the residual action of `G ⧸ N` on `X ⧸ N`, `[g] • [x] = [g • x]`, is
   continuous: both projections are open quotient maps, so their product is a quotient map, and on
