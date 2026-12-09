@@ -277,6 +277,14 @@ theorem floerZerothOrder_def (ω : SymplecticForm V) (J : ℝ × ℝ → V → V
       -ω.hamiltonianVectorField (Ks z) y - J z y (ω.hamiltonianVectorField (Kt z) y) :=
   (rfl)
 
+/-- The zeroth-order term of the Floer operator of the cylindrical datum `K = H_t dt`, that is of
+the data `(J_t, 0, H_t)`, is `-J_t X_{H_t}`. -/
+theorem floerZerothOrder_cylindrical (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+    (H : ℝ → V → ℝ) (z : ℝ × ℝ) (y : V) :
+    ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z y =
+      -J z.2 y (ω.hamiltonianVectorField (H z.2) y) := by
+  simp [floerZerothOrder_def, hamiltonianVectorField_const]
+
 /-- **The Floer operator is quasilinear.** It is `∂s u + J(u) ∂t u + G(u)` for the zeroth-order
 term `G = -X_{K_s} - J X_{K_t}`. -/
 theorem floerOperator_eq_add_floerZerothOrder (ω : SymplecticForm V)
