@@ -48,6 +48,11 @@ theorem laurentAdjoin_le_iff {D : Subsemiring B} :
     C.laurentAdjoin x ≤ D ↔ C ≤ D ∧ (x : B) ∈ D ∧ (↑x⁻¹ : B) ∈ D := by
   simp [laurentAdjoin, sup_le_iff, closure_le, Set.insert_subset_iff]
 
+/-- Enlarging the coefficient subsemiring enlarges the Laurent adjunction. -/
+theorem laurentAdjoin_mono {C D : Subsemiring B} (h : C ≤ D) :
+    C.laurentAdjoin x ≤ D.laurentAdjoin x :=
+  sup_le_sup_right h _
+
 /-- The coefficient subsemiring is contained in its Laurent adjunction. -/
 theorem le_laurentAdjoin (x : Bˣ) : C ≤ C.laurentAdjoin x :=
   (C.laurentAdjoin_le_iff.mp le_rfl).1

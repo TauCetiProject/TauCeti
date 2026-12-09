@@ -378,6 +378,50 @@ theorem monomial_mem_otherChartAlgebra (s : Seed c row u B)
     (s.chart.monomial a : B) ∈ s.otherChartAlgebra S k :=
   s.chart.monomial_mem_subalgebra ha
 
+/-- A subalgebra contains the other-coordinate chart exactly when it contains all coordinates
+outside `row k`, the other mutable inverses, and the selected frozen inverses. -/
+theorem otherChartAlgebra_le_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) (A : Subalgebra R B) :
+    s.otherChartAlgebra S k ≤ A ↔
+      (∀ i, i ≠ row k → (s.chart.monomial (Finsupp.single i 1) : B) ∈ A) ∧
+      (∀ j, j ≠ k → (((s.chart.monomial (Finsupp.single (row j) 1))⁻¹ : Bˣ) : B) ∈ A) ∧
+      ∀ j : {i : I // i ∉ Set.range row}, j ∈ S →
+        (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ A := by
+  classical
+  constructor
+  · intro h
+    have hsingle (i : I) (n : ℤ) (hi : i ≠ row k)
+        (hn : ∀ hir : i ∉ Set.range row, ⟨i, hir⟩ ∉ S → 0 ≤ n) :
+        (s.chart.monomial (Finsupp.single i n) : B) ∈ A := by
+      refine h (s.monomial_mem_otherChartAlgebra S k ((mem_otherChartExponents S k).2 ⟨?_, ?_⟩))
+      · refine (mem_chartExponents S).2 fun j hj hS ↦ ?_
+        by_cases hji : j = i
+        · subst j
+          simpa using hn hj hS
+        · simp [Finsupp.single_eq_of_ne hji]
+      · exact Finsupp.single_eq_of_ne hi.symm
+    refine ⟨fun i hi ↦ hsingle i 1 hi (fun _ _ ↦ zero_le_one), ?_, ?_⟩
+    · intro j hj
+      rw [s.chart.monomial_inv s.isAlt, ← Finsupp.single_neg]
+      exact hsingle (row j) (-1) (row.injective.ne hj) fun hir _ ↦ (hir ⟨j, rfl⟩).elim
+    · intro j hj
+      rw [s.chart.monomial_inv s.isAlt, ← Finsupp.single_neg]
+      exact hsingle j (-1) (fun h ↦ j.property ⟨k, h.symm⟩) fun _ hS ↦ (hS hj).elim
+  · rintro ⟨hc, hm, hf⟩
+    rw [s.otherChartAlgebra_eq_adjoin S k]
+    apply Algebra.adjoin_le
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨ha, hk⟩ := (mem_otherChartExponents S k).mp ha
+    refine s.chart.monomial_mem_of_coordinate_mem s.isAlt A
+      (fun i hi ↦ hc i (fun h ↦ hi.ne' (h.symm ▸ hk))) ?_
+    intro i hi
+    by_cases hir : i ∈ Set.range row
+    · obtain ⟨j, rfl⟩ := hir
+      exact hm j fun h ↦ hi.ne (h.symm ▸ hk)
+    · apply hf ⟨i, hir⟩
+      by_contra hS
+      exact hi.not_ge ((mem_chartExponents S).mp ha i hir hS)
+
 /-- The other-coordinate chart algebra is contained in the full seed chart algebra. -/
 theorem otherChartAlgebra_le_chartAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
