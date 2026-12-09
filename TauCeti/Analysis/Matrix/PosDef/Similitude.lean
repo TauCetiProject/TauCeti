@@ -67,10 +67,15 @@ theorem exists_conj_mem_unitaryGroup_map_star [DecidableEq n] {α : Type*} [Comm
       unitaryGroup n α := by
   obtain ⟨u, hu⟩ := h
   refine ⟨GeneralLinearGroup.map (starRingEnd α) u, ?_⟩
-  rw [← map_inv, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply,
-    ← Matrix.map_mul, ← Matrix.map_mul, mem_unitaryGroup_iff', star_eq_conjTranspose,
-    ← conjTranspose_map _ fun _ ↦ by simp only [starRingEnd_apply], ← Matrix.map_mul,
-    ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 hu, Matrix.map_one _ (map_zero _) (map_one _)]
+  -- `ū⁻¹ M̄ ū` is the entrywise conjugate of `u⁻¹ M u`, and entrywise conjugation preserves
+  -- unitarity (`Matrix.map_star_mem_unitaryGroup_iff`)
+  have hmap : (↑(GeneralLinearGroup.map (starRingEnd α) u)⁻¹ : Matrix n n α) *
+      M.map (starRingEnd α) * (GeneralLinearGroup.map (starRingEnd α) u : Matrix n n α) =
+        ((↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α)).map (starRingEnd α) := by
+    simp [← map_inv, Matrix.map_mul]
+  have hstar : (starRingEnd α : α → α) = star := funext starRingEnd_apply
+  rw [hmap, hstar]
+  exact map_star_mem_unitaryGroup_iff.2 hu
 
 namespace PosDef
 
