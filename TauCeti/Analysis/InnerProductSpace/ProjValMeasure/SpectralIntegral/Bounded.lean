@@ -45,8 +45,8 @@ theorem exists_norm_spectralIntegral_le_of_domain_eq_top (P : ProjValMeasure X H
     (P.isClosed_spectralIntegral hf) hfull
   refine ⟨‖C‖, norm_nonneg C, fun x => ?_⟩
   have hCx : P.spectralIntegral f hf x = C (x : H) := by
-    simpa only [LinearMap.toPMap_apply] using
-      LinearPMap.congr_fun hC x.property (by simp)
+    exact (LinearPMap.congr_fun hC x.property Submodule.mem_top).trans
+      (LinearMap.toPMap_apply (C : H →ₗ[ℂ] H) ⊤ ⟨(x : H), Submodule.mem_top⟩)
   rw [hCx]
   exact C.le_opNorm (x : H)
 
@@ -54,7 +54,8 @@ private theorem ae_eq_truncate_of_proj_norm_gt_eq_zero
     (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) (M : ℝ)
     (hnull : P.proj {t | M < ‖f t‖} (measurableSet_lt measurable_const hf.norm) = 0) :
     f =ᶠ[P.ae] BoundedBorelFunction.truncate f hf M := by
-  have hconull := (P.proj_eq_zero_iff_compl_mem_ae _ _).1 hnull
+  have hconull : ∀ᶠ t in P.ae, t ∉ {u | M < ‖f u‖} :=
+    (P.proj_eq_zero_iff_compl_mem_ae _ _).1 hnull
   have hae : ∀ᶠ t in P.ae, ‖f t‖ ≤ M := hconull.mono fun t ht => by
     simpa only [Set.mem_compl_iff, Set.mem_setOf_eq, not_lt] using ht
   filter_upwards [hae] with t ht
