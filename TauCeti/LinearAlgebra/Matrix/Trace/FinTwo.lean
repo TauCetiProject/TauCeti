@@ -655,7 +655,7 @@ end Matrix
 
 namespace Matrix
 
-variable {A S F : Type*} [CommRing A] [Ring S] [FunLike F S (Matrix (Fin 2) (Fin 2) A)]
+variable {A S F : Type*} [Ring A] [Ring S] [FunLike F S (Matrix (Fin 2) (Fin 2) A)]
   [RingHomClass F S (Matrix (Fin 2) (Fin 2) A)] {e : S} (ρ : F) (hρe : ρ e = !![1, 0; 0, 0])
 include hρe
 
