@@ -31,7 +31,9 @@ moves points of `G` that are not defined over the base, such as the tautological
 Finally, a morphism `c : X ⟶ G` to a monoid object gives the **universal shift**
 `G ⊗ X ⟶ G ⊗ G`, `(y, x) ↦ (y, y * c x)`, over the first factor `G`. With `c = 1` it is the
 diagonal shift `(y, x) ↦ (y, y)`. It commutes with a monoidal functor `F` through the product
-comparison maps, with `F.obj G` carrying the image monoid structure.
+comparison maps, with `F.obj G` carrying the image monoid structure. Its second component,
+`(y, x) ↦ y * c x`, is **translation along** `c`, the morphism `G ⊗ X ⟶ G` that together with the
+first projection relates `y` to its translates by points of `X`.
 
 ## Main definitions
 
@@ -39,6 +41,7 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 * `TauCeti.leftTranslationProd φ`: left translation by a point `φ : Y ⟶ G`, as an isomorphism
   `G ⊗ Y ≅ G ⊗ Y`.
 * `TauCeti.GrpObj.universalShift c`: the morphism `(y, x) ↦ (y, y * c x)`.
+* `TauCeti.translationAlong c`: the morphism `(y, x) ↦ y * c x`.
 
 ## Main results
 
@@ -52,6 +55,7 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 * `TauCeti.GrpObj.lift_comp_universalShift`: the universal shift on points with values in an
   object.
 * `TauCeti.GrpObj.map_universalShift_comp_prodComparison`: compatibility with monoidal functors.
+* `TauCeti.lift_comp_translationAlong`: translation along `c` sends a point `(y, x)` to `y * c x`.
 
 ## References
 
@@ -225,3 +229,29 @@ theorem map_universalShift_comp_prodComparison {D : Type u'} [Category.{v'} D]
   ext <;> simp [Functor.map_mul, MonObj.comp_mul]
 
 end TauCeti.GrpObj
+
+/-! ### Translation along a morphism -/
+
+namespace TauCeti
+
+universe u v
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {H G : C} [MonObj G]
+  (i : H ⟶ G)
+
+/-- **Translation along** a morphism `i : H ⟶ G` into a monoid object: the morphism `G ⊗ H ⟶ G`,
+`(x, c) ↦ x * i c` (`TauCeti.lift_comp_translationAlong`), the second component of
+`TauCeti.GrpObj.universalShift i`. With the first projection it forms the translation relation
+of `i`. -/
+noncomputable def translationAlong : G ⊗ H ⟶ G :=
+  fst G H * (snd G H ≫ i)
+
+theorem translationAlong_def : translationAlong i = fst G H * (snd G H ≫ i) := (rfl)
+
+/-- Translation along `i` sends a point `(x, c)` of `G ⊗ H` to `x * i c`. -/
+@[reassoc (attr := simp)]
+theorem lift_comp_translationAlong {T : C} (x : T ⟶ G) (c : T ⟶ H) :
+    lift x c ≫ translationAlong i = x * (c ≫ i) := by
+  simp [translationAlong_def, MonObj.comp_mul]
+
+end TauCeti

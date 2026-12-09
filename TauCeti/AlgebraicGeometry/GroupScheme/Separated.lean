@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # Separated group schemes

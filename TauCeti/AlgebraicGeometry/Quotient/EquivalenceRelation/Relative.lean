@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation
+public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Basic
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Equalizer
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Counit
 import TauCeti.AlgebraicGeometry.RelativeSpec.ClosedImmersion

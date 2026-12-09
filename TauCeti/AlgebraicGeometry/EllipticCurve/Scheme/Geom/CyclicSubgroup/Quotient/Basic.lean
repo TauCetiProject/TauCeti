@@ -8,8 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation.BaseChange
 public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Group
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GlobalSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
@@ -22,14 +23,16 @@ import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 /-!
 # The scheme quotient of an elliptic curve by a cyclic subgroup
 
-For a cyclic subgroup of order `N` the multiplication map `[N]` is finite and invariant
-under translation. Relative to its target, the invariant functions give the quotient scheme.
-The projection is finite locally free of degree `N`. Its kernel pair is the translation
-relation, which makes its formation compatible with arbitrary base change.
+Let `C` be a finite locally free closed subgroup scheme of an elliptic curve `E` killed by `N > 0`.
+Then the multiplication map `[N]` is finite and invariant under translation by `C`. Relative to
+its target, the invariant functions give the quotient scheme (`quotientOfSubgroup`). The
+projection is finite locally free, and its kernel pair is the translation relation, which makes
+its formation compatible with arbitrary base change. A cyclic subgroup of order `N` is such a
+subgroup (`IsCyclicSubgroup.quotient`), and then the projection has degree `N`.
 
-Any such quotient has the subgroup as its fibre over the origin, and that fibre lies in `E[N]`.
-So where `N` is invertible the projection is étale, and the quotient is a smooth proper curve
-with geometrically integral fibres.
+Any such quotient has `C` as its fibre over the origin, and that fibre lies in `E[N]`. So where
+`N` is invertible the projection is étale, and the quotient is a smooth proper curve with
+geometrically integral fibres.
 -/
 
 public section
@@ -42,8 +45,10 @@ namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
 variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (I : E.carrier.IdealSheafData) (N : ℕ)
 
-/-- An effective quotient of the cyclic translation relation, together with the factorization
-of multiplication by its order. -/
+/-- An effective quotient of the translation relation of the closed subscheme cut out by `I`,
+together with a factorization of multiplication by `N` through it. It exists when `I` cuts out a
+finite locally free subgroup scheme killed by `N > 0` (`quotientOfSubgroup`), in particular for a
+cyclic subgroup of order `N` (`IsCyclicSubgroup.quotient`), the case the name refers to. -/
 structure CyclicQuotient where
   /-- The scheme of cosets. -/
   carrier : Scheme.{u}
@@ -72,22 +77,34 @@ attribute [instance] CyclicQuotient.isFinite CyclicQuotient.flat CyclicQuotient.
 
 variable {E I N}
 
-/-- A chosen scheme of orbits of a cyclic subgroup of positive order: a quotient of the
-translation relation, which exists because the relation is finite locally free and lies over
-the target of the finite morphism `[N]`
+/-- A chosen scheme of orbits of a finite locally free closed subgroup scheme killed by `N > 0`:
+a quotient of the translation relation, which exists because the relation is finite locally free
+and lies over the target of the finite morphism `[N]`
 (`AlgebraicGeometry.Scheme.Hom.exists_quotient_of_affine_over`). -/
-noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I N) :
+noncomputable def quotientOfSubgroup [NeZero N]
+    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
+    [IsFinite (I.subschemeι ≫ E.structureMap)] [Flat (I.subschemeι ≫ E.structureMap)]
+    [LocallyOfFinitePresentation (I.subschemeι ≫ E.structureMap)]
+    (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     E.CyclicQuotient I N := by
-  have := h.isFinite
-  have := h.flat
-  have := h.locallyOfFinitePresentation
-  have := h.isEquivalenceRelation_translation
+  have := isEquivalenceRelation_subschemeTranslation hI
   have := E.isFinite_mulBy_left (Int.natCast_ne_zero.mpr (NeZero.ne N))
   apply Classical.choice
   obtain ⟨Q, q, d, hw, hd, hk, hf, hfl, hs, hl⟩ := Scheme.Hom.exists_quotient_of_affine_over
     (pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap)) (E.subschemeTranslation I)
-    (E.mulBy N).left h.subschemeTranslation_mulBy
+    (E.mulBy N).left (subschemeTranslation_mulBy hN)
   exact ⟨⟨Q, q, d, hw, hd, hk, hf, hfl, hs, hl⟩⟩
+
+/-- A chosen scheme of orbits of a cyclic subgroup of positive order `N`: the quotient of a
+finite locally free subgroup scheme killed by `N` (`quotientOfSubgroup`). -/
+noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I N) :
+    E.CyclicQuotient I N :=
+  have := h.isFinite
+  have := h.flat
+  have := h.locallyOfFinitePresentation
+  quotientOfSubgroup h.exists_grpObj_isMonHom h.subschemeι_comp_mulBy
 
 namespace CyclicQuotient
 
@@ -96,6 +113,7 @@ variable (Q : E.CyclicQuotient I N)
 /-- The structure map of the quotient family. -/
 def structureMap : Q.carrier ⟶ S := Q.factorMulBy ≫ E.structureMap
 
+/-- The quotient projection lies over the base. -/
 @[reassoc (attr := simp)]
 theorem π_structureMap : Q.π ≫ Q.structureMap = E.structureMap := by
   rw [structureMap, ← Category.assoc, Q.π_factorMulBy]
@@ -104,12 +122,34 @@ theorem π_structureMap : Q.π ≫ Q.structureMap = E.structureMap := by
 /-- The image of the origin in the quotient. -/
 def zero : S ⟶ Q.carrier := E.zero ≫ Q.π
 
+/-- The projection sends the origin of the curve to the origin of the quotient. -/
 @[reassoc (attr := simp)]
 theorem zero_π : E.zero ≫ Q.π = Q.zero := (rfl)
 
+/-- The origin of the quotient is a section of its structure map. -/
 @[reassoc (attr := simp)]
 theorem zero_structureMap : Q.zero ≫ Q.structureMap = 𝟙 _ := by
   rw [← Q.zero_π, Category.assoc, π_structureMap, E.zero_comp]
+
+/-- The structure morphism of the quotient induces an isomorphism on the sections over
+every open of the base. -/
+instance isIso_structureMap_app (U : S.Opens) : IsIso (Q.structureMap.app U) := by
+  have : IsIso ((Q.π ≫ Q.structureMap).app U) := by rw [π_structureMap]; infer_instance
+  have e := ConcreteCategory.bijective_of_isIso ((Q.π ≫ Q.structureMap).app U)
+  -- `(Q.π ≫ Q.structureMap).app U` is `Q.structureMap.app U ≫ Q.π.app _` by definition, over the
+  -- preimage `Q.π ⁻¹ᵁ Q.structureMap ⁻¹ᵁ U`; rewriting with `Scheme.Hom.comp_app` instead leaves
+  -- the opens of the composite mismatched, so state the composite of functions directly
+  change Function.Bijective ((Q.π.app _) ∘ Q.structureMap.app U) at e
+  exact (ConcreteCategory.isIso_iff_bijective _).2
+    ⟨e.1.of_comp, e.2.of_comp_left (Q.π.app_injective _)⟩
+
+/-- The orbit scheme is the coequalizer of the translation relation in schemes: the projection
+is an effective epimorphism with the translation relation as kernel pair. -/
+noncomputable def isColimitQuotientCofork :
+    IsColimit (Cofork.ofπ Q.π Q.isKernelPair.w :
+      Cofork (pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap))
+        (E.subschemeTranslation I)) :=
+  (EffectiveEpi.getStruct Q.π).isColimitCoforkOfIsPullback Q.isKernelPair
 
 /-- The orbit scheme represents the quotient sheaf on the fppf site. -/
 noncomputable def isColimitFppfQuotientCofork :
@@ -121,7 +161,7 @@ noncomputable def isColimitFppfQuotientCofork :
   IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology Q.isKernelPair
     (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
 
-/-- The quotient projection has degree equal to the order of the cyclic subgroup. -/
+/-- The quotient projection by a cyclic subgroup has degree equal to its order. -/
 theorem finrank_π_eq (h : E.IsCyclicSubgroup I N) (y : Q.carrier) : Q.π.finrank y = N := by
   obtain ⟨x, rfl⟩ := Q.π.surjective y
   have := h.isFinite
@@ -156,13 +196,13 @@ closed subschemes. -/
 theorem ker_torsionι_le : (E.torsionι N).left.ker ≤ I := by
   let c : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
     Over.homMk I.subschemeι
-  have h1 := congrArg Over.Hom.left
-    ((E.comp_mulBy (1 : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ _) N).trans (one_zpow _))
-  simp only [Over.comp_left, hom_one_left, Over.mk_hom, Category.assoc] at h1
+  -- postcomposed with `factorMulBy`, the fibre square over the origin says that `[N]` sends the
+  -- closed subscheme to the origin, which `[N]` fixes
+  have hw := Q.isPullback_subschemeι_π.w =≫ Q.factorMulBy
+  simp only [Category.assoc, Q.π_factorMulBy, ← zero_π, E.zero_mulBy_left] at hw
   have hc : c ≫ E.mulBy N = 1 := Over.OverMorphism.ext (by
-    simp only [Over.comp_left, c, Over.homMk_left, hom_one_left, Over.mk_hom]
-    rw [← Q.π_factorMulBy, reassoc_of% Q.isPullback_subschemeι_π.w, ← zero_π, Category.assoc,
-      Category.assoc, Q.π_factorMulBy, h1])
+    simpa only [c, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom, Category.assoc]
+      using hw)
   have hker := (torsionLift c hc).left.le_ker_comp (E.torsionι N).left
   simpa only [← Over.comp_left, torsionLift_torsionι, c, Over.homMk_left,
     Scheme.IdealSheafData.ker_subschemeι] using hker
@@ -214,10 +254,10 @@ curve: relative dimension descends along the étale cover `Q.π`. -/
 theorem smoothOfRelativeDimension_structureMap (hn : ∀ s : S, (N : S.residueField s) ≠ 0) :
     SmoothOfRelativeDimension 1 Q.structureMap := by
   have := Q.etale hn
-  have : SmoothOfRelativeDimension 1 (Q.π ≫ Q.structureMap) := by
-    rw [π_structureMap]
+  have : SmoothOfRelativeDimension (0 + 1) (Q.π ≫ Q.structureMap) := by
+    rw [π_structureMap, Nat.zero_add]
     infer_instance
-  exact .of_comp_etale_surjective Q.π Q.structureMap
+  exact .of_comp_surjective (m := 0) Q.π Q.structureMap
 
 /-- The quotient of a family by a cyclic subgroup of invertible order is proper: properness
 descends along the finite cover `Q.π`. -/
@@ -268,6 +308,8 @@ theorem existsUnique_baseChangeIso :
 noncomputable def baseChangeIso : Q'.carrier ≅ pullback Q.structureMap f :=
   (Q.existsUnique_baseChangeIso hg h₀ Q').choose
 
+/-- The comparison is the unique isomorphism carrying the projection of the quotient of the base
+change to the base change of the projection. -/
 @[reassoc (attr := simp)]
 theorem π_baseChangeIso_hom : Q'.π ≫ (Q.baseChangeIso hg h₀ Q').hom =
     pullback.lift (g ≫ Q.π) E'.structureMap (by rw [Category.assoc, π_structureMap, hg.w]) :=
@@ -279,6 +321,17 @@ theorem baseChangeIso_hom_snd : (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.sn
     Q'.structureMap := by
   apply (cancel_epi Q'.π).mp
   rw [π_baseChangeIso_hom_assoc, pullback.lift_snd, π_structureMap]
+
+/-- The comparison of quotient schemes carries the zero section of the new family to the
+pullback of the original zero section. -/
+@[reassoc]
+theorem zero_baseChangeIso_hom :
+    Q'.zero ≫ (Q.baseChangeIso hg h₀ Q').hom =
+      pullback.lift (f ≫ Q.zero) (𝟙 S') (by simp) := by
+  apply pullback.hom_ext
+  · simp only [← zero_π, Category.assoc, π_baseChangeIso_hom_assoc, pullback.lift_fst]
+    rw [← reassoc_of% h₀]
+  · simp
 
 end CyclicQuotient
 

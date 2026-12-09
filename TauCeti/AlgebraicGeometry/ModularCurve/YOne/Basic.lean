@@ -903,7 +903,6 @@ theorem smoothOfRelativeDimension_one_yOne_structureMap
     ModuliProblem.hasProperty_smoothOfRelativeDimension_tatePointRelRepData _
   have : Surjective W.hom :=
     ModuliProblem.surjective_tatePointRelRepData_rep_hom (isTatePoint_yOnePoint h4)
-  have : Smooth (yOne B N).structureMap := smooth_yOne_structureMap B N hN h4
   have : SmoothOfRelativeDimension (1 + 1) (W.hom ≫ (yOne B N).structureMap) := h2
   exact SmoothOfRelativeDimension.of_comp_surjective (m := 1) W.hom (yOne B N).structureMap
 

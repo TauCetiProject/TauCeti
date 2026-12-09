@@ -10,7 +10,9 @@ public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.CategoryTheory.EquivalenceRelation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.CategoryTheory.EffectiveEpi.CartesianMonoidal
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
@@ -20,7 +22,8 @@ Let `i : H ⟶ G` be a morphism into a monoid object of a cartesian monoidal cat
 along `i` is the morphism `G ⊗ H ⟶ G`, `(x, c) ↦ x · i c` (`TauCeti.translationAlong`). Together
 with the first projection it relates `a` to `b` when `b = a · i c` for some `c`. It is an internal
 equivalence relation when `G` and `H` are group objects and `i` is a monomorphism and a
-homomorphism.
+homomorphism; the fibre product it needs is `(G ⊗ H) ⊗ H`, the pullback of the first projection
+`G ⊗ H ⟶ G` along translation.
 
 Let `p : G ⟶ Q` have this translation relation as kernel pair. Then `i` is a monomorphism and the
 fibre of `p` over the image of the unit. If `G` is a commutative group object, the square of `p` is
@@ -41,20 +44,6 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {H G Q : C}
 section Translation
 
 variable [MonObj G] (i : H ⟶ G)
-
-/-- **Translation along** a morphism `i : H ⟶ G` into a monoid object: the morphism `G ⊗ H ⟶ G`,
-`(x, c) ↦ x * i c` (`TauCeti.lift_comp_translationAlong`). With the first projection it forms the
-translation relation of `i`. -/
-noncomputable def translationAlong : G ⊗ H ⟶ G :=
-  fst G H * (snd G H ≫ i)
-
-theorem translationAlong_def : translationAlong i = fst G H * (snd G H ≫ i) := (rfl)
-
-/-- Translation along `i` sends a point `(x, c)` of `G ⊗ H` to `x * i c`. -/
-@[reassoc (attr := simp)]
-theorem lift_comp_translationAlong {T : C} (x : T ⟶ G) (c : T ⟶ H) :
-    lift x c ≫ translationAlong i = x * (c ≫ i) := by
-  simp [translationAlong_def, MonObj.comp_mul]
 
 variable {i} in
 /-- The translation relation of `i` relates `a` to `b` exactly when `b = a * i c` for a point `c`
@@ -111,8 +100,10 @@ variable [GrpObj G] [GrpObj H] (i : H ⟶ G) [IsMonHom i] [Mono i]
 
 /-- Translation along a monomorphism of group objects `i : H ⟶ G` and the first projection form
 an internal equivalence relation on `G`. -/
-theorem isEquivalenceRelation_translationAlong [HasPullback (translationAlong i) (fst G H)] :
+theorem isEquivalenceRelation_translationAlong :
     IsEquivalenceRelation (fst G H) (translationAlong i) := by
+  have : HasPullback (translationAlong i) (fst G H) :=
+    (isPullback_fst_whiskerRight (translationAlong i) H).hasPullback
   refine CategoryTheory.isEquivalenceRelation_iff.mpr ⟨⟨fun _ f g h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
   · refine CartesianMonoidalCategory.hom_ext _ _ h₁ ?_
     simpa only [translationAlong_def, MonObj.comp_mul, h₁, mul_right_inj, ← Category.assoc,
@@ -155,11 +146,12 @@ private theorem exists_quotient_mul [EffectiveEpi (p ⊗ₘ p)] :
     ∃ m : Q ⊗ Q ⟶ Q, (p ⊗ₘ p) ≫ m = μ[G] ≫ p := by
   have hd {T : C} (a b : T ⟶ G ⊗ G) (e : a ≫ (p ⊗ₘ p) = b ≫ (p ⊗ₘ p)) :
       a ≫ μ[G] ≫ p = b ≫ μ[G] ≫ p := by
-    have h₁ := congrArg (· ≫ fst Q Q) e
-    have h₂ := congrArg (· ≫ snd Q Q) e
-    simp only [Category.assoc, tensorHom_fst, tensorHom_snd] at h₁ h₂
-    rw [← Category.assoc, ← Category.assoc, MonObj.mul_eq_mul, MonObj.comp_mul, MonObj.comp_mul]
-    exact quotient_mul_respects i p h (by simpa using h₁) (by simpa using h₂)
+    -- on points, `c ≫ μ` is the product of the two components of `c`
+    have key (c : T ⟶ G ⊗ G) : c ≫ μ[G] = c ≫ fst G G * c ≫ snd G G := by
+      rw [Hom.mul_def, lift_comp_fst_snd]
+    have h₁ : (a ≫ fst G G) ≫ p = (b ≫ fst G G) ≫ p := by simpa using congr($e ≫ fst Q Q)
+    have h₂ : (a ≫ snd G G) ≫ p = (b ≫ snd G G) ≫ p := by simpa using congr($e ≫ snd Q Q)
+    simpa only [← Category.assoc, key] using quotient_mul_respects i p h h₁ h₂
   exact ⟨EffectiveEpi.desc _ _ hd, EffectiveEpi.fac _ _ hd⟩
 
 include h in
@@ -194,19 +186,19 @@ theorem exists_commGrpObj_of_isKernelPair_translation [EffectiveEpi (p ⊗ₘ p)
       mul := m
       inv := j
       one_mul := by
+        -- on points, the left unit law reads `(1, x) ↦ x`
+        have h1 : lift ((1 : G ⟶ G) ≫ p) p ≫ m = p := by
+          simpa only [Category.id_comp, _root_.one_mul] using hmul (1 : G ⟶ G) (𝟙 G)
         apply (cancel_epi (λ_ Q).inv).mp
         apply (cancel_epi p).mp
-        rw [← Category.assoc p, ← Category.assoc p, hleft, lift_whiskerRight_assoc,
-          lift_leftUnitor_hom]
-        simpa only [Hom.one_def, Category.assoc, Category.id_comp, _root_.one_mul]
-          using (hmul (1 : G ⟶ G) (𝟙 G)).trans (by simp)
+        simpa [reassoc_of% hleft, Hom.one_def] using h1
       mul_one := by
+        -- on points, the right unit law reads `(x, 1) ↦ x`
+        have h1 : lift p ((1 : G ⟶ G) ≫ p) ≫ m = p := by
+          simpa only [Category.id_comp, _root_.mul_one] using hmul (𝟙 G) (1 : G ⟶ G)
         apply (cancel_epi (ρ_ Q).inv).mp
         apply (cancel_epi p).mp
-        rw [← Category.assoc p, ← Category.assoc p, hright, lift_whiskerLeft_assoc,
-          lift_rightUnitor_hom]
-        simpa only [Hom.one_def, Category.assoc, Category.id_comp, _root_.mul_one]
-          using (hmul (𝟙 G) (1 : G ⟶ G)).trans (by simp)
+        simpa [reassoc_of% hright, Hom.one_def] using h1
       mul_assoc := MonObj.mul_assoc_of_tensorHom_comp_eq p hm
       left_inv := by
         apply (cancel_epi p).mp

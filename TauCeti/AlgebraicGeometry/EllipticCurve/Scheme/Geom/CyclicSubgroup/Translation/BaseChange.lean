@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Translation.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation
+public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Basic
 
 /-!
 # Base change of the translation relation
@@ -105,24 +105,24 @@ local notation "π'" => quotientProjectionBaseChange hg hQ w
 
 /-- The arrow from the pulled-back elliptic curve into the pulled-back quotient scheme is
 the base change of the original projection. -/
-theorem isPullback_quotientProjection :
+theorem isPullback_quotientProjectionBaseChange :
     IsPullback g π' π k := by
   refine .of_bot ?_ (hQ.lift_fst _ _ _).symm hQ
   simpa only [quotientProjectionBaseChange, IsPullback.lift_snd, w] using hg
 
 /-- The base change of a flat quotient projection is flat. -/
 instance flat_quotientProjectionBaseChange [Flat π] : Flat π' :=
-  MorphismProperty.of_isPullback (isPullback_quotientProjection hg hQ w) inferInstance
+  MorphismProperty.of_isPullback (isPullback_quotientProjectionBaseChange hg hQ w) inferInstance
 
 /-- The base change of a surjective quotient projection is surjective. -/
 instance surjective_quotientProjectionBaseChange [Surjective π] : Surjective π' :=
-  MorphismProperty.of_isPullback (isPullback_quotientProjection hg hQ w) inferInstance
+  MorphismProperty.of_isPullback (isPullback_quotientProjectionBaseChange hg hQ w) inferInstance
 
 /-- The base change of a quotient projection locally of finite presentation is locally of finite
 presentation. -/
 instance locallyOfFinitePresentation_quotientProjectionBaseChange
     [LocallyOfFinitePresentation π] : LocallyOfFinitePresentation π' :=
-  MorphismProperty.of_isPullback (isPullback_quotientProjection hg hQ w) inferInstance
+  MorphismProperty.of_isPullback (isPullback_quotientProjectionBaseChange hg hQ w) inferInstance
 
 include h₀ in
 /-- If projection and translation are the kernel pair of `π`, then the analogous relation
@@ -134,7 +134,7 @@ theorem isKernelPair_subschemeTranslation_baseChange
       (E'.subschemeTranslation (I.comap g)) := by
   have hfst := (isPullback_subschemeTranslationMap_fst hg I).w
   have htranslation := subschemeTranslation_comp_of_isPullback hg h₀ I
-  have hcart := isPullback_quotientProjection hg hQ w
+  have hcart := isPullback_quotientProjectionBaseChange hg hQ w
   apply IsPullback.of_right (t := hcart)
   · rw [← hfst, ← hcart.w]
     exact (isPullback_subschemeTranslationMap_translation hg h₀ I).paste_horiz hπ
