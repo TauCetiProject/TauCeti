@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Contracting
 public import TauCeti.Analysis.ODE.OneStep.Convergence
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
-import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
@@ -112,7 +112,7 @@ theorem norm_stageMap_sub_stageMap_le (hα : ∀ i, ∑ j, |T.A i j| ≤ α)
         norm_stageMap_apply_sub_stageMap_apply_le hf t y y' h k k' i
     _ ≤ L * (‖y - y'‖ + |h| * (α * ‖k - k'‖)) := by
         gcongr
-        refine (Pi.norm_sum_smul_le _ _).trans ?_
+        refine (norm_sum_smul_le_sum_norm_mul (s := univ) fun j _ ↦ norm_le_pi_norm _ j).trans ?_
         simp only [Real.norm_eq_abs]
         exact mul_le_mul_of_nonneg_right (hα i) (norm_nonneg _)
     _ = L * ‖y - y'‖ + |h| * L * α * ‖k - k'‖ := by ring
@@ -184,7 +184,8 @@ theorem norm_increment_sub_le [CompleteSpace E] (hα : ∀ i, ∑ j, |T.A i j| �
   simp_rw [← smul_sub]
   calc ‖∑ i, T.b i • (T.stages f t y h - T.stages f t y' h) i‖
       ≤ (∑ i, |T.b i|) * ‖T.stages f t y h - T.stages f t y' h‖ := by
-        simpa only [Real.norm_eq_abs] using Pi.norm_sum_smul_le T.b _
+        simpa only [Real.norm_eq_abs] using
+          norm_sum_smul_le_sum_norm_mul (s := univ) (a := T.b) fun j _ ↦ norm_le_pi_norm _ j
     _ ≤ (∑ i, |T.b i|) * (L / (1 - |h| * L * α) * ‖y - y'‖) := by
         gcongr
         exact norm_stages_sub_le hα hf hsmall t y y'
