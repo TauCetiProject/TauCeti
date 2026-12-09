@@ -59,6 +59,20 @@ theorem signFactor_def (g : G) (x : V) (t : SignType) :
     s.signFactor d ℒ g x t = ((d.signFactorizationEquiv ℒℚ (s.evaluation x) k).symm g t : G) :=
   (rfl)
 
+/-- The factor at a point belongs to the subgroup for its sign and evaluation character. -/
+theorem signFactor_mem (g : G) (x : V) (t : SignType) :
+    s.signFactor d ℒ g x t ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation x) k t := by
+  rw [signFactor_def]
+  exact ((d.signFactorizationEquiv ℒℚ (s.evaluation x) k).symm g t).property
+
+/-- Multiplying the positive, zero and negative factors in that order recovers the element. -/
+@[simp]
+theorem signFactor_pos_mul_zero_mul_neg (g : G) (x : V) :
+    s.signFactor d ℒ g x 1 * s.signFactor d ℒ g x 0 * s.signFactor d ℒ g x (-1) = g := by
+  simpa only [signFactor_def, d.signFactorizationEquiv_apply, pos_eq_one, zero_eq_zero,
+    neg_eq_neg_one] using
+    (d.signFactorizationEquiv ℒℚ (s.evaluation x) k).apply_symm_apply g
+
 /-- Extracting a factor of the identity gives the identity. -/
 @[simp]
 theorem signFactor_one (x : V) (t : SignType) : s.signFactor d ℒ (1 : G) x t = 1 := by
@@ -107,7 +121,7 @@ theorem signFactor_zero_mem_labelSubgroup {P : Set V}
       h hP hx hn').mp (by simpa only [← s.normal_apply, s.normal_eq_realCharacter] using hz)
     exact hny (by simpa only [← s.normal_apply, s.normal_eq_realCharacter] using
       LinearMap.mem_ker.mp (hsub hy))
-  have hm := ((d.signFactorizationEquiv ℒℚ (s.evaluation x) k).symm g .zero).property
+  have hm := s.signFactor_mem d ℒ g x .zero
   rw [d.mem_truncatedSignSubgroup, mem_signSubalgebra_iff] at hm
   exact hm n (by simpa only [ne_eq, SignType.zero_eq_zero, sign_eq_zero_iff] using hxzero)
 

@@ -38,7 +38,9 @@ variable {N L A : Type*} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgeb
 
 local notation "G" => BCHGroup (d.truncatedLie ℒ k)
 
-private theorem signFactor_mem_of_sign_imp (g : G) {s t : SignType}
+/-- If every retained degree of sign `s` for `θ` has sign `t` for `φ`,
+then the `s`-factor for `θ` belongs to the sign-`t` subgroup for `φ`. -/
+theorem signFactor_mem_of_sign_imp (g : G) {s t : SignType}
     (hst : ∀ n ∈ d.cutoff k \ {0}, sign (θ n) = s → sign (φ n) = t) :
     ((d.signFactorizationEquiv ℒ θ k).symm g s : G) ∈ d.truncatedSignSubgroup ℒ φ k t := by
   refine (d.mem_truncatedSignSubgroup ℒ φ).mpr
@@ -120,8 +122,9 @@ theorem signFactorizationEquiv_symm_of_neg_refinement (g : G)
   rw [hb]
   cases s <;> rfl
 
-/-- The negative-side factor times the inverse positive-side factor is the middle factor
-when the endpoints preserve the nonzero signs and resolve all zero signs to their side. -/
+/-- The negative factor for `ψ` times the inverse of the negative factor for `φ`
+is the middle factor for `θ` when `ψ` sends zero signs to `.neg`, `φ` sends them to
+`.pos`, and both preserve the nonzero signs. -/
 theorem signFactorizationEquiv_neg_mul_inv_eq_middle {ψ : N →+ A} (g : G)
     (hpos : ∀ n ∈ d.cutoff k \ {0}, sign (φ n) = if θ n = 0 then .pos else sign (θ n))
     (hneg : ∀ n ∈ d.cutoff k \ {0}, sign (ψ n) = if θ n = 0 then .neg else sign (θ n)) :

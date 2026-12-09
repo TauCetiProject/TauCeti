@@ -47,6 +47,12 @@ private theorem arrangementRows_apply (k : ℕ) (n : ↥(d.cutoff k \ {0})) (x :
     d.arrangementRows h k n x = h.realCharacter (AddMonoidHom.eval (n : N)) x :=
   rfl
 
+private theorem arrangementRows_toContinuousAffineMap_apply (k : ℕ) (n : ↥(d.cutoff k \ {0}))
+    (x : V) :
+    (d.arrangementRows h k n).toContinuousAffineMap x =
+      h.realCharacter (AddMonoidHom.eval (n : N)) x := by
+  rw [ContinuousLinearMap.coe_toContinuousAffineMap, arrangementRows_apply]
+
 private theorem arrangementRows_rational (k : ℕ) (n : ↥(d.cutoff k \ {0})) :
     Toric.IsRationalFunctional h (d.arrangementRows h k n).toLinearMap := by
   have heq : (d.arrangementRows h k n).toLinearMap =
@@ -155,15 +161,13 @@ theorem exists_mem_arrangementComplex_walls_subset_ker {k : ℕ} {n : N}
       P ⊆ (h.realCharacter (AddMonoidHom.eval n)).ker := by
   let j : ↥(d.cutoff k \ {0}) := ⟨n, hn⟩
   have hzero : (d.arrangementRows h k j).toContinuousAffineMap x = 0 := by
-    simpa only [ContinuousLinearMap.coe_toContinuousAffineMap, arrangementRows_apply, j] using
-      LinearMap.mem_ker.mp hx
+    simpa only [arrangementRows_toContinuousAffineMap_apply, j] using LinearMap.mem_ker.mp hx
   obtain ⟨P, hP, hxP, hsub⟩ := exists_mem_ofArrangement_walls_subset_zeroLocus
     (fun m => (d.arrangementRows h k m).toContinuousAffineMap) (d.arrangementRows_rational h k)
     (j := j) (d.arrangementRows_toLinearMap_ne_zero h k j) hzero
   exact ⟨P, hP, hxP, fun y hy => by
     apply LinearMap.mem_ker.mpr
-    simpa only [mem_ofPred_eq, ContinuousLinearMap.coe_toContinuousAffineMap,
-      arrangementRows_apply, j] using hsub hy⟩
+    simpa only [mem_ofPred_eq, arrangementRows_toContinuousAffineMap_apply, j] using hsub hy⟩
 
 /-- A point is on an arrangement wall exactly when some retained degree vanishes there. -/
 theorem mem_iUnion_arrangementComplex_walls_iff (k : ℕ) (x : V) :
@@ -192,38 +196,23 @@ theorem eventually_sign_eq_of_mem_intrinsicInterior_arrangementComplex_wall
           SignType.sign (h.realCharacter (AddMonoidHom.eval m) y)
         else SignType.sign (h.realCharacter (AddMonoidHom.eval n) x) := by
   let := h.finiteDimensional
-  let f := (h.realCharacter (AddMonoidHom.eval m)).toContinuousLinearMap.toContinuousAffineMap
+  let f (n : N) :=
+    (h.realCharacter (AddMonoidHom.eval n)).toContinuousLinearMap.toContinuousAffineMap
   have hpos {n : N} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
-      0 < h.realCharacter (AddMonoidHom.eval n) (i d.degree) := by
-    simpa only [h.realCharacter_apply, AddMonoidHom.eval_apply_apply, Int.cast_pos] using
-      d.degree_pos hn hn0
+      0 < (f n).toAffineMap.linear (i d.degree) := by
+    simpa only [f, ← ContinuousAffineMap.coe_contLinear_eq_linear,
+      ContinuousLinearMap.toContinuousAffineMap_contLinear, LinearMap.coe_toContinuousLinearMap,
+      h.realCharacter_apply, AddMonoidHom.eval_apply_apply, Int.cast_pos] using d.degree_pos hn hn0
   have hnear := eventually_sign_eq_of_mem_intrinsicInterior_ofArrangement_wall
     (g := fun n => (d.arrangementRows h k n).toContinuousAffineMap)
-    (hg := d.arrangementRows_rational h k) (v := i d.degree) (f := f)
+    (hg := d.arrangementRows_rational h k) (v := i d.degree) (f := f m)
     (by simpa only [arrangementComplex] using hP) hx
     (by simpa [f] using hPm)
-    (by simpa only [f, ← ContinuousAffineMap.coe_contLinear_eq_linear,
-      ContinuousLinearMap.toContinuousAffineMap_contLinear, LinearMap.coe_toContinuousLinearMap]
-      using hpos hm hm0)
-    (fun n _ => by
-      simpa only [← ContinuousAffineMap.coe_contLinear_eq_linear,
-        ContinuousLinearMap.toContinuousAffineMap_contLinear, ContinuousLinearMap.coe_coe,
-        arrangementRows_apply] using hpos (d.mem_cutoff.mp n.property.1).1 n.property.2)
+    (hpos hm hm0) (fun n _ => hpos (d.mem_cutoff.mp n.property.1).1 n.property.2)
   filter_upwards [hnear] with y hy n hn
-  have he (z : V) : (d.arrangementRows h k ⟨n, hn⟩).toContinuousAffineMap z =
-      h.realCharacter (AddMonoidHom.eval n) z := by
-    simp only [ContinuousLinearMap.coe_toContinuousAffineMap, arrangementRows_apply]
-  have hy' := hy ⟨n, hn⟩
-  rw [he y] at hy'
-  -- Resolve the condition in each presentation before rewriting the remaining evaluations.
-  by_cases hz : h.realCharacter (AddMonoidHom.eval n) x = 0
-  · rw [ite_eq_left hz]
-    rw [ite_eq_left ((he x).trans hz)] at hy'
-    simpa only [f, ContinuousLinearMap.coe_toContinuousAffineMap,
-      LinearMap.coe_toContinuousLinearMap'] using hy'
-  · rw [ite_eq_right hz]
-    rw [ite_eq_right (fun hz' => hz ((he x).symm.trans hz')), he x] at hy'
-    exact hy'
+  simpa only [arrangementRows_toContinuousAffineMap_apply, f,
+    ContinuousLinearMap.coe_toContinuousAffineMap, LinearMap.coe_toContinuousLinearMap'] using
+    hy ⟨n, hn⟩
 
 /-- In a one-dimensional dual space, the origin is the unique wall as soon as a
 nonzero degree is retained. Before then the arrangement has no walls. -/

@@ -104,33 +104,28 @@ private theorem crossingLetter_reconstructFinite_eq_of_signs (g : G)
     apply hxzero
     rw [he, mul_zero, zero_add] at hz
     simpa only [ν, D, KSSpace.normal_apply] using hz
+  have hleft : ν x.val = -(t * (ν y.val - ν x.val)) := by linear_combination hz
+  have hright : ν y.val = (1 - t) * (ν y.val - ν x.val) := by linear_combination hz
+  have hxsign : sign (s.evaluation x.val (D.degree P)) = -sign (ν y.val - ν x.val) := by
+    rw [← s.normal_apply]
+    simpa only [Left.sign_neg, sign_mul, sign_pos htI.1, one_mul] using congrArg sign hleft
+  have hysign : sign (s.evaluation y.val (D.degree P)) = sign (ν y.val - ν x.val) := by
+    rw [← s.normal_apply]
+    simpa only [sign_mul, sign_pos (sub_pos.mpr htI.2), one_mul] using congrArg sign hright
+  dsimp only [D] at hxsign hysign
   rw [FinitePolyhedralComplex.crossingLetter_def, map_sub]
   by_cases hvpos : 0 < ν y.val - ν x.val
-  · have hxneg : ν x.val < 0 := by nlinarith [mul_pos htI.1 hvpos]
-    have hypos : 0 < ν y.val := by nlinarith [mul_pos (sub_pos.mpr htI.2) hvpos]
-    have hxsign : sign (s.evaluation x.val (D.degree P)) = .neg := by
-      simpa only [ν, KSSpace.normal_apply, SignType.neg_eq_neg_one] using sign_neg hxneg
-    have hysign : sign (s.evaluation y.val (D.degree P)) = .pos := by
-      simpa only [ν, KSSpace.normal_apply, SignType.pos_eq_one] using sign_pos hypos
-    dsimp only [D] at hxsign hysign
-    have hr := d.signFactorizationEquiv_neg_mul_inv_eq_middle
+  · have hr := d.signFactorizationEquiv_neg_mul_inv_eq_middle
       (θ := s.evaluation θ) (φ := s.evaluation y.val) (ψ := s.evaluation x.val) ℒℚ g
-      (fun n hn => by simpa only [hysign] using hy n hn)
-      (fun n hn => by simpa only [hxsign] using hx n hn)
+      (fun n hn => by simpa only [hysign, sign_pos hvpos, pos_eq_one] using hy n hn)
+      (fun n hn => by simpa only [hxsign, sign_pos hvpos, neg_eq_neg_one] using hx n hn)
     rw [ite_eq_left hvpos, map_inv, FreeGroup.lift_apply_of, d.reconstructFinite_label s ℒ g P hθ]
     simpa [KSSpace.signFactor_def] using congrArg Inv.inv hr.symm
   · have hvneg : ν y.val - ν x.val < 0 := lt_of_le_of_ne (le_of_not_gt hvpos) hv
-    have hxpos : 0 < ν x.val := by nlinarith [mul_neg_of_pos_of_neg htI.1 hvneg]
-    have hyneg : ν y.val < 0 := by nlinarith [mul_neg_of_pos_of_neg (sub_pos.mpr htI.2) hvneg]
-    have hxsign : sign (s.evaluation x.val (D.degree P)) = .pos := by
-      simpa only [ν, KSSpace.normal_apply, SignType.pos_eq_one] using sign_pos hxpos
-    have hysign : sign (s.evaluation y.val (D.degree P)) = .neg := by
-      simpa only [ν, KSSpace.normal_apply, SignType.neg_eq_neg_one] using sign_neg hyneg
-    dsimp only [D] at hxsign hysign
     have hr := d.signFactorizationEquiv_neg_mul_inv_eq_middle
       (θ := s.evaluation θ) (φ := s.evaluation x.val) (ψ := s.evaluation y.val) ℒℚ g
-      (fun n hn => by simpa only [hxsign] using hx n hn)
-      (fun n hn => by simpa only [hysign] using hy n hn)
+      (fun n hn => by simpa only [hxsign, sign_neg hvneg, neg_neg, pos_eq_one] using hx n hn)
+      (fun n hn => by simpa only [hysign, sign_neg hvneg, neg_eq_neg_one] using hy n hn)
     rw [ite_eq_right hvpos, FreeGroup.lift_apply_of, d.reconstructFinite_label s ℒ g P hθ]
     simpa only [KSSpace.signFactor_def] using hr.symm
 
