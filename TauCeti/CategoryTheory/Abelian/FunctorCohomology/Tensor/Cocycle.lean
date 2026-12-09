@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.ExternalProduct
-import Mathlib.Algebra.Category.Grp.Preadditive
 import TauCeti.Algebra.Homology.Ext.SignComm
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 
 /-!
 # Tensor product of functor 1-cocycles and projections on external products
@@ -50,24 +47,20 @@ variable (D₁ : FunctorCocycle F₁ G₁) (D₂ : FunctorCocycle F₂ G₂)
 /-- The tensor product of `D₁` and `D₂`: a 1-cocycle `F₁ ⊗ F₂ ⟶ (G₁ ⊗ F₂) ⊞ (F₁ ⊗ G₂)` with
 coordinates `D₁.component f ⊗ F₂.map f` and `F₁.map f ⊗ D₂.component f`. -/
 noncomputable def tensor :
-    FunctorCocycle (((T).obj F₁).obj F₂) ((((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂)) where
-  component {c d} f :=
-    objectwiseTensor.mapHom (D₁.component f) (F₂.map f) ≫
-      (biprod.inl : ((T).obj G₁).obj F₂ ⟶ _).app d +
-    objectwiseTensor.mapHom (F₁.map f) (D₂.component f) ≫
-      (biprod.inr : ((T).obj F₁).obj G₂ ⟶ _).app d
-  cocycle_comp {c d e} f g := by
-    have h₁ := objectwiseTensor.mapHom_add_comp (M := F₁) (N := F₂) (M' := G₁) (N' := F₂) f g
-      (D₁.component (f ≫ g)) (D₁.component f) (D₁.component g)
-      (F₂.map (f ≫ g)) (F₂.map f) (F₂.map g) fun a b ↦ by
-        simp [D₁.cocycle_comp, add_tmul]
-    have h₂ := objectwiseTensor.mapHom_add_comp (M := F₁) (N := F₂) (M' := F₁) (N' := G₂) f g
-      (F₁.map (f ≫ g)) (F₁.map f) (F₁.map g)
-      (D₂.component (f ≫ g)) (D₂.component f) (D₂.component g) fun a b ↦ by
-        simp [D₂.cocycle_comp, tmul_add]
-    exact (congrArg₂ (· + ·) (congrArg (· ≫ _) h₁) (congrArg (· ≫ _) h₂)).trans
-      (biprod.add_inl_inr_cocycle_comp (X := ((T).obj F₁).obj F₂) (Y₁ := ((T).obj G₁).obj F₂)
-        (Y₂ := ((T).obj F₁).obj G₂) f g _ _ _ _)
+    FunctorCocycle (((T).obj F₁).obj F₂) ((((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂)) :=
+  FunctorCocycle.biprod
+    { component := fun f ↦ objectwiseTensor.mapHom (D₁.component f) (F₂.map f)
+      cocycle_comp := fun f g ↦
+        objectwiseTensor.mapHom_add_comp (M := F₁) (N := F₂) (M' := G₁) (N' := F₂) f g
+          (D₁.component (f ≫ g)) (D₁.component f) (D₁.component g)
+          (F₂.map (f ≫ g)) (F₂.map f) (F₂.map g) fun _ _ ↦ by
+            simp [D₁.cocycle_comp, add_tmul] }
+    { component := fun f ↦ objectwiseTensor.mapHom (F₁.map f) (D₂.component f)
+      cocycle_comp := fun f g ↦
+        objectwiseTensor.mapHom_add_comp (M := F₁) (N := F₂) (M' := F₁) (N' := G₂) f g
+          (F₁.map (f ≫ g)) (F₁.map f) (F₁.map g)
+          (D₂.component (f ≫ g)) (D₂.component f) (D₂.component g) fun _ _ ↦ by
+            simp [D₂.cocycle_comp, tmul_add] }
 
 /-- The component of `D₁.tensor D₂` on a morphism `f`. -/
 theorem tensor_component {c d : C} (f : c ⟶ d) :
@@ -76,6 +69,9 @@ theorem tensor_component {c d : C} (f : c ⟶ d) :
         (biprod.inl : ((T).obj G₁).obj F₂ ⟶ _).app d +
       ofHom (TensorProduct.map (F₁.map f).hom.toIntLinearMap (D₂.component f).hom.toIntLinearMap) ≫
         (biprod.inr : ((T).obj F₁).obj G₂ ⟶ _).app d := by
+  rw [tensor, biprod_component]
+  dsimp only
+  rw [objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
   rfl
 
 /-- Projecting the component of `D₁.tensor D₂` to the first summand `G₁ ⊗ F₂` gives
@@ -85,8 +81,9 @@ theorem tensor_component_comp_fst {c d : C} (f : c ⟶ d) :
     (D₁.tensor D₂).component f ≫
         (biprod.fst : (((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂) ⟶ _).app d =
       ofHom (TensorProduct.map (D₁.component f).hom.toIntLinearMap
-        (F₂.map f).hom.toIntLinearMap) :=
-  biprod.add_inl_inr_app_comp_fst _ _
+        (F₂.map f).hom.toIntLinearMap) := by
+  rw [tensor, biprod_component_comp_fst]
+  exact objectwiseTensor.mapHom_def _ _
 
 /-- Projecting the component of `D₁.tensor D₂` to the second summand `F₁ ⊗ G₂` gives
 `F₁.map f ⊗ D₂.component f`. -/
@@ -95,8 +92,9 @@ theorem tensor_component_comp_snd {c d : C} (f : c ⟶ d) :
     (D₁.tensor D₂).component f ≫
         (biprod.snd : (((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂) ⟶ _).app d =
       ofHom (TensorProduct.map (F₁.map f).hom.toIntLinearMap
-        (D₂.component f).hom.toIntLinearMap) :=
-  biprod.add_inl_inr_app_comp_snd _ _
+        (D₂.component f).hom.toIntLinearMap) := by
+  rw [tensor, biprod_component_comp_snd]
+  exact objectwiseTensor.mapHom_def _ _
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 
@@ -115,7 +113,8 @@ theorem tensor_extClass_comp_fst [F₂.HasFlatValues] :
       exact (objectwiseTensor.map_app_app_tmul D₁.extensionSnd F₂ c _ b).trans
         (congrArg (· ⊗ₜ[ℤ] b) (ConcreteCategory.congr_hom (D₁.extensionInr_comp_extensionSnd c) a)))
     (fun {c d} f ↦ by
-      rw [← Category.assoc, tensor_component_comp_fst]
+      rw [← Category.assoc, tensor_component_comp_fst,
+        objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
       exact objectwiseTensor.obj_hom_ext fun a b ↦
         (congrArg (· ⊗ₜ[ℤ] F₂.map f b)
           (ConcreteCategory.congr_hom (D₁.extensionInr_comp_map f) a)).trans (add_tmul _ _ _))
@@ -144,7 +143,8 @@ theorem tensor_extClass_comp_snd :
       exact (objectwiseTensor.obj_map_app_tmul F₁ D₂.extensionSnd c a _).trans
         (congrArg (a ⊗ₜ[ℤ] ·) (ConcreteCategory.congr_hom (D₂.extensionInr_comp_extensionSnd c) b)))
     (fun {c d} f ↦ by
-      rw [← Category.assoc, tensor_component_comp_snd]
+      rw [← Category.assoc, tensor_component_comp_snd,
+        objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
       exact objectwiseTensor.obj_hom_ext fun a b ↦
         (congrArg (F₁.map f a ⊗ₜ[ℤ] ·)
           (ConcreteCategory.congr_hom (D₂.extensionInr_comp_map f) b)).trans (tmul_add _ _ _))

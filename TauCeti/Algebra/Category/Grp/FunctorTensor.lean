@@ -253,9 +253,15 @@ lemma obj_hom_ext {c : C} {X : AddCommGrpCat.{w}}
 
 /-- Tensor product of morphisms between evaluated functors `M.obj c ⟶ M'.obj d` and
 `N.obj c ⟶ N'.obj d`, viewed as a morphism `((M ⊗ N).obj c) ⟶ ((M' ⊗ N').obj d)`. -/
-@[expose] noncomputable def mapHom {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+noncomputable def mapHom {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
     (((objectwiseTensor C).obj M).obj N).obj c ⟶ (((objectwiseTensor C).obj M').obj N').obj d :=
   AddCommGrpCat.ofHom (TensorProduct.map u.hom.toIntLinearMap v.hom.toIntLinearMap)
+
+/-- Unfolding `objectwiseTensor.mapHom` as `TensorProduct.map` on underlying `ℤ`-linear maps. -/
+lemma mapHom_def {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+    mapHom (M := M) (N := N) (M' := M') (N' := N') u v =
+      AddCommGrpCat.ofHom (TensorProduct.map u.hom.toIntLinearMap v.hom.toIntLinearMap) :=
+  (rfl)
 
 /-- Action of `objectwiseTensor.mapHom` on pure tensors. -/
 @[simp]
