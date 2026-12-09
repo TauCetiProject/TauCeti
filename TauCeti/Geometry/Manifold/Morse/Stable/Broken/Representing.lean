@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod.PointClass
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
+import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
 /-!
@@ -244,7 +245,7 @@ private theorem disjoint_range_morseBrokenTrajectorySpaceComp_compl_prod_compl
       (range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
           ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
         hX.morseBrokenTrajectorySpaceComp hc x z y (r.1.val, r.2.val)) := by
-  rw [hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
+  rw [Set.range_restrict_prod]
   exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz
 
 omit h hf in

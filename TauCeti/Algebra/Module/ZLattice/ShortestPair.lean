@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.StrictConvexSpace
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Convex.Gauge
@@ -71,7 +72,7 @@ translation independent of it, and the pair does not depend on how the cusp is n
 public section
 
 open Module Submodule Metric
-open scoped Pointwise
+open scoped Pointwise RealInnerProductSpace
 
 namespace ZLattice
 
@@ -155,6 +156,46 @@ theorem neg_right (h : IsShortestPair L v w) : IsShortestPair L v (-w) where
   right_mem := neg_mem h.right_mem
   right_notMem := by simpa using h.right_notMem
   norm_right_le x hx hxv := by simpa using h.norm_right_le x hx hxv
+
+/-- The absolute length of the projection of the second vector onto the line of the first
+is at most half the length of the first vector, in inner-product form. -/
+theorem abs_real_inner_le_half_norm_left_sq {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {M : Submodule ℤ F} {x y : F} (h : IsShortestPair M x y) :
+    |⟪y, x⟫| ≤ ‖x‖ ^ 2 / 2 := by
+  have hline : x ∈ ℝ ∙ x := mem_span_singleton_self x
+  have hadd := h.norm_right_le (y + x) (M.add_mem h.right_mem h.left_mem) fun hyx ↦
+    h.right_notMem (by simpa only [add_sub_cancel_right] using sub_mem hyx hline)
+  have hsub := h.norm_right_le (y - x) (M.sub_mem h.right_mem h.left_mem) fun hyx ↦
+    h.right_notMem (by simpa only [sub_add_cancel] using add_mem hyx hline)
+  have hadd₂ := pow_le_pow_left₀ (norm_nonneg y) hadd 2
+  have hsub₂ := pow_le_pow_left₀ (norm_nonneg y) hsub 2
+  rw [norm_add_sq_real] at hadd₂
+  rw [norm_sub_sq_real] at hsub₂
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+/-- The component of the second vector perpendicular to the first in a shortest pair has
+length at least `√3 / 2` times the length of the second vector. -/
+theorem sqrt_three_mul_norm_right_le_two_mul_norm_orthogonal {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {M : Submodule ℤ F} {x y : F} (h : IsShortestPair M x y) :
+    √(3 : ℝ) * ‖y‖ ≤ 2 * ‖y - (⟪y, x⟫ / ‖x‖ ^ 2) • x‖ := by
+  let a := ⟪y, x⟫ / ‖x‖ ^ 2
+  let z := y - a • x
+  have hx : 0 < ‖x‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr h.left_ne_zero)
+  have ha : |a| ≤ 1 / 2 := by
+    simp only [a, abs_div, abs_of_nonneg hx.le, div_le_iff₀ hx]
+    linarith only [h.abs_real_inner_le_half_norm_left_sq]
+  -- The component along `x` has at most half the length of `y`.
+  have hproj : ‖a • x‖ ≤ ‖y‖ / 2 := by
+    simpa [norm_smul, Real.norm_eq_abs, div_eq_mul_inv, mul_comm] using
+      mul_le_mul ha h.norm_left_le_norm_right (norm_nonneg x) (by norm_num)
+  have hzx : ⟪z, x⟫ = 0 := by
+    simp [z, a, inner_sub_left, real_inner_smul_left, hx.ne']
+  have hpyth : ‖y‖ ^ 2 = ‖z‖ ^ 2 + ‖a • x‖ ^ 2 := by
+    have horth : ⟪z, a • x⟫ = 0 := by simp [real_inner_smul_right, hzx]
+    simpa [z, pow_two] using norm_add_sq_eq_norm_sq_add_norm_sq_real horth
+  apply le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity)
+  rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+  nlinarith only [hpyth, pow_le_pow_left₀ (norm_nonneg _) hproj 2]
 
 /-! ### Shortest pairs generate the lattice -/
 

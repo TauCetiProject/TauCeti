@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
@@ -19,7 +20,8 @@ and `e` commute), their product is within `e (2q + e)` of `q²`: the quantitativ
 continuity of multiplication used when a measure is compared with its own square. When
 `|b| ≤ 1` and `|c| ≤ 1`, the products `a c` and `b d` differ by at most `|a - b| + |c - d|`. When
 `|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at most `|b - c|`, and a factor `t` with
-`|t| ≤ 1` keeps any bound on `|c|` for `t c`. The bound `|a| ≤ a b`
+`|t| ≤ 1` keeps any bound on `|c|` for `t c`; for `t, u ∈ [0, 1]` the weight `1 - t u` has
+absolute value at most `1` (`TauCeti.abs_one_sub_mul_le_one`). The bound `|a| ≤ a b`
 with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y` gives `|y| = u y`, as
 for the signs `u = (-1) ^ k`. If `|d| ≤ |c| * x`, the sign of `c` determines whether `|c * x - d|`
 equals `c * x - d` or its negation. With strict inequality, `c * x - d` is nonzero.
@@ -110,6 +112,13 @@ theorem abs_sub_mul_le_of_abs_le_one {a b c d : R} (hd : |d| ≤ 1) :
 /-- A factor `t` with `|t| ≤ 1` keeps a bound on `|c|`: `|t c| ≤ γ` whenever `|c| ≤ γ`. -/
 theorem abs_mul_le_of_abs_le_one {t c γ : R} (ht : |t| ≤ 1) (hc : |c| ≤ γ) : |t * c| ≤ γ :=
   (abs_mul t c).trans_le ((mul_le_of_le_one_left (abs_nonneg c) ht).trans hc)
+
+/-- The weight `1 - t u` has absolute value at most `1` for `t, u ∈ [0, 1]`. -/
+theorem abs_one_sub_mul_le_one {t u : R} (ht : t ∈ Set.Icc (0 : R) 1)
+    (hu : u ∈ Set.Icc (0 : R) 1) : |1 - t * u| ≤ 1 := by
+  have h₁ : t * u ≤ 1 := (mul_le_of_le_one_left hu.1 ht.2).trans hu.2
+  exact abs_le.2 ⟨(neg_nonpos.2 zero_le_one).trans (sub_nonneg.2 h₁),
+    sub_le_self _ (mul_nonneg ht.1 hu.1)⟩
 
 /-- Two integers whose casts into a strictly ordered ring are closer than `1` are equal. -/
 theorem eq_of_abs_intCast_sub_lt_one {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]

@@ -119,7 +119,8 @@ a unit section on its canonical line, as in
   projected Dirac equation `2 ‖∂bar_b α‖ = ‖D β‖` for a solution `α u₀ + β` of the Dirac equation,
   where `D_{A₀} u₀ = 0`.
 * `TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero`: the resulting
-  bound `‖∂bar_b α‖ ≤ |∇β|`.
+  bound `‖∂bar_b α‖ ≤ |∇β|`, and its Hilbert–Schmidt form `‖∂bar_b α‖² ≤ ⟪∇''β, ∇''β⟫`
+  (`TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero`).
 * The same bound at a point where `dω = 0`, from Taubes's identity, is
   `TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero_of_mextDeriv_eq_zero`
 * `TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero`: the
@@ -487,6 +488,42 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero
     ← CovariantDerivative.diracOperator_eq_sum] at hy
   linarith
 
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 F V] in
+include hQ h₀ h₂ in
+/-- **`|∂bar_b α|² ≤ |∇β|²` on a manifold, with the Hilbert–Schmidt norm.** Under the hypotheses
+of `TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero`, the
+complex-antilinear part `D` of the covariant derivative `dα + i b α` of `α` satisfies
+`‖D‖² ≤ ⟪∇''β, ∇''β⟫` at `x`, the squared Hilbert–Schmidt norm of `∇''β`
+(`CovariantDerivative.innerCovariantDerivative`). -/
+theorem norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
+    (hJpar : cov.hom cov J x = 0)
+    {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ‖u x‖ = 1)
+    (hcan : ∀ v, c x (JT x v) (u x) = J x (c x v (u x)))
+    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x ≃ₗᵢ[ℝ] W)
+    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hτJ : ∀ a, τ (JT x a) = J₀ (τ a)) (hu₀ : κ (u x) ∈ positiveHalfSpinors o ρ)
+    (hD₀ : (cov.unitSectionConnection J u).diracOperator c u x = 0)
+    {cov' : _root_.CovariantDerivative I F V} {b : TangentSpace I x →L[ℝ] ℝ}
+    (hcov' : ∀ (σ : Π y : M, V y) w,
+      cov' σ x w = cov.unitSectionConnection J u σ x w + b w • J x (σ x))
+    {f g : M → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x) {β : Π y : M, V y}
+    (hβ : MDiffAt (T% β) x)
+    (hdirac : cov'.diracOperator c (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
+    {L D : TangentSpace I x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv I f x w - b w * g x, mvfderiv I g x w + b w * f x⟩)
+    (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
+    ‖D‖ ^ 2 ≤ cov'.innerCovariantDerivative β β x := by
+  have h := norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu hu₁
+    hcan τ κ hκc hκJ hτJ hu₀ hD₀ hcov' hf hg hβ hdirac hL hD (e.map τ.symm)
+  have hsum : cov'.innerCovariantDerivative β β x = ∑ k, ‖cov' β x (e.map τ.symm k)‖ ^ 2 := by
+    simp only [cov'.innerCovariantDerivative_eq_sum β β x (e.map τ.symm),
+      real_inner_self_eq_norm_sq]
+  rw [hsum, ← Real.sq_sqrt (Finset.sum_nonneg fun k _ ↦ sq_nonneg ‖cov' β x (e.map τ.symm k)‖)]
+  exact pow_le_pow_left₀ (norm_nonneg D) h 2
+
 /-! ### The canonical component of a spinor -/
 
 section CanonicalComponent
@@ -633,7 +670,6 @@ theorem norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero
     (hDL : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
     ‖D‖ ^ 2 ≤ (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
       (fun y ↦ σ y - P y (σ y)) (fun y ↦ σ y - P y (σ y)) x := by
-  set cov' := cov.addOneForm (smulRightOneForm θ J)
   have hβ : MDiffAt (T% (fun y ↦ σ y - P y (σ y))) x :=
     mdifferentiableAt_sub_section hσ (hP.clm_bundle_apply hσ)
   -- `∇` agrees with its adapted connection at `x`, so `D_∇ u = 0` is `D_{A₀} u₀ = 0` there.
@@ -643,16 +679,13 @@ theorem norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero
       (fun y ↦ σ y - P y (σ y)) = σ := by
     funext y
     simp [hPu]
-  have h := norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu
+  exact norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu
     hu₁ hcan τ κ hκc hκJ hτJ hu₀ hD₀'
     (addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero cov J u θ
       hphase) (MDifferentiableAt.inner_bundle hu hσ)
     (MDifferentiableAt.inner_bundle (hJs.clm_bundle_apply hu) hσ) hβ
     (by rw [hsplit]; exact hD) (L := L)
-    (fun w ↦ by rw [hL, SmoothForm.degreeOneEquiv_apply_apply_vec]) hDL (e.map τ.symm)
-  rw [cov'.innerCovariantDerivative_eq_sum _ _ x (e.map τ.symm)]
-  simp only [real_inner_self_eq_norm_sq]
-  exact (Real.le_sqrt (norm_nonneg D) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).1 h
+    (fun w ↦ by rw [hL, SmoothForm.degreeOneEquiv_apply_apply_vec]) hDL
 
 end CanonicalComponent
 
