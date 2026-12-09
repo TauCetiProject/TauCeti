@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Orientation.Exact.Line
 public import TauCeti.LinearAlgebra.Orientation.FiberProduct.Basic
-public import TauCeti.LinearAlgebra.Orientation.Line
 
 /-!
 # Coefficient transports of orientation lines along transverse fibre products
@@ -50,6 +50,19 @@ transports:
   (`TauCeti.orientationLineCongrOfMap_transverse_orientationLineFiberProduct_left` and
   `TauCeti.orientationLineCongrOfMap_transverse_orientationLineFiberProduct_right`).
 
+The coefficient transports of short exact sequences (`TauCeti.orientationLineShortExact`) relate
+to the fibre product transport as the orientations do:
+
+* the fibre product transport satisfies the convention `[X][Y] = (-1) ^ (dim Y · dim T) [Q][T]`
+  for the transport of `0 → Q → X × Y → T → 0`
+  (`TauCeti.orientationLineShortExact_orientationLineFiberProduct`);
+* over a surjection `α : X → T` with kernel `U`, the fibre product transport of `α` and any
+  `β : Y → T` is the transport of the short exact sequence `0 → U → X ×_T Y → Y → 0`
+  (`TauCeti.orientationLineFiberProduct_orientationLineShortExact`). For a broken Morse–Bott
+  trajectory this is the coefficient form of the orientation of the broken stratum
+  `𝓜(C, E) ×_E 𝓜(E, D)` as an extension of `𝓜(E, D)` by the fibre of the endpoint map of
+  `𝓜(C, E)` (`Orientation.fiberProduct_endpointOfProdMapFst_snd_eq_shortExact`).
+
 This is the linear input for the pullback and pushforward coefficient transports through which
 the signed trajectory correspondences of a Morse–Bott complex act on chains with coefficients in
 the orientation lines of the negative bundles: a broken stratum `𝓜(C, E) ×_E 𝓜(E, D)` is a fibre
@@ -73,6 +86,10 @@ oriented by the boundary formula.
 * `TauCeti.orientationLineCongrOfMap_transverse_orientationLineFiberProduct_left`,
   `TauCeti.orientationLineCongrOfMap_transverse_orientationLineFiberProduct_right`: the boundary
   formula.
+* `TauCeti.orientationLineShortExact_orientationLineFiberProduct`: the fibre product convention
+  for the short exact sequence `0 → Q → X × Y → T → 0`.
+* `TauCeti.orientationLineFiberProduct_orientationLineShortExact`: the fibre product over a
+  surjection.
 
 ## References
 
@@ -340,5 +357,97 @@ theorem orientationLineCongrOfMap_transverse_orientationLineFiberProduct_right
   ring
 
 end Boundary
+
+/-! ### Short exact sequences -/
+
+section ShortExact
+
+/-- **The defining identity of the coefficient transport of a fibre product.** For transverse
+`α : X → T` and `β : Y → T` with fibre product `Q`, transporting the fibre product transport of
+`(g, k, l)` and `k'` along `0 → Q → X × Y → T → 0` gives `(-1) ^ (dim Y · dim T)` times
+`k ot * k' ot` times the product transport of `(g, l)`, reindexed from `x + y` to `q + t`, for
+any orientation `ot` of `T`. This is the coefficient form of the convention
+`[X][Y] = (-1) ^ (dim Y · dim T) [Q][T]` (`Orientation.shortExact_fiberProduct`). -/
+theorem orientationLineShortExact_orientationLineFiberProduct
+    (h : Function.Surjective (α.coprod (-β))) (hx : finrank K X = x) (hy : finrank K Y = y)
+    (ht : finrank K T = t) (hq : q + t = x + y)
+    (g : orientationLine R K X (Fin x)) (k k' : orientationLine R K T (Fin t))
+    (l : orientationLine R K Y (Fin y)) (ot : Orientation K T (Fin t)) :
+    orientationLineShortExact R (Submodule.injective_subtype _) (exact_subtype_ker_map _) h
+        (finrank_ker_coprod_neg h hx hy ht hq) ht
+        (orientationLineFiberProduct R h hx hy ht hq g k l) k' =
+      ((-1 : R) ^ (y * t) * (k : Orientation K T (Fin t) → R) ot *
+          (k' : Orientation K T (Fin t) → R) ot) •
+        orientationLineCongrOfMap R (Orientation.reindex K (X × Y) (finCongr hq.symm))
+          (Orientation.reindex_neg _) (by rw [Fintype.card_fin, finrank_prod, hx, hy])
+          (by rw [Fintype.card_fin, finrank_prod, hx, hy, hq])
+          (orientationLineShortExact R (LinearMap.inl_injective (R := K) (M := X) (M₂ := Y))
+            Function.Exact.inl_snd LinearMap.snd_surjective hx hy g l) := by
+  obtain ⟨ox⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin x).trans hx.symm)
+  obtain ⟨oy⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin y).trans hy.symm)
+  -- Evaluate both sides at `[Q][T]` for the fibre product orientation `[Q]` of `ox`, `oy` and
+  -- `ot`, which is the reindexed `(-1) ^ (dim Y · dim T) [X][Y]`.
+  refine orientationLine_ext (by rw [Fintype.card_fin, finrank_prod, hx, hy, hq])
+    (Orientation.shortExact (Submodule.injective_subtype _) (exact_subtype_ker_map _) h
+      (Orientation.fiberProduct h ox oy ot hx hy ht hq) ot (finrank_ker_coprod_neg h hx hy ht hq)
+      ht) ?_
+  rw [orientationLineShortExact_apply_shortExact, orientationLineFiberProduct_apply_fiberProduct,
+    Orientation.shortExact_fiberProduct]
+  simp only [SetLike.val_smul, Pi.smul_apply, orientationLineCongrOfMap_apply_map,
+    orientationLine_apply_neg_one_pow_smul, orientationLineShortExact_inl_snd_apply_prod,
+    smul_eq_mul]
+  -- The two signs `(-1) ^ (y * t)` cancel.
+  have hs : (-1 : R) ^ (y * t) * (-1) ^ (y * t) = 1 := by
+    rw [← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
+  linear_combination -((g : Orientation K X (Fin x) → R) ox * (k : Orientation K T (Fin t) → R) ot *
+    (l : Orientation K Y (Fin y) → R) oy * (k' : Orientation K T (Fin t) → R) ot) * hs
+
+end ShortExact
+
+/-! ### The fibre product over a surjection -/
+
+section Surjection
+
+variable {U : Type*} [AddCommGroup U] [Module K U] [FiniteDimensional K U] {f : U →ₗ[K] X}
+  {u : ℕ}
+
+/-- **The coefficient transport of a fibre product over a surjection.** Let `0 → U → X → T → 0`
+be short exact, with quotient map `α`. For every `β : Y → T`, the fibre product `Q = X ×_T Y` sits
+in the short exact sequence `0 → U → Q → Y → 0`, with maps `u ↦ (f u, 0)` and `(ξ, η) ↦ η`. The
+coefficient transport of the fibre product of `α` and `β`, applied to the transport of `(k, m)`
+to `X`, to `n` and to `l`, is `m ot * n ot` times the transport of `(k, l)` along this sequence, for
+any orientation `ot` of `T` (`Orientation.fiberProduct_shortExact_eq_shortExact`). -/
+theorem orientationLineFiberProduct_orientationLineShortExact (β : Y →ₗ[K] T)
+    (hf : Function.Injective f) (hfα : Function.Exact f α) (hα : Function.Surjective α)
+    (hu : finrank K U = u) (hy : finrank K Y = y) (ht : finrank K T = t)
+    (k : orientationLine R K U (Fin u)) (m n : orientationLine R K T (Fin t))
+    (l : orientationLine R K Y (Fin y)) (ot : Orientation K T (Fin t)) :
+    orientationLineFiberProduct R (surjective_coprod_of_surjective_left (-β) hα)
+        (hfα.finrank_eq_add hf hα ▸ by rw [hu, ht]) hy ht (add_right_comm u y t)
+        (orientationLineShortExact R hf hfα hα hu ht k m) n l =
+      ((m : Orientation K T (Fin t) → R) ot * (n : Orientation K T (Fin t) → R) ot) •
+        orientationLineShortExact R
+          (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
+          (exact_fiberProductInlOfComp β hfα) (surjective_snd_comp_subtype_ker_coprod_neg β hα)
+          hu hy k l := by
+  obtain ⟨o⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin u).trans hu.symm)
+  obtain ⟨p⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin y).trans hy.symm)
+  have hQ : finrank K (ker (α.coprod (-β))) = u + y := by
+    rw [(exact_fiberProductInlOfComp β hfα).finrank_eq_add
+      (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
+      (surjective_snd_comp_subtype_ker_coprod_neg β hα), hu, hy]
+  -- Evaluate both sides at the extension orientation `[U][Y]`, which is the fibre product
+  -- orientation of `[U][T]`, `[Y]` and `[T]`.
+  refine orientationLine_ext ((Fintype.card_fin _).trans hQ.symm)
+    (Orientation.shortExact (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
+      (exact_fiberProductInlOfComp β hfα) (surjective_snd_comp_subtype_ker_coprod_neg β hα) o p hu
+      hy) ?_
+  conv_lhs => rw [← Orientation.fiberProduct_shortExact_eq_shortExact β hf hfα hα o p ot hu hy ht]
+  rw [orientationLineFiberProduct_apply_fiberProduct, orientationLineShortExact_apply_shortExact]
+  simp only [SetLike.val_smul, Pi.smul_apply, orientationLineShortExact_apply_shortExact,
+    smul_eq_mul]
+  ring
+
+end Surjection
 
 end TauCeti
