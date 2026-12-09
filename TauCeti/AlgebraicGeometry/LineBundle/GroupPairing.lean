@@ -44,6 +44,9 @@ parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 * The definitions follow the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Pic.atPoint`, `New.Pic.pairing`,
   `New.Pic.ParallelogramLaw`).
+* `LineBundleClass.pairing_comm` and `LineBundleClass.pairing_pullback` state
+  `New.Variety.pairing_comm` and `New.Variety.pairing_comp` of `Lib/Shimura/AbelianScheme/Pairings`
+  in the same repository and commit.
 * `LineBundleClass.pairing_pow`, `LineBundleClass.pairing_zpow`, `LineBundleClass.pairing_pullback`
   and `LineBundleClass.pairing_comm` are adapted from
   [Tau Ceti PR #50491](https://github.com/TauCetiProject/TauCeti/pull/50491) by @righi, at commit

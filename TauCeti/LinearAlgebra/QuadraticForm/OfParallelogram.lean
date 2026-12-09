@@ -162,9 +162,8 @@ theorem map_nsmul_of_parallelogram (n : ℕ) (x : M) :
     -- The recurrence involves only multiples of `f x`, which commute even when `N` does not.
     have h := hf ((n + 1) • x) x
     -- Reshape the arguments of the arbitrary function before using the induction hypotheses.
-    -- `(n + 1) • x - x = n • x`, to match the induction hypothesis `ih`.
-    have hsub : (n + 1) • x - x = n • x := by rw [succ_nsmul, add_sub_cancel_right]
-    rw [← succ_nsmul x (n + 1), hsub, ih, ih'] at h
+    rw [← succ_nsmul x (n + 1), show (n + 1) • x - x = n • x by
+      rw [succ_nsmul, add_sub_cancel_right], ih, ih'] at h
     apply add_right_cancel (b := (n * n) • f x)
     rw [h, smul_smul, ← add_nsmul, ← add_nsmul]
     congr 1
@@ -213,6 +212,8 @@ variable (hzero : f 0 = 0)
 
 include hzero
 
+-- The two homogeneity lemmas fire under `simp [hf, hzero]`: both side conditions then simplify
+-- to `True`.
 /-- **The polarisation is homogeneous for natural multiples in its left argument**:
 `polar f (n • x) y = n • polar f x y`, without any condition on doubling. -/
 @[simp]
@@ -284,7 +285,8 @@ theorem polar_add_left_of_parallelogram (x x' y : M) :
   polar_add_left_iff.mpr <| map_add_add_add_map_of_parallelogram htwo hf x x' y
 
 -- Built with `QuadraticMap.ofPolar`, which asks for exactly the three facts above and assembles
--- the companion bilinear map itself, so no bilinear map is defined here.
+-- the companion bilinear map itself, so no bilinear map is defined here. Additivity on the right
+-- is not stated separately: it is `QuadraticMap.polar_add_right` of `ofParallelogram`.
 /-- **A function satisfying the parallelogram law is a quadratic form.** Its companion bilinear
 map is `QuadraticMap.polarBilin` of it, which is the polarisation. -/
 def ofParallelogram : _root_.QuadraticMap ℤ M N :=
