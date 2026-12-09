@@ -162,34 +162,6 @@ variable {g : Y ⟶ X}
   (H : IsPullback g (Y ↘ Spec (.of S)) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R S))))
 
-private def baseChangedSections {W : X.Opens} (hW : IsAffineOpen W) :
-    {e : (Γ(X, W) ⊗[R] S) ≃+ Γ(Y, g ⁻¹ᵁ W) //
-      ∀ a b, e (a ⊗ₜ b) = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * g.app W a} := by
-  let : Algebra Γ(X, W) Γ(Y, g ⁻¹ᵁ W) := (g.app W).hom.toAlgebra
-  let : Algebra R Γ(Y, g ⁻¹ᵁ W) :=
-    ((g.app W).hom.comp (algebraMap R Γ(X, W))).toAlgebra
-  have : IsScalarTower R Γ(X, W) Γ(Y, g ⁻¹ᵁ W) := .of_algebraMap_eq' rfl
-  have : IsScalarTower R S Γ(Y, g ⁻¹ᵁ W) :=
-    Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g W H.toCommSq
-  have := Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hW
-  refine ⟨(TensorProduct.comm R Γ(X, W) S).toAddEquiv.trans
-    (Algebra.IsPushout.equiv R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W)).toAddEquiv, fun a b ↦ ?_⟩
-  -- The additive equivalence uses the same underlying map as the pushout algebra equivalence.
-  simpa only [AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-    TensorProduct.comm_tmul, RingHom.algebraMap_toAlgebra] using!
-    Algebra.IsPushout.equiv_tmul R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W) b a
-
-private lemma baseChangedSections_tmul {W : X.Opens} (hW : IsAffineOpen W) (a : Γ(X, W)) (b : S) :
-    (baseChangedSections H hW).val (a ⊗ₜ b) = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * g.app W a :=
-  (baseChangedSections H hW).property a b
-
-private lemma baseChangedSections_tmul_restrictSections {V W : X.Opens} (h : V ≤ W)
-    (hV : IsAffineOpen V) (hW : IsAffineOpen W) (a : Γ(X, W)) (b : S) :
-    (baseChangedSections H hV).val (restrictSections (R := R) h a ⊗ₜ b) =
-      restrictSections (R := S) (g.preimage_mono h) ((baseChangedSections H hW).val (a ⊗ₜ b)) := by
-  simp only [baseChangedSections_tmul, ← Algebra.smul_def, map_smul]
-  exact congrArg (b • ·) (ConcreteCategory.congr_hom (g.naturality (homOfLE h).op) a)
-
 variable (s' : Spec (.of S) ⟶ Y) (hs' : s' ≫ (Y ↘ Spec (.of S)) = 𝟙 _)
   (hcomm : s' ≫ g = Spec.map (CommRingCat.ofHom (algebraMap R S)) ≫ s)
   (hU₀' : (⊤ : (Spec (.of S)).Opens) ≤ s' ⁻¹ᵁ (g ⁻¹ᵁ U i₀))
@@ -223,17 +195,17 @@ private lemma injective_rTensor_sectionsDifference [Finite ι]
   let := Fintype.ofFinite ι
   let E : ((∀ i, Γ(X, U i)) ⊗[R] S) ≃+ (∀ i, Γ(Y, g ⁻¹ᵁ U i)) :=
     (TensorProduct.piLeft R S (fun i ↦ Γ(X, U i))).toAddEquiv.trans
-      (AddEquiv.piCongrRight fun i ↦ (baseChangedSections H (hV i)).val)
+      (AddEquiv.piCongrRight fun i ↦ Scheme.baseChangeSectionsEquiv H (hV i))
   let e (ij : ι × ι) : (Γ(X, U ij.1 ⊓ U ij.2) ⊗[R] S) ≃+
       Γ(Y, (g ⁻¹ᵁ U ij.1) ⊓ (g ⁻¹ᵁ U ij.2)) :=
-    (baseChangedSections H (hV' ij.1 ij.2)).val
+    Scheme.baseChangeSectionsEquiv H (hV' ij.1 ij.2)
   let F : (((∀ ij : ι × ι, Γ(X, U ij.1 ⊓ U ij.2)) × R) ⊗[R] S) ≃+
       (∀ ij : ι × ι, Γ(Y, (g ⁻¹ᵁ U ij.1) ⊓ (g ⁻¹ᵁ U ij.2))) × S :=
     (TensorProduct.prodLeft R R _ _ S).toAddEquiv.trans
       (((TensorProduct.piLeft R S (fun ij : ι × ι ↦ Γ(X, U ij.1 ⊓ U ij.2))).toAddEquiv.trans
         (AddEquiv.piCongrRight e)).prodCongr (TensorProduct.lid R S).toAddEquiv)
   have hE (a : ∀ i, Γ(X, U i)) (b : S) :
-      E (a ⊗ₜ b) = fun i ↦ (baseChangedSections H (hV i)).val (a i ⊗ₜ b) := by
+      E (a ⊗ₜ b) = fun i ↦ Scheme.baseChangeSectionsEquiv H (hV i) (a i ⊗ₜ b) := by
     funext i
     simp [E, AddEquiv.piCongrRight_apply, LinearEquiv.piCongrRight_apply]
   have hF (a : (∀ ij : ι × ι, Γ(X, U ij.1 ⊓ U ij.2)) × R) (b : S) :
@@ -260,10 +232,12 @@ private lemma injective_rTensor_sectionsDifference [Finite ι]
       · funext ij
         simp only [sub_tmul, map_sub]
         exact congrArg₂ (· - ·)
-          (baseChangedSections_tmul_restrictSections H inf_le_left (hV' ij.1 ij.2) (hV ij.1) _ b)
-          (baseChangedSections_tmul_restrictSections H inf_le_right (hV' ij.1 ij.2) (hV ij.2) _ b)
+          (Scheme.baseChangeSectionsEquiv_tmul_presheaf_map H inf_le_left (hV' ij.1 ij.2)
+            (hV ij.1) _ b)
+          (Scheme.baseChangeSectionsEquiv_tmul_presheaf_map H inf_le_right (hV' ij.1 ij.2)
+            (hV ij.2) _ b)
       · -- Project to evaluation on the chart containing the section.
-        simp only [baseChangedSections_tmul]
+        simp only [Scheme.baseChangeSectionsEquiv_tmul]
         rw [← Algebra.smul_def, map_smul,
           evaluateSections_pullback U i₀ s hs hU₀ s' hs' hcomm hU₀', Algebra.smul_def, smul_eq_mul,
           mul_comm]

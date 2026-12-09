@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Preserves.Over
-import TauCeti.Algebra.Category.Ring.AdjoinFinset
+import TauCeti.AlgebraicGeometry.Limits.Affine.Integral
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -105,45 +105,40 @@ theorem isIso_appTop_pullback_snd_of_forall_isAffine_isLocallyNoetherian
       IsIso (pullback.snd f g).appTop) {T : Scheme.{u}} [IsAffine T] (b : T ⟶ S) :
     IsIso (pullback.snd f b).appTop := by
   classical
-  let A := Γ(S, ⊤)
+  let R : CommRingCat.{u} := Γ(S, ⊤)
   let B := Γ(T, ⊤)
-  let : Algebra A B := b.appTop.hom.toAlgebra
-  have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top S⟩
-  let D := (TauCeti.CommRingCat.adjoinFinsetDiagram A B).op ⋙ Scheme.Spec
-  let k := Scheme.Spec.mapCone (TauCeti.CommRingCat.adjoinFinsetCocone A B).op
-  let c := k.extend T.isoSpec.hom
-  have hk : IsLimit k := isLimitOfPreserves Scheme.Spec
-    (TauCeti.CommRingCat.isColimitAdjoinFinsetCocone A B).op
-  have hc : IsLimit c := hk.ofIsoLimit (k.extendIso T.isoSpec.symm)
-  have {i j : (Finset B)ᵒᵖ} (g : i ⟶ j) : IsAffineHom (D.map g) := by dsimp [D]; infer_instance
-  have (j : (Finset B)ᵒᵖ) : IsAffine (D.obj j) := by dsimp [D]; infer_instance
+  let : Algebra R B := b.appTop.hom.toAlgebra
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top S⟩
+  have : IsConnected (Finset B)ᵒᵖ := IsCofiltered.isConnected _
+  -- Forget the finite-subalgebra presentation of `Spec B` over `Spec R` to schemes.
+  let D := R.specSubalgebraDiagram B ⋙ Over.forget (Spec R)
+  let k := (Over.forget (Spec R)).mapCone (R.specSubalgebraCone B)
+  let e : T ≅ k.pt := T.isoSpec ≪≫
+    (Over.forget (Spec R)).mapIso (eqToIso (R.specSubalgebraCone_pt B).symm)
+  let c := k.extend e.hom
+  have hc : IsLimit c := (isLimitOfPreserves (Over.forget (Spec R))
+    (R.isLimitSpecSubalgebraCone B)).ofIsoLimit (k.extendIso e.symm)
+  have {i j : (Finset B)ᵒᵖ} (g : i ⟶ j) : IsAffineHom (D.map g) :=
+    inferInstanceAs (IsAffineHom ((R.specSubalgebraDiagram B).map g).left)
+  have (j : (Finset B)ᵒᵖ) : IsAffine (D.obj j) := by
+    rw [Functor.comp_obj, Over.forget_obj, CommRingCat.specSubalgebraDiagram_obj]
+    exact inferInstanceAs (IsAffine (Spec (.of (Algebra.adjoin R (j.unop : Set B)))))
   have (j : (Finset B)ᵒᵖ) : IsLocallyNoetherian (D.obj j) := by
-    have := Algebra.FiniteType.adjoin_of_finite (R := A) j.unop.finite_toSet
+    have := Algebra.FiniteType.adjoin_of_finite (R := R) j.unop.finite_toSet
+    rw [Functor.comp_obj, Over.forget_obj, CommRingCat.specSubalgebraDiagram_obj]
     exact isLocallyNoetherian_Spec.mpr
-      (Algebra.FiniteType.isNoetherianRing A (Algebra.adjoin A (j.unop : Set B)))
+      (Algebra.FiniteType.isNoetherianRing R (Algebra.adjoin R (j.unop : Set B)))
   let t : D ⟶ (Functor.const _).obj S :=
-    { app j := Spec.map (CommRingCat.ofHom (algebraMap A (Algebra.adjoin A (j.unop : Set B)))) ≫
-        S.isoSpec.inv
-      naturality i j g := by
-        simp only [D, Functor.comp_map, Functor.op_map, Scheme.Spec_map,
-          TauCeti.CommRingCat.adjoinFinsetDiagram_map, Functor.const_obj_map]
-        -- Identify the affine stages with the spectra of the generated subalgebras.
-        change Spec.map (CommRingCat.ofHom (Subalgebra.inclusion
-          (Algebra.adjoin_mono (Finset.coe_subset.mpr g.unop.le))).toRingHom) ≫
-          Spec.map (CommRingCat.ofHom (algebraMap A (Algebra.adjoin A (j.unop : Set B)))) ≫
-          S.isoSpec.inv = (Spec.map (CommRingCat.ofHom
-            (algebraMap A (Algebra.adjoin A (i.unop : Set B)))) ≫ S.isoSpec.inv) ≫ 𝟙 S
-        rw [Category.comp_id, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-          AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap] }
+    Functor.whiskerLeft (R.specSubalgebraDiagram B) (Over.forgetCocone (Spec R)).ι ≫
+      (Functor.const _).map S.isoSpec.inv
   have hb (j : (Finset B)ᵒᵖ) : c.π.app j ≫ t.app j = b := by
-    -- The explicit affine model identifies the cone map with the inclusion of coordinate rings.
-    change (T.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
-      (Algebra.adjoin A (j.unop : Set B)).val.toRingHom)) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap A (Algebra.adjoin A (j.unop : Set B)))) ≫
-        S.isoSpec.inv = b
-    rw [Category.assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-      AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, RingHom.algebraMap_toAlgebra,
-      CommRingCat.ofHom_hom, Scheme.isoSpec_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+    -- The stage structure maps factor the structure map of the cone point `Spec B`.
+    change ((T.isoSpec.hom ≫ (eqToHom (R.specSubalgebraCone_pt B).symm).left) ≫
+      ((R.specSubalgebraCone B).π.app j).left) ≫
+        ((R.specSubalgebraDiagram B).obj j).hom ≫ S.isoSpec.inv = b
+    simp only [Category.assoc, Over.w_assoc, Functor.const_obj_obj, Over.mk_hom]
+    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom,
+      Scheme.isoSpec_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
   have hlim := f.isIso_appTop_pullback_fst_of_isLimit D t hc b hb fun j ↦ by
     rw [← pullbackSymmetry_hom_comp_snd (f := t.app j) (g := f), Scheme.Hom.comp_appTop]
     exact (h (D.obj j) (t.app j)).comp_isIso'
