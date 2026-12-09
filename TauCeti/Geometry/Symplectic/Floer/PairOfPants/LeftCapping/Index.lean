@@ -53,8 +53,7 @@ period around it. The comparison of the index between members of the family
 (`index_floerConformalSobolevOperator_cappedExchangePerturbation_eq_of_translate`, in the same
 namespace) states its output end hypotheses through the recentred chart `1 + φ'_∞` instead. Once
 those are translated into the reading through `φ'_1`, the value at `c = 1` computed here, combined
-with that comparison, gives the index at every member of the family; that translation is not yet
-in the library.
+with that comparison, gives the index at every member of the family.
 
 ## References
 
