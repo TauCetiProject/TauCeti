@@ -43,7 +43,8 @@ through which weak mixing and mixing are read off the spectrum.
 * `LinearIsometry.integral_pow_spectralMeasure`, `LinearIsometry.integral_zpow_spectralMeasure`,
   `LinearIsometry.inner_pow_apply_pow_apply_eq_integral`: its moments.
 * `LinearIsometry.eq_spectralMeasure_iff`: its characterization by the moments.
-* `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`.
+* `LinearIsometry.spectralMeasure_univ`: its total mass is `‖f‖²`, so it vanishes exactly when
+  `f = 0` (`LinearIsometry.spectralMeasure_eq_zero_iff`).
 * `LinearIsometry.spectralMeasure_map`, `LinearIsometry.spectralMeasure_pow_apply`: invariance
   along the orbit of `f`.
 * `LinearIsometry.spectralMeasure_map_of_comp_eq_comp`: invariance under intertwining isometries.
@@ -164,6 +165,12 @@ theorem spectralMeasure_smul (c : ℂ) :
 @[simp]
 theorem spectralMeasure_zero : U.spectralMeasure 0 = 0 :=
   ((U.eq_spectralMeasure_iff 0).2 fun n ↦ by simp).symm
+
+/-- The spectral measure of `f` vanishes exactly when `f = 0`. -/
+@[simp]
+theorem spectralMeasure_eq_zero_iff : U.spectralMeasure f = 0 ↔ f = 0 := by
+  rw [← Measure.measure_univ_eq_zero, spectralMeasure_univ, pow_eq_zero_iff two_ne_zero,
+    eNorm_eq_zero]
 
 /-- The spectral measure of `-f` is that of `f`. -/
 @[simp]

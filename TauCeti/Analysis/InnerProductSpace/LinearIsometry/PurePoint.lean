@@ -88,8 +88,9 @@ theorem orthogonalFamily_eigenspaces :
   exact hac (mul_left_cancel₀ (left_ne_zero_of_mul_eq_one ha) hca).symm
 
 /-- The **pure point subspace** of a linear isometry `U`: the closed linear span of the
-eigenvectors of `U`. Its orthogonal complement is the continuous subspace, of the vectors whose
-spectral measures have no atoms (`LinearIsometry.nullSingletonClass_spectralMeasure_iff`). -/
+eigenvectors of `U`. When `𝕜 = ℂ` and `H` is complete, its orthogonal complement is the
+continuous subspace, of the vectors whose spectral measures have no atoms
+(`LinearIsometry.nullSingletonClass_spectralMeasure_iff`). -/
 def purePointSubspace : Submodule 𝕜 H :=
   (⨆ c : 𝕜, eigenspace U.toLinearMap c).topologicalClosure
 
@@ -301,10 +302,8 @@ theorem mem_purePointSubspace_iff [CompleteSpace H] :
   have h0 : U.spectralMeasure (U.purePointSubspaceᗮ.starProjection f) = 0 := by
     rw [← diffusePart_spectralMeasure,
       ← (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hS0 (add_zero _).symm).2]
-  have hnorm := U.spectralMeasure_univ (U.purePointSubspaceᗮ.starProjection f)
-  rw [h0, FunLike.coe_zero, Pi.zero_apply, eq_comm, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero,
-    Submodule.starProjection_apply_eq_zero_iff, Submodule.orthogonal_orthogonal] at hnorm
-  exact hnorm
+  rwa [spectralMeasure_eq_zero_iff, Submodule.starProjection_apply_eq_zero_iff,
+    Submodule.orthogonal_orthogonal] at h0
 
 end Complex
 
