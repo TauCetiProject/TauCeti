@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.Geometry.Manifold.Boundary.Collar.InjOnChart
+public import TauCeti.Topology.Instances.Real.NonnegBall
 import Mathlib.Topology.Order.Lattice
 
 /-!
@@ -65,6 +67,7 @@ variable (ι F) in
 def cornerBall (δ : ℝ) : Set ((ι → ℝ) × F) :=
   (Set.univ.pi fun _ ↦ Ico 0 δ) ×ˢ ball 0 δ
 
+@[simp]
 theorem mem_cornerBall {δ : ℝ} {s : (ι → ℝ) × F} :
     s ∈ cornerBall ι F δ ↔ (∀ i, 0 ≤ s.1 i ∧ s.1 i < δ) ∧ ‖s.2‖ < δ := by
   simp [cornerBall]
@@ -194,7 +197,7 @@ private theorem coe_cornerBallFacesCollar_apply {δ : ℝ}
         (q.1.val : (ι → ℝ) × F).2) :=
   rfl
 
-omit [Fintype ι] in
+omit [Fintype ι] [Nonempty ι] in
 /-- **A local collar from a corner-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the corner ball `[0, δ)^ι × B(0, δ)` that carries the points of `B` in `O` onto its faces,
 the points with some vanishing coordinate in `ι`. Then the points of `B` in `O` have a collar in
@@ -206,16 +209,15 @@ theorem exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L} (hO :
       IsCollar ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)) col ∧
         ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
   cases nonempty_fintype ι
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- Without depth coordinates the corner ball has no faces, so `B` misses `O`.
+    have : IsEmpty (Subtype.val ⁻¹' O : Set B) :=
+      ⟨fun u ↦ isEmptyElim ((hB ⟨u, u.property⟩).1 u.val.property).choose⟩
+    obtain ⟨col, hcol⟩ := isCollared_iff.1
+      (isCollared_of_isEmpty ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)))
+    exact ⟨col, hcol, fun q ↦ isEmptyElim q.1⟩
   exact exists_isCollar_of_homeomorph hO χ hB ⟨(cornerBallFacesCollar ι F δ).isOpenEmbedding,
     fun a ↦ Subtype.ext ((coe_cornerBallFacesCollar_apply (a, _)).trans (by simp))⟩
-
-omit [Nonempty ι] in
-/-- On the nonnegative orthant, the ball `B(0, δ)` of `ι → ℝ` is `[0, δ)^ι`. -/
-theorem setOf_forall_nonneg_inter_ball_zero_eq_pi {δ : ℝ} (hδ : 0 < δ) :
-    {a : ι → ℝ | ∀ i, 0 ≤ a i} ∩ ball 0 δ = Set.univ.pi fun _ ↦ Ico 0 δ := by
-  rw [ball_pi _ hδ, ← Ici_inter_ball_zero_eq_Ico]
-  ext a
-  simp [forall_and]
 
 variable [CompactSpace L] [T2Space L]
 
