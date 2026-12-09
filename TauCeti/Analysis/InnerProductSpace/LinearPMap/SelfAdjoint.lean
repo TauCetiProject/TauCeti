@@ -66,8 +66,10 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.eq_zero_of_apply_eq_smul`: a formally self-adjoint map has no
   eigenvector for a nonreal eigenvalue,
   `LinearPMap.IsFormalAdjoint.inner_apply_eq_mul_inner`: pairing an eigenvector `v` for `c` with
-  `A x` gives `c * ⟪v, x⟫`, and `LinearPMap.IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul`: its
-  eigenvectors for distinct eigenvalues are orthogonal.
+  `A x` gives `c * ⟪v, x⟫`, `LinearPMap.IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul`: its
+  eigenvectors for distinct eigenvalues are orthogonal, and
+  `LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul`: an eigenvector of `A`
+  has zero commutator expectation with any `B : E →ₗ.[𝕜] E` on `D(AB) ∩ D(BA)`.
 * `LinearPMap.forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq`: a vector is orthogonal
   to the range of the shift `c • x - A x` exactly when it is an eigenvector of the adjoint `A†` for
   the eigenvalue `conj c`, and
@@ -631,6 +633,21 @@ theorem IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul {A : E →ₗ.[𝕜] E}
   have h := hA.inner_apply_eq_mul_inner hx y
   rw [hy, inner_smul_right, ← sub_eq_zero, ← sub_mul] at h
   exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hcd.symm)
+
+/-- **Zero commutator expectation at an eigenvector of a symmetric operator.** If `A` is formally
+self-adjoint and `ψ` is an eigenvector of `A` in `D(AB) ∩ D(BA)` for any `B : E →ₗ.[𝕜] E`, then
+`⟪ψ, A (B ψ) - B (A ψ)⟫ = 0`. -/
+theorem IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul {A B : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) {ψ : E} (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
+    (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain)
+    {lam : 𝕜} (hlam : A ⟨ψ, hψA⟩ = lam • ψ) :
+    inner 𝕜 ψ (A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩) = 0 := by
+  have hB_smul : B ⟨A ⟨ψ, hψA⟩, hBA⟩ = lam • B ⟨ψ, hψB⟩ := by
+    have hdom : (⟨A ⟨ψ, hψA⟩, hBA⟩ : B.domain) = lam • ⟨ψ, hψB⟩ :=
+      Subtype.ext (by simpa using hlam)
+    rw [hdom, map_smul]
+  rw [inner_sub_right, hA.inner_apply_eq_mul_inner (v := ⟨ψ, hψA⟩) hlam ⟨B ⟨ψ, hψB⟩, hAB⟩,
+    hB_smul, inner_smul_right, sub_self]
 
 /-- **The range of a shift bounded below is dense.** If a shift `x ↦ c • x - A x` of a
 self-adjoint partial linear map dominates `K * ‖x‖` for some `K > 0`, its range is dense: a vector
