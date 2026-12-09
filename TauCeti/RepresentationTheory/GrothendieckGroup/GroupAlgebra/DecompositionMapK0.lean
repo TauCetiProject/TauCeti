@@ -416,19 +416,19 @@ private lemma fdRepReductionObj_tensorObj
   obtain ⟨eXY⟩ := baseChange_tprod_equiv_tensorObj (R := R) X Y ρX ρY eX eY
   let WX : FDRep R G := FDRep.of ρX
   let WY : FDRep R G := FDRep.of ρY
-  let iso_k : FDRep.of (_root_.Representation.baseChange k
+  have hρ : (MonoidalCategoryStruct.tensorObj WX WY).ρ = ρX.tprod ρY := by
+    ext g : 1
+    rw [FDRep.tensor_ρ, _root_.Representation.tprod_apply, FDRep.of_ρ' ρX, FDRep.of_ρ' ρY]
+  have iso_k : FDRep.of (_root_.Representation.baseChange k
       (MonoidalCategoryStruct.tensorObj WX WY).ρ) ≅
       MonoidalCategoryStruct.tensorObj
         (FDRep.of (_root_.Representation.baseChange k WX.ρ))
         (FDRep.of (_root_.Representation.baseChange k WY.ρ)) :=
     baseChangeFDRepTensorIso k WX WY
+  rw [hρ] at iso_k
   have hXY_eq : fdRepReductionObj (R := R) (k := k) (MonoidalCategoryStruct.tensorObj X Y) =
       fdRepK0RingEquiv k G (ExactK0.of (FDRep.of
         (_root_.Representation.baseChange k (ρX.tprod ρY)))) := by
-    have hρ : (MonoidalCategoryStruct.tensorObj WX WY).ρ = ρX.tprod ρY := by
-      ext g : 1
-      rw [FDRep.tensor_ρ, _root_.Representation.tprod_apply, FDRep.of_ρ' ρX, FDRep.of_ρ' ρY]
-    rw [← hρ]
     exact (fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker _ (ρX.tprod ρY) eXY).trans
       (exactK0_of_asModuleFG_eq_fdRep _)
   have hX_eq : fdRepReductionObj (R := R) (k := k) X =
