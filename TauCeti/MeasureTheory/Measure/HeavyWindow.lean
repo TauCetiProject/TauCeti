@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Covering.PackingNumber
 import TauCeti.Order.Filter.AtTopBot.Cluster
+import TauCeti.Order.Filter.AtTopBot.Finite
 
 /-!
 # Heavy windows of finite measures on the line
@@ -32,10 +33,16 @@ bound on their masses these heights can be taken to drift apart.
   drifting apart, each the start of a heavy window of `ν (φ n)`, such that every heavy window of
   `ν (φ n)` starts within a fixed distance `D` of one of them
   (`TauCeti.exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le`).
+* **Measures on a half-line.** If moreover every `ν k` vanishes on `(-∞, a]`, the heights can be
+  taken in `[a, ∞)` and tending to infinity, at the price of covering only the heavy windows
+  starting above `a + D`: a lowest height that stays bounded along a subsequence is discarded
+  (`TauCeti.exists_strictMono_forall_tendsto_atTop_and_le_measure_Ioo_imp_exists_abs_sub_le`).
 
 For the energy distributions of a sequence of Floer cylinders of bounded energy along the
 `s`-axis (`TauCeti.stripMeasure`), these heights are where the levels of a breaking limit are read
-off: away from them, every window of length `ℓ` carries energy less than `δ`.
+off: away from them, every window of length `ℓ` carries energy less than `δ`. For Floer
+half-cylinders `(a, ∞) × ℝ`, as at the ends of punctured domains, the heights on a half-line are
+those of the levels breaking off along the end.
 
 ## References
 
@@ -116,5 +123,81 @@ theorem exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le
   obtain ⟨i, hi, hiD⟩ := hcov n τ hτ
   refine ⟨i, hi, ?_⟩
   exact (abs_sub_le s τ (σ i n)).trans (by linarith)
+
+/-- The heights of `exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le`, for measures
+vanishing on `(-∞, a]`, after the lowest height is discarded if it stays bounded along a
+subsequence: all remaining heights tend to infinity, and the windows of measure at least `δ`
+starting high enough start near them. -/
+private theorem exists_strictMono_forall_tendsto_atTop_of_measure_Iic
+    (ν : ℕ → MeasureTheory.Measure ℝ) {E : ℝ≥0∞} (hE : E ≠ ∞) (hν : ∀ k, ν k univ ≤ E) {a : ℝ}
+    (ha : ∀ k, ν k (Iic a) = 0) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i < m, Tendsto (σ i) atTop atTop) ∧
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, ∀ n, δ ≤ ν (φ n) (Ioo (σ i n) (σ i n + ℓ))) ∧
+      ∀ n s, a + D ≤ s → δ ≤ ν (φ n) (Ioo s (s + ℓ)) → ∃ i < m, |s - σ i n| ≤ D := by
+  obtain ⟨φ, hφ, m, σ, D, hσ, hheavy, hcov⟩ :=
+    exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le ν hE hν hδ hℓ
+  -- A window of positive measure meets `(a, ∞)`, so every height lies above `a - ℓ`.
+  have hlow : ∀ i < m, ∀ n, a - ℓ < σ i n := fun i hi n ↦ by
+    by_contra! h
+    refine hδ (nonpos_iff_eq_zero.1 ((hheavy i hi n).trans ?_))
+    exact (MeasureTheory.measure_mono fun x hx ↦ by
+      exact mem_Iic.2 (by linarith [hx.2])).trans (ha _).le
+  -- So every height above the lowest one tends to infinity.
+  have htop : ∀ i j, i < j → j < m → Tendsto (σ j) atTop atTop := fun i j hij hj ↦
+    tendsto_atTop_mono (fun n ↦ by linarith [hlow i (by omega) n])
+      (tendsto_atTop_add_const_right atTop (a - ℓ) (hσ i j hij hj))
+  by_cases h0 : ∀ i < m, Tendsto (σ i) atTop atTop
+  · exact ⟨φ, hφ, m, σ, D, h0, hσ, hheavy, fun n s _ hs ↦ hcov n s hs⟩
+  -- Otherwise the lowest height stays below some `C` along a subsequence `ψ`, and is discarded.
+  obtain ⟨i₀, hi₀, hi₀top⟩ := not_forall₂.1 h0
+  have hm : 0 < m := by omega
+  have h0top : ¬Tendsto (σ 0) atTop atTop := fun h ↦ hi₀top <| by
+    rcases Nat.eq_zero_or_pos i₀ with rfl | hpos
+    · exact h
+    · exact htop 0 i₀ hpos hi₀
+  obtain ⟨C, hC⟩ := not_forall.1 fun h ↦ h0top (tendsto_atTop.2 h)
+  obtain ⟨ψ, hψ, hψC⟩ := extraction_of_frequently_atTop (not_eventually.1 hC)
+  refine ⟨φ ∘ ψ, hφ.comp hψ, m - 1, fun i n ↦ σ (i + 1) (ψ n), max D (C + D - a),
+    fun i hi ↦ (htop 0 (i + 1) (by omega) (by omega)).comp hψ.tendsto_atTop,
+    fun i j hij hj ↦ (hσ (i + 1) (j + 1) (by omega) (by omega)).comp hψ.tendsto_atTop,
+    fun i hi n ↦ hheavy (i + 1) (by omega) (ψ n), fun n s hs hδs ↦ ?_⟩
+  obtain ⟨i, hi, hiD⟩ := hcov (ψ n) s hδs
+  rcases i with _ | i
+  · -- A window near the lowest height starts below `C + D`, too low to be considered.
+    have := (abs_le.1 hiD).2
+    linarith [le_max_right D (C + D - a), not_le.1 (hψC n)]
+  · exact ⟨i, by omega, hiD.trans (le_max_left _ _)⟩
+
+/-- **The heavy windows of measures on a half-line cluster around heights tending to infinity.**
+Let `ν k` be measures on `ℝ` vanishing on `(-∞, a]`, of total masses at most `E < ∞`, and let
+`δ ≠ 0` and `ℓ > 0`. Then there are a subsequence `φ`, a number `m` of heights `σ i n` (`i < m`)
+and a distance `D`, such that the heights are at least `a` and tend to infinity, they drift apart,
+`σ j n - σ i n → ∞` for `i < j < m`, each height starts a window `(σ i n, σ i n + ℓ)` of
+`ν (φ n)`-measure at least `δ`, and every window `(s, s + ℓ)` of `ν (φ n)`-measure at least `δ`
+with `s ≥ a + D` starts within `D` of one of the heights.
+
+Unlike `exists_strictMono_forall_le_measure_Ioo_imp_exists_abs_sub_le`, the heavy windows near
+`a` are not attached to heights: they are where the measures do not escape to infinity. -/
+theorem exists_strictMono_forall_tendsto_atTop_and_le_measure_Ioo_imp_exists_abs_sub_le
+    (ν : ℕ → MeasureTheory.Measure ℝ) {E : ℝ≥0∞} (hE : E ≠ ∞) (hν : ∀ k, ν k univ ≤ E) {a : ℝ}
+    (ha : ∀ k, ν k (Iic a) = 0) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : ℕ → ℕ → ℝ, ∃ D : ℝ,
+      (∀ i < m, ∀ n, a ≤ σ i n) ∧ (∀ i < m, Tendsto (σ i) atTop atTop) ∧
+      (∀ i j, i < j → j < m → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+      (∀ i < m, ∀ n, δ ≤ ν (φ n) (Ioo (σ i n) (σ i n + ℓ))) ∧
+      ∀ n s, a + D ≤ s → δ ≤ ν (φ n) (Ioo s (s + ℓ)) → ∃ i < m, |s - σ i n| ≤ D := by
+  obtain ⟨φ, hφ, m, σ, D, htop, hσ, hheavy, hcov⟩ :=
+    exists_strictMono_forall_tendsto_atTop_of_measure_Iic ν hE hν ha hδ hℓ
+  -- Eventually all heights are at least `a`; drop the first `N` terms.
+  obtain ⟨N, hN⟩ := exists_forall_le_comp_add_of_tendsto_atTop (f := fun n (i : Fin m) ↦ σ i n)
+    (fun i ↦ htop i i.isLt) tendsto_id a
+  have hshift : StrictMono fun n ↦ n + N := fun _ _ h ↦ Nat.add_lt_add_right h N
+  exact ⟨φ ∘ fun n ↦ n + N, hφ.comp hshift, m, fun i n ↦ σ i (n + N), D,
+    fun i hi n ↦ hN n ⟨i, hi⟩,
+    fun i hi ↦ (htop i hi).comp (tendsto_add_atTop_nat N),
+    fun i j hij hj ↦ (hσ i j hij hj).comp (tendsto_add_atTop_nat N),
+    fun i hi n ↦ hheavy i hi (n + N), fun n s hs hδs ↦ hcov (n + N) s hs hδs⟩
 
 end TauCeti
