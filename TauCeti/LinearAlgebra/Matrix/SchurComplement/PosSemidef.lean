@@ -85,11 +85,12 @@ private theorem posSemidef_fromBlocks_iff_of_mul_eq_aux [Finite n] {A : Matrix m
   constructor
   · intro h
     have hA : A.PosSemidef := by simpa using h.toBlocks₁₁
-    rw [hcongr hA.isHermitian.eq, IsUnit.posSemidef_star_left_conjugate_iff hP] at h
-    exact ⟨hA, by simpa using h.toBlocks₂₂⟩
+    rwa [hcongr hA.isHermitian.eq, IsUnit.posSemidef_star_left_conjugate_iff hP,
+      posSemidef_fromBlocks_zero₁₂_zero₂₁_iff] at h
   · rintro ⟨hA, hS⟩
-    rw [hcongr hA.isHermitian.eq, IsUnit.posSemidef_star_left_conjugate_iff hP]
-    exact hA.fromBlocks_zero_zero hS
+    rw [hcongr hA.isHermitian.eq, IsUnit.posSemidef_star_left_conjugate_iff hP,
+      posSemidef_fromBlocks_zero₁₂_zero₂₁_iff]
+    exact ⟨hA, hS⟩
 
 /-- **Positive semidefiniteness through a generalized Schur complement.** If `A * U = B`, then
 the block matrix `[[A, B], [Bᴴ, D]]` is positive semidefinite exactly when `A` and
@@ -99,16 +100,17 @@ theorem posSemidef_fromBlocks_iff_of_mul_eq {A : Matrix m m R} {B : Matrix m n R
     (fromBlocks A B Bᴴ D).PosSemidef ↔ A.PosSemidef ∧ (D - Bᴴ * U).PosSemidef := by
   classical
   -- Both sides are tested on finite principal submatrices: those of the block matrix on
-  -- `m ⊕ s`, and those of `D - Bᴴ * U` on `s`, for the finite subsets `s` of `n`.
+  -- `m ⊕ s`, and those of `D - Bᴴ * U` on `s`, for the finite subsets `s` of `n`. This
+  -- reduction follows Mathlib's proof of `Matrix.PosSemidef.fromBlocks₁₁`.
   rw [posSemidef_iff_submatrix_of_forall_finset (fun s : Finset n ↦ Sum.map id ((↑) : s → n))
       fun t ↦ ⟨t.toRight, by rintro (_ | _) h <;> simp_all⟩,
     posSemidef_iff_submatrix_finset (M := D - Bᴴ * U), ← forall_and_left]
   refine forall_congr' fun s ↦ ?_
-  rw [fromBlocks_submatrix_sumMap, submatrix_id_id, ← conjTranspose_submatrix, submatrix_sub,
-    Pi.sub_apply, Pi.sub_apply, submatrix_mul _ _ _ id _ Function.bijective_id,
-    conjTranspose_submatrix]
+  simp only [fromBlocks_submatrix_sumMap, submatrix_id_id, submatrix_sub, Pi.sub_apply,
+    submatrix_mul _ _ _ id _ Function.bijective_id]
   refine posSemidef_fromBlocks_iff_of_mul_eq_aux ?_
-  rw [← submatrix_id_id A, ← submatrix_mul _ _ _ id _ Function.bijective_id, hU]
+  simpa [submatrix_mul _ _ _ id _ Function.bijective_id] using
+    congrArg (submatrix · id ((↑) : s → n)) hU
 
 end Ring
 
@@ -147,14 +149,14 @@ theorem posSemidef_fromBlocks_iff {A G : Matrix m m R} {B : Matrix m n R} {D : M
     (hG : A * G * A = A) :
     (fromBlocks A B Bᴴ D).PosSemidef ↔
       A.PosSemidef ∧ A * G * B = B ∧ (D - Bᴴ * G * B).PosSemidef := by
-  refine ⟨fun h ↦ ?_, fun ⟨hA, hGB, hS⟩ ↦ ?_⟩
-  · have hGB := h.mul_mul_eq_of_fromBlocks hG
+  have key (hGB : A * G * B = B) :
+      (fromBlocks A B Bᴴ D).PosSemidef ↔ A.PosSemidef ∧ (D - Bᴴ * G * B).PosSemidef := by
     rw [posSemidef_fromBlocks_iff_of_mul_eq (U := G * B) (by rw [← Matrix.mul_assoc, hGB]),
-      ← Matrix.mul_assoc] at h
-    exact ⟨h.1, hGB, h.2⟩
-  · rw [posSemidef_fromBlocks_iff_of_mul_eq (U := G * B) (by rw [← Matrix.mul_assoc, hGB]),
       ← Matrix.mul_assoc]
-    exact ⟨hA, hS⟩
+  refine ⟨fun h ↦ ?_, fun ⟨hA, hGB, hS⟩ ↦ (key hGB).2 ⟨hA, hS⟩⟩
+  have hGB := h.mul_mul_eq_of_fromBlocks hG
+  obtain ⟨hA, hS⟩ := (key hGB).1 h
+  exact ⟨hA, hGB, hS⟩
 
 end StarOrderedRing
 
