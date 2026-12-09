@@ -116,8 +116,7 @@ The preimage of a finite set `S` with finite fibres is counted fibrewise as
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
-`Finset.set_encard_biUnion_le`. A union of at most `a` sets indexed by a finset, each with at most
-`b` elements, has at most `a * b` elements (`Finset.set_encard_biUnion_le_mul`).
+`Finset.set_encard_biUnion_le`.
 
 When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
 element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
@@ -125,6 +124,9 @@ element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card 
 sets in a finite type `β` this gives `(card β - k)` times the number of indices
 (`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
 avoid a vertex this way, and its edge version counts copies that avoid an edge.
+
+A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements (`Finset.set_encard_biUnion_le_mul`).
 -/
 
 public section
