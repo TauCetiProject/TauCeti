@@ -149,7 +149,7 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_eq_iff
         Nat.Partition.indiscrete _ := by
   have h := finrank_range_ad_add_sum_sq_conjugate_parts x hx
   have hcard := finrank_fin_fun k (n := n)
-  rw [← Nat.Partition.sum_sq_conjugate_parts_eq_self_iff,
+  rw [← Nat.Partition.sum_pow_conjugate_parts_eq_self_iff _ (by decide : 2 ≠ 1),
     topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad]
   norm_cast
   omega
@@ -166,7 +166,7 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_le
         ((x, 1) : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n)) × k)
         (Module.isUnimodular_mk_one x))) + n + 2 ≤ n * n := by
   have h := finrank_range_ad_add_sum_sq_conjugate_parts x hx
-  have hle := Nat.Partition.add_two_le_sum_sq_conjugate_parts _ hreg
+  have hle := Nat.Partition.add_two_pow_le_sum_pow_conjugate_parts_add_two _ two_ne_zero hreg
   have hcard := finrank_fin_fun k (n := n)
   rw [topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad]
   norm_cast
@@ -186,7 +186,8 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_eq_iff
         {n - 1, 1} := by
   have h := finrank_range_ad_add_sum_sq_conjugate_parts x hx
   have hcard := finrank_fin_fun k (n := n)
-  have hsub := Nat.Partition.sum_sq_conjugate_parts_eq_add_two_iff (End.jordanPartition _ hx)
+  have hsub := Nat.Partition.sum_pow_conjugate_parts_add_two_eq_iff (End.jordanPartition _ hx)
+    (by decide : 2 ≠ 1)
   -- Only the size inside the multiset `{n - 1, 1}` is rewritten, not the partition's type.
   rw [show ({finrank k (Fin n → k) - 1, 1} : Multiset ℕ) = {n - 1, 1} by rw [hcard]] at hsub
   rw [← hsub, topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad]

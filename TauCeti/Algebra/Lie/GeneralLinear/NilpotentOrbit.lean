@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 public import TauCeti.LinearAlgebra.End.Nilpotent.Centralizer
 import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
 
 /-!
 # Dimensions of nilpotent orbits in `gl n` and `sl n`
@@ -161,7 +162,7 @@ theorem finrank_range_ad_sl_add_card_eq_iff (hn : (Fintype.card n : K) ≠ 0)
       jordanPartition (toLinAlgEquiv' (x : Matrix n n K)) hx = Nat.Partition.indiscrete _ := by
   have h := finrank_range_ad_sl_add_sum_sq_conjugate_parts hn x hx
   have hcard := Module.finrank_fintype_fun_eq_card (R := K) (η := n)
-  rw [← Nat.Partition.sum_sq_conjugate_parts_eq_self_iff]
+  rw [← Nat.Partition.sum_pow_conjugate_parts_eq_self_iff _ (by decide : 2 ≠ 1)]
   omega
 
 /-- Away from the regular Jordan type, the tangent space `[sl n K, x]` of a nilpotent `x` has
@@ -172,7 +173,7 @@ theorem finrank_range_ad_sl_add_card_add_two_le
     finrank K (LinearMap.range (ad K (SpecialLinear.sl n K) x)) + Fintype.card n + 2 ≤
       Fintype.card n ^ 2 := by
   have h := finrank_range_ad_sl_add_sum_sq_conjugate_parts_le x hx
-  have hle := Nat.Partition.add_two_le_sum_sq_conjugate_parts _ hreg
+  have hle := Nat.Partition.add_two_pow_le_sum_pow_conjugate_parts_add_two _ two_ne_zero hreg
   have hcard := Module.finrank_fintype_fun_eq_card (R := K) (η := n)
   omega
 
@@ -190,7 +191,7 @@ theorem finrank_range_ad_sl_add_card_add_two_eq_iff (hn : (Fintype.card n : K) �
   -- Only the size inside the multiset `{n - 1, 1}` is rewritten, not the partition's type.
   have hparts : ({finrank K (n → K) - 1, 1} : Multiset ℕ) = {Fintype.card n - 1, 1} := by
     rw [hcard]
-  rw [← hparts, ← Nat.Partition.sum_sq_conjugate_parts_eq_add_two_iff]
+  rw [← hparts, ← Nat.Partition.sum_pow_conjugate_parts_add_two_eq_iff _ (by decide : 2 ≠ 1)]
   omega
 
 end TauCeti
