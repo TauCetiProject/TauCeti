@@ -619,7 +619,7 @@ theorem aeval_surjective_iff_forall_quotient_mk_X_mem_range {I : Ideal (MvPolyno
 
 /-- The residue class of `X j` generates `MvPolynomial σ R ⧸ I` as an `R`-algebra when the residue
 class of every other variable is zero. -/
-theorem aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero {I : Ideal (MvPolynomial σ R)} {j : σ}
+theorem aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero (I : Ideal (MvPolynomial σ R)) {j : σ}
     (h : ∀ i ≠ j, Quotient.mk I (X i) = 0) :
     Function.Surjective (Polynomial.aeval (R := R) (Quotient.mk I (X j))) := by
   refine (aeval_surjective_iff_forall_quotient_mk_X_mem_range _).2 fun i ↦ ?_

@@ -264,7 +264,7 @@ theorem subsingleton_iff_forall_exists_shape_iff :
             (minpoly K (Ideal.Quotient.mk I (X j))).rootMultiplicity (a j) := by
   classical
   refine ⟨fun _ I _ j ↦ ?_, fun h ↦ ?_⟩
-  · have hsurj := aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero (I := I) (j := j)
+  · have hsurj := I.aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero (j := j)
       fun l hl ↦ (hl (Subsingleton.elim l j)).elim
     exact iff_of_true ((exists_shape_iff_aeval_mk_surjective I j).2 hsurj) fun a ha ↦
       pointMultiplicity_eq_rootMultiplicity_of_aeval_mk_surjective I hsurj ha
@@ -279,7 +279,7 @@ theorem subsingleton_iff_forall_exists_shape_iff :
   have hx (l : σ) (hl : l ≠ i) : Ideal.Quotient.mk I (X l) = 0 := by
     simp [Ideal.Quotient.eq_zero_iff_mem, I, φ, Pi.single_eq_of_ne hl]
   have hxj := hx j hij.symm
-  have hsurj := aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero hx
+  have hsurj := I.aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero hx
   have hxi : kerLiftAlg φ (Ideal.Quotient.mk I (X i)) = (0, 1) := by simp [I, φ]
   have : Nontrivial (MvPolynomial σ K ⧸ I) :=
     nontrivial_of_ne (Ideal.Quotient.mk I (X i)) 0 fun h ↦ by
@@ -347,8 +347,8 @@ theorem isAlgClosed_iff_forall_exists_shape_iff [Nontrivial σ] :
   set I := RingHom.ker φ
   have : Module.Finite K (MvPolynomial σ K ⧸ I) :=
     .of_injective (kerLiftAlg φ).toLinearMap (kerLiftAlg_injective φ)
-  have hroot : Polynomial.aeval (AdjoinRoot.root p) p = 0 := by
-    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  have hroot : Polynomial.aeval (AdjoinRoot.root p) p = 0 :=
+    AdjoinRoot.aeval_algHom_eq_zero p (AlgHom.id K _)
   have hpI : Polynomial.aeval (X i) p ∈ I := by
     rw [RingHom.mem_ker, ← Polynomial.aeval_algHom_apply]
     simp only [φ, aeval_X, Pi.single_eq_same, hroot]
