@@ -296,6 +296,21 @@ theorem inner_self_nonneg (g : RiemannianMetric E) (b : B) (v : E b) : 0 ≤ g.i
 
 end Bundle.RiemannianMetric
 
+namespace RiemannianBundle
+
+variable {B : Type*} {E : B → Type*} [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)]
+
+/-- Two `RiemannianBundle` structures on the same bundle are equal when all their fibrewise inner
+products agree. -/
+theorem ext {g₁ g₂ : RiemannianBundle E}
+    (heq : ∀ b v w, g₁.g.inner b v w = g₂.g.inner b v w) : g₁ = g₂ := by
+  obtain ⟨g₁⟩ := g₁
+  obtain ⟨g₂⟩ := g₂
+  exact congrArg RiemannianBundle.mk (Bundle.RiemannianMetric.ext heq)
+
+end RiemannianBundle
+
 namespace Bundle.ContinuousRiemannianMetric
 
 section Inner

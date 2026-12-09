@@ -46,8 +46,9 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   Riemannian bundle as a continuous Riemannian bundle.
 * `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
   analytic.
-* `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a map whose tangent map preserves the inner
-  products is differentiable.
+* `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
+  map whose tangent map preserves the inner products has injective tangent map and is
+  differentiable.
 * `TauCeti.exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible`: an invertible differential
   preserving the inner products is a linear isometric equivalence of tangent spaces.
 * `ContMDiffOn.continuousOn_norm_mfderiv_apply`: the norm `‖df_z ξ‖` is jointly continuous
@@ -316,15 +317,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
 
+/-- A map whose tangent map at `x` preserves the Riemannian inner products has injective tangent
+map at `x`. -/
+theorem injective_mfderiv_of_inner_mfderiv {Φ : M → N} {x : M}
+    (hinner : ∀ v : TangentSpace I x, ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x v⟫_ℝ = ⟪v, v⟫_ℝ) :
+    Function.Injective (mfderiv I I' Φ x) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  have h := hinner v
+  rw [hv, inner_zero_left] at h
+  exact inner_self_eq_zero (𝕜 := ℝ) (E := TangentSpace I x) |>.1 h.symm
+
 /-- A map whose tangent map at `x` preserves the Riemannian inner products is differentiable at
 `x`. -/
 theorem mdifferentiableAt_of_inner_mfderiv {Φ : M → N} {x : M}
     (hinner : ∀ v : TangentSpace I x, ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x v⟫_ℝ = ⟪v, v⟫_ℝ) :
-    MDifferentiableAt I I' Φ x := by
-  refine mdifferentiableAt_of_mfderiv_injective ((injective_iff_map_eq_zero _).2 fun v hv ↦ ?_)
-  have h := hinner v
-  rw [hv, inner_zero_left] at h
-  exact inner_self_eq_zero (𝕜 := ℝ) (E := TangentSpace I x) |>.1 h.symm
+    MDifferentiableAt I I' Φ x :=
+  mdifferentiableAt_of_mfderiv_injective (injective_mfderiv_of_inner_mfderiv hinner)
 
 /-- At a point where the differential of `Φ` is invertible and preserves the Riemannian inner
 products, it is a linear isometric equivalence of tangent spaces. -/
