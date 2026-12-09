@@ -232,16 +232,6 @@ private theorem isRegularImmersionAt_comp_iff_stalkMap (g : Z ⟶ Y) (f : Y ⟶ 
     hΦ.symm.trans (LocallyRingedSpace.stalkMap_comp g.hom f.hom z)
   exact Iff.rfl
 
-/-- The maps of local rings of an open immersion of formal schemes are bijective. -/
-theorem stalkMap_bijective_of_isOpenImmersion (f : Z ⟶ X)
-    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (z : Z) :
-    Function.Bijective (f.hom.stalkMap z) := by
-  have h := (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
-    (forgetToLocallyRingedSpace.map f) z).bijective
-  rw [funext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
-    (forgetToLocallyRingedSpace.map f) z), forgetToLocallyRingedSpace_map] at h
-  exact h
-
 /-- If the map of local rings at `z` is bijective, `f` is a regular immersion at `z`, cut out by
 the empty sequence. -/
 theorem isRegularImmersionAt_of_bijective {f : Z ⟶ X} {z : Z}
