@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Data.Matrix.Block
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Unitary matrices preserving a partition of the coordinates
@@ -31,10 +32,12 @@ infinite places in `TauCeti.IsotropicSplitting.exists_mul_mul_k_eq_k_mul_of_witt
 
 ## Main results
 
-* `TauCeti.exists_mem_unitaryGroup_mul_eq_of_fiber_gram`: equal Gram matrices on each label give
-  a unitary matrix respecting the labels and carrying `X` to `Y`.
-* `TauCeti.exists_mem_unitaryGroup_mem_unitaryGroupOf_mul_eq`: equal Gram matrices for the
-  identity and for `diag s` give an element of `U(n) ∩ U(diag s)` carrying `X` to `Y`.
+* `TauCeti.exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq`: equal Gram
+  matrices on each label give a unitary matrix respecting the labels and carrying `X` to `Y`.
+* `TauCeti.exists_mem_unitaryGroup_commute_diagonal_mul_eq`: equal Gram matrices for the identity
+  and for `diag s` give a unitary matrix commuting with `diag s` and carrying `X` to `Y`.
+* `TauCeti.exists_mem_subgroupOf_unitaryGroupOf_diagonal_mul_eq`: the same, with the carrying
+  matrix in the subgroup `U(n) ∩ U(diag s)` of `U(diag s)`.
 
 ## Provenance
 
@@ -53,8 +56,8 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
-`c` the rows of `X` and of `Y` labelled `c` have the same Gram matrix, then a unitary matrix `U`
-whose entry `(i, j)` vanishes for `s i ≠ s j` carries `X` to `Y`. -/
+`c` the rows of `X` and of `Y` labelled `c` have the same Gram matrix, then there is a unitary
+matrix `U`, with `U i j = 0` whenever `s i ≠ s j`, such that `U * X = Y`. -/
 theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq [DecidableEq σ]
     (s : n → σ) {X Y : Matrix n p 𝕜}
     (h : ∀ c, (X.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
@@ -94,7 +97,7 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq [D
           · simp [Matrix.mul_apply, blockDiagonal'_apply_eq]
           · exact fun c _ hc ↦ by simp [blockDiagonal'_apply_ne G _ _ hc.symm]
           · exact fun h ↦ absurd (Finset.mem_univ _) h
-      _ = Y i k := by rw [← hg (s i)]; rfl
+      _ = Y i k := by rw [← hg (s i), submatrix_apply]; rfl
 
 /-- For a sign vector `s`, the rows of sign `c` of `X` have Gram matrix
 `(Xᴴ X + c Xᴴ (diag s) X) / 2`. -/
@@ -132,20 +135,21 @@ theorem exists_mem_unitaryGroup_commute_diagonal_mul_eq (s : n → ℤˣ) {X Y :
 
 /-- **Witt's theorem in the maximal compact subgroup of `U(diag s)`.** For a sign vector `s`, two
 matrices with the same Gram matrices for the identity and for `diag s` (for instance two isotropic
-frames with orthonormal columns) differ by an element of `U(diag s)` that is unitary. This is the
-Witt hypothesis of `TauCeti.IsotropicSplitting.exists_mul_mul_k_eq_k_mul_of_witt` for the
-unitary elements of `U(diag s)`. -/
-theorem exists_unitaryGroupOf_diagonal_mem_unitaryGroup_mul_eq (s : n → ℤˣ)
+frames with orthonormal columns) differ by an element of the subgroup `U(n) ∩ U(diag s)` of
+`U(diag s)`. With `P` the frames with orthonormal columns and `C` this subgroup, it gives the Witt
+hypothesis of `TauCeti.IsotropicSplitting.exists_mul_mul_k_eq_k_mul_of_witt`. -/
+theorem exists_mem_subgroupOf_unitaryGroupOf_diagonal_mul_eq (s : n → ℤˣ)
     {X Y : Matrix n p 𝕜} (h₁ : Xᴴ * X = Yᴴ * Y)
     (h₂ : Xᴴ * diagonal (fun i ↦ ((s i : ℤ) : 𝕜)) * X =
       Yᴴ * diagonal (fun i ↦ ((s i : ℤ) : 𝕜)) * Y) :
-    ∃ κ : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜)),
-      ((κ : GL n 𝕜) : Matrix n n 𝕜) ∈ unitaryGroup n 𝕜 ∧
-        ((κ : GL n 𝕜) : Matrix n n 𝕜) * X = Y := by
+    ∃ κ ∈ (unitarySubgroup (GL n 𝕜)).subgroupOf
+        (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))),
+      ((κ : GL n 𝕜) : Matrix n n 𝕜) * X = Y := by
   obtain ⟨U, hU, hcomm, hUXY⟩ := exists_mem_unitaryGroup_commute_diagonal_mul_eq s h₁ h₂
-  refine ⟨⟨Unitary.toUnits ⟨U, hU⟩, ?_⟩, hU, hUXY⟩
-  rw [mem_unitaryGroupOf_iff, Unitary.val_toUnits_apply]
-  rw [Matrix.mul_assoc, hcomm.eq, ← Matrix.mul_assoc, Unitary.star_mul_self_of_mem hU,
-    Matrix.one_mul]
+  refine ⟨⟨Unitary.toUnits ⟨U, hU⟩, ?_⟩, ?_, hUXY⟩
+  · rw [mem_unitaryGroupOf_iff, Unitary.val_toUnits_apply, Matrix.mul_assoc, hcomm.eq,
+      ← Matrix.mul_assoc, Unitary.star_mul_self_of_mem hU, Matrix.one_mul]
+  · rw [Subgroup.mem_subgroupOf, mem_unitarySubgroup_iff, mem_unitary_units_iff]
+    exact hU
 
 end TauCeti
