@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.GroupAction.Iwasawa
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Subgroup
-import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # The Iwasawa structure of the elementary orthogonal group on singular points
@@ -172,24 +171,6 @@ theorem isPretransitive_singularPointsSubMulAction
   -- The action on the invariant subset is the action on projective space; there, `g` maps the
   -- class of the representative of `p` to the class of its image, the representative of `q`.
   simpa [hgpq] using Projectivization.smul_mk (K := K) g (p : ℙ K V).rep_ne_zero
-
-/-- If the polar form of `Q` is nondegenerate and `Q` vanishes on a subspace of dimension at least
-two, then the elementary orthogonal group is nontrivial: for linearly independent vectors `e`, `e'`
-of the subspace, the Eichler transvection `E_{e,e'}` is not the identity. -/
-theorem nontrivial_elementaryOrthogonalGroup (hQ : (polarBilin Q).Nondegenerate)
-    {W : Submodule K V} (hW : Q.IsTotallyIsotropic W) (hW₂ : 2 ≤ finrank K W) :
-    Nontrivial (elementaryOrthogonalGroup Q) := by
-  -- Choose two linearly independent vectors `e`, `e'` of `W`.
-  obtain ⟨e, heW, e', he'W, hee'⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
-  have he₀ : e ≠ 0 := hee'.ne_zero 0
-  have he : Q e = 0 := hW.apply_eq_zero heW
-  have hee : polar Q e e' = 0 := hW.polar_eq_zero heW he'W
-  have hBe : Q.polarBilin e ≠ 0 := fun h => he₀ (hQ.1 e fun y => by rw [h, LinearMap.zero_apply])
-  refine ⟨⟨transvection Q he hee, transvection_mem_elementaryOrthogonalGroup he hee⟩, 1,
-    fun h => ?_⟩
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
-    ((transvection_eq_one_iff he hee hBe).mp (congrArg Subtype.val h))
-  exact (LinearIndependent.pair_iff' he₀).mp hee' a ha
 
 /-- **Iwasawa's criterion for the elementary orthogonal group.** Let the polar form of `Q` be
 nondegenerate, and let `Q` vanish on a subspace of dimension at least two. If the elementary
