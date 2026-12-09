@@ -10,9 +10,7 @@ public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import Mathlib.Tactic.Module
+import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
 
 /-!
 # Independent unit-circle variables and the contraction principle
@@ -29,10 +27,10 @@ vectors `xᵢ` of a complex normed space, complex numbers `cᵢ` with `‖cᵢ�
 If every `cᵢ` lies on the unit circle, multiplying the phases by the `cᵢ` does not change their
 joint law, so the two norms agree. Every complex number in the closed unit disc is the midpoint
 of two points of the circle (`Complex.exists_circle_eq_add_div_two`), and the `Lᵖ` norm is convex
-in each coefficient, so the general case follows by replacing the coefficients by unimodular ones
-one at a time. Both statements hold whenever the joint law of the phases is invariant under
-coordinatewise rotations, which is the case for independent phases
-(`TauCeti.IndependentPhases.map_mul_eq`).
+in each coefficient (`TauCeti.eLpNorm_sum_update_add_div_two_le`), so the general case follows
+by replacing the coefficients by unimodular ones one at a time. Both statements hold whenever
+the joint law of the phases is invariant under coordinatewise rotations, which is the case for
+independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
 
 ## Main declarations
 
@@ -129,28 +127,6 @@ theorem eLpNorm_sum_mul_smul_eq_of_map_mul_eq {μ : Measure Ω} {r : ι → Ω �
   simp only [Pi.one_apply, one_mul, Circle.coe_mul] at h₁ h₂
   rw [h₁, h₂, hrot a, ← hrot 1]
 
-/-- The `Lᵖ` norm of a phase sum is midpoint convex in each coefficient, for `1 ≤ p`. -/
-private theorem eLpNorm_sum_update_add_div_two_le [DecidableEq ι] (μ : Measure Ω)
-    (r : ι → Ω → Circle) (x : ι → X) (c : ι → ℂ) (j : ι) (u v : ℂ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    eLpNorm (fun ω => ∑ i, (Function.update c j ((u + v) / 2) i * r i ω) • x i) p μ ≤
-      2⁻¹ * (eLpNorm (fun ω => ∑ i, (Function.update c j u i * r i ω) • x i) p μ +
-        eLpNorm (fun ω => ∑ i, (Function.update c j v i * r i ω) • x i) p μ) := by
-  have hsplit : (fun ω => ∑ i, (Function.update c j ((u + v) / 2) i * r i ω) • x i) =
-      (2⁻¹ : ℂ) • ((fun ω => ∑ i, (Function.update c j u i * r i ω) • x i) +
-        fun ω => ∑ i, (Function.update c j v i * r i ω) • x i) := by
-    funext ω
-    simp only [Pi.smul_apply, Pi.add_apply, ← Finset.sum_add_distrib, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases eq_or_ne i j with rfl | hij
-    · simp only [Function.update_self]
-      module
-    · simp only [Function.update_of_ne hij]
-      module
-  rw [hsplit, eLpNorm_const_smul]
-  gcongr
-  · simp [← ofReal_norm]
-  · exact eLpNorm_add_le hp
-
 /-- **Contraction principle for phase sums.** If the joint law of the phases is invariant under
 coordinatewise rotations, then for complex coefficients in the closed unit disc and `1 ≤ p`,
 the `Lᵖ` norm of a phase sum does not increase when its terms are multiplied by the
@@ -188,7 +164,7 @@ theorem eLpNorm_sum_mul_smul_le_of_map_mul_eq {μ : Measure Ω} {r : ι → Ω �
       calc N c = N (Function.update c j (((u : ℂ) + v) / 2)) := by
             rw [← huv, Function.update_eq_self]
         _ ≤ 2⁻¹ * (N (Function.update c j u) + N (Function.update c j v)) :=
-            eLpNorm_sum_update_add_div_two_le μ r x c j u v hp
+            eLpNorm_sum_update_add_div_two_le (fun i ω => (r i ω : ℂ)) x c j u v hp
         _ ≤ 2⁻¹ * (N₁ + N₁) := by gcongr <;> exact hupd _
         _ = N₁ := by
             rw [← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
