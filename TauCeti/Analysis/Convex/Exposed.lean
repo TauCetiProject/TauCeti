@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Analysis.Convex.Exposed
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Analysis.Convex.Extreme
 
@@ -14,6 +15,9 @@ public import TauCeti.Analysis.Convex.Extreme
 
 An exposed subset of a set `P` which meets the intrinsic interior of `P` is all of `P`
 (`IsExposed.eq_of_mem_intrinsicInterior`), by extreme-subset rigidity.
+A nonempty exposed subset with the same finite affine dimension as `P` is also all of `P`
+(`IsExposed.eq_of_finrank_vectorSpan_eq`). Subtracting a multiple of a functional constant
+on `P` preserves the maximizers on `P` (`ContinuousLinearMap.toExposed_sub_smul_of_eq`).
 Continuous affine equivalences carry exposed subsets to
 exposed subsets (`IsExposed.image_continuousAffineEquiv`): composing an exposing functional with
 the inverse linear part preserves all comparisons, since the inverse translation contributes the
@@ -32,6 +36,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 The intersection lemma (copyright 2026 Mei contributors, author Codex) is adapted
 from the same file at Mei commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
+The equal-dimension and constant-height lemmas are adapted from the same file at
+Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 -/
 
 public section
@@ -127,6 +133,32 @@ theorem inter_inter (hF : IsExposed R P F) (hG : IsExposed R Q G) :
 
 end Intersections
 
+section AffineDimension
+
+variable {𝕜 V : Type*} [Field 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] {P F : Set V}
+
+/-- A nonempty exposed subset of full relative dimension is the whole ambient set.
+Only the affine direction of the ambient set needs to be finite dimensional. -/
+theorem eq_of_finrank_vectorSpan_eq [FiniteDimensional 𝕜 (vectorSpan 𝕜 P)]
+    (hF : IsExposed 𝕜 P F) (hne : F.Nonempty)
+    (hdim : Module.finrank 𝕜 (vectorSpan 𝕜 F) = Module.finrank 𝕜 (vectorSpan 𝕜 P)) :
+    F = P := by
+  have hspan := Submodule.eq_of_le_of_finrank_eq (vectorSpan_mono 𝕜 hF.subset) hdim
+  obtain ⟨l, rfl⟩ := hF hne
+  obtain ⟨z, hz⟩ := hne
+  have hconst : Set.EqOn l (fun _ => l z) (l.toExposed P) :=
+    fun x hx => le_antisymm (hz.2 x hx.1) (hx.2 z hz.1)
+  have hlin := AffineMap.linear_eqOn_vectorSpan
+    (f := l.toLinearMap.toAffineMap) (g := AffineMap.const 𝕜 V (l z)) hconst
+  refine hF.subset.antisymm fun x hx => ⟨hx, fun y hy => ?_⟩
+  have hv := vsub_mem_vectorSpan 𝕜 hx hz.1
+  rw [← hspan] at hv
+  have he : l x = l z := by
+    exact sub_eq_zero.mp (by simpa using hlin hv)
+  exact (hz.2 y hy).trans_eq he.symm
+
+end AffineDimension
 
 section IntrinsicInterior
 
@@ -211,5 +243,16 @@ theorem isExposed_segment_singleton_right {x y : E} (l : StrongDual 𝕜 E) (h :
     simp
 
 end Segment
+
+/-- Subtracting a multiple of a height constant on `P` preserves the maximizers on `P`. -/
+theorem toExposed_sub_smul_of_eq {𝕜 V : Type*} [CommRing 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
+    [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+    (l f : StrongDual 𝕜 V) (P : Set V) (a : 𝕜) {c : 𝕜} (hf : ∀ x ∈ P, f x = c) :
+    (l - a • f).toExposed P = l.toExposed P := by
+  ext x
+  by_cases hx : x ∈ P
+  · simp only [toExposed, Set.mem_ofPred_eq, hx, true_and, sub_apply, smul_apply]
+    exact forall₂_congr fun y hy => by rw [hf x hx, hf y hy, sub_le_sub_iff_right]
+  · simp [toExposed, hx]
 
 end ContinuousLinearMap
