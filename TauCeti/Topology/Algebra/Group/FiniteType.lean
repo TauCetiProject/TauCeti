@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.Topology.Algebra.Group.Cocompact
-import TauCeti.Topology.Algebra.Group.Quotient.Translates
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Finite class sets of compact quotients
