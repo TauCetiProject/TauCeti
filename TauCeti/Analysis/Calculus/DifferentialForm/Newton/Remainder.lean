@@ -70,8 +70,6 @@ curvature form, its failure to have type `(1,1)`. That estimate is not made here
 * `TauCeti.norm_conjWirtingerDeriv_sliceMoment_pow_add_add_le`: `‖E_k(z)‖ ≤ k R^(k-1) Δ(z)`.
 * `TauCeti.norm_sum_newtonCoeff_sliceMoment_smul_le`: the pointwise bound of `A_j` by `Δ`.
 * `TauCeti.eLpNorm_sum_newtonCoeff_sliceMoment_smul_le`: the `Lᵖ` bound of `A_j` by `Δ`.
-* `TauCeti.integral_abs_slice_le`: a slice of flux `m` whose negative part has mass at most `δ`
-  has total variation at most `m + 2 δ`.
 * `TauCeti.exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le`: the `Lᵖ`
   bound of the remainder of the equation of the Newton coefficients of the slices by `Δ`.
 
@@ -229,23 +227,6 @@ theorem norm_conjWirtingerDeriv_sliceMoment_pow_add_add_le (hK : IsCompact K)
       exact mem_closedBall_zero_iff.1 (hKR hw)
   simpa only [deriv_pow_field, hpow, hconj, hmul] using h
 
-/-- A continuous function of the slice density of a continuous form `T` vanishing outside `V × K`,
-for a compact `K`, weighted by a continuous `g`, is integrable along each fibre if it vanishes where
-the density does. -/
-private theorem integrable_comp_slice_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (hK : IsCompact K) (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V)
-    {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {g : ℂ → G} (hg : Continuous g) :
-    Integrable fun w ↦ f (T (z, w) ![(0, 1), (0, I)]) • g w :=
-  ((hf.comp (continuous_apply_prodMk_right hTc z _)).smul hg).integrable_of_hasCompactSupport
-    (HasCompactSupport.intro hK fun w hw ↦ by simp [hT z w hw, hf0])
-
-/-- `TauCeti.integrable_comp_slice_smul` with the weight `1`. -/
-private theorem integrable_comp_slice (hK : IsCompact K) (hTc : Continuous T)
-    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V) {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) :
-    Integrable fun w ↦ f (T (z, w) ![(0, 1), (0, I)]) := by
-  simpa only [smul_eq_mul, mul_one] using
-    integrable_comp_slice_smul hK hTc hT z hf hf0 (continuous_const (y := (1 : ℝ)))
-
 /-- The Newton combination of quantities `E_k` with `‖E_k‖ ≤ k cᵏ⁻¹ Δ`, by coefficients
 `‖b_i‖ ≤ c^i`, is at most `j c^(j-1) Δ`, for `c ≥ 0`. -/
 private theorem norm_sum_smul_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -368,23 +349,6 @@ private theorem withDensity_compl_closedBall_eq_zero (hKR : K ⊆ closedBall 0 R
   refine (setLIntegral_congr_fun isClosed_closedBall.measurableSet.compl fun w hw ↦ ?_).trans
     (lintegral_zero (μ := volume.restrict (closedBall 0 R)ᶜ))
   simp [hT z w fun h ↦ hw (hKR h), hf0]
-
-/-- **The total variation of a slice.** A slice `T(z, w)(∂_x, ∂_y) dw` of flux `m` whose negative
-part has mass at most `δ` has total variation at most `m + 2 δ`. -/
-theorem integral_abs_slice_le (hK : IsCompact K) (hTc : Continuous T)
-    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V) {m δ : ℝ}
-    (hm : ∫ w, T (z, w) ![(0, 1), (0, I)] = m)
-    (hneg : ∫ w, max (-T (z, w) ![(0, 1), (0, I)]) 0 ≤ δ) :
-    ∫ w, |T (z, w) ![(0, 1), (0, I)]| ≤ m + 2 * δ := by
-  have habs (r : ℝ) : |r| = r + 2 * max (-r) 0 := by
-    have := abs_sub_eq_two_nsmul_negPart r
-    rw [negPart_def, two_nsmul] at this
-    linarith
-  simp only [habs]
-  rw [integral_add (integrable_comp_slice hK hTc hT z continuous_id' rfl)
-    ((integrable_comp_slice hK hTc hT z (continuous_neg.max continuous_const)
-      (by simp)).const_mul 2), integral_const_mul, hm]
-  linarith
 
 variable [MeasurableSpace V]
 

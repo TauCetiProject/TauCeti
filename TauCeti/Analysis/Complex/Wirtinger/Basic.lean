@@ -408,6 +408,12 @@ theorem _root_.ContDiff.continuous_wirtingerDeriv_apply {g : V → W} (hg : Cont
   continuous_iff_continuousAt.2 fun x ↦
     (hg.contDiffAt.wirtingerDeriv_apply (m := 0) (by simp) v).continuousAt
 
+/-- The Wirtinger derivative of a `C¹` map is continuous. -/
+theorem _root_.ContDiff.continuous_wirtingerDeriv {g : V → W} (hg : ContDiff ℝ 1 g) :
+    Continuous (wirtingerDeriv g) := by
+  rw [funext (wirtingerDeriv_eq_complexLinearPart g)]
+  exact ContinuousLinearMap.continuous_complexLinearPart.comp (hg.continuous_fderiv one_ne_zero)
+
 /-- The conjugate Wirtinger derivative vanishes off the topological support. -/
 theorem conjWirtingerDeriv_of_notMem_tsupport {g : V → W} {x : V} (hx : x ∉ tsupport g) :
     conjWirtingerDeriv g x = 0 := by
