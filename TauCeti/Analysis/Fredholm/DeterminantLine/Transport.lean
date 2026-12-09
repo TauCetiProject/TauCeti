@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Fredholm.DeterminantLine.Chart
 public import TauCeti.LinearAlgebra.Determinant.Sign
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.Ray
 
 /-!
@@ -115,6 +117,9 @@ by invertibility: the determinant sign of the endpoint is positive.
   along a path of invertible operators preserves the orientation given by invertibility.
 * `TauCeti.detLineSign_detLineOrientationTransport`: transport along a path of invertible
   operators preserves determinant signs.
+* `TauCeti.IsDetLineCoherentOn.sign_detLineEquivOfBijective_eq_of_forall_bijective`: on an
+  interval of bijective operators, a continuous orientation keeps its sign relative to the
+  orientations given by bijectivity.
 * `TauCeti.detLineOrientationTransport_self`, `TauCeti.detLineOrientationTransport_symm`,
   `TauCeti.detLineOrientationTransport_trans`, `TauCeti.detLineOrientationTransport_neg`,
   `TauCeti.detLineOrientationTransport_units_smul`, `TauCeti.detLineOrientationTransport_const`: the
@@ -779,6 +784,38 @@ theorem detLineSign_detLineOrientationTransport (hT : ContinuousOn T (uIcc a b))
     exact (Module.Ray.detLineSign_eq_neg_one_iff hb' _).2 rfl
   · rw [(Module.Ray.detLineSign_eq_one_iff ha o).1 hs, htr]
     exact (Module.Ray.detLineSign_eq_one_iff hb' _).2 rfl
+
+/-- **Signs along bijective operators.** On an interval `[a, b]` of bijective operators, a
+continuous orientation `v` of the determinant lines keeps its sign relative to the
+trivializations given by bijectivity (`LinearMap.detLineEquivOfBijective`): orientation transport
+carries `v a` to `v b` and the generator given by bijectivity at `a` to the one at `b`
+(`TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one`). -/
+theorem IsDetLineCoherentOn.sign_detLineEquivOfBijective_eq_of_forall_bijective
+    {v : ∀ t, (T t : E →ₗ[ℝ] F).detLine} (hT : ContinuousOn T (uIcc a b))
+    (hv : IsDetLineCoherentOn T v (uIcc a b)) (hbij : ∀ t ∈ uIcc a b, Function.Bijective (T t)) :
+    SignType.sign ((T a : E →ₗ[ℝ] F).detLineEquivOfBijective (hbij a left_mem_uIcc) (v a)) =
+      SignType.sign ((T b : E →ₗ[ℝ] F).detLineEquivOfBijective (hbij b right_mem_uIcc) (v b)) := by
+  have hinv (t) (ht : t ∈ uIcc a b) : (T t).IsInvertible := isInvertible_iff_bijective.2 (hbij t ht)
+  set ca := (T a : E →ₗ[ℝ] F).detLineEquivOfBijective (hbij a left_mem_uIcc) (v a)
+  set cb := (T b : E →ₗ[ℝ] F).detLineEquivOfBijective (hbij b right_mem_uIcc) (v b)
+  have hca : ca ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 (hv.ne_zero left_mem_uIcc)
+  have hcb : cb ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 (hv.ne_zero right_mem_uIcc)
+  -- `v a` is `c_a` times the generator at `a`, so transport carries it to `c_a` times the
+  -- generator at `b`, which is therefore on the ray of `v b`.
+  have hva : rayOfNeZero ℝ (v a) (hv.ne_zero left_mem_uIcc) = Units.mk0 ca hca •
+      rayOfNeZero ℝ (((T a : E →ₗ[ℝ] F).detLineEquivOfBijective
+        (hinv a left_mem_uIcc).bijective).symm 1) (by simp) := by
+    simp only [smul_rayOfNeZero, Units.smul_mk0, ca, LinearEquiv.apply_smul_symm_one]
+  have hray := detLineOrientationTransport_rayOfNeZero hT (fun t ht ↦ (hinv t ht).isFredholm) hv
+  rw [hva, detLineOrientationTransport_units_smul,
+    detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one hT hinv,
+    smul_rayOfNeZero, ray_eq_iff, Units.smul_mk0] at hray
+  have hray' := hray.map ((T b : E →ₗ[ℝ] F).detLineEquivOfBijective
+    (hbij b right_mem_uIcc)).toLinearMap
+  simp only [LinearEquiv.coe_toLinearMap, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul,
+    mul_one] at hray'
+  obtain ⟨r₁, r₂, hr₁, hr₂, h⟩ := hray'.exists_pos hca hcb
+  simpa [sign_mul, sign_pos hr₁, sign_pos hr₂] using congrArg SignType.sign h
 
 end Invertible
 

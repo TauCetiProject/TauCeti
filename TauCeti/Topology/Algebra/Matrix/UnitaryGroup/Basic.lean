@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.Reindex
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.Instances.Matrix
@@ -20,7 +21,8 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 Over any topological star semiring `α`:
 * reindexing rows and columns along an equivalence `e : m ≃ n` induces an isomorphism of
   topological groups `Matrix.unitaryReindexContinuousMulEquiv` between `unitary (Matrix m m α)` and
-  `unitary (Matrix n n α)`;
+  `unitary (Matrix n n α)`, which restricts over a commutative star ring to the isomorphism
+  `Matrix.specialUnitaryReindexContinuousMulEquiv` between the special unitary groups;
 * for a singleton index type `m` (`[Unique m]`), reading off the unique entry via
   `Matrix.uniqueStarRingEquiv` induces an isomorphism of topological groups
   `Matrix.unitaryUniqueContinuousMulEquiv` between `unitary (Matrix m m α)` and `unitary α`.
@@ -40,6 +42,8 @@ function of `g`, and every matrix preserving the form is invertible.
 
 * `Matrix.unitaryReindexContinuousMulEquiv`: the isomorphism of topological groups
   `unitary (Matrix m m α) ≃ₜ* unitary (Matrix n n α)` induced by `e : m ≃ n`.
+* `Matrix.specialUnitaryReindexContinuousMulEquiv`: the isomorphism of topological groups
+  `specialUnitaryGroup m α ≃ₜ* specialUnitaryGroup n α` induced by `e : m ≃ n`.
 * `Matrix.unitaryUniqueContinuousMulEquiv`: the isomorphism of topological groups
   `unitary (Matrix m m α) ≃ₜ* unitary α` for `[Unique m]`.
 * `Matrix.UnitaryGroup.conjStarAlgAutCLE`: the continuous linear equivalence induced by
@@ -102,6 +106,54 @@ theorem unitaryReindexContinuousMulEquiv_trans_unitaryReindexContinuousMulEquiv
   ContinuousMulEquiv.ext fun _ ↦ Subtype.ext (by simp)
 
 end Reindex
+
+section SpecialUnitaryReindex
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+  (α : Type*) [CommRing α] [StarRing α] [TopologicalSpace α]
+
+/-- Reindexing rows and columns along an equivalence `e : m ≃ n` induces an isomorphism of
+topological groups between `specialUnitaryGroup m α` and `specialUnitaryGroup n α`: reindexing
+preserves unitarity and the determinant. -/
+def specialUnitaryReindexContinuousMulEquiv (e : m ≃ n) :
+    specialUnitaryGroup m α ≃ₜ* specialUnitaryGroup n α where
+  toEquiv := (reindex e e).subtypeEquiv fun A ↦ by
+    simp [mem_specialUnitaryGroup_iff, reindex_apply]
+  map_mul' A B := Subtype.ext <| by
+    simp [reindex_apply, submatrix_mul_equiv]
+  continuous_toFun := (continuous_subtypeVal.matrix_reindex e e).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.matrix_reindex e.symm e.symm).subtype_mk _
+
+variable {α} in
+@[simp]
+theorem coe_specialUnitaryReindexContinuousMulEquiv_apply (e : m ≃ n)
+    (A : specialUnitaryGroup m α) :
+    (specialUnitaryReindexContinuousMulEquiv α e A : Matrix n n α) = reindex e e A.val :=
+  (rfl)
+
+variable {α} in
+@[simp]
+theorem symm_specialUnitaryReindexContinuousMulEquiv (e : m ≃ n) :
+    (specialUnitaryReindexContinuousMulEquiv α e).symm =
+      specialUnitaryReindexContinuousMulEquiv α e.symm :=
+  ContinuousMulEquiv.ext fun _ ↦ (ContinuousMulEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+
+variable {α} in
+@[simp]
+theorem specialUnitaryReindexContinuousMulEquiv_refl :
+    specialUnitaryReindexContinuousMulEquiv α (.refl m) = .refl _ :=
+  ContinuousMulEquiv.ext fun _ ↦ Subtype.ext (by simp)
+
+variable {α} in
+@[simp]
+theorem specialUnitaryReindexContinuousMulEquiv_trans_specialUnitaryReindexContinuousMulEquiv
+    {o : Type*} [Fintype o] [DecidableEq o] (e : m ≃ n) (e' : n ≃ o) :
+    (specialUnitaryReindexContinuousMulEquiv α e).trans
+        (specialUnitaryReindexContinuousMulEquiv α e') =
+      specialUnitaryReindexContinuousMulEquiv α (e.trans e') :=
+  ContinuousMulEquiv.ext fun _ ↦ Subtype.ext (by simp)
+
+end SpecialUnitaryReindex
 
 section Unique
 
