@@ -50,8 +50,10 @@ smooth `1`-periodic loop in the target of the chart, and the end eventually lies
 the chart and converges to it in `C¹`
 (`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart`, in the same namespace): the
 form in which the energy identity of a pair of pants at cap classes of its asymptotic orbits asks
-for the convergence of the ends
-(`integral_floerEnergyDensity_eq_action_add_action_sub_action`, in the same namespace).
+for the convergence of the input ends
+(`integral_floerEnergyDensity_eq_action_add_action_sub_action`, in the same namespace); for the
+output end the identity asks for this convergence read in the reflected chart
+`(s, t) ↦ φ_∞(-s, t)`, which follows from it.
 
 **Proof.** In the positive end chart `φ'_q(s, t) = φ_q(±s, ±t)` the end is a finite-energy Floer
 half-cylinder for the end Hamiltonian `H'_q(t, x) = ±H_q(±t, x)`
@@ -300,9 +302,11 @@ of `φ` and converges to the stationary cylinder of `ξ` in `C¹`: for every `ε
 
 `‖φ(u(φ_q(±s, t))) - ξ(t)‖ + ‖d(φ ∘ u ∘ φ_q)(±s, t) - dt ⊗ ξ'(t)‖ ≤ ε`
 
-for every `t`. These are the end hypotheses of the energy identity of a pair of pants at cap
-classes, `integral_floerEnergyDensity_eq_action_add_action_sub_action`. The loop `ξ` is an orbit
-of `F_q`, smooth since `F_q` is, and lies in the image of `B`, hence in the target of `φ`. -/
+for every `t`. For the input ends these are the end hypotheses of the energy identity of a pair
+of pants at cap classes, `integral_floerEnergyDensity_eq_action_add_action_sub_action`; for the
+output end that identity reads the convergence in the reflected chart `(s, t) ↦ φ_∞(-s, t)`,
+which follows from this one. The loop `ξ` is an orbit of `F_q`, smooth since `F_q` is, and lies in
+the image of `B`, hence in the target of `φ`. -/
 theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
     (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →

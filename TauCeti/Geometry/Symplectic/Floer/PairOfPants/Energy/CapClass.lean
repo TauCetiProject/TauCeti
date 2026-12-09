@@ -62,7 +62,7 @@ which is a smooth `1`-periodic loop in the target of the chart
 `TauCeti.SmoothTwoForm.IsNondegenerate`; the convergence is exponentially fast by
 `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical_of_isOpen`, in
 the same namespace). So, for a Floer pair of pants whose ends
-converge pointwise to loops at such orbits, the energy identity holds with no further hypothesis
+converge pointwise to loops `γ_q`, the energy identity holds with no further hypothesis
 on the ends (`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`), and
 so do the energy cutoff and the lower bound on the capped actions for structures tamed by `ω`
 (`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`,
