@@ -200,7 +200,7 @@ theorem length_eq [IsPrincipalIdealRing O] (hO : ¬IsField O) (a : O) (i : ℕ) 
       Module.length O
         (Cohomology (((ihom F).obj (differentialForms O (Y ↘ Spec (.of O)) d)).scalarQuotient
           (baseRingToGlobalSections O Y a)) i) :=
-  length_linearMap_fractionRing_quotient hO _
+  (MatlisDual.equivLinearMap _ _ _).length_eq.trans (length_linearMap_fractionRing_quotient hO _)
 
 /-- **Coherent homology vanishes exactly when the cohomology it dualizes does**, over a principal
 ideal domain `O` that is not a field, in particular over a discrete valuation ring. -/
