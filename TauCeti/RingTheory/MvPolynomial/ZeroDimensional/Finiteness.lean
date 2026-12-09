@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.RingTheory.Finiteness.Descent
 public import Mathlib.RingTheory.Nullstellensatz
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
