@@ -121,6 +121,8 @@ where `f a` does not vanish, and `0` on the others.
 
 * V. Turaev, *Introduction to combinatorial torsions*, Birkhäuser 2001, §I.1 and §I.3, and §I.18
   (sign-refined torsions).
+* J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), §3 (the torsion of the dual
+  complex).
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
   Section 2 (torsion modulo signed deck monomials, in the total ring of fractions of a Novikov
   ring).
