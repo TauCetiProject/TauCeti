@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT 5.6 High, OpenAI GPT-6
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 

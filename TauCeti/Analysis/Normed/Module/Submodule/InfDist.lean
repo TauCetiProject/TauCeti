@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 /-!
 # Distance to a submodule
 
-The distance from a point to a submodule is at most its norm (`Submodule.infDist_le_norm`).
 Over a normed division ring, this distance is absolutely homogeneous (`Submodule.infDist_smul`).
 -/
 
@@ -22,12 +21,6 @@ open Metric
 open scoped Pointwise
 
 variable {𝕜 E : Type*} [SeminormedAddCommGroup E]
-
-/-- The distance from a point to a submodule is at most the norm of the point, since the
-submodule contains `0`. -/
-theorem infDist_le_norm [Semiring 𝕜] [Module 𝕜 E] (W : Submodule 𝕜 E) (x : E) :
-    infDist x (W : Set E) ≤ ‖x‖ := by
-  simpa using infDist_le_dist_of_mem (x := x) W.zero_mem
 
 /-- The distance to a submodule is absolutely homogeneous: the distance from `c • x` to `W` is
 `‖c‖` times the distance from `x` to `W`. -/

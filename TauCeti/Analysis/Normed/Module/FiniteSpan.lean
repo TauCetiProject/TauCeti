@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Semicontinuity.Basic
-public import TauCeti.Analysis.Normed.Module.Submodule.InfDist
 
 /-!
 # Distances to finite spans

@@ -5,7 +5,7 @@ Authors: Jon Crall, OpenAI GPT-5.6 Thinking, Claude Opus 5, OpenAI GPT-6, OpenAI
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.Normed.Operator.Basic

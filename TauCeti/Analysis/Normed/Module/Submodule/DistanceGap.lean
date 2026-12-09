@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Normed.Module.Submodule.InfDist
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The distance gap between two subspaces
@@ -85,13 +86,19 @@ theorem infDist_le_directedGap {u : X} (hu : u ∈ U) (hu₁ : ‖u‖ = 1) :
   refine le_ciSup (f := fun u : {u : X // u ∈ U ∧ ‖u‖ = 1} ↦ infDist (u : X) W) ⟨1, ?_⟩
     ⟨u, hu, hu₁⟩
   rintro _ ⟨v, rfl⟩
-  exact (W.infDist_le_norm _).trans_eq v.property.2
+  exact (infDist_le_norm_of_zero_mem W.zero_mem _).trans_eq v.property.2
 
 /-- A number `s ≥ 0` that bounds the distance to `W` of every unit vector of `U` bounds the
 directed gap from `U` to `W`. -/
 theorem directedGap_le {s : ℝ} (hs : 0 ≤ s) (h : ∀ u ∈ U, ‖u‖ = 1 → infDist u W ≤ s) :
     directedGap U W ≤ s :=
   Real.iSup_le (fun u ↦ h u u.property.1 u.property.2) hs
+
+/-- The directed gap is bounded by a nonnegative number exactly when all unit-vector
+distances are bounded by that number. -/
+theorem directedGap_le_iff_forall_unit {s : ℝ} (hs : 0 ≤ s) :
+    directedGap U W ≤ s ↔ ∀ u ∈ U, ‖u‖ = 1 → infDist u W ≤ s :=
+  ⟨fun h _ hu hu₁ ↦ (infDist_le_directedGap hu hu₁).trans h, directedGap_le hs⟩
 
 variable (U W)
 
@@ -100,7 +107,7 @@ theorem directedGap_nonneg : 0 ≤ directedGap U W :=
 
 /-- The directed gap is at most `1`, since `W` contains `0`. -/
 theorem directedGap_le_one : directedGap U W ≤ 1 :=
-  directedGap_le zero_le_one fun u _ hu₁ ↦ (W.infDist_le_norm u).trans_eq hu₁
+  directedGap_le zero_le_one fun u _ hu₁ ↦ (infDist_le_norm_of_zero_mem W.zero_mem u).trans_eq hu₁
 
 variable {U W}
 
@@ -139,6 +146,21 @@ theorem directedGap_bot_left : directedGap ⊥ W = 0 :=
 theorem directedGap_top_right : directedGap U ⊤ = 0 :=
   directedGap_eq_zero_of_le le_top
 
+/-- The directed gap to the zero submodule is one exactly when the source has a unit vector. -/
+theorem directedGap_bot_right_eq_one_iff :
+    directedGap U ⊥ = 1 ↔ ∃ u ∈ U, ‖u‖ = 1 := by
+  classical
+  constructor
+  · intro h
+    by_contra hunit
+    have : IsEmpty {u : X // u ∈ U ∧ ‖u‖ = 1} :=
+      ⟨fun u ↦ hunit ⟨u, u.property⟩⟩
+    simp [directedGap_def] at h
+  · rintro ⟨u, hu, hu₁⟩
+    refine (directedGap_le_one U ⊥).antisymm ?_
+    simpa [bot_coe, infDist_singleton, hu₁] using
+      (infDist_le_directedGap (W := ⊥) hu hu₁)
+
 /-- The gap is symmetric. -/
 theorem gap_comm : gap U W = gap W U :=
   max_comm _ _
@@ -162,11 +184,27 @@ theorem gap_le_iff {s : ℝ} : gap U W ≤ s ↔ directedGap U W ≤ s ∧ direc
 theorem gap_self : gap U U = 0 := by
   rw [gap_def, directedGap_self, max_self]
 
+@[simp]
+theorem gap_bot_left : gap ⊥ W = directedGap W ⊥ := by
+  rw [gap_def, directedGap_bot_left, max_eq_right (directedGap_nonneg W ⊥)]
+
+@[simp]
+theorem gap_bot_right : gap U ⊥ = directedGap U ⊥ := by
+  rw [gap_comm, gap_bot_left]
+
+@[simp]
+theorem gap_top_left : gap ⊤ W = directedGap ⊤ W := by
+  rw [gap_def, directedGap_top_right, max_eq_left (directedGap_nonneg ⊤ W)]
+
+@[simp]
+theorem gap_top_right : gap U ⊤ = directedGap ⊤ U := by
+  rw [gap_comm, gap_top_left]
+
 end Semiring
 
 section RealScaling
 
-variable [Ring R] [SMul ℝ R] [Module R X] [NormedSpace ℝ X] [IsScalarTower ℝ R X]
+variable [Semiring R] [SMul ℝ R] [Module R X] [NormedSpace ℝ X] [IsScalarTower ℝ R X]
   {U W : Submodule R X}
 
 /-- The distance to `W` of a vector `u` of `U` is at most the directed gap from `U` to `W` times
@@ -174,7 +212,7 @@ the norm of `u`. -/
 theorem infDist_le_directedGap_mul_norm {u : X} (hu : u ∈ U) :
     infDist u W ≤ directedGap U W * ‖u‖ := by
   rcases eq_or_ne ‖u‖ 0 with h0 | h0
-  · exact ((W.infDist_le_norm u).trans_eq h0).trans_eq (by rw [h0, mul_zero])
+  · exact ((infDist_le_norm_of_zero_mem W.zero_mem u).trans_eq h0).trans_eq (by rw [h0, mul_zero])
   -- Normalize with a real scalar; restricting scalars preserves the underlying set of `W`.
   have h := infDist_le_directedGap (W := W) (U.smul_of_tower_mem ‖u‖⁻¹ hu)
     (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ h0])
@@ -208,13 +246,23 @@ theorem gap_eq_zero_iff : gap U W = 0 ↔ closure (U : Set X) = closure W := by
     fun h ↦ ⟨h ▸ subset_closure, h ▸ subset_closure⟩⟩
 
 /-- The directed gap to `⊥` from a subspace containing a vector of nonzero norm is `1`. -/
-theorem directedGap_bot_right {u : X} (hu : u ∈ U) (hu₀ : ‖u‖ ≠ 0) : directedGap U ⊥ = 1 := by
-  refine (directedGap_le_one U ⊥).antisymm ?_
-  have h := infDist_le_directedGap_mul_norm (W := ⊥) hu
-  rw [bot_coe, infDist_singleton, dist_zero_right] at h
-  exact le_of_mul_le_mul_right (by rwa [one_mul])
-    (lt_of_le_of_ne (norm_nonneg u) (Ne.symm hu₀))
+theorem directedGap_bot_right {u : X} (hu : u ∈ U) (hu₀ : ‖u‖ ≠ 0) : directedGap U ⊥ = 1 :=
+  (directedGap_bot_right_eq_one_iff U).2
+    ⟨‖u‖⁻¹ • u, U.smul_of_tower_mem _ hu, by
+      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hu₀]⟩
 
 end RealScaling
+
+section Normed
+
+variable {Y : Type*} [Semiring R] [SMul ℝ R] [NormedAddCommGroup Y] [Module R Y] [NormedSpace ℝ Y]
+  [IsScalarTower ℝ R Y] {U : Submodule R Y}
+
+/-- The directed gap from a nonzero subspace of a normed space to the zero subspace is one. -/
+theorem directedGap_bot_right_of_ne_bot (hU : U ≠ ⊥) : directedGap U ⊥ = 1 := by
+  obtain ⟨u, hu, hu₀⟩ := U.ne_bot_iff.mp hU
+  exact directedGap_bot_right hu (norm_ne_zero_iff.mpr hu₀)
+
+end Normed
 
 end Submodule

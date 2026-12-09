@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
-public import TauCeti.Analysis.Normed.Module.DistanceGap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+public import TauCeti.Analysis.Normed.Module.Submodule.DistanceGap
 
 /-!
 # The distance gap equals the projection gap
