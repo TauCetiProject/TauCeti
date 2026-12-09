@@ -473,8 +473,8 @@ variable [μ.IsAddLeftInvariant]
 theorem innerSL_heisenbergRep :
     innerSL (heisenbergRep x v) (heisenbergRep x w) = innerSL v w := by
   have h_point (y : W) : conj (β x y * v (y - x)) * (β x y * w (y - x)) =
-      conj (v (y - x)) * w (y - x) := by
-    rw [map_mul, β.conj_apply, mul_mul_mul_comm, β.apply_mul_apply_swap, one_mul]
+      conj (v (y - x)) * w (y - x) :=
+    β.conj_mul_mul_mul x y _ _
   simp only [innerSL_apply, heisenbergRep_apply, h_point]
   exact integral_sub_right_eq_self (fun y ↦ conj (v y) * w y) x
 
