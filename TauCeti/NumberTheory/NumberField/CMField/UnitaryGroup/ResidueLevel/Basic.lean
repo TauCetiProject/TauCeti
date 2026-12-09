@@ -118,14 +118,9 @@ theorem integralUnitsReduction_det (w : HeightOneSpectrum (𝓞 E))
     w.integralUnitsReduction ⟨_, det_mem_integralUnits k⟩ =
       GeneralLinearGroup.det (residueProj E ι w k) := by
   obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
-  have hz : Units.map ((FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom :
-      _ →* FiniteAdeleRing (𝓞 E) E)
-      (GeneralLinearGroup.det (a : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) =
-        GeneralLinearGroup.det
-          ((integralAdelicUnitaryGroupEquiv E ι a : finiteAdelicUnitaryGroup E ι) : GL ι _) := by
-    rw [coe_integralAdelicUnitaryGroupEquiv, FiniteAdeleRing.det_integralGL]
   refine Units.ext ?_
-  rw [← w.residue_integralProj_units _ ⟨_, det_mem_integralUnits _⟩ hz, residueProj_apply,
+  rw [← w.residue_integralProj_units _ ⟨_, det_mem_integralUnits _⟩
+    (det_integralAdelicUnitaryGroupEquiv a).symm, residueProj_apply,
     integralProj_integralAdelicUnitaryGroupEquiv, GeneralLinearGroup.map_det,
     GeneralLinearGroup.map_det]
   simp
