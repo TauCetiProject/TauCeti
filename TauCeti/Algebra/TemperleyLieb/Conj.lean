@@ -35,7 +35,11 @@ inclusions and conjugating the quotient traces.
 To avoid transporting types along `star (star δ) = δ`, or along `star δ = δ` for a real loop
 parameter, the construction takes any `δ'` with `star δ = δ'`
 (`TauCeti.TemperleyLieb.conjEquivOfStarEq`); its inverse is definitionally the same construction
-with `δ` and `δ'` exchanged (`conjEquivOfStarEq_symm`).
+with `δ` and `δ'` exchanged (`conjEquivOfStarEq_symm`). The construction is the coefficient change
+`TauCeti.TemperleyLieb.mapRingHom` along `starRingEnd R`, and the structure of this file (two loop
+parameters, a definitional inverse, the transfer of Markov traces through
+`TauCeti.TemperleyLieb.IsMarkovTrace.unique` and the induced trace-radical quotient isomorphisms)
+follows the sign isomorphism `TauCeti.TemperleyLieb.signEquivOfAddEqZero`.
 
 ## Main definitions
 
@@ -77,69 +81,49 @@ section Algebra
 
 variable {R : Type*} [CommSemiring R] [StarRing R] {δ δ' : R} {n : ℕ}
 
-/-- Auxiliary ring homomorphism fixing every generator and conjugating scalars, when
-`star δ = δ'`. It is built by `TauCeti.TemperleyLieb.lift` into `TemperleyLieb R δ' n` with the
-algebra structure twisted by `starRingEnd R`. -/
-private def conjHomOfStarEq (h : star δ = δ') (n : ℕ) :
-    TemperleyLieb R δ n →+* TemperleyLieb R δ' n := by
-  have hself (i : Fin (n - 1)) :
-      e δ' i * e δ' i = algebraMap R (TemperleyLieb R δ' n) (star δ) * e δ' i := by
-    rw [h, e_mul_self, Algebra.smul_def]
-  letI : Algebra R (TemperleyLieb R δ' n) := Algebra.compHom _ (starRingEnd R)
-  exact (lift (e δ')
-    (fun i ↦ by
-      rw [Algebra.smul_def, Algebra.compHom_algebraMap_apply, starRingEnd_apply]
-      exact hself i)
-    (fun hadj ↦ e_mul_e_mul_e hadj)
-    (fun hdist ↦ (commute_e hdist).eq)).toRingHom
-
-private theorem conjHomOfStarEq_e (h : star δ = δ') (i : Fin (n - 1)) :
-    conjHomOfStarEq h n (e δ i) = e δ' i := by
-  simp [conjHomOfStarEq]
-
-private theorem conjHomOfStarEq_algebraMap (h : star δ = δ') (r : R) :
-    conjHomOfStarEq h n (algebraMap R (TemperleyLieb R δ n) r) =
-      algebraMap R (TemperleyLieb R δ' n) (star r) := by
-  simp [conjHomOfStarEq, Algebra.compHom_algebraMap_apply, starRingEnd_apply]
-
-private theorem conjHomOfStarEq_conjHomOfStarEq (h : star δ = δ') (h' : star δ' = δ)
-    (x : TemperleyLieb R δ n) :
-    conjHomOfStarEq h' n (conjHomOfStarEq h n x) = x := by
-  induction x using TemperleyLieb.induction with
-  | e i => simp [conjHomOfStarEq_e]
-  | algebraMap r => simp [conjHomOfStarEq_algebraMap]
-  | add x y hx hy => simp [map_add, hx, hy]
-  | mul x y hx hy => simp [map_mul, hx, hy]
-
 /-- **Coefficient conjugation** of Temperley–Lieb algebras: when `star δ = δ'`, the ring
 isomorphism `TemperleyLieb R δ n ≃+* TemperleyLieb R δ' n` fixing every generator and
-conjugating scalars (`conjEquivOfStarEq_smul`). Taking `δ' = star δ` and `h = rfl` gives the
-isomorphism with the algebra at the conjugate loop parameter. -/
+conjugating scalars (`conjEquivOfStarEq_smul`). It is the coefficient change
+`TauCeti.TemperleyLieb.mapRingHom` along `starRingEnd R`, with inverse the coefficient change in
+the other direction. Taking `δ' = star δ` and `h = rfl` gives the isomorphism with the algebra at
+the conjugate loop parameter. -/
 def conjEquivOfStarEq (h : star δ = δ') (n : ℕ) :
     TemperleyLieb R δ n ≃+* TemperleyLieb R δ' n :=
   have h' : star δ' = δ := star_eq_iff_star_eq.mp h
-  RingEquiv.ofRingHom (conjHomOfStarEq h n) (conjHomOfStarEq h' n)
-    (RingHom.ext fun x ↦ conjHomOfStarEq_conjHomOfStarEq h' h x)
-    (RingHom.ext fun x ↦ conjHomOfStarEq_conjHomOfStarEq h h' x)
+  have hinv {a b : R} (hab : star a = b) (x : TemperleyLieb R a n) :
+      mapRingHom n (starRingEnd R) (star_eq_iff_star_eq.mp hab)
+        (mapRingHom n (starRingEnd R) hab x) = x := by
+    induction x using TemperleyLieb.induction with
+    | e i => simp
+    | algebraMap r => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | mul x y hx hy => simp only [map_mul, hx, hy]
+  RingEquiv.ofRingHom (mapRingHom n (starRingEnd R) h) (mapRingHom n (starRingEnd R) h')
+    (RingHom.ext fun x ↦ hinv h' x) (RingHom.ext fun x ↦ hinv h x)
+
+/-- Coefficient conjugation is the coefficient change along `starRingEnd R`. -/
+theorem conjEquivOfStarEq_apply (h : star δ = δ') (x : TemperleyLieb R δ n) :
+    conjEquivOfStarEq h n x = mapRingHom n (starRingEnd R) h x :=
+  (rfl)
 
 /-- Coefficient conjugation fixes every generator. -/
 @[simp]
 theorem conjEquivOfStarEq_e (h : star δ = δ') (i : Fin (n - 1)) :
     conjEquivOfStarEq h n (e δ i) = e δ' i :=
-  conjHomOfStarEq_e h i
+  mapRingHom_e _ h i
 
 /-- Coefficient conjugation conjugates the scalars `algebraMap R _ r`. -/
 @[simp]
 theorem conjEquivOfStarEq_algebraMap (h : star δ = δ') (r : R) :
     conjEquivOfStarEq h n (algebraMap R (TemperleyLieb R δ n) r) =
       algebraMap R (TemperleyLieb R δ' n) (star r) :=
-  conjHomOfStarEq_algebraMap h r
+  mapRingHom_algebraMap _ h r
 
 /-- Coefficient conjugation is conjugate-linear. -/
 @[simp]
 theorem conjEquivOfStarEq_smul (h : star δ = δ') (r : R) (x : TemperleyLieb R δ n) :
-    conjEquivOfStarEq h n (r • x) = star r • conjEquivOfStarEq h n x := by
-  rw [Algebra.smul_def, map_mul, conjEquivOfStarEq_algebraMap, ← Algebra.smul_def]
+    conjEquivOfStarEq h n (r • x) = star r • conjEquivOfStarEq h n x :=
+  mapRingHom_smul _ h r x
 
 /-- The inverse of coefficient conjugation is coefficient conjugation in the other direction. -/
 @[simp]
@@ -171,43 +155,33 @@ theorem eq_conjEquivOfStarEq_of_map_e (h : star δ = δ')
 /-- Coefficient conjugation commutes with adding a straight strand. -/
 @[simp]
 theorem conjEquivOfStarEq_strandIncl (h : star δ = δ') (x : TemperleyLieb R δ (n + 1)) :
-    conjEquivOfStarEq h (n + 2) (strandIncl x) = strandIncl (conjEquivOfStarEq h (n + 1) x) := by
-  induction x using TemperleyLieb.induction with
-  | e i => simp
-  | algebraMap r => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | mul x y hx hy => simp only [map_mul, hx, hy]
+    conjEquivOfStarEq h (n + 2) (strandIncl x) = strandIncl (conjEquivOfStarEq h (n + 1) x) :=
+  mapRingHom_strandIncl _ h x
 
 /-- Coefficient conjugation commutes with `strandInclAll` at every level `n ≥ 0`. -/
 @[simp]
 theorem conjEquivOfStarEq_strandInclAll (h : star δ = δ') (n : ℕ) (x : TemperleyLieb R δ n) :
     conjEquivOfStarEq h (n + 1) (strandInclAll n x) =
-      strandInclAll n (conjEquivOfStarEq h n x) := by
-  cases n with
-  | zero => rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x]; simp
-  | succ n => simp
+      strandInclAll n (conjEquivOfStarEq h n x) :=
+  mapRingHom_strandInclAll _ h n x
 
 /-- Coefficient conjugation conjugates the augmentation. -/
 @[simp]
 theorem aug_conjEquivOfStarEq (h : star δ = δ') (x : TemperleyLieb R δ n) :
-    aug (conjEquivOfStarEq h n x) = star (aug x) := by
-  induction x using TemperleyLieb.induction with
-  | e i => simp
-  | algebraMap r => simp
-  | add x y hx hy => simp only [map_add, hx, hy, star_add]
-  | mul x y hx hy => simp only [map_mul, hx, hy, star_mul']
+    aug (conjEquivOfStarEq h n x) = star (aug x) :=
+  aug_mapRingHom _ h x
 
 /-- On at most one strand, where both algebras are identified with `R`, coefficient conjugation is
 the star of `R`. -/
 theorem algEquivOfLeOne_conjEquivOfStarEq (h : star δ = δ') (hn : n ≤ 1)
     (x : TemperleyLieb R δ n) :
-    algEquivOfLeOne δ' hn (conjEquivOfStarEq h n x) = star (algEquivOfLeOne δ hn x) := by
-  simp [algEquivOfLeOne_apply]
+    algEquivOfLeOne δ' hn (conjEquivOfStarEq h n x) = star (algEquivOfLeOne δ hn x) :=
+  algEquivOfLeOne_mapRingHom _ h hn x
 
 /-- Coefficient conjugation conjugates both coefficients of a Kauffman crossing. -/
 theorem conjEquivOfStarEq_crossing (h : star δ = δ') (α β : R) (i : Fin (n - 1)) :
-    conjEquivOfStarEq h n (crossing δ α β i) = crossing δ' (star α) (star β) i := by
-  simp [crossing_def]
+    conjEquivOfStarEq h n (crossing δ α β i) = crossing δ' (star α) (star β) i :=
+  mapRingHom_crossing _ h α β i
 
 end Algebra
 
@@ -219,14 +193,9 @@ variable {R : Type*} [CommRing R] [StarRing R] {δ δ' : R}
 projection at `δ'`, with no invertibility assumption on the quantum integers. -/
 @[simp]
 theorem conjEquivOfStarEq_jonesWenzl (h : star δ = δ') :
-    ∀ n : ℕ, conjEquivOfStarEq h n (jonesWenzl δ n) = jonesWenzl δ' n
-  | 0 => by simp
-  | 1 => by simp
-  | m + 2 => by
-    have hq (k : ℕ) : star (qInt R δ k) = qInt R δ' k := by
-      rw [← h, ← starRingEnd_apply, RingHom.map_qInt, starRingEnd_apply]
-    simp [jonesWenzl_add_two, conjEquivOfStarEq_jonesWenzl h (m + 1), star_mul',
-      ← Ring.inverse_star, hq]
+    ∀ n : ℕ, conjEquivOfStarEq h n (jonesWenzl δ n) = jonesWenzl δ' n :=
+  have : IsLocalHom (starRingEnd R) := ⟨fun _ ha ↦ isUnit_star.mp ha⟩
+  mapRingHom_jonesWenzl _ h
 
 end JonesWenzl
 
@@ -339,9 +308,8 @@ def quotientConjEquivOfStarEq (n : ℕ) : htr.Quotient n ≃+* htr'.Quotient n :
 @[simp]
 theorem quotientConjEquivOfStarEq_mk (n : ℕ) (x : TemperleyLieb R δ n) :
     htr.quotientConjEquivOfStarEq htr' h n (Ideal.Quotient.mk (htr.traceRadical n) x) =
-      Ideal.Quotient.mk (htr'.traceRadical n) (conjEquivOfStarEq h n x) := by
-  rw [quotientConjEquivOfStarEq, Ideal.quotientEquiv_apply, RingHom.toFun_eq_coe,
-    Ideal.quotientMap_mk, RingEquiv.coe_toRingHom]
+      Ideal.Quotient.mk (htr'.traceRadical n) (conjEquivOfStarEq h n x) :=
+  Ideal.quotientEquiv_mk _ _ _ _ x
 
 /-- The inverse of `quotientConjEquivOfStarEq` is coefficient conjugation of the quotients in the
 other direction. -/
