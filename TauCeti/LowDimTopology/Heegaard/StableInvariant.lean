@@ -372,7 +372,7 @@ noncomputable def hatHomologyAddBasepointEquiv (hr₀ : r₀ ∈ Set.range H.bas
       H.hatHomology χ hd ⊗[ZMod 2] (ZMod 2 × ZMod 2) :=
   ((H.addBasepointProdEquiv r₀).homologyEquiv _ _
       (addBasepointProdEquiv_comp_hatDifferential hr₀)).trans
-    ((H.hatDifferential χ).homologyRTensorProdEquiv hd)
+    ((H.hatDifferential χ).homologyRTensorEquiv _ hd)
 
 /-- The inverse of `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv` sends the class of
 a cycle `z` tensored with `w` to the class of the cycle

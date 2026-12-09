@@ -97,6 +97,8 @@ identity from which the second derivative of an isometry between two metrics is 
   unit ball.
 * `OpenPartialHomeomorph.hasFDerivAt_univBall`: the derivative of the radial map onto a ball of
   radius `r > 0`.
+* `OpenPartialHomeomorph.fderiv_univBall_zero`: at the centre of its source, that derivative is
+  `r • id`.
 * `TauCeti.inner_fderiv_apply_eq_of_pullback`: the derivative of the pullback identity
   `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`.
 -/
@@ -246,6 +248,12 @@ theorem OpenPartialHomeomorph.hasFDerivAt_univBall {r : ℝ} (hr : 0 < r) (c x :
     rw [univBall_apply hr, vadd_eq_add, Pi.smul_apply, univUnitBall_apply, smul_smul,
       div_eq_mul_inv]
   · rw [smul_sub, smul_smul, smul_smul, div_eq_mul_inv, div_eq_mul_inv, inv_pow]
+
+/-- At the centre `0` of its source, the radial map `OpenPartialHomeomorph.univBall c r` onto a
+ball of radius `r > 0` has derivative `r • id`. -/
+theorem OpenPartialHomeomorph.fderiv_univBall_zero {r : ℝ} (hr : 0 < r) (c : E) :
+    fderiv ℝ (univBall c r) 0 = r • ContinuousLinearMap.id ℝ E := by
+  simpa using (hasFDerivAt_univBall hr c 0).fderiv
 
 end UnitBall
 

@@ -5,21 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Isocrystal.DecentBasis
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 public import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
-# Newton slopes of rank-one isocrystals over Witt vectors
+# Newton slopes of isocrystals over Witt vectors
 
 Over the fraction field `K(p, k)` of the Witt vectors of a perfect field `k`, the Frobenius `φ`
 preserves the valuation attached to the discrete valuation ring `W(k)`, and `p` is a uniformizer
-of it. So the general uniqueness results for Newton slopes of
-`TauCeti.RingTheory.Isocrystal.DecentBasis` apply to Mathlib's isocrystals.
+of it. So the general results on Newton slopes of `TauCeti.RingTheory.Isocrystal.DecentBasis` and
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Realization` apply to isocrystals over `K(p, k)`.
 
 ## Main results
 
 * `WittVector.hasNewtonSlopes_standardOneDimIsocrystal_iff`: the rank-one isocrystal
   `WittVector.StandardOneDimIsocrystal p k m` has the single Newton slope `m` and no other.
+* `WittVector.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`: the Newton
+  vectors of height `n` are exactly the decreasing tuples of Newton slopes, with respect to `p`,
+  of bijective Frobenius-semilinear maps on `K(p, k) ^ n`.
 -/
 
 public section
@@ -53,5 +56,17 @@ theorem hasNewtonSlopes_standardOneDimIsocrystal_iff (m : ℤ) (s : ℚ) :
     (map_natCast _ p) hm s
   by_contra hs
   simp [Ne.symm hs] at this
+
+/-- **Newton vectors of isocrystals over Witt vectors.** Over the fraction field `K(p, k)` of the
+Witt vectors of a perfect field, a tuple `ν` of rationals of length `n` is a Newton vector exactly
+when it is decreasing and is the tuple of Newton slopes, with respect to `p`, of a bijective
+Frobenius-semilinear map on `K(p, k) ^ n`, that is, of an isocrystal of height `n`. -/
+theorem isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes {n : ℕ} {ν : Fin n → ℚ} :
+    TauCeti.IsNewtonVector ν ↔ Antitone ν ∧
+      ∃ Φ : (Fin n → K(p, k)) →ₛₗ[(FractionRing.frobenius p k : K(p, k) →+* K(p, k))]
+        (Fin n → K(p, k)), Function.Bijective Φ ∧ Φ.HasNewtonSlopes (p : K(p, k)) ν :=
+  TauCeti.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes
+    (FractionRing.valuation_frobenius p k) (FractionRing.isUniformizer_natCast p k)
+    (map_natCast _ p)
 
 end WittVector
