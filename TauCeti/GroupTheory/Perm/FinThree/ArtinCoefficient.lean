@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.ArtinCoefficient
 public import TauCeti.GroupTheory.Perm.FinThree.Subgroup
 import Mathlib.Data.Finite.Perm
-import TauCeti.GroupTheory.Perm.AlternatingCharacter
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Artin coefficients of the symmetric group on three points

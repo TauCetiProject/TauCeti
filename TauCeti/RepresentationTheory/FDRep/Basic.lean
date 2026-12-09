@@ -637,4 +637,22 @@ theorem _root_.Representation.Equiv.toFDRepIso_hom_apply {R : Type u} {G : Type 
     e.toFDRepIso.hom.hom.hom x = e x :=
   (rfl)
 
+/-- Converting an FDRep isomorphism to an equivalence and back recovers it. -/
+@[simp]
+theorem _root_.FDRep.toFDRepIso_isoToEquiv {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {X Y : FDRep R G} (i : X ≅ Y) :
+    (FDRep.isoToEquiv i).toFDRepIso = i := by
+  apply CategoryTheory.Iso.ext
+  apply Action.hom_ext
+  apply FGModuleCat.hom_ext
+  ext x
+  rfl
+
+/-- The inverse of the FDRep isomorphism applies the inverse equivalence. -/
+@[simp]
+theorem _root_.Representation.Equiv.toFDRepIso_inv_hom_apply {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {X Y : FDRep R G} (e : Representation.Equiv X.ρ Y.ρ) (y : Y) :
+    e.toFDRepIso.inv.hom.hom y = e.symm y :=
+  (rfl)
+
 end TauCeti

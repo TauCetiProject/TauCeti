@@ -420,6 +420,21 @@ theorem toLinearEquiv_ofEq {ρ σ : Representation A G V} (h : ρ = σ) :
   cases h
   rfl
 
+/-- Reversing equality transport reverses the equality. -/
+@[simp]
+theorem ofEq_symm {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).symm = ofEq h.symm := by
+  cases h
+  rfl
+
+/-- Composing equality transports transports their composite equality. -/
+@[simp]
+theorem ofEq_trans {ρ σ τ : Representation A G V} (h : ρ = σ) (h' : σ = τ) :
+    (ofEq h).trans (ofEq h') = ofEq (h.trans h') := by
+  cases h
+  cases h'
+  rfl
+
 end Refl
 
 section Product
