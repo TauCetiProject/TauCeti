@@ -88,7 +88,7 @@ theorem map_tmulEquivDep (g : ∀ i, N i →ₗ[R] P i) (x : ⨂[R] i, N (.inl i
       TensorProduct.map (PiTensorProduct.map fun i ↦ g (.inl i))
         (PiTensorProduct.map fun j ↦ g (.inr j)))
     fun a b ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
         PiTensorProduct.tmulEquivDep_apply, PiTensorProduct.map_tprod]
       congr 1
       funext k
@@ -144,11 +144,11 @@ theorem slotSum_tmulEquivDep [DecidableEq ι] [DecidableEq ι₂] (f : ∀ i, Mo
       (PiTensorProduct.tmulEquivDep R N).toLinearMap ∘ₗ
         TensorProduct.map LinearMap.id (slotSum ι₂ fun j ↦ f (.inr j)))
     fun a b ↦ by
-      simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.map_tmul, LinearMap.id_apply, PiTensorProduct.tmulEquivDep_apply,
         slotSum_tprod, Fintype.sum_sum_type, ← Sum.rec_update_left, ← Sum.rec_update_right,
         TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum]) (x ⊗ₜ y)
-  simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.map_tmul, LinearMap.id_apply] using key
 
 /-- **Total degrees add along `tmulEquivDep`.** For gradings of the factors, the tensor of an
@@ -169,7 +169,7 @@ theorem tmulEquivDep_mem_totalDegreePiece [AddCommMonoid A] {ℳ : ∀ i, A → 
     (T (PiTensorProduct.tprod R a))).2 ?_) hy
   rintro pb b hb rfl
   simp only [Submodule.mem_comap, T, LinearMap.compr₂_apply,
-    TensorProduct.mk_apply, LinearEquiv.coe_coe, PiTensorProduct.tmulEquivDep_apply]
+    TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.tmulEquivDep_apply]
   have h := tprod_mem_totalDegreePiece (R := R) (ℳ := ℳ) (p := Sum.elim pa pb)
     (m := fun k ↦ Sum.rec (motive := N) a b k) (fun k ↦ by rcases k with i | j; exacts [ha i, hb j])
   simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr] at h

@@ -159,6 +159,12 @@ theorem rootDiscr_le_sqrt_abs_discr (K : Type*) [Field K] [NumberField K] :
     refine Real.rpow_le_rpow_of_exponent_le hd (inv_anti₀ two_pos ?_)
     exact_mod_cast h₂
 
+/-- The root discriminant of any number field is at most the square root of the natural absolute
+value of its discriminant. -/
+theorem rootDiscr_le_sqrt_natAbs_discr (K : Type*) [Field K] [NumberField K] :
+    rootDiscr K ≤ √((discr K).natAbs : ℝ) := by
+  simpa [Nat.cast_natAbs, Int.cast_abs] using rootDiscr_le_sqrt_abs_discr K
+
 /-- A number field of degree `n` whose Minkowski bound `B_n` exceeds `cⁿ` has root discriminant
 greater than `c`. -/
 theorem lt_rootDiscr_of_pow_lt_minkowskiDiscrBound {K : Type*} [Field K] [NumberField K] {c : ℝ}

@@ -92,7 +92,7 @@ and `A / rad A ≅ ∏_{i ∈ ι} M_{n_i}(k)` with every `n_i` nonempty, then `A
 `|ι|`. -/
 theorem finrank_quotient_pPowerCommutatorSubmodule_of_algEquiv_pi_matrix {A : Type*} [Ring A]
     [Algebra k A] [FiniteDimensional k A] {ι : Type*} [Fintype ι] {n : ι → Type*}
-    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, Nonempty (n i)]
+    [∀ i, Fintype (n i)] [∀ i, Nonempty (n i)]
     (e : (A ⧸ Ring.jacobson A) ≃ₐ[k] Π i, Matrix (n i) (n i) k) :
     finrank k (A ⧸ pPowerCommutatorSubmodule p k A) = Fintype.card ι := by
   classical

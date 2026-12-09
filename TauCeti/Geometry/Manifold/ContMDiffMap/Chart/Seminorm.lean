@@ -148,6 +148,13 @@ theorem chartCkSeminorm_le_of_le (x : M)
   refine (chartCkSeminorm_le_iff x K k _ f (apply_nonneg _ _)).mpr fun m hm z hz ↦ ?_
   exact (chartCkSeminorm_le_iff x K l hl f (apply_nonneg _ _)).mp le_rfl m (hm.trans hkl) z hz
 
+/-- Enlarging the compact coordinate set can only increase the compact chart `C^k` seminorm. -/
+theorem chartCkSeminorm_mono (x : M)
+    {K L : TopologicalSpace.Compacts (extChartAt I x).target} (hKL : K ≤ L)
+    (k : ℕ) (hk : k ≤ n) :
+    chartCkSeminorm (F := F) x K k hk ≤ chartCkSeminorm x L k hk :=
+  Finset.sup_mono_fun fun m _ ↦ chartDerivativeSeminorm_mono x hKL m _
+
 /-- The compact chart `C^k` seminorm bounds every derivative seminorm of order at most `k`. -/
 theorem chartDerivativeSeminorm_le_chartCkSeminorm (x : M)
     (K : TopologicalSpace.Compacts (extChartAt I x).target) {m k : ℕ} (hm : m ≤ n) (hk : k ≤ n)
@@ -196,12 +203,9 @@ theorem chartCkSeminorm_const_le (x : M)
     (K : TopologicalSpace.Compacts (extChartAt I x).target) (k : ℕ) (hk : k ≤ n) (v : F) :
     chartCkSeminorm x K k hk (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) ≤ ‖v‖ := by
   refine (chartCkSeminorm_le_iff x K k hk _ (norm_nonneg v)).mpr fun m _ z _ ↦ ?_
-  have hconst : (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) ∘ (extChartAt I x).symm = fun _ ↦ v :=
-    funext fun _ ↦ const_apply v _
-  rw [chartIteratedFDeriv_self_target_apply, hconst]
   rcases eq_or_ne m 0 with rfl | hm
-  · rw [norm_iteratedFDerivWithin_zero]
-  · rw [iteratedFDerivWithin_const_of_ne hm, Pi.zero_apply, norm_zero]
+  · rw [norm_chartIteratedFDeriv_zero, const_apply]
+  · rw [chartIteratedFDeriv_const_of_ne_zero v x _ hm, ContinuousMap.zero_apply, norm_zero]
     exact norm_nonneg v
 
 /-- Positive strict `C^k` control is equivalent to pointwise strict control of every coordinate

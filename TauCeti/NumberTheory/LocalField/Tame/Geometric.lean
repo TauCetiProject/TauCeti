@@ -165,25 +165,25 @@ theorem inv_iwasawaSigmaGeometric_mul_iwasawaTauGeometric_mul :
 /-- The unramified coordinate on the geometric presentation, transported from the arithmetic
 presentation. Its Frobenius generator has coordinate `zHat.gen⁻¹`. -/
 def iwasawaCoordinateGeometric : IwasawaGroupGeometric K →ₜ* zHat.{u} :=
-  (iwasawaCoordinate K).comp (iwasawaGeometricEquiv K).symm
+  (iwasawaCoordinate K).comp (iwasawaGeometricEquiv K).symm.toContinuousMonoidHom
 
 /-- Changing Frobenius conventions preserves the unramified coordinate. -/
 @[simp]
 theorem iwasawaCoordinateGeometric_iwasawaGeometricEquiv (x : IwasawaGroup K) :
     iwasawaCoordinateGeometric K (iwasawaGeometricEquiv K x) = iwasawaCoordinate K x := by
-  simp [iwasawaCoordinateGeometric]
+  simp [iwasawaCoordinateGeometric, ContinuousMulEquiv.coe_toContinuousMonoidHom]
 
 /-- The geometric Frobenius generator has inverse arithmetic Frobenius coordinate. -/
 @[simp]
 theorem iwasawaCoordinateGeometric_iwasawaSigmaGeometric :
     iwasawaCoordinateGeometric K (iwasawaSigmaGeometric K) = zHat.gen⁻¹ := by
-  simp [iwasawaCoordinateGeometric]
+  simp [iwasawaCoordinateGeometric, ContinuousMulEquiv.coe_toContinuousMonoidHom]
 
 /-- The unramified coordinate kills the geometric presentation's inertia generator. -/
 @[simp]
 theorem iwasawaCoordinateGeometric_iwasawaTauGeometric :
     iwasawaCoordinateGeometric K (iwasawaTauGeometric K) = 1 := by
-  simp [iwasawaCoordinateGeometric]
+  simp [iwasawaCoordinateGeometric, ContinuousMulEquiv.coe_toContinuousMonoidHom]
 
 variable {K} {σ : Field.absoluteGaloisGroup K}
   (hσ : IsArithFrobeniusLift K σ) (τ : inertiaSubgroup K)

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.JacobsonSpace
+public import TauCeti.Topology.Closure
 
 /-!
 # Closed points of Jacobson spaces
@@ -19,6 +20,14 @@ A locally closed subset of a Jacobson space with only finitely many closed point
 it lies in the closure of its closed points. For a scheme locally of finite type over a field,
 this reduces the finiteness of a closed subset, such as a fibre of a morphism, to counting its
 closed points.
+
+Since the closed points of a Jacobson space are dense, the image of the closed points under a
+continuous map has the same closure as the whole image: `Continuous.closure_image_closedPoints`,
+the case of `Continuous.closure_image_of_dense` for the dense set of closed points.
+
+A locally closed subset of a Jacobson space lies in an open set as soon as its closed points do
+(`IsLocallyClosed.subset_iff_inter_closedPoints_subset`). This is how pointwise properties of
+sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
 -/
 
 public section
@@ -37,6 +46,12 @@ theorem exists_isClosed_singleton_of_mem_range (hf : Continuous f) {y : Y}
   obtain ⟨z, hz, hzc⟩ := nonempty_inter_closedPoints (Z := f ⁻¹' {y}) ⟨x, hx⟩ (hy.preimage hf)
   exact ⟨z, hzc, hz⟩
 
+/-- The image of the closed points of a Jacobson space under a continuous map is dense in the
+closure of the whole image. -/
+theorem closure_image_closedPoints (hf : Continuous f) :
+    closure (f '' closedPoints X) = closure (Set.range f) :=
+  hf.closure_image_of_dense (dense_iff_closure_eq.mpr closure_closedPoints)
+
 end Continuous
 
 /-- **A locally closed subset of a Jacobson space with finitely many closed points is finite**: it
@@ -49,3 +64,13 @@ theorem IsLocallyClosed.finite_of_finite_inter_closedPoints {X : Type*} [Topolog
     exact h.isClosed_biUnion fun _ hx ↦ hx.2
   refine h.subset (subset_closure.trans ?_)
   rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ, hc.closure_eq]
+
+/-- **A locally closed subset of a Jacobson space lies in an open set if its closed points do.** -/
+theorem IsLocallyClosed.subset_iff_inter_closedPoints_subset {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {Z V : Set X} (hZ : IsLocallyClosed Z) (hV : IsOpen V) :
+    Z ⊆ V ↔ Z ∩ closedPoints X ⊆ V := by
+  refine ⟨fun h ↦ Set.inter_subset_left.trans h, fun h x hx ↦ ?_⟩
+  by_contra hxV
+  obtain ⟨y, ⟨hyZ, hyV⟩, hyc⟩ := nonempty_inter_closedPoints (Z := Z ∩ Vᶜ) ⟨x, hx, hxV⟩
+    (hZ.inter hV.isClosed_compl.isLocallyClosed)
+  exact hyV (h ⟨hyZ, hyc⟩)

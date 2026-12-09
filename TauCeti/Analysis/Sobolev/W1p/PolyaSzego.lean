@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.Lipschitz
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.PolyaSzego
@@ -363,7 +363,6 @@ theorem variationMeasure_toReal_schwarzRearrangement_eq_withDensity (u : W1p mu 
   rw [← ofReal_norm, innerSL_apply_norm, ofReal_norm]
 
 /-- The `L¹` norm of `W1p.value (W1p.schwarzRearrangement u)` equals that of `(W1p.value u)⁺`. -/
-@[simp]
 theorem norm_value_schwarzRearrangement_eq_posPart (u : W1p mu ⊤ 1) :
     ‖W1p.value (W1p.schwarzRearrangement u)‖ = ‖Lp.posPart (W1p.value u)‖ := by
   have hu_int := W1p.integrable_value u
@@ -545,7 +544,6 @@ theorem variationMeasure_toReal_schwarzRearrangementNorm_eq_withDensity (u : W1p
   rw [← ofReal_norm, innerSL_apply_norm, ofReal_norm]
 
 /-- Absolute-value Schwarz rearrangement preserves the `L¹` value norm. -/
-@[simp]
 theorem norm_value_schwarzRearrangementNorm (u : W1p mu ⊤ 1) :
     ‖W1p.value (W1p.schwarzRearrangementNorm u)‖ = ‖W1p.value u‖ := by
   have hae := W1p.value_posPart_add_posPart_neg_ae ENNReal.one_ne_top u
@@ -565,7 +563,7 @@ theorem norm_gradient_schwarzRearrangementNorm_le (u : W1p mu ⊤ 1) :
     W1p.gradient_posPart_ae ENNReal.one_ne_top u,
     W1p.gradient_posPart_ae ENNReal.one_ne_top (-u),
     W1p.value_neg_ae u, Lp.coeFn_neg (W1p.gradient u)] with x hadd hp1 hp2 hvneg hgneg
-  rw [W1p.gradient_add, hadd, Pi.add_apply, hp1, hp2]
+  rw [map_add, hadd, Pi.add_apply, hp1, hp2]
   by_cases hxpos : (0 : ℝ) < W1p.value u x
   · have hxneg : ¬ (0 : ℝ) < W1p.value (-u) x := by
       rw [hvneg, Pi.neg_apply]
@@ -573,7 +571,7 @@ theorem norm_gradient_schwarzRearrangementNorm_le (u : W1p mu ⊤ 1) :
     rw [indicator_of_mem hxpos, indicator_of_notMem hxneg, add_zero]
   · rw [indicator_of_notMem hxpos, zero_add]
     refine (norm_indicator_le_norm_self _ _).trans_eq ?_
-    rw [W1p.gradient_neg, hgneg, Pi.neg_apply, norm_neg]
+    rw [map_neg, hgneg, Pi.neg_apply, norm_neg]
 
 /-- **Signed `W^{1,1}` Pólya–Szegő inequality, Bochner integral form.** -/
 theorem integral_norm_gradient_schwarzRearrangementNorm_le (u : W1p mu ⊤ 1) :

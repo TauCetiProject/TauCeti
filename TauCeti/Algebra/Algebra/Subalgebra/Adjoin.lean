@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.Algebra.Algebra.Subalgebra.Tower
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Generators and vector subspaces of generated algebras
@@ -23,6 +25,8 @@ to noncommutative ambient algebras, using the same span calculation.
 
 ## Main results
 
+* `AlgHom.sub_dvd_sub_of_adjoin_singleton_eq_top`: differences between two algebra maps
+  are divisible by their difference on a single generator.
 * `TauCeti.Algebra.adjoin_algebraMap_mul_add_algebraMap_eq_adjoin`: an affine change with a
   unit multiplier generates the same subalgebra.
 * `TauCeti.Algebra.adjoin_sub_one_eq_adjoin`: `x - 1` and `x` generate the same subalgebra.
@@ -37,9 +41,26 @@ to noncommutative ambient algebras, using the same span calculation.
   larger field gives the same rank.
 * `NonUnitalSubalgebra.adjoin_eq_span_one_sup`: adjoining the identity adds the scalar line
   to the underlying submodule.
+* `Algebra.adjoinImageGen`: the generators `x i`, `i ∈ S`, as elements of the subalgebra they
+  generate, which they generate (`Algebra.adjoin_range_adjoinImageGen`).
 -/
 
 public section
+
+open scoped Polynomial in
+/-- If `x` generates an algebra, the difference between two algebra maps at `x` divides
+their difference at every element. -/
+theorem AlgHom.sub_dvd_sub_of_adjoin_singleton_eq_top {R A B : Type*} [CommSemiring R]
+    [Semiring A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f g : A →ₐ[R] B) {x : A} (hx : Algebra.adjoin R {x} = ⊤) (y : A) :
+    f x - g x ∣ f y - g y := by
+  obtain ⟨p, hp⟩ : y ∈ (Polynomial.aeval x : R[X] →ₐ[R] A).range := by
+    rw [← Algebra.adjoin_singleton_eq_range_aeval, hx]
+    exact Algebra.mem_top
+  have heval (h : A →ₐ[R] B) : Polynomial.aeval (h x) p = h y :=
+    (Polynomial.aeval_algHom_apply h x p).trans (congrArg h hp)
+  simpa only [Polynomial.eval_map, ← Polynomial.aeval_def, heval] using
+    Polynomial.sub_dvd_eval_sub (f x) (g x) (p.map (algebraMap R B))
 
 namespace TauCeti.Algebra
 
@@ -128,6 +149,33 @@ theorem adjoin_eq_span_one_sup (B : NonUnitalSubalgebra R A) :
     ← NonUnitalAlgebra.adjoin_eq_span, NonUnitalAlgebra.adjoin_eq]
 
 end NonUnitalSubalgebra
+
+namespace Algebra
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {ι : Type*}
+
+/-- The generators `x i`, `i ∈ S`, of `Algebra.adjoin R (x '' S)`, as elements of it. -/
+def adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : adjoin R (x '' S) :=
+  ⟨x i, subset_adjoin ⟨i, i.property, rfl⟩⟩
+
+variable {R}
+
+@[simp]
+theorem coe_adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : (adjoinImageGen R x S i : A) = x i :=
+  (rfl)
+
+/-- The elements `adjoinImageGen R x S i` generate `Algebra.adjoin R (x '' S)`. -/
+theorem adjoin_range_adjoinImageGen (x : ι → A) (S : Set ι) :
+    adjoin R (Set.range (adjoinImageGen R x S)) = ⊤ := by
+  convert adjoin_adjoin_coe_preimage (R := R) (s := x '' S)
+  ext a
+  constructor
+  · rintro ⟨i, rfl⟩
+    exact ⟨i, i.property, rfl⟩
+  · rintro ⟨i, hi, hia⟩
+    exact ⟨⟨i, hi⟩, Subtype.ext hia⟩
+
+end Algebra
 
 namespace TauCeti
 

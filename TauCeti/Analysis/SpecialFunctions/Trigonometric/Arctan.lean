@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Order.Hom.Set
 
 /-!
 # Complementary arctangents at the corners of a rectangle, and bounds on `arctan`
@@ -19,10 +21,17 @@ separately is not stated there.
 
 ## Main results
 
+* `Real.tanPartialHomeomorph_source`, `Real.tanPartialHomeomorph_target`: the source
+  `Ioo (-(π / 2)) (π / 2)` and target `univ` of Mathlib's `Real.tanPartialHomeomorph`.
+* `Real.tanOrderIso_apply`, `Real.coe_tanOrderIso_symm`: Mathlib's `Real.tanOrderIso` evaluates
+  to `tan`, and its inverse to `arctan`.
 * `Real.abs_arctan_lt_pi_div_two`: `|arctan x| < π / 2`, the two bounds of `Real.arctan_mem_Ioo`
   in absolute-value form, as used to dominate integrals of `arctan`.
+* `Real.isOpenEmbedding_arctan`: `arctan` is an open embedding.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
   Taylor approximation `arctan x ≈ x`, with constant `1`.
+* `Real.norm_div_add_one_sub_arctan_le`, `Real.summable_div_add_one_sub_arctan`: a cubic bound
+  and summability for `η/(n + 1) − arctan(η/(n + 1))`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
 * `Real.sin_two_mul_arctan`: `sin (2 arctan x) = 2 x / (1 + x²)`.
 * `Real.tendsto_arctan_div_nhdsGT_zero`: `arctan (c / η) → (π / 2) * sign c` as `η → 0⁺`.
@@ -40,9 +49,33 @@ open scoped Real Topology
 
 namespace Real
 
+/-- The source of `Real.tanPartialHomeomorph` is `Ioo (-(π / 2)) (π / 2)`. -/
+@[simp] theorem tanPartialHomeomorph_source :
+    tanPartialHomeomorph.source = Set.Ioo (-(π / 2)) (π / 2) :=
+  rfl
+
+/-- The target of `Real.tanPartialHomeomorph` is `univ`. -/
+@[simp] theorem tanPartialHomeomorph_target : tanPartialHomeomorph.target = Set.univ :=
+  rfl
+
+/-- Evaluation of Mathlib's `Real.tanOrderIso`, which has no evaluation lemma there: it is `tan`.
+-/
+@[simp] theorem tanOrderIso_apply (x : Set.Ioo (-(π / 2)) (π / 2)) :
+    tanOrderIso x = tan x := by
+  simp [tanOrderIso]
+
+/-- Evaluation of the inverse of `Real.tanOrderIso`: it is `arctan`, which Mathlib defines as
+this inverse. -/
+@[simp] theorem coe_tanOrderIso_symm (x : ℝ) : (tanOrderIso.symm x : ℝ) = arctan x :=
+  rfl
+
 /-- The arctangent is bounded in absolute value by `π / 2`. -/
 theorem abs_arctan_lt_pi_div_two (x : ℝ) : |arctan x| < π / 2 :=
   abs_lt.2 (arctan_mem_Ioo x)
+
+/-- The arctangent is an open embedding of `ℝ` onto `Ioo (-(π / 2)) (π / 2)`. -/
+theorem isOpenEmbedding_arctan : Topology.IsOpenEmbedding arctan :=
+  isOpen_Ioo.isOpenEmbedding_subtypeVal.comp tanOrderIso.symm.toHomeomorph.isOpenEmbedding
 
 /-- The sine of twice the arctangent: `sin (2 arctan x) = 2 x / (1 + x²)`. -/
 theorem sin_two_mul_arctan (x : ℝ) : sin (2 * arctan x) = 2 * x / (1 + x ^ 2) := by
@@ -70,6 +103,18 @@ theorem abs_arctan_sub_self_le (x : ℝ) : |arctan x - x| ≤ |x| ^ 3 := by
   have h := (convex_closedBall (0 : ℝ) |x|).norm_image_sub_le_of_norm_hasDerivWithin_le
     (x := 0) (y := x) hderiv hbound (Metric.mem_closedBall_self (abs_nonneg x)) (by simp)
   simpa [pow_succ] using h
+
+/-- The terms `η/(n + 1) − arctan(η/(n + 1))` are bounded by `|η|³/(n + 1)³`. -/
+theorem norm_div_add_one_sub_arctan_le (η : ℝ) (n : ℕ) :
+    ‖η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1))‖ ≤ |η| ^ 3 / ((n : ℝ) + 1) ^ 3 := by
+  rw [Real.norm_eq_abs, abs_sub_comm]
+  refine (Real.abs_arctan_sub_self_le _).trans_eq ?_
+  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1), div_pow]
+
+/-- The series `∑_{n≥1} (η/n − arctan(η/n))` converges. -/
+theorem summable_div_add_one_sub_arctan (η : ℝ) :
+    Summable fun n : ℕ => η / ((n : ℝ) + 1) - Real.arctan (η / ((n : ℝ) + 1)) :=
+  .of_norm_bounded (summable_div_natCast_add_one_pow_three _) (norm_div_add_one_sub_arctan_le η)
 
 /-- **Complementary angles, in quotient form.**  When `u / v` is positive (for instance when `u`
 and `v` are both positive) the angles `arctan (u / v)` and `arctan (v / u)` are complementary. -/

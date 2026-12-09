@@ -22,27 +22,42 @@ greedy deterministic policy exists for every value function and is characterized
 Bellman maximum.
 
 For a randomized stationary policy `π : S → PMF A`, the **Bellman evaluation operator**
-`M.bellmanEval γ π v s = ∑ a, π s a * (M.reward s a + γ * M.expect v s a)` is likewise a
-`γ`-contraction, by Blackwell's sufficient conditions. The **value** `M.value γ π` and the
-**optimal value** `M.optimalValue γ` are the limits of the iterates of these operators from `0`.
+`M.bellmanEval γ π v s = ∑ a, π s a * (M.reward s a + γ * M.expect v s a)` is `γ`-Lipschitz by
+Blackwell's sufficient conditions, so it is a `γ`-contraction for `γ < 1`. The **value**
+`M.value γ π` and the **optimal value** `M.optimalValue γ` are defined with `limUnder` from the
+iterates of these operators from `0`. For `γ < 1` these iterates converge, so the two values are
+their limits.
+
+The monotonicity, Lipschitz, contraction, convergence and fixed-point results assume a countable
+state space whose singletons are measurable.
 
 ## Main results
 
 * `MDP.contractingWith_bellmanEval`, `MDP.contractingWith_bellman`: for `γ < 1` both operators
   are `γ`-contractions of `BoundedFn S`.
-* `MDP.bellmanEval_value`, `MDP.bellman_optimalValue`: for `γ < 1` the value is the unique fixed
-  point of the evaluation operator (the policy evaluation equation) and the optimal value is the
-  unique fixed point of the optimality operator (the Bellman optimality equation);
-  `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: the iterates from any bounded
-  function converge to them.
-* `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: both are bounded by `rewardBound / (1 - γ)`.
+* `MDP.bellmanEval_value`, `MDP.bellman_optimalValue`: for `γ < 1` the value is a fixed point of
+  the evaluation operator (the policy evaluation equation) and the optimal value is a fixed point
+  of the optimality operator (the Bellman optimality equation);
+  `MDP.bellmanEval_eq_self_iff`, `MDP.bellman_eq_self_iff`: for `γ < 1` these fixed points are
+  unique; `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: for `γ < 1` the
+  iterates from any bounded function converge to them.
+* `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
+  are bounded by `rewardBound / (1 - γ)`.
+* `MDP.le_optimalValue_of_le_bellman`: for `γ < 1` a bounded function `v` with `v ≤ T v` for the
+  optimality operator `T` is at most the optimal value.
+* `MDP.le_value_of_le_bellmanEval`, `MDP.lt_value_of_lt_bellmanEval`: the policy improvement
+  theorem; for `γ < 1` a bounded function `v` with `v ≤ T^π v` is at most the value of `π`,
+  strictly at every state where `v < T^π v`. `MDP.value_le_bellman_value`: the value of `π` is
+  at most its Bellman update.
 * `MDP.exists_isGreedy`: every function has a greedy deterministic policy, and
   `MDP.bellmanEval_ofDet_eq_bellman_iff`: the evaluation operator of a deterministic policy
   agrees with the optimality operator at `v` exactly when the policy is greedy for `v`.
 
-The value is defined for every `γ`, but is meaningful only for `γ < 1`, which every statement
-about it assumes: for `γ = 1` and the one-state MDP with reward `1`, the iterates `k` of `0` have
-no limit.
+Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
+whose singletons are measurable, the iterates converge, and the statements about the values in
+this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+`γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
+the iterates have no limit.
 
 ## References
 
@@ -199,6 +214,58 @@ theorem bellman_add_smul_one (γ : ℝ≥0) (v : BoundedFn S) (c : ℝ) :
 
 end Countable
 
+/-! ### The optimal value -/
+
+/-- The optimal value, defined with `limUnder` from the iterates of the optimality operator from
+`0`. For `γ < 1` and a countable state space whose singletons are measurable, these iterates
+converge to it (`MDP.tendsto_iterate_bellman`). -/
+def optimalValue (γ : ℝ≥0) : BoundedFn S :=
+  limUnder atTop fun k ↦ (M.bellman γ)^[k] 0
+
+section Countable
+
+variable [Countable S] [MeasurableSingletonClass S] {γ : ℝ≥0}
+
+/-- The optimal value is the fixed point of the contraction `T`. -/
+private theorem optimalValue_eq_fixedPoint (hγ : γ < 1) :
+    M.optimalValue γ = ContractingWith.fixedPoint _ (M.contractingWith_bellman hγ) :=
+  ((M.contractingWith_bellman hγ).tendsto_iterate_fixedPoint 0).limUnder_eq
+
+/-- For `γ < 1` the iterates of the optimality operator from any bounded function converge to the
+optimal value. -/
+theorem tendsto_iterate_bellman (hγ : γ < 1) (v : BoundedFn S) :
+    Tendsto (fun k ↦ (M.bellman γ)^[k] v) atTop (𝓝 (M.optimalValue γ)) := by
+  rw [M.optimalValue_eq_fixedPoint hγ]
+  exact (M.contractingWith_bellman hγ).tendsto_iterate_fixedPoint v
+
+/-- **The Bellman optimality equation.** For `γ < 1` the optimal value is a fixed point of the
+optimality operator. -/
+theorem bellman_optimalValue (hγ : γ < 1) : M.bellman γ (M.optimalValue γ) = M.optimalValue γ := by
+  rw [M.optimalValue_eq_fixedPoint hγ]
+  exact ContractingWith.fixedPoint_isFixedPt _
+
+/-- For `γ < 1` the optimal value is the unique fixed point of the optimality operator. -/
+theorem bellman_eq_self_iff (hγ : γ < 1) {v : BoundedFn S} :
+    M.bellman γ v = v ↔ v = M.optimalValue γ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ M.bellman_optimalValue hγ⟩
+  rw [M.optimalValue_eq_fixedPoint hγ]
+  exact ContractingWith.fixedPoint_unique _ h
+
+/-- For `γ < 1` the optimal value is bounded by `rewardBound / (1 - γ)`. -/
+theorem norm_optimalValue_le [Nonempty S] (hγ : γ < 1) :
+    ‖M.optimalValue γ‖ ≤ M.rewardBound / (1 - γ) :=
+  norm_le_div_of_isFixedPt (NNReal.coe_lt_one.2 hγ) (M.norm_bellman_le γ _)
+    (M.bellman_optimalValue hγ)
+
+/-- For `γ < 1`, a bounded function that is at most its Bellman update `T v` is at most the
+optimal value. -/
+theorem le_optimalValue_of_le_bellman (hγ : γ < 1) {v : BoundedFn S}
+    (hv : ∀ s, v s ≤ M.bellman γ v s) (s : S) : v s ≤ M.optimalValue γ s :=
+  lp.infty_le_of_le_map_of_tendsto_iterate (fun _ _ h ↦ M.bellman_mono γ h) hv
+    (M.tendsto_iterate_bellman hγ v) s
+
+end Countable
+
 end Optimality
 
 section Evaluation
@@ -274,15 +341,11 @@ theorem bellmanEval_le_bellman (γ : ℝ≥0) (π : S → PMF A) (v : BoundedFn 
 /-! ### Values -/
 
 omit [Nonempty A] in
-/-- The value of a randomized stationary policy, the limit of the iterates of its evaluation
-operator from `0`. It is meaningful for `γ < 1`. -/
+/-- The value of a randomized stationary policy, defined with `limUnder` from the iterates of its
+evaluation operator from `0`. For `γ < 1` and a countable state space whose singletons are
+measurable, these iterates converge to it (`MDP.tendsto_iterate_bellmanEval`). -/
 def value (γ : ℝ≥0) (π : S → PMF A) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellmanEval γ π)^[k] 0
-
-/-- The optimal value, the limit of the iterates of the optimality operator from `0`. It is
-meaningful for `γ < 1`. -/
-def optimalValue (γ : ℝ≥0) : BoundedFn S :=
-  limUnder atTop fun k ↦ (M.bellman γ)^[k] 0
 
 section Countable
 
@@ -294,11 +357,6 @@ private theorem value_eq_fixedPoint (hγ : γ < 1) (π : S → PMF A) :
     M.value γ π = ContractingWith.fixedPoint _ (M.contractingWith_bellmanEval hγ π) :=
   ((M.contractingWith_bellmanEval hγ π).tendsto_iterate_fixedPoint 0).limUnder_eq
 
-/-- The optimal value is the fixed point of the contraction `T`. -/
-private theorem optimalValue_eq_fixedPoint (hγ : γ < 1) :
-    M.optimalValue γ = ContractingWith.fixedPoint _ (M.contractingWith_bellman hγ) :=
-  ((M.contractingWith_bellman hγ).tendsto_iterate_fixedPoint 0).limUnder_eq
-
 omit [Nonempty A] in
 /-- For `γ < 1` the iterates of the evaluation operator from any bounded function converge to the
 value. -/
@@ -307,25 +365,12 @@ theorem tendsto_iterate_bellmanEval (hγ : γ < 1) (π : S → PMF A) (v : Bound
   rw [M.value_eq_fixedPoint hγ π]
   exact (M.contractingWith_bellmanEval hγ π).tendsto_iterate_fixedPoint v
 
-/-- For `γ < 1` the iterates of the optimality operator from any bounded function converge to the
-optimal value. -/
-theorem tendsto_iterate_bellman (hγ : γ < 1) (v : BoundedFn S) :
-    Tendsto (fun k ↦ (M.bellman γ)^[k] v) atTop (𝓝 (M.optimalValue γ)) := by
-  rw [M.optimalValue_eq_fixedPoint hγ]
-  exact (M.contractingWith_bellman hγ).tendsto_iterate_fixedPoint v
-
 omit [Nonempty A] in
 /-- **The policy evaluation equation.** For `γ < 1` the value is a fixed point of the evaluation
 operator. -/
 theorem bellmanEval_value (hγ : γ < 1) (π : S → PMF A) :
     M.bellmanEval γ π (M.value γ π) = M.value γ π := by
   rw [M.value_eq_fixedPoint hγ π]
-  exact ContractingWith.fixedPoint_isFixedPt _
-
-/-- **The Bellman optimality equation.** For `γ < 1` the optimal value is a fixed point of the
-optimality operator. -/
-theorem bellman_optimalValue (hγ : γ < 1) : M.bellman γ (M.optimalValue γ) = M.optimalValue γ := by
-  rw [M.optimalValue_eq_fixedPoint hγ]
   exact ContractingWith.fixedPoint_isFixedPt _
 
 omit [Nonempty A] in
@@ -336,13 +381,6 @@ theorem bellmanEval_eq_self_iff (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn
   rw [M.value_eq_fixedPoint hγ π]
   exact ContractingWith.fixedPoint_unique _ h
 
-/-- For `γ < 1` the optimal value is the unique fixed point of the optimality operator. -/
-theorem bellman_eq_self_iff (hγ : γ < 1) {v : BoundedFn S} :
-    M.bellman γ v = v ↔ v = M.optimalValue γ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ M.bellman_optimalValue hγ⟩
-  rw [M.optimalValue_eq_fixedPoint hγ]
-  exact ContractingWith.fixedPoint_unique _ h
-
 omit [Nonempty A] in
 /-- For `γ < 1` the value of every policy is bounded by `rewardBound / (1 - γ)`. -/
 theorem norm_value_le [Nonempty S] (hγ : γ < 1) (π : S → PMF A) :
@@ -350,11 +388,32 @@ theorem norm_value_le [Nonempty S] (hγ : γ < 1) (π : S → PMF A) :
   norm_le_div_of_isFixedPt (NNReal.coe_lt_one.2 hγ) (M.norm_bellmanEval_le γ π _)
     (M.bellmanEval_value hγ π)
 
-/-- For `γ < 1` the optimal value is bounded by `rewardBound / (1 - γ)`. -/
-theorem norm_optimalValue_le [Nonempty S] (hγ : γ < 1) :
-    ‖M.optimalValue γ‖ ≤ M.rewardBound / (1 - γ) :=
-  norm_le_div_of_isFixedPt (NNReal.coe_lt_one.2 hγ) (M.norm_bellman_le γ _)
-    (M.bellman_optimalValue hγ)
+/-- For `γ < 1`, the value of a randomized stationary policy is at most its Bellman update:
+`V^π = T^π V^π ≤ T V^π`. -/
+theorem value_le_bellman_value (hγ : γ < 1) (π : S → PMF A) (s : S) :
+    M.value γ π s ≤ M.bellman γ (M.value γ π) s := by
+  have h := M.bellmanEval_le_bellman γ π (M.value γ π) s
+  rwa [M.bellmanEval_value hγ π] at h
+
+omit [Nonempty A] in
+/-- **Policy improvement.** For `γ < 1`, a bounded function that is at most its update `T^π v`
+under the evaluation operator of a randomized stationary policy `π` is at most the value of
+`π`. For `v = V^σ` this says that `π` does at least as well as `σ` when `V^σ ≤ T^π V^σ`. -/
+theorem le_value_of_le_bellmanEval (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn S}
+    (hv : ∀ s, v s ≤ M.bellmanEval γ π v s) (s : S) : v s ≤ M.value γ π s :=
+  lp.infty_le_of_le_map_of_tendsto_iterate (fun _ _ h ↦ M.bellmanEval_mono γ π h) hv
+    (M.tendsto_iterate_bellmanEval hγ π v) s
+
+omit [Nonempty A] in
+/-- **Strict policy improvement.** For `γ < 1`, if a bounded function `v` is at most `T^π v`
+everywhere and strictly below it at a state `s`, then it is strictly below the value of `π`
+at `s`. For `v = V^σ` this says that `π` does strictly better than `σ` at every state where
+`V^σ < T^π V^σ`. -/
+theorem lt_value_of_lt_bellmanEval (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn S}
+    (hv : ∀ s, v s ≤ M.bellmanEval γ π v s) {s : S} (hs : v s < M.bellmanEval γ π v s) :
+    v s < M.value γ π s := by
+  rw [← M.bellmanEval_value hγ π]
+  exact hs.trans_le (M.bellmanEval_mono γ π (M.le_value_of_le_bellmanEval hγ π hv) s)
 
 end Countable
 

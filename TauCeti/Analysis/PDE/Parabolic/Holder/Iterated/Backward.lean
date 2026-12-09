@@ -35,11 +35,16 @@ and follow their proofs.
 
 * `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL`: the backward operator.
 * `TauCeti.ParabolicCkHolderSpace.terminalDataL`: the operator `u ↦ (P_back u, u(·, b))`.
+* `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL_restrictL`: the backward operator
+  commutes with restriction to a smaller slab.
 * `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL_sub_backwardParabolicOperatorL`,
   `terminalDataL_sub_terminalDataL` and `norm_terminalDataL_sub`: differences of backward and
   terminal-data operators in terms of the differences of the coefficients.
 * `TauCeti.ParabolicCkHolderSpace.norm_backwardParabolicOperatorL_sub_le` and
   `norm_terminalDataL_sub_le`: their Lipschitz dependence on the coefficients.
+* `TauCeti.ParabolicCkHolderSpace.continuous_terminalDataL` and
+  `TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_terminalDataL`: continuity of the
+  terminal-data operator, and of the inverse of an invertible one, in the coefficients.
 * `TauCeti.ParabolicCkHolderSpace.parabolicOperatorL_timeReverseLIE`: its time reversal.
 * `TauCeti.ParabolicCkHolderSpace.initialDataL_timeReverseLIE`: the initial data of `u ∘ R` are the
   reversed terminal data of `u`.
@@ -131,6 +136,18 @@ theorem norm_backwardParabolicOperatorL_le (hα : α ≤ 1)
       (‖A‖ + 8 * (k + 1) ^ 2 * ‖B‖ + 64 * (k + 1) ^ 2 * (k + 2) ^ 2 * ‖C‖) :=
   (norm_add_le _ _).trans (add_le_add norm_timeDerivL_le_one (norm_spatialOperatorL_le hα A B C))
 
+/-- The backward operator commutes with restriction to a smaller slab: restricting `u` and the
+coefficient fields `A`, `B`, `C` to `E × [a', b']` restricts `P_back u`. -/
+theorem backwardParabolicOperatorL_restrictL (hα : α ≤ 1)
+    (A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab)
+    (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
+    (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab) {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b)
+    (hab' : a' < b') (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
+    backwardParabolicOperatorL hα (restrictL ha hb hab' A) (restrictL ha hb hab' B)
+        (restrictL ha hb hab' C) (restrictL ha hb hab' u) =
+      restrictL ha hb hab' (backwardParabolicOperatorL hα A B C u) :=
+  ext fun p ↦ by simp
+
 /-- The terminal-data operator `u ↦ (P_back u, u(·, b))` from `C_{par,b}^{(k+2)+α}` to
 `C_{par,b}^{k+α} × C_b^{k+2,α}`, for `α ≤ 1`: the forcing and the terminal spatial trace of `u`. -/
 def terminalDataL (hα : α ≤ 1)
@@ -166,7 +183,7 @@ theorem terminalDataL_snd (hα : α ≤ 1)
     (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
     (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab)
     (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (terminalDataL hα A B C u).2 = u.spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ := by
+    (terminalDataL hα A B C u).2 = spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩ u := by
   simp [terminalDataL]
 
 section Coefficients
@@ -222,7 +239,36 @@ theorem norm_terminalDataL_sub_le :
   rw [norm_terminalDataL_sub]
   exact norm_backwardParabolicOperatorL_sub_le hα A A' B B' C C'
 
+/-- The terminal-data operator depends continuously on the coefficients, in operator norm. This is
+the terminal-data form of `TauCeti.ParabolicCkHolderSpace.continuous_initialDataL`. -/
+theorem continuous_terminalDataL :
+    Continuous fun abc : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab ×
+        ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab ×
+        ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab ↦
+      terminalDataL hα abc.1 abc.2.1 abc.2.2 := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_terminalDataL_sub_le hα _ _ _ _ _ _)
+    (Continuous.tendsto' (by fun_prop) x 0 (by simp))
+
 end Coefficients
+
+/-- **The terminal solution operator depends continuously on the coefficients.** If the
+terminal-data operator with coefficients `(A, B, C)` is invertible, its inverse
+`(f, g) ↦ u`, the solution operator of `P_back u = f`, `u(·, b) = g`, is continuous in operator norm
+as a function of the coefficients at `(A, B, C)`. This is the terminal-data form of
+`TauCeti.ParabolicCkHolderSpace.continuousAt_inverse_initialDataL`. -/
+theorem continuousAt_inverse_terminalDataL [CompleteSpace F] (hα : α ≤ 1)
+    {A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab}
+    {B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab}
+    {C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab}
+    (h : (terminalDataL hα A B C).IsInvertible) :
+    ContinuousAt (fun abc : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab ×
+        ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab ×
+        ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab ↦
+      (terminalDataL hα abc.1 abc.2.1 abc.2.2).inverse) (A, B, C) :=
+  ContinuousAt.comp (g := ContinuousLinearMap.inverse)
+    (h.contDiffAt_map_inverse (n := 0)).continuousAt (continuous_terminalDataL hα).continuousAt
 
 /-! ### Time reversal -/
 
@@ -256,7 +302,7 @@ theorem initialDataL_timeReverseLIE
         (timeReverseLIE T ha hb C) (timeReverseLIE T ha hb u) =
       (-timeReverseLIE T ha hb (terminalDataL hα A B C u).1, (terminalDataL hα A B C u).2) := by
   rw [initialDataL_apply, terminalDataL_fst, terminalDataL_snd, parabolicOperatorL_timeReverseLIE,
-    spatialTrace_timeReverseLIE_left]
+    spatialTraceL_timeReverseLIE_left]
 
 /-- **Solvability of the terminal-value problem by time reversal.** With
 `R (x, s) = (x, T - s)`, the terminal-data operator `u ↦ (P_back u, u(·, b))` on `E × [a, b]` is
@@ -318,7 +364,7 @@ theorem coe_terminalDataL_inclusionOfLEL_snd (hα : α ≤ 1) {m : ℕ} (h : m �
     ⇑(terminalDataL hα (inclusionOfLEL hα h A) (inclusionOfLEL hα h B) (inclusionOfLEL hα h C)
         (inclusionOfLEL hα (Nat.add_le_add_right h 2) u)).2 =
       ⇑(terminalDataL hα A B C u).2 := by
-  rw [terminalDataL_snd, terminalDataL_snd, coe_spatialTrace_inclusionOfLEL]
+  rw [terminalDataL_snd, terminalDataL_snd, coe_spatialTraceL_inclusionOfLEL]
 
 /-! ### Time reversal of the coordinate coefficients on Euclidean space -/
 

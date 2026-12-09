@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Mutation
-public import TauCeti.Algebra.Cluster.OneExchange.BasedChart
+public import TauCeti.Algebra.Cluster.BasedChart.Exchange
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -24,6 +24,11 @@ with the monomials in the other coordinates (`Seed.exchangeElement_mul_monomial`
 faithfulness of the new chart is a consequence, not an assumption. No commutativity, division
 ring or rank hypothesis is needed.
 
+When the matrix entry at `(row k, j)` is zero for distinct directions, mutation in direction
+`k` leaves the exchange element in direction `j` unchanged. The exchange exponents for `j`
+avoid the changed coordinate, so this applies to the normalized chart in an arbitrary
+ambient semiring.
+
 Conversely, the exchange relation reverses in an arbitrary ambient semiring: the target chart
 already supplies the unit needed to cancel the mutated coordinate, so mutating twice in the same
 direction recovers the seed. Reversal of the selected polynomial matches its reflected
@@ -37,6 +42,9 @@ coefficients with the original exchange terms one by one.
   arbitrary ambient semirings.
 * T. Nakanishi, *Structure of seeds in generalized cluster algebras*, Pacific Journal of
   Mathematics 277 (2015), §2, for polynomial exchange.
+* S. Fomin, L. Williams and A. Zelevinsky, *Introduction to Cluster Algebras*, Chapter 3,
+  for the exchange relation in commuting directions. See also AxiomMath's
+  [formalization](https://github.com/AxiomMath/ClusterAlgebras/blob/c597eceb9b394614005208ea9c62fd4cfff7b589/ClusterAlgebras/LaurentPhenomenon/StepOne.lean).
 -/
 
 public section
@@ -125,6 +133,24 @@ theorem IsMutation.monomial_eq_of_apply_eq_zero (h : s.IsMutation k t) {a : I �
       exact hrow ▸ ha
   have hmon := congrArg (fun M ↦ M.monomial b) hh
   simpa only [BasedChart.comap_monomial, f, Finsupp.lmapDomain_apply, hb] using hmon
+
+/-- Mutation in direction `k` leaves the exchange element in direction `j ≠ k` unchanged
+when the corresponding matrix entry is zero. -/
+theorem IsMutation.exchangeElement_eq_of_matrix_row_eq_zero (h : s.IsMutation k t)
+    {j : K} (hj : j ≠ k) (h0 : s.state.exchange.matrix (row k) j = 0) :
+    t.exchangeElement j = s.exchangeElement j := by
+  have hpoly : (s.state.mutation c k).polynomial j = s.state.polynomial j := by
+    rw [ExchangeData.mutation_polynomial,
+      s.state.mutatedPolynomial_of_matrix_row_eq_zero c hj h0,
+      c.normalize_eq_self_iff.mpr (ExchangeData.isNormalized_iff.mp s.isNormalized j)]
+  have hβ : s.state.dividedColumn j (row k) = 0 :=
+    (s.state.dividedColumn_eq_zero_iff j (row k)).mpr h0
+  have hrow : row k ≠ row j := row.injective.ne hj.symm
+  rw [t.exchangeElement_def, s.exchangeElement_def, h.state_eq, hpoly]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [s.state.exchangeExponent_mutation_of_matrix_row_eq_zero c hj h0,
+    h.monomial_eq_of_apply_eq_zero]
+  simp [s.state.exchangeExponent_apply_of_ne j l hrow, hβ]
 
 private noncomputable def dividedVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)
@@ -315,14 +341,14 @@ theorem exchangeElement_mul_monomial (s : Seed c row u B) (k : K) {a : I →₀ 
 omit [DecidableEq K] in
 private theorem unit_mul_coordinate_mem (s : Seed c row u B) (k : K)
     (hE : IsUnit (s.exchangeElement k)) :
-    (hE.unit : B) * s.chart.monomial (Finsupp.single (row k) 1) ∈
-      Submodule.span R
-        (Set.range fun a : {a : I →₀ ℤ // a (row k) = 0} ↦ (s.chart.monomial a : B)) := by
-  rw [IsUnit.unit_spec, exchangeElement_def, Finset.sum_mul]
+    ((hE.unit * s.chart.monomial (Finsupp.single (row k) 1) : Bˣ) : B) ∈
+      s.chart.subalgebra (Finsupp.applyAddHom (row k)).ker := by
+  rw [s.chart.mem_subalgebra_iff, Units.val_mul, IsUnit.unit_spec,
+    exchangeElement_def, Finset.sum_mul]
   refine Submodule.sum_mem _ fun l _ ↦ ?_
   rw [smul_mul_assoc, BasedChart.val_monomial_mul]
   exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _
-    (Submodule.subset_span ⟨⟨_, by simp⟩, rfl⟩))
+    (Submodule.subset_span ⟨_, by simp, rfl⟩))
 
 omit [DecidableEq K] in
 private theorem comp_latticeMutation_single_row_self (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
@@ -342,11 +368,14 @@ private theorem isAlt_comp_latticeMutation (s : Seed c row u B) (k : K) :
 omit [DecidableEq K] in
 private theorem unit_mul_monomial (s : Seed c row u B) (k : K)
     (hE : IsUnit (s.exchangeElement k)) {a : I →₀ ℤ} (ha : a (row k) = 0) :
-    (hE.unit : B) * s.chart.monomial a =
-      ((u ^ (2 * s.form.comp (latticeMutation s k) (latticeMutation s k)
-        (Finsupp.single (row k) 1) a) : Rˣ) : R) • ((s.chart.monomial a : B) * hE.unit) := by
-  rw [comp_latticeMutation_single_row_self s k ha, IsUnit.unit_spec]
-  exact s.exchangeElement_mul_monomial k ha
+    hE.unit * s.chart.monomial a =
+      Units.map (algebraMap R B)
+        (u ^ (2 * s.form.comp (latticeMutation s k) (latticeMutation s k)
+          (Finsupp.single (row k) 1) a)) * (s.chart.monomial a * hE.unit) := by
+  apply Units.ext
+  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
+    comp_latticeMutation_single_row_self s k ha, IsUnit.unit_spec] using
+    s.exchangeElement_mul_monomial k ha
 
 /-- The mutation of a seed in a direction whose exchange element is a unit. It has the
 mutated state and form and the same weights; its chart replaces the coordinate at `row k`
@@ -362,8 +391,8 @@ noncomputable def mutation (s : Seed c row u B) (k : K) (hE : IsUnit (s.exchange
     rw [toMatrix_comp_latticeMutation, ExchangeData.mutation_exchange,
       ExchangeMatrix.mutation_matrix]
     exact s.isColumnCompatible_formMutation k
-  chart := s.chart.exchange s.isAlt (isAlt_comp_latticeMutation s k) (row k) hE.unit
-    (fun _ _ ha hb ↦ comp_latticeMutation_apply_of_apply_eq_zero s k ha hb)
+  chart := s.chart.exchange (row k) (isAlt_comp_latticeMutation s k)
+    (fun _ _ ha hb ↦ comp_latticeMutation_apply_of_apply_eq_zero s k ha hb) hE.unit
     (fun _ ↦ unit_mul_monomial s k hE) (unit_mul_coordinate_mem s k hE)
 
 section Mutation
@@ -374,8 +403,8 @@ variable (s : Seed c row u B) (k : K)
 element. -/
 private theorem mutation_chart (hE : IsUnit (s.exchangeElement k)) :
     (s.mutation k hE).chart =
-      s.chart.exchange s.isAlt (isAlt_comp_latticeMutation s k) (row k) hE.unit
-        (fun _ _ ha hb ↦ comp_latticeMutation_apply_of_apply_eq_zero s k ha hb)
+      s.chart.exchange (row k) (isAlt_comp_latticeMutation s k)
+        (fun _ _ ha hb ↦ comp_latticeMutation_apply_of_apply_eq_zero s k ha hb) hE.unit
         (fun _ ↦ unit_mul_monomial s k hE)
         (unit_mul_coordinate_mem s k hE) :=
   (rfl)
@@ -395,6 +424,35 @@ theorem formMatrix_mutation (hE : IsUnit (s.exchangeElement k)) :
     (s.mutation k hE).formMatrix = formMutation row s.state.exchange.matrix s.formMatrix k := by
   rw [formMatrix_def]
   exact toMatrix_comp_latticeMutation s k
+
+/-- The mutated form evaluates the original form after replacing the `row k` component of
+each exponent by the exchange exponent at index zero. -/
+theorem mutation_form_apply (hE : IsUnit (s.exchangeElement k)) (a b : I →₀ ℤ) :
+    (s.mutation k hE).form a b =
+      s.form (a.erase (row k) + a (row k) • s.state.exchangeExponent k 0)
+        (b.erase (row k) + b (row k) • s.state.exchangeExponent k 0) := by
+  have h (x : I →₀ ℤ) : latticeMutation s k x =
+      x.erase (row k) + x (row k) • s.state.exchangeExponent k 0 := by
+    have hx : x.erase (row k) + x (row k) • Finsupp.single (row k) (1 : ℤ) = x := by
+      simp [Finsupp.smul_single, ← Finsupp.update_eq_erase_add_single]
+    calc
+      latticeMutation s k x =
+          latticeMutation s k (x.erase (row k) + x (row k) • Finsupp.single (row k) 1) :=
+        congrArg (latticeMutation s k) hx.symm
+      _ = _ := by
+        rw [map_add, map_smul, latticeMutation_single_row_self,
+          latticeMutation_apply s k (x.erase _)]
+        simp
+  rw [mutation, LinearMap.BilinForm.comp_apply, h, h]
+
+/-- An exponent in the left radical remains there after mutation if its coordinate in the
+mutated row is zero. -/
+theorem mutation_form_eq_zero_of_radical (hE : IsUnit (s.exchangeElement k)) {a : I →₀ ℤ}
+    (ha : a (row k) = 0) (h : ∀ b, s.form a b = 0) (b : I →₀ ℤ) :
+    (s.mutation k hE).form a b = 0 := by
+  rw [mutation_form_apply, ha, zero_smul, add_zero,
+    Finsupp.erase_of_notMem_support (Finsupp.notMem_support_iff.mpr ha)]
+  exact h _
 
 /-- The monomials of the mutated seed: with `a° = a.erase (row k)`, the monomial at `a` is
 `u ^ (-(a (row k) * Λ (α_{k,0}, a°))) • X'_k ^ (a (row k)) * M a°`, where `X'_k` is the

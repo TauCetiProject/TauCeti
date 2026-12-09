@@ -175,7 +175,8 @@ theorem homogeneousUnitDegrees_awayGrading_of_associated_prod {β : Type*}
     have hpk_reg : IsLeftRegular (∏ i ∈ s, p i ^ k i) :=
       (hreg.pow n).of_dvd (dvd_trans ⟨(u⁻¹ : Aˣ), hau.symm⟩ hdvd)
     have hu_mem : ((u⁻¹ : Aˣ) : A) ∈ 𝒜 (d - ∑ i ∈ s, k i • e i) := by
-      refine mem_of_mul_mem_add_of_isLeftRegular 𝒜 hpk_mem hpk_reg ?_
+      refine mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft 𝒜 hpk_mem
+        hpk_reg.mem_nonZeroDivisorsLeft ?_
       rwa [hau, add_sub_cancel]
     have hsum : ∑ i ∈ s, k i • e i ∈ AddSubgroup.closure (e '' (s : Set β)) :=
       sum_mem fun i hi ↦

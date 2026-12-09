@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -88,15 +89,14 @@ public section
 
 namespace LinearMap.BilinForm
 
-/-- The Gram matrix in an orthogonal basis is the diagonal matrix of the self-pairings. -/
+/-- The Gram matrix in an orthogonal basis is the diagonal matrix of the self-pairings. This is
+the bilinear case of `LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal`, as `B.toMatrix b` is defined to be
+`LinearMap.toMatrix₂ b b B`. -/
 theorem iIsOrtho.toMatrix_eq_diagonal {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm R M}
     {b : Module.Basis ι R M} (hb : B.iIsOrtho b) :
-    B.toMatrix b = Matrix.diagonal (fun i ↦ B (b i) (b i)) := by
-  ext i j
-  obtain rfl | hij := eq_or_ne i j
-  · simp [toMatrix_apply]
-  · simp [toMatrix_apply, iIsOrtho_def.mp hb i j hij, hij]
+    B.toMatrix b = Matrix.diagonal (fun i ↦ B (b i) (b i)) :=
+  LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal hb
 
 /-- Along an orthogonal basis, a basis vector pairs with `x` through the coordinate of `x`. -/
 theorem iIsOrtho.apply_basis_left {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -138,7 +138,7 @@ theorem iIsOrtho.equivalent_weightedSumSquares
           rw [map_smul, LinearMap.smul_apply, hb.apply_basis_left, smul_eq_mul]
   simp only [QuadraticMap.weightedSumSquares_apply, BilinMap.toQuadraticMap_apply, hx]
   exact Finset.sum_congr rfl fun i _ ↦ by
-    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, Module.Basis.equivFun_apply,
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
       smul_eq_mul]
     ring
 
@@ -186,7 +186,7 @@ theorem equivalent_toBilin'_diagonal_fin_two {a c a' c' x y z t : R}
   -- The coordinate change `v ↦ P v` carries `⟨a', c'⟩` to `⟨a, c⟩`.
   refine Equivalent.symm ⟨⟨Matrix.toLinearEquiv' P (P.invertibleOfIsUnitDet hP), fun u v ↦ ?_⟩⟩
   subst ha' hc'
-  simp only [Matrix.toLinearEquiv'_apply, AddHom.toFun_eq_coe, coe_toAddHom, Matrix.toLin'_apply,
+  simp only [Matrix.toLinearEquiv'_apply, AddHom.toFun_eq_coe, coe_toAddHom, Matrix.mulVecLin_apply,
     Matrix.cons_mulVec, dotProduct, Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.empty_mulVec, Matrix.toBilin'_apply',
     Matrix.mulVec, Matrix.diagonal_apply_eq, ne_eq, zero_ne_one, not_false_eq_true,

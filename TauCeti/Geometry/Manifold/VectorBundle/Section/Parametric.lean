@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothZero
 public import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!

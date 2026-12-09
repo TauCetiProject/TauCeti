@@ -19,7 +19,7 @@ independent of the choices made to give its doubled bundle a smooth structure: a
 with an isomorphism to the pair commuting with conjugation over the circle, so it has the Maslov
 index of the pair (`TauCeti.FiniteRankBundleCore.maslovIndex_eq_of_iso`). Adding the trivial pair
 `(ℂᵐ, ℝᵐ)` as a direct summand to any bundle pair over the disc does not change its Maslov index,
-the case of the additivity axiom with one trivial summand.
+by the additivity axiom (`TauCeti.FiniteRankBundleCore.maslovIndex_whitneySum`).
 -/
 
 public section
@@ -41,8 +41,8 @@ example (r : ℕ) : (trivial ℂ 𝕔𝔻 r).maslovIndex (isRealAlong_trivial r 
 disc does not change its Maslov index. -/
 example (m : ℕ) (C : FiniteRankBundleCore ℂ 𝕔𝔻) (hC : C.IsRealAlong A) :
     (whitneySum (trivial ℂ 𝕔𝔻 m) C).maslovIndex ((isRealAlong_trivial m A).whitneySum hC) =
-      C.maslovIndex hC :=
-  maslovIndex_trivial_whitneySum m C hC
+      C.maslovIndex hC := by
+  rw [maslovIndex_whitneySum (isRealAlong_trivial m A) hC, maslovIndex_trivial, zero_add]
 
 /-- Every smooth bundle pair over the closed unit disc is isomorphic, by an isomorphism which
 commutes with conjugation over the circle, to a bundle pair with the same Maslov index whose

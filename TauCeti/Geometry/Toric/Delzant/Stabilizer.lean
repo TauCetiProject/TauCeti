@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Toric.Delzant.Level
 
+import Mathlib.LinearAlgebra.Countable
+
 /-!
 # Orbits and stabilizers of the residual torus on the Delzant level
 

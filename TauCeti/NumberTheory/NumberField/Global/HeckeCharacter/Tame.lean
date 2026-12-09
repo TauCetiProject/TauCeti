@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -30,6 +31,11 @@ in `grh/src/New/UpperBound/Objects/Rows.lean` of lsernau/grh-lean (`72fead1`).
 
 The conventions are those of `New.Data.TameChar` and `New.Data.MFoldTwist` in
 `grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean (`72fead1`).
+The comparison of nearby powers, `NormOneTameCharacter.residueCharacterAt_zpow_eq_zpow_iff`, is
+the local step of `New.Data.isRamifiedRatio_quotientRatio` in
+`grh/src/New/Determinant/Chain/Moduli.lean` and of `New.Data.isRamifiedRatio_turnRatio` in
+`grh/src/New/Determinant/AuxiliaryForms/Turns.lean` of lsernau/grh-lean (`72fead1`), as adapted
+in TauCetiProject/TauCeti#50328 by sqrt-of-2.
 -/
 
 public section
@@ -47,16 +53,16 @@ variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 @[ext]
 structure NormOneTameCharacter (Q : Finset (HeightOneSpectrum (𝓞 L))) where
   /-- The continuous character of the kernel of the relative idele norm. -/
-  toContinuousMonoidHom : (ideleNormMap K L).toMonoidHom.ker →ₜ* Circle
+  toContinuousMonoidHom : normOneIdeles K L →ₜ* Circle
   /-- The character kills rational norm-one points, i.e. principal ideles in the norm kernel. -/
-  apply_principal (x : (ideleNormMap K L).toMonoidHom.ker)
+  apply_principal (x : normOneIdeles K L)
       (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 L) L) : toContinuousMonoidHom x = 1
   /-- The characters of the residue-field units at the places in the fixed modulus. -/
   residueCharacter (w : Q) :
     (IsLocalRing.ResidueField (w.val.adicCompletionIntegers L))ˣ →* Circle
   /-- On integral ideles, the character is exactly the product of the specified residue
   characters, with no archimedean contribution. -/
-  apply_integral (x : (ideleNormMap K L).toMonoidHom.ker)
+  apply_integral (x : normOneIdeles K L)
       (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val ∈ integralUnits (𝓞 L) L) :
     toContinuousMonoidHom x = ∏ w : Q, residueCharacter w
       (w.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩)
@@ -173,6 +179,19 @@ theorem orderOf_residueCharacter_pos (ξ : NormOneTameCharacter K L Q) (w : Q) :
     Nat.card_pos, fun u ↦ ?_⟩
   rw [← map_pow, pow_card_eq_one', map_one]
 
+/-- Fix a finite place `w`. If `w ∈ Q`, assume that its residue character has order greater than
+`N`. Then two integer powers of the residue character at `w` whose exponents differ by at most
+`N` agree exactly when the exponents agree or `w ∉ Q`. -/
+theorem residueCharacterAt_zpow_eq_zpow_iff (ξ : NormOneTameCharacter K L Q)
+    (w : HeightOneSpectrum (𝓞 L)) {N : ℕ}
+    (horder : ∀ hw : w ∈ Q, N < orderOf (ξ.residueCharacter ⟨w, hw⟩)) {i j : ℤ}
+    (hij : (j - i).natAbs ≤ N) :
+    ξ.residueCharacterAt w ^ i = ξ.residueCharacterAt w ^ j ↔ i = j ∨ w ∉ Q := by
+  by_cases hw : w ∈ Q
+  · simp only [hw, not_true_eq_false, or_false, ξ.residueCharacterAt_of_mem hw]
+    exact zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf (hij.trans_lt (horder hw))
+  · simp [hw]
+
 end NormOneTameCharacter
 
 section CM
@@ -205,11 +224,7 @@ theorem disjoint_union_complexConj (hQ : IsTwistModulus Q M)
     Disjoint (S ∪ Q) (IsCMField.complexConj L • (S ∪ Q)) := by
   have hsub (σ : L ≃ₐ[maximalRealSubfield L] L) :
       σ • S ⊆ {w | (M : 𝓞 L) ∈ w.asIdeal} := by
-    refine Set.smul_set_subset_iff.mpr fun w hw ↦ ?_
-    rw [Set.mem_ofPred_eq, HeightOneSpectrum.asIdeal_smul,
-      Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← MulSemiringAction.toRingHom_apply,
-      map_natCast]
-    exact hS w hw
+    exact Set.smul_set_subset_iff.mpr fun w hw ↦ (w.natCast_mem_smul_iff σ M).mpr (hS w hw)
   obtain ⟨hQconj, hQnorm⟩ := (isTwistModulus_iff M).mp hQ
   have hsep := Q.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm hQnorm
   have hQS := hsep.mono_right (hsub (IsCMField.complexConj L))

@@ -18,16 +18,22 @@ substitution into formulas. Relabelling the right summand of the variables of a 
 commutes with substituting for the left summand. Reading the bound-variable slots `Fin k` of a
 term as natural numbers turns the shift `Term.liftAt` and the relabelling
 `BoundedFormula.relabelAux`, which `BoundedFormula.relabel` performs on terms, into relabellings.
+The inverse of Mathlib's `Term.constantsVarsEquivLeft`, which reads variables of a left summand as
+constants, commutes with substituting for and relabelling the bound-variable slots.
 
 ## Main results
 
 * `FirstOrder.Language.Term.subst_var`: substituting each variable by itself.
 * `FirstOrder.Language.Term.subst_subst`: two substitutions compose to one.
+* `FirstOrder.Language.Term.subst_congr`: substitutions agreeing on the variables of a term agree
+  on the term.
 * `FirstOrder.Language.Term.relabel_eq_subst`: relabelling is substitution of variables.
 * `FirstOrder.Language.Term.relabel_subst`, `FirstOrder.Language.Term.subst_relabel`:
   relabelling after and before a substitution.
 * `FirstOrder.Language.Term.relabel_sumMap_subst`: relabelling the right summand of the
   variables commutes with substituting for the left summand.
+* `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
+  summand of the variables is relabelling it.
 * `FirstOrder.Language.BoundedFormula.relabelAux_inl`: `BoundedFormula.relabelAux` on a free
   variable.
 * `FirstOrder.Language.Term.relabel_subst_eq_subst_relabel`: in a term under bound positions,
@@ -36,6 +42,9 @@ term as natural numbers turns the shift `Term.liftAt` and the relabelling
 * `FirstOrder.Language.Term.relabel_val_liftAt`, `FirstOrder.Language.Term.relabel_val_relabelAux`:
   reading bound-variable slots `Fin k` as numbers turns the shift `Term.liftAt` and the
   relabelling `BoundedFormula.relabelAux` into relabellings of terms over `α ⊕ ℕ`.
+* `FirstOrder.Language.Term.constantsVarsEquivLeft_symm_subst`,
+  `FirstOrder.Language.Term.constantsVarsEquivLeft_symm_relabel`: restoring constants commutes
+  with substituting for and relabelling the bound-variable slots.
 * `FirstOrder.Language.LHom.onTerm_subst`: language maps commute with substitution.
 -/
 
@@ -71,6 +80,18 @@ theorem subst_subst (t : L.Term α) (f : α → L.Term β) (g : β → L.Term γ
   | var => rfl
   | func F ts ih => simp [ih]
 
+/-- Two substitutions that agree on the variables of a term agree on the term. -/
+theorem subst_congr [DecidableEq α] {t : L.Term α} {f g : α → L.Term β}
+    (h : ∀ a ∈ t.varFinset, f a = g a) : t.subst f = t.subst g := by
+  induction t with
+  | var a => simpa [varFinset] using h
+  | func F ts ih =>
+    simp only [varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and] at h
+    simp only [subst]
+    congr 1
+    funext i
+    exact ih i fun a ha => h a ⟨i, ha⟩
+
 /-- Relabelling the variables of a term is substituting variables for them. -/
 theorem relabel_eq_subst (t : L.Term α) (f : α → β) : t.relabel f = t.subst (var ∘ f) := by
   induction t with
@@ -103,6 +124,18 @@ theorem relabel_sumMap_subst {δ : Type*} (f : α → L.Term β) (g : γ → δ)
   congr 1
   funext x
   rcases x with a | i <;> simp [Function.comp_def]
+
+/-- Substituting, for each variable `a` of the left summand, the variable `f a` moved to the left
+summand, and keeping the right summand, is relabelling the left summand along `f`. -/
+theorem subst_sumElim_var_eq_relabel (f : α → β) (t : L.Term (α ⊕ γ)) :
+    t.subst (Sum.elim (relabel Sum.inl ∘ fun a => var (f a)) (var ∘ Sum.inr)) =
+      t.relabel (Sum.map f id) := by
+  rw [relabel_eq_subst]
+  congr 1
+  funext x
+  -- On each summand both maps send `x` to the same variable, by unfolding `Sum.elim`, `Sum.map`
+  -- and `relabel` on a variable.
+  rcases x with a | i <;> rfl
 
 /-- Reading bound-variable slots as numbers after `Term.liftAt n' m` raises the numbers `≥ m` by
 `n'`. -/
@@ -153,6 +186,39 @@ theorem relabel_subst_eq_subst_relabel {δ ε γ' : Type*} {m : ℕ} (F : γ →
   · have hc := congrArg (relabel (Sum.map id (Fin.castAdd k))) (h c)
     rcases hg : g' c with c' | j <;> simpa [hg, relabel_relabel, Function.comp_def] using hc
   · simp [BoundedFormula.relabelAux]
+
+/-- Restoring constants commutes with substituting terms for the bound positions of a term whose
+free variables are kept. -/
+theorem constantsVarsEquivLeft_symm_subst {m k : ℕ} (σ : Fin m → L.Term ((γ ⊕ α) ⊕ Fin k))
+    (t : L.Term ((γ ⊕ α) ⊕ Fin m)) :
+    constantsVarsEquivLeft.symm (t.subst (Sum.elim (var ∘ Sum.inl) σ)) =
+      (constantsVarsEquivLeft.symm t).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => constantsVarsEquivLeft.symm (σ i)) := by
+  induction t with
+  | var x =>
+    rcases x with (c | a) | i
+    · simp only [constantsVarsEquivLeft_symm_apply, subst, Sum.elim_inl, Function.comp_apply,
+        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants, Constants.term]
+      exact congrArg _ (funext fun i => i.elim0)
+    · simp
+    · simp
+  | func f ts ih =>
+    simp only [constantsVarsEquivLeft_symm_apply] at ih ⊢
+    simp only [subst, relabel, varsToConstants, ih]
+
+/-- Restoring constants commutes with relabelling the bound positions of a term. -/
+theorem constantsVarsEquivLeft_symm_relabel {m k : ℕ} (g : Fin m → Fin k)
+    (t : L.Term ((γ ⊕ α) ⊕ Fin m)) :
+    constantsVarsEquivLeft.symm (t.relabel (Sum.map id g)) =
+      (constantsVarsEquivLeft.symm t).relabel (Sum.map id g) := by
+  have h : (var ∘ Sum.map id g : (γ ⊕ α) ⊕ Fin m → L.Term ((γ ⊕ α) ⊕ Fin k)) =
+      Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr (g i)) := by
+    funext x
+    rcases x with a | i <;> rfl
+  rw [relabel_eq_subst, h, constantsVarsEquivLeft_symm_subst, relabel_eq_subst]
+  congr 1
+  funext x
+  rcases x with a | i <;> rfl
 
 end Term
 
