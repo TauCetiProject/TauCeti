@@ -21,8 +21,9 @@ image of `ι`. The factorization `X ^ q - X = ∏ c : K, (X - c)`
 then some `δ - ι c` with `c ≠ 0` has a nonzero kernel vector `y`, that is,
 `u * y - y * u = ι c * y`.
 
-This is step 4 of Herstein's proof that a domain with periodic commutators is commutative
-(`TauCeti.mul_comm_of_commutator_pow_eq_self`).
+This is step 4 of Herstein's proof that a domain with periodic commutators is commutative, the
+case to which Herstein's commutator theorem for rings (`TauCeti.mul_comm_of_commutator_pow_eq_self`)
+reduces.
 
 ## Main statements
 

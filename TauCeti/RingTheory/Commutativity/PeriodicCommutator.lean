@@ -9,21 +9,26 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import TauCeti.RingTheory.Commutativity.FiniteSubring
+public import TauCeti.Algebra.Group.Pow
+import Mathlib.Algebra.Algebra.Unitization
+import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Group.Idempotent
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Lie.AdjointAction.FiniteFieldEigenvector
 
 /-!
-# Herstein's commutator theorem for domains
+# Herstein's commutator theorem
 
-Let `D` be a domain, for example a division ring, in which every additive commutator
-`c = x * y - y * x` satisfies `c ^ n = c` for some `n ≥ 2` depending on `x` and `y`. Then `D` is
-commutative. In particular a domain in which every element `x` satisfies `x ^ n = x` for some
-`n ≥ 2` is commutative (Jacobson's theorem for domains).
+Let `R` be a ring, not necessarily with identity, in which every additive commutator
+`c = x * y - y * x` satisfies `c ^ n = c` for some `n ≥ 2` depending on `x` and `y`. Then `R` is
+commutative. In particular a ring in which every element `x` satisfies `x ^ n = x` for some
+`n ≥ 2` is commutative (Jacobson's theorem); Boolean rings are an example.
 
-The proof is Herstein's, with his conjugacy step replaced by an eigenvector argument. Suppose
-that `D` is not commutative.
+The proof first treats a domain `D`, following Herstein with his conjugacy step replaced by an
+eigenvector argument. Suppose that `D` is not commutative.
 
 1. `D` has prime characteristic `p`: for a nonzero commutator `u`, both `u` and `2 * u` are
    commutators of finite order, so `2` has finite order.
@@ -39,15 +44,29 @@ that `D` is not commutative.
    (`Subring.commute_of_isOfFinOrder_of_forall_exists_mul_eq`). Then `c * v = 0`, a
    contradiction.
 
+For a ring `R` with identity and a simple `R`-module `M`, the image of `R` in `Module.End ℤ M`
+is a prime ring with no nonzero square-zero elements, so its idempotents are central. If `m₀ ≠ 0`,
+the elements killing `m₀` then commute with each other modulo the annihilator of `M`, and from
+this every element killing `m₀` kills `M`. So the image is a domain, and by the domain case every
+commutator acts on `M` by zero. Taking `M = R ⧸ I` for the maximal left ideals `I` puts every
+commutator `c` in the Jacobson radical, together with the idempotent `c ^ (n - 1)`, which is
+therefore zero; hence `c = c ^ (n - 1) * c = 0`.
+
+A ring without identity embeds in its unitization `Unitization ℤ R`, whose commutators are those
+of `R`. Positive powers without identity are written `TauCeti.powSucc`.
+
 ## Main statements
 
-* `TauCeti.mul_comm_of_commutator_pow_eq_self`: Herstein's theorem.
-* `TauCeti.mul_comm_of_pow_eq_self`: Jacobson's theorem for domains.
+* `TauCeti.mul_comm_of_commutator_pow_eq_self`: Herstein's theorem for rings with identity.
+* `TauCeti.mul_comm_of_pow_eq_self`: Jacobson's theorem for rings with identity.
+* `TauCeti.mul_comm_of_commutator_powSucc_eq_self`: Herstein's theorem for rings without
+  identity.
+* `TauCeti.mul_comm_of_powSucc_eq_self`: Jacobson's theorem for rings without identity.
 
 ## References
 
 * I. N. Herstein, A condition for the commutativity of rings, *Canad. J. Math.* 9 (1957),
-  583–586: Theorem 1.
+  583–586: Theorem 1, Lemmas 2 and 3, Theorems 4 to 6.
 -/
 
 public section
@@ -125,10 +144,9 @@ private lemma exists_finite_subring {D : Type*} [Ring D] (p : ℕ) [NeZero p] [C
     calc v * (x * y) = x' * (v * y) := by rw [← mul_assoc, ex, mul_assoc]
       _ = x' * y' * v := by rw [ey, mul_assoc]
 
-/-- **Herstein's commutator theorem.** A domain, for example a division ring, in which every
-additive commutator `c = x * y - y * x` satisfies `c ^ n = c` for some `n ≥ 2` (depending on `x`
-and `y`) is commutative. -/
-theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [Ring D] [IsDomain D]
+/-- **Herstein's commutator theorem for domains.** This is the case of
+`TauCeti.mul_comm_of_commutator_pow_eq_self` that the general case reduces to. -/
+private theorem mul_comm_of_commutator_pow_eq_self_of_isDomain {D : Type*} [Ring D] [IsDomain D]
     (h : ∀ x y : D, ∃ n ≥ 2, (x * y - y * x) ^ n = x * y - y * x) :
     ∀ x y : D, x * y = y * x := by
   by_contra! ⟨a, b, hab⟩
@@ -170,10 +188,210 @@ theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [Ring D] [IsDomain D]
   rw [sub_mul, sub_eq_self] at h1
   exact mul_ne_zero hc hv0 h1
 
-/-- **Jacobson's theorem.** A domain, for example a division ring, in which every element `x`
-satisfies `x ^ n = x` for some `n ≥ 2` (depending on `x`) is commutative. -/
-theorem mul_comm_of_pow_eq_self {D : Type*} [Ring D] [IsDomain D]
-    (h : ∀ x : D, ∃ n ≥ 2, x ^ n = x) : ∀ x y : D, x * y = y * x :=
+/-! ### Simple modules
+
+Let `M` be a simple `R`-module, where every commutator of `R` is periodic. The ring `R` acts on
+`M` through its image in `Module.End ℤ M`, and that image is a domain: an element of `R` that
+kills one nonzero vector kills all of `M`. The domain case then shows that every commutator of
+`R` acts on `M` by zero.
+-/
+
+section SimpleModule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsSimpleModule R M]
+
+/-- The image of `R` in the endomorphisms of a simple module is a prime ring: if `x * r * y` acts
+by zero for every `r`, then `x` or `y` acts by zero. -/
+private lemma smul_eq_zero_or_of_mul_mul_smul_eq_zero {x y : R}
+    (h : ∀ r : R, ∀ m : M, (x * r * y) • m = 0) :
+    (∀ m : M, x • m = 0) ∨ ∀ m : M, y • m = 0 := by
+  by_contra! ⟨⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩⟩
+  have hm : m₁ ∈ Submodule.span R {y • m₂} := by
+    rw [IsSimpleModule.span_singleton_eq_top R hm₂]; trivial
+  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hm
+  exact hm₁ (by simpa only [mul_smul] using h r m₂)
+
+/-- An element of `R` that kills a nonzero vector `m₀` of the simple module `M` and commutes
+with every element of `R` modulo the annihilator of `M` kills all of `M`. -/
+private lemma smul_eq_zero_of_forall_commutator_smul_eq_zero {m₀ : M} (hm₀ : m₀ ≠ 0) {a : R}
+    (ha : a • m₀ = 0) (hra : ∀ r : R, ∀ m : M, (a * r - r * a) • m = 0) (m : M) : a • m = 0 := by
+  have hm : m ∈ Submodule.span R {m₀} := by
+    rw [IsSimpleModule.span_singleton_eq_top R hm₀]; trivial
+  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hm
+  rw [smul_smul, ← sub_add_cancel (a * r) (r * a), add_smul, hra, zero_add, mul_smul, ha,
+    smul_zero]
+
+variable (h : ∀ x y : R, ∃ n ≥ 2, (x * y - y * x) ^ n = x * y - y * x)
+include h
+
+/-- An element of `R` whose square acts on `M` by zero acts by zero. For every `r`, the
+commutator `c = (x * r) * x - x * (x * r)` agrees with `x * r * x` up to a multiple of `x * x`, so
+`c * c` acts by zero, and then so does `c = c ^ n`. -/
+private lemma smul_eq_zero_of_mul_self_smul_eq_zero {x : R}
+    (hx : ∀ m : M, (x * x) • m = 0) (m : M) : x • m = 0 := by
+  have hxx : ∀ a b : R, ∀ m : M, (a * (x * x) * b) • m = 0 := fun a b m => by
+    rw [mul_smul, mul_smul, hx, smul_zero]
+  suffices hxrx : ∀ r : R, ∀ m : M, (x * r * x) • m = 0 from
+    (smul_eq_zero_or_of_mul_mul_smul_eq_zero hxrx).elim (· m) (· m)
+  intro r m
+  obtain ⟨n, hn, hc⟩ := h (x * r) x
+  have hcc : ∀ m : M, ((x * r * x - x * (x * r)) * (x * r * x - x * (x * r))) • m = 0 := by
+    intro m
+    rw [show (x * r * x - x * (x * r)) * (x * r * x - x * (x * r)) =
+        x * r * (x * x) * (r * x - x * r) - 1 * (x * x) * (r * x * (r * x - x * r)) by
+      noncomm_ring, sub_smul, hxx, hxx, sub_zero]
+  have hc0 : (x * r * x - x * (x * r)) • m = 0 := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rw [← hc, pow_add, sq, mul_smul, hcc, smul_zero]
+  rw [show x * r * x = (x * r * x - x * (x * r)) + 1 * (x * x) * r by noncomm_ring, add_smul,
+    hc0, hxx, add_zero]
+
+/-- Idempotents of `R` are central modulo the annihilator of `M`: for an idempotent `e`, the
+elements `x * e - e * x * e` and `e * x - e * x * e` square to zero. -/
+private lemma commutator_smul_eq_zero_of_isIdempotentElem {e : R} (he : IsIdempotentElem e)
+    (x : R) (m : M) : (x * e - e * x) • m = 0 := by
+  have hsq : ∀ a : R, a * a = 0 → a • m = 0 := fun a ha =>
+    smul_eq_zero_of_mul_self_smul_eq_zero h (fun m => by rw [ha, zero_smul]) m
+  have he' : e - e * e = 0 := sub_eq_zero.mpr he.eq.symm
+  have h₁ : (x * e - e * x * e) * (x * e - e * x * e) = 0 := by
+    rw [show (x * e - e * x * e) * (x * e - e * x * e) = (x - e * x) * (e - e * e) * x * e by
+      noncomm_ring, he', mul_zero, zero_mul, zero_mul]
+  have h₂ : (e * x - e * x * e) * (e * x - e * x * e) = 0 := by
+    rw [show (e * x - e * x * e) * (e * x - e * x * e) = e * x * (e - e * e) * (x - x * e) by
+      noncomm_ring, he', mul_zero, zero_mul]
+  rw [show x * e - e * x = (x * e - e * x * e) - (e * x - e * x * e) by noncomm_ring, sub_smul,
+    hsq _ h₁, hsq _ h₂, sub_zero]
+
+/-- Elements of `R` that kill a nonzero vector `m₀` of `M` commute modulo the annihilator of `M`:
+the idempotent `c ^ (n - 1)` attached to their commutator `c` kills `m₀` and is central modulo the
+annihilator, so it acts by zero, and so does `c = c ^ (n - 1) * c`. -/
+private lemma commutator_smul_eq_zero_of_smul_eq_zero {m₀ : M} (hm₀ : m₀ ≠ 0) {x y : R}
+    (hx : x • m₀ = 0) (hy : y • m₀ = 0) (m : M) : (x * y - y * x) • m = 0 := by
+  obtain ⟨n, hn, hc⟩ := h x y
+  have he := isIdempotentElem_pow_sub_one_of_pow_eq_self hc
+  have hcm : (x * y - y * x) • m₀ = 0 := by simp [sub_smul, mul_smul, hx, hy]
+  have hem : (x * y - y * x) ^ (n - 1) • m₀ = 0 := by
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n - 1 by omega)
+    rw [hk, pow_succ, mul_smul, hcm, smul_zero]
+  have he0 := smul_eq_zero_of_forall_commutator_smul_eq_zero hm₀ hem fun r m => by
+    rw [← neg_sub, neg_smul, commutator_smul_eq_zero_of_isIdempotentElem h he r m, neg_zero]
+  rw [← hc, ← pow_sub_one_mul (by omega : n ≠ 0), mul_smul, he0]
+
+/-- **Herstein's Theorem 4.** An element of `R` that kills a nonzero vector of the simple module
+`M` kills all of `M`. Indeed, for every `r` and `s`, the element `(r * b - b * r) * s * b` acts by
+zero, so either `b` acts by zero or `b` is central modulo the annihilator of `M`. -/
+private lemma smul_eq_zero_of_smul_eq_zero {m₀ : M} (hm₀ : m₀ ≠ 0) {b : R} (hb : b • m₀ = 0)
+    (m : M) : b • m = 0 := by
+  have hrb : ∀ r s : R, ∀ m : M, ((r * b - b * r) * s * b) • m = 0 := by
+    intro r s m
+    have hsb : (s * b) • m₀ = 0 := by rw [mul_smul, hb, smul_zero]
+    have hrsb : (r * (s * b)) • m₀ = 0 := by rw [mul_smul, hsb, smul_zero]
+    rw [show (r * b - b * r) * s * b =
+        r * (b * (s * b) - s * b * b) + (r * (s * b) * b - b * (r * (s * b))) by noncomm_ring,
+      add_smul, mul_smul, commutator_smul_eq_zero_of_smul_eq_zero h hm₀ hb hsb, smul_zero,
+      zero_add, commutator_smul_eq_zero_of_smul_eq_zero h hm₀ hrsb hb]
+  refine smul_eq_zero_of_forall_commutator_smul_eq_zero hm₀ hb (fun r m' => ?_) m
+  rcases smul_eq_zero_or_of_mul_mul_smul_eq_zero (hrb r) with hr | hr
+  · rw [← neg_sub, neg_smul, hr m', neg_zero]
+  · simp [sub_smul, mul_smul, hr]
+
+/-- In a ring whose commutators are periodic, every commutator acts by zero on every simple
+module. -/
+private lemma commutator_smul_eq_zero (x y : R) (m : M) : (x * y - y * x) • m = 0 := by
+  let f := (Module.toModuleEnd ℤ (S := R) M).rangeRestrict
+  have hf : Function.Surjective f := RingHom.rangeRestrict_surjective _
+  have hfz : ∀ a : R, f a = 0 ↔ ∀ m : M, a • m = 0 := fun a => by
+    simp [f, Subtype.ext_iff, LinearMap.ext_iff]
+  have : Nontrivial (Module.toModuleEnd ℤ (S := R) M).range := by
+    refine ⟨⟨f 1, f 0, fun h1 => ?_⟩⟩
+    have := IsSimpleModule.nontrivial R M
+    obtain ⟨m, hm⟩ := exists_ne (0 : M)
+    rw [map_zero, hfz] at h1
+    exact hm (by simpa using h1 m)
+  have : NoZeroDivisors (Module.toModuleEnd ℤ (S := R) M).range := by
+    refine ⟨fun {a b} hab => ?_⟩
+    obtain ⟨r, rfl⟩ := hf a
+    obtain ⟨s, rfl⟩ := hf b
+    rw [← map_mul, hfz] at hab
+    rw [hfz, hfz]
+    by_cases hs : ∀ m : M, s • m = 0
+    · exact Or.inr hs
+    obtain ⟨m, hm⟩ := not_forall.mp hs
+    exact Or.inl (smul_eq_zero_of_smul_eq_zero h hm (by rw [← mul_smul, hab]))
+  have : IsDomain (Module.toModuleEnd ℤ (S := R) M).range := NoZeroDivisors.to_isDomain _
+  have hcomm := mul_comm_of_commutator_pow_eq_self_of_isDomain
+    (D := (Module.toModuleEnd ℤ (S := R) M).range) (fun a b => by
+      obtain ⟨r, rfl⟩ := hf a
+      obtain ⟨s, rfl⟩ := hf b
+      obtain ⟨n, hn, hc⟩ := h r s
+      exact ⟨n, hn, by simp only [← map_mul, ← map_sub, ← map_pow, hc]⟩) (f x) (f y)
+  rw [← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, hfz] at hcomm
+  exact hcomm m
+
+end SimpleModule
+
+/-- **Herstein's commutator theorem.** A ring in which every additive commutator
+`c = x * y - y * x` satisfies `c ^ n = c` for some `n ≥ 2` (depending on `x` and `y`) is
+commutative. -/
+theorem mul_comm_of_commutator_pow_eq_self {R : Type*} [Ring R]
+    (h : ∀ x y : R, ∃ n ≥ 2, (x * y - y * x) ^ n = x * y - y * x) :
+    ∀ x y : R, x * y = y * x := by
+  intro x y
+  obtain ⟨n, hn, hc⟩ := h x y
+  -- The commutator acts by zero on every simple module `R ⧸ I`, so it lies in every maximal left
+  -- ideal `I`, that is, in the Jacobson radical.
+  have hJ : x * y - y * x ∈ Ring.jacobson R := by
+    rw [Ring.jacobson_eq_sInf_isMaximal, Submodule.mem_sInf]
+    intro I hI
+    have := isSimpleModule_iff_isCoatom.mpr (Ideal.isMaximal_def.mp hI)
+    have h0 := commutator_smul_eq_zero h x y (Submodule.Quotient.mk 1 : R ⧸ I)
+    rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one,
+      Submodule.Quotient.mk_eq_zero] at h0
+  -- An idempotent `e` of the radical is zero, since `1 - e` is a unit and `(1 - e) * e = 0`.
+  have he := isIdempotentElem_pow_sub_one_of_pow_eq_self hc
+  have he0 : (x * y - y * x) ^ (n - 1) = 0 :=
+    (Ring.isUnit_one_sub_of_mem_jacobson
+      (Ideal.pow_mem_of_mem _ hJ (n - 1) (by omega))).mul_right_eq_zero.mp
+      (by rw [sub_mul, one_mul, he.eq, sub_self])
+  rw [← sub_eq_zero, ← hc, ← pow_sub_one_mul (by omega : n ≠ 0), he0, zero_mul]
+
+/-- **Jacobson's theorem.** A ring in which every element `x` satisfies `x ^ n = x` for some
+`n ≥ 2` (depending on `x`) is commutative. -/
+theorem mul_comm_of_pow_eq_self {R : Type*} [Ring R] (h : ∀ x : R, ∃ n ≥ 2, x ^ n = x) :
+    ∀ x y : R, x * y = y * x :=
   mul_comm_of_commutator_pow_eq_self fun x y => h (x * y - y * x)
+
+/-- **Herstein's commutator theorem without identity.** A ring `R`, not necessarily with
+identity, in which every additive commutator `c = x * y - y * x` satisfies `c ^ k = c` for some
+`k ≥ 2` (depending on `x` and `y`) is commutative. Here `c ^ (n + 1)` is written `powSucc c n`.
+-/
+theorem mul_comm_of_commutator_powSucc_eq_self {R : Type*} [NonUnitalRing R]
+    (h : ∀ x y : R, ∃ n ≥ 1, powSucc (x * y - y * x) n = x * y - y * x) :
+    ∀ x y : R, x * y = y * x := by
+  -- The commutator of two elements of the unitization `Unitization ℤ R` is the commutator of
+  -- their components in `R`.
+  have hcomm : ∀ a b : Unitization ℤ R,
+      a * b - b * a = ((a.snd * b.snd - b.snd * a.snd : R) : Unitization ℤ R) := by
+    intro a b
+    ext
+    · simp [mul_comm]
+    · simp only [sub_eq_add_neg, Unitization.snd_add, Unitization.snd_neg, Unitization.snd_mul,
+        Unitization.snd_inr]
+      abel
+  intro x y
+  refine Unitization.inr_injective (R := ℤ) ?_
+  rw [Unitization.inr_mul, Unitization.inr_mul]
+  refine mul_comm_of_commutator_pow_eq_self (R := Unitization ℤ R) (fun a b => ?_) _ _
+  obtain ⟨n, hn, hc⟩ := h a.snd b.snd
+  refine ⟨n + 1, by omega, ?_⟩
+  -- The inclusion `R → Unitization ℤ R` is the multiplicative map `inrNonUnitalAlgHom`.
+  rw [hcomm, ← powSucc_eq_pow, ← Unitization.inrNonUnitalAlgHom_toFun ℤ, ← map_powSucc, hc]
+
+/-- **Jacobson's theorem without identity.** A ring `R`, not necessarily with identity, in which
+every element `x` satisfies `x ^ k = x` for some `k ≥ 2` (depending on `x`) is commutative. Here
+`x ^ (n + 1)` is written `powSucc x n`. -/
+theorem mul_comm_of_powSucc_eq_self {R : Type*} [NonUnitalRing R]
+    (h : ∀ x : R, ∃ n ≥ 1, powSucc x n = x) : ∀ x y : R, x * y = y * x :=
+  mul_comm_of_commutator_powSucc_eq_self fun x y => h (x * y - y * x)
 
 end TauCeti

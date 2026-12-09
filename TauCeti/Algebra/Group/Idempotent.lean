@@ -21,6 +21,9 @@ inverse pair such as `1 + N` and `1 - N` for a square-zero element `N` of a ring
 In a semigroup, an element `s` commuting with an idempotent `p` gives the element `s * p` of the
 corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`).
 
+If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent
+(`TauCeti.isIdempotentElem_pow_sub_one_of_pow_eq_self`).
+
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
 -/
@@ -69,3 +72,16 @@ theorem Set.Finite.mul_ne_of_isIdempotentElem {ι : Type*} {A : ι → Type*} [�
     by_contra h
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
     exact hi (by rw [Pi.mul_apply, h.1, h.2, (he i).eq])
+
+namespace TauCeti
+
+/-- If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent. For `n ≤ 1` it is `1`. -/
+theorem isIdempotentElem_pow_sub_one_of_pow_eq_self {M : Type*} [Monoid M] {x : M} {n : ℕ}
+    (h : x ^ n = x) : IsIdempotentElem (x ^ (n - 1)) := by
+  obtain _ | _ | k := n
+  · simpa using IsIdempotentElem.one
+  · simpa using IsIdempotentElem.one
+  · rw [IsIdempotentElem, ← pow_add, Nat.add_sub_cancel,
+      show k + 1 + (k + 1) = k + 2 + k by omega, pow_add, h, ← pow_succ']
+
+end TauCeti

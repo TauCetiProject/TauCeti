@@ -44,6 +44,13 @@ import TauCeti.Data.Nat.Periodic.Basic
   the `n`-th power map.
 * `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
   if and only if `x ^ (q ^ k - 1) = 1`.
+
+## Positive powers without identity
+
+Without an identity there is no `x ^ 0`, so Mathlib's natural powers are unavailable; for example
+a `NonUnitalRing` has none. `TauCeti.powSucc x n` is the product of `n + 1` copies of `x`, which
+needs only a multiplication. In a monoid it is `x ^ (n + 1)` (`TauCeti.powSucc_eq_pow`), and
+multiplicative maps preserve it (`TauCeti.map_powSucc`).
 -/
 
 public section
@@ -199,3 +206,40 @@ theorem IsUnit.isPeriodicPt_pow_iff {M : Type*} [Monoid M] {x : M} (hx : IsUnit 
     rhs
     rw [← one_mul x]
   exact hx.mul_left_inj
+
+namespace TauCeti
+
+section PowSucc
+
+variable {M : Type*} [Mul M]
+
+/-- The product of `n + 1` copies of `x`, multiplied from the left: `powSucc x 0 = x` and
+`powSucc x (n + 1) = powSucc x n * x`. These are the positive powers of `x`, which make sense
+without an identity; in a monoid `powSucc x n = x ^ (n + 1)` (`TauCeti.powSucc_eq_pow`). -/
+def powSucc (x : M) : ℕ → M
+  | 0 => x
+  | n + 1 => powSucc x n * x
+
+@[simp]
+theorem powSucc_zero (x : M) : powSucc x 0 = x := (rfl)
+
+theorem powSucc_succ (x : M) (n : ℕ) : powSucc x (n + 1) = powSucc x n * x := (rfl)
+
+/-- Multiplicative maps preserve positive powers. -/
+@[simp]
+theorem map_powSucc {N F : Type*} [Mul N] [FunLike F M N] [MulHomClass F M N] (f : F) (x : M)
+    (n : ℕ) : f (powSucc x n) = powSucc (f x) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [powSucc_succ, map_mul, ih, powSucc_succ]
+
+/-- In a monoid, `powSucc x n` is the power `x ^ (n + 1)`. -/
+@[simp]
+theorem powSucc_eq_pow {M : Type*} [Monoid M] (x : M) (n : ℕ) : powSucc x n = x ^ (n + 1) := by
+  induction n with
+  | zero => rw [powSucc_zero, zero_add, pow_one]
+  | succ n ih => rw [powSucc_succ, ih, ← pow_succ]
+
+end PowSucc
+
+end TauCeti
