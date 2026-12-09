@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Range
-public import TauCeti.RingTheory.Polynomial.Eisenstein.Distinguished
+public import TauCeti.RingTheory.Polynomial.Distinguished
 public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.LinearAlgebra.Determinant.Injective
 
