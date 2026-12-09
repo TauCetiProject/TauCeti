@@ -146,17 +146,10 @@ theorem tateCohomologyEvenEquivQuotTransferIdeal_H0π (hσ : σ ^ p = 1) (h0 : E
     (b : ((σ : A ≃+ A).cyclicRep (iterate_toAddEquiv_eq_id hσ)).ρ.invariants) :
     (dsimp% only σ.tateCohomologyEvenEquivQuotTransferIdeal hσ 0 h0
         (TauCeti.TateCohomology.H0π _ b)) =
-      Ideal.Quotient.mk _ ⟨b, (mem_ker_cyclicRep_applyAsHom_sub_iff hσ b).1 (by
-        simpa [sub_hom, applyAsHom] using
-          (invariants_eq_ker_apply_sub _ _ mem_zpowers_ofAdd_one).le b.property)⟩ := by
-  have hb : (b : A) ∈ LinearMap.ker (applyAsHom ((σ : A ≃+ A).cyclicRep
-      (iterate_toAddEquiv_eq_id hσ)) (.ofAdd 1) - 𝟙 _).hom.toLinearMap := by
-    simpa [sub_hom, applyAsHom] using
-      (invariants_eq_ker_apply_sub _ _ mem_zpowers_ofAdd_one).le b.property
-  have h := tateCohomologyπEven_zero ((σ : A ≃+ A).cyclicRep (iterate_toAddEquiv_eq_id hσ))
-    (.ofAdd 1) mem_zpowers_ofAdd_one h0 ⟨b, hb⟩
-  simp only [Subtype.coe_eta] at h
-  rw [← h, tateCohomologyEvenEquivQuotTransferIdeal_tateCohomologyπEven]
+      Ideal.Quotient.mk _ ⟨b, (mem_ker_cyclicRep_applyAsHom_sub_iff hσ b).1
+        ((mem_ker_applyAsHom_sub_iff _ _ mem_zpowers_ofAdd_one).2 b.property)⟩ := by
+  rw [← tateCohomologyπEven_zero _ _ mem_zpowers_ofAdd_one h0 b,
+    tateCohomologyEvenEquivQuotTransferIdeal_tateCohomologyπEven]
 
 /-- For `p` prime, the Tate diagonal `a ↦ [Nm a]` corresponds, under
 `RingEquiv.tateCohomologyEvenEquivQuotTransferIdeal`, to the Tate class of the norm `Nm a`. -/
