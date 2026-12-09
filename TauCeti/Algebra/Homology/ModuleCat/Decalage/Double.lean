@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Double
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Double
 
 /-!
 # The principal décalage of a two-term complex
@@ -16,13 +16,13 @@ This file computes the principal décalage `E_f` on Mathlib's two-term complexes
 (any pair of integers, negative ones included).
 
 An element `x` of the degree-`i₀` term lies in `E_f` exactly when `φ x` is divisible by `f`
-(`CochainComplex.mem_decalageSubmodule_double_iff`), so for `φ` not divisible by `f` the
-décalage is genuinely smaller than the complex. When `φ = f • ψ`, the décalage of
+(`CochainComplex.mem_decalageSubmodule_double_iff`), so when some `φ x` is not divisible by `f`
+the décalage is genuinely smaller than the complex. When `φ = f • ψ`, the décalage of
 `[X₀ --f • ψ--> X₁]` is `[X₀ --ψ--> X₁]` in the same two degrees
 (`CochainComplex.principalDecalageDoubleSMulIso`): décalage divides the differential by `f`.
 For instance, for `f` regular, `[R --f²--> R]` has décalage `[R --f--> R]`. The examples at the
 end check these computations over `ℤ` with `f = 2`, together with the fact that décalage of
-`[ℤ --4--> ℤ]` keeps a nonzero class in degree one: it removes the `2`-torsion
+`[ℤ --4--> ℤ]` keeps the class of `1` in degree one: it removes the `2`-torsion
 `2ℤ/4ℤ ⊆ ℤ/4ℤ` of the cohomology, not all of its torsion.
 
 ## Main definitions
@@ -31,8 +31,6 @@ end check these computations over `ℤ` with `f = 2`, together with the fact tha
 
 ## Main results
 
-* `HomologicalComplex.isSMulRegular_double_X`: multiplication by `f` is injective on the terms of
-  a two-term complex if it is on its two nonzero terms.
 * `CochainComplex.mem_decalageSubmodule_double_iff`: the degree-`i₀` term of `E_f` of
   `[X₀ --φ--> X₁]` consists of the `x` with `φ x ∈ f • X₁`.
 
@@ -47,28 +45,6 @@ public section
 open CategoryTheory Limits
 
 universe v u
-
-namespace HomologicalComplex
-
-variable {R : Type u} [Ring R] {X₀ X₁ : ModuleCat.{v} R} (φ : X₀ ⟶ X₁) {ι : Type*}
-  {c : ComplexShape ι} {i₀ i₁ : ι} (h : c.Rel i₀ i₁) {f : R}
-
-/-- Multiplication by `f` is injective on every term of the two-term complex `[X₀ --φ--> X₁]` when
-it is injective on `X₀` and on `X₁`. -/
-lemma isSMulRegular_double_X (h₀ : IsSMulRegular X₀ f) (h₁ : IsSMulRegular X₁ f) (k : ι) :
-    IsSMulRegular ((double φ h).X k) f := by
-  by_cases hk₀ : k = i₀
-  · subst hk₀
-    exact h₀.of_injective (doubleXIso₀ φ h).toLinearEquiv
-      (doubleXIso₀ φ h).toLinearEquiv.injective
-  by_cases hk₁ : k = i₁
-  · subst hk₁
-    exact h₁.of_injective (doubleXIso₁ φ h (Ne.symm hk₀)).toLinearEquiv
-      (doubleXIso₁ φ h (Ne.symm hk₀)).toLinearEquiv.injective
-  have := ModuleCat.isZero_iff_subsingleton.1 (isZero_double_X φ h k hk₀ hk₁)
-  exact fun _ _ _ ↦ Subsingleton.elim _ _
-
-end HomologicalComplex
 
 namespace CochainComplex
 
@@ -97,30 +73,6 @@ lemma decalageSubmodule_double_eq_top (φ : X₀ ⟶ X₁) {k : ℤ} (hk : k ≠
     decalageSubmodule (double φ h) f k = ⊤ :=
   decalageSubmodule_eq_top_of_d_eq_smul 0 (by rw [smul_zero, double_d_eq_zero₀ φ h _ _ hk])
 
-/-- The differential of the two-term complex `[X₀ --f • ψ--> X₁]` is `f` times that of
-`[X₀ --ψ--> X₁]`; both complexes have the same terms. -/
-private lemma double_smul_d (ψ : X₀ ⟶ X₁) (i j : ℤ) :
-    (double (f • ψ) h).d i j ≫ 𝟙 _ = f • (𝟙 _ ≫ (double ψ h).d i j) := by
-  have hne : i₀ ≠ i₁ := by
-    have h' : i₀ + 1 = i₁ := h
-    omega
-  -- The two complexes have the same terms by definition of `double`, so their comparison
-  -- isomorphisms `doubleXIso₀`, `doubleXIso₁` and their zero maps agree up to unfolding `double`;
-  -- each case closes by `rfl` once the differentials are computed.
-  by_cases hi : i = i₀
-  · subst hi
-    by_cases hj : j = i₁
-    · subst hj
-      rw [double_d _ h hne, double_d _ h hne]
-      simp only [Category.comp_id, Category.id_comp, Linear.comp_smul, Linear.smul_comp]
-      rfl
-    · rw [double_d_eq_zero₁ _ h _ _ hj, double_d_eq_zero₁ _ h _ _ hj, Category.comp_id,
-        Category.id_comp, smul_zero]
-      rfl
-  · rw [double_d_eq_zero₀ _ h _ _ hi, double_d_eq_zero₀ _ h _ _ hi, Category.comp_id,
-      Category.id_comp, smul_zero]
-    rfl
-
 /-- Décalage divides the differential of a two-term complex by `f`: the principal décalage of
 `[X₀ --f • ψ--> X₁]` is `[X₀ --ψ--> X₁]`, in the same two degrees. On underlying elements it is the
 identity. -/
@@ -128,6 +80,23 @@ noncomputable def principalDecalageDoubleSMulIso (ψ : X₀ ⟶ X₁)
     (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) :
     principalDecalage (double (f • ψ) h) f hC ≅ double ψ h :=
   principalDecalageIsoOfCompEqSMul (D := double ψ h) hC (fun _ ↦ Iso.refl _) (double_smul_d h f ψ)
+
+/-- On underlying elements, `principalDecalageDoubleSMulIso` sends an element of `E_f` to itself. -/
+@[simp]
+lemma principalDecalageDoubleSMulIso_hom_f_apply (ψ : X₀ ⟶ X₁)
+    (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) (n : ℤ)
+    (x : decalageSubmodule (double (f • ψ) h) f n) :
+    (principalDecalageDoubleSMulIso h f ψ hC).hom.f n x = (x : (double (f • ψ) h).X n) :=
+  principalDecalageIsoOfCompEqSMul_hom_f_apply (D := double ψ h) hC (fun _ ↦ Iso.refl _)
+    (double_smul_d h f ψ) n x
+
+/-- On underlying elements, the inverse of `principalDecalageDoubleSMulIso` is the identity. -/
+@[simp]
+lemma principalDecalageDoubleSMulIso_inv_f_apply (ψ : X₀ ⟶ X₁)
+    (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) (n : ℤ) (y : (double ψ h).X n) :
+    Subtype.val ((principalDecalageDoubleSMulIso h f ψ hC).inv.f n y) = y :=
+  principalDecalageIsoOfCompEqSMul_inv_f_apply (D := double ψ h) hC (fun _ ↦ Iso.refl _)
+    (double_smul_d h f ψ) n y
 
 /-- The divided differential of the décalage `E_f([X₀ --f • ψ--> X₁])` is `ψ`. -/
 lemma principalDecalageD_double_smul (ψ : X₀ ⟶ X₁) {n : ℤ}
@@ -180,18 +149,16 @@ degree one survives in the cohomology of the décalage `E_f`: décalage removes 
 `fR/f²R` of `H¹ = R/f²R`, not all of its torsion. Over `ℤ` with `f = 2`, `H¹ = ℤ/4` becomes `ℤ/2`
 rather than zero. -/
 example (hf : IsSMulRegular R f) (hu : ¬IsUnit f) (h : (ComplexShape.up ℤ).Rel 0 1) :
-    homologyToPrincipalDecalage f (isSMulRegular_double_X (f • f • 𝟙 (ModuleCat.of R R)) h hf hf)
-      1 ≠ 0 := by
+    homologyToPrincipalDecalage f (isSMulRegular_double_X (f • f • 𝟙 (ModuleCat.of R R)) h hf hf) 1
+      ((double (f • f • 𝟙 (ModuleCat.of R R)) h).homologyπ 1
+        ((double (f • f • 𝟙 (ModuleCat.of R R)) h).moduleCatCyclesMk
+          ((doubleXIso₁ (f • f • 𝟙 (ModuleCat.of R R)) h (by decide)).inv 1) (1 + 1)
+          (CochainComplex.next ℤ 1) (by rw [double_d_eq_zero₀ _ h 1 (1 + 1) (by decide)]; simp)))
+      ≠ 0 := by
   set K := double (f • f • 𝟙 (ModuleCat.of R R)) h
-  have hd :
-      K.d 1 (1 + 1) ((doubleXIso₁ (f • f • 𝟙 (ModuleCat.of R R)) h (by decide)).inv 1) = 0 := by
-    rw [double_d_eq_zero₀ _ h 1 (1 + 1) (by decide)]
-    simp
   intro H
   have h2 := (homologyToPrincipalDecalage_apply_eq_zero_iff (f := f)
-    (isSMulRegular_double_X (f • f • 𝟙 (ModuleCat.of R R)) h hf hf)
-    (K.homologyπ 1 (K.moduleCatCyclesMk _ (1 + 1) (CochainComplex.next ℤ 1) hd))).1
-      (by rw [H]; simp)
+    (isSMulRegular_double_X (f • f • 𝟙 (ModuleCat.of R R)) h hf hf) _).1 H
   rw [← map_smul, K.moduleCat_homologyπ_eq_zero_iff_exists_d_eq
     ((CochainComplex.prev ℤ 1).trans (by norm_num : (1 : ℤ) - 1 = 0))] at h2
   obtain ⟨y, hy⟩ := h2
