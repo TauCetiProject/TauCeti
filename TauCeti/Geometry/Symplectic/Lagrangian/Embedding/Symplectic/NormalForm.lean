@@ -549,9 +549,7 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
         (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn)
         (i.contMDiff_symplecticNormalSpaceFlat hi hn (by simp) (by simp) hr)
         (SmoothForm.mpullback i i.contMDiff θ))) :=
-    isNondegenerate_iff_separatingLeft.2 fun z v hv ↦
-      ((nondegenerate_bilinFormAt_mpullback_subtype_val_iff z).2 (hnd z z.property)).1 v
-        fun w ↦ (SmoothForm.bilinFormAt_apply _ z v w).trans (hv w)
+    isNondegenerate_mpullback_subtype_val_of_forall fun z ↦ hnd z z.property
   exact ⟨cov, inferInstance, ⟨U, hUo⟩, fun q ↦ hζ ⟨q, rfl⟩,
     ⟨(cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)).mpullback _ _, hU⟩,
     exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate hθc i hi hn hr cov ⟨U, hUo⟩
