@@ -11,9 +11,8 @@ public import Mathlib.Data.ZMod.Basic
 # Gcd detection by reduction of residues
 
 For a divisor `d ∣ n`, reduction of a residue `t : ZMod n` modulo `d` vanishes exactly
-when `d ∣ gcd(t.val, n)`, that is, when `d ∣ t.val`; so the kernel of the reduction consists of
-the residues whose representative `d` divides. This holds even for `n = 0`, where `t.val` is an
-absolute value.
+when `d ∣ gcd(t.val, n)`, that is, when `d ∣ t.val`. This holds even for `n = 0`, where `t.val`
+is an absolute value.
 For positive `n`, vanishing modulo one prime divisor and nonvanishing modulo another
 therefore certify a proper factor of `n`. The positivity restriction matters: a gcd
 with `0` cannot be strictly smaller than `0`.
@@ -42,13 +41,6 @@ representative. The modulus need not be positive. -/
 theorem castHom_eq_zero_iff_dvd_val {n : ℕ} (t : ZMod n) {d : ℕ} (hd : d ∣ n) :
     castHom hd (ZMod d) t = 0 ↔ d ∣ t.val := by
   rw [← dvd_gcd_val_iff_castHom_eq_zero, Nat.dvd_gcd_iff, and_iff_left hd]
-
-/-- The kernel of the reduction modulo a divisor `d` of `n` consists of the residues whose natural
-representative `d` divides. The modulus need not be positive. -/
-theorem mem_ker_castHom_iff {n : ℕ} (t : ZMod n) {d : ℕ} (hd : d ∣ n) :
-    t ∈ (castHom hd (ZMod d)).toAddMonoidHom.ker ↔ d ∣ t.val := by
-  rw [AddMonoidHom.mem_ker]
-  exact castHom_eq_zero_iff_dvd_val t hd
 
 /-- A residue vanishing modulo a divisor greater than one of a positive modulus, but not
 modulo another divisor, gives a proper gcd. Neither divisor needs to be prime. -/

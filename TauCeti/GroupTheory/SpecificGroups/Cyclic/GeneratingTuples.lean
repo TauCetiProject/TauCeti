@@ -57,8 +57,9 @@ theorem closure_range_eq_top_iff [NeZero N] {ι : Type*} (y : ι → ZMod N) :
     have hle : AddSubgroup.closure (Set.range y) ≤ (castHom hdN (ZMod d)).toAddMonoidHom.ker := by
       rw [AddSubgroup.closure_le]
       rintro _ ⟨i, rfl⟩
-      exact (mem_ker_castHom_iff _ hdN).2 (hd i)
-    have h1 := (mem_ker_castHom_iff 1 hdN).1 (hle (h ▸ AddSubgroup.mem_top 1))
+      exact AddMonoidHom.mem_ker.2 ((castHom_eq_zero_iff_dvd_val _ hdN).2 (hd i))
+    have h1 := (castHom_eq_zero_iff_dvd_val 1 hdN).1
+      (AddMonoidHom.mem_ker.1 (hle (h ▸ AddSubgroup.mem_top 1)))
     rw [val_one_eq_one_mod] at h1
     exact Nat.dvd_one.mp ((Nat.dvd_mod_iff hdN).mp h1)
   · intro h
