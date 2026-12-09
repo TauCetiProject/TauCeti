@@ -148,15 +148,14 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- For `|discr K| ≤ D`, the minimal polynomial of an integral primitive element `θ` of `K` is a
 Hunter candidate exactly when its `T₂` norm is at most Hunter's bound. -/
 theorem minpoly_mem_hunterCandidates_iff (θ : IntegralPrimitiveElement K) {D : ℕ}
-    (hD : |discr K| ≤ D) {Γ : ℝ} :
+    (hD : (discr K).natAbs ≤ D) {Γ : ℝ} :
     minpoly ℤ θ.val ∈ hunterCandidates (finrank ℚ K) D Γ ↔
       t2 (minpoly ℤ θ.val) ≤ hunterBound (finrank ℚ K) D Γ := by
   have hP := minpoly_mem_definingPolys θ
-  have hD' : (discr K).natAbs ≤ D := Int.ofNat_le.mp (by rwa [Int.natCast_natAbs])
   refine ⟨fun h ↦ (mem_candidates.mp (mem_hunterCandidates.mp h).1).2.2, fun h ↦ ?_⟩
   refine mem_hunterCandidates.mpr ⟨mem_candidates.mpr ⟨monic_of_mem_definingPolys hP,
     natDegree_of_mem_definingPolys hP, h⟩, irreducible_of_mem_definingPolys hP, θ.index,
-    (discr K).natAbs, hD', ?_⟩
+    (discr K).natAbs, hD, ?_⟩
   rw [θ.discr_minpoly_eq_index_sq_mul_discr, abs_mul, abs_pow, Int.natCast_natAbs, Nat.abs_cast]
 
 /-- Hunter's bound on `∑_σ ‖σ θ‖ ^ 2` for an algebraic integer `θ` with `0 ≤ Tr θ ≤ [K : ℚ] / 2`
@@ -208,7 +207,7 @@ theorem exists_mem_hunterCandidates_of_forall_eq_bot_or_eq_top
     exact IntermediateField.mem_bot.mp (IntermediateField.adjoin_simple_eq_bot_iff.mp h)
   let θ' : IntegralPrimitiveElement K := ⟨θ, hgen⟩
   have hD' : (discr K).natAbs ≤ D := Int.ofNat_le.mp (by rwa [Int.natCast_natAbs])
-  exact ⟨_, (minpoly_mem_hunterCandidates_iff θ' hD).mpr ((t2_minpoly_le_hunterBound θ' h0 h2
+  exact ⟨_, (minpoly_mem_hunterCandidates_iff θ' hD').mpr ((t2_minpoly_le_hunterBound θ' h0 h2
     hsum).trans (hunterBound_mono_discr _ hΓ₀ hD')), minpoly_mem_definingPolys θ'⟩
 
 variable (K) in
