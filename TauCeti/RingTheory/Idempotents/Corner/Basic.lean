@@ -577,14 +577,23 @@ theorem val_cornerAlgEquiv_symm_apply (f : A ≃ₐ[R] B) (h : f e = e') (y : he
 /-- Restricting an algebra homomorphism to corners commutes with compression. -/
 @[simp]
 theorem cornerAlgHom_compress (f : A →ₐ[R] B) (h : f e = e') (x : A) :
-    he.cornerAlgHom he' f h (he.compress x) = he'.compress (f x) :=
-  he.cornerMap_compress he' (f : A →+* B).toNonUnitalRingHom h x
+    he.cornerAlgHom he' f h (he.compress x) = he'.compress (f x) := by
+  apply Subtype.ext
+  rw [val_cornerAlgHom_apply]
+  have hx := congrArg Subtype.val
+    (he.cornerMap_compress he' (f : A →+* B).toNonUnitalRingHom h x)
+  rw [he.val_cornerMap he' (f : A →+* B).toNonUnitalRingHom h (he.compress x)] at hx
+  exact hx
 
 /-- Restricting an algebra equivalence to corners commutes with compression. -/
 @[simp]
 theorem cornerAlgEquiv_compress (f : A ≃ₐ[R] B) (h : f e = e') (x : A) :
-    he.cornerAlgEquiv he' f h (he.compress x) = he'.compress (f x) :=
-  he.cornerAlgHom_compress he' f.toAlgHom h x
+    he.cornerAlgEquiv he' f h (he.compress x) = he'.compress (f x) := by
+  apply Subtype.ext
+  rw [val_cornerAlgEquiv_apply]
+  have hx := congrArg Subtype.val (he.cornerAlgHom_compress he' f.toAlgHom h x)
+  rw [he.val_cornerAlgHom_apply he' f.toAlgHom h (he.compress x)] at hx
+  exact hx
 
 end AlgMap
 

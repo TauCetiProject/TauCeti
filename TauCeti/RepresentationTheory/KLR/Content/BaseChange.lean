@@ -53,8 +53,8 @@ over arbitrary commutative rings and for all parameters. -/
 def contentBaseChangeAlgEquiv (ν : I →₀ ℕ) :
     k' ⊗[k] (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner ≃ₐ[k']
       (isIdempotentElem_contentIdempotent (P := P') (n := n) ν).Corner :=
-  ((isIdempotentElem_contentIdempotent ν).baseChangeCornerAlgEquiv k').trans
-    (IsIdempotentElem.cornerAlgEquiv _ _ (baseChangeAlgEquiv hP) (by simp))
+  (isIdempotentElem_contentIdempotent ν).baseChangeCornerAlgEquivOfAlgEquiv k'
+    (isIdempotentElem_contentIdempotent ν) (baseChangeAlgEquiv hP) (by simp)
 
 /-- In the ambient algebra, the fixed-content comparison tensors the corner inclusion and
 then applies the ambient scalar-extension equivalence. -/
@@ -64,9 +64,8 @@ theorem val_contentBaseChangeAlgEquiv_apply (ν : I →₀ ℕ)
     (contentBaseChangeAlgEquiv hP ν x).val =
       baseChangeAlgEquiv hP
         ((isIdempotentElem_contentIdempotent ν).cornerValLinearMap (R := k).baseChange k' x) := by
-  simp only [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.val_cornerAlgEquiv_apply,
-    IsIdempotentElem.val_baseChangeCornerAlgEquiv_apply]
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.val_baseChangeCornerAlgEquivOfAlgEquiv_apply]
 
 /-- The inverse fixed-content comparison applies the ambient inverse and then tensors
 compression onto the original corner. -/
@@ -76,19 +75,18 @@ theorem contentBaseChangeAlgEquiv_symm_apply (ν : I →₀ ℕ)
     (contentBaseChangeAlgEquiv hP ν).symm x =
       (isIdempotentElem_contentIdempotent ν).compressLinearMap (R := k).baseChange k'
         ((baseChangeAlgEquiv hP).symm x.val) := by
-  simp only [contentBaseChangeAlgEquiv, AlgEquiv.symm_trans_apply,
-    IsIdempotentElem.baseChangeCornerAlgEquiv_symm_apply,
-    IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.baseChangeCornerAlgEquivOfAlgEquiv_symm_apply]
 
 /-- The fixed-content comparison on pure tensors agrees with ambient coefficient change. -/
-@[simp 1100]
+@[simp↓ 1100]
 theorem val_contentBaseChangeAlgEquiv_tmul (ν : I →₀ ℕ) (a : k')
     (z : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     (contentBaseChangeAlgEquiv hP ν (a ⊗ₜ[k] z)).val =
       a • map (algebraMap k k') hP z.val := by
-  simp only [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.val_cornerAlgEquiv_apply,
-    IsIdempotentElem.val_baseChangeCornerAlgEquiv_tmul, baseChangeAlgEquiv_tmul]
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.val_baseChangeCornerAlgEquivOfAlgEquiv_tmul,
+    baseChangeAlgEquiv_tmul]
 
 /-- Compressing an ambient element commutes with the fixed-content comparison. -/
 @[simp]
@@ -98,9 +96,8 @@ theorem contentBaseChangeAlgEquiv_tmul_compress (ν : I →₀ ℕ) (a : k')
         (a ⊗ₜ[k] (isIdempotentElem_contentIdempotent ν).compress z) =
       a • (isIdempotentElem_contentIdempotent ν).compress
         (map (algebraMap k k') hP z) := by
-  rw [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.baseChangeCornerAlgEquiv_tmul_compress,
-    IsIdempotentElem.cornerAlgEquiv_compress, baseChangeAlgEquiv_tmul,
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.baseChangeCornerAlgEquivOfAlgEquiv_tmul_compress, baseChangeAlgEquiv_tmul,
     IsIdempotentElem.compress_smul]
 
 /-- The inverse comparison sends the compression of the coefficient image of `z` to one
@@ -112,7 +109,10 @@ theorem contentBaseChangeAlgEquiv_symm_compress_map (ν : I →₀ ℕ)
         ((isIdempotentElem_contentIdempotent ν).compress
           (map (algebraMap k k') hP z)) =
       1 ⊗ₜ[k] (isIdempotentElem_contentIdempotent ν).compress z := by
-  apply (contentBaseChangeAlgEquiv hP ν).injective
-  rw [AlgEquiv.apply_symm_apply, contentBaseChangeAlgEquiv_tmul_compress, one_smul]
+  simpa only [contentBaseChangeAlgEquiv, baseChangeAlgEquiv_tmul, one_smul,
+    LinearMap.baseChange_tmul,
+    IsIdempotentElem.compressLinearMap_apply] using
+    (isIdempotentElem_contentIdempotent ν).baseChangeCornerAlgEquivOfAlgEquiv_symm_compress k'
+      (isIdempotentElem_contentIdempotent ν) (baseChangeAlgEquiv hP) (by simp) (1 ⊗ₜ[k] z)
 
 end TauCeti.KLR.QuiverHeckeAlgebra

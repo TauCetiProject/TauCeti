@@ -14,8 +14,9 @@ public import TauCeti.RepresentationTheory.KLR.Content.BaseChange
 
 For finite colour sets, the comparison `k' ⊗[k] R^Λ(ν; P) ≃ₐ[k'] R^Λ(ν; P')` follows from
 scalar extension of the all-sequence cyclotomic algebra and of idempotent corners. It commutes
-with the quotient map from `R(ν)` and allows finite generation, projectivity and freeness of an
-individual cyclotomic block to pass to every coefficient specialization. All commutative coefficient
+with the quotient map from `R(ν)`. This equivalence is the input for transferring finite
+generation, projectivity and freeness of a cyclotomic block along coefficient change.
+All commutative coefficient
 rings and parameter families are allowed; neither flatness nor homogeneity is required.
 
 ## References
@@ -46,8 +47,8 @@ finite colour sets. -/
 def contentBaseChangeAlgEquiv (ν : I →₀ ℕ) :
     k' ⊗[k] (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner
       ≃ₐ[k'] (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ) ν).Corner :=
-  ((isIdempotentElem_mkAlgHom_contentIdempotent ν).baseChangeCornerAlgEquiv k').trans
-    (IsIdempotentElem.cornerAlgEquiv _ _ (baseChangeAlgEquiv hP) (by simp))
+  (isIdempotentElem_mkAlgHom_contentIdempotent ν).baseChangeCornerAlgEquivOfAlgEquiv k'
+    (isIdempotentElem_mkAlgHom_contentIdempotent ν) (baseChangeAlgEquiv hP) (by simp)
 
 /-- In the ambient algebra, the fixed-content comparison tensors the corner inclusion and
 then applies the ambient scalar-extension equivalence. -/
@@ -59,9 +60,8 @@ theorem val_contentBaseChangeAlgEquiv_apply (ν : I →₀ ℕ)
       baseChangeAlgEquiv hP
         ((IsIdempotentElem.cornerValLinearMap (R := k)
           (isIdempotentElem_mkAlgHom_contentIdempotent ν)).baseChange k' x) := by
-  simp only [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.val_cornerAlgEquiv_apply,
-    IsIdempotentElem.val_baseChangeCornerAlgEquiv_apply]
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.val_baseChangeCornerAlgEquivOfAlgEquiv_apply]
 
 /-- The inverse fixed-content comparison applies the ambient inverse and then tensors
 compression onto the original corner. -/
@@ -71,19 +71,18 @@ theorem contentBaseChangeAlgEquiv_symm_apply (ν : I →₀ ℕ)
     (contentBaseChangeAlgEquiv hP ν).symm x =
       (isIdempotentElem_mkAlgHom_contentIdempotent ν).compressLinearMap (R := k).baseChange k'
         ((baseChangeAlgEquiv hP).symm x.val) := by
-  simp only [contentBaseChangeAlgEquiv, AlgEquiv.symm_trans_apply,
-    IsIdempotentElem.baseChangeCornerAlgEquiv_symm_apply,
-    IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.baseChangeCornerAlgEquivOfAlgEquiv_symm_apply]
 
 /-- The fixed-content cyclotomic comparison on pure tensors is ambient coefficient change. -/
-@[simp 1100]
+@[simp↓ 1100]
 theorem val_contentBaseChangeAlgEquiv_tmul (ν : I →₀ ℕ) (a : k')
     (z : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
     (contentBaseChangeAlgEquiv hP ν (a ⊗ₜ[k] z)).val =
       a • map (algebraMap k k') hP z.val := by
-  simp only [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.val_cornerAlgEquiv_apply,
-    IsIdempotentElem.val_baseChangeCornerAlgEquiv_tmul, baseChangeAlgEquiv_tmul]
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.val_baseChangeCornerAlgEquivOfAlgEquiv_tmul,
+    baseChangeAlgEquiv_tmul]
 
 /-- Compression commutes with scalar extension of a cyclotomic block. -/
 @[simp]
@@ -93,9 +92,8 @@ theorem contentBaseChangeAlgEquiv_tmul_compress (ν : I →₀ ℕ) (a : k')
         (a ⊗ₜ[k] (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress z) =
       a • (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress
         (map (algebraMap k k') hP z) := by
-  rw [contentBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    IsIdempotentElem.baseChangeCornerAlgEquiv_tmul_compress,
-    IsIdempotentElem.cornerAlgEquiv_compress, baseChangeAlgEquiv_tmul,
+  simp only [contentBaseChangeAlgEquiv,
+    IsIdempotentElem.baseChangeCornerAlgEquivOfAlgEquiv_tmul_compress, baseChangeAlgEquiv_tmul,
     IsIdempotentElem.compress_smul]
 
 /-- The inverse comparison sends the compression of the coefficient image of a cyclotomic
@@ -107,8 +105,12 @@ theorem contentBaseChangeAlgEquiv_symm_compress_map (ν : I →₀ ℕ)
         ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compress
           (map (algebraMap k k') hP z)) =
       1 ⊗ₜ[k] (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress z := by
-  apply (contentBaseChangeAlgEquiv hP ν).injective
-  rw [AlgEquiv.apply_symm_apply, contentBaseChangeAlgEquiv_tmul_compress, one_smul]
+  simpa only [contentBaseChangeAlgEquiv, baseChangeAlgEquiv_tmul, one_smul,
+    LinearMap.baseChange_tmul,
+    IsIdempotentElem.compressLinearMap_apply] using
+    IsIdempotentElem.baseChangeCornerAlgEquivOfAlgEquiv_symm_compress
+      (isIdempotentElem_mkAlgHom_contentIdempotent ν) k'
+      (isIdempotentElem_mkAlgHom_contentIdempotent ν) (baseChangeAlgEquiv hP) (by simp) (1 ⊗ₜ[k] z)
 
 /-- The comparison for cyclotomic blocks commutes with the quotient maps from the
 fixed-content quiver Hecke algebras. -/

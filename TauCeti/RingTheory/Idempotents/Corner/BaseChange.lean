@@ -116,13 +116,13 @@ def baseChangeCornerAlgEquiv : S ⊗[R] he.Corner ≃ₐ[S]
       intro s t a b
       simp only [LinearEquiv.coe_ofLinearMap]
       apply Subtype.ext
-      rw [Corner.val_mul, tensorCornerLinearMap_val, tensorCornerLinearMap_val,
-        tensorCornerLinearMap_val, tensorCornerVal_tmul, tensorCornerVal_tmul,
-        tensorCornerVal_tmul, Corner.val_mul, Algebra.TensorProduct.tmul_mul_tmul])
+      simp only [Corner.val_mul, tensorCornerLinearMap_val, tensorCornerVal_tmul,
+        Algebra.TensorProduct.tmul_mul_tmul])
     (by
       rw [LinearEquiv.coe_ofLinearMap]
       apply Subtype.ext
-      rw [tensorCornerLinearMap_val, tensorCornerVal_tmul, Corner.val_one, Corner.val_one,
+      rw [tensorCornerLinearMap_val]
+      simp only [tensorCornerVal_tmul, Corner.val_one,
         Algebra.TensorProduct.includeRight_apply])
 
 /-- In the ambient algebra, the corner comparison is the scalar extension of the inclusion. -/
@@ -133,6 +133,8 @@ theorem val_baseChangeCornerAlgEquiv_apply (x : S ⊗[R] he.Corner) :
     LinearEquiv.coe_ofLinearMap, tensorCornerLinearMap_val, tensorCornerVal]
 
 /-- On pure tensors the corner comparison is the inclusion on the right factor. -/
+-- Simplify before the corner projection is normalized to a subtype coercion.
+@[simp↓ 1100]
 theorem val_baseChangeCornerAlgEquiv_tmul (s : S) (a : he.Corner) :
     (he.baseChangeCornerAlgEquiv S (s ⊗ₜ[R] a)).val = s ⊗ₜ[R] a.val := by
   rw [val_baseChangeCornerAlgEquiv_apply, LinearMap.baseChange_tmul, cornerValLinearMap_apply]
@@ -156,8 +158,8 @@ theorem baseChangeCornerAlgEquiv_tmul_compress (s : S) (a : A) :
     he.baseChangeCornerAlgEquiv S (s ⊗ₜ[R] he.compress a) =
       (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).compress (s ⊗ₜ[R] a) := by
   apply Subtype.ext
-  rw [val_baseChangeCornerAlgEquiv_tmul, val_compress, val_compress,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul,
+  rw [val_baseChangeCornerAlgEquiv_tmul, val_compress, val_compress]
+  simp only [Algebra.TensorProduct.includeRight_apply,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
 
 /-- The inverse corner comparison sends compression of an ambient tensor to scalar-extended
@@ -173,13 +175,56 @@ theorem baseChangeCornerAlgEquiv_symm_compress (x : S ⊗[R] A) :
   rw [val_baseChangeCornerAlgEquiv_apply, ← tensorCornerVal, tensorCornerVal_compress,
     val_compress, Algebra.TensorProduct.includeRight_apply]
 
-/-- The inverse corner comparison sends a compressed pure tensor to the tensor of its
-compression. -/
-@[simp↓ 1200]
-theorem baseChangeCornerAlgEquiv_symm_compress_tmul (s : S) (a : A) :
-    (he.baseChangeCornerAlgEquiv S).symm
-        ((he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).compress
-          (s ⊗ₜ[R] a)) = s ⊗ₜ[R] he.compress a := by
-  rw [AlgEquiv.symm_apply_eq, baseChangeCornerAlgEquiv_tmul_compress]
+variable {B : Type*} [Semiring B] [Algebra S B] {e' : B} (he' : IsIdempotentElem e')
+  (f : S ⊗[R] A ≃ₐ[S] B) (h : f (1 ⊗ₜ[R] e) = e')
+
+/-- Scalar extension of a corner, transported along an ambient algebra equivalence
+that preserves the distinguished idempotent. -/
+def baseChangeCornerAlgEquivOfAlgEquiv : S ⊗[R] he.Corner ≃ₐ[S] he'.Corner :=
+  (he.baseChangeCornerAlgEquiv S).trans
+    (cornerAlgEquiv _ he' f (by simpa only [Algebra.TensorProduct.includeRight_apply] using h))
+
+/-- The transported corner comparison agrees with the ambient equivalence after inclusion. -/
+@[simp]
+theorem val_baseChangeCornerAlgEquivOfAlgEquiv_apply (x : S ⊗[R] he.Corner) :
+    (he.baseChangeCornerAlgEquivOfAlgEquiv S he' f h x).val =
+      f ((he.cornerValLinearMap (R := R)).baseChange S x) := by
+  simp only [baseChangeCornerAlgEquivOfAlgEquiv, AlgEquiv.trans_apply,
+    val_cornerAlgEquiv_apply, val_baseChangeCornerAlgEquiv_apply]
+
+/-- The inverse transported comparison applies the ambient inverse and then compression. -/
+@[simp]
+theorem baseChangeCornerAlgEquivOfAlgEquiv_symm_apply (x : he'.Corner) :
+    (he.baseChangeCornerAlgEquivOfAlgEquiv S he' f h).symm x =
+      (he.compressLinearMap (R := R)).baseChange S (f.symm x.val) := by
+  simp only [baseChangeCornerAlgEquivOfAlgEquiv, AlgEquiv.symm_trans_apply,
+    baseChangeCornerAlgEquiv_symm_apply, val_cornerAlgEquiv_symm_apply]
+
+/-- On pure tensors, the transported corner comparison applies the ambient equivalence. -/
+@[simp↓ 1100]
+theorem val_baseChangeCornerAlgEquivOfAlgEquiv_tmul (s : S) (a : he.Corner) :
+    (he.baseChangeCornerAlgEquivOfAlgEquiv S he' f h (s ⊗ₜ[R] a)).val =
+      f (s ⊗ₜ[R] a.val) := by
+  simp only [val_baseChangeCornerAlgEquivOfAlgEquiv_apply, LinearMap.baseChange_tmul,
+    cornerValLinearMap_apply]
+
+/-- The transported corner comparison commutes with compression of pure tensors. -/
+@[simp]
+theorem baseChangeCornerAlgEquivOfAlgEquiv_tmul_compress (s : S) (a : A) :
+    he.baseChangeCornerAlgEquivOfAlgEquiv S he' f h (s ⊗ₜ[R] he.compress a) =
+      he'.compress (f (s ⊗ₜ[R] a)) := by
+  simp only [baseChangeCornerAlgEquivOfAlgEquiv, AlgEquiv.trans_apply,
+    baseChangeCornerAlgEquiv_tmul_compress, cornerAlgEquiv_compress]
+
+/-- The inverse transported comparison evaluates on compression of an ambient image. -/
+theorem baseChangeCornerAlgEquivOfAlgEquiv_symm_compress (x : S ⊗[R] A) :
+    (he.baseChangeCornerAlgEquivOfAlgEquiv S he' f h).symm (he'.compress (f x)) =
+      (he.compressLinearMap (R := R)).baseChange S x := by
+  rw [baseChangeCornerAlgEquivOfAlgEquiv_symm_apply, val_compress]
+  simp only [← h, ← map_mul, AlgEquiv.symm_apply_apply]
+  have hx := he.baseChangeCornerAlgEquiv_symm_compress S x
+  rw [baseChangeCornerAlgEquiv_symm_apply, val_compress,
+    Algebra.TensorProduct.includeRight_apply] at hx
+  exact hx
 
 end IsIdempotentElem
