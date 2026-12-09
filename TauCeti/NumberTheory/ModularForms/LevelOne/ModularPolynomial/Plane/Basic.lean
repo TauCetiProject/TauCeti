@@ -14,11 +14,13 @@ public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.PrimitiveMatrixOrbit
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 
 /-!
 # The plane model of the modular equation
 
-Let `K` be a commutative ring with an injective map to `ℂ`. The classical modular equation, with
+Let `K` be a commutative ring with an injective map to `ℂ`, acting on meromorphic functions
+through the constants. The classical modular equation, with
 its integer coefficients mapped to `K`, cuts out an affine plane curve over `K`. A polynomial
 over `K` vanishes at the meromorphic functions `j(τ)` and `j(nτ)` exactly when it is a multiple of
 the modular polynomial, because the modular polynomial is monic and generates the complex
@@ -63,7 +65,7 @@ local notation "ΦK" => Polynomial.map (mapRingHom (Int.castRingHom K)) (modular
 
 /-- The defining ideal of the classical modular equation with coefficients in `K`. It is an
 abbreviation, so the coordinate ring is the quotient by the principal ideal of the modular
-polynomial, and Mathlib's results on `R[X] ⧸ Ideal.span {f}` and
+polynomial, and Mathlib's results on `R[X] ⧸ Ideal.span {f}` and Tau Ceti's
 `Polynomial.aevalAevalZeroEquiv` apply to it directly. -/
 abbrev modularPolynomialPlaneIdeal : Ideal K[X][Y] :=
   Ideal.span {ΦK}
@@ -85,11 +87,11 @@ abbrev modularPolynomialPlaneToSpec : modularPolynomialPlane n K ⟶ Spec (.of K
 variable [Algebra K ℂ] [FaithfulSMul K ℂ] [Algebra K (MeromorphicFunction ℍ)]
   [IsScalarTower K ℂ (MeromorphicFunction ℍ)]
 
-/-- The plane ideal consists of the polynomials over `K` vanishing at the pair of j-functions:
-the monic modular polynomial divides a polynomial over `K` as soon as it divides its image over
-`ℂ`. -/
+/-- The plane ideal consists of the polynomials over `K` vanishing at the pair of j-functions. -/
 theorem modularPolynomialPlaneIdeal_eq_ker :
     modularPolynomialPlaneIdeal n K = RingHom.ker (aevalAeval (R := K) J JN) := by
+  -- The monic modular polynomial divides a polynomial over `K` as soon as it divides its image
+  -- over `ℂ`, so the complex kernel lemma descends to `K`.
   have hΦ : (ΦK).map (mapRingHom (algebraMap K ℂ)) = Φℂ := by
     rw [Polynomial.map_map, mapRingHom_comp,
       RingHom.ext_int ((algebraMap K ℂ).comp (Int.castRingHom K)) (Int.castRingHom ℂ)]
@@ -104,10 +106,10 @@ theorem modularPolynomialPlaneIdeal_eq_ker :
     using h.symm
 
 omit [Algebra K (MeromorphicFunction ℍ)] [IsScalarTower K ℂ (MeromorphicFunction ℍ)] in
-/-- The plane ideal over a subring of `ℂ` is prime, so the coordinate ring is a domain: letting
-`K` act on the meromorphic functions through the constants, it is the kernel of evaluation in a
-field. -/
+/-- The plane ideal over a subring of `ℂ` is prime, so the coordinate ring is a domain. -/
 instance : (modularPolynomialPlaneIdeal n K).IsPrime := by
+  -- Let `K` act on the meromorphic functions through the constants; then the ideal is the kernel
+  -- of evaluation in a field.
   let : Algebra K (MeromorphicFunction ℍ) := ((algebraMap ℂ _).comp (algebraMap K ℂ)).toAlgebra
   have : IsScalarTower K ℂ (MeromorphicFunction ℍ) :=
     .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
@@ -127,11 +129,8 @@ def modularPolynomialCoordinateEquiv :
 theorem modularPolynomialCoordinateEquiv_mk (p : K[X][Y]) :
     (modularPolynomialCoordinateEquiv n K
       (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n K) p)).val = aevalAeval J JN p := by
-  -- Mathlib has no evaluation lemma for `Ideal.quotientKerEquivRange`, so unfold it into the
-  -- change of ideal and the first isomorphism theorem, which both have one.
-  rw [modularPolynomialCoordinateEquiv, Ideal.quotientKerEquivRange]
-  simp only [AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk, AlgHom.coe_codRestrict]
+  simp only [modularPolynomialCoordinateEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    Ideal.quotientEquivAlgOfEq_mk, TauCeti.Ideal.quotientKerEquivRange_apply_mk]
 
 end CommRing
 
