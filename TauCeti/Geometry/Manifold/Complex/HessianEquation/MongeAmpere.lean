@@ -23,7 +23,8 @@ let `χ` be a real two-form of type (1,1) and `φ` a `C²` function, and write
   `χ_φ(v, J v) > 0` for every nonzero tangent vector `v`
   (`TauCeti.isAdmissiblePotential_setOf_forall_pos_iff`).
 * At every point, `χ_φ^n = (∏ᵢ λᵢ[χ_φ])·κ^n`
-  (`TauCeti.SmoothTwoForm.Compatible.wedgePow_add_ddbarForm_eq_prod_smul`). So where the product
+  (`TauCeti.SmoothTwoForm.Compatible.wedgePow_add_ddbarForm_eq_prod_smul`, in
+  `TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.TopPower`). So where the product
   of the eigenvalues is nonnegative, `(∏ᵢ λᵢ[χ_φ])^{1/n} = y` for `y ≥ 0` exactly when
   `χ_φ^n = yⁿ·κ^n` (`TauCeti.SmoothTwoForm.Compatible.prod_rpow_relEigenvalueFunction_eq_iff`).
 * Consequently the normalized solutions for the Monge–Ampère pair are exactly the normalized
@@ -58,18 +59,6 @@ namespace SmoothTwoForm
 
 variable {x : X}
 
-/-- **The top power of `χ + i ∂∂bar φ`.** On a Hermitian manifold, where `χ` has type (1,1) and
-`φ` is `C²`, the top power of `χ_φ = χ + i ∂∂bar φ` is `(∏ᵢ λᵢ[χ_φ])·κ^n`, for the eigenvalues
-`λ[χ_φ] = λ_κ[χ + i ∂∂bar φ](x)`. -/
-theorem Compatible.wedgePow_add_ddbarForm_eq_prod_smul
-    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
-    (hχ : ∀ u v : E, χ x ![I • u, I • v] = χ x ![u, v])
-    (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x) :
-    ((χ + ddbarForm E φ) x).wedgePow (finrank ℂ E) =
-      (∏ i, relEigenvalueFunction E κ χ φ x i) • (κ.val x).wedgePow (finrank ℂ E) := by
-  rw [← relEigenvalueFunction_add_ddbarForm κ χ hφ]
-  exact hκ.wedgePow_eq_prod_relEigenvalueFunction_smul fun u v ↦ by simp [hχ]
-
 /-- **The Monge–Ampère equation at a point.** On a Hermitian manifold of positive dimension `n`,
 where `χ` has type (1,1), `φ` is `C²` and the eigenvalues `λ[χ_φ]` of `χ_φ = χ + i ∂∂bar φ` have
 nonnegative product, `(∏ᵢ λᵢ[χ_φ])^{1/n} = y` for `y ≥ 0` exactly when `χ_φ^n = yⁿ·κ^n`. -/
@@ -82,15 +71,9 @@ theorem Compatible.prod_rpow_relEigenvalueFunction_eq_iff
     (∏ i, relEigenvalueFunction E κ χ φ x i) ^ (finrank ℂ E : ℝ)⁻¹ = y ↔
       ((χ + ddbarForm E φ) x).wedgePow (finrank ℂ E) =
         y ^ finrank ℂ E • (κ.val x).wedgePow (finrank ℂ E) := by
-  -- The top power `κ^n` of the Hermitian metric vanishes nowhere.
-  have hκn : (κ.val x).wedgePow (finrank ℂ E) ≠ 0 := by
-    have h := hκ.tames.isNondegenerate.volumeForm_apply_ne_zero (finrank_real_of_complex E) x
-    rw [← SmoothForm.wedgePow_apply, wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul,
-      Pi.smul_apply]
-    exact smul_ne_zero (by positivity) h
   rw [Real.rpow_inv_eq hprod hy (Nat.cast_ne_zero.2 hn), Real.rpow_natCast,
     hκ.wedgePow_add_ddbarForm_eq_prod_smul hχ hφ]
-  exact (smul_left_injective ℝ hκn).eq_iff.symm
+  exact (smul_left_injective ℝ (hκ.wedgePow_apply_ne_zero x)).eq_iff.symm
 
 end SmoothTwoForm
 
