@@ -189,7 +189,9 @@ def isoSuccTop (F : HNFiltration P E) [NeZero F.n] : F.obj (⊤ : Fin F.n).succ 
 when `P φ X` implies `P (φ + a) (X⟦a⟧)`: the steps and factors are shifted by `a`, the phases
 are increased by `a`, and the maps are shifted by `a` and multiplied by the sign `(-1) ^ a` of
 Mathlib's shift of triangles (`CategoryTheory.Pretriangulated.Triangle.shiftFunctor`). -/
-@[simps]
+-- `phase` is left out: its rewrite rule is `shift_phase_eq_add`, stated at the indices of the
+-- shifted filtration
+@[simps n obj isoTop mor factor]
 def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) :
     HNFiltration P (E⟦a⟧) where
   n := F.n
@@ -305,6 +307,7 @@ end snoc
 
 /-- The phases of `F.shift a hP` at its own indices: the phase at `j : Fin (F.shift a hP).n` is
 `φⱼ + a`, with `j` carried to `Fin F.n` along `HNFiltration.shift_n`. -/
+@[simp]
 lemma shift_phase_eq_add (F : HNFiltration P E) (a : ℤ)
     (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) (j : Fin (F.shift a hP).n) :
     (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
