@@ -177,6 +177,13 @@ theorem instMeasurableSpace_le_configMeasurableSpace [MeasurableSingletonClass S
         ((measurableSet_singleton a).preimage (measurable_pi_apply i)))
   simpa using h.comap_le
 
+/-- The empty configuration is a measurable singleton: its preimage on a tuple space is everything
+for `n = 0` and empty otherwise. -/
+theorem measurableSet_singleton_empty : MeasurableSet ({∅} : Set (Finset S)) := by
+  refine measurableSet_configMeasurableSpace_iff.2 fun n ↦ ?_
+  simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
+  by_cases hn : n = 0 <;> simp [hn]
+
 /-- For a measurable diagonal, the number of points of a configuration is measurable: on tuples it
 depends only on which entries coincide. -/
 @[fun_prop] theorem measurable_card [MeasurableEq S] : Measurable (Finset.card : Finset S → ℕ) := by
@@ -369,12 +376,7 @@ theorem poissonConfigLaw_of_measure_eq_zero (μ : Measure S) {W : Set S}
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ W {∅} = ENNReal.expNeg (μ W) := by
-  have hs : MeasurableSet[configMeasurableSpace] ({∅} : Set (Finset S)) := by
-    apply measurableSet_configMeasurableSpace_iff.mpr
-    intro n
-    simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
-    by_cases hn : n = 0 <;> simp [hn]
-  rw [poissonConfigLaw_apply μ W hs, tsum_eq_single 0]
+  rw [poissonConfigLaw_apply μ W measurableSet_singleton_empty, tsum_eq_single 0]
   · simp [Set.preimage]
   · intro n hn
     have hempty : toConfig (S := S) (n := n) ⁻¹' ({∅} : Set (Finset S)) = ∅ := by
