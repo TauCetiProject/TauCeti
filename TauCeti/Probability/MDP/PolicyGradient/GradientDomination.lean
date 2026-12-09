@@ -22,17 +22,19 @@ optimal.
 
 The directional derivative of `θ ↦ V^θ(μ)` at a policy `π` towards a table `πbar` with rows
 summing to one is `(1 - γ)⁻¹ ∑ s, d^π_μ s ∑ a, πbar s a * A^π s a`, by the policy gradient theorem
-(`TauCeti.MDP.fderiv_objective`). It is largest, for `μ ≥ 0`, at a table `πbar` that is greedy for
-the advantage `A^π`; the performance difference identity (`TauCeti.MDP.objective_sub_objective`)
-then bounds the gap by the same greedy advantages weighted by `d^{π'}_ρ`, and the comparison
-`d^π_ν ≥ (1 - γ) ν` for `ν = C μ ≥ 0` (`TauCeti.MDP.smul_le_visitation`) closes the bound.
+(`TauCeti.MDP.fderiv_objective`). For `μ ≥ 0`, its value towards a table `πbar` that is greedy for
+the advantage `A^π` is at least its value towards every policy, and is the largest one towards a
+policy when `πbar` is itself a policy. The performance difference identity
+(`TauCeti.MDP.objective_sub_objective`) then bounds the gap by the same greedy advantages
+weighted by `d^{π'}_ρ`, and the comparison `d^π_ν ≥ (1 - γ) ν` for `ν = C μ ≥ 0`
+(`TauCeti.MDP.smul_le_visitation`) closes the bound.
 
 ## Main results
 
 * `TauCeti.MDP.fderiv_objective_sub`: the directional derivative of `θ ↦ V^θ(μ)` at a policy
   towards a table `πbar` with rows summing to one.
-* `TauCeti.MDP.fderiv_objective_sub_le`: for `μ ≥ 0`, a table greedy for the advantage of `π`
-  maximises that directional derivative over the directions towards policies.
+* `TauCeti.MDP.fderiv_objective_sub_le`: for `μ ≥ 0`, the directional derivative towards a table
+  greedy for the advantage of `π` dominates the one towards every policy.
 * `TauCeti.MDP.objective_sub_objective_le_fderiv`: **gradient domination**, for a greedy `πbar`:
   if `d^{π'}_ρ ≤ C μ` and `ρ ≥ 0`, then
   `V^{π'}(ρ) - V^π(ρ) ≤ C / (1 - γ) * ∂_{πbar - π} V^π(μ)`.
@@ -76,10 +78,11 @@ theorem fderiv_objective_sub (hγ : γ < 1) (hπ : IsPolicy π) (hπbar : ∀ s,
   rw [← key, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun a _ ↦ by ring
 
-/-- For `μ ≥ 0`, a table `πbar` with rows summing to one that is greedy for the advantage of a
-policy `π` (at every state, its mean of `A^π s` dominates the advantage of every action)
-maximises the directional derivative of `θ ↦ V^θ(μ)` at `π` over the directions `σ - π` towards
-policies `σ`. -/
+/-- Let `μ ≥ 0` and let `πbar` be a table with rows summing to one that is greedy for the
+advantage of a policy `π` (at every state, its mean of `A^π s` dominates the advantage of every
+action). Then the directional derivative of `θ ↦ V^θ(μ)` at `π` towards `πbar` is at least the
+one towards every policy `σ`. It is the largest one towards a policy when `πbar` is itself a
+policy; in general `πbar` may have negative entries, and the bound may be strict. -/
 theorem fderiv_objective_sub_le (hγ : γ < 1) (hπ : IsPolicy π) {μ : S → ℝ} (hμ : 0 ≤ μ)
     (hπbar : ∀ s, ∑ a, πbar s a = 1)
     (hgreedy : ∀ s a, M.advantage γ π s a ≤ ∑ b, πbar s b * M.advantage γ π s b)
@@ -95,9 +98,10 @@ theorem fderiv_objective_sub_le (hγ : γ < 1) (hπ : IsPolicy π) {μ : S → �
 table `πbar` with rows summing to one that is greedy for the advantage of `π`,
 `V^{π'}(ρ) - V^π(ρ) ≤ C / (1 - γ) * ∂_{πbar - π} V^π(μ)`.
 
-For `μ ≥ 0` the directional derivative towards `πbar` is the largest one towards a policy
-(`TauCeti.MDP.fderiv_objective_sub_le`), and the least admissible `C`, when `μ` has full support,
-is the distribution mismatch coefficient `max_s d^{π'}_ρ s / μ s`. -/
+For `μ ≥ 0` the directional derivative towards `πbar` is at least the one towards every policy
+(`TauCeti.MDP.fderiv_objective_sub_le`), so it is the largest one when `πbar` is a policy. The
+least admissible `C`, when `μ` has full support, is the distribution mismatch coefficient
+`max_s d^{π'}_ρ s / μ s`. -/
 theorem objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ : S → ℝ} (hρ : 0 ≤ ρ)
     (hπ : IsPolicy π) (hπ' : IsPolicy π') (hπbar : ∀ s, ∑ a, πbar s a = 1)
     (hgreedy : ∀ s a, M.advantage γ π s a ≤ ∑ b, πbar s b * M.advantage γ π s b) {C : ℝ}
