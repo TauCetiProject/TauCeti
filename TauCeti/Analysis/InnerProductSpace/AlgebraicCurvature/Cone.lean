@@ -249,22 +249,23 @@ theorem mem_twoNonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V} :
       0 ≤ ⟪curvatureEndomorphism r.val ω₁, ω₁⟫ + ⟪curvatureEndomorphism r.val ω₂, ω₂⟫ := by
   simp [twoNonnegCurvatureOperatorCone, curvatureOperatorEvalL_apply]
 
+/-- The diagonal evaluation `r ↦ Φ r u u` on algebraic curvature tensors, as a continuous linear
+functional. -/
+private def diagonalEvalL (Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V) (u : V) :
+    algebraicCurvatureSubmodule V →L[ℝ] ℝ :=
+  (LinearMap.toContinuousLinearMap (LinearMap.applyₗ u ∘ₗ LinearMap.applyₗ u ∘ₗ Φ)).comp
+    (algebraicCurvatureSubmodule V).subtypeL
+
+private theorem diagonalEvalL_apply (Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V) (u : V)
+    (r : algebraicCurvatureSubmodule V) : diagonalEvalL Φ u r = Φ r.val u u := by
+  simp [diagonalEvalL]
+
 /-- The cone of algebraic curvature tensors whose image under a linear map `Φ` to bilinear forms
 is nonnegative on the diagonal: `Φ r u u ≥ 0` for all `u`. It is the intersection of the closed
 half-spaces `{r | 0 ≤ Φ r u u}`. The nonnegative-Ricci cone is the case `Φ = ricci`. -/
 def nonnegDiagonalCone (Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V) :
     ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ u : V, (ProperCone.positive ℝ ℝ).comap
-    ((LinearMap.toContinuousLinearMap (LinearMap.applyₗ u ∘ₗ LinearMap.applyₗ u ∘ₗ Φ)).comp
-      (algebraicCurvatureSubmodule V).subtypeL)
-
-/-- The cone `nonnegDiagonalCone Φ` is the infimum of the closed half-spaces `{r | 0 ≤ Φ r u u}`,
-so a cone lies in it exactly when it lies in each of them. -/
-theorem nonnegDiagonalCone_def (Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V) :
-    nonnegDiagonalCone Φ = ⨅ u : V, (ProperCone.positive ℝ ℝ).comap
-      ((LinearMap.toContinuousLinearMap (LinearMap.applyₗ u ∘ₗ LinearMap.applyₗ u ∘ₗ Φ)).comp
-        (algebraicCurvatureSubmodule V).subtypeL) :=
-  (rfl)
+  ⨅ u : V, (ProperCone.positive ℝ ℝ).comap (diagonalEvalL Φ u)
 
 /-- Membership in `nonnegDiagonalCone Φ` is nonnegativity of the image form on every diagonal
 pair: `0 ≤ Φ r u u` for all `u`. -/
@@ -272,7 +273,7 @@ pair: `0 ≤ Φ r u u` for all `u`. -/
 theorem mem_nonnegDiagonalCone {Φ : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V}
     {r : algebraicCurvatureSubmodule V} :
     r ∈ nonnegDiagonalCone Φ ↔ ∀ u, 0 ≤ Φ r.val u u := by
-  simp [nonnegDiagonalCone]
+  simp [nonnegDiagonalCone, diagonalEvalL_apply]
 
 /-- A cone lies in `nonnegDiagonalCone Φ` exactly when the image form of each of its members is
 nonnegative on the diagonal. -/
@@ -659,27 +660,22 @@ theorem mem_interior_nonnegDiagonalCone {Φ : FourTensor V →ₗ[ℝ] LinearMap
     {r : algebraicCurvatureSubmodule V} :
     r ∈ interior (nonnegDiagonalCone Φ : Set (algebraicCurvatureSubmodule V)) ↔
       ∀ u, u ≠ 0 → 0 < Φ r.val u u := by
-  set φ : V → algebraicCurvatureSubmodule V →L[ℝ] ℝ := fun u ↦
-    (LinearMap.toContinuousLinearMap (LinearMap.applyₗ u ∘ₗ LinearMap.applyₗ u ∘ₗ Φ)).comp
-      (algebraicCurvatureSubmodule V).subtypeL
-  have hφ_apply (u : V) (q : algebraicCurvatureSubmodule V) : φ u q = Φ q.val u u := by
-    simp [φ]
   have hset : (nonnegDiagonalCone Φ : Set (algebraicCurvatureSubmodule V)) =
-      {q | ∀ u, 0 ≤ φ u q} := by
+      {q | ∀ u, 0 ≤ diagonalEvalL Φ u q} := by
     ext q
-    simp only [SetLike.mem_coe, mem_nonnegDiagonalCone, Set.mem_ofPred_eq, hφ_apply]
+    simp only [SetLike.mem_coe, mem_nonnegDiagonalCone, Set.mem_ofPred_eq, diagonalEvalL_apply]
   rw [hset, interior_setOf_forall_nonneg_apply (E := algebraicCurvatureSubmodule V)
     (continuous_clm_apply.mpr fun q ↦ by
-      simp only [hφ_apply, ← LinearMap.toContinuousBilinearMap_apply]
+      simp only [diagonalEvalL_apply, ← LinearMap.toContinuousBilinearMap_apply]
       exact ((Φ q.val).toContinuousBilinearMap.continuous).clm_apply continuous_id)
     (fun c u ↦ by
       ext q
-      simp only [hφ_apply, map_smul, LinearMap.smul_apply, smul_apply, smul_eq_mul]
+      simp only [diagonalEvalL_apply, map_smul, LinearMap.smul_apply, smul_apply, smul_eq_mul]
       ring)
     fun u hu h ↦ by
       obtain ⟨q, hq⟩ := hΦ u hu
-      exact hq (by simpa only [hφ_apply, zero_apply] using congr($h q))]
-  simp only [Set.mem_ofPred_eq, hφ_apply]
+      exact hq (by simpa only [diagonalEvalL_apply, zero_apply] using congr($h q))]
+  simp only [Set.mem_ofPred_eq, diagonalEvalL_apply]
 
 /-- Outside dimension one, an algebraic curvature tensor lies in the interior of the
 nonnegative-Ricci cone exactly when its Ricci contraction is positive definite. In dimension one
