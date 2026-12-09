@@ -29,7 +29,9 @@ the q-Pochhammer product `TauCeti.qPochhammer t t k`, and for `k ≤ n` the fact
 `[n k]_t (t;t)_k (t;t)_(n-k) = (t;t)_n`. Over a field these give the classical quotient formula
 `[n k]_t = ∏_{i=1}^{k} (1 - t^(n-k+i)) / (1 - t^i)` for `k ≤ n`, whenever its denominators are
 nonzero. The factorial form, applied in the domain `ℤ[t]`, gives the symmetry
-`[n n-k] = [n k]`.
+`[n n-k] = [n k]`. Over every commutative semiring the factorial form also holds with the
+q-factorials `[m]_t! = ∏_{d=1}^{m} (1 + t + ⋯ + t^(d-1))` of `TauCeti.qFactorial`:
+`[n k]_t [k]_t! [n-k]_t! = [n]_t!` for `k ≤ n`.
 
 The Gaussian coefficient is the non-symmetric normalization of `TauCeti.quantumBinomial`; the
 comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
@@ -54,6 +56,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
+* `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
+  `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
 * `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
   `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k` over every commutative semiring.
@@ -349,45 +353,28 @@ theorem gaussianBinomial_one_sq {R : Type*} [CommSemiring R] (t : R) (n : ℕ) :
       _ = _ := by rw [h₁, hb]
 
 /-- The factorial form of the Gaussian binomial over a commutative semiring: for `k ≤ n`,
-`[n k]_t [k]_t! [n-k]_t! = [n]_t!`, with the q-factorials `[m]_t! = ∏_{d ≤ m} (1 + t + ⋯ + t^(d-1))`
-of `TauCeti.qFactorial`. -/
+`[n k]_t [k]_t! [n-k]_t! = [n]_t!`, with the q-factorials
+`[m]_t! = ∏_{d=1}^{m} (1 + t + ⋯ + t^(d-1))` of `TauCeti.qFactorial`. -/
 theorem gaussianBinomial_mul_qFactorial_mul_qFactorial {R : Type*} [CommSemiring R] (t : R)
     {n k : ℕ} (h : k ≤ n) :
     gaussianBinomial t n k * qFactorial t k * qFactorial t (n - k) = qFactorial t n := by
-  induction n generalizing k with
-  | zero => simp [Nat.le_zero.1 h]
-  | succ n ih =>
-    rcases k with _ | k
-    · simp
-    rcases (Nat.succ_le_succ_iff.1 h).lt_or_eq with hk | rfl
-    · -- Split `[n-k]_t! = [d]_t! [d+1]_t` and use the recursion
-      -- `[n+1 k+1] = [n k] + t^(k+1) [n k+1]`.
-      obtain ⟨d, hd⟩ : ∃ d, n - k = d + 1 := ⟨n - k - 1, by omega⟩
-      have e₁ := ih hk.le
-      have e₂ := ih hk
-      rw [hd, qFactorial_succ] at e₁
-      rw [show n - (k + 1) = d by omega, qFactorial_succ] at e₂
-      rw [gaussianBinomial_succ_succ, Nat.succ_sub_succ, hd, qFactorial_succ, qFactorial_succ,
-        qFactorial_succ, show n + 1 = k + 1 + (d + 1) by omega]
-      calc (gaussianBinomial t n k + t ^ (k + 1) * gaussianBinomial t n (k + 1)) *
-            (qFactorial t k * ∑ j ∈ range (k + 1), t ^ j) *
-            (qFactorial t d * ∑ j ∈ range (d + 1), t ^ j)
-          = gaussianBinomial t n k * qFactorial t k * (qFactorial t d *
-              ∑ j ∈ range (d + 1), t ^ j) * ∑ j ∈ range (k + 1), t ^ j +
-            t ^ (k + 1) * (gaussianBinomial t n (k + 1) * (qFactorial t k *
-              ∑ j ∈ range (k + 1), t ^ j) * qFactorial t d) * ∑ j ∈ range (d + 1), t ^ j := by
-            ring
-        _ = qFactorial t n * (∑ j ∈ range (k + 1), t ^ j +
-              t ^ (k + 1) * ∑ j ∈ range (d + 1), t ^ j) := by
-            rw [e₁, e₂]
-            ring
-        _ = qFactorial t n * ∑ j ∈ range (k + 1 + (d + 1)), t ^ j := by
-            rw [sum_range_add (fun j ↦ t ^ j) (k + 1) (d + 1), mul_sum]
-            simp only [pow_add]
-    · rw [gaussianBinomial_succ_succ, gaussianBinomial_self,
-        gaussianBinomial_eq_zero_of_lt t (Nat.lt_succ_self _), Nat.sub_self, qFactorial_zero,
-        qFactorial_succ]
-      ring
+  -- It suffices to treat the variable of `ℕ[t]`, and then the variable of the domain `ℤ[t]`. There
+  -- `(1 - t)^m [m]_t! = (t;t)_m` turns the identity into the q-Pochhammer factorial form, after
+  -- multiplication by the nonzero `(1 - t)^n`.
+  suffices hX : gaussianBinomial (X : ℕ[X]) n k * qFactorial X k * qFactorial X (n - k) =
+      qFactorial X n by
+    simpa only [map_mul, map_gaussianBinomial, map_qFactorial, aeval_X] using
+      congrArg (aeval t) hX
+  apply map_injective (Nat.castRingHom ℤ) Nat.cast_injective
+  rw [← coe_mapRingHom]
+  simp only [map_mul, map_gaussianBinomial, map_qFactorial, coe_mapRingHom, map_X]
+  have hne : (1 - X : ℤ[X]) ^ n ≠ 0 := pow_ne_zero _ fun h0 ↦ by simpa using congrArg (eval 0) h0
+  refine mul_left_cancel₀ hne ?_
+  have e := gaussianBinomial_mul_qPochhammer_mul_qPochhammer (X : ℤ[X]) h
+  rw [← one_sub_pow_mul_qFactorial, ← one_sub_pow_mul_qFactorial,
+    ← one_sub_pow_mul_qFactorial] at e
+  rw [← e, ← pow_mul_pow_sub _ h]
+  ring
 
 /-- The mirrored successor recursion `[n+1 k+1] = t^(n-k) [n k] + [n k+1]`. -/
 theorem gaussianPoly_succ_succ' (n k : ℕ) :

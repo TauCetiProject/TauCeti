@@ -83,7 +83,7 @@ private theorem card_filter_removeAt_add (s : Fin (n + 1) → β) (p : Fin (n + 
     card_nbij' (swap 0 p) (swap 0 p) (fun i hi ↦ by simpa using hi) (fun i hi ↦ by simpa using hi)
       (fun i _ ↦ swap_apply_self 0 p i) fun i _ ↦ swap_apply_self 0 p i
   rw [h, Fin.card_filter_univ_succ', swap_apply_left, add_comm]
-  rfl
+  simp [removeAt]
 
 /-- Moving the letter at `p` to the front and permuting the other letters by `e` adds the
 `#{i | s i < s p}` inversions of that letter to the inversions of the rearrangement of the
@@ -222,12 +222,6 @@ theorem sum_pow_card_inversions_comp (t : R) (s : Fin n → β) :
     prod_mul_distrib] at hB
   have hA := sum_pow_card_inversions_comp_mul_prod_qFactorial (Polynomial.X : Polynomial ℕ) s
   rw [← hB, ← smul_mul_assoc] at hA
-  refine mul_right_cancel₀ (prod_ne_zero_iff.2 fun a _ ↦ ?_) hA
-  -- A q-factorial in `ℕ[t]` is nonzero: its value at `t = 1` is a factorial.
-  intro h0
-  have h1 := congrArg (Polynomial.eval 1) h0
-  rw [← Polynomial.coe_evalRingHom, map_qFactorial, Polynomial.coe_evalRingHom,
-    Polynomial.eval_X, qFactorial_base_one, Polynomial.eval_zero] at h1
-  exact Nat.factorial_ne_zero _ h1
+  exact mul_right_cancel₀ (prod_ne_zero_iff.2 fun a _ ↦ qFactorial_X_ne_zero _) hA
 
 end TauCeti

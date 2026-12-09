@@ -599,6 +599,12 @@ theorem _root_.Polynomial.eval_qFactorial {R : Type*} [CommSemiring R] (a : R) (
     (n : ℕ) : (qFactorial q n).eval a = qFactorial (q.eval a) n :=
   TauCeti.map_qFactorial (evalRingHom a) q n
 
+/-- Over a nontrivial commutative semiring the q-factorial `[n]_X!` of the variable is a nonzero
+polynomial: its value at `0` is `1`. -/
+theorem qFactorial_X_ne_zero {R : Type*} [CommSemiring R] [Nontrivial R] (n : ℕ) :
+    qFactorial (X : R[X]) n ≠ 0 := fun h ↦ by
+  simpa using congrArg (eval 0) h
+
 /-- Coefficient change commutes with the finite q-Pochhammer product. -/
 @[simp]
 theorem _root_.Polynomial.map_qPochhammer {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)

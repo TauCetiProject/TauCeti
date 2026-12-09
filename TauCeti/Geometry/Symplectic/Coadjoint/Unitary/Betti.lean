@@ -348,8 +348,7 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_
   have h := prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum_X_pow k s
   have hinv (σ : Equiv.Perm (Fin n)) : #{p : Fin n × Fin n | p.1 < p.2 ∧ s (σ p.2) < s (σ p.1)} =
       #(Finset.univ.inversions (s ∘ σ)) := by
-    rw [Finset.inversions_univ]
-    rfl
+    simp [Finset.inversions_univ]
   simp only [Fintype.card_subtype, pow_mul, hinv] at h
   rw [sum_pow_card_inversions_comp] at h
   replace h := congrArg (fun p : ℕ[X] ↦ p.coeff j) (nsmul_right_injective
