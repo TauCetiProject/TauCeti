@@ -88,6 +88,25 @@ noncomputable def complEquiv {ν : YoungDiagram} (e : Fin (μ.rowLen 0) ≃ Fin 
     complEquiv e h S (e j) = Set.powersetCard.compl (by simpa using h j) (S j) :=
   Equiv.piCongr_apply_apply e _ S j
 
+/-- A row is in a target column exactly when it is absent from the source column. -/
+@[simp] theorem mem_complEquiv_apply_iff {ν : YoungDiagram}
+    (e : Fin (μ.rowLen 0) ≃ Fin (ν.rowLen 0)) (h : ∀ j, ν.colLen (e j) + μ.colLen j = N)
+    (S : ColumnStrictFilling N μ) (j' : Fin (ν.rowLen 0)) (x : Fin N) :
+    x ∈ complEquiv e h S j' ↔ x ∉ S (e.symm j') := by
+  obtain ⟨j, rfl⟩ := e.surjective j'
+  simpa only [complEquiv_apply_apply, Set.powersetCard.mem_compl] using
+    Iff.of_eq (congrArg (fun k ↦ x ∉ S k) (e.symm_apply_apply j).symm)
+
+/-- Inverting the column complement equivalence complements along the inverse matching. -/
+@[simp] theorem complEquiv_symm {ν : YoungDiagram} (e : Fin (μ.rowLen 0) ≃ Fin (ν.rowLen 0))
+    (h : ∀ j, ν.colLen (e j) + μ.colLen j = N) :
+    (complEquiv e h).symm = complEquiv e.symm (fun j' ↦ by
+      simpa [Nat.add_comm] using h (e.symm j')) := by
+  refine Equiv.ext fun T ↦ funext fun j ↦ SetLike.ext fun x ↦ ?_
+  rw [mem_complEquiv_apply_iff, complEquiv]
+  simp only [Equiv.piCongr_symm_apply, Set.powersetCard.compl_symm, Set.powersetCard.mem_compl,
+    Equiv.symm_symm]
+
 /-- The product of the shuffle signs of the columns, each listing the chosen rows before
 its complement. -/
 noncomputable def sign (S : ColumnStrictFilling N μ) : ℤˣ :=

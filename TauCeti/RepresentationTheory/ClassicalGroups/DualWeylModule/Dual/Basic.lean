@@ -140,13 +140,20 @@ noncomputable def complFilling (hrow : μ'.rowLen 0 = μ.rowLen 0)
     ColumnStrictFilling N μ ≃ ColumnStrictFilling N μ' :=
   ColumnStrictFilling.complEquiv (Fin.revPerm.trans (finCongr hrow.symm)) hcol
 
+/-- `complFilling` is the matched-column complement for column reversal. -/
+theorem complFilling_eq_complEquiv (hrow : μ'.rowLen 0 = μ.rowLen 0)
+    (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
+    complFilling hrow hcol = ColumnStrictFilling.complEquiv
+      (Fin.revPerm.trans (finCongr hrow.symm)) hcol := (rfl)
+
 /-- The row set at the reversed column is the complement of the original row set. -/
 theorem complFilling_apply_rev (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N)
     (S : ColumnStrictFilling N μ) (j : Fin (μ.rowLen 0)) :
     complFilling hrow hcol S (j.rev.cast hrow.symm) =
-      Set.powersetCard.compl (by rw [Fintype.card_fin]; exact hcol j) (S j) :=
-  ColumnStrictFilling.complEquiv_apply_apply (Fin.revPerm.trans (finCongr hrow.symm)) hcol S j
+      Set.powersetCard.compl (by rw [Fintype.card_fin]; exact hcol j) (S j) := by
+  rw [complFilling_eq_complEquiv hrow hcol]
+  exact ColumnStrictFilling.complEquiv_apply_apply (Fin.revPerm.trans (finCongr hrow.symm)) hcol S j
 
 /-- The row set at a target column complements the row set at the reversed source column. -/
 @[simp]
@@ -157,23 +164,28 @@ theorem complFilling_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
       Set.powersetCard.compl
         (by rw [Fintype.card_fin, Nat.add_comm]; exact compl_colLen_symm hrow hcol j')
         (S (j'.rev.cast hrow)) := by
-  have hj : (j'.rev.cast hrow).rev.cast hrow.symm = j' := by simp [← Fin.cast_rev]
   refine SetLike.ext fun x ↦ ?_
-  conv_lhs => rw [← hj, complFilling_apply_rev]
-  simp only [Set.powersetCard.mem_compl]
+  rw [complFilling_eq_complEquiv hrow hcol, ColumnStrictFilling.mem_complEquiv_apply_iff
+    (Fin.revPerm.trans (finCongr hrow.symm)) hcol, Set.powersetCard.mem_compl]
+  have hj : (Fin.revPerm.trans (finCongr hrow.symm)).symm j' = j'.rev.cast hrow := by
+    simp only [Equiv.symm_trans_apply, finCongr_symm_apply, Fin.revPerm_symm, Fin.revPerm_apply,
+      Fin.cast_rev]
+  exact Iff.of_eq (congrArg (fun k ↦ x ∉ S k) hj)
 
 /-- The inverse of `complFilling hrow hcol` is `complFilling` for the swapped diagrams. -/
 @[simp]
 theorem complFilling_symm (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
     (complFilling hrow hcol).symm = complFilling hrow.symm (compl_colLen_symm hrow hcol) := by
-  refine Equiv.ext fun T ↦ (complFilling hrow hcol).injective ?_
-  rw [Equiv.apply_symm_apply]
-  funext j
-  refine SetLike.ext fun x ↦ ?_
-  simp only [complFilling_apply, Set.powersetCard.mem_compl, not_not]
-  have hj : (j.rev.cast hrow).rev.cast hrow.symm = j := by simp [← Fin.cast_rev]
-  rw [hj]
+  have he : (Fin.revPerm.trans (finCongr hrow.symm)).symm =
+      Fin.revPerm.trans (finCongr hrow) := by
+    ext j'
+    simp only [Equiv.symm_trans_apply, Equiv.trans_apply, finCongr_symm_apply, finCongr_apply,
+      Fin.revPerm_symm, Fin.revPerm_apply, Fin.cast_rev]
+  rw [complFilling_eq_complEquiv hrow hcol,
+    ColumnStrictFilling.complEquiv_symm (Fin.revPerm.trans (finCongr hrow.symm)) hcol,
+    complFilling_eq_complEquiv hrow.symm (compl_colLen_symm hrow hcol)]
+  congr 1
 
 private theorem prod_col_rev (hrow : μ'.rowLen 0 = μ.rowLen 0) {M : Type*} [CommMonoid M]
     (f : Fin (μ'.rowLen 0) → M) :
@@ -232,12 +244,9 @@ theorem dualTensorMatrix_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
   classical
   rw [dualTensorMatrix, Matrix.smul_apply, Matrix.transpose_apply,
     tensorComplement_apply (R := ℤ) (Fin.revPerm.trans (finCongr hrow.symm)) hcol T S]
-  -- Fold the reversed-column equivalence so the two conditionals have the same test.
-  change (dualTensorNormalization hrow hcol : ℤ) *
-    (if complFilling hrow hcol S = T then (S.sign : ℤ) else 0) = _
+  rw [← complFilling_eq_complEquiv hrow hcol, smul_eq_mul]
   split_ifs
-  · rw [← Units.val_mul, ← dualTensorSign_eq_normalization_mul_sign]
-    rfl
+  · rw [Int.cast_id, ← Units.val_mul, ← dualTensorSign_eq_normalization_mul_sign, dualTensorSign]
   · exact mul_zero _
 
 private theorem dualTensorMatrix_map {R : Type*} [CommRing R] (hrow : μ'.rowLen 0 = μ.rowLen 0)
