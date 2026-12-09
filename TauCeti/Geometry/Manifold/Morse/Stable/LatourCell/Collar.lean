@@ -53,19 +53,20 @@ it supplies the local collars at the boundary points that stop at a critical poi
   boundary point, would have no collar.
 * **Local collars at a sink, in every index.** Let `z` be a critical point of index `0` and
   `w ∈ ∂Ū(x)` the half-trajectory that runs along an unbroken trajectory from `x` to `z` and stops
-  at `z`, a point of the interior of the face `L(x, z) × Ū(z)`, since `Ū(z)` is a point. The paths
-  of records along all the trajectories from `x` to `z` near that of `w` form a local collar at
-  `w`, an open embedding `U × [0, 1) → Ū(x)` of a neighbourhood `U` of `w` in `∂Ū(x)` meeting the
-  boundary only at depth `0`
+  at `z`, a point of the interior of the face `L(x, z) × Ū(z)`, since `Ū(z)` is a point. If the
+  levels `c i` are dense between `f z` and `f x`, the paths of records along all the trajectories
+  from `x` to `z` near that of `w` form a local collar at `w`, an open embedding
+  `U × [0, 1) → Ū(x)` of a neighbourhood `U` of `w` in `∂Ū(x)` meeting the boundary only at
+  depth `0`
   (`IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`). The paths
   depend continuously on the trajectory, also at depth `0`, because the trajectories through a
   compact part of the open stable manifold `W^s(z)` converge to `z` uniformly
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_flow_atTop_prod_principal`). Their image is open:
-  near `w` the cell is cut out by the reading on one level `c j₀` below `f x`, since the readings
-  on `c j₀` of the half-trajectories breaking above `c j₀` form a compact set of points on the
-  unstable manifolds of critical points below `x`, away from the reading of `w`. This is the local
-  collar of Brown's collaring theorem at these points. In index `1` every boundary point is of
-  this kind.
+  near `w` the cell is cut out by the reading on one level `c j₀` between `f z` and `f x`, which
+  the density of the levels supplies, since the readings on `c j₀` of the half-trajectories
+  breaking above `c j₀` form a compact set of points on the unstable manifolds of critical points
+  below `x`, away from the reading of `w`. This is the local collar of Brown's collaring theorem
+  at these points. In index `1` every boundary point is of this kind.
 
 From index `2` on the boundary has other points: the half-trajectories that stop at a critical
 point of positive index or at a point of its unstable manifold, and the corners where a
@@ -85,8 +86,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one`: the boundary of
   an index-one Latour cell is collared.
 * `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`: in every
-  index, the boundary of a Latour cell has a local collar at each half-trajectory that runs along
-  an unbroken trajectory into a critical point of index `0` and stops there.
+  index, if the levels are dense between `f z` and `f x`, the boundary of a Latour cell has a local
+  collar at each half-trajectory that runs along an unbroken trajectory into a critical point `z`
+  of index `0` and stops there.
 
 ## References
 
@@ -876,11 +878,11 @@ include h hf hc in
 /-- **The boundary of a Latour cell is locally collared at the half-trajectories stopping at a
 sink.** Let `z` be a critical point of index `0`, `a` an unbroken trajectory from `x` to `z`, and
 `w` the point of the boundary `∂Ū(x)` that follows `a` and stops at `z`, a point of the interior
-of the face at `z` (the Latour cell of `z` is a single point). Then the inclusion of the boundary
-is collared near `w`: there is an open neighbourhood `U` of `w` in `∂Ū(x)` with a collar, an open
-embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets the boundary only at
-depth `0`. This is the local collar of Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at
-these points, in every index.
+of the face at `z` (the Latour cell of `z` is a single point). If the levels `c i` are dense
+between `f z` and `f x`, then the inclusion of the boundary is collared near `w`: there is an open
+neighbourhood `U` of `w` in `∂Ū(x)` with a collar, an open embedding `U × [0, 1) → Ū(x)` which is
+the inclusion at depth `0` and meets the boundary only at depth `0`. This is the local collar of
+Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at these points, in every index.
 
 The collar runs each half-trajectory of `U`, which stops at `z` after a trajectory through a point
 `q` on a level `c j₀` below `f x`, back up that trajectory: at depth `s ∈ (0, 1)` it is the
