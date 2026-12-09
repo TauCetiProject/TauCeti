@@ -1,0 +1,419 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
+public import Mathlib.Geometry.Manifold.Sheaf.Smooth
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+public import TauCeti.Geometry.Manifold.NonabelianCechH1
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
+
+/-!
+# Cocycles of an abelian Lie group as Čech cocycles
+
+Let `G` be a commutative `C^n` Lie group, written multiplicatively, and let `U : ι → Opens B` be a
+family of opens of a manifold `B`. The `C^n` functions from the opens of `B` to `G`, under
+pointwise multiplication and read additively, form a presheaf of `ℤ`-modules
+`TauCeti.contMDiffAdditivePresheaf IB IG n B G`, whose sections over `W` are
+`Additive C^n⟮IB, W; IG, G⟯`. Its Čech complex `(cechComplexFunctor U).obj _` is Mathlib's native
+complex on ordered tuples of indices.
+
+For commutative `G`, the cocycle condition `c j k * c i j = c i k` of a `C^n` group cocycle
+(`TauCeti.IsContMDiffGroupCocycle`) is, additively, the Čech cocycle condition
+`c j k - c i k + c i j = 0`, and a change `c' i j = (h j)⁻¹ * c i j * h i` of the trivializations
+(`TauCeti.IsContMDiffCohomologous`) changes `c` by the Čech coboundary of `h`. Hence restricting
+each `c i j` to `U i ∩ U j` gives a Čech one-cocycle
+(`TauCeti.IsContMDiffGroupCocycle.cechCocycle`), and taking its class identifies the nonabelian
+Čech `H¹` of the cover with the degree one cohomology of the Čech complex
+(`TauCeti.NonabelianCechH1.cechHomologyEquiv`). The identification sends the base point to zero
+and commutes with refinement of covers
+(`TauCeti.NonabelianCechH1.toCechHomology_refine`).
+
+Since `TauCeti.NonabelianCechH1` classifies the principal `G`-bundles trivialized over the cover
+(`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant`), this
+identifies those bundles, up to isomorphism, with degree one Čech classes of the cover with
+coefficients in the `C^n` functions to `G`. For `n = ∞`, forgetting the `ℤ`-module structure
+identifies this cohomology with the Čech cohomology of Mathlib's sheaf `smoothSheafCommGroup`,
+read additively (`TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv`), so the class
+of a smooth cocycle lands there (`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv`). For `G` the
+circle, this is the group on which the connecting map of the smooth exponential sequence
+`0 → ℤ → C^∞(-, ℝ) → C^∞(-, Circle) → 0` acts, and the image of the class of the transition
+functions of a circle bundle is its first Chern class, up to the sign convention.
+
+The construction of a global function from a section over an open set, needed to go back from
+Čech cochains to `TauCeti.IsContMDiffGroupCocycle`, extends the section by `1` outside the open
+set (`ContMDiffMap.contMDiffOn_extend`); the extension is irrelevant, since the cocycle conditions
+only constrain the values on the overlaps.
+
+## Main definitions
+
+* `TauCeti.contMDiffAdditivePresheaf IB IG n B G`: the presheaf of `ℤ`-modules of `C^n` functions
+  to `G`, written additively.
+* `TauCeti.IsContMDiffGroupCocycle.cechCocycle`: a `C^n` cocycle as a Čech one-cocycle.
+* `TauCeti.NonabelianCechH1.toCechHomology`: the class of a `C^n` cocycle in degree one Čech
+  cohomology.
+* `TauCeti.NonabelianCechH1.cechHomologyEquiv`: the bijection between the nonabelian Čech `H¹`
+  and degree one Čech cohomology.
+* `TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv`: for `n = ∞`, the Čech
+  cohomology of the presheaf of `ℤ`-modules is that of `smoothSheafCommGroup`, read additively.
+* `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv`: the bijection between the nonabelian Čech
+  `H¹` of smooth cocycles and degree one Čech cohomology of `smoothSheafCommGroup`.
+
+## Main results
+
+* `TauCeti.NonabelianCechH1.toCechHomology_bijective`: the class map is a bijection.
+* `TauCeti.NonabelianCechH1.toCechHomology_eq_zero_iff`: a class maps to zero exactly when it is
+  the base point.
+* `TauCeti.NonabelianCechH1.toCechHomology_refine`: the class map commutes with refinement.
+
+## References
+
+* F. Hirzebruch, *Topological Methods in Algebraic Geometry*, Springer, 1966, §3.1 (the first
+  cohomology set of a covering with coefficients in a sheaf of groups, which for a sheaf of
+  abelian groups is the first Čech cohomology group).
+-/
+
+public noncomputable section
+
+open CategoryTheory Opposite Set TopologicalSpace
+open TauCeti.Topology.CechOne
+open scoped Manifold ContDiff
+
+universe u
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB}
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*} [TopologicalSpace HG]
+  {IG : ModelWithCorners 𝕜 EG HG} {n : ℕ∞ω}
+  {B : Type u} [TopologicalSpace B] [ChartedSpace HB B]
+  {G : Type u} [CommGroup G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG n G]
+
+/-! ### The presheaf of `C^n` functions to `G` -/
+
+variable (IB IG n B G) in
+/-- **The presheaf of `C^n` functions to a commutative Lie group `G`, as `ℤ`-modules.** Its
+sections over an open `W` are the `C^n` functions `W → G` under pointwise multiplication, written
+additively as `Additive C^n⟮IB, W; IG, G⟯`, and its restriction maps restrict functions. -/
+def contMDiffAdditivePresheaf : (Opens (TopCat.of B))ᵒᵖ ⥤ ModuleCat.{u} ℤ where
+  obj W := ModuleCat.of ℤ (Additive C^n⟮IB, (unop W : Opens B); IG, G⟯)
+  map h := ModuleCat.ofHom
+    (MonoidHom.toAdditive (ContMDiffMap.restrictMonoidHom IB IG G (leOfHom h.unop))).toIntLinearMap
+
+namespace contMDiffAdditivePresheaf
+
+variable {W : Opens (TopCat.of B)}
+
+/-- The value at a point of a section of `TauCeti.contMDiffAdditivePresheaf`. -/
+def eval (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) : G :=
+  Additive.toMul (α := C^n⟮IB, (W : Opens B); IG, G⟯) f x
+
+/-- Sections of `TauCeti.contMDiffAdditivePresheaf` are determined by their values. -/
+@[ext]
+theorem ext {f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)}
+    (h : ∀ x, eval f x = eval g x) : f = g :=
+  Additive.toMul.injective (ContMDiffMap.ext h)
+
+@[simp]
+theorem eval_zero (x : W) : eval (0 : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) x = 1 :=
+  (rfl)
+
+@[simp]
+theorem eval_add (f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) :
+    eval (f + g) x = eval f x * eval g x :=
+  (rfl)
+
+@[simp]
+theorem eval_neg (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) :
+    eval (-f) x = (eval f x)⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem eval_sub (f g : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W) :
+    eval (f - g) x = eval f x / eval g x :=
+  (rfl)
+
+/-- Restriction of sections is restriction of functions. -/
+@[simp]
+theorem eval_map {W' : Opens (TopCat.of B)} (h : W' ⟶ W)
+    (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) (x : W') :
+    eval ((contMDiffAdditivePresheaf IB IG n B G).map h.op f) x =
+      eval f (inclusion (leOfHom h) x) :=
+  (rfl)
+
+/-- A section, extended by `1` outside its domain, is a function which is `C^n` on the domain. -/
+theorem contMDiffOn_extend_eval (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) :
+    ContMDiffOn IB IG n (Function.extend Subtype.val (eval f) 1) W :=
+  ContMDiffMap.contMDiffOn_extend (W : Opens B) (Additive.toMul f) 1
+
+/-- The section over an open `W` given by a function which is `C^n` on `W`. -/
+def ofContMDiffOn (W : Opens (TopCat.of B)) (f : B → G) (hf : ContMDiffOn IB IG n f W) :
+    (contMDiffAdditivePresheaf IB IG n B G).obj (op W) :=
+  Additive.ofMul ⟨fun x ↦ f x, hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property⟩
+
+@[simp]
+theorem eval_ofContMDiffOn (f : B → G) (hf : ContMDiffOn IB IG n f W) (x : W) :
+    eval (ofContMDiffOn W f hf) x = f x :=
+  (rfl)
+
+/-- Every section is the section given by its extension by `1` outside its domain. -/
+theorem ofContMDiffOn_extend_eval (f : (contMDiffAdditivePresheaf IB IG n B G).obj (op W)) :
+    ofContMDiffOn W (Function.extend Subtype.val (eval f) 1) (contMDiffOn_extend_eval f) = f := by
+  ext x
+  rw [eval_ofContMDiffOn, Subtype.val_injective.extend_apply]
+
+end contMDiffAdditivePresheaf
+
+open contMDiffAdditivePresheaf
+
+/-! ### `C^n` cocycles as Čech cocycles -/
+
+variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {c c' : ι → ι → B → G}
+
+/-- **A `C^n` cocycle of a commutative Lie group is a Čech cocycle.** The restrictions of the
+`c i j` to the overlaps `U i ∩ U j` form a one-cocycle of the presheaf of `C^n` functions to `G`:
+the multiplicative cocycle identity `c j k * c i j = c i k` is the additive Čech identity
+`c j k - c i k + c i j = 0`. -/
+def IsContMDiffGroupCocycle.cechCocycle
+    (hc : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c) :
+    cocycles₁ (contMDiffAdditivePresheaf IB IG n B G) U :=
+  ⟨fun i j ↦ ofContMDiffOn (U i ⊓ U j) (c i j) (hc.contMDiffOn i j), by
+    rw [mem_cocycles₁_iff]
+    intro i j k
+    ext x
+    rw [eval_add, eval_sub, eval_map, eval_map, eval_map, eval_ofContMDiffOn, eval_ofContMDiffOn,
+      eval_ofContMDiffOn, eval_zero, div_mul_eq_mul_div, div_eq_one]
+    exact hc.mul_eq i j k x x.property⟩
+
+@[simp]
+theorem IsContMDiffGroupCocycle.eval_cechCocycle
+    (hc : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c) (i j : ι) (x : ↥(U i ⊓ U j)) :
+    eval (hc.cechCocycle.val i j) x = c i j x :=
+  (rfl)
+
+/-- The value at `b ∈ U i ∩ U j` of the extension by `1` of the component `c i j` of a Čech
+cochain. -/
+private lemma extend_eval_apply (c : ∀ i j : ι, (contMDiffAdditivePresheaf IB IG n B G).obj
+    (op (U i ⊓ U j))) {i j : ι} {b : B} (hb : b ∈ U i ⊓ U j) :
+    Function.extend Subtype.val (eval (c i j)) 1 b = eval (c i j) ⟨b, hb⟩ :=
+  Subtype.val_injective.extend_apply (eval (c i j)) 1 ⟨b, hb⟩
+
+/-- **A Čech one-cocycle is a `C^n` cocycle.** The sections of a Čech one-cocycle of the presheaf
+of `C^n` functions to `G`, extended by `1` outside the overlaps, form a `C^n` cocycle. -/
+theorem isContMDiffGroupCocycle_extend (c : cocycles₁ (contMDiffAdditivePresheaf IB IG n B G) U) :
+    IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B))
+      fun i j ↦ Function.extend Subtype.val (eval (c.val i j)) 1 where
+  mul_eq i j k b hb := by
+    have h := congrArg (eval · ⟨b, hb⟩) ((mem_cocycles₁_iff _ U).1 c.property i j k)
+    dsimp only at h
+    rw [eval_add, eval_sub, eval_map, eval_map, eval_map, eval_zero, div_mul_eq_mul_div,
+      div_eq_one] at h
+    rw [extend_eval_apply _ ⟨hb.1.2, hb.2⟩, extend_eval_apply _ hb.1,
+      extend_eval_apply _ ⟨hb.1.1, hb.2⟩]
+    exact h
+  contMDiffOn i j := contMDiffOn_extend_eval _
+
+/-- The Čech cocycle of the `C^n` cocycle obtained from a Čech cocycle by extension by `1` is the
+Čech cocycle itself. -/
+@[simp]
+theorem cechCocycle_isContMDiffGroupCocycle_extend
+    (c : cocycles₁ (contMDiffAdditivePresheaf IB IG n B G) U) :
+    (isContMDiffGroupCocycle_extend c).cechCocycle = c :=
+  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ ofContMDiffOn_extend_eval _
+
+/-- **Cohomologous cocycles are Čech-cohomologous.** Two `C^n` cocycles of a commutative Lie group
+are `C^n`-cohomologous exactly when their Čech cocycles differ by the Čech coboundary of a
+zero-cochain: `c' i j = (h j)⁻¹ * c i j * h i` reads `c - c' = d₀₁ h` additively. -/
+theorem isContMDiffCohomologous_iff_exists_d₀₁_eq
+    (hc : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c)
+    (hc' : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c') :
+    IsContMDiffCohomologous IB IG n (fun i ↦ (U i : Set B)) c c' ↔
+      ∃ b, d₀₁ (contMDiffAdditivePresheaf IB IG n B G) U b =
+        hc.cechCocycle.val - hc'.cechCocycle.val := by
+  rw [isContMDiffCohomologous_iff]
+  constructor
+  · rintro ⟨h, hh, hcc'⟩
+    refine ⟨fun i ↦ ofContMDiffOn (U i) (h i) (hh i), funext fun i ↦ funext fun j ↦ ?_⟩
+    ext x
+    rw [d₀₁_apply, Pi.sub_apply, Pi.sub_apply, eval_sub, eval_sub, eval_map, eval_map,
+      eval_ofContMDiffOn, eval_ofContMDiffOn, IsContMDiffGroupCocycle.eval_cechCocycle,
+      IsContMDiffGroupCocycle.eval_cechCocycle, hcc' i j x x.property, div_eq_div_iff_mul_eq_mul,
+      mul_assoc, mul_inv_cancel_left, mul_comm]
+  · rintro ⟨b, hb⟩
+    refine ⟨fun i ↦ Function.extend Subtype.val (eval (b i)) 1,
+      fun i ↦ contMDiffOn_extend_eval (b i), fun i j x hx ↦ ?_⟩
+    have h := congrArg (eval · ⟨x, hx⟩) (congrFun (congrFun hb i) j)
+    dsimp only at h
+    rw [d₀₁_apply, Pi.sub_apply, Pi.sub_apply, eval_sub, eval_sub, eval_map, eval_map,
+      IsContMDiffGroupCocycle.eval_cechCocycle, IsContMDiffGroupCocycle.eval_cechCocycle,
+      div_eq_div_iff_mul_eq_mul] at h
+    dsimp only
+    rw [Subtype.val_injective.extend_apply (eval (b j)) 1 ⟨x, hx.2⟩,
+      Subtype.val_injective.extend_apply (eval (b i)) 1 ⟨x, hx.1⟩, mul_assoc,
+      eq_inv_mul_iff_mul_eq]
+    exact h
+
+/-! ### The class map -/
+
+namespace NonabelianCechH1
+
+variable (U) in
+/-- **The class of a `C^n` cocycle of a commutative Lie group in degree one Čech cohomology** of
+the presheaf of `C^n` functions to `G`. -/
+def toCechHomology :
+    NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B)) →
+      ((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG n B G)).homology 1 :=
+  lift (fun _ hc ↦ toHomology _ U hc.cechCocycle) fun _ _ hc hc' h ↦
+    (toHomology_eq_iff _ U _ _).2 ((isContMDiffCohomologous_iff_exists_d₀₁_eq hc hc').1 h)
+
+@[simp]
+theorem toCechHomology_mk (hc : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c) :
+    toCechHomology U (mk c hc) = toHomology _ U hc.cechCocycle :=
+  lift_mk _ _ c hc
+
+variable (IB IG n G U)
+
+theorem toCechHomology_injective : Function.Injective (toCechHomology (IB := IB) (IG := IG)
+    (n := n) (G := G) U) := by
+  intro x y
+  induction x using ind with | mk c hc => ?_
+  induction y using ind with | mk c' hc' => ?_
+  rw [toCechHomology_mk, toCechHomology_mk, toHomology_eq_iff, mk_eq_mk_iff]
+  exact (isContMDiffCohomologous_iff_exists_d₀₁_eq hc hc').2
+
+theorem toCechHomology_surjective : Function.Surjective (toCechHomology (IB := IB) (IG := IG)
+    (n := n) (G := G) U) := by
+  intro z
+  obtain ⟨c, rfl⟩ := toHomology_surjective _ U z
+  exact ⟨mk _ (isContMDiffGroupCocycle_extend c), by
+    rw [toCechHomology_mk, cechCocycle_isContMDiffGroupCocycle_extend]⟩
+
+/-- **The nonabelian Čech `H¹` of a commutative Lie group is degree one Čech cohomology**: the
+class map `TauCeti.NonabelianCechH1.toCechHomology` is a bijection. -/
+theorem toCechHomology_bijective : Function.Bijective (toCechHomology (IB := IB) (IG := IG)
+    (n := n) (G := G) U) :=
+  ⟨toCechHomology_injective IB IG n G U, toCechHomology_surjective IB IG n G U⟩
+
+variable {IB IG n G U}
+
+/-- The base point maps to zero. -/
+@[simp]
+theorem toCechHomology_one :
+    toCechHomology U (1 : NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B))) = 0 := by
+  rw [one_def, toCechHomology_mk, ← (toHomology _ U).map_zero]
+  refine congrArg _ <| Subtype.ext <| funext fun i ↦ funext fun j ↦ ?_
+  ext x
+  rw [IsContMDiffGroupCocycle.eval_cechCocycle, ZeroMemClass.coe_zero, Pi.zero_apply,
+    Pi.zero_apply, eval_zero]
+
+/-- A class maps to zero exactly when it is the base point. -/
+@[simp]
+theorem toCechHomology_eq_zero_iff {x : NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B))} :
+    toCechHomology U x = 0 ↔ x = 1 := by
+  rw [← toCechHomology_one, (toCechHomology_injective IB IG n G U).eq_iff]
+
+variable (U) in
+/-- **The nonabelian Čech `H¹` of a commutative Lie group as degree one Čech cohomology.** For a
+commutative `C^n` Lie group `G`, taking Čech cocycles identifies the `C^n` cocycles modulo
+`C^n` coboundaries with the degree one cohomology of the Čech complex of the presheaf of `C^n`
+functions to `G`. -/
+def cechHomologyEquiv :
+    NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B)) ≃
+      ((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG n B G)).homology 1 :=
+  Equiv.ofBijective _ (toCechHomology_bijective IB IG n G U)
+
+@[simp]
+theorem cechHomologyEquiv_apply (x : NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B))) :
+    cechHomologyEquiv U x = toCechHomology U x :=
+  (rfl)
+
+/-- **The class map commutes with refinement.** For a refinement `φ` of `U` by `V`, the class of
+the refined cocycle is the image of the class under the map on Čech cohomology induced by `φ`. -/
+theorem toCechHomology_refine {κ : Type u} {V : κ → Opens (TopCat.of B)}
+    (φ : Limits.FormalCoproduct.mk _ V ⟶ Limits.FormalCoproduct.mk _ U)
+    (x : NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B))) :
+    toCechHomology V (refine φ.f (fun k ↦ leOfHom (φ.φ k)) x) =
+      HomologicalComplex.homologyMap
+        (TauCeti.CategoryTheory.cechComplexMap (contMDiffAdditivePresheaf IB IG n B G) φ) 1
+        (toCechHomology U x) := by
+  induction x using ind with | mk c hc => ?_
+  rw [refine_mk, toCechHomology_mk, toCechHomology_mk, ← toHomology_cocyclesMap₁]
+  congr 1
+  refine Subtype.ext <| funext fun k ↦ funext fun l ↦ ?_
+  rw [cocyclesMap₁_apply_coe, cochainsMap₁_apply]
+  ext x
+  rw [IsContMDiffGroupCocycle.eval_cechCocycle, eval_map, IsContMDiffGroupCocycle.eval_cechCocycle,
+    coe_inclusion]
+
+end NonabelianCechH1
+
+/-! ### The sheaf of smooth functions as a sheaf of abelian groups
+
+Forgetting the `ℤ`-module structure, the presheaf of smooth functions to `G` is the underlying
+presheaf of Mathlib's `smoothSheafCommGroup`, read additively through
+`commGroupAddCommGroupEquivalence`. Its Čech cohomology as an abelian group is therefore that of
+the sheaf of smooth functions to `G`, where the connecting maps of sheaf-theoretic exact sequences
+such as the exponential sequence are evaluated. -/
+
+section Smooth
+
+variable [LieGroup IG ∞ G]
+
+variable (IB IG B G) in
+/-- The presheaf of smooth functions to `G`, with its `ℤ`-module structure forgotten, is the
+underlying presheaf of `smoothSheafCommGroup`, read additively. -/
+def contMDiffAdditivePresheaf.forget₂Iso :
+    contMDiffAdditivePresheaf IB IG ∞ B G ⋙ forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u} ≅
+      (smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
+variable (U) in
+/-- **Čech cohomology of the smooth functions to `G`, as an abelian group.** The Čech cohomology
+of the presheaf of `ℤ`-modules of smooth functions to `G` is, as an abelian group, the Čech
+cohomology of the sheaf `smoothSheafCommGroup` read additively. -/
+def contMDiffAdditivePresheaf.homologyCechComplexAddEquiv (q : ℕ) :
+    ((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).homology q ≃+
+      ((cechComplexFunctor U).obj
+        ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor)).homology
+        q :=
+  (((((cechComplexFunctor U).obj (contMDiffAdditivePresheaf IB IG ∞ B G)).sc q).mapHomologyIso
+      (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})).symm ≪≫
+    HomologicalComplex.homologyMapIso
+      ((CategoryTheory.cechComplexFunctorMapIso U
+          (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})).app _ ≪≫
+        (cechComplexFunctor U).mapIso (contMDiffAdditivePresheaf.forget₂Iso IB IG B G)) q
+    ).addCommGroupIsoToAddEquiv
+
+variable (U) in
+/-- **The transition class in the Čech cohomology of the sheaf of smooth functions.** For a
+commutative Lie group `G`, the nonabelian Čech `H¹` of smooth cocycles on `U` is in bijection with
+the degree one Čech cohomology of the sheaf `smoothSheafCommGroup` of smooth functions to `G`,
+read additively. -/
+def NonabelianCechH1.smoothCechHomologyEquiv :
+    NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B)) ≃
+      ((cechComplexFunctor U).obj
+        ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor)).homology
+        1 :=
+  (NonabelianCechH1.cechHomologyEquiv U).trans (homologyCechComplexAddEquiv U 1).toEquiv
+
+@[simp]
+theorem NonabelianCechH1.smoothCechHomologyEquiv_apply
+    (x : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) :
+    smoothCechHomologyEquiv U x = homologyCechComplexAddEquiv U 1 (toCechHomology U x) :=
+  (rfl)
+
+/-- The base point maps to zero. -/
+@[simp]
+theorem NonabelianCechH1.smoothCechHomologyEquiv_one :
+    smoothCechHomologyEquiv U (1 : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) = 0 := by
+  rw [smoothCechHomologyEquiv_apply, toCechHomology_one, map_zero]
+
+end Smooth
+
+end TauCeti
