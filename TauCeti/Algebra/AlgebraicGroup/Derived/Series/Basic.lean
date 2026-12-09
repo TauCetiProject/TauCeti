@@ -14,9 +14,10 @@ Starting with an affine group, repeatedly take the derived closed subgroup. We k
 defining ideals in the original coordinate algebra, pulling back from each quotient at the
 successor step. These ideals increase, since the closed subgroups decrease.
 
-The comparison with the abstract derived series of rational points is in
-`TauCeti.Algebra.AlgebraicGroup.Derived.Series.PointClosure`. The resulting solvability
-characterization is in `TauCeti.Algebra.AlgebraicGroup.Solvable.Derived.Series`.
+The comparison with the abstract derived series of groups of points is in
+`TauCeti.Algebra.AlgebraicGroup.Derived.Series.PointClosure`, and compatibility with extension of
+scalars is in `TauCeti.Algebra.AlgebraicGroup.Derived.Series.BaseChange`. The resulting
+solvability characterization is in `TauCeti.Algebra.AlgebraicGroup.Solvable.Derived.Series`.
 
 ## References
 
