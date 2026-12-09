@@ -23,6 +23,12 @@ Grothendieck group of `S ⊔ T` and `S ⊓ T` add up to those of `S` and `T`.
 * `CategoryTheory.Subobject.cokernelOfLEInfIsoCokernelOfLESup`: the isomorphism
   `S / (S ⊓ T) ≅ (S ⊔ T) / T`, induced by the inclusion of `S` into `S ⊔ T`
   (`CategoryTheory.Subobject.π_cokernelOfLEInfIsoCokernelOfLESup_hom`).
+
+## Main results
+
+* `CategoryTheory.Subobject.kernelSubobject_ofLE_sup_comp_π` and the instance
+  `CategoryTheory.Subobject.epi_ofLE_sup_comp_π`: the map `S ⟶ (S ⊔ T) / T` has kernel `S ⊓ T`
+  and is an epimorphism.
 -/
 
 public section
@@ -37,7 +43,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {A : C} (S T : Subobject A)
 
 /-- The kernel of the inclusion of `S` into `S ⊔ T` followed by the projection onto
 `(S ⊔ T) / T` is `S ⊓ T`, seen inside `S`. -/
-private lemma kernelSubobject_ofLE_sup_comp_π :
+lemma kernelSubobject_ofLE_sup_comp_π :
     kernelSubobject (ofLE S (S ⊔ T) le_sup_left ≫ cokernel.π (ofLE T (S ⊔ T) le_sup_right)) =
       (pullback S.arrow).obj (S ⊓ T) := by
   have hS : (pullback S.arrow).obj S = ⊤ := by simpa using pullback_self S.arrow
@@ -47,7 +53,7 @@ private lemma kernelSubobject_ofLE_sup_comp_π :
 
 /-- The inclusion of `S` into `S ⊔ T` followed by the projection onto `(S ⊔ T) / T` is an
 epimorphism: the preimage of its image contains both `S` and `T`. -/
-private lemma epi_ofLE_sup_comp_π :
+instance epi_ofLE_sup_comp_π :
     Epi (ofLE S (S ⊔ T) le_sup_left ≫ cokernel.π (ofLE T (S ⊔ T) le_sup_right)) := by
   let P := SubquotientPresentation.quotient T (S ⊔ T) le_sup_right
   rw [← imageSubobject_eq_top_iff_epi, ← P.preimage_eq_Z_iff]
@@ -61,7 +67,6 @@ private lemma epi_ofLE_sup_comp_π :
 isomorphic to `(S ⊔ T) / T`, through the map induced by the inclusion of `S` into `S ⊔ T`. -/
 noncomputable def cokernelOfLEInfIsoCokernelOfLESup :
     cokernel (ofLE (S ⊓ T) S _root_.inf_le_left) ≅ cokernel (ofLE T (S ⊔ T) le_sup_right) :=
-  have := epi_ofLE_sup_comp_π S T
   (SubquotientPresentation.ofEpi _root_.inf_le_left _ (kernelSubobject_ofLE_sup_comp_π S T)).iso
 
 /-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEInfIsoCokernelOfLESup` is induced by the
@@ -70,7 +75,6 @@ inclusion of `S` into `S ⊔ T`. -/
 lemma π_cokernelOfLEInfIsoCokernelOfLESup_hom :
     cokernel.π (ofLE (S ⊓ T) S _root_.inf_le_left) ≫ (cokernelOfLEInfIsoCokernelOfLESup S T).hom =
       ofLE S (S ⊔ T) le_sup_left ≫ cokernel.π (ofLE T (S ⊔ T) le_sup_right) :=
-  have := epi_ofLE_sup_comp_π S T
   (SubquotientPresentation.cokernel_π_iso_hom _).trans
     (SubquotientPresentation.π_ofEpi _root_.inf_le_left _ (kernelSubobject_ofLE_sup_comp_π S T))
 

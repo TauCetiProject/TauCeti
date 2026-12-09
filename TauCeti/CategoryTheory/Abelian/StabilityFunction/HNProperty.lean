@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
+import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!
 # The Harder–Narasimhan property of a stability function
@@ -100,13 +101,12 @@ private noncomputable def ar (K X : Subobject E) : ℝ :=
 /-- The central charge of an object presented as a subquotient `Q.Z / Q.B` of `E`. -/
 private lemma centralCharge_of_presentation {Y : C} (Q : SubquotientPresentation E Y) :
     Z.centralCharge (AbelianK0.of Y) = ch Z Q.Z - ch Z Q.B := by
-  rw [ch, ch, ← map_sub, ← AbelianK0.of_congr Q.iso,
-    AbelianK0.of_eq_add_of_cokernel (Subobject.ofLE Q.B Q.Z Q.le), add_sub_cancel_left]
+  rw [AbelianK0.of_eq_sub_of_subquotientPresentation Q, map_sub, ch, ch]
 
 /-- The central charge of a subquotient `X / K`. -/
 private lemma centralCharge_cokernel_ofLE {K X : Subobject E} (h : K ≤ X) :
-    Z.centralCharge (AbelianK0.of (cokernel (Subobject.ofLE K X h))) = ch Z X - ch Z K :=
-  centralCharge_of_presentation Z (SubquotientPresentation.quotient K X h)
+    Z.centralCharge (AbelianK0.of (cokernel (Subobject.ofLE K X h))) = ch Z X - ch Z K := by
+  rw [AbelianK0.of_cokernel_ofLE, map_sub, ch, ch]
 
 /-- A subobject `S` of a subquotient `X / K` has the central charge of `L / K`, where `L` is the
 preimage of `S` in `E`. -/
@@ -169,13 +169,18 @@ private lemma ar_le_ar_iff {K L X : Subobject E} (hKL : K < L) (hLX : L < X) :
   simp only [Complex.sub_re, Complex.sub_im]
   constructor <;> intro h <;> linarith
 
+/-- **Strict see-saw for subquotients.** For `K < L < X`, the phase of `X / K` is less than that
+of `L / K` exactly when the phase of `X / L` is less than that of `X / K`. -/
+private lemma ar_lt_ar_iff {K L X : Subobject E} (hKL : K < L) (hLX : L < X) :
+    ar Z K X < ar Z K L ↔ ar Z L X < ar Z K X :=
+  lt_iff_lt_of_le_iff_le (ar_le_ar_iff Z hKL hLX)
+
 /-- For `K < L < X`, if the phases of `L / K` and `X / L` are at least `ψ`, the first one
 strictly, then the phase of `X / K` is greater than `ψ`. -/
 private lemma lt_ar_of_lt_of_le {K L X : Subobject E} (hKL : K < L) (hLX : L < X) {ψ : ℝ}
     (h₁ : ψ < ar Z K L) (h₂ : ψ ≤ ar Z L X) : ψ < ar Z K X := by
   by_contra! h
-  have h₃ : ar Z L X < ar Z K X :=
-    not_le.1 fun h' => (not_le.2 (h.trans_lt h₁)) ((ar_le_ar_iff Z hKL hLX).2 h')
+  have h₃ : ar Z L X < ar Z K X := (ar_lt_ar_iff Z hKL hLX).1 (h.trans_lt h₁)
   linarith
 
 /-- The second isomorphism theorem: `(A ⊔ L) / L` and `A / (A ⊓ L)` have the same phase. -/
@@ -224,6 +229,12 @@ most that of every nonzero quotient `X / L` of `X / K`, with equality only if `M
 private def IsMDQ (K X M : Subobject E) : Prop :=
   K ≤ M ∧ M < X ∧ ∀ L, K ≤ L → L < X → ar Z M X ≤ ar Z L X ∧ (ar Z L X = ar Z M X → M ≤ L)
 
+/-- A maximal destabilising quotient `X / M` has phase less than that of every nonzero quotient
+`X / L` of `X / K` with `M ≰ L`. -/
+private lemma IsMDQ.ar_lt {K X M L : Subobject E} (h : IsMDQ Z K X M) (hKL : K ≤ L) (hLX : L < X)
+    (hML : ¬ M ≤ L) : ar Z M X < ar Z L X :=
+  (h.2.2 L hKL hLX).1.lt_of_ne fun e => hML ((h.2.2 L hKL hLX).2 e.symm)
+
 /-- A maximal destabilising quotient is semistable. -/
 private lemma IsMDQ.ss {K X M : Subobject E} (h : IsMDQ Z K X M) : SS Z M X :=
   ss_of_forall Z h.2.1 fun L hML hLX => (h.2.2 L (h.1.trans hML) hLX).1
@@ -265,8 +276,7 @@ private lemma exists_isMDQ {X : Subobject E}
   obtain ⟨A, hKA, hAL, hA, hLA⟩ := exists_ss Z (hS K) L hKL
   have hKXA : ar Z K X < ar Z K A := hlt.trans_le hLA
   have hAX : A < X := lt_of_le_of_ne (hAL.trans hLX) (by rintro rfl; exact lt_irrefl _ hKXA)
-  have hAXK : ar Z A X < ar Z K X :=
-    not_le.1 fun h => (not_le.2 hKXA) ((ar_le_ar_iff Z hKA hAX).2 h)
+  have hAXK : ar Z A X < ar Z K X := (ar_lt_ar_iff Z hKA hAX).1 hKXA
   obtain ⟨M, hAM, hMX, hM⟩ := ih A ⟨hKA, hAX, hAXK⟩ hAX
   have hMA : ar Z M X < ar Z K A := ((hM A le_rfl hAX).1.trans_lt hAXK).trans hKXA
   -- `X / M` is a maximal destabilising quotient of `X / K`. Quotients by `L ≥ A` are handled by
@@ -363,10 +373,8 @@ private lemma nonempty_latticeHN
   · exact ⟨LatticeHN.single Z hMdq.ss⟩
   have hM' : ⊥ < M := bot_lt_iff_ne_bot.2 hM
   -- The quotient `X / M` has smaller phase than `X`, so `M` has larger phase than `X`.
-  have hMX_lt : ar Z M X < ar Z ⊥ X := lt_of_le_of_ne (hMdq.2.2 ⊥ le_rfl hX').1
-    fun h => hM (le_bot_iff.1 ((hMdq.2.2 ⊥ le_rfl hX').2 h.symm))
-  have hr : ar Z ⊥ X < ar Z ⊥ M :=
-    not_le.1 fun h => (not_le.2 hMX_lt) ((ar_le_ar_iff Z hM' hMX).1 h)
+  have hMX_lt : ar Z M X < ar Z ⊥ X := hMdq.ar_lt Z le_rfl hX' fun h => hM (le_bot_iff.1 h)
+  have hr : ar Z ⊥ X < ar Z ⊥ M := (ar_lt_ar_iff Z hM' hMX).2 hMX_lt
   obtain ⟨F⟩ := ih M ⟨hM', hMX, hr⟩
   have hn : F.n ≠ 0 := fun h => hM (by rw [← F.chain_eq 0 (by omega), F.chain_zero])
   have hFn : F.chain (F.n - 1 + 1) = M := by
@@ -378,10 +386,9 @@ private lemma nonempty_latticeHN
       have := (F.ss (F.n - 1) (by omega)).1
       rwa [hFn] at this
     have h₁ : ar Z M X < ar Z (F.chain (F.n - 1)) X :=
-      lt_of_le_of_ne (hMdq.2.2 _ bot_le (hlt.trans hMX)).1
-        fun h => hlt.not_ge ((hMdq.2.2 _ bot_le (hlt.trans hMX)).2 h.symm)
+      hMdq.ar_lt Z bot_le (hlt.trans hMX) hlt.not_ge
     rw [hFn]
-    exact h₁.trans (not_le.1 fun h => (not_le.2 h₁) ((ar_le_ar_iff Z hlt hMX).1 h))
+    exact h₁.trans ((ar_lt_ar_iff Z hlt hMX).2 h₁)
   refine ⟨F.snoc Z hMdq.ss fun i hi => hlast.trans_le ?_⟩
   rcases (show i ≤ F.n - 1 by omega).lt_or_eq with h | rfl
   · exact (F.ar_lt h (by omega)).le
@@ -425,11 +432,7 @@ theorem hasHNProperty_of_wellFounded {Z : StabilityFunction C}
     let P := SubquotientPresentation.quotient K ⊤ le_top
     refine Subrelation.wf (fun {A B} hAB => ?_) (InvImage.wf P.image (hsub _))
     obtain ⟨hKA, hAB, hlt⟩ := hAB
-    have himage : P.image A < P.image B := by
-      simpa only [SubquotientPresentation.orderIso_symm_apply] using
-        P.orderIso.symm.strictMono (a := ⟨A, hKA.le, le_top⟩)
-          (b := ⟨B, hKA.le.trans hAB.le, le_top⟩) hAB
-    refine ⟨himage, ?_⟩
+    refine ⟨P.image_lt_image hKA.le le_top hAB, ?_⟩
     rw [phase_subobject_cokernel_ofLE, phase_subobject_cokernel_ofLE,
       P.preimage_image hKA.le le_top, P.preimage_image (hKA.le.trans hAB.le) le_top]
     exact div_lt_div_of_pos_right hlt Real.pi_pos
@@ -437,11 +440,7 @@ theorem hasHNProperty_of_wellFounded {Z : StabilityFunction C}
     let P := SubquotientPresentation.quotient ⊥ X bot_le
     refine Subrelation.wf (fun {A B} hAB => ?_) (InvImage.wf P.image (hquot _))
     obtain ⟨hBA, hAX, hlt⟩ := hAB
-    have himage : P.image B < P.image A := by
-      simpa only [SubquotientPresentation.orderIso_symm_apply] using
-        P.orderIso.symm.strictMono (a := ⟨B, bot_le, hBA.le.trans hAX.le⟩)
-          (b := ⟨A, bot_le, hAX.le⟩) hBA
-    refine ⟨himage, ?_⟩
+    refine ⟨P.image_lt_image bot_le hAX.le hBA, ?_⟩
     rw [phase_cokernel_arrow_cokernel_ofLE, phase_cokernel_arrow_cokernel_ofLE,
       P.preimage_image bot_le hAX.le, P.preimage_image bot_le (hBA.le.trans hAX.le)]
     exact div_lt_div_of_pos_right hlt Real.pi_pos
