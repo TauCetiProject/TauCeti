@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -550,13 +549,13 @@ theorem isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueEnd
     exact hF_inf z ((le_max_left _ _).trans hzR)
 
 /-- **The ends of the map pre-glued at the input end.** For `R > 1`, the loops and slice defects
-of `w_R = preglueEnd 1 x u v R` on the input end are those of `v` at `s - 2R`, so they converge to
+of `w_R = preglueEnd 1 x_1 u v R` on the input end are those of `v` at `s - 2R`, so they converge to
 the far loop `y` of `v` and to zero; on the output end recentred at `c ∈ [0, 1]` they are those of
-`u`. -/
+`u`. So the limit loops of `w_R` at the ends `1` and `∞` are those of `update x 1 y`. -/
 private theorem tendstoUniformlyOn_preglueEnd_one_ends (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {x x' y : ℝ → V}
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
-    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) x'
+    {H : Puncture → ℝ → V → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {x : Puncture → ℝ → V} {y : ℝ → V}
+    (hxp : Periodic (x one) 1) {u v : ℝ × ℝ → V}
+    (hux_inf : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (c, 0))) (x inf)
       atTop (Icc 0 1))
     (hδ_inf : TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
@@ -566,21 +565,23 @@ private theorem tendstoUniformlyOn_preglueEnd_one_ends (ω : SymplecticForm V)
     (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (H one t)) v (s, t)) 0 atTop (Icc 0 1))
     {R : ℝ} (hR : 1 < R) :
-    TendstoUniformlyOn (fun s t ↦ preglueEnd one x u v R (positiveEndChart one (s, t))) y atTop
-        (Icc 0 1) ∧
+    TendstoUniformlyOn (fun s t ↦ preglueEnd one (x one) u v R (positiveEndChart one (s, t)))
+        (update x one y one) atTop (Icc 0 1) ∧
       TendstoUniformlyOn
-        (fun s t ↦ preglueEnd one x u v R (positiveEndChart inf (s, t) + (c, 0))) x' atTop
-        (Icc 0 1) ∧
+        (fun s t ↦ preglueEnd one (x one) u v R (positiveEndChart inf (s, t) + (c, 0)))
+        (update x one y inf) atTop (Icc 0 1) ∧
       TendstoUniformlyOn (fun s t ↦ sliceDefect
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H one t))
-          (preglueEnd one x u v R ∘ positiveEndChart one) (s, t)) 0 atTop (Icc 0 1) ∧
+          (preglueEnd one (x one) u v R ∘ positiveEndChart one) (s, t)) 0 atTop (Icc 0 1) ∧
       TendstoUniformlyOn (fun s t ↦ sliceDefect
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
-          (fun ζ ↦ preglueEnd one x u v R (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop
+          (fun ζ ↦ preglueEnd one (x one) u v R (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop
         (Icc 0 1) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith)
+  · rw [update_self]
+    exact tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith)
   · -- On the recentred output end the loops are those of `u`.
+    rw [update_of_ne (by decide : Puncture.inf ≠ one)]
     refine hux_inf.congr ?_
     filter_upwards [eventually_gt_atTop 1] with s hs t _
     refine ((preglueEnd_one_eventuallyEq_add hc₀ hc₁ hR ?_).eq_of_nhds).symm
@@ -594,6 +595,16 @@ private theorem tendstoUniformlyOn_preglueEnd_one_ends (ω : SymplecticForm V)
       ((contDiff_positiveEndChart inf 0).continuous.add continuous_const)
       (fun ζ hζ ↦ preglueEnd_one_eventuallyEq_add hc₀ hc₁ hR
         (by rwa [fst_positiveEndCoord_positiveEndChart])) hδ_inf
+
+/-- A statement about the punctures other than `0`, the ends `1` and `∞` of the capped surface,
+holds at each of them once it holds at `1` and at `∞`. -/
+private theorem forall_ne_zero_of_one_of_inf {P : ∀ q : Puncture, q ≠ zero → Prop}
+    (h₁ : P one (by decide)) (h_inf : P inf (by decide)) (q : Puncture) (hq : q ≠ zero) :
+    P q hq :=
+  match q with
+  | zero => absurd rfl hq
+  | one => h₁
+  | inf => h_inf
 
 /-- **The coefficient field along the capped input-exchange family pre-glued at its input end is
 essentially bounded.** Let `H_q` be jointly `C²` period-one Hamiltonians, `L > 4` and
@@ -656,18 +667,12 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd
   -- The limit loops of `w_R` are `y` on the input end and those of `u` on the output end.
   have hends := tendstoUniformlyOn_preglueEnd_one_ends ω hc₀ hc₁ hxp hux_inf hδ_inf hvp hvy hδv hR
   refine ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
-    (x := update x one y) (fun q hq ↦ ?_) hJe (R₁ := max R₁ (R + 2))
+    (x := update x one y) (forall_ne_zero_of_one_of_inf (by simpa using hy) (by simpa using hxc))
+    hJe (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hFw hFw_inf
-    (by rw [update_self]; exact hends.1)
-    (by rw [update_of_ne (by decide : Puncture.inf ≠ one)]; exact hends.2.1) hends.2.2.1
-    hends.2.2.2
-  match q with
-  | zero => exact absurd rfl hq
-  | one => rwa [update_self]
-  | inf => rwa [update_of_ne (by decide : Puncture.inf ≠ one)]
-
+    hends.1 hends.2.1 hends.2.2.1 hends.2.2.2
 
 /-- **The linearized operator along the capped input-exchange family pre-glued at its input end
 has closed range.** Under the hypotheses of
@@ -743,20 +748,12 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
   have h1 : positiveEndHamiltonian H one = H one :=
     positiveEndHamiltonian_of_endSign_eq_one H endSign_one
   have hx' : ∀ q, q ≠ zero → ∀ t, HasDerivAt (update x one y q)
-      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (update x one y q t)) t := by
-    intro q hq
-    match q with
-    | zero => exact absurd rfl hq
-    | one => simpa only [update_self, h1] using hy
-    | inf => simpa only [update_of_ne (by decide : Puncture.inf ≠ one)] using hx_inf
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (update x one y q t)) t :=
+    forall_ne_zero_of_one_of_inf (by simpa [h1] using hy) (by simpa using hx_inf)
   have hnd' : ∀ q (hq : q ≠ zero), IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q hq) 0 1)
-      (update x one y q 0) := by
-    intro q hq
-    match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_self]
-    | inf => rwa [update_of_ne (by decide : Puncture.inf ≠ one)]
+      (update x one y q 0) :=
+    forall_ne_zero_of_one_of_inf (by simpa using hndy) (by simpa using hnd_inf)
   have hends := tendstoUniformlyOn_preglueEnd_one_ends ω hc₀ hc₁ hxp hux_inf hδ_inf hvp hvy hδv hR
   refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
     hc₁ hX hx' hnd' hJe
@@ -765,9 +762,7 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz)))
-    (fun z hz ↦ hJc z (mem_cappedDomain.2 hz) _) hFw hFw_inf
-    (by rw [update_self]; exact hends.1)
-    (by rw [update_of_ne (by decide : Puncture.inf ≠ one)]; exact hends.2.1) hends.2.2.1
+    (fun z hz ↦ hJc z (mem_cappedDomain.2 hz) _) hFw hFw_inf hends.1 hends.2.1 hends.2.2.1
     hends.2.2.2
 
 end NormedSpace
