@@ -20,7 +20,7 @@ Frobenius elements for any `q` at `A`, and the inertia group of `A` are closed i
 
 * `ValuationSubring.isClosed_decompositionGroup`: the decomposition group is closed; it is the
   stabiliser of the set `A` (`MulAction.isClosed_stabilizer_set`).
-* `ValuationSubring.isClosed_setOf_isFrob`: the Frobenius elements for `q` form a closed set.
+* `ValuationSubring.isClosed_setOfPred_isFrob`: the Frobenius elements for `q` form a closed set.
 * `ValuationSubring.isClosed_inertiaGroup`: the inertia group is closed.
 
 ## Provenance
@@ -50,7 +50,7 @@ instance isClosed_decompositionGroup : IsClosed (A.decompositionGroup Γ : Set �
 
 /-- **The Frobenius elements for `q` form a closed set** when `Γ` acts continuously on the
 discrete `Ω`. -/
-theorem isClosed_setOf_isFrob (q : ℕ) : IsClosed {σ : Γ | A.IsFrob Γ q σ} := by
+theorem isClosed_setOfPred_isFrob (q : ℕ) : IsClosed {σ : Γ | A.IsFrob Γ q σ} := by
   have : {σ : Γ | A.IsFrob Γ q σ} = (A.decompositionGroup Γ : Set Γ) ∩
       ⋂ x ∈ A, (fun σ : Γ ↦ σ • x) ⁻¹' {y | y - x ^ q ∈ A.nonunits} := by
     ext σ
@@ -63,6 +63,6 @@ theorem isClosed_setOf_isFrob (q : ℕ) : IsClosed {σ : Γ | A.IsFrob Γ q σ} 
 instance isClosed_inertiaGroup : IsClosed (A.inertiaGroup Γ : Set Γ) := by
   rw [show (A.inertiaGroup Γ : Set Γ) = {σ : Γ | A.IsFrob Γ 1 σ} from
     Set.ext fun _ ↦ mem_inertiaGroup_iff Γ A]
-  exact isClosed_setOf_isFrob Γ A 1
+  exact isClosed_setOfPred_isFrob Γ A 1
 
 end ValuationSubring
