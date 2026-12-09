@@ -59,8 +59,6 @@ energy over a nondegenerate rectangle does not depend on `s` there
 
 * `TauCeti.AlmostComplexStructure.apply_apply_self_eq_neg_of_add_apply_sub_eq_zero`: the energy
   density of the Floer equation with a flux term.
-* `TauCeti.isSmoothForm_interior_of_contMDiffAt`: one-forms `θ_t` jointly continuous in the time
-  and the point are continuous forms.
 * `TauCeti.continuousOn_apply_apply_self`: the energy density of a Floer cylinder is continuous.
 * `TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`: the energy over a rectangle
   is minus the area minus the flux.
@@ -121,16 +119,6 @@ section Rectangle
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {σ : RoughForm I M ℝ 2} {X : ℝ → (x : M) → TangentSpace I x} {u : ℝ × ℝ → M}
-
-/-- If the one-forms `θ_t = ι_(X_t) σ` are jointly continuous in the time and the point at the
-times of a set `T`, then each `θ_t` with `t ∈ T` is a continuous form. -/
-theorem isSmoothForm_interior_of_contMDiffAt {T : Set ℝ} (hθ : ∀ x, ∀ t ∈ T,
-      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
-        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
-          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
-          (RoughForm.interior (X q.1) σ q.2)) (t, x))
-    {t : ℝ} (ht : t ∈ T) : IsSmoothForm I 0 (RoughForm.interior (X t) σ) :=
-  (isSmoothForm_def _ _).mpr fun x ↦ (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
 
 /-- The flux density `θ_t(∂_s u)` of a `C¹` map is continuous on a rectangle `[a₁, b₁] × [a₂, b₂]`
 over whose times the one-forms `θ_t = ι_(X_t) σ` are jointly continuous in the time and the
@@ -316,7 +304,9 @@ theorem setIntegral_apply_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothFo
         (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
   rw [setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hu J hJ,
-    cylinderFluxAction_comp_prodMap_affine hσ (fun _ ↦ isSmoothForm_interior_of_contMDiffAt hθ) hu]
+    cylinderFluxAction_comp_prodMap_affine hσ
+      (fun t ht ↦ isSmoothForm_of_contMDiffAt_family
+        (θ := fun t ↦ RoughForm.interior (X t) σ) fun x ↦ hθ x t ht) hu]
 
 /-- **The action one-form integrates to a nonpositive number along a Floer cylinder.** Under the
 hypotheses of `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`, if moreover

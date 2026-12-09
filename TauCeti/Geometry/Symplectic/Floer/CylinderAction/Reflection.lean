@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Flux
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.MeasureTheory.Integral.Rectangle
 
@@ -236,7 +237,9 @@ theorem setIntegral_apply_self_apply_eq_rectangleIntegral_add (hσ : IsSmoothFor
     rw [← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [uIcc_of_le hab.2] at ht
-    have h := pathIntegral_comp_sub_left (isSmoothForm_interior_of_contMDiffAt hθ ht)
+    have h := pathIntegral_comp_sub_left
+      (isSmoothForm_of_contMDiffAt_family (θ := fun t ↦ RoughForm.interior (X t) σ)
+        fun x ↦ hθ x t ht)
       (γ := fun s ↦ v (s, t))
       (hv.comp (contDiff_id.prodMk (contDiff_const (c := t))).contMDiff) 0 (-b.1) (-a.1)
     -- `h` reads `∫_{-b₁}^{-a₁} v(0 - s, t) = -∫_{0 - -a₁}^{0 - -b₁} v(s, t)`.
@@ -265,7 +268,9 @@ theorem setIntegral_apply_self_apply_eq_cylinderFluxAction (hσ : IsSmoothForm I
         (v ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
   rw [setIntegral_apply_self_apply_eq_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hv J hJ,
-    cylinderFluxAction_comp_prodMap_affine hσ (fun _ ↦ isSmoothForm_interior_of_contMDiffAt hθ) hv]
+    cylinderFluxAction_comp_prodMap_affine hσ
+      (fun t ht ↦ isSmoothForm_of_contMDiffAt_family
+        (θ := fun t ↦ RoughForm.interior (X t) σ) fun x ↦ hθ x t ht) hv]
 
 /-- **The action one-form integrates to a nonnegative number along a tame Floer cylinder.** Under
 the hypotheses of `TauCeti.setIntegral_apply_self_apply_eq_cylinderFluxAction`, if moreover

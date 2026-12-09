@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -112,10 +113,19 @@ theorem mfderiv_comp_prodMap_neg_id_apply {E' : Type*} [NormedAddCommGroup E'] [
     (u : E × E' → M) (z v : E × E') :
     mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z v =
       mfderiv 𝓘(ℝ, E × E') I u (-z.1, z.2) (-v.1, v.2) := by
-  let L : (E × E') ≃L[ℝ] (E × E') :=
-    (ContinuousLinearEquiv.neg ℝ).prodCongr (ContinuousLinearEquiv.refl ℝ E')
-  -- The reflection is `u ∘ L`, and `L` sends `z` to `(-z.1, z.2)` and `v` to `(-v.1, v.2)`.
-  exact DFunLike.congr_fun (L.comp_right_mfderiv (I := I) u z) v
+  let L := (LinearIsometryEquiv.negFst ℝ E E').toContinuousLinearEquiv
+  have h : (fun w ↦ u (-w.1, w.2)) = u ∘ L := by
+    rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.coe_negFst]
+    -- `u ∘ Prod.map Neg.neg id` unfolds to `fun w ↦ u (-w.1, w.2)`.
+    rfl
+  -- The reflection sends `z` to `(-z.1, z.2)` and `v` to `(-v.1, v.2)`; generalize these points,
+  -- on which the tangent spaces depend, before computing with `L`.
+  have key (p q : E × E') (hp : L z = p) (hq : L v = q) :
+      mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z v = mfderiv 𝓘(ℝ, E × E') I u p q := by
+    subst hp hq
+    exact DFunLike.congr_fun (h ▸ L.comp_right_mfderiv (I := I) u z) v
+  exact key _ _ (LinearIsometryEquiv.negFst_apply ℝ E E' z)
+    (LinearIsometryEquiv.negFst_apply ℝ E E' v)
 
 /-- The reflection `w ↦ u (-w.1, w.2)` of the first coordinate negates the derivative along the
 first factor. -/
