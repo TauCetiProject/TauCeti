@@ -27,7 +27,9 @@ approximating functions, and no bound or measurability is assumed of the limit f
 An operator field bounded almost everywhere sends integrable functions to integrable functions as
 soon as its fixed-vector orbits are almost everywhere strongly measurable
 (`MeasureTheory.Integrable.clm_apply_of_forall`); the field need not be measurable for the operator
-norm.
+norm. Likewise a field whose orbits obey essential bounds `‖ω x y‖ ≤ C ‖y‖`, with a null set
+depending on `y`, sends `Lᵖ` functions to `Lᵖ` functions
+(`MeasureTheory.MemLp.clm_apply_of_forall`).
 -/
 
 public section
@@ -51,6 +53,18 @@ theorem Integrable.clm_apply_of_forall {u : α → E} (hu : Integrable u μ) {ω
   refine (hu.norm.const_mul C).mono' (hu.aestronglyMeasurable.clm_apply_of_forall hω) ?_
   filter_upwards [hC] with x hx
   exact (ω x).le_of_opNorm_le hx (u x)
+
+omit [NormedSpace ℝ F] [l.IsCountablyGenerated] in
+/-- An operator field whose orbits `x ↦ ω x y` are almost everywhere strongly measurable and
+bounded by `C * ‖y‖` almost everywhere sends `Lᵖ` functions to `Lᵖ` functions. The exceptional
+null set of the bound may depend on the vector `y`, and the field need not be measurable for the
+operator norm. -/
+theorem MemLp.clm_apply_of_forall {p : ENNReal} {u : α → E} (hu : MemLp u p μ)
+    {ω : α → E →L[𝕜] F} (hω : ∀ y, AEStronglyMeasurable (fun x ↦ ω x y) μ) {C : ℝ}
+    (hC : ∀ y, ∀ᵐ x ∂μ, ‖ω x y‖ ≤ C * ‖y‖) :
+    MemLp (fun x ↦ ω x (u x)) p μ :=
+  hu.of_le_mul (hu.aestronglyMeasurable.clm_apply_of_forall hω)
+    (hu.aestronglyMeasurable.ae_norm_clm_apply_le_of_forall (c := fun _ ↦ C) hC)
 
 omit [l.IsCountablyGenerated] in
 /-- Pairing integrable functions tending to zero in `L¹` with operator fields that are eventually

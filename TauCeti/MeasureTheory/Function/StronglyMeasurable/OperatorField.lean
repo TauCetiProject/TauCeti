@@ -38,6 +38,9 @@ measurable function: there is a
 measurable `a : S → ℕ` with `‖A s y‖ ≤ a s ‖y‖` for all `y` in the set
 (`MeasureTheory.exists_measurable_norm_apply_le_mul`), although `s ↦ ‖A s‖` need not be
 measurable. Take for `a s` the least `k` with `‖A s d‖ ≤ k ‖d‖` on a countable dense subset.
+In the same way, orbitwise bounds `‖A s x‖ ≤ c s ‖x‖` holding almost everywhere, with a null set
+depending on `x`, hold simultaneously along any almost everywhere strongly measurable vector
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_clm_apply_le_of_forall`).
 
 `AEStronglyMeasurable.bilin_apply` evaluates an a.e. strongly measurable bilinear operator
 field on two a.e. strongly measurable vectors.
@@ -59,10 +62,12 @@ variable {S 𝕜 E F : Type*} [MeasurableSpace S] {μ : Measure S}
 
 namespace MeasureTheory
 
+omit [MeasurableSpace S] in
 /-- An orbitwise strongly measurable operator field applied to a strongly measurable vector
-is strongly measurable. -/
-theorem StronglyMeasurable.clm_apply_of_forall {u : S → E} (hu : StronglyMeasurable u)
-    {A : S → E →L[𝕜] F} (hA : ∀ x, StronglyMeasurable (fun s ↦ A s x)) :
+is strongly measurable. The σ-algebra is implicit, so that it can be a sub-σ-algebra such as a
+level of a filtration. -/
+theorem StronglyMeasurable.clm_apply_of_forall {_ : MeasurableSpace S} {u : S → E}
+    (hu : StronglyMeasurable u) {A : S → E →L[𝕜] F} (hA : ∀ x, StronglyMeasurable (fun s ↦ A s x)) :
     StronglyMeasurable (fun s ↦ A s (u s)) :=
   hu.apply_of_forall_of_continuousAt hA (fun s ↦ (A s).continuous.continuousAt)
 
@@ -177,6 +182,20 @@ theorem exists_measurable_norm_apply_le_mul {A : S → E →L[𝕜] F}
   · have hcl : IsClosed {y : E | ‖A s y‖ ≤ Nat.find (hex s) * ‖y‖} :=
       isClosed_le (by fun_prop) (by fun_prop)
     exact closure_minimal (fun d hd ↦ Nat.find_spec (hex s) d hd) hcl (hTD hy)
+
+/-- **Orbitwise bounds along a measurable vector.** If every orbit of an operator field obeys
+`‖A s x‖ ≤ c s * ‖x‖` almost everywhere, with an exceptional null set that may depend on `x`,
+then `‖A s (u s)‖ ≤ c s * ‖u s‖` almost everywhere for every almost everywhere strongly measurable
+`u`. No measurability of `A` or `c` is needed. -/
+theorem AEStronglyMeasurable.ae_norm_clm_apply_le_of_forall {μ : Measure S} {u : S → E}
+    (hu : AEStronglyMeasurable u μ) {A : S → E →L[𝕜] F} {c : S → ℝ}
+    (hA : ∀ x, ∀ᵐ s ∂μ, ‖A s x‖ ≤ c s * ‖x‖) :
+    ∀ᵐ s ∂μ, ‖A s (u s)‖ ≤ c s * ‖u s‖ := by
+  -- Test the bound on a countable set whose closure contains almost every value of `u`.
+  obtain ⟨T, ⟨D, hD, hTD⟩, huT⟩ := hu.isSeparable_ae_range
+  filter_upwards [(ae_ball_iff hD).2 fun x _ ↦ hA x, huT] with s hs hus
+  have hcl : IsClosed {y : E | ‖A s y‖ ≤ c s * ‖y‖} := isClosed_le (by fun_prop) (by fun_prop)
+  exact closure_minimal (fun x hx ↦ hs x hx) hcl (hTD hus)
 
 end Bound
 
