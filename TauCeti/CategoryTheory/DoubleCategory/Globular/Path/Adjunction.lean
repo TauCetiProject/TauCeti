@@ -64,7 +64,9 @@ theorem generatorAdjunctionEquiv_apply {a b : B} {f : a ⟶ b} {g : b ⟶ a}
   (generatorEvaluation B).toPseudofunctor.adjunctionEquiv_apply
     (fullyFaithfulGeneratorEvaluation B) adj
 
-theorem generatorAdjunctionEquiv_symm_apply {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+/-- The inverse of `generatorAdjunctionEquiv` is heterogeneously equal to mapping the
+adjunction along `generatorInclusion`. -/
+theorem generatorAdjunctionEquiv_symm_apply_heq {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     HEq ((generatorAdjunctionEquiv f g).symm adj) ((generatorInclusion B).mapAdjunction adj) := by
   have hs : (generatorAdjunctionEquiv f g).symm adj =
       (generatorEvaluation B).toPseudofunctor.liftAdjunction
@@ -115,6 +117,7 @@ theorem generatorAdjunctionEquiv_symm_unit {a b : B} {f : a ⟶ b} {g : b ⟶ a}
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ adj.unit)
   rw [hs, generatorEvaluation_generatorInclusion_map₂]
   refine hu.trans ?_
+  -- Unfold `(generatorEvaluation B).obj`/`map` at the `Iso.refl` boundary identities.
   change 𝟙 _ ≫ adj.unit ≫ 𝟙 _ = adj.unit
   simp only [Category.id_comp, Category.comp_id]
 
@@ -137,6 +140,7 @@ theorem generatorAdjunctionEquiv_symm_counit {a b : B} {f : a ⟶ b} {g : b ⟶ 
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ adj.counit)
   rw [hs, generatorEvaluation_generatorInclusion_map₂]
   refine hc.trans ?_
+  -- Unfold `(generatorEvaluation B).obj`/`map` at the `Iso.refl` boundary identities.
   change 𝟙 _ ≫ adj.counit ≫ 𝟙 _ = adj.counit
   simp only [Category.id_comp, Category.comp_id]
 
@@ -158,7 +162,9 @@ theorem pathAdjunctionEquiv_apply {a b : B} {p : Quiver.Path a b} {q : Quiver.Pa
   (pathEvaluation B).toPseudofunctor.adjunctionEquiv_apply
     (fullyFaithfulPathEvaluation B) adj
 
-theorem pathAdjunctionEquiv_symm_apply {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
+/-- The inverse of `pathAdjunctionEquiv` is heterogeneously equal to mapping the
+adjunction along `pathInclusion`. -/
+theorem pathAdjunctionEquiv_symm_apply_heq {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
     (adj : @Adjunction (Paths B) _ ⟨a⟩ ⟨b⟩ p q) :
     HEq ((pathAdjunctionEquiv p q).symm adj) ((pathInclusion B).mapAdjunction adj) := by
   have hs : (pathAdjunctionEquiv p q).symm adj =
@@ -374,54 +380,50 @@ theorem pathEvaluation_map₂_singletonAdjunctionCompIso_hom_τr
         (R := horizontalRepresentation B) adj₁ adj₂)).trans
     ((pathEvaluation_map₂ _).trans (horizontalRepresentation_mulIso_hom (B := B) g₂ g))
 
-/-- The horizontal left zigzag of a singleton-transferred adjunction in
-`Paths.implicitDoubleCategory B` is heterogeneously equal to `𝟙 f` after evaluation. -/
-theorem pathCellEquiv_leftZigzag_singletonAdjunctionEquiv_symm
-    {a b : B} {f : a ⟶ b} {g : b ⟶ a}
-    (adj : @Adjunction (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f g) :
+/-- The horizontal left zigzag of any adjunction in
+`(implicitDoubleCategory B).HorizontalBicategory` is heterogeneously equal to `𝟙 p.eval`
+after evaluation. -/
+theorem pathCellEquiv_leftZigzag_heq_id
+    {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
+    (adj : @Adjunction (implicitDoubleCategory B).HorizontalBicategory _ ⟨a⟩ ⟨b⟩
+      (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)) :
     HEq (pathCellEquiv _ _
-        (CategoryTheory.Bicategory.leftZigzag
-          ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).unit
-          ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).counit).cell)
-      (𝟙 f) := by
+        (CategoryTheory.Bicategory.leftZigzag adj.unit adj.counit).cell)
+      (𝟙 p.eval) := by
   rw [Adjunction.leftZigzag_eq_eqToHom, pathCellEquiv_eqToHom]
-  have h₁ : (𝟙 ((horizontalRepresentation B).singletonPseudofunctor.obj ⟨a⟩) ≫
-      (horizontalRepresentation B).singletonPseudofunctor.map f).edge.eval = f := by
+  have h₁ : (𝟙 (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory) ≫
+      HorizontalGlobular.mk p).edge.eval = p.eval := by
     rw [Bicategory.Strict.id_comp]
-    exact Quiver.Path.eval_toPath f
-  have h₂ : ((horizontalRepresentation B).singletonPseudofunctor.map f ≫
-      𝟙 ((horizontalRepresentation B).singletonPseudofunctor.obj ⟨b⟩)).edge.eval = f := by
+  have h₂ : (HorizontalGlobular.mk p ≫
+      𝟙 (⟨b⟩ : (implicitDoubleCategory B).HorizontalBicategory)).edge.eval = p.eval := by
     rw [Bicategory.Strict.comp_id]
-    exact Quiver.Path.eval_toPath f
   generalize_proofs hp
   revert hp
   rw [h₁, h₂]
   intro hp
-  exact heq_of_eq (eqToHom_refl f hp)
+  exact heq_of_eq (eqToHom_refl p.eval hp)
 
-/-- The horizontal right zigzag of a singleton-transferred adjunction in
-`Paths.implicitDoubleCategory B` is heterogeneously equal to `𝟙 g` after evaluation. -/
-theorem pathCellEquiv_rightZigzag_singletonAdjunctionEquiv_symm
-    {a b : B} {f : a ⟶ b} {g : b ⟶ a}
-    (adj : @Adjunction (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f g) :
+/-- The horizontal right zigzag of any adjunction in
+`(implicitDoubleCategory B).HorizontalBicategory` is heterogeneously equal to `𝟙 q.eval`
+after evaluation. -/
+theorem pathCellEquiv_rightZigzag_heq_id
+    {a b : B} {p : Quiver.Path a b} {q : Quiver.Path b a}
+    (adj : @Adjunction (implicitDoubleCategory B).HorizontalBicategory _ ⟨a⟩ ⟨b⟩
+      (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)) :
     HEq (pathCellEquiv _ _
-        (CategoryTheory.Bicategory.rightZigzag
-          ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).unit
-          ((horizontalRepresentation B).singletonAdjunctionEquiv.symm adj).counit).cell)
-      (𝟙 g) := by
+        (CategoryTheory.Bicategory.rightZigzag adj.unit adj.counit).cell)
+      (𝟙 q.eval) := by
   rw [Adjunction.rightZigzag_eq_eqToHom, pathCellEquiv_eqToHom]
-  have h₁ : ((horizontalRepresentation B).singletonPseudofunctor.map g ≫
-      𝟙 ((horizontalRepresentation B).singletonPseudofunctor.obj ⟨a⟩)).edge.eval = g := by
+  have h₁ : (HorizontalGlobular.mk q ≫
+      𝟙 (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory)).edge.eval = q.eval := by
     rw [Bicategory.Strict.comp_id]
-    exact Quiver.Path.eval_toPath g
-  have h₂ : (𝟙 ((horizontalRepresentation B).singletonPseudofunctor.obj ⟨b⟩) ≫
-      (horizontalRepresentation B).singletonPseudofunctor.map g).edge.eval = g := by
+  have h₂ : (𝟙 (⟨b⟩ : (implicitDoubleCategory B).HorizontalBicategory) ≫
+      HorizontalGlobular.mk q).edge.eval = q.eval := by
     rw [Bicategory.Strict.id_comp]
-    exact Quiver.Path.eval_toPath g
   generalize_proofs hp
   revert hp
   rw [h₁, h₂]
   intro hp
-  exact heq_of_eq (eqToHom_refl g hp)
+  exact heq_of_eq (eqToHom_refl q.eval hp)
 
 end TauCeti.Bicategory.Paths

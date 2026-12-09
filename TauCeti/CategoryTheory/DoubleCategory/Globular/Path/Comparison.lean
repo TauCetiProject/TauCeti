@@ -19,8 +19,7 @@ The strict path evaluation `TauCeti.Bicategory.Paths.pathEvaluation` and the gen
 generator bicategory is strictly 2-isomorphic to `B`, preserving and reflecting strictness.
 
 We also identify the composition of singleton inclusion with `pathEvaluation` in terms of
-`Paths.singleton`, verify generator coherence evaluation, and check that `[]` and `[𝟙 a]`
-remain distinct paths for any bicategory `B`.
+`Paths.singleton` and verify generator coherence evaluation.
 
 ## References
 
@@ -278,13 +277,5 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
   simp only [generatorEvaluation_map₂] at ha
   erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at ha
   exact ha
-
-/-- The empty path `[]` and the singleton chosen identity `[𝟙 a]` remain distinct paths in
-`Paths.implicitDoubleCategory B`. -/
-theorem nil_ne_unit_toPath (a : B) :
-    (@Quiver.Path.nil B inferInstance a) ≠
-      ((horizontalRepresentation B).unit a).toPath := by
-  intro h
-  cases h
 
 end TauCeti.Bicategory.Paths

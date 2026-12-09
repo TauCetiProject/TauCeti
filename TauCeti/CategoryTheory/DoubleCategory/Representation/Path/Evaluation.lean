@@ -70,20 +70,6 @@ structure PathEvaluation (R : D.HorizontalRepresentation)
       (Path.whiskerLeftEval p
         (eqToHom (obj_eq q).symm ≫ (eval b c).map α ≫ eqToHom (obj_eq r)))
 
-private theorem whiskerRightEval_toPath_eqToHom {B : Type u} [Bicategory.{w, v} B]
-    {a b c d : B} (p : Path a b) (g : b ⟶ c) (f : c ⟶ d) {x : a ⟶ c}
-    (hx : (p.cons g).eval = x) :
-    Path.whiskerRightEval (eqToHom hx : (p.cons g).eval ⟶ x.toPath.eval) f.toPath =
-      eqToHom (congrArg (· ≫ f) hx : ((p.cons g).cons f).eval = (x.toPath.cons f).eval) := by
-  subst hx
-  rw [Path.whiskerRightEval_def, Path.evalComp_toPath, Path.evalComp_toPath]
-  -- Unfold `Quiver.Hom.toPath` in `(p.cons g).eval.toPath` so `evalCons_cons` matches.
-  erw [Path.evalCons_cons, Path.evalCons_cons]
-  simp only [Iso.refl_hom, Iso.refl_inv, Path.eval_toPath, eqToHom_refl,
-    Bicategory.id_whiskerRight]
-  exact (Category.id_comp _).trans ((Category.id_comp _).trans
-    (eqToHom_refl (((p.cons g).cons f).eval) _).symm)
-
 namespace PathEvaluation
 
 variable {R : D.HorizontalRepresentation}
@@ -128,7 +114,9 @@ private theorem map_repIso_hom_heq {a b : B} (p : Path a b) :
             eqToHom (hE.rep_eq_eval (p.cons g)).symm :=
           eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ih))
         rw [h1]
-        exact heq_of_eq (whiskerRightEval_toPath_eqToHom p g f _)
+        -- Unfold `Quiver.Hom.toPath` in `(R.rep (p.cons g)).toPath` so the lemma matches.
+        erw [Path.whiskerRightEval_cons_toPath p g Path.nil (R.rep (p.cons g))]
+        exact heq_of_eq (Bicategory.eqToHom_whiskerRight _ _)
       have hm : HEq ((eval a c).map (R.mulIso (R.rep (p.cons g)) f).hom)
           (𝟙 (R.rep (p.cons g) ≫ f)) := hE.map_mulIso_hom _ f
       refine (heq_comp (hE.obj_eq _) (by rw [hE.obj_eq]; rfl)
@@ -164,26 +152,13 @@ theorem map_repIso_inv {a b : B} (p : Path a b) :
     Iso.ext (hE.map_repIso_hom p)
   exact congrArg Iso.inv h
 
-/-- Evaluating the right-associated reduction of a length-three horizontal path gives the
-ambient associator up to the evaluation and representation equalities. -/
-theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    (eval a d).mapIso (R.rightReductionIso f g h) =
-      eqToIso (hE.obj_eq ⟨(f.toPath.cons g).cons h⟩) ≪≫
-        α_ f g h ≪≫
-        eqToIso ((congrArg (f ≫ ·) (hE.mul_eq g h).symm).trans
-          ((hE.mul_eq f (R.mul g h)).symm.trans
-            (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a d
-              (R.mul f (R.mul g h))⟩).symm)) := by
-  apply Iso.ext
-  rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
+/-- Evaluating the right-associated reduction of a length-three horizontal path is
+heterogeneously equal to the forward ambient associator. -/
+theorem map_rightReductionIso_hom_heq {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    HEq ((eval a d).map (R.rightReductionIso f g h).hom) (α_ f g h).hom := by
+  rw [HorizontalRepresentation.rightReductionIso_hom]
   -- `edgeComp` on `pathCategory` reduces definitionally to `(D.hWhiskerLeft _).obj`.
   erw [(eval a d).map_comp]
-  simp only [Iso.trans_hom, eqToIso.hom]
-  refine (conj_eqToHom_iff_heq' _ (α_ f g h).hom (hE.obj_eq ⟨(f.toPath.cons g).cons h⟩)
-    ((congrArg (f ≫ ·) (hE.mul_eq g h).symm).trans
-      ((hE.mul_eq f (R.mul g h)).symm.trans
-        (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a d
-          (R.mul f (R.mul g h))⟩).symm))).mpr ?_
   have hw : HEq ((eval a d).map ((D.hWhiskerLeft f.toPath).map (R.mulIso g h).hom))
       (α_ f g h).hom := by
     refine (hE.map_hWhiskerLeft f.toPath (R.mulIso g h).hom).trans ?_
@@ -208,6 +183,25 @@ theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c �
     ((hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a d (R.mul f (R.mul g h))⟩).trans
       ((hE.mul_eq f (R.mul g h)).trans (congrArg (f ≫ ·) (hE.mul_eq g h)))) hw hm).trans
     (heq_of_eq (Category.comp_id _))
+
+/-- Evaluating the right-associated reduction of a length-three horizontal path gives the
+ambient associator up to the evaluation and representation equalities. -/
+theorem map_rightReductionIso {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (eval a d).mapIso (R.rightReductionIso f g h) =
+      eqToIso (hE.obj_eq ⟨(f.toPath.cons g).cons h⟩) ≪≫
+        α_ f g h ≪≫
+        eqToIso ((congrArg (f ≫ ·) (hE.mul_eq g h).symm).trans
+          ((hE.mul_eq f (R.mul g h)).symm.trans
+            (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a d
+              (R.mul f (R.mul g h))⟩).symm)) := by
+  apply Iso.ext
+  rw [Functor.mapIso_hom]
+  simp only [Iso.trans_hom, eqToIso.hom]
+  exact (conj_eqToHom_iff_heq' _ (α_ f g h).hom (hE.obj_eq ⟨(f.toPath.cons g).cons h⟩)
+    ((congrArg (f ≫ ·) (hE.mul_eq g h).symm).trans
+      ((hE.mul_eq f (R.mul g h)).symm.trans
+        (hE.obj_eq ⟨@Quiver.Hom.toPath B inferInstance a d
+          (R.mul f (R.mul g h))⟩).symm))).mpr (hE.map_rightReductionIso_hom_heq f g h)
 
 end PathEvaluation
 

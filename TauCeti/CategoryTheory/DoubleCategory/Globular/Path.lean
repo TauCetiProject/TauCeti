@@ -412,29 +412,6 @@ theorem horizontalRepresentation_repIso_inv (p : Quiver.Path a b) :
       eqToHom (horizontalRepresentation_rep p) := by
   exact (horizontalPathEvaluation B).map_repIso_inv p
 
-/-- Evaluating the recursive left reduction of a length-three horizontal path gives the
-identity 2-cell on its left-associated composite. -/
-theorem horizontalEvaluation_repIso_triple {d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    (horizontalEvaluation B a d).mapIso
-        ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
-      Iso.refl ((f ≫ g) ≫ h) := by
-  apply Iso.ext
-  exact ((horizontalPathEvaluation B).map_repIso_hom _).trans (eqToHom_refl _ _)
-
-/-- Evaluating the right-associated reduction of a length-three horizontal path gives the
-ambient associator. -/
-@[simp]
-theorem horizontalEvaluation_rightReductionIso {d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    (horizontalEvaluation B a d).mapIso
-        ((horizontalRepresentation B).rightReductionIso f g h) =
-      α_ f g h := by
-  apply Iso.ext
-  have hr := congrArg Iso.hom ((horizontalPathEvaluation B).map_rightReductionIso f g h)
-  -- Unfold `eqToIso` boundaries from `PathEvaluation.map_rightReductionIso` to `eqToHom rfl`.
-  erw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom, eqToHom_refl, eqToHom_refl,
-    Category.id_comp, Category.comp_id] at hr
-  exact hr
-
 variable (B)
 
 private abbrev generatorEvaluationAux :

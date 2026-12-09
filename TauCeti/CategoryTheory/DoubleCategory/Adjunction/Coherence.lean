@@ -70,13 +70,8 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (horizontalEvaluation B a d).mapIso
         ((horizontalRepresentation B).rightReductionIso f g h) =
-      α_ f g h := by
-  apply Iso.ext
-  have hr := congrArg Iso.hom ((horizontalPathEvaluation B).map_rightReductionIso f g h)
-  -- Unfold `eqToIso` boundaries from `PathEvaluation.map_rightReductionIso` to `eqToHom rfl`.
-  erw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom, eqToHom_refl, eqToHom_refl,
-    Category.id_comp, Category.comp_id] at hr
-  exact hr
+      α_ f g h :=
+  Iso.ext (eq_of_heq ((horizontalPathEvaluation B).map_rightReductionIso_hom_heq f g h))
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/
