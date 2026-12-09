@@ -478,7 +478,7 @@ theorem symplecticNormalSpaceFlat_apply (f : SmoothEmbedding I J n M N) (hσ : �
 
 omit [FiniteDimensional ℝ V] in
 /-- The fibre form of the symplectic normal bundle is skew-symmetric. -/
-theorem symplecticNormalSpaceFlat_neg_eq (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate)
+theorem symplecticNormalSpaceFlat_swap (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate)
     (x : M) (hn : n ≠ 0) (v w : f.symplecticNormalSpace hσ x hn) :
     f.symplecticNormalSpaceFlat hσ x hn v w = -f.symplecticNormalSpaceFlat hσ x hn w v := by
   rw [symplecticNormalSpaceFlat_apply, symplecticNormalSpaceFlat_apply,
@@ -560,7 +560,7 @@ theorem exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq {r : ℕ}
   exact Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq
     (trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀)
     (f.contMDiff_symplecticNormalSpaceFlat h hn hm hm' hr).contMDiffOn (-1)
-    (fun x _ u v ↦ by simpa using f.symplecticNormalSpaceFlat_neg_eq hσ x hn u v)
+    (fun x _ u v ↦ by simpa using f.symplecticNormalSpaceFlat_swap hσ x hn u v)
     (mem_baseSet_trivializationAt _ _ x₀) (f.symplecticNormalSpaceFlat_injective h x₀ hn)
 
 end Flat

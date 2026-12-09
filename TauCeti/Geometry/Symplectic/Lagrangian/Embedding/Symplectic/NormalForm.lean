@@ -188,7 +188,7 @@ private theorem eval₂_modelZeroSection (q : Q)
           (modelSplitting hθ i hn q η).2 := by
   rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_subtype_val_apply,
     Manifold.mfderiv_subtype_val_apply, modelZeroSection_apply]
-  exact (cov.eval₂_minimalCouplingForm_zeroSection _ _ (i.symplecticNormalSpaceFlat_neg_eq hθ q hn)
+  exact (cov.eval₂_minimalCouplingForm_zeroSection _ _ (i.symplecticNormalSpaceFlat_swap hθ q hn)
     ξ η).trans (congrArg _ (i.symplecticNormalSpaceFlat_apply hθ q hn _ _))
 
 omit [FiniteDimensional ℝ V] [T2Space Q] in
@@ -526,7 +526,7 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
   obtain ⟨U, hUo, hζ, hnd⟩ := cov.exists_isOpen_nondegenerate_bilinFormAt_minimalCouplingForm
     (i.contMDiff_symplecticNormalSpaceFlat hi hn (by simp) (by simp) hr)
     (hi.isNondegenerate_mpullback i.isSmoothEmbedding)
-    (fun q ↦ i.symplecticNormalSpaceFlat_neg_eq hθ q hn)
+    (fun q ↦ i.symplecticNormalSpaceFlat_swap hθ q hn)
     (fun q a ha ↦ (injective_iff_map_eq_zero _).1 (i.symplecticNormalSpaceFlat_injective hi q hn) a
       (ContinuousLinearMap.ext ha))
   have hU : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : (⟨U, hUo⟩ :
