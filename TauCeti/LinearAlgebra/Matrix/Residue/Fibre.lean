@@ -80,7 +80,8 @@ variable [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Semiring R] [S
 
 /-- The action of `GL m R × GL n R` on `m × n` matrices over `L` through `ι`:
 `(b, a) • X = b X a⁻¹`. -/
-abbrev residueMatrixAction (ι : R →+* L) : MulAction (GL m R × GL n R) (Matrix m n L) where
+@[instance_reducible]
+def residueMatrixAction (ι : R →+* L) : MulAction (GL m R × GL n R) (Matrix m n L) where
   smul g X := (g.1 : Matrix m m R).map ι * X * (↑g.2⁻¹ : Matrix n n R).map ι
   one_smul X := by
     -- unfold the scalar action just defined
@@ -92,6 +93,13 @@ abbrev residueMatrixAction (ι : R →+* L) : MulAction (GL m R × GL n R) (Matr
       (g.1 : Matrix m m R).map ι * ((h.1 : Matrix m m R).map ι * X *
         (↑h.2⁻¹ : Matrix n n R).map ι) * (↑g.2⁻¹ : Matrix n n R).map ι
     simp [Matrix.map_mul, Matrix.mul_assoc]
+
+/-- The action `residueMatrixAction ι` of `(b, a)` is `X ↦ b X a⁻¹`. -/
+@[simp]
+theorem residueMatrixAction_smul (ι : R →+* L) (g : GL m R × GL n R) (X : Matrix m n L) :
+    (letI := residueMatrixAction (m := m) (n := n) ι; g • X) =
+      (g.1 : Matrix m m R).map ι * X * (↑g.2⁻¹ : Matrix n n R).map ι :=
+  (rfl)
 
 variable [CommRing S]
 
@@ -125,18 +133,8 @@ theorem residueMatrixRep_apply (ι : R →+* L) (red : R →+* S) (ψ : Sˣ →*
     residueMatrixRep ι red ψ (b, a) f X =
       ψ (detRatio red (b, a)) * f ((↑b⁻¹ : Matrix m m R).map ι * X * (a : Matrix n n R).map ι) := by
   simp only [residueMatrixRep, Representation.funLeft_apply,
-    Representation.ofLinearCharacter_apply, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply]
-  -- `(b, a)⁻¹ • X` unfolds to `b⁻¹ X a⁻¹⁻¹` for the action `residueMatrixAction ι`
-  change _ * f ((↑b⁻¹ : Matrix m m R).map ι * X * (↑a⁻¹⁻¹ : Matrix n n R).map ι) = _
-  rw [inv_inv]
-
-/-- The image of a matrix unit and of its inverse under a ring homomorphism are the image unit
-and its inverse. -/
-private theorem map_coe_units {p T : Type*} [Fintype p] [DecidableEq p] [Semiring T]
-    (f : R →+* T) (g : GL p R) :
-    (g : Matrix p p R).map f = ↑(Units.map f.mapMatrix.toMonoidHom g) ∧
-      (↑g⁻¹ : Matrix p p R).map f = ↑(Units.map f.mapMatrix.toMonoidHom g)⁻¹ := by
-  simp [← map_inv]
+    Representation.ofLinearCharacter_apply, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply,
+    residueMatrixAction_smul, Prod.fst_inv, Prod.snd_inv, inv_inv]
 
 /-- The twisted action moves the point datum at `P` to the datum at `b' P a'⁻¹`, times the
 character of the determinant ratio. -/
@@ -151,17 +149,17 @@ theorem residueMatrixRep_residuePointDatum (ι : R →+* L) (red : R →+* S) (�
   simp only [residueMatrixRep_apply, Pi.smul_apply, smul_eq_mul, residuePointDatum_apply]
   refine congrArg _ (if_congr ⟨fun ⟨Y, hY, hP⟩ ↦ ⟨(b : Matrix m m R) * Y * (↑a⁻¹ : Matrix n n R),
     ?_, ?_⟩, fun ⟨Y, hY, hP⟩ ↦ ⟨(↑b⁻¹ : Matrix m m R) * Y * (a : Matrix n n R), ?_, ?_⟩⟩ rfl rfl)
-  · simp only [Matrix.map_mul, hY, (map_coe_units ι b).1, (map_coe_units ι b).2,
-      (map_coe_units ι a).1, (map_coe_units ι a).2]
-    exact GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv _ _ X
+  · simp only [Matrix.map_mul, hY]
+    simpa using GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv
+      (Units.map ι.mapMatrix.toMonoidHom b) (Units.map ι.mapMatrix.toMonoidHom a) X
   · simp only [Matrix.map_mul, hP]
   · simp only [Matrix.map_mul, hY]
-  · simp only [Matrix.map_mul, hP, (map_coe_units red b).1,
-      (map_coe_units red b).2, (map_coe_units red a).1, (map_coe_units red a).2]
-    simpa only [inv_inv] using GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv
+  · simp only [Matrix.map_mul, hP]
+    simpa using GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv
       (Units.map red.mapMatrix.toMonoidHom b)⁻¹ (Units.map red.mapMatrix.toMonoidHom a)⁻¹ P
 
-/-- If `b' P = P a'`, the point datum at `P` is an eigenvector of `(b, a)`. -/
+/-- If `b' P = P a'`, the twisted action of `(b, a)` scales the point datum at `P` by the
+character of the determinant ratio. -/
 theorem residueMatrixRep_residuePointDatum_of_mul_eq (ι : R →+* L) (red : R →+* S)
     (ψ : Sˣ →* k) (b : GL m R) (a : GL n R) (P : Matrix m n S)
     (h : (b : Matrix m m R).map red * P = P * (a : Matrix n n R).map red) :
@@ -170,8 +168,9 @@ theorem residueMatrixRep_residuePointDatum_of_mul_eq (ι : R →+* L) (red : R �
   rw [residueMatrixRep_residuePointDatum, h, Matrix.mul_assoc, ← Matrix.map_mul, Units.mul_inv,
     Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
 
-/-- The point datum at the coordinate inclusion `fromRows 1 0` is an eigenvector of `(b, a)` when
-`b'` is block upper triangular with first diagonal block `a'`. -/
+/-- When `b'` is block upper triangular with first diagonal block `a'`, the twisted action of
+`(b, a)` scales the point datum at the coordinate inclusion `fromRows 1 0` by the character of the
+determinant ratio. -/
 theorem residueMatrixRep_residuePointDatum_fromRows_one_zero {p : Type*} [Fintype p]
     [DecidableEq p] (ι : R →+* L) (red : R →+* S) (ψ : Sˣ →* k) (b : GL (n ⊕ p) R) (a : GL n R)
     (h₁₁ : ((b : Matrix (n ⊕ p) (n ⊕ p) R).map red).toBlocks₁₁ = (a : Matrix n n R).map red)
