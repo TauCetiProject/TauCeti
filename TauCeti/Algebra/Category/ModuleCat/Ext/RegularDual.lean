@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 For a right module `M` over a ring `A`, the group `Extⁿ(M, A)`, taken in right modules, is a
 left `A`-module by postcomposition with left multiplication on the regular bimodule. As elsewhere in
 Tau Ceti, the right regular module is lifted to the module universe as `ULift A`, and the action is
-`TauCeti.Abelian.ExtWithAction` for `TauCeti.rightRegularEnd`. Use
+`TauCeti.Abelian.ExtWithAction` for `TauCeti.rightRegularEndRingEquiv`. Use
 `open scoped ModuleCat.RightRegularExt` to enable this action. Yoneda precomposition
 (`CategoryTheory.Abelian.Ext.rightRegularPrecomp`), the connecting map of a short exact sequence
 (`CategoryTheory.ShortComplex.ShortExact.rightRegularExtBoundary`) and dimension shifting along
@@ -55,10 +55,12 @@ variable {A : Type u} [Ring A]
 namespace RightRegularExt
 
 /-- The left action on Ext into the right regular module is the action
-`TauCeti.Abelian.ExtWithAction` pulled back along left multiplication `TauCeti.rightRegularEnd`. -/
+`TauCeti.Abelian.ExtWithAction` pulled back along left multiplication
+`TauCeti.rightRegularEndRingEquiv`. -/
 scoped instance rightRegularExtModule (M : ModuleCat.{u} Aᵐᵒᵖ) (n : ℕ) :
     Module A (Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) :=
-  inferInstanceAs (Module A (TauCeti.Abelian.ExtWithAction TauCeti.rightRegularEnd.{u, u} M n))
+  inferInstanceAs (Module A
+    (TauCeti.Abelian.ExtWithAction TauCeti.rightRegularEndRingEquiv.{u, u}.toRingHom M n))
 
 end RightRegularExt
 
@@ -71,10 +73,12 @@ private theorem uliftHom_add {M : ModuleCat.{u} Aᵐᵒᵖ} (f g : M →ₗ[Aᵐ
     uliftHom (f + g) = uliftHom f + uliftHom g := by
   rw [uliftHom, LinearMap.comp_add, ModuleCat.ofHom_add]
 
-/-- Left multiplication on the values of a functional is the action of `rightRegularEnd`. -/
+/-- Left multiplication on the values of a functional is the action of
+`rightRegularEndRingEquiv`. -/
 private theorem uliftHom_smul {M : ModuleCat.{u} Aᵐᵒᵖ} (a : A) (f : M →ₗ[Aᵐᵒᵖ] A) :
-    uliftHom (a • f) = TauCeti.rightRegularEnd.{u, u} a • uliftHom f := by
-  rw [End.smul_right, TauCeti.rightRegularEnd_asHom, uliftHom, uliftHom, ← ModuleCat.ofHom_comp]
+    uliftHom (a • f) = TauCeti.rightRegularEndRingEquiv.{u, u} a • uliftHom f := by
+  rw [End.smul_right, TauCeti.rightRegularEndRingEquiv_apply_asHom, uliftHom, uliftHom,
+    ← ModuleCat.ofHom_comp]
   exact congrArg ModuleCat.ofHom (LinearMap.ext fun x ↦ rfl)
 
 private theorem uliftHom_down {M : ModuleCat.{u} Aᵐᵒᵖ}
@@ -93,34 +97,35 @@ variable {A : Type u} [Ring A] {M N : ModuleCat.{u} Aᵐᵒᵖ} {n : ℕ}
 /-- The left action on Ext is the action of the left multiplication endomorphisms. -/
 private theorem rightRegular_smul_eq_end_smul
     (x : Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) (a : A) :
-    a • x = TauCeti.rightRegularEnd.{u, u} a • x :=
+    a • x = TauCeti.rightRegularEndRingEquiv.{u, u} a • x :=
   rfl
 
 /-- Left multiplication on the right regular module induces the left action on Ext. -/
 theorem rightRegular_smul_eq_comp_mk₀ (x : Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) (a : A) :
     a • x = x.comp (mk₀ (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
       LinearMap.mulLeft Aᵐᵒᵖ a ∘ₗ ULift.moduleEquiv.toLinearMap))) (add_zero n) := by
-  rw [rightRegular_smul_eq_end_smul, smul_end_def, TauCeti.rightRegularEnd_asHom]
+  rw [rightRegular_smul_eq_end_smul, smul_end_def, TauCeti.rightRegularEndRingEquiv_apply_asHom]
 
 /-- Yoneda composition commutes with the left action on the regular-coefficient factor. -/
 @[simp]
 theorem comp_rightRegular_smul {p q : ℕ} (α : Ext M N p)
     (x : Ext N (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) (h : p + n = q) (a : A) :
     α.comp (a • x) h = a • α.comp x h :=
-  α.comp_end_smul x h (TauCeti.rightRegularEnd.{u, u} a)
+  α.comp_end_smul x h (TauCeti.rightRegularEndRingEquiv.{u, u} a)
 
 /-- Yoneda precomposition with a fixed class, as a left-linear map between Ext groups with
 regular coefficients. -/
 def rightRegularPrecomp {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q) :
     Ext N (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) q :=
-  TauCeti.Abelian.ExtWithAction.precompLinearMap TauCeti.rightRegularEnd.{u, u} α h
+  TauCeti.Abelian.ExtWithAction.precompLinearMap
+    TauCeti.rightRegularEndRingEquiv.{u, u}.toRingHom α h
 
 /-- Left-linear precomposition is Yoneda composition. -/
 @[simp]
 theorem rightRegularPrecomp_apply {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q)
     (x : Ext N (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) : α.rightRegularPrecomp h x = α.comp x h := by
-  have e := TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap TauCeti.rightRegularEnd.{u, u}
-    α h x
+  have e := TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap
+    TauCeti.rightRegularEndRingEquiv.{u, u}.toRingHom α h x
   rw [TauCeti.Abelian.ExtWithAction.toExt_apply] at e
   exact e.trans (congrArg (α.comp · h) (TauCeti.Abelian.ExtWithAction.toExt_apply _ x))
 

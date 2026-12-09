@@ -12,7 +12,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Int.MulPred
 
 /-!

@@ -14,7 +14,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.Distinguished
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 

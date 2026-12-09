@@ -18,9 +18,13 @@ every point of a set `U` and vanishes near every point of `U` outside `W` gives 
 on a punctured domain is extended across a puncture by a cutoff vanishing near it. The same holds
 for a map `C^n` only on a set that is not open, on the part of the domain covered by open sets
 where the cutoff vanishes or where the map's domain of smoothness is met
-(`TauCeti.contDiffOn_smul_of_eqOn_zero`). Similarly, if
+(`TauCeti.contDiffOn_smul_of_eqOn_zero`), in particular when the cutoff is smooth on an open set
+containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). Every derivative
+within a set vanishes off the closed support of the function
+(`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
 no zero of `φ` lies in the closed support of `χ`, the quotient `χ / φ` is as smooth as `χ` and `φ`
-(`ContDiff.mul_inv_of_forall_notMem_tsupport`).
+(`ContDiff.mul_inv_of_forall_notMem_tsupport`). A real cutoff vanishing near `0` and equal to
+`1` on `(c, ∞)` has `c ≥ 0` (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`).
 
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
 `tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
@@ -67,6 +71,23 @@ theorem contDiffOn_smul_of_eqOn_zero {χ : E → 𝕜} {f : E → F} {s t U V : 
     rw [hχU hw.2, Pi.zero_apply, zero_smul]
   · exact ⟨V, hV, hzV, (hχ.mono Set.inter_subset_right).smul (hf.mono htV)⟩
 
+/-- A cut-off map `χ • f` is `C^n` on `t` when the cutoff is `C^n` on an open set `U` containing
+its closed support and `f` is `C^n` on `t ∩ U`. -/
+theorem contDiffOn_smul_of_tsupport_subset {χ : E → 𝕜} {f : E → F} {t U : Set E}
+    (hχ : ContDiffOn 𝕜 n χ U) (hf : ContDiffOn 𝕜 n f (t ∩ U)) (hU : IsOpen U)
+    (hχU : tsupport χ ⊆ U) : ContDiffOn 𝕜 n (fun z ↦ χ z • f z) t :=
+  contDiffOn_smul_of_eqOn_zero hχ hf (isClosed_tsupport χ).isOpen_compl hU
+    (fun _ hz ↦ image_eq_zero_of_notMem_tsupport hz) subset_rfl
+    fun z _ ↦ (em (z ∈ tsupport χ)).elim (fun h ↦ Or.inr (hχU h)) Or.inl
+
+/-- Every derivative within a set vanishes off the closed support of the function. -/
+theorem iteratedFDerivWithin_of_notMem_tsupport {f : E → F} {s : Set E} {x : E}
+    (hx : x ∉ tsupport f) (m : ℕ) : iteratedFDerivWithin 𝕜 m f s x = 0 := by
+  have hf : f =ᶠ[𝓝[s] x] fun _ ↦ 0 :=
+    (notMem_tsupport_iff_eventuallyEq.1 hx).filter_mono nhdsWithin_le_nhds
+  rw [hf.iteratedFDerivWithin_eq (image_eq_zero_of_notMem_tsupport hx) m]
+  simp
+
 /-- **Smooth quotients.** If no zero of `φ` lies in the closed support of `χ`, then the quotient
 `χ / φ`, which vanishes near the zeros of `φ`, is as smooth as `χ` and `φ`. -/
 theorem _root_.ContDiff.mul_inv_of_forall_notMem_tsupport {𝕜' : Type*} [NormedField 𝕜']
@@ -78,6 +99,14 @@ theorem _root_.ContDiff.mul_inv_of_forall_notMem_tsupport {𝕜' : Type*} [Norme
     filter_upwards [notMem_tsupport_iff_eventuallyEq.1 (h y hy)] with z hz
     simp [hz]
   · exact hχ.contDiffAt.mul (hφ.contDiffAt.inv hy)
+
+/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`. -/
+theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {χ : ℝ → ℝ} {c : ℝ}
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχc : Set.EqOn χ 1 (Set.Ioi c)) : 0 ≤ c := by
+  by_contra h
+  have h₁ := hχc (show (0 : ℝ) ∈ Set.Ioi c from not_le.1 h)
+  rw [hχ₀.eq_of_nhds] at h₁
+  exact zero_ne_one h₁
 
 section Perturbation
 

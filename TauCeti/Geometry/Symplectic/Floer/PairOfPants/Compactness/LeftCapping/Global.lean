@@ -245,9 +245,10 @@ the Whitney embedding, and over every compact `D ⊆ S₁` let the structures `J
 uniformly tame with respect to `e`. There is a threshold `δ > 0` with the following property. Let
 `uₖ` be `C³` maps from `S₁` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` there
 for the structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose loops along the input end at `1` and along
-the output end recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, whose Floer energy
-and symplectic area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ(t)) dt - ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`. Then there are a
+the output end recentred at `cₖ` converge pointwise to loops `x₁ₖ` and `x_∞ₖ`, whose symplectic
+area densities are integrable over `S`, and whose topological energy
+`∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ(t)) dt - ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`; their Floer energy
+densities are then integrable over `S`. Then there are a
 subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S₁` with
 `#Z * δ ≤ A + (B_0 + (B_0 + B_1 + B_∞))` and a map `v : S₁ \ Z → M`, continuous, such that along
 `φ` every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities
@@ -285,10 +286,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -330,7 +327,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne
       hJ hJt (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hκ hκD
       (fun c hc z hz x ↦ (hL' (c, z) ⟨hc, hz⟩ x).1)
       fun c hc z hz x ↦ (hL' (c, z) ⟨hc, hz⟩ x).2
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hint harea htop ↦ ?_⟩
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      (((hu k).of_le (by norm_num)).mono hSS₁) (hx₁ k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z (hSS₁ hz) _) (fun z hz ↦ hfl k z (hSS₁ hz))
   -- The Floer energy over every part of `S₁` is at most `A + (B_0 + (B_0 + B_1 + B_∞))`.
   have hE (k : ℕ) := hω.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
@@ -352,8 +355,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedExchange_ne
         · -- On the disc about the capped puncture, bounds on compact sets are local bounds.
           obtain ⟨φ, hφ, -, -, -, Z, -, -, hconc, hbd, v, -, hconv, -⟩ :=
             hdisc hD (preimage_mono ball_subset_closedBall) (fun k ↦ hcC (ψ (ψ' k)))
-              (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hx₁ _) (fun k ↦ hxinf _) (fun k ↦ hint _)
-              (fun k ↦ harea _) fun k ↦ htop _
+              (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hx₁ _) (fun k ↦ hxinf _) (fun k ↦ harea _)
+              fun k ↦ htop _
           exact ⟨φ, hφ, Z, fun z hz ε hε ↦ (hconc z hz ε hε).mono fun n hn ↦
             (min_le_right _ _).trans hn, forall_exists_mem_nhds_eventually_forall_le_of_isCompact
               (hD.sdiff Z.finite_toSet.isClosed) fun K hK hKZ ↦

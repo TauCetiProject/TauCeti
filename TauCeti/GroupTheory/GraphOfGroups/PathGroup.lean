@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Serre.Path.Functoriality
-public import TauCeti.Combinatorics.Quiver.PathWeight
+public import TauCeti.Combinatorics.Quiver.Path.Weight
 public import TauCeti.GroupTheory.GraphOfGroups.Presentation
 
 /-!

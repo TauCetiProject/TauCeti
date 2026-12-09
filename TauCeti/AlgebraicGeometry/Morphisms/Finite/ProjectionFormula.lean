@@ -7,12 +7,15 @@ module
 
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.RingTheory.Localization.AtPrime.Extension
+public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.Degree
 public import TauCeti.RingTheory.Intersection.ProjectionFormula
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
+import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Fiber
 
 /-!
@@ -50,6 +53,8 @@ of constant rank this is `AlgebraicGeometry.Scheme.IdealSheafData.finrank_comap_
 
 * `AlgebraicGeometry.Scheme.Hom.finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord`:
   the local projection formula at a point of the target.
+* `Scheme.Hom.finsum_residueDegree_mul_ord_functionFieldMap`: the projection formula
+  for rational functions at codimension-one points (Fulton, Proposition 1.4(b)).
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.finrank_comap_subschemeι_comp`:
   inverse images of effective Cartier divisors finite over a field multiply degrees by
   `[K(X) : g^* K(Y)]`.
@@ -63,7 +68,7 @@ of constant rank this is `AlgebraicGeometry.Scheme.IdealSheafData.finrank_comap_
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Order
 
 namespace AlgebraicGeometry
 
@@ -214,6 +219,62 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
   refine finsum_congr fun y ↦ ?_
   rw [← ConcreteCategory.comp_apply (Y.presheaf.map _) (g.app W), g.naturality,
     ConcreteCategory.comp_apply, X.presheaf.germ_res_apply']
+
+variable [IsLocallyNoetherian Y] in
+/-- The order of a nonzero rational function, multiplied by the degree of a finite dominant map,
+equals the sum of the orders at the codimension-one points of the fiber weighted by residue degrees
+(Fulton, Proposition 1.4(b)). -/
+lemma finsum_residueDegree_mul_ord_functionFieldMap {x : Y} (hx : coheight x = 1)
+    (r : Y.functionFieldˣ) :
+    ∑ᶠ y : {y : X // g y = x},
+      (g.residueDegree y : ℤ) * @Scheme.ord X _ (LocallyOfFiniteType.isLocallyNoetherian g)
+        (g.functionFieldMap (r : Y.functionField)) y =
+      (g.toRationalMap.topologicalDegree : ℤ) * Y.ord (r : Y.functionField) x := by
+  classical
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  have : Nonempty U := ⟨⟨x, hxU⟩⟩
+  have := functionField_isFractionRing_of_isAffineOpen Y U hU
+  obtain ⟨a, b, _, hab⟩ := IsFractionRing.div_surjective Γ(Y, U) (r : Y.functionField)
+  have hab : (r : Y.functionField) =
+      Y.germToFunctionField U a / Y.germToFunctionField U b := hab.symm
+  have habne := div_ne_zero_iff.mp (hab ▸ r.ne_zero)
+  have ha : a ≠ 0 := fun h ↦ habne.1 (by rw [h, map_zero])
+  have hb : b ≠ 0 := fun h ↦ habne.2 (by rw [h, map_zero])
+  let : Fintype {y : X // g y = x} := (g.finite_preimage_singleton x).fintype
+  have : Ring.KrullDimLE 1 (Y.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
+  have hy (y : {y : X // g y = x}) : coheight (y : X) = 1 :=
+    g.coheight_eq_one_of_coheight_apply_eq_one y ((congrArg coheight y.property).trans hx)
+  -- Apply the stalk-order projection formula to the numerator and denominator separately.
+  have hgerm {c : Γ(Y, U)} (hc : c ≠ 0) :
+      ∑ y : {y : X // g y = x},
+        (g.residueDegree y : ℤ) * X.ord (g.functionFieldMap (Y.germToFunctionField U c)) y =
+        (g.toRationalMap.topologicalDegree : ℤ) * Y.ord (Y.germToFunctionField U c) x := by
+    have h := g.finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord x hxU hc
+    have hp (y : {y : X // g y = x}) :
+        X.ord (g.functionFieldMap (Y.germToFunctionField U c)) y =
+          ((Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y
+            (g.mem_preimage.mpr (y.property.symm ▸ hxU)) (g.app U c))).toNat : ℤ) := by
+      have hpoint : g.functionFieldMap (Y.germToFunctionField U c) =
+          X.germToFunctionField (g ⁻¹ᵁ U) (g.app U c) := by
+        rw [← ConcreteCategory.comp_apply, g.germToFunctionField_functionFieldMap,
+          ConcreteCategory.comp_apply]
+      rw [hpoint,
+        ← X.algebraMap_germ_eq_germToFunctionField (g.mem_preimage.mpr (y.property.symm ▸ hxU)),
+        TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk (hy y)]
+    simp_rw [hp, ← Y.algebraMap_germ_eq_germToFunctionField hxU,
+      TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_stalk hx, finsum_eq_sum_of_fintype] at h ⊢
+    rw [Scheme.Hom.topologicalDegree_toRationalMap]
+    exact_mod_cast h
+  have hm : g.functionFieldMap (r : Y.functionField) =
+      g.functionFieldMap (Y.germToFunctionField U a) /
+        g.functionFieldMap (Y.germToFunctionField U b) :=
+    (congrArg g.functionFieldMap hab).trans (map_div₀ g.functionFieldMap.hom _ _)
+  have hma := (map_ne_zero g.functionFieldMap.hom).2 habne.1
+  have hmb := (map_ne_zero g.functionFieldMap.hom).2 habne.2
+  simp_rw [finsum_eq_sum_of_fintype, hm, X.ord_div _ hma hmb, mul_sub, Finset.sum_sub_distrib]
+  rw [hab, Y.ord_div _ habne.1 habne.2, mul_sub, ← hgerm ha, ← hgerm hb]
 
 /-- The local projection formula for an effective Cartier divisor `D = V(I)` on `Y`: at a point
 `x`, the local multiplicities of `g⁻¹ D` above `x`, weighted by residue degrees, add up to

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Card
 public import TauCeti.Logic.Propositional.Clause
 
 /-!
@@ -47,6 +48,9 @@ subsumed clauses.
 * `TauCeti.Propositional.satisfies_resolve`: an assignment satisfying `C` and `D` satisfies every
   resolvent of them; `TauCeti.Propositional.Derivable.entails` and
   `TauCeti.Propositional.not_satisfiable_of_derivable_empty` are the soundness of resolution.
+* `TauCeti.Propositional.card_resolve_le_two` and
+  `TauCeti.Propositional.Derivable.card_le_two_of_forall_mem`: clauses of cardinality at most two
+  are closed under `resolve` and `Derivable`.
 * `TauCeti.Propositional.derivable_iff_nonempty_derivation`,
   `TauCeti.Propositional.derivable_iff_exists_isDerivation`: the three presentations agree.
 * `TauCeti.Propositional.Derivation.exists_isDerivation_length_le_size`,
@@ -54,6 +58,8 @@ subsumed clauses.
   trees and lists.
 * `TauCeti.Propositional.Derivable.mono`, `TauCeti.Propositional.Derivable.trans`: monotonicity
   and the cut rule.
+* `TauCeti.Propositional.Derivable.vars_subset`: every variable of a clause derivable from a
+  `CNF` formula occurs in that formula.
 * `TauCeti.Propositional.Derivable.exists_finset`: a derivable clause is derivable from a finite
   subset of the clause set.
 * `TauCeti.Propositional.Derivable.exists_derivable_subset`: the subsumption lemma.
@@ -86,6 +92,24 @@ theorem resolve_def : resolve C D l = C.erase l ∪ D.erase l.negate := (rfl)
 @[simp]
 theorem mem_resolve : k ∈ resolve C D l ↔ k ≠ l ∧ k ∈ C ∨ k ≠ l.negate ∧ k ∈ D := by
   simp [resolve_def]
+
+/-- The cardinality of a resolvent is at most the sum of the premise cardinalities minus two.
+The pivot membership hypotheses ensure that both erased literals are present. -/
+theorem card_resolve_add_two_le (hl : l ∈ C) (hn : l.negate ∈ D) :
+    (resolve C D l).card + 2 ≤ C.card + D.card := by
+  have hleft : (C.erase l).card + 1 = C.card := Finset.card_erase_add_one hl
+  have hright : (D.erase l.negate).card + 1 = D.card := Finset.card_erase_add_one hn
+  have hcard : (resolve C D l).card ≤ (C.erase l).card + (D.erase l.negate).card := by
+    rw [resolve_def]
+    exact Finset.card_union_le _ _
+  omega
+
+/-- If `C` and `D` have cardinality at most two and contain `l` and `l.negate`, respectively,
+then `resolve C D l` has cardinality at most two. -/
+theorem card_resolve_le_two (hl : l ∈ C) (hn : l.negate ∈ D)
+    (hC : C.card ≤ 2) (hD : D.card ≤ 2) : (resolve C D l).card ≤ 2 := by
+  have hcard := card_resolve_add_two_le hl hn
+  omega
 
 /-- A resolvent consists of literals of its two premises. -/
 theorem resolve_subset_union : resolve C D l ⊆ C ∪ D :=
@@ -139,6 +163,14 @@ inductive Derivable (S : Set (Clause V)) : Clause V → Prop
       Derivable S C → Derivable S D → l ∈ C → l.negate ∈ D →
         Derivable S (Propositional.resolve C D l)
 
+/-- If every clause in `S` has cardinality at most two, then `Derivable S C` implies that `C`
+has cardinality at most two. -/
+theorem Derivable.card_le_two_of_forall_mem (h : Derivable S C)
+    (hS : ∀ D ∈ S, D.card ≤ 2) : C.card ≤ 2 := by
+  induction h with
+  | of_mem hC => exact hS _ hC
+  | resolve _ _ hl hn ihC ihD => exact card_resolve_le_two hl hn ihC ihD
+
 /-- Soundness of resolution: a derivable clause is entailed. -/
 theorem Derivable.entails (h : Derivable S C) : Entails S C := by
   induction h with
@@ -149,6 +181,15 @@ theorem Derivable.entails (h : Derivable S C) : Entails S C := by
 /-- A clause set from which the empty clause is derivable is unsatisfiable. -/
 theorem not_satisfiable_of_derivable_empty (h : Derivable S ∅) : ¬Satisfiable S :=
   not_satisfiable_iff_entails_empty.2 h.entails
+
+/-- Every variable of a clause `C` derivable from a CNF formula `F` occurs in `F`. -/
+theorem Derivable.vars_subset {F : CNF V} (h : Derivable (F : Set (Clause V)) C) :
+    C.vars ⊆ F.vars := by
+  induction h with
+  | of_mem hC => exact CNF.subset_vars_of_mem (Finset.mem_coe.1 hC)
+  | @resolve C D l _ _ _ _ ihC ihD =>
+    have hUnion : C.vars ∪ D.vars ⊆ F.vars := Finset.union_subset ihC ihD
+    exact (vars_resolve_subset (l := l)).trans hUnion
 
 /-- Derivability is monotone in the clause set. -/
 theorem Derivable.mono (h : Derivable S C) (hST : S ⊆ T) : Derivable T C := by

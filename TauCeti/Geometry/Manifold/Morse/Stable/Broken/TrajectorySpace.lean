@@ -65,7 +65,10 @@ empty unless `y` has smaller index than `x`
   the values at its ends, has as many points as there are unparametrized trajectories.
 * `IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one`,
   `IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one`:
-  the same finiteness and empty boundary, stated for points of `criticalPoints`.
+  the same finiteness and empty boundary, stated for points of `criticalPoints`; so the unbroken
+  trajectories are open in the trajectory space
+  (`isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one` in the
+  namespace `IsAdaptedPseudoGradient.IsMorseSmale`).
 * `IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem`,
   `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem`,
   `IsAdaptedPseudoGradient.exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem`: when no
@@ -80,6 +83,8 @@ empty unless `y` has smaller index than `x`
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le`: under
   the Morse–Smale condition, the trajectory space from `x` to `y` is empty when the index of `x` is
   at most that of `y`.
+* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_empty_of_value_le`: the trajectory
+  space from `x` to `y` is empty when `f x ≤ f y`.
 
 ## References
 
@@ -161,6 +166,12 @@ theorem morseBrokenTrajectorySpace_subset (x y : M) :
 theorem value_lt_of_mem_morseBrokenTrajectorySpace {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M}
     (hw : w ∈ hX.morseBrokenTrajectorySpace c x y) : f y < f x :=
   hX.value_lt_of_mem_morseBrokenTrajectoryRecords hw.1 hw.2
+
+/-- The trajectory space from `x` to `y` is empty when `f x ≤ f y`, since `f` decreases strictly
+along it. -/
+theorem morseBrokenTrajectorySpace_eq_empty_of_value_le {x y : M} (hxy : f x ≤ f y) :
+    hX.morseBrokenTrajectorySpace c x y = ∅ :=
+  eq_empty_of_forall_notMem fun _ hw ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace hw).not_ge hxy
 
 /-- **The index drops along a trajectory space.** Under the Morse–Smale condition, the trajectory
 space from `x` to `y` is empty when the Morse index of `x` is at most that of `y`: a broken
@@ -265,6 +276,22 @@ theorem IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one
   h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hxz
+
+namespace IsMorseSmale
+
+/-- **Between consecutive indices every trajectory is unbroken.** For critical points `x` and `z`
+with `ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty, so the unbroken trajectories are open
+in `L(x, z)`: their inclusion is an open embedding. -/
+theorem isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
+    Topology.IsOpenEmbedding (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ →
+      hX.morseBrokenTrajectorySpace c x z) := by
+  refine IsOpen.isOpenEmbedding_subtypeVal ?_
+  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxz, compl_empty]
+  exact isOpen_univ
+
+end IsMorseSmale
 
 /-- **Without an intermediate critical value a trajectory space is made of unbroken trajectories.**
 If no critical point of `f` takes a value strictly between `f y` and `f x`, the trajectory space

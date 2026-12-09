@@ -35,6 +35,8 @@ likewise for right multiplication (`ContinuousLinearMap.isInvertible_flip_mul_ap
 For unital algebras we also specialize bounded two-sided multiplication `mulLeftRight` when one
 factor is `1`, bundle the left regular representation as a unital algebra homomorphism, and give its
 inverse norm bound without assuming that the identity has norm one.
+In a seminormed algebra acting on itself, the scalar multiplication `lsmul 𝕜 R` is
+multiplication (`ContinuousLinearMap.lsmul_eq_mul`).
 A scalar map `T : 𝕜 →L[𝕜] 𝕜` acts on any normed space as multiplication by `T 1`
 (`ContinuousLinearMap.scalarSMulL`), with the same operator norm.
 Finally, exponentiating bounded left or right multiplication by `x` gives multiplication by
@@ -175,6 +177,13 @@ theorem opNorm_mul_flip_apply_of_normOneClass [NormOneClass R] (x : R) :
     simpa using ((mul 𝕜 R).flip x).le_opNorm (1 : R)
 
 end Unital
+
+/-- In a seminormed algebra acting on itself, scalar multiplication as a continuous bilinear map
+is multiplication. -/
+theorem lsmul_eq_mul [SeminormedRing R] [NormedAlgebra 𝕜 R] :
+    (lsmul 𝕜 R : R →L[𝕜] R →L[𝕜] R) = mul 𝕜 R := by
+  ext
+  simp
 
 section ScalarSMul
 

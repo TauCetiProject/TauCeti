@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
+import TauCeti.Analysis.MeanInequalities.SchurTest
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
@@ -22,6 +24,8 @@ operator `f ↦ ∫₀^∞ K(x, ·) f(x) dx` on `L^p(0, ∞)`:
 
 * `TauCeti.kernelConstant_eq_lintegral_one_left`: the constant is also
   `∫₀^∞ K(1, y) y^(-1/q) dy` for the conjugate exponent `q`;
+* `TauCeti.lintegral_kernel_mul_rpow_neg_inv_eq`: the weighted column integral
+  `∫₀^∞ K(x, y) y^(-1/q) dy` is `x^(-1/q) kernelConstant K p` for every `x > 0`;
 * `TauCeti.lintegral_rpow_lintegral_kernel_le`: for `p ≥ 1`,
   `∫₀^∞ (∫₀^∞ K(x, y) f(x) dx)^p dy ≤ k^p ∫₀^∞ f^p` with `k = kernelConstant K p`;
 * `TauCeti.lintegral_rpow_lintegral_kernel_transpose_le`: the same bound for the transposed
@@ -29,7 +33,16 @@ operator `f ↦ ∫₀^∞ K(x, ·) f(x) dx` on `L^p(0, ∞)`:
 * `TauCeti.lintegral_lintegral_kernel_le`: the bilinear form,
   `∫₀^∞ ∫₀^∞ K(x, y) f(x) g(y) dx dy ≤ k ‖f‖_p ‖g‖_q`.
 
-These are Theorem 319 (a)–(c) of Hardy–Littlewood–Pólya. The constant is computed for the Hardy
+These are Theorem 319 (a)–(c) of Hardy–Littlewood–Pólya. For series, when the weighted sections
+`x ↦ K(x, 1) x^(-1/p)` and `y ↦ K(1, y) y^(-1/q)` are decreasing on `(0, ∞)`:
+
+* `TauCeti.tsum_kernel_mul_div_rpow_inv_le`: the weighted sums
+  `∑ₘ K(m + 1, y) (y / (m + 1))^(1/p)` are at most `k` for every `y > 0`;
+* `TauCeti.tsum_tsum_kernel_le`: the bilinear form for series,
+  `∑ₘ ∑ₙ K(m + 1, n + 1) aₘ bₙ ≤ k ‖a‖_p ‖b‖_q` (Theorem 318 (a)). No measurability of `K` is
+  assumed.
+
+The constant is computed for the Hardy
 kernel (`TauCeti.kernelConstant_hardy`, the constant `p / (p - 1)` of Hardy's inequality) and for
 `1 / max x y` (`TauCeti.kernelConstant_max`, the constant `p + q` of Theorem 341).
 
@@ -45,10 +58,18 @@ invariance of `dt / t` under dilations makes all its row integrals equal to
 bilinear form is Schur's test for bilinear forms (`TauCeti.lintegral_lintegral_mul_mul_le`) for
 the same kernel.
 
+For series, homogeneity turns `∑ₘ K(m + 1, y) (y / (m + 1))^(1/p)` into a right-endpoint sum with
+mesh `1 / y` of the integral defining `k`, which is at most the integral because the integrand
+decreases (`AntitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi`); the same holds in the other variable
+by transposition. The bilinear form is then Schur's test with weights for double series
+(`ENNReal.tsum_tsum_mul_mul_le_of_tsum_le`) with the weights `((m + 1) / (n + 1))^(1/q)` and
+`((n + 1) / (m + 1))^(1/p)`.
+
 ## References
 
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
-  Theorem 318 and remark (1) after it, pp. 227–228; Theorem 319 and its proof, pp. 229–230;
+  Theorem 318, its proof and remark (1) after it, pp. 227–229; Theorem 319 and its proof,
+  pp. 229–230;
   Theorem 341, p. 254.
 -/
 
@@ -171,6 +192,29 @@ private theorem lintegral_schurKernel_col
   rw [mul_one] at h
   dsimp only
   rw [h, schurKernel, Real.one_rpow, ENNReal.ofReal_one, mul_one, mul_comm]
+
+/-- For a kernel homogeneous of degree `-1` and conjugate exponents `p` and `q`, the weighted
+column integral is a power: `∫₀^∞ K(x, y) y^(-1/q) dy = x^(-1/q) kernelConstant K p` for every
+`x > 0`. -/
+theorem lintegral_kernel_mul_rpow_neg_inv_eq
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p q : ℝ} (hpq : p.HolderConjugate q) {x : ℝ} (hx : 0 < x) :
+    ∫⁻ y in Ioi 0, K x y * ENNReal.ofReal (y ^ (-q⁻¹)) =
+      ENNReal.ofReal (x ^ (-q⁻¹)) * kernelConstant K p := by
+  rw [← lintegral_schurKernel_col hK p hx, setLIntegral_Ioi_eq_lintegral_multHaar,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun y (hy : 0 < y) ↦ ?_)
+  have hx1 : ENNReal.ofReal (x ^ (-q⁻¹)) * ENNReal.ofReal (x ^ q⁻¹) = 1 := by
+    rw [← ENNReal.ofReal_rpow_add hx, neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one]
+  have hy1 : ENNReal.ofReal y * ENNReal.ofReal (y ^ (-q⁻¹)) = ENNReal.ofReal (y ^ p⁻¹) := by
+    rw [ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹, hpq.one_sub_inv, mul_assoc,
+      ← ENNReal.ofReal_rpow_add hy, add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, mul_one]
+  dsimp only
+  rw [schurKernel, hpq.one_sub_inv]
+  calc _ = ENNReal.ofReal y * ENNReal.ofReal (y ^ (-q⁻¹)) * K x y := by ring
+    _ = ENNReal.ofReal (x ^ (-q⁻¹)) * ENNReal.ofReal (x ^ q⁻¹) *
+        (ENNReal.ofReal (y ^ p⁻¹) * K x y) := by rw [hy1, hx1, one_mul]
+    _ = _ := by ring
 
 /-- **The operator form for a kernel homogeneous of degree `-1`** (Hardy–Littlewood–Pólya,
 Theorem 319 (b)): for `p ≥ 1` and `k = kernelConstant K p`,
@@ -319,5 +363,63 @@ theorem kernelConstant_max {p q : ℝ} (hpq : p.HolderConjugate q) :
     · rw [max_eq_left h1, min_eq_right (inv_le_one_of_one_le₀ h1), ENNReal.ofReal_inv_of_pos hu]
   dsimp only
   rw [hmax, Real.rpow_one, ENNReal.ofReal_mul (by positivity), mul_comm]
+
+/-! ### The series theorem -/
+
+/-- For a kernel homogeneous of degree `-1` whose weighted section `x ↦ K(x, 1) x^(-1/p)` is
+decreasing on `(0, ∞)`, the weighted sums over the first variable at the positive integers are at
+most the constant: `∑ₘ K(m + 1, y) (y / (m + 1))^(1/p) ≤ kernelConstant K p` for every `y > 0`.
+The sum is a right-endpoint sum with mesh `1 / y` of the integral defining the constant. -/
+theorem tsum_kernel_mul_div_rpow_inv_le
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p : ℝ} (hdec : AntitoneOn (fun x ↦ K x 1 * ENNReal.ofReal (x ^ (-p⁻¹))) (Ioi 0)) {y : ℝ}
+    (hy : 0 < y) :
+    ∑' m : ℕ, K ((m : ℝ) + 1) y * ENNReal.ofReal ((y / ((m : ℝ) + 1)) ^ p⁻¹) ≤
+      kernelConstant K p := by
+  rw [kernelConstant_def]
+  refine (tsum_congr fun m ↦ ?_).trans_le (hdec.tsum_ofReal_mul_le_setLIntegral_Ioi y⁻¹)
+  have h := hK y (y⁻¹ * ((m : ℝ) + 1)) 1 hy (by positivity) one_pos
+  rw [mul_one, mul_inv_cancel_left₀ hy.ne'] at h
+  have hpow : (y⁻¹ * ((m : ℝ) + 1)) ^ (-p⁻¹) = (y / ((m : ℝ) + 1)) ^ p⁻¹ := by
+    rw [Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), mul_inv, inv_inv,
+      div_eq_mul_inv]
+  rw [h, hpow, ENNReal.ofReal_inv_of_pos hy, mul_assoc]
+
+/-- **The series theorem for a kernel homogeneous of degree `-1`** (Hardy–Littlewood–Pólya,
+Theorem 318 (a)): if the weighted sections `x ↦ K(x, 1) x^(-1/p)` and `y ↦ K(1, y) y^(-1/q)` are
+decreasing on `(0, ∞)`, then for conjugate exponents `p` and `q` and `k = kernelConstant K p`,
+`∑ₘ ∑ₙ K(m + 1, n + 1) aₘ bₙ ≤ k ‖a‖_p ‖b‖_q`. -/
+theorem tsum_tsum_kernel_le
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p q : ℝ} (hpq : p.HolderConjugate q)
+    (hdec₁ : AntitoneOn (fun x ↦ K x 1 * ENNReal.ofReal (x ^ (-p⁻¹))) (Ioi 0))
+    (hdec₂ : AntitoneOn (fun y ↦ K 1 y * ENNReal.ofReal (y ^ (-q⁻¹))) (Ioi 0))
+    (a b : ℕ → ℝ≥0∞) :
+    ∑' m : ℕ, ∑' n : ℕ, K ((m : ℝ) + 1) ((n : ℝ) + 1) * a m * b n ≤
+      kernelConstant K p * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
+  -- The weights `(x / y)^(1/q)` and `(y / x)^(1/p)` of Schur's test are reciprocal.
+  have huv (m n : ℕ) :
+      ENNReal.ofReal ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ^ p⁻¹ *
+        ENNReal.ofReal ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹) ^ q⁻¹ = 1 := by
+    have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    have hr : ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ^ p⁻¹ *
+        ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹) ^ q⁻¹ = 1 := by
+      rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity), mul_comm q⁻¹,
+        ← Real.mul_rpow (by positivity) (by positivity), div_mul_div_cancel₀ hn.ne',
+        div_self hm.ne', Real.one_rpow]
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hpq.inv_nonneg,
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) hpq.symm.inv_nonneg,
+      ← ENNReal.ofReal_mul (by positivity), hr, ENNReal.ofReal_one]
+  -- The weighted row sums are the sums of the transposed kernel for the exponent `q`.
+  have hrow (m : ℕ) : ∑' n : ℕ, K ((m : ℝ) + 1) ((n : ℝ) + 1) *
+      ENNReal.ofReal ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ≤ kernelConstant K p := by
+    rw [← kernelConstant_transpose hK hpq]
+    exact tsum_kernel_mul_div_rpow_inv_le (K := fun x y ↦ K y x)
+      (fun c x y hc hx hy ↦ hK c y x hc hy hx) hdec₂ (by positivity)
+  have h := ENNReal.tsum_tsum_mul_mul_le_of_tsum_le (fun m n : ℕ ↦ K ((m : ℝ) + 1) ((n : ℝ) + 1))
+    a b hpq huv hrow fun n ↦ tsum_kernel_mul_div_rpow_inv_le hK hdec₁ (by positivity)
+  rwa [← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg,
+    hpq.inv_add_inv_eq_one, ENNReal.rpow_one] at h
 
 end TauCeti

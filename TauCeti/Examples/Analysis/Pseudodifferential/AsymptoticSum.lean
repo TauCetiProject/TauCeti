@@ -35,7 +35,10 @@ pin the conventions of `TauCeti.ClassicalSymbol` and `TauCeti.Symbol.IsAsymptoti
 * **Finite expansions.** For the orders `0, -1, -2, …` and `a₀ = 1`, all other terms `0`, the
   symbol `b = 1` is an asymptotic sum, with remainder `1` after no terms and `0` after at least one
   term. Successive orders may be equal: for the orders `0, 0, -1, -2, …` and the terms
-  `1, 2, 0, 0, …`, `b = 3` is an asymptotic sum with the remainders `3, 2, 0, 0, …`.
+  `1, 2, 0, 0, …`, `b = 3` is an asymptotic sum with the remainders `3, 2, 0, 0, …`. The same
+  holds for constant parameter families (`TauCeti.Symbol.isContinuousAsymptoticSum_const_iff`),
+  and since the orders tend to `-∞`, every other continuous asymptotic sum of these constant
+  families differs from `3` by a continuous family of smoothing symbols.
 * **Classical expansions of polynomial symbols.** The symbol `‖ξ‖² + 1` of `1 - Δ` is classical
   of order `2` (`normSqAddOne`), with homogeneous terms `‖ξ‖²`, `0` and `1` of the degrees `2`,
   `1` and `0` and no terms of negative degree. For a frequency cutoff `χ`, its remainder after
@@ -353,7 +356,7 @@ def twoTerms : (j : ℕ) → Symbol n V V (repeatedOrder j)
 
 /-- `3` is an asymptotic sum of the terms `1, 2, 0, 0, …` of the orders `0, 0, -1, -2, …`, with
 the remainders `3`, `2` and then `0`. -/
-example : ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
+private theorem isAsymptoticSum_three_twoTerms : ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
     Symbol n V V (repeatedOrder 0)).IsAsymptoticSum twoTerms := by
   refine isAsymptoticSum_iff.2 fun N ↦ ?_
   rcases N with _ | _ | N
@@ -367,6 +370,29 @@ example : ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
     simp only [twoTerms, coefficient_zero, sum_const_zero, zero_add, Pi.sub_apply, Pi.add_apply,
       Pi.zero_apply, coefficient_smul, Pi.smul_apply, coefficient_inclusion, coefficient_const]
     module
+
+/-- The orders `0, 0, -1, -2, …` tend to `-∞`. -/
+private theorem tendsto_repeatedOrder_atBot : Tendsto repeatedOrder atTop atBot :=
+  (tendsto_add_atTop_iff_nat 1).1 <| by
+    simpa [repeatedOrder] using tendsto_natCast_atTop_atTop (R := ℝ)
+
+/-- The same equalities hold for a constant parameter family: over every nonempty space `T`, the
+constant family `3` is a continuous asymptotic sum of the constant families `1, 2, 0, 0, …`, with
+the constant remainders `3`, `2` and then `0`. -/
+example {T : Type*} [TopologicalSpace T] [Nonempty T] :
+    IsContinuousAsymptoticSum (fun _ : T => ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
+      Symbol n V V (repeatedOrder 0))) fun j _ => twoTerms j :=
+  isContinuousAsymptoticSum_const_iff.2 isAsymptoticSum_three_twoTerms
+
+/-- Every other continuous asymptotic sum `b'` of the constant families `1, 2, 0, 0, …` differs
+from `3` by a continuous family of smoothing symbols. -/
+example {T : Type*} [TopologicalSpace T] [Nonempty T] {b' : T → Symbol n V V (repeatedOrder 0)}
+    (hb' : IsContinuousAsymptoticSum b' fun j _ => twoTerms j) :
+    IsContinuousSmoothing (b' - fun _ => (3 : ℂ) • const (ContinuousLinearMap.id ℂ V)) := by
+  have h3 := (isContinuousAsymptoticSum_const_iff (T := T)).2
+    (isAsymptoticSum_three_twoTerms (n := n) (V := V))
+  exact (h3.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub
+    tendsto_repeatedOrder_atBot).1 hb'
 
 /-! ### Classical expansions of polynomial symbols -/
 

@@ -77,6 +77,12 @@ variable [SeparatelyContinuousMul A]
 theorem conjSqrt_nonneg (c : A) (hb : 0 ≤ b := by cfc_tac) : 0 ≤ conjSqrt c b := by
   simpa using conjSqrt_monotone (c := c) hb
 
+/-- Conjugation by a square root preserves self-adjointness. -/
+theorem isSelfAdjoint_conjSqrt (c : A) (hb : IsSelfAdjoint b := by cfc_tac) :
+    IsSelfAdjoint (conjSqrt c b) := by
+  rw [conjSqrt_apply]
+  exact hb.conjugate_self (sqrt_nonneg c).isSelfAdjoint
+
 /-- A factor between two square-root conjugations by `c` moves inside a single conjugation by
 `c`, where it is itself conjugated by `c`. -/
 theorem conjSqrt_mul_mul_conjSqrt (c y w z : A) :
@@ -243,9 +249,7 @@ theorem le_geometricMean_of_mul_ringInverse_mul_le (h : x * a⁻¹ʳ * x ≤ b)
   -- Conjugating by `√a⁻¹` turns the hypothesis into `y * y ≤ √a⁻¹ * b * √a⁻¹`; then
   -- `y ≤ |y| = √(y * y)`, and the square root is operator monotone.
   set y := conjSqrt a⁻¹ʳ x
-  have hys : IsSelfAdjoint y := by
-    simpa only [y, conjSqrt_apply] using
-      hx.conjugate_self (sqrt_nonneg a⁻¹ʳ).isSelfAdjoint
+  have hys : IsSelfAdjoint y := isSelfAdjoint_conjSqrt a⁻¹ʳ hx
   have hy : y * y ≤ conjSqrt a⁻¹ʳ b := by
     have hmul := conjSqrt_mul_mul_conjSqrt a⁻¹ʳ x 1 x
     rw [mul_one, conjSqrt_one _ ha.ringInverse.nonneg] at hmul

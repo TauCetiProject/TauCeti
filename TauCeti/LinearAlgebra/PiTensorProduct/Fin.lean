@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Prepending and appending on `Fin`-indexed tensor products
@@ -38,8 +39,9 @@ Symmetrically, `PiTensorProduct.finSnocEquiv` appends a final factor `M (Fin.las
 * `PiTensorProduct.finConsEquiv_tmul` and `PiTensorProduct.finConsEquiv_symm_tprod`: the formula on
   pure tensors in both directions.
 * `PiTensorProduct.finSnocEquiv_tmul`, `PiTensorProduct.finSnocEquiv_symm_tprod`,
-  `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`, and
-  `PiTensorProduct.map_finSnoc`: pure-tensor formulas and naturality for appending at `Fin.last n`.
+  `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`,
+  `PiTensorProduct.map_finSnoc`, and `PiTensorProduct.map_finSnocEquiv`: pure-tensor formulas
+  and naturality for appending at `Fin.last n`.
 
 ## Provenance
 
@@ -164,5 +166,20 @@ theorem map_finSnoc {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
     ext i
     refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
   exact LinearMap.congr_fun h z
+
+/-- `PiTensorProduct.map` commutes with `finSnocEquiv`. -/
+@[simp]
+theorem map_finSnocEquiv {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : Fin (n + 1), M i →ₗ[R] N i)
+    (z : (⨂[R] i : Fin n, M i.castSucc) ⊗[R] M (Fin.last n)) :
+    map f (finSnocEquiv R M z) =
+      finSnocEquiv R N
+        (TensorProduct.map (map fun i : Fin n ↦ f i.castSucc) (f (Fin.last n)) z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul y x =>
+    simpa only [← finSnoc_apply, TensorProduct.map_tmul] using map_finSnoc R f x y
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end PiTensorProduct

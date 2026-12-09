@@ -17,12 +17,13 @@ at most `|p| / 2`. Consequently, if `x ≠ 0` and `2 ^ n • x = 0`, the repeate
 cannot all stay small: some `2 ^ k • x` with `k < n` has norm at least `|p| / 4`. This is the
 expansion estimate behind the topological entropy of the doubling map. Conversely, every point `x`
 is `n` times a point of norm `‖x‖ / n`, so a step of length at most `n t` on the circle is `n`
-times a step of length at most `t`.
+times a step of length at most `t`. The norm lifts to a `1`-Lipschitz function on `ℝ`.
 
 ## Main results
 
 * `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
   absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
+* `AddCircle.lipschitzWith_norm_coe`: `x ↦ ‖(x : AddCircle p)‖` is `1`-Lipschitz on `ℝ`.
 * `AddCircle.exists_nsmul_eq_and_norm_eq_div`: every point `x` is `n • y` with `‖y‖ = ‖x‖ / n`.
 * `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
   for a real `e` with `|e| < ε`.
@@ -44,6 +45,14 @@ theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle p) :
   refine ⟨y - round (p⁻¹ * y) * p, ?_, (norm_eq p).symm⟩
   rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
   exact ⟨round (p⁻¹ * y), zsmul_eq_mul _ _⟩
+
+/-- The norm of `AddCircle p` lifts to a `1`-Lipschitz function on `ℝ`. -/
+theorem lipschitzWith_norm_coe : LipschitzWith 1 fun x : ℝ ↦ ‖(x : AddCircle p)‖ := by
+  refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
+  refine (abs_norm_sub_norm_le _ _).trans ?_
+  rw [← coe_sub, ← Real.norm_eq_abs]
+  exact QuotientAddGroup.norm_mk_le_norm
 
 /-- A point of the circle within distance `ε` of `y` is `y + e` for a real `e` with `|e| < ε`. -/
 theorem exists_abs_lt_and_eq_add_of_dist_lt {x y : AddCircle p} {ε : ℝ} (h : dist x y < ε) :

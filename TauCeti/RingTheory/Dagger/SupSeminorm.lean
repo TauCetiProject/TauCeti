@@ -42,6 +42,13 @@ seminorm of every presentation. In particular its values at classical points are
   seminorm bounds the value at every classical point.
 * `TauCeti.Dagger.IsDaggerAlgebra.isUnit_one_sub_of_supSeminorm_lt_one`: in a dagger algebra,
   `1 - a` is a unit whenever `|a|sup < 1`.
+* `TauCeti.Dagger.IsDaggerAlgebra.isAlgebraic_quotient`: the residue fields at classical points
+  are algebraic over `K`. Hence the general point-norm lemmas of
+  `TauCeti.RingTheory.Affinoid.SupSeminorm` apply: the absolute values at classical points are
+  multiplicative and vanish exactly on the point, and the units are the elements without zeros
+  (`TauCeti.isUnit_iff_forall_pointNorm_ne_zero`).
+* `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_mul_inverse_le_one_iff`: for a unit `c`,
+  `|b c⁻¹|sup ≤ 1` iff `|b(x)| ≤ |c(x)|` at every classical point `x`.
 
 ## References
 
@@ -49,6 +56,9 @@ seminorm of every presentation. In particular its values at classical points are
   J. reine angew. Math. 519 (2000), §1.2 and §1.9.
 * [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert], §5.1.4 and
   §6.2.3 (the same statements for Tate and affinoid algebras).
+
+The point-norm lemmas are the general ones of `TauCeti.RingTheory.Affinoid.SupSeminorm`, which
+apply because the residue fields of dagger algebras are finite over `K`.
 -/
 
 public section
@@ -138,6 +148,27 @@ point: `|a(x)| ≤ |a|sup`. -/
 theorem pointNorm_le_supSeminorm (x : MaximalSpectrum A) (a : A) :
     pointNorm K x a ≤ supSeminorm K a :=
   pointNorm_le_supSeminorm_of_bddAbove (bddAbove_range_pointNorm a) x
+
+/-- On a dagger algebra, `|a|sup ≤ r` for `r ≥ 0` iff `|a(x)| ≤ r` at every classical point. -/
+theorem supSeminorm_le_iff {a : A} {r : ℝ} (hr : 0 ≤ r) :
+    supSeminorm K a ≤ r ↔ ∀ x : MaximalSpectrum A, pointNorm K x a ≤ r :=
+  supSeminorm_le_iff_of_bddAbove (bddAbove_range_pointNorm a) hr
+
+/-- The residue fields of a dagger algebra at its classical points are algebraic over `K`, so
+the absolute values there are multiplicative (`MaximalSpectrum.pointNorm_mul`) and vanish exactly
+on the point (`MaximalSpectrum.pointNorm_eq_zero_iff`), and the units are the functions without
+zeros (`TauCeti.isUnit_iff_forall_pointNorm_ne_zero`). -/
+instance isAlgebraic_quotient (x : MaximalSpectrum A) : Algebra.IsAlgebraic K (A ⧸ x.asIdeal) :=
+  have := finite_quotient_of_isMaximal K x.asIdeal
+  inferInstance
+
+/-- **Ratios in the unit ball.** In a dagger algebra, for a unit `c`, the ratio `b c⁻¹` has
+supremum seminorm at most `1` if and only if `|b(x)| ≤ |c(x)|` at every classical point `x`. -/
+theorem supSeminorm_mul_inverse_le_one_iff {b c : A} (hc : IsUnit c) :
+    supSeminorm K (b * Ring.inverse c) ≤ 1 ↔
+      ∀ x : MaximalSpectrum A, pointNorm K x b ≤ pointNorm K x c := by
+  rw [supSeminorm_le_iff zero_le_one]
+  exact forall_congr' fun x ↦ x.pointNorm_mul_inverse_le_one_iff hc
 
 /-- **Perturbations of `1` by elements of supremum seminorm `< 1` are units.** In a dagger
 algebra, `1 - a` is a unit whenever `|a|sup < 1`. -/

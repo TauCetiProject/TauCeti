@@ -46,6 +46,7 @@ is two only over a nontrivial ring.
 * `TauCeti.PointedNodeRing.instFreePolynomial`, `TauCeti.PointedNodeRing.instFree`: `R` is free
   over `A[Y]` and over `A`.
 * `TauCeti.PointedNodeRing.coordX`, `TauCeti.PointedNodeRing.coordY`: the coordinates `u`, `v`.
+* `TauCeti.PointedNodeRing.isRegular_coordY_sub`: `v - t` is a nonzerodivisor of `R`.
 * `TauCeti.PointedNodeRing.lift`, `TauCeti.PointedNodeRing.algHom_ext`: the universal property.
 * `TauCeti.PointedNodeRing.sectionEval`: evaluation at the section `(s, t)`.
 * `TauCeti.PointedNodeRing.sectionIdeal`: the section ideal `J = (u - s, v - t)`.
@@ -174,6 +175,15 @@ theorem mk_C_C (a : A) :
     AdjoinRoot.mk (pointedNodePolynomial γ δ s t) (C (C a)) =
       algebraMap A (PointedNodeRing γ δ s t) a := by
   rw [AdjoinRoot.mk_C, of_C]
+
+/-- The second section coordinate `d = v - t` is a nonzerodivisor of the pointed node ring: it is
+the image of the monic polynomial `Y - t` of `A[Y]`, and `R` is free over `A[Y]`. -/
+theorem isRegular_coordY_sub :
+    IsRegular (coordY γ δ s t - algebraMap A (PointedNodeRing γ δ s t) t) := by
+  have h := ((monic_X_sub_C t).isRegular.left.isSMulRegular).of_flat
+    (S := PointedNodeRing γ δ s t)
+  rw [map_sub, AdjoinRoot.algebraMap_eq, of_X_eq_coordY, of_C] at h
+  exact isLeftRegular_iff_isRegular.mp h.isLeftRegular
 
 /-- The coordinates of the pointed node ring satisfy `q(u, v) = q(s, t)`. -/
 theorem eval_coordX_coordY :

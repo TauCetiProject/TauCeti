@@ -41,18 +41,24 @@ def hostPlaceEquiv : InfinitePlace (P.hostField s) ≃ (ZMod (P.q₁ s))ˣ :=
     (InfinitePlace.isUnramified_iff.mpr (.inr (IsTotallyComplex.isComplex _)))
     (P.irreducible_cyclotomic_baseField s)
 
+/-- The left Galois action on host places multiplies the label by the inverse cyclotomic unit. -/
+@[simp] theorem hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
+    (w : InfinitePlace (P.hostField s)) :
+    P.hostPlaceEquiv s (σ • w) = P.hostPlaceEquiv s w *
+      (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s) σ)⁻¹ := by
+  rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_smul]
+
 /-- The complex embedding for a cyclotomic place label, extending the inclusion of the
 quadratic base. -/
 def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] ℂ :=
   (P.hostField s).val.comp
     ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u).toAlgHom
 
-/-- The left Galois action on host places multiplies the label by the inverse cyclotomic unit. -/
-theorem hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
-    (w : InfinitePlace (P.hostField s)) :
-    P.hostPlaceEquiv s (σ • w) = P.hostPlaceEquiv s w *
-      (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s) σ)⁻¹ := by
-  rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_smul]
+/-- The embedding for a label is the fixed inclusion after the automorphism with that label. -/
+theorem hostEmbedding_apply (u : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
+    P.hostEmbedding s u x =
+      ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u x : ℂ) :=
+  (rfl)
 
 /-- The representative embedding of a Galois translate is the original representative
 precomposed with the inverse automorphism. -/
@@ -60,11 +66,11 @@ theorem hostEmbedding_hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
     (w : InfinitePlace (P.hostField s)) :
     P.hostEmbedding s (P.hostPlaceEquiv s (σ • w)) =
       (P.hostEmbedding s (P.hostPlaceEquiv s w)).comp σ.symm.toAlgHom := by
-  rw [hostPlaceEquiv_smul]
   apply AlgHom.ext
   intro x
-  simp only [hostEmbedding, map_mul, map_inv, MulEquiv.symm_apply_apply, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply, AlgEquiv.aut_inv]
+  simp only [hostPlaceEquiv_smul, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    hostEmbedding_apply, map_mul, map_inv, MulEquiv.symm_apply_apply, AlgEquiv.mul_apply,
+    AlgEquiv.aut_inv]
 
 /-- The labels parametrize all complex embeddings over the fixed quadratic base. -/
 theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=

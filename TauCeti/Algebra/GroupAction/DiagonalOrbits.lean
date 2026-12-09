@@ -28,7 +28,8 @@ principal bundle, this diagonal orbit space is the bundle associated to the homo
 `G ⧸ K`, and this bijection identifies it with `X ⧸ K`.
 
 The diagonal action on `X × Y` is free when the action on the first factor is
-(`TauCeti.isCancelSMul_prod`).
+(`TauCeti.isCancelSMul_prod`). The stabilizer of a pair is the intersection of the stabilizers of
+its coordinates (`TauCeti.MulAction.stabilizer_prod`).
 
 Swapping the coordinates maps diagonal orbits to diagonal orbits
 (`TauCeti.MulAction.swap_mem_orbit_swap_iff`), identifying the diagonal orbit spaces of `X × Y` and
@@ -156,6 +157,15 @@ theorem orbitRelQuotientProdComm_mk (p : X × Y) :
 theorem orbitRelQuotientProdComm_symm :
     (orbitRelQuotientProdComm G X Y).symm = orbitRelQuotientProdComm G Y X :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by rw [Equiv.symm_apply_eq]; simp
+
+/-- The stabilizer of a pair under the diagonal action is the intersection of the stabilizers of
+its coordinates. -/
+@[to_additive /-- The stabilizer of a pair under the diagonal additive action is the intersection
+of the stabilizers of its coordinates. -/]
+theorem stabilizer_prod (x : X) (y : Y) :
+    MulAction.stabilizer G (x, y) = MulAction.stabilizer G x ⊓ MulAction.stabilizer G y := by
+  ext g
+  simp [MulAction.mem_stabilizer_iff]
 
 end TauCeti.MulAction
 

@@ -36,6 +36,8 @@ chart of the Fredholm determinant line. Conversely, if the block map of some `T`
 * `LinearMap.bijective_add_smulRight`: both together.
 * `LinearMap.bijective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
   bijective under the same hypotheses.
+* `LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod`: if the block map of `T` is injective
+  and `T u = a • c` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has `r = -(ℓ h * a)`.
 * `LinearMap.bijective_of_bijective_coprod_smulRight_prod`: a map whose block map is bijective
   and which sends a vector `u` with `ℓ u = 1` to a unit multiple of `c` is bijective.
 -/
@@ -109,19 +111,28 @@ theorem bijective_coprod_smulRight_prod (hker : ker D = R ∙ v) (hrange : range
     · simp [hDv, hh₀]
     · simp [hℓ]
 
+/-- **Solutions read through the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is injective
+and `T u = a • c` for some `u` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has
+`r = -(ℓ h * a)`: right multiplication by `a` reduces `T`. -/
+theorem eq_neg_mul_of_injective_coprod_smulRight_prod {T : M →ₗ[R] N}
+    (hT : Injective ((T.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)))
+    {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) {h : M} {r : R} (hhr : T h + r • c = 0) :
+    r = -(ℓ h * a) := by
+  -- The block map sends both `(h, r)` and `(ℓ h • u, -(ℓ h a))` to `(0, ℓ h)`.
+  have h₁ := hT (a₁ := (h, r)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by simp [hu, hhr, hℓu, smul_smul])
+  exact congrArg Prod.snd h₁
+
 /-- **Bijectivity from the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is bijective and
 `T u = a • c` for some `u` with `ℓ u = 1` and a unit `a`, then `T` is bijective. -/
 theorem bijective_of_bijective_coprod_smulRight_prod {T : M →ₗ[R] N}
     (hT : Bijective ((T.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)))
     {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) (ha : IsUnit a) : Bijective T := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun h hh ↦ ?_, fun z ↦ ?_⟩
-  · -- The block map sends both `(h, 0)` and `(ℓ h • u, -(ℓ h * a))` to `(0, ℓ h)`.
-    have h₁ := hT.1 (a₁ := (h, 0)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by
-      simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply,
-        comp_apply, fst_apply, map_smul, hu, hh, hℓu, smul_smul, neg_smul, add_neg_cancel,
-        zero_smul, add_zero, smul_eq_mul, mul_one])
-    have hℓh : ℓ h = 0 := ha.mul_left_eq_zero.1 (neg_eq_zero.1 (congrArg Prod.snd h₁).symm)
-    simpa [hℓh] using congrArg Prod.fst h₁
+  · -- `(h, 0)` solves the bordered equation, so `ℓ h * a = 0`; hence the block map kills it.
+    have h₀ := eq_neg_mul_of_injective_coprod_smulRight_prod hT.1 hu hℓu (h := h) (r := 0)
+      (by simpa using hh)
+    have hℓh : ℓ h = 0 := ha.mul_left_eq_zero.1 (neg_eq_zero.1 h₀.symm)
+    exact congrArg Prod.fst (hT.1 (a₁ := (h, 0)) (a₂ := 0) (by simp [hh, hℓh]))
   · obtain ⟨⟨h, r⟩, hhr⟩ := hT.2 (z, 0)
     have hz : T h + r • c = z := by simpa using congrArg Prod.fst hhr
     refine ⟨h + (r * ↑ha.unit⁻¹) • u, ?_⟩
