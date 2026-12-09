@@ -18,7 +18,7 @@ base-`D` digit map, `D = b (d - 1) + 1`. This file chooses `n` and `d`.
 
 ## Main results
 
-* `TauCeti.exists_pow_le_and_mul_exp_le`: for `b ≥ 2`, `β = log (2b)`, `C = 3 √(2β)` and
+* `TauCeti.Behrend.exists_convex_params`: for `b ≥ 2`, `β = log (2b)`, `C = 3 √(2β)` and
   `log N ≥ C²`, there are `n` and `d` with `(b (d - 1) + 1)ⁿ ≤ N` and
   `N exp (-C √(log N)) ≤ dⁿ / (n d²)`.
 
@@ -66,11 +66,15 @@ private lemma mul_le_of_lt_add_one {β L x : ℝ} {n : ℕ} (hβ : 0 < β) (hx :
     (hL : β * x ^ 2 = 2 * L) (hnx : (n : ℝ) < x + 1) : n * β ≤ L := by
   nlinarith [mul_le_mul_of_nonneg_left (show x + 1 ≤ x ^ 2 / 2 by nlinarith) hβ.le]
 
+/-- If `6 ≤ x ≤ n`, then `2 ≤ n`. -/
+private lemma two_le_of_le_natCast {x : ℝ} {n : ℕ} (hx : 6 ≤ x) (hxn : x ≤ n) : 2 ≤ n := by
+  exact_mod_cast (show (2 : ℝ) ≤ n by linarith)
+
 /-- If `exp (L / n - β) ≤ e`, then `exp (L - 3 β x) ≤ e ^ (n - 2) / n`. -/
 private lemma exp_le_pow_div {β L x e : ℝ} {n : ℕ} (hβ : 1 < β) (hx : 6 ≤ x)
     (hL : β * x ^ 2 = 2 * L) (hxn : x ≤ n) (hnx : (n : ℝ) < x + 1)
     (he : exp (L / n - β) ≤ e) : exp (L - 3 * β * x) ≤ e ^ (n - 2) / n := by
-  have h2 : 2 ≤ n := by exact_mod_cast (show (2 : ℝ) ≤ n by linarith)
+  have h2 : 2 ≤ n := two_le_of_le_natCast hx hxn
   calc exp (L - 3 * β * x) ≤ exp (((n - 2 : ℕ) : ℝ) * (L / n - β) - x) := by
         rw [Nat.cast_sub h2, Nat.cast_two]
         exact exp_le_exp.2 (sub_le_mul_sub_sub hβ hx hL hxn hnx)
@@ -110,7 +114,7 @@ private lemma pow_le_of_mul_le {b d n N : ℕ} {y : ℝ} (hb : 1 ≤ b) (hd : 1 
 /-- **Parameters for Behrend's construction.** For `b ≥ 2` and `log N ≥ C²`, where
 `C = 3 √(2 log (2b))`, there are `n` and `d` with `(b (d - 1) + 1) ^ n ≤ N` and
 `N exp (-C √(log N)) ≤ dⁿ / (n d²)`. -/
-theorem exists_pow_le_and_mul_exp_le {b N : ℕ} (hb : 2 ≤ b)
+theorem Behrend.exists_convex_params {b N : ℕ} (hb : 2 ≤ b)
     (hN : (3 * √(2 * Real.log (2 * b))) ^ 2 ≤ Real.log N) :
     ∃ n d : ℕ, (b * (d - 1) + 1) ^ n ≤ N ∧
       (N : ℝ) * Real.exp (-(3 * √(2 * Real.log (2 * b))) * √(Real.log N)) ≤
@@ -124,7 +128,7 @@ theorem exists_pow_le_and_mul_exp_le {b N : ℕ} (hb : 2 ≤ b)
   have hnx : (⌈x⌉₊ : ℝ) < x + 1 := Nat.ceil_lt_add_one (by linarith)
   set n := ⌈x⌉₊
   have hn : (0 : ℝ) < n := by linarith
-  have h2 : 2 ≤ n := by exact_mod_cast (show (2 : ℝ) ≤ n by linarith)
+  have h2 : 2 ≤ n := two_le_of_le_natCast hx hxn
   have hN0 : (0 : ℝ) < N := by
     rcases Nat.eq_zero_or_pos N with h | h
     · nlinarith [show L = 0 by simp [L, h]]
@@ -132,7 +136,10 @@ theorem exists_pow_le_and_mul_exp_le {b N : ℕ} (hb : 2 ≤ b)
   have hb0 : (0 : ℝ) < b := by exact_mod_cast (by omega : 0 < b)
   set y := (N : ℝ) ^ ((n : ℝ)⁻¹)
   have hy : exp (L / n - β) = y / b / 2 := by
-    rw [exp_sub, show y = exp (L / n) from rpow_def_of_pos hN0 _, exp_log (by positivity)]
+    have hyL : y = exp (L / n) := by
+      rw [div_eq_mul_inv]
+      exact rpow_def_of_pos hN0 _
+    rw [exp_sub, ← hyL, exp_log (by positivity)]
     ring
   have hyb : 2 ≤ y / b := by
     have : β ≤ L / n := by
