@@ -9,12 +9,10 @@ public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.Algebra.Module.Lattice
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.NumberTheory.NumberField.CMType.RealTensor
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
-import TauCeti.Algebra.Module.Lattice
-import TauCeti.Algebra.Module.Submodule.Pointwise
-import TauCeti.RingTheory.Etale.Reduced
-import TauCeti.RingTheory.Etale.Trace
 
 /-!
 # Polarized CM lattices
@@ -38,9 +36,10 @@ complex torus `ℂ^Φ / Φ(I)` attached to a lattice `I ⊆ E`.
 operation of `E` is complex conjugation at every complex embedding, `φ(conj x) = conj φ(x)`, which
 is what makes `E_ξ` positive. Integrality says that `I` lies in its dual
 lattice `I^# = {x | E_ξ(x, I) ⊆ ℤ}`, Mathlib's `LinearMap.BilinForm.dualSubmodule`. The datum is
-*principal* when `I = I^#`. Multiplication by a unit `u` carries `(I, ξ)` to `(u I, ξ / (u conj u))`
-without changing the form, `E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)`
-(`TauCeti.CMType.PolarizedLattice.homothety`). Polarized CM lattice data are considered up to
+*principal* when `I = I^#`. The units of `E` act on polarized CM lattice data by homotheties: `u`
+carries `(I, ξ)` to `(u I, ξ / (u conj u))` without changing the form,
+`E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)` (`TauCeti.CMType.PolarizedLattice.lattice_smul`,
+`TauCeti.CMType.PolarizedLattice.ξ_smul`). Polarized CM lattice data are considered up to
 these homotheties, and they preserve principality.
 
 ## Main definitions
@@ -48,21 +47,24 @@ these homotheties, and they preserve principality.
 * `TauCeti.traceRiemannForm ξ`: the bilinear form `E_ξ(x, y) = Tr_{E/ℚ}(ξ x conj y)`.
 * `TauCeti.CMType.PolarizedLattice Φ O`: polarized CM lattice data `(I, ξ)` of type `Φ` for `O`.
 * `TauCeti.CMType.PolarizedLattice.IsPrincipal`: the datum is principal, `I = I^#`.
-* `TauCeti.CMType.PolarizedLattice.homothety`: the homothety `(I, ξ) ↦ (u I, ξ / (u conj u))`.
+* The action `MulAction Eˣ (TauCeti.CMType.PolarizedLattice Φ O)` by the homotheties
+  `u • (I, ξ) = (u I, ξ / (u conj u))`.
 
 ## Main results
 
 * `TauCeti.traceRiemannForm_self`, `TauCeti.traceRiemannForm_swap`: `E_ξ` is alternating when
   `conj ξ = -ξ`.
 * `TauCeti.traceRiemannForm_mul_mul`: `E_ξ(u x, u y) = E_{ξ u conj u}(x, y)`.
+* `TauCeti.traceRiemannForm_mul_inv_mul_star_inv`: `E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)`.
+* `TauCeti.dualSubmodule_traceRiemannForm_units_smul`: the dual lattice of `u I` for
+  `E_{ξ / (u conj u)}` is `u I^#`.
 * `TauCeti.nondegenerate_traceRiemannForm`: `E_ξ` is nondegenerate for a unit `ξ` of an étale
   algebra.
-* `TauCeti.CMType.algebraMap_trace_eq_two_mul_re_typeTrace`: `Tr_{E/ℚ}(a) = 2 Re ∑_{φ ∈ Φ} φ(a)`.
 * `TauCeti.CMType.baseChange_traceRiemannForm_apply`: the real scalar extension of `E_ξ` in the
   coordinates of `Φ`.
 * `TauCeti.CMType.forall_pos_baseChange_traceRiemannForm_iff`: `E_ξ(u, J u) > 0` for all `u ≠ 0`
   if and only if `Im φ(ξ) > 0` for all `φ ∈ Φ`.
-* `TauCeti.CMType.PolarizedLattice.isPrincipal_homothety_iff`: homothety preserves principality.
+* `TauCeti.CMType.PolarizedLattice.isPrincipal_smul_iff`: homothety preserves principality.
 
 ## Conventions
 
@@ -122,6 +124,46 @@ theorem traceRiemannForm_mul_mul (ξ u x y : E) :
   simp only [traceRiemannForm_apply, star_mul']
   ring_nf
 
+/-- A rational scalar factors out of the first argument of the trace Riemann form. -/
+theorem traceRiemannForm_algebraMap_mul_left (ξ : E) (q : ℚ) (x y : E) :
+    traceRiemannForm ξ (algebraMap ℚ E q * x) y = q * traceRiemannForm ξ x y := by
+  rw [← Algebra.smul_def, LinearMap.map_smul₂, smul_eq_mul]
+
+/-- A rational scalar factors out of the second argument of the trace Riemann form. -/
+theorem traceRiemannForm_algebraMap_mul_right (ξ : E) (q : ℚ) (x y : E) :
+    traceRiemannForm ξ x (algebraMap ℚ E q * y) = q * traceRiemannForm ξ x y := by
+  rw [← Algebra.smul_def, map_smul, smul_eq_mul]
+
+omit [Algebra ℚ E] in
+/-- The rescaled parameter `ξ / (u conj u)` of a homothety. -/
+private theorem mul_inv_mul_star_inv_mul_mul_star (ξ : E) (u : Eˣ) :
+    ξ * ↑u⁻¹ * star (↑u⁻¹ : E) * u * star (u : E) = ξ := by
+  have h : star (↑u⁻¹ : E) * star (u : E) = 1 := by rw [← star_mul', Units.inv_mul, star_one]
+  linear_combination (ξ * ↑u⁻¹ * u) * h + ξ * (u.inv_mul)
+
+/-- **Homothety of the trace Riemann form** by a unit:
+`E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)`. -/
+theorem traceRiemannForm_mul_inv_mul_star_inv (ξ : E) (u : Eˣ) (x y : E) :
+    traceRiemannForm (ξ * ↑u⁻¹ * star (↑u⁻¹ : E)) (u * x) (u * y) = traceRiemannForm ξ x y := by
+  rw [traceRiemannForm_mul_mul, mul_inv_mul_star_inv_mul_mul_star]
+
+/-- The dual lattice of `u I` for `E_{ξ / (u conj u)}` is `u I^#`. -/
+theorem dualSubmodule_traceRiemannForm_units_smul (ξ : E) (u : Eˣ) (I : Submodule ℤ E) :
+    (traceRiemannForm (ξ * ↑u⁻¹ * star (↑u⁻¹ : E))).dualSubmodule (u • I) =
+      u • (traceRiemannForm ξ).dualSubmodule I := by
+  ext x
+  rw [Submodule.mem_units_smul_iff_inv_mul_mem, LinearMap.BilinForm.mem_dualSubmodule,
+    LinearMap.BilinForm.mem_dualSubmodule]
+  constructor
+  · intro h y hy
+    have := h (u * y)
+      (Submodule.mem_units_smul_iff_inv_mul_mem.mpr (by simpa [← mul_assoc] using hy))
+    rwa [← traceRiemannForm_mul_inv_mul_star_inv ξ u, ← mul_assoc, Units.mul_inv, one_mul]
+  · intro h y hy
+    have := h _ (Submodule.mem_units_smul_iff_inv_mul_mem.mp hy)
+    rwa [← traceRiemannForm_mul_inv_mul_star_inv ξ u, ← mul_assoc, ← mul_assoc, Units.mul_inv,
+      one_mul, one_mul] at this
+
 /-- **The trace Riemann form of a unit is nondegenerate** on an algebra whose trace form is
 nondegenerate, such as an étale algebra over `ℚ`. -/
 theorem nondegenerate_traceRiemannForm (hE : (Algebra.traceForm ℚ E).Nondegenerate) {ξ : E}
@@ -141,22 +183,7 @@ namespace CMType
 
 section RealForm
 
-variable {E : Type*} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E] [IsReduced E]
-
-/-- **The trace through a CM type.** For a CM type `Φ` on a finite reduced rational algebra,
-`Tr_{E/ℚ}(a) = 2 Re ∑_{φ ∈ Φ} φ(a)`: the remaining embeddings are the conjugates of those in `Φ`. -/
-theorem algebraMap_trace_eq_two_mul_re_typeTrace (Φ : CMType E) (a : E) :
-    algebraMap ℚ ℝ (Algebra.trace ℚ E a) = 2 * (Φ.typeTrace a).re := by
-  have : Algebra.Etale ℚ E :=
-    algebraEtale_iff_finite_and_isReduced.mpr ⟨inferInstance, inferInstance⟩
-  have h := Algebra.Etale.algebraMap_trace_eq_finsum (K := ℚ) ℂ a
-  rw [← finsum_comp_equiv (RingHom.equivRatAlgHom E ℂ)] at h
-  simp only [RingHom.equivRatAlgHom_apply, RingHom.toRatAlgHom_apply] at h
-  rw [← typeTrace_add_typeTrace_star Φ, typeTrace_star, Complex.add_conj] at h
-  have h' := congrArg Complex.re h
-  simpa using h'
-
-variable [StarRing E]
+variable {E : Type*} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E] [IsReduced E] [StarRing E]
 
 /-- **The trace Riemann form through a CM type**: if every complex embedding of `E` carries the
 conjugation of `E` to complex conjugation, then `E_ξ(x, y) = 2 Re ∑_{φ ∈ Φ} φ(ξ) φ(x) conj φ(y)`. -/
@@ -315,94 +342,55 @@ theorem isPrincipal_iff :
       ∀ x, (∀ y ∈ D.lattice, traceRiemannForm D.ξ x y ∈ (1 : Submodule ℤ ℚ)) → x ∈ D.lattice :=
   D.isPrincipal_iff_dualSubmodule_le
 
-omit [StarRing E] [Algebra ℚ E] in
-/-- Membership in the image `u I` of a lattice under a unit `u`: `Units.instSMul` acts on
-submodules through `↑u`, and `Submodule.mem_pointwise_smul_iff_inv_smul_mem` applies to it up to
-unfolding that instance. -/
-private theorem mem_units_smul_iff {u : Eˣ} {I : Submodule ℤ E} {x : E} :
-    x ∈ u • I ↔ ↑u⁻¹ * x ∈ I :=
-  Submodule.mem_pointwise_smul_iff_inv_smul_mem
-
-omit [Algebra ℚ E] in
-/-- The rescaled parameter `ξ / (u conj u)` of a homothety. -/
-private theorem homothety_ξ_mul_mul (ξ : E) (u : Eˣ) :
-    ξ * ↑u⁻¹ * star (↑u⁻¹ : E) * u * star (u : E) = ξ := by
-  have h : star (↑u⁻¹ : E) * star (u : E) = 1 := by rw [← star_mul', Units.inv_mul, star_one]
-  linear_combination (ξ * ↑u⁻¹ * u) * h + ξ * (u.inv_mul)
-
-/-- The Riemann form after a homothety: `E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)`. -/
-theorem traceRiemannForm_homothety_mul_mul (ξ : E) (u : Eˣ) (x y : E) :
-    traceRiemannForm (ξ * ↑u⁻¹ * star (↑u⁻¹ : E)) (u * x) (u * y) = traceRiemannForm ξ x y := by
-  rw [traceRiemannForm_mul_mul, homothety_ξ_mul_mul]
-
-/-- The dual lattice of `u I` for `E_{ξ / (u conj u)}` is `u I^#`. -/
-theorem dualSubmodule_homothety (ξ : E) (u : Eˣ) (I : Submodule ℤ E) :
-    (traceRiemannForm (ξ * ↑u⁻¹ * star (↑u⁻¹ : E))).dualSubmodule (u • I) =
-      u • (traceRiemannForm ξ).dualSubmodule I := by
-  ext x
-  rw [mem_units_smul_iff, LinearMap.BilinForm.mem_dualSubmodule,
-    LinearMap.BilinForm.mem_dualSubmodule]
-  constructor
-  · intro h y hy
-    have := h (u * y) (mem_units_smul_iff.mpr (by simpa [← mul_assoc] using hy))
-    rwa [← traceRiemannForm_homothety_mul_mul ξ u, ← mul_assoc, Units.mul_inv, one_mul]
-  · intro h y hy
-    have := h _ (mem_units_smul_iff.mp hy)
-    rwa [← traceRiemannForm_homothety_mul_mul ξ u, ← mul_assoc, ← mul_assoc, Units.mul_inv,
-      one_mul, one_mul] at this
-
-/-- **Homothety of polarized CM lattice data**: multiplication by a unit `u` carries `(I, ξ)` to
+/-- **Homothety of polarized CM lattice data**: a unit `u` carries `(I, ξ)` to
 `(u I, ξ / (u conj u))`. It preserves the Riemann form,
-`E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)` (`traceRiemannForm_homothety_mul_mul`), and polarized
-CM lattice data are considered up to these homotheties. -/
-noncomputable def homothety (u : Eˣ) (D : PolarizedLattice Φ O) : PolarizedLattice Φ O where
-  map_star := D.map_star
-  lattice := u • D.lattice
-  isFullLattice := have := D.isFullLattice; Submodule.IsFullLattice.pointwise_smul D.lattice u
-  mul_mem a ha x hx := by
-    rw [mem_units_smul_iff] at hx ⊢
-    rw [mul_left_comm]
-    exact D.mul_mem a ha _ hx
-  ξ := D.ξ * ↑u⁻¹ * star (↑u⁻¹ : E)
-  star_ξ := by
-    rw [star_mul', star_mul', star_star, D.star_ξ]
-    ring
-  im_pos φ hφ := by
-    have hne : φ (↑u⁻¹ : E) ≠ 0 := ((u⁻¹).isUnit.map φ).ne_zero
-    rw [map_mul, map_mul, D.map_star, mul_assoc, Complex.mul_conj, Complex.im_mul_ofReal]
-    exact mul_pos (D.im_pos φ hφ) (Complex.normSq_pos.mpr hne)
-  le_dualSubmodule x hx := by
-    rw [dualSubmodule_homothety, mem_units_smul_iff]
-    exact D.le_dualSubmodule (mem_units_smul_iff.mp hx)
+`E_{ξ / (u conj u)}(u x, u y) = E_ξ(x, y)` (`TauCeti.traceRiemannForm_mul_inv_mul_star_inv`), and
+polarized CM lattice data are considered up to these homotheties. -/
+noncomputable instance : SMul Eˣ (PolarizedLattice Φ O) where
+  smul u D :=
+    { map_star := D.map_star
+      lattice := u • D.lattice
+      isFullLattice := have := D.isFullLattice; Submodule.IsFullLattice.pointwise_smul D.lattice u
+      mul_mem a ha x hx := by
+        rw [Submodule.mem_units_smul_iff_inv_mul_mem] at hx ⊢
+        rw [mul_left_comm]
+        exact D.mul_mem a ha _ hx
+      ξ := D.ξ * ↑u⁻¹ * star (↑u⁻¹ : E)
+      star_ξ := by
+        rw [star_mul', star_mul', star_star, D.star_ξ]
+        ring
+      im_pos φ hφ := by
+        have hne : φ (↑u⁻¹ : E) ≠ 0 := ((u⁻¹).isUnit.map φ).ne_zero
+        rw [map_mul, map_mul, D.map_star, mul_assoc, Complex.mul_conj, Complex.im_mul_ofReal]
+        exact mul_pos (D.im_pos φ hφ) (Complex.normSq_pos.mpr hne)
+      le_dualSubmodule x hx := by
+        rw [dualSubmodule_traceRiemannForm_units_smul, Submodule.mem_units_smul_iff_inv_mul_mem]
+        exact D.le_dualSubmodule (Submodule.mem_units_smul_iff_inv_mul_mem.mp hx) }
 
 @[simp]
-theorem lattice_homothety (u : Eˣ) : (D.homothety u).lattice = u • D.lattice :=
+theorem lattice_smul (u : Eˣ) : (u • D).lattice = u • D.lattice :=
   (rfl)
 
 @[simp]
-theorem ξ_homothety (u : Eˣ) : (D.homothety u).ξ = D.ξ * ↑u⁻¹ * star (↑u⁻¹ : E) :=
+theorem ξ_smul (u : Eˣ) : (u • D).ξ = D.ξ * ↑u⁻¹ * star (↑u⁻¹ : E) :=
   (rfl)
 
-@[simp]
-theorem homothety_one : D.homothety 1 = D := by
-  ext <;> simp
+theorem mem_lattice_smul {u : Eˣ} {x : E} : x ∈ (u • D).lattice ↔ ↑u⁻¹ * x ∈ D.lattice :=
+  Submodule.mem_units_smul_iff_inv_mul_mem
 
-theorem homothety_mul (u v : Eˣ) :
-    D.homothety (u * v) = (D.homothety v).homothety u := by
-  ext x
-  · simp [mul_smul]
-  · simp only [ξ_homothety, mul_inv_rev, Units.val_mul, star_mul']
-    ring
-
-@[simp]
-theorem homothety_inv_homothety (u : Eˣ) : (D.homothety u).homothety u⁻¹ = D := by
-  rw [← homothety_mul, inv_mul_cancel, homothety_one]
+noncomputable instance : MulAction Eˣ (PolarizedLattice Φ O) where
+  one_smul D := by ext <;> simp
+  mul_smul u v D := by
+    ext x
+    · simp [mul_smul]
+    · simp only [ξ_smul, mul_inv_rev, Units.val_mul, star_mul']
+      ring
 
 /-- **Homothety preserves principality**: `(u I, ξ / (u conj u))` is principal exactly when `(I, ξ)`
 is, since the dual lattice of `u I` is `u I^#`. -/
 @[simp]
-theorem isPrincipal_homothety_iff (u : Eˣ) : (D.homothety u).IsPrincipal ↔ D.IsPrincipal := by
-  simp only [IsPrincipal, lattice_homothety, ξ_homothety, dualSubmodule_homothety]
+theorem isPrincipal_smul_iff (u : Eˣ) : (u • D).IsPrincipal ↔ D.IsPrincipal := by
+  simp only [IsPrincipal, lattice_smul, ξ_smul, dualSubmodule_traceRiemannForm_units_smul]
   exact smul_left_cancel_iff u
 
 end PolarizedLattice

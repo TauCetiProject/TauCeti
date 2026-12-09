@@ -25,7 +25,7 @@ the dual of `ℤ[i]` for `E_ξ` is `ℤ[i]` itself. The parameter `-i / 2` viola
 the selected embedding (`ξ_ne_neg`).
 
 The homothety by `2` carries `(ℤ[i], i / 2)` to the equivalent principal datum `(2 ℤ[i], i / 8)`
-(`ξ_homothety_two`, `isPrincipal_homothety_two`). On the scaled lattice `E_{i/8}(2, 2i) = 1`,
+(`ξ_smul_two`, `isPrincipal_smul_two`). On the scaled lattice `E_{i/8}(2, 2i) = 1`,
 whereas keeping the parameter `i / 2` gives `E_{i/2}(2, 2i) = 4`
 (`traceRiemannForm_two_two_ζ`): the homothety must rescale `ξ` by `1 / (u conj u) = 1 / 4`.
 
@@ -68,9 +68,8 @@ theorem star_ξ₀ : star ξ₀ = -ξ₀ := by
 
 /-! ### The values of the Riemann form on `1` and `i` -/
 
-theorem traceRiemannForm_one_one : traceRiemannForm ξ₀ 1 1 = 0 := by
-  rw [traceRiemannForm_apply, star_one, mul_one, mul_one, ξ₀, ← map_ofNat (algebraMap ℚ K),
-    ← map_inv₀, ← Algebra.smul_def, map_smul, trace_ζ, smul_zero]
+theorem traceRiemannForm_one_one : traceRiemannForm ξ₀ 1 1 = 0 :=
+  TauCeti.traceRiemannForm_self star_ξ₀ 1
 
 /-- **The Check `E_{i/2}(1, i) = 1`.** -/
 theorem traceRiemannForm_one_ζ : traceRiemannForm ξ₀ 1 ζ = 1 := by
@@ -91,8 +90,8 @@ theorem traceRiemannForm_ζ_ζ : traceRiemannForm ξ₀ ζ ζ = 0 :=
 theorem traceRiemannForm_add_mul_ζ (p q : ℚ) (y : K) :
     traceRiemannForm ξ₀ (algebraMap ℚ K p + algebraMap ℚ K q * ζ) y =
       p * traceRiemannForm ξ₀ 1 y + q * traceRiemannForm ξ₀ ζ y := by
-  rw [Algebra.algebraMap_eq_smul_one, ← Algebra.smul_def, map_add, map_smul, map_smul,
-    LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
+  rw [← mul_one (algebraMap ℚ K p), map_add, LinearMap.add_apply,
+    traceRiemannForm_algebraMap_mul_left, traceRiemannForm_algebraMap_mul_left]
 
 /-! ### The Gaussian lattice -/
 
@@ -232,27 +231,25 @@ noncomputable abbrev two : Kˣ := Units.mk0 2 two_ne_zero
 
 /-- **The Check that `(ℤ[i], i / 2)` is equivalent to `(2 ℤ[i], i / 8)`**: the homothety by `2`
 divides the parameter by `2 · conj 2 = 4`. -/
-theorem ξ_homothety_two : (gaussianLattice.homothety two).ξ = 8⁻¹ * ζ := by
-  simp only [CMType.PolarizedLattice.ξ_homothety, ξ_gaussianLattice, Units.val_inv_eq_inv_val,
+theorem ξ_smul_two : (two • gaussianLattice).ξ = 8⁻¹ * ζ := by
+  simp only [CMType.PolarizedLattice.ξ_smul, ξ_gaussianLattice, Units.val_inv_eq_inv_val,
     Units.val_mk0, star_inv₀, star_ofNat]
   ring
 
 /-- The scaled datum `(2 ℤ[i], i / 8)` is again principal. -/
-theorem isPrincipal_homothety_two : (gaussianLattice.homothety two).IsPrincipal :=
-  (CMType.PolarizedLattice.isPrincipal_homothety_iff _ _).mpr isPrincipal_gaussianLattice
+theorem isPrincipal_smul_two : (two • gaussianLattice).IsPrincipal :=
+  (CMType.PolarizedLattice.isPrincipal_smul_iff _ _).mpr isPrincipal_gaussianLattice
 
 /-- **The Check that the homothety must rescale `ξ`**: on the scaled lattice `2 ℤ[i]`,
 `E_{i/8}(2, 2i) = 1`, while keeping the parameter `i / 2` gives `E_{i/2}(2, 2i) = 4`. -/
 theorem traceRiemannForm_two_two_ζ :
     traceRiemannForm (8⁻¹ * ζ) 2 (2 * ζ) = 1 ∧ traceRiemannForm ξ₀ 2 (2 * ζ) = 4 := by
   have h₈ : traceRiemannForm (8⁻¹ * ζ) 2 (2 * ζ) = traceRiemannForm ξ₀ 1 ζ := by
-    rw [← ξ_homothety_two, CMType.PolarizedLattice.ξ_homothety, ξ_gaussianLattice]
-    simpa using CMType.PolarizedLattice.traceRiemannForm_homothety_mul_mul ξ₀ two 1 ζ
-  have h₂ : traceRiemannForm ξ₀ 2 (2 * ζ) = 4 * traceRiemannForm ξ₀ 1 ζ := by
-    simp only [traceRiemannForm_apply, star_mul', star_ofNat]
-    rw [show ξ₀ * 2 * (2 * star ζ) = algebraMap ℚ K 4 * (ξ₀ * 1 * star ζ) by
-        rw [map_ofNat]; ring,
-      ← Algebra.smul_def, map_smul, smul_eq_mul]
+    rw [← ξ_smul_two, CMType.PolarizedLattice.ξ_smul, ξ_gaussianLattice]
+    simpa using traceRiemannForm_mul_inv_mul_star_inv ξ₀ two 1 ζ
+  have h₂ : traceRiemannForm ξ₀ 2 (2 * ζ) = 2 * (2 * traceRiemannForm ξ₀ 1 ζ) := by
+    rw [show (2 : K) = algebraMap ℚ K 2 * 1 by simp, mul_assoc, one_mul,
+      traceRiemannForm_algebraMap_mul_left, traceRiemannForm_algebraMap_mul_right]
   rw [h₈, h₂, traceRiemannForm_one_ζ]
   norm_num
 
