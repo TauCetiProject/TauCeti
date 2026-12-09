@@ -61,6 +61,8 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
+  is a left inverse of `J' Lᴴ`.
 -/
 
 public section
@@ -253,5 +255,13 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- If `J J' = 1` and `L k = 1`, then `kᴴ J` is a left inverse of `J' Lᴴ`. -/
+theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype n]
+    [DecidableEq n] [DecidableEq m] [Semiring R] [StarRing R] {J J' : Matrix n n R}
+    {k : Matrix n m R} {L : Matrix m n R} (hJJ' : J * J' = 1) (hLk : L * k = 1) :
+    kᴴ * J * (J' * Lᴴ) = 1 := by
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
+    conjTranspose_one]
 
 end Matrix

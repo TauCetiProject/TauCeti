@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -118,17 +119,14 @@ theorem genIndex_det_conjTranspose_mul_mul {ν ι : Type*} [Fintype ν] [Decidab
     (hcard : Fintype.card ι = Fintype.card ν) (H : Matrix ν ν 𝔸ᶠ[E]) :
     genIndex E (det (Bᴴ * H * B)) = genIndex E (det H) := by
   let e : ι ≃ ν := Fintype.equivOfCardEq hcard
-  -- reindex `B` to a square `ν × ν` matrix `B₀`, with the left inverse `B₀'`
-  set B₀ := B.submatrix id e.symm with hB₀_def
-  have h₀ : B'.submatrix e.symm id * B₀ = 1 := by
+  -- reindex `B` to the square `ν × ν` matrix `B.submatrix id e.symm`, with the left inverse
+  -- `B'.submatrix e.symm id`, so that it has a determinant
+  have h₀ : B'.submatrix e.symm id * B.submatrix id e.symm = 1 := by
     simpa [h] using submatrix_mul_equiv B' B e.symm (Equiv.refl ν) e.symm
-  have hB₀ : genIndex E (det B₀) = 1 :=
-    genIndex_det_eq_one_of_mul_eq_one (fun i j ↦ by rw [hB₀_def, submatrix_apply]; exact hB _ _)
+  have hB₀ : genIndex E (det (B.submatrix id e.symm)) = 1 :=
+    genIndex_det_eq_one_of_mul_eq_one (fun i j ↦ by rw [submatrix_apply]; exact hB _ _)
       (fun i j ↦ by rw [submatrix_apply]; exact hB' _ _) (mul_eq_one_comm.1 h₀)
-  rw [← det_submatrix_equiv_self e.symm,
-    show (Bᴴ * H * B).submatrix e.symm e.symm = B₀ᴴ * H * B₀ by
-      simp only [B₀, ← submatrix_mul_equiv _ _ _ (Equiv.refl ν), conjTranspose_submatrix,
-        Equiv.coe_refl, submatrix_id_id]]
+  rw [← det_submatrix_equiv_self e.symm, ← conjTranspose_submatrix_id_mul_mul_submatrix_id]
   simp only [det_mul, det_conjTranspose, map_mul, genIndex_star, hB₀, one_mul, mul_one]
 
 /-- Two matrices over the finite adeles whose columns span the same `Ô`-submodule, the first with

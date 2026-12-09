@@ -57,7 +57,6 @@ matrix `N = (F | p)ᴴ J (F | p)` with an added block has a unit determinant, `F
   a Gram matrix of `(F | p)` with an added block has a unit determinant.
 * `Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`: a change of basis `k ↦ k C` in a
   Gram matrix with an added block multiplies its determinant by `star (det C) · det C`.
-* `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: `kᴴ J` is a left inverse of `J' Lᴴ`.
 * `Matrix.det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols`,
   `Matrix.det_mul_one_add_fromCols_mul_fromRows_mul_pow`: Jacobi's identity with an added block,
   in matrix form: the two determinant identities for `H = J (1 + X Y)`.
@@ -179,14 +178,6 @@ theorem det_conjTranspose_fromCols_mul_mul_add_fromBlocks (k : Matrix ν α A) (
     simp only [Matrix.mul_assoc]
   rw [hN, det_mul, det_mul, det_conjTranspose, det_fromBlocks_zero₂₁, det_one, mul_one,
     mul_right_comm]
-
-omit [Fintype β] [DecidableEq β] [Fintype α] [Fintype ρ] [DecidableEq ρ] in
-/-- If `J J' = 1` and `L k = 1`, then `kᴴ J` is a left inverse of `J' Lᴴ`. -/
-theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {J J' : Matrix ν ν A}
-    {k : Matrix ν α A} {L : Matrix α ν A} (hJJ' : J * J' = 1) (hLk : L * k = 1) :
-    kᴴ * J * (J' * Lᴴ) = 1 := by
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
-    conjTranspose_one]
 
 omit [DecidableEq ρ] in
 /-- **Jacobi's identity with an added block, the form on `n`.** Let `J` be hermitian with
