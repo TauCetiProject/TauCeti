@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
@@ -125,14 +124,9 @@ theorem isProper_projectiveOrbitToSpec_iff_exists_isBorelOverAlgClosed_le_of_isS
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
       Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
     IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) ↔
-      ∃ B : HopfIdeal k G, IsBorelOverAlgClosed k G B ∧ I ≤ B := by
-  refine ⟨fun _ ↦ ?_,
-    fun ⟨B, hB, hIB⟩ ↦ hB.isProper_projectiveOrbitToSpec_of_le_of_isSolvable hIB e⟩
-  obtain ⟨B, hB⟩ := exists_minimal_isBorelCandidate G
-  have hB' : IsBorelOverAlgClosed k G B :=
-    (isBorelOverAlgClosed_iff k G B).mpr ⟨inferInstance, hB⟩
-  obtain ⟨g, hg⟩ := exists_conjugate_le_of_isProper_projectiveOrbitToSpec I hB.prop e
-  exact ⟨B.conjugate g⁻¹, hB'.conjugate g⁻¹, by simpa using conjugate_mono g⁻¹ hg⟩
+      ∃ B : HopfIdeal k G, IsBorelOverAlgClosed k G B ∧ I ≤ B :=
+  ⟨fun _ ↦ exists_isBorelOverAlgClosed_le_of_isProper_projectiveOrbitToSpec I e,
+    fun ⟨_, hB, hIB⟩ ↦ hB.isProper_projectiveOrbitToSpec_of_le_of_isSolvable hIB e⟩
 
 /-- **Proper is parabolic, for solvable groups.** Let `G` be a reduced affine group of finite type
 over an algebraically closed field whose rational points form a solvable group, and let `I` cut
