@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 
 /-!
-# The continuous boundary of a crossed module
+# Continuous homomorphisms attached to crossed modules with discrete source
 
 For a crossed module `∂ : T → H` whose source `T` is discrete, the boundary is continuous for any
 topology on `H`. This file bundles it as a continuous homomorphism `T →ₜ* H`, together with its
@@ -17,10 +17,18 @@ equivariance for a compatible action of a topological group `G`, in the form tak
 induced on continuous nonabelian cohomology (`TauCeti.NonabelianH1.map`). It is shared by the
 continuous cohomology of crossed modules in each degree.
 
+In the same way, the source component `f.left : T →* T'` of a morphism of crossed modules `f`
+with discrete source is bundled as a continuous homomorphism `T →ₜ* T'`, together with its
+equivariance along a continuous homomorphism `ψ : G' →ₜ* G`, for the maps induced on the
+cohomology of crossed modules.
+
 ## Main definitions
 
 * `TauCeti.CrossedModule.continuousBoundary`: the boundary of a crossed module with discrete
   source, as a continuous homomorphism.
+* `TauCeti.CrossedModule.Hom.continuousLeft`: the homomorphism on the sources of a morphism of
+  crossed modules with discrete source, as a continuous homomorphism, with its equivariance
+  `TauCeti.CrossedModule.Hom.continuousLeft_smul`.
 -/
 
 public section
@@ -46,6 +54,29 @@ theorem continuousBoundary_smul [Group G] [TopologicalSpace G] [MulDistribMulAct
     [MulDistribMulAction G H] [M.IsEquivariant G] (g : G) (t : T) :
     M.continuousBoundary (ContinuousMonoidHom.id G g • t) = g • M.continuousBoundary t :=
   IsEquivariant.boundary_smul g t
+
+variable {T' H' : Type*} [Group T'] [TopologicalSpace T'] [Group H'] {M}
+  {M' : CrossedModule T' H'}
+
+omit [TopologicalSpace H] in
+/-- The homomorphism on the sources of a morphism of crossed modules with discrete source, as a
+continuous homomorphism. -/
+def Hom.continuousLeft (f : M.Hom M') : T →ₜ* T' :=
+  { f.left with continuous_toFun := continuous_of_discreteTopology }
+
+omit [TopologicalSpace H] in
+@[simp]
+theorem Hom.continuousLeft_apply (f : M.Hom M') (t : T) : f.continuousLeft t = f.left t :=
+  (rfl)
+
+omit [TopologicalSpace H] in
+/-- The equivariance of `f.left` along a continuous homomorphism `ψ : G' →ₜ* G`, stated for
+`f.continuousLeft` in the form taken by `TauCeti.NonabelianH1.map`. -/
+theorem Hom.continuousLeft_smul {G' : Type*} [Group G] [TopologicalSpace G] [Group G']
+    [TopologicalSpace G'] [MulDistribMulAction G T] [MulDistribMulAction G' T'] {ψ : G' →ₜ* G}
+    (f : M.Hom M') (hl : ∀ (g : G') (t : T), f.left (ψ g • t) = g • f.left t) (g : G') (t : T) :
+    f.continuousLeft (ψ g • t) = g • f.continuousLeft t :=
+  hl g t
 
 end CrossedModule
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Analysis.Convex.Extreme
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Data.Finsupp.ExponentVector
 import Mathlib.Algebra.CharP.Invertible
@@ -48,6 +49,8 @@ of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_tota
 * `MvPolynomial.two_smul_newtonPolytope_subset`: `New(qₖ) ⊆ ½ New(∑ qᵢ²)`.
 * `MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`: twice the total degree of each
   polynomial `qₖ` squared in `∑ᵢ qᵢ²` is at most the total degree of the sum.
+* `MvPolynomial.isHomogeneous_of_isHomogeneous_sum_sq`: if `∑ qᵢ²` is a form of degree `2d`, every
+  `qₖ` is a form of degree `d`.
 
 ## References
 
@@ -228,5 +231,46 @@ theorem two_mul_totalDegree_le_totalDegree_sum_sq [IsFormallyReal R] {ι : Type*
   rw [hL] at h2
   simp only [Pi.smul_apply, exponentVector_apply, smul_eq_mul, ← Finset.mul_sum] at h2
   exact_mod_cast h2
+
+/-- Over a formally real coefficient semiring, such as `ℝ`, if `∑_{i ∈ s} qᵢ²` is a form of degree
+`2d`, then every summand `qₖ`, `k ∈ s`, is a form of degree `d`: twice each exponent of `qₖ` lies
+in the Newton polytope of the sum, and so in the hyperplane of the exponent vectors of degree
+`2d`. -/
+theorem isHomogeneous_of_isHomogeneous_sum_sq [IsFormallyReal R] {ι : Type*} (s : Finset ι)
+    (q : ι → MvPolynomial σ R) {d : ℕ} (h : (∑ i ∈ s, q i ^ 2).IsHomogeneous (2 * d)) {k : ι}
+    (hk : k ∈ s) : (q k).IsHomogeneous d := by
+  classical
+  -- `t` contains the variables of `∑ qᵢ²`, and `C` is the set of vectors supported in `t` with
+  -- coordinate sum `2d`, a convex set containing every exponent of `∑ qᵢ²`.
+  set t := (∑ i ∈ s, q i ^ 2).support.biUnion Finsupp.support
+  set C : Set (σ → ℝ) := {v | (∀ j ∉ t, v j = 0) ∧ ∑ j ∈ t, v j = 2 * d}
+  have hC : Convex ℝ C := by
+    rintro v ⟨hv₀, hv⟩ w ⟨hw₀, hw⟩ a b - - hab
+    refine ⟨fun j hj ↦ by simp [hv₀ j hj, hw₀ j hj], ?_⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum, hv, hw]
+    linear_combination (2 * d : ℝ) * hab
+  -- A vector supported in `t` has the coordinate sum over `t` of its own support.
+  have hdeg {β : σ →₀ ℕ} (hβ : β.support ⊆ t) : (β.degree : ℝ) = ∑ j ∈ t, (β j : ℝ) := by
+    rw [Finsupp.degree_apply, Nat.cast_sum]
+    exact sum_subset hβ fun j _ hj ↦ by simp [Finsupp.notMem_support_iff.1 hj]
+  have hN : newtonPolytope (∑ i ∈ s, q i ^ 2) ⊆ C := by
+    refine (newtonPolytope_subset_iff hC).2 fun β hβ ↦ ⟨fun j hj ↦ ?_, ?_⟩
+    · by_contra hβj
+      exact hj (mem_biUnion.2 ⟨β, hβ, Finsupp.mem_support_iff.2 (by simpa using hβj)⟩)
+    · have hβd : β.degree = 2 * d := by
+        simpa [Finsupp.degree_eq_weight_one, Pi.one_def] using h (mem_support_iff.1 hβ)
+      simp only [exponentVector_apply]
+      rw [← hdeg fun j hj ↦ mem_biUnion.2 ⟨β, hβ, hj⟩, hβd]
+      push_cast
+      ring
+  intro α hα
+  obtain ⟨h₀, h₁⟩ := hN (two_smul_exponentVector_mem_newtonPolytope s q hk (mem_support_iff.2 hα))
+  simp only [Pi.smul_apply, exponentVector_apply, smul_eq_mul] at h₀ h₁
+  have hα' : α.support ⊆ t := fun j hj ↦ by
+    by_contra hjt
+    simpa [Finsupp.mem_support_iff.1 hj] using h₀ j hjt
+  rw [← mul_sum, ← hdeg hα'] at h₁
+  have hαd : α.degree = d := by exact_mod_cast (by linarith : (α.degree : ℝ) = d)
+  simpa [Finsupp.degree_eq_weight_one, Pi.one_def] using hαd
 
 end MvPolynomial

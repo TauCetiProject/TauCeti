@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
@@ -685,7 +686,8 @@ private theorem bijective_endGluingKerMap_preglueEnd (ω : SymplecticForm V)
   revert hQ' hQ h
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
   exact fun hQ h hQ' ↦
-    (bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue q R hQ hQ').2 h
+    (ConformalBandChart.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue
+      (positiveEndBandChart q) R hQ hQ').2 h
 
 /-- The gluing map of the stabilized kernels along the right inverse `Q × 0` reads, on the first
 component, the pregluing followed by the projection `p ↦ p - Q (D_{w_R} p)`. -/

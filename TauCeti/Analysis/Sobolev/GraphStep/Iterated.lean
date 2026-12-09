@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 
 /-!
@@ -62,6 +63,8 @@ weak derivatives.
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
 * `TauCeti.SobolevGraphStage`, `TauCeti.SobolevGraphStage.next`: a graph space carrying a value
   map and a highest derivative field, and the stage obtained by adjoining one more weak derivative.
+* `TauCeti.SobolevGraphStage.exists_next_highest_eq`: an `Lᵖ` field whose left currying is a weak
+  derivative of the highest field is the highest field of an element of the next stage.
 * `TauCeti.sobolevGraph`: the graph of order `k`.
 * `TauCeti.hasWeakIteratedLineDerivOn_sobolevGraph_highest`: the highest field gives the iterated
   weak derivatives of the value.
@@ -150,6 +153,60 @@ theorem MemWkp.exists_hasWeakIteratedLineDerivOn (h : MemWkp k p Ω u μ) {n : �
 /-- `W^{k,p}(Ω; X) ⊆ W^{j,p}(Ω; X)` for `j ≤ k`. -/
 theorem MemWkp.of_le (h : MemWkp k p Ω u μ) (hjk : j ≤ k) : MemWkp j p Ω u μ :=
   ⟨h.1, fun n hn => h.2 n (hn.trans hjk)⟩
+
+/-- Membership in `W^{k,p}(Ω; X)` only depends on the almost-everywhere class of the function on
+`Ω`. -/
+theorem MemWkp.congr_ae {w : E → X} (h : MemWkp k p Ω u μ) (huw : u =ᵐ[μ.restrict Ω] w) :
+    MemWkp k p Ω w μ :=
+  ⟨h.1.ae_eq huw, fun n hn v =>
+    let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
+    ⟨u', hu'Lp, hu'.congr_ae huw⟩⟩
+
+/-- Global Sobolev membership forces the fibre to be complete, even at order zero. -/
+theorem MemWkp.completeSpace (h : MemWkp k p Ω u μ) : CompleteSpace X := by
+  obtain ⟨_, _, hzero⟩ := h.exists_hasWeakIteratedLineDerivOn (Nat.zero_le _) Fin.elim0
+  exact hzero.completeSpace
+
+/-- A function and its weak Fréchet derivative in `Lᵖ` satisfy the global order-one Sobolev
+condition, without any restriction on the dimension of the domain. -/
+theorem HasWeakFDerivOn.memWkp_one {D : E → E →L[ℝ] X} (hD : HasWeakFDerivOn μ Ω u D)
+    (hu : MemLp u p (μ.restrict Ω)) (hDLp : MemLp D p (μ.restrict Ω)) :
+    MemWkp 1 p Ω u μ := by
+  have := hD.completeSpace
+  refine memWkp_iff.2 ⟨hu, fun n hn v => ?_⟩
+  interval_cases n
+  · exact ⟨u, hu, hasWeakIteratedLineDerivOn_self hD.locallyIntegrableOn v⟩
+  · exact ⟨fun x => D x (v 0), hDLp.continuousLinearMap_comp
+      (ContinuousLinearMap.apply ℝ X (v 0)),
+      (hasWeakIteratedLineDerivOn_one_iff v).2 (hD.hasWeakLineDerivOn _)⟩
+
+/-- The first global Sobolev class is characterized by an `Lᵖ` weak Fréchet derivative.
+The domain is finite-dimensional, while the fibre can be any real Banach space; completeness
+of the fibre is already part of the weak derivative condition. -/
+theorem memWkp_one_iff_exists_hasWeakFDerivOn
+    [FiniteDimensional ℝ E] [OpensMeasurableSpace E] :
+    MemWkp 1 p Ω u μ ↔ MemLp u p (μ.restrict Ω) ∧
+      ∃ D : E → E →L[ℝ] X, HasWeakFDerivOn μ Ω u D ∧ MemLp D p (μ.restrict Ω) := by
+  classical
+  constructor
+  · intro hu
+    have := hu.completeSpace
+    obtain ⟨_, _, hzero⟩ :=
+      hu.exists_hasWeakIteratedLineDerivOn (Nat.zero_le _) Fin.elim0
+    let b := Module.finBasis ℝ E
+    choose g hgLp hg using fun i =>
+      hu.exists_hasWeakIteratedLineDerivOn (n := 1) le_rfl (fun _ => b i)
+    let c : Fin (Module.finrank ℝ E) → E →L[ℝ] ℝ :=
+      fun i => (b.coord i).toContinuousLinearMap
+    let D : E → E →L[ℝ] X := fun x => ∑ i, (c i).smulRight (g i x)
+    refine ⟨hu.memLp, D, b.hasWeakFDerivOn_sum_smulRight hzero.locallyIntegrableOn
+      (fun i => ?_), ?_⟩
+    · exact (hasWeakIteratedLineDerivOn_one_iff _).1 (hg i)
+    · exact memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ =>
+        (hgLp i).continuousLinearMap_comp (𝕜 := ℝ) (F := E →L[ℝ] X)
+          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i))
+  · rintro ⟨hu, D, hD, hDLp⟩
+    exact hD.memWkp_one hu hDLp
 
 end MemWkp
 
@@ -248,18 +305,24 @@ theorem SobolevGraphStage.next_highest_apply (S : SobolevGraphStage μ Ω p X n)
   -- `SobolevGraphStage.next` is reducible, so its highest field is this composition applied to `u`.
   (WeakDerivStep.weakFDerivL_apply S.highest u) ▸ ContinuousLinearMap.comp_apply _ _ u
 
+/-- Almost everywhere, the highest field of the next stage is the left uncurrying of the adjoined
+weak derivative. -/
+theorem SobolevGraphStage.next_highest_ae_eq (S : SobolevGraphStage μ Ω p X n)
+    (u : S.next.Carrier) :
+    S.next.highest u =ᵐ[μ.restrict Ω] fun x =>
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
+        (WeakDerivStep.weakFDeriv S.highest u x) := by
+  rw [S.next_highest_apply u]
+  exact ContinuousLinearMap.coeFn_compLpL _ _
+
 /-- The highest field of the next stage, evaluated at `v`, is the adjoined weak derivative in the
 direction `v 0`, evaluated at the remaining directions. -/
 theorem SobolevGraphStage.next_highest_apply_ae (S : SobolevGraphStage μ Ω p X n)
     (u : S.next.Carrier) (v : Fin (n + 1) → E) :
     (fun x => S.next.highest u x v)
       =ᵐ[μ.restrict Ω] fun x => WeakDerivStep.weakFDeriv S.highest u x (v 0) (Fin.tail v) := by
-  filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := p)
-    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
-      |>.toContinuousLinearEquiv : (E →L[ℝ] E [×n]→L[ℝ] X) →L[ℝ] E [×(n + 1)]→L[ℝ] X)
-    (WeakDerivStep.weakFDerivL S.highest u)] with x hx
-  refine (congrArg (· v) hx).trans ?_
-  rw [WeakDerivStep.weakFDerivL_apply]
+  filter_upwards [S.next_highest_ae_eq u] with x hx
+  rw [hx]
   exact continuousMultilinearCurryLeftEquiv_symm_apply _ v
 
 /-- The highest field of the next stage has the norm of the adjoined weak derivative: uncurrying
@@ -270,6 +333,33 @@ theorem SobolevGraphStage.norm_next_highest_apply (S : SobolevGraphStage μ Ω p
   (ContinuousLinearMap.norm_compLp_of_isometry
     ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm.isometry) _).trans
     (congrArg norm (WeakDerivStep.weakFDerivL_apply _ u))
+
+/-- **Introduction rule for the next stage.** An `Lᵖ` field `T` of `(n + 1)`-linear maps whose left
+currying is a weak derivative of the highest field of `u₀ : S.Carrier` is the highest field of an
+element of `S.next` above `u₀`. -/
+theorem SobolevGraphStage.exists_next_highest_eq (S : SobolevGraphStage μ Ω p X n)
+    (u₀ : S.Carrier) (T : Lp (E [×(n + 1)]→L[ℝ] X) p (μ.restrict Ω))
+    (hT : HasWeakFDerivOn μ Ω (S.highest u₀) fun x =>
+      continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X (T x)) :
+    ∃ u : S.next.Carrier, S.next.value u = S.value u₀ ∧ S.next.highest u = T := by
+  set κ := LinearIsometryEquiv.toContinuousLinearEquiv
+    (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
+  -- The source type is given explicitly, so that its normed instances are synthesized before
+  -- they are unified with those of the space of continuous linear maps.
+  set K := ContinuousLinearEquiv.compLpL (𝕜 := ℝ) (E := E →L[ℝ] E [×n]→L[ℝ] X)
+    (F := E [×(n + 1)]→L[ℝ] X) κ p (μ.restrict Ω)
+  have hD := K.apply_symm_apply T
+  have hwD : HasWeakFDerivOn μ Ω (S.highest u₀) (K.symm T) := by
+    refine hT.congr_ae_deriv ?_
+    filter_upwards [ContinuousLinearEquiv.coeFn_compLpL (𝕜 := ℝ)
+        (E := E →L[ℝ] E [×n]→L[ℝ] X) (F := E [×(n + 1)]→L[ℝ] X) (e := κ) (K.symm T)] with x hx
+    rw [hD] at hx
+    rw [hx, LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply]
+  refine ⟨WeakDerivStep.mk S.highest u₀ (K.symm T) hwD, ?_, ?_⟩
+  · rw [SobolevGraphStage.next_value_apply, WeakDerivStep.prev_mk]
+  · rw [SobolevGraphStage.next_highest_apply, WeakDerivStep.weakFDeriv_mk,
+      ← ContinuousLinearEquiv.compLpL_apply]
+    exact hD
 
 end Graph
 

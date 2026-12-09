@@ -21,16 +21,21 @@ hypothesis on `n`.
 It also records `TauCeti.parts_equivCast`: transporting a partition along an equality of the number
 being partitioned leaves its parts alone, and `TauCeti.sigmaPartition_ext`: partitions of possibly
 different numbers with the same parts are equal in `Σ n, n.Partition`. A partition of `n` has at
-most `n` parts (`Nat.Partition.card_parts_le`), while every positive power of its parts sums to at
-least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers, have the
-same parts exactly when their positive-part counts agree (`Nat.Partition.parts_eq_iff_count_succ`);
-zero never occurs as a part, so filtering the parts by positivity keeps them all
-(`Nat.Partition.filter_pos_parts`), a partition has no parts only when partitioning zero
-(`Nat.Partition.parts_eq_zero_iff`), and it has at most one part only when it is the coarsest
-partition (`Nat.Partition.card_parts_le_one_iff`). Finally, `Nat.Partition.sum_sort_parts` and
-`Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
-sum to `n` and determine the partition, and `Nat.Partition.map_add_one_map_sub_one_parts` says that
-lowering every part by one and raising it back recovers the parts.
+most `n` parts (`Nat.Partition.card_parts_le`), and at most `n / (u + 1)` parts when every part
+exceeds `u` (`Nat.Partition.add_one_mul_card_parts_le`), while every positive power of its parts
+sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers,
+have the same parts exactly when their positive-part counts agree
+(`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
+positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
+partitioning zero (`Nat.Partition.parts_eq_zero_iff`), and it has at most one part only when it is
+the coarsest partition (`Nat.Partition.card_parts_le_one_iff`). Finally,
+`Nat.Partition.sum_sort_parts` and `Nat.Partition.sort_parts_injective` say that the decreasingly
+sorted parts of a partition of `n` sum to `n` and determine the partition, and
+`Nat.Partition.map_add_map_sub_parts` says that lowering every part by `c` and raising it back
+recovers the parts when every part is at least `c`. Lowering every part by `c` thus identifies the
+partitions of `n + c k` into `k` parts larger than `l + c` with the partitions of `n` into `k` parts
+larger than `l`, also when a shift-invariant condition is imposed on the parts
+(`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
 -/
 
 public section
@@ -132,9 +137,15 @@ theorem parts_eq_iff_count_succ {m n : ℕ} {p : m.Partition} {q : n.Partition} 
   | zero => simp
   | succ k => exact h k
 
+/-- If every part of a partition of `n` is larger than `u`, then the partition has at most
+`n / (u + 1)` parts: `(u + 1)` times the number of parts is at most `n`. -/
+theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ μ.parts, u < i) :
+    (u + 1) * μ.parts.card ≤ n := by
+  simpa [μ.parts_sum, Nat.mul_comm] using μ.parts.card_nsmul_le_sum (a := u + 1) h
+
 /-- **A partition of `n` has at most `n` parts**, since every part is at least `1`. -/
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
-  simpa [μ.parts_sum] using μ.parts.card_nsmul_le_sum (a := 1) fun _ hx => μ.parts_pos hx
+  simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
 
 /-- A partition of `n` has at most one part if and only if it is the coarsest partition
 `Nat.Partition.indiscrete n`. -/
@@ -166,11 +177,70 @@ theorem sort_parts_injective {n : ℕ} :
     Function.Injective fun μ : n.Partition => μ.parts.sort (· ≥ ·) :=
   fun μ ν h => Nat.Partition.ext <| by simpa using congrArg ((↑) : List ℕ → Multiset ℕ) h
 
-/-- Subtracting one from each part of a partition and adding it back recovers the parts. -/
-theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
-    (μ.parts.map (· - 1)).map (· + 1) = μ.parts := by
+/-- If every part of a partition is at least `c`, subtracting `c` from each part and adding it
+back recovers the parts. -/
+theorem map_add_map_sub_parts {n c : ℕ} (μ : n.Partition) (h : ∀ i ∈ μ.parts, c ≤ i) :
+    (μ.parts.map (· - c)).map (· + c) = μ.parts := by
   rw [Multiset.map_map]
   conv_rhs => rw [← Multiset.map_id μ.parts]
-  exact Multiset.map_congr rfl fun i hi => Nat.sub_add_cancel (μ.parts_pos hi)
+  exact Multiset.map_congr rfl fun i hi => Nat.sub_add_cancel (h i hi)
+
+/-- Subtracting one from each part of a partition and adding it back recovers the parts. -/
+theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
+    (μ.parts.map (· - 1)).map (· + 1) = μ.parts :=
+  μ.map_add_map_sub_parts fun _ hi => μ.parts_pos hi
+
+open Finset in
+/-- **Lowering every part by `c`** identifies the partitions of `n + c k` into `k` parts, all
+larger than `l + c`, with the partitions of `n` into `k` parts, all larger than `l`. The same
+condition `P` on the parts may be imposed on both sides, provided raising every part by `c` does not
+change it. -/
+theorem card_filter_forall_add_lt_eq_card_filter_forall_lt (k l c n : ℕ) (P : Multiset ℕ → Prop)
+    [DecidablePred P] (hP : ∀ s, P (s.map (· + c)) ↔ P s) :
+    #{μ : (n + c * k).Partition |
+        P μ.parts ∧ Multiset.card μ.parts = k ∧ ∀ i ∈ μ.parts, l + c < i} =
+      #{ν : n.Partition | P ν.parts ∧ Multiset.card ν.parts = k ∧ ∀ i ∈ ν.parts, l < i} := by
+  have sum_map_add (s : Multiset ℕ) : (s.map (· + c)).sum = s.sum + c * Multiset.card s := by
+    simp [Multiset.sum_map_add, Nat.mul_comm]
+  -- Every part of `μ` exceeds `c`, so lowering the parts by `c` is undone by raising them.
+  have hc {μ : (n + c * k).Partition} (hμ : ∀ i ∈ μ.parts, l + c < i) :
+      (μ.parts.map (· - c)).map (· + c) = μ.parts :=
+    μ.map_add_map_sub_parts fun i hi => by have := hμ i hi; omega
+  refine card_bij'
+    (fun μ hμ => ⟨μ.parts.map (· - c), fun hi => ?pos, ?sum⟩)
+    (fun ν hν => ⟨ν.parts.map (· + c), fun hi => ?pos', ?sum'⟩) ?mem ?mem' ?inv ?inv'
+  case pos =>
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hi
+    have := (mem_filter.1 hμ).2.2.2 a ha
+    omega
+  case pos' =>
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hi
+    have := ν.parts_pos ha
+    omega
+  case sum =>
+    obtain ⟨-, -, hk, hl⟩ := mem_filter.1 hμ
+    have h := congrArg Multiset.sum (hc hl)
+    rw [sum_map_add, Multiset.card_map, hk, μ.parts_sum] at h
+    omega
+  case sum' => rw [sum_map_add, ν.parts_sum, (mem_filter.1 hν).2.2.1]
+  case mem =>
+    intro μ hμ
+    obtain ⟨-, hP', hk, hl⟩ := mem_filter.1 hμ
+    refine mem_filter.2 ⟨mem_univ _, (hP _).1 (by rwa [hc hl]), by simpa using hk, fun i hi => ?_⟩
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hi
+    have := hl a ha
+    omega
+  case mem' =>
+    intro ν hν
+    obtain ⟨-, hP', hk, hl⟩ := mem_filter.1 hν
+    refine mem_filter.2 ⟨mem_univ _, (hP _).2 hP', by simpa using hk, fun i hi => ?_⟩
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hi
+    have := hl a ha
+    omega
+  case inv => exact fun μ hμ => Nat.Partition.ext (hc (mem_filter.1 hμ).2.2.2)
+  case inv' =>
+    intro ν _
+    ext1
+    simp [Multiset.map_map]
 
 end Nat.Partition

@@ -108,6 +108,13 @@ theorem dense_genericLocus {ι : Sort*} [Countable ι] (A : ι → AffineSubspac
     (fun i => (A i).isClosed_of_finiteDimensional.isOpen_compl)
     (fun i => (A i).dense_compl_of_ne_top (hA i))
 
+/-- The common complement of countably many sets with proper affine spans is dense. -/
+theorem _root_.TauCeti.dense_setOf_forall_notMem_of_affineSpan_ne_top {ι : Sort*} [Countable ι]
+    (s : ι → Set P) (hs : ∀ i, affineSpan ℝ (s i) ≠ ⊤) :
+    Dense {x | ∀ i, x ∉ s i} :=
+  (dense_genericLocus (fun i => affineSpan ℝ (s i)) hs).mono
+    (fun _ hx i hi => (mem_genericLocus.mp hx i) (subset_affineSpan ℝ _ hi))
+
 /-- The common complement is a countable intersection of open sets. -/
 theorem isGδ_genericLocus {ι : Sort*} [Countable ι] (A : ι → AffineSubspace ℝ P) :
     IsGδ (genericLocus A) := by

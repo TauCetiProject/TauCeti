@@ -31,6 +31,9 @@ congruent to `1` modulo `Q`.
   `Y.charpoly`.
 * `Matrix.aeval_charpoly_dvd_of_map_eq_smul_sub_one`: if `Y.map ι = v • (g - 1)`, then
   `aeval B g.charpoly` divides `aeval (aeval (v • (B - 1)) (r.map ι)) ((aeval Y r).charpoly.map ι)`.
+* `Matrix.aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one`: if
+  `Y.map (algebraMap O R) = v • (g - 1)`, then `v • (B - 1)` is a root of `Y.charpoly` for every
+  root `B` of `g.charpoly`.
 * `Matrix.exists_det_one_sub_smul_eq_one_add_mul`: if `O` is integrally closed in `R` and a matrix
   `C` over `R` is killed by a monic polynomial over `O`, then `(1 - m • C).det` equals
   `1 + algebraMap O R (m * w)` for some `w : O`.
@@ -50,6 +53,9 @@ Adapted from `New.charpoly_map_eq_self_of_smul_sub_one`, `New.exists_det_one_add
 `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one` is ported from a step of
+`New.exists_twisted_root_of_smul_sub_one` in the same file of the Riemann Hypothesis repository
+(<https://github.com/leanprover-community/riemann-hypothesis>, commit `bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -94,6 +100,14 @@ theorem aeval_charpoly_dvd_of_map_eq_smul_sub_one {O R n k : Type*} [CommRing O]
   let s : R[X] := (r.map ι).comp (v • (X - 1))
   have h_dvd : g.charpoly ∣ (aeval g s).charpoly.comp s := g.charpoly_dvd_charpoly_aeval_comp s
   simpa [s, ← hY, charpoly_map, aeval_comp] using aeval_dvd B h_dvd
+
+/-- If `Y.map (algebraMap O R) = v • (g - 1)`, then `v • (B - 1)` is a root of the characteristic
+polynomial of `Y` for every root `B` of the characteristic polynomial of `g`. -/
+theorem aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one {O R n k : Type*} [CommRing O]
+    [CommRing R] [Algebra O R] [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k] {v : R}
+    {Y : Matrix n n O} {g : Matrix n n R} (hY : Y.map (algebraMap O R) = v • (g - 1))
+    {B : Matrix k k R} (hB : aeval B g.charpoly = 0) : aeval (v • (B - 1)) Y.charpoly = 0 := by
+  simpa [hB, aeval_map_algebraMap] using aeval_charpoly_dvd_of_map_eq_smul_sub_one hY B X
 
 /-- If `O` is integrally closed in `R` and a matrix `C` over `R` is killed by a monic polynomial
 `F : O[X]`, then for every `m : O` there exists `w : O` such that

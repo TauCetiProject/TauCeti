@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -157,14 +158,19 @@ theorem coeff_log_eq_neg_one_pow_div {k : Type*} [Field k] [Algebra ℚ k] (n : 
 
 /-! ## Logarithm and exponential as inverse operations -/
 
-/-- The derivative of `∑ sₙ Xⁿ / n` is `∑ sₙ₊₁ Xⁿ`. The constant term `s₀` plays no role. -/
-theorem derivative_mk_inv_smul (s : ℕ → A) :
-    d⁄dX (mk fun n ↦ (n : ℚ)⁻¹ • s n) = mk fun n ↦ s (n + 1) := by
+/-- The derivative of `∑ sₙ Xⁿ / n` is `∑ sₙ₊₁ Xⁿ`. The constant term `s₀` plays no role. The
+coefficients `sₙ` lie in any algebra `S` over the `ℚ`-algebra `A`, which need not itself carry a
+`ℚ`-module structure; the scalar `1 / n` acts through its image in `A`. -/
+theorem derivative_mk_inv_smul {S : Type*} [CommRing S] [Algebra A S] (s : ℕ → S) :
+    d⁄dX (mk fun n ↦ algebraMap ℚ A (n : ℚ)⁻¹ • s n) = mk fun n ↦ s (n + 1) := by
   ext n
-  simp only [coeff_derivative, coeff_mk]
-  -- Move the factor `n + 1` into the rational scalar, where it cancels against `(n + 1)⁻¹`.
-  rw [mul_comm, ← Nat.cast_succ, ← map_natCast (algebraMap ℚ A), ← Algebra.smul_def, smul_smul]
-  simp [Nat.cast_add_one_ne_zero]
+  -- The factor `n + 1` cancels against the scalar `(n + 1)⁻¹`, already in `ℚ`.
+  have hn : ((n + 1 : ℕ) : A) * algebraMap ℚ A ((n + 1 : ℕ) : ℚ)⁻¹ = 1 := by
+    rw [← map_natCast (algebraMap ℚ A), ← map_mul,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr n.succ_ne_zero), map_one]
+  rw [coeff_derivative, coeff_mk, coeff_mk, ← Nat.cast_add_one]
+  -- Express the factor `n + 1` as a scalar of `A`, next to `(n + 1)⁻¹`.
+  rw [← nsmul_eq_mul', ← Nat.cast_smul_eq_nsmul A, smul_smul, hn, one_smul]
 
 /-- A power series with constant coefficient one has logarithm `∑ sₙ Xⁿ / n` exactly when
 `∑ sₙ₊₁ Xⁿ` is its logarithmic derivative, that is, when `(∑ sₙ₊₁ Xⁿ) * f = f'`. -/
@@ -172,18 +178,14 @@ theorem logOf_eq_mk_iff {f : A⟦X⟧} (hf : constantCoeff f = 1) (s : ℕ → A
     logOf f = (mk fun n ↦ (n : ℚ)⁻¹ • s n) ↔ (mk fun n ↦ s (n + 1)) * f = d⁄dX f := by
   have : HasUniqueDiv A := .of_module_rat A
   have hunit : IsUnit f := isUnit_iff_constantCoeff.mpr (hf ▸ isUnit_one)
-  rw [← logDeriv_mul f hf]
+  have hs : (mk fun n ↦ (n : ℚ)⁻¹ • s n) = mk fun n ↦ algebraMap ℚ A (n : ℚ)⁻¹ • s n := by
+    simp only [algebraMap_smul]
+  rw [← logDeriv_mul f hf, hs]
   refine ⟨fun h ↦ by rw [logDeriv, h, derivative_mk_inv_smul], fun h ↦ ?_⟩
   refine derivative.ext ?_ ?_
   · rw [derivative_mk_inv_smul, ← logDeriv_def]
     exact (hunit.mul_right_cancel h).symm
   · simp [constantCoeff_logOf hf]
-
-/-- The exponential of a power series without constant term has constant coefficient one. -/
-@[simp]
-theorem constantCoeff_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
-    constantCoeff ((exp A).subst g) = 1 := by
-  rw [constantCoeff_subst_of_constantCoeff_zero' hg, constantCoeff_exp, map_one]
 
 /-- The formal exponential undoes the formal logarithm: `exp (log f) = f` when `f` has constant
 coefficient one. -/

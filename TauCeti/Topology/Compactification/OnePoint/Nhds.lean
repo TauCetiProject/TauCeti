@@ -20,8 +20,8 @@ images of its punctured neighbourhoods in the space, so the inclusion preserves 
 
 Approaching infinity within the image of a set is described by the coclosed-compact filter
 restricted to that set. In a pseudometric space, escaping bounded sets gives convergence to
-the compactifying point. These facts translate limits in the original space into limits in
-its one-point compactification.
+the compactifying point, also for maps that may themselves take the value at infinity. These facts
+translate limits in the original space into limits in its one-point compactification.
 
 The one-point compactification of a first-countable space whose coclosed-compact filter is
 countably generated, such as a proper pseudometric space, is first countable: at a point of the
@@ -77,6 +77,21 @@ theorem tendsto_coe_infty_of_tendsto_cobounded {α X : Type*} [PseudoMetricSpace
     Tendsto (fun x => (f x : OnePoint X)) l (𝓝 ∞) := by
   apply OnePoint.tendsto_coe_infty.comp
   simpa only [coclosedCompact_eq_cocompact] using h.mono_right Metric.cobounded_le_cocompact
+
+/-- A map into the one-point compactification of a pseudometric space tends to the compactifying
+point if, for every radius `R`, each of its values is eventually either that point or a point at
+distance more than `R` from a fixed point `x₀`. -/
+theorem tendsto_nhds_infty_of_forall_eventually_lt_dist {α X : Type*} [PseudoMetricSpace X]
+    {f : α → OnePoint X} {l : Filter α} (x₀ : X)
+    (h : ∀ R : ℝ, ∀ᶠ a in l, ∀ x : X, f a = x → R < dist x x₀) :
+    Tendsto f l (𝓝 ∞) := by
+  refine OnePoint.le_nhds_infty.2 fun s _ hs ↦ ?_
+  obtain ⟨R, hR⟩ := hs.isBounded.subset_closedBall x₀
+  refine mem_map.2 ((h R).mono fun a ha ↦ ?_)
+  by_cases hinf : f a = ∞
+  · exact Or.inr hinf
+  obtain ⟨x, hx⟩ := OnePoint.ne_infty_iff_exists.1 hinf
+  exact Or.inl ⟨x, fun hxs ↦ (ha x hx.symm).not_ge (Metric.mem_closedBall.1 (hR hxs)), hx⟩
 
 /-- The one-point compactification of a first-countable space whose coclosed-compact filter is
 countably generated is first countable: at a point of `X` it inherits the neighbourhood filter of

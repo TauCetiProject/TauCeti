@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
-# The real interpolation space of `(Lᵖ, W^{1,p})` embeds in `W^{s,p}`
+# The real interpolation space of `(Lᵖ, W^{1,p})` and `W^{1,p}` embed in `W^{s,p}`
 
 Let `μ` be an additive Haar measure on a real normed space `E` of finite dimension `d`, let `F` be a
 real Banach space and `1 ≤ p < ∞`. For the couple `(Lᵖ(μ; F), W^{1,p}(μ; F))`
@@ -30,6 +30,15 @@ norm by the `K`-method norm, this gives the continuous inclusion of the real int
 (`TauCeti.FractionalSobolev.ofKMethod`), for every Banach space `F` and every `1 ≤ p < ∞`,
 including `p = 1`.
 
+On the intersection `W^{1,p}` of the couple, the interpolation inequality
+`‖f‖_{s,p} ≤ c_{s,p} ‖f‖ₚ ^ (1 - s) ‖u‖_{W^{1,p}} ^ s` of the `K`-method turns this energy bound
+into the fractional Gagliardo-type inequality
+
+`[f]_{s,p} ≤ 2 (d μ(B(0, 1))) ^ (1 / p) c_{s,p} ‖f‖ₚ ^ (1 - s) ‖u‖_{W^{1,p}} ^ s`
+
+for the field `f` of `u ∈ W^{1,p}(μ; F)`, and hence, for `0 < s < 1`, into the continuous
+inclusion `W^{1,p}(μ; F) → W^{s,p}(μ; F)` (`TauCeti.FractionalSobolev.ofWeakDerivStep`).
+
 ## Main statements
 
 * `TauCeti.slobodeckijEnergy_le_kMethodENorm_lpWeakDerivStep`: the energy bound above.
@@ -38,6 +47,9 @@ including `p = 1`.
 * `TauCeti.FractionalSobolev.ofKMethod`: the continuous inclusion
   `(Lᵖ, W^{1,p})_{s,p} → W^{s,p}`, with the norm bound
   `TauCeti.FractionalSobolev.norm_ofKMethod_le`.
+* `TauCeti.slobodeckijEnergy_topBaseL_rpow_one_div_le`: the Gagliardo-type inequality above.
+* `TauCeti.FractionalSobolev.ofWeakDerivStep`: the continuous inclusion `W^{1,p} → W^{s,p}`,
+  with the norm bound `TauCeti.FractionalSobolev.norm_ofWeakDerivStep_le`.
 
 ## References
 
@@ -170,9 +182,101 @@ theorem slobodeckijEnergy_lt_top_of_kMethodENorm_lt_top (hp : p ≠ ∞) {s : �
   · exact ENNReal.rpow_lt_top_of_nonneg hP ENNReal.ofNat_ne_top
   · exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) measure_ball_lt_top
 
+/-- **The fractional energy of a Sobolev function.** For an additive Haar measure on a space of
+dimension `d` and `1 ≤ p < ∞`, the field `f` of `u ∈ W^{1,p}(μ; F)` satisfies the interpolation
+inequality
+
+`[f]_{s,p} ≤ 2 (d μ(B(0, 1))) ^ (1 / p) c_{s,p} ‖f‖ₚ ^ (1 - s) ‖u‖_{W^{1,p}} ^ s`,
+
+where `c_{s,p}` is `TauCeti.CompatibleCouple.kMethodConst`. -/
+theorem slobodeckijEnergy_topBaseL_rpow_one_div_le (hp : p ≠ ∞) (s : ℝ)
+    (u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E))))) :
+    slobodeckijEnergy μ s p (WeakDerivStep.topBaseL _ u) ^ (1 / p.toReal) ≤
+      2 * (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) * CompatibleCouple.kMethodConst s p *
+        ENNReal.ofReal (‖WeakDerivStep.topBaseL _ u‖ ^ (1 - s) * ‖u‖ ^ s) := by
+  rw [mul_assoc _ (CompatibleCouple.kMethodConst s p)]
+  refine (slobodeckijEnergy_rpow_one_div_le_kMethodENorm_lpWeakDerivStep hp s _).trans ?_
+  gcongr
+  exact CompatibleCouple.kMethodENorm_fstToSum_le_rpow_mul_rpow
+    (CompatibleCouple.fstToSum_topBaseL_lpWeakDerivStep u)
+
+/-- For an additive Haar measure, `1 ≤ p < ∞` and `0 < s < 1`, the field of a function in
+`W^{1,p}(μ; F)` has finite Gagliardo–Slobodeckij energy. -/
+theorem slobodeckijEnergy_topBaseL_lt_top (hp : p ≠ ∞) {s : ℝ} (hs : s ∈ Ioo 0 1)
+    (u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E))))) :
+    slobodeckijEnergy μ s p (WeakDerivStep.topBaseL _ u) < ∞ :=
+  slobodeckijEnergy_lt_top_of_kMethodENorm_lt_top hp <|
+    (CompatibleCouple.kMethodENorm_fstToSum_le_rpow_mul_rpow
+      (CompatibleCouple.fstToSum_topBaseL_lpWeakDerivStep u)).trans_lt <|
+      ENNReal.mul_lt_top (CompatibleCouple.kMethodConst_lt_top hs p) ENNReal.ofReal_lt_top
+
 namespace FractionalSobolev
 
 open CompatibleCouple
+
+private theorem norm_mk_topBaseL_le (hp : p ≠ ∞) {s : ℝ} (hs : s ∈ Ioo 0 1)
+    (u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E))))) :
+    ‖mk (𝕜 := ℝ) hp _ (slobodeckijEnergy_topBaseL_lt_top hp hs u)‖ ≤
+      (1 + 2 * ((finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal)).toReal *
+        (kMethodConst s p).toReal) * ‖u‖ := by
+  set f := WeakDerivStep.topBaseL _ u
+  have hf : ‖f‖ ≤ ‖u‖ := (WeakDerivStep.norm_topBaseL _ u).trans_le (WeakDerivStep.norm_prev_le _ u)
+  have hA : (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne)
+  have hfu : ‖f‖ ^ (1 - s) * ‖u‖ ^ s ≤ ‖u‖ := by
+    calc ‖f‖ ^ (1 - s) * ‖u‖ ^ s ≤ ‖u‖ ^ (1 - s) * ‖u‖ ^ s := by
+          gcongr
+          linarith [hs.2]
+      _ = ‖u‖ := by rw [← Real.rpow_add' (norm_nonneg u) (by simp), sub_add_cancel, Real.rpow_one]
+  have hE : (slobodeckijEnergy μ s p f ^ (1 / p.toReal)).toReal ≤
+      2 * ((finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal)).toReal * (kMethodConst s p).toReal *
+        ‖u‖ := by
+    refine ENNReal.toReal_le_of_le_ofReal (by positivity)
+      ((slobodeckijEnergy_topBaseL_rpow_one_div_le hp s u).trans ?_)
+    calc 2 * (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) * kMethodConst s p *
+          ENNReal.ofReal (‖f‖ ^ (1 - s) * ‖u‖ ^ s) ≤
+          2 * (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) * kMethodConst s p *
+            ENNReal.ofReal ‖u‖ := by gcongr
+      _ = _ := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+          ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal hA,
+          ENNReal.ofReal_toReal (kMethodConst_lt_top hs p).ne]
+  rw [norm_eq hp, toLp_mk, add_mul, one_mul]
+  exact add_le_add hf hE
+
+variable (F μ) in
+/-- **`W^{1,p}` embeds in `W^{s,p}`.** For an additive Haar measure on a space of dimension `d`,
+`1 ≤ p < ∞` and `0 < s < 1`, a function in `W^{1,p}(μ; F)` has finite Gagliardo–Slobodeckij
+energy, and the inclusion is bounded:
+`‖f‖ₚ + [f]_{s,p} ≤ (1 + 2 (d μ(B(0, 1))) ^ (1 / p) c_{s,p}) ‖u‖_{W^{1,p}}`
+(`TauCeti.FractionalSobolev.norm_ofWeakDerivStep_le`), where `f` is the field of `u` and
+`c_{s,p}` is `TauCeti.CompatibleCouple.kMethodConst`. -/
+def ofWeakDerivStep (hp : p ≠ ∞) {s : ℝ} (hs : s ∈ Ioo 0 1) :
+    WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E)))) →L[ℝ]
+      FractionalSobolev ℝ F μ s p :=
+  LinearMap.mkContinuous
+    { toFun u := mk hp _ (slobodeckijEnergy_topBaseL_lt_top hp hs u)
+      map_add' u v := ext <| by simp only [toLp_mk, map_add]
+      map_smul' c u := ext <| by simp only [toLp_mk, map_smul, RingHom.id_apply] }
+    _ (norm_mk_topBaseL_le hp hs)
+
+/-- The `Lᵖ` class of the image of `u` under `TauCeti.FractionalSobolev.ofWeakDerivStep` is the
+field of `u`. -/
+-- Not `@[simp]`: `simp` rewrites the coercion of `⊤ : Opens E` inside the type of `u`
+-- (`TopologicalSpace.Opens.coe_top`), so the left-hand side is not in simp normal form.
+theorem toLp_ofWeakDerivStep (hp : p ≠ ∞) {s : ℝ} (hs : s ∈ Ioo 0 1)
+    (u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E))))) :
+    toLp ℝ F μ s p (ofWeakDerivStep F μ hp hs u) = WeakDerivStep.topBaseL _ u :=
+  toLp_mk hp _ _
+
+/-- The norm bound for the inclusion `W^{1,p} → W^{s,p}`. -/
+theorem norm_ofWeakDerivStep_le (hp : p ≠ ∞) {s : ℝ} (hs : s ∈ Ioo 0 1)
+    (u : WeakDerivStep μ ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (μ.restrict (⊤ : Opens E))))) :
+    ‖ofWeakDerivStep F μ hp hs u‖ ≤
+      (1 + 2 * ((finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal)).toReal *
+        (kMethodConst s p).toReal) * ‖u‖ :=
+  norm_mk_topBaseL_le hp hs u
 
 private theorem slobodeckijEnergy_sumSpaceEmbed_lt_top (hp : p ≠ ∞) {s : ℝ}
     (u : (lpWeakDerivStep F μ p).KMethodSpace s p) :

@@ -51,6 +51,7 @@ isomorphism of groups, and under translation:
   `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
   `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
   the sum of its restrictions to them.
+* `QuotientGroup.mul_mk_eq_mk_out_mul`: in a quotient group, `q * a` is the class of `q.out * a`.
 * `Subgroup.out_mul_mul_out_inv_mem_iff`: conjugating `g` by the chosen representative of a right
   coset `q` lands in `H` iff right multiplication by `g` fixes `q`.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
@@ -121,6 +122,14 @@ theorem apply_out_mk {G : Type*} [Group G] {H : Subgroup G} {X : Type*} {f : G �
     (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) (g : G) : f (g : G ⧸ H).out = f g := by
   obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
   rw [hh, hf g h h.property]
+
+/-- In a quotient group, `q * a` is the class of `q.out * a`, `q.out` the chosen representative
+of `q`. -/
+@[to_additive /-- In a quotient group, `q + a` is the class of `q.out + a`, `q.out` the chosen
+representative of `q`. -/]
+theorem mul_mk_eq_mk_out_mul {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (q : G ⧸ H)
+    (a : G) : q * (a : G ⧸ H) = ((q.out * a : G) : G ⧸ H) := by
+  rw [mk_mul, out_eq']
 
 end QuotientGroup
 

@@ -39,6 +39,9 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
 * `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_apply_apply` and
   `TauCeti.PDE.lipschitzOnWith_apply_apply_of_matrixBilinearForm`: the pairings `⟪p, a(x) q⟫`
   and entries `a(x)ᵢⱼ` of a coefficient field with Lipschitz bilinear forms are Lipschitz.
+* `TauCeti.PDE.UniformlyEllipticOn.norm_iteratedFDeriv_apply_apply_le_max`: the entries of a
+  uniformly elliptic coefficient field with Lipschitz bilinear forms, and their first derivatives,
+  are bounded, so a bound on their higher derivatives bounds the derivatives of every order.
 * `TauCeti.PDE.lipschitzOnWith_inv_matrixBilinearForm_self`: for a uniformly elliptic coefficient
   field with Lipschitz bilinear forms, the reciprocal of `a(x)(w, w)` is Lipschitz.
 -/
@@ -176,6 +179,27 @@ theorem lipschitzOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMe
   simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
     col_apply, PiLp.nnNorm_single, nnNorm_one, mul_one] using
     lipschitzOnWith_matrixBilinearForm_apply_apply hK (EuclideanSpace.single i 1) (.single j 1)
+
+/-- **The derivatives of the entries of a coefficient field.** Let `a` be uniformly elliptic on
+the open set `s` with upper constant `Λ`, with `x ↦ a(x)` `K`-Lipschitz on `s` as a bilinear form,
+and let the derivatives of the entries of orders `2` to `m` be bounded on `s` by `C`. Then the
+derivatives of the entries of every order `l ≤ m` are bounded on `s` by `max (max Λ K) C`: the
+entries themselves by `Λ`, and their first derivatives by `K`. -/
+theorem UniformlyEllipticOn.norm_iteratedFDeriv_apply_apply_le_max {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [DecidableEq n] {a : X → Matrix n n ℝ} {s : Set X}
+    {K : ℝ≥0} {lam Lam C : ℝ} {m : ℕ} (hs : IsOpen s) (ha : UniformlyEllipticOn s a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s)
+    (hC : ∀ i j l, 2 ≤ l → l ≤ m → ∀ x ∈ s, ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ C)
+    (i j : n) {l : ℕ} (hl : l ≤ m) {x : X} (hx : x ∈ s) :
+    ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ max (max Lam K) C := by
+  rcases l with _ | _ | l
+  · rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
+    exact (ha.abs_apply_le hx i j).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · rw [norm_iteratedFDeriv_one]
+    exact (norm_fderiv_le_of_lipschitzOn ℝ (hs.mem_nhds hx)
+      (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j)).trans
+      ((le_max_right _ _).trans (le_max_left _ _))
+  · exact (hC i j (l + 2) (by omega) hl x hx).trans (le_max_right _ _)
 
 /-- If `a` is uniformly elliptic on `s` with lower constant `λ` and `x ↦ a(x)` is `K`-Lipschitz on
 `s` as a bilinear form, then for `w ≠ 0` the reciprocal `x ↦ a(x)(w, w)⁻¹` is

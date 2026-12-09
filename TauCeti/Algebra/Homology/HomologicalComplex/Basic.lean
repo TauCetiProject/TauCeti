@@ -58,7 +58,9 @@ monomorphism onto the kernel of the differential `Kᵢ ⟶ Kⱼ` gives a short e
 vanishing in some degree induces zero on homology there
 (`HomologicalComplex.homologyMap_eq_zero_of_f_eq_zero`), and two morphisms of complexes agreeing on
 the cycles in some degree induce the same map on homology there
-(`HomologicalComplex.homologyMap_eq_of_iCycles_comp`). Constructing the bundled cycle
+(`HomologicalComplex.homologyMap_eq_of_iCycles_comp`). The map `K.opcyclesToCycles i j` from the
+opcycles in degree `i` to the cycles in degree `j` vanishes with the differential `K.d i j`
+(`HomologicalComplex.opcyclesToCycles_eq_zero_of_d_eq_zero`). Constructing the bundled cycle
 sequence requires homology only in the two selected degrees.
 The exactness results additionally require homology of the cycle sequence itself.
 Dually, the map `K.fromOpcycles i j` from the opcycles in degree `i` to `K.X j` is killed by the
@@ -462,6 +464,13 @@ lemma homologyMap_eq_of_iCycles_comp {f g : K ⟶ L} {i : ι} [K.HasHomology i] 
   have hc : cyclesMap f i = cyclesMap g i := by
     rw [← cancel_mono (L.iCycles i), cyclesMap_i, cyclesMap_i, h]
   rw [← cancel_epi (K.homologyπ i), homologyπ_naturality, homologyπ_naturality, hc]
+
+/-- If the differential `K.d i j` vanishes, so does the map `K.opcyclesToCycles i j` it induces
+from the opcycles in degree `i` to the cycles in degree `j`. -/
+lemma opcyclesToCycles_eq_zero_of_d_eq_zero (K : HomologicalComplex C c) {i j : ι}
+    [K.HasHomology i] [K.HasHomology j] (h : K.d i j = 0) : K.opcyclesToCycles i j = 0 := by
+  rw [← cancel_epi (K.pOpcycles i), ← cancel_mono (K.iCycles j), Category.assoc,
+    pOpcycles_opcyclesToCycles_iCycles, h, comp_zero, zero_comp]
 
 /-- The abelian image of a differential between unrelated degrees is a zero object. -/
 lemma isZero_abelianImage_d_of_not_rel (K : HomologicalComplex C c) {i j : ι}

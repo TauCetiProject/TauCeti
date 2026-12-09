@@ -74,6 +74,9 @@ abbrev Half := FreeAlgebra R I ⧸ halfIdeal χ hχ
 def halfMk : FreeAlgebra R I →ₐ[R] Half χ hχ :=
   Ideal.Quotient.mkₐ R (halfIdeal χ hχ)
 
+/-- The map to Lusztig's half is the algebra quotient map for the radical ideal. -/
+theorem halfMk_def : halfMk χ hχ = Ideal.Quotient.mkₐ R (halfIdeal χ hχ) := (rfl)
+
 /-- A simple generator of the half quantum algebra. -/
 def halfGenerator (i : I) : Half χ hχ := halfMk χ hχ (ι R i)
 

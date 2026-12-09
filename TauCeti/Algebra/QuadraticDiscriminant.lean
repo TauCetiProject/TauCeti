@@ -46,6 +46,10 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
 ## Main results
 
 * `nonneg_of_discrim_le_zero`: `0 < a` and `discrim a b c ≤ 0` give `0 ≤ a x² + b x y + c y²`.
+* `TauCeti.nonneg_of_forall_quadratic_nonneg`: a quadratic polynomial over a linearly ordered
+  field which is non-negative everywhere has `0 ≤ a`.
+* `TauCeti.four_mul_mul_mul_le_sq_sub_mul_of_forall_quadratic_le`: Cleveland's comparison
+  inequality for quadratic polynomials over a linearly ordered field.
 * `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
   conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
   value.
@@ -92,6 +96,11 @@ prime powers together with a balanced-remainder lemma. Neither is reproduced. Th
 statement is not carried at all: it follows from the `d ∤ x ∧ d ∤ y` one in a line, its hypothesis
 being the stronger of the two. The balanced remainder it needed is
 `Int.exists_two_mul_abs_sub_mul_le`.
+
+Cleveland's quadratic comparison inequality is adapted from
+`MSSS/Geostatistics/Equivalence.lean` in B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), following Stein, *Interpolation of Spatial Data*,
+§3.2, Theorem 1, pp. 60–61.
 
 ## References
 
@@ -336,6 +345,72 @@ theorem Int.abs_le_discrim_of_mul_pos_of_mul_neg {a b c : ℤ} (h₁ : 0 < a * c
   omega
 
 namespace TauCeti
+
+/-- A quadratic polynomial over a linearly ordered field which is non-negative at every point has
+a non-negative leading coefficient. Together with Mathlib's `discrim_le_zero` this gives the
+necessary conditions `0 ≤ a` and `discrim a b c ≤ 0`. -/
+theorem nonneg_of_forall_quadratic_nonneg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c : K} (h : ∀ x : K, 0 ≤ a * (x * x) + b * x + c) : 0 ≤ a := by
+  by_contra! ha
+  -- At `±t` with `t ≥ 1` and `t ≥ (|c| + 1) / (-a)` the two values add up to less than zero.
+  have h1 : 1 ≤ max 1 ((|c| + 1) / -a) := le_max_left _ _
+  have h2 : |c| + 1 ≤ max 1 ((|c| + 1) / -a) * -a :=
+    (div_le_iff₀ (neg_pos.2 ha)).1 (le_max_right _ _)
+  have h3 := mul_le_mul_of_nonneg_right h1
+    ((add_nonneg (abs_nonneg c) zero_le_one).trans h2)
+  linarith [h (max 1 ((|c| + 1) / -a)), h (-max 1 ((|c| + 1) / -a)), le_abs_self c]
+
+/-- **Cleveland's inequality for quadratic polynomials.** If
+`a (Q + D t²) ≤ α − 2 β t + β t² ≤ b (Q + D t²)` for every `t` in a linearly ordered field,
+with `D > 0`, then
+`4 a b D ≤ (b − a)² Q`. No sign condition on `a` and `b` is needed. -/
+theorem four_mul_mul_mul_le_sq_sub_mul_of_forall_quadratic_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b Q D α β : K} (hD : 0 < D)
+    (h : ∀ t : K, a * (Q + D * (t * t)) ≤ α - 2 * β * t + β * (t * t) ∧
+      α - 2 * β * t + β * (t * t) ≤ b * (Q + D * (t * t))) :
+    4 * a * b * D ≤ (b - a) ^ 2 * Q := by
+  have hlow (t : K) : 0 ≤ (β - a * D) * (t * t) + -(2 * β) * t + (α - a * Q) := by
+    linarith [(h t).1]
+  have hhigh (t : K) : 0 ≤ (b * D - β) * (t * t) + 2 * β * t + (b * Q - α) := by
+    linarith [(h t).2]
+  have hu := nonneg_of_forall_quadratic_nonneg hlow
+  have hv := nonneg_of_forall_quadratic_nonneg hhigh
+  have h₁ : β ^ 2 ≤ (β - a * D) * (α - a * Q) := by
+    have hd := discrim_le_zero hlow
+    rw [discrim] at hd
+    linarith
+  have h₂ : β ^ 2 ≤ (b * D - β) * (b * Q - α) := by
+    have hd := discrim_le_zero hhigh
+    rw [discrim] at hd
+    linarith
+  have hba : 0 ≤ b - a := le_of_mul_le_mul_right (by linarith : 0 * D ≤ (b - a) * D) hD
+  rcases hba.eq_or_lt with hab | hab
+  · -- `a = b` forces `β = a D` and `β = 0`, hence `a = b = 0`.
+    obtain rfl : a = b := by linarith
+    have hu0 : β - a * D = 0 := by linarith
+    rw [hu0, zero_mul] at h₁
+    have hβ : β = 0 := (pow_eq_zero_iff two_ne_zero).1 (le_antisymm h₁ (sq_nonneg β))
+    have ha : a = 0 := (mul_eq_zero.1 (by linarith : a * D = 0)).resolve_right hD.ne'
+    simp [ha]
+  · have hQ : 0 ≤ Q :=
+      le_of_mul_le_mul_left (by linarith [(h 0).1, (h 0).2] : (b - a) * 0 ≤ (b - a) * Q) hab
+    have hbound : D * β ^ 2 ≤ Q * ((β - a * D) * (b * D - β)) := by
+      refine le_of_mul_le_mul_left ?_ hab
+      linarith [mul_le_mul_of_nonneg_right h₁ hv, mul_le_mul_of_nonneg_right h₂ hu]
+    have hK : 4 * a * b * ((β - a * D) * (b * D - β)) ≤ (b - a) ^ 2 * β ^ 2 := by
+      nlinarith [sq_nonneg ((a + b) * β - 2 * a * b * D)]
+    rcases le_or_gt (a * b) 0 with hab0 | hab0
+    · nlinarith [mul_nonneg (sq_nonneg (b - a)) hQ, mul_nonneg (neg_nonneg.2 hab0) hD.le]
+    · have hβ : β ≠ 0 := by
+        rintro rfl
+        nlinarith [mul_nonneg hu hv, mul_pos hab0 (mul_pos hD hD)]
+      refine le_of_mul_le_mul_right ?_ (sq_pos_iff.2 hβ)
+      calc 4 * a * b * D * β ^ 2 = 4 * (a * b) * (D * β ^ 2) := by ring
+        _ ≤ 4 * (a * b) * (Q * ((β - a * D) * (b * D - β))) :=
+            mul_le_mul_of_nonneg_left hbound (by linarith)
+        _ = Q * (4 * a * b * ((β - a * D) * (b * D - β))) := by ring
+        _ ≤ Q * ((b - a) ^ 2 * β ^ 2) := mul_le_mul_of_nonneg_left hK hQ
+        _ = _ := by ring
 
 variable {R : Type*} [CommRing R]
 

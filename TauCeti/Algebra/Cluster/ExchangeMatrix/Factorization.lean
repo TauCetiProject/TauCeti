@@ -167,6 +167,16 @@ theorem matrixMutationLeft_mul_apply {J : Type*} (A : Matrix I J ℤ) (i : I) (j
       by_cases hl : l = row k <;> simp [matrixMutationLeft_apply, hl, hi, Matrix.one_apply]
     simp [Matrix.mul_apply, hrow, add_mul, Finset.sum_add_distrib, ite_mul, hi, Matrix.one_apply]
 
+omit [DecidableEq K] [Fintype K] in
+/-- The left mutation factor negates the selected vector entry and adds a multiple
+of that entry to every other entry. -/
+theorem matrixMutationLeft_mulVec_apply (v : I → ℤ) (i : I) :
+    (matrixMutationLeft row B k ε *ᵥ v) i =
+      if i = row k then -v i else v i + (-ε * B i k)⁺ * v (row k) := by
+  rw [← Matrix.replicateCol_apply (ι := Unit) (matrixMutationLeft row B k ε *ᵥ v) i (),
+    Matrix.replicateCol_mulVec, matrixMutationLeft_mul_apply]
+  simp only [Matrix.replicateCol_apply]
+
 omit [DecidableEq I] [Fintype I] in
 /-- Right multiplication by `Fε` negates the selected column and adds a multiple of that
 column to every other column. -/

@@ -16,6 +16,7 @@ public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Positivity.Finset
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # The matrix bilinear form on Euclidean space
@@ -382,12 +383,10 @@ lemma abs_sum_mul_apply_single_mul_apply_single_le [DecidableEq n] {A : Matrix n
       Lam * ‖L₁‖ * ‖L₂‖ := by
   set X := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ n)).symm L₁
   set Y := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ n)).symm L₂
-  have hX (i : n) : L₁ (EuclideanSpace.single i 1) = X i := by
-    rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
-    simp [X]
-  have hY (i : n) : L₂ (EuclideanSpace.single i 1) = Y i := by
-    rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
-    simp [Y]
+  have hX (i : n) : L₁ (EuclideanSpace.single i 1) = X i :=
+    (EuclideanSpace.toDual_symm_apply L₁ i).symm
+  have hY (i : n) : L₂ (EuclideanSpace.single i 1) = Y i :=
+    (EuclideanSpace.toDual_symm_apply L₂ i).symm
   have h := hA X Y
   rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
   convert h using 2

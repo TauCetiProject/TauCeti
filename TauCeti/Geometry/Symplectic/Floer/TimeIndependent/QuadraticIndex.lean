@@ -179,13 +179,6 @@ section Quadratic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The constant loop at the origin is a one-periodic orbit of `(c / 2) ‖y‖²`. -/
-private theorem hasDerivAt_const_zero_div_two_mul_norm_sq (c t : ℝ) :
-    HasDerivAt (fun _ : ℝ ↦ (0 : F))
-      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ c / 2 * ‖y‖ ^ 2) 0) t := by
-  rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simpa using hasDerivAt_const t (0 : F)
-
 /-- **The origin is nondegenerate for a non-resonant rate.** If `c ∉ 2π ℤ`, the origin is a
 nondegenerate fixed point of the time-one map of `(c / 2) ‖y‖²`. -/
 private theorem isNondegenerateFixedPt_div_two_mul_norm_sq {c : ℝ}
@@ -223,7 +216,8 @@ private theorem tendstoUniformlyOn_sliceDefect_const_zero (c : ℝ) (l : Filter 
     TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ c / 2 * ‖y‖ ^ 2)
       (fun _ ↦ 0) (s, t)) 0 l (Icc 0 1) := by
-  have h := sliceDefect_comp_snd_eq_zero (hasDerivAt_const_zero_div_two_mul_norm_sq (F := F) c)
+  have h := sliceDefect_comp_snd_eq_zero
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (c / 2))
   simp only [h]
   exact tendstoUniformlyOn_const _ _ _
 

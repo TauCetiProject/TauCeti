@@ -37,8 +37,9 @@ The eigenvalues sum to zero and their squares sum to twice the number of edges. 
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
 characterizing membership in the corresponding eigenspace. The Rayleigh bound at the all-ones
-vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
-regular graphs, so the bound is strict for a graph that is not regular
+vector bounds the average degree, and hence the minimum degree, by
+`SimpleGraph.largestEigenvalue`, with equality in the first bound exactly for regular graphs, so
+that bound is strict for a graph that is not regular
 (`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). Gershgorin’s theorem
 bounds the absolute value of every adjacency eigenvalue by the maximum degree
 (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
@@ -53,7 +54,8 @@ is positive definite exactly when the largest eigenvalue is below `c`, and posit
 exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
 eigenvalue equals `c`. Dually, `A - c I` is positive semidefinite exactly when every
 eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
-by Cauchy interlacing for principal submatrices.
+by Cauchy interlacing for principal submatrices; in particular an induced subgraph has largest
+eigenvalue at most that of the ambient graph.
 
 ## References
 
@@ -425,6 +427,16 @@ theorem two_mul_card_edgeFinset_le_card_mul_largestEigenvalue [Nonempty V] :
     one_dotProduct_one, mul_comm G.largestEigenvalue] at h
   exact h
 
+/-- The minimum degree is at most the largest adjacency eigenvalue: it is at most the average
+degree, which is at most the largest eigenvalue. -/
+theorem minDegree_le_largestEigenvalue [Nonempty V] : (G.minDegree : ℝ) ≤ G.largestEigenvalue := by
+  refine le_of_mul_le_mul_left ?_ (Nat.cast_pos.2 (Fintype.card_pos (α := V)))
+  calc (Fintype.card V : ℝ) * G.minDegree = ∑ _v : V, (G.minDegree : ℝ) := by simp
+    _ ≤ ∑ v, (G.degree v : ℝ) := by gcongr with v; exact G.minDegree_le_degree v
+    _ = 2 * #G.edgeFinset := by exact_mod_cast G.sum_degrees_eq_twice_card_edges
+    _ ≤ Fintype.card V * G.largestEigenvalue :=
+      G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
+
 /-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ G.maxDegree := by
@@ -562,6 +574,13 @@ theorem Embedding.adjEigenvalues_le (f : H ↪g G) (i : Fin (Fintype.card W)) :
       G.adjEigenvalues (Fin.castLE (Fintype.card_le_of_embedding f.toEmbedding) i) := by
   rw [f.adjEigenvalues_eq_eigenvalues₀_submatrix, G.adjEigenvalues_def]
   exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_submatrix_le f.toEmbedding i
+
+/-- The largest adjacency eigenvalue of an induced subgraph is at most the largest adjacency
+eigenvalue of the ambient graph. -/
+theorem Embedding.largestEigenvalue_le [Nonempty V] [Nonempty W] (f : H ↪g G) :
+    H.largestEigenvalue ≤ G.largestEigenvalue := by
+  rw [H.largestEigenvalue_def, G.largestEigenvalue_def]
+  exact f.adjEigenvalues_le ⟨0, Fintype.card_pos⟩
 
 /-- The `i`-th largest adjacency eigenvalue of an induced subgraph is at least the eigenvalue
 of index `i + (|V| - |W|)` in the ambient graph's decreasing list. -/

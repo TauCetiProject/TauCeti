@@ -647,8 +647,10 @@ private theorem continuous_and_classicalPrincipalSymbol_pushforwardOperator_char
       (mvfderiv 𝓘(ℝ, CoordinateSpace n) e y).inverse) with hη
   set F : G → ℂ →L[ℂ] ℂ := fun g ↦ a.principal.coefficient (κ (ι g) (e y),
     ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι g)) (e y))) η) with hFdef
-  have hF : Continuous F := (a.principal.continuous_coefficient_adjoint_ringInverse_fderiv
-    (κ := fun p ↦ κ p) (hκ.of_le (by simp)) (fun p ↦ hκu p (e y)) η).comp hι
+  have hF : Continuous F := a.principal.continuous_coefficient_adjoint_ringInverse_fderiv
+    (κ := fun g ↦ κ (ι g)) ((hκ.continuous.comp (continuous_const.prodMk continuous_id)).comp hι)
+    ((ContDiff.fderiv (f := fun p z ↦ κ p z) (n := 0) (hκ.comp (contDiff_snd.prodMk contDiff_fst))
+      contDiff_const (by simp)).continuous.comp hι) (fun g ↦ hκu (ι g) (e y)) η
   have hint : Integrable (fun g ↦ θ g • F g) ν :=
     (hθc.smul hF).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hpt (g : G) : θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) (ρ g₀ y) ξ =

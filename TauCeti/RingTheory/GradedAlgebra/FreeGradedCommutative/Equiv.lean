@@ -16,14 +16,25 @@ import TauCeti.Algebra.GradedFunLike
 Over a commutative coefficient ring on which two acts injectively, two free presentations
 with the same indexed generator degrees admit the canonical comparison
 `IsFreeGradedCommutative.algEquiv`. It transports standard-monomial calculations from one
-presentation to the other. The construction uses `IsFreeGradedCommutative.liftOfOddSqZero`
-and uniqueness on generators from `IsFreeGradedCommutative.algHom_ext`.
+presentation to the other.
 
 The comparison preserves homogeneous membership when the source is a graded algebra and
-the target pieces are multiplicatively graded, by `AlgHom.map_mem_of_adjoin_range_eq_top`.
+the target pieces are multiplicatively graded.
 When both families are graded algebras it also reflects homogeneous membership. The bundled
 graded algebra map allows graded constructions to use the comparison directly; exchanging
 the presentations gives its inverse direction.
+
+## Main definitions
+
+* `IsFreeGradedCommutative.algEquivGradedAlgHom`: the canonical comparison as a graded map.
+
+## Main results
+
+* `IsFreeGradedCommutative.algEquiv_map_mem`: the comparison preserves homogeneous membership.
+* `IsFreeGradedCommutative.algEquiv_mem_iff`: the comparison also reflects membership when both
+  families are graded algebras.
+* `IsFreeGradedCommutative.coe_algEquivGradedAlgHom`: the bundled map evaluates as the canonical
+  algebra equivalence.
 -/
 
 public section
@@ -49,17 +60,22 @@ end Preservation
 variable [GradedAlgebra ℬ]
 
 /-- The presentation comparison as a graded algebra map. -/
-@[expose]
 noncomputable def algEquivGradedAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) : 𝒜 →ₐᵍ[K] ℬ where
   toAlgHom := (hx.algEquiv hy h₂).toAlgHom
   map_mem := hx.algEquiv_map_mem hy h₂
 
+/-- The graded comparison evaluates as the canonical algebra equivalence. -/
+@[simp]
+theorem coe_algEquivGradedAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
+    ⇑(hx.algEquivGradedAlgHom hy h₂) = hx.algEquiv hy h₂ := (rfl)
+
 /-- The graded comparison has the canonical comparison as its underlying algebra map. -/
 @[simp]
 theorem algEquivGradedAlgHom_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
-    (hx.algEquivGradedAlgHom hy h₂).toAlgHom = (hx.algEquiv hy h₂).toAlgHom := rfl
+    (hx.algEquivGradedAlgHom hy h₂).toAlgHom = (hx.algEquiv hy h₂).toAlgHom := (rfl)
 
 /-- Homogeneous membership under the comparison simplifies to membership in the source. -/
 @[simp]

@@ -393,6 +393,15 @@ theorem spectralGap_eq_zero_of_forall_variance_eq_zero (h : ∀ f : S → ℝ, V
     Set.eq_empty_of_forall_notMem fun f hf => hf (h f)
   rw [spectralGap_def, hempty, Set.image_empty, Real.sInf_empty]
 
+/-- The spectral gap of a subsingleton probability space is zero. -/
+@[simp]
+theorem spectralGap_eq_zero_of_subsingleton [Subsingleton S] [IsProbabilityMeasure π] :
+    κ.spectralGap π = 0 :=
+  spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by
+    obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
+    rw [show f = fun _ => f x from funext fun y => congrArg f (Subsingleton.elim y x)]
+    simp [variance_eq_sub (memLp_const _)]
+
 /-- If the Dirichlet form vanishes identically, so does the spectral gap. -/
 theorem spectralGap_eq_zero_of_forall_dirichletForm_eq_zero
     (h : ∀ f : S → ℝ, κ.dirichletForm π f = 0) : κ.spectralGap π = 0 := by

@@ -205,26 +205,16 @@ variable (A p k) in
 /-- Translation by `0` is the identity. -/
 @[simp]
 theorem torusOneFormTranslateL_zero :
-    torusOneFormTranslateL A p k (0 : ℂ ⧸ Λ) = ContinuousLinearMap.id ℝ _ := by
-  ext1 w
-  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
-    SobolevSection.exists_ae_eq_coord w
-  exact SobolevSection.eq_of_ae_eq_coord (SobolevSection.Represents.torusOneFormTranslateL 0 hθ)
-    (by simpa only [ContinuousLinearMap.id_apply, zero_add] using hθ)
+    torusOneFormTranslateL A p k (0 : ℂ ⧸ Λ) = ContinuousLinearMap.id ℝ _ :=
+  torusOneFormCompL_eq_id _ _ fun x ↦ by simp only [Diffeomorph.constVAdd_apply, zero_vadd]
 
 variable (A p k) in
 /-- **Translations compose**: translating by `a + b` is translating by `b`, then by `a`. -/
 theorem torusOneFormTranslateL_add (a b : ℂ ⧸ Λ) :
     torusOneFormTranslateL A p k (a + b) =
-      (torusOneFormTranslateL A p k a).comp (torusOneFormTranslateL A p k b) := by
-  ext1 w
-  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ → ℂ →L[ℝ] F, w.Represents θ :=
-    SobolevSection.exists_ae_eq_coord w
-  have h := SobolevSection.Represents.torusOneFormTranslateL a
-    (SobolevSection.Represents.torusOneFormTranslateL b hθ)
-  simp only [← add_assoc, add_comm b a] at h
-  exact SobolevSection.eq_of_ae_eq_coord
-    (SobolevSection.Represents.torusOneFormTranslateL (a + b) hθ) h
+      (torusOneFormTranslateL A p k a).comp (torusOneFormTranslateL A p k b) :=
+  (torusOneFormCompL_comp_torusOneFormCompL _ _ _ _ fun x ↦ by
+    simp only [Diffeomorph.constVAdd_apply, vadd_vadd, add_comm b a]).symm
 
 /-! ### Translations of `(0,1)`-forms -/
 

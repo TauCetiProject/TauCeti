@@ -38,7 +38,7 @@ condition `c ≥ 0`, under which the Dirichlet problem on a small ball is solvab
   (`exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_add_divergence`),
   for every drift with `βR ≤ σλ` and `γR² ≤ σλ`.
 * The **Harnack inequality**: if `u ∈ H¹(Ω)` is a weak solution of
-  `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` and `u ≥ 0` on `B(x₀, 16√n R) ⊆ Ω`, then
+  `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` and `u ≥ 0` on `B(x₀, 4R) ⊆ Ω`, then
 
   `u(y) ≤ C (u(x) + k(R))` for almost every `x, y ∈ B(x₀, R)`,
 
@@ -290,7 +290,7 @@ private theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_o
     ENNReal.toReal_nonneg h.pos zero_le_two
 
 /-- Moser's Harnack inequality with lower-order terms and a right-hand side, when the drift is
-small on the ball `B' = B(x₀, 16√n R)` where the datum is split off, `2β · 16√n R ≤ λ`, and
+small on the ball `B' = B(x₀, 4R)` where the datum is split off, `2β · 4R ≤ λ`, and
 `γR² ≤ σλ`: for almost every `x, y ∈ B(x₀, R)`,
 `u(y) ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`. -/
 private theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le [Nonempty ι]
@@ -307,43 +307,43 @@ private theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) →
-      MemLp f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
-      MemLp F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
+      MemLp f r (mu.restrict (ball x₀ (4 * R))) →
+      MemLp F q (mu.restrict (ball x₀ (4 * R))) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
           ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
-      (∀ᵐ x ∂mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)), 0 ≤ W1p.value u x) →
-      ball x₀ (16 * √(Fintype.card ι) * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
-      2 * beta * (16 * √(Fintype.card ι) * R) ≤ lam → gamma * R ^ 2 ≤ σ * lam →
+      (∀ᵐ x ∂mu.restrict (ball x₀ (4 * R)), 0 ≤ W1p.value u x) →
+      ball x₀ (4 * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      2 * beta * (4 * R) ≤ lam → gamma * R ^ 2 ≤ σ * lam →
       ∀ᵐ x ∂mu.restrict (ball x₀ R), ∀ᵐ y ∂mu.restrict (ball x₀ R),
         W1p.value u y ≤ C * (W1p.value u x + (R ^ (2 - (Fintype.card ι : ℝ) / r) *
-            (eLpNorm f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal +
+            (eLpNorm f r (mu.restrict (ball x₀ (4 * R)))).toReal +
           R ^ (1 - (Fintype.card ι : ℝ) / q) *
-            (eLpNorm F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal) /
+            (eLpNorm F q (mu.restrict (ball x₀ (4 * R)))).toReal) /
           lam) := by
   obtain ⟨K, hK, hsplit⟩ :=
     exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg
       (mu := mu) hr hrn hq hqn
   obtain ⟨C, hC, hharnack⟩ := exists_ae_ae_value_le_mul_value_lowerOrder (mu := mu) (lam := lam)
     (Lam := Lam) (max σ 1)
-  have hc16 := one_le_mul_sqrt_card (ι := ι) (show (1 : ℝ) ≤ 16 by norm_num)
-  refine ⟨C * (1 + 3 * K * (16 * √(Fintype.card ι)) ^ 2), by positivity, ?_⟩
+  have hc4 : (1 : ℝ) ≤ 4 := by norm_num
+  refine ⟨C * (1 + 3 * K * 4 ^ 2), by positivity, ?_⟩
   intro Omega a b c beta gamma f F u x₀ R h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hu0 hball
     hβ hγ
   rcases le_or_gt R 0 with hR | hR
   · simp [ball_eq_empty.2 hR]
-  -- On `B = B(x₀, 16√n R)`, `u` lies within `T` of a solution `h₀` of the homogeneous equation,
+  -- On `B = B(x₀, 4R)`, `u` lies within `T` of a solution `h₀` of the homogeneous equation,
   -- and `g = h₀ + 2T` solves it with an adjusted mass coefficient, with `u ≤ g ≤ u + 3T`.
-  set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (16 * √(Fintype.card ι) * R), isOpen_ball⟩
+  set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (4 * R), isOpen_ball⟩
   obtain ⟨h₀, hh₀, hbound⟩ :=
     hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hball hβ
   have : IsFiniteMeasure (mu.restrict (B : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hres : mu.restrict B ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
-  set T := K * ((16 * √(Fintype.card ι) * R) ^ (2 - (Fintype.card ι : ℝ) / r) *
-      (eLpNorm f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal +
-    (16 * √(Fintype.card ι) * R) ^ (1 - (Fintype.card ι : ℝ) / q) *
-      (eLpNorm F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal) / lam
+  set T := K * ((4 * R) ^ (2 - (Fintype.card ι : ℝ) / r) *
+      (eLpNorm f r (mu.restrict (ball x₀ (4 * R)))).toReal +
+    (4 * R) ^ (1 - (Fintype.card ι : ℝ) / q) *
+      (eLpNorm F q (mu.restrict (ball x₀ (4 * R)))).toReal) / lam
   have hT : 0 ≤ T := by have := h.pos; positivity
   have hg := ae_le_value_add_const_and_le (B := B) hu0 hbound (by linarith : T ≤ 2 * T)
   obtain ⟨c', hc'm, hc'b, hg₀⟩ := exists_forall_energyFormH1_add_const_eq_zero
@@ -355,29 +355,26 @@ private theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le
   have hae := hharnack (h.mono_set hball) (ha.mono_measure hres) (hb.mono_measure hres) hc'm
     (fun x hx => hb_bound x (hball hx)) (fun x hx => (hc'b x).trans (hc_bound x (hball hx))) hg₀
     (hg.mono fun x hx => hx.1.trans hx.2.1) (x₀ := x₀) (r := R) subset_rfl
-    (mul_le_max_one_mul hβ0 hc16 hR.le h.pos hβ)
+    (mul_le_max_one_mul hβ0 hc4 hR.le h.pos hβ)
     (hγ.trans (mul_le_mul_of_nonneg_right (le_max_left σ 1) h.pos.le))
   have hgR := ae_restrict_of_ae_restrict_of_subset
-    (ball_subset_ball (le_mul_of_one_le_left hR.le hc16)) hg
+    (ball_subset_ball (le_mul_of_one_le_left hR.le hc4)) hg
   filter_upwards [hae, hgR] with x hx hxg
   filter_upwards [hx, hgR] with y hy hyg
   -- `u(y) ≤ g(y) ≤ C g(x) ≤ C (u(x) + 3T)`.
   refine hyg.2.1.trans (hy.trans ((mul_le_mul_of_nonneg_left hxg.2.2 hC.le).trans ?_))
   rw [show T + 2 * T = 3 * T by ring]
-  exact mul_add_mul_le_mul_mul_add hC.le hK.le hc16 hR.le hxg.1 ENNReal.toReal_nonneg
+  exact mul_add_mul_le_mul_mul_add hC.le hK.le hc4 hR.le hxg.1 ENNReal.toReal_nonneg
     ENNReal.toReal_nonneg h.pos zero_le_three
 
 omit [DecidableEq ι] in
-/-- The balls of radius `16√n R / N`, `N ≥ 2`, centred in `closedBall x₀ R` lie in
-`B(x₀, 16√n R)`. -/
-private lemma ball_mul_sqrt_card_div_subset [Nonempty ι] {x₀ z : EuclideanSpace ℝ ι} {R N : ℝ}
+/-- The balls of radius `4R / N`, `N ≥ 2`, centred in `closedBall x₀ R` lie in `B(x₀, 4R)`. -/
+private lemma ball_four_mul_div_subset {x₀ z : EuclideanSpace ℝ ι} {R N : ℝ}
     (hz : z ∈ closedBall x₀ R) (hR : 0 ≤ R) (hN : 2 ≤ N) :
-    ball z (16 * √(Fintype.card ι) * (R / N)) ⊆ ball x₀ (16 * √(Fintype.card ι) * R) := by
-  have h8 := one_le_mul_sqrt_card (ι := ι) (show (1 : ℝ) ≤ 8 by norm_num)
+    ball z (4 * (R / N)) ⊆ ball x₀ (4 * R) := by
   refine ball_subset_ball' ?_
   have hRN : R / N ≤ R / 2 := div_le_div_of_nonneg_left hR two_pos hN
-  have hsq : 0 ≤ √(Fintype.card ι : ℝ) := Real.sqrt_nonneg _
-  nlinarith [mem_closedBall.1 hz, mul_le_mul_of_nonneg_left hRN hsq]
+  linarith [mem_closedBall.1 hz]
 
 omit [DecidableEq ι] [mu.IsAddHaarMeasure] in
 /-- The size of the data on a smaller ball inside a larger one is at most that on the larger one:
@@ -409,6 +406,16 @@ private lemma two_mul_mul_mul_div_le {beta R σ lam N : ℝ} (hlam : 0 < lam)
       32 * √(Fintype.card ι : ℝ) * (beta * R) / N by ring, div_le_iff₀ hNpos]
   nlinarith [mul_le_mul_of_nonneg_left hβR (by positivity : (0 : ℝ) ≤ 32 * √(Fintype.card ι : ℝ)),
     mul_le_mul_of_nonneg_right hN hlam.le]
+
+/-- With `βR ≤ σλ` and `N ≥ 8 max σ 0`, `N > 0`, the drift is small on the balls of radius
+`4R / N`: `2β · 4R / N ≤ λ`. -/
+private lemma two_mul_mul_four_mul_div_le {beta R σ lam N : ℝ} (hlam : 0 < lam)
+    (hN : 8 * max σ 0 ≤ N) (hNpos : 0 < N) (hβ : beta * R ≤ σ * lam) :
+    2 * beta * (4 * (R / N)) ≤ lam := by
+  have hβR : beta * R ≤ max σ 0 * lam :=
+    hβ.trans (mul_le_mul_of_nonneg_right (le_max_left σ 0) hlam.le)
+  rw [show 2 * beta * (4 * (R / N)) = 8 * (beta * R) / N by ring, div_le_iff₀ hNpos]
+  nlinarith [mul_le_mul_of_nonneg_right hN hlam.le]
 
 omit [DecidableEq ι] in
 /-- The balls of radius `8√n · 2ρ`, `4ρ ≤ R`, centred in `closedBall x₀ R` lie in
@@ -568,7 +575,7 @@ dimension, let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `σ` be
 measure `mu`, with the following property. Let `a` be measurable and uniformly elliptic on `Ω`
 with constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `0 ≤ c ≤ γ` on `Ω`, and
 let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, that is
-`a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If `B' = B(x₀, 16√n R) ⊆ Ω`,
+`a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If `B' = B(x₀, 4R) ⊆ Ω`,
 `f ∈ Lʳ(B')`, `F ∈ L^q(B'; ℝⁿ)`, `u ≥ 0` almost everywhere on `B'`, `βR ≤ σλ` and `γR² ≤ σλ`, then
 
 `u(y) ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`
@@ -591,33 +598,33 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) →
-      MemLp f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
-      MemLp F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
+      MemLp f r (mu.restrict (ball x₀ (4 * R))) →
+      MemLp F q (mu.restrict (ball x₀ (4 * R))) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
           ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
-      (∀ᵐ x ∂mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)), 0 ≤ W1p.value u x) →
-      ball x₀ (16 * √(Fintype.card ι) * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ᵐ x ∂mu.restrict (ball x₀ (4 * R)), 0 ≤ W1p.value u x) →
+      ball x₀ (4 * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       beta * R ≤ σ * lam → gamma * R ^ 2 ≤ σ * lam →
       ∀ᵐ x ∂mu.restrict (ball x₀ R), ∀ᵐ y ∂mu.restrict (ball x₀ R),
         W1p.value u y ≤ C * (W1p.value u x + (R ^ (2 - (Fintype.card ι : ℝ) / r) *
-            (eLpNorm f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal +
+            (eLpNorm f r (mu.restrict (ball x₀ (4 * R)))).toReal +
           R ^ (1 - (Fintype.card ι : ℝ) / q) *
-            (eLpNorm F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal) /
+            (eLpNorm F q (mu.restrict (ball x₀ (4 * R)))).toReal) /
           lam) := by
   obtain ⟨C, hC, hsmall⟩ := exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le
     (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn σ
   -- The drift is small on the balls of radius `R / N`, along which the inequality is chained.
-  set N : ℕ := ⌈32 * √(Fintype.card ι) * max σ 0⌉₊ + 2
+  set N : ℕ := ⌈8 * max σ 0⌉₊ + 2
   refine ⟨(C + 1) ^ (2 * (N + 1) + 2), by positivity, ?_⟩
   intro Omega a b c beta gamma f F u x₀ R h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hu0 hball
     hβ hγ
   rcases le_or_gt R 0 with hR | hR
   · simp [ball_eq_empty.2 hR]
   set k := (R ^ (2 - (Fintype.card ι : ℝ) / r) *
-      (eLpNorm f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal +
+      (eLpNorm f r (mu.restrict (ball x₀ (4 * R)))).toReal +
     R ^ (1 - (Fintype.card ι : ℝ) / q) *
-      (eLpNorm F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal) / lam
+      (eLpNorm F q (mu.restrict (ball x₀ (4 * R)))).toReal) / lam
   have hk : 0 ≤ k := by have := h.pos; positivity
   have hN : (2 : ℝ) ≤ N := by simp [N]
   have hρ : 0 < R / N := by positivity
@@ -627,11 +634,11 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
   have hloc : ∀ z ∈ closedBall x₀ R, ∀ᵐ x ∂mu.restrict (ball z (R / N)),
       ∀ᵐ y ∂mu.restrict (ball z (R / N)),
         W1p.value u y + k ≤ (C + 1) * (W1p.value u x + k) := fun z hz => by
-    have hsub := ball_mul_sqrt_card_div_subset hz hR.le hN
+    have hsub := ball_four_mul_div_subset hz hR.le hN
     have hres := Measure.restrict_mono hsub (le_refl mu)
     have hz' := hsmall h ha hb hc hb_bound hc_bound hc_nonneg (hf.mono_measure hres)
       (hF.mono_measure hres) hu (ae_restrict_of_ae_restrict_of_subset hsub hu0) (hsub.trans hball)
-      (two_mul_mul_mul_div_le (ι := ι) h.pos ((Nat.le_ceil _).trans (by simp [N]))
+      (two_mul_mul_four_mul_div_le h.pos ((Nat.le_ceil _).trans (by simp [N]))
         (by positivity) hβ)
       ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hρ.le hρR 2) hγ0).trans hγ)
     have hkz := rpow_mul_add_rpow_mul_div_le (γ₁ := 2 - (Fintype.card ι : ℝ) / r)
@@ -639,8 +646,7 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
       (sub_nonneg.2 ((div_le_iff₀ (by exact_mod_cast zero_lt_one.trans hr)).2 (by linarith)))
       (sub_nonneg.2 ((div_le_one (by linarith)).2 hqn.le)) h.pos
     have hu0z := ae_restrict_of_ae_restrict_of_subset
-      ((ball_subset_ball (le_mul_of_one_le_left hρ.le
-        (one_le_mul_sqrt_card (ι := ι) (show (1 : ℝ) ≤ 16 by norm_num)))).trans hsub) hu0
+      ((ball_subset_ball (le_mul_of_one_le_left hρ.le (by norm_num))).trans hsub) hu0
     filter_upwards [hz', hu0z] with x hx hx0
     filter_upwards [hx] with y hy
     nlinarith [mul_le_mul_of_nonneg_left hkz hC.le]
@@ -656,7 +662,7 @@ theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence [
 `Λ`, `n`, `r`, `q` and the normalization of the additive Haar measure `mu`, with the following
 property. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let
 `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is
-`a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If `B' = B(x₀, 16√n R) ⊆ Ω`,
+`a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If `B' = B(x₀, 4R) ⊆ Ω`,
 `f ∈ Lʳ(B')`, `F ∈ L^q(B'; ℝⁿ)` and `u ≥ 0` almost everywhere on `B'`, then
 
 `u(y) ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`
@@ -675,18 +681,18 @@ theorem exists_ae_ae_value_le_mul_value_add_of_memLp_add_divergence [Nonempty ι
       {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
       AEStronglyMeasurable a (mu.restrict Omega) →
-      MemLp f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
-      MemLp F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R))) →
+      MemLp f r (mu.restrict (ball x₀ (4 * R))) →
+      MemLp F q (mu.restrict (ball x₀ (4 * R))) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
           ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
-      (∀ᵐ x ∂mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)), 0 ≤ W1p.value u x) →
-      ball x₀ (16 * √(Fintype.card ι) * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ᵐ x ∂mu.restrict (ball x₀ (4 * R)), 0 ≤ W1p.value u x) →
+      ball x₀ (4 * R) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       ∀ᵐ x ∂mu.restrict (ball x₀ R), ∀ᵐ y ∂mu.restrict (ball x₀ R),
         W1p.value u y ≤ C * (W1p.value u x + (R ^ (2 - (Fintype.card ι : ℝ) / r) *
-            (eLpNorm f r (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal +
+            (eLpNorm f r (mu.restrict (ball x₀ (4 * R)))).toReal +
           R ^ (1 - (Fintype.card ι : ℝ) / q) *
-            (eLpNorm F q (mu.restrict (ball x₀ (16 * √(Fintype.card ι) * R)))).toReal) /
+            (eLpNorm F q (mu.restrict (ball x₀ (4 * R)))).toReal) /
           lam) := by
   obtain ⟨C, hC, H⟩ := exists_ae_ae_value_le_mul_value_add_lowerOrder_of_memLp_add_divergence
     (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn 0
