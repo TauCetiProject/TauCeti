@@ -11,7 +11,7 @@ import Mathlib.Combinatorics.SimpleGraph.Hall
 import TauCeti.Combinatorics.Graph.Bipartition
 import TauCeti.Combinatorics.Graph.Matching.OfSimpleGraph
 import TauCeti.Combinatorics.Graph.Matching.VertexCover
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
 # Kőnig's theorem, the Kőnig–Ore deficiency formula, and Hall's theorem
