@@ -92,12 +92,6 @@ namespace TauCeti.Vortex
 
 variable {y : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- The section of a smooth field is `Cⁿ` for every finite order `n`. -/
-private theorem contDiff_sectionValue_of_contDiff_top {n : ℕ} (hy : ContDiff ℝ ∞ y) :
-    ContDiff ℝ n (sectionValue y) :=
-  (contDiff_sectionValue (contDiff_euclidean.1 hy 2) (contDiff_euclidean.1 hy 3)).of_le
-    (by exact_mod_cast le_top)
-
 /-- If the derivatives of order `1` to `n` of the section `α` of a `C²` vortex with `|α| → 1` at
 infinity are at most `B` everywhere, its derivatives of order at most `n` are at most `max 1 B`,
 since `|α| ≤ 1`. -/
@@ -106,11 +100,9 @@ private theorem norm_iteratedFDeriv_sectionValue_le_max_one {n : ℕ} {B : ℝ} 
     (hylim : Tendsto (fun z ↦ 4 * (y z 2 ^ 2 + y z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
     (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ B) (z : ℂ)
     (p : ℕ) (hp : p ≤ n) :
-    ‖iteratedFDeriv ℝ p (sectionValue y) z‖ ≤ max 1 B := by
-  rcases p with _ | p
-  · rw [norm_iteratedFDeriv_zero]
-    exact (norm_sectionValue_le_one hy hysol hylim z).trans (le_max_left 1 B)
-  · exact (hB (p + 1) (by omega) hp z).trans (le_max_right 1 B)
+    ‖iteratedFDeriv ℝ p (sectionValue y) z‖ ≤ max 1 B :=
+  (norm_iteratedFDeriv_le_max_of_norm_le (norm_sectionValue_le_one hy hysol hylim z)
+    (fun j hj hjn ↦ hB j hj hjn z) hp).trans_eq (max_comm _ _)
 
 /-- If the derivatives of order `1` to `n` of the section `α` of a smooth vortex with `|α| → 1` at
 infinity are at most `B` everywhere, those of `|α|²` of order at most `n` are at most
@@ -121,7 +113,8 @@ private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le {n : ℕ} {B : ℝ}
     (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ B) (z : ℂ)
     (j : ℕ) (hj : j ≤ n) :
     ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ 2 ^ n * (max 1 B * max 1 B) := by
-  have hα : ContDiff ℝ n (sectionValue y) := contDiff_sectionValue_of_contDiff_top hy
+  have hα : ContDiff ℝ n (sectionValue y) :=
+    contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy _)
   have hC := norm_iteratedFDeriv_sectionValue_le_max_one (hy.of_le (by simp)) hysol hylim hB z
   have hfun : (fun w ↦ ‖sectionValue y w‖ ^ 2) = fun w ↦ innerSL ℝ (sectionValue y w)
       (sectionValue y w) :=
@@ -337,7 +330,7 @@ private theorem exists_norm_iteratedFDeriv_laplacian_log_norm_sq_le_mul_exp (m�
   have hlim₂ := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂
   have hσ {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ ∞ y) :
       ContDiff ℝ n (fun w ↦ ‖sectionValue y w‖ ^ 2) :=
-    (contDiff_sectionValue_of_contDiff_top hy).norm_sq ℝ
+    (contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy _)).norm_sq ℝ
   have hs₁ := norm_iteratedFDeriv_sq_norm_sectionValue_le_max_one hy₁' hy₁sol hlim₁ hB₁
   have hs₂ := norm_iteratedFDeriv_sq_norm_sectionValue_le_max_one hy₂' hy₂sol hlim₂ hB₂
   set f := fun w ↦ Real.log (‖h w‖ ^ 2)
@@ -688,13 +681,15 @@ theorem exists_norm_iteratedFDeriv_sectionValue_gaugeTransform_sub_mulField_le_m
   refine (ContDiff.norm_iteratedFDeriv_mul_le_two_pow
     ((ofRealCLM.contDiff.comp ((hh.norm ℝ hh₀).of_le
       (by exact_mod_cast (by omega : n ≤ n + 3)))).sub contDiff_const)
-    ((contDiff_sectionValue_of_contDiff_top hy₁).mul (contDiff_sectionValue_of_contDiff_top hy₂))
+    ((contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy₁ _)).mul
+      (contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy₂ _)))
     (norm_iteratedFDeriv_norm_sub_one_le (hh.of_le (by exact_mod_cast (by omega : n ≤ n + 3)))
       hh₀ (norm_le_one_of_sectionValue_eq_mul hx (hy₁.of_le (by simp)) (hy₂.of_le (by simp))
         hxsol hy₁sol hy₂sol hxlim hlim₁ hlim₂ hh₂ hh₀ hα
         (dense_setOf_sectionValue_mul_ne_zero hD₁ hD₂) z) hε₀ hε₁ hL)
-    (ContDiff.norm_iteratedFDeriv_mul_le_two_pow (contDiff_sectionValue_of_contDiff_top hy₁)
-      (contDiff_sectionValue_of_contDiff_top hy₂)
+    (ContDiff.norm_iteratedFDeriv_mul_le_two_pow
+      (contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy₁ _))
+      (contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy₂ _))
       (norm_iteratedFDeriv_sectionValue_le_max_one (hy₁.of_le (by simp)) hy₁sol hlim₁ hB₁ z)
       (norm_iteratedFDeriv_sectionValue_le_max_one (hy₂.of_le (by simp)) hy₂sol hlim₂ hB₂ z))
     n le_rfl).trans_eq (by ring)
@@ -757,8 +752,8 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp (m₁ 
     rw [sectionValue_gaugeTransform_sub_mulField_eq hα hu]
     exact ((ofRealCLM.contDiff.comp ((hh.norm ℝ hh₀).of_le
       (by exact_mod_cast (by omega : n ≤ n + 4)))).sub contDiff_const).mul
-        ((contDiff_sectionValue_of_contDiff_top hy₁).mul
-          (contDiff_sectionValue_of_contDiff_top hy₂))
+        ((contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy₁ _)).mul
+          (contDiff_sectionValue_of_contDiff (contDiff_infty.1 hy₂ _)))
   -- The bounds on the connection and section differences.
   have hC : ‖iteratedFDeriv ℝ n G z‖ ≤ max KC 0 * ε :=
     (hKC x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂

@@ -58,7 +58,9 @@ form (`TauCeti.ComplexProjectiveSpace.ker_bilinFormAt_mpullback_coe_sphere`).
 For `E = ℂ^ι` with its Kähler form `Ω(v, w) = Im ⟪v, w⟫_ℂ`, the contact form `λ|S` is invariant
 under the circle action `z ↦ u z` of the unit complex numbers
 (`TauCeti.SymplecticForm.mpullback_smul_sphereContactForm`), since multiplication by `u` preserves
-the Hermitian inner product, and it takes the value `1 / 2` on the generator `i z` of that action
+the Hermitian inner product. It takes the value `Im a / 2` on a tangent vector reading as `a z`
+(`TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul`), so `1 / 2` on the
+generator `i z` of that action
 (`TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`).
 
 When the inner product is a multiple of the metric of a compatible complex structure,
@@ -95,8 +97,10 @@ and the minimal period is `2π` (`TauCeti.Geometry.Contact.Sphere.Hopf`).
   the characteristic line at `x` is `ℝ (K x)`, the Hopf direction.
 * `TauCeti.SymplecticForm.mpullback_smul_sphereContactForm`: for the Kähler form of `ℂ^ι`, it is
   invariant under the circle action.
-* `TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`: for the Kähler form of
-  `ℂ^ι`, it takes the value `1 / 2` on the generator `i z` of the circle action.
+* `TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul`,
+  `TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`: for the Kähler form of
+  `ℂ^ι`, it takes the value `Im a / 2` on a vector reading as `a z`, so `1 / 2` on the generator
+  `i z` of the circle action.
 * `TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff`: the Reeb
   orbits of the unit sphere are the great circles `cos (2 t / c) x + sin (2 t / c) J x`.
 * `TauCeti.SymplecticForm.periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm`:
@@ -327,6 +331,19 @@ theorem mpullback_smul_sphereContactForm (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_�
   rw [hv, SmoothForm.mpullback_apply_one, sphereContactForm_apply, sphereContactForm_apply, hd, hL,
     hΩ, hΩ, Circle.coe_smul_sphere, inner_smul_smul_of_norm_eq_one (Circle.norm_coe u)]
 
+/-- **The contact form on a complex multiple of the position.** For the Kähler form
+`Ω(v, w) = Im ⟪v, w⟫_ℂ` of `ℂ^ι`, the contact form `λ|S` takes the value `Im a / 2` on a tangent
+vector at `z` that reads as `a z`, for a complex number `a`. Tangent to the sphere, `a z` is a
+velocity of the circle action exactly when `a` is purely imaginary. -/
+theorem sphereContactForm_apply_of_mvfderiv_eq_smul (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im)
+    {z : sphere (0 : EuclideanSpace ℂ ι) 1} {v : TangentSpace (𝓡 d) z} {a : ℂ}
+    (hv : mvfderiv (𝓡 d) ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) z v =
+      a • (z : EuclideanSpace ℂ ι)) :
+    (Ω.sphereContactForm d).val z ![v] = a.im / 2 := by
+  rw [sphereContactForm_apply, hv, hΩ, inner_smul_right, inner_self_eq_norm_sq_to_K,
+    norm_eq_of_mem_sphere z]
+  simp [div_eq_inv_mul]
+
 /-- **The contact form on the generator of the circle action.** For the Kähler form
 `Ω(v, w) = Im ⟪v, w⟫_ℂ` of `ℂ^ι`, the contact form `λ|S` takes the value `1 / 2` on a tangent
 vector at `z` that reads as `i z`, the velocity of the circle orbit `t ↦ e^(it) z`. -/
@@ -335,9 +352,7 @@ theorem sphereContactForm_apply_of_mvfderiv_eq_I_smul (hΩ : ∀ v w, Ω v w = (
     (hv : mvfderiv (𝓡 d) ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) z v =
       Complex.I • (z : EuclideanSpace ℂ ι)) :
     (Ω.sphereContactForm d).val z ![v] = 1 / 2 := by
-  rw [sphereContactForm_apply, hv, hΩ, inner_smul_right, inner_self_eq_norm_sq_to_K,
-    norm_eq_of_mem_sphere z]
-  simp
+  simpa using sphereContactForm_apply_of_mvfderiv_eq_smul hΩ hv
 
 end SymplecticForm
 
