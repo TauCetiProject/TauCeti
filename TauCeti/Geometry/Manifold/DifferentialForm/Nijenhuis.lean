@@ -232,9 +232,11 @@ theorem mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis (a : SmoothForm 
   -- is the real identity.
   have hdα : mextDeriv α.val = RoughForm.mapCoeff L (mextDeriv a.val) +
       RoughForm.mapCoeff (Complex.I • L) (mextDeriv b.val) := by
-    rw [← mextDerivₗ_apply, map_add, SmoothForm.mextDerivₗ_mapCoeff,
-      SmoothForm.mextDerivₗ_mapCoeff, Submodule.coe_add, SmoothForm.coe_mapCoeff,
-      SmoothForm.coe_mapCoeff, mextDerivₗ_apply, mextDerivₗ_apply]
+    have hd : mextDerivₗ I 1 α = SmoothForm.mapCoeff L (mextDerivₗ I 1 a) +
+        SmoothForm.mapCoeff (Complex.I • L) (mextDerivₗ I 1 b) := by
+      simp only [α, map_add, SmoothForm.mextDerivₗ_mapCoeff]
+    simpa only [mextDerivₗ_apply, Submodule.coe_add, SmoothForm.coe_mapCoeff] using
+      congrArg Subtype.val hd
   have h := congrArg Complex.im
     (SmoothForm.mextDeriv_sub_add_smul_eq_nijenhuis Complex.I_mul_I hJα x v w)
   rw [hdα] at h

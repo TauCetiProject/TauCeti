@@ -647,9 +647,9 @@ theorem deformationComplexStructure_inner_kahlerForm_of_lieMap_eq_zero {β γ : 
   have hDβ : D β = -(2⁻¹ : ℝ) • D (D γ) := by
     rw [map_add, map_smul] at h
     linear_combination (norm := module) (2⁻¹ : ℝ) • h
+  have hDstar (x : ⋀[ℝ]^2 V) : D (o.hodgeStar hkl x) = o.hodgeStar hkl (D x) := (hstar x).symm
   have hDq : D ((2⁻¹ : ℝ) • (β + o.hodgeStar hkl β)) = -(2⁻¹ : ℝ) • D (D p) := by
-    rw [hp, map_smul, map_add, ← hstar, hDβ, map_smul, hstar, hstar, map_smul, map_smul, map_add,
-      map_add]
+    simp only [hp, map_smul, map_add, hDstar, hDβ]
     module
   refine Prod.ext ?_ ?_
   · simp only [deformationComplexStructure_apply_fst, real_inner_smul_right, inner_add_right, hω]

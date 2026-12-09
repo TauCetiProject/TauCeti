@@ -195,8 +195,8 @@ theorem asdDeformationOperator_covectorComplexStructure (hN : J.nijenhuis = 0)
     AlmostComplexStructure.apply_apply _ a
   rw [deformationTargetEval_apply, deformationTargetEval_apply,
     deformationTargetComplexStructure_apply_eq, asdDeformationOperator_apply_eq hJo hω,
-    asdDeformationOperator_apply_eq hJo hω, hJJa, map_neg, Submodule.coe_neg, Pi.neg_apply,
-    map_neg, inner_neg_right]
+    asdDeformationOperator_apply_eq hJo hω, hJJa]
+  simp only [map_neg, Submodule.coe_neg, Pi.neg_apply, inner_neg_right]
   exact (deformationComplexStructure_inner_kahlerForm_of_lieMap_eq_zero
     (o.fact_finrank_tangentSpace x).out.symm he h₀ h₂
     (lieMap_two_smul_add_lieMap_mextDeriv_covectorComplexStructure_eq_zero
@@ -316,31 +316,22 @@ theorem even_finrank_deRhamCohomology_one_of_nijenhuis_eq_zero :
   rw [← finrank_ker_complexDeformationOperator hJo hω hN]
   exact even_finrank_ker_complexDeformationOperator o J hJo
 
-/-- **`b₀ + b₂⁺` is even on a closed Kähler surface**: `H⁰ × H⁺` is the kernel of `δ_ω*`, which
-is complex. -/
-theorem even_finrank_deRhamCohomology_zero_add_finrank_comap_subtype_selfDualForms_harmonicForms :
-    Even (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) +
-      finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
-        (SmoothForm.selfDualForms o).subtype)) := by
+/-- **`b₂⁺` is odd on a connected closed Kähler surface**: the harmonic self-dual two-forms have
+odd dimension. Indeed `H⁰ × H⁺` is the kernel of `δ_ω*`, which is complex, so `b₀ + b₂⁺` is even,
+and `b₀ = 1`. -/
+theorem odd_finrank_comap_subtype_selfDualForms_harmonicForms_of_nijenhuis_eq_zero
+    [ConnectedSpace M] :
+    Odd (finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+      (SmoothForm.selfDualForms o).subtype)) := by
   have := finiteDimensional_harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)
   have : FiniteDimensional ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
       (SmoothForm.selfDualForms o).subtype) :=
     finiteDimensional_comap_subtype_selfDualForms_harmonicForms (k := 1) o
   have h := even_finrank_ker_complexDeformationFormalAdjoint o J hJo
-  rwa [ker_complexDeformationFormalAdjoint_eq_prod_harmonicForms hJo hω hN,
+  rw [ker_complexDeformationFormalAdjoint_eq_prod_harmonicForms hJo hω hN,
     (Submodule.prodEquiv _ _).finrank_eq, finrank_prod,
-    (harmonicFormsEquivDeRhamCohomology o _).finrank_eq] at h
-
-/-- **`b₂⁺` is odd on a connected closed Kähler surface**: the harmonic self-dual two-forms have
-odd dimension, since `b₀ = 1`. -/
-theorem odd_finrank_comap_subtype_selfDualForms_harmonicForms_of_nijenhuis_eq_zero
-    [ConnectedSpace M] :
-    Odd (finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
-      (SmoothForm.selfDualForms o).subtype)) := by
-  have h :=
-    even_finrank_deRhamCohomology_zero_add_finrank_comap_subtype_selfDualForms_harmonicForms
-      hJo hω hN
-  rw [finrank_deRhamCohomology_zero (I := 𝓘(ℝ, CoordinateSpace n)) M, add_comm] at h
+    (harmonicFormsEquivDeRhamCohomology o _).finrank_eq,
+    finrank_deRhamCohomology_zero (I := 𝓘(ℝ, CoordinateSpace n)) M, add_comm] at h
   exact Nat.not_even_iff_odd.1 (Nat.even_add_one.1 h)
 
 end ClosedManifold
