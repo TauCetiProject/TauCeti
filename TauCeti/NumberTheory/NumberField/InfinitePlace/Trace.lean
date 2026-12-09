@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
 /-!
@@ -103,12 +104,9 @@ theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
     ∏ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
       Algebra.norm ℚ x := by
   classical
-  have key : ((Algebra.norm ℚ x : ℚ) : ℂ) = ∏ φ : K →+* ℂ, φ x := by
-    rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings ℚ ℂ x]
-    exact (Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ by
-      simp [RingHom.equivRatAlgHom_apply]).symm
   apply Complex.ofReal_injective
-  rw [Complex.ofReal_ratCast, key, Complex.ofReal_prod,
+  rw [Complex.ofReal_ratCast, ← eq_ratCast (algebraMap ℚ ℂ), algebraMap_norm_eq_prod_embeddings,
+    Complex.ofReal_prod,
     ← Finset.prod_fiberwise univ InfinitePlace.mk]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   -- The only embedding above the real place `w` is `w.embedding`.

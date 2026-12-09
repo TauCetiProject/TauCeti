@@ -285,6 +285,13 @@ theorem riemannChar_eq_one_iff {a : V} :
     rw [← hn]
     ring
 
+/-- For `a ∈ L^⊥` and `l ∈ L`, the pairing phase `exp(2πi E(a, l))` equals `1`. -/
+theorem exp_riemannForm_eq_one_of_mem_dualSubmodule {a l : V}
+    (ha : a ∈ D.riemannForm.dualSubmodule L) (hl : l ∈ L) :
+    Circle.exp (2 * π * D.riemannForm a l) = 1 := by
+  simpa only [riemannChar_apply, _root_.one_apply] using
+    DFunLike.congr_fun (D.riemannChar_eq_one_iff.mpr ha) ⟨l, hl⟩
+
 /-! ### Twisted translations -/
 
 /-- The **twisted translation** by `a ∈ V`, the complex linear map on functions `V → ℂ` given by
@@ -608,6 +615,35 @@ noncomputable def normalizedTranslate (b : V →L[ℂ] V) (x : V) : (V → ℂ) 
 theorem normalizedTranslate_apply (b : V →L[ℂ] V) (x : V) (f : V → ℂ) :
     D.normalizedTranslate b x f = (Circle.exp (π * D.riemannForm x (b x)) : ℂ)⁻¹ •
       D.twistedTranslate x f := (rfl)
+
+/-- **Commutation law of the normalised translations**:
+`N_u (N_v f) = exp (2πi E (v, u)) • N_v (N_u f)`. -/
+theorem normalizedTranslate_normalizedTranslate_eq_smul_swap (b : V →L[ℂ] V) (u v : V)
+    (f : V → ℂ) :
+    D.normalizedTranslate b u (D.normalizedTranslate b v f) =
+      (Circle.exp (2 * π * D.riemannForm v u) : ℂ) •
+        D.normalizedTranslate b v (D.normalizedTranslate b u f) := by
+  simp only [normalizedTranslate_apply, map_smul, smul_smul,
+    D.twistedTranslate_twistedTranslate_eq_smul_swap u v f]
+  -- Both sides scale the same function; the scalars agree by commutativity.
+  congr 1
+  ring
+
+/-- Two normalised translations commute whenever `exp(2πi E(v, u)) = 1`. -/
+theorem normalizedTranslate_comm_of_exp_riemannForm_eq_one (b : V →L[ℂ] V) {u v : V}
+    (hE : Circle.exp (2 * π * D.riemannForm v u) = 1) (f : V → ℂ) :
+    D.normalizedTranslate b u (D.normalizedTranslate b v f) =
+      D.normalizedTranslate b v (D.normalizedTranslate b u f) := by
+  rw [D.normalizedTranslate_normalizedTranslate_eq_smul_swap, hE, Circle.coe_one, one_smul]
+
+/-- A linear map `T` that commutes with `D.normalizedTranslate b x` on `f` also commutes with
+`D.twistedTranslate x` on `f`. -/
+theorem twistedTranslate_comm_of_normalizedTranslate_comm (b : V →L[ℂ] V) (x : V)
+    {T : (V → ℂ) →ₗ[ℂ] V → ℂ} {f : V → ℂ}
+    (hcomm : T (D.normalizedTranslate b x f) = D.normalizedTranslate b x (T f)) :
+    D.twistedTranslate x (T f) = T (D.twistedTranslate x f) := by
+  simp only [normalizedTranslate_apply, map_smul] at hcomm
+  exact (smul_right_injective (V → ℂ) (inv_ne_zero (Circle.coe_ne_zero _)) hcomm).symm
 
 /-- The normalised translation by `0` is the identity, for every `b`; `simp` reduces it. -/
 theorem normalizedTranslate_zero (b : V →L[ℂ] V) (f : V → ℂ) :

@@ -24,9 +24,15 @@ field extensions. Over a fixed base, use `AlgEquiv.isUnramifiedIn_iff` applied t
 * `AlgEquiv.exists_inertiaDeg_eq_congr`: the existence of a prime above a fixed prime with
   prescribed residue degree is invariant under an isomorphism over the base field.
 
+* `RingEquiv.algebraMap_comp_mapRingEquiv`: a commuting square of field isomorphisms restricts to
+  a commuting square of rings of integers.
+
 * `RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff`: unramifiedness at every
   height-one prime of the ring of integers is invariant under a commuting square of field
   isomorphisms.
+
+* `RingEquiv.under_comap_mapRingEquiv_symm`: for a commuting square of field isomorphisms
+  `(eK, eL)`, the image of an ideal of `𝓞 L` lies over the image of its contraction.
 -/
 
 public section
@@ -39,17 +45,14 @@ namespace RingEquiv
 variable {K L K' L' : Type*} [Field K] [Field L] [Algebra K L]
   [Field K'] [Field L'] [Algebra K' L']
 
-/-- **Unramifiedness at every height-one prime of the ring of integers transports across compatible
-field isomorphisms.** -/
-theorem forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff
-    (eK : K ≃+* K') (eL : L ≃+* L')
-    (he : (algebraMap K' L').comp (eK : K →+* K') = (eL : L →+* L').comp (algebraMap K L)) :
-    (∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) ↔
-      ∀ w : HeightOneSpectrum (𝓞 L'), Algebra.IsUnramifiedAt (𝓞 K') w.asIdeal := by
-  refine forall_heightOneSpectrum_isUnramifiedAt_iff
-    (NumberField.RingOfIntegers.mapRingEquiv eK)
-    (NumberField.RingOfIntegers.mapRingEquiv eL) (RingHom.ext fun x ↦ ?_)
-  apply NumberField.RingOfIntegers.coe_injective
+/-- A commuting square of field isomorphisms `(eK, eL)` from `L/K` to `L'/K'` restricts to a
+commuting square of rings of integers. -/
+theorem algebraMap_comp_mapRingEquiv (eK : K ≃+* K') (eL : L ≃+* L')
+    (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) :
+    (algebraMap (𝓞 K') (𝓞 L')).comp (NumberField.RingOfIntegers.mapRingEquiv eK : 𝓞 K →+* 𝓞 K') =
+      (NumberField.RingOfIntegers.mapRingEquiv eL : 𝓞 L →+* 𝓞 L').comp
+        (algebraMap (𝓞 K) (𝓞 L)) := by
+  refine RingHom.ext fun x ↦ NumberField.RingOfIntegers.coe_injective ?_
   simp only [RingHom.comp_apply, RingHom.coe_coe,
     ← IsScalarTower.algebraMap_apply (𝓞 K') (𝓞 L') L',
     IsScalarTower.algebraMap_apply (𝓞 K') K' L',
@@ -57,7 +60,40 @@ theorem forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff
     NumberField.RingOfIntegers.coe_eq_algebraMap,
     ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L]
-  exact RingHom.congr_fun he _
+  exact (he _).symm
+
+/-- **Unramifiedness at every height-one prime of the ring of integers transports across compatible
+field isomorphisms.** -/
+theorem forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff
+    (eK : K ≃+* K') (eL : L ≃+* L')
+    (he : (algebraMap K' L').comp (eK : K →+* K') = (eL : L →+* L').comp (algebraMap K L)) :
+    (∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) ↔
+      ∀ w : HeightOneSpectrum (𝓞 L'), Algebra.IsUnramifiedAt (𝓞 K') w.asIdeal :=
+  forall_heightOneSpectrum_isUnramifiedAt_iff
+    (NumberField.RingOfIntegers.mapRingEquiv eK) (NumberField.RingOfIntegers.mapRingEquiv eL)
+    (algebraMap_comp_mapRingEquiv eK eL fun c ↦ (RingHom.congr_fun he c).symm)
+
+/-- **The image of a prime lies over the image of the prime below it.** For a commuting square of
+field isomorphisms `(eK, eL)` from `L/K` to `L'/K'`, the ideal of `𝓞 L'` corresponding to an ideal
+`Q` of `𝓞 L` contracts to the ideal of `𝓞 K'` corresponding to the contraction of `Q`. -/
+theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
+    (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) (Q : Ideal (𝓞 L)) :
+    (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm).under (𝓞 K') =
+      (Q.under (𝓞 K)).map (NumberField.RingOfIntegers.mapRingEquiv eK) := by
+  -- Read the commuting square of rings of integers backwards along the two isomorphisms.
+  have hcomp : ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L).comp
+      (algebraMap (𝓞 K') (𝓞 L')) = (algebraMap (𝓞 K) (𝓞 L)).comp
+        ((NumberField.RingOfIntegers.mapRingEquiv eK).symm : 𝓞 K' →+* 𝓞 K) := by
+    refine RingHom.ext fun c ↦ ?_
+    have h := RingHom.congr_fun (algebraMap_comp_mapRingEquiv eK eL he)
+      ((NumberField.RingOfIntegers.mapRingEquiv eK).symm c)
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
+      apply_symm_apply] at h
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, symm_apply_eq, h]
+  -- Contract along the square, then turn `comap` along the inverse into `map`.
+  simp only [Ideal.under, ← Ideal.comap_coe (NumberField.RingOfIntegers.mapRingEquiv eL).symm,
+    Ideal.comap_comap, hcomp]
+  rw [← Ideal.comap_comap, Ideal.comap_coe, Ideal.comap_symm]
 
 end RingEquiv
 

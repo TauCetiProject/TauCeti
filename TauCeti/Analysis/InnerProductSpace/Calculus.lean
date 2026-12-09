@@ -83,6 +83,8 @@ identity from which the second derivative of an isometry between two metrics is 
   `v ↦ -2 ⟪x, v⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
+* `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
+  `(t, x) ↦ ⟪ν, x⟫ / t` is `(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t`.
 * `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
   scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
@@ -159,6 +161,22 @@ theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
   have hf : fderiv ℝ (fun z : E ↦ 1 - ‖z‖ ^ 2) = -fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) :=
     funext fun _ ↦ fderiv_const_sub 1
   rw [hf, fderiv_neg, neg_apply, neg_apply, TauCeti.fderiv_fderiv_norm_sq_apply]
+
+/-- The similarity variable `(t, x) ↦ ⟪ν, x⟫ / t` of a self-similar field has derivative
+`(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t` at every point with `t ≠ 0`. -/
+theorem TauCeti.hasFDerivAt_inner_snd_div_fst (ν : E) {q : ℝ × E} (ht : q.1 ≠ 0) :
+    HasFDerivAt (fun r : ℝ × E ↦ ⟪ν, r.2⟫ / r.1)
+      (q.1⁻¹ • ((innerSL ℝ ν).comp (ContinuousLinearMap.snd ℝ ℝ E) -
+        (⟪ν, q.2⟫ / q.1) • ContinuousLinearMap.fst ℝ ℝ E)) q := by
+  have h := ((innerSL ℝ ν).hasFDerivAt.comp q hasFDerivAt_snd).mul
+    ((hasDerivAt_inv ht).comp_hasFDerivAt q hasFDerivAt_fst)
+  refine (h.congr_of_eventuallyEq (.of_forall fun r ↦ by simp [div_eq_mul_inv])).congr_fderiv
+    (ContinuousLinearMap.ext fun y ↦ ?_)
+  simp only [Function.comp_apply, innerSL_apply_apply, add_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst',
+    sub_apply, smul_eq_mul]
+  field_simp
+  ring
 
 /-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
 theorem Submodule.hasFDerivAt_norm_sq_starProjection (K : Submodule ℝ E)

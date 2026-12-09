@@ -281,8 +281,7 @@ theorem _root_.StrictConvexOn.eq_gradient_iff_eq_gradient_legendreTransformToRea
     y = gradient h x ↔
       x = gradient (legendreTransformToReal h) y := by
   rw [← hs.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear hh x y]
-  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := by
-    simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hs.convexOn
+  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := hs.convexOn.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z => (h z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   refine ⟨?_, fun hy => ?_⟩
