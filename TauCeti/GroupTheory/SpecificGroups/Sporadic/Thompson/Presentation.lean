@@ -24,27 +24,21 @@ the model. In particular the presented group is nontrivial.
 ## Generation
 
 The two generators of the model are the image of `b` and a word in the images (`Th.b_eq`).
-Conversely the images lie in the model. The involutions `imageC`, `imageD`, `imageE` and the two
-further involutions `imageS * imageD` and `imageD * imageE * imageC * imageD * imageC * imageE *
-imageD * imageU` are conjugates of `Th.a`, written here as words in `Th.a` and `Th.b`
-(`Th.imageC_eq`, `Th.imageD_eq`, `Th.imageE_eq`, `Th.imageS_mul_imageD_eq`, and a private lemma
-for the last); these words were found by computer, by a search through the conjugates of the two
-involutions concerned. The images of `s` and `u` are quotients of these, and those of `a` and `t`
-are words in the others.
+Conversely the images lie in the model (`Th.imageA_mem`, …, `Th.imageU_mem`); both facts are
+proved with the images, in `TauCeti.GroupTheory.SpecificGroups.Sporadic.Thompson.Images`.
 
-All computations run on the packed matrices of `TauCeti.BitMatrix`: an equation between words is
-decided on the packed side and transported along `TauCeti.BitMatrix.toGL`.
+The relators are checked on the packed matrices of `TauCeti.BitMatrix`: each is decided on the
+packed side and transported along `TauCeti.BitMatrix.toGL`.
 
 No order of the model or of the presented group is asserted here, and the surjection is not shown
 to be injective.
 
 The lift and range arguments use `GroupPresentation.homEquiv` and
-`GroupPresentation.exists_surjective_of_closure_range_eq`.
+`GroupPresentation.exists_surjective_of_closure_range_eq`, and the relator list is moved over
+along the generator count by `Relator.eval_eq_one_of_mem_cast`.
 
 ## Main declarations
 
-* `TauCeti.Sporadic.Th.imageA_mem`, …, `TauCeti.Sporadic.Th.imageU_mem`: the images lie in the
-  model.
 * `TauCeti.Sporadic.Th.presentationImage`: the assignment of the images to the generators.
 * `TauCeti.Sporadic.Th.lift_presentationImage_toFreeGroup_eq_one`: the thirty-nine relators hold.
 * `TauCeti.Sporadic.Th.closure_range_presentationImage`: the images generate the model.
@@ -67,120 +61,6 @@ namespace TauCeti.Sporadic
 
 namespace Th
 
-/-! ### The images as words in the generators of the model -/
-
-/- An equation between a product of the tabulated matrices and a word in the two generators of the
-model is pulled back along `BitMatrix.toGL` to the packed matrices, where the kernel evaluates the
-word. Each of the five words below is a conjugate of the involution `a`. -/
-
-/-- The image of `c` as a word of 105 letters in the generators of the model: a conjugate of
-the first generator. -/
-theorem imageC_eq :
-    imageC = a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b * a *
-      b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b *
-      a * b * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b *
-      a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b * a *
-      b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a *
-      b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a := by
-  simp only [imageC_def, a_def, b_def, ← map_inv, ← map_mul]
-  exact congrArg _ (by decide +kernel)
-
-/-- The image of `d` as a word of 123 letters in the generators of the model: a conjugate of
-the first generator. -/
-theorem imageD_eq :
-    imageD = b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ *
-      a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ *
-      a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a *
-      b * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b * a * b * a *
-      b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b *
-      a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a *
-      b⁻¹ * a * b * a * b⁻¹ * a * b * a * b := by
-  simp only [imageD_def, a_def, b_def, ← map_inv, ← map_mul]
-  exact congrArg _ (by decide +kernel)
-
-/-- The image of `e` as a word of 115 letters in the generators of the model: a conjugate of
-the first generator. -/
-theorem imageE_eq :
-    imageE = b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ *
-      a * b⁻¹ * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b *
-      a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a * b *
-      a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a *
-      b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a *
-      b⁻¹ * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b := by
-  simp only [imageE_def, a_def, b_def, ← map_inv, ← map_mul]
-  exact congrArg _ (by decide +kernel)
-
-/-- The product of the images of `s` and `d`, an involution by the relator `(sd)²`, as a word of
-119 letters in the generators of the model: a conjugate of the first generator. -/
-theorem imageS_mul_imageD_eq :
-    imageS * imageD = b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a *
-      b * a * b * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b * a * b⁻¹ *
-      a * b * a * b * a * b * a * b * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a *
-      b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a *
-      b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a *
-      b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a *
-      b⁻¹ * a * b⁻¹ * a * b * a * b := by
-  simp only [imageS_def, imageD_def, a_def, b_def, ← map_inv, ← map_mul]
-  exact congrArg _ (by decide +kernel)
-
-/-- The product of the involution `d e c d c e d` at the images, which inverts the image of `u`,
-with the image of `u`: an involution, as a word of 119 letters in the generators of the
-model, a conjugate of the first generator. -/
-private theorem involution_mul_imageU_eq :
-    imageD * imageE * imageC * imageD * imageC * imageE * imageD * imageU =
-      b * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ *
-      a * b⁻¹ * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a *
-      b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a * b *
-      a * b * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b⁻¹ * a * b * a * b * a * b * a *
-      b * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ *
-      a * b⁻¹ * a * b * a * b * a * b * a * b * a * b⁻¹ * a * b * a * b⁻¹ * a * b * a * b *
-      a * b⁻¹ * a * b⁻¹ := by
-  simp only [imageC_def, imageD_def, imageE_def, imageU_def, a_def, b_def, ← map_inv, ← map_mul]
-  exact congrArg _ (by decide +kernel)
-
-/-- The image of `c` lies in the model. -/
-theorem imageC_mem : imageC ∈ Th := by
-  simp only [imageC_eq, mul_mem_cancel_right a_mem, mul_mem_cancel_right b_mem,
-    mul_mem_cancel_right (inv_mem b_mem), a_mem]
-
-/-- The image of `d` lies in the model. -/
-theorem imageD_mem : imageD ∈ Th := by
-  simp only [imageD_eq, mul_mem_cancel_right a_mem, mul_mem_cancel_right b_mem,
-    mul_mem_cancel_right (inv_mem b_mem), b_mem, inv_mem_iff]
-
-/-- The image of `e` lies in the model. -/
-theorem imageE_mem : imageE ∈ Th := by
-  simp only [imageE_eq, mul_mem_cancel_right a_mem, mul_mem_cancel_right b_mem,
-    mul_mem_cancel_right (inv_mem b_mem), b_mem, inv_mem_iff]
-
-/-- The image of `s` lies in the model: it is the quotient of the involution `imageS * imageD`
-by `imageD`. -/
-theorem imageS_mem : imageS ∈ Th := by
-  have h : imageS * imageD ∈ Th := by
-    simp only [imageS_mul_imageD_eq, mul_mem_cancel_right a_mem, mul_mem_cancel_right b_mem,
-      mul_mem_cancel_right (inv_mem b_mem), b_mem, inv_mem_iff]
-  exact (mul_mem_cancel_right imageD_mem).1 h
-
-/-- The image of `u` lies in the model: the product of a word in the images of `c`, `d` and `e`
-with it does. -/
-theorem imageU_mem : imageU ∈ Th := by
-  have h : imageD * imageE * imageC * imageD * imageC * imageE * imageD * imageU ∈ Th := by
-    simp only [involution_mul_imageU_eq, mul_mem_cancel_right a_mem, mul_mem_cancel_right b_mem,
-      mul_mem_cancel_right (inv_mem b_mem), b_mem]
-  exact (mul_mem_cancel_left (mul_mem (mul_mem (mul_mem (mul_mem (mul_mem (mul_mem imageD_mem
-    imageE_mem) imageC_mem) imageD_mem) imageC_mem) imageE_mem) imageD_mem)).1 h
-
-/-- The image of `a` lies in the model. -/
-theorem imageA_mem : imageA ∈ Th := by
-  rw [imageA_def]
-  exact pow_mem (mul_mem imageC_mem imageD_mem) 4
-
-/-- The image of `t` lies in the model. -/
-theorem imageT_mem : imageT ∈ Th := by
-  rw [imageT_def]
-  have h := mul_mem (mul_mem (mul_mem imageS_mem imageE_mem) imageD_mem) imageU_mem
-  exact mul_mem (mul_mem h b_mem) (inv_mem h)
-
 /-! ### The assignment and the relators -/
 
 /-- The images in the matrix model of the generators of the presentation of `Th`: the generators
@@ -193,6 +73,54 @@ def presentationImage (i : Fin SporadicName.Th.presentation.generatorCount) :
 /-- The explicit assignment underlying `presentationImage`. -/
 theorem presentationImage_def (i : Fin SporadicName.Th.presentation.generatorCount) :
     presentationImage i = [imageA, a, imageC, imageD, imageE, imageS, imageT, imageU].getD i 1 :=
+  (rfl)
+
+/-- The generator of index `0` goes to `imageA`. -/
+@[simp]
+theorem presentationImage_zero (h : 0 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨0, h⟩ = imageA :=
+  (rfl)
+
+/-- The generator of index `1` goes to the first generator `a` of the model. -/
+@[simp]
+theorem presentationImage_one (h : 1 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨1, h⟩ = a :=
+  (rfl)
+
+/-- The generator of index `2` goes to `imageC`. -/
+@[simp]
+theorem presentationImage_two (h : 2 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨2, h⟩ = imageC :=
+  (rfl)
+
+/-- The generator of index `3` goes to `imageD`. -/
+@[simp]
+theorem presentationImage_three (h : 3 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨3, h⟩ = imageD :=
+  (rfl)
+
+/-- The generator of index `4` goes to `imageE`. -/
+@[simp]
+theorem presentationImage_four (h : 4 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨4, h⟩ = imageE :=
+  (rfl)
+
+/-- The generator of index `5` goes to `imageS`. -/
+@[simp]
+theorem presentationImage_five (h : 5 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨5, h⟩ = imageS :=
+  (rfl)
+
+/-- The generator of index `6` goes to `imageT`. -/
+@[simp]
+theorem presentationImage_six (h : 6 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨6, h⟩ = imageT :=
+  (rfl)
+
+/-- The generator of index `7` goes to `imageU`. -/
+@[simp]
+theorem presentationImage_seven (h : 7 < SporadicName.Th.presentation.generatorCount) :
+    presentationImage ⟨7, h⟩ = imageU :=
   (rfl)
 
 /-- The assignment has precisely the eight chosen images as its values. -/
@@ -271,14 +199,6 @@ private theorem eval_relatorList : ∀ r ∈ Thompson.relatorList, r.eval packed
   exacts [eval_relatorsOne r h, eval_relatorsTwo r h, eval_relatorsThree r h,
     eval_relatorsFour r h, eval_relatorsFive r h, eval_relatorsSix r h]
 
-/-- Relators that hold at an assignment on `Fin 8` hold along a cast of the index type. -/
-private theorem eval_eq_one_of_mem_cast {G : Type*} [Group G] {n : ℕ} (h : 8 = n)
-    (hty : List (Relator (Fin 8)) = List (Relator (Fin n))) (f : Fin n → G)
-    (H : ∀ r ∈ Thompson.relatorList, r.eval (fun i ↦ f (Fin.cast h i)) = 1) :
-    ∀ r ∈ cast hty Thompson.relatorList, r.eval f = 1 := by
-  subst h
-  exact H
-
 /-- **The relators of `Th` hold in the model.** All thirty-nine transcribed relators of the
 presentation of `Th` evaluate to `1` at `presentationImage`. -/
 theorem lift_presentationImage_toFreeGroup_eq_one :
@@ -294,7 +214,7 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
     exact key _ SporadicName.presentation_Th r hr
   rintro P rfl
   rw [Thompson.presentation_transcribed]
-  refine eval_eq_one_of_mem_cast Thompson.presentation_generatorCount.symm _ _ fun r hr ↦ ?_
+  refine Relator.eval_eq_one_of_mem_cast Thompson.presentation_generatorCount.symm _ fun r hr ↦ ?_
   -- The relators are evaluated on the packed matrices and transported along `BitMatrix.toGL`.
   have himage : (fun i : Fin 8 ↦ [imageA, a, imageC, imageD, imageE, imageS, imageT,
       imageU].getD (Fin.cast Thompson.presentation_generatorCount.symm i : ℕ) 1) =
@@ -316,19 +236,14 @@ theorem closure_range_presentationImage :
       imageU_mem]
   · rw [Th_def]
     refine (Subgroup.closure_le _).mpr ?_
-    have h : ∀ g ∈ ({imageA, a, imageC, imageD, imageE, imageS, imageT, imageU} :
-        Set (GL (Fin 248) (ZMod 2))), g ∈ Subgroup.closure
-          ({imageA, a, imageC, imageD, imageE, imageS, imageT, imageU} :
-            Set (GL (Fin 248) (ZMod 2))) :=
-      fun _ hg ↦ Subgroup.subset_closure hg
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq] at h
-    obtain ⟨-, ha, -, hD, hE, hS, hT, hU⟩ := h
     -- The first generator is the image of `b`, and the second a conjugate of the image of `t`.
     rintro g (rfl | rfl)
-    · exact ha
+    · exact Subgroup.subset_closure (by simp)
     · rw [SetLike.mem_coe, b_eq]
-      have hw := mul_mem (mul_mem (mul_mem hS hE) hD) hU
-      exact mul_mem (mul_mem (inv_mem hw) hT) hw
+      refine mul_mem (mul_mem (inv_mem ?_) (Subgroup.subset_closure (by simp))) ?_ <;>
+        exact mul_mem (mul_mem (mul_mem (Subgroup.subset_closure (by simp))
+          (Subgroup.subset_closure (by simp))) (Subgroup.subset_closure (by simp)))
+          (Subgroup.subset_closure (by simp))
 
 /-- The homomorphism from the group presented by the presentation of `Th` to
 `GL (Fin 248) (ZMod 2)` sending the presentation generators to `presentationImage`. -/

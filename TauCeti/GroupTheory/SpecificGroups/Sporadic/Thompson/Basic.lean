@@ -445,9 +445,11 @@ theorem Th_def : Th = Subgroup.closure {Th.a, Th.b} := (rfl)
 namespace Th
 
 /-- The first generator lies in the model. -/
+@[simp]
 theorem a_mem : a ∈ Th := Th_def ▸ Subgroup.subset_closure (by simp)
 
 /-- The second generator lies in the model. -/
+@[simp]
 theorem b_mem : b ∈ Th := Th_def ▸ Subgroup.subset_closure (by simp)
 
 /-- The tables follow the rows and columns of the ATLAS files: the first row of the first file
