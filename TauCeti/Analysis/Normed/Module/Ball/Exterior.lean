@@ -122,13 +122,11 @@ theorem isPathConnected_compl_union_of_convex_of_isClosed_of_isBounded
     exists_pos_add_smul_notMem_closedBall z 0 (norm_ne_zero_iff.mpr hv_ne) R
   have hjoin_ray : JoinedIn U z (z + T • v) := by
     refine JoinedIn.of_segment_subset ?_
-    rw [segment_eq_image_lineMap]
+    rw [add_comm z (T • v), ← vadd_eq_add (T • v) z, segment_eq_image_lineMap]
     rintro _ ⟨τ, hτ, rfl⟩
     have hτ0 : 0 ≤ τ * T := mul_nonneg hτ.1 hT_pos.le
-    have hline : AffineMap.lineMap z (z + T • v) τ = z + (τ * T) • v := by
-      simp only [AffineMap.lineMap_apply_module]
-      module
-    rw [hline, mem_compl_iff, mem_union, not_or]
+    rw [AffineMap.lineMap_vadd_apply, smul_smul, vadd_eq_add, add_comm ((τ * T) • v) z,
+      mem_compl_iff, mem_union, not_or]
     exact ⟨add_smul_notMem_of_linearMap_lt (fun y hy => hfz₁.trans (hfc₁ y hy)) hv_f₁ hτ0,
       add_smul_notMem_of_linearMap_lt (fun y hy => hfz₂.trans (hfc₂ y hy)) hv_f₂ hτ0⟩
   exact ((hjoin_ray.trans ((isPathConnected_compl_closedBall h 0 R).joinedIn
