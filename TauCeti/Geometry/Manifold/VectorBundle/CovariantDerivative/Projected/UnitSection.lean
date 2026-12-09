@@ -471,7 +471,7 @@ theorem roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul
   have hY : MDiffAt (T% Y) x := b.mdifferentiableAt_metricDual x
   have h₁ := C.roughLaplacian_eq_of_apply_eq_inner_smul hu (hJud x) hY hCu (hCJu x)
   have h₂ := C.roughLaplacian_eq_of_apply_eq_inner_smul (τ := -u) hJu
-    (by simpa using (hud x).smul_const_section (a := (-1 : ℝ))) hY
+    (mdifferentiableAt_neg_section (hud x)) hY
     (fun y v ↦ by rw [hCJu, Pi.neg_apply, smul_neg])
     (fun v ↦ by rw [C.isCovariantDerivativeOnUniv.neg (hud x), neg_apply, hCu])
   rw [roughLaplacian_add _ _ (hf.smul_section hu) (hg.smul_section hJu),
