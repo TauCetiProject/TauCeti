@@ -38,7 +38,9 @@ of `s` by its elementary symmetric functions (`Multiset.norm_lt_add_one_of_norm_
 The converse bound of the coefficients by the roots is
 `‖s.esymm k‖ ≤ (card s).choose k * M ^ k` for a multiset `s` of elements of norm at most `M`
 (`Multiset.norm_esymm_le`), and likewise the power sums satisfy
-`‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`).
+`‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`). Without a uniform bound `M`,
+the triangle inequality gives `‖s.esymm k‖ ≤ (s.map norm).esymm k`
+(`Multiset.norm_esymm_le_esymm_map_norm`).
 
 ## References
 
@@ -139,6 +141,16 @@ theorem Multiset.norm_lt_add_one_of_norm_esymm_le {K : Type*} [NormedField K] {s
   rw [Polynomial.natDegree_multiset_prod_X_sub_C_eq_card] at hi
   rw [Multiset.norm_coeff_prod_X_sub_C hi.le]
   exact hB _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
+
+/-- **The triangle inequality for elementary symmetric functions.** The norm of `s.esymm k` is at
+most the elementary symmetric function `esymm k` of the norms of the elements of `s`. -/
+theorem Multiset.norm_esymm_le_esymm_map_norm {R : Type*} [SeminormedCommRing R]
+    [NormOneClass R] (s : Multiset R) (k : ℕ) : ‖s.esymm k‖ ≤ (s.map norm).esymm k := by
+  rw [Multiset.esymm, Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map]
+  refine (norm_multiset_sum_le _).trans ?_
+  rw [Multiset.map_map]
+  exact Multiset.sum_map_le_sum_map _ _ fun t _ ↦
+    Multiset.le_prod_of_submultiplicative_of_nonneg norm norm_nonneg norm_one.le norm_mul_le t
 
 /-- **Elementary symmetric functions are bounded by the elements.** If every element of a
 multiset `s` has norm at most `M`, then `‖s.esymm k‖ ≤ (card s).choose k * M ^ k`. Since the
