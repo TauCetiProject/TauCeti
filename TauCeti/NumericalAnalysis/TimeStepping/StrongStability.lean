@@ -40,6 +40,10 @@ step, hence, `Φ` being convex and finite, from any point
 
 ## References
 
+* Stage conventions and the induction over stages follow B. Braams, lean-NASC
+  (<https://github.com/bjbraams/lean-NASC>), file `NASC/FiniteDifferences/Stability.lean`,
+  theorem `NASC.shuOsher_nonneg` (positivity), and its local adaptation
+  `TauCeti.shuOsher_explicit_nonneg` in `TauCeti.NumericalAnalysis.TimeStepping.Positivity`.
 * S. Gottlieb, C.-W. Shu and E. Tadmor, *Strong stability-preserving high-order time
   discretization methods*, SIAM Review 43 (2001), 89–112: Section 2.2, (2.9) and Lemma 2.1,
   p. 92, for a norm and an autonomous field.

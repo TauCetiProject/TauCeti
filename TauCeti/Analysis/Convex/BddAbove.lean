@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
-public import Mathlib.Analysis.Convex.Slope
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
 # Convex functions bounded above on a whole space are constant
 
-A convex function `f : E → ℝ` on a real vector space which is bounded above on one ray
-`x + σ • d`, `σ ≥ 0`, does not increase along the direction `d` from any point
-(`ConvexOn.map_add_smul_le_of_forall_le`, stated over any ordered field): it is then bounded
+A convex function `f : E → 𝕜` on a vector space over an ordered field `𝕜` which is bounded above
+on one ray `x + σ • d`, `σ ≥ 0`, does not increase along the direction `d` from any point
+(`ConvexOn.map_add_smul_le_of_forall_le`): it is then bounded
 above, by `B` say, on the parallel ray from `y`, and `y + σ • d` lies on the segment from `y` to
 `y + (m σ) • d` at the fraction `1 / m`, so `f (y + σ • d) - f y ≤ (B - f y) / m` for every
 `m ≥ 1`. In particular a convex function which is bounded above on the whole space is constant
@@ -77,10 +75,11 @@ theorem ConvexOn.map_add_smul_le_of_forall_le {𝕜 E : Type*} [Field 𝕜] [Lin
   rw [mul_inv_cancel_left₀ hm.ne'] at hmul
   exact hmΔ.not_ge hmul
 
-/-- **A convex function bounded above is constant.** A convex function on a whole real vector
-space whose values are bounded above takes the same value at any two points. -/
-theorem ConvexOn.eq_of_bddAbove {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
-    (hf : ConvexOn ℝ univ f) (hb : BddAbove (range f)) (x y : E) : f x = f y := by
+/-- **A convex function bounded above is constant.** A convex function on a whole vector space
+over an ordered field whose values are bounded above takes the same value at any two points. -/
+theorem ConvexOn.eq_of_bddAbove {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {f : E → 𝕜}
+    (hf : ConvexOn 𝕜 univ f) (hb : BddAbove (range f)) (x y : E) : f x = f y := by
   obtain ⟨C, hC⟩ := hb
   -- `f` is bounded above on the ray from `y` through `x`, so it does not increase along it.
   have hline (x y : E) : f x ≤ f y := by
