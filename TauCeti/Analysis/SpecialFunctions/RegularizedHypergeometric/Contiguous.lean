@@ -21,7 +21,7 @@ proves the relations DLMF 15.5.11–15.5.14 and 15.5.16–15.5.18 on the open un
 * for the regularized function `𝐅(a, b; c; z) = Complex.regularizedGaussHGFun a b c z`, for all
   complex parameters `a`, `b`, `c`;
 * for `F(a, b; c; z) = ₂F₁ a b c z`, when none of the third parameters occurring in the relation
-  is a nonpositive integer, except that DLMF 15.5.12 holds for all parameters.
+  is a nonpositive integer, except that DLMF 15.5.12 holds for all real or complex parameters.
 
 The remaining relation of the family, DLMF 15.5.15, is
 `Complex.regularizedGaussHGFun_eq_sub_mul_add_mul`.
@@ -53,7 +53,8 @@ Regularized forms, for all `a`, `b`, `c` and `‖z‖ < 1`:
 
 The forms for `₂F₁`, as printed in DLMF, are
 `Complex.ordinaryHypergeometric_contiguous_15_5_11`, …,
-`Complex.ordinaryHypergeometric_contiguous_15_5_18`.
+`Complex.ordinaryHypergeometric_contiguous_15_5_18`, with DLMF 15.5.12 generalized to real or
+complex inputs as `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`.
 
 ## References
 
@@ -176,9 +177,14 @@ theorem ordinaryHypergeometric_contiguous_15_5_11 {a b c z : ℂ} (hc : ∀ j : 
   simp only [← Gamma_mul_regularizedGaussHGFun hc]
   linear_combination Gamma c * regularizedGaussHGFun_contiguous_15_5_11 a b c hz
 
-/-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit disk, for all complex
+end Complex
+
+namespace TauCeti
+
+/-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit disk, for all real or complex
 parameters, including the terminating series at nonpositive integral `c`. -/
-theorem ordinaryHypergeometric_contiguous_15_5_12 {a b c z : ℂ} (hz : ‖z‖ < 1) :
+theorem ordinaryHypergeometric_contiguous_15_5_12 {𝕂 : Type*} [RCLike 𝕂] {a b c z : 𝕂}
+    (hz : ‖z‖ < 1) :
     (b - a) * ₂F₁ a b c z + a * ₂F₁ (a + 1) b c z - b * ₂F₁ a (b + 1) c z = 0 := by
   have hsum := (((TauCeti.hasSum_ordinaryHypergeometric a b c hz).mul_left (b - a)).add
     ((TauCeti.hasSum_ordinaryHypergeometric (a + 1) b c hz).mul_left a)).sub
@@ -186,10 +192,14 @@ theorem ordinaryHypergeometric_contiguous_15_5_12 {a b c z : ℂ} (hz : ‖z‖ 
   refine hsum.unique (HasSum.congr_fun hasSum_zero fun n => ?_)
   simp only [smul_eq_mul, ordinaryHypergeometricCoefficient]
   linear_combination
-    ((n.factorial : ℂ)⁻¹ * (ascPochhammer ℂ n).eval b *
-      ((ascPochhammer ℂ n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n a -
-    ((n.factorial : ℂ)⁻¹ * (ascPochhammer ℂ n).eval a *
-      ((ascPochhammer ℂ n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n b
+    ((n.factorial : 𝕂)⁻¹ * (ascPochhammer 𝕂 n).eval b *
+      ((ascPochhammer 𝕂 n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n a -
+    ((n.factorial : 𝕂)⁻¹ * (ascPochhammer 𝕂 n).eval a *
+      ((ascPochhammer 𝕂 n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n b
+
+end TauCeti
+
+namespace Complex
 
 /-- **Gauss's contiguous relation DLMF 15.5.13** on the open unit disk, for `c` not a
 nonpositive integer. -/
