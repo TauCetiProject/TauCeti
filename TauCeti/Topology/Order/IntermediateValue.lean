@@ -109,7 +109,7 @@ and to `b` at `∞`. Then every strictly antitone family `y` of values above `b`
 a monotone family of points of `(a, ∞)`: `F (t i) = y i` with `a < t i` and `t` monotone. -/
 theorem ContinuousOn.exists_monotone_eq_of_antitoneOn {α β ι : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
-    [NoMaxOrder α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β] [PartialOrder ι]
+    [NoMaxOrder α] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] [PartialOrder ι]
     {F : α → β} {a : α} {b : β} (hcont : ContinuousOn F (Ioi a)) (hanti : AntitoneOn F (Ioi a))
     (h0 : Tendsto F (𝓝[>] a) atTop) (hinf : Tendsto F atTop (𝓝 b)) {y : ι → β}
     (hy : ∀ i, b < y i) (hyanti : StrictAnti y) :
@@ -119,7 +119,7 @@ theorem ContinuousOn.exists_monotone_eq_of_antitoneOn {α β ι : Type*}
     obtain ⟨r, hyr, hr⟩ :=
       ((h0.eventually (eventually_ge_atTop (y i))).and self_mem_nhdsWithin).exists
     obtain ⟨s, hsy, hrs⟩ :=
-      ((hinf.eventually (gt_mem_nhds (hy i))).and (eventually_gt_atTop r)).exists
+      ((hinf.eventually (Iio_mem_nhds (hy i))).and (eventually_gt_atTop r)).exists
     obtain ⟨t, ht, hFt⟩ := intermediate_value_Icc' hrs.le
       (hcont.mono fun t ht ↦ lt_of_lt_of_le hr ht.1) ⟨hsy.le, hyr⟩
     exact ⟨t, lt_of_lt_of_le hr ht.1, hFt⟩
