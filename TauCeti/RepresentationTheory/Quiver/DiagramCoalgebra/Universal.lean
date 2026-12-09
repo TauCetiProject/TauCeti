@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Equivalence
-public import TauCeti.RepresentationTheory.Quiver.DiagramCoalgebra
+public import TauCeti.RepresentationTheory.Quiver.DiagramCoalgebra.Basic
 
 /-!
-# The universal functor out of Nori's diagram category
+# The functor of the universal property of Nori's diagram category
 
 Let `T : D ⥤q ModuleCat K` be a representation of a quiver in finite-dimensional vector spaces
 over a field `K`, and let `FGComoduleCat K A(D,T)` be Nori's diagram category, the finite right
@@ -26,6 +26,10 @@ together with the markings `L ⋙ U ≅ forget` (`Prefunctor.diagramUniversalFun
 `L (T.diagramLift v) ≅ S v` (`Prefunctor.diagramUniversalFunctorObjIso`), the latter natural along
 edges (`Prefunctor.diagramUniversalFunctor_map_diagramLift_map_comp`) and compatible with the
 former (`Prefunctor.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`).
+
+This is the existence half of the universal property of the diagram category
+(Huber–Müller-Stach, Theorem 7.1.13). The uniqueness half, that such a marked exact faithful `L`
+is unique up to a unique isomorphism compatible with the markings, is not proved here.
 
 The construction goes through the reconstruction of `B`. By
 `CategoryTheory.Functor.reconstructionEquivalence`, `B` is equivalent to the finite comodules over
@@ -87,12 +91,6 @@ variable {K : Type u} [Field K] {D : Type u₁} [Quiver.{v₁} D] {T : D ⥤q Mo
   (e : ∀ v, U.obj (S.obj v) ≅ T.obj v)
   (he : ∀ {a b : D} (f : a ⟶ b), U.map (S.map f) ≫ (e b).hom = (e a).hom ≫ T.map f)
 
-include he in
-/-- The naturality of the inverse marking. -/
-private theorem inv_comp_map_eq {a b : D} (f : a ⟶ b) :
-    (e a).inv ≫ U.map (S.map f) = T.map f ≫ (e b).inv := by
-  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, he]
-
 variable [Abelian B] [U.Additive]
 
 /-! ### The algebra maps of the stages -/
@@ -120,9 +118,12 @@ noncomputable def hullAlgebraToCompatibleEnd {s : Set D} {X : B}
       have key : (T.map f).hom ((e a).hom.hom (U.hullAction (hX a ha) x ((e a).inv.hom m))) =
           (e b).hom.hom (U.hullAction (hX b hb) x ((e b).inv.hom ((T.map f).hom m))) := by
         have h₁ := congr($(he f).hom (U.hullAction (hX a ha) x ((e a).inv.hom m)))
-        have h₂ := congr($(inv_comp_map_eq e he f).hom m)
+        have h₂ := congr($((CommSq.mk (he f)).vert_inv.w).hom m)
         simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h₁ h₂
-        rw [← h₂, ← U.map_hullAction_apply (hX a ha) (hX b hb), h₁]
+        rw [h₂, ← U.map_hullAction_apply (hX a ha) (hX b hb), h₁]
+      simp only [AlgHom.pi_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+        LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Iso.toLinearEquiv_apply, Iso.toLinearEquiv_symm, Iso.symm_hom]
       exact key
 
 /-- The components of `hullAlgebraToCompatibleEnd`: at a vertex `v ∈ s`, the action on `U (S v)`
@@ -224,6 +225,46 @@ noncomputable def diagramCoalgebraToReconstruction :
   T.liftDiagramCoalgebra (stageCoalgHom e he) fun _ _ h ↦
     stageCoalgHom_comp_diagramTransition e he h
 
+/-- On the stage `{v}`: the inverse of `e v` is a morphism from the stage comodule `T v`,
+corestricted along `stageDualHom`, to the stage comodule `U (S v)`. -/
+private theorem map_inv_comp_lTensor_stageDualHom_comp_coact (v : D) :
+    TensorProduct.map (e v).inv.hom LinearMap.id ∘ₗ
+        ((stageDualHom e he {v}).toLinearMap.lTensor (T.obj v) ∘ₗ
+          (T.diagramStageComodule (Finset.mem_singleton_self v)).coact) =
+      (U.reconstructionStageComodule
+        (subquotientHull_stageImage (S := S) (Finset.mem_singleton_self v))).coact ∘ₗ
+          (e v).inv.hom := by
+  have hv := Finset.mem_singleton_self v
+  have h := subquotientHull_stageImage (S := S) hv
+  -- The comodule `T v` of the stage `{v}`, corestricted along `stageDualHom`, is the comodule of
+  -- the transported action.
+  have hc : (stageDualHom e he {v}).toLinearMap.lTensor (T.obj v) ∘ₗ
+        (T.diagramStageComodule hv).coact =
+      (Comodule.ofAlgebraAction ((T.compatibleEndEval (S := (({v} : Finset D) : Set D))
+        ⟨v, hv⟩).comp (stageAlgHom e he {v}))).coact := by
+    -- `Comodule.corestrict_ofAlgebraAction` is stated over `ConvolutionDual`; the final `exact`
+    -- uses that `DiagramStage {v}` is by definition `ConvolutionDual K End(T|{v})`, and that
+    -- `stageDualHom` is by definition `ConvolutionDual.coalgMap` of `stageAlgHom`.
+    let : Comodule K (ConvolutionDual K (T.compatibleEnd (({v} : Finset D) : Set D) Set.univ))
+      (T.obj v) := Comodule.ofAlgebraAction (T.compatibleEndEval ⟨v, hv⟩)
+    have := congrArg (·.coact) (Comodule.corestrict_ofAlgebraAction (stageAlgHom e he {v})
+      (T.compatibleEndEval (S := (({v} : Finset D) : Set D)) ⟨v, hv⟩))
+    rw [Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor] at this
+    rw [T.diagramStageComodule_eq hv]
+    exact this
+  rw [hc]
+  -- The inverse of `e v` intertwines the transported action with the action on `U (S v)`.
+  refine (Comodule.map_coact_ofAlgebraAction_iff
+    ((T.compatibleEndEval (S := (({v} : Finset D) : Set D)) ⟨v, hv⟩).comp
+      (stageAlgHom e he {v}))
+    (U.hullAction h) (e v).inv.hom).2 fun x ↦ LinearMap.ext fun m ↦ ?_
+  have := congr($((e v).hom_inv_id).hom (U.hullAction h x ((e v).inv.hom m)))
+  simp only [ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.comp_apply,
+    LinearMap.id_coe, id_eq] at this
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.comp_apply, compatibleEndEval_apply,
+    stageAlgHom, coe_hullAlgebraToCompatibleEnd_apply]
+  exact this
+
 /-- **The vertex comodules.** The inverse of the marking `e v : U (S v) ≅ T v` is a morphism from
 the comodule `T v`, corestricted along `diagramCoalgebraToReconstruction`, to the comodule
 `U (S v)` of the coalgebra of `U`. -/
@@ -241,45 +282,23 @@ theorem map_inv_comp_lTensor_comp_diagramComodule_coact (v : D) :
         (stageDualHom e he {v}).toLinearMap :=
     LinearMap.ext fun x ↦
       CoalgHom.congr_fun (T.liftDiagramCoalgebra_comp_toDiagramCoalgebra _ _ {v}) x
-  -- The comodule `T v` of the stage `{v}`, corestricted along `stageDualHom`, is the comodule of
-  -- the transported action.
-  have hc : (stageDualHom e he {v}).toLinearMap.lTensor (T.obj v) ∘ₗ
-        (T.diagramStageComodule hv).coact =
-      (Comodule.ofAlgebraAction ((T.compatibleEndEval (S := (({v} : Finset D) : Set D))
-        ⟨v, hv⟩).comp (stageAlgHom e he {v}))).coact := by
-    let : Comodule K (ConvolutionDual K (T.compatibleEnd (({v} : Finset D) : Set D) Set.univ))
-      (T.obj v) := T.diagramStageComodule hv
-    have := congrArg (·.coact) (Comodule.corestrict_ofAlgebraAction (stageAlgHom e he {v})
-      (T.compatibleEndEval (S := (({v} : Finset D) : Set D)) ⟨v, hv⟩))
-    rw [Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor] at this
-    exact this
-  -- The inverse of `e v` intertwines the transported action with the action on `U (S v)`.
-  have hi := (Comodule.map_coact_ofAlgebraAction_iff
-    ((T.compatibleEndEval (S := (({v} : Finset D) : Set D)) ⟨v, hv⟩).comp
-      (stageAlgHom e he {v}))
-    (U.hullAction h) (e v).inv.hom).2 fun x ↦ LinearMap.ext fun m ↦ by
-      have := congr($((e v).hom_inv_id).hom (U.hullAction h x ((e v).inv.hom m)))
-      simp only [ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.comp_apply,
-        LinearMap.id_coe, id_eq] at this
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.comp_apply, compatibleEndEval_apply,
-        stageAlgHom, coe_hullAlgebraToCompatibleEnd_apply]
-      exact this
   have hcomm : TensorProduct.map (e v).inv.hom LinearMap.id ∘ₗ
         (U.toReconstructionCoalgebra (stageImage S {v})).toLinearMap.lTensor (T.obj v) =
       (U.toReconstructionCoalgebra (stageImage S {v})).toLinearMap.lTensor _ ∘ₗ
         TensorProduct.map (e v).inv.hom LinearMap.id := by
     rw [LinearMap.map_comp_lTensor, LinearMap.lTensor_comp_map, LinearMap.id_comp,
       LinearMap.comp_id]
-  have hci : TensorProduct.map (e v).inv.hom LinearMap.id ∘ₗ
-        ((stageDualHom e he {v}).toLinearMap.lTensor (T.obj v) ∘ₗ
-          (T.diagramStageComodule hv).coact) =
-      (U.reconstructionStageComodule h).coact ∘ₗ (e v).inv.hom := by
-    rw [hc]
-    exact hi
-  rw [T.diagramComodule_coact hv, U.reconstructionComodule_coact h,
-    ← LinearMap.comp_assoc (T.diagramStageComodule hv).coact, ← LinearMap.lTensor_comp, hl,
-    LinearMap.lTensor_comp, LinearMap.comp_assoc, ← LinearMap.comp_assoc (_ ∘ₗ _), hcomm,
-    LinearMap.comp_assoc, hci, LinearMap.comp_assoc]
+  -- Evaluate at `m`: factor the coalgebra map through the stage `{v}` (`hl`), move `(e v)⁻¹` past
+  -- the canonical map of the coalgebra of `U` (`hcomm`), and conclude on the stage
+  -- (`map_inv_comp_lTensor_stageDualHom_comp_coact`).
+  have hl' := LinearMap.congr_fun (congrArg (·.lTensor (T.obj v)) hl)
+  have hcomm' := LinearMap.congr_fun hcomm
+  simp only [LinearMap.lTensor_comp, LinearMap.comp_apply] at hl' hcomm'
+  refine LinearMap.ext fun m ↦ ?_
+  have hci := LinearMap.congr_fun (map_inv_comp_lTensor_stageDualHom_comp_coact e he v) m
+  simp only [LinearMap.comp_apply] at hci
+  simp only [T.diagramComodule_coact hv, U.reconstructionComodule_coact h, LinearMap.comp_apply,
+    hl', hcomm', hci]
 
 /-- **Matrix coefficients.** `diagramCoalgebraToReconstruction` sends the matrix coefficient of the
 comodule `T v` at a functional `φ` and a vector `x` to the matrix coefficient of the comodule
@@ -328,7 +347,7 @@ theorem eq_diagramCoalgebraToReconstruction
 
 end Coalgebra
 
-/-! ### The universal functor -/
+/-! ### The functor out of the diagram category -/
 
 section Functor
 
@@ -338,34 +357,60 @@ variable [EssentiallySmall.{u} B] [PreservesFiniteLimits U] [U.PreservesEpimorph
 
 include he
 
-/-- **The universal functor out of Nori's diagram category.** For a lift `S` of `T` through an
-exact faithful fibre functor `U` on `B`, the functor from the finite comodules over `A(D,T)` to
-`B`: corestriction along `diagramCoalgebraToReconstruction` followed by the inverse of the
-equivalence `U.toReconstructionComodule` of `CategoryTheory.Functor.reconstructionEquivalence`.
-It is exact and faithful, and it is marked by `diagramUniversalFunctorCompIso` and
+/-- **The functor out of Nori's diagram category** given by the existence half of its universal
+property. For a lift `S` of `T` through an exact faithful fibre functor `U` on `B`, the functor
+from the finite comodules over `A(D,T)` to `B`: corestriction along
+`diagramCoalgebraToReconstruction` followed by the inverse of the equivalence
+`U.toReconstructionComodule` of `CategoryTheory.Functor.reconstructionEquivalence`. It is exact
+and faithful, and it is marked by `diagramUniversalFunctorCompIso` and
 `diagramUniversalFunctorObjIso`. -/
-noncomputable def diagramUniversalFunctor :
+@[expose] noncomputable def diagramUniversalFunctor :
     FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra ⥤ B :=
   FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he) ⋙
     U.toReconstructionComodule.inv
 
-/-- **The fibre marking.** The universal functor followed by `U` is the forgetful functor. On
-elements, its component at `M` is the counit of the equivalence `U.toReconstructionComodule` at the
-corestriction of `M`. -/
+/-- **The fibre marking.** The functor `diagramUniversalFunctor` followed by `U` is the forgetful
+functor: `U` is the reconstruction functor `U.toReconstructionComodule` followed by the forgetful
+functor (`CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`), the counit of the
+reconstruction equivalence cancels `U.toReconstructionComodule` against its inverse, and
+corestriction followed by the forgetful functor is the forgetful functor
+(`TauCeti.FGComoduleCat.corestrictCompForget₂Iso`). -/
 noncomputable def diagramUniversalFunctorCompIso :
     diagramUniversalFunctor e he ⋙ U ≅
       forget₂ (FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra) (ModuleCat.{u} K) :=
-  NatIso.ofComponents
-    (fun M ↦ LinearEquiv.toModuleIso (ComoduleCat.isoToLinearEquiv (R := K)
-      (C := U.reconstructionCoalgebra) (FGComoduleCat.incl.mapIso
-      (U.toReconstructionComodule.asEquivalence.counitIso.app
-        ((FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he)).obj M)))))
-    fun g ↦ by
-      ext y
-      -- On elements, this is the naturality of the counit.
-      exact congr($(U.toReconstructionComodule.asEquivalence.counit.naturality
-        ((FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he)).map g)
-        ).hom.toLinearMap y)
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he))
+      (Functor.isoWhiskerLeft U.toReconstructionComodule.inv
+          U.toReconstructionComoduleCompForget₂Iso.symm ≪≫
+        (Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight U.toReconstructionComodule.asEquivalence.counitIso _ ≪≫
+        Functor.leftUnitor _) ≪≫
+    FGComoduleCat.corestrictCompForget₂Iso _
+
+/-- The components of the fibre marking `diagramUniversalFunctorCompIso`: on elements, its
+component at `M` is the counit of the equivalence `U.toReconstructionComodule` at the
+corestriction of `M`. -/
+@[simp]
+theorem diagramUniversalFunctorCompIso_hom_app_hom_apply
+    (M : FGComoduleCat.{u, max u₁ u, u} K T.DiagramCoalgebra)
+    (y : U.obj ((diagramUniversalFunctor e he).obj M)) :
+    dsimp% ((diagramUniversalFunctorCompIso e he).hom.app M).hom y =
+      U.toReconstructionComodule.asEquivalence.counit.app
+        ((FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he)).obj M) y := by
+  dsimp only [diagramUniversalFunctorCompIso, diagramUniversalFunctor, Functor.comp_obj] at y ⊢
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.associator_hom_app,
+    Functor.associator_inv_app, Iso.symm_hom, Functor.leftUnitor_hom_app,
+    FGComoduleCat.corestrictCompForget₂Iso_hom_app, Functor.comp_obj, Functor.id_obj,
+    Category.id_comp, Category.comp_id]
+  -- The last identity, from `corestrictCompForget₂Iso`, has the corestriction of `M` as its domain
+  -- and `M` as its codomain, so it is split off with `ModuleCat.hom_comp` by unification.
+  refine (LinearMap.congr_fun (ModuleCat.hom_comp _ _) y).trans ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    Functor.toReconstructionComoduleCompForget₂Iso_inv_app_hom_apply]
+  -- What is left is `forget₂` of the counit followed by that identity, applied to `y`; `forget₂`
+  -- keeps the underlying map and the identity acts trivially, so both sides agree by `rfl`.
+  rfl
 
 /-- The marking on the vertices at the level of comodules: the corestriction of the comodule
 `T v` is the comodule `U (S v)`. -/
@@ -375,8 +420,16 @@ private noncomputable def corestrictDiagramLiftIso (v : D) :
   FGComoduleCat.isoOfLinearEquiv (e v).symm.toLinearEquiv
     (map_inv_comp_lTensor_comp_diagramComodule_coact e he v)
 
-/-- **The diagram marking.** The universal functor sends the lift `T.diagramLift v` of a vertex
-to `S v`. -/
+omit [CategoryTheory.Linear K B] [U.Linear K] [U.Faithful] in
+/-- On elements, the comodule marking `corestrictDiagramLiftIso` is the inverse of `e v`. -/
+private theorem corestrictDiagramLiftIso_hom_apply (v : D)
+    (m : (FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he)).obj
+      (T.diagramLift.obj v)) :
+    (corestrictDiagramLiftIso e he v).hom m = (e v).inv.hom m :=
+  (FGComoduleCat.isoOfLinearEquiv_hom_apply _ _ m).trans ((e v).symm.toLinearEquiv_apply m)
+
+/-- **The diagram marking.** The functor `diagramUniversalFunctor` sends the lift
+`T.diagramLift v` of a vertex to `S v`. -/
 noncomputable def diagramUniversalFunctorObjIso (v : D) :
     (diagramUniversalFunctor e he).obj (T.diagramLift.obj v) ≅ S.obj v :=
   U.toReconstructionComodule.inv.mapIso (corestrictDiagramLiftIso e he v) ≪≫
@@ -391,7 +444,7 @@ theorem diagramUniversalFunctor_map_diagramLift_map_comp {a b : D} (f : a ⟶ b)
         (T.diagramLift.map f) ≫ (corestrictDiagramLiftIso e he b).hom =
       (corestrictDiagramLiftIso e he a).hom ≫ U.toReconstructionComodule.map (S.map f) :=
     FGComoduleCat.hom_ext_toLinearMap <| LinearMap.ext fun m ↦
-      (congr($(inv_comp_map_eq e he f).hom m)).symm
+      congr($((CommSq.mk (he f)).vert_inv.w).hom m)
   have hu := U.toReconstructionComodule.asEquivalence.unitIso.inv.naturality (S.map f)
   simp only [Functor.comp_map, Functor.id_map, Functor.asEquivalence_functor,
     Functor.asEquivalence_inverse] at hu
@@ -422,32 +475,28 @@ theorem diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply (v : D)
         (corestrictDiagramLiftIso e he v).hom := by
     -- The diagram marking is `U.toReconstructionComodule.inv` of the comodule marking followed
     -- by the inverse unit.
-    rw [← h, ← Functor.map_comp]
-    rfl
-  have hy : (U.map (diagramUniversalFunctorObjIso e he v).hom).hom y =
-      (e v).inv.hom (U.toReconstructionComodule.asEquivalence.counit.app
-        ((FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he)).obj
-          (T.diagramLift.obj v)) y) :=
-    congr($(key).hom.toLinearMap y)
-  have hL : ((diagramUniversalFunctorCompIso e he).hom.app (T.diagramLift.obj v)).hom y =
-      U.toReconstructionComodule.asEquivalence.counit.app
-        ((FGComoduleCat.corestrict (diagramCoalgebraToReconstruction e he)).obj
-          (T.diagramLift.obj v)) y :=
-    (rfl)
-  rw [hy, hL]
-  exact (congr($((e v).inv_hom_id).hom _)).symm
+    simp only [diagramUniversalFunctorObjIso, diagramUniversalFunctor, Functor.comp_obj,
+      Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Iso.symm_hom, Functor.map_comp,
+      Functor.asEquivalence_inverse] at h ⊢
+    exact h
+  -- On elements, `key` says that `U` of the diagram marking is the counit followed by `(e v)⁻¹`.
+  have hy := (((U.toReconstructionComodule_map_apply _ y).symm.trans congr($key y)).trans
+    (ConcreteCategory.comp_apply _ _ _)).trans (corestrictDiagramLiftIso_hom_apply e he v _)
+  rw [diagramUniversalFunctorCompIso_hom_app_hom_apply, hy]
+  exact (ModuleCat.hom_inv_apply (e v) _).symm
 
-/-- The universal functor is faithful, since followed by `U` it is the forgetful functor. -/
+/-- The functor `diagramUniversalFunctor` is faithful, since followed by `U` it is the forgetful
+functor. -/
 instance : (diagramUniversalFunctor e he).Faithful :=
   Functor.Faithful.of_comp_iso (diagramUniversalFunctorCompIso e he)
 
-/-- The universal functor preserves finite limits: corestriction is exact, and the inverse of an
-equivalence preserves all limits. -/
+/-- The functor `diagramUniversalFunctor` preserves finite limits: corestriction is exact, and the
+inverse of an equivalence preserves all limits. -/
 instance : PreservesFiniteLimits (diagramUniversalFunctor e he) := by
   unfold diagramUniversalFunctor
   infer_instance
 
-/-- The universal functor preserves finite colimits. -/
+/-- The functor `diagramUniversalFunctor` preserves finite colimits. -/
 instance : PreservesFiniteColimits (diagramUniversalFunctor e he) := by
   unfold diagramUniversalFunctor
   infer_instance
