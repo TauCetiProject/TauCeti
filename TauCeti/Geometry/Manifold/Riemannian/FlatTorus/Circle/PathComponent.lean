@@ -142,9 +142,9 @@ private theorem isQuotientMap_prodCompactLiftsProj :
     IsQuotientMap (prodCompactLiftsProj hδ q) :=
   haveI : CompactSpace (compactLifts q) := isCompact_iff_compactSpace.1
     (isCompact_cyclicDistanceCutLifts_inter δ _)
-  (prodCompactLiftsProj hδ q).continuous.isClosedMap.isQuotientMap
-    (prodCompactLiftsProj hδ q).continuous
+  IsQuotientMap.of_surjective_continuous
     (surjective_id.prodMap (surjective_compactLiftsProj hδ q))
+    (prodCompactLiftsProj hδ q).continuous
 
 /-- A lift of `q` with first vertex `0`: its translates by `t` lift the tuples of the path
 component of `q` starting at `π t`. -/
