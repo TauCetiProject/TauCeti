@@ -63,6 +63,9 @@ projections exactly when it contains the coordinate idempotents `Pi.single i 1`
   `Subalgebra.supportedIdeal_empty`, and `Subalgebra.supportedIdeal_univ`.
 * `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
   `i` is the scalar action of evaluation at `i`.
+* `Subalgebra.exists_mem_supportedIdeal_singleton_apply_ne_zero`: over a domain, a subalgebra of
+  `ι → O` separating a point `x` of a finite `ι` from the others has an element vanishing off `x`
+  and not at `x`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
@@ -204,6 +207,33 @@ theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
       RingHom.id_apply, AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.coe_val, map_zero]
       at hy'
     exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
+
+variable [CommRing O] {A : Subalgebra O (X → O)} in
+/-- If `A` separates the point `x` of the finite type `X` from every other point, then some
+element of `A` vanishes off `x` but not at `x`. Over a field it can be scaled to the indicator of
+`x` (`Subalgebra.single_one_mem_of_separatesPoints`). -/
+theorem exists_mem_supportedIdeal_singleton_apply_ne_zero [Finite X] [IsDomain O] {x : X}
+    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    ∃ e ∈ A.supportedIdeal {x}, (e : X → O) x ≠ 0 := by
+  classical
+  have := Fintype.ofFinite X
+  choose f hfA hf using h
+  -- the product over `y ≠ x` of `f_y - f_y(y)`, which vanishes at every `y ≠ x`
+  let g (y : X) : A :=
+    if hy : y = x then 1 else ⟨f y hy, hfA y hy⟩ - algebraMap O A (f y hy y)
+  have hg (y z : X) (hy : y ≠ x) : (g y : X → O) z = f y hy z - f y hy y := by
+    simp [g, hy]
+  have hprod (z : X) : ((∏ y, g y : A) : X → O) z = ∏ y, (g y : X → O) z := by
+    rw [← Finset.prod_apply, ← SubmonoidClass.coe_finsetProd]
+  refine ⟨∏ y, g y, mem_supportedIdeal.mpr fun z hz ↦ ?_, ?_⟩
+  · rw [hprod]
+    exact Finset.prod_eq_zero (Finset.mem_univ z) (by rw [hg z z hz, sub_self])
+  · rw [hprod]
+    refine Finset.prod_ne_zero_iff.mpr fun y _ ↦ ?_
+    by_cases hy : y = x
+    · simp [g, hy]
+    · rw [hg y x hy]
+      exact sub_ne_zero.mpr (hf y hy)
 
 end SupportedIdeal
 
