@@ -51,8 +51,9 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
-* `Matrix.PosSemidef.posSemidef_inv_sub_mul_inv_conjTranspose`: the inverse of an invertible
-  positive semidefinite matrix dominates the prolongated inverse of its compression.
+* `Matrix.PosSemidef.inv_sub_mul_inv_conjTranspose_mul_mul_mul_conjTranspose`:
+  the inverse of an invertible positive semidefinite matrix dominates the prolongated inverse
+  of its compression.
 * `Matrix.inv_inv_apply_self_eq_sub`: the reciprocal of `(A⁻¹) i i` is the scalar Schur
   complement of the complementary principal block, whenever that block is invertible.
 * `Matrix.PosDef.inv_inv_apply_self_eq_sub`: the same identity for positive-definite matrices,
@@ -157,7 +158,7 @@ end Generalized
 /-- The inverse of an invertible positive semidefinite matrix dominates the prolongation of
 the inverse of its compression. This also holds for singular compressions, since the totalized
 matrix inverse then vanishes. -/
-theorem PosSemidef.posSemidef_inv_sub_mul_inv_conjTranspose {m n R : Type*}
+theorem PosSemidef.inv_sub_mul_inv_conjTranspose_mul_mul_mul_conjTranspose {m n R : Type*}
     [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
     [CommRing R] [PartialOrder R] [StarRing R] {A : Matrix m m R}
     (hA : A.PosSemidef) (hAu : IsUnit A) (P : Matrix m n R) :

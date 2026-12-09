@@ -77,7 +77,7 @@ coarse-grid inverse is positive semidefinite (Hackbusch, Lemma 11.53). -/
 theorem posSemidef_inv_sub_coarse {ℓ : ℕ} (hG : H.IsGalerkinLevel ℓ) :
     ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ).PosSemidef := by
   rw [hG.coarse_eq, hG.restr_eq]
-  exact hG.posDef_fine.posSemidef.posSemidef_inv_sub_mul_inv_conjTranspose
+  exact hG.posDef_fine.posSemidef.inv_sub_mul_inv_conjTranspose_mul_mul_mul_conjTranspose
     hG.posDef_fine.isUnit _
 
 /-- The Galerkin coarse correction annihilates all prolongated coarse vectors. -/
