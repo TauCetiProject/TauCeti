@@ -264,11 +264,8 @@ theorem gaugeMap_injective [PrincipalBundle G P] :
     Injective (gaugeMap : (ManifoldTotalSpace G P → G) → _) := by
   intro u v h
   funext x
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  have h' := congrFun h (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)
-  simp only [gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph] at h'
-  exact smul_eq_smul_iff.mp
-    (TotalSpace.mk_injective (F := G) b ((ManifoldTotalSpace.homeomorph G P).injective h'))
+  have h' := congrFun h x
+  rwa [gaugeMap_apply, gaugeMap_apply, op_smul_eq_op_smul_iff] at h'
 
 /-! ### The gauge group -/
 
