@@ -16,6 +16,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.Order.Floor.Digits
 
 /-!
 # Radical inverses, Halton and Hammersley points, nets and the van der Corput sequence
@@ -248,6 +249,52 @@ theorem isNet_self {b m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ} (hP : ∀ i
     exact hd j (Finset.mem_univ j)
   have ha0 (j : Fin s) : a j = 0 := by simpa [hd0 j] using ha j
   simp [hd0, ha0, hP]
+
+/-- A `(t, m, s)`-net in base `b ≥ 1` is a `(u, m, s)`-net for every `t ≤ u ≤ m`: an elementary
+box of volume `b^{u-m}` is the union of `b ^ (u - t)` elementary boxes of volume `b^{t-m}`, each
+containing `b ^ t` of the points. -/
+theorem IsNet.mono {b t u m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b)
+    (hP : IsNet b t m s P) (htu : t ≤ u) (hum : u ≤ m) : IsNet b u m s P := by
+  induction u, htu using Nat.le_induction with
+  | base => exact hP
+  | succ u _ ih =>
+    obtain ⟨-, hP01, hcount⟩ := ih (by omega)
+    refine isNet_iff.mpr ⟨hum, hP01, fun d hd a ha => ?_⟩
+    have hfl (i : Fin (b ^ m)) (j : Fin s) (e c : ℕ) :
+        P i j ∈ Ico ((c : ℝ) / (b : ℝ) ^ e) (((c : ℝ) + 1) / (b : ℝ) ^ e) ↔
+          ⌊(b : ℝ) ^ e * P i j⌋₊ = c :=
+      (floor_pow_mul_eq_iff_mem_Ico (hP01 i j).1 hb.ne' e c).symm
+    simp only [hfl] at hcount ⊢
+    cases s with
+    | zero =>
+      have hm : m = u + 1 := by simp only [Finset.univ_eq_empty, Finset.sum_empty] at hd; omega
+      simp [hm]
+    | succ s =>
+      -- Split the box along the next base-`b` digit `c` of coordinate `0`: the subbox with depths
+      -- `d'` and indices `a' c` has volume `b^{t-m}`.
+      set d' : Fin (s + 1) → ℕ := Fin.cons (d 0 + 1) (Fin.tail d)
+      set a' : ℕ → Fin (s + 1) → ℕ := fun c ↦ Fin.cons (b * a 0 + c) (Fin.tail a)
+      have hd' : ∑ j, d' j = m - u := by
+        simp only [d', Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.tail] at hd ⊢
+        omega
+      have ha' (c : ℕ) (hc : c < b) (j : Fin (s + 1)) : a' c j < b ^ d' j := by
+        refine Fin.cases ?_ (fun j ↦ ?_) j
+        · simp only [a', d', Fin.cons_zero, pow_succ']
+          calc b * a 0 + c < b * (a 0 + 1) := by rw [mul_add, mul_one]; omega
+            _ ≤ b * b ^ d 0 := Nat.mul_le_mul_left b (ha 0)
+        · simpa [a', d', Fin.tail] using ha j.succ
+      rw [Finset.card_eq_sum_card_fiberwise (f := fun i ↦ ⌊(b : ℝ) ^ (d 0 + 1) * P i 0⌋₊ % b)
+        (t := Finset.range b) fun i _ ↦ Finset.mem_range.2 (Nat.mod_lt _ hb)]
+      rw [Finset.sum_congr rfl fun c hc ↦ ?_, Finset.sum_const, Finset.card_range, smul_eq_mul,
+        pow_succ']
+      rw [← hcount d' hd' (a' c) (ha' c (Finset.mem_range.1 hc)), Finset.filter_filter]
+      congr 1
+      refine Finset.filter_congr fun i _ ↦ ?_
+      have hdig : ⌊(b : ℝ) ^ d 0 * P i 0⌋₊ = ⌊(b : ℝ) ^ (d 0 + 1) * P i 0⌋₊ / b := by
+        simpa using floor_pow_mul_eq_div (P i 0) hb.ne' (d 0) 1
+      simp only [Fin.forall_fin_succ, d', a', Fin.cons_zero, Fin.cons_succ, Fin.tail, hdig]
+      rw [and_right_comm, Nat.div_mod_unique hb]
+      simp [Finset.mem_range.1 hc, add_comm c, eq_comm]
 
 /-- A `(t, s)`-sequence in base `b`: a sequence in `[0, 1)^s` each of whose blocks
 `x (ℓ b ^ m), …, x ((ℓ + 1) b ^ m - 1)` with `m > t` is a `(t, m, s)`-net in base `b`. -/

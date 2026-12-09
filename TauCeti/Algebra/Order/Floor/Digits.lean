@@ -24,6 +24,8 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 ## Main results
 
 * `TauCeti.floor_pow_mul_eq_div`: `⌊bᵐ x⌋₊ = ⌊b^{m + d} x⌋₊ / bᵈ`.
+* `TauCeti.floor_pow_mul_eq_iff_mem_Ico`: `⌊bᵐ x⌋₊ = a` exactly when
+  `x ∈ [a b^{-m}, (a + 1) b^{-m})`.
 * `TauCeti.exists_floor_two_pow_mul_eq`: points `0 ≤ x < y < 1` lie in sibling dyadic intervals at
   some level.
 * `TauCeti.eq_of_floor_two_pow_mul_eq`: that level and the common parent are unique.
@@ -48,6 +50,14 @@ theorem floor_pow_mul_eq_div (x : K) {b : ℕ} (hb : b ≠ 0) (m d : ℕ) :
   push_cast
   rw [pow_add]
   field_simp
+
+/-- The first `m` base-`b` digits of `x ≥ 0` are `a`, that is `⌊bᵐ x⌋₊ = a`, exactly when `x` lies
+in the base-`b` interval `[a b^{-m}, (a + 1) b^{-m})`. -/
+theorem floor_pow_mul_eq_iff_mem_Ico {x : K} (hx : 0 ≤ x) {b : ℕ} (hb : b ≠ 0) (m a : ℕ) :
+    ⌊(b : K) ^ m * x⌋₊ = a ↔ x ∈ Set.Ico ((a : K) / (b : K) ^ m) (((a : K) + 1) / (b : K) ^ m) := by
+  have hbm : (0 : K) < (b : K) ^ m := pow_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hb)) m
+  rw [Nat.floor_eq_iff (mul_nonneg hbm.le hx), Set.mem_Ico, div_le_iff₀ hbm, lt_div_iff₀ hbm,
+    mul_comm]
 
 /-- Two points lie in sibling dyadic intervals at no more than one level, and the common parent
 interval at that level is unique. -/
