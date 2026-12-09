@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
 import TauCeti.Data.ZMod.GCD
+import TauCeti.Data.ZMod.MulCastHom
 
 /-!
 # Generating tuples of `ZMod N`
@@ -46,13 +47,6 @@ namespace ZMod
 
 variable {N : ℕ}
 
-/-- The kernel of the reduction `ZMod N → ZMod d` consists of the residues whose representative
-`d` divides. -/
-private theorem mem_ker_castHom_iff {d : ℕ} (hdN : d ∣ N) (x : ZMod N) :
-    x ∈ (castHom hdN (ZMod d)).toAddMonoidHom.ker ↔ d ∣ x.val := by
-  rw [AddMonoidHom.mem_ker, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-    castHom_eq_zero_iff_dvd_val]
-
 /-- A family of residues generates `ZMod N` as an additive group exactly when `1` is the only
 divisor of `N` that divides the representative of every member. -/
 theorem closure_range_eq_top_iff [NeZero N] {ι : Type*} (y : ι → ZMod N) :
@@ -63,8 +57,8 @@ theorem closure_range_eq_top_iff [NeZero N] {ι : Type*} (y : ι → ZMod N) :
     have hle : AddSubgroup.closure (Set.range y) ≤ (castHom hdN (ZMod d)).toAddMonoidHom.ker := by
       rw [AddSubgroup.closure_le]
       rintro _ ⟨i, rfl⟩
-      exact (mem_ker_castHom_iff hdN _).2 (hd i)
-    have h1 := (mem_ker_castHom_iff hdN 1).1 (hle (h ▸ AddSubgroup.mem_top 1))
+      exact (mem_ker_castHom_iff _ hdN).2 (hd i)
+    have h1 := (mem_ker_castHom_iff 1 hdN).1 (hle (h ▸ AddSubgroup.mem_top 1))
     rw [val_one_eq_one_mod] at h1
     exact Nat.dvd_one.mp ((Nat.dvd_mod_iff hdN).mp h1)
   · intro h
@@ -76,7 +70,8 @@ theorem closure_range_eq_top_iff [NeZero N] {ι : Type*} (y : ι → ZMod N) :
     have hc : ((Nat.card H * (y i).val : ℕ) : ZMod N) = 0 := by
       have hx : Nat.card H • (⟨y i, AddSubgroup.subset_closure ⟨i, rfl⟩⟩ : H) = 0 :=
         card_nsmul_eq_zero'
-      simpa [-card_nsmul_eq_zero', nsmul_eq_mul] using congrArg Subtype.val hx
+      rw [Nat.cast_mul, natCast_zmod_val, ← nsmul_eq_mul]
+      exact congrArg Subtype.val hx
     rw [natCast_eq_zero_iff] at hc
     exact Nat.dvd_of_mul_dvd_mul_left Nat.card_pos ((dvd_of_eq hN).trans hc)
 
@@ -97,22 +92,19 @@ theorem natCard_closure_range_eq_top_eq_jordanTotient (ι : Type*) [Finite ι] (
     rw [closure_range_eq_top_iff]
     exact ⟨fun h ↦ h _ (hgN y) ((hdvd y _).mp dvd_rfl).2,
       fun h d hdN hd ↦ Nat.dvd_one.mp (h ▸ (hdvd y d).mpr ⟨hdN, hd⟩)⟩
-  -- for `d ∣ N`, the families divisible by `d` are the families in a subgroup of order `N / d`
+  -- for `d ∣ N`, the families divisible by `d` form the kernel of the coordinatewise reduction
+  -- modulo `d`, of order `(N / d) ^ k`
   have hcount (d : ℕ) (hd : d ∈ N.divisors) :
       (#{y : ι → ZMod N | d ∣ g y} : ℤ) = ((N / d : ℕ) : ℤ) ^ Nat.card ι := by
     have hdN := Nat.dvd_of_mem_divisors hd
-    have : NeZero d := ⟨(Nat.pos_of_mem_divisors hd).ne'⟩
-    let K := (castHom hdN (ZMod d)).toAddMonoidHom.ker
-    have hK (x : ZMod N) : x ∈ K ↔ d ∣ x.val := mem_ker_castHom_iff hdN x
-    have hKcard : Nat.card K = N / d := by
-      have h := K.card_mul_index
-      rw [AddSubgroup.index_ker, AddMonoidHom.range_eq_top_of_surjective _ (castHom_surjective hdN),
-        AddSubgroup.card_top, Nat.card_zmod, Nat.card_zmod] at h
-      exact Nat.eq_div_of_mul_eq_left (NeZero.ne d) h
-    have e : {y : ι → ZMod N // d ∣ g y} ≃ (ι → K) :=
-      (Equiv.subtypeEquivRight fun y ↦ by simp [hdvd, hdN, hK]).trans Equiv.subtypePiEquivPi
-    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr e, Nat.card_fun,
-      hKcard, Nat.cast_pow]
+    have h : N / d * d = N := Nat.div_mul_cancel hdN
+    have e : {y : ι → ZMod N // d ∣ g y} ≃
+        ((castHom (Dvd.intro_left _ h) (ZMod d)).toAddMonoidHom.compLeft ι).ker :=
+      Equiv.subtypeEquivRight fun y ↦ by
+        simp [AddMonoidHom.mem_ker, funext_iff, hdvd, hdN, ← castHom_eq_zero_iff_dvd_val _ hdN]
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr e,
+      natCard_ker_compLeft_castHom d h ι (Nat.pos_of_mem_divisors hd).ne',
+      Nat.card_eq_fintype_card, Nat.cast_pow]
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, jordanTotient_apply, card_filter]
   push_cast
   calc ∑ y : ι → ZMod N, (if AddSubgroup.closure (Set.range y) = ⊤ then 1 else 0 : ℤ)
