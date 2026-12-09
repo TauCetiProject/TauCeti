@@ -28,10 +28,11 @@ The cover carries two kinds of automorphisms.
   `y` to `y⁻¹` (`WeierstrassCurve.Affine.coverReflection`).
 
 They satisfy `w² = 1` and `w u_ζ w = u_{ζ⁻¹}`, the dihedral relations. The reflection is defined
-over `F`, while a rotation needs `ζ ∈ F`: the rotations of the cover over `k` are defined only
-after adjoining the `m`-th roots of unity to `k`. Twisting the cover by the cocycle that sends a
-Galois element `g` to `w` or `1`, according as `g` inverts or fixes the roots of unity, makes the
-rotations rational over the real subfield `k(ζ + ζ⁻¹)`. This is the reflection twist.
+over `F`, while a rotation needs `ζ ∈ F`. So when the curve is defined over a smaller field `k`
+not containing the `m`-th roots of unity, its cover has rotations only over `F = k(μ_m)`. Twisting
+the cover by the cocycle that sends a Galois element `g` to `w` or `1`, according as `g` inverts or
+fixes the roots of unity, makes the rotations rational over the real subfield `k(ζ + ζ⁻¹)`. This
+is the reflection twist.
 
 ## Main definitions
 
@@ -86,10 +87,15 @@ section Rotation
 
 omit [Algebra F L] [IsScalarTower F W.FunctionField L]
 
+include hy hS hR hnegR in
+/-- The degree of the cover is nonzero, as an instance argument. -/
+private theorem neZero_of_pow_eq_coverFunction : NeZero m :=
+  ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+
 /-- **The rotations of the cyclic cover.** For an `m`-th root of unity `ζ` of `F`, the rotation
 `u_ζ` is the `F(W)`-automorphism of the function field of the cover `y ^ m = f` with `y ↦ ζ y`. -/
 noncomputable def coverRotation : rootsOfUnity m F →* (L ≃ₐ[W.FunctionField] L) :=
-  haveI : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+  haveI := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   (kummerRotation hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)).comp
     (restrictRootsOfUnity (algebraMap F W.FunctionField) m)
 
@@ -104,23 +110,23 @@ when it multiplies the generator by `ζ`. -/
 theorem eq_coverRotation_iff (τ : L ≃ₐ[W.FunctionField] L) (ζ : rootsOfUnity m F) :
     τ = coverRotation hgen hy hS hR hnegR ζ ↔
       τ y = algebraMap F W.FunctionField ((ζ : Fˣ) : F) • y := by
-  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
-  exact eq_kummerRotation_iff hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR) τ _
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
+  exact eq_kummerRotation_iff hy hgen _ τ _
 
 /-- **Distinct roots of unity give distinct rotations.** -/
 theorem coverRotation_injective : Function.Injective (coverRotation hgen hy hS hR hnegR) := by
-  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
-  refine (kummerRotation_injective hy hgen
-    (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)).comp fun ζ η h ↦ ?_
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
+  refine (kummerRotation_injective hy hgen _).comp fun ζ η h ↦ ?_
   ext
   exact (algebraMap F W.FunctionField).injective
     congr(((($h : W.FunctionFieldˣ)) : W.FunctionField))
 
 /-- **The rotations are all the automorphisms over `F(W)`** when `F` contains a primitive `m`-th
-root of unity: the cover is then Galois over the curve with group the `m`-th roots of unity. -/
+root of unity. With `WeierstrassCurve.Affine.coverRotation_injective`, the automorphism group of
+the cover over `F(W)` is then isomorphic to the `m`-th roots of unity of `F`. -/
 theorem coverRotation_surjective {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
     Function.Surjective (coverRotation hgen hy hS hR hnegR) := by
-  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   have hζ' := hζ.map_of_injective (algebraMap F W.FunctionField).injective
   intro τ
   obtain ⟨η, rfl⟩ := kummerRotation_surjective hy hgen
@@ -141,7 +147,7 @@ section Reflection
 `F`-automorphism of the function field of the cover `y ^ m = f` that acts on `F(W)` as negation of
 the curve and sends `y` to `y⁻¹`. -/
 noncomputable def coverReflection : L ≃ₐ[F] L :=
-  haveI : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+  haveI := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   kummerReflection hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)
     W.negFunctionFieldEquiv (negFunctionFieldEquiv_coverFunction n R)
 
@@ -163,14 +169,13 @@ theorem eq_coverReflection_iff (τ : L ≃ₐ[F] L) :
     τ = coverReflection hgen hy hS hR hnegR ↔
       (∀ g : W.FunctionField, τ (algebraMap W.FunctionField L g) =
         algebraMap W.FunctionField L (W.negFunctionFieldEquiv g)) ∧ τ y = y⁻¹ := by
-  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
-  exact eq_kummerReflection_iff hy hgen (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)
-    W.negFunctionFieldEquiv (negFunctionFieldEquiv_coverFunction n R) τ
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
+  exact eq_kummerReflection_iff hy hgen _ _ _ τ
 
 /-- **The reflection is an involution**: `w * w = 1`. -/
 theorem coverReflection_mul_self :
     coverReflection hgen hy hS hR hnegR * coverReflection hgen hy hS hR hnegR = 1 := by
-  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   exact kummerReflection_mul_self hy hgen _ _ _ W.negFunctionFieldEquiv_apply_apply
 
 /-- **The dihedral relation** `w * u_ζ * w = u_{ζ⁻¹}`: the reflection conjugates each rotation to
@@ -179,7 +184,7 @@ theorem coverReflection_mul_coverRotation_mul_coverReflection (ζ : rootsOfUnity
     coverReflection hgen hy hS hR hnegR * (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F *
         coverReflection hgen hy hS hR hnegR =
       (coverRotation hgen hy hS hR hnegR ζ⁻¹).restrictScalars F := by
-  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
   exact kummerReflection_mul_kummerRotation_mul_kummerReflection hy hgen _ _ _
     W.negFunctionFieldEquiv_apply_apply _ (AlgEquiv.commutes _ _)
 
