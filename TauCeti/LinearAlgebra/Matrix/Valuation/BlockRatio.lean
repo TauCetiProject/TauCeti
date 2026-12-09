@@ -217,7 +217,7 @@ theorem valuation_lt_one_of_vecMul_eq_zero {l : n → K} (hl : l ᵥ* x = 0)
   have hsum : l (ι b) + ∑ a ∈ (univ.map ι)ᶜ, l a * y a b = 0 := by
     have hb : (l ᵥ* y) b = 0 := by rw [hy, ← vecMul_vecMul, hl, zero_vecMul, Pi.zero_apply]
     rw [vecMul, dotProduct, ← sum_add_sum_compl (univ.map ι), sum_map] at hb
-    simpa [hy, mul_nonsing_inv_submatrix_apply_self h, Matrix.one_apply] using hb
+    simpa [hy, mul_nonsing_inv_submatrix_apply h, Matrix.one_apply] using hb
   rw [eq_neg_of_add_eq_zero_left hsum, Valuation.map_neg]
   exact v.map_sum_lt one_ne_zero fun a ha ↦ hlt a (by simpa using ha) b
 
@@ -265,7 +265,7 @@ theorem exists_isAnnihilatingRow_iff_not_hasIntegralBlockRatio :
     -- The rows `ι` of `x * x'⁻¹` form the identity matrix, so `a` lies outside `ι`.
     have ha : a ∉ Set.range ι := by
       rintro ⟨c, rfl⟩
-      rw [mul_nonsing_inv_submatrix_apply_self (Ne.isUnit hdet), Matrix.one_apply] at hgt
+      rw [mul_nonsing_inv_submatrix_apply (Ne.isUnit hdet), Matrix.one_apply] at hgt
       split_ifs at hgt <;> simp at hgt
     obtain ⟨l, hl, hlt⟩ := exists_isAnnihilatingRow_of_one_le ha hgt.le
     exact ⟨l, hl, hlt hgt⟩

@@ -28,7 +28,7 @@ a selection `e : r → n` of rows of an `n × r` matrix `x` whose square block
 * `Matrix.inv_submatrix_mul_mul_inv_mul_transpose_submatrix_eq_zero`: the cross product with
   coordinate selectors outside the block vanishes.
 * `Matrix.submatrix_mul_nonsing_inv_submatrix`: the rows `e` of `x * x'⁻¹` form the identity
-  matrix, entrywise `Matrix.mul_nonsing_inv_submatrix_apply_self`.
+  matrix, entrywise `Matrix.mul_nonsing_inv_submatrix_apply`.
 
 The statement is adapted from `MSSS/Lattice/GaussianMarkov.lean` of
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets.
@@ -121,7 +121,7 @@ theorem submatrix_mul_nonsing_inv_submatrix (h : IsUnit (x.submatrix e id).det) 
 
 /-- If the block `x' = x.submatrix e id` of the rows `e` of `x` is invertible, the entry of
 `x * x'⁻¹` at the row `e c` and the column `b` is the entry `(c, b)` of the identity matrix. -/
-theorem mul_nonsing_inv_submatrix_apply_self (h : IsUnit (x.submatrix e id).det) (c b : r) :
+theorem mul_nonsing_inv_submatrix_apply (h : IsUnit (x.submatrix e id).det) (c b : r) :
     (x * (x.submatrix e id)⁻¹) (e c) b = (1 : Matrix r r α) c b :=
   congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
 
