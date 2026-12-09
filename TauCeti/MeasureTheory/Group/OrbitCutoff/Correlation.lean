@@ -17,7 +17,18 @@ quotient unfolds to the sum of the correlations of one seed with the translates 
 For seeds supported on finite-place cosets, the finite-place integrals select the matching
 translates and contribute the volume of the level subgroup.
 
-This is the unfolding in `New.Filling.Fits.petersson_poincare` in `grh-lean`,
+## References
+
+For classical Poincaré series of integrable functions, see:
+
+* H. Petersson, *Theorie der automorphen Formen beliebiger reeller Dimension und ihre
+  Darstellung durch eine neue Art Poincaréscher Reihen*, Math. Ann. 103 (1930).
+* R. Godement, *Série de Poincaré et Spitzenformen*, Séminaire Henri Cartan 10 (1957–1958),
+  exposé 10, §4, Théorèmes 5 and 5 bis.
+* G. Muić, *On a construction of certain classes of cuspidal automorphic forms via Poincaré
+  series*, Math. Ann. 343 (2009), for the adelic setting.
+
+The formal source is `New.Filling.Fits.petersson_poincare` in `grh-lean`,
 `grh/src/New/Spanning/Unfolding/PoincareSeries.lean` at `72fead1`.
 -/
 
@@ -79,7 +90,7 @@ the Petersson pairing after right translation by `k` is a sum of real-place ampl
 survives precisely when the relative finite component belongs to `kJ`. Each surviving term is
 weighted by the volume of `J`. The convergence hypothesis is a bound on the sum of absolute
 real-place overlaps, multiplied by that volume. -/
-theorem petersson_poincare_amplitude {𝕜 : Type*} [RCLike 𝕜]
+theorem hasSum_integral_indicator_mul_conj_translate {𝕜 : Type*} [RCLike 𝕜]
     (Γ : Subgroup (A × B)) [DiscreteTopology Γ] (J : Subgroup B) (hJ : MeasurableSet (J : Set B))
     {k : B} (hk : k ∈ Subgroup.normalizer (J : Set B)) (a a' : B) {f g : A → 𝕜}
     (hf : Measurable f) (hg : Measurable g)
