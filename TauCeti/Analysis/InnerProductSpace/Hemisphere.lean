@@ -86,8 +86,6 @@ functions of the height on the sphere.
 * `TauCeti.norm_sphericalCapHomeomorph_apply_eq_one_iff`,
   `TauCeti.norm_sphericalCapHomeomorph_apply_lt_one_iff`: it carries the boundary parallel onto
   the boundary sphere and the open cap onto the open ball.
-* `TauCeti.closure_setOf_lt_inner`, `TauCeti.frontier_setOf_lt_inner`: the closure of an open cap
-  is the closed cap, and its frontier is the boundary parallel.
 * `TauCeti.coe_latitudeHomeomorphComplPair_apply`,
   `TauCeti.coe_fst_latitudeHomeomorphComplPair_symm_apply`, and
   `TauCeti.coe_snd_latitudeHomeomorphComplPair_symm_apply`: the formulas for
@@ -737,36 +735,6 @@ theorem sphericalCapHomeomorph_apply_of_eq_latitude
   refine Subtype.ext ?_
   rw [coe_sphericalCapHomeomorph_apply, htx, hx, coe_latitude_of_mem p u hmem, hsq]
   simp [smul_smul, hk.ne']
-
-include hc in
-/-- **The closure of an open cap is the closed cap.** For `-1 < c < 1`, the closure of
-`{x | c < ⟪x, p⟫}` in the unit sphere is `{x | c ≤ ⟪x, p⟫}`: every point of the boundary
-parallel is the limit of the points above it on its meridian. -/
-theorem closure_setOf_lt_inner :
-    closure {x : sphere (0 : E) 1 | c < ⟪(x : E), (p : E)⟫} =
-      {x : sphere (0 : E) 1 | c ≤ ⟪(x : E), (p : E)⟫} := by
-  refine (closure_lt_subset_le continuous_const (by fun_prop)).antisymm fun x (hx : c ≤ _) ↦ ?_
-  rcases hx.lt_or_eq with hlt | heq
-  · exact subset_closure hlt
-  -- The point `x` is `latitude p u c`, and `latitude p u t` lies in the open cap for `t > c`.
-  obtain ⟨u, hu⟩ := (latitudeHomeomorphParallel p hc).surjective ⟨x, heq.symm⟩
-  have hux : latitude p u c = x := congrArg Subtype.val hu
-  rw [← hux]
-  refine map_mem_closure (s := Ioi c) (continuous_latitude p continuous_const continuous_id)
-    (by simp) fun t (ht : c < t) ↦ ?_
-  simp only [mem_ofPred_eq, inner_latitude, coe_projIcc]
-  exact lt_max_of_lt_right (lt_min hc.2 ht)
-
-include hc in
-/-- **The frontier of an open cap is its boundary parallel.** For `-1 < c < 1`, the frontier of
-`{x | c < ⟪x, p⟫}` in the unit sphere is the parallel `{x | ⟪x, p⟫ = c}`. -/
-theorem frontier_setOf_lt_inner :
-    frontier {x : sphere (0 : E) 1 | c < ⟪(x : E), (p : E)⟫} =
-      {x : sphere (0 : E) 1 | ⟪(x : E), (p : E)⟫ = c} := by
-  rw [(isOpen_lt continuous_const (by fun_prop)).frontier_eq, closure_setOf_lt_inner p hc]
-  ext x
-  simp only [mem_sdiff, mem_ofPred_eq, not_lt]
-  exact ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ ⟨h.ge, h.le⟩⟩
 
 end SphericalCap
 

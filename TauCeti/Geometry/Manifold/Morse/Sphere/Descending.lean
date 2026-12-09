@@ -171,6 +171,23 @@ private theorem neg_hsymm
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv := fun u hu ↦
   hsymm u (by rwa [coe_neg_sphere, inner_neg_right, neg_eq_zero] at hu)
 
+/-- If `φ' < 0` on `(-1, c)`, then `t ↦ φ (-t)` increases on `(-c, 1)`. -/
+private theorem deriv_comp_neg_pos (hderiv : ∀ t ∈ Ioo (-1) c, deriv φ t < 0) :
+    ∀ t ∈ Ioo (-c) 1, 0 < deriv (fun t ↦ φ (-t)) t := fun t ht ↦ by
+  rw [deriv_comp_neg, neg_pos]
+  exact hderiv (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
+
+/-- A critical point `c` of `φ` gives the critical point `-c` of `t ↦ φ (-t)`. -/
+private theorem deriv_comp_neg_eq_zero (hcrit : deriv φ c = 0) :
+    deriv (fun t ↦ φ (-t)) (-c) = 0 := by
+  rw [deriv_comp_neg, neg_neg, hcrit, neg_zero]
+
+/-- The level condition `c = 1 ∨ φ'(c) = 0` of the south pole becomes the level condition
+`-c = -1 ∨ (t ↦ φ (-t))'(-c) = 0` of the north pole of `t ↦ φ (-t)`. -/
+private theorem neg_hcrit (hcrit : c = 1 ∨ deriv φ c = 0) :
+    -c = -1 ∨ deriv (fun t ↦ φ (-t)) (-c) = 0 :=
+  hcrit.imp (fun h ↦ by rw [h]) deriv_comp_neg_eq_zero
+
 /-- **The descending set of the south pole is an open cap.** Under the hypotheses of
 `TauCeti.unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos`, but with `-1 < c ≤ 1`, `φ' < 0` on
 `(-1, c)` and `c` a critical point of `φ` or `1`, the points whose orbits come from the south pole
@@ -186,10 +203,7 @@ theorem unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg
   -- `-v`.
   have h := unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos (neg_sphereHeight_comp hΦ)
     (neg_hsymm hsymm) (hφ.comp contDiff_neg) (neg_le_neg hc₁) (by linarith)
-    (fun t ht ↦ by
-      rw [deriv_comp_neg, neg_pos]
-      exact hderiv (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
-    (hcrit.imp (fun h ↦ by rw [h]) fun h ↦ by rw [deriv_comp_neg, neg_neg, h, neg_zero])
+    (deriv_comp_neg_pos hderiv) (neg_hcrit hcrit)
   rw [h]
   ext x
   simp
@@ -209,7 +223,7 @@ theorem closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos
     closure (Φ.unstableSet v) = sphereHeight v ⁻¹' Ici c := by
   rw [unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm hφ hc.1.le hc.2 hderiv
     (.inr hcrit)]
-  simpa only [preimage, mem_Ioi, mem_Ici, sphereHeight_apply] using closure_setOf_lt_inner v hc
+  exact closure_setOf_lt_sphereHeight v hc.1 hc.2
 
 /-- **The frontier of the descending set of the north pole is the critical parallel.** Under the
 hypotheses of `TauCeti.closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos`, the points
@@ -223,8 +237,7 @@ theorem frontier_unstableSet_eq_preimage_sphereHeight_singleton_of_deriv_pos
     frontier (Φ.unstableSet v) = sphereHeight v ⁻¹' {c} := by
   rw [unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm hφ hc.1.le hc.2 hderiv
     (.inr hcrit)]
-  simpa only [preimage, mem_Ioi, mem_singleton_iff, sphereHeight_apply] using
-    frontier_setOf_lt_inner v hc
+  exact frontier_setOf_lt_sphereHeight v hc.1 hc.2
 
 /-- **The compactified descending set of the south pole is the closed cap.** Under the hypotheses
 of `TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg`, with `-1 < c < 1` and
@@ -240,9 +253,9 @@ theorem closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg
   rw [unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg hΦ hsymm hφ hc.1 hc.2.le hderiv
     (.inr hcrit)]
   -- The open cap `{h < c}` is the open cap `{c' < h₋}` around `-v`, with `c' = -c`.
-  have h := closure_setOf_lt_inner (-v) (c := -c) ⟨by linarith [hc.2], by linarith [hc.1]⟩
-  simpa only [preimage, mem_Iio, mem_Iic, sphereHeight_apply, coe_neg_sphere, inner_neg_right,
-    neg_lt_neg_iff, neg_le_neg_iff] using h
+  have h := closure_setOf_lt_sphereHeight (-v) (a := -c) (by linarith [hc.2]) (by linarith [hc.1])
+  simp only [sphereHeight_neg, Pi.neg_apply, neg_lt_neg_iff, neg_le_neg_iff] at h
+  exact h
 
 /-- **The frontier of the descending set of the south pole is the critical parallel.** Under the
 hypotheses of `TauCeti.closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg`, the
@@ -257,9 +270,9 @@ theorem frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg
   rw [unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg hΦ hsymm hφ hc.1 hc.2.le hderiv
     (.inr hcrit)]
   -- The open cap `{h < c}` is the open cap `{c' < h₋}` around `-v`, with `c' = -c`.
-  have h := frontier_setOf_lt_inner (-v) (c := -c) ⟨by linarith [hc.2], by linarith [hc.1]⟩
-  simpa only [preimage, mem_Iio, mem_singleton_iff, sphereHeight_apply, coe_neg_sphere,
-    inner_neg_right, neg_lt_neg_iff, neg_inj] using h
+  have h := frontier_setOf_lt_sphereHeight (-v) (a := -c) (by linarith [hc.2]) (by linarith [hc.1])
+  simp only [sphereHeight_neg, Pi.neg_apply, neg_lt_neg_iff, neg_inj] at h
+  exact h
 
 /-- **The compactified descending set of the north pole is a disc.** Under the hypotheses of
 `TauCeti.closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos`, the closure of the
@@ -345,10 +358,7 @@ theorem exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg
   obtain ⟨e, he, hlat⟩ := exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos
     (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm) (hφ.comp contDiff_neg) (c := -c)
     ⟨by linarith [hc.2], by linarith [hc.1]⟩
-    (fun t ht ↦ by
-      rw [deriv_comp_neg, neg_pos]
-      exact hderiv (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
-    (by rw [deriv_comp_neg, neg_neg, hcrit, neg_zero])
+    (deriv_comp_neg_pos hderiv) (deriv_comp_neg_eq_zero hcrit)
   exact ⟨e, he, fun x u t hx ↦ by rw [hlat x u t hx, sub_neg_eq_add]⟩
 
 /-- **The trajectories from the south pole run along meridians.** Under the hypotheses of
@@ -371,10 +381,7 @@ theorem exists_forall_latitude_eq_flow_neg_of_deriv_neg
   simpa only [sphereHeight_neg, Pi.neg_apply] using
     exists_forall_latitude_eq_flow_of_deriv_pos (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm)
       (hφ.comp contDiff_neg) (c := -c) (neg_le_neg hc₁) (by linarith)
-      (fun t ht ↦ by
-        rw [deriv_comp_neg, neg_pos]
-        exact hderiv (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
-      (hcrit.imp (fun h ↦ by rw [h]) fun h ↦ by rw [deriv_comp_neg, neg_neg, h, neg_zero]) hx hxv
+      (deriv_comp_neg_pos hderiv) (neg_hcrit hcrit) hx hxv
 
 /-! ### The two caps of `h²` -/
 
