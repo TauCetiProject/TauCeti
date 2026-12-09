@@ -42,6 +42,10 @@ along an equivariant map `π : Y →[G] Z` exactly when every point `x` of `X` h
 whose stabilizer contains the stabilizer of `x`; the existence of an equivariant map `X →[G] Y` is
 the case where `Z` is the point.
 
+Evaluation at orbit representatives classifies equivariant maps by the fixed points of their
+stabilizers (`MulActionHom.equivPiFixedPoints`). Its inverse extends each prescribed value
+equivariantly along its orbit.
+
 Two points have the same stabilizer exactly when an equivariant permutation of the whole space
 carries one to the other: `g • a ↦ g • b` is then a bijection between the two orbits, which is
 extended by its inverse on the orbit of `b` when the orbits differ, and by the identity elsewhere.
@@ -64,6 +68,8 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
   when every stabilizer of `X` is contained in the stabilizer of a point over the image.
 * `TauCeti.MulAction.nonempty_mulActionHom_iff`: an equivariant map exists exactly when every
   stabilizer of `X` is contained in a stabilizer of `Y`.
+* `MulActionHom.equivPiFixedPoints`: equivariant maps as stabilizer-fixed values at orbit
+  representatives.
 * `Equiv.Perm.viaEmbedding_smul`: an equivariant permutation, extended along an equivariant
   embedding, is equivariant.
 * `TauCeti.MulAction.orbitEquivOfStabilizerEq`: for points `a` and `b` with the same stabilizer,
@@ -317,6 +323,94 @@ theorem MulAction.nonempty_mulActionHom_iff :
   have h := (MulActionHom.toPUnit.{0} Y (@id G)).exists_comp_eq_iff (MulActionHom.toPUnit X id)
   exact ⟨fun ⟨f⟩ x => (h.mp ⟨f, MulActionHom.ext fun _ => rfl⟩ x).imp fun _ => And.left,
     fun h' => (h.mpr fun x => (h' x).imp fun _ hy => ⟨hy, rfl⟩).nonempty⟩
+
+end TauCeti
+
+namespace MulActionHom
+
+variable {G X Y ι : Type*} [Group G] [MulAction G X] [MulAction G Y]
+  (c : ι → X)
+
+/-- Evaluation of an equivariant map at orbit representatives takes values in the fixed points
+of the respective stabilizers. -/
+def evalFixedPoints (f : X →[G] Y) (i : ι) : fixedPoints (stabilizer G (c i)) Y :=
+  ⟨f (c i), fun g ↦ by
+    rw [Subgroup.smul_def, ← map_smul, mem_stabilizer_iff.mp g.property]⟩
+
+@[simp]
+theorem coe_evalFixedPoints (f : X →[G] Y) (i : ι) :
+    (evalFixedPoints c f i : Y) = f (c i) :=
+  (rfl)
+
+/-- Evaluation on a family meeting every orbit determines an equivariant map. -/
+theorem evalFixedPoints_injective (hcover : ∀ x : X, ∃ (g : G) (i : ι), g • c i = x) :
+    Function.Injective (evalFixedPoints (G := G) (Y := Y) c) := by
+  intro f f' h
+  ext x
+  obtain ⟨g, i, rfl⟩ := hcover x
+  rw [map_smul, map_smul]
+  exact congrArg (g • ·) (congrArg Subtype.val (congrFun h i))
+
+/-- Stabilizer-fixed values give the same transported value whenever two translates of the
+representatives coincide. -/
+private theorem smul_eq_of_smul_representative_eq
+    (hsep : ∀ (g : G) (i j : ι), g • c i = c j → i = j)
+    (v : ∀ i, fixedPoints (stabilizer G (c i)) Y)
+    {g h : G} {i j : ι} (heq : g • c i = h • c j) :
+    g • (v i : Y) = h • (v j : Y) := by
+  have hci : (h⁻¹ * g) • c i = c j := by simp [mul_smul, heq]
+  obtain rfl := hsep _ _ _ hci
+  have hfix := (v i).property ⟨h⁻¹ * g, mem_stabilizer_iff.mpr hci⟩
+  exact inv_smul_eq_iff.mp (by simpa [Subgroup.smul_def, mul_smul] using hfix)
+
+/-- Prescribing stabilizer-fixed values at pairwise distinct orbit representatives extends to
+an equivariant map when those representatives meet every orbit. -/
+theorem evalFixedPoints_surjective
+    (hcover : ∀ x : X, ∃ (g : G) (i : ι), g • c i = x)
+    (hsep : ∀ (g : G) (i j : ι), g • c i = c j → i = j) :
+    Function.Surjective (evalFixedPoints (G := G) (Y := Y) c) := by
+  intro v
+  choose a j ha using hcover
+  have hval {g : G} {i : ι} {x : X} (hx : g • c i = x) :
+      a x • (v (j x) : Y) = g • (v i : Y) :=
+    smul_eq_of_smul_representative_eq c hsep v ((ha x).trans hx.symm)
+  refine ⟨⟨fun x ↦ a x • (v (j x) : Y), fun g x ↦ ?_⟩, ?_⟩
+  · exact (hval (by rw [mul_smul, ha])).trans (mul_smul g (a x) _)
+  · funext i
+    apply Subtype.ext
+    exact (hval (one_smul G (c i))).trans (one_smul G (v i : Y))
+
+/-- Equivariant maps are classified by stabilizer-fixed values at one representative of each
+orbit. No finiteness hypothesis on the groups or their orbit spaces is needed. -/
+noncomputable def equivPiFixedPoints
+    (hcover : ∀ x : X, ∃ (g : G) (i : ι), g • c i = x)
+    (hsep : ∀ (g : G) (i j : ι), g • c i = c j → i = j) :
+    (X →[G] Y) ≃ ∀ i, fixedPoints (stabilizer G (c i)) Y :=
+  Equiv.ofBijective (evalFixedPoints c)
+    ⟨evalFixedPoints_injective c hcover, evalFixedPoints_surjective c hcover hsep⟩
+
+@[simp]
+theorem coe_equivPiFixedPoints_apply
+    (hcover : ∀ x : X, ∃ (g : G) (i : ι), g • c i = x)
+    (hsep : ∀ (g : G) (i j : ι), g • c i = c j → i = j)
+    (f : X →[G] Y) (i : ι) :
+    ((equivPiFixedPoints c hcover hsep f) i : Y) = f (c i) :=
+  (rfl)
+
+/-- The extension of a family of fixed vectors takes the prescribed value at each representative. -/
+@[simp]
+theorem equivPiFixedPoints_symm_apply
+    (hcover : ∀ x : X, ∃ (g : G) (i : ι), g • c i = x)
+    (hsep : ∀ (g : G) (i j : ι), g • c i = c j → i = j)
+    (v : ∀ i, fixedPoints (stabilizer G (c i)) Y) (i : ι) :
+    (equivPiFixedPoints c hcover hsep).symm v (c i) = v i :=
+  congrArg Subtype.val (congrFun ((equivPiFixedPoints c hcover hsep).apply_symm_apply v) i)
+
+end MulActionHom
+
+namespace TauCeti
+
+variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
 
 section EquivariantPerm
 
