@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -71,6 +72,12 @@ theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E))
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e) D.N_modEq_one_q₂
 
+/-- Every prime ideal above the rational level prime in the cyclotomic host has ramification
+index one. -/
+theorem ramificationIdx_levelPrime_eq_one (w : (span {(D.N : ℤ)}).primesOver (𝓞 E)) :
+    w.val.ramificationIdx ℤ = 1 :=
+  w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank _ D.ncard_primesOver_levelPrime
+
 /-- The rational level prime generates a proper ideal of `ℤ`. -/
 theorem one_notMem_span_levelPrime : (1 : ℤ) ∉ span {(D.N : ℤ)} :=
   (Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp D.prime_N)).one_notMem
@@ -101,9 +108,6 @@ theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (Infinite
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   let p : Ideal ℤ := span {(D.N : ℤ)}
   have : Finite (p.primesOver (𝓞 E)) := (Algebra.QuasiFinite.finite_primesOver p).to_subtype
-  have he (w : p.primesOver (𝓞 E)) : w.val.ramificationIdx ℤ = 1 :=
-    w.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank p
-      D.ncard_primesOver_levelPrime
   let e : D.levelPrimePlaces ≃ {w : p.primesOver (𝓞 E) // D.πN ∈ w.val} :=
     { toFun := fun w ↦
         ⟨⟨w.val.asIdeal, w.val.isPrime, D.liesOver_of_mem_levelPrimePlaces w.property⟩,
@@ -116,7 +120,7 @@ theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (Infinite
   have h := Ideal.card_primesOver_eq_two_mul_of_mul_eq_algebraMap
     ((ringOfIntegersComplexConj E).restrictScalars ℤ) (r := (D.N : ℤ)) (c := 1)
     (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : 𝓞 E) ≠ 0))
-    D.one_notMem_span_levelPrime he
+    D.one_notMem_span_levelPrime D.ramificationIdx_levelPrime_eq_one
     (by simpa using D.πN_mul_conj)
   rw [← ENat.card_congr e] at h
   simp only [ENat.card_eq_coe_natCard] at h

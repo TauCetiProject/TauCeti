@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
-import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
@@ -40,11 +39,10 @@ conjugate. In particular, the conjugate is not selected. -/
 theorem intValuation_levelFactor_pair_of_mem {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ D.levelPrimePlaces) :
     w.intValuation D.πN = exp (-1 : ℤ) ∧ w.conjPlace.intValuation D.πN = 1 := by
-  let : w.asIdeal.LiesOver (span {(D.N : ℤ)}) := D.liesOver_of_mem_levelPrimePlaces hw
+  let hOver := D.liesOver_of_mem_levelPrimePlaces hw
   have hN : algebraMap ℤ (𝓞 E) (D.N : ℤ) ≠ 0 := by simpa using D.prime_N.ne_zero
-  have he := w.asIdeal.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank _
-    D.ncard_primesOver_levelPrime
-  have h := w.intValuation_factors_of_mul_eq_algebraMap hN D.one_notMem_span_levelPrime he
+  have h := w.intValuation_factors_of_mul_eq_algebraMap hN D.one_notMem_span_levelPrime
+    (D.ramificationIdx_levelPrime_eq_one ⟨w.asIdeal, w.isPrime, hOver⟩)
     (by simpa using D.πN_mul_conj)
   rw [w.intValuation_ringOfIntegersComplexConj] at h
   exact h.resolve_right fun hn ↦ (HeightOneSpectrum.intValuation_eq_one_iff.mp hn.1)
@@ -55,18 +53,19 @@ places. This is the decomposition used to index its residue-field congruences. -
 theorem prod_levelPrimePlaces_asIdeal :
     ∏ w ∈ D.levelPrimePlaces, w.asIdeal = span {D.πN} := by
   classical
-  have hI : (span {D.πN} : Ideal (𝓞 E)) ≠ 0 := by simpa using D.levelFactor_ne_zero
   have hS (w : HeightOneSpectrum (𝓞 E)) : w ∈ D.levelPrimePlaces ↔ w.asIdeal ∣ span {D.πN} := by
     rw [D.mem_levelPrimePlaces_iff, Ideal.dvd_iff_le, Ideal.span_singleton_le_iff_mem]
-  obtain ⟨e, he, hprod⟩ := Ideal.exists_prod_asIdeal_pow_eq hI hS
-  rw [← hprod]
-  refine Finset.prod_congr rfl fun w hw ↦ ?_
-  have hdvd : w.asIdeal ^ e w ∣ span {D.πN} :=
-    hprod ▸ Finset.dvd_prod_of_mem (fun v ↦ v.asIdeal ^ e v) hw
-  have hval := (w.intValuation_le_pow_iff_dvd D.πN (e w)).mpr hdvd
-  rw [(D.intValuation_levelFactor_pair_of_mem hw).1, exp_le_exp, neg_le_neg_iff] at hval
-  have h : e w = 1 := by have := he w hw; omega
-  rw [h, pow_one]
+  refine Ideal.prod_asIdeal_eq_of_squarefree _ ?_ hS
+  have hI : (span {D.πN} : Ideal (𝓞 E)) ≠ 0 := by simpa using D.levelFactor_ne_zero
+  rw [squarefree_iff_irreducible_sq_not_dvd_of_ne_zero hI]
+  intro I hIrr hdvd
+  let w := HeightOneSpectrum.ofPrime (UniqueFactorizationMonoid.irreducible_iff_prime.mp hIrr)
+  have hwI : w.asIdeal = I := HeightOneSpectrum.ofPrime_asIdeal _
+  rw [← sq, ← hwI] at hdvd
+  have hw := (hS w).mpr ((dvd_pow_self w.asIdeal (by decide)).trans hdvd)
+  have hval := (w.intValuation_le_pow_iff_dvd D.πN 2).mpr hdvd
+  rw [(D.intValuation_levelFactor_pair_of_mem hw).1, exp_le_exp] at hval
+  omega
 
 /-- Reduction modulo the level factor splits into one copy of `ZMod N` per selected place. -/
 noncomputable def levelFactorQuotientEquiv :
