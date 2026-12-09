@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.NumberTheory.Computational.PhiExpansion
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # A finite negative `φ`-Newton side and its residual polynomial
@@ -24,10 +25,10 @@ The residual polynomial of the side is `∑_{j ≤ d} c_j Y ^ j`, where the resi
 `c_j = phiResidualCoeff p φ a_{s + e * j} (u - h * j)` reduces the integer quotients
 `(coefficients of a_{s + e * j}) / p ^ (u - h * j)` modulo `p` and then modulo `φ mod p`, in
 `AdjoinRoot (φ mod p)`. On a side, `p ^ (u - h * j)` divides every coefficient of
-`a_{s + e * j}` for every `j`, so the divisions are exact. If `φ` is monic, then the residual
-coefficients at the two endpoints `j = 0` and `j = d` are not zero, so the residual polynomial
-has degree exactly `d` and is not divisible by `Y`. This does not need that `φ mod p` is
-irreducible, and it needs no hypothesis on `p`: a side forces `p ≠ 1`.
+`a_{s + e * j}` for every `j`, so the divisions are exact. A side forces `p ≠ 1` and `φ` monic.
+On a side, the residual coefficients at the two endpoints `j = 0` and `j = d` are not zero, so
+the residual polynomial has degree exactly `d` and is not divisible by `Y`. This does not need
+that `p` is prime or that `φ mod p` is irreducible.
 
 ## Main definitions
 
@@ -42,13 +43,15 @@ irreducible, and it needs no hypothesis on `p`: a side forces `p ≠ 1`.
   `TauCeti.Computational.IsPhiNewtonSide.phiExpansion_left_ne_zero`: the slope denominator and
   the horizontal length are positive, and the left endpoint coefficient is not zero.
 * `TauCeti.Computational.not_isPhiNewtonSide_zero`: the zero polynomial has no side.
+* `TauCeti.Computational.IsPhiNewtonSide.ne_one`, `TauCeti.Computational.IsPhiNewtonSide.monic`:
+  a side exists only for `p ≠ 1` and monic `φ`.
 * `TauCeti.Computational.IsPhiNewtonSide.dvd_coeff`: on a side, `p ^ (u - h * j)` divides every
   coefficient of `phiExpansion φ f (s + e * j)`.
 * `TauCeti.Computational.coeff_phiResidualPolynomial`,
   `TauCeti.Computational.natDegree_phiResidualPolynomial_le`: the coefficients of the residual
   polynomial, and its degree is at most `d`.
 * `TauCeti.Computational.IsPhiNewtonSide.coeff_zero_phiResidualPolynomial_ne_zero`,
-  `TauCeti.Computational.IsPhiNewtonSide.natDegree_phiResidualPolynomial`: for monic `φ`, the
+  `TauCeti.Computational.IsPhiNewtonSide.natDegree_phiResidualPolynomial`: on a side, the
   constant coefficient is not zero and the degree is exactly `d`.
 
 ## References
@@ -168,11 +171,38 @@ theorem sub_le_coefficientValuation (hS : IsPhiNewtonSide p φ f s u e h d) (j :
   · rw [htop]
     exact le_top
   obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 htop
+  -- `WithTop.some v` and the cast `(v : WithTop ℕ)` agree by unfolding `Nat.cast`.
   have hv' : coefficientValuation p (phiExpansion φ f (s + e * j)) = (v : WithTop ℕ) := hv.symm
   have h1 := hS.le_of_coefficientValuation_eq hv'
   have h2 : e * u ≤ e * (v + h * j) := by nlinarith
   have h3 := Nat.le_of_mul_le_mul_left h2 hS.e_pos
   rw [hv', Nat.cast_le]
+  omega
+
+/-- A side exists only for monic `φ`. For `φ` not monic, `%ₘ φ` is the identity, so the
+coefficient of index `s + e * d` is the coefficient of index `s` divided by `φ ^ (e * d)`, and this
+division keeps the divisibility of all coefficients by `p ^ u`; so the right endpoint would have
+valuation at least `u > u - h * d`. -/
+theorem monic (hS : IsPhiNewtonSide p φ f s u e h d) : φ.Monic := by
+  by_contra hφ
+  have hp := hS.ne_one
+  have hexp (i : ℕ) : phiExpansion φ f i = f /ₘ φ ^ i := by
+    rw [phiExpansion_def, modByMonic_eq_of_not_monic _ hφ]
+  have hs : (φ ^ s).Monic := by
+    by_contra h
+    exact hS.phiExpansion_left_ne_zero (by rw [hexp, divByMonic_eq_of_not_monic _ h])
+  have hu := hS.coefficientValuation_left.ge
+  rw [hexp, le_coefficientValuation_iff hp] at hu
+  obtain ⟨b, hb⟩ := (C_dvd_iff_dvd_coeff _ _).2 hu
+  have hr : (u : WithTop ℕ) ≤ coefficientValuation p (phiExpansion φ f (s + e * d)) := by
+    rw [hexp, pow_add, ← divByMonic_divByMonic hs, hb, ← smul_eq_C_mul, smul_divByMonic,
+      le_coefficientValuation_iff hp]
+    intro i
+    rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+    exact dvd_mul_right _ _
+  rw [hS.coefficientValuation_right, Nat.cast_le] at hr
+  have := Nat.mul_pos hS.h_pos hS.d_pos
+  have := hS.mul_le
   omega
 
 /-- **The divisions are exact.** On a side, `p ^ (u - h * j)` divides every coefficient of
@@ -224,8 +254,7 @@ theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     ext n
     rw [coeff_sum_monomial_coeff_div, coeff_C, coeff_C]
     split_ifs <;> simp
-  rw [phiResidualCoeff_def, hC, map_C, AdjoinRoot.mk_C]
-  rfl
+  rw [phiResidualCoeff_def, hC, map_C, AdjoinRoot.mk_C, eq_intCast]
 
 /-- **Nonvanishing of a residual coefficient.** Let `φ` be monic and `a` of degree below `φ`. If
 the coefficient valuation of `a` is exactly `N`, then the residual coefficient of `a` at `N` is
@@ -308,36 +337,35 @@ namespace IsPhiNewtonSide
 
 variable {p : ℕ} {φ f : ℤ[X]} {s u e h d : ℕ}
 
-/-- **The left endpoint gives a nonzero constant coefficient.** For monic `φ`, the residual
-polynomial of a side has a nonzero constant coefficient. -/
-theorem coeff_zero_phiResidualPolynomial_ne_zero (hφ : φ.Monic)
+/-- **The left endpoint gives a nonzero constant coefficient.** The residual polynomial of a side
+has a nonzero constant coefficient. -/
+theorem coeff_zero_phiResidualPolynomial_ne_zero
     (hS : IsPhiNewtonSide p φ f s u e h d) :
     (phiResidualPolynomial p φ f s u e h d).coeff 0 ≠ 0 := by
   rw [coeff_phiResidualPolynomial_of_le p φ f s u e h (Nat.zero_le d), mul_zero, add_zero,
     mul_zero, Nat.sub_zero]
-  exact phiResidualCoeff_ne_zero hS.ne_one hφ (degree_phiExpansion_lt hφ f s)
+  exact phiResidualCoeff_ne_zero hS.ne_one hS.monic (degree_phiExpansion_lt hS.monic f s)
     hS.coefficientValuation_left
 
-/-- For monic `φ`, the residual polynomial of a side has a nonzero coefficient at `Y ^ d`. -/
-theorem coeff_phiResidualPolynomial_d_ne_zero (hφ : φ.Monic)
+/-- The residual polynomial of a side has a nonzero coefficient at `Y ^ d`. -/
+theorem coeff_phiResidualPolynomial_d_ne_zero
     (hS : IsPhiNewtonSide p φ f s u e h d) :
     (phiResidualPolynomial p φ f s u e h d).coeff d ≠ 0 := by
   rw [coeff_phiResidualPolynomial_of_le p φ f s u e h le_rfl]
-  exact phiResidualCoeff_ne_zero hS.ne_one hφ (degree_phiExpansion_lt hφ f _)
+  exact phiResidualCoeff_ne_zero hS.ne_one hS.monic (degree_phiExpansion_lt hS.monic f _)
     hS.coefficientValuation_right
 
-/-- **The residual degree is `d`.** For monic `φ`, the residual polynomial of a side has degree
-exactly `d`. -/
-theorem natDegree_phiResidualPolynomial (hφ : φ.Monic) (hS : IsPhiNewtonSide p φ f s u e h d) :
+/-- **The residual degree is `d`.** The residual polynomial of a side has degree exactly `d`. -/
+theorem natDegree_phiResidualPolynomial (hS : IsPhiNewtonSide p φ f s u e h d) :
     (phiResidualPolynomial p φ f s u e h d).natDegree = d :=
   le_antisymm (natDegree_phiResidualPolynomial_le p φ f s u e h d)
-    (le_natDegree_of_ne_zero (hS.coeff_phiResidualPolynomial_d_ne_zero hφ))
+    (le_natDegree_of_ne_zero (hS.coeff_phiResidualPolynomial_d_ne_zero))
 
-/-- For monic `φ`, `Y` does not divide the residual polynomial of a side. -/
-theorem not_X_dvd_phiResidualPolynomial (hφ : φ.Monic) (hS : IsPhiNewtonSide p φ f s u e h d) :
+/-- `Y` does not divide the residual polynomial of a side. -/
+theorem not_X_dvd_phiResidualPolynomial (hS : IsPhiNewtonSide p φ f s u e h d) :
     ¬X ∣ phiResidualPolynomial p φ f s u e h d := by
   rw [X_dvd_iff]
-  exact hS.coeff_zero_phiResidualPolynomial_ne_zero hφ
+  exact hS.coeff_zero_phiResidualPolynomial_ne_zero
 
 end IsPhiNewtonSide
 

@@ -232,6 +232,7 @@ theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
     have hlt : coefficientValuation p a < ((N + 1 : ℕ) : WithTop ℕ) :=
       not_le.1 fun h ↦ hi (hsucc.1 h i)
     obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 hlt.ne_top
+    -- `WithTop.some v` and the cast `(v : WithTop ℕ)` agree by unfolding `Nat.cast`.
     have hv' : coefficientValuation p a = (v : WithTop ℕ) := hv.symm
     rw [hv', Nat.cast_le] at h1
     rw [hv', Nat.cast_lt] at hlt
