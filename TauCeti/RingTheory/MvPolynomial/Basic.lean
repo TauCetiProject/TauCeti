@@ -30,7 +30,9 @@ coefficients (`MvPolynomial.basisMonomials_repr_apply`). Correspondingly, any `R
 (`MvPolynomial.linearMap_apply_eq_sum_coeff_smul`), yielding a monomial divisibility criterion for
 linear forms (`MvPolynomial.dvd_dual_apply_of_forall_monomial`). On product variable types `ι × σ`
 with `ι` finite, every monomial factors as the product of the renamed monomials of its curried
-slices (`MvPolynomial.monomial_eq_prod_rename_curry`).
+slices (`MvPolynomial.monomial_eq_prod_rename_curry`). For polynomials `p` and `q` in two
+disjoint sets of variables, the coefficients of `p * q` are products of coefficients of `p` and `q`
+(`MvPolynomial.coeff_sumElim_rename_inl_mul_rename_inr`).
 
 ## Main results
 
@@ -44,6 +46,9 @@ slices (`MvPolynomial.monomial_eq_prod_rename_curry`).
   `MvPolynomial σ R` via monomials.
 * `MvPolynomial.monomial_eq_prod_rename_curry`: every monomial in `MvPolynomial (ι × σ) R` factors
   as the product over `j : ι` of the renamed monomials of its curried slices `ν.curry j`.
+* `MvPolynomial.coeff_sumElim_rename_inl_mul_rename_inr`: the coefficient of `x^a y^b` in
+  `p(x) q(y)`, for polynomials `p` and `q` in the disjoint sets of variables `x` and `y`, is the
+  coefficient of `x^a` in `p` times the coefficient of `y^b` in `q`.
 
 ## Provenance
 
@@ -108,6 +113,29 @@ theorem monomial_eq_prod_rename_curry {ι σ R : Type*} [Fintype ι] [CommSemiri
     exact hij (Prod.mk.inj hu).1
   · intro hj
     exact absurd (Finset.mem_univ j) hj
+
+/-- **The coefficients of a product of polynomials in two disjoint sets of variables**: writing `p`
+in the variables `X (Sum.inl i)` and `q` in the variables `X (Sum.inr j)`, the coefficient of the
+monomial with exponents `a` on the first set and `b` on the second is the coefficient of `x^a` in
+`p` times the coefficient of `y^b` in `q`. -/
+theorem coeff_sumElim_rename_inl_mul_rename_inr {σ τ R : Type*} [CommSemiring R]
+    (p : MvPolynomial σ R) (q : MvPolynomial τ R) (a : σ →₀ ℕ) (b : τ →₀ ℕ) :
+    (rename Sum.inl p * rename Sum.inr q).coeff (a.sumElim b) = p.coeff a * q.coeff b := by
+  classical
+  induction p using MvPolynomial.induction_on' with
+  | add p p' hp hp' =>
+    simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hp']
+  | monomial s c =>
+  induction q using MvPolynomial.induction_on' with
+  | add q q' hq hq' =>
+    simp only [map_add, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hq, hq']
+  | monomial t c' =>
+  rw [rename_monomial, rename_monomial, monomial_mul_monomial, ← Finsupp.sumElim_eq_add,
+    coeff_monomial, coeff_monomial, coeff_monomial]
+  have hinj : s.sumElim t = a.sumElim b ↔ s = a ∧ t = b :=
+    Finsupp.sumFinsuppEquivProdFinsupp.symm.injective.eq_iff.trans Prod.mk_inj
+  simp only [hinj, ite_and]
+  split_ifs <;> simp
 
 end MvPolynomial
 
