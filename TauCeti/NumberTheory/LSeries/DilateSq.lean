@@ -18,9 +18,13 @@ character `χ`, the function `L(χ, 2s)` is the L-series of `χ_□`.
 
 ## Main results
 
+* `ArithmeticFunction.term_dilateSq_sq`, `ArithmeticFunction.term_dilateSq_eq_zero`: the term of
+  the L-series of `f_□` at `m²` is the term of the L-series of `f` at `m`, taken at `2 s`, and
+  the terms off the squares vanish.
 * `ArithmeticFunction.LSeries_dilateSq`: `L(f_□, s) = L(f, 2 s)`.
-* `ArithmeticFunction.LSeriesSummable_dilateSq_iff`: the L-series of `f_□` converges absolutely
-  at `s` exactly when that of `f` converges absolutely at `2 s`.
+* `ArithmeticFunction.LSeriesSummable_dilateSq_iff`,
+  `ArithmeticFunction.LSeriesHasSum_dilateSq_iff`: the L-series of `f_□` converges absolutely at
+  `s`, respectively has sum `a` there, exactly when that of `f` does at `2 s`.
 
 ## References
 
@@ -37,7 +41,8 @@ variable (f : ArithmeticFunction ℂ) (s : ℂ)
 
 /-- The term of the L-series of `f_□` at `m²` is the term of the L-series of `f` at `m`, taken at
 `2 s`. -/
-private theorem term_dilateSq_sq (m : ℕ) :
+@[simp]
+theorem term_dilateSq_sq (m : ℕ) :
     LSeries.term ↗f.dilateSq s (m ^ 2) = LSeries.term ↗f (2 * s) m := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
@@ -45,7 +50,7 @@ private theorem term_dilateSq_sq (m : ℕ) :
     Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul, Nat.cast_ofNat]
 
 /-- The terms of the L-series of `f_□` vanish off the perfect squares. -/
-private theorem term_dilateSq_eq_zero {n : ℕ} (hn : n ∉ Set.range fun m : ℕ ↦ m ^ 2) :
+theorem term_dilateSq_eq_zero {n : ℕ} (hn : n ∉ Set.range fun m : ℕ ↦ m ^ 2) :
     LSeries.term ↗f.dilateSq s n = 0 := by
   rcases eq_or_ne n 0 with rfl | hn0
   · simp
@@ -59,6 +64,14 @@ theorem LSeriesSummable_dilateSq_iff :
   rw [LSeriesSummable, LSeriesSummable, ← (Nat.pow_left_injective two_ne_zero).summable_iff
     fun n hn ↦ term_dilateSq_eq_zero f s hn]
   exact Iff.of_eq (congrArg Summable (funext (term_dilateSq_sq f s)))
+
+/-- The L-series of `f_□` has sum `a` at `s` if and only if the L-series of `f` has sum `a` at
+`2 s`. -/
+theorem LSeriesHasSum_dilateSq_iff {a : ℂ} :
+    LSeriesHasSum ↗f.dilateSq s a ↔ LSeriesHasSum ↗f (2 * s) a := by
+  rw [LSeriesHasSum, LSeriesHasSum, ← (Nat.pow_left_injective two_ne_zero).hasSum_iff
+    fun n hn ↦ term_dilateSq_eq_zero f s hn]
+  exact Iff.of_eq (congrArg (HasSum · a) (funext (term_dilateSq_sq f s)))
 
 /-- **The L-series of a function dilated by squares.** `L(f_□, s) = L(f, 2 s)`. -/
 theorem LSeries_dilateSq : LSeries ↗f.dilateSq s = LSeries ↗f (2 * s) := by
