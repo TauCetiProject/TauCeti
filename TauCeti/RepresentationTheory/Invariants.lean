@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Subrepresentation
+public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Category.ModuleCat.Free
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
@@ -649,6 +650,15 @@ noncomputable def invariantsMap (f : ρ.IntertwiningMap σ) : ρ.invariants →�
 theorem coe_invariantsMap_apply (f : ρ.IntertwiningMap σ) (x : ρ.invariants) :
     (f.invariantsMap x : W) = f (x : V) :=
   (rfl)
+
+/-- Restricting a pulled-back functional to fixed vectors is precomposition by the induced
+map on fixed vectors. No topology, smoothness or averaging is required. -/
+@[simp]
+theorem dualRestrict_dualMap_invariants (f : ρ.IntertwiningMap σ) (l : Module.Dual k W) :
+    ρ.invariants.dualRestrict (f.toLinearMap.dualMap l) =
+      f.invariantsMap.dualMap (σ.invariants.dualRestrict l) := by
+  ext v
+  simp [Submodule.dualRestrict_apply, coe_invariantsMap_apply]
 
 /-- The map induced on invariants by an injective intertwining map is injective. -/
 theorem invariantsMap_injective (f : ρ.IntertwiningMap σ) (hf : Function.Injective f) :
