@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Model
+public import TauCeti.Analysis.HeisenbergModel.SelfDualLattice
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import Mathlib.Topology.Algebra.Group.Quotient
-public import Mathlib.Analysis.Complex.Circle
 import TauCeti.Analysis.Fourier.CompactAbelian
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.Analysis.HeisenbergModel.Wiener
 import TauCeti.MeasureTheory.Integral.AddChar
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.MeasureTheory.Group.Integral
@@ -23,14 +20,12 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 # Theta functionals on a reproducing model
 
 Let `β` be a Heisenberg datum on a locally compact abelian group `W` with a vacuum `e` for a Haar
-measure `μ`, and let `M(β, e)` be its reproducing model, with Heisenberg operators `ϱ x`. A
-homomorphism `φ : I → W` is a *self-dual lattice* of `β`
-(`TauCeti.HeisenbergDatum.IsSelfDualLattice`) when `Λ = φ(I)` is isotropic for `β`, the characters
-`x ↦ β (φ γ) x ²` of `W / Λ` separate points and are pairwise distinct, and `φ` has finite
-preimages of compact sets. When `W / Λ` is moreover compact, fix a right-invariant probability
-measure `ν` on it. A *theta functional* is a bounded linear form `θ` on the model that is invariant
-under the operators `ϱ (φ γ)` and normalised so that the mean of `|θ (ϱ x e)|²` over `x ∈ W / Λ`
-is `1`. This file proves:
+measure `μ`, and let `M(β, e)` be its reproducing model, with Heisenberg operators `ϱ x`. Let
+`φ : I →+ W` be a self-dual lattice of `β` (`TauCeti.HeisenbergDatum.IsSelfDualLattice`, in
+`TauCeti.Analysis.HeisenbergModel.SelfDualLattice`) with `W / Λ` compact, `Λ = φ(I)`, and fix a
+right-invariant probability measure `ν` on `W / Λ`. A *theta functional* is a bounded linear form
+`θ` on the model that is invariant under the operators `ϱ (φ γ)` and normalised so that the mean of
+`|θ (ϱ x e)|²` over `x ∈ W / Λ` is `1`. This file proves:
 
 * *summation*: for bounded forms `ℓ`, `ℓ'` invariant under `ϱ (φ γ)` and `c` the mean of
   `ℓ (ϱ x e) · conj (ℓ' (ϱ x e))`, the series `Σ_γ c · ⟨f', ϱ (φ γ) f⟩` converges absolutely to
@@ -50,9 +45,6 @@ Existence follows by averaging the coefficients `⟨u, ϱ (φ γ) f⟩` over the
 
 ## Main definitions
 
-* `TauCeti.HeisenbergDatum.IsSelfDualLattice`: self-dual lattices of a Heisenberg datum, and
-  `TauCeti.HeisenbergDatum.IsSelfDualLattice.characterFamily`: the characters `x ↦ β (φ γ) x²` of
-  `W / φ(I)`.
 * `TauCeti.ReproducingModel.IsLatticeInvariant`: bounded forms invariant under `ϱ (φ γ)`.
 * `TauCeti.ReproducingModel.IsThetaFunctional`: theta functionals.
 * `TauCeti.ReproducingModel.latticeSum`: the invariant form `f ↦ Σ_γ ⟨u, ϱ (φ γ) f⟩`.
@@ -77,7 +69,6 @@ Adapted from `New.Space.IsRatInvariant`, `New.Space.IsThetaFunctional`,
 `New.Space.IsRatInvariant.quotMean_eq_mul_modelInner`, `New.Space.IsRatInvariant.hasSum_modelInner`,
 `New.Space.exists_isThetaFunctional`, `New.Space.IsThetaFunctional.exists_eq_apply_smul`,
 `New.Space.IsThetaFunctional.eq_smul`, `New.Space.IsThetaFunctional.injective_apply_heisenbergOp`,
-`New.Space.isDualFamily_beta_sq`,
 `New.Space.apply_vecAtPoint_add` and `New.Space.dataInner_eq_quotMean` in
 `src/Lib/Weil/Construction/AdelicRepresentation.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
@@ -104,111 +95,6 @@ open scoped ComplexConjugate ENNReal
 namespace TauCeti
 
 variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] {I : Type*} [AddCommGroup I]
-
-namespace HeisenbergDatum
-
-/-- A **self-dual lattice** of a Heisenberg datum `β`, parametrised by `φ : I →+ W`: the image
-`Λ = φ(I)` is isotropic for `β`, the characters `x ↦ β (φ γ) x ²` of `W` (trivial on `Λ`) have
-common kernel `Λ` and are pairwise distinct, and `φ` has finite preimages of compact sets. -/
-structure IsSelfDualLattice (β : HeisenbergDatum W) (φ : I →+ W) : Prop where
-  /-- `Λ` is isotropic: `β (φ a) (φ b) = 1`. -/
-  apply_eq_one (a b : I) : β (φ a) (φ b) = 1
-  /-- A point on which all the characters `x ↦ β (φ γ) x ²` are trivial lies in `Λ`. -/
-  mem_range_of_forall (x : W) : (∀ γ, β (φ γ) x ^ 2 = 1) → x ∈ φ.range
-  /-- Only the character of `γ = 0` is trivial. -/
-  eq_zero_of_forall (γ : I) : (∀ x, β (φ γ) x ^ 2 = 1) → γ = 0
-  /-- `φ` has finite preimages of compact sets. -/
-  finite_preimage (K : Set W) : IsCompact K → (φ ⁻¹' K).Finite
-
-namespace IsSelfDualLattice
-
-variable {β : HeisenbergDatum W} {φ : I →+ W} (hφ : β.IsSelfDualLattice φ)
-include hφ
-
-/-- The characters `x ↦ β (φ γ) x ²` are trivial on `Λ`. -/
-theorem sq_apply_add (γ : I) (x v : W) (hv : v ∈ φ.range) :
-    β (φ γ) (x + v) ^ 2 = β (φ γ) x ^ 2 := by
-  obtain ⟨a, rfl⟩ := hv
-  rw [map_add_right, hφ.apply_eq_one, mul_one]
-
-/-- The lattice `Λ = φ(I)` is closed: it is the common kernel of the continuous characters
-`x ↦ β (φ γ) x ²`. -/
-theorem isClosed_range : IsClosed (φ.range : Set W) := by
-  have h : (φ.range : Set W) = ⋂ γ, {x | β (φ γ) x ^ 2 = 1} := by
-    ext x
-    refine ⟨?_, fun hx ↦ hφ.mem_range_of_forall x (Set.mem_iInter.1 hx)⟩
-    rintro ⟨a, rfl⟩
-    exact Set.mem_iInter.2 fun γ ↦ by simp [hφ.apply_eq_one]
-  rw [h]
-  exact isClosed_iInter fun γ ↦ isClosed_eq ((β.continuous_apply_apply continuous_const
-    continuous_id).pow 2) continuous_const
-
-/-! ### The characters of `W / φ(I)` -/
-
-/-- The character `x ↦ β (φ γ) x²`, read at a representative of the class of `x`. -/
-@[simp]
-theorem sq_apply_out_mk (γ : I) (x : W) :
-    β (φ γ) (Quotient.out (x : W ⧸ φ.range)) ^ 2 = β (φ γ) x ^ 2 :=
-  QuotientAddGroup.apply_out_mk (f := fun y ↦ β (φ γ) y ^ 2) (hφ.sq_apply_add γ) x
-
-/-- The character `q ↦ β (φ γ) x²` of `W / φ(I)`, `x` a representative of `q`; a helper for
-`characterFamily`. -/
-private def character (γ : I) : AddChar (W ⧸ φ.range) Circle where
-  toFun q := ⟨β (φ γ) (Quotient.out q) ^ 2, by simp [Submonoid.unitSphere]⟩
-  map_zero_eq_one' := Circle.ext <| by
-    simpa [← QuotientAddGroup.mk_zero] using hφ.sq_apply_out_mk γ 0
-  map_add_eq_mul' q r := by
-    have h : q + r = ((Quotient.out q + Quotient.out r : W) : W ⧸ φ.range) := by
-      rw [← QuotientAddGroup.add_mk_eq_mk_out_add, QuotientAddGroup.out_eq']
-    have key : β (φ γ) (Quotient.out (q + r)) ^ 2 =
-        β (φ γ) (Quotient.out q) ^ 2 * β (φ γ) (Quotient.out r) ^ 2 := by
-      rw [h, hφ.sq_apply_out_mk, β.map_add_right, mul_pow]
-    exact Circle.ext key
-
-/-- The value of the character of `γ` at `q` is `β (φ γ) x²`, `x` the representative of `q`. -/
-@[simp]
-private theorem coe_character_apply (γ : I) (q : W ⧸ φ.range) :
-    (hφ.character γ q : ℂ) = β (φ γ) (Quotient.out q) ^ 2 :=
-  (rfl)
-
-/-- The characters `q ↦ β (φ γ) x²` of `W / φ(I)`, `x` a representative of `q`, as a family
-indexed by the group `I`. -/
-def characterFamily : AddChar I (AddChar (W ⧸ φ.range) Circle) where
-  toFun := hφ.character
-  map_zero_eq_one' := DFunLike.ext _ _ fun q ↦ Circle.ext <| by simp
-  map_add_eq_mul' a b := DFunLike.ext _ _ fun q ↦ Circle.ext <| by
-    simp [β.map_add_left, mul_pow]
-
-/-- The value of the character of `γ` at `q` is `β (φ γ) x²`, `x` the representative of `q`. -/
-@[simp]
-theorem coe_characterFamily_apply (γ : I) (q : W ⧸ φ.range) :
-    (hφ.characterFamily γ q : ℂ) = β (φ γ) (Quotient.out q) ^ 2 :=
-  (rfl)
-
-/-- The characters of `W / φ(I)` are continuous. -/
-theorem continuous_characterFamily_apply (γ : I) :
-    Continuous (hφ.characterFamily γ) :=
-  (QuotientAddGroup.continuous_apply_out
-    ((β.continuous_apply_apply continuous_const continuous_id).pow 2)
-    (hφ.sq_apply_add γ)).subtype_mk _
-
-/-- The characters of `W / φ(I)` separate points. -/
-theorem eq_zero_of_forall_characterFamily_eq_one (q : W ⧸ φ.range)
-    (hq : ∀ γ, hφ.characterFamily γ q = 1) : q = 0 := by
-  rw [← QuotientAddGroup.out_eq' q, QuotientAddGroup.eq_zero_iff]
-  exact hφ.mem_range_of_forall _ fun γ ↦ by simpa [Circle.ext_iff] using hq γ
-
-/-- The characters of `W / φ(I)` are pairwise distinct. -/
-theorem injective_characterFamily : Function.Injective hφ.characterFamily := by
-  intro a b hab
-  refine sub_eq_zero.1 (hφ.eq_zero_of_forall _ fun x ↦ ?_)
-  have h : β (φ a) x ^ 2 = β (φ b) x ^ 2 := by
-    simpa [Circle.ext_iff, hφ.sq_apply_out_mk] using DFunLike.congr_fun hab (x : W ⧸ φ.range)
-  rw [map_sub, β.map_sub_left, mul_pow, h, ← mul_pow, β.apply_mul_apply_swap, one_pow]
-
-end IsSelfDualLattice
-
-end HeisenbergDatum
 
 namespace ReproducingModel
 
@@ -251,6 +137,16 @@ theorem apply_heisenbergRep (hℓ : IsLatticeInvariant φ ℓ) (γ : I) (v : Rep
     ℓ (heisenbergRep (φ γ) v) = ℓ v :=
   hℓ γ v
 
+/-- The sum of two forms invariant under the lattice is invariant under the lattice. -/
+theorem add (hℓ : IsLatticeInvariant φ ℓ) (hℓ' : IsLatticeInvariant φ ℓ') :
+    IsLatticeInvariant φ (ℓ + ℓ') :=
+  isLatticeInvariant_iff.2 fun γ v ↦ by
+    simp [hℓ.apply_heisenbergRep, hℓ'.apply_heisenbergRep]
+
+/-- A scalar multiple of a form invariant under the lattice is invariant under the lattice. -/
+theorem smul (hℓ : IsLatticeInvariant φ ℓ) (c : ℂ) : IsLatticeInvariant φ (c • ℓ) :=
+  isLatticeInvariant_iff.2 fun γ v ↦ by simp [hℓ.apply_heisenbergRep]
+
 /-- **Quasi-periodicity**: for a form invariant under the lattice,
 `ℓ (ϱ (x + φ γ) v) = β x (φ γ) · ℓ (ϱ x v)`. -/
 theorem apply_heisenbergRep_add (hℓ : IsLatticeInvariant φ ℓ) (γ : I) (x : W)
@@ -281,8 +177,9 @@ theorem continuous_apply_mul_conj (hℓ : IsLatticeInvariant φ ℓ) (hℓ' : Is
         (ℓ'.continuous.comp (heisenbergRep.continuous_apply_apply continuous_id continuous_const))))
     (hℓ.apply_mul_conj_add hℓ' f f')
 
-variable [LocallyCompactSpace W] [BorelSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)}
-  [IsFiniteMeasure ν] [ν.IsAddRightInvariant]
+variable [LocallyCompactSpace W] [OpensMeasurableSpace (W ⧸ φ.range)]
+  [MeasurableAdd (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)} [IsFiniteMeasure ν]
+  [ν.IsAddRightInvariant]
 
 /-- **The mean of an invariant pair of forms**: for forms `ℓ`, `ℓ'` invariant under the lattice
 `φ(I)` and a finite right-invariant measure on `W / φ(I)`, the mean over `W / φ(I)` of
@@ -368,11 +265,13 @@ theorem isLatticeInvariant_latticeSum (hφ : ∀ K, IsCompact K → (φ ⁻¹' K
 
 /-! ### The summation formula -/
 
-variable [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)}
-  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+variable [CompactSpace (W ⧸ φ.range)] [OpensMeasurableSpace (W ⧸ φ.range)]
+  [MeasurableAdd (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)} [IsProbabilityMeasure ν]
+  [ν.IsAddRightInvariant]
 
-omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)]
-  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] in
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)]
+  [OpensMeasurableSpace (W ⧸ φ.range)] [MeasurableAdd (W ⧸ φ.range)] [IsProbabilityMeasure ν]
+  [ν.IsAddRightInvariant] in
 /-- The mean of `ℓ (ϱ x f) · conj (ℓ (ϱ x f))` is the mean of `‖ℓ (ϱ x f)‖²`, as a complex
 number. -/
 theorem integral_mul_conj_self (ℓ : ReproducingModel β μ e →L[ℂ] ℂ) (f : ReproducingModel β μ e) :
@@ -426,7 +325,7 @@ theorem isThetaFunctional_smul (hφ : β.IsSelfDualLattice φ) (hℓ : IsLattice
       simpa using h'
   have hm_pos := (integral_nonneg fun _ ↦ by positivity).lt_of_ne' hm
   refine
-    { isLatticeInvariant := isLatticeInvariant_iff.2 fun γ v ↦ by simp [hℓ.apply_heisenbergRep],
+    { isLatticeInvariant := hℓ.smul _,
       integral_norm_sq_eq_one := ?_ }
   simp only [_root_.smul_apply, smul_eq_mul, norm_mul, mul_pow, norm_inv,
     Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), inv_pow,
@@ -471,16 +370,18 @@ namespace IsThetaFunctional
 
 variable {ℓ θ : ReproducingModel β μ e →L[ℂ] ℂ}
 
-omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)]
-  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] in
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)]
+  [OpensMeasurableSpace (W ⧸ φ.range)] [MeasurableAdd (W ⧸ φ.range)] [IsProbabilityMeasure ν]
+  [ν.IsAddRightInvariant] in
 /-- For a theta functional `θ`, the mean of `θ (ϱ x e) · conj (θ (ϱ x e))` is `1`. -/
 theorem integral_mul_conj_eq_one (hθ : IsThetaFunctional φ ν θ) :
     ∫ q, θ (heisenbergRep (Quotient.out q) vacuum) *
       conj (θ (heisenbergRep (Quotient.out q) vacuum)) ∂ν = 1 := by
   rw [integral_mul_conj_self, hθ.integral_norm_sq_eq_one, Complex.ofReal_one]
 
-omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)]
-  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] in
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)]
+  [OpensMeasurableSpace (W ⧸ φ.range)] [MeasurableAdd (W ⧸ φ.range)] [IsProbabilityMeasure ν]
+  [ν.IsAddRightInvariant] in
 /-- A theta functional is nonzero. -/
 theorem ne_zero (hθ : IsThetaFunctional φ ν θ) : θ ≠ 0 := by
   rintro rfl
