@@ -109,39 +109,31 @@ theorem transvectionSubgroup_subgroupOf_smul {H : Subgroup (V ≃ₗ[K] V)}
     (transvectionSubgroup Q (map_rep_eq_zero (g • p))).subgroupOf H =
       MulAut.conj g • (transvectionSubgroup Q (map_rep_eq_zero p)).subgroupOf H := by
   ext x
-  rw [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
-    Subgroup.mem_subgroupOf,
-    transvectionSubgroup_rep_smul (hH g.property) ((mem_singularPointsSubMulAction_iff _).mp
-      p.property),
-    Subgroup.mem_pointwise_smul_iff_inv_smul_mem]
   -- Both sides say that `g⁻¹ * x * g` lies in the root subgroup of `p`.
-  simp only [← map_inv, MulAut.smul_def, MulAut.conj_apply, Subgroup.coe_mul, Subgroup.coe_inv]
+  simp [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
+    transvectionSubgroup_rep_smul (hH g.property)
+      ((mem_singularPointsSubMulAction_iff _).mp p.property)]
 
 /-- **The root subgroups of the singular points generate the elementary orthogonal group.** -/
 theorem iSup_transvectionSubgroup_subgroupOf :
     ⨆ p : singularPointsSubMulAction (elementaryOrthogonalGroup_le_orthogonalGroup (Q := Q)),
       (transvectionSubgroup Q (map_rep_eq_zero p)).subgroupOf (elementaryOrthogonalGroup Q) =
         ⊤ := by
-  refine eq_top_iff.mpr fun g _ => ?_
-  -- Every Eichler transvection lies in the image of the join in the linear automorphisms.
-  have h : elementaryOrthogonalGroup Q ≤
-      (⨆ p : singularPointsSubMulAction (elementaryOrthogonalGroup_le_orthogonalGroup (Q := Q)),
-        (transvectionSubgroup Q (map_rep_eq_zero p)).subgroupOf
-          (elementaryOrthogonalGroup Q)).map (elementaryOrthogonalGroup Q).subtype := by
-    refine elementaryOrthogonalGroup_le_iff.mpr fun u w hu huw => ?_
-    rcases eq_or_ne u 0 with rfl | hu₀
-    · -- The transvections of the zero vector are trivial.
-      rw [(Subgroup.eq_bot_iff_forall _).mp transvectionSubgroup_zero _
-        (transvection_mem_transvectionSubgroup hu huw)]
-      exact one_mem _
-    · refine ⟨⟨transvection Q hu huw, transvection_mem_elementaryOrthogonalGroup hu huw⟩, ?_, rfl⟩
-      refine Subgroup.mem_iSup_of_mem
-        ⟨Projectivization.mk K u hu₀, (mem_singularPointsSubMulAction_iff _).mpr
-          ((mk_mem_singularPoints_iff hu₀).mpr hu)⟩ ?_
-      rw [Subgroup.mem_subgroupOf, transvectionSubgroup_rep_mk hu hu₀]
-      exact transvection_mem_transvectionSubgroup hu huw
-  obtain ⟨x, hx, hxg⟩ := h g.property
-  rwa [← Subtype.ext hxg]
+  -- It suffices to compare the images in the linear automorphisms, where `⊤` becomes `EO(Q)`.
+  refine Subgroup.map_injective (elementaryOrthogonalGroup Q).subtype_injective ?_
+  simp only [Subgroup.map_iSup, ← MonoidHom.range_eq_map, Subgroup.range_subtype,
+    Subgroup.map_subgroupOf_eq_of_le (transvectionSubgroup_le_elementaryOrthogonalGroup _)]
+  refine le_antisymm (iSup_le fun p => transvectionSubgroup_le_elementaryOrthogonalGroup _) ?_
+  -- `EO(Q)` is the join of the root subgroups of all singular vectors `u`. For `u = 0` the root
+  -- subgroup is trivial; otherwise it is the root subgroup of the singular point `[u]`.
+  refine elementaryOrthogonalGroup_eq_iSup.trans_le (iSup₂_le fun u hu => ?_)
+  rcases eq_or_ne u 0 with rfl | hu₀
+  · exact transvectionSubgroup_zero.trans_le bot_le
+  · exact (transvectionSubgroup_rep_mk hu hu₀).ge.trans (le_iSup
+      (fun p : singularPointsSubMulAction (elementaryOrthogonalGroup_le_orthogonalGroup (Q := Q)) =>
+        transvectionSubgroup Q (map_rep_eq_zero p))
+      ⟨Projectivization.mk K u hu₀, (mem_singularPointsSubMulAction_iff _).mpr
+        ((mk_mem_singularPoints_iff hu₀).mpr hu)⟩)
 
 variable (Q) in
 /-- **The Iwasawa structure of the elementary orthogonal group on the singular points**: to a
@@ -178,10 +170,8 @@ theorem isPretransitive_singularPointsSubMulAction
     (map_rep_eq_zero p) (map_rep_eq_zero q) (p : ℙ K V).rep_ne_zero (q : ℙ K V).rep_ne_zero
   refine ⟨⟨g, hEH hg⟩, Subtype.ext ?_⟩
   -- The action on the invariant subset is the action on projective space; there, `g` maps the
-  -- representative of `p` to that of `q`.
-  rw [SubMulAction.val_smul, Subgroup.smul_def, Subgroup.coe_mk, ← (p : ℙ K V).mk_rep,
-    Projectivization.smul_mk]
-  simp only [LinearEquiv.smul_def, hgpq, Projectivization.mk_rep]
+  -- class of the representative of `p` to the class of its image, the representative of `q`.
+  simpa [hgpq] using Projectivization.smul_mk (K := K) g (p : ℙ K V).rep_ne_zero
 
 /-- If the polar form of `Q` is nondegenerate and `Q` vanishes on a subspace of dimension at least
 two, then the elementary orthogonal group is nontrivial: for linearly independent vectors `e`, `e'`
