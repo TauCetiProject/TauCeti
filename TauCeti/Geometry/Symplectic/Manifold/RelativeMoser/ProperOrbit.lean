@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Instances.RealVectorSpace
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
@@ -29,8 +30,8 @@ closed two-forms `θ` on `Y` and `σ₂` on `M₂`, and let `Ψ` be a partial di
 `M₂` with invariant source, commuting with the action, whose differential at a point `y₀` carries
 `σ₂` to `θ` on the full tangent space, with `θ` nondegenerate at `y₀`. When the orbit of `y₀` has
 an equivariant fibre-scaling homotopy, `Ψ` can be corrected to an equivariant partial
-diffeomorphism which agrees with `Ψ` along the orbit of `y₀` and pulls `σ₂` back to `θ` on a whole
-invariant neighbourhood of that orbit
+diffeomorphism which agrees with `Ψ` along the orbit of `y₀`, and to first order at `y₀`, and pulls
+`σ₂` back to `θ` on a whole invariant neighbourhood of that orbit
 (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq`). The model
 case is the associated bundle `Y = G ×_K Z` of a linear representation `Z` of a closed subgroup
 `K`, with `y₀ = [1, 0]` and the fibre scaling `[g, z] ↦ [g, t • z]` of
@@ -52,9 +53,10 @@ moreover prescribes the differential at `x₁`. Here neither averaging nor a cut
   time `0` and the identity at time `1`, fixes the orbit at all times, and commutes with the action.
   On an invariant open neighbourhood `W` of the orbit stable under `S`, its homotopy operator
   `β = h (S^* Δ)` (`TauCeti.homotopyOperator`) of the closed invariant form `Δ = Ψ^* σ₂ - θ` is a
-  primitive of `Δ`, since `Δ` vanishes along the orbit, onto which `S` retracts. It vanishes along
-  the orbit, where `S` is stationary in time, and it is invariant because `S` is equivariant
-  (`TauCeti.exists_relative_primitive_of_homotopy`).
+  primitive of `Δ`, since `Δ` vanishes along the orbit, onto which `S` retracts. It vanishes to
+  first order along the orbit, where `S` is stationary in time, and it is invariant because `S` is
+  equivariant (`TauCeti.exists_relative_primitive_of_homotopy`). So the Moser flow fixes the orbit
+  with identity differential there.
 * **The flow domain.** Moser's argument then runs on the domain of the uncut Moser flow
   (`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_opens`), which is open,
   contains the zeros of `β` and is invariant under every symmetry of the data. The neighbourhood
@@ -136,7 +138,8 @@ omit [FiniteDimensional ℝ EY] [J.Boundaryless] [T2Space Y] in
 diffeomorphism of the open submanifold `Ψ.source` of `Y` pulling `Ψ^* σ₂` back to `θ` on its
 source. Read in `Y` (`PartialDiffeomorph.liftOpens`) and composed with `Ψ`, it is a partial
 diffeomorphism from `Y` to `M₂` with source `Φ'.source`, equal to `Ψ ∘ Φ'` there, which pulls `σ₂`
-back to `θ` on its source. -/
+back to `θ` on its source, and which has the differential of `Ψ` at each fixed point of `Φ'` where
+`Φ'` has identity differential. -/
 private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwoForm I₂ M₂}
     (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞)
     (hΨS : ContMDiff J I₂ ∞ (Ψ ∘ (Subtype.val : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) → Y)))
@@ -146,6 +149,8 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val x) :
     (∀ y, y ∈ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source ↔ ∃ x ∈ Φ'.source, (x : Y) = y) ∧
       (∀ x ∈ Φ'.source, (Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ x = Ψ (Φ' x)) ∧
+      (∀ x ∈ Φ'.source, Φ' x = x → mfderiv J J Φ' x = ContinuousLinearMap.id ℝ (TangentSpace J x) →
+        mfderiv J I₂ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ) x = mfderiv J I₂ Ψ x) ∧
       IsSymplecticMapOn θ σ₂ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ)
         ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source := by
   set Λ := Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩
@@ -159,7 +164,17 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
     rw [mem_preimage, hΛ]
     exact (Φ' x).property
   refine ⟨fun y ↦ hsrcΦ.trans hΛs, fun x _ ↦ by rw [PartialDiffeomorph.coe_trans,
-    Function.comp_apply, hΛ], isSymplecticMapOn_iff.2 fun y hy v w ↦ ?_⟩
+    Function.comp_apply, hΛ], fun x hx hfix hid ↦ ?_, isSymplecticMapOn_iff.2 fun y hy v w ↦ ?_⟩
+  · -- At a fixed point of `Φ'`, the chain rule leaves the differential of `Λ`, which is that of
+    -- `Φ'`, the identity.
+    have hΛx : Λ x = x := by rw [hΛ, hfix]
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    rw [PartialDiffeomorph.coe_trans, mfderiv_comp_apply (x : Y)
+      (Ψ.mdifferentiableAt (by simp) (by rw [hΛx]; exact x.property))
+      (Λ.mdifferentiableAt (by simp) (hΛs.2 ⟨x, hx, rfl⟩)), hΛx]
+    have h := Φ'.mfderiv_liftOpens_apply_coe ⟨x₀⟩ ⟨x₀⟩ x v
+    rw [hid] at h
+    exact congrArg (mfderiv J I₂ Ψ x) h
   obtain ⟨x, hx, rfl⟩ := hΛs.1 (hsrcΦ.1 hy)
   have hΨx : Λ x ∈ Ψ.source := by
     rw [hΛ]
@@ -188,8 +203,8 @@ source, commuting with the action, whose differential at a point `y₀` of its s
 smooth equivariant fibre-scaling homotopy `S`: `S 1` is the identity, `S 0` maps `Y` into the orbit
 of `y₀`, every `S t` fixes `y₀`, and arbitrarily small neighbourhoods of `y₀` are stable under
 `S t` for `t ∈ [0, 1]`. Then there is a `G`-equivariant partial diffeomorphism `Φ` from `Y` to
-`M₂` with invariant source, which contains the orbit of `y₀` and agrees with `Ψ` there, and which
-pulls `σ₂` back to `θ` on its whole source. -/
+`M₂` with invariant source, which contains the orbit of `y₀` and agrees with `Ψ` there, has the
+differential of `Ψ` at `y₀`, and pulls `σ₂` back to `θ` on its whole source. -/
 theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     {θ : SmoothTwoForm J Y} (hθ : θ.IsClosed) (hθG : ∀ g : G, mpullback J J (g • ·) θ.val = θ.val)
     {σ₂ : SmoothTwoForm I₂ M₂} (hσ₂ : σ₂.IsClosed)
@@ -206,6 +221,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
       ∀ y ∈ W₀, ∀ t ∈ Icc (0 : ℝ) 1, S t y ∈ W₀) :
     ∃ Φ : PartialDiffeomorph J I₂ Y M₂ ∞,
       (∀ g : G, g • y₀ ∈ Φ.source ∧ Φ (g • y₀) = Ψ (g • y₀)) ∧
+      mfderiv J I₂ Φ y₀ = mfderiv J I₂ Ψ y₀ ∧
       (∀ g : G, ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
       IsSymplecticMapOn θ σ₂ Φ Φ.source := by
   -- Work on the open submanifold `S₀` of `Y`, the source of `Ψ`, with the forms `θ` and `Ψ^* σ₂`.
@@ -226,9 +242,9 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hσSG (g : G) : mpullback J J (gS g) σS.val = σS.val :=
     (mpullback_smul_subtype_source hθG hσ₂G Ψ hΨS hΨG g (hS₀ g)).2
   have hθSG' (g : G) : SmoothForm.mpullback (gS g) (gS g).contMDiff θS = θS :=
-    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hθSG g))
+    (SmoothForm.mpullback_eq_self_iff _).2 (hθSG g)
   have hσSG' (g : G) : SmoothForm.mpullback (gS g) (gS g).contMDiff σS = σS :=
-    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hσSG g))
+    (SmoothForm.mpullback_eq_self_iff _).2 (hσSG g)
   have hgg (g : G) (x : S₀) : gS g⁻¹ (gS g x) = x := Subtype.ext (by rw [hgS, hgS, inv_smul_smul])
   -- The path `θ + s (Ψ^* σ₂ - θ)` is nondegenerate at `y₀`, where `Ψ^* σ₂ = θ`, and its
   -- nondegeneracy is invariant.
@@ -250,10 +266,10 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
       (by rw [map_add, map_smul, map_sub, hθSG', hσSG']) x
   -- A neighbourhood of `y₀` in `Y` on which the path is nondegenerate, and inside it a smaller
   -- one `W₀` stable under the homotopy.
-  obtain ⟨NS, hNS, hx₀NS, hndNS⟩ := exists_isOpen_forall_nondegenerate (σ₀ := θS) (σ₁ := σS)
-    (isCompact_singleton (x := x₀)) fun x hx s _ ↦ (mem_singleton_iff.1 hx) ▸ hnd₀ s
+  set NS : Set S₀ := {x | ∀ s ∈ Icc (0 : ℝ) 1, ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate}
   obtain ⟨W₀, hW₀, hy₀W₀, hW₀N, hW₀S⟩ := hSnhds _
-    ((S₀.isOpen.isOpenMap_subtypeVal NS hNS).mem_nhds ⟨x₀, hx₀NS (mem_singleton x₀), rfl⟩)
+    ((S₀.isOpen.isOpenMap_subtypeVal NS (isOpen_setOf_forall_nondegenerate θS σS)).mem_nhds
+      ⟨x₀, fun s _ ↦ hnd₀ s, rfl⟩)
   -- Its saturation `W` is open, invariant, stable under the homotopy and inside the source of `Ψ`.
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
   set W : Set Y := (univ : Set G) • W₀
@@ -279,7 +295,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     obtain ⟨g, hg⟩ := (hW _).1 hx
     obtain ⟨x', hx', hxx'⟩ := hW₀N hg
     have h : x' = gS g x := Subtype.ext (by rw [hxx', hgS])
-    exact (hndG g x s).1 (h ▸ hndNS x' hx' s hs)
+    exact (hndG g x s).1 (h ▸ hx' s hs)
   -- The homotopy restricts to `W'`, where it gives an invariant primitive of `Ψ^* σ₂ - θ`. By its
   -- definition, the value of `SW` is `S t` of the underlying point of `Y`.
   let SW : W' × Icc (0 : ℝ) 1 → W' := fun p ↦
@@ -303,19 +319,25 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hxg (g : G) : gS g x₀ ∈ W' := by
     rw [hW', hgS]
     exact (hWG g y₀).2 ((hW y₀).2 ⟨1, by rwa [one_smul]⟩)
-  have hβxg (g : G) : β.val ⟨gS g x₀, hxg g⟩ = 0 :=
-    hβ0 _ fun t ↦ Subtype.ext (Subtype.ext (by rw [hSWv, hgS, hSG, hSy₀]))
+  have hβxg (g : G) := hβ0 ⟨gS g x₀, hxg g⟩ fun t ↦
+    Subtype.ext (Subtype.ext (by rw [hSWv, hgS, hSG, hSy₀]))
   -- Moser's argument on the domain of the flow, in `W'`.
-  obtain ⟨Φ', -, -, hΦ'K, hΦ'σ, -, hΦ'G⟩ :=
+  obtain ⟨Φ', -, -, hΦ'K, hΦ'σ, hΦ'd, hΦ'G⟩ :=
     exists_partialDiffeomorph_fix_mpullback_eq_of_opens W' hθSc (β := β) hdβ hnd'
   -- The required map is `Ψ ∘ Φ'`, with `Φ'` read as a partial diffeomorphism of `Y`.
-  obtain ⟨hsrcΦ, hΦv, hΦσ⟩ := trans_liftOpens_spec Ψ hΨS Φ' x₀ hΦ'σ
-  refine ⟨_, fun g ↦ ?_, fun g y hy ↦ ?_, hΦσ⟩
+  obtain ⟨hsrcΦ, hΦv, hΦd, hΦσ⟩ := trans_liftOpens_spec Ψ hΨS Φ' x₀ hΦ'σ
+  refine ⟨_, fun g ↦ ?_, ?_, fun g y hy ↦ ?_, hΦσ⟩
   · -- `Φ'` fixes the orbit of `y₀`, a zero set of `β`.
-    obtain ⟨hs, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g)
+    obtain ⟨hs, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g).1
     have hy : g • y₀ = (gS g x₀ : Y) := (hgS g x₀).symm
     refine ⟨(hsrcΦ _).2 ⟨_, hs, hy.symm⟩, ?_⟩
     rw [hy, hΦv _ hs, hfix]
+  · -- `Φ'` fixes `y₀` with identity differential, since `β` has zero first jet there.
+    have hx₀W' : x₀ ∈ W' := (hW y₀).2 ⟨1, by rwa [one_smul]⟩
+    obtain ⟨hβ₀, hjet⟩ := hβ0 ⟨x₀, hx₀W'⟩ fun t ↦ Subtype.ext (Subtype.ext (hSy₀ t))
+    obtain ⟨hs, -, hfix⟩ := hΦ'K ⟨x₀, hx₀W'⟩ hβ₀
+    exact hΦd x₀ hs hfix (hΦ'd ⟨x₀, hx₀W'⟩ hβ₀ (hjet.hasFDerivAt (by
+      rw [ModelWithCorners.Boundaryless.range_eq_univ]; exact univ_mem)))
   · -- `Φ'` commutes with the action, since the data are invariant.
     obtain ⟨x, hx, rfl⟩ := (hsrcΦ y).1 hy
     have hcomm (z : W') (t : Icc (0 : ℝ) 1) :
@@ -390,7 +412,7 @@ theorem exists_partialDiffeomorph_of_eval₂_eq_of_homotopy {σ₁ : SmoothTwoFo
   have hndθ : (θ.bilinFormAt y₀).Nondegenerate :=
     (nondegenerate_bilinFormAt_mpullback_iff hΦ₁ σ₁ ⟨hinv.injective, hinv.surjective⟩).2 hnd
   -- Moser's argument along the orbit of `y₀` corrects `Φ₂` to `Ψ` with `Ψ^* σ₂ = θ`.
-  obtain ⟨Ψ, hΨ0, hΨG, hΨσ⟩ := exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
+  obtain ⟨Ψ, hΨ0, -, hΨG, hΨσ⟩ := exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     (I := I) (hσ₁.mpullback _ _) hθG hσ₂ hG₂ Φ₂ hs₂ (fun g y _ ↦ hΦ₂G g y) h₂ hndθ
     (fun v w ↦ by rw [SmoothForm.eval₂_mpullback]; exact heq v w) S hS hS1 hS0 hSG hSy₀ hSnhds
   have h0 := hΨ0 1
@@ -465,6 +487,7 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
   have := BalancedProduct.contMDiffSMul_rightTranslation (K := K) (Z := EZ) (I := I)
     (IZ := 𝓘(ℝ, EZ)) (F := F)
   have : ContinuousSMul K EZ := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) ∞
+  have := ContinuousConstSMul.smulCommClass_real K EZ
   have := ContMDiffSMul.contMDiffConstSMul I
     (I' := 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))) (G := G)
     (M := BalancedProduct K K.RightTranslation EZ) (n := ∞)

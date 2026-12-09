@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Fibre scaling on the associated bundle `G ×_K V`
@@ -19,7 +18,8 @@ associated to `V`, and its fibres can be scaled: for a real `t`, the map
 
 `[g, v] ↦ [g, t • v]` (`TauCeti.BalancedProduct.fiberScaling`)
 
-is well defined because `K` acts linearly. It commutes with the action of `G`
+is well defined because the action of `K` commutes with real scalars, as an action by continuous
+additive maps does (`ContinuousConstSMul.smulCommClass_real`). It commutes with the action of `G`
 (`TauCeti.BalancedProduct.fiberScaling_smul`), it is the identity for `t = 1`
 (`TauCeti.BalancedProduct.fiberScaling_one`), scaling by `s` after `t` is scaling by `s * t`
 (`TauCeti.BalancedProduct.fiberScaling_fiberScaling`), it fixes the zero section `[g, 0]`
@@ -53,15 +53,14 @@ open scoped Manifold ContDiff
 namespace TauCeti.BalancedProduct
 
 variable {G : Type*} [Group G] {K : Subgroup G} {V : Type*} [NormedAddCommGroup V]
-  [NormedSpace ℝ V] [DistribMulAction K V] [ContinuousConstSMul K V]
+  [NormedSpace ℝ V] [MulAction K V] [SMulCommClass K ℝ V]
 
 variable (K) in
 /-- **Fibre scaling** of the associated bundle `G ×_K V`: the map `[g, v] ↦ [g, t • v]`, well
-defined because `K` acts linearly on `V`. -/
+defined because the action of `K` on `V` commutes with real scalars. -/
 def fiberScaling (t : ℝ) : BalancedProduct K K.RightTranslation V →
     BalancedProduct K K.RightTranslation V :=
-  mapRight (fun v : V ↦ t • v) fun k v ↦
-    ((ContinuousConstSMul.smulCommClass_real K V).smul_comm k t v).symm
+  mapRight (fun v : V ↦ t • v) fun k v ↦ (smul_comm k t v).symm
 
 /-- Fibre scaling sends `[g, v]` to `[g, t • v]`. -/
 @[simp]
@@ -102,6 +101,7 @@ theorem exists_fiberScaling_zero_eq_smul (y : BalancedProduct K K.RightTranslati
 fibre scaling by every `t ∈ [0, 1]`: the image of `O × B` for a neighbourhood `O` of `1` in `G`
 and a ball `B` about `0` in `V`. -/
 theorem exists_isOpen_subset_fiberScaling_mem [TopologicalSpace G] [IsTopologicalGroup G]
+    [ContinuousConstSMul K V]
     {U : Set (BalancedProduct K K.RightTranslation V)}
     (hU : U ∈ nhds (mk K (K.toRightTranslation 1) (0 : V))) :
     ∃ W₀ : Set (BalancedProduct K K.RightTranslation V), IsOpen W₀ ∧

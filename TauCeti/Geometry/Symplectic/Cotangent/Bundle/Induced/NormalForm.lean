@@ -10,7 +10,7 @@ import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.FiberScaling
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
-import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Homotopy
+import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.ProperOrbit
 import TauCeti.Logic.Equiv.PartialEquiv
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -61,10 +61,12 @@ The proof has two steps.
   `Ψ [g, 0, 0] = g • p` and `Ψ^* σ = Ω` along the zero orbit. The fibre scaling
   `([g, z], t) ↦ [g, t • z]` (`TauCeti.BalancedProduct.fiberScaling`) is a `G`-equivariant
   deformation retraction of `Y` onto the zero orbit, so the homotopy operator turns it into a
-  `G`-invariant primitive of `Ψ^* σ - Ω`, with no averaging over `G`. Moser's argument with this
-  primitive (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy`)
-  corrects `Ψ` to an equivariant partial diffeomorphism pulling `σ` back to `Ω` on its whole
-  invariant source; its inverse is the normal form as a map into the model.
+  `G`-invariant primitive of `Ψ^* σ - Ω` with zero first jet along that orbit, with no averaging
+  over `G`. Moser's argument with this primitive
+  (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq`) corrects
+  `Ψ`, to first order along the zero orbit, to an equivariant partial diffeomorphism pulling `σ`
+  back to `Ω` on its whole invariant source; its inverse is the normal form as a map into the
+  model.
 * **Matching the moment maps.** The maps `μ_Y ∘ Φ` and `μ` are both moment maps of the action for
   `σ` on the source of `Φ`, since `Φ` is equivariant and symplectic, so their components differ by
   functions with zero differential. Both take the value `ν` at `p`, so they agree on the connected
@@ -200,37 +202,38 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
   -- The local model is Hausdorff since `K` acts continuously on the fibre, and `K` acts linearly.
   have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have := smulCommClass_real_of_continuousConstSMul K (StrongDual ℝ 𝔪 × V)
+  have := ContinuousConstSMul.smulCommClass_real K (StrongDual ℝ 𝔪 × V)
   set y₀ := BalancedProduct.mk K (K.toRightTranslation (1 : G)) (0 : StrongDual ℝ 𝔪 × V)
   have hmk (g : G) : BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) =
       g • y₀ := by
     rw [BalancedProduct.smul_mk_toRightTranslation, mul_one]
-  -- The tube `Ψ`, smooth on all of `Y`, matching `Ω` with `σ` as full tensors along the zero orbit.
-  obtain ⟨U, Ψ, -, h0U, -, hsource, hΨ, hΨG, hΨp, hΨd, hΨσ⟩ :=
+  -- The tube `Ψ`, matching `Ω` with `σ` as full tensors along the zero orbit.
+  obtain ⟨U, Ψ, -, h0U, -, hsource, -, hΨG, hΨp, hΨd, hΨσ⟩ :=
     exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm (hf := hf)
       (hfK := hfK) (hσK := hσK) (hμ := hμ) hσ hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   have hΨs (g : G) (y) (hy : y ∈ Ψ.source) : g • y ∈ Ψ.source := by
     obtain ⟨h, z, hz, rfl⟩ := hsource ▸ hy
     exact hsource ▸ ⟨g * h, z, hz, BalancedProduct.smul_mk_toRightTranslation g h z⟩
-  have hy₀ : Ψ y₀ = p := by rw [← one_smul G y₀, ← hmk, hΨp, one_smul]
-  -- The fibre scaling `S`, a `G`-equivariant deformation retraction onto the zero orbit, along
-  -- which `Ψ` is symplectic.
-  set S := fun q : BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) × Icc (0 : ℝ) 1 ↦
-    BalancedProduct.fiberScaling (q.2 : ℝ) q.1
-  have hS₀ : (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).IsSymplecticMapOn
-      σ Ψ (range fun y ↦ S (y, 0)) := SmoothTwoForm.isSymplecticMapOn_iff.2 fun _ hy ↦ by
-    obtain ⟨g, rfl⟩ := (BalancedProduct.range_fiberScaling_zero (R := ℝ)).subset hy
-    exact (hmk g ▸ hΨσ g :)
-  obtain ⟨Φ, hfix, hΦG, hΦσ⟩ :=
-    SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_homotopy
-      (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hσc
-      mpullback_smul_balancedProductInducedForm hσ Ψ hΨ hΨG hΨs
-      ((BalancedProduct.contMDiff_fiberScaling (I := I) (F := F)).comp
-        (contMDiff_fst.prodMk (contMDiff_subtypeVal_Icc.comp contMDiff_snd)))
-      (fun y ↦ by simp) hS₀ (fun g y t ↦ BalancedProduct.fiberScaling_smul _ g y)
-  obtain ⟨hy₀Φ, hΦy₀, hdΦ⟩ :=
-    hfix y₀ (fun t ↦ by simp [y₀]) (hsource ▸ ⟨1, 0, h0U, rfl⟩) (hy₀ ▸ hnd)
-  exact ⟨Φ, fun g ↦ hmk g ▸ ⟨(hΦG g y₀ hy₀Φ).1, by rw [(hΦG g y₀ hy₀Φ).2, hΦy₀, hy₀]⟩,
+  have hy₀ : y₀ ∈ Ψ.source := hsource ▸ ⟨1, 0, h0U, rfl⟩
+  -- `Ω` is nondegenerate at `y₀`, where the invertible `dΨ` carries `σ` to it.
+  have hinv := Ψ.isInvertible_mfderiv (by simp) hy₀
+  have hndΩ := (SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
+    ⟨hinv.injective, hinv.surjective⟩ (hΨσ 1)).2 (by rwa [← one_smul G p, ← hΨp 1] at hnd)
+  -- Moser's argument along the fibre scaling of the model, a `G`-equivariant deformation
+  -- retraction onto the zero orbit, corrects `Ψ` to first order along that orbit.
+  have hΩG (g : G) := (SmoothForm.mpullback_eq_self_iff _).1
+    (mpullback_smul_balancedProductInducedForm (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) g)
+  obtain ⟨Φ, hΦ0, hdΦ, hΦG, hΦσ⟩ :=
+    SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq (I := I)
+      (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hΩG
+      hσc (fun g ↦ (SmoothForm.mpullback_eq_self_iff _).1 (hσ g)) Ψ hΨs (fun g y _ ↦ hΨG g y) hy₀
+      hndΩ (hΨσ 1) (fun t ↦ BalancedProduct.fiberScaling K t)
+      BalancedProduct.contMDiff_fiberScaling_prod
+      (fun y ↦ congrFun BalancedProduct.fiberScaling_one y)
+      BalancedProduct.exists_fiberScaling_zero_eq_smul BalancedProduct.fiberScaling_smul
+      (fun t ↦ BalancedProduct.fiberScaling_mk_zero t _)
+      fun U hU ↦ BalancedProduct.exists_isOpen_subset_fiberScaling_mem hU
+  exact ⟨Φ, fun g ↦ hmk g ▸ ⟨(hΦ0 g).1, by rw [(hΦ0 g).2, ← hmk, hΨp]⟩,
     fun x ↦ by rw [hdΦ]; exact hΨd x, hΦG, SmoothTwoForm.isSymplecticMapOn_iff.1 hΦσ⟩
 
 /-- **The symplectic local normal form of a proper action near an orbit** (Marle,

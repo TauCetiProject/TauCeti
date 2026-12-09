@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
+import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator.FirstJet
+
 /-!
 # Primitives from a homotopy on an open set
 
@@ -18,8 +20,9 @@ Let `W` be an open subset of a manifold `M` and `S : W × [0, 1] → W` a smooth
 `S (·, 0)`, the homotopy operator gives a primitive `β = h (S^* Δ)` of the restriction of `Δ` to
 `W` (`TauCeti.exists_relative_primitive_of_homotopy`), by the homotopy formula
 `d β = S (·, 1)^* Δ - S (·, 0)^* Δ`. Moreover `β` vanishes at every point that `S` fixes at all
-times, and it is invariant under every diffeomorphism of `M` preserving `W` and `Δ` and commuting
-with `S`.
+times, and so does its first jet, as `Δ` vanishes there
+(`TauCeti.hasFDerivWithinAt_inChartAt_homotopyOperator_mpullback_of_forall_eq`). It is invariant
+under every diffeomorphism of `M` preserving `W` and `Δ` and commuting with `S`.
 
 This is the relative Poincaré lemma for an arbitrary homotopy, without a vector bundle structure:
 for fibre scaling on a vector bundle, `S (·, 0)` is the retraction onto the zero section, which `S`
@@ -44,13 +47,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- **The homotopy-operator primitive on an open set.** Let `S` be a smooth homotopy of an open set
 `W` of `M`, from `S (·, 0)` to the identity, and let `Δ` be a closed form on `M` vanishing at every
 point of the image of `S (·, 0)`. Then `β = h (S^* Δ)` is a smooth primitive of `Δ` on `W`. It
-vanishes at every point which `S` fixes at all times, and it is invariant under every
-diffeomorphism of `M` preserving `W` and `Δ` and commuting with `S`. -/
+vanishes at every point which `S` fixes at all times, with zero first jet there: its chart
+expression has zero derivative at the chart point. It is invariant under every diffeomorphism of
+`M` preserving `W` and `Δ` and commuting with `S`. -/
 theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M F (k + 1)}
     (hΔ : Δ.IsClosed) (S : W × Icc (0 : ℝ) 1 → W) (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S)
     (hS1 : ∀ x, S (x, 1) = x) (hS0 : ∀ x, Δ.val (S (x, 0) : M) = 0) :
     ∃ β : SmoothForm I W F k, mextDeriv β.val = mpullback (F := F) I I (Subtype.val : W → M) Δ.val ∧
-      (∀ x, (∀ t, S (x, t) = x) → β.val x = 0) ∧
+      (∀ x, (∀ t, S (x, t) = x) → β.val x = 0 ∧ HasFDerivWithinAt (RoughForm.inChartAt β.val x)
+        (0 : E →L[ℝ] E [⋀^Fin k]→L[ℝ] F) (range I) (extChartAt I x x)) ∧
       ∀ (g : M ≃ₘ⟮I, I⟯ M) (hgW : ∀ x, x ∈ W ↔ g x ∈ W), mpullback (F := F) I I g Δ.val = Δ.val →
         (∀ x t, S (g.subtype hgW x, t) = g.subtype hgW (S (x, t))) →
           mpullback (F := F) (k := k) I I (g.subtype hgW) β.val = β.val := by
@@ -74,7 +79,14 @@ theorem exists_relative_primitive_of_homotopy {W : Opens M} {Δ : SmoothForm I M
       rw [SmoothForm.coe_mpullback_subtype_val_apply]
       exact hS0 x
     rw [h1, mpullback_id, h0, sub_zero, hηv]
-  · exact homotopyOperator_mpullback_apply_eq_zero hx η.val
+  · -- `η` vanishes at `x = S (x, 0)`, so the first jet of `β` vanishes there too.
+    have : IsManifold I 2 W := IsManifold.of_le (n := ∞) (by simp)
+    have hη₀ : η.val x = 0 := by
+      rw [SmoothForm.coe_mpullback_subtype_val_apply, ← hx 0]
+      exact hS0 x
+    exact ⟨homotopyOperator_mpullback_apply_eq_zero hx η.val,
+      hasFDerivWithinAt_inChartAt_homotopyOperator_mpullback_of_forall_eq (hS.of_le (by simp)) hx
+        (η.isSmoothForm.contDiffWithinAt_inChartAt_self x).continuousWithinAt hη₀⟩
   · -- The homotopy is equivariant and `η` is invariant, so the homotopy operator is invariant.
     refine mpullback_homotopyOperator_mpullback_of_comp_eq (hS.mdifferentiable (by simp))
       ((η.isSmoothForm.mpullback hS).of_le (by simp)) ((g.subtype hgW).mdifferentiable (by simp))
