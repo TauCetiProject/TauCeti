@@ -341,6 +341,18 @@ theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y
       exact Submodule.mem_iSup_of_mem i
         (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
 
+/-- **Subsets absorbing compact subsets of `T` support the chains supported in `T`**: if every
+compact subset of `T` lies in some `S i`, then every chain supported in `T` is a sum of chains
+supported in the `S i`. This holds since the image of a cube is compact. -/
+theorem cubicalChainModuleSupportedIn_le_iSup {ι : Sort*} {T : Set Y} {S : ι → Set Y}
+    (hS : ∀ K : Set Y, IsCompact K → K ⊆ T → ∃ i, K ⊆ S i) :
+    cubicalChainModuleSupportedIn H R T ≤ ⨆ i, cubicalChainModuleSupportedIn H R (S i) := by
+  rw [cubicalChainModuleSupportedIn_eq_span, Submodule.span_le]
+  rintro _ ⟨n, c, hc, rfl⟩
+  obtain ⟨i, hi⟩ := hS _ (isCompact_range c.continuous) hc
+  exact Submodule.mem_iSup_of_mem i
+    (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
+
 /-- Every chain is supported in the whole space. -/
 @[simp]
 theorem cubicalChainModuleSupportedIn_univ :
