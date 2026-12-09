@@ -281,7 +281,8 @@ in `A`, with the identity on coefficients. -/
 public theorem conjRes_one (hβ : ∀ b, β b ∈ A) (n : ℕ) :
     conjRes M A β 1 (fun b ↦ by simpa using hβ b) n =
       map (β.codRestrict A hβ) (𝟙 (res β M)) n := by
-  refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by simp [conjResHom])) ?_ n
+  refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by
+    simp only [conjResHom_coe, MonoidHom.codRestrict_apply, inv_one, one_mul, mul_one])) ?_ n
   rw [conjResCoeff_hom_toLinearMap, M.ρ.map_one, Module.End.one_eq_id]
   exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res β M))).symm
 
