@@ -92,13 +92,12 @@ theorem eventually_exists_norm_eq_of_inertiaDeg_eq_one (c : Pic O) :
   -- The first inclusion embeds `M` in the ring class field.
   have hMR : M ≤ f.fieldRange := (IntermediateField.restrictScalars_le_iff ℚ).mpr
     (adjoin_picJInvariant_le_ringClassField_fieldRange O hK c e)
-  let : Algebra M (ringClassField O) :=
-    (f.equivFieldRange.symm.toAlgHom.comp (IntermediateField.inclusion hMR)).toAlgebra
-  -- Following this algebra map by `e` gives the inclusion `M ⊆ ℂ`.
-  have hMe (y : M) : e (algebraMap M (ringClassField O) y) = y := by
-    rw [← AlgHom.restrictScalars_apply ℚ e, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      f.apply_equivFieldRange_symm_apply, IntermediateField.coe_inclusion]
+  let g := f.equivFieldRange.symm.toAlgHom.comp (IntermediateField.inclusion hMR)
+  let : Algebra M (ringClassField O) := g.toAlgebra
+  -- Following this algebra map by `f` gives the inclusion `M ⊆ ℂ`.
+  have hMf (y : M) : f (algebraMap M (ringClassField O) y) = y := by
+    rw [RingHom.algebraMap_toAlgebra]
+    simp [g]
   filter_upwards [eventually_picClass_eq_one_of_mk_pow_eq O hK c e,
     O.index.primeFactors.finite_toSet.compl_mem_cofinite, eventually_cofinite_ne 0]
     with p hpic hd hp0 P ⟨_, _⟩ hdeg
@@ -124,7 +123,7 @@ theorem eventually_exists_norm_eq_of_inertiaDeg_eq_one (c : Pic O) :
     rw [← Ideal.pow_inertiaDeg p P, hdeg, pow_one]
   have hz : e (algebraMap (𝓞 M) (𝓞 (ringClassField O)) z) = x := by
     rw [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply,
-      IsScalarTower.algebraMap_apply (𝓞 M) M, hMe]
+      IsScalarTower.algebraMap_apply (𝓞 M) M, ← AlgHom.restrictScalars_apply ℚ e, hMf]
     rfl -- `z` is `x` as an element of `𝓞 M`
   -- The class of `q` is trivial, so a generator of `q` in `O` has norm `p`.
   obtain ⟨a, ha, hgen⟩ := (O.picClass_eq_one_iff J).mp
