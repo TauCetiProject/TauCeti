@@ -55,7 +55,8 @@ degrees (`TauCeti.Polynomial.sum_quadraticChar_eval_mul_eval_monicSquarefree_two
 
 * `TauCeti.card_hyperellipticPolynomials`: `#P_g = (q - 1)(q ^ (2g + 2) - q ^ (2g))` for `g ≥ 1`,
   and `TauCeti.card_hyperellipticPolynomials_eq_mul_pow`: `#P_g = (q² - 1)(q² - q) q ^ (2g - 1)`.
-* `TauCeti.sum_hyperellipticTrace_pow_of_odd`: in odd characteristic, the odd moments vanish.
+* `TauCeti.sum_hyperellipticTrace_pow_of_odd`: in odd characteristic, the odd moments vanish;
+  `TauCeti.sum_hyperellipticTrace` is the case `k = 1`.
 * `TauCeti.sum_hyperellipticTrace_sq`: in odd characteristic, the second moment is
   `(q² - 1)(q² - q)(q ^ (2g) - 1)`.
 
@@ -194,6 +195,13 @@ theorem sum_hyperellipticTrace_pow_of_odd (hK : ringChar K ≠ 2) (g : ℕ) {k :
   simp only [sum_hyperellipticPolynomials, hyperellipticTrace_C_mul, mul_pow, hχ, ← mul_sum,
     ← sum_mul]
   rw [sum_erase _ (quadraticChar K).map_zero, quadraticChar_sum_zero hK, zero_mul]
+
+/-- **The hyperelliptic Frobenius traces sum to zero.** Over a finite field `K` of odd
+characteristic, `∑_{f ∈ P_g} a_f = 0`: the case `k = 1` of
+`TauCeti.sum_hyperellipticTrace_pow_of_odd`. -/
+theorem sum_hyperellipticTrace (hK : ringChar K ≠ 2) (g : ℕ) :
+    ∑ f ∈ hyperellipticPolynomials K g, hyperellipticTrace g f = 0 := by
+  simpa using sum_hyperellipticTrace_pow_of_odd hK g odd_one
 
 /-- The square of the trace, expanded over pairs of points of `K`. -/
 private theorem hyperellipticTrace_sq_eq (g : ℕ) (d : K[X]) :

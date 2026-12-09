@@ -149,10 +149,8 @@ theorem sum_hyperellipticPointCount {g : ℕ} (hg : 1 ≤ g) :
       #(hyperellipticPolynomials K g) * ((Fintype.card K : ℤ) + 1) := by
     by_cases hK : ringChar K = 2
     · simp [hyperellipticPointCount_of_ringChar_eq_two hK]
-    · have h₁ := sum_hyperellipticTrace_pow_of_odd hK g odd_one
-      simp only [pow_one] at h₁
-      simp only [hyperellipticPointCount_eq_card_add_one_sub_hyperellipticTrace hK,
-        sum_sub_distrib, sum_const, nsmul_eq_mul, h₁, sub_zero]
+    · simp only [hyperellipticPointCount_eq_card_add_one_sub_hyperellipticTrace hK,
+        sum_sub_distrib, sum_const, nsmul_eq_mul, sum_hyperellipticTrace hK, sub_zero]
   rw [h, card_hyperellipticPolynomials_eq_mul_pow hg, Nat.card_eq_fintype_card]
   ring
 
@@ -174,9 +172,7 @@ theorem sum_descFactorial_two_hyperellipticPointCount (hK : ringChar K ≠ 2) {g
       hyperellipticPointCount_eq_card_add_one_sub_hyperellipticTrace hK]
     ring
   simp only [h, sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
-  have h₁ := sum_hyperellipticTrace_pow_of_odd hK g odd_one
-  simp only [pow_one] at h₁
-  rw [h₁, sum_hyperellipticTrace_sq hK,
+  rw [sum_hyperellipticTrace hK, sum_hyperellipticTrace_sq hK,
     card_hyperellipticPolynomials_eq_mul_pow hg, Nat.card_eq_fintype_card]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hg
   rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, show 2 * (m + 1) = 2 * m + 1 + 1 by omega]
@@ -204,9 +200,7 @@ theorem sum_descFactorial_three_hyperellipticPointCount (hK : ringChar K ≠ 2) 
     push_cast
     ring
   simp only [h, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
-  have h₁ := sum_hyperellipticTrace_pow_of_odd hK g odd_one
-  simp only [pow_one] at h₁
-  rw [h₁, sum_hyperellipticTrace_sq hK,
+  rw [sum_hyperellipticTrace hK, sum_hyperellipticTrace_sq hK,
     sum_hyperellipticTrace_pow_of_odd hK g (by decide : Odd 3),
     card_hyperellipticPolynomials_eq_mul_pow hg, Nat.card_eq_fintype_card]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hg
