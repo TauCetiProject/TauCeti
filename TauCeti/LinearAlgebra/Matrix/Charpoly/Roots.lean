@@ -63,6 +63,8 @@ over `E` into linear factors.
   `λ` of `A`.
 * `Matrix.det_aeval_eq_prod_roots_charpoly_of_splits`: the same when the characteristic
   polynomial of `A` splits.
+* `Matrix.algebraMap_det_aeval_eq_prod_aroots_charpoly`: the image of `det (p(A))` in a domain
+  where the characteristic polynomial of `A` splits is `∏ p(λ)` over the roots `λ` there.
 * `Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits`: the characteristic polynomial of
   `p(A)` is `∏ (X - p(λ))`.
 * `Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits`: `tr (p(A)) = ∑ p(λ)`; for `p = X ^ k` the
@@ -229,6 +231,20 @@ theorem charpoly_smul_eq_prod_X_sub_C {α : n → K} (h : A.charpoly = ∏ i, (X
   simp [Multiset.map_map]
 
 end Splits
+
+/-- **Spectral mapping for determinants in an extension.** If the characteristic polynomial of
+`A` splits in a domain `K` over `R`, the image in `K` of the determinant of `p(A)` is the product
+of `p(λ)` over the characteristic roots `λ` of `A` in `K`, counted with algebraic multiplicity. -/
+theorem algebraMap_det_aeval_eq_prod_aroots_charpoly {n R K : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing K] [IsDomain K] [Algebra R K] {A : Matrix n n R}
+    (hA : (A.charpoly.map (algebraMap R K)).Splits) (p : R[X]) :
+    algebraMap R K (aeval A p).det = ((A.charpoly.aroots K).map fun z ↦ aeval z p).prod := by
+  have hmap : (algebraMap R K).mapMatrix (aeval A p) = aeval (A.map (algebraMap R K)) p := by
+    have hofId : ⇑(Algebra.ofId R K) = algebraMap R K := _root_.funext (Algebra.ofId_apply K)
+    simpa [hofId] using (aeval_algHom_apply ((Algebra.ofId R K).mapMatrix (m := n)) A p).symm
+  rw [RingHom.map_det, hmap, ← aeval_map_algebraMap K,
+    det_aeval_eq_prod_roots_charpoly_of_splits (by rwa [charpoly_map]), charpoly_map, ← aroots_def]
+  simp [eval_map_algebraMap]
 
 section Inverse
 
