@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 
@@ -14,8 +15,10 @@ public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 For a crossed module `∂ : T → H` whose source `T` is discrete, the boundary is continuous for any
 topology on `H`. This file bundles it as a continuous homomorphism `T →ₜ* H`, together with its
 equivariance for a compatible action of a topological group `G`, in the form taken by the maps
-induced on continuous nonabelian cohomology (`TauCeti.NonabelianH1.map`). It is shared by the
-continuous cohomology of crossed modules in each degree.
+induced on continuous nonabelian cohomology (`TauCeti.NonabelianH1.map`). A map `p : H → Q` that
+is exact after the bundled boundary kills the boundary (`Function.MulExact.apply_boundary_eq_one`),
+which is the form in which the projection of a short exact sequence `1 → T → H → Q → 1` is used.
+It is shared by the continuous cohomology of crossed modules in each degree.
 
 ## Main definitions
 
@@ -39,6 +42,11 @@ def continuousBoundary : T →ₜ* H :=
 @[simp]
 theorem continuousBoundary_apply (t : T) : M.continuousBoundary t = M.boundary t :=
   (rfl)
+
+/-- A map out of `H` whose kernel is the image of the boundary kills the boundary. -/
+theorem _root_.Function.MulExact.apply_boundary_eq_one {Q : Type*} [One Q] {p : H → Q}
+    (h : Function.MulExact M.continuousBoundary p) (t : T) : p (M.boundary t) = 1 :=
+  h.apply_apply_eq_one t
 
 /-- The equivariance of the boundary, stated as the compatibility of the pair
 `(ContinuousMonoidHom.id G, M.continuousBoundary)` taken by `TauCeti.NonabelianH1.map`. -/

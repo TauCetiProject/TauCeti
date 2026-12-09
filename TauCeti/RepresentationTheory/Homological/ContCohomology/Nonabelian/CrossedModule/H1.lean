@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CentralDefect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.Topology.Algebra.ConstMulAction.Discrete
 public import TauCeti.Topology.Algebra.Group.CrossedModule
@@ -696,7 +697,7 @@ variable [IsTopologicalGroup H] [ContinuousSMul G H] {p : H →ₜ* Q}
 `H¹(G, T → H) → H¹(G, Q)` is injective. -/
 theorem toNonabelianH1_injective (hE : IsGroupExtension G M.continuousBoundary p) :
     Function.Injective (toNonabelianH1 (G := G) (M := M) p hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+      hE.mulExact.apply_boundary_eq_one) := by
   intro x y hxy
   induction x using induction_on with | mk z =>
   induction y using induction_on with | mk z' =>
@@ -733,26 +734,27 @@ theorem toNonabelianH1_surjective [ContinuousMul G]
     (hE : IsGroupExtension G M.continuousBoundary p)
     (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) :
     Function.Surjective (toNonabelianH1 (G := G) (M := M) p hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+      hE.mulExact.apply_boundary_eq_one) := by
   intro c
   induction c using NonabelianH1.induction_on with | mk f =>
   obtain ⟨σ, hσc, hσp⟩ := hσ
   -- Lift `f` along the section to `σ ∘ f`. The failure of the cocycle identity for `σ ∘ f` lies
   -- in the kernel of `p`, so it is the boundary of a continuous defect `u : G × G → T`, whose
   -- coherence holds because the boundary is injective.
-  have hmem (g k : G) : σ (f g) * g • σ (f k) * (σ (f (g * k)))⁻¹ ∈
-      Set.range M.continuousBoundary :=
-    (hE.mulExact _).mp <| by simp [hσp _, hE.map_smul_right, f.apply_mul]
+  have hmem (x : G × G) : defect (σ ∘ f) x ∈ Set.range M.continuousBoundary :=
+    (hE.mulExact _).mp <| map_defect_eq_one p.toMonoidHom hE.map_smul_right
+      (fun g k ↦ by simp [hσp _, f.apply_mul]) x
   choose u hu using hmem
   simp only [continuousBoundary_apply] at hu
-  have hc : Continuous fun g ↦ σ (f g) := hσc.comp f.continuous
-  have huc : Continuous fun x : G × G ↦ u x.1 x.2 := hE.isEmbedding.continuous_iff.mpr <| by
-    simp only [Function.comp_def, continuousBoundary_apply, hu]
-    exact ((hc.comp continuous_fst).mul (continuous_fst.smul (hc.comp continuous_snd))).mul
-      (hc.comp continuous_mul).inv
-  refine ⟨mk ⟨fun g ↦ σ (f g), u, hc, huc, hu, fun g k l ↦ hE.isEmbedding.injective ?_⟩, ?_⟩
+  have hc : Continuous (σ ∘ f) := hσc.comp f.continuous
+  have huc : Continuous u := hE.isEmbedding.continuous_iff.mpr <| by
+    simpa only [Function.comp_def, continuousBoundary_apply, hu] using continuous_defect hc
+  refine ⟨mk ⟨σ ∘ f, fun g k ↦ u (g, k), hc, huc, fun g k ↦ ?_,
+    fun g k l ↦ hE.isEmbedding.injective ?_⟩, ?_⟩
+  · rw [hu, defect_apply]
   · simp only [continuousBoundary_apply, map_mul M.boundary, boundary_act]
-    simp only [IsEquivariant.boundary_smul, hu, smul_mul', smul_inv', smul_smul, mul_assoc g k l]
+    simp only [IsEquivariant.boundary_smul, hu, defect_apply, Function.comp_apply, smul_mul',
+      smul_inv', smul_smul, mul_assoc g k l]
     group
   · rw [toNonabelianH1_mk]
     exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ hσp _)
@@ -766,11 +768,11 @@ noncomputable def equivOfIsGroupExtension [ContinuousMul G]
   Equiv.ofBijective _ ⟨toNonabelianH1_injective hE, toNonabelianH1_surjective hE hσ⟩
 
 @[simp]
-theorem equivOfIsGroupExtension_mk [ContinuousMul G]
+theorem equivOfIsGroupExtension_apply [ContinuousMul G]
     (hE : IsGroupExtension G M.continuousBoundary p)
-    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) (z : OneCocycle G M) :
-    equivOfIsGroupExtension hE hσ (mk z) = NonabelianH1.mk (z.mapCocycle p hE.map_smul_right
-      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) :=
+    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) (x : H1 G M) :
+    equivOfIsGroupExtension hE hσ x =
+      toNonabelianH1 p hE.map_smul_right hE.mulExact.apply_boundary_eq_one x :=
   (rfl)
 
 end GroupExtension
