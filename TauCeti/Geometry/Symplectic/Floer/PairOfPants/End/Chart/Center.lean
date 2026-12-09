@@ -172,11 +172,11 @@ theorem eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le {n : WithTop
   exact h.mono fun s hs t ↦ (hs t (mem_univ t)).le
 
 /-- **A chart in which the loops of a map `C¹` at the centre of an end converge in `C¹`.** Let `u`
-be a map into a boundaryless manifold which is `C¹` at the centre `c_q` of the end `q`. Then the
-restricted extended chart `Φ` at `u(c_q)` contains `u(c_q)` in its source, eventually the circles
-of the end are mapped into its source, and the loops `Φ ∘ u ∘ φ_q(s, ·)` converge in `C¹` to the
-constant loop `ξ = Φ(u(c_q))`, with the derivative `dξ = 0` written as `deriv ξ`, as in the end
-hypotheses of the cap-class energy identity
+be a map into a boundaryless manifold which is `C¹` at the centre `c_q` of the end `q`. Then there
+is a chart `Φ`, a partial diffeomorphism onto `E`, containing `u(c_q)` in its source, such that
+eventually the circles of the end are mapped into its source, and the loops `Φ ∘ u ∘ φ_q(s, ·)`
+converge in `C¹` to the constant loop `ξ = Φ(u(c_q))`, with the derivative `dξ = 0` written as
+`deriv ξ`, as in the end hypotheses of the cap-class energy identity
 (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`). -/
 theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le [I.Boundaryless]
