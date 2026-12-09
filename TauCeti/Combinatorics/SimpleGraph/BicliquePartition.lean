@@ -222,30 +222,23 @@ variable {V : Type*} {m : ℕ} {X Y : Fin m → Finset V}
 `m` complete bipartite graphs: `X k` and `Y k` are disjoint for every `k`, and any two distinct
 vertices are joined in exactly one of the bicliques, that is, there is exactly one `k` for which
 one of them lies in `X k` and the other in `Y k`. A side may be empty. This is a biclique
-partition of the complete graph, `isBicliqueDecomposition_iff_isBicliquePartition_top`. -/
+partition of the complete graph; `isBicliqueDecomposition_def` states it without reference to a
+graph. -/
 def IsBicliqueDecomposition (X Y : Fin m → Finset V) : Prop :=
-  (∀ k, Disjoint (X k) (Y k)) ∧
-    ∀ u v : V, u ≠ v → ∃! k, (u ∈ X k ∧ v ∈ Y k) ∨ (v ∈ X k ∧ u ∈ Y k)
+  (⊤ : SimpleGraph V).IsBicliquePartition X Y
 
 theorem isBicliqueDecomposition_def :
     IsBicliqueDecomposition X Y ↔ (∀ k, Disjoint (X k) (Y k)) ∧
       ∀ u v : V, u ≠ v → ∃! k, (u ∈ X k ∧ v ∈ Y k) ∨ (v ∈ X k ∧ u ∈ Y k) :=
-  Iff.rfl
-
-theorem isBicliqueDecomposition_iff_isBicliquePartition_top :
-    IsBicliqueDecomposition X Y ↔ (⊤ : SimpleGraph V).IsBicliquePartition X Y :=
-  ⟨fun h ↦ ⟨fun hu hv ↦ (SimpleGraph.top_adj _ _).mpr fun huv ↦
+  ⟨fun h ↦ ⟨h.disjoint, fun _ _ huv ↦ h.existsUnique_of_adj ((SimpleGraph.top_adj _ _).mpr huv)⟩,
+  fun h ↦ ⟨fun hu hv ↦ (SimpleGraph.top_adj _ _).mpr fun huv ↦
       Finset.disjoint_left.mp (h.1 _) hu (huv ▸ hv),
-    fun huv ↦ h.2 _ _ ((SimpleGraph.top_adj _ _).mp huv)⟩,
-  fun h ↦ ⟨h.disjoint, fun _ _ huv ↦ h.existsUnique_of_adj ((SimpleGraph.top_adj _ _).mpr huv)⟩⟩
-
-alias ⟨IsBicliqueDecomposition.isBicliquePartition_top, _⟩ :=
-  isBicliqueDecomposition_iff_isBicliquePartition_top
+    fun huv ↦ h.2 _ _ ((SimpleGraph.top_adj _ _).mp huv)⟩⟩
 
 /-- **The Graham–Pollak theorem.** A decomposition of the complete graph on `n` vertices into
 `m` complete bipartite graphs has `n ≤ m + 1`, that is, at least `n - 1` bicliques. -/
 theorem card_le_of_isBicliqueDecomposition [Fintype V] (h : IsBicliqueDecomposition X Y) :
     Fintype.card V ≤ m + 1 := by
-  simpa using h.isBicliquePartition_top.card_le_card_add_one_of_top
+  simpa using SimpleGraph.IsBicliquePartition.card_le_card_add_one_of_top h
 
 end TauCeti
