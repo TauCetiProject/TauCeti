@@ -63,12 +63,11 @@ theorem contractibleSpace_quadrant_diff {K : Set (V × (ι → ℝ))} (j : ι) (
   -- of the quadrant by `max 0 (b + 1 - t_j)` in the direction `v` moves it into `T`.
   set T := {m : V × (ι → ℝ) | (∀ i, 0 ≤ m.2 i) ∧ b + 1 ≤ m.2 j}
   have hT : Convex ℝ T := by
-    intro x ⟨hx, hxj⟩ y ⟨hy, hyj⟩ a c ha hc hac
-    simp only [T, mem_ofPred_eq, Prod.snd_add, Prod.smul_snd, Pi.add_apply, Pi.smul_apply,
-      smul_eq_mul]
-    exact ⟨fun i ↦ add_nonneg (mul_nonneg ha (hx i)) (mul_nonneg hc (hy i)), by
-      have : (a + c) * (b + 1) = b + 1 := by rw [hac, one_mul]
-      nlinarith [mul_le_mul_of_nonneg_left hxj ha, mul_le_mul_of_nonneg_left hyj hc]⟩
+    convert ((convex_Ici (0 : ι → ℝ)).linear_preimage (LinearMap.snd ℝ V (ι → ℝ))).inter
+      ((convex_Ici (b + 1)).linear_preimage
+        ((LinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j).comp (LinearMap.snd ℝ V _))) using 1
+    ext x
+    simp [T, Pi.le_def]
   have hTS : T ⊆ S := fun x hx ↦ ⟨hx.1, fun h ↦ by linarith [hKb x h, hx.2]⟩
   have hpushT (x : V × (ι → ℝ)) (hx : ∀ i, 0 ≤ x.2 i) : x + max 0 (b + 1 - x.2 j) • v ∈ T :=
     ⟨fun i ↦ by simpa using add_nonneg (hx i) (mul_nonneg (le_max_left _ _) (hv i)), by

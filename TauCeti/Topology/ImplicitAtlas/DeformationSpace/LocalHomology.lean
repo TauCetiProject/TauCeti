@@ -67,7 +67,10 @@ theorem isZero_localHomology_of_isCompact_deformationSpace (hIJ : I ⊆ J) (hJB 
   -- Regroup the chart model `ℝ^m × (E_(B \ S) × ℝ^I)` as `(ℝ^m × E_(B \ S)) × ℝ^I`.
   let e := Homeomorph.prodAssoc (EuclideanSpace ℝ (Fin m))
     ((α : ↥(B \ positiveIndices p.val.2.1)) → E α) (↥I → ℝ)
-  let ψ : U ≃ₜ ↥(e ⁻¹' O ∩ {x | ∀ i, 0 ≤ x.2 i}) := φ.trans (e.symm.subtype fun _ ↦ Iff.rfl)
+  let ψ : U ≃ₜ ↥(e ⁻¹' O ∩ {x | ∀ i, 0 ≤ x.2 i}) := φ.trans (e.symm.subtype fun _ ↦ by
+    rw [mem_inter_iff, mem_inter_iff, mem_preimage, e.apply_symm_apply]
+    simp only [e, ← Homeomorph.coe_symm_toEquiv, Homeomorph.prodAssoc_toEquiv,
+      Equiv.prodAssoc_symm_apply, mem_ofPred_eq])
   refine ⟨U, hU.mem_nhds hpU, fun L hL hLc k hk ↦
     isZero_localHomology_of_homeomorph_quadrant N ?_ hU (hO.preimage e.continuous) ψ hLc hL hk⟩
   rw [finrank_prod, finrank_prod, finrank_fintype_fun_eq_card] at hm

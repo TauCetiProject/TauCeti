@@ -48,6 +48,8 @@ theorem isZero_localHomology_of_contractibleSpace {M : Type w} [TopologicalSpace
     [ContractibleSpace M] {K : Set M} (hK : ContractibleSpace ↥Kᶜ) (k : ℕ) :
     IsZero (localHomology R K k) := by
   let P := TopPair.ofSubset (Kᶜ : Set (TopCat.of M))
+  -- By construction of `TopPair.ofSubset`, the carriers `P.fst` and `P.snd` are `TopCat.of M`
+  -- and `TopCat.of ↥Kᶜ`, which unfold definitionally to `M` and `↥Kᶜ`.
   have : ContractibleSpace P.fst := ‹ContractibleSpace M›
   have : ContractibleSpace P.snd := hK
   rcases k with _ | k
