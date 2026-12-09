@@ -398,48 +398,48 @@ private theorem exists_isOpen_subset_isClosed_subset_vaughtTransform [IsTopologi
   -- Localize: `g • x ∈ A` for comeagrely many `g` in a non-meagre basic open set `V₀ ⊆ U`.
   obtain ⟨V₀, hV₀b, hV₀U, hV₀, hV₀x⟩ := ((hF A hA x).compl.not_isMeagre_inter_compl_iff
     (hb.isOpen hU) hb hbc).1 (by simpa using hx)
-  have hne {s : Set G} (hs : ¬ IsMeagre s) : s.Nonempty :=
-    ne_empty_iff_nonempty.1 fun h => hs (h ▸ IsMeagre.empty)
-  obtain ⟨g₀, hg₀⟩ := hne hV₀
+  obtain ⟨g₀, hg₀⟩ := nonempty_of_not_isMeagre hV₀
+  -- A continuous `f` with `f (g₀, 1)` in an open set `O` maps `V ×ˢ Q` into `O` for a basic
+  -- `V ∋ g₀` and a neighbourhood `Q` of `1`.
+  have hnhds {f : G × G → G} (hf : Continuous f) {O : Set G} (hO : IsOpen O)
+      (hfO : f (g₀, 1) ∈ O) :
+      ∃ V ∈ b, g₀ ∈ V ∧ ∃ Q ∈ 𝓝 (1 : G), ∀ v ∈ V, ∀ w ∈ Q, f (v, w) ∈ O := by
+    have h := (hf.tendsto (g₀, 1)).eventually (hO.mem_nhds hfO)
+    rw [nhds_prod_eq] at h
+    obtain ⟨P, hP, Q, hQ, h⟩ := eventually_prod_iff.1 h
+    obtain ⟨V, hVb, hg₀V, hVP⟩ := hb.mem_nhds_iff.1 hP
+    exact ⟨V, hVb, hg₀V, {w | Q w}, hQ, fun v hv w hw => h (hVP hv) hw⟩
   -- Choose basic `V, V' ∋ g₀` and `W ∋ 1` with `V * W ⊆ V₀` and `V' * W⁻¹ ⊆ V`.
-  have h₁ : ∀ᶠ p : G × G in 𝓝 g₀ ×ˢ 𝓝 1, p.1 * p.2 ∈ V₀ := by
-    rw [← nhds_prod_eq]
-    exact (continuous_mul.tendsto' (g₀, 1) g₀ (mul_one g₀)).eventually
-      ((hb.isOpen hV₀b).mem_nhds hg₀)
-  obtain ⟨P₁, hP₁, Q₁, hQ₁, h₁⟩ := eventually_prod_iff.1 h₁
-  obtain ⟨V, hVb, hg₀V, hVP⟩ := hb.mem_nhds_iff.1 hP₁
-  have h₂ : ∀ᶠ p : G × G in 𝓝 g₀ ×ˢ 𝓝 1, p.1 * p.2⁻¹ ∈ V := by
-    rw [← nhds_prod_eq]
-    exact ((continuous_fst.mul continuous_snd.inv).tendsto' (g₀, 1) g₀ (by simp)).eventually
-      ((hb.isOpen hVb).mem_nhds hg₀V)
-  obtain ⟨P₂, hP₂, Q₂, hQ₂, h₂⟩ := eventually_prod_iff.1 h₂
-  obtain ⟨V', hV'b, hg₀V', hV'P⟩ := hb.mem_nhds_iff.1 hP₂
-  obtain ⟨W, hWb, h1W, hWQ⟩ := hb.mem_nhds_iff.1 (hQ₁.and hQ₂)
-  have hVW {v w : G} (hv : v ∈ V) (hw : w ∈ W) : v * w ∈ V₀ := h₁ (hVP hv) (hWQ hw).1
-  have hV'W {v w : G} (hv : v ∈ V') (hw : w ∈ W) : v * w⁻¹ ∈ V := h₂ (hV'P hv) (hWQ hw).2
+  obtain ⟨V, hVb, hg₀V, Q₁, hQ₁, hVQ⟩ := hnhds continuous_mul (hb.isOpen hV₀b) (by simpa using hg₀)
+  obtain ⟨V', hV'b, hg₀V', Q₂, hQ₂, hV'Q⟩ :=
+    hnhds (continuous_fst.mul continuous_snd.inv) (hb.isOpen hVb) (by simpa using hg₀V)
+  obtain ⟨W, hWb, h1W, hWQ⟩ := hb.mem_nhds_iff.1 (inter_mem hQ₁ hQ₂)
+  have hVW {v w : G} (hv : v ∈ V) (hw : w ∈ W) : v * w ∈ V₀ := hVQ v hv w (hWQ hw).1
+  have hV'W {v w : G} (hv : v ∈ V') (hw : w ∈ W) : v * w⁻¹ ∈ V := hV'Q v hv w (hWQ hw).2
+  have hVV₀ : V ⊆ V₀ := fun v hv => by simpa only [mul_one] using hVW hv h1W
+  have hV'V : V' ⊆ V := fun v hv => by simpa only [inv_one, mul_one] using hV'W hv h1W
   refine ⟨(Aᶜ.vaughtTransform V)ᶜ.vaughtTransform W, (Aᶜ.vaughtTransform V')ᶜ,
     isOpen_vaughtTopology_vaughtTransform (hFcompl _ (hFv _ hAc V hVb)) hWb,
     (isOpen_vaughtTopology_vaughtTransform hAc hV'b).isClosed_compl, ?_, ?_, ?_⟩
   · -- Every `g ∈ W` has `g • x ∈ A^{*V}`, since `V * {g} ⊆ V₀`.
-    have hWx : W ⊆ (· • x) ⁻¹' (Aᶜ.vaughtTransform V)ᶜ := fun g hg => by
-      have hsub : V ∩ (· • g • x) ⁻¹' Aᶜ ⊆ Homeomorph.mulRight g ⁻¹' (V₀ ∩ ((· • x) ⁻¹' A)ᶜ) :=
-        fun h ⟨hh, hhx⟩ => ⟨hVW hh hg, by simpa [mul_smul] using hhx⟩
-      simpa using ((Homeomorph.mulRight g).isMeagre_preimage.2 hV₀x).mono hsub
+    have hWx : W ⊆ (· • x) ⁻¹' (Aᶜ.vaughtTransform V)ᶜ := fun g hg hgx => by
+      have hVg : V * {g} ⊆ V₀ :=
+        mul_subset_iff.2 fun v hv _ hk => (eq_of_mem_singleton hk) ▸ hVW hv hg
+      exact vaughtTransform_subset subset_rfl hVg ((smul_mem_vaughtTransform_iff g x).1 hgx) hV₀x
     rw [mem_vaughtTransform, inter_eq_left.2 hWx]
     exact not_isMeagre_of_isOpen (hb.isOpen hWb) ⟨1, h1W⟩
-  · -- If `g • z ∈ A^{*V}` with `g ∈ W`, then `z ∈ A^{*V'}`, since `V' * {g⁻¹} ⊆ V`.
-    intro z hz
-    obtain ⟨g, hgW, hgz⟩ := hne hz
-    simp only [mem_preimage, mem_compl_iff, mem_vaughtTransform, not_not] at hgz
-    have hsub : V' ∩ (· • z) ⁻¹' Aᶜ ⊆ Homeomorph.mulRight g⁻¹ ⁻¹' (V ∩ (· • g • z) ⁻¹' Aᶜ) :=
-      fun k ⟨hk, hkz⟩ => ⟨hV'W hk hgW, by simpa [mul_smul] using hkz⟩
-    simpa using ((Homeomorph.mulRight g⁻¹).isMeagre_preimage.2 hgz).mono hsub
+  · -- If `g • z ∈ A^{*V}` with `g ∈ W`, then `z ∈ A^{*V'}`, since `V' ⊆ V * {g}`.
+    intro z hz hzV'
+    obtain ⟨g, hgW, hgz⟩ := nonempty_of_not_isMeagre hz
+    have hV'g : V' ⊆ V * {g} := fun k hk =>
+      mem_mul.2 ⟨k * g⁻¹, hV'W hk hgW, g, rfl, inv_mul_cancel_right k g⟩
+    exact hgz ((smul_mem_vaughtTransform_iff g z).2 (vaughtTransform_subset subset_rfl hV'g hzV'))
   · -- `A^{*V'} ⊆ A^{ΔU}`, as `V' ⊆ V₀ ⊆ U` is open and non-empty.
     intro z hz hzU
     simp only [mem_compl_iff, mem_vaughtTransform, not_not] at hz
     refine not_isMeagre_of_isOpen (hb.isOpen hV'b) ⟨g₀, hg₀V'⟩ ((hz.union hzU).mono fun k hk => ?_)
     by_cases hkz : k • z ∈ A
-    · exact Or.inr ⟨hV₀U (by simpa using hVW (by simpa using hV'W hk h1W) h1W), hkz⟩
+    · exact Or.inr ⟨hV₀U (hVV₀ (hV'V hk)), hkz⟩
     · exact Or.inl ⟨hk, hkz⟩
 
 /-- **The Vaught topology is regular.** Let `b` be a countable basis of a Baire topological group
