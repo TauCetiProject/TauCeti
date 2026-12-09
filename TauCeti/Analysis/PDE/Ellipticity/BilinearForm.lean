@@ -99,6 +99,12 @@ lemma matrixBilinearForm_apply (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ 
   simp [Matrix.toBilin'Aux, Matrix.toLinearMap₂'Aux, Matrix.mulVec, dotProduct, Finset.mul_sum,
     mul_left_comm, mul_comm]
 
+/-- On the line, the bilinear form of a `1 × 1` matrix is the product of the two coordinates with
+its single entry. -/
+lemma matrixBilinearForm_fin_one_apply (A : Matrix (Fin 1) (Fin 1) ℝ)
+    (η ξ : EuclideanSpace ℝ (Fin 1)) : matrixBilinearForm A η ξ = η 0 * A 0 0 * ξ 0 := by
+  simp [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, mul_assoc]
+
 /-- Matrix bilinear forms are linear in scalar multiplication of the coefficient matrix. -/
 lemma matrixBilinearForm_smul_apply (c : ℝ) (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ n) :
     matrixBilinearForm (c • A) η ξ = c * matrixBilinearForm A η ξ := by
