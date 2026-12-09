@@ -26,7 +26,9 @@ decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` al
 (`TauCeti.CompatibleCouple.lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff`). Maps
 `L^{p₀} → L^{q₀}` and `L^{p₁} → L^{q₁}` that agree on functions agreeing almost everywhere agree on
 the intersection, so form a map of Lebesgue couples
-(`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`). At the
+(`TauCeti.CompatibleCouple.lebesgue_fstToSum_eq_sndToSum`), and then `T₀ f₀ + T₁ f₁` depends
+only on `f₀ + f₁` almost everywhere
+(`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add`). At the
 exponents `1` and `∞` the couple has the same decompositions as `TauCeti.CompatibleCouple.l1Linfty`,
 so the embedding of its sum space into `L¹ + L^∞` is a surjective isometry
 (`TauCeti.CompatibleCouple.lebesgue_one_top_sumSpaceEmbed_surjective`,
@@ -127,6 +129,27 @@ theorem lebesgue_fstToSum_eq_sndToSum {F β : Type*} [NormedAddCommGroup F] [Nor
   rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, lebesgue_embed₀, lebesgue_embed₁,
     L1AddLinfty.ofLp_eq_ofLp_iff, interFst_apply, interSnd_apply]
   exact h _ _ (mem_lebesgue_inter_iff.1 x.property)
+
+/-- For maps of Lebesgue spaces `T₀ : L^{p₀} → L^{q₀}` and `T₁ : L^{p₁} → L^{q₁}` that agree almost
+everywhere on functions agreeing almost everywhere, the sum `T₀ f₀ + T₁ f₁` depends only on the sum
+`f₀ + f₁`: it is the value at `f₀ + f₁` of the extension of `(T₀, T₁)` to the sum
+`L^{p₀} + L^{p₁}`. -/
+theorem lebesgue_coeFn_add_ae_eq_of_ae_eq_add {F β : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {mβ : MeasurableSpace β} {ν : Measure β} {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)]
+    [Fact (1 ≤ q₁)] (T₀ : Lp E p₀ μ →L[𝕜] Lp F q₀ ν) (T₁ : Lp E p₁ μ →L[𝕜] Lp F q₁ ν)
+    (h : ∀ (f₀ : Lp E p₀ μ) (f₁ : Lp E p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
+    {f₀ g₀ : Lp E p₀ μ} {f₁ g₁ : Lp E p₁ μ} (hfg : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑g₀ + ⇑g₁) :
+    ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ g₀) + ⇑(T₁ g₁) := by
+  let D := lebesgue 𝕜 E μ p₀ p₁
+  let C := lebesgue 𝕜 F ν q₀ q₁
+  -- The extension of `(T₀, T₁)` to the sum `L^{p₀} + L^{p₁}`.
+  let S := D.sumLift (C.fstToSum.comp T₀) (C.sndToSum.comp T₁)
+    (lebesgue_fstToSum_eq_sndToSum T₀ T₁ h)
+  have hS₀ (f : Lp E p₀ μ) : S (D.fstToSum f) = C.fstToSum (T₀ f) := sumLift_fstToSum _ _ _ _ f
+  have hS₁ (f : Lp E p₁ μ) : S (D.sndToSum f) = C.sndToSum (T₁ f) := sumLift_sndToSum _ _ _ _ f
+  refine (lebesgue_fstToSum_add_sndToSum_eq_iff (𝕜 := 𝕜)).1 ?_
+  rw [← hS₀, ← hS₁, ← hS₀, ← hS₁, ← map_add, ← map_add,
+    lebesgue_fstToSum_add_sndToSum_eq_iff.2 hfg]
 
 /-- The Lebesgue couple `(L¹, L^∞)` and `l1Linfty` have the same decompositions: the embedding of
 the sum space of the former into `L¹ + L^∞` sends `g + h` to `g + h`. -/

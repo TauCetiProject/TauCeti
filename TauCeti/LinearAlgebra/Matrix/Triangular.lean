@@ -152,6 +152,30 @@ public section
 
 namespace Matrix
 
+/-- In a finite triangular system, right-regular diagonal entries force every coefficient
+of a vanishing row combination to be zero. The ranking need not be injective: entries
+between distinct indices of equal rank must also vanish. -/
+theorem forall_eq_zero_of_sum_mul_eq_zero {R ι α : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype ι] [LinearOrder α]
+    (a : Matrix ι ι R) (rank : ι → α) (ha : ∀ w, IsRightRegular (a w w))
+    (hs : ∀ w v, rank w ≤ rank v → v ≠ w → a w v = 0)
+    (g : ι → R) (hc : ∀ v, ∑ w, g w * a w v = 0) : ∀ w, g w = 0 := by
+  classical
+  intro w
+  by_contra hw
+  obtain ⟨v, hv, hmax⟩ := (Finset.univ.filter (fun v => g v ≠ 0)).exists_max_image
+    rank ⟨w, by simp [hw]⟩
+  have hv' : g v ≠ 0 := (Finset.mem_filter.mp hv).2
+  have hz : ∑ w, g w * a w v = g v * a v v := by
+    apply Finset.sum_eq_single v
+    · intro w _ hwv
+      by_cases hgw : g w = 0
+      · simp [hgw]
+      · rw [hs w v (hmax w (by simp [hgw])) (Ne.symm hwv), mul_zero]
+    · simp
+  have hzero : g v * a v v = 0 := hz.symm.trans (hc v)
+  exact hv' ((ha v).mul_right_eq_zero_iff.mp hzero)
+
 variable {R : Type*} {m : Type*}
 
 /-- A matrix that is block triangular for an injective ranking of its indices has the product of

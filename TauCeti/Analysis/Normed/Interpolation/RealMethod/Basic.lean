@@ -467,6 +467,11 @@ theorem ofReal_norm (u : C.KMethodSpace θ q) :
     ENNReal.ofReal ‖u‖ = C.kMethodENorm θ q (toSumₗ u) :=
   ENNReal.ofReal_toReal (kMethodENorm_toSumₗ_lt_top u).ne
 
+/-- The extended norm of a bundled element is its extended K-method norm in the sum space. -/
+theorem eNorm_eq_kMethodENorm (u : C.KMethodSpace θ q) :
+    ‖u‖ₑ = C.kMethodENorm θ q (toSumₗ u) := by
+  rw [← _root_.ofReal_norm, ofReal_norm]
+
 theorem norm_mk (u : C.SumSpace) (hu : u ∈ C.kMethod θ q) :
     ‖mk u hu‖ = (C.kMethodENorm θ q u).toReal :=
   (rfl)

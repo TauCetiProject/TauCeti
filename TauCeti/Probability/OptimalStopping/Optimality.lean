@@ -27,7 +27,7 @@ a stopping time bounded by `N`: it is the value of the stopping problem.
 ## Main definitions
 
 * `TauCeti.optimalStoppingTime μ 𝓕 Z N n`: the first time `k ∈ [n, N]` at which the Snell envelope
-  equals the reward, a `MeasureTheory.hittingBtwn` time.
+  equals the reward, a `Function.hittingBtwn` time.
 
 ## Main results
 
@@ -61,51 +61,53 @@ least `k ∈ [n, N]` with `snellEnvelope μ 𝓕 Z N k = Z k`, and `N` if there 
 only when `N < n`. -/
 noncomputable def optimalStoppingTime (μ : Measure Ω) (𝓕 : Filtration ℕ m0) (Z : ℕ → Ω → ℝ)
     (N n : ℕ) : Ω → WithTop ℕ :=
-  fun ω ↦ (hittingBtwn (fun k ω ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) {0} n N ω : ℕ)
+  fun ω ↦ (Function.hittingBtwn (fun k ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) {0} n N : ℕ)
 
 /-- The first meeting time unfolded as a hitting time. -/
 theorem optimalStoppingTime_apply (ω : Ω) :
     optimalStoppingTime μ 𝓕 Z N n ω =
-      (hittingBtwn (fun k ω ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) {0} n N ω : ℕ) :=
+      (Function.hittingBtwn (fun k ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) {0} n N : ℕ) :=
   (rfl)
 
 /-- The value of a process at the first meeting time is its value at the underlying hitting
 time. -/
 private theorem stoppedValue_optimalStoppingTime_apply {β : Type*} (u : ℕ → Ω → β) (ω : Ω) :
     stoppedValue u (optimalStoppingTime μ 𝓕 Z N n) ω =
-      u (hittingBtwn (fun k ω ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) {0} n N ω) ω :=
+      u (Function.hittingBtwn (fun k ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) {0} n N) ω :=
   stoppedValue_of_eq ((optimalStoppingTime_apply ω).trans (Nat.cast_withTop _))
 
 /-- The first meeting time is at most the horizon. -/
 theorem optimalStoppingTime_le (ω : Ω) : optimalStoppingTime μ 𝓕 Z N n ω ≤ N := by
   rw [optimalStoppingTime_apply, Nat.cast_le]
-  exact hittingBtwn_le ω
+  exact Function.hittingBtwn_le _ _ _ _
 
 /-- Up to the horizon, the first meeting time from `n` is at least `n`. -/
 theorem le_optimalStoppingTime (hn : n ≤ N) (ω : Ω) :
     (n : WithTop ℕ) ≤ optimalStoppingTime μ 𝓕 Z N n ω := by
   rw [optimalStoppingTime_apply, Nat.cast_le]
-  exact le_hittingBtwn hn ω
+  exact Function.start_le_hittingBtwn hn
 
 /-- From the horizon on, the first meeting time is the horizon. -/
 theorem optimalStoppingTime_of_le (h : N ≤ n) :
     optimalStoppingTime μ 𝓕 Z N n = fun _ ↦ (N : WithTop ℕ) := by
   funext ω
-  rw [optimalStoppingTime_apply, hittingBtwn_of_le h]
+  rw [optimalStoppingTime_apply, Function.hittingBtwn_of_le h]
 
 /-- Up to the horizon, the first meeting time from `n` is `n` at a point where the Snell envelope
 at `n` equals the reward. -/
 theorem optimalStoppingTime_apply_of_eq (hn : n ≤ N) {ω : Ω}
     (hω : snellEnvelope μ 𝓕 Z N n ω = Z n ω) : optimalStoppingTime μ 𝓕 Z N n ω = n := by
   rw [optimalStoppingTime_apply, Nat.cast_inj]
-  exact le_antisymm (hittingBtwn_le_of_mem le_rfl hn (by simp [hω])) (le_hittingBtwn hn ω)
+  exact le_antisymm (Function.hittingBtwn_le_of_mem' le_rfl hn (by simp [hω]))
+    (Function.start_le_hittingBtwn hn)
 
 /-- At a point where the Snell envelope at `n` differs from the reward, the first meeting time from
 `n` is the first meeting time from `n + 1`. -/
 theorem optimalStoppingTime_apply_of_ne {ω : Ω} (hω : snellEnvelope μ 𝓕 Z N n ω ≠ Z n ω) :
     optimalStoppingTime μ 𝓕 Z N n ω = optimalStoppingTime μ 𝓕 Z N (n + 1) ω := by
   rw [optimalStoppingTime_apply, optimalStoppingTime_apply,
-    hittingBtwn_succ_of_notMem (by simpa [sub_eq_zero] using hω)]
+    hittingBtwn_succ_of_notMem (u := fun k ω ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) (ω := ω)
+      (by simpa [sub_eq_zero] using hω)]
 
 /-- The Snell envelope equals the reward at the first meeting time. -/
 theorem stoppedValue_snellEnvelope_optimalStoppingTime :
@@ -114,9 +116,9 @@ theorem stoppedValue_snellEnvelope_optimalStoppingTime :
   funext ω
   rcases lt_or_ge N n with hNn | hn
   · rw [stoppedValue_optimalStoppingTime_apply, stoppedValue_optimalStoppingTime_apply,
-      hittingBtwn_of_le hNn.le, snellEnvelope_self]
-  have hmem := hittingBtwn_mem_set (u := fun k ω ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω) (s := {0})
-    (ω := ω) ⟨N, ⟨hn, le_rfl⟩, by simp⟩
+      Function.hittingBtwn_of_le hNn.le, snellEnvelope_self]
+  have hmem := Function.hittingBtwn_mem (f := fun k ↦ snellEnvelope μ 𝓕 Z N k ω - Z k ω)
+    (A := {0}) ⟨N, ⟨hn, le_rfl⟩, by simp⟩
   rw [stoppedValue_optimalStoppingTime_apply, stoppedValue_optimalStoppingTime_apply]
   simpa [sub_eq_zero] using hmem
 
@@ -125,7 +127,7 @@ theorem snellEnvelope_apply_ne_of_lt_optimalStoppingTime {k : ℕ} {ω : Ω} (hn
     (hk : (k : WithTop ℕ) < optimalStoppingTime μ 𝓕 Z N n ω) :
     snellEnvelope μ 𝓕 Z N k ω ≠ Z k ω := by
   rw [optimalStoppingTime_apply, Nat.cast_lt] at hk
-  simpa [sub_eq_zero] using notMem_of_lt_hittingBtwn hk hnk
+  simpa [sub_eq_zero] using Function.notMem_of_lt_hittingBtwn hnk hk
 
 /-- **The first meeting time is a stopping time.** If `Z k` is `𝓕 k`-strongly measurable for every
 `k` up to the horizon, the first meeting time of the Snell envelope and the reward from any time
@@ -139,7 +141,7 @@ theorem isStoppingTime_optimalStoppingTime (hZ : ∀ k ≤ N, StronglyMeasurable
   · have hset : {ω | optimalStoppingTime μ 𝓕 Z N n ω ≤ i} =
         ⋃ j ∈ Set.Icc n i, {ω | snellEnvelope μ 𝓕 Z N j ω = Z j ω} := by
       ext ω
-      simp [optimalStoppingTime_apply, hittingBtwn_le_iff_of_lt _ hi, sub_eq_zero]
+      simp [optimalStoppingTime_apply, Function.hittingBtwn_le_iff_of_lt hi, sub_eq_zero]
     rw [hset]
     exact MeasurableSet.biUnion (Set.to_countable _) fun j hj ↦ 𝓕.mono hj.2 _
       ((stronglyAdapted_snellEnvelope hZ j).measurableSet_eq_fun (hZ j (hj.2.trans hi.le)))
@@ -171,7 +173,7 @@ private theorem condExp_stoppedValue_optimalStoppingTime_of_le
     (h : N ≤ n) :
     μ[stoppedValue Z (optimalStoppingTime μ 𝓕 Z N n) | 𝓕 n] = snellEnvelope μ 𝓕 Z N n := by
   have hval : stoppedValue Z (optimalStoppingTime μ 𝓕 Z N n) = Z N := funext fun ω ↦ by
-    rw [stoppedValue_optimalStoppingTime_apply, hittingBtwn_of_le h]
+    rw [stoppedValue_optimalStoppingTime_apply, Function.hittingBtwn_of_le h]
   rw [hval, snellEnvelope_of_le h,
     condExp_of_stronglyMeasurable (𝓕.le n) ((hZ N le_rfl).mono (𝓕.mono h)) (hint N le_rfl)]
 

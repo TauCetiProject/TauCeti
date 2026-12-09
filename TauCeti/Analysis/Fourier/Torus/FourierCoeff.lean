@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -66,6 +67,10 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   `TauCeti.UnitAddTorus.eLpNorm_mFourierCoeff_top_le`: `‖f̂‖_{ℓ^∞(ℤᵈ)} ≤ ‖f‖_{L¹}`.
 * `TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le`: a trigonometric polynomial is bounded
   by the `ℓ¹` norm of its coefficients.
+* `TauCeti.UnitAddTorus.finsupp_sum_apply_mFourierCoeff`,
+  `TauCeti.UnitAddTorus.finsupp_sum_mFourierCoeff_apply`: pairing the Fourier coefficients of an
+  integrable function with finitely many functionals, or of an integrable function with values in
+  the dual with finitely many vectors, is integrating it against a trigonometric polynomial.
 -/
 
 public section
@@ -472,5 +477,39 @@ theorem eLpNorm_sum_mFourier_smul_top_le (s : Finset (d → ℤ)) (c : (d → �
   refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum s))
   rw [eNorm_smul, ← ofReal_norm (mFourier n x), norm_mFourier_apply,
     ENNReal.ofReal_one, one_mul]
+
+/-- **Pairing Fourier coefficients with functionals.** Pairing the Fourier coefficients of an
+integrable `f : 𝕋ᵈ → E` with finitely many functionals `c n` is integrating `f` against the
+trigonometric polynomial `∑ₙ e₋ₙ • c n`. -/
+theorem finsupp_sum_apply_mFourierCoeff {f : UnitAddTorus d → E} (hf : Integrable f)
+    (c : (d → ℤ) →₀ StrongDual ℂ E) :
+    (c.sum fun n φ ↦ φ (mFourierCoeff f n)) =
+      ∫ t, (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) := by
+  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • c n (f t) :=
+    ((c n).integrable_comp hf).bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
+  have hpt (t : UnitAddTorus d) : (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) =
+      ∑ n ∈ c.support, mFourier (-n) t • c n (f t) := by
+    simp [Finsupp.sum]
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun n _ ↦ hint n]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  dsimp only
+  rw [(c n).map_mFourierCoeff hf, mFourierCoeff_eq_integral_volume]
+
+omit [CompleteSpace E] in
+/-- **Pairing Fourier coefficients of a dual-valued function with vectors.** Pairing the Fourier
+coefficients of an integrable `g : 𝕋ᵈ → E⋆` with finitely many vectors `c n` is integrating `g`
+against the trigonometric polynomial `∑ₙ e₋ₙ • c n`. -/
+theorem finsupp_sum_mFourierCoeff_apply {g : UnitAddTorus d → StrongDual ℂ E}
+    (hg : Integrable g) (c : (d → ℤ) →₀ E) :
+    (c.sum fun n x ↦ mFourierCoeff g n x) =
+      ∫ t, g t (c.sum fun n x ↦ mFourier (-n) t • x) := by
+  -- Pair with the images of `c n` in the double dual.
+  set J := NormedSpace.inclusionInDoubleDual ℂ E
+  have h := finsupp_sum_apply_mFourierCoeff hg (c.mapRange J J.map_zero)
+  rw [Finsupp.sum_mapRange_index fun _ ↦ zero_apply _] at h
+  simp_rw [Finsupp.sum_mapRange_index fun _ ↦ smul_zero _] at h
+  simpa [J, Finsupp.sum] using h
 
 end TauCeti.UnitAddTorus

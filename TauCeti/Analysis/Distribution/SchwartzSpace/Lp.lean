@@ -59,6 +59,8 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
 * `SchwartzMap.exists_strongDual_apply_toLp_eq_and_norm_le`: a linear functional on the Schwartz
   functions bounded in `Lᵖ(μ)`, `p < ∞`, extends to `Lᵖ(μ)` with the same bound.
+* `ContinuousLinearMap.ext_schwartzMap_toLp`: continuous linear maps from `Lᵖ(μ)`, `p < ∞`, that
+  agree on Schwartz functions are equal.
 * `Continuous.exists_schwartzMap_norm_sub_le`: a continuous function vanishing at infinity can be
   uniformly approximated by Schwartz functions.
 * `BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff`: a bounded continuous
@@ -142,6 +144,16 @@ theorem exists_strongDual_apply_toLp_eq_and_norm_le (hp_top : p ≠ ∞) (S : �
   refine ⟨S.extendOfNorm e, fun g ↦ ?_, (S.extendOfNorm e).opNorm_le_bound hB
     (LinearMap.norm_extendOfNorm_apply_le he B hS')⟩
   simpa [e] using LinearMap.extendOfNorm_eq he ⟨B, hS'⟩ g
+
+/-- **Extensionality from the Schwartz functions.** Two continuous linear maps from `Lᵖ(μ)`,
+`p < ∞`, to a Hausdorff space that agree on the classes of Schwartz functions are equal, since
+Schwartz functions are dense in `Lᵖ(μ)`. -/
+theorem _root_.ContinuousLinearMap.ext_schwartzMap_toLp (hp_top : p ≠ ∞) {M : Type*}
+    [TopologicalSpace M] [T2Space M] [AddCommMonoid M] [Module 𝕜 M] {A B : Lp F p μ →L[𝕜] M}
+    (h : ∀ φ : 𝓢(E, F), A (φ.toLp p μ) = B (φ.toLp p μ)) : A = B := by
+  have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
+  exact ContinuousLinearMap.ext fun f ↦
+    congrFun ((denseRange_toLpCLM hp_top).equalizer A.continuous B.continuous (funext h)) f
 
 end SchwartzMap
 

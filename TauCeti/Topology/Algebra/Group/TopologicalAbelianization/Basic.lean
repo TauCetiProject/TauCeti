@@ -124,6 +124,15 @@ theorem map_mk (f : G →* H) (hf : Continuous f) (x : G) :
     map f hf (x : TopologicalAbelianization G) = (f x : TopologicalAbelianization H) :=
   QuotientGroup.map_mk _ _ _ _ x
 
+/-- `map f hf` after the projection `G → G^{ab}` is the projection `H → H^{ab}` after `f`. -/
+@[simp]
+theorem map_comp_mk' (f : G →* H) (hf : Continuous f) :
+    (map f hf).comp
+        (QuotientGroup.mk' (commutator G).topologicalClosure : G →* TopologicalAbelianization G) =
+      (QuotientGroup.mk' (commutator H).topologicalClosure :
+        H →* TopologicalAbelianization H).comp f :=
+  MonoidHom.ext (map_mk f hf)
+
 /-- The homomorphism `G^{ab} →* H^{ab}` induced by a continuous homomorphism is continuous. -/
 theorem continuous_map (f : G →* H) (hf : Continuous f) : Continuous (map f hf) := by
   refine (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 ?_

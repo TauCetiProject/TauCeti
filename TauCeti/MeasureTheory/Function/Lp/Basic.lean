@@ -229,6 +229,12 @@ theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
     L.compLp (f + g) = L.compLp f + L.compLp g :=
   map_add (L.compLpₗ p μ) f g
 
+/-- Composition with a continuous semilinear map commutes with subtraction of `Lp` classes. -/
+@[simp]
+theorem compLp_sub (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f - g) = L.compLp f - L.compLp g :=
+  map_sub (L.compLpₗ p μ) f g
+
 /-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
 @[simp]
 theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :

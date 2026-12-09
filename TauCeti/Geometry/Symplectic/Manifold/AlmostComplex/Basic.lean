@@ -452,6 +452,16 @@ lemma fromTangentSpace_constSmooth_apply (J : AlmostComplexStructure V) (x : V)
     (fun A : V →L[ℝ] V ↦ A (NormedSpace.fromTangentSpace x v))
     (SmoothAlmostComplexStructure.const_toEndomorphism_apply _ _ x)
 
+/-- A constant smooth almost complex structure acts on the tangent vector corresponding to a
+vector of the model space as its defining linear map. -/
+@[simp]
+lemma constSmooth_apply_fromTangentSpace_symm (J : AlmostComplexStructure V) (x v : V) :
+    J.constSmooth x ((NormedSpace.fromTangentSpace x).symm v) =
+      (NormedSpace.fromTangentSpace x).symm (J v) := by
+  apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).injective
+  rw [fromTangentSpace_constSmooth_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 @[simp]
 lemma constSmooth_almostComplexStructureAt (J : AlmostComplexStructure V) (x : V) :
     J.constSmooth.almostComplexStructureAt x = J := by
