@@ -404,9 +404,10 @@ for every Schwartz function `u`, every conic cutoff `χ`, every frequency cutoff
 
 and `A_ε` is the block symbol `TauCeti.ClassicalSymbol.smallConeExternalProduct`. The Sobolev
 norms are the weighted `L²` norms of the Fourier transforms. So after localization in the position
-the quantization of the cut-off block converges to that of the uncut block in the operator norm
-`H^s → H^{s - m}`; for operators of order `m = 1` and `s = 1` this is the bound `C ε` from `H¹`
-to `L²`. -/
+the difference of the quantizations of the uncut and the cut-off block is `O(ε ^ m)` in the operator
+norm `H^s → H^{s - m}`, uniformly in the cutoffs and in `R`; for `m > 0` the cut-off quantization
+converges to the uncut one as `ε → 0`. For operators of order `m = 1` and `s = 1` this is the bound
+`C ε` from `H¹` to `L²`. -/
 theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_smallConeExternalProduct_le
     (hm : 0 ≤ m) {ψ : CoordinateSpace N → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     (s : ℝ) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Quantization
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -399,35 +399,32 @@ theorem exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_norm_iteratedFDe
 `TauCeti.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le`: if the
 derivatives of `ψ` at `x` are bounded by `B i` and the position derivatives of `g` along words of
 length at most `l` by `A`, then the `l`-th position derivative of `ψ g` at `x` is at most
-`∑ᵢ (l choose i) B i n ^ (l - i) A`, the factor `n ^ (l - i)` counting the words of length
-`l - i`. -/
+`(∑ᵢ (l choose i) B i) (n + 1) ^ l A`. The factor `(n + 1) ^ l` bounds the number `n ^ k` of
+words of each length `k ≤ l`, so that `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le` applies. -/
 private theorem norm_iteratedFDeriv_smul_le_of_norm_mixedDeriv_le {ψ : CoordinateSpace n → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) {g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
     (hg : ContDiff ℝ ∞ g) {x ξ : CoordinateSpace n} {B : ℕ → ℝ}
     (hB : ∀ i, ‖iteratedFDeriv ℝ i ψ x‖ ≤ B i) {A : ℝ} {l : ℕ}
     (hA : ∀ k ≤ l, ∀ w : Fin k → Fin n, ‖mixedDeriv (List.ofFn w) [] g x ξ‖ ≤ A) :
     ‖iteratedFDeriv ℝ l (fun y ↦ ψ y • g (y, ξ)) x‖ ≤
-      (∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i * n ^ (l - i)) * A := by
+      (∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i) * (n + 1) ^ l * A := by
   have hgξ : ContDiff ℝ ∞ fun y ↦ g (y, ξ) := hg.comp (contDiff_id.prodMk contDiff_const)
-  -- The derivatives of order `k ≤ l` of the slice of `g` are sums of `n ^ k` derivatives along
-  -- coordinate words.
-  have hgk (k : ℕ) (hk : k ≤ l) : ‖iteratedFDeriv ℝ k (fun y ↦ g (y, ξ)) x‖ ≤ n ^ k * A := by
+  -- The derivatives of order `k ≤ l` of the slice of `g` are sums of `n ^ k ≤ (n + 1) ^ l`
+  -- derivatives along coordinate words.
+  have hgk (k : ℕ) (hk : k ≤ l) :
+      ‖iteratedFDeriv ℝ k (fun y ↦ g (y, ξ)) x‖ ≤ (n + 1) ^ l * A := by
+    have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0 (Nat.zero_le l) Fin.elim0)
     refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
       (hgξ.of_le (by exact_mod_cast le_top)) x).trans ?_
-    refine (Finset.sum_le_sum (g := fun _ ↦ A) fun w _ ↦ ?_).trans_eq (by simp)
-    simpa only [mixedDeriv_def, coordinateDeriv_nil] using hA k hk w
-  calc ‖iteratedFDeriv ℝ l (fun y ↦ ψ y • g (y, ξ)) x‖
-      ≤ ∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * ‖iteratedFDeriv ℝ i ψ x‖ *
-          ‖iteratedFDeriv ℝ (l - i) (fun y ↦ g (y, ξ)) x‖ :=
-        norm_iteratedFDeriv_smul_le hψ hgξ x (by exact_mod_cast le_top)
-    _ ≤ ∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i * (n ^ (l - i) * A) :=
-        Finset.sum_le_sum fun i _ ↦ mul_le_mul
-          (mul_le_mul_of_nonneg_left (hB i) (by positivity))
-          (hgk (l - i) (Nat.sub_le l i)) (norm_nonneg _)
-          (mul_nonneg (by positivity) ((norm_nonneg _).trans (hB i)))
-    _ = _ := by
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun i _ ↦ by ring
+    refine (Finset.sum_le_sum (g := fun _ ↦ A) fun w _ ↦ ?_).trans ?_
+    · simpa only [mixedDeriv_def, coordinateDeriv_nil] using hA k hk w
+    · simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+        nsmul_eq_mul, Nat.cast_pow]
+      gcongr
+      exact (pow_le_pow_left₀ n.cast_nonneg (by linarith) k).trans
+        (pow_le_pow_right₀ (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) hk)
+  exact (norm_iteratedFDeriv_smul_le_of_forall_le hψ hgξ x (by exact_mod_cast le_top)
+    (fun i _ ↦ hB i) hgk).trans_eq (mul_assoc ..).symm
 
 /-- **The weighted Fourier–Schur estimate after localization in the position.** Let `ψ` be a smooth
 compactly supported function, `m` and `s` real, and `D α` a constant for each word `α` of
@@ -470,9 +467,9 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedD
   -- Bounds `B i` for the derivatives of `ψ`, and the Leibniz constants `T l` they give.
   choose B hB using fun i : ℕ ↦ (hψ.continuous_iteratedFDeriv (m := i) (by exact_mod_cast le_top))
     |>.bounded_above_of_compact_support (hψc.iteratedFDeriv i)
-  set T : ℕ → ℝ := fun l ↦ ∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i * n ^ (l - i)
-  have hT0 (l : ℕ) : 0 ≤ T l := Finset.sum_nonneg fun i _ ↦ by
-    have := (norm_nonneg _).trans (hB i 0); positivity
+  set T : ℕ → ℝ := fun l ↦ (∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i) * (n + 1) ^ l
+  have hT0 (l : ℕ) : 0 ≤ T l := mul_nonneg (Finset.sum_nonneg fun i _ ↦ by
+    have := (norm_nonneg _).trans (hB i 0); positivity) (by positivity)
   set T' := ∑ l ∈ Finset.range (L + 1), T l
   refine ⟨C₀ * (T' * D'), mul_nonneg hC₀ (mul_nonneg (Finset.sum_nonneg fun l _ ↦ hT0 l) hD'0),
     fun g c hg hc hgD u ↦ ?_⟩
