@@ -14,7 +14,6 @@ import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.Complex.Basic
-import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -34,8 +33,9 @@ The cyclotomic character of the action on `O_C` is the cyclotomic character
 `p`-power roots of unity (`PreTilt.exists_isPrimitiveRootSystem`) and `μ = [ε] - 1`, the
 divisibility `μ² ∣ g(μ) - χ(g) μ` then follows from `PreTilt.mu_sq_dvd_smul_mu_sub`. That
 statement is proved for the valuation ring of the norm valuation of a perfectoid field, which for
-`ℂ_p` is `𝓞_ℂ_[p]` only up to the identity ring isomorphism of the two closed unit balls; the
-proof transports it along this isomorphism.
+`ℂ_p` is `𝓞_ℂ_[p]` only up to the identity ring isomorphism `PadicComplexInt.integerEquiv` of the
+two closed unit balls; the proof transports it along this equivariant isomorphism
+(`PadicComplexInt.integerEquiv_smul`).
 
 ## Main results
 
@@ -73,7 +73,10 @@ theorem cyclotomicCharacter_integer (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl
   -- both characters agree with that of the action on `ℂ_p`, by naturality along the injective
   -- equivariant maps `𝓞_ℂ_[p] → ℂ_p` and `PadicAlgCl p → ℂ_p`
   refine (TauCeti.cyclotomicCharacter_eq_of_injective p (f := (𝓞_ℂ_[p]).subtype)
-    Subtype.val_injective (h := MulSemiringAction.toRingEquiv _ ℂ_[p] g) (fun _ _ _ ↦ rfl)
+    Subtype.val_injective (h := MulSemiringAction.toRingEquiv _ ℂ_[p] g) (fun _ t _ ↦ by
+      rw [MulSemiringAction.toRingEquiv_apply_apply, MulSemiringAction.toRingEquiv_apply_apply,
+        ValuationSubring.subtype_apply, ValuationSubring.subtype_apply,
+        TauCeti.PadicComplexInt.smul_eq_galoisEquiv, TauCeti.PadicComplexInt.galoisEquiv_apply_coe])
     fun h i ↦ ?_).symm.trans (TauCeti.cyclotomicCharacter_eq_of_injective p
       (f := UniformSpace.Completion.coeRingHom) (UniformSpace.Completion.coe_injective _)
       (fun _ t _ ↦ UniformSpace.Completion.algEquiv_smul_coe g t)
@@ -94,22 +97,6 @@ attribute [local instance high] NormedField.toValued
 
 open scoped Valued
 
-/-- The identity ring isomorphism from `𝓞_ℂ_[p]` to the valuation ring of the norm valuation. -/
-private noncomputable def integerEquiv : 𝓞_ℂ_[p] ≃+* 𝒪[ℂ_[p]] :=
-  (PadicComplexInt.integers_normedFieldValuation p).equivInteger
-
-private theorem coe_integerEquiv (a : 𝓞_ℂ_[p]) : ((integerEquiv p a : 𝒪[ℂ_[p]]) : ℂ_[p]) = a :=
-  (PadicComplexInt.integers_normedFieldValuation p).coe_equivInteger_apply a
-
-private theorem integerEquiv_smul (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
-    integerEquiv p (g • a) = g • integerEquiv p a :=
-  Subtype.ext (by rw [Valued.integer.coe_smul, coe_integerEquiv, coe_integerEquiv,
-    TauCeti.PadicComplexInt.coe_smul])
-
-private theorem integerEquiv_symm_smul (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (a : 𝒪[ℂ_[p]]) : (integerEquiv p).symm (g • a) = g • (integerEquiv p).symm a := by
-  rw [RingEquiv.symm_apply_eq, integerEquiv_smul, RingEquiv.apply_symm_apply]
-
 /-- **`μ²` divides `g(μ) - χ(g) μ` in `A_inf`** for every `g ∈ Gal(PadicAlgCl p / ℚ_p)`, where `χ`
 is the cyclotomic character and `μ = [ε] - 1` for a compatible system `ε` of `p`-power roots of
 unity in the tilt of `𝓞_ℂ_[p]`. -/
@@ -119,33 +106,33 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
     (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     mu p ε ^ 2 ∣ g • mu p ε - TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv) * mu p ε := by
-  set e := integerEquiv p
+  set e := PadicComplexInt.integerEquiv p
   have : Fact ¬IsUnit (p : 𝒪[ℂ_[p]]) := ⟨fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p]))
     (by simpa only [map_natCast] using h.map e.symm.toRingHom)⟩
   -- move `ε` to the tilt of `𝒪[ℂ_[p]]`, apply the general statement there, and move back
-  set ε' := PreTilt.map p e.toRingHom ε
+  set E := PreTilt.mapEquiv p e
   have hε' : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[ℂ_[p]] p) p).symm ε')) p := by
-    rw [← RingHom.map_frobeniusEquiv_symm, PreTilt.untilt_natural]
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[ℂ_[p]] p) p).symm (E ε))) p := by
+    rw [PreTilt.mapEquiv_apply, ← RingHom.map_frobeniusEquiv_symm, PreTilt.untilt_natural]
     exact hε.map_of_injective e.injective
   have hχ : cyclotomicCharacter 𝒪[ℂ_[p]] p
       (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 𝒪[ℂ_[p]] g) =
       cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv :=
     (TauCeti.cyclotomicCharacter_eq_of_injective p (f := e.toRingHom) e.injective
-      (fun _ t _ ↦ (integerEquiv_smul p g t).symm)
+      (fun _ t _ ↦ (PadicComplexInt.integerEquiv_smul g t).symm)
       fun H i ↦ let ⟨ζ, hζ⟩ := H i; ⟨e.symm ζ, hζ.map_of_injective e.symm.injective⟩).trans
       (cyclotomicCharacter_integer p g)
   have hmap (h : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (x : PreTilt 𝒪[ℂ_[p]] p) :
-      PreTilt.map p e.symm.toRingHom (h • x) = h • PreTilt.map p e.symm.toRingHom x :=
-    PreTilt.map_smul_of_map_smul (integerEquiv_symm_smul p) h x
-  have hε'' : PreTilt.map p e.symm.toRingHom ε' = ε := by
-    rw [← RingHom.comp_apply, ← PreTilt.map_comp, RingEquiv.symm_toRingHom_comp_toRingHom,
-      PreTilt.map_id, RingHom.id_apply]
-  have key := map_dvd (WittVector.map (PreTilt.map p e.symm.toRingHom))
-    (PreTilt.mu_sq_dvd_smul_mu_sub (C := ℂ_[p]) ε' hε' g)
+      (E.symm : PreTilt 𝒪[ℂ_[p]] p →+* PreTilt 𝓞_ℂ_[p] p) (h • x) = h • E.symm x := by
+    rw [RingEquiv.coe_toRingHom, PreTilt.mapEquiv_symm, PreTilt.mapEquiv_apply,
+      PreTilt.mapEquiv_apply]
+    exact PreTilt.map_smul_of_map_smul PadicComplexInt.integerEquiv_symm_smul h x
+  have key := map_dvd (WittVector.map (E.symm : PreTilt 𝒪[ℂ_[p]] p →+* PreTilt 𝓞_ℂ_[p] p))
+    (PreTilt.mu_sq_dvd_smul_mu_sub (C := ℂ_[p]) (E ε) hε' g)
   rw [hχ] at key
   simpa only [map_pow, map_sub, map_mul, mu_eq, map_one, WittVector.map_teichmuller,
-    WittVector.map_smul_of_map_smul hmap, TauCeti.WittVector.map_padicIntHom, hε''] using key
+    WittVector.map_smul_of_map_smul hmap, TauCeti.WittVector.map_padicIntHom,
+    RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply] using key
 
 end NormValuation
 

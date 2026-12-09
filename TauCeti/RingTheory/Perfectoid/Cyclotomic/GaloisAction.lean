@@ -175,7 +175,8 @@ private theorem natCast_pow_dvd_fontaineTheta_iterate_sub (ε : PreTilt 𝒪[C] 
     rw [← hΦ, TauCeti.WittVector.fontaineTheta_iterate_frobeniusEquiv_teichmuller, hw1, one_pow]
   refine ⟨Φ d, ?_⟩
   rw [hΦ, hc']
-  simp [map_sum, hT, hU]
+  simp only [map_add, map_mul, map_sum, map_pow, hT, hU, one_pow, mul_one, Finset.sum_const,
+    Finset.card_range, nsmul_eq_mul, Nat.cast_pow]
   ring
 
 variable {G : Type*}
@@ -201,7 +202,7 @@ theorem associated_smul_mu_frobeniusEquiv_symm (ε : PreTilt 𝒪[C] p)
   -- `g(τ) = φ⁻¹(g(μ))` is divisible by `φ⁻¹(μ) = τ` for every `g`, in particular for `g⁻¹`
   have hdvd (h : G) : mu p ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε) ∣
       h • mu p ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε) := by
-    rw [← frobeniusEquiv_symm_mu, ← WittVector.frobeniusEquiv_symm_smul]
+    rw [mu_eq, ← frobeniusEquiv_symm_mu_eq, ← WittVector.frobeniusEquiv_symm_smul]
     exact map_dvd _ (mu_dvd_smul_mu ε hε h)
   refine associated_of_dvd_dvd ?_ (hdvd g)
   simpa [smul_smul] using map_dvd (MulSemiringAction.toRingHom G _ g) (hdvd g⁻¹)

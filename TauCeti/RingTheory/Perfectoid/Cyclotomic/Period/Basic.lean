@@ -36,7 +36,6 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
   and `φ^(-1)(μ) ∣ ξ - p`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_mu`: `φ^j(μ(ε)) = μ(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_xiTilde`: `φ^j(xiTilde(ε)) = xiTilde(ε ^ p ^ j)`.
-* `TauCeti.Perfectoid.frobeniusEquiv_symm_mu`: `φ^(-1)(μ(ε)) = μ(ε ^ (1 / p))`.
 * `TauCeti.Perfectoid.coeff_zero_mu`: the zeroth Witt coordinate of `μ` is `ε - 1`.
 * `TauCeti.Perfectoid.mu_ne_zero`: for `ε ≠ 1`, `μ ≠ 0`.
 * `TauCeti.Perfectoid.not_natCast_dvd_mu`,
@@ -158,12 +157,6 @@ theorem iterate_frobeniusEquiv_xiTilde (ε : S) (j : ℕ) :
       simp only [xiTilde_eq_sum, map_sum, map_pow, WittVector.frobeniusEquiv_apply,
         frobenius_teichmuller]
     rw [Function.iterate_succ_apply', ih, h, ← pow_mul, ← pow_succ]
-
-/-- The inverse of Frobenius on `μ` replaces `ε` by `ε ^ (1 / p)`: it sends `μ(ε)` to the period
-`μ(ε ^ (1 / p)) = [ε ^ (1 / p)] - 1`. -/
-theorem frobeniusEquiv_symm_mu (ε : S) :
-    (frobeniusEquiv p S).symm (mu p ε) = mu p ((_root_.frobeniusEquiv S p).symm ε) := by
-  rw [mu_eq, mu_eq, map_sub, frobeniusEquiv_symm_teichmuller, map_one]
 
 omit [CharP S p] [PerfectRing S p] in
 /-- The zeroth Witt coordinate of `μ = [ε] - 1` is `ε - 1`. -/

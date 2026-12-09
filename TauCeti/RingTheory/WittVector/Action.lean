@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
+import TauCeti.RingTheory.WittVector.MapEquiv
+
 /-!
 # Group actions on Witt vectors
 
@@ -32,8 +34,8 @@ multiplicatively) acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^
 
 * `WittVector.coeff_smul`: `G` acts on Witt coordinates.
 * `WittVector.smul_teichmuller`: `g • [r] = [g • r]`.
-* `WittVector.frobenius_smul`, `WittVector.frobeniusEquiv_smul`,
-  `WittVector.frobeniusEquiv_symm_smul`: the action commutes with Frobenius and its inverse.
+* `WittVector.frobenius_smul`, `WittVector.frobeniusEquiv_symm_smul`: the action commutes with
+  Frobenius and with its inverse.
 * `WittVector.map_smul_of_map_smul`: an equivariant ring homomorphism `f` induces an equivariant
   map `W(f)`.
 -/
@@ -49,8 +51,12 @@ variable (p G R) in
 to the map `W(g)` of Witt vectors induced by `g`, which acts on every Witt coordinate. -/
 noncomputable def mapMonoidHom : G →* (WittVector p R →+* WittVector p R) where
   toFun g := map (MulSemiringAction.toRingHom G R g)
-  map_one' := RingHom.ext fun x ↦ ext fun n ↦ by simp [map_coeff]
-  map_mul' g h := RingHom.ext fun x ↦ ext fun n ↦ by simp [map_coeff, mul_smul]
+  map_one' := by
+    rw [RingHom.one_def, ← map_id]
+    exact congrArg map (RingHom.ext (one_smul G))
+  map_mul' g h := by
+    rw [RingHom.mul_def, ← map_comp]
+    exact congrArg map (RingHom.ext (mul_smul g h))
 
 @[simp]
 theorem mapMonoidHom_apply (g : G) :
@@ -86,18 +92,13 @@ theorem frobenius_smul (g : G) (x : WittVector p R) : frobenius (g • x) = g �
 intertwines the actions on `R` and `S`. -/
 theorem map_smul_of_map_smul {S : Type*} [CommRing S] [MulSemiringAction G S] {f : R →+* S}
     (hf : ∀ (g : G) (r : R), f (g • r) = g • f r) (g : G) (x : WittVector p R) :
-    map f (g • x) = g • map f x :=
-  ext fun n ↦ by simp [map_coeff, hf]
+    map f (g • x) = g • map f x := by
+  rw [smul_def, smul_def, ← RingHom.comp_apply, ← RingHom.comp_apply, ← map_comp, ← map_comp]
+  exact congrArg (fun φ ↦ map φ x) (RingHom.ext (hf g))
 
 section Perfect
 
 variable [CharP R p] [PerfectRing R p]
-
-/-- The action of `G` commutes with the Witt-vector Frobenius of a perfect ring. -/
-@[simp]
-theorem frobeniusEquiv_smul (g : G) (x : WittVector p R) :
-    frobeniusEquiv p R (g • x) = g • frobeniusEquiv p R x :=
-  (map_frobeniusEquiv _ x).symm
 
 /-- The action of `G` commutes with the inverse of the Witt-vector Frobenius of a perfect ring. -/
 @[simp]
