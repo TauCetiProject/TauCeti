@@ -635,6 +635,40 @@ For `s ≥ 0` an element `u` of `H^s(ℂ)` is an `L²` function (`inclusionLp`).
 `L²` functions of some `u : Fin 4 → H^s(ℂ)`; this `u` is unique. The theorems below compute the
 Sobolev maps on such `u` through the pointwise expressions of the vortex equations. -/
 
+/-- The coordinates of the zero element of `H^s(ℂ)⁴` are almost everywhere those of the zero
+field. -/
+theorem coeFn_inclusionLp_zero_field_ae_eq {s : ℝ} (hs : 0 ≤ s) (a : Fin 4) :
+    ⇑(inclusionLp hs ((0 : Fin 4 → H^{s}(ℂ)) a)) =ᵐ[volume]
+      fun z ↦ (((0 : ℂ → EuclideanSpace ℝ (Fin 4)) z a : ℝ) : ℂ) := by
+  rw [Pi.zero_apply, map_zero]
+  exact (Lp.coeFn_zero _ _ _).trans (.of_forall fun _ ↦ by simp)
+
+/-- An element `v` of `H^k(ℂ)³` whose coordinates are almost everywhere those of a continuous real
+field `e` vanishes exactly when `e` does. -/
+theorem eq_zero_iff_of_coeFn_inclusionLp_ae_eq {v : Fin 3 → H^{(k : ℝ)}(ℂ)}
+    {e : ℂ → EuclideanSpace ℝ (Fin 3)} (he : Continuous e)
+    (hv : ∀ i, ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (v i)) =ᵐ[volume]
+      fun z ↦ (e z i : ℂ)) :
+    v = 0 ↔ e = 0 := by
+  have hc (i : Fin 3) : Continuous fun z ↦ (e z i : ℂ) :=
+    continuous_ofReal.comp
+      ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ).continuous.comp he)
+  constructor
+  · intro h
+    funext z
+    ext i
+    have h0 : (fun z ↦ (e z i : ℂ)) =ᵐ[volume] 0 := by
+      have h₁ := (hv i).symm
+      rw [h, Pi.zero_apply, map_zero] at h₁
+      exact h₁.trans (Lp.coeFn_zero _ _ _)
+    simpa using congrFun (Measure.eq_of_ae_eq h0 (hc i) continuous_zero) z
+  · rintro rfl
+    funext i
+    refine ext_of_ae_eq_inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) ?_
+    rw [Pi.zero_apply, map_zero]
+    exact (hv i).trans ((Filter.EventuallyEq.of_eq (funext fun _ ↦ by simp)).trans
+      (Lp.coeFn_zero _ _ _).symm)
+
 /-- The equation defect of the reference field is, as an `L²` function, the pointwise defect
 `equation x_m`. -/
 theorem coeFn_inclusionLp_sobolevReferenceDefect_ae_eq (i : Fin 3) :
@@ -820,14 +854,11 @@ theorem coeFn_inclusionLp_sobolevEquation_ae_eq (hk : 1 ≤ k) {u : Fin 4 → H^
     (hy : ContDiff ℝ 1 y) (i : Fin 3) :
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevEquation f m hk u i)) =ᵐ[volume]
       fun z ↦ (equation (referenceField f m + y) z i : ℂ) := by
-  have h₀ : ∀ a, ⇑(inclusionLp (by positivity) ((0 : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) a))
-      =ᵐ[volume] fun z ↦ (((0 : ℂ → EuclideanSpace ℝ (Fin 4)) z a : ℝ) : ℂ) := fun a ↦ by
-    rw [Pi.zero_apply, map_zero]
-    exact (Lp.coeFn_zero _ _ _).trans (.of_forall fun _ ↦ by simp)
   rw [sobolevEquation_def, Pi.add_apply, Pi.add_apply, map_add, map_add]
   filter_upwards [Lp.coeFn_add_ae_eq_of_ae_eq (Lp.coeFn_add_ae_eq_of_ae_eq
     (coeFn_inclusionLp_sobolevReferenceDefect_ae_eq i)
-    (coeFn_inclusionLp_sobolevLinearizedEquation_ae_eq hk h₀ hu hy i))
+    (coeFn_inclusionLp_sobolevLinearizedEquation_ae_eq hk
+      (coeFn_inclusionLp_zero_field_ae_eq (by positivity)) hu hy i))
     (coeFn_inclusionLp_sobolevQuadraticTerm_ae_eq hk hu i)] with z hz
   rw [hz]
   -- Expand the equation exactly about the reference field.
@@ -850,24 +881,8 @@ theorem sobolevEquation_eq_zero_iff (hk : 1 ≤ k) {u : Fin 4 → H^{(k : ℝ) +
     hx.sub ((contDiff_referenceField f m).of_le (by simp))
   have he (i : Fin 3) := coeFn_inclusionLp_sobolevEquation_ae_eq (f := f) (m := m) hk hu hy i
   simp only [add_sub_cancel] at he
-  have hc (i : Fin 3) : Continuous fun z ↦ (equation x z i : ℂ) :=
-    Complex.continuous_ofReal.comp
-      ((contDiff_euclidean.1 (contDiff_equation (m := 0) hx (by simp)) i).continuous)
-  constructor
-  · intro h
-    funext z
-    ext i
-    have h0 : (fun z ↦ (equation x z i : ℂ)) =ᵐ[volume] 0 := by
-      have h₁ := (he i).symm
-      rw [h, Pi.zero_apply, map_zero] at h₁
-      exact h₁.trans (Lp.coeFn_zero _ _ _)
-    simpa using congrFun (Measure.eq_of_ae_eq h0 (hc i) continuous_zero) z
-  · intro h
-    funext i
-    refine ext_of_ae_eq_inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) ?_
-    rw [Pi.zero_apply, map_zero]
-    exact (he i).trans ((Filter.EventuallyEq.of_eq (funext fun z ↦ by simp [h])).trans
-      (Lp.coeFn_zero _ _ _).symm)
+  exact eq_zero_iff_of_coeFn_inclusionLp_ae_eq (contDiff_equation (m := 0) hx (by simp)).continuous
+    he
 
 end Smooth
 

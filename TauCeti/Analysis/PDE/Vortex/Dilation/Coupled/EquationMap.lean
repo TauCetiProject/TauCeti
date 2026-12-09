@@ -266,14 +266,11 @@ theorem coeFn_inclusionLp_sobolevCoupledEquation_ae_eq (c : ℝ) (hk : 1 ≤ k)
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevCoupledEquation f m c hk u i)) =ᵐ[volume]
       fun z ↦ (coupledEquation c (referenceField f m + y) z i : ℂ) := by
   have hs : (0 : ℝ) ≤ k := k.cast_nonneg
-  have h₀ : ∀ a, ⇑(inclusionLp (by positivity) ((0 : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) a))
-      =ᵐ[volume] fun z ↦ (((0 : ℂ → EuclideanSpace ℝ (Fin 4)) z a : ℝ) : ℂ) := fun a ↦ by
-    rw [Pi.zero_apply, map_zero]
-    exact (Lp.coeFn_zero _ _ _).trans (.of_forall fun _ ↦ by simp)
   rw [sobolevCoupledEquation_def, Pi.add_apply, Pi.add_apply]
   filter_upwards [coeFn_inclusionLp_add_ae_eq hs (coeFn_inclusionLp_add_ae_eq hs
     (coeFn_inclusionLp_sobolevCoupledReferenceDefect_ae_eq c i)
-    (coeFn_inclusionLp_sobolevCoupledLinearizedEquation_ae_eq c hk h₀ hu hy i))
+    (coeFn_inclusionLp_sobolevCoupledLinearizedEquation_ae_eq c hk
+      (coeFn_inclusionLp_zero_field_ae_eq (by positivity)) hu hy i))
     (coeFn_inclusionLp_smul_ae_eq hs _ (coeFn_inclusionLp_sobolevQuadraticTerm_ae_eq hk hu i))]
     with z hz
   rw [hz, coupledEquation_add c
@@ -295,24 +292,8 @@ theorem sobolevCoupledEquation_eq_zero_iff (c : ℝ) (hk : 1 ≤ k) {u : Fin 4 �
   have he (i : Fin 3) := coeFn_inclusionLp_sobolevCoupledEquation_ae_eq (f := f) (m := m) c hk hu
     hy i
   simp only [add_sub_cancel] at he
-  have hc (i : Fin 3) : Continuous fun z ↦ (coupledEquation c x z i : ℂ) :=
-    continuous_ofReal.comp
-      ((contDiff_euclidean.1 (contDiff_coupledEquation (l := 0) c hx (by simp)) i).continuous)
-  constructor
-  · intro h
-    funext z
-    ext i
-    have h0 : (fun z ↦ (coupledEquation c x z i : ℂ)) =ᵐ[volume] 0 := by
-      have h₁ := (he i).symm
-      rw [h, Pi.zero_apply, map_zero] at h₁
-      exact h₁.trans (Lp.coeFn_zero _ _ _)
-    simpa using congrFun (Measure.eq_of_ae_eq h0 (hc i) continuous_zero) z
-  · intro h
-    funext i
-    refine ext_of_ae_eq_inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) ?_
-    rw [Pi.zero_apply, map_zero]
-    exact (he i).trans ((Filter.EventuallyEq.of_eq (funext fun z ↦ by simp [h])).trans
-      (Lp.coeFn_zero _ _ _).symm)
+  exact eq_zero_iff_of_coeFn_inclusionLp_ae_eq
+    (contDiff_coupledEquation (l := 0) c hx (by simp)).continuous he
 
 namespace SobolevFieldSpace
 
