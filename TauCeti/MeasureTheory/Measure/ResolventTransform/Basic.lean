@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Sub
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Within
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.HalfPlane
@@ -18,6 +19,7 @@ import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import TauCeti.Basic.Complex.OfRealSub
 import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The resolvent transform on the real line
@@ -40,6 +42,14 @@ Off the real axis the transform is analytic with derivative `∫ (x - z)⁻² d�
 For real `t` the map `z ↦ z - t m_μ(z)` maps `{Im z > |t| μ(ℝ) + 1}` injectively into the upper
 half-plane, so two functions analytic in the upper half-plane that agree at the points
 `z - t m_μ(z)` agree there.
+
+The imaginary part is also `Im w ∫ ‖(x - w)⁻¹‖² dμ(x)`
+(`MeasureTheory.im_resolventTransform_eq_mul_integral`). With the resolvent identity and the
+Cauchy–Schwarz inequality this gives a Schwarz–Pick type bound: for `w₁, w₂` in the same open
+half-plane, `‖m_μ(w₁) - m_μ(w₂)‖² Im w₁ Im w₂ ≤ ‖w₁ - w₂‖² Im m_μ(w₁) Im m_μ(w₂)`
+(`MeasureTheory.norm_resolventTransform_sub_sq_mul_le`). The divided difference
+`∫ (x - w')⁻¹ (x - w)⁻¹ dμ(x)` tends to `m_μ'(w)` as `w' → w`
+(`MeasureTheory.tendsto_integral_resolvent_mul_resolvent`).
 
 For a function `h` integrable for a measure on the real line, the integrands `h(x) / (x - z)`
 (off the real axis) and `x h(x) / (1 + x ^ 2)` are integrable too
@@ -81,6 +91,11 @@ theorem inv_two_mul_add_resolvent_real_neg {z : ℂ} (x : ℝ) (hz : z ^ 2 ≠ (
 theorem im_resolvent_real (z : ℂ) (x : ℝ) :
     (resolvent z x).im = z.im / ((x - z.re) ^ 2 + z.im ^ 2) := by
   simp [resolvent, Ring.inverse_eq_inv', Complex.inv_im, Complex.normSq_apply, sq]
+
+/-- The squared norm of the real resolvent kernel is `((x - Re w)² + (Im w)²)⁻¹`. -/
+theorem sq_norm_resolvent_real (w : ℂ) (x : ℝ) :
+    ‖resolvent (R := ℝ) w x‖ ^ 2 = ((x - w.re) ^ 2 + w.im ^ 2)⁻¹ := by
+  simp [resolvent_real_eq_inv, ← normSq_eq_norm_sq, normSq_apply, ← sq]
 
 /-- The real resolvent kernel is bounded by the reciprocal distance to the real axis. -/
 theorem norm_resolvent_real_le (z : ℂ) (x : ℝ) (hz : z.im ≠ 0) :
@@ -401,6 +416,66 @@ theorem norm_slope_resolventTransform_sub_deriv_le {z w : ℂ} (hz : z.im ≠ 0)
         gcongr
         exact norm_resolventTransform_sub_sub_mul_deriv_le hz hw
     _ = _ := by field_simp [norm_ne_zero_iff.2 hwz']
+
+/-- The imaginary part of the transform of a finite measure is `Im w ∫ ‖(x - w)⁻¹‖² dμ(x)`. -/
+theorem im_resolventTransform_eq_mul_integral (w : ℂ) :
+    (resolventTransform μ w).im = w.im * ∫ x, ‖resolvent (R := ℝ) w x‖ ^ 2 ∂μ := by
+  rw [im_resolventTransform, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [Complex.sq_norm_resolvent_real, div_eq_mul_inv]
+
+/-- **Cauchy–Schwarz for the resolvent product.** For `w₁` and `w₂` in the same open half-plane,
+`‖∫ (x - w₁)⁻¹ (x - w₂)⁻¹ dμ(x)‖² Im w₁ Im w₂ ≤ Im m_μ(w₁) Im m_μ(w₂)`. -/
+theorem norm_integral_resolvent_mul_resolvent_sq_mul_le {w₁ w₂ : ℂ} (hw : 0 < w₁.im * w₂.im) :
+    ‖∫ x, resolvent (R := ℝ) w₁ x * resolvent (R := ℝ) w₂ x ∂μ‖ ^ 2 * (w₁.im * w₂.im) ≤
+      (resolventTransform μ w₁).im * (resolventTransform μ w₂).im := by
+  have hmem {w : ℂ} (hw : w.im ≠ 0) : MemLp (fun x ↦ ‖resolvent (R := ℝ) w x‖) 2 μ :=
+    MemLp.of_bound (Complex.continuous_resolvent_real hw).norm.aestronglyMeasurable _
+      (ae_of_all _ fun x ↦ by simpa using Complex.norm_resolvent_real_le w x hw)
+  have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
+    (hmem (left_ne_zero_of_mul hw.ne')) (hmem (right_ne_zero_of_mul hw.ne'))
+  have hn : ‖∫ x, resolvent (R := ℝ) w₁ x * resolvent (R := ℝ) w₂ x ∂μ‖ ≤
+      ∫ x, ‖resolvent (R := ℝ) w₁ x‖ * ‖resolvent (R := ℝ) w₂ x‖ ∂μ :=
+    (norm_integral_le_integral_norm _).trans_eq (by simp)
+  rw [im_resolventTransform_eq_mul_integral w₁, im_resolventTransform_eq_mul_integral w₂]
+  calc _ ≤ (∫ x, ‖resolvent (R := ℝ) w₁ x‖ * ‖resolvent (R := ℝ) w₂ x‖ ∂μ) ^ 2 *
+        (w₁.im * w₂.im) := mul_le_mul_of_nonneg_right (by gcongr) hw.le
+    _ ≤ ((∫ x, ‖resolvent (R := ℝ) w₁ x‖ ^ 2 ∂μ) * ∫ x, ‖resolvent (R := ℝ) w₂ x‖ ^ 2 ∂μ) *
+        (w₁.im * w₂.im) := mul_le_mul_of_nonneg_right hCS hw.le
+    _ = _ := by ring
+
+/-- **A Schwarz–Pick type bound for resolvent transforms.** For `w₁` and `w₂` in the same open
+half-plane,
+`‖m_μ(w₁) - m_μ(w₂)‖² Im w₁ Im w₂ ≤ ‖w₁ - w₂‖² Im m_μ(w₁) Im m_μ(w₂)`. -/
+theorem norm_resolventTransform_sub_sq_mul_le {w₁ w₂ : ℂ} (hw : 0 < w₁.im * w₂.im) :
+    ‖resolventTransform μ w₁ - resolventTransform μ w₂‖ ^ 2 * (w₁.im * w₂.im) ≤
+      ‖w₁ - w₂‖ ^ 2 * ((resolventTransform μ w₁).im * (resolventTransform μ w₂).im) := by
+  rw [resolventTransform_sub_resolventTransform (left_ne_zero_of_mul hw.ne')
+    (right_ne_zero_of_mul hw.ne'), norm_mul, mul_pow, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (norm_integral_resolvent_mul_resolvent_sq_mul_le (μ := μ) hw)
+    (by positivity)
+
+open Filter Topology in
+/-- The divided difference `∫ (x - w')⁻¹ (x - w)⁻¹ dμ(x)` of the transform of a finite measure
+tends to the derivative `m_μ'(w)` as `w' → w`, for `w` off the real axis. -/
+theorem tendsto_integral_resolvent_mul_resolvent {w : ℂ} (hw : w.im ≠ 0) :
+    Tendsto (fun w' ↦ ∫ x, resolvent (R := ℝ) w' x * resolvent (R := ℝ) w x ∂μ) (𝓝 w)
+      (𝓝 (deriv (resolventTransform μ) w)) := by
+  have hd := hasDerivAt_resolventTransform_of_im_ne_zero (μ := μ) hw
+  have hev : ∀ᶠ w' in 𝓝 w, w'.im ≠ 0 := continuous_im.continuousAt.eventually_ne hw
+  -- Off `w`, the divided difference is the slope of the transform.
+  have hslope : slope (resolventTransform μ) w =ᶠ[𝓝[≠] w]
+      fun w' ↦ ∫ x, resolvent (R := ℝ) w' x * resolvent (R := ℝ) w x ∂μ := by
+    filter_upwards [nhdsWithin_le_nhds hev, self_mem_nhdsWithin] with w' hw' hne
+    rw [slope_def_field, resolventTransform_sub_resolventTransform hw' hw,
+      mul_div_cancel_left₀ _ (sub_ne_zero.2 hne)]
+  have hlim := (hasDerivAt_iff_tendsto_slope.1 hd).congr' hslope
+  have hval : ∫ x, resolvent (R := ℝ) w x * resolvent (R := ℝ) w x ∂μ =
+      ∫ x, resolvent (R := ℝ) w x ^ 2 ∂μ := by
+    simp only [sq]
+  rw [← hval] at hlim
+  rw [hd.deriv, ← hval]
+  exact continuousWithinAt_compl_self.1 hlim
 
 /-- A nonzero finite measure has strictly positive imaginary transform in the upper half-plane. -/
 theorem im_resolventTransform_pos (hμ : μ ≠ 0) {z : ℂ} (hz : 0 < z.im) :

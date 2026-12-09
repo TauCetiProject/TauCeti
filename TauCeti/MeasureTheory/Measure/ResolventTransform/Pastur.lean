@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -17,19 +16,19 @@ For a finite measure `ν` on the real line, `t ≥ 0` and `z` in the upper half-
 *Pastur equation* is the fixed-point equation
 `m = ∫ (x - z - t m)⁻¹ dν(x)`, that is `m = m_ν(z + t m)` for the resolvent transform
 `m_ν(w) = ∫ (x - w)⁻¹ dν(x)`. It is the self-consistent equation of the resolvent transform of a
-deformed Wigner matrix `D + √t H` with `D` of limiting spectral law `ν`, and its solution is the
-transform of the free convolution of `ν` with the semicircle law of variance `t`.
+deformed Wigner matrix `D + √t H` with `D` of limiting spectral law `ν`. Its solution is expected
+to be the transform of the free convolution of `ν` with the semicircle law of variance `t`; free
+convolution is not formalised here, and this file does not prove that identification.
 
 This file proves that the Pastur equation has exactly one solution `m` with `0 ≤ Im m`, that
 the fixed-point iteration `m ↦ m_ν(z + t m)` converges to it from every starting value in the
 closed upper half-plane, and that a solution on the whole upper half-plane is holomorphic there,
 with derivative `m_ν'(w) / (1 - t m_ν'(w))` at `z`, where `w = z + t m(z)`.
 
-The key estimate is a Schwarz–Pick type bound for resolvent transforms
-(`MeasureTheory.norm_resolventTransform_sub_sq_mul_le`): for `w₁, w₂` in the same open half-plane,
+The key estimate is the Schwarz–Pick type bound for resolvent transforms
+`MeasureTheory.norm_resolventTransform_sub_sq_mul_le`: for `w₁, w₂` in the same open half-plane,
 `‖m_ν(w₁) - m_ν(w₂)‖² Im w₁ Im w₂ ≤ ‖w₁ - w₂‖² Im m_ν(w₁) Im m_ν(w₂)`.
-It follows from the resolvent identity, the identity `Im m_ν(w) = Im w ∫ ‖(x - w)⁻¹‖² dν(x)` and
-the Cauchy–Schwarz inequality. For the Pastur map `F(m) = m_ν(z + t m)` it gives the
+For the Pastur map `F(m) = m_ν(z + t m)` it gives the
 contraction `‖F m₁ - F m₂‖² (Im z + t Im m₁)(Im z + t Im m₂) ≤ t² ‖m₁ - m₂‖² Im F(m₁) Im F(m₂)`.
 At two fixed points `Im F(mᵢ) = Im mᵢ < Im z + t Im mᵢ`, which forces `m₁ = m₂`. Along the
 iteration the imaginary parts stay below `ν(ℝ) / Im z`, so the ratio
@@ -37,18 +36,13 @@ iteration the imaginary parts stay below `ν(ℝ) / Im z`, so the ratio
 `κ = t ν(ℝ) / ((Im z)² + t ν(ℝ)) < 1`. Hence the iterates form a Cauchy sequence, and their limit
 solves the equation by continuity of the transform off the real axis. For the dependence on `z`,
 the resolvent identity gives `(m(z') - m(z)) (1 - t J) = (z' - z) J` with
-`J = ∫ (x - w')⁻¹ (x - w)⁻¹ dν(x)`, and the same Cauchy–Schwarz bound keeps `‖t J‖` away from `1`.
-This makes `m` Lipschitz at `z`, and `J → m_ν'(w)` as `z' → z`.
+`J = ∫ (x - w')⁻¹ (x - w)⁻¹ dν(x)`, and the Cauchy–Schwarz bound
+`MeasureTheory.norm_integral_resolvent_mul_resolvent_sq_mul_le` keeps `‖t J‖` away from `1`.
+This makes `m` Lipschitz at `z`, and `J → m_ν'(w)` as `z' → z`
+(`MeasureTheory.tendsto_integral_resolvent_mul_resolvent`).
 
 ## Main results
 
-* `MeasureTheory.im_resolventTransform_eq_mul_integral`:
-  `Im m_ν(w) = Im w ∫ ‖(x - w)⁻¹‖² dν(x)`.
-* `MeasureTheory.norm_integral_resolvent_mul_resolvent_sq_mul_le`: the Cauchy–Schwarz bound
-  `‖∫ (x - w₁)⁻¹ (x - w₂)⁻¹ dν‖² Im w₁ Im w₂ ≤ Im m_ν(w₁) Im m_ν(w₂)`.
-* `MeasureTheory.norm_resolventTransform_sub_sq_mul_le`: the Schwarz–Pick type bound.
-* `MeasureTheory.tendsto_integral_resolvent_mul_resolvent`: the divided difference
-  `∫ (x - w')⁻¹ (x - w)⁻¹ dν(x)` tends to `m_ν'(w)` as `w' → w`.
 * `TauCeti.Probability.norm_resolventTransform_add_mul_sub_sq_mul_le`: the contraction estimate
   for the Pastur map.
 * `TauCeti.Probability.eq_of_resolventTransform_add_mul_eq`: uniqueness of solutions with
@@ -73,127 +67,6 @@ noncomputable section
 
 open Complex Filter Set
 open scoped Topology
-
-namespace Complex
-
-/-- The squared norm of the real resolvent kernel is `((x - Re w)² + (Im w)²)⁻¹`. -/
-theorem sq_norm_resolvent_real (w : ℂ) (x : ℝ) :
-    ‖resolvent (R := ℝ) w x‖ ^ 2 = ((x - w.re) ^ 2 + w.im ^ 2)⁻¹ := by
-  rw [resolvent_real_eq_inv, norm_inv, inv_pow, ← normSq_eq_norm_sq, normSq_apply]
-  simp [sq]
-
-end Complex
-
-namespace MeasureTheory
-
-variable {μ : Measure ℝ} [IsFiniteMeasure μ]
-
-/-- The imaginary part of the transform of a finite measure is `Im w ∫ ‖(x - w)⁻¹‖² dμ(x)`. -/
-theorem im_resolventTransform_eq_mul_integral (w : ℂ) :
-    (resolventTransform μ w).im = w.im * ∫ x, ‖resolvent (R := ℝ) w x‖ ^ 2 ∂μ := by
-  rw [im_resolventTransform, ← integral_const_mul]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [Complex.sq_norm_resolvent_real, div_eq_mul_inv]
-
-/-- **Cauchy–Schwarz for the resolvent product.** For `w₁` and `w₂` in the same open half-plane,
-`‖∫ (x - w₁)⁻¹ (x - w₂)⁻¹ dμ(x)‖² Im w₁ Im w₂ ≤ Im m_μ(w₁) Im m_μ(w₂)`. -/
-theorem norm_integral_resolvent_mul_resolvent_sq_mul_le {w₁ w₂ : ℂ} (hw : 0 < w₁.im * w₂.im) :
-    ‖∫ x, resolvent (R := ℝ) w₁ x * resolvent (R := ℝ) w₂ x ∂μ‖ ^ 2 * (w₁.im * w₂.im) ≤
-      (resolventTransform μ w₁).im * (resolventTransform μ w₂).im := by
-  have h₁ : w₁.im ≠ 0 := left_ne_zero_of_mul hw.ne'
-  have h₂ : w₂.im ≠ 0 := right_ne_zero_of_mul hw.ne'
-  set f : ℝ → ℝ := fun x ↦ ‖resolvent (R := ℝ) w₁ x‖
-  set g : ℝ → ℝ := fun x ↦ ‖resolvent (R := ℝ) w₂ x‖
-  have hfi : Integrable f μ := (integrable_resolvent_of_im_ne_zero h₁).norm
-  have hgi : Integrable g μ := (integrable_resolvent_of_im_ne_zero h₂).norm
-  have hfm : AEStronglyMeasurable f μ :=
-    (Complex.continuous_resolvent_real h₁).norm.aestronglyMeasurable
-  have hgm : AEStronglyMeasurable g μ :=
-    (Complex.continuous_resolvent_real h₂).norm.aestronglyMeasurable
-  have hfb : ∀ᵐ x ∂μ, ‖f x‖ ≤ |w₁.im|⁻¹ :=
-    ae_of_all _ fun x ↦ by simpa [f] using Complex.norm_resolvent_real_le w₁ x h₁
-  have hgb : ∀ᵐ x ∂μ, ‖g x‖ ≤ |w₂.im|⁻¹ :=
-    ae_of_all _ fun x ↦ by simpa [g] using Complex.norm_resolvent_real_le w₂ x h₂
-  have hff : Integrable (fun x ↦ f x * f x) μ := hfi.mul_bdd hfm hfb
-  have hfg : Integrable (fun x ↦ f x * g x) μ := hfi.mul_bdd hgm hgb
-  have hgg : Integrable (fun x ↦ g x * g x) μ := hgi.mul_bdd hgm hgb
-  -- The Cauchy–Schwarz inequality, from the nonnegativity of `∫ (s f - g)²`.
-  have hCS : (∫ x, f x * g x ∂μ) ^ 2 ≤ (∫ x, f x * f x ∂μ) * ∫ x, g x * g x ∂μ := by
-    have key (s : ℝ) : 0 ≤ (∫ x, f x * f x ∂μ) * (s * s) + (-2 * ∫ x, f x * g x ∂μ) * s +
-        ∫ x, g x * g x ∂μ := by
-      have h0 : 0 ≤ ∫ x, (s * f x - g x) ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
-      have he : ∫ x, (s * f x - g x) ^ 2 ∂μ =
-          ∫ x, ((s * s) * (f x * f x) + (-2 * s) * (f x * g x) + g x * g x) ∂μ :=
-        integral_congr_ae (ae_of_all _ fun x ↦ by ring)
-      have hsum : ∫ x, ((s * s) * (f x * f x) + (-2 * s) * (f x * g x) + g x * g x) ∂μ =
-          (s * s) * (∫ x, f x * f x ∂μ) + (-2 * s) * (∫ x, f x * g x ∂μ) +
-            ∫ x, g x * g x ∂μ := by
-        rw [integral_add _ hgg, integral_add (hff.const_mul _) (hfg.const_mul _),
-          integral_const_mul, integral_const_mul]
-        exact (hff.const_mul _).add (hfg.const_mul _)
-      rw [he, hsum] at h0
-      linarith
-    have h := discrim_le_zero key
-    rw [discrim] at h
-    nlinarith
-  have hA : (resolventTransform μ w₁).im = w₁.im * ∫ x, f x * f x ∂μ := by
-    simpa [f, sq] using im_resolventTransform_eq_mul_integral (μ := μ) w₁
-  have hB : (resolventTransform μ w₂).im = w₂.im * ∫ x, g x * g x ∂μ := by
-    simpa [g, sq] using im_resolventTransform_eq_mul_integral (μ := μ) w₂
-  have hn : ‖∫ x, resolvent (R := ℝ) w₁ x * resolvent (R := ℝ) w₂ x ∂μ‖ ≤
-      ∫ x, f x * g x ∂μ :=
-    (norm_integral_le_integral_norm _).trans_eq (by simp [f, g])
-  rw [hA, hB]
-  calc ‖∫ x, resolvent (R := ℝ) w₁ x * resolvent (R := ℝ) w₂ x ∂μ‖ ^ 2 * (w₁.im * w₂.im)
-      ≤ (∫ x, f x * g x ∂μ) ^ 2 * (w₁.im * w₂.im) := mul_le_mul_of_nonneg_right (by gcongr) hw.le
-    _ ≤ ((∫ x, f x * f x ∂μ) * ∫ x, g x * g x ∂μ) * (w₁.im * w₂.im) :=
-        mul_le_mul_of_nonneg_right hCS hw.le
-    _ = _ := by ring
-
-/-- **A Schwarz–Pick type bound for resolvent transforms.** For `w₁` and `w₂` in the same open
-half-plane,
-`‖m_μ(w₁) - m_μ(w₂)‖² Im w₁ Im w₂ ≤ ‖w₁ - w₂‖² Im m_μ(w₁) Im m_μ(w₂)`. -/
-theorem norm_resolventTransform_sub_sq_mul_le {w₁ w₂ : ℂ} (hw : 0 < w₁.im * w₂.im) :
-    ‖resolventTransform μ w₁ - resolventTransform μ w₂‖ ^ 2 * (w₁.im * w₂.im) ≤
-      ‖w₁ - w₂‖ ^ 2 * ((resolventTransform μ w₁).im * (resolventTransform μ w₂).im) := by
-  rw [resolventTransform_sub_resolventTransform (left_ne_zero_of_mul hw.ne')
-    (right_ne_zero_of_mul hw.ne'), norm_mul, mul_pow, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (norm_integral_resolvent_mul_resolvent_sq_mul_le (μ := μ) hw)
-    (by positivity)
-
-/-- The divided difference `∫ (x - w')⁻¹ (x - w)⁻¹ dμ(x)` of the transform of a finite measure
-tends to the derivative `m_μ'(w)` as `w' → w`, for `w` off the real axis. -/
-theorem tendsto_integral_resolvent_mul_resolvent {w : ℂ} (hw : w.im ≠ 0) :
-    Tendsto (fun w' ↦ ∫ x, resolvent (R := ℝ) w' x * resolvent (R := ℝ) w x ∂μ) (𝓝 w)
-      (𝓝 (deriv (resolventTransform μ) w)) := by
-  have hpos : 0 < |w.im| := abs_pos.2 hw
-  have hev : ∀ᶠ w' in 𝓝 w, |w.im| / 2 < |w'.im| :=
-    continuous_im.abs.continuousAt.eventually (lt_mem_nhds (half_lt_self hpos))
-  have hbound {w' : ℂ} (hw' : |w.im| / 2 < |w'.im|) :
-      ‖(∫ x, resolvent (R := ℝ) w' x * resolvent (R := ℝ) w x ∂μ) -
-          deriv (resolventTransform μ) w‖ ≤
-        μ.real univ / (|w.im| ^ 2 * (|w.im| / 2)) * ‖w' - w‖ := by
-    rcases eq_or_ne w' w with rfl | hne
-    · rw [(hasDerivAt_resolventTransform_of_im_ne_zero hw).deriv]
-      simp [sq]
-    · have hw'0 : w'.im ≠ 0 := abs_pos.1 ((half_pos hpos).trans hw')
-      have hT := norm_resolventTransform_sub_sub_mul_deriv_le (μ := μ) hw hw'0
-      rw [resolventTransform_sub_resolventTransform hw'0 hw, ← mul_sub, norm_mul] at hT
-      refine le_of_mul_le_mul_left (hT.trans ?_) (norm_pos_iff.2 (sub_ne_zero.2 hne))
-      calc ‖w' - w‖ ^ 2 / (|w.im| ^ 2 * |w'.im|) * μ.real univ
-          ≤ ‖w' - w‖ ^ 2 / (|w.im| ^ 2 * (|w.im| / 2)) * μ.real univ :=
-            mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_left (sq_nonneg _)
-              (mul_pos (pow_pos hpos 2) (half_pos hpos))
-              (mul_le_mul_of_nonneg_left hw'.le (pow_nonneg (abs_nonneg _) 2)))
-              measureReal_nonneg
-        _ = ‖w' - w‖ * (μ.real univ / (|w.im| ^ 2 * (|w.im| / 2)) * ‖w' - w‖) := by ring
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
-    (hev.mono fun w' hw' ↦ hbound hw') ?_
-  simpa only [mul_zero] using
-    (tendsto_norm_sub_self w).const_mul (μ.real univ / (|w.im| ^ 2 * (|w.im| / 2)))
-
-end MeasureTheory
 
 namespace TauCeti.Probability
 
@@ -220,8 +93,7 @@ theorem norm_resolventTransform_add_mul_sub_sq_mul_le (hz : 0 < z.im) (ht : 0 �
         ((resolventTransform ν (z + t * m₁)).im * (resolventTransform ν (z + t * m₂)).im) := by
   have h := norm_resolventTransform_sub_sq_mul_le (μ := ν)
     (mul_pos (im_add_mul_pos hz ht h₁) (im_add_mul_pos hz ht h₂))
-  rwa [im_add_mul_eq, im_add_mul_eq, add_sub_add_left_eq_sub, ← mul_sub, norm_mul, mul_pow,
-    norm_real, Real.norm_eq_abs, sq_abs] at h
+  simpa [← mul_sub, mul_pow] using h
 
 /-- **Uniqueness for the Pastur equation.** For `t ≥ 0` and `Im z > 0`, the equation
 `m = m_ν(z + t m)` has at most one solution with `0 ≤ Im m`. -/
@@ -464,8 +336,10 @@ theorem continuousAt_of_resolventTransform_add_mul_eq (ht : 0 ≤ t)
       refine mul_le_mul ((Complex.norm_resolvent_real_le _ x hw'.ne').trans ?_)
         ((Complex.norm_resolvent_real_le _ x hw.ne').trans_eq (by rw [abs_of_pos hw]))
         (norm_nonneg _) (by positivity)
-      rw [abs_of_pos hw', inv_le_comm₀ hw' (by positivity), inv_div, im_add_mul_eq]
-      nlinarith [mul_nonneg ht (hf z' hz'0).1]
+      have hz2 : z.im / 2 ≤ (z' + t * f z').im := by
+        nlinarith [im_add_mul_eq (z := z') (t := t) (f z'), mul_nonneg ht (hf z' hz'0).1]
+      rw [abs_of_pos hw']
+      simpa using inv_anti₀ (half_pos hz) hz2
     rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
     calc ‖f z' - f z‖ * ((1 - q) / 2) ≤ ‖f z' - f z‖ * ‖1 - t * J‖ :=
           mul_le_mul_of_nonneg_left hlow (norm_nonneg _)

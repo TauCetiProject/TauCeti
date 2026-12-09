@@ -16,9 +16,10 @@ For the point mass `δ_a` the Pastur equation `m = m_{δ_a}(z + v m)` reads
 `m = (a - z - v m)⁻¹`, that is `v m² + (z - a) m + 1 = 0`. Its root in the upper half-plane is the
 resolvent transform of `semicircleReal a v`. So for `ν = δ_a` the unique solution of the Pastur
 equation with nonnegative imaginary part, given by
-`TauCeti.Probability.existsUnique_resolventTransform_add_mul_eq`, is the semicircle transform:
-the free convolution of `δ_a` with the semicircle law of variance `v` is the semicircle law
-centred at `a`.
+`TauCeti.Probability.existsUnique_resolventTransform_add_mul_eq`, is the semicircle transform.
+This is the expected answer for the free convolution of `δ_a` with the semicircle law of
+variance `v`; free convolution is not formalised here, and this file proves only the statement
+about the Pastur equation.
 
 ## Main results
 

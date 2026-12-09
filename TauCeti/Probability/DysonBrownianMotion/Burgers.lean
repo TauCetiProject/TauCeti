@@ -426,12 +426,12 @@ theorem resolventTransform_eq_resolventTransform_add_mul (hμ : IsBurgersFlow μ
 /-- Along a Burgers flow of probability measures, `m_t(w)` is the unique solution with nonnegative
 imaginary part of the Pastur equation `m = m_0(w + t m)` of the initial measure. -/
 theorem eq_resolventTransform_iff (hμ : IsBurgersFlow μ) (t : ℝ≥0) {w m : ℂ} (hw : 0 < w.im) :
-    0 ≤ m.im ∧ resolventTransform (μ 0) (w + (t : ℝ) * m) = m ↔
-      m = resolventTransform (μ t) w := by
+    m = resolventTransform (μ t) w ↔
+      0 ≤ m.im ∧ resolventTransform (μ 0) (w + (t : ℝ) * m) = m := by
   have h := hμ.resolventTransform_eq_resolventTransform_add_mul t hw
   have hpos := im_resolventTransform_pos (IsProbabilityMeasure.ne_zero (μ t)) hw
-  refine ⟨fun ⟨hm, heq⟩ ↦ eq_of_resolventTransform_add_mul_eq hw t.coe_nonneg hm hpos.le heq
-    h.symm, ?_⟩
+  refine ⟨?_, fun ⟨hm, heq⟩ ↦ eq_of_resolventTransform_add_mul_eq hw t.coe_nonneg hm hpos.le heq
+    h.symm⟩
   rintro rfl
   exact ⟨hpos.le, h.symm⟩
 
