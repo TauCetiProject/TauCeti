@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import TauCeti.Analysis.Normed.Module.FiniteSpan
+import TauCeti.Analysis.Normed.Module.Submodule.InfDist
 
 /-!
 # The distance gap between two subspaces
@@ -35,7 +35,7 @@ supremum is then taken over the empty type.
   `Submodule.gap_le_one`: both gaps lie in `[0, 1]`.
 * `Submodule.directedGap_mono_left`, `Submodule.directedGap_anti_right`: the directed gap grows
   with its first argument and decreases with its second.
-* `Submodule.directedGap_le_iff`: over a normed division algebra over `ℝ`, the directed gap is
+* `Submodule.directedGap_le_iff`: for submodules closed under real scaling, the directed gap is
   the least `s ≥ 0` with `dist(u, W) ≤ s ‖u‖` for every `u ∈ U`.
 * `Submodule.directedGap_eq_zero_iff`, `Submodule.gap_eq_zero_iff`: the directed gap vanishes
   exactly when `U` lies in the closure of `W`, and the gap exactly when `U` and `W` have the same
@@ -164,9 +164,9 @@ theorem gap_self : gap U U = 0 := by
 
 end Semiring
 
-section NormedDivisionRing
+section RealScaling
 
-variable [NormedDivisionRing R] [NormedAlgebra ℝ R] [Module R X] [NormSMulClass R X]
+variable [Ring R] [SMul ℝ R] [Module R X] [NormedSpace ℝ X] [IsScalarTower ℝ R X]
   {U W : Submodule R X}
 
 /-- The distance to `W` of a vector `u` of `U` is at most the directed gap from `U` to `W` times
@@ -175,13 +175,12 @@ theorem infDist_le_directedGap_mul_norm {u : X} (hu : u ∈ U) :
     infDist u W ≤ directedGap U W * ‖u‖ := by
   rcases eq_or_ne ‖u‖ 0 with h0 | h0
   · exact ((W.infDist_le_norm u).trans_eq h0).trans_eq (by rw [h0, mul_zero])
-  -- Normalize `u` with the real scalar `‖u‖⁻¹`, seen in `R`.
-  have hc : ‖algebraMap ℝ R ‖u‖⁻¹‖ = ‖u‖⁻¹ := by
-    rw [norm_algebraMap', norm_inv, norm_norm]
-  have h := infDist_le_directedGap (W := W) (U.smul_mem (algebraMap ℝ R ‖u‖⁻¹) hu)
-    (by rw [norm_smul, hc, inv_mul_cancel₀ h0])
-  rwa [W.infDist_smul, hc, inv_mul_le_iff₀ (lt_of_le_of_ne (norm_nonneg u) (Ne.symm h0)),
-    mul_comm] at h
+  -- Normalize with a real scalar; restricting scalars preserves the underlying set of `W`.
+  have h := infDist_le_directedGap (W := W) (U.smul_of_tower_mem ‖u‖⁻¹ hu)
+    (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ h0])
+  rw [← W.coe_restrictScalars ℝ, (W.restrictScalars ℝ).infDist_smul, norm_inv, norm_norm,
+    inv_mul_le_iff₀ (lt_of_le_of_ne (norm_nonneg u) (Ne.symm h0)), mul_comm] at h
+  exact h
 
 /-- For `s ≥ 0`, the directed gap from `U` to `W` is at most `s` exactly when every vector of `U`
 is at distance at most `s` times its norm from `W`. -/
@@ -192,6 +191,7 @@ theorem directedGap_le_iff {s : ℝ} (hs : 0 ≤ s) :
     fun h ↦ directedGap_le hs fun u hu hu₁ ↦ (h u hu).trans_eq (by rw [hu₁, mul_one])⟩
 
 /-- The directed gap from `U` to `W` vanishes exactly when `U` lies in the closure of `W`. -/
+@[simp]
 theorem directedGap_eq_zero_iff : directedGap U W = 0 ↔ (U : Set X) ⊆ closure W := by
   refine ⟨fun h u hu ↦ ?_, directedGap_eq_zero_of_subset_closure⟩
   have hu' := infDist_le_directedGap_mul_norm (W := W) hu
@@ -199,6 +199,7 @@ theorem directedGap_eq_zero_iff : directedGap U W = 0 ↔ (U : Set X) ⊆ closur
   exact (mem_closure_iff_infDist_zero ⟨0, W.zero_mem⟩).2 (hu'.antisymm infDist_nonneg)
 
 /-- The gap between `U` and `W` vanishes exactly when `U` and `W` have the same closure. -/
+@[simp]
 theorem gap_eq_zero_iff : gap U W = 0 ↔ closure (U : Set X) = closure W := by
   rw [← (gap_nonneg U W).ge_iff_eq', gap_le_iff, (directedGap_nonneg U W).ge_iff_eq',
     (directedGap_nonneg W U).ge_iff_eq', directedGap_eq_zero_iff, directedGap_eq_zero_iff]
@@ -214,6 +215,6 @@ theorem directedGap_bot_right {u : X} (hu : u ∈ U) (hu₀ : ‖u‖ ≠ 0) : d
   exact le_of_mul_le_mul_right (by rwa [one_mul])
     (lt_of_le_of_ne (norm_nonneg u) (Ne.symm hu₀))
 
-end NormedDivisionRing
+end RealScaling
 
 end Submodule

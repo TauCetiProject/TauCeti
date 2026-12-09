@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
-import TauCeti.Analysis.Normed.Module.FiniteSpan
+import TauCeti.Analysis.Normed.Module.Submodule.InfDist
 import TauCeti.Topology.Frontier
 
 /-!

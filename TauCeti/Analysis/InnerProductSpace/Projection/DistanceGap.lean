@@ -41,6 +41,7 @@ space with orthogonal projections, the directed distance gap
 `sup {dist(u, W) : u ∈ U, ‖u‖ = 1}` equals the directed projection gap `‖P_{Wᗮ} P_U‖`. -/
 theorem directedGap_eq_directedProjectionGap [U.HasOrthogonalProjection] :
     directedGap U W = directedProjectionGap U W := by
+  let := NormedSpace.restrictScalars ℝ 𝕜 E
   -- The distance from `u` to `W` is the norm of the component of `u` orthogonal to `W`.
   have hdist (u : E) : ‖Wᗮ.starProjection u‖ = Metric.infDist u W := by
     rw [Wᗮ.norm_starProjection_eq_infDist, orthogonal_orthogonal]
