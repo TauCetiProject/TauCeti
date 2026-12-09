@@ -53,8 +53,7 @@ attribute [local instance] charP_two_of_algebra_zmod_two
 namespace QuadraticMap
 
 variable {k : Type*} [Field k] [Algebra (ZMod 2) k]
-  {V V₁ V₂ : Type*} [AddCommGroup V] [Module k V]
-  [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
+  {V : Type*} [AddCommGroup V] [Module k V]
 
 /-- Over a field `k` of characteristic two, fix `c : k` with `Tr c = 1`; such a `c` exists only
 when `k` is finite. A quadratic form on a space of dimension `2 * (m + 1)` has absolute-trace Arf
