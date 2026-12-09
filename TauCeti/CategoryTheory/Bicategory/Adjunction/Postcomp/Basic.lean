@@ -36,16 +36,12 @@ def postcomp (adj : f ⊣ g) (c : B) :
   CategoryTheory.Adjunction.mkOfHomEquiv {
     homEquiv _ _ := adj.homEquiv₂
     homEquiv_naturality_left_symm α β := by
-      -- Match the hom-set transpose across the postcomposition functor object types.
-      erw [homEquiv₂_symm_apply, homEquiv₂_symm_apply]
-      erw [comp_whiskerRight]
+      erw [homEquiv₂_symm_apply, homEquiv₂_symm_apply, comp_whiskerRight]
       simp only [Bicategory.postcomp_map]
       erw [Category.assoc]
       rfl
     homEquiv_naturality_right α β := by
-      -- Match the hom-set transpose across the postcomposition functor object types.
-      erw [homEquiv₂_apply, homEquiv₂_apply]
-      erw [comp_whiskerRight]
+      erw [homEquiv₂_apply, homEquiv₂_apply, comp_whiskerRight]
       simp only [Bicategory.postcomp_map]
       erw [Category.assoc, Category.assoc, Category.assoc]
       rfl }
