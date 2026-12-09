@@ -71,8 +71,9 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   `N`, the commutator `⁅a, y ^ n⁆` lies in `N` exactly when `⁅a, y⁆ ^ n` does.
 * `TauCeti.commutatorElement_mul_mul_eq_mul_of_commute`: the commutator of two paired products
   splits into the product of their same-position commutators when the cross terms commute and
-  `c * a` commutes with `⁅b, d⁆`; `TauCeti.commutatorElement_mul_mul_of_mem_center` is the case of
-  central right factors, which do not change the commutator.
+  `c * a` commutes with `⁅b, d⁆`; `TauCeti.commutatorElement_mul_mul_of_mem_center` and
+  `TauCeti.commutatorElement_mul_mul_of_mem_center_left` are the cases of central right and left
+  factors, which do not change the commutator.
 * `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
   commutes with `⁅b, c⁆`.
 * `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
@@ -161,6 +162,13 @@ theorem commutatorElement_mul_mul_of_mem_center {a b c d : G} (hb : b ∈ center
 `⁅a, b⁆`. -/
 theorem isConj_commutatorElement_inv_inv (a b : G) : IsConj ⁅a⁻¹, b⁻¹⁆ ⁅a, b⁆ :=
   isConj_iff.mpr ⟨a * b, by simp only [commutatorElement_def]; group⟩
+
+/-- Multiplying the two entries of a commutator on the left by central elements does not change
+it. -/
+theorem commutatorElement_mul_mul_of_mem_center_left {a b c d : G} (ha : a ∈ center G)
+    (hc : c ∈ center G) : ⁅a * b, c * d⁆ = ⁅b, d⁆ := by
+  rw [(mem_center_iff.mp ha b).symm, (mem_center_iff.mp hc d).symm]
+  exact commutatorElement_mul_mul_of_mem_center ha hc
 
 /-- **Associativity of nested commutators from Hall–Witt**: if `x` commutes with `z`, `⁅x, y⁆`
 commutes with `⁅y, z⁆`, and `⁅y, z⁆` commutes with `⁅⁅x, y⁆, z⁆`, then
