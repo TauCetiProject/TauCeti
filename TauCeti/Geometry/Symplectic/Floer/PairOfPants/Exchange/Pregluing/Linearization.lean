@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
@@ -409,8 +410,8 @@ private theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (
   have hβN : MemLp (Φc.transferCoeff (V := V) cylindricalWeight
       (fun z ↦ endCutoff inf 2 (z - (c, 0)))) ∞ StripSobolev.stripMeasure :=
     memLp_top_of_bound ((Φc.continuous_transferCoeff (hβ.of_le one_le_two)
-      (continuous_sqrt_cylindricalWeight_chart_mul Φc hβ.continuous hβS)).aestronglyMeasurable)
-      τ (.of_forall hτ)
+      (Φc.continuous_sqrt_chart_mul isWeight_cylindricalWeight hβ.continuous
+        hβS)).aestronglyMeasurable) τ (.of_forall hτ)
   have hβ1 (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
       Φc.transferCoeff (V := V) cylindricalWeight (fun z ↦ endCutoff inf 2 (z - (c, 0))) ζ =
         Φc.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ := by

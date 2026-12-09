@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
@@ -57,7 +59,11 @@ An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by 
 (`TauCeti.Complex.realChart_add_mul_injective`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
 affine maps with converging coefficients converge jointly in the point, and so do their inverses
 when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
-`TauCeti.Complex.tendsto_realChart_sub_div`). The translation `w ↦ c + 1 w` by a real number
+`TauCeti.Complex.tendsto_realChart_sub_div`). After a differentiable map, the derivative of
+`w ↦ c + a w` in real coordinates is multiplication by `a`
+(`TauCeti.Complex.fderiv_realChart_add_mul_comp_apply`), and the derivative of `w ↦ (w - c) / a`
+has norm at most a constant times `|a|⁻¹` (`TauCeti.Complex.norm_fderiv_realChart_sub_div_le`).
+The translation `w ↦ c + 1 w` by a real number
 `c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
 inverse `w ↦ (w - c) / 1` subtracts `(c, 0)` (`TauCeti.Complex.realChart_sub_ofReal_div_one`), and
 `w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
@@ -417,6 +423,32 @@ theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
   rw [image_eq_preimage_of_inverse (realChart_sub_div_realChart_add_mul (c := c) ha)
     (realChart_add_mul_realChart_sub_div ha)]
   exact hU.preimage (contDiff_realChart (n := 0) (by fun_prop)).continuous
+
+/-- After a map `g` differentiable at `x`, the derivative of the affine map `w ↦ c + a w` in real
+coordinates is multiplication by `a`. -/
+theorem fderiv_realChart_add_mul_comp_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : E → ℝ × ℝ} {x : E} (hg : DifferentiableAt ℝ g x) (c a : ℂ) (v : E) :
+    fderiv ℝ (fun y ↦ realChart (fun w ↦ c + a * w) (g y)) x v =
+      Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm (fderiv ℝ g x v)) := by
+  have hA := (hasDerivAt_const_mul (x := Complex.equivRealProdCLM.symm (g x)) a).const_add c
+  rw [fderiv_fun_comp x (hasFDerivAt_realChart hA).differentiableAt hg,
+    ContinuousLinearMap.comp_apply, fderiv_realChart_apply hA]
+
+/-- In real coordinates, the derivative of `w ↦ (w - c) / a` has norm at most `|a|⁻¹` times the
+norms of the identifications `ℂ ≃ ℝ × ℝ` and `ℝ × ℝ ≃ ℂ`. -/
+theorem norm_fderiv_realChart_sub_div_le (c a : ℂ) (z : ℝ × ℝ) :
+    ‖fderiv ℝ (realChart fun w ↦ (w - c) / a) z‖ ≤
+      ‖a‖⁻¹ * (‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+        ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖) := by
+  have hA : HasDerivAt (fun w ↦ (w - c) / a) a⁻¹ (Complex.equivRealProdCLM.symm z) := by
+    simpa using ((hasDerivAt_id (Complex.equivRealProdCLM.symm z)).sub_const c).div_const a
+  rw [(hasFDerivAt_realChart hA).fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  refine (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
+    (norm_nonneg _)).trans (le_of_eq ?_)
+  rw [ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton,
+    norm_inv]
+  ring
 
 end Affine
 

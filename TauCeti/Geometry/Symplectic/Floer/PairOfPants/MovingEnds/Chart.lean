@@ -40,7 +40,9 @@ In the namespace `TauCeti.Floer`:
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
 * `movingEndCoord_some_eq_fst_positiveEndCoord` reads the coordinate of an input end through the
-  positive end coordinate of the end `0` of the pair of pants.
+  positive end coordinate of the end `0` of the pair of pants, and
+  `realChart_sub_div_movingEndChart_some` reads the chart of an input end through
+  `w ↦ (w - c i) / a i` as the positive end chart of the end `0`.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
@@ -131,6 +133,16 @@ theorem movingEndChart_none (c a : ι → ℂ) : movingEndChart c a none = posit
 theorem movingEndChart_some (c a : ι → ℂ) (i : ι) :
     movingEndChart c a (some i) = realChart fun z ↦ c i + a i * zero.cylindricalEndLift z :=
   (rfl)
+
+/-- Read in the chart of the input end `i`, the point `(w - c i) / a i` is the point of the input
+end chart of the pair of pants at `0`. -/
+theorem realChart_sub_div_movingEndChart_some {i : ι} (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
+    realChart (fun w ↦ (w - c i) / a i) (movingEndChart c a (some i) ζ) =
+      positiveEndChart zero ζ := by
+  rw [movingEndChart_some, positiveEndChart_apply, endSign_zero, one_smul, endChart_apply]
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_realChart,
+    ContinuousLinearEquiv.symm_apply_apply, add_sub_cancel_left, mul_div_cancel_left₀ _ ha]
 
 /-- The longitudinal coordinate recovers the first coordinate of a point of the end chart. -/
 theorem movingEndCoord_movingEndChart {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0) (ζ : ℝ × ℝ) :
