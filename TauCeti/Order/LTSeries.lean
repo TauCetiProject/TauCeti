@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Order.RelSeries
+
+/-!
+# Sums over the strictly increasing chains between two elements
+
+In a finite preordered set `α`, the strictly increasing chains `a = k₀ < k₁ < ⋯ < k_m = b` are the
+`LTSeries α` with head `a` and last element `b`, and there are finitely many of them. A chain of
+positive length is its first element followed by a chain starting strictly above it, so a sum over
+the chains from `a` to `b` of a quantity read off the list of vertices of the chain, vanishing on
+the chains of length zero, is a sum over the chains from the elements above `a` to `b`, with `a`
+put in front. This is the recursion along which sums over strictly increasing paths, such as the
+terms of homological perturbation along a triangular perturbation, are computed.
+
+## Main results
+
+* `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
+* `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
+-/
+
+public section
+
+open Finset
+
+namespace RelSeries
+
+variable {α : Type*} {r : SetRel α α}
+
+/-- A series of length zero is the singleton series of its last element. -/
+theorem eq_singleton_last (p : RelSeries r) (hp : p.length = 0) :
+    p = RelSeries.singleton r p.last := by
+  apply RelSeries.toList_injective
+  obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 (show p.toList.length = 1 by simp [hp])
+  have hlast := p.getLast_toList
+  simp only [ha, List.getLast_singleton] at hlast
+  rw [ha, RelSeries.toList_singleton, hlast]
+
+end RelSeries
+
+namespace LTSeries
+
+variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
+  {M : Type*} [AddCommMonoid M]
+
+/-- **Sums over strictly increasing chains, recursing from the start.** Let `F` be a function of
+lists vanishing on the lists with one entry, that is, on the vertex lists of the chains of length
+zero. Then the sum of `F` over the vertex lists of the strictly increasing chains from `a` to `b`
+is the sum, over the chains `q` from an element strictly above `a` to `b`, of `F (a :: q)`. -/
+theorem sum_toList_eq_sum_cons (F : List α → M) (hF : ∀ x, F [x] = 0) (a b : α) :
+    ∑ p : LTSeries α with p.head = a ∧ p.last = b, F p.toList =
+      ∑ q : LTSeries α with a < q.head ∧ q.last = b, F (a :: q.toList) := by
+  rw [← sum_filter_add_sum_filter_not _ fun p : LTSeries α ↦ p.length = 0]
+  -- The chains of length zero contribute nothing.
+  rw [sum_eq_zero fun p hp ↦ by
+    rw [p.eq_singleton_last (mem_filter.1 hp).2, RelSeries.toList_singleton, hF], zero_add]
+  -- The chains of positive length are the chains from above `a`, with `a` put in front.
+  refine sum_bij' (fun p hp ↦ p.tail (mem_filter.1 hp).2)
+    (fun q hq ↦ q.cons a (mem_filter.1 hq).2.1) (fun p hp ↦ ?_) (fun q hq ↦ ?_)
+    (fun p hp ↦ ?_) (fun q hq ↦ ?_) (fun p hp ↦ ?_)
+  · have hp' := mem_filter.1 hp
+    simp only [mem_filter, mem_univ, true_and] at hp' ⊢
+    refine ⟨hp'.1.1 ▸ p.step ⟨0, Nat.pos_of_ne_zero hp'.2⟩, ?_⟩
+    rw [RelSeries.last_tail, hp'.1.2]
+  · have hq' := mem_filter.1 hq
+    simp only [mem_filter, mem_univ, true_and] at hq' ⊢
+    exact ⟨⟨RelSeries.head_cons _ _ _, by rw [RelSeries.last_cons, hq'.2]⟩, by simp⟩
+  · have hp' := mem_filter.1 hp
+    simp only [mem_filter, mem_univ, true_and] at hp'
+    obtain ⟨⟨rfl, -⟩, h0⟩ := hp'
+    exact RelSeries.cons_self_tail h0
+  · exact RelSeries.tail_cons _ _ _
+  · have hp' := mem_filter.1 hp
+    simp only [mem_filter, mem_univ, true_and] at hp'
+    have h := List.cons_head_tail p.toList_ne_nil
+    rw [RelSeries.head_toList, hp'.1.1] at h
+    rw [RelSeries.toList_tail, h]
+
+end LTSeries

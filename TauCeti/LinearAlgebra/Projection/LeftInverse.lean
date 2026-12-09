@@ -1,0 +1,160 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.FixedSubmodule
+public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.LinearAlgebra.LinearMap.Comp
+
+/-!
+# The projection attached to a left inverse
+
+Let `φ : N →ₗ[R] M` and `ψ : M →ₗ[R] N` be linear maps with `ψ ∘ₗ φ = id`. Then `φ ∘ₗ ψ` is an
+idempotent endomorphism of `M` with range `range φ` and kernel `ker ψ`, and `id - φ ∘ₗ ψ` is the
+complementary idempotent, with range `ker ψ` and kernel `range φ`. Hence
+`M = range φ ⊕ ker ψ`, and every `x : M` decomposes uniquely as
+`x = φ (ψ x) + (x - φ (ψ x))`: the two idempotents are Mathlib's projections
+`Submodule.projection` onto each summand along the other. Mathlib's
+`LinearMap.ker_eq_range_of_comp_eq_id` and `LinearMap.range_eq_ker_of_leftInverse` already
+identify `ker ψ` with the range of `id - φ ∘ₗ ψ` and `range φ` with the kernel of `φ ∘ₗ ψ - id`.
+
+The motivating case is the operator `ψ` of a module over a ring of Laurent series in `(φ, Γ)`-module
+theory, a left inverse of the Frobenius `φ`. Then `id - φ ∘ₗ ψ` is the projector onto the
+`ψ`-zero part `M^{ψ = 0} = ker ψ`, and `M = φ(M) ⊕ M^{ψ = 0}`. The two maps may have different
+sources and targets, as for the Frobenius between modules over two annuli, `[s, r]` and
+`[s / p, r / p]`.
+
+When `φ` and `ψ` are endomorphisms, `id - φ` carries the `ψ`-fixed vectors `ψ.fixedSubmodule`
+into `ker ψ`, since `ψ (x - φ x) = ψ x - x`. The kernel of this restriction consists of the
+vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial ring `R[X]` with
+`φ` multiplication by `X` and `ψ = Polynomial.divX`, the only `ψ`-fixed polynomial is `0`, while
+`ker ψ` consists of the constants (`TauCeti.DivXLeftInverse.not_surjective_restrict_id_sub`).
+
+## Main results
+
+* `LinearMap.isIdempotentElem_comp_of_comp_eq_id`: `φ ∘ₗ ψ` is idempotent.
+* `LinearMap.isIdempotentElem_id_sub_comp_of_comp_eq_id`: `id - φ ∘ₗ ψ` is idempotent, the
+  complement of the idempotent `φ ∘ₗ ψ` of `LinearMap.isIdempotentElem_comp_of_comp_eq_id`.
+* `LinearMap.comp_id_sub_comp_of_comp_eq_id` and `LinearMap.id_sub_comp_comp_of_comp_eq_id`:
+  `ψ ∘ₗ (id - φ ∘ₗ ψ) = 0` and `(id - φ ∘ₗ ψ) ∘ₗ φ = 0`.
+* `LinearMap.range_comp_of_comp_eq_id` and `LinearMap.ker_comp_of_comp_eq_id`: the range of
+  `φ ∘ₗ ψ` is `range φ` and its kernel is `ker ψ`.
+* `LinearMap.isCompl_range_ker_of_comp_eq_id`: `range φ` and `ker ψ` are complementary.
+* `LinearMap.projection_range_ker_of_comp_eq_id` and
+  `LinearMap.projection_ker_range_of_comp_eq_id`: the projections of this decomposition are
+  `φ ∘ₗ ψ` and `id - φ ∘ₗ ψ`.
+* `LinearMap.id_sub_apply_mem_ker_of_mem_fixedSubmodule`: for endomorphisms, `id - φ` maps the
+  `ψ`-fixed vectors into `ker ψ`, and `LinearMap.ker_restrict_id_sub_of_comp_eq_id` computes the
+  kernel of the restriction.
+
+## References
+
+* K. S. Kedlaya, J. Pottharst and L. Xiao, *Cohomology of arithmetic families of
+  (φ, Γ)-modules*, J. Amer. Math. Soc. 27 (2014), Definition 2.2.6 and §4.2.
+-/
+
+public section
+
+namespace LinearMap
+
+section Semiring
+
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
+
+/-- If `ψ ∘ₗ φ = id`, then `φ ∘ₗ ψ` is an idempotent of `Module.End R M`: the idempotent attached
+to the retract `N` of `M`, with inclusion `φ` and retraction `ψ`. -/
+theorem isIdempotentElem_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    IsIdempotentElem (φ ∘ₗ ψ : Module.End R M) := by
+  unfold IsIdempotentElem
+  ext x
+  simp [← comp_apply ψ φ, h]
+
+/-- If `ψ ∘ₗ φ = id`, the range of `φ ∘ₗ ψ` is the range of `φ`. -/
+theorem range_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : range (φ ∘ₗ ψ) = range φ :=
+  range_comp_of_range_eq_top _ (range_eq_top.2 (surjective_of_comp_eq_id φ ψ h))
+
+/-- If `ψ ∘ₗ φ = id`, the kernel of `φ ∘ₗ ψ` is the kernel of `ψ`. -/
+theorem ker_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ker (φ ∘ₗ ψ) = ker ψ :=
+  ker_comp_of_ker_eq_bot _ (ker_eq_bot_of_injective (injective_of_comp_eq_id φ ψ h))
+
+end Semiring
+
+section AddCommGroup
+
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N]
+
+section LeftInverse
+
+variable {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
+
+/-- If `ψ ∘ₗ φ = id`, then `id - φ ∘ₗ ψ` is idempotent. -/
+theorem isIdempotentElem_id_sub_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    IsIdempotentElem (id - φ ∘ₗ ψ) :=
+  (isIdempotentElem_comp_of_comp_eq_id h).one_sub
+
+/-- If `ψ ∘ₗ φ = id`, then `ψ` kills the range of `id - φ ∘ₗ ψ`. -/
+theorem comp_id_sub_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ψ ∘ₗ (id - φ ∘ₗ ψ) = 0 := by
+  rw [comp_sub, comp_id, ← comp_assoc, h, id_comp, sub_self]
+
+/-- If `ψ ∘ₗ φ = id`, then `id - φ ∘ₗ ψ` kills the range of `φ`. -/
+theorem id_sub_comp_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : (id - φ ∘ₗ ψ) ∘ₗ φ = 0 := by
+  rw [sub_comp, id_comp, comp_assoc, h, comp_id, sub_self]
+
+end LeftInverse
+
+section Endomorphism
+
+variable {φ ψ : Module.End R M}
+
+/-- If `ψ ∘ₗ φ = id`, then `id - φ` maps the `ψ`-fixed vectors into the kernel of `ψ`. -/
+theorem id_sub_apply_mem_ker_of_mem_fixedSubmodule (h : ψ ∘ₗ φ = id) {x : M}
+    (hx : x ∈ ψ.fixedSubmodule) : (id - φ : Module.End R M) x ∈ ker ψ := by
+  rw [mem_fixedSubmodule_iff] at hx
+  simpa [hx, sub_eq_zero] using congr($h x).symm
+
+/-- If `ψ ∘ₗ φ = id`, the kernel of `id - φ`, restricted to a map from the `ψ`-fixed vectors to
+the kernel of `ψ`, consists of the `ψ`-fixed vectors that are also fixed by `φ`. -/
+theorem ker_restrict_id_sub_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    ker ((id - φ : Module.End R M).restrict fun _ ↦ id_sub_apply_mem_ker_of_mem_fixedSubmodule h) =
+      φ.fixedSubmodule.comap ψ.fixedSubmodule.subtype := by
+  ext x
+  simp [ker_restrict, sub_eq_zero, eq_comm (a := (x : M))]
+
+end Endomorphism
+
+end AddCommGroup
+
+section Ring
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
+
+/-- If `ψ ∘ₗ φ = id`, the range of `φ` and the kernel of `ψ` are complementary submodules. -/
+theorem isCompl_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) : IsCompl (range φ) (ker ψ) :=
+  (bijective_comp_iff.1 (by rw [h, id_coe]; exact Function.bijective_id)).2.1
+
+/-- If `ψ ∘ₗ φ = id`, the projection onto `range φ` along `ker ψ` is `φ ∘ₗ ψ`. -/
+theorem projection_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    (range φ).projection (ker ψ) (isCompl_range_ker_of_comp_eq_id h) = φ ∘ₗ ψ :=
+  IsIdempotentElem.ext (Submodule.isIdempotentElem_projection _)
+    (isIdempotentElem_comp_of_comp_eq_id h)
+    ⟨by rw [Submodule.range_projection, range_comp_of_comp_eq_id h],
+      by rw [Submodule.ker_projection, ker_comp_of_comp_eq_id h]⟩
+
+/-- If `ψ ∘ₗ φ = id`, the projection onto `ker ψ` along `range φ` is `id - φ ∘ₗ ψ`. -/
+theorem projection_ker_range_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
+    (ker ψ).projection (range φ) (isCompl_range_ker_of_comp_eq_id h).symm = id - φ ∘ₗ ψ :=
+  IsIdempotentElem.ext (Submodule.isIdempotentElem_projection _)
+    (isIdempotentElem_id_sub_comp_of_comp_eq_id h)
+    ⟨by rw [Submodule.range_projection, ker_eq_range_of_comp_eq_id h],
+      by rw [Submodule.ker_projection, ← IsIdempotentElem.range_eq_ker
+        (isIdempotentElem_comp_of_comp_eq_id h), range_comp_of_comp_eq_id h]⟩
+
+end Ring
+
+end LinearMap

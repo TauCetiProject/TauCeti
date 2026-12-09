@@ -150,7 +150,7 @@ noncomputable def dualEndAlgEquiv :
     simp
   map_mul' f g := by ext; simp
   map_add' f g := by ext; simp
-  commutes' r := by ext; simp
+  map_smul' r g := by ext; simp
 
 /-- Under scalar duality, an endomorphism acts on the dual by precomposition. -/
 @[simp] theorem dualEndAlgEquiv_apply (g : (Module.End R M)ᵐᵒᵖ) :

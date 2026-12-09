@@ -54,6 +54,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   empty type is trivial.
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
+* `OrthonormalBasis.eq_of_repr_ne_zero_of_apply_eq_smul`: a nonzero coordinate of an
+  eigenvector in an orthonormal eigenbasis identifies its eigenvalue.
 * `OrthonormalBasis.norm_sq_smul_eq_inner_smul`: if the coordinates of `x` and `y` satisfy
   `xᵢ yⱼ = xⱼ yᵢ`, then `‖x‖² y = ⟪x, y⟫ x`.
 * `OrthonormalBasis.toBasis_equiv_refl`: for two finite orthonormal bases over the same index type,
@@ -63,6 +65,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
 * `TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval`: for a vector `v` and a prescribed
   coordinate `i`, there is a linear isometry equivalence `f` with
   `⟪v, x⟫ = ‖v‖ * f x i` for all `x`.
+* `LinearIsometryEquiv.symm_apply_eq_sum_inner`: the coordinates of `φ⁻¹ w` in an orthonormal
+  basis `(oᵢ)`, for a linear isometric equivalence `φ`, are the inner products `⟪φ oᵢ, w⟫`.
 -/
 
 public section
@@ -151,6 +155,15 @@ theorem repr_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) (S : E →ₗ[
   conv_lhs => rw [← b.sum_repr x]
   simp [map_sum, hb, smul_smul, mul_comm, Pi.single_apply]
 
+/-- In an orthonormal eigenbasis of `S`, a nonzero `i`-th coordinate of a vector
+satisfying `S x = c • x` forces the `i`-th basis eigenvalue to equal `c`. -/
+theorem eq_of_repr_ne_zero_of_apply_eq_smul (b : OrthonormalBasis ι 𝕜 E) {S : E →ₗ[𝕜] E}
+    {μ : ι → 𝕜} (hb : ∀ i, S (b i) = μ i • b i) {x : E} {c : 𝕜}
+    (hx : S x = c • x) {i : ι} (hi : b.repr x i ≠ 0) : μ i = c := by
+  apply mul_right_cancel₀ hi
+  rw [← b.repr_apply_of_eigenbasis S hb x i, hx]
+  simp only [OrthonormalBasis.repr_apply_apply, inner_smul_right]
+
 /-- If the coordinates of `x` and `y` in an orthonormal basis satisfy `xᵢ yⱼ = xⱼ yᵢ`, then
 `‖x‖² y = ⟪x, y⟫ x`. -/
 theorem norm_sq_smul_eq_inner_smul (b : OrthonormalBasis ι 𝕜 E) {x y : E}
@@ -170,7 +183,7 @@ theorem toBasis_equiv_refl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
     d₀.toBasis.equiv c.toBasis (Equiv.refl ι) = (d₀.repr.trans c.repr.symm).toLinearEquiv := by
   classical
   refine LinearEquiv.toLinearMap_injective (d₀.toBasis.ext fun i ↦ ?_)
-  rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+  rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
   simp
 
 end OrthonormalBasis
@@ -316,3 +329,16 @@ theorem toMatrix_orthonormalBasis_apply {𝕜 V W : Type*} [RCLike 𝕜] [Normed
   simp [toMatrix_apply, OrthonormalBasis.repr_apply_apply]
 
 end LinearMap
+
+namespace LinearIsometryEquiv
+
+/-- A vector read back through a linear isometric equivalence `φ : V ≃ₗᵢ W`: the coordinates of
+`φ⁻¹ w` in an orthonormal basis `(oᵢ)` of `V` are the inner products `⟪φ oᵢ, w⟫`. -/
+theorem symm_apply_eq_sum_inner {𝕜 V W ι : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [Fintype ι]
+    (φ : V ≃ₗᵢ[𝕜] W) (o : OrthonormalBasis ι 𝕜 V) (w : W) :
+    φ.symm w = ∑ i, ⟪φ (o i), w⟫_𝕜 • o i := by
+  conv_lhs => rw [← o.sum_repr' (φ.symm w)]
+  simp only [inner_map_eq_flip]
+
+end LinearIsometryEquiv

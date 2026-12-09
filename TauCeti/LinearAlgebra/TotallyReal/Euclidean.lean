@@ -44,6 +44,8 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   that real matrix is orthogonal.
 * `Matrix.realImage_map_star_eq_of_realImage_eq`: conjugating the entries of `M` conjugates
   `M ℝⁿ`, so the image of `ℝⁿ` under `M.map star` depends only on `M ℝⁿ`.
+* `Matrix.finrank_realImage_mul_inf_realImage`: an invertible `A` preserves the dimension of
+  intersections, so `A M ℝⁿ ∩ A ℝⁿ` and `M ℝⁿ ∩ ℝⁿ` have the same dimension.
 * `Matrix.realImage_symplecticSum_congr`: the image of the real points under a symplectic direct
   sum of invertible matrices only depends on their images under the blocks.
 * `Matrix.realImage_submatrix`: reindexing `M` along an equivalence of the index types permutes the
@@ -51,7 +53,12 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
 * `Matrix.GeneralLinearGroup.realImage_ofEuclideanCLE`: the image of `ℝⁿ` under the matrix of a
   continuous linear automorphism of `ℂⁿ` is its image under the automorphism.
 * `TauCeti.im_inner_eq_zero_of_mem_realImage`: the subspace `U ℝⁿ` is isotropic for
-  `Im ⟪·, ·⟫` when `U` is unitary.
+  `Im ⟪·, ·⟫` when `U` is unitary; in matrix form, the columns of a unitary `U` are orthonormal
+  for `Re ⟪·, ·⟫` and orthogonal for `Im ⟪·, ·⟫`
+  (`Matrix.map_re_conjTranspose_mul_self_of_mem_unitaryGroup`,
+  `Matrix.map_im_conjTranspose_mul_self_of_mem_unitaryGroup`).
+* `Matrix.det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero`: a frame whose columns are
+  real-linearly independent and orthogonal for `Im ⟪·, ·⟫` is invertible.
 * `Matrix.lagrangianChartFrame`: the complex matrix `S + i` of a real matrix `S`, invertible for
   symmetric `S` (`Matrix.det_lagrangianChartFrame_ne_zero`).
 * `Matrix.lagrangianChart`: the subspace `{S y + i y | y ∈ ℝⁿ}`, with its membership criterion
@@ -73,8 +80,13 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   direct sum of the chart subspaces of its blocks.
 * `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
   matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
-  (`Matrix.im_inner_complexFrame`). The frame `x ↦ x + i A x` sends exactly the kernel of `A` into
-  `ℝⁿ` (`Matrix.comap_complexFrame_one_realSubspace`).
+  (`Matrix.im_inner_complexFrame`). The frame `x ↦ X x + i Y x` sends exactly the kernel of `Y`
+  into `ℝⁿ` (`Matrix.comap_complexFrame_realSubspace`).
+* `Matrix.realImage_one_add_I_smul_eq_range_complexFrame`: the graph `{x + i A x}` of a real
+  matrix `A` is the range of the frame `x ↦ x + i A x`.
+* `Matrix.realImage_one_add_I_smul_inf_realImage_one_add_I_smul`,
+  `Matrix.finrank_realImage_one_add_I_smul_inf_realImage_one_add_I_smul`: the graphs of `A` and `B`
+  meet in the image of the kernel of `A - B`, of the same dimension.
 
 ## References
 
@@ -216,6 +228,60 @@ theorem isMaximalTotallyReal_realImage_iff {M : Matrix n n ℂ} :
   obtain ⟨x, hx⟩ := hle (h.sup_eq_top ▸ Submodule.mem_top : WithLp.toLp 2 w ∈ _)
   exact ⟨x.ofLp, by simpa using congrArg WithLp.ofLp hx⟩
 
+/-- **A Lagrangian frame is invertible.** If the columns of `M` are pairwise orthogonal for the
+symplectic form `Im ⟪·, ·⟫`, so that `M ℝⁿ` is isotropic, and linearly independent over `ℝ`, then
+`M` is invertible: `M ℝⁿ` is then Lagrangian, hence totally real. -/
+theorem det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero {M : Matrix n n ℂ}
+    (hM : (Mᴴ * M).map Complex.im = 0)
+    (hinj : ∀ x : n → ℝ, M *ᵥ (fun k ↦ (x k : ℂ)) = 0 → x = 0) : M.det ≠ 0 := by
+  intro hdet
+  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
+  -- Write `v = x + i y` with `x`, `y` real, and `a = M x`, `b = M y`, so that `a = -i b`.
+  set x : n → ℝ := fun k ↦ (v k).re
+  set y : n → ℝ := fun k ↦ (v k).im
+  set a := M *ᵥ fun k ↦ (x k : ℂ)
+  set b := M *ᵥ fun k ↦ (y k : ℂ)
+  have hab : a = -(Complex.I • b) := by
+    have hv' : v = (fun k ↦ (x k : ℂ)) + Complex.I • fun k ↦ (y k : ℂ) := by
+      ext k; apply Complex.ext <;> simp [x, y]
+    rw [hv', mulVec_add, mulVec_smul] at hv
+    exact eq_neg_of_add_eq_zero_left hv
+  -- `⟪a, b⟫ = xᵀ (Mᴴ M) y` is real, since `x`, `y` and `Mᴴ M` are; but it is `i ‖b‖²`, so `b = 0`.
+  have him : (star a ⬝ᵥ b).im = 0 := by
+    have hM' (i j : n) : ((Mᴴ * M) i j).im = 0 := by simpa using congrFun (congrFun hM i) j
+    have : star a ⬝ᵥ b = (fun k ↦ (x k : ℂ)) ⬝ᵥ (Mᴴ * M) *ᵥ fun k ↦ (y k : ℂ) := by
+      simp only [a, b, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+      congr 1
+      ext k
+      simp
+    rw [this]
+    simp [dotProduct, mulVec, Complex.im_sum, hM']
+  have hb : b = 0 := by
+    open scoped ComplexOrder in
+    refine dotProduct_star_self_eq_zero.1 (Complex.ext ?_ ?_)
+    · simpa [hab, smul_dotProduct] using him
+    · exact (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg b)).2.symm
+  have hx := hinj x (by simp [a, hab, hb])
+  have hy := hinj y hb
+  exact hv0 (by
+    ext k
+    apply Complex.ext
+    · simpa [x] using congrFun hx k
+    · simpa [y] using congrFun hy k)
+
+/-- The columns of a unitary matrix are orthonormal for `Re ⟪·, ·⟫`. -/
+theorem map_re_conjTranspose_mul_self_of_mem_unitaryGroup {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) : (Uᴴ * U).map Complex.re = 1 := by
+  rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hU,
+    Matrix.map_one _ Complex.zero_re Complex.one_re]
+
+/-- The columns of a unitary matrix are orthogonal for the symplectic form `Im ⟪·, ·⟫`. -/
+theorem map_im_conjTranspose_mul_self_of_mem_unitaryGroup {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) : (Uᴴ * U).map Complex.im = 0 := by
+  rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hU]
+  ext i j
+  by_cases h : i = j <;> simp [h]
+
 /-- A real matrix maps `ℝⁿ` into itself. -/
 theorem realImage_map_ofReal_le (N : Matrix n n ℝ) :
     (N.map ((↑) : ℝ → ℂ)).realImage ≤ realSubspace n := by
@@ -235,6 +301,24 @@ theorem realImage_mul (M N : Matrix n n ℂ) :
   congr 1
   ext v
   simp [map_mul]
+
+/-- An invertible matrix `A` carries `M ℝⁿ ∩ ℝⁿ` onto `A M ℝⁿ ∩ A ℝⁿ`, so the two intersections
+have the same dimension. -/
+theorem finrank_realImage_mul_inf_realImage {A : Matrix n n ℂ} (hA : A.det ≠ 0)
+    (M : Matrix n n ℂ) :
+    Module.finrank ℝ ((A * M).realImage ⊓ A.realImage : Submodule ℝ (EuclideanSpace ℂ n)) =
+      Module.finrank ℝ (M.realImage ⊓ realSubspace n : Submodule ℝ (EuclideanSpace ℂ n)) := by
+  set e : EuclideanSpace ℂ n ≃ₗ[ℝ] EuclideanSpace ℂ n :=
+    (A.toEuclideanCLE hA).toLinearEquiv.restrictScalars ℝ
+  have hAM : (A * M).realImage = M.realImage.map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
+    rw [realImage_mul]
+    congr 1
+    ext v
+    simp [e]
+  have hA' : A.realImage = (realSubspace n).map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
+    rw [realImage_eq_map_toEuclideanCLE hA]
+    exact congrArg (fun f ↦ (realSubspace n).map f) (LinearMap.ext fun v ↦ by simp [e])
+  rw [hAM, hA', ← Submodule.map_inf _ e.injective, LinearEquiv.finrank_map_eq]
 
 /-- An invertible real matrix maps `ℝⁿ` onto itself. -/
 @[simp]
@@ -281,7 +365,7 @@ theorem realImage_map_star_eq_of_realImage_eq {M N : Matrix n n ℂ}
     (h : M.realImage = N.realImage) : (M.map star).realImage = (N.map star).realImage := by
   have hval (P : Matrix n n ℂ) {x : EuclideanSpace ℂ n} (hx : x ∈ realSubspace n) (i : n) :
       toEuclideanCLM (𝕜 := ℂ) (P.map star) x i = star (toEuclideanCLM (𝕜 := ℂ) P x i) := by
-    simp only [toEuclideanCLM_apply, ofLp_toLpLin, toLin'_apply]
+    simp only [toEuclideanCLM_apply, ofLp_toLpLin]
     have hxs : star (WithLp.ofLp x) = WithLp.ofLp x :=
       funext fun j ↦ Complex.conj_eq_iff_im.2 (mem_realSubspace.1 hx j)
     rw [← conjTranspose_transpose, mulVec_transpose, vecMul_conjTranspose, hxs, Pi.star_apply]
@@ -716,6 +800,12 @@ theorem complexFrame_apply (X Y : Matrix n n ℝ) (x : n → ℝ) (i : n) :
     complexFrame X Y x i = ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩ :=
   (rfl)
 
+/-- Scaling both matrices of a frame scales the frame. -/
+theorem complexFrame_smul (c : ℝ) (X Y : Matrix n n ℝ) :
+    complexFrame (c • X) (c • Y) = c • complexFrame X Y := by
+  ext x i
+  apply Complex.ext <;> simp [smul_mulVec]
+
 /-- **The symplectic form `Im ⟪·, ·⟫` in frames.**
 `Im ⟪X u + i Y u, X' u' + i Y' u'⟫ = ⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`. -/
 theorem im_inner_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
@@ -726,11 +816,68 @@ theorem im_inner_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
   simp [Complex.mul_im]
   ring
 
-/-- The frame `x ↦ x + i A x` of the graph of `A` sends exactly the kernel of `A` into the real
-subspace `ℝⁿ`. -/
-theorem comap_complexFrame_one_realSubspace [DecidableEq n] (A : Matrix n n ℝ) :
-    (realSubspace n).comap (complexFrame 1 A) = LinearMap.ker A.mulVecLin := by
+/-- The frame `x ↦ X x + i Y x` sends exactly the kernel of `Y` into the real subspace `ℝⁿ`. For
+the frame `x ↦ x + i A x` of the graph of `A` this is the kernel of `A`. -/
+theorem comap_complexFrame_realSubspace (X Y : Matrix n n ℝ) :
+    (realSubspace n).comap (complexFrame X Y) = LinearMap.ker Y.mulVecLin := by
   ext x
   simp [mem_realSubspace, funext_iff]
+
+/-! ### Intersections of graphs -/
+
+variable [DecidableEq n]
+
+/-- The frames `x ↦ x + i A x` and `y ↦ y + i B y` of two graphs agree at `x` and `y` exactly when
+`x = y` and `A x = B y`. -/
+@[simp]
+theorem complexFrame_one_apply_eq_complexFrame_one_apply_iff {A B : Matrix n n ℝ}
+    {x y : n → ℝ} : complexFrame 1 A x = complexFrame 1 B y ↔ x = y ∧ A *ᵥ x = B *ᵥ y := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have h' (i : n) := congrArg (fun v : EuclideanSpace ℂ n ↦ v i) h
+    simp only [complexFrame_apply, one_mulVec, Complex.mk.injEq] at h'
+    exact ⟨funext fun i ↦ (h' i).1, funext fun i ↦ (h' i).2⟩
+  · rintro ⟨rfl, h⟩
+    exact PiLp.ext fun i ↦ by simp [h]
+
+/-- The frame `x ↦ x + i A x` of the graph of `A` is injective. -/
+theorem complexFrame_one_injective (A : Matrix n n ℝ) : Function.Injective (complexFrame 1 A) :=
+  fun _ _ h ↦ (complexFrame_one_apply_eq_complexFrame_one_apply_iff.1 h).1
+
+/-- The graph `{x + i A x}` of a real matrix `A`, the image of `ℝⁿ` under `1 + i A`, is the range
+of the frame `x ↦ x + i A x`. -/
+theorem realImage_one_add_I_smul_eq_range_complexFrame (A : Matrix n n ℝ) :
+    (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage = LinearMap.range (complexFrame 1 A) := by
+  ext v
+  rw [mem_realImage_iff_exists_mulVec, LinearMap.mem_range]
+  refine exists_congr fun x ↦ ?_
+  suffices h : WithLp.toLp 2 ((1 + Complex.I • A.map ((↑) : ℝ → ℂ)) *ᵥ fun k ↦ (x k : ℂ)) =
+      complexFrame 1 A x by rw [h]
+  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_ <;> simp [add_mulVec, smul_mulVec]
+
+/-- **The intersection of two graphs.** The graphs `{x + i A x}` and `{x + i B x}` of real
+matrices meet in the image of the kernel of `A - B` under the frame `x ↦ x + i A x`. -/
+theorem realImage_one_add_I_smul_inf_realImage_one_add_I_smul (A B : Matrix n n ℝ) :
+    (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ⊓
+        (1 + Complex.I • B.map ((↑) : ℝ → ℂ)).realImage =
+      (LinearMap.ker (A - B).mulVecLin).map (complexFrame 1 A) := by
+  ext v
+  simp only [realImage_one_add_I_smul_eq_range_complexFrame, Submodule.mem_inf,
+    LinearMap.mem_range, Submodule.mem_map, LinearMap.mem_ker, mulVecLin_apply, sub_mulVec,
+    sub_eq_zero]
+  constructor
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨rfl, h⟩ := complexFrame_one_apply_eq_complexFrame_one_apply_iff.1 hy
+    exact ⟨y, h.symm, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, rfl⟩, x, complexFrame_one_apply_eq_complexFrame_one_apply_iff.2 ⟨rfl, hx.symm⟩⟩
+
+/-- The graphs `{x + i A x}` and `{x + i B x}` of real matrices meet in a subspace of the
+dimension of the kernel of `A - B`. -/
+theorem finrank_realImage_one_add_I_smul_inf_realImage_one_add_I_smul (A B : Matrix n n ℝ) :
+    Module.finrank ℝ ((1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ⊓
+        (1 + Complex.I • B.map ((↑) : ℝ → ℂ)).realImage : Submodule ℝ (EuclideanSpace ℂ n)) =
+      Module.finrank ℝ (LinearMap.ker (A - B).mulVecLin) := by
+  rw [realImage_one_add_I_smul_inf_realImage_one_add_I_smul]
+  exact (Submodule.equivMapOfInjective _ (complexFrame_one_injective A) _).finrank_eq.symm
 
 end Matrix

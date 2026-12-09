@@ -65,7 +65,7 @@ noncomputable def representationComodule (ρ : Representation R G V) :
   coact := representationCoact R ρ
   coassoc := by
     ext v
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       representationCoact_apply, map_sum, LinearMap.rTensor_tmul, TensorProduct.sum_tmul,
       TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, comul_delta, TensorProduct.tmul_sum]
     -- Sum over the first coefficient index `h` outermost on both sides, then substitute

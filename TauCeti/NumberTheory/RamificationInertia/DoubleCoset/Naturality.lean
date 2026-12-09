@@ -142,7 +142,7 @@ theorem doubleCosetQuotientEquivPrimesOver_natural [IsGalois K M] (p : Ideal (�
       primesOverFixedFieldMap p h ∘
         Q.doubleCosetQuotientEquivPrimesOverOfIsInvariant p H (𝓞 ↥(fixedField H)) := by
   funext q
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h σ => exact doubleCosetQuotientEquivPrimesOver_natural_mk p Q h σ
 
 end Ideal

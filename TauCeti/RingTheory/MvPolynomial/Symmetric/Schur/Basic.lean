@@ -64,6 +64,8 @@ involution, and it lives downstream in
   `TauCeti.coeff_schurPoly_partWeight` reads it at the exponent of a partition.
 * `TauCeti.eval_diagramSchurPoly`: evaluating a Schur polynomial sums the monomials of its
   tableaux.
+* `TauCeti.aeval_pow_diagramSchurPoly`: the principal specialization `xᵢ = qⁱ` of a Schur
+  polynomial sums `q ^ (sum of the entries)` over its tableaux.
 * `TauCeti.eval_one_diagramSchurPoly_eq_card_boundedSSYT` and
   `TauCeti.eval_one_schurPoly_eq_card_boundedSSYT`: evaluating at one counts the bounded
   tableaux.
@@ -125,6 +127,28 @@ theorem sum_weight (T : BoundedSSYT N μ) : ∑ i, weight T i = μ.card := by
   rw [Fin.sum_univ_eq_sum_range fun i => SemistandardYoungTableau.content T.val i]
   exact SemistandardYoungTableau.sum_content_eq_card fun c hc =>
     entry_lt T ((YoungDiagram.mem_cells _).mp hc)
+
+/-- The weight monomial is the product of the values assigned to the letters in each cell. -/
+theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
+    (T : BoundedSSYT N μ) (x : Fin N → M) :
+    ∏ i, x i ^ T.weight i = ∏ c : μ.cells,
+      x ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
+  let letter (c : μ.cells) : Fin N :=
+    ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩
+  rw [← prod_fiberwise' univ letter x]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [prod_const, weight_apply, SemistandardYoungTableau.content_apply]
+  congr 1
+  rw [← Finset.card_map (f := Function.Embedding.subtype (· ∈ μ.cells))]
+  congr 1
+  ext c
+  simp [letter, Fin.ext_iff, and_comm]
+
+/-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
+`μ`. -/
+theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
+  rw [weight_apply]
+  exact T.val.content_le_rowLen_zero i
 
 /-- **Boundedness is not an extra condition on a content extended by zero**: a letter outside the
 alphabet would have to occur in the content, where the extension puts a zero. -/
@@ -211,6 +235,19 @@ theorem eval_diagramSchurPoly (y : Fin N → R) :
   rw [eval_monomial, one_mul]
   exact Finsupp.prod_fintype _ _ fun _ => pow_zero _
 
+/-- **The principal specialization of a Schur polynomial** is the generating function of its
+tableaux by the sum of their entries: at `xᵢ = qⁱ`, the Schur polynomial `s_μ` in `N` variables
+is the sum of `q ^ (∑_(c ∈ μ) T c)` over the semistandard tableaux `T` of shape `μ` in the alphabet
+`{0, …, N - 1}`. -/
+theorem aeval_pow_diagramSchurPoly {A : Type*} [CommSemiring A] [Algebra R A] (q : A) :
+    aeval (fun i : Fin N => q ^ (i : ℕ)) (diagramSchurPoly N R μ)
+      = ∑ T : BoundedSSYT N μ, q ^ ∑ c ∈ μ.cells, T.val c.1 c.2 := by
+  rw [diagramSchurPoly, map_sum]
+  refine Finset.sum_congr rfl fun T _ => ?_
+  rw [aeval_monomial, map_one, one_mul, Finsupp.prod_fintype _ _ fun _ => pow_zero _,
+    BoundedSSYT.prod_pow_weight_eq_prod_cells T fun i => q ^ (i : ℕ)]
+  exact (prod_coe_sort μ.cells fun c => q ^ T.val c.1 c.2).trans (prod_pow_eq_pow_sum _ _ _)
+
 /-- **A Schur polynomial evaluated at one counts bounded semistandard tableaux.**  Every monomial
 in the tableau generating function contributes one, so the value is the cardinality of
 `TauCeti.BoundedSSYT N μ`. -/
@@ -287,6 +324,13 @@ theorem degree_rowLenWeight_lt (h : N < μ.colLen 0) :
   refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr
     ⟨(N, 0), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr h), ?_⟩)
   simp
+
+/-- For a shape no taller than the alphabet the row-length exponent records every row, so its
+degree is the number of cells. -/
+theorem degree_rowLenWeight (h : μ.colLen 0 ≤ N) : (rowLenWeight N μ).degree = μ.card := by
+  rw [Finsupp.degree_eq_sum]
+  simp only [rowLenWeight_apply]
+  rw [Fin.sum_univ_eq_sum_range fun i => μ.rowLen i, YoungDiagram.card_eq_sum_range_rowLen μ h]
 
 /-- **The coefficient of a Schur polynomial at the row lengths of its shape is `1`**: the
 highest-weight tableau, whose `i`-th row consists of `i`s, is the unique tableau of shape `μ`
@@ -416,6 +460,16 @@ theorem partWeight_apply (ν : n.Partition) (x : σ) :
     partWeight σ ν x = (ofPartition ν).rowLen (Fintype.equivFin σ x) := by
   conv_lhs => rw [partWeight, ← (Fintype.equivFin σ).symm_apply_apply x]
   rw [Finsupp.mapDomain_apply_of_injective (Fintype.equivFin σ).symm.injective, rowLenWeight_apply]
+
+/-- **The letters naming no part of `ν` have weight `0` in `TauCeti.partWeight σ ν`**: when `ν` has
+at most as many parts as `σ` has letters, the parts of `ν` are recorded on the first letters of `σ`
+in the ordering `Fintype.equivFin σ`, and each later letter lies beyond the last row of `ν`. -/
+theorem partWeight_eq_zero_of_notMem_range {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) {x : σ}
+    (hx : x ∉ Set.range ((Fintype.equivFin σ).symm ∘ Fin.castLE hν)) : partWeight σ ν x = 0 := by
+  rw [partWeight_apply, YoungDiagram.rowLen_eq_zero_iff, YoungDiagram.colLen_zero_ofPartition]
+  by_contra h
+  exact hx ⟨⟨Fintype.equivFin σ x, not_le.mp h⟩, by simp⟩
 
 variable (μ ν : n.Partition)
 

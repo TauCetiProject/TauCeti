@@ -63,6 +63,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
 * `TauCeti.exists_norm_fderiv_le_mul_norm_fderiv_comp`: conversely, if moreover the differential
   of `φ` there has a continuous right inverse, the differential of `f` is at most a fixed multiple
   of that of `f ∘ φ`.
+* `TauCeti.eventually_fderiv_eq_zero_iff_of_eventuallyEq_comp`: hence near such a point `y` is a
+  critical point of `f ∘ φ` exactly when `φ y` is a critical point of `f`.
 * `ContinuousLinearMap.fderiv_comp_right_of_rightInverse`,
   `ContinuousLinearMap.fderiv_comp_left_of_leftInverse`: the chain rule for precomposition with a
   split surjection and postcomposition with a split injection, with no differentiability
@@ -76,6 +78,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `|a|`.
 * `TauCeti.fderiv_comp_add_smul`: `fderiv 𝕜` of `w ↦ f (c + a • w)` at `w` is `a` times
   `fderiv 𝕜 f (c + a • w)`, for every `f`.
+* `TauCeti.fderiv_comp_neg`: the derivative of the reflection `w ↦ f (-w)` at `z` is minus the
+  derivative of `f` at `-z`, for every `f`.
 * `TauCeti.fderiv_comp_smul_apply`: `fderiv 𝕜 (fun w ↦ f (c • w)) x v` equals
   `fderiv 𝕜 f (c • x) (c • v)`, for every `f` and a scalar `c` of a division semiring `𝕜'` over
   which `E` is a module, with each `w ↦ c • w` continuous and commuting with `𝕜`.
@@ -201,6 +205,23 @@ theorem exists_norm_fderiv_le_mul_norm_fderiv_comp {f : E → G} {φ : F → E} 
     linarith [ContinuousLinearMap.opNorm_comp_le A (L - fderiv 𝕜 φ x)]
   nlinarith [norm_nonneg A, norm_nonneg R, norm_nonneg (A ∘L L)]
 
+/-- **Critical points correspond under a submersive change of coordinates.** If `g` agrees near `x`
+with `f ∘ φ`, where `φ` is differentiable near `x` with derivative continuous at `x` and having a
+continuous right inverse `R` there, and `f` is differentiable near `φ x`, then near `x` the point
+`y` is a critical point of `g` exactly when `φ y` is a critical point of `f`. -/
+theorem eventually_fderiv_eq_zero_iff_of_eventuallyEq_comp {f : E → G} {φ : F → E} {g : F → G}
+    {x : F} {R : E →L[𝕜] F} (hg : g =ᶠ[nhds x] f ∘ φ) (hφ : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 φ y)
+    (hφ' : ContinuousAt (fderiv 𝕜 φ) x) (hR : fderiv 𝕜 φ x ∘L R = .id 𝕜 E)
+    (hf : ∀ᶠ y in nhds (φ x), DifferentiableAt 𝕜 f y) :
+    ∀ᶠ y in nhds x, fderiv 𝕜 g y = 0 ↔ fderiv 𝕜 f (φ y) = 0 := by
+  obtain ⟨K, -, hK⟩ := exists_norm_fderiv_le_mul_norm_fderiv_comp hg hφ hφ' hR
+  have hφx : ContinuousAt φ x := hφ.self_of_nhds.continuousAt
+  filter_upwards [hK, hg.eventuallyEq_nhds, hφ, hφx.eventually hf] with y hKy hgy hφy hfy
+  have hcomp : fderiv 𝕜 g y = fderiv 𝕜 f (φ y) ∘L fderiv 𝕜 φ y := by
+    rw [hgy.fderiv_eq, fderiv_comp y hfy hφy]
+  refine ⟨fun h ↦ norm_le_zero_iff.1 ?_, fun h ↦ by rw [hcomp, h, ContinuousLinearMap.zero_comp]⟩
+  simpa [h] using hKy
+
 /-- Precomposing a function between real normed spaces with scalar multiplication scales the
 norm of its Fréchet derivative by the absolute value of the scalar. -/
 theorem norm_fderiv_comp_smul {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -223,6 +244,12 @@ theorem norm_fderiv_comp_smul_sub {E F : Type*} [NormedAddCommGroup E] [NormedSp
 theorem fderiv_comp_add_smul (f : E → F) (c : E) (a : 𝕜) (w : E) :
     fderiv 𝕜 (fun w ↦ f (c + a • w)) w = a • fderiv 𝕜 f (c + a • w) := by
   rw [_root_.fderiv_comp_smul (f := fun y ↦ f (c + y)), fderiv_comp_add_left]
+
+/-- The derivative of the reflection `w ↦ f (-w)` at `z` is minus the derivative of `f` at `-z`.
+Like `fderiv_comp_smul`, this holds for every `f`. -/
+theorem fderiv_comp_neg (f : E → F) (z : E) :
+    fderiv 𝕜 (fun w ↦ f (-w)) z = -fderiv 𝕜 f (-z) := by
+  simpa only [neg_one_smul] using _root_.fderiv_comp_smul (f := f) (x := z) (-1 : 𝕜)
 
 /-- **The chain rule for precomposition with a scalar multiplication.** Let `𝕜'` be a division
 semiring and `E` a `𝕜'`-module such that multiplication `w ↦ c • w` by each fixed scalar `c : 𝕜'`

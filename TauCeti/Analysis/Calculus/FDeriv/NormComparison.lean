@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
 /-!
 # Norm comparisons passing to derivatives
@@ -134,8 +135,7 @@ theorem DifferentiableAt.injective_fderiv_finTail {n : ℕ}
     (hφψ : ∀ᶠ u in 𝓝 u₀, φ u ∈ ψ) :
     Function.Injective (fderiv 𝕜 (fun u ↦ Fin.tail (φ u)) u₀) := by
   let τ : (Fin (n + 1) → 𝕜) →L[𝕜] Fin n → 𝕜 := Pi.compRightL 𝕜 (fun _ ↦ 𝕜) Fin.succ
-  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w :=
-    funext fun i ↦ Pi.compRightL_apply 𝕜 (fun _ ↦ 𝕜) Fin.succ w i
+  have hτ (w : Fin (n + 1) → 𝕜) : τ w = Fin.tail w := congrFun Fin.coe_compRightL_succ w
   have hp' : HasFDerivAt (fun u ↦ Fin.tail (φ u)) (τ.comp (fderiv 𝕜 φ u₀)) u₀ := by
     simpa only [Function.comp_def, hτ] using τ.hasFDerivAt.comp u₀ hφ.hasFDerivAt
   rw [hp'.fderiv]

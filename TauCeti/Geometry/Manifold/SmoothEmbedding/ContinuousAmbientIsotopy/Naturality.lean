@@ -109,13 +109,13 @@ theorem precomp_of_toContinuousMap_eq (hfg : ContinuousAmbientIsotopic f g) (e :
 ambient isotopy, provided the postcomposed maps have already been bundled as smooth embeddings. -/
 theorem postcomp_homeomorph_of_toContinuousMap_eq (hfg : ContinuousAmbientIsotopic f g)
     (h : N ≃ₜ N') [ChartedSpace L M] {f₂ g₂ : SmoothEmbedding I'' J' n' M N'}
-    (hf₂ : f₂.toContinuousMap = (h : C(N, N')).comp f.toContinuousMap)
-    (hg₂ : g₂.toContinuousMap = (h : C(N, N')).comp g.toContinuousMap) :
+    (hf₂ : f₂.toContinuousMap = h.toContinuousMap.comp f.toContinuousMap)
+    (hg₂ : g₂.toContinuousMap = h.toContinuousMap.comp g.toContinuousMap) :
     ContinuousAmbientIsotopic f₂ g₂ := by
   rw [continuousAmbientIsotopic_def] at hfg ⊢
   have hpost :
-      TauCeti.AmbientIsotopic ((h : C(N, N')).comp f.toContinuousMap)
-        ((h : C(N, N')).comp g.toContinuousMap) :=
+      TauCeti.AmbientIsotopic (h.toContinuousMap.comp f.toContinuousMap)
+        (h.toContinuousMap.comp g.toContinuousMap) :=
     TauCeti.AmbientIsotopic.postcomp_homeomorph (TauCeti.ambientIsotopic_def.2 hfg) h
   simpa [hf₂, hg₂] using TauCeti.ambientIsotopic_def.1 hpost
 
@@ -125,13 +125,13 @@ already-bundled smooth embeddings. -/
 theorem postcomp_homeomorph_precomp_of_toContinuousMap_eq
     (hfg : ContinuousAmbientIsotopic f g) (h : N ≃ₜ N') (e : C(M', M))
     {f₃ g₃ : SmoothEmbedding I' J' n' M' N'}
-    (hf₃ : f₃.toContinuousMap = (h : C(N, N')).comp (f.toContinuousMap.comp e))
-    (hg₃ : g₃.toContinuousMap = (h : C(N, N')).comp (g.toContinuousMap.comp e)) :
+    (hf₃ : f₃.toContinuousMap = h.toContinuousMap.comp (f.toContinuousMap.comp e))
+    (hg₃ : g₃.toContinuousMap = h.toContinuousMap.comp (g.toContinuousMap.comp e)) :
     ContinuousAmbientIsotopic f₃ g₃ := by
   rw [continuousAmbientIsotopic_def] at hfg ⊢
   have hpostpre :
-      TauCeti.AmbientIsotopic ((h : C(N, N')).comp (f.toContinuousMap.comp e))
-        ((h : C(N, N')).comp (g.toContinuousMap.comp e)) :=
+      TauCeti.AmbientIsotopic (h.toContinuousMap.comp (f.toContinuousMap.comp e))
+        (h.toContinuousMap.comp (g.toContinuousMap.comp e)) :=
     TauCeti.AmbientIsotopic.postcomp_homeomorph_precomp
       (TauCeti.ambientIsotopic_def.2 hfg) h e
   simpa [hf₃, hg₃] using TauCeti.ambientIsotopic_def.1 hpostpre

@@ -228,7 +228,7 @@ theorem val_polarDiscHomeomorph_symm_apply (p : ball (0 : EuclideanSpace ℝ (Fi
     (OpenPartialHomeomorph.toHomeomorphSourceTarget_symm_apply_coe
       OpenPartialHomeomorph.univUnitBall p.1).trans
       (OpenPartialHomeomorph.univUnitBall_symm_apply _)
-  simp [polarDiscHomeomorph, ContinuousMulEquiv.toHomeomorph_eq_coe, hy]
+  simp [polarDiscHomeomorph, ContinuousMulEquiv.symm_toHomeomorph, hy]
 
 /-- The identity has disc coordinate `0` and circle coordinate `1`. -/
 @[simp]

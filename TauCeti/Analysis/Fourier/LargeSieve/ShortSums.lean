@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Mollifier
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Gallagher's short-sum mean-square inequality
@@ -36,7 +37,7 @@ namespace Finset
 /-- Gallagher's mean-square inequality for exponential sums with arbitrary real frequencies.
 The window radius `r` is nonnegative, the band satisfies `2π T r ≤ 1/2`, and the short sum at
 `x` uses precisely the frequencies in `[x - r, x + r)`. -/
-theorem mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : Type*}
+theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : Type*}
     (s : Finset ι) (a : ι → ℂ) (freq : ι → ℝ) {r T : ℝ} (hr : 0 ≤ r)
     (hT : 2 * Real.pi * T * r ≤ 1 / 2) :
     r ^ 2 * (∫ t in Set.Icc (-T) T,
@@ -62,13 +63,6 @@ theorem mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : T
       measurableSet_Ioc.nullMeasurableSet _ (Or.inr measure_Ioc_lt_top.ne))
     simpa only [f, heq, smul_eq_mul, Real.inner_apply, mul_comm (𝓕 g t)] using
       s.fourier_sum_smul_comp_sub_const a freq hg t
-  have henergy : ∫ t, ‖𝓕 f t‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
-    apply Complex.ofReal_injective
-    rw [← integral_complex_ofReal, ← integral_complex_ofReal]
-    have h := hi.integral_inner_fourier_fourier h₂ hi h₂
-    simp_rw [inner_self_eq_norm_sq_to_K (𝕜 := ℂ)] at h
-    simp_rw [Complex.ofReal_pow]
-    convert h using 2
   have hshort (x : ℝ) : f x = ∑ j ∈ s with freq j ∈ Set.Ico (x - r) (x + r), a j := by
     dsimp only [f]
     rw [Finset.sum_apply x s F, sum_filter]
@@ -77,9 +71,12 @@ theorem mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : T
       simp only [Set.mem_Ioc, Set.mem_Ico]
       constructor <;> intro h <;> exact ⟨by linarith [h.2], by linarith [h.1]⟩
     simp [F, hm, indicator_apply]
-  have hint := (hi.memLp_fourier_two h₂).integrable_norm_pow two_ne_zero
+  have hfourier₂ := hi.memLp_fourier_two h₂
+  have hint := hfourier₂.integrable_norm_pow two_ne_zero
   simp_rw [← hshort]
-  rw [← integral_const_mul, ← henergy]
+  rw [← integral_const_mul, integral_norm_sq_eq_toReal_eLpNorm_sq h₂.aestronglyMeasurable,
+    ← hi.eLpNorm_fourier_two_eq h₂,
+    ← integral_norm_sq_eq_toReal_eLpNorm_sq hfourier₂.aestronglyMeasurable]
   refine (setIntegral_mono_on ?_ hint.integrableOn measurableSet_Icc ?_).trans
     (setIntegral_le_integral hint (.of_forall fun _ ↦ sq_nonneg _))
   · refine Continuous.continuousOn (f := fun t : ℝ ↦ r ^ 2 *
@@ -96,7 +93,7 @@ theorem mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : T
 /-- Gallagher's inequality for a Dirichlet polynomial. The short sums range over integers in
 multiplicative intervals with endpoint ratio `exp (4πr)`. An index `0` in the input contributes
 nothing to either integral, since its complex power vanishes away from `t = 0`. -/
-theorem mul_integral_norm_sum_cpow_sq_le_integral_norm_sum_Ico_sq
+theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_Ico_sq
     (s : Finset ℕ) (a : ℕ → ℂ) {r T : ℝ} (hr : 0 ≤ r)
     (hT : 2 * Real.pi * T * r ≤ 1 / 2) :
     r ^ 2 * (∫ t in Set.Icc (-T) T, ‖∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * Complex.I)‖ ^ 2) ≤
@@ -141,8 +138,8 @@ theorem mul_integral_norm_sum_cpow_sq_le_integral_norm_sum_Ico_sq
       rw [Set.mem_Ico, Set.mem_Ico, le_div_iff₀ hpi, div_lt_iff₀ hpi,
         Real.le_log_iff_exp_le hn₀, Real.log_lt_iff_lt_exp hn₀, mul_comm (x - r), mul_comm (x + r)]
     exact ite_congr (propext heq) (fun _ ↦ rfl) (fun _ ↦ rfl)
-  have hbound := (s.erase 0).mul_integral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq a
-    (fun n ↦ Real.log n / (2 * Real.pi)) hr hT
+  have hbound := (s.erase 0).mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq
+    a (fun n ↦ Real.log n / (2 * Real.pi)) hr hT
   simp only [hwindow] at hbound
   refine le_trans (le_of_eq ?_) hbound
   congr 1

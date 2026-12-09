@@ -461,13 +461,18 @@ theorem coe_toLinearEquiv_complexLinearPartEquiv (Ψ : V →L[ℝ] V)
     ((Ψ.complexLinearPartEquiv hΨ).toLinearEquiv : V →ₗ[ℂ] V) = Ψ.complexLinearPart :=
   (rfl)
 
+omit [FiniteDimensional ℂ V] in
 /-- The complex-linear part of a real-linear endomorphism preserving `Im ⟪·, ·⟫` has nonzero
-determinant. -/
+determinant. In infinite dimension this holds by Mathlib's convention that the determinant is
+`1` there. -/
 theorem det_complexLinearPart_ne_zero {Ψ : V →L[ℝ] V}
     (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) :
     LinearMap.det (Ψ.complexLinearPart : V →ₗ[ℂ] V) ≠ 0 := by
-  rw [← coe_toLinearEquiv_complexLinearPartEquiv Ψ hΨ]
-  exact (Ψ.complexLinearPartEquiv hΨ).toLinearEquiv.isUnit_det'.ne_zero
+  by_cases h : FiniteDimensional ℂ V
+  · rw [← coe_toLinearEquiv_complexLinearPartEquiv Ψ hΨ]
+    exact (Ψ.complexLinearPartEquiv hΨ).toLinearEquiv.isUnit_det'.ne_zero
+  · rw [LinearMap.det_eq_one_of_not_module_finite (R := ℂ) h]
+    exact one_ne_zero
 
 /-- The automorphism `ContinuousLinearMap.complexLinearPartEquiv` acts as the complex-linear
 part. -/
