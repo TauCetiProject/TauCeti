@@ -285,7 +285,8 @@ theorem snd_canonicalHalfSpinorTwistEquivProd_halfSpinorBundleChargeConjTwistEqu
     ((σK) ((Θ) ψ)).2 = 0 ↔ ((σE) ψ).1 = 0 := by
   rw [← cliffordProjection_twist_kahlerForm_apply_eq_self_iff (G := G) hJc hrank hω hu₀ (𝔨) hJV
       hu hu₁ hωV hJx, cliffordProjection_halfSpinorBundleChargeConjTwistEquiv, (Θ).injective.eq_iff,
-    SpinCStructure.cliffordProjection_neg_apply, sub_eq_self, ← norm_eq_zero,
+    SpinCStructure.cliffordProjection_neg_apply, sub_eq_self,
+    ← norm_eq_zero (a := ((𝔰).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm ψ),
     norm_cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx]
   exact norm_eq_zero (a := ((σE) ψ).1)
 
