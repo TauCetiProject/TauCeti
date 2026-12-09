@@ -80,9 +80,11 @@ space `Lᵠ` is separable, so the sequential Banach–Alaoglu theorem gives ever
 of coefficients that is only bounded, such as the zero-order coefficients of a family of elliptic
 operators, is made to converge. Testing against indicators of sets of finite measure shows that
 weak-* limits keep almost everywhere bounds (`MeasureTheory.Lp.ae_le_of_tendsto_integral_mul`,
-`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
+`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`,
+`MeasureTheory.Lp.ae_abs_le_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
 weak-* convergent sequence paired with a strongly convergent one converges
-(`MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`).
+(`MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`), also over a measurable set on a
+finite measure space (`MeasureTheory.Lp.tendsto_setIntegral_mul_of_tendsto`).
 
 ## Main declarations
 
@@ -553,6 +555,54 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
   rw [← integral_add h₁ (memLp_one_iff_integrable.1 ((hc' n).fun_mul hv₀))]
   congr 1 with x
   ring
+
+omit [Fact (1 ≤ q)] [p.HolderConjugate q] in
+open Filter in
+/-- **Weak-* limits keep bounds on the absolute value.** On a σ-finite measure space, if
+`|u n| ≤ κ` almost everywhere for every `n` and `∫ u n ψ → ∫ H ψ` for every `ψ ∈ Lᵠ`, then
+`|H| ≤ κ` almost everywhere. -/
+theorem ae_abs_le_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → α → ℝ}
+    (hu : ∀ n, MemLp (u n) p μ) {H : α → ℝ} (hH : MemLp H p μ)
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, u n x * ψ x ∂μ) l
+      (nhds (∫ x, H x * ψ x ∂μ)))
+    {κ : ℝ} (hκ : ∀ n, ∀ᵐ x ∂μ, |u n x| ≤ κ) : ∀ᵐ x ∂μ, |H x| ≤ κ := by
+  filter_upwards [ae_le_of_tendsto_integral_mul hu hH hlim fun n => (hκ n).mono fun _ hx =>
+      le_of_abs_le hx,
+    ae_ge_of_tendsto_integral_mul hu hH hlim fun n => (hκ n).mono fun _ hx =>
+      neg_le_of_abs_le hx] with x h₁ h₂
+  exact abs_le.2 ⟨h₂, h₁⟩
+
+omit [SigmaFinite μ] in
+open Filter Topology Set in
+/-- **Weak-* convergence in `L^∞` against strong convergence in `Lʳ`, on a set.** On a finite
+measure space, if `|c i| ≤ κ`, `∫ c i ψ → ∫ H ψ` for every `ψ ∈ L¹`, and `g i → g₀` in `Lʳ`, then
+`∫_S c i g i → ∫_S H g₀` on every measurable set `S`. -/
+theorem tendsto_setIntegral_mul_of_tendsto [IsFiniteMeasure μ] {ι : Type*} {l : Filter ι}
+    {c : ι → α → ℝ} {κ : ℝ} (hc : ∀ i, AEStronglyMeasurable (c i) μ)
+    (hcκ : ∀ i, ∀ᵐ x ∂μ, |c i x| ≤ κ) {H : α → ℝ}
+    (hlim : ∀ ψ : Lp ℝ 1 μ, Tendsto (fun i => ∫ x, c i x * ψ x ∂μ) l (𝓝 (∫ x, H x * ψ x ∂μ)))
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] {g : ι → Lp ℝ r μ} {g₀ : Lp ℝ r μ} (hg : Tendsto g l (𝓝 g₀))
+    {S : Set α} (hS : MeasurableSet S) :
+    Tendsto (fun i => ∫ x in S, c i x * g i x ∂μ) l (𝓝 (∫ x in S, H x * g₀ x ∂μ)) := by
+  have hr1 : (1 : ℝ≥0∞) ≤ r := Fact.out
+  have hind (a b : α → ℝ) : ∫ x in S, a x * b x ∂μ = ∫ x, a x * S.indicator b x ∂μ := by
+    rw [← integral_indicator hS]
+    congr 1 with x
+    by_cases hx : x ∈ S <;> simp [hx]
+  simp only [hind]
+  have hmem (h : Lp ℝ r μ) : MemLp (S.indicator h) 1 μ :=
+    ((Lp.memLp h).indicator hS.nullMeasurableSet).mono_exponent hr1
+  refine tendsto_integral_mul_of_tendsto_eLpNorm_sub (p := ∞) (C := κ.toNNReal)
+    (fun i => (eLpNorm_le_of_ae_bound (hc i) ((hcκ i).mono fun x hx => by
+      rwa [Real.norm_eq_abs])).trans (by simp)) hlim (fun i => hmem (g i)) (hmem g₀) ?_
+  -- `‖𝟙_S (gᵢ - g₀)‖₁ ≤ ‖gᵢ - g₀‖₁ → 0`, as `gᵢ → g₀` in `L¹`.
+  have h1 := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
+    (((ofExponentLEL ℝ ℝ hr1 (ν := μ)).continuous.tendsto g₀).comp hg)
+  simp only [Function.comp_apply, coeFn_ofExponentLEL] at h1
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ => bot_le)
+    fun i => ?_
+  rw [← indicator_sub']
+  exact eLpNorm_indicator_le _ hS.nullMeasurableSet
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a
