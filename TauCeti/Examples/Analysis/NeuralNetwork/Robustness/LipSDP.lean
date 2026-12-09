@@ -110,7 +110,7 @@ theorem sqrt_two_le_of_lipschitzWith_gap {K : ℝ≥0}
       (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) 0 -
         (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) 1) :
     NNReal.sqrt 2 ≤ K := by
-  -- On the region `x 0 < 0 < x 0 + x 1` the gap is `-(x 0 + x 1)`; the points `(-1, 3)` and
+  -- On the region `x 0 ≤ 0 ≤ x 0 + x 1` the gap is `-(x 0 + x 1)`; the points `(-1, 3)` and
   -- `(-2, 2)` at distance `√2` have gaps `-2` and `0`.
   have h := hK.dist_le_mul (toLp 2 ![-1, 3]) (toLp 2 ![-2, 2])
   have hd : dist (toLp 2 ![(-1 : ℝ), 3]) (toLp 2 ![-2, 2]) = √2 := by
@@ -138,8 +138,8 @@ theorem isLeast_setOf_posSemidef_lipSDPMatrix :
 
 /-- **The LipSDP certified radius.** The network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
 `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is certified with class `0` on the open
-Euclidean ball of radius `1 / √2` about `(1, -1)`: its margin there is `1` and its gap is
-`√2`-Lipschitz. -/
+Euclidean ball of radius `1 / √2` about `(1, -1)`: its margin at the centre is `1` and its gap is
+`√2`-Lipschitz, so the gap stays positive throughout the open ball. -/
 theorem certifiedOn_ball :
     CertifiedOn (fun x : EuclideanSpace ℝ (Fin 2) ↦
         !![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q))

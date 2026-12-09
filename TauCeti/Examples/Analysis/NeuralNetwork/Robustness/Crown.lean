@@ -17,8 +17,8 @@ import Mathlib.Tactic.Ring
 
 Let `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` be the network with `W₁ = [[1, 0], [1, 1]]` and
 `W₂ = [[1, -1], [0, 0]]`. At `x₀ = (1, -1)` the logits are `(1, 0)`, so `f` predicts the class
-`0` with margin `1`. Consider the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the closed `ℓ∞` ball of radius
-`ε` about `x₀`.
+`0` with margin `1`. Consider the box `Set.Icc (x₀ - ε) (x₀ + ε)`, which for `0 ≤ ε` is the closed
+`ℓ∞` ball of radius `ε` about `x₀`; for `ε < 0` it is empty, and any certificate on it is vacuous.
 
 For `0 < ε ≤ 1` the interval bounds of the pre-activations on the box are `[1 - ε, 1 + ε]` and
 `[-2ε, 2ε]`: the first hidden neuron is active and the second is unstable. The output
@@ -53,8 +53,9 @@ namespace TauCeti.Examples.Crown
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
 /-- For the first layer `W₁ = [[1, 0], [1, 1]]` with zero bias, the interval bounds of the
-pre-activations on the box of radius `ε` about `(1, -1)` are `[1 - ε, 1 + ε]` and
-`[-2ε, 2ε]`. -/
+pre-activations on the box `Icc ((1, -1) - ε) ((1, -1) + ε)` are `[1 - ε, 1 + ε]` and
+`[-2ε, 2ε]`. For `0 ≤ ε` this box is the closed `ℓ∞` ball of radius `ε` about `(1, -1)`; for
+`ε < 0` it is empty. -/
 theorem ibpAffine_eq (ε : 𝕜) :
     ibpAffine !![1, 0; 1, 1] 0 (![1, -1] - Function.const _ ε) (![1, -1] + Function.const _ ε) =
       (![1 - ε, -(2 * ε)], ![1 + ε, 2 * ε]) := by
@@ -107,8 +108,9 @@ theorem isLeast_crownBound {ε : 𝕜} (hε : 0 < ε) (hε₁ : ε ≤ 1) (α : 
   exact h
 
 /-- **The CROWN certificate.** For `ε < 1 / 2`, the network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
-`W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is certified with class `0` on the box of
-radius `ε` about `(1, -1)`, by its CROWN lower bound. -/
+`W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is certified with class `0` on the box
+`Icc ((1, -1) - ε) ((1, -1) + ε)`, by its CROWN lower bound. For `0 ≤ ε` this box is the closed
+`ℓ∞` ball of radius `ε` about `(1, -1)`; for `ε < 0` it is empty and the certificate is vacuous. -/
 theorem certifiedOn_Icc {ε : ℝ} (hε : ε < 1 / 2) :
     CertifiedOn (fun x ↦ !![(1 : ℝ), -1; 0, 0] *ᵥ fun p ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) p))
       (Icc (![1, -1] - Function.const _ ε) (![1, -1] + Function.const _ ε)) 0 := by
