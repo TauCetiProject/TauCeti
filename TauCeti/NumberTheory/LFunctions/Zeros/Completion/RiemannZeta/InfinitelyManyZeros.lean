@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
 
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Factorization
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
@@ -50,36 +50,25 @@ namespace TauCeti.LFunctions
 least `n! / π^(n + 1)` in norm. -/
 theorem factorial_div_pi_pow_le_norm_zetaEntireCompletion (n : ℕ) :
     (n ! : ℝ) / Real.pi ^ (n + 1) ≤ ‖zetaEntireCompletion (2 * n + 2)‖ := by
-  set σ : ℝ := 2 * n + 2
-  have hσ : ((σ : ℝ) : ℂ) = 2 * n + 2 := by simp [σ]
-  have hσ2 : 2 ≤ σ := by simp only [σ]; linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-  have hσ1 : 1 < σ := by linarith
-  have hs0 : ((σ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
-  have hs1 : ((σ : ℝ) : ℂ) ≠ 1 := by exact_mod_cast hσ1.ne'
-  have hΓ : Gammaℝ σ ≠ 0 := Gammaℝ_ne_zero_of_re_pos (by rw [ofReal_re]; linarith)
-  have hΛ : completedRiemannZeta σ = Gammaℝ σ * riemannZeta σ := by
+  have hre : (2 * n + 2 : ℂ).re = 2 * n + 2 := by simp
+  have hs0 : (2 * n + 2 : ℂ) ≠ 0 := by exact_mod_cast (by omega : 2 * n + 2 ≠ 0)
+  have hs1 : (2 * n + 2 : ℂ) ≠ 1 := by exact_mod_cast (by omega : 2 * n + 2 ≠ 1)
+  have hΓ : Gammaℝ (2 * n + 2) ≠ 0 := Gammaℝ_ne_zero_of_re_pos (by rw [hre]; positivity)
+  -- The factors `s (s - 1)` and `ζ(s)` at `s = 2n + 2` both have norm at least one.
+  have hpoly : 1 ≤ ‖(2 * n + 2 : ℂ) * (2 * n + 2 - 1)‖ := by
+    rw [show (2 * n + 2 : ℂ) * (2 * n + 2 - 1) = ((2 * n + 2) * (2 * n + 1) : ℕ) by
+      push_cast; ring, norm_natCast]
+    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (by positivity)
+  have hΛ : completedRiemannZeta (2 * n + 2) = Gammaℝ (2 * n + 2) * riemannZeta (2 * n + 2) := by
     rw [riemannZeta_def_of_ne_zero hs0, mul_div_cancel₀ _ hΓ]
-  have hΓσ : Gammaℝ σ = (((n ! : ℝ) / Real.pi ^ (n + 1) : ℝ) : ℂ) := by
-    have hhalf : -((σ : ℝ) : ℂ) / 2 = -((n + 1 : ℕ) : ℂ) := by rw [hσ]; push_cast; ring
-    have hhalf' : ((σ : ℝ) : ℂ) / 2 = (n : ℂ) + 1 := by rw [hσ]; ring
-    simp only [Gammaℝ_def, hhalf, hhalf', Gamma_nat_eq_factorial, cpow_neg, cpow_natCast]
-    push_cast
-    ring
-  -- The factors `σ (σ - 1)` and `ζ(σ)` both have norm at least one.
-  have hpoly : 1 ≤ ‖((σ : ℝ) : ℂ) * ((σ : ℝ) - 1)‖ := by
-    norm_cast
-    rw [Real.norm_of_nonneg (by nlinarith)]
-    nlinarith
-  have hζ : 1 ≤ ‖riemannZeta σ‖ := (one_lt_riemannZeta_re hσ1).le.trans (re_le_norm _)
-  have hx : 0 ≤ (n ! : ℝ) / Real.pi ^ (n + 1) := by positivity
-  calc (n ! : ℝ) / Real.pi ^ (n + 1)
-      = 1 * ((n ! : ℝ) / Real.pi ^ (n + 1) * 1) := by ring
-    _ ≤ ‖((σ : ℝ) : ℂ) * ((σ : ℝ) - 1)‖ * (‖Gammaℝ σ‖ * ‖riemannZeta σ‖) := by
-        rw [hΓσ, Complex.norm_of_nonneg hx]
-        gcongr
-    _ = ‖zetaEntireCompletion (2 * n + 2)‖ := by
-        rw [← hσ, zetaEntireCompletion_eq_mul hs0 hs1, hΛ]
-        simp only [norm_mul]
+  have hζ : 1 ≤ ‖riemannZeta (2 * n + 2)‖ := by
+    have h := one_lt_riemannZeta_re (σ := 2 * n + 2) (by linarith [n.cast_nonneg (α := ℝ)])
+    push_cast at h
+    exact h.le.trans (re_le_norm _)
+  rw [zetaEntireCompletion_eq_mul hs0 hs1, hΛ, norm_mul, norm_mul (Gammaℝ _)]
+  calc (n ! : ℝ) / Real.pi ^ (n + 1) = 1 * (‖Gammaℝ (2 * n + 2)‖ * 1) := by
+        simp [Gammaℝ_two_mul_natCast_add_two, abs_of_pos Real.pi_pos]
+    _ ≤ _ := by gcongr
 
 /-- **The zeros of the completed Riemann zeta function are infinite in number.** The zero
 multiset `zetaZeroMult` has infinite support. -/
