@@ -124,7 +124,7 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
       (fun g ↦ φ (ρ i g)) ∈ W := by
     let B := (LinearMap.mul k (Module.End k (V i))).compr₂ (LinearMap.trace k (V i))
     have hB : B.Nondegenerate := LinearMap.nondegenerate_mul_compr₂_trace
-    obtain ⟨T, rfl⟩ := (B.toDual hB).surjective φ
+    obtain ⟨T, rfl⟩ := (LinearMap.BilinForm.toDual B hB).surjective φ
     obtain ⟨a, rfl⟩ := (hρ i).asAlgebraHom_surjective T
     have ha (a : MonoidAlgebra k G) :
         (fun g ↦ LinearMap.trace k (V i) (ρ i g * (ρ i).asAlgebraHom a)) ∈ W := by
@@ -190,7 +190,7 @@ theorem sum_finrank_sq_le_index_of_isAbsolutelyIrreducible [Fintype ι]
           ⟨fun q ↦ (ρ i).character (q.out * a), ?_⟩
         funext g
         obtain ⟨n, hn⟩ := QuotientGroup.mk_out_eq_mul N g
-        simp [character, hn, hN i n n.property, map_mul, mul_assoc]
+        simp [character, hn, hN i n n.property, map_mul]
     _ ≤ finrank k (G ⧸ N → k) := LinearMap.finrank_range_le _
     _ = N.index := by
         rw [Module.finrank_fintype_fun_eq_card, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
