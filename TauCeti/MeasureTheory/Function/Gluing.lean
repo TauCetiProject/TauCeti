@@ -62,6 +62,28 @@ open scoped NNReal
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- A nonempty countable family of measurable functions admits a measurable function whose
+value at each point of the union of measurable sets is the value of one of the functions
+whose set contains that point. No agreement on overlaps is required. -/
+theorem exists_measurable_eq_of_mem_iUnion {α β ι : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Countable ι] [Nonempty ι]
+    {S : ι → Set α} {f : ι → α → β} (hS : ∀ i, MeasurableSet (S i))
+    (hf : ∀ i, Measurable (f i)) :
+    ∃ g : α → β, Measurable g ∧
+      ∀ x ∈ ⋃ i, S i, ∃ i, x ∈ S i ∧ g x = f i x := by
+  classical
+  obtain ⟨s, hs⟩ := exists_surjective_nat ι
+  have hw (x : α) : ∃ n, x ∈ S (s n) ∨ x ∉ ⋃ i, S i := by
+    by_cases hx : x ∈ ⋃ i, S i
+    · obtain ⟨i, hi⟩ := mem_iUnion.mp hx
+      obtain ⟨n, rfl⟩ := hs i
+      exact ⟨n, Or.inl hi⟩
+    · exact ⟨0, Or.inr hx⟩
+  let g (x : α) := f (s (Nat.find (hw x))) x
+  refine ⟨g, Measurable.find (fun n ↦ hf (s n))
+    (fun n ↦ (hS (s n)).union (MeasurableSet.iUnion hS).compl) hw, ?_⟩
+  exact fun x hx ↦ ⟨s (Nat.find (hw x)), (Nat.find_spec (hw x)).resolve_right (fun h ↦ h hx), rfl⟩
+
 /-- **Gluing along a sequence of sets.** If `L` is a sequence of measurable sets and the functions
 `a m` are compatible, in the sense that `a k = a m` almost everywhere on `L k ∩ L m`, then a single
 function agrees almost everywhere on each `L m` with `a m`. The functions may be dependent, such as

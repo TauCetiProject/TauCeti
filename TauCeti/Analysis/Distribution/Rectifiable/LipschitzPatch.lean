@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.FDeriv.OrientedFrame
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane

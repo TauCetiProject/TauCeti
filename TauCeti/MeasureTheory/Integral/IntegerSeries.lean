@@ -63,24 +63,22 @@ theorem exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top
   filter_upwards [hsum, hz] with x hx hx'
   rwa [hx']
 
-/-- The measure of the union of the nonzero sets of integer weights, intersected with `K`,
-is at most the sum of the integrals of their absolute values on `K`. -/
-theorem measure_iUnion_int_support_inter_le_tsum_lintegral {X ι : Type*}
-    [MeasurableSpace X] [Countable ι] {μ : Measure X} {θ : ι → X → ℤ} {K : Set X}
+/-- The measure of the union of the nonzero sets of integer weights is at most the sum of
+the integrals of their absolute values. -/
+theorem measure_iUnion_int_support_le_tsum_lintegral {X ι : Type*}
+    [MeasurableSpace X] [Countable ι] {μ : Measure X} {θ : ι → X → ℤ}
     (hθ : ∀ i, MeasurableSet {x | θ i x ≠ 0}) :
-    μ ((⋃ i, {x | θ i x ≠ 0}) ∩ K) ≤ ∑' i, ∫⁻ x in K, ‖(θ i x : ℝ)‖ₑ ∂μ := by
+    μ (⋃ i, {x | θ i x ≠ 0}) ≤ ∑' i, ∫⁻ x, ‖(θ i x : ℝ)‖ₑ ∂μ := by
   let S (i : ι) := {x | θ i x ≠ 0}
-  let ν := μ.restrict K
-  have hb (i : ι) : ν (S i) ≤ ∫⁻ x, ‖(θ i x : ℝ)‖ₑ ∂ν := by
-    have he : ν (S i) = ∫⁻ _ in S i, (1 : ℝ≥0∞) ∂ν := by simp
+  have hb (i : ι) : μ (S i) ≤ ∫⁻ x, ‖(θ i x : ℝ)‖ₑ ∂μ := by
+    have he : μ (S i) = ∫⁻ _ in S i, (1 : ℝ≥0∞) ∂μ := by simp
     rw [he]
     refine (setLIntegral_mono' (hθ i) fun x hx ↦ ?_).trans (setLIntegral_le_lintegral _ _)
     rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_one,
       ENNReal.ofReal_le_ofReal_iff (by positivity), ← Int.cast_abs]
     exact_mod_cast Int.one_le_abs hx
   calc
-    μ ((⋃ i, S i) ∩ K) = ν (⋃ i, S i) := (Measure.restrict_apply (MeasurableSet.iUnion hθ)).symm
-    _ ≤ ∑' i, ν (S i) := measure_iUnion_le _
+    μ (⋃ i, S i) ≤ ∑' i, μ (S i) := measure_iUnion_le _
     _ ≤ _ := tsum_le_tsum hb
 
 /-- Integer weights whose absolute integrals have finite sum on each compact subset of an

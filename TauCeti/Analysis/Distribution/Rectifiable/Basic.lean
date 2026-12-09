@@ -28,8 +28,9 @@ define the `k`-current on `Ω`
 (`Distribution.frameCurrent`), integrating a test `k`-form over the set where `θ ≠ 0`, weighted by
 `θ`, in the orientation of the frames. When the set where `θ ≠ 0` is countably `k`-rectifiable, `θ`
 is integer-valued and the frames span its approximate tangent planes, these are the
-integer-rectifiable currents of Federer and Fleming (`TauCeti.Analysis.Distribution.Rectifiable.
-IntegerRectifiable`). Pairing with a frame is the evaluation of forms at the simple unit `k`-vector
+integer-rectifiable currents of Federer and Fleming
+(`TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic`). Pairing with a frame is the evaluation
+of forms at the simple unit `k`-vector
 `τ₁ ∧ ⋯ ∧ τₖ`, so this is the current `θ μHE[k] ∧ ξ` with orientation `ξ = τ₁ ∧ ⋯ ∧ τₖ`.
 
 The current is the integral of the field of `k`-vectors `x ↦ θ(x) τ₁(x) ∧ ⋯ ∧ τₖ(x)` against

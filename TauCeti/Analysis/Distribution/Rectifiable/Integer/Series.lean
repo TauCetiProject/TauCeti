@@ -5,10 +5,10 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.MeasureTheory.Integral.IntegerSeries
 import TauCeti.Analysis.Distribution.Rectifiable.Mass
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 
 /-!
@@ -18,6 +18,11 @@ A series of integer-rectifiable currents of locally summable mass has an integer
 sum. The union of the carriers has locally finite Hausdorff measure, and its approximate tangent
 plane agrees almost everywhere with the planes of the summands. A measurable frame identifies
 all their signed multiplicities, which sum to a locally integrable integer weight.
+
+Adapted from Riccardo Brasca's top-degree current series argument in
+[ColdingMinicozziTheory][source], using measurable frames for arbitrary degree.
+
+[source]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/4f5e339e4671d3e42f371a465b8ecc0b03c22abe/ForTauCeti/Analysis/Distribution/Rectifiable/TopDegreeSeries.lean
 
 ## References
 
@@ -58,6 +63,7 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
   have hK : IsCompact K := φ.hasCompactSupport
   have hKΩ : K ⊆ Ω := φ.tsupport_subset
   let g (x : E) := φ x (σ x)
+  -- Bound the frame pairing uniformly on the support of each weight.
   obtain ⟨C, hC⟩ := φ.hasCompactSupport.exists_bound_of_continuous φ.continuous
   have hgb (i : ι) {x : E} (hx : (w i x : ℝ) ≠ 0) : ‖g x‖ ≤ C := by
     have hb := (φ x).le_opNorm_mul_prod_of_le (b := fun _ ↦ (1 : ℝ))
@@ -72,6 +78,7 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
       gcongr
       rw [← ofReal_norm]
       exact ENNReal.ofReal_le_ofReal (hgb i hx)
+  -- The mass bound makes the integrals of the norms summable.
   have hi (i : ι) : Integrable (fun x ↦ (w i x : ℝ) * g x) ν :=
     (integrable_frameCurrent_integrand (hwloc i) hσm (hwo i) φ).restrict
   have hbnd : (∑' i, ∫⁻ x, ‖(w i x : ℝ) * g x‖ₑ ∂ν) ≠ ∞ := by
@@ -86,42 +93,18 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
       ‖(w i x : ℝ) * g x‖ ∂ν)).mp (by
         simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hi _)] using hbnd)
     simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using H
+  -- Restrict to the test support and integrate the pointwise series.
   have hvsum' : (∫ x, ∑' i, (w i x : ℝ) * g x ∂ν) = ∫ x, (v x : ℝ) * g x ∂ν :=
     integral_congr_ae ((hloc K hK hKΩ).mono fun x hx ↦ (hx.mul_right (g x)).tsum_eq)
   have hrestrict (a : E → ℝ) (τ' : E → Fin k → E) :
-      (∫ x, a x * φ x (τ' x) ∂μHE[k]) = ∫ x, a x * φ x (τ' x) ∂ν := by
-    simp only [ν]
-    rw [← integral_indicator hK.measurableSet]
-    congr 1
-    funext x
-    by_cases hx : x ∈ K
-    · rw [indicator_of_mem hx]
-    · rw [indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport hx]
-      simp
+      (∫ x, a x * φ x (τ' x) ∂μHE[k]) = ∫ x, a x * φ x (τ' x) ∂ν :=
+    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      simp [image_eq_zero_of_notMem_tsupport hx]).symm
   have htest (i : ι) : frameCurrent (fun x ↦ (w i x : ℝ)) σ φ =
       ∫ x, (w i x : ℝ) * g x ∂ν := by
     rw [frameCurrent_apply (hwloc i) hσm (hwo i), hrestrict]
   rw [frameCurrent_apply hv hσm hvo, hrestrict]
   simpa only [htest, hvsum'] using hasSum_integral_of_summable_integral_norm hi hnorm
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem exists_measurable_frame_iUnion {ι : Type*} [Countable ι] [Nonempty ι]
-    {S : ι → Set E} {τ : ι → E → Fin k → E} (hS : ∀ i, MeasurableSet (S i))
-    (hτ : ∀ i, Measurable (τ i)) :
-    ∃ σ : E → Fin k → E, Measurable σ ∧
-      ∀ x ∈ ⋃ i, S i, ∃ i, x ∈ S i ∧ σ x = τ i x := by
-  classical
-  obtain ⟨s, hs⟩ := exists_surjective_nat ι
-  have hw (x : E) : ∃ n, x ∈ S (s n) ∨ x ∉ ⋃ i, S i := by
-    by_cases hx : x ∈ ⋃ i, S i
-    · obtain ⟨i, hi⟩ := mem_iUnion.mp hx
-      obtain ⟨n, rfl⟩ := hs i
-      exact ⟨n, Or.inl hi⟩
-    · exact ⟨0, Or.inr hx⟩
-  let σ (x : E) := τ (s (Nat.find (hw x))) x
-  refine ⟨σ, Measurable.find (fun n ↦ hτ (s n))
-    (fun n ↦ (hS (s n)).union (MeasurableSet.iUnion hS).compl) hw, ?_⟩
-  exact fun x hx ↦ ⟨s (Nat.find (hw x)), (Nat.find_spec (hw x)).resolve_right (fun h ↦ h hx), rfl⟩
 
 omit [FiniteDimensional ℝ E] in
 private theorem ae_densityZeroOutsideCones_frame_iUnion {ι : Type*} [Countable ι]
@@ -188,10 +171,12 @@ private theorem isIntegerRectifiable_of_hasSum_of_tsum_localMass_ne_top_of_nonem
       (fun x hx ↦ hτo i x (by exact_mod_cast hx)) hWo]
     exact lintegral_mono' (Measure.restrict_mono (subset_inter hKW hKΩ) le_rfl) le_rfl
   have hμU (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-      μHE[k] (U ∩ K) ≠ ∞ := ne_top_of_le_ne_top (hsumK K hK hKΩ)
-    (measure_iUnion_int_support_inter_le_tsum_lintegral hSm)
+      μHE[k] (U ∩ K) ≠ ∞ := by
+    apply ne_top_of_le_ne_top (hsumK K hK hKΩ)
+    rw [← Measure.restrict_apply hUm]
+    exact measure_iUnion_int_support_le_tsum_lintegral hSm
   -- Use an input frame at each point of the union and transport the weights to it.
-  obtain ⟨σ, hσm, hσsrc⟩ := exists_measurable_frame_iUnion hSm hτm
+  obtain ⟨σ, hσm, hσsrc⟩ := exists_measurable_eq_of_mem_iUnion hSm hτm
   have hσ (x : E) (hx : x ∈ U) : Orthonormal ℝ (σ x) := by
     obtain ⟨i, hi, hxi⟩ := hσsrc x hx
     exact hxi.symm ▸ hτo i x hi
