@@ -70,7 +70,8 @@ binary form with conjugated coefficients. Only the statements through `TauCeti.b
   convergence** of the period integral of a cusp form of weight `w + 2` against a binary form of
   degree `w` along the geodesic between any two distinct cusps.
 * `TauCeti.ModularSymbols.tendsto_periodIntegrand_slash`: the slashed integrand tends to `0` at
-  `i∞` uniformly on vertical strips.
+  `i∞` uniformly on vertical strips; `TauCeti.ModularSymbols.tendsto_periodIntegrand`: so does the
+  integrand itself, in every weight.
 * `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_add_adjacent`: **additivity** of the
   periods, `∫_α^β f(z) P(z, 1) dz + ∫_β^γ f(z) P(z, 1) dz = ∫_α^γ f(z) P(z, 1) dz`.
 * `TauCeti.ModularSymbols.cuspIntegral_mul_sub_pow`: the period `∫_α^β f(z) (z - τ)ʷ dz` is a
@@ -333,6 +334,29 @@ theorem integrableOn_resToImagAxis_periodIntegrand_slash [Γ.IsArithmetic] [Cusp
   rwa [SlashAction.slash_mul, ModularForm.rat_slash_mapGL,
     ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash] at this
 
+/-- On a vertical strip, `1 = O(Im τ)` at `i∞`. -/
+private theorem isBigO_one_im_strip (a b : ℝ) :
+    (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}] fun τ ↦ τ.im := by
+  have h1 : ∀ᶠ τ : ℍ in atImInfty, 1 ≤ τ.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
+  exact IsBigO.of_bound 1 ((h1.filter_mono inf_le_left).mono fun τ hτ ↦ by
+    simpa [abs_of_pos τ.im_pos] using hτ)
+
+/-- On a vertical strip, `τ = O(Im τ)` at `i∞`. -/
+private theorem isBigO_coe_im_strip (a b : ℝ) :
+    (fun τ : ℍ ↦ (τ : ℂ)) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}] fun τ ↦ τ.im := by
+  have h1 : ∀ᶠ τ : ℍ in atImInfty, 1 ≤ τ.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
+  have hl : ∀ᶠ τ : ℍ in atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}, 1 ≤ τ.im ∧ τ.re ∈ Icc a b :=
+    (h1.filter_mono inf_le_left).and (mem_inf_of_right (mem_principal_self _))
+  refine IsBigO.of_bound (max |a| |b| + 1) (hl.mono fun τ hτ ↦ ?_)
+  obtain ⟨him, hre⟩ := hτ
+  have hre' : |τ.re| ≤ max |a| |b| := abs_le_max_abs_abs hre.1 hre.2
+  rw [Real.norm_of_nonneg τ.im_pos.le]
+  calc ‖(τ : ℂ)‖ ≤ |τ.re| + |τ.im| := Complex.norm_le_abs_re_add_abs_im _
+    _ ≤ max |a| |b| + τ.im := by rw [abs_of_pos τ.im_pos]; linarith
+    _ ≤ (max |a| |b| + 1) * τ.im := by
+      have hM : 0 ≤ max |a| |b| := le_max_of_le_left (abs_nonneg a)
+      nlinarith [mul_le_mul_of_nonneg_left him hM]
+
 /-- **Decay on vertical strips**: for a cusp form `f` of weight `w + 2` on an arithmetic
 subgroup, a binary form `P` of degree `w`, and a rational matrix `g` of positive determinant, the
 slashed integrand `(f(z) P(z, 1)) ∣[2] g` tends to `0` at `i∞` uniformly on every vertical strip:
@@ -344,22 +368,9 @@ theorem tendsto_periodIntegrand_slash [Γ.IsArithmetic] [CuspFormClass F Γ k] (
     Tendsto (periodIntegrand f P ∣[(2 : ℤ)] g) (atImInfty ⊓ 𝓟 {τ | τ.re ∈ Icc a b}) (𝓝 0) := by
   set g' := Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) g with hg'
   set l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
-  have h1 : ∀ᶠ τ : ℍ in atImInfty, 1 ≤ τ.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
-  have hl : ∀ᶠ τ : ℍ in l, 1 ≤ τ.im ∧ τ.re ∈ Icc a b :=
-    (h1.filter_mono inf_le_left).and (mem_inf_of_right (mem_principal_self _))
   -- on the strip, `|τ| = O(Im τ)`, so `P(aτ + b, cτ + d) = O((Im τ) ^ w)`
-  have hone : (fun _ : ℍ ↦ (1 : ℝ)) =O[l] fun τ ↦ τ.im :=
-    IsBigO.of_bound 1 (hl.mono fun τ hτ ↦ by simpa [abs_of_pos τ.im_pos] using hτ.1)
-  have hcoe : (fun τ : ℍ ↦ (τ : ℂ)) =O[l] fun τ ↦ τ.im := by
-    refine IsBigO.of_bound (max |a| |b| + 1) (hl.mono fun τ hτ ↦ ?_)
-    obtain ⟨him, hre⟩ := hτ
-    have hre' : |τ.re| ≤ max |a| |b| := abs_le_max_abs_abs hre.1 hre.2
-    rw [Real.norm_of_nonneg τ.im_pos.le]
-    calc ‖(τ : ℂ)‖ ≤ |τ.re| + |τ.im| := Complex.norm_le_abs_re_add_abs_im _
-      _ ≤ max |a| |b| + τ.im := by rw [abs_of_pos τ.im_pos]; linarith
-      _ ≤ (max |a| |b| + 1) * τ.im := by
-        have hM : 0 ≤ max |a| |b| := le_max_of_le_left (abs_nonneg a)
-        nlinarith [mul_le_mul_of_nonneg_left him hM]
+  have hone := isBigO_one_im_strip a b
+  have hcoe := isBigO_coe_im_strip a b
   have haffine (c d : ℂ) : (fun τ : ℍ ↦ c * τ + d) =O[l] fun τ ↦ τ.im :=
     (hcoe.const_mul_left c).add ((isBigO_const_const d one_ne_zero l).trans hone)
   have hpoly : (fun τ : ℍ ↦ aeval ![num g' τ, denom g' τ] (P : MvPolynomial (Fin 2) R)) =O[l]
@@ -375,6 +386,32 @@ theorem tendsto_periodIntegrand_slash [Γ.IsArithmetic] [CuspFormClass F Γ k] (
       (((g : Matrix (Fin 2) (Fin 2) ℚ).det : ℂ) ^ (-(w : ℤ)))).congr
       (fun τ ↦ ?_) (fun τ ↦ ?_)
     · rw [periodIntegrand_slash_apply hk f P hg, mul_assoc, ← hg']
+    · rw [neg_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
+  have him : Tendsto (fun τ : ℍ ↦ τ.im) l atTop := tendsto_comap.mono_left inf_le_left
+  exact hO.trans_tendsto
+    ((isLittleO_pow_exp_pos_mul_atTop w hc).tendsto_div_nhds_zero.comp him)
+
+/-- **Decay on vertical strips, in every weight**: for a cusp form `f` on an arithmetic subgroup
+and a binary form `P`, the period integrand `f(z) P(z, 1)` tends to `0` at `i∞` uniformly on every
+vertical strip. Unlike `TauCeti.ModularSymbols.tendsto_periodIntegrand_slash`, the degree of `P`
+need not match the weight of `f`. -/
+theorem tendsto_periodIntegrand [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F)
+    (P : homogeneousSubmodule (Fin 2) R w) (a b : ℝ) :
+    Tendsto (periodIntegrand f P) (atImInfty ⊓ 𝓟 {τ | τ.re ∈ Icc a b}) (𝓝 0) := by
+  set l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
+  have hone := isBigO_one_im_strip a b
+  have hpoly : (fun τ : ℍ ↦ aeval ![(τ : ℂ), 1] (P : MvPolynomial (Fin 2) R)) =O[l]
+      fun τ ↦ τ.im ^ w := by
+    refine TauCeti.isBigO_aeval_of_totalDegree_le
+      ((mem_homogeneousSubmodule w _).mp P.property).totalDegree_le (fun i ↦ ?_) hone
+    fin_cases i
+    · exact isBigO_coe_im_strip a b
+    · exact (isBigO_const_const (1 : ℂ) one_ne_zero l).trans hone
+  obtain ⟨c, hc, hdecay⟩ := exists_isBigO_rat_slash_exp f 1
+  rw [SlashAction.slash_one] at hdecay
+  have hO : periodIntegrand f P =O[l] fun τ ↦ τ.im ^ w / Real.exp (c * τ.im) := by
+    refine ((hdecay.mono inf_le_left).mul hpoly).congr (fun τ ↦ ?_) (fun τ ↦ ?_)
+    · rw [periodIntegrand_apply]
     · rw [neg_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
   have him : Tendsto (fun τ : ℍ ↦ τ.im) l atTop := tendsto_comap.mono_left inf_le_left
   exact hO.trans_tendsto

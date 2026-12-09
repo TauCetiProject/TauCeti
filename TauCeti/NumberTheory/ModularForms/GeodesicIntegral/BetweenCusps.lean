@@ -63,6 +63,8 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_add`, `TauCeti.cuspIntegral_sum`: additivity in the integrand, for
   integrands that are integrable along the geodesic.
 * `TauCeti.cuspIntegral_add_adjacent`: additivity, `∫_a^b + ∫_b^c = ∫_a^c`.
+* `TauCeti.hasDerivAt_integral_Ioi_ofComplex_add_mul_I`: the integral `τ ↦ ∫_τ^{i∞} F(z) dz`
+  along the vertical ray from `τ` is a primitive of `-F`.
 * `TauCeti.integral_Ioi_slash_eq_add_cuspIntegral`: the substitution `z ↦ g • z` in an integral
   from a point of `ℍ` to `i∞`,
   `∫_τ^{i∞} (F ∣[2] g)(z) dz = ∫_{g • τ}^{i∞} F(z) dz + ∫_{i∞}^{g • ∞} F(z) dz`.
@@ -541,6 +543,21 @@ private theorem integral_Ioi_eq_sub {Ψ : ℂ → ℂ} {G : ℍ → ℂ}
     (fun t ht ↦ by simpa [mul_comm I] using hasDerivAt_line hΨ τ I (hpos t ht))
     (hray.mul_const I) hlim
   simpa using h
+
+/-- **The integral to `i∞` is a primitive of `-F`.** Let `F` be holomorphic on `ℍ`, integrable along
+the imaginary axis near `i∞` and along every vertical ray, and tending to `0` at `i∞` uniformly on
+vertical strips. Then `τ ↦ ∫_τ^{i∞} F(z) dz`, along the vertical ray from `τ`, has complex
+derivative `-F(τ)`: it is the limit of a primitive of `F` at `i∞` minus its value at `τ`. -/
+theorem hasDerivAt_integral_Ioi_ofComplex_add_mul_I {F : ℍ → ℂ} (hF : MDiff F)
+    (hint : IntegrableOn (resToImagAxis F) (Ici 1))
+    (hdecay : ∀ a b : ℝ, Tendsto F (atImInfty ⊓ 𝓟 {τ | τ.re ∈ Icc a b}) (𝓝 0))
+    (hray : ∀ τ : ℍ, IntegrableOn (fun t : ℝ ↦ F (ofComplex (τ + t * I))) (Ioi 0)) (τ : ℍ) :
+    HasDerivAt (fun z : ℂ ↦ ∫ t in Ioi (0 : ℝ), F (ofComplex (z + t * I)) * I) (-F τ) τ := by
+  obtain ⟨Φ, hΦ⟩ := exists_primitive hF
+  have hL := tendsto_limUnder_I_mul hΦ hint
+  refine ((hΦ τ).const_sub (limUnder atTop fun t : ℝ ↦ Φ (I * t))).congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.coe_im_pos] with z hz
+  exact integral_Ioi_eq_sub hΦ hF.continuous hdecay hL ⟨z, hz⟩ (hray ⟨z, hz⟩)
 
 /-- **The substitution `z ↦ g • z` in an integral from a point of `ℍ` to `i∞`.** For `g` a
 rational matrix of positive determinant and `τ ∈ ℍ`,
