@@ -48,6 +48,11 @@ structure IsSchurFunction (f : ℂ → ℂ) : Prop where
   /-- A Schur function maps the open unit disc into `closedBall 0 1`. -/
   mapsTo : MapsTo f (ball 0 1) (closedBall 0 1)
 
+/-- A Schur function is analytic at every point of the open unit disc. -/
+theorem IsSchurFunction.analyticAt {f : ℂ → ℂ} (hf : IsSchurFunction f) {z : ℂ}
+    (hz : z ∈ ball 0 1) : AnalyticAt ℂ f z :=
+  hf.differentiableOn.analyticAt (isOpen_ball.mem_nhds hz)
+
 /-- A constant of norm at most one defines a Schur function. -/
 theorem IsSchurFunction.const {c : ℂ} (hc : ‖c‖ ≤ 1) : IsSchurFunction (fun _ ↦ c) :=
   ⟨differentiableOn_const c, fun _ _ ↦ mem_closedBall_zero_iff.mpr hc⟩
