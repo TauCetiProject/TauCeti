@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Frontier
 
@@ -70,6 +71,19 @@ which covers strong solutions in `W^{2,p}(Ω)` with `p ≤ n` that interior regu
 hypothesis whenever `A` is uniformly elliptic, since then `det S ≥ λⁿ`
 (`TauCeti.PDE.setLIntegral_ofReal_norm_pow_div_det_ne_top`).
 
+With a bounded drift the principle is quantitative as well: this is the
+**Aleksandrov–Bakelman–Pucci estimate with a drift**. Let `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖b(x)‖ ≤ β`
+almost everywhere, with `ū` continuous on `closure Ω` and `C¹` in `Ω`. If
+`f ≤ tr (A ∘ D²u) + ⟪b, ∇u⟫` almost everywhere on `Ω` and `ū ≤ m` on `frontier Ω`, then
+`ū ≤ m + 2^{K + 1} diam Ω / λ ‖f⁻‖_{Lⁿ(Ω)}` on `Ω`, where
+`K = 2 ((1 + β |Ω|^{1/n} / λ) / n)ⁿ / |B(0, 1)|`
+(`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner`; the
+constant `2^{K + 1} diam Ω / λ` is `TauCeti.PDE.abpDriftConst`). The same
+holds for `f ≤ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` with `c ≤ 0`, when `m ≥ 0`
+(`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner_add_mul`).
+The constant depends on the coefficients only through `λ` and `β`, and on `Ω` only through its
+diameter and its measure.
+
 ## The argument
 
 The case `c = 0` is the Aleksandrov–Bakelman–Pucci estimate
@@ -108,6 +122,15 @@ integral of `|det D²u|` over the contact points whose supporting slope has norm
 decrease to the empty set, so the right side tends to `0`, which is absurd. In `W^{2,n}_loc`, the
 superlevel-set reduction above applies to the drift form as well, since `|b|ⁿ / det S` is integrable
 on every subset of `Ω`.
+
+For the estimate with a drift, the same restricted measure estimate and pointwise bound give, for
+`r ≤ R`, `|B(0, r)| ≤ ∫ ((f⁻ + β |∇u|) / (n λ))ⁿ` over the points of `Ω` where `|∇u| ≤ r`.
+Gilbarg–Trudinger integrate the gradient image against a weight; here the radii are dyadic instead.
+Let `μ = ‖f⁻‖_{Lⁿ} / λ` and suppose that `2ᴺ μ ≤ R`. Adding the estimates at the radii `2ᵏ μ`,
+`k < N`, with the weights `(2ᵏ μ)⁻ⁿ` gives `N |B(0, 1)|` on the left. On the right, at a point where
+`|∇u| = g`, only the radii `2ᵏ μ ≥ max g μ` contribute, and their weights form a geometric series,
+so the integrand is at most `2 ((f⁻ / μ + β) / (n λ))ⁿ` whatever `N` is. Its integral is at most
+`2 ((1 + β |Ω|^{1/n} / λ) / n)ⁿ` by Minkowski's inequality, so `N ≤ K`. Hence `R < 2^{K + 1} μ`.
 
 ## References
 
@@ -425,6 +448,46 @@ private theorem setOf_forall_le_add_inner_subset_upperContactSet_inter (hdiff : 
   rwa [mem_preimage, ← hqy]
 
 open Metric in
+/-- The contact-set step of the measure estimates, for one radius: under the hypotheses of
+`TauCeti.PDE.addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le` with `ū` of class `C¹` on
+`Ω`, if `g` bounds `|det D²u|` a.e. on `Ω` wherever `|∇u| ≤ r` and `-D²u` is positive, then
+`|B(0, r)| ≤ ∫_Ω g`. -/
+private theorem volume_ball_le_setLIntegral_of_ofReal_abs_det_le
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    (hdiff : ContDiffOn ℝ 1 ū Ω) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω)
+    {r : ℝ} (hr : r ≤ (ū x - m) / diam (Ω : Set F)) {g : F → ℝ≥0∞}
+    (hg : ∀ᵐ y ∂volume.restrict Ω, ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y‖ ≤ r →
+      (-(Wkp.iteratedGradient 1 u y : F →L[ℝ] F)).IsPositive →
+      ENNReal.ofReal |(Wkp.iteratedGradient 1 u y : F →L[ℝ] F).det| ≤ g y) :
+    volume (ball (0 : F) r) ≤ ∫⁻ y in Ω, g y := by
+  set G : F → F := fun y => Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y
+  -- The weak gradient is the classical gradient of the `C¹` representative.
+  have hG : G =ᵐ[volume.restrict Ω] ∇ ū := by
+    simpa only [iteratedGradientChain_zero] using
+      Wkp.iteratedGradient_ae_eq_of_contDiffOn 0 (Wkp.lowerOrder 1 u) (f := ū)
+        (by simpa using hdiff) (by simpa only [Wkp.value_succ] using hū)
+  -- The contact points with slope of norm at most `r` lie in the measurable set `T`.
+  set T := upperContactSet ū Ω ∩ ∇ ū ⁻¹' closedBall 0 r
+  have hTm : MeasurableSet T :=
+    (measurableSet_upperContactSet Ω.isOpen hdiff).inter
+      (measurable_gradient ū measurableSet_closedBall)
+  have hTΩ : T ⊆ Ω := fun y hy => upperContactSet_subset hy.1
+  refine (addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le hΩb hp u hcont hū hm hx
+    hr).trans (((lintegral_mono_set
+      (setOf_forall_le_add_inner_subset_upperContactSet_inter hdiff r)).trans
+      (lintegral_mono_ae ?_)).trans (lintegral_mono_set hTΩ))
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hTΩ hg,
+    ae_restrict_of_ae_restrict_of_subset hTΩ hG, ae_restrict_mem hTm] with y hgy hGy hyT
+  by_cases hpos : (-(Wkp.iteratedGradient 1 u y : F →L[ℝ] F)).IsPositive
+  · rw [indicator_of_mem hpos]
+    refine hgy ?_ hpos
+    have := hyT.2
+    rwa [mem_preimage, mem_closedBall_zero_iff, ← hGy] at this
+  · rw [indicator_of_notMem hpos]
+    exact zero_le
+
+open Metric in
 /-- The measure estimate with a drift, for one radius: under the hypotheses of
 `TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_nonneg_le_frontier`, for
 `0 ≤ r ≤ (ū x - m) / diam Ω`, `|B(0, r)| ≤ (r / n)ⁿ ∫ |b|ⁿ / det S` over the points of `Ω` where
@@ -450,38 +513,14 @@ private theorem volume_ball_le_ofReal_mul_setLIntegral_of_add_inner_nonneg
     (‖b y‖ ^ finrank ℝ F / ((2⁻¹ : ℝ) • (A y + (A y).adjoint)).det))
   have hGm : StronglyMeasurable G := Lp.stronglyMeasurable _
   have hDm : MeasurableSet D := measurableSet_setOf_ne_zero_and_norm_le hGm r
-  -- The weak gradient is the classical gradient of the `C¹` representative.
-  have hG : G =ᵐ[volume.restrict Ω] ∇ ū := by
-    simpa only [iteratedGradientChain_zero] using
-      Wkp.iteratedGradient_ae_eq_of_contDiffOn 0 (Wkp.lowerOrder 1 u) (f := ū)
-        (by simpa using hdiff) (by simpa only [Wkp.value_succ] using hū)
-  -- The contact points with slope of norm at most `r` lie in the measurable set `T`.
-  set T := upperContactSet ū Ω ∩ ∇ ū ⁻¹' closedBall 0 r
-  have hTm : MeasurableSet T :=
-    (measurableSet_upperContactSet Ω.isOpen hdiff).inter
-      (measurable_gradient ū measurableSet_closedBall)
-  have hTΩ : T ⊆ Ω := fun y hy => upperContactSet_subset hy.1
-  have hsub {P : F → Prop} (h : ∀ᵐ y ∂volume.restrict Ω, P y) : ∀ᵐ y ∂volume.restrict T, P y :=
-    ae_restrict_of_ae_restrict_of_subset hTΩ h
-  refine (addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le hΩb hp u hcont hū hm hx
-    hr).trans ((lintegral_mono_set
-      (setOf_forall_le_add_inner_subset_upperContactSet_inter hdiff r)).trans ?_)
-  calc _ ≤ ∫⁻ y in T, D.indicator h y := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hsub hA, hsub hL, hsub hG, ae_restrict_mem hTm] with y hAy hLy hGy hyT
-        have hGr : ‖G y‖ ≤ r := by
-          have := hyT.2
-          rwa [mem_preimage, mem_closedBall_zero_iff, ← hGy] at this
-        by_cases hpos : (-(Wkp.iteratedGradient 1 u y : F →L[ℝ] F)).IsPositive
-        · rw [indicator_of_mem hpos]
+  calc _ ≤ ∫⁻ y in Ω, D.indicator h y :=
+        volume_ball_le_setLIntegral_of_ofReal_abs_det_le hΩb hp u hcont hū hdiff hm hx hr (by
+          filter_upwards [hA, hL] with y hAy hLy hGr hpos
           refine (ofReal_abs_det_le_indicator hn hpos hAy hLy hGr).trans_eq ?_
           by_cases hG0 : G y = 0
           · rw [indicator_of_notMem fun h : G y ≠ 0 => h hG0,
               indicator_of_notMem fun hy : y ∈ D => hy.1 hG0]
-          · rw [indicator_of_mem hG0, indicator_of_mem (⟨hG0, hGr⟩ : y ∈ D)]
-        · rw [indicator_of_notMem hpos]
-          exact zero_le
-    _ ≤ ∫⁻ y in Ω, D.indicator h y := lintegral_mono_set hTΩ
+          · rw [indicator_of_mem hG0, indicator_of_mem (⟨hG0, hGr⟩ : y ∈ D)])
     _ = ∫⁻ y in D, h y ∂volume.restrict Ω := lintegral_indicator hDm _
     _ = _ := by
         simp_rw [h, ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (r / finrank ℝ F) ^ finrank ℝ F)]
@@ -671,6 +710,29 @@ section Estimate
 
 open Metric
 
+omit [MeasurableSpace F] [BorelSpace F] in
+/-- The pointwise bound with a bounded drift: if `-T` is positive, `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` with
+`λ > 0`, `‖b‖ ≤ β` and `c ≤ tr (A ∘ T) + ⟪b, v⟫`, then `|det T| ≤ ((c⁻ + β ‖v‖) / (n λ))ⁿ`. -/
+private theorem abs_det_le_negPart_add_mul_norm_div_pow {T A : F →L[ℝ] F}
+    (hT : (-T).IsPositive) {lam : ℝ} (hlam : 0 < lam) (hA : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫)
+    {b v : F} {β c : ℝ} (hb : ‖b‖ ≤ β) (hc : c ≤ traceCLM ℝ F (A ∘L T) + ⟪b, v⟫) :
+    |T.det| ≤ ((c⁻ + β * ‖v‖) / (finrank ℝ F * lam)) ^ finrank ℝ F := by
+  have hbv : |⟪b, v⟫| ≤ β * ‖v‖ :=
+    (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hb (norm_nonneg _))
+  have hneg : (c - ⟪b, v⟫)⁻ ≤ c⁻ + β * ‖v‖ := by
+    rw [negPart_def]
+    exact sup_le (by linarith [neg_le_negPart c, le_abs_self ⟪b, v⟫])
+      (by linarith [negPart_nonneg c, abs_nonneg ⟪b, v⟫])
+  refine (abs_det_le_negPart_div_finrank_pow_div_det_symmPart hT
+    (fun ξ hξ => (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hA ξ))
+    (c := c - ⟪b, v⟫) (by linarith)).trans ?_
+  calc _ ≤ ((c - ⟪b, v⟫)⁻ / finrank ℝ F) ^ finrank ℝ F / lam ^ finrank ℝ F :=
+        div_le_div_of_nonneg_left (by positivity) (pow_pos hlam _)
+          (ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint hlam.le hA)
+    _ ≤ ((c⁻ + β * ‖v‖) / finrank ℝ F) ^ finrank ℝ F / lam ^ finrank ℝ F := by
+        gcongr
+    _ = _ := by rw [← div_pow, div_div]
+
 /-- The measure step of the Aleksandrov–Bakelman–Pucci estimate for uniformly elliptic operators:
 if `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫`, `f ≤ tr (A ∘ D²u)` almost everywhere on `Ω` and `ū ≤ m` on
 `frontier Ω`, then `|B(0, (ū x - m) / diam Ω)| ≤ ∫_Ω (f⁻ / (n λ))ⁿ = (‖f⁻‖_{Lⁿ(Ω)} / (n λ))ⁿ`. -/
@@ -694,13 +756,10 @@ private theorem volume_ball_le_ofReal_eLpNorm_negPart_div_pow
       ae_restrict_of_ae_restrict_of_subset hΓΩ hL] with y hAy hLy
     by_cases hpos : (-(Wkp.iteratedGradient 1 u y : F →L[ℝ] F)).IsPositive
     · rw [indicator_of_mem hpos, ← ENNReal.ofReal_pow (by positivity)]
-      -- `|det D²u| ≤ (f⁻ / n)ⁿ / det S ≤ (f⁻ / n)ⁿ / λⁿ` for the symmetric part `S` of `A`.
-      refine ENNReal.ofReal_le_ofReal ((abs_det_le_negPart_div_finrank_pow_div_det_symmPart hpos
-        (fun ξ hξ => (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hAy ξ)) hLy).trans ?_)
-      calc _ ≤ ((f y)⁻ / n) ^ n / lam ^ n :=
-            div_le_div_of_nonneg_left (by positivity) (pow_pos hlam _)
-              (ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint hlam.le hAy)
-        _ = _ := by rw [← div_pow, div_div]
+      -- `|det D²u| ≤ (f⁻ / (n λ))ⁿ`: the pointwise bound with the drift `b = 0`.
+      exact ENNReal.ofReal_le_ofReal ((abs_det_le_negPart_add_mul_norm_div_pow hpos hlam hAy
+        (b := 0) (v := 0) (β := 0) (c := f y) norm_zero.le
+        (by rwa [inner_zero_left, add_zero])).trans_eq (by rw [norm_zero, mul_zero, add_zero]))
     · rw [indicator_of_notMem hpos]
       exact zero_le
   -- `∫_Ω (f⁻ / (n λ))ⁿ = ‖f⁻ / (n λ)‖ⁿ_{Lⁿ(Ω)}`.
@@ -816,6 +875,426 @@ theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul
     (by positivity)) _)
 
 end Estimate
+
+section DriftEstimate
+
+open Metric
+
+/-- The constant `2^{K + 1} diam s / λ` of the Aleksandrov–Bakelman–Pucci estimate with a drift
+`‖b‖ ≤ β` on `s ⊆ F`, where `K = 2 ((1 + β |s|^{1/n} / λ) / n)ⁿ / |B(0, 1)|` and `n` is the
+dimension of `F`
+(`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner`). -/
+def abpDriftConst (s : Set F) (lam β : ℝ) : ℝ :=
+  2 ^ (2 * ((1 + β * (volume s).toReal ^ (finrank ℝ F : ℝ)⁻¹ / lam) / finrank ℝ F) ^ finrank ℝ F /
+    (volume (ball (0 : F) 1)).toReal + 1) * diam s / lam
+
+theorem abpDriftConst_def (s : Set F) (lam β : ℝ) :
+    abpDriftConst s lam β = 2 ^ (2 * ((1 + β * (volume s).toReal ^ (finrank ℝ F : ℝ)⁻¹ / lam) /
+      finrank ℝ F) ^ finrank ℝ F / (volume (ball (0 : F) 1)).toReal + 1) * diam s / lam := (rfl)
+
+theorem abpDriftConst_nonneg (s : Set F) {lam : ℝ} (hlam : 0 ≤ lam) (β : ℝ) :
+    0 ≤ abpDriftConst s lam β :=
+  div_nonneg (mul_nonneg (by positivity) diam_nonneg) hlam
+
+/-- The drift ABP constant grows with the (bounded) set. -/
+theorem abpDriftConst_mono_set {s t : Set F} (hst : s ⊆ t) (ht : Bornology.IsBounded t)
+    {lam : ℝ} (hlam : 0 ≤ lam) {β : ℝ} (hβ : 0 ≤ β) :
+    abpDriftConst s lam β ≤ abpDriftConst t lam β := by
+  have hvol : (volume s).toReal ≤ (volume t).toReal :=
+    ENNReal.toReal_mono ht.measure_lt_top.ne (measure_mono hst)
+  rw [abpDriftConst_def, abpDriftConst_def]
+  gcongr
+  · exact one_le_two
+  · exact diam_mono hst ht
+
+/-- The drift ABP constant grows with the drift bound. -/
+theorem abpDriftConst_mono {s : Set F} {lam : ℝ} (hlam : 0 ≤ lam) {β β' : ℝ} (hβ : 0 ≤ β)
+    (hββ' : β ≤ β') : abpDriftConst s lam β ≤ abpDriftConst s lam β' := by
+  rw [abpDriftConst_def, abpDriftConst_def]
+  gcongr
+  exact one_le_two
+
+/-- The geometric sum behind the dyadic weights of the drift estimate: for `x ≥ 0` and `n ≠ 0`,
+the terms `(x / 2ᵏ)ⁿ` with `x ≤ 2ᵏ`, `k < N`, add up to at most `2 min x 1`. -/
+private theorem sum_range_ite_div_pow_le {n : ℕ} (hn : n ≠ 0) :
+    ∀ (N : ℕ) {x : ℝ}, 0 ≤ x →
+      ∑ k ∈ Finset.range N, (if x ≤ 2 ^ k then (x / 2 ^ k) ^ n else 0) ≤ 2 * min x 1
+  | 0, x, hx => by simp only [Finset.range_zero, Finset.sum_empty]; positivity
+  | N + 1, x, hx => by
+    rw [Finset.sum_range_succ']
+    have ih := sum_range_ite_div_pow_le hn N (x := x / 2) (by positivity)
+    have hterm (k : ℕ) : (if x ≤ 2 ^ (k + 1) then (x / 2 ^ (k + 1)) ^ n else 0) =
+        if x / 2 ≤ 2 ^ k then (x / 2 / 2 ^ k) ^ n else 0 := by
+      have h1 : x ≤ 2 ^ (k + 1) ↔ x / 2 ≤ 2 ^ k := by rw [div_le_iff₀ two_pos, pow_succ]
+      have h2 : x / 2 ^ (k + 1) = x / 2 / 2 ^ k := by rw [div_div, pow_succ, mul_comm]
+      rw [h2]
+      exact if_congr h1 rfl rfl
+    simp only [hterm, pow_zero, div_one]
+    split_ifs with hx1
+    · have hxn : x ^ n ≤ x := pow_le_of_le_one hx hx1 hn
+      rw [min_eq_left hx1]
+      rw [min_eq_left (by linarith)] at ih
+      linarith
+    · rw [min_eq_right (not_le.1 hx1).le]
+      linarith [min_le_right (x / 2) 1]
+
+/-- The dyadic weights of the drift estimate at one point. Let `μ > 0`, and let `a, g, β ≥ 0` and
+`D > 0`. Summing `((a + β g) / D)ⁿ / (2ᵏ μ)ⁿ` over the radii `2ᵏ μ ≥ g`, `k < N`, gives at most
+`2 ((a / μ + β) / D)ⁿ`, independently of `N` and `g`. -/
+private theorem sum_range_ite_div_pow_le_two_mul {μ : ℝ} (hμ : 0 < μ) {a g β D : ℝ} (ha : 0 ≤ a)
+    (hg : 0 ≤ g) (hβ : 0 ≤ β) (hD : 0 < D) {n : ℕ} (hn : n ≠ 0) (N : ℕ) :
+    ∑ k ∈ Finset.range N,
+        (if g ≤ 2 ^ k * μ then ((a + β * g) / D) ^ n / (2 ^ k * μ) ^ n else 0) ≤
+      2 * ((a / μ + β) / D) ^ n := by
+  set M := max g μ
+  have hM : 0 < M := lt_max_of_lt_right hμ
+  have hx : 0 ≤ M / μ := by positivity
+  have haM : a + β * g ≤ (a / μ + β) * M := by
+    have h1 : a ≤ a / μ * M := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hμ]
+      exact mul_le_mul_of_nonneg_left (le_max_right _ _) ha
+    nlinarith [le_max_left g μ]
+  calc _ ≤ ∑ k ∈ Finset.range N, ((a / μ + β) / D) ^ n *
+        (if M / μ ≤ 2 ^ k then (M / μ / 2 ^ k) ^ n else 0) := by
+        refine Finset.sum_le_sum fun k _ => ?_
+        split_ifs with h1 h2 h2
+        · rw [← div_pow, ← mul_pow]
+          refine pow_le_pow_left₀ (by positivity) ?_ _
+          rw [show (a / μ + β) / D * (M / μ / 2 ^ k) = (a / μ + β) * M / D / (2 ^ k * μ) by
+            field_simp]
+          gcongr
+        · exact absurd ((div_le_iff₀ hμ).2 (max_le h1 (le_mul_of_one_le_left hμ.le
+            (one_le_pow₀ one_le_two)))) h2
+        · positivity
+        · simp
+    _ = ((a / μ + β) / D) ^ n * ∑ k ∈ Finset.range N,
+        (if M / μ ≤ 2 ^ k then (M / μ / 2 ^ k) ^ n else 0) := (Finset.mul_sum ..).symm
+    _ ≤ ((a / μ + β) / D) ^ n * (2 * min (M / μ) 1) :=
+        mul_le_mul_of_nonneg_left (sum_range_ite_div_pow_le hn N hx) (by positivity)
+    _ ≤ 2 * ((a / μ + β) / D) ^ n := by
+        have := min_le_right (M / μ) 1
+        have : 0 ≤ ((a / μ + β) / D) ^ n := by positivity
+        nlinarith
+
+/-- The dyadic weights of the drift estimate at one point, in `ℝ≥0∞`: the form of
+`sum_range_ite_div_pow_le_two_mul` in which the weighted measure estimates are added. -/
+private theorem sum_range_ofReal_inv_mul_ite_le {μ : ℝ} (hμ : 0 < μ) {a g β D : ℝ} (ha : 0 ≤ a)
+    (hg : 0 ≤ g) (hβ : 0 ≤ β) (hD : 0 < D) {n : ℕ} (hn : n ≠ 0) (N : ℕ) :
+    ∑ k ∈ Finset.range N, ENNReal.ofReal (((2 ^ k * μ) ^ n)⁻¹) *
+        (if g ≤ 2 ^ k * μ then ENNReal.ofReal (((a + β * g) / D) ^ n) else 0) ≤
+      2 * ENNReal.ofReal (((a / μ + β) / D) ^ n) := by
+  have hsum : ∑ k ∈ Finset.range N, ENNReal.ofReal (((2 ^ k * μ) ^ n)⁻¹) *
+        (if g ≤ 2 ^ k * μ then ENNReal.ofReal (((a + β * g) / D) ^ n) else 0) =
+      ENNReal.ofReal (∑ k ∈ Finset.range N,
+        if g ≤ 2 ^ k * μ then ((a + β * g) / D) ^ n / (2 ^ k * μ) ^ n else 0) := by
+    rw [ENNReal.ofReal_sum_of_nonneg fun _ _ => by split_ifs <;> positivity]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    split_ifs
+    · rw [← ENNReal.ofReal_mul (by positivity), inv_mul_eq_div]
+    · simp
+  rw [hsum, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+  exact ENNReal.ofReal_le_ofReal (sum_range_ite_div_pow_le_two_mul hμ ha hg hβ hD hn N)
+
+/-- The measure step of the Aleksandrov–Bakelman–Pucci estimate with a bounded drift, for one
+radius. Under the hypotheses of
+`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner`, for
+`r ≤ (ū x - m) / diam Ω`, `|B(0, r)| ≤ ∫ ((f⁻ + β |∇u|) / (n λ))ⁿ` over the points of `Ω` where
+`|∇u| ≤ r`. -/
+private theorem volume_ball_le_setLIntegral_indicator_of_le_add_inner
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    (hdiff : ContDiffOn ℝ 1 ū Ω) {lam : ℝ} (hlam : 0 < lam)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫) {b : F → F} {β : ℝ}
+    (hbβ : ∀ᵐ x ∂volume.restrict Ω, ‖b x‖ ≤ β) {f : F → ℝ}
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
+      ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫)
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) {r : ℝ}
+    (hr : r ≤ (ū x - m) / diam (Ω : Set F)) :
+    volume (ball (0 : F) r) ≤ ∫⁻ y in Ω,
+      {y | ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y‖ ≤ r}.indicator (fun y => ENNReal.ofReal
+        ((((f y)⁻ + β * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y‖) /
+          (finrank ℝ F * lam)) ^ finrank ℝ F)) y := by
+  set G : F → F := fun y => Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y
+  refine volume_ball_le_setLIntegral_of_ofReal_abs_det_le hΩb hp u hcont hū hdiff hm hx hr ?_
+  filter_upwards [hA, hL, hbβ] with y hAy hLy hby hGr hpos
+  rw [indicator_of_mem (s := {y | ‖G y‖ ≤ r}) (mem_ofPred_eq.mpr hGr)]
+  exact ENNReal.ofReal_le_ofReal (abs_det_le_negPart_add_mul_norm_div_pow hpos hlam hAy hby hLy)
+
+/-- The dyadic form of the measure step. Under the hypotheses of
+`volume_ball_le_setLIntegral_indicator_of_le_add_inner`, let `μ > 0` and
+`2ᴺ μ ≤ (ū x - m) / diam Ω`. Weighting the measure estimates at the radii `2ᵏ μ`, `k < N`, by
+`(2ᵏ μ)⁻ⁿ` and adding them gives `N |B(0, 1)| ≤ 2 ∫_Ω ((f⁻ / μ + β) / (n λ))ⁿ`. -/
+private theorem natCast_mul_volume_ball_le_of_le_add_inner [Nontrivial F]
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    (hdiff : ContDiffOn ℝ 1 ū Ω) {lam : ℝ} (hlam : 0 < lam)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫) {b : F → F} {β : ℝ}
+    (hβ : 0 ≤ β) (hbβ : ∀ᵐ x ∂volume.restrict Ω, ‖b x‖ ≤ β) {f : F → ℝ}
+    (hf : AEStronglyMeasurable (fun y => (f y)⁻) (volume.restrict Ω))
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
+      ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫)
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) {μ : ℝ} (hμ : 0 < μ)
+    {N : ℕ} (hN : 2 ^ N * μ ≤ (ū x - m) / diam (Ω : Set F)) :
+    (N : ℝ≥0∞) * volume (ball (0 : F) 1) ≤
+      2 * ∫⁻ y in Ω, ENNReal.ofReal ((((f y)⁻ / μ + β) / (finrank ℝ F * lam)) ^ finrank ℝ F) := by
+  set n := finrank ℝ F
+  set G : F → F := fun y => Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y
+  have hGm : StronglyMeasurable G := Lp.stronglyMeasurable _
+  set ρ : ℕ → ℝ := fun k => 2 ^ k * μ
+  have hρ (k : ℕ) : 0 < ρ k := by positivity
+  set h : ℕ → F → ℝ≥0∞ := fun k => {y | ‖G y‖ ≤ ρ k}.indicator fun y =>
+    ENNReal.ofReal ((((f y)⁻ + β * ‖G y‖) / (n * lam)) ^ n)
+  -- At each radius `ρ k ≤ R`, `|B(0, 1)| ≤ (ρ k)⁻ⁿ ∫_Ω h k`.
+  have hk (k : ℕ) (hkN : k ∈ Finset.range N) :
+      volume (ball (0 : F) 1) ≤ ENNReal.ofReal ((ρ k ^ n)⁻¹) * ∫⁻ y in Ω, h k y := by
+    have hball := volume_ball_le_setLIntegral_indicator_of_le_add_inner hΩb hp u hcont hū hdiff
+      hlam hA hbβ hL hm hx (r := ρ k) ((mul_le_mul_of_nonneg_right
+        (pow_le_pow_right₀ one_le_two (Finset.mem_range.1 hkN).le) hμ.le).trans hN)
+    rw [Measure.addHaar_ball _ _ (hρ k).le] at hball
+    calc volume (ball (0 : F) 1) = ENNReal.ofReal ((ρ k ^ n)⁻¹) *
+          (ENNReal.ofReal (ρ k ^ n) * volume (ball (0 : F) 1)) := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+            inv_mul_cancel₀ (pow_pos (hρ k) n).ne', ENNReal.ofReal_one, one_mul]
+      _ ≤ _ := by gcongr
+  -- Add the weighted estimates and bound the weights pointwise.
+  have hh : AEMeasurable (fun y => ENNReal.ofReal ((((f y)⁻ + β * ‖G y‖) / (n * lam)) ^ n))
+      (volume.restrict Ω) :=
+    (((hf.aemeasurable.add (hGm.measurable.norm.const_mul β).aemeasurable).div_const _).pow_const
+      _).ennreal_ofReal
+  have hmeas (k : ℕ) : AEMeasurable (fun y => ENNReal.ofReal ((ρ k ^ n)⁻¹) * h k y)
+      (volume.restrict Ω) :=
+    (hh.indicator (measurableSet_le hGm.measurable.norm measurable_const)).const_mul _
+  calc (N : ℝ≥0∞) * volume (ball (0 : F) 1) = ∑ _ ∈ Finset.range N, volume (ball (0 : F) 1) := by
+        simp
+    _ ≤ ∑ k ∈ Finset.range N, ENNReal.ofReal ((ρ k ^ n)⁻¹) * ∫⁻ y in Ω, h k y :=
+        Finset.sum_le_sum hk
+    _ = ∫⁻ y in Ω, ∑ k ∈ Finset.range N, ENNReal.ofReal ((ρ k ^ n)⁻¹) * h k y := by
+        rw [lintegral_finsetSum' _ fun k _ => hmeas k]
+        exact Finset.sum_congr rfl fun k _ =>
+          (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
+    _ ≤ ∫⁻ y in Ω, 2 * ENNReal.ofReal ((((f y)⁻ / μ + β) / (n * lam)) ^ n) :=
+        lintegral_mono fun y => by
+          simpa only [h, ρ, indicator_apply, mem_ofPred_eq] using sum_range_ofReal_inv_mul_ite_le hμ
+            (negPart_nonneg (f y)) (norm_nonneg (G y)) hβ
+            (mul_pos (Nat.cast_pos.2 finrank_pos) hlam) finrank_pos.ne' N
+    _ = _ := lintegral_const_mul' _ _ (by simp)
+
+/-- The integral bound of the drift estimate: for `μ > 0` and `β ≥ 0`, Minkowski's inequality gives
+`∫_Ω ((f⁻ / μ + β) / (n λ))ⁿ ≤ ((‖f⁻‖_{Lⁿ(Ω)} / μ + β |Ω|^{1/n}) / (n λ))ⁿ`. -/
+private theorem setLIntegral_ofReal_div_pow_le (hΩb : Bornology.IsBounded (Ω : Set F))
+    (hΩ0 : volume (Ω : Set F) ≠ 0) {n : ℕ} (hn : n ≠ 0) {f : F → ℝ}
+    (hf : eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω) ≠ ∞) {μ β lam : ℝ} (hμ : 0 < μ)
+    (hβ : 0 ≤ β) (hlam : 0 < lam) :
+    ∫⁻ y in Ω, ENNReal.ofReal ((((f y)⁻ / μ + β) / (n * lam)) ^ n) ≤
+      ENNReal.ofReal ((((eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal / μ +
+        β * (volume (Ω : Set F)).toReal ^ (n : ℝ)⁻¹) / (n * lam)) ^ n) := by
+  have hfm : AEStronglyMeasurable (fun y => (f y)⁻) (volume.restrict Ω) :=
+    aestronglyMeasurable_of_eLpNorm_ne_top hf
+  have hh : AEStronglyMeasurable (fun y => (f y)⁻ / μ + β) (volume.restrict Ω) :=
+    (hfm.aemeasurable.div_const μ).aestronglyMeasurable.add aestronglyMeasurable_const
+  -- `‖f⁻ / μ‖_{Lⁿ(Ω)} = ‖f⁻‖_{Lⁿ(Ω)} / μ`.
+  have hdiv : eLpNorm (fun y => (f y)⁻ / μ) n (volume.restrict Ω) =
+      ENNReal.ofReal ((eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal / μ) := by
+    have hsmul : (fun y => (f y)⁻ / μ) = μ⁻¹ • fun y => (f y)⁻ := by
+      ext y
+      simp [div_eq_inv_mul]
+    rw [hsmul, eLpNorm_const_smul, div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.2 hμ.le),
+      ENNReal.ofReal_toReal hf, Real.eNorm_eq_ofReal (inv_nonneg.2 hμ.le)]
+  -- `‖β‖_{Lⁿ(Ω)} = β |Ω|^{1/n}`.
+  have hconst : eLpNorm (fun _ : F => β) n (volume.restrict Ω) =
+      ENNReal.ofReal (β * (volume (Ω : Set F)).toReal ^ (n : ℝ)⁻¹) := by
+    rw [eLpNorm_const _ (by exact_mod_cast hn) (Measure.restrict_eq_zero.not.2 hΩ0),
+      ENNReal.ofReal_mul hβ, ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by positivity),
+      ENNReal.ofReal_toReal hΩb.measure_lt_top.ne]
+    simp [Real.eNorm_eq_ofReal hβ]
+  -- Minkowski's inequality: `‖f⁻ / μ + β‖_{Lⁿ(Ω)} ≤ ‖f⁻‖_{Lⁿ(Ω)} / μ + β |Ω|^{1/n}`.
+  have hadd : eLpNorm (fun y => (f y)⁻ / μ + β) n (volume.restrict Ω) ≤
+      ENNReal.ofReal ((eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal / μ +
+        β * (volume (Ω : Set F)).toReal ^ (n : ℝ)⁻¹) := by
+    rw [ENNReal.ofReal_add (by positivity) (by positivity), ← hdiv, ← hconst]
+    exact eLpNorm_add_le (f := fun y => (f y)⁻ / μ) (g := fun _ => β)
+      (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)
+  calc ∫⁻ y in Ω, ENNReal.ofReal ((((f y)⁻ / μ + β) / (n * lam)) ^ n) =
+        ∫⁻ y in Ω, ‖((f y)⁻ / μ + β) / (n * lam)‖ₑ ^ n := by
+        refine lintegral_congr fun y => ?_
+        rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_pow (by positivity)]
+    _ = eLpNorm (fun y => ((f y)⁻ / μ + β) / (n * lam)) n (volume.restrict Ω) ^ n :=
+        lintegral_enorm_pow_eq_eLpNorm_pow hn (hh.aemeasurable.div_const _).aestronglyMeasurable
+    _ ≤ _ := by
+        rw [ENNReal.ofReal_pow (by positivity)]
+        gcongr
+        have hsmul : (fun y => ((f y)⁻ / μ + β) / (n * lam)) =
+            (n * lam)⁻¹ • fun y => (f y)⁻ / μ + β := by
+          ext y
+          simp [div_eq_inv_mul]
+        rw [hsmul, eLpNorm_const_smul, Real.eNorm_eq_ofReal (by positivity),
+          div_eq_inv_mul _ (_ * _), ENNReal.ofReal_mul (by positivity)]
+        gcongr
+
+/-- The dyadic count of the drift estimate. Under the hypotheses of
+`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner`, with
+`‖f⁻‖_{Lⁿ(Ω)} > 0`, if `2ᴺ ‖f⁻‖_{Lⁿ(Ω)} / λ ≤ (ū x - m) / diam Ω` then
+`N ≤ K = 2 ((1 + β |Ω|^{1/n} / λ) / n)ⁿ / |B(0, 1)|`. -/
+private theorem natCast_le_of_le_add_inner [Nontrivial F]
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    (hdiff : ContDiffOn ℝ 1 ū Ω) {lam : ℝ} (hlam : 0 < lam)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫) {b : F → F} {β : ℝ}
+    (hβ : 0 ≤ β) (hbβ : ∀ᵐ x ∂volume.restrict Ω, ‖b x‖ ≤ β) {f : F → ℝ}
+    (hf : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) ≠ ∞)
+    (hNf : 0 < (eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal)
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
+      ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫)
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) {N : ℕ}
+    (hN : 2 ^ N * ((eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal / lam) ≤
+      (ū x - m) / diam (Ω : Set F)) :
+    (N : ℝ) ≤ 2 * ((1 + β * (volume (Ω : Set F)).toReal ^ (finrank ℝ F : ℝ)⁻¹ / lam) /
+      finrank ℝ F) ^ finrank ℝ F / (volume (ball (0 : F) 1)).toReal := by
+  set n := finrank ℝ F
+  set Nf := (eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal
+  set V := (volume (Ω : Set F)).toReal
+  have hω : 0 < (volume (ball (0 : F) 1)).toReal :=
+    ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
+  have h := (natCast_mul_volume_ball_le_of_le_add_inner hΩb hp u hcont hū hdiff hlam hA hβ hbβ
+    (f := f) (aestronglyMeasurable_of_eLpNorm_ne_top hf) hL hm hx (div_pos hNf hlam) hN).trans
+    (mul_le_mul_right (setLIntegral_ofReal_div_pow_le hΩb (Ω.isOpen.measure_ne_zero volume ⟨x, hx⟩)
+      (n := n) finrank_pos.ne' hf (div_pos hNf hlam) hβ hlam) 2)
+  -- With `μ = ‖f⁻‖_{Lⁿ} / λ`, `(‖f⁻‖_{Lⁿ} / μ + β |Ω|^{1/n}) / (n λ) = (1 + β |Ω|^{1/n} / λ) / n`.
+  have heq : (Nf / (Nf / lam) + β * V ^ (n : ℝ)⁻¹) / (n * lam) =
+      (1 + β * V ^ (n : ℝ)⁻¹ / lam) / n := by
+    field_simp
+  rw [heq] at h
+  -- Both sides are finite, so the bound passes to `ℝ`.
+  have hreal := ENNReal.toReal_mono (by finiteness) h
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_ofNat,
+    ENNReal.toReal_ofReal (by positivity : 0 ≤ ((1 + β * V ^ (n : ℝ)⁻¹ / lam) / n) ^ n)] at hreal
+  rw [le_div_iff₀ hω]
+  linarith
+
+/-- **The Aleksandrov–Bakelman–Pucci estimate with a drift, for uniformly elliptic operators in
+trace form** (Gilbarg–Trudinger, Theorem 9.1 with `c = 0`). Let `Ω` be a bounded open subset of a
+real inner product space of dimension `n`, and let `u ∈ W^{2,n}(Ω)` have a representative `ū`
+continuous on `closure Ω` and `C¹` in `Ω`. Let `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖b(x)‖ ≤ β` for almost
+every `x ∈ Ω`, with `λ > 0`, and let `f⁻ ∈ Lⁿ(Ω)`. If `f ≤ tr (A ∘ D²u) + ⟪b, ∇u⟫` almost
+everywhere on `Ω` and `ū ≤ m` on `frontier Ω`, then for every `x ∈ Ω`
+
+`ū x ≤ m + 2^{K + 1} diam Ω / λ ‖f⁻‖_{Lⁿ(Ω)}`, where
+`K = 2 ((1 + β |Ω|^{1/n} / λ) / n)ⁿ / |B(0, 1)|`; the constant `2^{K + 1} diam Ω / λ` is
+`TauCeti.PDE.abpDriftConst Ω λ β`.
+
+The constant depends on the coefficients only through `λ` and `β`, and on `Ω` only through its
+diameter and its measure: nothing else is assumed of `A` and `b`, not even measurability, and `A`
+need not be symmetric. -/
+theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    (hdiff : ContDiffOn ℝ 1 ū Ω) {lam : ℝ} (hlam : 0 < lam)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫) {b : F → F} {β : ℝ}
+    (hbβ : ∀ᵐ x ∂volume.restrict Ω, ‖b x‖ ≤ β) {f : F → ℝ}
+    (hf : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) ≠ ∞)
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
+      ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫)
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) :
+    ū x ≤ m + abpDriftConst (Ω : Set F) lam β *
+      (eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal := by
+  rw [abpDriftConst_def]
+  set n := finrank ℝ F
+  have hn : n ≠ 0 := Nat.one_le_iff_ne_zero.1 (one_le_finrank_of_eq hp)
+  have : Nontrivial F := Module.nontrivial_of_finrank_pos (Nat.pos_of_ne_zero hn)
+  set Nf := (eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal
+  have hβ : 0 ≤ β := nonneg_of_ae_restrict_norm_le
+    (Ω.isOpen.measure_ne_zero volume ⟨x, hx⟩) hbβ
+  set K := 2 * ((1 + β * (volume (Ω : Set F)).toReal ^ (n : ℝ)⁻¹ / lam) / n) ^ n /
+    (volume (ball (0 : F) 1)).toReal
+  have hK : 0 ≤ K := by positivity
+  rcases le_or_gt (ū x) m with hxm | hxm
+  · exact hxm.trans (le_add_of_nonneg_right (by positivity))
+  rcases (ENNReal.toReal_nonneg : 0 ≤ Nf).eq_or_lt with hN0 | hNpos
+  · -- For `f⁻ = 0` this is the weak maximum principle with a drift.
+    have hf0 := (eLpNorm_eq_zero_iff (by exact_mod_cast hn)).1
+      (((ENNReal.toReal_eq_zero_iff _).1 hN0.symm).resolve_right hf)
+    refine absurd (le_of_traceCLM_comp_iteratedGradient_add_inner_nonneg_le_frontier hΩb hp u hcont
+      hū hdiff (hA.mono fun y hy ξ hξ => (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le
+        (hy ξ)) (setLIntegral_ofReal_norm_pow_div_det_ne_top hΩb.measure_lt_top.ne hlam hA hbβ)
+      ?_ hm hx) hxm.not_ge
+    filter_upwards [hL, hf0] with y hy hy0
+    linarith [negPart_eq_zero.1 hy0]
+  have hdiam : 0 < diam (Ω : Set F) :=
+    diam_pos (infinite_of_mem_nhds x (Ω.isOpen.mem_nhds hx)).nontrivial hΩb
+  -- The dyadic count `N ≤ K` fails for `N = ⌊K⌋ + 1`, so `(ū x - m) / diam Ω < 2^{K + 1} Nf / λ`.
+  have hlt : (ū x - m) / diam (Ω : Set F) < 2 ^ (⌊K⌋₊ + 1) * (Nf / lam) := by
+    refine lt_of_not_ge fun h => (Nat.lt_floor_add_one K).not_ge ?_
+    exact_mod_cast natCast_le_of_le_add_inner hΩb hp u hcont hū hdiff hlam hA hβ hbβ hf hNpos hL
+      hm hx h
+  have hpow : (2 : ℝ) ^ (⌊K⌋₊ + 1) ≤ 2 ^ (K + 1) := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le one_le_two (by push_cast; linarith [Nat.floor_le hK])
+  calc ū x = m + (ū x - m) / diam (Ω : Set F) * diam (Ω : Set F) := by
+        rw [div_mul_cancel₀ _ hdiam.ne']
+        ring
+    _ ≤ m + 2 ^ (K + 1) * (Nf / lam) * diam (Ω : Set F) := by
+        gcongr
+        exact hlt.le.trans (mul_le_mul_of_nonneg_right hpow (div_pos hNpos hlam).le)
+    _ = _ := by ring
+
+/-- **The Aleksandrov–Bakelman–Pucci estimate with a drift and a zeroth-order term, for uniformly
+elliptic operators in trace form** (Gilbarg–Trudinger, Theorem 9.1). Let `Ω` be a bounded open
+subset of a real inner product space of dimension `n`, and let `u ∈ W^{2,n}(Ω)` have a
+representative `ū` continuous on `closure Ω` and `C¹` in `Ω`. Let `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫`,
+`‖b(x)‖ ≤ β` and `c(x) ≤ 0` for almost every `x ∈ Ω`, with `λ > 0`, and let `f⁻ ∈ Lⁿ(Ω)`. If
+`f ≤ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` almost everywhere on `Ω` and `ū ≤ m` on `frontier Ω` with
+`m ≥ 0`, then for every `x ∈ Ω`
+
+`ū x ≤ m + 2^{K + 1} diam Ω / λ ‖f⁻‖_{Lⁿ(Ω)}`, where
+`K = 2 ((1 + β |Ω|^{1/n} / λ) / n)ⁿ / |B(0, 1)|`; the constant `2^{K + 1} diam Ω / λ` is
+`TauCeti.PDE.abpDriftConst Ω λ β`.
+
+The constant depends on the coefficients only through `λ` and `β`: nothing else is assumed of `A`,
+`b` and `c`, not even measurability, and `A` need not be symmetric. -/
+theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner_add_mul
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    (hdiff : ContDiffOn ℝ 1 ū Ω) {lam : ℝ} (hlam : 0 < lam)
+    (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫) {b : F → F} {β : ℝ}
+    (hbβ : ∀ᵐ x ∂volume.restrict Ω, ‖b x‖ ≤ β) {c : F → ℝ}
+    (hc : ∀ᵐ x ∂volume.restrict Ω, c x ≤ 0) {f : F → ℝ}
+    (hf : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) ≠ ∞)
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) +
+      ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫ + c x * Wkp.value 2 u x)
+    (hm0 : 0 ≤ m) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) :
+    ū x ≤ m + abpDriftConst (Ω : Set F) lam β *
+      (eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal := by
+  rcases le_or_gt (ū x) m with hxm | hxm
+  · exact hxm.trans (le_add_of_nonneg_right
+      (mul_nonneg (abpDriftConst_nonneg _ hlam.le β) ENNReal.toReal_nonneg))
+  have hβ : 0 ≤ β := nonneg_of_ae_restrict_norm_le
+    (Ω.isOpen.measure_ne_zero volume ⟨x, hx⟩) hbβ
+  -- Apply the case `c = 0` on `V = {y ∈ Ω | m < ū y}`, where `c u ≤ 0`.
+  obtain ⟨V, hVΩ, hxV, hVm, hcV⟩ :=
+    exists_le_and_mem_and_le_frontier_and_mul_value_nonpos hcont hū hc hm0 hm hx hxm
+  have hVsub {P : F → Prop} (h : ∀ᵐ y ∂volume.restrict Ω, P y) :
+      ∀ᵐ y ∂volume.restrict (V : Set F), P y :=
+    ae_restrict_of_ae_restrict_of_subset hVΩ h
+  have hgrad : Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 (Wkp.restrictL hVΩ 2 u)) =ᵐ[volume.restrict
+      (V : Set F)] Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) := by
+    rw [Wkp.lowerOrder_restrictL]
+    exact Wkp.iteratedGradient_restrictL_ae hVΩ 0 _
+  have hNV : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict (V : Set F)) ≤
+      eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) :=
+    eLpNorm_mono_measure _ (Measure.restrict_mono hVΩ le_rfl)
+  have key := le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner
+    (hΩb.subset hVΩ) hp (Wkp.restrictL hVΩ 2 u) (hcont.mono (closure_mono hVΩ))
+    ((Wkp.value_restrictL_ae hVΩ 2 u).trans (hVsub hū)) (hdiff.mono hVΩ) hlam (hVsub hA)
+    (hVsub hbβ) (ne_top_of_le_ne_top hf hNV) (by
+      filter_upwards [hVsub hL, hcV, Wkp.iteratedGradient_restrictL_ae hVΩ 1 u, hgrad]
+        with y hy hcy hD hG
+      rw [hD, hG]
+      linarith) hVm hxV
+  -- The constant and the norm only grow from `V` to `Ω`.
+  exact key.trans (add_le_add_right (mul_le_mul (abpDriftConst_mono_set hVΩ hΩb hlam.le hβ)
+    (ENNReal.toReal_mono hf hNV) ENNReal.toReal_nonneg (abpDriftConst_nonneg _ hlam.le β)) _)
+
+end DriftEstimate
 
 end PDE
 
