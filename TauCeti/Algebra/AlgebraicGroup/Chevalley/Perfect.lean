@@ -28,8 +28,8 @@ The hypothesis holds over every field with more than three elements. It cannot b
 
 * `ChevalleyDatum.commutatorElement_corootPoints_rootSubgroupPoints`:
   `[h_γ(s), x_γ(u)] = x_γ((s ^ 2 - 1) u)`.
-* `ChevalleyDatum.commutator_elementarySubgroup` and `ChevalleyDatum.isPerfect_elementarySubgroup`:
-  `E(A)` is perfect.
+* `ChevalleyDatum.commutator_elementarySubgroup_eq_self` and
+  `ChevalleyDatum.isPerfect_elementarySubgroup`: `E(A)` is perfect.
 * `ChevalleyDatum.commutator_extendedElementarySubgroup`: `[G(A), G(A)] = E(A)`.
 * `ChevalleyDatum.isPerfect_commutator_extendedElementarySubgroup`: `[G(A), G(A)]` is perfect.
 
@@ -60,9 +60,10 @@ theorem commutatorElement_corootPoints_rootSubgroupPoints (γ : Fin t.numRoots) 
     ⁅D.corootPoints γ A s, D.rootSubgroupPoints γ A (ofAdd u)⁆ =
       D.rootSubgroupPoints γ A (ofAdd (((s : A) ^ 2 - 1) * u)) := by
   rw [commutatorElement_def, D.corootPoints_conj_rootSubgroupPoints γ A γ s u,
-    RootPairing.pairing_same, ← map_inv, ← map_mul, ← ofAdd_neg, ← ofAdd_add]
-  congr 2
-  rw [zpow_ofNat, Units.val_pow_eq_pow_val]
+    RootPairing.pairing_same, ← map_inv, ← map_mul]
+  congr 1
+  apply toAdd.injective
+  simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, zpow_ofNat, Units.val_pow_eq_pow_val]
   ring
 
 /-- Every root element is a product of commutators of elementary elements, as soon as some unit
@@ -73,13 +74,14 @@ theorem rootSubgroupPoints_mem_commutator_elementarySubgroup {s : Aˣ}
   obtain ⟨c, hc⟩ := hs
   have h := D.commutatorElement_corootPoints_rootSubgroupPoints A γ s
     (((c⁻¹ : Aˣ) : A) * u.toAdd)
-  rw [← hc, ← mul_assoc, Units.mul_inv, one_mul, ofAdd_toAdd] at h
+  rw [← hc] at h
+  simp only [Units.mul_inv_cancel_left, ofAdd_toAdd] at h
   exact h ▸ Subgroup.commutator_mem_commutator (D.corootPoints_mem_elementarySubgroup A γ s)
     (D.rootSubgroupPoints_mem_elementarySubgroup A γ _)
 
 /-- **The elementary subgroup is its own derived subgroup**, as soon as some unit `s` has
 `s ^ 2 - 1` a unit. -/
-theorem commutator_elementarySubgroup {s : Aˣ} (hs : IsUnit ((s : A) ^ 2 - 1)) :
+theorem commutator_elementarySubgroup_eq_self {s : Aˣ} (hs : IsUnit ((s : A) ^ 2 - 1)) :
     ⁅D.elementarySubgroup A, D.elementarySubgroup A⁆ = D.elementarySubgroup A :=
   le_antisymm (Subgroup.commutator_le_self _) ((D.elementarySubgroup_le_iff A _).mpr
     (D.rootSubgroupPoints_mem_commutator_elementarySubgroup A hs))
@@ -89,7 +91,7 @@ hypothesis fails for `𝔽₂` and `𝔽₃`, over which the elementary subgroup
 solvable. -/
 theorem isPerfect_elementarySubgroup {s : Aˣ} (hs : IsUnit ((s : A) ^ 2 - 1)) :
     Group.IsPerfect (D.elementarySubgroup A) :=
-  Subgroup.isPerfect_iff.mpr (D.commutator_elementarySubgroup A hs)
+  Subgroup.isPerfect_iff.mpr (D.commutator_elementarySubgroup_eq_self A hs)
 
 /-! ### The derived subgroup of the extended elementary subgroup -/
 
@@ -108,7 +110,7 @@ theorem commutator_extendedElementarySubgroup {s : Aˣ} (hs : IsUnit ((s : A) ^ 
   · refine (Subgroup.comap_mono ?_).trans_eq (Subgroup.comap_map_eq_self_of_injective
       (Subgroup.subtype_injective _) _)
     rw [Subgroup.map_subtype_commutator]
-    exact (D.commutator_elementarySubgroup A hs).ge.trans (Subgroup.commutator_mono hE hE)
+    exact (D.commutator_elementarySubgroup_eq_self A hs).ge.trans (Subgroup.commutator_mono hE hE)
 
 /-- **The derived subgroup of `D.extendedElementarySubgroup A` is perfect**, as soon as some unit
 `s` has `s ^ 2 - 1` a unit: it is a copy of the elementary subgroup. -/
