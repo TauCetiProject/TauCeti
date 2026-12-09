@@ -46,28 +46,6 @@ open scoped NNReal Real
 
 namespace TauCeti
 
-/-- The real-linear form `v ↦ Im (v * c)` on `ℂ`. For `c = z⁻¹` it is the derivative of the
-argument at `z ∈ slitPlane`. -/
-private noncomputable def imMulCLM (c : ℂ) : ℂ →L[ℝ] ℝ :=
-  imCLM ∘L (ContinuousLinearMap.toSpanSingleton ℂ c).restrictScalars ℝ
-
-private theorem imMulCLM_apply (c v : ℂ) : imMulCLM c v = (v * c).im := by
-  simp [imMulCLM]
-
-private theorem imMulCLM_sub (c d : ℂ) : imMulCLM c - imMulCLM d = imMulCLM (c - d) := by
-  ext v
-  simp [imMulCLM_apply, mul_sub]
-
-private theorem norm_imMulCLM_le (c : ℂ) : ‖imMulCLM c‖ ≤ ‖c‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg c) fun v ↦ by
-    rw [imMulCLM_apply, Real.norm_eq_abs, mul_comm ‖c‖, ← norm_mul]
-    exact abs_im_le_norm _
-
-/-- The derivative of the argument at a point `z` of the slit plane is `v ↦ Im (v / z)`. -/
-private theorem hasFDerivAt_arg {z : ℂ} (hz : z ∈ slitPlane) :
-    HasFDerivAt arg (imMulCLM z⁻¹) z := by
-  simpa [imMulCLM, one_div] using (hasDerivAt_id z).hasFDerivAt_arg hz
-
 /-- The first iterated derivative of the argument at a point of the slit plane. -/
 private theorem iteratedFDeriv_one_arg {z : ℂ} (hz : z ∈ slitPlane) :
     iteratedFDeriv ℝ 1 arg z = (continuousMultilinearCurryFin1 ℝ ℂ ℝ).symm (imMulCLM z⁻¹) := by
@@ -81,6 +59,7 @@ and `1`-Lipschitz, so its global Hölder seminorm on `Ω` is finite even across 
 theorem exists_ckHolderSpaceOn_one_eq_arg {Ω : Opens ℂ} {α : ℝ≥0} (hα : α ≤ 1)
     (hΩ : (Ω : Set ℂ) ⊆ slitPlane ∩ {z | 1 < ‖z‖}) :
     ∃ f : CkHolderSpaceOn 1 α Ω ℝ, ∀ z : Ω, f z = arg z := by
+  have hne : ∀ z : Ω, (z : ℂ) ≠ 0 := fun z ↦ norm_pos_iff.1 (one_pos.trans (hΩ z.property).2)
   have hinv : ∀ z : Ω, ‖(z : ℂ)⁻¹‖ ≤ 1 := fun z ↦ by
     rw [norm_inv]
     exact inv_le_one_of_one_le₀ (hΩ z.property).2.le
@@ -95,27 +74,24 @@ theorem exists_ckHolderSpaceOn_one_eq_arg {Ω : Opens ℂ} {α : ℝ≥0} (hα :
     · exact ⟨π, fun z ↦ by simpa using abs_arg_le_pi (z : ℂ)⟩
     · exact ⟨1, fun z ↦ by
         rw [hD, LinearIsometryEquiv.norm_map]
-        exact (norm_imMulCLM_le _).trans (hinv z)⟩
+        exact (norm_imMulCLM_apply_le _).trans (hinv z)⟩
   -- The gradient field is `1`-Lipschitz and takes values in the closed unit ball, so it is
   -- `α`-Hölder by interpolation.
   have hdist : ∀ z w : Ω, dist (iteratedFDeriv ℝ 1 arg z) (iteratedFDeriv ℝ 1 arg w) ≤
       ‖(z : ℂ)⁻¹ - (w : ℂ)⁻¹‖ := fun z w ↦ by
-    rw [hD, hD, LinearIsometryEquiv.dist_map, dist_eq_norm, imMulCLM_sub]
-    exact norm_imMulCLM_le _
+    rw [hD, hD, LinearIsometryEquiv.dist_map, dist_eq_norm, ← map_sub]
+    exact norm_imMulCLM_apply_le _
   have hlip : HolderOnWith 1 1 (fun z : Ω ↦ iteratedFDeriv ℝ 1 arg z) univ := by
     refine holderOnWith_one.2 (LipschitzWith.of_dist_le_mul fun z w ↦ ?_).lipschitzOnWith
-    have hz : (z : ℂ) ≠ 0 := norm_pos_iff.1 (one_pos.trans (hΩ z.property).2)
-    have hw : (w : ℂ) ≠ 0 := norm_pos_iff.1 (one_pos.trans (hΩ w.property).2)
     refine (hdist z w).trans ?_
-    rw [← dist_eq_norm, dist_inv_inv₀ hz hw, NNReal.coe_one, one_mul, Subtype.dist_eq]
+    rw [← dist_eq_norm, dist_inv_inv₀ (hne z) (hne w), NNReal.coe_one, one_mul, Subtype.dist_eq]
     exact div_le_self dist_nonneg
       (one_le_mul_of_one_le_of_one_le (hΩ z.property).2.le (hΩ w.property).2.le)
   have hbound : HolderOnWith 2 0 (fun z : Ω ↦ iteratedFDeriv ℝ 1 arg z) univ := by
     intro z _ w _
-    rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_dist, ENNReal.coe_ofNat,
-      ← ENNReal.ofReal_ofNat]
-    refine ENNReal.ofReal_le_ofReal ((hdist z w).trans ((norm_sub_le _ _).trans ?_))
-    linarith [hinv z, hinv w]
+    have h2 : dist (iteratedFDeriv ℝ 1 arg z) (iteratedFDeriv ℝ 1 arg w) ≤ 2 :=
+      (hdist z w).trans ((norm_sub_le _ _).trans (by linarith [hinv z, hinv w]))
+    simpa [edist_dist] using ENNReal.ofReal_le_ofReal h2
   have hholder : MemHolder α fun z : Ω ↦ iteratedFDeriv ℝ 1 arg z := by
     have h := hlip.interpolate hbound (add_tsub_cancel_of_le hα)
     rw [one_mul, zero_mul, add_zero, holderOnWith_univ] at h
@@ -207,7 +183,7 @@ private theorem fderiv_arg_sq_apply_I {z : ℂ} (hz : z ∈ slitPlane) :
     fderiv ℝ (fun w ↦ arg w ^ 2) z I = 2 * arg z * (z.re / normSq z) := by
   have h := HasFDerivAt.pow (hasFDerivAt_arg hz) 2
   rw [h.fderiv]
-  simp [imMulCLM_apply, inv_re]
+  simp [inv_re]
 
 /-- **The Leibniz estimate fails on the slit annulus.** For `α > 0`, the square of the argument is
 not in `C^{1,α}(Ω)` on the connected open set `Ω = slitPlane ∩ {1 < ‖z‖ < 2}`, although the
