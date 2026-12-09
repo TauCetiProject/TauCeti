@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+public import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Compactness of the additive adele quotient
@@ -95,15 +96,13 @@ theorem exists_isCompact_forall_exists_add_map_mem (ι κ : Type*) :
         (M.1 + q.map (algebraMap K _), M.2 + q.map (algebraMap K _)) ∈ C := by
   -- Entrywise, `C` is a compact set of representatives of `𝔸[K] / K`.
   obtain ⟨D, hD, hcover⟩ := exists_isCompact_forall_exists_sub_algebraMap_mem K
-  let split (a : Matrix ι κ 𝔸[K]) :
-      Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K] :=
-    (Matrix.of fun i j ↦ (a i j).1, Matrix.of fun i j ↦ (a i j).2)
-  refine ⟨split '' Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ D,
-    (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ hD).image (by fun_prop), fun M ↦ ?_⟩
-  let a : Matrix ι κ 𝔸[K] := fun i j ↦ (M.1 i j, M.2 i j)
-  choose q hq using fun i j ↦ hcover (a i j)
-  refine ⟨-Matrix.of q, fun i j ↦ a i j - algebraMap K 𝔸[K] (q i j), fun i _ j _ ↦ hq i j, ?_⟩
-  ext i j <;> simp [split, a, sub_eq_add_neg, AdeleRing.algebraMap_fst_def,
-    AdeleRing.algebraMap_snd_def]
+  refine ⟨Matrix.prodHomeomorph ι κ (InfiniteAdeleRing K) 𝔸ᶠ[K] ''
+      Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ D,
+    (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ hD).image
+      (Matrix.prodHomeomorph _ _ _ _).continuous, fun M ↦ ?_⟩
+  choose q hq using fun i j ↦ hcover ((Matrix.prodHomeomorph _ _ _ _).symm M i j)
+  refine ⟨-Matrix.of q, (Matrix.prodHomeomorph _ _ _ _).symm M - (Matrix.of q).map (algebraMap K _),
+    fun i _ j _ ↦ hq i j, ?_⟩
+  ext i j <;> simp [sub_eq_add_neg]
 
 end TauCeti.GlobalNumberFields

@@ -56,9 +56,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-! ### Continuity of the adelic unipotent elements -/
 
-attribute [local instance] invertibleTwoInfiniteAdeleRing invertibleTwoFiniteAdeleRing
-
 /-- The adelic unipotent element `n(c, b)` depends continuously on the adelic matrices `(c, b)`. -/
+@[fun_prop]
 theorem continuous_adelicUnipotent :
     Continuous fun x : (Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) ×
         (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) ↦ D.adelicUnipotent hj x.1 x.2 := by
@@ -89,10 +88,7 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   let φ (x : (Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) ×
       (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])) : adelicUnitaryGroup E s :=
     D.adelicUnipotent hj (X₁⁻¹ * x.1.1, X₂⁻¹ * x.1.2) x.2
-  have hφ : Continuous φ := (D.continuous_adelicUnipotent hj).comp
-    (f := fun x : (Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) ×
-        (Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) ↦
-      ((X₁⁻¹ * x.1.1, X₂⁻¹ * x.1.2), x.2)) (by fun_prop)
+  have hφ : Continuous φ := by fun_prop
   refine ⟨φ '' C ×ˢ B, (hC.prod hB).image hφ, fun c b ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := hcoverC (X₁ * c.1, X₂ * c.2)
   let y : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
