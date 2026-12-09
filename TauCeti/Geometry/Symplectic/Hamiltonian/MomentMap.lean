@@ -41,6 +41,9 @@ This file proves the basic laws of moment maps:
 * a moment map stays a moment map after adding a constant `ν ∈ 𝔤*`, after restricting the action
   along a Lie algebra homomorphism `𝔥 → 𝔤` (composing with the dual map), and, negated, for the
   opposite form `-σ`;
+* every constant map is a moment map of the zero action
+  (`TauCeti.SmoothTwoForm.isMomentMap_zero_const`), the infinitesimal action of a trivial group
+  action;
 * a moment map pulls back to a moment map along a smooth map relating two actions, so equivariant
   symplectomorphisms transport moment maps (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback`), and
   the moment maps `μ` and `ν` of actions of one Lie algebra on two manifolds add up to the moment
@@ -191,6 +194,16 @@ theorem isMomentMap_iff :
       σ.IsHamiltonianVectorField (fun x ↦ μ x Z) (a Z) :=
   ⟨fun h Z ↦ ⟨h.contMDiff Z, h.isHamiltonianVectorField Z⟩,
     fun h ↦ ⟨fun Z ↦ (h Z).1, fun Z ↦ (h Z).2⟩⟩
+
+/-- **Constant moment maps of the zero action.** Every constant map `M → 𝔤*` is a moment map of
+the zero infinitesimal action, for every two-form, since its components have zero differential.
+The zero action is the infinitesimal action of a trivial group action
+(`TauCeti.InfinitesimalAction.fundamental_eq_zero_of_forall_smul_eq`). -/
+theorem isMomentMap_zero_const (ν : Module.Dual ℝ 𝔤) : σ.IsMomentMap 0 fun _ ↦ ν where
+  contMDiff _ := contMDiff_const
+  isHamiltonianVectorField Z := by
+    rw [InfinitesimalAction.zero_apply]
+    exact σ.isHamiltonianVectorField_const (ν Z)
 
 namespace IsMomentMap
 

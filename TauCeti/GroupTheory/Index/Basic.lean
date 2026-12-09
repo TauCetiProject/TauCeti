@@ -77,7 +77,6 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.relIndex_sup_eq_two`, `Subgroup.index_eq_two_mul_index_sup`: `Γ` has relative index
   `2` in `Γ ⊔ N`, and the index of `Γ` is twice the index of `Γ ⊔ N`, for an `N` normalised by `Γ`
   whose elements are `1` and `a ∉ Γ`.
-* `Subgroup.instCountableQuotient`: a coset space of a countable group is countable.
 * `Subgroup.finiteIndex_of_finiteIndex_subgroupOf`: finite index composes along a chain: if `K` has
   finite index in `G` and `H.subgroupOf K` has finite index in `K`, then `H` has finite index in
   `G`, without assuming `H ≤ K`.
@@ -263,19 +262,6 @@ theorem finiteIndex_range_of_injective_comp (φ₁ : A →* B) (φ₂ : B →* C
 end MonoidHom
 
 namespace Subgroup
-
-/-- **A coset space of a countable group is countable.** A countable group has only countably
-many cosets of any subgroup. Where a construction runs over `G ⧸ H` one coset at a time it is
-this that keeps the family countable — as in
-`ModularGroup.isFundamentalDomain_iUnion_out_inv_smul_fdo`, which tiles a fundamental domain for
-`H ≤ PSL(2, ℤ)` by one translate of `𝒟ᵒ` per coset. -/
-@[to_additive /-- **A coset space of a countable additive group is countable.** A countable
-additive group has only countably many cosets of any subgroup. -/]
-instance instCountableQuotient {G : Type*} [Group G] [Countable G] (H : Subgroup G) :
-    Countable (G ⧸ H) :=
-  -- Stated as an instance because `G ⧸ H` reaches `Quotient` only through `HasQuotient`, which
-  -- instance synthesis does not unfold: without this, `Countable (G ⧸ H)` is not found.
-  inferInstanceAs (Countable (Quotient (QuotientGroup.leftRel H)))
 
 /-- **Finite index composes along a chain of subgroups.** If `K` has finite index in `G` and
 `H.subgroupOf K`, the part of `H` inside `K` (the elements of `K` lying in `H`, as a subgroup of
