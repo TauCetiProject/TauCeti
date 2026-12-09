@@ -9,10 +9,12 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
 
@@ -76,6 +78,9 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   scheme, the sections of `Spec k(X)` over the preimage of an affine open `U` form the
   localization of `Γ(X, U)` at its non-zero-divisors (`IsFractionRing`), a field when `U` is
   nonempty.
+* `AlgebraicGeometry.IsAffineOpen.valuationRing_localization`: on an integral scheme whose stalks
+  over a nonempty affine open `U` are valuation rings, the localizations of `Γ(X, U)` at primes
+  are valuation rings.
 * `TauCeti.AlgebraicGeometry.Scheme.algEquivAppPreimageSpecExtension`: on an integral scheme, for
   a field extension `L` of `k(X)`, the sections of `Spec L` over the preimage of a nonempty open `U`
   along `Spec L ⟶ Spec k(X) ⟶ X` are `L`, as a `Γ(X, U)`-algebra.
@@ -277,6 +282,23 @@ theorem isFractionRing_app_fromSpecStalk_genericPoint {X : Scheme.{u}} [IsIntegr
   exact IsLocalization.isLocalization_of_algEquiv _ <|
     AlgEquiv.ofBijective
       { toRingHom := ι.hom, commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm } hι
+
+/-- On an integral scheme, if the stalks at the points of a nonempty affine open `U` are valuation
+rings, then the sections over `U` localize at each prime ideal to a valuation ring: the
+localization is the stalk at the corresponding point. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.valuationRing_localization {X : Scheme.{u}}
+    [IsIntegral X] {U : X.Opens} (hU : IsAffineOpen U)
+    (hX : ∀ x ∈ U, ValuationRing (X.presheaf.stalk x)) [Nonempty U] (P : Ideal Γ(X, U))
+    [P.IsPrime] : ValuationRing (Localization.AtPrime P) := by
+  let y : PrimeSpectrum Γ(X, U) := ⟨P, inferInstance⟩
+  have hy : hU.fromSpec y ∈ U := hU.fromSpec_mem y
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨_, hy⟩
+  have : IsLocalization.AtPrime (X.presheaf.stalk (hU.fromSpec y)) P :=
+    hU.isLocalization_stalk' y hy
+  have := hX (hU.fromSpec y) hy
+  exact Function.Surjective.valuationRing (IsLocalization.algEquiv P.primeCompl
+    (X.presheaf.stalk (hU.fromSpec y)) (Localization.AtPrime P)).toRingHom
+    (AlgEquiv.surjective _)
 
 open CategoryTheory in
 /-- Let `L` be a field extension of the function field `k(X)` of an integral scheme `X`. Over a

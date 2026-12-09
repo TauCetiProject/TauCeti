@@ -140,7 +140,9 @@ for `h ↦ K(u)` is the second-difference estimate
   `u_{Q, ξ} = TauCeti.beltramiDisc Q ξ`; if `Q` is also conjugate-linear on the closed ball of
   radius `2`, the family satisfies `u_{Q, c ξ}(w) = u_{Q, ξ}(c w)` for `|c| = 1`; for `Q = 0` the
   discs are the complex lines `w ↦ w ξ`; on the unit disc `u_{Q, ξ}` and its derivative depend
-  Lipschitz continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`; and for
+  Lipschitz continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`, and for a
+  fixed `Q` the derivative of `u_{Q, ξ} - u_{Q, ξ'}` is within `‖ξ - ξ'‖ / 8` of that of
+  `w ↦ w (ξ - ξ')`; and for
   coefficients `Q p` depending `C^(n+2)` on a parameter `p`, with `n ≥ 1`, the disc and its
   derivative depend `C^n` on `(p, ξ)` at each `(p₀, ξ₀)` with `‖ξ₀‖ < 1`, in the `1/2`-Hölder
   norms on the unit disc.
@@ -877,13 +879,7 @@ private theorem norm_discMap_sub_discMap_le_and_norm_fderiv_sub_le (ξ ξ' : F) 
       ‖fderiv ℝ (discMap ξ ⇑f.val) z - fderiv ℝ (discMap ξ' ⇑g.val) z‖ ≤
         ‖ξ - ξ'‖ + 2 * ‖derivOp F‖ * ‖f - g‖ := by
   have hz1 : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.1 hz
-  have hD : fderiv ℝ (discMap ξ ⇑g.val) z - fderiv ℝ (discMap ξ' ⇑g.val) z =
-      (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ') := by
-    rw [fderiv_discMap ξ g hz, fderiv_discMap ξ' g hz]
-    ext w
-    simp only [sub_apply, add_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, smul_sub]
-    abel
+  have hD := fderiv_discMap_sub_fderiv_discMap ξ ξ' g hz
   constructor
   · rw [← sub_add_sub_cancel _ (discMap ξ ⇑g.val z), discMap_sub_discMap, add_comm]
     refine (norm_add_le _ _).trans (add_le_add ?_ (norm_discMap_sub_discMap_le ξ f g hz))
@@ -892,6 +888,42 @@ private theorem norm_discMap_sub_discMap_le_and_norm_fderiv_sub_le (ξ ξ' : F) 
   · rw [← sub_add_sub_cancel _ (fderiv ℝ (discMap ξ ⇑g.val) z), hD, add_comm]
     exact (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.norm_id_smulRight_le _)
       (norm_fderiv_discMap_sub_le ξ f g hz))
+
+/-- **The first-jet dependence of the disc is close to that of the complex line.** For a single
+small coefficient `K`, the discs `u_ξ` and `u_{ξ'}` of two first jets have derivatives on the unit
+disc that differ from `w ↦ w (ξ - ξ')` by at most `‖ξ - ξ'‖ / 8`. -/
+private theorem norm_fderiv_discMap_discSource_sub_sub_le (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1)
+    (hξ' : ‖ξ'‖ ≤ 1) (hK : SmallCoeff F K) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
+    ‖fderiv ℝ (discMap ξ ⇑(discSource ℓ K ξ).val) z -
+        fderiv ℝ (discMap ξ' ⇑(discSource ℓ K ξ').val) z -
+          (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖ := by
+  -- The sources differ by at most `40 ‖χ‖ η ‖ξ - ξ'‖`, and the smallness `η` of the coefficient
+  -- makes `2 ‖D‖` times this at most `‖ξ - ξ'‖ / 8`.
+  set f := discSource ℓ K ξ
+  set g := discSource ℓ K ξ'
+  have hs := norm_discSource_sub_discSource_le hℓ hξ hξ' hK hK (ε := 0)
+    (fun _ _ ↦ by simp) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
+  have heq : fderiv ℝ (discMap ξ ⇑f.val) z - fderiv ℝ (discMap ξ' ⇑g.val) z -
+      (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ') =
+        fderiv ℝ (discMap ξ ⇑f.val) z - fderiv ℝ (discMap ξ ⇑g.val) z := by
+    rw [← fderiv_discMap_sub_fderiv_discMap ξ ξ' g hz]
+    abel
+  rw [heq]
+  refine (norm_fderiv_discMap_sub_le ξ f g hz).trans ?_
+  set D := ‖derivOp F‖
+  set X := ‖cutoffHolder‖
+  have hD : 0 ≤ D := (derivOp F).opNorm_nonneg
+  have hX : 0 ≤ X := norm_nonneg _
+  have hsm : smallness F * (640 * (X + 1) * (D + 1)) = 1 := by
+    unfold smallness
+    exact inv_mul_cancel₀ (by positivity)
+  have hη := (smallness_pos (F := F)).le
+  have hs' : 2 * D * ‖f - g‖ ≤ 2 * D * (2 * X * (20 * smallness F * ‖ξ - ξ'‖)) := by
+    simpa using mul_le_mul_of_nonneg_left hs (by positivity : (0 : ℝ) ≤ 2 * D)
+  refine hs'.trans ?_
+  have hn := norm_nonneg (ξ - ξ')
+  nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hD hX) hη) hn,
+    mul_nonneg (mul_nonneg hD hη) hn, mul_nonneg (mul_nonneg hX hη) hn, mul_nonneg hη hn]
 
 end Dependence
 
@@ -1289,6 +1321,9 @@ differentiable with `‖DQ‖ ≤ η` and `η`-Lipschitz derivative, and all `ξ
   ball of radius `4`, then on the unit disc the discs `u_{Q, ξ}` and `u_{Q', ξ'}` and their
   derivatives differ by at most `C (‖ξ - ξ'‖ + ε)`. With `Q' = 0` this says that the disc of a
   coefficient bounded by `ε` is within `C ε` of the complex line `w ↦ w ξ` in the `C¹` norm.
+* For a single such coefficient, the first-jet dependence is close to that of the complex lines:
+  on the unit disc, `Du_{Q, ξ} - Du_{Q, ξ'}` is within `‖ξ - ξ'‖ / 8` of the derivative
+  `w ↦ w (ξ - ξ')` of `w ↦ w ξ - w ξ'`. The constant `1 / 8` does not depend on `F`.
 * The discs depend smoothly on a parameter of the coefficient and on the first jet. Let `Q p`,
   for `p` near `p₀` in a finite-dimensional real normed space, be coefficients as above that depend
   `C^(n+2)` on `(p, x)` for `‖x‖ ≤ 4`, with `n ≥ 1`, and let `‖ξ₀‖ < 1`. Then on the unit disc the
@@ -1327,6 +1362,14 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
             ‖beltramiDisc Q ξ z - beltramiDisc Q' ξ' z‖ ≤ C * (‖ξ - ξ'‖ + ε) ∧
               ‖fderiv ℝ (beltramiDisc Q ξ) z - fderiv ℝ (beltramiDisc Q' ξ') z‖ ≤
                 C * (‖ξ - ξ'‖ + ε)) ∧
+      (∀ Q : F → F →L[ℝ] F, Q 0 = 0 →
+        (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q x) →
+        (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ Q x‖ ≤ η) →
+        (∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
+          ‖fderiv ℝ Q x - fderiv ℝ Q y‖ ≤ η * ‖x - y‖) →
+        ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ closedBall (0 : ℂ) 1,
+          ‖fderiv ℝ (beltramiDisc Q ξ) z - fderiv ℝ (beltramiDisc Q ξ') z -
+            (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖) ∧
       ∀ {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
         (Q : P → F → F →L[ℝ] F) (p₀ : P) (ξ₀ : F) (n : ℕ), n ≠ 0 → ‖ξ₀‖ < 1 →
         (∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x)) →
@@ -1348,6 +1391,8 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
     fun Q hQ0 hd h1 h2 ↦ ?_,
     fun ξ hξ w ↦ discMap_discSource_zero norm_wirtingerAtOne_le hξ w,
     fun Q Q' hQ0 hQ0' hd hd' h1 h1' h2 h2' ξ ξ' ε hξ hξ' hε0 hε1 z hz ↦ ?_,
+    fun Q hQ0 hd h1 h2 ξ ξ' hξ hξ' z hz ↦
+      norm_fderiv_discMap_discSource_sub_sub_le norm_wirtingerAtOne_le hξ hξ' ⟨hQ0, hd, h1, h2⟩ hz,
     fun {P} _ _ _ Q p₀ ξ₀ n hn hξ₀ hQs hQ ↦ ?_⟩
   · have hQ : SmallCoeff F Q := ⟨hQ0, hd, h1, h2⟩
     refine ⟨fun ξ hξ ↦ ?_, fun hQI ξ hξ c hc w ↦ ?_⟩

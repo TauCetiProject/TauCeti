@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.Bialgebra.GroupLike
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -156,6 +158,25 @@ theorem hasNonzeroWeightVector_iff_exists_groupLikeWeightSpace_ne_bot :
 end TauCeti.Comodule
 
 end Semiring
+
+namespace GroupLike
+
+section Bialgebra
+
+variable {R : Type u} {C : Type v} {M : Type w}
+variable [CommSemiring R] [Semiring C] [Bialgebra R C]
+variable [AddCommMonoid M] [Module R M] [TauCeti.Comodule R C M]
+
+/-- Over a bialgebra, the weight subcomodule of the group-like element `1` is the fixed
+subcomodule. -/
+theorem weightSubcomodule_one :
+    weightSubcomodule (M := M) (1 : GroupLike R C) = TauCeti.Comodule.fixedSubcomodule R C M :=
+  TauCeti.Subcomodule.ext fun m ↦ by
+    rw [mem_weightSubcomodule, TauCeti.Comodule.mem_fixedSubcomodule, val_one]
+
+end Bialgebra
+
+end GroupLike
 
 namespace TauCeti
 

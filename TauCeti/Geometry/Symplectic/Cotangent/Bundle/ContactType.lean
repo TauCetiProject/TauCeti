@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Contact.Distribution
 public import TauCeti.Geometry.Manifold.VectorField.Transverse
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.EulerField
@@ -34,6 +35,12 @@ Consequently the restriction `α_b = -λ|S*M` of the primitive to `S*M` is a con
 (`TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`), and so is
 its negative `α_g = λ|S*M`, which defines the opposite coorientation of the same contact
 distribution (`TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cosphereBundle`).
+Their common kernel `ξ` is the contact structure of `S*M`
+(`TauCeti.CotangentBundle.isContactDistribution_cosphereContactDistribution`).
+
+## Main definitions
+
+* `TauCeti.CotangentBundle.cosphereContactDistribution`: the contact structure `ker α_b` of `S*M`.
 
 ## Main results
 
@@ -44,6 +51,8 @@ distribution (`TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cos
 * `TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`,
   `TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cosphereBundle`: `-λ|S*M` and
   `λ|S*M` are contact forms.
+* `TauCeti.CotangentBundle.isContactDistribution_cosphereContactDistribution`: their common kernel
+  is a contact structure on `S*M`.
 
 ## References
 
@@ -89,7 +98,7 @@ theorem isRestrictedContactType_cosphereBundle :
       (symplecticForm I M).val (-(liouvilleForm I M).val)
       (Subtype.val : cosphereBundle I M → CotangentBundle I M) :=
   isRestrictedContactType_iff.2
-    ⟨by rw [mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv], vectorBundleEulerField I,
+    ⟨mextDeriv_neg_liouvilleForm, vectorBundleEulerField I,
       contMDiff_vectorBundleEulerField, symplecticForm_interior_vectorBundleEulerField,
       isTransverseAlong_vectorBundleEulerField_cosphereBundle⟩
 
@@ -115,6 +124,43 @@ theorem isContactForm_mpullback_liouvilleForm_cosphereBundle :
       (isSmoothEmbedding_coe_cosphereBundle (I := I) (M := M)).contMDiff
       (liouvilleForm I M)).IsContactForm :=
   (SmoothForm.isContactForm_mpullback_neg_iff _ (liouvilleForm I M)).1
+    isContactForm_mpullback_neg_liouvilleForm_cosphereBundle
+
+variable (I M) in
+/-- The **contact structure of the unit cosphere bundle** `S*M`: the kernel of the contact form
+`α_b = -λ|S*M`, equivalently of `α_g = λ|S*M`
+(`TauCeti.CotangentBundle.kerDistribution_mpullback_liouvilleForm_cosphereBundle`). -/
+noncomputable def cosphereContactDistribution :
+    Π z : cosphereBundle I M,
+      Submodule ℝ (TangentSpace 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) z) :=
+  (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
+    isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).kerDistribution
+
+variable (I M) in
+/-- The contact structure of the unit cosphere bundle is the kernel of `α_b = -λ|S*M`. -/
+theorem kerDistribution_mpullback_neg_liouvilleForm_cosphereBundle :
+    (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
+        isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).kerDistribution =
+      cosphereContactDistribution I M :=
+  (rfl)
+
+variable (I M) in
+/-- The contact form `α_g = λ|S*M` has the same kernel as `α_b = -λ|S*M`. -/
+theorem kerDistribution_mpullback_liouvilleForm_cosphereBundle :
+    (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
+        isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm I M)).kerDistribution =
+      cosphereContactDistribution I M := by
+  rw [cosphereContactDistribution, map_neg, SmoothForm.kerDistribution_neg]
+
+variable (I M) in
+/-- The kernel of `α_b = -λ|S*M` is a contact structure on the unit cosphere bundle. -/
+theorem isContactDistribution_cosphereContactDistribution :
+    IsContactDistribution 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) ∞
+      (cosphereContactDistribution I M) := by
+  have : IsManifold 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) (∞ + 1)
+      (cosphereBundle I M) :=
+    IsManifold.of_le (n := ∞) (by simp)
+  exact SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.1
     isContactForm_mpullback_neg_liouvilleForm_cosphereBundle
 
 end CotangentBundle

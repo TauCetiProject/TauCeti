@@ -44,12 +44,18 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
   trace and normalized trace bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
+* `Matrix.l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero`: for matrices with orthogonal rows,
+  `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`.
+* `IsStarProjection.l2_opNorm_mul_le_left` and `IsStarProjection.l2_opNorm_mul_le_right`:
+  multiplication by a star projection does not increase the operator norm.
 * `Matrix.l2_opNorm_diagonal_le` and `Matrix.l2_opNorm_pow_le`: bounds for diagonal matrices and
   for powers, also for empty index types.
 * `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
   increase the operator norm.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
-  operator norm at most the sum of the norms of its off-diagonal blocks.
+  operator norm at most the sum of the norms of its off-diagonal blocks;
+  `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
+  the operator norm.
 * `Matrix.eventually_l2_opNorm_le_of_forall_pow`: along a filter, growth bounds on the norms of
   the powers of Hermitian matrices bound their norms.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
@@ -142,6 +148,30 @@ theorem l2_opNorm_mul_conjTranspose_self {m : Type*} [Fintype m] [DecidableEq m]
   simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
     l2_opNorm_conjTranspose_mul_self Aᴴ
 
+/-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
+is `X * Yᴴ = 0`, then `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclidean operator norm. -/
+theorem l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero {m : Type*} [Fintype m]
+    {X Y : Matrix m n 𝕜} (hXY : X * Yᴴ = 0) : ‖X + Y‖ ^ 2 ≤ ‖X‖ ^ 2 + ‖Y‖ ^ 2 := by
+  classical
+  have hYX : Y * Xᴴ = 0 := by simpa using congrArg conjTranspose hXY
+  have h : (X + Y) * (X + Y)ᴴ = X * Xᴴ + Y * Yᴴ := by
+    rw [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hXY, hYX, add_zero,
+      zero_add]
+  simpa only [sq, ← l2_opNorm_mul_conjTranspose_self, h] using norm_add_le _ _
+
+/-- Left multiplication by a star projection does not increase the Euclidean operator norm. -/
+theorem _root_.IsStarProjection.l2_opNorm_mul_le_left {m : Type*} [Fintype m]
+    {P : Matrix m m 𝕜} (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  classical
+  exact (l2_opNorm_mul P X).trans <|
+    mul_le_of_le_one_left (norm_nonneg X) (hP.norm_le (E := Matrix m m 𝕜) P)
+
+/-- Right multiplication by a star projection does not increase the Euclidean operator norm. -/
+theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ :=
+  (l2_opNorm_mul X P).trans <|
+    mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜) P)
+
 /-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
 at most one: its rows are orthonormal. -/
 private theorem l2_opNorm_one_submatrix_id_le {m : Type*} [Fintype m]
@@ -197,6 +227,37 @@ theorem l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le {m : Type*} [Fintype m] [D
       rw [l2_opNorm_conjTranspose, l2_opNorm_conjTranspose]
       gcongr
     _ = ‖B‖ + ‖C‖ := by ring
+
+/-- Zero-padding a matrix `A` into the top-left block does not change its `ℓ²` operator norm. -/
+@[simp]
+theorem l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂ {m p q : Type*} [Fintype m] [Fintype p]
+    [Fintype q] [DecidableEq q] (A : Matrix m n 𝕜) :
+    ‖fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)‖ = ‖A‖ := by
+  classical
+  refine le_antisymm ?_ ?_
+  · -- The padded matrix is `E₁ A E₂` for two coordinate inclusions of norm at most `1`.
+    set E₁ : Matrix (m ⊕ p) m 𝕜 := (1 : Matrix (m ⊕ p) (m ⊕ p) 𝕜).submatrix id Sum.inl
+    set E₂ : Matrix n (n ⊕ q) 𝕜 := (1 : Matrix (n ⊕ q) (n ⊕ q) 𝕜).submatrix Sum.inl id
+    have hE₁ : ‖E₁‖ ≤ 1 :=
+      (l2_opNorm_submatrix_le _ Function.injective_id Sum.inl_injective).trans l2_opNorm_one_le
+    have hE₂ : ‖E₂‖ ≤ 1 :=
+      (l2_opNorm_submatrix_le _ Sum.inl_injective Function.injective_id).trans l2_opNorm_one_le
+    have hsplit : fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜) =
+        E₁ * A * E₂ := by
+      ext (x | x) (y | y) <;> simp [E₁, E₂, Matrix.mul_apply, Matrix.one_apply]
+    rw [hsplit]
+    calc ‖E₁ * A * E₂‖ ≤ ‖E₁‖ * ‖A‖ * ‖E₂‖ :=
+          (l2_opNorm_mul _ _).trans (by gcongr; exact l2_opNorm_mul _ _)
+      _ ≤ 1 * ‖A‖ * 1 := by gcongr
+      _ = ‖A‖ := by ring
+  · -- `A` is the top-left block of the padded matrix.
+    have hA : (fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)).submatrix
+        Sum.inl Sum.inl = A := by
+      ext i j
+      simp
+    simpa only [hA] using l2_opNorm_submatrix_le
+      (fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜))
+      Sum.inl_injective Sum.inl_injective
 
 /-- **Norms from powers.** If Hermitian matrices satisfy `‖M ^ k‖ ≤ C * (k + 1) ^ d * s ^ k + δ`
 eventually along a filter, for every `k` and `δ > 0`, then `‖M‖ ≤ t` eventually for every `t > s`,

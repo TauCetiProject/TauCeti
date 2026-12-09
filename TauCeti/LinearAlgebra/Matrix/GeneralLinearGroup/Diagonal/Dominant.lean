@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 
 /-!
@@ -29,6 +29,11 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
   when `R` is commutative.
 * `ValuationSubring.unitDiag`: the monoid homomorphism embedding integral unit diagonal matrices
   `d : m → Aˣ` into `A.valuation.dominantDiagSubmonoid m`.
+* `ValuationSubring.unitDiag_mul_permutationGL`: commuting `A.unitDiag d` past
+  `permutationGL σ` permutes its entries to `d ∘ ⇑σ`.
+* `ValuationSubring.unitDiag_mulSingle_coe`,
+  `ValuationSubring.unitDiag_mulSingle_mul_permutationGL`: evaluation of `A.unitDiag` on
+  `Pi.mulSingle` and its commutation with `permutationGL σ`.
 * `Valuation.IsEquiv.map_diagGL_mem_dominantDiagSubmonoid_iff`: invariance of
   `dominantDiagSubmonoid` under equivalent valuations.
 -/
@@ -111,6 +116,32 @@ def unitDiag : (m → Aˣ) →* A.valuation.dominantDiagSubmonoid m where
 theorem unitDiag_coe (d : m → Aˣ) :
     (A.unitDiag d : GL m K) = diagGL fun i ↦ Units.map (algebraMap A K : A →* K) (d i) := by
   rfl
+
+/-- Moving an integral unit diagonal matrix `A.unitDiag d` past `permutationGL σ` permutes its
+diagonal entries to `d ∘ ⇑σ`. -/
+theorem unitDiag_mul_permutationGL (d : m → Aˣ) (σ : Equiv.Perm m) :
+    (A.unitDiag d : GL m K) * permutationGL σ =
+      permutationGL σ * (A.unitDiag (d ∘ ⇑σ) : GL m K) := by
+  rw [unitDiag_coe, unitDiag_coe]
+  exact diagGL_mul_permutationGL (k := K) σ (fun i ↦ Units.map (algebraMap A K : A →* K) (d i))
+
+/-- On a single-coordinate unit diagonal `Pi.mulSingle i ε`, `A.unitDiag` maps to the
+single-coordinate diagonal matrix in `GL_m(K)`. -/
+theorem unitDiag_mulSingle_coe (i : m) (ε : Aˣ) :
+    (A.unitDiag (Pi.mulSingle i ε) : GL m K) =
+      diagGL (Pi.mulSingle i (Units.map (algebraMap A K : A →* K) ε)) := by
+  rw [unitDiag_coe]
+  congr 1
+  exact funext fun j ↦ Pi.apply_mulSingle
+    (fun _ : m ↦ (Units.map (algebraMap A K : A →* K) : Aˣ → Kˣ)) (fun _ ↦ map_one _) i ε j
+
+/-- Moving a single-coordinate integral unit diagonal past `permutationGL σ` shifts its active
+index between `i` and `σ i`. -/
+theorem unitDiag_mulSingle_mul_permutationGL (σ : Equiv.Perm m) (i : m) (ε : Aˣ) :
+    (A.unitDiag (Pi.mulSingle (σ i) ε) : GL m K) * permutationGL σ =
+      permutationGL σ * (A.unitDiag (Pi.mulSingle i ε) : GL m K) := by
+  rw [unitDiag_mulSingle_coe, unitDiag_mulSingle_coe]
+  exact (permutationGL_mul_diagGL_mulSingle σ i _).symm
 
 end ValuationSubring
 
