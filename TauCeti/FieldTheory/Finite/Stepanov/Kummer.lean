@@ -372,8 +372,10 @@ private theorem abs_add_mul_sub_le_of_small {q e d m : ℕ} {Z X : ℝ}
     _ = (2 * (m : ℝ) + 6) * e ^ 2 * √q := by ring
     _ ≤ (5 * m + 6) * d ^ 2 * √q := by gcongr; norm_num
 
-/-- **Stepanov's bound for `y ^ d = f(x)`.** Over a field of order `q`, only exponents
-dividing `gcd(q - 1, d)` enter the power exclusion. The error bound holds for every `q`. -/
+/-- **Stepanov's bound for `y ^ d = f(x)`.** Let `F` be a field of order `q`, let
+`d ≠ 0`, and let `f` have degree `m`. If `f` is not a scalar multiple of an `ℓ`-th power for
+any `ℓ > 1` dividing `gcd(q - 1, d)`, then the number of pairs `(x, y) ∈ F²` satisfying
+`y ^ d = f(x)` differs from `q` by at most `(5m + 6)d²√q`. -/
 theorem abs_card_filter_pow_eq_eval_sub_le {d : ℕ} (hd : d ≠ 0) {f : F[X]}
     (hf : ∀ (b : F) (h : F[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ (Nat.card F - 1).gcd d →
       f ≠ C b * h ^ ℓ) :
@@ -413,9 +415,11 @@ theorem abs_card_filter_pow_eq_eval_sub_le {d : ℕ} (hd : d ≠ 0) {f : F[X]}
   generalize ((#{x | f.eval x ^ ((q - 1) / e) = 1} : ℕ) : ℝ) = X at hup hlow ⊢
   exact abs_add_mul_sub_le he0 hle hq1.le hZ0 hZr hup hlow
 
-/-- **Stepanov's bound over extensions.** The power exclusions can be checked over `K`.
-If they hold for all nontrivial divisors of `d`, the estimate applies to every finite field
-`E` containing `K`, with the same constant `(5 deg f + 6) d²`. -/
+/-- **Stepanov's bound over extensions.** Let `E` be a field of order `q` containing `K`,
+let `d ≠ 0`, and let `f ∈ K[X]` have degree `m`. Suppose that over `K`, `f` is not a scalar
+multiple of an `ℓ`-th power for any `ℓ > 1` dividing `gcd(q - 1, d)`. Then the number of
+solutions to `y ^ d = f(x)` in `E²` differs from `q` by at most `(5m + 6)d²√q`. Excluding all
+nontrivial divisors of `d` gives the bound uniformly over finite fields containing `K`. -/
 theorem abs_card_filter_pow_eq_eval_map_sub_le {K : Type*} [Field K] {d : ℕ}
     (hd : d ≠ 0) {f : K[X]} (E : Type*) [Field E] [Fintype E] [DecidableEq E] [Algebra K E]
     (hf : ∀ (b : K) (h : K[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ (Nat.card E - 1).gcd d →
