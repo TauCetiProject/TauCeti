@@ -69,8 +69,8 @@ theorem relabelEquiv_mem_gradedPiece_iff {d : ℤ} {x : QuiverHeckeAlgebra P n} 
     relabelEquiv σ hQ x ∈ gradedPiece P' n d ↔ x ∈ gradedPiece P n d := by
   refine ⟨fun hx => ?_, relabelEquiv_mem_gradedPiece hA hd hQ⟩
   have h := relabelEquiv_mem_gradedPiece
-    (fun i j => by simpa using (hA (σ.symm i) (σ.symm j)).symm)
-    (fun i => by simpa using (hd (σ.symm i)).symm)
+    (SymmetrizableDatum.cartan_symm_apply hA)
+    (SymmetrizableDatum.symmetrizer_symm_apply hd)
     (Parameters.Q_symm_apply hQ) hx
   simpa only [← relabelEquiv_symm hQ, AlgEquiv.symm_apply_apply] using h
 
@@ -124,8 +124,8 @@ same identity applied to the inverse bijection. -/
 @[simp]
 theorem relabelGradedAlgHom_symm_comp :
     (relabelGradedAlgHom
-      (fun i j => by simpa using (hA (σ.symm i) (σ.symm j)).symm)
-      (fun i => by simpa using (hd (σ.symm i)).symm)
+      (SymmetrizableDatum.cartan_symm_apply hA)
+      (SymmetrizableDatum.symmetrizer_symm_apply hd)
       (Parameters.Q_symm_apply hQ)).comp (relabelGradedAlgHom hA hd hQ (n := n)) =
         GradedAlgHom.id k (gradedPiece P n) := by
   apply GradedAlgHom.coe_toAlgHom_injective
