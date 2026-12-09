@@ -224,7 +224,11 @@ lemma homotopyFixedPoints_d_coeff_succ {n m : ℤ} (h : m + 1 = n) (s : ℕ) :
       X.homotopyFixedPointsCoeff T hT n (s + 1) ≫ X.d _ _ +
         (n + s).negOnePow • (X.homotopyFixedPointsCoeff T hT n s ≫
           (X.XIsoOfEq (by push_cast; omega)).hom ≫ (𝟙 _ + (-1 : ℤ) ^ (s + 1) • T.f _)) :=
-  (Pi.lift_comp_π _ _).trans <| by rw [homotopyFixedPointsDCoeff_succ X T h s, resolutionD]; rfl
+  (Pi.lift_comp_π _ _).trans <| by
+    simp only [homotopyFixedPointsDCoeff_succ X T h s, resolutionD, homotopyFixedPointsCoeff]
+    -- The sides now differ only in the implicit source object of the composites:
+    -- `(X.homotopyFixedPoints T hT).X n` is `∏ᶜ fun s ↦ X.X (n + s)` by definition.
+    rfl
 
 /-- A morphism `φ` into `X^{hC₂}` in degree `n`, with coefficients `φ_s`, is killed by the
 differential to degree `m = n - 1` exactly when `d φ₀ = 0` and
@@ -296,8 +300,8 @@ variable (hT) in
 @[simp]
 lemma homotopyFixedPointsMap_id :
     homotopyFixedPointsMap hT hT (𝟙 X) (by simp) = 𝟙 (X.homotopyFixedPoints T hT) := by
-  ext n : 1
-  exact Limits.Pi.map_id (f := fun s : ℕ ↦ X.X (n + s))
+  ext n s
+  simp
 
 /-- Homotopy fixed points take composites of equivariant chain maps to composites. -/
 @[reassoc]
@@ -305,8 +309,8 @@ lemma homotopyFixedPointsMap_comp (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (g : Y
     (hg : T' ≫ g = g ≫ T'') :
     homotopyFixedPointsMap hT hT'' (f ≫ g) (by rw [reassoc_of% hf, hg, Category.assoc]) =
       homotopyFixedPointsMap hT hT' f hf ≫ homotopyFixedPointsMap hT' hT'' g hg := by
-  ext n : 1
-  exact (Limits.Pi.map_comp_map (fun s : ℕ ↦ f.f (n + s)) fun s ↦ g.f (n + s)).symm
+  ext n s
+  simp
 
 variable (X T hT) in
 /-- The chain map `X^{hC₂} ⟶ X` taking a family `φ` to its coefficient `φ₀`. For
