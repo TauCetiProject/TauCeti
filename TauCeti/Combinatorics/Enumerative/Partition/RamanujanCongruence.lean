@@ -51,6 +51,13 @@ open Finset PowerSeries
 
 namespace TauCeti
 
+/-- Reducing `i + j = ℓ n + r` modulo `ℓ` gives `i + j = r` in `ZMod ℓ`. -/
+private theorem natCast_add_eq_of_add_eq_mul_add {ℓ i j n r : ℕ} (hn : i + j = ℓ * n + r) :
+    (i + j : ZMod ℓ) = r := by
+  have := congrArg (Nat.cast : ℕ → ZMod ℓ) hn
+  push_cast at this
+  rwa [ZMod.natCast_self, zero_mul, zero_add] at this
+
 /-- Modulo `5`, a triangular number `m (m + 1) / 2` plus a pentagonal number is `≡ 4` only when
 `2 m + 1 ≡ 0`. -/
 private theorem two_mul_add_one_eq_zero_five {m i j n : ℕ} {k : ℤ} (hi : m * (m + 1) / 2 = i)
@@ -62,9 +69,7 @@ private theorem two_mul_add_one_eq_zero_five {m i j n : ℕ} {k : ℤ} (hi : m *
       2 * a + 1 = 0 := by decide
   refine key m k i j (by exact_mod_cast congrArg (Int.cast : ℤ → ZMod 5) h1)
     (by simpa using congrArg (Int.cast : ℤ → ZMod 5) h2) ?_
-  have := congrArg (Nat.cast : ℕ → ZMod 5) hn
-  rwa [Nat.cast_add, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_add,
-    Nat.cast_ofNat] at this
+  simpa using natCast_add_eq_of_add_eq_mul_add hn
 
 /-- Modulo `7`, two triangular numbers `a (a + 1) / 2` and `b (b + 1) / 2` sum to `≡ 5` only when
 `2 a + 1 ≡ 0`. -/
@@ -76,9 +81,7 @@ private theorem two_mul_add_one_eq_zero_seven {a b i j n : ℕ} (hi : a * (a + 1
   have h2 := hj ▸ Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self b)
   refine key a b i j (by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 7) h1)
     (by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 7) h2) ?_
-  have := congrArg (Nat.cast : ℕ → ZMod 7) hn
-  rwa [Nat.cast_add, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_add,
-    Nat.cast_ofNat] at this
+  simpa using natCast_add_eq_of_add_eq_mul_add hn
 
 /-- **Ramanujan's congruence modulo `5`**: `p(5n + 4) ≡ 0 (mod 5)`. -/
 theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
@@ -89,15 +92,9 @@ theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
   -- coefficient zero in `ZMod 5`, because the weight `2 m + 1` of its `J`-term vanishes there.
   have hexp : 5 - 1 = 3 + 1 := by norm_num
   rw [hexp, pow_succ, pentagonalSeries_pow_three]
-  ext n
-  rw [coeff_cartier, coeff_mul, map_zero]
-  refine sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
-  rw [mem_antidiagonal] at hij
-  by_contra hne
-  obtain ⟨m, hm, hm0⟩ :=
-    exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero (left_ne_zero_of_mul hne)
-  obtain ⟨k, hk⟩ := not_not.1 <|
-    (not_congr (coeff_pentagonalSeries_eq_zero_iff (ZMod 5))).1 (right_ne_zero_of_mul hne)
+  refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
+  obtain ⟨m, hm, hm0⟩ := exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero hi
+  obtain ⟨k, hk⟩ := not_not.1 <| (not_congr (coeff_pentagonalSeries_eq_zero_iff (ZMod 5))).1 hj
   exact hm0 (two_mul_add_one_eq_zero_five hm hk hij)
 
 /-- **Ramanujan's congruence modulo `7`**: `p(7n + 5) ≡ 0 (mod 7)`. -/
@@ -109,15 +106,9 @@ theorem seven_dvd_card_partition_seven_mul_add_five (n : ℕ) :
   -- `ZMod 7`, because the weight `2 a + 1` of its first factor vanishes there.
   have hexp : 7 - 1 = 3 + 3 := by norm_num
   rw [hexp, pow_add, pentagonalSeries_pow_three]
-  ext n
-  rw [coeff_cartier, coeff_mul, map_zero]
-  refine sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
-  rw [mem_antidiagonal] at hij
-  by_contra hne
-  obtain ⟨a, ha, ha0⟩ :=
-    exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero (left_ne_zero_of_mul hne)
-  obtain ⟨b, hb, -⟩ :=
-    exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero (right_ne_zero_of_mul hne)
+  refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
+  obtain ⟨a, ha, ha0⟩ := exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero hi
+  obtain ⟨b, hb, -⟩ := exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero hj
   exact ha0 (two_mul_add_one_eq_zero_seven ha hb hij)
 
 end TauCeti

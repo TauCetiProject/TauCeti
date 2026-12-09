@@ -114,8 +114,7 @@ theorem map_jacobiCubeSeries {S : Type*} [Ring S] (f : R →+* S) :
     rw [coeff_jacobiCubeSeries_eq_zero hn, coeff_jacobiCubeSeries_eq_zero hn, map_zero]
 
 /-- In the coefficientwise topology, Jacobi's series is the sum of its terms
-`(-1)ᵐ (2m + 1) X^{m(m+1)/2}`: reindex the sum of the monomials of a series along the
-triangular numbers, off which the coefficients vanish. -/
+`(-1)ᵐ (2m + 1) X^{m(m+1)/2}`. -/
 theorem WithPiTopology.hasSum_jacobiCubeSeries [TopologicalSpace R] :
     HasSum (fun m : ℕ ↦ C ((-1 : R) ^ m * (2 * m + 1)) * X ^ (m * (m + 1) / 2))
       (jacobiCubeSeries R) := by

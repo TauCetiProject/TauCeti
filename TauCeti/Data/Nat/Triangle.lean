@@ -16,8 +16,7 @@ the triangular number of at most one `m`, and `m ≤ m (m + 1) / 2`.
 
 ## Main results
 
-* `Nat.strictMono_mul_succ_div_two`: `m ↦ m (m + 1) / 2` is strictly increasing. The step uses
-  Mathlib's `Nat.triangle_succ`.
+* `Nat.strictMono_mul_succ_div_two`: `m ↦ m (m + 1) / 2` is strictly increasing.
 -/
 
 public section
