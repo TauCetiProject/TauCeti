@@ -405,15 +405,9 @@ private theorem GaugeEquivalent.pairExchangeAlgebra_le
         ((χ (Multiplicative.ofAdd a) : Rˣ) : R) • (s.chart.monomial a : B) := by
     rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
   refine (t.pairExchangeAlgebra_le_iff i j _).2 ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice, BasedChart.subalgebra_eq_adjoin,
-      Algebra.adjoin_le_iff]
-    rintro _ ⟨a, ha, rfl⟩
-    dsimp only
-    rw [hsmul]
-    exact (s.pairExchangeAlgebra i j).smul_mem
-      (s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j
-        (s.pairCoefficientAlgebra_eq_subalgebra_pairLattice i j ▸
-          s.chart.monomial_mem_subalgebra ha)) _
+  · rw [t.pairCoefficientAlgebra_eq_subalgebra_pairLattice, h.subalgebra_eq,
+      ← s.pairCoefficientAlgebra_eq_subalgebra_pairLattice]
+    exact s.pairCoefficientAlgebra_le_pairExchangeAlgebra i j
   · rw [hsmul]
     exact (s.pairExchangeAlgebra i j).smul_mem
       (s.coordinate_mem_pairExchangeAlgebra i j (Or.inl rfl)) _

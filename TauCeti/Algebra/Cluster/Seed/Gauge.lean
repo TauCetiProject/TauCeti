@@ -237,26 +237,29 @@ theorem admissible_toScalarSeed (s : Seed c row u B) :
     s.toScalarSeed.Admissible ↔ s.Admissible :=
   (gaugeEquivalent_toScalarSeed s).admissible_iff
 
-private theorem chartAlgebra_le_of_rescaling (S : Set {i : I // i ∉ Set.range row})
+private theorem subalgebra_le_of_rescaling {S : Type*} [SetLike S (I →₀ ℤ)] (N : S)
     (χ : Multiplicative (I →₀ ℤ) →* Rˣ)
     (hM : ∀ a, t.chart.monomial a =
       Units.map (algebraMap R B) (χ (ofAdd a)) * s.chart.monomial a) :
-    t.chartAlgebra S ≤ s.chartAlgebra S := by
-  rw [t.chartAlgebra_eq_subalgebra, s.chartAlgebra_eq_subalgebra,
-    t.chart.subalgebra_eq_adjoin]
+    t.chart.subalgebra N ≤ s.chart.subalgebra N := by
+  rw [t.chart.subalgebra_eq_adjoin]
   refine Algebra.adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩
   dsimp only
   rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
   exact Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra ha) _
 
+/-- Gauge-equivalent seeds generate the same chart subalgebra on any set of exponents. -/
+theorem GaugeEquivalent.subalgebra_eq (h : GaugeEquivalent s t) {S : Type*}
+    [SetLike S (I →₀ ℤ)] (N : S) : t.chart.subalgebra N = s.chart.subalgebra N := by
+  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
+  obtain ⟨ψ, _, hM', _⟩ := h.symm.exists_rescaling
+  exact le_antisymm (subalgebra_le_of_rescaling N χ hM) (subalgebra_le_of_rescaling N ψ hM')
+
 /-- Gauge-equivalent charts generate the same algebra for any choice of frozen inverses. -/
 theorem GaugeEquivalent.chartAlgebra_eq (h : GaugeEquivalent s t)
     (S : Set {i : I // i ∉ Set.range row}) : t.chartAlgebra S = s.chartAlgebra S := by
-  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
-  obtain ⟨ψ, _, hM', _⟩ := h.symm.exists_rescaling
-  exact le_antisymm (chartAlgebra_le_of_rescaling S χ hM)
-    (chartAlgebra_le_of_rescaling S ψ hM')
+  rw [t.chartAlgebra_eq_subalgebra, s.chartAlgebra_eq_subalgebra, h.subalgebra_eq]
 
 /-- Scalar realization preserves the chart algebra with any choice of frozen inverses. -/
 @[simp]
