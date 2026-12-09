@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.CochainComplex.DirectSum
 public import TauCeti.Algebra.Homology.DG.Module.Right.SingleObj
 public import TauCeti.Algebra.Module.GradedModule.GradedObject
 public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
@@ -19,9 +20,10 @@ over the one-object DG category is the same thing as a right DG module over the 
 
 Given a DG functor `F`, write `X` for the complex `F(⋆)` of its unique object.  The right DG module
 `TauCeti.DGRightModuleCat.ofDGFunctor F` has as underlying graded module the external direct sum
-`⨁ p, X^p`, with its canonical internal grading, and as differential the differential of `X`.  A
-homogeneous element `a` of degree `n` of the algebra acts on an element `x` of degree `p` by
-removing the Koszul sign of the signed right action of `TauCeti.DGRightModuleCat.toDGFunctor`:
+`⨁ p, X^p`, with its canonical internal grading, and as differential the differential of `X`
+(`CochainComplex.directSumDifferential`).  A homogeneous element `a` of degree `n` of the
+algebra acts on an element `x` of degree `p` by removing the Koszul sign of the signed right
+action of `TauCeti.DGRightModuleCat.toDGFunctor`:
 
 `x · a = (-1) ^ (n * p) • F(a)(x)`.
 
@@ -35,12 +37,19 @@ identification of `X^p` with its copy in the direct sum.
 ## Main definitions
 
 * `TauCeti.DGRightModuleCat.ofDGFunctor`: the right DG module of a DG module over the one-object
-  DG category.
+  DG category, with `TauCeti.DGRightModuleCat.ofDGFunctorIncl` the inclusions of the terms of the
+  complex.
 * `TauCeti.DGRightModuleCat.toDGFunctorOfDGFunctorIso`: its DG module is isomorphic to the
   original DG functor.
 
 ## Main results
 
+* `TauCeti.DGRightModuleCat.op_smul_ofDGFunctorIncl`,
+  `TauCeti.DGRightModuleCat.differential_ofDGFunctorIncl` and
+  `TauCeti.DGRightModuleCat.mem_ofDGFunctor_grading_iff`: the action, differential and grading of
+  `ofDGFunctor F` on the terms of the complex.
+* `TauCeti.DGRightModuleCat.ofDGFunctorIncl_toDGFunctorOfDGFunctorIso_hom_v_apply`: the
+  components of the isomorphism.
 * `TauCeti.DGRightModuleCat.singleObjFunctor` is essentially surjective, hence an equivalence
   of categories (`Functor.IsEquivalence`).
 
@@ -84,11 +93,16 @@ private noncomputable def action (n : ℤ) : 𝒜 n →ₗ[R] Cochain (cx F) (cx
       (Y := Opposite.op (DGSingleObj.star h)) ∘ₗ
     (DGSingleObj.dgHomEquiv (DGSingleObj.star h) (DGSingleObj.star h) n).symm.toLinearMap
 
+private theorem action_apply {n : ℤ} (a : 𝒜 n) :
+    action F n a = F.toEnrichedFunctor.dgMap n
+      ((DGSingleObj.dgHomEquiv (DGSingleObj.star h) (DGSingleObj.star h) n).symm a) :=
+  (rfl)
+
 private theorem action_dgHomEquiv {n : ℤ}
     (f : DGHom R n (Opposite.op (DGSingleObj.star h)) (Opposite.op (DGSingleObj.star h))) :
     action F n (DGSingleObj.dgHomEquiv (DGSingleObj.star h) (DGSingleObj.star h) n f) =
       F.toEnrichedFunctor.dgMap n f := by
-  simp [action]
+  rw [action_apply, LinearEquiv.symm_apply_apply]
 
 /-- The unit acts as the identity. -/
 private theorem action_one (e : 𝒜 0) (he : (e : A) = 1) :
@@ -99,8 +113,7 @@ private theorem action_one (e : 𝒜 0) (he : (e : A) = 1) :
     apply Subtype.ext
     rw [LinearEquiv.apply_symm_apply, he, dgId_op]
     exact (DGSingleObj.dgHomEquiv_dgId _).symm
-  rw [action, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hid,
-    EnrichedFunctor.dgMap_dgId, dgId_linearHomComplex]
+  rw [action_apply, hid, EnrichedFunctor.dgMap_dgId, dgId_linearHomComplex]
 
 /-- The action of `d a` is the differential of the action of `a`. -/
 private theorem action_d {n : ℤ} (a : 𝒜 n) (a' : 𝒜 (n + 1)) (ha : (a' : A) = d a) :
@@ -114,10 +127,8 @@ private theorem action_d {n : ℤ} (a : 𝒜 n) (a' : 𝒜 (n + 1)) (ha : (a' : 
     -- The differential of the opposite DG category is that of the original one.
     refine Eq.trans ?_ (DGSingleObj.dgHomEquiv_dgDifferential n _).symm
     rw [LinearEquiv.apply_symm_apply]
-  rw [action, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hd,
-    EnrichedFunctor.dgMap_dgDifferential, dgDifferential_linearHomComplex]
-  -- The two sides agree up to the identification of `DGHom` with cochains.
-  rfl
+  rw [action_apply, action_apply, hd, EnrichedFunctor.dgMap_dgDifferential,
+    dgDifferential_linearHomComplex]
 
 /-- The action of a product is the composite of the actions, first that of `a` and then that of
 `b`, up to the Koszul sign `(-1) ^ (p * q)`. -/
@@ -130,19 +141,18 @@ private theorem action_mul {p q n : ℤ} (a : 𝒜 p) (b : 𝒜 q) (c : 𝒜 n) 
         ((DGSingleObj.dgHomEquiv (DGSingleObj.star h) (DGSingleObj.star h) q).symm b) hpq := by
     apply (DGSingleObj.dgHomEquiv (DGSingleObj.star h) (DGSingleObj.star h) n).injective
     apply Subtype.ext
-    rw [LinearEquiv.apply_symm_apply, hc, dgComp_op, map_zsmul_unit, Units.smul_def,
-      Submodule.coe_smul_of_tower, DGSingleObj.dgHomEquiv_dgComp, mul_comm q p, ← Units.smul_def,
-      smul_smul, Int.units_mul_self, one_smul, LinearEquiv.apply_symm_apply,
+    -- The sign of the opposite composition cancels the sign of composition in the algebra.
+    rw [LinearEquiv.apply_symm_apply, dgComp_op, map_zsmul_unit, Units.smul_def,
+      Submodule.coe_smul_of_tower, DGSingleObj.dgHomEquiv_dgComp]
+    simp only [hc, mul_comm q p, ← Units.smul_def, smul_smul, Int.units_mul_self, one_smul,
       LinearEquiv.apply_symm_apply]
-  rw [action, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcomp,
-    EnrichedFunctor.dgMap_dgComp, dgComp_linearHomComplex]
-  -- The two sides agree up to the identification of `DGHom` with cochains.
-  rfl
+  rw [action_apply, action_apply, action_apply, hcomp, EnrichedFunctor.dgMap_dgComp,
+    dgComp_linearHomComplex]
 
 /-! ### The total module -/
 
 /-- The external direct sum of the terms of the complex of the unique object. -/
-private abbrev Total : Type u := ⨁ p : ℤ, (cx F).X p
+private abbrev Total : Type u := (cx F).directSumModule
 
 /-- The action of a homogeneous element `a` of degree `n` on the total module: on an element `x`
 of degree `p` it is `(-1) ^ (n * p) • F(a)(x)`. -/
@@ -198,16 +208,16 @@ private theorem actAll_mul (a b : A) : actAll F (b * a) = actAll F a * actAll F 
     | @homogeneous n b =>
       ext r x : 2
       have hba := SetLike.mul_mem_graded b.property a.property
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, mul_apply_eq_comp,
-        actAll_lof F (rfl : r + (n + m) = r + (n + m)) hba, actAll_lof F rfl b.property,
-        map_zsmul_unit, actAll_lof F (by omega : r + n + m = r + (n + m)) a.property,
-        action_mul F b a ⟨_, hba⟩ rfl rfl,
-        Cochain.units_smul_v, Cochain.comp_v _ _ rfl r (r + n) (r + (n + m)) rfl (by omega)]
-      simp only [smul_smul, ModuleCat.hom_zsmul, ModuleCat.hom_comp, Units.smul_def,
-        LinearMap.smul_apply, LinearMap.comp_apply, map_zsmul, ← Units.val_mul,
-        ← Int.negOnePow_add]
-      congr 3
-      ring
+      -- The Koszul sign of `action_mul` makes up the difference of the two signs of the action.
+      have hsign : ((n + m) * r).negOnePow * (n * m).negOnePow =
+          (n * r).negOnePow * (m * (r + n)).negOnePow := by
+        rw [← Int.negOnePow_add, ← Int.negOnePow_add]
+        ring_nf
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, mul_apply_eq_comp, actAll_lof F rfl hba,
+        actAll_lof F rfl b.property, map_zsmul_unit, actAll_lof F (add_assoc r n m) a.property,
+        action_mul F b a ⟨_, hba⟩ rfl rfl]
+      simp [Cochain.comp_v _ _ rfl r (r + n) (r + (n + m)) rfl (add_assoc r n m), smul_smul,
+        hsign]
 
 /-- The right action, as a ring homomorphism from the opposite algebra. -/
 private noncomputable def actRingHom : Aᵐᵒᵖ →+* Module.End R (Total F) where
@@ -246,32 +256,29 @@ private instance :
     rw [← op_unop a, op_smul_eq, actAll_lof F (q := n +ᵥ p) (by rw [vadd_eq_add, add_comm]) ha]
     exact zsmul_mem (InternalGrading.lof_mem_ofGradedObject_piece R _ _ _) _
 
-/-- The differential of the total module: the differential of the complex on every term. -/
-private noncomputable def totalDifferential : Total F →ₗ[R] Total F :=
-  DirectSum.toModule R ℤ _ fun p ↦
-    lof R ℤ (fun q ↦ (cx F).X q) (p + 1) ∘ₗ ((cx F).d p (p + 1)).hom
+/-- The sign by which the Leibniz rule of `ofDGFunctor F` differs from the commutation of `F`
+with the differentials, on the term `F(d a)(x)`. -/
+private theorem negOnePow_mul_negOnePow_add_one_mul (n q : ℤ) :
+    (q.negOnePow : ℤ) * ((n + 1) * q).negOnePow = (n * q).negOnePow := by
+  rw [← Units.val_mul, ← Int.negOnePow_add]
+  exact congrArg Units.val ((Int.negOnePow_eq_iff _ _).2 ⟨q, by ring⟩)
 
-private theorem totalDifferential_lof {p q : ℤ} (hpq : p + 1 = q) (x : (cx F).X p) :
-    totalDifferential F (lof R ℤ (fun q ↦ (cx F).X q) p x) =
-      lof R ℤ (fun q ↦ (cx F).X q) q (((cx F).d p q).hom x) := by
-  subst hpq
-  simp [totalDifferential]
+/-- The sign by which the Leibniz rule of `ofDGFunctor F` differs from the commutation of `F`
+with the differentials, on the term `F(a)(d x)`. -/
+private theorem negOnePow_mul_negOnePow_add_one_mul_negOnePow_add_one (n q : ℤ) :
+    (q.negOnePow : ℤ) * (((n + 1) * q).negOnePow * (n + 1).negOnePow) =
+      -(n * (q + 1)).negOnePow := by
+  rw [← Units.val_mul, ← Units.val_mul, ← Units.val_neg, ← Int.negOnePow_add,
+    ← Int.negOnePow_add, ← Int.negOnePow_succ]
+  exact congrArg Units.val ((Int.negOnePow_eq_iff _ _).2 ⟨q, by ring⟩)
 
 private theorem isDGRightModule_total :
-    IsDGRightModule h (totalGrading F) (totalDifferential F) where
+    IsDGRightModule h (totalGrading F) (cx F).directSumDifferential where
   isHomogeneous := LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
     obtain ⟨y, rfl⟩ := (InternalGrading.mem_ofGradedObject_piece_iff R _).1 hx
-    rw [totalDifferential_lof F rfl]
+    rw [CochainComplex.directSumDifferential_lof]
     exact InternalGrading.lof_mem_ofGradedObject_piece R _ _ _
-  sq_zero x := by
-    induction x using DirectSum.induction_on with
-    | zero => simp
-    | of p y =>
-      have hdd := congrArg (fun φ ↦ ModuleCat.Hom.hom φ y) ((cx F).d_comp_d p (p + 1) (p + 1 + 1))
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero,
-        LinearMap.zero_apply] at hdd
-      rw [← lof_eq_of R, totalDifferential_lof F rfl, totalDifferential_lof F rfl, hdd, map_zero]
-    | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+  sq_zero := (cx F).directSumDifferential_sq
   leibniz {q x} hx a := by
     obtain ⟨y, rfl⟩ := (InternalGrading.mem_ofGradedObject_piece_iff R _).1 hx
     induction a using DirectSum.Decomposition.inductionOn 𝒜 with
@@ -282,27 +289,14 @@ private theorem isDGRightModule_total :
       abel
     | @homogeneous n a =>
       have hda : d a ∈ 𝒜 (n + 1) := h.map_mem a.property
-      rw [totalDifferential_lof F rfl, op_smul_lof F rfl, map_zsmul_unit,
-        totalDifferential_lof F rfl,
-        op_smul_lof F (by omega : q + 1 + n = q + n + 1),
-        op_smul_lof (a := ⟨d a, hda⟩) F (by omega : q + (n + 1) = q + n + 1),
-        action_d F a ⟨d a, hda⟩ rfl,
-        δ_v n (n + 1) rfl _ q (q + n + 1) (by omega) (q + n) (q + 1) (by omega) rfl]
-      have h₁ : (q.negOnePow : ℤ) * ((n + 1) * q).negOnePow = (n * q).negOnePow := by
-        rw [← Units.val_mul, ← Int.negOnePow_add]
-        congr 1
-        rw [Int.negOnePow_eq_iff]
-        exact ⟨q, by ring⟩
-      have h₂ : (q.negOnePow : ℤ) * (((n + 1) * q).negOnePow * (n + 1).negOnePow) =
-          -(n * (q + 1)).negOnePow := by
-        rw [← Units.val_mul, ← Units.val_mul, ← Int.negOnePow_add, ← Int.negOnePow_add,
-          ← Units.val_neg, ← Int.negOnePow_succ]
-        congr 1
-        rw [Int.negOnePow_eq_iff]
-        exact ⟨q, by ring⟩
+      rw [CochainComplex.directSumDifferential_lof, op_smul_lof F rfl, map_zsmul_unit,
+        CochainComplex.directSumDifferential_lof, op_smul_lof F (add_right_comm q 1 n),
+        op_smul_lof (a := ⟨d a, hda⟩) F (add_assoc q n 1).symm, action_d F a ⟨d a, hda⟩ rfl,
+        δ_v n (n + 1) rfl _ q (q + n + 1) (add_assoc q n 1).symm (q + n) (q + 1) (by omega) rfl]
       simp only [Units.smul_def, ModuleCat.hom_add, ModuleCat.hom_comp, ModuleCat.hom_zsmul,
         LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply, map_add, map_zsmul,
-        smul_add, smul_smul, h₁, h₂, neg_smul]
+        smul_add, smul_smul, negOnePow_mul_negOnePow_add_one_mul,
+        negOnePow_mul_negOnePow_add_one_mul_negOnePow_add_one, neg_smul]
       abel
 
 /-! ### The right DG module and its DG module -/
@@ -314,20 +308,42 @@ an element `x` of degree `p` by `(-1) ^ (n * p) • F(a)(x)`. -/
 noncomputable def ofDGFunctor : DGRightModuleCat.{u, u, u} h :=
   DGRightModuleCat.of (isDGRightModule_total F)
 
-/-- The inclusion of `X^p` into `ofDGFunctor F`. -/
-private noncomputable def incl (p : ℤ) : (cx F).X p →ₗ[R] ofDGFunctor F :=
+/-- The inclusion of the term `X^p` of the complex `X` of the unique object into the underlying
+module `⨁ p, X^p` of `ofDGFunctor F`. -/
+noncomputable def ofDGFunctorIncl (p : ℤ) :
+    (F.toEnrichedFunctor.obj (Opposite.op (DGSingleObj.star h))).X p →ₗ[R] ofDGFunctor F :=
   lof R ℤ (fun q ↦ (cx F).X q) p
 
-private theorem incl_injective (p : ℤ) : Function.Injective (incl F p) :=
+/-- The inclusion of `X^p` into `ofDGFunctor F` is injective. -/
+theorem ofDGFunctorIncl_injective (p : ℤ) : Function.Injective (ofDGFunctorIncl F p) :=
   DirectSum.of_injective (β := fun q ↦ (cx F).X q) p
 
-private theorem op_smul_incl {n p q : ℤ} (hpq : p + n = q) (a : 𝒜 n) (x : (cx F).X p) :
-    op (a : A) • incl F p x = (n * p).negOnePow • incl F q (((action F n a).v p q hpq).hom x) :=
+/-- A homogeneous element `a` of degree `n` acts on the copy of `x ∈ X^p` in `ofDGFunctor F` by
+`(-1) ^ (n * p) • F(a)(x)`. -/
+theorem op_smul_ofDGFunctorIncl {n p q : ℤ} (hpq : p + n = q) (a : 𝒜 n)
+    (x : (F.toEnrichedFunctor.obj (Opposite.op (DGSingleObj.star h))).X p) :
+    op (a : A) • ofDGFunctorIncl F p x =
+      (n * p).negOnePow • ofDGFunctorIncl F q
+        (((F.toEnrichedFunctor.dgMap n (X := Opposite.op (DGSingleObj.star h))
+          (Y := Opposite.op (DGSingleObj.star h))
+          ((DGSingleObj.dgHomEquiv (DGSingleObj.star h) (DGSingleObj.star h) n).symm a)).v
+            p q hpq).hom x) :=
   op_smul_lof F hpq a x
 
-private theorem differential_incl (p : ℤ) (x : (cx F).X p) :
-    (ofDGFunctor F).differential (incl F p x) = incl F (p + 1) (((cx F).d p (p + 1)).hom x) :=
-  totalDifferential_lof F rfl x
+/-- The differential of `ofDGFunctor F` is the differential of the complex of the unique object
+on each of its terms. -/
+@[simp]
+theorem differential_ofDGFunctorIncl (p : ℤ)
+    (x : (F.toEnrichedFunctor.obj (Opposite.op (DGSingleObj.star h))).X p) :
+    (ofDGFunctor F).differential (ofDGFunctorIncl F p x) =
+      ofDGFunctorIncl F (p + 1)
+        (((F.toEnrichedFunctor.obj (Opposite.op (DGSingleObj.star h))).d p (p + 1)).hom x) :=
+  (cx F).directSumDifferential_lof p x
+
+/-- The elements of degree `p` of `ofDGFunctor F` are those of the copy of `X^p`. -/
+theorem mem_ofDGFunctor_grading_iff {p : ℤ} {y : ofDGFunctor F} :
+    y ∈ (ofDGFunctor F).grading p ↔ ∃ x, ofDGFunctorIncl F p x = y :=
+  InternalGrading.mem_ofGradedObject_piece_iff R _
 
 /-- The identification of the degree-`p` term of the underlying complex of `ofDGFunctor F`, the
 copy of `X^p` in the direct sum, with `X^p`. -/
@@ -337,9 +353,10 @@ private noncomputable def componentEquiv (p : ℤ) :
     ((LinearEquiv.ofEq _ _ (InternalGrading.ofGradedObject_piece R (cx F).X p)).trans
       (InternalGrading.gradedObjectPieceEquiv R (cx F).X p).symm)
 
-private theorem incl_componentEquiv (p : ℤ) (x : (ofDGFunctor F).toCochainComplex.X p) :
-    incl F p (componentEquiv F p x) = gradedCochainComplexXEquiv p x := by
-  -- `incl` is the direct-sum inclusion, which is the inclusion of the copy of `X^p`.
+private theorem ofDGFunctorIncl_componentEquiv (p : ℤ)
+    (x : (ofDGFunctor F).toCochainComplex.X p) :
+    ofDGFunctorIncl F p (componentEquiv F p x) = gradedCochainComplexXEquiv p x := by
+  -- `ofDGFunctorIncl` is the direct-sum inclusion, which is the inclusion of the copy of `X^p`.
   exact (InternalGrading.gradedObjectPieceEquiv_apply R (cx F).X p _).symm.trans
     ((congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)).trans
       (LinearEquiv.coe_ofEq_apply _ _))
@@ -350,54 +367,97 @@ private noncomputable def complexIso : (ofDGFunctor F).toCochainComplex ≅ cx F
   HomologicalComplex.Hom.isoOfComponents (fun p ↦ (componentEquiv F p).toModuleIso) (by
     rintro p _ rfl
     ext x
-    apply incl_injective F (p + 1)
+    apply ofDGFunctorIncl_injective F (p + 1)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
       ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
-    rw [← differential_incl, incl_componentEquiv, incl_componentEquiv,
-      gradedCochainComplexXEquiv_d])
+    rw [← differential_ofDGFunctorIncl, ofDGFunctorIncl_componentEquiv,
+      ofDGFunctorIncl_componentEquiv, gradedCochainComplexXEquiv_d])
 
-private theorem incl_complexIso_hom_f (p : ℤ) (x : (ofDGFunctor F).toCochainComplex.X p) :
-    incl F p (((complexIso F).hom.f p).hom x) = gradedCochainComplexXEquiv p x :=
-  incl_componentEquiv F p x
+private theorem ofDGFunctorIncl_complexIso_hom_f (p : ℤ)
+    (x : (ofDGFunctor F).toCochainComplex.X p) :
+    ofDGFunctorIncl F p (((complexIso F).hom.f p).hom x) = gradedCochainComplexXEquiv p x :=
+  ofDGFunctorIncl_componentEquiv F p x
 
 /-- The identification of complexes intertwines the action of `F` with the signed right action of
 `ofDGFunctor F`. -/
-private theorem complexIso_hom_naturality {n : ℤ}
+private theorem complexIso_hom_f_naturality {n : ℤ}
     (f : DGHom R n (Opposite.op (DGSingleObj.star h)) (Opposite.op (DGSingleObj.star h)))
     (p q : ℤ) (hpq : p + n = q) :
     (((ofDGFunctor F).toDGFunctor.toEnrichedFunctor.dgMap n f).v p q hpq) ≫
         (complexIso F).hom.f q =
       (complexIso F).hom.f p ≫ ((F.toEnrichedFunctor.dgMap n f).v p q hpq) := by
   ext x
-  apply incl_injective F q
+  apply ofDGFunctorIncl_injective F q
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    incl_complexIso_hom_f, toDGFunctor_dgMap_v_apply, ← incl_complexIso_hom_f,
-    op_smul_incl F hpq, action_dgHomEquiv, smul_smul,
-    Int.units_mul_self, one_smul]
+    ofDGFunctorIncl_complexIso_hom_f, toDGFunctor_dgMap_v_apply,
+    ← ofDGFunctorIncl_complexIso_hom_f, op_smul_ofDGFunctorIncl F hpq, LinearEquiv.symm_apply_apply,
+    smul_smul, Int.units_mul_self, one_smul]
 
-/-- The closed degree-zero morphism of a cochain map has the cochain map as its components. -/
-private theorem dgClosedHom_cochainComplexToDGClosed_map_v
-    {K L : CochainComplex (ModuleCat.{u} R) ℤ} (g : K ⟶ L) (p : ℤ) :
-    (dgClosedHom R ((cochainComplexToDGClosed R (ModuleCat.{u} R)).map g) : Cochain K L 0).v p p
-      (add_zero p) = g.f p := by
-  rw [dgClosedHom_cochainComplexToDGClosed_map, cochainHomLinearEquivDGCycles_apply_coe]
-  exact Cochain.ofHom_v g p
+/-- `complexIso_hom_f_naturality`, with the identification of complexes written as a closed
+degree-zero morphism, as in the naturality condition of `DGFunctor.isoOfComponents`. -/
+private theorem complexIso_hom_naturality {n : ℤ}
+    (f : DGHom R n (Opposite.op (DGSingleObj.star h)) (Opposite.op (DGSingleObj.star h)))
+    (p q : ℤ) (hpq : p + n = q) :
+    (((ofDGFunctor F).toDGFunctor.toEnrichedFunctor.dgMap n f).v p q hpq) ≫
+        (dgClosedHom R ((cochainComplexToDGClosed R (ModuleCat.{u} R)).map (complexIso F).hom) :
+          Cochain (ofDGFunctor F).toCochainComplex (cx F) 0).v q q (add_zero q) =
+      (dgClosedHom R ((cochainComplexToDGClosed R (ModuleCat.{u} R)).map (complexIso F).hom) :
+          Cochain (ofDGFunctor F).toCochainComplex (cx F) 0).v p p (add_zero p) ≫
+        ((F.toEnrichedFunctor.dgMap n f).v p q hpq) := by
+  rw [dgClosedHom_cochainComplexToDGClosed_map_v, dgClosedHom_cochainComplexToDGClosed_map_v]
+  exact complexIso_hom_f_naturality F f p q hpq
+
+/-- The naturality condition of `DGFunctor.isoOfComponents` for the identification of
+complexes. -/
+private theorem toDGFunctorOfDGFunctorIso_naturality {X Y : (DGSingleObj h)ᵒᵖ} (n : ℤ)
+    (f : DGHom R n X Y) :
+    dgComp R ((ofDGFunctor F).toDGFunctor.toEnrichedFunctor.dgMap n f)
+        (dgClosedHom R ((cochainComplexToDGClosed R (ModuleCat.{u} R)).mapIso (complexIso F)).hom)
+        (add_zero n) =
+      dgComp R
+        (dgClosedHom R ((cochainComplexToDGClosed R (ModuleCat.{u} R)).mapIso (complexIso F)).hom)
+        (F.toEnrichedFunctor.dgMap n f) (zero_add n) := by
+  obtain ⟨⟨⟩⟩ := X
+  obtain ⟨⟨⟩⟩ := Y
+  refine Cochain.ext _ _ fun p q hpq ↦ (dgComp_v R _ _ (add_zero n) p q q hpq (add_zero q)).trans
+    (Eq.trans ?_ (dgComp_v R _ _ (zero_add n) p p q (add_zero p) hpq).symm)
+  rw [mul_zero, zero_mul, Int.negOnePow_zero, one_smul, one_smul, Functor.mapIso_hom]
+  exact complexIso_hom_naturality F f p q hpq
 
 /-- The **DG module of `ofDGFunctor F` is `F`**, with components the identifications of the
 homogeneous pieces of the direct sum with the terms of the complex of the unique object. -/
 noncomputable def toDGFunctorOfDGFunctorIso : (ofDGFunctor F).toDGFunctor ≅ F :=
-  DGFunctor.isoOfComponents
+  DGFunctor.isoOfComponents (F := (ofDGFunctor F).toDGFunctor.toEnrichedFunctor)
+    (G := F.toEnrichedFunctor)
     (fun _ ↦ (cochainComplexToDGClosed R (ModuleCat.{u} R)).mapIso (complexIso F))
-    (fun {X Y} n f ↦ by
-      obtain ⟨⟨⟩⟩ := X
-      obtain ⟨⟨⟩⟩ := Y
-      refine Cochain.ext _ _ fun p q hpq ↦ ?_
-      rw [dgComp_v R _ _ (add_zero n) p q q hpq (add_zero q),
-        dgComp_v R _ _ (zero_add n) p p q (add_zero p) hpq, mul_zero, zero_mul,
-        Int.negOnePow_zero, one_smul, one_smul]
-      -- The objects of both DG functors are the complexes up to unfolding.
-      erw [dgClosedHom_cochainComplexToDGClosed_map_v, dgClosedHom_cochainComplexToDGClosed_map_v]
-      exact complexIso_hom_naturality F f p q hpq)
+    (toDGFunctorOfDGFunctorIso_naturality F)
+
+private theorem dgApp_toDGFunctorOfDGFunctorIso_hom :
+    DGNatTrans.dgApp (R := R) (toDGFunctorOfDGFunctorIso F).hom
+        (Opposite.op (DGSingleObj.star h)) =
+      dgClosedHom R ((cochainComplexToDGClosed R (ModuleCat.{u} R)).mapIso (complexIso F)).hom :=
+  DGFunctor.dgApp_isoOfComponents_hom _ (toDGFunctorOfDGFunctorIso_naturality F) _
+
+private theorem dgApp_toDGFunctorOfDGFunctorIso_hom_v (p : ℤ) :
+    (DGNatTrans.dgApp (R := R) (toDGFunctorOfDGFunctorIso F).hom
+        (Opposite.op (DGSingleObj.star h)) :
+      Cochain (ofDGFunctor F).toCochainComplex (cx F) 0).v p p (add_zero p) =
+        (complexIso F).hom.f p := by
+  rw [dgApp_toDGFunctorOfDGFunctorIso_hom, Functor.mapIso_hom]
+  exact dgClosedHom_cochainComplexToDGClosed_map_v R _ p
+
+/-- The component of `toDGFunctorOfDGFunctorIso F` in degree `p` sends the copy in
+`ofDGFunctor F` of an element of `X^p` to that element. -/
+theorem ofDGFunctorIncl_toDGFunctorOfDGFunctorIso_hom_v_apply (p : ℤ)
+    (y : (ofDGFunctor F).toCochainComplex.X p) :
+    ofDGFunctorIncl F p
+        (((DGNatTrans.dgApp (R := R) (toDGFunctorOfDGFunctorIso F).hom
+            (Opposite.op (DGSingleObj.star h)) :
+          Cochain (ofDGFunctor F).toCochainComplex
+            (F.toEnrichedFunctor.obj (Opposite.op (DGSingleObj.star h))) 0).v p p
+              (add_zero p)).hom y) =
+      gradedCochainComplexXEquiv p y := by
+  rw [dgApp_toDGFunctorOfDGFunctorIso_hom_v, ofDGFunctorIncl_complexIso_hom_f]
 
 /-- **Every DG module over the one-object DG category comes from a right DG module.** -/
 instance : (singleObjFunctor (h := h)).EssSurj where
