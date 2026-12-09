@@ -77,6 +77,8 @@ weak derivatives.
   characterization and their symmetry.
 * `TauCeti.norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL`: the graph norm is bounded
   by the weak derivatives along all words in a basis.
+* `TauCeti.tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL`: convergence in the graph is
+  convergence of all weak iterated line derivatives of order at most `k`.
 * `TauCeti.sobolevGraphCoordinatesL`, `TauCeti.norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply`,
   `TauCeti.sum_norm_sobolevGraphCoordinatesL_apply_le`,
   `TauCeti.isClosed_range_sobolevGraphCoordinatesL`: the weak partial derivatives in the coordinates
@@ -684,6 +686,28 @@ theorem hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL (h : n ≤ k) 
   have hw := hasWeakIteratedLineDerivOn_sobolevGraph_highest (sobolevGraphToOrderL h u) v
   rw [sobolevGraph_value_toOrderL] at hw
   exact hw.congr_ae_deriv (coeFn_sobolevGraphIteratedLineDerivL h v u).symm
+
+open Filter Topology in
+/-- **Convergence in the graph.** A family converges in the graph of order `k` exactly when, for
+every order `n ≤ k` and all directions `v : Fin n → E`, its weak iterated line derivatives along
+`v` converge in `Lᵖ(Ω; X)`. -/
+theorem tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL {I : Type*} {l : Filter I}
+    {f : I → (sobolevGraph μ Ω p X k).Carrier} {u : (sobolevGraph μ Ω p X k).Carrier} :
+    Tendsto f l (𝓝 u) ↔ ∀ n (h : n ≤ k) (v : Fin n → E),
+      Tendsto (fun i => sobolevGraphIteratedLineDerivL h v (f i)) l
+        (𝓝 (sobolevGraphIteratedLineDerivL h v u)) := by
+  refine ⟨fun hf n h v => ((sobolevGraphIteratedLineDerivL h v).continuous.tendsto u).comp hf,
+    fun hf => ?_⟩
+  -- The graph norm of `f i - u` is controlled by its derivatives along the words in a basis.
+  set b := Module.finBasis ℝ E
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ => norm_nonneg _)
+    (fun i => norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL b (f i - u)) ?_
+  have hlim := tendsto_finsetSum (Finset.univ : Finset (Fin (k + 1))) fun n _ =>
+    (tendsto_finsetSum (Finset.univ : Finset (Fin n → Fin (Module.finrank ℝ E))) fun w _ =>
+      tendsto_iff_norm_sub_tendsto_zero.1 (hf n n.is_le (b ∘ w))).const_mul
+        (‖(b.equivFunL : E →L[ℝ] Fin (Module.finrank ℝ E) → ℝ)‖ ^ (n : ℕ))
+  simpa only [map_sub, Finset.sum_const_zero, mul_zero] using hlim
 
 variable [BorelSpace E]
 
