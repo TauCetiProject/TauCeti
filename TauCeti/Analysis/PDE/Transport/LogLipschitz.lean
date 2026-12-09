@@ -14,11 +14,8 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LogLipschitz
 public import TauCeti.Dynamics.Flow.TimeDependent
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import Mathlib.Topology.UnitInterval
-import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.ProdMul
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
@@ -269,7 +266,7 @@ lemma integral_mul_fderiv_mul_fst_apply {t : ℝ} (hρt : Integrable (ρ t)) (hv
     rw [show ((1 : ℝ), v t x) = (1, W t x) + (0, v t x - W t x) by
         rw [Prod.mk_add_mk, add_zero, add_sub_cancel], map_add, hGW, zero_add]
   beta_reduce
-  rw [fderiv_mul_fst_apply hχ ((hGs.differentiable (by simp)) (t, x)), hsplit]
+  rw [fderiv_mul_fst_apply (hχ t) ((hGs.differentiable (by simp)) (t, x)), hsplit]
   ring
 
 /-- **The duality identity.** Let `ρ` be bounded in `L¹` and weakly continuous on `[a, c]`, and let
@@ -390,14 +387,15 @@ private lemma mollifierScale_facts {m : ℕ} (hm : 1 ≤ m) :
 /-- **Smoothing the field at scale `m`.** A field bounded by `V`, continuous on `[a, c] × E` and
 `C`-log-Lipschitz in space, is within `(1 + 3C) √2 e⁻²ᵐ` on `[a, c] × Q`, `Q` compact, of a
 smooth, globally Lipschitz field `W`. The field `W` is bounded by `V`, the bound of `v`, and its
-time slices are `C K₁ (1 + 4m)`-Lipschitz, `K₁ = mollifierMoment E`. -/
+time slices are `C K₁ (1 + 4m)`-Lipschitz, `K₁ = mollifierMoment (volume : Measure E)`. -/
 private lemma exists_smooth_approx (hac : a < c) {V : ℝ} {C : ℝ≥0}
     (hV : ∀ t ∈ Icc a c, ∀ x, ‖v t x‖ ≤ V) (hvC : ∀ t ∈ Icc a c, LogLipschitzWith C (v t))
     (hv : ContinuousOn (fun p : ℝ × E ↦ v p.1 p.2) (Icc a c ×ˢ univ)) {Q : Set E}
     (hQ : IsCompact Q) {m : ℕ} (hm : 1 ≤ m) :
     ∃ W : ℝ → E → E, ∃ K : ℝ≥0, LipschitzWith K (timeDependentSuspension W) ∧
       ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × E ↦ W p.1 p.2) ∧ (∀ s x, ‖W s x‖ ≤ V) ∧
-      (∀ s, LipschitzWith (C * mollifierMoment E * (1 + 4 * m)).toNNReal (W s)) ∧
+      (∀ s, LipschitzWith (C * mollifierMoment (volume : Measure E) * (1 + 4 * m)).toNNReal
+        (W s)) ∧
       ∀ t ∈ Icc a c, ∀ x ∈ Q, ‖v t x - W t x‖ ≤ (1 + 3 * C) * √2 * exp (-(2 * (m : ℝ))) := by
   set v' : ℝ → E → E := fun t x ↦ v (projIcc a c hac.le t) x
   have hv' : Continuous fun p : ℝ × E ↦ v' p.1 p.2 :=
@@ -460,10 +458,10 @@ private lemma abs_integral_mul_le_exp_neg (hac : a < c) {A V : ℝ} {C : ℝ≥0
       tsupport ψ ⊆ Iio c ×ˢ univ → ∫ t in Ioo a c, ∫ x, ρ t x * fderiv ℝ ψ (t, x) (1, v t x) = 0)
     {ζ : E → ℝ} (hζ : ContDiff ℝ (⊤ : ℕ∞) ζ) (hζc : HasCompactSupport ζ) {Lζ : ℝ≥0}
     (hζL : LipschitzWith Lζ ζ) {T : ℝ} (hT : T ∈ Icc a c)
-    (hτ : C * mollifierMoment E * (T - a) ≤ 1 / 4) {m : ℕ} (hm : 1 ≤ m) :
-    |∫ x, ρ T x * ζ x| ≤ A * Lζ * (1 + 3 * C) * √2 * exp (C * mollifierMoment E * (T - a)) *
-      (T - a) * exp (-(m : ℝ)) := by
-  set K₁ := mollifierMoment E
+    (hτ : C * mollifierMoment (volume : Measure E) * (T - a) ≤ 1 / 4) {m : ℕ} (hm : 1 ≤ m) :
+    |∫ x, ρ T x * ζ x| ≤ A * Lζ * (1 + 3 * C) * √2 *
+      exp (C * mollifierMoment (volume : Measure E) * (T - a)) * (T - a) * exp (-(m : ℝ)) := by
+  set K₁ := mollifierMoment (volume : Measure E)
   have hv : ContinuousOn (fun p : ℝ × E ↦ v p.1 p.2) (Icc a c ×ˢ univ) :=
     LogLipschitzWith.continuousOn_uncurry hvC hcont
   obtain ⟨W, K, hW, hWs, hWV, hL, hB⟩ :=
@@ -476,7 +474,7 @@ private lemma abs_integral_mul_le_exp_neg (hac : a < c) {A V : ℝ} {C : ℝ≥0
   have hτ0 : 0 ≤ T - a := sub_nonneg.2 hT.1
   have hexp : exp ((C * K₁ * (1 + 4 * m)).toNNReal * (T - a)) ≤
       exp (C * K₁ * (T - a)) * exp m := by
-    rw [Real.coe_toNNReal _ (mul_nonneg (mul_nonneg C.coe_nonneg mollifierMoment_nonneg)
+    rw [Real.coe_toNNReal _ (mul_nonneg (mul_nonneg C.coe_nonneg (mollifierMoment_nonneg _))
       (by positivity)), ← exp_add]
     refine exp_le_exp.2 ?_
     nlinarith [mul_nonneg (sub_nonneg.2 hτ) (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
@@ -499,13 +497,15 @@ private lemma ae_eq_zero_of_mul_sub_le (hac : a < c) {A V : ℝ} {C : ℝ≥0}
     (hcont : ∀ x, ContinuousOn (fun t ↦ v t x) (Icc a c))
     (hweak : ∀ ψ : ℝ × E → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ → HasCompactSupport ψ →
       tsupport ψ ⊆ Iio c ×ˢ univ → ∫ t in Ioo a c, ∫ x, ρ t x * fderiv ℝ ψ (t, x) (1, v t x) = 0)
-    {T : ℝ} (hT : T ∈ Icc a c) (hτ : C * mollifierMoment E * (T - a) ≤ 1 / 4) :
+    {T : ℝ} (hT : T ∈ Icc a c)
+    (hτ : C * mollifierMoment (volume : Measure E) * (T - a) ≤ 1 / 4) :
     ρ T =ᵐ[volume] 0 := by
   refine ae_eq_zero_of_integral_contDiff_smul_eq_zero (hρ T hT).locallyIntegrable
     fun ζ hζ hζc ↦ ?_
   obtain ⟨Lζ, hζL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hζc hζ (by simp)
   simp_rw [smul_eq_mul, mul_comm (ζ _)]
-  set X := A * Lζ * (1 + 3 * C) * √2 * exp (C * mollifierMoment E * (T - a)) * (T - a)
+  set X := A * Lζ * (1 + 3 * C) * √2 * exp (C * mollifierMoment (volume : Measure E) * (T - a)) *
+    (T - a)
   have hX : Tendsto (fun m : ℕ ↦ X * exp (-(m : ℝ))) atTop (𝓝 0) := by
     simpa using (tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop).const_mul X
   exact abs_nonpos_iff.1 (ge_of_tendsto hX (eventually_atTop.2 ⟨1, fun m hm ↦
@@ -527,8 +527,8 @@ theorem ae_eq_zero_of_weak_continuity_equation (hac : a < c) {A V : ℝ} {C : �
     (hweak : ∀ ψ : ℝ × E → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ → HasCompactSupport ψ →
       tsupport ψ ⊆ Iio c ×ˢ univ → ∫ t in Ioo a c, ∫ x, ρ t x * fderiv ℝ ψ (t, x) (1, v t x) = 0) :
     ∀ t ∈ Icc a c, ρ t =ᵐ[volume] 0 := by
-  set K₁ := mollifierMoment E
-  have hP : 0 ≤ C * K₁ := mul_nonneg C.coe_nonneg mollifierMoment_nonneg
+  set K₁ := mollifierMoment (volume : Measure E)
+  have hP : 0 ≤ C * K₁ := mul_nonneg C.coe_nonneg (mollifierMoment_nonneg _)
   set τ := 1 / (4 * (C * K₁ + 1))
   have hτ0 : 0 < τ := one_div_pos.2 (by linarith)
   have hτ : C * K₁ * τ ≤ 1 / 4 := by

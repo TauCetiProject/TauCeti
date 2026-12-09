@@ -151,7 +151,7 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
   have hw := h.integral_integral_mul_fderiv_add_integral_mul_eq_zero
     (ψ := fun p : ℝ × E ↦ χ p.1 * ζ p.2) ((hχ.comp contDiff_fst).mul (hζ.comp contDiff_snd)) hψc
     (hψs.trans (prod_mono hχb (subset_univ _)))
-  simp only [fderiv_fst_mul_snd_apply hχ1 (hζ1.differentiable one_ne_zero)] at hw
+  simp only [fderiv_fst_mul_snd_apply (hχ1 _) (hζ1.differentiable one_ne_zero _)] at hw
   have hinner : ∀ᵐ t ∂volume.restrict (Ioo a b), ∫ x, ω t x * (deriv χ t * ζ x + χ t *
       fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) = deriv χ t * (∫ x, ω t x * ζ x) +
       χ t * ∫ x, ω t x * fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) := by
