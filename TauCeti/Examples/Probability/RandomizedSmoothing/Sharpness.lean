@@ -39,9 +39,9 @@ example {σ : ℝ} (hσ : 0 < σ) (x : E) {u : E} (hu : ‖u‖ = 1) :
     (pA := 3 / 4) (pB := 1 / 4) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (A := 0) (B := 1) (by decide) x hu
   have hq : (gaussianReal 0 1).quantile (1 / 4) = -(gaussianReal 0 1).quantile (3 / 4) := by
-    rw [show (1 / 4 : ℝ) = 1 - 3 / 4 by norm_num,
-      quantile_gaussianReal_one_sub 0 1 ⟨by norm_num, by norm_num⟩]
-    ring
+    have h := quantile_gaussianReal_one_sub 0 1 (u := 3 / 4) ⟨by norm_num, by norm_num⟩
+    norm_num at h
+    linarith
   refine ⟨C, hC, hA, hB,
     smoothCertified_of_lower_bound hσ.le hC ⟨by norm_num, by norm_num⟩ hA.ge, fun s hs' => ?_⟩
   rw [(hs s).1, (hs s).2, hq]

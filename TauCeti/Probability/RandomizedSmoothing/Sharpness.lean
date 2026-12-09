@@ -196,25 +196,6 @@ private theorem measureReal_setOf_cdf_inner_mem_le {u : E} (hu : ‖u‖ = 1) {S
         ENNReal.toReal_mono measure_Ioc_lt_top.ne (Measure.restrict_apply_le _ _)
     _ = β - α := Real.volume_real_Ioc_of_le hαβ
 
-/-- With at least `2 + n` classes, there are `n` distinct classes other than `A` and `B`, listed
-by the indices below `n`. -/
-private theorem exists_injOn_ne_and_ne [Fintype ι] {A B : ι} (hAB : A ≠ B) {n : ℕ}
-    (hn : 2 + n ≤ Fintype.card ι) :
-    ∃ e : ℕ → ι, (∀ j < n, e j ≠ A ∧ e j ≠ B) ∧ InjOn e (Iio n) := by
-  classical
-  have hcard : Fintype.card {c : ι // c ≠ A ∧ c ≠ B} = Fintype.card ι - 2 := by
-    rw [Fintype.card_subtype, show (Finset.univ.filter fun c : ι => c ≠ A ∧ c ≠ B) =
-        (Finset.univ.erase A).erase B by ext; simp [and_comm],
-      Finset.card_erase_of_mem (by simp [hAB.symm]),
-      Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
-    omega
-  obtain ⟨emb⟩ : Nonempty (Fin n ↪ {c : ι // c ≠ A ∧ c ≠ B}) :=
-    Function.Embedding.nonempty_of_card_le (by rw [Fintype.card_fin, hcard]; omega)
-  refine ⟨fun j => if h : j < n then (emb ⟨j, h⟩).val else A,
-    fun j hj => by simpa [hj] using (emb ⟨j, hj⟩).property, fun i hi j hj h => ?_⟩
-  simp only [mem_Iio.1 hi, mem_Iio.1 hj, dite_true] at h
-  exact Fin.mk.inj_iff.1 (emb.injective (Subtype.ext h))
-
 /-! ### The slab classifier -/
 
 /-- The slab classifier: the class of the level `Φ (⟪y - x, u⟫ / σ)` of `y`. -/
@@ -229,7 +210,7 @@ private theorem slabClassifier_add_smul_add_smul {σ : ℝ} (hσ : σ ≠ 0) {pA
     slabClassifier σ pA pB A B e x u (x + s • u + σ • z) =
       levelClass pA pB A B e (cdf (gaussianReal 0 1) (⟪z, u⟫ + s / σ)) := by
   have huu : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu, one_pow]
-  rw [slabClassifier, show x + s • u + σ • z - x = s • u + σ • z by abel, inner_add_left,
+  rw [slabClassifier, add_assoc, add_sub_cancel_left, inner_add_left,
     real_inner_smul_left, real_inner_smul_left, huu]
   congr 2
   field_simp
@@ -251,15 +232,26 @@ theorem exists_classifier_classProb_add_smul [Fintype ι] [MeasurableSpace ι] {
           cdf (gaussianReal 0 1) ((gaussianReal 0 1).quantile pA - s / σ) ∧
         classProb σ C B (x + s • u) =
           cdf (gaussianReal 0 1) ((gaussianReal 0 1).quantile pB + s / σ) := by
+  classical
   -- Choose distinct classes other than `A` and `B` for the pieces of the slab.
-  obtain ⟨e, he, hinj⟩ := exists_injOn_ne_and_ne hAB hk
+  obtain ⟨emb⟩ : Nonempty (Fin ⌈(1 - pA - pB) / pB⌉₊ ↪ (Finset.univ.erase A).erase B) :=
+    Function.Embedding.nonempty_of_card_le <| by
+      rw [Fintype.card_fin, Fintype.card_coe, Finset.card_erase_of_mem (by simp [hAB.symm]),
+        Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+      omega
+  set e : ℕ → ι := fun j => if h : j < ⌈(1 - pA - pB) / pB⌉₊ then emb ⟨j, h⟩ else A
+  have he : ∀ j < ⌈(1 - pA - pB) / pB⌉₊, e j ≠ A ∧ e j ≠ B := fun j hj => by
+    obtain ⟨hjB, hjA⟩ := Finset.mem_erase.1 (emb ⟨j, hj⟩).property
+    simpa [e, hj] using ⟨(Finset.mem_erase.1 hjA).1, hjB⟩
+  have hinj : InjOn e (Iio ⌈(1 - pA - pB) / pB⌉₊) := fun i hi j hj h => by
+    simp only [e, mem_Iio.1 hi, mem_Iio.1 hj, dite_true] at h
+    exact Fin.mk.inj_iff.1 (emb.injective (Subtype.ext h))
   have hpA' : pA ∈ Ioo 0 1 := ⟨hpA, by linarith⟩
   have hpB' : pB ∈ Ioo 0 1 := ⟨hpB, by linarith⟩
   -- The class probabilities are Gaussian probabilities of the shifted level `Φ (⟪z, u⟫ + s / σ)`.
   have hprob : ∀ (c : ι) (s : ℝ), classProb σ (slabClassifier σ pA pB A B e x u) c (x + s • u) =
       (stdGaussian E).real
-        {z | levelClass pA pB A B e (cdf (gaussianReal 0 1) (⟪z, u⟫ + s / σ)) = c} := by
-    intro c s
+        {z | levelClass pA pB A B e (cdf (gaussianReal 0 1) (⟪z, u⟫ + s / σ)) = c} := fun c s => by
     simp_rw [classProb_def, slabClassifier_add_smul_add_smul hσ hu]
   have hA : ∀ s : ℝ, classProb σ (slabClassifier σ pA pB A B e x u) A (x + s • u) =
       cdf (gaussianReal 0 1) ((gaussianReal 0 1).quantile pA - s / σ) := fun s => by
@@ -296,10 +288,10 @@ private theorem cdf_sub_div_lt_cdf_add_div {σ : ℝ} (hσ : 0 < σ) {a b s : �
     (hs : σ / 2 * (a - b) < s) :
     cdf (gaussianReal 0 1) (a - s / σ) < cdf (gaussianReal 0 1) (b + s / σ) := by
   refine strictMono_cdf_gaussianReal 0 one_ne_zero ?_
-  have : a - b < 2 * s / σ := by
-    rw [lt_div_iff₀ hσ]
+  have : a - b < s / σ + s / σ := by
+    rw [← add_div, lt_div_iff₀ hσ]
     linarith
-  linarith [show 2 * s / σ = s / σ + s / σ by ring]
+  linarith
 
 /-- **Sharpness of Cohen's radius** (Cohen–Rosenfeld–Kolter, Theorem 2). Let `pA, pB > 0` with
 `pA + pB ≤ 1`, and suppose there are at least `2 + ⌈(1 - pA - pB) / pB⌉₊` classes. For every
@@ -387,8 +379,8 @@ theorem two_add_ceil_le_card_of_classProb_le [Fintype ι] [MeasurableSpace ι]
     rw [Nat.lt_one_iff.1 h, Nat.cast_zero, zero_mul] at hpos
     exact hpos.false
   have hceil : ⌈(1 - pA - pB) / pB⌉₊ ≤ Fintype.card ι - 2 := by
-    rw [Nat.ceil_le, div_le_iff₀ hpB, show Fintype.card ι - 2 = (Fintype.card ι - 1) - 1 by omega,
-      Nat.cast_sub hm, Nat.cast_one]
+    rw [Nat.cast_sub (by omega : 1 ≤ Fintype.card ι), Nat.cast_one] at hrest
+    rw [Nat.ceil_le, div_le_iff₀ hpB, Nat.cast_sub (by omega : 2 ≤ Fintype.card ι), Nat.cast_two]
     nlinarith
   omega
 

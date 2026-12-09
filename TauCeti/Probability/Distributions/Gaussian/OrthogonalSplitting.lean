@@ -143,10 +143,10 @@ theorem map_cdf_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
     (stdGaussian E).map (fun x ↦ cdf (gaussianReal 0 1) ⟪x, ν⟫) =
       volume.restrict (Icc (0 : ℝ) 1) := by
   have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  rw [show (fun x : E ↦ cdf (gaussianReal 0 1) ⟪x, ν⟫) =
-      cdf (gaussianReal 0 1) ∘ fun x ↦ ⟪x, ν⟫ from rfl,
-    ← Measure.map_map (cdf (gaussianReal 0 1)).mono.measurable (by fun_prop),
-    map_inner_stdGaussian_of_norm_eq_one hν, Measure.cdf_map_eq_volume_restrict]
+  have hmap := Measure.map_map (μ := stdGaussian E) (cdf (gaussianReal 0 1)).mono.measurable
+    (by fun_prop : Measurable fun x : E ↦ ⟪x, ν⟫)
+  rw [map_inner_stdGaussian_of_norm_eq_one hν, Measure.cdf_map_eq_volume_restrict] at hmap
+  exact hmap.symm
 
 /-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
 vector `ν` is a null set. -/
