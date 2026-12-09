@@ -91,14 +91,4 @@ theorem isLocalization_of_eq_sup_adjoin_inv {A A' : Subalgebra R B} (U : Set Bˣ
   · intro x y h
     exact ⟨1, Subtype.ext (by simpa [hcoe] using congrArg Subtype.val h)⟩
 
-/-- Adjoining the inverses of `U` to `A` gives the localization of `A` at the submonoid generated
-by `U`. -/
-theorem isLocalization_sup_adjoin_inv (A : Subalgebra R B) (U : Set Bˣ)
-    (hU : ∀ u ∈ U, (u : B) ∈ A)
-    [Algebra A ↥(A ⊔ Algebra.adjoin R ((fun u : Bˣ ↦ ((u⁻¹ : Bˣ) : B)) '' U))]
-    [IsScalarTower A ↥(A ⊔ Algebra.adjoin R ((fun u : Bˣ ↦ ((u⁻¹ : Bˣ) : B)) '' U)) B] :
-    IsLocalization (Submonoid.closure {a : A | ∃ u ∈ U, (a : B) = (u : B)})
-      ↥(A ⊔ Algebra.adjoin R ((fun u : Bˣ ↦ ((u⁻¹ : Bˣ) : B)) '' U)) :=
-  isLocalization_of_eq_sup_adjoin_inv U hU rfl
-
 end Subalgebra

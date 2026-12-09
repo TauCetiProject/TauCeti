@@ -15,8 +15,8 @@ Let `B` be a localization of a commutative `k`-algebra `A` at a submonoid `M`. R
 element of `M` to a unit: it is injective by `IsLocalization.algHom_ext`, and this file computes
 its image. For a localization away from `f`, the image consists of the homomorphisms sending `f`
 to a unit. In the language of points, the `R`-points of the basic open `Spec A_f` of `Spec A` are
-the `R`-points of `Spec A` at which `f` takes a unit value. It also records the identity and
-tower-composition laws for `IsLocalization.liftAlgHom`.
+the `R`-points of `Spec A` at which `f` takes a unit value. It also records the tower-composition
+law for `IsLocalization.liftAlgHom`.
 
 ## Main results
 
@@ -24,8 +24,6 @@ tower-composition laws for `IsLocalization.liftAlgHom`.
   at `M` is `{x | ∀ m ∈ M, IsUnit (x m)}`.
 * `IsLocalization.Away.range_comp_toAlgHom`: for a localization away from `f`, the image is
   `{x | IsUnit (x f)}`.
-* `IsLocalization.liftAlgHom_self`: lifting a homomorphism along the trivial localization of `A`
-  onto itself recovers the original homomorphism.
 * `IsLocalization.liftAlgHom_liftAlgHom`: lifting a homomorphism through a tower of localizations
   `A → B → C` agrees with lifting directly from `A` to `C`.
 * `AlgHom.extendScalarsOfIsLocalizationEquiv`: scalar extension and restriction give a bijection
@@ -61,14 +59,6 @@ theorem IsLocalization.Away.range_comp_toAlgHom (f : A) [IsLocalization.Away f B
   refine ⟨fun hx ↦ hx f (Submonoid.mem_powers f), ?_⟩
   rintro hx _ ⟨n, rfl⟩
   simpa only [map_pow] using hx.pow n
-
-/-- Lifting a `k`-algebra homomorphism along the trivial localization of `A` onto itself
-recovers the original homomorphism. -/
-theorem IsLocalization.liftAlgHom_self {M : Submonoid A} [IsLocalization M A]
-    {f : A →ₐ[k] R} (hf : ∀ m : M, IsUnit (f m)) :
-    IsLocalization.liftAlgHom (S := A) hf = f := by
-  ext x
-  simp
 
 /-- Lifting a `k`-algebra homomorphism through a tower of localizations `A → B → C` agrees
 with lifting directly from `A` to `C`. -/

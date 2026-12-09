@@ -6,10 +6,9 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
-public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
-
-import TauCeti.Algebra.Cluster.Seed.Word
+public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Word
 
 /-!
 # Cluster seeds in their generated skew field
@@ -26,7 +25,7 @@ frames in the skew field of a based quantum torus.
 
 public section
 
-open nonZeroDivisors OreLocalization Relation
+open nonZeroDivisors OreLocalization
 
 namespace TauCeti.Seed
 
@@ -90,25 +89,16 @@ theorem IsMutation.exists_toOreLocalization (h : s.IsMutation k t) :
 
 /-- A reachable seed uniquely lifts to the fraction model of the initial chart.
 Its chart algebra maps onto the original chart algebra for every choice of frozen inverses. -/
-theorem existsUnique_toOreLocalization_of_reflTransGen
-    (h : ReflTransGen (fun a b : Seed c row u D ↦ ∃ j, a.IsMutation j b) s t) :
+theorem Reachable.existsUnique_toOreLocalization (h : s.Reachable t) :
     ∃! v, (∀ S, (v.chartAlgebra S).map s.chart.liftOreLocalization = t.chartAlgebra S) ∧
       v.map s.chart.liftOreLocalization (RingHom.injective _) = t ∧
-      ReflTransGen (fun a b ↦ ∃ j, a.IsMutation j b) s.toOreLocalization v := by
-  have hD : (fun a b : Seed c row u D ↦ ∃ j, a.IsMutation j b) = Step := by
-    ext a b
-    exact step_iff.symm
-  have hO : (fun a b : Seed c row u (OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
-      (QuantumTorus R (I →₀ ℤ) u s.form)) ↦ ∃ j, a.IsMutation j b) = Step := by
-    ext a b
-    exact step_iff.symm
+      s.toOreLocalization.Reachable v := by
   have hm : (s.toOreLocalization.map s.chart.liftOreLocalization
       (RingHom.injective _)).Reachable t := by
-    rw [map_toOreLocalization, reachable_def, ← hD]
-    exact h
+    simpa only [map_toOreLocalization] using h
   obtain ⟨v, hv, hpath⟩ :=
     (reachable_map_iff s.chart.liftOreLocalization (RingHom.injective _)).mp hm
-  refine ⟨v, ⟨fun S ↦ ?_, hv, by rwa [hO, ← reachable_def]⟩, fun w hw ↦ ?_⟩
+  refine ⟨v, ⟨fun S ↦ ?_, hv, hpath⟩, fun w hw ↦ ?_⟩
   · rw [← v.chartAlgebra_map S s.chart.liftOreLocalization (RingHom.injective _), hv]
   · exact map_injective s.chart.liftOreLocalization (RingHom.injective _) (hw.2.1.trans hv.symm)
 
