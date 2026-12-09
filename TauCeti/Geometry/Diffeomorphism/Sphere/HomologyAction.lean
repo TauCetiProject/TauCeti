@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Diffeomorphism.HomologyAction
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Topology.Compactification.OnePoint.Sphere
-public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicTopology.Sphere.Puncture
 
 /-!
@@ -47,7 +46,7 @@ segment between them is a homotopy from `φ` to `ψ`
 form is open and closed in its stabilizer
 (`TauCeti.SmoothForm.isClopen_homologicallyTrivialStabilizer_onePoint_prod`), and it contains the
 connected component of the identity
-(`TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent`);
+(`SmoothForm.coe_mem_homologicallyTrivialStabilizer_onePoint_prod_of_mem_connectedComponent`);
 for the equal-area form this places the identity component of the symplectomorphism group in `G₀`.
 
 ## Main results
@@ -66,8 +65,8 @@ for the equal-area form this places the identity component of the symplectomorph
   diffeomorphisms of `S² × S²` on homology is locally constant for the weak Whitney topology.
 * `TauCeti.SmoothForm.isClopen_homologicallyTrivialStabilizer_onePoint_prod`: on `S² × S²`, the
   homologically trivial stabilizer of a form is open and closed in its stabilizer.
-* `TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent`:
-  the identity component of the stabilizer acts trivially on homology.
+* `SmoothForm.coe_mem_homologicallyTrivialStabilizer_onePoint_prod_of_mem_connectedComponent`:
+  on `S² × S²`, the identity component of the stabilizer acts trivially on homology.
 
 ## References
 
@@ -225,11 +224,9 @@ theorem isClopen_homologicallyTrivialStabilizer_onePoint_prod {k : Type} [Ring k
     (R : ModuleCat.{0} k) (m : ℕ)
     (σ : SmoothForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) F j) :
     IsClopen (((σ.homologicallyTrivialStabilizer R m).subgroupOf (diffeomorphStabilizer σ) :
-      Subgroup (diffeomorphStabilizer σ)) : Set (diffeomorphStabilizer σ)) := by
-  convert ((Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod R m).comp_continuous
-    continuous_subtypeVal).isClopen_fiber 1 using 1
-  ext φ
-  simp [Subgroup.mem_subgroupOf, φ.property]
+      Subgroup (diffeomorphStabilizer σ)) : Set (diffeomorphStabilizer σ)) :=
+  isClopen_homologicallyTrivialStabilizer_of_isLocallyConstant σ
+    (Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod R m)
 
 open scoped TauCeti.DiffeomorphWeakWhitney in
 /-- **The identity component of the stabilizer acts trivially on homology.** For every smooth form
@@ -237,14 +234,13 @@ open scoped TauCeti.DiffeomorphWeakWhitney in
 the stabilizer of `σ`, for the weak Whitney topology, acts trivially on `Hₘ(S² × S²; R)`. For the
 equal-area form and `H₂(S² × S²; ℤ)`, the identity component of the symplectomorphism group lies
 in `G₀`. -/
-theorem coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent
+theorem coe_mem_homologicallyTrivialStabilizer_onePoint_prod_of_mem_connectedComponent
     {k : Type} [Ring k] {R : ModuleCat.{0} k} {m : ℕ}
     {σ : SmoothForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) F j}
     {φ : diffeomorphStabilizer σ} (hφ : φ ∈ connectedComponent 1) :
     (φ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
       (OnePoint ℂ × OnePoint ℂ)) ∈ σ.homologicallyTrivialStabilizer R m :=
-  Subgroup.mem_subgroupOf.1 <|
-    (isClopen_homologicallyTrivialStabilizer_onePoint_prod R m σ).connectedComponent_subset
-      (one_mem _) hφ
+  coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent
+    (Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod R m) hφ
 
 end TauCeti.SmoothForm

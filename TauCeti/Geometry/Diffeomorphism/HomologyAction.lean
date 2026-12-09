@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.Geometry.Diffeomorphism.Evaluation
 public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
 # The action of diffeomorphisms on singular homology
@@ -35,10 +36,14 @@ coefficients, this is the group `G₀` in Gromov's description of the symplectom
 `S² × S²`: the full group acts on `H₂(S² × S²; ℤ) = ℤ A ⊕ ℤ B` by permuting the classes `A` and `B`
 of the two rulings. The kernel is a normal subgroup of the stabilizer and contains the identity
 path component of the stabilizer
-(`TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_joined`). The factor swap is never
-in it: for a compact connected oriented manifold `M` of positive dimension `n`, the swap of
-`M × M` exchanges the images of the fundamental class `[M]` under the inclusions of the two factors,
-which differ in `Hₙ(M × M; ℤ)`
+(`TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_joined`). When the action of
+`Diff(M)` on `Hₘ(M; R)` is locally constant, the kernel is moreover open and closed in the
+stabilizer (`TauCeti.SmoothForm.isClopen_homologicallyTrivialStabilizer_of_isLocallyConstant`),
+so it contains the identity component of the stabilizer
+(`TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent`). The
+factor swap is never in it: for a compact connected oriented manifold `M` of positive dimension
+`n`, the swap of `M × M` exchanges the images of the fundamental class `[M]` under the inclusions
+of the two factors, which differ in `Hₙ(M × M; ℤ)`
 (`TauCeti.HomologicalOrientation.prodComm_notMem_homologicallyTrivialStabilizer`). The case
 `S² × S²` is in `TauCeti.Geometry.Diffeomorphism.Sphere.HomologyAction`.
 
@@ -62,6 +67,10 @@ computations over `ℝ`, such as those with de Rham classes, determine `G₀`.
   homology, so it is not joined to the identity.
 * `TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_joined`: the identity path
   component of the stabilizer of `σ` acts trivially on homology.
+* `TauCeti.SmoothForm.isClopen_homologicallyTrivialStabilizer_of_isLocallyConstant`,
+  `TauCeti.SmoothForm.coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent`: when the
+  action on homology is locally constant, the homologically trivial stabilizer is open and closed
+  in the stabilizer, and contains its identity component.
 * `TauCeti.SmoothForm.prodComm_notMem_homologicallyTrivialStabilizer`,
   `TauCeti.HomologicalOrientation.prodComm_notMem_homologicallyTrivialStabilizer`: the factor swap
   acts nontrivially on homology.
@@ -235,7 +244,37 @@ theorem prodComm_notMem_homologicallyTrivialStabilizer [Nonempty M] (hm : m ≠ 
   singularHomologyAction_toHomeomorphHom_prodComm_ne_one hm
     (mem_homologicallyTrivialStabilizer.mp h).right
 
-variable [LocallyCompactSpace E] [CompactSpace M]
+variable [CompactSpace M]
+
+variable (σ) in
+/-- **The homologically trivial stabilizer is open and closed when the action is locally
+constant.** On a compact manifold `M`, if the action of the diffeomorphisms of `M` on `Hₘ(M; R)`
+is locally constant for the weak Whitney topology, then for every smooth form `σ` the
+diffeomorphisms preserving `σ` and acting trivially on `Hₘ(M; R)` form an open and closed
+subgroup of the stabilizer of `σ`. -/
+theorem isClopen_homologicallyTrivialStabilizer_of_isLocallyConstant
+    (h : IsLocallyConstant fun φ : M ≃ₘ⟮I, I⟯ M ↦
+      Homeomorph.singularHomologyAction R m (toHomeomorphHom φ)) :
+    IsClopen (((σ.homologicallyTrivialStabilizer R m).subgroupOf (diffeomorphStabilizer σ) :
+      Subgroup (diffeomorphStabilizer σ)) : Set (diffeomorphStabilizer σ)) := by
+  convert (h.comp_continuous continuous_subtypeVal).isClopen_fiber 1 using 1
+  ext φ
+  simp [Subgroup.mem_subgroupOf, φ.property]
+
+/-- **The identity component of the stabilizer acts trivially on homology when the action is
+locally constant.** On a compact manifold `M`, if the action of the diffeomorphisms of `M` on
+`Hₘ(M; R)` is locally constant for the weak Whitney topology, then a diffeomorphism in the
+connected component of the identity of the stabilizer of `σ` acts trivially on `Hₘ(M; R)`. -/
+theorem coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent
+    (h : IsLocallyConstant fun φ : M ≃ₘ⟮I, I⟯ M ↦
+      Homeomorph.singularHomologyAction R m (toHomeomorphHom φ))
+    {φ : diffeomorphStabilizer σ} (hφ : φ ∈ connectedComponent 1) :
+    (φ : M ≃ₘ⟮I, I⟯ M) ∈ σ.homologicallyTrivialStabilizer R m :=
+  Subgroup.mem_subgroupOf.1 <|
+    (isClopen_homologicallyTrivialStabilizer_of_isLocallyConstant σ h).connectedComponent_subset
+      (one_mem _) hφ
+
+variable [LocallyCompactSpace E]
 
 /-- **The identity path component of the stabilizer acts trivially on homology.** On a compact
 manifold, a diffeomorphism joined to the identity by a path of diffeomorphisms preserving `σ`, for
