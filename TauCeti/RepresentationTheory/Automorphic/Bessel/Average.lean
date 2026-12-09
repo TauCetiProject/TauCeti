@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Group.Opposite
+import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Prod
-import TauCeti.RepresentationTheory.Continuous.Average
 
 /-!
 # Bessel averages of matrix coefficients
@@ -86,28 +85,22 @@ theorem norm_besselAverage_le (ν : Measure S) (j : S →* G) (ρ : S →* E ≃
   simpa only [norm_besselAverage_integrand] using
     norm_integral_le_integral_norm (μ := ν) (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v)
 
-open MulOpposite in
-/-- Left translation by `j t` acts on the Bessel average by `ρ t`. Right invariance of `ν`
-becomes left invariance on the opposite group. -/
+/-- For a right-invariant averaging measure `ν`, left translation by `j t` acts on the
+Bessel average by `ρ t`. -/
 @[simp] theorem besselAverage_mul [MeasurableMul S] (ν : Measure S) [Measure.IsMulRightInvariant ν]
     (j : S →* G) (ρ : S →* E ≃ₗᵢ[ℂ] E) (c : G → ℂ) (v : E) (x y : G) (t : S) :
     besselAverage ν j ρ c v x (j t * y) = ρ t (besselAverage ν j ρ c v x y) := by
-  let ι : Sᵐᵒᵖ →* S := (MulEquiv.inv' S).symm.toMonoidHom
-  let : MulAction Sᵐᵒᵖ G := MulAction.compHom G (j.comp ι)
-  let σ : ContRepresentation ℝ Sᵐᵒᵖ E :=
-    ⟨{ toFun := fun s ↦ (ρ (ι s)).toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ
-       map_one' := by ext w; simp [ι]
-       map_mul' := by intro a b; ext w; simp [map_mul] }⟩
-  let opMeas : S ≃ᵐ Sᵐᵒᵖ := ⟨opEquiv, measurable_mul_op, measurable_mul_unop⟩
-  have hsmul (s : Sᵐᵒᵖ) (z : G) : s • z = j (unop s)⁻¹ * z := rfl
-  have hσ (s : Sᵐᵒᵖ) (w : E) : σ s w = ρ (unop s)⁻¹ w := rfl
-  have hop (s : S) : opMeas s = op s := rfl
-  have h := σ.integral_apply_inv_smul_smul (Measure.map op ν)
-    (fun z : G ↦ c (x⁻¹ * z) • v) (op t⁻¹) y
-  rw [show Measure.map op ν = Measure.map opMeas ν from rfl, integral_map_equiv,
-    integral_map_equiv] at h
-  simpa only [hsmul, hσ, hop, unop_op, unop_inv, inv_inv, map_smul, besselAverage_def,
-    mul_assoc] using h
+  let f (s : S) := c (x⁻¹ * j s * (j t * y)) • ρ s⁻¹ v
+  calc
+    besselAverage ν j ρ c v x (j t * y) = ∫ s, f s ∂ν := besselAverage_def ..
+    _ = ∫ s, f (s * t⁻¹) ∂ν := (integral_mul_right_eq_self (μ := ν) f t⁻¹).symm
+    _ = ∫ s, ρ t (c (x⁻¹ * j s * y) • ρ s⁻¹ v) ∂ν := by
+      congr with s
+      simp only [f, map_mul, map_inv, mul_assoc, inv_mul_cancel_left, mul_inv_rev, inv_inv,
+        LinearIsometryEquiv.coe_mul, Function.comp_apply, map_smul]
+    _ = ρ t (besselAverage ν j ρ c v x y) := by
+      rw [besselAverage_def, ← LinearIsometryEquiv.coe_toContinuousLinearEquiv (ρ t),
+        ContinuousLinearEquiv.integral_comp_comm]
 
 variable {ν : Measure S} {j : S →* G} {ρ : S →* E ≃ₗᵢ[ℂ] E} {c : G → ℂ} {v : E}
 
@@ -119,6 +112,22 @@ theorem integrable_besselAverage_integrand (x y : G)
     Integrable (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v) ν := by
   exact h.smul_bdd ‖v‖ hv
     (Filter.Eventually.of_forall fun s ↦ (LinearIsometryEquiv.norm_map (ρ s⁻¹) v).le)
+
+/-- The Bessel average is additive in the coefficient when both weighted orbits are integrable. -/
+theorem besselAverage_add_coeff {c₁ c₂ : G → ℂ} (x y : G)
+    (h₁ : Integrable (fun s ↦ c₁ (x⁻¹ * j s * y) • ρ s⁻¹ v) ν)
+    (h₂ : Integrable (fun s ↦ c₂ (x⁻¹ * j s * y) • ρ s⁻¹ v) ν) :
+    besselAverage ν j ρ (c₁ + c₂) v x y =
+      besselAverage ν j ρ c₁ v x y + besselAverage ν j ρ c₂ v x y := by
+  simpa only [besselAverage_def, Pi.add_apply, add_smul] using integral_add h₁ h₂
+
+/-- The Bessel average is additive in the vector when both weighted orbits are integrable. -/
+theorem besselAverage_add_vector {v₁ v₂ : E} (x y : G)
+    (h₁ : Integrable (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v₁) ν)
+    (h₂ : Integrable (fun s ↦ c (x⁻¹ * j s * y) • ρ s⁻¹ v₂) ν) :
+    besselAverage ν j ρ c (v₁ + v₂) x y =
+      besselAverage ν j ρ c v₁ x y + besselAverage ν j ρ c v₂ x y := by
+  simpa only [besselAverage_def, map_add, smul_add] using integral_add h₁ h₂
 
 variable [MeasurableSpace G] [MeasurableMul₂ G]
 
