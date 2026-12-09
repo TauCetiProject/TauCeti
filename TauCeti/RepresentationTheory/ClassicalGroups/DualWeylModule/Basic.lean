@@ -17,6 +17,7 @@ public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -223,8 +224,7 @@ theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
     have hchar : (∏ i : Fin n, (1 + Matrix.single s t (Polynomial.X : A)) i i ^ d i) = 1 := by
       simp only [← Matrix.diag_apply, hdiag, Pi.one_apply, one_pow, Finset.prod_const_one]
     rw [hchar, one_mul, hC] at h
-    simp only [Matrix.mul_add, Matrix.mul_one, Matrix.add_apply,
-      Matrix.mul_single_apply] at h
+    simp only [Matrix.mul_one_add_single_apply] at h
     simpa only [Y, mul_comm, columnOperation_def] using h
 
 /-- The monomials of a member of the dual Weyl module have the column degrees `d`. -/
