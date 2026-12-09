@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
+import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
@@ -31,9 +31,10 @@ finiteness of energies to the growth of `μ` on balls, and hence to Hausdorff me
   principle bounds `μ` by `η • μH[s]` there. Letting `η` tend to `0` gives the criterion.
 * *The converse estimate.* If `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1` and `0 ≤ t`, then
   the `t`-potential of `μ` at `x` is at most `μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹`, which is
-  finite when `t < s`. Splitting the points `y` according to which dyadic shell
-  `2 ^ (-(k + 1)) < dist x y ≤ 2 ^ (-k)` they lie in, the kernel is at most `2 ^ ((k + 1) t)` on
-  the shell and at most `1` beyond distance `1`. Frostman's lemma supplies such a finite measure,
+  finite when `t < s`. Beyond distance `1` the kernel is at most `1`; on `ball x 1` the
+  near-pole estimate `TauCeti.setLIntegral_ball_ofReal_dist_rpow_neg_mul_le`, which sums over the
+  dyadic shells `2 ^ (-(k + 1)) < dist x y ≤ 2 ^ (-k)`, applies off the null set of points at
+  distance `0` from `x`. Frostman's lemma supplies such a finite measure,
   with `C = 1`, on every compact subset of a finite-dimensional real normed space of positive
   `s`-dimensional Hausdorff measure; this estimate turns it into a measure of finite `t`-energy for
   every `0 ≤ t < s`, the converse of the energy criterion for compact sets.
@@ -62,16 +63,20 @@ namespace TauCeti
 
 section PseudoEMetricSpace
 
-variable {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+variable {X : Type*} [PseudoEMetricSpace X]
+
+/-- The kernel `y ↦ edist x y ^ (-s)` is continuous. -/
+private lemma continuous_edist_rpow (x : X) (s : ℝ) : Continuous fun y => edist x y ^ (-s) :=
+  ENNReal.continuous_rpow_const.comp (continuous_const.edist continuous_id)
+
+variable [MeasurableSpace X] [OpensMeasurableSpace X]
 
 /-- The `s`-potential `x ↦ ∫⁻ y, edist x y ^ (-s) ∂μ` of any measure is lower semicontinuous. -/
 theorem lowerSemicontinuous_lintegral_edist_rpow {μ : Measure X} {s : ℝ} :
     LowerSemicontinuous fun x => ∫⁻ y, edist x y ^ (-s) ∂μ := fun _ =>
-  lowerSemicontinuousAt_lintegral
-    (fun _ => (ENNReal.continuous_rpow_const.comp
-      (continuous_const.edist continuous_id)).measurable.aemeasurable)
-    (Eventually.of_forall fun _ => (ENNReal.continuous_rpow_const.comp
-      (continuous_id.edist continuous_const)).continuousAt.lowerSemicontinuousAt)
+  lowerSemicontinuousAt_lintegral (fun x => (continuous_edist_rpow x s).measurable.aemeasurable)
+    (Eventually.of_forall fun y => by
+      simpa only [edist_comm] using (continuous_edist_rpow y s).continuousAt.lowerSemicontinuousAt)
 
 end PseudoEMetricSpace
 
@@ -117,8 +122,7 @@ private lemma exists_setLIntegral_closedBall_lt [OpensMeasurableSpace X] {s : �
     {x : X} (hx : ∫⁻ y, edist x y ^ (-s) ∂μ ≠ ∞) {η : ℝ≥0∞} (hη : 0 < η) :
     ∃ n : ℕ, ∫⁻ y in closedEBall x ((n : ℝ≥0∞) + 1)⁻¹, edist x y ^ (-s) ∂μ < η := by
   set k : X → ℝ≥0∞ := fun y => edist x y ^ (-s)
-  have hk : Measurable k :=
-    (ENNReal.continuous_rpow_const.comp (continuous_const.edist continuous_id)).measurable
+  have hk : Measurable k := (continuous_edist_rpow x s).measurable
   set f : ℕ → X → ℝ≥0∞ := fun n => (closedEBall x ((n : ℝ≥0∞) + 1)⁻¹).indicator k
   have hf_anti : Antitone f := fun m n hmn =>
     indicator_le_indicator_of_subset (closedEBall_subset_closedEBall
@@ -198,52 +202,44 @@ section PseudoMetricSpace
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- The kernel `edist x y ^ (-t)`, `t ≥ 0`, is at most `1` beyond distance `1`, and at most
-`2 ^ ((k + 1) t)` on the dyadic shell `2 ^ (-(k + 1)) < dist x y ≤ 2 ^ (-k)`. -/
-private lemma edist_rpow_le_one_add_tsum (x y : X) {t : ℝ} (ht : 0 ≤ t) :
-    edist x y ^ (-t) ≤ 1 + ∑' k : ℕ, (closedBall x ((2 : ℝ) ^ (-(k : ℝ)))).indicator
-      (fun _ => ENNReal.ofReal ((2 : ℝ) ^ (((k : ℝ) + 1) * t))) y := by
-  rcases lt_or_ge 1 (dist x y) with h1 | h1
-  · -- beyond distance `1`
-    refine le_trans ?_ le_self_add
-    rw [edist_dist, ENNReal.ofReal_rpow_of_pos (zero_lt_one.trans h1)]
-    exact ENNReal.ofReal_le_one.2 (Real.rpow_le_one_of_one_le_of_nonpos h1.le (neg_nonpos.2 ht))
-  rcases (dist_nonneg (x := x) (y := y)).eq_or_lt with h0 | h0
-  · -- `y` is at distance `0`: it lies in every ball, and the series diverges
-    refine le_trans le_top (le_trans ?_ le_add_self)
-    rw [← ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ) one_ne_zero]
-    refine tsum_le_tsum fun k => ?_
-    rw [indicator_of_mem (by simp [mem_closedBall, dist_comm, ← h0])]
-    exact ENNReal.one_le_ofReal.2 (Real.one_le_rpow (by norm_num) (by positivity))
-  · -- `y` lies on the `k`-th dyadic shell
-    obtain ⟨k, hk1, hk⟩ := exists_nat_pow_near_of_lt_one h0 h1 (by norm_num : (0 : ℝ) < 1 / 2)
-      (by norm_num)
-    have hpow (n : ℕ) : ((1 : ℝ) / 2) ^ n = (2 : ℝ) ^ (-(n : ℝ)) := by
-      rw [Real.rpow_neg (by norm_num), Real.rpow_natCast, one_div, inv_pow]
-    rw [hpow] at hk1 hk
-    refine le_trans ?_ (le_trans (le_tsum _ k) le_add_self)
-    rw [indicator_of_mem (by rwa [mem_closedBall, dist_comm]), edist_dist,
-      ENNReal.ofReal_rpow_of_pos h0]
-    refine ENNReal.ofReal_le_ofReal ((Real.rpow_le_rpow_of_nonpos (by positivity) hk1.le
-      (neg_nonpos.2 ht)).trans_eq ?_)
-    rw [← Real.rpow_mul (by norm_num)]
-    push_cast
-    ring_nf
-
-/-- The `k`-th term of the dyadic series:
-`2 ^ ((k + 1) t) * (2 ^ (-k)) ^ s = 2 ^ t * (2 ^ (t - s)) ^ k`. -/
-private lemma ofReal_two_rpow_mul_ofReal_two_rpow (k : ℕ) (s t : ℝ) :
-    ENNReal.ofReal ((2 : ℝ) ^ (((k : ℝ) + 1) * t)) * ENNReal.ofReal ((2 : ℝ) ^ (-(k : ℝ))) ^ s =
-      2 ^ t * (2 ^ (t - s)) ^ k := by
-  have h2 (u : ℝ) : (2 : ℝ≥0∞) ^ u = ENNReal.ofReal ((2 : ℝ) ^ u) := by
-    rw [← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
-  rw [h2, h2, ENNReal.ofReal_rpow_of_pos (by positivity), ← ENNReal.ofReal_pow (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← Real.rpow_mul zero_le_two, ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two,
-    ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
-  ring_nf
-
 variable [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
+
+/-- If `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, where `C ≠ ∞` and `0 ≤ t < s`, then the
+part of the `t`-potential of `μ` at `x` coming from `ball x 1` is at most
+`C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹`. -/
+private lemma setLIntegral_ball_edist_rpow_le {x : X} {C : ℝ≥0∞} (hC : C ≠ ∞) {s t : ℝ}
+    (ht : 0 ≤ t) (hts : t < s)
+    (h : ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
+    ∫⁻ y in ball x 1, edist x y ^ (-t) ∂μ ≤ C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
+  -- the points at distance `0` from `x` lie in every small ball, so they form a null set
+  have hZ : μ {y | dist x y = 0} = 0 := by
+    have hlim : Tendsto (fun r : ℝ => C * ENNReal.ofReal r ^ s) (𝓝[>] 0) (𝓝 0) := by
+      have hc : Continuous fun r : ℝ => ENNReal.ofReal r ^ s :=
+        ENNReal.continuous_rpow_const.comp ENNReal.continuous_ofReal
+      simpa [ENNReal.zero_rpow_of_pos (ht.trans_lt hts)] using
+        ENNReal.Tendsto.const_mul ((hc.tendsto 0).mono_left nhdsWithin_le_nhds) (Or.inr hC)
+    refine le_antisymm (ge_of_tendsto hlim ?_) zero_le
+    filter_upwards [Ioc_mem_nhdsGT one_pos] with r hr
+    exact (measure_mono (s := {y | dist x y = 0}) fun y (hy : dist x y = 0) => by
+      simp [mem_closedBall, dist_comm, hy, hr.1.le]).trans (h r hr.1 hr.2)
+  -- off that null set the kernel is `ENNReal.ofReal (dist y x ^ (-t))`
+  have hker : ∀ᵐ y ∂μ.restrict (ball x 1),
+      edist x y ^ (-t) = ENNReal.ofReal (dist y x ^ (-t)) * 1 :=
+    ae_restrict_of_ae (eventually_of_mem (compl_mem_ae_iff.2 hZ) fun y hy => by
+      rw [edist_dist, ENNReal.ofReal_rpow_of_pos (dist_nonneg.lt_of_ne' hy), dist_comm, mul_one])
+  have h2 (u : ℝ) : ENNReal.ofReal ((2 : ℝ) ^ u) = 2 ^ u := by
+    rw [← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
+  calc ∫⁻ y in ball x 1, edist x y ^ (-t) ∂μ
+      = ∫⁻ y in ball x 1, ENNReal.ofReal (dist y x ^ (-t)) * 1 ∂μ := lintegral_congr_ae hker
+    _ ≤ C * ENNReal.ofReal (2 ^ t / (1 - 2 ^ (t - s)) * 1 ^ (s - t)) :=
+        setLIntegral_ball_ofReal_dist_rpow_neg_mul_le (fun r hr hr1 => by
+          rw [setLIntegral_one, ← ENNReal.ofReal_rpow_of_pos hr]
+          exact h r hr hr1) ht hts one_pos
+    _ = C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
+        rw [Real.one_rpow, mul_one, ENNReal.ofReal_div_of_pos (sub_pos.2
+          (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))),
+          ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one, h2, h2, div_eq_mul_inv,
+          mul_assoc]
 
 /-- **Potential bound from a power bound on small balls.** If `t ≥ 0` and
 `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, then the `t`-potential of `μ` at `x` is at most
@@ -251,26 +247,32 @@ variable [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
 `t < s`. -/
 theorem lintegral_edist_rpow_le {x : X} {C : ℝ≥0∞} {s t : ℝ} (ht : 0 ≤ t)
     (h : ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
-    ∫⁻ y, edist x y ^ (-t) ∂μ ≤ μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := calc
-  ∫⁻ y, edist x y ^ (-t) ∂μ
-    ≤ ∫⁻ y, (1 + ∑' k : ℕ, (closedBall x ((2 : ℝ) ^ (-(k : ℝ)))).indicator
-        (fun _ => ENNReal.ofReal ((2 : ℝ) ^ (((k : ℝ) + 1) * t))) y) ∂μ :=
-      lintegral_mono fun y => edist_rpow_le_one_add_tsum x y ht
-  _ = μ univ + ∑' k : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (((k : ℝ) + 1) * t)) *
-        μ (closedBall x ((2 : ℝ) ^ (-(k : ℝ)))) := by
-      rw [lintegral_add_left measurable_const, lintegral_one, lintegral_tsum fun k =>
-        (measurable_const.indicator measurableSet_closedBall).aemeasurable]
-      simp_rw [lintegral_indicator_const measurableSet_closedBall]
-  _ ≤ μ univ + ∑' k : ℕ, C * 2 ^ t * (2 ^ (t - s)) ^ k := by
-      refine add_le_add_right (tsum_le_tsum fun k => ?_) _
-      calc _ ≤ ENNReal.ofReal ((2 : ℝ) ^ (((k : ℝ) + 1) * t)) *
-            (C * ENNReal.ofReal ((2 : ℝ) ^ (-(k : ℝ))) ^ s) := by
-            gcongr
-            exact h _ (by positivity) (Real.rpow_le_one_of_one_le_of_nonpos one_le_two (by simp))
-        _ = C * 2 ^ t * (2 ^ (t - s)) ^ k := by
-            rw [mul_left_comm, ofReal_two_rpow_mul_ofReal_two_rpow, mul_assoc]
-  _ = μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
-      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+    ∫⁻ y, edist x y ^ (-t) ∂μ ≤ μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ := by
+  rw [← lintegral_add_compl _ (measurableSet_ball (x := x) (ε := 1)), add_comm]
+  refine add_le_add ?_ ?_
+  · -- beyond distance `1` the kernel is at most `1`
+    calc ∫⁻ y in (ball x 1)ᶜ, edist x y ^ (-t) ∂μ ≤ ∫⁻ _ in (ball x 1)ᶜ, 1 ∂μ :=
+          setLIntegral_mono' measurableSet_ball.compl fun y hy => by
+            refine (ENNReal.rpow_le_rpow_of_nonpos ?_ (neg_nonpos.2 ht)).trans_eq
+              (ENNReal.one_rpow _)
+            rw [edist_dist]
+            exact ENNReal.one_le_ofReal.2 (by simpa [dist_comm] using hy)
+      _ ≤ μ univ := by
+          rw [setLIntegral_one]
+          exact measure_mono (subset_univ _)
+  rcases eq_or_ne C 0 with rfl | hC0
+  · -- for `C = 0` the unit ball is null
+    rw [setLIntegral_measure_zero _ _ (measure_mono_null ball_subset_closedBall
+      (nonpos_iff_eq_zero.1 ((h 1 one_pos le_rfl).trans_eq (zero_mul _))))]
+    exact zero_le
+  rcases lt_or_ge t s with hts | hst
+  · rcases eq_or_ne C ∞ with rfl | hC
+    · simp [ENNReal.top_mul, (ENNReal.rpow_pos two_pos ENNReal.ofNat_ne_top).ne']
+    · exact setLIntegral_ball_edist_rpow_le hC ht hts h
+  · -- for `s ≤ t` the right-hand side is `∞`
+    have h1 : (1 : ℝ≥0∞) - 2 ^ (t - s) = 0 := tsub_eq_zero_of_le ((ENNReal.one_rpow _).symm.trans_le
+      (ENNReal.rpow_le_rpow one_le_two (sub_nonneg.2 hst)))
+    simp [h1, hC0, (ENNReal.rpow_pos two_pos ENNReal.ofNat_ne_top).ne']
 
 /-- **Energy bound from a power bound on small balls.** If `t ≥ 0` and, at almost every `x`,
 `μ (closedBall x r) ≤ C * r ^ s` for `0 < r ≤ 1`, then the `t`-energy of `μ` is at most
