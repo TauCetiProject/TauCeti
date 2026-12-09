@@ -290,6 +290,18 @@ lemma coordinateSmoothModulesMonoidalLeftAction_actionObj_obj (σ : Discrete (K�
           CentralQuotient K (centralElement (twoCocycleOfBilinear K L Φ hΦ hΦs)) a)).obj M.obj :=
   (rfl)
 
+/-- A coordinate change `σ` twists a morphism of smooth `U`-modules by restricting its scalars
+along the lift of `σ⁻¹` to `U`. -/
+lemma coordinateSmoothModulesMonoidalLeftAction_actionHomRight_hom
+    (σ : Discrete (K⟦X⟧ ≃ₐ[K] K⟦X⟧))
+    {M N : (smoothModules.{v} (orderLeftIdeal Φ hΦ hΦs a)).FullSubcategory} (f : M ⟶ N) :
+    letI := coordinateSmoothModulesMonoidalLeftAction Φ hΦ hΦs a
+    (σ ⊴ₗ f).hom = (ModuleCat.restrictScalars
+      ((coordinateEnvelopingAut Φ hΦ hΦs a σ.as).symm :
+        CentralQuotient K (centralElement (twoCocycleOfBilinear K L Φ hΦ hΦs)) a →+*
+          CentralQuotient K (centralElement (twoCocycleOfBilinear K L Φ hΦ hΦs)) a)).map f.hom :=
+  (rfl)
+
 /-- **The coordinate changes act on discrete modules over the completion**: an algebra automorphism
 `σ` of `K⟦X⟧` twists a discrete `Û`-module by restricting its scalars along the lift of `σ⁻¹` to
 `Û` (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut`). -/
@@ -310,6 +322,17 @@ lemma coordinateDiscreteModulesMonoidalLeftAction_actionObj_obj
     (σ ⊙ₗ M).obj = (ModuleCat.restrictScalars
       ((coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ.as).symm :
         CompletedEnveloping Φ hΦ hΦs a →+* CompletedEnveloping Φ hΦ hΦs a)).obj M.obj :=
+  (rfl)
+
+/-- A coordinate change `σ` twists a morphism of discrete `Û`-modules by restricting its scalars
+along the lift of `σ⁻¹` to `Û`. -/
+lemma coordinateDiscreteModulesMonoidalLeftAction_actionHomRight_hom
+    (σ : Discrete (K⟦X⟧ ≃ₐ[K] K⟦X⟧))
+    {M N : (discreteModules.{v} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory} (f : M ⟶ N) :
+    letI := coordinateDiscreteModulesMonoidalLeftAction Φ hΦ hΦs a
+    (σ ⊴ₗ f).hom = (ModuleCat.restrictScalars
+      ((coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ.as).symm :
+        CompletedEnveloping Φ hΦ hΦs a →+* CompletedEnveloping Φ hΦ hΦs a)).map f.hom :=
   (rfl)
 
 /-- **The comparison of smooth `U`-modules with discrete `Û`-modules is equivariant for the

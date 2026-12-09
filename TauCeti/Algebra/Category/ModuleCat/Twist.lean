@@ -378,6 +378,15 @@ lemma discreteModulesMonoidalLeftAction_actionObj_obj [TopologicalSpace A]
     (h ⊙ₗ M).obj = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).obj M.obj :=
   (rfl)
 
+/-- An element `h` twists a morphism of discrete modules by restricting its scalars along
+`(a h)⁻¹`. -/
+lemma discreteModulesMonoidalLeftAction_actionHomRight_hom [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) (h : Discrete H)
+    {M N : (TauCeti.discreteModules.{v} A).FullSubcategory} (f : M ⟶ N) :
+    letI := a.discreteModulesMonoidalLeftAction ha
+    (h ⊴ₗ f).hom = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).map f.hom :=
+  (rfl)
+
 /-- The twisting action of `H` on the modules that are smooth for a family `J` of left ideals,
 when each twist preserves the family up to cofinality: the restriction of
 `MonoidHom.restrictScalarsMonoidalLeftAction a` to the full subcategory `TauCeti.smoothModules J`.
@@ -398,6 +407,15 @@ lemma smoothModulesMonoidalLeftAction_actionObj_obj {ι : Type*} (J : ι → Sub
     (M : (TauCeti.smoothModules.{v} J).FullSubcategory) :
     letI := a.smoothModulesMonoidalLeftAction J hJ
     (h ⊙ₗ M).obj = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).obj M.obj :=
+  (rfl)
+
+/-- An element `h` twists a morphism of smooth modules by restricting its scalars along
+`(a h)⁻¹`. -/
+lemma smoothModulesMonoidalLeftAction_actionHomRight_hom {ι : Type*} (J : ι → Submodule A A)
+    (hJ : ∀ h i, ∃ i', J i' ≤ Ideal.comap (a h).symm (J i)) (h : Discrete H)
+    {M N : (TauCeti.smoothModules.{v} J).FullSubcategory} (f : M ⟶ N) :
+    letI := a.smoothModulesMonoidalLeftAction J hJ
+    (h ⊴ₗ f).hom = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).map f.hom :=
   (rfl)
 
 end MonoidHom
