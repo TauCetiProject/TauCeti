@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.AuxiliaryModulus
-import Mathlib.RingTheory.KrullDimension.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Defs
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Support of the first-column point data
@@ -37,7 +38,7 @@ local notation "E" => P.hostField (22 * D.e)
 /-- A residue matrix in the fiber of the standard inclusion at first-column level has a
 left inverse at the deep grid level. In particular every point lift in this fiber satisfies
 the frame support condition, not just the lift at the standard inclusion itself. -/
-theorem mem_unimodularFrames_of_map_eq_inclusion [IsCMField E]
+theorem mem_unimodularFrames_of_map_eq_submatrix_one [IsCMField E]
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
     {n k : Type*} [Fintype n] [DecidableEq n] [DecidableEq k]
     (e : k ↪ n) {A : Matrix n k ((𝓞 E) ⧸ D.gridModulus ξ D.b)}
@@ -51,16 +52,15 @@ theorem mem_unimodularFrames_of_map_eq_inclusion [IsCMField E]
       Ideal.radical_pow D.auxiliaryIdeal D.b_pos.ne', D.gridModulus_eq_mul ξ 1, pow_one]
     exact le_inf (Ideal.mul_le_left.trans Ideal.le_radical)
       (Ideal.mul_le_right.trans Ideal.le_radical)
-  -- The kernel consists of nilpotents because the two moduli have the same radical.
   have : IsLocalHom (Ideal.Quotient.factor hle) := by
-    refine (RingHom.isLocalHom_iff_ker_le_jacobson hsurj).mpr ?_
-    rw [Ideal.Quotient.factor_ker]
-    refine (Ideal.map_mono hrad).trans ?_
-    rw [Ideal.map_radical_of_surjective Ideal.Quotient.mk_surjective Ideal.mk_ker.le,
-      Ideal.map_quotient_self]
-    exact nilradical_le_jacobson _
-  let := Finite.of_injective e e.injective
-  apply (A.map_mem_unimodularFrames_iff (Ideal.Quotient.factor hle) hsurj).mp
+    refine RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj ?_
+    intro y
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
+    intro ha
+    obtain ⟨m, hm⟩ := Ideal.mem_radical_iff.mp (hrad ha)
+    exact ⟨m, by rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]; exact hm⟩
+  apply (map_mem_unimodularFrames_iff (Ideal.Quotient.factor hle) hsurj).mp
   rw [hA]
   exact submatrix_one_mem_unimodularFrames e.injective
 
