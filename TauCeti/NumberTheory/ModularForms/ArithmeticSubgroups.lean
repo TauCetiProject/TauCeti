@@ -40,6 +40,7 @@ from `GL₂(ℤ/m)` to `GL₂(ℤ/n)` for `n ∣ m` and `m ≠ 0`.
   lies in the image of `±H`.
 * `Subgroup.comap_adjoinNegOne`: adjoining `-1` commutes with preimages under a homomorphism that
   commutes with negation.
+* `Subgroup.adjoinNegOne_adjoinNegOne`: adjoining `-1` twice is adjoining it once.
 * `Subgroup.adjoinNegOne_inf_of_neg_one_mem`: if `-1 ∈ H`, then `±(H ⊓ K) = H ⊓ ±K`.
 * `Subgroup.projectiveIndex_comap_of_surjective`, `Subgroup.projectiveIndex_pointwise_smul`: the
   projective index is unchanged by surjective pullback and by conjugation.
@@ -91,6 +92,11 @@ theorem comap_adjoinNegOne (H : Subgroup G) (f : G' →* G) (hf : ∀ g, f (-g) 
     H.adjoinNegOne.comap f = (H.comap f).adjoinNegOne := by
   ext g
   simp [hf]
+
+/-- Adjoining `-1` twice is the same as adjoining it once. -/
+@[simp]
+theorem adjoinNegOne_adjoinNegOne (H : Subgroup G) : H.adjoinNegOne.adjoinNegOne = H.adjoinNegOne :=
+  adjoinNegOne_eq_self_iff.mpr H.neg_one_mem_adjoinNegOne
 
 /-- If `-1 ∈ H`, adjoining `-1` to `H ⊓ K` is the same as adjoining it to `K` alone: an element
 lies in `±(H ⊓ K)` exactly when it lies in `H` and in `±K`. Without `-1` in either subgroup,

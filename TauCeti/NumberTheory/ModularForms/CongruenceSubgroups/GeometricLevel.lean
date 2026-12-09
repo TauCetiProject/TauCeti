@@ -47,7 +47,9 @@ Intersections and normal cores behave as for strict levels once `-I` is present:
   `Subgroup.geometricLevel_eq_lcm_cuspTranslationOrbitWidth`: the geometric level is the least
   common multiple of the signed widths.
 * `Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem`,
-  `Subgroup.strictLevel_dvd_two_mul_geometricLevel`: comparison with the strict level.
+  `Subgroup.geometricLevel_dvd_strictLevel`, `Subgroup.strictLevel_dvd_two_mul_geometricLevel`,
+  `Subgroup.strictLevel_eq_or_eq_two_mul_geometricLevel`: comparison with the strict level, which
+  is the geometric level or twice it.
 * `Subgroup.geometricLevel_inf_of_neg_one_mem`, `Subgroup.geometricLevel_normalCore`: levels of
   intersections and normal cores.
 * `CongruenceSubgroup.geometricLevel_Gamma`, `CongruenceSubgroup.geometricLevel_Gamma0`,
@@ -57,6 +59,9 @@ Intersections and normal cores behave as for strict levels once `-I` is present:
   **Wohlfahrt's theorem with signs**.
 * `CongruenceSubgroup.IsCongruenceSubgroup.Gamma_geometricLevel_le`: when `-I ∈ Γ`, a congruence
   subgroup contains `Γ(L(Γ))`.
+* `CongruenceSubgroup.IsCongruenceSubgroup.Gamma_two_mul_geometricLevel_le`: Kiming, Schütt and
+  Verrill's bound `Γ(2 L(Γ)) ≤ Γ`.
+* `TauCeti.ModularGroup.geometricLevel_sanovSubgroup`: Sanov's subgroup has geometric level `2`.
 
 ## References
 
@@ -95,9 +100,12 @@ theorem signedWidth_def (Γ : Subgroup SL(2, ℤ)) (g : SL(2, ℤ)) :
 at `g ∞`. -/
 theorem signedWidth_dvd_iff {g : SL(2, ℤ)} {m : ℕ} :
     Γ.signedWidth g ∣ m ↔ g * ModularGroup.T ^ m * g⁻¹ ∈ Γ.adjoinNegOne := by
-  rw [signedWidth, ← TauCeti.Subgroup.T_pow_mem_iff, coe_GL_eq_mapGL, ← map_pow,
-    mem_map_iff_mem (mapGL_injective (R := ℤ) (S := ℝ)), mem_pointwise_smul_iff_inv_smul_mem,
-    ← map_inv, inv_inv, ConjAct.toConjAct_smul]
+  -- The integer cusp width is read off from `T ^ m` lying in the conjugate, viewed in `GL(2, ℝ)`.
+  rw [signedWidth, ← TauCeti.Subgroup.T_pow_mem_iff]
+  -- `T ^ m` in `GL(2, ℝ)` is the image of `T ^ m ∈ SL(2, ℤ)`; pull membership back to `SL(2, ℤ)`.
+  rw [coe_GL_eq_mapGL, ← map_pow, mem_map_iff_mem (mapGL_injective (R := ℤ) (S := ℝ))]
+  -- Undo the conjugation by `g⁻¹`.
+  rw [mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, ConjAct.toConjAct_smul]
 
 /-- The integers `m` with `g * T ^ m * g⁻¹ ∈ ±Γ` are the multiples of the signed width at
 `g ∞`. -/
@@ -117,7 +125,7 @@ theorem conj_T_pow_signedWidth_mem (g : SL(2, ℤ)) :
 @[simp]
 theorem signedWidth_adjoinNegOne (g : SL(2, ℤ)) :
     Γ.adjoinNegOne.signedWidth g = Γ.signedWidth g := by
-  rw [signedWidth, signedWidth, adjoinNegOne_eq_self_iff.mpr Γ.neg_one_mem_adjoinNegOne]
+  rw [signedWidth, signedWidth, adjoinNegOne_adjoinNegOne]
 
 /-- When `-I ∈ Γ`, the signed width at `g ∞` is the integer cusp width at `∞` of the conjugate
 `g⁻¹ Γ g`. -/
@@ -133,15 +141,22 @@ theorem natCast_signedWidth_eq_widthInfty (g : SL(2, ℤ)) :
     (Γ.signedWidth g : ℝ) =
       ((ConjAct.toConjAct g⁻¹ • Γ : Subgroup SL(2, ℤ)) : Subgroup (GL (Fin 2) ℝ)).widthInfty := by
   rw [widthInfty, ← map_mapGL_adjoinNegOne, adjoinNegOne_conj,
-    TauCeti.Subgroup.strictWidthInfty_coe_eq_integerCuspWidth, signedWidth]
+    strictWidthInfty_coe_eq_integerCuspWidth, signedWidth]
+
+/-- Two signed widths agree when, for every `m`, the corresponding conjugates of `T ^ m` lie in
+`±Γ₁` and `±Γ₂` together. -/
+theorem signedWidth_eq_of_forall_conj_T_pow_mem_iff {g₁ g₂ : SL(2, ℤ)}
+    (h : ∀ m : ℕ, g₁ * ModularGroup.T ^ m * g₁⁻¹ ∈ Γ₁.adjoinNegOne ↔
+      g₂ * ModularGroup.T ^ m * g₂⁻¹ ∈ Γ₂.adjoinNegOne) :
+    Γ₁.signedWidth g₁ = Γ₂.signedWidth g₂ :=
+  Nat.dvd_right_iff_eq.mp fun m ↦ by rw [signedWidth_dvd_iff, signedWidth_dvd_iff, h]
 
 /-- The signed width does not change when `g` is multiplied on the left by an element of `±Γ`:
 it depends only on the `Γ`-orbit of the cusp `g ∞`. -/
 theorem signedWidth_mul_left {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) (g : SL(2, ℤ)) :
     Γ.signedWidth (γ * g) = Γ.signedWidth g :=
-  Nat.dvd_right_iff_eq.mp fun m ↦ by
-    rw [signedWidth_dvd_iff, signedWidth_dvd_iff,
-      show γ * g * ModularGroup.T ^ m * (γ * g)⁻¹ = γ * (g * ModularGroup.T ^ m * g⁻¹) * γ⁻¹ by
+  signedWidth_eq_of_forall_conj_T_pow_mem_iff fun m ↦ by
+    rw [show γ * g * ModularGroup.T ^ m * (γ * g)⁻¹ = γ * (g * ModularGroup.T ^ m * g⁻¹) * γ⁻¹ by
         group,
       mul_mem_cancel_right (inv_mem hγ), mul_mem_cancel_left hγ]
 
@@ -150,25 +165,23 @@ which fixes `∞`. -/
 @[simp]
 theorem signedWidth_mul_T_zpow (g : SL(2, ℤ)) (k : ℤ) :
     Γ.signedWidth (g * ModularGroup.T ^ k) = Γ.signedWidth g :=
-  Nat.dvd_right_iff_eq.mp fun m ↦ by
-    rw [signedWidth_dvd_iff, signedWidth_dvd_iff,
-      show g * ModularGroup.T ^ k * ModularGroup.T ^ m * (g * ModularGroup.T ^ k)⁻¹ =
-          g * ModularGroup.T ^ m * g⁻¹ by group]
+  signedWidth_eq_of_forall_conj_T_pow_mem_iff fun m ↦ by
+    rw [show g * ModularGroup.T ^ k * ModularGroup.T ^ m * (g * ModularGroup.T ^ k)⁻¹ =
+        g * ModularGroup.T ^ m * g⁻¹ by group]
 
 /-- The signed width does not change when `g` is replaced by `-g`, which defines the same cusp. -/
 @[simp]
 theorem signedWidth_neg (g : SL(2, ℤ)) : Γ.signedWidth (-g) = Γ.signedWidth g :=
-  Nat.dvd_right_iff_eq.mp fun m ↦ by
-    rw [signedWidth_dvd_iff, signedWidth_dvd_iff, ← neg_inv, neg_mul, mul_neg, neg_mul, neg_neg]
+  signedWidth_eq_of_forall_conj_T_pow_mem_iff fun m ↦ by
+    rw [← neg_inv, neg_mul, mul_neg, neg_mul, neg_neg]
 
 /-- Conjugating `Γ` by `h` moves the signed width at `g ∞` to the cusp `h g ∞`. -/
 theorem signedWidth_conj (h g : SL(2, ℤ)) :
     (ConjAct.toConjAct h • Γ).signedWidth (h * g) = Γ.signedWidth g :=
-  Nat.dvd_right_iff_eq.mp fun m ↦ by
-    rw [signedWidth_dvd_iff, signedWidth_dvd_iff, adjoinNegOne_conj,
-      mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, ConjAct.toConjAct_smul,
+  signedWidth_eq_of_forall_conj_T_pow_mem_iff fun m ↦ by
+    rw [adjoinNegOne_conj, mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, ConjAct.toConjAct_smul,
       show h⁻¹ * (h * g * ModularGroup.T ^ m * (h * g)⁻¹) * h⁻¹⁻¹ =
-          g * ModularGroup.T ^ m * g⁻¹ by group]
+        g * ModularGroup.T ^ m * g⁻¹ by group]
 
 /-- **Signed widths of an intersection**: if `-I ∈ Γ₁`, the signed width of `Γ₁ ⊓ Γ₂` at every
 cusp is the least common multiple of those of `Γ₁` and `Γ₂`. -/
@@ -250,7 +263,7 @@ theorem signedWidth_pos [Γ.FiniteIndex] (g : SL(2, ℤ)) : 0 < Γ.signedWidth g
 @[simp]
 theorem geometricLevel_adjoinNegOne (Γ : Subgroup SL(2, ℤ)) :
     Γ.adjoinNegOne.geometricLevel = Γ.geometricLevel := by
-  rw [geometricLevel, geometricLevel, adjoinNegOne_eq_self_iff.mpr Γ.neg_one_mem_adjoinNegOne]
+  rw [geometricLevel, geometricLevel, adjoinNegOne_adjoinNegOne]
 
 /-- The geometric level is the strict level of `Γ·{±I}`. -/
 theorem geometricLevel_eq_strictLevel_withCenter (Γ : Subgroup SL(2, ℤ)) :
@@ -270,8 +283,29 @@ theorem geometricLevel_dvd_strictLevel (Γ : Subgroup SL(2, ℤ)) :
 /-- The strict level divides twice the geometric level. -/
 theorem strictLevel_dvd_two_mul_geometricLevel (Γ : Subgroup SL(2, ℤ)) :
     Γ.strictLevel ∣ 2 * Γ.geometricLevel := by
-  rw [geometricLevel_eq_strictLevel_withCenter]
-  exact Γ.strictLevel_dvd_two_mul_strictLevel_withCenter
+  -- Squaring `(±γ)² = γ²` kills the sign on a signed translation conjugate.
+  refine strictLevel_dvd_iff.mpr fun σ ↦ ?_
+  have hsq : (σ * ModularGroup.T ^ Γ.geometricLevel * σ⁻¹) ^ 2 =
+      σ * ModularGroup.T ^ (2 * Γ.geometricLevel) * σ⁻¹ := by
+    rw [mul_comm 2, pow_mul, sq]
+    group
+  rw [← hsq]
+  rcases mem_adjoinNegOne_iff.mp (conj_T_pow_geometricLevel_mem (Γ := Γ) σ) with h | h
+  · exact pow_mem h 2
+  · simpa using pow_mem h 2
+
+/-- The strict level is either the geometric level or twice it. -/
+theorem strictLevel_eq_or_eq_two_mul_geometricLevel (Γ : Subgroup SL(2, ℤ)) :
+    Γ.strictLevel = Γ.geometricLevel ∨ Γ.strictLevel = 2 * Γ.geometricLevel := by
+  rcases eq_or_ne Γ.geometricLevel 0 with h0 | hne
+  · exact Or.inl ((zero_dvd_iff.mp (h0 ▸ Γ.geometricLevel_dvd_strictLevel)).trans h0.symm)
+  obtain ⟨k, hk⟩ := Γ.geometricLevel_dvd_strictLevel
+  have hk2 : k ∣ 2 := by
+    refine (Nat.mul_dvd_mul_iff_left (Nat.pos_of_ne_zero hne)).mp ?_
+    simpa [← hk, mul_comm 2] using Γ.strictLevel_dvd_two_mul_geometricLevel
+  rcases (Nat.dvd_prime Nat.prime_two).mp hk2 with rfl | rfl
+  · exact Or.inl (by omega)
+  · exact Or.inr (by omega)
 
 /-- A larger subgroup has geometric level dividing that of a smaller one. -/
 theorem geometricLevel_dvd_of_le (h : Γ₁ ≤ Γ₂) : Γ₂.geometricLevel ∣ Γ₁.geometricLevel :=
@@ -324,8 +358,7 @@ theorem geometricLevel_Gamma0 (N : ℕ) : (Gamma0 N).geometricLevel = N := by
 theorem geometricLevel_eq_of_Gamma_le_of_le_Gamma0 {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
     (h₁ : Gamma N ≤ Γ) (h₂ : Γ ≤ Gamma0 N) : Γ.geometricLevel = N := by
   refine Nat.dvd_antisymm ((Subgroup.geometricLevel_dvd_of_le h₁).trans ?_) ?_
-  · rw [Subgroup.geometricLevel_eq_strictLevel_withCenter]
-    exact strictLevel_dvd_of_Gamma_le (Gamma N).le_withCenter
+  · exact strictLevel_dvd_of_Gamma_le (Gamma N).le_adjoinNegOne
   · simpa using Subgroup.geometricLevel_dvd_of_le h₂
 
 /-- `Γ(N)` has geometric level `N`, although `-I ∉ Γ(N)` for `N ≥ 3`. -/
@@ -369,18 +402,30 @@ theorem IsCongruenceSubgroup.Gamma_geometricLevel_le {Γ : Subgroup SL(2, ℤ)}
   simpa only [Subgroup.adjoinNegOne_eq_self_iff.mpr hneg] using
     h.Gamma_geometricLevel_le_adjoinNegOne
 
+/-- **Kiming–Schütt–Verrill's level-doubling containment**: every congruence subgroup `Γ` contains
+`Γ(2 L(Γ))`, for `L(Γ)` its geometric level. -/
+theorem IsCongruenceSubgroup.Gamma_two_mul_geometricLevel_le {Γ : Subgroup SL(2, ℤ)}
+    (h : IsCongruenceSubgroup Γ) : Gamma (2 * Γ.geometricLevel) ≤ Γ :=
+  h.Gamma_le_iff_strictLevel_dvd.mpr Γ.strictLevel_dvd_two_mul_geometricLevel
+
+end CongruenceSubgroup
+
 /-! ### Sanov's subgroup
 
 Sanov's subgroup `{γ ∈ Γ(2) | γ₀₀ ≡ 1 mod 4}` (`TauCeti.ModularGroup.sanovSubgroup`) has
 geometric level `2` and strict level `4`. Every conjugate of `T ^ 2` lies in `±Γ = Γ(2)`, so the
-signed conclusion `Γ(2) ≤ ±Γ` holds, while the unsigned `Γ(2) ≤ Γ` fails because `-I ∉ Γ`. -/
+signed conclusion `Γ(2) ≤ ±Γ` holds, while the unsigned `Γ(2) ≤ Γ` fails because `-I ∉ Γ`.
+It contains `T ^ 2` but not `(T * S) * T ^ 2 * (T * S)⁻¹`, and contains `Γ(4)` but not `Γ(2)`,
+so `Γ(L(Γ)) ≤ Γ` fails for congruence lifts when `-I ∉ Γ`. -/
 
-open TauCeti.ModularGroup in
+namespace TauCeti.ModularGroup
+
+open CongruenceSubgroup
+
 /-- Sanov's subgroup has geometric level `2`. -/
 theorem geometricLevel_sanovSubgroup : sanovSubgroup.geometricLevel = 2 := by
   rw [Subgroup.geometricLevel, adjoinNegOne_sanovSubgroup, strictLevel_Gamma]
 
-open TauCeti.ModularGroup in
 example :
     IsCongruenceSubgroup sanovSubgroup ∧
       (∀ σ : SL(2, ℤ), σ * ModularGroup.T ^ 2 * σ⁻¹ ∈ sanovSubgroup.adjoinNegOne) ∧
@@ -391,4 +436,36 @@ example :
       geometricLevel_sanovSubgroup.dvd,
     fun h ↦ neg_one_notMem_sanovSubgroup (h (neg_one_mem_Gamma_iff.mpr dvd_rfl))⟩
 
-end CongruenceSubgroup
+example :
+    ∃ Γ : Subgroup SL(2, ℤ),
+      (-1 : SL(2, ℤ)) ∉ Γ ∧
+      Γ.withCenter = Gamma 2 ∧
+      ModularGroup.T ^ 2 ∈ Γ ∧
+      (ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
+          (ModularGroup.T * ModularGroup.S)⁻¹ ∉ Γ ∧
+      IsCongruenceSubgroup Γ ∧
+      Γ.strictLevel = 4 ∧
+      Gamma 4 ≤ Γ ∧
+      ¬ Gamma 2 ≤ Γ := by
+  have hneg2 : (-1 : SL(2, ℤ)) ∈ Gamma 2 := neg_one_mem_Gamma_iff.mpr dvd_rfl
+  have hwith : sanovSubgroup.withCenter = Gamma 2 :=
+    sanovSubgroup.withCenter_eq_adjoinNegOne.trans adjoinNegOne_sanovSubgroup
+  have hconj : (ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
+      (ModularGroup.T * ModularGroup.S)⁻¹ ∉ sanovSubgroup := by
+    intro h
+    have hentry : ((ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
+        (ModularGroup.T * ModularGroup.S)⁻¹) 0 0 = -1 := by
+      rw [← zpow_ofNat, (ModularGroup.T * ModularGroup.S).coe_conj_T_zpow 2]
+      simp [ModularGroup.coe_T, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two]
+    exact absurd (hentry ▸ (mem_sanovSubgroup_iff.mp h).2) (by decide)
+  have hlevel : sanovSubgroup.strictLevel = 4 := by
+    rcases sanovSubgroup.strictLevel_eq_or_eq_two_mul_geometricLevel with h | h <;>
+      rw [geometricLevel_sanovSubgroup] at h
+    · exact absurd ((Subgroup.strictLevel_dvd_iff.mp (dvd_of_eq h))
+        (ModularGroup.T * ModularGroup.S)) hconj
+    · exact h
+  exact ⟨sanovSubgroup, neg_one_notMem_sanovSubgroup, hwith, T_sq_mem_sanovSubgroup, hconj,
+    isCongruenceSubgroup_sanovSubgroup, hlevel, Gamma_four_le_sanovSubgroup,
+    fun h ↦ neg_one_notMem_sanovSubgroup (h hneg2)⟩
+
+end TauCeti.ModularGroup
