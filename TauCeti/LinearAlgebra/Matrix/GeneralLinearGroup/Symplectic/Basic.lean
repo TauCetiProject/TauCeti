@@ -59,6 +59,8 @@ their root-subgroup morphisms live in
 * `TauCeti.GLSymplectic.mulEquivSymplecticGroup`: the group identification with
   `Matrix.symplecticGroup`.
 * `TauCeti.GLSymplectic.symJ`: the standard alternating form, as an element of the subgroup.
+* `TauCeti.GLSymplectic.upperUnipotent`: the upper unipotent element `(1 B; 0 1)` for a symmetric
+  block `B`.
 * `TauCeti.GLSymplectic.map`: the group morphism induced by a ring morphism of value rings,
   restricting `Matrix.GeneralLinearGroup.map`.
 * `TauCeti.JFin` and `TauCeti.GLSymplecticFin`: the alternating form and the symplectic subgroup
@@ -208,6 +210,21 @@ def symJ : GLSymplectic l R :=
 theorem coe_symJ : ((symJ l R : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = J l R := by
   simp [symJ, SymplecticGroup.symJ]
 
+variable {l R} in
+/-- The **upper unipotent** element `n(B) = (1 B; 0 1)` of the symplectic group, for a symmetric
+block `B`; for real `B` it acts on the Siegel upper half space as the translation `Ω ↦ Ω + B`.
+This is the `l ⊕ l`-indexed counterpart of `TauCeti.GLSymplecticFin.upperUnipotent`. -/
+def upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) : GLSymplectic l R :=
+  ⟨ofSymplecticGroup l R ⟨fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem hB⟩,
+    ofSymplecticGroup_mem l R _⟩
+
+variable {l R} in
+/-- The underlying matrix of `upperUnipotent B` is `(1 B; 0 1)`. -/
+@[simp]
+theorem coe_upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) :
+    ((upperUnipotent B hB : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = fromBlocks 1 B 0 1 :=
+  coe_ofSymplecticGroup l R _
+
 section Map
 
 variable {l R} {S : Type*} [CommRing S]
@@ -250,6 +267,15 @@ theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
 theorem map_injective {f : R →+* S} (hf : Function.Injective f) : Function.Injective (map l f) :=
   fun M N h ↦ Subtype.ext <| Matrix.GeneralLinearGroup.map_injective hf <| by
     rw [← coe_map, ← coe_map, h]
+
+/-- A ring morphism carries the upper unipotent element `n(B)` to `n(f(B))`. -/
+@[simp]
+theorem map_upperUnipotent (f : R →+* S) (B : Matrix l l R) (hB : B.IsSymm) :
+    map l f (upperUnipotent B hB) = upperUnipotent (B.map f) (hB.map f) := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, coe_upperUnipotent, coe_upperUnipotent,
+    fromBlocks_map]
+  simp
 
 end Map
 

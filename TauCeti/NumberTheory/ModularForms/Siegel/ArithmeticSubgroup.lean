@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.CongruenceLevel
 public import Mathlib.GroupTheory.Commensurable
 import TauCeti.Data.Matrix.Block
 
 /-!
-# Congruence subgroups and arithmetic subgroups of the real symplectic group
+# Arithmetic subgroups of the real symplectic group
 
 Siegel modular forms of degree `g` are automorphic under subgroups of the real symplectic group
 `Sp_{2g}(ℝ)` (`TauCeti.GLSymplectic (Fin g) ℝ`) that are commensurable with the **Siegel modular
@@ -18,63 +18,55 @@ group** `Γ_g`, the image of `Sp_{2g}(ℤ)`. This file sets up these groups, gen
 degree-one theory of `Subgroup.IsArithmetic` from `GL(2, ℝ)` to the symplectic group of an
 arbitrary finite index type `l`.
 
-Over the integers, write a symplectic matrix in `l × l` blocks as `γ = (A B; C D)`. For a ring
-morphism `f : R →+* S`, such as reduction `ℤ →+* ℤ/N`, the **congruence level subgroups** of the
-symplectic group are
+The congruence level subgroups `Γ(f)`, `Γ₁(f)` and `Γ₀(f)` of the symplectic group at a ring
+morphism `f` (`TauCeti.GLSymplectic.Gamma`, `TauCeti.GLSymplectic.Gamma1`,
+`TauCeti.GLSymplectic.Gamma0`) are defined in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.CongruenceLevel`. For
+`f = Int.castRingHom (ZMod N)` they are Siegel's `Γ_g(N)`, `Γ₁^{(g)}(N)` and `Γ₀^{(g)}(N)`, and
+here they are read in `Sp_{2g}(ℝ)` through their images.
 
-* `Γ(f) = {γ : f(γ) = 1}` (`TauCeti.GLSymplectic.Gamma`), the kernel of reduction;
-* `Γ₁(f) = {γ : f(A) = 1, f(C) = 0, f(D) = 1}` (`TauCeti.GLSymplectic.Gamma1`);
-* `Γ₀(f) = {γ : f(C) = 0}` (`TauCeti.GLSymplectic.Gamma0`).
-
-They are the symplectic members of the similitude level groups `TauCeti.GSp.Gamma`,
-`TauCeti.GSp.Gamma1` and `TauCeti.GSp.Gamma0`, from which they inherit `Γ(f) ≤ Γ₁(f) ≤ Γ₀(f)`
-and the normality of `Γ(f)`. On symplectic matrices the multiplier condition of the similitude
-group `Γ₀` is automatic. For `f = Int.castRingHom (ZMod N)` these are Siegel's `Γ_g(N)`,
-`Γ₁^{(g)}(N)` and `Γ₀^{(g)}(N)`. When the target ring is finite, as `ℤ/N` is for `N ≥ 1`, all three
-have finite index. For `N = 0`, reduction is the identity of `ℤ`, so `Γ_g(0)` is trivial; this is
-why the arithmeticity statements carry `[NeZero N]`.
-
-Over the reals, `TauCeti.GLSymplectic.siegelModularGroup l` is the image `Γ_g` of `Sp_{2g}(ℤ)`
-in `Sp_{2g}(ℝ)`, and a subgroup of `Sp_{2g}(ℝ)` is **arithmetic**
-(`TauCeti.GLSymplectic.IsArithmetic`) if it is commensurable with `Γ_g`. The image of a subgroup
-of `Sp_{2g}(ℤ)` is arithmetic exactly when the subgroup has finite index
-(`TauCeti.GLSymplectic.isArithmetic_map_iff_finiteIndex`). Consequently every **congruence
-subgroup of level `N`**, a subgroup `Γ` with `Γ_g(N) ≤ Γ ≤ Γ_g` for some `N ≥ 1`, is arithmetic
-(`TauCeti.GLSymplectic.isArithmetic_of_map_Gamma_le`). In particular the images of `Γ_g(N)`,
-`Γ₁^{(g)}(N)` and `Γ₀^{(g)}(N)` are arithmetic.
+`TauCeti.GLSymplectic.siegelModularGroup l` is the image `Γ_g` of `Sp_{2g}(ℤ)` in `Sp_{2g}(ℝ)`,
+and a subgroup of `Sp_{2g}(ℝ)` is **arithmetic** (`TauCeti.GLSymplectic.IsArithmetic`) if it is
+commensurable with `Γ_g`. The image of a subgroup of `Sp_{2g}(ℤ)` is arithmetic exactly when the
+subgroup has finite index (`TauCeti.GLSymplectic.isArithmetic_map_iff_finiteIndex`).
+Consequently every **congruence subgroup**, a subgroup `Γ` with `Γ(f) ≤ Γ ≤ Γ_g` for a reduction
+`f` of `ℤ` onto a finite ring, is arithmetic (`TauCeti.GLSymplectic.isArithmetic_of_map_Gamma_le`).
+In particular the images of `Γ_g(N)`, `Γ₁^{(g)}(N)` and `Γ₀^{(g)}(N)` are arithmetic for `N ≥ 1`.
+For `N = 0`, reduction is the identity of `ℤ`, so `Γ_g(0)` is trivial and not arithmetic.
 
 The **translation lattice** `L_Γ` of a subgroup `Γ ≤ Sp_{2g}(ℝ)`
-(`TauCeti.GLSymplectic.translationLattice`) is the additive group of the real matrices `S` with
-`n(S) = (1 S; 0 1) ∈ Γ`; its elements are symmetric. A function invariant under `Γ` is periodic
-under `τ ↦ τ + S` for `S ∈ L_Γ`, so `L_Γ` indexes Fourier expansions. For the Siegel modular
-group, `Γ₁(f)` and `Γ₀(f)` it is `Sym_g(ℤ)`, the symmetric integral matrices, while for `Γ_g(N)`
-it is `N · Sym_g(ℤ)`.
+(`TauCeti.GLSymplectic.translationLattice`) is the additive group of the real matrices `S` whose
+translation `n(S) = (1 S; 0 1)` (`TauCeti.GLSymplectic.upperUnipotent`) lies in `Γ`; its elements
+are symmetric. A function invariant under `Γ` is periodic under `τ ↦ τ + S` for `S ∈ L_Γ`, so
+`L_Γ` indexes Fourier expansions. For arithmetic `Γ` it is a lattice in the symmetric real
+matrices; this file does not prove that in general, but computes it in the basic cases: for the
+Siegel modular group, `Γ₁(f)` and `Γ₀(f)` it is `Sym_g(ℤ)`, the symmetric integral matrices,
+while for `Γ(f)` it consists of the symmetric integral matrices killed by `f`, which for `Γ_g(N)`
+is `N · Sym_g(ℤ)`.
 
 Finally, `-1` lies in `Γ₀^{(g)}(N)` for every `N`, and in `Γ_g(N)` exactly when `N ∣ 2`, that is,
 for `N ≥ 1`, exactly when `N ≤ 2`.
 
 ## Main definitions
 
-* `TauCeti.GLSymplectic.Gamma`, `TauCeti.GLSymplectic.Gamma1`, `TauCeti.GLSymplectic.Gamma0`:
-  the congruence level subgroups of the symplectic group at a ring morphism `f`.
 * `TauCeti.GLSymplectic.siegelModularGroup`: the Siegel modular group `Γ_g ≤ Sp_{2g}(ℝ)`.
 * `TauCeti.GLSymplectic.IsArithmetic`: commensurability with `Γ_g`.
-* `TauCeti.GLSymplectic.translationLattice`: the translation lattice `L_Γ`.
+* `TauCeti.GLSymplectic.translationLattice`: the translation group `L_Γ`.
 
 ## Main results
 
-* `TauCeti.GLSymplectic.mem_Gamma_iff`, `TauCeti.GLSymplectic.mem_Gamma1_iff`,
-  `TauCeti.GLSymplectic.mem_Gamma0_iff`: the congruence conditions.
-* `TauCeti.GLSymplectic.Gamma_le_Gamma1`, `TauCeti.GLSymplectic.Gamma1_le_Gamma0`:
-  `Γ(f) ≤ Γ₁(f) ≤ Γ₀(f)`.
+* `TauCeti.GLSymplectic.mem_siegelModularGroup_iff`: membership in `Γ_g`.
 * `TauCeti.GLSymplectic.isArithmetic_map_iff_finiteIndex`: images of subgroups of `Sp_{2g}(ℤ)`
   are arithmetic exactly when they have finite index.
 * `TauCeti.GLSymplectic.isArithmetic_of_map_Gamma_le`: congruence subgroups are arithmetic.
+* `TauCeti.GLSymplectic.mem_translationLattice_iff_upperUnipotent_mem`: `S ∈ L_Γ` exactly when `S`
+  is symmetric and `n(S) ∈ Γ`.
 * `TauCeti.GLSymplectic.mem_translationLattice_siegelModularGroup_iff`,
   `TauCeti.GLSymplectic.mem_translationLattice_map_Gamma_iff`,
+  `TauCeti.GLSymplectic.mem_translationLattice_map_Gamma_zmod_iff`,
   `TauCeti.GLSymplectic.translationLattice_map_Gamma1`,
   `TauCeti.GLSymplectic.translationLattice_map_Gamma0`: the translation lattices of `Γ_g`,
-  `Γ_g(N)`, `Γ₁(f)` and `Γ₀(f)`.
+  `Γ(f)`, `Γ_g(N)`, `Γ₁(f)` and `Γ₀(f)`.
 * `TauCeti.GLSymplectic.mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one` and
   `TauCeti.GLSymplectic.mem_map_Gamma0_of_coe_eq_neg_one`: `-1 ∈ Γ_g(N)` exactly when `N ∣ 2`,
   and `-1 ∈ Γ₀^{(g)}(N)` always.
@@ -99,111 +91,6 @@ namespace GLSymplectic
 
 variable {l : Type*} [DecidableEq l] [Fintype l]
 
-/-! ### The congruence level subgroups -/
-
-section Level
-
-variable {R S : Type*} [CommRing R] [CommRing S]
-
-variable (l) in
-/-- The **principal congruence subgroup** `Γ(f)` of the symplectic group: the symplectic matrices
-whose reduction along `f` is the identity. For `f = Int.castRingHom (ZMod N)` this is Siegel's
-`Γ_g(N)`. -/
-def Gamma (f : R →+* S) : Subgroup (GLSymplectic l R) :=
-  (GSp.Gamma l f).comap (Subgroup.inclusion (GSp.GLSymplectic_le_GSp l R))
-
-/-- Membership in `Γ(f)`: the reduction is the identity matrix. -/
-@[simp]
-theorem mem_Gamma_iff {f : R →+* S} {M : GLSymplectic l R} :
-    M ∈ Gamma l f ↔ ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).map f = 1 := by
-  simp [Gamma]
-
-/-- `Γ(f)` is a normal subgroup of the symplectic group. -/
-instance Gamma.normal (f : R →+* S) : (Gamma l f).Normal :=
-  Subgroup.normal_comap _
-
-/-- `Γ(f)` is the kernel of reduction along `f`. -/
-theorem Gamma_eq_ker (f : R →+* S) : Gamma l f = (map l f).ker := by
-  ext M
-  rw [mem_Gamma_iff, MonoidHom.mem_ker, ← Subtype.coe_inj, Units.ext_iff]
-  simp
-
-/-- Over a finite target ring, `Γ(f)` has finite index. -/
-instance Gamma.finiteIndex [Finite S] (f : R →+* S) : (Gamma l f).FiniteIndex := by
-  rw [Gamma_eq_ker]
-  infer_instance
-
-variable [Nonempty l]
-
-variable (l) in
-/-- The **congruence subgroup** `Γ₀(f)` of the symplectic group: the symplectic matrices whose
-lower-left block vanishes after reduction along `f`. For `f = Int.castRingHom (ZMod N)` this is
-Siegel's `Γ₀^{(g)}(N) = {γ : C ≡ 0 mod N}`. -/
-noncomputable def Gamma0 (f : R →+* S) : Subgroup (GLSymplectic l R) :=
-  (GSp.Gamma0 l f).comap (Subgroup.inclusion (GSp.GLSymplectic_le_GSp l R))
-
-/-- The multiplier of a symplectic matrix, read as a similitude, is `1`. -/
-private theorem multiplier_inclusion (M : GLSymplectic l R) :
-    GSp.multiplier l R (Subgroup.inclusion (GSp.GLSymplectic_le_GSp l R) M) = 1 :=
-  (GSp.mem_GLSymplectic_iff _).1 M.property
-
-/-- Membership in `Γ₀(f)`: the reduction of the lower-left block vanishes. -/
-@[simp]
-theorem mem_Gamma0_iff {f : R →+* S} {M : GLSymplectic l R} :
-    M ∈ Gamma0 l f ↔ ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₂₁.map f = 0 := by
-  rw [Gamma0, Subgroup.mem_comap, GSp.mem_Gamma0_iff, multiplier_inclusion]
-  simp
-
-variable (l) in
-/-- The **congruence subgroup** `Γ₁(f)` of the symplectic group: the symplectic matrices whose
-reduction along `f` has the form `(1 ∗; 0 1)`. For `f = Int.castRingHom (ZMod N)` this is
-Siegel's `Γ₁^{(g)}(N) = {γ : A ≡ D ≡ 1, C ≡ 0 mod N}`. -/
-noncomputable def Gamma1 (f : R →+* S) : Subgroup (GLSymplectic l R) :=
-  (GSp.Gamma1 l f).comap (Subgroup.inclusion (GSp.GLSymplectic_le_GSp l R))
-
-/-- Membership in `Γ₁(f)`: the reduction is `(1 ∗; 0 1)`. -/
-@[simp]
-theorem mem_Gamma1_iff {f : R →+* S} {M : GLSymplectic l R} :
-    M ∈ Gamma1 l f ↔
-      ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₁₁.map f = 1 ∧
-        ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₂₁.map f = 0 ∧
-          ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₂₂.map f = 1 := by
-  rw [Gamma1, Subgroup.mem_comap, GSp.mem_Gamma1_iff, Subgroup.coe_inclusion]
-
-/-- `Γ(f) ≤ Γ₁(f)`. -/
-theorem Gamma_le_Gamma1 (f : R →+* S) : Gamma l f ≤ Gamma1 l f :=
-  Subgroup.comap_mono (GSp.Gamma_le_Gamma1 f)
-
-/-- `Γ₁(f) ≤ Γ₀(f)`. -/
-theorem Gamma1_le_Gamma0 (f : R →+* S) : Gamma1 l f ≤ Gamma0 l f :=
-  Subgroup.comap_mono (GSp.Gamma1_le_Gamma0 f)
-
-/-- Over a finite target ring, `Γ₁(f)` has finite index. -/
-instance Gamma1.finiteIndex [Finite S] (f : R →+* S) : (Gamma1 l f).FiniteIndex :=
-  Subgroup.finiteIndex_of_le (Gamma_le_Gamma1 f)
-
-/-- Over a finite target ring, `Γ₀(f)` has finite index. -/
-instance Gamma0.finiteIndex [Finite S] (f : R →+* S) : (Gamma0 l f).FiniteIndex :=
-  Subgroup.finiteIndex_of_le ((Gamma_le_Gamma1 f).trans (Gamma1_le_Gamma0 f))
-
-/-- `-1` lies in `Γ(f)` exactly when `2 = 0` in the target ring. -/
-theorem mem_Gamma_iff_two_eq_zero_of_coe_eq_neg_one {f : R →+* S} {M : GLSymplectic l R}
-    (hM : (M : GL (l ⊕ l) R) = -1) : M ∈ Gamma l f ↔ (2 : S) = 0 := by
-  obtain ⟨i⟩ := ‹Nonempty l›
-  rw [mem_Gamma_iff, hM, ← one_add_one_eq_two, ← neg_eq_iff_add_eq_zero]
-  refine ⟨fun h ↦ by simpa using congrFun (congrFun h (Sum.inl i)) (Sum.inl i), fun h ↦ ?_⟩
-  ext a b
-  rcases eq_or_ne a b with rfl | hab <;> simp [*]
-
-/-- `-1` lies in `Γ₀(f)` for every `f`. -/
-theorem mem_Gamma0_of_coe_eq_neg_one {f : R →+* S} {M : GLSymplectic l R}
-    (hM : (M : GL (l ⊕ l) R) = -1) : M ∈ Gamma0 l f := by
-  rw [mem_Gamma0_iff, hM, Units.val_neg, Units.val_one]
-  ext i j
-  simp [toBlocks₂₁]
-
-end Level
-
 /-! ### The Siegel modular group and arithmetic subgroups -/
 
 variable (l) in
@@ -211,6 +98,19 @@ variable (l) in
 in the real symplectic group `Sp_{2g}(ℝ)`. -/
 def siegelModularGroup : Subgroup (GLSymplectic l ℝ) :=
   (map l (Int.castRingHom ℝ)).range
+
+/-- Membership in the Siegel modular group: being the real image of an integral symplectic
+matrix. -/
+@[simp]
+theorem mem_siegelModularGroup_iff {γ : GLSymplectic l ℝ} :
+    γ ∈ siegelModularGroup l ↔ ∃ M, map l (Int.castRingHom ℝ) M = γ :=
+  Iff.rfl
+
+variable (l) in
+/-- The Siegel modular group is the image of the whole integral symplectic group. -/
+theorem siegelModularGroup_eq_map_top :
+    siegelModularGroup l = (⊤ : Subgroup (GLSymplectic l ℤ)).map (map l (Int.castRingHom ℝ)) :=
+  MonoidHom.range_eq_map _
 
 /-- The image of every subgroup of `Sp_{2g}(ℤ)` lies in the Siegel modular group. -/
 theorem map_le_siegelModularGroup (Γ : Subgroup (GLSymplectic l ℤ)) :
@@ -232,7 +132,7 @@ instance : IsArithmetic (siegelModularGroup l) :=
 index.** -/
 theorem isArithmetic_map_iff_finiteIndex {Γ : Subgroup (GLSymplectic l ℤ)} :
     IsArithmetic (Γ.map (map l (Int.castRingHom ℝ))) ↔ Γ.FiniteIndex := by
-  rw [isArithmetic_iff, siegelModularGroup, MonoidHom.range_eq_map,
+  rw [isArithmetic_iff, siegelModularGroup_eq_map_top,
     Subgroup.Commensurable.map_injective_iff (map_injective Int.cast_injective),
     Subgroup.Commensurable.top_right_iff]
 
@@ -251,22 +151,26 @@ instance IsArithmetic.inf (Γ Γ' : Subgroup (GLSymplectic l ℝ)) [IsArithmetic
     [IsArithmetic Γ'] : IsArithmetic (Γ ⊓ Γ') :=
   ⟨IsArithmetic.is_commensurable.inf_left IsArithmetic.is_commensurable⟩
 
-/-- **Congruence subgroups are arithmetic**: a subgroup `Γ` of `Sp_{2g}(ℝ)` with
-`Γ_g(N) ≤ Γ ≤ Γ_g` for some `N ≥ 1` is arithmetic. The bound `Γ ≤ Γ_g` is needed: a subgroup
-of `Sp_{2g}(ℝ)` containing `Γ_g(N)` need not be commensurable with `Γ_g`. -/
-theorem isArithmetic_of_map_Gamma_le {N : ℕ} [NeZero N] {Γ : Subgroup (GLSymplectic l ℝ)}
-    (hN : (Gamma l (Int.castRingHom (ZMod N))).map (map l (Int.castRingHom ℝ)) ≤ Γ)
+/-- **Congruence subgroups are arithmetic**: for a ring morphism `f` from `ℤ` to a finite ring, a
+subgroup `Γ` of `Sp_{2g}(ℝ)` with `Γ(f) ≤ Γ ≤ Γ_g` is arithmetic. For
+`f = Int.castRingHom (ZMod N)` with `N ≥ 1` these are the subgroups with `Γ_g(N) ≤ Γ ≤ Γ_g`. The
+bound `Γ ≤ Γ_g` is needed: a subgroup of `Sp_{2g}(ℝ)` containing `Γ_g(N)` need not be
+commensurable with `Γ_g`. -/
+theorem isArithmetic_of_map_Gamma_le {S : Type*} [CommRing S] [Finite S] {f : ℤ →+* S}
+    {Γ : Subgroup (GLSymplectic l ℝ)} (hf : (Gamma l f).map (map l (Int.castRingHom ℝ)) ≤ Γ)
     (hΓ : Γ ≤ siegelModularGroup l) : IsArithmetic Γ := by
   rw [← Subgroup.map_comap_eq_self hΓ, isArithmetic_map_iff_finiteIndex]
-  exact Subgroup.finiteIndex_of_le (Subgroup.map_le_iff_le_comap.1 hN)
+  exact Subgroup.finiteIndex_of_le (Subgroup.map_le_iff_le_comap.1 hf)
 
 /-! ### Translation lattices -/
 
-/-- The **translation lattice** `L_Γ` of a subgroup `Γ` of `Sp_{2g}(ℝ)`: the real matrices `S`
+/-- The **translation group** `L_Γ` of a subgroup `Γ` of `Sp_{2g}(ℝ)`: the real matrices `S`
 whose translation `n(S) = (1 S; 0 1)` lies in `Γ`. Since `n(S) n(T) = n(S + T)`, it is an additive
 subgroup. Its elements are symmetric (`TauCeti.GLSymplectic.isSymm_of_mem_translationLattice`);
 a form invariant under `Γ` is periodic under `τ ↦ τ + S` for `S ∈ L_Γ`, which indexes its
-Fourier expansion. This is the analogue of Mathlib's degree-one `Subgroup.strictPeriods`. -/
+Fourier expansion. For arithmetic `Γ` it is a lattice in the symmetric real matrices, which is not
+proved here; the name follows that case. This is the analogue of Mathlib's degree-one
+`Subgroup.strictPeriods`. -/
 def translationLattice (Γ : Subgroup (GLSymplectic l ℝ)) : AddSubgroup (Matrix l l ℝ) where
   carrier := {S | ∃ γ ∈ Γ, ((γ : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) = fromBlocks 1 S 0 1}
   add_mem' := by
@@ -283,7 +187,7 @@ def translationLattice (Γ : Subgroup (GLSymplectic l ℝ)) : AddSubgroup (Matri
     rw [fromBlocks_multiply]
     simp
 
-/-- Membership in the translation lattice: `n(S) = (1 S; 0 1)` lies in `Γ`. -/
+/-- Membership in the translation lattice: some element of `Γ` has matrix `(1 S; 0 1)`. -/
 theorem mem_translationLattice_iff {Γ : Subgroup (GLSymplectic l ℝ)} {S : Matrix l l ℝ} :
     S ∈ translationLattice Γ ↔
       ∃ γ ∈ Γ, ((γ : GL (l ⊕ l) ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) = fromBlocks 1 S 0 1 :=
@@ -303,84 +207,75 @@ theorem isSymm_of_mem_translationLattice {Γ : Subgroup (GLSymplectic l ℝ)} {S
   rw [hγS, SymplecticGroup.fromBlocks_mem_iff] at h
   exact IsSymm.ext_iff.2 fun i j ↦ by simpa using (congrFun (congrFun h.2.1 j) i).symm
 
-/-- The integral translation `n(T) = (1 T; 0 1)` for a symmetric integral matrix `T`. -/
-private def translationInt (T : Matrix l l ℤ) (hT : T.IsSymm) : GLSymplectic l ℤ :=
-  ⟨ofSymplecticGroup l ℤ ⟨fromBlocks 1 T 0 1, SymplecticGroup.fromBlocks_upper_mem hT⟩,
-    ofSymplecticGroup_mem l ℤ _⟩
-
-/-- The underlying matrix of `n(T)` is `(1 T; 0 1)`. -/
-private theorem coe_translationInt (T : Matrix l l ℤ) (hT : T.IsSymm) :
-    ((translationInt T hT : GL (l ⊕ l) ℤ) : Matrix (l ⊕ l) (l ⊕ l) ℤ) = fromBlocks 1 T 0 1 :=
-  coe_ofSymplecticGroup l ℤ _
-
-/-- The real image of `n(T)` is `(1 T; 0 1)` with `T` read as a real matrix. -/
-private theorem coe_map_translationInt (T : Matrix l l ℤ) (hT : T.IsSymm) :
-    ((map l (Int.castRingHom ℝ) (translationInt T hT) : GL (l ⊕ l) ℝ) :
-        Matrix (l ⊕ l) (l ⊕ l) ℝ) = fromBlocks 1 (T.map ((↑) : ℤ → ℝ)) 0 1 := by
-  rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply,
-    coe_translationInt, fromBlocks_map]
-  simp
-
-omit [Fintype l] in
-/-- An integral matrix whose real image is a translation `(1 S; 0 1)` is the integral
-translation by its upper-right block, and that block has real image `S`. -/
-private theorem eq_fromBlocks_of_map_eq {M : Matrix (l ⊕ l) (l ⊕ l) ℤ} {S : Matrix l l ℝ}
-    (h : M.map ((↑) : ℤ → ℝ) = fromBlocks 1 S 0 1) :
-    M = fromBlocks 1 M.toBlocks₁₂ 0 1 ∧ M.toBlocks₁₂.map ((↑) : ℤ → ℝ) = S := by
-  have hS : M.toBlocks₁₂.map ((↑) : ℤ → ℝ) = S := by
-    rw [← toBlocks₁₂_map, h, toBlocks_fromBlocks₁₂]
-  refine ⟨Matrix.map_injective (f := ((↑) : ℤ → ℝ)) Int.cast_injective ?_, hS⟩
-  beta_reduce
-  rw [h, fromBlocks_map, hS]
-  simp
+/-- Membership in the translation lattice, through the translation element: `S ∈ L_Γ` exactly
+when `S` is symmetric and `n(S) ∈ Γ`. -/
+theorem mem_translationLattice_iff_upperUnipotent_mem {Γ : Subgroup (GLSymplectic l ℝ)}
+    {S : Matrix l l ℝ} :
+    S ∈ translationLattice Γ ↔ ∃ hS : S.IsSymm, upperUnipotent S hS ∈ Γ := by
+  refine ⟨fun h ↦ ⟨isSymm_of_mem_translationLattice h, ?_⟩, fun ⟨hS, h⟩ ↦
+    ⟨_, h, coe_upperUnipotent S hS⟩⟩
+  obtain ⟨γ, hγ, hγS⟩ := h
+  convert hγ
+  exact Subtype.ext <| Units.ext <| (coe_upperUnipotent _ _).trans hγS.symm
 
 /-- The translation lattice of the image of a subgroup `Γ` of `Sp_{2g}(ℤ)` consists of the real
 images of the symmetric integral matrices `T` with `n(T) ∈ Γ`. -/
 private theorem mem_translationLattice_map_iff {Γ : Subgroup (GLSymplectic l ℤ)}
     {S : Matrix l l ℝ} :
     S ∈ translationLattice (Γ.map (map l (Int.castRingHom ℝ))) ↔
-      ∃ (T : Matrix l l ℤ) (hT : T.IsSymm), translationInt T hT ∈ Γ ∧
+      ∃ (T : Matrix l l ℤ) (hT : T.IsSymm), upperUnipotent T hT ∈ Γ ∧
         T.map ((↑) : ℤ → ℝ) = S := by
   constructor
   · intro hS
     obtain ⟨-, ⟨M, hMΓ, rfl⟩, hM⟩ := id hS
-    rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply] at hM
-    obtain ⟨hMT, hT⟩ := eq_fromBlocks_of_map_eq hM
+    rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, Int.coe_castRingHom] at hM
+    have hT :
+        ((M : GL (l ⊕ l) ℤ) : Matrix (l ⊕ l) (l ⊕ l) ℤ).toBlocks₁₂.map ((↑) : ℤ → ℝ) = S := by
+      rw [← toBlocks₁₂_map, hM, toBlocks_fromBlocks₁₂]
     have hTsymm : ((M : GL (l ⊕ l) ℤ) : Matrix (l ⊕ l) (l ⊕ l) ℤ).toBlocks₁₂.IsSymm :=
       (isSymm_map_iff (Int.cast_injective (α := ℝ))).1 (hT ▸ isSymm_of_mem_translationLattice hS)
-    have hMeq : translationInt _ hTsymm = M :=
-      Subtype.ext <| Units.ext <| (coe_translationInt _ hTsymm).trans hMT.symm
+    have hMeq : upperUnipotent _ hTsymm = M := by
+      refine map_injective (f := Int.castRingHom ℝ) Int.cast_injective <|
+        Subtype.ext <| Units.ext ?_
+      rw [map_upperUnipotent, coe_upperUnipotent, coe_map,
+        Matrix.GeneralLinearGroup.val_map_apply, Int.coe_castRingHom, hM, hT]
     refine ⟨_, hTsymm, ?_, hT⟩
     rw [hMeq]
     exact hMΓ
   · rintro ⟨T, hT, hTΓ, rfl⟩
-    exact ⟨_, ⟨translationInt T hT, hTΓ, rfl⟩, coe_map_translationInt T hT⟩
+    exact ⟨_, ⟨upperUnipotent T hT, hTΓ, rfl⟩, by
+      rw [map_upperUnipotent, coe_upperUnipotent, Int.coe_castRingHom]⟩
 
 /-- **The translation lattice of the Siegel modular group** is `Sym_g(ℤ)`: the real images of the
 symmetric integral matrices. -/
 theorem mem_translationLattice_siegelModularGroup_iff {S : Matrix l l ℝ} :
     S ∈ translationLattice (siegelModularGroup l) ↔
       ∃ T : Matrix l l ℤ, T.IsSymm ∧ T.map ((↑) : ℤ → ℝ) = S := by
-  rw [siegelModularGroup, MonoidHom.range_eq_map, mem_translationLattice_map_iff]
+  rw [siegelModularGroup_eq_map_top, mem_translationLattice_map_iff]
   exact ⟨fun ⟨T, hT, _, hTS⟩ ↦ ⟨T, hT, hTS⟩, fun ⟨T, hT, hTS⟩ ↦ ⟨T, hT, trivial, hTS⟩⟩
+
+/-- **The translation lattice of `Γ(f)`** for a ring morphism `f` out of `ℤ`: the real images of
+the symmetric integral matrices whose reduction along `f` vanishes. -/
+theorem mem_translationLattice_map_Gamma_iff {R : Type*} [CommRing R] {f : ℤ →+* R}
+    {S : Matrix l l ℝ} :
+    S ∈ translationLattice ((Gamma l f).map (map l (Int.castRingHom ℝ))) ↔
+      ∃ T : Matrix l l ℤ, T.IsSymm ∧ T.map f = 0 ∧ T.map ((↑) : ℤ → ℝ) = S := by
+  rw [mem_translationLattice_map_iff]
+  refine exists_congr fun T ↦ ⟨fun ⟨hT, hTΓ, hTS⟩ ↦ ⟨hT, ?_, hTS⟩, fun ⟨hT, hTf, hTS⟩ ↦
+    ⟨hT, ?_, hTS⟩⟩
+  · rw [mem_Gamma_iff, coe_upperUnipotent, fromBlocks_map, ← fromBlocks_one] at hTΓ
+    simpa using (Matrix.fromBlocks_inj.1 hTΓ).2.1
+  · rw [mem_Gamma_iff, coe_upperUnipotent, fromBlocks_map, hTf]
+    simp
 
 /-- **The translation lattice of `Γ_g(N)`** is `N · Sym_g(ℤ)`: the real images of the symmetric
 integral matrices all of whose entries are divisible by `N`. -/
-theorem mem_translationLattice_map_Gamma_iff {N : ℕ} {S : Matrix l l ℝ} :
+theorem mem_translationLattice_map_Gamma_zmod_iff {N : ℕ} {S : Matrix l l ℝ} :
     S ∈ translationLattice ((Gamma l (Int.castRingHom (ZMod N))).map (map l (Int.castRingHom ℝ))) ↔
       ∃ T : Matrix l l ℤ, T.IsSymm ∧ (∀ i j, (N : ℤ) ∣ T i j) ∧ T.map ((↑) : ℤ → ℝ) = S := by
-  rw [mem_translationLattice_map_iff]
-  refine exists_congr fun T ↦ ⟨fun ⟨hT, hTΓ, hTS⟩ ↦ ⟨hT, ?_, hTS⟩, fun ⟨hT, hTN, hTS⟩ ↦
-    ⟨hT, ?_, hTS⟩⟩
-  · intro i j
-    rw [mem_Gamma_iff, coe_translationInt, fromBlocks_map] at hTΓ
-    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using
-      congrFun (congrFun hTΓ (Sum.inl i)) (Sum.inr j)
-  · rw [mem_Gamma_iff, coe_translationInt, fromBlocks_map]
-    have : (T.map fun x : ℤ ↦ (x : ZMod N)) = 0 := by
-      ext i j
-      simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hTN i j
-    simp [this]
+  rw [mem_translationLattice_map_Gamma_iff]
+  refine exists_congr fun T ↦ and_congr_right' <| and_congr_left' ?_
+  simp [← Matrix.ext_iff, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- **The translation lattice of `Γ₁(f)`** is `Sym_g(ℤ)` for every `f`: integral translations have
 `A = D = 1` and `C = 0`. In particular `Γ₁^{(g)}(N)` has translation lattice `Sym_g(ℤ)`. -/
@@ -390,7 +285,7 @@ theorem translationLattice_map_Gamma1 [Nonempty l] {S : Type*} [CommRing S] (f :
   refine le_antisymm (translationLattice_mono (map_le_siegelModularGroup _)) fun A hA ↦ ?_
   obtain ⟨T, hT, rfl⟩ := mem_translationLattice_siegelModularGroup_iff.1 hA
   refine mem_translationLattice_map_iff.2 ⟨T, hT, ?_, rfl⟩
-  rw [mem_Gamma1_iff, coe_translationInt]
+  rw [mem_Gamma1_iff, coe_upperUnipotent]
   simp
 
 /-- **The translation lattice of `Γ₀(f)`** is `Sym_g(ℤ)` for every `f`. In particular
