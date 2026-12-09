@@ -61,6 +61,9 @@ The passage divides the whole native identity by `δ = [±Γ : Γ]`, which is `1
   representative of the cusp.
 * `TauCeti.ModularForm.geometricOrderAtCusp_mk_of_periodic`: at a regular cusp the geometric
   order is the exponent in `q_h`.
+* `TauCeti.ModularForm.geometricOrderAtCusp_eq_add_of_coe_eq_mul` and
+  `ModularForm.geometricOrderAtCusp_mul`: the geometric order is additive on products of nonzero
+  forms, also at irregular cusps, where it is a halved exponent.
 * `TauCeti.ModularForm.orderAtCuspTranslationOrbit_div_width_eq_geometricOrderAtCusp_div_width`:
   the native order at a cusp translation orbit of width `m` is `m / h` times the geometric order at
   the cusp of width `h` below it.
@@ -182,6 +185,38 @@ section Order
 
 variable [Γ.FiniteIndex] [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
 
+/-- Twice the period at the coset of `±Γ` of `x` is positive. -/
+private lemma two_mul_minimalPeriod_adjoinNegOne_pos (x : 𝒮ℒ) :
+    (0 : ℝ) < 2 * (minimalPeriod (TSL • ·) (QuotientGroup.mk x :
+      𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) : ℝ) :=
+  mul_pos two_pos (mod_cast Nat.pos_of_neZero _)
+
+/-- The coset factor of the coset of `x` is analytic at the cusp in `q_{2h}`, for `h` the period at
+the coset of `±Γ` of `x`. -/
+private lemma analyticAt_cuspFunction_quotientFunc_mk (f : F) (x : 𝒮ℒ) :
+    AnalyticAt ℂ (cuspFunction (2 * (minimalPeriod (TSL • ·) (QuotientGroup.mk x :
+        𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) : ℝ))
+      (quotientFunc f (QuotientGroup.mk x : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ)))
+      0 :=
+  analyticAt_cuspFunction_zero (two_mul_minimalPeriod_adjoinNegOne_pos x)
+    (periodic_quotientFunc_two_mul_minimalPeriod_adjoinNegOne f x)
+    (SlashInvariantForm.mdifferentiable_quotientFunc f _)
+    (SlashInvariantForm.isBoundedAtImInfty_quotientFunc f _)
+
+/-- For a nonzero form, the cusp function of `analyticAt_cuspFunction_quotientFunc_mk` has finite
+order at `0`. -/
+private lemma analyticOrderAt_cuspFunction_quotientFunc_mk_ne_top {f : F}
+    (hf : (⇑f : ℍ → ℂ) ≠ 0) (x : 𝒮ℒ) :
+    analyticOrderAt (cuspFunction (2 * (minimalPeriod (TSL • ·) (QuotientGroup.mk x :
+        𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) : ℝ))
+      (quotientFunc f (QuotientGroup.mk x : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ)))
+      0 ≠ ⊤ :=
+  UpperHalfPlane.analyticOrderAt_cuspFunction_ne_top (two_mul_minimalPeriod_adjoinNegOne_pos x)
+    (periodic_quotientFunc_two_mul_minimalPeriod_adjoinNegOne f x)
+    (SlashInvariantForm.mdifferentiable_quotientFunc f _)
+    (SlashInvariantForm.isBoundedAtImInfty_quotientFunc f _)
+    ((SlashInvariantForm.quotientFunc_eq_zero_iff _).not.mpr hf)
+
 /-- The order of the coset factor of a coset `q` of `Γ`, read in `q_{2h}` for `h` the period at the
 coset of `±Γ` below `q`. It is twice the geometric order at the cusp of `q`
 (`doubleWidthOrder_eq_two_mul_geometricOrderAtCusp`). -/
@@ -260,15 +295,7 @@ private lemma doubleWidthOrder_neg_one_mul (f : F) (x : 𝒮ℒ) :
         inv_mul_cancel]
     rw [this]
     exact Subgroup.neg_one_mem_adjoinNegOne _
-  have hpos : (0 : ℝ) < 2 * (minimalPeriod (TSL • ·) (QuotientGroup.mk x :
-      𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) : ℝ) := by
-    have : 0 < minimalPeriod (TSL • ·) (QuotientGroup.mk x :
-        𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) := Nat.pos_of_neZero _
-    positivity
-  have hana := analyticAt_cuspFunction_zero hpos
-    (periodic_quotientFunc_two_mul_minimalPeriod_adjoinNegOne f x)
-    (SlashInvariantForm.mdifferentiable_quotientFunc f _)
-    (SlashInvariantForm.isBoundedAtImInfty_quotientFunc f _)
+  have hana := analyticAt_cuspFunction_quotientFunc_mk f x
   rw [doubleWidthOrder, doubleWidthOrder, Subgroup.quotientMapOfLE_apply_mk,
     Subgroup.quotientMapOfLE_apply_mk, hπ]
   rw [_root_.SlashInvariantForm.quotientFunc_mk] at hana ⊢
@@ -367,6 +394,50 @@ theorem geometricOrderAtCusp_mk_of_periodic (f : F) (x : 𝒮ℒ)
   rw [_root_.SlashInvariantForm.quotientFunc_mk] at hbdd hmdiff
   rw [geometricOrderAtCusp_mk,
     orderAtCusp_eq_qExpansionOrderAtCusp (mod_cast Nat.pos_of_neZero _) hper hbdd hmdiff]
+
+section Mul
+
+variable {F₁ F₂ F₃ : Type*} [FunLike F₁ ℍ ℂ] [FunLike F₂ ℍ ℂ] [FunLike F₃ ℍ ℂ] {k₁ k₂ : ℤ}
+
+/-- **The geometric order is additive on products of nonzero forms**: if `fg`, of weight
+`k₁ + k₂`, agrees with the product of nonzero modular forms `f` and `g` of weights `k₁` and `k₂`,
+then its geometric order at every cusp of `Γ` is the sum of theirs. At an irregular cusp each
+order is half an exponent in `q_{2h}`, which is odd for a factor of odd weight. -/
+theorem geometricOrderAtCusp_eq_add_of_coe_eq_mul
+    [ModularFormClass F₁ (Γ : Subgroup (GL (Fin 2) ℝ)) k₁]
+    [ModularFormClass F₂ (Γ : Subgroup (GL (Fin 2) ℝ)) k₂]
+    [SlashInvariantFormClass F₃ (Γ : Subgroup (GL (Fin 2) ℝ)) (k₁ + k₂)] {f : F₁} {g : F₂}
+    {fg : F₃} (hfg : (⇑fg : ℍ → ℂ) = ⇑f * ⇑g) (hf : (⇑f : ℍ → ℂ) ≠ 0)
+    (hg : (⇑g : ℍ → ℂ) ≠ 0) (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
+    geometricOrderAtCusp fg c = geometricOrderAtCusp f c + geometricOrderAtCusp g c := by
+  have hw : (cuspTranslationOrbitWidth c : ℝ) = minimalPeriod (TSL • ·)
+      (QuotientGroup.mk c.out.out :
+        𝒮ℒ ⧸ (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) := by
+    rw [QuotientGroup.out_eq', ← cuspTranslationOrbitWidth_mk, Quotient.out_eq]
+  have hmul : quotientFunc fg
+      (QuotientGroup.mk c.out.out : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) =
+        quotientFunc f (QuotientGroup.mk c.out.out) *
+          quotientFunc g (QuotientGroup.mk c.out.out) := by
+    rw [_root_.SlashInvariantForm.quotientFunc_mk, _root_.SlashInvariantForm.quotientFunc_mk,
+      _root_.SlashInvariantForm.quotientFunc_mk, hfg, _root_.ModularForm.mul_slash,
+      Subgroup.HasDetPlusMinusOne.abs_det (inv_mem c.out.out.property), one_smul]
+  rw [geometricOrderAtCusp, geometricOrderAtCusp, geometricOrderAtCusp, hmul, hw]
+  exact orderAtCusp_mul (analyticAt_cuspFunction_quotientFunc_mk f _)
+    (analyticAt_cuspFunction_quotientFunc_mk g _)
+    (analyticOrderAt_cuspFunction_quotientFunc_mk_ne_top hf _)
+    (analyticOrderAt_cuspFunction_quotientFunc_mk_ne_top hg _)
+
+/-- **The geometric order is additive on products of nonzero modular forms**: the geometric order
+of `f.mul g` at every cusp of `Γ` is the sum of those of `f` and `g`. -/
+theorem _root_.ModularForm.geometricOrderAtCusp_mul
+    (f : _root_.ModularForm (Γ : Subgroup (GL (Fin 2) ℝ)) k₁)
+    (g : _root_.ModularForm (Γ : Subgroup (GL (Fin 2) ℝ)) k₂) (hf : f ≠ 0) (hg : g ≠ 0)
+    (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
+    geometricOrderAtCusp (f.mul g) c = geometricOrderAtCusp f c + geometricOrderAtCusp g c :=
+  geometricOrderAtCusp_eq_add_of_coe_eq_mul (_root_.ModularForm.coe_mul f g)
+    (FunLike.coe_zero_iff.not.mpr hf) (FunLike.coe_zero_iff.not.mpr hg) c
+
+end Mul
 
 /-- Per unit of width, the order at a cusp translation orbit of `Γ` is the geometric order at the
 cusp below it, read at a coset `q` of `Γ`
