@@ -43,8 +43,8 @@ collinear, so no configuration satisfies the hypotheses.
 
 ## References
 
-* R. Schultz, *Essential Concepts of Projective Geometry*, Theorem V.19.
-* R. Hartshorne, *Foundations of Projective Geometry*, Theorem 6.9.
+* R. Schultz, *Essential Concepts of Projective Geometry*, Theorem V.19, p. 100.
+* R. Hartshorne, *Foundations of Projective Geometry*, Theorem 6.9, p. 47, and axiom P6, p. 37.
 -/
 
 public section
@@ -385,11 +385,13 @@ private theorem PappusConfig.isCollinear_of_mem {P : ℙ K V}
         (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) hP)
         hAC'.symm hA'C.symm hBC'.symm hB'C.symm)
 
-/-- The lines `AB` and `A'B'` meet: the vector `s • a - t' • b` of the line `AB` is
-`s' • a' - t • b'`, where `s • a + t • b'` and `s' • a' + t' • b` represent `X`. -/
+/-- When the points of each triple are distinct and the meet `X` exists, the lines `ABC` and
+`A'B'C'` have a common point. -/
 private theorem PappusConfig.exists_meet (h : PappusConfig A B C A' B' C' X Y Z)
     (hAB : A ≠ B) (hA'B' : A' ≠ B') (hAB' : A ≠ B') (hA'B : A' ≠ B) :
     ∃ P, IsCollinear {A, B, C, P} ∧ IsCollinear {A', B', C', P} := by
+  -- If `s • a + t • b'` and `s' • a' + t' • b` represent `X`, the common point is the point of
+  -- `s • a - t' • b = s' • a' - t • b'`.
   obtain ⟨s, t, hst⟩ := Submodule.mem_span_pair.1 ((rep_mem_span_pair_iff_submodule_le _ _ _).2
     ((isCollinear_triple_iff_submodule_le_sup hAB').1 h.colX))
   obtain ⟨s', t', hst'⟩ := Submodule.mem_span_pair.1 ((rep_mem_span_pair_iff_submodule_le _ _ _).2
@@ -532,7 +534,8 @@ theorem isPappian_iff :
     obtain ⟨⟨a, b, hab⟩, hV⟩ := hc
     exact not_isPappian_of_mul_ne_mul hab hV h
   · rintro (hK | hV)
-    · let : Field K := { ‹DivisionRing K› with mul_comm := hK }
+    · -- This `Field` structure restricts to the given `DivisionRing` structure (structure eta).
+      let : Field K := { ‹DivisionRing K› with mul_comm := hK }
       exact isPappian K V
     · exact isPappian_of_rank_le_two hV
 
