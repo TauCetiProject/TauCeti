@@ -12,6 +12,7 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.FloorPow
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # The upper half of the Hartman–Wintner law of the iterated logarithm
@@ -180,31 +181,6 @@ private theorem summable_measureReal_exists_partialSum_ge (h_indep : iIndepFun X
     _ ≥ -(c ^ 2 / D * (⌊θ ^ j⌋₊ / ⌊θ ^ (j + 1)⌋₊) * log (log ⌊θ ^ j⌋₊)) := by
       gcongr
 
-/-- Let `n` be monotone and unbounded and `a` monotone. If, for all large `j`, no `S k` with
-`k ≤ n (j + 1)` reaches `c * a (n j)`, then `S m ≤ c * a m` for all large `m`: such an `m` lies in
-a block `n j < m ≤ n (j + 1)` with `j` large, and `c * a (n j) ≤ c * a m`. -/
-private theorem eventually_le_of_eventually_not_exists_ge {n : ℕ → ℕ} (hn_mono : Monotone n)
-    (hn_tendsto : Tendsto n atTop atTop) {a S : ℕ → ℝ} (ha : Monotone a) {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ᶠ j in atTop, ¬∃ k ≤ n (j + 1), c * a (n j) ≤ S k) :
-    ∀ᶠ m in atTop, S m ≤ c * a m := by
-  obtain ⟨J, hJ⟩ := eventually_atTop.1 h
-  filter_upwards [eventually_gt_atTop (n J)] with m hm
-  by_contra hlt
-  -- `j + 1` is the first index with `m ≤ n (j + 1)`.
-  have hex : ∃ i, m ≤ n i := (hn_tendsto.eventually_ge_atTop m).exists
-  obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := by
-    refine Nat.exists_eq_add_one.2 (Nat.pos_of_ne_zero fun h0 ↦ ?_)
-    have h := Nat.find_spec hex
-    rw [h0] at h
-    exact absurd ((h.trans (hn_mono (Nat.zero_le J))).trans_lt hm) (lt_irrefl _)
-  have hmj : m ≤ n (j + 1) := hj ▸ Nat.find_spec hex
-  have hjm : n j < m := not_le.1 (Nat.find_min hex (by omega))
-  have hJj : J ≤ j := by
-    by_contra h
-    exact absurd ((hmj.trans (hn_mono (Nat.succ_le_of_lt (not_le.1 h)))).trans_lt hm)
-      (lt_irrefl _)
-  exact hJ j hJj ⟨m, hmj, (mul_le_mul_of_nonneg_left (ha hjm.le) hc).trans (not_le.1 hlt).le⟩
-
 /-- **Kolmogorov's upper bound for bounded summands.** Let `X` be an independent family of
 square-integrable real random variables with mean `0` and `E[X k ^ 2] ≤ v`, and suppose that for
 large `n` every `X k` with `k < n` is almost surely at most `η * √(n / log (log n))`, where
@@ -251,9 +227,11 @@ theorem ae_eventually_sum_le_mul_sqrt_two_mul_log_log (h_indep : iIndepFun X P)
     simpa only [mul_assoc, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)] using
       mul_le_mul_of_nonneg_left (TauCeti.monotone_sqrt_mul_log_log hmn) (sqrt_nonneg 2)
   filter_upwards [hBC] with ω hω
-  simpa only [partialSum_apply] using eventually_le_of_eventually_not_exists_ge
-    (fun i j hij ↦ Nat.floor_le_floor (pow_le_pow_right₀ hθ.le hij))
-    (tendsto_nat_floor_atTop.comp (tendsto_pow_atTop_atTop_of_one_lt hθ)) ha hc.le hω
+  refine (TauCeti.eventually_lt_of_eventually_forall_mem_Ioc_lt
+    (tendsto_nat_floor_atTop.comp (tendsto_pow_atTop_atTop_of_one_lt hθ))
+    (fun _ _ hmn ↦ mul_le_mul_of_nonneg_left (ha hmn) hc.le)
+    (hω.mono fun j hj k hk ↦ not_le.1 fun hk' ↦ hj ⟨k, hk.2, hk'⟩)).mono fun m hm ↦ ?_
+  simpa only [partialSum_apply] using hm.le
 
 end ProbabilityTheory.iIndepFun
 

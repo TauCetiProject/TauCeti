@@ -15,8 +15,9 @@ import Mathlib.Analysis.SpecificLimits.FloorPow
 
 For `c > 1`, the integer parts `⌊c ^ j⌋₊` of a geometric sequence are the block endpoints of
 blocking arguments such as Kolmogorov's proof of the law of the iterated logarithm. This file
-records how they grow: consecutive terms have ratio tending to `c`, and `log ⌊c ^ j⌋₊` grows
-linearly in `j` at rate `log c`. It complements Mathlib's
+records how they grow: consecutive terms have ratio tending to `c`, and `log ⌊c ^ j⌋₊`
+is eventually at least `j * a` for every `a < log c`, so it grows at least linearly in `j` with any
+rate below `log c`. It complements Mathlib's
 `Mathlib.Analysis.SpecificLimits.FloorPow`.
 
 ## Main results
@@ -51,7 +52,7 @@ theorem tendsto_nat_floor_pow_div_nat_floor_pow_succ {c : ℝ} (hc : 1 < c) :
   ring
 
 /-- For `c > 1` and `a < log c`, eventually `j * a ≤ log ⌊c ^ j⌋₊`: the logarithms of the integer
-parts of a geometric sequence grow linearly at rate `log c`. -/
+parts of a geometric sequence grow at least linearly with any rate below `log c`. -/
 theorem eventually_mul_le_log_nat_floor_pow {c a : ℝ} (hc : 1 < c) (ha : a < log c) :
     ∀ᶠ j : ℕ in atTop, (j : ℝ) * a ≤ log ⌊c ^ j⌋₊ := by
   have h1 : 0 < 1 - c⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hc)
