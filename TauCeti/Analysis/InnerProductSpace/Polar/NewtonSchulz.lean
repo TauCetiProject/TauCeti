@@ -73,6 +73,9 @@ Newton–Schulz iterations therefore converge to the polar factor of `A`.
 * `TauCeti.traceInner_oddStep_iterate`: the alignment `⟪(oddStep c)^[k] X, X⟫` of the iterates.
 * `TauCeti.tendsto_oddStep_iterate`: convergence of the iterates to the polar factor when the
   scalar orbits of the nonzero singular values converge to `1`.
+* `TauCeti.tendsto_oddStep_cubicCoeffs_iterate`, `TauCeti.tendsto_oddStep_quinticCoeffs_iterate`:
+  convergence of the cubic and quintic Newton–Schulz iterations from any start whose singular
+  values are below `√3`, respectively at most `1`.
 * `TauCeti.tendsto_oddStep_cubicCoeffs_iterate_frobenius_inv_smul`,
   `TauCeti.tendsto_oddStep_quinticCoeffs_iterate_frobenius_inv_smul`: convergence of the cubic
   and quintic Newton–Schulz iterations from the Frobenius normalization.
@@ -295,31 +298,50 @@ theorem tendsto_oddStep_iterate {n : ℕ} (c : Fin n → ℝ) (X : E →ₗ[𝕜
       ((X.singularValues_pos_iff_lt_finrank_range).1 ((X.singularValues_pos_iff_ne_zero i).2 hi)))
 
 open Filter Topology in
-/-- **Convergence of the cubic Newton–Schulz iteration.** Started at the Frobenius normalization
-`‖A‖_F⁻¹ A`, whose nonzero singular values lie in `(0, 1]`, the cubic Newton–Schulz iterates
-converge to the polar factor of `A`. -/
+/-- **Convergence of the cubic Newton–Schulz iteration.** If every singular value of `X` is below
+`√3`, the cubic Newton–Schulz iterates `(oddStep cubicCoeffs)^[k] X` converge to the polar
+factor of `X`. -/
+theorem tendsto_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜] F)
+    (h : ∀ i, X.singularValues i < √3) :
+    Tendsto (fun k ↦ toContinuousLinearMap ((oddStep cubicCoeffs)^[k] X)) atTop
+      (𝓝 (toContinuousLinearMap X.polarFactor)) :=
+  tendsto_oddStep_iterate _ _ fun i hi ↦ tendsto_cubic_iterate
+    ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩
+
+open Filter Topology in
+/-- **Convergence of the quintic Newton–Schulz iteration.** If every singular value of `X` is at
+most `1`, the quintic Newton–Schulz iterates `(oddStep quinticCoeffs)^[k] X` converge to the
+polar factor of `X`. -/
+theorem tendsto_oddStep_quinticCoeffs_iterate (X : E →ₗ[𝕜] F)
+    (h : ∀ i, X.singularValues i ≤ 1) :
+    Tendsto (fun k ↦ toContinuousLinearMap ((oddStep quinticCoeffs)^[k] X)) atTop
+      (𝓝 (toContinuousLinearMap X.polarFactor)) :=
+  tendsto_oddStep_iterate _ _ fun i hi ↦ tendsto_quintic_iterate
+    ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩
+
+open Filter Topology in
+/-- **Convergence of the cubic Newton–Schulz iteration from the Frobenius normalization.**
+Started at `‖A‖_F⁻¹ A`, whose nonzero singular values lie in `(0, 1]`, the cubic Newton–Schulz
+iterates converge to the polar factor of `A`. -/
 theorem tendsto_oddStep_cubicCoeffs_iterate_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
     Tendsto (fun k ↦ toContinuousLinearMap ((oddStep cubicCoeffs)^[k]
         ((((UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A))) atTop
       (𝓝 (toContinuousLinearMap A.polarFactor)) := by
   rw [← A.polarFactor_frobenius_inv_smul]
-  refine tendsto_oddStep_iterate _ _ fun i hi ↦ tendsto_cubic_iterate ⟨?_, ?_⟩
-  · exact lt_of_le_of_ne (singularValues_nonneg _ _) (Ne.symm hi)
-  · exact (singularValues_frobenius_inv_smul_le_one A i).trans_lt
+  exact tendsto_oddStep_cubicCoeffs_iterate _ fun i ↦
+    (singularValues_frobenius_inv_smul_le_one A i).trans_lt
       (Real.lt_sqrt zero_le_one |>.2 (by norm_num))
 
 open Filter Topology in
-/-- **Convergence of the quintic Newton–Schulz iteration.** Started at the Frobenius
-normalization `‖A‖_F⁻¹ A`, whose nonzero singular values lie in `(0, 1]`, the quintic
+/-- **Convergence of the quintic Newton–Schulz iteration from the Frobenius normalization.**
+Started at `‖A‖_F⁻¹ A`, whose nonzero singular values lie in `(0, 1]`, the quintic
 Newton–Schulz iterates converge to the polar factor of `A`. -/
 theorem tendsto_oddStep_quinticCoeffs_iterate_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
     Tendsto (fun k ↦ toContinuousLinearMap ((oddStep quinticCoeffs)^[k]
         ((((UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A))) atTop
       (𝓝 (toContinuousLinearMap A.polarFactor)) := by
   rw [← A.polarFactor_frobenius_inv_smul]
-  exact tendsto_oddStep_iterate _ _ fun i hi ↦ tendsto_quintic_iterate
-    ⟨lt_of_le_of_ne (singularValues_nonneg _ _) (Ne.symm hi),
-      singularValues_frobenius_inv_smul_le_one A i⟩
+  exact tendsto_oddStep_quinticCoeffs_iterate _ (singularValues_frobenius_inv_smul_le_one A)
 
 /-! ### The Muon direction -/
 

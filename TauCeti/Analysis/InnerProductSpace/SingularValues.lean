@@ -511,12 +511,17 @@ theorem leftSingularVector_eq_zero_iff {i : Fin (finrank 𝕜 E)} :
   rw [← inner_self_eq_zero (𝕜 := 𝕜), inner_leftSingularVector]
   simp
 
+/-- A left singular vector with nonzero singular value is a unit vector. -/
+theorem norm_leftSingularVector {i : Fin (finrank 𝕜 E)} (hi : A.singularValues i ≠ 0) :
+    ‖A.leftSingularVector i‖ = 1 :=
+  A.orthonormal_leftSingularVector.1 ⟨i, hi⟩
+
 /-- A left singular vector has norm at most one: it is a unit vector when its singular value is
 nonzero and zero otherwise. -/
 theorem norm_leftSingularVector_le_one (i : Fin (finrank 𝕜 E)) : ‖A.leftSingularVector i‖ ≤ 1 := by
   by_cases hσ : A.singularValues i = 0
   · simp [(A.leftSingularVector_eq_zero_iff).mpr hσ]
-  · exact (A.orthonormal_leftSingularVector.1 ⟨i, hσ⟩).le
+  · exact (A.norm_leftSingularVector hσ).le
 
 /-- **Bessel's inequality** for the left singular vectors: `∑ᵢ ‖⟪uᵢ, x⟫‖² ≤ ‖x‖²`. The vectors at
 the vanishing singular values are zero, so the orthonormal subfamily carries the whole sum. -/

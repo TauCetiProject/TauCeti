@@ -89,7 +89,7 @@ theorem norm_polarFactor_comp_cfc_rightSingularBasis {i : Fin (finrank 𝕜 E)}
     ‖(X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) (X.rightSingularBasis i)‖ =
       |f (X.singularValues i)| := by
   rw [polarFactor_comp_cfc_rightSingularBasis, norm_smul, RCLike.norm_ofReal,
-    show ‖X.leftSingularVector i‖ = 1 from X.orthonormal_leftSingularVector.1 ⟨i, hi⟩, mul_one]
+    X.norm_leftSingularVector hi, mul_one]
 
 /-- Replacing the value of `f` at `0` by `0` does not change `U f(|X|)`. -/
 private theorem polarFactor_comp_cfc_eq_ite :
@@ -103,10 +103,8 @@ theorem norm_polarFactor_comp_cfc_apply_le {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ i, X.singularValues i ≠ 0 → |f (X.singularValues i)| ≤ C) (x : E) :
     ‖(X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) x‖ ≤ C * ‖x‖ := by
   rw [X.polarFactor_comp_cfc_eq_ite f, comp_apply]
-  have hU (y : E) : ‖X.polarFactor y‖ ≤ ‖y‖ := by
-    simpa using ((toContinuousLinearMap X.polarFactor).le_of_opNorm_le
-      (by simpa using X.opNorm_polarFactor_le_one) y).trans_eq (one_mul _)
-  refine (hU _).trans (X.isSymmetric_operatorAbs.norm_cfc_apply_le _ (fun μ hμ ↦ ?_) x)
+  refine (X.norm_polarFactor_apply_le _).trans
+    (X.isSymmetric_operatorAbs.norm_cfc_apply_le _ (fun μ hμ ↦ ?_) x)
   obtain ⟨i, rfl⟩ := X.exists_singularValues_eq_of_hasEigenvalue_operatorAbs hμ
   split_ifs with h0
   · simpa using hC
@@ -123,13 +121,10 @@ theorem opNorm_polarFactor_comp_cfc_le_iff {C : ℝ} (hC : 0 ≤ C) :
         X.finrank_range_le
     have hv := X.norm_polarFactor_comp_cfc_rightSingularBasis f (i := ⟨i, hiE⟩) hi
     rw [← hv]
-    refine le_trans ?_ hle
-    simpa [opNorm_apply] using
-      (toContinuousLinearMap (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f)).le_opNorm
-        (X.rightSingularBasis ⟨i, hiE⟩)
-  · rw [opNorm_apply]
-    exact ContinuousLinearMap.opNorm_le_bound _ hC fun x ↦ by
-      simpa using X.norm_polarFactor_comp_cfc_apply_le f hC h x
+    refine (norm_apply_le_opNorm_mul _ _).trans ?_
+    rw [OrthonormalBasis.norm_eq_one, mul_one]
+    exact hle
+  · exact opNorm_le_bound _ hC (X.norm_polarFactor_comp_cfc_apply_le f hC h)
 
 /-- **The operator norm of `U f(|X|)`** is the largest value of `|f(σᵢ)|` over the nonzero
 singular values `σ₀, …, σ_{r-1}` of `X`, and `0` when `X = 0`. -/
@@ -182,8 +177,7 @@ theorem traceInner_polarFactor_comp_cfc :
       inner_smul_right, RCLike.conj_ofReal]
     by_cases hσ : X.singularValues i = 0
     · simp [hσ]
-    · rw [inner_self_eq_norm_sq_to_K,
-        show ‖X.leftSingularVector i‖ = 1 from X.orthonormal_leftSingularVector.1 ⟨i, hσ⟩]
+    · rw [inner_self_eq_norm_sq_to_K, X.norm_leftSingularVector hσ]
       simp only [RCLike.ofReal_one, one_pow, mul_one, ← RCLike.ofReal_mul, RCLike.ofReal_re]
       ring
   rw [traceInner_def, trace_adjoint_comp_eq_sum_inner X.rightSingularBasis, map_sum]
