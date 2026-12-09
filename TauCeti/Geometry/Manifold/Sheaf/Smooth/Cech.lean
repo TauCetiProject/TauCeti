@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
-public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Basic
@@ -46,10 +45,9 @@ applies. In cochain terms this is the classical contracting homotopy
   for every open cover.
 * `TauCeti.smoothSheafModule.isZero_cechCohomology_obj_succ`: the Čech cohomology of the sheaf of
   smooth functions vanishes in every positive degree.
-* `TauCeti.smoothSheafModule.forget₂Iso`: with its scalars forgotten, the sheaf of smooth
-  `V`-valued functions is Mathlib's sheaf of abelian groups `smoothSheafAddCommGroup`.
-* `TauCeti.smoothSheafAddCommGroup.isZero_homology_cechComplex_succ`: hence the Čech complex of
-  `smoothSheafAddCommGroup` for any open cover has no cohomology in positive degrees.
+* `TauCeti.smoothSheafAddCommGroup.isZero_homology_cechComplex_succ`: the Čech complex of Mathlib's
+  sheaf of abelian groups `smoothSheafAddCommGroup` for any open cover has no cohomology in
+  positive degrees, transported along `TauCeti.smoothSheafModule.forget₂Iso`.
 
 ## References
 
@@ -320,59 +318,6 @@ theorem isZero_cechCohomology_obj_succ (n : ℕ) :
 end smoothSheafModule
 
 /-! ### The sheaf of abelian groups of smooth functions -/
-
-namespace smoothSheafModule
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
-  (I : ModelWithCorners ℝ E H) (M : Type u) [TopologicalSpace M] [ChartedSpace H M]
-  (V : Type u) [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The sheaf `smoothSheafModule I M ℝ V` of real vector spaces of smooth `V`-valued functions,
-with its scalar multiplication forgotten, is the presheaf underlying Mathlib's sheaf of abelian
-groups `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V` of smooth `V`-valued functions: both have the smooth
-functions `U → V` as sections and restriction of functions as restriction maps. -/
-def forget₂Iso :
-    (smoothSheafModule I M ℝ V).obj ⋙ forget₂ (ModuleCat.{u} ℝ) AddCommGrpCat.{u} ≅
-      (smoothSheafAddCommGroup I 𝓘(ℝ, V) M V).obj :=
-  NatIso.ofComponents
-    (fun U ↦ AddEquiv.toAddCommGrpIso
-      { toFun f := (⟨(sectionsEquiv I ℝ V U.unop f).val,
-          mem_smoothSections_iff.1 (sectionsEquiv I ℝ V U.unop f).property⟩ :
-            C^∞⟮I, U.unop; 𝓘(ℝ, V), V⟯)
-        invFun g := (sectionsEquiv I ℝ V U.unop).symm
-          ⟨g.val, mem_smoothSections_iff.2 (smoothSheaf.contMDiff_section g)⟩
-        left_inv f := (congrArg _ (Subtype.coe_eta _ _)).trans
-          ((sectionsEquiv I ℝ V U.unop).symm_apply_apply f)
-        right_inv g := ContMDiffMap.ext fun x ↦
-          congrFun (congrArg Subtype.val ((sectionsEquiv I ℝ V U.unop).apply_symm_apply _)) x
-        map_add' a b := ContMDiffMap.ext fun x ↦
-          congrFun (congrArg Subtype.val (map_add (sectionsEquiv I ℝ V U.unop) a b)) x })
-    fun i ↦ by
-      ext f : 2
-      exact ContMDiffMap.ext fun x ↦ congrFun (sectionsEquiv_map i.unop f) x
-
-variable {I M V}
-
-/-- The isomorphism `forget₂Iso` sends a section of `smoothSheafModule I M ℝ V` to the same
-smooth function. -/
-@[simp]
-theorem forget₂Iso_hom_app_apply {U : Opens (TopCat.of M)}
-    (f : (smoothSheafModule I M ℝ V).obj.obj (op U)) (x : U) :
-    @DFunLike.coe (no_index C^∞⟮I, U; 𝓘(ℝ, V), V⟯) (no_index ↥U) (fun _ ↦ V) _
-        (no_index ((forget₂Iso I M V).hom.app (op U) f)) x =
-      (sectionsEquiv I ℝ V U f).val x :=
-  (rfl)
-
-/-- The inverse of `forget₂Iso` sends a smooth function, as a section of
-`smoothSheafAddCommGroup I 𝓘(ℝ, V) M V`, to the section of `smoothSheafModule I M ℝ V` given by the
-same function. It is meant for `rw`, not `simp`: `simp` rewrites the implicit codomain
-`(F ⋙ forget₂).obj (op U)` of the inverse component, so this left-hand side is not in simp normal
-form. -/
-theorem forget₂Iso_inv_app_apply {U : Opens (TopCat.of M)} (g : C^∞⟮I, U; 𝓘(ℝ, V), V⟯) (x : U) :
-    (sectionsEquiv I ℝ V U ((forget₂Iso I M V).inv.app (op U) g)).val x = g x :=
-  congrFun (congrArg Subtype.val ((sectionsEquiv I ℝ V U).apply_symm_apply _)) x
-
-end smoothSheafModule
 
 namespace smoothSheafAddCommGroup
 
