@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.VacuumProjec
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.LocalInner
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.LinearAlgebra.GeneralizedInverse
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 
@@ -37,7 +37,7 @@ On a pair of translates both sides compose by the same Heisenberg law, so this r
 pairing of the box with one translate, which on both sides is `conj semi(e_{S ∪ conj S} z)` when
 `e_{S ∪ conj S} z` is integral and `0` otherwise.
 
-The operator `Ψ ↦ Ψ·` is defined on all functions, linearly, through a chosen generalized inverse
+The operator `Ψ ↦ Ψ·` is defined on all functions, linearly, through a chosen pseudo-inverse
 of the coefficient map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`; its values off the Schwartz–Bruhat functions
 carry no meaning.
 
