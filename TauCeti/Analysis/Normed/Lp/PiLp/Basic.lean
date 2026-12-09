@@ -34,7 +34,8 @@ coordinate of positive norm has positive `Lᵖ` norm for every `p`
 `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
 (`PiLp.norm_toLp_mul_div_rpow`).
 
-For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
+For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
+(`PiLp.norm_ofLp_le`). In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
