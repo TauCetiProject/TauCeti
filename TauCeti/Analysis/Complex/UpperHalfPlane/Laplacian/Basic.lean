@@ -68,7 +68,7 @@ reflection `J • τ = -conj τ`, which commutes with `Δ`.
   reflection `J • τ = -conj τ`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_smul`: `Δ (f ∘ g) = (Δ f) ∘ g` for every
   `g ∈ GL(2, ℝ)`, and `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_psl_smul` for every
-  `g ∈ PSL(2, ℝ)`, with the regularity transfer `TauCeti.UpperHalfPlane.contDiffAt_comp_psl_smul`.
+  `g ∈ PSL(2, ℝ)`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_fun_sum`: `Δ` of a finite sum of `C²` functions.
 * `TauCeti.UpperHalfPlane.continuous_hyperbolicLaplacian`: `Δ f` is continuous for `f` of class
   `C²` on `ℍ`.
@@ -169,12 +169,6 @@ theorem tsupport_hyperbolicLaplacian_subset (f : ℍ → ℂ) :
     tsupport (hyperbolicLaplacian f) ⊆ tsupport f :=
   closure_minimal (Function.support_subset_iff'.2 fun _ ↦
     hyperbolicLaplacian_eq_zero_of_notMem_tsupport) (isClosed_tsupport f)
-
-/-- A function on `ℍ` that is `Cⁿ` on `ℍ`, read through `ofComplex`, is continuous. -/
-theorem continuous_of_contDiffOn_comp_ofComplex {n : WithTop ℕ∞}
-    (hf : ContDiffOn ℝ n (f ∘ ofComplex) upperHalfPlaneSet) : Continuous f := by
-  have h := hf.continuousOn.comp_continuous continuous_coe fun z ↦ z.im_pos
-  simpa [Function.comp_def, ofComplex_apply] using h
 
 /-- The hyperbolic Laplacian of a function that is `C²` on `ℍ`, read through `ofComplex`, is
 continuous. -/
@@ -457,29 +451,6 @@ end Slash
 section PSL
 
 open scoped MatrixGroups
-
-/-- Read through `ofComplex`, the Möbius transformation of `g ∈ PSL(2, ℝ)` is analytic at every
-point of `ℍ`. -/
-theorem analyticAt_coe_psl_smul_ofComplex (g : PSL(2, ℝ)) (z : ℍ) :
-    AnalyticAt ℂ (fun w ↦ ((g • ofComplex w : ℍ) : ℂ)) z :=
-  DifferentiableOn.analyticAt (fun w hw ↦
-      (Matrix.ProjectiveSpecialLinearGroup.hasStrictDerivAt_coe_smul g
-        ⟨w, hw⟩).hasDerivAt.differentiableAt.differentiableWithinAt)
-    (isOpen_upperHalfPlaneSet.mem_nhds z.im_pos)
-
-/-- If `f` is `Cⁿ` at `g • z`, read through `ofComplex`, then so is `τ ↦ f (g • τ)` at `z`, for
-every `g ∈ PSL(2, ℝ)`. -/
-theorem contDiffAt_comp_psl_smul {n : WithTop ℕ∞} (g : PSL(2, ℝ)) {f : ℍ → ℂ} {z : ℍ}
-    (hf : ContDiffAt ℝ n (f ∘ ofComplex) (g • z : ℍ)) :
-    ContDiffAt ℝ n ((fun τ ↦ f (g • τ)) ∘ ofComplex) z := by
-  have hcomp : (fun τ ↦ f (g • τ)) ∘ ofComplex =
-      (f ∘ ofComplex) ∘ fun w ↦ ((g • ofComplex w : ℍ) : ℂ) := by
-    funext w
-    simp [ofComplex_apply]
-  have hz : ((g • ofComplex (z : ℂ) : ℍ) : ℂ) = ((g • z : ℍ) : ℂ) := by simp
-  rw [hcomp]
-  rw [← hz] at hf
-  exact hf.comp (z : ℂ) ((analyticAt_coe_psl_smul_ofComplex g z).contDiffAt.restrict_scalars ℝ)
 
 /-- **Möbius invariance of the hyperbolic Laplacian for `PSL(2, ℝ)`**: `Δ (f ∘ g) = (Δ f) ∘ g`
 at every point where `f` is `C²`. -/

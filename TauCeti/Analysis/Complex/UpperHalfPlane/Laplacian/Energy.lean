@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
+import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 
@@ -50,8 +51,10 @@ against `dμ` is the right side above, is invariant under every Möbius transfor
   `∫ (Δ f) · conj f dμ` is the real Dirichlet energy `∫ (|∂ₓ f|² + |∂ᵧ f|²) dx dy`.
 * `integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian` (in
   `TauCeti.UpperHalfPlane`): the symmetry `∫ (Δ f) · conj g dμ = ∫ f · conj (Δ g) dμ`.
-* `TauCeti.UpperHalfPlane.im_sq_mul_fderiv_comp_psl_smul`: the Möbius invariance of the Dirichlet
-  integrand.
+* `TauCeti.UpperHalfPlane.dirichletIntegrand`: the hyperbolic Dirichlet integrand, with
+  `TauCeti.UpperHalfPlane.integral_dirichletIntegrand` identifying its invariant integral with the
+  Euclidean Dirichlet pairing and `TauCeti.UpperHalfPlane.dirichletIntegrand_comp_psl_smul` its
+  Möbius invariance.
 -/
 
 public section
@@ -215,78 +218,90 @@ section Conformal
 
 open scoped MatrixGroups
 
-/-- The Euclidean pairing `A 1 · conj (B 1) + A I · conj (B I)` of two `ℝ`-linear maps
-`A, B : ℂ → ℂ` scales by `|c|²` when both are precomposed with multiplication by `c`. -/
-private theorem apply_mul_conj_add_apply_mul_conj_comp_mul (A B : ℂ →L[ℝ] ℂ) (c : ℂ) :
-    A c * conj (B c) + A (I * c) * conj (B (I * c)) =
-      (normSq c : ℂ) * (A 1 * conj (B 1) + A I * conj (B I)) := by
-  obtain ⟨a, b, rfl⟩ : ∃ a b : ℝ, c = a • (1 : ℂ) + b • I :=
-    ⟨c.re, c.im, by apply Complex.ext <;> simp⟩
-  have hIc : I * (a • (1 : ℂ) + b • I) = (-b) • (1 : ℂ) + a • I := by
-    apply Complex.ext <;> simp
-  have hn : (normSq (a • (1 : ℂ) + b • I) : ℂ) = (a : ℂ) ^ 2 + (b : ℂ) ^ 2 := by
-    rw [normSq_apply]
-    simp only [add_re, add_im, smul_re, smul_im, one_re, one_im, Complex.I_re, Complex.I_im,
-      smul_eq_mul]
-    push_cast
-    ring
-  rw [hIc, hn]
-  simp only [map_add, map_smul]
-  simp only [Complex.real_smul, map_mul, conj_ofReal]
-  push_cast
-  ring
+/-- The hyperbolic Dirichlet integrand `y² (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v))` of
+`u, v : ℍ → ℂ`, with derivatives read through `ofComplex`. Its integral against the invariant
+measure is the Euclidean Dirichlet pairing (`TauCeti.UpperHalfPlane.integral_dirichletIntegrand`).
+-/
+@[expose] def dirichletIntegrand (u v : ℍ → ℂ) (z : ℍ) : ℂ :=
+  (z.im : ℂ) ^ 2 * (fderiv ℝ (u ∘ ofComplex) z 1 * conj (fderiv ℝ (v ∘ ofComplex) z 1) +
+    fderiv ℝ (u ∘ ofComplex) z I * conj (fderiv ℝ (v ∘ ofComplex) z I))
 
-/-- The square of the height of `g • z`, for `g ∈ PSL(2, ℝ)`, is the square of the height of `z`
-times `|g'(z)|²`. -/
-private theorem im_smul_sq (g : PSL(2, ℝ)) (z : ℍ) :
-    ((g • z).im : ℂ) ^ 2 = (z.im : ℂ) ^ 2 *
-      (normSq (Matrix.ProjectiveSpecialLinearGroup.smulDeriv g z) : ℂ) := by
-  induction g using QuotientGroup.induction_on with | _ a =>
-  rw [Matrix.SpecialLinearGroup.smulDeriv_coe, pslMk_smul]
-  have hd := denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ a) z
-  have hn : normSq (denom (Matrix.SpecialLinearGroup.mapGL ℝ a) z) ≠ 0 := normSq_eq_zero.not.2 hd
-  have him : (a • z).im = z.im / normSq (denom (Matrix.SpecialLinearGroup.mapGL ℝ a) z) := by
-    have h := UpperHalfPlane.im_smul_eq_div_normSq (Matrix.SpecialLinearGroup.mapGL ℝ a) z
-    simp only [Matrix.SpecialLinearGroup.det_mapGL, Units.val_one, abs_one, one_mul] at h
-    exact h
-  rw [him, map_inv₀, map_pow]
+/-- The Dirichlet integrand of a function of class `C¹` on `ℍ` against a compactly supported one
+of class `C¹` is integrable for the invariant measure. -/
+theorem integrable_dirichletIntegrand {u v : ℍ → ℂ}
+    (hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet)
+    (hv : ContDiffOn ℝ 1 (v ∘ ofComplex) upperHalfPlaneSet) (hvc : HasCompactSupport v) :
+    Integrable (dirichletIntegrand u v) := by
+  have hcont {f : ℍ → ℂ} (hf : ContDiffOn ℝ 1 (f ∘ ofComplex) upperHalfPlaneSet) (e : ℂ) :
+      Continuous fun z : ℍ ↦ fderiv ℝ (f ∘ ofComplex) z e :=
+    ((hf.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).comp_continuous
+      continuous_coe fun z ↦ z.im_pos).clm_apply continuous_const
+  refine Continuous.integrable_of_hasCompactSupport ?_ (hvc.mono' fun z hz ↦ ?_)
+  · exact ((continuous_ofReal.comp UpperHalfPlane.continuous_im).pow 2).mul
+      (((hcont hu 1).mul (continuous_conj.comp (hcont hv 1))).add
+        ((hcont hu I).mul (continuous_conj.comp (hcont hv I))))
+  · -- off the support of `v`, the derivatives of `v` vanish
+    by_contra hz'
+    have h0 : v ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex := by
+      rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz'] with w hw
+      simp [ofComplex_apply, hw]
+    exact hz (by simp only [dirichletIntegrand]; rw [h0.fderiv_eq]; simp [Function.comp_def])
+
+/-- Integrated against the invariant measure `dx dy / y²`, the Dirichlet integrand gives the
+Euclidean Dirichlet pairing `∫ (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v)) dx dy`. -/
+theorem integral_dirichletIntegrand (u v : ℍ → ℂ) :
+    ∫ z, dirichletIntegrand u v z = ∫ w in upperHalfPlaneSet,
+      (fderiv ℝ (u ∘ ofComplex) w 1 * conj (fderiv ℝ (v ∘ ofComplex) w 1) +
+        fderiv ℝ (u ∘ ofComplex) w I * conj (fderiv ℝ (v ∘ ofComplex) w I)) := by
+  rw [integral_eq_setIntegral_inv_im_sq_smul]
+  refine setIntegral_congr_fun isOpen_upperHalfPlaneSet.measurableSet fun w hw ↦ ?_
+  have hw' : (w.im : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_of_gt hw)
+  simp only [dirichletIntegrand, ofComplex_apply_of_im_pos hw, UpperHalfPlane.coe_mk,
+    UpperHalfPlane.mk_im]
+  rw [real_smul]
   push_cast
   field_simp
 
 /-- **Conformal invariance of the hyperbolic Dirichlet integrand.** For `g ∈ PSL(2, ℝ)` and
 functions `u, v : ℍ → ℂ` that are differentiable at `g • z`, read through `ofComplex`, the
-integrand `y² (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v))` of `τ ↦ u (g • τ)` and `τ ↦ v (g • τ)` at
-`z` is that of `u` and `v` at `g • z`. Integrated against the invariant measure, it gives the
-Dirichlet energy, which is therefore invariant under every Möbius transformation. -/
-theorem im_sq_mul_fderiv_comp_psl_smul (g : PSL(2, ℝ)) {u v : ℍ → ℂ} {z : ℍ}
+Dirichlet integrand of `τ ↦ u (g • τ)` and `τ ↦ v (g • τ)` at `z` is that of `u` and `v` at
+`g • z`: the holomorphic map multiplies both gradients by its derivative `g'(z)`, and
+`Im (g • z) = |g'(z)| Im z`. Integrated against the invariant measure, it gives the Dirichlet
+energy, which is therefore invariant under every Möbius transformation. -/
+theorem dirichletIntegrand_comp_psl_smul (g : PSL(2, ℝ)) {u v : ℍ → ℂ} {z : ℍ}
     (hu : DifferentiableAt ℝ (u ∘ ofComplex) (g • z : ℍ))
     (hv : DifferentiableAt ℝ (v ∘ ofComplex) (g • z : ℍ)) :
-    (z.im : ℂ) ^ 2 * (fderiv ℝ ((fun τ ↦ u (g • τ)) ∘ ofComplex) z 1 *
-        conj (fderiv ℝ ((fun τ ↦ v (g • τ)) ∘ ofComplex) z 1) +
-      fderiv ℝ ((fun τ ↦ u (g • τ)) ∘ ofComplex) z I *
-        conj (fderiv ℝ ((fun τ ↦ v (g • τ)) ∘ ofComplex) z I)) =
-    ((g • z).im : ℂ) ^ 2 * (fderiv ℝ (u ∘ ofComplex) (g • z : ℍ) 1 *
-        conj (fderiv ℝ (v ∘ ofComplex) (g • z : ℍ) 1) +
-      fderiv ℝ (u ∘ ofComplex) (g • z : ℍ) I * conj (fderiv ℝ (v ∘ ofComplex) (g • z : ℍ) I)) := by
-  set m : ℂ → ℂ := fun w ↦ ((g • ofComplex w : ℍ) : ℂ)
-  set c := Matrix.ProjectiveSpecialLinearGroup.smulDeriv g z
-  have hm : HasFDerivAt m ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) c).restrictScalars ℝ)
-      (z : ℂ) :=
-    (Matrix.ProjectiveSpecialLinearGroup.hasStrictDerivAt_coe_smul g z).hasDerivAt.hasFDerivAt
-      |>.restrictScalars ℝ
-  have hmz : m z = ((g • z : ℍ) : ℂ) := by simp [m]
-  have hcomp (f : ℍ → ℂ) : (fun τ ↦ f (g • τ)) ∘ ofComplex = (f ∘ ofComplex) ∘ m := by
-    funext w
-    simp [m, ofComplex_apply]
-  have hfd {f : ℍ → ℂ} (hf : DifferentiableAt ℝ (f ∘ ofComplex) (g • z : ℍ)) (e : ℂ) :
-      fderiv ℝ ((fun τ ↦ f (g • τ)) ∘ ofComplex) z e =
-        fderiv ℝ (f ∘ ofComplex) (g • z : ℍ) (e * c) := by
-    rw [← hmz] at hf
-    rw [hcomp, (hf.hasFDerivAt.comp (z : ℂ) hm).fderiv, hmz]
-    simp
-  rw [hfd hu, hfd hu, hfd hv, hfd hv, one_mul, apply_mul_conj_add_apply_mul_conj_comp_mul,
-    im_smul_sq]
-  ring
+    dirichletIntegrand (fun τ ↦ u (g • τ)) (fun τ ↦ v (g • τ)) z =
+      dirichletIntegrand u v (g • z) := by
+  induction g using QuotientGroup.induction_on with | _ a =>
+  set γ := Matrix.SpecialLinearGroup.mapGL ℝ a
+  change dirichletIntegrand (fun τ ↦ u (γ • τ)) (fun τ ↦ v (γ • τ)) z =
+    dirichletIntegrand u v (γ • z)
+  change DifferentiableAt ℝ (u ∘ ofComplex) (γ • z : ℍ) at hu
+  change DifferentiableAt ℝ (v ∘ ofComplex) (γ • z : ℍ) at hv
+  -- the real derivative of the Möbius map is multiplication by `c = smulFDeriv γ z 1`
+  set c := smulFDeriv γ z 1
+  have hL (e : ℂ) : smulFDeriv γ z e = e * c := by
+    simp [c, smulFDeriv, σ, γ]
+  have hz : ((γ • ofComplex (z : ℂ) : ℍ) : ℂ) = ((γ • z : ℍ) : ℂ) := by rw [ofComplex_apply]
+  have hfd {f : ℍ → ℂ} (hf : DifferentiableAt ℝ (f ∘ ofComplex) (γ • z : ℍ)) (e : ℂ) :
+      fderiv ℝ ((fun τ ↦ f (γ • τ)) ∘ ofComplex) z e =
+        fderiv ℝ (f ∘ ofComplex) (γ • z : ℍ) (e * c) := by
+    rw [← hz] at hf
+    rw [← comp_ofComplex_comp_coe_smul_ofComplex,
+      (hf.hasFDerivAt.comp (z : ℂ) (hasStrictFDerivAt_smul γ z).hasFDerivAt).fderiv,
+      ContinuousLinearMap.comp_apply, hL, hz]
+  -- its squared modulus is the squared ratio of heights
+  have hc : (normSq c : ℂ) = ((γ • z).im : ℂ) ^ 2 / (z.im : ℂ) ^ 2 := by
+    rw [normSq_eq_norm_sq, Matrix.GeneralLinearGroup.norm_smulFDeriv_apply, norm_one, mul_one]
+    push_cast
+    ring
+  have hz0 : (z.im : ℂ) ≠ 0 := ofReal_ne_zero.2 z.im_ne_zero
+  simp only [dirichletIntegrand]
+  rw [hfd hu, hfd hu, hfd hv, hfd hv, one_mul,
+    ContinuousLinearMap.apply_mul_conj_add_apply_mul_conj_comp_mul, hc]
+  field_simp
 
 end Conformal
 
