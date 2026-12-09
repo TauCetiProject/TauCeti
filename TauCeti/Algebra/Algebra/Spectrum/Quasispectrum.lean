@@ -8,16 +8,33 @@ module
 public import Mathlib.Algebra.Algebra.Spectrum.Quasispectrum
 
 /-!
-# Invertibility of positive shifts in the unitization
+# Consequences of nonnegative quasispectra
 
-If the quasispectrum of `a` in a nonunital algebra `A` is nonnegative, as for a positive element
-of a C⋆-algebra (`NonnegSpectrumClass`), then `-r` lies outside the spectrum of `a` in the
-unitization for every `r > 0`. Hence `r + a` is invertible in `Unitization S A`,
-`Unitization.isUnit_algebraMap_add_of_nonneg`, which is what lets expressions such as
-`a (r + a)⁻¹` be formed there.
+These results hold in algebras whose nonnegative elements have nonnegative quasispectrum
+(`NonnegSpectrumClass`), for instance the positive elements of a C⋆-algebra.
+
+* `TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap`: if `0 ≤ a ≤ r`, then the spectrum of
+  `a` lies in `[0, r]`, since `r - a` is nonnegative and its spectrum is `r` minus that of `a`.
+* `Unitization.isUnit_algebraMap_add_of_nonneg`: if `0 ≤ a` in a nonunital algebra `A`, then `-r`
+  lies outside the spectrum of `a` in the unitization for every `r > 0`. Hence `r + a` is
+  invertible in `Unitization S A`, which is what lets expressions such as `a (r + a)⁻¹` be formed
+  there.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- If `0 ≤ a ≤ r` in an ordered algebra whose nonnegative elements have nonnegative spectrum,
+then the spectrum of `a` lies in the interval `[0, r]`. -/
+theorem spectrum_subset_Icc_of_nonneg_of_le_algebraMap {R A : Type*} [CommRing R]
+    [PartialOrder R] [AddRightMono R] [Ring A] [PartialOrder A] [AddRightMono A] [Algebra R A]
+    [NonnegSpectrumClass R A] {a : A} {r : R} (ha₀ : 0 ≤ a) (har : a ≤ algebraMap R A r) :
+    spectrum R a ⊆ Set.Icc 0 r := fun _ hx ↦
+  ⟨spectrum_nonneg_of_nonneg ha₀ hx, sub_nonneg.1 <| spectrum_nonneg_of_nonneg
+    (sub_nonneg.2 har) (spectrum.singleton_sub_eq a r ▸ Set.sub_mem_sub rfl hx)⟩
+
+end TauCeti
 
 namespace Unitization
 

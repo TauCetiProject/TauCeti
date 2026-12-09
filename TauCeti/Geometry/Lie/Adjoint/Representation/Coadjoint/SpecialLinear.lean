@@ -8,8 +8,11 @@ module
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.NilpotentOrbitFinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Coadjoint orbits of the real special linear group
@@ -44,6 +47,12 @@ the orbit. Reading covectors in the continuous dual `StrongDual ℝ 𝔤`, the i
 `ι_ν : G ⧸ G_ν → 𝔤*` of `ν = ν_E` has `0` in its closure and is not closed. So, for a noncompact
 group, the injective orbit map `ι_ν` need not have closed image.
 
+The orbit is nevertheless locally closed: it is the set of nonzero covectors `ν_Y` with
+`det Y = 0`, `Y₀₁ ≥ 0` and `Y₁₀ ≤ 0`, the intersection of an open and a closed set. Since
+`SL(2, ℝ)` is σ-compact, the open mapping theorem for orbits
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`) makes `ι_ν` a topological
+embedding.
+
 ## Main definitions
 
 All declarations are in the namespace `Matrix.SpecialLinearGroup`.
@@ -58,6 +67,10 @@ All declarations are in the namespace `Matrix.SpecialLinearGroup`.
   `SL(2, ℝ)` is the image of one half of the punctured nilpotent cone.
 * `not_isClosed_range_orbitMap_coadjointRepresentation_tracePairing_single`: the coadjoint orbit
   of `ν_E` is not closed in `𝔤*`.
+* `isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_single`: it is locally
+  closed.
+* `isEmbedding_orbitMap_coadjointRepresentation_tracePairing_single`: its orbit map is a
+  topological embedding.
 
 ## References
 
@@ -245,6 +258,71 @@ theorem not_isClosed_range_orbitMap_coadjointRepresentation_tracePairing_single 
     zero_mem_closure_range_orbitMap_coadjointRepresentation_tracePairing_single
   rw [LinearEquiv.map_eq_zero_iff] at h0
   exact zero_notMem_range_orbitMap_coadjointRepresentation_tracePairing_single (h0 ▸ hν)
+
+/-- **The coadjoint orbit of `ν_E` in `SL(2, ℝ)` is locally closed**, for `E = [[0, 1], [0, 0]]`,
+read in the continuous dual. It is the set of nonzero covectors `ν_Y` with `det Y = 0`,
+`Y₀₁ ≥ 0` and `Y₁₀ ≤ 0`, the intersection of an open and a closed set, although it is not closed
+(`not_isClosed_range_orbitMap_coadjointRepresentation_tracePairing_single`). -/
+theorem isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_single :
+    IsLocallyClosed (LinearMap.toContinuousLinearMap ''
+      Set.range (Representation.orbitMap Ad* (tracePairing (Fin 2) (single 0 1 1))) :
+        Set (StrongDual ℝ 𝔰𝔩₂)) := by
+  -- Read a covector `ν` as the trace-zero matrix `Y(ν)` with `ν = ν_(Y(ν))`, whose entries depend
+  -- linearly, hence continuously, on `ν`.
+  let e := tracePairingEquiv (Fin 2) ≪≫ₗ LinearMap.toContinuousLinearMap
+  have he (w : LinearMap.ker (traceLinearMap (Fin 2) ℝ ℝ)) :
+      e w = LinearMap.toContinuousLinearMap (tracePairing (Fin 2) w) := by
+    rw [LinearEquiv.trans_apply, tracePairingEquiv_apply]
+  let Y : StrongDual ℝ 𝔰𝔩₂ → Matrix (Fin 2) (Fin 2) ℝ := fun ν ↦ (e.symm ν : Matrix _ _ ℝ)
+  have hY (i j : Fin 2) : Continuous fun ν ↦ Y ν i j :=
+    (entryLinearMap ℝ ℝ i j ∘ₗ Submodule.subtype _ ∘ₗ
+      e.symm.toLinearMap).continuous_of_finiteDimensional
+  have hdet : Continuous fun ν ↦ (Y ν).det := by
+    simp only [det_fin_two]
+    exact ((hY 0 0).mul (hY 1 1)).sub ((hY 0 1).mul (hY 1 0))
+  have htr (ν) : (Y ν).trace = 0 := LinearMap.mem_ker.mp (e.symm ν).property
+  have hTY (ν) : LinearMap.toContinuousLinearMap (tracePairing (Fin 2) (Y ν)) = ν :=
+    (he _).symm.trans (e.apply_symm_apply ν)
+  have hrange : LinearMap.toContinuousLinearMap ''
+      Set.range (Representation.orbitMap Ad* (tracePairing (Fin 2) (single 0 1 1))) =
+      {ν | ν ≠ 0} ∩ {ν | (Y ν).det = 0 ∧ 0 ≤ Y ν 0 1 ∧ Y ν 1 0 ≤ 0} := by
+    rw [range_orbitMap_coadjointRepresentation_tracePairing_single, Set.image_image]
+    ext ν
+    refine ⟨?_, fun ⟨hν, hdet, h01, h10⟩ ↦ ⟨Y ν, ⟨htr ν, hdet, fun h0 ↦ hν ?_, h01, h10⟩, hTY ν⟩⟩
+    · rintro ⟨Z, ⟨hZtr, hZdet, hZ, hZ01, hZ10⟩, rfl⟩
+      have hYZ : Y (LinearMap.toContinuousLinearMap (tracePairing (Fin 2) Z)) = Z :=
+        congrArg Subtype.val ((congrArg e.symm (he ⟨Z, LinearMap.mem_ker.mpr hZtr⟩)).symm.trans
+          (e.symm_apply_apply _))
+      refine ⟨fun h ↦ hZ ((tracePairing_eq_zero_iff hZtr).mp ?_), ?_⟩
+      · simpa using h
+      · simpa only [Set.mem_ofPred_eq, hYZ] using ⟨hZdet, hZ01, hZ10⟩
+    · rw [← hTY ν, h0, map_zero, map_zero]
+  rw [hrange]
+  exact isOpen_ne.isLocallyClosed.inter ((isClosed_eq hdet continuous_const).inter
+    ((isClosed_le continuous_const (hY 0 1)).inter
+      (isClosed_le (hY 1 0) continuous_const))).isLocallyClosed
+
+/-- **The coadjoint orbit of `ν_E` in `SL(2, ℝ)` is embedded**, for `E = [[0, 1], [0, 0]]`: the
+orbit map `[g] ↦ Ad*_g ν_E` of `G ⧸ G_ν`, read in the continuous dual, is a topological
+embedding, although its image is not closed. The orbit is locally closed, and `SL(2, ℝ)` is
+σ-compact (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`). -/
+theorem isEmbedding_orbitMap_coadjointRepresentation_tracePairing_single :
+    IsEmbedding (LinearMap.toContinuousLinearMap ∘
+      Representation.orbitMap Ad* (tracePairing (Fin 2) (single 0 1 1)) :
+        _ → StrongDual ℝ 𝔰𝔩₂) := by
+  -- Give `𝔤*` its module topology, for which `𝔤* ≃ StrongDual ℝ 𝔤` is a homeomorphism.
+  let _ : TopologicalSpace (Module.Dual ℝ 𝔰𝔩₂) := moduleTopology ℝ _
+  have : IsModuleTopology ℝ (Module.Dual ℝ 𝔰𝔩₂) := ⟨rfl⟩
+  have : IsModuleTopology ℝ (StrongDual ℝ 𝔰𝔩₂) := isModuleTopologyOfFiniteDimensional
+  let e := (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := 𝔰𝔩₂) (F' := ℝ)
+    ).toContinuousLinearEquivOfIsModuleTopology
+  have he : ⇑e = ⇑(LinearMap.toContinuousLinearMap : Module.Dual ℝ 𝔰𝔩₂ ≃ₗ[ℝ] StrongDual ℝ 𝔰𝔩₂) :=
+    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _
+  rw [← he]
+  refine (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff
+    e.toHomeomorph _).2 ?_
+  simpa only [ContinuousLinearEquiv.coe_toHomeomorph, Set.range_comp, he] using
+    isLocallyClosed_range_orbitMap_coadjointRepresentation_tracePairing_single
 
 end Nilpotent
 

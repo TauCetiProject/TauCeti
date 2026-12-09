@@ -384,6 +384,21 @@ theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1
     ⇑(toEuclideanLinearIsometry hS) = S.toEuclideanLin :=
   LinearMap.coe_isometryOfInner _ _
 
+omit [DecidableEq κ] in
+/-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the Euclidean norm:
+`‖S v‖ = ‖v‖`. -/
+theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+    (v : ι → 𝕜) : ‖WithLp.toLp 2 (S *ᵥ v)‖ = ‖WithLp.toLp 2 v‖ := by
+  simpa using (toEuclideanLinearIsometry hS).norm_map (WithLp.toLp 2 v)
+
+omit [DecidableEq κ] in
+/-- Left multiplication by a matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the
+Euclidean norm of every column: `‖(S * A).col j‖ = ‖A.col j‖`. -/
+theorem norm_toLp_col_mul_of_conjTranspose_mul_self {μ : Type*} {S : Matrix κ ι 𝕜}
+    (hS : Sᴴ * S = 1) (A : Matrix ι μ 𝕜) (j : μ) :
+    ‖WithLp.toLp 2 ((S * A).col j)‖ = ‖WithLp.toLp 2 (A.col j)‖ := by
+  rw [col_mul_eq_mulVec_col, norm_toLp_mulVec_of_conjTranspose_mul_self hS]
+
 /-- The form `y ↦ ⟪A y, y⟫` at the image of `x` under the linear isometry of a matrix `S` with
 orthonormal columns is the same form of the compression `Sᴴ * A * S` at `x`. -/
 theorem inner_toEuclideanLin_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
