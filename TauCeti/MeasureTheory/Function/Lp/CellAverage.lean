@@ -199,6 +199,7 @@ theorem isIdempotentElem_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s
 
 /-- **The cell averaging operator keeps the integral on each cell** of a pairwise disjoint
 family. -/
+@[simp]
 theorem setIntegral_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s)) (f : Lp E p μ)
     (j : ι) :
     ∫ x in s j, cellAverageLp 𝕜 p μ hs hμs f x ∂μ = ∫ x in s j, f x ∂μ := by
