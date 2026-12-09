@@ -47,6 +47,10 @@ theorem coeff_lagrangeSolution (φ : R⟦X⟧) (n : ℕ) :
 private noncomputable def lagrangeIterate (φ : R⟦X⟧) (n : ℕ) : R⟦X⟧ :=
   (fun f : R⟦X⟧ ↦ X * φ.subst f)^[n] 0
 
+private theorem coeff_lagrangeSolution_iterate (φ : R⟦X⟧) (n : ℕ) :
+    coeff n (lagrangeSolution φ) = coeff n (lagrangeIterate φ (n + 1)) := by
+  simpa only [lagrangeIterate] using coeff_lagrangeSolution φ n
+
 private theorem lagrangeIterate_succ (φ : R⟦X⟧) (n : ℕ) :
     lagrangeIterate φ (n + 1) = X * φ.subst (lagrangeIterate φ n) := by
   simp [lagrangeIterate, Function.iterate_succ_apply']
@@ -71,7 +75,7 @@ private theorem lagrangeIterate_stable (φ : R⟦X⟧) (n i j : ℕ) (hi : n ≤
 private theorem lagrangeSolution_approx (φ : R⟦X⟧) (n : ℕ) :
     X ^ n ∣ lagrangeSolution φ - lagrangeIterate φ n := by
   refine X_pow_dvd_iff.mpr fun m hm ↦ ?_
-  rw [map_sub, coeff_lagrangeSolution, sub_eq_zero]
+  rw [map_sub, coeff_lagrangeSolution_iterate, sub_eq_zero]
   exact sub_eq_zero.mp (X_pow_dvd_iff.mp
     (lagrangeIterate_stable φ (m + 1) (m + 1) n le_rfl (by omega)) m (by omega))
 
@@ -94,8 +98,8 @@ theorem lagrangeSolution_eq (φ : R⟦X⟧) :
     rw [← pow_succ', mul_sub] at h
     have hc := X_pow_dvd_iff.mp h (n + 1) (by omega)
     rw [map_sub, sub_eq_zero, ← lagrangeIterate_succ] at hc
-    rw [coeff_lagrangeSolution]
-    simpa only [lagrangeIterate] using hc.symm
+    rw [coeff_lagrangeSolution_iterate]
+    exact hc.symm
 
 /-- Every solution of the Lagrange equation equals `lagrangeSolution φ`.
 The equation itself forces its constant coefficient to vanish. -/
@@ -112,7 +116,7 @@ theorem eq_lagrangeSolution {φ f : R⟦X⟧} (h : f = X * φ.subst f) :
       rw [← mul_sub, pow_succ']
       exact mul_dvd_mul_left X (X_pow_dvd_subst_sub_subst hf ih φ)
   ext n
-  rw [coeff_lagrangeSolution]
+  rw [coeff_lagrangeSolution_iterate]
   exact sub_eq_zero.mp (X_pow_dvd_iff.mp (hdvd (n + 1)) n (by omega))
 
 /-- A series is the Lagrange solution precisely when it satisfies the implicit equation. -/
@@ -130,7 +134,7 @@ theorem coeff_one_lagrangeSolution (φ : R⟦X⟧) :
   conv_lhs => rw [lagrangeSolution_eq]
   rw [coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply,
     constantCoeff_subst_of_constantCoeff_zero' (constantCoeff_lagrangeSolution φ)]
-  rfl
+  simp
 
 /-- A constant kernel `c` has solution `c * X`. -/
 @[simp]
@@ -138,6 +142,22 @@ theorem lagrangeSolution_C (c : R) : lagrangeSolution (C c) = C c * X := by
   symm
   apply eq_lagrangeSolution
   rw [subst_C, ← C_apply, mul_comm]
+
+/-- The zero kernel has zero Lagrange solution. -/
+@[simp]
+theorem lagrangeSolution_zero : lagrangeSolution (0 : R⟦X⟧) = 0 := by
+  simpa using lagrangeSolution_C (0 : R)
+
+/-- The unit kernel has Lagrange solution `X`. -/
+@[simp]
+theorem lagrangeSolution_one : lagrangeSolution (1 : R⟦X⟧) = X := by
+  simpa using lagrangeSolution_C (1 : R)
+
+/-- A numeral kernel `n` has Lagrange solution `n * X`. -/
+@[simp]
+theorem lagrangeSolution_ofNat (n : ℕ) [n.AtLeastTwo] :
+    lagrangeSolution (ofNat(n) : R⟦X⟧) = ofNat(n) * X := by
+  simpa only [map_ofNat] using lagrangeSolution_C (ofNat(n) : R)
 
 /-- The Lagrange solution commutes with every coefficient ring homomorphism. -/
 @[simp]
