@@ -814,7 +814,8 @@ private theorem abs_log_norm_prod_inv_mul_sub_le {F : Multiset ℂ} {z₀ w : �
     F.norm_prod_map_le_pow_card _ fun a ha ↦ by
       obtain ⟨hpos, h, -⟩ := hdist a ha
       have hw₀ : 0 < ‖w - a‖ := by linarith
-      rw [norm_inv, norm_mul, norm_inv, mul_inv, inv_inv, ← div_eq_mul_inv, div_le_iff₀ hw₀]
+      simp only [norm_inv, norm_mul, mul_inv, inv_inv]
+      rw [mul_inv_le_iff₀ hw₀]
       linarith
   have hx : (F.map fun a ↦ (z₀ - a)⁻¹ * (w - a)).prod ≠ 0 := by
     refine Multiset.prod_ne_zero fun h ↦ ?_
@@ -891,12 +892,9 @@ private theorem abs_add_log_norm_prod_le {N F : Multiset ℂ} {u : ℂ → ℝ} 
     rw [← hm]
     exact_mod_cast Multiset.card_le_card (Multiset.le_add_left F N)
   rw [hfF, norm_mul, Real.log_mul (norm_ne_zero_iff.2 hκ) (norm_ne_zero_iff.2 hq₀)] at hU
-  set b := Real.log ‖(F.map fun a ↦ (z₀ - a)⁻¹ * (w - a)).prod‖
-  have h := abs_sub (u w + (Real.log ‖(F.map fun a ↦ z₀ - a).prod‖ + b)) b
-  rw [show u w + (Real.log ‖(F.map fun a ↦ z₀ - a).prod‖ + b) - b =
-    u w + Real.log ‖(F.map fun a ↦ z₀ - a).prod‖ by ring] at h
-  exact h.trans (add_le_add hU
-    (hq.trans (mul_le_mul_of_nonneg_right hcard (Real.log_nonneg (by norm_num)))))
+  have h4 := mul_le_mul_of_nonneg_right hcard (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4))
+  rw [abs_le] at hU hq ⊢
+  constructor <;> linarith
 
 /-- **The scalar equation of the normalized amplitude.** If `u` solves the regularized scalar
 equation for `f` and `f = κ p` with `κ ≠ 0`, then `V = u + log |κ|` solves it for `p`:
@@ -906,7 +904,7 @@ private theorem laplacian_add_log_norm_eq {u : ℂ → ℝ} {f p : ℂ → ℂ} 
     (hκ : κ ≠ 0) (hf : ∀ w, f w = κ * p w) (w : ℂ) :
     Δ (fun w ↦ u w + Real.log ‖κ‖) w =
       (Real.exp (2 * (u w + Real.log ‖κ‖)) * ‖p w‖ ^ 2 - 1) / 8 := by
-  rw [show (fun w ↦ u w + Real.log ‖κ‖) = u + fun _ ↦ Real.log ‖κ‖ from rfl,
+  rw [← Pi.add_def u fun _ ↦ Real.log ‖κ‖,
     (hu.contDiffAt.of_le (by simp)).laplacian_add contDiffAt_const, laplacian_const,
     Pi.zero_apply, add_zero, hΔ, hf w, norm_mul, mul_add, Real.exp_add,
     show Real.exp (2 * Real.log ‖κ‖) = ‖κ‖ ^ 2 by
