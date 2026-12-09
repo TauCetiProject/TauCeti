@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import Mathlib.Analysis.Normed.Field.ProperSpace
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
@@ -231,8 +232,7 @@ theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
   let y' : ι → InfiniteAdeleRing E := algebraMap E (InfiniteAdeleRing E) ∘ y
   -- The coordinates `u = x_∞⁻¹ y` of `y` in the archimedean frame.
   let u : ι → InfiniteAdeleRing E := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ y'
-  have hyu : y' = x *ᵥ u := by
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+  have hyu : y' = x *ᵥ u := (GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 y').symm
   have hu : star u ⬝ᵥ u = 1 := by
     have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
     rw [V.algebraMap_star_dotProduct_gram_mulVec, map_one] at h

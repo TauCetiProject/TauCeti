@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
 # Short isotropic subspaces of adelically framed Hermitian spaces
@@ -43,8 +44,8 @@ theorem star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one {x y : ι
     star x ⬝ᵥ (V.gram *ᵥ y) = 0 := by
   apply GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles
   · intro w
-    rw [← InfinitePlace.Completion.norm_extensionEmbedding w, AdeleRing.algebraMap_fst_apply,
-      InfinitePlace.Completion.extensionEmbedding_coe, InfinitePlace.norm_embedding_eq]
+    rw [AdeleRing.algebraMap_fst_apply, ← InfinitePlace.Completion.algebraMap_apply_eq_coe,
+      InfinitePlace.Completion.norm_algebraMap]
     refine (V.infinitePlace_gram_le w x y).trans_lt (lt_of_le_of_lt ?_ hxy)
     exact mul_le_mul (V.norm_archCoordsAt_le_vectorLength w x)
       (V.norm_archCoordsAt_le_vectorLength w y) (norm_nonneg _) (V.vectorLength_nonneg _)
@@ -100,7 +101,8 @@ private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (
   have hcard : Fintype.card (Fin (i.val + 1)) + Fintype.card (Fin (i.rev.val + 1)) =
       Fintype.card ι := by
     have hn : Fintype.card ι = n + 2 := by simpa using Module.finrank_eq_card_basis b
-    rw [Fintype.card_fin, Fintype.card_fin, hn, Fin.val_rev]
+    rw [Fintype.card_fin, Fintype.card_fin, hn]
+    have := i.add_rev_cast
     omega
   refine (V.span_range_eq_orthogonalBilin_of_short
     (b.linearIndependent.comp _ (e i).injective) (b.linearIndependent.comp _ (e i.rev).injective)

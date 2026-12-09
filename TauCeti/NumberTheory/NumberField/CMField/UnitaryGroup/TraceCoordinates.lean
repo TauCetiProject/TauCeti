@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Algebra.Module.LinearMap.Rat
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
 /-!
@@ -51,15 +52,19 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
     (w : InfinitePlace E) (x y : ι → E) :
     w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
       inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)) := by
+  let φ := (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
+  have hφ (a : InfiniteAdeleRing E) : φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
+    rfl
   rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w,
-    V.algebraMap_star_dotProduct_gram_mulVec, dotProduct, Finset.sum_apply, map_sum,
-    PiLp.inner_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Pi.star_apply, mulVec_diagonal, InfiniteAdeleRing.mul_apply, map_mul,
-    InfiniteAdeleRing.mul_apply, map_mul, Pi.intCast_apply, map_intCast]
-  simp only [InfiniteAdeleRing.extensionEmbedding_star_apply, RCLike.inner_apply, PiLp.sign_apply,
-    Units.smul_def, zsmul_eq_mul, archCoordsAt_apply, archCoords_apply]
-  ring
+    V.algebraMap_star_dotProduct_gram_mulVec, ← hφ, φ.map_dotProduct_mulVec,
+    EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, diagonal_map (map_zero φ)]
+  congr 1 <;> ext i
+  · simp only [map_intCast, RingHom.coe_comp, coe_units_inv, mulVec_diagonal, Function.comp_apply,
+      Pi.evalRingHom_apply, PiLp.sign_apply, archCoordsAt_apply, archCoords_apply, Units.smul_def,
+      zsmul_eq_mul, φ]
+  · simp only [RingHom.coe_comp, coe_units_inv, Function.comp_apply, Pi.star_apply,
+      Pi.evalRingHom_apply, InfiniteAdeleRing.extensionEmbedding_star_apply, archCoordsAt_apply,
+      archCoords_apply, RCLike.star_def, φ]
 
 /-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/
 theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)

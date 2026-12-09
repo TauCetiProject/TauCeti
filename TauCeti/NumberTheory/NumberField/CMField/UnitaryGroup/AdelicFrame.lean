@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
@@ -182,11 +184,6 @@ normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
-/-- The rational Gram pairing is Hermitian, as a sesquilinear form; in particular orthogonality
-for it is symmetric (`V.isSymm_gramForm.isRefl`). -/
-theorem isSymm_gramForm : V.gramForm.IsSymm :=
-  ⟨fun x y ↦ by simpa [star_eq_complexConj] using V.star_gramForm x y⟩
-
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   have hd : V.gram.Nondegenerate :=
@@ -204,14 +201,10 @@ theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
     f (star x ⬝ᵥ V.gram *ᵥ y) =
       star (u x) ⬝ᵥ (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ u y := by
   intro f u
-  let A := V.frame.1
-  have hcoord (z : ι → E) : (A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u z = f ∘ z := by
-    dsimp only [u, A]
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+  have hcoord (z : ι → E) : (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u z = f ∘ z :=
+    GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 (f ∘ z)
   have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-  have hmap : f ∘ (V.gram *ᵥ y) = V.gram.map f *ᵥ (f ∘ y) :=
-    funext fun i ↦ f.map_mulVec V.gram y i
-  rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
+  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
     ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
     V.star_mul_gram_mul_fst]
 
