@@ -349,6 +349,15 @@ theorem smoothTensorInducedGradedResolutionDifferential_apply [DecidableEq (G �
     (LinearMap.congr_fun (Representation.IntertwiningMap.tensorInducedSlotSum_toLinearMap _ s)
       z).trans (congrArg (fun φ ↦ PiTensorProduct.slotSum (G ⧸ U) (fun _ ↦ φ) z) hf)
 
+/-- As an endomorphism of the discrete tensor-induced total resolution, the differential is the
+slot sum of the total differential. -/
+theorem ofSmoothDiscrete_map_smoothTensorInducedGradedResolutionDifferential_toLinearMap
+    [DecidableEq (G ⧸ U)] :
+    ((ofSmoothDiscrete R G).map
+        (smoothTensorInducedGradedResolutionDifferential U hU s A)).toLinearMap =
+      PiTensorProduct.slotSum (G ⧸ U) fun _ ↦ A.obj.gradedResolutionDifferential :=
+  LinearMap.ext (smoothTensorInducedGradedResolutionDifferential_apply U hU s A)
+
 /-- The differential of the tensor-induced total resolution raises the total degree by one. -/
 theorem isHomogeneous_smoothTensorInducedGradedResolutionDifferential :
     LinearMap.IsHomogeneous
@@ -378,6 +387,22 @@ theorem smoothTensorInducedGradedResolutionDifferential_sq (hA : ∀ a : A.obj.V
   exact (smoothTensorInducedGradedResolutionDifferential_apply U hU s A _).trans <|
     (congrArg (PiTensorProduct.slotSum (G ⧸ U) (fun _ ↦ A.obj.gradedResolutionDifferential))
       (smoothTensorInducedGradedResolutionDifferential_apply U hU s A z)).trans h
+
+omit [Fintype (G ⧸ U)] in
+/-- Every element of the tensor-induced total resolution of coefficients killed by `2` is its
+own additive inverse: `2` already annihilates each tensor factor. -/
+theorem smoothTensorInducedGradedResolution_add_self_eq_zero (hA : ∀ a : A.obj.V, a + a = 0)
+    (z : ((smoothTensorInducedGradedResolutionFunctor U hU s).obj A).obj.V) : z + z = 0 := by
+  rw [← two_smul R z]
+  exact PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero z ((1 : G) : G ⧸ U) fun m ↦ by
+    rw [two_smul]
+    exact A.obj.gradedResolutionModule_add_self_eq_zero hA m
+
+/-- The tensor-induced total resolution has no pieces of negative total degree. -/
+theorem smoothTensorInducedGradedResolutionPiece_eq_bot_of_neg {p : ℤ} (hp : p < 0) :
+    smoothTensorInducedGradedResolutionPiece U hU s A p = ⊥ :=
+  PiTensorProduct.totalDegreePiece_eq_bot_of_neg
+    (fun _ _ hp ↦ A.obj.gradedResolutionPiece_of_neg hp) hp
 
 end PieceAndDifferential
 
@@ -439,6 +464,26 @@ theorem smoothTensorInducedGradedResolutionAugmentationApp_mem
     (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply U hU s A x)).mpr
       (PiTensorProduct.map_mem_totalDegreePiece_zero
         (fun _ ↦ A.obj.gradedResolutionAugmentation_mem) x)
+
+omit [Fintype (G ⧸ U)] in
+/-- The projection of the tensor-induced total resolution retracts the tensor-induced
+augmentation. -/
+theorem smoothTensorInducedGradedResolutionProjection_augmentationApp
+    (x : ((toSmoothDiscrete R G).obj
+      (DiscreteRep.tensorInduced U hU s ((ofSmoothDiscrete R U).obj A))).obj.V) :
+    smoothTensorInducedGradedResolutionProjection U A
+      ((smoothTensorInducedGradedResolutionAugmentationApp U hU s A).hom.hom x) = x :=
+  (congrArg (smoothTensorInducedGradedResolutionProjection U A)
+    (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply U hU s A x)).trans
+      (smoothTensorInducedGradedResolutionProjection_augmentation U A x)
+
+/-- The projection of the tensor-induced total resolution vanishes in positive total degree. -/
+theorem smoothTensorInducedGradedResolutionProjection_eq_zero_of_pos {p : ℤ} (hp : 0 < p)
+    {v : ((smoothTensorInducedGradedResolutionFunctor U hU s).obj A).obj.V}
+    (hv : v ∈ smoothTensorInducedGradedResolutionPiece U hU s A p) :
+    smoothTensorInducedGradedResolutionProjection U A v = 0 :=
+  PiTensorProduct.map_eq_zero_of_mem_totalDegreePiece_of_pos
+    (fun _ _ hp _ hv ↦ A.obj.gradedResolutionProjection_eq_zero_of_mem hp.ne' hv) hp hv
 
 end AugmentationMem
 
@@ -539,11 +584,8 @@ noncomputable def smoothTensorInducedGradedResolutionContraction
     (smoothTensorInducedGradedResolutionProjection U A)
     (smoothTensorInducedGradedResolutionHomotopy U A)
     (isHomogeneous_smoothTensorInducedGradedResolutionHomotopy U A)
-    (fun x ↦ (congrArg (smoothTensorInducedGradedResolutionProjection U A)
-      (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply U hU s A x)).trans
-        (smoothTensorInducedGradedResolutionProjection_augmentation U A x))
-    (fun n _ hv ↦ PiTensorProduct.map_eq_zero_of_mem_totalDegreePiece_of_pos
-      (fun _ _ hp _ hv ↦ A.obj.gradedResolutionProjection_eq_zero_of_mem hp.ne' hv)
+    (smoothTensorInducedGradedResolutionProjection_augmentationApp U hU s A)
+    (fun n _ hv ↦ smoothTensorInducedGradedResolutionProjection_eq_zero_of_pos U hU s A
       (Int.natCast_pos.2 n.succ_pos) hv)
     (fun _ hv ↦ PiTensorProduct.slotHomotopy_eq_zero_of_mem_totalDegreePiece_zero
       (fun _ _ hp ↦ A.obj.gradedResolutionPiece_of_neg hp)
