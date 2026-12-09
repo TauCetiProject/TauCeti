@@ -601,6 +601,17 @@ lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y
   rw [LocallyConstant.comapₗ_apply_apply, LocallyConstant.coe_comap_apply]
 
 variable {R X M} in
+/-- Pulling back along a continuous map `f : Y → X` the class in `H⁰(X; M)` of the constant function
+with value `m` gives the class in `H⁰(Y; M)` of the constant function with value `m`. -/
+lemma cohomologyMap_cohomologyZeroIso_inv_const {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
+    (m : M) :
+    (cohomologyMap R M f 0).hom ((cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m)) =
+      (cohomologyZeroIso R Y M).inv.hom (LocallyConstant.const Y m) := by
+  rw [cohomologyMap_cohomologyZeroIso_inv_apply]
+  -- The pullback of a constant function is the constant function with the same value.
+  exact congrArg _ (LocallyConstant.ext fun _ ↦ by simp)
+
+variable {R X M} in
 /-- **Degree-zero cohomology of a nonempty space is nontrivial**: for nontrivial coefficients,
 the class of a nonzero constant function is a nonzero element of `H⁰(X; M)`. -/
 instance nontrivial_cohomology_zero [Nonempty X] [Nontrivial M] :
@@ -623,9 +634,9 @@ function with value `m`. -/
 lemma cohomologyZeroEquivOfConnectedSpace_apply [ConnectedSpace X] (m : M) :
     cohomologyZeroEquivOfConnectedSpace R X M m =
       (cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m) := by
-  rw [cohomologyZeroEquivOfConnectedSpace, LinearEquiv.trans_apply,
-    LocallyConstant.constLinearEquiv_apply, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply,
-    Iso.symm_hom]
+  simp [cohomologyZeroEquivOfConnectedSpace]
+  -- The inverse of `Iso.toLinearEquiv` is the inverse morphism by definition.
+  rfl
 
 /-- The inverse of the isomorphism `M ≃ H⁰(X; M)` of a connected space sends the class of a locally
 constant function to its value at any point. -/
@@ -641,10 +652,8 @@ lemma cohomologyMap_cohomologyZeroEquivOfConnectedSpace {Y : Type u} [Topologica
     [ConnectedSpace X] [ConnectedSpace Y] (f : C(Y, X)) (m : M) :
     (cohomologyMap R M f 0).hom (cohomologyZeroEquivOfConnectedSpace R X M m) =
       cohomologyZeroEquivOfConnectedSpace R Y M m := by
-  rw [cohomologyZeroEquivOfConnectedSpace_apply, cohomologyMap_cohomologyZeroIso_inv_apply,
+  rw [cohomologyZeroEquivOfConnectedSpace_apply, cohomologyMap_cohomologyZeroIso_inv_const,
     cohomologyZeroEquivOfConnectedSpace_apply]
-  -- The pullback of a constant function is the constant function with the same value.
-  exact congrArg _ (LocallyConstant.ext fun _ ↦ by simp)
 
 variable {R X M} in
 /-- **Degree-zero classes on a preconnected space are pulled back.** For a continuous map
@@ -664,8 +673,7 @@ theorem cohomologyMap_zero_surjective_of_preconnectedSpace {Y : Type u} [Topolog
     have : ConnectedSpace Y := { toNonempty := ‹_› }
     obtain ⟨m, rfl⟩ := (cohomologyZeroEquivOfConnectedSpace R Y M).surjective c
     refine ⟨(cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m), ?_⟩
-    rw [cohomologyMap_cohomologyZeroIso_inv_apply, cohomologyZeroEquivOfConnectedSpace_apply]
-    exact congrArg _ (LocallyConstant.ext fun _ ↦ by simp)
+    rw [cohomologyMap_cohomologyZeroIso_inv_const, cohomologyZeroEquivOfConnectedSpace_apply]
 
 end DegreeZero
 
