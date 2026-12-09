@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Error
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 
@@ -299,8 +300,9 @@ hypotheses of
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, with
 `1 ≤ ℓ ≤ ∞`, let moreover `u` and `v` be of class `C^ℓ`, the Hamiltonian `H` of class
 `C^(ℓ+1)`, and on `ℂ × V` the structures `J` of class `C^ℓ` and the Hamiltonians `K_s`, `K_t` of
-class `C^(ℓ+1)`; the continuity of `J`, `J_e` and the zeroth-order term, and the
-differentiability of `X_{K_s}` and `X_{K_t}`, which that theorem assumes, then follow. Suppose
+class `C^(ℓ+1)`; the continuity of `J`, `J_e`, the zeroth-order term and the derivatives `J'`
+and `G'`, and the differentiability of `X_{K_s}` and `X_{K_t}`, which that theorem assumes, then
+follow. Suppose
 that for every large `R` the linearized operator `D_{w_R} : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)` along
 the pre-glued plane `w_R = preglueEnd x u v R` has a right inverse of norm at most `C₁`. Then for
 every large `R` there is a map `w` of class `C^ℓ` on the plane which solves the Floer equation
@@ -336,7 +338,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
     (hJℓ : ContDiff ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
     (hKsℓ : ContDiff ℝ (ℓ + 1) (uncurry Ks)) (hKtℓ : ContDiff ℝ (ℓ + 1) (uncurry Kt))
-    (hJ'c : Continuous (uncurry J')) (hG'c : Continuous (uncurry G'))
     {CJ : ℝ} {K L M N : ℝ≥0}
     (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
     (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
@@ -366,6 +367,22 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     rw [← continuousOn_univ, ← univ_prod_univ]
     exact ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
       (ω.contDiffOn_uncurry_floerZerothOrder isOpen_univ hJℓ' hKsℓ' hKtℓ').continuousOn
+  -- So do those on the derivatives `J'` and `G'` in the target point, which are the derivatives of
+  -- the `y`-slices of the `C¹` maps `J` and `ρ^(-1/2) G`.
+  have hJ1 := hJℓ.of_le hℓ'
+  have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 (hKsℓ.of_le (WithTop.coe_le_coe.2 h2))
+    (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
+  have hJ'c : Continuous (uncurry J') :=
+    (continuous_fderiv_slice_right (f := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      hJ1).congr fun q ↦ (hJ q.1 q.2).fderiv
+  have hG'c : Continuous (uncurry G') :=
+    (((continuous_cylindricalWeight.comp continuous_fst).sqrt.inv₀ fun q ↦
+      (sqrt_pos.2 (isWeight_cylindricalWeight.pos q.1 (mem_univ _))).ne').smul
+        (continuous_fderiv_slice_right (f := ω.floerZerothOrder
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt) hG1)).congr fun q ↦
+      ((ω.hasFDerivAt_floerConformalZerothOrder cylindricalWeight
+        (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique
+          (hG q.1 q.2))
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH
     (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJeq hK
     (continuous_uncurry_endStructure_of_eq hJeq hJℓ.continuous) hx hxp (hu.of_le hℓ') huF
@@ -379,29 +396,11 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hHs hx).of_le le_self_add
   refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
   filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
-  have hw := (contDiff_preglueEnd hxℓ hxp hu hv hvp hR1).contDiffOn (s := univ)
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
-  -- continuous linear map.
-  have hξ' : ∀ᵐ z ∂areaMeasure univ cylindricalWeight,
-      (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (1, 0) +
-          ((ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.1 +
-        (J z (preglueEnd x u v R z + continuousValue p hρ ξ z)).toLinearMap.toContinuousLinearMap
-          ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (0, 1) +
-            ((ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.2) +
-        ω.floerConformalZerothOrder cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
-          (preglueEnd x u v R z + continuousValue p hρ ξ z) = 0 :=
-    hξ.mono fun z hz ↦ by rwa [LinearMap.coe_toContinuousLinearMap']
   -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on the plane.
-  refine ⟨fun z ↦ preglueEnd x u v R z + continuousValue p hρ ξ z,
-    contDiffOn_univ.1 (SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt
-      hℓ hJℓ' hKsℓ' hKtℓ' hw (.of_forall fun z ↦ hJ2 z _) hξ'),
-    fun z ↦ SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
-      hℓ hJℓ' hKsℓ' hKtℓ' hw (.of_forall fun z ↦ hJ2 z _) hξ' (mem_univ z), fun z ↦ ?_⟩
-  rw [add_sub_cancel_left, mul_assoc]
-  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
-        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
-    _ ≤ _ := by gcongr
+  obtain ⟨w, hwℓ, hwF, hwn⟩ :=
+    SymplecticForm.exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal hρ hp
+      hpt hℓ hJℓ' hKsℓ' hKtℓ' (contDiff_preglueEnd hxℓ hxp hu hv hvp hR1).contDiffOn hξn hξ
+  exact ⟨w, contDiffOn_univ.1 hwℓ, fun z ↦ hwF z (mem_univ z),
+    fun z ↦ (hwn z).trans_eq (mul_assoc _ _ _).symm⟩
 
 end TauCeti.Floer.PSSPlane
