@@ -342,9 +342,8 @@ theorem setAverage_indicator_dyadicCell_two_mul_add {n e : ℕ} (hn : 0 < n) (he
   have hpos : volume.real (dyadicCell n) ≠ 0 := by
     rw [volume_real_dyadicCell hn]
     positivity
-  rw [setAverage_eq, setIntegral_indicator (measurableSet_dyadicCell _),
-    Set.inter_eq_right.2 hsub, Pi.one_def, setIntegral_const, smul_eq_mul, smul_eq_mul,
-    mul_one, volume_real_dyadicCell_two_mul_add hn he]
+  simp [setAverage_eq, setIntegral_indicator (measurableSet_dyadicCell _),
+    Set.inter_eq_right.2 hsub, volume_real_dyadicCell_two_mul_add hn he]
   field_simp
 
 /-- The number of the dyadic cell containing `x` among the `N` cells numbered `N, …, 2 * N - 1`.
@@ -570,15 +569,6 @@ theorem condExp_dyadicFiltration_ae_eq {E : Type*} [NormedAddCommGroup E] [Norme
       · rw [Set.preimage_const_of_notMem (by simpa using Ne.symm h1)]
         simp
     · simp [preimage_dyadicAtom_singleton_of_notMem hN hn]
-
-/-- On the dyadic cell numbered `n`, an atom of `dyadicFiltration N` for `N ≤ n < 2 * N`, the
-conditional expectation of an integrable function is a.e. its average over that cell. -/
-theorem condExp_dyadicFiltration_ae_eq_setAverage {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) {f : I → E}
-    (hf : Integrable f) :
-    ∀ᵐ x, x ∈ dyadicCell n → volume[f | dyadicFiltration N] x = ⨍ y in dyadicCell n, f y := by
-  filter_upwards [condExp_dyadicFiltration_ae_eq N hf] with x hx hxn
-  rw [hx, (dyadicAtom_eq_iff hn).2 hxn]
 
 /-- For `0 < N`, the integral of a function factoring through `dyadicAtom N` is the
 measure-weighted sum of its values on the `N` atoms `N, …, 2 * N - 1`. -/

@@ -29,8 +29,8 @@ running maximum is at least `1 / 2` and their `ℓ^q` norm is at least `d ^ (1 /
 
 * `TauCeti.unitInterval.exists_martingale_indicator_disjoint`: for every `d`, there are `d`
   nonnegative martingales on the dyadic filtration whose values at step `2 ^ d` are indicators of
-  pairwise disjoint sets and which all take the value `1 / 2` on the cell `[0, 2⁻ᵈ)` at earlier
-  steps.
+  pairwise disjoint sets and such that at step `2 ^ i` the martingale `u i` equals `1 / 2` almost
+  everywhere on the cell `[0, 2⁻ᵈ)`.
 * `TauCeti.unitInterval.exists_sequence_doob_top_counterexample`: for `0 < q < ∞` and every
   constant `C`, some finite family of nonnegative dyadic martingales violates the bound
   `‖(∑ᵢ (fᵢ★)^q)^(1/q)‖_∞ ≤ C ‖(∑ᵢ |fᵢ,ₙ|^q)^(1/q)‖_∞`.
@@ -81,9 +81,9 @@ theorem exists_martingale_indicator_disjoint (d : ℕ) :
   · -- At step `2 ^ i` the cell `[0, 2⁻ⁱ)` is an atom and `s i` is its right half.
     have hmem (i : Fin d) : 2 ^ (i : ℕ) ∈ Set.Ico (2 ^ (i : ℕ)) (2 * 2 ^ (i : ℕ)) :=
       ⟨le_rfl, by have := Nat.two_pow_pos (i : ℕ); omega⟩
-    filter_upwards [ae_all_iff.2 fun i => condExp_dyadicFiltration_ae_eq_setAverage (hmem i)
-      (hint i)] with x hx hxd i
-    rw [hx i (antitone_dyadicCell_two_pow i.isLt.le hxd),
+    filter_upwards [ae_all_iff.2 fun i : Fin d =>
+      condExp_dyadicFiltration_ae_eq (2 ^ (i : ℕ)) (hint i)] with x hx hxd i
+    rw [hx i, (dyadicAtom_eq_iff (hmem i)).2 (antitone_dyadicCell_two_pow i.isLt.le hxd),
       setAverage_indicator_dyadicCell_two_mul_add (Nat.two_pow_pos _) one_lt_two]
 
 /-- **No uniform `L^∞` Doob inequality for sequences at a finite inner exponent.** For
@@ -129,8 +129,7 @@ theorem exists_sequence_doob_top_counterexample {q : ℝ} (hq : 0 < q) (C : ℝ�
     rw [eNorm_eq_self] at hle
     refine h (le_trans ?_ (hle.trans eLpNormEssSup_le_eLpNorm_top))
     calc (d : ℝ≥0∞) ^ (1 / q) * 2⁻¹ = (∑ _i : Fin d, (2⁻¹ : ℝ≥0∞) ^ q) ^ (1 / q) := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-            ENNReal.mul_rpow_of_nonneg _ _ hq'.le, one_div, ENNReal.rpow_rpow_inv hq.ne']
+          simp [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hq.le), ENNReal.rpow_rpow_inv hq.ne']
       _ ≤ _ := by
           refine ENNReal.rpow_le_rpow (Finset.sum_le_sum fun i _ =>
             ENNReal.rpow_le_rpow ?_ hq.le) hq'.le
