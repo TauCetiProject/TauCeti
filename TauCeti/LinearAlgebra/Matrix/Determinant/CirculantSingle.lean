@@ -51,10 +51,7 @@ theorem det_circulant_single_of_odd_card (hn : Odd (Fintype.card n)) (k : n) (a 
   have hpow : Equiv.Perm.sign (Equiv.addLeft k) ^ Fintype.card n = 1 := by
     rw [← map_pow, Equiv.nsmul_addLeft, card_nsmul_eq_zero, Equiv.addLeft_zero, Equiv.Perm.sign_one]
   have hsign : Equiv.Perm.sign (Equiv.addLeft k) = 1 := by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign (Equiv.addLeft k)) with h | h
-    · exact h
-    · rw [h, hn.neg_one_pow] at hpow
-      exact absurd hpow (by decide)
+    rwa [Int.units_pow_eq_pow_mod_two, Nat.odd_iff.mp hn, pow_one] at hpow
   rw [det_circulant_single, hsign, Units.val_one, Int.cast_one, one_mul]
 
 end Matrix

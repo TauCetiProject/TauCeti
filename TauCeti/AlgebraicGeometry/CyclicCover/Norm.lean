@@ -69,30 +69,35 @@ namespace CyclicCover
 variable (K : Type*) [Field K] (n : ℕ) [NeZero n] (f : K[X])
 
 /-- **Reduction modulo `y`**: the `K`-algebra map from the affine ring `K[x][y]/(y ^ n - f(x))`
-to `K[T]/(f(T))` sending `x` to `T` and `y` to `0`. Its kernel is the ideal `(y)`
+to `K[T]/(f(T))` sending `x` to `T` and `y` to `0`: the quotient by `(y)` followed by
+`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv`. Its kernel is the ideal `(y)`
 (`TauCeti.CyclicCover.ker_reduceModY`). -/
 noncomputable def reduceModY : CoordinateRing K n f →ₐ[K] AdjoinRoot f :=
-  AdjoinRoot.liftAlgHom _ (AdjoinRoot.mkₐ f) 0 (by simp [zero_pow (NeZero.ne n)])
+  ((standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).toAlgHom.comp
+    (Ideal.Quotient.mkₐ K[X] _)).restrictScalars K
 
 variable {K n f}
+
+/-- Reduction modulo `y` sends a polynomial `a(x)` to its class `a(T)`. -/
+@[simp]
+theorem reduceModY_of (a : K[X]) :
+    reduceModY K n f (AdjoinRoot.of _ a) = AdjoinRoot.mk f a :=
+  standardTameCoverQuotientSpanRootAlgEquiv_mk_of f (NeZero.ne n) a
+
+/-- Reduction modulo `y` sends `y` to `0`. -/
+@[simp]
+theorem reduceModY_root : reduceModY K n f (AdjoinRoot.root _) = 0 :=
+  (map_eq_zero_iff _ (standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).injective).mpr
+    (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _))
 
 /-- Reduction modulo `y` sends the class of a polynomial in `y` to the class of its constant
 term. -/
 @[simp]
 theorem reduceModY_mk (P : K[X][X]) :
     reduceModY K n f (AdjoinRoot.mk _ P) = AdjoinRoot.mk f (P.coeff 0) := by
-  simp [reduceModY, eval₂_at_zero]
-
-/-- Reduction modulo `y` sends a polynomial `a(x)` to its class `a(T)`. -/
-@[simp]
-theorem reduceModY_of (a : K[X]) :
-    reduceModY K n f (AdjoinRoot.of _ a) = AdjoinRoot.mk f a := by
-  simp [reduceModY]
-
-/-- Reduction modulo `y` sends `y` to `0`. -/
-@[simp]
-theorem reduceModY_root : reduceModY K n f (AdjoinRoot.root _) = 0 := by
-  simp [reduceModY]
+  conv_lhs => rw [← X_mul_divX_add P]
+  simp only [map_add, map_mul, AdjoinRoot.mk_X, AdjoinRoot.mk_C, reduceModY_root, reduceModY_of,
+    zero_mul, zero_add]
 
 /-- Reduction modulo `y` is the class of the coordinate of `r` at `1` in the basis
 `1, y, …, y ^ (n - 1)`. -/
@@ -113,17 +118,10 @@ theorem reduceModY_surjective : Function.Surjective (reduceModY K n f) := fun a 
 /-- The kernel of reduction modulo `y` is the ideal `(y)`. -/
 theorem ker_reduceModY :
     RingHom.ker (reduceModY K n f) = Ideal.span {AdjoinRoot.root (X ^ n - C f)} := by
-  refine le_antisymm (fun r hr ↦ ?_) ((Ideal.span_singleton_le_iff_mem _).mpr (by simp))
-  obtain ⟨P, rfl⟩ := AdjoinRoot.mk_surjective r
-  rw [RingHom.mem_ker, reduceModY_mk, AdjoinRoot.mk_eq_zero] at hr
-  obtain ⟨g, hg⟩ := hr
-  -- `P = y · (P / y) + f g = y · (P / y) + y ^ n g`
-  have hP : AdjoinRoot.mk (X ^ n - C f) P = AdjoinRoot.root _ * AdjoinRoot.mk _ P.divX +
-      AdjoinRoot.root _ ^ n * AdjoinRoot.of _ g := by
-    conv_lhs => rw [← X_mul_divX_add P, hg]
-    simp [AdjoinRoot.root_X_pow_sub_C_pow]
-  rw [hP, Ideal.mem_span_singleton]
-  exact dvd_add (dvd_mul_right _ _) (dvd_mul_of_dvd_left (dvd_pow_self _ (NeZero.ne n)) _)
+  ext r
+  rw [RingHom.mem_ker, ← Ideal.Quotient.eq_zero_iff_mem,
+    ← map_eq_zero_iff _ (standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).injective]
+  rfl
 
 /-- **The norm of a function on the cyclic cover, at the roots of `f`.** For `r` in
 `K[x][y]/(y ^ n - f(x))`, the norm `N(r) ∈ K[x]` evaluated at the root `T` of `f` is the `n`-th
@@ -247,9 +245,11 @@ theorem exists_leadingCoeff_norm_eq_pow (hn : Odd n) (hf : f.Monic)
   have hexp : ((Algebra.leftMulMatrix b r).map (expand K n)).det =
       expand K n (Algebra.leftMulMatrix b r).det := by
     rw [AlgHom.map_det, AlgHom.mapMatrix_apply]
-  rw [← hlc, Matrix.det_mul, Matrix.det_diagonal, hexp, leadingCoeff_mul,
-    leadingCoeff_expand hn.pos, (monic_prod_of_monic _ _ fun i _ ↦ monic_X_pow _).leadingCoeff,
-    one_mul, Algebra.norm_eq_matrix_det b]
+  have hmon : (∏ i : Fin n, (X : K[X]) ^ ((i : ℕ) * d)).Monic :=
+    monic_prod_of_monic _ _ fun i _ ↦ monic_X_pow _
+  rw [← hlc]
+  simp [N, Matrix.det_mul, hexp, leadingCoeff_expand hn.pos, hmon.leadingCoeff,
+    Algebra.norm_eq_matrix_det b]
 
 /-- **Principal ideals have `n`-th power norms at the roots of `f`.** Let `n` be odd and prime to
 `deg f`, with `f` monic and the affine ring `R = K[x][y]/(y ^ n - f(x))` a Dedekind domain. If
@@ -277,8 +277,9 @@ theorem exists_mk_eq_smul_reduceModY_pow (hn : Odd n) (hf : f.Monic)
     rw [leadingCoeff_mul, leadingCoeff_C, hlc, hg.leadingCoeff] at this
     exact eq_inv_of_mul_eq_one_right this
   refine ⟨c⁻¹, ?_⟩
-  rw [← hu, map_mul, mk_norm_eq_reduceModY_pow, AdjoinRoot.mk_C, smul_pow, ha', inv_pow,
-    Algebra.smul_def, AdjoinRoot.algebraMap_eq, mul_comm]
+  rw [← hu, map_mul, mk_norm_eq_reduceModY_pow, ha', ← inv_pow]
+  simp only [AdjoinRoot.mk_C, Algebra.smul_def, AdjoinRoot.algebraMap_eq, map_pow]
+  ring
 
 end CyclicCover
 
