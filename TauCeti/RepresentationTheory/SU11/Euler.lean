@@ -20,17 +20,8 @@ when the off-diagonal entry is nonzero, which is equivalent to `t > 0`.
 density from the positive-boost domain to the group. `SU11.bijOn_euler` gives each element
 with nonzero upper-right entry exactly one parameter triple in that domain.
 
-The boost parameter `t` of a product `g(α₁, t₁, γ₁) g(α₂, t₂, γ₂) = g(α, t, γ)` satisfies
-`cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos (γ₁ + α₂)` (`SU11.cosh_of_euler_mul_euler`), the
-hyperbolic law of cosines; `SU11.cosh_of_boost_mul_euler` is the case of the product
-`b(t₁) g(φ, t₂, 0)` that enters the addition theorem of the matrix elements (Vilenkin and Klimyk,
-§6.6.1, (1)–(2), p. 326; W. Miller, Jr., *Lie Theory and Special Functions*, Academic Press, 1968,
-(5.160), p. 228).
-
-The order of the factors and the half-angle convention follow N. Ja. Vilenkin and A. U. Klimyk,
-*Representation of Lie Groups and Special Functions*, Vol. 1, Kluwer, 1991, §6.1.1, (10)–(12).
-The statement `SU11.cosh_of_boost_mul_euler` is adapted from B. Braams, `lean-SFVK`
-(<https://github.com/bjbraams/lean-SFVK>), file `SFVK/SU11/MatrixElements.lean`.
+The order of the factors and the half-angle convention follow Vilenkin and Klimyk,
+*Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12).
 -/
 
 public section
@@ -222,66 +213,5 @@ theorem bijOn_euler :
     obtain ⟨α, t, γ, hα, ht, hγ, rfl⟩ := exists_euler_eq g
     have ht' : 0 < t := lt_of_le_of_ne ht fun h ↦ hg ((entryB_euler_eq_zero_iff α t γ).mpr h.symm)
     exact ⟨(α, t, γ), mem_eulerDomain.mpr ⟨hα, ht', hγ⟩, rfl⟩
-
-/-! ### The boost parameter of a product -/
-
-/-- The absolute size of the upper-left entry is determined by the boost parameter. -/
-theorem norm_entryA_euler (α t γ : ℝ) : ‖(euler α t γ).entryA‖ = cosh (t / 2) := by
-  simp only [entryA_euler, norm_mul, Complex.norm_real, Real.norm_eq_abs, Circle.norm_coe, mul_one,
-    abs_of_pos (cosh_pos _)]
-
-/-- The Euler product with trivial outer rotations is the boost. -/
-@[simp]
-theorem euler_zero_outer (t : ℝ) : euler 0 t 0 = boost t := by
-  rw [euler_def, rotation_zero, one_mul, mul_one]
-
-/-- The squared modulus of the upper-left entry of a product of two Euler products. -/
-private theorem norm_entryA_euler_mul_euler_sq (α₁ t₁ γ₁ α₂ t₂ γ₂ : ℝ) :
-    ‖(euler α₁ t₁ γ₁ * euler α₂ t₂ γ₂).entryA‖ ^ 2 =
-      (cosh (t₁ / 2) * cosh (t₂ / 2)) ^ 2 + (sinh (t₁ / 2) * sinh (t₂ / 2)) ^ 2 +
-        2 * (cosh (t₁ / 2) * cosh (t₂ / 2)) * (sinh (t₁ / 2) * sinh (t₂ / 2)) *
-          cos (γ₁ + α₂) := by
-  have hA : (euler α₁ t₁ γ₁ * euler α₂ t₂ γ₂).entryA =
-      ((cosh (t₁ / 2) * cosh (t₂ / 2) : ℝ) : ℂ) *
-          Complex.exp (((α₁ + γ₁) / 2 + (α₂ + γ₂) / 2 : ℝ) * Complex.I) +
-        ((sinh (t₁ / 2) * sinh (t₂ / 2) : ℝ) : ℂ) *
-          Complex.exp (((α₁ - γ₁) / 2 + -((α₂ - γ₂) / 2) : ℝ) * Complex.I) := by
-    simp only [entryA_mul, entryA_euler, entryB_euler, ← Circle.coe_exp, Circle.exp_add,
-      Circle.exp_neg, Circle.coe_mul, Circle.coe_inv_eq_conj, Complex.ofReal_mul,
-      Complex.star_def, map_mul, Complex.conj_ofReal]
-    ring
-  have hφ : γ₁ + α₂ = (α₁ + γ₁) / 2 + (α₂ + γ₂) / 2 - ((α₁ - γ₁) / 2 + -((α₂ - γ₂) / 2)) := by
-    ring
-  rw [hA, Complex.sq_norm, Complex.normSq_apply, hφ, cos_sub]
-  simp only [Complex.add_re, Complex.add_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul,
-    Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
-  linear_combination
-    (cosh (t₁ / 2) * cosh (t₂ / 2)) ^ 2 * cos_sq_add_sin_sq ((α₁ + γ₁) / 2 + (α₂ + γ₂) / 2) +
-      (sinh (t₁ / 2) * sinh (t₂ / 2)) ^ 2 *
-        cos_sq_add_sin_sq ((α₁ - γ₁) / 2 + -((α₂ - γ₂) / 2))
-
-/-- **The boost parameter of a product.** If `g(α₁, t₁, γ₁) g(α₂, t₂, γ₂) = g(α, t, γ)` in Euler
-coordinates, then `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos (γ₁ + α₂)`. -/
-theorem cosh_of_euler_mul_euler {α₁ t₁ γ₁ α₂ t₂ γ₂ α t γ : ℝ}
-    (h : euler α₁ t₁ γ₁ * euler α₂ t₂ γ₂ = euler α t γ) :
-    cosh t = cosh t₁ * cosh t₂ + sinh t₁ * sinh t₂ * cos (γ₁ + α₂) := by
-  have hc (x : ℝ) : cosh x = cosh (x / 2) ^ 2 + sinh (x / 2) ^ 2 := by
-    rw [← cosh_two_mul, mul_div_cancel₀ x two_ne_zero]
-  have hs (x : ℝ) : sinh x = 2 * sinh (x / 2) * cosh (x / 2) := by
-    rw [← sinh_two_mul, mul_div_cancel₀ x two_ne_zero]
-  have hA := norm_entryA_euler_mul_euler_sq α₁ t₁ γ₁ α₂ t₂ γ₂
-  rw [h, norm_entryA_euler] at hA
-  rw [hc t, hc t₁, hc t₂, hs t₁, hs t₂]
-  linear_combination 2 * hA - cosh_sq (t / 2) +
-    (cosh (t₂ / 2) ^ 2 - sinh (t₂ / 2) ^ 2) * cosh_sq (t₁ / 2) + cosh_sq (t₂ / 2)
-
-/-- **The boost parameter of a product with a boost.** If `b(t₁) g(φ, t₂, 0) = g(α, t, γ)`, then
-`cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` (the formula for `cosh t` in Vilenkin and
-Klimyk, §6.6.1, p. 326). -/
-theorem cosh_of_boost_mul_euler (t₁ t₂ φ α t γ : ℝ)
-    (h : boost t₁ * euler φ t₂ 0 = euler α t γ) :
-    cosh t = cosh t₁ * cosh t₂ + sinh t₁ * sinh t₂ * cos φ := by
-  rw [← euler_zero_outer] at h
-  simpa only [zero_add] using cosh_of_euler_mul_euler h
 
 end TauCeti.SU11
