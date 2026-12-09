@@ -37,7 +37,8 @@ Since the relative norm preserves the idele norm, the ideles of this kernel have
 For a CM field `L`, the finite part of the norm `N_{L/L⁺}(y)` of an idele `y`, read in `L`, is
 `y_f · conj y_f`
 (`NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap`), where `conj` is the star
-structure on the finite adeles.
+structure on the finite adeles. Conjugating an idele conjugates its finite part
+(`TauCeti.GlobalNumberFields.toFiniteIdele_complexConj_smul`).
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
@@ -150,6 +151,16 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
     toFiniteIdele_smul, Units.val_mul, Units.coe_map]
   simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
 
+/-- The finite part of the conjugate of an idele of a CM field is the conjugate of its finite
+part. -/
+@[simp]
+theorem toFiniteIdele_complexConj_smul {L : Type*} [Field L] [NumberField L] [IsCMField L]
+    (x : IdeleGroup (𝓞 L) L) :
+    IdeleGroup.toFiniteIdele (𝓞 L) L (complexConj L • x) =
+      star (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
+  ext1
+  simp [toFiniteIdele_smul, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/
 noncomputable def ideleDivConj :
@@ -167,8 +178,9 @@ theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
 
 /-- The conjugate of an idele has the conjugate complex coordinate at each infinite place. -/
 theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul
-    (w : InfinitePlace E) (y : IdeleGroup (𝓞 E) E) :
-    extensionEmbedding w (w.ideleInfiniteCoord (complexConj E • y) : w.Completion) =
+    {L : Type*} [Field L] [NumberField L] [IsCMField L] (w : InfinitePlace L)
+    (y : IdeleGroup (𝓞 L) L) :
+    extensionEmbedding w (w.ideleInfiniteCoord (complexConj L • y) : w.Completion) =
       (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
   simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
   rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]

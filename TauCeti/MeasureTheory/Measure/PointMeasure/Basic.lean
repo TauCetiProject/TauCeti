@@ -54,6 +54,8 @@ finite measures are additive.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
   point measure on a standard Borel space, indexed by the naturals below its total count.
+* `TauCeti.PointMeasure.mem_localConfig`: for measurable singletons, the local configuration of
+  a point measure in a window with compact closure consists of the points of positive mass there.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 
@@ -489,6 +491,15 @@ theorem exists_eq_sum_dirac_lt_count_univ [StandardBorelSpace S] (ξ : PointMeas
     ∃ x : {n : ℕ // (n : ℕ∞) < ξ.count univ} → S,
       (ξ : Measure S) = Measure.sum fun i ↦ Measure.dirac (x i) :=
   ξ.isIntegerValued.exists_eq_sum_dirac_lt_floor
+
+/-- For measurable singletons, in a window with compact closure, such as a bounded window of a
+proper space, the local configuration of a point measure consists of the points of the window of
+positive mass. -/
+theorem mem_localConfig [MeasurableSingletonClass S] (ξ : PointMeasure S) {Δ : Set S}
+    (hΔ : IsCompact (closure Δ)) {a : S} :
+    a ∈ (ξ : Measure S).localConfig Δ ↔ a ∈ Δ ∧ (ξ : Measure S) {a} ≠ 0 :=
+  ξ.isIntegerValued.mem_localConfig
+    (by rw [← coe_count]; exact ENat.toENNReal_ne_top.2 (ξ.count_lt_top hΔ).ne)
 
 end PointMeasure
 

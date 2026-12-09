@@ -53,6 +53,8 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
+  `Yᴴ B Y J = Yᴴ (B J) Y`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
@@ -201,6 +203,13 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
     (F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e := by
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
+
+/-- If `Y` commutes with `J`, then `Yᴴ B Y J = Yᴴ (B J) Y`. In particular a similitude `Y` of `B`
+that commutes with `J` is a similitude of `B J` with the same multiplier. -/
+theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semiring α]
+    [StarRing α] {Y J : Matrix n n α} (h : Commute Y J) (B : Matrix n n α) :
+    Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
+  simp only [Matrix.mul_assoc, h.eq]
 
 section NonUnitalSemiring
 
