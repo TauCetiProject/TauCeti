@@ -37,8 +37,8 @@ and preserves a subspace of each. If the traces of the restricted actions agree 
 reference action, then a series of algebra elements specified by its limiting matrix
 coefficients acts through one element of the algebra. The resulting endomorphisms preserve
 the given subspaces and their restricted determinants agree. -/
-theorem exists_of_hasSum_inner_apply_det_restrict_eq {𝕜 A J ι : Type*} [RCLike 𝕜]
-    [Semiring A] [Algebra 𝕜 A] [_root_.Finite J] {E : J → Type*}
+theorem exists_eq_and_det_restrict_eq_of_trace_eq_of_hasSum_inner_apply
+    {𝕜 A J ι : Type*} [RCLike 𝕜] [Semiring A] [Algebra 𝕜 A] [_root_.Finite J] {E : J → Type*}
     [∀ j, NormedAddCommGroup (E j)] [∀ j, InnerProductSpace 𝕜 (E j)]
     [∀ j, FiniteDimensional 𝕜 (E j)]
     (ρ : ∀ j, A →ₐ[𝕜] Module.End 𝕜 (E j)) (P : ∀ j, Submodule 𝕜 (E j))
