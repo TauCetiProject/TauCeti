@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Passage
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -41,8 +42,9 @@ Coordinates `(a, u) ∈ Λ × U` on the pairs are chosen so that `u ↦ c ((a, u
 has invertible derivative, which in finite dimensions is possible exactly when the two maps to
 `E` are transverse.
 
-The orbit through the entrance point `(g (p, r • w), r • w)` with `‖w‖ = ε` reaches `T`, with
-matching centre, exactly when the **matching equations**
+For `r > 0` and `‖w‖ = ε`, the orbit through the point `(g (p, r • w), r • w)` of `S` reaches
+the exit sphere `‖y‖ = ε` at a point of `T`, with matching centre, exactly when the **matching
+equations**
 
 `k (p, r • g (p, r • w)) = w`, `c (p, r • w) = κ (p, r • g (p, r • w))`
 
@@ -64,12 +66,14 @@ invertible because `∂ᵤ(c - κ)` is, so the Banach implicit function theorem 
 
 Along any family of solutions differentiable at `r = 0`, the entrance coordinate `r • w` has
 derivative `k (p, 0)` in the gluing parameter there (`TauCeti.IsBottGluing.hasDerivAt_smul`).
-This is a point of the exit sphere `‖y‖ = ε`, hence nonzero, so `r` is a nondegenerate collar
-coordinate along the broken stratum.
+When `k (p, 0) ≠ 0`, for instance when the exit disc lies on the exit sphere `‖y‖ = ε`, this makes
+`r` a nondegenerate collar coordinate along the broken stratum. The sphere conditions on the two
+discs, `‖g‖ = ε` on the entrance face and `‖k‖ = ε` on the exit face, hold in the application but
+are not assumed here: the matching equations and their solution branch make sense without them.
 
-With a zero centre and trivial parameter spaces it reduces to the isolated case
-`TauCeti.exists_contDiffOn_splitGluing_fixedPoint`, whose proof the main theorem follows. These are
-local assertions in the model box; the identification of the traces of the unstable and stable
+With a zero centre and trivial parameter spaces the main theorem reduces to the isolated case
+`TauCeti.exists_contDiffOn_splitGluing_fixedPoint`, which is derived from it. These are local
+assertions in the model box; the identification of the traces of the unstable and stable
 manifolds on the faces of a box around a critical submanifold with such families of graphs, and
 the compatibility of these local collars, are not made here.
 
@@ -79,12 +83,12 @@ the compatibility of these local collars, are not made here.
 * `TauCeti.isBottGluing_zero_iff`: at the gluing parameter `0` they cut out the broken
   trajectories.
 * `TauCeti.IsBottGluing.splitPassage_eq`, `TauCeti.isBottGluing_of_splitPassage_eq`: they say
-  that the orbit through an entrance point leaves the box at a point of the exit disc with the
-  same centre.
+  that the orbit through a point of the entrance disc reaches the exit sphere at a point of the
+  exit disc with the same centre.
 * `TauCeti.exists_contDiffOn_isBottGluing`: the smooth, locally exhaustive branch of solutions
   through a broken trajectory, and the broken stratum as a graph.
-* `TauCeti.IsBottGluing.hasDerivAt_smul`: the gluing parameter is a nondegenerate collar
-  coordinate.
+* `TauCeti.IsBottGluing.hasDerivAt_smul`: the derivative of the entrance coordinate in the gluing
+  parameter.
 
 ## References
 
@@ -114,8 +118,8 @@ variable (g : (Λ × U) × Eᵤ → Eₛ) (c : (Λ × U) × Eᵤ → Z) (k : (Λ
 points `(g (p, y), y)` with centres `c (p, y)` and an exit disc of points `(x, k (p, x))` with
 centres `κ (p, x)`, indexed by `p = (a, u)`, the gluing parameter `r` and the exit coordinate `w`
 satisfy `k (p, r • g (p, r • w)) = w` and `c (p, r • w) = κ (p, r • g (p, r • w))`. For `r > 0`
-and `‖w‖ = ε` this says that the orbit through the entrance point `(g (p, r • w), r • w)` leaves
-the box `‖x‖ ≤ ε, ‖y‖ ≤ ε` at a point of the exit disc with the same centre
+and `‖w‖ = ε` this says that the orbit through the point `(g (p, r • w), r • w)` of the entrance
+disc reaches the exit sphere `‖y‖ = ε` at a point of the exit disc with the same centre
 (`TauCeti.IsBottGluing.splitPassage_eq`); for `r = 0` it says that `w = k (p, 0)` and that the
 endpoints `c (p, 0)` and `κ (p, 0)` agree (`TauCeti.isBottGluing_zero_iff`). -/
 def IsBottGluing (r : ℝ) (a : Λ) (u : U) (w : Eᵤ) : Prop :=
@@ -139,10 +143,11 @@ theorem isBottGluing_zero_iff : IsBottGluing g c k κ 0 a u w ↔
 variable {ε : ℝ}
 
 /-- **A solution of the matching equations is a glued orbit.** For `r > 0` and `‖w‖ = ε`, the
-orbit through the entrance point `(g (p, r • w), r • w)` leaves the box at the point
-`(x, k (p, x))` of the exit disc, `x = r • g (p, r • w)`; since the box flow keeps the centre, the
-second matching equation says that the centres `c (p, r • w)` and `κ (p, x)` of the two points
-agree. -/
+orbit through the point `(g (p, r • w), r • w)` of the entrance disc reaches the exit sphere
+`‖y‖ = ε` at the point `(x, k (p, x))` of the exit disc, `x = r • g (p, r • w)`; since the box flow
+keeps the centre, the second matching equation says that the centres `c (p, r • w)` and `κ (p, x)`
+of the two points agree. The starting point lies on the entrance face `‖x‖ = ε` of the box when
+`‖g (p, r • w)‖ = ε` and `r ≤ 1`, which is not needed for the identity. -/
 theorem IsBottGluing.splitPassage_eq (h : IsBottGluing g c k κ r a u w) (hr : 0 < r)
     (hε : 0 < ε) (hw : ‖w‖ = ε) :
     splitPassage ε (WithLp.toLp 2 (g ((a, u), r • w), r • w)) =
@@ -165,15 +170,16 @@ theorem isBottGluing_of_splitPassage_eq {y : Eᵤ} {x : Eₛ} (hε : 0 < ε) (hy
     rw [norm_smul, Real.norm_of_nonneg (div_nonneg hε.le hy'.le), div_mul_cancel₀ _ hy'.ne']
   have hpass' := splitPassage_toLp_smul (g ((a, u), y)) hw hε (div_pos hy' hε)
   rw [hry, hpass] at hpass'
-  have hx : x = (‖y‖ / ε) • g ((a, u), y) := congrArg (fun z ↦ z.fst) hpass'
-  have hk : k ((a, u), x) = (ε / ‖y‖) • y := congrArg (fun z ↦ z.snd) hpass'
+  obtain ⟨hx, hk⟩ := Prod.mk.inj (WithLp.toLp_injective 2 hpass')
   rw [isBottGluing_iff, hry, ← hx]
   exact ⟨hk, hc⟩
 
-/-- **The gluing parameter is a nondegenerate collar coordinate.** If `w` is differentiable at
-`0` and `(0, a, u, w 0)` solves the matching equations, then the entrance coordinate `r • w r` has
-derivative `k ((a, u), 0)` in `r` at `r = 0`, the exit point of the broken trajectory on the
-unstable set. -/
+/-- **The derivative of the entrance coordinate in the gluing parameter.** If `w` is
+differentiable at `0` and `(0, a, u, w 0)` solves the matching equations, then the entrance
+coordinate `r • w r` has derivative `k ((a, u), 0)` in `r` at `r = 0`, the exit point of the broken
+trajectory on the unstable set. When this point is nonzero, for instance when the exit disc lies on
+the exit sphere `‖y‖ = ε`, the gluing parameter is a nondegenerate collar coordinate; that is not
+assumed here. -/
 theorem IsBottGluing.hasDerivAt_smul {w : ℝ → Eᵤ} (h : IsBottGluing g c k κ 0 a u (w 0))
     (hw : DifferentiableAt ℝ w 0) : HasDerivAt (fun r ↦ r • w r) (k ((a, u), 0)) 0 := by
   rw [(isBottGluing_zero_iff.1 h).1]
@@ -206,23 +212,12 @@ private theorem eventually_eq_iff_fst_eq {a₀ : Λ} {u₀ : U} {V : Set (ℝ ×
   rw [hp]
   refine ⟨fun h ↦ congrArg Prod.fst h, fun h ↦ Prod.ext h ?_⟩
   have hk' := (isBottGluing_zero_iff.1 (hsol _ hpV)).1
-  rw [show (φ (0, p.1)).1 = p.2 from h] at hk'
+  rw [h] at hk'
   exact hk'.symm
 
 end Matching
 
 variable [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup U] [NormedSpace ℝ U]
-
-/-- The linear map `(δu, δw) ↦ (δw - K δu, D δu)` is invertible when `D` is: up to the exchange
-of the two factors it is the triangular map `ContinuousLinearEquiv.skewProd D id (-K)`. This is the
-derivative in the unknowns of the matching equations at the gluing parameter `0`. -/
-private theorem isInvertible_matchingDeriv {K : U →L[ℝ] Eᵤ} {D : U →L[ℝ] Z} (hD : D.IsInvertible) :
-    ((ContinuousLinearMap.snd ℝ U Eᵤ - K.comp (ContinuousLinearMap.fst ℝ U Eᵤ)).prod
-      (D.comp (ContinuousLinearMap.fst ℝ U Eᵤ))).IsInvertible := by
-  obtain ⟨e, rfl⟩ := hD
-  refine ⟨(e.skewProd (ContinuousLinearEquiv.refl ℝ Eᵤ) (-K)).trans
-    (ContinuousLinearEquiv.prodComm ℝ Z Eᵤ), ContinuousLinearMap.ext fun x ↦ ?_⟩
-  simp [ContinuousLinearEquiv.skewProd_apply, sub_eq_add_neg]
 
 variable [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
   {g : (Λ × U) × Eᵤ → Eₛ} {c : (Λ × U) × Eᵤ → Z} {k : (Λ × U) × Eₛ → Eᵤ}
@@ -270,7 +265,8 @@ private theorem exists_contDiffOn_bottResidual (hg : ContDiffOn ℝ n g s)
 /-- At a point `((0, a₀), (u₀, w))`, the derivative of the residual in the unknowns `(u, w)` is
 `(δu, δw) ↦ (δw - K δu, D δu)`, with `K` and `D` the derivatives of `u ↦ k ((a₀, u), 0)` and of
 `u ↦ c ((a₀, u), 0) - κ ((a₀, u), 0)`, because the gluing parameter `0` removes `g`. It is
-invertible when `D` is. -/
+invertible when `D` is: it is the invertible map `(δu, δw) ↦ (δw - K δu, δu)`
+(`ContinuousLinearMap.isInvertible_coprod_id_prod_fst`) followed by `id × D`. -/
 private theorem isInvertible_fderiv_bottResidual_comp_inr {w : Eᵤ}
     (hF : DifferentiableAt ℝ (bottResidual g c k κ) ((0, a₀), (u₀, w)))
     (hK : DifferentiableAt ℝ (fun u ↦ k ((a₀, u), 0)) u₀)
@@ -288,7 +284,11 @@ private theorem isInvertible_fderiv_bottResidual_comp_inr {w : Eᵤ}
     (hK.hasFDerivAt.comp (u₀, w) (hasFDerivAt_fst (𝕜 := ℝ) (p := (u₀, w))))).prodMk
       (hD.hasFDerivAt.comp (u₀, w) (hasFDerivAt_fst (𝕜 := ℝ) (p := (u₀, w))))
   rw [hcomp.unique hG]
-  exact isInvertible_matchingDeriv htrans
+  convert (ContinuousLinearMap.isInvertible_prodMap_iff.2
+    ⟨ContinuousLinearMap.isInvertible_id, htrans⟩).comp
+    (ContinuousLinearMap.isInvertible_coprod_id_prod_fst
+      (-fderiv ℝ (fun u ↦ k ((a₀, u), 0)) u₀)) using 1
+  ext <;> simp [sub_eq_neg_add]
 
 variable [CompleteSpace Eᵤ] [CompleteSpace Z] [CompleteSpace Λ] [CompleteSpace U]
 
@@ -304,9 +304,10 @@ Then there are an open set `V` of pairs `(r, a)` containing `(0, a₀)` and a `C
 * near `p₀`, the broken trajectories, the points `p = (a, u)` with `c (p, 0) = κ (p, 0)`, are
   exactly the points with `u` the `U`-component of `φ (0, a)`.
 
-The interval `r > 0` of the branch consists of glued orbits through the box
-(`TauCeti.IsBottGluing.splitPassage_eq`), and at `r = 0` it is the broken stratum, a `C^n` graph
-over the coordinate `a`. -/
+At `r = 0` the branch is the broken stratum, a `C^n` graph over the coordinate `a`. Its points with
+`r > 0` and `‖(φ (r, a)).2‖ = ε` are glued orbits through the box
+(`TauCeti.IsBottGluing.splitPassage_eq`); when the exit disc lies on the exit sphere, `‖k‖ = ε`,
+the first matching equation gives `‖(φ (r, a)).2‖ = ε` automatically. -/
 theorem exists_contDiffOn_isBottGluing (hg : ContDiffOn ℝ n g s) (hc : ContDiffOn ℝ n c s)
     (hs : IsOpen s) (hs₀ : ((a₀, u₀), 0) ∈ s) (hk : ContDiffOn ℝ n k t)
     (hκ : ContDiffOn ℝ n κ t) (ht : IsOpen t) (ht₀ : ((a₀, u₀), 0) ∈ t) (hn : n ≠ 0)
