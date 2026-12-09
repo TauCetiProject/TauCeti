@@ -21,7 +21,8 @@ defined over every commutative ring `R`:
   contravariantly it sends `X_0` to `0` and `X_{i+1}` to `X_i`.
 
 Both are homomorphisms because truncation and Verschiebung of truncated Witt vectors are additive,
-and they commute: `r ∘ v = v ∘ r`, both sides being the Verschiebung endomorphism of `W_{n+1}`.
+and they commute: `r ∘ v = v ∘ r` as maps `W_m → W_{n+1}`; for `m = n + 1` both sides are the
+Verschiebung endomorphism of `W_{n+1}`.
 Over a base of characteristic `p` they also commute with the iterated Frobenius `F^k`
 (`TauCeti.WittGroup.iterateFrobenius`), which acts on every coordinate by the `p^k`-th power, so
 they restrict to the finite Witt groups `W_n^m = ker(F^m : W_n → W_n)`
@@ -140,21 +141,25 @@ theorem truncation_comp_truncation {k : ℕ} (h : n ≤ m) (h' : m ≤ k) :
     truncation p R h ≫ truncation p R h' = truncation p R (h.trans h') :=
   coordinateHopfAlgebra_hom_ext p n R fun i ↦ by simp
 
+/-- On coordinate polynomials, the truncation renames the coordinates along `Fin.castLE h`. -/
+private theorem truncation_hom_comp_coordinateAlgEquiv (h : n ≤ m) :
+    ((truncation p R h).hom : coordinateHopfAlgebra p n R →ₐ[R] coordinateHopfAlgebra p m R).comp
+        (coordinateAlgEquiv p n R).toAlgHom =
+      (coordinateAlgEquiv p m R).toAlgHom.comp (rename (Fin.castLE h)) :=
+  algHom_ext fun i ↦ by simp
+
+private theorem truncation_hom_coordinateAlgEquiv (h : n ≤ m) (q : MvPolynomial (Fin n) R) :
+    (truncation p R h).hom (coordinateAlgEquiv p n R q) =
+      coordinateAlgEquiv p m R (rename (Fin.castLE h) q) :=
+  AlgHom.congr_fun (truncation_hom_comp_coordinateAlgEquiv p R h) q
+
 /-- The coordinate map of the truncation `r : W_m → W_n` is injective: it renames the
 coordinates along the injection `Fin.castLE h`, so the truncation is an epimorphism. -/
 theorem truncation_injective (h : n ≤ m) : Function.Injective (truncation p R h).hom := by
-  have key (q : MvPolynomial (Fin n) R) : (truncation p R h).hom (coordinateAlgEquiv p n R q) =
-      coordinateAlgEquiv p m R (rename (Fin.castLE h) q) := by
-    induction q using MvPolynomial.induction_on with
-    | C a =>
-      rw [rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, ← MvPolynomial.algebraMap_eq,
-        AlgEquiv.commutes, AlgHomClass.commutes]
-    | add q q' hq hq' => simp only [map_add, hq, hq']
-    | mul_X q i hq => simp only [map_mul, hq, rename_X, truncation_hom_X]
   intro a b hab
   obtain ⟨q, rfl⟩ := (coordinateAlgEquiv p n R).surjective a
   obtain ⟨q', rfl⟩ := (coordinateAlgEquiv p n R).surjective b
-  rw [key, key] at hab
+  rw [truncation_hom_coordinateAlgEquiv, truncation_hom_coordinateAlgEquiv] at hab
   exact congrArg _ <| rename_injective _ (Fin.castLE_injective h)
     ((coordinateAlgEquiv p m R).injective hab)
 
@@ -248,18 +253,21 @@ theorem verschiebung_hom_X_succ (i : Fin n) :
       coordinateAlgEquiv p n R (X i) :=
   verschiebungAlgHom_X_succ p R n i
 
+/-- On coordinate polynomials renamed along `Fin.succ`, the Verschiebung undoes the renaming. -/
+private theorem verschiebung_hom_comp_coordinateAlgEquiv_comp_rename :
+    ((verschiebung p R n).hom :
+        coordinateHopfAlgebra p (n + 1) R →ₐ[R] coordinateHopfAlgebra p n R).comp
+        ((coordinateAlgEquiv p (n + 1) R).toAlgHom.comp (rename Fin.succ)) =
+      (coordinateAlgEquiv p n R).toAlgHom :=
+  algHom_ext fun i ↦ by simp
+
 /-- The coordinate map of the Verschiebung `v : W_n → W_{n+1}` is surjective, since each
 coordinate `X_i` of `W_n` is the image of `X_{i+1}`: the Verschiebung is a closed immersion. -/
 theorem verschiebung_surjective : Function.Surjective (verschiebung p R n).hom := by
   intro y
   obtain ⟨q, rfl⟩ := (coordinateAlgEquiv p n R).surjective y
-  refine ⟨coordinateAlgEquiv p (n + 1) R (rename Fin.succ q), ?_⟩
-  induction q using MvPolynomial.induction_on with
-  | C a =>
-    rw [rename_C, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, ← MvPolynomial.algebraMap_eq,
-      AlgEquiv.commutes, AlgHomClass.commutes]
-  | add q q' hq hq' => simp only [map_add, hq, hq']
-  | mul_X q i hq => simp only [map_mul, hq, rename_X, verschiebung_hom_X_succ]
+  exact ⟨coordinateAlgEquiv p (n + 1) R (rename Fin.succ q),
+    AlgHom.congr_fun (verschiebung_hom_comp_coordinateAlgEquiv_comp_rename p R n) q⟩
 
 /-- **The Verschiebung on points.** On an `A`-point of `W_n`, the Verschiebung
 `v : W_n → W_{n+1}` is the Verschiebung of truncated Witt vectors.
