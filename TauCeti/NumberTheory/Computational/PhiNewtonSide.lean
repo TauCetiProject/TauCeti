@@ -74,6 +74,7 @@ def IsPhiNewtonSide (p : ℕ) (φ f : ℤ[X]) (s u e h d : ℕ) : Prop :=
     ∀ i, ∀ v : ℕ, coefficientValuation p (phiExpansion φ f i) = v →
       e * u + h * s ≤ e * v + h * i ∧ (e * v + h * i = e * u + h * s → s ≤ i ∧ i ≤ s + e * d)
 
+/-- Unfolding lemma for `IsPhiNewtonSide`. -/
 theorem isPhiNewtonSide_iff {p : ℕ} {φ f : ℤ[X]} {s u e h d : ℕ} :
     IsPhiNewtonSide p φ f s u e h d ↔
       0 < e ∧ 0 < h ∧ 0 < d ∧ Nat.Coprime e h ∧ h * d ≤ u ∧
@@ -204,6 +205,7 @@ noncomputable def phiResidualCoeff (p : ℕ) (φ a : ℤ[X]) (N : ℕ) :
   AdjoinRoot.mk (φ.map (Int.castRingHom (ZMod p)))
     ((∑ i ∈ a.support, monomial i (a.coeff i / (p : ℤ) ^ N)).map (Int.castRingHom (ZMod p)))
 
+/-- Unfolding lemma for `phiResidualCoeff`. -/
 theorem phiResidualCoeff_def (p : ℕ) (φ a : ℤ[X]) (N : ℕ) :
     phiResidualCoeff p φ a N = AdjoinRoot.mk (φ.map (Int.castRingHom (ZMod p)))
       ((∑ i ∈ a.support, monomial i (a.coeff i / (p : ℤ) ^ N)).map (Int.castRingHom (ZMod p))) :=
@@ -215,7 +217,6 @@ theorem phiResidualCoeff_zero (p : ℕ) (φ : ℤ[X]) (N : ℕ) : phiResidualCoe
   simp [phiResidualCoeff_def]
 
 /-- The residual coefficient of a constant `C c` is the class of `c / p ^ N`. -/
-@[simp]
 theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     phiResidualCoeff p φ (C c) N = AdjoinRoot.of _ ((c / (p : ℤ) ^ N : ℤ) : ZMod p) := by
   have hC : ∑ i ∈ (C c).support, monomial i ((C c).coeff i / (p : ℤ) ^ N) =
@@ -262,6 +263,8 @@ noncomputable def phiResidualPolynomial (p : ℕ) (φ f : ℤ[X]) (s u e h d : �
         ((phiExpansion φ f (s + e * j)).coeff i / (p : ℤ) ^ (u - h * j))).map
           (Int.castRingHom (ZMod p))))
 
+/-- The residual polynomial is `∑_{j ≤ d} phiResidualCoeff p φ a_{s + e * j} (u - h * j) * Y ^ j`,
+with `a_i = phiExpansion φ f i`. -/
 theorem phiResidualPolynomial_def (p : ℕ) (φ f : ℤ[X]) (s u e h d : ℕ) :
     phiResidualPolynomial p φ f s u e h d = ∑ j ∈ range (d + 1),
       monomial j (phiResidualCoeff p φ (phiExpansion φ f (s + e * j)) (u - h * j)) :=
