@@ -67,6 +67,9 @@ factor `b ^ (|s| L)`. This compares dyadic weights `2 ^ (s j)` and `2 ^ (s k)` a
 For `1 ≤ b`, `s ≤ 0` and `y ≤ x`, `b ^ (s x) b ^ (-s y) = b ^ (s (x - y)) ≤ 1`: a weight of
 nonpositive regularity at a larger index absorbs the inverse weight at a smaller one.
 For `0 < b` the weights cancel exactly: `b ^ (-s x) b ^ (s x) = 1`.
+For `0 < x`, exponents add along a chain, `x ^ (b - a) x ^ (c - b) = x ^ (c - a)`, and a natural
+power `x ^ (n - j)` with `j ≤ n` enters such a chain as the real power `x ^ ((n : ℝ) - j)`. This
+is the bookkeeping of the diameter powers `h ^ (j - n/p)` in scaled Sobolev estimates.
 For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`, the form of the
 off-diagonal decay `2 ^ (-M |j - k|)` between dyadic indices `j` and `k`.
 
@@ -148,6 +151,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.pow_sqrt_eq_rpow`: `√x ^ n = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.sq_rpow_div_two`: `(x ^ 2) ^ (s / 2) = x ^ s` for `0 ≤ x`.
 * `Real.rpow_div_two_sq`: `(x ^ (s / 2)) ^ 2 = x ^ s` for `0 ≤ x`.
+* `Real.sqrt_rpow_sq`: `(√x ^ y) ^ 2 = x ^ y` for `0 ≤ x`.
 * `Real.rpow_one_div_natCast_sub_le_iff`: `x ^ (1 / (d - i)) ≤ y ↔ x ≤ y ^ (d - i)` for `i < d`
   and nonnegative `x`, `y`.
 * `Real.rpow_div_le_rpow_of_rpow_one_div_le`: `X ^ (1 / J) ≤ x → X ^ (s / J) ≤ x ^ s` for
@@ -211,6 +215,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
+* `Real.rpow_sub_mul_rpow_sub`: `x ^ (b - a) x ^ (c - b) = x ^ (c - a)` for `0 < x`.
+* `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
 * `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
@@ -237,6 +243,10 @@ with the corresponding integral of `q`-th powers.
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
+* `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
+  infimum `0` on `(0, ∞)`.
+* `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
+  `c > 0` with `B c ≤ e` is `a (B / e) ^ (-u)`, also when `B = 0`.
 -/
 
 public section
@@ -347,6 +357,10 @@ theorem sq_rpow_div_two {a : ℝ} (ha : 0 ≤ a) (s : ℝ) : (a ^ 2) ^ (s / 2) =
 @[simp]
 theorem rpow_div_two_sq {a : ℝ} (ha : 0 ≤ a) (s : ℝ) : (a ^ (s / 2)) ^ 2 = a ^ s := by
   rw [← rpow_mul_natCast ha, Nat.cast_ofNat, div_mul_cancel₀ s two_ne_zero]
+
+/-- For a nonnegative real number `x`, squaring the real power `√x ^ y` gives `x ^ y`. -/
+theorem sqrt_rpow_sq {x : ℝ} (hx : 0 ≤ x) (y : ℝ) : (√x ^ y) ^ 2 = x ^ y := by
+  rw [← rpow_div_two_eq_sqrt _ hx, rpow_div_two_sq hx]
 
 /-- For `i < d`, the `(d - i)`-th root of a nonnegative `x` is at most a nonnegative `y` exactly
 when `x ≤ y ^ (d - i)`. -/
@@ -748,6 +762,17 @@ theorem rpow_sub_pow_mul_rpow_mul_natCast {x : ℝ} (hx : 0 < x) (s a : ℝ) (n 
     (x ^ (s - a)) ^ n * x ^ (a * n) = x ^ (s * n) := by
   rw [← rpow_mul_natCast hx.le, rpow_sub_mul_mul_rpow_mul hx]
 
+/-- Exponents of a positive real add along a chain: `x ^ (b - a) x ^ (c - b) = x ^ (c - a)` for
+`0 < x`. -/
+theorem rpow_sub_mul_rpow_sub {x : ℝ} (hx : 0 < x) (a b c : ℝ) :
+    x ^ (b - a) * x ^ (c - b) = x ^ (c - a) := by
+  rw [← rpow_add hx, sub_add_sub_cancel']
+
+/-- A natural power whose exponent is a natural difference `n - j` with `j ≤ n` is the real power
+with exponent `(n : ℝ) - j`. -/
+theorem pow_sub_eq_rpow_sub (x : ℝ) {j n : ℕ} (hjn : j ≤ n) : x ^ (n - j) = x ^ ((n : ℝ) - j) := by
+  rw [← rpow_natCast, Nat.cast_sub hjn]
+
 /-- Splitting a negative exponent into a natural and a real part:
 `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`. -/
 theorem rpow_neg_natCast_add {x : ℝ} (hx : 0 < x) (n : ℕ) (a : ℝ) :
@@ -990,5 +1015,37 @@ theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a :
     |min (‖x‖ ^ a) 1| ≤ 1 := by
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
+
+/-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
+`c ↦ c ^ a` maps `(0, ∞)` onto itself. -/
+theorem isGLB_mul_rpow_of_ne_zero {P a : ℝ} (ha : a ≠ 0) (hP : 0 ≤ P) :
+    IsGLB ((fun c ↦ P * c ^ a) '' Set.Ioi 0) 0 := by
+  have himg : (fun c : ℝ ↦ c ^ a) '' Set.Ioi 0 = Set.Ioi 0 := by
+    refine Set.Subset.antisymm ?_ fun y (hy : 0 < y) ↦ ⟨y ^ a⁻¹, Real.rpow_pos_of_pos hy _, ?_⟩
+    · rintro _ ⟨c, hc, rfl⟩
+      exact Real.rpow_pos_of_pos hc a
+    · exact Real.rpow_inv_rpow hy.le ha
+  have h := (isGLB_Ioi (a := (0 : ℝ))).mul_left hP
+  rwa [← himg, Set.image_image, mul_zero] at h
+
+/-- For `u < 0`, `a ≥ 0`, `B ≥ 0` and `e > 0`, the infimum of `a c ^ u` over the scales `c > 0`
+with `B c ≤ e` is `a (B / e) ^ (-u)`. For `B > 0` it is attained at the largest admissible scale
+`c = e / B`; for `B = 0` every scale is admissible and the infimum `0` is approached as `c → ∞`. -/
+theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB : 0 ≤ B)
+    (he : 0 < e) :
+    IsGLB ((fun c ↦ a * c ^ u) '' {c | 0 < c ∧ B * c ≤ e}) (a * (B / e) ^ (-u)) := by
+  rcases hB.eq_or_lt with rfl | hB
+  · have hS : {c : ℝ | 0 < c ∧ 0 * c ≤ e} = Set.Ioi 0 := by
+      ext c
+      simp [he.le]
+    rw [hS, zero_div, Real.zero_rpow (neg_pos.2 hu).ne', mul_zero]
+    exact isGLB_mul_rpow_of_ne_zero hu.ne ha
+  · have hpow : (B / e) ^ (-u) = (e / B) ^ u := by
+      rw [Real.rpow_neg (div_pos hB he).le, ← Real.inv_rpow (div_pos hB he).le, inv_div]
+    rw [hpow]
+    refine IsLeast.isGLB ⟨⟨e / B, ⟨div_pos he hB, (mul_div_cancel₀ e hB.ne').le⟩, rfl⟩, ?_⟩
+    rintro _ ⟨c, ⟨hc, hBc⟩, rfl⟩
+    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hc
+      ((le_div_iff₀ hB).2 (by rwa [mul_comm])) hu.le) ha
 
 end TauCeti

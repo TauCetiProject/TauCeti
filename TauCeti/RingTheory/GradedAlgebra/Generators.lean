@@ -227,6 +227,33 @@ theorem wordSpan_zero_eq_span_one {Γ : Type*} [AddMonoid Γ] [PartialOrder Γ]
   · exact (Submodule.span_singleton_le_iff_mem _ _).mpr
       (SetLike.one_mem_graded (wordSpan R e deg))
 
+/-- If generators of degree zero vanish in a natural-number grading, the degree-one word span is
+spanned by the generators of degree one. -/
+theorem wordSpan_one_eq_span (e : S → A) (deg : S → ℕ) (hzero : ∀ s, deg s = 0 → e s = 0) :
+    wordSpan R e deg 1 = Submodule.span R (e '' {s | deg s = 1}) := by
+  apply le_antisymm
+  · rw [wordSpan_le_iff]
+    intro l hl
+    cases l with
+    | nil => simp only [List.map_nil, List.sum_nil, zero_ne_one] at hl
+    | cons s l =>
+      rw [List.map_cons, List.sum_cons] at hl
+      rw [List.map_cons, List.prod_cons]
+      by_cases hs : deg s = 0
+      · rw [hzero s hs, zero_mul]
+        exact Submodule.zero_mem _
+      -- The remaining letters have total degree zero, so their product is a scalar.
+      have ht : (l.map e).prod ∈ R ∙ (1 : A) := by
+        rw [← wordSpan_zero_eq_span_one R e deg hzero]
+        exact prod_mem_wordSpan_of_eq (by omega)
+      obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp ht
+      have hs1 : deg s = 1 := by omega
+      rw [← hr, mul_smul_comm, mul_one]
+      exact Submodule.smul_mem _ r (Submodule.subset_span ⟨s, hs1, rfl⟩)
+  · rw [Submodule.span_le]
+    rintro _ ⟨s, hs, rfl⟩
+    exact hs ▸ mem_wordSpan_self e deg s
+
 end OrderedDegree
 
 section Multidegree
@@ -250,6 +277,16 @@ theorem wordSpan_single_zero (e : I → A) :
   exact wordSpan_zero_eq_span_one R e _ fun i hi => by
     have h : (1 : ℕ) = 0 := by simpa only [Finsupp.single_eq_zero] using hi
     exact (Nat.one_ne_zero h).elim
+
+/-- The word span at a simple multidegree is the line spanned by the corresponding generator. -/
+theorem wordSpan_single_one (e : I → A) (i : I) :
+    wordSpan R e (fun j => Finsupp.single j (1 : ℕ)) (Finsupp.single i 1) = R ∙ e i := by
+  refine le_antisymm ((wordSpan_le_iff _ _).mpr ?_)
+    ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
+  · intro l hl
+    have h := (List.sum_map_single_one_eq_single_iff (R := ℕ) (m := 1)).mp (by simpa using hl)
+    simp [h]
+  · exact mem_wordSpan_self e (fun j => Finsupp.single j (1 : ℕ)) i
 
 end Multidegree
 

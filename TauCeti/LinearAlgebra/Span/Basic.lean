@@ -52,7 +52,9 @@ scaling a vector with trivial scalar stabilizer preserves its singleton span iff
 unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra `K`, scalar
 multiplication by `B` on a unit `w : Kˣ` is injective (`FaithfulSMul.smul_unit_injective`), and
 `algebraMap B K y ∈ B ∙ π` implies `y • w ∈ B ∙ (π * w)`
-(`Submodule.smul_mem_span_singleton_of_algebraMap_mem`).
+(`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`, a vector `u ∈ F²` lies
+on the line through a nonzero `v` exactly when `u₀ v₁ = u₁ v₀`
+(`TauCeti.mem_span_singleton_iff_fin_two`).
 -/
 
 public section
@@ -450,3 +452,17 @@ theorem Submodule.smul_mem_span_singleton_of_algebraMap_mem {B K : Type*} [CommS
     (w : K) : y • w ∈ Submodule.span B {π * w} := by
   obtain ⟨z, hz⟩ := Submodule.mem_span_singleton.mp h
   exact Submodule.mem_span_singleton.mpr ⟨z, by rw [← smul_mul_assoc, hz, ← Algebra.smul_def]⟩
+
+/-- A vector `u ∈ F²` lies on the line through a nonzero `v` iff `u₀ v₁ = u₁ v₀`. -/
+theorem TauCeti.mem_span_singleton_iff_fin_two {F : Type*} [Field F] {u v : Fin 2 → F}
+    (hv : v ≠ 0) : u ∈ F ∙ v ↔ u 0 * v 1 = u 1 * v 0 := by
+  rw [Submodule.mem_span_singleton]
+  refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun h ↦ ?_⟩
+  · rw [← ha, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_right_comm]
+  by_cases h0 : v 0 = 0
+  · have h1 : v 1 ≠ 0 := fun h1 ↦ hv (funext (Fin.forall_fin_two.2 ⟨h0, h1⟩))
+    have hu0 : u 0 = 0 := by simpa [h0, h1] using h
+    exact ⟨u 1 / v 1, funext (Fin.forall_fin_two.2 ⟨by simp [h0, hu0], by simp [h1]⟩)⟩
+  refine ⟨u 0 / v 0, funext (Fin.forall_fin_two.2 ⟨by simp [h0], ?_⟩)⟩
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [div_mul_eq_mul_div, div_eq_iff h0, h]
