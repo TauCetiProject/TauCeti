@@ -1042,6 +1042,54 @@ theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose
     LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
   exact hb
 
+/-- The inverse associator followed by the right unitor on a composite is the left whiskering
+of the right unitor. -/
+theorem associatorInv_vcomp_rightUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associatorInv m n (looseId c)) (rightUnitor (m ⊙ n))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (cellId m) (rightUnitor n) := by
+  have hb := (Bicategory.whiskerLeft_rightUnitor
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.associator_inv, LooseBicat.rightUnitor_hom,
+    LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hb
+  exact hb
+
+/-- The associator followed by the left unitor on a composite is the right whiskering of the
+left unitor. -/
+theorem associator_vcomp_leftUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associator (looseId a) m n) (leftUnitor (m ⊙ n))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (leftUnitor m) (cellId n) := by
+  have hb := (Bicategory.leftUnitor_whiskerRight
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.associator_hom, LooseBicat.leftUnitor_hom,
+    LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
+  exact hb
+
+/-- The inverse right unitor on a loose composite factors through left whiskering of the inverse
+right unitor and the inverse associator. -/
+theorem rightUnitorInv_looseComp {a b c : D} (m : Loose a b) (n : Loose b c) :
+    rightUnitorInv (m ⊙ n) =
+      vcomp (hcomp (cellId m) (rightUnitorInv n)) (associatorInv m n (looseId c))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [← rightUnitorInv_vcomp_associator, Globular.vcomp_assoc, associator_vcomp_inv, vcomp_id]
+
+/-- The right unitor on a loose composite factors through the associator and left whiskering of
+the right unitor. -/
+theorem rightUnitor_looseComp {a b c : D} (m : Loose a b) (n : Loose b c) :
+    rightUnitor (m ⊙ n) =
+      vcomp (associator m n (looseId c)) (hcomp (cellId m) (rightUnitor n))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [← associatorInv_vcomp_rightUnitor, ← Globular.vcomp_assoc, associator_vcomp_inv, id_vcomp]
+
+/-- The left unitor on a loose composite factors through the inverse associator and right
+whiskering of the left unitor. -/
+theorem leftUnitor_looseComp {a b c : D} (m : Loose a b) (n : Loose b c) :
+    leftUnitor (m ⊙ n) =
+      vcomp (associatorInv (looseId a) m n) (hcomp (leftUnitor m) (cellId n))
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [← associator_vcomp_leftUnitor, ← Globular.vcomp_assoc, associatorInv_vcomp, id_vcomp]
+
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]
 theorem leftUnitor_looseId_eq_rightUnitor_looseId (a : D) :
@@ -1099,6 +1147,20 @@ theorem triangle_assoc_comp_right {a b c : D} (m : Loose a b) (n : Loose b c) :
     LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
   simpa only [LooseBicat.associator_inv, LooseBicat.leftUnitor_hom,
     LooseBicat.rightUnitor_hom, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.comp_def, Globular.whiskerLeft_def,
+    Globular.whiskerRight_def] using h
+
+/-- The triangle identity with the inverse right unitor composed with the associator. -/
+theorem triangle_assoc_comp_right_inv {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (hcomp (rightUnitorInv m) (cellId n)) (associator m (looseId b) n)
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (cellId m) (leftUnitorInv n) := by
+  have h := @Bicategory.triangle_assoc_comp_right_inv (LooseBicat D) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ m n
+  -- Normalize the induced hom-category and 1-cell identity to their loose-cell operations.
+  dsimp only [Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
+    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
+  simpa only [LooseBicat.associator_hom, LooseBicat.leftUnitor_inv,
+    LooseBicat.rightUnitor_inv, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
     Globular.comp_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def] using h
 

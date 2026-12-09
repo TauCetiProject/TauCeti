@@ -721,6 +721,68 @@ theorem vcomp_naturality_heq {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
 
 end PseudoDoubleCategory
 
+section Interchange
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+namespace PseudoDoubleCategory
+
+/-- Interchange of a tight composite on the left (whose bottom cell has identity right frame)
+with a single cell on the right. -/
+theorem hcomp_vcomp_idRight {a b c a' b' c' a'' : D}
+    {m₁ : Loose a b} {m₂ : Loose a' b'} {m₃ : Loose a'' b'} {n : Loose b c} {n' : Loose b' c'}
+    {f : a ⟶ a'} {f' : a' ⟶ a''} {g : b ⟶ b'} {h : c ⟶ c'} {ff' : a ⟶ a''}
+    (α : Cell m₁ m₂ f g) (α' : Cell m₂ m₃ f' (𝟙 b')) (β : Cell n n' g h)
+    (hf : f ≫ f' = ff' := by cat_disch) :
+    hcomp (vcomp α α' hf (Category.comp_id g)) β =
+      vcomp (hcomp α β) (hcomp α' (cellId n')) hf (Category.comp_id h) := by
+  nth_rw 1 [← PseudoDoubleCategory.vcomp_id β]
+  exact PseudoDoubleCategory.interchange α α' β (cellId n') hf (Category.comp_id g)
+    (Category.comp_id h)
+
+/-- Interchange of a tight composite on the left (whose top cell has identity right frame)
+with a single cell on the right. -/
+theorem hcomp_vcomp_idLeft {a b c a' a'' b'' c' : D}
+    {m₁ : Loose a b} {m₂ : Loose a' b} {m₃ : Loose a'' b''} {n : Loose b c} {n' : Loose b'' c'}
+    {f : a ⟶ a'} {f' : a' ⟶ a''} {g : b ⟶ b''} {h : c ⟶ c'} {ff' : a ⟶ a''}
+    (α : Cell m₁ m₂ f (𝟙 b)) (α' : Cell m₂ m₃ f' g) (β : Cell n n' g h)
+    (hf : f ≫ f' = ff' := by cat_disch) :
+    hcomp (vcomp α α' hf (Category.id_comp g)) β =
+      vcomp (hcomp α (cellId n)) (hcomp α' β) hf (Category.id_comp h) := by
+  nth_rw 1 [← PseudoDoubleCategory.id_vcomp β]
+  exact PseudoDoubleCategory.interchange α α' (cellId n) β hf (Category.id_comp g)
+    (Category.id_comp h)
+
+/-- Interchange of a single cell on the left with a tight composite on the right (whose bottom
+cell has identity left frame). -/
+theorem hcomp_idRight_vcomp {a b c a' b' c' c'' : D}
+    {m : Loose a b} {m' : Loose a' b'} {n₁ : Loose b c} {n₂ : Loose b' c'} {n₃ : Loose b' c''}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {h' : c' ⟶ c''} {hh' : c ⟶ c''}
+    (α : Cell m m' f g) (β : Cell n₁ n₂ g h) (β' : Cell n₂ n₃ (𝟙 b') h')
+    (hh : h ≫ h' = hh' := by cat_disch) :
+    hcomp α (vcomp β β' (Category.comp_id g) hh) =
+      vcomp (hcomp α β) (hcomp (cellId m') β') (Category.comp_id f) hh := by
+  nth_rw 1 [← PseudoDoubleCategory.vcomp_id α]
+  exact PseudoDoubleCategory.interchange α (cellId m') β β' (Category.comp_id f)
+    (Category.comp_id g) hh
+
+/-- Interchange of a single cell on the left with a tight composite on the right (whose top cell
+has identity left frame). -/
+theorem hcomp_idLeft_vcomp {a b c a' b' c' c'' : D}
+    {m : Loose a b} {m' : Loose a' b'} {n₁ : Loose b c} {n₂ : Loose b c'} {n₃ : Loose b' c''}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {h' : c' ⟶ c''} {hh' : c ⟶ c''}
+    (α : Cell m m' f g) (β : Cell n₁ n₂ (𝟙 b) h) (β' : Cell n₂ n₃ g h')
+    (hh : h ≫ h' = hh' := by cat_disch) :
+    hcomp α (vcomp β β' (Category.id_comp g) hh) =
+      vcomp (hcomp (cellId m) β) (hcomp α β') (Category.id_comp f) hh := by
+  nth_rw 1 [← PseudoDoubleCategory.id_vcomp α]
+  exact PseudoDoubleCategory.interchange (cellId m) α β β' (Category.id_comp f)
+    (Category.id_comp g) hh
+
+end PseudoDoubleCategory
+
+end Interchange
+
 /-! ### The globular hom-category -/
 
 section LooseHom

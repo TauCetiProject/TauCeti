@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Basic
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Sliding cells along companions and conjoints
@@ -22,9 +21,9 @@ companions or conjoints, any cell `Cell m n f g` corresponds bijectively to glob
 
 These four equivalences are built from four elementary single-frame sliding equivalences
 (`Companion.slideLeftEquiv`, `Companion.slideRightEquiv`, `Conjoint.slideLeftEquiv`, and
-`Conjoint.slideRightEquiv`), which commute with one another and satisfy naturality in globular
-cells, transport along tight-arrow equalities and canonical `uniqueUpToIso` comparisons, and
-the unit-cell evaluations on `unitCell f`.
+`Conjoint.slideRightEquiv`), where left and right sliding along two companions (resp. two
+conjoints) commute, and satisfy naturality in globular cells, transport along tight-arrow
+equalities and canonical `uniqueUpToIso` comparisons, and the unit-cell evaluations on `unitCell f`.
 
 ## Main declarations
 
@@ -49,16 +48,13 @@ universe u v w x
 namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
-open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
+open scoped PseudoDoubleCategoryStruct
 
 section
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-attribute [local simp] Globular.comp_def Globular.id_def
-  Globular.whiskerLeft_def Globular.whiskerRight_def
-
-/-! ### Bicategory coherence and interchange helpers -/
+/-! ### Triangle and unitor cancellation helpers -/
 
 private theorem companion_slideLeft_right_inv_aux {a c d : D} {f : a ⟶ c}
     (F : Companion f) (n : Loose c d) :
@@ -66,17 +62,20 @@ private theorem companion_slideLeft_right_inv_aux {a c d : D} {f : a ⟶ c}
           (Category.id_comp _) (Category.id_comp _))
         (hcomp (cellId F.loose) (leftUnitor n)) (Category.id_comp _) (Category.id_comp _) =
       cellId (F.loose ⊙ n) := by
-  rw [hcomp_hcomp_eq_associatorInv_vcomp F.unit F.counit (cellId n), F.hcomp_unit_counit]
-  let a' : LooseBicat D := ⟨a⟩; let c' : LooseBicat D := ⟨c⟩; let d' : LooseBicat D := ⟨d⟩
-  let f' : a' ⟶ c' := F.loose; let n' : c' ⟶ d' := n
-  have hbicat : ((λ_ (f' ≫ n')).inv ≫ ((α_ (𝟙 a') f' n').inv ≫
-      ((λ_ f').hom ≫ (ρ_ f').inv) ▷ n') ≫ (α_ f' (𝟙 c') n').hom) ≫ f' ◁ (λ_ n').hom =
-      𝟙 (f' ≫ n') := by bicategory
-  simp only [a', c', d', f', n', LooseBicat.hom_comp_def, LooseBicat.hom_id_def,
-    LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def] at hbicat
-  exact hbicat
+  rw [hcomp_hcomp_eq_associatorInv_vcomp F.unit F.counit (cellId n), F.hcomp_unit_counit,
+    ← Globular.vcomp_assoc (leftUnitorInv (F.loose ⊙ n)),
+    ← Globular.vcomp_assoc (leftUnitorInv (F.loose ⊙ n)),
+    leftUnitorInv_vcomp_associatorInv,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    ← Globular.vcomp_assoc (leftUnitorInv F.loose),
+    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
+    PseudoDoubleCategory.id_vcomp,
+    triangle_assoc_comp_right_inv,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.leftUnitorInv_vcomp,
+    PseudoDoubleCategory.hcomp_cellId]
 
 private theorem companion_slideRight_right_inv_aux {a b d : D} {g : b ⟶ d}
     (G : Companion g) (m : Loose a b) :
@@ -84,17 +83,22 @@ private theorem companion_slideRight_right_inv_aux {a b d : D} {g : b ⟶ d}
         (vcomp (hcomp (hcomp (cellId m) G.unit) G.counit) (rightUnitor (m ⊙ G.loose))
           (Category.id_comp _) (Category.id_comp _)) (Category.id_comp _) (Category.id_comp _) =
       cellId (m ⊙ G.loose) := by
-  rw [hcomp_hcomp_eq_associator_vcomp (cellId m) G.unit G.counit, G.hcomp_unit_counit]
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let d' : LooseBicat D := ⟨d⟩
-  let m' : a' ⟶ b' := m; let g' : b' ⟶ d' := G.loose
-  have hbicat : (ρ_ m').inv ▷ g' ≫ (((α_ m' (𝟙 b') g').hom ≫
-      m' ◁ ((λ_ g').hom ≫ (ρ_ g').inv)) ≫ (α_ m' g' (𝟙 d')).inv) ≫ (ρ_ (m' ≫ g')).hom =
-      𝟙 (m' ≫ g') := by bicategory
-  simp only [a', b', d', m', g', LooseBicat.hom_comp_def, LooseBicat.hom_id_def,
-    LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def] at hbicat
-  exact hbicat
+  rw [hcomp_hcomp_eq_associator_vcomp (cellId m) G.unit G.counit, G.hcomp_unit_counit,
+    Globular.vcomp_assoc (associator m (looseId b) G.loose),
+    Globular.vcomp_assoc (associator m (looseId b) G.loose),
+    Globular.vcomp_assoc (hcomp (cellId m) (vcomp (leftUnitor G.loose) (rightUnitorInv G.loose)
+      (Category.id_comp _) (Category.id_comp _))),
+    associatorInv_vcomp_rightUnitor,
+    ← Globular.vcomp_assoc (hcomp (rightUnitorInv m) (cellId G.loose)),
+    triangle_assoc_comp_right_inv,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    Globular.vcomp_assoc (leftUnitor G.loose),
+    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
+    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.hcomp_cellId]
 
 private theorem conjoint_slideLeft_right_inv_aux {a b c : D} {f : a ⟶ c}
     (F : Conjoint f) (m : Loose a b) :
@@ -102,17 +106,22 @@ private theorem conjoint_slideLeft_right_inv_aux {a b c : D} {f : a ⟶ c}
         (vcomp (hcomp F.counit (hcomp F.unit (cellId m))) (leftUnitor (F.loose ⊙ m))
           (Category.id_comp _) (Category.id_comp _)) (Category.id_comp _) (Category.id_comp _) =
       cellId (F.loose ⊙ m) := by
-  rw [hcomp_hcomp_eq_associatorInv_vcomp F.counit F.unit (cellId m), F.hcomp_counit_unit]
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-  let f' : c' ⟶ a' := F.loose; let m' : a' ⟶ b' := m
-  have hbicat : f' ◁ (λ_ m').inv ≫ (((α_ f' (𝟙 a') m').inv ≫
-      ((ρ_ f').hom ≫ (λ_ f').inv) ▷ m') ≫ (α_ (𝟙 c') f' m').hom) ≫ (λ_ (f' ≫ m')).hom =
-      𝟙 (f' ≫ m') := by bicategory
-  simp only [a', b', c', f', m', LooseBicat.hom_comp_def, LooseBicat.hom_id_def,
-    LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def] at hbicat
-  exact hbicat
+  rw [hcomp_hcomp_eq_associatorInv_vcomp F.counit F.unit (cellId m), F.hcomp_counit_unit,
+    Globular.vcomp_assoc (associatorInv F.loose (looseId a) m),
+    Globular.vcomp_assoc (associatorInv F.loose (looseId a) m),
+    Globular.vcomp_assoc (hcomp (vcomp (rightUnitor F.loose) (leftUnitorInv F.loose)
+      (Category.id_comp _) (Category.id_comp _)) (cellId m)),
+    associator_vcomp_leftUnitor,
+    ← Globular.vcomp_assoc (hcomp (cellId F.loose) (leftUnitorInv m)),
+    triangle_assoc_comp_left_inv,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    Globular.vcomp_assoc (rightUnitor F.loose),
+    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.hcomp_cellId]
 
 private theorem conjoint_slideRight_right_inv_aux {b c d : D} {g : b ⟶ d}
     (G : Conjoint g) (n : Loose c d) :
@@ -120,94 +129,20 @@ private theorem conjoint_slideRight_right_inv_aux {b c d : D} {g : b ⟶ d}
           (Category.id_comp _) (Category.id_comp _))
         (hcomp (rightUnitor n) (cellId G.loose)) (Category.id_comp _) (Category.id_comp _) =
       cellId (n ⊙ G.loose) := by
-  rw [hcomp_hcomp_eq_associator_vcomp (cellId n) G.counit G.unit, G.hcomp_counit_unit]
-  let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩; let d' : LooseBicat D := ⟨d⟩
-  let n' : c' ⟶ d' := n; let g' : d' ⟶ b' := G.loose
-  have hbicat : ((ρ_ (n' ≫ g')).inv ≫ ((α_ n' g' (𝟙 b')).hom ≫
-      n' ◁ ((ρ_ g').hom ≫ (λ_ g').inv)) ≫ (α_ n' (𝟙 d') g').inv) ≫ (ρ_ n').hom ▷ g' =
-      𝟙 (n' ≫ g') := by bicategory
-  simp only [b', c', d', n', g', LooseBicat.hom_comp_def, LooseBicat.hom_id_def,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def] at hbicat
-  exact hbicat
-
-private theorem rightUnitorInv_comp_eq {a b c : D} (m : Loose a b) (n : Loose b c) :
-    rightUnitorInv (m ⊙ n) =
-      vcomp (hcomp (cellId m) (rightUnitorInv n)) (associatorInv m n (looseId c))
-        (Category.id_comp _) (Category.id_comp _) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-  let m' : a' ⟶ b' := m; let n' : b' ⟶ c' := n
-  have hbicat : (ρ_ (m' ≫ n')).inv = m' ◁ (ρ_ n').inv ≫ (α_ m' n' (𝟙 c')).inv := by bicategory
-  simp only [a', b', c', m', n', LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_inv, LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hbicat
-  exact hbicat
-
-private theorem associator_vcomp_leftUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
-    vcomp (associator (looseId a) m n) (leftUnitor (m ⊙ n))
-        (Category.id_comp _) (Category.id_comp _) =
-      hcomp (leftUnitor m) (cellId n) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-  let m' : a' ⟶ b' := m; let n' : b' ⟶ c' := n
-  have hbicat : (α_ (𝟙 a') m' n').hom ≫ (λ_ (m' ≫ n')).hom = (λ_ m').hom ▷ n' := by bicategory
-  simp only [a', b', c', m', n', LooseBicat.hom_comp_def, LooseBicat.associator_hom,
-    LooseBicat.leftUnitor_hom, LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hbicat
-  exact hbicat
-
-private theorem rightUnitor_comp_eq {a b c : D} (m : Loose a b) (n : Loose b c) :
-    rightUnitor (m ⊙ n) =
-      vcomp (associator m n (looseId c)) (hcomp (cellId m) (rightUnitor n))
-        (Category.id_comp _) (Category.id_comp _) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-  let m' : a' ⟶ b' := m; let n' : b' ⟶ c' := n
-  have hbicat : (ρ_ (m' ≫ n')).hom = (α_ m' n' (𝟙 c')).hom ≫ m' ◁ (ρ_ n').hom := by bicategory
-  simp only [a', b', c', m', n', LooseBicat.hom_comp_def, LooseBicat.rightUnitor_hom,
-    LooseBicat.associator_hom, LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hbicat
-  exact hbicat
-
-private theorem hcomp_vcomp_idRight {a b c a' b' c' a'' : D}
-    {m₁ : Loose a b} {m₂ : Loose a' b'} {m₃ : Loose a'' b'} {n : Loose b c} {n' : Loose b' c'}
-    {f : a ⟶ a'} {f' : a' ⟶ a''} {g : b ⟶ b'} {h : c ⟶ c'} {ff' : a ⟶ a''}
-    (α : Cell m₁ m₂ f g) (α' : Cell m₂ m₃ f' (𝟙 b')) (β : Cell n n' g h)
-    (hf : f ≫ f' = ff') :
-    hcomp (vcomp α α' hf (Category.comp_id g)) β =
-      vcomp (hcomp α β) (hcomp α' (cellId n')) hf (Category.comp_id h) := by
-  nth_rw 1 [← PseudoDoubleCategory.vcomp_id β]
-  exact PseudoDoubleCategory.interchange α α' β (cellId n') hf (Category.comp_id g)
-    (Category.comp_id h)
-
-private theorem hcomp_vcomp_idLeft {a b c a' a'' b'' : D}
-    {m₁ : Loose a b} {m₂ : Loose a' b} {m₃ : Loose a'' b''} {n : Loose b c} {n' : Loose b'' c'}
-    {f : a ⟶ a'} {f' : a' ⟶ a''} {g : b ⟶ b''} {h : c ⟶ c'} {ff' : a ⟶ a''}
-    (α : Cell m₁ m₂ f (𝟙 b)) (α' : Cell m₂ m₃ f' g) (β : Cell n n' g h)
-    (hf : f ≫ f' = ff') :
-    hcomp (vcomp α α' hf (Category.id_comp g)) β =
-      vcomp (hcomp α (cellId n)) (hcomp α' β) hf (Category.id_comp h) := by
-  nth_rw 1 [← PseudoDoubleCategory.id_vcomp β]
-  exact PseudoDoubleCategory.interchange α α' (cellId n) β hf (Category.id_comp g)
-    (Category.id_comp h)
-
-private theorem hcomp_idRight_vcomp {a b c a' b' c' c'' : D}
-    {m : Loose a b} {m' : Loose a' b'} {n₁ : Loose b c} {n₂ : Loose b' c'} {n₃ : Loose b' c''}
-    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {h' : c' ⟶ c''} {hh' : c ⟶ c''}
-    (α : Cell m m' f g) (β : Cell n₁ n₂ g h) (β' : Cell n₂ n₃ (𝟙 b') h')
-    (hh : h ≫ h' = hh') :
-    hcomp α (vcomp β β' (Category.comp_id g) hh) =
-      vcomp (hcomp α β) (hcomp (cellId m') β') (Category.comp_id f) hh := by
-  nth_rw 1 [← PseudoDoubleCategory.vcomp_id α]
-  exact PseudoDoubleCategory.interchange α (cellId m') β β' (Category.comp_id f)
-    (Category.comp_id g) hh
-
-private theorem hcomp_idLeft_vcomp {a b c b' c' c'' : D}
-    {m : Loose a b} {m' : Loose a' b'} {n₁ : Loose b c} {n₂ : Loose b c'} {n₃ : Loose b' c''}
-    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {h' : c' ⟶ c''} {hh' : c ⟶ c''}
-    (α : Cell m m' f g) (β : Cell n₁ n₂ (𝟙 b) h) (β' : Cell n₂ n₃ g h')
-    (hh : h ≫ h' = hh') :
-    hcomp α (vcomp β β' (Category.id_comp g) hh) =
-      vcomp (hcomp (cellId m) β) (hcomp α β') (Category.id_comp f) hh := by
-  nth_rw 1 [← PseudoDoubleCategory.id_vcomp α]
-  exact PseudoDoubleCategory.interchange (cellId m) α β β' (Category.id_comp f)
-    (Category.id_comp g) hh
+  rw [hcomp_hcomp_eq_associator_vcomp (cellId n) G.counit G.unit, G.hcomp_counit_unit,
+    ← Globular.vcomp_assoc (rightUnitorInv (n ⊙ G.loose)),
+    ← Globular.vcomp_assoc (rightUnitorInv (n ⊙ G.loose)),
+    rightUnitorInv_vcomp_associator,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    ← Globular.vcomp_assoc (rightUnitorInv G.loose),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.rightUnitorInv_vcomp,
+    PseudoDoubleCategory.id_vcomp,
+    triangle_assoc_comp_left_inv,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
+    PseudoDoubleCategory.hcomp_cellId]
 
 namespace Companion
 
@@ -230,9 +165,7 @@ def slideLeftEquiv {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {
     rw [hcomp_idRight_vcomp, hcomp_idLeft_vcomp, ← PseudoDoubleCategory.unitCell_id a,
       ← globular_vcomp_vcomp (leftUnitorInv m), ← globular_vcomp_vcomp (leftUnitorInv m),
       ← PseudoDoubleCategory.leftUnitorInv_naturality β,
-      PseudoDoubleCategory.vcomp_assoc β (leftUnitorInv (F.loose ⊙ n)) _
-        (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-        (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _),
+      vcomp_globular_vcomp β (leftUnitorInv (F.loose ⊙ n)),
       vcomp_globular_vcomp β, companion_slideLeft_right_inv_aux, PseudoDoubleCategory.vcomp_id]
 
 @[simp]
@@ -291,6 +224,8 @@ theorem slideRightEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
         β (Category.id_comp _) (Category.comp_id _) :=
   (rfl)
 
+/-- Naturality of `Companion.slideLeftEquiv` with respect to left tight composition with a cell
+having left identity frame. -/
 theorem slideLeftEquiv_vcomp_left {a b c d b' : D} {m' : Loose a b'} {m : Loose a b}
     {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} {h : b' ⟶ b} {hg' : b' ⟶ d}
     (F : Companion f) (φ : Cell m' m (𝟙 a) h) (α : Cell m n f g)
@@ -300,10 +235,10 @@ theorem slideLeftEquiv_vcomp_left {a b c d b' : D} {m' : Loose a b'} {m : Loose 
   simp only [slideLeftEquiv_apply]
   rw [hcomp_idLeft_vcomp F.unit φ α hg, ← PseudoDoubleCategory.unitCell_id a,
     ← globular_vcomp_vcomp (leftUnitorInv m'), ← PseudoDoubleCategory.leftUnitorInv_naturality φ,
-    PseudoDoubleCategory.vcomp_assoc φ (leftUnitorInv m) (hcomp F.unit α)
-      (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-      (Category.id_comp _) hg (Category.id_comp _) hg]
+    vcomp_globular_vcomp φ (leftUnitorInv m) _ (Category.id_comp _) hg]
 
+/-- Naturality of `Companion.slideLeftEquiv` with respect to right tight composition with a cell
+having left identity frame. -/
 theorem slideLeftEquiv_vcomp_right {a b c d d' : D} {m : Loose a b} {n : Loose c d}
     {n' : Loose c d'} {f : a ⟶ c} {g : b ⟶ d} {k : d ⟶ d'} {hg' : b ⟶ d'}
     (F : Companion f) (α : Cell m n f g) (ψ : Cell n n' (𝟙 c) k)
@@ -313,6 +248,8 @@ theorem slideLeftEquiv_vcomp_right {a b c d d' : D} {m : Loose a b} {n : Loose c
   simp only [slideLeftEquiv_apply]
   rw [hcomp_idRight_vcomp F.unit α ψ hg, ← globular_vcomp_vcomp (leftUnitorInv m)]
 
+/-- Naturality of `Companion.slideRightEquiv` with respect to left tight composition with a cell
+having right identity frame. -/
 theorem slideRightEquiv_vcomp_left {a b c d a' : D} {m' : Loose a' b} {m : Loose a b}
     {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} {h : a' ⟶ a} {hf' : a' ⟶ c}
     (G : Companion g) (φ : Cell m' m h (𝟙 b)) (α : Cell m n f g)
@@ -322,6 +259,8 @@ theorem slideRightEquiv_vcomp_left {a b c d a' : D} {m' : Loose a' b} {m : Loose
   simp only [slideRightEquiv_apply]
   rw [hcomp_vcomp_idLeft φ α G.counit hf, vcomp_vcomp_globular]
 
+/-- Naturality of `Companion.slideRightEquiv` with respect to right tight composition with a cell
+having right identity frame. -/
 theorem slideRightEquiv_vcomp_right {a b c d c' : D} {m : Loose a b} {n : Loose c d}
     {n' : Loose c' d} {f : a ⟶ c} {g : b ⟶ d} {k : c ⟶ c'} {hf' : a ⟶ c'}
     (G : Companion g) (α : Cell m n f g) (ψ : Cell n n' k (𝟙 d))
@@ -330,12 +269,13 @@ theorem slideRightEquiv_vcomp_right {a b c d c' : D} {m : Loose a b} {n : Loose 
       vcomp (G.slideRightEquiv α) ψ hf (Category.comp_id _) := by
   simp only [slideRightEquiv_apply]
   rw [hcomp_vcomp_idRight α ψ G.counit hf, ← PseudoDoubleCategory.unitCell_id d,
-    PseudoDoubleCategory.vcomp_assoc (hcomp α G.counit) (hcomp ψ (unitCell (𝟙 d)))
-      (rightUnitor n') hf (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)
-      (Category.comp_id _) (Category.comp_id _) hf (Category.comp_id _),
+    vcomp_vcomp_globular (hcomp α G.counit) (hcomp ψ (unitCell (𝟙 d))) (rightUnitor n')
+      hf (Category.comp_id _),
     PseudoDoubleCategory.rightUnitor_naturality ψ,
     ← vcomp_globular_vcomp (hcomp α G.counit)]
 
+/-- Sliding along the identity companion `Companion.id a` on the left acts by postcomposing
+with `leftUnitorInv n`. -/
 theorem slideLeftEquiv_id_apply {a b d : D} {m : Loose a b} {n : Loose a d} {g : b ⟶ d}
     (α : Cell m n (𝟙 a) g) :
     (Companion.id a).slideLeftEquiv α =
@@ -343,6 +283,8 @@ theorem slideLeftEquiv_id_apply {a b d : D} {m : Loose a b} {n : Loose a d} {g :
   simp only [slideLeftEquiv_apply, id_unit, ← PseudoDoubleCategory.unitCell_id a]
   exact (PseudoDoubleCategory.leftUnitorInv_naturality α).symm
 
+/-- Sliding along the identity companion `Companion.id b` on the right acts by precomposing
+with `rightUnitor m`. -/
 theorem slideRightEquiv_id_apply {a b c : D} {m : Loose a b} {n : Loose c b} {f : a ⟶ c}
     (α : Cell m n f (𝟙 b)) :
     (Companion.id b).slideRightEquiv α =
@@ -350,16 +292,26 @@ theorem slideRightEquiv_id_apply {a b c : D} {m : Loose a b} {n : Loose c b} {f 
   simp only [slideRightEquiv_apply, id_counit, ← PseudoDoubleCategory.unitCell_id b]
   exact PseudoDoubleCategory.rightUnitor_naturality α
 
+/-- Left companion sliding respects tight-frame transport `Companion.cast` and `Cell.cast`. -/
 theorem slideLeftEquiv_cast {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f f' : a ⟶ c} {g : b ⟶ d} (F : Companion f) (h : f = f') (α : Cell m n f g) :
     (F.cast h).slideLeftEquiv (α.cast h rfl) = F.slideLeftEquiv α := by
-  subst h; simp only [slideLeftEquiv_apply, cast_unit, Cell.cast_rfl]; rfl
+  subst h
+  simp only [slideLeftEquiv_apply, cast_unit, Cell.cast_rfl]
+  -- `(F.cast rfl).loose` is definitionally `F.loose`.
+  rfl
 
+/-- Right companion sliding respects tight-frame transport `Companion.cast` and `Cell.cast`. -/
 theorem slideRightEquiv_cast {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g g' : b ⟶ d} (G : Companion g) (h : g = g') (α : Cell m n f g) :
     (G.cast h).slideRightEquiv (α.cast rfl h) = G.slideRightEquiv α := by
-  subst h; simp only [slideRightEquiv_apply, cast_counit, Cell.cast_rfl]; rfl
+  subst h
+  simp only [slideRightEquiv_apply, cast_counit, Cell.cast_rfl]
+  -- `(G.cast rfl).loose` is definitionally `G.loose`.
+  rfl
 
+/-- Left companion sliding is compatible with the canonical isomorphism `Companion.uniqueUpToIso`
+between two companions of the same tight arrow. -/
 theorem slideLeftEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (F₁ F₂ : Companion f) (α : Cell m n f g) :
     vcomp (F₁.slideLeftEquiv α) (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n))
@@ -369,6 +321,8 @@ theorem slideLeftEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c 
   rw [globular_vcomp_vcomp, ← PseudoDoubleCategory.interchange (hg := Category.comp_id _),
     F₁.unit_vcomp_uniqueUpToIso_hom, PseudoDoubleCategory.vcomp_id]
 
+/-- Right companion sliding is compatible with the canonical isomorphism `Companion.uniqueUpToIso`
+between two companions of the same tight arrow. -/
 theorem slideRightEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (G₁ G₂ : Companion g) (α : Cell m n f g) :
     vcomp (hcomp (cellId m) (G₁.uniqueUpToIso G₂).hom) (G₂.slideRightEquiv α)
@@ -378,6 +332,7 @@ theorem slideRightEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c
   rw [← vcomp_vcomp_globular, ← PseudoDoubleCategory.interchange (hg := Category.id_comp _),
     PseudoDoubleCategory.id_vcomp, uniqueUpToIso_hom_vcomp_counit]
 
+/-- Left and right sliding along two companions commute. -/
 theorem slideRightEquiv_slideLeftEquiv {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (F : Companion f) (G : Companion g) (α : Cell m n f g) :
     G.slideRightEquiv (F.slideLeftEquiv α) = F.slideLeftEquiv (G.slideRightEquiv α) := by
@@ -404,7 +359,7 @@ theorem slideRightEquiv_slideLeftEquiv {a b c d : D} {m : Loose a b} {n : Loose 
           (vcomp (associator F.loose n (looseId d)) (hcomp (cellId F.loose) (rightUnitor n))
             (Category.id_comp _) (Category.id_comp _))
           (Category.comp_id _) (Category.comp_id _) := by
-          rw [← leftUnitorInv_vcomp_associatorInv, rightUnitor_comp_eq]
+          rw [← leftUnitorInv_vcomp_associatorInv, rightUnitor_looseComp]
     _ = vcomp (leftUnitorInv (m ⊙ G.loose))
           (vcomp (hcomp F.unit (hcomp α G.counit)) (hcomp (cellId F.loose) (rightUnitor n))
             (Category.comp_id _) (Category.comp_id _))
@@ -485,9 +440,7 @@ def slideRightEquiv {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} 
     rw [hcomp_vcomp_idRight, hcomp_vcomp_idLeft, ← PseudoDoubleCategory.unitCell_id b,
       ← globular_vcomp_vcomp (rightUnitorInv m), ← globular_vcomp_vcomp (rightUnitorInv m),
       ← PseudoDoubleCategory.rightUnitorInv_naturality β,
-      PseudoDoubleCategory.vcomp_assoc β (rightUnitorInv (n ⊙ G.loose)) _
-        (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-        (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _),
+      vcomp_globular_vcomp β (rightUnitorInv (n ⊙ G.loose)),
       vcomp_globular_vcomp β, conjoint_slideRight_right_inv_aux, PseudoDoubleCategory.vcomp_id]
 
 @[simp]
@@ -505,6 +458,8 @@ theorem slideRightEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
         (rightUnitor n) (Category.comp_id _) (Category.comp_id _) :=
   (rfl)
 
+/-- Naturality of `Conjoint.slideLeftEquiv` with respect to left tight composition with a cell
+having left identity frame. -/
 theorem slideLeftEquiv_vcomp_left {a b c d b' : D} {m' : Loose a b'} {m : Loose a b}
     {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} {h : b' ⟶ b} {hg' : b' ⟶ d}
     (F : Conjoint f) (φ : Cell m' m (𝟙 a) h) (α : Cell m n f g)
@@ -514,6 +469,8 @@ theorem slideLeftEquiv_vcomp_left {a b c d b' : D} {m' : Loose a b'} {m : Loose 
   simp only [slideLeftEquiv_apply]
   rw [hcomp_idLeft_vcomp F.counit φ α hg, vcomp_vcomp_globular]
 
+/-- Naturality of `Conjoint.slideLeftEquiv` with respect to right tight composition with a cell
+having left identity frame. -/
 theorem slideLeftEquiv_vcomp_right {a b c d d' : D} {m : Loose a b} {n : Loose c d}
     {n' : Loose c d'} {f : a ⟶ c} {g : b ⟶ d} {k : d ⟶ d'} {hg' : b ⟶ d'}
     (F : Conjoint f) (α : Cell m n f g) (ψ : Cell n n' (𝟙 c) k)
@@ -522,11 +479,12 @@ theorem slideLeftEquiv_vcomp_right {a b c d d' : D} {m : Loose a b} {n : Loose c
       vcomp (F.slideLeftEquiv α) ψ (Category.comp_id _) hg := by
   simp only [slideLeftEquiv_apply]
   rw [hcomp_idRight_vcomp F.counit α ψ hg, ← PseudoDoubleCategory.unitCell_id c,
-    PseudoDoubleCategory.vcomp_assoc (hcomp F.counit α) (hcomp (unitCell (𝟙 c)) ψ)
-      (leftUnitor n') (Category.comp_id _) hg (Category.comp_id _) (Category.comp_id _)
-      (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) hg,
+    vcomp_vcomp_globular (hcomp F.counit α) (hcomp (unitCell (𝟙 c)) ψ) (leftUnitor n')
+      (Category.comp_id _) hg,
     PseudoDoubleCategory.leftUnitor_naturality ψ, ← vcomp_globular_vcomp (hcomp F.counit α)]
 
+/-- Naturality of `Conjoint.slideRightEquiv` with respect to left tight composition with a cell
+having right identity frame. -/
 theorem slideRightEquiv_vcomp_left {a b c d a' : D} {m' : Loose a' b} {m : Loose a b}
     {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} {h : a' ⟶ a} {hf' : a' ⟶ c}
     (G : Conjoint g) (φ : Cell m' m h (𝟙 b)) (α : Cell m n f g)
@@ -536,10 +494,10 @@ theorem slideRightEquiv_vcomp_left {a b c d a' : D} {m' : Loose a' b} {m : Loose
   simp only [slideRightEquiv_apply]
   rw [hcomp_vcomp_idLeft φ α G.unit hf, ← PseudoDoubleCategory.unitCell_id b,
     ← globular_vcomp_vcomp (rightUnitorInv m'), ← PseudoDoubleCategory.rightUnitorInv_naturality φ,
-    PseudoDoubleCategory.vcomp_assoc φ (rightUnitorInv m) (hcomp α G.unit)
-      (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-      hf (Category.id_comp _) hf (Category.id_comp _)]
+    vcomp_globular_vcomp φ (rightUnitorInv m) _ hf (Category.id_comp _)]
 
+/-- Naturality of `Conjoint.slideRightEquiv` with respect to right tight composition with a cell
+having right identity frame. -/
 theorem slideRightEquiv_vcomp_right {a b c d c' : D} {m : Loose a b} {n : Loose c d}
     {n' : Loose c' d} {f : a ⟶ c} {g : b ⟶ d} {k : c ⟶ c'} {hf' : a ⟶ c'}
     (G : Conjoint g) (α : Cell m n f g) (ψ : Cell n n' k (𝟙 d))
@@ -549,6 +507,8 @@ theorem slideRightEquiv_vcomp_right {a b c d c' : D} {m : Loose a b} {n : Loose 
   simp only [slideRightEquiv_apply]
   rw [hcomp_vcomp_idRight α ψ G.unit hf, ← globular_vcomp_vcomp (rightUnitorInv m)]
 
+/-- Sliding along the identity conjoint `Conjoint.id a` on the left acts by precomposing with
+`leftUnitor m`. -/
 theorem slideLeftEquiv_id_apply {a b d : D} {m : Loose a b} {n : Loose a d} {g : b ⟶ d}
     (α : Cell m n (𝟙 a) g) :
     (Conjoint.id a).slideLeftEquiv α =
@@ -556,6 +516,8 @@ theorem slideLeftEquiv_id_apply {a b d : D} {m : Loose a b} {n : Loose a d} {g :
   simp only [slideLeftEquiv_apply, id_counit, ← PseudoDoubleCategory.unitCell_id a]
   exact PseudoDoubleCategory.leftUnitor_naturality α
 
+/-- Sliding along the identity conjoint `Conjoint.id b` on the right acts by postcomposing with
+`rightUnitorInv n`. -/
 theorem slideRightEquiv_id_apply {a b c : D} {m : Loose a b} {n : Loose c b} {f : a ⟶ c}
     (α : Cell m n f (𝟙 b)) :
     (Conjoint.id b).slideRightEquiv α =
@@ -563,16 +525,26 @@ theorem slideRightEquiv_id_apply {a b c : D} {m : Loose a b} {n : Loose c b} {f 
   simp only [slideRightEquiv_apply, id_unit, ← PseudoDoubleCategory.unitCell_id b]
   exact (PseudoDoubleCategory.rightUnitorInv_naturality α).symm
 
+/-- Left conjoint sliding respects tight-frame transport `Conjoint.cast` and `Cell.cast`. -/
 theorem slideLeftEquiv_cast {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f f' : a ⟶ c} {g : b ⟶ d} (F : Conjoint f) (h : f = f') (α : Cell m n f g) :
     (F.cast h).slideLeftEquiv (α.cast h rfl) = F.slideLeftEquiv α := by
-  subst h; simp only [slideLeftEquiv_apply, cast_counit, Cell.cast_rfl]; rfl
+  subst h
+  simp only [slideLeftEquiv_apply, cast_counit, Cell.cast_rfl]
+  -- `(F.cast rfl).loose` is definitionally `F.loose`.
+  rfl
 
+/-- Right conjoint sliding respects tight-frame transport `Conjoint.cast` and `Cell.cast`. -/
 theorem slideRightEquiv_cast {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g g' : b ⟶ d} (G : Conjoint g) (h : g = g') (α : Cell m n f g) :
     (G.cast h).slideRightEquiv (α.cast rfl h) = G.slideRightEquiv α := by
-  subst h; simp only [slideRightEquiv_apply, cast_unit, Cell.cast_rfl]; rfl
+  subst h
+  simp only [slideRightEquiv_apply, cast_unit, Cell.cast_rfl]
+  -- `(G.cast rfl).loose` is definitionally `G.loose`.
+  rfl
 
+/-- Left conjoint sliding is compatible with the canonical isomorphism `Conjoint.uniqueUpToIso`
+between two conjoints of the same tight arrow. -/
 theorem slideLeftEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (F₁ F₂ : Conjoint f) (α : Cell m n f g) :
     vcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId m)) (F₂.slideLeftEquiv α)
@@ -582,6 +554,8 @@ theorem slideLeftEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c 
   rw [← vcomp_vcomp_globular, ← PseudoDoubleCategory.interchange (hg := Category.id_comp _),
     uniqueUpToIso_hom_vcomp_counit, PseudoDoubleCategory.id_vcomp]
 
+/-- Right conjoint sliding is compatible with the canonical isomorphism `Conjoint.uniqueUpToIso`
+between two conjoints of the same tight arrow. -/
 theorem slideRightEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (G₁ G₂ : Conjoint g) (α : Cell m n f g) :
     vcomp (G₁.slideRightEquiv α) (hcomp (cellId n) (G₁.uniqueUpToIso G₂).hom)
@@ -591,6 +565,7 @@ theorem slideRightEquiv_uniqueUpToIso {a b c d : D} {m : Loose a b} {n : Loose c
   rw [globular_vcomp_vcomp, ← PseudoDoubleCategory.interchange (hg := Category.comp_id _),
     PseudoDoubleCategory.vcomp_id, G₁.unit_vcomp_uniqueUpToIso_hom]
 
+/-- Left and right sliding along two conjoints commute. -/
 theorem slideRightEquiv_slideLeftEquiv {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (F : Conjoint f) (G : Conjoint g) (α : Cell m n f g) :
     G.slideRightEquiv (F.slideLeftEquiv α) = F.slideLeftEquiv (G.slideRightEquiv α) := by
@@ -620,19 +595,14 @@ theorem slideRightEquiv_slideLeftEquiv {a b c d : D} {m : Loose a b} {n : Loose 
               (Category.id_comp _) (Category.id_comp _))
             (Category.comp_id _) (Category.id_comp _))
           (Category.id_comp _) (Category.id_comp _) := by
-          rw [rightUnitorInv_comp_eq, ← associator_vcomp_leftUnitor]
+          rw [rightUnitorInv_looseComp, ← associator_vcomp_leftUnitor]
     _ = vcomp (hcomp (cellId F.loose) (rightUnitorInv m))
           (vcomp (hcomp F.counit (hcomp α G.unit)) (leftUnitor (n ⊙ G.loose))
             (Category.comp_id _) (Category.id_comp _))
           (Category.id_comp _) (Category.id_comp _) := by
           rw [globular_vcomp_vcomp (hcomp (cellId F.loose) (rightUnitorInv m)),
             ← vcomp_globular_vcomp (hcomp (hcomp F.counit α) G.unit),
-            ← PseudoDoubleCategory.vcomp_assoc (associatorInv F.loose m (looseId b))
-              (vcomp (hcomp (hcomp F.counit α) G.unit) (associator (looseId c) n G.loose)
-                (Category.comp_id _) (Category.id_comp _))
-              (leftUnitor (n ⊙ G.loose))
-              (Category.id_comp _) (Category.id_comp _) (Category.comp_id _) (Category.id_comp _)
-              (Category.comp_id _) (Category.id_comp _) (Category.comp_id _) (Category.id_comp _),
+            ← Globular.vcomp_assoc (associatorInv F.loose m (looseId b)),
             hmid]
     _ = vcomp (hcomp F.counit (vcomp (rightUnitorInv m) (hcomp α G.unit)
             (Category.id_comp _) (Category.id_comp _)))
@@ -663,6 +633,7 @@ theorem slideEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
     (F.slideEquiv G).symm β = F.slideLeftEquiv.symm (G.slideRightEquiv.symm β) :=
   (rfl)
 
+/-- Evaluating `Companion.slideEquiv` in reverse sliding order (right frame first, then left). -/
 theorem slideEquiv_apply_comm {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (F : Companion f) (G : Companion g) (α : Cell m n f g) :
     F.slideEquiv G α = F.slideLeftEquiv (G.slideRightEquiv α) :=
@@ -693,6 +664,8 @@ theorem slideEquiv_symm_naturality {a b c d : D} {m' m : Loose a b} {n n' : Loos
   apply (F.slideEquiv G).injective
   rw [Equiv.apply_symm_apply, slideEquiv_naturality, Equiv.apply_symm_apply]
 
+/-- For identity companions, `Companion.slideEquiv` acts by precomposing with `rightUnitor m` and
+postcomposing with `leftUnitorInv n`. -/
 theorem slideEquiv_id_apply {a b : D} {m n : Loose a b} (α : Globular m n) :
     (Companion.id a).slideEquiv (Companion.id b) α =
       vcomp (vcomp (rightUnitor m) α (Category.id_comp _) (Category.id_comp _))
@@ -746,6 +719,8 @@ theorem slideConjointEquiv_symm_naturality {a b c d : D} {m' m : Loose a b} {n n
   apply (F.slideConjointEquiv G).injective
   rw [Equiv.apply_symm_apply, slideConjointEquiv_naturality, Equiv.apply_symm_apply]
 
+/-- For identity frames `Companion.id a` and `Conjoint.id b`, `Companion.slideConjointEquiv`
+acts by postcomposing with `leftUnitorInv n` and `rightUnitorInv (looseId a ⊙ n)`. -/
 theorem slideConjointEquiv_id_apply {a b : D} {m n : Loose a b} (α : Globular m n) :
     (Companion.id a).slideConjointEquiv (Conjoint.id b) α =
       vcomp (vcomp α (leftUnitorInv n) (Category.comp_id _) (Category.comp_id _))
@@ -834,6 +809,8 @@ theorem slideCompanionEquiv_symm_naturality {a b c d : D} {m' m : Loose a b} {n 
   apply (F.slideCompanionEquiv G).injective
   rw [Equiv.apply_symm_apply, slideCompanionEquiv_naturality, Equiv.apply_symm_apply]
 
+/-- For identity frames `Conjoint.id a` and `Companion.id b`, `Conjoint.slideCompanionEquiv`
+acts by precomposing with `leftUnitor m` and `rightUnitor (looseId a ⊙ m)`. -/
 theorem slideCompanionEquiv_id_apply {a b : D} {m n : Loose a b} (α : Globular m n) :
     (Conjoint.id a).slideCompanionEquiv (Companion.id b) α =
       vcomp (rightUnitor (looseId a ⊙ m))
@@ -863,6 +840,7 @@ theorem slideEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
     (F.slideEquiv G).symm β = F.slideLeftEquiv.symm (G.slideRightEquiv.symm β) :=
   (rfl)
 
+/-- Evaluating `Conjoint.slideEquiv` in reverse sliding order (right frame first, then left). -/
 theorem slideEquiv_apply_comm {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (F : Conjoint f) (G : Conjoint g) (α : Cell m n f g) :
     F.slideEquiv G α = F.slideLeftEquiv (G.slideRightEquiv α) :=
@@ -893,6 +871,8 @@ theorem slideEquiv_symm_naturality {a b c d : D} {m' m : Loose a b} {n n' : Loos
   apply (F.slideEquiv G).injective
   rw [Equiv.apply_symm_apply, slideEquiv_naturality, Equiv.apply_symm_apply]
 
+/-- For identity conjoints, `Conjoint.slideEquiv` acts by precomposing with `leftUnitor m` and
+postcomposing with `rightUnitorInv n`. -/
 theorem slideEquiv_id_apply {a b : D} {m n : Loose a b} (α : Globular m n) :
     (Conjoint.id a).slideEquiv (Conjoint.id b) α =
       vcomp (vcomp (leftUnitor m) α (Category.id_comp _) (Category.id_comp _))

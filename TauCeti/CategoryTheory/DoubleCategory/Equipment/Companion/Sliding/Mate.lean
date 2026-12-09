@@ -25,8 +25,8 @@ to `CategoryTheory.Bicategory.conjugateEquiv`.
 * `TauCeti.Conjoint.framedMateEquiv_comp_vcomp`: compatibility with `vcomp`.
 * `TauCeti.Conjoint.framedMateEquiv_hcomp`: compatibility with `hcomp`.
 * `TauCeti.Conjoint.conjugateEquiv_eq_framedMateEquiv_id` and
-  `TauCeti.Conjoint.framedMateEquiv_id`: relation to `CategoryTheory.Bicategory.conjugateEquiv`
-  when `F = Conjoint.id a` and `G = Conjoint.id b`.
+  `TauCeti.Conjoint.framedMateEquiv_id_apply`: relation to
+  `CategoryTheory.Bicategory.conjugateEquiv` when `F = Conjoint.id a` and `G = Conjoint.id b`.
 
 ## References
 
@@ -42,7 +42,7 @@ namespace TauCeti
 open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
 
-@[expose] public section
+public section
 
 namespace Conjoint
 
@@ -176,27 +176,12 @@ theorem conjugateEquiv_eq_framedMateEquiv_id {a b : D} {m n : Loose a b}
   simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
     LooseBicat.rightUnitor_inv] at hconj
   rw [hconj, framedMateEquiv_apply]
-  change vcomp (rightUnitorInv n')
-      (vcomp (Bicategory.mateEquiv adj_n adj_m
-          (g := (looseId a : (⟨a⟩ : LooseBicat D) ⟶ ⟨a⟩))
-          (h := (looseId b : (⟨b⟩ : LooseBicat D) ⟶ ⟨b⟩))
-          (vcomp (leftUnitor m)
-            (vcomp α (rightUnitorInv n) (Category.comp_id _) (Category.comp_id _))
-            (Category.id_comp _) (Category.id_comp _)))
-        (leftUnitor m') (Category.comp_id _) (Category.comp_id _))
-      (Category.id_comp _) (Category.id_comp _) =
-    vcomp (rightUnitorInv n')
-      (vcomp (Bicategory.mateEquiv adj_n adj_m
-          (g := (looseId a : (⟨a⟩ : LooseBicat D) ⟶ ⟨a⟩))
-          (h := (looseId b : (⟨b⟩ : LooseBicat D) ⟶ ⟨b⟩))
-          ((Conjoint.id a).slideEquiv (Conjoint.id b) α))
-        (leftUnitor m') (Category.comp_id _) (Category.comp_id _))
-      (Category.id_comp _) (Category.id_comp _)
-  rw [hslide]
+  congr 3
+  exact hslide.symm
 
 /-- Identity-frame specialization of `Conjoint.framedMateEquiv` in terms of
 `Bicategory.conjugateEquiv`. -/
-theorem framedMateEquiv_id {a b : D} {m n : Loose a b} {m' n' : Loose b a}
+theorem framedMateEquiv_id_apply {a b : D} {m n : Loose a b} {m' n' : Loose b a}
     (adj_m : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) m m')
     (adj_n : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) n n')
     (α : Globular m n) :
@@ -205,18 +190,17 @@ theorem framedMateEquiv_id {a b : D} {m n : Loose a b} {m' n' : Loose b a}
         (vcomp (Bicategory.conjugateEquiv adj_n adj_m α)
           (leftUnitorInv m') (Category.comp_id _) (Category.comp_id _))
         (Category.id_comp _) (Category.id_comp _) := by
-  let x : Globular (n' ⊙ looseId a) (looseId b ⊙ m') :=
-    (Conjoint.id a).framedMateEquiv (Conjoint.id b) adj_m adj_n α
-  change x = _
+  rw [← rightUnitorIso_hom, ← leftUnitorIso_inv]
+  refine ((rightUnitorIso n').inv_vcomp_eq_iff _ _ (hf := Category.id_comp _)
+    (hg := Category.id_comp _) (hf' := Category.id_comp _) (hg' := Category.id_comp _)).mp ?_
+  refine ((leftUnitorIso m').eq_vcomp_inv_iff _ _ (hf := Category.comp_id _)
+    (hg := Category.comp_id _) (hf' := Category.comp_id _) (hg' := Category.comp_id _)).mpr ?_
   rw [conjugateEquiv_eq_framedMateEquiv_id]
-  change x = vcomp (rightUnitor n') (vcomp (vcomp (rightUnitorInv n')
-    (vcomp x (leftUnitor m') (Category.comp_id _) (Category.comp_id _))
-    (Category.id_comp _) (Category.id_comp _)) (leftUnitorInv m')
-    (Category.comp_id _) (Category.comp_id _)) (Category.id_comp _) (Category.id_comp _)
-  rw [Globular.vcomp_assoc (rightUnitorInv n'), Globular.vcomp_assoc x,
-    PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.vcomp_id,
-    ← Globular.vcomp_assoc, PseudoDoubleCategory.rightUnitor_vcomp_inv,
-    PseudoDoubleCategory.id_vcomp]
+  convert Globular.vcomp_assoc (rightUnitorInv n')
+    ((Conjoint.id a).framedMateEquiv (Conjoint.id b) adj_m adj_n α) (leftUnitor m')
+  simp only [rightUnitorIso_inv, leftUnitorIso_hom]
+  -- `(Conjoint.id _).loose` in the `vcomp` boundary agrees definitionally with `looseId _`.
+  rfl
 
 end Conjoint
 
