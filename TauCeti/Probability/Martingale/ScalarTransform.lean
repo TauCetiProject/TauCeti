@@ -294,6 +294,33 @@ private theorem scalarTransform_ae_eq_of_stages {v w : ℕ → Ω → 𝕜} {f g
     filter_upwards [ih (by omega), hfg k (by omega), hfg (k + 1) hk] with ω h₁ h₂ h₃
     rw [scalarTransform_succ, hadd (k + 1) hk ω, h₁, h₂, h₃]
 
+/-- On a part `A` of a measurable finite partition, the partition average of `h` is constant and
+has the same integral over `A` as `h`. -/
+private theorem partitionAverage_const_setIntegral [IsFiniteMeasure μ] [CompleteSpace E]
+    {P : Finset (Set Ω)} (hP : IsPartition P) {A : Set Ω} (hA : A ∈ P) (h : Ω → E) :
+    (∃ x, ∀ ω ∈ A, partitionAverage μ P h ω = x) ∧
+      ∫ ω in A, partitionAverage μ P h ω ∂μ = ∫ ω in A, h ω ∂μ :=
+  ⟨⟨_, fun _ hω => partitionAverage_eq_of_mem hP.2.pairwiseDisjoint hA hω h⟩,
+    setIntegral_partitionAverage hP.2.pairwiseDisjoint hA (hP.1 A hA) (measure_ne_top μ A) h⟩
+
+/-- Outside the set `S` split from `P` to `P'`, the partition averages over `P` and `P'` agree. -/
+private theorem partitionAverage_eq_of_isSplit {P P' : Finset (Set Ω)} {S : Set Ω}
+    (hP : IsPartition P) (hP' : IsPartition P') (hs : IsSplit P P' S) {ω : Ω} (hω : ω ∉ S)
+    (h : Ω → E) : partitionAverage μ P' h ω = partitionAverage μ P h ω := by
+  obtain ⟨A, ⟨hA, hωA⟩, -⟩ := hP.2.2 ω
+  have hAS : A ≠ S := fun h => hω (h ▸ hωA)
+  rw [partitionAverage_eq_of_mem hP'.2.pairwiseDisjoint (hs.mem_of_ne A hA hAS) hωA,
+    partitionAverage_eq_of_mem hP.2.pairwiseDisjoint hA hωA]
+
+/-- A chain of single splits of measurable partitions of the whole space is a
+`TauCeti.OneSplitPartitions` of `univ`. -/
+private theorem oneSplitPartitions_univ {N : ℕ} {R : ℕ → Finset (Set Ω)} {S : ℕ → Set Ω}
+    (hR : ∀ i ≤ N, IsPartition (R i)) (hRs : ∀ i < N, IsSplit (R i) (R (i + 1)) (S i)) :
+    OneSplitPartitions univ N R :=
+  ⟨fun j hj => (hR j hj).1, fun j hj _ hA => Setoid.nonempty_of_mem_partition (hR j hj).2 hA,
+    fun _ _ _ _ => subset_univ _, fun j hj ω _ => (hR j hj).2.2 ω, fun j hj => (hRs j hj).card_eq,
+    fun j hj => (hRs j hj).exists_superset⟩
+
 /-- The refinement theorem for a martingale `f`, given the partitions `Q 0, …, Q (n + 1)` that it
 passes through: `Q (k + 1)` consists of sets of the `k`-th level on which `f k` is constant, and
 `v k` is constant on the parts of `Q k`. -/
@@ -314,6 +341,11 @@ private theorem exists_oneSplitPartitions_of_stages [IsFiniteMeasure μ] [Comple
       (∀ j : Fin (n + 1), f j =ᵐ[μ] g (t j) ∧
         scalarTransform v f j =ᵐ[μ] scalarTransform w g (t j)) ∧
       (f 0 =ᵐ[μ] 0 → g 0 =ᵐ[μ] 0) := by
+  -- Join the `Q k` by a chain `R` of single splits, reaching `Q k` at time `t k`. The refined
+  -- process `g` averages `f n` over the parts of `R`, and the new multiplier `w` is the constant
+  -- value of `v k` on the set split at each step of stage `k`. Then `g` recovers `f k` at the end
+  -- of stage `k`, and `g` only changes on the split set, where `w` acts as `v k`; so the scalar
+  -- transforms agree at the ends of the stages (`scalarTransform_ae_eq_of_stages`).
   obtain ⟨N, R, S, c, t, ht, ht0, htK, hRt, hRpart, hRstep, hstage, hrange⟩ :=
     exists_split_chain_stages Q v (n + 1) hQ (fun k hk => hQQ k (by omega))
       (fun k hk => hvQ k (by omega))
@@ -327,34 +359,25 @@ private theorem exists_oneSplitPartitions_of_stages [IsFiniteMeasure μ] [Comple
       (fun A hA => (hfQ k hk A hA).2)
       fun A hA => (hf.setIntegral_eq hk (hfQ k hk A hA).1).symm).symm
   have hfN : f n =ᵐ[μ] g N := htK ▸ hfg n le_rfl
-  -- outside the set split at step `i`, the refined process does not change
-  have hoff (i : ℕ) (hi : i < N) (ω : Ω) (hω : ω ∉ S i) : g (i + 1) ω = g i ω := by
-    obtain ⟨A, ⟨hA, hωA⟩, -⟩ := (hRpart i hi.le).2.2 ω
-    have hAS : A ≠ S i := fun h => hω (h ▸ hωA)
-    simp only [hg]
-    rw [partitionAverage_eq_of_mem (hRpart (i + 1) hi).2.pairwiseDisjoint
-        ((hRstep i hi).mem_of_ne A hA hAS) hωA,
-      partitionAverage_eq_of_mem (hRpart i hi.le).2.pairwiseDisjoint hA hωA]
   have hstep (k : ℕ) (hk : k ≤ n) (i : ℕ) (hki : t k ≤ i) (hik : i < t (k + 1)) (ω : Ω) :
       w (i + 1) ω • (g (i + 1) ω - g i ω) = v k ω • (g (i + 1) ω - g i ω) := by
     have hiN : i < N := hik.trans_le (htK ▸ ht (by omega))
     by_cases hω : ω ∈ S i
     · simp only [hw, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
       rw [hstage k (by omega) i hki hik ω hω]
-    · rw [hoff i hiN ω hω, sub_self, smul_zero, smul_zero]
+    · -- outside the set split at step `i`, the refined process does not change
+      simp only [hg]
+      rw [partitionAverage_eq_of_isSplit (hRpart i hiN.le) (hRpart (i + 1) hiN)
+        (hRstep i hiN) hω, sub_self, smul_zero, smul_zero]
   have htransform := scalarTransform_ae_eq_of_stages ht ht0 (by simp [hw]) hstep hfg
-  refine ⟨N, R, g, w, fun j => t (j + 1), hR0, ⟨fun j hj A hA => (hRpart j hj).1 A hA,
-    fun j hj A hA => Setoid.nonempty_of_mem_partition (hRpart j hj).2 hA,
-    fun _ _ _ _ => subset_univ _, fun j hj ω _ => (hRpart j hj).2.2 ω,
-    fun j hj => (hRstep j hj).card_eq, fun j hj => (hRstep j hj).exists_superset⟩,
-    fun a b hab => ht (Nat.succ_le_succ (Fin.le_def.1 hab)), by simp [htK],
-    fun j hj A hA => ⟨⟨_, fun ω hω =>
-      partitionAverage_eq_of_mem (hRpart j hj).2.pairwiseDisjoint hA hω _⟩,
-      (setIntegral_partitionAverage (hRpart j hj).2.pairwiseDisjoint hA ((hRpart j hj).1 A hA)
-        (measure_ne_top μ A) _).trans
-        (setIntegral_congr_ae ((hRpart j hj).1 A hA) (hfN.mono fun ω hω _ => hω))⟩,
-    fun A hA => ?_, fun j hj => ?_, fun j => ⟨hfg j j.is_le, htransform j j.is_le⟩,
-    fun hf0 => ?_⟩
+  -- on each part of `R j`, `g j` is constant and has the same integral as `f n`, hence as `g N`
+  have hgR (j : ℕ) (hj : j ≤ N) (A : Set Ω) (hA : A ∈ R j) :
+      (∃ x, ∀ ω ∈ A, g j ω = x) ∧ ∫ ω in A, g j ω ∂μ = ∫ ω in A, g N ω ∂μ :=
+    have h := partitionAverage_const_setIntegral (μ := μ) (hRpart j hj) hA (f n)
+    ⟨h.1, h.2.trans (setIntegral_congr_ae ((hRpart j hj).1 A hA) (hfN.mono fun ω hω _ => hω))⟩
+  refine ⟨N, R, g, w, fun j => t (j + 1), hR0, oneSplitPartitions_univ hRpart hRstep,
+    fun a b hab => ht (Nat.succ_le_succ (Fin.le_def.1 hab)), by simp [htK], hgR, fun A hA => ?_,
+    fun j hj => ?_, fun j => ⟨hfg j j.is_le, htransform j j.is_le⟩, fun hf0 => ?_⟩
   · rw [hR0] at hA
     obtain ⟨y, hy⟩ := Setoid.nonempty_of_mem_partition (hQ 0 (by omega)).2 hA
     exact ⟨v 0 y, ⟨0, Nat.zero_le n, y, rfl⟩, fun ω hω => by

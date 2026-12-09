@@ -54,6 +54,11 @@ theorem eq_of_subset {c d : Set (Set α)} (hc : IsPartition c) (hd : IsPartition
 
 variable {P Q : Finset (Set α)}
 
+/-- The members of the family obtained by replacing `S` with `B` and `S \ B`. -/
+private theorem mem_insert_insert_erase [DecidableEq (Set α)] {A B S : Set α} :
+    A ∈ insert B (insert (S \ B) (P.erase S)) ↔ A = B ∨ A = S \ B ∨ (A ≠ S ∧ A ∈ P) := by
+  simp only [Finset.mem_insert, Finset.mem_erase]
+
 /-- Cutting a part `S` of a finite partition into a nonempty `B ⊆ S` and a nonempty `S \ B` gives
 a partition that is a single split of the original one along `S`. -/
 theorem split [DecidableEq (Set α)] (hP : IsPartition (P : Set (Set α))) {S B : Set α}
@@ -62,9 +67,7 @@ theorem split [DecidableEq (Set α)] (hP : IsPartition (P : Set (Set α))) {S B 
       IsSplit P (insert B (insert (S \ B) (P.erase S))) S := by
   obtain ⟨ω, hωB⟩ := hB
   obtain ⟨x, hxS, hxB⟩ := hSB
-  have hmem {A : Set α} : A ∈ insert B (insert (S \ B) (P.erase S)) ↔
-      A = B ∨ A = S \ B ∨ (A ≠ S ∧ A ∈ P) := by
-    simp only [Finset.mem_insert, Finset.mem_erase]
+  have hmem {A : Set α} := mem_insert_insert_erase (P := P) (A := A) (B := B) (S := S)
   have heq {A A' : Set α} {y : α} (hA : A ∈ P) (hA' : A' ∈ P) (hyA : y ∈ A) (hyA' : y ∈ A') :
       A = A' :=
     eq_of_mem_eqv_class hP.2 hA hyA hA' hyA'
@@ -112,7 +115,7 @@ theorem split [DecidableEq (Set α)] (hP : IsPartition (P : Set (Set α))) {S B 
 
 /-- If a finite partition `Q` refines a different finite partition `P`, splitting one part of `P`
 along a part of `Q` gives a partition between the two that has more parts in common with `Q`. -/
-theorem exists_split (hP : IsPartition (P : Set (Set α))) (hQ : IsPartition (Q : Set (Set α)))
+theorem exists_isSplit (hP : IsPartition (P : Set (Set α))) (hQ : IsPartition (Q : Set (Set α)))
     (hQP : ∀ A ∈ Q, ∃ B ∈ P, A ⊆ B) (hne : ¬Q ⊆ P) :
     ∃ (P' : Finset (Set α)) (S : Set α), IsPartition (P' : Set (Set α)) ∧ IsSplit P P' S ∧
       (∀ A ∈ Q, ∃ B ∈ P', A ⊆ B) ∧ (Q \ P').card < (Q \ P).card := by
@@ -125,9 +128,7 @@ theorem exists_split (hP : IsPartition (P : Set (Set α))) (hQ : IsPartition (Q 
   have hSB : (S \ B).Nonempty := by
     rw [← ne_empty_iff_nonempty, Ne, sdiff_eq_empty]
     exact fun hSB => hBS' (hBS.antisymm hSB)
-  have hmem {A : Set α} : A ∈ insert B (insert (S \ B) (P.erase S)) ↔
-      A = B ∨ A = S \ B ∨ (A ≠ S ∧ A ∈ P) := by
-    simp only [Finset.mem_insert, Finset.mem_erase]
+  have hmem {A : Set α} := mem_insert_insert_erase (P := P) (A := A) (B := B) (S := S)
   obtain ⟨hP', hsplit⟩ := hP.split hSP hBS ⟨ω, hωB⟩ hSB
   refine ⟨_, S, hP', hsplit, fun A hA => ?_, Finset.card_lt_card ?_⟩
   · obtain ⟨T, hTP, hAT⟩ := hQP A hA
@@ -161,7 +162,7 @@ theorem exists_isSplit_chain (hP : IsPartition (P : Set (Set α)))
     exact ⟨0, fun _ => P, fun _ => ∅, rfl, hPQ, fun _ _ => hP,
       fun i hi => absurd hi (Nat.not_lt_zero i), fun _ _ A hA => ⟨A, hA, subset_rfl⟩,
       fun _ _ => hQP⟩
-  obtain ⟨P', S₀, hP', hsplit, hQP', hlt⟩ := hP.exists_split hQ hQP hsub
+  obtain ⟨P', S₀, hP', hsplit, hQP', hlt⟩ := hP.exists_isSplit hQ hQP hsub
   obtain ⟨L, R, S, hR0, hRL, hRpart, hRstep, hRP', hQR⟩ := ih _ (hd ▸ hlt) hP' hQP' rfl
   refine ⟨L + 1, fun i => if i = 0 then P else R (i - 1), fun i => if i = 0 then S₀ else S (i - 1),
     by simp, by simpa using hRL, fun i hi => ?_, fun i hi => ?_, fun i hi A hA => ?_,
