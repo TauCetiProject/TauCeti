@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 public import Mathlib.Analysis.Calculus.FDeriv.Const
 public import TauCeti.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
@@ -87,9 +86,9 @@ and `A`, `C` read at `p₀`:
 * **existence**: for strictly differentiable `S`, `Π_f` and `Π_s`, the implicit function theorem
   supplies a strictly differentiable fast graph with these derivatives
   (`HasStrictFDerivAt.exists_hasStrictFDerivAt_schurComplement_add_flip`);
-* **the zeros** of `S` near `(p₀, x(p₀))` are the points `(p, x(p))` at the zeros of the reduced
-  section, when `y ↦ (Π_f(p) y, Π_s(p) y)` is injective for `p` near `p₀`
-  (`TauCeti.eventually_apply_eq_zero_iff_of_eventually_injective_prod`);
+* **the zeros**: when `Π_f(p₀) S₀ = 0` and `y ↦ (Π_f(p) y, Π_s(p) y)` is injective for `p` near
+  `p₀`, the zeros of `S` near `(p₀, x(p₀))` are the points `(p, x(p))` at the zeros of the
+  reduced section (`TauCeti.eventually_apply_eq_zero_iff_of_eventually_injective_prod`);
 * **nondegeneracy**: at a zero of `S` the shifts vanish, so `DS` is invertible exactly when the
   derivative of the reduced section is
   (`HasFDerivAt.isInvertible_iff_isInvertible_fderiv_of_eventually_apply_apply_eq`).
@@ -310,23 +309,6 @@ variable {𝕜 P E F Y W : Type*} [NontriviallyNormedField 𝕜]
   {πs : P → F →L[𝕜] W} {πs' : P →L[𝕜] F →L[𝕜] W} {A : E ≃L[𝕜] Y}
   {x : P → E} {x' : P →L[𝕜] E} {p₀ : P}
 
-/-- The derivative of `v ↦ Π(v.1) (S v)` at `u`, for a moving projection `Π` with derivative `Π'`
-at `u.1`: `Π(u.1) ∘ S' + (v ↦ Π'(v.1) (S u))`. -/
-private theorem hasFDerivAt_apply_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    {π : P → F →L[𝕜] G} {π' : P →L[𝕜] F →L[𝕜] G} {u : P × E} (hS : HasFDerivAt S S' u)
-    (hπ : HasFDerivAt π π' u.1) :
-    HasFDerivAt (fun v ↦ π v.1 (S v)) (π u.1 ∘L S' + π'.flip (S u) ∘L fst 𝕜 P E) u :=
-  (HasFDerivAt.clm_apply (hπ.comp u hasFDerivAt_fst) hS).congr_fderiv (by ext <;> simp)
-
-/-- The strict derivative of `v ↦ Π(v.1) (S v)` at `u`, for a moving projection `Π` with strict
-derivative `Π'` at `u.1`: `Π(u.1) ∘ S' + (v ↦ Π'(v.1) (S u))`. -/
-private theorem hasStrictFDerivAt_apply_apply {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace 𝕜 G] {π : P → F →L[𝕜] G} {π' : P →L[𝕜] F →L[𝕜] G} {u : P × E}
-    (hS : HasStrictFDerivAt S S' u) (hπ : HasStrictFDerivAt π π' u.1) :
-    HasStrictFDerivAt (fun v ↦ π v.1 (S v)) (π u.1 ∘L S' + π'.flip (S u) ∘L fst 𝕜 P E) u :=
-  (HasStrictFDerivAt.clm_apply (hπ.comp u hasStrictFDerivAt_fst) hS).congr_fderiv
-    (by ext <;> simp)
-
 /-- The four blocks of the derivative of the split map `v ↦ (Π_f(v.1) (S v), Π_s(v.1) (S v))`,
 read through the fixed projections `fst` and `snd`: the projections' derivatives enter only the
 blocks of the slow variables, applied to the value `S u`. -/
@@ -360,7 +342,7 @@ theorem HasFDerivAt.eq_neg_comp_add_flip_of_eventually_apply_apply_eq
   obtain ⟨hAr, hB, -, -⟩ := blocks_prod (πf := πf) (πf' := πf') (πs := πf) (πs' := πf') (S := S)
     (S' := S') (p₀, x p₀)
   rw [← hB]
-  exact ((hasFDerivAt_apply_apply hS hπf).prodMk (hasFDerivAt_apply_apply hS hπf))
+  exact ((hπf.clm_comp_fst_apply hS).prodMk (hπf.clm_comp_fst_apply hS))
     |>.eq_neg_comp_of_eventually_apply_eq (πf := fst 𝕜 Y Y) hx (hAr.trans hA) (by simpa using h)
 
 /-- **The derivative of a reduced section with moving projections.** Let `S : P × E → F` have
@@ -383,7 +365,7 @@ theorem HasFDerivAt.hasFDerivAt_schurComplement_add_flip_of_eventually_apply_app
   -- and `snd`.
   obtain ⟨hAr, hB, hC, hD⟩ := blocks_prod (πf := πf) (πf' := πf') (πs := πs) (πs' := πs') (S := S)
     (S' := S') (p₀, x p₀)
-  have hR := ((hasFDerivAt_apply_apply hS hπf).prodMk (hasFDerivAt_apply_apply hS hπs))
+  have hR := ((hπf.clm_comp_fst_apply hS).prodMk (hπs.clm_comp_fst_apply hS))
     |>.hasFDerivAt_schurComplement_of_eventually_apply_eq (πf := fst 𝕜 Y W) (πs := snd 𝕜 Y W) hx
       (hAr.trans hA) (by simpa using h)
   rw [hB, hC, hD] at hR
@@ -405,18 +387,16 @@ theorem HasStrictFDerivAt.hasStrictFDerivAt_schurComplement_add_flip_of_eventual
     HasStrictFDerivAt (fun p ↦ πs p (S (p, x p)))
       (A.schurComplement (πf p₀ ∘L S' ∘L inl 𝕜 P E + πf'.flip (S (p₀, x p₀)))
         (πs p₀ ∘L S' ∘L inr 𝕜 P E) (πs p₀ ∘L S' ∘L inl 𝕜 P E + πs'.flip (S (p₀, x p₀)))) p₀ := by
-  have hx' := hS.hasFDerivAt.eq_neg_comp_add_flip_of_eventually_apply_apply_eq hπf
-    hx.hasFDerivAt hA h
-  have hR := (hasStrictFDerivAt_apply_apply (u := (p₀, x p₀)) hS hπs).comp p₀
-    ((hasStrictFDerivAt_id p₀).prodMk hx)
-  refine hR.congr_fderiv ?_
-  rw [hx']
-  ext v
-  have hsplit (y : E) : (v, -y) = (v, 0) - (0, y) := by simp
-  simp only [comp_apply, ContinuousLinearMap.prod_apply, id_apply, neg_apply, add_apply,
-    flip_apply, coe_fst', ContinuousLinearEquiv.schurComplement_apply, inl_apply, inr_apply]
-  rw [hsplit, map_sub, map_sub, ContinuousLinearEquiv.coe_coe]
-  abel
+  -- Compute the derivative through the split map `v ↦ (Π_f(v.1) (S v), Π_s(v.1) (S v))`, split
+  -- by `fst` and `snd`, which needs only an ordinary derivative of `Π_f`.
+  obtain ⟨hAr, hB, hC, hD⟩ := blocks_prod (πf := πf) (πf' := πf') (πs := πs) (πs' := πs') (S := S)
+    (S' := S') (p₀, x p₀)
+  have hR := comp_comp_prod_eq_schurComplement (πf := fst 𝕜 Y W) (πs := snd 𝕜 Y W)
+    ((hπf.clm_comp_fst_apply hS.hasFDerivAt).prodMk (hπs.hasFDerivAt.clm_comp_fst_apply
+      hS.hasFDerivAt)) hx.hasFDerivAt (hAr.trans hA) (by simpa using h)
+  rw [hB, hC, hD, snd_comp_prod] at hR
+  rw [← hR]
+  exact (hπs.clm_comp_fst_apply hS).comp p₀ ((hasStrictFDerivAt_id p₀).prodMk hx)
 
 /-- At a zero `(p₀, x p₀)` of `S` on a fast graph `x` differentiable at `p₀`, with moving
 projections `Π_f`, `Π_s` differentiable at `p₀`, invertible fast block `Π_f(p₀) ∘ S' ∘ inr = A`
@@ -458,7 +438,7 @@ theorem HasStrictFDerivAt.exists_hasStrictFDerivAt_schurComplement_add_flip {x�
   obtain ⟨hAr, hB, hC, hD⟩ := blocks_prod (πf := πf) (πf' := πf') (πs := πs) (πs' := πs') (S := S)
     (S' := S') (p₀, x₀)
   obtain ⟨x, hx₀, hiff, hx, hR⟩ :=
-    ((hasStrictFDerivAt_apply_apply hS hπf).prodMk (hasStrictFDerivAt_apply_apply hS hπs))
+    ((hπf.clm_comp_fst_apply hS).prodMk (hπs.clm_comp_fst_apply hS))
       |>.exists_hasStrictFDerivAt_schurComplement (πf := fst 𝕜 Y W) (πs := snd 𝕜 Y W)
         (hAr.trans hA)
   rw [hB] at hx
