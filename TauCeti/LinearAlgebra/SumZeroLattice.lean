@@ -32,8 +32,8 @@ minus the sum of the others.
 
 ## References
 
-The lattice is the domain of the critical group of a graph in the Tau Ceti roadmap
-`LaplacianSpectraAndSpanningTrees`, section 4.1.
+* C. Godsil, G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001: §14.13, p. 329, where the lattice is the domain of the critical group of a graph.
 -/
 
 public section
