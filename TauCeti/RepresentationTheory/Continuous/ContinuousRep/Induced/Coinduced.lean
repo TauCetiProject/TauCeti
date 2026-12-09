@@ -93,7 +93,7 @@ theorem indVLinearEquivCoindV_conj_ind (σ : ContinuousRep H A U) (hH : IsOpen (
   simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply,
     LinearEquiv.symm_apply_apply]
-  rw [Representation.coind_apply_coe_apply, indVLinearEquivCoindV_apply_coe,
+  rw [Representation.coe_coind_apply, indVLinearEquivCoindV_apply_coe,
     indVLinearEquivCoindV_apply_coe, ind_apply_apply]
 
 end TauCeti.ContinuousRep
