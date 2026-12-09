@@ -59,20 +59,13 @@ private theorem tendsto_ofReal_inv_one_sub_pgf_iterate_sub (hmean : ν.offspring
   have hlim := tendsto_ofReal_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one hmean
   by_cases h1 : ν {1} = 1
   · -- The point mass at one: `f` is the identity, so every defect vanishes, and so does `σ²`.
-    have h0 : ν {0} = 0 :=
-      measure_mono_null (by simp) ((prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 h1)
-    have hf (t : ℝ) : pgf id ν t = t := by
-      simpa [measureReal_def, h0, h1] using pgf_eq_of_add_eq_one ν (by simp [h0, h1]) t
+    have hf (t : ℝ) : pgf id ν t = t := pgf_eq_id_of_measure_singleton_eq_one h1 t
     have hσ : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] / 2 = 0 :=
       tendsto_nhds_unique hlim (by simp [hf])
     simp [hf, hσ]
   · -- Otherwise `f^[k] 0` increases to the extinction probability `1` from below.
-    have hq : (Measure.extinctionProb ν) = 1 :=
-      Measure.extinctionProb_eq_one_iff.2 ⟨hmean.le, h1⟩
-    have hiter := tendsto_iterate_pgf_zero ν
-    rw [← Measure.extinctionProb_eq_iSup, hq] at hiter
-    exact hlim.comp (tendsto_nhdsWithin_iff.2 ⟨hiter, Eventually.of_forall fun k ↦
-      (iterate_pgf_zero_mem_Ico (hmean.trans_ne one_ne_zero) k).2⟩)
+    exact hlim.comp (tendsto_iterate_pgf_zero_nhdsLT_one
+      (hmean.trans_ne one_ne_zero) hmean.le h1)
 
 /-- **Kolmogorov's estimate**, generating-function form. For an offspring law `ν` of mean one with
 generating function `f`, `n (1 - f^[n] 0)` tends to `2 / σ²` in `[0, ∞]`, where `σ²` is the

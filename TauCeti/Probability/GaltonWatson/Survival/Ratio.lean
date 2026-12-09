@@ -18,12 +18,14 @@ Let `ν` be an offspring law, a probability measure on `ℕ`, with generating fu
 process survives to generation `n` is `q n = P(Z n > 0) = 1 - f^[n] 0`, and these satisfy
 `q (n + 1) = 1 - f (1 - q n)`.
 
-When `m ≤ 1`, the successive ratios `q (n + 1) / q n` tend to `m`. Unless `ν` is the point mass at
-`1`, the process dies out almost surely, so `q n → 0`, and `q (n + 1) / q n` is the left secant
-`(f 1 - f s) / (1 - s)` of `f` at `s = f^[n] 0`, which tends to `m` as `s ↑ 1`. When moreover
-`m > 0`, every `q n` is positive, and for each fixed `k` the ratios `q (n + k) / q n` tend to
-`m ^ k` and `q n / q (n + k)` to `m ^ (-k)`. This is the analytic step of the proof of Kesten's
-theorem on the BGW tree conditioned to survive, critical or subcritical.
+When `m ≤ 1`, the successive ratios `q (n + 1) / q n` tend to `m`. If `0 < m ≤ 1` and `ν` is not
+the point mass at `1`, the process dies out almost surely, so `q n → 0`, and `q (n + 1) / q n` is
+the left secant `(f 1 - f s) / (1 - s)` of `f` at `s = f^[n] 0`, which tends to `m` as `s ↑ 1`.
+For the point mass at `0`, the iterates reach `1` at the first step and the formalized ratio is
+eventually `0 / 0 = 0` in Lean. When `m > 0`, every `q n` is positive, and for each fixed `k` the
+ratios `q (n + k) / q n` tend to `m ^ k` and `q n / q (n + k)` to `m ^ (-k)`. This is the analytic
+step of the proof of Kesten's theorem on the BGW tree conditioned to survive, critical or
+subcritical.
 
 The hypothesis `m ≤ 1` cannot be dropped: for `ν = ½ δ_1 + ½ δ_2` there is no extinction, every
 `q n` is `1`, and the ratios tend to `1`, not to `m = 3 / 2`.
@@ -61,21 +63,6 @@ namespace TauCeti.Probability
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
-/-- If the offspring law is concentrated at `1`, the successive survival ratio tends to the
-offspring mean. -/
-private theorem tendsto_one_sub_iterate_pgf_zero_succ_div_of_singleton_one
-    (h1 : ν {1} = 1) :
-    Tendsto (fun n ↦ (1 - (pgf id ν)^[n + 1] 0) / (1 - (pgf id ν)^[n] 0)) atTop
-      (𝓝 ν.offspringMean.toReal) := by
-  have hν : ν = Measure.dirac 1 := Measure.eq_dirac_of_measure_singleton_eq_one h1
-  have hpgf : pgf id ν = id := by
-    rw [hν]
-    funext z
-    simp
-  have hs (n : ℕ) : (pgf id ν)^[n] 0 = 0 := by rw [hpgf]; simp
-  rw [hν] at hs ⊢
-  simp [hs]
-
 /-- If the offspring mean is `0`, the successive survival ratio tends to `0`. -/
 private theorem tendsto_one_sub_iterate_pgf_zero_succ_div_of_offspringMean_zero
     (hm0 : ν.offspringMean = 0) :
@@ -100,18 +87,16 @@ theorem tendsto_one_sub_iterate_pgf_zero_succ_div (hm : ν.offspringMean ≤ 1) 
     Tendsto (fun n ↦ (1 - (pgf id ν)^[n + 1] 0) / (1 - (pgf id ν)^[n] 0)) atTop
       (𝓝 ν.offspringMean.toReal) := by
   by_cases h1 : ν {1} = 1
-  · exact tendsto_one_sub_iterate_pgf_zero_succ_div_of_singleton_one h1
+  · have hν : ν = Measure.dirac 1 := Measure.eq_dirac_of_measure_singleton_eq_one h1
+    have hpgf : pgf id ν = id := funext (pgf_eq_id_of_measure_singleton_eq_one h1)
+    have hs (n : ℕ) : (pgf id ν)^[n] 0 = 0 := by rw [hpgf]; simp
+    rw [hν] at hs ⊢
+    simp [hs]
   by_cases hm0 : ν.offspringMean = 0
   · exact tendsto_one_sub_iterate_pgf_zero_succ_div_of_offspringMean_zero hm0
   · have hm_top : ν.offspringMean ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top hm
-    have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hm, h1⟩
-    have hs_top : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝 1) := by
-      have ht := tendsto_iterate_pgf_zero ν
-      rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
-    have hs_lt (n : ℕ) : (pgf id ν)^[n] 0 < 1 :=
-      (iterate_pgf_zero_mem_Ico hm0 n).2
     have hs_lim : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝[<] 1) :=
-      tendsto_nhdsWithin_iff.2 ⟨hs_top, .of_forall hs_lt⟩
+      tendsto_iterate_pgf_zero_nhdsLT_one hm0 hm h1
     have hsec := (tendsto_ofReal_pgf_secant_nhdsLT_one ν).comp hs_lim
     rw [pgf_one, probReal_univ, ← Measure.offspringMean_def] at hsec
     have ht := (ENNReal.tendsto_toReal hm_top).comp hsec

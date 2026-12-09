@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.FixedPoint
 public import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.MarkovChain.Reachability
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # The extinction probability of a Galton–Watson process
@@ -39,6 +40,10 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `extinctionProb_le_one`, `pgf_extinctionProb`).
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
+* `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
+  point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
+* `TauCeti.Probability.pgf_eq_id_of_measure_singleton_eq_one`: for the point mass at `1`, the
+  offspring generating function is the identity.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
@@ -151,6 +156,24 @@ infinite mean has `m > 1`. -/
 theorem extinctionProb_eq_one_iff : ν.extinctionProb = 1 ↔ ν.offspringMean ≤ 1 ∧ ν {1} ≠ 1 := by
   rw [← isLeast_pgf_eq_self_one_iff]
   exact ⟨fun h => h ▸ isLeast_extinctionProb, fun h => isLeast_extinctionProb.unique h⟩
+
+/-- If a critical or subcritical offspring law has nonzero mean and is not the point mass at `1`,
+the iterates of its generating function at zero tend to `1` from below. -/
+theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝[<] 1) := by
+  have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hm, h1⟩
+  have hs_top : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝 1) := by
+    have ht := tendsto_iterate_pgf_zero ν
+    rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
+  exact tendsto_nhdsWithin_iff.2 ⟨hs_top,
+    .of_forall fun n ↦ (iterate_pgf_zero_mem_Ico hm0 n).2⟩
+
+/-- The generating function of the point mass at `1` is the identity. -/
+theorem _root_.TauCeti.Probability.pgf_eq_id_of_measure_singleton_eq_one
+    (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
+  rw [Measure.eq_dirac_of_measure_singleton_eq_one h1]
+  simp
 
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
