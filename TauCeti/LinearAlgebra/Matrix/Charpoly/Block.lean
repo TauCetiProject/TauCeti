@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 
 /-!
 # The characteristic polynomial of a block-diagonal matrix
@@ -18,7 +19,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 The characteristic polynomial of the block-diagonal matrix `Matrix.blockDiagonal' A`, whose blocks
 `A i` may have different sizes, is the product of the characteristic polynomials of the blocks
 (`Matrix.charpoly_blockDiagonal'`). This extends Mathlib's `Matrix.charpoly_fromBlocks_zero₁₂`
-from two blocks to finitely many.
+from two blocks to finitely many. The characteristic polynomial of a block matrix
+`[[A, B], [B, A]]` with square blocks is that of `A + B` times that of `A - B`
+(`Matrix.charpoly_fromBlocks_eq_charpoly_add_mul_charpoly_sub`).
 
 If a square matrix `M` is block triangular for the splitting of the indices along a predicate, its
 characteristic polynomial is the product of those of the two diagonal blocks
@@ -59,6 +62,20 @@ theorem charpoly_blockDiagonal' (A : ∀ i, Matrix (m i) (m i) R) :
     · simp [charmatrix_apply, blockDiagonal'_apply_eq, diagonal_apply]
     · simp [blockDiagonal'_apply_ne _ _ _ h, h]
   simp only [charpoly, h, det_blockDiagonal']
+
+section FromBlocks
+
+variable {l : Type*} [Fintype l] [DecidableEq l]
+
+/-- The characteristic polynomial of a block matrix `[[A, B], [B, A]]` with square blocks is that
+of `A + B` times that of `A - B`. -/
+theorem charpoly_fromBlocks_eq_charpoly_add_mul_charpoly_sub (A B : Matrix l l R) :
+    (fromBlocks A B B A).charpoly = (A + B).charpoly * (A - B).charpoly := by
+  rw [charpoly, charmatrix_fromBlocks, det_fromBlocks_eq_det_add_mul_det_sub, charpoly, charpoly]
+  congr 2 <;> ext i j : 1 <;> simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply,
+    charmatrix_apply, map_apply, map_add, map_sub] <;> abel
+
+end FromBlocks
 
 section ColumnBlock
 
