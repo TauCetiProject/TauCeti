@@ -32,6 +32,8 @@ systems have to respect them.
 
 * `Module.End.FiniteQuotientSystem U ι`: a finite quotient system for `(M, U)` indexed by `ι`.
 * `Module.End.FiniteQuotientSystem.mapQ`: the endomorphism of `M ⧸ J i` induced by `U`.
+* `Module.End.FiniteQuotientSystem.ofLeComap`: the same system, regarded as one for another
+  endomorphism preserving each `J i`.
 * `Module.End.FiniteQuotientSystem.limit`: the inverse limit `lim_i M ⧸ J i`, as the submodule of
   compatible families in `Π i, M ⧸ J i`.
 * `Module.End.FiniteQuotientSystem.limitEquiv`: the isomorphism `M ≃ lim_i M ⧸ J i`.
@@ -138,6 +140,38 @@ theorem factor_mapQ {i j : ι} (hij : h.submodule i ≤ h.submodule j) (z : M �
     factor hij (h.mapQ i z) = h.mapQ j (factor hij z) := by
   induction z using Submodule.Quotient.induction_on with
   | H x => simp
+
+/-- A finite quotient system for `U` is one for every endomorphism `V` preserving each of its
+members: `U` enters the data only through the stability of the `J i`. The body is exposed so
+that the quotients `M ⧸ J i` of the two systems are definitionally the same. -/
+@[expose] def ofLeComap (V : Module.End R M) (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) :
+    V.FiniteQuotientSystem ι where
+  submodule := h.submodule
+  directed := h.directed
+  le_comap := hV
+  finite_quotient := h.finite_quotient
+  iInf_eq_bot := h.iInf_eq_bot
+  exists_sModEq := h.exists_sModEq
+
+@[simp]
+theorem ofLeComap_submodule (V : Module.End R M)
+    (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) :
+    (h.ofLeComap V hV).submodule = h.submodule :=
+  (rfl)
+
+/-- The endomorphism of `M ⧸ J i` that the system for `V` induces is the one induced by `V`. -/
+theorem ofLeComap_mapQ (V : Module.End R M) (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V)
+    (i : ι) : (h.ofLeComap V hV).mapQ i = (h.submodule i).mapQ (h.submodule i) V (hV i) :=
+  (rfl)
+
+/-- The endomorphisms of `M ⧸ J i` induced by `U` and by an endomorphism `V` commuting with `U`
+commute. -/
+theorem commute_mapQ_of_commute {V : Module.End R M}
+    (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) (hUV : Commute U V) (i : ι) :
+    Commute (h.mapQ i) ((h.submodule i).mapQ (h.submodule i) V (hV i)) :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa using congrArg (Submodule.Quotient.mk (p := h.submodule i))
+      (LinearMap.congr_fun hUV.eq x)
 
 /-- The inverse limit `lim_i M ⧸ J i`, realised as the submodule of `Π i, M ⧸ J i` of families
 compatible with the transition maps `M ⧸ J i → M ⧸ J j` for `J i ≤ J j`. -/
