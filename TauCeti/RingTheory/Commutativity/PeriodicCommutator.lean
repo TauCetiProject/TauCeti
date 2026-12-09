@@ -11,10 +11,10 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import TauCeti.RingTheory.Commutativity.FiniteSubring
 public import TauCeti.Algebra.Group.Pow
 import Mathlib.Algebra.Algebra.Unitization
-import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Group.Idempotent
-import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Idempotents.Jacobson
+import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Lie.AdjointAction.FiniteFieldEigenvector
@@ -200,27 +200,6 @@ section SimpleModule
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsSimpleModule R M]
 
-/-- The image of `R` in the endomorphisms of a simple module is a prime ring: if `x * r * y` acts
-by zero for every `r`, then `x` or `y` acts by zero. -/
-private lemma smul_eq_zero_or_of_mul_mul_smul_eq_zero {x y : R}
-    (h : ∀ r : R, ∀ m : M, (x * r * y) • m = 0) :
-    (∀ m : M, x • m = 0) ∨ ∀ m : M, y • m = 0 := by
-  by_contra! ⟨⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩⟩
-  have hm : m₁ ∈ Submodule.span R {y • m₂} := by
-    rw [IsSimpleModule.span_singleton_eq_top R hm₂]; trivial
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hm
-  exact hm₁ (by simpa only [mul_smul] using h r m₂)
-
-/-- An element of `R` that kills a nonzero vector `m₀` of the simple module `M` and commutes
-with every element of `R` modulo the annihilator of `M` kills all of `M`. -/
-private lemma smul_eq_zero_of_forall_commutator_smul_eq_zero {m₀ : M} (hm₀ : m₀ ≠ 0) {a : R}
-    (ha : a • m₀ = 0) (hra : ∀ r : R, ∀ m : M, (a * r - r * a) • m = 0) (m : M) : a • m = 0 := by
-  have hm : m ∈ Submodule.span R {m₀} := by
-    rw [IsSimpleModule.span_singleton_eq_top R hm₀]; trivial
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hm
-  rw [smul_smul, ← sub_add_cancel (a * r) (r * a), add_smul, hra, zero_add, mul_smul, ha,
-    smul_zero]
-
 variable (h : ∀ x y : R, ∃ n ≥ 2, (x * y - y * x) ^ n = x * y - y * x)
 include h
 
@@ -347,12 +326,9 @@ theorem mul_comm_of_commutator_pow_eq_self {R : Type*} [Ring R]
     have h0 := commutator_smul_eq_zero h x y (Submodule.Quotient.mk 1 : R ⧸ I)
     rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one,
       Submodule.Quotient.mk_eq_zero] at h0
-  -- An idempotent `e` of the radical is zero, since `1 - e` is a unit and `(1 - e) * e = 0`.
-  have he := isIdempotentElem_pow_sub_one_of_pow_eq_self hc
-  have he0 : (x * y - y * x) ^ (n - 1) = 0 :=
-    (Ring.isUnit_one_sub_of_mem_jacobson
-      (Ideal.pow_mem_of_mem _ hJ (n - 1) (by omega))).mul_right_eq_zero.mp
-      (by rw [sub_mul, one_mul, he.eq, sub_self])
+  -- The idempotent `c ^ (n - 1)` lies in the radical too, so it is zero.
+  have he0 := (isIdempotentElem_pow_sub_one_of_pow_eq_self hc).eq_zero_of_mem_jacobson
+    (Ideal.pow_mem_of_mem _ hJ (n - 1) (by omega))
   rw [← sub_eq_zero, ← hc, ← pow_sub_one_mul (by omega : n ≠ 0), he0, zero_mul]
 
 /-- **Jacobson's theorem.** A ring in which every element `x` satisfies `x ^ n = x` for some
@@ -378,14 +354,20 @@ theorem mul_comm_of_commutator_powSucc_eq_self {R : Type*} [NonUnitalRing R]
     · simp only [sub_eq_add_neg, Unitization.snd_add, Unitization.snd_neg, Unitization.snd_mul,
         Unitization.snd_inr]
       abel
+  -- The inclusion `R → Unitization ℤ R` preserves positive powers.
+  have hpow : ∀ (c : R) (n : ℕ),
+      ((powSucc c n : R) : Unitization ℤ R) = powSucc (c : Unitization ℤ R) n := by
+    intro c n
+    induction n with
+    | zero => rw [powSucc_zero, powSucc_zero]
+    | succ n ih => rw [powSucc_succ, Unitization.inr_mul, ih, powSucc_succ]
   intro x y
   refine Unitization.inr_injective (R := ℤ) ?_
   rw [Unitization.inr_mul, Unitization.inr_mul]
   refine mul_comm_of_commutator_pow_eq_self (R := Unitization ℤ R) (fun a b => ?_) _ _
   obtain ⟨n, hn, hc⟩ := h a.snd b.snd
   refine ⟨n + 1, by omega, ?_⟩
-  -- The inclusion `R → Unitization ℤ R` is the multiplicative map `inrNonUnitalAlgHom`.
-  rw [hcomm, ← powSucc_eq_pow, ← Unitization.inrNonUnitalAlgHom_toFun ℤ, ← map_powSucc, hc]
+  rw [hcomm, ← powSucc_eq_pow, ← hpow, hc]
 
 /-- **Jacobson's theorem without identity.** A ring `R`, not necessarily with identity, in which
 every element `x` satisfies `x ^ k = x` for some `k ≥ 2` (depending on `x`) is commutative. Here

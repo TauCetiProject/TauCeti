@@ -50,7 +50,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 Without an identity there is no `x ^ 0`, so Mathlib's natural powers are unavailable; for example
 a `NonUnitalRing` has none. `TauCeti.powSucc x n` is the product of `n + 1` copies of `x`, which
 needs only a multiplication. In a monoid it is `x ^ (n + 1)` (`TauCeti.powSucc_eq_pow`), and
-multiplicative maps preserve it (`TauCeti.map_powSucc`).
+multiplicative maps preserve it (`TauCeti.map_powSucc`). In a semigroup positive powers add
+their numbers of factors (`TauCeti.powSucc_add`).
 -/
 
 public section
@@ -232,6 +233,19 @@ theorem map_powSucc {N F : Type*} [Mul N] [FunLike F M N] [MulHomClass F M N] (f
   induction n with
   | zero => rfl
   | succ n ih => rw [powSucc_succ, map_mul, ih, powSucc_succ]
+
+/-- In a semigroup, positive powers add their numbers of factors:
+`x ^ (m + n + 2) = x ^ (m + 1) * x ^ (n + 1)`. -/
+theorem powSucc_add {S : Type*} [Semigroup S] (x : S) (m n : ℕ) :
+    powSucc x (m + n + 1) = powSucc x m * powSucc x n := by
+  induction n with
+  | zero => rw [add_zero, powSucc_succ, powSucc_zero]
+  | succ n ih => rw [← add_assoc, powSucc_succ, ih, mul_assoc, ← powSucc_succ]
+
+/-- In a semigroup, `powSucc x (n + 1)` is also `x` times `powSucc x n`. -/
+theorem powSucc_succ' {S : Type*} [Semigroup S] (x : S) (n : ℕ) :
+    powSucc x (n + 1) = x * powSucc x n := by
+  simpa only [zero_add, powSucc_zero] using powSucc_add x 0 n
 
 /-- In a monoid, `powSucc x n` is the power `x ^ (n + 1)`. -/
 @[simp]

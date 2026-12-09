@@ -23,7 +23,9 @@ the same universe, since the family `M : ι → Type u` is universe-monomorphic;
 the binary case with the two factors in unrelated universes.
 
 For a **simple** module it records that a scalar commuting with `R`, such as a natural number,
-either kills no nonzero element or kills every element.
+either kills no nonzero element or kills every element, and the same for an element of `R`
+commuting with `R` modulo the annihilator. The image of `R` in the endomorphisms of a simple
+module is a prime ring.
 
 It also records which elements a linear map from a semisimple module can connect: some
 `R`-linear map sends `w : M` to `x : N` exactly when every scalar killing `w` kills `x`. The target
@@ -41,6 +43,10 @@ finite-generation hypothesis.
 
 * `TauCeti.forall_smul_eq_zero_of_ne_zero_of_smul_eq_zero`: in a simple module, a scalar commuting
   with `R` that kills one nonzero element kills every element.
+* `TauCeti.smul_eq_zero_or_of_mul_mul_smul_eq_zero`: the image of `R` in the endomorphisms of a
+  simple module is a prime ring.
+* `TauCeti.smul_eq_zero_of_forall_commutator_smul_eq_zero`: in a simple module, an element of `R`
+  that commutes with `R` modulo the annihilator and kills one nonzero element kills every element.
 * `IsSemisimpleModule.prod`: a product of two semisimple modules is semisimple.
 * `LinearMap.exists_isIdempotentElem_comp_eq_disjoint_ker`: a linear map out of a semisimple
   module is unchanged by an idempotent endomorphism whose range meets the kernel trivially.
@@ -74,6 +80,25 @@ theorem forall_smul_eq_zero_of_ne_zero_of_smul_eq_zero {S : Type*} [SMul S M]
     (m : M) : c • m = 0 := by
   obtain ⟨r, rfl⟩ := _root_.IsSimpleModule.toSpanSingleton_surjective R hm₀ m
   simp only [LinearMap.toSpanSingleton_apply, ← smul_comm r c, h, smul_zero]
+
+/-- **The image of `R` in the endomorphisms of a simple module is a prime ring.** If `x * r * y`
+acts on the simple module `M` by zero for every `r`, then `x` or `y` acts by zero. -/
+theorem smul_eq_zero_or_of_mul_mul_smul_eq_zero [IsSimpleModule R M] {x y : R}
+    (h : ∀ r : R, ∀ m : M, (x * r * y) • m = 0) :
+    (∀ m : M, x • m = 0) ∨ ∀ m : M, y • m = 0 := by
+  by_contra! ⟨⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩⟩
+  obtain ⟨r, rfl⟩ := _root_.IsSimpleModule.toSpanSingleton_surjective R hm₂ m₁
+  exact hm₁ (by simpa only [LinearMap.toSpanSingleton_apply, mul_smul] using h r m₂)
+
+/-- An element `a` of `R` that kills a nonzero vector `m₀` of the simple module `M` and commutes
+with every element of `R` modulo the annihilator of `M` kills all of `M`. Compare
+`TauCeti.forall_smul_eq_zero_of_ne_zero_of_smul_eq_zero`, for scalars commuting with `R`. -/
+theorem smul_eq_zero_of_forall_commutator_smul_eq_zero [IsSimpleModule R M] {m₀ : M}
+    (hm₀ : m₀ ≠ 0) {a : R} (ha : a • m₀ = 0) (hra : ∀ r : R, ∀ m : M, (a * r - r * a) • m = 0)
+    (m : M) : a • m = 0 := by
+  obtain ⟨r, rfl⟩ := _root_.IsSimpleModule.toSpanSingleton_surjective R hm₀ m
+  rw [LinearMap.toSpanSingleton_apply, smul_smul, ← sub_add_cancel (a * r) (r * a), add_smul,
+    hra, zero_add, mul_smul, ha, smul_zero]
 
 end SimpleModule
 
