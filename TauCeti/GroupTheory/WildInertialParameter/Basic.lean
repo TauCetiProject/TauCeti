@@ -45,8 +45,9 @@ Deligne group and is not imposed here.
 ## Main results
 
 * `TauCeti.WildInertialParameter.comp_toMonoidHom`: a wild inertial parameter lifts `i`.
-* `TauCeti.WildInertialParameter.toMonoidHom_ne_one`: for injective `i` and nontrivial `P`, a wild
-  inertial parameter is not the trivial homomorphism.
+* `TauCeti.WildInertialParameter.toMonoidHom_eq_one_iff`: a wild inertial parameter is the trivial
+  homomorphism exactly when `i` is; in particular (`toMonoidHom_ne_one`) it is not when `i` is
+  injective and `P` is nontrivial.
 * `TauCeti.WildInertialParameter.ofSection_smul`: restriction of sections commutes with
   conjugation by the kernel of `π`.
 * `TauCeti.WildInertialParameter.toCrossedCocycle_smul`: conjugation by `inl h` is gauge by `h`.
@@ -60,6 +61,19 @@ Deligne group and is not imposed here.
 -/
 
 public section
+
+namespace MonoidHom
+
+variable {L W : Type*} [Group L] [Group W]
+
+/-- Conjugating a section of `π` by an element of the kernel of `π` gives a section of `π`. -/
+theorem comp_conj_comp_eq_id_of_mem_ker {π : L →* W} {φ : W →* L}
+    (hφ : π.comp φ = MonoidHom.id W) {x : L} (hx : x ∈ π.ker) :
+    π.comp ((MulAut.conj x).toMonoidHom.comp φ) = MonoidHom.id W :=
+  MonoidHom.ext fun w ↦ by
+    simpa [MonoidHom.mem_ker.mp hx] using DFunLike.congr_fun hφ w
+
+end MonoidHom
 
 namespace TauCeti
 
@@ -126,14 +140,19 @@ theorem comp_toMonoidHom (ρ : WildInertialParameter π i) : π.comp ρ.toMonoid
 theorem apply_apply (ρ : WildInertialParameter π i) (p : P) : π (ρ p) = i p :=
   DFunLike.congr_fun ρ.comp_toMonoidHom p
 
+/-- A wild inertial parameter is the trivial homomorphism exactly when `i` is. -/
+theorem toMonoidHom_eq_one_iff (ρ : WildInertialParameter π i) : ρ.toMonoidHom = 1 ↔ i = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← ρ.comp_toMonoidHom, h, MonoidHom.comp_one]
+  · obtain ⟨φ, -, hρ⟩ := ρ.exists_section
+    rw [← hρ, h, MonoidHom.comp_one]
+
 /-- When `i` is injective and `P` is nontrivial, a wild inertial parameter is not the trivial
-homomorphism: its composite with `π` is `i`. -/
+homomorphism. -/
 theorem toMonoidHom_ne_one [Nontrivial P] (hi : Function.Injective i)
-    (ρ : WildInertialParameter π i) : ρ.toMonoidHom ≠ 1 := by
-  intro h
-  obtain ⟨p, hp⟩ := exists_ne (1 : P)
-  refine hp (hi ?_)
-  rw [← ρ.apply_apply, ← coe_toMonoidHom, h, MonoidHom.one_apply, map_one, map_one]
+    (ρ : WildInertialParameter π i) : ρ.toMonoidHom ≠ 1 :=
+  ρ.toMonoidHom_eq_one_iff.not.mpr fun h ↦ hi.ne (exists_ne (1 : P)).choose_spec <| by
+    simp [h]
 
 /-! ### Restriction of sections -/
 
@@ -154,18 +173,13 @@ theorem exists_eq_ofSection (ρ : WildInertialParameter π i) :
 
 /-! ### Conjugation by the kernel of the projection -/
 
-/-- Conjugating a section of `π` by an element of the kernel of `π` gives a section of `π`. -/
-theorem comp_conj_comp_eq_id {φ : W →* L} (hφ : π.comp φ = MonoidHom.id W) (x : π.ker) :
-    π.comp ((MulAut.conj (x : L)).toMonoidHom.comp φ) = MonoidHom.id W :=
-  MonoidHom.ext fun w ↦ by
-    simpa [MonoidHom.mem_ker.mp x.property] using DFunLike.congr_fun hφ w
-
 /-- Conjugation by `x` in the kernel of `π` sends a wild inertial parameter `ρ` to
 `p ↦ x * ρ p * x⁻¹`. -/
 instance : SMul π.ker (WildInertialParameter π i) where
   smul x ρ := ⟨(MulAut.conj (x : L)).toMonoidHom.comp ρ.toMonoidHom, by
     obtain ⟨φ, hφ, hρ⟩ := ρ.exists_section
-    exact ⟨_, comp_conj_comp_eq_id hφ x, by rw [MonoidHom.comp_assoc, hρ]⟩⟩
+    exact ⟨_, MonoidHom.comp_conj_comp_eq_id_of_mem_ker hφ x.property,
+      by rw [MonoidHom.comp_assoc, hρ]⟩⟩
 
 @[simp]
 theorem smul_apply (x : π.ker) (ρ : WildInertialParameter π i) (p : P) :
@@ -180,7 +194,8 @@ instance instMulAction : MulAction π.ker (WildInertialParameter π i) where
 /-- Restriction of sections to `P` commutes with conjugation by the kernel of `π`. -/
 theorem ofSection_smul (x : π.ker) (φ : W →* L) (hφ : π.comp φ = MonoidHom.id W) :
     x • ofSection (i := i) φ hφ =
-      ofSection ((MulAut.conj (x : L)).toMonoidHom.comp φ) (comp_conj_comp_eq_id hφ x) :=
+      ofSection ((MulAut.conj (x : L)).toMonoidHom.comp φ)
+        (MonoidHom.comp_conj_comp_eq_id_of_mem_ker hφ x.property) :=
   (rfl)
 
 /-! ### Semidirect products -/
@@ -250,16 +265,12 @@ theorem range_toCrossedCocycle :
   · rintro ⟨c, rfl⟩
     exact ⟨_, toCrossedCocycle_ofSection_toSplitting c⟩
 
-/-- `SemidirectProduct.inl h` lies in the kernel of the projection. -/
-theorem inl_mem_ker_rightHom (h : H) : inl h ∈ (rightHom : H ⋊[α] W →* W).ker :=
-  MonoidHom.mem_ker.mpr (rightHom_inl h)
-
 /-- Conjugation by `SemidirectProduct.inl h` acts on first coordinates as gauge by `h`:
 `p ↦ h * (ρ p).left * (α (i p) h)⁻¹`. -/
 @[simp]
 theorem toCrossedCocycle_smul (h : H) (ρ : WildInertialParameter (rightHom : H ⋊[α] W →* W) i) :
-    ((⟨inl h, inl_mem_ker_rightHom h⟩ : (rightHom : H ⋊[α] W →* W).ker) • ρ).toCrossedCocycle =
-      h • ρ.toCrossedCocycle :=
+    ((⟨inl h, MonoidHom.mem_ker.mpr (rightHom_inl h)⟩ : (rightHom : H ⋊[α] W →* W).ker) •
+      ρ).toCrossedCocycle = h • ρ.toCrossedCocycle :=
   CrossedCocycle.ext fun p ↦ by simp [mul_assoc]
 
 end SemidirectProduct

@@ -72,6 +72,14 @@ namespace MonoidHom
 
 variable {L W : Type*} [Group L] [Group W] {P : Subgroup W} [P.Normal]
 
+private theorem conjNormal_apply_conjNormal_inv (g : W) (p : P) :
+    MulAut.conjNormal g (MulAut.conjNormal g⁻¹ p) = p := by
+  simp
+
+private theorem conjNormal_inv_apply_conjNormal (g : W) (p : P) :
+    MulAut.conjNormal g⁻¹ (MulAut.conjNormal g p) = p := by
+  simp
+
 /-- The **twisted centralizer** of `ρ : P →* L` for `π : L →* W`: the subgroup of the `x : L`
 with `x * ρ p * x⁻¹ = ρ (π x * p * (π x)⁻¹)` for every `p ∈ P`, equivalently
 `x * ρ ((π x)⁻¹ * p * π x) * x⁻¹ = ρ p` (`MonoidHom.mem_twistedCentralizer_iff_conj_inv`). -/
@@ -83,7 +91,7 @@ def twistedCentralizer (ρ : P →* L) (π : L →* W) : Subgroup L where
     group
   inv_mem' {x} hx p := by
     have h := hx (MulAut.conjNormal (π x)⁻¹ p)
-    rw [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply] at h
+    rw [conjNormal_apply_conjNormal_inv] at h
     rw [map_inv, ← h]
     group
 
@@ -97,9 +105,8 @@ theorem mem_twistedCentralizer :
 theorem mem_twistedCentralizer_iff_conj_inv :
     x ∈ ρ.twistedCentralizer π ↔ ∀ p : P, x * ρ (MulAut.conjNormal (π x)⁻¹ p) * x⁻¹ = ρ p := by
   refine ⟨fun hx p ↦ ?_, fun hx p ↦ ?_⟩
-  · rw [hx, ← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
-  · rw [← hx (MulAut.conjNormal (π x) p), ← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one,
-      MulAut.one_apply]
+  · rw [hx, conjNormal_apply_conjNormal_inv]
+  · rw [← hx (MulAut.conjNormal (π x) p), conjNormal_inv_apply_conjNormal]
 
 /-- The elements of the twisted centralizer over `1` are the elements of the kernel of `π`
 centralizing the image of `ρ`. -/
@@ -226,8 +233,9 @@ theorem coe_twistedCentralizerSplitting_apply (w : W) :
 `φ w`. -/
 theorem coe_twistedCentralizerSplitting_conjAct_apply (w : W)
     (c : ↥(Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker)) :
-    ((ρ.twistedCentralizerSplitting hφ hρ).conjAct w c : L) = φ w * c * (φ w)⁻¹ :=
-  ρ.coe_twistedCentralizerExtension_conjAct_apply _ c
+    ((ρ.twistedCentralizerSplitting hφ hρ).conjAct w c : L) = φ w * c * (φ w)⁻¹ := by
+  simp only [GroupExtension.Splitting.conjAct, MonoidHom.comp_apply]
+  exact ρ.coe_twistedCentralizerExtension_conjAct_apply _ c
 
 /-- The twisted centralizer of a wild inertial parameter `ρ` is the semidirect product of the
 centralizer of `ρ` in the kernel of `π` by `W`, acting through conjugation by a section `φ`
@@ -237,6 +245,10 @@ noncomputable def twistedCentralizerMulEquiv :
       (ρ.twistedCentralizerSplitting hφ hρ).conjAct ≃* ρ.toMonoidHom.twistedCentralizer π :=
   (ρ.twistedCentralizerSplitting hφ hρ).semidirectProductMulEquiv
 
+/- This and `twistedCentralizerMulEquiv_symm_apply_right` hold by unfolding Mathlib's
+`GroupExtension.Splitting.semidirectProductToGroupExtensionEquiv`, whose `toFun` is
+`(n, g) ↦ inl n * s g` and whose `invFun` has second coordinate `rightHom e`: Mathlib states no
+`_apply` lemmas for `GroupExtension.Splitting.semidirectProductMulEquiv`. -/
 @[simp]
 theorem coe_twistedCentralizerMulEquiv_apply
     (x : SemidirectProduct ↥(Subgroup.centralizer (Set.range ρ.toMonoidHom) ⊓ π.ker) W
