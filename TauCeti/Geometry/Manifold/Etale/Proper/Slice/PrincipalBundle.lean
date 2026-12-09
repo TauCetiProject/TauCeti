@@ -109,6 +109,14 @@ def sliceBundleProj : X × G → InducedCategory (ActionCategory G M)
 theorem sliceBundleProj_apply (σ : X → M) (q : X × G) : sliceBundleProj G σ q = q.1 :=
   (rfl)
 
+/-- The projection `(x, t) ↦ x` of the principal bundle onto the objects is smooth. -/
+theorem contMDiff_sliceBundleProj {E H F K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace K] {J : ModelWithCorners ℝ F K} {n : ℕ∞ω} [TopologicalSpace G]
+    [ChartedSpace H G] [TopologicalSpace X] [ChartedSpace K X] (σ : X → M) :
+    ContMDiff (J.prod I) J n (sliceBundleProj G σ) :=
+  contMDiff_fst
+
 namespace GroupoidAction
 
 /-- **The arrows of a slice presentation act on its principal bundle.** The pullback of the action
@@ -268,7 +276,7 @@ theorem isLieGroupoidAction_inducedActionCategoryProd [LieGroup I ∞ G] [IsTopo
   intro _ _ _
   -- The action map is the restriction of `(a, (x, t)) ↦ (a.right, label a * t)`, smooth because the
   -- target and the label of an arrow are.
-  refine isLieGroupoidAction_of_eq J J contMDiff_fst
+  refine isLieGroupoidAction_of_eq J J (contMDiff_sliceBundleProj σ)
     (Φ := fun r : Quiver.Total (InducedCategory (ActionCategory G M)
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) × (X × G) ↦
         ((r.1.right : X), r.1.hom.hom.hom * r.2.2)) ?_ fun _ ↦ rfl
