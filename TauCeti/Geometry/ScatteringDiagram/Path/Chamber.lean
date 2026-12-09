@@ -45,6 +45,28 @@ def WallComplement.toRegion {W : ι → Set V} {U : Set V}
 theorem WallComplement.toRegion_val {W : ι → Set V} {U : Set V}
     (x : WallComplement W) (hx : x.val ∈ U) : (x.toRegion hx).val = x.val := (rfl)
 
+/-- View a point of the region's wall complement as an ambient off-wall point. -/
+def WallComplement.ofRegion {W : ι → Set V} {U : Set V}
+    (z : ↥(U \ ⋃ i, W i)) : WallComplement W :=
+  ⟨z.val, fun i hi => z.property.2 (mem_iUnion_of_mem i hi)⟩
+
+/-- Passing to the ambient wall complement preserves the ambient point. -/
+@[simp]
+theorem WallComplement.ofRegion_val {W : ι → Set V} {U : Set V}
+    (z : ↥(U \ ⋃ i, W i)) : (ofRegion z).val = z.val := (rfl)
+
+/-- Passing to the ambient wall complement and back recovers the original point. -/
+@[simp]
+theorem WallComplement.toRegion_ofRegion {W : ι → Set V} {U : Set V}
+    (z : ↥(U \ ⋃ i, W i)) (hz : (ofRegion z).val ∈ U) :
+    (ofRegion z).toRegion hz = z :=
+  Subtype.ext (ofRegion_val z)
+
+/-- Passing to the region's wall complement and back recovers the original point. -/
+@[simp]
+theorem WallComplement.ofRegion_toRegion {W : ι → Set V} {U : Set V}
+    (x : WallComplement W) (hx : x.val ∈ U) : ofRegion (x.toRegion hx) = x := (rfl)
+
 variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The chambers in a region, with adjacency at regular common closure points in that region. -/
@@ -146,13 +168,13 @@ theorem preconnected_chamberAdjacencyGraph [Finite ι] (hU : Convex ℝ U) (hope
   intro C D
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
   obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe D
-  let point (z : ↥(U \ ⋃ i, W i)) : WallComplement W :=
-    ⟨z.val, fun i hi => z.property.2 (mem_iUnion_of_mem i hi)⟩
-  have hpoint (z : ↥(U \ ⋃ i, W i)) (hz : (point z).val ∈ U) :
-      (point z).toRegion hz = z := Subtype.ext (WallComplement.toRegion_val _ _)
+  have hx : (WallComplement.ofRegion x).val ∈ U := by
+    simpa only [WallComplement.ofRegion_val] using x.property.1
+  have hy : (WallComplement.ofRegion y).val ∈ U := by
+    simpa only [WallComplement.ofRegion_val] using y.property.1
   obtain ⟨p, _, hp⟩ := AdmissiblePLPath.exists_length_eq_two_vertices_mem_of_isOpen
-    hpoly hdim hopen (x := point x) (y := point y) x.property.1 y.property.1
-  simpa only [hpoint] using AdmissiblePLPath.reachable_chamberAdjacencyGraph p hU hp
+    hpoly hdim hopen hx hy
+  simpa only [WallComplement.toRegion_ofRegion] using p.reachable_chamberAdjacencyGraph hU hp
 
 /-- A nonempty open convex region cut by finitely many codimension-one polyhedra
 has a connected chamber adjacency graph. -/
