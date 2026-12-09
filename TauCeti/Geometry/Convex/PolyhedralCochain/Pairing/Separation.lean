@@ -143,20 +143,13 @@ private theorem eq_sum_single_add_single_reverse :
 
 end
 
-variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
+section
+
+variable {R E : Type*} [Semiring R] [AddCommGroup E] [Module R E]
   (f : OrientedCell h k →₀ E)
   (hf : ∀ τ ∈ f.support, τ.carrier ∈ C.cells)
 
 include hσ hf
-
-/-- On a fixed complex the signed coefficient is the coefficient of the chosen
-orientation minus that of its reverse. These coefficients give a canonical
-presentation of the cochain. -/
-theorem ofFinsupp_eq_sum_sub_reverse :
-    ofFinsupp (R := R) f =
-      ∑ Q ∈ (C.cellsOfCodimension k).attach, mk (σ Q) (f (σ Q) - f (σ Q).reverse) := by
-  conv_lhs => rw [eq_sum_single_add_single_reverse C σ hσ f hf]
-  simp only [map_sum, map_add, ofFinsupp_single, mk_reverse, sub_eq_add_neg, map_neg]
 
 /-- For a presentation on a complex, pairing sums the signed coefficients against the
 intersection index of each chosen orientation. -/
@@ -170,7 +163,7 @@ theorem intersectionPairing_eq_sum_sub_reverse (v : Fin (k + 1) → V) :
 
 /-- At each codimension-`k` cell there are arbitrarily small tests on which the pairing
 is the signed coefficient of that cell, up to the test's orientation sign. -/
-theorem exists_intersectionPairing_eq_signedCoeff (Q : C.cellsOfCodimension k)
+theorem exists_intersectionPairing_eq_signedCoeff_or_neg (Q : C.cellsOfCodimension k)
     {p : V} (hp : p ∈ intrinsicInterior ℝ (Q : Set V)) {ε : ℝ} (hε : 0 < ε) :
     ∃ s : Affine.Simplex ℝ V k,
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
@@ -210,6 +203,23 @@ theorem exists_intersectionPairing_eq_signedCoeff (Q : C.cellsOfCodimension k)
     · right
       simp only [hi, neg_smul, one_smul]
 
+end
+
+variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
+  (f : OrientedCell h k →₀ E)
+  (hf : ∀ τ ∈ f.support, τ.carrier ∈ C.cells)
+
+include hσ hf
+
+/-- On a fixed complex the signed coefficient is the coefficient of the chosen
+orientation minus that of its reverse. These coefficients give a canonical
+presentation of the cochain. -/
+theorem ofFinsupp_eq_sum_sub_reverse :
+    ofFinsupp (R := R) f =
+      ∑ Q ∈ (C.cellsOfCodimension k).attach, mk (σ Q) (f (σ Q) - f (σ Q).reverse) := by
+  conv_lhs => rw [eq_sum_single_add_single_reverse C σ hσ f hf]
+  simp only [map_sum, map_add, ofFinsupp_single, mk_reverse, sub_eq_add_neg, map_neg]
+
 omit σ hσ in
 /-- Two presentations on one complex give the same cochain exactly when all small tests
 transverse to both presentations have equal pairings. -/
@@ -246,7 +256,7 @@ theorem ofFinsupp_eq_iff_intersectionPairing_eq (g : OrientedCell h k →₀ E)
     have hQC := (mem_cellsOfCodimension.mp Q.property).1
     obtain ⟨p, hp⟩ := (C.nonempty Q hQC).intrinsicInterior (C.isConvexPolyhedron hQC).convex
     obtain ⟨s, hb, ht, hvalue⟩ :=
-      exists_intersectionPairing_eq_signedCoeff (R := R) C σ hσ (f - g) hfg Q hp hε
+      exists_intersectionPairing_eq_signedCoeff_or_neg (R := R) C σ hσ (f - g) hfg Q hp hε
     have he := htest p s hb (fun τ hτ => ht τ (hf τ hτ)) (fun τ hτ => ht τ (hg τ hτ))
     have hz : OrientedCell.intersectionPairing (R := R) s.points (f - g) = 0 := by
       rw [map_sub, sub_eq_zero, he]
