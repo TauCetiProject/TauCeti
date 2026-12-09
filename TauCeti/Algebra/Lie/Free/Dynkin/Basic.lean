@@ -77,16 +77,17 @@ theorem dynkinBracketing_ι_of_mem {n : ℕ} {x : F} (hx : x ∈ homogeneousSubm
   exact Nat.cast_smul_eq_nsmul R n _
 
 /-- The right Dynkin operator fixes each free generator in the enveloping algebra. -/
+-- Apply this rule before `UniversalEnvelopingAlgebra.ι_apply` rewrites the input.
+@[simp↓]
 theorem dynkinBracketing_ι_of (s : S) :
     dynkinBracketing R S (ι R (of R s)) = ι R (of R s) := by
-  have hs : of R s ∈ homogeneousSubmodule R S 1 := by
-    simpa only [word_of, FreeMagma.length] using word_mem_homogeneousSubmodule R (.of s)
-  simpa only [one_nsmul] using dynkinBracketing_ι_of_mem R S hs
+  simpa only [one_nsmul] using dynkinBracketing_ι_of_mem R S (of_mem_homogeneousSubmodule_one R s)
 
-private theorem dynkinBracketing_ι_of_mul (s : S) (a : U) (ha : ε a = 0) :
-    dynkinBracketing R S (ι R (of R s) * a) =
-      ⁅ι R (of R s), dynkinBracketing R S a⁆ := by
-  have hp := isPrimitiveElem_ι R F (of R s)
+/-- On an input with zero counit, left multiplication by the image of a Lie element
+becomes bracketing with that image under the right Dynkin operator. -/
+theorem dynkinBracketing_ι_mul (x : F) (a : U) (ha : ε a = 0) :
+    dynkinBracketing R S (ι R x * a) = ⁅ι R x, dynkinBracketing R S a⁆ := by
+  have hp := isPrimitiveElem_ι R F x
   have hc : Coalgebra.counit (R := R) (antip a) = 0 := by simpa using ha
   simp only [dynkinBracketing, LinearMap.neg_apply, LinearMap.comp_apply,
     _root_.HopfAlgebra.antipode_mul_antidistrib, hp.antipode_eq_neg, mul_neg, map_neg, neg_neg,
@@ -96,7 +97,7 @@ private theorem dynkinBracketing_ι_of_mul (s : S) (a : U) (ha : ε a = 0) :
 
 /-- On a nonempty associative word, the right Dynkin operator brackets the letters
 from the right. The trailing letter is `s`. -/
-theorem dynkinBracketing_prod_append (s : S) (w : List S) :
+theorem dynkinBracketing_list_prod_mul_ι_of (s : S) (w : List S) :
     dynkinBracketing R S ((w.map (ι R ∘ of R)).prod * ι R (of R s)) =
       ι R (rightNormedBracket (of R) s w) := by
   induction w with
@@ -104,7 +105,7 @@ theorem dynkinBracketing_prod_append (s : S) (w : List S) :
     simp only [List.map_nil, List.prod_nil, one_mul, rightNormedBracket_nil, dynkinBracketing_ι_of]
   | cons t w ih =>
     rw [List.map_cons, List.prod_cons, Function.comp_apply, mul_assoc,
-      dynkinBracketing_ι_of_mul R S t _ (by simp), ih,
+      dynkinBracketing_ι_mul R S (of R t) _ (by simp), ih,
       rightNormedBracket_cons, LieHom.map_lie]
 
 section Rational
@@ -151,19 +152,19 @@ theorem truncatedDynkinBracketing_one (c : ℕ) :
 
 /-- In a retained nonempty word, normalized bracketing divides the right-normed
 bracket by the word's length. Words above the cutoff contribute zero. -/
-theorem truncatedDynkinBracketing_prod_append (c : ℕ) (s : S) (w : List S) :
+theorem truncatedDynkinBracketing_list_prod_mul_ι_of (c : ℕ) (s : S) (w : List S) :
     truncatedDynkinBracketing S c ((w.map (ι R ∘ of R)).prod * ι R (of R s)) =
       if w.length + 1 ≤ c then
         algebraMap ℚ R ((w.length + 1 : ℕ) : ℚ)⁻¹ • ι R (rightNormedBracket (of R) s w)
       else 0 := by
   have h (t : S) : ι R (of R t) ∈ 𝒰 1 :=
     TauCeti.UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule (homogeneousSubmodule R S)
-      (by simpa only [word_of, FreeMagma.length] using word_mem_homogeneousSubmodule R (.of t))
+      (of_mem_homogeneousSubmodule_one R t)
   have hw : (w.map (ι R ∘ of R)).prod ∈ 𝒰 w.length := by
     simpa using
       SetLike.list_prod_map_mem_graded (A := 𝒰) w (fun _ => 1) (ι R ∘ of R) (fun t _ => h t)
   rw [truncatedDynkinBracketing_of_mem S c (SetLike.mul_mem_graded hw (h s)),
-    dynkinBracketing_prod_append]
+    dynkinBracketing_list_prod_mul_ι_of]
 
 /-- The normalized bracketing depends only on the class of its argument modulo the
 `(c + 1)`-st power of the augmentation ideal. -/
