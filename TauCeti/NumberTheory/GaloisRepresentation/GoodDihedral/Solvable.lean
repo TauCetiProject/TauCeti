@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Solvable
 public import TauCeti.NumberTheory.GaloisRepresentation.GoodDihedral.Image
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
@@ -164,12 +165,10 @@ theorem exists_ker_le_ker_of_isSolvable_range (h : ρ.IsGoodDihedralAt ι p N q)
   -- image of `ρ`.
   set f := algebraMap K (AlgebraicClosure K)
   set ρ' := (GeneralLinearGroup.map f).comp ρ
-  have hker : ρ'.ker = ρ.ker := by
-    rw [← comap_ker, (ker_eq_bot_iff _).2 (GeneralLinearGroup.map_injective f.injective),
-      MonoidHom.comap_bot]
+  have hker : ρ'.ker = ρ.ker :=
+    ker_comp_of_injective _ _ (GeneralLinearGroup.map_injective f.injective)
   have : Group.IsSolvable ρ'.range :=
-    Group.isSolvable_of_surjective (f := (ρ.rangeEquivRange ρ' hker.symm).toMonoidHom)
-      (MulEquiv.surjective _)
+    (ρ.rangeEquivRange ρ' hker.symm).isSolvable_congr.mp inferInstance
   have : Group.IsSolvable ρ'.projectiveImage := by
     rw [projectiveImage_eq_map_range]
     exact Group.isSolvable_of_surjective (subgroupMap_surjective _ _)
