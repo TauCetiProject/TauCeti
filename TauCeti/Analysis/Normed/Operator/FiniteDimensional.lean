@@ -161,7 +161,8 @@ theorem tendsto_comp_of_tendsto_apply {𝕜 E F G ι : Type*} [NontriviallyNorme
     (subtypeL_comp_codRestrict A _ _).symm
   have hT := (tendsto_pointwise_iff_tendsto_of_finiteDimensional
     (T := fun i ↦ T i ∘L (LinearMap.range (A : E →ₗ[𝕜] F)).subtypeL)
-    (T₀ := T₀ ∘L (LinearMap.range (A : E →ₗ[𝕜] F)).subtypeL)).1 fun x ↦ h x
+    (T₀ := T₀ ∘L (LinearMap.range (A : E →ₗ[𝕜] F)).subtypeL)).1 fun x ↦ by
+      simpa only [comp_apply, Submodule.subtypeL_apply] using h x
   rw [hA]
   simpa only [Function.comp_def, flip_apply, compL_apply, comp_assoc] using
     (((compL 𝕜 E _ G).flip A.rangeRestrict).continuous.tendsto _).comp hT

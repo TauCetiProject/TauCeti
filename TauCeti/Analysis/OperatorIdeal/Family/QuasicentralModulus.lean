@@ -259,6 +259,14 @@ section Cutoff
 
 variable (K : Submodule 𝕜 H) [FiniteDimensional 𝕜 K] {R : H →L[𝕜] H}
 
+omit [CompleteSpace H] in
+/-- Compressing a positive operator to `Kᗮ` keeps it positive: `0 ≤ (1 - P) R (1 - P)`. -/
+private theorem one_sub_starProjection_mul_mul_nonneg (hR0 : 0 ≤ R) :
+    0 ≤ (1 - K.starProjection) * R * (1 - K.starProjection) := by
+  rw [nonneg_iff_isPositive, ← Submodule.starProjection_orthogonal' K]
+  simpa only [← mul_def, mul_assoc] using
+    (nonneg_iff_isPositive.1 hR0).conj_starProjection Kᗮ
+
 /-- The modified cutoff `P + (1 - P) R (1 - P)` is again a finite-rank positive contraction. -/
 private theorem starProjection_add_mem_finiteRankPositiveContractions
     (hR : R ∈ finiteRankPositiveContractions 𝕜 H) :
@@ -269,10 +277,7 @@ private theorem starProjection_add_mem_finiteRankPositiveContractions
   have hQ := (Submodule.starProjection_orthogonal' K).symm
   refine ⟨add_mem hP.1 (mem_finiteRankOperators.2 ?_), ?_, ?_⟩
   · exact ((mem_finiteRankOperators.1 hRr).comp_left _).comp_right _
-  · refine add_nonneg hP.2.1 (nonneg_iff_isPositive.2 ?_)
-    have := (nonneg_iff_isPositive.1 hR0).conj_starProjection Kᗮ
-    rw [← hQ] at this
-    simpa only [← mul_def, mul_assoc] using this
+  · exact add_nonneg hP.2.1 (one_sub_starProjection_mul_mul_nonneg K hR0)
   · rw [ContinuousLinearMap.le_def]
     have := (ContinuousLinearMap.le_def.1 hR1).conj_starProjection Kᗮ
     rw [← hQ] at this
@@ -284,10 +289,8 @@ private theorem starProjection_add_mem_finiteRankPositiveContractions
 
 private theorem starProjection_le_starProjection_add
     (hR : R ∈ finiteRankPositiveContractions 𝕜 H) :
-    K.starProjection ≤ K.starProjection + (1 - K.starProjection) * R * (1 - K.starProjection) := by
-  rw [ContinuousLinearMap.le_def, add_sub_cancel_left, ← Submodule.starProjection_orthogonal' K]
-  simpa only [← mul_def, mul_assoc] using
-    (nonneg_iff_isPositive.1 hR.2.1).conj_starProjection Kᗮ
+    K.starProjection ≤ K.starProjection + (1 - K.starProjection) * R * (1 - K.starProjection) :=
+  le_add_of_nonneg_right (one_sub_starProjection_mul_mul_nonneg K hR.2.1)
 
 /-- Replacing `R` by `P + (1 - P) R (1 - P)` changes the gauge by at most
 `2 Φ(P) ‖(1 - R) P‖`. -/
@@ -322,20 +325,6 @@ private theorem gauge_starProjection_add_sub_le (Φ : OperatorIdealFamily.{u, v,
             _ ≤ ‖(1 - R) * P‖ₑ * Φ.gauge P := Φ.gauge_comp_left_le ((1 - R) * P) P
     _ = 2 * Φ.gauge P * ‖(1 - R) * P‖ₑ := by ring
 
-omit [CompleteSpace H] in
-/-- Strong convergence `R a → 1` is uniform on a finite-dimensional subspace:
-`‖(1 - R a) P‖ → 0`. -/
-private theorem tendsto_enorm_one_sub_mul_starProjection {α : Type*}
-    {l : Filter α} {R : α → H →L[𝕜] H} (hRx : ∀ x, Tendsto (fun a ↦ R a x) l (𝓝 x)) :
-    Tendsto (fun a ↦ ‖(1 - R a) * K.starProjection‖ₑ) l (𝓝 0) := by
-  have : FiniteDimensional 𝕜 (LinearMap.range (K.starProjection : H →ₗ[𝕜] H)) := by
-    rw [K.range_starProjection]
-    infer_instance
-  have h := tendsto_comp_of_tendsto_apply (T₀ := 1) hRx K.starProjection
-  have h' := ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1 h)
-  rw [ENNReal.ofReal_zero] at h'
-  exact h'.congr fun a ↦ by rw [ofReal_norm, ← eNorm_neg, neg_sub, sub_mul, mul_def, mul_def]
-
 end Cutoff
 
 /-- **Upper bound from strongly convergent cutoffs.** Let `Φ` be finite on finite-rank operators
@@ -368,9 +357,14 @@ theorem quasicentralModulus_le_liminf_of_tendsto {Φ : OperatorIdealFamily.{u, v
     (ENNReal.sum_ne_top.2 fun j _ ↦ eNorm_ne_top))
     (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
       (hΦ P (starProjection_mem_finiteRankPositiveContractions K).1))
+  -- Strong convergence `R a → 1` is uniform on the finite-dimensional range of `P`.
+  have : FiniteDimensional 𝕜 (LinearMap.range (P : H →ₗ[𝕜] H)) :=
+    K.range_starProjection ▸ inferInstance
   have herr : Tendsto (fun a ↦ c * ‖(1 - R a) * P‖ₑ) l (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (tendsto_enorm_one_sub_mul_starProjection K hRx)
-      (.inr hc)
+    have h := ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1
+      (tendsto_comp_of_tendsto_apply (T₀ := 1) hRx P))
+    simpa using ENNReal.Tendsto.const_mul (h.congr fun a ↦ by
+      rw [ofReal_norm, ← eNorm_neg, neg_sub, sub_mul, mul_def, mul_def]) (.inr hc)
   have hev := herr.eventually (gt_mem_nhds (tsub_pos_of_lt hb'b))
   obtain ⟨a, hfa, hRa, hea⟩ := (hfreq.and_eventually (hR.and hev)).exists
   set R' := P + (1 - P) * R a * (1 - P)
