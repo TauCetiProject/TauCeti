@@ -149,13 +149,14 @@ def pluriformMul (m n : ℕ) :
 
 variable {R X hE}
 
-/-- The product of pluriforms is the image of `s ⊗ t` under the block decomposition. -/
+/-- The product of pluriforms is the product of sections of tensor powers
+(`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`), the image of `s ⊗ t` under the block
+decomposition. -/
 lemma pluriformMul_apply {m n : ℕ} (s : pluriformSections R X hE m)
     (t : pluriformSections R X hE n) :
-    pluriformMul R X hE m n s t =
-      (TauCeti.tensorPowAddIso (logCanonical R X hE).obj m n).hom.app ⊤
-        (tmulRight (TauCeti.tensorPow (logCanonical R X hE).obj m) t s) := by
-  rw [tmulRight_apply, pluriformMul, LinearMap.compr₂_apply, TensorProduct.mk_apply]
+    pluriformMul R X hE m n s t = mulTensorPowSections s t := by
+  rw [mulTensorPowSections_def, tmulRight_apply, pluriformMul, LinearMap.compr₂_apply,
+    TensorProduct.mk_apply]
   exact Hom.appₗ_apply _ _ _
 
 /-- Multiplying by a pluriform of degree zero is multiplication by the corresponding regular
@@ -163,7 +164,8 @@ function. -/
 lemma pluriformMul_pluriformSectionsZeroEquiv_symm {n : ℕ} (r : Γ(X, ⊤))
     (t : pluriformSections R X hE n) :
     pluriformMul R X hE 0 n ((pluriformSectionsZeroEquiv R X hE).symm r) t = r • t := by
-  rw [pluriformMul_apply, pluriformSectionsZeroEquiv_symm_apply, TauCeti.tensorPowAddIso_zero]
+  rw [pluriformMul_apply, mulTensorPowSections_def, pluriformSectionsZeroEquiv_symm_apply,
+    TauCeti.tensorPowAddIso_zero]
   -- The zeroth tensor power `TauCeti.tensorPow ω 0` is the monoidal unit by definition, so `r`
   -- is a section of `𝟙_ X.Modules` and the left unitor applies.
   exact leftUnitor_hom_app_tmulRight r t
@@ -176,16 +178,16 @@ theorem nonvanishingLocus_pluriformMul {m n : ℕ} (s : pluriformSections R X hE
         (pluriformMul R X hE m n s t) =
       (TauCeti.tensorPow (logCanonical R X hE).obj m).nonvanishingLocus s ⊓
         (TauCeti.tensorPow (logCanonical R X hE).obj n).nonvanishingLocus t := by
-  rw [pluriformMul_apply, nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]
+  rw [pluriformMul_apply, nonvanishingLocus_mulTensorPowSections]
 
 /-- **Pluriforms on a reduced irreducible scheme have no zero divisors**: the product of two
-nonzero pluriforms is nonzero, as for sections of any invertible sheaves (`tmulRight_ne_zero`). -/
+nonzero pluriforms is nonzero, as for sections of tensor powers of any invertible sheaf
+(`mulTensorPowSections_ne_zero`). -/
 theorem pluriformMul_ne_zero [IsReduced X] [IrreducibleSpace X] {m n : ℕ}
     {s : pluriformSections R X hE m} {t : pluriformSections R X hE n} (hs : s ≠ 0) (ht : t ≠ 0) :
     pluriformMul R X hE m n s t ≠ 0 := by
-  rw [pluriformMul_apply, Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_hom_app,
-    nonvanishingLocus_eq_bot_iff]
-  exact tmulRight_ne_zero hs ht
+  rw [pluriformMul_apply]
+  exact mulTensorPowSections_ne_zero hs ht
 
 end Sections
 

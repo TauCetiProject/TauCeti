@@ -9,6 +9,27 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Coordi
 
 /-!
 # Inverse images of the affine charts and their first coordinate
+
+For a morphism `X ⟶ W.projModel` defined by three generating sections `s₀, s₁, s₂` of an
+invertible sheaf, the inverse image of the standard open where the `j`th homogeneous coordinate
+does not vanish is the locus where `sⱼ` generates the sheaf.
+
+For the weight-three sections `u x z, u y, z³` built from a pole relation, the first affine
+coordinate `X / Z` on the chart `z ≠ 0` satisfies `(X / Z) z² = u x` as sections of `L ^ 2`.
+This relation persists after every base change, in particular on the closed fiber.
+
+## Main results
+
+* `WeierstrassCurve.projModelMapOfSections_preimage_basicOpen`: the inverse image of a
+  coordinate chart is the nonvanishing locus of the matching section.
+* `TauCeti.AlgebraicGeometry.sectionRatio_weierstrassPoleCoordinates_smul`: the relation
+  `(X / Z) z² = u x`.
+* `TauCeti.AlgebraicGeometry.pullback_sectionRatio_weierstrassPoleCoordinates_smul`: the same
+  relation after base change.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.2.
 -/
 
 public section
@@ -50,12 +71,13 @@ corresponding section generates the line bundle. -/
           (U.toScheme.toSpecΓ_preimage_basicOpen _))
     rw [← Scheme.Opens.opensRange_ι (L.obj.nonvanishingLocus (s i)),
       ← Scheme.Hom.image_preimage_eq_opensRange_inf, ← Scheme.Hom.comp_preimage,
-      W.ι_projModelMapOfSections, localProjModelMap, Scheme.Hom.comp_preimage, hpt,
+      W.ι_projModelMapOfSections, localProjModelMap_def, Scheme.Hom.comp_preimage, hpt,
       hrestr, Scheme.Opens.ι_image_basicOpen_topIso_inv,
       L.basicOpen_sectionRatio, Scheme.Opens.opensRange_ι]
   ext x
   obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
   have hx := congrArg (fun U : X.Opens ↦ x ∈ U) (hlocal i)
+  -- Express the extensionality goal in open-set membership before cancelling the chart.
   change x ∈ (W.projModelMapOfSections L s φ h hcover ⁻¹ᵁ Z) ↔ x ∈ L.obj.nonvanishingLocus (s j)
   simpa only [Opens.mem_inf, hi, true_and] using Iff.of_eq hx
 
@@ -74,41 +96,37 @@ theorem sectionRatio_weierstrassPoleCoordinates_smul :
     (L.objTensorPow 3).sectionRatio v 2 0 •
       (tensorPow L.obj 2).presheaf.map D.leTop.op (tensorPowSection z 2) =
         (tensorPow L.obj 2).presheaf.map D.leTop.op (u • x) := by
-  let M := L.objTensorPow 3
-  let v := weierstrassPoleCoordinates u z x y
-  let D := M.obj.nonvanishingLocus (v 2)
+  intro v D
+  -- On `D`, the restriction of `z` is a frame of `L`.
   let e := L.obj.presheaf.map D.leTop.op z
   have hD : D = L.obj.nonvanishingLocus z :=
-    nonvanishingLocus_tensorPowSection z (by decide : 0 < 3)
+    (congrArg (tensorPow L.obj 3).nonvanishingLocus (weierstrassPoleCoordinates_two u z x y)).trans
+      (nonvanishingLocus_tensorPowSection z (by decide : 0 < 3))
   have he : D ≤ L.obj.nonvanishingLocus e := by
-    rw [show L.obj.nonvanishingLocus e = _ from nonvanishingLocus_map D.leTop z]
+    rw [(nonvanishingLocus_map D.leTop z : L.obj.nonvanishingLocus e = _)]
     exact le_inf le_rfl hD.le
   have hepow (n : ℕ) (hn : 0 < n) : D ≤ (tensorPow L.obj n).nonvanishingLocus
       (tensorPowSection e n) := (nonvanishingLocus_tensorPowSection e hn).ge.trans' he
   obtain ⟨b, hb⟩ := surjective_smul_of_le_nonvanishingLocus (hepow 2 (by decide))
     ((tensorPow L.obj 2).presheaf.map D.leTop.op x)
-  dsimp only at hb
-  let ur := X.presheaf.map D.leTop.op u
-  have h₀ : M.obj.presheaf.map D.leTop.op (v 0) = (ur * b) • tensorPowSection e 3 := by
-    change (tensorPow L.obj 3).presheaf.map D.leTop.op
-      (u • mulTensorPowSections x (tensorPowSection z 1)) = _
-    rw [AlgebraicGeometry.Scheme.Modules.map_smul, map_mulTensorPowSections D.leTop x _,
-      map_tensorPowSection D.leTop z 1, ← hb]
-    have h₁ := mulTensorPowSections_smul_tensorPowSection e b 1 2 1
-    simpa [e, ur, smul_smul] using congrArg (ur • ·) h₁
-  have h₂ : M.obj.presheaf.map D.leTop.op (v 2) = tensorPowSection e 3 :=
-    map_tensorPowSection _ z 3
-  have hr := M.sectionRatio_smul v 2 0
-  rw [M.sectionOnNonvanishing_def, M.sectionOnNonvanishing_def] at hr
-  rw [h₂, h₀] at hr
-  have hratio := injective_smul_of_le_nonvanishingLocus (hepow 3 (by decide)) hr
-  change M.sectionRatio v 2 0 •
-    (tensorPow L.obj 2).presheaf.map D.leTop.op (tensorPowSection z 2) = _
-  rw [hratio, map_tensorPowSection D.leTop z 2, AlgebraicGeometry.Scheme.Modules.map_smul,
-    ← hb, smul_smul]
+  obtain ⟨d, hd⟩ := surjective_smul_of_le_nonvanishingLocus (hepow 3 (by decide))
+    ((tensorPow L.obj 3).presheaf.map D.leTop.op y)
+  have hframe :=
+    map_weierstrassPoleCoordinates_of_frame L.obj u z x y e 1 b d (one_smul _ _) hb hd
+  have h₀ : (tensorPow L.obj 3).presheaf.map D.leTop.op (v 0) =
+      (X.presheaf.map D.leTop.op u * b) • tensorPowSection e 3 := by
+    simpa only [Matrix.cons_val_zero, mul_one] using hframe 0
+  have h₂ : (tensorPow L.obj 3).presheaf.map D.leTop.op (v 2) = tensorPowSection e 3 := by
+    simpa only [Matrix.cons_val, one_pow, one_smul] using hframe 2
+  have hr := (L.objTensorPow 3).sectionRatio_smul v 2 0
+  rw [InvertibleSheaf.sectionOnNonvanishing_def, InvertibleSheaf.sectionOnNonvanishing_def, h₂,
+    h₀] at hr
+  rw [injective_smul_of_le_nonvanishingLocus (hepow 3 (by decide)) hr,
+    map_tensorPowSection D.leTop z 2, AlgebraicGeometry.Scheme.Modules.map_smul, ← hb,
+    smul_smul]
 
 /-- The first affine coordinate relation persists as an equality of sections on every base
-change, including the closed fibre. -/
+change, including the closed fiber. -/
 theorem pullback_sectionRatio_weierstrassPoleCoordinates_smul {Y : Scheme.{u}} (g : Y ⟶ X) :
     let v := weierstrassPoleCoordinates u z x y
     let D := (tensorPow L.obj 3).nonvanishingLocus (v 2)

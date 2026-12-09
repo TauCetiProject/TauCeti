@@ -6,12 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
-public import TauCeti.AlgebraicGeometry.Curves.Genus.One.SectionPowers
+public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.LineBundle.Germ
 
 /-!
 # The pole monomials of a pointed integral curve
+
+Let `L` be an invertible sheaf on a scheme `Z` with global sections `z` of `L`, `x` of `L ^ 2`
+and `y` of `L ^ 3`, and let `p` be a point where `z` vanishes but `x` and `y` do not. Near `p`,
+in a frame of `L`, the six weight-six monomials `z⁶, x z⁴, y z³, x² z², x y z, x³` are the
+monomials of `weierstrassWeightedMonomials` in a non-unit and two units of the local ring.
+
+* After pullback along a morphism from an integral scheme over a field `k`, the six monomials
+  stay `k`-linearly independent in degree-zero cohomology, provided the pullback of `z` is not
+  zero. This is the independence step that forces a relation `y² = ∑ cᵢ mᵢ` to have a nonzero
+  coefficient `c₅` of `x³`.
+* For any relation `y² = ∑ cᵢ mᵢ` the coefficient `c₅` is a unit at `p`: modulo the maximal
+  ideal every term but `c₅ x³` vanishes, while `y²` does not.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.linearIndependent_pullback_weierstrassPoleMonomials`
+* `TauCeti.AlgebraicGeometry.mem_basicOpen_of_weierstrassPoleRelation`
+
+## References
+
+* J. H. Silverman, *The Arithmetic of Elliptic Curves*, Proposition III.3.1.
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 2.2.
 -/
 
 public section
@@ -58,32 +81,13 @@ private theorem linearIndependent_sections_of_pole_coefficients [IsIntegral X]
       exact (AlgebraicGeometry.Scheme.Modules.map_smul M.obj j (baseRingToGlobalSections k X (r l))
         (w l)).symm).trans hres
   apply hlin r _ i
-  have hlast := congrArg γ h'
-  simp only [Algebra.smul_def]
-  change ∑ l, γ (θ (r l)) * weierstrassWeightedMonomials (γ a) (γ b) (γ d) l = 0
-  simpa only [map_sum, map_mul, map_zero,
-    show ∀ l, γ (weierstrassWeightedMonomials a b d l) =
-        weierstrassWeightedMonomials (γ a) (γ b) (γ d) l from fun l ↦ by
-          fin_cases l <;> simp [weierstrassWeightedMonomials]] using hlast
+  -- The `k`-algebra structure of the stalk is `γ ∘ θ`.
+  simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, map_sum,
+    map_mul, map_zero, map_weierstrassWeightedMonomials] using congrArg γ h'
 
-private theorem unit_germ_of_frame_iff {U : X.Opens} {p : X} (hp : p ∈ U)
-    (M : InvertibleSheaf X) (s : Γ(M.obj, ⊤)) (t : Γ(M.obj, U)) (r : Γ(X, U))
-    (ht : U ≤ M.obj.nonvanishingLocus t) (hs : r • t = M.obj.presheaf.map U.leTop.op s) :
-    IsUnit ((X.presheaf.germ U p hp) r) ↔ p ∈ M.obj.nonvanishingLocus s := by
-  rw [← X.mem_basicOpen r p hp, basicOpen_eq_inf_nonvanishingLocus U.leTop s ht hs]
-  exact and_iff_right hp
-
-private theorem nonzero_germ_of_frame [IsIntegral X] {U : X.Opens} {p : X} (hp : p ∈ U)
-    (M : InvertibleSheaf X) (s : Γ(M.obj, ⊤)) (t : Γ(M.obj, U)) (a : Γ(X, U))
-    (hs : a • t = M.obj.presheaf.map U.leTop.op s) (hs0 : s ≠ 0) :
-    (X.presheaf.germ U p hp) a ≠ 0 := by
-  have : Nonempty U := ⟨⟨p, hp⟩⟩
-  intro h
-  have ha : a = 0 := (germ_injective_of_isIntegral X p hp) (h.trans (map_zero _).symm)
-  exact hs0 (M.map_injective_of_isIntegral U.leTop (by rw [← hs, ha, zero_smul, map_zero]))
-
-/-- The reductions of the six pole monomials are independent on an integral fibre if
-`z` reduces to a nonzero section vanishing at the marked point, and `x,y` do not vanish there. -/
+/-- For a morphism `g` from an integral `k`-scheme and a point `p` where the pullback of `z` is
+nonzero, `z` vanishes and `x`, `y` do not, the pulled-back six monomials are `k`-linearly
+independent. -/
 theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
     [Y.Over (Spec (.of k))] [IsIntegral Y] {Z : Scheme.{u}} (g : Y ⟶ Z)
     (L : InvertibleSheaf Z) (p : Y) (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤))
@@ -111,8 +115,7 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
   have hunit (M : InvertibleSheaf Z) (s : Γ(M.obj, ⊤)) (t : Γ(M.obj, U)) (r : Γ(Z, U))
       (ht : U ≤ M.obj.nonvanishingLocus t) (hs : r • t = M.obj.presheaf.map U.leTop.op s) :
       IsUnit ((Y.presheaf.germ V p hp) (φ r)) ↔ g p ∈ M.obj.nonvanishingLocus s := by
-    exact (unit_germ_of_frame_iff (X := Y) (U := V) (p := p) hp ((InvertibleSheaf.pullback g).obj M)
-        _ _ _ (hgen M t ht) (hbse M s t hs)).trans
+    exact (isUnit_germ_iff_mem_nonvanishingLocus V.leTop _ (hgen M t ht) (hbse M s t hs) hp).trans
       (Iff.of_eq (congrArg (fun V : Y.Opens ↦ p ∈ V) (g.nonvanishingLocus_pullbackSections s)))
   let M := L.objTensorPow 6
   let w : Fin 6 → Γ(((InvertibleSheaf.pullback g).obj M).obj, ⊤) := fun i ↦
@@ -125,8 +128,8 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
   rw [funext hcoh]
   apply linearIndependent_sections_of_pole_coefficients ((InvertibleSheaf.pullback g).obj M)
     _ (hgen M (tensorPowSection e 6) (hepow 6 (by decide))) w (φ a) (φ b) (φ d) _ (p := p) hp
-  · exact nonzero_germ_of_frame (U := V) (p := p) hp ((InvertibleSheaf.pullback g).obj L)
-      _ _ _ (hbse L z e ha) hz
+  · exact InvertibleSheaf.germ_ne_zero_of_smul_eq_map ((InvertibleSheaf.pullback g).obj L)
+      V.leTop hz (hbse L z e ha) hp
   · exact fun hu ↦ hpz ((hunit L z e a he ha).mp hu)
   · exact (hunit (L.objTensorPow 2) x _ _ (hepow 2 (by decide)) hb).mpr hpx
   · exact (hunit (L.objTensorPow 3) y _ _ (hepow 3 (by decide)) hd).mpr hpy
@@ -137,9 +140,7 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
           weierstrassPoleMonomials_smul_tensorPowSection])
     apply h.symm.trans
     exact congrArg (· • g.pullbackSections M.obj U (tensorPowSection e 6))
-      (show φ (weierstrassWeightedMonomials a b d i) =
-        weierstrassWeightedMonomials (φ a) (φ b) (φ d) i by
-        fin_cases i <;> simp [weierstrassWeightedMonomials])
+      (map_weierstrassWeightedMonomials a b d φ i)
 
 /-- At a zero of `z` where `y` is nonvanishing, the coefficient of `x³` in the weighted
 Weierstrass relation is a unit in the local ring. -/
@@ -159,18 +160,18 @@ theorem mem_basicOpen_of_weierstrassPoleRelation {Z : Scheme.{u}} (L : Invertibl
   let γ := (Z.presheaf.germ U p hp).hom
   let ρ := (IsLocalRing.residue (Z.presheaf.stalk p)).comp γ
   have ha0 : ρ a = 0 := (IsLocalRing.residue_eq_zero_iff _).mpr fun hu ↦
-    hpz ((unit_germ_of_frame_iff hp L z e a he ha).mp hu)
-  have hdU : IsUnit (ρ d) := ((unit_germ_of_frame_iff hp (L.objTensorPow 3) y _ _
-    (hepow 3 (by decide)) hd).mpr hpy).map (IsLocalRing.residue _)
+    hpz ((isUnit_germ_iff_mem_nonvanishingLocus j z he ha hp).mp hu)
+  have hdU : IsUnit (ρ d) := ((isUnit_germ_iff_mem_nonvanishingLocus j y
+    (hepow 3 (by decide)) hd hp).mpr hpy).map (IsLocalRing.residue _)
   have hn : ρ (φ (c 5)) ≠ 0 := by
     intro h0
     have h' := congrArg ρ hsc
     apply hdU.ne_zero
-    simpa [weierstrassWeightedMonomials, Fin.sum_univ_succ, ha0, h0] using h'
+    simpa [Fin.sum_univ_six, ha0, h0] using h'
   have hu : IsUnit (γ (φ (c 5))) := IsLocalRing.notMem_maximalIdeal.mp
     ((IsLocalRing.residue_eq_zero_iff _).not.mp hn)
   have hp' : p ∈ Z.basicOpen (φ (c 5)) := (Z.mem_basicOpen _ p hp).mpr hu
-  rw [show Z.basicOpen (φ (c 5)) = U ⊓ Z.basicOpen (c 5) from Z.basicOpen_res _ j.op] at hp'
+  rw [(Z.basicOpen_res _ j.op : Z.basicOpen (φ (c 5)) = U ⊓ Z.basicOpen (c 5))] at hp'
   exact hp'.2
 
 end TauCeti.AlgebraicGeometry

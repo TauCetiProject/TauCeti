@@ -77,7 +77,9 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_unit`: on the structure sheaf, `X_r` is the
   basic open set of the regular function `r`;
 * `AlgebraicGeometry.Scheme.Modules.basicOpen_eq_inf_nonvanishingLocus`: if `s|_V = f • e` with
-  `e` nonvanishing on `V`, then `X_s ∩ V` is the basic open set of `f`;
+  `e` nonvanishing on `V`, then `X_s ∩ V` is the basic open set of `f`, so that the germ of `f` at
+  a point of `V` is a unit exactly where `s` generates
+  (`AlgebraicGeometry.Scheme.Modules.isUnit_germ_iff_mem_nonvanishingLocus`);
 * `AlgebraicGeometry.Scheme.Modules.quasiSeparatedSpace_of_forall_isAffineOpen_nonvanishingLocus`:
   a scheme covered by affine nonvanishing loci of global sections of `M` is quasi-separated;
 * `AlgebraicGeometry.IsAffineOpen.nonvanishingLocus`: on an affine open, `X_s` is affine;
@@ -109,6 +111,9 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   and `X_{sᵏ} = X_s` for `k > 0`;
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_ne_zero`: on a reduced irreducible scheme, the tensor
   product of nonzero sections is nonzero;
+* `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_mulTensorPowSections` and
+  `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_ne_zero`: the same two facts for the
+  product of sections of tensor powers;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow`: every
   representative of the class `(mk L₀)ᵏ`, with `k > 0`, has a section with the same
   nonvanishing locus as `s₀`;
@@ -387,6 +392,15 @@ theorem basicOpen_eq_inf_nonvanishingLocus {U V : X.Opens} (i : V ⟶ U) (s : Γ
     (hf : f • e = M.presheaf.map i.op s) : X.basicOpen f = V ⊓ M.nonvanishingLocus s := by
   rw [← inf_eq_left.mpr ((X.basicOpen_le f).trans he), ← nonvanishingLocus_smul, hf,
     nonvanishingLocus_map]
+
+/-- If `e` vanishes nowhere on `V ≤ U` and `s|_V = f • e`, then at a point `x ∈ V` the germ of
+`f` is a unit exactly when `s` generates `M` at `x`. -/
+theorem isUnit_germ_iff_mem_nonvanishingLocus {U V : X.Opens} (i : V ⟶ U) (s : Γ(M, U))
+    {e : Γ(M, V)} (he : V ≤ M.nonvanishingLocus e) {f : Γ(X, V)}
+    (hf : f • e = M.presheaf.map i.op s) {x : X} (hx : x ∈ V) :
+    IsUnit (X.presheaf.germ V x hx f) ↔ x ∈ M.nonvanishingLocus s := by
+  rw [← X.mem_basicOpen f x hx, basicOpen_eq_inf_nonvanishingLocus i s he hf]
+  exact and_iff_right hx
 
 /-- A scheme covered by affine nonvanishing loci of global sections of an invertible sheaf is
 quasi-separated: two such loci `X_s` and `X_t` meet in the basic open of `X_s` cut out by the
@@ -749,6 +763,25 @@ theorem nonvanishingLocus_tensorPowSection {U : X.Opens} (s : Γ(M, U)) {k : ℕ
     exact nonvanishingLocus_hom_app (ρ_ M).symm s
   | succ n ih =>
     rw [tensorPowSection_succ, nonvanishingLocus_tmulRight, ih (Nat.succ_pos _), inf_idem]
+
+/-- **A product of sections of tensor powers vanishes nowhere exactly where both factors vanish
+nowhere.** -/
+@[simp]
+theorem nonvanishingLocus_mulTensorPowSections {U : X.Opens} {m n : ℕ}
+    (s : Γ(TauCeti.tensorPow M m, U)) (t : Γ(TauCeti.tensorPow M n, U)) :
+    (TauCeti.tensorPow M (n + m)).nonvanishingLocus (mulTensorPowSections s t) =
+      (TauCeti.tensorPow M m).nonvanishingLocus s ⊓
+        (TauCeti.tensorPow M n).nonvanishingLocus t := by
+  rw [mulTensorPowSections_def, nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]
+
+/-- **Sections of tensor powers on a reduced irreducible scheme have no zero divisors**: the
+product of nonzero sections is nonzero (`tmulRight_ne_zero`). -/
+theorem mulTensorPowSections_ne_zero [IsReduced X] [IrreducibleSpace X] {U : X.Opens} {m n : ℕ}
+    {s : Γ(TauCeti.tensorPow M m, U)} {t : Γ(TauCeti.tensorPow M n, U)} (hs : s ≠ 0)
+    (ht : t ≠ 0) : mulTensorPowSections s t ≠ 0 := by
+  rw [mulTensorPowSections_def, Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_hom_app,
+    nonvanishingLocus_eq_bot_iff]
+  exact tmulRight_ne_zero hs ht
 
 end TensorPow
 
