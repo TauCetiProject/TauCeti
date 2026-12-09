@@ -22,7 +22,8 @@ parameter `TauCeti.secondEigenvalue`. We show that its defining values are bound
 (`TauCeti.bddAbove_secondEigenvalue_values`), bound each admissible value by the parameter
 (`TauCeti.abs_dotProduct_normAdj_mulVec_le_secondEigenvalue`), characterize upper bounds
 (`TauCeti.secondEigenvalue_le_iff`), and prove nonnegativity
-(`TauCeti.secondEigenvalue_nonneg`).
+(`TauCeti.secondEigenvalue_nonneg`). With at most one vertex the only admissible vector is zero,
+so the parameter vanishes (`TauCeti.secondEigenvalue_eq_zero_of_subsingleton`).
 
 Without normalizing, `|x ⬝ᵥ (M *ᵥ x)| ≤ λ * (x ⬝ᵥ x)` for every zero-sum `x`, where `M` is the
 normalized adjacency matrix and `λ` the parameter
@@ -121,6 +122,14 @@ theorem secondEigenvalue_le_iff (R : V × P → V × P) {c : ℝ} :
 @[simp] theorem secondEigenvalue_nonneg (R : V × P → V × P) : 0 ≤ secondEigenvalue R := by
   simpa using
     abs_dotProduct_normAdj_mulVec_le_secondEigenvalue R (x := 0) (by simp) (by simp)
+
+/-- With at most one vertex, the only vector of coordinate sum zero is zero, so the spectral
+parameter vanishes. -/
+@[simp] theorem secondEigenvalue_eq_zero_of_subsingleton [Subsingleton V] (R : V × P → V × P) :
+    secondEigenvalue R = 0 := by
+  refine le_antisymm ((secondEigenvalue_le_iff R).2 fun x hx _ ↦ ?_) (secondEigenvalue_nonneg R)
+  have hx0 : x = 0 := funext fun v ↦ by rwa [Fintype.sum_subsingleton x v] at hx
+  simp [hx0]
 
 /-- The defining bound of `secondEigenvalue R`, without normalizing the vector: for `x` with
 coordinate sum zero, `|x ⬝ᵥ (normAdj R *ᵥ x)| ≤ secondEigenvalue R * (x ⬝ᵥ x)`. -/
