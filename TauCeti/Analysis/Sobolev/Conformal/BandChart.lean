@@ -950,6 +950,23 @@ theorem continuous_transferCoeff {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff �
   simp only [hκeq]
   fun_prop (disch := first | exact hr0 | exact hr0 _)
 
+/-- For a weight `ρ` on `U` and a continuous cutoff `β` supported in `U` away from the center of
+the chart, `√ρ β` read along the chart is continuous: near a point of the chart outside `U` the
+cutoff vanishes, and on `U` the weight is continuous. This is the continuity required by
+`continuous_transferCoeff`. -/
+theorem continuous_sqrt_chart_mul {ρ β : ℝ × ℝ → ℝ} (hρ : ConformalSobolev.IsWeight U ρ)
+    (hβ : Continuous β) (hβU : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ U) :
+    Continuous fun ζ ↦ √(ρ (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(ρ w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ U
+  · exact (Real.continuous_sqrt.continuousAt.comp
+      (hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβU _ h (Φ.chart_ne_center ζ))
+    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
+    simp [hy]
+
 end Jet
 
 /-! ### Transfer of sections and jets -/
