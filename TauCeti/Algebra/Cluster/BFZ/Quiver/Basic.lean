@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.BFZ.Occurrences
 public import TauCeti.Algebra.Cluster.BFZ.Quiver.Elementary
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -16,12 +17,31 @@ import Mathlib.Tactic.Ring
 /-!
 # The BFZ double-word weighted ice quiver `Q(w)`
 
-This module establishes closed-form formulas for the matrix entries of `w.bfzFrozenQuiver`,
-proves integrality of every non-extremal row and column (`List.isIntegralAt_bfzFrozenQuiver`),
-and defines the BFZ weighted ice quiver `List.bfzQuiver` (`Q(w)`) by defrosting
-`w.BFZMutable`. It also proves the closed-form entry formulas `List.bfzQuiver_matrix_same_color`
-and `List.bfzQuiver_matrix_diff_color` and functoriality under index bijections
-(`List.bfzQuiver_reindex`).
+This module constructs the BFZ weighted ice quiver `List.bfzQuiver` (`Q(w)`) for a signed word
+`w : List (Fin r × Bool)` by amalgamating the elementary all-frozen quivers
+`TauCeti.bfzElementaryQuiver` along `List.bfzFactorEmb`, proving integrality at every
+exchangeable vertex (`List.isIntegralAt_bfzFrozenQuiver`), and defrosting
+`{k : Fin (r + w.length) // List.IsBfzExchangeable w k}`.
+
+It also proves closed-form formulas for the matrix entries of `Q(w)`
+(`List.matrix_bfzQuiver_same_color`, `List.two_mul_matrix_bfzQuiver_diff_color`, and
+`List.matrix_bfzQuiver_diff_color`) and functoriality under simple-index permutations
+(`List.reindex_bfzQuiver`). Its row and mutable-column index types match `List.bfzExchangeMatrix`
+(`TauCeti.Algebra.Cluster.BFZ.ExchangeMatrix`), and its mutable columns are designed to agree
+with `bfzExchangeMatrix`, though this module does not prove that identification.
+
+## References
+
+* A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double
+  Bruhat cells*, Duke Mathematical Journal 126 (2005), §2.2
+  (arXiv:math/0305434).
+* V. V. Fock and A. B. Goncharov, *Cluster X-varieties, amalgamation, and Poisson–Lie groups*,
+  in *Algebraic Geometry and Number Theory*, Progr. Math. 253, Birkhäuser (2006), §3.2
+  (arXiv:math/0508408).
+* A. Goncharov and L. Shen, *Quantum geometry of moduli spaces of local systems and
+  representation theory*, §11.2.1 (arXiv:1904.10491).
+* L. Shen and D. Weng, *Cluster structures on double Bott–Samelson cells*, Remark 3.6
+  (arXiv:1904.07992).
 -/
 
 public section
@@ -30,61 +50,260 @@ namespace List
 
 open TauCeti
 
+section WordAmalgamation
+
+variable {r : ℕ}
+
+/-- The canonical embedding of exchangeable positions of `w` into `Fin (r + w.length)`. -/
+abbrev bfzExchangeableEmb (w : List (Fin r × Bool)) :
+    {k : Fin (r + w.length) // IsBfzExchangeable w k} ↪ Fin (r + w.length) :=
+  Function.Embedding.subtype _
+
+@[simp]
+theorem bfzExchangeableEmb_apply (w : List (Fin r × Bool))
+    (k : {k : Fin (r + w.length) // IsBfzExchangeable w k}) :
+    w.bfzExchangeableEmb k = k.val :=
+  rfl
+
+/-- Embedding of the `m`-th elementary quiver `Fin r ⊕ Unit` into `Fin (r + w.length)`.
+Each colour `i` maps to its latest occurrence strictly before `m.natAdd r`, and `()` maps
+to `m.natAdd r`. -/
+@[expose] def bfzFactorEmb (w : List (Fin r × Bool)) (m : Fin w.length) :
+    (Fin r ⊕ Unit) ↪ Fin (r + w.length) where
+  toFun
+    | .inl i => bfzLastOccurrenceBefore w i m
+    | .inr () => m.natAdd r
+  inj' := by
+    rintro (a | ⟨⟩) (b | ⟨⟩) h
+    · exact congrArg Sum.inl ((bfzLetter_bfzLastOccurrenceBefore_fst w a m).symm.trans
+        ((congrArg (fun p ↦ (bfzLetter w p).1) h).trans
+          (bfzLetter_bfzLastOccurrenceBefore_fst w b m)))
+    · exact ((bfzLastOccurrenceBefore_lt w a m).ne h).elim
+    · exact ((bfzLastOccurrenceBefore_lt w b m).ne h.symm).elim
+    · rfl
+
+@[simp]
+theorem bfzFactorEmb_inl (w : List (Fin r × Bool)) (m : Fin w.length) (i : Fin r) :
+    w.bfzFactorEmb m (.inl i) = bfzLastOccurrenceBefore w i m :=
+  rfl
+
+@[simp]
+theorem bfzFactorEmb_inr (w : List (Fin r × Bool)) (m : Fin w.length) :
+    w.bfzFactorEmb m (.inr ()) = m.natAdd r :=
+  rfl
+
+theorem bfzLetter_bfzFactorEmb_inl_fst (w : List (Fin r × Bool)) (m : Fin w.length) (i : Fin r) :
+    (bfzLetter w (w.bfzFactorEmb m (.inl i))).1 = i :=
+  bfzLetter_bfzLastOccurrenceBefore_fst w i m
+
+theorem bfzLetter_bfzFactorEmb_inr (w : List (Fin r × Bool)) (m : Fin w.length) :
+    bfzLetter w (w.bfzFactorEmb m (.inr ())) = w[(m : ℕ)] := by
+  simp [List.get_eq_getElem]
+
+theorem bfzFactorEmb_inl_ne_inr (w : List (Fin r × Bool)) (m : Fin w.length) (i : Fin r) :
+    w.bfzFactorEmb m (.inl i) ≠ w.bfzFactorEmb m (.inr ()) :=
+  (w.bfzFactorEmb m).injective.ne Sum.inl_ne_inr
+
+theorem bfzFactorEmb_inl_eq_iff (w : List (Fin r × Bool)) (m : Fin w.length) (i : Fin r)
+    (u : Fin (r + w.length)) :
+    w.bfzFactorEmb m (.inl i) = u ↔
+      (bfzLetter w u).1 = i ∧ u < m.natAdd r ∧
+        (m.natAdd r : WithTop (Fin (r + w.length))) ≤ bfzSuccessor w u :=
+  bfzLastOccurrenceBefore_eq_iff w i m u
+
+theorem bfzFactorEmb_inr_eq_iff (w : List (Fin r × Bool)) (m : Fin w.length)
+    (u : Fin (r + w.length)) :
+    w.bfzFactorEmb m (.inr ()) = u ↔ u = m.natAdd r := by
+  simp [eq_comm]
+
+/-- The all-frozen amalgamated weighted ice quiver of a double word `w`. -/
+noncomputable def bfzFrozenQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
+    WeightedIceQuiver (Function.Embedding.ofIsEmpty : Empty ↪ Fin (r + w.length)) :=
+  WeightedIceQuiver.reindex
+    (Equiv.refl (Fin (r + w.length))) (Equiv.equivEmpty (Σ _ : Fin w.length, Empty))
+    (fun k ↦ k.2.elim)
+    (WeightedIceQuiver.amalgamate (fun _ ↦ Function.Embedding.ofIsEmpty) w.bfzFactorEmb
+      (fun _ _ _ k ↦ k.elim) (fun m ↦ bfzElementaryQuiver A s hs hA w[(m : ℕ)])
+      (fun u ↦ s (bfzLetter w u).1) (fun u ↦ hs (bfzLetter w u).1) (fun m x ↦ by
+        rcases x with i | ⟨⟨⟩⟩ <;> simp))
+
+@[simp]
+theorem weight_bfzFrozenQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
+    (u : Fin (r + w.length)) :
+    (w.bfzFrozenQuiver A s hs hA).weight u = s (bfzLetter w u).1 := by
+  simp [bfzFrozenQuiver]
+
+theorem fullMatrix_bfzFrozenQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
+    (w.bfzFrozenQuiver A s hs hA).fullMatrix =
+      ∑ m : Fin w.length,
+        (bfzElementaryMatrix A w[(m : ℕ)]).extendByZero (w.bfzFactorEmb m) (w.bfzFactorEmb m) := by
+  simp [bfzFrozenQuiver, WeightedIceQuiver.fullMatrix_amalgamate]
+
+end WordAmalgamation
+
 section ClosedFormAndDefrost
 
-variable {I : Type*} [DecidableEq I]
+variable {r : ℕ}
 
 private theorem two_dvd_add_of_pm_one {a b : ℤ} (ha : a = 1 ∨ a = -1) (hb : b = 1 ∨ b = -1) :
     (2 : ℤ) ∣ a + b := by
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
 
-private theorem two_dvd_bfzCross_aux {L H x y : ℕ} (hLH : L ≤ H) (hxy : x < y)
-    (hLx : L ≠ x + 1) (hLy : L ≠ y + 1) (hHx : H ≠ x) (hHy : H ≠ y)
+private theorem two_dvd_bfzCross_aux {α : Type*} [LinearOrder α] {L H x y : α}
+    (hLH : L < H) (hxy : x < y) (hLx : L ≠ x) (hHy : H ≠ y)
     {s₁ s₂ s₃ s₄ : ℤ} (hs₁ : s₁ = 1 ∨ s₁ = -1) (hs₂ : s₂ = 1 ∨ s₂ = -1)
     (hs₃ : s₃ = 1 ∨ s₃ = -1) (hs₄ : s₄ = 1 ∨ s₄ = -1) :
-    (2 : ℤ) ∣ (if L ≤ x ∧ x < H then s₁ else 0) + (if L ≤ y ∧ y < H then s₂ else 0) +
-      (if x + 1 < L ∧ L ≤ y then s₃ else 0) + (if x < H ∧ H < y then s₄ else 0) := by
-  by_cases h1 : L ≤ x ∧ x < H <;> by_cases h2 : L ≤ y ∧ y < H <;>
-    by_cases h3 : x + 1 < L ∧ L ≤ y <;> by_cases h4 : x < H ∧ H < y
-  · exfalso; omega
-  · exfalso; omega
-  · exfalso; omega
+    (2 : ℤ) ∣ (if L < x ∧ x < H then s₁ else 0) + (if L < y ∧ y < H then s₂ else 0) +
+      (if x < L ∧ L < y then s₃ else 0) + (if x < H ∧ H < y then s₄ else 0) := by
+  by_cases h1 : L < x ∧ x < H <;> by_cases h2 : L < y ∧ y < H <;>
+    by_cases h3 : x < L ∧ L < y <;> by_cases h4 : x < H ∧ H < y
+  · exact (lt_asymm h1.1 h3.1).elim
+  · exact (lt_asymm h1.1 h3.1).elim
+  · exact (lt_asymm h2.2 h4.2).elim
   · rw [ite_eq_left h1, ite_eq_left h2, ite_eq_right h3, ite_eq_right h4, add_zero, add_zero]
     exact two_dvd_add_of_pm_one hs₁ hs₂
-  · exfalso; omega
-  · exfalso; omega
+  · exact (lt_asymm h1.1 h3.1).elim
+  · exact (lt_asymm h1.1 h3.1).elim
   · rw [ite_eq_left h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left h4, add_zero, add_zero]
     exact two_dvd_add_of_pm_one hs₁ hs₄
-  · exfalso; omega
-  · exfalso; omega
+  · have hhy : H ≤ y := not_lt.mp fun h ↦ h2 ⟨h1.1.trans hxy, h⟩
+    exact (h4 ⟨h1.2, lt_of_le_of_ne hhy hHy⟩).elim
+  · exact (lt_asymm h2.2 h4.2).elim
   · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left h3, ite_eq_right h4, zero_add, add_zero]
     exact two_dvd_add_of_pm_one hs₂ hs₃
-  · exfalso; omega
-  · exfalso; omega
+  · exact (lt_asymm h2.2 h4.2).elim
+  · exact (h3 ⟨lt_of_le_of_ne (not_lt.mp fun h ↦ h1 ⟨h, hxy.trans h2.2⟩) hLx.symm, h2.1⟩).elim
   · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3, ite_eq_left h4, zero_add, zero_add]
     exact two_dvd_add_of_pm_one hs₃ hs₄
-  · exfalso; omega
-  · exfalso; omega
+  · have hhy : H ≤ y := not_lt.mp fun h ↦ h2 ⟨h3.2, h⟩
+    exact (h4 ⟨h3.1.trans hLH, lt_of_le_of_ne hhy hHy⟩).elim
+  · have hxL : x ≤ L := not_lt.mp fun h ↦ h1 ⟨h, h4.1⟩
+    exact (h3 ⟨lt_of_le_of_ne hxL hLx.symm, hLH.trans h4.2⟩).elim
   · simp [h1, h2, h3, h4]
 
-private theorem bfzFactorEmb_inr_ne_inl (w : List (I ⊕ I)) (m : Fin w.length) (a : I) :
-    w.bfzFactorEmb m (.inr ()) ≠ w.bfzFactorEmb m (.inl a) :=
-  (w.bfzFactorEmb m).injective.ne Sum.inr_ne_inl
+/-- The signed crossing count between vertex `u` and exchangeable vertex `v` of distinct
+colours in the BFZ double word `w`. It counts, with signs, which interval endpoints of `v`
+lie in the open successor interval of `u` and which endpoints of `u` lie in that of `v`. -/
+def bfzCrossNum (w : List (Fin r × Bool)) (u : Fin (r + w.length))
+    (v : {k : Fin (r + w.length) // IsBfzExchangeable w k}) : ℤ :=
+  let vNext : Fin (r + w.length) :=
+    (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+  let s₁ : ℤ := if (bfzLetter w v.val).2 then 1 else -1
+  let s₂ : ℤ := -(if (bfzLetter w vNext).2 then 1 else -1)
+  let t₁ : ℤ := if (u : WithTop (Fin (r + w.length))) < v.val ∧
+      (v.val : WithTop (Fin (r + w.length))) < bfzSuccessor w u then s₁ else 0
+  let t₂ : ℤ := if (u : WithTop (Fin (r + w.length))) < vNext ∧
+      (vNext : WithTop (Fin (r + w.length))) < bfzSuccessor w u then s₂ else 0
+  let t₃ : ℤ := if v.val < u ∧ u < vNext then
+      -(if (bfzLetter w u).2 then 1 else -1) else 0
+  let t₄ : ℤ := if h : bfzSuccessor w u = ⊤ then 0 else
+      let uNext : Fin (r + w.length) := (bfzSuccessor w u).untop h
+      if v.val < uNext ∧ uNext < vNext then
+        (if (bfzLetter w uNext).2 then 1 else -1)
+      else 0
+  t₁ + t₂ + t₃ + t₄
 
-private theorem bfzColorPos_congr {w : List (I ⊕ I)} {a b : I} (hab : a = b)
-    {i : Fin (w.bfzColorCount a)} {j : Fin (w.bfzColorCount b)} (hij : (i : ℕ) = (j : ℕ)) :
-    w.bfzColorPos a i = w.bfzColorPos b j := by
-  subst hab; exact congrArg (w.bfzColorPos a) (Fin.ext hij)
+/-- Explicit defining formula for `List.bfzCrossNum`. -/
+theorem bfzCrossNum_def (w : List (Fin r × Bool)) (u : Fin (r + w.length))
+    (v : {k : Fin (r + w.length) // IsBfzExchangeable w k}) :
+    bfzCrossNum w u v =
+      let vNext : Fin (r + w.length) :=
+        (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+      let s₁ : ℤ := if (bfzLetter w v.val).2 then 1 else -1
+      let s₂ : ℤ := -(if (bfzLetter w vNext).2 then 1 else -1)
+      let t₁ : ℤ := if (u : WithTop (Fin (r + w.length))) < v.val ∧
+          (v.val : WithTop (Fin (r + w.length))) < bfzSuccessor w u then s₁ else 0
+      let t₂ : ℤ := if (u : WithTop (Fin (r + w.length))) < vNext ∧
+          (vNext : WithTop (Fin (r + w.length))) < bfzSuccessor w u then s₂ else 0
+      let t₃ : ℤ := if v.val < u ∧ u < vNext then
+          -(if (bfzLetter w u).2 then 1 else -1) else 0
+      let t₄ : ℤ := if h : bfzSuccessor w u = ⊤ then 0 else
+          let uNext : Fin (r + w.length) := (bfzSuccessor w u).untop h
+          if v.val < uNext ∧ uNext < vNext then
+            (if (bfzLetter w uNext).2 then 1 else -1)
+          else 0
+      t₁ + t₂ + t₃ + t₄ := by
+  unfold bfzCrossNum
+  dsimp only
 
-private theorem fullMatrix_bfzFrozenQuiver_summand_same_color (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    {u v : w.BFZVertex} (hc : u.fst = v.fst) (m : Fin w.length) :
-    (bfzElementaryMatrix A w[m]).extendByZero (w.bfzFactorEmb m) (w.bfzFactorEmb m) u v =
-      if Sum.elim id id w[m] = v.fst ∧ w.bfzFactorEmb m (.inr ()) = v ∧
-          w.bfzFactorEmb m (.inl v.fst) = u then
-        (if w[m].isLeft then 1 else -1 : ℚ)
-      else if Sum.elim id id w[m] = v.fst ∧ w.bfzFactorEmb m (.inl v.fst) = v ∧
+private theorem bfzSuccessor_ne_of_color_ne (w : List (Fin r × Bool))
+    {a b : Fin (r + w.length)} (hcol : (bfzLetter w a).1 ≠ (bfzLetter w b).1)
+    {c : Fin (r + w.length)} (hc : bfzSuccessor w a = c) : c ≠ b := by
+  intro heq
+  subst heq
+  exact hcol (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hc).2.symm
+
+private theorem bfzSuccessor_ne_bfzSuccessor_of_color_ne (w : List (Fin r × Bool))
+    {u v : Fin (r + w.length)} (huv : (bfzLetter w u).1 ≠ (bfzLetter w v).1)
+    {vNext : Fin (r + w.length)} (hv : bfzSuccessor w v = vNext) :
+    bfzSuccessor w u ≠ vNext := by
+  intro h
+  have h1 := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w h).2
+  have h2 := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hv).2
+  exact huv (h1.symm.trans h2)
+
+/-- For vertices of distinct colours, `bfzCrossNum w u v` is always even. -/
+theorem two_dvd_bfzCrossNum (w : List (Fin r × Bool)) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
+    (2 : ℤ) ∣ bfzCrossNum w u v := by
+  rw [bfzCrossNum_def]
+  dsimp only
+  set vNext : Fin (r + w.length) :=
+    (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+  have hvSucc : bfzSuccessor w v.val = vNext :=
+    (WithTop.coe_untop _ (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)).symm
+  have hxy : (v.val : WithTop (Fin (r + w.length))) < vNext :=
+    WithTop.coe_lt_coe.mpr (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hvSucc).1
+  have hLH : (u : WithTop (Fin (r + w.length))) < bfzSuccessor w u := by
+    cases hsu : bfzSuccessor w u with
+    | top => exact WithTop.coe_lt_top u
+    | coe uNext =>
+      exact WithTop.coe_lt_coe.mpr (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsu).1
+  have hLx : (u : WithTop (Fin (r + w.length))) ≠ v.val :=
+    fun h ↦ huv (congrArg (fun p ↦ (bfzLetter w p).1) (WithTop.coe_injective h))
+  have hHy : bfzSuccessor w u ≠ vNext := bfzSuccessor_ne_bfzSuccessor_of_color_ne w huv hvSucc
+  set s₁ : ℤ := if (bfzLetter w v.val).2 then 1 else -1
+  set s₂ : ℤ := -(if (bfzLetter w vNext).2 then 1 else -1)
+  set s₃ : ℤ := -(if (bfzLetter w u).2 then 1 else -1)
+  set s₄ : ℤ := if h : bfzSuccessor w u = ⊤ then 1 else
+      if (bfzLetter w ((bfzSuccessor w u).untop h)).2 then 1 else -1
+  have hs : (s₁ = 1 ∨ s₁ = -1) ∧ (s₂ = 1 ∨ s₂ = -1) ∧ (s₃ = 1 ∨ s₃ = -1) ∧
+      (s₄ = 1 ∨ s₄ = -1) := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp [s₁, s₂, s₃, s₄] <;> split_ifs <;> simp
+  have hdvd := two_dvd_bfzCross_aux hLH hxy hLx hHy hs.1 hs.2.1 hs.2.2.1 hs.2.2.2
+  have ht₃ : (if v.val < u ∧ u < vNext then s₃ else 0) =
+      if (v.val : WithTop (Fin (r + w.length))) < u ∧
+          (u : WithTop (Fin (r + w.length))) < vNext then s₃ else 0 := by
+    simp only [WithTop.coe_lt_coe]
+  have ht₄ : (if h : bfzSuccessor w u = ⊤ then (0 : ℤ) else
+        if v.val < (bfzSuccessor w u).untop h ∧ (bfzSuccessor w u).untop h < vNext then
+          (if (bfzLetter w ((bfzSuccessor w u).untop h)).2 then 1 else -1) else 0) =
+      if (v.val : WithTop (Fin (r + w.length))) < bfzSuccessor w u ∧
+          bfzSuccessor w u < vNext then s₄ else 0 := by
+    by_cases hsu : bfzSuccessor w u = ⊤
+    · simp [hsu, not_lt_of_gt (WithTop.coe_lt_top vNext)]
+    · have hcoe : bfzSuccessor w u = (bfzSuccessor w u).untop hsu :=
+        (WithTop.coe_untop _ hsu).symm
+      rw [dite_eq_right hsu]
+      conv_rhs => rw [hcoe]
+      simp [s₄, hsu]
+  rw [ht₃, ht₄]
+  exact hdvd
+
+private theorem fullMatrix_bfzFrozenQuiver_summand_same_color (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) {u v : Fin (r + w.length)}
+    (hc : (bfzLetter w u).1 = (bfzLetter w v).1) (m : Fin w.length) :
+    (bfzElementaryMatrix A w[(m : ℕ)]).extendByZero (w.bfzFactorEmb m) (w.bfzFactorEmb m) u v =
+      if w[(m : ℕ)].1 = (bfzLetter w v).1 ∧ w.bfzFactorEmb m (.inr ()) = v ∧
+          w.bfzFactorEmb m (.inl (bfzLetter w v).1) = u then
+        (if w[(m : ℕ)].2 then 1 else -1 : ℚ)
+      else if w[(m : ℕ)].1 = (bfzLetter w v).1 ∧ w.bfzFactorEmb m (.inl (bfzLetter w v).1) = v ∧
           w.bfzFactorEmb m (.inr ()) = u then
-        -(if w[m].isLeft then 1 else -1 : ℚ)
+        -(if w[(m : ℕ)].2 then 1 else -1 : ℚ)
       else 0 := by
   by_cases hu : u ∈ Set.range (w.bfzFactorEmb m)
   · obtain ⟨u₀, hu₀⟩ := hu
@@ -92,662 +311,540 @@ private theorem fullMatrix_bfzFrozenQuiver_summand_same_color (w : List (I ⊕ I
     · obtain ⟨v₀, hv₀⟩ := hv
       rw [← hu₀, ← hv₀, Matrix.extendByZero_apply]
       rcases u₀ with a | ⟨⟨⟩⟩ <;> rcases v₀ with b | ⟨⟨⟩⟩
-      · have ha : a = v.fst := (congrArg Sigma.fst hu₀).trans hc
-        have hb : b = v.fst := congrArg Sigma.fst hv₀
+      · have ha : a = (bfzLetter w v).1 := by
+          rw [← hu₀, bfzLetter_bfzFactorEmb_inl_fst] at hc; exact hc
+        have hb : b = (bfzLetter w v).1 := by
+          rw [← hv₀, bfzLetter_bfzFactorEmb_inl_fst]
         subst ha hb
-        by_cases hm : Sum.elim id id w[m] = v.fst
-        · rw [show bfzElementaryMatrix A w[m] (.inl v.fst) (.inl v.fst) = 0 by
+        by_cases hm : w[(m : ℕ)].1 = (bfzLetter w v).1
+        · rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inl (bfzLetter w v).1)
+              (.inl (bfzLetter w v).1) = 0 by
               rw [← hm, bfzElementaryMatrix_inl_self_inl_self]]
-          simp [w.bfzFactorEmb_inr_ne_inl m v.fst]
-        · rw [bfzElementaryMatrix_inl_inl_of_ne A w[m] (Ne.symm hm) (Ne.symm hm)]
-          simp only [Fin.getElem_fin] at hm ⊢
-          simp [hm]
-      · have ha : a = v.fst := (congrArg Sigma.fst hu₀).trans hc
-        have hm : Sum.elim id id w[m] = v.fst := congrArg Sigma.fst hv₀
+          simp only [(w.bfzFactorEmb_inl_ne_inr m _).symm, and_false, false_and, ↓reduceIte]
+        · rw [bfzElementaryMatrix_inl_inl_of_ne A w[(m : ℕ)] (Ne.symm hm) (Ne.symm hm)]
+          simp only [(w.bfzFactorEmb_inl_ne_inr m _).symm, and_false, false_and, ↓reduceIte]
+      · have ha : a = (bfzLetter w v).1 := by
+          rw [← hu₀, bfzLetter_bfzFactorEmb_inl_fst] at hc; exact hc
+        have hm : w[(m : ℕ)].1 = (bfzLetter w v).1 := by
+          have := congrArg (fun p ↦ (bfzLetter w p).1) hv₀
+          simpa using this
         subst ha
-        rw [show bfzElementaryMatrix A w[m] (.inl v.fst) (.inr ()) =
-              if w[m].isLeft then 1 else -1 by rw [← hm, bfzElementaryMatrix_inl_self_inr]]
-        simp only [Fin.getElem_fin] at hm ⊢
-        simp [hm]
-      · have hb : b = v.fst := congrArg Sigma.fst hv₀
-        have hm : Sum.elim id id w[m] = v.fst := (congrArg Sigma.fst hu₀).trans hc
+        rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inl (bfzLetter w v).1) (.inr ()) =
+              if w[(m : ℕ)].2 then 1 else -1 by
+            rw [← hm, bfzElementaryMatrix_inl_self_inr]]
+        simp only [hm, hu₀, hv₀, and_self, ↓reduceIte]
+      · have hb : b = (bfzLetter w v).1 := by
+          rw [← hv₀, bfzLetter_bfzFactorEmb_inl_fst]
+        have hm : w[(m : ℕ)].1 = (bfzLetter w v).1 := by
+          have := congrArg (fun p ↦ (bfzLetter w p).1) hu₀
+          simpa [hc] using this
         subst hb
-        rw [show bfzElementaryMatrix A w[m] (.inr ()) (.inl v.fst) =
-              -(if w[m].isLeft then 1 else -1 : ℚ) by
+        rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inr ()) (.inl (bfzLetter w v).1) =
+              -(if w[(m : ℕ)].2 then 1 else -1 : ℚ) by
             rw [← hm, bfzElementaryMatrix_inr_inl_self]]
-        simp only [Fin.getElem_fin] at hm ⊢
-        simp [hm, (w.bfzFactorEmb_inr_ne_inl m v.fst).symm]
+        have huv_ne : u ≠ v := hu₀ ▸ hv₀ ▸ (w.bfzFactorEmb_inl_ne_inr m _).symm
+        simp only [hm, hv₀, hu₀, huv_ne, and_self, false_and, and_false, ↓reduceIte]
       · rw [bfzElementaryMatrix_inr_inr]
-        simp
+        simp only [w.bfzFactorEmb_inl_ne_inr, false_and, and_false, ↓reduceIte]
     · rw [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hv]
       have h1 : w.bfzFactorEmb m (.inr ()) ≠ v := fun h ↦ hv ⟨.inr (), h⟩
-      have h2 : w.bfzFactorEmb m (.inl v.fst) ≠ v := fun h ↦ hv ⟨.inl v.fst, h⟩
-      simp [h1, h2]
+      have h2 : w.bfzFactorEmb m (.inl (bfzLetter w v).1) ≠ v := fun h ↦ hv ⟨.inl _, h⟩
+      simp only [h1, h2, and_false, false_and, ↓reduceIte]
   · rw [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hu]
-    have h1 : w.bfzFactorEmb m (.inl v.fst) ≠ u := fun h ↦ hu ⟨.inl v.fst, h⟩
+    have h1 : w.bfzFactorEmb m (.inl (bfzLetter w v).1) ≠ u := fun h ↦ hu ⟨.inl _, h⟩
     have h2 : w.bfzFactorEmb m (.inr ()) ≠ u := fun h ↦ hu ⟨.inr (), h⟩
-    simp [h1, h2]
+    simp only [h1, h2, and_false, ↓reduceIte]
 
-private theorem bfzFactorEmb_inl_ne_and_inr_ne_same_color (w : List (I ⊕ I))
-    {u : w.BFZVertex} {v : w.BFZMutable} (hc : u.fst = v.val.fst)
-    (h1 : (v.val.snd : ℕ) = (u.snd : ℕ) + 1) (m : Fin w.length) :
-    ¬ (w.bfzFactorEmb m (.inl v.val.fst) = v.val ∧ w.bfzFactorEmb m (.inr ()) = u) := by
-  rintro ⟨hv_in, hu_in⟩
-  have _hlo := (bfzFactorEmb_inr_eq_iff w m u).mp hu_in
-  have hhi := (bfzFactorEmb_inl_eq_iff w m v.val.fst v.val).mp hv_in
-  have hlo_v : (w.bfzColorPos v.val.fst
-      ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ : ℕ) + 1 ≤ (m : ℕ) := by
-    simpa [bfzIntervalLo, v.property.1] using hhi.2.1
-  have hlo_u : w.bfzIntervalLo u ≤ (w.bfzColorPos v.val.fst
-      ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ : ℕ) := by
-    unfold bfzIntervalLo
-    split_ifs with hu0
-    · refine Nat.succ_le_of_lt ?_
-      rw [bfzColorPos_congr hc (j := ⟨(u.snd : ℕ) - 1, by have := v.property.2; omega⟩) rfl]
-      exact bfzColorPos_strictMono w v.val.fst (Fin.mk_lt_mk.mpr (by omega))
-    · exact Nat.zero_le _
-  omega
-
-private theorem fullMatrix_bfzFrozenQuiver_same_color_succ (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (s : I → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (hc : u.fst = v.val.fst)
-    (h1 : (v.val.snd : ℕ) = (u.snd : ℕ) + 1) :
+private theorem fullMatrix_bfzFrozenQuiver_same_color_succ (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (hc : (bfzLetter w u).1 = (bfzLetter w v.val).1)
+    (hsucc : bfzSuccessor w u = v.val) :
     (w.bfzFrozenQuiver A s hs hA).fullMatrix u v.val =
-      (if w[w.bfzColorPos v.val.fst ⟨u.snd, by have := v.property.2; omega⟩].isLeft
-        then 1 else -1 : ℚ) := by
-  have hu_lt : (u.snd : ℕ) < w.bfzColorCount v.val.fst := by have := v.property.2; omega
-  set m₀ := w.bfzColorPos v.val.fst ⟨u.snd, hu_lt⟩
+      (if (bfzLetter w v.val).2 then 1 else -1 : ℚ) := by
+  have hv_ge : r ≤ (v.val : ℕ) := ((isBfzExchangeable_iff w v.val).mp v.property).1
+  let m₀ : Fin w.length := ⟨(v.val : ℕ) - r, by omega⟩
+  have hm₀_eq : m₀.natAdd r = v.val := Fin.ext (by dsimp [m₀]; omega)
+  have hm₀_get : w[(m₀ : ℕ)] = bfzLetter w v.val := by
+    have h := bfzLetter_natAdd w m₀
+    rw [hm₀_eq, List.get_eq_getElem] at h
+    exact h.symm
   rw [fullMatrix_bfzFrozenQuiver, Matrix.sum_apply]
   simp_rw [fullMatrix_bfzFrozenQuiver_summand_same_color w A hc]
   rw [Finset.sum_eq_single m₀]
-  · have hm₀ : Sum.elim id id w[m₀] = v.val.fst := w.bfzColorPos_color _ _
-    have hv_eq : w.bfzFactorEmb m₀ (.inr ()) = v.val :=
-      (bfzFactorEmb_inr_eq_iff w m₀ v.val).mpr ⟨v.property.1, by simp [bfzIntervalLo, m₀, h1]⟩
-    have hu_eq : w.bfzFactorEmb m₀ (.inl v.val.fst) = u :=
-      (bfzFactorEmb_inl_eq_iff w m₀ v.val.fst u).mpr ⟨hc.symm,
-        (bfzColorCount_take_eq_iff w u m₀ m₀.isLt.le).mp
-          ((congrArg (fun c : I ↦ (w.take m₀).bfzColorCount c) hc).trans
-            (w.bfzColorCount_take_bfzColorPos _ _))⟩
-    simp only [Fin.getElem_fin] at hm₀ ⊢
-    simp [m₀, hm₀, hv_eq, hu_eq]
+  · have hu_eq : w.bfzFactorEmb m₀ (.inl (bfzLetter w v.val).1) = u := by
+      rw [bfzFactorEmb_inl_eq_iff, hm₀_eq]
+      exact ⟨hc, (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsucc).1, by rw [hsucc]⟩
+    have hv_eq : w.bfzFactorEmb m₀ (.inr ()) = v.val := hm₀_eq
+    simp only [hv_eq, hu_eq, and_self, ↓reduceIte, hm₀_get]
   · intro m _ hm
     have hne1 : w.bfzFactorEmb m (.inr ()) ≠ v.val := fun h ↦ by
-      have hlo := (bfzFactorEmb_inr_eq_iff w m v.val).mp h
-      simp only [bfzIntervalLo, v.property.1, ↓reduceDIte] at hlo
-      have hpos : w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ =
-          m₀ := bfzColorPos_congr rfl (by dsimp; omega)
-      have := hlo.2
-      exact hm (Fin.ext (by rw [← hpos]; omega))
-    simp [hne1, bfzFactorEmb_inl_ne_and_inr_ne_same_color w hc h1 m]
+      rw [bfzFactorEmb_inr, ← hm₀_eq] at h
+      exact hm (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
+    have hne2 : ¬ (w[(m : ℕ)].1 = (bfzLetter w v.val).1 ∧
+        w.bfzFactorEmb m (.inl (bfzLetter w v.val).1) = v.val ∧
+        w.bfzFactorEmb m (.inr ()) = u) := by
+      rintro ⟨_, hv_in, hu_in⟩
+      rw [bfzFactorEmb_inl_eq_iff] at hv_in
+      rw [bfzFactorEmb_inr_eq_iff] at hu_in
+      have hlt := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsucc).1
+      omega
+    simp only [hne1, hne2, false_and, and_false, ↓reduceIte]
   · simp
 
-private theorem fullMatrix_bfzFrozenQuiver_same_color_pred (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (s : I → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (hc : u.fst = v.val.fst)
-    (h2 : (u.snd : ℕ) = (v.val.snd : ℕ) + 1) :
+private theorem fullMatrix_bfzFrozenQuiver_same_color_pred (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (hc : (bfzLetter w u).1 = (bfzLetter w v.val).1)
+    (hpred : bfzSuccessor w v.val = u) :
     (w.bfzFrozenQuiver A s hs hA).fullMatrix u v.val =
-      -(if w[w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩].isLeft then 1 else -1 : ℚ) := by
-  set m₀ := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
+      -(if (bfzLetter w u).2 then 1 else -1 : ℚ) := by
+  have hlt := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hpred).1
+  have hu_ge : r ≤ (u : ℕ) :=
+    le_trans ((isBfzExchangeable_iff w v.val).mp v.property).1 (le_of_lt hlt)
+  let m₀ : Fin w.length := ⟨(u : ℕ) - r, by omega⟩
+  have hm₀_eq : m₀.natAdd r = u := Fin.ext (by dsimp [m₀]; omega)
+  have hm₀_get : w[(m₀ : ℕ)] = bfzLetter w u := by
+    have h := bfzLetter_natAdd w m₀
+    rw [hm₀_eq, List.get_eq_getElem] at h
+    exact h.symm
   rw [fullMatrix_bfzFrozenQuiver, Matrix.sum_apply]
   simp_rw [fullMatrix_bfzFrozenQuiver_summand_same_color w A hc]
   rw [Finset.sum_eq_single m₀]
-  · have hm₀ : Sum.elim id id w[m₀] = v.val.fst := w.bfzColorPos_color _ _
-    have hv_eq : w.bfzFactorEmb m₀ (.inl v.val.fst) = v.val :=
-      (bfzFactorEmb_inl_eq_iff w m₀ v.val.fst v.val).mpr ⟨rfl,
-        (bfzColorCount_take_eq_iff w v.val m₀ m₀.isLt.le).mp (w.bfzColorCount_take_bfzColorPos _ _)⟩
-    have hu_eq : w.bfzFactorEmb m₀ (.inr ()) = u :=
-      (bfzFactorEmb_inr_eq_iff w m₀ u).mpr ⟨by omega, by
-        have hu0 : 0 < (u.snd : ℕ) := by omega
-        have hpos_eq : w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩ = m₀ :=
-          bfzColorPos_congr hc (by dsimp; omega)
-        simp [bfzIntervalLo, hu0, hpos_eq]⟩
-    have huv_ne : u ≠ v.val := hu_eq ▸ hv_eq ▸ w.bfzFactorEmb_inr_ne_inl m₀ v.val.fst
-    simp only [Fin.getElem_fin] at hm₀ ⊢
-    simp [m₀, hm₀, hv_eq, hu_eq, huv_ne]
+  · have hv_eq : w.bfzFactorEmb m₀ (.inl (bfzLetter w v.val).1) = v.val := by
+      rw [bfzFactorEmb_inl_eq_iff, hm₀_eq]
+      exact ⟨rfl, hlt, by rw [hpred]⟩
+    have hu_eq : w.bfzFactorEmb m₀ (.inr ()) = u := hm₀_eq
+    have huv_ne : u ≠ v.val := hlt.ne'
+    simp only [hv_eq, hu_eq, huv_ne, hc, and_false, false_and, ↓reduceIte, and_self, hm₀_get]
   · intro m _ hm
-    have hne1 : ¬ (Sum.elim id id w[m] = v.val.fst ∧ w.bfzFactorEmb m (.inr ()) = v.val ∧
-        w.bfzFactorEmb m (.inl v.val.fst) = u) := by
+    have hne1 : ¬ (w[(m : ℕ)].1 = (bfzLetter w v.val).1 ∧
+        w.bfzFactorEmb m (.inr ()) = v.val ∧
+        w.bfzFactorEmb m (.inl (bfzLetter w v.val).1) = u) := by
       rintro ⟨_, hv_in, hu_in⟩
-      have hlo := (bfzFactorEmb_inr_eq_iff w m v.val).mp hv_in
-      have hinl := (bfzFactorEmb_inl_eq_iff w m v.val.fst u).mp hu_in
-      simp only [bfzIntervalLo, v.property.1, ↓reduceDIte] at hlo
-      have hpos_eq : w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩ = m₀ :=
-        bfzColorPos_congr hc (by dsimp; omega)
-      have hle_u : (m₀ : ℕ) + 1 ≤ w.bfzIntervalLo u := by
-        simp [bfzIntervalLo, show 0 < (u.snd : ℕ) by omega, hpos_eq]
-      have hpos_lt : (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-          by have := v.property.2; omega⟩ : ℕ) < m₀ :=
-        bfzColorPos_strictMono w v.val.fst (Fin.mk_lt_mk.mpr (by have := v.property.1; omega))
-      have := hlo.2
+      rw [bfzFactorEmb_inr_eq_iff] at hv_in
+      rw [bfzFactorEmb_inl_eq_iff] at hu_in
       omega
-    have hne2 : ¬ (Sum.elim id id w[m] = v.val.fst ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val ∧
+    have hne2 : ¬ (w[(m : ℕ)].1 = (bfzLetter w v.val).1 ∧
+        w.bfzFactorEmb m (.inl (bfzLetter w v.val).1) = v.val ∧
         w.bfzFactorEmb m (.inr ()) = u) := by
-      rintro ⟨hmc, hv_in, _⟩
-      obtain ⟨_, hpos⟩ := bfzFactorEmb_inl_eq_and_color w hmc hv_in
-      dsimp only [m₀] at hm
-      exact hm (hpos.trans (bfzColorPos_congr rfl rfl))
-    simp only [Fin.getElem_fin] at hne1 hne2 ⊢
-    simp [hne1, hne2]
+      rintro ⟨_, _, hu_in⟩
+      rw [bfzFactorEmb_inr, ← hm₀_eq] at hu_in
+      exact hm (Fin.ext (by have := congrArg Fin.val hu_in; dsimp at this; omega))
+    simp only [hne1, hne2, ↓reduceIte]
   · simp
 
-private theorem fullMatrix_bfzFrozenQuiver_same_color_other (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (s : I → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (hc : u.fst = v.val.fst)
-    (h1 : (v.val.snd : ℕ) ≠ (u.snd : ℕ) + 1) (h2 : (u.snd : ℕ) ≠ (v.val.snd : ℕ) + 1) :
+private theorem fullMatrix_bfzFrozenQuiver_same_color_other (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (hc : (bfzLetter w u).1 = (bfzLetter w v.val).1)
+    (h1 : bfzSuccessor w u ≠ v.val) (h2 : bfzSuccessor w v.val ≠ u) :
     (w.bfzFrozenQuiver A s hs hA).fullMatrix u v.val = 0 := by
   rw [fullMatrix_bfzFrozenQuiver, Matrix.sum_apply]
   simp_rw [fullMatrix_bfzFrozenQuiver_summand_same_color w A hc]
   refine Finset.sum_eq_zero fun m _ ↦ ?_
-  have hne1 : ¬ (Sum.elim id id w[m] = v.val.fst ∧ w.bfzFactorEmb m (.inr ()) = v.val ∧
-      w.bfzFactorEmb m (.inl v.val.fst) = u) := by
-    rintro ⟨_, hv_in, hu_in⟩
-    have hlo := (bfzFactorEmb_inr_eq_iff w m v.val).mp hv_in
-    have hhi := (bfzFactorEmb_inl_eq_iff w m v.val.fst u).mp hu_in
-    have hpos : m = w.bfzColorPos v.val.fst
-        ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ := by
-      apply Fin.ext
-      simp only [bfzIntervalLo, v.property.1, ↓reduceDIte] at hlo
-      have := hlo.2; omega
-    have hsnd1 : (w.take m).bfzColorCount v.val.fst = (v.val.snd : ℕ) - 1 := by
-      rw [hpos]; exact w.bfzColorCount_take_bfzColorPos _ _
-    have hsnd2 : (w.take m).bfzColorCount v.val.fst = u.snd :=
-      (congrArg (fun c : I ↦ (w.take m).bfzColorCount c) hc).symm.trans
-        ((bfzColorCount_take_eq_iff w u m m.isLt.le).mpr hhi.2)
-    have := v.property.1
-    omega
-  have hne2 : ¬ (Sum.elim id id w[m] = v.val.fst ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val ∧
+  have hne1 : ¬ (w[(m : ℕ)].1 = (bfzLetter w v.val).1 ∧ w.bfzFactorEmb m (.inr ()) = v.val ∧
+      w.bfzFactorEmb m (.inl (bfzLetter w v.val).1) = u) := by
+    rintro ⟨hmc, hv_in, hu_in⟩
+    rw [bfzFactorEmb_inr_eq_iff] at hv_in
+    rw [bfzFactorEmb_inl] at hu_in
+    have hsucc : bfzSuccessor w u = m.natAdd r :=
+      bfzSuccessor_eq_of_bfzLastOccurrenceBefore_eq w m
+        (by rw [List.get_eq_getElem]; exact hmc.trans hc.symm) (hc.symm ▸ hu_in)
+    exact h1 (hsucc.trans (congrArg WithTop.some hv_in.symm))
+  have hne2 : ¬ (w[(m : ℕ)].1 = (bfzLetter w v.val).1 ∧
+      w.bfzFactorEmb m (.inl (bfzLetter w v.val).1) = v.val ∧
       w.bfzFactorEmb m (.inr ()) = u) := by
     rintro ⟨hmc, hv_in, hu_in⟩
-    have hlo := (bfzFactorEmb_inr_eq_iff w m u).mp hu_in
-    obtain ⟨_, hpos⟩ := bfzFactorEmb_inl_eq_and_color w hmc hv_in
-    have hpos' : m = w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩ := by
-      apply Fin.ext
-      simp only [bfzIntervalLo, hlo.1, ↓reduceDIte] at hlo
-      have := hlo.2; omega
-    have hsnd1 : (w.take m).bfzColorCount u.fst = (u.snd : ℕ) - 1 := by
-      rw [hpos']; exact w.bfzColorCount_take_bfzColorPos _ _
-    have hsnd2 : (w.take m).bfzColorCount v.val.fst = v.val.snd := by
-      rw [hpos]; exact w.bfzColorCount_take_bfzColorPos _ _
-    have hsnd1' : (w.take m).bfzColorCount v.val.fst = (u.snd : ℕ) - 1 :=
-      (congrArg (fun c : I ↦ (w.take m).bfzColorCount c) hc).symm.trans hsnd1
-    omega
-  simp only [Fin.getElem_fin] at hne1 hne2 ⊢
-  simp [hne1, hne2]
+    rw [bfzFactorEmb_inr_eq_iff] at hu_in
+    rw [bfzFactorEmb_inl] at hv_in
+    have hsucc : bfzSuccessor w v.val = m.natAdd r :=
+      bfzSuccessor_eq_of_bfzLastOccurrenceBefore_eq w m
+        (by rw [List.get_eq_getElem]; exact hmc) hv_in
+    exact h2 (hsucc.trans (congrArg WithTop.some hu_in.symm))
+  simp only [hne1, hne2, ↓reduceIte]
 
-private theorem fullMatrix_bfzFrozenQuiver_same_color (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (s : I → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (hc : u.fst = v.val.fst) :
+private theorem fullMatrix_bfzFrozenQuiver_same_color (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (hc : (bfzLetter w u).1 = (bfzLetter w v.val).1) :
     (w.bfzFrozenQuiver A s hs hA).fullMatrix u v.val =
-      if _h1 : (v.val.snd : ℕ) = (u.snd : ℕ) + 1 then
-        (if w[w.bfzColorPos v.val.fst ⟨u.snd, by
-            have := v.property.2; omega⟩].isLeft then 1 else -1 : ℚ)
-      else if _h2 : (u.snd : ℕ) = (v.val.snd : ℕ) + 1 then
-        -(if w[w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩].isLeft then 1 else -1 : ℚ)
+      if bfzSuccessor w u = v.val then
+        (if (bfzLetter w v.val).2 then 1 else -1 : ℚ)
+      else if bfzSuccessor w v.val = u then
+        -(if (bfzLetter w u).2 then 1 else -1 : ℚ)
       else 0 := by
-  by_cases h1 : (v.val.snd : ℕ) = (u.snd : ℕ) + 1
-  · rw [dite_eq_left h1]
+  by_cases h1 : bfzSuccessor w u = v.val
+  · rw [ite_eq_left h1]
     exact fullMatrix_bfzFrozenQuiver_same_color_succ w A s hs hA hc h1
-  · by_cases h2 : (u.snd : ℕ) = (v.val.snd : ℕ) + 1
-    · rw [dite_eq_right h1, dite_eq_left h2]
+  · by_cases h2 : bfzSuccessor w v.val = u
+    · rw [ite_eq_right h1, ite_eq_left h2]
       exact fullMatrix_bfzFrozenQuiver_same_color_pred w A s hs hA hc h2
-    · rw [dite_eq_right h1, dite_eq_right h2]
+    · rw [ite_eq_right h1, ite_eq_right h2]
       exact fullMatrix_bfzFrozenQuiver_same_color_other w A s hs hA hc h1 h2
 
-private noncomputable def bfzCrossNum (w : List (I ⊕ I)) (u : w.BFZVertex)
-    (v : w.BFZMutable) : ℤ :=
-  let L := w.bfzIntervalLo u
-  let H := w.bfzIntervalHi u
-  let mLo := w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩
-  let mHi := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
-  let x := (mLo : ℕ)
-  let y := (mHi : ℕ)
-  let t₁ : ℤ := if L ≤ x ∧ x < H then (if w[mLo].isLeft then 1 else -1) else 0
-  let t₂ : ℤ := if L ≤ y ∧ y < H then -(if w[mHi].isLeft then 1 else -1) else 0
-  let t₃ : ℤ := if h : 0 < (u.snd : ℕ) then
-    if x + 1 < L ∧ L ≤ y then
-      -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1)
-    else 0 else 0
-  let t₄ : ℤ := if h : (u.snd : ℕ) < w.bfzColorCount u.fst then
-    if x < H ∧ H < y then
-      (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1)
-    else 0 else 0
-  t₁ + t₂ + t₃ + t₄
+private noncomputable def bfzDiffSummandV (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (u v : Fin (r + w.length)) (m : Fin w.length) : ℚ :=
+  if w[(m : ℕ)].1 = (bfzLetter w v).1 then
+    if w.bfzFactorEmb m (.inl (bfzLetter w u).1) = u ∧ w.bfzFactorEmb m (.inr ()) = v then
+      ((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1
+    else if w.bfzFactorEmb m (.inl (bfzLetter w u).1) = u ∧
+        w.bfzFactorEmb m (.inl (bfzLetter w v).1) = v then
+      -((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1
+    else 0
+  else 0
 
-private theorem two_dvd_bfzCrossNum (w : List (I ⊕ I)) {u : w.BFZVertex}
-    {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
-    (2 : ℤ) ∣ bfzCrossNum w u v := by
-  unfold bfzCrossNum
-  dsimp only
-  set L := w.bfzIntervalLo u
-  set H := w.bfzIntervalHi u
-  set mLo := w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩
-  set mHi := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
-  set x := (mLo : ℕ)
-  set y := (mHi : ℕ)
-  have hxy : x < y := bfzColorPos_strictMono w v.val.fst (Fin.mk_lt_mk.mpr (by
-    have := v.property.1; omega))
-  have hLx := bfzIntervalLo_ne_bfzColorPos_add_one w huv ⟨(v.val.snd : ℕ) - 1, by
-    have := v.property.2; omega⟩
-  have hLy := bfzIntervalLo_ne_bfzColorPos_add_one w huv ⟨v.val.snd, v.property.2⟩
-  have hHx := bfzIntervalHi_ne_bfzColorPos w huv ⟨(v.val.snd : ℕ) - 1, by
-    have := v.property.2; omega⟩
-  have hHy := bfzIntervalHi_ne_bfzColorPos w huv ⟨v.val.snd, v.property.2⟩
-  set s₁ : ℤ := if w[mLo].isLeft then 1 else -1
-  set s₂ : ℤ := -(if w[mHi].isLeft then 1 else -1)
-  set s₃ : ℤ := if h : 0 < (u.snd : ℕ) then
-    -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1) else 1
-  set s₄ : ℤ := if h : (u.snd : ℕ) < w.bfzColorCount u.fst then
-    (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1) else 1
-  have hs₁ : s₁ = 1 ∨ s₁ = -1 := by dsimp [s₁]; split_ifs <;> simp
-  have hs₂ : s₂ = 1 ∨ s₂ = -1 := by dsimp [s₂]; split_ifs <;> simp
-  have hs₃ : s₃ = 1 ∨ s₃ = -1 := by dsimp [s₃]; split_ifs <;> simp
-  have hs₄ : s₄ = 1 ∨ s₄ = -1 := by dsimp [s₄]; split_ifs <;> simp
-  have hdvd := two_dvd_bfzCross_aux (w.bfzIntervalLo_le_bfzIntervalHi u)
-    hxy hLx hLy hHx hHy hs₁ hs₂ hs₃ hs₄
-  have ht₃ : (if h : 0 < (u.snd : ℕ) then if x + 1 < L ∧ L ≤ y then
-      -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1 : ℤ)
-      else 0 else 0) = if x + 1 < L ∧ L ≤ y then s₃ else 0 := by
-    by_cases h0 : 0 < (u.snd : ℕ)
-    · simp [s₃, h0]
-    · have hL0 : L = 0 := by simp [L, bfzIntervalLo, h0]
-      simp [h0, show ¬ (x + 1 < L ∧ L ≤ y) by omega]
-  have ht₄ : (if h : (u.snd : ℕ) < w.bfzColorCount u.fst then if x < H ∧ H < y then
-      (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1 : ℤ) else 0 else 0) =
-      if x < H ∧ H < y then s₄ else 0 := by
-    by_cases hlt : (u.snd : ℕ) < w.bfzColorCount u.fst
-    · simp [s₄, hlt]
-    · have hH : H = w.length := by simp [H, bfzIntervalHi, hlt]
-      simp [hlt, show ¬ (x < H ∧ H < y) by have := mHi.isLt; omega]
-  rw [ht₃, ht₄]
-  exact hdvd
+private noncomputable def bfzDiffSummandULo (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (u v : Fin (r + w.length)) (m : Fin w.length) : ℚ :=
+  if w[(m : ℕ)].1 = (bfzLetter w u).1 then
+    if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl (bfzLetter w v).1) = v then
+      -((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1
+    else 0
+  else 0
 
-private theorem fullMatrix_bfzFrozenQuiver_summand_diff_color_inl_inl (w : List (I ⊕ I))
-    (A : Matrix I I ℤ) {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst)
-    (m : Fin w.length) (hu₀ : w.bfzFactorEmb m (.inl u.fst) = u)
-    (hv₀ : w.bfzFactorEmb m (.inl v.val.fst) = v.val) :
-    bfzElementaryMatrix A w[m] (.inl u.fst) (.inl v.val.fst) =
-      (if Sum.elim id id w[m] = v.val.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inr ()) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0
-      else if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0
-      else 0) := by
-  by_cases hmv : Sum.elim id id w[m] = v.val.fst
-  · rw [show bfzElementaryMatrix A w[m] (.inl u.fst) (.inl v.val.fst) =
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst by
-        rw [← hmv, bfzElementaryMatrix_inl_inl_self_of_ne A w[m] (hmv.symm ▸ huv)]]
-    simp only [Fin.getElem_fin] at hmv ⊢
-    simp [hmv, hu₀, hv₀, hv₀ ▸ w.bfzFactorEmb_inr_ne_inl m v.val.fst]
-  · by_cases hmu : Sum.elim id id w[m] = u.fst
-    · rw [show bfzElementaryMatrix A w[m] (.inl u.fst) (.inl v.val.fst) =
-            ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst by
-          rw [← hmu, bfzElementaryMatrix_inl_self_inl_of_ne A w[m] (hmu.symm ▸ huv.symm)]]
-      simp only [Fin.getElem_fin] at hmv hmu ⊢
-      simp [hmu, huv, hu₀, hv₀, hu₀ ▸ w.bfzFactorEmb_inr_ne_inl m u.fst]
-    · rw [bfzElementaryMatrix_inl_inl_of_ne A w[m] (Ne.symm hmu) (Ne.symm hmv)]
-      simp only [Fin.getElem_fin] at hmv hmu ⊢
-      simp [hmv, hmu]
+private noncomputable def bfzDiffSummandUHi (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (u v : Fin (r + w.length)) (m : Fin w.length) : ℚ :=
+  if w[(m : ℕ)].1 = (bfzLetter w u).1 then
+    if w.bfzFactorEmb m (.inl (bfzLetter w u).1) = u ∧
+        w.bfzFactorEmb m (.inl (bfzLetter w v).1) = v then
+      ((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1
+    else 0
+  else 0
 
-private theorem fullMatrix_bfzFrozenQuiver_summand_diff_color (w : List (I ⊕ I))
-    (A : Matrix I I ℤ) {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst)
-    (m : Fin w.length) :
-    (bfzElementaryMatrix A w[m]).extendByZero (w.bfzFactorEmb m) (w.bfzFactorEmb m) u v.val =
-      (if Sum.elim id id w[m] = v.val.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inr ()) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0
-      else if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0
-      else 0) := by
+private theorem bfzDiffSummand_inl_inl (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    {u v : Fin (r + w.length)} (huv : (bfzLetter w u).1 ≠ (bfzLetter w v).1)
+    (m : Fin w.length) (hu₀ : w.bfzFactorEmb m (.inl (bfzLetter w u).1) = u)
+    (hv₀ : w.bfzFactorEmb m (.inl (bfzLetter w v).1) = v) :
+    bfzElementaryMatrix A w[(m : ℕ)] (.inl (bfzLetter w u).1) (.inl (bfzLetter w v).1) =
+      bfzDiffSummandV w A u v m + bfzDiffSummandULo w A u v m + bfzDiffSummandUHi w A u v m := by
+  have hv_inr : w.bfzFactorEmb m (.inr ()) ≠ v := hv₀ ▸ (w.bfzFactorEmb_inl_ne_inr m _).symm
+  have hu_inr : w.bfzFactorEmb m (.inr ()) ≠ u := hu₀ ▸ (w.bfzFactorEmb_inl_ne_inr m _).symm
+  by_cases hmv : w[(m : ℕ)].1 = (bfzLetter w v).1
+  · rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inl (bfzLetter w u).1) (.inl (bfzLetter w v).1) =
+          -((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1 by
+        rw [← hmv, bfzElementaryMatrix_inl_inl_self_of_ne A w[(m : ℕ)] (hmv.symm ▸ huv)]]
+    simp only [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, hmv, huv.symm, hu₀, hv₀,
+      hv_inr, and_false, ↓reduceIte, and_self, add_zero]
+  · by_cases hmu : w[(m : ℕ)].1 = (bfzLetter w u).1
+    · rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inl (bfzLetter w u).1)
+            (.inl (bfzLetter w v).1) =
+            ((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1 by
+          rw [← hmu, bfzElementaryMatrix_inl_self_inl_of_ne A w[(m : ℕ)] (hmu.symm ▸ huv.symm)]]
+      simp only [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, hmu, huv, hu₀, hv₀,
+        hu_inr, false_and, ↓reduceIte, and_self, zero_add]
+    · rw [bfzElementaryMatrix_inl_inl_of_ne A w[(m : ℕ)] (Ne.symm hmu) (Ne.symm hmv)]
+      simp [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, hmv, hmu]
+
+private theorem fullMatrix_bfzFrozenQuiver_summand_diff_color (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) {u v : Fin (r + w.length)}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v).1) (m : Fin w.length) :
+    (bfzElementaryMatrix A w[(m : ℕ)]).extendByZero (w.bfzFactorEmb m) (w.bfzFactorEmb m) u v =
+      bfzDiffSummandV w A u v m + bfzDiffSummandULo w A u v m + bfzDiffSummandUHi w A u v m := by
   by_cases hu : u ∈ Set.range (w.bfzFactorEmb m)
   · obtain ⟨u₀, hu₀⟩ := hu
-    by_cases hv : v.val ∈ Set.range (w.bfzFactorEmb m)
+    by_cases hv : v ∈ Set.range (w.bfzFactorEmb m)
     · obtain ⟨v₀, hv₀⟩ := hv
-      rw [show (bfzElementaryMatrix A w[m]).extendByZero (w.bfzFactorEmb m) (w.bfzFactorEmb m)
-          u v.val = bfzElementaryMatrix A w[m] u₀ v₀ by
-        rw [← hu₀, ← hv₀, Matrix.extendByZero_apply]]
+      rw [← hu₀, ← hv₀, Matrix.extendByZero_apply]
       rcases u₀ with a | ⟨⟨⟩⟩ <;> rcases v₀ with b | ⟨⟨⟩⟩
-      · have ha : a = u.fst := congrArg Sigma.fst hu₀
-        have hb : b = v.val.fst := congrArg Sigma.fst hv₀
+      · have ha : a = (bfzLetter w u).1 := by rw [← hu₀, bfzLetter_bfzFactorEmb_inl_fst]
+        have hb : b = (bfzLetter w v).1 := by rw [← hv₀, bfzLetter_bfzFactorEmb_inl_fst]
         subst ha hb
-        exact fullMatrix_bfzFrozenQuiver_summand_diff_color_inl_inl w A huv m hu₀ hv₀
-      · have ha : a = u.fst := congrArg Sigma.fst hu₀
-        have hmv : Sum.elim id id w[m] = v.val.fst := congrArg Sigma.fst hv₀
+        rw [hu₀, hv₀]
+        exact bfzDiffSummand_inl_inl w A huv m hu₀ hv₀
+      · have ha : a = (bfzLetter w u).1 := by rw [← hu₀, bfzLetter_bfzFactorEmb_inl_fst]
+        have hmv : w[(m : ℕ)].1 = (bfzLetter w v).1 := by
+          have := congrArg (fun p ↦ (bfzLetter w p).1) hv₀; simpa using this
         subst ha
-        rw [show bfzElementaryMatrix A w[m] (.inl u.fst) (.inr ()) =
-              ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst by
-            rw [← hmv, bfzElementaryMatrix_inl_inr_of_ne A w[m] (hmv.symm ▸ huv)]]
-        simp only [Fin.getElem_fin] at hmv ⊢; simp [hmv, hu₀, hv₀]
-      · have hb : b = v.val.fst := congrArg Sigma.fst hv₀
-        have hmu : Sum.elim id id w[m] = u.fst := congrArg Sigma.fst hu₀
+        rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inl (bfzLetter w u).1) (.inr ()) =
+              ((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) * A (bfzLetter w v).1 (bfzLetter w u).1 by
+            rw [← hmv, bfzElementaryMatrix_inl_inr_of_ne A w[(m : ℕ)] (hmv.symm ▸ huv)]]
+        simp only [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, hmv, huv.symm, hu₀, hv₀,
+          and_self, ↓reduceIte, add_zero]
+      · have hb : b = (bfzLetter w v).1 := by rw [← hv₀, bfzLetter_bfzFactorEmb_inl_fst]
+        have hmu : w[(m : ℕ)].1 = (bfzLetter w u).1 := by
+          have := congrArg (fun p ↦ (bfzLetter w p).1) hu₀; simpa using this
         subst hb
-        rw [show bfzElementaryMatrix A w[m] (.inr ()) (.inl v.val.fst) =
-              -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst by
-            rw [← hmu, bfzElementaryMatrix_inr_inl_of_ne A w[m] (hmu.symm ▸ huv.symm)]]
-        simp only [Fin.getElem_fin] at hmu ⊢; simp [hmu, huv, hu₀, hv₀]
-      · exact (huv ((congrArg Sigma.fst hu₀).symm.trans (congrArg Sigma.fst hv₀))).elim
+        rw [show bfzElementaryMatrix A w[(m : ℕ)] (.inr ()) (.inl (bfzLetter w v).1) =
+              -((if w[(m : ℕ)].2 then 1 else -1 : ℚ) / 2) *
+                A (bfzLetter w v).1 (bfzLetter w u).1 by
+            rw [← hmu, bfzElementaryMatrix_inr_inl_of_ne A w[(m : ℕ)] (hmu.symm ▸ huv.symm)]]
+        have hu_nl : w.bfzFactorEmb m (.inl (bfzLetter w u).1) ≠ u :=
+          (hu₀ ▸ (w.bfzFactorEmb_inl_ne_inr m _).symm).symm
+        simp only [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, hmu, huv, hu₀, hv₀,
+          hu_nl, and_self, false_and, ↓reduceIte, zero_add, add_zero]
+      · exact (huv (by rw [← hu₀, ← hv₀])).elim
     · rw [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hv]
-      simp [show w.bfzFactorEmb m (.inr ()) ≠ v.val from fun h ↦ hv ⟨.inr (), h⟩,
-        show w.bfzFactorEmb m (.inl v.val.fst) ≠ v.val from fun h ↦ hv ⟨.inl v.val.fst, h⟩]
+      have h1 : w.bfzFactorEmb m (.inr ()) ≠ v := fun h ↦ hv ⟨.inr (), h⟩
+      have h2 : w.bfzFactorEmb m (.inl (bfzLetter w v).1) ≠ v := fun h ↦ hv ⟨.inl _, h⟩
+      simp only [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, h1, h2, and_false,
+        ↓reduceIte, ite_self, add_zero]
   · rw [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hu]
-    simp [show w.bfzFactorEmb m (.inr ()) ≠ u from fun h ↦ hu ⟨.inr (), h⟩,
-      show w.bfzFactorEmb m (.inl u.fst) ≠ u from fun h ↦ hu ⟨.inl u.fst, h⟩]
+    have h1 : w.bfzFactorEmb m (.inr ()) ≠ u := fun h ↦ hu ⟨.inr (), h⟩
+    have h2 : w.bfzFactorEmb m (.inl (bfzLetter w u).1) ≠ u := fun h ↦ hu ⟨.inl _, h⟩
+    simp only [bfzDiffSummandV, bfzDiffSummandULo, bfzDiffSummandUHi, h1, h2, false_and,
+      ↓reduceIte, ite_self, add_zero]
 
-private theorem fullMatrix_bfzFrozenQuiver_sum_color_v_rest (w : List (I ⊕ I))
-    (A : Matrix I I ℤ) (u : w.BFZVertex) (v : w.BFZMutable) :
-    let mLo := w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩
-    let mHi := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
-    (∑ m ∈ (Finset.univ.erase mLo).erase mHi,
-      if Sum.elim id id w[m] = v.val.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inr ()) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) = 0 := by
-  simp only [Fin.getElem_fin]
+private theorem bfzFactorEmb_inl_eq_u_iff_of_color_ne (w : List (Fin r × Bool))
+    {u : Fin (r + w.length)} {m : Fin w.length}
+    (hmc : (bfzLetter w u).1 ≠ w[(m : ℕ)].1) :
+    w.bfzFactorEmb m (.inl (bfzLetter w u).1) = u ↔
+      (u : WithTop (Fin (r + w.length))) < m.natAdd r ∧
+        (m.natAdd r : WithTop (Fin (r + w.length))) < bfzSuccessor w u := by
+  rw [bfzFactorEmb_inl_eq_iff]
+  refine ⟨fun ⟨_, hum, hms⟩ ↦ ⟨WithTop.coe_lt_coe.mpr hum, ?_⟩, fun ⟨hum, hms⟩ ↦
+    ⟨rfl, WithTop.coe_lt_coe.mp hum, hms.le⟩⟩
+  refine lt_of_le_of_ne hms fun h ↦ hmc ?_
+  have hcol := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w h.symm).2
+  simpa [bfzLetter_natAdd, List.get_eq_getElem] using hcol.symm
+
+private theorem sum_bfzDiffSummandV_rest (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (u : Fin (r + w.length)) (v : {k : Fin (r + w.length) // IsBfzExchangeable w k})
+    (mLo mHi : Fin w.length) (hmLo : mLo.natAdd r = v.val)
+    (hmHi : mHi.natAdd r = (bfzSuccessor w v.val).untop
+      (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)) :
+    (∑ m ∈ (Finset.univ.erase mLo).erase mHi, bfzDiffSummandV w A u v.val m) = 0 := by
   refine Finset.sum_eq_zero fun m hm ↦ ?_
-  have hm1 : m ≠ w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ :=
-    (Finset.mem_erase.mp (Finset.mem_erase.mp hm).2).1
-  have hm2 : m ≠ w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ :=
-    (Finset.mem_erase.mp hm).1
-  by_cases hmc : Sum.elim id id w[m] = v.val.fst
+  have hm1 : m ≠ mLo := (Finset.mem_erase.mp (Finset.mem_erase.mp hm).2).1
+  have hm2 : m ≠ mHi := (Finset.mem_erase.mp hm).1
+  by_cases hmc : w[(m : ℕ)].1 = (bfzLetter w v.val).1
   · have hv1 : w.bfzFactorEmb m (.inr ()) ≠ v.val := fun h ↦ by
-      have hlo := (bfzFactorEmb_inr_eq_iff w m v.val).mp h
-      simp only [bfzIntervalLo, v.property.1, ↓reduceDIte] at hlo
-      have := hlo.2; exact hm1 (Fin.ext (by omega))
-    have hv2 : w.bfzFactorEmb m (.inl v.val.fst) ≠ v.val := fun h ↦ by
-      obtain ⟨_, hpos⟩ := bfzFactorEmb_inl_eq_and_color w hmc h
-      exact hm2 (hpos.trans rfl)
-    simp only [Fin.getElem_fin] at hmc ⊢
-    simp [hmc, hv1, hv2]
-  · simp only [Fin.getElem_fin] at hmc ⊢
-    simp [hmc]
+      rw [bfzFactorEmb_inr, ← hmLo] at h
+      exact hm1 (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
+    have hv2 : w.bfzFactorEmb m (.inl (bfzLetter w v.val).1) ≠ v.val := fun h ↦ by
+      rw [bfzFactorEmb_inl] at h
+      have hsucc := bfzSuccessor_eq_of_bfzLastOccurrenceBefore_eq w m
+        (by rw [List.get_eq_getElem]; exact hmc) h
+      have hsucc' : bfzSuccessor w v.val = mHi.natAdd r :=
+        (WithTop.coe_untop _ (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)).symm.trans
+          (congrArg WithTop.some hmHi.symm)
+      have heq : m.natAdd r = mHi.natAdd r := WithTop.coe_injective (hsucc.symm.trans hsucc')
+      exact hm2 (Fin.ext (by have := congrArg Fin.val heq; dsimp at this; omega))
+    simp only [bfzDiffSummandV, hv1, hv2, and_false, ↓reduceIte, ite_self]
+  · simp [bfzDiffSummandV, hmc]
 
-private theorem fullMatrix_bfzFrozenQuiver_sum_color_v (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
-    (∑ m : Fin w.length, if Sum.elim id id w[m] = v.val.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inr ()) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) =
-      (((if w.bfzIntervalLo u ≤ (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-            by have := v.property.2; omega⟩ : ℕ) ∧
-          (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ : ℕ) <
-            w.bfzIntervalHi u then
-          (if w[w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-            by have := v.property.2; omega⟩].isLeft then 1 else -1 : ℤ) else 0) +
-        (if w.bfzIntervalLo u ≤ (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ) ∧
-          (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ) < w.bfzIntervalHi u then
-          -(if w[w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩].isLeft then 1 else -1 : ℤ)
-        else 0) : ℤ) / 2 : ℚ) * A v.val.fst u.fst := by
-  set mLo := w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩
-  set mHi := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
-  have hne : mLo ≠ mHi := (bfzColorPos_strictMono w v.val.fst (Fin.mk_lt_mk.mpr (by
-    have := v.property.1; omega))).ne
+private theorem sum_bfzDiffSummandV (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    {u : Fin (r + w.length)} {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
+    (∑ m : Fin w.length, bfzDiffSummandV w A u v.val m) =
+      ((let vNext : Fin (r + w.length) :=
+          (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+        (if (u : WithTop (Fin (r + w.length))) < v.val ∧
+            (v.val : WithTop (Fin (r + w.length))) < bfzSuccessor w u then
+          (if (bfzLetter w v.val).2 then 1 else -1 : ℤ) else 0) +
+        (if (u : WithTop (Fin (r + w.length))) < vNext ∧
+            (vNext : WithTop (Fin (r + w.length))) < bfzSuccessor w u then
+          -(if (bfzLetter w vNext).2 then 1 else -1 : ℤ) else 0) : ℤ) / 2 : ℚ) *
+          A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
+  set vNext : Fin (r + w.length) :=
+    (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+  have hvSucc : bfzSuccessor w v.val = vNext :=
+    (WithTop.coe_untop _ (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)).symm
+  have hv_ge : r ≤ (v.val : ℕ) := ((isBfzExchangeable_iff w v.val).mp v.property).1
+  have hlt_vv : v.val < vNext := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hvSucc).1
+  let mLo : Fin w.length := ⟨(v.val : ℕ) - r, by omega⟩
+  let mHi : Fin w.length := ⟨(vNext : ℕ) - r, by omega⟩
+  have hmLo : mLo.natAdd r = v.val := Fin.ext (by dsimp [mLo]; omega)
+  have hmHi : mHi.natAdd r = vNext := Fin.ext (by dsimp [mHi]; omega)
+  have hne : mLo ≠ mHi := fun h ↦
+    hlt_vv.ne (hmLo.symm.trans ((congrArg (Fin.natAdd r) h).trans hmHi))
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ mLo),
     ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ mHi⟩),
-    fullMatrix_bfzFrozenQuiver_sum_color_v_rest, add_zero]
-  simp only [Fin.getElem_fin]
-  have hmLo_c : Sum.elim id id w[(mLo : ℕ)] = v.val.fst := w.bfzColorPos_color _ _
-  have hmHi_c : Sum.elim id id w[(mHi : ℕ)] = v.val.fst :=
-    w.bfzColorPos_color _ _
-  have hmLo_v1 : w.bfzFactorEmb mLo (.inr ()) = v.val :=
-    (bfzFactorEmb_inr_eq_iff w mLo v.val).mpr
-      ⟨v.property.1, by simp [bfzIntervalLo, v.property.1, mLo]⟩
-  have hmLo_v2 : w.bfzFactorEmb mLo (.inl v.val.fst) ≠ v.val :=
-    (bfzFactorEmb_inl_eq_iff w mLo v.val.fst v.val).not.mpr fun ⟨_, h1, _⟩ ↦ by
-      simp only [bfzIntervalLo, v.property.1, ↓reduceDIte] at h1
-      omega
-  have hmHi_v1 : w.bfzFactorEmb mHi (.inr ()) ≠ v.val := fun h ↦ by
-    have hlo := (bfzFactorEmb_inr_eq_iff w mHi v.val).mp h
-    simp only [bfzIntervalLo, v.property.1, ↓reduceDIte] at hlo
-    have := hlo.2; exact hne (Fin.ext (by omega))
-  have hmHi_v2 : w.bfzFactorEmb mHi (.inl v.val.fst) = v.val :=
-    (bfzFactorEmb_inl_eq_iff w mHi v.val.fst v.val).mpr ⟨rfl,
-      (bfzColorCount_take_eq_iff w v.val mHi mHi.isLt.le).mp
-        (w.bfzColorCount_take_bfzColorPos _ _)⟩
-  have huLo : w.bfzFactorEmb mLo (.inl u.fst) = u ↔
-      w.bfzIntervalLo u ≤ (mLo : ℕ) ∧ (mLo : ℕ) < w.bfzIntervalHi u := by
-    rw [bfzFactorEmb_inl_eq_iff]
-    have hne_hi := bfzIntervalHi_ne_bfzColorPos w huv ⟨(v.val.snd : ℕ) - 1, by
-      have := v.property.2; omega⟩
-    exact ⟨fun ⟨_, h1, h2⟩ ↦ ⟨h1, lt_of_le_of_ne h2 hne_hi.symm⟩, fun ⟨h1, h2⟩ ↦ ⟨rfl, h1, h2.le⟩⟩
-  have huHi : w.bfzFactorEmb mHi (.inl u.fst) = u ↔
-      w.bfzIntervalLo u ≤ (mHi : ℕ) ∧ (mHi : ℕ) < w.bfzIntervalHi u := by
-    rw [bfzFactorEmb_inl_eq_iff]
-    have hne_hi := bfzIntervalHi_ne_bfzColorPos w huv ⟨v.val.snd, v.property.2⟩
-    exact ⟨fun ⟨_, h1, h2⟩ ↦ ⟨h1, lt_of_le_of_ne h2 hne_hi.symm⟩, fun ⟨h1, h2⟩ ↦ ⟨rfl, h1, h2.le⟩⟩
-  simp only [hmLo_c, hmHi_c, ↓reduceIte, hmLo_v1, hmLo_v2, hmHi_v1, hmHi_v2, and_true,
-    and_false, huLo, huHi]
-  split_ifs <;> push_cast <;> ring
+    sum_bfzDiffSummandV_rest w A u v mLo mHi hmLo hmHi, add_zero]
+  · have hmLo_get : w[(mLo : ℕ)] = bfzLetter w v.val := by
+      have h := bfzLetter_natAdd w mLo
+      rw [hmLo, List.get_eq_getElem] at h
+      exact h.symm
+    have hmHi_get : w[(mHi : ℕ)] = bfzLetter w vNext := by
+      have h := bfzLetter_natAdd w mHi
+      rw [hmHi, List.get_eq_getElem] at h
+      exact h.symm
+    have hmLo_c : w[(mLo : ℕ)].1 = (bfzLetter w v.val).1 := congrArg Prod.fst hmLo_get
+    have hmHi_c : w[(mHi : ℕ)].1 = (bfzLetter w v.val).1 :=
+      (congrArg Prod.fst hmHi_get).trans (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hvSucc).2
+    have hmLo_v1 : w.bfzFactorEmb mLo (.inr ()) = v.val := hmLo
+    have hmLo_v2 : w.bfzFactorEmb mLo (.inl (bfzLetter w v.val).1) ≠ v.val := fun h ↦ by
+      rw [bfzFactorEmb_inl_eq_iff, hmLo] at h; exact h.2.1.ne rfl
+    have hmHi_v1 : w.bfzFactorEmb mHi (.inr ()) ≠ v.val := fun h ↦ by
+      rw [bfzFactorEmb_inr, hmHi] at h; exact hlt_vv.ne' h
+    have hmHi_v2 : w.bfzFactorEmb mHi (.inl (bfzLetter w v.val).1) = v.val := by
+      rw [bfzFactorEmb_inl_eq_iff, hmHi]; exact ⟨rfl, hlt_vv, by rw [hvSucc]⟩
+    have huLo : w.bfzFactorEmb mLo (.inl (bfzLetter w u).1) = u ↔
+        (u : WithTop (Fin (r + w.length))) < v.val ∧
+          (v.val : WithTop (Fin (r + w.length))) < bfzSuccessor w u := by
+      have h := bfzFactorEmb_inl_eq_u_iff_of_color_ne w (hmLo_c.symm ▸ huv)
+      rw [hmLo] at h; exact h
+    have huHi : w.bfzFactorEmb mHi (.inl (bfzLetter w u).1) = u ↔
+        (u : WithTop (Fin (r + w.length))) < vNext ∧
+          (vNext : WithTop (Fin (r + w.length))) < bfzSuccessor w u := by
+      have h := bfzFactorEmb_inl_eq_u_iff_of_color_ne w (hmHi_c.symm ▸ huv)
+      rw [hmHi] at h; exact h
+    have hvSucc_fst : (bfzLetter w vNext).1 = (bfzLetter w v.val).1 :=
+      (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hvSucc).2
+    simp only [bfzDiffSummandV, hmLo_v1, hmLo_v2, hmHi_v1, hmHi_v2,
+      and_true, and_false, huLo, huHi, hmLo_get, hmHi_get, hvSucc_fst, ↓reduceIte]
+    split_ifs <;> push_cast <;> ring
 
-private theorem fullMatrix_bfzFrozenQuiver_sum_color_u_lo (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
-    (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) =
-      ((if h : 0 < (u.snd : ℕ) then
-          if (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-                by have := v.property.2; omega⟩ : ℕ) + 1 < w.bfzIntervalLo u ∧
-              w.bfzIntervalLo u ≤ (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ) then
-            -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1 : ℤ)
-          else 0 else 0 : ℤ) / 2 : ℚ) * A v.val.fst u.fst := by
-  set x := (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ : ℕ)
-  set y := (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ)
-  by_cases h0 : 0 < (u.snd : ℕ)
-  · set m₀ := w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩
-    have hm₀_c : Sum.elim id id w[m₀] = u.fst := w.bfzColorPos_color _ _
-    have hm₀_u : w.bfzFactorEmb m₀ (.inr ()) = u :=
-      (bfzFactorEmb_inr_eq_iff w m₀ u).mpr ⟨h0, by simp [bfzIntervalLo, h0, m₀]⟩
-    have hv_iff : w.bfzFactorEmb m₀ (.inl v.val.fst) = v.val ↔
-        x + 1 < w.bfzIntervalLo u ∧ w.bfzIntervalLo u ≤ y := by
-      rw [bfzFactorEmb_inl_eq_iff]
-      have hlo_v : w.bfzIntervalLo v.val = x + 1 := by simp [bfzIntervalLo, v.property.1, x]
-      have hhi_v : w.bfzIntervalHi v.val = y := by simp [bfzIntervalHi, v.property.2, y]
-      have hm₀_val : (m₀ : ℕ) + 1 = w.bfzIntervalLo u := by simp [bfzIntervalLo, h0, m₀]
-      have hLy := bfzIntervalLo_ne_bfzColorPos_add_one w huv ⟨v.val.snd, v.property.2⟩
-      rw [hlo_v, hhi_v]
-      constructor
-      · rintro ⟨_, _, _⟩; exact ⟨by omega, by omega⟩
-      · rintro ⟨_, _⟩; exact ⟨rfl, by omega, by omega⟩
+private theorem sum_bfzDiffSummandULo (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    {u : Fin (r + w.length)} {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
+    (∑ m : Fin w.length, bfzDiffSummandULo w A u v.val m) =
+      ((let vNext : Fin (r + w.length) :=
+          (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+        (if v.val < u ∧ u < vNext then -(if (bfzLetter w u).2 then 1 else -1 : ℤ) else 0) : ℤ) /
+          2 : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
+  set vNext : Fin (r + w.length) :=
+    (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+  have hvSucc : bfzSuccessor w v.val = vNext :=
+    (WithTop.coe_untop _ (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)).symm
+  by_cases hu : r ≤ (u : ℕ)
+  · let m₀ : Fin w.length := ⟨(u : ℕ) - r, by omega⟩
+    have hm₀ : m₀.natAdd r = u := Fin.ext (by dsimp [m₀]; omega)
+    have hm₀_get : w[(m₀ : ℕ)] = bfzLetter w u := by
+      have h := bfzLetter_natAdd w m₀
+      rw [hm₀, List.get_eq_getElem] at h
+      exact h.symm
+    have hv_iff : w.bfzFactorEmb m₀ (.inl (bfzLetter w v.val).1) = v.val ↔
+        v.val < u ∧ u < vNext := by
+      rw [bfzFactorEmb_inl_eq_iff, hm₀]
+      refine ⟨fun ⟨_, hvu, hus⟩ ↦ ⟨hvu, ?_⟩, fun ⟨hvu, huvN⟩ ↦ ⟨rfl, hvu, ?_⟩⟩
+      · have hle : (u : WithTop (Fin (r + w.length))) ≤ vNext := hvSucc ▸ hus
+        exact lt_of_le_of_ne (WithTop.coe_le_coe.mp hle)
+          (bfzSuccessor_ne_of_color_ne w huv.symm hvSucc).symm
+      · exact hvSucc ▸ WithTop.coe_le_coe.mpr huvN.le
     rw [Finset.sum_eq_single m₀]
-    · simp only [hm₀_c, hm₀_u, h0, ↓reduceDIte, ↓reduceIte, true_and, hv_iff]
-      simp only [Fin.getElem_fin]
+    · simp only [bfzDiffSummandULo, ↓reduceIte, bfzFactorEmb_inr, hm₀, true_and, hv_iff,
+        hm₀_get]
       split_ifs <;> push_cast <;> ring
     · intro m _ hm
       have hne : w.bfzFactorEmb m (.inr ()) ≠ u := fun h ↦ by
-        have hlo := (bfzFactorEmb_inr_eq_iff w m u).mp h
-        simp only [bfzIntervalLo, h0, ↓reduceDIte] at hlo
-        have := hlo.2; exact hm (Fin.ext (by omega))
-      simp [hne]
+        rw [bfzFactorEmb_inr, ← hm₀] at h
+        exact hm (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
+      simp only [bfzDiffSummandULo, hne, false_and, ↓reduceIte, ite_self]
     · simp
-  · rw [Finset.sum_eq_zero]
-    · simp [h0]
+  · have hvu_not : ¬ (v.val < u ∧ u < vNext) := fun ⟨hvu, _⟩ ↦ by
+      have := ((isBfzExchangeable_iff w v.val).mp v.property).1
+      exact hu (le_trans this (le_of_lt hvu))
+    rw [Finset.sum_eq_zero]
+    · simp [hvu_not]
     · intro m _
-      have hne : w.bfzFactorEmb m (.inr ()) ≠ u := fun h ↦
-        h0 ((bfzFactorEmb_inr_eq_iff w m u).mp h).1
-      simp [hne]
+      have hne : w.bfzFactorEmb m (.inr ()) ≠ u := fun h ↦ by
+        rw [bfzFactorEmb_inr] at h
+        exact hu (by have := congrArg Fin.val h; dsimp at this; omega)
+      simp only [bfzDiffSummandULo, hne, false_and, ↓reduceIte, ite_self]
 
-private theorem fullMatrix_bfzFrozenQuiver_sum_color_u_hi (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
-    (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) =
-      ((if h : (u.snd : ℕ) < w.bfzColorCount u.fst then
-          if (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-                by have := v.property.2; omega⟩ : ℕ) < w.bfzIntervalHi u ∧
-              w.bfzIntervalHi u < (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ) then
-            (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1 : ℤ)
-          else 0 else 0 : ℤ) / 2 : ℚ) * A v.val.fst u.fst := by
-  set x := (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩ : ℕ)
-  set y := (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ)
-  by_cases hlt : (u.snd : ℕ) < w.bfzColorCount u.fst
-  · set m₀ := w.bfzColorPos u.fst ⟨u.snd, hlt⟩
-    have hm₀_c : Sum.elim id id w[m₀] = u.fst := w.bfzColorPos_color _ _
-    have hm₀_u : w.bfzFactorEmb m₀ (.inl u.fst) = u :=
-      (bfzFactorEmb_inl_eq_iff w m₀ u.fst u).mpr ⟨rfl,
-        (bfzColorCount_take_eq_iff w u m₀ m₀.isLt.le).mp (w.bfzColorCount_take_bfzColorPos _ _)⟩
-    have hv_iff : w.bfzFactorEmb m₀ (.inl v.val.fst) = v.val ↔
-        x < w.bfzIntervalHi u ∧ w.bfzIntervalHi u < y := by
-      rw [bfzFactorEmb_inl_eq_iff]
-      have hlo_v : w.bfzIntervalLo v.val = x + 1 := by simp [bfzIntervalLo, v.property.1, x]
-      have hhi_v : w.bfzIntervalHi v.val = y := by simp [bfzIntervalHi, v.property.2, y]
-      have hm₀_val : (m₀ : ℕ) = w.bfzIntervalHi u := by simp [bfzIntervalHi, hlt, m₀]
-      have hHy := bfzIntervalHi_ne_bfzColorPos w huv ⟨v.val.snd, v.property.2⟩
-      rw [hlo_v, hhi_v, hm₀_val]
-      constructor
-      · rintro ⟨_, _, h2⟩; exact ⟨by omega, lt_of_le_of_ne h2 hHy⟩
-      · rintro ⟨_, h2⟩; exact ⟨rfl, by omega, h2.le⟩
+private theorem le_of_bfzSuccessor_eq_coe {w : List (Fin r × Bool)}
+    {u uNext : Fin (r + w.length)} (hsu : bfzSuccessor w u = uNext) :
+    r ≤ (uNext : ℕ) := by
+  by_contra hlt
+  have hlt' : (uNext : ℕ) < r := not_le.mp hlt
+  have hu_lt : (u : ℕ) < r :=
+    lt_of_lt_of_le (Fin.lt_def.mp (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsu).1) hlt'.le
+  have hcol := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsu).2
+  have h1 := (bfzLetter_fst_eq_iff_of_lt w (bfzLetter w u).1 hu_lt).mp rfl
+  have h2 := (bfzLetter_fst_eq_iff_of_lt w (bfzLetter w u).1 hlt').mp hcol
+  exact (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsu).1.ne (h1.trans h2.symm)
+
+private theorem sum_bfzDiffSummandUHi_top (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    {u : Fin (r + w.length)} (v : Fin (r + w.length)) (hsu : bfzSuccessor w u = ⊤) :
+    (∑ m : Fin w.length, bfzDiffSummandUHi w A u v m) = 0 := by
+  refine Finset.sum_eq_zero fun m _ ↦ ?_
+  by_cases hmc : w[(m : ℕ)].1 = (bfzLetter w u).1
+  · have hne : w.bfzFactorEmb m (.inl (bfzLetter w u).1) ≠ u := fun h ↦ by
+      rw [bfzFactorEmb_inl] at h
+      have h' := bfzSuccessor_eq_of_bfzLastOccurrenceBefore_eq w m
+        (by rw [List.get_eq_getElem]; exact hmc) h
+      rw [hsu] at h'
+      exact WithTop.top_ne_coe h'
+    simp only [bfzDiffSummandUHi, hmc, hne, false_and, ↓reduceIte]
+  · simp only [bfzDiffSummandUHi, hmc, ↓reduceIte]
+
+private theorem sum_bfzDiffSummandUHi (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    {u : Fin (r + w.length)} {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
+    (∑ m : Fin w.length, bfzDiffSummandUHi w A u v.val m) =
+      ((let vNext : Fin (r + w.length) :=
+          (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+        (if h : bfzSuccessor w u = ⊤ then 0 else
+          let uNext : Fin (r + w.length) := (bfzSuccessor w u).untop h
+          if v.val < uNext ∧ uNext < vNext then
+            (if (bfzLetter w uNext).2 then 1 else -1 : ℤ)
+          else 0) : ℤ) / 2 : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
+  set vNext : Fin (r + w.length) :=
+    (bfzSuccessor w v.val).untop (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)
+  have hvSucc : bfzSuccessor w v.val = vNext :=
+    (WithTop.coe_untop _ (bfzSuccessor_ne_top_of_isBfzExchangeable v.property)).symm
+  by_cases hsu : bfzSuccessor w u = ⊤
+  · rw [sum_bfzDiffSummandUHi_top w A v.val hsu]
+    simp [hsu]
+  · set uNext : Fin (r + w.length) := (bfzSuccessor w u).untop hsu
+    have hsu_coe : bfzSuccessor w u = uNext := (WithTop.coe_untop _ hsu).symm
+    have hlt_uu : u < uNext := (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsu_coe).1
+    have hu_ge : r ≤ (uNext : ℕ) := le_of_bfzSuccessor_eq_coe hsu_coe
+    let m₀ : Fin w.length := ⟨(uNext : ℕ) - r, by omega⟩
+    have hm₀ : m₀.natAdd r = uNext := Fin.ext (by dsimp [m₀]; omega)
+    have hm₀_get : w[(m₀ : ℕ)] = bfzLetter w uNext := by
+      have h := bfzLetter_natAdd w m₀
+      rw [hm₀, List.get_eq_getElem] at h
+      exact h.symm
+    have huNext_fst : (bfzLetter w uNext).1 = (bfzLetter w u).1 :=
+      (lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hsu_coe).2
+    have hm₀_u : w.bfzFactorEmb m₀ (.inl (bfzLetter w u).1) = u := by
+      rw [bfzFactorEmb_inl_eq_iff, hm₀]; exact ⟨rfl, hlt_uu, by rw [hsu_coe]⟩
+    have hv_iff : w.bfzFactorEmb m₀ (.inl (bfzLetter w v.val).1) = v.val ↔
+        v.val < uNext ∧ uNext < vNext := by
+      rw [bfzFactorEmb_inl_eq_iff, hm₀]
+      refine ⟨fun ⟨_, hvu, hus⟩ ↦ ⟨hvu, ?_⟩, fun ⟨hvu, huvN⟩ ↦ ⟨rfl, hvu, ?_⟩⟩
+      · have hle : (uNext : WithTop (Fin (r + w.length))) ≤ vNext := hvSucc ▸ hus
+        exact lt_of_le_of_ne (WithTop.coe_le_coe.mp hle)
+          (bfzSuccessor_ne_of_color_ne w (huNext_fst.symm ▸ huv.symm) hvSucc).symm
+      · exact hvSucc ▸ WithTop.coe_le_coe.mpr huvN.le
     rw [Finset.sum_eq_single m₀]
-    · simp only [hm₀_c, hm₀_u, hlt, ↓reduceDIte, ↓reduceIte, true_and, hv_iff]
-      simp only [Fin.getElem_fin]
+    · simp only [bfzDiffSummandUHi, hm₀_u, true_and, hv_iff, hm₀_get, huNext_fst, ↓reduceIte,
+        hsu, ↓reduceDIte]
       split_ifs <;> push_cast <;> ring
     · intro m _ hm
-      by_cases hmc : Sum.elim id id w[m] = u.fst
-      · have hne : w.bfzFactorEmb m (.inl u.fst) ≠ u := fun h ↦ by
-          obtain ⟨_, hpos⟩ := bfzFactorEmb_inl_eq_and_color w hmc h
-          exact hm (hpos.trans rfl)
-        simp only [Fin.getElem_fin] at hmc ⊢
-        simp [hmc, hne]
-      · simp only [Fin.getElem_fin] at hmc ⊢
-        simp [hmc]
+      by_cases hmc : w[(m : ℕ)].1 = (bfzLetter w u).1
+      · have hne : w.bfzFactorEmb m (.inl (bfzLetter w u).1) ≠ u := fun h ↦ by
+          rw [bfzFactorEmb_inl] at h
+          have h' := bfzSuccessor_eq_of_bfzLastOccurrenceBefore_eq w m
+            (by rw [List.get_eq_getElem]; exact hmc) h
+          rw [hsu_coe, ← hm₀] at h'
+          have heq : m.natAdd r = m₀.natAdd r := WithTop.coe_injective h'.symm
+          exact hm (Fin.ext (by have := congrArg Fin.val heq; dsimp at this; omega))
+        simp only [bfzDiffSummandUHi, hmc, hne, false_and, ↓reduceIte]
+      · simp only [bfzDiffSummandUHi, hmc, ↓reduceIte]
     · simp
-  · rw [Finset.sum_eq_zero]
-    · simp [hlt]
-    · intro m _
-      by_cases hmc : Sum.elim id id w[m] = u.fst
-      · have hne : w.bfzFactorEmb m (.inl u.fst) ≠ u := fun h ↦ by
-          obtain ⟨hl, _⟩ := bfzFactorEmb_inl_eq_and_color w hmc h
-          exact hlt hl
-        simp only [Fin.getElem_fin] at hmc ⊢
-        simp [hmc, hne]
-      · simp only [Fin.getElem_fin] at hmc ⊢
-        simp [hmc]
 
-private theorem fullMatrix_bfzFrozenQuiver_sum_color_u (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
-    (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) =
-      (((if h : 0 < (u.snd : ℕ) then
-          if (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-                by have := v.property.2; omega⟩ : ℕ) + 1 < w.bfzIntervalLo u ∧
-              w.bfzIntervalLo u ≤ (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ) then
-            -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1 : ℤ)
-          else 0 else 0) +
-        (if h : (u.snd : ℕ) < w.bfzColorCount u.fst then
-          if (w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1,
-                by have := v.property.2; omega⟩ : ℕ) < w.bfzIntervalHi u ∧
-              w.bfzIntervalHi u < (w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩ : ℕ) then
-            (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1 : ℤ)
-          else 0 else 0) : ℤ) / 2 : ℚ) * A v.val.fst u.fst := by
-  have hsplit : (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) =
-      (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) +
-      (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
-    by_cases hmc : Sum.elim id id w[m] = u.fst
-    · by_cases h1 : w.bfzFactorEmb m (.inr ()) = u
-      · have h2 := h1 ▸ (w.bfzFactorEmb_inr_ne_inl m u.fst).symm
-        simp only [Fin.getElem_fin] at hmc ⊢
-        simp [hmc, h1, h2]
-      · simp only [Fin.getElem_fin] at hmc ⊢
-        simp [hmc, h1]
-    · simp only [Fin.getElem_fin] at hmc ⊢
-      simp [hmc]
-  rw [hsplit, fullMatrix_bfzFrozenQuiver_sum_color_u_lo w A huv,
-    fullMatrix_bfzFrozenQuiver_sum_color_u_hi w A huv]
-  push_cast
-  ring
-
-private theorem fullMatrix_bfzFrozenQuiver_diff_color_split (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
-    (∑ m : Fin w.length, (if Sum.elim id id w[m] = v.val.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inr ()) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0
-      else if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0
-      else 0)) =
-      (∑ m : Fin w.length, if Sum.elim id id w[m] = v.val.fst then
-        if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inr ()) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) +
-      (∑ m : Fin w.length, if Sum.elim id id w[m] = u.fst then
-        if w.bfzFactorEmb m (.inr ()) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          -((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else if w.bfzFactorEmb m (.inl u.fst) = u ∧ w.bfzFactorEmb m (.inl v.val.fst) = v.val then
-          ((if w[m].isLeft then 1 else -1 : ℚ) / 2) * A v.val.fst u.fst
-        else 0 else 0) := by
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  by_cases hmv : Sum.elim id id w[m] = v.val.fst
-  · have hne : Sum.elim id id w[m] ≠ u.fst := hmv.symm ▸ huv.symm
-    rw [ite_eq_left hmv, ite_eq_left hmv, ite_eq_right hne, add_zero]
-  · rw [ite_eq_right hmv, ite_eq_right hmv, zero_add]
-
-private theorem fullMatrix_bfzFrozenQuiver_diff_color (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (s : I → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
+private theorem fullMatrix_bfzFrozenQuiver_diff_color (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
     (w.bfzFrozenQuiver A s hs hA).fullMatrix u v.val =
-      ((bfzCrossNum w u v / 2 : ℤ) : ℚ) * A v.val.fst u.fst := by
+      ((bfzCrossNum w u v / 2 : ℤ) : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
   have hdvd := two_dvd_bfzCrossNum w huv
   rw [Int.cast_div hdvd (by norm_num), fullMatrix_bfzFrozenQuiver, Matrix.sum_apply]
-  simp_rw [fullMatrix_bfzFrozenQuiver_summand_diff_color w A huv]
-  rw [fullMatrix_bfzFrozenQuiver_diff_color_split w A huv,
-    fullMatrix_bfzFrozenQuiver_sum_color_v w A huv,
-    fullMatrix_bfzFrozenQuiver_sum_color_u w A huv]
-  unfold bfzCrossNum
+  simp_rw [fullMatrix_bfzFrozenQuiver_summand_diff_color w A huv, Finset.sum_add_distrib]
+  rw [sum_bfzDiffSummandV w A huv, sum_bfzDiffSummandULo w A huv,
+    sum_bfzDiffSummandUHi w A huv, bfzCrossNum_def]
+  dsimp only
   push_cast
   ring
 
-/-- Every non-extremal vertex of `bfzFrozenQuiver` has integral full-matrix row and column. -/
-theorem isIntegralAt_bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) (v : w.BFZMutable) :
+/-- Every exchangeable position of `bfzFrozenQuiver` has integral full-matrix row and column. -/
+theorem isIntegralAt_bfzFrozenQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
+    (v : {k : Fin (r + w.length) // IsBfzExchangeable w k}) :
     (w.bfzFrozenQuiver A s hs hA).IsIntegralAt v.val := by
   rw [WeightedIceQuiver.isIntegralAt_iff]
   intro u
-  have hs_ne (i : I) : (s i : ℚ) ≠ 0 := by exact_mod_cast (hs i).ne'
+  have hs_ne (i : Fin r) : (s i : ℚ) ≠ 0 := by exact_mod_cast (hs i).ne'
   have hcol_int : ∃ n : ℤ, (n : ℚ) = (w.bfzFrozenQuiver A s hs hA).fullMatrix u v.val := by
-    by_cases hc : u.fst = v.val.fst
+    by_cases hc : (bfzLetter w u).1 = (bfzLetter w v.val).1
     · rw [fullMatrix_bfzFrozenQuiver_same_color w A s hs hA hc]
       split_ifs
       · exact ⟨1, by simp⟩
@@ -756,247 +853,350 @@ theorem isIntegralAt_bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (
       · exact ⟨1, by simp⟩
       · exact ⟨0, by simp⟩
     · rw [fullMatrix_bfzFrozenQuiver_diff_color w A s hs hA hc]
-      exact ⟨(bfzCrossNum w u v / 2) * A v.val.fst u.fst, by push_cast; rfl⟩
+      exact ⟨(bfzCrossNum w u v / 2) * A (bfzLetter w v.val).1 (bfzLetter w u).1, by
+        push_cast; rfl⟩
   refine ⟨?_, hcol_int⟩
   have hskew := (w.bfzFrozenQuiver A s hs hA).weight_mul_fullMatrix v.val u
   simp only [weight_bfzFrozenQuiver] at hskew
-  by_cases hc : u.fst = v.val.fst
+  by_cases hc : (bfzLetter w u).1 = (bfzLetter w v.val).1
   · obtain ⟨n, hn⟩ := hcol_int
     refine ⟨-n, ?_⟩
     rw [Int.cast_neg, hn]
-    apply mul_left_cancel₀ (hs_ne v.val.fst)
+    apply mul_left_cancel₀ (hs_ne (bfzLetter w v.val).1)
     rw [hskew, hc, mul_neg]
   · rw [fullMatrix_bfzFrozenQuiver_diff_color w A s hs hA hc] at hskew
-    refine ⟨-(bfzCrossNum w u v / 2) * A u.fst v.val.fst, ?_⟩
-    apply mul_left_cancel₀ (hs_ne v.val.fst)
+    refine ⟨-(bfzCrossNum w u v / 2) * A (bfzLetter w u).1 (bfzLetter w v.val).1, ?_⟩
+    apply mul_left_cancel₀ (hs_ne (bfzLetter w v.val).1)
     rw [hskew]
-    have hq : (s u.fst : ℚ) * A v.val.fst u.fst = (s v.val.fst : ℚ) * A u.fst v.val.fst := by
-      exact_mod_cast hA u.fst v.val.fst
+    have hq : (s (bfzLetter w u).1 : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1 =
+        (s (bfzLetter w v.val).1 : ℚ) * A (bfzLetter w u).1 (bfzLetter w v.val).1 := by
+      exact_mod_cast hA (bfzLetter w u).1 (bfzLetter w v.val).1
     symm
-    calc -((s u.fst : ℚ) * (((bfzCrossNum w u v / 2 : ℤ) : ℚ) * A v.val.fst u.fst))
-        = -(((bfzCrossNum w u v / 2 : ℤ) : ℚ) * ((s u.fst : ℚ) * A v.val.fst u.fst)) := by ring
-      _ = -(((bfzCrossNum w u v / 2 : ℤ) : ℚ) * ((s v.val.fst : ℚ) * A u.fst v.val.fst)) := by
-            rw [hq]
-      _ = (s v.val.fst : ℚ) * ((-(bfzCrossNum w u v / 2) * A u.fst v.val.fst : ℤ) : ℚ) := by
-            push_cast; ring
+    calc -((s (bfzLetter w u).1 : ℚ) *
+            (((bfzCrossNum w u v / 2 : ℤ) : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1))
+        = -(((bfzCrossNum w u v / 2 : ℤ) : ℚ) *
+            ((s (bfzLetter w u).1 : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1)) := by ring
+      _ = -(((bfzCrossNum w u v / 2 : ℤ) : ℚ) *
+            ((s (bfzLetter w v.val).1 : ℚ) * A (bfzLetter w u).1 (bfzLetter w v.val).1)) := by
+          rw [hq]
+      _ = (s (bfzLetter w v.val).1 : ℚ) *
+            ((-(bfzCrossNum w u v / 2) * A (bfzLetter w u).1 (bfzLetter w v.val).1 : ℤ) : ℚ) := by
+          push_cast; ring
 
 /-- The weighted ice quiver `Q(w)` of a double word `w`, obtained by amalgamating the
-elementary quivers `J_∘(i)` and `J_∘(ī)` and defrosting the non-extremal vertices. -/
-noncomputable def bfzQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
-    WeightedIceQuiver w.bfzMutableEmb :=
-  (w.bfzFrozenQuiver A s hs hA).defrost Function.Embedding.ofIsEmpty w.bfzMutableEmb
+elementary quivers `J_∘(i)` and `J_∘(ī)` and defrosting the exchangeable positions
+`{k // IsBfzExchangeable w k}`. -/
+noncomputable def bfzQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
+    WeightedIceQuiver w.bfzExchangeableEmb :=
+  (w.bfzFrozenQuiver A s hs hA).defrost Function.Embedding.ofIsEmpty w.bfzExchangeableEmb
     (fun k ↦ k.elim)
-    (fun k _ ↦ (w.bfzMutableEmb_apply k).symm ▸ w.isIntegralAt_bfzFrozenQuiver A s hs hA k)
+    (fun k _ ↦ (w.bfzExchangeableEmb_apply k).symm ▸ w.isIntegralAt_bfzFrozenQuiver A s hs hA k)
 
 @[simp]
-theorem weight_bfzQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) (v : w.BFZVertex) :
-    (w.bfzQuiver A s hs hA).weight v = s v.fst := by
+theorem weight_bfzQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ)
+    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) (u : Fin (r + w.length)) :
+    (w.bfzQuiver A s hs hA).weight u = s (bfzLetter w u).1 := by
   rw [bfzQuiver, WeightedIceQuiver.weight_defrost, weight_bfzFrozenQuiver]
 
 @[simp]
-theorem bfzQuiver_symmetrizer (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) (k : w.BFZMutable) :
-    (w.bfzQuiver A s hs hA).symmetrizer k = s k.val.fst := by
-  rw [← (w.bfzQuiver A s hs hA).weight_row, weight_bfzQuiver, bfzMutableEmb_apply]
+theorem symmetrizer_bfzQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
+    (k : {k : Fin (r + w.length) // IsBfzExchangeable w k}) :
+    (w.bfzQuiver A s hs hA).symmetrizer k = s (bfzLetter w k.val).1 := by
+  rw [← (w.bfzQuiver A s hs hA).weight_row, weight_bfzQuiver, bfzExchangeableEmb_apply]
 
-theorem fullMatrix_bfzQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
+theorem fullMatrix_bfzQuiver (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzQuiver A s hs hA).fullMatrix = (w.bfzFrozenQuiver A s hs hA).fullMatrix := by
   rw [bfzQuiver, WeightedIceQuiver.fullMatrix_defrost]
 
 @[simp]
-theorem bfzQuiver_nil_fullMatrix (A : Matrix I I ℤ) (s : I → ℤ)
+theorem fullMatrix_bfzQuiver_nil (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ)
     (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
-    (([] : List (I ⊕ I)).bfzQuiver A s hs hA).fullMatrix = 0 := by
-  simp [fullMatrix_bfzQuiver, fullMatrix_bfzFrozenQuiver]
+    (([] : List (Fin r × Bool)).bfzQuiver A s hs hA).fullMatrix = 0 := by
+  rw [fullMatrix_bfzQuiver, fullMatrix_bfzFrozenQuiver]
+  simp
 
 /-- Closed-form matrix entry of `Q(w)` between vertices of the same colour. -/
-theorem bfzQuiver_matrix_same_color (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (hc : u.fst = v.val.fst) :
+theorem matrix_bfzQuiver_same_color (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
+    {u : Fin (r + w.length)} {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (hc : (bfzLetter w u).1 = (bfzLetter w v.val).1) :
     (w.bfzQuiver A s hs hA).matrix u v =
-      if h1 : (v.val.snd : ℕ) = (u.snd : ℕ) + 1 then
-        if w[w.bfzColorPos v.val.fst ⟨u.snd, by have := v.property.2; omega⟩].isLeft
-          then 1 else -1
-      else if h2 : (u.snd : ℕ) = (v.val.snd : ℕ) + 1 then
-        -(if w[w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩].isLeft then 1 else -1)
+      if bfzSuccessor w u = v.val then
+        if (bfzLetter w v.val).2 then 1 else -1
+      else if bfzSuccessor w v.val = u then
+        -(if (bfzLetter w u).2 then 1 else -1)
       else 0 := by
   apply Int.cast_injective (α := ℚ)
-  rw [← WeightedIceQuiver.fullMatrix_apply_col, bfzMutableEmb_apply, fullMatrix_bfzQuiver,
+  rw [← WeightedIceQuiver.fullMatrix_apply_col, bfzExchangeableEmb_apply, fullMatrix_bfzQuiver,
     fullMatrix_bfzFrozenQuiver_same_color w A s hs hA hc]
   split_ifs <;> simp
 
 /-- Closed-form equation for twice an entry of `Q(w)` between vertices of distinct colours. -/
-theorem two_mul_bfzQuiver_matrix_diff_color (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
+theorem two_mul_matrix_bfzQuiver_diff_color (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) {u : Fin (r + w.length)}
+    {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
     2 * (w.bfzQuiver A s hs hA).matrix u v =
-      let L := w.bfzIntervalLo u
-      let H := w.bfzIntervalHi u
-      let mLo := w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩
-      let mHi := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
-      ((if L ≤ (mLo : ℕ) ∧ (mLo : ℕ) < H then (if w[mLo].isLeft then 1 else -1) else 0) +
-        (if L ≤ (mHi : ℕ) ∧ (mHi : ℕ) < H then -(if w[mHi].isLeft then 1 else -1) else 0) +
-        (if h : 0 < (u.snd : ℕ) then
-          if (mLo : ℕ) + 1 < L ∧ L ≤ (mHi : ℕ) then
-            -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1)
-          else 0 else 0) +
-        (if h : (u.snd : ℕ) < w.bfzColorCount u.fst then
-          if (mLo : ℕ) < H ∧ H < (mHi : ℕ) then
-            (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1)
-          else 0 else 0)) * A v.val.fst u.fst := by
+      bfzCrossNum w u v * A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
   have hq : ((w.bfzQuiver A s hs hA).matrix u v : ℚ) =
-      ((bfzCrossNum w u v / 2 : ℤ) : ℚ) * A v.val.fst u.fst := by
-    rw [← WeightedIceQuiver.fullMatrix_apply_col, bfzMutableEmb_apply, fullMatrix_bfzQuiver,
+      ((bfzCrossNum w u v / 2 : ℤ) : ℚ) * A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
+    rw [← WeightedIceQuiver.fullMatrix_apply_col, bfzExchangeableEmb_apply, fullMatrix_bfzQuiver,
       fullMatrix_bfzFrozenQuiver_diff_color w A s hs hA huv]
-  have hz : (w.bfzQuiver A s hs hA).matrix u v = (bfzCrossNum w u v / 2) * A v.val.fst u.fst :=
+  have hz : (w.bfzQuiver A s hs hA).matrix u v =
+      (bfzCrossNum w u v / 2) * A (bfzLetter w v.val).1 (bfzLetter w u).1 :=
     Int.cast_injective (α := ℚ) (by simpa using hq)
   rw [hz, ← mul_assoc, Int.mul_ediv_cancel' (two_dvd_bfzCrossNum w huv)]
-  rfl
 
 /-- Closed-form matrix entry of `Q(w)` between vertices of distinct colours. -/
-theorem bfzQuiver_matrix_diff_color (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
-    {u : w.BFZVertex} {v : w.BFZMutable} (huv : u.fst ≠ v.val.fst) :
+theorem matrix_bfzQuiver_diff_color (w : List (Fin r × Bool)) (A : Matrix (Fin r) (Fin r) ℤ)
+    (s : Fin r → ℤ) (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j)
+    {u : Fin (r + w.length)} {v : {k : Fin (r + w.length) // IsBfzExchangeable w k}}
+    (huv : (bfzLetter w u).1 ≠ (bfzLetter w v.val).1) :
     (w.bfzQuiver A s hs hA).matrix u v =
-      (let L := w.bfzIntervalLo u
-      let H := w.bfzIntervalHi u
-      let mLo := w.bfzColorPos v.val.fst ⟨(v.val.snd : ℕ) - 1, by have := v.property.2; omega⟩
-      let mHi := w.bfzColorPos v.val.fst ⟨v.val.snd, v.property.2⟩
-      ((if L ≤ (mLo : ℕ) ∧ (mLo : ℕ) < H then (if w[mLo].isLeft then 1 else -1) else 0) +
-        (if L ≤ (mHi : ℕ) ∧ (mHi : ℕ) < H then -(if w[mHi].isLeft then 1 else -1) else 0) +
-        (if h : 0 < (u.snd : ℕ) then
-          if (mLo : ℕ) + 1 < L ∧ L ≤ (mHi : ℕ) then
-            -(if w[w.bfzColorPos u.fst ⟨(u.snd : ℕ) - 1, by omega⟩].isLeft then 1 else -1)
-          else 0 else 0) +
-        (if h : (u.snd : ℕ) < w.bfzColorCount u.fst then
-          if (mLo : ℕ) < H ∧ H < (mHi : ℕ) then
-            (if w[w.bfzColorPos u.fst ⟨u.snd, h⟩].isLeft then 1 else -1)
-          else 0 else 0)) / 2) * A v.val.fst u.fst := by
-  have h := two_mul_bfzQuiver_matrix_diff_color w A s hs hA huv
-  have hdvd := two_dvd_bfzCrossNum w huv
-  change 2 * (w.bfzQuiver A s hs hA).matrix u v = bfzCrossNum w u v * A v.val.fst u.fst at h
-  rw [← Int.mul_ediv_cancel' hdvd, mul_assoc] at h
+      (bfzCrossNum w u v / 2) * A (bfzLetter w v.val).1 (bfzLetter w u).1 := by
+  have h := two_mul_matrix_bfzQuiver_diff_color w A s hs hA huv
+  rw [← Int.mul_ediv_cancel' (two_dvd_bfzCrossNum w huv), mul_assoc] at h
   exact mul_left_cancel₀ (by decide : (2 : ℤ) ≠ 0) h
 
 end ClosedFormAndDefrost
 
 section Reindex
 
-variable {I I' : Type*} [DecidableEq I] [DecidableEq I']
+variable {r : ℕ}
+
+/-- Relabelling vertex positions `Fin (r + w.length)` along a colour permutation `e`, permuting
+negative-prefix positions by `rev ∘ e ∘ rev` and keeping word positions fixed. -/
+@[expose] def bfzVertexCongr (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool)) :
+    Fin (r + w.length) ≃ Fin (r + (w.map (Prod.map e id)).length) where
+  toFun k :=
+    if h : (k : ℕ) < r then (e (⟨k, h⟩ : Fin r).rev).rev.castAdd (w.map (Prod.map e id)).length
+    else (⟨(k : ℕ) - r, by simp only [List.length_map]; omega⟩ :
+      Fin (w.map (Prod.map e id)).length).natAdd r
+  invFun k :=
+    if h : (k : ℕ) < r then (e.symm (⟨k, h⟩ : Fin r).rev).rev.castAdd w.length
+    else (⟨(k : ℕ) - r, by
+      have hk : (k : ℕ) < r + (w.map (Prod.map e id)).length := k.isLt
+      simp only [List.length_map] at hk
+      omega⟩ : Fin w.length).natAdd r
+  left_inv k := by
+    by_cases h : (k : ℕ) < r
+    · simp only [h, ↓reduceDIte, Fin.val_castAdd, Fin.isLt, Fin.eta, Fin.rev_rev,
+        Equiv.symm_apply_apply]
+      exact Fin.ext rfl
+    · simp only [h, ↓reduceDIte]
+      have h' : ¬ r + ((k : ℕ) - r) < r := by omega
+      simp only [Fin.val_natAdd, h', ↓reduceDIte]
+      exact Fin.ext (by simp; omega)
+  right_inv k := by
+    by_cases h : (k : ℕ) < r
+    · simp only [h, ↓reduceDIte, Fin.val_castAdd, Fin.isLt, Fin.eta, Fin.rev_rev,
+        Equiv.apply_symm_apply]
+      exact Fin.ext rfl
+    · simp only [h, ↓reduceDIte]
+      have h' : ¬ r + ((k : ℕ) - r) < r := by omega
+      simp only [Fin.val_natAdd, h', ↓reduceDIte]
+      exact Fin.ext (by simp; omega)
 
 @[simp]
-theorem bfzColorCount_map_sumMap (e : I ≃ I') (w : List (I ⊕ I)) (j : I') :
-    (w.map (Sum.map e e)).bfzColorCount j = w.bfzColorCount (e.symm j) := by
-  induction w with
-  | nil => simp
-  | cons l w ih =>
-    rcases l with a | a <;>
-      simp [bfzColorCount_cons, ih, ← e.eq_symm_apply] <;> rfl
-
-/-- Relabelling vertex sets of `Q(w)` along a colour bijection `e : I ≃ I'`. -/
-@[expose] def bfzVertexCongr (e : I ≃ I') (w : List (I ⊕ I)) :
-    w.BFZVertex ≃ (w.map (Sum.map e e)).BFZVertex where
-  toFun v := ⟨e v.fst, Fin.cast (by simp) v.snd⟩
-  invFun v := ⟨e.symm v.fst, Fin.cast (by simp) v.snd⟩
-  left_inv v := bfzVertex_ext (e.symm_apply_apply _) rfl
-  right_inv v := bfzVertex_ext (e.apply_symm_apply _) rfl
+theorem bfzVertexCongr_castAdd (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool)) (i : Fin r) :
+    bfzVertexCongr e w (i.castAdd w.length) =
+      (e i.rev).rev.castAdd (w.map (Prod.map e id)).length := by
+  simp [bfzVertexCongr, i.isLt]
 
 @[simp]
-theorem bfzVertexCongr_apply (e : I ≃ I') (w : List (I ⊕ I)) (v : w.BFZVertex) :
-    (bfzVertexCongr e w v).fst = e v.fst ∧ ((bfzVertexCongr e w v).snd : ℕ) = v.snd :=
-  ⟨rfl, rfl⟩
+theorem bfzVertexCongr_natAdd (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    (m : Fin w.length) :
+    bfzVertexCongr e w (m.natAdd r) =
+      (m.cast (List.length_map _).symm).natAdd r := by
+  have h : ¬ r + (m : ℕ) < r := by omega
+  exact Fin.ext (by simp [bfzVertexCongr, h])
 
 @[simp]
-theorem bfzVertexCongr_symm_apply (e : I ≃ I') (w : List (I ⊕ I))
-    (v : (w.map (Sum.map e e)).BFZVertex) :
-    ((bfzVertexCongr e w).symm v).fst = e.symm v.fst ∧
-      (((bfzVertexCongr e w).symm v).snd : ℕ) = v.snd :=
-  ⟨rfl, rfl⟩
+theorem bfzLetter_bfzVertexCongr (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    (k : Fin (r + w.length)) :
+    bfzLetter (w.map (Prod.map e id)) (bfzVertexCongr e w k) =
+      Prod.map e id (bfzLetter w k) := by
+  by_cases h : (k : ℕ) < r
+  · have hk : k = (⟨k, h⟩ : Fin r).castAdd w.length := Fin.ext rfl
+    rw [hk, bfzVertexCongr_castAdd, bfzLetter_castAdd, bfzLetter_castAdd, Fin.rev_rev]
+    rfl
+  · have hk : k = (⟨(k : ℕ) - r, by omega⟩ : Fin w.length).natAdd r := Fin.ext (by dsimp; omega)
+    rw [hk, bfzVertexCongr_natAdd, bfzLetter_natAdd, bfzLetter_natAdd]
+    simp [List.get_eq_getElem]
 
-/-- Relabelling mutable vertices of `Q(w)` along a colour bijection `e : I ≃ I'`. -/
-@[expose] def bfzMutableCongr (e : I ≃ I') (w : List (I ⊕ I)) :
-    w.BFZMutable ≃ (w.map (Sum.map e e)).BFZMutable where
+private theorem bfzVertexCongr_lt_of_word (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    {k l : Fin (r + w.length)} (hl : r ≤ (l : ℕ)) :
+    bfzVertexCongr e w k < bfzVertexCongr e w l ↔ k < l := by
+  have hnl : ¬ (l : ℕ) < r := not_lt.mpr hl
+  by_cases hk : (k : ℕ) < r
+  · have hkl : k < l := Fin.lt_def.mpr (lt_of_lt_of_le hk hl)
+    have hlt : bfzVertexCongr e w k < bfzVertexCongr e w l := by
+      rw [Fin.lt_def]
+      dsimp only [bfzVertexCongr, Equiv.coe_fn_mk]
+      split_ifs
+      simp only [Fin.val_castAdd, Fin.val_natAdd]
+      exact lt_of_lt_of_le (Fin.isLt _) (Nat.le_add_right r _)
+    exact iff_of_true hlt hkl
+  · rw [Fin.lt_def, Fin.lt_def]
+    dsimp only [bfzVertexCongr, Equiv.coe_fn_mk]
+    split_ifs
+    simp only [Fin.val_natAdd]
+    omega
+
+private theorem bfzVertexCongr_le_word_iff (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    {k : Fin (r + w.length)} :
+    r ≤ (bfzVertexCongr e w k : ℕ) ↔ r ≤ (k : ℕ) := by
+  by_cases hk : (k : ℕ) < r
+  · have hlt : (bfzVertexCongr e w k : ℕ) < r := by
+      dsimp only [bfzVertexCongr, Equiv.coe_fn_mk]
+      split_ifs
+      rw [Fin.val_castAdd]
+      exact Fin.isLt _
+    omega
+  · dsimp only [bfzVertexCongr, Equiv.coe_fn_mk]
+    split_ifs
+    rw [Fin.val_natAdd]
+    omega
+
+private theorem bfzVertexCongr_symm_ge_word (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    {k : Fin (r + (w.map (Prod.map e id)).length)} (hk : r ≤ (k : ℕ)) :
+    r ≤ ((bfzVertexCongr e w).symm k : ℕ) := by
+  rw [← bfzVertexCongr_le_word_iff e w, Equiv.apply_symm_apply]
+  exact hk
+
+/-- Relabelling exchangeable positions of `w` along a colour permutation `e`. -/
+@[expose] def bfzExchangeableCongr (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool)) :
+    {k : Fin (r + w.length) // IsBfzExchangeable w k} ≃
+      {k : Fin (r + (w.map (Prod.map e id)).length) //
+        IsBfzExchangeable (w.map (Prod.map e id)) k} where
   toFun k := ⟨bfzVertexCongr e w k.val, by
-    simpa [IsBFZMutable] using k.property⟩
+    obtain ⟨hk1, l, hkl, hcol⟩ := (isBfzExchangeable_iff w k.val).mp k.property
+    rw [isBfzExchangeable_iff]
+    refine ⟨(bfzVertexCongr_le_word_iff e w).mpr hk1, bfzVertexCongr e w l, ?_, ?_⟩
+    · exact (bfzVertexCongr_lt_of_word e w (le_trans hk1 (le_of_lt hkl))).mpr hkl
+    · simp [hcol]⟩
   invFun k := ⟨(bfzVertexCongr e w).symm k.val, by
-    simpa [IsBFZMutable] using k.property⟩
+    obtain ⟨hk1, l', hl', hcol'⟩ := (isBfzExchangeable_iff (w.map (Prod.map e id)) k.val).mp
+      k.property
+    rw [isBfzExchangeable_iff]
+    refine ⟨bfzVertexCongr_symm_ge_word e w hk1, (bfzVertexCongr e w).symm l', ?_, ?_⟩
+    · have hl_ge : r ≤ ((bfzVertexCongr e w).symm l' : ℕ) :=
+        bfzVertexCongr_symm_ge_word e w (le_trans hk1 (le_of_lt hl'))
+      exact (bfzVertexCongr_lt_of_word e w hl_ge).mp (by simpa using hl')
+    · apply e.injective
+      have hk_l := congrArg Prod.fst
+        (bfzLetter_bfzVertexCongr e w ((bfzVertexCongr e w).symm k.val))
+      have hl_l := congrArg Prod.fst (bfzLetter_bfzVertexCongr e w ((bfzVertexCongr e w).symm l'))
+      rw [Equiv.apply_symm_apply] at hk_l hl_l
+      exact hl_l.symm.trans (hcol'.trans hk_l)⟩
   left_inv k := Subtype.ext ((bfzVertexCongr e w).left_inv k.val)
   right_inv k := Subtype.ext ((bfzVertexCongr e w).right_inv k.val)
 
-@[simp]
-theorem bfzMutableCongr_val (e : I ≃ I') (w : List (I ⊕ I)) (k : w.BFZMutable) :
-    (bfzMutableCongr e w k).val = bfzVertexCongr e w k.val :=
-  rfl
+private theorem bfzFactorEmb_bfzVertexCongr_aux (e : Equiv.Perm (Fin r))
+    (w : List (Fin r × Bool)) (m : Fin w.length) (i : Fin r)
+    {l : Fin (r + w.length)}
+    (hl_lt : bfzVertexCongr e w (bfzLastOccurrenceBefore w i m) < bfzVertexCongr e w l)
+    (hlm : l < m.natAdd r) (hlcol : (bfzLetter w l).1 = i) : False := by
+  have hul : bfzLastOccurrenceBefore w i m < l := by
+    by_contra hge
+    have hle := not_lt.mp hge
+    by_cases hur : (bfzLastOccurrenceBefore w i m : ℕ) < r
+    · have hlr : (l : ℕ) < r := lt_of_le_of_lt (Fin.le_def.mp hle) hur
+      have hl_eq : l = i.rev.castAdd w.length := (bfzLetter_fst_eq_iff_of_lt w i hlr).mp hlcol
+      have hu_eq : bfzLastOccurrenceBefore w i m = i.rev.castAdd w.length :=
+        (bfzLetter_fst_eq_iff_of_lt w i hur).mp (bfzLetter_bfzLastOccurrenceBefore_fst w i m)
+      exact hl_lt.ne (congrArg (bfzVertexCongr e w) (hu_eq.trans hl_eq.symm))
+    · rcases eq_or_lt_of_le hle with hEq | hLt
+      · exact hl_lt.ne (congrArg (bfzVertexCongr e w) hEq.symm)
+      · exact not_lt_of_gt ((bfzVertexCongr_lt_of_word e w (not_lt.mp hur)).mpr hLt) hl_lt
+  have hs := bfzSuccessor_le w hul (hlcol.trans (bfzLetter_bfzLastOccurrenceBefore_fst w i m).symm)
+  have hsucc := ((bfzFactorEmb_inl_eq_iff w m i _).mp rfl).2.2
+  exact not_lt_of_ge (WithTop.coe_le_coe.mp (le_trans hsucc hs)) hlm
 
-private theorem bfzElementaryMatrix_map_letter (A : Matrix I I ℤ) (e : I ≃ I') (l : I ⊕ I) :
-    (bfzElementaryMatrix (A.submatrix e.symm e.symm) (Sum.map e e l)).submatrix
-        (Sum.map e id) (Sum.map e id) = bfzElementaryMatrix A l := by
+private theorem bfzFactorEmb_bfzVertexCongr (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    (m : Fin w.length) (x : Fin r ⊕ Unit) :
+    bfzVertexCongr e w (w.bfzFactorEmb m x) =
+      (w.map (Prod.map e id)).bfzFactorEmb (m.cast (List.length_map _).symm)
+        (Equiv.sumCongr e (Equiv.refl Unit) x) := by
+  rcases x with i | ⟨⟨⟩⟩
+  · symm
+    rw [Equiv.sumCongr_apply, Sum.map_inl, bfzFactorEmb_inl_eq_iff]
+    have hmn : ((m.cast (List.length_map _).symm).natAdd r) =
+        bfzVertexCongr e w (m.natAdd r) := (bfzVertexCongr_natAdd e w m).symm
+    refine ⟨by simp, ?_, ?_⟩
+    · rw [hmn]
+      exact (bfzVertexCongr_lt_of_word e w (by simp)).mpr (bfzLastOccurrenceBefore_lt w i m)
+    · rw [hmn]
+      by_contra hlt2
+      obtain ⟨l', hl', hlm'⟩ := WithTop.lt_iff_exists_coe.mp (not_le.mp hlt2)
+      obtain ⟨l, rfl⟩ := (bfzVertexCongr e w).surjective l'
+      obtain ⟨hul, hcol'⟩ := lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq _ hl'
+      have hlm : l < m.natAdd r := (bfzVertexCongr_lt_of_word e w (by simp)).mp
+        (WithTop.coe_lt_coe.mp hlm')
+      have hlcol : (bfzLetter w l).1 = i := e.injective (by simpa using hcol')
+      exact bfzFactorEmb_bfzVertexCongr_aux e w m i hul hlm hlcol
+  · simp
+
+private theorem bfzElementaryMatrix_map_letter (A : Matrix (Fin r) (Fin r) ℤ)
+    (e : Equiv.Perm (Fin r)) (l : Fin r × Bool) :
+    (bfzElementaryMatrix (A.submatrix e.symm e.symm) (Prod.map e id l)).submatrix
+        (Equiv.sumCongr e (Equiv.refl Unit)) (Equiv.sumCongr e (Equiv.refl Unit)) =
+      bfzElementaryMatrix A l := by
   ext u v
-  rcases l with i | i <;> rcases u with a | ⟨⟩ <;> rcases v with b | ⟨⟩ <;>
+  rcases l with ⟨i, b⟩
+  rcases u with a | ⟨⟩ <;> rcases v with c | ⟨⟩ <;>
     simp [bfzElementaryMatrix, e.apply_eq_iff_eq]
 
-private theorem extendByZero_equiv_apply {α α' β β' : Type*} (M : Matrix α α ℚ)
-    (N : Matrix α' α' ℚ) (f : α ↪ β) (g : α' ↪ β') (e₀ : α ≃ α') (e₁ : β ≃ β')
-    (hcomp : ∀ x, g (e₀ x) = e₁ (f x)) (hM : ∀ x y, N (e₀ x) (e₀ y) = M x y)
-    (u v : β') :
-    M.extendByZero f f (e₁.symm u) (e₁.symm v) = N.extendByZero g g u v := by
-  by_cases hu : ∃ x, g (e₀ x) = u
-  · obtain ⟨x, rfl⟩ := hu
-    by_cases hv : ∃ y, g (e₀ y) = v
-    · obtain ⟨y, rfl⟩ := hv
-      conv_lhs => rw [hcomp x, hcomp y, e₁.symm_apply_apply, e₁.symm_apply_apply]
-      rw [Matrix.extendByZero_apply, Matrix.extendByZero_apply, hM x y]
-    · have hv1 : e₁.symm v ∉ Set.range f := fun ⟨y, hy⟩ ↦
-        hv ⟨y, by rw [hcomp y, hy, e₁.apply_symm_apply]⟩
-      have hv2 : v ∉ Set.range g := fun ⟨y, hy⟩ ↦ hv ⟨e₀.symm y, by simpa using hy⟩
-      rw [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hv1,
-        Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hv2]
-  · have hu1 : e₁.symm u ∉ Set.range f := fun ⟨x, hx⟩ ↦
-      hu ⟨x, by rw [hcomp x, hx, e₁.apply_symm_apply]⟩
-    have hu2 : u ∉ Set.range g := fun ⟨x, hx⟩ ↦ hu ⟨e₀.symm x, by simpa using hx⟩
-    rw [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hu1,
-      Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hu2]
+/-- Compatibility of `bfzVertexCongr` and `bfzExchangeableCongr` with `bfzExchangeableEmb`. -/
+theorem bfzVertexCongr_bfzExchangeableEmb (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    (k : {k : Fin (r + w.length) // IsBfzExchangeable w k}) :
+    bfzVertexCongr e w (w.bfzExchangeableEmb k) =
+      (w.map (Prod.map e id)).bfzExchangeableEmb (bfzExchangeableCongr e w k) :=
+  rfl
 
-/-- Reindexing `Q(w)` along a colour bijection `e : I ≃ I'` identifies it with the BFZ quiver of
-the mapped word `w.map (Sum.map e e)`. -/
-theorem bfzQuiver_reindex (e : I ≃ I') (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hA : ∀ i j, s i * A j i = s j * A i j) :
-    WeightedIceQuiver.reindex (bfzVertexCongr e w) (bfzMutableCongr e w)
-        (fun k ↦ by simp [bfzMutableEmb_apply]) (w.bfzQuiver A s hs hA) =
-      (w.map (Sum.map e e)).bfzQuiver (A.submatrix e.symm e.symm) (s ∘ e.symm)
+/-- Reindexing `Q(w)` along a simple-index permutation `e` identifies it with the BFZ quiver of
+the mapped word `w.map (Prod.map e id)`. -/
+theorem reindex_bfzQuiver (e : Equiv.Perm (Fin r)) (w : List (Fin r × Bool))
+    (A : Matrix (Fin r) (Fin r) ℤ) (s : Fin r → ℤ) (hs : ∀ i, 0 < s i)
+    (hA : ∀ i j, s i * A j i = s j * A i j) :
+    WeightedIceQuiver.reindex (bfzVertexCongr e w) (bfzExchangeableCongr e w)
+        (bfzVertexCongr_bfzExchangeableEmb e w) (w.bfzQuiver A s hs hA) =
+      (w.map (Prod.map e id)).bfzQuiver (A.submatrix e.symm e.symm) (s ∘ e.symm)
         (fun j ↦ hs (e.symm j)) (fun i j ↦ hA (e.symm i) (e.symm j)) := by
   apply WeightedIceQuiver.ext_weight_fullMatrix
   · ext v
+    obtain ⟨u, rfl⟩ := (bfzVertexCongr e w).surjective v
     simp [Function.comp_def]
-  · have hM1 := fullMatrix_bfzQuiver w A s hs hA
-    have hM2 := fullMatrix_bfzQuiver (w.map (Sum.map e e)) (A.submatrix e.symm e.symm)
+  · have hL := fullMatrix_bfzQuiver w A s hs hA
+    have hR := fullMatrix_bfzQuiver (w.map (Prod.map e id)) (A.submatrix e.symm e.symm)
       (s ∘ e.symm) (fun j ↦ hs (e.symm j)) (fun i j ↦ hA (e.symm i) (e.symm j))
-    have hF2 := fullMatrix_bfzFrozenQuiver (w.map (Sum.map e e)) (A.submatrix e.symm e.symm)
+    have hR2 := fullMatrix_bfzFrozenQuiver (w.map (Prod.map e id)) (A.submatrix e.symm e.symm)
       (s ∘ e.symm) (fun j ↦ hs (e.symm j)) (fun i j ↦ hA (e.symm i) (e.symm j))
-    rw [WeightedIceQuiver.fullMatrix_reindex, hM1, hM2, fullMatrix_bfzFrozenQuiver, hF2]
-    ext u v
+    rw [WeightedIceQuiver.fullMatrix_reindex, hL, hR, fullMatrix_bfzFrozenQuiver, hR2]
+    ext x y
     simp only [Matrix.submatrix_apply, Matrix.sum_apply]
-    refine Fintype.sum_equiv (finCongr (by simp)) _ _ fun m ↦ ?_
-    let eU : (I ⊕ Unit) ≃ (I' ⊕ Unit) := Equiv.sumCongr e (Equiv.refl Unit)
-    refine extendByZero_equiv_apply _ _ _ _ eU (bfzVertexCongr e w) (fun x ↦ ?_) (fun x y ↦ ?_) u v
-    · rcases x with j | ⟨⟨⟩⟩
-      · have he : eU (.inl j) = .inl (e j) := rfl
-        rw [he]
-        apply bfzVertex_ext <;> simp [← List.map_take]
-      · have he : eU (.inr ()) = .inr () := rfl
-        rw [he]
-        have hw : Sum.elim id id (w.map (Sum.map e e))[(m : ℕ)] =
-            e (Sum.elim id id w[(m : ℕ)]) := by
-          simp only [List.getElem_map]
-          rcases w[(m : ℕ)] with a | a <;> rfl
-        apply bfzVertex_ext
-        · simpa [Fin.getElem_fin] using hw
-        · simp [← List.map_take, -List.getElem_map, hw]
-    · have h1 := congrFun (congrFun (bfzElementaryMatrix_map_letter A e w[m]) x) y
-      simpa [eU, List.getElem_map, Fin.getElem_fin] using h1
+    refine Fintype.sum_equiv (finCongr (List.length_map _).symm) _ _ fun m ↦ ?_
+    let eU := Equiv.sumCongr e (Equiv.refl Unit)
+    have hcomp : (w.bfzFactorEmb m).trans (bfzVertexCongr e w).toEmbedding =
+        eU.toEmbedding.trans ((w.map (Prod.map e id)).bfzFactorEmb
+          (m.cast (List.length_map _).symm)) :=
+      Function.Embedding.ext fun z ↦ bfzFactorEmb_bfzVertexCongr e w m z
+    have hM : ((bfzElementaryMatrix A w[(m : ℕ)]).extendByZero
+          (w.bfzFactorEmb m) (w.bfzFactorEmb m)).submatrix
+          (bfzVertexCongr e w).symm (bfzVertexCongr e w).symm =
+        (bfzElementaryMatrix (A.submatrix e.symm e.symm)
+          (w.map (Prod.map e id))[((m.cast (List.length_map _).symm : Fin _) : ℕ)]).extendByZero
+          ((w.map (Prod.map e id)).bfzFactorEmb (m.cast (List.length_map _).symm))
+          ((w.map (Prod.map e id)).bfzFactorEmb (m.cast (List.length_map _).symm)) := by
+      rw [Matrix.submatrix_extendByZero_equiv, hcomp, ← Matrix.extendByZero_submatrix_equiv,
+        ← bfzElementaryMatrix_map_letter A e w[(m : ℕ)], Matrix.submatrix_submatrix,
+        Equiv.self_comp_symm, Matrix.submatrix_id_id, List.getElem_map]
+      rfl
+    exact congrFun (congrFun hM x) y
 
 end Reindex
 

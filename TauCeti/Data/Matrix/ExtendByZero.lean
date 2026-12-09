@@ -120,6 +120,28 @@ theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n'
     congrFun ((er.prodMap ec).injective.extend_comp (er'.prodMap ec').injective
       (fun p ↦ M p.1 p.2) (0 : m'' × n'' → R)).symm (i, j)
 
+omit er ec in
+/-- Extending by zero along equivalences is reindexing by the inverse equivalences. -/
+@[simp]
+theorem extendByZero_equiv (em : m ≃ m') (en : n ≃ n') :
+    M.extendByZero em.toEmbedding en.toEmbedding = M.submatrix em.symm en.symm := by
+  ext i j
+  simpa using M.extendByZero_apply em.toEmbedding en.toEmbedding (em.symm i) (en.symm j)
+
+/-- Relabelling a zero-extended matrix by equivalences composes the embeddings. -/
+theorem submatrix_extendByZero_equiv {m'' n'' : Type*} (em' : m' ≃ m'') (en' : n' ≃ n'') :
+    (M.extendByZero er ec).submatrix em'.symm en'.symm =
+      M.extendByZero (er.trans em'.toEmbedding) (ec.trans en'.toEmbedding) := by
+  rw [← extendByZero_equiv, extendByZero_extendByZero]
+
+omit er ec in
+/-- Extending a relabelled matrix by zero composes the equivalences with the embeddings. -/
+theorem extendByZero_submatrix_equiv {m₀ n₀ : Type*} (em : m ≃ m₀) (en : n ≃ n₀)
+    (er' : m₀ ↪ m') (ec' : n₀ ↪ n') :
+    (M.submatrix em.symm en.symm).extendByZero er' ec' =
+      M.extendByZero (em.toEmbedding.trans er') (en.toEmbedding.trans ec') := by
+  rw [← extendByZero_equiv, extendByZero_extendByZero]
+
 /-- Extension by zero preserves addition without requiring associativity or commutativity. -/
 @[simp]
 theorem extendByZero_add {S : Type*} [AddZeroClass S] (M N : Matrix m n S) :

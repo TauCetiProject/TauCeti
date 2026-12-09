@@ -278,21 +278,18 @@ private theorem fullMatrix_mutation_amalgamate_apply [DecidableEq A] [DecidableE
       (amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs hw').fullMatrix i j := by
   classical
   set m := e a (row a k)
+  rw [fullMatrix_amalgamate_update_mutation row e hd q s hs a k i j hw',
+    fullMatrix_mutation_apply, amalgamateRow_apply]
   set R : Matrix J J ℚ := ∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b)
   have hM (u v : J) : (amalgamate row e hd q s hs hw).fullMatrix u v =
       (q a).fullMatrix.extendByZero (e a) (e a) u v + R u v := by
     rw [fullMatrix_amalgamate, ← Finset.add_sum_erase _ _ (Finset.mem_univ a), Matrix.add_apply]
-  rw [fullMatrix_amalgamate_update_mutation row e hd q s hs a k i j hw',
-    fullMatrix_mutation_apply, amalgamateRow_apply]
   by_cases him : i = m ∨ j = m
   · have hRij : R i j = 0 := by
       rcases him with rfl | rfl
       · exact sum_erase_fullMatrix_extendByZero_row row e hd q a k j
       · exact sum_erase_fullMatrix_extendByZero_col row e hd q a i k
-    rw [ite_eq_left him, hM i j, hRij, add_zero]
-    have hRij' : (∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b)) i j = 0 :=
-      hRij
-    rw [hRij', add_zero]
+    rw [ite_eq_left him, hM i j, hRij, add_zero, add_zero]
     by_cases hi : i ∈ Set.range (e a) <;> by_cases hj : j ∈ Set.range (e a)
     · obtain ⟨i', rfl⟩ := hi
       obtain ⟨j', rfl⟩ := hj
@@ -329,6 +326,65 @@ theorem mutation_amalgamate [DecidableEq A] [DecidableEq J] (a : A) [DecidableEq
   apply ext_weight_fullMatrix (by simp)
   ext i j
   exact fullMatrix_mutation_amalgamate_apply row e hd q s hs hw a k i j _
+
+/-- Mutating an amalgamated quiver at a mutable vertex of factor `a` leaves every full-matrix
+row outside the image of factor `a` unchanged. -/
+theorem fullMatrix_mutation_amalgamate_apply_of_notMem_range_row [DecidableEq J]
+    (a : A) (k : K a) {i : J} (hi : i ∉ Set.range (e a)) (j : J) :
+    ((amalgamate row e hd q s hs hw).mutation ⟨a, k⟩).fullMatrix i j =
+      (amalgamate row e hd q s hs hw).fullMatrix i j := by
+  have him : i ≠ amalgamateRow row e hd ⟨a, k⟩ := fun h ↦ hi ⟨row a k, h.symm⟩
+  have him_zero : (amalgamate row e hd q s hs hw).fullMatrix
+      i (amalgamateRow row e hd ⟨a, k⟩) = 0 := by
+    rw [amalgamateRow_apply]
+    exact fullMatrix_amalgamate_apply_col_of_notMem_range row e hd q s hs hw a hi k
+  rw [fullMatrix_mutation_apply]
+  by_cases hj : j = amalgamateRow row e hd ⟨a, k⟩
+  · rw [ite_eq_left (Or.inr hj), hj, him_zero, neg_zero]
+  · rw [ite_eq_right (not_or.mpr ⟨him, hj⟩), him_zero]
+    simp
+
+/-- Mutating an amalgamated quiver at a mutable vertex of factor `a` leaves every full-matrix
+column outside the image of factor `a` unchanged. -/
+theorem fullMatrix_mutation_amalgamate_apply_of_notMem_range_col [DecidableEq J]
+    (a : A) (k : K a) (i : J) {j : J} (hj : j ∉ Set.range (e a)) :
+    ((amalgamate row e hd q s hs hw).mutation ⟨a, k⟩).fullMatrix i j =
+      (amalgamate row e hd q s hs hw).fullMatrix i j := by
+  have hjm : j ≠ amalgamateRow row e hd ⟨a, k⟩ := fun h ↦ hj ⟨row a k, h.symm⟩
+  have hmj_zero : (amalgamate row e hd q s hs hw).fullMatrix
+      (amalgamateRow row e hd ⟨a, k⟩) j = 0 := by
+    rw [amalgamateRow_apply]
+    exact fullMatrix_amalgamate_apply_row_of_notMem_range row e hd q s hs hw a k hj
+  rw [fullMatrix_mutation_apply]
+  by_cases hi : i = amalgamateRow row e hd ⟨a, k⟩
+  · rw [ite_eq_left (Or.inl hi), hi, hmj_zero, neg_zero]
+  · rw [ite_eq_right (not_or.mpr ⟨hi, hjm⟩), hmj_zero]
+    simp
+
+/-- Mutating a defrosted amalgamation at a mutable vertex of factor `a` equals mutating factor
+`a` before amalgamating and defrosting the same vertices. -/
+theorem mutation_defrost_amalgamate [DecidableEq A] [DecidableEq J]
+    {K' : Type*} (sub : (Σ a, K a) ↪ K') (row' : K' ↪ J)
+    (hrow : ∀ p, row' (sub p) = amalgamateRow row e hd p)
+    (hint : ∀ k', k' ∉ Set.range sub → (amalgamate row e hd q s hs hw).IsIntegralAt (row' k'))
+    (a : A) [DecidableEq (I a)] (k : K a) :
+    ((amalgamate row e hd q s hs hw).defrost sub row' hrow hint).mutation (sub ⟨a, k⟩) =
+      (amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs
+        (fun b i ↦ by
+          by_cases hba : b = a
+          · subst hba
+            simp [hw]
+          · simp [hba, hw])).defrost
+        sub row' hrow
+        (fun k' hk' ↦ by
+          have hmut := mutation_amalgamate row e hd q s hs hw a k
+          have hl := (amalgamate row e hd q s hs hw).isIntegralAt_mutation_iff ⟨a, k⟩
+            (i := row' k')
+          rw [hmut] at hl
+          exact hl.mpr (hint k' hk')) := by
+  rw [← defrost_mutation]
+  congr 1
+  exact mutation_amalgamate row e hd q s hs hw a k
 
 end Finite
 

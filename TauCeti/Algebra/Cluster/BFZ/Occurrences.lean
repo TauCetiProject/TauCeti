@@ -180,4 +180,157 @@ theorem isBfzExchangeable_bfzOccurrence_iff (w : List (Fin r × Bool)) (i : Fin 
   have hn := n.isLt
   omega
 
+/-- The final occurrence of colour `i` in `w` (or its negative prefix when `i` does not appear
+in `w`). -/
+def bfzLastOccurrence (w : List (Fin r × Bool)) (i : Fin r) : Fin (r + w.length) :=
+  (bfzOccurrencePositions w i).max' (bfzOccurrencePositions_nonempty w i)
+
+/-- The last occurrence of colour `i` has colour `i`. -/
+@[simp]
+theorem bfzLetter_bfzLastOccurrence_fst (w : List (Fin r × Bool)) (i : Fin r) :
+    (bfzLetter w (bfzLastOccurrence w i)).1 = i :=
+  (mem_bfzOccurrencePositions w i _).mp (Finset.max'_mem _ _)
+
+/-- Every position precedes or equals the last occurrence of its colour. -/
+theorem le_bfzLastOccurrence (w : List (Fin r × Bool)) {k : Fin (r + w.length)} :
+    k ≤ bfzLastOccurrence w (bfzLetter w k).1 :=
+  Finset.le_max' _ k ((mem_bfzOccurrencePositions w (bfzLetter w k).1 k).mpr rfl)
+
+/-- The last occurrence of colour `i` has terminal successor. -/
+@[simp]
+theorem bfzSuccessor_bfzLastOccurrence (w : List (Fin r × Bool)) (i : Fin r) :
+    bfzSuccessor w (bfzLastOccurrence w i) = ⊤ := by
+  rw [bfzSuccessor_eq_top_iff]
+  intro l hlt hcol
+  have hle : l ≤ bfzLastOccurrence w i := by
+    rw [bfzLetter_bfzLastOccurrence_fst] at hcol
+    exact hcol ▸ le_bfzLastOccurrence w
+  exact not_lt_of_ge hle hlt
+
+/-- The last occurrence of colour `i` is the unique position of colour `i` with terminal
+successor. -/
+theorem bfzLastOccurrence_eq_iff (w : List (Fin r × Bool)) (i : Fin r)
+    (k : Fin (r + w.length)) :
+    bfzLastOccurrence w i = k ↔ (bfzLetter w k).1 = i ∧ bfzSuccessor w k = ⊤ := by
+  constructor
+  · rintro rfl
+    exact ⟨bfzLetter_bfzLastOccurrence_fst w i, bfzSuccessor_bfzLastOccurrence w i⟩
+  · rintro ⟨hkc, hkt⟩
+    apply le_antisymm
+    · by_contra hlt
+      exact ((bfzSuccessor_eq_top_iff w k).mp hkt _ (not_le.mp hlt)
+        (by simp [hkc])).elim
+    · exact hkc ▸ le_bfzLastOccurrence w
+
+/-- Every exchangeable position lies strictly before the last occurrence of its colour. -/
+theorem lt_bfzLastOccurrence_of_isBfzExchangeable (w : List (Fin r × Bool))
+    {k : Fin (r + w.length)} (hk : IsBfzExchangeable w k) :
+    k < bfzLastOccurrence w (bfzLetter w k).1 :=
+  lt_of_le_of_ne (le_bfzLastOccurrence w) fun h ↦ by
+    obtain ⟨_, l, hkl, hcol⟩ := (isBfzExchangeable_iff w k).mp hk
+    have hle : l ≤ bfzLastOccurrence w (bfzLetter w k).1 :=
+      hcol ▸ le_bfzLastOccurrence w
+    exact not_lt_of_ge (h ▸ hle) hkl
+
+/-- In the empty word, the last occurrence of colour `i` is its negative-prefix position. -/
+@[simp]
+theorem bfzLastOccurrence_nil (i : Fin r) :
+    bfzLastOccurrence ([] : List (Fin r × Bool)) i = i.rev.castAdd 0 := by
+  have hi : ([].bfzLetter (i.rev.castAdd ([].length))).1 = i := by
+    rw [bfzLetter_castAdd, Fin.rev_rev]
+  refine (bfzLastOccurrence_eq_iff [] i _).mpr ⟨hi, ?_⟩
+  rw [bfzSuccessor_eq_top_iff]
+  intro l hlt hl
+  have hl' : (l : ℕ) < r := by simp
+  have hle := (bfzLetter_fst_eq_iff_of_lt ([] : List (Fin r × Bool)) i hl').mp (hl.trans hi)
+  exact (ne_of_gt hlt) (by simp [hle])
+
+private theorem bfzOccurrencePositions_before_nonempty (w : List (Fin r × Bool)) (i : Fin r)
+    (m : Fin w.length) :
+    ((bfzOccurrencePositions w i).filter (· < m.natAdd r)).Nonempty :=
+  ⟨i.rev.castAdd w.length, Finset.mem_filter.mpr
+    ⟨by simp, Fin.lt_def.mpr (lt_of_lt_of_le i.rev.isLt (Nat.le_add_right r m))⟩⟩
+
+/-- The latest occurrence of colour `i` strictly before actual-word position `m`. -/
+def bfzLastOccurrenceBefore (w : List (Fin r × Bool)) (i : Fin r) (m : Fin w.length) :
+    Fin (r + w.length) :=
+  ((bfzOccurrencePositions w i).filter (· < m.natAdd r)).max'
+    (bfzOccurrencePositions_before_nonempty w i m)
+
+/-- The latest occurrence of colour `i` before `m` has colour `i`. -/
+@[simp]
+theorem bfzLetter_bfzLastOccurrenceBefore_fst (w : List (Fin r × Bool)) (i : Fin r)
+    (m : Fin w.length) :
+    (bfzLetter w (bfzLastOccurrenceBefore w i m)).1 = i :=
+  (mem_bfzOccurrencePositions w i _).mp
+    (Finset.mem_filter.mp (Finset.max'_mem _ _)).1
+
+/-- The latest occurrence of colour `i` before `m` precedes `m.natAdd r`. -/
+theorem bfzLastOccurrenceBefore_lt (w : List (Fin r × Bool)) (i : Fin r) (m : Fin w.length) :
+    bfzLastOccurrenceBefore w i m < m.natAdd r :=
+  (Finset.mem_filter.mp (Finset.max'_mem
+    ((bfzOccurrencePositions w i).filter (· < m.natAdd r))
+    (bfzOccurrencePositions_before_nonempty w i m))).2
+
+/-- Characterize `bfzLastOccurrenceBefore w i m` as the unique position of colour `i` strictly
+before `m.natAdd r` whose successor is at least `m.natAdd r`. -/
+theorem bfzLastOccurrenceBefore_eq_iff (w : List (Fin r × Bool)) (i : Fin r)
+    (m : Fin w.length) (u : Fin (r + w.length)) :
+    bfzLastOccurrenceBefore w i m = u ↔
+      (bfzLetter w u).1 = i ∧ u < m.natAdd r ∧
+        (m.natAdd r : WithTop (Fin (r + w.length))) ≤ bfzSuccessor w u := by
+  constructor
+  · rintro rfl
+    refine ⟨bfzLetter_bfzLastOccurrenceBefore_fst w i m,
+      bfzLastOccurrenceBefore_lt w i m, ?_⟩
+    by_contra hlt
+    have hlt' : bfzSuccessor w (bfzLastOccurrenceBefore w i m) < m.natAdd r := not_le.mp hlt
+    obtain ⟨l, hl, hlm⟩ := WithTop.lt_iff_exists_coe.mp hlt'
+    obtain ⟨hul, hcol⟩ := lt_and_bfzLetter_fst_eq_of_bfzSuccessor_eq w hl
+    have hle : l ≤ bfzLastOccurrenceBefore w i m :=
+      Finset.le_max' ((bfzOccurrencePositions w i).filter (· < m.natAdd r)) l
+        (Finset.mem_filter.mpr
+          ⟨(mem_bfzOccurrencePositions w i l).mpr
+            (hcol.trans (bfzLetter_bfzLastOccurrenceBefore_fst w i m)),
+            WithTop.coe_lt_coe.mp hlm⟩)
+    exact (not_le_of_gt hul) hle
+  · rintro ⟨hu_c, hu_lt, hu_succ⟩
+    apply le_antisymm
+    · refine Finset.max'_le _ _ _ fun l hl ↦ ?_
+      simp only [Finset.mem_filter, mem_bfzOccurrencePositions] at hl
+      by_contra hlt
+      have hul : u < l := not_le.mp hlt
+      have hs : (m.natAdd r : WithTop (Fin (r + w.length))) ≤ l :=
+        le_trans hu_succ (bfzSuccessor_le w hul (hl.1.trans hu_c.symm))
+      exact not_lt_of_ge (WithTop.coe_le_coe.mp hs) hl.2
+    · exact Finset.le_max' _ u (Finset.mem_filter.mpr
+        ⟨(mem_bfzOccurrencePositions w i u).mpr hu_c, hu_lt⟩)
+
+/-- The latest occurrence of `(w.get m).1` before `m` has `m.natAdd r` as its successor. -/
+theorem bfzSuccessor_bfzLastOccurrenceBefore (w : List (Fin r × Bool)) (m : Fin w.length) :
+    bfzSuccessor w (bfzLastOccurrenceBefore w (w.get m).1 m) = m.natAdd r := by
+  rw [bfzSuccessor_eq_iff]
+  refine ⟨bfzLastOccurrenceBefore_lt w (w.get m).1 m, by simp, fun j hj hjc ↦ ?_⟩
+  by_contra hlt
+  have hjm : j < m.natAdd r := not_le.mp hlt
+  have hle : j ≤ bfzLastOccurrenceBefore w (w.get m).1 m :=
+    Finset.le_max' _ j (Finset.mem_filter.mpr
+      ⟨(mem_bfzOccurrencePositions w (w.get m).1 j).mpr (by simpa using hjc), hjm⟩)
+  exact (not_le_of_gt hj) hle
+
+/-- If `u` is the latest occurrence of its colour before `m` and `m` has the same colour, then
+`m.natAdd r` is the successor of `u`. -/
+theorem bfzSuccessor_eq_of_bfzLastOccurrenceBefore_eq (w : List (Fin r × Bool)) (m : Fin w.length)
+    {u : Fin (r + w.length)} (hc : (w.get m).1 = (bfzLetter w u).1)
+    (hu : bfzLastOccurrenceBefore w (bfzLetter w u).1 m = u) :
+    bfzSuccessor w u = m.natAdd r := by
+  rw [← hu, ← hc]
+  exact bfzSuccessor_bfzLastOccurrenceBefore w m
+
+/-- Every exchangeable position has a genuine (non-terminal) successor. -/
+theorem bfzSuccessor_ne_top_of_isBfzExchangeable {w : List (Fin r × Bool)}
+    {k : Fin (r + w.length)} (hk : IsBfzExchangeable w k) :
+    bfzSuccessor w k ≠ ⊤ :=
+  fun h ↦ not_isBfzExchangeable_of_bfzSuccessor_eq_top w h hk
+
 end List
