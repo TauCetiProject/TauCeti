@@ -46,7 +46,8 @@ infinite-dimensional space.
   trace may be computed in any Hilbert basis.
 * `ContinuousLinearMap.positiveTrace_adjoint_comp_self`: `Tr (A† A)` is the Hilbert–Schmidt energy
   of `A`.
-* `ContinuousLinearMap.positiveTrace_adjoint_comp_self_eq_comp_adjoint`: `Tr (A† A) = Tr (A A†)`.
+* `ContinuousLinearMap.positiveTrace_adjoint_comp_self_eq_positiveTrace_self_comp_adjoint`:
+  `Tr (A† A) = Tr (A A†)`.
 * `ContinuousLinearMap.IsPositive.positiveTrace_add`, `ContinuousLinearMap.positiveTrace_smul`,
   `ContinuousLinearMap.positiveTrace_mono`, `ContinuousLinearMap.positiveTrace_monotone` and
   `ContinuousLinearMap.IsPositive.positiveTrace_eq_zero_iff`: additivity, positive homogeneity,
@@ -115,7 +116,7 @@ theorem positiveTrace_adjoint_comp_self (A : E →L[𝕜] F) (b : HilbertBasis �
 /-- **The trace property of the positive trace**: `Tr (A† A) = Tr (A A†)` for every bounded
 operator `A : E → F` between Hilbert spaces. No finiteness is assumed; both sides are the
 squared Hilbert–Schmidt norm of `A`. -/
-theorem positiveTrace_adjoint_comp_self_eq_comp_adjoint (A : E →L[𝕜] F) :
+theorem positiveTrace_adjoint_comp_self_eq_positiveTrace_self_comp_adjoint (A : E →L[𝕜] F) :
     (adjoint A ∘L A).positiveTrace = (A ∘L adjoint A).positiveTrace := by
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
@@ -164,6 +165,7 @@ theorem positiveTrace_smul (c : ℝ≥0) (T : E →L[𝕜] E) :
 
 /-- The positive trace is monotone for the Loewner order: `S ≤ T` gives `Tr S ≤ Tr T`. No
 positivity is needed: each truncated diagonal entry is monotone. -/
+@[gcongr]
 theorem positiveTrace_mono {S T : E →L[𝕜] E} (hST : S ≤ T) :
     S.positiveTrace ≤ T.positiveTrace := by
   obtain ⟨κ, b, hb⟩ := exists_hilbertBasis_positiveTrace_eq (𝕜 := 𝕜) (E := E)
