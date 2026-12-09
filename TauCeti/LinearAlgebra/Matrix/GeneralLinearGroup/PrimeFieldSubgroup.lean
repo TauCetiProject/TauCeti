@@ -67,29 +67,17 @@ private theorem exists_inv_mul_mul_eq_toGL_transvection {x Q : GL (Fin 2) (ZMod 
     ∃ c ≠ 0, Q⁻¹ * x * Q = SpecialLinearGroup.toGL (SpecialLinearGroup.transvection hij c) := by
   set M : Matrix (Fin 2) (Fin 2) (ZMod p) := ((Q⁻¹ * x * Q : GL (Fin 2) (ZMod p)) :
     Matrix (Fin 2) (Fin 2) (ZMod p)) with hMdef
-  have hQ : ((Q⁻¹ : GL (Fin 2) (ZMod p)) : Matrix (Fin 2) (Fin 2) (ZMod p)) * Q = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
   -- `x` is unipotent, hence so is its conjugate `M`.
-  have hx2 : ((x : Matrix (Fin 2) (Fin 2) (ZMod p)) - 1) ^ 2 = 0 := by
-    have hxp : x ^ p = 1 := by
-      rw [← orderOf_dvd_iff_pow_eq_one, hx]
-    simpa using sub_one_pow_card_eq_zero_of_pow_eq_one p (k := 1)
-      (M := (x : Matrix (Fin 2) (Fin 2) (ZMod p)))
-      (by rw [pow_one, ← Units.val_pow_eq_pow_val, hxp, Units.val_one])
-  have hQ' : (Q : Matrix (Fin 2) (Fin 2) (ZMod p)) * ((Q⁻¹ : GL (Fin 2) (ZMod p)) :
-      Matrix (Fin 2) (Fin 2) (ZMod p)) = 1 := by
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
   have hM1 : M - 1 = ((Q⁻¹ : GL (Fin 2) (ZMod p)) : Matrix (Fin 2) (Fin 2) (ZMod p)) *
       ((x : Matrix (Fin 2) (Fin 2) (ZMod p)) - 1) * Q := by
-    rw [hMdef, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one, hQ]
+    rw [hMdef, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one, Units.inv_mul]
   have hM2 : (M - 1) ^ 2 = 0 := by
-    rw [hM1, sq]
-    simp only [mul_assoc]
-    rw [← mul_assoc (Q : Matrix (Fin 2) (Fin 2) (ZMod p)), hQ', one_mul, ← mul_assoc _ _ (Q :
-      Matrix (Fin 2) (Fin 2) (ZMod p)), ← sq, hx2, zero_mul, mul_zero]
+    have hx2 : ((x : Matrix (Fin 2) (Fin 2) (ZMod p)) - 1) ^ 2 = 0 := by
+      simpa using GeneralLinearGroup.sub_one_pow_card_eq_zero_of_orderOf_eq hx
+    rw [hM1, Units.conj_pow', hx2, mul_zero, zero_mul]
   have hMi : M *ᵥ Pi.single i 1 = Pi.single i 1 := by
     rw [hMdef, Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hfix,
-      mulVec_mulVec, hQ, one_mulVec]
+      mulVec_mulVec, Units.inv_mul, one_mulVec]
   have hMt := eq_transvection_of_sub_one_sq_eq_zero hM2 hij hMi
   have hMeq : Q⁻¹ * x * Q =
       SpecialLinearGroup.toGL (SpecialLinearGroup.transvection hij (M i j)) := by
@@ -163,12 +151,8 @@ theorem range_toGL_le_range_or_hasInvariantLine (ρ : G →* GL (Fin 2) (ZMod p)
   -- `g - 1` is nilpotent, so `g` fixes a nonzero vector `u`.
   obtain ⟨u, hu0, hu⟩ : ∃ u ≠ 0, ((g : Matrix (Fin 2) (Fin 2) (ZMod p)) - 1) *ᵥ u = 0 := by
     rw [exists_mulVec_eq_zero_iff]
-    have hgp : g ^ p = 1 := by
-      rw [← orderOf_dvd_iff_pow_eq_one, hg]
-    have h2 := sub_one_pow_card_eq_zero_of_pow_eq_one p (k := 1)
-      (M := (g : Matrix (Fin 2) (Fin 2) (ZMod p)))
-      (by rw [pow_one, ← Units.val_pow_eq_pow_val, hgp, Units.val_one])
-    simpa [det_pow] using congrArg det h2
+    simpa [det_pow] using
+      congrArg det (GeneralLinearGroup.sub_one_pow_card_eq_zero_of_orderOf_eq hg)
   rw [sub_mulVec, one_mulVec, sub_eq_zero] at hu
   by_cases hinv : ∀ x, (ρ x : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ u ∈ (ZMod p) ∙ u
   · exact Or.inr (hasInvariantLine_iff_exists_mulVec_mem_span.2 ⟨u, hu0, hinv⟩)
@@ -186,7 +170,7 @@ theorem range_toGL_le_range_or_hasInvariantLine (ρ : G →* GL (Fin 2) (ZMod p)
     exact Submodule.smul_mem _ a (Submodule.mem_span_singleton_self u)
   · have hinv : (((ρ x)⁻¹ : GL (Fin 2) (ZMod p)) : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ
         ((ρ x : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ u) = u := by
-      rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+      rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
     rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hinv, hu]
 
 /-- If `p` divides the order of the image of `ρ : G →* GL₂(𝔽_p)` and that image is not solvable,
@@ -195,6 +179,7 @@ theorem range_toGL_le_range_of_not_isSolvable (ρ : G →* GL (Fin 2) (ZMod p))
     (hp : p ∣ Nat.card ρ.range) (hρ : ¬ Group.IsSolvable ρ.range) :
     (SpecialLinearGroup.toGL : SpecialLinearGroup (Fin 2) (ZMod p) →* GL (Fin 2) (ZMod p)).range ≤
       ρ.range :=
-  (ρ.range_toGL_le_range_or_hasInvariantLine hp).resolve_right fun h ↦ hρ h.isSolvable_range
+  (ρ.range_toGL_le_range_or_hasInvariantLine hp).resolve_right fun h ↦
+    hρ (h.isSolvable_range (Fintype.card_fin 2))
 
 end MonoidHom

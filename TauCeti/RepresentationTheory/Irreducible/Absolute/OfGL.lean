@@ -169,21 +169,22 @@ end Field
 
 section Group
 
-variable {G : Type*} [Group G] {K : Type*} [Field K]
+variable {G : Type*} [Group G] {n : Type*} [Fintype n] [DecidableEq n] {K : Type*} [Field K]
 
 /-- **An invariant line makes the image solvable.** A two-dimensional matrix representation over
 a field with an invariant line has solvable image: it lies in a conjugate of the upper-triangular
 matrices. -/
-theorem HasInvariantLine.isSolvable_range {ρ : G →* GL (Fin 2) K} (h : ρ.HasInvariantLine) :
-    Group.IsSolvable ρ.range := by
+theorem HasInvariantLine.isSolvable_range {ρ : G →* GL n K} (h : ρ.HasInvariantLine)
+    (hn : Fintype.card n = 2) : Group.IsSolvable ρ.range := by
   have hker : (Representation.ofGL ρ).asGroupHom.ker = ρ.ker := by
     ext g
     simp only [mem_ker, Units.ext_iff, Representation.asGroupHom_apply, Representation.ofGL_apply,
       Units.val_one]
     exact map_eq_one_iff Matrix.toLinAlgEquiv' Matrix.toLinAlgEquiv'.injective
   by_contra hs
-  refine h.not_isIrreducible_ofGL (by simp)
-    (Representation.isIrreducible_of_not_isSolvable_range_asGroupHom (by simp) fun hsol ↦ hs ?_)
+  refine h.not_isIrreducible_ofGL (by omega)
+    (Representation.isIrreducible_of_not_isSolvable_range_asGroupHom
+      (by rw [finrank_fintype_fun_eq_card, hn]) fun hsol ↦ hs ?_)
   have e := rangeEquivRange _ _ hker
   exact Group.isSolvable_of_surjective (f := e.toMonoidHom) e.surjective
 
