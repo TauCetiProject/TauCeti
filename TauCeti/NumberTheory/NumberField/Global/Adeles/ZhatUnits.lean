@@ -70,8 +70,11 @@ theorem eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap {ε : (integralAdeles
   -- `Tr (r t) = 0 ∈ ℤ`, so `Tr (b r t) = r Tr (b t) ∈ ℤ` for all rational `r`
   have hker (t : K) (ht : T t = 0) : T (b * t) = 0 := by
     refine Rat.eq_zero_of_forall_mul_mem_range fun r ↦ ?_
-    have := (hb (algebraMap ℚ K r * t)).2 ⟨0, by rw [hT, ht]; simp⟩
-    rwa [mul_left_comm, hT, mul_comm] at this
+    have hrt : T (algebraMap ℚ K r * t) = 0 := by simp only [hT, ht, mul_zero]
+    have hbrt : T (b * (algebraMap ℚ K r * t)) = T (b * t) * r := by
+      simp only [mul_left_comm b, hT, mul_comm r]
+    have := (hb (algebraMap ℚ K r * t)).2 ⟨0, by rw [hrt, Int.cast_zero]⟩
+    rwa [hbrt] at this
   -- so `Tr (b t) = q Tr t` for `q = Tr (b t₀)`, where `Tr t₀ = 1`
   have hd : (finrank ℚ K : ℚ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
   set t₀ : K := algebraMap ℚ K (finrank ℚ K : ℚ)⁻¹
@@ -79,8 +82,13 @@ theorem eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap {ε : (integralAdeles
     rw [Algebra.trace_algebraMap, nsmul_eq_mul, mul_inv_cancel₀ hd]
   set q := T (b * t₀)
   have hq (t : K) : T (b * t) = q * T t := by
-    have h0 := hker (t - algebraMap ℚ K (T t) * t₀) (by rw [map_sub, hT, ht₀, mul_one, sub_self])
-    rw [mul_sub, map_sub, mul_left_comm, hT, sub_eq_zero] at h0
+    -- `s = t - Tr t · t₀` has trace `0`, and `Tr (b s) = Tr (b t) - Tr t · q`
+    set s := t - algebraMap ℚ K (T t) * t₀
+    have hs : T s = 0 := by simp only [s, map_sub, hT, ht₀, mul_one, sub_self]
+    have hbs : T (b * s) = T (b * t) - T t * q := by
+      simp only [s, mul_sub, map_sub, mul_left_comm b, hT, q]
+    have h0 := hker s hs
+    rw [hbs, sub_eq_zero] at h0
     rw [h0, mul_comm]
   -- the trace form is nondegenerate, so `b = q`
   have hbq : b = algebraMap ℚ K q := by

@@ -105,13 +105,17 @@ theorem smul_star_mul_self_inv_eq {g : GL n 𝔸ᶠ[E]} {c : ℚ} {ε : (integra
   have h : (zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star g' * g') = algebraMap E 𝔸ᶠ[E] c • 1 := by
     rw [star_mul_self_eq] at hg ⊢
     exact smul_transpose_map_mul_mul_eq_of_mul_eq_one _ g.mul_inv hg
+  -- the scalars `c⁻¹ c` and `ε⁻¹ ε` are both `1`
   have hca : algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * algebraMap E 𝔸ᶠ[E] c = 1 := by
     simp [← map_mul, hc]
+  have hε : (zhatUnitsMap E ε⁻¹ : 𝔸ᶠ[E]) * zhatUnitsMap E ε = 1 := by
+    rw [map_inv, Units.inv_mul]
   calc algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) • (star g' * g')
-      = (algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * ↑(zhatUnitsMap E ε)⁻¹) •
+      = (algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * zhatUnitsMap E ε⁻¹) •
           ((zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star g' * g')) := by
-        rw [smul_smul, mul_assoc, Units.inv_mul, mul_one]
-    _ = _ := by rw [h, smul_smul, mul_right_comm, hca, one_mul, map_inv]
+        simp only [smul_smul, mul_assoc, hε, mul_one]
+    _ = (zhatUnitsMap E ε⁻¹ : 𝔸ᶠ[E]) • 1 := by
+        simp only [h, smul_smul, mul_right_comm _ _ (algebraMap E 𝔸ᶠ[E] c), hca, one_mul]
 
 variable (E n) in
 /-- The **unitary similitudes with rational multipliers** `GU ⊆ GL_n(𝔸_f)`: the `g` with

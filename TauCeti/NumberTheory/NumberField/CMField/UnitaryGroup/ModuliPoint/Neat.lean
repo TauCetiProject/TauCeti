@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint
 
 import TauCeti.Analysis.Matrix.PosDef.Similitude
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.ZhatUnits
 import TauCeti.NumberTheory.NumberField.UnitaryCongruence
 
