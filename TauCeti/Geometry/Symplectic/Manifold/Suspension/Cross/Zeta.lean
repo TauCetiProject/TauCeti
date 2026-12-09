@@ -195,6 +195,7 @@ theorem circleCrossHom_injective : Function.Injective (circleCrossHom φ) := fun
   have h' := congrArg
     (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom h
   rw [uliftIntHomologyIso_hom_circleCrossHom, uliftIntHomologyIso_hom_circleCrossHom] at h'
+  -- The Künneth lemma is stated in degree `1 + n`; at `n = 1` this is the degree `2` of `χ`.
   exact TopCat.injective_singularHomologyCrossBilinear_addCircleFundamentalClass
     (SmoothMappingTorus φ) 1 (neg_injective h')
 
@@ -221,11 +222,15 @@ theorem mem_range_circleCrossHom_iff (A : secondHomology (UnitAddCircle × Smoot
       exact ⟨-c, by rw [map_neg, uliftIntHomologyIso_hom_circleCrossHom]⟩
     · rintro ⟨c, hc⟩
       refine ⟨-c, e.toLinearEquiv.injective ?_⟩
+      -- `Iso.toLinearEquiv_apply` does not fire: `secondHomology` and the homology of
+      -- `TopCat.toSSet` are the same module only up to unfolding, so the goal is restated.
       change e.hom.hom (circleCrossHom φ (-c)) = e.hom.hom A
       rw [uliftIntHomologyIso_hom_circleCrossHom, map_neg, neg_neg, hc]
   refine key.trans
     ((TopCat.mem_range_singularHomologyCrossBilinear_addCircleFundamentalClass_iff (n := 1) _).trans
       ?_)
+  -- The Künneth lemma reads `pr₂` through `ContinuousMap.singularHomologyMap` in degree `1 + 1`,
+  -- which unfolds to the map of the homology of `TopCat.toSSet` in degree `2`.
   exact (homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom (TopCat.ofHom ContinuousMap.snd) 2
     A).symm
 
@@ -396,7 +401,7 @@ theorem configurationCount_circleCrossHom_eq_coeff_eulerProduct [I.Boundaryless]
     configurationCountSeries_range_orbitTorus_eq_mapRingHom_eulerProduct hxd hφ hd hmin horb hJ
       hpos hfin hE hσn hw,
     mapRingHom_apply, coeff_map_of_injective _ _ _ (circleCrossHom_injective φ)]
-  rfl
+  simp
 
 omit [SigmaCompactSpace M] in
 include hd hmin hJ in
