@@ -33,7 +33,7 @@ open PDE
 
 /-- **Convergence in the energy seminorm.** For a uniformly elliptic, almost everywhere strongly
 measurable coefficient matrix of a pure divergence-form elliptic operator, the conforming
-Lagrange Galerkin solutions of positive degree on a shape-regular sequence of simplicial meshes
+Lagrange Galerkin solutions of positive degree on a shape-regular family of simplicial meshes
 with fixed open domain in positive dimension and vanishing mesh size converge to the weak
 Dirichlet solution in the
 L² norm of the gradient. -/
@@ -42,13 +42,14 @@ theorem tendsto_galerkin {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (F
     {k : ℕ} (hk : 0 < k)
     (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
     (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-    (T : ℕ → SimplicialMesh d) (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ)
-    (hh : Tendsto (fun n => (T n).meshSize) atTop (𝓝 0))
+    {ι : Type*} {l : Filter ι} (T : ι → SimplicialMesh d) (hT : ∀ n, (T n).domainOpens = Ω)
+    (hσ : IsShapeRegular T σ)
+    (hh : Tendsto (fun n => (T n).meshSize) l (𝓝 0))
     {f : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))} {u : W1p0 volume Ω 2}
-    (hu : IsWeakSolutionDirichlet A 0 0 f u) {uh : ℕ → W1p0 volume Ω 2}
+    (hu : IsWeakSolutionDirichlet A 0 0 f u) {uh : ι → W1p0 volume Ω 2}
     (huh : ∀ n, IsGalerkinSolution A 0 0 f ((T n).lagrangeSubmoduleW1p0 k Ω 2) (uh n)) :
     Tendsto (fun n => ‖W1p.gradient ((u : W1p volume Ω 2) - (uh n : W1p volume Ω 2))‖)
-      atTop (𝓝 0) := by
+      l (𝓝 0) := by
   apply Metric.tendsto_nhds.mpr
   intro ε hε
   have hL : 0 ≤ Lam / lam := div_nonneg hA.upper_nonneg hA.pos.le

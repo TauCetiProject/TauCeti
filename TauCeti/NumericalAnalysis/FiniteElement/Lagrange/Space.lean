@@ -38,7 +38,7 @@ public section
 
 noncomputable section
 
-open Set Module
+open Set Module Metric
 
 namespace TauCeti
 
@@ -126,18 +126,23 @@ theorem eqOn_cellPolynomial (f : M.lagrangeSpace k) (i : Fin M.numCells) :
     (M.existsUnique_cellPolynomial k f i).exists.choose_spec
 
 variable {k} in
-/-- For positive degree, a Lagrange function vanishing at every node of a cell vanishes
-on the whole closed cell. -/
-theorem eqOn_zero_cell_of_forall_node_eq_zero (hk : 0 < k) (hv : v ∈ M.lagrangeSpace k)
-    (i : Fin M.numCells) (hzero : ∀ α : LatticeIndex d k, v ((M.cell i).node k α) = 0) :
-    EqOn v 0 (M.cell i).closedInterior := by
-  have hq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
-  have heq : (M.cellPolynomial k i ⟨v, hv⟩ : EuclideanSpace ℝ (Fin d) → ℝ) = 0 :=
+/-- For positive degree, two Lagrange functions agreeing at the nodes of a cell agree on
+the whole closed cell. -/
+theorem eqOn_cell_of_eqOn_nodes (hk : 0 < k) {f g : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ M.lagrangeSpace k) (hg : g ∈ M.lagrangeSpace k)
+    (i : Fin M.numCells) (hnode : EqOn f g (range ((M.cell i).node k))) :
+    EqOn f g (M.cell i).closedInterior := by
+  have hfq := M.eqOn_cellPolynomial k ⟨f, hf⟩ i
+  have hgq := M.eqOn_cellPolynomial k ⟨g, hg⟩ i
+  have heq : (M.cellPolynomial k i ⟨f, hf⟩ : EuclideanSpace ℝ (Fin d) → ℝ) =
+      (M.cellPolynomial k i ⟨g, hg⟩ : EuclideanSpace ℝ (Fin d) → ℝ) :=
     (M.cell i).eq_of_forall_node_eq ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
-      (Submodule.coe_mem _) (zero_mem _) fun α => by
-        rw [← hq ((M.cell i).node_mem_closedInterior hk α)]
-        simpa only [Subtype.coe_mk, Pi.zero_apply] using hzero α
-  simpa only [heq] using hq
+      (Submodule.coe_mem _) (Submodule.coe_mem _) fun α => by
+        have hx := (M.cell i).node_mem_closedInterior hk α
+        rw [← hfq hx, ← hgq hx]
+        exact hnode (mem_range_self α)
+  intro x hx
+  exact (hfq hx).trans ((congrFun heq x).trans (hgq hx).symm)
 
 /-- The cell polynomial is characterized by agreement on the closed cell. -/
 theorem cellPolynomial_eq_iff (f : M.lagrangeSpace k) (i : Fin M.numCells)
@@ -290,18 +295,17 @@ theorem lagrangeGlobalElement_evalDof_injective (hk : 0 < k) :
     Function.Injective (M.lagrangeGlobalElement k).evalDof := by
   rintro ⟨f, hf⟩ ⟨g, hg⟩ h
   rw [lagrangeGlobalElement_P] at hf hg
-  have hfg := M.pi_cellPolynomial_injective k (a₁ := ⟨f, hf⟩) (a₂ := ⟨g, hg⟩) <| funext fun i ↦ by
-    simp only [LinearMap.pi_apply]
-    apply Subtype.ext
-    apply (M.cell i).eq_of_forall_node_eq
-      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
-      (M.cellPolynomial k i _).property (M.cellPolynomial k i _).property
-    intro α
-    have hx := (M.cell i).node_mem_closedInterior hk α
-    have hn : (M.cell i).node k α ∈ M.globalNodes k :=
-      M.range_node_subset_globalNodes k i (mem_range_self α)
-    rw [← M.eqOn_cellPolynomial k _ i hx, ← M.eqOn_cellPolynomial k _ i hx]
-    simpa using congrFun h ⟨_, hn⟩
+  have hfg := M.pi_cellPolynomial_injective k (a₁ := ⟨f, hf⟩) (a₂ := ⟨g, hg⟩) <|
+    funext fun i ↦ by
+      simp only [LinearMap.pi_apply]
+      apply (M.cellPolynomial_eq_iff k ⟨f, hf⟩ i _).2
+      refine (M.eqOn_cell_of_eqOn_nodes hk hf hg i ?_).trans
+        (M.eqOn_cellPolynomial k ⟨g, hg⟩ i)
+      intro y hy
+      have hn := M.range_node_subset_globalNodes k i hy
+      simpa only [CiarletElement.evalDof_apply, M.lagrangeGlobalElement_dof_apply,
+        Submodule.coe_inclusion, Subtype.coe_mk] using
+        congrFun h ⟨y, hn⟩
   exact Subtype.ext (congrArg Subtype.val hfg)
 
 /-- At positive degree, the local interpolants of a common function agree on every closed-cell
@@ -356,6 +360,27 @@ theorem exists_mem_lagrangeSpace_eqOn_nodes (hk : 0 < k) (f : EuclideanSpace ℝ
   have h := congrFun hv ⟨x, hx⟩
   simpa only [CiarletElement.evalDof_apply, M.lagrangeGlobalElement_dof_apply, w,
     Submodule.coe_inclusion] using h
+
+variable {k} in
+/-- If a positive-degree Lagrange function interpolates data whose support has closed
+mesh-size thickening contained in the open mesh domain, it vanishes on the mesh frontier. -/
+theorem eqOn_zero_frontier_of_cthickening_support_subset (hk : 0 < k)
+    {f v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
+    (hnode : EqOn v f (M.globalNodes k))
+    (hs : cthickening M.meshSize (Function.support f) ⊆ M.domainOpens) :
+    EqOn v 0 (frontier M.domain) := by
+  intro x hx
+  have hx' : x ∈ M.domain := M.isClosed_domain.closure_eq ▸ hx.1
+  obtain ⟨i, hi⟩ := M.mem_domain.mp hx'
+  apply M.eqOn_cell_of_eqOn_nodes hk hv (zero_mem _) i _ hi
+  rintro _ ⟨α, rfl⟩
+  rw [hnode (M.range_node_subset_globalNodes k i (mem_range_self α))]
+  by_contra hne
+  have hdist : dist x ((M.cell i).node k α) ≤ M.meshSize :=
+    ((M.cell i).dist_le_cellDiam hi ((M.cell i).node_mem_closedInterior hk α)).trans
+      (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i)
+  exact hx.2 (M.coe_domainOpens ▸ hs
+    (mem_cthickening_of_dist_le _ _ _ _ hne hdist))
 
 /-- **Global unisolvence:** for positive degree, evaluation at the global nodes is bijective, so
 the global Lagrange element is unisolvent. -/

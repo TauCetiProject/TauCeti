@@ -266,15 +266,15 @@ end SimplicialMesh
 
 /-- A family of meshes is shape regular if every closed-cell diameter is at most `σ` times
 the diameter of its inscribed ball. -/
-def IsShapeRegular {d : ℕ} [NeZero d] (T : ℕ → SimplicialMesh d) (σ : ℝ) : Prop :=
+def IsShapeRegular {ι : Type*} {d : ℕ} [NeZero d] (T : ι → SimplicialMesh d) (σ : ℝ) : Prop :=
   ∀ n i, Metric.diam ((T n).cell i).closedInterior ≤ σ * (2 * ((T n).cell i).inradius)
 
-theorem isShapeRegular_iff {d : ℕ} [NeZero d] {T : ℕ → SimplicialMesh d} {σ : ℝ} :
+theorem isShapeRegular_iff {ι : Type*} {d : ℕ} [NeZero d] {T : ι → SimplicialMesh d} {σ : ℝ} :
     IsShapeRegular T σ ↔
       ∀ n i, Metric.diam ((T n).cell i).closedInterior ≤ σ * (2 * ((T n).cell i).inradius) :=
   (Iff.rfl)
 
-theorem IsShapeRegular.mono {d : ℕ} [NeZero d] {T : ℕ → SimplicialMesh d} {σ σ' : ℝ}
+theorem IsShapeRegular.mono {ι : Type*} {d : ℕ} [NeZero d] {T : ι → SimplicialMesh d} {σ σ' : ℝ}
     (h : IsShapeRegular T σ) (hle : σ ≤ σ') : IsShapeRegular T σ' := by
   intro n i
   exact (h n i).trans (mul_le_mul_of_nonneg_right hle (mul_nonneg (by norm_num)

@@ -9,9 +9,6 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Convex.Combination
-import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Approximation of compactly supported smooth functions by Lagrange elements
@@ -32,129 +29,36 @@ open Set Metric TopologicalSpace MeasureTheory Filter Affine
 open scoped ENNReal Distributions Gradient Topology
 
 namespace TauCeti
-namespace SimplicialMesh
-
-variable {d : ℕ} (M : SimplicialMesh d)
-  {k : ℕ} {f v : EuclideanSpace ℝ (Fin d) → ℝ}
-
-/-- If a positive-degree Lagrange function interpolates data whose support has closed
-mesh-size thickening contained in the open mesh domain, it vanishes on the mesh frontier. -/
-theorem eqOn_zero_frontier_of_cthickening_support_subset (hk : 0 < k) (hv : v ∈ M.lagrangeSpace k)
-    (hnode : EqOn v f (M.globalNodes k))
-    (hs : cthickening M.meshSize (Function.support f) ⊆ M.domainOpens) :
-    EqOn v 0 (frontier M.domain) := by
-  intro x hx
-  have hx' : x ∈ M.domain := M.isClosed_domain.closure_eq ▸ hx.1
-  obtain ⟨i, hi⟩ := M.mem_domain.mp hx'
-  apply M.eqOn_zero_cell_of_forall_node_eq_zero hk hv i _ hi
-  intro α
-  rw [hnode (M.range_node_subset_globalNodes k i (mem_range_self α))]
-  by_contra hne
-  have hdist : dist x ((M.cell i).node k α) ≤ M.meshSize :=
-    ((M.cell i).dist_le_cellDiam hi ((M.cell i).node_mem_closedInterior hk α)).trans
-      (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i)
-  exact hx.2 (M.coe_domainOpens ▸ hs
-    (mem_cthickening_of_dist_le _ _ _ _ hne hdist))
-
-/-- On the open cell, the classical gradient error of a Lagrange function relative to a
-continuously differentiable function is bounded pointwise by the first-order Sobolev seminorm
-at exponent infinity of any representative of their local difference. -/
-theorem norm_gradient_sub_le_cell_seminorm {r : ℕ} (hr : 1 ≤ r)
-    (hv : v ∈ M.lagrangeSpace k) (i : Fin M.numCells)
-    (hf : ContDiffOn ℝ 1 f (M.cell i).cellOpen)
-    (e : Wkp volume (M.cell i).cellOpen ∞ r)
-    (he : ⇑(Wkp.value r e) =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f - v)
-    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (M.cell i).cellOpen) :
-    ‖∇ f x - ∇ v x‖ ≤ Wkp.seminorm r 1 hr e := by
-  let K := M.cell i
-  let q := M.cellPolynomial k i ⟨v, hv⟩
-  have hq := M.eqOn_cellPolynomial k ⟨v, hv⟩ i
-  -- On the open cell the Lagrange function agrees locally with its polynomial.
-  have heq : ⇑(Wkp.value r e) =ᵐ[volume.restrict (K.cellOpen : Set _)] f - q := by
-    filter_upwards [he, ae_restrict_mem K.cellOpen.isOpen.measurableSet] with y hy hyK
-    have hqy : v y = (q : EuclideanSpace ℝ (Fin d) → ℝ) y :=
-      hq (K.cellOpen_subset_closedInterior hyK)
-    simpa only [Pi.sub_apply, hqy] using hy
-  have hqdiff := contDiff_of_mem_polynomialsDegLE q.property (n := 1)
-  have hgrad : ∇ v x = ∇ (q : EuclideanSpace ℝ (Fin d) → ℝ) x :=
-    Filter.EventuallyEq.gradient_eq (by
-      filter_upwards [K.cellOpen.isOpen.mem_nhds hx] with y hy
-      exact hq (K.cellOpen_subset_closedInterior hy))
-  have hfd : DifferentiableAt ℝ f x :=
-    (hf.differentiableOn (by decide) x hx).differentiableAt (K.cellOpen.isOpen.mem_nhds hx)
-  have hpoint := Wkp.norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn
-    hr e (hf.sub hqdiff.contDiffOn) heq hx
-  have hsub := gradient_sub hfd (hqdiff.differentiable (by decide) x)
-  simp only [Pi.sub_def] at hsub
-  rw [norm_iteratedFDeriv_one, ← norm_gradient_eq_norm_fderiv, hsub, ← hgrad] at hpoint
-  exact hpoint
-
-variable [NeZero d]
-
-/-- For a test function on the open mesh domain and its positive-degree nodal interpolant,
-the difference of the classical gradients is almost everywhere bounded by the mesh size times
-the order-two Sobolev seminorm at exponent infinity, up to a constant uniform over
-shape-regular meshes in positive dimension. -/
-theorem exists_ae_norm_gradient_sub_le_mul_meshSize (σ : ℝ) (hk : 0 < k) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      ∀ (φ : 𝓓(M.domainOpens, ℝ)) (v : EuclideanSpace ℝ (Fin d) → ℝ),
-        v ∈ M.lagrangeSpace k → EqOn v φ (M.globalNodes k) →
-        ∀ᵐ x ∂volume.restrict M.domainOpens,
-          ‖∇ (φ : EuclideanSpace ℝ (Fin d) → ℝ) x - ∇ v x‖ ≤
-            C * M.meshSize * Wkp.seminorm 2 2 le_rfl
-              (Wkp.ofTestFunctionₗ (mu := volume) (p := ∞) 2 φ) := by
-  obtain ⟨C, hC, hCK⟩ := exists_globalInterpolation_error_le (d := d) (p := ∞) σ
-    (k := k) (r := 2) (m := 1) hk (by omega) (by decide) (by simp)
-  refine ⟨C, hC, fun M hM φ v hv hn => ?_⟩
-  let u := Wkp.ofTestFunctionₗ (mu := volume) (p := ∞) 2 φ
-  have herror := hCK M hM u (φ : EuclideanSpace ℝ (Fin d) → ℝ) v
-    φ.continuous.continuousOn (Wkp.value_ofTestFunctionₗ_ae 2 φ) hv hn
-  rw [M.restrict_domainOpens, M.restrict_domain, Measure.ae_sum_iff]
-  intro i
-  let K := M.cell i
-  obtain ⟨e, he, heb⟩ := herror i
-  -- The closed cell and its topological interior carry the same restricted volume.
-  rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen]
-  filter_upwards [ae_restrict_mem K.cellOpen.isOpen.measurableSet] with x hx
-  have hφ : ContDiff ℝ 1 (φ : EuclideanSpace ℝ (Fin d) → ℝ) := φ.contDiff.of_le (by simp)
-  refine (M.norm_gradient_sub_le_cell_seminorm (by decide) hv i hφ.contDiffOn e he hx).trans
-    (heb.trans ?_)
-  simp only [Nat.reduceSubDiff, pow_one]
-  gcongr
-  · exact mul_nonneg hC M.meshSize_nonneg
-  · rw [K.cellDiam_def]
-    exact M.diam_le_meshSize i
-  · exact Wkp.seminorm_restrictL_le (M.cellOpen_le_domainOpens i) le_rfl u
-
-end SimplicialMesh
-
 variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-/-- On a shape-regular mesh sequence in positive dimension and of positive degree, with fixed
+/-- On a shape-regular mesh family in positive dimension and of positive degree, with fixed
 open domain and mesh sizes tending to zero, every test function admits zero-boundary Lagrange
 approximants with arbitrarily small gradient error in Lᵖ on all sufficiently fine meshes,
 for every finite exponent p ≥ 1. -/
 theorem eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_test_lt {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) {k : ℕ} (hk : 0 < k)
-    (T : ℕ → SimplicialMesh d) (hT : ∀ n, (T n).domainOpens = Ω)
+    {ι : Type*} {l : Filter ι} (T : ι → SimplicialMesh d) (hT : ∀ n, (T n).domainOpens = Ω)
     {σ : ℝ} (hσ : IsShapeRegular T σ)
-    (hh : Tendsto (fun n => (T n).meshSize) atTop (𝓝 0))
+    (hh : Tendsto (fun n => (T n).meshSize) l (𝓝 0))
     (φ : 𝓓(Ω, ℝ)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ n in atTop, ∃ v ∈ (T n).lagrangeSubmoduleW1p0 k Ω p,
+    ∀ᶠ n in l, ∃ v ∈ (T n).lagrangeSubmoduleW1p0 k Ω p,
       ‖W1p.gradient (W1p.ofTestFunctionₗ volume Ω p φ - (v : W1p volume Ω p))‖ < ε := by
   obtain ⟨δ, hδ, hδΩ⟩ := φ.hasCompactSupport.isCompact.exists_cthickening_subset_open
     Ω.isOpen φ.tsupport_subset
   obtain ⟨C, hC, hCM⟩ := SimplicialMesh.exists_ae_norm_gradient_sub_le_mul_meshSize (d := d) σ hk
+  by_cases hl : l = ⊥
+  · simp [hl]
+  have : l.NeBot := ⟨hl⟩
+  obtain ⟨j⟩ := Filter.nonempty_of_neBot l
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     isFiniteMeasure_restrict.mpr (by
-      rw [← hT 0]
-      exact ((measure_mono (T 0).domainOpens_subset_domain).trans_lt
-        (T 0).isCompact_domain.measure_lt_top).ne)
+      rw [← hT j]
+      exact ((measure_mono (T j).domainOpens_subset_domain).trans_lt
+        (T j).isCompact_domain.measure_lt_top).ne)
   let B := (measureUnivNNReal (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     ℝ) ^ p.toReal⁻¹
   let S := Wkp.seminorm 2 2 le_rfl (Wkp.ofTestFunctionₗ (mu := volume) (p := ∞) 2 φ)
-  have hlim : Tendsto (fun n => B * (C * (T n).meshSize * S)) atTop (𝓝 0) := by
+  have hlim : Tendsto (fun n => B * (C * (T n).meshSize * S)) l (𝓝 0) := by
     simpa only [mul_zero, zero_mul] using ((hh.const_mul C).mul_const S).const_mul B
   filter_upwards [hh.eventually_le_const hδ, hlim.eventually_lt_const hε] with n hn hbound
   have hdom := hT n
@@ -189,11 +93,11 @@ vanishing mesh size, every element of W¹ᵖ₀ admits Lagrange approximants of 
 gradient error in Lᵖ on all sufficiently fine meshes, for every finite exponent p ≥ 1. -/
 theorem eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_lt {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) {k : ℕ} (hk : 0 < k)
-    (T : ℕ → SimplicialMesh d) (hT : ∀ n, (T n).domainOpens = Ω)
+    {ι : Type*} {l : Filter ι} (T : ι → SimplicialMesh d) (hT : ∀ n, (T n).domainOpens = Ω)
     {σ : ℝ} (hσ : IsShapeRegular T σ)
-    (hh : Tendsto (fun n => (T n).meshSize) atTop (𝓝 0))
+    (hh : Tendsto (fun n => (T n).meshSize) l (𝓝 0))
     (u : W1p0 volume Ω p) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ n in atTop, ∃ v ∈ (T n).lagrangeSubmoduleW1p0 k Ω p,
+    ∀ᶠ n in l, ∃ v ∈ (T n).lagrangeSubmoduleW1p0 k Ω p,
       ‖W1p.gradient ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ < ε := by
   obtain ⟨φ, hφ⟩ := mem_w1p0Submodule_iff_exists_seq_tendsto.mp u.property
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hφ (ε / 2) (by positivity)
