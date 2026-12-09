@@ -60,7 +60,7 @@ theorem innerConjCoeff_hom_apply (A : Rep k G) (a : A) :
 
 /-- Inner coefficient maps are natural in the coefficient representation. -/
 private theorem innerConjCoeff_naturality {X Y : Rep k G} (f : X ⟶ Y) :
-    f ≫ innerConjCoeff g φ hφ Y = innerConjCoeff g φ hφ X ≫ resMap φ f := by
+    innerConjCoeff g φ hφ X ≫ resMap φ f = f ≫ innerConjCoeff g φ hφ Y := by
   ext a
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
     LinearMap.coe_comp, Representation.IntertwiningMap.coe_toLinearMap,
