@@ -101,12 +101,9 @@ theorem map_smul_orbitRadonProbability (g : G) (m : Mean G) (x : X) :
     RadonProbability.map ⟨(g • ·), continuous_const_smul g⟩ (m.orbitRadonProbability x) =
       (g • m).orbitRadonProbability x :=
   RadonProbability.ext_of_integral_eq_on_continuousMap fun h ↦ by
-    have hg : (⟨(g • ·), continuous_const_smul g⟩ : C(X, X)) =
-        (Homeomorph.smul g).toContinuousMap :=
-      ContinuousMap.ext fun _ ↦ by simp
-    simp only [RadonProbability.integral_map, ← ContinuousMap.comp_apply h, hg]
-    rw [integral_orbitRadonProbability, integral_orbitRadonProbability, smul_apply,
-      UCB.leftTranslation_compOrbitAlgHom, inv_inv]
+    rw [integral_orbitRadonProbability, smul_apply, UCB.leftTranslation_compOrbitAlgHom,
+      ← integral_orbitRadonProbability, RadonProbability.integral_map]
+    simp
 
 /-- The orbit probability of a left-invariant mean is invariant under the action of `G`. -/
 theorem IsLeftInvariant.smulInvariantMeasure_orbitRadonProbability {m : Mean G}
@@ -115,9 +112,10 @@ theorem IsLeftInvariant.smulInvariantMeasure_orbitRadonProbability {m : Mean G}
   rw [← RadonProbability.coe_toProbabilityMeasure,
     ProbabilityMeasure.smulInvariantMeasure_iff_forall_smul_eq]
   refine fun g ↦ ProbabilityMeasure.toMeasure_injective ?_
-  rw [ProbabilityMeasure.toMeasure_smul, RadonProbability.coe_toProbabilityMeasure,
-    ← ContinuousMap.coe_mk (g • ·) (continuous_const_smul g), ← RadonProbability.toMeasure_map,
-    map_smul_orbitRadonProbability, isLeftInvariant_iff_forall_smul_eq.1 hm g]
+  -- Equivariance and `g • m = m`: pushing forward along `g • ·` fixes the orbit probability.
+  have hg := congrArg RadonProbability.toMeasure (map_smul_orbitRadonProbability g m x)
+  rw [RadonProbability.toMeasure_map, isLeftInvariant_iff_forall_smul_eq.1 hm g] at hg
+  simpa using hg
 
 end Mean
 
