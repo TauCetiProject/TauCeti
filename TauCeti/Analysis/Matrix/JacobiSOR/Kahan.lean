@@ -38,7 +38,7 @@ radius is `0`, while `|ω - 1|` is positive for `ω ≠ 1`.
 ## References
 
 * Yousef Saad, *Iterative Methods for Sparse Linear Systems*, second edition, SIAM, 2003:
-  the iterations (4.5), (4.8) and (4.12), pp. 106–107, of which (4.12) is the SOR iteration.
+  the iterations (4.5), (4.8) and (4.12), pp. 106–107, with `E = -L` and `F = -U`.
 -/
 
 public section

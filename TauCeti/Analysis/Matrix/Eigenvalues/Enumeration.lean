@@ -45,7 +45,7 @@ theorem IsEigenvalueEnumeration.spectralRadius_eq_iSup [NormedField K] {A : Matr
 
 /-- Over a normed field, if the characteristic polynomial of `A` splits, then the norm of the
 determinant of `A` is at most the `n`-th power of the spectral radius of `A`, where `n` is the
-number of rows: the determinant is the product of the `n` eigenvalues counted with multiplicity. -/
+number of rows. -/
 theorem eNorm_det_le_spectralRadius_pow [NormedField K] {A : Matrix n n K}
     (hA : A.charpoly.Splits) : ‖A.det‖ₑ ≤ spectralRadius K A ^ Fintype.card n := by
   obtain ⟨α, hα⟩ := (exists_isEigenvalueEnumeration_iff_splits A).2 hA
