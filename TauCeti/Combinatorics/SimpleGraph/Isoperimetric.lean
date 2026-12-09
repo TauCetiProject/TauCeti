@@ -40,7 +40,12 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
   to the ordered adjacent pairs inside `S` plus `|∂S|`; the former number is even
   (`SimpleGraph.even_card_interedges_self`). Hence in a preconnected graph every nonempty proper
   set whose vertices have even degrees has at least two boundary edges
-  (`SimpleGraph.Preconnected.two_le_card_edgeBoundary_of_even_degree`).
+  (`SimpleGraph.Preconnected.two_le_card_edgeBoundary_of_even_degree`), and in a regular graph of
+  odd degree every set of odd size has a boundary of odd size
+  (`SimpleGraph.IsRegularOfDegree.odd_card_edgeBoundary`). If moreover no edge is a bridge, that
+  boundary has at least three pairs (`SimpleGraph.IsRegularOfDegree.three_le_card_edgeBoundary`).
+* `SimpleGraph.isBridge_of_edgeBoundary_eq_singleton`: if `(u, v)` is the only pair of `∂S`,
+  then `s(u, v)` is a bridge.
 * `SimpleGraph.exists_isoperimetricConstant_eq` and `SimpleGraph.isoperimetricConstant_le`: for
   `n ≥ 2` the infimum is attained and bounds every admissible set.
 * `SimpleGraph.isoperimetricConstant_pos_iff_connected`: for `n ≥ 2`, `h(G) > 0` exactly when `G`
@@ -179,6 +184,21 @@ theorem Reachable.edgeBoundary_nonempty {S : Finset V} {u v : V} (h : G.Reachabl
   exact ⟨(d.fst, d.snd), mk_mem_edgeBoundary.2 ⟨mod_cast hd₁, mod_cast hd₂, d.adj⟩⟩
 
 variable {G} in
+/-- If `(u, v)` is the only pair in the edge boundary of `S`, then `s(u, v)` is a bridge. -/
+theorem isBridge_of_edgeBoundary_eq_singleton {S : Finset V} {u v : V}
+    (h : G.edgeBoundary S = {(u, v)}) : G.IsBridge s(u, v) := by
+  classical
+  have huv : (u, v) ∈ G.edgeBoundary S := by rw [h]; exact mem_singleton_self _
+  obtain ⟨hu, hv, -⟩ := mk_mem_edgeBoundary.1 huv
+  refine isBridge_iff.2 fun hr ↦ ?_
+  -- A walk from `u ∈ S` to `v ∉ S` without `s(u, v)` leaves `S` along a second pair of `∂S`.
+  obtain ⟨p, hp⟩ := hr.edgeBoundary_nonempty hu hv
+  have hpG := edgeBoundary_mono _ (deleteEdges_le {s(u, v)}) S hp
+  rw [h, mem_singleton] at hpG
+  subst hpG
+  exact (deleteEdges_adj.1 (mem_edgeBoundary.1 hp).2.2).2 rfl
+
+variable {G} in
 /-- In a preconnected graph every nonempty proper vertex set has a nonempty edge boundary. -/
 theorem Preconnected.edgeBoundary_nonempty (hG : G.Preconnected) {S : Finset V}
     (hS : S.Nonempty) (hS' : S ≠ univ) : (G.edgeBoundary S).Nonempty := by
@@ -203,6 +223,28 @@ theorem IsRegularOfDegree.mul_card_eq_card_interedges_add_card_edgeBoundary {k :
     k * #S = #(G.interedges S S) + #(G.edgeBoundary S) := by
   rw [← sum_degree_eq_card_interedges_add_card_edgeBoundary, sum_congr rfl fun x _ ↦ hG x,
     sum_const, smul_eq_mul, mul_comm]
+
+variable {G} in
+/-- In a regular graph of odd degree, every vertex set of odd size has an edge boundary of odd
+size. -/
+theorem IsRegularOfDegree.odd_card_edgeBoundary {k : ℕ} (hG : G.IsRegularOfDegree k)
+    (hk : Odd k) {S : Finset V} (hS : Odd #S) : Odd #(G.edgeBoundary S) := by
+  have h := hk.mul hS
+  rw [hG.mul_card_eq_card_interedges_add_card_edgeBoundary S] at h
+  exact (Nat.odd_add'.1 h).2 (G.even_card_interedges_self S)
+
+variable {G} in
+/-- In a regular graph of odd degree without bridges, every vertex set of odd size has at least
+three pairs in its edge boundary. -/
+theorem IsRegularOfDegree.three_le_card_edgeBoundary {k : ℕ} (hG : G.IsRegularOfDegree k)
+    (hk : Odd k) (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) {S : Finset V} (hS : Odd #S) :
+    3 ≤ #(G.edgeBoundary S) := by
+  obtain ⟨m, hm⟩ := hG.odd_card_edgeBoundary hk hS
+  by_contra! hlt
+  obtain ⟨⟨u, v⟩, huv⟩ := card_eq_one.1 (by omega : #(G.edgeBoundary S) = 1)
+  have hmem : (u, v) ∈ G.edgeBoundary S := by rw [huv]; exact mem_singleton_self _
+  exact hb _ (G.mem_edgeSet.2 (mk_mem_edgeBoundary.1 hmem).2.2)
+    (isBridge_of_edgeBoundary_eq_singleton huv)
 
 variable {G} in
 /-- In a preconnected graph, every nonempty proper vertex set `S` whose vertices all have even
