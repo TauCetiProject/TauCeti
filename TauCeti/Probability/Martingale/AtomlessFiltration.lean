@@ -24,9 +24,9 @@ independent of `f 0, …, f n`, on which the measure has no atoms
 does not change conditional expectations of `f (min j n)`, so the martingale property survives.
 
 Atomless levels can be cut, inside each level, into sets of any prescribed measures
-(`MeasureTheory.NoAtoms.exists_subset_measure_eq_trim`). This is what allows the levels of a finite
-martingale on an atomless space to be refined by dyadic partitions, the first step in
-approximating it by dyadic and then by Paley–Walsh martingales.
+(`MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq_trim`). This is what allows the
+levels of a finite martingale on an atomless space to be refined by dyadic partitions, the first
+step in approximating it by dyadic and then by Paley–Walsh martingales.
 
 ## References
 
@@ -48,8 +48,8 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 without atoms, let `f` be a martingale whose values at the times `0, …, n` are countably many.
 Then the martingale stopped at time `n` is a martingale for some filtration on which the measure
 has no atoms at every level. By Sierpiński's theorem
-(`MeasureTheory.NoAtoms.exists_subset_measure_eq_trim`), every set of such a level contains subsets
-of the same level of each smaller measure. -/
+(`MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq_trim`), every set of such a level
+contains subsets of the same level of each smaller measure. -/
 theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms μ]
     {F : Filtration ℕ m} {f : ℕ → Ω → E} (hf : Martingale f F μ) (n : ℕ)
     (hrange : ∀ j ≤ n, (range (f j)).Countable) :

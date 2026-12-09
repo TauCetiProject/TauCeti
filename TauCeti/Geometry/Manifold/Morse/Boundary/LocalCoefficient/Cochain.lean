@@ -398,6 +398,16 @@ theorem _root_.TauCeti.mem_twistedMorseCochainGrading_iff {k : ℤ}
       ∀ p : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ k → a p = 0 :=
   mem_piDegreePiece_iff
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+variable (f L) in
+/-- The Morse-index grading of the cochains is the grading of the product by the degree
+`p ↦ ind p`. -/
+theorem _root_.TauCeti.twistedMorseCochainGrading_eq_piDegreePiece :
+    twistedMorseCochainGrading f L =
+      piDegreePiece R _ fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
+  (rfl)
+
 /-- **The coboundary has degree one.** It raises the Morse index by one. -/
 theorem isHomogeneous_twistedMorseCoboundary :
     LinearMap.IsHomogeneous (hX.twistedMorseCoboundary 𝔬 L hf) (twistedMorseCochainGrading f L)
@@ -700,7 +710,7 @@ zero. -/
 noncomputable def twistedMorseCochainNegHom (i j : ℤ) :
     (hX.twistedMorseCochainComplex 𝔬 L hf hδ).X i ⟶
       ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).X j :=
-  (hMS.neg hf).twistedMorseComplexHomOfMem hf.neg 𝔬' (fun i ↦ twistedMorseCochainToNegChain e ∘ₗ
+  gradedCochainComplexHomOfMem (fun i ↦ twistedMorseCochainToNegChain e ∘ₗ
       (twistedMorseCochainGrading f L i).subtype ∘ₗ
         (twistedMorseCochainComplexXEquiv hf hδ i).toLinearMap)
     (twistedMorseCochainToNegChain_comp_mem hf e hδ) i j
@@ -715,13 +725,13 @@ theorem twistedMorseComplexXEquiv_twistedMorseCochainNegHom {i j : ℤ}
         ((twistedMorseCochainNegHom 𝔬' hf e hδ hMS i j).hom a) :
         (q : criticalPoints 𝓘(ℝ, E) (-f)) → N.obj (FundamentalGroupoid.mk (q : M))) =
       twistedMorseCochainToNegChain e (twistedMorseCochainComplexXEquiv hf hδ i a) :=
-  (hMS.neg hf).twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf.neg _
+  gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _
     (twistedMorseCochainToNegChain_comp_mem hf e hδ) hij a
 
 /-- Outside the degrees `i + (-n) = j`, the degreewise map `twistedMorseCochainNegHom` is zero. -/
 theorem twistedMorseCochainNegHom_eq_zero {i j : ℤ} (hij : i + -(Module.finrank ℝ E : ℤ) ≠ j) :
     twistedMorseCochainNegHom 𝔬' hf e hδ hMS i j = 0 :=
-  (hMS.neg hf).twistedMorseComplexHomOfMem_eq_zero hf.neg _
+  gradedCochainComplexHomOfMem_eq_zero _
     (twistedMorseCochainToNegChain_comp_mem hf e hδ) hij
 
 include htr in
@@ -733,8 +743,7 @@ theorem d_comp_twistedMorseCochainNegHom {i i' j j' : ℤ} (hi : i + 1 = i') (hj
         twistedMorseCochainNegHom 𝔬' hf e hδ hMS i' j' =
       twistedMorseCochainNegHom 𝔬' hf e hδ hMS i j ≫
         ((hMS.neg hf).twistedMorseComplex hf.neg 𝔬' N).d j j' :=
-  (hMS.neg hf).d_comp_twistedMorseComplexHomOfMem hf.neg _
-    (twistedMorseCochainToNegChain_comp_mem hf e hδ)
+  d_comp_gradedCochainComplexHomOfMem _ (twistedMorseCochainToNegChain_comp_mem hf e hδ)
     (fun i a ↦ by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
       rw [twistedMorseCochainComplexXEquiv_d_of_add_one_eq hf hδ rfl,
@@ -744,8 +753,7 @@ theorem d_comp_twistedMorseCochainNegHom {i i' j j' : ℤ} (hi : i + 1 = i') (hj
 the degreewise map `twistedMorseCochainNegHom` is an isomorphism. -/
 theorem isIso_twistedMorseCochainNegHom {i j : ℤ} (hij : i + -(Module.finrank ℝ E : ℤ) = j) :
     IsIso (twistedMorseCochainNegHom 𝔬' hf e hδ hMS i j) :=
-  (hMS.neg hf).isIso_twistedMorseComplexHomOfMem hf.neg _
-    (twistedMorseCochainToNegChain_comp_mem hf e hδ)
+  isIso_gradedCochainComplexHomOfMem _ (twistedMorseCochainToNegChain_comp_mem hf e hδ)
     (fun i ↦ (twistedMorseCochainToNegChain_injective e).comp
       (Subtype.val_injective.comp (twistedMorseCochainComplexXEquiv hf hδ i).injective))
     (fun hij c hc ↦ by

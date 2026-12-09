@@ -49,7 +49,8 @@ coboundary `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` is locally zero exactly when `
 (`TauCeti.AlexanderSpanier.cohomologyZeroIso`), naturally in `X`
 (`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`, and
 `TauCeti.AlexanderSpanier.cohomologyMap_cohomologyZeroIso_inv_apply` for the class of a locally
-constant function). Locally constant
+constant function). In particular `H⁰(X; M)` is nontrivial for a nonempty space and nontrivial
+coefficients (`TauCeti.AlexanderSpanier.nontrivial_cohomology_zero`). Locally constant
 functions are constant on connected components, whereas the degree-zero singular cohomology
 consists of the functions constant on path components.
 
@@ -57,7 +58,8 @@ A class of positive degree restricts to zero on a neighbourhood of every point
 (`TauCeti.AlexanderSpanier.exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero`): near a point
 `x`, a cocycle is the coboundary of its cone `z ↦ φ (x, z)` at `x`. In particular the
 Alexander–Spanier cohomology of a space with at most one point vanishes in positive degree
-(`TauCeti.AlexanderSpanier.subsingleton_cohomology`).
+(`TauCeti.AlexanderSpanier.subsingleton_cohomology`), and that of the empty space vanishes in every
+degree (`TauCeti.AlexanderSpanier.subsingleton_cohomology_of_isEmpty`).
 
 Alexander–Spanier cohomology agrees with Čech cohomology on paracompact Hausdorff spaces, and it is
 the theory used for the continuity and tautness properties of cohomology on compact pairs. The
@@ -593,6 +595,17 @@ lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y
   ext x
   rw [LocallyConstant.comapₗ_apply_apply, LocallyConstant.coe_comap_apply]
 
+variable {R X M} in
+/-- **Degree-zero cohomology of a nonempty space is nontrivial**: for nontrivial coefficients,
+the class of a nonzero constant function is a nonzero element of `H⁰(X; M)`. -/
+instance nontrivial_cohomology_zero [Nonempty X] [Nontrivial M] :
+    Nontrivial (cohomology R X M 0) := by
+  have : Nontrivial (LocallyConstant X M) := by
+    obtain ⟨m, hm⟩ := exists_ne (0 : M)
+    refine ⟨⟨LocallyConstant.const X m, 0, fun h ↦ hm ?_⟩⟩
+    simpa using LocallyConstant.congr_fun h (Classical.arbitrary X)
+  exact (cohomologyZeroIso R X M).toLinearEquiv.symm.injective.nontrivial
+
 end DegreeZero
 
 /-! ### Vanishing near points -/
@@ -673,6 +686,16 @@ theorem subsingleton_cohomology [Subsingleton X] {n : ℕ} (hn : n ≠ 0) :
     obtain rfl : U = Set.univ :=
       Set.eq_univ_of_forall fun y ↦ Subsingleton.elim x y ▸ mem_of_mem_nhds hU
     exact (cohomologyMap_subtypeVal_univ_apply_eq_zero_iff R M).1 hc
+
+/-- **The Alexander–Spanier cohomology of the empty space vanishes** in every degree. In degree
+zero it is the module of locally constant functions on the empty space; in positive degree this is
+`TauCeti.AlexanderSpanier.subsingleton_cohomology`. -/
+instance subsingleton_cohomology_of_isEmpty [IsEmpty X] {n : ℕ} :
+    Subsingleton (cohomology R X M n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have : Subsingleton (LocallyConstant X M) := ⟨fun _ _ ↦ LocallyConstant.ext isEmptyElim⟩
+    exact (cohomologyZeroIso R X M).toLinearEquiv.injective.subsingleton
+  · exact subsingleton_cohomology hn
 
 end NearPoints
 
