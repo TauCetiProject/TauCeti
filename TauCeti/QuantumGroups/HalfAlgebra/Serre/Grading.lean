@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -134,6 +135,16 @@ theorem isInternal_halfSerreGradedPiece : IsInternal (halfSerreGradedPiece D q) 
 /-- `T / I_S` is graded by `Q⁺ = I →₀ ℕ`. -/
 instance : GradedAlgebra (halfSerreGradedPiece D q) :=
   (isInternal_halfSerreGradedPiece D q).gradedAlgebra
+
+/-- Rescaling by a character of the multidegree acts on the simple generators by the
+values of the character on their degrees. -/
+theorem rescale_halfSerreGradedPiece (φ : AddChar (I →₀ ℕ) K) :
+    (GradedAlgebra.rescale (halfSerreGradedPiece D q) φ).toAlgHom =
+      halfSerreScale D q (fun i => φ (Finsupp.single i 1)) := by
+  apply halfSerre_algHom_ext
+  intro i
+  rw [halfSerreScale_generator, GradedAlgHom.coe_toAlgHom,
+    GradedAlgebra.rescale_of_mem _ _ (halfSerreGenerator_mem_halfSerreGradedPiece D q i)]
 
 end DirectSum
 

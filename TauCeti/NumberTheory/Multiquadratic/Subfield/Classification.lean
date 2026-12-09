@@ -69,8 +69,6 @@ theorem quadraticSubfieldOfFinset_bijective [Finite ι] [NeZero (2 : K)] :
   classical
   let := Fintype.ofFinite ι
   -- The quadratic subfields form a finite type: they inject into the finite subspace lattice.
-  have : Finite (Submodule (ZMod 2) (ι → ZMod 2)) :=
-    Finite.of_injective _ (SetLike.coe_injective (A := Submodule (ZMod 2) (ι → ZMod 2)))
   have : Finite (IntermediateField K (adjoin K (Set.range root))) :=
     Finite.of_equiv _
       ((intermediateFieldEquivSubmodule hroot hindep).toEquiv.trans OrderDual.ofDual).symm

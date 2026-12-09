@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.PaleyWiener
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
