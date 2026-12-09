@@ -22,12 +22,13 @@ positive as soon as the terms vanish at only finitely many zeros.
 
 ## Proof outline
 
-Two growth rates of `ξ = zetaEntireCompletion`, twice Riemann's ξ-function, are compared along
-the even integers. On the one hand `ξ(2n + 2) = (2n + 2) (2n + 1) π^(-(n + 1)) n! ζ(2n + 2)` with
-`ζ(2n + 2) ≥ 1`, so `‖ξ(2n + 2)‖ ≥ n! / π^(n + 1)`
+Two growth rates of the entire function `E = zetaEntireCompletion`, equal to `s (s - 1) Λ(s)`
+for `s ≠ 0, 1` (twice Riemann's ξ-function `TauCeti.LFunctions.riemannXi`), are compared along
+the even integers. On the one hand `E(2n + 2) = (2n + 2) (2n + 1) π^(-(n + 1)) n! ζ(2n + 2)` with
+`ζ(2n + 2) ≥ 1`, so `‖E(2n + 2)‖ ≥ n! / π^(n + 1)`
 (`TauCeti.LFunctions.factorial_div_pi_pow_le_norm_zetaEntireCompletion`). On the other hand
-`ξ` has order at most one, so with finitely many zeros it would be `P(s) exp(a + b s)` for a
-polynomial `P`, and `‖ξ(2n + 2)‖` would grow at most exponentially in `n`
+`E` has order at most one, so with finitely many zeros it would be `P(s) exp(a + b s)` for a
+polynomial `P`, and `‖E(2n + 2)‖` would grow at most exponentially in `n`
 (`TauCeti.exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one`).
 Since `n!` outgrows every exponential (`TauCeti.not_isBigO_exp_mul_norm_of_factorial_le`), there
 are infinitely many zeros.
@@ -46,8 +47,9 @@ open scoped Nat
 
 namespace TauCeti.LFunctions
 
-/-- Along the even integers, `ξ(2n + 2) = (2n + 2) (2n + 1) π^(-(n + 1)) n! ζ(2n + 2)` is at
-least `n! / π^(n + 1)` in norm. -/
+/-- Along the even integers,
+`zetaEntireCompletion (2n + 2) = (2n + 2) (2n + 1) π^(-(n + 1)) n! ζ(2n + 2)` is at least
+`n! / π^(n + 1)` in norm. -/
 theorem factorial_div_pi_pow_le_norm_zetaEntireCompletion (n : ℕ) :
     (n ! : ℝ) / Real.pi ^ (n + 1) ≤ ‖zetaEntireCompletion (2 * n + 2)‖ := by
   have hre : (2 * n + 2 : ℂ).re = 2 * n + 2 := by simp
@@ -79,8 +81,8 @@ theorem infinite_support_zetaZeroMult : (Function.support zetaZeroMult).Infinite
   obtain ⟨P, Q, hQ, hξ⟩ :=
     orderLE_zetaEntireCompletion.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros
       differentiable_zetaEntireCompletion hzeros
-  -- With finitely many zeros `ξ` would be `O(exp (c ‖s‖))`, but it is at least `n! / π ^ (n + 1)`
-  -- at `2n + 2`.
+  -- With finitely many zeros `zetaEntireCompletion` would be `O(exp (c ‖s‖))`, but it is at least
+  -- `n! / π ^ (n + 1)` at `2n + 2`.
   obtain ⟨c, hc⟩ :=
     exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one (P := P) (by simpa using hQ)
   rw [← funext hξ] at hc
