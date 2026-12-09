@@ -229,8 +229,7 @@ theorem exists_semifreeModel_subcomplex_and_brownModel (hC : pathComponent b ⊆
     hMlt⟩
   -- Every path from `b` ends in `C`, so every chain is supported on the paths ending in `C`.
   obtain ⟨u', w', -, hu', huw'⟩ := hKC u w hu huw
-    (mem_iSup_pathFromChainSkeleton_iff.1 (iSup_pathFromChainSkeleton_eq_top b H R hC ▸
-      Submodule.mem_top))
+    (Submodule.eq_top_iff'.1 (cubicalChainModuleSupportedIn_endpoint_preimage_eq_top H R hC) w)
   exact ⟨u', w', hu', huw'⟩
 
 end TauCeti

@@ -485,8 +485,7 @@ theorem exists_relSemifreeModel_pathFromChain (hC : pathComponent b ⊆ C) {P : 
   refine ⟨⟨m, hwf, g', hgdeg', hg', fun u w hu huw ↦ ?_⟩, hm, hgg, hgF, hgc, hlt, hstage⟩
   -- Every path from `b` ends in `C`, so every chain is supported on the paths ending in `C`.
   obtain ⟨u', w', -, hu', huw'⟩ := hK' u w hu huw
-    (mem_iSup_pathFromChainSkeleton_iff.1 (iSup_pathFromChainSkeleton_eq_top b H R hC ▸
-      Submodule.mem_top))
+    (Submodule.eq_top_iff'.1 (cubicalChainModuleSupportedIn_endpoint_preimage_eq_top H R hC) w)
   exact ⟨u', w', hu', huw'⟩
 
 end Cell
@@ -631,13 +630,10 @@ theorem exists_semifreeModel_pathFromChain (hC : pathComponent b ⊆ C) :
               cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w := by
   obtain ⟨m, g, hwf, hgdeg, hgm, hgF, hgc, hms, hK, hKC⟩ :=
     exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage (H := H) (R := R) τ
-  -- Every path from `b` ends in `C`, so every chain is supported on the paths ending in `C`.
-  have hall (w : cubicalChainModule (MoorePathFrom B b) H R) :
-      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) :=
-    mem_iSup_pathFromChainSkeleton_iff.1 (iSup_pathFromChainSkeleton_eq_top b H R hC ▸
-      Submodule.mem_top)
   refine ⟨⟨m, hwf, g, hgdeg, hgm, fun u w hu huw ↦ ?_⟩, hgF, hgc, hms, hK⟩
-  obtain ⟨u', w', -, hu', huw'⟩ := hKC u w hu huw (hall w)
+  -- Every path from `b` ends in `C`, so every chain is supported on the paths ending in `C`.
+  obtain ⟨u', w', -, hu', huw'⟩ := hKC u w hu huw
+    (Submodule.eq_top_iff'.1 (cubicalChainModuleSupportedIn_endpoint_preimage_eq_top H R hC) w)
   exact ⟨u', w', hu', huw'⟩
 
 variable (H R) in
