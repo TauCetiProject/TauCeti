@@ -12,7 +12,6 @@ import TauCeti.Analysis.Matrix.CovariancePseudoInverse
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Probability.RandomMatrices.Ginibre.Rank
-import TauCeti.Probability.Distributions.Wishart.Inverse.Moments
 
 /-!
 # Moments of the pseudoinverse of a real Ginibre matrix
@@ -61,40 +60,6 @@ open scoped Matrix
 namespace TauCeti.Probability
 
 variable {k l : ℕ}
-
-private theorem symmetricTrace_symmetricInv_wishartGram_columns (X : Matrix (Fin k) (Fin l) ℝ) :
-    symmetricTrace k (symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
-      (X * Xᵀ)⁻¹.trace := by
-  rw [symmetricTrace_apply, coe_symmetricInv, coe_wishartGram_columns]
-
-private theorem cast_add_one_lt (hkl : k + 2 ≤ l) : (k : ℝ) + 1 < l := by
-  exact_mod_cast (by omega : k + 1 < l)
-
-/-- For `k + 2 ≤ l`, the trace of the inverse of `X Xᵀ` is integrable against the real Ginibre
-law. -/
-private theorem integrable_trace_inv_mul_transpose_ginibreReal (hkl : k + 2 ≤ l) :
-    Integrable (fun X : Matrix (Fin k) (Fin l) ℝ ↦ (X * Xᵀ)⁻¹.trace) (ginibreReal k l) := by
-  have h := (integrable_map_measure (μ := ginibreReal k l)
-    (symmetricTrace k).continuous.aestronglyMeasurable
-    measurable_symmetricInv_wishartGram_columns.aemeasurable).1 (by
-      rw [← inverseWishartMeasure_eq_map_ginibreReal (by omega)]
-      exact (symmetricTrace k).integrable_comp
-        (integrable_id_inverseWishartMeasure Matrix.PosDef.one (cast_add_one_lt hkl)))
-  simpa only [Function.comp_def, symmetricTrace_symmetricInv_wishartGram_columns] using h
-
-/-- For `k + 2 ≤ l`, the mean of the trace of the inverse of `X Xᵀ` against the real Ginibre law
-is `k / (l - k - 1)`. -/
-private theorem integral_trace_inv_mul_transpose_ginibreReal (hkl : k + 2 ≤ l) :
-    ∫ X, (X * Xᵀ)⁻¹.trace ∂ginibreReal k l = k / (l - k - 1) := by
-  simp_rw [← symmetricTrace_symmetricInv_wishartGram_columns]
-  rw [← integral_map (μ := ginibreReal k l) measurable_symmetricInv_wishartGram_columns.aemeasurable
-      (symmetricTrace k).continuous.aestronglyMeasurable,
-    ← inverseWishartMeasure_eq_map_ginibreReal (by omega),
-    (symmetricTrace k).integral_comp_comm
-      (integrable_id_inverseWishartMeasure Matrix.PosDef.one (cast_add_one_lt hkl)),
-    integral_id_inverseWishartMeasure Matrix.PosDef.one (cast_add_one_lt hkl), map_smul,
-    symmetricTrace_apply]
-  simp [div_eq_inv_mul]
 
 /-- Almost surely, the Moore–Penrose inverse of a real Ginibre matrix with `k ≤ l` is the right
 inverse `Xᵀ (X Xᵀ)⁻¹`. -/

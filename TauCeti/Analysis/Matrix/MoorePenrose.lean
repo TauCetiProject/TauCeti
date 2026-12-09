@@ -38,7 +38,7 @@ inverse-Wishart matrix.
   `Matrix.isHermitian_mul_moorePenroseInverse`, `Matrix.isHermitian_moorePenroseInverse_mul`:
   the four Penrose equations.
 * `Matrix.eq_moorePenroseInverse_of_penrose`: the Penrose equations characterize it.
-* `Matrix.moorePenroseInverse_moorePenroseInverse`, `Matrix.conjTranspose_moorePenroseInverse`
+* `Matrix.moorePenroseInverse_moorePenroseInverse`, `Matrix.moorePenroseInverse_conjTranspose`
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
@@ -133,9 +133,10 @@ theorem moorePenroseInverse_moorePenroseInverse (A : Matrix m n 𝕜) :
     A.moorePenroseInverse.moorePenroseInverse = A :=
   toEuclideanLin.injective <| by simp
 
-/-- The Moore–Penrose inverse commutes with the conjugate transpose: `(A⁺)ᴴ = (Aᴴ)⁺`. -/
-theorem conjTranspose_moorePenroseInverse (A : Matrix m n 𝕜) :
-    A.moorePenroseInverseᴴ = Aᴴ.moorePenroseInverse :=
+/-- The Moore–Penrose inverse commutes with the conjugate transpose: `(Aᴴ)⁺ = (A⁺)ᴴ`. -/
+@[simp]
+theorem moorePenroseInverse_conjTranspose (A : Matrix m n 𝕜) :
+    Aᴴ.moorePenroseInverse = A.moorePenroseInverseᴴ :=
   toEuclideanLin.injective <| by
     simp [toEuclideanLin_conjTranspose_eq_adjoint]
 
@@ -161,7 +162,7 @@ theorem moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose (A : Matrix
   have h₂ := moorePenroseInverse_mul_self_mul (Aᴴ * A)
   have h₄ := isHermitian_moorePenroseInverse_mul (Aᴴ * A)
   have hP : (Aᴴ * A).moorePenroseInverseᴴ = (Aᴴ * A).moorePenroseInverse := by
-    rw [conjTranspose_moorePenroseInverse, conjTranspose_mul, conjTranspose_conjTranspose]
+    rw [← moorePenroseInverse_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose]
   generalize (Aᴴ * A).moorePenroseInverse = P at h₁ h₂ h₄ hP ⊢
   refine eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_
   · calc A * (P * Aᴴ) * A = A.moorePenroseInverseᴴ * (Aᴴ * A) * (P * Aᴴ) * A := by rw [hA]

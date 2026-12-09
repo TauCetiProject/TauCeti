@@ -24,6 +24,7 @@ public import TauCeti.Probability.Independence.Matrix
 
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 import TauCeti.Probability.Distributions.Wishart.Agreement
+import TauCeti.Probability.Distributions.Wishart.Inverse.Moments
 
 /-!
 # Ginibre matrices and Gaussian Gram matrices
@@ -80,6 +81,9 @@ which we reuse instead of redefining.
   positive semidefinite matrices.
 * `TauCeti.Probability.integral_trace_gaussianGramReal`: the expected trace of the Wishart-defined
   real Gaussian Gram law is `m * n`.
+* `TauCeti.Probability.integrable_trace_inv_mul_transpose_ginibreReal` and
+  `TauCeti.Probability.integral_trace_inv_mul_transpose_ginibreReal`: for a real Ginibre `m × n`
+  matrix `X` with `m + 2 ≤ n`, the trace of `(X Xᵀ)⁻¹` is integrable with mean `m / (n - m - 1)`.
 * `TauCeti.Probability.integral_trace_re_gaussianGramComplex`: the expected trace of the Gram
   matrix of an `m × n` complex Ginibre matrix is `m * n`.
 -/
@@ -449,6 +453,38 @@ theorem integral_trace_gaussianGramReal (m n : ℕ) :
     (integral_trace_mul_wishartGramMeasure Matrix.PosSemidef.one
       (⟨1, Matrix.isSymm_one⟩ :
         selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) n)
+
+/-- The trace of the inverse of the Gram sum of the columns of `X` is the trace of `(X Xᵀ)⁻¹`. -/
+theorem symmetricTrace_symmetricInv_wishartGram_columns (X : Matrix (Fin m) (Fin n) ℝ) :
+    symmetricTrace m (symmetricInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
+      (X * Xᵀ)⁻¹.trace := by
+  rw [symmetricTrace_apply, coe_symmetricInv, coe_wishartGram_columns]
+
+/-- For `m + 2 ≤ n`, the trace of the inverse of `X Xᵀ` is integrable against the real Ginibre
+law. -/
+theorem integrable_trace_inv_mul_transpose_ginibreReal (hmn : m + 2 ≤ n) :
+    Integrable (fun X : Matrix (Fin m) (Fin n) ℝ ↦ (X * Xᵀ)⁻¹.trace) (ginibreReal m n) := by
+  have h := (integrable_map_measure (μ := ginibreReal m n)
+    (symmetricTrace m).continuous.aestronglyMeasurable
+    measurable_symmetricInv_wishartGram_columns.aemeasurable).1 (by
+      rw [← inverseWishartMeasure_eq_map_ginibreReal (by omega)]
+      exact (symmetricTrace m).integrable_comp
+        (integrable_id_inverseWishartMeasure PosDef.one (by exact_mod_cast (by omega : m + 1 < n))))
+  simpa only [Function.comp_def, symmetricTrace_symmetricInv_wishartGram_columns] using h
+
+/-- **The mean of the inverse Gram matrix of a real Ginibre matrix.** For `m + 2 ≤ n`, the mean
+of the trace of `(X Xᵀ)⁻¹` against the real Ginibre law on `m × n` matrices is `m / (n - m - 1)`.
+-/
+theorem integral_trace_inv_mul_transpose_ginibreReal (hmn : m + 2 ≤ n) :
+    ∫ X, (X * Xᵀ)⁻¹.trace ∂ginibreReal m n = m / (n - m - 1) := by
+  have hlt : (m : ℝ) + 1 < n := by exact_mod_cast (by omega : m + 1 < n)
+  simp_rw [← symmetricTrace_symmetricInv_wishartGram_columns]
+  rw [← integral_map (μ := ginibreReal m n) measurable_symmetricInv_wishartGram_columns.aemeasurable
+      (symmetricTrace m).continuous.aestronglyMeasurable,
+    ← inverseWishartMeasure_eq_map_ginibreReal (by omega),
+    (symmetricTrace m).integral_comp_comm (integrable_id_inverseWishartMeasure PosDef.one hlt),
+    integral_id_inverseWishartMeasure PosDef.one hlt, map_smul, symmetricTrace_apply]
+  simp [div_eq_inv_mul]
 
 /-- The expected trace of the Gaussian Gram matrix of an `m × n` complex Ginibre matrix is
 `m * n`; the trace is real, so we take its real part. -/
