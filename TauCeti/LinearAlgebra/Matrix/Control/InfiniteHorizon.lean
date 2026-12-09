@@ -39,8 +39,6 @@ time `j` on is at least `x jᵀ P x j`, which forces every deviation to vanish.
 
 ## Main results
 
-* `TauCeti.lqrCost_eq_add_sum_of_riccatiMap_eq`: the finite-horizon cost with a solution of the
-  algebraic Riccati equation as terminal weight, as a sum of squares.
 * `TauCeti.isLeast_lqrCostInf`: the least infinite-horizon cost is `x₀ᵀ P x₀`.
 * `TauCeti.lqrCostInf_eq_iff`: an input attains it exactly when it is the stationary feedback.
 
@@ -104,33 +102,7 @@ theorem ofReal_lqrCost_le_lqrCostInf (hQ : Q.PosSemidef) (hR : R.PosSemidef) (N 
     ENNReal.ofReal_sum_of_nonneg fun k _ => stageCost_nonneg hQ hR _ _]
   exact sum_le_tsum _
 
-omit [Fintype m] in
-private theorem posDef_add_transpose_mul_mul (hR : R.PosDef) (hP : P.PosSemidef) :
-    (R + Bᵀ * P * B).PosDef :=
-  hR.add_posSemidef (by simpa using hP.mul_mul_transpose_same Bᵀ)
-
 variable [DecidableEq m]
-
-/-- **The completion of the square for a stationary solution.** If `P`, `Q` and `R` are
-symmetric, `P` solves the algebraic Riccati equation `riccatiMap Aᵀ Bᵀ Q R P = P` and
-`M = R + Bᵀ P B` is invertible, then for constant coefficients and terminal weight `P` the cost of
-every input `u` over the horizon `N` is `x₀ᵀ P x₀` plus the sum over `k < N` of
-`(u k - K x k)ᵀ M (u k - K x k)`, where `K = lqrGain A B R P` and `x` is the state driven by
-`u`. -/
-theorem lqrCost_eq_add_sum_of_riccatiMap_eq (hP : P.IsSymm) (hQ : Q.IsSymm) (hR : R.IsSymm)
-    (hfix : riccatiMap Aᵀ Bᵀ Q R P = P) (hM : IsUnit (R + Bᵀ * P * B)) (N : ℕ) (x₀ : n → ℝ)
-    (u : ℕ → m → ℝ) :
-    lqrCost (fun _ => A) (fun _ => B) (fun _ => Q) (fun _ => R) P N x₀ u = x₀ ⬝ᵥ P *ᵥ x₀ +
-      ∑ k ∈ range N,
-        (u k - lqrGain A B R P *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) ⬝ᵥ
-          (R + Bᵀ * P * B) *ᵥ
-            (u k - lqrGain A B R P *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) := by
-  have hV : ∀ k, valueMatrix (fun _ => A) (fun _ => B) (fun _ => Q) (fun _ => R) P N k = P :=
-    fun k => by rw [valueMatrix_const, Function.iterate_fixed hfix]
-  have := lqrCost_eq_add_sum (A := fun _ => A) (B := fun _ => B) hP
-    (fun _ _ => hQ) (fun _ _ => hR) (fun k _ => by rw [hV]; exact hM) x₀ u
-  simp only [hV] at this
-  exact this
 
 section Limit
 
@@ -162,7 +134,8 @@ private theorem lqrCostInf_le_of_forall_eq
     lqrCostInf A B Q R x₀ u ≤ ENNReal.ofReal (x₀ ⬝ᵥ P *ᵥ x₀) := by
   have hP := (dare_of_tendsto hQ hR h).1
   have hfix := (dare_of_tendsto hQ hR h).2.1
-  have hM : (R + Bᵀ * P * B).PosDef := posDef_add_transpose_mul_mul hR hP
+  have hM : (R + Bᵀ * P * B).PosDef := by
+    simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ
   refine ENNReal.tsum_le_of_sum_range_le fun N => ?_
   have hN := lqrCost_eq_add_sum_of_riccatiMap_eq hP.isHermitian.isSymm hQ.isHermitian.isSymm
     hR.isHermitian.isSymm hfix hM.isUnit N x₀ u
@@ -185,7 +158,8 @@ theorem lqrCostInf_eq_iff (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
     le_antisymm (lqrCostInf_le_of_forall_eq hQ hR h hu) (ofReal_le_lqrCostInf hQ hR h x₀ u)⟩
   have hP := (dare_of_tendsto hQ hR h).1
   have hfix := (dare_of_tendsto hQ hR h).2.1
-  have hM : (R + Bᵀ * P * B).PosDef := posDef_add_transpose_mul_mul hR hP
+  have hM : (R + Bᵀ * P * B).PosDef := by
+    simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ
   set x := ltvState (fun _ => A) (fun _ => B) x₀ u
   set K := lqrGain A B R P
   set d := fun i => (u i - K *ᵥ x i) ⬝ᵥ (R + Bᵀ * P * B) *ᵥ (u i - K *ᵥ x i)
