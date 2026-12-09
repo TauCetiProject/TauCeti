@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Analysis.Analytic.Submanifold.ZeroDimensional
+import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Compactness.Lindelof
 
@@ -38,20 +39,25 @@ open scoped ContDiff
 
 section Immersion
 
-variable {𝕜 E F M : Type*} [RCLike 𝕜]
+variable {𝕜 E F H M : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Subsingleton E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-  [TopologicalSpace M] [ChartedSpace E M]
-  {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] {f : M → F}
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+  {n : ℕ∞ω} {f : M → F}
 
 /-- A topological embedding from a zero-dimensional manifold into a finite-dimensional
 normed space is a smooth embedding, for every positive differentiability order. -/
 theorem Topology.IsEmbedding.isSmoothEmbedding_of_subsingleton (hf : IsEmbedding f)
-    (hn : 1 ≤ n) : IsSmoothEmbedding 𝓘(𝕜, E) 𝓘(𝕜, F) n f := by
-  let : DiscreteTopology M := ChartedSpace.discreteTopology E M
+    (hn : 1 ≤ n) : IsSmoothEmbedding I 𝓘(𝕜, F) n f := by
+  let : DiscreteTopology M := I.discreteTopology M
+  have : IsManifold I n M := isManifold_of_contDiffOn I n M
+    fun _ _ _ _ ↦ contDiff_of_subsingleton.contDiffOn
   refine ⟨TauCeti.isImmersion_iff_forall_isImmersionAt.mpr (fun x ↦ ?_), hf⟩
+  have : I.Boundaryless := ⟨Set.eq_univ_of_forall fun v ↦
+    ⟨chartAt H x x, Subsingleton.elim _ _⟩⟩
   -- TangentSpace is a type synonym for the model; its subsingleton instance is not inferred.
-  let : Subsingleton (TangentSpace 𝓘(𝕜, E) x) := inferInstanceAs (Subsingleton E)
+  let : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
   exact (contMDiff_of_discreteTopology (f := f)).contMDiffOn
     |>.isImmersionAt_iff_injective_mfderiv isOpen_univ (mem_univ x) hn
     |>.mpr (Function.injective_of_subsingleton _)
@@ -60,19 +66,20 @@ end Immersion
 
 namespace TauCeti
 
-variable {𝕜 E M : Type*} [RCLike 𝕜]
+variable {𝕜 E H M : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Subsingleton E]
-  [TopologicalSpace M] [ChartedSpace E M] [SecondCountableTopology M]
-  {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace M] [ChartedSpace H M] [SecondCountableTopology M]
+  {n : ℕ∞ω}
 
 /-- A second-countable zero-dimensional real or complex manifold admits a proper smooth
 embedding into its scalar field, at every positive differentiability order. In particular,
 `𝕜 = ℂ` and `n = ∞` give a proper holomorphic embedding, while `𝕜 = ℝ` and `n = ω`
 give a proper real-analytic embedding. The empty manifold is included. -/
 theorem exists_isProperMap_isSmoothEmbedding_of_subsingleton (hn : 1 ≤ n) :
-    ∃ f : M → 𝕜, IsProperMap f ∧ IsSmoothEmbedding 𝓘(𝕜, E) 𝓘(𝕜) n f ∧
+    ∃ f : M → 𝕜, IsProperMap f ∧ IsSmoothEmbedding I 𝓘(𝕜) n f ∧
       IsClosed (range f) := by
-  let : DiscreteTopology M := ChartedSpace.discreteTopology E M
+  let : DiscreteTopology M := I.discreteTopology M
   let : Countable M := countable_of_Lindelof_of_discrete
   obtain ⟨e, he⟩ := exists_injective_nat M
   have hec : IsClosedEmbedding e :=
@@ -80,22 +87,40 @@ theorem exists_isProperMap_isSmoothEmbedding_of_subsingleton (hn : 1 ≤ n) :
       continuous_of_discreteTopology he (fun _ _ ↦ isClosed_discrete _)
   have hc := (RCLike.isUniformEmbedding_ofReal (𝕜 := 𝕜)).isClosedEmbedding
   have hf := hc.comp (Nat.isClosedEmbedding_coe_real.comp hec)
-  exact ⟨_, hf.isProperMap, hf.isEmbedding.isSmoothEmbedding_of_subsingleton hn,
+  exact ⟨_, hf.isProperMap, hf.isEmbedding.isSmoothEmbedding_of_subsingleton (I := I) hn,
     hf.isClosed_range⟩
+
+/-- Every second-countable complex charted space with subsingleton model admits an injective,
+proper `C^n` map to `Fin 1 → ℂ` with injective differential everywhere. -/
+theorem exists_contMDiff_isProperMap_of_subsingleton
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Subsingleton E]
+    [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
+    (X : Type*) [TopologicalSpace X] [SecondCountableTopology X] [ChartedSpace H X]
+    (n : ℕ∞ω) :
+    ∃ f : X → (Fin 1 → ℂ), ContMDiff I 𝓘(ℂ, Fin 1 → ℂ) n f ∧
+      Function.Injective f ∧ IsProperMap f ∧
+        ∀ x, Function.Injective (mfderiv I 𝓘(ℂ, Fin 1 → ℂ) f x) := by
+  let : DiscreteTopology X := I.discreteTopology X
+  obtain ⟨g, -, hg, hcl⟩ :=
+    exists_isProperMap_isSmoothEmbedding_of_subsingleton (I := I) (M := X) (n := 1) le_rfl
+  have hpi := (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm.toHomeomorph.isClosedEmbedding
+  have hf := hpi.comp ⟨hg.isEmbedding, hcl⟩
+  refine ⟨_, contMDiff_of_discreteTopology, hf.injective, hf.isProperMap, fun x ↦ ?_⟩
+  let : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
+  exact Function.injective_of_subsingleton _
 
 /-- A second-countable zero-dimensional real-analytic manifold has a proper regular
 real-analytic embedding into `ℝ²` with closed image. Its image is empty if the source is
 empty, and is a zero-dimensional analytic submanifold otherwise. -/
 theorem exists_isProperMap_isSmoothEmbedding_real_two_of_subsingleton
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Subsingleton E]
-    [TopologicalSpace M] [ChartedSpace E M] [SecondCountableTopology M]
-    [IsManifold 𝓘(ℝ, E) ω M] :
+    [TopologicalSpace M] [ChartedSpace E M] [SecondCountableTopology M] :
     ∃ f : M → (Fin 2 → ℝ), IsProperMap f ∧
       IsSmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, Fin 2 → ℝ) ω f ∧ IsClosed (range f) ∧
         (Nonempty M → IsAnalyticSubmanifold 0 (range f)) := by
   let : DiscreteTopology M := ChartedSpace.discreteTopology E M
   obtain ⟨g, -, hgs, hgc⟩ :=
-    exists_isProperMap_isSmoothEmbedding_of_subsingleton (𝕜 := ℝ) (E := E) (M := M)
+    exists_isProperMap_isSmoothEmbedding_of_subsingleton (𝕜 := ℝ) (I := 𝓘(ℝ, E)) (M := M)
       (n := ω) (by simp)
   have hi : Isometry (fun t : ℝ ↦ fun _ : Fin 2 ↦ t) :=
     Isometry.of_dist_eq fun _ _ ↦ dist_pi_const _ _

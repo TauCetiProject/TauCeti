@@ -117,6 +117,38 @@ theorem contMDiff_iff_comp {f : M → N} {φ : N → N'}
   rw [ContMDiff.iff_comp_isImmersion hφ.isImmersion]
   exact ⟨And.right, fun h ↦ ⟨hφ.isEmbedding.continuous_iff.2 h.continuous, h⟩⟩
 
+/-- Differentiability into a positive-order smooth embedding can be tested after composition. -/
+theorem mdifferentiable_iff_comp {f : M → N} {φ : N → N'}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) :
+    MDifferentiable I J f ↔ MDifferentiable I J' (φ ∘ f) := by
+  refine ⟨fun hf ↦ (hφ.contMDiff.mdifferentiable hn).comp hf, fun h ↦ ?_⟩
+  have hf : Continuous f := hφ.isEmbedding.continuous_iff.2 h.continuous
+  exact fun x ↦ (hφ.isImmersion.isDiffImmersionAt hn (f x)).mdifferentiableAt_iff_comp.2
+    ⟨hf.continuousAt, h x⟩
+
+/-- A smooth map with image in a smoothly embedded manifold factors uniquely through it. -/
+theorem existsUnique_contMDiff_comp_eq {φ : N → N'} {h : M → N'}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hh : ContMDiff I J' n h)
+    (hrange : Set.range h ⊆ Set.range φ) :
+    ∃! f : M → N, ContMDiff I J n f ∧ φ ∘ f = h := by
+  choose f hf using fun x ↦ hrange (Set.mem_range_self x)
+  have hφf : φ ∘ f = h := funext hf
+  refine ⟨f, ⟨?_, hφf⟩, fun g ⟨_, hg⟩ ↦ funext fun x ↦
+    hφ.isEmbedding.injective (congrFun (hg.trans hφf.symm) x)⟩
+  rwa [hφ.contMDiff_iff_comp, hφf]
+
+/-- A differentiable map with image in a positive-order smooth embedding factors uniquely
+through a differentiable map into its source. -/
+theorem existsUnique_mdifferentiable_comp_eq {φ : N → N'} {h : M → N'}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) (hh : MDifferentiable I J' h)
+    (hrange : Set.range h ⊆ Set.range φ) :
+    ∃! f : M → N, MDifferentiable I J f ∧ φ ∘ f = h := by
+  choose f hf using fun x ↦ hrange (Set.mem_range_self x)
+  have hφf : φ ∘ f = h := funext hf
+  refine ⟨f, ⟨?_, hφf⟩, fun g ⟨_, hg⟩ ↦ funext fun x ↦
+    hφ.isEmbedding.injective (congrFun (hg.trans hφf.symm) x)⟩
+  rwa [hφ.mdifferentiable_iff_comp hn, hφf]
+
 /-- A `C^n` smooth embedding (`n ≠ 0`) has injective `tangentMap`. -/
 theorem tangentMap_injective {f : M → N}
     (hf : Manifold.IsSmoothEmbedding I J n f) (hn : n ≠ 0) :
