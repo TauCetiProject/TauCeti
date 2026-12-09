@@ -47,6 +47,10 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   orders in `S`.
 * `TauCeti.exists_finite_subset_mem_cycloIndex`: every index already lies in `cycloIndex R U` for
   a finite subset `U` of `S`.
+* `TauCeti.isCoprime_of_mem_cycloIndex`: indices for two sets of orders are coprime when the
+  cyclotomic polynomials of their orders are.
+* `TauCeti.exists_prod_eq_of_mem_cycloIndex_iUnion`: an index for a union of sets of orders is a
+  finite product of indices for the parts.
 * `TauCeti.monic_of_mem_cycloIndex`, `TauCeti.isUnit_coeff_zero_of_mem_cycloIndex`: every index
   is monic and has a unit constant coefficient.
 * `TauCeti.cycloIndex_monotone`, `TauCeti.map_cycloIndex`: monotonicity in `S` and transport along a
@@ -186,6 +190,45 @@ theorem exists_finite_subset_mem_cycloIndex (hf : f ∈ cycloIndex R S) :
     ∃ U ⊆ S, U.Finite ∧ f ∈ cycloIndex R U := by
   obtain ⟨e, he, rfl⟩ := mem_cycloIndex_iff.mp hf
   exact ⟨e.support, he, e.support.finite_toSet, mem_cycloIndex_iff.mpr ⟨e, subset_rfl, rfl⟩⟩
+
+/-- Indices for two sets of orders are coprime when every cyclotomic polynomial of an order in the
+first set is coprime to every one of an order in the second. -/
+theorem isCoprime_of_mem_cycloIndex {T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) {g : R[X]}
+    (hf : f ∈ cycloIndex R S) (hg : g ∈ cycloIndex R T) : IsCoprime f g := by
+  induction hf using cycloIndex_induction with
+  | one => exact isCoprime_one_left
+  | gen m hm =>
+    induction hg using cycloIndex_induction with
+    | one => exact isCoprime_one_right
+    | gen n hn => exact hST m hm n hn
+    | mul g g' _ _ hg hg' => exact hg.mul_right hg'
+  | mul f f' _ _ hf hf' => exact hf.mul_left hf'
+
+/-- An index for a union of sets of orders is a finite product of indices for the parts. -/
+theorem exists_prod_eq_of_mem_cycloIndex_iUnion {ι : Type*} {C : ι → Set ℕ}
+    (hf : f ∈ cycloIndex R (⋃ i, C i)) :
+    ∃ (s : Finset ι) (g : ι → R[X]), (∀ i, g i ∈ cycloIndex R (C i)) ∧ ∏ i ∈ s, g i = f := by
+  classical
+  suffices h : ∃ g : ι → R[X], (Function.mulSupport g).Finite ∧
+      (∀ i, g i ∈ cycloIndex R (C i)) ∧ ∏ᶠ i, g i = f by
+    obtain ⟨g, hg, hgC, rfl⟩ := h
+    exact ⟨hg.toFinset, g, hgC, (finprod_eq_prod g hg).symm⟩
+  induction hf using cycloIndex_induction with
+  | one => exact ⟨1, by simp, fun _ ↦ one_mem _, finprod_one⟩
+  | gen n hn =>
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hn
+    refine ⟨Pi.mulSingle i (cyclotomic n R), (Set.finite_singleton i).subset
+      Pi.mulSupport_mulSingle_subset, fun j ↦ ?_, (finprod_eq_single _ i fun j hj ↦
+        Pi.mulSingle_eq_of_ne hj _).trans (Pi.mulSingle_eq_same i _)⟩
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using cyclotomic_mem_cycloIndex hi
+    · simp [hj]
+  | mul f f' _ _ hf hf' =>
+    obtain ⟨g, hg, hgC, rfl⟩ := hf
+    obtain ⟨g', hg', hgC', rfl⟩ := hf'
+    exact ⟨g * g', (hg.union hg').subset (Function.mulSupport_mul g g'),
+      fun i ↦ mul_mem (hgC i) (hgC' i), finprod_mul_distrib hg hg'⟩
 
 variable (R) in
 /-- The `N`-th member `∏_{n ∈ S, 1 ≤ n ≤ N} cyclotomic n R ^ N` of the countable cofinal chain of
