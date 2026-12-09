@@ -134,7 +134,8 @@ private lemma resolutionD_comp_resolutionD_succ_eq_zero (hT : T ≫ T = 𝟙 X) 
     (h : p = q) :
     resolutionD X T k p ≫ (X.XIsoOfEq h).hom ≫ resolutionD X T (k + 1) q = 0 := by
   subst h
-  have hTp : T.f p ≫ T.f p = 𝟙 _ := by rw [← HomologicalComplex.comp_f, hT]; rfl
+  have hTp : T.f p ≫ T.f p = 𝟙 _ := by
+    rw [← HomologicalComplex.comp_f, hT, HomologicalComplex.id_f]
   simp only [resolutionD, HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp,
     Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Linear.smul_comp,
     Linear.comp_smul, hTp]
@@ -149,19 +150,15 @@ private lemma pi_lift_homotopyFixedPointsDCoeff_comp (hT : T ≫ T = 𝟙 X) (l 
   -- The sign `(-1)^(n + s)` changes with the degree `n`.
   have hε (k : ℤ) {A B : C} (f : A ⟶ B) :
       (l + 1 + 1 + k).negOnePow • f = -((l + 1 + k).negOnePow • f) := by
-    rw [add_right_comm, Int.negOnePow_succ, Units.smul_def, Units.smul_def, Units.val_neg,
-      neg_smul]
+    simp [add_right_comm (l + 1) 1 k, Int.negOnePow_succ, Units.smul_def]
   refine Pi.hom_ext _ _ fun s ↦ ?_
-  rw [Category.assoc, Pi.lift_comp_π, zero_comp]
   rcases s with _ | s
   · simp
-  rw [homotopyFixedPointsDCoeff_succ X T (by omega), Preadditive.comp_add,
-    Pi.lift_comp_π_assoc, Linear.comp_units_smul, Pi.lift_comp_π_assoc,
-    homotopyFixedPointsDCoeff_succ X T (by omega)]
   rcases s with _ | s <;>
-    simp (disch := omega) only [homotopyFixedPointsDCoeff_zero, homotopyFixedPointsDCoeff_succ,
-      Preadditive.add_comp, Linear.units_smul_comp, Category.assoc,
-      HomologicalComplex.d_comp_d, comp_zero, zero_add, resolutionD_comp_d,
+    simp (disch := omega) only [Category.assoc, Pi.lift_comp_π, Pi.lift_comp_π_assoc,
+      homotopyFixedPointsDCoeff_zero, homotopyFixedPointsDCoeff_succ, Preadditive.add_comp,
+      Preadditive.comp_add, Linear.units_smul_comp, Linear.comp_units_smul,
+      HomologicalComplex.d_comp_d, comp_zero, zero_comp, zero_add, resolutionD_comp_d,
       HomologicalComplex.XIsoOfEq_hom_comp_d_assoc, HomologicalComplex.d_comp_XIsoOfEq_hom_assoc,
       resolutionD_comp_resolutionD_succ_eq_zero X T hT, smul_zero, add_zero] <;>
     rw [hε, neg_add_cancel]
@@ -221,13 +218,13 @@ lemma homotopyFixedPoints_d_coeff_zero (n m : ℤ) :
 
 /-- The coefficient `φ_{s + 1}` of the differential of `X^{hC₂}` from degree `n` to degree
 `m = n - 1` is `d φ_{s + 1} + (-1)^(n + s) (φ_s + (-1)^(s + 1) T φ_s)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homotopyFixedPoints_d_coeff_succ {n m : ℤ} (h : m + 1 = n) (s : ℕ) :
     (X.homotopyFixedPoints T hT).d n m ≫ X.homotopyFixedPointsCoeff T hT m (s + 1) =
       X.homotopyFixedPointsCoeff T hT n (s + 1) ≫ X.d _ _ +
         (n + s).negOnePow • (X.homotopyFixedPointsCoeff T hT n s ≫
           (X.XIsoOfEq (by push_cast; omega)).hom ≫ (𝟙 _ + (-1 : ℤ) ^ (s + 1) • T.f _)) :=
-  (Pi.lift_comp_π _ _).trans (homotopyFixedPointsDCoeff_succ X T h s)
+  (Pi.lift_comp_π _ _).trans <| by rw [homotopyFixedPointsDCoeff_succ X T h s, resolutionD]; rfl
 
 /-- A morphism `φ` into `X^{hC₂}` in degree `n`, with coefficients `φ_s`, is killed by the
 differential to degree `m = n - 1` exactly when `d φ₀ = 0` and
@@ -244,43 +241,55 @@ lemma comp_homotopyFixedPoints_d_eq_zero_iff {n m : ℤ} (h : m + 1 = n) {Z : C}
   constructor
   · intro hφ
     refine ⟨?_, fun s ↦ ?_⟩
-    · rw [← homotopyFixedPoints_d_coeff_zero, reassoc_of% hφ, zero_comp]
-    · rw [← Linear.comp_units_smul, ← Preadditive.comp_add, ← hs, reassoc_of% hφ, zero_comp]
+    · simpa using hφ =≫ X.homotopyFixedPointsCoeff T hT m 0
+    · simpa [hs, Preadditive.comp_add] using hφ =≫ X.homotopyFixedPointsCoeff T hT m (s + 1)
   · rintro ⟨hφ₀, hφs⟩
     ext s
-    rw [Category.assoc, zero_comp]
     rcases s with _ | s
-    · rw [homotopyFixedPoints_d_coeff_zero, hφ₀]
-    · rw [hs, Preadditive.comp_add, Linear.comp_units_smul, hφs]
+    · simpa using hφ₀
+    · simpa [hs, Preadditive.comp_add] using hφs s
 
 variable {X T hT}
 variable {Y Z : ChainComplex C ℤ} {T' : Y ⟶ Y} {hT' : T' ≫ T' = 𝟙 Y} {T'' : Z ⟶ Z}
   {hT'' : T'' ≫ T'' = 𝟙 Z}
 
 variable (hT hT') in
+/-- The degree `n` part of the chain map `X^{hC₂} ⟶ Y^{hC₂}` induced by `f : X ⟶ Y`. -/
+private noncomputable def homotopyFixedPointsMapF (f : X ⟶ Y) (n : ℤ) :
+    (X.homotopyFixedPoints T hT).X n ⟶ (Y.homotopyFixedPoints T' hT').X n :=
+  Limits.Pi.map fun s : ℕ ↦ f.f (n + s)
+
+/-- The degree `n` part of the induced chain map acts on each coefficient. -/
+@[reassoc (attr := simp)]
+private lemma homotopyFixedPointsMapF_coeff (f : X ⟶ Y) (n : ℤ) (s : ℕ) :
+    homotopyFixedPointsMapF hT hT' f n ≫ Y.homotopyFixedPointsCoeff T' hT' n s =
+      X.homotopyFixedPointsCoeff T hT n s ≫ f.f (n + s) :=
+  Limits.Pi.map_π (fun s : ℕ ↦ f.f (n + s)) s
+
+variable (hT hT') in
 /-- The chain map `X^{hC₂} ⟶ Y^{hC₂}` induced by a chain map `f : X ⟶ Y` commuting with the
 involutions, acting on each coefficient. -/
 noncomputable def homotopyFixedPointsMap (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
     X.homotopyFixedPoints T hT ⟶ Y.homotopyFixedPoints T' hT' where
-  f n := Limits.Pi.map fun s : ℕ ↦ f.f (n + s)
+  f := homotopyFixedPointsMapF hT hT' f
   comm' n m h := by
     simp only [ComplexShape.down_Rel] at h
-    have hfp (k : ℕ) (p : ℤ) : resolutionD X T k p ≫ f.f p = f.f p ≫ resolutionD Y T' k p := by
-      simp [resolutionD, Preadditive.add_comp, Preadditive.comp_add, ← HomologicalComplex.comp_f,
-        hf]
-    dsimp only [homotopyFixedPoints]
-    refine Pi.hom_ext _ _ fun s ↦ ?_
+    have hfp (p : ℤ) : T.f p ≫ f.f p = f.f p ≫ T'.f p := by
+      rw [← HomologicalComplex.comp_f, hf, HomologicalComplex.comp_f]
+    ext s
     rcases s with _ | s
     · simp
-    · simp [homotopyFixedPointsDCoeff_succ _ _ h, Preadditive.add_comp, Preadditive.comp_add,
-        hfp, HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
+    · simp [homotopyFixedPoints_d_coeff_succ _ _ _ h,
+        homotopyFixedPoints_d_coeff_succ_assoc _ _ _ h, Preadditive.add_comp, Preadditive.comp_add,
+        hfp, HomologicalComplex.XIsoOfEq_hom_naturality,
+        HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
 
 /-- The coefficients of the chain map induced by an equivariant chain map. -/
 @[reassoc (attr := simp)]
 lemma homotopyFixedPointsMap_f_coeff (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') (n : ℤ) (s : ℕ) :
     (homotopyFixedPointsMap hT hT' f hf).f n ≫ Y.homotopyFixedPointsCoeff T' hT' n s =
       X.homotopyFixedPointsCoeff T hT n s ≫ f.f (n + s) :=
-  Limits.Pi.map_π (fun s : ℕ ↦ f.f (n + s)) s
+  homotopyFixedPointsMapF_coeff f n s
 
 variable (hT) in
 /-- The identity induces the identity of `X^{hC₂}`. -/
@@ -307,6 +316,7 @@ noncomputable def homotopyFixedPointsπ : X.homotopyFixedPoints T hT ⟶ X where
   comm' _ _ _ := by simp
 
 /-- The chain map `X^{hC₂} ⟶ X` is the coefficient `φ₀`. -/
+@[simp]
 lemma homotopyFixedPointsπ_f (n : ℤ) :
     (X.homotopyFixedPointsπ T hT).f n =
       X.homotopyFixedPointsCoeff T hT n 0 ≫ (X.XIsoOfEq (by simp)).hom :=
@@ -318,6 +328,6 @@ lemma homotopyFixedPointsMap_comp_homotopyFixedPointsπ (f : X ⟶ Y) (hf : T �
     homotopyFixedPointsMap hT hT' f hf ≫ Y.homotopyFixedPointsπ T' hT' =
       X.homotopyFixedPointsπ T hT ≫ f := by
   ext n : 1
-  simp [homotopyFixedPointsπ_f, HomologicalComplex.XIsoOfEq_hom_naturality]
+  simp [HomologicalComplex.XIsoOfEq_hom_naturality]
 
 end ChainComplex
