@@ -100,32 +100,10 @@ theorem isIso_cechHypercohomologyAugmentation_of_finite [CompactSpace X]
       IsIso (HomologicalComplex.homologyMap
         (cechTotalComplexAugmentation U isTerminalTop P) n)) :
     IsIso (cechHypercohomologyAugmentation P n) := by
-  let F := finiteRangePointCover.inclusion (X := X)
-  let D := (cechHypercohomologyDiagram A
-    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n).flip.obj P
   let W : finiteRangePointCover X := Classical.arbitrary _
-  have haug (V : finiteRangePointCover X) := isIso_augmentation_finiteRange P n hfinite V
-  have heventual : (F ⋙ D).IsEventuallyConstantFrom W := by
-    intro V f
-    dsimp only [Functor.comp_map, D, Functor.flip_obj_map]
-    rw [cechHypercohomologyDiagram_map _ _ _ _ (F.map f) (leOfHom f).some,
-      cechTotalComplexHomologyMap_app]
-    have h := cechTotalComplexAugmentation_refinement V.val.opens isTerminalTop P
-      (leOfHom f).some
-    have hf := congrArg (fun a ↦ HomologicalComplex.homologyMap a n) h
-    rw [HomologicalComplex.homologyMap_comp] at hf
-    have := haug V
-    have := haug W
-    exact IsIso.of_isIso_fac_left hf
-  have hi : IsIso (colimit.ι (F ⋙ D) W) :=
-    heventual.isIso_ι_of_isColimit (colimit.isColimit (F ⋙ D))
-  have hι : IsIso (colimit.ι D W.val) := by
-    have hi' := IsIso.comp_isIso' hi (inferInstance : IsIso (colimit.pre D F))
-    rw [colimit.ι_pre] at hi'
-    simpa only [F, finiteRangePointCover.inclusion, Monotone.functor_obj] using hi'
   rw [← homologyMap_cechTotalComplexAugmentation_comp_ι P n W.val]
-  rw [cechHypercohomologyι_app]
-  have := haug W
-  exact IsIso.comp_isIso' (haug W) hι
+  exact isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_final
+    (E := PointOpenCover.toFormalCoproduct) (hE := fun _ _ h ↦ h) isTerminalTop P
+    finiteRangePointCover.inclusion W fun V _ ↦ isIso_augmentation_finiteRange P n hfinite V
 
 end TauCeti.Topology
