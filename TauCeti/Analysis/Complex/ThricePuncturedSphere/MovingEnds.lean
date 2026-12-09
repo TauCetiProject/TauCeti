@@ -56,6 +56,7 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   `cylindricalEndLift_inf_mem_puncturedSphereTruncation`: the end pieces lie in `Σ_R`.
 * `exists_add_mul_cylindricalEndLift_eq`: the converse for the input ends; for the output end it
   is `Puncture.exists_cylindricalEndLift_inf_eq`.
+* `injective_of_pairwise_add_le_norm_sub`: the centers of pairwise disjoint discs are distinct.
 * `add_mul_cylindricalEndLift_ne`: a point with `s > 0` on an input end is no center, and
   `equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne`: the same in real coordinates.
 * `realChart_add_mul_cylindricalEndLift_endCoord`: in real coordinates, every point away from the
@@ -273,6 +274,14 @@ theorem exists_add_mul_cylindricalEndLift_eq {r : ℝ} {c a w : ℂ} (ha : a ≠
     rw [endCenter_zero, sub_zero, hζn, le_div_iff₀ hapos]
     linarith
   · rw [cylindricalEndLift_endCoord zero hζ, mul_div_cancel₀ _ ha, add_sub_cancel]
+
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends, with nonzero scales, are pairwise
+disjoint, the centers are pairwise distinct. -/
+theorem injective_of_pairwise_add_le_norm_sub (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) : Function.Injective c :=
+  Function.injective_iff_pairwise_ne.2 <| hsep.mono fun i j h hc ↦ by
+    rw [hc, sub_self, norm_zero] at h
+    linarith [half_pos (norm_pos_iff.2 (ha i)), half_pos (norm_pos_iff.2 (ha j))]
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint, then a point with `s > 0` on an
 input end with nonzero scale is not the center of any input end. -/
