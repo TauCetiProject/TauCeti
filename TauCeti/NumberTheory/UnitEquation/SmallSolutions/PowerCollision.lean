@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Height.ScalarSum
 import TauCeti.Algebra.MvPolynomial.Support
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.NumberTheory.Height.PowerVanishing
-import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.UnitEquation.SmallSolutions.DeterminantCutoff
 
 /-!
@@ -34,34 +33,6 @@ open Finset Height MvPolynomial TauCeti
 namespace Matrix
 
 variable {ι F : Type*} [Fintype ι] [Field F] [CharZero F]
-
-private theorem absoluteLogHeightAff_perm_prod_le {k : ℕ} (A : Matrix ι ι F)
-    (hA : ∀ i j, IsAlgebraic ℚ (A i j)) (σ : Fin k → Equiv.Perm ι) :
-    absoluteLogHeightAff (fun j ↦ ∏ i, A i (σ j i)) ≤ ∑ i, scalarSumHeight (A i) := by
-  obtain ⟨K, _, a, ha⟩ := exists_numberField_comp (x := Function.uncurry A)
-    (fun ij ↦ hA ij.1 ij.2)
-  let B : ι → ι → K := Function.curry a
-  have hB (i : ι) : A i = algebraMap K F ∘ B i :=
-    funext fun j ↦ (congrFun ha (i, j)).symm
-  have hprod : (fun j ↦ ∏ i, A i (σ j i)) = algebraMap K F ∘ (fun j ↦ ∏ i, B i (σ j i)) := by
-    funext j
-    simp [hB]
-  rw [hprod, absoluteLogHeightAff_comp, absoluteLogHeightAff_eq]
-  simp only [hB, scalarSumHeight_comp, scalarSumHeight_eq_div, ← sum_div]
-  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-  let rows (i : ι) (j : Option ι) : K := j.elim 1 (B i)
-  let select (j : Fin (k + 1)) (i : ι) : Option ι :=
-    Fin.cases none (fun l ↦ some (σ l i)) j
-  have hrows (i : ι) : rows i ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
-  have hselect : (Fin.cons 1 (fun j ↦ ∏ i, B i (σ j i)) : Fin (k + 1) → K) =
-      (fun J : ι → Option ι ↦ ∏ i, rows i (J i)) ∘ select := by
-    ext j
-    cases j using Fin.cases <;> simp [rows, select]
-  rw [hselect]
-  apply (logHeight_comp_le _ _).trans
-  rw [logHeight_fun_prod_eq hrows]
-  refine sum_le_sum fun i _ ↦ (logHeight_le_sum_logHeight₁ (rows i)).trans_eq ?_
-  simp [rows, Fintype.sum_option]
 
 private theorem l1Norm_sum_sign_monomial_le [DecidableEq ι] {k : ℕ}
     (e : Fin k ≃ Equiv.Perm ι) :
@@ -115,7 +86,7 @@ public theorem exists_ne_perm_prod_pow_eq_of_small_height_det_eq_zero [Decidable
       lt_of_le_of_ne (l1Norm_nonneg P) (Ne.symm (hP ∘ (l1Norm_eq_zero_iff P).mp))
     have hsupp : P.support.card ≤ k := by
       simpa using card_support_sum_monomial_le univ (fun j ↦ Finsupp.single j 1) c
-    have hx := absoluteLogHeightAff_perm_prod_le A hA e
+    have hx := A.absoluteLogHeightAff_perm_prod_le hA e
     refine lt_of_le_of_lt ?_ (hk ▸ hsmall)
     refine add_le_add (Real.log_le_log hlenpos hlen)
       (mul_le_mul ?_ hx (absoluteLogHeightAff_nonneg x) (by positivity))
