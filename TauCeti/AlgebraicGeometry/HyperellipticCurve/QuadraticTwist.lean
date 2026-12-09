@@ -199,6 +199,36 @@ theorem quadraticTwist_e : (γ.quadraticTwist t).e = γ.e :=
 theorem quadraticTwist_t : (γ.quadraticTwist t).t = C t * γ.t :=
   (rfl)
 
+@[simp]
+theorem one_quadraticTwist : (1 : CoordChange R g).quadraticTwist t = 1 := by
+  ext : 1 <;> simp
+
+/-- Twisting changes of coordinates is multiplicative: the change of coordinates moving twists
+along a composite is the composite of the twisted ones. -/
+theorem mul_quadraticTwist (δ : CoordChange R g) :
+    (γ * δ).quadraticTwist t = γ.quadraticTwist t * δ.quadraticTwist t := by
+  ext : 1
+  · simp
+  · simp
+  · simp only [quadraticTwist_t, mul_t, quadraticTwist_e, quadraticTwist_M, C_mul_homogSubst]
+    ring
+
+theorem inv_quadraticTwist : γ⁻¹.quadraticTwist t = (γ.quadraticTwist t)⁻¹ := by
+  ext : 1
+  · simp
+  · simp
+  · simp only [quadraticTwist_t, inv_t, quadraticTwist_e, quadraticTwist_M, C_mul_homogSubst]
+    ring
+
+/-- Twisting a change of coordinates commutes with ring homomorphisms. -/
+@[simp]
+theorem map_quadraticTwist {S : Type*} [CommRing S] (φ : R →+* S) :
+    map φ (γ.quadraticTwist t) = (map φ γ).quadraticTwist (φ t) := by
+  ext : 1
+  · simp
+  · simp
+  · simp [Polynomial.map_mul]
+
 end CoordChange
 
 namespace Model
@@ -321,47 +351,24 @@ theorem ofWeierstrass_quadraticTwistOf (E : WeierstrassCurve R) (t n : R)
       CoordChange.rescale (g := 1) hD.unit • (ofWeierstrass E).quadraticTwist t n := by
   have hu : (hD.unit : R) = t ^ 2 - 4 * n := hD.unit_spec
   generalize hD.unit = u at hu ⊢
-  -- Up to the scalar `u`, the matrix `[[1, 0], [0, u]]` is `[[u⁻¹, 0], [0, 1]]`, which substitutes
-  -- `x = u⁻¹ x'`.
-  have hM : (!![1, 0; 0, (u : R)] : Matrix (Fin 2) (Fin 2) R) =
-      (u : R) • !![((u⁻¹ : Rˣ) : R), 0; 0, 1] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  have hv : C (u : R) * C ((u⁻¹ : Rˣ) : R) = 1 := by
-    rw [← C_mul, Units.mul_inv, C_1]
+  -- Write `x` as `u (u⁻¹ x)`: both sides then become polynomials in `u` and `u⁻¹ x`.
+  have hX : (X : R[X]) = C (u : R) * (C ((u⁻¹ : Rˣ) : R) * X) := by
+    rw [← mul_assoc, ← C_mul, Units.mul_inv, C_1, one_mul]
   ext : 1
-  · rw [CoordChange.smul_f, CoordChange.coe_rescale_M, CoordChange.rescale_e,
-      CoordChange.rescale_t, pow_one, hM, homogSubst_smul_matrix, homogSubst_smul_matrix,
-      homogSubst_eq_comp _ ((ofWeierstrass E).quadraticTwist t n).natDegree_f_le,
-      homogSubst_eq_comp _ ((ofWeierstrass E).quadraticTwist t n).natDegree_h_le]
-    simp only [quadraticTwist_f, quadraticTwist_h, ofWeierstrass_f, ofWeierstrass_h,
+  · rw [CoordChange.rescale_smul_f]
+    simp only [quadraticTwist_f, ofWeierstrass_f, ofWeierstrass_h,
       WeierstrassCurve.a₂_quadraticTwistOf, WeierstrassCurve.a₄_quadraticTwistOf,
-      WeierstrassCurve.a₆_quadraticTwistOf]
-    rw [← hu]
-    simp only [sub_comp, add_comp, mul_comp, pow_comp, C_comp, X_comp, map_sub, map_mul, map_pow,
-      map_ofNat, map_zero, add_zero, smul_eq_C_mul, zero_pow two_ne_zero, mul_zero, sub_zero]
-    set U := C (u : R)
-    set V := C ((u⁻¹ : Rˣ) : R)
-    -- After the substitution, the coefficient of `X ^ (3 - k)` on the right is
-    -- `c_k (U V) ^ (5 - k)` for the coefficient `c_k` on the left. Since `U V = 1`, each
-    -- difference `c_k ((U V) ^ m - 1)` is `c_k (1 + U V + ⋯ + (U V) ^ (m - 1)) (U V - 1)`, and
-    -- these geometric sums are the coefficients of `hv` below.
-    linear_combination (-(X ^ 3 * (1 + U * V + (U * V) ^ 2 + (U * V) ^ 3 + (U * V) ^ 4) +
-      (C E.a₂ * U - C n * C E.a₁ ^ 2) * X ^ 2 * (1 + U * V + (U * V) ^ 2 + (U * V) ^ 3) +
-      (C E.a₄ * U ^ 2 - 2 * C n * C E.a₁ * C E.a₃ * U) * X * (1 + U * V + (U * V) ^ 2) +
-      (C E.a₆ * U ^ 3 - C n * C E.a₃ ^ 2 * U ^ 2) * (1 + U * V))) * hv
-  · rw [CoordChange.smul_h, CoordChange.coe_rescale_M, CoordChange.rescale_e,
-      CoordChange.rescale_t, pow_one, hM, homogSubst_smul_matrix,
-      homogSubst_eq_comp _ ((ofWeierstrass E).quadraticTwist t n).natDegree_h_le]
+      WeierstrassCurve.a₆_quadraticTwistOf, ← hu]
+    conv_lhs => rw [hX]
+    simp only [sub_comp, add_comp, mul_comp, pow_comp, C_comp, X_comp, map_sub, map_mul,
+      map_pow, map_ofNat]
+    ring
+  · rw [CoordChange.rescale_smul_h]
     simp only [quadraticTwist_h, ofWeierstrass_h, WeierstrassCurve.a₁_quadraticTwistOf,
-      WeierstrassCurve.a₃_quadraticTwistOf]
-    rw [← hu]
-    simp only [add_comp, mul_comp, C_comp, X_comp, map_mul, map_pow, map_zero, add_zero,
-      smul_eq_C_mul, mul_zero, zero_add]
-    set U := C (u : R)
-    set V := C ((u⁻¹ : Rˣ) : R)
-    -- As above, with `(U V) ^ 2 - 1 = (1 + U V) (U V - 1)` and `U V - 1`.
-    linear_combination (-(C t * C E.a₁ * X * (1 + U * V) + C t * C E.a₃ * U)) * hv
+      WeierstrassCurve.a₃_quadraticTwistOf, ← hu]
+    conv_lhs => rw [hX]
+    simp only [add_comp, mul_comp, C_comp, X_comp, map_mul]
+    ring
 
 end Model
 
@@ -376,10 +383,8 @@ open Model
 example : (⟨X ^ 5, 1, by compute_degree!, by simp⟩ : Model (ZMod 2) 2).quadraticTwist 1 1 =
     ⟨X ^ 5 + 1, 1, by compute_degree!, by simp⟩ := by
   ext : 1
-  · have h3 : ((1 : ZMod 2) ^ 2 - 4 * 1) = 1 := by decide
-    rw [quadraticTwist_f, h3, C_1, one_mul, one_mul]
-    dsimp only
-    rw [one_pow, CharTwo.sub_eq_add]
+  · have h4 : (4 : ZMod 2) = 0 := by decide
+    simp [h4, CharTwo.sub_eq_add]
   · simp
 
 /-- At `D = 0`, for instance `(t, n) = (2, 1)`, the twist has discriminant `0` in every genus. -/
