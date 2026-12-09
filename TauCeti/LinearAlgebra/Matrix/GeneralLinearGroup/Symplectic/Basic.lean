@@ -241,9 +241,7 @@ variable {l R} in
 theorem upperUnipotent_add {B C : Matrix l l R} (hB : B.IsSymm) (hC : C.IsSymm) :
     upperUnipotent (B + C) (hB.add hC) = upperUnipotent B hB * upperUnipotent C hC := by
   refine Subtype.ext (Units.ext ?_)
-  rw [Subgroup.coe_mul, Units.val_mul, coe_upperUnipotent, coe_upperUnipotent,
-    coe_upperUnipotent, fromBlocks_multiply]
-  simp [add_comm]
+  simp [fromBlocks_multiply, add_comm]
 
 variable {l R} in
 /-- The upper unipotent element of the zero block is the identity. -/
@@ -310,9 +308,7 @@ theorem map_injective {f : R →+* S} (hf : Function.Injective f) : Function.Inj
 theorem map_upperUnipotent (f : R →+* S) (B : Matrix l l R) (hB : B.IsSymm) :
     map l f (upperUnipotent B hB) = upperUnipotent (B.map f) (hB.map f) := by
   refine Subtype.ext (Units.ext ?_)
-  rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, coe_upperUnipotent, coe_upperUnipotent,
-    fromBlocks_map]
-  simp
+  simp [fromBlocks_map]
 
 end Map
 

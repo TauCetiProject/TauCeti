@@ -180,8 +180,7 @@ counterpart `TauCeti.GLSymplectic.upperUnipotent B`. -/
 theorem mulEquivGLSymplectic_upperUnipotent (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm) :
     mulEquivGLSymplectic m R (upperUnipotent B hB) = GLSymplectic.upperUnipotent B hB :=
   Subtype.ext <| Units.ext <| by
-    rw [coe_mulEquivGLSymplectic, coe_mulEquivGLSymplectic_upperUnipotent,
-      GLSymplectic.coe_ofSymplecticGroup, GLSymplectic.coe_upperUnipotent]
+    simp [coe_mulEquivGLSymplectic, GLSymplectic.coe_ofSymplecticGroup]
 
 /-- The entries of an upper unipotent are the entries of the block matrix `[1 B; 0 1]`. -/
 @[simp]

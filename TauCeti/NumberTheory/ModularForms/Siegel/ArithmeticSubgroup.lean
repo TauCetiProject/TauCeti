@@ -102,23 +102,29 @@ in the real symplectic group `Sp_{2g}(ℝ)`. -/
 def siegelModularGroup : Subgroup (GLSymplectic l ℝ) :=
   (map l (Int.castRingHom ℝ)).range
 
+variable (l) in
+/-- The Siegel modular group is the range of the reduction morphism `Sp_{2g}(ℤ) → Sp_{2g}(ℝ)`. -/
+theorem siegelModularGroup_eq_range :
+    siegelModularGroup l = (map l (Int.castRingHom ℝ)).range := by
+  rw [siegelModularGroup]
+
 /-- Membership in the Siegel modular group: being the real image of an integral symplectic
 matrix. -/
 @[simp]
 theorem mem_siegelModularGroup_iff {γ : GLSymplectic l ℝ} :
-    γ ∈ siegelModularGroup l ↔ ∃ M, map l (Int.castRingHom ℝ) M = γ :=
-  Iff.rfl
+    γ ∈ siegelModularGroup l ↔ ∃ M, map l (Int.castRingHom ℝ) M = γ := by
+  rw [siegelModularGroup_eq_range, MonoidHom.mem_range]
 
 variable (l) in
 /-- The Siegel modular group is the image of the whole integral symplectic group. -/
 theorem siegelModularGroup_eq_map_top :
-    siegelModularGroup l = (⊤ : Subgroup (GLSymplectic l ℤ)).map (map l (Int.castRingHom ℝ)) :=
-  MonoidHom.range_eq_map _
+    siegelModularGroup l = (⊤ : Subgroup (GLSymplectic l ℤ)).map (map l (Int.castRingHom ℝ)) := by
+  rw [siegelModularGroup_eq_range, MonoidHom.range_eq_map]
 
 /-- The image of every subgroup of `Sp_{2g}(ℤ)` lies in the Siegel modular group. -/
 theorem map_le_siegelModularGroup (Γ : Subgroup (GLSymplectic l ℤ)) :
     Γ.map (map l (Int.castRingHom ℝ)) ≤ siegelModularGroup l :=
-  Subgroup.map_le_range _ Γ
+  siegelModularGroup_eq_range l ▸ Subgroup.map_le_range _ Γ
 
 /-- A subgroup of the real symplectic group is **arithmetic** if it is commensurable with the
 Siegel modular group `Γ_g`. This is the analogue of Mathlib's degree-one `Subgroup.IsArithmetic`
@@ -146,8 +152,9 @@ instance (Γ : Subgroup (GLSymplectic l ℤ)) [Γ.FiniteIndex] :
 
 /-- The preimage in `Sp_{2g}(ℤ)` of an arithmetic subgroup has finite index. -/
 instance IsArithmetic.finiteIndex_comap (Γ : Subgroup (GLSymplectic l ℝ)) [IsArithmetic Γ] :
-    (Γ.comap (map l (Int.castRingHom ℝ))).FiniteIndex :=
-  ⟨Γ.index_comap (map l (Int.castRingHom ℝ)) ▸ IsArithmetic.is_commensurable.1.relIndex_ne_zero⟩
+    (Γ.comap (map l (Int.castRingHom ℝ))).FiniteIndex := by
+  rw [Subgroup.finiteIndex_iff, Subgroup.index_comap, ← siegelModularGroup_eq_range]
+  exact IsArithmetic.is_commensurable.1.relIndex_ne_zero
 
 /-- The intersection of two arithmetic subgroups is arithmetic. -/
 instance IsArithmetic.inf (Γ Γ' : Subgroup (GLSymplectic l ℝ)) [IsArithmetic Γ]
@@ -224,7 +231,7 @@ theorem mem_strictPeriods_map_iff {Γ : Subgroup (GLSymplectic l ℤ)}
   constructor
   · intro hS
     obtain ⟨-, ⟨M, hMΓ, rfl⟩, hM⟩ := mem_strictPeriods_iff.1 hS
-    rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, Int.coe_castRingHom] at hM
+    simp only [coe_map, Matrix.GeneralLinearGroup.val_map_apply, Int.coe_castRingHom] at hM
     have hT :
         ((M : GL (l ⊕ l) ℤ) : Matrix (l ⊕ l) (l ⊕ l) ℤ).toBlocks₁₂.map ((↑) : ℤ → ℝ) = S := by
       rw [← toBlocks₁₂_map, hM, toBlocks_fromBlocks₁₂]
@@ -233,14 +240,12 @@ theorem mem_strictPeriods_map_iff {Γ : Subgroup (GLSymplectic l ℤ)}
     have hMeq : upperUnipotent _ hTsymm = M := by
       refine map_injective (f := Int.castRingHom ℝ) Int.cast_injective <|
         Subtype.ext <| Units.ext ?_
-      rw [map_upperUnipotent, coe_upperUnipotent, coe_map,
-        Matrix.GeneralLinearGroup.val_map_apply, Int.coe_castRingHom, hM, hT]
+      simp [hM, hT]
     refine ⟨_, hTsymm, ?_, hT⟩
     rw [hMeq]
     exact hMΓ
   · rintro ⟨T, hT, hTΓ, rfl⟩
-    exact mem_strictPeriods_iff.2 ⟨_, ⟨upperUnipotent T hT, hTΓ, rfl⟩, by
-      rw [map_upperUnipotent, coe_upperUnipotent, Int.coe_castRingHom]⟩
+    exact mem_strictPeriods_iff.2 ⟨_, ⟨upperUnipotent T hT, hTΓ, rfl⟩, by simp⟩
 
 /-- **The translation group of the Siegel modular group** is `Sym_g(ℤ)`: the real images of the
 symmetric integral matrices. -/
