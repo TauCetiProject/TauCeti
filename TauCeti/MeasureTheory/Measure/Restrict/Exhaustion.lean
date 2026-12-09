@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.Trim
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 
 /-!
 # Restrictions along an exhaustion
@@ -72,6 +73,6 @@ theorem exists_subset_measure_ne_top_not_eventuallyMeasurableSet_inter {Ω : Typ
       (measure_ne_top_of_subset inter_subset_right (measure_spanningSets_trim_lt_top hm μ n).ne)
   have hGT : G = ⋃ n, G ∩ T n := by
     rw [← inter_iUnion, ← inter_iUnion, iUnion_spanningSets, inter_univ, inter_eq_left.2 hGF]
-  exact hG (hGT ▸ @MeasurableSet.iUnion _ _ (eventuallyMeasurableSpace m (ae μ)) _ _ hT)
+  exact hG (hGT ▸ EventuallyMeasurableSet.iUnion hT)
 
 end TauCeti

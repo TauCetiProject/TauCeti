@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.MeasureTheory.Measure.GeometricBands
 import TauCeti.MeasureTheory.Measure.Restrict.Exhaustion
 
@@ -88,7 +89,7 @@ theorem measure_inter_condExp_indicator_preimage_Ioo_ne_zero (hm : m ≤ m₀)
   have hsub := condExp_sub hSi hGi m
   rw [condExp_of_stronglyMeasurable hm (stronglyMeasurable_one.indicator hS) hSi] at hsub
   -- Otherwise `G` agrees almost everywhere with the `m`-measurable set `S ∩ {h > 0}`.
-  refine fun hU ↦ hsplit ⟨S ∩ h ⁻¹' Ioi 0,
+  refine fun hU ↦ hsplit <| eventuallyMeasurableSet_iff.2 ⟨S ∩ h ⁻¹' Ioi 0,
     hS.inter (stronglyMeasurable_condExp.measurable measurableSet_Ioi), eventuallyEqSet_iff.2 ?_⟩
   filter_upwards [hpos, hlt, hsub, measure_eq_zero_iff_ae_notMem.1 hU] with x hxpos hxlt hxsub hxU
   refine ⟨fun hxG ↦ ⟨hGS hxG, hxpos (by simp [hxG])⟩, fun ⟨hxS, hxh⟩ ↦ ?_⟩
@@ -208,7 +209,7 @@ theorem exists_difference_on_split (hmm' : m ≤ m') (hm' : m' ≤ m₀)
         eLpNorm d p μ ≤ 2 ^ (p⁻¹).toReal * ENNReal.ofReal r * eLorentzNorm d p ∞ μ := by
   obtain ⟨S, hSF, hS, hμS, hsplitS⟩ :=
     exists_subset_measure_ne_top_not_eventuallyMeasurableSet_inter (hmm'.trans hm') hF hGF
-      fun ⟨A, hA, hGA⟩ ↦ hsplit A hA hGA.symm
+      fun hG ↦ let ⟨A, hA, hGA⟩ := eventuallyMeasurableSet_iff.1 hG; hsplit A hA hGA.symm
   obtain ⟨A, hAS, hrest⟩ := exists_difference_on_split_of_measure_ne_top hmm' hm' hS hμS
     (hG.inter (hmm' S hS)) inter_subset_right hsplitS hr
   exact ⟨A, hAS.trans hSF, hrest⟩
