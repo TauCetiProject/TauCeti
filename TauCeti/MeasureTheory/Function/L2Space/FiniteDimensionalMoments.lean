@@ -46,6 +46,8 @@ theorem exists_integral_mul_eq_iff (S : Submodule ℝ (X → ℝ)) [FiniteDimens
     (fun c g f ↦ by
       simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm]
       exact integral_const_mul _ _)
+  have hB (g f : S) : B g f = ∫ x, (g : X → ℝ) x * (f : X → ℝ) x ∂μ :=
+    rfl
   constructor
   · rintro ⟨g, hg⟩ f hf
     rw [← hg f]
@@ -57,13 +59,13 @@ theorem exists_integral_mul_eq_iff (S : Submodule ℝ (X → ℝ)) [FiniteDimens
       intro f hf
       rw [LinearMap.dualCoannihilator_range_eq_ker_flip, LinearMap.mem_ker] at hf
       have hff := LinearMap.congr_fun hf f
-      simp only [LinearMap.flip_apply, LinearMap.zero_apply, B, LinearMap.mk₂_apply] at hff
+      simp only [LinearMap.flip_apply, LinearMap.zero_apply, hB] at hff
       apply hL
       have hae := (integral_eq_zero_iff_of_nonneg
         (fun x ↦ mul_self_nonneg ((f : X → ℝ) x)) ((hS f).integrable_mul (hS f))).mp hff
       exact hae.mono fun x hx ↦ mul_self_eq_zero.mp hx
     rw [Subspace.dualCoannihilator_dualAnnihilator_eq] at hmem
     obtain ⟨g, hg⟩ := LinearMap.mem_range.mp hmem
-    exact ⟨g, fun f ↦ by simpa [B] using LinearMap.congr_fun hg f⟩
+    exact ⟨g, fun f ↦ by rw [← hB, hg]⟩
 
 end Submodule

@@ -88,11 +88,11 @@ theorem eqOn_of_forall_polynomial_integral_mul_eq (K : Simplex ℝ (EuclideanSpa
     (heq h hh))
 
 /-- Evaluation at a point of the closed simplex on polynomials of degree at most k extends to a
-bounded linear functional on the simplex's Lᵖ space for conjugate exponents p and q with
-1 ≤ p, q ≤ ∞. The functional is integration against a bounded-degree polynomial weight. -/
+bounded linear functional on the simplex's Lᵖ space for every exponent 1 ≤ p ≤ ∞.
+The functional is integration against a bounded-degree polynomial weight. -/
 theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
     (k : ℕ) {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior)
-    (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p] :
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     ∃ g ∈ polynomialsDegLE ι k,
       ∃ L : StrongDual ℝ (Lp ℝ p (μH[(n : ℝ)].restrict K.closedInterior)),
         (∀ u, L u = ∫ x in K.closedInterior, g x * u x ∂μH[(n : ℝ)]) ∧
@@ -100,8 +100,9 @@ theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ
           L ((K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).toLp f) = f a := by
   obtain ⟨g, hg, hmoment⟩ := K.exists_polynomial_integral_mul_eq_eval k ha
   let μ := μH[(n : ℝ)].restrict K.closedInterior
-  have hgq := K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg q
-  let L := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q p (hgq.toLp g)
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have hgq := K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg p.conjExponent
+  let L := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ p.conjExponent p (hgq.toLp g)
   have hL (u : Lp ℝ p μ) : L u = ∫ x, g x * u x ∂μ := by
     simp only [L, ContinuousLinearMap.lpPairing_mul_eq_integral]
     exact integral_congr_ae (hgq.coeFn_toLp.mono fun x hx ↦ congrArg (fun y : ℝ ↦ y * u x) hx)
