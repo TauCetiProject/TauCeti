@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 
 /-!
 # Adjoint Hodge components for the Deligne torus
@@ -56,16 +55,6 @@ theorem map_conj_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) (p q 
   rw [adjointHodgeComponent_def, adjointHodgeComponent_def]
   exact map_conj_hodgeComponent p q
 
-private theorem adjoint_endOfPoint_eq (h : H ⟶ CommHopfAlgCat.of ℝ S)
-    (A : CommAlgCat ℝ) (s : HopfAlgebra.points (H := S) A) (v : A ⊗[ℝ] 𝔤) :
-    (letI := Derivation.adjointComodule (R := ℝ) (H := H)
-     letI := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
-     Comodule.endOfPoint 𝔤 s.ofConv v) =
-      (Derivation.adjointActionHom A (h.mapPointsFunctor.app A s)).val v := by
-  let := Derivation.adjointComodule (R := ℝ) (H := H)
-  rw [Comodule.endOfPoint_corestrict h.hom, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-  exact Derivation.adjointComodule_endOfPoint_eq_adjointActionHom A _ v
-
 /-- Membership in an adjoint Hodge component is the eigenvector equation at the universal
 point of the complex split torus. -/
 theorem mem_adjointHodgeComponent_iff (h : H ⟶ CommHopfAlgCat.of ℝ S)
@@ -84,9 +73,8 @@ theorem mem_adjointHodgeComponent_iff (h : H ⟶ CommHopfAlgCat.of ℝ S)
   unfold adjointHodgeComponent
   rw [mem_hodgeComponent_iff]
   let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
-  have he := adjoint_endOfPoint_eq h A splittingPoint
-    (LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ A).toLinearMap v)
-  exact ⟨fun hv ↦ he.symm.trans hv, fun hv ↦ he.trans hv⟩
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+  rw [Derivation.adjointComodule_endOfPoint_corestrict_eq_adjointActionHom h.hom A]
 
 /-- A Deligne torus point acts on an adjoint Hodge vector by the split character
 `(-p,-q)`, after extending scalars to the point's value algebra. -/
@@ -102,8 +90,9 @@ theorem adjointActionHom_of_mem_adjointHodgeComponent
   let := Derivation.adjointComodule (R := ℝ) (H := H)
   let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
   unfold adjointHodgeComponent at hv
-  exact (adjoint_endOfPoint_eq h (CommAlgCat.of ℝ R) s _).symm.trans
-    (endOfPoint_rTensor_of_mem_hodgeComponent s hv)
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    ← Derivation.adjointComodule_endOfPoint_corestrict_eq_adjointActionHom h.hom]
+  exact endOfPoint_rTensor_of_mem_hodgeComponent s hv
 
 /-- The adjoint Hodge components for a conjugated Deligne torus homomorphism are the images
 of the original components under the adjoint action of the conjugating point. -/
