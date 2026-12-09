@@ -57,6 +57,10 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
   `p`, so that the degree-`p` indecomposables of `ΛV` are `Vᵖ`
   (`TauCeti.IsFreeGradedCommutative.homogeneousSubmodule_eq_span`).
 
+If two acts injectively on the coefficients, matching the generators of two free
+presentations gives the canonical algebra equivalence `IsFreeGradedCommutative.algEquiv`.
+Its construction uses the odd-square-zero lift and does not require two to be invertible.
+
 ## Main results
 
 * `TauCeti.mul_standardMonomial`: a generator times a standard monomial is the Koszul sign times a
@@ -365,6 +369,21 @@ theorem mul_self_eq_zero (hx : IsFreeGradedCommutative 𝒜 x deg) {i : ι} (hi 
     x i * x i = 0 :=
   mul_self_eq_zero_of_negOnePow_odd (K := K) hi.natCast (hx.mul_comm i i)
 
+omit [Invertible (2 : K)] in
+/-- If multiplication by two is injective on the coefficients, odd generators square to zero. -/
+theorem mul_self_eq_zero_of_isSMulRegular (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (h₂ : IsSMulRegular K (2 : K)) {i : ι} (hi : Odd (deg i)) : x i * x i = 0 := by
+  have hcancel : IsSMulRegular A (2 : K) := by
+    intro a b hab
+    apply hx.basis.repr.injective
+    ext f
+    apply h₂
+    simpa using congrArg (fun a => hx.basis.repr a f) hab
+  have h : x i * x i = -(x i * x i) := by
+    simpa [Int.negOnePow_odd _ (hi.natCast.mul hi.natCast)] using hx.mul_comm i i
+  apply hcancel
+  simpa only [smul_zero, two_smul] using add_eq_zero_iff_eq_neg.mpr h
+
 omit [Invertible (2 : K)] [LinearOrder ι] in
 /-- Adding a generator `i` to an exponent vector `f` gives an exponent vector, unless `i` is odd
 and already occurs in `f`. -/
@@ -377,8 +396,11 @@ private theorem add_single_mem_exponentVector (f : ExponentVector deg) {i : ι}
 
 variable {B : Type*} [Ring B] [Algebra K B] {b : ι → B}
 
+omit [Invertible (2 : K)] in
 private theorem constr_generator_mul (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) (i : ι) (a : A) :
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i))
+    (hxsq : ∀ i, Odd (deg i) → x i * x i = 0)
+    (hbsq : ∀ i, Odd (deg i) → b i * b i = 0) (i : ι) (a : A) :
     hx.basis.constr K (fun f => standardMonomial b f.val) (x i * a) =
       b i * hx.basis.constr K (fun f => standardMonomial b f.val) a := by
   set L := hx.basis.constr K fun f => standardMonomial b f.val
@@ -388,9 +410,9 @@ private theorem constr_generator_mul (hx : IsFreeGradedCommutative 𝒜 x deg)
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, L, Module.Basis.constr_basis]
   rw [basis_apply]
   by_cases h : Odd (deg i) ∧ f.val i ≠ 0
-  · rw [mul_standardMonomial_eq_zero hx.mul_comm (hx.mul_self_eq_zero h.1) h.2,
+  · rw [mul_standardMonomial_eq_zero hx.mul_comm (hxsq i h.1) h.2,
       mul_standardMonomial_eq_zero hb
-        (mul_self_eq_zero_of_negOnePow_odd (K := K) h.1.natCast (hb i i)) h.2, map_zero]
+        (hbsq i h.1) h.2, map_zero]
   · rw [mul_standardMonomial hx.mul_comm, mul_standardMonomial hb,
       ← basis_apply hx ⟨f.val + single i 1, add_single_mem_exponentVector f h⟩]
     simp only [Units.smul_def, map_zsmul, Module.Basis.constr_basis]
@@ -401,16 +423,22 @@ private theorem constr_one (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι →
   rw [← standardMonomial_zero x, ← basis_apply hx ⟨0, fun _ _ => zero_le_one⟩,
     Module.Basis.constr_basis, standardMonomial_zero]
 
+omit [Invertible (2 : K)] in
 private theorem constr_x (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) (i : ι) :
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i))
+    (hxsq : ∀ i, Odd (deg i) → x i * x i = 0)
+    (hbsq : ∀ i, Odd (deg i) → b i * b i = 0) (i : ι) :
     hx.basis.constr K (fun f => standardMonomial b f.val) (x i) = b i := by
-  rw [← mul_one (x i), constr_generator_mul hx hb, constr_one, mul_one]
+  rw [← mul_one (x i), constr_generator_mul hx hb hxsq hbsq, constr_one, mul_one]
 
+omit [Invertible (2 : K)] in
 /-- The linear map sending each standard monomial in the `x i` to the same standard monomial in
 the `b i` is multiplicative: the set of `w` with `L (w * a) = L w * L a` for all `a` is a
 subalgebra containing the generators. -/
 private theorem constr_mul (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) (a a' : A) :
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i))
+    (hxsq : ∀ i, Odd (deg i) → x i * x i = 0)
+    (hbsq : ∀ i, Odd (deg i) → b i * b i = 0) (a a' : A) :
     hx.basis.constr K (fun f => standardMonomial b f.val) (a * a') =
       hx.basis.constr K (fun f => standardMonomial b f.val) a *
         hx.basis.constr K (fun f => standardMonomial b f.val) a' := by
@@ -422,7 +450,7 @@ private theorem constr_mul (hx : IsFreeGradedCommutative 𝒜 x deg)
   | mem w hw =>
     obtain ⟨i, rfl⟩ := hw
     intro a
-    rw [constr_generator_mul hx hb, constr_x hx hb]
+    rw [constr_generator_mul hx hb hxsq hbsq, constr_x hx hb hxsq hbsq]
   | algebraMap r =>
     intro a
     rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, map_smul, map_smul, constr_one,
@@ -434,21 +462,52 @@ private theorem constr_mul (hx : IsFreeGradedCommutative 𝒜 x deg)
     intro a
     rw [mul_assoc, hw, hw', hw, mul_assoc]
 
+omit [Invertible (2 : K)] in
+/-- The universal-property lift when the odd generators in both families square to zero. -/
+noncomputable def liftOfOddSqZero (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i))
+    (hxsq : ∀ i, Odd (deg i) → x i * x i = 0)
+    (hbsq : ∀ i, Odd (deg i) → b i * b i = 0) : A →ₐ[K] B :=
+  .ofLinearMap (hx.basis.constr K fun f => standardMonomial b f.val) (constr_one hx b)
+    (constr_mul hx hb hxsq hbsq)
+
+omit [Invertible (2 : K)] in
+/-- The odd-square-zero lift sends each source generator to the prescribed target generator. -/
+@[simp]
+theorem liftOfOddSqZero_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i))
+    (hxsq : ∀ i, Odd (deg i) → x i * x i = 0)
+    (hbsq : ∀ i, Odd (deg i) → b i * b i = 0) (i : ι) :
+    hx.liftOfOddSqZero b hb hxsq hbsq (x i) = b i := by
+  rw [liftOfOddSqZero, AlgHom.ofLinearMap_apply, constr_x hx hb hxsq hbsq]
+
+omit [Invertible (2 : K)] in
+/-- The odd-square-zero lift evaluates every standard monomial in the target family. -/
+@[simp]
+theorem liftOfOddSqZero_standardMonomial (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i))
+    (hxsq : ∀ i, Odd (deg i) → x i * x i = 0)
+    (hbsq : ∀ i, Odd (deg i) → b i * b i = 0) (f : ι →₀ ℕ) :
+    hx.liftOfOddSqZero b hb hxsq hbsq (standardMonomial x f) = standardMonomial b f := by
+  rw [map_standardMonomial]
+  congr 1
+  exact funext (hx.liftOfOddSqZero_x b hb hxsq hbsq)
+
 /-- The algebra map out of a free graded-commutative algebra sending each generator `x i` to
 `b i`, for elements `b i` of any `K`-algebra which commute up to the Koszul sign of the degrees
 of the generators. When `2` is invertible in `K` no further relation is needed: the `b i` of odd
 degree square to zero automatically. -/
 noncomputable def lift (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) : A →ₐ[K] B :=
-  .ofLinearMap (hx.basis.constr K fun f => standardMonomial b f.val) (constr_one hx b)
-    (constr_mul hx hb)
+  hx.liftOfOddSqZero b hb (fun _ hi => hx.mul_self_eq_zero hi)
+    (fun i hi => mul_self_eq_zero_of_negOnePow_odd (K := K) hi.natCast (hb i i))
 
 /-- `lift` sends each generator `x i` to `b i`. -/
 @[simp]
 theorem lift_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) (i : ι) :
     hx.lift b hb (x i) = b i := by
-  rw [lift, AlgHom.ofLinearMap_apply, constr_x hx hb]
+  rw [lift, liftOfOddSqZero_x]
 
 /-- `lift` sends the family of generators `x` to the family `b`. -/
 @[simp]
@@ -463,7 +522,7 @@ theorem lift_comp_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
 theorem lift_standardMonomial (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) (f : ι →₀ ℕ) :
     hx.lift b hb (standardMonomial x f) = standardMonomial b f := by
-  rw [map_standardMonomial, lift_comp_x]
+  rw [lift, liftOfOddSqZero_standardMonomial]
 
 /-- The universal property of the free graded-commutative algebra `ΛV`: when `2` is invertible in
 `K`, for a graded-commutative algebra `(B, ℬ)` and elements `b i ∈ ℬ (deg i)` there is a unique
@@ -473,6 +532,98 @@ theorem existsUnique_algHom (hx : IsFreeGradedCommutative 𝒜 x deg) (ℬ : ℤ
     (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i)) : ∃! φ : A →ₐ[K] B, ∀ i, φ (x i) = b i :=
   ⟨hx.lift b fun i j => hB (hb i) (hb j), hx.lift_x b _, fun φ hφ =>
     hx.algHom_ext fun i => by rw [hφ, lift_x]⟩
+
+section Comparison
+
+variable {ℬ : ℤ → Submodule K B} {y : ι → B} {C : Type*} [Ring C] [Algebra K C]
+  {𝒞 : ℤ → Submodule K C} {z : ι → C}
+
+omit [Invertible (2 : K)] in
+/-- The canonical comparison of free presentations when two acts injectively on coefficients. -/
+noncomputable def algEquiv (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) : A ≃ₐ[K] B :=
+  AlgEquiv.ofAlgHom
+    (hx.liftOfOddSqZero y hy.mul_comm
+      (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
+      (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi))
+    (hy.liftOfOddSqZero x hx.mul_comm
+      (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi)
+      (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi))
+    (hy.algHom_ext fun i => by simp)
+    (hx.algHom_ext fun i => by simp)
+
+omit [Invertible (2 : K)] in
+/-- The comparison's underlying algebra map is the odd-square-zero universal-property lift. -/
+@[simp]
+theorem algEquiv_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
+    (hx.algEquiv hy h₂).toAlgHom = hx.liftOfOddSqZero y hy.mul_comm
+      (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
+      (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi) :=
+  AlgEquiv.toAlgHom_ofAlgHom ..
+
+omit [Invertible (2 : K)] in
+/-- The comparison matches the two generating families. -/
+@[simp]
+theorem algEquiv_x (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) (i : ι) :
+    hx.algEquiv hy h₂ (x i) = y i := by
+  rw [← AlgEquiv.toAlgHom_apply, algEquiv_toAlgHom, liftOfOddSqZero_x]
+
+omit [Invertible (2 : K)] in
+/-- Exchanging the presentations gives the inverse comparison. -/
+@[simp]
+theorem algEquiv_symm (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
+    (hx.algEquiv hy h₂).symm = hy.algEquiv hx h₂ :=
+  AlgEquiv.ofAlgHom_symm ..
+
+omit [Invertible (2 : K)] in
+/-- Comparing a presentation with itself is the identity. -/
+@[simp]
+theorem algEquiv_self (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (h₂ : IsSMulRegular K (2 : K)) : hx.algEquiv hx h₂ = AlgEquiv.refl := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply hx.algHom_ext
+  intro i
+  simp only [AlgEquiv.toAlgHom_apply, algEquiv_x, AlgEquiv.coe_refl, id_eq]
+
+omit [Invertible (2 : K)] in
+/-- Comparisons compose by matching generators. -/
+@[simp]
+theorem algEquiv_trans (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (hz : IsFreeGradedCommutative 𝒞 z deg)
+    (h₂ : IsSMulRegular K (2 : K)) :
+    (hx.algEquiv hy h₂).trans (hy.algEquiv hz h₂) = hx.algEquiv hz h₂ := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply hx.algHom_ext
+  intro i
+  simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply, algEquiv_x]
+
+omit [Invertible (2 : K)] in
+/-- The comparison evaluates every standard monomial in the second presentation. -/
+@[simp]
+theorem algEquiv_standardMonomial (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) (f : ι →₀ ℕ) :
+    hx.algEquiv hy h₂ (standardMonomial x f) = standardMonomial y f := by
+  rw [← AlgEquiv.toAlgHom_apply, algEquiv_toAlgHom]
+  exact hx.liftOfOddSqZero_standardMonomial y hy.mul_comm _ _ f
+
+omit [Invertible (2 : K)] in
+/-- An algebra equivalence is the presentation comparison exactly when it matches generators. -/
+theorem eq_algEquiv_iff (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) (e : A ≃ₐ[K] B) :
+    e = hx.algEquiv hy h₂ ↔ ∀ i, e (x i) = y i := by
+  constructor
+  · rintro rfl
+    exact hx.algEquiv_x hy h₂
+  · intro he
+    apply AlgEquiv.coe_toAlgHom_injective
+    exact hx.algHom_ext fun i => by
+      simpa only [AlgEquiv.toAlgHom_apply, algEquiv_x] using he i
+
+end Comparison
+
 
 section Restrict
 
