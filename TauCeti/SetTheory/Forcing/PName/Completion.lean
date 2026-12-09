@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SetTheory.Forcing.PName.Atomic
+public import TauCeti.SetTheory.Forcing.BName.Truth
+public import TauCeti.SetTheory.Forcing.PName.Forces
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
-# Atomic Boolean values of poset names in a completion
+# Boolean values of poset names in a completion
 
 Let `e : CompletionMap P B` be a completion map of a preorder `P` of forcing conditions into a
 complete Boolean algebra `B`, and write `σ̂ = σ.relabel e` for the Boolean-weighted name obtained
@@ -27,10 +28,12 @@ with which atomic forcing is defined by recursion on names (Kunen, Chapter VII, 
 The second clause is a recursion on the first name, so at most one relation between conditions and
 pairs of names satisfies it, and `e p ≤ ⟦σ̂ = τ̂⟧` does. Hence a forcing relation for equality
 defined by this recursion is the relation `e p ≤ ⟦σ̂ = τ̂⟧`, and by the first clause the forcing
-relation for membership is `e p ≤ ⟦σ̂ ∈ τ̂⟧`: this is the atomic case of the comparison
-`p ⊩ φ ↔ e p ≤ ⟦φ⟧` between forcing over poset names and Boolean values of the relabelled names.
-For implication, the corresponding clause is
-`TauCeti.Forcing.CompletionMap.apply_le_himp_iff`.
+relation for membership is `e p ≤ ⟦σ̂ ∈ τ̂⟧`.
+
+By induction on formulas, with the clause `TauCeti.Forcing.CompletionMap.apply_le_himp_iff` for
+implication, this extends to every formula of set theory: for a family `N` of poset names,
+`p ⊩_N φ(τ₁, …, τₖ) ↔ e p ≤ ⟦φ(τ̂₁, …, τ̂ₖ)⟧`, where the quantifiers range over `N` on the left and
+over the relabelled family `{τ̂ | τ ∈ N}` on the right.
 
 ## Main declarations
 
@@ -41,6 +44,8 @@ For implication, the corresponding clause is
 * `TauCeti.Forcing.CompletionMap.forcesEq_iff_le_eqVal_relabel` and
   `TauCeti.Forcing.CompletionMap.forcesMem_iff_le_memVal_relabel`: the recursively defined atomic
   forcing relations agree with the Boolean values in the completion.
+* `TauCeti.Forcing.CompletionMap.forces_iff_le_truth`: the forcing relation for formulas agrees
+  with their Boolean values over the relabelled family of names.
 
 ## References
 
@@ -57,7 +62,7 @@ universe u v w
 
 namespace TauCeti.Forcing.CompletionMap
 
-open PName
+open PName FirstOrder Language BoundedFormula Set
 
 variable {P : Type u} {B : Type v} [Preorder P] [CompleteBooleanAlgebra B] (e : CompletionMap P B)
   {p : P} {σ τ : PName.{u, w} P}
@@ -126,5 +131,39 @@ theorem forcesMem_iff_le_memVal_relabel :
     σ.ForcesMem τ p ↔ e p ≤ BName.memVal (σ.relabel e) (τ.relabel e) := by
   rw [forcesMem_iff, e.le_memVal_relabel_iff]
   simp only [e.forcesEq_iff_le_eqVal_relabel, BName.eqVal_comm (σ.relabel e)]
+
+/-! ### Formulas -/
+
+/-- Relabelling a name chosen by an assignment of all variables in `N` is choosing, by the
+relabelled assignment, a name of the relabelled family. -/
+private theorem coe_sumElim_imageFactorization {α : Type*} {n : ℕ} {N : Set (PName.{u, w} P)}
+    (v : α → N) (xs : Fin n → N) (x : α ⊕ Fin n) :
+    (Sum.elim (imageFactorization (relabel e) N ∘ v) (imageFactorization (relabel e) N ∘ xs)
+      x).val = (Sum.elim v xs x).val.relabel e := by
+  cases x <;> rfl
+
+/-- **The forcing relation in the completion.** Let `N` be a family of poset names and write `τ̂`
+for the relabelling of a name `τ` along `e`. A condition `p` forces a formula `φ`, with its
+variables assigned names of `N`, exactly when the image of `p` lies below the Boolean value of `φ`
+at the relabelled names. The quantifiers range over `N` on the left and over the relabelled family
+`{τ̂ | τ ∈ N}` on the right. -/
+theorem forces_iff_le_truth {α : Type*} {n : ℕ} {N : Set (PName.{u, w} P)}
+    (φ : Language.set.BoundedFormula α n) (v : α → N) (xs : Fin n → N) (p : P) :
+    Forces N φ v xs p ↔ e p ≤ BName.truth (relabel e '' N) φ
+      (imageFactorization (relabel e) N ∘ v) (imageFactorization (relabel e) N ∘ xs) := by
+  induction φ generalizing p with
+  | falsum => simp only [forces_falsum, BName.truth_falsum, le_bot_iff, e.ne_bot]
+  | equal =>
+    rw [forces_equal, BName.truth_equal, coe_sumElim_imageFactorization,
+      coe_sumElim_imageFactorization, e.forcesEq_iff_le_eqVal_relabel]
+  | @rel _ l R _ =>
+    obtain rfl : l = 2 := by cases R; rfl
+    rw [forces_rel, BName.truth_rel, coe_sumElim_imageFactorization,
+      coe_sumElim_imageFactorization, e.forcesMem_iff_le_memVal_relabel]
+  | imp _ _ ih₁ ih₂ => simp only [forces_imp, BName.truth_imp, e.apply_le_himp_iff, ih₁, ih₂]
+  | all _ ih =>
+    -- Every name of the relabelled family is the relabelling of a name of `N`.
+    simp only [forces_all, BName.truth_all, le_iInf_iff,
+      imageFactorization_surjective.forall, ← Fin.comp_snoc, ih]
 
 end TauCeti.Forcing.CompletionMap
