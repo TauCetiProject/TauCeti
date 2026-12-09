@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -23,7 +22,7 @@ its linear independence because extension by zero recovers every member. In the 
 extension by zero embeds the native space of any σ-finite restriction into `linftySigma`.
 Both directions use the restriction and extension maps of `Lp/ExtendByZero` and the support
 characterization `TauCeti.mem_linftySigma_iff_exists_sigmaFinite`. The independent sequence comes
-from `lp.exists_linearIndependent`.
+from a Hamel basis, so the scalar field need not be nontrivially normed.
 
 ## References
 
@@ -39,11 +38,12 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {α 𝕜 E : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜]
+variable {α 𝕜 E : Type*} [MeasurableSpace α] [NormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure α}
 
 /-- Infinite dimensionality of the support-restricted `L∞` space is witnessed on a single
-measurable σ-finite support. The fibre need not be complete or finite-dimensional. -/
+measurable σ-finite support. The fibre need not be complete or finite-dimensional, and the
+scalar field may carry the trivial norm. -/
 theorem not_finiteDimensional_linftySigma_iff_exists_sigmaFinite_restrict :
     ¬ FiniteDimensional 𝕜 (linftySigma 𝕜 E μ) ↔
       ∃ s : Set α, MeasurableSet s ∧ SigmaFinite (μ.restrict s) ∧
@@ -51,7 +51,12 @@ theorem not_finiteDimensional_linftySigma_iff_exists_sigmaFinite_restrict :
   classical
   constructor
   · intro h
-    obtain ⟨v, hv⟩ := lp.exists_linearIndependent (𝕜 := 𝕜) (p := 1) one_ne_zero h
+    let b := Module.Basis.ofVectorSpace 𝕜 (linftySigma 𝕜 E μ)
+    have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 (linftySigma 𝕜 E μ)) :=
+      not_finite_iff_infinite.1 fun _ ↦ h (.of_basis b)
+    let v : ℕ → linftySigma 𝕜 E μ := b ∘ Infinite.natEmbedding _
+    have hv : LinearIndependent 𝕜 v :=
+      b.linearIndependent.comp _ (Infinite.natEmbedding _).injective
     choose s hs hσ hvs using fun n ↦
       mem_linftySigma_iff_exists_sigmaFinite.1 (v n).property
     let S := ⋃ n : ℕ, s n
