@@ -235,6 +235,14 @@ open scoped Classical in
   (rfl)
 
 open scoped Classical in
+/-- On the union modulus, the residue characters of the product are the products of the
+extended tame parts. -/
+@[simp] theorem residueCharacter_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) (w : (Q ∪ R : Finset _)) :
+    (ξ.mulUnion ψ).residueCharacter w = ξ.residueCharacterAt w * ψ.residueCharacterAt w :=
+  (rfl)
+
+open scoped Classical in
 /-- The tame part of the product at every finite place is the product of the tame parts. -/
 @[simp] theorem residueCharacterAt_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
     (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R)
