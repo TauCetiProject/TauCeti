@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 public import TauCeti.InformationTheory.Coding.Elementary.SingleParityCheck
+public import TauCeti.InformationTheory.Coding.Equivalence
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
 import TauCeti.LinearAlgebra.FreeModule.Int
@@ -103,7 +104,7 @@ theorem reducedLapMatrix_mulVec_sub_apply (q : V) (v : V → ℤ) (x : {x // x �
 
 /-- Restriction to `V ∖ {q}` carries the image of the Laplacian in `singleParityCheckCode ℤ V`
 onto the image of the reduced Laplacian. -/
-theorem map_singleParityCheckCodeEquiv_comap_range_lapMatrix (q : V) :
+private theorem map_singleParityCheckCodeEquiv_comap_range_lapMatrix (q : V) :
     ((LinearMap.range (G.lapMatrix ℤ).mulVecLin).comap (singleParityCheckCode ℤ V).subtype).map
         (singleParityCheckCodeEquiv ℤ q : singleParityCheckCode ℤ V →ₗ[ℤ] {x // x ≠ q} → ℤ) =
       LinearMap.range (G.reducedLapMatrix q).mulVecLin := by
@@ -149,8 +150,8 @@ theorem nonempty_criticalGroup_addEquiv_reduced (q : V) :
       (({x // x ≠ q} → ℤ) ⧸ LinearMap.range (G.reducedLapMatrix q).mulVecLin)) :=
   ⟨(G.criticalGroupEquivReduced q).toAddEquiv⟩
 
-/-- **The order of the critical group** is the number of spanning trees, with `Nat.card = 0` for
-an infinite group; for a disconnected graph both sides are `0`. -/
+/-- For a nonempty vertex type, **the order of the critical group** is the number of spanning
+trees, with `Nat.card = 0` for an infinite group; for a disconnected graph both sides are `0`. -/
 theorem natCard_criticalGroup [Nonempty V] : Nat.card G.criticalGroup = G.numSpanningTrees := by
   obtain ⟨q⟩ := ‹Nonempty V›
   rw [Nat.card_congr (G.criticalGroupEquivReduced q).toEquiv,
@@ -172,20 +173,19 @@ variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [Decida
 `singleParityCheckCode ℤ W`. -/
 private theorem Iso.map_comap_range_lapMatrix (e : G ≃g H) :
     ((LinearMap.range (G.lapMatrix ℤ).mulVecLin).comap (singleParityCheckCode ℤ V).subtype).map
-        ((LinearEquiv.funCongrLeft ℤ ℤ e.toEquiv.symm).ofSubmodules _ _
-          (map_funCongrLeft_singleParityCheckCode ℤ e.toEquiv) :
+        (permutationCodeEquiv e.toEquiv (map_funCongrLeft_singleParityCheckCode ℤ e.toEquiv) :
           singleParityCheckCode ℤ V →ₗ[ℤ] singleParityCheckCode ℤ W) =
       (LinearMap.range (H.lapMatrix ℤ).mulVecLin).comap (singleParityCheckCode ℤ W).subtype := by
   rw [Submodule.map_equiv_eq_comap_symm]
   ext z
   simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
-    LinearEquiv.ofSubmodules_symm_apply, LinearMap.mem_range, mulVecLin_apply]
+    coe_permutationCodeEquiv_symm_apply, LinearMap.mem_range, mulVecLin_apply]
   constructor
   · rintro ⟨v, hv⟩
     refine ⟨v ∘ e.symm, ?_⟩
     rw [e.lapMatrix_mulVec_comp_symm, hv]
     ext x
-    simp [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply]
+    simp
   · rintro ⟨u, hu⟩
     refine ⟨u ∘ e, ?_⟩
     have hu' : (u ∘ e) ∘ e.symm = u := funext fun x ↦ by simp
@@ -200,15 +200,14 @@ the isomorphism. -/
 noncomputable def Iso.criticalGroupEquiv (e : G ≃g H) :
     G.criticalGroup ≃ₗ[ℤ] H.criticalGroup :=
   Submodule.Quotient.equiv _ _
-    ((LinearEquiv.funCongrLeft ℤ ℤ e.toEquiv.symm).ofSubmodules _ _
-      (map_funCongrLeft_singleParityCheckCode ℤ e.toEquiv))
+    (permutationCodeEquiv e.toEquiv (map_funCongrLeft_singleParityCheckCode ℤ e.toEquiv))
     e.map_comap_range_lapMatrix
 
 /-- `e.criticalGroupEquiv` sends the class of `z` to the class of `z ∘ e.symm`. -/
 @[simp]
 theorem Iso.criticalGroupEquiv_mk (e : G ≃g H) (z : singleParityCheckCode ℤ V) :
     e.criticalGroupEquiv (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ((LinearEquiv.funCongrLeft ℤ ℤ e.toEquiv.symm).ofSubmodules _ _
+      Submodule.Quotient.mk (permutationCodeEquiv e.toEquiv
         (map_funCongrLeft_singleParityCheckCode ℤ e.toEquiv) z) := by
   simp [criticalGroupEquiv]
 
