@@ -623,15 +623,13 @@ theorem signedMorseDiagonalCoeff_prod (p₁ : criticalPoints 𝓘(ℝ, E) f₀)
     exact signedMorseDiagonalCoeff_prod_eq_zero hX₀ hX₁ hX₂ hY₀ hY₁ hY₂ hf₀ hg₀ 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₀' 𝔬₁' 𝔬₂'
       p₁ q₁ r₁ p₂ q₂ r₂ fun h ↦ h₂ h.2
   -- The Morse index of a separated sum is the sum of the indices, read off the Morse charts.
-  have hind {f : M → ℝ} {g : N → ℝ} {x : M} {y : N} (φ : MorseChart E f x)
-      (ψ : MorseChart E' g y) := manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-    (p := (x, y)) ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-    ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))
   have hPQR : manifoldMorseIndex 𝓘(ℝ, E × E') (f₀ ∘ Prod.fst + g₀ ∘ Prod.snd) ((p₁ : M), (p₂ : N)) =
       manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd) ((q₁ : M), (q₂ : N)) +
         manifoldMorseIndex 𝓘(ℝ, E × E') (f₂ ∘ Prod.fst + g₂ ∘ Prod.snd) ((r₁ : M), (r₂ : N)) := by
-    rw [hind (𝔬₀.chart p₁) (𝔬₀'.chart p₂), hind (𝔬₁.chart q₁) (𝔬₁'.chart q₂),
-      hind (𝔬₂.chart r₁) (𝔬₂'.chart r₂), h₁, h₂]
+    rw [(𝔬₀.chart p₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₀'.chart p₂),
+      (𝔬₁.chart q₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₁'.chart q₂),
+      (𝔬₂.chart r₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₂'.chart r₂),
+      h₁, h₂]
     ring
   rw [signedMorseDiagonalCoeff_eq_signedMorseYCount h₁,
     signedMorseDiagonalCoeff_eq_signedMorseYCount h₂]
