@@ -43,17 +43,6 @@ theorem integralUnitsReduction_eq_of_unitsProj_eq (v : HeightOneSpectrum R)
   rw [integralUnitsReduction, MonoidHom.comp_apply]
   exact congrArg _ (Subtype.ext hu)
 
-/-- An integral finite idele reduces to one at `v` exactly when its component is a
-principal unit. -/
-theorem integralUnitsReduction_eq_one_iff (v : HeightOneSpectrum R) (x : integralUnits R K) :
-    v.integralUnitsReduction x = 1 ↔
-      Valued.v (((unitsProj K v x : (v.adicCompletion K)ˣ) : v.adicCompletion K) - 1) < 1 := by
-  simp only [integralUnitsReduction, MonoidHom.comp_apply, ← MonoidHom.mem_ker,
-    ValuationSubring.ker_unitGroupToResidueFieldUnits, Subgroup.mem_comap,
-    ValuationSubring.mem_principalUnitGroup_iff, Subgroup.coe_subtype]
-  exact (Valuation.isEquiv_valuation_valuationSubring
-    (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)).symm.lt_one_iff_lt_one
-
 /-- At the embedding place, reduction of a local integral unit is its local residue. -/
 @[simp]
 theorem integralUnitsReduction_integralUnitsOfAdicCompletion (v : HeightOneSpectrum R)

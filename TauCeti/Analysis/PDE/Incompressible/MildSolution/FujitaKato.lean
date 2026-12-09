@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.Sobolev.GraphStep.Bilinear
 public import TauCeti.Analysis.Sobolev.GraphStep.SobolevEmbedding
 public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
 import TauCeti.Analysis.PDE.HeatKernel.GradientEnergy
@@ -21,7 +21,7 @@ import TauCeti.Analysis.PDE.HeatKernel.WeakDerivStep
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.Solenoidal
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.IntervalIndicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
@@ -84,6 +84,11 @@ time scales like `λ⁻²` under `u₀ ↦ λ u₀(λ ·)`. The interpolation in
 * `TauCeti.exists_memLp_four_isNavierStokesMildSolutionAE_of_enorm_mul_le`: existence on `(0, T)`
   for every `T` when `‖u₀‖₂ |u₀|_{\dot H^1} ≤ c ν²`.
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_eq_of_memLp_four`: uniqueness.
+* `TauCeti.eq_six_of_finrank_eq_three`, `TauCeti.two_div_four_add_finrank_div_eq_one` and
+  `TauCeti.WeakDerivStep.memLp_four_sobolevEmbeddingTopL`: in dimension three the Sobolev conjugate
+  of `2` is `6`, and the class `L⁴(0, T; L⁶)` of the solutions is the Prodi–Serrin class
+  `2/4 + 3/6 = 1`. Dimension three lies in the range `2 ≤ d ≤ 4` of the Prodi–Serrin results
+  (`TauCeti.finrank_mem_Icc_of_finrank_eq_three`).
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_mem_solenoidalW1pSubmodule`: solutions with solenoidal
   initial data take values in `H¹_σ`.
 
@@ -431,6 +436,55 @@ end Existence
 
 variable {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] {ν T : ℝ}
 
+/-! ### The exponents in dimension three -/
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
+/-- **The Sobolev conjugate of `2` in dimension three** is `6`: if `1/r + 1/3 = 1/2` with `r < ∞`,
+then `r = 6`. -/
+theorem eq_six_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
+    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : r = 6 := by
+  have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  rw [hE, ENNReal.toReal_ofNat] at h
+  have h6 : r.toReal = 6 := by
+    have h' : r.toReal⁻¹ = 6⁻¹ := by norm_num at h ⊢; linarith
+    exact inv_injective h'
+  rw [← ENNReal.ofReal_toReal hr, h6, ENNReal.ofReal_ofNat]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
+/-- In dimension three the Sobolev conjugate `r = 6` of `2` exceeds the dimension. -/
+theorem finrank_lt_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
+    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : (finrank ℝ E : ℝ≥0∞) < r := by
+  rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
+  norm_num
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Dimension three lies in the range `2 ≤ d ≤ 4` of the Prodi–Serrin results. -/
+theorem finrank_mem_Icc_of_finrank_eq_three (hE : finrank ℝ E = 3) : finrank ℝ E ∈ Icc 2 4 := by
+  rw [hE]
+  norm_num
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
+/-- **The Fujita–Kato class is a Prodi–Serrin class.** In dimension three the Sobolev conjugate
+`r = 6` of `2` and the time exponent `4` satisfy `2/4 + d/r = 1`, that is `2/4 + 3/6 = 1`. -/
+theorem two_div_four_add_finrank_div_eq_one (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
+    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+    2 / ((4 : ℝ≥0) : ℝ) + finrank ℝ E / r.toReal = 1 := by
+  rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
+  norm_num
+
+/-- **Fujita–Kato solutions lie in the Prodi–Serrin class `(q, r) = (4, 6)`.** The image in `Lʳ` of
+a path `u ∈ L⁴(H¹)` under the Sobolev embedding lies in `L⁴(Lʳ)`, with the time exponent written as
+the `ℝ≥0` exponent `4` of the Prodi–Serrin results. In dimension three `r = 6`
+(`TauCeti.eq_six_of_finrank_eq_three`), and `2/4 + 3/6 = 1`
+(`TauCeti.two_div_four_add_finrank_div_eq_one`). -/
+theorem WeakDerivStep.memLp_four_sobolevEmbeddingTopL {hr : r ≠ ∞}
+    {hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹} {μ : Measure ℝ} {u : ℝ → WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
+    (hu : MemLp u 4 μ) :
+    MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞) μ := by
+  rw [ENNReal.coe_ofNat]
+  exact (sobolevEmbeddingTopL hr hexp).comp_memLp' hu
+
 omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] in
 /-- The exponent `s` with `1/s = 1/2 + 1/r`, which is `3/2` in dimension three, is finite and at
@@ -456,16 +510,9 @@ theorem IsNavierStokesMildSolutionAE.ae_eq_of_memLp_four {p₀ : ℝ≥0∞} [Fa
     (hE : finrank ℝ E = 3) (hν : 0 < ν) (hu' : MemLp u 4 (volume.restrict (Ioo 0 T)))
     (hv' : MemLp v 4 (volume.restrict (Ioo 0 T))) :
     u =ᵐ[volume.restrict (Ioo 0 T)] v := by
-  have hqr : 2 / ((4 : ℝ≥0) : ℝ) + finrank ℝ E / r.toReal = 1 := by
-    have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
-    rw [hE] at h ⊢
-    rw [div_eq_mul_inv _ r.toReal]
-    norm_num at h ⊢
-    linarith
-  refine (hu.ae_eq hv (q := 4) (by norm_num) hqr hν ?_ ?_).mono fun t ht ↦
+  exact (hu.ae_eq hv (q := 4) (by norm_num) (two_div_four_add_finrank_div_eq_one hE hr hexp) hν
+    (memLp_four_sobolevEmbeddingTopL hu') (memLp_four_sobolevEmbeddingTopL hv')).mono fun t ht ↦
     sobolevEmbeddingTopL_injective hr hexp ht
-  · simpa [Function.comp_def] using (sobolevEmbeddingTopL hr hexp).comp_memLp' hu'
-  · simpa [Function.comp_def] using (sobolevEmbeddingTopL hr hexp).comp_memLp' hv'
 
 /-- **Mild solutions in `H¹` with solenoidal initial data take values in `H¹_σ`** at almost every
 time. -/

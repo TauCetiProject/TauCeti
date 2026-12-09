@@ -58,16 +58,27 @@ in small balls takes intermediate values at arbitrarily small radii unless it te
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
-`StrictMonoOn.continuousOn_invFunOn_Icc`.
+`StrictMonoOn.continuousOn_invFunOn_Icc`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ` continuous there,
+then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`, `Set.EqOn.image_uIcc_subset_image`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
-every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`.
+every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
+`[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
+`Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
 -/
 
 public section
 
 open Filter Set
 open scoped Topology
+
+/-- A continuous injective map with one increasing pair is strictly increasing. -/
+theorem Continuous.strictMono_of_inj_of_lt {α δ : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder δ] [TopologicalSpace δ] [OrderClosedTopology δ] {f : α → δ} (hf : Continuous f)
+    (hinj : Function.Injective f) {a b : α} (hab : a < b) (hfab : f a < f b) :
+    StrictMono f :=
+  (hf.strictMono_of_inj hinj).resolve_right fun h ↦ (not_lt_of_ge (h hab).le) hfab
 
 /-- If a continuous function starts at or below `c` and ends above it, there is a point
 where it equals `c` and stays at or above `c` for the rest of the interval. -/
@@ -319,6 +330,25 @@ theorem Function.Antiperiodic.exists_mem_uIcc_eq_zero [ConditionallyCompleteLine
     · exact .inl ⟨h', Left.nonneg_neg_iff.2 h'⟩
   exact intermediate_value_uIcc hf h0
 
+/-- The intermediate value theorem on the subtype `[a, b]`: a continuous function on `[a, b]`
+whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`. -/
+theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLinearOrder X]
+    [OrderTopology X] [DenselyOrdered X] [Ring α] [IsStrictOrderedRing α] {a b : X}
+    {g : Icc a b → α} (hg : Continuous g) {p q : Icc a b} (hpq : p ≤ q) (h : g p * g q ≤ 0) :
+    ∃ z ∈ Icc p q, g z = 0 := by
+  have hab : a ≤ b := p.property.1.trans p.property.2
+  have h0 : (0 : α) ∈ uIcc (g (projIcc a b hab p)) (g (projIcc a b hab q)) := by
+    rw [projIcc_val, projIcc_val, mem_uIcc]
+    rcases mul_nonpos_iff.1 h with h | h
+    · exact .inr ⟨h.2, h.1⟩
+    · exact .inl ⟨h.1, h.2⟩
+  obtain ⟨t, ht, ht0⟩ :=
+    intermediate_value_uIcc (hg.comp continuous_projIcc).continuousOn h0
+  rw [uIcc_of_le (Subtype.coe_le_coe.2 hpq)] at ht
+  have htab : t ∈ Icc a b := ⟨p.property.1.trans ht.1, ht.2.trans q.property.2⟩
+  rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
+  exact ⟨⟨t, htab⟩, ht, ht0⟩
+
 namespace TauCeti
 
 /-- If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point
@@ -372,3 +402,14 @@ theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCom
   · -- On an empty interval the inverse is constant.
     refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
     simp [Icc_eq_empty hba.not_ge]
+
+/-- If `γ = Γ ∘ θ` on `[[a, b]]` with `θ` continuous there, then `Γ` maps `[[θ a, θ b]]` into the
+image `γ '' [[a, b]]`: by the intermediate value theorem, every point of `[[θ a, θ b]]` is a value
+of `θ` on `[[a, b]]`. -/
+theorem Set.EqOn.image_uIcc_subset_image {α δ X : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [LinearOrder δ] [TopologicalSpace δ]
+    [OrderClosedTopology δ] {γ : α → X} {Γ : δ → X} {θ : α → δ} {a b : α}
+    (h : EqOn γ (Γ ∘ θ) (uIcc a b)) (hθ : ContinuousOn θ (uIcc a b)) :
+    Γ '' uIcc (θ a) (θ b) ⊆ γ '' uIcc a b := by
+  rw [h.image_eq, image_comp]
+  exact image_mono (intermediate_value_uIcc hθ)

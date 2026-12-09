@@ -88,8 +88,7 @@ theorem adelicUnitaryGroup.snd_toAdeleMatrix_apply {s : ι → ℤˣ} (g : adeli
 bundled as a multiplicative homomorphism. -/
 def adelicUnitaryGroup.archMatrixAt {s : ι → ℤˣ} (w : InfinitePlace E) :
     adelicUnitaryGroup E s →* Matrix ι ι ℂ :=
-  ((RingHom.mapMatrix ((InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom _ w))).toMonoidHom.comp
+  ((RingHom.mapMatrix (infiniteAdeleToComplex E w)).toMonoidHom.comp
     (Units.coeHom (Matrix ι ι (InfiniteAdeleRing E)))).comp
     ((MonoidHom.fst (GL ι (InfiniteAdeleRing E)) (GL ι 𝔸ᶠ[E])).comp
       (adelicUnitaryGroup E s).subtype)
@@ -101,8 +100,8 @@ theorem adelicUnitaryGroup.archMatrixAt_apply {s : ι → ℤˣ} (w : InfinitePl
     adelicUnitaryGroup.archMatrixAt w g i j =
       InfinitePlace.Completion.extensionEmbedding w
         (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
-          Matrix ι ι (InfiniteAdeleRing E)) i j w) :=
-  (rfl)
+          Matrix ι ι (InfiniteAdeleRing E)) i j w) := by
+  simp [adelicUnitaryGroup.archMatrixAt]
 
 /-- **`G(s)` is a closed subset of the adelic matrices**: the adelic matrix
 `G(s) → M_n(𝔸)` is a closed embedding. The unitary groups `G_∞(s)` and `G_f` are closed subsets

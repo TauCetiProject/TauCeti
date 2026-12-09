@@ -15,8 +15,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 `HeckeCharacter.ofNormOne` pulls an automorphic character of the CM norm-one torus back to
 the idele class group along `ideleDivConj`.
 `HeckeCharacter.conductorExponent_ofNormOne_eq_zero` gives unramifiedness away from the
-tame support and its conjugate. Reduction of a conjugate finite idele at a place is
-trivial exactly when reduction of the original idele at the conjugate place is trivial.
+tame support and its conjugate, using the imported lemma `integralUnitsReduction_star_eq_one_iff`.
 
 This is the character calculation used in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in
@@ -51,6 +50,15 @@ def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
     (x : IdeleGroup (𝓞 E) E) :
     ofNormOne χ hχ (QuotientGroup.mk x) = χ (ideleDivConj x) := (rfl)
 
+/-- The finite component of a norm-one pullback evaluates the character at the supported
+local idele divided by its conjugate. -/
+theorem finiteComponent_ofNormOne_apply
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
+    (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :
+    (ofNormOne χ hχ).finiteComponent v u =
+      χ (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)) := by
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
+
 /-- Suppose the restriction of a norm-one character to integral finite ideles is trivial
 whenever its reductions at the places of `Q` are all trivial. Then its Hecke pullback is
 unramified at every place `v` for which both `v` and its conjugate are outside `Q`.
@@ -65,19 +73,13 @@ theorem conductorExponent_ofNormOne_eq_zero
     (ofNormOne χ hχ).conductorExponent v = 0 := by
   rw [conductorExponent_eq_zero_iff]
   intro u hu
-  let t : (v.adicCompletionIntegers E).unitGroup :=
-    ⟨u, (Valuation.mem_unitGroup_iff _ Valued.v _).mpr
-      (v.mem_unitFiltration_zero_adicCompletion_iff.mp hu)⟩
+  let t := v.unitGroupOfMemUnitFiltration hu
   let a := integralUnitsOfAdicCompletion E v t
-  let b : integralUnits (𝓞 E) E := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
-  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
-  refine htame _ (a / b) ?_ fun w hw ↦ ?_
-  · simpa only [Subgroup.coe_div, a, b, coe_integralUnitsOfAdicCompletion, t] using
-      coe_ideleDivConj_ofAdicCompletion v u
-  · have hwc : w.conjPlace ≠ v := fun h ↦ hvc (by
-      simpa only [← h, HeightOneSpectrum.conjPlace_conjPlace] using hw)
-    rw [map_div, w.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne
-      (ne_of_mem_of_not_mem hw hv) t, (w.integralUnitsReduction_star_eq_one_iff a).mpr
-      (w.conjPlace.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne hwc t), div_one]
+  rw [← v.coe_unitGroupOfMemUnitFiltration hu, finiteComponent_ofNormOne_apply]
+  refine htame _ (a / star a) (coe_ideleDivConj_of_integralUnit v t) fun w hw ↦ ?_
+  rw [map_div, w.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne
+    (ne_of_mem_of_not_mem hw hv) t,
+    w.integralUnitsReduction_star_integralUnitsOfAdicCompletion_of_ne
+      (ne_of_mem_of_not_mem hw hvc) t, div_one]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

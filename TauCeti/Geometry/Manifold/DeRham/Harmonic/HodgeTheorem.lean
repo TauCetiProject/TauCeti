@@ -59,6 +59,8 @@ each class of positive degree by a closed form annihilated by the codifferential
   forms.
 * `TauCeti.sub_harmonicProjection_mem_exactForms`: a closed form differs from its harmonic
   projection by an exact form.
+* `TauCeti.harmonicProjection_eq_zero_iff_mem_exactForms`: a closed form is exact exactly when its
+  harmonic projection vanishes.
 * `TauCeti.harmonicForms.toDeRhamCohomology_harmonicProjection`: the harmonic projection of a
   closed form represents its de Rham class.
 * `TauCeti.harmonicForms.toDeRhamCohomology_bijective`,
@@ -130,7 +132,7 @@ theorem exists_hodgeLaplacian_eq_sub_harmonicProjection
     exact Submodule.sub_starProjection_mem_orthogonal _
   obtain ⟨⟨v, hv⟩, hu⟩ :=
     ((L2Form.isSelfAdjoint_hodgeLaplacian o hkl).exists_apply_eq_iff_mem_orthogonal_ker
-      (L2Form.hasCompactResolvent_hodgeLaplacian o hkl)).2 hψ
+      (L2Form.hasCompactResolvent_hodgeLaplacian o hkl).isClosed_range).2 hψ
   -- By elliptic regularity `u` is the class of a smooth form `β`, and `Δ [β] = [Δβ]`.
   obtain ⟨β, rfl⟩ := (L2Form.mem_range_toL2Form_iff_hodgeLaplacian o hkl ⟨v, hv⟩).2
     (hu ▸ LinearMap.mem_range_self _ _)
@@ -147,8 +149,7 @@ theorem range_hodgeLaplacian_eq_ker_harmonicProjection :
       LinearMap.ker (harmonicProjection o hkl hkl') := by
   refine le_antisymm ?_ fun φ hφ ↦ ?_
   · rintro _ ⟨β, rfl⟩
-    rw [LinearMap.mem_ker, SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, map_add,
-      harmonicProjection_codifferential, harmonicProjection_mextDerivₗ, add_zero]
+    exact harmonicProjection_hodgeLaplacian o hkl hkl' β
   · obtain ⟨β, hβ⟩ := exists_hodgeLaplacian_eq_sub_harmonicProjection o hkl hkl' φ
     exact ⟨β, by rw [hβ, LinearMap.mem_ker.1 hφ, Submodule.coe_zero, sub_zero]⟩
 
@@ -173,6 +174,19 @@ theorem sub_harmonicProjection_mem_exactForms
     exact ⟨_, rfl⟩
   rw [← hβ, hc, zero_add, exactForms_succ]
   exact ⟨_, rfl⟩
+
+/-- **A closed form is exact exactly when its harmonic projection vanishes.** On a compact oriented
+Riemannian manifold without boundary, a closed smooth `(k + 1)`-form `φ` in an intermediate degree
+is exact if and only if `H φ = 0`. -/
+theorem harmonicProjection_eq_zero_iff_mem_exactForms
+    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hφ : φ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
+    harmonicProjection o hkl hkl' φ = 0 ↔ φ ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
+  refine ⟨fun h ↦ by simpa [h] using sub_harmonicProjection_mem_exactForms o hkl hkl' hφ,
+    fun h ↦ ?_⟩
+  rw [exactForms_succ] at h
+  obtain ⟨α, rfl⟩ := h
+  exact harmonicProjection_mextDerivₗ o hkl hkl' α
 
 /-- **The harmonic projection of a closed form represents its de Rham class.** On a compact
 oriented Riemannian manifold without boundary, if the smooth `(k + 1)`-form `φ` in an intermediate

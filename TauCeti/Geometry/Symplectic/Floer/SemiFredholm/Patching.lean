@@ -91,6 +91,8 @@ end charts beyond a height `T` plus its energy on a core `K`:
   integrability of the energy densities read in the end charts.
 * `TauCeti.SymplecticForm.setIntegral_norm_covectorPullback_sq_le_adjointEnergy`: the neck
   `[a, b] × [0, 1)` read in an end chart is part of the energy.
+* `TauCeti.SymplecticForm.setIntegral_norm_sq_le_adjointEnergy`: the `L²` norm on the core is part
+  of the energy.
 * `adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport`, in the namespace
   `TauCeti.SymplecticForm`: a covector field away from the core and from the other ends has the
   energy of its pullback to one end.
@@ -857,14 +859,25 @@ theorem setIntegral_norm_covectorPullback_sq_le_adjointEnergy {φ : ι → ℝ �
           (Finset.mem_univ i)).trans
         (le_add_of_nonneg_right (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _))
 
+/-- **The core is part of the energy.** If the energy density of `η` is integrable on the core
+`K`, the square norm of `η` over `K` is at most the energy of `η`. -/
+theorem setIntegral_norm_sq_le_adjointEnergy (φ : ι → ℝ × ℝ → ℝ × ℝ) {K : Set (ℝ × ℝ)}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) (T : ℝ) {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hI : IntegrableOn (sobolevDensity η) K) :
+    ∫ z in K, ‖η z‖ ^ 2 ≤ adjointEnergy φ K J w T η :=
+  (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) hI
+    (ae_of_all _ fun _ ↦ norm_sq_le_sobolevDensity _ _)).trans
+    (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦
+      integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _))
+
 /-- **A field away from the core and the other ends only sees one end.** If a covector field `θ`
-vanishes near every point of the core `K` and, for `T ≥ 0`, its support meets no point `φ i ζ`
-with `ζ.1 > 0` of a chart `φ i` other than `φ q`, then its energy is that of its pullback to the
+vanishes near every point of the core `K` and, for `T₀ ≤ T`, its support meets no point `φ i ζ`
+with `ζ.1 > T₀` of a chart `φ i` other than `φ q`, then its energy is that of its pullback to the
 chart `φ q` beyond the height `T`. -/
 theorem adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport {φ : ι → ℝ × ℝ → ℝ × ℝ}
-    {K : Set (ℝ × ℝ)} (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) {T : ℝ} (hT : 0 ≤ T)
+    {K : Set (ℝ × ℝ)} (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V) {T₀ T : ℝ} (hT : T₀ ≤ T)
     {θ : ℝ × ℝ → V →L[ℝ] ℝ} (q : ι) (hK : ∀ z ∈ K, z ∉ tsupport θ)
-    (hφ : ∀ i ≠ q, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → φ i ζ ∉ tsupport θ) :
+    (hφ : ∀ i ≠ q, ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → φ i ζ ∉ tsupport θ) :
     adjointEnergy φ K J w T θ =
       ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ q) J w θ) ζ := by
   -- On the core the field vanishes near every point.
@@ -872,7 +885,7 @@ theorem adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport {φ : ι → ℝ 
     refine setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ ?_
     rw [sobolevDensity_congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 (hK z hz)),
       sobolevDensity_zero]
-  -- On the other ends its pullback vanishes beyond the height `0`.
+  -- On the other ends its pullback vanishes beyond the height `T₀`.
   have hend (i : ι) (hi : i ≠ q) : ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
       sobolevDensity (covectorPullback (φ i) J w θ) ζ = 0 := by
     refine setIntegral_eq_zero_of_forall_eq_zero fun ζ hζ ↦ ?_

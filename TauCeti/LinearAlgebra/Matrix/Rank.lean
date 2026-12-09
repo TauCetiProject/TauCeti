@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Matrix rank
@@ -86,15 +87,19 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_mul_sub_one_comm`: for an invertible `X`, the displacements `X Y - 1` and `Y X - 1`
   have the same rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
+* `Matrix.cRank_sum_vecMulVec_le`: over a commutative semiring with the strong rank condition (with
+  no finiteness assumption on row or column index types), the cardinal rank of a finite sum of outer
+  products `vecMulVec (u i) (v i)` is at most the number of terms.
+* `Matrix.cRank_eq_lift_mk_of_diag_ne_zero_of_offDiag_eq_zero`: over a semiring with the strong rank
+  condition and right cancellation of nonzero elements, a square matrix with nonzero diagonal
+  entries and zero off-diagonal entries has cardinal rank equal to the lifted cardinality of its
+  index type.
 * `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
   has rank exactly one.
 * `Matrix.IsIdempotentElem.rank_one_sub_add_rank`, `Matrix.IsIdempotentElem.rank_add` and
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
-* `Matrix.rank_fromBlocks_zero₁₂_zero₂₁` and `Matrix.rank_fromBlocks_zero₁₁_zero₂₂`: over a
-  field with finite column index types, the ranks of block-diagonal and off-diagonal block
-  matrices are the sums of the ranks of their respective blocks.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
@@ -327,6 +332,18 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero {K : Type*} [Field K] [Finite m
   simp only [not_exists, ne_eq, not_not]
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- Mapping the entries of a matrix into a field can only decrease its rank compared to a
+field-valued coefficient map with a smaller kernel. -/
+theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Field L]
+    [Finite m] [Finite n] (A : Matrix m n R) (f : R →+* K) (g : R →+* L)
+    (hker : RingHom.ker g ≤ RingHom.ker f) : (A.map f).rank ≤ (A.map g).rank := by
+  refine rank_le_iff_forall_det_submatrix_eq_zero.mpr fun r c => ?_
+  have h := rank_le_iff_forall_det_submatrix_eq_zero.mp le_rfl r c
+  rw [← g.map_det_submatrix] at h
+  rw [← f.map_det_submatrix]
+  exact RingHom.mem_ker.mp (hker (RingHom.mem_ker.mpr h))
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- The rank of a matrix over a field is unchanged by applying a homomorphism to another field to
 its entries, since the images of its minors are the minors of its image. -/
 theorem rank_map {K L : Type*} [Field K] [Field L] [Finite m] [Finite n] (A : Matrix m n K)
@@ -513,6 +530,47 @@ theorem rank_left_factor_eq {ι : Type*} [Fintype ι]
 
 end ExactRankFactorization
 
+/-- Over a commutative semiring with the strong rank condition, the cardinal rank of a finite sum of
+outer products `vecMulVec (u i) (v i)` is at most the number of terms, with no finiteness assumption
+on the row or column index types. -/
+theorem cRank_sum_vecMulVec_le {R m n ι : Type*} [CommSemiring R] [StrongRankCondition R]
+    (s : Finset ι) (u : ι → m → R) (v : ι → n → R) :
+    (∑ i ∈ s, vecMulVec (u i) (v i)).cRank ≤ s.card := by
+  classical
+  have hle : Submodule.span R (Set.range (∑ i ∈ s, vecMulVec (u i) (v i)).col) ≤
+      Submodule.span R (s.image u : Set (m → R)) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨j, rfl⟩
+    simp only [col_sum, Finset.sum_apply, col_vecMulVec, op_smul_eq_smul]
+    exact Submodule.sum_mem _ fun i hi ↦
+      Submodule.smul_mem _ _ <| Submodule.subset_span <| Finset.mem_coe.mpr <|
+        Finset.mem_image_of_mem u hi
+  rw [cRank]
+  exact (Submodule.rank_mono hle).trans <| (rank_span_finset_le (s.image u)).trans <|
+    Nat.cast_le.mpr Finset.card_image_le
+
+/-- Over a semiring with the strong rank condition and right cancellation of nonzero elements, a
+square matrix with nonzero diagonal entries and zero off-diagonal entries has cardinal rank equal to
+the lifted cardinality of its index type. -/
+theorem cRank_eq_lift_mk_of_diag_ne_zero_of_offDiag_eq_zero.{u, v} {R : Type u} {m : Type v}
+    [Semiring R] [StrongRankCondition R] [IsRightCancelMulZero R]
+    (A : Matrix m m R) (hdiag : ∀ i, A i i ≠ 0) (hoff : ∀ i j, i ≠ j → A i j = 0) :
+    A.cRank = Cardinal.lift.{u} (Cardinal.mk m) := by
+  have hli : LinearIndependent R A.col := by
+    intro c₁ c₂ h
+    ext a
+    have ha := congr_fun h a
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, col_apply] at ha
+    have hzero (c : m →₀ R) : ∑ b ∈ c.support, c b * A a b = c a * A a a :=
+      Finset.sum_eq_single a
+        (fun b _ hba ↦ by rw [hoff a b hba.symm, mul_zero])
+        (fun ha_mem ↦ by rw [Finsupp.notMem_support_iff.mp ha_mem, zero_mul])
+    rw [hzero c₁, hzero c₂] at ha
+    exact mul_right_cancel₀ (hdiag a) ha
+  rw [cRank, rank_span hli, ← Cardinal.lift_umax,
+    ← Cardinal.mk_range_eq_of_injective hli.injective, Cardinal.lift_id']
+
 /-- Left multiplication by a full-column-rank matrix preserves matrix rank. -/
 theorem rank_mul_eq_right_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDomain R]
     [Fintype r] [Finite o] (A : Matrix m r R) (B : Matrix r o R)
@@ -669,39 +727,6 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
-
-/-- Over a field, the rank of the block-diagonal matrix `fromBlocks A 0 0 D` is the sum of the
-ranks of `A` and `D`. -/
-theorem rank_fromBlocks_zero₁₂_zero₂₁ {l l' m' : Type*} [Finite l] [Finite l']
-    (A : Matrix m l K) (D : Matrix m' l' K) :
-    (fromBlocks A 0 0 D).rank = A.rank + D.rank := by
-  classical
-  have := Fintype.ofFinite l
-  have := Fintype.ofFinite l'
-  have h : (fromBlocks A 0 0 D).mulVecLin =
-      (LinearEquiv.sumArrowLequivProdArrow m m' K K).symm.toLinearMap ∘ₗ
-        (A.mulVecLin.prodMap D.mulVecLin) ∘ₗ
-          (LinearEquiv.sumArrowLequivProdArrow l l' K K).toLinearMap := by
-    refine LinearMap.ext fun x => ?_
-    obtain ⟨⟨u, v⟩, rfl⟩ := (LinearEquiv.sumArrowLequivProdArrow l l' K K).symm.surjective x
-    ext (i | i) <;> simp [fromBlocks_mulVec, Function.comp_def]
-  have hr : LinearMap.range (fromBlocks A 0 0 D).mulVecLin =
-      ((LinearMap.range A.mulVecLin).prod (LinearMap.range D.mulVecLin)).map
-        (LinearEquiv.sumArrowLequivProdArrow m m' K K).symm.toLinearMap := by
-    simp [h, LinearMap.range_comp, LinearMap.range_prodMap]
-  simp only [← finrank_range_mulVecLin]
-  rw [hr, LinearEquiv.finrank_map_eq]
-  exact (Submodule.prodEquiv _ _).finrank_eq.trans Module.finrank_prod
-
-/-- Over a field with finite column index types, an off-diagonal block matrix has rank equal
-to the sum of the ranks of its two blocks. -/
-@[simp]
-theorem rank_fromBlocks_zero₁₁_zero₂₂ {K m n p q : Type*} [Field K] [Finite n] [Finite q]
-    (B : Matrix m q K) (C : Matrix p n K) :
-    (fromBlocks 0 B C 0).rank = B.rank + C.rank := by
-  rw [← rank_submatrix (fromBlocks 0 B C 0) (Equiv.refl _) (Equiv.sumComm q n)]
-  simpa only [Equiv.coe_refl, Equiv.sumComm_apply, fromBlocks_submatrix_sum_swap_right,
-    submatrix_id_id] using rank_fromBlocks_zero₁₂_zero₂₁ B C
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/
