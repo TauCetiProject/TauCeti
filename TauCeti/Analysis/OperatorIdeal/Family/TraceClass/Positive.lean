@@ -251,6 +251,7 @@ theorem IsPositive.trace_eq_toReal_positiveTrace {T : E →L[𝕜] E} (hT : T.Is
 
 /-- **The trace norm is the positive trace of the modulus**: `‖T‖₁ = Tr |T|` for every bounded
 operator `T : E → F`, where `|T| = √(T† T)`. -/
+@[simp]
 theorem positiveTrace_modulus (T : E →L[𝕜] F) : T.modulus.positiveTrace = T.nuclearENorm := by
   rw [T.isPositive_modulus.positiveTrace_eq_nuclearENorm, nuclearENorm_def, nuclearENorm_def]
   simp only [singularValue_modulus]
