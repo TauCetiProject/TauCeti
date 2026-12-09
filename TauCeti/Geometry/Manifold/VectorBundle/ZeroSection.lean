@@ -214,4 +214,87 @@ theorem zeroSectionTangentEquiv_mfderiv_zeroSectionTangentEquiv_symm
 
 end BundleMap
 
+/-! ### Smoothness of the vertical lift -/
+
+section Smooth
+
+open scoped ContDiff
+
+variable [IsManifold I ∞ B] [ContMDiffVectorBundle ∞ F V I]
+
+/-- In the chart of the total space at a zero vector over `b₀`, the vertical vector at the zero
+vector over `b` given by a fibre vector `v` has coordinates `(0, ξ)`, where `ξ` is the fibre
+coordinate of `v` in the trivialization at `b₀`. -/
+theorem trivializationAt_zeroSectionTangentEquiv_symm_inr {b₀ : B} (w : TotalSpace F V)
+    (hw : w.proj ∈ (trivializationAt F V b₀).baseSet ∩ (chartAt H b₀).source) :
+    (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) (zeroSection F V b₀)
+        ⟨zeroSection F V w.proj, (zeroSectionTangentEquiv (I := I) w.proj).symm (0, w.snd)⟩).2 =
+      ((0 : E), (trivializationAt F V b₀ w).2) := by
+  set q := w.proj
+  set x₀ := zeroSection F V b₀
+  have hq : q ∈ (trivializationAt F V b₀).baseSet := hw.1
+  have hsrc : zeroSection F V q ∈ (chartAt (ModelProd H F) x₀).source := by
+    simp only [FiberBundle.chartedSpace_chartAt, mfld_simps, Trivialization.mem_source, x₀,
+      zeroSection_proj]
+    exact ⟨hq, by
+      rw [(trivializationAt F V b₀).coe_fst' (x := zeroSection F V q) hq]
+      exact hw.2⟩
+  -- The tangent trivialization at `x₀` is the differential of the extended chart at `x₀`.
+  refine (Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜)
+    (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) x₀)
+      (by rwa [TangentBundle.trivializationAt_baseSet]) _).symm.trans ?_
+  rw [TangentBundle.continuousLinearMapAt_trivializationAt hsrc]
+  -- The vertical vector is the velocity of the scalar line `t ↦ t • w` through zero.
+  rw [zeroSectionTangentEquiv_symm_inr]
+  set c : 𝕜 → TotalSpace F V := fun t ↦ ⟨q, t • w.snd⟩
+  have hc0 : c 0 = zeroSection F V q := by simp [c, zeroSection]
+  have hcd : MDifferentiableAt 𝓘(𝕜) (I.prod 𝓘(𝕜, F)) c 0 := by
+    simpa only [one_smul] using (TotalSpace.hasMFDerivAt_smul_curve w
+      (hasDerivAt_id' (0 : 𝕜))).mdifferentiableAt
+  -- Read in the chart at `x₀`, the line is `t ↦ (φ q, t • ξ)`.
+  have hline : (extChartAt (I.prod 𝓘(𝕜, F)) x₀ ∘ c) =
+      fun t ↦ (extChartAt I b₀ q, t • (trivializationAt F V b₀ w).2) := by
+    funext t
+    simp only [Function.comp_apply, FiberBundle.extChartAt, PartialEquiv.trans_apply,
+      PartialEquiv.prod_coe, PartialEquiv.refl_coe, id_eq, c, x₀, zeroSection_proj]
+    refine Prod.ext ?_ ?_
+    · simp only [OpenPartialHomeomorph.coe_toPartialEquiv, Trivialization.coe_coe]
+      rw [(trivializationAt F V b₀).coe_fst' (x := ⟨q, t • w.snd⟩) hq]
+    · exact ((trivializationAt F V b₀).linear 𝕜 hq).map_smul t w.snd
+  have hd : HasFDerivAt (fun t : 𝕜 ↦ (extChartAt I b₀ q, t • (trivializationAt F V b₀ w).2))
+      ((0 : 𝕜 →L[𝕜] E).prod ((ContinuousLinearMap.id 𝕜 𝕜).smulRight
+        (trivializationAt F V b₀ w).2)) 0 :=
+    (hasFDerivAt_const (extChartAt I b₀ q) (0 : 𝕜)).prodMk
+      ((hasFDerivAt_id (0 : 𝕜)).smul_const (trivializationAt F V b₀ w).2)
+  rw [← hc0]
+  refine (mfderiv_comp_apply 0 (mdifferentiableAt_extChartAt (hc0 ▸ hsrc)) hcd (1 : 𝕜)).symm.trans
+    ?_
+  -- The velocity of `t ↦ (φ q, t • ξ)` at `0` is `(0, 1 • ξ)`.
+  rw [hline, (hasMFDerivAt_iff_hasFDerivAt.2 hd).mfderiv]
+  exact Prod.ext rfl (one_smul 𝕜 _)
+
+/-- **The vertical lift along the zero section is smooth.** Sending a vector `v` over `b` to the
+vertical tangent vector at the zero vector over `b` that it defines, the velocity of `t ↦ t • v`
+at `0`, is a smooth map from the total space to its tangent bundle. -/
+theorem contMDiff_zeroSectionTangentEquiv_symm_inr :
+    ContMDiff (I.prod 𝓘(𝕜, F)) ((I.prod 𝓘(𝕜, F)).prod 𝓘(𝕜, E × F)) ∞
+      (fun w : TotalSpace F V ↦ (⟨zeroSection F V w.proj,
+        (zeroSectionTangentEquiv (I := I) w.proj).symm (0, w.snd)⟩ :
+          TangentBundle (I.prod 𝓘(𝕜, F)) (TotalSpace F V))) := by
+  intro w₀
+  rw [contMDiffAt_totalSpace_iff]
+  refine ⟨((contMDiff_zeroSection 𝕜 V).comp (contMDiff_proj V)) w₀, ?_⟩
+  -- Near `w₀` the fibre coordinate is `(0, ξ)`, for the fibre coordinate `ξ` of `w`.
+  have hξ := (contMDiffAt_totalSpace_iff.1
+    (contMDiffAt_id (I := I.prod 𝓘(𝕜, F)) (n := ∞) (x := w₀))).2
+  refine ((contMDiffAt_const (c := (0 : E))).prodMk_space hξ).congr_of_eventuallyEq ?_
+  have hU : IsOpen ((trivializationAt F V w₀.proj).baseSet ∩ (chartAt H w₀.proj).source) :=
+    (trivializationAt F V w₀.proj).open_baseSet.inter (chartAt H w₀.proj).open_source
+  filter_upwards [(FiberBundle.continuous_proj F V).continuousAt.preimage_mem_nhds (hU.mem_nhds
+    ⟨FiberBundle.mem_baseSet_trivializationAt F V w₀.proj, mem_chart_source H w₀.proj⟩)]
+    with w hw
+  exact trivializationAt_zeroSectionTangentEquiv_symm_inr w hw
+
+end Smooth
+
 end TauCeti.Bundle
