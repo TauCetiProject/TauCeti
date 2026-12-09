@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.AB
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Basic
+public import Mathlib.CategoryTheory.Limits.Connected
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
 
 /-!
 # Cover-colimit Čech hypercohomology
@@ -21,8 +22,11 @@ direct-sum total with differential `δ + (-1)^p d`. It does not require a lower 
 no convergence or derived comparison for unbounded complexes is asserted.
 
 The descent map and its uniqueness allow comparison maps to be constructed from compatible
-fixed-family cohomology maps. The specialization to small systems of open covers is in
-`TauCeti.Topology.Sheaves.Cech.Hypercohomology`.
+fixed-family cohomology maps. When the system of families is connected and every total
+augmentation `P(T) ⟶ Tot Č(E j, P)` is a quasi-isomorphism, the cohomology of the sections over
+the terminal object is the Čech hypercohomology
+(`TauCeti.CategoryTheory.homologyIsoCechHypercohomology`). The specialization to small systems
+of open covers is in `TauCeti.Topology.Sheaves.Cech.Hypercohomology`.
 
 ## References
 
@@ -38,7 +42,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 universe w t v v' u u'
 
@@ -232,5 +236,52 @@ lemma isZero_cechHypercohomology_obj (hE₀ : ∀ j, ∃ k, j ≤ k ∧ IsEmpty 
     (cechHypercohomologyDiagram_map_comp_cechHypercohomologyι E hE n (homOfLE hjk)) P
   rw [NatTrans.comp_app, hzero, comp_zero] at hι
   rw [← hι, zero_comp, zero_comp]
+
+section Augmentation
+
+variable {T : C} (hT : IsTerminal T) [IsConnected J] (P : Cᵒᵖ ⥤ CochainComplex A ℤ)
+
+/-- The total augmentations `Hⁿ(P(T)) ⟶ Hⁿ(Tot Č(E j, P))`, as a natural transformation from the
+constant diagram. -/
+private def cechHypercohomologyConstAugmentation :
+    (Functor.const J).obj ((P.obj (op T)).homology n) ⟶
+      (cechHypercohomologyDiagram A E hE n).flip.obj P where
+  app j := HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n
+  naturality {i j} f := by
+    rw [Functor.flip_obj_map, cechHypercohomologyDiagram_map A E hE n f (hE (leOfHom f)).some,
+      cechTotalComplexHomologyMap_app, Functor.const_obj_map,
+      ← HomologicalComplex.homologyMap_comp, cechTotalComplexAugmentation_refinement]
+    exact Category.id_comp _
+
+/-- If the total augmentation `P(T) ⟶ Tot Č(E j, P)` is a quasi-isomorphism for every family of
+the connected system `E`, then the cohomology of `P(T)` is the Čech hypercohomology of `P` for the
+system, in every degree. -/
+def homologyIsoCechHypercohomology
+    (h : ∀ j, QuasiIso (cechTotalComplexAugmentation (E j).obj hT P)) :
+    (P.obj (op T)).homology n ≅ (cechHypercohomology A E hE n).obj P :=
+  have (j : J) : IsIso ((cechHypercohomologyConstAugmentation E hE n hT P).app j) :=
+    have := h j
+    inferInstanceAs (IsIso (HomologicalComplex.homologyMap _ n))
+  have : IsIso (cechHypercohomologyConstAugmentation E hE n hT P) := NatIso.isIso_of_isIso_app _
+  (colimit.isoColimitCocone ⟨_, isColimitConstCocone J ((P.obj (op T)).homology n)⟩).symm ≪≫
+    HasColimit.isoOfNatIso (asIso (cechHypercohomologyConstAugmentation E hE n hT P))
+
+/-- The identification of the cohomology of `P(T)` with Čech hypercohomology is the map induced
+on cohomology by the total augmentation of any family of the system, followed by its structure
+map. -/
+theorem homologyIsoCechHypercohomology_hom
+    (h : ∀ j, QuasiIso (cechTotalComplexAugmentation (E j).obj hT P)) (j : J) :
+    (homologyIsoCechHypercohomology E hE n hT P h).hom =
+      HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n ≫
+        (cechHypercohomologyι E hE n j).app P :=
+  -- the inverse of the identification of `Hⁿ(P(T))` with the colimit of the constant diagram is
+  -- the insertion at `j`, whose composite with the induced map of colimits is the component at
+  -- `j`
+  (Category.id_comp _).symm.trans <| (Category.assoc _ _ _).symm.trans <|
+    (colimit.isoColimitCocone_ι_inv
+      ⟨_, isColimitConstCocone J ((P.obj (op T)).homology n)⟩ j =≫ _).trans
+        (HasColimit.ι_isoOfNatIso_hom _ j)
+
+end Augmentation
 
 end TauCeti.CategoryTheory

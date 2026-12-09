@@ -60,6 +60,10 @@ mapping cone, the Čech cone along `W` at `Y`, is acyclic.
   restrictions `F(M ∩ -)` and to Čech cones.
 * `TopCat.KPresheaf.acyclic_cechCone_obj`: the Čech cone along `W` is acyclic on the compact sets
   covered by `W`.
+* `TopCat.KPresheaf.acyclic_obj_of_forall_le`: local acyclicity is global. If `F` is acyclic on
+  the compact subsets of each member of `W`, it is acyclic on every compact set covered by `W`,
+  since the Čech cone along `W` is acyclic there, and peeling off one member at a time recovers
+  `F(Y)` up to quasi-isomorphism.
 
 ## References
 
@@ -245,6 +249,50 @@ theorem acyclic_cechCone_obj_top [CompactSpace X] (h₀ : (F.obj (op ⊥)).Acycl
   acyclic_cechCone_obj h₀ hF _ ⊤ fun x _ ↦ by
     obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (U.iUnion_eq_univ ▸ Set.mem_univ x)
     exact Set.mem_iUnion.2 ⟨i.down, hx⟩
+
+/-- If `F` is acyclic at every compact subset of `M`, then so is every Čech cone of `F`. -/
+private theorem acyclic_cechCone_obj_of_le {M : Compacts X}
+    (hM : ∀ Z ≤ M, (F.obj (op Z)).Acyclic) :
+    ∀ {n : ℕ} (V : Fin n → Compacts X) (Z : Compacts X), Z ≤ M →
+      ((F.cechCone V).obj (op Z)).Acyclic
+  | 0, V, Z, hZ => by
+    rw [cechCone_zero]
+    exact hM Z hZ
+  | n + 1, V, Z, hZ => by
+    -- the mapping cone of a map between acyclic complexes
+    rw [cechCone_succ, NatTrans.mappingConeFunctor_obj]
+    exact (quasiIso_iff_acyclic_mappingCone _).1 (quasiIso_of_acyclic _
+      (acyclic_cechCone_obj_of_le hM (Fin.tail V) Z hZ)
+      (acyclic_cechCone_obj_of_le hM (Fin.tail V) _ (inf_le_right.trans hZ)))
+
+/-- If the Čech cone of `F` along `W` is acyclic at `Y`, and `F` is acyclic at every compact
+subset of every member of `W`, then `F` is acyclic at `Y`. -/
+private theorem acyclic_obj_of_acyclic_cechCone_obj :
+    ∀ {n : ℕ} (W : Fin n → Compacts X), (∀ i, ∀ Z ≤ W i, (F.obj (op Z)).Acyclic) →
+      ∀ Y : Compacts X, ((F.cechCone W).obj (op Y)).Acyclic → (F.obj (op Y)).Acyclic
+  | 0, W, _, Y, hY => by
+    rwa [cechCone_zero] at hY
+  | n + 1, W, hloc, Y, hY => by
+    -- the Čech cone along `W` at `Y` is the mapping cone of a map to the Čech cone along the
+    -- remaining members at `W 0 ∩ Y`, which is acyclic since `W 0 ∩ Y ≤ W 0`
+    rw [cechCone_succ, NatTrans.mappingConeFunctor_obj] at hY
+    have := (quasiIso_iff_acyclic_mappingCone _).2 hY
+    have ht := acyclic_cechCone_obj_of_le (hloc 0) (Fin.tail W) (W 0 ⊓ Y) inf_le_left
+    exact acyclic_obj_of_acyclic_cechCone_obj (Fin.tail W) (fun i ↦ hloc i.succ) Y
+      fun k ↦ (exactAt_iff_of_quasiIsoAt
+        (((F.cechCone (Fin.tail W)).infRestriction (W 0)).app (op Y)) k).2 (ht k)
+
+/-- **Local acyclicity is global** for the first two homotopy K-sheaf axioms. Let `F` be a
+K-presheaf of cochain complexes such that `F(∅)` is acyclic and the Mayer–Vietoris map of every
+bicartesian square of compact sets is a quasi-isomorphism, and let `W` be a finite family of compact
+sets such that `F` is acyclic at every compact subset of every member of `W`. Then `F` is acyclic
+at every compact set covered by the members of `W`. -/
+theorem acyclic_obj_of_forall_le (h₀ : (F.obj (op ⊥)).Acyclic)
+    (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
+      QuasiIso (F.mayerVietorisDesc h))
+    {n : ℕ} (W : Fin n → Compacts X) (hloc : ∀ i, ∀ Z ≤ W i, (F.obj (op Z)).Acyclic)
+    (Y : Compacts X) (hY : (Y : Set X) ⊆ ⋃ i, (W i : Set X)) : (F.obj (op Y)).Acyclic :=
+  acyclic_obj_of_acyclic_cechCone_obj W hloc Y (acyclic_cechCone_obj h₀ hF W Y hY)
 
 end CechCone
 
