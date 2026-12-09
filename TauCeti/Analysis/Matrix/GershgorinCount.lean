@@ -95,10 +95,9 @@ theorem card_filter_roots_charpoly_eq_card_of_disjoint_closedBall (A : Matrix n 
     hUV hroots
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
   simp only [Complex.ofReal_zero, zero_smul, add_zero, Complex.ofReal_one, one_smul,
-    add_sub_cancel, roots_charpoly_diagonal, Multiset.countP_map, diag_apply] at hcount
-  rw [← Multiset.countP_eq_card_filter, Multiset.countP_congr rfl
-    (fun z _ => propext (by simp [U, D] : (∃ i ∈ I, z ∈ D i) ↔ z ∈ U)), ← hcount]
-  simp only [hdiag]
-  rw [← Finset.filter_val, ← Finset.card_def, Finset.filter_mem_eq_inter, Finset.univ_inter]
+    add_sub_cancel, roots_charpoly_diagonal, Multiset.countP_map, diag_apply, hdiag] at hcount
+  have hpred (z : ℂ) : (∃ i ∈ I, z ∈ D i) ↔ z ∈ U := by simp [U, D]
+  rw [Multiset.filter_congr fun z _ => hpred z, ← Multiset.countP_eq_card_filter, ← hcount]
+  exact congrArg Finset.card (Finset.filter_univ_mem I)
 
 end Matrix
