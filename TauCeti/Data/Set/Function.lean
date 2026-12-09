@@ -103,7 +103,8 @@ theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
 /-- Exchanging the point `a` of a domain `insert a s` of a bijection for a point `b` with the same
 image keeps a bijection onto the same set. -/
 theorem BijOn.insert_exchange {t : Set β} {a b : α} (h : BijOn f (Insert.insert a s) t)
-    (ha : a ∉ s) (hb : b ∉ s) (hf : f b = f a) : BijOn f (Insert.insert b s) t := by
+    (ha : a ∉ s) (hf : f b = f a) : BijOn f (Insert.insert b s) t := by
+  have hb : b ∉ s := fun hb ↦ ha (h.injOn (mem_insert_of_mem a hb) (mem_insert a s) hf ▸ hb)
   refine ⟨?_, ?_, fun y hy => ?_⟩
   · rintro x (rfl | hx)
     · exact hf ▸ h.mapsTo (mem_insert a s)

@@ -305,7 +305,7 @@ theorem exists_isHomogeneous_linearEquiv_partiallyBlockedHomology_of_bijOn
     -- Exchanging `i` for `j` keeps exactly one column on each component.
     have hT : Set.BijOn G.componentOfColumn (insert j T : Finset (Fin n)) Set.univ := by
       rw [Finset.coe_insert] at hS ⊢
-      exact Set.BijOn.insert_exchange hS (by exact_mod_cast hiT) (by exact_mod_cast hjT) hji
+      exact Set.BijOn.insert_exchange hS (by exact_mod_cast hiT) hji
     have hcard : (insert j T \ S').card = k := by
       rw [Finset.insert_sdiff_of_notMem _ hiS', Finset.card_insert_of_notMem
         (fun h => hiT (Finset.mem_sdiff.mp h).1)] at hk
