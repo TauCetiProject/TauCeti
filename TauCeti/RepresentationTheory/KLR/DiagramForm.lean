@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 public import TauCeti.RepresentationTheory.KLR.CrossingDegree
+public import TauCeti.RingTheory.HahnSeries.Geometric
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 
 import TauCeti.Algebra.FreeAlgebra
@@ -111,14 +112,6 @@ theorem formBicharacter_restrict {J : Type*} (f : J ↪ I) (a b : J) :
 
 /-! ### The generator norms -/
 
-/-- `1 - q^(2dᵢ)` is a unit of `ℤ((q))`. -/
-theorem isUnit_one_sub_single (i : I) :
-    IsUnit (1 - HahnSeries.single (2 * (A.symmetrizer i : ℤ)) 1 : ℤ⸨X⸩) := by
-  refine HahnSeries.isUnit_of_orderTop_pos ?_
-  have hd := A.symmetrizer_ne_zero i
-  simp only [sub_sub_cancel_left, HahnSeries.orderTop_neg, HahnSeries.orderTop_single one_ne_zero]
-  exact_mod_cast (by omega : 0 < 2 * A.symmetrizer i)
-
 /-- The norm `(1 - qᵢ²)⁻¹ = (1 - q^(2dᵢ))⁻¹` of the generator `θᵢ`, the graded dimension of a
 polynomial ring in one dot of colour `i`. -/
 def strandNorm (i : I) : ℤ⸨X⸩ :=
@@ -132,17 +125,19 @@ theorem strandNorm_def (i : I) :
 @[simp]
 theorem one_sub_single_mul_strandNorm (i : I) :
     (1 - HahnSeries.single (2 * (A.symmetrizer i : ℤ)) 1) * A.strandNorm i = 1 :=
-  Ring.mul_inverse_cancel _ (A.isUnit_one_sub_single i)
+  Ring.mul_inverse_cancel _
+    (HahnSeries.isUnit_one_sub_single (by have := A.symmetrizer_pos i; positivity) 1)
 
 /-- The norm of `θᵢ` inverts `1 - q^(2dᵢ)`. -/
 @[simp]
 theorem strandNorm_mul_one_sub_single (i : I) :
     A.strandNorm i * (1 - HahnSeries.single (2 * (A.symmetrizer i : ℤ)) 1) = 1 :=
-  Ring.inverse_mul_cancel _ (A.isUnit_one_sub_single i)
+  Ring.inverse_mul_cancel _
+    (HahnSeries.isUnit_one_sub_single (by have := A.symmetrizer_pos i; positivity) 1)
 
 /-- The norm of `θᵢ` is a unit. -/
 theorem isUnit_strandNorm (i : I) : IsUnit (A.strandNorm i) :=
-  (A.isUnit_one_sub_single i).ringInverse
+  (HahnSeries.isUnit_one_sub_single (by have := A.symmetrizer_pos i; positivity) 1).ringInverse
 
 /-- Restricting the datum to a subset of colours restricts the generator norms. -/
 @[simp]
