@@ -27,8 +27,9 @@ bounds the integral of the last term over `s` by that of `‖f N‖ₑ`, and mon
 passes to the supremum over all times.
 
 For a finite level `a`, this estimate reduces convergence questions for `L¹`-bounded
-martingales to martingales with an integrable maximal function, since `f` and its stopped
-process agree wherever every `‖f n‖ₑ` is at most `a`.
+martingales, on each `ℱ 0`-measurable set `s` of finite measure, to martingales whose maximal
+function is integrable on `s`, since `f` and its stopped process agree wherever every `‖f n‖ₑ`
+is at most `a`.
 
 ## References
 
@@ -64,11 +65,11 @@ theorem setLIntegral_iSup_eNorm_stoppedProcess_hittingAfter_le [SigmaFiniteFiltr
   have hstop (N : ℕ) :
       ∫⁻ ω in s, ‖stoppedProcess f τ N ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f N ω‖ₑ ∂μ := by
     have hτN := (isStoppingTime_const ℱ N).min hτ
+    have hle : ∀ ω, min (N : WithTop ℕ) (τ ω) ≤ N := fun ω ↦ min_le_left _ _
     have h0 : ℱ 0 ≤ hτN.measurableSpace := hτN.le_measurableSpace_of_const_le fun ω ↦ zero_le
-    have : SigmaFinite (μ.trim (hτN.measurableSpace_le_of_le fun ω ↦ min_le_left _ _)) :=
-      sigmaFiniteTrim_mono _ h0
+    have := hτN.sigmaFinite_stopping_time_of_le (μ := μ) hle
     rw [stoppedProcess_eq_stoppedValue]
-    exact hf.setLIntegral_eNorm_stoppedValue_le hτN (fun ω ↦ min_le_left _ _) (h0 _ hs)
+    exact hf.setLIntegral_eNorm_stoppedValue_le hτN hle (h0 _ hs)
   -- Up to each horizon `N`, the running maximum is at most `a + ‖f (min N τ)‖ₑ`.
   have hmax (N : ℕ) : ∫⁻ ω in s, ⨆ j ≤ N, ‖stoppedProcess f τ j ω‖ₑ ∂μ ≤
       a * μ s + ∫⁻ ω in s, ‖f N ω‖ₑ ∂μ :=

@@ -142,7 +142,7 @@ theorem eNorm_stoppedProcess_hittingAfter_le_max (u : ι → Ω → E) (a : ℝ�
   · rw [stoppedProcess_eq_of_ge h, stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hjk))]
     exact le_max_right _ _
   · rw [stoppedProcess_eq_of_le h.le]
-    exact (not_lt.1 (notMem_of_lt_hittingAfter h hnj)).trans (le_max_left _ _)
+    exact (Set.notMem_Ioi.1 (notMem_of_lt_hittingAfter h hnj)).trans (le_max_left _ _)
 
 end FirstCrossing
 
