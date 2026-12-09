@@ -150,21 +150,21 @@ instance (v : w.BfzVertex) : Decidable v.IsExchangeable :=
 end BfzVertex
 
 /-- The column index type of the extended BFZ exchange matrix. -/
-abbrev BfzMutable (w : List (I ⊕ I)) := {v : w.BfzVertex // v.IsExchangeable}
+abbrev BfzExchangeable (w : List (I ⊕ I)) := {v : w.BfzVertex // v.IsExchangeable}
 
 /-- The prefix length distinguishes exchangeable vertices. -/
-theorem bfzMutable_wordPrefix_length_injective (w : List (I ⊕ I)) :
-    Function.Injective (fun v : w.BfzMutable ↦ v.val.wordPrefix.length) :=
+theorem bfzExchangeable_wordPrefix_length_injective (w : List (I ⊕ I)) :
+    Function.Injective (fun v : w.BfzExchangeable ↦ v.val.wordPrefix.length) :=
   fun u _ h ↦ Subtype.ext (BfzVertex.eq_of_wordPrefix_length_eq u.property.level_pos h)
 
-noncomputable instance (w : List (I ⊕ I)) : Fintype w.BfzMutable :=
+noncomputable instance (w : List (I ⊕ I)) : Fintype w.BfzExchangeable :=
   Fintype.ofInjective
     (fun v ↦ (⟨v.val.wordPrefix.length, Nat.lt_succ_of_le v.val.wordPrefix_isPrefix.length_le⟩ :
       Fin (w.length + 1)))
-    (fun _ _ h ↦ bfzMutable_wordPrefix_length_injective w (congrArg Fin.val h))
+    (fun _ _ h ↦ bfzExchangeable_wordPrefix_length_injective w (congrArg Fin.val h))
 
 /-- The empty double word has no exchangeable vertices. -/
-instance : IsEmpty (([] : List (I ⊕ I)).BfzMutable) :=
+instance : IsEmpty (([] : List (I ⊕ I)).BfzExchangeable) :=
   ⟨fun v ↦ by simpa using v.property⟩
 
 end List

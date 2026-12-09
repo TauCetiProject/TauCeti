@@ -117,7 +117,7 @@ private def bfzOrderedEntry {w : List (I ⊕ I)} (a : ℤ) (u v : w.BfzVertex) :
 /-- The extended BFZ exchange matrix on the vertices of a double word. Its Cartan parameter
 uses the transpose convention relative to the BFZ paper. -/
 def bfzExchangeMatrix (w : List (I ⊕ I)) (A : Matrix I I ℤ) :
-    Matrix w.BfzVertex w.BfzMutable ℤ :=
+    Matrix w.BfzVertex w.BfzExchangeable ℤ :=
   fun u v ↦
     let a := A v.val.color u.color
     if u.wordPrefix.length < v.val.wordPrefix.length then bfzOrderedEntry a u v
@@ -126,7 +126,7 @@ def bfzExchangeMatrix (w : List (I ⊕ I)) (A : Matrix I I ℤ) :
 /-- When the row precedes the column, horizontal edges use the column letter's sign.
 Inclined edges multiply that sign by the transposed Cartan entry. -/
 theorem bfzExchangeMatrix_apply_of_lt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u : w.BfzVertex) (v : w.BfzMutable) (h : u.wordPrefix.length < v.val.wordPrefix.length) :
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : u.wordPrefix.length < v.val.wordPrefix.length) :
     w.bfzExchangeMatrix A u v = v.val.sign *
       (if u.successor = some v.val then 1
         else if u.IsInclinedPair v then A v.val.color u.color else 0) := by
@@ -135,7 +135,7 @@ theorem bfzExchangeMatrix_apply_of_lt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
 /-- At a row after the column, the orientation is reversed. The Cartan entry is
 still indexed by column colour then row colour. -/
 theorem bfzExchangeMatrix_apply_of_gt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u : w.BfzVertex) (v : w.BfzMutable) (h : v.val.wordPrefix.length < u.wordPrefix.length) :
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : v.val.wordPrefix.length < u.wordPrefix.length) :
     w.bfzExchangeMatrix A u v = -(u.sign *
       (if v.val.successor = some u then 1
         else if v.val.IsInclinedPair u then A v.val.color u.color else 0)) := by
@@ -144,7 +144,7 @@ theorem bfzExchangeMatrix_apply_of_gt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
 /-- An inclined pair from the row to the column contributes the column letter's sign
 times the Cartan entry. -/
 theorem bfzExchangeMatrix_apply_of_isInclinedPair (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u : w.BfzVertex) (v : w.BfzMutable) (h : u.IsInclinedPair v) :
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : u.IsInclinedPair v) :
     w.bfzExchangeMatrix A u v = v.val.sign * A v.val.color u.color := by
   rw [bfzExchangeMatrix_apply_of_lt w A u v h.wordPrefix_length_lt]
   simp only [ite_eq_right h.successor_ne, ite_eq_left h]
@@ -152,28 +152,29 @@ theorem bfzExchangeMatrix_apply_of_isInclinedPair (w : List (I ⊕ I)) (A : Matr
 /-- An inclined pair from the column to the row contributes the negative of the row letter's
 sign times the Cartan entry. -/
 theorem bfzExchangeMatrix_apply_of_isInclinedPair_swap (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u : w.BfzVertex) (v : w.BfzMutable) (h : v.val.IsInclinedPair u) :
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : v.val.IsInclinedPair u) :
     w.bfzExchangeMatrix A u v = -(u.sign * A v.val.color u.color) := by
   rw [bfzExchangeMatrix_apply_of_gt w A u v h.wordPrefix_length_lt]
   simp only [ite_eq_right h.successor_ne, ite_eq_left h]
 
 /-- The exchangeable row and column at the same vertex have zero entry. -/
 @[simp]
-theorem bfzExchangeMatrix_apply_self (w : List (I ⊕ I)) (A : Matrix I I ℤ) (v : w.BfzMutable) :
+theorem bfzExchangeMatrix_apply_self (w : List (I ⊕ I)) (A : Matrix I I ℤ)
+    (v : w.BfzExchangeable) :
     w.bfzExchangeMatrix A v v = 0 := by
   simp [bfzExchangeMatrix]
 
 /-- The predecessor row of an exchangeable column gives its signed horizontal entry. -/
 @[simp]
 theorem bfzExchangeMatrix_apply_of_successor_eq_some (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u : w.BfzVertex) (v : w.BfzMutable) (h : u.successor = some v.val) :
+    (u : w.BfzVertex) (v : w.BfzExchangeable) (h : u.successor = some v.val) :
     w.bfzExchangeMatrix A u v = v.val.sign := by
   rw [bfzExchangeMatrix_apply_of_lt w A u v (BfzVertex.wordPrefix_length_lt_of_successor_eq_some h)]
   simp only [ite_eq_left h, mul_one]
 
 /-- A row whose successor precedes the column has zero entry in that column. -/
-theorem bfzExchangeMatrix_apply_of_successorPrefixLength_lt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u : w.BfzVertex) (v : w.BfzMutable)
+theorem bfzExchangeMatrix_apply_eq_zero_of_successorPrefixLength_lt
+    (w : List (I ⊕ I)) (A : Matrix I I ℤ) (u : w.BfzVertex) (v : w.BfzExchangeable)
     (h : u.successorPrefixLength < (v.val.wordPrefix.length : WithTop ℕ)) :
     w.bfzExchangeMatrix A u v = 0 := by
   have huv := WithTop.coe_lt_coe.mp (u.wordPrefix_length_lt_successorPrefixLength.trans h)

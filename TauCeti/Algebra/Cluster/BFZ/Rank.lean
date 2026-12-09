@@ -31,7 +31,7 @@ variable {I : Type*} [DecidableEq I]
 
 /-- Select the predecessor row of every exchangeable column. Distinct columns have distinct
 predecessors because each row has a single successor. -/
-def bfzPredecessorRows (w : List (I ⊕ I)) : w.BfzMutable ↪ w.BfzVertex where
+def bfzPredecessorRows (w : List (I ⊕ I)) : w.BfzExchangeable ↪ w.BfzVertex where
   toFun := fun v ↦ v.val.predecessor
   inj' := by
     intro u v h
@@ -43,34 +43,34 @@ def bfzPredecessorRows (w : List (I ⊕ I)) : w.BfzMutable ↪ w.BfzVertex where
 
 /-- The selected row has the corresponding column vertex as its successor. -/
 @[simp]
-theorem successor_bfzPredecessorRows (w : List (I ⊕ I)) (v : w.BfzMutable) :
+theorem successor_bfzPredecessorRows (w : List (I ⊕ I)) (v : w.BfzExchangeable) :
     (w.bfzPredecessorRows v).successor = some v.val :=
   BfzVertex.successor_predecessor _ v.property.level_pos
 
 /-- The selected predecessor row is the unique vertex with the corresponding successor. -/
 @[simp]
-theorem bfzPredecessorRows_eq_iff (w : List (I ⊕ I)) (v : w.BfzMutable) (u : w.BfzVertex) :
+theorem bfzPredecessorRows_eq_iff (w : List (I ⊕ I)) (v : w.BfzExchangeable) (u : w.BfzVertex) :
     w.bfzPredecessorRows v = u ↔ u.successor = some v.val :=
   BfzVertex.predecessor_eq_iff v.property.level_pos
 
 /-- The square minor obtained from all the predecessor rows, indexed by the exchangeable
 vertices in both coordinates. -/
 def bfzPredecessorMinor (w : List (I ⊕ I)) (A : Matrix I I ℤ) :
-    Matrix w.BfzMutable w.BfzMutable ℤ :=
+    Matrix w.BfzExchangeable w.BfzExchangeable ℤ :=
   (w.bfzExchangeMatrix A).submatrix (w.bfzPredecessorRows) id
 
 @[simp]
 theorem bfzPredecessorMinor_apply (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u v : w.BfzMutable) :
+    (u v : w.BfzExchangeable) :
     w.bfzPredecessorMinor A u v = w.bfzExchangeMatrix A (w.bfzPredecessorRows u) v := by
   rfl
 
 /-- The predecessor minor is lower triangular in the prefix order on the columns. -/
 theorem bfzPredecessorMinor_apply_eq_zero_of_lt (w : List (I ⊕ I)) (A : Matrix I I ℤ)
-    (u v : w.BfzMutable) (h : u.val.wordPrefix.length < v.val.wordPrefix.length) :
+    (u v : w.BfzExchangeable) (h : u.val.wordPrefix.length < v.val.wordPrefix.length) :
     w.bfzPredecessorMinor A u v = 0 := by
   rw [bfzPredecessorMinor_apply]
-  apply bfzExchangeMatrix_apply_of_successorPrefixLength_lt
+  apply bfzExchangeMatrix_apply_eq_zero_of_successorPrefixLength_lt
   rw [BfzVertex.successorPrefixLength_of_successor_eq_some (successor_bfzPredecessorRows w u),
     WithTop.coe_lt_coe]
   exact h
@@ -78,8 +78,9 @@ theorem bfzPredecessorMinor_apply_eq_zero_of_lt (w : List (I ⊕ I)) (A : Matrix
 /-- The predecessor minor has a unit determinant. -/
 theorem isUnit_det_bfzPredecessorMinor (w : List (I ⊕ I)) (A : Matrix I I ℤ) :
     IsUnit (w.bfzPredecessorMinor A).det := by
-  let : LinearOrder w.BfzMutable :=
-    LinearOrder.lift' (fun v ↦ v.val.wordPrefix.length) (bfzMutable_wordPrefix_length_injective w)
+  let : LinearOrder w.BfzExchangeable :=
+    LinearOrder.lift' (fun v ↦ v.val.wordPrefix.length)
+      (bfzExchangeable_wordPrefix_length_injective w)
   have hTriangular : (w.bfzPredecessorMinor A).IsLowerTriangular :=
     fun u v h ↦ bfzPredecessorMinor_apply_eq_zero_of_lt w A u v h
   rw [Matrix.det_of_isLowerTriangular _ hTriangular]
@@ -92,7 +93,7 @@ theorem isUnit_det_bfzPredecessorMinor (w : List (I ⊕ I)) (A : Matrix I I ℤ)
 commutative ring of any characteristic. -/
 theorem rank_map_bfzExchangeMatrix (w : List (I ⊕ I)) (A : Matrix I I ℤ)
     {R : Type*} [CommRing R] [Nontrivial R] :
-    ((w.bfzExchangeMatrix A).map (Int.castRingHom R)).rank = Fintype.card w.BfzMutable := by
+    ((w.bfzExchangeMatrix A).map (Int.castRingHom R)).rank = Fintype.card w.BfzExchangeable := by
   let B := (w.bfzExchangeMatrix A).map (Int.castRingHom R)
   have hMinor : IsUnit (B.submatrix (w.bfzPredecessorRows) id).det := by
     rw [← RingHom.map_det_submatrix]
