@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RingTheory.AlgebraicCharacter
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # Infinity types of a number field
@@ -314,6 +315,14 @@ theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType 
   rw [embeddingCharacter, coe_algebraicCharacter_apply]
   -- Reindex the product over `ℚ`-algebra maps by the ring embeddings they come from.
   exact Fintype.prod_equiv (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm _ _ fun _ ↦ rfl
+
+/-- The values of an embedding character are algebraic over `ℚ`: they are monomials in the
+conjugates of an element of `K`. -/
+theorem isAlgebraic_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K)
+    (x : Kˣ) : _root_.IsAlgebraic ℚ (n.embeddingCharacter x : ℂ) := by
+  rw [coe_embeddingCharacter_apply]
+  refine (IsIntegral.prod _ fun σ _ ↦ ?_).isAlgebraic
+  exact ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ) (x : K)).algHom σ.toRatAlgHom).isIntegral.zpow _
 
 /-- The continuous infinity type associated to an algebraic infinity type.  At a real place the
 integer exponent gives both the modulus exponent and its parity.  At a complex place, exponents
