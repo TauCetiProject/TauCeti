@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.Mertens.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Tail
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
 import TauCeti.NumberTheory.Chebyshev.WeightedTransfer
@@ -155,7 +156,7 @@ theorem meisselMertensConstant_eq_integral :
   have hlim := tendsto_sum_primesLE_sub_integral_div_log (f := fun t ↦ t⁻¹)
     (by simpa only [pow_one] using
           (Real.continuousOn_inv_div_log_pow 1).mono (Ici_subset_Ioi.mpr one_lt_two))
-    (fun t ht ↦ Real.hasDerivAt_inv_div_log (one_lt_two.trans ht))
+    (fun t ht ↦ Real.hasDerivAt_inv_div_log (Real.log_pos (one_lt_two.trans ht)).ne')
     (fun x hx ↦ (Real.intervalIntegrable_one_add_log_div_sq one_lt_two
       (one_lt_two.trans_le hx)).neg)
     integrableOn_theta_sub_self_mul_neg hboundary
@@ -179,7 +180,7 @@ theorem sum_primesLE_inv_sub_log_log_sub_meisselMertensConstant_eq {x : ℝ} (hx
   have h := sum_primesLE_eq_integral_div_log_add_integral_Ioi (f := fun t ↦ t⁻¹) hx
     (by simpa only [pow_one] using (Real.continuousOn_inv_div_log_pow 1).mono
           fun t (ht : t ∈ Icc 2 x) ↦ lt_of_lt_of_le one_lt_two ht.1)
-    (fun t ht ↦ Real.hasDerivAt_inv_div_log (one_lt_two.trans ht.1))
+    (fun t ht ↦ Real.hasDerivAt_inv_div_log (Real.log_pos (one_lt_two.trans ht.1)).ne')
     (Real.intervalIntegrable_one_add_log_div_sq one_lt_two (one_lt_two.trans_le hx)).neg
     integrableOn_theta_sub_self_mul_neg
   rw [integral_inv_div_log one_lt_two (one_lt_two.trans_le hx), integral_theta_sub_self_mul_neg,

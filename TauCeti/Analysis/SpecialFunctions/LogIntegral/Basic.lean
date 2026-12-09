@@ -110,15 +110,6 @@ theorem continuousOn_inv_div_log_pow (n : ℕ) :
     ContinuousOn.fun_mul (continuousOn_inv₀.mono fun t (ht : t ∈ Ioi 1) ↦
       mem_compl_singleton_iff.mpr (zero_lt_one.trans ht).ne') (continuousOn_inv_log_pow n)
 
-/-- The derivative of `1 / (t log t)` is `-(1 + log t) / (t log t)²` to the right of `t = 1`. -/
-theorem hasDerivAt_inv_div_log {t : ℝ} (ht : 1 < t) :
-    HasDerivAt (fun u ↦ u⁻¹ / Real.log u) (-((1 + Real.log t) / (t * Real.log t) ^ 2)) t := by
-  have ht0 : t ≠ 0 := (zero_lt_one.trans ht).ne'
-  have hl : Real.log t ≠ 0 := (Real.log_pos ht).ne'
-  convert (hasDerivAt_inv ht0).div (Real.hasDerivAt_log ht0) hl using 1
-  field_simp
-  ring
-
 /-- The weight `(1 + log t) / (t log t)²`, the negated derivative of `1 / (t log t)`, is
 continuous to the right of `t = 1`. -/
 theorem continuousOn_one_add_log_div_sq :
