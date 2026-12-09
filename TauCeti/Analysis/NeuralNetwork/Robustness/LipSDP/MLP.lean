@@ -438,7 +438,7 @@ theorem posSemidef_lipSDPMatrix_product_bound (W : A.Weights) (β : ℝ) :
   rw [ht, ← productWeight_zero]
   refine .of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.2 isSymm_lipSDPMatrix) fun z ↦ ?_
   rw [star_trivial, dotProduct_mulVec_lipSDPMatrix, Fintype.sum_sigma]
-  simp only [preactMatrix_mulVec, postactMatrix_mulVec]
+  simp only [preactMatrix_mulVec, postactMatrix_mulVec, zero_mul, sub_zero]
   set X : Fin (L + 1) → ℝ := fun i ↦ (fun k ↦ z ⟨i, k⟩) ⬝ᵥ fun k ↦ z ⟨i, k⟩
   -- With `c = productWeight W β`, hidden layer `j + 1` contributes at most
   -- `c j * X j - c (j + 1) * X (j + 1)`, so the incremental quadratic terms telescope to at

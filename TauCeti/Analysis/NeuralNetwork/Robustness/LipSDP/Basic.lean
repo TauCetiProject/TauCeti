@@ -276,17 +276,17 @@ open scoped Matrix.Norms.L2Operator
 
 omit [DecidableEq m] in
 /-- One layer of the product point: for `0 ≤ c` and any `β`, `W`, `x` and `y`, the `α = 0`
-incremental quadratic term `∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a)` is at
-most `β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y)`, where `‖W‖` is the `ℓ²` operator norm. -/
+incremental quadratic term `∑ a, 2 * c * y a * (β * (W *ᵥ x) a - y a)` is at most
+`β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y)`, where `‖W‖` is the `ℓ²` operator norm. -/
 theorem sum_two_mul_mul_mulVec_le {c : ℝ} (hc : 0 ≤ c) (β : ℝ) (W : Matrix m n ℝ) (x : n → ℝ)
     (y : m → ℝ) :
-    ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) ≤
+    ∑ a, 2 * c * y a * (β * (W *ᵥ x) a - y a) ≤
       β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y) := by
   have h₁ := mul_le_mul_of_nonneg_left (W.mulVec_dotProduct_mulVec_self_le x)
     (mul_nonneg hc (sq_nonneg β))
   have h₂ := mul_nonneg hc
     (Finset.sum_nonneg (s := Finset.univ) fun a _ ↦ sq_nonneg (β * (W *ᵥ x) a - y a))
-  have e : ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) =
+  have e : ∑ a, 2 * c * y a * (β * (W *ᵥ x) a - y a) =
       c * β ^ 2 * ((W *ᵥ x) ⬝ᵥ (W *ᵥ x)) - c * ∑ a, (β * (W *ᵥ x) a - y a) ^ 2 -
         c * (y ⬝ᵥ y) := by
     simp only [dotProduct, Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -301,6 +301,7 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
     (lipSDPMatrix W₁ W₂ 0 β (β ^ 2 * ‖W₁‖ ^ 2 * ‖W₂‖ ^ 2) fun _ ↦ ‖W₂‖ ^ 2).PosSemidef := by
   refine .of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.2 isSymm_lipSDPMatrix) fun v ↦ ?_
   rw [star_trivial, ← Sum.elim_comp_inl_inr v, dotProduct_mulVec_lipSDPMatrix]
+  simp only [zero_mul, sub_zero]
   have h₁ := W₂.mulVec_dotProduct_mulVec_self_le (v ∘ Sum.inr)
   have h₂ := sum_two_mul_mul_mulVec_le (sq_nonneg ‖W₂‖) β W₁ (v ∘ Sum.inl) (v ∘ Sum.inr)
   linarith
