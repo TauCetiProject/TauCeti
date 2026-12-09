@@ -7,24 +7,25 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Convexity
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
 
 /-!
 # Nonsingularity of the exponential map in nonpositive curvature
 
-If sectional curvature is nonpositive along the radial geodesic from `p` to `exp_p v`,
-then the differential of `exp_p` at `v` is injective, and `exp_p` has a smooth local inverse at
-`v`. These are the case `κ = 0` of the comparison results for sectional curvature at most `κ`
-(`TauCeti.Manifold.injective_mfderiv_riemannianExp_of_sectionalCurvature_le` and
-`TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le`), whose length
-bound `‖v‖ < π / √κ` is imposed only for `κ > 0`.
+If sectional curvature is nonpositive along the radial geodesic from `p` to `exp_p v`, then `exp_p`
+has a smooth local inverse at `v`. This is the case `κ = 0` of the comparison result for sectional
+curvature at most `κ`
+(`TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le`), whose length
+bound `‖v‖ < π / √κ` is imposed only for `κ > 0`. Likewise the differential of `exp_p` at `v` is
+injective by the case `κ = 0` of
+`TauCeti.Manifold.injective_mfderiv_riemannianExp_of_sectionalCurvature_le`, which is used
+directly.
 
-The pointwise results require curvature bounds only along this one segment and membership
-in the natural exponential domain. They need neither completeness nor a dimension bound.
-For a manifold with nonpositive sectional curvature, the exponential map is therefore a
-local diffeomorphism on its whole natural domain. This is the nonsingularity step in the
+The pointwise result requires curvature bounds only along this one segment, at the times strictly
+between `0` and `1`, and membership in the natural exponential domain. It needs neither
+completeness nor a dimension bound. For a manifold with nonpositive sectional curvature, the
+exponential map is therefore a local diffeomorphism on its whole natural domain. This is the
+nonsingularity step in the
 Cartan–Hadamard theorem; no global injectivity or covering conclusion is asserted here.
 
 ## References
@@ -50,29 +51,17 @@ variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {p : M} {v : TangentSpace I p}
 
-/-- Nonpositive sectional curvature along a radial segment makes the differential of the
-exponential map at its final initial-velocity vector injective. The segment need not minimize. -/
-theorem injective_mfderiv_riemannianExp_of_sectionalCurvature_nonpos
-    (hv : v ∈ expDomain I M p)
-    (hK : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u w : TangentSpace I (riemannianExp I M p (t • v)),
-      LinearIndependent ℝ ![u, w] →
-        (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
-          (riemannianExp I M p (t • v)) u w ≤ 0) :
-    Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v) :=
-  injective_mfderiv_riemannianExp_of_sectionalCurvature_le (κ := 0) hv
-    (fun t ht _ hu ↦ hK t (Ioo_subset_Icc_self ht) _ _ hu) (fun h ↦ (lt_irrefl 0 h).elim)
-
 /-- In nonpositive sectional curvature along a radial segment, the exponential map has a
 smooth local inverse at its final initial-velocity vector, without any completeness hypothesis. -/
 theorem isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_nonpos
     (hv : v ∈ expDomain I M p)
-    (hK : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u w : TangentSpace I (riemannianExp I M p (t • v)),
+    (hK : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ u w : TangentSpace I (riemannianExp I M p (t • v)),
       LinearIndependent ℝ ![u, w] →
         (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
           (riemannianExp I M p (t • v)) u w ≤ 0) :
     IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) v :=
   isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le (κ := 0) hv
-    (fun t ht _ hu ↦ hK t (Ioo_subset_Icc_self ht) _ _ hu) (fun h ↦ (lt_irrefl 0 h).elim)
+    (fun t ht _ hu ↦ hK t ht _ _ hu) (fun h ↦ (lt_irrefl 0 h).elim)
 
 /-- On a manifold of nonpositive sectional curvature, the exponential map is a smooth local
 diffeomorphism on its natural domain. -/

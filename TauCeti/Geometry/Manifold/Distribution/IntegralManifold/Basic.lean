@@ -16,8 +16,7 @@ import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Submodule
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import Mathlib.Analysis.LocallyConvex.HahnBanach
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Integral manifolds of a distribution
@@ -240,9 +239,7 @@ theorem IsIntegralManifold.eventually_sub_mem
   exact hhor.eventually_sub_mem (hf.contMDiff.mdifferentiable hn0).mdifferentiableOn isOpen_univ
     (p := id) mdifferentiableOn_id isOpen_univ W.isClosed_of_finiteDimensional
     (fun z _ ↦ Submodule.map_le_iff_le_comap.mpr fun v hv ↦ by
-      simp only [mvfderiv_eq_fderiv, fderiv_id, ContinuousLinearMap.id_comp,
-        ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, Submodule.mem_comap,
-        LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
+      rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, mvfderiv_eq_fderiv_apply, fderiv_id]
       exact hv)
     (mem_univ x) (mem_univ _)
 
