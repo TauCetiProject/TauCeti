@@ -121,11 +121,12 @@ theorem abs_le_abs_of_staggeredPathHamiltonian_mulVec {t m E : ℝ} {v : Fin n �
     (hv : v ≠ 0) (hE : staggeredPathHamiltonian t m n *ᵥ v = E • v) : |m| ≤ |E| := by
   have h := staggeredPathHamiltonian_mulVec_dotProduct_self t m v
   rw [hE, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h
+  have hnn (w : Fin n → ℝ) : 0 ≤ w ⬝ᵥ w := Fintype.sum_nonneg fun i => mul_self_nonneg (w i)
   have hvv : 0 < v ⬝ᵥ v := by
-    rcases (Matrix.dotProduct_self_nonneg v).lt_or_eq with h' | h'
+    rcases (hnn v).lt_or_eq with h' | h'
     · exact h'
     · exact absurd (dotProduct_self_eq_zero.mp h'.symm) hv
-  have hAA := Matrix.dotProduct_self_nonneg ((pathGraph n).adjMatrix ℝ *ᵥ v)
+  have hAA := hnn ((pathGraph n).adjMatrix ℝ *ᵥ v)
   rw [← sq_le_sq]
   nlinarith [sq_nonneg t]
 
