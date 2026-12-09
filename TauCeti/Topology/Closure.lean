@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Inseparable
 public import Mathlib.Topology.NhdsWithin
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.Data.Set.Lattice
 
 /-!
@@ -272,11 +273,10 @@ theorem isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset [T1Space X]
   · rcases hcl w.property with ⟨y, hy, hyw⟩ | hw'
     · rw [← hyw, hπR y hy]
     · exact absurd hw ((hB' w).1 hw')
-  · -- The points of `B` are finitely many, so those other than `x` avoid a neighbourhood of `x`.
-    have hBx := (hfin.sdiff (t := {x})).isClosed.isOpen_compl.mem_nhds fun hx ↦ hx.2 rfl
-    filter_upwards [nhdsWithin_le_nhds hBx, self_mem_nhdsWithin] with w hw hwx
+  · -- The points of `B` are finitely many, so they avoid a punctured neighbourhood of `x`.
+    filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.1 hfin.compl_mem_codiscrete x] with w hw
     by_contra hwS
-    exact hw ⟨(hB' w).2 hwS, hwx⟩
+    exact hw ((hB' w).2 hwS)
 
 section FiniteHoles
 
