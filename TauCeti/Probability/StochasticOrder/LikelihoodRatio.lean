@@ -7,24 +7,17 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
-public import Mathlib.Probability.CDF
-public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.StochasticOrder.HazardRate
-import TauCeti.Probability.Distributions.Truncation
 
 /-!
-# The likelihood ratio order: densities and conditional laws
+# The likelihood ratio order in terms of densities
 
 The likelihood ratio order `TauCeti.LikelihoodRatioLE μ ν` between measures on the real line is
 defined without a reference measure, by `μ t * ν s ≤ μ s * ν t` for measurable sets `s` lying
-below `t`. This file gives its two classical descriptions, for finite measures.
-
-* **Densities.** If `μ` and `ν` have densities `f` and `g` with respect to a common measure `ρ`,
-  then `μ ≤lr ν` exactly when `f y * g x ≤ f x * g y` for `ρ ⊗ ρ`-almost every `(x, y)` with
-  `x ≤ y`: the ratio `g / f` is nondecreasing, written without division.
-* **Conditional laws.** `μ ≤lr ν` exactly when every conditional law of `μ` is below the
-  corresponding conditional law of `ν` in the usual stochastic order, that is, when
-  `cdf (ν[|s]) x ≤ cdf (μ[|s]) x` for every measurable `s` charged by both measures and every `x`.
+below `t`. For finite measures `μ` and `ν` with densities `f` and `g` with respect to a common
+measure `ρ`, this file shows that `μ ≤lr ν` exactly when `f y * g x ≤ f x * g y` for
+`ρ ⊗ ρ`-almost every `(x, y)` with `x ≤ y`: the ratio `g / f` is nondecreasing, written without
+division. The description by conditional laws is `TauCeti.likelihoodRatioLE_iff_cond`.
 
 The density criterion is proved without differentiation of measures. If the set of pairs `x < y`
 with `f x * g y < f y * g x` were not null, then, since a rational cut `p` separates `x` from `y`
@@ -36,11 +29,6 @@ and a rational `q` separates the two ratios, some rectangle `s ×ˢ t` with `s �
 
 * `TauCeti.likelihoodRatioLE_withDensity_iff`: the density criterion.
 * `TauCeti.likelihoodRatioLE_withDensity_of_forall`: its pointwise sufficient condition.
-* `TauCeti.likelihoodRatioLE_iff_cond`: the criterion by conditional laws.
-* `TauCeti.cdf_cond_le_cdf_cond_iff`: the comparison of the distribution functions of two
-  conditional laws at one point, cross-multiplied.
-* `TauCeti.likelihoodRatioLE_iff_forall_subset_Iic_Ioi`: it suffices to test the order on sets
-  separated by a cut, `s ⊆ (-∞, c]` and `t ⊆ (c, ∞)`.
 * `TauCeti.likelihoodRatioLE_iff_measure_mul_le`: the order in terms of `ℝ≥0∞`-valued measures.
 * `ENNReal.exists_rat_mul_lt_of_mul_lt_mul`: a cross-multiplied strict inequality in `ℝ≥0∞` is
   witnessed by a rational ratio.
@@ -48,12 +36,12 @@ and a rational `q` separates the two ratios, some rectangle `s ×ˢ t` with `s �
 ## References
 
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer Series in Statistics,
-  Springer, 2007: (1.C.1), p. 42, and Theorem 1.C.6, p. 45.
+  Springer, 2007: (1.C.1), p. 42.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Filter
+open MeasureTheory Set Filter
 open scoped ENNReal Topology
 
 /-- A strict inequality `a * d < c * b` in `ℝ≥0∞`, with `a` and `d` finite, is witnessed by a
@@ -93,110 +81,6 @@ theorem likelihoodRatioLE_iff_measure_mul_le [IsFiniteMeasure μ] [IsFiniteMeasu
   simp only [measureReal_def]
   rw [← ENNReal.toReal_mul, ← ENNReal.toReal_mul,
     ENNReal.toReal_le_toReal (by finiteness) (by finiteness)]
-
-/-- If the likelihood ratio inequality holds for sets separated by a cut, it holds for a set
-strictly below `c` and a set at or above `c`: such a pair is an increasing limit of separated
-pairs. -/
-private theorem mul_le_mul_of_subset_Iio_Ici [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ (c : ℝ) (s t : Set ℝ), MeasurableSet s → MeasurableSet t → s ⊆ Iic c → t ⊆ Ioi c →
-      μ.real t * ν.real s ≤ μ.real s * ν.real t)
-    {c : ℝ} {s t : Set ℝ} (hs : MeasurableSet s) (ht : MeasurableSet t) (hsc : s ⊆ Iio c)
-    (htc : t ⊆ Ici c) : μ.real t * ν.real s ≤ μ.real s * ν.real t := by
-  set u : ℕ → Set ℝ := fun n ↦ s ∩ Iic (c - 1 / ((n : ℝ) + 1))
-  have hmono : Monotone u := fun m n hmn ↦
-    inter_subset_inter_right s (Iic_subset_Iic.2 (by gcongr))
-  have hU : ⋃ n, u n = s := by
-    refine subset_antisymm (iUnion_subset fun n ↦ inter_subset_left) fun x hx ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 (hsc hx))
-    exact mem_iUnion.2 ⟨n, hx, by rw [mem_Iic]; linarith⟩
-  have hlim : ∀ m : Measure ℝ, [IsFiniteMeasure m] →
-      Tendsto (fun n ↦ m.real (u n)) atTop (𝓝 (m.real s)) := fun m _ ↦ by
-    have := tendsto_measure_iUnion_atTop (μ := m) hmono
-    rw [hU] at this
-    exact (ENNReal.tendsto_toReal (measure_ne_top m s)).comp this
-  refine le_of_tendsto_of_tendsto' (tendsto_const_nhds.mul (hlim ν))
-    ((hlim μ).mul tendsto_const_nhds) fun n ↦ ?_
-  exact h _ (u n) t (hs.inter measurableSet_Iic) ht inter_subset_right fun y hy ↦
-    lt_of_lt_of_le (sub_lt_self c (by positivity)) (htc hy)
-
-/-- **The likelihood ratio order is tested on sets separated by a cut.** For finite measures,
-`μ ≤lr ν` as soon as `μ t * ν s ≤ μ s * ν t` for measurable `s ⊆ (-∞, c]` and `t ⊆ (c, ∞)`. -/
-theorem likelihoodRatioLE_iff_forall_subset_Iic_Ioi [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    LikelihoodRatioLE μ ν ↔ ∀ (c : ℝ) (s t : Set ℝ), MeasurableSet s → MeasurableSet t →
-      s ⊆ Iic c → t ⊆ Ioi c → μ.real t * ν.real s ≤ μ.real s * ν.real t := by
-  rw [likelihoodRatioLE_def]
-  refine ⟨fun h c s t hs ht hsc htc ↦ h s t hs ht fun x hx y hy ↦ (hsc hx).trans (htc hy).le,
-    fun h s t hs ht hst ↦ ?_⟩
-  rcases s.eq_empty_or_nonempty with rfl | hsne
-  · simp
-  rcases t.eq_empty_or_nonempty with rfl | htne
-  · simp
-  obtain ⟨c, hcs, hct⟩ := exists_between_of_forall_le hsne htne hst
-  -- Split `s` and `t` at the point `c` between them.
-  have hs' : ∀ m : Measure ℝ, [IsFiniteMeasure m] →
-      m.real s = m.real (s ∩ Iio c) + m.real (s ∩ {c}) := fun m _ ↦ by
-    have hd : Disjoint (s ∩ Iio c) (s ∩ {c}) := disjoint_left.2 fun x hx hx' ↦ hx.2.ne hx'.2
-    rw [← measureReal_union hd (hs.inter (measurableSet_singleton c)),
-      ← inter_union_distrib_left, Iio_union_right, inter_eq_left.2 hcs]
-  have ht' : ∀ m : Measure ℝ, [IsFiniteMeasure m] →
-      m.real t = m.real (t ∩ Ioi c) + m.real (t ∩ {c}) := fun m _ ↦ by
-    have hd : Disjoint (t ∩ Ioi c) (t ∩ {c}) := disjoint_left.2 fun x hx hx' ↦ hx.2.ne' hx'.2
-    rw [← measureReal_union hd (ht.inter (measurableSet_singleton c)),
-      ← inter_union_distrib_left, Ioi_union_left, inter_eq_left.2 hct]
-  have h1 := mul_le_mul_of_subset_Iio_Ici h (hs.inter measurableSet_Iio) ht
-    (inter_subset_right (s := s)) hct
-  have h2 := h c (s ∩ {c}) (t ∩ Ioi c) (hs.inter (measurableSet_singleton c))
-    (ht.inter measurableSet_Ioi) (fun x hx ↦ le_of_eq hx.2) inter_subset_right
-  have h3 : μ.real (t ∩ {c}) * ν.real (s ∩ {c}) = μ.real (s ∩ {c}) * ν.real (t ∩ {c}) := by
-    by_cases hc : c ∈ s <;> by_cases hc' : c ∈ t <;>
-      simp [hc, hc', inter_singleton_eq_empty.2, mul_comm]
-  rw [ht' μ, ht' ν] at h1 ⊢
-  rw [hs' μ, hs' ν]
-  linarith
-
-/-! ### Conditional laws -/
-
-/-- The distribution functions of the conditional laws of two finite measures given a set `s`
-charged by both are ordered at `x` exactly when the likelihood ratio inequality holds for the
-parts of `s` below and above `x`. -/
-theorem cdf_cond_le_cdf_cond_iff [IsFiniteMeasure μ] [IsFiniteMeasure ν] {s : Set ℝ}
-    (hμ : μ s ≠ 0) (hν : ν s ≠ 0) (x : ℝ) :
-    cdf (ν[|s]) x ≤ cdf (μ[|s]) x ↔
-      μ.real (s ∩ Ioi x) * ν.real (s ∩ Iic x) ≤ μ.real (s ∩ Iic x) * ν.real (s ∩ Ioi x) := by
-  have hsplit : ∀ m : Measure ℝ, [IsFiniteMeasure m] →
-      m.real s = m.real (s ∩ Iic x) + m.real (s ∩ Ioi x) := fun m _ ↦ by
-    rw [← compl_Iic, ← sdiff_eq, measureReal_inter_add_sdiff measurableSet_Iic]
-  have hpos : ∀ m : Measure ℝ, [IsFiniteMeasure m] → m s ≠ 0 → 0 < m.real s := fun m _ hm ↦
-    ENNReal.toReal_pos hm (measure_ne_top m s)
-  rw [Measure.cdf_cond μ hμ, Measure.cdf_cond ν hν, div_le_div_iff₀ (hpos ν hν) (hpos μ hμ),
-    hsplit μ, hsplit ν]
-  constructor <;> intro h <;> linarith
-
-/-- **The likelihood ratio order is the usual order of all conditional laws.** For finite
-measures, `μ ≤lr ν` exactly when `μ[|s]` is below `ν[|s]` in the usual stochastic order, for
-every measurable set `s` charged by both measures (Shaked–Shanthikumar, Theorem 1.C.6, for
-intervals). -/
-theorem likelihoodRatioLE_iff_cond [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    LikelihoodRatioLE μ ν ↔
-      ∀ s : Set ℝ, MeasurableSet s → μ s ≠ 0 → ν s ≠ 0 → ∀ x, cdf (ν[|s]) x ≤ cdf (μ[|s]) x := by
-  refine ⟨fun h s hs hμ hν x ↦ (cdf_cond_le_cdf_cond_iff hμ hν x).2 <|
-      likelihoodRatioLE_def.1 h _ _ (hs.inter measurableSet_Iic) (hs.inter measurableSet_Ioi)
-        fun a ha b hb ↦ ha.2.trans hb.2.le,
-    fun h ↦ likelihoodRatioLE_iff_forall_subset_Iic_Ioi.2 fun c s t hs ht hsc htc ↦ ?_⟩
-  rcases eq_or_ne (μ (s ∪ t)) 0 with hμ | hμ
-  · simp [measureReal_def, measure_mono_null subset_union_left hμ,
-      measure_mono_null subset_union_right hμ]
-  rcases eq_or_ne (ν (s ∪ t)) 0 with hν | hν
-  · simp [measureReal_def, measure_mono_null subset_union_left hν,
-      measure_mono_null subset_union_right hν]
-  have h1 : (s ∪ t) ∩ Iic c = s := by
-    rw [union_inter_distrib_right, inter_eq_left.2 hsc,
-      (disjoint_left.2 fun y hy hy' ↦ (htc hy).not_ge hy').inter_eq, union_empty]
-  have h2 : (s ∪ t) ∩ Ioi c = t := by
-    rw [union_inter_distrib_right, inter_eq_left.2 htc,
-      (disjoint_left.2 fun y hy hy' ↦ (hsc hy).not_gt hy').inter_eq, empty_union]
-  have := (cdf_cond_le_cdf_cond_iff hμ hν c).1 (h _ (hs.union ht) hμ hν c)
-  rwa [h1, h2] at this
 
 /-! ### Densities -/
 
