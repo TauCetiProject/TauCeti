@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comonad
-public import TauCeti.Algebra.Category.ModuleCat.TensorOverlap.Basic
+public import TauCeti.RingTheory.TensorProduct.Overlap
 
 /-!
 # Tensor-overlap descent data are scalar-extension coalgebras
@@ -25,7 +25,7 @@ restriction of scalars (`TauCeti.ModuleOverlapDatum.coalgebraEquivalence`), for 
 to the coaction `n ↦ θ (n ⊗ 1)`, and its inverse `TauCeti.ModuleOverlapDatum.ofCoalgebra` takes a
 coaction `n ↦ Σ aᵢ ⊗ nᵢ` to the transition map `n ⊗ b ↦ Σ aᵢ ⊗ b nᵢ`. Both keep the underlying
 `S`-module and the underlying `S`-linear maps. The coalgebra laws and the overlap axioms are
-matched by the module-level results of `TauCeti.Algebra.Category.ModuleCat.TensorOverlap.Basic`;
+matched by the module-level results of `TauCeti.RingTheory.TensorProduct.Overlap`;
 this file transports them along the identification
 `S ⊗_R N ≅ (extendScalars (algebraMap R S)).obj N` of `ModuleCat.extendScalarsAlgebraMapIso`.
 

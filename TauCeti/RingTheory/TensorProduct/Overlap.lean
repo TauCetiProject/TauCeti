@@ -44,7 +44,7 @@ notions determine each other:
 
 The bundled statement, an equivalence between the category of tensor overlaps and the category
 of coalgebras for Mathlib's comonad of `ModuleCat.extendRestrictScalarsAdj`, is in
-`TauCeti.Algebra.Category.ModuleCat.TensorOverlap.Coalgebra`.
+`TauCeti.Algebra.Category.ModuleCat.TensorOverlap`.
 
 ## References
 
