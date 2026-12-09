@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 
 /-!
 # Floer cylinders near an approximate solution
@@ -152,40 +150,6 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
       (by rwa [floerSection_def])).mono fun z hz ↦ ?_⟩
   rw [← hz, floerZerothOrder_def, map_sub]
   abel
-
-/-- The continuity hypotheses of the Newton iteration hold for data `(J, K_s, K_t)` with `J` jointly
-`C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `1 ≤ ℓ`, whose derivatives in the target point are `J'`
-and, for the zeroth-order term, `G'`; so does the differentiability of their Hamiltonian vector
-fields. -/
-theorem continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
-    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-    (hJ : ContDiff ℝ ℓ fun y : (ℝ × ℝ) × V ↦ J y.1 y.2)
-    (hKs : ContDiff ℝ (ℓ + 1) (Function.uncurry Ks))
-    (hKt : ContDiff ℝ (ℓ + 1) (Function.uncurry Kt))
-    (hJ' : ∀ z y, HasFDerivAt (J z) (J' z y) y)
-    (hG' : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y) :
-    (Continuous (Function.uncurry J) ∧
-      Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)) ∧
-      Continuous (Function.uncurry J') ∧ Continuous (Function.uncurry G')) ∧
-    ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y ∧
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y := by
-  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have h2 : ((1 : ℕ∞) : WithTop ℕ∞) + 1 ≤ (ℓ : WithTop ℕ∞) + 1 := add_le_add_left hℓ' 1
-  have hJ1 : ContDiff ℝ 1 fun y : (ℝ × ℝ) × V ↦ J y.1 y.2 := hJ.of_le hℓ'
-  have hXs := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKs.of_le h2)
-  have hXt := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKt.of_le h2)
-  have hG1 := ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ1 (hKs.of_le h2) (hKt.of_le h2)
-  refine ⟨⟨hJ1.continuous, hG1.continuous, ?_, ?_⟩, fun z y ↦ ⟨?_, ?_⟩⟩
-  · simpa only [Function.uncurry_def, fun z y ↦ (hJ' z y).fderiv] using
-      continuous_fderiv_slice_right hJ1
-  · simpa only [Function.uncurry_def, fun z y ↦ (hG' z y).fderiv] using
-      continuous_fderiv_slice_right hG1
-  · exact (hXs.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
-      differentiable_id) y
-  · exact (hXt.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
-      differentiable_id) y
 
 /-- **Floer cylinders near an approximate solution are determined by their kernel components.**
 Under the hypotheses of `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add`, let `Q` be

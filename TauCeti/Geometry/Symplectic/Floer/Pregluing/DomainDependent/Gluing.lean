@@ -67,7 +67,7 @@ The gluing theorems for the cylindrical datum `K = H_t dt`,
 the continuity hypotheses of the Newton iteration for data of class `C^ℓ` from
 `TauCeti.SymplecticForm.`
 `continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff` in
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton`. The uniqueness of the glued solutions near
+`TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`. The uniqueness of the glued solutions near
 `w_R`, and the identification of every solution near the broken configuration with one of them,
 are not treated here.
 

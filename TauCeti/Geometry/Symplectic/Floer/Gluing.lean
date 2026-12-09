@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 
 /-!
 # Gluing Floer cylinders broken at an orbit
