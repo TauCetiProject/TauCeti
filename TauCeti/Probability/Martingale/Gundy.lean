@@ -88,13 +88,9 @@ section Crossing
 
 variable (μ ℱ f a)
 
-/-- The event that `f` reaches the height `a` for the first time at time `j`. -/
-private def crossingSet (j : ℕ) : Set Ω :=
-  {ω | (a : ℝ) ≤ ‖f j ω‖ ∧ ∀ i < j, ‖f i ω‖ < a}
-
 /-- The jump of `f` from time `k` to `k + 1` when `k + 1` is the first crossing time. -/
 private def crossingJump (k : ℕ) : Ω → E :=
-  (crossingSet f a (k + 1)).indicator (f (k + 1) - f k)
+  (firstNormCrossingSet f a (k + 1)).indicator (f (k + 1) - f k)
 
 /-- The predictable sum of the conditional norms of the crossing jumps before time `n`. -/
 private def compensator (n : ℕ) : Ω → ℝ :=
@@ -119,28 +115,10 @@ private def goodMain (n : ℕ) : Ω → E :=
 
 end Crossing
 
-private theorem measurableSet_crossingSet (hf : StronglyAdapted ℱ f) (j : ℕ) :
-    MeasurableSet[ℱ j] (crossingSet f a j) := by
-  simp only [crossingSet, ofPred_and, ofPred_forall]
-  exact ((hf j).norm.measurable measurableSet_Ici).inter <| MeasurableSet.iInter fun i ↦
-    MeasurableSet.iInter fun hi ↦ ((hf i).mono (ℱ.mono hi.le)).norm.measurable measurableSet_Iio
-
-private theorem mem_crossingSet {j : ℕ} {ω : Ω} :
-    ω ∈ crossingSet f a j ↔ (a : ℝ) ≤ ‖f j ω‖ ∧ ∀ i < j, ‖f i ω‖ < a :=
-  Iff.rfl
-
-private theorem pairwise_disjoint_crossingSet :
-    Pairwise (Function.onFun Disjoint (crossingSet f a)) := by
-  intro i j hij
-  refine Set.disjoint_left.2 fun ω hi hj ↦ ?_
-  rcases hij.lt_or_gt with h | h
-  · exact (hj.2 i h).not_ge hi.1
-  · exact (hi.2 j h).not_ge hj.1
-
 private theorem stronglyMeasurable_crossingJump (hf : StronglyAdapted ℱ f) (k : ℕ) :
     StronglyMeasurable[ℱ (k + 1)] (crossingJump f a k) :=
   ((hf (k + 1)).sub ((hf k).mono (ℱ.mono k.le_succ))).indicator
-    (measurableSet_crossingSet hf (k + 1))
+    (hf.measurableSet_firstNormCrossingSet a (k + 1))
 
 private theorem stronglyMeasurable_compensator (k : ℕ) :
     StronglyMeasurable[ℱ k] (compensator μ ℱ f a (k + 1)) :=
@@ -203,13 +181,15 @@ private theorem goodMain_spec (n : ℕ) (ω : Ω) :
     by_cases hcross : (a : ℝ) ≤ ‖f (n + 1) ω‖
     · -- The height is crossed at `n + 1`: the good part keeps the value at time `n`.
       have hJ : crossingJump f a n ω = f (n + 1) ω - f n ω :=
-        Set.indicator_of_mem (mem_crossingSet.2 ⟨hcross, fun i hi ↦ hlt i (Nat.lt_succ_iff.1 hi)⟩)
+        Set.indicator_of_mem
+          (mem_firstNormCrossingSet.2 ⟨hcross, fun i hi ↦ hlt i (Nat.lt_succ_iff.1 hi)⟩)
           (f (n + 1) - f n)
       rw [hJ, sub_sub_cancel]
       exact ⟨⟨(hlt n le_rfl).le.trans hcross, (hlt n le_rfl).le⟩, fun _ ↦
         ⟨rfl, fun h ↦ absurd (h (n + 1) le_rfl) (not_lt.2 hcross)⟩⟩
     · have hJ : crossingJump f a n ω = 0 :=
-        Set.indicator_of_notMem (fun h ↦ hcross (mem_crossingSet.1 h).1) (f (n + 1) - f n)
+        Set.indicator_of_notMem (fun h ↦ hcross (mem_firstNormCrossingSet.1 h).1)
+          (f (n + 1) - f n)
       rw [hJ, sub_zero]
       exact ⟨⟨le_rfl, (not_le.1 hcross).le⟩, fun _ ↦ ⟨rfl, fun _ ↦ rfl⟩⟩
 
@@ -303,7 +283,7 @@ end Steps
 private theorem integrable_crossingJump (hf : Martingale f ℱ μ) (k : ℕ) :
     Integrable (crossingJump f a k) μ :=
   ((hf.integrable (k + 1)).sub (hf.integrable k)).indicator
-    (ℱ.le (k + 1) _ (measurableSet_crossingSet hf.stronglyAdapted (k + 1)))
+    (ℱ.le (k + 1) _ (hf.stronglyAdapted.measurableSet_firstNormCrossingSet a (k + 1)))
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 private theorem stronglyMeasurable_indicator_increment (hf : StronglyAdapted ℱ f) {k : ℕ}
@@ -444,30 +424,16 @@ private theorem integral_norm_stoppedPart_le (hf : Martingale f ℱ μ) [SigmaFi
   rw [stoppedPart_eq_stoppedValue]
   exact hf.integral_norm_stoppedValue_min_le (isStoppingTime_stopTime hf.stronglyAdapted) n
 
-/-- Jensen's inequality on the disjoint first-crossing events up to time `n`. -/
-private theorem sum_setIntegral_crossingSet_le (hf : Martingale f ℱ μ)
-    [SigmaFiniteFiltration μ ℱ] (n : ℕ) :
-    ∑ j ∈ range (n + 1), ∫ ω in crossingSet f a j, ‖f j ω‖ ∂μ ≤ ∫ ω, ‖f n ω‖ ∂μ := by
-  have hS (j : ℕ) := measurableSet_crossingSet (a := a) hf.stronglyAdapted j
-  calc ∑ j ∈ range (n + 1), ∫ ω in crossingSet f a j, ‖f j ω‖ ∂μ
-      ≤ ∑ j ∈ range (n + 1), ∫ ω in crossingSet f a j, ‖f n ω‖ ∂μ :=
-        sum_le_sum fun j hj ↦ hf.norm.setIntegral_le (Nat.lt_succ_iff.1 (mem_range.1 hj)) (hS j)
-    _ = ∫ ω in ⋃ j ∈ range (n + 1), crossingSet f a j, ‖f n ω‖ ∂μ :=
-        (integral_biUnion_finset _ (fun j _ ↦ ℱ.le j _ (hS j))
-          (fun _ _ _ _ hij ↦ pairwise_disjoint_crossingSet hij)
-          fun _ _ ↦ (hf.integrable n).norm.integrableOn).symm
-    _ ≤ ∫ ω, ‖f n ω‖ ∂μ :=
-        setIntegral_le_integral (hf.integrable n).norm (ae_of_all _ fun _ ↦ norm_nonneg _)
-
 private theorem integral_norm_crossingJump_le (hf : Martingale f ℱ μ) (k : ℕ) :
-    ∫ ω, ‖crossingJump f a k ω‖ ∂μ ≤ 2 * ∫ ω in crossingSet f a (k + 1), ‖f (k + 1) ω‖ ∂μ := by
-  have hS := ℱ.le (k + 1) _ (measurableSet_crossingSet (a := a) hf.stronglyAdapted (k + 1))
+    ∫ ω, ‖crossingJump f a k ω‖ ∂μ ≤
+      2 * ∫ ω in firstNormCrossingSet f a (k + 1), ‖f (k + 1) ω‖ ∂μ := by
+  have hS := ℱ.le (k + 1) _ (hf.stronglyAdapted.measurableSet_firstNormCrossingSet a (k + 1))
   simp_rw [crossingJump, norm_indicator_eq_indicator_norm]
   rw [integral_indicator hS, ← integral_const_mul]
   refine setIntegral_mono_on ((hf.integrable _).sub (hf.integrable _)).norm.integrableOn
     ((hf.integrable _).norm.const_mul 2).integrableOn hS fun ω hω ↦ ?_
-  have h₁ := hω.1
-  have h₂ := hω.2 k k.lt_succ_self
+  have h₁ := (mem_firstNormCrossingSet.1 hω).1
+  have h₂ := (mem_firstNormCrossingSet.1 hω).2 k k.lt_succ_self
   calc ‖(f (k + 1) - f k) ω‖ ≤ ‖f (k + 1) ω‖ + ‖f k ω‖ := norm_sub_le _ _
     _ ≤ 2 * ‖f (k + 1) ω‖ := by linarith
 
@@ -476,14 +442,14 @@ private theorem sum_integral_norm_crossingJump_le (hf : Martingale f ℱ μ)
     [SigmaFiniteFiltration μ ℱ] (n : ℕ) :
     ∑ k ∈ range n, ∫ ω, ‖crossingJump f a k ω‖ ∂μ ≤ 2 * ∫ ω, ‖f n ω‖ ∂μ := by
   calc ∑ k ∈ range n, ∫ ω, ‖crossingJump f a k ω‖ ∂μ
-      ≤ ∑ k ∈ range n, 2 * ∫ ω in crossingSet f a (k + 1), ‖f (k + 1) ω‖ ∂μ :=
+      ≤ ∑ k ∈ range n, 2 * ∫ ω in firstNormCrossingSet f a (k + 1), ‖f (k + 1) ω‖ ∂μ :=
         sum_le_sum fun k _ ↦ integral_norm_crossingJump_le hf k
-    _ ≤ 2 * ∑ j ∈ range (n + 1), ∫ ω in crossingSet f a j, ‖f j ω‖ ∂μ := by
+    _ ≤ 2 * ∑ j ∈ range (n + 1), ∫ ω in firstNormCrossingSet f a j, ‖f j ω‖ ∂μ := by
         rw [← mul_sum, sum_range_succ' _ n]
         exact mul_le_mul_of_nonneg_left
           (le_add_of_nonneg_right (integral_nonneg fun _ ↦ norm_nonneg _)) zero_le_two
     _ ≤ 2 * ∫ ω, ‖f n ω‖ ∂μ :=
-        mul_le_mul_of_nonneg_left (sum_setIntegral_crossingSet_le hf n) zero_le_two
+        mul_le_mul_of_nonneg_left (hf.sum_setIntegral_firstNormCrossingSet_le a n) zero_le_two
 
 /-- Markov's inequality for the compensator: `a · μ {Aₙ ≥ a} ≤ 2‖fₙ‖₁`. -/
 private theorem mul_measure_compensator_le (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ]

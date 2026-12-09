@@ -67,6 +67,10 @@ this is how the running maximum of an exponential martingale is shown to be inte
   `E[sup_{t ≤ T} √f_t]`, for nonnegative and general real submartingales.
 * `MeasureTheory.Martingale.submartingale_norm`: the norm of a Banach-valued martingale is a
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
+* `MeasureTheory.firstNormCrossingSet`: the event that the norm of a process indexed by `ℕ` first
+  reaches a height at a given time, with its measurability and disjointness.
+* `MeasureTheory.Martingale.sum_setIntegral_firstNormCrossingSet_le`: Jensen's inequality on the
+  first-crossing events of the norm of a martingale indexed by `ℕ`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_le_norm_le`: the weak maximal inequality for
   the norm of a martingale indexed by `ℕ` on a filtration with σ-finite levels.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
@@ -438,6 +442,42 @@ end ContinuousTime
 
 end MeasureTheory.Submartingale
 
+namespace MeasureTheory
+
+section FirstNormCrossing
+
+variable {Ω E : Type*} {mΩ : MeasurableSpace Ω}
+
+/-- The event that the norm of `M` reaches the height `ε` for the first time at time `j`. -/
+def firstNormCrossingSet [Norm E] (M : ℕ → Ω → E) (ε : ℝ) (j : ℕ) : Set Ω :=
+  {ω | ε ≤ ‖M j ω‖ ∧ ∀ i < j, ‖M i ω‖ < ε}
+
+theorem mem_firstNormCrossingSet [Norm E] {M : ℕ → Ω → E} {ε : ℝ} {j : ℕ} {ω : Ω} :
+    ω ∈ firstNormCrossingSet M ε j ↔ ε ≤ ‖M j ω‖ ∧ ∀ i < j, ‖M i ω‖ < ε :=
+  Iff.rfl
+
+/-- The first-crossing events of the norm at different times are disjoint. -/
+theorem pairwise_disjoint_firstNormCrossingSet [Norm E] (M : ℕ → Ω → E) (ε : ℝ) :
+    Pairwise (Function.onFun Disjoint (firstNormCrossingSet M ε)) := by
+  intro i j hij
+  refine Set.disjoint_left.2 fun ω hi hj ↦ ?_
+  rcases hij.lt_or_gt with h | h
+  · exact (hj.2 i h).not_ge hi.1
+  · exact (hi.2 j h).not_ge hj.1
+
+/-- For an adapted process, the event that its norm first reaches `ε` at time `j` is
+`ℱ j`-measurable. -/
+theorem StronglyAdapted.measurableSet_firstNormCrossingSet [SeminormedAddCommGroup E]
+    {ℱ : Filtration ℕ mΩ} {M : ℕ → Ω → E} (hM : StronglyAdapted ℱ M) (ε : ℝ) (j : ℕ) :
+    MeasurableSet[ℱ j] (firstNormCrossingSet M ε j) := by
+  simp only [firstNormCrossingSet, ofPred_and, ofPred_forall]
+  exact ((hM j).norm.measurable measurableSet_Ici).inter <| MeasurableSet.iInter fun i ↦
+    MeasurableSet.iInter fun hi ↦ ((hM i).mono (ℱ.mono hi.le)).norm.measurable measurableSet_Iio
+
+end FirstNormCrossing
+
+end MeasureTheory
+
 namespace MeasureTheory.Martingale
 
 variable {Ω E ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
@@ -461,6 +501,25 @@ theorem ae_biSup_eNorm_lt_top [LinearOrder ι] [IsFiniteMeasure μ] {ℱ : Filtr
   simp_rw [← ofReal_norm]
   exact hM.submartingale_norm.ae_biSup_ofReal_lt_top hS hST
 
+/-- **Jensen's inequality on the first-crossing events** of the norm of a martingale indexed by
+`ℕ`: `∑_{j ≤ n} E[‖M_j‖ 1_{C_j}] ≤ E[‖M_n‖]`, where `C_j` is the event that `‖M‖` first reaches `ε`
+at time `j`. The measure need not be finite. -/
+theorem sum_setIntegral_firstNormCrossingSet_le {ℱ : Filtration ℕ mΩ}
+    [SigmaFiniteFiltration μ ℱ] {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ) (n : ℕ) :
+    ∑ j ∈ Finset.range (n + 1), ∫ ω in firstNormCrossingSet M ε j, ‖M j ω‖ ∂μ ≤
+      ∫ ω, ‖M n ω‖ ∂μ := by
+  have hC := hM.stronglyAdapted.measurableSet_firstNormCrossingSet ε
+  calc ∑ j ∈ Finset.range (n + 1), ∫ ω in firstNormCrossingSet M ε j, ‖M j ω‖ ∂μ
+      ≤ ∑ j ∈ Finset.range (n + 1), ∫ ω in firstNormCrossingSet M ε j, ‖M n ω‖ ∂μ :=
+        Finset.sum_le_sum fun j hj ↦ hM.submartingale_norm.setIntegral_le
+          (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) (hC j)
+    _ = ∫ ω in ⋃ j ∈ Finset.range (n + 1), firstNormCrossingSet M ε j, ‖M n ω‖ ∂μ :=
+        (integral_biUnion_finset _ (fun j _ ↦ ℱ.le j _ (hC j))
+          (fun _ _ _ _ hij ↦ pairwise_disjoint_firstNormCrossingSet M ε hij)
+          fun _ _ ↦ (hM.integrable n).norm.integrableOn).symm
+    _ ≤ ∫ ω, ‖M n ω‖ ∂μ :=
+        setIntegral_le_integral (hM.integrable n).norm (ae_of_all _ fun _ ↦ norm_nonneg _)
+
 /-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℕ`** on a filtration
 with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need not be finite. -/
 theorem mul_measure_exists_le_le_norm_le {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
@@ -468,42 +527,31 @@ theorem mul_measure_exists_le_le_norm_le {ℱ : Filtration ℕ mΩ} [SigmaFinite
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
   classical
   -- Split the event according to the first time at which the norm reaches `ε`.
-  let C : ℕ → Set Ω := fun j ↦ {ω | (ε : ℝ) ≤ ‖M j ω‖ ∧ ∀ i < j, ‖M i ω‖ < ε}
-  have hC (j : ℕ) : MeasurableSet[ℱ j] (C j) := by
-    simp only [C, ofPred_and, ofPred_forall]
-    exact ((hM.stronglyAdapted j).norm.measurable measurableSet_Ici).inter <|
-      MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun hi ↦
-        ((hM.stronglyAdapted i).mono (ℱ.mono hi.le)).norm.measurable measurableSet_Iio
-  have hsub : {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ⊆ ⋃ j ∈ Finset.range (n + 1), C j := by
+  have hC := hM.stronglyAdapted.measurableSet_firstNormCrossingSet ε
+  have hsub : {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ⊆
+      ⋃ j ∈ Finset.range (n + 1), firstNormCrossingSet M ε j := by
     rintro ω ⟨i, hi, h⟩
     have hex : ∃ j, (ε : ℝ) ≤ ‖M j ω‖ := ⟨i, h⟩
     exact mem_biUnion (Finset.mem_range.2 (Nat.lt_succ_of_le ((Nat.find_min' hex h).trans hi)))
       ⟨Nat.find_spec hex, fun i' hi' ↦ not_le.1 (Nat.find_min hex hi')⟩
-  have hint : ∀ j ∈ Finset.range (n + 1), IntegrableOn (fun ω ↦ ‖M n ω‖) (C j) μ :=
-    fun _ _ ↦ (hM.integrable n).norm.integrableOn
   calc (ε : ℝ≥0∞) * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖}
-      ≤ ∑ j ∈ Finset.range (n + 1), (ε : ℝ≥0∞) * μ (C j) := by
+      ≤ ∑ j ∈ Finset.range (n + 1), (ε : ℝ≥0∞) * μ (firstNormCrossingSet M ε j) := by
         rw [← Finset.mul_sum]
         gcongr
         exact (measure_mono hsub).trans (measure_biUnion_finset_le _ _)
-    _ ≤ ∑ j ∈ Finset.range (n + 1), ENNReal.ofReal (∫ ω in C j, ‖M n ω‖ ∂μ) := by
-        refine Finset.sum_le_sum fun j hj ↦ ?_
-        refine le_trans ?_ (ENNReal.ofReal_le_ofReal (hM.submartingale_norm.setIntegral_le
-          (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) (hC j)))
+    _ ≤ ∑ j ∈ Finset.range (n + 1),
+          ENNReal.ofReal (∫ ω in firstNormCrossingSet M ε j, ‖M j ω‖ ∂μ) := by
+        refine Finset.sum_le_sum fun j _ ↦ ?_
         rw [ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable j).integrableOn,
           ← setLIntegral_const]
         refine setLIntegral_mono' (ℱ.le j _ (hC j)) fun ω hω ↦ ?_
         rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
         exact ENNReal.ofReal_le_ofReal hω.1
-    _ = ENNReal.ofReal (∫ ω in ⋃ j ∈ Finset.range (n + 1), C j, ‖M n ω‖ ∂μ) := by
-        rw [integral_biUnion_finset _ (fun j _ ↦ ℱ.le j _ (hC j)) (fun i _ j _ hij ↦
-          Set.disjoint_left.2 fun ω hi hj ↦ by
-            rcases hij.lt_or_gt with h | h
-            · exact (hj.2 i h).not_ge hi.1
-            · exact (hi.2 j h).not_ge hj.1) hint,
-          ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ norm_nonneg _]
-    _ ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := ENNReal.ofReal_le_ofReal
-        (setIntegral_le_integral (hM.integrable n).norm (ae_of_all _ fun _ ↦ norm_nonneg _))
+    _ = ENNReal.ofReal
+          (∑ j ∈ Finset.range (n + 1), ∫ ω in firstNormCrossingSet M ε j, ‖M j ω‖ ∂μ) :=
+        (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ norm_nonneg _).symm
+    _ ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
+        ENNReal.ofReal_le_ofReal (hM.sum_setIntegral_firstNormCrossingSet_le ε n)
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
