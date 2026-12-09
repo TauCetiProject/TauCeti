@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Rotation
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Hessian
+import TauCeti.Geometry.Symplectic.CompatibleMetric
 
 /-!
 # Periodic orbits of the quadratic Hamiltonians `a ‖x‖²`
@@ -21,7 +22,8 @@ The Hamiltonian vector field of `a ‖x‖²` is `-2 a J x`
 (`TauCeti.SymplecticForm.hamiltonianVectorField_mul_norm_sq`), so its flow is a rotation along the
 complex lines of `J` (`TauCeti.AlmostComplexStructure.eq_cos_smul_add_sin_smul_of_hasDerivAt`).
 Its integral curves are `cos (2 a t) x - sin (2 a t) J x`
-(`TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`), and one not
+(`TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`), which keep the norm
+of `x` (`TauCeti.SymplecticForm.norm_cos_smul_sub_sin_smul`), and one not
 starting at the origin has period `T` exactly when `a T ∈ πℤ`
 (`TauCeti.SymplecticForm.periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`). So
 `a ‖x‖²` has a `1`-periodic orbit away from the origin exactly when `a ∈ πℤ`
@@ -84,6 +86,20 @@ theorem hasDerivAt_hamiltonianVectorField_mul_norm_sq (hg : ∀ v w, ω v (J w) 
         (Real.cos (2 * a * t) • x - Real.sin (2 * a * t) • J x)) t := by
   simp only [hamiltonianVectorField_mul_norm_sq hg, cos_smul_sub_sin_smul_eq]
   exact J.hasDerivAt_cos_smul_add_sin_smul (-2 * a) x t
+
+omit [FiniteDimensional ℝ V] in
+/-- If the inner product of `V` is the metric `ω(·, J ·)`, the rotations
+`cos θ • x - sin θ • J x` along the complex lines of `J` preserve the norm. -/
+theorem norm_cos_smul_sub_sin_smul (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (θ : ℝ) (x : V) :
+    ‖Real.cos θ • x - Real.sin θ • J x‖ = ‖x‖ := by
+  -- `x` and `J x` are orthogonal and have the same norm.
+  have horth : ⟪x, J x⟫ = 0 := by
+    rw [← hg, J.apply_apply]
+    simp
+  have hJ := ω.norm_apply_eq_norm_of_apply_apply_self_eq_inner (fun v ↦ hg v v) x
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real]
+  simp [inner_smul_left, inner_smul_right, horth, norm_smul, hJ, mul_pow]
+  linear_combination ‖x‖ ^ 2 * Real.cos_sq_add_sin_sq θ
 
 /-- **The integral curves of a quadratic Hamiltonian.** If the inner product of `V` is the metric
 `ω(·, J ·)`, every integral curve of the Hamiltonian vector field of `y ↦ a ‖y‖²` is the rotation
