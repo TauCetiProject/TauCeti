@@ -330,11 +330,11 @@ theorem isSectionEllipticAt_mextDerivSection_iff (hx : I.IsInteriorPoint x) :
   · -- For `k + 1 ≤ dim E`, the symbol at a nonzero covector `ξ` kills a nonzero `(k + 1)`-form.
     -- The covector `ξ` lives on `TangentSpace I x`, which is by definition `E`.
     by_contra! hE
-    have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
-    obtain ⟨u, hu⟩ := exists_ne (0 : E)
-    obtain ⟨ξ, hξu⟩ : ∃ ξ : TangentSpace I x →L[ℝ] ℝ, ξ u ≠ 0 :=
-      SeparatingDual.exists_ne_zero (R := ℝ) (V := E) hu
-    have hξ : ξ ≠ 0 := fun h ↦ hξu (by rw [h]; rfl)
+    have : Nontrivial (TangentSpace I x →L[ℝ] ℝ) := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
+      rw [ContinuousLinearMap.dual_finrank_eq]
+      change 0 < finrank ℝ E
+      omega
+    obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace I x →L[ℝ] ℝ)
     have ha : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) ξ ≠ 0 :=
       mt (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).1 hξ
     have hk : k < finrank ℝ (TangentSpace I x) := by
