@@ -101,11 +101,11 @@ theorem HasLaw.noncentralT_studentized (hZ : HasLaw Z (stdGaussian F) P)
     (.of_forall fun ω ↦ ?_)
   -- Since `μ ⊥ M`, the denominator is `|σ| ‖a‖ √(‖P_M Z‖² / ν)`.
   have hden : ‖M.starProjection (μ + σ • Z ω)‖ = |σ| * ‖M.orthogonalProjectionOnto (Z ω)‖ := by
-    rw [map_add, M.starProjection_apply_eq_zero_iff.2 hμ, zero_add, map_smul, norm_smul,
-      Real.norm_eq_abs, Submodule.starProjection_apply, Submodule.norm_coe]
-  dsimp only
-  rw [hden, mul_pow, sq_abs, mul_div_assoc, Real.sqrt_mul (sq_nonneg σ), Real.sqrt_sq_eq_abs,
-    hu, inner_smul_right, inner_add_right, inner_smul_right, real_inner_comm (Z ω)]
+    simp [M.starProjection_apply_eq_zero_iff.2 hμ, norm_smul]
+  have hsqrt : √(‖M.starProjection (μ + σ • Z ω)‖ ^ 2 / finrank ℝ M) =
+      |σ| * √(‖M.orthogonalProjectionOnto (Z ω)‖ ^ 2 / finrank ℝ M) := by
+    rw [hden, mul_pow, mul_div_assoc, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (abs_nonneg σ)]
+  simp only [hsqrt, hu, inner_add_right, inner_smul_right, real_inner_comm]
   field_simp
   ring
 
@@ -174,15 +174,12 @@ theorem HasLaw.noncentralT_studentized_starProjection (hZ : HasLaw Z (stdGaussia
           √(‖μ + σ • Z ω - L.starProjection (μ + σ • Z ω)‖ ^ 2 / (finrank ℝ F - finrank ℝ L))))
       (noncentralTMeasure (finrank ℝ F - finrank ℝ L)
         ((⟪a, μ⟫ - t₀) / (|σ| * ‖L.starProjection a‖))) P := by
-  have hdimM : (finrank ℝ Lᗮ : ℝ) = finrank ℝ F - finrank ℝ L := by
-    rw [← L.finrank_add_finrank_orthogonal, Nat.cast_add, add_sub_cancel_left]
-  have hM : 0 < finrank ℝ Lᗮ := by
-    have := L.finrank_add_finrank_orthogonal
-    omega
-  have h := hZ.noncentralT_studentized (M := Lᗮ) hM
+  have hdim : finrank ℝ Lᗮ = finrank ℝ F - finrank ℝ L :=
+    Submodule.finrank_add_finrank_orthogonal' (Nat.add_sub_of_le hp.le)
+  have h := hZ.noncentralT_studentized (M := Lᗮ) (hdim ▸ Nat.sub_pos_of_lt hp)
     (L.le_orthogonal_orthogonal hμ) (L.le_orthogonal_orthogonal (L.starProjection_apply_mem a))
     ha hσ t₀
-  rw [hdimM] at h
+  rw [hdim, Nat.cast_sub hp.le] at h
   simp_rw [Submodule.inner_starProjection_left_eq_right, L.starProjection_eq_self_iff.2 hμ,
     Submodule.starProjection_orthogonal_val] at h
   exact h
@@ -201,15 +198,12 @@ theorem HasLaw.measureReal_inner_mem_Icc_starProjection (hZ : HasLaw Z (stdGauss
           √(‖μ + σ • Z ω - L.starProjection (μ + σ • Z ω)‖ ^ 2 /
             (finrank ℝ F - finrank ℝ L))))} =
       (studentTMeasure (finrank ℝ F - finrank ℝ L)).real (Icc (-q) q) := by
-  have hdimM : (finrank ℝ Lᗮ : ℝ) = finrank ℝ F - finrank ℝ L := by
-    rw [← L.finrank_add_finrank_orthogonal, Nat.cast_add, add_sub_cancel_left]
-  have hM : 0 < finrank ℝ Lᗮ := by
-    have := L.finrank_add_finrank_orthogonal
-    omega
-  have h := hZ.measureReal_inner_mem_Icc_studentized (M := Lᗮ) hM
+  have hdim : finrank ℝ Lᗮ = finrank ℝ F - finrank ℝ L :=
+    Submodule.finrank_add_finrank_orthogonal' (Nat.add_sub_of_le hp.le)
+  have h := hZ.measureReal_inner_mem_Icc_studentized (M := Lᗮ) (hdim ▸ Nat.sub_pos_of_lt hp)
     (L.le_orthogonal_orthogonal hμ) (L.le_orthogonal_orthogonal (L.starProjection_apply_mem a))
     ha hσ q
-  rw [hdimM] at h
+  rw [hdim, Nat.cast_sub hp.le] at h
   simp_rw [Submodule.inner_starProjection_left_eq_right, L.starProjection_eq_self_iff.2 hμ,
     Submodule.starProjection_orthogonal_val] at h
   exact h
