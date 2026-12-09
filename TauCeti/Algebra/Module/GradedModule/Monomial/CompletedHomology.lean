@@ -83,13 +83,6 @@ variable {S : Type*} [CommRing S] {σ ι : Type*} [DecidableEq ι] [AddGroup ι]
     dc (completedMonomialComponent S deg a c))
   (hfin : ∀ a, {xk : σ × ℕ | deg xk.1 xk.2 = a}.Finite)
 
-omit [DecidableEq ι] [AddGroup ι] in
-/-- Reading the coefficients of a polynomial chain as power series is injective: a polynomial chain
-is determined by its image in the completed chains. -/
-theorem coe_polynomial_finsupp_inj {p q : σ →₀ Polynomial S}
-    (h : (fun x => (p x : S⟦X⟧)) = fun x => (q x : S⟦X⟧)) : p = q :=
-  Finsupp.ext fun x => Polynomial.coe_injective _ (congr_fun h x)
-
 /-! ### Cycles and boundaries -/
 
 include hext hcomp hfin in
@@ -103,17 +96,14 @@ theorem mem_ker_iff_forall_exists_completedMonomialComponent {c : σ → S⟦X�
   · -- The degree-`a` component is a polynomial chain, and `dc` kills it since `dc c = 0`.
     obtain ⟨z, hz, hzc⟩ := exists_mem_monomialGradedPiece_coe_eq (hfin a)
       (completedMonomialComponent_mem (R := S) (deg := deg) a c)
-    refine ⟨z, hz, coe_polynomial_finsupp_inj ?_, hzc⟩
-    rw [← hext, hzc, ← hcomp, LinearMap.mem_ker.mp hc, map_zero]
-    funext _
-    simp
+    refine ⟨z, hz, coe_polynomial_finsupp_injective ?_, hzc⟩
+    beta_reduce
+    rw [← hext, hzc, ← hcomp, LinearMap.mem_ker.mp hc, map_zero, coe_polynomial_finsupp_zero]
   · -- Every component of `dc c` is `dc` of a component of `c`, which vanishes.
     rw [LinearMap.mem_ker]
     refine ext_completedMonomialComponent (R := S) (deg := deg) fun a => ?_
     obtain ⟨z, -, hdz, hzc⟩ := h (a - r)
-    rw [map_zero, ← sub_add_cancel a r, hcomp, ← hzc, hext, hdz]
-    funext _
-    simp
+    rw [map_zero, ← sub_add_cancel a r, hcomp, ← hzc, hext, hdz, coe_polynomial_finsupp_zero]
 
 include hext hcomp in
 /-- A completed chain is a boundary as soon as, for every `a`, its degree-`(a + r)` component is the
@@ -180,16 +170,16 @@ degree-`a` component of `c`. -/
 private theorem componentChain_eq {a : ι} {c : σ → S⟦X⟧} {z : σ →₀ Polynomial S}
     (hzc : (fun x => (z x : S⟦X⟧)) = completedMonomialComponent S deg a c) :
     componentChain hfin a c = z :=
-  coe_polynomial_finsupp_inj (by rw [coe_componentChain, hzc])
+  coe_polynomial_finsupp_injective (by beta_reduce; rw [coe_componentChain, hzc])
 
 include hext hcomp hfin in
 private theorem componentChain_mem_ker (a : ι) (z : LinearMap.ker dc) :
     componentChain hfin a z ∈ LinearMap.ker d := by
   rw [LinearMap.mem_ker]
-  refine coe_polynomial_finsupp_inj ?_
-  rw [← hext, coe_componentChain, ← hcomp, LinearMap.mem_ker.mp z.property, map_zero]
-  funext _
-  simp
+  refine coe_polynomial_finsupp_injective ?_
+  beta_reduce
+  rw [← hext, coe_componentChain, ← hcomp, LinearMap.mem_ker.mp z.property, map_zero,
+    coe_polynomial_finsupp_zero]
 
 variable {G : InternalGrading S (σ →₀ Polynomial S) ι}
   (hG : ∀ a, G.piece a = monomialGradedPiece S deg a)

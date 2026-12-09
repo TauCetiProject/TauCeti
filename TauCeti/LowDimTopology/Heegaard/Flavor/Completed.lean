@@ -158,31 +158,29 @@ private theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module (ZMod 2)⟦X
 /-- **The completed differential vanishes exactly when the minus differential does.** -/
 theorem completedMinusDifferential_eq_zero_iff :
     H.completedMinusDifferential χ = 0 ↔ H.minusDifferential χ = 0 := by
-  refine ⟨fun h => LinearMap.ext fun p => coe_polynomial_finsupp_inj ?_,
+  refine ⟨fun h => LinearMap.ext fun p => coe_polynomial_finsupp_injective ?_,
     fun h => linearMap_ext fun x => ?_⟩
-  · rw [← completedMinusDifferential_coe, h]
-    funext _
-    simp
-  · rw [completedMinusDifferential_coe, h]
-    funext _
-    simp
+  · beta_reduce
+    rw [← completedMinusDifferential_coe, h, LinearMap.zero_apply, LinearMap.zero_apply,
+      coe_polynomial_finsupp_zero]
+  · rw [completedMinusDifferential_coe, h, LinearMap.zero_apply, LinearMap.zero_apply,
+      coe_polynomial_finsupp_zero]
 
 /-- **The completed differential squares to zero exactly when the minus differential does.** -/
 theorem completedMinusDifferential_comp_self_eq_zero_iff :
     H.completedMinusDifferential χ ∘ₗ H.completedMinusDifferential χ = 0 ↔
       H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0 := by
-  refine ⟨fun h => LinearMap.ext fun p => coe_polynomial_finsupp_inj ?_,
+  refine ⟨fun h => LinearMap.ext fun p => coe_polynomial_finsupp_injective ?_,
     fun h => linearMap_ext fun x => ?_⟩
-  · have := congr($h (fun x => (p x : (ZMod 2)⟦X⟧)))
+  · beta_reduce
+    have := congr($h (fun x => (p x : (ZMod 2)⟦X⟧)))
     rw [LinearMap.comp_apply, completedMinusDifferential_coe, completedMinusDifferential_coe]
       at this
-    rw [LinearMap.comp_apply, this]
-    funext _
-    simp
+    rw [LinearMap.comp_apply, this, LinearMap.zero_apply, LinearMap.zero_apply,
+      coe_polynomial_finsupp_zero]
   · rw [LinearMap.comp_apply, completedMinusDifferential_coe, completedMinusDifferential_coe,
-      ← LinearMap.comp_apply, h]
-    funext _
-    simp
+      ← LinearMap.comp_apply, h, LinearMap.zero_apply, LinearMap.zero_apply,
+      coe_polynomial_finsupp_zero]
 
 /-! ### The grading of the completed complex -/
 
