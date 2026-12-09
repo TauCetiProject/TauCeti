@@ -108,16 +108,23 @@ noncomputable def IsGenerating.equivPolynomialTotalQuotient {s : Seed c row 1 B}
     (hs : s.IsGenerating) : TotalQuotient (MvPolynomial I R) ≃ₐ[R] B :=
   (totalQuotientEquiv (R := R) (K := I)).symm.trans hs.equivTotalQuotient
 
+/-- The polynomial total-quotient equivalence recovers the seed chart on Laurent polynomials
+included via the Laurent total quotient. -/
+theorem IsGenerating.equivPolynomialTotalQuotient_laurentChart {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (p : LaurentRing R I) :
+    hs.equivPolynomialTotalQuotient (aeval (TotalQuotient.polynomialX (R := R)) p) =
+      s.laurentChart p := by
+  rw [← totalQuotientEquiv_algebraMap, IsGenerating.equivPolynomialTotalQuotient,
+    AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, hs.equivTotalQuotient_algebraMap]
+
 /-- Evaluating a polynomial in the total quotient and applying `equivPolynomialTotalQuotient`
 recovers the seed's Laurent chart on `MvPolynomial.toLaurent`. -/
 @[simp] theorem IsGenerating.equivPolynomialTotalQuotient_algebraMap {s : Seed c row 1 B}
     (hs : s.IsGenerating) (p : MvPolynomial I R) :
     hs.equivPolynomialTotalQuotient (algebraMap (MvPolynomial I R) _ p) =
       s.laurentChart (MvPolynomial.toLaurent p) := by
-  rw [IsGenerating.equivPolynomialTotalQuotient, AlgEquiv.trans_apply,
-    ← totalQuotientEquiv_algebraMap_polynomial, AlgEquiv.symm_apply_apply,
-    IsScalarTower.algebraMap_apply (MvPolynomial I R) (LaurentRing R I) T,
-    algebraMap_eq_toLaurent, IsGenerating.equivTotalQuotient_algebraMap]
+  rw [← hs.equivPolynomialTotalQuotient_laurentChart, ← AlgHom.comp_apply,
+    aeval_polynomialX_comp_toLaurent, IsScalarTower.toAlgHom_apply]
 
 /-- The generating polynomial total-quotient equivalence fixes base scalars. -/
 theorem IsGenerating.equivPolynomialTotalQuotient_algebraMap_scalar {s : Seed c row 1 B}

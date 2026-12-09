@@ -37,6 +37,22 @@ public section
 
 noncomputable section
 
+namespace TauCeti.YSeed
+
+/-- Evaluating the universal positive coordinates after word transport recovers word transport
+of the specialized coordinates. -/
+theorem posEval_pointMutationWordEquiv {P Q K : Type*} [CoefficientSemifield P]
+    [CoefficientSemifield Q] [Fintype K] [DecidableEq K] (yseed : YSeed K P)
+    (φ : P →* Q) (x : K → Q) (w : List K) (i : K) :
+    Pos.eval φ x (yseed.pointMutationWordEquiv (PosZero.coefficient K) w PosZero.X i) =
+      yseed.pointMutationWordEquiv φ w x i := by
+  have hφ : (Pos.eval φ x).toMonoidHom.comp (PosZero.coefficient K) = φ :=
+    MonoidHom.ext fun p ↦ Pos.eval_coefficient φ x p
+  have hx : Pos.eval φ x ∘ PosZero.X = x := funext (Pos.eval_X φ x)
+  rw [← Function.comp_apply (f := Pos.eval φ x), yseed.map_pointMutationWordEquiv, hφ, hx]
+
+end TauCeti.YSeed
+
 namespace TauCeti.Seed
 
 variable {P I K : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
@@ -105,12 +121,9 @@ theorem isGenerating_positive (d : ExchangeData (WithZero P) row)
     (hd : d.IsNormalized
       (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits)) :
     (positive d hd).IsGenerating := by
-  refine (isGenerating_iff _).mpr ⟨LaurentRing.totalQuotientEquiv, fun p ↦ ?_⟩
-  rw [LaurentRing.totalQuotientEquiv_algebraMap, laurentChart_positive]
-  apply AlgHom.congr_fun
-  apply LaurentRing.algHom_ext
-  intro i
-  simp [PosZero.val_X, TotalQuotient.val_polynomialX]
+  exact (isGenerating_iff _).mpr ⟨LaurentRing.totalQuotientEquiv, fun p ↦ by
+    rw [laurentChart_positive, PosZero.laurentChart_eq_aeval_polynomialX,
+      LaurentRing.totalQuotientEquiv_algebraMap]⟩
 
 /-- The generating equivalence of a positive seed sends each formal variable to its coordinate. -/
 @[simp]
@@ -171,14 +184,8 @@ theorem posEval_coordinate_eq_pointMutationWordEquiv {Q : Type*} [CoefficientSem
       (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)).IsMutationWord w t) (i : K) :
     Pos.eval φ x (t.chart.monomial (Finsupp.single i 1)) =
       yseed.pointMutationWordEquiv φ w x i := by
-  have h₁ : (Pos.eval φ x).toMonoidHom.comp (PosZero.coefficient K : P →* Pos P K) = φ := by
-    ext p
-    simp
-  have h₂ : Pos.eval φ x ∘ (PosZero.X : K → Pos P K) = x := by
-    funext j
-    simp
   rw [positive_coordinate_eq_pointMutationWordEquiv yseed h i,
-    ← Function.comp_apply (f := Pos.eval φ x), YSeed.map_pointMutationWordEquiv, h₁, h₂]
+    yseed.posEval_pointMutationWordEquiv]
 
 /-- Evaluating the coordinates of a reachable positive seed in a zero-sum-free semifield `S`
 recovers Y-seed word transport in `Sˣ`. -/
@@ -190,22 +197,8 @@ theorem posZeroEval_coordinate_eq_pointMutationWordEquiv {S : Type*} [Semifield 
       (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)).IsMutationWord w t) (i : K) :
     PosZero.eval φ x (t.chart.monomial (Finsupp.single i 1) : PosZero P K) =
       (yseed.pointMutationWordEquiv φ w x i : S) := by
-  have hmap := h.map_coordinate_eq_pointMutationWordEquiv (PosZero.eval φ x) rfl i
-  have hφ : (Units.map ((PosZero.eval φ x).comp
-      (algebraMap (MonoidAlgebra ℕ P) (PosZero P K))).toMonoidHom).comp
-      (MonoidAlgebra.of ℕ P).toHomUnits = φ := by
-    ext p
-    simp [MonoidAlgebra.of_apply]
-  have hx : (fun j ↦ Units.map (PosZero.eval φ x).toMonoidHom
-      ((positive (ExchangeData.ofNormalizedBinomials yseed.exchangeMatrix yseed.coefficient)
-        (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)).chart.monomial
-        (Finsupp.single j 1))) = x := by
-    funext j
-    ext
-    simp
-  rw [hφ, hx] at hmap
-  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
-    congrArg Units.val hmap
+  simpa only [← Pos.mapUnits_eval, RingHom.val_mapUnits] using
+    congrArg Units.val (posEval_coordinate_eq_pointMutationWordEquiv yseed φ x h i)
 
 /-- Evaluating the Laurent chart of a reachable positive seed in a zero-sum-free semifield `S`
 agrees with Laurent evaluation at the transported coordinates. -/

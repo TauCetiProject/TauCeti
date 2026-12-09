@@ -109,13 +109,10 @@ private theorem prod_subtype_ne_toNat {row : K ↪ K} (B : ExchangeMatrix row) (
     (x : K → Fˣ) (ε : ℤ) :
     (∏ i : {i : K // i ≠ row k}, (x i.val : F) ^ (ε * B.matrix i.val k)⁺.toNat) =
       ((∏ i : K, x i ^ (ε * B.matrix i k)⁺ : Fˣ) : F) := by
-  have hdiag : B.matrix (row k) k = 0 := B.matrix_row_self k
-  have hk0 : (ε * B.matrix (row k) k)⁺ = 0 := by rw [hdiag, mul_zero, posPart_zero]
-  rw [Units.coe_prod, ← Finset.prod_subtype (Finset.univ.erase (row k)) (by simp)
-    (fun i ↦ (x i : F) ^ (ε * B.matrix i k)⁺.toNat)]
-  rw [Finset.prod_erase _ (by rw [hk0, Int.toNat_zero, pow_zero])]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Units.val_zpow_eq_pow_toNat _ (posPart_nonneg _)]
+  simp only [Units.coe_prod, Units.val_zpow_eq_pow_toNat _ (posPart_nonneg _)]
+  simpa [B.matrix_row_self k] using
+    (Fintype.prod_eq_mul_prod_subtype_ne
+      (fun i ↦ (x i : F) ^ (ε * B.matrix i k)⁺.toNat) (row k)).symm
 
 /-- Mutating a normalized binomial seed in a zero-sum-free semifield updates its coordinates by
 the corresponding Y-seed point mutation. -/

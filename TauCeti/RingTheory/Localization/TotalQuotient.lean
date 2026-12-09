@@ -146,10 +146,6 @@ instance isFractionRing : IsFractionRing R (TotalQuotient R) := by
   rw [IsFractionRing, ← regulars_eq_nonZeroDivisors]
   infer_instance
 
-/-- For a commutative ring, the total quotient is canonically isomorphic to `FractionRing`. -/
-def equivFractionRing (R : Type*) [CommRing R] : TotalQuotient R ≃ₐ[R] FractionRing R :=
-  IsLocalization.algEquiv R⁰ (TotalQuotient R) (FractionRing R)
-
 end CommRing
 
 end TotalQuotient
