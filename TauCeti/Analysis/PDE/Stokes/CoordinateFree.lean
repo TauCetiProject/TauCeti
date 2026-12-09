@@ -40,13 +40,14 @@ For an orthonormal basis `b` of `F` indexed by `ι`, let `e = b.toBasis.equivFun
 be the coordinate map, and read a velocity, pressure and force in coordinates as `e ∘ u ∘ e.symm`,
 `p ∘ e.symm` and `e ∘ f ∘ e.symm`. Then the velocity gradient of the coordinate velocity is the
 matrix of `Du` (`TauCeti.Stokes.velocityGradient_equivFunL_comp`, for any basis), the coordinate
-stress is the matrix of the stress operator (`TauCeti.Stokes.stress_equivFunL_comp`), and the row
-divergence of the coordinate stress is the coordinate vector of `Div σ(u,p)`
-(`TauCeti.Stokes.stressDivergence_stress_equivFunL_comp`). Consequently the pointwise Stokes
-equations `TauCeti.Stokes.IsStokesSolutionAt` of the coordinate fields are exactly the
-coordinate-free equations `Div σ(u,p) + f = 0` and `div u = 0`, in every orthonormal basis
-(`TauCeti.Stokes.isStokesSolutionAt_equivFunL_comp_iff`). Since the coordinate-free objects
-mention no basis, the coordinate formulation is independent of the orthonormal basis.
+stress is the matrix of the stress operator (`TauCeti.Stokes.stress_equivFunL_comp`), and, at
+points `x` where `Du` and `p` are differentiable, the row divergence of the coordinate stress is
+the coordinate vector of `Div σ(u,p)` (`TauCeti.Stokes.stressDivergence_stress_equivFunL_comp`).
+Consequently, at such points, the pointwise Stokes equations `TauCeti.Stokes.IsStokesSolutionAt`
+of the coordinate fields are exactly the coordinate-free equations `Div σ(u,p) + f = 0` and
+`div u = 0`, in every orthonormal basis (`TauCeti.Stokes.isStokesSolutionAt_equivFunL_comp_iff`).
+Since the coordinate-free objects mention no basis, the coordinate formulation is independent of
+the orthonormal basis.
 
 ## References
 
@@ -291,8 +292,9 @@ theorem stressDivergence_toMatrix_equivFunL_comp (b : OrthonormalBasis ι ℝ F)
   rw [hentry, hd.fderiv, e.symm_apply_apply]
   simp [L, e, Pi.single_apply]
 
-/-- In an orthonormal basis, the row divergence of the coordinate stress is the coordinate vector
-of the divergence of the coordinate-free stress, `Div σ(u,p)`. -/
+/-- In an orthonormal basis, at a point `x` where `Du` and `p` are differentiable, the row
+divergence of the coordinate stress is the coordinate vector of the divergence of the
+coordinate-free stress, `Div σ(u,p)`. -/
 theorem stressDivergence_stress_equivFunL_comp (b : OrthonormalBasis ι ℝ F) (μ : ℝ)
     {u : F → F} {p : F → ℝ} {x : F} (hu : DifferentiableAt ℝ (fderiv ℝ u) x)
     (hp : DifferentiableAt ℝ p x) :
@@ -306,9 +308,10 @@ theorem stressDivergence_stress_equivFunL_comp (b : OrthonormalBasis ι ℝ F) (
   funext y
   exact stress_equivFunL_comp b μ u p y
 
-/-- **Agreement of the coordinate and coordinate-free Stokes equations.** In every orthonormal
-basis, the coordinate velocity, pressure and force solve the pointwise Stokes equations at the
-coordinates of `x` exactly when `Div σ(u,p) + f = 0` and `div u = 0` hold at `x`. -/
+/-- **Agreement of the coordinate and coordinate-free Stokes equations.** For a velocity `u` whose
+derivative `Du` is differentiable at `x` and a pressure `p` differentiable at `x`, in every
+orthonormal basis the coordinate velocity, pressure and force solve the pointwise Stokes equations
+at the coordinates of `x` exactly when `Div σ(u,p) + f = 0` and `div u = 0` hold at `x`. -/
 theorem isStokesSolutionAt_equivFunL_comp_iff (b : OrthonormalBasis ι ℝ F) {μ : ℝ}
     {u f : F → F} {p : F → ℝ} {x : F} (hu : DifferentiableAt ℝ (fderiv ℝ u) x)
     (hp : DifferentiableAt ℝ p x) :
