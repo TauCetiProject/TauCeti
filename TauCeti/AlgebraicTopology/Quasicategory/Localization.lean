@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.FullyFaithful
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.CategoryTheory.Localization.Predicate
+public import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 
 /-!
 # Localizations of simplicial sets at sets of edges
@@ -44,6 +45,9 @@ isomorphisms of functors `ho D ⥤ A` and reaches every functor `ho C ⥤ A` inv
   factor through a localization up to an equivalence edge.
 * `SSet.IsLocalization.of_isEquivalence`: transport localization along an equivalence edge.
 * `SSet.IsLocalization.iff_of_isEquivalence`: naturally equivalent maps localize together.
+* `SSet.IsLocalization.of_iso`: transport localization and its marked edges along isomorphisms.
+* `SSet.IsLocalization.of_functorCategoryIso`: transport the functor-space universal property
+  through compatible isomorphisms of the functor quasicategories.
 * `SSet.IsLocalization.comp_iff`: the property is invariant under categorical equivalences of
   the target.
 * `SSet.IsLocalization.isLocalization_mapHomotopyCategory`: a localization `f` induces a
@@ -75,11 +79,25 @@ def functorsInverting (E : SSet.{u}) : ((ihom C).obj E).Subcomplex :=
 
 /-- The vertex of `Fun(C, E)` given by a map `g : C ⟶ E` lies in `SSet.functorsInverting W E`
 exactly when `g` sends every edge of `W` to an equivalence. -/
-@[simp]
 lemma ihomObj₀Equiv_symm_mem_functorsInverting_iff {E : SSet.{u}} (g : C ⟶ E) :
     (ihomObj₀Equiv _ _).symm g ∈ (functorsInverting W E).obj (op ⦋0⦌) ↔
       ∀ w ∈ W, ((Edge.mk' w).map g).IsEquivalence := by
   rw [functorsInverting, mem_fullEnhancedSubcategory_obj_zero_iff, Equiv.apply_symm_apply]
+
+/-- A vertex of `Fun(C, E)` lies in `SSet.functorsInverting W E` exactly when the corresponding map
+sends every edge of `W` to an equivalence. -/
+@[simp]
+lemma mem_functorsInverting_obj_zero_iff {E : SSet.{u}} (v : ((ihom C).obj E) _⦋0⦌) :
+    v ∈ (functorsInverting W E).obj (op ⦋0⦌) ↔
+      ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ v)).IsEquivalence :=
+  mem_fullEnhancedSubcategory_obj_zero_iff _ v
+
+/-- A map to `Fun(C, E)` factors through `SSet.functorsInverting W E` exactly when the map
+corresponding to each vertex of its image sends every edge of `W` to an equivalence. -/
+lemma range_le_functorsInverting_iff {E Z : SSet.{u}} (g : Z ⟶ (ihom C).obj E) :
+    Subcomplex.range g ≤ functorsInverting W E ↔
+      ∀ z : Z _⦋0⦌, ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ (g.app _ z))).IsEquivalence :=
+  range_le_fullEnhancedSubcategory_iff _ g
 
 /-- A simplex of `Fun(C, E)` lies in `SSet.functorsInverting W E` exactly when each of its vertices
 sends every edge of `W` to an equivalence. -/
@@ -273,11 +291,94 @@ namespace IsLocalization
 
 variable {W}
 
+/-- Transport the localization universal property through compatible isomorphisms of functor
+quasicategories and their subcomplexes of maps inverting the marked edges. -/
+theorem of_functorCategoryIso {X Y : SSet.{u}} {f : C ⟶ D} (hf : IsLocalization f W)
+    (F : SSet.{u} → SSet.{u})
+    (hF : ∀ (E : SSet.{u}), Quasicategory E → Quasicategory (F E))
+    {f' : X ⟶ Y} {W' : Set (X _⦋1⦌)}
+    (hW' : ∀ w ∈ W', IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f')))
+    (Φ : ∀ (E : SSet.{u}) [Quasicategory E], (ihom Y).obj E ≅ (ihom D).obj (F E))
+    (Ψ : ∀ (E : SSet.{u}) [Quasicategory E], (ihom X).obj E ≅ (ihom C).obj (F E))
+    (hΦΨ : ∀ (E : SSet.{u}) [Quasicategory E],
+      (pre f').app E ≫ (Ψ E).hom = (Φ E).hom ≫ (pre f).app (F E))
+    (hΨ : ∀ (E : SSet.{u}) [Quasicategory E] (v : ((ihom X).obj E) _⦋0⦌),
+      (∀ w ∈ W', ((Edge.mk' w).map (ihomObj₀Equiv _ _ v)).IsEquivalence) ↔
+        ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ ((Ψ E).hom.app _ v))).IsEquivalence) :
+    IsLocalization f' W' where
+  isIso_homotopyCategoryHomMk_map := hW'
+  isCategoricalEquivalence E hE := by
+    have := hF E hE
+    -- `Ψ E` restricts to an isomorphism `ψ` of the full subquasicategories of inverting maps,
+    -- through which precomposition with `f'` becomes precomposition with `f`.
+    have hpre : (functorsInverting W' E).preimage (Ψ E).inv =
+        functorsInverting W (F E) := by
+      simp only [functorsInverting, preimage_fullEnhancedSubcategory]
+      congr 1
+      funext v
+      apply propext
+      convert hΨ E ((Ψ E).inv.app _ v) using 1
+      rw [← NatTrans.comp_app_apply, Iso.inv_hom_id, NatTrans.id_app, types_id_apply]
+    let ψ := Subcomplex.isoOfPreimageEq (Ψ E) hpre
+    have hψ : functorsInverting.precomp f' hW' E ≫ ψ.hom =
+        (Φ E).hom ≫ functorsInverting.precomp f hf.isIso_homotopyCategoryHomMk_map _ := by
+      rw [← cancel_mono (functorsInverting W (F E)).ι]
+      simp [ψ, hΦΨ]
+    let A : QCat.{u} := ⟨(ihom Y).obj E, inferInstance⟩
+    let A' : QCat.{u} := ⟨(ihom D).obj (F E), inferInstance⟩
+    let B : QCat.{u} := ⟨functorsInverting W' E, inferInstance⟩
+    let B' : QCat.{u} := ⟨functorsInverting W (F E), inferInstance⟩
+    have heq : ObjectProperty.homMk (X := A) (Y := B) (functorsInverting.precomp f' hW' E) ≫
+        ObjectProperty.homMk (X := B) (Y := B') ψ.hom =
+        (ObjectProperty.isoMk (P := Quasicategory) (X := A) (Y := A') (Φ E)).hom ≫
+          ObjectProperty.homMk (X := A') (Y := B')
+            (functorsInverting.precomp f hf.isIso_homotopyCategoryHomMk_map _) := by
+      ext1
+      exact hψ
+    have h : QCat.IsCategoricalEquivalence
+        (ObjectProperty.homMk (X := A) (Y := B) (functorsInverting.precomp f' hW' E) ≫
+          ObjectProperty.homMk (X := B) (Y := B') ψ.hom) :=
+      heq ▸ (QCat.IsCategoricalEquivalence.of_isIso
+        (ObjectProperty.isoMk (P := Quasicategory) (X := A) (Y := A') (Φ E)).hom).comp
+        (hf.isCategoricalEquivalence (F E))
+    exact (QCat.IsCategoricalEquivalence.of_isIso
+      (ObjectProperty.isoMk (P := Quasicategory) (X := B) (Y := B') ψ).hom).of_comp_right h
+
 /-- A localization with quasicategory target sends every marked edge to an equivalence. -/
 lemma isEquivalence_map [Quasicategory D] {f : C ⟶ D} (hf : IsLocalization f W)
     (w : C _⦋1⦌) (hw : w ∈ W) : ((Edge.mk' w).map f).IsEquivalence :=
   (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk _).2
     (hf.isIso_homotopyCategoryHomMk_map w hw)
+
+/-- Localization is invariant under isomorphisms of the source and target. The marked edges
+are transported by the source isomorphism. -/
+theorem of_iso {f : C ⟶ D} (hf : IsLocalization f W) {C' D' : SSet.{u}}
+    (i : C ≅ C') (j : D ≅ D') :
+    IsLocalization (i.inv ≫ f ≫ j.hom) (i.hom.app _ '' W) := by
+  refine hf.of_functorCategoryIso (fun E ↦ E) (fun _ h ↦ h) ?_
+    (fun E ↦ asIso ((pre j.hom).app E)) (fun E ↦ asIso ((pre i.hom).app E))
+    (fun E ↦ ?_) (fun E _ v ↦ ?_)
+  · rintro _ ⟨w, hw, rfl⟩
+    have h := isIso_homotopyCategoryHomMk_map_comp W hf.isIso_homotopyCategoryHomMk_map
+      j.hom w hw
+    refine (Edge.isIso_homotopyCategoryHomMk_iff_of_edge_eq ?_).1 h
+    simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply]
+    have hi := congrArg (fun k ↦ k.app (op ⦋1⦌) w) i.hom_inv_id
+    simp only [NatTrans.comp_app_apply, NatTrans.id_app, types_id_apply] at hi
+    rw [hi]
+  · simp only [asIso_hom, ← NatTrans.comp_app, ← pre_map]
+    simp
+  · obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
+    rw [asIso_hom, pre_app_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply]
+    constructor
+    · intro h w hw
+      exact (Edge.isEquivalence_iff_of_edge_eq (by
+        simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply])).1
+          (h _ ⟨w, hw, rfl⟩)
+    · rintro h _ ⟨w, hw, rfl⟩
+      exact (Edge.isEquivalence_iff_of_edge_eq (by
+        simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply])).2 (h w hw)
 
 /-- **Invariance under categorical equivalences of the target**: for a categorical equivalence
 `g : D ⟶ D'` of quasicategories, `f ≫ g` is a localization of `C` at `W` exactly when `f` is. -/

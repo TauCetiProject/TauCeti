@@ -19,6 +19,8 @@ This file supplements `Mathlib.CategoryTheory.Monoidal.Closed.InternalCurrying` 
   `ihomCurryIso A (𝟙_ C) Z` with `unitNatIso.inv` recovers precomposition by `(ρ_ A).inv`;
 * `CategoryTheory.MonoidalClosed.uncurry_uncurry_comp_ihomCurryIso_hom`: double uncurrying
   after `ihomCurryIso A B Z` undoes the associator and uncurries.
+* `CategoryTheory.MonoidalClosed.pre_whiskerLeft_app_comp_ihomCurryIso_hom`: naturality of
+  `ihomCurryIso A B Z` in `B`.
 -/
 
 public section
@@ -62,5 +64,17 @@ theorem uncurry_uncurry_comp_ihomCurryIso_hom {A B X Z : C}
   rw [uncurry_natural_left, uncurry_natural_left,
     ihomCurryIso_hom, uncurry_uncurry_ihomCurry,
     associator_inv_naturality_right_assoc, ← uncurry_eq]
+
+/-- The internal currying isomorphism `C(A ⊗ B, Z) ≅ C(B, C(A, Z))` is natural in `B`:
+precomposition with `A ◁ f` corresponds to precomposition with `f`. -/
+@[reassoc]
+theorem pre_whiskerLeft_app_comp_ihomCurryIso_hom {A B B' : C} (Z : C) [Closed A] [Closed B]
+    [Closed B'] [Closed (A ⊗ B)] [Closed (A ⊗ B')] (f : B ⟶ B') :
+    (pre (A ◁ f)).app Z ≫ (ihomCurryIso A B Z).hom =
+      (ihomCurryIso A B' Z).hom ≫ (pre f).app ((ihom A).obj Z) := by
+  apply uncurry_injective
+  apply uncurry_injective
+  rw [uncurry_uncurry_comp_ihomCurryIso_hom, uncurry_pre, uncurry_pre_app, uncurry_natural_left,
+    ihomCurryIso_hom, uncurry_uncurry_ihomCurry, associator_inv_naturality_middle_assoc]
 
 end CategoryTheory.MonoidalClosed
