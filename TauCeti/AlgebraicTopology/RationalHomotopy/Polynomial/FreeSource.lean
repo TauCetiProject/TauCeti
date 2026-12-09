@@ -11,18 +11,19 @@ public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.TensorProduct
 
 /-!
-# Homotopy from a free algebra on one closed generator
+# Homotopy from a free algebra on closed generators
 
-Two DG maps from a free graded-commutative algebra on one closed generator
-are polynomially homotopic exactly when their generator images differ by a
-homogeneous boundary. This gives transitivity for this source and the single-generator
-case of RationalHomotopyModels §2.4. No parity restriction is imposed on the generator.
+Two DG maps from a free graded-commutative algebra on closed generators
+are polynomially homotopic exactly when each generator image differs by a
+homogeneous boundary. Choosing those primitives gives a single homotopy and
+transitivity for this source, advancing RationalHomotopyModels §2.3 and §2.4.
+The generator family may be empty or infinite, with arbitrary nonnegative degrees.
 
 ## References
 
-* K. Hess, *Rational homotopy theory: a brief introduction*, Definition 1.14, for
+* K. Hess, *Rational homotopy theory: a brief introduction*, Proposition 1.14, for
   polynomial homotopy of commutative DG algebras.
-* J. W. Morgan, *The algebraic topology of smooth algebraic varieties*, §5.5,
+* J. W. Morgan, *The algebraic topology of smooth algebraic varieties*, Proposition 5.5,
   for homotopy in rational homotopy models.
 -/
 
@@ -76,23 +77,24 @@ private theorem tensorEval_boundaryCycle (hA : IsDGAlgebra 𝒜 dA) (c : K)
 variable {M : Type*} [Ring M] [Algebra K M]
   {ℳ : ℤ → Submodule K M} [GradedAlgebra ℳ] {dM : M →ₗ[K] M}
   {hM : IsDGAlgebra ℳ dM} {hA : IsDGAlgebra 𝒜 dA}
-  {ι : Type*} [LinearOrder ι] [Unique ι] {x : ι → M} {deg : ι → ℕ}
+  {ι : Type*} [LinearOrder ι] {x : ι → M} {deg : ι → ℕ}
 
 namespace IsFreeGradedCommutative
 
-/-- A homogeneous primitive of the difference of generator images gives a polynomial
-homotopy, for a free source on one closed generator. -/
-theorem homotopic_of_generator_boundary [Invertible (2 : K)]
-    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : dM (x default) = 0)
+/-- Homogeneous primitives for all generator-image differences give a single polynomial
+homotopy, for a free source on closed generators. -/
+theorem homotopic_of_generator_boundaries [Invertible (2 : K)]
+    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : ∀ i, dM (x i) = 0)
     (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
       a * b = (p * q).negOnePow • (b * a))
-    (f₀ f₁ : DGAlgHom hM hA) {b : A} (hb : b ∈ 𝒜 ((deg default : ℤ) - 1))
-    (hdb : dA b = f₁ (x default) - f₀ (x default)) : f₀.Homotopic f₁ := by
-  let z := boundaryCycle 𝒜 dA (deg default) (f₀ (x default)) b
-  have hz := boundaryCycle_mem hA (f₀.map_mem (hx.mem default)) hb
-  have hdz := boundaryCycle_closed hA (f₀.map_mem (hx.mem default)) hb
+    (f₀ f₁ : DGAlgHom hM hA) {b : ι → A}
+    (hb : ∀ i, b i ∈ 𝒜 ((deg i : ℤ) - 1))
+    (hdb : ∀ i, dA (b i) = f₁ (x i) - f₀ (x i)) : f₀.Homotopic f₁ := by
+  let z (i : ι) := boundaryCycle 𝒜 dA (deg i) (f₀ (x i)) (b i)
+  have hz (i : ι) := boundaryCycle_mem hA (f₀.map_mem (hx.mem i)) (hb i)
+  have hdz (i : ι) := boundaryCycle_closed hA (f₀.map_mem (hx.mem i)) (hb i)
     (by
-      change dA (f₀ (x default)) = 0
+      change dA (f₀ (x i)) = 0
       rw [f₀.map_d, hdx, map_zero])
   have hTc : ∀ {p q : ℤ} {u v},
       u ∈ gradedTensorGrading 𝒜 (trivSqZeroExtGrading K K[X] K[X]) p →
@@ -101,74 +103,69 @@ theorem homotopic_of_generator_boundary [Invertible (2 : K)]
     mul_eq_negOnePow_smul_mul_of_mem_gradedTensorGrading hAc (fun hu hv => by
       simpa only [← Int.negOnePow_def] using
         mul_eq_negOnePow_smul_mul_of_mem_trivSqZeroExtGrading hu hv)
-  let L := hx.lift (fun _ => z) (fun i j => by
-    cases Subsingleton.elim i default
-    cases Subsingleton.elim j default
-    exact hTc hz hz)
-  have hL (i : ι) : L (x i) = z := hx.lift_x _ _ i
+  let L := hx.lift z (fun i j => hTc (hz i) (hz j))
+  have hL (i : ι) : L (x i) = z i := hx.lift_x _ _ i
   have hzgen (i : ι) : L (x i) ∈
       gradedTensorGrading 𝒜 (trivSqZeroExtGrading K K[X] K[X]) (deg i) := by
-    cases Subsingleton.elim i default
     rw [hL]
-    exact hz
+    exact hz i
   have hdgen (i : ι) :
       dgTensorDifferential 𝒜 _ dA (derivative' (R := K)).trivSqZeroExtDifferential
         (L (x i)) = L (dM (x i)) := by
-    cases Subsingleton.elim i default
     rw [hL, hdx, map_zero]
-    exact hdz
+    exact hdz i
   let H := DGAlgHom.ofAdjoinRangeEqTop hM
     (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) L hx.adjoin_range_eq_top
     hx.mem hzgen hdgen
-  have hHx (i : ι) : H (x i) = z := by
+  have hHx (i : ι) : H (x i) = z i := by
     simpa only [H, DGAlgHom.coe_ofAdjoinRangeEqTop] using hL i
   apply DGAlgHom.homotopic_iff.mpr
   refine ⟨H, ?_, ?_⟩ <;> apply DGAlgHom.ext <;> intro m
   · exact DFunLike.congr_fun (hx.algHom_ext (φ := ((tensorEval hA 0).comp H : M →ₐ[K] A))
-      (ψ := f₀) fun i => by
-      cases Subsingleton.elim i default
-      simp [hHx, z, tensorEval_boundaryCycle]) m
+      (ψ := f₀) fun i => by simp [hHx, z, tensorEval_boundaryCycle]) m
   · exact DFunLike.congr_fun (hx.algHom_ext (φ := ((tensorEval hA 1).comp H : M →ₐ[K] A))
-      (ψ := f₁) fun i => by
-      cases Subsingleton.elim i default
-      simp [hHx, z, tensorEval_boundaryCycle, hdb]) m
+      (ψ := f₁) fun i => by simp [hHx, z, tensorEval_boundaryCycle, hdb]) m
 
-/-- Polynomial homotopy of maps out of a free algebra on one closed generator
-is precisely a homogeneous boundary between the generator images. -/
-theorem homotopic_iff_exists_generator_boundary [CharZero K]
-    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : dM (x default) = 0)
+/-- For a free source on closed generators, polynomial homotopy is precisely a
+homogeneous boundary on each generator. -/
+theorem homotopic_iff_generator_boundaries [CharZero K]
+    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : ∀ i, dM (x i) = 0)
     (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
       a * b = (p * q).negOnePow • (b * a)) (f₀ f₁ : DGAlgHom hM hA) :
-    f₀.Homotopic f₁ ↔ ∃ b ∈ 𝒜 ((deg default : ℤ) - 1),
-      dA b = f₁ (x default) - f₀ (x default) := by
+    f₀.Homotopic f₁ ↔ ∀ i, ∃ b ∈ 𝒜 ((deg i : ℤ) - 1),
+      dA b = f₁ (x i) - f₀ (x i) := by
   constructor
-  · intro hh
+  · intro hh i
     obtain ⟨H, h₀, h₁⟩ := DGAlgHom.homotopic_iff.mp hh
-    refine ⟨tensorIntegral 𝒜 0 1 (H (x default)), tensorIntegral_mem 0 1
-      (H.map_mem (hx.mem default)), ?_⟩
+    refine ⟨tensorIntegral 𝒜 0 1 (H (x i)), tensorIntegral_mem 0 1
+      (H.map_mem (hx.mem i)), ?_⟩
     have hclosed : dgTensorDifferential 𝒜 _ dA
-        (derivative' (R := K)).trivSqZeroExtDifferential (H (x default)) = 0 := by
+        (derivative' (R := K)).trivSqZeroExtDifferential (H (x i)) = 0 := by
       rw [H.map_d, hdx, map_zero]
-    have h := map_tensorIntegral_add_tensorIntegral_dgTensorDifferential hA 0 1 (H (x default))
-    have h₀x := DFunLike.congr_fun h₀ (x default)
-    have h₁x := DFunLike.congr_fun h₁ (x default)
+    have h := map_tensorIntegral_add_tensorIntegral_dgTensorDifferential hA 0 1 (H (x i))
+    have h₀x := DFunLike.congr_fun h₀ (x i)
+    have h₁x := DFunLike.congr_fun h₁ (x i)
     simp only [DGAlgHom.comp_apply] at h₀x h₁x
     simpa only [hclosed, map_zero, add_zero, h₀x, h₁x] using h
-  · rintro ⟨b, hb, hdb⟩
+  · intro hh
+    choose b hb hdb using hh
     let := invertibleOfNonzero (show (2 : K) ≠ 0 by norm_num)
-    exact hx.homotopic_of_generator_boundary hdx hAc f₀ f₁ hb hdb
+    exact hx.homotopic_of_generator_boundaries hdx hAc f₀ f₁ hb hdb
 
-/-- Polynomial homotopy is transitive for maps out of a free algebra on one closed
-generator; adding the two homogeneous primitives produces a single homotopy. -/
-theorem homotopic_trans_of_single_generator [CharZero K]
-    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : dM (x default) = 0)
+/-- Adding generator primitives gives a single homotopy and proves transitivity
+for maps out of a free algebra on closed generators. -/
+theorem homotopic_trans_of_closed_generators [CharZero K]
+    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : ∀ i, dM (x i) = 0)
     (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
       a * b = (p * q).negOnePow • (b * a))
     {f₀ f₁ f₂ : DGAlgHom hM hA} (h₀₁ : f₀.Homotopic f₁) (h₁₂ : f₁.Homotopic f₂) :
     f₀.Homotopic f₂ := by
-  obtain ⟨b, hb, hdb⟩ := (hx.homotopic_iff_exists_generator_boundary hdx hAc f₀ f₁).mp h₀₁
-  obtain ⟨c, hc, hdc⟩ := (hx.homotopic_iff_exists_generator_boundary hdx hAc f₁ f₂).mp h₁₂
-  apply (hx.homotopic_iff_exists_generator_boundary hdx hAc f₀ f₂).mpr
+  have hb := (hx.homotopic_iff_generator_boundaries hdx hAc f₀ f₁).mp h₀₁
+  have hc := (hx.homotopic_iff_generator_boundaries hdx hAc f₁ f₂).mp h₁₂
+  apply (hx.homotopic_iff_generator_boundaries hdx hAc f₀ f₂).mpr
+  intro i
+  obtain ⟨b, hb, hdb⟩ := hb i
+  obtain ⟨c, hc, hdc⟩ := hc i
   refine ⟨b + c, add_mem hb hc, ?_⟩
   rw [map_add, hdb, hdc]
   abel
