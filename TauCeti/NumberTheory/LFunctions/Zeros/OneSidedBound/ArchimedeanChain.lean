@@ -17,7 +17,8 @@ At fixed class representatives the finite sums can be iterated even if invarianc
 only for the full combination, not for individual summands. Pointwise kernel bounds and
 the coefficient `ℓ¹` bound then control the norm of the resulting vector before restriction.
 Squaring doubles these overheads, but not the row costs or the saving in the squared norm
-from restriction. The separated scales absorb the overheads into the jet error unit.
+from restriction. The separated scales absorb the overheads into the exponent's error term
+`f · (x · b) · (log b)^3`, where `f` is the number of infinite places of the host field.
 
 This is the norm aggregation in `New.Data.weylNormSq_restrictedChain_le` in
 [`New/UpperBound/Size/ArchimedeanSize.lean` of lsernau/grh-lean][short-proof].
