@@ -24,7 +24,7 @@ independent of `f 0, …, f n`, on which the measure has no atoms
 does not change conditional expectations of `f (min j n)`, so the martingale property survives.
 
 Atomless levels can be cut, inside each level, into sets of any prescribed measures
-(`MeasureTheory.NoAtoms.exists_subset_measure_eq`). This is what allows the levels of a finite
+(`MeasureTheory.NoAtoms.exists_subset_measure_eq_trim`). This is what allows the levels of a finite
 martingale on an atomless space to be refined by dyadic partitions, the first step in
 approximating it by dyadic and then by Paley–Walsh martingales.
 
@@ -48,8 +48,8 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 without atoms, let `f` be a martingale whose values at the times `0, …, n` are countably many.
 Then the martingale stopped at time `n` is a martingale for some filtration on which the measure
 has no atoms at every level. By Sierpiński's theorem
-(`MeasureTheory.NoAtoms.exists_subset_measure_eq`), every set of such a level contains subsets of
-the same level of each smaller measure. -/
+(`MeasureTheory.NoAtoms.exists_subset_measure_eq_trim`), every set of such a level contains subsets
+of the same level of each smaller measure. -/
 theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms μ]
     {F : Filtration ℕ m} {f : ℕ → Ω → E} (hf : Martingale f F μ) (n : ℕ)
     (hrange : ∀ j ≤ n, (range (f j)).Countable) :
@@ -77,8 +77,11 @@ theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms
     ((hf.1 i).comap_top_le_of_countable_range (hrange i (hi.trans (min_le_right k n)))).trans
       (F.mono hi)
   have hTΦ (k : ℕ) : T k ≤ .comap (rangeFactorization Φ) ⊤ := iSup₂_le fun i hi => by
-    rintro _ ⟨S, -, rfl⟩
-    exact ⟨(fun v : range Φ => (v : Fin (n + 1) → E) ⟨i, by omega⟩) ⁻¹' S, trivial, rfl⟩
+    -- `f i` reads coordinate `i` off the path `Φ`.
+    have hfac : f i = (fun v : range Φ => (v : Fin (n + 1) → E) ⟨i, by omega⟩) ∘
+        rangeFactorization Φ := rfl
+    rw [hfac, ← MeasurableSpace.comap_comp]
+    exact MeasurableSpace.comap_mono le_top
   have hsm (k : ℕ) : StronglyMeasurable[T k] (f (min k n)) :=
     (stronglyMeasurable_comap_top_of_countable_range (hrange _ (min_le_right k n))).mono
       (le_iSup₂ (f := fun i (_ : i ≤ min k n) => MeasurableSpace.comap (f i) ⊤) _ le_rfl)

@@ -126,9 +126,11 @@ private theorem disjoint_cell (A : Set Ω) {l l' : List Bool} (hlen : l.length =
     by_cases ht : t = t'
     · subst ht
       have hb : b ≠ b' := fun h => hne (h ▸ rfl)
-      cases b <;> cases b' <;> simp only [ne_eq, not_true_eq_false] at hb <;> simp only [cell,
-        Bool.false_eq_true, ↓reduceIte]
-      exacts [disjoint_sdiff_left, disjoint_sdiff_right]
+      cases b <;> cases b'
+      · exact absurd rfl hb
+      · simpa only [cell, Bool.false_eq_true, ↓reduceIte] using disjoint_sdiff_left
+      · simpa only [cell, Bool.false_eq_true, ↓reduceIte] using disjoint_sdiff_right
+      · exact absurd rfl hb
     · exact (ih (by simpa using hlen) ht).mono (cell_cons_subset A b t) (cell_cons_subset A b' t')
 
 /-- The cells of each generation cover `A`. -/
@@ -239,7 +241,9 @@ theorem exists_indep_comap_forall_noAtoms_trim [IsProbabilityMeasure μ]
     hs.inter (hHb _ (MeasurableSpace.measurableSet_generateFrom ⟨l, rfl⟩))
   refine ⟨_, inter_subset_left, hsC, ?_⟩
   rw [trim_measurableSet_eq hb hsC]
-  exact ⟨pos_iff_ne_zero.2 hne, (measure_mono inter_subset_right).trans_lt (hC l ▸ hl ▸ hd)⟩
+  refine ⟨pos_iff_ne_zero.2 hne, (measure_mono inter_subset_right).trans_lt ?_⟩
+  rw [hC, hl]
+  exact hd
 
 end Countable
 

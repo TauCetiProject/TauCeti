@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.MeasureTheory.Measure.Continuity
+public import Mathlib.MeasureTheory.Measure.Trim
 
 /-!
 # Sierpiński's theorem for measures without atoms
@@ -27,6 +28,8 @@ finite value.
 * `MeasureTheory.NoAtoms.exists_subset_measure_le`: a measurable set of positive measure has
   measurable subsets of arbitrarily small positive measure.
 * `MeasureTheory.NoAtoms.exists_subset_measure_eq`: Sierpiński's theorem.
+* `MeasureTheory.NoAtoms.exists_subset_measure_eq_trim`: Sierpiński's theorem inside a
+  sub-σ-algebra on which the measure has no atoms.
 
 ## References
 
@@ -146,5 +149,16 @@ theorem exists_subset_measure_eq (hs : MeasurableSet s) {c : ℝ≥0∞} (hc : c
   obtain ⟨k, hk⟩ := ENNReal.exists_nat_mul_gt hv0.ne'
     (ENNReal.mul_ne_top (ENNReal.ofNat_ne_top (n := 2)) hctop)
   exact (hk.trans_le (hgrow k)).not_ge (by gcongr; exact (hinv k).2.2)
+
+omit [NoAtoms μ] in
+/-- **Sierpiński's theorem in a sub-σ-algebra.** If a measure has no atoms on a sub-σ-algebra `b`,
+then every `b`-measurable set `s` contains `b`-measurable subsets of each measure between `0` and
+`μ s`. -/
+theorem exists_subset_measure_eq_trim {b : MeasurableSpace α} (hb : b ≤ m0)
+    [NoAtoms (μ.trim hb)] (hs : MeasurableSet[b] s) {c : ℝ≥0∞} (hc : c ≤ μ s) :
+    ∃ t ⊆ s, MeasurableSet[b] t ∧ μ t = c := by
+  obtain ⟨t, hts, ht, hμt⟩ :=
+    exists_subset_measure_eq (μ := μ.trim hb) hs (hc.trans_eq (trim_measurableSet_eq hb hs).symm)
+  exact ⟨t, hts, ht, (trim_measurableSet_eq hb ht).symm.trans hμt⟩
 
 end MeasureTheory.NoAtoms
