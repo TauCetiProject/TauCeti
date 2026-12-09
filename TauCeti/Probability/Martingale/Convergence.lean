@@ -17,12 +17,15 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Order.Filter.AtTopBot.Group
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
 /-!
 # Martingale convergence theorems
 
-Lévy's downward theorem for conditional expectations along a decreasing filtration, and the `Lᵖ`
-forms of Lévy's upward and downward theorems for functions with values in a real Banach space.
+Lévy's downward theorem for conditional expectations along a decreasing filtration, the `Lᵖ`
+forms of Lévy's upward and downward theorems for functions with values in a real Banach space, and
+the almost everywhere form of Lévy's upward theorem for such functions on filtrations on whose
+levels the measure is σ-finite.
 
 This is the flagship of the reverse-martingale infrastructure: the finite-horizon reversal
 (`Martingale/Reverse.lean`), the pathwise crossing adapters (`Martingale/Crossings/`), the
@@ -49,6 +52,14 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   `f ∈ Lᵖ` with values in a real Banach space and `p < ∞`, `μ[f | ℱ n]` converges in `Lᵖ` to
   `μ[f | ⨆ n, ℱ n]`, upgrading Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`.
   Both `Lᵖ` forms reduce to the real `L¹` forms by approximating `f` with simple functions.
+- `tendsto_ae_condExp_iSup`: Lévy's upward theorem almost everywhere — for a filtration `ℱ` on
+  whose levels `μ` is σ-finite and every `f` with values in a real Banach space, `μ[f | ℱ n]`
+  converges almost everywhere to `μ[f | ⨆ n, ℱ n]`, upgrading Mathlib's real, finite-measure
+  `MeasureTheory.tendsto_ae_condExp`.
+- `tendsto_ae_condExp_of_tendsto`: the almost everywhere analogue of the reduction below — if
+  `μ[g | 𝔽 n] → μ[g | m]` almost everywhere for every real `g`, then the same holds for every `f`
+  with values in a real Banach space. Conditional Jensen bounds the error of a simple
+  approximation `g` by `μ[‖f - g‖ | 𝔽 n]`, to which the real hypothesis applies.
 - `MemLp.tendsto_eLpNorm_condExp_of_tendsto`: this common reduction, for any sequence of
   sub-σ-algebras `𝔽 n` and limit `m` — if `μ[g | 𝔽 n] → μ[g | m]` in `L¹` for every real `g`,
   then `μ[f | 𝔽 n] → μ[f | m]` in `Lᵖ` for every `f ∈ Lᵖ` with values in a real Banach space and
@@ -522,6 +533,136 @@ theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℕ
     Tendsto (fun n => eLpNorm (μ[f | ℱ n] - μ[f | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) :=
   hf.tendsto_eLpNorm_condExp_of_tendsto
     (fun g => MeasureTheory.tendsto_eLpNorm_condExp g) hp
+
+/-- Almost everywhere convergence of the conditional expectations of a simple function with values
+in a real Banach space, given that of the conditional expectations of every real function. -/
+private theorem tendsto_ae_condExp_simpleFunc_of_tendsto [IsFiniteMeasure μ]
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
+    (h_ae : ∀ g : Ω → ℝ, ∀ᵐ ω ∂μ, Tendsto (fun n => μ[g | 𝔽 n] ω) atTop (𝓝 (μ[g | m] ω)))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (g : @SimpleFunc Ω mΩ E) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n => μ[⇑g | 𝔽 n] ω) atTop (𝓝 (μ[⇑g | m] ω)) := by
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  induction g using SimpleFunc.induction with
+  | @const c s hs =>
+    -- The indicator of `s` with value `c` is the real indicator of `s` followed by the bounded
+    -- linear map `a ↦ a • c`, which commutes with conditional expectation.
+    set φ : Ω → ℝ := s.indicator fun _ => 1
+    set T : ℝ →L[ℝ] E := ContinuousLinearMap.toSpanSingleton ℝ c
+    have hφ : Integrable φ μ := (integrable_const 1).indicator hs
+    have hTφ : ⇑(SimpleFunc.piecewise s hs (SimpleFunc.const Ω c) (SimpleFunc.const Ω 0)) =
+        T ∘ φ := by
+      ext ω
+      by_cases hω : ω ∈ s <;> simp [φ, T, hω]
+    rw [hTφ]
+    filter_upwards [h_ae φ, ae_all_iff.2 fun n => T.comp_condExp_comm (m := 𝔽 n) hφ,
+      T.comp_condExp_comm (m := m) hφ] with ω hω hn hm
+    simp only [Function.comp_apply] at hn hm
+    simp only [← hn, ← hm]
+    exact (T.continuous.tendsto _).comp hω
+  | @add f g _ hf hg =>
+    have hfi := SimpleFunc.integrable_of_isFiniteMeasure (μ := μ) f
+    have hgi := SimpleFunc.integrable_of_isFiniteMeasure (μ := μ) g
+    rw [FunLike.coe_add]
+    filter_upwards [hf, hg, ae_all_iff.2 fun n => condExp_add hfi hgi (𝔽 n),
+      condExp_add hfi hgi m] with ω hfω hgω hn hm
+    simp only [hn, hm, Pi.add_apply]
+    exact hfω.add hgω
+
+/-- **Almost everywhere convergence of conditional expectations from the real case.** If, for every
+real function `g`, `μ[g | 𝔽 n]` converges almost everywhere to `μ[g | m]`, then the same holds for
+every function `f` with values in a real Banach space. This is the almost everywhere counterpart
+of `MeasureTheory.MemLp.tendsto_eLpNorm_condExp_of_tendsto`. -/
+theorem tendsto_ae_condExp_of_tendsto [IsFiniteMeasure μ]
+    {𝔽 : ℕ → MeasurableSpace Ω} {m : MeasurableSpace Ω}
+    (h_ae : ∀ g : Ω → ℝ, ∀ᵐ ω ∂μ, Tendsto (fun n => μ[g | 𝔽 n] ω) atTop (𝓝 (μ[g | m] ω)))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n => μ[f | 𝔽 n] ω) atTop (𝓝 (μ[f | m] ω)) := by
+  -- The local `m` would otherwise be found as the measurable structure of `Ω`.
+  let _ : MeasurableSpace Ω := mΩ
+  -- Without integrability every conditional expectation of `f` vanishes.
+  by_cases hfi : Integrable f μ
+  swap
+  · simp only [condExp_of_not_integrable hfi]
+    exact ae_of_all _ fun _ => tendsto_const_nhds
+  have hg (k : ℕ) : ∃ g : @SimpleFunc Ω mΩ E, eLpNorm (f - ⇑g) 1 μ < (k : ℝ≥0∞)⁻¹ :=
+    have ⟨g, hg, _⟩ := (memLp_one_iff_integrable.2 hfi).exists_simpleFunc_eLpNorm_sub_lt
+      ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top k))
+    ⟨g, hg⟩
+  -- Approximate `f` in `L¹` by simple functions `g k`. Conditional Jensen bounds
+  -- `‖μ[f | 𝔽 n] - μ[g k | 𝔽 n]‖` by `μ[‖f - g k‖ | 𝔽 n]`, which converges almost everywhere to
+  -- `μ[‖f - g k‖ | m]`; the latter tends to zero in `L¹`, hence almost everywhere along a
+  -- subsequence of the approximations.
+  choose g hg using hg
+  have hgi (k : ℕ) : Integrable (g k) μ := SimpleFunc.integrable_of_isFiniteMeasure _
+  set d : ℕ → Ω → ℝ := fun k ω => ‖f ω - g k ω‖
+  have hd : Tendsto (fun k => eLpNorm (μ[d k | m] - 0) 1 μ) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      ENNReal.tendsto_inv_nat_nhds_zero (fun _ => zero_le) fun k => ?_
+    rw [sub_zero]
+    refine (eLpNorm_condExp_le_eLpNorm _ le_rfl).trans ?_
+    exact (eLpNorm_norm (f - ⇑(g k))
+      (hfi.aestronglyMeasurable.sub (hgi k).aestronglyMeasurable)).le.trans (hg k).le
+  obtain ⟨ns, -, hns⟩ := (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hd).exists_seq_tendsto_ae
+  filter_upwards [hns, ae_all_iff.2 fun k => tendsto_ae_condExp_simpleFunc_of_tendsto h_ae (g k),
+    ae_all_iff.2 fun k => h_ae (d k),
+    ae_all_iff.2 fun k => ae_all_iff.2 fun n => condExp_sub hfi (hgi k) (𝔽 n),
+    ae_all_iff.2 fun k => condExp_sub hfi (hgi k) m,
+    ae_all_iff.2 fun k => ae_all_iff.2 fun n => norm_condExp_le (μ := μ) (m := 𝔽 n) (f - ⇑(g k)),
+    ae_all_iff.2 fun k => norm_condExp_le (μ := μ) (m := m) (f - ⇑(g k))]
+    with ω h0 hgk hdk hsubn hsub hnormn hnorm
+  simp only [Pi.zero_apply] at h0
+  refine Metric.tendsto_atTop.2 fun ε hε => ?_
+  obtain ⟨j, hj⟩ := (h0.eventually (gt_mem_nhds (by positivity : 0 < ε / 4))).exists
+  obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.1 (hgk (ns j)) (ε / 4) (by positivity)
+  obtain ⟨N₂, hN₂⟩ := Metric.tendsto_atTop.1 (hdk (ns j)) (ε / 4) (by positivity)
+  refine ⟨max N₁ N₂, fun n hn => ?_⟩
+  have h₁ := hN₁ n (le_of_max_le_left hn)
+  have h₂ := abs_lt.1 (Real.dist_eq _ _ ▸ hN₂ n (le_of_max_le_right hn))
+  -- Conditional Jensen bounds the distances to the conditional expectations of `g (ns j)`.
+  have h₃ : dist (μ[f | 𝔽 n] ω) (μ[⇑(g (ns j)) | 𝔽 n] ω) ≤ μ[d (ns j) | 𝔽 n] ω := by
+    rw [dist_eq_norm, ← Pi.sub_apply, ← hsubn]
+    exact hnormn (ns j) n
+  have h₄ : dist (μ[⇑(g (ns j)) | m] ω) (μ[f | m] ω) ≤ μ[d (ns j) | m] ω := by
+    rw [dist_comm, dist_eq_norm, ← Pi.sub_apply, ← hsub]
+    exact hnorm (ns j)
+  calc dist (μ[f | 𝔽 n] ω) (μ[f | m] ω)
+      ≤ dist (μ[f | 𝔽 n] ω) (μ[⇑(g (ns j)) | 𝔽 n] ω)
+        + dist (μ[⇑(g (ns j)) | 𝔽 n] ω) (μ[⇑(g (ns j)) | m] ω)
+        + dist (μ[⇑(g (ns j)) | m] ω) (μ[f | m] ω) := dist_triangle4 _ _ _ _
+    _ < ε := by linarith
+
+/-- **Lévy's upward theorem for Banach-valued functions, almost everywhere.** For a filtration `ℱ`
+on whose levels the measure is σ-finite and every function `f` with values in a real Banach space,
+`μ[f | ℱ n]` converges almost everywhere to `μ[f | ⨆ n, ℱ n]`. This upgrades Mathlib's
+`MeasureTheory.tendsto_ae_condExp` for real functions and finite measures. -/
+theorem tendsto_ae_condExp_iSup {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n => μ[f | ℱ n] ω) atTop (𝓝 (μ[f | ⨆ n, ℱ n] ω)) := by
+  by_cases hfi : Integrable f μ
+  swap
+  · simp only [condExp_of_not_integrable hfi]
+    exact ae_of_all _ fun _ => tendsto_const_nhds
+  have hle : ⨆ n, ℱ n ≤ mΩ := iSup_le ℱ.le
+  have : SigmaFinite (μ.trim hle) := sigmaFiniteTrim_mono hle (le_iSup ℱ 0)
+  -- Cover the space by `ℱ 0`-measurable sets of finite measure. On each of them, the conditional
+  -- expectations for `μ` are those for the finite restriction of `μ`.
+  set S := spanningSets (μ.trim (ℱ.le 0))
+  have hS (i : ℕ) : MeasurableSet[ℱ 0] (S i) := measurableSet_spanningSets _ i
+  suffices h : ∀ᵐ ω ∂μ.restrict (⋃ i, S i),
+      Tendsto (fun n => μ[f | ℱ n] ω) atTop (𝓝 (μ[f | ⨆ n, ℱ n] ω)) by
+    rwa [iUnion_spanningSets, Measure.restrict_univ] at h
+  refine (ae_restrict_iUnion_iff _ _).2 fun i => ?_
+  have : IsFiniteMeasure (μ.restrict (S i)) := by
+    rw [isFiniteMeasure_restrict, ← trim_measurableSet_eq (ℱ.le 0) (hS i)]
+    exact (measure_spanningSets_lt_top _ i).ne
+  filter_upwards [tendsto_ae_condExp_of_tendsto
+      (fun g => MeasureTheory.tendsto_ae_condExp (μ := μ.restrict (S i)) (ℱ := ℱ) g) f,
+    ae_all_iff.2 fun n =>
+      condExp_restrict_ae_eq_restrict (ℱ.le n) (ℱ.mono (Nat.zero_le n) _ (hS i)) hfi,
+    condExp_restrict_ae_eq_restrict hle (le_iSup ℱ 0 _ (hS i)) hfi] with ω hω hn hlim
+  simpa only [← hn, ← hlim] using hω
 
 /-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
 intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable

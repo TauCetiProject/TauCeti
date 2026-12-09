@@ -60,6 +60,8 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 * `TauCeti.MonoidalActionCategory.homMk_eq_homMk_iff`: when two translation arrows represent the
   same morphism.
 * `TauCeti.MonoidalActionCategory.homMk_comp_homMk`: composition of represented morphisms.
+* `TauCeti.MonoidalActionCategory.loc_homMk_eq_homMk_iff`: when two translation arrows represent
+  the same morphism of `S⁻¹X`, factor by factor.
 * `TauCeti.MonoidalActionCategory.translationHom_comp_inclusion_map`: every morphism is a
   translation morphism followed by the image of a morphism of `X`.
 * `TauCeti.MonoidalActionCategory.isEquivalence_inclusion`: the inclusion `X ⥤ ⟨S, X⟩` is an
@@ -245,6 +247,29 @@ lemma inclusion_map {x y : X} (f : x ⟶ y) :
     (inclusion S X).map f = homMk (x := ⟨x⟩) (y := ⟨y⟩) (𝟙_ S) ((λₗ x).hom ≫ f) :=
   rfl
 
+/-- The identity of `x` is the translation by the unit of the identity of `x.of`. -/
+lemma id_eq_inclusion_map (x : MonoidalActionCategory S X) :
+    𝟙 x = (inclusion S X).map (𝟙 x.of) :=
+  ((inclusion S X).map_id x.of).symm
+
+/-- The morphism represented by `φ : s ⊙ₗ x ⟶ y`, followed by the translation of `g : y ⟶ z` by
+the unit, is represented by `φ ≫ g`. -/
+@[reassoc (attr := simp)]
+lemma homMk_comp_inclusion_map {x : MonoidalActionCategory S X} {y z : X} (s : S)
+    (φ : s ⊙ₗ x.of ⟶ y) (g : y ⟶ z) :
+    homMk (y := ⟨y⟩) s φ ≫ (inclusion S X).map g = homMk (y := ⟨z⟩) s (φ ≫ g) :=
+  (homMk_comp_homMk s φ (𝟙_ S) ((λₗ y).hom ≫ g)).trans <|
+    (homMk_eq_homMk_iff _ _).2 ⟨λ_ s, by simp⟩
+
+/-- The translation of `g : x ⟶ y` by the unit, followed by the morphism represented by
+`φ : s ⊙ₗ y ⟶ z`, is represented by `s ⊴ₗ g ≫ φ`. -/
+@[reassoc (attr := simp)]
+lemma inclusion_map_comp_homMk {x y : X} {z : MonoidalActionCategory S X} (g : x ⟶ y) (s : S)
+    (φ : s ⊙ₗ y ⟶ z.of) :
+    (inclusion S X).map g ≫ homMk (x := ⟨y⟩) s φ = homMk (x := ⟨x⟩) s (s ⊴ₗ g ≫ φ) :=
+  (homMk_comp_homMk (𝟙_ S) ((λₗ x).hom ≫ g) s φ).trans <|
+    (homMk_eq_homMk_iff _ _).2 ⟨ρ_ s, by simp⟩
+
 /-- The translation morphism `x ⟶ s ⊙ₗ x` of the action category, represented by the identity
 of `s ⊙ₗ x`. -/
 def translationHom (s : S) (x : X) : (⟨x⟩ : MonoidalActionCategory S X) ⟶ ⟨s ⊙ₗ x⟩ :=
@@ -259,9 +284,8 @@ lemma translationHom_def (s : S) (x : X) :
 followed by the translation of `φ` by the unit. -/
 @[reassoc (attr := simp)]
 lemma translationHom_comp_inclusion_map (s : S) {x y : X} (φ : s ⊙ₗ x ⟶ y) :
-    translationHom s x ≫ (inclusion S X).map φ = homMk (x := ⟨x⟩) (y := ⟨y⟩) s φ :=
-  (homMk_comp_homMk s (𝟙 _) (𝟙_ S) ((λₗ (s ⊙ₗ x)).hom ≫ φ)).trans <|
-    (homMk_eq_homMk_iff _ _).2 ⟨λ_ s, by simp⟩
+    translationHom s x ≫ (inclusion S X).map φ = homMk (x := ⟨x⟩) (y := ⟨y⟩) s φ := by
+  rw [translationHom_def, homMk_comp_inclusion_map, Category.id_comp]
 
 section Groupoid
 
@@ -416,6 +440,16 @@ represented by `(t, φ.1)`. -/
 lemma locProj_map_homMk {x y : Loc S X} (t : S) (φ : t ⊙ₗ x.of ⟶ y.of) :
     (locProj S X).map (homMk t φ) = homMk (x := ⟨x.of.1⟩) (y := ⟨y.of.1⟩) t φ.1 :=
   congrArg (homMk t) (Category.id_comp φ.1)
+
+/-- Two translation arrows of `S⁻¹X` represent the same morphism exactly when an isomorphism
+`e : s ≅ t` carries one to the other in both factors. -/
+lemma loc_homMk_eq_homMk_iff {x y : Loc S X} {s t : S} (φ : s ⊙ₗ x.of ⟶ y.of)
+    (ψ : t ⊙ₗ x.of ⟶ y.of) :
+    homMk s φ = homMk t ψ ↔
+      ∃ e : s ≅ t, e.hom ▷ x.of.1 ≫ ψ.1 = φ.1 ∧ e.hom ⊵ₗ x.of.2 ≫ ψ.2 = φ.2 := by
+  rw [homMk_eq_homMk_iff]
+  exact exists_congr fun e ↦ ⟨fun h ↦ ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩,
+    fun h ↦ Prod.hom_ext h.1 h.2⟩
 
 variable (X) in
 /-- For an object `s` of `S`, the functor `X ⥤ S⁻¹X` sending `x` to `(s, x)` and a morphism to

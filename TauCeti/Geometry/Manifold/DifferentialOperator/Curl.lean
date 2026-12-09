@@ -219,7 +219,7 @@ theorem not_isSectionEllipticAt_curlSection [T2Space M] {x : M} (hx : I.IsInteri
     Module.nontrivial_of_finrank_eq_succ (n := 2) (by simpa using o.card_eq.symm)
   obtain ⟨ξ, hξ⟩ := exists_ne (0 : TangentSpace I x →L[ℝ] ℝ)
   have hne : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) ξ ≠ 0 :=
-    fun h0 ↦ hξ (ContinuousLinearMap.ext fun v ↦ by simpa using congr($h0 fun _ ↦ v))
+    mt (ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff _).1 hξ
   exact fun h ↦ hne ((h.sectionPrincipalSymbol_bijective hx hξ).injective (by
     rw [sectionPrincipalSymbol_curlSection_apply_self, map_zero]))
 
