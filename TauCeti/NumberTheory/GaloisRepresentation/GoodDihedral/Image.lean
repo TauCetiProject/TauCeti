@@ -38,9 +38,10 @@ and `t > max(Q(N/q²), 5, p)` is a prime dividing `q + 1`. Since `t` divides nei
 
 These are the first steps of Khare and Wintenberger's proof (Lemma 6.3(i)) that a locally
 good-dihedral residual representation has non-solvable image with projective image other than
-`A₅`. The rest of that proof, which uses Dickson's classification of finite subgroups of `PGL₂`
-over an algebraic closure of `𝔽_p` and the arithmetic of the quadratic fields unramified outside
-the ramification of `ρ`, is not done here.
+`A₅`. The rest of that proof uses Dickson's classification of finite subgroups of `PGL₂` over an
+algebraic closure of `𝔽_p` and the arithmetic of the quadratic fields unramified outside the
+ramification of `ρ`; its group-theoretic part is in
+`TauCeti.NumberTheory.GaloisRepresentation.GoodDihedral.Solvable`.
 
 ## Main statements
 
