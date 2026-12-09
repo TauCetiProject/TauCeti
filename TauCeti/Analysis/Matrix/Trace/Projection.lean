@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Trace estimates for changes of orthogonal projection
 
-The trace of a block diagonal matrix against a change of projection is quadratic in the
-projection displacement. For the trace of a product of two off-diagonal blocks, the change
-is bounded by the displacement times the sizes of the off-diagonal blocks that contribute.
-These dimension-independent bounds control the change of projection in the exponent of a
-compressed determinant.
+Against a matrix commuting with a projection, the trace of a change of projection is quadratic
+in the displacement; the trace of a product of two off-diagonal blocks moves by at most the
+displacement times the contributing blocks. These dimension-free bounds control the exponent
+of a compressed determinant when the projection moves.
 
-The application to principal minors of the reduced exponential is
+The estimates follow the conjugated-minor argument of
 `New.DiscreteSeries.exists_principalMinor_conj_reducedExp_eq_cexp` in
 `New/Appendix/DiscreteSeries/OneMinor.lean` of grh-lean (https://github.com/lsernau/grh-lean, at
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -31,16 +31,6 @@ open scoped Matrix.Norms.Frobenius
 namespace Matrix
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
-
-/-- If `P` is idempotent and commutes with `D`, the crossing block `P * X * (1 - P)` has zero
-trace against `D`. -/
-theorem trace_crossing_mul_eq_zero {R : Type*} [CommRing R] [DecidableEq n]
-    {P D : Matrix n n R} (X : Matrix n n R) (hP : IsIdempotentElem P) (hD : Commute P D) :
-    (P * X * (1 - P) * D).trace = 0 := by
-  have hzero : (1 - P) * D * P = 0 := by
-    rw [Matrix.mul_assoc, ← hD.eq, ← Matrix.mul_assoc, hP.one_sub_mul_self, Matrix.zero_mul]
-  rw [Matrix.mul_assoc (P * X), trace_mul_cycle]
-  simp only [hzero, Matrix.zero_mul, trace_zero]
 
 /-- If `D` commutes with the reference projection `P`, moving `P` to an idempotent
 `Q` changes `tr(PD)` by at most `‖D‖ ‖Q - P‖²`, in the Frobenius norm. -/
@@ -67,10 +57,11 @@ theorem norm_trace_sub_mul_le_of_commute (P Q D : Matrix n n 𝕜)
     rw [hu, hEP, hE]
     dsimp [E]
     noncomm_ring
-  have hz₁ := trace_crossing_mul_eq_zero Q hP.isIdempotentElem hD
+  have hz₁ := trace_mul_mul_one_sub_mul_eq_zero Q hP.isIdempotentElem hD
   have hz₂ : ((1 - P) * Q * P * D).trace = 0 := by
     simpa only [sub_sub_cancel] using
-      trace_crossing_mul_eq_zero Q hP.isIdempotentElem.one_sub ((Commute.one_left D).sub_left hD)
+      trace_mul_mul_one_sub_mul_eq_zero Q hP.isIdempotentElem.one_sub
+        ((Commute.one_left D).sub_left hD)
   have ht : (E * D).trace = -(E * (E * ((U : Matrix n n 𝕜) * D))).trace := by
     conv_lhs => rw [hsplit]
     simp only [add_mul, neg_mul, trace_add, trace_neg, hz₁, hz₂, add_zero]
@@ -88,8 +79,8 @@ theorem norm_trace_sub_mul_le_of_commute (P Q D : Matrix n n 𝕜)
 
 variable [DecidableEq n]
 
-/-- Moving the cut in a quadratic crossing trace has an error controlled by the
-projection displacement and the two commutators. All matrix norms are Frobenius norms. -/
+/-- For star projections `P` and `Q`, `tr(Q A (1 - Q) B) - tr(P A (1 - P) B)` has norm at most
+`2 ‖Q - P‖ (‖A‖ ‖⁅Q, B⁆‖ + ‖⁅P, A⁆‖ ‖B‖)`, all matrix norms being Frobenius norms. -/
 theorem norm_trace_crossing_sub_le (P Q A B : Matrix n n 𝕜)
     (hP : IsStarProjection P) (hQ : IsStarProjection Q) :
     ‖(Q * A * (1 - Q) * B).trace - (P * A * (1 - P) * B).trace‖ ≤
@@ -120,12 +111,10 @@ theorem norm_trace_crossing_sub_le (P Q A B : Matrix n n 𝕜)
     _ ≤ ‖((X Q - X P) * Y Q).trace‖ + ‖(X P * (Y Q - Y P)).trace‖ := norm_add_le _ _
     _ ≤ ‖X Q - X P‖ * ‖Y Q‖ + ‖X P‖ * ‖Y Q - Y P‖ := by
       gcongr <;> apply norm_trace_mul_le_frobenius_norm_mul
-    _ ≤ (2 * ‖Q - P‖ * ‖A‖) * ‖⁅Q, B⁆‖ + ‖⁅P, A⁆‖ * (2 * ‖Q - P‖ * ‖B‖) :=
-      add_le_add
-        (mul_le_mul (frobenius_norm_mul_one_sub_sub_le P Q A hP hQ) hY
-          (norm_nonneg _) (by positivity))
-        (mul_le_mul (frobenius_norm_mul_one_sub_le_norm_lie P A hP) hdY
-          (norm_nonneg _) (norm_nonneg _))
+    _ ≤ (2 * ‖Q - P‖ * ‖A‖) * ‖⁅Q, B⁆‖ + ‖⁅P, A⁆‖ * (2 * ‖Q - P‖ * ‖B‖) := by
+      gcongr
+      exacts [frobenius_norm_mul_one_sub_sub_le P Q A hP hQ,
+        frobenius_norm_mul_one_sub_le_norm_lie P A hP]
     _ = _ := by ring
 
 /-- If both matrices have Frobenius norm at most `δ` and their commutators with `P`
@@ -136,12 +125,9 @@ theorem norm_trace_crossing_sub_le_of_le (P Q A B : Matrix n n 𝕜)
     (hA : ‖A‖ ≤ δ) (hB : ‖B‖ ≤ δ) (hPA : ‖⁅P, A⁆‖ ≤ ζ) (hPB : ‖⁅P, B⁆‖ ≤ ζ) :
     ‖(Q * A * (1 - Q) * B).trace - (P * A * (1 - P) * B).trace‖ ≤
       4 * δ * ‖Q - P‖ * (ζ + δ * ‖Q - P‖) := by
-  have hcomm : ‖⁅Q, B⁆‖ ≤ ζ + 2 * ‖Q - P‖ * δ := by
-    calc
-      _ ≤ ‖⁅P, B⁆‖ + ‖⁅Q, B⁆ - ⁅P, B⁆‖ := norm_le_norm_add_norm_sub' _ _
-      _ ≤ ζ + 2 * ‖Q - P‖ * δ := by
-        gcongr
-        exact (frobenius_norm_lie_sub_lie_le P Q B).trans (by gcongr)
+  have hcomm : ‖⁅Q, B⁆‖ ≤ ζ + 2 * ‖Q - P‖ * δ :=
+    (norm_le_norm_add_norm_sub' _ ⁅P, B⁆).trans <| add_le_add hPB <|
+      (frobenius_norm_lie_sub_lie_le P Q B).trans (by gcongr)
   have hδ : 0 ≤ δ := (norm_nonneg A).trans hA
   have hζ : 0 ≤ ζ := (norm_nonneg _).trans hPA
   refine (norm_trace_crossing_sub_le P Q A B hP hQ).trans ?_

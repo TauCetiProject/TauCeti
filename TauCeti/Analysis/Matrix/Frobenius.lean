@@ -81,6 +81,8 @@ and the inner product together.
   the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
   at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
 * `Matrix.frobenius_norm_lie_sub_lie_le` — `‖⁅Q, B⁆ - ⁅P, B⁆‖ ≤ 2 ‖Q - P‖ ‖B‖`.
+  (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
+  @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
   norm, over any seminormed ring.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
@@ -768,8 +770,8 @@ theorem _root_.IsStarProjection.frobenius_norm_sub_mul_sq_le {P : Matrix m m �
   gcongr
   exact hP.frobenius_norm_mul_le_left _
 
-/-- A crossing block of an orthogonal projection has Frobenius norm at most that of
-its commutator with the matrix. -/
+/-- For a star projection `P`, the off-diagonal block `P * A * (1 - P)` has Frobenius norm at
+most `‖⁅P, A⁆‖`. -/
 theorem frobenius_norm_mul_one_sub_le_norm_lie [DecidableEq n] (P A : Matrix n n 𝕜)
     (hP : IsStarProjection P) :
     ‖P * A * (1 - P)‖ ≤ ‖⁅P, A⁆‖ := by
@@ -778,8 +780,8 @@ theorem frobenius_norm_mul_one_sub_le_norm_lie [DecidableEq n] (P A : Matrix n n
   rw [← h]
   exact hP.frobenius_norm_mul_le_left _
 
-/-- The difference of crossing blocks is bounded by twice the projection displacement
-times the Frobenius norm of the matrix. -/
+/-- For star projections `P` and `Q`, the off-diagonal blocks `Q * A * (1 - Q)` and
+`P * A * (1 - P)` differ by at most `2 ‖Q - P‖ ‖A‖` in the Frobenius norm. -/
 theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n 𝕜)
     (hP : IsStarProjection P) (hQ : IsStarProjection Q) :
     ‖Q * A * (1 - Q) - P * A * (1 - P)‖ ≤ 2 * ‖Q - P‖ * ‖A‖ := by
@@ -798,7 +800,8 @@ theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n �
 
 /-- Moving the left argument of a commutator from `P` to `Q` changes it by at most
 `2 ‖Q - P‖ ‖B‖` in the Frobenius norm. -/
-theorem frobenius_norm_lie_sub_lie_le (P Q B : Matrix n n 𝕜) :
+theorem frobenius_norm_lie_sub_lie_le {K : Type*} [NonUnitalSeminormedRing K]
+    (P Q B : Matrix n n K) :
     ‖⁅Q, B⁆ - ⁅P, B⁆‖ ≤ 2 * ‖Q - P‖ * ‖B‖ := by
   have heq : ⁅Q, B⁆ - ⁅P, B⁆ = (Q - P) * B - B * (Q - P) := by
     simp only [Ring.lie_def]
@@ -807,7 +810,7 @@ theorem frobenius_norm_lie_sub_lie_le (P Q B : Matrix n n 𝕜) :
   calc
     _ ≤ ‖(Q - P) * B‖ + ‖B * (Q - P)‖ := norm_sub_le _ _
     _ ≤ ‖Q - P‖ * ‖B‖ + ‖B‖ * ‖Q - P‖ :=
-      add_le_add (frobenius_norm_mul _ _) (frobenius_norm_mul _ _)
+      add_le_add (frobenius_norm_mul_le _ _) (frobenius_norm_mul_le _ _)
     _ = _ := by ring
 
 /-- The trace of a product is bounded by the product of the Frobenius norms of the factors, over
