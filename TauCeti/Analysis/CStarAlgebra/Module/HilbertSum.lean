@@ -432,9 +432,12 @@ theorem adjoint_single_comp_single_of_ne {i j : ι} (h : i ≠ j) :
   simp [Pi.single_eq_of_ne h.symm]
 
 /-- The inclusion of a summand preserves norms. -/
-@[simp] theorem norm_single (i : ι) (x : E i) : ‖single A E i x‖ = ‖x‖ := by
-  rw [norm_eq_sqrt_norm_inner_self (A := A), norm_eq_sqrt_norm_inner_self (A := A) (x := x)]
-  simp
+@[simp] theorem norm_single (i : ι) (x : E i) : ‖single A E i x‖ = ‖x‖ :=
+  AdjointableMap.norm_map_of_adjoint_comp_self_eq_id (adjoint_single_comp_single i) x
+
+/-- The inclusion of a summand is a metric isometry. -/
+theorem isometry_single (i : ι) : Isometry (single A E i) :=
+  AdjointableMap.isometry_of_adjoint_comp_self_eq_id (adjoint_single_comp_single i)
 
 /-- Every element of the Hilbert direct sum is the sum of its coordinates, included through the
 summands. Density of the finitely supported families follows: see
