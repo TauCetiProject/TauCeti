@@ -13,8 +13,8 @@ import Mathlib.Topology.MetricSpace.IsometricSMul
 # The concentration function of a real law
 
 For a probability measure `ν` on `ℝ` and a real radius `δ`, the concentration function
-`Q(ν, δ) = sup_u ν((u - δ, u + δ))`, also called the Lévy concentration function, is the largest
-mass of a strict interval of radius `δ`.
+`Q(ν, δ) = sup_u ν((u - δ, u + δ))`, also called the Lévy concentration function, is the
+supremum of the masses of the strict intervals of radius `δ`.
 The intervals are open and `δ` is the radius, not the length. For `δ ≤ 0` every interval is
 empty, so `Q(ν, δ) = 0`.
 
