@@ -411,9 +411,7 @@ theorem exists_binary_doob_counterexample (p : ℝ) (hp : 1 < p) (C : ℝ≥0)
   have hgN : volume[h | dyadicFiltration (2 ^ (m * K))] = h := by
     have hmeas : StronglyMeasurable[dyadicFiltration (2 ^ (m * K))] h := by
       rw [dyadicFiltration_two_pow_eq_comap, pow_mul, ← hM]
-      exact (StronglyMeasurable.of_discrete
-        (f := fun n => extremalValue K ρ lam (leadLength M K n))).comp_measurable
-          (comap_measurable _)
+      exact stronglyMeasurable_comp_cellIdx _ fun n => extremalValue K ρ lam (leadLength M K n)
     exact condExp_of_stronglyMeasurable (dyadicFiltration.le _) hmeas hint
   have hnn := extremalValue_nonneg K hρ.le hlam0.le
   have hmemLp : MemLp h (.ofReal p) volume := by

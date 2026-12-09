@@ -42,11 +42,9 @@ theorem condExp_comap_cellIdx_comp_cellIdx_mul_ae_eq {E : Type*} [NormedAddCommG
     volume[fun x => F (cellIdx (m * n) x) | MeasurableSpace.comap (cellIdx m) ⊤] =ᵐ[volume]
       fun x => (n : ℝ)⁻¹ • ∑ j ∈ Finset.range n, F (cellIdx m x * n + j) := by
   set G : ℕ → E := fun i => (n : ℝ)⁻¹ • ∑ j ∈ Finset.range n, F (i * n + j)
-  have hmeas : StronglyMeasurable[MeasurableSpace.comap (cellIdx m) ⊤] fun x => G (cellIdx m x) :=
-    (StronglyMeasurable.of_discrete (f := G)).comp_measurable (comap_measurable _)
   refine (MeasureTheory.ae_eq_condExp_of_forall_setIntegral_fiber_eq measurable_cellIdx
     (integrable_comp_cellIdx _ F) (integrable_comp_cellIdx _ G)
-    hmeas.aestronglyMeasurable fun i => ?_).symm
+    (stronglyMeasurable_comp_cellIdx m G).aestronglyMeasurable fun i => ?_).symm
   -- Both set integrals over the cell `i` are integrals of functions of a cell index.
   have hG : (cellIdx m ⁻¹' {i}).indicator (fun x => G (cellIdx m x)) =
       fun x => (fun k => if k = i then G k else 0) (cellIdx m x) := by
