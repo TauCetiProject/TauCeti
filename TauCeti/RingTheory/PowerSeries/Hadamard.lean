@@ -38,12 +38,14 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
 
 * `PowerSeries.hadamard_comm`, `PowerSeries.hadamard_assoc`, `PowerSeries.mk_one_hadamard`:
   the Hadamard product is commutative and associative with identity `mk 1`.
-* `PowerSeries.one_hadamard`, `PowerSeries.monomial_hadamard`: the constant series `1` keeps only
-  the constant coefficient, and a monomial picks out one coefficient (with the right-hand forms
-  `PowerSeries.hadamard_one`, `PowerSeries.hadamard_monomial`).
+* `PowerSeries.one_hadamard`, `PowerSeries.C_hadamard`, `PowerSeries.monomial_hadamard`,
+  `PowerSeries.X_hadamard`: constant series keep only the constant coefficient, and a monomial
+  picks out one coefficient (with the right-hand forms `PowerSeries.hadamard_one`,
+  `PowerSeries.hadamard_C`, `PowerSeries.hadamard_monomial`, `PowerSeries.hadamard_X`).
 * `PowerSeries.mk_pow_hadamard`, `PowerSeries.mk_natCast_hadamard`: rescaling and the Euler
   operator as Hadamard products.
-* `PowerSeries.map_hadamard`: coefficient ring homomorphisms commute with Hadamard products.
+* `PowerSeries.map_hadamard`, `MvPowerSeries.map_diagonal`: coefficient ring homomorphisms commute
+  with Hadamard products and diagonals.
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
   as soon as there is a variable, and the diagonal in one variable is the identity.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
@@ -147,6 +149,30 @@ theorem hadamard_monomial (n : ℕ) (a : R) (f : R⟦X⟧) :
     hadamard f (monomial n a) = monomial n (coeff n f * a) := by
   ext k; by_cases h : k = n <;> simp [coeff_monomial, h]
 
+/-- The Hadamard product with a constant series `C a` keeps only the constant coefficient. -/
+@[simp]
+theorem C_hadamard (a : R) (f : R⟦X⟧) : hadamard (C a) f = C (a * constantCoeff f) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn <;> simp [coeff_C, *]
+
+/-- The Hadamard product with a constant series `C a` keeps only the constant coefficient, on the
+right as on the left. -/
+@[simp]
+theorem hadamard_C (a : R) (f : R⟦X⟧) : hadamard f (C a) = C (constantCoeff f * a) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn <;> simp [coeff_C, *]
+
+/-- The Hadamard product with `X` picks out the coefficient of `X`. -/
+@[simp]
+theorem X_hadamard (f : R⟦X⟧) : hadamard X f = monomial 1 (coeff 1 f) := by
+  ext k; by_cases h : k = 1 <;> simp [coeff_X, coeff_monomial, h]
+
+/-- The Hadamard product with `X` picks out the coefficient of `X`, on the right as on the
+left. -/
+@[simp]
+theorem hadamard_X (f : R⟦X⟧) : hadamard f X = monomial 1 (coeff 1 f) := by
+  ext k; by_cases h : k = 1 <;> simp [coeff_X, coeff_monomial, h]
+
 /-- Ring homomorphisms of the coefficients commute with Hadamard products. -/
 @[simp]
 theorem map_hadamard {S : Type*} [Semiring S] (φ : R →+* S) (f g : R⟦X⟧) :
@@ -187,6 +213,19 @@ theorem mk_natCast_hadamard (f : R⟦X⟧) :
     hadamard (mk fun n ↦ (n : R)) f = X * d⁄dX f := by
   ext n; cases n <;> simp [coeff_derivative, mul_comm]
 
+/-- The Hadamard product with the geometric series `∑ cⁿ Xⁿ` is the rescaling `f(c X)`, on the
+right as on the left. -/
+@[simp]
+theorem hadamard_mk_pow (c : R) (f : R⟦X⟧) : hadamard f (mk (c ^ ·)) = rescale c f := by
+  rw [hadamard_comm, mk_pow_hadamard]
+
+/-- The Hadamard product with `∑ n Xⁿ` is the Euler operator `X d/dX`, on the right as on the
+left. -/
+@[simp]
+theorem hadamard_mk_natCast (f : R⟦X⟧) :
+    hadamard f (mk fun n ↦ (n : R)) = X * d⁄dX f := by
+  rw [hadamard_comm, mk_natCast_hadamard]
+
 end CommSemiring
 
 end Hadamard
@@ -214,17 +253,34 @@ theorem coeff_diagonal (F : MvPowerSeries σ R) (n : ℕ) :
     PowerSeries.coeff n (diagonal F) = coeff (∑ i, Finsupp.single i n) F :=
   PowerSeries.coeff_mk _ _
 
+@[simp]
+theorem diagonal_zero : diagonal (0 : MvPowerSeries σ R) = 0 := by
+  ext n; simp
+
+theorem diagonal_add (F G : MvPowerSeries σ R) : diagonal (F + G) = diagonal F + diagonal G := by
+  ext n; simp
+
+@[simp]
+theorem diagonal_smul (c : R) (F : MvPowerSeries σ R) : diagonal (c • F) = c • diagonal F := by
+  ext n; simp
+
 /-- The diagonal as an `R`-linear map. -/
 def diagonalLinearMap : MvPowerSeries σ R →ₗ[R] R⟦X⟧ where
   toFun := diagonal
-  map_add' F G := by ext n; simp
-  map_smul' c F := by ext n; simp
+  map_add' := diagonal_add
+  map_smul' := diagonal_smul
 
 /-- The bundled linear map `diagonalLinearMap` computes the diagonal. -/
 @[simp]
 theorem diagonalLinearMap_apply (F : MvPowerSeries σ R) :
     diagonalLinearMap F = diagonal F :=
   (rfl)
+
+/-- Ring homomorphisms of the coefficients commute with diagonals. -/
+@[simp]
+theorem map_diagonal {S : Type*} [Semiring S] (φ : R →+* S) (F : MvPowerSeries σ R) :
+    PowerSeries.map φ (diagonal F) = diagonal (map φ F) := by
+  ext n; simp
 
 /-- The diagonal of `1` is `1` as soon as there is a variable. (Without variables, every
 multi-index is diagonal and the diagonal of `1` is `mk 1 = (1 - X)⁻¹`.) -/
