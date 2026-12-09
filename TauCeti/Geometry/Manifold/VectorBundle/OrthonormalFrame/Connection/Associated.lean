@@ -33,10 +33,11 @@ for every section `σ` of `Fr(E) ×_{O(V)} V` differentiable at `x`
 (`associatedLinearIsometryEquiv_covariantDerivative_orthonormalFrameConnectionForm`, in the
 namespace `CovariantDerivative`), equivalently `∇^ω_X (Φ⁻¹ τ) = Φ⁻¹ (∇_X τ)` for every
 section `τ` of `E` differentiable at `x`
-(`CovariantDerivative.covariantDerivative_orthonormalFrameConnectionForm_symm`). So the
-connection on `E` is recovered from its connection form on the orthonormal frame bundle. Applied to
-the Levi-Civita connection of a Riemannian manifold, which is metric-compatible, this says that the
-Levi-Civita connection is the connection induced by the Levi-Civita connection form.
+(`covariantDerivative_orthonormalFrameConnectionForm_associatedLinearIsometryEquiv_symm`, in the
+namespace `CovariantDerivative`). So the connection on `E` is recovered from its connection form
+on the orthonormal frame bundle. Applied to the Levi-Civita connection of a Riemannian manifold,
+which is metric-compatible, this says that the Levi-Civita connection is the connection induced by
+the Levi-Civita connection form.
 
 **Proof.** Near `x`, read a section `τ` of `E` in a smooth local orthonormal frame `s`, the
 Gram–Schmidt frame of the chart at `x`, as `τ = s · u` with `u = s⁻¹ τ : B → V`. Then
@@ -51,8 +52,9 @@ is that of the skew-adjoint endomorphisms (`TauCeti.fundamentalLinearMap_unitary
 
 ## Main results
 
-* `CovariantDerivative.covariantDerivative_orthonormalFrameConnectionForm_symm`: the connection
-  induced on `Fr(E) ×_{O(V)} V` by the connection form of `∇` is `∇`, read on sections of `E`.
+* `covariantDerivative_orthonormalFrameConnectionForm_associatedLinearIsometryEquiv_symm` (in the
+  namespace `CovariantDerivative`): the connection induced on `Fr(E) ×_{O(V)} V` by the
+  connection form of `∇` is `∇`, read on sections of `E`.
 * `associatedLinearIsometryEquiv_covariantDerivative_orthonormalFrameConnectionForm` (in the
   namespace `CovariantDerivative`): the same, read on sections of the associated bundle.
 
@@ -95,8 +97,9 @@ variable (V) in
 orthonormal frame bundle with those of `E`, `[φ, v] ↦ φ v`. For a section `τ` of `E` differentiable
 at `x`, the covariant derivative that the connection form of `∇` induces on `Fr(E) ×_{O(V)} V`
 satisfies `∇^ω_X (Φ⁻¹ τ) = Φ⁻¹ (∇_X τ)` at `x`. -/
-theorem covariantDerivative_orthonormalFrameConnectionForm_symm (hcov : cov.IsMetricCompatible)
-    {τ : ∀ y, E y} {x : B} (hτ : MDiffAt (T% τ) x) (X : TangentSpace IB x) :
+theorem covariantDerivative_orthonormalFrameConnectionForm_associatedLinearIsometryEquiv_symm
+    (hcov : cov.IsMetricCompatible) {τ : ∀ y, E y} {x : B} (hτ : MDiffAt (T% τ) x)
+    (X : TangentSpace IB x) :
     AssociatedBundle.covariantDerivative (cov.orthonormalFrameConnectionForm V hcov)
         (fun y ↦ (associatedLinearIsometryEquiv ℝ F E V y).symm (τ y)) x X =
       (associatedLinearIsometryEquiv ℝ F E V x).symm (cov τ x X) := by
@@ -158,7 +161,9 @@ theorem associatedLinearIsometryEquiv_covariantDerivative_orthonormalFrameConnec
       (by simp)).comp x hσ
     simp only [Function.comp_def, associatedBundleDiffeomorph_apply] at h
     exact h
-  have h := cov.covariantDerivative_orthonormalFrameConnectionForm_symm V hcov hτ X
+  have h :=
+    cov.covariantDerivative_orthonormalFrameConnectionForm_associatedLinearIsometryEquiv_symm V
+      hcov hτ X
   simp only [LinearIsometryEquiv.symm_apply_apply] at h
   rw [h, LinearIsometryEquiv.apply_symm_apply]
 
