@@ -297,6 +297,12 @@ end Basic
 
 section WellPosedness
 
+/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+private theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E]
+    [SeminormedAddGroup F] {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖)
+    (hy : y = 0) : x = 0 :=
+  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
+
 variable {𝕜 V Q : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
 
@@ -316,15 +322,9 @@ theorem existsUnique_isDiscreteMixedSolution_of_infSup (A : V →L[𝕜] StrongD
   -- The two inf-sup conditions give the injectivity hypotheses of the uniqueness theorem.
   have hA' : ∀ w ∈ discreteKernel B Vh Qh,
       (∀ v ∈ discreteKernel B Vh Qh, A w v = 0) → w = 0 := fun w hw h ↦ by
-    have h0 : (A w).comp (discreteKernel B Vh Qh).subtypeL = 0 := by ext v; exact h v v.property
-    have := hA ⟨w, hw⟩
-    rw [h0, norm_zero] at this
-    simpa using norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right this hαh)
+    simpa using eq_zero_of_mul_norm_le_norm hαh (hA ⟨w, hw⟩) (by ext v; exact h v v.property)
   have hB' : ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := fun q hq h ↦ by
-    have h0 : (B.flip q).comp Vh.subtypeL = 0 := by ext v; exact h v v.property
-    have := hB ⟨q, hq⟩
-    rw [h0, norm_zero] at this
-    simpa using norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right this hβh)
+    simpa using eq_zero_of_mul_norm_le_norm hβh (hB ⟨q, hq⟩) (by ext v; exact h v v.property)
   -- The discrete operator `(u, p) ↦ (a(u, ·) + b(·, p), b(u, ·))` from `V_h × Q_h` to
   -- `V_h⋆ × Q_h⋆` is injective, hence onto, since both sides have the same dimension.
   let L : (Vh × Qh) →ₗ[𝕜] StrongDual 𝕜 Vh × StrongDual 𝕜 Qh :=
