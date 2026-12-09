@@ -126,6 +126,11 @@ private theorem tendsto_add_ofReal_div_two_nhdsNE (z₀ : ℂ) :
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
     simpa using hr.ne'
 
+/-- For small `r > 0`, `r ^ 2` is less than any given `a > 0`. -/
+private theorem eventually_sq_lt_nhdsGT {a : ℝ} (ha : 0 < a) : ∀ᶠ r in 𝓝[>] 0, r ^ 2 < a :=
+  (((continuous_pow 2).tendsto' 0 0 (zero_pow two_ne_zero)).mono_left
+    nhdsWithin_le_nhds).eventually (gt_mem_nhds ha)
+
 /-- If the centre `s` is within `r / 4` of `z₀` and `2a ≤ r / 4`, the point `z₀ + r / 2` lies in
 the annulus `2a ≤ |w - s| ≤ 3r / 4`. -/
 private theorem le_norm_add_ofReal_div_two_sub_and_le {z₀ s : ℂ} {r a : ℝ} (hr : 0 ≤ r)
@@ -342,7 +347,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_
     hω.exists_pos_forall_eventually_setIntegral_annulus_lt J₀ hJ₀ he he_inj hc hJc
   refine ⟨δ, hδ, fun ι l u U s ε ρ z₀ f p hε hρ hU hu hhol hAU hE hin hout hs hf hp ↦
     forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) hε hs hf hp fun ε' hε' ↦ ?_⟩
+      (MDifferentiable.continuous he) hε hs hf hp fun ε' hε' ↦ ?_⟩
   obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus J₀ hJ₀ he he_inj hc hJc hε'
   filter_upwards [hneck hε hρ hU hu hhol hAU hE hin hout δ₁ hδ₁, eventually_ge_atTop 1]
     with R hR hR1
@@ -397,7 +402,7 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale
     hω.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_nhdsNE J₀ hJ₀ he he_inj hc hJc
   exact ⟨δ, hδ, fun ι l _ u U s ε ρ z₀ f p g q hε hρ hU hu hhol hAU hE hin hout hs hf hp hg hq ↦
     eq_of_forall_eventually_dist_lt_annulus
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj hε
+      (MDifferentiable.continuous he) he_inj hε
       (hneck hε hρ hU hu hhol hAU hE hin hout hs hf hp) hg hq⟩
 
 /-! ### Floer solutions with domain-dependent data -/
@@ -466,9 +471,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
       field_simp
     nlinarith
   filter_upwards [hin η' hη'0, eventually_ge_atTop 1] with R hR hR1
-  have hsq : Tendsto (fun r : ℝ ↦ r ^ 2) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_pow 2).tendsto' 0 0 (zero_pow two_ne_zero)).mono_left nhdsWithin_le_nhds
-  filter_upwards [hout η' hη'0, Ioo_mem_nhdsGT hρ, hsq.eventually (gt_mem_nhds (lt_min hη'0 hδ))]
+  filter_upwards [hout η' hη'0, Ioo_mem_nhdsGT hρ, eventually_sq_lt_nhdsGT (lt_min hη'0 hδ)]
     with r hr hrρ hr2
   filter_upwards [hR, hr, hΩ, hΩD, hu, hfl, hAΩ, hE, hε self_mem_nhdsWithin,
     eventually_mul_le_of_tendsto_nhdsGT hε R hrρ.1]
@@ -537,14 +540,12 @@ theorem IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto_
       hJt hc hJc hBs hBt
   refine ⟨δ, hδ, fun ι l u Ω s ε ρ z₀ f p hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp ↦
     forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) hε hs hf hp fun ε' hε' ↦ ?_⟩
+      (MDifferentiable.continuous he) hε hs hf hp fun ε' hε' ↦ ?_⟩
   obtain ⟨δ₁, hδ₁, hsmall⟩ := hω.exists_pos_forall_dist_lt_annulus_of_floer he he_inj hV hD hDV
     hJ hXs hXt hJt hc hJc hBs hBt hε'
   filter_upwards [hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout δ₁ hδ₁, eventually_ge_atTop 1]
     with R hR hR1
-  have hsq : Tendsto (fun r : ℝ ↦ r ^ 2) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_pow 2).tendsto' 0 0 (zero_pow two_ne_zero)).mono_left nhdsWithin_le_nhds
-  filter_upwards [hR, Ioo_mem_nhdsGT hρ, hsq.eventually (gt_mem_nhds (by positivity : 0 < 4 * δ₁))]
+  filter_upwards [hR, Ioo_mem_nhdsGT hρ, eventually_sq_lt_nhdsGT (by positivity : 0 < 4 * δ₁)]
     with r hr hrρ hr2
   filter_upwards [hr, hΩ, hΩD, hu, hfl, hAΩ, hε self_mem_nhdsWithin]
     with n hn hΩn hΩDn hun hfln hAΩn (hεn : 0 < ε n) w₁ hw₁ w₂ hw₂
@@ -603,7 +604,7 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_tendsto_rescale_of_floer
       hJ hXs hXt hJt hc hJc hBs hBt
   exact ⟨δ, hδ, fun ι l _ u Ω s ε ρ z₀ f p g q hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp hg hq ↦
     eq_of_forall_eventually_dist_lt_annulus
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj hε
+      (MDifferentiable.continuous he) he_inj hε
       (hneck hε hρ hΩ hΩD hu hfl hAΩ hE hin hout hs hf hp) hg hq⟩
 
 end Floer
