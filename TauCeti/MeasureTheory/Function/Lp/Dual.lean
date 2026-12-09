@@ -80,7 +80,8 @@ space `Lᵠ` is separable, so the sequential Banach–Alaoglu theorem gives ever
 of coefficients that is only bounded, such as the zero-order coefficients of a family of elliptic
 operators, is made to converge. Testing against indicators of sets of finite measure shows that
 weak-* limits keep almost everywhere bounds (`MeasureTheory.Lp.ae_le_of_tendsto_integral_mul`,
-`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
+`MeasureTheory.Lp.ae_ge_of_tendsto_integral_mul`,
+`MeasureTheory.Lp.ae_abs_le_of_tendsto_integral_mul`), and Hölder's inequality shows that a bounded
 weak-* convergent sequence paired with a strongly convergent one converges
 (`MeasureTheory.Lp.tendsto_integral_mul_of_tendsto_eLpNorm_sub`).
 
@@ -599,6 +600,22 @@ theorem tendsto_setIntegral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter 
           rw [Measure.restrict_apply_univ]
           gcongr
           exact Measure.restrict_le_self
+
+omit [Fact (1 ≤ q)] [p.HolderConjugate q] in
+open Filter in
+/-- **Weak-* limits keep bounds on the absolute value.** On a σ-finite measure space, if
+`|u n| ≤ κ` almost everywhere for every `n` and `∫ u n ψ → ∫ H ψ` for every `ψ ∈ Lᵠ`, then
+`|H| ≤ κ` almost everywhere. -/
+theorem ae_abs_le_of_tendsto_integral_mul {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → α → ℝ}
+    (hu : ∀ n, MemLp (u n) p μ) {H : α → ℝ} (hH : MemLp H p μ)
+    (hlim : ∀ ψ : Lp ℝ q μ, Tendsto (fun n => ∫ x, u n x * ψ x ∂μ) l
+      (nhds (∫ x, H x * ψ x ∂μ)))
+    {κ : ℝ} (hκ : ∀ n, ∀ᵐ x ∂μ, |u n x| ≤ κ) : ∀ᵐ x ∂μ, |H x| ≤ κ := by
+  filter_upwards [ae_le_of_tendsto_integral_mul hu hH hlim fun n => (hκ n).mono fun _ hx =>
+      le_of_abs_le hx,
+    ae_ge_of_tendsto_integral_mul hu hH hlim fun n => (hκ n).mono fun _ hx =>
+      neg_le_of_abs_le hx] with x h₁ h₂
+  exact abs_le.2 ⟨h₂, h₁⟩
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a
