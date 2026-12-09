@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 public import Mathlib.Data.Finset.Sort
