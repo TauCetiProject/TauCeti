@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
-import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
+import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
 
 /-!
-# Continuation trajectories along a transverse map form a manifold
+# Continuation trajectories along a transverse map or homotopy form a manifold
 
 Let `f₀` be a Morse function on a compact boundaryless manifold `M` and `f₁` a smooth function on
 a compact boundaryless manifold `M'`, with adapted pseudo-gradients `X₀` and `X₁`, and let
@@ -59,6 +60,35 @@ identity (`IsMorseSmalePair.exists_unstableSet_inter_stableSet_isManifold`), and
 one-parameter family of pairs, the case of the family `(λ, y) ↦ Φ λ y`
 (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`).
 
+The same holds one dimension up along a homotopy. A family `Ψ : ℝ → M → M'` is **Morse–Smale**
+(`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`) when at each `(λ, y)` with
+`0 < λ < 1`, `y ∈ W^u_{X₀}(a)` and `Ψ λ y ∈ W^s_{X₁}(b)`, the derivative of `(λ, y) ↦ Ψ λ y`
+carries `ℝ × T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space of `W^s_{X₁}(b)`, spans
+the tangent space of `M'`. For such a family of class `C¹`:
+
+* **Index bound.** There are no such `(λ, y)` unless `ind b ≤ ind a + 1`
+  (`IsParametrizedMorseSmaleMap.manifoldMorseIndex_le_add_one`).
+* **Dimension.** The pairs `(λ, y)` with `0 < λ < 1`, `y ∈ W^u_{X₀}(a)` and
+  `Ψ λ y ∈ W^s_{X₁}(b)` form a `C¹` manifold of dimension `ind a - ind b + 1`, one more than along
+  a single map
+  (`IsParametrizedMorseSmaleMap.exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold`):
+  they are the transverse cut of `ℝ × W^u_{X₀}(a)` by the preimage of `W^s_{X₁}(b)`, flattened by
+  the charts of
+  `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top`.
+* **The interior of the parametrized spaces.** If `Ψ` agrees on `[0, 1] × M` with a homotopy `Φ`,
+  the unbroken interior of the parametrized space from `p` to `r` along `Φ`
+  (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpace`), its configurations with parameter in
+  `(0, 1)` and neither half-trajectory broken, is a copy of these pairs
+  (`exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry`), hence a topological manifold
+  modelled on `ℝᵈ`, `d = ind p - ind r + 1`
+  (`IsParametrizedMorseSmaleMap.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary`).
+  These are the charts on the interiors of the spaces of a parametrized chain system which
+  `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` asks for.
+
+The parameter is read in `ℝ`, through a family `Ψ` defined on all of `ℝ × M`, so that the
+transversality condition and the class `C¹` are those of a map between boundaryless manifolds,
+as for one-parameter families of pairs.
+
 ## Main declarations
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -76,15 +106,27 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmaleMap.unstableSet_inter_preimage_stableSet_eq_empty`: the index cannot increase.
 * `IsMorseSmaleMap.nonempty_chartedSpace_compl_morseContinuationSpaceBoundary`: the unbroken
   configurations of a continuation space along `φ` form a manifold of dimension `ind p - ind r`.
+* `IsParametrizedMorseSmaleMap`: the Morse–Smale condition for a homotopy, with
+  `isParametrizedMorseSmaleMap_iff`.
+* `IsParametrizedMorseSmaleMap.manifoldMorseIndex_le_add_one` and
+  `IsParametrizedMorseSmaleMap.Ioo_prod_unstableSet_inter_preimage_stableSet_eq_empty`: the index
+  rises by at most one.
+* `IsParametrizedMorseSmaleMap.exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold`:
+  the parametrized intersection is a `C¹` manifold of dimension `ind a - ind b + 1`.
+* `IsParametrizedMorseSmaleMap.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary`: the
+  unbroken configurations of a parametrized space form a manifold of dimension
+  `ind p - ind r + 1`.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (the spaces of
-  continuation trajectories along a map, and the direct maps).
+  continuation trajectories along a map and along a homotopy, the direct maps and the chain
+  homotopies between them).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §4.1 (the transversality of continuation maps and the
-  dimension `ind p - ind q` of their moduli spaces).
+  dimension `ind p - ind q` of their moduli spaces) and §4.2 (the transversality of a homotopy of
+  continuations, one dimension up).
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
   Springer, 2013, Chapter 6, *Transversality* (preimages of embedded submanifolds under
   transverse maps).
@@ -92,7 +134,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open Function Set Topology
+open Function Set Topology unitInterval
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -308,6 +350,172 @@ theorem nonempty_chartedSpace_compl_morseContinuationSpaceBoundary {φ : C(M, M'
     exact ⟨ChartedSpace.empty _ _⟩
 
 end IsMorseSmaleMap
+
+/-! ### Along a homotopy -/
+
+section Homotopy
+
+variable {Ψ : ℝ → M → M'} {z : ℝ × M}
+
+/-- **The Morse–Smale condition for a homotopy** `Ψ : ℝ → M → M'` and pseudo-gradients `X₀` on
+`M` and `X₁` on `M'`: at each point `z = (λ, y)` with `0 < λ < 1`, `y` in the unstable manifold of
+a point `a` for `X₀` and `Ψ λ y` in the stable manifold of a point `b` for `X₁`, the derivative of
+`(λ, y) ↦ Ψ λ y` carries `ℝ × T_y W^u_{X₀}(a)` onto a subspace which, together with the tangent
+space of `W^s_{X₁}(b)` at `Ψ λ y`, spans the tangent space of `M'`. The restriction of
+`(λ, y) ↦ Ψ λ y` to `(0, 1) × W^u_{X₀}(a)` is then transverse to `W^s_{X₁}(b)`. The single maps
+`Ψ λ` need not be Morse–Smale, since the parameter direction contributes. -/
+def IsParametrizedMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Ψ : ℝ → M → M') : Prop :=
+  ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃z : ℝ × M⦄,
+    z ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b →
+      (((⊤ : Submodule ℝ ℝ).prod
+          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap :
+          Submodule ℝ E') ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Ψ z.1 z.2)) = ⊤
+
+/-- The unfolding of `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmaleMap`. -/
+theorem isParametrizedMorseSmaleMap_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} :
+    IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ ↔
+      ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃z : ℝ × M⦄,
+        z ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b →
+          (((⊤ : Submodule ℝ ℝ).prod
+              (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+                (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap :
+              Submodule ℝ E') ⊔
+            Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Ψ z.1 z.2)) = ⊤ :=
+  Iff.rfl
+
+namespace IsParametrizedMorseSmaleMap
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+
+/-- The subspace of the vectors of `ℝ × T_y W^u_{X₀}(a)` that the derivative of
+`(λ, y) ↦ Ψ λ y` carries into the tangent space of `W^s_{X₁}(b)` has dimension
+`ind a - ind b + 1` at a point where `Ψ` is transverse: it is the kernel of the onto map from
+`ℝ × T_y W^u_{X₀}(a)`, of dimension `ind a + 1`, to the quotient by the tangent space of
+`W^s_{X₁}(b)`, of dimension `ind b`. -/
+private theorem finrank_inf_comap_add_manifoldMorseIndex (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hz : z ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) :
+    Module.finrank ℝ ↥((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)) ⊓
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (uncurry Ψ z))).comap
+          ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap :
+            ℝ × E →ₗ[ℝ] E')) +
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
+  have hrn := Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top
+    (W := (⊤ : Submodule ℝ ℝ).prod
+      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))) (h hz)
+  rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet (y := Ψ z.1 z.2) hz.2,
+    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.1.2] at hrn
+  exact hrn.trans (add_comm _ _)
+
+/-- **The index rises by at most one along a Morse–Smale homotopy.** If some `(λ, y)` with
+`0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has `Ψ λ y ∈ W^s_{X₁}(b)`, then the index of `b` for `f₁` is at
+most one more than the index of `a` for `f₀`. -/
+theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hne : (Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b).Nonempty) :
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
+  obtain ⟨z, hz⟩ := hne
+  have := h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz
+  omega
+
+/-- For a Morse–Smale homotopy `Ψ`, no `(λ, y)` with `0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has
+`Ψ λ y ∈ W^s_{X₁}(b)` when the index of `b` for `f₁` exceeds that of `a` for `f₀` by more than
+one. -/
+theorem Ioo_prod_unstableSet_inter_preimage_stableSet_eq_empty
+    (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 < manifoldMorseIndex 𝓘(ℝ, E') f₁ b) :
+    Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b = ∅ :=
+  not_nonempty_iff_eq_empty.1 fun hne ↦ (h.manifoldMorseIndex_le_add_one hf₀ hne).not_gt hab
+
+/-- **The parametrized intersection along a Morse–Smale homotopy is a manifold.** For a
+Morse–Smale homotopy `Ψ` with `(λ, y) ↦ Ψ λ y` of class `C¹`, the pairs `(λ, y)` with
+`0 < λ < 1`, `y ∈ W^u_{X₀}(a)` and `Ψ λ y ∈ W^s_{X₁}(b)` form, if there are any, a `C¹` manifold
+modelled on a subspace of dimension `ind a - ind b + 1`, with a `C¹` inclusion into `ℝ × M`. -/
+theorem exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold
+    (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
+    (hne : (Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b).Nonempty) :
+    ∃ L : Submodule ℝ (ℝ × E),
+      Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E') f₁ b =
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+      ∃ C : ChartedSpace L
+          ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b), letI := C
+        IsManifold 𝓘(ℝ, L) 1
+          ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) ∧
+        ContMDiff 𝓘(ℝ, L) (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (Subtype.val :
+          ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) → ℝ × M) := by
+  obtain ⟨z₀, hz₀⟩ := hne
+  refine ⟨_, h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz₀,
+    exists_isManifold_of_finrankSubspaceCharts fun z hz ↦ ?_⟩
+  -- Restrict a slice chart of the unrestricted parametrized set to the open slab `0 < λ < 1`.
+  obtain ⟨q, hzq, hq, hs⟩ :=
+    hX₀.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top hf₀
+      hΨ hz.1.2 hz.2 (h hz)
+  have hO : IsOpen (Ioo (0 : ℝ) 1 ×ˢ (univ : Set M)) := isOpen_Ioo.prod isOpen_univ
+  have hq' := restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hq hO
+  refine ⟨q.restr (Ioo 0 1 ×ˢ univ), (⊤ : Submodule ℝ ℝ).prod
+      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)) ⊓
+      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (uncurry Ψ z))).comap
+        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap : ℝ × E →ₗ[ℝ] E'),
+    ?_, fun w hw ↦ ?_, fun w hw ↦ ?_, fun w hw ↦ ?_, ?_⟩
+  · rw [q.restr_source' _ hO]
+    exact ⟨hzq, hz.1.1, mem_univ _⟩
+  · have := contMDiffAt_of_mem_maximalAtlas hq' hw
+    rwa [← modelWithCornersSelf_prod] at this
+  · have := contMDiffAt_symm_of_mem_maximalAtlas hq' hw
+    rwa [← modelWithCornersSelf_prod] at this
+  · rw [q.restr_source' _ hO] at hw
+    rw [OpenPartialHomeomorph.restr_apply, ← SetLike.mem_coe, ← hs.mem_iff hw.1]
+    simp only [mem_inter_iff, mem_prod, mem_univ, true_and, mem_preimage]
+    exact ⟨fun hw' ↦ ⟨hw'.1.2, hw'.2⟩, fun hw' ↦ ⟨⟨hw.2.1, hw'.1⟩, hw'.2⟩⟩
+  · have h₀ := h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz₀
+    have h₁ := h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz
+    omega
+
+/-- **The unbroken parametrized trajectories along a Morse–Smale homotopy form a manifold.** Let
+`Φ : [0, 1] × M → M'` be a homotopy that agrees on `[0, 1] × M` with a Morse–Smale homotopy `Ψ`
+of class `C¹`. Then the interior of the parametrized space from `p` to `r` along `Φ`, its
+configurations with parameter in `(0, 1)` and with neither half-trajectory broken, is a
+topological manifold modelled on `ℝᵈ`, `d + ind r = ind p + 1`: it is a copy of the pairs
+`(λ, y)` with `0 < λ < 1`, `y ∈ W^u_{X₀}(p)` and `Ψ λ y ∈ W^s_{X₁}(r)`. When `ind p + 1 < ind r` it
+is empty, and every `d` serves. -/
+theorem nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary {Φ : C(I × M, M')}
+    (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ) (hΨΦ : ∀ (t : I) (y : M), Ψ t y = Φ (t, y))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {ι : Type*} (c₀ c₁ : ι → ℝ) {p : M} {r : M'} {d : ℕ}
+    (hd : manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 →
+      d + manifoldMorseIndex 𝓘(ℝ, E') f₁ r = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1) :
+    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
+      ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r)ᶜ) := by
+  obtain ⟨Θ, -⟩ := exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry
+    (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hΨΦ p r
+  let S := Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r
+  by_cases hne : S.Nonempty
+  · obtain ⟨L, hL, C, -⟩ :=
+      h.exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold hf₀ hΨ hne
+    have hdL : Module.finrank ℝ L = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
+      rw [finrank_euclideanSpace_fin]
+      have := hd (h.manifoldMorseIndex_le_add_one hf₀ hne)
+      omega
+    -- Change the model of the intersection from `L` to `ℝᵈ`, and carry its charts to the unbroken
+    -- configurations.
+    let := C
+    let := ChartedSpace.ofFinrankEq (𝕜 := ℝ) ↥S hdL
+    exact ⟨Θ.symm.chartedSpace⟩
+  · -- Without parametrized trajectories from `p` to `r`, every configuration lies on the
+    -- boundary.
+    have : IsEmpty ↥S := ⟨fun w ↦ hne ⟨w, w.property⟩⟩
+    have : IsEmpty ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r)ᶜ := Θ.isEmpty
+    exact ⟨ChartedSpace.empty _ _⟩
+
+end IsParametrizedMorseSmaleMap
+
+end Homotopy
 
 end IsAdaptedPseudoGradient
 

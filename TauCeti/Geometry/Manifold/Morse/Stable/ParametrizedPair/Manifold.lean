@@ -70,6 +70,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `parametrizedPairTangent`: the tangent space of a parametrized intersection.
 * `finrank_parametrizedPairTangent_add_manifoldMorseIndex`: its dimension at transverse points.
+* `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top`: slice
+  charts of the transverse cut of `ℝ × W^u_{X₀}(a)` by the preimage of a stable manifold under any
+  map `F : ℝ × M → M'` of class `C¹`, such as a homotopy into another manifold.
 * `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`: slice charts of the
   unrestricted parametrized set at transverse points.
 * `span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`: the tangent cone of the
@@ -197,6 +200,59 @@ private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
   rw [span_mtangentConeAt_prod (by simp) (subset_closure hz), mtangentConeAt_eq_tangentConeAt,
     tangentConeAt_univ, Submodule.span_univ]
 
+section Cut
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M'] {g : M' → ℝ} {Y : (x : M') → TangentSpace 𝓘(ℝ, E') x}
+  {F : ℝ × M → M'} {c : M'}
+
+/-- **Slice charts of a transverse parametrized cut.** Let `F : ℝ × M → M'` be of class `C¹`, `X₀`
+a pseudo-gradient adapted to the Morse function `f₀` on `M` and `Y` a pseudo-gradient on `M'`. At a
+point `z = (λ, y)` with `y ∈ W^u_{X₀}(a)` and `F z ∈ W^s_Y(c)` where the derivative of `F` carries
+`ℝ × T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space of `W^s_Y(c)`, spans the
+tangent space of `M'`, a chart of the maximal atlas of `ℝ × M` flattens
+`ℝ × W^u_{X₀}(a) ∩ F⁻¹ W^s_Y(c)` onto the vectors of `ℝ × T_y W^u_{X₀}(a)` that the derivative of
+`F` carries into the tangent space of `W^s_Y(c)`.
+
+The set is the cut of `ℝ × W^u_{X₀}(a)` by the preimage of `W^s_Y(c)` under the transverse map `F`
+(`TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`). For `M' = M` and `F` the map
+`(λ, y) ↦ Φ λ y` of a family of maps, these are the slice charts of the parametrized intersections
+(`exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`). -/
+theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {hY : IsAdaptedPseudoGradient g Y}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hF : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 F)
+    (hzu : z.2 ∈ hX₀.flow.unstableSet a) (hzs : F z ∈ hY.flow.stableSet c)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') F z).toLinearMap : Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hY.flow.stableSet c) (F z)) = ⊤) :
+    ∃ q : OpenPartialHomeomorph (ℝ × M) (ℝ × E), z ∈ q.source ∧
+      q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
+      IsSliceChart q (((⊤ : Submodule ℝ ℝ).prod
+          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)) ⊓
+          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hY.flow.stableSet c) (F z))).comap
+            ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') F z).toLinearMap : ℝ × E →ₗ[ℝ] E') :
+            Submodule ℝ (ℝ × E)) : Set (ℝ × E))
+        (univ ×ˢ hX₀.flow.unstableSet a ∩ F ⁻¹' hY.flow.stableSet c) := by
+  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
+  -- `exists_isSliceChart_inter_preimage_of_map_sup_eq_top` needs.
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
+  obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
+  obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
+    hY.exists_isSliceChart_stableSet (hY.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
+  have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
+  rw [← modelWithCornersSelf_prod] at hq₁ hF hW htr
+  obtain ⟨q, hzq, hq, hs⟩ := exists_isSliceChart_inter_preimage_of_map_sup_eq_top le_rfl hF hq₁ hs₁
+    hzq₁ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂ hyψ hzs
+    (by rw [hW]; exact htr)
+  rw [hW, modelWithCornersSelf_prod] at hs
+  rw [modelWithCornersSelf_prod] at hq
+  exact ⟨q, hzq, hq, hs⟩
+
+end Cut
+
 /-- **Slice charts of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class `C¹`,
 near a point `z` of the parametrized intersection from `a` to `b` at which the family is transverse,
 a chart of the maximal atlas of `ℝ × M` flattens the set of pairs `(λ, y)` with
@@ -219,21 +275,9 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
       IsSliceChart q (hX₀.parametrizedPairTangent hX₁ Φ a b z : Set (ℝ × E))
         (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `exists_isSliceChart_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
-  obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
-    hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
-  have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
-  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
-  obtain ⟨q, hzq, hq, hs⟩ := exists_isSliceChart_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁
-    hzq₁ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂ hyψ hzs
-    (by rw [hW]; exact htr)
-  rw [hW, modelWithCornersSelf_prod] at hs
-  rw [modelWithCornersSelf_prod] at hq
-  exact ⟨q, hzq, hq, hs⟩
+  rw [parametrizedPairTangent_def]
+  exact hX₀.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top
+    hf₀ hΦ hzu hzs htr
 
 /-- **The tangent space of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class
 `C¹`, at a point `z` of the parametrized intersection from `a` to `b` at which the family is
