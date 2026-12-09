@@ -63,7 +63,7 @@ compact (`TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq`), and
 embedding of `W^{1,p}_0(Ω)` is not compact (`TauCeti.W1p0.not_isCompactOperator_sobolevEmbeddingL`),
 on every nonempty open `Ω`, bounded or not. On a bounded Lipschitz domain the inclusion
 `W^{1,p}(Ω) → L^q(Ω)` is compact for every `q < p⋆`
-(`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomainWith`), so compactness is lost exactly
+(`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomain`), so compactness is lost exactly
 at the critical exponent.
 
 ## Main results
@@ -390,36 +390,23 @@ private theorem mul_comp_inv_smul_sub_eq_zero_or {φ : E → ℝ} {r : ℝ} (hr 
   · nlinarith [key h, h0 i]
   · nlinarith [key h, h0 j]
 
-omit [FiniteDimensional ℝ E] in
-/-- If at every point one of two test functions vanishes, the `L^q` distance of their classes is
-at least the `L^q` norm of the first. -/
-private theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {Omega : Opens E} {q : ℝ≥0∞}
-    {f g : 𝓓(Omega, ℝ)} (h : ∀ y, f y = 0 ∨ g y = 0) :
-    (eLpNorm f q mu).toReal ≤ ‖testFunctionLp (mu := mu) q f - testFunctionLp (mu := mu) q g‖ := by
-  rw [← testFunctionLp_sub, Lp.norm_def, ← Lp.eNorm_def, enorm_testFunctionLp_eq_eLpNorm]
-  refine ENNReal.toReal_mono ((f - g).continuous.memLp_of_hasCompactSupport
-    (f - g).hasCompactSupport).eLpNorm_ne_top
-    (eLpNorm_mono f.continuous.aestronglyMeasurable fun y => ?_)
-  rw [FunLike.coe_sub, Pi.sub_apply]
-  rcases h y with h | h <;> simp [h]
-
-/-- A test function equal to the rescaled profile `y ↦ κ ε ^ a φ(ε⁻¹ (y - x₀))`, with `κ ≥ 0`,
-`0 < ε ≤ 1` and `a + n / p = 1`, has `W^{1,p}` norm at most `κ (‖φ‖_p + ‖Dφ‖_p)`: the amplitude
-`ε ^ a` exactly compensates the rescaling of `Dφ` in `Lᵖ`, and leaves the factor `ε ≤ 1` on `φ`. -/
+/-- A test function equal to the rescaled profile `y ↦ ε ^ a φ(ε⁻¹ (y - x₀))`, with `0 < ε ≤ 1`
+and `a + n / p = 1`, has `W^{1,p}` norm at most `‖φ‖_p + ‖Dφ‖_p`: the amplitude `ε ^ a` exactly
+compensates the rescaling of `Dφ` in `Lᵖ`, and leaves the factor `ε ≤ 1` on `φ`. -/
 private theorem enorm_ofTestFunctionₗ_le_of_coe_eq {Omega : Opens E} {ψ : 𝓓(Omega, ℝ)}
-    {φ : E → ℝ} {κ ε a : ℝ} (hκ : 0 ≤ κ) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    {φ : E → ℝ} {ε a : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (ha : a + finrank ℝ E / p.toReal = 1) {x₀ : E}
-    (hψ : (ψ : E → ℝ) = fun y => (κ * ε ^ a) • φ (ε⁻¹ • (y - x₀))) :
-    ‖W1p.ofTestFunctionₗ mu Omega p ψ‖ₑ ≤
-      ENNReal.ofReal κ * (eLpNorm φ p mu + eLpNorm (fderiv ℝ φ) p mu) := by
+    (hψ : (ψ : E → ℝ) = fun y => ε ^ a • φ (ε⁻¹ • (y - x₀))) :
+    ‖W1p.ofTestFunctionₗ mu Omega p ψ‖ₑ ≤ eLpNorm φ p mu + eLpNorm (fderiv ℝ φ) p mu := by
   refine (W1p.enorm_le_enorm_value_add_enorm_gradient _).trans ?_
+  -- The rescaling lemmas carry an extra amplitude factor, here `1`.
   rw [W1p.value_ofTestFunctionₗ, enorm_testFunctionLp_eq_eLpNorm, W1p.gradient_ofTestFunctionₗ,
-    enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv, hψ,
-    Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ hε0,
-    Measure.eLpNorm_fderiv_smul_comp_inv_smul_sub mu φ hκ hε0]
-  simp only [ha, sub_self, Real.rpow_one, Real.rpow_zero, mul_one, mul_add]
+    enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv, hψ, ← one_mul (ε ^ a),
+    Measure.eLpNorm_smul_comp_inv_smul_sub mu φ zero_le_one hε0,
+    Measure.eLpNorm_fderiv_smul_comp_inv_smul_sub mu φ zero_le_one hε0]
+  simp only [ha, sub_self, Real.rpow_one, Real.rpow_zero, one_mul, ENNReal.ofReal_one]
   gcongr
-  exact mul_le_of_le_one_right hκ hε1
+  exact mul_le_of_le_one_left zero_le (ENNReal.ofReal_le_one.2 hε1)
 
 /-- **Concentrating bumps in `W^{1,p}`.** Let `1 ≤ p` and let `p⋆` be the Sobolev exponent,
 `1/p⋆ + 1/n = 1/p`, where `n` is the dimension. In a nonempty open set `Ω` there is a sequence
@@ -440,8 +427,8 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Omega.isOpen x₀ hx₀
   obtain ⟨φ, hφ0, hann⟩ := exists_annulus_profile (E := E) hr
   have hφ1 : ContDiff ℝ 1 (φ : E → ℝ) := φ.contDiff.of_le (by exact_mod_cast le_top)
-  -- At the scales `ε = 4⁻¹ ^ j`, the amplitude `κ ε ^ a` with `a = 1 - n / p` keeps the norm of
-  -- the gradient in `Lᵖ` and the norm in `L^{p⋆}` fixed, and `κ` normalizes the `W^{1,p}` norm.
+  -- At the scales `ε = 4⁻¹ ^ j`, the amplitude `ε ^ a` with `a = 1 - n / p` keeps the norm of
+  -- the gradient in `Lᵖ` and the norm in `L^{p⋆}` fixed.
   obtain ⟨a, ha⟩ : ∃ a : ℝ, a = 1 - finrank ℝ E / p.toReal := ⟨_, rfl⟩
   have hval : a + finrank ℝ E / p.toReal = 1 := by rw [ha]; ring
   have hstar : a + finrank ℝ E / pstar.toReal = 0 := by
@@ -451,44 +438,37 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
     ⟨(φ.continuous.memLp_of_hasCompactSupport φ.hasCompactSupport).eLpNorm_ne_top,
       ((hφ1.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
         (φ.hasCompactSupport.fderiv (𝕜 := ℝ))).eLpNorm_ne_top⟩
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℝ, κ = (C.toReal + 1)⁻¹ := ⟨_, rfl⟩
-  have hκ0 : 0 < κ := hκ ▸ by positivity
   have hε0 (j : ℕ) : 0 < (4 : ℝ)⁻¹ ^ j := by positivity
   have hε1 (j : ℕ) : (4 : ℝ)⁻¹ ^ j ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  let u (j : ℕ) : 𝓓(Omega, ℝ) :=
-    (κ * ((4 : ℝ)⁻¹ ^ j) ^ a) • concentrate hball φ (hε0 j) (hε1 j) 0
-  have hu (j : ℕ) : (u j : E → ℝ) =
-      fun y => (κ * ((4 : ℝ)⁻¹ ^ j) ^ a) • φ (((4 : ℝ)⁻¹ ^ j)⁻¹ • (y - x₀)) :=
-    funext fun y => by simp [u, coe_concentrate]
-  refine ⟨u, (ENNReal.ofReal κ * eLpNorm φ pstar mu).toReal, ENNReal.toReal_pos
-    (mul_ne_zero (ENNReal.ofReal_pos.2 hκ0).ne' fun h => hφ0 ?_)
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-      (φ.continuous.memLp_of_hasCompactSupport φ.hasCompactSupport).eLpNorm_ne_top),
-    fun j => ?_, fun i j hij => ?_⟩
+  let v (j : ℕ) : 𝓓(Omega, ℝ) := ((4 : ℝ)⁻¹ ^ j) ^ a • concentrate hball φ (hε0 j) (hε1 j) 0
+  have hv (j : ℕ) : (v j : E → ℝ) =
+      fun y => ((4 : ℝ)⁻¹ ^ j) ^ a • φ (((4 : ℝ)⁻¹ ^ j)⁻¹ • (y - x₀)) :=
+    funext fun y => by simp [v, coe_concentrate]
+  refine W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le
+    (v := v) (C := C.toReal) (fun j => ?_) (ENNReal.toReal_pos (fun h => hφ0 ?_)
+      (φ.continuous.memLp_of_hasCompactSupport (μ := mu) (p := pstar)
+        φ.hasCompactSupport).eLpNorm_ne_top)
+    fun i j hij => ?_
+  · -- The `W^{1,p}` norm is at most `‖φ‖_p + ‖Dφ‖_p = C`.
+    rw [← toReal_eNorm]
+    exact ENNReal.toReal_mono hC (enorm_ofTestFunctionₗ_le_of_coe_eq (hε0 j) (hε1 j) hval (hv j))
   · exact (Continuous.ae_eq_iff_eq mu φ.continuous continuous_zero).1 ((eLpNorm_eq_zero_iff
       (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne').1 h)
-  · -- The `W^{1,p}` norm is at most `κ (‖φ‖_p + ‖Dφ‖_p) = κ C ≤ 1`.
-    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hC)
-      (enorm_ofTestFunctionₗ_le_of_coe_eq hκ0.le (hε0 j) (hε1 j) hval (hu j) :
-        _ ≤ ENNReal.ofReal κ * C)
-    rw [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_ofReal hκ0.le] at h
-    refine h.trans ?_
-    rw [hκ, inv_mul_le_iff₀ (by positivity)]
-    linarith
-  · -- The supports of `u i` and `u j` are disjoint, so `‖u i - u j‖_{p⋆} ≥ ‖u i‖_{p⋆}`.
-    have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := pstar) (f := u i)
-      (g := u j) fun y => by
-        simpa only [hu i, hu j, smul_eq_mul] using
+  · -- The supports of `v i` and `v j` are disjoint, so `‖v i - v j‖_{p⋆} ≥ ‖v i‖_{p⋆}`.
+    have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := pstar) (phi := v i)
+      (psi := v j) fun y => by
+        simpa only [hv i, hv j, smul_eq_mul] using
           mul_comp_inv_smul_sub_eq_zero_or hr hann hij _ _ x₀ y
-    rwa [hu, Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ0.le (hε0 i), hstar, Real.rpow_zero,
-      mul_one] at hle
+    rwa [hv, ← one_mul (((4 : ℝ)⁻¹ ^ i) ^ a),
+      Measure.eLpNorm_smul_comp_inv_smul_sub mu φ zero_le_one (hε0 i), hstar, Real.rpow_zero,
+      mul_one, ENNReal.ofReal_one, one_mul] at hle
 
 /-- **The critical embedding `W^{1,p}(Ω) → L^{p⋆}(Ω)` is not compact.** Let `1 ≤ p` and let `p⋆`
 be the Sobolev exponent, `1/p⋆ + 1/n = 1/p`, where `n` is the dimension. In a nonempty open set
 `Ω`, no continuous linear map from `W^{1,p}(Ω)` to `L^{p⋆}(Ω)` that is the identity on test
 functions is a compact operator. On a bounded Lipschitz domain with `p⋆ < ∞` such a map exists
 (`TauCeti.W1p.exists_sobolevEmbeddingL_of_isLipschitzDomain`), and it is compact into `L^q(Ω)` for
-every `q < p⋆` (`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomainWith`), so this shows
+every `q < p⋆` (`TauCeti.W1p.exists_isCompactOperator_of_isLipschitzDomain`), so this shows
 that the range of Rellich–Kondrachov compactness cannot be extended to `q = p⋆`. -/
 theorem W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq {Omega : Opens E}
     (hΩ : (Omega : Set E).Nonempty) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :

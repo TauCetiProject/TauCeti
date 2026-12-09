@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.Form
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.PermutationModule
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Polytabloid
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Form
+import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenline
+import TauCeti.Algebra.TypeAHeckeAlgebra.Young.ColumnAntisymmetrizer
 
 /-!
 # The integral Young permutation-module form
@@ -18,6 +21,20 @@ the Hecke action is contravariant for reversal. At parameter one, the existing e
 with the symmetric-group Young permutation module identifies it with the tabloid form.
 Thus the ambient pairing for Specht submodules specializes without dividing by a quantum
 factorial, including in positive characteristic.
+
+On the integral polytabloid `e = y T_d x_μ` of the polytabloid module, the form takes the value
+`∑ w, (q⁻¹) ^ (2 * length w)`, the sum running over the column group of the column-reading
+tableau: this is the quasi-idempotence scalar of the column antisymmetrizer `y`. In a semisimple
+Hecke algebra this scalar is a unit, so the polytabloid is not isotropic.
+
+## Main results
+
+* `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleForm_youngPolytabloid_self`: the norm of the
+  polytabloid.
+* `TauCeti.TypeAHeckeAlgebra.sum_pow_length_colSuperstandard_ne_zero` and
+  `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleForm_youngPolytabloid_self_ne_zero`: the
+  quasi-idempotence scalar is nonzero, so the polytabloid is not isotropic, in a semisimple Hecke
+  algebra.
 
 ## References
 
@@ -38,6 +55,20 @@ orthonormal. It is the integral form, with no symmetrizer normalization inverted
 noncomputable abbrev youngPermutationModuleForm :
     LinearMap.BilinForm R (youngPermutationModule q (shapePartition μ)) :=
   (youngPermutationModuleBasis q μ).toDual
+
+/-- Pairing with a Dipper–James basis vector on the right gives the coordinate at that tableau. -/
+theorem youngPermutationModuleForm_apply_left (x : youngPermutationModule q (shapePartition μ))
+    (t : RowStandardTableau μ) :
+    youngPermutationModuleForm q μ x (youngPermutationModuleBasis q μ t) =
+      (youngPermutationModuleBasis q μ).repr x t :=
+  Module.Basis.toDual_apply_left _ x t
+
+/-- Pairing with a Dipper–James basis vector on the left gives the coordinate at that tableau. -/
+theorem youngPermutationModuleForm_apply_right (t : RowStandardTableau μ)
+    (x : youngPermutationModule q (shapePartition μ)) :
+    youngPermutationModuleForm q μ (youngPermutationModuleBasis q μ t) x =
+      (youngPermutationModuleBasis q μ).repr x t :=
+  Module.Basis.toDual_apply_right _ t x
 
 /-- Changing from minimal coset representatives to row-standard tableaux preserves the form. -/
 theorem youngPermutationModuleForm_eq_toDual_youngPermutationModuleCosetBasis :
@@ -94,6 +125,52 @@ theorem youngPermutationModuleForm_smul (a : TypeAHeckeAlgebra R q μ.card)
   simp only [youngPermutationModuleForm_eq_parabolic, map_smul]
   exact permutationModuleForm_smul _ _ a _ _
 
+/-- Reversal is also the adjoint of the Hecke action in the second argument of the form. -/
+theorem youngPermutationModuleForm_smul_right (a : TypeAHeckeAlgebra R q μ.card)
+    (x y : youngPermutationModule q (shapePartition μ)) :
+    youngPermutationModuleForm q μ x (a • y) =
+      youngPermutationModuleForm q μ (reverse q a • x) y := by
+  rw [youngPermutationModuleForm_smul, reverse_reverse]
+
+/-- Every parabolic weighted sum is self-adjoint for the integral form, since reversal fixes
+it. In particular this applies to row symmetrizers and column antisymmetrizers. -/
+theorem youngPermutationModuleForm_parabolicEigenSum_smul (J : Set (Fin (μ.card - 1))) (a : R)
+    (x y : youngPermutationModule q (shapePartition μ)) :
+    youngPermutationModuleForm q μ (parabolicEigenSum (q := q) (permCoxeterSystem μ.card) J a • x)
+        y =
+      youngPermutationModuleForm q μ x
+        (parabolicEigenSum (q := q) (permCoxeterSystem μ.card) J a • y) := by
+  rw [youngPermutationModuleForm_smul, reverse_parabolicEigenSum]
+
+/-- The orthogonal complement of a Hecke submodule of the Young permutation module for the
+integral form. It is again a Hecke submodule, since reversal is adjoint to the action. -/
+noncomputable def youngPermutationModuleOrthogonal
+    (N : Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ))) :
+    Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ)) where
+  toAddSubmonoid :=
+    ((youngPermutationModuleForm q μ).orthogonal (N.restrictScalars R)).toAddSubmonoid
+  smul_mem' a y hy x hx := by
+    rw [youngPermutationModuleForm_smul_right]
+    exact hy _ (N.smul_mem _ hx)
+
+/-- A vector lies in the Hecke orthogonal complement exactly when it pairs to zero with every
+vector of the submodule. -/
+@[simp]
+theorem mem_youngPermutationModuleOrthogonal
+    {N : Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ))}
+    {y : youngPermutationModule q (shapePartition μ)} :
+    y ∈ youngPermutationModuleOrthogonal q μ N ↔
+      ∀ x ∈ N, youngPermutationModuleForm q μ x y = 0 :=
+  Iff.rfl
+
+/-- As a coefficient module, the Hecke orthogonal complement is the orthogonal complement of the
+integral form. -/
+theorem restrictScalars_youngPermutationModuleOrthogonal
+    (N : Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ))) :
+    (youngPermutationModuleOrthogonal q μ N).restrictScalars R =
+      (youngPermutationModuleForm q μ).orthogonal (N.restrictScalars R) :=
+  (rfl)
+
 /-- The canonical trace restricted to a Young permutation module is its integral form
 times the product of the quantum factorials of the row lengths evaluated at `q²`. -/
 theorem canonicalTrace_reverse_mul_youngPermutationModule
@@ -138,5 +215,75 @@ theorem tabloidForm_youngPermutationModuleEquiv
       (TauCeti.permutationModuleBasis (shapePartition μ)) (youngPermutationModuleEquiv μ)
       (RowStandardTableau.tabloidEquiv μ) fun t => by
         rw [youngPermutationModuleEquiv_basis, RowStandardTableau.tabloidEquiv_apply]) x y
+
+/-! ### The norm of the polytabloid -/
+
+section Norm
+
+open YoungTableau StandardYoungTableau
+
+/-- **The norm of the integral polytabloid.** The integral form of the Young permutation module
+takes the value `∑ w, (q⁻¹) ^ (2 * length w)` on the polytabloid, the sum running over the column
+group of the column-reading tableau: this is the quasi-idempotence scalar of the column
+antisymmetrizer, and the polytabloid has Dipper–James coordinate `1` at the column-reading
+tableau. -/
+theorem youngPermutationModuleForm_youngPolytabloid_self
+    [Fintype ((permCoxeterSystem μ.card).parabolic
+      (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))] :
+    youngPermutationModuleForm q μ (youngPolytabloid q μ) (youngPolytabloid q μ) =
+      ∑ w : (permCoxeterSystem μ.card).parabolic
+          (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)),
+        (↑q⁻¹ : R) ^ (2 * (permCoxeterSystem μ.card).length w) := by
+  set y := parabolicEigenSum (q := q) (permCoxeterSystem μ.card)
+    (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))
+  have he : youngPolytabloid q μ =
+      y • youngPermutationModuleBasis q μ (colSuperstandard μ).toRowStandard :=
+    youngPolytabloid_def q μ
+  have hcoord : (youngPermutationModuleBasis q μ).repr (youngPolytabloid q μ)
+      (colSuperstandard μ).toRowStandard = 1 := by
+    rw [← basisTw_repr_coe_youngPermutationModule, toRowStandard_toTableau, he]
+    exact basisTw_repr_parabolicEigenSum_levelParabolicSet_colIndex_smul_youngPermutationModuleBasis
+      q (colSuperstandard μ) _
+  rw [he, youngPermutationModuleForm_parabolicEigenSum_smul, ← mul_smul,
+    parabolicEigenSum_neg_inv_mul_self, smul_assoc, ← he, map_smul,
+    youngPermutationModuleForm_apply_right, hcoord, smul_eq_mul, mul_one]
+
+end Norm
+
+/-! ### The polytabloid is not isotropic in the semisimple case -/
+
+section Anisotropic
+
+open YoungTableau StandardYoungTableau
+
+variable [Nontrivial R] {q μ}
+
+/-- In a semisimple Hecke algebra the quasi-idempotence scalar of the column antisymmetrizer of
+the column-reading tableau is nonzero. -/
+theorem sum_pow_length_colSuperstandard_ne_zero
+    [IsSemisimpleRing (TypeAHeckeAlgebra R q μ.card)]
+    [Fintype ((permCoxeterSystem μ.card).parabolic
+      (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))] :
+    ∑ w : (permCoxeterSystem μ.card).parabolic
+        (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)),
+      (↑q⁻¹ : R) ^ (2 * (permCoxeterSystem μ.card).length w) ≠ 0 := by
+  have h := isUnit_sum_pow_length_parabolic_of_isSemisimpleRing
+    (cs := permCoxeterSystem μ.card) (q := q)
+    (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (a := -(↑q⁻¹ : R))
+    (by simp [sub_mul])
+  simp_rw [pow_mul, neg_sq] at h
+  simp_rw [pow_mul]
+  exact h.ne_zero
+
+/-- In a semisimple Hecke algebra the polytabloid is not isotropic for the integral form. -/
+theorem youngPermutationModuleForm_youngPolytabloid_self_ne_zero
+    [IsSemisimpleRing (TypeAHeckeAlgebra R q μ.card)] :
+    youngPermutationModuleForm q μ (youngPolytabloid q μ) (youngPolytabloid q μ) ≠ 0 := by
+  let := Fintype.ofFinite ((permCoxeterSystem μ.card).parabolic
+    (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))
+  rw [youngPermutationModuleForm_youngPolytabloid_self]
+  exact sum_pow_length_colSuperstandard_ne_zero
+
+end Anisotropic
 
 end TauCeti.TypeAHeckeAlgebra

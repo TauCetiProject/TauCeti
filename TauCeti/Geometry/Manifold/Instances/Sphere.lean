@@ -80,6 +80,9 @@ allowing the entire path or loop to be read in one stereographic chart.
   from `v`, as a map from `(ℝ ∙ v)ᗮ` to the ambient space, has injective derivative.
 * `TauCeti.coe_stereographic_symm_apply`: the value of the inverse of stereographic projection
   from `v`, read in the ambient space.
+* `TauCeti.inner_coe_stereographic_symm_apply`, `TauCeti.inner_coe_stereographic'_symm_apply`:
+  the inner product with `v` of the point of the sphere at `w` under the inverse of stereographic
+  projection from `v`.
 * `TauCeti.fact_finrank_orthogonal_span_singleton_coe_sphere`: the orthogonal complement `v^⊥` of
   a point `v` of `Sⁿ⁺¹` has dimension `n + 1`, so its unit sphere, the sphere of unit tangent
   vectors at `v`, is an `n`-dimensional manifold.
@@ -99,6 +102,9 @@ allowing the entire path or loop to be read in one stereographic chart.
   `TauCeti.injective_fderiv_coe_comp_stereographic'_symm`: read in the ambient space, the inverse
   of a stereographic chart is `stereoInvFunAux` precomposed with a linear isometry, so it is smooth
   with injective derivative.
+* `TauCeti.norm_coe_stereographic'_symm_sub_sq`, `TauCeti.norm_coe_stereographic'_symm_add_sq`:
+  in the stereographic chart from `v`, the point at `y` is at squared distance `16 / (‖y‖² + 4)`
+  from `v` and `4 ‖y‖² / (‖y‖² + 4)` from `-v`.
 * `TauCeti.compl_singleton_sup_compl_singleton_neg_eq_top`: the complements of two antipodal
   points cover the sphere.
 * `TauCeti.stereographicDiffeomorph`, `TauCeti.stereographicPuncturedDiffeomorph`: stereographic
@@ -228,6 +234,18 @@ theorem coe_stereographic_symm_apply {v : E} (hv : ‖v‖ = 1) (w : (ℝ ∙ v)
   -- The inverse of `stereographic` is `stereoInvFun` by definition.
   stereoInvFun_apply hv w
 
+/-- Inverse stereographic projection from a unit vector `v` sends a point `w` of the hyperplane
+`vᗮ` to a point of the sphere whose inner product with `v` is `(‖w‖² - 4) / (‖w‖² + 4)`. -/
+theorem inner_coe_stereographic_symm_apply {v : E} (hv : ‖v‖ = 1) (w : (ℝ ∙ v)ᗮ) :
+    ⟪((stereographic hv).symm w : E), v⟫_ℝ = (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) := by
+  have hw : ⟪(w : E), v⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 w.property
+  have hvv : ⟪v, v⟫_ℝ = 1 := by simp [hv]
+  have h4 : ‖w‖ ^ 2 + 4 ≠ 0 := by positivity
+  simp only [coe_stereographic_symm_apply, inner_smul_left, inner_add_left, hw, hvv,
+    RCLike.conj_to_real]
+  field_simp
+  ring
+
 end Stereographic
 
 section OrthogonalComplement
@@ -311,6 +329,41 @@ theorem coe_comp_stereographic'_symm (v : sphere (0 : E) 1) :
           (ne_zero_of_mem_unit_sphere v)).repr.symm := by
   funext y
   simp [stereographic'_symm_apply, smul_add]
+
+/-- In the stereographic chart from `v`, the point of the sphere at `y` has inner product
+`(‖y‖² - 4) / (‖y‖² + 4)` with `v`. -/
+theorem inner_coe_stereographic'_symm_apply (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ⟪((stereographic' n v).symm y : E), v⟫_ℝ = (‖y‖ ^ 2 - 4) / (‖y‖ ^ 2 + 4) := by
+  let U := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n
+    (ne_zero_of_mem_unit_sphere v)).repr
+  -- `stereographic' n v` is `stereographic` followed by the linear isometry `U` onto `ℝⁿ`.
+  have h : ((stereographic' n v).symm y : E) =
+      ((stereographic (norm_eq_of_mem_sphere v)).symm (U.symm y) : E) :=
+    congrFun (coe_comp_stereographic'_symm v) y
+  rw [h, inner_coe_stereographic_symm_apply, LinearIsometryEquiv.norm_map]
+
+/-- In the stereographic chart from `v`, the point of the sphere at `y` is at squared distance
+`16 / (‖y‖² + 4)` from `v`. -/
+theorem norm_coe_stereographic'_symm_sub_sq (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ‖((stereographic' n v).symm y : E) - v‖ ^ 2 = 16 / (‖y‖ ^ 2 + 4) := by
+  have h4 : ‖y‖ ^ 2 + 4 ≠ 0 := by positivity
+  rw [norm_sub_sq_real, inner_coe_stereographic'_symm_apply, norm_eq_of_mem_sphere,
+    norm_eq_of_mem_sphere]
+  field_simp
+  ring
+
+/-- In the stereographic chart from `v`, the point of the sphere at `y` is at squared distance
+`4 ‖y‖² / (‖y‖² + 4)` from the antipode `-v`. -/
+theorem norm_coe_stereographic'_symm_add_sq (v : sphere (0 : E) 1)
+    (y : EuclideanSpace ℝ (Fin n)) :
+    ‖((stereographic' n v).symm y : E) + v‖ ^ 2 = 4 * ‖y‖ ^ 2 / (‖y‖ ^ 2 + 4) := by
+  have h4 : ‖y‖ ^ 2 + 4 ≠ 0 := by positivity
+  rw [norm_add_sq_real, inner_coe_stereographic'_symm_apply, norm_eq_of_mem_sphere,
+    norm_eq_of_mem_sphere]
+  field_simp
+  ring
 
 /-- Read in the ambient space, the inverse of a stereographic chart is smooth. -/
 theorem contDiff_coe_comp_stereographic'_symm (v : sphere (0 : E) 1) {k : ℕ∞ω} :

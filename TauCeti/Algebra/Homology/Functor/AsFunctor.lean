@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
@@ -22,6 +23,10 @@ exact sequence of complexes (`HomologicalComplex.shortExact_map_asFunctor`).
 
 For instance, tensoring a short exact sequence of modules termwise with a complex of projective
 modules gives a short exact sequence of complexes.
+
+In an abelian category `V`, homology in the functor category is computed objectwise: the functor
+`t ↦ Hⁱ(K.asFunctor.obj t)` is isomorphic to the homology `K.homology i` of the complex of functors
+(`HomologicalComplex.asFunctorCompHomologyFunctorIso`).
 -/
 
 public section
@@ -38,6 +43,10 @@ instance [Preadditive T] [Preadditive V] (K : HomologicalComplex (T ⥤ V) c)
   map_add {_ _} f g := by
     ext i : 1
     exact (K.X i).map_add
+
+/-- Regarding complexes of functors as functors to complexes is additive. -/
+instance [Preadditive V] :
+    (complexOfFunctorsToFunctorToComplex : HomologicalComplex (T ⥤ V) c ⥤ _).Additive where
 
 /-- Applying a bifunctor `B` termwise to a complex gives a complex of additive functors when each
 `B.obj X` is additive. -/
@@ -61,5 +70,24 @@ theorem shortExact_map_asFunctor [Abelian T] [Abelian V] (K : HomologicalComplex
   exact .mk' (hS.exact.map_of_epi_of_preservesCokernel (K.X i) hS.epi_g (hcoker i))
     ((K.X i).map_mono S.f)
     (epi_of_isColimit_cofork (CokernelCofork.mapIsColimit _ hS.exact.gIsCokernel (K.X i)))
+
+/-- Homology of a complex of functors with abelian values is computed objectwise: the functor
+`t ↦ Hⁱ(K.asFunctor.obj t)` is the homology `K.homology i` in the functor category. At `t`
+it is the comparison `ShortComplex.mapHomologyIso` for evaluation at `t`. -/
+noncomputable def asFunctorCompHomologyFunctorIso [Abelian V] (K : HomologicalComplex (T ⥤ V) c)
+    (i : ι) : K.asFunctor ⋙ homologyFunctor V c i ≅ K.homology i :=
+  NatIso.ofComponents (fun t ↦ (K.sc i).mapHomologyIso ((evaluation T V).obj t)) fun {t t'} g ↦ by
+    -- the map of `K.homology i` is the evaluation transformation at its homology object
+    change _ = _ ≫ ((evaluation T V).map g).app (K.sc i).homology
+    rw [NatTrans.app_homology]
+    exact (Iso.hom_inv_id_assoc _ _).symm
+
+/-- At `t`, the objectwise description of the homology of a complex of functors is the
+comparison `ShortComplex.mapHomologyIso` for evaluation at `t`. -/
+@[simp]
+lemma asFunctorCompHomologyFunctorIso_app [Abelian V] (K : HomologicalComplex (T ⥤ V) c) (i : ι)
+    (t : T) : (K.asFunctorCompHomologyFunctorIso i).app t =
+      (K.sc i).mapHomologyIso ((evaluation T V).obj t) :=
+  NatIso.ofComponents.app _ _ t
 
 end HomologicalComplex

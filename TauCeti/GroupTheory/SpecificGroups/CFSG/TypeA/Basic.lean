@@ -22,7 +22,7 @@ A_r(q),       ²A_r(q).
 ```
 
 `TauCeti.TypeALieIndex`, the subtype of `TauCeti.ValidLieTypeIndex` consisting of exactly these two
-constructors, is supplied by `CFSG/Index.lean`. Thus every group-valued definition below still
+constructors, is supplied by `CFSG/TypeA/Index.lean`. Thus every group-valued definition below still
 takes a validated Lie-type index: excluded ranks and duplicate representatives cannot reach a
 carrier or Steinberg map.
 

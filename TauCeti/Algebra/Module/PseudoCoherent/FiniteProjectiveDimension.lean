@@ -42,6 +42,8 @@ projective module is `m`-fpd.
 * `TauCeti.Module.IsFPD.mono`: an `m`-fpd module is `m'`-fpd for every `m' ≥ m`.
 * `TauCeti.Module.isFPD_iff_hasProjectiveDimensionLE`: `M` is `m`-fpd exactly when it is
   pseudocoherent of projective dimension at most `m`.
+* `TauCeti.Module.isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing`: over a coherent ring, a
+  finitely presented module is `m`-fpd exactly when its projective dimension is at most `m`.
 * `TauCeti.Module.IsFPD.succ_iff_ker`: for a surjection `f` onto `M` from a finitely generated
   projective module, `M` is `(m + 1)`-fpd exactly when `ker f` is `m`-fpd.
 * `TauCeti.Module.IsFPD.cokernel`: in a short exact sequence `0 → M₁ → M → M₂ → 0` with `M₁`
@@ -195,6 +197,16 @@ theorem isFPD_iff_hasProjectiveDimensionLE {M : Type u} [AddCommGroup M] [Module
   · obtain ⟨n, d, ε, hε, h₀, hd⟩ := (Huber.isPseudoCoherentOver_iff R M ⊤).mp hM
     exact ⟨n, d, ε, hε, h₀ le_top, fun i ↦ hd i le_top,
       (key hε (h₀ le_top) fun i ↦ hd i le_top).mpr hpd⟩
+
+/-- **Over a coherent ring, finite projective dimension is bounded projective dimension.** A
+finitely presented module over a coherent ring is `m`-fpd, that is, it has a resolution of length
+at most `m` by finitely generated projective modules, exactly when its projective dimension is at
+most `m`. -/
+theorem isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing [IsCoherentRing R] {M : Type u}
+    [AddCommGroup M] [Module R M] [Module.FinitePresentation R M] {m : ℕ} :
+    IsFPD R M m ↔ HasProjectiveDimensionLE (ModuleCat.of R M) m := by
+  rw [isFPD_iff_hasProjectiveDimensionLE,
+    and_iff_right Huber.IsPseudoCoherentOver.of_isCoherentRing]
 
 /-- `IsFPD.succ_iff_ker` for modules in the universe of the ring, through projective dimension. -/
 private theorem IsFPD.succ_iff_ker_aux {P M : Type u} [AddCommGroup P] [Module R P]

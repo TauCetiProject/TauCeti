@@ -58,39 +58,35 @@ theorem natCard_upperUnitriangularGroup :
 
 section Field
 
-variable {n : ℕ} {𝔽 : Type*} [Field 𝔽]
+variable {𝔽 : Type*} [Field 𝔽]
 
-/-- The index of the upper-unitriangular group in `GLₙ(𝔽)`, for a field `𝔽` with `q` elements,
-is `∏_{i = 1}^{n} (q ^ i - 1)`: the order of `GLₙ(𝔽)` divided by the order of `Uₙ(𝔽)`. Over an
-infinite field both sides are `1` when `n = 0` and `0` otherwise: `Uₙ(𝔽)` lies in the kernel of
-the determinant, whose index is the cardinality of the infinite group `𝔽ˣ`. -/
+/-- The index of the upper-unitriangular group in `GLₙ(𝔽)`, for a finite linearly ordered index
+set of size `n` and a field `𝔽` with `q` elements, is `∏_{i = 1}^{n} (q ^ i - 1)`. Over an
+infinite field both sides are `1` when `n = 0` and `0` otherwise: in positive size the determinant
+maps `GLₙ(𝔽)` onto the infinite group `𝔽ˣ` and is trivial on the upper-unitriangular subgroup. -/
 theorem index_upperUnitriangularGroup :
-    (upperUnitriangularGroup (Fin n) 𝔽).index =
-      ∏ i ∈ Finset.range n, (Nat.card 𝔽 ^ (i + 1) - 1) := by
+    (upperUnitriangularGroup ι 𝔽).index =
+      ∏ i ∈ Finset.range (Fintype.card ι), (Nat.card 𝔽 ^ (i + 1) - 1) := by
   rcases finite_or_infinite 𝔽 with hF | hF
-  · let := Fintype.ofFinite 𝔽
-    rw [Subgroup.index_eq_card_div, natCard_GL, natCard_upperUnitriangularGroup,
-      Fintype.card_fin, Nat.mul_div_cancel_left _ (Nat.pow_pos (Finite.card_pos_iff.mpr ⟨0⟩))]
-  · cases n with
-    | zero =>
-      rw [Finset.prod_range_zero, Subgroup.index_eq_one, Subgroup.eq_top_iff']
+  · rw [Subgroup.index_eq_card_div, natCard_GL, natCard_upperUnitriangularGroup,
+      Nat.mul_div_cancel_left _ (Nat.pow_pos (Finite.card_pos_iff.mpr ⟨0⟩))]
+  · cases isEmpty_or_nonempty ι with
+    | inl h =>
+      rw [Fintype.card_of_isEmpty, Finset.prod_range_zero, Subgroup.index_eq_one,
+        Subgroup.eq_top_iff']
       intro g
       simp only [UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_def]
-      exact ⟨fun i => i.elim0, fun i => i.elim0⟩
-    | succ n =>
-      -- The determinant is trivial on `Uₙ₊₁(𝔽)`, so the index of the determinant's kernel, the
-      -- cardinality `0` of the infinite group `𝔽ˣ`, divides the index of `Uₙ₊₁(𝔽)`.
-      have hle : upperUnitriangularGroup (Fin (n + 1)) 𝔽 ≤ Matrix.GeneralLinearGroup.det.ker := by
+      exact ⟨fun i => isEmptyElim i, fun i => isEmptyElim i⟩
+    | inr h =>
+      have hle : upperUnitriangularGroup ι 𝔽 ≤ Matrix.GeneralLinearGroup.det.ker := by
         intro g hg
         exact Units.ext <| by
           rw [Matrix.GeneralLinearGroup.val_det_apply,
             (UpperUnitriangularGroup.mem_iff.1 hg).det_eq_one, Units.val_one]
-      have hindex : (upperUnitriangularGroup (Fin (n + 1)) 𝔽).index = 0 := by
-        have h := Subgroup.index_dvd_of_le hle
-        rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr Matrix.GeneralLinearGroup.det_surjective,
-          Subgroup.card_top, Nat.card_units, Nat.card_eq_zero_of_infinite] at h
-        exact Nat.eq_zero_of_zero_dvd h
-      rw [hindex, Nat.card_eq_zero_of_infinite]
+      have hdvd := Subgroup.index_dvd_of_le hle
+      rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr Matrix.GeneralLinearGroup.det_surjective,
+        Subgroup.card_top, Nat.card_units, Nat.card_eq_zero_of_infinite] at hdvd
+      rw [Nat.eq_zero_of_zero_dvd hdvd, Nat.card_eq_zero_of_infinite (α := 𝔽)]
       simp
 
 end Field

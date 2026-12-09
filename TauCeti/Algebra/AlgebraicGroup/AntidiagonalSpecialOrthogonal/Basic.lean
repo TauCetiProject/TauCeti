@@ -458,6 +458,20 @@ section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
+/-- Mapping a point of `SO_l^J` along the quotient coordinate morphism gives its ambient
+general-linear point. `CommHopfAlgCat.quotientPointsHom` is by definition the points map induced
+by the quotient morphism, so this is `coordinateMap_def` read on points. -/
+-- Not `@[simp]`: `CommHopfAlgCat.Hom.mapPointsFunctor_app_apply` already rewrites the left-hand
+-- side to its composition form before this lemma could apply.
+theorem mapPointsFunctor_coordinateMap_app
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R l) (CommAlgCat.of R A)) :
+    (CommHopfAlgCat.Hom.mapPointsFunctor (coordinateMap R l)).app (CommAlgCat.of R A) f =
+      CommHopfAlgCat.quotientPointsHom
+        (GeneralLinear.coordinateHopfAlgebra R l) (definingHopfIdeal R l)
+        (CommAlgCat.of R A) f := by
+  rw [coordinateMap_def]
+  rfl
+
 /-- The matrix subgroup of `GL_l(A)` cut out by the defining Hopf ideal is `pointsSubgroup l A`. -/
 theorem hopfIdealPointsSubgroup_definingHopfIdeal :
     GeneralLinear.hopfIdealPointsSubgroup l (definingHopfIdeal R l) A = pointsSubgroup l A := by

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -113,6 +114,10 @@ In the namespace `TauCeti.SymplecticForm`:
 * `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComparison_longNeck`:
   a single subsequence along which the solutions converge on the pair of pants and the translated
   solutions converge on the caps of all three PSS planes.
+* `isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add_of_cappedPerturbation`,
+  `isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEndChart_add`: a map
+  solves the capped Floer equation beyond the neck if and only if its reading in the translated
+  positive end chart solves the equation of the PSS plane.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedPerturbation`,
   `exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedPerturbation_plane`:
   for the capped datum with arbitrary neck lengths, convergence on the pair of pants and on the
@@ -683,6 +688,47 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add_of_cappedPe
       equivRealProdCLM_symm_stdComplexLineReal, one_mul])
     (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation hH hz,
       equivRealProdCLM_symm_stdComplexLineImag, one_mul])] at h'
+
+/-- **Capped solutions from the PSS plane pieces.** Let `w` be differentiable at the image of
+`y = (s, t)` with `s + L ≥ -2` under the positive end chart of `q` translated by `L + 4`. If the
+translated map `w ∘ φ'_q(· + (L + 4, 0))` solves at `y` the Floer equation of the negative PSS
+plane with Hamiltonian `H'_q = positiveEndHamiltonian H q`, read in the end coordinates of the
+plane, then `w` solves at the image of `y` the Floer equation of the capped perturbation with neck
+length `L`. This is the converse of
+`isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add_of_cappedPerturbation`. -/
+theorem isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEndChart_add
+    (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
+    {J : AlmostComplexStructure V} {w : ℝ × ℝ → V} {y : ℝ × ℝ} (hy : -2 ≤ y.1 + L)
+    (hw : DifferentiableAt ℝ w (positiveEndChart q (y + (L + 4, 0))))
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) I)
+      (fun y ↦ w (positiveEndChart q (y + (L + 4, 0)))) y : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
+      (fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y I) w
+      (positiveEndChart q (y + (L + 4, 0))) : ℝ × ℝ →ₗ[ℝ] V) := by
+  have hψ := hasFDerivAt_positiveEndChart_add q (L + 4, 0) y
+  have hK := differentiableAt_cappedPerturbation_apply hH hHs 1 L
+    (positiveEndChart q (y + (L + 4, 0))) (w (positiveEndChart q (y + (L + 4, 0))))
+  have key := ω.perturbedFDeriv_perturbationPullback
+    (Ks := fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt := fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y I)
+    hψ.differentiableAt hw (hK 1) (hK I)
+  -- The pulled-back capped datum at `y` is the datum of the negative plane.
+  rw [ω.perturbedFDeriv_congr (Ks' := PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
+    (Kt' := PSSPlane.negative.endComponent (positiveEndHamiltonian H q) I) _
+    (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
+      equivRealProdCLM_symm_stdComplexLineReal, one_mul])
+    (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
+      equivRealProdCLM_symm_stdComplexLineImag, one_mul])] at key
+  simp only [Function.comp_def] at key
+  rw [key, hψ.fderiv, ContinuousLinearMap.toLinearMap_comp] at h
+  -- The derivative of the chart is a complex-linear surjection, along which complex linearity
+  -- descends.
+  exact (isComplexLinearMap_comp_iff_of_surjective
+    (isComplexLinearMap_fderiv_positiveEndChart q _) (surjective_fderiv_positiveEndChart q _)).1 h
 
 /-- **The energy of a PSS plane piece.** Let `Ω` be a measurable subset of a band `ℝ × [t₀, t₀ + 1)`
 of angular width one, with `s + L ≥ -2` at its points `(s, t)`, and `u` a map differentiable on

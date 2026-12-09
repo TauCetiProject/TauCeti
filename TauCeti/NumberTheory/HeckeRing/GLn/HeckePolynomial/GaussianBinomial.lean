@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 
 /-!

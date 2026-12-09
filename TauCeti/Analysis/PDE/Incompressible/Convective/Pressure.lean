@@ -10,10 +10,9 @@ public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.SpaceTime
 public import TauCeti.Data.ENNReal.Holder
 import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
-import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Divergence
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Sobolev
+import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Pressure
 import TauCeti.MeasureTheory.Function.Lp.Curry
-import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The pressure of the convective term in the energy class
@@ -326,7 +325,8 @@ open scoped LineDeriv
 /-- **`ℙ div (g ⊗ g)` tested against a test field.** Let `v ∈ H¹_σ(E)` be the Leray projection of a
 test field `φ`, in the sense that its weak derivative is, column by column, the Leray projection of
 `Dφ`, and let `F ∈ L²` be the class of `g ⊗ g`. Then
-`∫ ⟪(g · ∇) v, g⟫ = ∫ ⟪g, (g · ∇) φ⟫ + ∫ div φ · ΠF`: this is `ℙ div F = div F + ∇(ΠF)`. -/
+`∫ ⟪(g · ∇) v, g⟫ = ∫ ⟪g, (g · ∇) φ⟫ + ∫ div φ · ΠF`: this is `ℙ div F = div F + ∇(ΠF)`, the case
+`G = g ⊗ g` of `TauCeti.SolenoidalW1p.divergenceL_apply_eq_of_compLpL_eq`. -/
 private theorem integral_inner_weakFDerivL_apply_eq (φ : 𝓓((⊤ : Opens E), E))
     {v : SolenoidalW1p E 2 (volume : Measure E)}
     (hv : ∀ w, (apply ℝ E w).compLpL 2 volume (weakFDerivL E 2 volume v) =
@@ -338,42 +338,20 @@ private theorem integral_inner_weakFDerivL_apply_eq (φ : 𝓓((⊤ : Opens E), 
       (∫ x, ⟪g x, fderiv ℝ (φ : E → E) x (g x)⟫) +
         ∫ x, TestFunction.divergenceCLM φ x *
           pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top F x := by
-  set b := stdOrthonormalBasis ℝ E
-  -- Pairing a matrix field `A` with `F = g ⊗ g` contracts `A` against `g` on both sides, column by
-  -- column: `∫ ⟪A g, g⟫ = ∑ₖ ⟪A eₖ, F eₖ⟫`.
-  have hpair (A : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-      ∫ x, ⟪A x (g x), g x⟫ = ∑ k, ⟪(apply ℝ E (b k)).compLpL 2 volume A,
-        (apply ℝ E (b k)).compLpL 2 volume F⟫ := by
-    rw [← Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
+  -- Pairing a matrix field `A` with `F = g ⊗ g` contracts `A` against `g` on both sides.
+  have hpair (A : E → E →L[ℝ] E) :
+      ∫ x, (F x).hilbertSchmidtInner (A x) = ∫ x, ⟪g x, A x (g x)⟫ := by
     refine integral_congr_ae ?_
     filter_upwards [hF] with x hx
-    rw [hx, hilbertSchmidtInner_rankOne_right]
-  have key := sum_integral_inner_lineDerivOp_lerayProjectionLp ENNReal.one_lt_two
-    ENNReal.ofNat_ne_top b F φ
-  rw [lerayProjectionLp_two] at key
-  -- The left side is `∑ₖ ⟪ℙ ∂ₖφ, F eₖ⟫ = ∑ₖ ⟪∂ₖφ, ℙ(F eₖ)⟫`.
-  have h₁ : ∫ x, ⟪weakFDerivL E 2 volume v x (g x), g x⟫ =
-      ∑ k, ∫ x, ⟪(∂_{b k} φ) x, lerayProjection volume ((apply ℝ E (b k)).compLp F) x⟫ := by
-    rw [hpair]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hv, inner_lerayProjection_left_eq_right, TestFunction.compLpL_ambientToLp_fderivCLM,
-      TestFunction.inner_ambientToLp_left, compLpL_apply]
-  -- The term `div F` is `∑ₖ ⟪∂ₖφ, F eₖ⟫ = ∫ ⟪(g · ∇) φ, g⟫`.
-  have h₂ : ∑ k, ∫ x, ⟪(∂_{b k} φ) x, F x (b k)⟫ =
-      ∫ x, ⟪g x, fderiv ℝ (φ : E → E) x (g x)⟫ := by
-    have h := hpair (TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
-    simp only [TestFunction.compLpL_ambientToLp_fderivCLM, TestFunction.inner_ambientToLp_left]
-      at h
-    have hFk (k) : ∫ x, ⟪(∂_{b k} φ) x, F x (b k)⟫ =
-        ∫ x, ⟪(∂_{b k} φ) x, (apply ℝ E (b k)).compLpL 2 volume F x⟫ :=
-      integral_congr_ae (((apply ℝ E (b k)).coeFn_compLpL (p := 2) F).mono fun x hx ↦ by
-        simp only [hx, apply_apply])
-    rw [Finset.sum_congr rfl fun k _ ↦ hFk k, ← h]
-    refine integral_congr_ae ?_
-    filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := (volume : Measure E))
-      (k := ⊤) le_top φ] with x hx
-    rw [hx, real_inner_comm]
-  rw [h₁, key, h₂]
+    rw [hx, hilbertSchmidtInner_rankOne_left]
+  have h := divergenceL_apply_eq_of_compLpL_eq φ hv F
+  rw [divergenceL_apply_apply, hpair (weakFDerivL E 2 volume v),
+    hpair fun x ↦ fderiv ℝ (φ : E → E) x] at h
+  have hcomm : ∫ x, ⟪weakFDerivL E 2 volume v x (g x), g x⟫ =
+      ∫ x, ⟪g x, weakFDerivL E 2 volume v x (g x)⟫ :=
+    integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
+  rw [hcomm]
+  linarith
 
 /-- **The convective term against the Leray projection of a test field.** Let `v ∈ H¹_σ(E)` be the
 Leray projection of a test field `φ`, in the sense that its weak derivative is, column by column,

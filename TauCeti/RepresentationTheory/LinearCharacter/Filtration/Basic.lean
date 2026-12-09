@@ -62,6 +62,10 @@ for every coefficient ring, in particular for finite `ℤ ⧸ p ^ k`-modules and
 * `Representation.charFiltration_eq_top_iff`: on a representation where `G` acts through the
   scalar character `χ ^ j`, the term `U_i` is everything exactly when `i ≤ j`, provided the
   differences `χ ^ k - χ ^ j` take a unit value for `j < k < n`.
+* `Representation.subsingleton_of_forall_charFiltration_succ_eq`,
+  `Representation.apply_eq_pow_smul_of_forall_charFiltration_succ_eq`: if the filtration is
+  exhaustive, `U_0 = U`, and every graded piece vanishes, then `U = 0`; if every graded piece
+  except that of index `j` vanishes, then `G` acts on `U` through `χ ^ j`.
 
 ## References
 
@@ -330,6 +334,25 @@ theorem charFiltration_eq_top_iff [Nontrivial U] (hρ : ∀ g u, ρ g u = (χ g 
   rw [charFiltration_eq_bot_of_isUnit_sub hρ fun k hk hkn ↦ hχ k (hji.trans_le hk) hkn] at h
   exact bot_ne_top h
 
+/-! ### Vanishing graded pieces -/
+
+/-- If the graded pieces `U_i ⧸ U_(i+1)` vanish for `a ≤ i < b`, that is `U_(i+1) = U_i`, then
+`U_b = U_a`. -/
+theorem charFiltration_eq_of_forall_succ_eq {a b : ℕ} (hab : a ≤ b)
+    (h : ∀ i, a ≤ i → i < b → ρ.charFiltration χ n (i + 1) = ρ.charFiltration χ n i) :
+    ρ.charFiltration χ n b = ρ.charFiltration χ n a := by
+  induction b, hab using Nat.le_induction with
+  | base => rfl
+  | succ b hab ih =>
+    rw [h b hab b.lt_succ_self, ih fun i hai hib ↦ h i hai (hib.trans b.lt_succ_self)]
+
+/-- If the character filtration is exhaustive, `U_0 = U`, and all its graded pieces
+`U_i ⧸ U_(i+1)` with `i < n` vanish, then `U = 0`. -/
+theorem subsingleton_of_forall_charFiltration_succ_eq (hU : ρ.charFiltration χ n 0 = ⊤)
+    (h : ∀ i < n, ρ.charFiltration χ n (i + 1) = ρ.charFiltration χ n i) : Subsingleton U := by
+  rw [← Submodule.subsingleton_iff R, ← subsingleton_iff_bot_eq_top, ← hU,
+    ← charFiltration_eq_of_forall_succ_eq n.zero_le fun i _ hi ↦ h i hi, charFiltration_self]
+
 end Filtration
 
 section GroupFiltration
@@ -375,6 +398,26 @@ theorem charFiltration_eq_comap_mkQ (h : i < n) :
       ((ρ.quotient _ (charFiltration_le_comap ρ χ n (i + 1))).charStep (χ ^ i) ⊥).comap
         (ρ.charFiltration χ n (i + 1)).mkQ := by
   rw [charFiltration_of_lt _ _ h, charStep_eq_comap_mkQ]
+
+variable {ρ χ} in
+/-- If the character filtration is exhaustive, `U_0 = U`, and its graded pieces `U_i ⧸ U_(i+1)`
+vanish for every `i < n` other than `j`, then `G` acts on `U` through `χ ^ j`: the filtration
+collapses to `U_j = U` and `U_(j+1) = 0`. When `n ≤ j` every graded piece vanishes and `U = 0`. -/
+theorem apply_eq_pow_smul_of_forall_charFiltration_succ_eq {j : ℕ}
+    (hU : ρ.charFiltration χ n 0 = ⊤)
+    (h : ∀ i < n, i ≠ j → ρ.charFiltration χ n (i + 1) = ρ.charFiltration χ n i) (g : G)
+    (u : U) : ρ g u = (χ g : R) ^ j • u := by
+  rcases lt_or_ge j n with hj | hj
+  · have htop : ρ.charFiltration χ n j = ⊤ := by
+      rw [charFiltration_eq_of_forall_succ_eq j.zero_le fun i _ hij ↦ h i (hij.trans hj) hij.ne,
+        hU]
+    have hbot : ρ.charFiltration χ n (j + 1) = ⊥ := by
+      rw [← charFiltration_eq_of_forall_succ_eq hj fun i hji hin ↦ h i hin (by omega),
+        charFiltration_self]
+    have hu := sub_mem_charFiltration_succ (htop ▸ Submodule.mem_top : u ∈ _) g
+    rwa [hbot, Submodule.mem_bot, sub_eq_zero] at hu
+  · have := subsingleton_of_forall_charFiltration_succ_eq hU fun i hi ↦ h i hi (by omega)
+    exact Subsingleton.elim _ _
 
 end GroupFiltration
 

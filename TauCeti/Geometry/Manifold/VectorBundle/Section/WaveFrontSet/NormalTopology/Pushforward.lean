@@ -166,18 +166,10 @@ private theorem restrictCLM_densityReading_cutoffPushforwardCLM_eq_zero {ψ : C^
       (scalarDensityChart J α).symm w ∉ f '' tsupport ψ)
     (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] ℝ) :
     (Distribution.restrictCLM (densityReading (cutoffPushforwardCLM ψ hψ f T) α) :
-      𝓓'(B, ℂ)) = 0 := by
-  have hvan : IsVanishingOn ⇑(cutoffPushforwardCLM ψ hψ f T) (f '' tsupport ψ)ᶜ :=
-    (isVanishingOn_compl_dsupport _).mono (compl_subset_compl.2
-      ((dsupport_cutoffPushforwardCLM_subset hψ).trans (image_mono inter_subset_left)))
-  have h := Trivialization.isVanishingOn_chartComponent
-    (t := trivializationAt ℝ (Trivial Y ℝ) α) (scalarDensityChart J α)
-    (contMDiffOn_baseSetChart _ α) (by simp) hvan 1
-  ext φ
-  rw [Distribution.restrictCLM_apply, densityReading_def]
-  refine h _ fun w hw ↦ ?_
-  rw [TestFunction.coe_monoCLM_of_le le_rfl fun w hw ↦ (hB w hw).1] at hw
-  exact hB w (φ.tsupport_subset hw)
+      𝓓'(B, ℂ)) = 0 :=
+  restrictCLM_densityReading_eq_zero ((isVanishingOn_compl_dsupport _).mono
+    (compl_subset_compl.2 ((dsupport_cutoffPushforwardCLM_subset hψ).trans
+      (image_mono inter_subset_left)))) α hB
 
 variable {Γ : Set (CotangentBundle I X)}
   (hΓ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : X ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ))

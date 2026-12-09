@@ -34,6 +34,10 @@ For a Hermitian involution `J` (that is, `Jᴴ = J` and `J * J = 1`), the map
 
 * `Matrix.unitaryLieAlgebraOf_one`: `𝔲(1)` is the compact unitary Lie algebra.
 * `Matrix.mem_unitaryLieAlgebraOf_iff'`: for `J * J = 1`, membership as `J * Xᴴ * J = -X`.
+* `Matrix.mul_mem_skewAdjoint_iff_mem_unitaryLieAlgebraOf`: for Hermitian `J`, `X ∈ 𝔲(J)`
+  exactly when `J * X` is skew-Hermitian.
+* `Matrix.sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf`: for a Hermitian involution `J`,
+  `X - J * Xᴴ * J ∈ 𝔲(J)`.
 * `TauCeti.eq_unitaryLiePart_add_I_smul`: the complexification splitting
   `X = Y₁ + i • Y₂`, with `Y₁ = unitaryLiePart X` and `Y₂ = unitaryLiePart (-i • X)`.
 * `TauCeti.lie_eq_unitaryLiePart`, `TauCeti.coe_unitaryLiePart_lie`,
@@ -91,6 +95,12 @@ theorem mem_unitaryLieAlgebraOf_iff {X : Matrix n n ℂ} :
     X ∈ unitaryLieAlgebraOf J ↔ Xᴴ * J = -(J * X) :=
   Iff.rfl
 
+/-- For Hermitian `J`, a matrix `X` lies in `𝔲(J)` exactly when `J * X` is skew-Hermitian. -/
+theorem mul_mem_skewAdjoint_iff_mem_unitaryLieAlgebraOf (hJ : Jᴴ = J) {X : Matrix n n ℂ} :
+    J * X ∈ skewAdjoint (Matrix n n ℂ) ↔ X ∈ unitaryLieAlgebraOf J := by
+  rw [skewAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_mul, hJ,
+    mem_unitaryLieAlgebraOf_iff]
+
 /-- An element `X` of `𝔲(J)` satisfies `Xᴴ * J = -(J * X)`. -/
 theorem conjTranspose_coe_unitaryLieAlgebraOf (X : unitaryLieAlgebraOf J) :
     (X : Matrix n n ℂ)ᴴ * J = -(J * (X : Matrix n n ℂ)) :=
@@ -114,6 +124,15 @@ theorem mem_unitaryLieAlgebraOf_iff' (hJJ : J * J = 1) {X : Matrix n n ℂ} :
           rw [Matrix.mul_assoc J Xᴴ J, ← Matrix.mul_assoc, hJJ, Matrix.one_mul]
       _ = -(J * X) := by rw [h, Matrix.mul_neg]
 
+/-- For a Hermitian involution `J`, the matrix `X - J * Xᴴ * J` lies in `𝔲(J)`. -/
+theorem sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf (hJ : Jᴴ = J) (hJJ : J * J = 1)
+    (X : Matrix n n ℂ) : X - J * Xᴴ * J ∈ unitaryLieAlgebraOf J := by
+  rw [mem_unitaryLieAlgebraOf_iff' hJJ]
+  simp only [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose, hJ,
+    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, hJJ, Matrix.mul_one]
+  simp only [← Matrix.mul_assoc, hJJ, Matrix.one_mul]
+  abel
+
 end Matrix
 
 namespace TauCeti
@@ -124,18 +143,8 @@ namespace TauCeti
 `(X - J * Xᴴ * J) / 2` onto `𝔲(J)` along `i • 𝔲(J)`, for a Hermitian involution `J`. -/
 noncomputable def unitaryLiePart (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matrix n n ℂ) :
     unitaryLieAlgebraOf J :=
-  ⟨(2⁻¹ : ℝ) • (X - J * Xᴴ * J), by
-    have hv : ((2⁻¹ : ℝ) • (X - J * Xᴴ * J))ᴴ = (2⁻¹ : ℝ) • (Xᴴ - J * X * J) := by
-      simp [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose, hJ,
-        Matrix.mul_assoc]
-    rw [mem_unitaryLieAlgebraOf_iff, hv]
-    have e2 : (Xᴴ - J * X * J) * J = Xᴴ * J - J * X := by
-      rw [Matrix.sub_mul, Matrix.mul_assoc (J * X) J J, hJJ, Matrix.mul_one]
-    have e3 : J * (X - J * Xᴴ * J) = J * X - Xᴴ * J := by
-      rw [Matrix.mul_sub, ← Matrix.mul_assoc J (J * Xᴴ) J, ← Matrix.mul_assoc J J Xᴴ, hJJ,
-        Matrix.one_mul]
-    rw [Matrix.smul_mul, Matrix.mul_smul, e2, e3]
-    module⟩
+  ⟨(2⁻¹ : ℝ) • (X - J * Xᴴ * J),
+    (unitaryLieAlgebraOf J).smul_mem _ (sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf hJ hJJ X)⟩
 
 /-- The matrix underlying the unitary part of `X` is `(X - J * Xᴴ * J) / 2`. -/
 @[simp]

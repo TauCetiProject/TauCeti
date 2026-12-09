@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Filter.Pi
 import TauCeti.Topology.Algebra.Group.LocallyConstant

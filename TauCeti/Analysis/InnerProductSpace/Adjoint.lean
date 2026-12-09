@@ -50,11 +50,21 @@ On real Hilbert spaces the Riesz isomorphisms carry the adjoint to the transpose
 For a continuous linear equivalence between complete inner product spaces, the adjoint is
 bijective (`ContinuousLinearEquiv.adjoint_bijective`).
 Its adjoint gives an equivalence in the reverse direction (`ContinuousLinearEquiv.adjointEquiv`),
-with the adjoint of the inverse as inverse. For a family of equivalences continuous in the
-operator norm, the adjoints are again continuous
+with the adjoint of the inverse as inverse; the adjoint of a dilation by `c` is the dilation
+by the conjugate of `c` (`ContinuousLinearEquiv.adjointEquiv_apply_of_eq_smul`). For a family of
+equivalences continuous in the operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
-preimages (`LinearIsometry.adjoint_apply_apply`).
+preimages (`LinearIsometry.adjoint_apply_apply`); for an isometry of a space to itself it is also
+a right inverse (`LinearIsometry.apply_adjoint_apply`). The adjoint of any linear isometry is a
+contraction (`LinearIsometry.norm_adjoint_toContinuousLinearMap_le`). The inverse of a unitary
+operator undoes it on vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`), so it
+carries the images `g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`),
+and conjugation by a unitary operator transports inner products
+(`Unitary.inner_inv_mul_mul_apply`).
+If unitary operators `S₀`, `S₁` carry `A` to `A'`, `A' ∘ S₀ = S₁ ∘ A`, they carry the adjoints
+in the reverse direction, `A'† ∘ S₁ = S₀ ∘ A†`
+(`ContinuousLinearMap.adjoint_comp_eq_comp_adjoint_of_mem_unitary`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -139,6 +149,8 @@ for finite-dimensional normal operators. The linear-map commuting-square range l
 transport into the target complement (`LinearMap.orthogonal_iInf_ker_le_comap_of_isStarNormal`)
 and onto it for surjective intertwiners (`LinearMap.map_orthogonal_iInf_ker_eq_of_isStarNormal`).
 
+For an endomorphism `T` of a finite-dimensional space, `T - T†` is skew-symmetric
+(`LinearMap.inner_sub_adjoint_apply`).
 The symmetric part `(A + A†) / 2` of an operator `A` on a Hilbert space is symmetric
 (`ContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint`) and has the real quadratic form of
 `A` (`ContinuousLinearMap.re_inner_two_inv_smul_add_adjoint_apply`).
@@ -621,6 +633,13 @@ theorem coe_adjointEquiv [CompleteSpace E] [CompleteSpace F] (A : E ≃L[𝕜] F
     (A.adjointEquiv : F →L[𝕜] E) = ContinuousLinearMap.adjoint (A : E →L[𝕜] F) :=
   ContinuousLinearMap.ext A.adjointEquiv_apply
 
+/-- The adjoint of the dilation `x ↦ c x` is the dilation by the conjugate of `c`. -/
+theorem adjointEquiv_apply_of_eq_smul [CompleteSpace E] {A : E ≃L[𝕜] E} {c : 𝕜}
+    (hA : ∀ x, A x = c • x) (x : E) : A.adjointEquiv x = starRingEnd 𝕜 c • x := by
+  refine ext_inner_right 𝕜 fun y ↦ ?_
+  rw [adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left, coe_coe, hA, inner_smul_right,
+    inner_smul_left, RCLike.conj_conj]
+
 /-- The adjoint equivalence depends continuously on the operator: if `A x` depends continuously on
 `x` as a continuous linear map, then so does its adjoint. -/
 theorem continuous_adjointEquiv [CompleteSpace E] [CompleteSpace F] {X : Type*}
@@ -688,6 +707,21 @@ theorem IsInvertible.adjoint {A : E →L[𝕜] F} (hA : A.IsInvertible) : (adjoi
 theorem isInvertible_adjoint_iff {A : E →L[𝕜] F} : (adjoint A).IsInvertible ↔ A.IsInvertible :=
   ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, IsInvertible.adjoint⟩
 
+/-- **Adjoints of intertwined operators.** If unitary operators `S₀` and `S₁` carry `A` to `A'`,
+`A' ∘ S₀ = S₁ ∘ A`, then they carry the adjoints in the reverse direction:
+`A'† ∘ S₁ = S₀ ∘ A†`. -/
+theorem adjoint_comp_eq_comp_adjoint_of_mem_unitary {A A' : E →L[𝕜] F} {S₀ : E →L[𝕜] E}
+    {S₁ : F →L[𝕜] F} (hS₀ : S₀ ∈ unitary (E →L[𝕜] E)) (hS₁ : S₁ ∈ unitary (F →L[𝕜] F))
+    (h : A' ∘L S₀ = S₁ ∘L A) : adjoint A' ∘L S₁ = S₀ ∘L adjoint A := by
+  have hS₀' : S₀ ∘L adjoint S₀ = 1 := by
+    simpa only [star_eq_adjoint, mul_def] using Unitary.mul_star_self_of_mem hS₀
+  have hS₁' : adjoint S₁ ∘L S₁ = 1 := by
+    simpa only [star_eq_adjoint, mul_def] using Unitary.star_mul_self_of_mem hS₁
+  have hA' : A' = S₁ ∘L A ∘L adjoint S₀ := by
+    rw [← comp_assoc, ← h, comp_assoc, hS₀', one_def, comp_id]
+  rw [hA', adjoint_comp, adjoint_comp, adjoint_adjoint, comp_assoc, comp_assoc, hS₁', one_def,
+    comp_id]
+
 /-- The Hilbert-space adjoint of a finite-rank bounded operator has finite rank. -/
 theorem _root_.LinearMap.HasFiniteRange.adjoint {A : E →L[𝕜] F}
     (hA : (A : E →ₗ[𝕜] F).HasFiniteRange) :
@@ -750,6 +784,11 @@ namespace LinearIsometry
 open ContinuousLinearMap
 
 variable [CompleteSpace E] [CompleteSpace F]
+
+/-- The adjoint of a linear isometry is a contraction. -/
+theorem norm_adjoint_toContinuousLinearMap_le (e : E →ₗᵢ[𝕜] F) :
+    ‖e.toContinuousLinearMap.adjoint‖ ≤ 1 :=
+  (adjoint.norm_map _).trans_le e.norm_toContinuousLinearMap_le
 
 /-- Extend an operator along an isometric inclusion by zero on the orthogonal complement.
 This is an isometric embedding of operator spaces, preserving composition and adjoints.
@@ -867,6 +906,34 @@ namespace Unitary
 instance instIsIsometricSMul [CompleteSpace E] : IsIsometricSMul (unitary (E →L[𝕜] E)) E where
   isometry_smul u := (Unitary.linearIsometryEquiv u).isometry
 
+/-- The inverse of a unitary operator on a Hilbert space undoes it on vectors. -/
+@[simp]
+theorem inv_apply_apply [CompleteSpace E] (u : unitary (E →L[𝕜] E)) (v : E) :
+    ((u⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) ((u : E →L[𝕜] E) v) = v :=
+  congrArg (fun w : unitary (E →L[𝕜] E) ↦ (w : E →L[𝕜] E) v) (inv_mul_cancel u)
+
+/-- A unitary operator on a Hilbert space undoes its inverse on vectors. -/
+@[simp]
+theorem apply_inv_apply [CompleteSpace E] (u : unitary (E →L[𝕜] E)) (v : E) :
+    (u : E →L[𝕜] E) (((u⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) v) = v :=
+  congrArg (fun w : unitary (E →L[𝕜] E) ↦ (w : E →L[𝕜] E) v) (mul_inv_cancel u)
+
+/-- A unitary operator carrying a family `e` to a family `e'` has inverse carrying `e'` back to
+`e`. -/
+theorem inv_apply_eq_of_forall_apply_eq [CompleteSpace E] {ι : Type*} {e e' : ι → E}
+    {g : unitary (E →L[𝕜] E)} (hg : ∀ i, (g : E →L[𝕜] E) (e i) = e' i) (i : ι) :
+    ((g⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) (e' i) = e i := by
+  rw [← hg, inv_apply_apply]
+
+open scoped InnerProductSpace in
+/-- Conjugating a unitary operator `h` by a unitary operator `g` transports inner products:
+`⟪x, g⁻¹ h g y⟫ = ⟪g x, h (g y)⟫`. -/
+theorem inner_inv_mul_mul_apply [CompleteSpace E] (g h : unitary (E →L[𝕜] E)) (x y : E) :
+    ⟪x, ((g⁻¹ * h * g : unitary (E →L[𝕜] E)) : E →L[𝕜] E) y⟫_𝕜 =
+      ⟪(g : E →L[𝕜] E) x, (h : E →L[𝕜] E) ((g : E →L[𝕜] E) y)⟫_𝕜 := by
+  rw [← Unitary.inner_map_map g]
+  simp
+
 end Unitary
 
 namespace LinearIsometryEquiv
@@ -905,6 +972,14 @@ namespace LinearIsometry
 theorem adjoint_apply_apply (f : E →ₗᵢ[𝕜] F) (x : E) :
     LinearMap.adjoint f.toLinearMap (f x) = x :=
   LinearMap.congr_fun (adjoint_comp_self' f) x
+
+/-- A linear isometry of a finite-dimensional space to itself is surjective, so its adjoint is
+also a right inverse. -/
+@[simp]
+theorem apply_adjoint_apply (f : E →ₗᵢ[𝕜] E) (x : E) :
+    f (LinearMap.adjoint f.toLinearMap x) = x := by
+  obtain ⟨y, rfl⟩ := LinearMap.surjective_of_injective (f := f.toLinearMap) f.injective x
+  rw [coe_toLinearMap, adjoint_apply_apply]
 
 end LinearIsometry
 
@@ -1070,6 +1145,14 @@ theorem _root_.ContinuousLinearMap.toLinearMap_star {𝕜 E : Type*} [RCLike �
     (T : E →L[𝕜] E) : ((star T : E →L[𝕜] E) : E →ₗ[𝕜] E) = star (T : E →ₗ[𝕜] E) := by
   rw [LinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_toLinearMap,
     ContinuousLinearMap.star_eq_adjoint]
+
+open scoped InnerProductSpace in
+/-- The difference `T - T†` of an endomorphism and its adjoint is skew-symmetric. -/
+theorem inner_sub_adjoint_apply (T : E →ₗ[𝕜] E) (x y : E) :
+    ⟪(T - adjoint T) x, y⟫_𝕜 = -⟪x, (T - adjoint T) y⟫_𝕜 := by
+  simp only [LinearMap.sub_apply, inner_sub_left, inner_sub_right, adjoint_inner_left,
+    adjoint_inner_right]
+  ring
 
 /-- The symmetric part `(A + A†) / 2` of an operator `A` is symmetric. -/
 theorem _root_.ContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint {𝕜 V : Type*}

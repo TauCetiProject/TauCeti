@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
-public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
 public import TauCeti.GroupTheory.Coxeter.Hecke.Reverse
 
 /-!
@@ -63,6 +63,8 @@ Murphy's elements `m_st` (`TauCeti.TypeAHeckeAlgebra.reverse_murphyElement`).
 * `TauCeti.TypeAHeckeAlgebra.isAdjointPair_reverse_of_forall_isSelfAdjoint_T`: for any
   representation of `H_n(q)` and any bilinear form for which the generators act self-adjointly,
   every element and its reversal act as an adjoint pair.
+* `TauCeti.TypeAHeckeAlgebra.reverse_cast`: the reversal commutes with the transport along an
+  equality of strand counts.
 
 ## References
 
@@ -271,6 +273,15 @@ theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n
     rw [algEquivHeckeAlgebra_reverse, algEquivHeckeAlgebra_Tw, algEquivHeckeAlgebra_Tw,
       CoxeterMatrix.HeckeAlgebra.reverse_Tw]
 
+/-- Reversal inverts the group element indexing each PBW coordinate. -/
+@[simp↓]
+theorem _root_.CoxeterSystem.basisTw_repr_reverse_typeA {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (x : TypeAHeckeAlgebra R q n) (w : W) :
+    (basisTw q cs).repr (reverse q x) w = (basisTw q cs).repr x w⁻¹ := by
+  rw [basisTw_repr cs (reverse q x), basisTw_repr cs x, algEquivHeckeAlgebra_reverse]
+  exact cs.basisTw_repr_reverse (algEquivHeckeAlgebra R q n x) w
+
 /-- The reversal is an involution. -/
 @[simp]
 theorem reverse_reverse (x : TypeAHeckeAlgebra R q n) : reverse q (reverse q x) = x :=
@@ -300,6 +311,14 @@ theorem toInfinite_reverse (x : TypeAHeckeAlgebra R q n) :
 theorem reverseOpEquiv_symm_apply (x : (TypeAHeckeAlgebra R q n)ᵐᵒᵖ) :
     (reverseOpEquiv q).symm x = reverse q (unop x) := by
   rw [AlgEquiv.symm_apply_eq, ← op_reverse, reverse_reverse, op_unop]
+
+/-- The reversal commutes with the transport `AlgEquiv.cast` along an equality of strand
+counts. -/
+theorem reverse_cast {m n : ℕ} (h : m = n) (x : TypeAHeckeAlgebra R q m) :
+    reverse q (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) =
+      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h (reverse q x) := by
+  subst h
+  rw [AlgEquiv.cast_apply, AlgEquiv.cast_apply, cast_eq, cast_eq]
 
 /-! ### Forms for which the generators are self-adjoint -/
 

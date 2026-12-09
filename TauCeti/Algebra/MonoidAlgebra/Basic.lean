@@ -27,6 +27,8 @@ none of the further theory built on it.
 * `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
   nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
   `g ≠ 1`.
+* `TauCeti.eq_one_of_isOfFinOrder_of_noZeroDivisors`: if `MonoidAlgebra R M` over a nontrivial
+  ring has no zero divisors, `1` is the only element of finite order of `M`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
   `g ≠ 1`.
 * This file tags Mathlib's `MonoidAlgebra.coeff_natCast_mul` and
@@ -63,6 +65,8 @@ none of the further theory built on it.
   `TauCeti.MonoidAlgebra.mem_nonZeroDivisors_of_single`, holds for every index of every monoid.
 * `MonoidAlgebra.addSubgroupClosure_range_of`: the basis monomials generate `ℤ[M]` as an additive
   group.
+* `MonoidAlgebra.mapAlgEquiv_single`: the coefficientwise algebra isomorphism along `e` sends the
+  monomial `a · m` to `e a · m`.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -80,8 +84,9 @@ none of the further theory built on it.
   `MonoidAlgebra.equivariantOfLinearOfComm`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
-* `MonoidAlgebra.coeff_curryAlgEquiv_symm` and `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`:
-  reading coefficients of an uncurried nested monoid algebra element.
+* `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
+  `MonoidAlgebra.coeff_coeff_curryAlgEquiv`, and `AddMonoidAlgebra.coeff_coeff_curryAlgEquiv`:
+  reading coefficients across `curryAlgEquiv` and its inverse.
 * `MonoidAlgebra.coeff_mul_eq_sum`: the coefficients of a product in the group algebra of a finite
   group, as a convolution.
 * `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
@@ -159,6 +164,30 @@ theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
     [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
     IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
   (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
+
+variable (R) in
+/-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial
+ring has no zero divisors, the only element of finite order of `M` is `1`: for `g` of order `n`,
+`(∑_{i < n} gⁱ) (g - 1) = gⁿ - 1 = 0`, and `∑_{i < n} gⁱ` has coefficient `1` at `1`. -/
+theorem eq_one_of_isOfFinOrder_of_noZeroDivisors {M : Type*} [Monoid M] [Nontrivial R]
+    [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : IsOfFinOrder g) : g = 1 := by
+  classical
+  -- The geometric sum `∑_{i < n} gⁱ` has coefficient `1` at `1`: only `g⁰` lies there.
+  have hsum : ∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i ≠ 0 := fun h ↦ by
+    have h1 := congrArg (fun y : MonoidAlgebra R M ↦ y.coeff 1) h
+    simp only [MonoidAlgebra.single_pow, one_pow, MonoidAlgebra.coeff_sum,
+      MonoidAlgebra.coeff_single, Finsupp.single_apply, MonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+      Pi.zero_apply, Finset.sum_apply'] at h1
+    rw [Finset.sum_eq_single 0 (fun i hi hi0 ↦ ite_eq_right (pow_ne_one_of_lt_orderOf hi0
+      (Finset.mem_range.mp hi))) (fun h0 ↦ (h0 (Finset.mem_range.mpr hg.orderOf_pos)).elim),
+      pow_zero, ite_eq_left rfl] at h1
+    exact one_ne_zero h1
+  have hx : (∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i) *
+      (MonoidAlgebra.single g 1 - 1) = 0 := by
+    rw [geom_sum_mul, MonoidAlgebra.single_pow, pow_orderOf_eq_one, one_pow,
+      ← MonoidAlgebra.one_def, sub_self]
+  by_contra hg1
+  exact mul_ne_zero hsum (single_sub_one_ne_zero_iff.mpr hg1) hx
 
 namespace MonoidAlgebra
 
@@ -594,6 +623,25 @@ theorem coeff_curryAlgEquiv_symm {R A M N : Type*} [CommSemiring R] [Semiring A]
   change (curryAddEquiv.symm x).coeff (m, n) = (x.coeff m).coeff n
   rw [curryAddEquiv]
   simp [Finsupp.curryAddEquiv_symm_apply, Finsupp.uncurry_apply_pair]
+
+/-- The `(m, n)`-nested coefficient of `MonoidAlgebra.curryAlgEquiv R x` is `x.coeff (m, n)`. -/
+@[to_additive (attr := simp) (dont_translate := R A)
+/-- The `(m, n)`-nested coefficient of `AddMonoidAlgebra.curryAlgEquiv R x` is
+`x.coeff (m, n)`. -/]
+theorem coeff_coeff_curryAlgEquiv {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Monoid M] [Monoid N] (x : A[M × N]) (m : M) (n : N) :
+    ((curryAlgEquiv R x).coeff m).coeff n = x.coeff (m, n) := by
+  simpa using (coeff_curryAlgEquiv_symm (R := R) (curryAlgEquiv R x) m n).symm
+
+/-- The coefficientwise algebra isomorphism `mapAlgEquiv R M e` sends the monomial `a · m` to
+`e a · m`. -/
+@[to_additive (dont_translate := R A B)
+/-- The coefficientwise algebra isomorphism `mapAlgEquiv R M e` sends the monomial `a · m` to
+`e a · m`. -/]
+theorem mapAlgEquiv_single {R A B M : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] [Monoid M] (e : A ≃ₐ[R] B) (m : M) (a : A) :
+    mapAlgEquiv R M e (single m a) = single m (e a) :=
+  mapAlgHom_single e.toAlgHom m a
 
 end MonoidAlgebra
 

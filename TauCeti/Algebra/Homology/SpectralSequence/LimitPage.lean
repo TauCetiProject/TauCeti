@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Countable.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Countable
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
+public import TauCeti.Algebra.Homology.SpectralSequence.NextPage
 public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 public import TauCeti.CategoryTheory.Subobject.Limits
 import Mathlib.Order.Bounds.OrderIso
@@ -24,9 +25,17 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
 * Existence at stabilising positions (`hasLimitPageAt_of_stabilisesAt`, `limitPageIsoPageX`) and
   globally under `[HasCountableProducts C] [HasCountableCoproducts C]`
   (`hasLimitPageAt_of_hasCountableProducts_of_hasCountableCoproducts`).
-* Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`), rebasing invariance
-  (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
+* Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`; for the edge maps
+  `Hom.pageXToLimitPage_comp_limitPageMap`, `Hom.limitPageMap_comp_limitPageToPageX`), rebasing
+  invariance (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
   (`isZero_limitPage_of_isZero_page_X`).
+* Edge maps: if no differential leaves `pq`, `Z_∞(pq)` is everything and
+  `E_{r₀}(pq) ↠ E_∞(pq)` (`pageXToLimitPage`); if no differential enters `pq`, `B_∞(pq) = 0` and
+  `E_∞(pq) ↪ E_{r₀}(pq)` (`limitPageToPageX`). When `E` stabilises at `pq` from the page `r₀` or
+  `r₀ + 1`, they are `limitPageIsoPageX` composed with `pageXToNextPageX` or `nextPageXToPageX`
+  (`pageXToLimitPage_eq_limitPageIsoPageX_inv`, `limitPageToPageX_eq_limitPageIsoPageX_hom`,
+  `pageXToLimitPage_eq_pageXToNextPageX_limitPageIsoPageX_inv`,
+  `limitPageToPageX_eq_limitPageIsoPageX_hom_nextPageXToPageX`).
 * The zero spectral sequence (`zero`) has a limit page at every position
   (`hasLimitPageAt_zero`).
 * Comparison on limit pages (`Hom.isIso_limitPageMap_of_isIso_hom_f`): a morphism which is an
@@ -335,6 +344,217 @@ theorem limitPageIsoPageX_trans_pageXIsoOfStabilises {s r : ℤ} (hs : r₀ ≤ 
   exact SubquotientPresentation.isoOfEq_congr rfl
     (E.pagePresentation_eq_mapIso_pageXIsoOfStabilises pq s hs h r hsr).symm
 
+omit [E.HasInfiniteBoundariesAt pq] in
+/-- If no differential leaves `pq` on any page, `Z_∞(pq)` is all of `E_{r₀}(pq)`. -/
+theorem infiniteCycles_eq_top_of_forall_dFrom_eq_zero
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) : E.infiniteCycles pq = ⊤ := by
+  rw [E.infiniteCycles_eq_of_forall_dFrom_eq_zero pq le_rfl fun r _ ↦ h r _,
+    cyclesSubobject_self]
+
+omit [E.HasInfiniteCyclesAt pq] in
+/-- If no differential enters `pq` on any page, `B_∞(pq)` is zero. -/
+theorem infiniteBoundaries_eq_bot_of_forall_dTo_eq_zero
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) : E.infiniteBoundaries pq = ⊥ := by
+  rw [E.infiniteBoundaries_eq_of_forall_dTo_eq_zero pq le_rfl fun r _ ↦ h r _,
+    boundariesSubobject_self]
+
+/-- If no differential leaves `pq` on any page, the inclusion of `Z_∞(pq)` into `E_{r₀}(pq)` is an
+isomorphism. -/
+theorem isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    IsIso (E.limitPagePresentation pq).Z.arrow := by
+  rw [Subobject.isIso_arrow_iff_eq_top, limitPagePresentation_Z,
+    E.infiniteCycles_eq_top_of_forall_dFrom_eq_zero pq h]
+
+/-- `Z_∞(pq)` lies in the kernel of the differential of the first page leaving `pq`. -/
+theorem limitPagePresentation_Z_le_kernelSubobject :
+    (E.limitPagePresentation pq).Z ≤ kernelSubobject ((E.page r₀).dFrom pq) := by
+  rw [limitPagePresentation_Z, ← SubquotientPresentation.preimage_refl
+    (kernelSubobject ((E.page r₀).dFrom pq)), ← E.pagePresentation_self pq,
+    ← cyclesSubobject_add_one]
+  exact E.infiniteCycles_le_cyclesSubobject pq _
+
+/-- **The edge map onto the limit page.** If no differential leaves `pq` on any page, every element
+of `E_{r₀}(pq)` is an infinite cycle, and `E_{r₀}(pq) = Z_∞(pq) ↠ Z_∞(pq) / B_∞(pq) = E_∞(pq)` is
+the projection (an epimorphism, `epi_pageXToLimitPage`): the morphism induced by `𝟙` from the
+identity presentation of `E_{r₀}(pq)` to `limitPagePresentation`. -/
+noncomputable def pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    (E.page r₀).X pq ⟶ E.limitPage pq :=
+  (SubquotientPresentation.refl _).mapInduced (E.limitPagePresentation pq) (𝟙 _)
+    (by rw [Subobject.exists_id, SubquotientPresentation.refl_Z, limitPagePresentation_Z,
+      E.infiniteCycles_eq_top_of_forall_dFrom_eq_zero pq h])
+    (by rw [Subobject.exists_id, SubquotientPresentation.refl_B]; exact bot_le)
+
+/-- `pageXToLimitPage` is induced by `𝟙` from the identity presentation of `E_{r₀}(pq)` to
+`limitPagePresentation`. -/
+theorem pageXToLimitPage_def (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    E.pageXToLimitPage pq h =
+      (SubquotientPresentation.refl _).mapInduced (E.limitPagePresentation pq) (𝟙 _)
+        (by rw [Subobject.exists_id, SubquotientPresentation.refl_Z, limitPagePresentation_Z,
+          E.infiniteCycles_eq_top_of_forall_dFrom_eq_zero pq h])
+        (by rw [Subobject.exists_id, SubquotientPresentation.refl_B]; exact bot_le) :=
+  (rfl)
+
+/-- The inclusion of `Z_∞(pq)` followed by `pageXToLimitPage` is the projection of
+`limitPagePresentation` onto `E_∞(pq)`. -/
+@[reassoc (attr := simp)]
+theorem arrow_pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    (E.limitPagePresentation pq).Z.arrow ≫ E.pageXToLimitPage pq h =
+      (E.limitPagePresentation pq).π := by
+  rw [pageXToLimitPage_def,
+    ← Subobject.ofLE_arrow (le_top.trans_eq SubquotientPresentation.refl_Z.symm),
+    ← SubquotientPresentation.π_refl, Category.assoc, SubquotientPresentation.π_mapInduced,
+    ← Category.assoc]
+  conv_rhs => rw [← Category.id_comp (E.limitPagePresentation pq).π]
+  congr 1
+  rw [← cancel_mono (E.limitPagePresentation pq).Z.arrow, Category.assoc,
+    SubquotientPresentation.liftZ_arrow, Category.comp_id, Category.id_comp, Subobject.ofLE_arrow]
+
+instance epi_pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    Epi (E.pageXToLimitPage pq h) := by
+  have : Epi ((E.limitPagePresentation pq).Z.arrow ≫ E.pageXToLimitPage pq h) := by
+    rw [arrow_pageXToLimitPage]; infer_instance
+  exact epi_of_epi (E.limitPagePresentation pq).Z.arrow _
+
+/-- A differential of the first page arriving at `pq`, followed by `pageXToLimitPage`, is zero. -/
+@[reassoc (attr := simp)]
+theorem d_pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) (pq₀ : κ) :
+    (E.page r₀).d pq₀ pq ≫ E.pageXToLimitPage pq h = 0 := by
+  have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
+  have hB : imageSubobject ((E.page r₀).dTo pq) ≤ (E.limitPagePresentation pq).B := by
+    rw [limitPagePresentation_B, ← SubquotientPresentation.preimage_refl
+      (imageSubobject ((E.page r₀).dTo pq)), ← E.pagePresentation_self pq,
+      ← boundariesSubobject_add_one]
+    exact E.boundariesSubobject_le_infiniteBoundaries pq _
+  rw [← IsIso.inv_hom_id_assoc (E.limitPagePresentation pq).Z.arrow (E.pageXToLimitPage pq h),
+    arrow_pageXToLimitPage, ← Category.assoc, ← SubquotientPresentation.factors_B_iff,
+    Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  by_cases hr : (c r₀).Rel pq₀ pq
+  · rw [← Iso.inv_hom_id_assoc ((E.page r₀).xPrevIso hr) ((E.page r₀).d pq₀ pq),
+      ← HomologicalComplex.dTo_eq]
+    exact Subobject.factors_of_le _ hB (imageSubobject_factors_comp_self _ _)
+  · rw [(E.page r₀).shape _ _ hr]
+    exact Subobject.factors_zero
+
+/-- **The edge map from the limit page.** If no differential enters `pq` on any page,
+`B_∞(pq) = 0`, and `E_∞(pq) = Z_∞(pq) ↪ E_{r₀}(pq)` is the inclusion (a monomorphism,
+`mono_limitPageToPageX`): the morphism induced by `𝟙` from `limitPagePresentation` to the identity
+presentation of `E_{r₀}(pq)`. -/
+noncomputable def limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    E.limitPage pq ⟶ (E.page r₀).X pq :=
+  (E.limitPagePresentation pq).mapInduced (SubquotientPresentation.refl _) (𝟙 _)
+    (by rw [SubquotientPresentation.refl_Z]; exact le_top)
+    (by rw [Subobject.exists_id, SubquotientPresentation.refl_B, limitPagePresentation_B,
+      E.infiniteBoundaries_eq_bot_of_forall_dTo_eq_zero pq h])
+
+/-- `limitPageToPageX` is induced by `𝟙` from `limitPagePresentation` to the identity presentation
+of `E_{r₀}(pq)`. -/
+theorem limitPageToPageX_def (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    E.limitPageToPageX pq h =
+      (E.limitPagePresentation pq).mapInduced (SubquotientPresentation.refl _) (𝟙 _)
+        (by rw [SubquotientPresentation.refl_Z]; exact le_top)
+        (by rw [Subobject.exists_id, SubquotientPresentation.refl_B, limitPagePresentation_B,
+          E.infiniteBoundaries_eq_bot_of_forall_dTo_eq_zero pq h]) :=
+  (rfl)
+
+/-- The projection onto `E_∞(pq)` followed by `limitPageToPageX` is the inclusion of `Z_∞(pq)`. -/
+@[reassoc (attr := simp)]
+theorem π_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    (E.limitPagePresentation pq).π ≫ E.limitPageToPageX pq h =
+      (E.limitPagePresentation pq).Z.arrow := by
+  rw [limitPageToPageX_def, SubquotientPresentation.π_mapInduced, SubquotientPresentation.π_refl,
+    SubquotientPresentation.liftZ_arrow, Category.comp_id]
+
+instance mono_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    Mono (E.limitPageToPageX pq h) := by
+  have hm : Mono ((E.limitPagePresentation pq).π ≫ E.limitPageToPageX pq h) := by
+    rw [π_limitPageToPageX]; infer_instance
+  have : Mono (E.limitPagePresentation pq).π := mono_of_mono _ (E.limitPageToPageX pq h)
+  have : IsIso (E.limitPagePresentation pq).π := isIso_of_mono_of_epi _
+  have he : E.limitPageToPageX pq h =
+      inv (E.limitPagePresentation pq).π ≫
+        ((E.limitPagePresentation pq).π ≫ E.limitPageToPageX pq h) := by
+    simp
+  rw [he]
+  infer_instance
+
+/-- `limitPageToPageX`, followed by a differential of the first page leaving `pq`, is zero. -/
+@[reassoc (attr := simp)]
+theorem limitPageToPageX_d (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (pq' : κ) :
+    E.limitPageToPageX pq h ≫ (E.page r₀).d pq pq' = 0 := by
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX_assoc, comp_zero]
+  by_cases hr : (c r₀).Rel pq pq'
+  · rw [← HomologicalComplex.dFrom_comp_xNextIso _ hr,
+      ← Subobject.ofLE_arrow (E.limitPagePresentation_Z_le_kernelSubobject pq), Category.assoc,
+      kernelSubobject_arrow_comp_assoc, zero_comp, comp_zero]
+  · rw [(E.page r₀).shape _ _ hr, comp_zero]
+
+/-- If `E` stabilises at `pq` from the first page, `pageXToLimitPage` is the inverse of
+`limitPageIsoPageX` on the first page. -/
+theorem pageXToLimitPage_eq_limitPageIsoPageX_inv
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) (hs : E.StabilisesAt pq r₀ le_rfl) :
+    E.pageXToLimitPage pq h = (E.limitPageIsoPageX pq r₀ le_rfl hs).inv := by
+  have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
+  rw [← Iso.comp_hom_eq_id, ← cancel_epi (E.limitPagePresentation pq).Z.arrow,
+    arrow_pageXToLimitPage_assoc, limitPageIsoPageX, SubquotientPresentation.π_isoOfEq_hom,
+    SubquotientPresentation.π_congr (E.pagePresentation_self pq) _ (by simp)]
+  simp
+
+/-- If `E` stabilises at `pq` from the first page, `limitPageToPageX` is `limitPageIsoPageX` on
+the first page. -/
+theorem limitPageToPageX_eq_limitPageIsoPageX_hom
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (hs : E.StabilisesAt pq r₀ le_rfl) :
+    E.limitPageToPageX pq h = (E.limitPageIsoPageX pq r₀ le_rfl hs).hom := by
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX, limitPageIsoPageX,
+    SubquotientPresentation.π_isoOfEq_hom,
+    SubquotientPresentation.π_congr (E.pagePresentation_self pq) _ (by simp)]
+  simp
+
+/-- If no differential leaves `pq` and `E` stabilises at `pq` from the page `r' = r₀ + 1`,
+`pageXToLimitPage` is the quotient map `pageXToNextPageX` to the page `r'` followed by the inverse
+of `limitPageIsoPageX`. -/
+theorem pageXToLimitPage_eq_pageXToNextPageX_limitPageIsoPageX_inv
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) (r' : ℤ) (hrr' : r₀ + 1 = r')
+    (hs : E.StabilisesAt pq r' (by lia)) {pq' : κ} (hpq' : (c r₀).next pq = pq') :
+    E.pageXToLimitPage pq h =
+      E.pageXToNextPageX r₀ r' hrr' le_rfl hpq' (by subst hpq'; exact h r₀ le_rfl) ≫
+        (E.limitPageIsoPageX pq r' (by lia) hs).inv := by
+  subst hrr'
+  have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
+  rw [Iso.eq_comp_inv, ← cancel_epi (E.limitPagePresentation pq).Z.arrow,
+    arrow_pageXToLimitPage_assoc, limitPageIsoPageX, SubquotientPresentation.π_isoOfEq_hom,
+    SubquotientPresentation.π_congr (E.pagePresentation_self_add_one pq) _ (by
+      rw [SubquotientPresentation.mapIso_Z, ShortComplex.homologyPresentation_Z]
+      exact E.limitPagePresentation_Z_le_kernelSubobject pq),
+    pageXToNextPageX_def]
+  simp only [SubquotientPresentation.π_mapIso', ShortComplex.π_homologyPresentation',
+    Subobject.ofLE_comp_ofLE_assoc]
+  simp only [← Category.assoc, cancel_mono, Iso.eq_comp_inv]
+  simp [HomologicalComplex.homologyι, HomologicalComplex.pOpcycles]
+
+/-- If no differential enters `pq` and `E` stabilises at `pq` from the page `r' = r₀ + 1`,
+`limitPageToPageX` is `limitPageIsoPageX` on the page `r'` followed by the inclusion
+`nextPageXToPageX` into the first page. -/
+theorem limitPageToPageX_eq_limitPageIsoPageX_hom_nextPageXToPageX
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (r' : ℤ) (hrr' : r₀ + 1 = r')
+    (hs : E.StabilisesAt pq r' (by lia)) {pq₀ : κ} (hpq₀ : (c r₀).prev pq = pq₀) :
+    E.limitPageToPageX pq h =
+      (E.limitPageIsoPageX pq r' (by lia) hs).hom ≫
+        E.nextPageXToPageX r₀ r' hrr' le_rfl hpq₀ (by subst hpq₀; exact h r₀ le_rfl) := by
+  subst hrr'
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX, limitPageIsoPageX,
+    SubquotientPresentation.π_isoOfEq_hom_assoc, ← Category.assoc,
+    SubquotientPresentation.π_congr (E.pagePresentation_self_add_one pq) _ (by
+      rw [SubquotientPresentation.mapIso_Z, ShortComplex.homologyPresentation_Z]
+      exact E.limitPagePresentation_Z_le_kernelSubobject pq),
+    nextPageXToPageX_def]
+  simp only [SubquotientPresentation.π_mapIso', ShortComplex.π_homologyPresentation',
+    Category.assoc, Subobject.ofLE_comp_ofLE_assoc]
+  have hπ : ((E.page r₀).sc pq).homologyπ ≫
+      ((E.page r₀).isoHomologyπ pq₀ pq hpq₀ (by subst hpq₀; exact h r₀ le_rfl)).inv = 𝟙 _ :=
+    (E.page r₀).isoHomologyπ_hom_inv_id pq₀ pq hpq₀ _
+  simp [reassoc_of% hπ, HomologicalComplex.iCycles]
+
 end Existence
 
 section Functoriality
@@ -397,6 +617,27 @@ theorem Hom.limitPageMap_comp_limitPageIsoPageX_hom (s : ℤ) (hs : r₀ ≤ s)
       (E.limitPageIsoPageX pq s hs h).hom ≫ (f.hom s hs).f pq := by
   rw [Hom.limitPageMap, limitPageIsoPageX, limitPageIsoPageX,
     SubquotientPresentation.mapInduced_comp_isoOfEq_hom, f.mapInduced_pagePresentation pq s hs]
+
+/-- Naturality of the edge map `pageXToLimitPage` with respect to a morphism of spectral
+sequences. -/
+@[reassoc]
+theorem Hom.pageXToLimitPage_comp_limitPageMap
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0)
+    (h' : ∀ (r : ℤ) (hr : r₀ ≤ r), (E'.page r hr).dFrom pq = 0) :
+    (f.hom r₀).f pq ≫ E'.pageXToLimitPage pq h' = E.pageXToLimitPage pq h ≫ f.limitPageMap pq := by
+  have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
+  rw [← cancel_epi (E.limitPagePresentation pq).Z.arrow, arrow_pageXToLimitPage_assoc,
+    π_limitPageMap, ← arrow_pageXToLimitPage E' pq h', SubquotientPresentation.liftZ_arrow_assoc]
+
+/-- Naturality of the edge map `limitPageToPageX` with respect to a morphism of spectral
+sequences. -/
+@[reassoc]
+theorem Hom.limitPageMap_comp_limitPageToPageX
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0)
+    (h' : ∀ (r : ℤ) (hr : r₀ ≤ r), (E'.page r hr).dTo pq = 0) :
+    f.limitPageMap pq ≫ E'.limitPageToPageX pq h' = E.limitPageToPageX pq h ≫ (f.hom r₀).f pq := by
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageMap_assoc, π_limitPageToPageX,
+    π_limitPageToPageX_assoc, SubquotientPresentation.liftZ_arrow]
 
 end
 

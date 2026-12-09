@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
+public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -28,7 +30,8 @@ The main results are:
 * `TauCeti.HomogeneousSymbol.spatialDeriv_cutoffSymbol` and
   `HomogeneousSymbol.isSmoothing_frequencyDeriv_cutoffSymbol_sub_cutoffSymbol_frequencyDeriv`:
   differentiating the cut-off term differentiates the homogeneous symbol, exactly in the position
-  and up to a smoothing symbol in the frequency;
+  and up to a smoothing symbol in the frequency, exactly again at frequencies of norm greater than
+  `2` (`TauCeti.HomogeneousSymbol.coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm`);
 * `TauCeti.HomogeneousSymbol.eq_zero_of_coefficient_eq_cutoffSymbol`: the cut-off term has no
   order below `m` unless `a = 0`, since homogeneity transports any extra decay at large
   frequencies to every frequency;
@@ -127,6 +130,20 @@ theorem spatialDeriv_cutoffSymbol (j : Fin n)
       (a.differentiableAt_coefficient (p := (x, ξ)) hξ).comp x (by fun_prop)
     rw [fderiv_fun_const_smul hd, smul_apply, coefficient_spatialDeriv _ _]
 
+/-- At frequencies of norm greater than `2`, where the cutoff is identically `1`, a frequency
+derivative of the cut-off term is the frequency derivative of the homogeneous symbol. -/
+theorem coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm (j : Fin n)
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) {x ξ : CoordinateSpace n}
+    (hξ : 2 < ‖ξ‖) :
+    (Symbol.frequencyDeriv j (cutoffSymbol χ a)).coefficient (x, ξ) =
+      (a.frequencyDeriv (EuclideanSpace.single j 1)).coefficient (x, ξ) := by
+  have hev : (fun η => χ η • a.coefficient (x, η)) =ᶠ[𝓝 ξ] fun η => a.coefficient (x, η) := by
+    filter_upwards [χ.eventuallyEq_one_of_two_lt_norm hξ] with η hη
+    rw [hη, Pi.one_apply, one_smul]
+  simp only [Symbol.coefficient_frequencyDeriv, coefficient_cutoffSymbol, coordinateDeriv_cons,
+    coordinateDeriv_nil]
+  rw [hev.fderiv_eq, coefficient_frequencyDeriv _ _ (norm_pos_iff.1 (by linarith))]
+
 /-- A frequency derivative of the cut-off term is the cut-off term of the frequency derivative, up
 to a smoothing symbol: the two agree at all frequencies of norm greater than `2`, where the cutoff
 is identically `1`. -/
@@ -138,14 +155,9 @@ theorem isSmoothing_frequencyDeriv_cutoffSymbol_sub_cutoffSymbol_frequencyDeriv 
     cutoffSymbol χ (a.frequencyDeriv (EuclideanSpace.single j 1))
   have hR : ∀ x ξ, 3 ≤ ‖ξ‖ → d.coefficient (x, ξ) = 0 := fun x ξ hξ => by
     have hξ2 : 2 < ‖ξ‖ := by linarith
-    have hξ0 : ξ ≠ 0 := norm_pos_iff.1 (by linarith)
-    have hev : (fun η => χ η • a.coefficient (x, η)) =ᶠ[𝓝 ξ] fun η => a.coefficient (x, η) := by
-      filter_upwards [χ.eventuallyEq_one_of_two_lt_norm hξ2] with η hη
-      rw [hη, Pi.one_apply, one_smul]
-    simp only [d, Symbol.coefficient_sub, Pi.sub_apply, Symbol.coefficient_frequencyDeriv,
-      coefficient_cutoffSymbol, coordinateDeriv_cons, coordinateDeriv_nil]
-    rw [hev.fderiv_eq, χ.apply_eq_one_of_two_le_norm hξ2.le, one_smul,
-      coefficient_frequencyDeriv _ _ hξ0, sub_self]
+    simp only [d, Symbol.coefficient_sub, Pi.sub_apply,
+      coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm χ j a hξ2,
+      coefficient_cutoffSymbol_of_two_le_norm χ _ hξ2.le, sub_self]
   rw [← Symbol.ext (Symbol.coefficient_ofBoundedFrequencySupport (m := m - 1) _
     d.contDiff_coefficient 3 hR)]
   exact Symbol.isSmoothing_ofBoundedFrequencySupport _ _ 3 hR

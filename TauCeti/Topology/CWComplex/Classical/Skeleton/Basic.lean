@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
+public import Mathlib.Topology.CWComplex.Classical.Finite
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.UnitInterval
@@ -19,18 +20,20 @@ Characteristic-map lemmas describe their continuity on the closed unit ball (bun
 `0`-skeleton, or `TauCeti.cellPathIn` with values in the complex), how open cells sit outside the
 lower skeleton, how their coordinates are unique, and how cells account for points in consecutive
 skeleta, so that a map sends `skeletonLT C (n + 1)` into a set exactly when it does so on
-`skeletonLT C n` and on the closed `n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`). Every point of
-the complex lies in some skeleton above any given level, which gives induction principles over the
-skeleta (`TauCeti.forall_mem_skeletonLT_of_map`, `TauCeti.forall_mem_complex_of_map`). With a single
-`0`-cell, the `0`-skeleton is the base together with that point
-(`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is a point of the `0`-skeleton
-(`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed exactly when its trace on the
-base is (`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a map from a
-preconnected space into the `0`-skeleton cannot leave such a subset whose complement there is also
-closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map
-into the ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any
-map over a map of bases that preserves the skeleta
-(`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
+`skeletonLT C n` and on the closed `n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`). The cells of
+dimension below `n + 1` are the `n`-cells and those of dimension below `n`
+(`TauCeti.cellLtSuccEquiv`). Every point of the complex lies in some skeleton above any given
+level, which gives induction principles over the skeleta (`TauCeti.forall_mem_skeletonLT_of_map`,
+`TauCeti.forall_mem_complex_of_map`). A finite-dimensional complex is equal to its skeleta from
+some stage on (`TauCeti.exists_skeletonLT_eq_complex`). With a single `0`-cell, the `0`-skeleton is
+the base together with that point (`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is
+a point of the `0`-skeleton (`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed
+exactly when its trace on the base is
+(`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a map from a preconnected
+space into the `0`-skeleton cannot leave such a subset whose complement there is also closed
+(`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map into the
+ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any map over
+a map of bases that preserves the skeleta (`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
 -/
@@ -142,6 +145,46 @@ lemma coe_cellPathIn_apply (j : cell C 1) (t : unitInterval) :
     (cellPathIn C j t : X) = cellPath C j t :=
   (rfl)
 
+variable (C) in
+/-- The cells of dimension below `n + 1` are the `n`-cells and the cells of dimension below `n`. -/
+@[expose] def cellLtSuccEquiv (n : ℕ) :
+    cell C n ⊕ {c : Σ m, cell C m // c.fst < n} ≃ {c : Σ m, cell C m // c.fst < n + 1} where
+  toFun := Sum.elim (fun j ↦ ⟨⟨n, j⟩, Nat.lt_succ_self n⟩)
+    fun c ↦ ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩
+  invFun c := if h : c.val.fst < n then .inr ⟨c.val, h⟩ else
+    .inl (cast (congrArg (cell C) (by have := c.property; lia)) c.val.snd)
+  left_inv x := by
+    rcases x with j | c
+    · simp only [Sum.elim_inl, Nat.lt_irrefl, ↓reduceDIte]
+      exact congrArg Sum.inl (cast_eq _ _)
+    · simp [c.property]
+  right_inv := by
+    rintro ⟨⟨m, j⟩, hm⟩
+    by_cases h : m < n
+    · simp [h]
+    · obtain rfl : m = n := by lia
+      simp
+
+@[simp]
+lemma cellLtSuccEquiv_apply_inl (n : ℕ) (j : cell C n) :
+    cellLtSuccEquiv C n (.inl j) = ⟨⟨n, j⟩, Nat.lt_succ_self n⟩ :=
+  (rfl)
+
+@[simp]
+lemma cellLtSuccEquiv_apply_inr (n : ℕ) (c : {c : Σ m, cell C m // c.fst < n}) :
+    cellLtSuccEquiv C n (.inr c) = ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩ :=
+  (rfl)
+
+@[simp]
+lemma cellLtSuccEquiv_symm_apply_mk_self (n : ℕ) (j : cell C n) (h : n < n + 1) :
+    (cellLtSuccEquiv C n).symm ⟨⟨n, j⟩, h⟩ = .inl j :=
+  (Equiv.symm_apply_eq _).2 rfl
+
+@[simp]
+lemma cellLtSuccEquiv_symm_apply_of_lt (n : ℕ) (c : Σ m, cell C m) (h : c.fst < n + 1)
+    (hc : c.fst < n) : (cellLtSuccEquiv C n).symm ⟨c, h⟩ = .inr ⟨c, hc⟩ :=
+  (Equiv.symm_apply_eq _).2 rfl
+
 variable [T2Space X] (C)
 
 /-- The `n`-th stage of the skeletal filtration, as an object of `TopCat`. -/
@@ -161,6 +204,14 @@ lemma skeletonLT_eq_complex_of_isEmpty_cell (n : ℕ)
     exact (hn m (Nat.le_of_not_gt h)).false j
   exact (openCell_subset_skeletonLT m j).trans
     (skeletonLT_mono (by exact_mod_cast hm))
+
+/-- A finite-dimensional relative CW complex is equal to its skeleta `skeletonLT C n` for all large
+`n`. -/
+lemma exists_skeletonLT_eq_complex [RelCWComplex.FiniteDimensional C] :
+    ∃ N : ℕ, ∀ n ≥ N, (skeletonLT C (n : ℕ∞) : Set X) = C := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
+    (RelCWComplex.FiniteDimensional.eventually_isEmpty_cell (C := C) (D := D))
+  exact ⟨N, fun n hn ↦ skeletonLT_eq_complex_of_isEmpty_cell C n fun m hm ↦ hN m (hn.trans hm)⟩
 
 /-- If there are no cells of dimension less than `n`, the stage `skeletonLT C n` is the base. -/
 lemma skeletonLT_eq_base_of_isEmpty_cell (n : ℕ) (hn : ∀ m < n, IsEmpty (cell C m)) :
@@ -243,6 +294,14 @@ lemma coe_zeroCellCenter (k : cell C 0) : (zeroCellCenter C k : X) = map 0 k 0 :
 lemma map_zero_notMem_skeletonLT {n : ℕ} (j : cell C n) :
     map n j 0 ∉ (skeletonLT C (n : ℕ∞) : Set X) :=
   map_notMem_skeletonLT j (by simp)
+
+/-- If `C` lies in `skeletonLT C (n + 1)`, every cell of `C` has dimension at most `n`: the centre
+of a cell of higher dimension lies outside it. -/
+lemma le_of_subset_skeletonLT {n : ℕ}
+    (hC : C ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) {k : ℕ} (j : cell C k) : k ≤ n := by
+  by_contra! h
+  exact map_zero_notMem_skeletonLT j (skeletonLT_mono (by exact_mod_cast h)
+    (hC (closedCell_subset_complex k j ⟨0, mem_closedBall_self zero_le_one, rfl⟩)))
 
 variable (C) in
 /-- The end points `χⱼ(-1)` and `χⱼ(1)` of a `1`-cell `j` lie in the `0`-skeleton. -/

@@ -7,7 +7,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
@@ -82,6 +82,12 @@ theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalf
     filter_upwards [self_mem_nhdsWithin] with y hy
     simp only [g, ite_eq_left (mem_Ioi.mp hy)]
 
+/-- An almost-everywhere vertical trace of a Hardy function of exponent `p` lies in `L^p`. -/
+theorem MemUpperHalfPlaneHardy.memLp_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F)
+    (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
+    MemLp f p volume :=
+  memLp_iff.mpr ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt
+    hF.upperHalfPlaneHardyNorm_lt_top)
 
 open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
@@ -225,8 +231,7 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
     Tendsto (fun y : ℝ ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I) - f x) p volume)
       (𝓝[>] 0) (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have hLp : MemLp f p volume := memLp_iff.mpr
-    ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt hF.upperHalfPlaneHardyNorm_lt_top)
+  have hLp : MemLp f p volume := hF.memLp_of_ae_tendsto_slice hlim
   -- The Poisson kernels at height `y` are the dilations of the kernel at `i`, which has mass one.
   have hconv := tendsto_convolutionLp_comp_inv_smul (μ := volume) hp_top
     (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel I) (hLp.toLp f)

@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.GroupTheory.Index
 public import Mathlib.NumberTheory.Harmonic.Defs
+public import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
@@ -56,6 +58,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
 * `ZMod.sum_Ico_mul`: splitting an integer interval into complete residue blocks.
 * `ZMod.sum_ite_dvd_val`: summing over the representatives that are multiples of `n / m`.
+* `ZMod.prodEquivPi_natCast`, `ZMod.natCast_eq_prodEquivPi_symm_iff`: the Chinese remainder
+  equivalence sends the residue of `n` to its tuple of residues.
 * `ZMod.card_filter_forall_natCast_val`: counting independent conditions on coprime factors.
 * `ZMod.card_filter_range_forall_mem_primeFactors`: counting residue conditions at the primes of
   a squarefree modulus.
@@ -82,6 +86,14 @@ open scoped Function -- for the `on` notation in `Pairwise (Nat.Coprime on a)`
 namespace ZMod
 
 variable {m n : ℕ}
+
+/-- There are `φ(n)` unit residues modulo a nonzero natural number `n`. -/
+@[simp]
+theorem card_filter_isUnit (n : ℕ) [NeZero n] : #{b : ZMod n | IsUnit b} = n.totient := by
+  classical
+  simpa only [Fintype.card_subtype, IsUnit.mem_submonoid_iff] using (Fintype.card_congr
+    (Submonoid.unitsTypeEquivIsUnitSubmonoid (M := ZMod n)).toEquiv).symm.trans
+      (card_units_eq_totient n)
 
 /-- **Summing a function of the reduction modulo a divisor.** For `m ∣ n`, a function of the
 reduction modulo `m` summed over the residues modulo `n` is `n / m` times its sum over the residues
@@ -240,11 +252,25 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   refine Nat.eq_of_mul_eq_mul_left hp ?_
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
 
+/-- The Chinese remainder equivalence sends the residue of `n` modulo `∏ i, a i` to the tuple of its
+residues modulo the `a i`. -/
+theorem prodEquivPi_natCast {ι : Type*} [Fintype ι] (a : ι → ℕ)
+    (hcop : Pairwise (Nat.Coprime on a)) (n : ℕ) :
+    prodEquivPi a hcop n = fun i => (n : ZMod (a i)) := by
+  rw [map_natCast, Pi.natCast_def]
+
+/-- The residue of `n` modulo `∏ i, a i` is the residue with residue tuple `b` exactly when the
+residue of `n` modulo each `a i` is `b i`. -/
+theorem natCast_eq_prodEquivPi_symm_iff {ι : Type*} [Fintype ι] (a : ι → ℕ)
+    (hcop : Pairwise (Nat.Coprime on a)) (n : ℕ) (b : ∀ i, ZMod (a i)) :
+    (n : ZMod (∏ i, a i)) = (prodEquivPi a hcop).symm b ↔ ∀ i, (n : ZMod (a i)) = b i := by
+  rw [RingEquiv.eq_symm_apply, prodEquivPi_natCast, funext_iff]
+
 /-- **Counting independent conditions on coprime factors.** If the moduli `a i` are pairwise
 coprime, the residues modulo `∏ i, a i` whose reduction modulo each `a i` satisfies `Q i` are
 counted by the product over `i` of the residues modulo `a i` satisfying `Q i`. -/
 theorem card_filter_forall_natCast_val {ι : Type*} [Fintype ι] (a : ι → ℕ)
-    (hcop : Pairwise (Nat.Coprime on a)) [∀ i, NeZero (a i)] [NeZero (∏ i, a i)]
+    (hcop : Pairwise (Nat.Coprime on a)) [∀ i, NeZero (a i)]
     (Q : ∀ i, ZMod (a i) → Prop) [∀ i, DecidablePred (Q i)] :
     #{x : ZMod (∏ i, a i) | ∀ i, Q i (x.val : ZMod (a i))}
       = ∏ i, #{y : ZMod (a i) | Q i y} := by
@@ -272,8 +298,6 @@ theorem card_filter_range_forall_mem_primeFactors {d : ℕ} (hd : Squarefree d)
     rintro m rfl
     have : ∀ i : d.primeFactors, NeZero (i : ℕ) :=
       fun i ↦ ⟨(Nat.prime_of_mem_primeFactors i.property).ne_zero⟩
-    have : NeZero (∏ i : d.primeFactors, (i : ℕ)) :=
-      ⟨prod_ne_zero_iff.2 fun i _ ↦ NeZero.ne (i : ℕ)⟩
     have hcop : Pairwise (Nat.Coprime on fun i : d.primeFactors ↦ (i : ℕ)) := fun i j hij ↦
       (Nat.coprime_primes (Nat.prime_of_mem_primeFactors i.property)
         (Nat.prime_of_mem_primeFactors j.property)).2 fun h ↦ hij (Subtype.ext h)

@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Exact
+public import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
+public import TauCeti.Algebra.Homology.ModuleCat.MatrixBaseChange
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Fold
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Homology
 public import TauCeti.LinearAlgebra.Determinant.Exact
+public import TauCeti.LinearAlgebra.TensorProduct.Dual
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
-import TauCeti.LinearAlgebra.TensorProduct.Dual
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -57,7 +59,21 @@ is the torsion `HomologicalComplex.parityTorsion` of the based complex
 multiplication by `a` from the odd to the even degree has torsion `a⁻¹`. Unlike the torsion, which
 is `0` on a complex that is not acyclic, the readout is an isomorphism for every complex; it is the
 determinant-line refinement of the torsion of two-periodic complexes such as Floer–Novikov
-complexes, and the torsion with based homology is its value in bases.
+complexes, and the torsion with based homology is its value in bases. It is natural: an
+isomorphism of two-periodic complexes intertwines the readouts with the isomorphisms of determinant
+lines it induces on the terms and on the homology (`HomologicalComplex.parityDetLineEquiv_congr`).
+
+For a based two-periodic complex `C` over a commutative ring `A`, with bases `c`, and a ring
+homomorphism `φ : A →+* K`, the coordinate base change `HomologicalComplex.matrixBaseChange c φ`
+has a readout too. Changing the bases `c` to `c'` gives an isomorphic base change, through the
+coordinate base change of the identity of `C` (`HomologicalComplex.matrixBaseChangeMapIso`). By
+naturality, this isomorphism carries the readout of the standard bases for `c'` to
+`φ [c'₀ / c₀] · φ [c₁ / c'₁]` times the readout of the standard bases for `c`, where `[c'ᵢ / cᵢ]`
+is the determinant of `c' i` with respect to `c i`
+(`HomologicalComplex.parityDetLineEquiv_matrixBaseChange_eq_mul_det`). On an acyclic base change
+this is the basis-change formula for the torsion of a coordinate base change
+(`HomologicalComplex.parityTorsion_matrixBaseChange_eq_mul_det`); the formula for the readout also
+holds when the base change is not acyclic, where the torsion is `0` and records nothing.
 
 A bounded `ℤ`-graded complex `C` of finite-dimensional spaces, vanishing outside a finite set `S`
 of degrees, has a determinant readout too. Its parity fold `ChainComplex.parityFold C S` is the
@@ -77,6 +93,22 @@ those bases and on the dimensions of the boundaries and the homology
 On an acyclic complex this is the Reidemeister torsion `HomologicalComplex.reidemeisterTorsion`
 (`ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`).
 
+A two-periodic complex with one vanishing differential is a two-term complex, and its readout is
+the determinant line `LinearMap.detLine d = det (ker d) ⊗ (det (coker d))^*` of the other
+differential `d`. If `d₁ = 0`, then `H₀ = ker d₀` and `H₁ = coker d₀`
+(`HomologicalComplex.homologyLinearEquivKerOfIncomingDEqZero`,
+`HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero`), and through these identifications
+the readout is the isomorphism `det C₀ ⊗ (det C₁)^* ≃ det d₀` of the exact sequence
+`0 → ker d₀ → C₀ → C₁ → coker d₀ → 0` (`HomologicalComplex.congr_parityDetLineEquiv_of_d_one_zero`).
+If `d₀ = 0`, then `H₀ = coker d₁` and `H₁ = ker d₁`, and the readout is the inverse transpose of the
+isomorphism `det C₁ ⊗ (det C₀)^* ≃ det d₁` of `0 → ker d₁ → C₁ → C₀ → coker d₁ → 0`, for the
+canonical pairings of `L ⊗ M^*` with `M ⊗ L^*`
+(`HomologicalComplex.dualFlipEquiv_parityDetLineEquiv_of_d_zero_one`). The second case is the
+two-term complex with its differential from degree `1` to degree `0`, whose torsion is the inverse
+determinant (`HomologicalComplex.parityTorsion_of_d_zero_one`). These comparisons relate the
+readout to determinant lines `LinearMap.detLine` of finite-dimensional maps, such as `1 - P` for
+the linearized return map `P` of a periodic orbit.
+
 ## Main definitions
 
 * `HomologicalComplex.parityDetLineEquiv`: the determinant readout
@@ -91,6 +123,14 @@ On an acyclic complex this is the Reidemeister torsion `HomologicalComplex.reide
   the chain bases is the torsion with based homology times the homology bases.
 * `HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`: on an acyclic complex, the
   readout of the chain bases is the torsion.
+* `HomologicalComplex.parityDetLineEquiv_congr`: naturality of the readout under isomorphisms of
+  complexes.
+* `HomologicalComplex.congr_parityDetLineEquiv_of_d_one_zero`,
+  `HomologicalComplex.dualFlipEquiv_parityDetLineEquiv_of_d_zero_one`: the readout of a two-term
+  complex is the four-term isomorphism of its differential, with values in `LinearMap.detLine`, or
+  its inverse transpose.
+* `HomologicalComplex.parityDetLineEquiv_matrixBaseChange_eq_mul_det`: the basis-change formula for
+  the determinant readout of a coordinate base change.
 * `ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsionWithHomology_smul_or_eq_neg_smul`:
   on a bounded complex, the readout of the chain bases is the torsion with based homology times
   the homology bases, up to sign.
@@ -501,6 +541,249 @@ theorem parityDetLineEquiv_tmul_eq_parityTorsion_smul (h : C.Acyclic) {n : ZMod 
     (by rw [hη₀, ExteriorAlgebra.ιMulti_zero_apply])
     (by rw [hη₁, ExteriorAlgebra.ιMulti_zero_apply]) hξ
 
+/-! ### Naturality -/
+
+section Naturality
+
+variable {C' : HomologicalComplex (ModuleCat K) (ComplexShape.up (ZMod 2))}
+  [FiniteDimensional K (C'.X 0)] [FiniteDimensional K (C'.X 1)] (e : C ≅ C')
+
+/-- Naturality of `evenFourTermEquiv` under an isomorphism of complexes. -/
+private theorem evenFourTermEquiv_congr (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1))) :
+    evenFourTermEquiv C' (TensorProduct.congr (Hom.isoApp e 0).toLinearEquiv.detLineCongr
+        (Hom.isoApp e 1).toLinearEquiv.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (cyclesMapIso e 0).toLinearEquiv.detLineCongr
+        (opcyclesMapIso e 1).toLinearEquiv.detLineCongr.symm.dualMap (evenFourTermEquiv C t) :=
+  detLineFourTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (cyclesMap_i e.hom 0) x)
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (e.hom.comm 0 1) x)
+    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (p_opcyclesMap e.hom 1) x).symm) t
+
+/-- Naturality of `oddFourTermEquiv` under an isomorphism of complexes. -/
+private theorem oddFourTermEquiv_congr
+    (t : detLine K (C.opcycles 1) ⊗[K] Dual K (detLine K (C.cycles 0))) :
+    oddFourTermEquiv C' (TensorProduct.congr (opcyclesMapIso e 1).toLinearEquiv.detLineCongr
+        (cyclesMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (homologyMapIso e 1).toLinearEquiv.detLineCongr
+        (homologyMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap (oddFourTermEquiv C t) :=
+  detLineFourTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (homologyι_naturality e.hom 1) x)
+    (LinearMap.ext fun x ↦ ConcreteCategory.congr_hom (opcyclesToCycles_naturality e.hom 1 0) x)
+    (LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (homologyπ_naturality e.hom 0) x).symm) t
+
+/-- **Naturality of the determinant readout.** An isomorphism `e : C ≅ C'` of two-periodic
+complexes intertwines their determinant readouts with the isomorphisms of determinant lines that
+`e` induces on the terms and on the homology. -/
+theorem parityDetLineEquiv_congr (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1))) :
+    C'.parityDetLineEquiv (TensorProduct.congr (Hom.isoApp e 0).toLinearEquiv.detLineCongr
+        (Hom.isoApp e 1).toLinearEquiv.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (homologyMapIso e 0).toLinearEquiv.detLineCongr
+        (homologyMapIso e 1).toLinearEquiv.detLineCongr.symm.dualMap (C.parityDetLineEquiv t) := by
+  rw [parityDetLineEquiv_apply, parityDetLineEquiv_apply, evenFourTermEquiv_congr,
+    dualFlipEquiv_congr]
+  generalize dualFlipEquiv K _ _ (evenFourTermEquiv C t) = φ
+  -- The inverse transpose of the odd four-term isomorphism is natural, since the isomorphism is.
+  have hodd : (oddFourTermEquiv C').symm.dualMap ((TensorProduct.congr
+      (opcyclesMapIso e 1).toLinearEquiv.detLineCongr
+      (cyclesMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap).symm.dualMap φ) =
+      (TensorProduct.congr (homologyMapIso e 1).toLinearEquiv.detLineCongr
+        (homologyMapIso e 0).toLinearEquiv.detLineCongr.symm.dualMap).symm.dualMap
+        ((oddFourTermEquiv C).symm.dualMap φ) := by
+    refine LinearMap.ext fun y ↦ ?_
+    simp only [LinearEquiv.dualMap_apply]
+    congr 1
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq, oddFourTermEquiv_congr,
+      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+  rw [hodd, LinearEquiv.symm_apply_eq, dualFlipEquiv_congr, LinearEquiv.apply_symm_apply]
+
+end Naturality
+
+/-! ### Two-term complexes -/
+
+section TwoTerm
+
+omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
+/-- If `d₁ = 0`, the identification `Z₀ ≃ H₀ ≃ ker d₀` is compatible with the inclusions into
+`C₀`. -/
+private theorem subtype_comp_homologyLinearEquivKerOfIncomingDEqZero (hd : C.d 1 0 = 0)
+    (hπ : Function.Bijective (C.homologyπ 0).hom) :
+    (LinearMap.ker (C.d 0 1).hom).subtype ∘ₗ (LinearEquiv.ofBijective _ hπ ≪≫ₗ
+      C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_zero next_zmod_two_zero
+        hd).toLinearMap =
+      (LinearEquiv.refl K (C.X 0)).toLinearMap ∘ₗ (C.iCycles 0).hom := by
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    LinearEquiv.ofBijective_apply, LinearEquiv.refl_apply]
+  rw [homologyLinearEquivKerOfIncomingDEqZero_homologyπ, Submodule.subtype_apply,
+    coe_moduleCatCyclesToKer]
+
+omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
+/-- If `d₁ = 0`, the identification `C₁ / B₁ ≃ H₁ ≃ coker d₀` is compatible with the projections
+from `C₁`. -/
+private theorem mkQ_comp_homologyLinearEquivQuotOfOutgoingDEqZero (hd : C.d 1 0 = 0)
+    (hι : Function.Bijective (C.homologyι 1).hom) :
+    (LinearMap.range (C.d 0 1).hom).mkQ ∘ₗ (LinearEquiv.refl K (C.X 1)).toLinearMap =
+      ((LinearEquiv.ofBijective _ hι).symm ≪≫ₗ C.homologyLinearEquivQuotOfOutgoingDEqZero
+        prev_zmod_two_one next_zmod_two_one hd).toLinearMap ∘ₗ (C.pOpcycles 1).hom := by
+  refine LinearMap.ext fun x ↦ ?_
+  have hx : (LinearEquiv.ofBijective _ hι).symm ((C.pOpcycles 1).hom x) =
+      (C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_one next_zmod_two_one hd).symm
+        (Submodule.Quotient.mk x) := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply]
+    exact (C.homologyι_homologyLinearEquivQuotOfOutgoingDEqZero_symm_mk prev_zmod_two_one _ hd
+      x).symm
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+  rw [hx, LinearEquiv.apply_symm_apply, LinearEquiv.refl_apply, Submodule.mkQ_apply]
+
+omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
+/-- If `d₀ = 0`, the identification `H₁ ≃ ker d₁` is compatible with `H₁ → C₁ / B₁ ≃ C₁`. -/
+private theorem subtype_comp_homologyLinearEquivKerOfIncomingDEqZero_eq (hd : C.d 0 1 = 0)
+    (hp : Function.Bijective (C.pOpcycles 1).hom) :
+    (LinearMap.ker (C.d 1 0).hom).subtype ∘ₗ
+      (C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_one next_zmod_two_one
+        hd).toLinearMap =
+      (LinearEquiv.ofBijective _ hp).symm.toLinearMap ∘ₗ (C.homologyι 1).hom := by
+  refine LinearMap.ext fun h ↦ ?_
+  obtain ⟨y, rfl⟩ := C.moduleCat_homologyπ_surjective 1 h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [homologyLinearEquivKerOfIncomingDEqZero_homologyπ, Submodule.subtype_apply,
+    coe_moduleCatCyclesToKer, C.moduleCat_homologyι_homologyπ_apply,
+    LinearEquiv.ofBijective_symm_apply_apply]
+
+omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
+/-- The differential `d₁` is compatible with the map `C₁ / B₁ → Z₀` it induces, through
+`C₁ ≃ C₁ / B₁` and `Z₀ ≃ C₀` when these are isomorphisms. -/
+private theorem d_comp_symm_eq_comp_opcyclesToCycles (hp : Function.Bijective (C.pOpcycles 1).hom)
+    (hi : Function.Bijective (C.iCycles 0).hom) :
+    (C.d 1 0).hom ∘ₗ (LinearEquiv.ofBijective _ hp).symm.toLinearMap =
+      (LinearEquiv.ofBijective _ hi).toLinearMap ∘ₗ (C.opcyclesToCycles 1 0).hom := by
+  refine LinearMap.ext fun q ↦ ?_
+  obtain ⟨x, rfl⟩ := C.moduleCat_pOpcycles_surjective 1 q
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
+  rw [LinearEquiv.ofBijective_symm_apply_apply, C.moduleCat_opcyclesToCycles_pOpcycles_apply]
+  exact (C.moduleCat_iCycles_toCycles_apply _ _ x).symm
+
+/-- **The determinant readout of a complex with `d₁ = 0`.** If `d₁ : C₁ → C₀` vanishes, then
+`H₀ = ker d₀` and `H₁ = coker d₀`, and the readout, read through these identifications, is the
+isomorphism `det C₀ ⊗ (det C₁)^* ≃ det (ker d₀) ⊗ (det (coker d₀))^*` of the exact sequence
+`0 → ker d₀ → C₀ → C₁ → coker d₀ → 0`, with values in the determinant line `LinearMap.detLine` of
+`d₀`. -/
+theorem congr_parityDetLineEquiv_of_d_one_zero (hd : C.d 1 0 = 0)
+    (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1))) :
+    TensorProduct.congr
+        (C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_zero next_zmod_two_zero
+          hd).detLineCongr
+        (C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_one next_zmod_two_one
+          hd).detLineCongr.symm.dualMap (C.parityDetLineEquiv t) =
+      detLineFourTermEquiv (LinearMap.ker (C.d 0 1).hom).injective_subtype
+        (C.d 0 1).hom.exact_subtype_ker_map (C.d 0 1).hom.exact_map_mkQ_range
+        (LinearMap.range (C.d 0 1).hom).mkQ_surjective t := by
+  set E₀ := C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_zero next_zmod_two_zero hd
+  set E₁ := C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_one next_zmod_two_one hd
+  have h₀ : (C.opcyclesToCycles 1 0).hom = 0 := by
+    rw [C.opcyclesToCycles_eq_zero_of_d_eq_zero hd, ModuleCat.hom_zero]
+  -- The odd sequence `0 → H₁ → C₁ / B₁ → Z₀ → H₀ → 0` has zero middle map.
+  set eι := LinearEquiv.ofBijective (C.homologyι 1).hom ⟨C.moduleCat_homologyι_injective 1,
+    (LinearMap.surjective_iff_eq_zero_of_exact
+      (C.moduleCat_exact_homologyι_opcyclesToCycles (by decide))).2 h₀⟩
+  set eπ := LinearEquiv.ofBijective (C.homologyπ 0).hom
+    ⟨(LinearMap.injective_iff_eq_zero_of_exact
+      (C.moduleCat_exact_opcyclesToCycles_homologyπ (by decide))).2 h₀,
+      C.moduleCat_homologyπ_surjective 0⟩
+  have hodd : oddFourTermEquiv C =
+      TensorProduct.congr eι.symm.detLineCongr eπ.detLineCongr.symm.dualMap :=
+    LinearEquiv.ext (detLineFourTermEquiv_of_eq_zero _ _ _ _ h₀)
+  -- So the readout is the even four-term isomorphism followed by `Z₀ ≃ H₀` and `C₁ / B₁ ≃ H₁`.
+  have hread : C.parityDetLineEquiv t = TensorProduct.congr eπ.detLineCongr
+      eι.symm.detLineCongr.symm.dualMap (evenFourTermEquiv C t) := by
+    rw [parityDetLineEquiv_apply, hodd, ← dualFlipEquiv_congr, LinearEquiv.symm_apply_apply]
+  -- The even sequence is isomorphic to `0 → ker d₀ → C₀ → C₁ → coker d₀ → 0`.
+  have hcongr := detLineFourTermEquiv_congr (C.moduleCat_iCycles_injective 0)
+    (C.moduleCat_exact_iCycles_d next_zmod_two_zero)
+    (C.moduleCat_exact_d_pOpcycles prev_zmod_two_one) (C.moduleCat_pOpcycles_surjective 1)
+    (LinearMap.ker (C.d 0 1).hom).injective_subtype
+    (C.d 0 1).hom.exact_subtype_ker_map (C.d 0 1).hom.exact_map_mkQ_range
+    (LinearMap.range (C.d 0 1).hom).mkQ_surjective (eπ ≪≫ₗ E₀) (LinearEquiv.refl K _)
+    (LinearEquiv.refl K _) (eι.symm ≪≫ₗ E₁)
+    (subtype_comp_homologyLinearEquivKerOfIncomingDEqZero hd _) rfl
+    (mkQ_comp_homologyLinearEquivQuotOfOutgoingDEqZero hd _) t
+  rw [hread]
+  simp only [LinearEquiv.detLineCongr_refl, LinearEquiv.refl_symm, LinearEquiv.dualMap_refl,
+    TensorProduct.congr_refl_refl, LinearEquiv.refl_apply] at hcongr
+  -- Composing the identifications of the homology with `Z₀ ≃ H₀` and `C₁ / B₁ ≃ H₁`.
+  rw [← LinearEquiv.trans_apply, LinearEquiv.tensorProductCongr_detLineCongr_trans]
+  -- `evenFourTermEquiv C` is by definition the four-term isomorphism of the even sequence.
+  exact hcongr.symm
+
+/-- **The determinant readout of a complex with `d₀ = 0`.** If `d₀ : C₀ → C₁` vanishes, then
+`H₀ = coker d₁` and `H₁ = ker d₁`, and the readout is the inverse transpose of the isomorphism
+`Φ : det C₁ ⊗ (det C₀)^* ≃ det (ker d₁) ⊗ (det (coker d₁))^*` of the exact sequence
+`0 → ker d₁ → C₁ → C₀ → coker d₁ → 0`, with values in the determinant line `LinearMap.detLine` of
+`d₁`. Precisely, under the canonical pairings `(L ⊗ M^*) × (M ⊗ L^*) → K`
+(`TensorProduct.dualFlipEquiv`), the readout of `t` pairs with `Φ w`, read in
+`det H₁ ⊗ (det H₀)^*` through `H₁ ≃ ker d₁` and `H₀ ≃ coker d₁`, as `t` pairs with `w`. -/
+theorem dualFlipEquiv_parityDetLineEquiv_of_d_zero_one (hd : C.d 0 1 = 0)
+    (t : detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1)))
+    (w : detLine K (C.X 1) ⊗[K] Dual K (detLine K (C.X 0))) :
+    dualFlipEquiv K (detLine K (C.homology 0)) (detLine K (C.homology 1)) (C.parityDetLineEquiv t)
+        (TensorProduct.congr
+          (C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_one next_zmod_two_one
+            hd).symm.detLineCongr
+          (C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_zero next_zmod_two_zero
+            hd).symm.detLineCongr.symm.dualMap
+          (detLineFourTermEquiv (LinearMap.ker (C.d 1 0).hom).injective_subtype
+            (C.d 1 0).hom.exact_subtype_ker_map (C.d 1 0).hom.exact_map_mkQ_range
+            (LinearMap.range (C.d 1 0).hom).mkQ_surjective w)) =
+      dualFlipEquiv K (detLine K (C.X 0)) (detLine K (C.X 1)) t w := by
+  set E₀ := C.homologyLinearEquivQuotOfOutgoingDEqZero prev_zmod_two_zero next_zmod_two_zero hd
+  set E₁ := C.homologyLinearEquivKerOfIncomingDEqZero prev_zmod_two_one next_zmod_two_one hd
+  have hd' : (C.d 0 1).hom = 0 := by rw [hd, ModuleCat.hom_zero]
+  -- The even sequence `0 → Z₀ → C₀ → C₁ → C₁ / B₁ → 0` has zero middle map.
+  set eZ := LinearEquiv.ofBijective (C.iCycles 0).hom ⟨C.moduleCat_iCycles_injective 0,
+    (LinearMap.surjective_iff_eq_zero_of_exact (C.moduleCat_exact_iCycles_d next_zmod_two_zero)).2
+      hd'⟩
+  set eQ := LinearEquiv.ofBijective (C.pOpcycles 1).hom
+    ⟨(LinearMap.injective_iff_eq_zero_of_exact
+      (C.moduleCat_exact_d_pOpcycles prev_zmod_two_one)).2 hd', C.moduleCat_pOpcycles_surjective 1⟩
+  have heven : evenFourTermEquiv C t =
+      TensorProduct.congr eZ.symm.detLineCongr eQ.detLineCongr.symm.dualMap t :=
+    detLineFourTermEquiv_of_eq_zero _ _ _ _ hd' t
+  -- The odd sequence is isomorphic to `0 → ker d₁ → C₁ → C₀ → coker d₁ → 0`.
+  -- The transports along `E₁⁻¹, E₀⁻¹` and along `eQ, eZ⁻¹` are inverse to those along `E₁, E₀`
+  -- and along `eQ⁻¹, eZ`.
+  have hM := (LinearEquiv.tensorProductCongr_detLineCongr_symm E₁ E₀).symm
+  have hN : TensorProduct.congr eQ.symm.detLineCongr eZ.detLineCongr.symm.dualMap =
+      (TensorProduct.congr eQ.detLineCongr eZ.symm.detLineCongr.symm.dualMap).symm := by
+    rw [LinearEquiv.tensorProductCongr_detLineCongr_symm, LinearEquiv.symm_symm]
+  -- So the odd four-term isomorphism carries the transport of `w` to the transport of `Φ w`.
+  have key : TensorProduct.congr E₁.symm.detLineCongr E₀.symm.detLineCongr.symm.dualMap
+      (detLineFourTermEquiv (LinearMap.ker (C.d 1 0).hom).injective_subtype
+        (C.d 1 0).hom.exact_subtype_ker_map (C.d 1 0).hom.exact_map_mkQ_range
+        (LinearMap.range (C.d 1 0).hom).mkQ_surjective w) =
+      oddFourTermEquiv C
+        (TensorProduct.congr eQ.detLineCongr eZ.symm.detLineCongr.symm.dualMap w) := by
+    have h := detLineFourTermEquiv_congr (C.moduleCat_homologyι_injective 1)
+      (C.moduleCat_exact_homologyι_opcyclesToCycles (by decide))
+      (C.moduleCat_exact_opcyclesToCycles_homologyπ (by decide))
+      (C.moduleCat_homologyπ_surjective 0) (LinearMap.ker (C.d 1 0).hom).injective_subtype
+      (C.d 1 0).hom.exact_subtype_ker_map (C.d 1 0).hom.exact_map_mkQ_range
+      (LinearMap.range (C.d 1 0).hom).mkQ_surjective E₁ eQ.symm eZ E₀
+      (subtype_comp_homologyLinearEquivKerOfIncomingDEqZero_eq hd _)
+      (d_comp_symm_eq_comp_opcyclesToCycles _ _)
+      (LinearMap.ext fun z ↦ (C.homologyLinearEquivQuotOfOutgoingDEqZero_homologyπ _ _ hd z).symm)
+      (TensorProduct.congr eQ.detLineCongr eZ.symm.detLineCongr.symm.dualMap w)
+    rw [hN, LinearEquiv.symm_apply_apply] at h
+    rw [h, hM, LinearEquiv.symm_apply_apply]
+    -- `oddFourTermEquiv C` is by definition the four-term isomorphism of the odd sequence.
+    rfl
+  have hread : dualFlipEquiv K _ _ (C.parityDetLineEquiv t) =
+      (oddFourTermEquiv C).symm.dualMap (dualFlipEquiv K _ _ (evenFourTermEquiv C t)) := by
+    rw [parityDetLineEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [hread, heven, dualFlipEquiv_congr, LinearEquiv.dualMap_apply, LinearEquiv.dualMap_apply, key,
+    LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+
+end TwoTerm
+
 end HomologicalComplex
 
 namespace ChainComplex
@@ -646,3 +929,71 @@ theorem parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul (
     (by rw [hη₁, ExteriorAlgebra.ιMulti_zero_apply]) hξ
 
 end ChainComplex
+
+namespace HomologicalComplex
+
+/-! ### Coordinate base changes -/
+
+variable {A : Type*} [CommRing A] {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))}
+  {n : ZMod 2 → ℕ} {K : Type*} [Field K] (φ : A →+* K) (c c' : ∀ i, Basis (Fin (n i)) A (C.X i))
+
+/-- **The basis-change formula for the determinant readout of a coordinate base change.** Let
+`ω₀`, `ω₁` be the exterior products of the standard bases of the coordinate base change of `C`
+along `φ : A →+* K` for the bases `c`, `ξ₁` the functional on its odd determinant line with
+`ξ₁ ω₁ = 1`, and `ω₀'`, `ω₁'`, `ξ₁'` the same for the bases `c'`. The isomorphism of the two
+coordinate base changes given by the coordinate base change of the identity of `C` carries the
+readout of `ω₀' ⊗ ξ₁'` to `φ [c'₀ / c₀] · φ [c₁ / c'₁]` times the readout of `ω₀ ⊗ ξ₁`, where
+`[c'ᵢ / cᵢ]` is the determinant of `c' i` with respect to `c i`. This holds whether or not the
+base changes are acyclic. -/
+theorem parityDetLineEquiv_matrixBaseChange_eq_mul_det
+    {ω₀ : detLine K ((C.matrixBaseChange c φ).X 0)}
+    (hω₀ : (ω₀ : ExteriorAlgebra K _) =
+      ExteriorAlgebra.ιMulti K (n 0) (C.matrixBaseChangeBasis c φ 0))
+    {ω₁ : detLine K ((C.matrixBaseChange c φ).X 1)}
+    (hω₁ : (ω₁ : ExteriorAlgebra K _) =
+      ExteriorAlgebra.ιMulti K (n 1) (C.matrixBaseChangeBasis c φ 1))
+    {ξ₁ : Dual K (detLine K ((C.matrixBaseChange c φ).X 1))} (hξ₁ : ξ₁ ω₁ = 1)
+    {ω₀' : detLine K ((C.matrixBaseChange c' φ).X 0)}
+    (hω₀' : (ω₀' : ExteriorAlgebra K _) =
+      ExteriorAlgebra.ιMulti K (n 0) (C.matrixBaseChangeBasis c' φ 0))
+    {ω₁' : detLine K ((C.matrixBaseChange c' φ).X 1)}
+    (hω₁' : (ω₁' : ExteriorAlgebra K _) =
+      ExteriorAlgebra.ιMulti K (n 1) (C.matrixBaseChangeBasis c' φ 1))
+    {ξ₁' : Dual K (detLine K ((C.matrixBaseChange c' φ).X 1))} (hξ₁' : ξ₁' ω₁' = 1) :
+    TensorProduct.congr
+        (homologyMapIso (matrixBaseChangeMapIso c φ c' (Iso.refl C)) 0).toLinearEquiv.detLineCongr
+        (homologyMapIso (matrixBaseChangeMapIso c φ c' (Iso.refl C))
+          1).toLinearEquiv.detLineCongr.symm.dualMap
+        ((C.matrixBaseChange c' φ).parityDetLineEquiv (ω₀' ⊗ₜ ξ₁')) =
+      (φ ((c 0).det (c' 0)) * φ ((c' 1).det (c 1))) •
+        (C.matrixBaseChange c φ).parityDetLineEquiv (ω₀ ⊗ₜ ξ₁) := by
+  set E := matrixBaseChangeMapIso c φ c' (Iso.refl C)
+  have hE₀ : ((Hom.isoApp E 0).toLinearEquiv : _ →ₗ[K] _) =
+      ((matrixBaseChangeMap c φ c' (𝟙 C)).f 0).hom := by
+    simp [E]
+  have hE₁ : ((Hom.isoApp E 1).toLinearEquiv.symm : _ →ₗ[K] _) =
+      ((matrixBaseChangeMap c' φ c (𝟙 C)).f 1).hom := by
+    simp [E]
+  -- The isomorphism `E` multiplies `ω₀'` by `φ [c'₀ / c₀]`.
+  have h₀ : (Hom.isoApp E 0).toLinearEquiv.detLineCongr ω₀' = φ ((c 0).det (c' 0)) • ω₀ := by
+    rw [LinearEquiv.detLineCongr_eq_det_toMatrix_smul _ _ _ hω₀' hω₀, hE₀]
+    exact congrArg (· • ω₀) (det_toMatrix_matrixBaseChangeMap_id c φ c' 0)
+  -- Its inverse multiplies `ω₁` by `φ [c₁ / c'₁]`, so its transpose multiplies `ξ₁'` by the same.
+  have h₁ : (Hom.isoApp E 1).toLinearEquiv.detLineCongr.symm.dualMap ξ₁' =
+      φ ((c' 1).det (c 1)) • ξ₁ := by
+    have hω : (Hom.isoApp E 1).toLinearEquiv.detLineCongr.symm ω₁ =
+        φ ((c' 1).det (c 1)) • ω₁' := by
+      rw [LinearEquiv.detLineCongr_symm, LinearEquiv.detLineCongr_eq_det_toMatrix_smul _ _ _ hω₁
+        hω₁', hE₁]
+      exact congrArg (· • ω₁') (det_toMatrix_matrixBaseChangeMap_id c' φ c 1)
+    have hne : ω₁ ≠ 0 := by
+      rintro rfl
+      simp at hξ₁
+    refine LinearMap.ext fun y ↦ ?_
+    obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' ω₁ hne).1 (finrank_detLine K _) y
+    simp only [map_smul, LinearMap.smul_apply, LinearEquiv.dualMap_apply, hω, hξ₁, hξ₁',
+      smul_eq_mul, mul_comm]
+  rw [← parityDetLineEquiv_congr, TensorProduct.congr_tmul, h₀, h₁, TensorProduct.smul_tmul_smul,
+    map_smul]
+
+end HomologicalComplex

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.Data.List.OfFn
 
 /-!
 # Alternating traces of matrix products
@@ -46,14 +47,10 @@ to its alternating trace. -/
 theorem star_alternatingTrace [StarRing A] (n : ℕ) (v : Fin n → Matrix ι ι A) :
     star (alternatingTrace R ι A n v) = Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin n)) •
       alternatingTrace R ι A n (fun i ↦ (v i)ᴴ) := by
-  have hreverse (w : Fin n → Matrix ι ι A) :
-      (List.ofFn w).reverse = List.ofFn (fun i ↦ w (Fin.revPerm i)) := by
-    apply List.ext_getElem (by simp)
-    intro i h₁ h₂
-    simp [List.getElem_reverse, Fin.rev, Nat.sub_sub, Nat.add_comm]
   have hstar (u : ℤˣ) : star u = u := Units.ext (by simp)
   simp only [alternatingTrace_apply, star_sum, star_smul, hstar,
-    ← trace_conjTranspose, conjTranspose_list_prod, List.map_ofFn, hreverse]
+    ← trace_conjTranspose, conjTranspose_list_prod, List.map_ofFn, List.reverse_ofFn,
+    Function.comp_def, ← Fin.revPerm_apply]
   rw [Finset.smul_sum]
   rw [← Equiv.sum_comp (Equiv.mulRight (Fin.revPerm : Equiv.Perm (Fin n)))]
   apply Finset.sum_congr rfl

@@ -64,9 +64,9 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   the base change carries `(N_K)_A` onto `N_A`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
-  `LinearMap.ext_one_tmul`, `LinearMap.eq_liftBaseChangeSemilinear_iff`,
-  `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`, `LinearMap.apply_liftBaseChangeSemilinear`,
-  `AddMonoidHom.apply_liftBaseChangeSemilinear`, and
+  `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
+  `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
+  `LinearMap.apply_liftBaseChangeSemilinear`, `AddMonoidHom.apply_liftBaseChangeSemilinear`, and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
   generalizing Mathlib's linear construction `LinearMap.liftBaseChangeEquiv`, together with their
   universal property and compatibility with linear forms.
@@ -295,6 +295,16 @@ theorem LinearMap.ext_one_tmul {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] V}
   | tmul s m => rw [TensorProduct.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, h]
   | add x y hx hy => simp [hx, hy]
 
+/-- Two `σ`-semilinear maps out of `S ⊗[R] (M ⊗[R] N)` are equal if they agree on every
+`1 ⊗ₜ[R] (m ⊗ₜ[R] n)`. -/
+theorem LinearMap.ext_one_tmul_tmul {N : Type*} [AddCommMonoid N] [Module R N]
+    {g₁ g₂ : (S ⊗[R] (M ⊗[R] N)) →ₛₗ[σ] V}
+    (h : ∀ (m : M) (n : N), g₁ (1 ⊗ₜ[R] (m ⊗ₜ[R] n)) = g₂ (1 ⊗ₜ[R] (m ⊗ₜ[R] n))) : g₁ = g₂ :=
+  LinearMap.ext_one_tmul fun z ↦ by
+    induction z using TensorProduct.inductionOn with
+    | tmul m n => exact h m n
+    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
+
 /-- Universal property of `LinearMap.liftBaseChangeSemilinear`. -/
 theorem LinearMap.eq_liftBaseChangeSemilinear_iff {f : M →ₛₗ[σ.comp (algebraMap R S)] V}
     {g : (S ⊗[R] M) →ₛₗ[σ] V} :
@@ -313,6 +323,15 @@ theorem LinearMap.apply_liftBaseChangeSemilinear (f : M →ₛₗ[σ.comp (algeb
     simpa [g₁, g₂] using hF m) z
 
 end Semilinear
+
+/-- Two maps `S ⊗[R] M → S ⊗[R] N → P`, semilinear in the first variable and linear in the
+second, are equal if they agree on all pairs `1 ⊗ m`, `1 ⊗ n`. -/
+theorem LinearMap.ext_one_tmul₂ {R S M N P : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module S P]
+    {σ : S →+* S} {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] (S ⊗[R] N) →ₗ[S] P}
+    (h : ∀ m n, g₁ (1 ⊗ₜ m) (1 ⊗ₜ n) = g₂ (1 ⊗ₜ m) (1 ⊗ₜ n)) : g₁ = g₂ :=
+  LinearMap.ext_one_tmul fun m ↦ LinearMap.ext_one_tmul fun n ↦ h m n
 
 section AddMonoidHomSemilinear
 

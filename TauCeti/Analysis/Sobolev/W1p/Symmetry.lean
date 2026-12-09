@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Symmetry of second weak derivatives of `W^{1,p}` functions
@@ -29,6 +30,8 @@ test functions to `W^{1,q}_0(Ω)`.
   `W^{1,p}` function are symmetric.
 * `TauCeti.W1p.inner_gradient_ae_eq_of_hasWeakLineDerivOn`: the same symmetry for first
   derivatives given as elements `d, d'` of `W^{1,p}(Ω)`, `∂_w d = ∂_y d'`.
+* `TauCeti.W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn`: a weak derivative of `u` in the
+  direction `y` on `V ⊆ Ω` has `Lᵖ(V)` norm at most `‖y‖ ‖∇u‖_{Lᵖ(V)}`.
 * `TauCeti.W1p.integral_lineDeriv_smul_inner_gradient_comm`: first derivatives of a test function
   and of a `W^{1,p}` function pair symmetrically.
 * `TauCeti.W1p.setIntegral_inner_gradient_mul_inner_gradient_comm`: the same symmetry for the first
@@ -77,6 +80,19 @@ theorem W1p.inner_gradient_ae_eq_of_hasWeakLineDerivOn [BorelSpace E] {U d d' : 
     (hd.ae_eq (W1p.hasWeakLineDerivOn_inner_gradient U y)))).ae_eq
     ((W1p.hasWeakLineDerivOn_inner_gradient d' y).congr_ae
       (hd'.ae_eq (W1p.hasWeakLineDerivOn_inner_gradient U w)))
+
+/-- **The `Lᵖ` norm of a first weak derivative.** If `D` is the weak derivative of
+`u ∈ W^{1,p}(Ω)` in the direction `y` on an open set `V ⊆ Ω`, then
+`‖D‖_{Lᵖ(V)} ≤ ‖y‖ ‖∇u‖_{Lᵖ(V)}`. -/
+theorem W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn [BorelSpace E] {U : W1p μ Ω p} {V : Opens E}
+    (hVΩ : (V : Set E) ⊆ Ω) {D : E → ℝ} {y : E}
+    (hD : HasWeakLineDerivOn μ V (W1p.value U) D y) :
+    (eLpNorm D p (μ.restrict V)).toReal ≤
+      ‖y‖ * (eLpNorm (W1p.gradient U) p (μ.restrict V)).toReal := by
+  rw [eLpNorm_congr_ae (hD.ae_eq ((W1p.hasWeakLineDerivOn_inner_gradient U y).mono
+    (SetLike.coe_subset_coe.mp hVΩ)))]
+  exact ((Lp.memLp (W1p.gradient U)).mono_measure
+    (Measure.restrict_mono hVΩ le_rfl)).toReal_eLpNorm_inner_const_le y
 
 open LineDeriv in
 /-- **Symmetric pairing of first derivatives.** For `u ∈ W^{1,p}(Ω)`, a test function `ψ` on `Ω`

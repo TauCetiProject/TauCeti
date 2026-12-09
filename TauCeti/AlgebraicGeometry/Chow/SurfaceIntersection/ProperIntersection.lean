@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
 # Local lengths of proper intersections on surfaces
@@ -33,13 +34,18 @@ on a locally factorial surface meet properly. Then the surface intersection numb
   (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length`);
 * where `C` and `D` meet transversally, that is `I_P + J_P` is the maximal ideal at each common
   point `P`, `C · D = Σ_{P ∈ C ∩ D} [κ(P) : k]`
-  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`);
+  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`).
+  Every common point is closed (`Chow.isClosed_singleton_of_mem_support_sup`), so over an
+  algebraically closed field this counts the common points
+  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_sup_eq_maximalIdeal`);
 * in particular `C · D > 0` exactly when `C` and `D` meet
   (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty`).
 
 Neither divisor need be reduced or irreducible, and `k` is arbitrary: the residue degrees
 `[κ(P) : k]` account for non-rational intersection points. On a locally factorial surface the
-formulas apply to the classes of two distinct prime divisors.
+formulas apply to the classes of two distinct prime divisors, whose intersection number vanishes
+exactly when their closures are disjoint
+(`Chow.classIntersectionNumber_primeDivisorClass_eq_zero_iff`).
 
 The surface pairing is computed by the degree on `D`. The rank, local-length and positivity
 formulas then follow from the corresponding formulas for a line bundle intersecting a proper curve.
@@ -47,6 +53,9 @@ formulas then follow from the corresponding formulas for a line bundle intersect
 For signed divisors without a common component, sum the local-length formula over pairs of
 prime components with their integer coefficients
 (`Chow.classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mul_length`).
+An effective Weil divisor `Y` meets a prime divisor that is not one of its components trivially
+exactly when the two are disjoint
+(`Chow.classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff`).
 
 ## References
 
@@ -161,6 +170,39 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal
     rw [htop]
     simp only [hx, ↓reduceIte, Module.length_eq_zero, ENat.toNat_zero, Nat.cast_zero, mul_zero]
 
+/-- Every common point of properly meeting divisors is closed: if `I` restricts to an effective
+Cartier divisor on the closed subscheme `V(J)` of a locally Noetherian scheme, with `V(J)` of
+dimension at most one, then every point of `V(I + J)` is a closed point. -/
+theorem isClosed_singleton_of_mem_support_sup [IsLocallyNoetherian X]
+    (hJdim : topologicalKrullDim J.subscheme ≤ 1) (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
+    {x : X} (hx : x ∈ (I ⊔ J).support) : IsClosed ({x} : Set X) := by
+  let ι := (I.comap J.subschemeι).subschemeι ≫ J.subschemeι
+  have : IsLocallyNoetherian J.subscheme := LocallyOfFiniteType.isLocallyNoetherian J.subschemeι
+  have := hIJ.isLocallyArtinian_subscheme hJdim
+  have hker : ι.ker = I ⊔ J := by
+    rw [← map, map_comap_of_isClosedImmersion, J.ker_subschemeι]
+  have hrange : Set.range ι = ((I ⊔ J).support : Set X) := by
+    rw [← hker, Scheme.Hom.support_ker, ι.isClosedEmbedding.isClosed_range.closure_eq]
+  obtain ⟨z, rfl⟩ := hrange.ge hx
+  rw [← Set.image_singleton]
+  exact ι.isClosedMap _ (isClosed_discrete _)
+
+/-- Over an algebraically closed field, the intersection number of two properly meeting effective
+Cartier divisors that cut out the maximal ideal at each common point counts those points. -/
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_sup_eq_maximalIdeal
+    [IsAlgClosed k] (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
+    (hJdim : topologicalKrullDim J.subscheme ≤ 1) (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
+    (h : ∀ x ∈ (I ⊔ J).support,
+      I.stalkIdeal x ⊔ J.stalkIdeal x = IsLocalRing.maximalIdeal (X.presheaf.stalk x)) :
+    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
+        (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
+      (((I ⊔ J).support : Set X).ncard : ℤ) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
+    k hI hJ hJdim hIJ h]
+  exact (X ↘ Spec (.of k)).finsum_mem_natCast_residueDegree_eq_ncard fun _ hx ↦
+    isClosed_singleton_of_mem_support_sup hJdim hIJ hx
+
 /-- Properly meeting effective Cartier divisors on a projective scheme over a field, one of
 dimension at most one, have positive intersection number exactly when they meet. -/
 theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty
@@ -215,6 +257,19 @@ theorem classIntersectionNumber_primeDivisorClass_pos_iff
       (hq.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hX))
       (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 
+/-- Two distinct prime divisors on a locally factorial projective surface over a field have
+intersection number zero exactly when their closures are disjoint. -/
+theorem classIntersectionNumber_primeDivisorClass_eq_zero_iff
+    (hX : topologicalKrullDim X ≤ 2) {p q : CodimensionOnePoint X} (hpq : p ≠ q) :
+    classIntersectionNumber k X (LineBundleClass.primeDivisorClass p)
+        (LineBundleClass.primeDivisorClass q) = 0 ↔
+      closure {(p : X)} ∩ closure {(q : X)} = ∅ := by
+  rw [← Set.not_nonempty_iff_eq_empty, ← classIntersectionNumber_primeDivisorClass_pos_iff k hX hpq,
+    not_lt]
+  refine ⟨le_of_eq, fun h ↦ h.antisymm ?_⟩
+  rw [classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_length k hX hpq]
+  exact finsum_nonneg fun _ ↦ mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)
+
 end PrimeDivisor
 
 /-- On an integral locally factorial projective scheme of dimension at most two over a field,
@@ -246,5 +301,25 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mu
   rw [classIntersectionNumber_comm (LineBundleClass.primeDivisorClass q),
     classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_length k hX hpq,
     mul_assoc]
+
+/-- **Prime divisors meeting an effective divisor trivially.** On an integral locally factorial
+projective scheme of dimension at most two over a field, let `Y` be an effective Weil divisor and
+`C` a prime divisor that is not a component of `Y`. Then `Y · C = 0` exactly when `C` is disjoint
+from every component of `Y`. Otherwise `Y · C > 0`. -/
+theorem classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff
+    [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+    (hX : topologicalKrullDim X ≤ 2) {Y : SchemeWeilDivisor X} (hY₀ : 0 ≤ Y)
+    {p : CodimensionOnePoint X} (hp : p ∉ Y.support) :
+    classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X Y).toMul
+        (LineBundleClass.primeDivisorClass p) = 0 ↔
+      ∀ ξ ∈ Y.support, closure {(ξ : X)} ∩ closure {(p : X)} = ∅ := by
+  have hne {ξ : CodimensionOnePoint X} (hξ : ξ ∈ Y.support) : ξ ≠ p :=
+    fun h ↦ hp (h ▸ hξ)
+  rw [classIntersectionNumber_weilToLineBundleClassHom_left k hX, Finsupp.sum,
+    Finset.sum_eq_zero_iff_of_nonneg fun ξ hξ ↦ mul_nonneg (hY₀ ξ)
+      (classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hX (hne hξ))]
+  refine forall₂_congr fun ξ hξ ↦ ?_
+  rw [mul_eq_zero, or_iff_right (Finsupp.mem_support_iff.mp hξ),
+    classIntersectionNumber_primeDivisorClass_eq_zero_iff k hX (hne hξ)]
 
 end TauCeti.AlgebraicGeometry.Chow

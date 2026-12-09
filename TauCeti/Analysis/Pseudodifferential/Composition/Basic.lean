@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
-public import TauCeti.Analysis.Pseudodifferential.Sobolev
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.Fourier.FourierTransform
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import Mathlib.Analysis.Convolution
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
+import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -25,20 +25,20 @@ symbol** is
 `(a # b)(x, ξ) = ∫ exp(2πi ⟪η, x⟫) a(x, ξ + 2πη) ∘ b̂(η, ξ) dη`,
 
 where `b̂(η, ξ)` is the Fourier transform (with Mathlib's phase `exp(-2πi ⟪y, η⟫)`) of the
-position slice `y ↦ b(y, ξ)`. This file shows that `a # b` is a symbol of order `m' + m`, and that
-its quantization `Op(a # b) u` equals the Fourier integral defining `Op(a)`, evaluated on the
-function `Op(b) u`. The composition symbol is the starting point of the symbol calculus of
-composition: Taylor expanding `a(x, ξ + 2πη)` in `η` gives its asymptotic expansion
-`∑_α (1 / α!) ∂_ξ^α a D_x^α b`, whose leading term is the pointwise composition `Symbol.comp`
-(`TauCeti.Analysis.Pseudodifferential.Composition.Expansion`).
+position slice `y ↦ b(y, ξ)`. This file constructs `a # b` as a symbol of order `m' + m` and proves
+its basic symbol-level properties (Leibniz rules, bilinearity, smoothing ideal, support, uniform
+estimates, and left identity `1 # b = b`). The operator identity `Op(a # b) = Op(a) ∘ Op(b)` and
+its consequences (uniqueness, coordinate commutator, associativity, and Bessel-potential
+composition) are in `TauCeti.Analysis.Pseudodifferential.Composition.Quantization`; the Leibniz-rule
+induction principles for symbol and seminorm estimates are in
+`TauCeti.Analysis.Pseudodifferential.Composition.Leibniz`. Taylor expanding `a(x, ξ + 2πη)` in `η`
+gives the asymptotic expansion `∑_α (1 / α!) ∂_ξ^α a D_x^α b`, whose leading term is the pointwise
+composition `Symbol.comp` (`TauCeti.Analysis.Pseudodifferential.Composition.Expansion`).
 
 ## Main results
 
 * `TauCeti.Symbol.sharp`: the composition symbol `a # b`, a symbol of order `m' + m`, with its
   defining formula `TauCeti.Symbol.coefficient_sharp`.
-* `TauCeti.Symbol.quantizeSchwartzValue_sharp`: **composition of quantizations**. For a Schwartz
-  function `u`, `Op(a # b) u (x) = ∫ exp(2πi ⟪ζ, x⟫) a(x, 2πζ) (𝓕 (Op(b) u) ζ) dζ`, the Fourier
-  integral defining `Op(a)` applied to the function `Op(b) u`.
 * `TauCeti.Symbol.coefficient_sharp_of_coefficient_eq_smul`: at a position `x`, `a # b` only
   involves `a(x, ·)`. In particular, for a Schwartz function `ψ`, the composition `ψ # b` vanishes
   at positions outside `tsupport ψ`
@@ -57,17 +57,10 @@ composition: Taylor expanding `a(x, ξ + 2πη)` in `η` gives its asymptotic ex
   `TauCeti.Symbol.norm_comp_fourier_slice_le`.
 * `TauCeti.Symbol.sharpIntegrand`: the integrand `exp(2πi ⟪η, x⟫) a(x, ξ + sη) ∘ b̂(η, ξ)` with a
   scaled frequency shift, with its decay, continuity and integrability
-  (`TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_sharpIntegrand_le` and its companions).
-* `TauCeti.Symbol.exists_norm_mixedDeriv_le_of_leibniz`: the symbol estimates of a family of
-  functions of two symbols which satisfies the Leibniz rules follow from its growth bound, for
-  positions in a compact set or, for uniform symbols, at all positions, and uniformly over a family
-  of right factors.
-* `TauCeti.Symbol.exists_seminorm_le_of_leibniz`: the quantitative form for symbols depending on
-  two symbols: if the seminorm without derivatives is bounded by a product of finite sums of
-  seminorms of the two factors, then so is every seminorm. With
-  `TauCeti.Symbol.exists_norm_integral_sharpIntegrand_le_seminorm`, which bounds the integrals of
-  the shifted integrand by such a product, this gives the continuity of `a # b` and of the
-  remainders of its expansion
+  (`TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_sharpIntegrand_le` and its companions) and
+  the quantitative seminorm bound `TauCeti.Symbol.exists_norm_integral_sharpIntegrand_le_seminorm`,
+  which together with `TauCeti.Symbol.exists_seminorm_le_of_leibniz` gives the continuity of
+  `a # b` and of the remainders of its expansion
   (`TauCeti.Analysis.Pseudodifferential.Composition.Continuity`).
 * `TauCeti.Symbol.HasCompactSpatialSupport.sharp`: if `a` also has compact spatial support, then
   so does `a # b`.
@@ -75,22 +68,6 @@ composition: Taylor expanding `a(x, ξ + 2πη)` in `η` gives its asymptotic ex
   so do those of `a # b`.
 * `TauCeti.Symbol.coefficient_const_id_sharp`: the constant symbol `1` is a left identity,
   `1 # b = b`.
-* `TauCeti.Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue`: `Op(a # b) u = Op(a) w`
-  for the test function `w = Op(b) u`, and
-  `TauCeti.Symbol.coefficient_eq_sharp_of_forall_quantizeSchwartzValue_eq`: `a # b` is the only
-  symbol, of any order, whose quantization is `Op(a) ∘ Op(b)`.
-* `TauCeti.Symbol.smul_quantizeSchwartzValue_sharp_eq_add`: a symbol identity
-  `ψ(x) (c # b) = ψ(x) (1 + R)` gives the operator identity
-  `ψ · Op(c) (Op(b) u) = ψ · u + Op(ψ R) u`, the form of a local right parametrix.
-* `TauCeti.Symbol.coordSub_smul_coefficient_sharp`: **commutator with a coordinate function**,
-  `(x - z)ⱼ (a # b) = a # ((y - z)ⱼ b) + i (∂_{ξⱼ} a) # b`, where `(y - z)ⱼ b` is the composition
-  with the symbol `TauCeti.Symbol.coordSubSymbol z j` of multiplication by `(y - z)ⱼ`.
-* `TauCeti.Symbol.quantizeUniformCLM_sharp`: for `a` uniform in the position,
-  `Op(a # b) = Op(a) ∘ Op(b)` as continuous operators on Schwartz space.
-* `TauCeti.Symbol.sharp_assoc`: **associativity**, `(a # b) # c = a # (b # c)` for `b` and `c` with
-  compact spatial support, since both are the symbol of `Op(a) ∘ Op(b) ∘ Op(c)`.
-* `TauCeti.Symbol.quantizeSobolev_sharp`: if `a` also has compact spatial support, then
-  `Op(a # b) = Op(a) ∘ Op(b)` as operators between Bessel-potential spaces.
 
 The facts used about `b̂` (rapid decay, joint continuity, differentiation in `ξ` and the formula
 `(∂_{x_j} b)^(η, ξ) = 2πi ηⱼ b̂(η, ξ)`) are in `TauCeti.Analysis.Pseudodifferential.Sobolev`.
@@ -104,11 +81,8 @@ derivative of the integrand in a position or frequency direction is the sum of t
 the pairs `(∂a, b)` and `(a, ∂b)`: in the position, the derivative of the phase becomes `(∂_x b)^`
 by the formula above. Differentiating under the integral sign therefore gives the Leibniz rules,
 smoothness follows by induction on the order of differentiability, and the symbol estimates by
-induction on the number of derivatives, each frequency derivative lowering the order of one of the
-two symbols by one. The composition of
-quantizations follows from the formula `𝓕 (Op(b) u) ζ' = ∫ b̂(ζ' - ζ, 2πζ) (𝓕 u ζ) dζ`
-(`HasCompactSpatialSupport.fourier_quantizeSchwartzValue`), Fubini's theorem for an integrand
-dominated by a convolution of integrable functions, and the change of frequency `ζ' = ζ + η`.
+induction on the number of derivatives (`TauCeti.Symbol.exists_norm_mixedDeriv_le_of_leibniz`),
+each frequency derivative lowering the order of one of the two symbols by one.
 
 ## References
 
@@ -131,248 +105,6 @@ namespace Symbol
 
 variable {n : ℕ} {m m' : ℝ} {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] [NormedAddCommGroup U] [NormedSpace ℂ U]
-
-/-! ### Symbol estimates from the Leibniz rules -/
-
-section Leibniz
-
-/-- **Symbol estimates from the Leibniz rules.** Let `F a b hb i` be smooth functions of the
-position and the frequency, indexed by a symbol `a` of order `m'`, a family `b` of symbols of
-order `m` satisfying a predicate `Q` and a member `i` of the family, which satisfy the Leibniz
-rules `∂ (F a b) = F (∂a) b + F a (∂b)` for the position and the frequency derivatives. Let `P` be
-a predicate on the symbols `a`, and let `P` and `Q` be stable under the position and frequency
-derivatives. If for every `a` with `P a` and every `b` with `Q b` the members are bounded by
-`C ⟨ξ⟩ ^ (m' + m - s)` for positions in a set `K`, with `C` independent of `i`, then so is every
-mixed derivative `∂_x^α ∂_ξ^β (F a b)`, with the weight `⟨ξ⟩ ^ (m' + m - s - |β|)`: each frequency
-derivative falls on one of the two symbols and lowers its order by one.
-
-For a single symbol `b` with compact spatial support, take for `ι` the unit type. Taking `P`
-trivial and `K` compact gives the local symbol estimates, and taking for `P` the estimates uniform
-in the position (`Symbol.IsUniform`) and `K = univ` gives uniform ones. -/
-theorem exists_norm_mixedDeriv_le_of_leibniz {ι : Type*} (s : ℝ)
-    (P : ∀ {m' : ℝ}, Symbol n W U m' → Prop)
-    (hPspatial : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (spatialDeriv j a))
-    (hPfrequency : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (frequencyDeriv j a))
-    (Q : ∀ {m : ℝ}, (ι → Symbol n V W m) → Prop)
-    (hQspatial : ∀ {m : ℝ} {b : ι → Symbol n V W m}, Q b → ∀ j, Q fun i ↦ spatialDeriv j (b i))
-    (hQfrequency : ∀ {m : ℝ} {b : ι → Symbol n V W m}, Q b →
-      ∀ j, Q fun i ↦ frequencyDeriv j (b i))
-    (F : ∀ {m m' : ℝ}, Symbol n W U m' → (b : ι → Symbol n V W m) → Q b → ι →
-      CoordinateSpace n × CoordinateSpace n → V →L[ℂ] U)
-    (hF : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : ι → Symbol n V W m} (hb : Q b) (i : ι),
-      ContDiff ℝ ∞ (F a b hb i))
-    (hspatial : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : ι → Symbol n V W m} (hb : Q b)
-      (j : Fin n) (i : ι) (x ξ : CoordinateSpace n),
-        coordinateDeriv [j] (fun y ↦ F a b hb i (y, ξ)) x =
-          F (spatialDeriv j a) b hb i (x, ξ) + F a _ (hQspatial hb j) i (x, ξ))
-    (hfrequency : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : ι → Symbol n V W m} (hb : Q b)
-      (j : Fin n) (i : ι) (x ξ : CoordinateSpace n),
-        coordinateDeriv [j] (fun η ↦ F a b hb i (x, η)) ξ =
-          F (frequencyDeriv j a) b hb i (x, ξ) + F a _ (hQfrequency hb j) i (x, ξ))
-    {K : Set (CoordinateSpace n)}
-    (hbound : ∀ {m m' : ℝ} (a : Symbol n W U m'), P a → ∀ {b : ι → Symbol n V W m} (hb : Q b),
-        ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
-          ‖F a b hb i (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - s) / 2))
-    (a : Symbol n W U m') (ha : P a) {b : ι → Symbol n V W m} (hb : Q b)
-    (α β : List (Fin n)) :
-    ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
-      ‖mixedDeriv α β (F a b hb i) x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - s - β.length) / 2) := by
-  obtain ⟨D, hD⟩ : ∃ D, α.length + β.length = D := ⟨_, rfl⟩
-  induction D generalizing m m' α β with
-  | zero =>
-    obtain ⟨rfl, rfl⟩ : α = [] ∧ β = [] := by
-      simpa [List.length_eq_zero_iff] using hD
-    obtain ⟨C, hC0, hC⟩ := hbound a ha hb
-    exact ⟨C, hC0, fun i x hx ξ ↦ by simpa using hC i x hx ξ⟩
-  | succ D ih =>
-    rcases List.eq_nil_or_concat' β with rfl | ⟨β', j, rfl⟩
-    · rcases List.eq_nil_or_concat' α with rfl | ⟨α', j, rfl⟩
-      · simp at hD
-      · obtain ⟨C₁, hC₁0, hC₁⟩ := ih (spatialDeriv j a) (hPspatial ha j) hb α' []
-          (by simpa using hD)
-        obtain ⟨C₂, hC₂0, hC₂⟩ := ih a ha (hQspatial hb j) α' [] (by simpa using hD)
-        refine ⟨C₁ + C₂, add_nonneg hC₁0 hC₂0, fun i x hx ξ ↦ ?_⟩
-        have hfun : (fun q : CoordinateSpace n × CoordinateSpace n ↦
-            coordinateDeriv [j] (fun y ↦ F a b hb i (y, q.2)) q.1) =
-              F (spatialDeriv j a) b hb i + F a _ (hQspatial hb j) i :=
-          funext fun q ↦ hspatial a hb j i q.1 q.2
-        rw [← mixedDeriv_coordinateDeriv_fst (hF a hb i), hfun]
-        exact norm_mixedDeriv_add_le (hF _ hb i) (hF a _ i) (hC₁ i x hx ξ) (hC₂ i x hx ξ)
-    · have hlen : α.length + β'.length = D := by
-        simp only [List.length_append, List.length_singleton] at hD
-        omega
-      obtain ⟨C₁, hC₁0, hC₁⟩ := ih (frequencyDeriv j a) (hPfrequency ha j) hb α β' hlen
-      obtain ⟨C₂, hC₂0, hC₂⟩ := ih a ha (hQfrequency hb j) α β' hlen
-      refine ⟨C₁ + C₂, add_nonneg hC₁0 hC₂0, fun i x hx ξ ↦ ?_⟩
-      have hfun : (fun q : CoordinateSpace n × CoordinateSpace n ↦
-          coordinateDeriv [j] (fun η ↦ F a b hb i (q.1, η)) q.2) =
-            F (frequencyDeriv j a) b hb i + F a _ (hQfrequency hb j) i :=
-        funext fun q ↦ hfrequency a hb j i q.1 q.2
-      have e₁ : (m' - 1 + m - s - β'.length) / 2 = (m' + m - s - (β' ++ [j]).length) / 2 := by
-        simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
-        ring
-      have e₂ : (m' + (m - 1) - s - β'.length) / 2 = (m' + m - s - (β' ++ [j]).length) / 2 := by
-        simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
-        ring
-      have h₁ := hC₁ i x hx ξ
-      have h₂ := hC₂ i x hx ξ
-      rw [e₁] at h₁
-      rw [e₂] at h₂
-      rw [← mixedDeriv_coordinateDeriv_snd, hfun]
-      exact norm_mixedDeriv_add_le (hF _ hb i) (hF a _ i) h₁ h₂
-
-/-- Two bilinear bounds `x ≤ C₁ P₁ Q₁` and `y ≤ C₂ P₂ Q₂` combine to `x + y ≤ (C₁ + C₂) P Q` for
-`P ≥ P₁, P₂` and `Q ≥ Q₁, Q₂`. -/
-private theorem add_le_add_mul_mul {x y C₁ C₂ P₁ P₂ Q₁ Q₂ P Q : ℝ}
-    (hx : x ≤ C₁ * P₁ * Q₁) (hy : y ≤ C₂ * P₂ * Q₂) (h₁ : P₁ ≤ P) (h₂ : P₂ ≤ P) (h₃ : Q₁ ≤ Q)
-    (h₄ : Q₂ ≤ Q) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hP₁ : 0 ≤ P₁) (hP₂ : 0 ≤ P₂) (hQ₁ : 0 ≤ Q₁)
-    (hQ₂ : 0 ≤ Q₂) : x + y ≤ (C₁ + C₂) * P * Q := by
-  have e₁ : C₁ * P₁ * Q₁ ≤ C₁ * P * Q :=
-    mul_le_mul (mul_le_mul_of_nonneg_left h₁ hC₁) h₃ hQ₁ (mul_nonneg hC₁ (hP₁.trans h₁))
-  have e₂ : C₂ * P₂ * Q₂ ≤ C₂ * P * Q :=
-    mul_le_mul (mul_le_mul_of_nonneg_left h₂ hC₂) h₄ hQ₂ (mul_nonneg hC₂ (hP₂.trans h₂))
-  linarith
-
-/-- **The step of a position derivative** in `exists_seminorm_le_of_leibniz`: a bilinear seminorm
-bound for `p_{L,α,β}(B a b)` gives one for `p_{L,α ++ [j],β}(B a b)`, by the Leibniz rule
-`∂_{x_j} (B a b) = B (∂_{x_j} a) b + B a (∂_{x_j} b)` and
-`p_{L,α,β}(∂_{x_j} a) = p_{L,α ++ [j],β}(a)`. -/
-private theorem seminorm_append_le_of_leibniz [DecidableEq (List (Fin n))] {μ : ℝ}
-    (B : Symbol n W U m' → (b : Symbol n V W m) → b.HasCompactSpatialSupport → Symbol n V U μ)
-    {j : Fin n} (hspatial : ∀ (a : Symbol n W U m') (b : Symbol n V W m)
-      (hb : b.HasCompactSpatialSupport),
-        spatialDeriv j (B a b hb) = B (spatialDeriv j a) b hb + B a (spatialDeriv j b)
-          (hb.spatialDeriv j))
-    {K L : Compacts (CoordinateSpace n)} {α β : List (Fin n)}
-    {s t : Finset (List (Fin n) × List (Fin n))} {C : ℝ} (hC0 : 0 ≤ C)
-    (hC : ∀ (a : Symbol n W U m') (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport),
-      (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) → Symbol.seminorm L α β (B a b hb) ≤
-        C * (∑ i ∈ s, Symbol.seminorm L i.1 i.2 a) * ∑ i ∈ t, Symbol.seminorm K i.1 i.2 b)
-    (a : Symbol n W U m') (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport)
-    (hbK : ∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) :
-    Symbol.seminorm L (α ++ [j]) β (B a b hb) ≤
-      (C + C) * (∑ i ∈ s ∪ s.image (Prod.map (· ++ [j]) id), Symbol.seminorm L i.1 i.2 a) *
-        ∑ i ∈ t ∪ t.image (Prod.map (· ++ [j]) id), Symbol.seminorm K i.1 i.2 b := by
-  have hf : Function.Injective (Prod.map (· ++ [j]) id : List (Fin n) × List (Fin n) → _) :=
-    (List.append_left_injective [j]).prodMap Function.injective_id
-  rw [← seminorm_spatialDeriv, hspatial]
-  exact (map_add_le_add _ _ _).trans (add_le_add_mul_mul (hC _ b hb hbK)
-    (hC a _ _ fun x hx ↦ coefficient_spatialDeriv_eq_zero K.isCompact.isClosed hbK j hx)
-    (Finset.sum_le_sum_of_injOn _ hf.injOn Finset.subset_union_right
-      (fun i _ ↦ (seminorm_spatialDeriv j L i.1 i.2 a).le) fun _ _ _ ↦ apply_nonneg _ _)
-    (Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left
-      fun _ _ _ ↦ apply_nonneg _ _)
-    (Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left
-      fun _ _ _ ↦ apply_nonneg _ _)
-    (Finset.sum_le_sum_of_injOn _ hf.injOn Finset.subset_union_right
-      (fun i _ ↦ (seminorm_spatialDeriv j K i.1 i.2 b).le) fun _ _ _ ↦ apply_nonneg _ _)
-    hC0 hC0 (by positivity) (by positivity) (by positivity) (by positivity))
-
-/-- **The step of a frequency derivative** in `exists_seminorm_le_of_leibniz`: bilinear seminorm
-bounds for `p_{L,α,β}(B₁ a' b)` and `p_{L,α,β}(B₂ a b')`, at the orders of `a' = ∂_{ξ_j} a` and
-`b' = ∂_{ξ_j} b`, give one for `p_{L,α,β ++ [j]}(B a b)`, by the Leibniz rule
-`∂_{ξ_j} (B a b) = B₁ (∂_{ξ_j} a) b + B₂ a (∂_{ξ_j} b)` and
-`p_{L,α,β}(∂_{ξ_j} a) = p_{L,α,β ++ [j]}(a)`. -/
-private theorem seminorm_frequency_append_le_of_leibniz [DecidableEq (List (Fin n))]
-    {μ μ₁ μ₂ : ℝ}
-    (B : Symbol n W U m' → (b : Symbol n V W m) → b.HasCompactSpatialSupport → Symbol n V U μ)
-    (B₁ : Symbol n W U (m' - 1) → (b : Symbol n V W m) → b.HasCompactSpatialSupport →
-      Symbol n V U μ₁)
-    (B₂ : Symbol n W U m' → (b : Symbol n V W (m - 1)) → b.HasCompactSpatialSupport →
-      Symbol n V U μ₂)
-    (h₁ : μ₁ ≤ μ - 1) (h₂ : μ₂ ≤ μ - 1) {j : Fin n}
-    (hfrequency : ∀ (a : Symbol n W U m') (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport),
-      (frequencyDeriv j (B a b hb)).coefficient = (B₁ (frequencyDeriv j a) b hb).coefficient +
-        (B₂ a (frequencyDeriv j b) (hb.frequencyDeriv j)).coefficient)
-    {K L : Compacts (CoordinateSpace n)} {α β : List (Fin n)}
-    {s₁ t₁ s₂ t₂ : Finset (List (Fin n) × List (Fin n))} {C₁ C₂ : ℝ} (hC₁0 : 0 ≤ C₁)
-    (hC₂0 : 0 ≤ C₂)
-    (hC₁ : ∀ (a : Symbol n W U (m' - 1)) (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport),
-      (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) → Symbol.seminorm L α β (B₁ a b hb) ≤
-        C₁ * (∑ i ∈ s₁, Symbol.seminorm L i.1 i.2 a) * ∑ i ∈ t₁, Symbol.seminorm K i.1 i.2 b)
-    (hC₂ : ∀ (a : Symbol n W U m') (b : Symbol n V W (m - 1)) (hb : b.HasCompactSpatialSupport),
-      (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) → Symbol.seminorm L α β (B₂ a b hb) ≤
-        C₂ * (∑ i ∈ s₂, Symbol.seminorm L i.1 i.2 a) * ∑ i ∈ t₂, Symbol.seminorm K i.1 i.2 b)
-    (a : Symbol n W U m') (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport)
-    (hbK : ∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) :
-    Symbol.seminorm L α (β ++ [j]) (B a b hb) ≤
-      (C₁ + C₂) * (∑ i ∈ s₁.image (Prod.map id (· ++ [j])) ∪ s₂, Symbol.seminorm L i.1 i.2 a) *
-        ∑ i ∈ t₁ ∪ t₂.image (Prod.map id (· ++ [j])), Symbol.seminorm K i.1 i.2 b := by
-  have hg : Function.Injective (Prod.map id (· ++ [j]) : List (Fin n) × List (Fin n) → _) :=
-    Function.injective_id.prodMap (List.append_left_injective [j])
-  have hsplit : frequencyDeriv j (B a b hb) = inclusion h₁ (B₁ (frequencyDeriv j a) b hb) +
-      inclusion h₂ (B₂ a (frequencyDeriv j b) (hb.frequencyDeriv j)) := by
-    ext1
-    rw [coefficient_add, coefficient_inclusion, coefficient_inclusion, hfrequency]
-  rw [← seminorm_frequencyDeriv, hsplit]
-  exact (map_add_le_add _ _ _).trans (add_le_add_mul_mul
-    ((seminorm_inclusion_le _ L α β _).trans (hC₁ _ b hb hbK))
-    ((seminorm_inclusion_le _ L α β _).trans
-      (hC₂ a _ _ fun x hx ↦ coefficient_frequencyDeriv_eq_zero (hbK x hx) j))
-    (Finset.sum_le_sum_of_injOn _ hg.injOn Finset.subset_union_left
-      (fun i _ ↦ (seminorm_frequencyDeriv j L i.1 i.2 a).le) fun _ _ _ ↦ apply_nonneg _ _)
-    (Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_right
-      fun _ _ _ ↦ apply_nonneg _ _)
-    (Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left
-      fun _ _ _ ↦ apply_nonneg _ _)
-    (Finset.sum_le_sum_of_injOn _ hg.injOn Finset.subset_union_right
-      (fun i _ ↦ (seminorm_frequencyDeriv j K i.1 i.2 b).le) fun _ _ _ ↦ apply_nonneg _ _)
-    hC₁0 hC₂0 (by positivity) (by positivity) (by positivity) (by positivity))
-
-/-- **Bilinear seminorm estimates from the Leibniz rules.** Let `B a b` be symbols of order
-`o m' m`, defined for symbols `a` of order `m'` and symbols `b` of order `m` with compact spatial
-support, which satisfy the Leibniz rules `∂ (B a b) = B (∂a) b + B a (∂b)` for the position and
-the frequency derivatives, where a frequency derivative lowers the order `o` by at least one in
-either argument. Fix compact sets `K` and `L` of positions. If, at all orders, the seminorm
-`p_{L,[],[]}(B a b)` is at most `C` times a finite sum of seminorms of `a` on `L` times a finite
-sum of seminorms of `b` on `K`, for all `b` vanishing at positions outside `K`, then so is every
-seminorm `p_{L,α,β}(B a b)`: each derivative falls on one of the two symbols, and its seminorms
-are seminorms of that symbol with one more derivative. -/
-theorem exists_seminorm_le_of_leibniz (o : ℝ → ℝ → ℝ)
-    (ho₁ : ∀ m' m, o (m' - 1) m ≤ o m' m - 1) (ho₂ : ∀ m' m, o m' (m - 1) ≤ o m' m - 1)
-    (B : ∀ {m m' : ℝ}, Symbol n W U m' → (b : Symbol n V W m) → b.HasCompactSpatialSupport →
-      Symbol n V U (o m' m))
-    (hspatial : ∀ {m m' : ℝ} (a : Symbol n W U m') (b : Symbol n V W m)
-      (hb : b.HasCompactSpatialSupport) (j : Fin n),
-        spatialDeriv j (B a b hb) = B (spatialDeriv j a) b hb + B a (spatialDeriv j b)
-          (hb.spatialDeriv j))
-    (hfrequency : ∀ {m m' : ℝ} (a : Symbol n W U m') (b : Symbol n V W m)
-      (hb : b.HasCompactSpatialSupport) (j : Fin n),
-        (frequencyDeriv j (B a b hb)).coefficient = (B (frequencyDeriv j a) b hb).coefficient +
-          (B a (frequencyDeriv j b) (hb.frequencyDeriv j)).coefficient)
-    (K L : Compacts (CoordinateSpace n))
-    (hbase : ∀ {m m' : ℝ}, ∃ (s t : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
-      ∀ (a : Symbol n W U m') (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport),
-        (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) → Symbol.seminorm L [] [] (B a b hb) ≤
-          C * (∑ i ∈ s, Symbol.seminorm L i.1 i.2 a) * ∑ i ∈ t, Symbol.seminorm K i.1 i.2 b)
-    (α β : List (Fin n)) :
-    ∃ (s t : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
-      ∀ (a : Symbol n W U m') (b : Symbol n V W m) (hb : b.HasCompactSpatialSupport),
-        (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) → Symbol.seminorm L α β (B a b hb) ≤
-          C * (∑ i ∈ s, Symbol.seminorm L i.1 i.2 a) * ∑ i ∈ t, Symbol.seminorm K i.1 i.2 b := by
-  classical
-  -- induction on the number of derivatives, removing the last letter of `β`, or of `α` if `β = []`
-  obtain ⟨D, hD⟩ : ∃ D, α.length + β.length = D := ⟨_, rfl⟩
-  induction D generalizing m m' α β with
-  | zero =>
-    obtain ⟨rfl, rfl⟩ : α = [] ∧ β = [] := by simpa [List.length_eq_zero_iff] using hD
-    exact hbase
-  | succ D ih =>
-    rcases List.eq_nil_or_concat' β with rfl | ⟨β, j, rfl⟩
-    · rcases List.eq_nil_or_concat' α with rfl | ⟨α, j, rfl⟩
-      · simp at hD
-      obtain ⟨s, t, C, hC0, hC⟩ := ih (m := m) (m' := m') α [] (by simpa using hD)
-      exact ⟨_, _, C + C, by positivity,
-        seminorm_append_le_of_leibniz B (fun a b hb ↦ hspatial a b hb j) hC0 hC⟩
-    · have hlen : α.length + β.length = D := by
-        simp only [List.length_append, List.length_singleton] at hD
-        omega
-      obtain ⟨s₁, t₁, C₁, hC₁0, hC₁⟩ := ih (m := m) (m' := m' - 1) α β hlen
-      obtain ⟨s₂, t₂, C₂, hC₂0, hC₂⟩ := ih (m := m - 1) (m' := m') α β hlen
-      exact ⟨_, _, C₁ + C₂, by positivity, seminorm_frequency_append_le_of_leibniz B B B
-        (ho₁ m' m) (ho₂ m' m) (fun a b hb ↦ hfrequency a b hb j) hC₁0 hC₂0 hC₁ hC₂⟩
-
-end Leibniz
 
 /-! ### The integrand of the composition symbol -/
 
@@ -1165,331 +897,6 @@ theorem coefficient_ofSpatial_smul_id_sharp [CompleteSpace W] {a : Symbol n V W 
     (t := ψ x) (fun _ ↦ by simp [coefficient_const]), coefficient_const_id_sharp]
 
 end Sharp
-
-/-! ### The composition of the quantizations -/
-
-section Operator
-
-variable {a : Symbol n W U m'} {b : Symbol n V W m}
-
-/-- The double integrand of `Op(a) (Op(b) u)`, after inserting the Fourier transform of `Op(b) u`
-from `HasCompactSpatialSupport.fourier_quantizeSchwartzValue`, is integrable in both frequencies:
-up to a phase it is `compIntegrand a b (x, 2πζ) (ζ' - ζ)` applied to `𝓕 u ζ`, so it is dominated
-by a convolution-type product `h(ζ) k(ζ' - ζ)` of integrable functions. -/
-private theorem integrable_composeIntegrand (hb : b.HasCompactSpatialSupport)
-    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ 𝐞 ⟪q.1, x⟫ •
-      a.coefficient (x, (2 * π) • q.1)
-        (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2)))
-      (volume.prod volume) := by
-  obtain ⟨C, -, hC⟩ := exists_norm_compIntegrand_le (a := a) hb (isCompact_singleton (x := x))
-    ((n : ℝ) + 1)
-  have hh : Integrable fun ζ : CoordinateSpace n ↦
-      (1 + ‖(2 * π) • ζ‖ ^ 2) ^ ((m' + m) / 2) * ‖𝓕 u ζ‖ :=
-    (𝓕 u).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) (m' + m)
-  have hB : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦
-      𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) := by
-    have h := hb.continuous_fourier_slice.comp (by fun_prop :
-      Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ (q.1 - q.2, (2 * π) • q.2))
-    simpa only [Function.comp_def] using h
-  have hcont : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ 𝐞 ⟪q.1, x⟫ •
-      a.coefficient (x, (2 * π) • q.1)
-        (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2)) :=
-    (Real.continuous_fourierChar.comp (by fun_prop)).smul
-      (((a.contDiff_coefficient.continuous.comp (by fun_prop)).clm_apply
-        (hB.clm_apply ((𝓕 u).continuous.comp continuous_snd))))
-  refine ((hh.convolution_integrand (ContinuousLinearMap.mul ℝ ℝ)
-    integrable_one_add_norm_sq_rpow_neg_succ_div_two).const_mul C).mono'
-    hcont.aestronglyMeasurable (.of_forall fun q ↦ ?_)
-  have hξ : (2 * π) • q.2 + (2 * π) • (q.1 - q.2) = (2 * π) • q.1 := by
-    rw [← smul_add, add_sub_cancel]
-  have h := hC x rfl ((2 * π) • q.2) (q.1 - q.2)
-  rw [compIntegrand, sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul, hξ] at h
-  rw [Circle.norm_smul, ContinuousLinearMap.mul_apply']
-  calc ‖a.coefficient (x, (2 * π) • q.1)
-        (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2))‖
-      ≤ ‖(a.coefficient (x, (2 * π) • q.1)).comp
-          (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2))‖ * ‖𝓕 u q.2‖ :=
-        ((a.coefficient (x, (2 * π) • q.1)).comp
-          (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2))).le_opNorm (𝓕 u q.2)
-    _ ≤ C * (1 + ‖(2 * π) • q.2‖ ^ 2) ^ ((m' + m) / 2) *
-          (1 + ‖q.1 - q.2‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) * ‖𝓕 u q.2‖ := by gcongr
-    _ = _ := by ring
-
-/-- For fixed `ζ'`, the inner integrand `ζ ↦ b̂(ζ' - ζ, 2πζ) (𝓕 u ζ)` of `𝓕 (Op(b) u) ζ'` is
-integrable. -/
-private theorem integrable_fourier_slice_apply (hb : b.HasCompactSpatialSupport)
-    (u : 𝓢(CoordinateSpace n, V)) (ζ' : CoordinateSpace n) :
-    Integrable fun ζ ↦ 𝓕 (fun y ↦ b.coefficient (y, (2 * π) • ζ)) (ζ' - ζ) (𝓕 u ζ) := by
-  obtain ⟨Cb, _, hCb⟩ := hb.exists_norm_fourier_slice_le 0
-  have hB : Continuous fun ζ : CoordinateSpace n ↦
-      𝓕 (fun y ↦ b.coefficient (y, (2 * π) • ζ)) (ζ' - ζ) := by
-    have h := hb.continuous_fourier_slice.comp (by fun_prop :
-      Continuous fun ζ : CoordinateSpace n ↦ (ζ' - ζ, (2 * π) • ζ))
-    simpa only [Function.comp_def] using h
-  refine (((𝓕 u).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) m).const_mul Cb).mono'
-    (hB.clm_apply (𝓕 u).continuous).aestronglyMeasurable (.of_forall fun ζ ↦ ?_)
-  refine ((ContinuousLinearMap.le_opNorm _ _).trans ?_)
-  have h := hCb (ζ' - ζ) ((2 * π) • ζ)
-  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one] at h
-  calc _ ≤ Cb * (1 + ‖(2 * π) • ζ‖ ^ 2) ^ (m / 2) * ‖𝓕 u ζ‖ := by gcongr
-    _ = _ := by ring
-
-/-- **Composition of quantizations.** For a symbol `b` with compact spatial support, the
-quantization of the composition symbol `a # b` is
-`Op(a # b) u (x) = ∫ exp(2πi ⟪ζ, x⟫) a(x, 2πζ) (𝓕 (Op(b) u) ζ) dζ`: the defining Fourier
-integral of `quantizeSchwartzValue a.coefficient`, evaluated on the function `Op(b) u` in place of
-a Schwartz function. -/
-theorem quantizeSchwartzValue_sharp [CompleteSpace W] [CompleteSpace U]
-    (hb : b.HasCompactSpatialSupport)
-    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue (a.sharp b hb).coefficient u x =
-      ∫ ζ, 𝐞 ⟪ζ, x⟫ •
-        a.coefficient (x, (2 * π) • ζ) (𝓕 (quantizeSchwartzValue b.coefficient u) ζ) := by
-  set F : CoordinateSpace n → CoordinateSpace n → U := fun ζ' ζ ↦ 𝐞 ⟪ζ', x⟫ •
-    a.coefficient (x, (2 * π) • ζ')
-      (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • ζ)) (ζ' - ζ) (𝓕 u ζ)) with hFdef
-  have hF : Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ F q.1 q.2)
-      (volume.prod volume) := integrable_composeIntegrand hb u x
-  have hR : (∫ ζ', 𝐞 ⟪ζ', x⟫ • a.coefficient (x, (2 * π) • ζ')
-      (𝓕 (quantizeSchwartzValue b.coefficient u) ζ')) = ∫ ζ', ∫ ζ, F ζ' ζ := by
-    refine integral_congr_ae (.of_forall fun ζ' ↦ ?_)
-    beta_reduce
-    rw [hb.fourier_quantizeSchwartzValue u ζ',
-      ← (a.coefficient (x, (2 * π) • ζ')).integral_comp_comm
-        (integrable_fourier_slice_apply hb u ζ')]
-    simp only [hFdef, Circle.smul_def, integral_smul]
-  rw [hR, integral_integral_swap hF, quantizeSchwartzValue_def]
-  refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-  beta_reduce
-  rw [← integral_add_right_eq_self (fun ζ' ↦ F ζ' ζ) ζ]
-  rw [coefficient_sharp_eq_compCoeff, compCoeff,
-    ContinuousLinearMap.integral_apply (integrable_compIntegrand hb _), Circle.smul_def,
-    ← integral_smul]
-  refine integral_congr_ae (.of_forall fun η ↦ ?_)
-  simp only [hFdef, compIntegrand, sharpIntegrand_apply, add_sub_cancel_right, smul_add, smul_apply,
-    ContinuousLinearMap.comp_apply, Circle.smul_def, smul_smul, inner_add_left,
-    AddChar.map_add_eq_mul, Circle.coe_mul]
-  rw [add_comm ((2 * π) • η), mul_comm]
-
-/-- **Composition of quantizations**, as operators: for a symbol `b` with compact spatial support,
-`Op(b) u` is a test function `w` for every Schwartz function `u`, and `Op(a # b) u = Op(a) w`. -/
-theorem quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue [CompleteSpace W] [CompleteSpace U]
-    (hb : b.HasCompactSpatialSupport) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue (a.sharp b hb).coefficient u x =
-      quantizeSchwartzValue a.coefficient
-        ((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-          (b.contDiff_quantizeSchwartzValue u)) x := by
-  have hw : ⇑((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-      (b.contDiff_quantizeSchwartzValue u)) = quantizeSchwartzValue b.coefficient u :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  rw [quantizeSchwartzValue_sharp hb, quantizeSchwartzValue_def, SchwartzMap.fourier_coe, hw]
-
-/-- **A right parametrix identity from a symbol identity.** If at the position `x` the
-composition `c # b` with a compactly supported `b` is the identity plus `R` after multiplication
-by `ψ(x)`, then `ψ · Op(c) (Op(b) u) = ψ · u + Op(ψ R) u` at `x`. -/
-theorem smul_quantizeSchwartzValue_sharp_eq_add [CompleteSpace V] [CompleteSpace W]
-    {c : Symbol n W V m'} (hb : b.HasCompactSpatialSupport) {m'' : ℝ} (R : Symbol n V V m'')
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (u : 𝓢(CoordinateSpace n, V))
-    (x : CoordinateSpace n)
-    (h : ∀ ξ, (ψ x : ℂ) • (c.sharp b hb).coefficient (x, ξ) =
-      (ψ x : ℂ) • (ContinuousLinearMap.id ℂ V + R.coefficient (x, ξ))) :
-    (ψ x : ℂ) • quantizeSchwartzValue c.coefficient
-        ((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-          (b.contDiff_quantizeSchwartzValue u)) x =
-      (ψ x : ℂ) • u x + quantizeSchwartzValue ((ofSpatial
-        (fun x => ψ x • ContinuousLinearMap.id ℂ V) (hψ.smul contDiff_const)).comp R).coefficient
-          u x := by
-  -- The identity as the coefficient of a symbol, so that the quantization is additive in it.
-  have hId : (ofSpatial (n := n) (fun _ => ContinuousLinearMap.id ℂ V)
-      contDiff_const).coefficient = fun _ => ContinuousLinearMap.id ℂ V :=
-    funext fun p => coefficient_ofSpatial _ _ p
-  calc _ = quantizeSchwartzValue ((ψ x : ℂ) • (c.sharp b hb).coefficient) u x := by
-        rw [quantizeSchwartzValue_smul_left, quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue]
-    _ = quantizeSchwartzValue ((ψ x : ℂ) • ((ofSpatial (fun _ => ContinuousLinearMap.id ℂ V)
-          contDiff_const).coefficient + R.coefficient)) u x :=
-        quantizeSchwartzValue_congr_left (fun ξ => by simpa [hId] using h ξ) u
-    _ = _ := by
-        rw [quantizeSchwartzValue_smul_left, quantizeSchwartzValue_coefficient_add, hId,
-          quantizeSchwartzValue_id, smul_add, ← quantizeSchwartzValue_smul_left]
-        exact congrArg _ (quantizeSchwartzValue_congr_left (fun ξ ↦ by
-          simp [coefficient_comp, ← Complex.coe_smul]) u)
-
-/-- **Composition of uniform quantizations.** For a symbol `b` with compact spatial support,
-`Op(a # b) = Op(a) ∘ Op(b)` on Schwartz space. -/
-theorem quantizeUniformCLM_sharp [CompleteSpace W] [CompleteSpace U] (ha : a.IsUniform)
-    (hb : b.HasCompactSpatialSupport) :
-    quantizeUniformCLM (a.sharp b hb) (ha.sharp hb) =
-      quantizeUniformCLM a ha ∘L quantizeUniformCLM b hb.isUniform := by
-  ext u x
-  rw [quantizeUniformCLM_apply, quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb,
-    ContinuousLinearMap.comp_apply, quantizeUniformCLM_apply]
-  congr 1
-  ext y
-  simp
-
-/-- **Uniqueness of the composition symbol.** A symbol `c`, of any order, whose quantization is
-`Op(a) ∘ Op(b)` on compactly supported Schwartz functions has the coefficient of `a # b`. -/
-theorem coefficient_eq_sharp_of_forall_quantizeSchwartzValue_eq [CompleteSpace V] [CompleteSpace W]
-    [CompleteSpace U] (hb : b.HasCompactSpatialSupport) {m'' : ℝ} {c : Symbol n V U m''}
-    (h : ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u → ∀ x,
-      quantizeSchwartzValue c.coefficient u x = quantizeSchwartzValue a.coefficient
-        ((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-          (b.contDiff_quantizeSchwartzValue u)) x) :
-    c.coefficient = (a.sharp b hb).coefficient :=
-  coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u hu ↦ funext fun x ↦
-    (h u hu x).trans (quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb u x).symm
-
-end Operator
-
-/-! ### Commutator with a coordinate function -/
-
-section Commutator
-
-/-- The symbol of order `0` of multiplication by the `j`-th coordinate `(y - z)ⱼ` of the
-displacement of the position `y` from a point `z`. -/
-def coordSubSymbol (z : CoordinateSpace n) (j : Fin n) : Symbol n W W 0 :=
-  ofSpatial (fun y ↦ (y - z) j • ContinuousLinearMap.id ℂ W)
-    (((EuclideanSpace.proj j : CoordinateSpace n →L[ℝ] ℝ).contDiff.comp
-      (contDiff_id.sub contDiff_const)).smul contDiff_const)
-
-@[simp]
-theorem coefficient_coordSubSymbol (z : CoordinateSpace n) (j : Fin n)
-    (q : CoordinateSpace n × CoordinateSpace n) :
-    (coordSubSymbol (W := W) z j).coefficient q = (q.1 - z) j • ContinuousLinearMap.id ℂ W :=
-  coefficient_ofSpatial _ _ q
-
-/-- Multiplying a symbol by `(y - z)ⱼ` before quantizing multiplies the quantization by
-`(x - z)ⱼ`. -/
-theorem quantizeSchwartzValue_coordSubSymbol_comp (b : Symbol n V W m) (z : CoordinateSpace n)
-    (j : Fin n) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue ((coordSubSymbol z j).comp b).coefficient u x =
-      ((x - z) j : ℂ) • quantizeSchwartzValue b.coefficient u x := by
-  rw [quantizeSchwartzValue_congr_left (b := ((x - z) j : ℂ) • b.coefficient) (fun ξ ↦ by
-      simp [coefficient_comp, ← Complex.coe_smul]), quantizeSchwartzValue_smul_left]
-
-/-- **Commutator with a coordinate function.** For a symbol `b` with compact spatial support,
-`(x - z)ⱼ (a # b) = a # ((y - z)ⱼ b) + i (∂_{ξⱼ} a) # b`: multiplying `Op(a) (Op(b) u)` by
-`(x - z)ⱼ` either falls on `Op(b) u` or differentiates `a` in the frequency. -/
-theorem coordSub_smul_coefficient_sharp [CompleteSpace V] [CompleteSpace W] [CompleteSpace U]
-    (a : Symbol n W U m') {b : Symbol n V W m} (hb : b.HasCompactSpatialSupport)
-    (z : CoordinateSpace n) (j : Fin n) (x ξ : CoordinateSpace n) :
-    ((x - z) j : ℂ) • (a.sharp b hb).coefficient (x, ξ) =
-      (a.sharp ((coordSubSymbol z j).comp b) (hb.comp_left _)).coefficient (x, ξ) +
-        Complex.I • ((frequencyDeriv j a).sharp b hb).coefficient (x, ξ) := by
-  set L := (coordSubSymbol z j).comp (a.sharp b hb)
-  set R := a.sharp ((coordSubSymbol z j).comp b) (hb.comp_left _) +
-    Complex.I • inclusion (by linarith) ((frequencyDeriv j a).sharp b hb)
-  have hLR : L.coefficient = R.coefficient := by
-    refine coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦ funext fun y ↦ ?_
-    set w := (hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-      (b.contDiff_quantizeSchwartzValue u)
-    have hb' := hb.comp_left (coordSubSymbol z j)
-    set w' := (hb'.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-      (((coordSubSymbol z j).comp b).contDiff_quantizeSchwartzValue u)
-    have hw : ∀ y', w y' = quantizeSchwartzValue b.coefficient u y' :=
-      HasCompactSupport.toSchwartzMap_toFun _ _
-    -- The test function `w' = Op((y - z)ⱼ b) u` is `yⱼ w - zⱼ w`.
-    have hw' : w' = SchwartzMap.smulLeftCLM W (fun y' : CoordinateSpace n ↦ y' j) w -
-        ((z j : ℝ) : ℂ) • w := by
-      ext y'
-      have hg : (fun y' : CoordinateSpace n ↦ y' j).HasTemperateGrowth :=
-        (EuclideanSpace.proj j).hasTemperateGrowth
-      rw [HasCompactSupport.toSchwartzMap_toFun, quantizeSchwartzValue_coordSubSymbol_comp,
-        sub_apply, SchwartzMap.smulLeftCLM_apply_apply hg, smul_apply, hw, PiLp.sub_apply,
-        Complex.ofReal_sub, sub_smul, Complex.coe_smul]
-    obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice y
-    -- The left side is `(y - z)ⱼ Op(a) w (y)`.
-    have hL : quantizeSchwartzValue L.coefficient u y =
-        ((y - z) j : ℂ) • quantizeSchwartzValue a.coefficient w y := by
-      rw [quantizeSchwartzValue_coordSubSymbol_comp,
-        quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb u y]
-    -- The right side is `Op(a) w' (y) + i Op(∂_{ξⱼ} a) w (y)`.
-    have hR : quantizeSchwartzValue R.coefficient u y =
-        quantizeSchwartzValue a.coefficient w' y +
-          Complex.I • quantizeSchwartzValue (frequencyDeriv j a).coefficient w y := by
-      rw [coefficient_add, quantizeSchwartzValue_coefficient_add, coefficient_smul,
-        quantizeSchwartzValue_smul_left, coefficient_inclusion,
-        quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb' u y,
-        quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb u y]
-    -- Expand `Op(a) w'` and move the coordinate `yⱼ` out of `Op(a)`.
-    have hw'y : quantizeSchwartzValue a.coefficient w' y =
-        y j • quantizeSchwartzValue a.coefficient w y -
-          Complex.I • quantizeSchwartzValue (frequencyDeriv j a).coefficient w y -
-          ((z j : ℝ) : ℂ) • quantizeSchwartzValue a.coefficient w y := by
-      rw [hw', sub_eq_add_neg (SchwartzMap.smulLeftCLM W _ w), ← neg_smul,
-        quantizeSchwartzValue_add_right (a.continuous_coefficient_slice y).aestronglyMeasurable hC,
-        quantizeSchwartzValue_smul_right, a.ofLp_smul_quantizeSchwartzValue j w y, neg_smul]
-      abel
-    rw [hL, hR, hw'y, PiLp.sub_apply, Complex.ofReal_sub, sub_smul, Complex.coe_smul]
-    abel
-  calc ((x - z) j : ℂ) • (a.sharp b hb).coefficient (x, ξ) = L.coefficient (x, ξ) := by
-        simp [L, RCLike.real_smul_eq_coe_smul (K := ℂ)]
-    _ = R.coefficient (x, ξ) := congrFun hLR _
-    _ = _ := by simp [R]
-
-end Commutator
-
-/-! ### Associativity -/
-
-section Assoc
-
-variable {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U'] [CompleteSpace V]
-  [CompleteSpace W] [CompleteSpace U] [CompleteSpace U'] {m'' : ℝ}
-
-/-- **Associativity of the composition symbol.** For symbols `b` and `c` with compact spatial
-support, `(a # b) # c = a # (b # c)`, up to the identification of the orders
-`(m'' + m') + m = m'' + (m' + m)`: both are the symbol of `Op(a) ∘ Op(b) ∘ Op(c)`. -/
-theorem sharp_assoc (a : Symbol n U U' m'') {b : Symbol n W U m'} {c : Symbol n V W m}
-    (hb : b.HasCompactSpatialSupport) (hc : c.HasCompactSpatialSupport) :
-    (a.sharp b hb).sharp c hc =
-      inclusion (add_assoc m'' m' m).ge (a.sharp (b.sharp c hc) (hb.sharp hc)) := by
-  ext1
-  rw [coefficient_inclusion]
-  refine coefficient_eq_sharp_of_forall_quantizeSchwartzValue_eq (hb.sharp hc) fun u _ x ↦ ?_
-  rw [quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hc,
-    quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb]
-  congr 1
-  ext y
-  simp only [HasCompactSupport.toSchwartzMap_toFun,
-    quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hc]
-
-end Assoc
-/-! ### The composition on Bessel-potential spaces -/
-
-section Sobolev
-
-variable {V W U : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-  [NormedAddCommGroup U] [InnerProductSpace ℂ U] [CompleteSpace U]
-  {a : Symbol n W U m'} {b : Symbol n V W m}
-
-/-- **Composition of quantizations on Bessel-potential spaces.** For symbols `a` and `b` with
-compact spatial support, the operator `Op(a # b) : H^s → H^{s - (m' + m)}` is the composition of
-`Op(b) : H^s → H^{s - m}` and `Op(a) : H^{s - m} → H^{s - m - m'}`. -/
-theorem quantizeSobolev_sharp (ha : a.HasCompactSpatialSupport)
-    (hb : b.HasCompactSpatialSupport) (hab : (a.sharp b hb).HasCompactSpatialSupport) (s : ℝ) :
-    (a.sharp b hb).quantizeSobolev hab s =
-      BesselPotentialSpace.inclusion (by linarith) ∘L
-        (a.quantizeSobolev ha (s - m) ∘L b.quantizeSobolev hb s) := by
-  refine BesselPotentialSpace.continuousLinearMap_ext (p := 2) ENNReal.ofNat_ne_top fun u ↦
-    BesselPotentialSpace.ext ?_
-  -- On a Schwartz function `u`, `Op(b) u` is the test function `w`.
-  set w := (hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-    (b.contDiff_quantizeSchwartzValue u)
-  have hw : b.quantizeSobolev hb s (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) =
-      SchwartzMap.toBesselPotentialSpaceCLM (s - m) 2 w := by
-    refine BesselPotentialSpace.ext ?_
-    ext φ
-    simp only [toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-      SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-      SchwartzMap.toTemperedDistributionCLM_apply_apply, w, HasCompactSupport.toSchwartzMap_toFun]
-  ext φ
-  simp only [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion, hw,
-    toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-    quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb, w]
-
-end Sobolev
 
 end Symbol
 
