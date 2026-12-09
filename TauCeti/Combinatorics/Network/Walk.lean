@@ -61,10 +61,10 @@ capacity; for residual capacities these are augmenting walks.
 
 * `TauCeti.ArrowWalk.map_target_arrows`: the targets of the traversed arrows are the vertices of
   the walk after its first.
-* `TauCeti.ArrowWalk.isChain_vertices` and `TauCeti.ArrowWalk.exists_vertices_eq_of_isChain`: the
-  vertex sequences of walks are the lists of vertices in which consecutive vertices are joined by
-  an arrow; `TauCeti.ArrowWalk.vertices_injective` shows that they determine the walk when at most
-  one arrow runs from any vertex to any other.
+* `TauCeti.ArrowWalk.exists_vertices_eq_of_isChain`: together with the converse
+  `Quiver.Path.isChain_vertices`, the vertex sequences of walks are the lists of vertices in which
+  consecutive vertices are joined by an arrow; `TauCeti.ArrowWalk.vertices_injective` shows that
+  they determine the walk when at most one arrow runs from any vertex to any other.
 * `TauCeti.ArrowWalk.IsPath.nodup_arrows` and `TauCeti.ArrowWalk.IsCycle.nodup_arrows`: paths and
   cycles traverse every arrow at most once.
 * `TauCeti.ArrowWalk.exists_isPath_arrows_subset`: every walk contains a path with the same
@@ -258,12 +258,6 @@ theorem reverse_vertices {s t : V} (p : ArrowWalk Q s t) :
   induction p with
   | nil => rfl
   | cons p e ih => simp [ih]
-
-/-- Consecutive vertices of a walk are joined by an arrow. -/
-theorem isChain_vertices {s t : V} (p : ArrowWalk Q s t) :
-    p.vertices.IsChain fun v w ↦ Nonempty (Q v w) := by
-  rw [← List.reverse_reverse p.vertices, List.isChain_reverse, reverse_vertices]
-  exact @Quiver.Path.isChain_cons_toList_nonempty V ⟨Q⟩ s t p
 
 /-- Every list of vertices from `s` to `t` in which consecutive vertices are joined by an arrow is
 the vertex sequence of a walk from `s` to `t`. -/
