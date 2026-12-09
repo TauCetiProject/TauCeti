@@ -72,6 +72,7 @@ hyperbolic pairs, and symmetry and invertibility of the split odd orthogonal Gra
 * `LieAlgebra.Orthogonal.isSymm_JD`: the split even orthogonal Gram matrix is symmetric.
 * `LieAlgebra.Orthogonal.isHermitian_JD`, `LieAlgebra.Orthogonal.JD_mul_JD` and
   `LieAlgebra.Orthogonal.isUnit_JD`: it is Hermitian, squares to one and is invertible.
+* `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism applied entrywise keeps it.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
 * `LieAlgebra.Orthogonal.isSymm_JB` and `LieAlgebra.Orthogonal.isUnit_JB`: the split odd
@@ -288,6 +289,13 @@ open Matrix in
 @[simp]
 theorem JD_mul_JD (l R : Type*) [DecidableEq l] [CommRing R] [Fintype l] : JD l R * JD l R = 1 := by
   simp [JD, fromBlocks_multiply]
+
+open Matrix in
+/-- A ring homomorphism maps the hyperbolic Gram matrix `(0 1; 1 0)` to the same matrix. -/
+@[simp]
+theorem JD_map {l R S : Type*} [DecidableEq l] [CommRing R] [CommRing S] (f : R →+* S) :
+    (JD l R).map f = JD l S := by
+  simp [JD, fromBlocks_map]
 
 /-- The split even orthogonal form does not depend on the names of the hyperbolic pairs:
 renaming both isotropic blocks along an equivalence preserves its values. -/
