@@ -558,23 +558,6 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperat
 
 /-! ### Uniformly bounded right inverses on `W^{1,p}` -/
 
-/-- The bookkeeping of the end comparison on `W^{1,p}`: if `|a| ≤ 1`, `‖X - Y‖ ≤ δ / 2`,
-`|a - b| ≤ δ / (2 (B + 1))` and `‖Y‖ ≤ B`, then `‖a • X - b • Y‖ ≤ δ`. -/
-private theorem norm_smul_sub_smul_le_of_le {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {a b δ B : ℝ} {X Y : E} (hδ : 0 ≤ δ) (hB : 0 ≤ B) (ha : |a| ≤ 1)
-    (hXY : ‖X - Y‖ ≤ δ / 2) (hab : |a - b| ≤ δ / (2 * (B + 1))) (hY : ‖Y‖ ≤ B) :
-    ‖a • X - b • Y‖ ≤ δ := by
-  have h₁ : |a| * ‖X - Y‖ ≤ δ / 2 := (mul_le_of_le_one_left (norm_nonneg _) ha).trans hXY
-  have h₂ : |a - b| * ‖Y‖ ≤ δ / 2 := by
-    calc |a - b| * ‖Y‖ ≤ δ / (2 * (B + 1)) * B :=
-          mul_le_mul hab hY (norm_nonneg _) (by positivity)
-      _ ≤ δ / 2 := by
-        rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith
-  have := norm_smul_sub_smul_le a b X Y
-  rw [Real.norm_eq_abs, Real.norm_eq_abs] at this
-  linarith
-
 /-- For `2 ≤ p < ∞`, the factor `(r √ρ)^(2/p - 1)` by which the `W^{1,p}` jet coefficient of the
 transfer along an end chart differs from that of the transfer is at most `1` in absolute value,
 since `r √ρ ≥ 2π ≥ 1` and `2/p - 1 ≤ 0`. -/

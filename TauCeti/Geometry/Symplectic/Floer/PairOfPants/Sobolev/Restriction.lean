@@ -154,7 +154,7 @@ theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf :
         √(cylindricalWeight ((positiveEndBandChart inf).chart ζ)))
       (comap Prod.fst atTop) (𝓝 (2 * π * √2)) := by
   simp only [positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_eq]
-  -- The point `w = φ'_∞(ζ)` has the norm `2 e^{2πs}`, so `w⁻¹` tends to `0`.
+  -- The point `w = φ'_∞(ζ)` has the norm `2 e^{2πs}`, which tends to `∞`.
   have hn : Tendsto (fun ζ : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖)
       (comap Prod.fst atTop) atTop := by
     have hs : Tendsto (Prod.fst : ℝ × ℝ → ℝ) (comap Prod.fst atTop) atTop := tendsto_comap
@@ -164,23 +164,16 @@ theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf :
     simp only [endCenter_inf, sub_zero, endScale_inf, endSign_inf] at h
     rw [h]
     simp
-  have hw : Tendsto (fun ζ : ℝ × ℝ ↦ (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))⁻¹)
-      (comap Prod.fst atTop) (𝓝 0) :=
-    tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1 hn)
-  -- `|w|² ρ(w) = 1 + |w|² / |w - 1|² = 1 + 1 / |1 - w⁻¹|²`, which tends to `2`.
-  have hc : ContinuousAt (fun y : ℂ ↦ 2 * π * √(1 + (Complex.normSq (1 - y))⁻¹)) 0 := by
-    fun_prop (disch := simp)
-  have hl := hc.tendsto.comp hw
-  simp only [sub_zero, map_one, inv_one] at hl
-  norm_num at hl
+  -- So the end chart tends to infinity, where `|w|² ρ(w)` tends to `2`.
+  have hz : Tendsto (positiveEndChart inf) (comap Prod.fst atTop) (cocompact (ℝ × ℝ)) := by
+    have h := (tendsto_norm_atTop_iff_cobounded.1 hn)
+    rw [Metric.cobounded_eq_cocompact] at h
+    simpa [Function.comp_def] using
+      Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp h
+  have hl := ((Real.continuous_sqrt.tendsto 2).comp
+    ((tendsto_normSq_mul_cylindricalWeight_add 0).comp hz)).const_mul (2 * π)
   refine hl.congr fun ζ ↦ ?_
-  have h0 := equivRealProdCLM_symm_positiveEndChart_ne_zero (q := inf) (by simp) ζ
-  simp only [comp_apply, endCenter_inf, sub_zero, cylindricalWeight_apply]
-  generalize Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = w at h0 ⊢
-  have key : (Complex.normSq (1 - w⁻¹))⁻¹ = ‖w‖ ^ 2 * (Complex.normSq (w - 1))⁻¹ := by
-    rw [show (1 : ℂ) - w⁻¹ = (w - 1) / w by field_simp, Complex.normSq_div,
-      Complex.normSq_eq_norm_sq w, inv_div, div_eq_mul_inv]
-  rw [key, mul_add, Complex.normSq_eq_norm_sq w, mul_inv_cancel₀ (by positivity)]
+  simp [endCenter_inf, Complex.normSq_eq_norm_sq]
 
 /-- **The `t`-derivative in the cylindrical metric, read in an end chart.** At the point
 `φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the
