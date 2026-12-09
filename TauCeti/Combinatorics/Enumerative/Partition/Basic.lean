@@ -206,9 +206,9 @@ theorem sum_mul_count_parts {n : ℕ} (μ : n.Partition) :
 /-- For a partition with parts in `S`, the sum in `Nat.Partition.sum_mul_count_parts` may be
 restricted to the permitted values `d ∈ [1, n]`: the parts, counted with multiplicity, still sum
 to `n`. -/
-theorem sum_mul_count_parts_of_mem_restricted {n : ℕ} {p : ℕ → Prop} [DecidablePred p]
-    {μ : n.Partition} (hμ : μ ∈ restricted n p) :
-    ∑ d ∈ Icc 1 n with p d, d * μ.parts.count d = n := by
+theorem sum_mul_count_parts_of_mem_restricted {n : ℕ} {S : ℕ → Prop} [DecidablePred S]
+    {μ : n.Partition} (hμ : μ ∈ restricted n S) :
+    ∑ d ∈ Icc 1 n with S d, d * μ.parts.count d = n := by
   rw [sum_filter_of_ne fun d _ h => ?_, sum_mul_count_parts]
   simp only [restricted, mem_filter, mem_univ, true_and] at hμ
   exact hμ d (Multiset.count_ne_zero.1 (right_ne_zero_of_mul h))
@@ -267,10 +267,10 @@ theorem partitionWithReplicatePartEquiv_symm_apply_parts {n a j : ℕ} (ha : 0 <
 /-- **Removing copies of a permitted part.** For `d > 0` with `S d`, the partitions of `n` with
 parts in `S` and at least `j` parts equal to `d` are counted by `p_S(n - j d)` if `j d ≤ n`, and
 there are none otherwise. -/
-theorem card_restricted_le_count {n d : ℕ} (j : ℕ) (p : ℕ → Prop) [DecidablePred p]
-    (hd : 0 < d) (hpd : p d) :
-    #{μ ∈ restricted n p | j ≤ μ.parts.count d} =
-      if j * d ≤ n then #(restricted (n - j * d) p) else 0 := by
+theorem card_restricted_le_count {n d : ℕ} (j : ℕ) (S : ℕ → Prop) [DecidablePred S]
+    (hd : 0 < d) (hSd : S d) :
+    #{μ ∈ restricted n S | j ≤ μ.parts.count d} =
+      if j * d ≤ n then #(restricted (n - j * d) S) else 0 := by
   split_ifs with h
   · set e := partitionWithReplicatePartEquiv hd h
     refine card_bij' (fun μ hμ => e ⟨μ, (mem_filter.1 hμ).2⟩) (fun ν _ => (e.symm ν).val)
@@ -292,9 +292,9 @@ theorem card_restricted_le_count {n d : ℕ} (j : ℕ) (p : ℕ → Prop) [Decid
 
 /-- **Total multiplicity of a permitted part.** For `d` with `S d`, the number of parts equal
 to `d`, summed over the partitions of `n` with parts in `S`, is `∑_{1 ≤ j ≤ n / d} p_S(n - j d)`. -/
-theorem sum_count_parts_restricted {n d : ℕ} (p : ℕ → Prop) [DecidablePred p] (hpd : p d) :
-    ∑ μ ∈ restricted n p, μ.parts.count d =
-      ∑ j ∈ Icc 1 (n / d), #(restricted (n - j * d) p) := by
+theorem sum_count_parts_restricted {n d : ℕ} (S : ℕ → Prop) [DecidablePred S] (hSd : S d) :
+    ∑ μ ∈ restricted n S, μ.parts.count d =
+      ∑ j ∈ Icc 1 (n / d), #(restricted (n - j * d) S) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · simp [count_parts_zero]
   -- The multiplicity of `d` in `μ` is the number of `j ∈ [1, n / d]` with `j ≤ count d μ`.
@@ -308,7 +308,7 @@ theorem sum_count_parts_restricted {n d : ℕ} (p : ℕ → Prop) [DecidablePred
   simp_rw [card_filter]
   rw [sum_comm]
   refine sum_congr rfl fun j hj => ?_
-  rw [← card_filter, card_restricted_le_count j p hd hpd,
+  rw [← card_filter, card_restricted_le_count j S hd hSd,
     ite_eq_left ((Nat.le_div_iff_mul_le hd).1 (mem_Icc.1 hj).2)]
 
 end Multiplicity

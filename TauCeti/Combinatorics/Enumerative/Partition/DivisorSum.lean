@@ -57,25 +57,25 @@ namespace Nat.Partition
 /-- **The divisor-sum recurrence for restricted partitions** (DLMF 26.10.11). For every `n` and
 every predicate `S`, `n p_S(n) = ∑_{k=1}^{n} σ_S(k) p_S(n - k)`, where `σ_S(k)` is the sum of the
 divisors of `k` satisfying `S`. -/
-theorem mul_card_restricted_eq_sum (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
-    n * #(restricted n p) =
-      ∑ k ∈ Icc 1 n, (∑ d ∈ k.divisors with p d, d) * #(restricted (n - k) p) := by
+theorem mul_card_restricted_eq_sum (n : ℕ) (S : ℕ → Prop) [DecidablePred S] :
+    n * #(restricted n S) =
+      ∑ k ∈ Icc 1 n, (∑ d ∈ k.divisors with S d, d) * #(restricted (n - k) S) := by
   -- Exchange the sums over `k` and over its divisors `d`.
-  have hswap : ∑ k ∈ Icc 1 n, (∑ d ∈ k.divisors with p d, d) * #(restricted (n - k) p) =
-      ∑ d ∈ Icc 1 n with p d, ∑ k ∈ Icc 1 n with d ∣ k, d * #(restricted (n - k) p) := by
+  have hswap : ∑ k ∈ Icc 1 n, (∑ d ∈ k.divisors with S d, d) * #(restricted (n - k) S) =
+      ∑ d ∈ Icc 1 n with S d, ∑ k ∈ Icc 1 n with d ∣ k, d * #(restricted (n - k) S) := by
     simp_rw [sum_mul]
     refine sum_comm' fun k d => ?_
     simp only [mem_filter, mem_Icc, Nat.mem_divisors]
     constructor
-    · rintro ⟨⟨h1, h2⟩, ⟨hdk, -⟩, hpd⟩
-      exact ⟨⟨⟨h1, h2⟩, hdk⟩, ⟨Nat.pos_of_dvd_of_pos hdk h1, (Nat.le_of_dvd h1 hdk).trans h2⟩, hpd⟩
-    · rintro ⟨⟨⟨h1, h2⟩, hdk⟩, -, hpd⟩
-      exact ⟨⟨h1, h2⟩, ⟨hdk, by lia⟩, hpd⟩
+    · rintro ⟨⟨h1, h2⟩, ⟨hdk, -⟩, hSd⟩
+      exact ⟨⟨⟨h1, h2⟩, hdk⟩, ⟨Nat.pos_of_dvd_of_pos hdk h1, (Nat.le_of_dvd h1 hdk).trans h2⟩, hSd⟩
+    · rintro ⟨⟨⟨h1, h2⟩, hdk⟩, -, hSd⟩
+      exact ⟨⟨h1, h2⟩, ⟨hdk, by lia⟩, hSd⟩
   rw [hswap, card_eq_sum_ones, mul_sum, mul_one]
   -- Write `n` as the sum of the parts of each partition, then sum each part's multiplicity.
   rw [sum_congr rfl fun μ hμ => (sum_mul_count_parts_of_mem_restricted hμ).symm, sum_comm]
   refine sum_congr rfl fun d hd => ?_
-  rw [← mul_sum, sum_count_parts_restricted p (mem_filter.1 hd).2, mul_sum]
+  rw [← mul_sum, sum_count_parts_restricted S (mem_filter.1 hd).2, mul_sum]
   -- The multiples `k` of `d` in `[1, n]` are the numbers `d j` with `j ∈ [1, n / d]`.
   rw [Nat.sum_Icc_filter_dvd_eq]
   exact sum_congr rfl fun j _ => by rw [Nat.mul_comm d j]
@@ -103,10 +103,10 @@ theorem mul_card_distincts_eq_sum (n : ℕ) :
 function `Π_S = ∑ p_S(n) Xⁿ` of the partitions with parts in `S` satisfies
 `X Π_S' = Π_S · ∑ σ_S(k) Xᵏ`, where `σ_S(k)` is the sum of the divisors of `k` satisfying `S`. -/
 theorem X_mul_derivative_powerSeriesMk_card_restricted (R : Type*) [CommSemiring R]
-    (p : ℕ → Prop) [DecidablePred p] :
-    X * d⁄dX (PowerSeries.mk fun n => (#(restricted n p) : R)) =
-      PowerSeries.mk (fun n => (#(restricted n p) : R)) *
-        PowerSeries.mk fun k => ((∑ d ∈ k.divisors with p d, d : ℕ) : R) := by
+    (S : ℕ → Prop) [DecidablePred S] :
+    X * d⁄dX (PowerSeries.mk fun n => (#(restricted n S) : R)) =
+      PowerSeries.mk (fun n => (#(restricted n S) : R)) *
+        PowerSeries.mk fun k => ((∑ d ∈ k.divisors with S d, d : ℕ) : R) := by
   ext n
   rcases n with _ | n
   · simp [coeff_mul]
@@ -117,10 +117,10 @@ theorem X_mul_derivative_powerSeriesMk_card_restricted (R : Type*) [CommSemiring
     sum_eq_sum_Ico_succ_bot (Nat.succ_pos _)]
   simp only [Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
     Nat.divisors_zero, filter_empty, sum_empty, Nat.cast_zero, mul_zero, zero_add]
-  rw [mul_comm (#(restricted (n + 1) p) : R)]
+  rw [mul_comm (#(restricted (n + 1) S) : R)]
   -- Over a general semiring the cast is not injective, so push the recurrence forward along it.
   norm_cast
   exact congrArg Nat.cast <|
-    (mul_card_restricted_eq_sum (n + 1) p).trans (sum_congr rfl fun k _ => Nat.mul_comm _ _)
+    (mul_card_restricted_eq_sum (n + 1) S).trans (sum_congr rfl fun k _ => Nat.mul_comm _ _)
 
 end Nat.Partition
