@@ -67,9 +67,10 @@ and `ℚ_p` is a counterexample, with `p` topologically nilpotent but `p⁻² * 
 hypothesis is load bearing for that route, not an oversight.
 
 The proof here covers `u` by the *multiplicative* neighbourhood `{x : u⁻¹x - 1 ∈ A°°}` instead. That
-needs only continuity of `x ↦ u⁻¹x - 1` and the geometric series, never that `A°°` absorbs
-multiplication, so it holds with no linear-topology hypothesis at all and therefore applies to Tate
-rings. Separately, this repository already has
+needs only continuity of `x ↦ u⁻¹x - 1` and the fact that `1 + A°°` consists of units, which
+henselianity supplies (`IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian`), never that `A°°`
+absorbs multiplication, so it holds with no linear-topology hypothesis at all and therefore applies
+to Tate rings. Separately, this repository already has
 `TauCeti.Huber.isOpen_setOf_isTopologicallyNilpotent`, so AINTLIB's `A°°`-openness hypothesis is
 discharged rather than carried, and the Huber-level statements need no side conditions.
 
