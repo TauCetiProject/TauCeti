@@ -451,13 +451,13 @@ theorem span_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
   rw [h]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(z : _ ⧸ _), rfl⟩)
 
-/-- A Heisenberg translate of the vacuum split along the real and finite coordinates:
-`ϱ(κ y, α z) vac = semi(z)⁻¹ · ϱ(realVec y) ϱ_f(z) vac`. -/
-theorem dataHeisenbergRep_coordEquiv_dataVacuum (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ)
-    (z : n → 𝔸ᶠ[E]) :
-    W.dataHeisenbergRep s (W.coordEquiv (y, z)) (W.dataVacuum s) =
+/-- A Heisenberg translate split along the real and finite coordinates:
+`ϱ(κ y, α z) f = semi(z)⁻¹ · ϱ(realVec y) ϱ_f(z) f`. -/
+theorem dataHeisenbergRep_coordEquiv (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ)
+    (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.coordEquiv (y, z)) f =
       (((W.semichar z)⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.realVec y)
-        (W.finHeisenbergOp s z (W.dataVacuum s)) := by
+        (W.finHeisenbergOp s z f) := by
   simp only [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul, inv_mul_cancel,
     Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
     adelicHeisenbergDatum_realVec_finVec, realVec_add_finVec]

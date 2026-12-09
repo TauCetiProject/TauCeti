@@ -269,7 +269,7 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   -- Write `x = realVec y + finVec z`, so that `ϱ(x) vac = ϱ(realVec y) (semi(z)⁻¹ ϱ_f(z) vac)`,
   -- and move `P^S` to this vector, where it acts by the indicator of `z`.
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
-  have hx := W.dataHeisenbergRep_coordEquiv_dataVacuum s y z
+  have hx := W.dataHeisenbergRep_coordEquiv s y z (W.dataVacuum s)
   have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
@@ -349,7 +349,7 @@ theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     simpa [hproj] using DFunLike.congr_fun h f
   refine ReproducingModel.hom_ext fun x ↦ ?_
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
-  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, dataHeisenbergRep_coordEquiv_dataVacuum, map_smul,
+  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, dataHeisenbergRep_coordEquiv, map_smul,
     map_smul, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, projOn_dataHeisenbergRep_realVec,
     projOn_finHeisenbergOp_dataVacuum]
@@ -390,7 +390,7 @@ theorem map_eq_zero_of_map_realIntegrated_polyVector_eq_zero [DecidableEq (Infin
     simp only [L', ContinuousLinearMap.comp_apply, hL P y hy, map_zero]
   refine ReproducingModel.hom_ext fun x ↦ ?_
   obtain ⟨⟨a, z⟩, rfl⟩ := W.coordEquiv.surjective x
-  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, dataHeisenbergRep_coordEquiv_dataVacuum, map_smul,
+  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, dataHeisenbergRep_coordEquiv, map_smul,
     map_smul, ContinuousLinearMap.comp_apply, projOn_dataHeisenbergRep_realVec,
     projOn_finHeisenbergOp_dataVacuum, _root_.zero_apply]
   split_ifs with hz
