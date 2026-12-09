@@ -525,17 +525,21 @@ theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : �
   · push_cast
     linear_combination hxs - hys
 
+/-- A positive real is a regular point of digamma: it is not of the form `-m` with `m : ℕ`. -/
+private theorem ne_neg_natCast_of_pos {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) :=
+  fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)]
+
 /-- The increments of real digamma over intervals of a fixed length `c ≥ 0` decrease along the
 positive real axis: `x ↦ ψ(x + c) - ψ(x)` is antitone on `(0, ∞)`. -/
 theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :
     AntitoneOn (fun x ↦ digamma (x + c) - digamma x) (Ioi 0) := by
   intro x hx x' hx' hxx'
   rw [mem_Ioi] at hx hx'
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   refine hasSum_le (fun n ↦ ?_)
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x' + c)) (hreg hx'))
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x + c)) (hreg hx))
+    (hasSum_digamma_sub_digamma (ne_neg_natCast_of_pos (by linarith : 0 < x' + c))
+      (ne_neg_natCast_of_pos hx'))
+    (hasSum_digamma_sub_digamma (ne_neg_natCast_of_pos (by linarith : 0 < x + c))
+      (ne_neg_natCast_of_pos hx))
   -- Each term is `1 / t - 1 / (t + c) = c / (t (t + c))` with `t = x + n`, antitone in `t`.
   have e {t : ℝ} (ht : 0 < t) : 1 / t - 1 / (t + c) = c / (t * (t + c)) := by
     field_simp
@@ -588,21 +592,18 @@ theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
 theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
   intro x hx y hy hxy
   rw [mem_Ioi] at hx hy
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (ne_neg_natCast_of_pos hy))
+    (hasSum_deriv_digamma (ne_neg_natCast_of_pos hx))
   gcongr
 
 /-- Real digamma is Lipschitz on `[c, ∞)`, for `c > 0`, with constant `ψ′(c)`:
 `|ψ(x) - ψ(y)| ≤ ψ′(c) |x - y|` whenever `c ≤ x` and `c ≤ y`. -/
 theorem abs_digamma_sub_digamma_le {c x y : ℝ} (hc : 0 < c) (hx : c ≤ x) (hy : c ≤ y) :
     |digamma x - digamma y| ≤ deriv digamma c * |x - y| := by
-  have hreg {z : ℝ} (hz : c ≤ z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   have h := Convex.norm_image_sub_le_of_norm_deriv_le (f := digamma) (s := Ici c)
-    (fun z hz ↦ differentiableAt_digamma (hreg hz))
+    (fun z hz ↦ differentiableAt_digamma (ne_neg_natCast_of_pos (hc.trans_le hz)))
     (fun z hz ↦ by
-      rw [norm_of_nonneg (deriv_digamma_pos (hreg hz)).le]
+      rw [norm_of_nonneg (deriv_digamma_pos (ne_neg_natCast_of_pos (hc.trans_le hz))).le]
       exact antitoneOn_deriv_digamma hc (hc.trans_le hz) hz)
     (convex_Ici c) hy hx
   simpa only [norm_eq_abs] using h

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.Binomial
@@ -317,18 +316,9 @@ coercion of its real counterpart. -/
 private theorem digamma_natCast_add_one_sub_digamma_add (a : ℝ) (n : ℕ) :
     digamma ((n : ℂ) + 1) - digamma ((n : ℂ) + a) =
       ((Real.digamma (n + 1) - Real.digamma (n + a) : ℝ) : ℂ) := by
-  rw [show (n : ℂ) + 1 = ((n + 1 : ℝ) : ℂ) by push_cast; rfl,
-    show (n : ℂ) + a = ((n + a : ℝ) : ℂ) by push_cast; rfl, digamma_ofReal, digamma_ofReal,
+  rw [show (n : ℂ) + 1 = ((n + 1 : ℝ) : ℂ) by push_cast; ring,
+    show (n : ℂ) + a = ((n + a : ℝ) : ℂ) by push_cast; ring, digamma_ofReal, digamma_ofReal,
     ofReal_sub]
-
-/-- For `x ≥ 1` and `a, b ≥ 0`, `|ψ(x + a) - ψ(x + b)| ≤ 2 |a - b|`, since `ψ′(1) = π² / 6 ≤ 2`. -/
-private theorem abs_digamma_add_sub_digamma_add_le {a b x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hx : 1 ≤ x) : |Real.digamma (x + a) - Real.digamma (x + b)| ≤ 2 * |a - b| := by
-  have h := Real.abs_digamma_sub_digamma_le one_pos (by linarith : (1 : ℝ) ≤ x + a)
-    (by linarith : (1 : ℝ) ≤ x + b)
-  rw [Real.deriv_digamma_one, add_sub_add_left_eq_sub] at h
-  have hpi : Real.pi ^ 2 / 6 ≤ 2 := by nlinarith [Real.pi_pos, Real.pi_lt_d2]
-  exact h.trans (mul_le_mul_of_nonneg_right hpi (abs_nonneg _))
 
 /-- A real `a ∈ [0, 1]` has complex norm at most `1`. -/
 private theorem norm_ofReal_le_one {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) : ‖(a : ℂ)‖ ≤ 1 := by
@@ -392,7 +382,7 @@ private theorem norm_zeroBalancedTerm_succ_sub_le {a b : ℝ} (ha₀ : 0 ≤ a) 
       Real.norm_eq_abs] at h
   have hDa : ‖-L + 2 * (D a : ℂ)‖ ≤ ‖L‖ + 2 := norm_neg_log_add_two_mul_digamma_sub_le ha₀ ha₁ x k
   have hDab : ‖2 * ((D a : ℂ) - D b)‖ ≤ 4 * |a - b| := by
-    have h := abs_digamma_add_sub_digamma_add_le hb₀ ha₀ hk
+    have h := Real.abs_digamma_add_sub_digamma_add_le hb₀ ha₀ hk
     rw [abs_sub_comm b a] at h
     rw [← ofReal_sub, norm_mul, norm_real, Real.norm_eq_abs, Complex.norm_two]
     simp only [hDdef, sub_sub_sub_cancel_left]
