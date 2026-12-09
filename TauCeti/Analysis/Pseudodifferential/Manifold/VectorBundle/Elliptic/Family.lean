@@ -190,10 +190,14 @@ private theorem isInvertible_frameReading_coefficient_iff
       Function.Bijective
         ((s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x
           ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x))) := by
-  rw [ContinuousLinearMap.isInvertible_iff_bijective,
-    coe_frameReading_coefficient e he θ t t' σ hσE hσF s hx hxE hxF hθx hσx,
-    (ContinuousLinearEquiv.bijective _).of_comp_iff',
-    Function.Bijective.of_comp_iff _ (ContinuousLinearEquiv.bijective _)]
+  have hA (v : V) : (frameReading e he θ t t' σ hσE hσF s).coefficient (e x, η) v =
+      t'.continuousLinearMapAt ℂ x
+        ((s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x
+          ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x)) (t.symm x v)) := by
+    simp [coe_frameReading_coefficient e he θ t t' σ hσE hσF s hx hxE hxF hθx hσx,
+      t'.coe_continuousLinearEquivAt_eq, t.symm_continuousLinearEquivAt_eq, t.symmL_apply hxE]
+  exact ⟨fun h ↦ t.bijective_of_isInvertible_conj hxE hxF h hA,
+    fun h ↦ t.isInvertible_of_bijective_conj hxE hxF h hA⟩
 
 end Reading
 

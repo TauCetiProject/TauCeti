@@ -52,6 +52,15 @@ frequencies within the margin over every point, so it is elliptic, and they have
 
 * `TauCeti.index_sectionChartSobolevExtension_eq_of_continuous_homotopy`: the index is invariant
   along continuous homotopies of elliptic principal symbols.
+* `Bundle.Trivialization.frameReading`, `Bundle.Trivialization.chartFrameReading`: the readings
+  `t'ₓ ∘ L ∘ t⁻¹ₓ` of linear maps of fibres in frames, and of families indexed by covectors in a
+  chart and frames, with the change of frames
+  (`Bundle.Trivialization.frameReading_apply_eq_coordChangeL`).
+* `TauCeti.exists_mem_forall_dist_chartFrameReading_lt`: a positively homogeneous family whose
+  readings at unit frequencies are continuous is approximated, in every chart of a partition of
+  unity, by the principal symbol of a classical pseudodifferential operator.
+* `TauCeti.bijective_smul_add_smul_of_dist_lt`: convex combinations of two families whose readings
+  are within a margin of invertibility of an elliptic family are bijective at nonzero covectors.
 
 ## References
 
@@ -68,8 +77,6 @@ noncomputable section
 open Bundle Set Metric Filter TauCeti OpenPartialHomeomorph
 open scoped ContDiff Manifold Distributions Topology
 
-namespace TauCeti
-
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
@@ -79,80 +86,103 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℂ W F]
   {m : ℝ}
 
-/-! ### Readings in charts and frames -/
+/-! ### Readings in frames and charts -/
+
+namespace Bundle.Trivialization
 
 section Reading
 
-variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+omit [VectorBundle ℂ V E] [VectorBundle ℂ W F] [FiniteDimensional ℂ W]
 
-/-- The reading `t'ₓ ∘ L ∘ t⁻¹ₓ : V → W` of a linear map `L : E_x → F_x` in trivializations `t` of
-`E` and `t'` of `F`. -/
-private def frameReading (x : M) (L : E x →ₗ[ℂ] F x) : V →L[ℂ] W :=
-  LinearMap.toContinuousLinearMap
+variable (t : Trivialization V (π V E)) [t.IsLinear ℂ] (t' : Trivialization W (π W F))
+  [t'.IsLinear ℂ]
+
+/-- The reading `t'ₓ ∘ L ∘ t⁻¹ₓ : V → W` of a linear map `L : E_x → F_x` in the frames of linear
+trivializations `t` of `E` and `t'` of `F`, as a linear function of `L`. -/
+def frameReading (x : M) : (E x →ₗ[ℂ] F x) →ₗ[ℂ] V →L[ℂ] W where
+  toFun L := LinearMap.toContinuousLinearMap
     ((t'.continuousLinearMapAt ℂ x).toLinearMap ∘ₗ L ∘ₗ (t.symmL ℂ x).toLinearMap)
+  map_add' L L' := by ext; simp
+  map_smul' a L := by ext; simp
 
-omit [FiniteDimensional ℂ W] in
-private theorem frameReading_apply (x : M) (L : E x →ₗ[ℂ] F x) (v : V) :
-    frameReading t t' x L v = t'.continuousLinearMapAt ℂ x (L (t.symmL ℂ x v)) :=
+/-- The reading of `L` in frames sends `v` to `t'ₓ (L (t⁻¹ₓ v))`. -/
+@[simp]
+theorem frameReading_apply (x : M) (L : E x →ₗ[ℂ] F x) (v : V) :
+    t.frameReading t' x L v = t'.continuousLinearMapAt ℂ x (L (t.symmL ℂ x v)) :=
   (rfl)
 
-omit [FiniteDimensional ℂ W] in
-private theorem frameReading_smul_add_smul (x : M) (a b : ℂ) (L L' : E x →ₗ[ℂ] F x) :
-    frameReading t t' x (a • L + b • L') =
-      a • frameReading t t' x L + b • frameReading t t' x L' := by
-  ext v
-  simp [frameReading_apply]
+/-- **Change of frames.** Over the base sets of trivializations `t`, `t₀` of `E` and `t'`, `t₀'` of
+`F`, the reading of a linear map in `t₀`, `t₀'` is its reading in `t`, `t'` between the coordinate
+changes. -/
+theorem frameReading_apply_eq_coordChangeL (t₀ : Trivialization V (π V E)) [t₀.IsLinear ℂ]
+    (t₀' : Trivialization W (π W F)) [t₀'.IsLinear ℂ] {x : M} (hx : x ∈ t₀.baseSet ∩ t.baseSet)
+    (hx' : x ∈ t'.baseSet ∩ t₀'.baseSet) (L : E x →ₗ[ℂ] F x) (v : V) :
+    t₀.frameReading t₀' x L v =
+      t'.coordChangeL ℂ t₀' x (t.frameReading t' x L (t₀.coordChangeL ℂ t x v)) := by
+  rw [frameReading_apply, frameReading_apply, t.symmL_coordChangeL ℂ t₀ hx]
+  conv_lhs => rw [← t'.symmL_continuousLinearMapAt (R := ℂ) hx'.1 (L (t₀.symmL ℂ x v)),
+    ← t₀'.symmL_coordChangeL ℂ t' hx', t₀'.continuousLinearMapAt_symmL hx'.2]
 
 /-- The reading of a family `s(x, ξ) : E_x → F_x` of linear maps indexed by covectors in a chart `c`
-and trivializations `t`, `t'`, as a function of a position `y` and a frequency `u` in `ℝⁿ`: the
+and the frames of `t`, `t'`, as a function of a position `y` and a frequency `u` in `ℝⁿ`: the
 reading of `s` at the point `c⁻¹ y` and the covector `⟪u, ·⟫ ∘ dc`. -/
-private def chartFrameReading (c : OpenPartialHomeomorph M (CoordinateSpace n))
+def chartFrameReading (c : OpenPartialHomeomorph M (CoordinateSpace n))
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
     (z : CoordinateSpace n × CoordinateSpace n) : V →L[ℂ] W :=
-  frameReading t t' (c.symm z.1)
+  t.frameReading t' (c.symm z.1)
     (s (c.symm z.1) ((innerSL ℝ z.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm z.1))))
 
 variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
 
-omit [FiniteDimensional ℂ W] in
+/-- The chart reading at `(y, u)` is the reading of `s` at the point `c⁻¹ y` and the covector
+`⟪u, ·⟫ ∘ dc`. -/
+theorem chartFrameReading_apply
+    (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+    (z : CoordinateSpace n × CoordinateSpace n) :
+    t.chartFrameReading t' c s z = t.frameReading t' (c.symm z.1)
+      (s (c.symm z.1) ((innerSL ℝ z.2).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm z.1)))) :=
+  (rfl)
+
 /-- At a point of the chart source, the chart reading is the reading of `s` at that point. -/
-private theorem chartFrameReading_of_mem
+theorem chartFrameReading_of_mem
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) {x : M}
     (hx : x ∈ c.source) (η : CoordinateSpace n) :
-    chartFrameReading t t' c s (c x, η) = frameReading t t' x
+    t.chartFrameReading t' c s (c x, η) = t.frameReading t' x
       (s x ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x))) :=
-  congrArg (fun x' ↦ frameReading t t' x'
+  congrArg (fun x' ↦ t.frameReading t' x'
     (s x' ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x')))) (c.left_inv hx)
 
-omit [FiniteDimensional ℂ W] in
 /-- The chart reading of a positively homogeneous family of degree `m` is positively homogeneous of
 degree `m` in the frequency. -/
-private theorem chartFrameReading_smul
+theorem chartFrameReading_smul
     {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hs : ∀ x ξ (r : ℝ), 0 < r → s x (r • ξ) = ((r ^ m : ℝ) : ℂ) • s x ξ)
     (y u : CoordinateSpace n) {r : ℝ} (hr : 0 < r) :
-    chartFrameReading t t' c s (y, r • u) =
-      ((r ^ m : ℝ) : ℂ) • chartFrameReading t t' c s (y, u) := by
-  unfold chartFrameReading
-  rw [map_smul, ContinuousLinearMap.smul_comp, hs _ _ _ hr]
-  ext v
-  simp only [frameReading_apply, FunLike.coe_smul, Pi.smul_apply, LinearMap.smul_apply,
-    map_smul]
+    t.chartFrameReading t' c s (y, r • u) =
+      ((r ^ m : ℝ) : ℂ) • t.chartFrameReading t' c s (y, u) := by
+  rw [chartFrameReading_apply, chartFrameReading_apply, map_smul, ContinuousLinearMap.smul_comp,
+    hs _ _ _ hr, map_smul]
 
-omit [FiniteDimensional ℂ W] in
 /-- Families that agree at nonzero covectors have the same readings at nonzero frequencies over the
 chart target. -/
-private theorem chartFrameReading_eq_of_forall_ne_zero
+theorem chartFrameReading_eq_of_forall_ne_zero
     (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
     {s s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hss' : ∀ x ξ, ξ ≠ 0 → s x ξ = s' x ξ) {y : CoordinateSpace n} (hy : y ∈ c.target)
     {u : CoordinateSpace n} (hu : u ≠ 0) :
-    chartFrameReading t t' c s (y, u) = chartFrameReading t t' c s' (y, u) := by
-  rw [chartFrameReading, chartFrameReading, hss']
+    t.chartFrameReading t' c s (y, u) = t.chartFrameReading t' c s' (y, u) := by
+  rw [chartFrameReading_apply, chartFrameReading_apply, hss']
   rwa [Ne, innerSL_comp_mvfderiv_eq_zero_iff hc (c.map_target hy)]
 
 end Reading
+
+end Bundle.Trivialization
+
+namespace TauCeti
+
+open Bundle.Trivialization (frameReading frameReading_apply frameReading_apply_eq_coordChangeL
+  chartFrameReading chartFrameReading_apply chartFrameReading_of_mem chartFrameReading_smul
+  chartFrameReading_eq_of_forall_ne_zero)
 
 /-! ### Bijectivity near an elliptic symbol -/
 
@@ -176,13 +206,14 @@ private theorem exists_mem_tsupport_of_sum_cutoffPullback_eq_one
   rw [(c i).cutoffPullback_one_apply_of_mem (hc i) _ hx] at hi
   exact ⟨i, hx, subset_tsupport _ hi⟩
 
+omit [FiniteDimensional ℂ W] in
 include hc in
 /-- **Convex combinations near an elliptic family are bijective.** Let `G` be a family of linear
 maps `G(x, ξ) : E_x → F_x` whose readings at unit frequencies over the supports of the chart cutoffs
 `θᵢ` have a margin of invertibility `δᵢ`. If two positively homogeneous families `s`, `s'` of
 degree `m` are within `δᵢ` of `G` there, then every convex combination `(1 - τ) s + τ s'` is
 bijective at every nonzero covector. -/
-private theorem bijective_smul_add_smul_of_dist_lt
+theorem bijective_smul_add_smul_of_dist_lt
     (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet)
     {G s s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
@@ -214,9 +245,9 @@ private theorem bijective_smul_add_smul_of_dist_lt
   have hη : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
   have hr : 0 < ‖η‖ := norm_pos_iff.2 hη
   set u := ‖η‖⁻¹ • η
-  have hu : ‖u‖ = 1 := by simp [u, norm_smul, hr.ne']
+  have hu : ‖u‖ = 1 := norm_smul_inv_norm hη
+  have hηu : η = ‖η‖ • u := (smul_inv_smul₀ hr.ne' η).symm
   set ξ₁ := (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y))
-  have hηu : η = ‖η‖ • u := by simp [u, smul_smul, hr.ne']
   have hξξ₁ : ξ = ‖η‖ • ξ₁ := by
     have h0 : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)) = ξ :=
       innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ξ
@@ -234,7 +265,7 @@ private theorem bijective_smul_add_smul_of_dist_lt
     rw [Complex.coe_smul, Complex.coe_smul]
     exact convex_ball _ _ (mem_ball.2 h₁) (mem_ball.2 h₂) (sub_nonneg.2 hτ.2) hτ.1
       (sub_add_cancel 1 τ)
-  rw [← frameReading_smul_add_smul, mem_ball] at hconv
+  rw [← map_smul, ← map_smul, ← map_add, mem_ball] at hconv
   have hbij := (T i).bijective_of_isInvertible_conj hxT.1 hxT.2 (hG i y hy u hu _ hconv)
     fun v ↦ by rw [frameReading_apply, (T i).symmL_apply hxT.1]
   -- Back to the covector `ξ` by homogeneity.
@@ -312,18 +343,15 @@ private theorem exists_forall_dist_chartFrameReading_lt_isInvertible
     (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
     {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hHc : ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-      chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ {u | u ≠ 0})))
+      chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ sphere 0 1)))
     (hHb : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 → Function.Bijective (H p x ξ)) :
     ∃ δ > 0, ∀ p ∈ Icc (0 : ℝ) 1, ∀ y ∈ tsupport θ, ∀ u : CoordinateSpace n, ‖u‖ = 1 →
       ∀ B : V →L[ℂ] W, dist B (chartFrameReading t t' c (H p) (y, u)) < δ → B.IsInvertible := by
   have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
     IsManifold.maximalAtlas_subset_of_le (by simp) hc
-  have hsub : Icc (0 : ℝ) 1 ×ˢ (tsupport θ ×ˢ sphere (0 : CoordinateSpace n) 1) ⊆
-      Icc 0 1 ×ˢ (tsupport θ ×ˢ {u | u ≠ 0}) :=
-    prod_mono subset_rfl (prod_mono subset_rfl fun u hu ↦ ne_zero_of_mem_unit_sphere ⟨u, hu⟩)
   -- The readings over the compact set form a compact set of invertible maps.
   have hK := (isCompact_Icc.prod (θ.hasCompactSupport.isCompact.prod
-    (isCompact_sphere 0 1))).image_of_continuousOn (hHc.mono hsub)
+    (isCompact_sphere 0 1))).image_of_continuousOn hHc
   have hKinv : (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
       chartFrameReading t t' c (H q.1) q.2) '' (Icc (0 : ℝ) 1 ×ˢ (tsupport θ ×ˢ
         sphere (0 : CoordinateSpace n) 1)) ⊆ {B : V →L[ℂ] W | B.IsInvertible} := by
@@ -347,19 +375,15 @@ every unit frequency over the support of `θ`. -/
 private theorem exists_forall_dist_chartFrameReading_lt
     {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hHc : ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-      chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ {u | u ≠ 0})))
+      chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ sphere 0 1)))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ p ∈ Icc (0 : ℝ) 1, ∀ p' ∈ Icc (0 : ℝ) 1, |p - p'| < δ → ∀ y ∈ tsupport θ,
       ∀ u : CoordinateSpace n, ‖u‖ = 1 →
         dist (chartFrameReading t t' c (H p) (y, u)) (chartFrameReading t t' c (H p') (y, u)) <
           ε := by
-  have hsub : Icc (0 : ℝ) 1 ×ˢ (tsupport θ ×ˢ sphere (0 : CoordinateSpace n) 1) ⊆
-      Icc 0 1 ×ˢ (tsupport θ ×ˢ {u | u ≠ 0}) :=
-    prod_mono subset_rfl (prod_mono subset_rfl fun u hu ↦ ne_zero_of_mem_unit_sphere ⟨u, hu⟩)
   obtain ⟨δ, hδ, hδf⟩ := Metric.uniformContinuousOn_iff.1
     ((isCompact_Icc.prod (θ.hasCompactSupport.isCompact.prod
-      (isCompact_sphere 0 1))).uniformContinuousOn_of_continuous
-      (hHc.mono hsub)) ε hε
+      (isCompact_sphere 0 1))).uniformContinuousOn_of_continuous hHc) ε hε
   refine ⟨δ, hδ, fun p hp p' hp' hpp' y hy u hu ↦ hδf (p, y, u) ⟨hp, hy, by simpa using hu⟩
     (p', y, u) ⟨hp', hy, by simpa using hu⟩ ?_⟩
   rwa [Prod.dist_eq, dist_self, Real.dist_eq, max_eq_left (abs_nonneg _)]
@@ -369,65 +393,6 @@ end Continuity
 /-! ### Approximation by quantized symbols -/
 
 section Bounds
-
-/-- **Frequencies in two charts.** On a compact set `K` in the sources of two charts `c₀` and `c`,
-the frequency in `c` of the covector `⟪u, ·⟫ ∘ dc₀` for a unit vector `u` has its `m`-th power
-bounded. -/
-private theorem exists_forall_norm_toDual_symm_rpow_le
-    {c₀ c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc₀ : c₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {K : Set M}
-    (hK : IsCompact K) (hK₀ : K ⊆ c₀.source) (hKc : K ⊆ c.source) (m : ℝ) :
-    ∃ C, ∀ x ∈ K, ∀ u : CoordinateSpace n, ‖u‖ = 1 →
-      ‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-        (((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c₀ x)).comp
-          (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x).inverse)‖ ^ m ≤ C := by
-  have hc₀₁ : c₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) hc₀
-  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) hc
-  set T := c₀.symm.trans c
-  -- The frequency is the inverse adjoint derivative of the transition `T` applied to `u`.
-  have heq (x : M) (hx : x ∈ K) (u : CoordinateSpace n) :
-      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ T (c₀ x))) u =
-        (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-          (((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c₀ x)).comp
-            (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x).inverse) :=
-    (toDual_symm_comp_inverse_mvfderiv hc₀₁ hc₁ (hK₀ hx) (hKc hx) u).symm
-  have hKT : c₀ '' K ⊆ T.source := by
-    rintro _ ⟨x, hx, rfl⟩
-    simp [T, c₀.map_source (hK₀ hx), c₀.left_inv (hK₀ hx), hKc hx]
-  -- The inverse of the derivative of `T` is continuous on the source of `T`.
-  have hinv : ContinuousOn (fun y ↦ Ring.inverse (fderiv ℝ T y)) T.source := by
-    intro y hy
-    obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans one_ne_zero hc₀₁ hc₁ hy
-    have hAt : ContinuousAt Ring.inverse (fderiv ℝ T y) := by
-      rw [hA.fderiv]
-      exact NormedRing.inverse_continuousAt
-        ⟨(A : CoordinateSpace n →L[ℝ] CoordinateSpace n), A.symm, by ext; simp, by ext; simp⟩
-    exact hAt.comp_continuousWithinAt
-      ((contDiffOn_symm_trans_of_mem_maximalAtlas hc₀ hc).continuousOn_fderiv_of_isOpen
-        T.open_source (by simp) y hy)
-  set Z := (c₀ '' K) ×ˢ sphere (0 : CoordinateSpace n) 1
-  have hZ : IsCompact Z :=
-    (hK.image_of_continuousOn (c₀.continuousOn.mono hK₀)).prod (isCompact_sphere 0 1)
-  have hne (z : CoordinateSpace n × CoordinateSpace n) (hz : z ∈ Z) :
-      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ T z.1)) z.2 ≠ 0 := by
-    obtain ⟨⟨x, hx, hxz⟩, hu⟩ := hz
-    rw [← hxz, heq x hx]
-    refine toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ (hKc hx) ?_
-    rw [Ne, innerSL_comp_mvfderiv_eq_zero_iff hc₀₁ (hK₀ hx)]
-    exact ne_zero_of_mem_unit_sphere ⟨_, hu⟩
-  have hg : ContinuousOn (fun z : CoordinateSpace n × CoordinateSpace n ↦
-      ‖ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ T z.1)) z.2‖ ^ m) Z := by
-    refine ContinuousOn.rpow_const ?_ fun z hz ↦ Or.inl (norm_ne_zero_iff.2 (hne z hz))
-    refine ContinuousOn.norm (ContinuousOn.clm_apply ?_ continuousOn_snd)
-    exact ContinuousLinearMap.adjoint.continuous.comp_continuousOn
-      (hinv.comp continuousOn_fst fun z hz ↦ hKT hz.1)
-  obtain ⟨C, hC⟩ := hZ.exists_bound_of_continuousOn hg
-  refine ⟨C, fun x hx u hu ↦ ?_⟩
-  rw [← heq x hx u]
-  exact (Real.le_norm_self _).trans (hC (c₀ x, u) ⟨mem_image_of_mem _ hx, by simpa using hu⟩)
 
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
 /-- **Changes of frames on a compact set.** On a compact set in the base sets, a continuous
@@ -466,8 +431,8 @@ private theorem norm_coefficient_sub_chartFrameReading_le
     ‖h.coefficient (y, η) - chartFrameReading t t' c G (y, η)‖ ≤ ‖η‖ ^ m * ε := by
   have hr : 0 < ‖η‖ := norm_pos_iff.2 hη
   set u := ‖η‖⁻¹ • η
-  have hu : ‖u‖ = 1 := by simp [u, norm_smul, hr.ne']
-  have hηu : ‖η‖ • u = η := by simp [u, smul_smul, hr.ne']
+  have hu : ‖u‖ = 1 := norm_smul_inv_norm hη
+  have hηu : ‖η‖ • u = η := smul_inv_smul₀ hr.ne' η
   calc ‖h.coefficient (y, η) - chartFrameReading t t' c G (y, η)‖
       = ‖h.coefficient (y, ‖η‖ • u) - chartFrameReading t t' c G (y, ‖η‖ • u)‖ := by rw [hηu]
     _ = ‖η‖ ^ m * ‖h.coefficient (y, u) - chartFrameReading t t' c G (y, u)‖ := by
@@ -508,7 +473,9 @@ private theorem exists_overlap_bounds [T2Space M] {N : ℕ}
     ((hKc i₀).inter_right (hKc i).isClosed) ((c i).cutoffPullback (hc i) (θ i) 1) (T i₀) (T i)
     (T' i₀) (T' i) (fun x hx ↦ ⟨(hθT i₀ hx.1).1, (hθT i hx.2).1⟩)
     (fun x hx ↦ ⟨(hθT i hx.2).2, (hθT i₀ hx.1).2⟩)
-  choose C₂ hC₂ using fun i₀ i ↦ exists_forall_norm_toDual_symm_rpow_le (hc i₀) (hc i)
+  choose C₂ hC₂ using fun i₀ i ↦ exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le
+    (IsManifold.maximalAtlas_subset_of_le (by simp) (hc i₀))
+    (IsManifold.maximalAtlas_subset_of_le (by simp) (hc i))
     ((hKc i₀).inter_right (hKc i).isClosed) (fun x hx ↦ hKs i₀ hx.1) (fun x hx ↦ hKs i hx.2) m
   exact ⟨C₁, C₂, hC₁, hC₂⟩
 
@@ -567,7 +534,7 @@ within `ε` of the reading of a positively homogeneous family `G` at unit freque
 support of `θ`. Read in other frames `t₀`, `t₀'` at `x`, the principal symbol of `Q` differs from
 `θ(c x) G` by at most `θ(c x)` times the norms of the changes of frames and `‖η‖ ^ m ε`, for the
 frequency `η` of `ξ` in the chart. -/
-private theorem norm_continuousLinearMapAt_sectionClassicalPrincipalSymbol_sub_smul_le
+private theorem norm_frameReading_sectionClassicalPrincipalSymbol_sub_smul_le
     (hψθ : ∀ y ∈ tsupport θ, ψ y = 1) (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
     (h : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
     {G : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
@@ -578,10 +545,10 @@ private theorem norm_continuousLinearMapAt_sectionClassicalPrincipalSymbol_sub_s
     (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'] {x : M}
     (hx₀ : x ∈ t₀.baseSet) (hx₀' : x ∈ t₀'.baseSet)
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (v : V) :
-    ‖t₀'.continuousLinearMapAt ℂ x
+    ‖frameReading t₀ t₀' x
         (sectionClassicalPrincipalSymbol m (c.sectionChartQuantization hc t t' θ ψ hθ hψ
-          (ClassicalSymbol.ofHomogeneous default h)) x ξ (t₀.symmL ℂ x v) -
-          ((c.cutoffPullback hc θ 1 x : ℝ) : ℂ) • G x ξ (t₀.symmL ℂ x v))‖ ≤
+          (ClassicalSymbol.ofHomogeneous default h)) x ξ -
+          ((c.cutoffPullback hc θ 1 x : ℝ) : ℂ) • G x ξ) v‖ ≤
       |c.cutoffPullback hc θ 1 x| * ‖(t'.coordChangeL ℂ t₀' x : W →L[ℂ] W)‖ *
         ‖(t₀.coordChangeL ℂ t x : V →L[ℂ] V)‖ *
         (‖(InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
@@ -590,9 +557,7 @@ private theorem norm_continuousLinearMapAt_sectionClassicalPrincipalSymbol_sub_s
   · -- Off the support of the cutoff both terms vanish.
     simp [h0, sectionClassicalPrincipalSymbol_sectionChartQuantization_ofHomogeneous_of_eq_zero hc
       t t' hθ hψ hψθ h h0]
-  have hxs : x ∈ c.source := by
-    by_contra hxs
-    exact h0 (c.cutoffPullback_apply_of_notMem hc _ _ hxs)
+  have hxs : x ∈ c.source := by_contra fun hxs ↦ h0 (c.cutoffPullback_apply_of_notMem hc _ _ hxs)
   have hθx : θ (c x) ≠ 0 := by rwa [← c.cutoffPullback_one_apply_of_mem hc _ hxs]
   set Q := c.sectionChartQuantization hc t t' θ ψ hθ hψ (ClassicalSymbol.ofHomogeneous default h)
   have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
@@ -603,21 +568,23 @@ private theorem norm_continuousLinearMapAt_sectionClassicalPrincipalSymbol_sub_s
   have hξη : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ :=
     innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hxs ξ
   set D := h.coefficient (c x, η) - chartFrameReading t t' c G (c x, η)
-  -- `G` is read through the frames `t`, `t'` at `x`.
-  have hGw (w : E x) : G x ξ w =
-      t'.symmL ℂ x (chartFrameReading t t' c G (c x, η) (t.continuousLinearMapAt ℂ x w)) := by
-    rw [chartFrameReading_of_mem t t' G hxs, hξη, frameReading_apply,
-      t.symmL_continuousLinearMapAt hb.1, t'.symmL_continuousLinearMapAt hb.2]
+  -- In the frames `t`, `t'`, `Q` reads as `θ(c x) h(c x, η)` and `G` as its chart reading.
+  have hQ : frameReading t t' x (sectionClassicalPrincipalSymbol m Q x ξ) =
+      ((θ (c x) : ℝ) : ℂ) • h.coefficient (c x, η) := by
+    ext w
+    rw [frameReading_apply, sectionClassicalPrincipalSymbol_sectionChartQuantization_ofHomogeneous
+      hc t t' hθ hψ hψθ h hxs, t.continuousLinearMapAt_symmL hb.1, map_smul,
+      ← t'.symmL_apply (R := ℂ) hb.2, t'.continuousLinearMapAt_symmL hb.2]
+    rfl
+  have hGr : frameReading t t' x (G x ξ) = chartFrameReading t t' c G (c x, η) := by
+    rw [chartFrameReading_of_mem t t' G hxs, hξη]
   -- The difference is the error `D` between the changes of frames.
-  have hdiff : t₀'.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m Q x ξ
-      (t₀.symmL ℂ x v) - ((c.cutoffPullback hc θ 1 x : ℝ) : ℂ) • G x ξ (t₀.symmL ℂ x v)) =
+  have hdiff : frameReading t₀ t₀' x (sectionClassicalPrincipalSymbol m Q x ξ -
+      ((c.cutoffPullback hc θ 1 x : ℝ) : ℂ) • G x ξ) v =
       ((θ (c x) : ℝ) : ℂ) • t'.coordChangeL ℂ t₀' x (D (t₀.coordChangeL ℂ t x v)) := by
-    rw [c.cutoffPullback_one_apply_of_mem hc _ hxs,
-      sectionClassicalPrincipalSymbol_sectionChartQuantization_ofHomogeneous hc t t' hθ hψ hψθ h
-        hxs, hGw, ← t'.symmL_apply (R := ℂ) hb.2, ← smul_sub, ← map_sub, map_smul,
-      ← t₀'.symmL_coordChangeL ℂ t' ⟨hb.2, hx₀'⟩, t₀'.continuousLinearMapAt_symmL hx₀',
-      ← t.symmL_coordChangeL ℂ t₀ ⟨hx₀, hb.1⟩, t.continuousLinearMapAt_symmL hb.1,
-      ← sub_apply]
+    rw [frameReading_apply_eq_coordChangeL t t' t₀ t₀' ⟨hx₀, hb.1⟩ ⟨hb.2, hx₀'⟩, map_sub, map_smul,
+      hQ, hGr, c.cutoffPullback_one_apply_of_mem hc _ hxs, ← smul_sub, _root_.smul_apply,
+      map_smul]
   have hD := norm_coefficient_sub_chartFrameReading_le t t' h hG
     (fun u hu ↦ hhG _ (subset_tsupport _ hθx) u hu)
     (toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hxs hξ)
@@ -660,7 +627,6 @@ chart quantizations of the homogeneous symbols `h i` differs from `G` by at most
 private theorem dist_chartFrameReading_sum_le
     (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet)
-    (hθT' : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T' i).baseSet)
     {G : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hG : ∀ x ξ (r : ℝ), 0 < r → G x (r • ξ) = ((r ^ m : ℝ) : ℂ) • G x ξ)
     {ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
@@ -680,11 +646,12 @@ private theorem dist_chartFrameReading_sum_le
             (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) x).inverse)‖ ^ m ≤ C₂ i)
     {y : CoordinateSpace n} (hy : y ∈ tsupport (θ i₀)) {u : CoordinateSpace n} (hu : ‖u‖ = 1) :
     dist (chartFrameReading (T i₀) (T' i₀) (c i₀) (sectionClassicalPrincipalSymbol m
-        (∑ i, (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i) (hθT' i) (hψT i)
+        (∑ i, (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i)
+          ((hθT i).trans inter_subset_right) (hψT i)
           (ClassicalSymbol.ofHomogeneous default (h i)))) (y, u))
       (chartFrameReading (T i₀) (T' i₀) (c i₀) G (y, u)) ≤ (∑ i, |C₁ i| * |C₂ i|) * ε := by
-  set Q := fun i ↦ (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i) (hθT' i) (hψT i)
-    (ClassicalSymbol.ofHomogeneous default (h i))
+  set Q := fun i ↦ (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i)
+    ((hθT i).trans inter_subset_right) (hψT i) (ClassicalSymbol.ofHomogeneous default (h i))
   have hc₁ : c i₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
     IsManifold.maximalAtlas_subset_of_le (by simp) (hc i₀)
   set x := (c i₀).symm y
@@ -699,20 +666,20 @@ private theorem dist_chartFrameReading_sum_le
   -- Split the difference into one term for each chart, using `∑ᵢ θᵢ ∘ cᵢ = 1`.
   have hsum : (∑ i, (((c i).cutoffPullback (hc i) (θ i) 1 x : ℝ) : ℂ)) = 1 := by
     exact_mod_cast hθ x
-  have hsplit : (chartFrameReading (T i₀) (T' i₀) (c i₀) (sectionClassicalPrincipalSymbol m
-      (∑ i, Q i)) (y, u) - chartFrameReading (T i₀) (T' i₀) (c i₀) G (y, u)) v =
-      ∑ i, (T' i₀).continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m (Q i) x ξ
-        ((T i₀).symmL ℂ x v) - (((c i).cutoffPullback (hc i) (θ i) 1 x : ℝ) : ℂ) •
-          G x ξ ((T i₀).symmL ℂ x v)) := by
-    rw [sub_apply, chartFrameReading, chartFrameReading, frameReading_apply,
-      frameReading_apply, ← map_sub, ← map_sum, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
-      one_smul, sectionClassicalPrincipalSymbol_sum Finset.univ fun i _ ↦
+  have hsplit : chartFrameReading (T i₀) (T' i₀) (c i₀) (sectionClassicalPrincipalSymbol m
+      (∑ i, Q i)) (y, u) - chartFrameReading (T i₀) (T' i₀) (c i₀) G (y, u) =
+      ∑ i, frameReading (T i₀) (T' i₀) x (sectionClassicalPrincipalSymbol m (Q i) x ξ -
+        (((c i).cutoffPullback (hc i) (θ i) 1 x : ℝ) : ℂ) • G x ξ) := by
+    rw [chartFrameReading_apply, chartFrameReading_apply, ← map_sub, ← map_sum,
+      Finset.sum_sub_distrib, ← Finset.sum_smul, hsum, one_smul,
+      sectionClassicalPrincipalSymbol_sum Finset.univ fun i _ ↦
         (c i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (hc i) _ _ _
-          _ _ _ _, LinearMap.sum_apply]
-  rw [hsplit, Finset.sum_mul, Finset.sum_mul]
+          _ _ _ _]
+  rw [hsplit, sum_apply, Finset.sum_mul, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  refine (norm_continuousLinearMapAt_sectionClassicalPrincipalSymbol_sub_smul_le (hc i) (T i) (T' i)
-    (hθT' i) (hψT i) (hψθ i) (hθT i) (h i) hG (hh i) (T i₀) (T' i₀) hx₀.1 hx₀.2 hξ v).trans ?_
+  refine (norm_frameReading_sectionClassicalPrincipalSymbol_sub_smul_le (hc i) (T i) (T' i)
+    ((hθT i).trans inter_subset_right) (hψT i) (hψθ i) (hθT i) (h i) hG (hh i) (T i₀) (T' i₀) hx₀.1
+    hx₀.2 hξ v).trans ?_
   -- Off the support of `θᵢ ∘ cᵢ` the term vanishes; on it, the bounds apply.
   by_cases h0 : (c i).cutoffPullback (hc i) (θ i) 1 x = 0
   · rw [h0, abs_zero]
@@ -734,7 +701,7 @@ cutoffs `θᵢ` of a partition of unity are continuous. Then for all `δᵢ > 0`
 pseudodifferential operator of order `m` whose principal symbol has these readings within `δᵢ` of
 those of `G`. It is a sum of chart quantizations of homogeneous symbols approximating the readings
 of `G`. -/
-private theorem exists_mem_forall_dist_chartFrameReading_lt
+theorem exists_mem_forall_dist_chartFrameReading_lt
     (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet)
     {G : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
@@ -748,18 +715,10 @@ private theorem exists_mem_forall_dist_chartFrameReading_lt
         (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := by
   -- Bounds over the overlaps, and a precision `ε` with `∑ᵢ |C₁| |C₂| ε < δ i₀` for every `i₀`.
   obtain ⟨C₁, C₂, hC₁, hC₂⟩ := exists_overlap_bounds hc T T' hθT (m := m)
-  obtain ⟨ε, hε, hεδ⟩ : ∃ ε > 0, ∀ i₀, (∑ i, |C₁ i₀ i| * |C₂ i₀ i|) * ε < δ i₀ := by
-    set S := fun i₀ ↦ ∑ i, |C₁ i₀ i| * |C₂ i₀ i|
-    have hS (i₀ : Fin N) : 0 ≤ S i₀ := Finset.sum_nonneg fun i _ ↦ by positivity
-    rcases isEmpty_or_nonempty (Fin N) with hN | hN
-    · exact ⟨1, one_pos, fun i₀ ↦ hN.elim i₀⟩
-    obtain ⟨j, hj⟩ := Finite.exists_min fun i₀ ↦ δ i₀ / (S i₀ + 1)
-    refine ⟨δ j / (S j + 1), div_pos (hδ j) (by linarith [hS j]), fun i₀ ↦ ?_⟩
-    calc S i₀ * (δ j / (S j + 1)) ≤ S i₀ * (δ i₀ / (S i₀ + 1)) :=
-          mul_le_mul_of_nonneg_left (hj i₀) (hS i₀)
-      _ < δ i₀ := by
-          rw [mul_div_assoc', div_lt_iff₀ (by linarith [hS i₀])]
-          nlinarith [hδ i₀]
+  obtain ⟨ε, hεδ, hε⟩ : ∃ ε, (∀ i₀, (∑ i, |C₁ i₀ i| * |C₂ i₀ i|) * ε < δ i₀) ∧ 0 < ε :=
+    (Filter.eventually_all.2 (fun i₀ ↦ nhdsWithin_le_nhds
+      (((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero _)).eventually
+        (gt_mem_nhds (hδ i₀)))) |>.and (self_mem_nhdsWithin (a := 0) (s := Ioi 0))).exists
   -- Homogeneous symbols within `ε` of the readings of `G`, and their chart quantizations.
   choose h hh using fun i ↦ HomogeneousSymbol.exists_forall_dist_coefficient_lt m
     (isClosed_tsupport (θ i)) (hGc i) hε
@@ -769,15 +728,13 @@ private theorem exists_mem_forall_dist_chartFrameReading_lt
     (fun y hy ↦ ⟨(θ i).tsupport_subset hy, hθT i (mem_image_of_mem _ hy)⟩) inter_subset_left
   have hψT (i : Fin N) : (c i).symm '' tsupport (ψ i) ⊆ (T i).baseSet :=
     image_subset_iff.2 fun y hy ↦ (hψO i hy).2.1
-  have hθT' (i : Fin N) : (c i).symm '' tsupport (θ i) ⊆ (T' i).baseSet :=
-    (hθT i).trans inter_subset_right
-  set Q := fun i ↦ (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i) (hθT' i) (hψT i)
-    (ClassicalSymbol.ofHomogeneous default (h i))
+  set Q := fun i ↦ (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i)
+    ((hθT i).trans inter_subset_right) (hψT i) (ClassicalSymbol.ofHomogeneous default (h i))
   have hQ (i : Fin N) : Q i ∈ sectionClassicalPseudodifferentialOperators m :=
     (c i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (hc i) _ _ _ _
       _ _ _
   refine ⟨∑ i, Q i, Submodule.sum_mem _ fun i _ ↦ hQ i, fun i₀ y hy u hu ↦ ?_⟩
-  exact (dist_chartFrameReading_sum_le hc T T' hθ hθT hθT' hG hψT
+  exact (dist_chartFrameReading_sum_le hc T T' hθ hθT hG hψT
     (fun i y hy ↦ (hψ1 i).self_of_nhdsSet y hy) hε.le hh (hC₁ i₀) (hC₂ i₀) hy hu).trans_lt
     (hεδ i₀)
 
@@ -976,18 +933,17 @@ theorem index_sectionChartSobolevExtension_eq_of_continuous_homotopy
   have hθT (i : Fin N) : (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet :=
     (hθU i).2
   -- Continuity, a margin of invertibility and uniform continuity of the readings of `H`.
-  have hHc (i : Fin N) := continuousOn_chartFrameReading (hc i) (T i) (T' i) (hθT i) hH
+  have hHc (i : Fin N) := (continuousOn_chartFrameReading (hc i) (T i) (T' i) (hθT i) hH).mono
+    (t := Icc 0 1 ×ˢ (tsupport (θ i) ×ˢ sphere 0 1))
+    (prod_mono subset_rfl (prod_mono subset_rfl fun u hu ↦ ne_zero_of_mem_unit_sphere ⟨u, hu⟩))
   choose δ hδ hδinv using fun i ↦ exists_forall_dist_chartFrameReading_lt_isInvertible (hc i)
     (T i) (T' i) (hθT i) (hHc i) hHb
   choose η hη hηH using fun i ↦ exists_forall_dist_chartFrameReading_lt (T i) (T' i) (hHc i)
     (half_pos (hδ i))
   -- A step `1 / (L + 1)` below every `ηᵢ`.
-  obtain ⟨L, hL⟩ : ∃ L : ℕ, ∀ i, 1 / (L + 1 : ℝ) < η i := by
-    rcases isEmpty_or_nonempty (Fin N) with hN | hN
-    · exact ⟨0, fun i ↦ hN.elim i⟩
-    obtain ⟨j, hj⟩ := Finite.exists_min η
-    obtain ⟨L, hL⟩ := exists_nat_one_div_lt (hη j)
-    exact ⟨L, fun i ↦ hL.trans_le (hj i)⟩
+  obtain ⟨L, hL⟩ : ∃ L : ℕ, ∀ i, 1 / (L + 1 : ℝ) < η i :=
+    (Filter.eventually_all.2 fun i ↦
+      tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds (hη i))).exists
   refine index_sectionChartSobolevExtension_eq_of_chartFrameReading_homotopy hc T T'
     (fun x ↦ hθ x (mem_univ x)) hθT hHh (fun p hp i ↦ ?_) hδ hδinv
     (fun i p hp p' hp' hpp' ↦ hηH i p hp p' hp' (hpp'.trans_lt (hL i))) hP hR hPH hRH hψ hρψ hφ
@@ -995,8 +951,7 @@ theorem index_sectionChartSobolevExtension_eq_of_continuous_homotopy
   exact ContinuousOn.comp (g := fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
     chartFrameReading (T i) (T' i) (c i) (H q.1) q.2)
     (f := fun z : CoordinateSpace n × CoordinateSpace n ↦ (p, z)) (hHc i)
-    (continuousOn_const.prodMk continuousOn_id) fun z hz ↦
-      ⟨hp, hz.1, ne_zero_of_mem_unit_sphere ⟨z.2, hz.2⟩⟩
+    (continuousOn_const.prodMk continuousOn_id) fun _ hz ↦ ⟨hp, hz⟩
 
 end Index
 
