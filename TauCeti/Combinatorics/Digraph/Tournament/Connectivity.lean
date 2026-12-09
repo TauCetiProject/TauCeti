@@ -31,7 +31,7 @@ namespace IsTournament
 
 /-- A tournament is strongly connected exactly when no nonempty proper vertex set is dominated
 by its complement. The two parts of the partition are `S` and `Sᶜ`. -/
-theorem isStronglyConnected_iff_not_exists_dominating_partition (hT : T.IsTournament) :
+theorem forall_reflTransGen_adj_iff_not_exists_dominating_partition (hT : T.IsTournament) :
     (∀ v w, ReflTransGen T.Adj v w) ↔
       ¬∃ S : Set V, S.Nonempty ∧ Sᶜ.Nonempty ∧
         ∀ u ∈ S, ∀ v ∈ Sᶜ, T.Adj v u := by
@@ -67,7 +67,7 @@ theorem exists_adj_adj_adj [Nontrivial V] (hT : T.IsTournament)
   obtain hxy | ⟨u, hxu, _⟩ := (h x y).cases_head
   · exact (hy hxy.symm).elim
   · by_contra htriangle
-    apply (hT.isStronglyConnected_iff_not_exists_dominating_partition.1 h)
+    apply (hT.forall_reflTransGen_adj_iff_not_exists_dominating_partition.1 h)
     refine ⟨{v | T.Adj x v}, ⟨u, hxu⟩, ⟨x, hT.not_adj_self x⟩, ?_⟩
     intro a ha b hb
     by_cases hbx : b = x
