@@ -108,8 +108,10 @@ theorem contMDiff_meanZeroPrimitive {r : ℕ∞} {B : RoughForm (I.prod IP) (M �
     (meanZeroPrimitive I μ (α p)).contMDiff.mdifferentiable (by simp)
   have hSB (p : P) (x : M) (v : E) :
       mvfderiv I (meanZeroPrimitive I μ (α p)) x v = B (x, p) ![(v, (0 : G))] := by
-    rw [← hα, ← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) (α p), mextDeriv_ofFunction]
-    rfl
+    -- `![v]` is read as a family of tangent vectors, so `Matrix.cons_val_zero` names that type.
+    rw [← hα, ← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) (α p), mextDeriv_ofFunction,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+      Matrix.cons_val_zero (α := TangentSpace I x) v]
   -- A jointly smooth family differing from them by locally constant functions. Its slices are
   -- therefore primitives too, and subtracting their componentwise averages normalizes them.
   obtain ⟨F, hF, hFS⟩ := exists_contMDiff_eventuallyEq_sub hB hS hSB
@@ -155,8 +157,9 @@ theorem hasDerivAt_meanZeroPrimitive_apply {r : ℕ∞} (hr : 2 ≤ r)
       (contMDiff_snd.prodMk contMDiff_fst)
   have hdF (s : ℝ) (y : M) (v : E) :
       mvfderiv I (F s) y v = ((α s : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) y ![v] := by
-    rw [← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) (α s), mextDeriv_ofFunction]
-    rfl
+    rw [← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) (α s), mextDeriv_ofFunction,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+      Matrix.cons_val_zero (α := TangentSpace I y) v]
   -- Their parameter derivative `g` at `t` is a primitive of `α'`, by the symmetry of mixed
   -- derivatives on a manifold.
   set g : M → ℝ := fun y ↦ deriv (fun s ↦ F s y) t
@@ -168,9 +171,11 @@ theorem hasDerivAt_meanZeroPrimitive_apply {r : ℕ∞} (hr : 2 ≤ r)
     funext y
     refine ContinuousAlternatingMap.ext fun w ↦ ?_
     -- A one-form is evaluated on one-element families `![v]`.
-    obtain ⟨v, rfl⟩ : ∃ v : E, w = ![v] := ⟨w 0, funext fun i ↦ by fin_cases i; rfl⟩
+    obtain ⟨v, rfl⟩ : ∃ v : TangentSpace I y, w = ![v] :=
+      ⟨w 0, funext fun i ↦ by fin_cases i; rfl⟩
     refine Eq.trans ?_ (hα' y v).symm
-    rw [mextDeriv_ofFunction]
+    rw [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+      Matrix.cons_val_zero]
     exact Manifold.mvfderiv_deriv_apply_of_mvfderiv_eq ((hF (t, y)).of_le (by simp))
       (.of_forall fun s ↦ hdF s y v)
   -- It has integral zero over every connected component, since the integrals of the `F s`

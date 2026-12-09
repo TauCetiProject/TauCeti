@@ -402,8 +402,10 @@ theorem exists_isSmoothForm_forall_apply_eq_deriv
   -- A jointly smooth function `F` whose slices are primitives of the `α_s`.
   choose f hf hdf using fun s ↦ exists_contMDiff_mextDeriv_eq_of_mem_exactForms I (α s).property
   have hfB (s : ℝ) (x : M) (v : E) : mvfderiv I (f s) x v = B (x, s) ![(v, (0 : ℝ))] := by
-    rw [← hα, ← hdf, mextDeriv_ofFunction]
-    rfl
+    -- `![v]` is read as a family of tangent vectors, so `Matrix.cons_val_zero` names that type.
+    rw [← hα, ← hdf, mextDeriv_ofFunction,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+      Matrix.cons_val_zero (α := TangentSpace I x) v]
   obtain ⟨F, hF, hFf⟩ := exists_contMDiff_eventuallyEq_sub hB
     (fun s ↦ (hf s).mdifferentiable (by simp)) hfB
   have hdF (s : ℝ) (x : M) (v : E) : mvfderiv I (fun y ↦ F (y, s)) x v =
