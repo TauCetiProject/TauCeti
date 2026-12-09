@@ -292,6 +292,11 @@ theorem sphereHeight_eq_innerSL_comp (v : sphere (0 : E) 1) :
   funext x
   simp [real_inner_comm]
 
+/-- The height function is continuous. -/
+theorem continuous_sphereHeight (v : sphere (0 : E) 1) : Continuous (sphereHeight v) := by
+  rw [sphereHeight_eq_innerSL_comp]
+  fun_prop
+
 /-- On the unit circle of `ℂ`, the height function in the direction of `1` is the real part. -/
 theorem sphereHeight_one_apply (z : sphere (0 : ℂ) 1) : sphereHeight 1 z = (z : ℂ).re := by
   simp [sphereHeight_apply, Metric.unitSphere.coe_one, Complex.inner]
@@ -571,10 +576,8 @@ theorem closure_setOf_lt_sphereHeight (v : sphere (0 : E) 1) {a : ℝ} (ha : -1 
 /-- For `-1 < a < 1`, the frontier of the open polar cap `{a < h}` is the parallel `{h = a}`. -/
 theorem frontier_setOf_lt_sphereHeight (v : sphere (0 : E) 1) {a : ℝ} (ha : -1 < a)
     (ha' : a < 1) : frontier {x | a < sphereHeight v x} = {x | sphereHeight v x = a} := by
-  have hcont : Continuous (sphereHeight v) := by
-    rw [sphereHeight_eq_innerSL_comp]
-    fun_prop
-  rw [(isOpen_lt continuous_const hcont).frontier_eq, closure_setOf_lt_sphereHeight v ha ha']
+  rw [(isOpen_lt continuous_const (continuous_sphereHeight v)).frontier_eq,
+    closure_setOf_lt_sphereHeight v ha ha']
   ext x
   simp only [mem_sdiff, mem_ofPred_eq, not_lt]
   exact ⟨fun h ↦ le_antisymm h.2 h.1, fun h ↦ ⟨h.ge, h.le⟩⟩

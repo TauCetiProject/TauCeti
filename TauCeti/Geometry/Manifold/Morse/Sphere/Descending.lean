@@ -121,8 +121,7 @@ theorem unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc : -1 ≤ c) (hc₁ : c < 1) (hderiv : ∀ t ∈ Ioo c 1, 0 < deriv φ t)
     (hcrit : c = -1 ∨ deriv φ c = 0) :
     Φ.unstableSet v = sphereHeight v ⁻¹' Ioi c := by
-  have hcont : Continuous (sphereHeight v) :=
-    (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  have hcont := continuous_sphereHeight v
   ext x
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- The level `c` consists of rest points, so an orbit starting at or below it stays there,
