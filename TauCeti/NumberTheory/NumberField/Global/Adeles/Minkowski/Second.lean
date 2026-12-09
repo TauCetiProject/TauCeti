@@ -412,6 +412,19 @@ theorem frameLength_nonneg (ξ : ι → K) : 0 ≤ frameLength y ξ := by
   rw [frameLength_def]
   exact Real.sqrt_nonneg _
 
+/-- Every component of `y⁻¹ ξ` at an infinite place has absolute value at most the length
+`ℓ_y(ξ)`. -/
+theorem norm_apply_le_frameLength (ξ : ι → K) (i : ι) (w : InfinitePlace K) :
+    ‖(((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ)) i).1 w‖ ≤ frameLength y ξ := by
+  rw [frameLength_def]
+  refine Real.le_sqrt_of_sq_le ?_
+  set v := (↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ)
+  -- one term of a double sum of squares is at most the whole double sum
+  have hw := Finset.single_le_sum (f := fun w ↦ ‖(v i).1 w‖ ^ 2)
+    (fun _ _ ↦ by positivity) (Finset.mem_univ w)
+  exact hw.trans (Finset.single_le_sum (f := fun i ↦ ∑ w : InfinitePlace K, ‖(v i).1 w‖ ^ 2)
+    (fun _ _ ↦ by positivity) (Finset.mem_univ i))
+
 /-- The zero vector has length `0`. -/
 @[simp]
 theorem frameLength_zero : frameLength y 0 = 0 := by
