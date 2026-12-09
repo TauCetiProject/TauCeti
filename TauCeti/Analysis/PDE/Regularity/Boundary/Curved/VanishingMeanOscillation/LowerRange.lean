@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The `W^{1,p}` Dirichlet problem below `2` for coefficients of vanishing mean oscillation
@@ -150,7 +151,7 @@ theorem exists_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph_of_le_two
       (Lam := Lam) hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, hRΩ⟩ :=
-    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u F hu => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   -- The estimate of Byun and Wang at the scale `min r₀ R`.
@@ -192,7 +193,7 @@ theorem
       (q := q) hp hp2 (Lam := Lam) hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, hRΩ⟩ :=
-    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u F hu => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   exact hRF hΩ (hell.mono_set (subset_univ _)) ham.restrict (lt_min hr₀ hR)
@@ -238,7 +239,7 @@ theorem
       (q := q) hp hp2 (Lam := Lam) hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, hRΩ⟩ :=
-    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη F hF => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   exact hRF (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne (lt_min hr₀ hR)

@@ -94,18 +94,19 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **A bounded `C¹` domain and coefficients of small VMO modulus satisfy the hypotheses on
-Reifenberg-flat domains.** Let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C¹` graph boundary
-(`Set.HasC1GraphBoundary`) and let `δ > 0`. There is a radius `R > 0` with the following property.
-Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`,
-whose operators `a(x)` have VMO modulus at most `η ≥ 0` at a scale `r₀`. Then `Ω` is
-`(δ, min r₀ R)`-Reifenberg flat, and on every ball `B` of radius at most `min r₀ R` some constant
-matrix `A_B`, uniformly elliptic on `Ω` with the constants of `a`, has `⨍_B 1_Ω ‖a - A_B‖ ≤ η`.
-These are the flatness and oscillation hypotheses of the theorems of Byun and Wang, such as
+/-- **A `C¹` domain with compact frontier and coefficients of small VMO modulus satisfy the
+hypotheses on Reifenberg-flat domains.** Let `Ω ⊆ ℝ^{n+1}` be a set with `C¹` graph boundary
+(`Set.HasC1GraphBoundary`) and compact frontier, for instance a bounded one, and let `δ > 0`.
+There is a radius `R > 0` with the following property. Let `a` be a measurable coefficient matrix
+on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)` have VMO modulus at
+most `η ≥ 0` at a scale `r₀`. Then `Ω` is `(δ, min r₀ R)`-Reifenberg flat, and on every ball `B`
+of radius at most `min r₀ R` some constant matrix `A_B`, uniformly elliptic on `Ω` with the
+constants of `a`, has `⨍_B 1_Ω ‖a - A_B‖ ≤ η`. These are the flatness and oscillation hypotheses of
+the theorems of Byun and Wang, such as
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. The radius `R` depends
 only on `Ω` and `δ`. -/
 theorem _root_.Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le
-    {Ω : Set E} (hbdry : Ω.HasC1GraphBoundary) (hΩ : Bornology.IsBounded Ω) {δ : ℝ}
+    {Ω : Set E} (hbdry : Ω.HasC1GraphBoundary) (hK : IsCompact (frontier Ω)) {δ : ℝ}
     (hδ : 0 < δ) :
     ∃ R : ℝ, 0 < R ∧ ∀ {lam Lam : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ η : ℝ},
       AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam → 0 ≤ η →
@@ -115,7 +116,7 @@ theorem _root_.Set.HasC1GraphBoundary.exists_isReifenbergFlat_and_setAverage_le_
           UniformlyEllipticOn Ω (fun _ => A) lam Lam ∧
             ⨍ w in ball z ρ, Ω.indicator
               (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ η := by
-  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hΩ.isCompact_frontier hδ
+  obtain ⟨R, hR, hflat⟩ := hbdry.exists_isReifenbergFlat hK hδ
   exact ⟨R, hR, fun ham hell hη0 hη => ⟨hflat.mono le_rfl (min_le_right _ _),
     fun z ρ hρ hρR => forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le ham hell
       hη0 hη Ω z ρ hρ (hρR.trans (min_le_left _ _))⟩⟩
@@ -156,7 +157,7 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph 
       hlam
   refine ⟨C, δ * lam, mul_pos hδ hlam, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, hRΩ⟩ :=
-    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ hδ
+    hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
   refine ⟨R, hR, fun {a r₀} hr₀ ham hell hη u G hu0 hu hGp => ?_⟩
   obtain ⟨hflat, hosc⟩ := hRΩ ham hell (mul_pos hδ hlam).le hη
   have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
