@@ -45,7 +45,8 @@ leanprover-community/riemann-hypothesis (https://github.com/leanprover-community
 Apache 2.0) at commit `bc0e48a9c6`, which descends from `grh-lean`
 (https://github.com/lsernau/grh-lean). There the statements are over products of general linear
 groups in the multi-coloured model; here they are stated for one `GL_N` in the semistandard
-tableau model, with the short and long columns split by `YoungDiagram.ofRowLensFin`.
+tableau model, with the short and long columns split by `YoungDiagram.ofRowLensFin` and
+`YoungDiagram.dropRows`.
 -/
 
 public section
@@ -95,8 +96,7 @@ private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : Youn
   -- `ζ` is a weight vector since both factors are.
   have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ := by
     have := schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec (hhw γ hγN) σ x
-    rwa [← evalVector_one_eq_single_highestWeight, schurMatrix_mulVec_evalVector,
-      Matrix.mul_one] at this
+    rwa [schurMatrix_mulVec_single_highestWeight] at this
   rw [hζ, map_smul, map_mul, ← gramPoly_schurMatrix_mulVec, ← gramPoly_schurMatrix_mulVec,
     hwt, hhw κ hκN, map_smul, map_smul, smul_mul_smul_comm, smul_comm]
   simp only [pow_add, Finset.prod_mul_distrib, eκ]
@@ -126,8 +126,7 @@ private theorem gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq {β α γ γ'
   have he_ne : evalVector β hβN (σ.permMatrix ℤ) ≠ 0 := fun h0 ↦ by
     have h := schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ
       (Pi.single (BoundedSSYT.highestWeight β hβN) (1 : ℤ))
-    rw [← evalVector_one_eq_single_highestWeight, schurMatrix_mulVec_evalVector, Matrix.mul_one,
-      h0, mulVec_zero, evalVector_one_eq_single_highestWeight] at h
+    rw [schurMatrix_mulVec_single_highestWeight, h0, mulVec_zero] at h
     simpa using congrFun h (BoundedSSYT.highestWeight β hβN)
   have hK : gramPoly ℤ N β hβn (evalVector β hβN (σ.permMatrix ℤ)) ≠ 0 := fun h0 ↦
     he_ne (gramPoly_injective hβn (h0.trans (map_zero _).symm))
@@ -209,9 +208,9 @@ theorem exists_gramPoly_eq_hookNumber_smul_mvPolynomialMulLeft_mul
     exists_gramPoly_eq_hookNumber_smul_gramPoly_mul hγκ hνN hνn hγN hγn hκN hκn σ
   -- The multiplication matrix splits off the permuted highest-weight vector of `β`.
   obtain ⟨b, hb⟩ := exists_mulMatrix_mulVec_eq_evalVector_permMatrix hν hβN σ hζw hw
-  have hP := gramPoly_schurMatrix_mulVec hγn (σ.permMatrix ℤ) (evalVector γ hγN 1)
-  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_one_eq_single_highestWeight,
-    gramPoly_single_highestWeight] at hP
+  have hP := gramPoly_schurMatrix_mulVec hγn (σ.permMatrix ℤ)
+    (Pi.single (BoundedSSYT.highestWeight γ hγN) 1)
+  rw [schurMatrix_mulVec_single_highestWeight, gramPoly_single_highestWeight] at hP
   simpa only [hP, gramPoly_single_highestWeight] using
     exists_gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hνN hνn hαN hαn hζ hb
       (gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hγ hνN hνn hγN hγn hβN hαn hγ'N
@@ -234,26 +233,22 @@ private theorem exists_rowLen_eq_add_of_le_add_one {γ κ ν : YoungDiagram}
   have hγN := (YoungDiagram.colLen_le_of_rowLen_eq_add_left hγκ 0).trans hνN
   have hrow {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ N) {i : ℕ} (hi : N ≤ i) : μ.rowLen i = 0 :=
     YoungDiagram.rowLen_eq_zero_iff.mpr (hμ.trans hi)
-  -- The rows of `ofRowLensFin` of the restriction of `g` are given by `g` if `g` vanishes past `N`.
-  have hrowLen {g : ℕ → ℕ} (hg : Antitone fun i : Fin N ↦ g i) (hg0 : ∀ i, N ≤ i → g i = 0)
-      (i : ℕ) : (YoungDiagram.ofRowLensFin _ hg).rowLen i = g i := by
-    by_cases hi : i < N
-    · exact YoungDiagram.rowLen_ofRowLensFin _ hg ⟨i, hi⟩
-    · rw [YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ hg (not_lt.mp hi), hg0 i (not_lt.mp hi)]
   set A := ν.rowLen (q - 1)
   set A' := γ.rowLen (q - 1)
   let α := YoungDiagram.ofRowLensFin (fun i : Fin N ↦ min (ν.rowLen i) A)
     fun i j hij ↦ min_le_min_right _ (ν.rowLen_anti _ _ hij)
-  let β := YoungDiagram.ofRowLensFin (fun i : Fin N ↦ ν.rowLen i - A)
-    fun i j hij ↦ Nat.sub_le_sub_right (ν.rowLen_anti _ _ hij) _
+  -- `β` is `ν` without its first `A` columns.
+  let β := (ν.transpose.dropRows A).transpose
   let γ' := YoungDiagram.ofRowLensFin (fun i : Fin N ↦ min (γ.rowLen i) A')
     fun i j hij ↦ min_le_min_right _ (γ.rowLen_anti _ _ hij)
   have hα (i : ℕ) : α.rowLen i = min (ν.rowLen i) A :=
-    hrowLen (g := fun i ↦ min (ν.rowLen i) A) _ (fun i hi ↦ by simp [hrow hνN hi]) i
-  have hβ (i : ℕ) : β.rowLen i = ν.rowLen i - A :=
-    hrowLen (g := fun i ↦ ν.rowLen i - A) _ (fun i hi ↦ by simp [hrow hνN hi]) i
+    YoungDiagram.rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ min (ν.rowLen i) A) _
+      (fun i hi ↦ by simp [hrow hνN hi]) i
+  have hβ (i : ℕ) : β.rowLen i = ν.rowLen i - A := by
+    rw [YoungDiagram.rowLen_transpose, YoungDiagram.colLen_dropRows, YoungDiagram.colLen_transpose]
   have hγ' (i : ℕ) : γ'.rowLen i = min (γ.rowLen i) A' :=
-    hrowLen (g := fun i ↦ min (γ.rowLen i) A') _ (fun i hi ↦ by simp [hrow hγN hi]) i
+    YoungDiagram.rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ min (γ.rowLen i) A') _
+      (fun i hi ↦ by simp [hrow hγN hi]) i
   have hκA : κ.rowLen (q - 1) = κ.rowLen 0 := by
     rcases Nat.eq_zero_or_pos q with rfl | hq0
     · rw [Nat.zero_sub]
@@ -315,12 +310,15 @@ theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul {γ κ ν : YoungDiagram
     have hx' := YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp hx)
     rw [← YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_colLen]
     omega
+  -- In row `i`, the cells of `ν` in its first `A` columns are those of `α`.
+  have hrange (i : ℕ) :
+      (Finset.range (ν.rowLen i)).filter (· < A) = Finset.range (min (ν.rowLen i) A) := by
+    ext j
+    simp [lt_min_iff]
   have hcard : α.card = (ν.cells.filter fun x ↦ q ≤ ν.colLen x.2).card := by
     rw [α.card_eq_sum_range_rowLen hαN, Finset.filter_congr hcol, ν.card_filter_cells _ hνN]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hα, show (Finset.range (ν.rowLen i)).filter (· < A) = Finset.range (min (ν.rowLen i) A) by
-      ext j
-      simp [lt_min_iff], Finset.card_range]
+    rw [hα, hrange, Finset.card_range]
   refine ⟨hookNumber ℤ α hαN hαn, ?_, fun L hL ↦ ?_, η, hη⟩
   · rw [hookNumber_def]
     exact jetPairing_bideterminant_highestWeight_pos ℤ α hαN hαn

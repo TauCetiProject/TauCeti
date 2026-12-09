@@ -40,11 +40,11 @@ theorem weight_highestWeight (hN : μ.colLen 0 ≤ N) :
 tableau. -/
 theorem eq_highestWeight_of_weight_eq (hN : μ.colLen 0 ≤ N) {T : BoundedSSYT N μ}
     (hT : ∀ a, weight T a = μ.rowLen a) : T = highestWeight μ hN := by
+  have hw : weight T = rowLenWeight N μ :=
+    Finsupp.ext fun a ↦ (hT a).trans (rowLenWeight_apply N μ a).symm
   refine Subtype.ext ((SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen ?_).trans
     (val_highestWeight μ hN).symm)
-  rw [← mapDomain_weight, show weight T = rowLenWeight N μ from
-    Finsupp.ext fun a ↦ (hT a).trans (rowLenWeight_apply N μ a).symm,
-    mapDomain_rowLenWeight hN]
+  rw [← mapDomain_weight, hw, mapDomain_rowLenWeight hN]
 
 /-- The weight monomial is the product of the values assigned to the letters in each cell. -/
 theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]

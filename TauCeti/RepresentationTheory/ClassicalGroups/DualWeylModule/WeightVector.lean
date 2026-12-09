@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Weight
 
 /-!
@@ -160,16 +161,7 @@ theorem schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
     (σ : Equiv.Perm (Fin N)) (x : Fin N → R) :
     schurMatrix μ (diagonal x) *ᵥ (schurMatrix μ (σ.permMatrix R) *ᵥ ζ) =
       (∏ a, x a ^ w (σ a)) • (schurMatrix μ (σ.permMatrix R) *ᵥ ζ) := by
-  have hcomm : diagonal x * σ.permMatrix R = σ.permMatrix R * diagonal (x ∘ σ.symm) := by
-    ext i j
-    rw [diagonal_mul, mul_diagonal]
-    simp only [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
-      Option.mem_def, Option.some.injEq, Function.comp_apply]
-    split_ifs with h
-    · subst h
-      simp
-    · simp
-  rw [mulVec_mulVec, ← schurMatrix_mul, hcomm, schurMatrix_mul,
+  rw [mulVec_mulVec, ← schurMatrix_mul, diagonal_mul_permMatrix, schurMatrix_mul,
     ← mulVec_mulVec, hζ, mulVec_smul]
   congr 1
   exact Fintype.prod_equiv σ.symm _ _ fun a ↦ by simp
@@ -181,12 +173,6 @@ theorem schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec (σ : Eq
   classical
   rw [mulVec_mulVec, ← schurMatrix_mul, ← Matrix.permMatrix_mul, mul_inv_cancel,
     Matrix.permMatrix_one, schurMatrix_one, one_mulVec]
-
-/-- The Schur matrix of the permutation matrix of `σ` undoes that of `σ⁻¹`. -/
-theorem schurMatrix_permMatrix_mulVec_schurMatrix_permMatrix_inv_mulVec (σ : Equiv.Perm (Fin N))
-    (v : BoundedSSYT N μ → R) :
-    schurMatrix μ (σ.permMatrix R) *ᵥ (schurMatrix μ ((σ⁻¹).permMatrix R) *ᵥ v) = v := by
-  simpa only [inv_inv] using schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ⁻¹ v
 
 /-- Over an additively torsion-free commutative ring, a vector supported on tableaux in which
 every letter `a` occurs at least `μ.rowLen (σ a)` times is a multiple of the evaluation vector of
@@ -223,9 +209,10 @@ theorem exists_eq_smul_evalVector_permMatrix [IsAddTorsionFree R] (hN : μ.colLe
           weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul hw hne a)
       simp [this, hT]
   refine ⟨v' (BoundedSSYT.highestWeight μ hN), ?_⟩
-  rw [← Matrix.mul_one (σ.permMatrix R), ← schurMatrix_mulVec_evalVector,
-    evalVector_one_eq_single_highestWeight, ← mulVec_smul, ← hsingle, hv',
-    schurMatrix_permMatrix_mulVec_schurMatrix_permMatrix_inv_mulVec]
+  rw [← schurMatrix_mulVec_single_highestWeight, ← mulVec_smul, ← hsingle, hv']
+  -- The Schur matrix of `σ` undoes that of `σ⁻¹`.
+  simpa only [inv_inv] using
+    (schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ⁻¹ v).symm
 
 /-- If a weight vector `ζ` for `ν` has weight `w` with `μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a`
 whenever `μ.rowLen (σ a) ≠ 0`, the multiplication matrix sends `ζ` to a pure tensor whose `μ`-factor
