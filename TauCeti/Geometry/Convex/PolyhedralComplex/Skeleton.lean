@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 
 import TauCeti.Analysis.Convex.Polyhedron.Facet
+import TauCeti.LinearAlgebra.AffineSpace.Transverse
 
 /-!
 # Codimension skeleta and local isolation
@@ -125,6 +126,27 @@ theorem cellsOfCodimension_subset_cells_codimensionGE
   intro P hP
   obtain ⟨hPC, hdim⟩ := mem_cellsOfCodimension.mp hP
   exact mem_cells_codimensionGE.mpr ⟨hPC, hdim.le⟩
+
+/-- If a set avoids the codimension-three skeleton and its direction is disjoint from a joint's
+direction, a nonempty intersection consists of a single point in the joint's relative interior.
+
+Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Filling/Basic.lean`, commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0; Mei contributors, author Codex). -/
+theorem exists_mem_intrinsicInterior_inter_eq_singleton_of_disjoint
+    (C : FinitePolyhedralComplex h) {T J : Set V} (hJ : J ∈ C.joints)
+    (havoid : Disjoint T (C.codimensionGE 3).support)
+    (hdisj : Disjoint (affineSpan ℝ J).direction (vectorSpan ℝ T))
+    (hmeet : (T ∩ J).Nonempty) : ∃ p ∈ intrinsicInterior ℝ J, T ∩ J = {p} := by
+  obtain ⟨p, hpT, hpJ⟩ := hmeet
+  have hsub : T ∩ J ⊆ (affineSpan ℝ J : Set V) ∩ (affineSpan ℝ T : Set V) :=
+    fun _ hq => ⟨subset_affineSpan ℝ _ hq.2, subset_affineSpan ℝ _ hq.1⟩
+  have hsingle := (affineSpan ℝ J).subsingleton_inter_of_disjoint_direction
+    (affineSpan ℝ T) (by simpa only [direction_affineSpan] using hdisj)
+  refine ⟨p, ?_, (hsingle.anti hsub).eq_singleton_of_mem ⟨hpT, hpJ⟩⟩
+  rw [← intrinsicClosure_sdiff_intrinsicFrontier]
+  exact ⟨subset_intrinsicClosure hpJ, fun hpF => havoid.notMem_of_mem_left hpT
+    (C.intrinsicFrontier_subset_support_codimensionGE_succ
+      (C.cellsOfCodimension_subset_cells_codimensionGE 2 hJ) hpF)⟩
 
 /-- Increasing the codimension bound decreases the set of cells. -/
 theorem cells_codimensionGE_antitone (C : FinitePolyhedralComplex h) :
