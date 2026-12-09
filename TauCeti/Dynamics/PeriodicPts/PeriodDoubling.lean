@@ -254,11 +254,14 @@ private theorem sign_det_aux (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ 
       SignType.sign (1 - B ∘L A).det =
         SignType.sign (1 - P₀).det * SignType.sign (1 + P₀).det := by
   have h := hH.sign_det_one_sub_comp_self_eq_add_two_mul hP₀ hP₁ hA hB hP₀' hP₁' hBA
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
-  have ha := hH.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
+  have ha := hH.sign_det_one_sub_eq hP₀ hP₁
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
   simp only [ContinuousLinearMap.det_one_sub_comp_self, sign_mul, ha] at h
-  exact signType_aux _ _ _ _ (sign_ne_zero.2 (left_ne_zero_of_mul hP₀'))
-    (sign_ne_zero.2 (right_ne_zero_of_mul hP₀')) (sign_ne_zero.2 (right_ne_zero_of_mul hP₁'))
+  exact signType_aux _ _ _ _
+    (sign_ne_zero.2 (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀'))
+    (sign_ne_zero.2 (ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₀'))
+    (sign_ne_zero.2 (ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₁'))
     (sign_ne_zero.2 hBA) h
 
 /-- **The fixed point passes through an eigenvalue `-1`** at a period doubling: with the
@@ -399,18 +402,21 @@ theorem det_one_add_comp_pos (hH : H.IsPeriodDoubling U p₀ p₁ q)
     0 < (1 + B ∘L A).det := by
   have h₄ := hH.sign_det_one_sub_comp_self_comp_comp_self_eq_add_two_mul hK h₀ h₁ hP₀ hP₁ hA hB
     hP₀' hP₁' hBA
-  simp only [ContinuousLinearMap.det_one_sub_comp_self (_ ∘L _), sign_mul] at h₄ hP₀' hP₁' hBA
-  have h₂ := hH.sign_det_one_sub_comp_self_eq_add_two_mul hP₀ hP₁ hA hB (left_ne_zero_of_mul hP₀')
-    (left_ne_zero_of_mul hP₁') (left_ne_zero_of_mul hBA)
+  have hBA₂ := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hBA
+  have h₂ := hH.sign_det_one_sub_comp_self_eq_add_two_mul hP₀ hP₁ hA hB
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁') hBA₂
   -- The factors `det (1 + P₀²)` and `det (1 + P₁²)` are positive.
-  have hpos : ∀ X : E →L[ℝ] E, (1 + X ∘L X).det ≠ 0 → SignType.sign (1 + X ∘L X).det = 1 :=
-    fun X hX ↦ sign_pos ((ContinuousLinearMap.det_one_add_comp_self_nonneg X).lt_of_ne' hX)
-  rw [hpos _ (right_ne_zero_of_mul hP₀'), hpos _ (right_ne_zero_of_mul hP₁'), mul_one,
-    mul_one] at h₄
+  have hpos : ∀ X : E →L[ℝ] E, (1 - (X ∘L X) ∘L (X ∘L X)).det ≠ 0 →
+      SignType.sign (1 + X ∘L X).det = 1 :=
+    fun X hX ↦ sign_pos ((ContinuousLinearMap.det_one_add_comp_self_nonneg X).lt_of_ne'
+      (ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hX))
+  simp only [ContinuousLinearMap.det_one_sub_comp_self (_ ∘L _), sign_mul, hpos _ hP₀',
+    hpos _ hP₁', mul_one] at h₄
   -- With `a = sign det (1 - B A) ≠ 0`, the two identities give `a b = a`, so `b = 1`.
   refine sign_eq_one_iff.1 ((by decide : ∀ a b c d : SignType, a ≠ 0 →
     (c : ℤ) = d + 2 * ((a * b : SignType) : ℤ) → (c : ℤ) = d + 2 * a → b = 1) _ _ _ _
-    (sign_ne_zero.2 (left_ne_zero_of_mul hBA)) h₄ h₂)
+    (sign_ne_zero.2 hBA₂) h₄ h₂)
 
 end IsPeriodDoubling
 

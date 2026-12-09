@@ -160,9 +160,9 @@ theorem configurationCount_insert_insert_of_isSaddleNode
   -- The twisted signs agree, by the fixed-point index of the second iterates, and the untwisted
   -- signs are opposite, by the fixed-point index.
   have hPQ := hΦ.sign_det_one_add_eq hΦ₂ hP hQ hP' hQ'
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP' hQ'
-  replace hP' := left_ne_zero_of_mul hP'
-  have h := hΦ.sign_det_one_sub_eq_neg hP hQ hP' (left_ne_zero_of_mul hQ')
+  replace hP' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP'
+  have h := hΦ.sign_det_one_sub_eq_neg hP hQ hP'
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ')
   -- Read the determinants through the matrices of the maps.
   simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
     ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h hP' hPQ
@@ -197,9 +197,9 @@ theorem pointConfigurationCount_insert_insert_of_isSaddleNode
   -- The twisted signs agree, by the fixed-point index of the second iterates, and the untwisted
   -- signs are opposite, by the fixed-point index.
   have hPQ := hΦ.sign_det_one_add_eq hΦ₂ hP hQ hP' hQ'
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP' hQ'
-  replace hP' := left_ne_zero_of_mul hP'
-  have h := hΦ.sign_det_one_sub_eq_neg hP hQ hP' (left_ne_zero_of_mul hQ')
+  replace hP' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP'
+  have h := hΦ.sign_det_one_sub_eq_neg hP hQ hP'
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ')
   -- Read the determinants through the matrices of the maps.
   simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
     ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h hP' hPQ

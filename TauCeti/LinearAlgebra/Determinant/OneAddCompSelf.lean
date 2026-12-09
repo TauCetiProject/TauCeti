@@ -55,17 +55,15 @@ theorem det_one_add_mul_self_eq_normSq (A : Matrix n n ℝ) :
   have hconj : (1 + I • B).map (starRingEnd ℂ) = 1 - I • B := by
     ext i j
     by_cases h : i = j <;> simp [B, h, sub_eq_add_neg]
-  -- `1 + B² = (1 + i B) (1 - i B)`.
+  -- `1 + B² = (1 + i B) (1 - i B)`, since `i² = -1`.
   have hfac : (1 + A * A).map ((↑) : ℝ → ℂ) = (1 + I • B) * (1 - I • B) := by
-    have h : (1 + I • B) * (1 - I • B) = 1 - (I • B) * (I • B) := by
-      rw [add_mul, one_mul, mul_sub, mul_one]
-      abel
-    rw [h, smul_mul_smul_comm, I_mul_I, neg_one_smul, sub_neg_eq_add,
-      ← map_ofReal_mul, ← map_ofReal_one]
-    exact Matrix.map_add _ (by simp) _ _
+    simp [B, Matrix.map_add, add_mul, mul_sub, smul_smul]
+    abel
+  -- The determinant of the entrywise conjugate is the conjugate of the determinant.
+  have hdet : ((1 + I • B).map (starRingEnd ℂ)).det = starRingEnd ℂ (1 + I • B).det :=
+    ((starRingEnd ℂ).map_det _).symm
   apply ofReal_injective
-  rw [← det_map_ofReal, hfac, det_mul, ← hconj, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det, mul_conj]
+  rw [← det_map_ofReal, hfac, det_mul, ← hconj, hdet, mul_conj]
 
 /-- **`det (1 + A²) ≥ 0`** for a real square matrix `A`: it is `|det (1 + i A)|²`. -/
 theorem det_one_add_mul_self_nonneg (A : Matrix n n ℝ) : 0 ≤ (1 + A * A).det := by

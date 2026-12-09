@@ -212,13 +212,13 @@ theorem sign_det_one_add_eq (hH : H.IsSaddleNode U p q) (hH₂ : (H.comp H).IsSa
   -- The index identity for the second iterates, whose derivatives at `p` and `q` are `P²`, `Q²`.
   have h₂ := hH₂.sign_det_one_sub_add_sign_det_one_sub
     (hP.comp_self_of_apply_eq hp) (hQ.comp_self_of_apply_eq hq) hP' hQ'
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP' hQ' h₂
-  rw [ContinuousLinearMap.det_one_sub_comp_self, sign_mul, sign_mul,
-    hH.sign_det_one_sub_eq_neg hP hQ (left_ne_zero_of_mul hP') (left_ne_zero_of_mul hQ')] at h₂
+  replace hP' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP'
+  rw [ContinuousLinearMap.det_one_sub_comp_self, ContinuousLinearMap.det_one_sub_comp_self,
+    sign_mul, sign_mul, hH.sign_det_one_sub_eq_neg hP hQ hP'
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ')] at h₂
   -- With `a = sign det (1 - P) ≠ 0`, the identity reads `a b - a c = 0`, so `c = b`.
   exact (by decide : ∀ a b c : SignType, a ≠ 0 →
-    ((a * b : SignType) : ℤ) + (-a * c : SignType) = 0 → c = b) _ _ _
-    (sign_ne_zero.2 (left_ne_zero_of_mul hP')) h₂
+    ((a * b : SignType) : ℤ) + (-a * c : SignType) = 0 → c = b) _ _ _ (sign_ne_zero.2 hP') h₂
 
 end IsSaddleNode
 

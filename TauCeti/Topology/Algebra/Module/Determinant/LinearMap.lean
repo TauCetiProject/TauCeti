@@ -26,6 +26,9 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 ## Main results
 
 * `ContinuousLinearMap.det_one_sub_comp_self`: `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`.
+* `ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self`,
+  `ContinuousLinearMap.det_one_add_ne_zero_of_comp_self`: if `det (1 - f ∘L f) ≠ 0`, then
+  `det (1 - f) ≠ 0` and `det (1 + f) ≠ 0`.
 * `ContinuousLinearMap.det_one_add_comp_self_nonneg`: `0 ≤ det (1 + f ∘L f)` over the reals.
 * `ContinuousLinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
@@ -48,6 +51,20 @@ theorem det_one_sub_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
   rw [det, det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_add, toLinearMap_comp,
     toLinearMap_one]
   exact LinearMap.det_one_sub_comp_self (f : M →ₗ[R] M)
+
+/-- **A nondegenerate fixed point of `f ∘L f` is a nondegenerate fixed point of `f`**: if
+`det (1 - f ∘L f) ≠ 0`, then `det (1 - f) ≠ 0`, by `ContinuousLinearMap.det_one_sub_comp_self`. -/
+theorem det_one_sub_ne_zero_of_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] {f : M →L[R] M} (h : (1 - f ∘L f).det ≠ 0) :
+    (1 - f).det ≠ 0 :=
+  left_ne_zero_of_mul (det_one_sub_comp_self f ▸ h)
+
+/-- If `det (1 - f ∘L f) ≠ 0`, then `det (1 + f) ≠ 0`, by
+`ContinuousLinearMap.det_one_sub_comp_self`. -/
+theorem det_one_add_ne_zero_of_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] {f : M →L[R] M} (h : (1 - f ∘L f).det ≠ 0) :
+    (1 + f).det ≠ 0 :=
+  right_ne_zero_of_mul (det_one_sub_comp_self f ▸ h)
 
 /-- The determinant of `1 + f ∘L f` is nonnegative for a continuous linear endomorphism `f` of a
 real vector space. This is `LinearMap.det_one_add_comp_self_nonneg` for the underlying linear

@@ -208,24 +208,23 @@ theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
   -- `det (1 + D₂ D₁) ≥ 0`, from the fixed-point index of the fourth iterates.
   have hD' := (hΦ.det_one_add_comp_pos hK h₀ h₁ hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD).le
   -- The points are nondegenerate fixed points of the second iterates.
-  rw [ContinuousLinearMap.det_one_sub_comp_self (P₀ ∘L P₀)] at hP₀'
-  rw [ContinuousLinearMap.det_one_sub_comp_self (P₁ ∘L P₁)] at hP₁'
-  rw [ContinuousLinearMap.det_one_sub_comp_self (D₂ ∘L D₁)] at hD
-  replace hP₀' := left_ne_zero_of_mul hP₀'
-  replace hP₁' := left_ne_zero_of_mul hP₁'
-  replace hD := left_ne_zero_of_mul hD
+  replace hP₀' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀'
+  replace hP₁' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'
+  replace hD := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hD
   -- The signs of the return maps, from the fixed-point index.
   have h₂ := hΦ.sign_det_one_add_eq_neg hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD
   have h₃ := hΦ.sign_det_one_sub_comp_eq hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
-  have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
+  -- The torus of `p₀` is nondegenerate, since `det (1 - P₀) ≠ 0` and `det (1 + P₀) ≠ 0`.
+  have hsub := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀'
+  have hadd := ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₀'
+  have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ hsub
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
   -- Read the determinants and the weights through the matrices of the maps.
   simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
     ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hP₀' hwd
+    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hsub hadd hwd
   rw [← sq] at h₃
-  -- The torus of `p₀` is nondegenerate, since `det (1 - P₀) det (1 + P₀) ≠ 0`.
-  have ht := (forall_orbitTorusTwistSign_ne_zero_iff _).2 (mul_ne_zero_iff.1 hP₀')
+  have ht := (forall_orbitTorusTwistSign_ne_zero_iff _).2 ⟨hsub, hadd⟩
   refine configurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverTwistSign (by simp)
     hc hc' hd hr hcls' hclsd hcomp' hcompd ht hι₀ hwc ?_ ?_ hpos hfin
   · rw [hwc', orbitTorusTwistSign_eq_update_neg h₁ h₂]
