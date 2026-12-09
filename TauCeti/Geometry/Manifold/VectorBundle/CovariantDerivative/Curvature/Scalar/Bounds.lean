@@ -16,6 +16,9 @@ Quadratic nonnegativity of the curvature endomorphism gives the bound
 `⟪Rop z, z⟫ ≤ (Scal / 2) * ‖z‖²`; this quadratic-form bound does not require symmetry.
 For a symmetric endomorphism with nonnegative quadratic form, its operator norm is at most
 `Scal / 2`, and this controls four-vector curvature pairings and the vector `R(u,v)w`.
+The square of each Riemann tensor coefficient is bounded by the product of the two
+sectional numerators. The resulting full curvature norm estimate lets callers use any
+scalar curvature cap to bound the full tensor norm.
 Scalar curvature then vanishes exactly at flat points. No completeness or positive dimension
 is assumed.
 
@@ -125,15 +128,6 @@ theorem norm_curvatureTensor_le_scalarCurvature_div_two_mul
   gcongr
   exact cov.norm_curvatureEndomorphism_le_scalarCurvature_div_two hcov x hpos
 
-/-- A positive curvature endomorphism bounds the full Riemann curvature norm by
-`n² * (Scal / 2)`, where `n` is the model dimension. -/
-theorem riemannCurvatureNorm_le_finrank_sq_mul_scalarCurvature_div_two
-    (x : M) (hpos : (cov.curvatureEndomorphism hcov x).IsPositive) :
-    cov.riemannCurvatureNorm x ≤ (Module.finrank ℝ E : ℝ) ^ 2 *
-      (cov.scalarCurvature x / 2) := by
-  exact cov.riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le x
-    (cov.norm_curvatureTensor_le_scalarCurvature_div_two_mul hcov x hpos)
-
 /-- For a symmetric curvature endomorphism with nonnegative quadratic form, scalar curvature
 vanishes exactly at flat points. -/
 theorem scalarCurvature_eq_zero_iff_curvatureTensor_eq_zero
@@ -145,5 +139,29 @@ theorem scalarCurvature_eq_zero_iff_curvatureTensor_eq_zero
     simpa only [hscalar, zero_div, zero_mul] using
       cov.norm_curvatureTensor_le_scalarCurvature_div_two_mul hcov x hpos u v w
   exact norm_eq_zero.mp (le_antisymm hnorm (norm_nonneg _))
+
+/-- For a positive curvature endomorphism, the full Riemann curvature norm is
+at most the scalar curvature. -/
+theorem riemannCurvatureNorm_le_scalarCurvature (x : M)
+    (hpos : (cov.curvatureEndomorphism hcov x).IsPositive) :
+    cov.riemannCurvatureNorm x ≤ cov.scalarCurvature x := by
+  have hscalar : 0 ≤ cov.scalarCurvature x := by
+    rw [cov.scalarCurvature_eq_two_mul_trace_curvatureEndomorphism hcov x]
+    exact mul_nonneg zero_le_two hpos.trace_nonneg
+  apply (sq_le_sq₀ (cov.riemannCurvatureNorm_nonneg x) hscalar).mp
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [cov.riemannCurvatureNorm_sq_eq_sum x b,
+    cov.scalarCurvature_eq_sum_riemannCurvatureTensor x b, sq]
+  simp only [Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦
+    Finset.sum_le_sum fun k _ ↦ Finset.sum_le_sum fun l _ ↦ ?_
+  have hfirst : cov.riemannCurvatureTensor x (b j) (b i) (b i) (b j) =
+      cov.riemannCurvatureTensor x (b i) (b j) (b j) (b i) := by
+    rw [cov.riemannCurvatureTensor_antisymm_first x (b j) (b i),
+      IsMetricCompatible.riemannCurvatureTensor_antisymm_last cov hcov x
+        (b i) (b j) (b i) (b j), neg_neg]
+  rw [hfirst]
+  simpa only [mul_comm] using
+    cov.riemannCurvatureTensor_sq_le_mul hcov x hpos (b i) (b j) (b k) (b l)
 
 end CovariantDerivative
