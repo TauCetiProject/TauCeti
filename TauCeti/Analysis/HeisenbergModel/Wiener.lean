@@ -188,8 +188,8 @@ theorem exists_summable_norm_innerSL_and_tsum_le (hφ : ∀ K, IsCompact K → (
   obtain ⟨B, hB, M, hM⟩ := exists_isCompact_tsum_enorm_le (μ₁ := μ) (innerSL u)
     (u := vacuum) (by rw [vacuum_apply_zero]; exact one_ne_zero) (ContinuousAddMonoidHom.id W)
     u.integrable id fun z x ↦ by
-      rw [innerSL_heisenbergRep_vacuum_right, RCLike.eNorm_conj]
-      rfl
+      simp only [innerSL_heisenbergRep_vacuum_right, RCLike.eNorm_conj,
+        ContinuousAddMonoidHom.id_toFun, id_eq]
   obtain ⟨N, hN⟩ : ∃ N : ℕ, (φ ⁻¹' B).encard = N :=
     ⟨_, ((hφ B hB).cast_ncard_eq).symm⟩
   refine ⟨N * M, fun f ↦ ?_⟩
