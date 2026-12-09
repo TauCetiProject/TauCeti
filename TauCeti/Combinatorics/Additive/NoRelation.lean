@@ -250,26 +250,11 @@ theorem eq_and_eq_of_add_mul_map_eq {B n D R α α' : ℕ} {x₁ x₂ x₃ : Fin
     (hB : (α + α') * (D - 1) < B)
     (h : (α + α') * Behrend.map B x₂ = α * Behrend.map B x₁ + α' * Behrend.map B x₃) :
     x₁ = x₂ ∧ x₂ = x₃ := by
-  simp only [Behrend.sphere, mem_filter, Behrend.mem_box] at hx₁ hx₂ hx₃
-  obtain ⟨hu, hv⟩ := add_mul_digit_lt hB hx₁.1 hx₂.1 hx₃.1
-  have hk (k : Fin n) : (α + α') * x₂ k = α * x₁ k + α' * x₃ k := by
-    have huv := Behrend.map_injOn hu hv (by
-      simpa only [map_add, map_nsmul, smul_eq_mul] using h)
-    simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using congrFun huv k
-  -- the sphere step `eq_of_mul_sub_eq` with `j = α`, `i = -α'`, centred at `x₂`
-  have h₂₁ := eq_of_mul_sub_eq (x₁ := fun k => (x₂ k : ℤ)) (x₂ := fun k => (x₁ k : ℤ))
-    (x₃ := fun k => (x₃ k : ℤ)) (j := α) (i := -α') (by exact_mod_cast hα.ne') (by omega)
-    (by exact_mod_cast hx₁.2.trans hx₂.2.symm) (by exact_mod_cast hx₃.2.trans hx₂.2.symm)
-    fun k => by
-      have hkz : (((α + α') * x₂ k : ℕ) : ℤ) = ((α * x₁ k + α' * x₃ k : ℕ) : ℤ) :=
-        congrArg _ (hk k)
-      push_cast at hkz
-      linear_combination -hkz
-  have h₁₂ : x₁ = x₂ := (funext fun k => by exact_mod_cast congrFun h₂₁ k).symm
-  refine ⟨h₁₂, funext fun k => Nat.eq_of_mul_eq_mul_left hα' ?_⟩
-  have := hk k
-  rw [h₁₂, add_mul] at this
-  omega
+  -- the weighted-mean sphere step with weights `(α, α')` at `(x₁, x₃)`, centred at `x₂`
+  have h' := Behrend.eq_of_sum_mul_map_eq (a := ![α, α']) (v := ![x₁, x₃]) (w := x₂)
+    (by simp [Fin.forall_fin_two, hα, hα']) (by simpa using hB)
+    (by simp [Fin.forall_fin_two, hx₁, hx₃]) hx₂ (by simpa using h.symm)
+  exact ⟨h' 0, (h' 1).symm⟩
 
 /-- **Behrend sets with no mean relation modulo `o`.** If `L (D - 1) < B`, `D ≤ B` and
 `B ^ n ≤ o`, some `S ⊆ [0, o)` with `|S| ≥ D ^ n / (n D ^ 2)` has the following property: for
