@@ -280,9 +280,7 @@ theorem eulerClass_reindex_prod {k : ℕ} (o₁ : VectorBundleOrientation F₁ E
         (ModuleCat.uliftTensorSelfIso ℤ).hom (m + 1) (n + 1) (k + 1) h
         (o₁.eulerClass hm) (o₂.eulerClass hn) := by
   obtain rfl : k = m + 1 + n := by omega
-  -- Now `finCongr h` is a cast between definitionally equal index types.
-  have hrefl : finCongr h = Equiv.refl _ := Equiv.ext fun _ ↦ rfl
-  rw [hrefl, reindex_refl, Equiv.refl_apply]
+  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply]
   exact eulerClass_prod o₁ o₂ hm hn
 
 end Integral

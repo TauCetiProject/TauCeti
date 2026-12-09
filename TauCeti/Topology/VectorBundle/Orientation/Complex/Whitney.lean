@@ -99,18 +99,7 @@ theorem complexEulerClass_prod (hF₁ : finrank ℂ F₁ = r₁ + 1) (hF₂ : fi
     ← VectorBundleOrientation.eulerClass_reindex_prod _ _ hm hn
       (by rw [finrank_prod, hF₁, hF₂] at hF; omega) hk]
   -- The canonical orientation of the direct sum is the direct sum of the canonical orientations.
-  congr 1
-  refine VectorBundleOrientation.ext fun b ↦ ?_
-  have := VectorBundle.finiteDimensional ℂ F₁ E₁ b
-  have := VectorBundle.finiteDimensional ℂ F₂ E₂ b
-  have : Module.Finite ℝ (E₁ b) := Module.Finite.trans ℂ (E₁ b)
-  have : Module.Finite ℝ (E₂ b) := Module.Finite.trans ℂ (E₂ b)
-  rw [VectorBundleOrientation.reindex_apply, VectorBundleOrientation.reindex_apply,
-    VectorBundleOrientation.prod_apply, VectorBundleOrientation.reindex_apply,
-    VectorBundleOrientation.reindex_apply, Orientation.prod_reindex_finCongr,
-    ← VectorBundleOrientation.prod_apply (hm := finrank_real_eq_two_mul_finrank_complex)
-      (hn := finrank_real_eq_two_mul_finrank_complex),
-    VectorBundleOrientation.prod_complex, Orientation.reindex_finCongr_reindex_finCongr,
-    Orientation.reindex_finCongr_reindex_finCongr]
+  exact congrArg (VectorBundleOrientation.eulerClass · hk)
+    (VectorBundleOrientation.reindex_prod_reindex_complex _ _ _ _ _ _).symm
 
 end TauCeti
