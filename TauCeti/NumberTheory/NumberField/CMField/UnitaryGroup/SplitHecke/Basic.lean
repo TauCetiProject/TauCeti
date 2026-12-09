@@ -307,24 +307,6 @@ theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitS
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _ hv
 
-/-- **`T_{w,j}` on spherical vectors.** For a uniformizer `π` of `E_w` and
-`K = GL_n(𝒪_w)`, `T_{w,j} v` is the sum of the translates `ρ(ι_w(q η_j)) v` over representatives
-`q` of `K ⧸ (K ∩ η_j K η_j⁻¹)`, where `η_j = diag(π 1_j, 1_{n-j})`. -/
-theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
-    {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (j : ℕ)
-    (hv : v ∈ ρ.splitSphericalVectors w hw) :
-    ρ.splitHeckeOperator w hw j v =
-      ∑ᶠ q : integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n) ⧸
-          (ConjAct.toConjAct (minusculeDiag π n j) •
-            integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)).subgroupOf
-            (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)),
-        ρ (ofSplitPlace E (Fin n) w hw ((q.out : GL (Fin n) (w.adicCompletion E)) *
-          minusculeDiag π n j)) v := by
-  rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv
-  rw [splitHeckeOperator_eq hw ρ hϖ hπ, doubleCosetOperator_apply_eq_finsum _ hv]
-  simp only [MonoidHom.comp_apply]
-
 /-- On spherical vectors, `T_{w,j}` is the sum of translates over any system of left coset
 representatives for `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, where `η_j = diag(π 1_j, 1_{n-j})` and `π` is
 the image of the uniformizer `ϖ`. -/
@@ -342,6 +324,23 @@ theorem splitHeckeOperator_apply_eq_finsum_of_isCosetSystem {ϖ : w.adicCompleti
   simpa only [MonoidHom.comp_apply] using
     doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h
       ((mem_splitSphericalVectors_iff_mem_weightSpace hw).mp hv)
+
+/-- **`T_{w,j}` on spherical vectors.** For a uniformizer `π` of `E_w` and
+`K = GL_n(𝒪_w)`, `T_{w,j} v` is the sum of the translates `ρ(ι_w(q η_j)) v` over representatives
+`q` of `K ⧸ (K ∩ η_j K η_j⁻¹)`, where `η_j = diag(π 1_j, 1_{n-j})`. -/
+theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
+    {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) (j : ℕ)
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    ρ.splitHeckeOperator w hw j v =
+      ∑ᶠ q : integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n) ⧸
+          (ConjAct.toConjAct (minusculeDiag π n j) •
+            integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)).subgroupOf
+            (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)),
+        ρ (ofSplitPlace E (Fin n) w hw ((q.out : GL (Fin n) (w.adicCompletion E)) *
+          minusculeDiag π n j)) v :=
+  splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ
+    (Subgroup.isCosetSystem_out_mul _ _ _) hv
 
 /-- **`T_{w,0}` is the identity on spherical vectors.** -/
 @[simp]

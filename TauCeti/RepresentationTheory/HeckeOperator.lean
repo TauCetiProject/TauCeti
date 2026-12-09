@@ -316,9 +316,7 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   obtain ⟨e, he⟩ := (Subgroup.isCosetSystem_out_mul K K g).exists_equiv h
   rw [doubleCosetOperator_apply_eq_finsum g hv, ← finsum_comp_equiv e]
   refine finsum_congr fun q ↦ ρ.apply_eq_apply_of_quotientGroup_mk_eq ?_ (he q).symm
-  intro k
-  simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.one_apply, one_smul] using
-    mem_weightSpace.mp hv k
+  exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
 /-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]

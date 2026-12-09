@@ -46,9 +46,8 @@ noncomputable def minusculeDecompQuotientEquivParahoric
     DecompQuotient (integralGL R K (Fin n)) (integralGL R K (Fin n)) (minusculeDiag π n j) ≃
       GL (Fin n) R ⧸ parahoricSubgroup (twoBlockLabel j) (maximalIdeal R) := by
   let f := GeneralLinearGroup.map (n := Fin n) (algebraMap R K)
-  have hϖ₀ : algebraMap R K ϖ ≠ 0 := hπ ▸ π.ne_zero
   have hf : Function.Injective f := GeneralLinearGroup.map_injective
-    (TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ hϖ₀)
+    (TauCeti.IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
   let e : GL (Fin n) R ≃* integralGL R K (Fin n) := MonoidHom.ofInjective hf
   refine (TauCeti.QuotientGroup.congrOfMapEq e ?_).symm
   ext x
@@ -91,14 +90,15 @@ theorem isCosetSystem_minusculeDiag_of_parahoric
   let U := integralGL R K (Fin n)
   let d := minusculeDiag π n j
   let e := minusculeDecompQuotientEquivParahoric (n := n) hϖ hπ j
-  refine (Subgroup.isCosetSystem_congr (fun q ↦ ?_)).mpr
-    ((Subgroup.isCosetSystem_out_mul U U d).comp_equiv e.symm)
-  let y := (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).rangeRestrict (reps q)
-  have hy : (QuotientGroup.mk y : DecompQuotient U U d) = e.symm q := by
-    rw [← hreps q, minusculeDecompQuotientEquivParahoric_symm_mk]
-  have hz := conj_mem_of_mk_eq d (hy.trans (QuotientGroup.out_eq' (e.symm q)).symm)
-  apply QuotientGroup.eq.mpr
-  rw [Function.comp_apply, ← MonoidHom.coe_rangeRestrict]
-  rwa [_root_.mul_inv_rev, ← mul_assoc, mul_assoc d⁻¹]
+  let s : DecompQuotient U U d → U := fun q ↦
+    (GeneralLinearGroup.map (algebraMap R K)).rangeRestrict (reps (e q))
+  have hs (q : DecompQuotient U U d) : QuotientGroup.mk (s q) = q := by
+    dsimp only [s]
+    rw [← minusculeDecompQuotientEquivParahoric_symm_mk, hreps]
+    exact e.symm_apply_apply q
+  -- Reindex back to parahoric classes, writing the composition as a pointwise function.
+  have h : Subgroup.IsCosetSystem U U d (fun q ↦ (s (e.symm q) : GL (Fin n) K) * d) :=
+    (Subgroup.isCosetSystem_mul_of_section hs).comp_equiv e.symm
+  simpa only [s, Equiv.apply_symm_apply, MonoidHom.coe_rangeRestrict] using h
 
 end HeckeRing.GLn
