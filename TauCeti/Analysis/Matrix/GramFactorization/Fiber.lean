@@ -55,8 +55,8 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
 `c` the rows of `X` and of `Y` labelled `c` have the same Gram matrix, then a unitary matrix `U`
 whose entry `(i, j)` vanishes for `s i ≠ s j` carries `X` to `Y`. -/
-theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq [Fintype σ]
-    [DecidableEq σ] (s : n → σ) {X Y : Matrix n p 𝕜}
+theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq [DecidableEq σ]
+    (s : n → σ) {X Y : Matrix n p 𝕜}
     (h : ∀ c, (X.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
         X.submatrix (Subtype.val : {i // s i = c} → n) id =
       (Y.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
@@ -64,14 +64,19 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq [F
     ∃ U ∈ unitaryGroup n 𝕜, (∀ i j, s i ≠ s j → U i j = 0) ∧ U * X = Y := by
   -- On the rows of each label, a unitary matrix carries the rows of `X` to those of `Y`.
   choose g hg using fun c ↦ conjTranspose_mul_self_eq_iff_exists_unitary_mul.mp (h c)
-  let G (c : σ) : Matrix {i // s i = c} {i // s i = c} 𝕜 := g c
+  -- Only the finitely many labels in the range of `s` occur.
+  let G (c : Set.range s) : Matrix {i // s i = c.val} {i // s i = c.val} 𝕜 := g c.val
+  let e : n ≃ Σ c : Set.range s, {i // s i = c.val} :=
+    { toFun i := ⟨⟨s i, i, rfl⟩, i, rfl⟩
+      invFun x := x.snd.val
+      left_inv _ := rfl
+      right_inv x := Sigma.subtype_ext (Subtype.ext x.snd.prop) rfl }
   -- `U` is the block diagonal matrix of these unitary matrices.
-  let e : n ≃ Σ c, {i // s i = c} := (Equiv.sigmaFiberEquiv s).symm
   let U : Matrix n n 𝕜 := (blockDiagonal' G).submatrix e e
-  refine ⟨U, ?_, fun i j hij ↦
-    blockDiagonal'_apply_ne G (⟨i, rfl⟩ : {k // s k = s i}) (⟨j, rfl⟩ : {k // s k = s j}) hij, ?_⟩
-  · have hblock (c : σ) : (G c)ᴴ * G c = 1 :=
-      by simpa [Matrix.star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (g c).2
+  refine ⟨U, ?_, fun i j hij ↦ blockDiagonal'_apply_ne G (k := ⟨s i, i, rfl⟩)
+    (k' := ⟨s j, j, rfl⟩) ⟨i, rfl⟩ ⟨j, rfl⟩ fun h ↦ hij (congrArg Subtype.val h), ?_⟩
+  · have hblock (c : Set.range s) : (G c)ᴴ * G c = 1 :=
+      by simpa [Matrix.star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (g c.val).prop
     rw [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_submatrix,
       blockDiagonal'_conjTranspose, submatrix_mul_equiv, ← blockDiagonal'_mul]
     simp only [hblock]
@@ -80,11 +85,12 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_mul_self_submatrix_eq [F
     -- Row `i` of `U * X` is row `i` of the product of the block of label `s i` with the rows of
     -- that label.
     calc (U * X) i k
-        = ∑ j : Σ c, {i // s i = c}, blockDiagonal' G ⟨s i, ⟨i, rfl⟩⟩ j * X j.2 k :=
+        = ∑ j : Σ c : Set.range s, {i // s i = c.val},
+            blockDiagonal' G ⟨⟨s i, i, rfl⟩, ⟨i, rfl⟩⟩ j * X j.snd k :=
           Fintype.sum_equiv e _ _ fun _ ↦ rfl
-      _ = (G (s i) * X.submatrix (Subtype.val : {j // s j = s i} → n) id)
+      _ = (G ⟨s i, i, rfl⟩ * X.submatrix (Subtype.val : {j // s j = s i} → n) id)
             (⟨i, rfl⟩ : {j // s j = s i}) k := by
-          rw [Fintype.sum_sigma, Finset.sum_eq_single (s i)]
+          rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨s i, i, rfl⟩]
           · simp [Matrix.mul_apply, blockDiagonal'_apply_eq]
           · exact fun c _ hc ↦ by simp [blockDiagonal'_apply_ne G _ _ hc.symm]
           · exact fun h ↦ absurd (Finset.mem_univ _) h
