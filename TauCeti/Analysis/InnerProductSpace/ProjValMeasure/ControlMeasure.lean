@@ -19,8 +19,8 @@ A separable Hilbert space supplies such a family without a nontriviality assumpt
 
 ## References
 
-* G. Teschl, *Mathematical Methods in Quantum Mechanics*, AMS, 2009, Section 3.1,
-  for diagonal spectral measures and spectral null sets.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, first edition, AMS, 2009,
+  Section 3.3, Lemma 3.16, for maximal spectral measures of self-adjoint operators.
 -/
 
 public noncomputable section
