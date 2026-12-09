@@ -171,6 +171,16 @@ theorem localPrimeSumTotal_nonneg (p : ℕ) : 0 ≤ localPrimeSumTotal d A κ ne
   simp only [localPrimeSumTotal_def, placeLocalPrimeSum_eq_zero_of_legendreSym_eq_one d hp,
     sum_const_zero]
 
+/-- If the caps are nonnegative and each is at least `1 / (A + 1)` times every other, the total
+`S_p` needs no cutoff: it is the sum over the places `σ` of the local sums without cutoff at the
+order `κ σ`. -/
+theorem localPrimeSumTotal_eq_sum_localPrimeSum (hκ₀ : ∀ σ, 0 ≤ κ σ)
+    (hκ : ∀ σ τ, κ σ / (A + 1) ≤ κ τ) (p : ℕ) :
+    localPrimeSumTotal d A κ next p =
+      ∑ σ, localPrimeSum d p (fun n ↦ max (κ σ / n - κ (next n σ)) 0) := by
+  rw [localPrimeSumTotal_def]
+  exact sum_congr rfl fun σ _ ↦ placeLocalPrimeSum_eq_localPrimeSum d (hκ₀ σ) (hκ σ) p
+
 /-- The gain at `p` for `m` lifts, each with an order-`a` row at every place in `S` and `k`
 direction rows of order `κ σ` at every `σ`. Each row uses `placeLocalPrimeSum`: the positive
 parts on powers up to `A` carry the Legendre half-weight `(1 - χ(p^e)) / 2`. -/

@@ -61,7 +61,8 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
 * `DirichletCharacter.changeLevel_natCast_of_coprime`: changing the level preserves the values
   at naturals prime to the new level, and
   `DirichletCharacter.changeLevel_ringHomComp_intCast_apply`: the value of a lifted integer-valued
-  character at an integer prime to the new level.
+  character at an integer prime to the new level, and
+  `DirichletCharacter.changeLevel_ringHomComp_pow_intCast_apply`: the same for its powers.
 * `DirichletCharacter.changeLevel_natCast`: the raised character is `χ` at the naturals prime to
   the new level and `0` at the others, and
   `DirichletCharacter.changeLevel_natCast_eq_ite_coprime_div`: the same with the coprimality to
@@ -525,6 +526,14 @@ theorem changeLevel_ringHomComp_intCast_apply {R : Type*} [CommRing R] {d N : �
     (ψ : DirichletCharacter ℤ d) {n : ℤ} (hn : IsCoprime n N) :
     changeLevel h (ψ.ringHomComp (Int.castRingHom R)) n = ψ n := by
   rw [changeLevel_eq_cast_of_dvd' _ h hn, MulChar.ringHomComp_apply, eq_intCast]
+
+/-- The powers of a lifted integer-valued character at an integer coprime to the level: the
+value of the `m`-th power is the `m`-th power of the original value. -/
+theorem changeLevel_ringHomComp_pow_intCast_apply {R : Type*} [CommRing R] {d N : ℕ}
+    (h : d ∣ N) (ψ : DirichletCharacter ℤ d) (m : ℕ) {n : ℤ} (hn : IsCoprime n N) :
+    (changeLevel h (ψ.ringHomComp (Int.castRingHom R)) ^ m) n = (ψ n : R) ^ m := by
+  rw [← ZMod.coe_unitOfIsCoprime _ hn, MulChar.pow_apply_coe, ZMod.coe_unitOfIsCoprime,
+    changeLevel_ringHomComp_intCast_apply h ψ hn]
 
 /-- Two Dirichlet characters of equal levels that agree at the integers prime to the level agree
 at every integer, since both vanish at the others. The levels are equal natural numbers, not

@@ -52,7 +52,10 @@ integration-by-parts arguments:
 * `ContinuousLinearMap.norm_holder_le`: Hölder's inequality `‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖` for a
   bilinear map `B` with `‖B x y‖ ≤ ‖x‖ * ‖y‖`.
 * `TauCeti.enorm_integral_smul_le`: Hölder's inequality `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for the
-  Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars.
+  Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars, and
+  `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
+  for a field `f` of continuous linear maps, which bounds the integral pairing of dual-valued with
+  vector-valued functions.
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
@@ -489,6 +492,24 @@ theorem enorm_integral_smul_le {α 𝕜 F : Type*} [MeasurableSpace α]
       simpa using eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (· • ·) 1
         continuous_smul.comp_aestronglyMeasurable₂
         (.of_forall fun _ => by simpa using eNorm_smul_le) zero_lt_one
+
+/-- **Hölder's inequality** for the Bochner integral of a pointwise evaluation:
+`‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ` for a field `f` of continuous linear maps
+and Hölder conjugate exponents `p` and `q`, with extended norms, so that either seminorm may be
+infinite. For `W = 𝕜` this bounds the integral pairing of `X⋆`-valued functions with
+`X`-valued functions. -/
+theorem enorm_integral_clm_apply_le {α 𝕜 V W : Type*} [MeasurableSpace α]
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] [NormedSpace ℝ W] {μ : Measure α} {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {f : α → V →L[𝕜] W} {g : α → V} :
+    ‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+  calc ‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm (fun x => f x (g x)) 1 μ :=
+      (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
+    _ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+      simpa using eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos
+        (fun (A : V →L[𝕜] W) (v : V) => A v) 1
+        isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂
+        (.of_forall fun x => by simpa using (f x).le_opENorm (g x)) zero_lt_one
 
 /-- Against an integrable weight `ψ`, the products `a • b` and `f • g` of bounded functions differ
 by at most `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`, from
