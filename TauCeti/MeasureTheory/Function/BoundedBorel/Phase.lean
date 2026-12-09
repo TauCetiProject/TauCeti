@@ -26,9 +26,7 @@ variable {X : Type*} [MeasurableSpace X]
 def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
   ofFunction (fun x => NormedSpace.normalize (f x))
     (TauCeti.measurable_normalize.comp hf)
-    ⟨1, zero_le_one, fun x => by
-      rw [NormedSpace.norm_normalize_eq_ite]
-      split <;> norm_num⟩
+    ⟨1, zero_le_one, fun x => NormedSpace.norm_normalize_le_one _⟩
 
 /-- Coercing the phase constructor gives the original normalization function. -/
 theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
@@ -51,8 +49,7 @@ theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
 theorem norm_phase_le_one {f : X → ℂ} (hf : Measurable f) : ‖phase hf‖ ≤ 1 := by
   apply (norm_le zero_le_one).2
   intro x
-  rw [norm_phase_apply]
-  split <;> norm_num
+  simpa only [coe_phase] using NormedSpace.norm_normalize_le_one (f x)
 
 /-- Multiplying the phase by the complex-valued modulus recovers the function. -/
 theorem phase_mul_norm {f : X → ℂ} (hf : Measurable f) :

@@ -96,6 +96,11 @@ theorem _root_.NormedSpace.norm_normalize_eq_ite (x : E) :
     ‖normalize x‖ = if x = 0 then 0 else 1 := by
   by_cases hx : x = 0 <;> simp [hx]
 
+/-- Normalization has norm at most one, including at zero. -/
+theorem _root_.NormedSpace.norm_normalize_le_one (x : E) : ‖normalize x‖ ≤ 1 := by
+  rw [norm_normalize_eq_ite]
+  split <;> norm_num
+
 /-- Normalizing `y` at most doubles its distance to a unit vector `x`. This includes `y = 0`,
 whose normalization is `0`. -/
 theorem _root_.NormedSpace.dist_normalize_le_two_mul_dist {x : E} (hx : ‖x‖ = 1) (y : E) :
