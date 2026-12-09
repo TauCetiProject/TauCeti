@@ -46,8 +46,8 @@ with `ℝ^f` the Minkowski space of `E⁺`
 
 ## Main declarations
 
-* `TauCeti.selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff`,
-  `TauCeti.exists_sub_selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual`: `E⁺ ∩ 𝔡` is the
+* `TauCeti.selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual_iff`,
+  `TauCeti.exists_sub_selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual`: `E⁺ ∩ 𝔡` is the
   inverse different of `E⁺`, and `E⁺ + 𝔡 = 𝔸_f⁺`.
 * `TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele`,
   `TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top`: the
@@ -85,7 +85,7 @@ local notation3 "E⁺" => maximalRealSubfield E
 /-- **`E⁺` meets the dual lattice in its inverse different.** If `E` has an algebraic integer `c`
 with `c + conj c = 1`, an element `a` of `E⁺` lies in `𝔡 = {z ∈ 𝔸_f⁺ : ψ_f(zÔ) = 1}` exactly when
 it lies in the inverse different `𝔇_{E⁺}⁻¹` of `E⁺`. -/
-theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
+theorem selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual_iff {c : E}
     (hc_int : IsIntegral ℤ c) (hc : c + star c = 1) (a : E⁺) :
     (selfAdjointAdeleEmbedding E a).2 ∈ selfAdjointFiniteAdeleDual E ↔
       a ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E⁺)⁰ E⁺) := by
@@ -118,7 +118,7 @@ theorem selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff {c : E}
 
 /-- **`E⁺ + 𝔡 = 𝔸_f⁺`.** Every self-adjoint finite adele `z` of a CM field lies in the dual
 lattice `𝔡` up to an element of `E⁺`. -/
-theorem exists_sub_selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual
+theorem exists_sub_selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual
     (z : selfAdjoint 𝔸ᶠ[E]) :
     ∃ a : E⁺, z - (selfAdjointAdeleEmbedding E a).2 ∈ selfAdjointFiniteAdeleDual E := by
   -- with `x ∈ E` and `x - z/2 ∈ Ô`, take `a = x + conj x`, so `a - z = (x - z/2) + conj (x - z/2)`
@@ -159,8 +159,8 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele {c : E} (hc_int : IsInteg
   obtain ⟨e, he, h_emb⟩ := exists_measurePreserving_mixedSpace_maximalRealSubfield (E := E)
   obtain ⟨Ω, hΩ, h_bdd, h_vol, h_unique⟩ := mixedEmbedding.exists_existsUnique_add_mem_prod
     (selfAdjointAdeleEmbedding E) (selfAdjointFiniteAdeleDual E) J
-    (selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff hc_int hc)
-    exists_sub_selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual e he
+    (selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual_iff hc_int hc)
+    exists_sub_selfAdjointAdeleEmbedding_snd_mem_selfAdjointFiniteAdeleDual e he
     (fun a ↦ (h_emb a).trans (funext fun v ↦ (selfAdjointAdeleEmbedding_fst a v).symm))
   let s : E⁺ ≃+ (selfAdjointAdeleEmbedding E).range :=
     (selfAdjointAdeleEmbedding E).ofInjective selfAdjointAdeleEmbedding_injective
