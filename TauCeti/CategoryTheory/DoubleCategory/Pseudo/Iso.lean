@@ -1082,6 +1082,14 @@ theorem rightUnitor_looseComp {a b c : D} (m : Loose a b) (n : Loose b c) :
         (Category.id_comp _) (Category.id_comp _) := by
   rw [← associatorInv_vcomp_rightUnitor, ← Globular.vcomp_assoc, associator_vcomp_inv, id_vcomp]
 
+/-- The inverse left unitor on a loose composite factors through right whiskering of the inverse
+left unitor and the associator. -/
+theorem leftUnitorInv_looseComp {a b c : D} (m : Loose a b) (n : Loose b c) :
+    leftUnitorInv (m ⊙ n) =
+      vcomp (hcomp (leftUnitorInv m) (cellId n)) (associator (looseId a) m n)
+        (Category.id_comp _) (Category.id_comp _) := by
+  rw [← leftUnitorInv_vcomp_associatorInv, Globular.vcomp_assoc, associatorInv_vcomp, vcomp_id]
+
 /-- The left unitor on a loose composite factors through the inverse associator and right
 whiskering of the left unitor. -/
 theorem leftUnitor_looseComp {a b c : D} (m : Loose a b) (n : Loose b c) :

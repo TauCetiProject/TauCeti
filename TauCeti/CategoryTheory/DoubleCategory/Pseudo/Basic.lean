@@ -729,7 +729,7 @@ namespace PseudoDoubleCategory
 
 /-- Interchange of a tight composite on the left (whose bottom cell has identity right frame)
 with a single cell on the right. -/
-theorem hcomp_vcomp_idRight {a b c a' b' c' a'' : D}
+theorem hcomp_vcomp_eq_vcomp_hcomp_cellId {a b c a' b' c' a'' : D}
     {m₁ : Loose a b} {m₂ : Loose a' b'} {m₃ : Loose a'' b'} {n : Loose b c} {n' : Loose b' c'}
     {f : a ⟶ a'} {f' : a' ⟶ a''} {g : b ⟶ b'} {h : c ⟶ c'} {ff' : a ⟶ a''}
     (α : Cell m₁ m₂ f g) (α' : Cell m₂ m₃ f' (𝟙 b')) (β : Cell n n' g h)
@@ -742,7 +742,7 @@ theorem hcomp_vcomp_idRight {a b c a' b' c' a'' : D}
 
 /-- Interchange of a tight composite on the left (whose top cell has identity right frame)
 with a single cell on the right. -/
-theorem hcomp_vcomp_idLeft {a b c a' a'' b'' c' : D}
+theorem hcomp_vcomp_eq_hcomp_cellId_vcomp {a b c a' a'' b'' c' : D}
     {m₁ : Loose a b} {m₂ : Loose a' b} {m₃ : Loose a'' b''} {n : Loose b c} {n' : Loose b'' c'}
     {f : a ⟶ a'} {f' : a' ⟶ a''} {g : b ⟶ b''} {h : c ⟶ c'} {ff' : a ⟶ a''}
     (α : Cell m₁ m₂ f (𝟙 b)) (α' : Cell m₂ m₃ f' g) (β : Cell n n' g h)
@@ -755,7 +755,7 @@ theorem hcomp_vcomp_idLeft {a b c a' a'' b'' c' : D}
 
 /-- Interchange of a single cell on the left with a tight composite on the right (whose bottom
 cell has identity left frame). -/
-theorem hcomp_idRight_vcomp {a b c a' b' c' c'' : D}
+theorem hcomp_vcomp_eq_vcomp_cellId_hcomp {a b c a' b' c' c'' : D}
     {m : Loose a b} {m' : Loose a' b'} {n₁ : Loose b c} {n₂ : Loose b' c'} {n₃ : Loose b' c''}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {h' : c' ⟶ c''} {hh' : c ⟶ c''}
     (α : Cell m m' f g) (β : Cell n₁ n₂ g h) (β' : Cell n₂ n₃ (𝟙 b') h')
@@ -768,7 +768,7 @@ theorem hcomp_idRight_vcomp {a b c a' b' c' c'' : D}
 
 /-- Interchange of a single cell on the left with a tight composite on the right (whose top cell
 has identity left frame). -/
-theorem hcomp_idLeft_vcomp {a b c a' b' c' c'' : D}
+theorem hcomp_vcomp_eq_cellId_hcomp_vcomp {a b c a' b' c' c'' : D}
     {m : Loose a b} {m' : Loose a' b'} {n₁ : Loose b c} {n₂ : Loose b c'} {n₃ : Loose b' c''}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {h' : c' ⟶ c''} {hh' : c ⟶ c''}
     (α : Cell m m' f g) (β : Cell n₁ n₂ (𝟙 b) h) (β' : Cell n₂ n₃ g h')
