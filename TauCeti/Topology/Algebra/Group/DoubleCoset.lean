@@ -29,8 +29,8 @@ open Function Set
 namespace QuotientGroup
 
 /-- For a compact open subgroup `K` of a topological group and `g ∈ G`, the indicator of the double
-coset `K g K` is supported on finitely many left cosets of `K`. This is the finiteness input for the
-double coset operator `[K g K]` (`Representation.doubleCosetOperator_apply_mem_weightSpace`). -/
+coset `K g K` is supported on finitely many left cosets of `K`, so the double coset operator
+`[K g K]` (`Representation.doubleCosetOperator`) is a finite sum. -/
 theorem finite_support_indicator_doubleCoset {A G : Type*} [Zero A] [One A] [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] {K : Subgroup G}
     (hK_open : IsOpen (K : Set G)) (hK : IsCompact (K : Set G)) (g : G) :

@@ -25,8 +25,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
 * `Subgroup.ncard_image_mk_of_le`: for `W' ≤ W`, a union of left cosets of `W` meets `[W : W']`
   times as many left cosets of `W'` as of `W`.
 * `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
-* `QuotientGroup.finite_support_indicator_of_le`: so the indicator of a subgroup `K' ≥ K` of finite
-  index is supported on finitely many left cosets of `K`.
+* `QuotientGroup.finite_support_indicator_of_isFiniteRelIndex`: if `K ∩ K'` has finite index in
+  `K'`, the indicator of `K'` is supported on finitely many left cosets of `K`.
 -/
 
 public section
@@ -88,12 +88,15 @@ namespace QuotientGroup
 
 variable {A G : Type*} [Zero A] [One A] [Group G] {K K' : Subgroup G}
 
-/-- The indicator of a subgroup `K'` containing `K` with finite index is supported on finitely
-many left cosets of `K`. -/
-theorem finite_support_indicator_of_le (hKK' : K ≤ K') [K.IsFiniteRelIndex K'] :
-    (Function.support fun q : G ⧸ K ↦ (K' : Set G).indicator (1 : G → A) q.out).Finite :=
-  (Set.finite_of_ncard_ne_zero (s := ((↑) : G → G ⧸ K) '' K')
-    (by rw [Subgroup.ncard_image_mk_eq_relIndex hKK']; exact Subgroup.relIndex_ne_zero)).subset
-    fun q hq ↦ ⟨q.out, Set.mem_of_indicator_ne_zero hq, q.out_eq'⟩
+/-- If `K ∩ K'` has finite index in `K'`, the indicator of `K'` is supported on finitely many left
+cosets of `K`: a left coset of `K` meeting `K'` is the image of a left coset of `K ∩ K'` in `K'`. -/
+theorem finite_support_indicator_of_isFiniteRelIndex [K.IsFiniteRelIndex K'] :
+    (Function.support fun q : G ⧸ K ↦ (K' : Set G).indicator (1 : G → A) q.out).Finite := by
+  refine (Set.finite_range fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K)).subset
+    fun q hq ↦ ⟨QuotientGroup.mk ⟨q.out, Set.mem_of_indicator_ne_zero hq⟩, ?_⟩
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf K')
+    ⟨q.out, Set.mem_of_indicator_ne_zero hq⟩
+  simp only [hh, Subgroup.coe_mul, QuotientGroup.mk_mul_of_mem _
+    (Subgroup.mem_subgroupOf.mp h.property), QuotientGroup.out_eq']
 
 end QuotientGroup

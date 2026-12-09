@@ -7,13 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
-public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
 # Hecke operators of a representation
@@ -32,19 +29,18 @@ translate of the operator (`Representation.heckeOperator_apply_comp_inv_mul`), o
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), and the operator of a
 `K`-bi-invariant function preserves `W^K`
 (`Representation.heckeOperator_apply_mem_weightSpace`).
-For `K` compact and open, the indicator of a double coset `K g K` lives on finitely many cosets
-(`QuotientGroup.finite_support_indicator_doubleCoset`), and its operator, the double coset
-operator `[K g K]`, preserves `W^K`
-(`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is the sum of
-the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
+The double coset operator `[K g K]`, the operator of the indicator of `K g K`, preserves `W^K`
+(`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K` it is the sum of the
+translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
 (`Representation.doubleCosetOperator_apply_eq_finsum`), and it is `0` if there are infinitely many
-of them (`Representation.doubleCosetOperator_eq_zero_of_relIndex_eq_zero`). On `W^K` the operator
-of the indicator of a subgroup `K' ⊇ K` of finite index is the sum `∑_{h ∈ K' / K} ρ(h)`
-(`Representation.heckeOperator_indicator_apply`). Composing two double coset operators is the
-operator of the convolution of their indicators, read off a coset system of the first double coset
-(`Representation.doubleCosetOperator_doubleCosetOperator_apply`). For a `ρ`-invariant sesquilinear
-form `B`, `[K g K]` and `[K g⁻¹ K]` are adjoint on `W^K` when `K g K` and `K g⁻¹ K` consist of the
-same number of left cosets of `K` (`Representation.sesqForm_doubleCosetOperator_left_eq_right_inv`).
+of them (`Representation.doubleCosetOperator_eq_zero_of_relIndex_eq_zero`); when `K` is compact
+and open there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). On `W^K`
+the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
+`∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
+operators is the operator of the convolution of their indicators, read off a coset system of the
+first double coset (`Representation.doubleCosetOperator_doubleCosetOperator_apply`). The pairing
+of `[K g K]` with a `ρ`-invariant sesquilinear form is in
+`TauCeti.RepresentationTheory.HeckeOperator.Adjoint`.
 
 ## Main definitions
 
@@ -208,144 +204,19 @@ private theorem indicator_doubleCoset_mul_right (g x : G) {k : G} (hk : k ∈ K)
   classical
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff_right hk]
 
+/-- The indicator of `K g K` is left `K`-invariant. -/
+private theorem indicator_doubleCoset_mul_left (g : G) (k : K) (x : G) :
+    (1 : K →* A) k * (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) (k * x) =
+      (DoubleCoset.doubleCoset g K K).indicator 1 x := by
+  classical
+  simp only [MonoidHom.one_apply, one_mul, Set.indicator_apply, Pi.one_apply,
+    DoubleCoset.mul_mem_doubleCoset_iff k.property]
+
 open Pointwise in
-/-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
-representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`: the cosets `q g K` are the distinct cosets making up
-`K g K`. When `K ∩ g K g⁻¹` has infinite index in `K` both sides are `0`. -/
-theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.doubleCosetOperator K g v =
-      ∑ᶠ q : K ⧸ (ConjAct.toConjAct g • K).subgroupOf K, ρ ((q.out : G) * g) v := by
-  classical
-  -- the elements `q g` form the canonical coset system of `K g K`
-  have h := Subgroup.isCosetSystem_out_mul K K g
-  have hright (x k : G) (hk : k ∈ K) := indicator_doubleCoset_mul_right (A := A) g x hk
-  -- every `q g` lies in `K g K`, where the indicator is `1`
-  have hterm (q : K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) :
-      (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) ((q.out : G) * g) = 1 := by
-    rw [Set.indicator_of_mem (h.mem_doubleCoset q), Pi.one_apply]
-  cases finite_or_infinite (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) with
-  | inl hfin =>
-    have := Fintype.ofFinite (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K)
-    rw [doubleCosetOperator_def, heckeOperator_apply_eq_sum hright hv (s := Finset.univ)
-      h.injective.injOn fun x hx ↦ ?_, finsum_eq_sum_of_fintype]
-    · simp only [hterm, one_smul]
-    -- every coset in `K g K` is some `q g K`
-    obtain ⟨q, hq⟩ := (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 h).2.ge
-      ⟨x, Set.mem_of_indicator_ne_zero hx, rfl⟩
-    exact ⟨q, Finset.mem_univ q, hq⟩
-  | inr hinf =>
-    -- for `v ≠ 0` both sums have infinitely many nonzero terms, as each `ρ(x)` is injective
-    rcases eq_or_ne v 0 with rfl | hv0
-    · simp
-    have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
-    rw [finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _),
-      doubleCosetOperator_def, heckeOperator_def,
-      finsum_of_infinite_support ((Set.infinite_range_of_injective h.injective).mono ?_),
-      LinearMap.zero_apply]
-    rintro _ ⟨q, rfl⟩
-    rw [Function.mem_support, QuotientGroup.apply_out_mk hright, hterm, one_smul]
-    exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
-
-/-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
-theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]
-    (hK_open : IsOpen (K : Set G)) (hK : IsCompact (K : Set G)) (g : G)
-    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.doubleCosetOperator K g v ∈ weightSpace (ρ.comp K.subtype) 1 := by
-  -- the indicator of `K g K` is invariant on both sides under `K`
-  have h_right (x k : G) (hk : k ∈ K) := indicator_doubleCoset_mul_right (A := A) g x hk
-  have h_left (k : K) (x : G) :
-      (1 : K →* A) k * (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) (k * x) =
-        (DoubleCoset.doubleCoset g K K).indicator 1 x := by
-    rw [MonoidHom.one_apply, one_mul]
-    classical
-    simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff k.property]
-  exact heckeOperator_apply_mem_weightSpace h_right
-    (QuotientGroup.finite_support_indicator_doubleCoset hK_open hK g) h_left hv
-
-/-! ### Hecke operators of subgroups -/
-
-/-- On `K`-invariant vectors, the Hecke operator of the indicator of `K` is the identity. -/
-theorem heckeOperator_indicator_self_apply (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.heckeOperator K ((K : Set G).indicator 1) v = v := by
-  classical
-  rw [heckeOperator_apply_eq_sum (s := {()}) (r := fun _ ↦ 1) (fun g k hk ↦ ?_) hv
-    (fun a _ b _ _ ↦ Subsingleton.elim a b) fun g hg ↦ ⟨(), Finset.mem_singleton_self _, ?_⟩]
-  · simp
-  · simp only [Set.indicator_apply, SetLike.mem_coe, mul_mem_cancel_right hk, Pi.one_apply]
-  · exact QuotientGroup.eq.mpr (by simpa using Set.mem_of_indicator_ne_zero hg)
-
-/-- On `K`-invariant vectors, the Hecke operator of the indicator of a subgroup `K'` containing
-`K` with finite index is the sum `∑_{q ∈ K' ⧸ K} ρ(q) v` over the cosets of `K` in `K'`. -/
-theorem heckeOperator_indicator_apply {K' : Subgroup G} (hKK' : K ≤ K') [K.IsFiniteRelIndex K']
-    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.heckeOperator K ((K' : Set G).indicator 1) v = ∑ᶠ q : K' ⧸ K.subgroupOf K', ρ q.out v := by
-  classical
-  have := Fintype.ofFinite (K' ⧸ K.subgroupOf K')
-  rw [finsum_eq_sum_of_fintype, heckeOperator_apply_eq_sum (s := Finset.univ)
-    (r := fun q : K' ⧸ K.subgroupOf K' ↦ (q.out : G)) (fun g k hk ↦ ?_) hv
-    (fun q _ q' _ h ↦ ?_) fun g hg ↦ ?_]
-  · simp
-  · simp only [Set.indicator_apply, SetLike.mem_coe, mul_mem_cancel_right (hKK' hk), Pi.one_apply]
-  · rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q', QuotientGroup.eq,
-      Subgroup.mem_subgroupOf]
-    simpa using QuotientGroup.eq.mp h
-  · -- the representative of the coset of `g` in `K'` differs from `g` by an element of `K`
-    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf K')
-      ⟨g, Set.mem_of_indicator_ne_zero hg⟩
-    refine ⟨QuotientGroup.mk ⟨g, Set.mem_of_indicator_ne_zero hg⟩, Finset.mem_univ _,
-      QuotientGroup.eq.mpr ?_⟩
-    simpa [hh] using K.inv_mem (Subgroup.mem_subgroupOf.mp h.property)
-
-/-! ### Products of double coset operators -/
-
-open scoped Pointwise in
-/-- **Composing double coset operators.** Let `r` name the left cosets of `K` in `K g K` (a finite
-coset system) and let `K ∩ g' K g'⁻¹` have finite index in `K`. On `K`-invariant vectors,
-`[K g K] [K g' K]` is the Hecke operator of `x ↦ ∑_c 1_{K g' K}((r c)⁻¹ x)`, the convolution of the
-indicators of `K g K` and `K g' K`. -/
-theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
-    [(ConjAct.toConjAct g' • K).IsFiniteRelIndex K] {κ : Type*} [Fintype κ] {r : κ → G}
-    (hr : Subgroup.IsCosetSystem K K g r) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
-      ρ.heckeOperator K (fun x ↦ ∑ c, (DoubleCoset.doubleCoset g' K K).indicator 1
-        ((r c)⁻¹ * x)) v := by
-  classical
-  set f : G → A := (DoubleCoset.doubleCoset g' (K : Set G) K).indicator 1
-  have hf (x k : G) (hk : k ∈ K) : f (x * k) = f x := indicator_doubleCoset_mul_right g' x hk
-  have hf_left (k : K) (x : G) : (1 : K →* A) k * f (k * x) = f x := by
-    simp only [f, MonoidHom.one_apply, one_mul, Set.indicator_apply, Pi.one_apply,
-      DoubleCoset.mul_mem_doubleCoset_iff k.property]
-  have hf_fin := QuotientGroup.finite_support_indicator_doubleCoset_of_isFiniteRelIndex
-    (A := A) (K := K) g'
-  have hTv : ρ.doubleCosetOperator K g' v ∈ weightSpace (ρ.comp K.subtype) 1 := by
-    rw [doubleCosetOperator_def]
-    exact heckeOperator_apply_mem_weightSpace hf hf_fin hf_left hv
-  -- expand `[K g K]` over `r`, then each translate of `[K g' K] v` as the operator of a translate
-  have h := heckeOperator_sum (ρ := ρ) (K := K) Finset.univ (fun _ ↦ 1)
-    (fun c x ↦ f ((r c)⁻¹ * x)) fun c _ ↦ QuotientGroup.finite_support_comp_inv_mul hf hf_fin _
-  simp only [one_mul, one_smul] at h
-  rw [doubleCosetOperator_def ρ K g, heckeOperator_apply_eq_sum (s := Finset.univ) (r := r)
-    (fun x k hk ↦ ?_) hTv hr.injective.injOn fun x hx ↦ ?_, h, LinearMap.sum_apply]
-  · refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [Set.indicator_of_mem (hr.mem_doubleCoset c), Pi.one_apply, one_smul,
-      doubleCosetOperator_def, heckeOperator_apply_comp_inv_mul hf hf_fin hv]
-  · exact indicator_doubleCoset_mul_right g x hk
-  · obtain ⟨c, hc⟩ := Set.mem_iUnion.mp
-      (hr.doubleCoset_subset_iUnion (Set.mem_of_indicator_ne_zero hx))
-    exact ⟨c, Finset.mem_univ c, QuotientGroup.eq.mpr ((mem_leftCoset_iff _).mp hc)⟩
-
-/-! ### Double coset operators of infinite degree, and invariant sesquilinear forms -/
-
-section InvariantForm
-
-open scoped Pointwise
-
-variable {g : G}
-
 /-- **A double coset of infinite degree.** If `K g K` contains infinitely many left cosets of `K`,
 that is `[K : K ∩ g K g⁻¹]` is infinite, the double coset operator `[K g K]` is `0`, the value of
 the sum `∑_{q K ⊆ K g K} ρ(q)` with infinitely many nonzero terms. -/
-theorem doubleCosetOperator_eq_zero_of_relIndex_eq_zero
+theorem doubleCosetOperator_eq_zero_of_relIndex_eq_zero {g : G}
     (h : (ConjAct.toConjAct g • K).relIndex K = 0) : ρ.doubleCosetOperator K g = 0 := by
   classical
   rcases subsingleton_or_nontrivial W with hW | hW
@@ -368,62 +239,150 @@ theorem doubleCosetOperator_eq_zero_of_relIndex_eq_zero
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   exact hw (by simpa [h0] using (ρ.inv_self_apply q.out w).symm)
 
-variable [StarRing A] {B : W →ₗ⋆[A] W →ₗ[A] A}
+open Pointwise in
+/-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
+representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`: the cosets `q g K` are the distinct cosets making up
+`K g K`. When `K ∩ g K g⁻¹` has infinite index in `K` both sides are `0`. -/
+theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v =
+      ∑ᶠ q : K ⧸ (ConjAct.toConjAct g • K).subgroupOf K, ρ ((q.out : G) * g) v := by
+  classical
+  -- the elements `q g` form the canonical coset system of `K g K`
+  have h := Subgroup.isCosetSystem_out_mul K K g
+  have hright (x k : G) (hk : k ∈ K) := indicator_doubleCoset_mul_right (A := A) g x hk
+  cases finite_or_infinite (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) with
+  | inl hfin =>
+    have := Fintype.ofFinite (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K)
+    rw [doubleCosetOperator_def, heckeOperator_apply_eq_sum hright hv (s := Finset.univ)
+      h.injective.injOn fun x hx ↦ ?_, finsum_eq_sum_of_fintype]
+    · -- every `q g` lies in `K g K`, where the indicator is `1`
+      simp only [Set.indicator_of_mem (h.mem_doubleCoset _), Pi.one_apply, one_smul]
+    -- every coset in `K g K` is some `q g K`
+    obtain ⟨q, hq⟩ := (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 h).2.ge
+      ⟨x, Set.mem_of_indicator_ne_zero hx, rfl⟩
+    exact ⟨q, Finset.mem_univ q, hq⟩
+  | inr hinf =>
+    -- for `v ≠ 0` the sum has infinitely many nonzero terms, as each `ρ(x)` is injective
+    rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero
+      (Subgroup.index_eq_zero_iff_infinite.mpr hinf),
+      LinearMap.zero_apply]
+    rcases eq_or_ne v 0 with rfl | hv0
+    · simp
+    have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
+    exact (finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _)).symm
 
-/-- For a `ρ`-invariant sesquilinear form `B` and `K`-invariant vectors `x`, `y`, pairing the
-double coset operator `[K g K]` in the first variable:
-`B ([K g K] x) y = [K : K ∩ g K g⁻¹] • B (g x) y`. -/
-theorem sesqForm_doubleCosetOperator_left (hB : ρ.IsInvariantSesqForm B) {x y : W}
-    (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
-    B (ρ.doubleCosetOperator K g x) y = (ConjAct.toConjAct g • K).relIndex K • B (ρ g x) y := by
-  by_cases hfin : (ConjAct.toConjAct g • K).relIndex K = 0
-  · simp [ρ.doubleCosetOperator_eq_zero_of_relIndex_eq_zero hfin, hfin]
-  have hcard := (Subgroup.isCosetSystem_out_mul K K g).natCard_eq_relIndex
-  have : Finite (DoubleCoset.DecompQuotient K K g) := Nat.finite_of_card_ne_zero (hcard ▸ hfin)
-  have := Fintype.ofFinite (DoubleCoset.DecompQuotient K K g)
-  have hyK (k : G) (hk : k ∈ K) : ρ k y = y := by simpa using mem_weightSpace.1 hy ⟨k, hk⟩
-  rw [doubleCosetOperator_apply_eq_finsum g hx, finsum_eq_sum_of_fintype, map_sum,
-    LinearMap.sum_apply, ← hcard, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    ← Finset.sum_const]
-  -- move the representative `q ∈ K` across `B`
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  calc B (ρ (q.out * g) x) y = B (ρ q.out (ρ g x)) (ρ q.out (ρ (q.out : G)⁻¹ y)) := by
-        rw [map_mul, mul_apply_eq_comp, self_inv_apply]
-    _ = B (ρ g x) y := by rw [hB.apply, hyK _ (K.inv_mem q.out.property)]
+open Pointwise in
+/-- The double coset operator `[K g K]` preserves `W^K`. If `[K : K ∩ g K g⁻¹]` is infinite the
+operator is `0`; otherwise the indicator of `K g K` is `K`-bi-invariant and supported on finitely
+many left cosets of `K`, for instance when `K` is compact and open. -/
+theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v ∈ weightSpace (ρ.comp K.subtype) 1 := by
+  by_cases h : (ConjAct.toConjAct g • K).relIndex K = 0
+  · rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero h, LinearMap.zero_apply]
+    exact Submodule.zero_mem _
+  have : (ConjAct.toConjAct g • K).IsFiniteRelIndex K := ⟨h⟩
+  exact heckeOperator_apply_mem_weightSpace (fun x _ hk ↦ indicator_doubleCoset_mul_right g x hk)
+    (QuotientGroup.finite_support_indicator_doubleCoset_of_isFiniteRelIndex g)
+    (indicator_doubleCoset_mul_left g) hv
 
-/-- For a `ρ`-invariant sesquilinear form `B` and `K`-invariant vectors `x`, `y`, pairing the
-double coset operator `[K g K]` in the second variable:
-`B x ([K g K] y) = [K : K ∩ g K g⁻¹] • B x (g y)`. -/
-theorem sesqForm_doubleCosetOperator_right (hB : ρ.IsInvariantSesqForm B) {x y : W}
-    (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
-    B x (ρ.doubleCosetOperator K g y) = (ConjAct.toConjAct g • K).relIndex K • B x (ρ g y) := by
-  by_cases hfin : (ConjAct.toConjAct g • K).relIndex K = 0
-  · simp [ρ.doubleCosetOperator_eq_zero_of_relIndex_eq_zero hfin, hfin]
-  have hcard := (Subgroup.isCosetSystem_out_mul K K g).natCard_eq_relIndex
-  have : Finite (DoubleCoset.DecompQuotient K K g) := Nat.finite_of_card_ne_zero (hcard ▸ hfin)
-  have := Fintype.ofFinite (DoubleCoset.DecompQuotient K K g)
-  have hxK (k : G) (hk : k ∈ K) : ρ k x = x := by simpa using mem_weightSpace.1 hx ⟨k, hk⟩
-  rw [doubleCosetOperator_apply_eq_finsum g hy, finsum_eq_sum_of_fintype, map_sum, ← hcard,
-    Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.sum_const]
-  -- move the representative `q ∈ K` across `B`
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  calc B x (ρ (q.out * g) y) = B (ρ q.out (ρ (q.out : G)⁻¹ x)) (ρ q.out (ρ g y)) := by
-        rw [map_mul, mul_apply_eq_comp, self_inv_apply]
-    _ = B x (ρ g y) := by rw [hB.apply, hxK _ (K.inv_mem q.out.property)]
+/-! ### Hecke operators of subgroups -/
 
-/-- **Adjointness of `[K g K]` and `[K g⁻¹ K]`.** If `K ∩ g K g⁻¹` and `K ∩ g⁻¹ K g` have the same
-index in `K`, that is `K g K` and `K g⁻¹ K` consist of the same number of left cosets of `K`, then
-for every `ρ`-invariant sesquilinear form `B` the double coset operators `[K g K]` and `[K g⁻¹ K]`
-are adjoint on the `K`-invariant vectors: `B ([K g K] x) y = B x ([K g⁻¹ K] y)`. For a unitary
-representation `B` is the inner product. -/
-theorem sesqForm_doubleCosetOperator_left_eq_right_inv (hB : ρ.IsInvariantSesqForm B)
-    (hdeg : (ConjAct.toConjAct g⁻¹ • K).relIndex K = (ConjAct.toConjAct g • K).relIndex K)
-    {x y : W} (hx : x ∈ weightSpace (ρ.comp K.subtype) 1)
-    (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
-    B (ρ.doubleCosetOperator K g x) y = B x (ρ.doubleCosetOperator K g⁻¹ y) := by
-  rw [sesqForm_doubleCosetOperator_left hB hx hy, sesqForm_doubleCosetOperator_right hB hx hy,
-    hdeg, ← hB.apply g x, self_inv_apply]
+/-- On `K`-invariant vectors, the Hecke operator of the indicator of a subgroup `K'` containing
+`K` is the sum `∑_{q ∈ K' ⧸ K} ρ(q) v` over the cosets of `K` in `K'`. When `[K' : K]` is infinite
+both sides are `0`. -/
+theorem heckeOperator_indicator_apply {K' : Subgroup G} (hKK' : K ≤ K')
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.heckeOperator K ((K' : Set G).indicator 1) v = ∑ᶠ q : K' ⧸ K.subgroupOf K', ρ q.out v := by
+  classical
+  cases finite_or_infinite (K' ⧸ K.subgroupOf K') with
+  | inr hinf =>
+    -- for `v ≠ 0` both sums have infinitely many nonzero terms, as each `ρ(x)` is injective
+    rcases eq_or_ne v 0 with rfl | hv0
+    · simp
+    have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
+    -- the cosets `q K`, `q ∈ K'`, are distinct cosets of `K` on which the indicator is `1`
+    have hinj : Injective fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K) := fun q q' h ↦ by
+      rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q', QuotientGroup.eq,
+        Subgroup.mem_subgroupOf]
+      simpa using QuotientGroup.eq.mp h
+    rw [finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _), heckeOperator_def,
+      finsum_of_infinite_support ((Set.infinite_range_of_injective hinj).mono ?_),
+      LinearMap.zero_apply]
+    rintro _ ⟨q, rfl⟩
+    have hmem : ((((q.out : G) : G ⧸ K).out : G) ∈ (K' : Set G)) := by
+      obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul K (q.out : G)
+      rw [hk]
+      exact K'.mul_mem q.out.property (hKK' k.property)
+    rw [mem_support, Set.indicator_of_mem hmem, Pi.one_apply, one_smul]
+    exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
+  | inl hfin =>
+  have := Fintype.ofFinite (K' ⧸ K.subgroupOf K')
+  rw [finsum_eq_sum_of_fintype, heckeOperator_apply_eq_sum (s := Finset.univ)
+    (r := fun q : K' ⧸ K.subgroupOf K' ↦ (q.out : G)) (fun g k hk ↦ ?_) hv
+    (fun q _ q' _ h ↦ ?_) fun g hg ↦ ?_]
+  · simp
+  · simp only [Set.indicator_apply, SetLike.mem_coe, mul_mem_cancel_right (hKK' hk), Pi.one_apply]
+  · rw [← QuotientGroup.out_eq' q, ← QuotientGroup.out_eq' q', QuotientGroup.eq,
+      Subgroup.mem_subgroupOf]
+    simpa using QuotientGroup.eq.mp h
+  · -- the representative of the coset of `g` in `K'` differs from `g` by an element of `K`
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf K')
+      ⟨g, Set.mem_of_indicator_ne_zero hg⟩
+    refine ⟨QuotientGroup.mk ⟨g, Set.mem_of_indicator_ne_zero hg⟩, Finset.mem_univ _,
+      QuotientGroup.eq.mpr ?_⟩
+    simpa [hh] using K.inv_mem (Subgroup.mem_subgroupOf.mp h.property)
 
-end InvariantForm
+/-- On `K`-invariant vectors, the Hecke operator of the indicator of `K` is the identity: the case
+`K' = K` of `Representation.heckeOperator_indicator_apply`. -/
+theorem heckeOperator_indicator_self_apply (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.heckeOperator K ((K : Set G).indicator 1) v = v := by
+  have : Subsingleton (K ⧸ K.subgroupOf K) := by
+    rw [Subgroup.subgroupOf_self]
+    exact QuotientGroup.subsingleton_quotient_top
+  rw [heckeOperator_indicator_apply le_rfl hv,
+    finsum_eq_single _ ((1 : K) : K ⧸ K.subgroupOf K) fun q hq ↦ (hq (Subsingleton.elim _ _)).elim]
+  simpa using mem_weightSpace.1 hv ((1 : K) : K ⧸ K.subgroupOf K).out
+
+/-! ### Products of double coset operators -/
+
+open scoped Pointwise in
+/-- **Composing double coset operators.** Let `r` name the left cosets of `K` in `K g K` (a finite
+coset system) and let `K ∩ g' K g'⁻¹` have finite index in `K`. On `K`-invariant vectors,
+`[K g K] [K g' K]` is the Hecke operator of `x ↦ ∑_c 1_{K g' K}((r c)⁻¹ x)`, the convolution of the
+indicators of `K g K` and `K g' K` (`Representation.heckeOperator_heckeOperator`) summed over the
+representatives `r`. -/
+theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
+    [(ConjAct.toConjAct g' • K).IsFiniteRelIndex K] {κ : Type*} [Fintype κ] {r : κ → G}
+    (hr : Subgroup.IsCosetSystem K K g r) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+      ρ.heckeOperator K (fun x ↦ ∑ c, (DoubleCoset.doubleCoset g' K K).indicator 1
+        ((r c)⁻¹ * x)) v := by
+  classical
+  have hf'_fin : (support fun q : G ⧸ K ↦
+      (DoubleCoset.doubleCoset g (K : Set G) K).indicator (1 : G → A) q.out).Finite :=
+    (hr.finite_iff.mp inferInstance).subset fun q hq ↦
+      ⟨q.out, Set.mem_of_indicator_ne_zero hq, q.out_eq'⟩
+  -- every coset of `K` meeting `K g K` is some `r c K`
+  have hsub : hf'_fin.toFinset ⊆ Finset.univ.image fun c ↦ (r c : G ⧸ K) := fun q hq ↦ by
+    rw [Set.Finite.mem_toFinset, mem_support] at hq
+    obtain ⟨c, hc⟩ := Set.mem_iUnion.mp
+      (hr.doubleCoset_subset_iUnion (Set.mem_of_indicator_ne_zero hq))
+    exact Finset.mem_image.mpr ⟨c, Finset.mem_univ c,
+      by rw [← q.out_eq', QuotientGroup.eq]; exact (mem_leftCoset_iff _).mp hc⟩
+  rw [doubleCosetOperator_def ρ K g, doubleCosetOperator_def ρ K g',
+    heckeOperator_heckeOperator (fun x _ hk ↦ indicator_doubleCoset_mul_right g' x hk)
+      (QuotientGroup.finite_support_indicator_doubleCoset_of_isFiniteRelIndex g') hv hf'_fin]
+  refine congrArg (ρ.heckeOperator K · v) (funext fun x ↦ ?_)
+  -- reindex the convolution sum along `c ↦ r c K`
+  rw [Finset.sum_subset hsub fun q _ hq ↦ by
+      rw [Set.Finite.mem_toFinset, mem_support, not_not] at hq
+      rw [hq, zero_mul],
+    Finset.sum_image fun c _ c' _ h ↦ hr.injective h]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [QuotientGroup.apply_out_mk (fun x _ hk ↦ indicator_doubleCoset_mul_right g x hk) (r c),
+    Set.indicator_of_mem (hr.mem_doubleCoset c), Pi.one_apply, one_mul]
+  simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.inv_mul_mem_doubleCoset_iff_of_mem
+    (QuotientGroup.eq.mp (QuotientGroup.out_eq' (r c : G ⧸ K)))]
 
 end Representation

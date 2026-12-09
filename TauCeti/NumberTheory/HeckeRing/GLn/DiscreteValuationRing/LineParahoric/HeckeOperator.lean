@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
+public import TauCeti.RepresentationTheory.RelativeNorm
 
 /-!
 # The Hecke relation for the stabiliser of a line
@@ -24,10 +25,11 @@ representation `ρ` of `GL_ι(K)` on a module over a commutative semiring, the d
 (`Representation.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric`): composing
 Hecke operators is convolving their functions, and `1_{J t J} ⋆ 1_{J t⁻¹ J}` is
 `q^{n-2} (1_J + (q - 1) 1_{GL_ι(R)})` by the count of cosets
-`HeckeRing.GLn.sum_indicator_doubleCoset_inv_lineParahoric`. Over a field in which the index
-`[GL_ι(R) : J]` is nonzero, for instance of characteristic zero, it reads
-`T⁺ T⁻ y = q^{n-2} (y + (qⁿ - 1) e y)` with `e` the mean over `GL_ι(R) / J`, the projector onto the
-vectors fixed by `GL_ι(R)`
+`HeckeRing.GLn.sum_indicator_doubleCoset_inv_lineParahoric`. When the index `[GL_ι(R) : J]` is a
+unit `u` of the coefficient semiring, for instance over a field of characteristic zero, it reads
+`T⁺ T⁻ y = q^{n-2} (y + (qⁿ - 1) e y)` with `e = u⁻¹ ∑_{h ∈ GL_ι(R) / J} ρ(h)` the normalized
+relative norm `Representation.relNorm` of `J` in `GL_ι(R)`, which carries the `J`-invariant
+vectors onto the vectors fixed by `GL_ι(R)` and is the identity on the latter
 (`Representation.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean`).
 
 For a `ρ`-invariant sesquilinear form, in particular for the inner product of a unitary
@@ -86,7 +88,10 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (Resid
   have := isFiniteRelIndex_conjAct_inv_lineParahoric (i := i) hϖ hπ
   have := Fintype.ofFinite (DoubleCoset.DecompQuotient (lineParahoric R K i)
     (lineParahoric R K i) (diagGL (Pi.mulSingle i π)))
-  have := isFiniteRelIndex_lineParahoric (i := i) hϖ hπ
+  have := isFiniteRelIndex_lineParahoric R K i
+  have hJK : lineParahoric R K i ≤ integralGL R K ι := by
+    rw [lineParahoric_def]
+    exact Subgroup.map_le_range _ _
   set J := lineParahoric R K i
   set K₀ := integralGL R K ι
   set a : A := ((Nat.card (ResidueField R) ^ (Fintype.card ι - 2) : ℕ) : A)
@@ -105,15 +110,14 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (Resid
   have hfin : ∀ j ∈ (Finset.univ : Finset (Fin 2)), (support fun r : GL ι K ⧸ J ↦
       (![(J : Set (GL ι K)).indicator 1, (K₀ : Set (GL ι K)).indicator 1] j : GL ι K → A)
         r.out).Finite :=
-    Fin.forall_fin_two.mpr ⟨fun _ ↦ QuotientGroup.finite_support_indicator_of_le le_rfl,
-      fun _ ↦ QuotientGroup.finite_support_indicator_of_le lineParahoric_le_integralGL⟩
+    Fin.forall_fin_two.mpr ⟨fun _ ↦ QuotientGroup.finite_support_indicator_of_isFiniteRelIndex,
+      fun _ ↦ QuotientGroup.finite_support_indicator_of_isFiniteRelIndex⟩
   rw [doubleCosetOperator_doubleCosetOperator_apply (Subgroup.isCosetSystem_out_mul J J _) hy, hfun,
     heckeOperator_sum _ _ _ hfin, Fin.sum_univ_two, LinearMap.add_apply, LinearMap.smul_apply,
     LinearMap.smul_apply]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [heckeOperator_indicator_self_apply hy,
-    heckeOperator_indicator_apply lineParahoric_le_integralGL hy, Nat.cast_smul_eq_nsmul,
-    Nat.cast_smul_eq_nsmul, smul_add, mul_smul]
+  rw [heckeOperator_indicator_self_apply hy, heckeOperator_indicator_apply hJK hy,
+    Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, smul_add, mul_smul]
 
 /-- **Adjointness of the Hecke operators of the stabiliser of a line.** For a `ρ`-invariant
 sesquilinear form `B`, in particular for the inner product of a unitary representation, the
@@ -129,29 +133,32 @@ theorem sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv [StarRing A
   ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB
     (relIndex_conjAct_inv_lineParahoric_eq hϖ hπ) hx hy
 
-end CommSemiring
-
-/-- **The quadratic relation with the spherical mean.** Over a field `𝕜` in which the index
-`[GL_ι(R) : J]` is nonzero, for instance of characteristic zero,
-let `e y = [GL_ι(R) : J]⁻¹ ∑_{h ∈ GL_ι(R) / J} ρ(h) y` be the mean over `GL_ι(R)` of a
-`J`-invariant vector `y`, the projector onto the vectors fixed by `GL_ι(R)`; for a smooth
-representation it is `Representation.smoothAverage` (`Representation.smoothAverage_apply_of_le`).
-Then `T⁺ T⁻ y = q^{n-2} (y + (qⁿ - 1) e y)`. -/
-theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean {𝕜 V : Type*}
-    [Field 𝕜] [AddCommGroup V] [Module 𝕜 V] (ρ : Representation 𝕜 (GL ι K) V)
-    [Finite (ResidueField R)] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hN : ((lineParahoric R K i).relIndex (integralGL R K ι) : 𝕜) ≠ 0) (hn : 2 ≤ Fintype.card ι)
-    {y : V}
+/-- **The quadratic relation with the spherical mean.** Let `u` be a unit of the coefficient
+semiring `A` whose value is the index `[GL_ι(R) : J]`, which exists for instance over a field of
+characteristic zero, or over `ℤ[1/N]` for `N` a multiple of the index. On the `J`-invariant
+vectors let `e = u⁻¹ ∑_{h ∈ GL_ι(R) / J} ρ(h)` be the normalized relative norm
+`Representation.relNorm` of `J` in `GL_ι(R)`: it carries the `J`-invariant vectors to the vectors
+fixed by `GL_ι(R)` (`Representation.relNorm_apply_eq_self`) and is the identity on the latter
+(`Representation.relNorm_apply_of_forall_apply_eq`), so it is the projector onto them. Then
+`T⁺ T⁻ y = q^{n-2} (y + (qⁿ - 1) e y)`. -/
+theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean [Finite (ResidueField R)]
+    [Fintype (integralGL R K ι ⧸ (lineParahoric R K i).subgroupOf (integralGL R K ι))]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hn : 2 ≤ Fintype.card ι) (u : Aˣ)
+    (hu : (u : A) = (lineParahoric R K i).relIndex (integralGL R K ι)) {y : W}
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
     ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))
         (ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))⁻¹ y) =
       Nat.card (ResidueField R) ^ (Fintype.card ι - 2) •
         (y + (Nat.card (ResidueField R) ^ Fintype.card ι - 1) •
-          (((lineParahoric R K i).relIndex (integralGL R K ι) : 𝕜)⁻¹ •
-            ∑ᶠ h : integralGL R K ι ⧸ (lineParahoric R K i).subgroupOf (integralGL R K ι),
-              ρ h.out y)) := by
-  rw [ρ.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric hϖ hπ hn hy,
-    ← relIndex_lineParahoric_mul hϖ hπ, mul_comm, mul_smul,
-    ← Nat.cast_smul_eq_nsmul 𝕜 ((lineParahoric R K i).relIndex _), smul_inv_smul₀ hN]
+          ((↑u⁻¹ : A) • relNorm (ρ.comp (integralGL R K ι).subtype)
+            ((lineParahoric R K i).subgroupOf (integralGL R K ι)) y)) := by
+  have hS (S : W) : (lineParahoric R K i).relIndex (integralGL R K ι) • ((↑u⁻¹ : A) • S) = S := by
+    rw [← Nat.cast_smul_eq_nsmul A, ← hu, smul_smul, Units.mul_inv, one_smul]
+  rw [ρ.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric hϖ hπ hn hy, relNorm_apply,
+    finsum_eq_sum_of_fintype, ← relIndex_lineParahoric_mul (R := R) (K := K) (i := i), mul_comm,
+    mul_smul, hS]
+  rfl
+
+end CommSemiring
 
 end Representation
