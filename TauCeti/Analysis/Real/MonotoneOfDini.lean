@@ -18,9 +18,9 @@ an arbitrary null set: minus the Cantor function is continuous with derivative `
 Cantor set, yet it is not monotone.
 
 The theorem is the case `m = 0` of the mean value inequality
-`mul_sub_le_sub_of_le_upperRightDini`: if `m ≤ D⁺f` on `(a, b)` off a countable set and `f` is
-continuous on `[a, b]`, then `m * (b - a) ≤ f b - f a`. Applying these to `-f` gives the dual
-statements for the lower right Dini derivative, `sub_le_mul_sub_of_lowerRightDini_le` and
+`mul_sub_le_image_sub_of_le_upperRightDini`: if `m ≤ D⁺f` on `(a, b)` off a countable set and
+`f` is continuous on `[a, b]`, then `m * (b - a) ≤ f b - f a`. Applying these to `-f` gives the
+dual statements for the lower right Dini derivative, `image_sub_le_mul_sub_of_lowerRightDini_le` and
 `antitoneOn_of_lowerRightDini_nonpos`. Mathlib's
 `image_le_of_liminf_slope_right_lt_deriv_boundary` is a comparison principle of the same kind,
 with a bound on the lower right difference quotients at every point.
@@ -51,7 +51,7 @@ namespace TauCeti.Real
 /-- **Mean value inequality for the upper right Dini derivative.** If `f` is continuous on
 `[a, b]` and its upper right Dini derivative is at least `m` at every point of `(a, b)` outside a
 countable set, then `m * (b - a) ≤ f b - f a` (cf. Bruckner, Chapter XI, Theorem 4.1). -/
-theorem mul_sub_le_sub_of_le_upperRightDini {f : ℝ → ℝ} {a b m : ℝ} {s : Set ℝ}
+theorem mul_sub_le_image_sub_of_le_upperRightDini {f : ℝ → ℝ} {a b m : ℝ} {s : Set ℝ}
     (hab : a ≤ b) (hs : s.Countable) (hf : ContinuousOn f (Icc a b))
     (hf' : ∀ x ∈ Ioo a b, x ∉ s → (m : EReal) ≤ upperRightDini f x) :
     m * (b - a) ≤ f b - f a := by
@@ -105,11 +105,11 @@ theorem mul_sub_le_sub_of_le_upperRightDini {f : ℝ → ℝ} {a b m : ℝ} {s :
 /-- **Mean value inequality for the lower right Dini derivative.** If `f` is continuous on
 `[a, b]` and its lower right Dini derivative is at most `M` at every point of `(a, b)` outside a
 countable set, then `f b - f a ≤ M * (b - a)`. -/
-theorem sub_le_mul_sub_of_lowerRightDini_le {f : ℝ → ℝ} {a b M : ℝ} {s : Set ℝ}
+theorem image_sub_le_mul_sub_of_lowerRightDini_le {f : ℝ → ℝ} {a b M : ℝ} {s : Set ℝ}
     (hab : a ≤ b) (hs : s.Countable) (hf : ContinuousOn f (Icc a b))
     (hf' : ∀ x ∈ Ioo a b, x ∉ s → lowerRightDini f x ≤ (M : EReal)) :
     f b - f a ≤ M * (b - a) := by
-  have := mul_sub_le_sub_of_le_upperRightDini (f := -f) (m := -M) hab hs hf.neg
+  have := mul_sub_le_image_sub_of_le_upperRightDini (f := -f) (m := -M) hab hs hf.neg
     fun x hx hxs ↦ by
       rw [upperRightDini_neg, EReal.coe_neg, EReal.neg_le_neg_iff]
       exact hf' x hx hxs
@@ -125,7 +125,7 @@ theorem monotoneOn_of_upperRightDini_nonneg {f : ℝ → ℝ} {D s : Set ℝ} (h
   intro x hx y hy hxy
   have hsub : Icc x y ⊆ D := hD.out hx hy
   have hint : Ioo x y ⊆ interior D := interior_Icc.symm.subset.trans (interior_mono hsub)
-  have := mul_sub_le_sub_of_le_upperRightDini (m := 0) hxy hs (hf.mono hsub)
+  have := mul_sub_le_image_sub_of_le_upperRightDini (m := 0) hxy hs (hf.mono hsub)
     fun z hz hzs ↦ by
       simpa using hf' z (hint hz) hzs
   linarith
@@ -139,7 +139,7 @@ theorem antitoneOn_of_lowerRightDini_nonpos {f : ℝ → ℝ} {D s : Set ℝ} (h
   intro x hx y hy hxy
   have hsub : Icc x y ⊆ D := hD.out hx hy
   have hint : Ioo x y ⊆ interior D := interior_Icc.symm.subset.trans (interior_mono hsub)
-  have := sub_le_mul_sub_of_lowerRightDini_le (M := 0) hxy hs (hf.mono hsub)
+  have := image_sub_le_mul_sub_of_lowerRightDini_le (M := 0) hxy hs (hf.mono hsub)
     fun z hz hzs ↦ by
       simpa using hf' z (hint hz) hzs
   linarith
