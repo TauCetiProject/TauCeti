@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Parseval's identity for Hilbert-valued martingale differences
@@ -20,10 +21,12 @@ expectation of the next level `f j` with respect to `F (j - 1)`
 (`TauCeti.IsRelativeCondExp`). The ambient measure may be infinite, and the levels need not be
 integrable. This is the martingale property of `f`, tested on consecutive levels.
 
-The differences `f j - f (j - 1)` are pairwise orthogonal:
+If moreover each `f j` is σ-integrable with respect to `F (j - 1)`, then the differences
+`f j - f (j - 1)` are pairwise orthogonal:
 `∫ ⟪f i - f (i - 1), f j - f (j - 1)⟫ = 0` for `i ≠ j`
-(`TauCeti.integral_inner_sub_sub_eq_zero`). Each difference is orthogonal to every
-`F (j - 1)`-measurable function, and the earlier differences are such functions.
+(`TauCeti.integral_inner_sub_sub_eq_zero`). Under the same σ-integrability, each difference is
+orthogonal to every `F (j - 1)`-measurable function, and the earlier differences are such
+functions.
 
 If the filtration is σ-finite, the levels are square integrable, and the levels converge in `L²`
 to `l` as `j → -∞` and to `u` as `j → +∞`, then Parseval's identity
@@ -97,12 +100,11 @@ theorem eLpNorm_sq_eq_eLpNorm_sq_add_tsum_eLpNorm_sub_sq [SigmaFiniteFiltration 
   -- In `L²`, each increment is orthogonal to the preceding level.
   set X : ℤ → Lp H 2 μ := fun j ↦ (hL j).toLp (f j)
   have hX (j : ℤ) : ⟪X (j - 1), X j - X (j - 1)⟫_𝕜 = 0 := by
-    rw [← MemLp.toLp_sub, L2.inner_def, ← (hf j).integral_inner_sub_eq_zero
+    rw [← MemLp.toLp_sub, L2.inner_toLp, ← (hf j).integral_inner_sub_eq_zero
       ((hL j).sigmaIntegrable (F.le (j - 1)) one_le_two) (hf j).aestronglyMeasurable]
     refine integral_congr_ae ?_
-    filter_upwards [MemLp.coeFn_toLp (hL (j - 1)), MemLp.coeFn_toLp ((hL j).sub (hL (j - 1)))]
-      with ω h₁ h₂
-    rw [h₁, h₂, Pi.sub_apply]
+    filter_upwards [MemLp.coeFn_toLp (hL (j - 1))] with ω h
+    rw [h, Pi.sub_apply]
   have hsum := hasSum_norm_sub_sq_of_inner_sub_eq_zero hX
     ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' f hL l hl2).2 hleft)
     ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' f hL u hu2).2 hright)
@@ -114,8 +116,15 @@ theorem eLpNorm_sq_eq_eLpNorm_sq_add_tsum_eLpNorm_sub_sq [SigmaFiniteFiltration 
       eLpNorm v 2 μ ^ 2 = ENNReal.ofReal (‖hv.toLp v‖ ^ 2) := by
     rw [Lp.norm_toLp, ENNReal.ofReal_pow ENNReal.toReal_nonneg,
       ENNReal.ofReal_toReal hv.eLpNorm_ne_top]
-  rw [hsq hu2, hsq hl2, tsum_congr fun j ↦ hsq ((hL j).sub (hL (j - 1))),
-    ← ENNReal.ofReal_tsum_of_nonneg (fun j ↦ sq_nonneg _) hsum.summable, hsum.tsum_eq,
-    ← ENNReal.ofReal_add (sq_nonneg _) (hsum.nonneg fun j ↦ sq_nonneg _), add_sub_cancel]
+  have hreal := hsum.tsum_eq
+  calc eLpNorm u 2 μ ^ 2 = ENNReal.ofReal (‖hu2.toLp u‖ ^ 2) := hsq hu2
+    _ = ENNReal.ofReal (‖hl2.toLp l‖ ^ 2) + ENNReal.ofReal
+          (∑' j, ‖((hL j).sub (hL (j - 1))).toLp (f j - f (j - 1))‖ ^ 2) := by
+      rw [← ENNReal.ofReal_add (sq_nonneg _) (tsum_nonneg fun j ↦ sq_nonneg _)]
+      congr 1
+      linarith
+    _ = eLpNorm l 2 μ ^ 2 + ∑' j, eLpNorm (f j - f (j - 1)) 2 μ ^ 2 := by
+      rw [ENNReal.ofReal_tsum_of_nonneg (fun j ↦ sq_nonneg _) hsum.summable, hsq hl2,
+        tsum_congr fun j ↦ hsq ((hL j).sub (hL (j - 1)))]
 
 end TauCeti
