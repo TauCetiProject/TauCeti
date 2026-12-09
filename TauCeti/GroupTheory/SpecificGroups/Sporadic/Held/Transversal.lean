@@ -87,6 +87,9 @@ continued by `0`. -/
 private def basePoint (i : ℕ) : Fin 2058 :=
   Fin.ofNat 2058 ([0, 33, 78, 91, 658, 7, 1].getD i 0)
 
+private theorem basePoint_zero : basePoint 0 = 0 :=
+  rfl
+
 /-- The words of the first level: field `x` of width `24` encodes a word sending the point `0`
 to the point `x`. As for the tables of the generators, the fields are packed into one natural
 number, which the kernel reads by binary arithmetic. Each entry of the list below holds fifteen
@@ -304,12 +307,14 @@ private noncomputable def levelCheck (i : ℕ) : Bool :=
       (List.range i).all fun j ↦ decide (word p.2 (basePoint j) = basePoint j)) &&
     decide (((levelWords i).map Prod.fst).IsChain (· < ·))
 
+/-- The meaning of the check, with the evaluations of the words written as the action of
+`Equiv.Perm (Fin 2058)` on points, the form in which the stabilizer chain is stated. -/
 private theorem levelCheck_eq_true_iff {i : ℕ} :
     levelCheck i = true ↔
-      (∀ p ∈ levelWords i, (word p.2 (basePoint i) : ℕ) = p.1 ∧
-        ∀ j < i, word p.2 (basePoint j) = basePoint j) ∧
+      (∀ p ∈ levelWords i, ((word p.2 • basePoint i : Fin 2058) : ℕ) = p.1 ∧
+        ∀ j < i, word p.2 • basePoint j = basePoint j) ∧
       ((levelWords i).map Prod.fst).IsChain (· < ·) := by
-  simp [levelCheck]
+  simp [levelCheck, Equiv.Perm.smul_def]
 
 private theorem levelCheck_eq_true : ∀ i < 7, levelCheck i = true := by
   decide +kernel
@@ -327,7 +332,9 @@ private theorem transversal_spec {i : ℕ} (hi : i < 7) :
     have hmap : ((transversal i).map (· • basePoint i)).map Fin.val =
         (levelWords i).map Prod.fst := by
       rw [transversal, List.map_map, List.map_map]
-      exact List.map_congr_left fun p hp ↦ (hword p hp).1
+      exact List.map_congr_left fun p hp ↦ by
+        rw [Function.comp_apply, Function.comp_apply]
+        exact (hword p hp).1
     rw [hmap]
     exact (List.sortedLT_iff_isChain.2 hchain).nodup
 
@@ -350,7 +357,9 @@ instance instIsPretransitive : IsPretransitive He (Fin 2058) :=
   (isPretransitive_iff_base (0 : Fin 2058)).mpr fun x ↦ by
     obtain ⟨w, hw⟩ := exists_mem_levelWords_zero x
     obtain ⟨hword, -⟩ := levelCheck_eq_true_iff.1 (levelCheck_eq_true 0 (by decide))
-    exact ⟨⟨word w, word_mem w⟩, Fin.ext (hword _ hw).1⟩
+    refine ⟨⟨word w, word_mem w⟩, Fin.ext ?_⟩
+    rw [Subgroup.mk_smul, ← basePoint_zero]
+    exact (hword _ hw).1
 
 end He
 
