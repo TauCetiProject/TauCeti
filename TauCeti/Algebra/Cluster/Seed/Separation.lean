@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.Positive
 public import TauCeti.Algebra.Cluster.YSeed.Separation
-public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 public import TauCeti.RingTheory.Localization.TotalQuotient
 
 /-!
@@ -22,10 +21,12 @@ this image is invariant across all reachable seeds (`Reachable.posSubgroup_eq`),
 coefficient-semifield automorphisms `Reachable.posTransitionEquiv : Pos P I ≃+* Pos P I`.
 
 For square normalized binomial seeds, this identifies every reachable mutable coordinate with
-Y-seed word transport in `Pos P K` and yields Fomin–Zelevinsky's separation formula
-(`IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div` and
-`IsMutationWord.laurentChart_separation`), expressing every reachable variable as a ratio of an
-evaluated principal coordinate over `ℤ[P]` and a denominator in `P`.
+Y-seed word transport in `Pos P K`. The separation formula
+`IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div` expresses each reachable
+coordinate as the positive evaluation of a principal point divided by the realized
+F-polynomial. Given a Laurent representative of that principal point,
+`IsMutationWord.laurentChart_separation_of_principalPoint_laurent` identifies the numerator
+with Laurent evaluation in the seed chart.
 
 ## References
 
@@ -71,7 +72,20 @@ theorem IsGenerating.posZeroEmbedding_laurentChart (hs : s.IsGenerating)
     (p : LaurentRing (MonoidAlgebra ℕ P) I) :
     hs.posZeroEmbedding (PosZero.laurentChart p) =
       s.laurentChart (LaurentRing.natCoeffMap P I p) := by
-  simp [posZeroEmbedding, TotalQuotient.equivFractionRing_symm_algebraMap]
+  rw [posZeroEmbedding, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    PosZero.toFractionRing_laurentChart,
+    AlgEquiv.commutes (R := LaurentRing (MonoidAlgebra ℤ P) I)
+      (A₁ := FractionRing (LaurentRing (MonoidAlgebra ℤ P) I))
+      (A₂ := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) I))
+      (TotalQuotient.equivFractionRing (LaurentRing (MonoidAlgebra ℤ P) I)).symm,
+    hs.equivTotalQuotient_algebraMap]
+
+/-- The positive embedding sends a Laurent monomial to the corresponding seed monomial. -/
+theorem IsGenerating.posZeroEmbedding_chart_monomial (hs : s.IsGenerating) (a : I →₀ ℤ) :
+    hs.posZeroEmbedding (PosZero.laurentChart (AddMonoidAlgebra.single a 1)) =
+      (s.chart.monomial a : F) := by
+  rw [hs.posZeroEmbedding_laurentChart, LaurentRing.natCoeffMap_single, map_one,
+    laurentChart_single, one_smul]
 
 /-- `posZeroEmbedding` sends each positive variable to the corresponding coordinate of `s`. -/
 @[simp]
@@ -89,9 +103,12 @@ theorem IsGenerating.posZeroEmbedding_coefficient (hs : s.IsGenerating) (p : P) 
   simp only [posZeroEmbedding, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
     PosZero.toFractionRing_coefficient,
     IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) I)
-      (FractionRing (LaurentRing (MonoidAlgebra ℤ P) I)),
-    TotalQuotient.equivFractionRing_symm_algebraMap, IsGenerating.equivTotalQuotient_algebraMap,
-    AlgHom.commutes]
+      (FractionRing (LaurentRing (MonoidAlgebra ℤ P) I))]
+  rw [AlgEquiv.commutes (R := LaurentRing (MonoidAlgebra ℤ P) I)
+      (A₁ := FractionRing (LaurentRing (MonoidAlgebra ℤ P) I))
+      (A₂ := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) I))
+      (TotalQuotient.equivFractionRing (LaurentRing (MonoidAlgebra ℤ P) I)).symm,
+    hs.equivTotalQuotient_algebraMap, AlgHom.commutes]
 
 /-- The group embedding `Pos P I →* Fˣ` induced by `posZeroEmbedding`. -/
 def IsGenerating.posEmbedding (hs : s.IsGenerating) : Pos P I →* Fˣ :=
@@ -145,13 +162,11 @@ instance IsGenerating.isAddClosed_posSubgroup (hs : s.IsGenerating) :
 /-- The coefficient-semifield isomorphism between `Pos P I` and its realized image subgroup
 `hs.posSubgroup`. -/
 def IsGenerating.posEquivPosSubgroup (hs : s.IsGenerating) : Pos P I ≃+* hs.posSubgroup :=
-  let e : Pos P I ≃* hs.posSubgroup :=
-    MulEquiv.ofBijective (hs.posEmbedding.rangeRestrict)
-      ⟨fun _ _ h ↦ hs.posEmbedding_injective (congrArg Subtype.val h),
-        hs.posEmbedding.rangeRestrict_surjective⟩
+  let e : Pos P I ≃* hs.posSubgroup := MonoidHom.ofInjective hs.posEmbedding_injective
   { e with
     map_add' := fun a b ↦ Subtype.ext <| Units.ext <| by
-      have he (x : Pos P I) : ((e.toFun x : hs.posSubgroup) : Fˣ) = hs.posEmbedding x := rfl
+      have he (x : Pos P I) : ((e.toFun x : hs.posSubgroup) : Fˣ) = hs.posEmbedding x :=
+        MonoidHom.ofInjective_apply hs.posEmbedding_injective
       rw [Subgroup.val_add, he, he, he]
       exact hs.val_posEmbedding_add a b }
 
@@ -235,6 +250,125 @@ theorem isTotal_isGenerating_ofCoefficientSemifield [DecidableEq K] :
 
 variable [DecidableEq K]
 
+omit [DecidableEq K] in
+private theorem equivPolynomialTotalQuotient_posZeroLaurentChart
+    {sPos : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℕ P).toHomUnits) row 1 (PosZero P I)}
+    (hsPos : sPos.IsGenerating) (q : LaurentRing (MonoidAlgebra ℕ P) I) :
+    hsPos.equivPolynomialTotalQuotient (PosZero.laurentChart q) = sPos.laurentChart q := by
+  let f : LaurentRing (MonoidAlgebra ℕ P) I →ₐ[MonoidAlgebra ℕ P] PosZero P I :=
+    { (hsPos.equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I).comp
+        PosZero.laurentChart.toRingHom with
+      commutes' := fun c ↦ by
+        dsimp only [RingHom.comp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+        rw [PosZero.laurentChart.commutes, hsPos.equivPolynomialTotalQuotient_algebraMap_scalar] }
+  exact AlgHom.congr_fun (LaurentRing.algHom_ext (f := f) fun i ↦ by
+    simp only [AlgHom.coe_mk, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      PosZero.laurentChart_X, hsPos.equivPolynomialTotalQuotient_posZero_X, laurentChart_X, f]) q
+
+omit [Fintype I] in
+private theorem mutation_cNat_eq_cInt (d : ExchangeData (WithZero P) row) (k : K) :
+    d.mutation (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits) k =
+      d.mutation
+        (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) k := by
+  refine ExchangeData.ext (by simp) (funext fun j ↦ ?_)
+  by_cases hj : j = k
+  · subst hj; simp
+  · refine ExchangePolynomial.ext (by simp) fun l _ ↦ ?_
+    rw [ExchangeData.mutation_polynomial, ExchangeData.mutation_polynomial,
+      CoefficientSystem.ofCoefficientSemifield,
+      ExchangeData.coeff_mutatedPolynomial_ofSemifield_of_ne _ _ hj,
+      ExchangeData.coeff_mutatedPolynomial_ofSemifield_of_ne _ _ hj]
+
+private theorem posZeroEmbedding_comp_step
+    {s₀ s t : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    {sPos tPos : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℕ P).toHomUnits) row 1 (PosZero P I)}
+    (hs₀ : s₀.IsGenerating) (hs : s.IsGenerating) (hsPos : sPos.IsGenerating)
+    (hstate : sPos.state = s.state)
+    (hcomp : hs₀.posZeroEmbedding.comp
+        (hsPos.equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I) =
+      hs.posZeroEmbedding)
+    {k : K} (hst : s.IsMutation k t) (hstPos : sPos.IsMutation k tPos) :
+    hs₀.posZeroEmbedding.comp
+        ((hstPos.isGenerating hsPos).equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I) =
+      (hst.isGenerating hs).posZeroEmbedding ∧ tPos.state = t.state := by
+  refine ⟨?_, ?_⟩
+  · have htPos := hstPos.isGenerating hsPos
+    have hcomp' (x : PosZero P I) :
+        hs₀.posZeroEmbedding (hsPos.equivPolynomialTotalQuotient x) = hs.posZeroEmbedding x :=
+      RingHom.congr_fun hcomp x
+    have hmonomial (a : I →₀ ℤ) :
+        hs₀.posZeroEmbedding (sPos.chart.monomial a : PosZero P I) =
+          (s.chart.monomial a : F) := by
+      rw [← one_smul (MonoidAlgebra ℕ P) (sPos.chart.monomial a : PosZero P I),
+        ← laurentChart_single, ← equivPolynomialTotalQuotient_posZeroLaurentChart hsPos, hcomp',
+        hs.posZeroEmbedding_chart_monomial a]
+    apply PosZero.hom_ext
+    · intro p
+      rw [RingHom.comp_apply, RingHom.coe_coe, PosZero.val_coefficient,
+        htPos.equivPolynomialTotalQuotient_algebraMap_scalar, ← PosZero.val_coefficient,
+        hs₀.posZeroEmbedding_coefficient, (hst.isGenerating hs).posZeroEmbedding_coefficient]
+    · intro i
+      rw [RingHom.comp_apply, RingHom.coe_coe, (hst.isGenerating hs).posZeroEmbedding_X,
+        htPos.equivPolynomialTotalQuotient_posZero_X]
+      by_cases hi : i = row k
+      · subst hi
+        rw [hstPos.coordinate_eq, hst.coordinate_eq, exchangeElement_def, exchangeElement_def,
+          map_sum, hstate]
+        refine Finset.sum_congr rfl fun l _ ↦ ?_
+        simp only [Algebra.smul_def, map_mul]
+        rw [posZeroEmbedding_toScalar hs₀, hmonomial]
+      · rw [hstPos.coordinate_eq_of_ne i hi, hmonomial, hst.coordinate_eq_of_ne i hi]
+  · rw [hstPos.state_eq, hst.state_eq, hstate, mutation_cNat_eq_cInt]
+
+private theorem IsGenerating.posZeroEmbedding_posEmbedding_comp
+    {s₀ t : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    {w : List K} (h : s₀.IsMutationWord w t) (hs₀ : s₀.IsGenerating)
+    (hd : s₀.state.IsNormalized
+      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits))
+    {tPos : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℕ P).toHomUnits) row 1 (PosZero P I)}
+    (hPos : (positive s₀.state hd).IsMutationWord w tPos) :
+    (h.isGenerating hs₀).posZeroEmbedding =
+      hs₀.posZeroEmbedding.comp
+        ((hPos.isGenerating (isGenerating_positive _ _)).equivPolynomialTotalQuotient :
+          PosZero P I →+* PosZero P I) ∧
+      tPos.state = t.state := by
+  induction w using List.reverseRecOn generalizing t tPos with
+  | nil =>
+    cases h
+    cases hPos
+    refine ⟨?_, positive_state _ _⟩
+    apply PosZero.hom_ext
+    · intro p
+      rw [RingHom.comp_apply, RingHom.coe_coe, PosZero.val_coefficient,
+        (isGenerating_positive _ _).equivPolynomialTotalQuotient_algebraMap_scalar]
+    · intro i
+      simp only [RingHom.comp_apply, RingHom.coe_coe,
+        IsGenerating.equivPolynomialTotalQuotient_posZero_X, positive_chart_monomial_single]
+  | append_singleton w k ih =>
+    rw [isMutationWord_append_iff] at h hPos
+    obtain ⟨v, hsv, hvk⟩ := h
+    obtain ⟨vPos, hsvPos, hvkPos⟩ := hPos
+    rw [isMutationWord_singleton_iff] at hvk hvkPos
+    obtain ⟨hcomp, hvstate⟩ := ih hsv hsvPos
+    have hstep := posZeroEmbedding_comp_step hs₀ (hsv.isGenerating hs₀)
+      (hsvPos.isGenerating (isGenerating_positive _ _)) hvstate hcomp.symm hvk hvkPos
+    exact ⟨hstep.1.symm, hstep.2⟩
+
+private theorem isMutationWord_positive_exists
+    (d : ExchangeData (WithZero P) row)
+    (hd : d.IsNormalized
+      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits))
+    (w : List K) :
+    ∃ tPos, (positive d hd).IsMutationWord w tPos :=
+  ⟨(isTotal_univ_of_subsingleton_addUnits.mutationWord ⟨positive d hd, Set.mem_univ _⟩ w).val,
+    isTotal_univ_of_subsingleton_addUnits.isMutationWord_mutationWord
+      ⟨positive d hd, Set.mem_univ _⟩ w⟩
+
 /-- A single mutation of a generating seed over `ℤ[P]` factors its positive embedding through
 the polynomial total-quotient equivalence of the mutated positive seed. -/
 theorem IsMutation.posZeroEmbedding_comp_positive
@@ -250,81 +384,9 @@ theorem IsMutation.posZeroEmbedding_comp_positive
           PosZero P I →+* PosZero P I) =
       (h.isGenerating hs).posZeroEmbedding := by
   let sPos := positive s.state hd
-  have hsPos := sPos.isMutation_mutation k (sPos.isUnit_exchangeElement_of_subsingleton_addUnits k)
-  have htPos := hsPos.isGenerating (isGenerating_positive _ _)
-  apply PosZero.hom_ext
-  · intro p
-    rw [RingHom.comp_apply, RingHom.coe_coe, PosZero.val_coefficient,
-      IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P) (MvPolynomial I (MonoidAlgebra ℕ P))
-        (PosZero P I),
-      htPos.equivPolynomialTotalQuotient_algebraMap, AlgHom.commutes, AlgHom.commutes,
-      ← IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P) (MvPolynomial I (MonoidAlgebra ℕ P))
-        (PosZero P I),
-      ← PosZero.val_coefficient, hs.posZeroEmbedding_coefficient,
-      (h.isGenerating hs).posZeroEmbedding_coefficient]
-  · intro i
-    rw [RingHom.comp_apply, RingHom.coe_coe, (h.isGenerating hs).posZeroEmbedding_X]
-    conv_lhs =>
-      rw [PosZero.val_X, ← TotalQuotient.val_polynomialX,
-        htPos.equivPolynomialTotalQuotient_polynomialX]
-    by_cases hi : i = row k
-    · subst hi
-      rw [hsPos.coordinate_eq, hs.posZeroEmbedding_exchangeElement_positive hd, h.coordinate_eq]
-    · rw [hsPos.coordinate_eq_of_ne i hi, positive_chart_monomial_single, hs.posZeroEmbedding_X,
-        h.coordinate_eq_of_ne i hi]
-
-/-- Mutating a generating seed over `ℤ[P]` preserves the semiring image of `PosZero P I`. -/
-theorem IsMutation.posZeroEmbedding_rangeS_eq
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    {k : K} (h : s.IsMutation k t) (hs : s.IsGenerating) :
-    hs.posZeroEmbedding.rangeS = (h.isGenerating hs).posZeroEmbedding.rangeS := by
-  have hd := isNormalized_cNat_of_cInt s.isNormalized
-  let sPos := positive s.state hd
-  have hsPos := sPos.isMutation_mutation k (sPos.isUnit_exchangeElement_of_subsingleton_addUnits k)
-  let htPos := hsPos.isGenerating (isGenerating_positive _ _)
-  have hcomp : hs.posZeroEmbedding.comp
-      (htPos.equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I) =
-      (h.isGenerating hs).posZeroEmbedding :=
-    h.posZeroEmbedding_comp_positive hs hd
-  rw [← hcomp]
-  ext x
-  simp only [RingHom.mem_rangeS, RingHom.comp_apply, RingHom.coe_coe]
-  exact ⟨fun ⟨a, ha⟩ ↦ ⟨htPos.equivPolynomialTotalQuotient.symm a, by
-      simpa only [AlgEquiv.apply_symm_apply] using ha⟩,
-    fun ⟨a, ha⟩ ↦ ⟨htPos.equivPolynomialTotalQuotient a, ha⟩⟩
-
-/-- Mutating a generating seed over `ℤ[P]` preserves the unit subgroup `χ_s(Pos(P, I))`. -/
-theorem IsMutation.posSubgroup_eq
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    {k : K} (h : s.IsMutation k t) (hs : s.IsGenerating) :
-    hs.posSubgroup = (h.isGenerating hs).posSubgroup := by
-  have hd := isNormalized_cNat_of_cInt s.isNormalized
-  let sPos := positive s.state hd
-  have hsPos := sPos.isMutation_mutation k (sPos.isUnit_exchangeElement_of_subsingleton_addUnits k)
-  let htPos := hsPos.isGenerating (isGenerating_positive _ _)
-  let e : Pos P I ≃* Pos P I :=
-    Units.mapEquiv (htPos.equivPolynomialTotalQuotient : PosZero P I ≃+* PosZero P I).toMulEquiv
-  have he (x : Pos P I) :
-      ((e x : Pos P I) : PosZero P I) = htPos.equivPolynomialTotalQuotient x := rfl
-  have heSymm (x : Pos P I) :
-      ((e.symm x : Pos P I) : PosZero P I) = htPos.equivPolynomialTotalQuotient.symm x := rfl
-  have hcomp (x : PosZero P I) :
-      hs.posZeroEmbedding (htPos.equivPolynomialTotalQuotient x) =
-        (h.isGenerating hs).posZeroEmbedding x :=
-    RingHom.congr_fun (h.posZeroEmbedding_comp_positive hs hd) x
-  ext u
-  simp only [IsGenerating.mem_posSubgroup_iff]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨e.symm a, Units.ext ?_⟩
-    rw [IsGenerating.val_posEmbedding, heSymm, ← hcomp, AlgEquiv.apply_symm_apply]
-    exact congrArg Units.val ha
-  · rintro ⟨a, ha⟩
-    refine ⟨e a, Units.ext ?_⟩
-    rw [IsGenerating.val_posEmbedding, he, hcomp]
-    exact congrArg Units.val ha
+  have hPos := sPos.isMutation_mutation k (sPos.isUnit_exchangeElement_of_subsingleton_addUnits k)
+  exact (hs.posZeroEmbedding_posEmbedding_comp (isMutationWord_singleton_iff.mpr h) hd
+    (isMutationWord_singleton_iff.mpr hPos)).1.symm
 
 /-- Every seed reachable from a generating seed over `ℤ[P]` has the same `PosZero` image. -/
 theorem Reachable.posZeroEmbedding_rangeS_eq
@@ -332,32 +394,22 @@ theorem Reachable.posZeroEmbedding_rangeS_eq
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
     (h : s.Reachable t) (hs : s.IsGenerating) :
     hs.posZeroEmbedding.rangeS = (h.isGenerating hs).posZeroEmbedding.rangeS := by
-  suffices H : ∀ (ht : t.IsGenerating),
-      hs.posZeroEmbedding.rangeS = ht.posZeroEmbedding.rangeS from
-    H (h.isGenerating hs)
-  exact h.induction_on (fun _ ↦ rfl) fun _ _ _ ha hab ih _ ↦
-    (ih (ha.isGenerating hs)).trans (hab.posZeroEmbedding_rangeS_eq (ha.isGenerating hs))
+  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp h
+  have hd := isNormalized_cNat_of_cInt s.isNormalized
+  obtain ⟨tPos, hPos⟩ := isMutationWord_positive_exists s.state hd w
+  have hcomp := (hs.posZeroEmbedding_posEmbedding_comp hw hd hPos).1
+  let e := (hPos.isGenerating (isGenerating_positive _ _)).equivPolynomialTotalQuotient
+  have he : (e : PosZero P I →+* PosZero P I).rangeS = ⊤ :=
+    RingHom.rangeS_eq_top.mpr e.surjective
+  rw [hcomp, ← RingHom.map_rangeS, he, ← RingHom.rangeS_eq_map]
 
-/-- **Invariance of `χ_s(Pos(P, I))`** (L7a): every seed reachable from a generating seed over
-`ℤ[P]` induces the same addition-closed subgroup of `Fˣ`. -/
-theorem Reachable.posSubgroup_eq
+/-- Mutating a generating seed over `ℤ[P]` preserves the semiring image of `PosZero P I`. -/
+theorem IsMutation.posZeroEmbedding_rangeS_eq
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    (h : s.Reachable t) (hs : s.IsGenerating) :
-    hs.posSubgroup = (h.isGenerating hs).posSubgroup := by
-  suffices H : ∀ (ht : t.IsGenerating), hs.posSubgroup = ht.posSubgroup from
-    H (h.isGenerating hs)
-  exact h.induction_on (fun _ ↦ rfl) fun _ _ _ ha hab ih _ ↦
-    (ih (ha.isGenerating hs)).trans (hab.posSubgroup_eq (ha.isGenerating hs))
-
-private def equivRangeS {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
-    (hf : Function.Injective f) : A ≃+* f.rangeS :=
-  RingEquiv.ofBijective f.rangeSRestrict
-    ⟨fun _ _ h ↦ hf (congrArg Subtype.val h), f.rangeSRestrict_surjective⟩
-
-private theorem equivRangeS_apply {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
-    (hf : Function.Injective f) (a : A) : (equivRangeS f hf a : B) = f a :=
-  (rfl)
+    {k : K} (h : s.IsMutation k t) (hs : s.IsGenerating) :
+    hs.posZeroEmbedding.rangeS = (h.isGenerating hs).posZeroEmbedding.rangeS :=
+  h.step.reachable.posZeroEmbedding_rangeS_eq hs
 
 /-- The canonical semiring transition automorphism `PosZero P I ≃+* PosZero P I` identifying
 the positive embedding at `t` with that at `s`. -/
@@ -365,10 +417,10 @@ def Reachable.posZeroTransitionEquiv
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
     (hs : s.IsGenerating) (h : s.Reachable t) : PosZero P I ≃+* PosZero P I :=
-  (equivRangeS (h.isGenerating hs).posZeroEmbedding
-      (h.isGenerating hs).posZeroEmbedding_injective).trans
+  (RingEquiv.ofLeftInverseS (Function.leftInverse_invFun
+      (h.isGenerating hs).posZeroEmbedding_injective)).trans
     ((RingEquiv.subsemiringCongr (h.posZeroEmbedding_rangeS_eq hs).symm).trans
-      (equivRangeS hs.posZeroEmbedding hs.posZeroEmbedding_injective).symm)
+      (RingEquiv.ofLeftInverseS (Function.leftInverse_invFun hs.posZeroEmbedding_injective)).symm)
 
 @[simp]
 theorem Reachable.posZeroEmbedding_posZeroTransitionEquiv
@@ -377,17 +429,17 @@ theorem Reachable.posZeroEmbedding_posZeroTransitionEquiv
     (hs : s.IsGenerating) (h : s.Reachable t) (a : PosZero P I) :
     hs.posZeroEmbedding (h.posZeroTransitionEquiv hs a) =
       (h.isGenerating hs).posZeroEmbedding a := by
-  have he (y : hs.posZeroEmbedding.rangeS) :
-      hs.posZeroEmbedding
-          ((equivRangeS hs.posZeroEmbedding hs.posZeroEmbedding_injective).symm y) =
-        y := by
-    have hy := congrArg Subtype.val
-      ((equivRangeS hs.posZeroEmbedding hs.posZeroEmbedding_injective).apply_symm_apply y)
-    rwa [equivRangeS_apply] at hy
+  let e := RingEquiv.ofLeftInverseS (Function.leftInverse_invFun hs.posZeroEmbedding_injective)
+  have he (y : hs.posZeroEmbedding.rangeS) : hs.posZeroEmbedding (e.symm y) = y := by
+    simpa only [e, RingEquiv.ofLeftInverseS_apply] using
+      congrArg Subtype.val (e.apply_symm_apply y)
   rw [posZeroTransitionEquiv, RingEquiv.trans_apply, RingEquiv.trans_apply, he]
-  exact equivRangeS_apply (h.isGenerating hs).posZeroEmbedding
-    (h.isGenerating hs).posZeroEmbedding_injective a
+  exact RingEquiv.ofLeftInverseS_apply
+    (f := (h.isGenerating hs).posZeroEmbedding)
+    (Function.leftInverse_invFun (h.isGenerating hs).posZeroEmbedding_injective) a
 
+/-- The positive semiring transition is the unique automorphism intertwining the two
+positive embeddings. -/
 theorem Reachable.posZeroTransitionEquiv_unique
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
@@ -450,6 +502,27 @@ theorem Reachable.posEmbedding_posTransitionEquiv
     hs.posEmbedding (h.posTransitionEquiv hs a) = (h.isGenerating hs).posEmbedding a :=
   Units.ext (h.posZeroEmbedding_posZeroTransitionEquiv hs a)
 
+/-- Every seed reachable from a generating seed over `ℤ[P]` induces the same
+addition-closed subgroup of `Fˣ`. -/
+theorem Reachable.posSubgroup_eq
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    (h : s.Reachable t) (hs : s.IsGenerating) :
+    hs.posSubgroup = (h.isGenerating hs).posSubgroup := by
+  apply SetLike.coe_injective
+  exact ((h.posTransitionEquiv hs).surjective.range_comp hs.posEmbedding).symm.trans
+    (congrArg Set.range (funext (h.posEmbedding_posTransitionEquiv hs)))
+
+/-- Mutating a generating seed over `ℤ[P]` preserves the unit subgroup `χ_s(Pos(P, I))`. -/
+theorem IsMutation.posSubgroup_eq
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    {k : K} (h : s.IsMutation k t) (hs : s.IsGenerating) :
+    hs.posSubgroup = (h.isGenerating hs).posSubgroup :=
+  h.step.reachable.posSubgroup_eq hs
+
+/-- The positive unit transition is the unique automorphism intertwining the two
+positive unit embeddings. -/
 theorem Reachable.posTransitionEquiv_unique
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
@@ -465,8 +538,10 @@ theorem Reachable.posTransitionEquiv_refl
     {s : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
     (hs : s.IsGenerating) :
-    (Reachable.refl s).posTransitionEquiv hs = RingEquiv.refl _ :=
-  ((Reachable.refl s).posTransitionEquiv_unique hs (RingEquiv.refl _) fun _ ↦ rfl).symm
+    (Reachable.refl s).posTransitionEquiv hs = RingEquiv.refl _ := by
+  ext a
+  exact congrArg (fun e : PosZero P I ≃+* PosZero P I ↦ e (a : PosZero P I))
+    (Reachable.posZeroTransitionEquiv_refl hs)
 
 theorem Reachable.posTransitionEquiv_trans
     {s t v : Seed (CoefficientSystem.ofCoefficientSemifield
@@ -474,17 +549,23 @@ theorem Reachable.posTransitionEquiv_trans
     (hs : s.IsGenerating) (h₁ : s.Reachable t) (h₂ : t.Reachable v) :
     (h₁.trans h₂).posTransitionEquiv hs =
       (h₂.posTransitionEquiv (h₁.isGenerating hs)).trans (h₁.posTransitionEquiv hs) := by
-  symm
-  refine (h₁.trans h₂).posTransitionEquiv_unique hs _ fun a ↦ ?_
-  simp
+  apply RingEquiv.ext
+  intro a
+  apply Units.ext
+  simp only [RingEquiv.trans_apply, Reachable.coe_posTransitionEquiv]
+  exact RingEquiv.congr_fun (Reachable.posZeroTransitionEquiv_trans hs h₁ h₂) a
 
 theorem Reachable.posTransitionEquiv_symm
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
     (hs : s.IsGenerating) (h : s.Reachable t) :
     (h.posTransitionEquiv hs).symm = h.symm.posTransitionEquiv (h.isGenerating hs) := by
-  refine h.symm.posTransitionEquiv_unique (h.isGenerating hs) _ fun a ↦ ?_
-  rw [← h.posEmbedding_posTransitionEquiv hs, RingEquiv.apply_symm_apply]
+  apply RingEquiv.ext
+  intro a
+  apply (h.posTransitionEquiv hs).injective
+  apply Units.ext
+  rw [RingEquiv.apply_symm_apply, h.coe_posTransitionEquiv, h.symm.coe_posTransitionEquiv,
+    ← h.posZeroTransitionEquiv_symm hs, RingEquiv.apply_symm_apply]
 
 @[simp]
 theorem Reachable.posTransitionEquiv_coefficient
@@ -493,146 +574,6 @@ theorem Reachable.posTransitionEquiv_coefficient
     (hs : s.IsGenerating) (h : s.Reachable t) (p : P) :
     h.posTransitionEquiv hs (PosZero.coefficient I p) = PosZero.coefficient I p :=
   hs.posEmbedding_injective (by simp)
-
-omit [DecidableEq K] in
-private theorem IsGenerating.posZeroEmbedding_chart_monomial
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    (hs : s.IsGenerating) (a : I →₀ ℤ) :
-    hs.posZeroEmbedding (PosZero.laurentChart (AddMonoidAlgebra.single a 1)) =
-      (s.chart.monomial a : F) := by
-  rw [hs.posZeroEmbedding_laurentChart, LaurentRing.natCoeffMap_single, map_one,
-    laurentChart_single, one_smul]
-
-omit [DecidableEq K] in
-private theorem equivPolynomialTotalQuotient_posZeroLaurentChart
-    {sPos : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℕ P).toHomUnits) row 1 (PosZero P I)}
-    (hsPos : sPos.IsGenerating) (q : LaurentRing (MonoidAlgebra ℕ P) I) :
-    hsPos.equivPolynomialTotalQuotient (PosZero.laurentChart q) = sPos.laurentChart q := by
-  let f : LaurentRing (MonoidAlgebra ℕ P) I →ₐ[MonoidAlgebra ℕ P] PosZero P I :=
-    { (hsPos.equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I).comp
-        PosZero.laurentChart.toRingHom with
-      commutes' := fun c ↦ by
-        dsimp only [RingHom.comp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-        rw [PosZero.laurentChart.commutes, IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P)
-            (MvPolynomial I (MonoidAlgebra ℕ P)) (PosZero P I),
-          hsPos.equivPolynomialTotalQuotient_algebraMap, AlgHom.commutes, AlgHom.commutes]
-        exact (IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P)
-          (MvPolynomial I (MonoidAlgebra ℕ P)) (PosZero P I) c).symm }
-  exact AlgHom.congr_fun (LaurentRing.algHom_ext (f := f) (g := sPos.laurentChart) fun i ↦ by
-    simp only [AlgHom.coe_mk, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      PosZero.laurentChart_X, PosZero.val_X, ← TotalQuotient.val_polynomialX,
-      hsPos.equivPolynomialTotalQuotient_polynomialX, laurentChart_X, f]) q
-
-omit [Fintype I] in
-private theorem mutation_cNat_eq_cInt (d : ExchangeData (WithZero P) row) (k : K) :
-    d.mutation (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits) k =
-      d.mutation
-        (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) k := by
-  refine ExchangeData.ext (by simp) (funext fun j ↦ ?_)
-  by_cases hj : j = k
-  · subst hj; simp
-  · refine ExchangePolynomial.ext (by simp) fun l _ ↦ ?_
-    rw [ExchangeData.mutation_polynomial, ExchangeData.mutation_polynomial,
-      CoefficientSystem.ofCoefficientSemifield,
-      ExchangeData.coeff_mutatedPolynomial_ofSemifield_of_ne _ _ hj,
-      ExchangeData.coeff_mutatedPolynomial_ofSemifield_of_ne _ _ hj]
-
-private theorem posZeroEmbedding_comp_step
-    {s₀ s t : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    {sPos tPos : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℕ P).toHomUnits) row 1 (PosZero P I)}
-    (hs₀ : s₀.IsGenerating) (hs : s.IsGenerating) (hsPos : sPos.IsGenerating)
-    (hstate : sPos.state = s.state)
-    (hcomp : hs₀.posZeroEmbedding.comp
-        (hsPos.equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I) =
-      hs.posZeroEmbedding)
-    {k : K} (hst : s.IsMutation k t) (hstPos : sPos.IsMutation k tPos) :
-    hs₀.posZeroEmbedding.comp
-        ((hstPos.isGenerating hsPos).equivPolynomialTotalQuotient : PosZero P I →+* PosZero P I) =
-      (hst.isGenerating hs).posZeroEmbedding ∧ tPos.state = t.state := by
-  refine ⟨?_, ?_⟩
-  · have htPos := hstPos.isGenerating hsPos
-    have hcomp' (x : PosZero P I) :
-        hs₀.posZeroEmbedding (hsPos.equivPolynomialTotalQuotient x) = hs.posZeroEmbedding x :=
-      RingHom.congr_fun hcomp x
-    have hmonomial (a : I →₀ ℤ) :
-        hs₀.posZeroEmbedding (sPos.chart.monomial a : PosZero P I) =
-          (s.chart.monomial a : F) := by
-      rw [← one_smul (MonoidAlgebra ℕ P) (sPos.chart.monomial a : PosZero P I),
-        ← laurentChart_single, ← equivPolynomialTotalQuotient_posZeroLaurentChart hsPos, hcomp',
-        hs.posZeroEmbedding_chart_monomial a]
-    apply PosZero.hom_ext
-    · intro p
-      rw [RingHom.comp_apply, RingHom.coe_coe, PosZero.val_coefficient,
-        IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P) (MvPolynomial I (MonoidAlgebra ℕ P))
-          (PosZero P I),
-        htPos.equivPolynomialTotalQuotient_algebraMap, AlgHom.commutes, AlgHom.commutes,
-        ← IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P) (MvPolynomial I (MonoidAlgebra ℕ P))
-          (PosZero P I),
-        ← PosZero.val_coefficient, hs₀.posZeroEmbedding_coefficient,
-        (hst.isGenerating hs).posZeroEmbedding_coefficient]
-    · intro i
-      rw [RingHom.comp_apply, RingHom.coe_coe, (hst.isGenerating hs).posZeroEmbedding_X]
-      conv_lhs =>
-        rw [PosZero.val_X, ← TotalQuotient.val_polynomialX,
-          htPos.equivPolynomialTotalQuotient_polynomialX]
-      by_cases hi : i = row k
-      · subst hi
-        rw [hstPos.coordinate_eq, hst.coordinate_eq, exchangeElement_def, exchangeElement_def,
-          map_sum, hstate]
-        refine Finset.sum_congr rfl fun l _ ↦ ?_
-        simp only [Algebra.smul_def, map_mul]
-        rw [posZeroEmbedding_toScalar hs₀, hmonomial]
-      · rw [hstPos.coordinate_eq_of_ne i hi, hmonomial, hst.coordinate_eq_of_ne i hi]
-  · rw [hstPos.state_eq, hst.state_eq, hstate, mutation_cNat_eq_cInt]
-
-private theorem IsGenerating.posZeroEmbedding_posEmbedding_comp
-    {s₀ t : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    {w : List K} (h : s₀.IsMutationWord w t) (hs₀ : s₀.IsGenerating)
-    (hd : s₀.state.IsNormalized
-      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits))
-    {tPos : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℕ P).toHomUnits) row 1 (PosZero P I)}
-    (hPos : (positive s₀.state hd).IsMutationWord w tPos) :
-    (h.isGenerating hs₀).posZeroEmbedding =
-      hs₀.posZeroEmbedding.comp
-        ((hPos.isGenerating (isGenerating_positive _ _)).equivPolynomialTotalQuotient :
-          PosZero P I →+* PosZero P I) ∧
-      tPos.state = t.state := by
-  induction w using List.reverseRecOn generalizing t tPos with
-  | nil =>
-    cases h
-    cases hPos
-    refine ⟨?_, positive_state _ _⟩
-    apply PosZero.hom_ext
-    · intro p
-      simp only [RingHom.comp_apply, RingHom.coe_coe, PosZero.val_coefficient]
-      rw [IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P) (MvPolynomial I (MonoidAlgebra ℕ P))
-          (PosZero P I),
-        (isGenerating_positive _ _).equivPolynomialTotalQuotient_algebraMap, AlgHom.commutes,
-        AlgHom.commutes,
-        ← IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P) (MvPolynomial I (MonoidAlgebra ℕ P))
-          (PosZero P I),
-        ← PosZero.val_coefficient]
-    · intro i
-      rw [RingHom.comp_apply, RingHom.coe_coe]
-      conv_rhs =>
-        rw [PosZero.val_X, ← TotalQuotient.val_polynomialX,
-          (isGenerating_positive _ _).equivPolynomialTotalQuotient_polynomialX,
-          positive_chart_monomial_single]
-  | append_singleton w k ih =>
-    rw [isMutationWord_append_iff] at h hPos
-    obtain ⟨v, hsv, hvk⟩ := h
-    obtain ⟨vPos, hsvPos, hvkPos⟩ := hPos
-    rw [isMutationWord_singleton_iff] at hvk hvkPos
-    obtain ⟨hcomp, hvstate⟩ := ih hsv hsvPos
-    have hstep := posZeroEmbedding_comp_step hs₀ (hsv.isGenerating hs₀)
-      (hsvPos.isGenerating (isGenerating_positive _ _)) hvstate hcomp.symm hvk hvkPos
-    exact ⟨hstep.1.symm, hstep.2⟩
 
 /-- Along any admitted mutation word, the positive transition equivalence agrees with the
 polynomial total-quotient equivalence of the corresponding positive seed in `PosZero P I`. -/
@@ -662,16 +603,6 @@ section Separation
 variable {P K F : Type*} [CoefficientSemifield P] [Fintype K] [DecidableEq K]
   [CommRing F] [Algebra (MonoidAlgebra ℤ P) F]
 
-private theorem isMutationWord_positive_exists
-    (d : ExchangeData (WithZero P) (Function.Embedding.refl K))
-    (hd : d.IsNormalized
-      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits))
-    (w : List K) :
-    ∃ tPos, (positive d hd).IsMutationWord w tPos :=
-  ⟨(isTotal_univ_of_subsingleton_addUnits.mutationWord ⟨positive d hd, Set.mem_univ _⟩ w).val,
-    isTotal_univ_of_subsingleton_addUnits.isMutationWord_mutationWord
-      ⟨positive d hd, Set.mem_univ _⟩ w⟩
-
 /-- For a generating normalized binomial seed over `ℤ[P]`, the positive transition along a word
 sends `PosZero.X j` to the corresponding Y-seed coordinate transport in `Pos P K`. -/
 theorem IsMutationWord.posTransitionEquiv_X
@@ -692,8 +623,7 @@ theorem IsMutationWord.posTransitionEquiv_X
   apply Units.ext
   rw [Reachable.coe_posTransitionEquiv,
     h.posZeroTransitionEquiv_eq_equivPolynomialTotalQuotient hs hd hPos, AlgEquiv.coe_toRingEquiv,
-    PosZero.val_X, ← TotalQuotient.val_polynomialX,
-    (hPos.isGenerating (isGenerating_positive _ _)).equivPolynomialTotalQuotient_polynomialX,
+    (hPos.isGenerating (isGenerating_positive _ _)).equivPolynomialTotalQuotient_posZero_X,
     positive_coordinate_eq_pointMutationWordEquiv (YSeed.mk y B) htPos j]
 
 /-- For a generating normalized binomial seed over `ℤ[P]`, the cluster coordinates reached along
@@ -735,6 +665,7 @@ theorem IsMutationWord.posEval_comp_posTransitionEquiv
       h.posTransitionEquiv_X hs hstate j, ← Function.comp_apply (f := Pos.eval φ x),
       YSeed.map_pointMutationWordEquiv, Pos.eval_X, h₁, h₂]
 
+/-- Evaluating a transported positive variable gives the Y-seed word transport in `Q`. -/
 theorem IsMutationWord.posEval_posTransitionEquiv_X
     {Q : Type*} [CoefficientSemifield Q]
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
@@ -748,8 +679,10 @@ theorem IsMutationWord.posEval_posTransitionEquiv_X
     (h.posEval_comp_posTransitionEquiv hs hstate φ x) (PosZero.X j)
   simpa using hc
 
-/-- The realized hat Y-seed associated to a generating normalized binomial seed `s`, living in
-the coefficient semifield `hs.posSubgroup`. -/
+/-- The hat Y-seed of `YSeed.mk y B` realized in `hs.posSubgroup` via
+`hs.posEquivPosSubgroup`. Its coefficients describe the mutated coefficients and coordinates
+of `s` when `s.state = ExchangeData.ofNormalizedBinomials B y`, by
+`IsMutationWord.coe_hatYSeed_mutationWord_coefficient`. -/
 noncomputable def IsGenerating.hatYSeed
     {s : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
@@ -760,6 +693,31 @@ noncomputable def IsGenerating.hatYSeed
       map_one' := by simp
       map_mul' := fun _ _ ↦ by simp }
     (fun j ↦ hs.posEquivPosSubgroup (PosZero.X j))
+
+/-- The realized hat Y-seed retains the original exchange matrix. -/
+@[simp]
+theorem IsGenerating.hatYSeed_exchangeMatrix
+    {s : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
+    (hs : s.IsGenerating) (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) :
+    (hs.hatYSeed B y).exchangeMatrix = B := by
+  simp [hatYSeed]
+
+/-- A realized initial hatted coefficient is the group-ring coefficient times the
+cluster monomial for the corresponding exchange matrix column. -/
+@[simp]
+theorem IsGenerating.coe_hatYSeed_coefficient
+    {s : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
+    (hs : s.IsGenerating) (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) (j : K) :
+    ((hs.hatYSeed B y).coefficient j : Fˣ) =
+      Units.map (algebraMap (MonoidAlgebra ℤ P) F).toMonoidHom
+          ((MonoidAlgebra.of ℤ P).toHomUnits (y j)) *
+        ∏ i, s.chart.monomial (Finsupp.single i 1) ^ B.matrix i j := by
+  rw [IsGenerating.hatYSeed, YSeed.hat_coefficient, ← Subgroup.coe_subtype, map_mul, map_prod]
+  simp only [map_zpow, Subgroup.coe_subtype, MonoidHom.coe_mk, OneHom.coe_mk,
+    IsGenerating.coe_posEquivPosSubgroup, IsGenerating.posEmbedding_coefficient,
+    IsGenerating.posEmbedding_X]
 
 /-- The ambient unit in `Fˣ` of a mutated coefficient of `hs.hatYSeed B y` is the hatted
 Y-coefficient formed from the mutated Y-seed coefficients and the mutated cluster coordinates. -/
@@ -803,22 +761,6 @@ theorem IsMutationWord.coe_hatYSeed_mutationWord_coefficient
   simp only [map_zpow, Subgroup.coe_subtype, φ, MonoidHom.coe_mk, OneHom.coe_mk,
     IsGenerating.coe_posEquivPosSubgroup, IsGenerating.posEmbedding_coefficient, hpoint]
 
-/-- Each mutated coefficient of `hs.hatYSeed B y` equals the evaluation of the corresponding
-universal Y-pattern element at the initial hatted coefficients. -/
-theorem IsMutationWord.hatYSeed_mutationWord_coefficient_eq_eval
-    {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
-    (hs : s.IsGenerating) (w : List K) (j : K) :
-    ((hs.hatYSeed B y).mutationWord w).coefficient j =
-      Qsf.eval (hs.hatYSeed B y).coefficient ((B.universalYSeed.mutationWord w).coefficient j) := by
-  have hseed : ({ coefficient := (hs.hatYSeed B y).coefficient, exchangeMatrix := B } :
-      YSeed K hs.posSubgroup) = hs.hatYSeed B y :=
-    YSeed.ext rfl (by dsimp only; simp [IsGenerating.hatYSeed])
-  have hev :=
-    (B.eval_universalYSeed_mutationWord_coefficient (hs.hatYSeed B y).coefficient w j).symm
-  rwa [hseed] at hev
-
 /-- For a generating normalized binomial seed over `ℤ[P]`, every mutated cluster coordinate equals
 the positive embedding of the evaluated principal point divided by the evaluated F-polynomial. -/
 theorem IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div
@@ -837,7 +779,7 @@ theorem IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div
       (PosZero.coefficient K) PosZero.X w j,
     map_div, IsGenerating.posEmbedding_coefficient]
 
-/-- **Normalization identity in `F`** (L7b): multiplying a mutated cluster coordinate by the
+/-- The normalization identity in `F`: multiplying a mutated cluster coordinate by the
 `ℤ[P]`-realization of its F-polynomial gives the positive embedding of the evaluated principal
 point. -/
 theorem IsMutationWord.coordinate_mul_principalFPolynomial
@@ -857,10 +799,13 @@ theorem IsMutationWord.coordinate_mul_principalFPolynomial
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MonoidHom.coe_toHomUnits] using
     congrArg Units.val hu
 
-/-- **Separation of additions** (L7b): whenever a principal point is represented in the fraction
-field by a Laurent polynomial `q` in `(K ⊕ K)`, multiplying the corresponding mutated cluster
-coordinate by the realized F-polynomial gives the evaluation of `q` along `s.laurentChart`. -/
-theorem IsMutationWord.laurentChart_separation
+namespace IsMutationWord
+
+/-- Given a Laurent representative `q` of a principal point, the product of the mutated
+coordinate and its realized F-polynomial equals the evaluation of `q` along `s.laurentChart`.
+The subtraction-free separation formula without a Laurentness hypothesis is
+`IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div`. -/
+theorem laurentChart_separation_of_principalPoint_laurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
@@ -902,10 +847,9 @@ theorem IsMutationWord.laurentChart_separation
   simp only [ψ, RingHom.comp_apply, ← Qsf.val_eval]
   exact (h.coordinate_mul_principalFPolynomial hs hstate j).symm
 
-/-- Whenever a principal point is represented by a Laurent polynomial in `(K ⊕ K)`, the
-product of the mutated cluster coordinate and its realized F-polynomial lies in the range of
-`s.laurentChart`. -/
-theorem IsMutationWord.coordinate_mem_range_laurentChart_of_principalPoint_laurent
+/-- Given principal Laurentness at this word and direction, the product of the mutated
+cluster coordinate and its realized F-polynomial lies in the range of `s.laurentChart`. -/
+theorem coordinate_mul_principalFPolynomial_mem_range_laurentChart_of_principalPoint_laurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
@@ -919,7 +863,9 @@ theorem IsMutationWord.coordinate_mem_range_laurentChart_of_principalPoint_laure
           (MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))) ∈
       Set.range s.laurentChart :=
   let ⟨_, hq⟩ := hq
-  ⟨_, h.laurentChart_separation hs hstate hq⟩
+  ⟨_, h.laurentChart_separation_of_principalPoint_laurent hs hstate hq⟩
+
+end IsMutationWord
 
 end Separation
 

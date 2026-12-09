@@ -119,6 +119,13 @@ recovers the seed's Laurent chart on `MvPolynomial.toLaurent`. -/
     IsScalarTower.algebraMap_apply (MvPolynomial I R) (LaurentRing R I) T,
     algebraMap_eq_toLaurent, IsGenerating.equivTotalQuotient_algebraMap]
 
+/-- The generating polynomial total-quotient equivalence fixes base scalars. -/
+theorem IsGenerating.equivPolynomialTotalQuotient_algebraMap_scalar {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (r : R) :
+    hs.equivPolynomialTotalQuotient (algebraMap R (TotalQuotient (MvPolynomial I R)) r) =
+      algebraMap R B r :=
+  hs.equivPolynomialTotalQuotient.commutes r
+
 /-- `equivPolynomialTotalQuotient` sends each polynomial coordinate unit to the corresponding
 seed coordinate. -/
 @[simp] theorem IsGenerating.equivPolynomialTotalQuotient_polynomialX {s : Seed c row 1 B}
@@ -201,7 +208,7 @@ theorem isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNorma
     IsScalarTower.toAlgHom_apply]
 
 /-- For the canonical seed in the total quotient, `equivTotalQuotient` is the identity. -/
-@[simp] theorem IsGenerating.equivTotalQuotient_ofTotalQuotient (d : ExchangeData 𝕂 row)
+@[simp] theorem equivTotalQuotient_isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row)
     (hd : d.IsNormalized c) :
     (isGenerating_ofTotalQuotient d hd).equivTotalQuotient = AlgEquiv.refl := by
   symm

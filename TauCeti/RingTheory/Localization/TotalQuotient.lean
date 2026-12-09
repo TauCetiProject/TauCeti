@@ -150,15 +150,6 @@ instance isFractionRing : IsFractionRing R (TotalQuotient R) := by
 def equivFractionRing (R : Type*) [CommRing R] : TotalQuotient R ≃ₐ[R] FractionRing R :=
   IsLocalization.algEquiv R⁰ (TotalQuotient R) (FractionRing R)
 
-theorem equivFractionRing_algebraMap (r : R) :
-    equivFractionRing R (algebraMap R (TotalQuotient R) r) = algebraMap R (FractionRing R) r :=
-  (equivFractionRing R).commutes r
-
-theorem equivFractionRing_symm_algebraMap (r : R) :
-    (equivFractionRing R).symm (algebraMap R (FractionRing R) r) =
-      algebraMap R (TotalQuotient R) r :=
-  (equivFractionRing R).symm.commutes r
-
 end CommRing
 
 end TotalQuotient
