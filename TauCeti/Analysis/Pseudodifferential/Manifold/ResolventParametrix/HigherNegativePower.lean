@@ -467,11 +467,11 @@ theorem
   · -- Near the support of `ψᵢ` the two descriptions of the symbol of `D` agree.
     simp only [ClassicalSymbol.coefficient_principal, ClassicalSymbol.term_inclusion_zero,
       HomogeneousSymbol.coefficient_castDegree]
-    rw [← ClassicalSymbol.coefficient_principal, hprin', hprin₀ i x ξ hξ, NNReal.coe_add,
+    have hξ0 : ξ ≠ 0 := norm_pos_iff.1 (two_pos.trans hξ)
+    rw [← ClassicalSymbol.coefficient_principal, hprin', hprin₀ i x ξ hξ0, NNReal.coe_add,
       NNReal.coe_one, coefficient_principal_inverse_comp_smul_id (hb₀ i) (hk₀ i) (hb' i) (hk' i)
         (hpq₀ i) (hpq i) (hq0 i) (fun x hx η ↦ ((heq₀ i).self_of_nhdsSet x hx η).trans
-          ((heq i).self_of_nhdsSet x (hsuppψχ i hx) η).symm) _
-        (norm_pos_iff.1 (two_pos.trans hξ))]
+          ((heq i).self_of_nhdsSet x (hsuppψχ i hx) η).symm) _ hξ0]
   refine (hS' s).imp fun S hS ↦ ?_
   have h0 : -2 - 2 * ((τ + 1 : ℝ≥0) : ℝ) + 2 ≤ 0 := by linarith [(τ + 1).coe_nonneg]
   rw [hS]
