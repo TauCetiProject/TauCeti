@@ -68,13 +68,13 @@ on `U`. For `N = 1` and an s-finite left invariant measure `μ` on `G₁`, the m
   invariant under inversion.
 * `TauCeti.hasOrbitCutoff_besselU0Volume`: the action of `U⁰` on `G_N` by left multiplication has
   an orbit cutoff for `μ⁰`.
-* `TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`,
-  `TauCeti.isInvInvariant_of_isHaarMeasure_besselU`: every Haar measure on `U` is right invariant
-  and invariant under inversion.
-* `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion`: conjugation by `ι(h)`, for
-  `h ∈ U(κ)`, preserves every Haar measure on `U`.
-* `TauCeti.hasOrbitCutoff_of_isHaarMeasure_besselU`: the action of `U` on `G_N` by left
-  multiplication has an orbit cutoff for every Haar measure on `U`.
+* `MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_besselU`,
+  `MeasureTheory.Measure.isInvInvariant_of_isHaarMeasure_besselU`: every Haar measure on `U` is
+  right invariant and invariant under inversion.
+* `MeasureTheory.Measure.measurePreserving_semidirectGraphAction_splitInclusion`: conjugation by
+  `ι(h)`, for `h ∈ U(κ)`, preserves every Haar measure on `U`.
+* `MeasureTheory.Measure.hasOrbitCutoff_of_isHaarMeasure_besselU`: the action of `U` on `G_N` by
+  left multiplication has an orbit cutoff for every Haar measure on `U`.
 
 ## References
 
@@ -194,7 +194,13 @@ instance hasOrbitCutoff_besselU0Volume
 
 end BesselU0
 
+end TauCeti
+
 /-! ### Haar measures on `U` -/
+
+namespace MeasureTheory.Measure
+
+open TauCeti
 
 section BesselU
 
@@ -229,7 +235,7 @@ instance isMulRightInvariant_of_isHaarMeasure_besselU : ν.IsMulRightInvariant :
       mat ⁻¹' (Metric.closedBall (0 : ℂ) r).matrix) :=
     (hG.isCompact_preimage (isCompact_closedBall 0 r).matrix).inter_left
       (isClosed_besselU (middleGram (κ := κ) N))
-  refine Measure.isMulRightInvariant_of_forall_exists_conj_mem ν hS fun u hu ↦ ?_
+  refine isMulRightInvariant_of_forall_exists_conj_mem ν hS fun u hu ↦ ?_
   obtain ⟨d, hd_entry, hd_norm⟩ :=
     exists_levelDilation (ϱ := ϱ) (middleGram (κ := κ) N) (le_max_left 1 ‖mat u‖)
   have hT : ((max 1 ‖mat u‖ : ℝ) : ℂ) ≠ 0 :=
@@ -264,7 +270,7 @@ theorem measurePreserving_semidirectGraphAction_splitInclusion
       Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) : Set _) := by
     rintro _ ⟨h, rfl⟩
     exact hU h
-  have h_mp := Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
+  have h_mp := measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
     (isCompact_range (continuous_splitInclusion ϱ N)) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
     (MonoidHom.mem_range.2 ⟨h, rfl⟩)
   convert h_mp using 1
@@ -281,4 +287,4 @@ instance hasOrbitCutoff_of_isHaarMeasure_besselU
 
 end BesselU
 
-end TauCeti
+end MeasureTheory.Measure

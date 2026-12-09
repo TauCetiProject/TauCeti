@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.Basic.NNReal.MonoidHom
 public import TauCeti.Topology.Algebra.Group.Conjugacy
-public import TauCeti.Topology.Instances.NNReal
 
 /-!
 # Conjugations preserving the Haar measure of a closed subgroup
