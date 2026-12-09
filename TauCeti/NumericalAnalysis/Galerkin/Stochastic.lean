@@ -237,7 +237,7 @@ theorem stochasticLoad_def (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
 theorem stochasticLoad_eq_lpPairing (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
     stochasticLoad F Y = (ContinuousLinearMap.id ℝ (StrongDual ℝ U)).lpPairing P 2 2 F Y := by
   rw [stochasticLoad_def, ContinuousLinearMap.lpPairing_eq_integral]
-  rfl
+  simp only [ContinuousLinearMap.id_apply]
 
 /-- The integrand `F(θ)(Y(θ))` of the averaged load is integrable. -/
 theorem integrable_stochasticLoad (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
@@ -339,11 +339,14 @@ theorem norm_sub_stochasticGalerkin_le (A : Θ → U →L[ℝ] U →L[ℝ] ℝ)
     (hXNS : ∀ Y ∈ S, stochasticForm A XN Y = stochasticLoad F Y) :
     ‖X - XN‖ ≤ C / c * infDist X (S : Set (Lp U 2 P)) := by
   rcases lt_or_ge C 0 with hC | hC
-  · have hP : P = 0 := ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1
-      (hbd.mono fun θ hθ ↦ (hθ.trans_lt hC).not_ge (norm_nonneg (A θ))))
-    subst hP
-    have hX0 : X = 0 := norm_eq_zero.1 (Lp.norm_measure_zero X)
-    rw [Lp.norm_measure_zero, hX0, infDist_zero_of_mem S.zero_mem, mul_zero]
+  · have hnorm : ‖X - XN‖ = 0 := by
+      have h := (abs_nonneg (stochasticForm A (X - XN) (X - XN))).trans
+        (abs_stochasticForm_le hbd (X - XN) (X - XN))
+      rw [mul_assoc] at h
+      have hsq := nonpos_of_mul_nonneg_right h hC
+      nlinarith [norm_nonneg (X - XN)]
+    have heq : X = XN := sub_eq_zero.1 (norm_eq_zero.1 hnorm)
+    rw [heq, sub_self, norm_zero, infDist_zero_of_mem hXN, mul_zero]
   obtain ⟨-, ⟨𝔄, h𝔄, hbound, hcoer⟩, -⟩ := stochasticForm_spec A hA hbd hco F
   have hnorm : ‖𝔄‖ ≤ C := 𝔄.opNorm_le_bound₂ hC fun v w ↦ by
     rw [Real.norm_eq_abs]
