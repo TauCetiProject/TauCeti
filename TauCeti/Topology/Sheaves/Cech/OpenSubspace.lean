@@ -183,11 +183,8 @@ theorem supportedSectionsRestrictIso_hom_naturality {Q : (Opens X)ᵒᵖ ⥤ A} 
       (W.supportedSectionsRestrictIso S T hT P).hom ≫
         (supportedSections A T).map
           (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op α) := by
-  rw [← cancel_mono ((supportedSectionsι A T).app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ Q)),
-    Category.assoc, Category.assoc, supportedSectionsRestrictIso_hom_comp_supportedSectionsι,
-    (supportedSectionsι A T).naturality, Functor.id_map,
-    supportedSectionsRestrictIso_hom_comp_supportedSectionsι_assoc, ← Functor.whiskerLeft_comp,
-    ← Functor.whiskerLeft_comp, (supportedSectionsι A S).naturality, Functor.id_map]
+  simp [← cancel_mono ((supportedSectionsι A T).app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ Q)),
+    ← Functor.whiskerLeft_comp]
 
 /-- The isomorphism `(Γ_S P)|_W ≅ Γ_T (P|_W)` is compatible with support enlargement. -/
 @[reassoc]
@@ -199,11 +196,8 @@ theorem supportedSectionsRestrictIso_hom_comp_supportedSectionsMap {S' : Closeds
       Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op
           ((supportedSectionsMap A h).app P) ≫
         (W.supportedSectionsRestrictIso S' T' hT' P).hom := by
-  rw [← cancel_mono ((supportedSectionsι A T').app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)),
-    Category.assoc, Category.assoc, supportedSectionsRestrictIso_hom_comp_supportedSectionsι,
-    ← NatTrans.comp_app, supportedSectionsMap_comp_supportedSectionsι,
-    supportedSectionsRestrictIso_hom_comp_supportedSectionsι, ← Functor.whiskerLeft_comp,
-    ← NatTrans.comp_app, supportedSectionsMap_comp_supportedSectionsι]
+  simp [← cancel_mono ((supportedSectionsι A T').app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)),
+    ← Functor.whiskerLeft_comp, ← NatTrans.comp_app]
 
 end Sections
 
@@ -271,8 +265,10 @@ theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict {S'
       W.supportedCechCohomologyRestrict n S T hT P ≫
         ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).map g).app
           (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) := by
-  -- `Hⁿ_S(X; P)` is by definition the Čech cohomology of `Γ_S P`, and its maps those of the
-  -- maps of supported sections, so the left side unifies with the naturality of restriction
+  -- by `supportedCechCohomology_map`, `Functor.whiskerRight_app` and
+  -- `supportedCechCohomologyRestrict_def` (all `rfl`), the left side is `Hⁿ` of a support
+  -- enlargement followed by restriction; these are equalities of functors, so the objects of the
+  -- composites cannot be rewritten and the naturality of restriction is applied up to them
   refine (W.cechCohomologyRestrict_naturality_assoc n _ ((supportedSectionsMap A (leOfHom f)).app P)
     ((cechCohomology _ A n).map (W.supportedSectionsRestrictIso S' T' hT' P).hom)).trans ?_
   rw [← Functor.map_comp, ← supportedSectionsRestrictIso_hom_comp_supportedSectionsMap W S T hT P
@@ -286,8 +282,9 @@ theorem supportedCechCohomologyRestrict_naturality {Q : (Opens X)ᵒᵖ ⥤ A} (
       W.supportedCechCohomologyRestrict n S T hT P ≫
         ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).obj T).map
           (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op α) := by
-  -- `Hⁿ_S(X; P)` is by definition the Čech cohomology of `Γ_S P`, functorially in `P`, so the
-  -- left side unifies with the naturality of restriction
+  -- by `supportedCechCohomology_obj`, `Functor.comp_map` and
+  -- `supportedCechCohomologyRestrict_def` (all `rfl`), the left side is `Hⁿ` of `Γ_S α` followed
+  -- by restriction; as above, the naturality of restriction is applied up to these equalities
   refine (W.cechCohomologyRestrict_naturality_assoc n _ ((supportedSections A S).map α)
     ((cechCohomology _ A n).map (W.supportedSectionsRestrictIso S T hT Q).hom)).trans ?_
   rw [← Functor.map_comp, supportedSectionsRestrictIso_hom_naturality, Functor.map_comp]
