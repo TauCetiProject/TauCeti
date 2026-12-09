@@ -101,10 +101,10 @@ theorem isMIntegralCurve_constSmooth_hamiltonianVectorField_mul_norm_sq_iff
   rwa [← funext h, ← h t] at key
 
 /-- **Spheres carry closed characteristics of period `π / |a|`.** If the inner product of `V` is
-the metric `ω(·, J ·)`, `a ≠ 0` and `a c > 0`, the sphere `a ‖y‖² = c` carries a closed
+the metric `ω(·, J ·)` and `a c > 0` (so `a ≠ 0`), the sphere `a ‖y‖² = c` carries a closed
 characteristic of period `π / |a|` contractible in every convex set `W` containing it. -/
 theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq [Nontrivial V]
-    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (ha : a ≠ 0) (hc : 0 < a * c)
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (hc : 0 < a * c)
     (hcW : {y | a * ‖y‖ ^ 2 = c} ⊆ W) :
     ω.constSmooth.HasContractibleClosedCharacteristicOfPeriodLE W (fun y ↦ a * ‖y‖ ^ 2) c
       (Real.pi / |a|) := by
@@ -113,11 +113,10 @@ theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq [Nontrivial V]
     rw [setOf_mul_norm_sq_eq_eq_sphere_sqrt hc]
     exact NormedSpace.sphere_nonempty.2 (Real.sqrt_nonneg _)
   rw [mem_ofPred_eq] at hx
+  have ha : a ≠ 0 := left_ne_zero_of_mul hc.ne'
   have hx0 : x ≠ 0 := by
     rintro rfl
-    simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero] at hx
-    rw [← hx, mul_zero] at hc
-    exact hc.false
+    simp [← hx] at hc
   set γ : ℝ → V := fun t ↦ Real.cos (2 * a * t) • x - Real.sin (2 * a * t) • J x
   have hγ0 : γ 0 = x := by simp [γ]
   have hγ := hasDerivAt_hamiltonianVectorField_mul_norm_sq hg a x
@@ -182,29 +181,28 @@ theorem pi_div_abs_le_of_hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_
     mul_le_mul_of_nonneg_right hk1 Real.pi_pos.le]
 
 /-- **The least period of the closed characteristics of a sphere.** If the inner product of `V`
-is the metric `ω(·, J ·)`, `a ≠ 0` and `a c > 0`, the sphere `a ‖y‖² = c` carries a closed
+is the metric `ω(·, J ·)` and `a c > 0`, the sphere `a ‖y‖² = c` carries a closed
 characteristic of period at most `τ`, contractible in a convex set `W` containing it, exactly when
 `π / |a| ≤ τ`. -/
 theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq_iff [Nontrivial V]
-    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (ha : a ≠ 0) (hc : 0 < a * c)
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (hc : 0 < a * c)
     (hcW : {y | a * ‖y‖ ^ 2 = c} ⊆ W) :
     ω.constSmooth.HasContractibleClosedCharacteristicOfPeriodLE W (fun y ↦ a * ‖y‖ ^ 2) c τ ↔
       Real.pi / |a| ≤ τ :=
   ⟨pi_div_abs_le_of_hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq hg, fun hτ ↦
-    (hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq hg hW ha hc hcW).mono le_rfl hτ⟩
+    (hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq hg hW hc hcW).mono le_rfl hτ⟩
 
-/-- **Almost existence on spheres.** If the inner product of `V` is the metric `ω(·, J ·)`, `a ≠ 0`
-and `a c > 0`, the sphere `a ‖y‖² = c` has the contractible almost existence property in every
+/-- **Almost existence on spheres.** If the inner product of `V` is the metric `ω(·, J ·)` and
+`a c > 0`, the sphere `a ‖y‖² = c` has the contractible almost existence property in every
 convex set `W` whose interior contains it: every level near `c` is a sphere inside `W`, and carries
 a closed characteristic contractible in `W`. -/
 theorem hasContractibleAlmostExistence_mul_norm_sq [Nontrivial V]
-    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (ha : a ≠ 0) (hc : 0 < a * c)
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (hc : 0 < a * c)
     (hcW : {y | a * ‖y‖ ^ 2 = c} ⊆ interior W) :
     ω.constSmooth.HasContractibleAlmostExistence W (fun y ↦ a * ‖y‖ ^ 2) c := by
   set S : Set V := {y | a * ‖y‖ ^ 2 = c} with hS_def
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    simp at hc
+  have ha : a ≠ 0 := left_ne_zero_of_mul hc.ne'
+  have hc0 : c ≠ 0 := right_ne_zero_of_mul hc.ne'
   -- By compactness of the sphere, its dilations by factors near `1` stay in the interior of `W`.
   have hS : IsCompact S := by
     rw [hS_def, setOf_mul_norm_sq_eq_eq_sphere_sqrt hc]
@@ -228,7 +226,7 @@ theorem hasContractibleAlmostExistence_mul_norm_sq [Nontrivial V]
       rintro rfl
       simp at hc'
     have hs : 0 < √(c' / c) := Real.sqrt_pos.2 hcc'
-    refine (hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq hg hW ha hc' fun y hy ↦
+    refine (hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq hg hW hc' fun y hy ↦
       interior_subset ?_).hasContractibleClosedCharacteristic
     rw [mem_ofPred_eq] at hy
     have hmem : (√(c' / c))⁻¹ • y ∈ S := by
