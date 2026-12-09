@@ -64,12 +64,10 @@ theorem collinear_range_lineMap_iff_prod_eq_neg_prod_one_sub
   have hfe : f ∘ e = t.points := by
     funext i
     fin_cases i <;> simp [f, e]
-  have hf : Function.Injective f := by
-    refine TauCeti.triangleChart_injective ?_
-    convert t.independent using 1
-    -- `![t.points 0, t.points 1, t.points 2] = t.points`, entry by entry.
-    funext i
-    fin_cases i <;> rfl
+  have hp : t.points = ![t.points 0, t.points 1, t.points 2] := (FinVec.etaExpand_eq _).symm
+  have hf : Function.Injective f := TauCeti.triangleChart_injective (by
+    rw [← hp]
+    exact t.independent)
   have hD : (fun i : Fin 3 ↦ lineMap (t.points (i + 1)) (t.points (i + 2)) (r i)) =
       f ∘ fun i ↦ lineMap (e (i + 1)) (e (i + 2)) (r i) := by
     funext i
@@ -80,6 +78,7 @@ theorem collinear_range_lineMap_iff_prod_eq_neg_prod_one_sub
     fin_cases i <;> simp [e, lineMap_apply_module]
   rw [collinear_iff_not_affineIndependent, hD, f.affineIndependent_iff hf, hx,
     TauCeti.affineIndependent_iff_det_ne_zero, not_not, Fin.prod_univ_three, Fin.prod_univ_three]
+  -- The determinant of the difference vectors is `∏ i, (1 - r i) + ∏ i, r i`.
   constructor <;> intro h <;> linear_combination h
 
 end Affine.Triangle
