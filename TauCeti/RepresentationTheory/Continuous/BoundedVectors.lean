@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
+public import TauCeti.Topology.Algebra.Equicontinuity
 
 /-!
 # `G`-bounded vectors of a continuous representation
@@ -23,8 +24,8 @@ cohomology of the Drinfeld tower inside its pro-étale cohomology, and the Banac
 Banach representation inside the strong dual of its locally analytic vectors.
 
 When `E` is normed, `v` is `G`-bounded exactly when `‖π g v‖` is bounded in `g`
-(`NormedSpace.image_isVonNBounded_iff`), and when the topology of `E` is given by a family of
-seminorms, exactly when each seminorm is bounded on the orbit
+(`ContRepresentation.mem_boundedVectors_iff_exists_norm_le`), and when the topology of `E` is
+given by a family of seminorms, exactly when each seminorm is bounded on the orbit
 (`WithSeminorms.image_isVonNBounded_iff_seminorm_bounded`). If the operators `π g` form an
 equicontinuous family, every vector is `G`-bounded; on a barrelled locally convex space the
 converse is the Banach–Steinhaus theorem. In particular every vector of an isometric
@@ -44,6 +45,8 @@ representation on a normed space is `G`-bounded.
 * `ContIntertwiningMap.map_mem_boundedVectors`: continuous intertwining maps preserve
   `G`-bounded vectors; `ContIntertwiningMap.mapBoundedVectors_id` and
   `ContIntertwiningMap.mapBoundedVectors_comp`: compatibly with identity and composition.
+* `ContRepresentation.mem_boundedVectors_iff_exists_norm_le`: on a normed space, `v` is
+  `G`-bounded exactly when `‖π g v‖` is bounded in `g`.
 * `ContRepresentation.boundedVectors_eq_top_of_equicontinuousAt`: if the operators `π g` are
   equicontinuous at `0`, every vector is `G`-bounded.
 * `ContRepresentation.boundedVectors_eq_top_iff_uniformEquicontinuous`: on a barrelled locally
@@ -65,7 +68,7 @@ representation on a normed space is `G`-bounded.
 public section
 
 open Bornology Filter Set
-open scoped ContRepresentation Topology Uniformity
+open scoped ContRepresentation Topology
 
 namespace ContRepresentation
 
@@ -209,12 +212,8 @@ theorem boundedVectors_eq_top_of_equicontinuousAt [NormedField 𝕜] [Module �
     (hπ : EquicontinuousAt (fun g ↦ ⇑(π g)) 0) : π.boundedVectors = ⊤ := by
   refine eq_top_iff.2 fun v _ ↦ mem_boundedVectors.2 <| (isVonNBounded_iff _).2 fun V hV ↦ ?_
   -- A neighbourhood `N` of `0` with `π g N ⊆ V` for all `g` absorbs `v`, so `V` absorbs the orbit.
-  have hN : {x | ∀ g, π g x ∈ V} ∈ 𝓝 (0 : E) := by
-    have hV' : {p : E × E | p.2 - p.1 ∈ V} ∈ 𝓤 E := by
-      rw [uniformity_eq_comap_nhds_zero E]
-      exact preimage_mem_comap hV
-    filter_upwards [hπ _ hV'] with x hx g
-    simpa using hx g
+  have hN : {x | ∀ g, π g x ∈ V} ∈ 𝓝 (0 : E) :=
+    hπ.eventually_forall_apply_mem (φ := fun g ↦ π g) hV
   have hv : Absorbs 𝕜 {x | ∀ g, π g x ∈ V} {v} :=
     absorbent_iff_forall_absorbs_singleton.1 (absorbent_nhds_zero hN) v
   -- `Absorbs 𝕜 V t` means that `t ⊆ a • V` for every `a` outside a bounded set.
@@ -238,13 +237,17 @@ section Normed
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [SeminormedAddCommGroup E]
   [NormedSpace 𝕜 E] {π : ContRepresentation 𝕜 G E}
 
+/-- On a normed space, a vector is `G`-bounded exactly when the norms `‖π g v‖` are bounded. -/
+theorem mem_boundedVectors_iff_exists_norm_le {v : E} :
+    v ∈ π.boundedVectors ↔ ∃ C, ∀ g, ‖π g v‖ ≤ C := by
+  simp only [mem_boundedVectors, NormedSpace.isVonNBounded_iff', forall_mem_range]
+
 /-- On a normed space, if the operator norms `‖π g‖` are uniformly bounded, every vector is
 `G`-bounded. -/
 theorem boundedVectors_eq_top_of_norm_le {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) :
     π.boundedVectors = ⊤ := by
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  rw [mem_boundedVectors, ← image_univ, NormedSpace.image_isVonNBounded_iff]
-  exact ⟨C * ‖v‖, fun g _ ↦ (π g).le_of_opNorm_le (hC g) v⟩
+  refine eq_top_iff.2 fun v _ ↦ mem_boundedVectors_iff_exists_norm_le.2 ?_
+  exact ⟨C * ‖v‖, fun g ↦ (π g).le_of_opNorm_le (hC g) v⟩
 
 /-- Every vector of a representation by norm-nonincreasing operators on a normed space, for
 instance an isometric representation, is `G`-bounded. -/

@@ -75,12 +75,11 @@ theorem boundedVectors_scaling_p_eq_bot :
       ⊥ := by
   refine eq_bot_iff.2 fun (x : ℚ_[p]) hx ↦ (Submodule.mem_bot ℚ_[p]).2 <| by_contra fun hx0 ↦ ?_
   -- The orbit of `x ≠ 0` contains `p⁻ᵐ x`, of norm `pᵐ ‖x‖`.
-  rw [mem_boundedVectors, ← image_univ, NormedSpace.image_isVonNBounded_iff] at hx
-  obtain ⟨r, hr⟩ := hx
+  obtain ⟨r, hr⟩ := mem_boundedVectors_iff_exists_norm_le.1 hx
   have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (r / ‖x‖) hp
   have : (p : ℝ) ^ m * ‖x‖ ≤ r := by
-    simpa [scaling_apply] using hr (Multiplicative.ofAdd (-(m : ℤ))) (mem_univ _)
+    simpa [scaling_apply] using hr (Multiplicative.ofAdd (-(m : ℤ)))
   rw [div_lt_iff₀ (norm_pos_iff.2 hx0)] at hm
   linarith
 
