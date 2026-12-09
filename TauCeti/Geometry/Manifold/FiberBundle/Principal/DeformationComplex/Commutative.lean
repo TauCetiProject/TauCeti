@@ -121,7 +121,7 @@ theorem adTensorialFormsEquiv_adCovariantExtDeriv (hA : IsConnectionForm A)
 
 /-- A section of `ad P` is parallel exactly when the corresponding `𝔤`-valued function on the
 base is closed. -/
-theorem mem_ker_adCovariantDeriv_iff (hA : IsConnectionForm A)
+theorem mem_ker_adCovariantDeriv_iff_of_isMulCommutative (hA : IsConnectionForm A)
     {ξ : adTensorialForms G P IB IG 0} :
     ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) ↔
       adTensorialFormsEquiv G P IB IG 0 ξ ∈ LinearMap.ker (mextDerivₗ IB 0) := by
@@ -130,7 +130,7 @@ theorem mem_ker_adCovariantDeriv_iff (hA : IsConnectionForm A)
 
 /-- A tensorial one-form `b` satisfies `d_A b = 0` exactly when the corresponding `𝔤`-valued
 one-form on the base is closed. -/
-theorem mem_ker_adCovariantExtDeriv_iff (hA : IsConnectionForm A)
+theorem mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative (hA : IsConnectionForm A)
     {b : adTensorialForms G P IB IG 1} :
     b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) ↔
       adTensorialFormsEquiv G P IB IG 1 b ∈ LinearMap.ker (mextDerivₗ IB 1) := by
@@ -139,7 +139,7 @@ theorem mem_ker_adCovariantExtDeriv_iff (hA : IsConnectionForm A)
 
 /-- A tensorial one-form is a covariant derivative `d_A ξ` exactly when the corresponding
 `𝔤`-valued one-form on the base is exact. -/
-theorem mem_range_adCovariantDeriv_iff (hA : IsConnectionForm A)
+theorem mem_range_adCovariantDeriv_iff_of_isMulCommutative (hA : IsConnectionForm A)
     {b : adTensorialForms G P IB IG 1} :
     b ∈ LinearMap.range (adCovariantDeriv hβ hA) ↔
       adTensorialFormsEquiv G P IB IG 1 b ∈ LinearMap.range (mextDerivₗ IB 0) := by
@@ -157,7 +157,7 @@ private def kerAdCovariantExtDerivMap (hA : IsConnectionForm A) :
     LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
       LinearMap.ker (mextDerivₗ IB 1 : SmoothForm IB B EG 1 →ₗ[ℝ] _) :=
   (adTensorialFormsEquiv G P IB IG 1).toLinearMap.restrict fun _ hx ↦
-    (mem_ker_adCovariantExtDeriv_iff hβ hA).1 hx
+    (mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA).1 hx
 
 /-- The de Rham classes of the components of the `𝔤`-valued one-form on the base corresponding
 to a closed tensorial one-form. -/
@@ -169,7 +169,8 @@ private theorem adComponents_surjective (hA : IsConnectionForm A) :
     Surjective (adComponents hβ b hA) := by
   refine (deRhamCohomology.mkComponents_surjective b 1).comp fun a ↦ ?_
   refine ⟨⟨(adTensorialFormsEquiv G P IB IG 1).symm a, ?_⟩, Subtype.ext ?_⟩
-  · rw [mem_ker_adCovariantExtDeriv_iff hβ hA, LinearEquiv.apply_symm_apply]
+  · rw [mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA,
+      LinearEquiv.apply_symm_apply]
     exact a.property
   · exact LinearEquiv.apply_symm_apply _ _
 
@@ -178,8 +179,8 @@ private theorem ker_adComponents (hA : IsConnectionForm A) :
       (LinearMap.range (adCovariantDeriv hβ hA)).comap
         (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype := by
   ext x
-  rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
-    mem_range_adCovariantDeriv_iff hβ hA, adComponents, LinearMap.comp_apply,
+  simp only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
+    mem_range_adCovariantDeriv_iff_of_isMulCommutative hβ hA, adComponents, LinearMap.comp_apply,
     deRhamCohomology.mkComponents_eq_zero_iff, kerAdCovariantExtDerivMap,
     LinearMap.coe_restrict_apply, LinearEquiv.coe_toLinearMap]
 
@@ -201,11 +202,12 @@ theorem adCohomologyOneEquivPi_mk (hA : IsConnectionForm A)
       deRhamCohomology.mk IB 1
         ⟨SmoothForm.componentsEquiv b (adTensorialFormsEquiv G P IB IG 1 a) i,
           SmoothForm.componentsEquiv_mem_closedForms b
-            ⟨_, (mem_ker_adCovariantExtDeriv_iff hβ hA).1 a.property⟩ i⟩ := by
+            ⟨_, (mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA).1 a.property⟩ i⟩ := by
+  -- `rw`, not `simp`: the quotient lemmas match the instances of `adCohomologyOne` only up to
+  -- unfolding.
   rw [adCohomologyOneEquivPi, LinearEquiv.trans_apply, adCohomologyOne.mk_apply,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk, adComponents,
-    LinearMap.comp_apply, deRhamCohomology.mkComponents_apply]
-  simp only [kerAdCovariantExtDerivMap, LinearMap.coe_restrict_apply, LinearEquiv.coe_toLinearMap]
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  simp [adComponents, kerAdCovariantExtDerivMap]
 
 /-- **The parallel sections of `ad P` for a commutative structure group are `H⁰_dR(B)^(dim 𝔤)`.**
 For a basis `b` of `𝔤` indexed by `ι`, the de Rham classes of the components of the corresponding
@@ -215,7 +217,7 @@ def kerAdCovariantDerivEquivPi (hA : IsConnectionForm A) :
     LinearMap.ker (adCovariantDeriv hβ hA) ≃ₗ[ℝ] (ι → deRhamCohomology IB B 0) :=
   ((adTensorialFormsEquiv G P IB IG 0).ofSubmodules _ _ (by
       ext a
-      rw [Submodule.mem_map_equiv, mem_ker_adCovariantDeriv_iff hβ hA,
+      rw [Submodule.mem_map_equiv, mem_ker_adCovariantDeriv_iff_of_isMulCommutative hβ hA,
         LinearEquiv.apply_symm_apply])).trans
     (LinearEquiv.ofBijective (deRhamCohomology.mkComponents IB b 0)
       ⟨deRhamCohomology.mkComponents_zero_injective b,
@@ -230,7 +232,7 @@ theorem kerAdCovariantDerivEquivPi_apply (hA : IsConnectionForm A)
       deRhamCohomology.mk IB 0
         ⟨SmoothForm.componentsEquiv b (adTensorialFormsEquiv G P IB IG 0 ξ) i,
           SmoothForm.componentsEquiv_mem_closedForms b
-            ⟨_, (mem_ker_adCovariantDeriv_iff hβ hA).1 ξ.property⟩ i⟩ := by
+            ⟨_, (mem_ker_adCovariantDeriv_iff_of_isMulCommutative hβ hA).1 ξ.property⟩ i⟩ := by
   rw [kerAdCovariantDerivEquivPi, LinearEquiv.trans_apply]
   refine (congrFun (LinearEquiv.ofBijective_apply _ _) i).trans ?_
   simp only [deRhamCohomology.mkComponents_apply, LinearEquiv.ofSubmodules_apply]

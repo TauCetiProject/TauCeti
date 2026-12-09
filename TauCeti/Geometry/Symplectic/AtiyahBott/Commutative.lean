@@ -77,26 +77,22 @@ variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Finite
   (o : Manifold.Orientation I M (Fin 2)) {κ : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ}
 
 /-- **A closed `𝔤`-valued one-form Ω-orthogonal to the closed ones is exact.** On a closed oriented
-surface, let `κ` be a symmetric nondegenerate bilinear form on the finite-dimensional space `𝔨`.
-If a closed `𝔨`-valued one-form `a` has `∫_M κ(a ∧ b) = 0` for every closed `𝔨`-valued one-form
-`b`, then `a = dξ` for a `𝔨`-valued function `ξ`. -/
-theorem mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero (hκs : ∀ u v, κ u v = κ v u)
+surface, let `κ` be a bilinear form on the finite-dimensional space `𝔨` that is nondegenerate in
+its first argument. If a closed `𝔨`-valued one-form `a` has `∫_M κ(a ∧ b) = 0` for every closed
+`𝔨`-valued one-form `b`, then `a = dξ` for a `𝔨`-valued function `ξ`. -/
+theorem mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) {a : SmoothForm I M 𝔨 1}
     (ha : a ∈ LinearMap.ker (mextDerivₗ I 1))
     (h : ∀ b ∈ LinearMap.ker (mextDerivₗ I 1), atiyahBottFormWith κ o a b = 0) :
     a ∈ LinearMap.range (mextDerivₗ I 0) := by
   rw [SmoothForm.mem_range_mextDerivₗ_iff_forall_mapCoeff]
   intro ℓ
-  -- Every functional on `𝔨` is `κ(·, z)`: `z ↦ κ(·, z)` is injective between spaces of the same
-  -- dimension.
-  obtain ⟨z, rfl⟩ : ∃ z, κ.flip z = ℓ := by
-    have hinj : Injective (κ.flip : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ).toLinearMap := by
-      refine (injective_iff_map_eq_zero _).2 fun z hz ↦ hκ' z fun u ↦ ?_
-      rw [hκs]
-      exact congrArg (fun f : 𝔨 →L[ℝ] ℝ ↦ f u) hz
-    have hrank : finrank ℝ 𝔨 = finrank ℝ (𝔨 →L[ℝ] ℝ) :=
-      Subspace.dual_finrank_eq.symm.trans LinearMap.toContinuousLinearMap.finrank_eq
-    exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1 hinj ℓ
+  -- Every functional on `𝔨` is `κ(·, z)`: `u ↦ κ(u, ·)` is injective, so its flip is surjective.
+  obtain ⟨z, hz⟩ := (LinearMap.flip_surjective_iff₁
+      (B := ContinuousLinearMap.coeLM ℝ ∘ₗ (κ : 𝔨 →ₗ[ℝ] 𝔨 →L[ℝ] ℝ))).2
+    ((injective_iff_map_eq_zero _).2 fun u hu ↦ hκ' u (LinearMap.congr_fun hu))
+    (ℓ : 𝔨 →ₗ[ℝ] ℝ)
+  obtain rfl : κ.flip z = ℓ := ContinuousLinearMap.ext (LinearMap.congr_fun hz)
   -- The component `κ(a, z)` is closed and pairs to zero with every closed real one-form `c`,
   -- tested against `b = c z`; by Poincaré duality it is exact.
   have hc : SmoothForm.mapCoeff (κ.flip z) a ∈ closedForms I M 1 := by
@@ -146,7 +142,8 @@ omit [T2Space B] [FiniteDimensional ℝ EG] [T2Space G] in
 /-- **For a commutative structure group the Atiyah–Bott form is that of the base**:
 `Ω(a, b) = ∫_Σ κ(a ∧ b)` for tensorial one-forms is the Atiyah–Bott form of the `𝔤`-valued
 one-forms on the base to which they descend. -/
-theorem atiyahBottForm_eq_atiyahBottFormWith (a b : adTensorialForms G P IB IG 1) :
+theorem atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative
+    (a b : adTensorialForms G P IB IG 1) :
     atiyahBottForm hκ o a b =
       atiyahBottFormWith κ o (adTensorialFormsEquiv G P IB IG 1 a)
         (adTensorialFormsEquiv G P IB IG 1 b) := by
@@ -163,16 +160,18 @@ theorem adCohomologyOne.atiyahBottForm_nondegenerate_of_isMulCommutative
   refine (adCohomologyOne.atiyahBottForm_isAlt hκ o hβ hκs hA).isRefl
     |>.nondegenerate_iff_separatingLeft.2 fun x hx ↦ ?_
   obtain ⟨a, rfl⟩ := adCohomologyOne.mk_surjective hβ hA x
-  obtain ⟨ψ, hψ⟩ := mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero o hκs hκ'
-    ((mem_ker_adCovariantExtDeriv_iff hβ hA).1 a.property) fun b hb ↦ by
+  obtain ⟨ψ, hψ⟩ := mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero o hκ'
+    ((mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA).1 a.property) fun b hb ↦ by
       have hb' : (adTensorialFormsEquiv G P IB IG 1).symm b ∈
           LinearMap.ker (adCovariantExtDeriv hβ hA) := by
-        rwa [mem_ker_adCovariantExtDeriv_iff hβ hA, LinearEquiv.apply_symm_apply]
+        rwa [mem_ker_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA,
+          LinearEquiv.apply_symm_apply]
       have h := hx (adCohomologyOne.mk hβ hA ⟨_, hb'⟩)
-      rwa [adCohomologyOne.atiyahBottForm_mk_mk, atiyahBottForm_eq_atiyahBottFormWith,
-        LinearEquiv.apply_symm_apply] at h
+      rwa [adCohomologyOne.atiyahBottForm_mk_mk,
+        atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative, LinearEquiv.apply_symm_apply] at h
   exact (adCohomologyOne.mk_eq_zero_iff hβ hA a).2
-    (LinearMap.mem_range.1 ((mem_range_adCovariantDeriv_iff hβ hA).2 ⟨ψ, hψ⟩))
+    (LinearMap.mem_range.1
+      ((mem_range_adCovariantDeriv_iff_of_isMulCommutative hβ hA).2 ⟨ψ, hψ⟩))
 
 /-- **The null directions of the Atiyah–Bott form on the closed tensorial one-forms are the gauge
 directions.** For a commutative structure group, a tensorial one-form `a` with `d_A a = 0` has
