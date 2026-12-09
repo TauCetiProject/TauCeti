@@ -816,6 +816,14 @@ private noncomputable def truncCocone : Cocone r.truncSeq where
       ext c
       exact r.closedHom_kernelι_truncIncl_apply k c
 
+/-- The legs of `truncCocone` are the kernel inclusions `F_k ⊆ cone(K_0 ⟶ Tot^⊕(r))`. -/
+private theorem truncCocone_ι_app_hom_apply (k : ℕ) (c : r.truncObj k) :
+    (r.truncCocone.ι.app k).hom c = closedHom (kernelι (r.truncMap k)) c :=
+  -- This holds by definition of `truncCocone`. Rewriting with `NatTrans.ofSequence_app` and
+  -- `ModuleCat.hom_ofHom` reaches the same two sides, but leaves the equality typed in the
+  -- `(Functor.const ℕ).obj` view of the apex, so it closes by `rfl` in any case.
+  rfl
+
 /-- The reindexing `⨁_{k : ULift ℕ} F_k ≃ ⨁_{k : ℕ} F_k` of the telescope. -/
 private noncomputable abbrev telEquiv : r.telescope ≃ₗ[Aᵐᵒᵖ] ⨁ k, r.truncSeq.obj k :=
   lequivCongrLeft Aᵐᵒᵖ Equiv.ulift
@@ -845,17 +853,17 @@ private theorem toModule_truncCocone_comp_telEquiv :
   -- The summand inclusions of `r.telescope` are `telLof`, up to the coercion of the summands.
   change toModule Aᵐᵒᵖ ℕ r.truncCocone.pt (fun k ↦ (r.truncCocone.ι.app k).hom)
     (r.telEquiv (r.telLof k c)) = closedHom r.telSum (r.telLof k c)
-  rw [telEquiv_telLof, toModule_lof, closedHom_telSum_telLof]
-  -- The legs of `truncCocone` are by definition the kernel inclusions `F_k ⊆ cone`.
-  rfl
+  rw [telEquiv_telLof, toModule_lof, closedHom_telSum_telLof, truncCocone_ι_app_hom_apply]
 
 /-- `truncCocone` is a colimit cocone: the truncations exhaust the cone and include into it. -/
 private noncomputable def truncCoconeIsColimit : IsColimit r.truncCocone :=
   TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _
     (fun u ↦ by
       obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
-      exact ⟨k, r.truncMk k u hk, r.closedHom_kernelι_truncMk k u hk⟩)
+      exact ⟨k, r.truncMk k u hk, by
+        rw [truncCocone_ι_app_hom_apply]; exact r.closedHom_kernelι_truncMk k u hk⟩)
     fun k c hc ↦ by
+      rw [truncCocone_ι_app_hom_apply] at hc
       obtain rfl : c = 0 := closedHom_kernelι_injective _ (hc.trans (map_zero _).symm)
       exact ⟨k, le_rfl, map_zero _⟩
 
