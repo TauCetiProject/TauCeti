@@ -21,10 +21,11 @@ The base factors are the pullbacks of the inverse of `a^*L` and of `e^*L`.
 
 For an abelian variety this is the family underlying the map to the dual abelian variety.
 
-When the class of `L` satisfies the cube law (`TauCeti.AlgebraicGeometry.LineBundleClass.CubeLaw`),
-as every class on an abelian scheme does by the theorem of the cube, the family is multiplicative
-in the point (`TauCeti.GroupScheme.mumfordPicardMap_app_mul`) and, on a group scheme, is unchanged
-by translating `L` by a section (`TauCeti.GroupScheme.mumfordPicardMap_pullback_leftTranslation`).
+When the class of `L` has trivial cube class
+(`TauCeti.AlgebraicGeometry.LineBundleClass.cubeClass`), as every class on an abelian scheme does
+by the theorem of the cube, the family is multiplicative in the point
+(`TauCeti.GroupScheme.mumfordPicardMap_app_mul`) and, on a group scheme, is unchanged by
+translating `L` by a section (`TauCeti.GroupScheme.mumfordPicardMap_pullback_leftTranslation`).
 
 ## References
 
@@ -215,11 +216,11 @@ theorem mumfordPicardMap_app_tensorProduct (L M : InvertibleSheaf G.left) {T : O
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback,
     LineBundleClass.mk_tensorProduct, map_mul, LineBundleClass.pullback_mul]
 
-/-- **The Mumford family is a homomorphism under the cube law.** If the class of `L` satisfies the
-cube law, then at the product of two points `a` and `b` the Mumford family is the product of its
-values at `a` and at `b`. -/
+/-- **The Mumford family is a homomorphism under the cube identity.** If the class of `L` has
+trivial cube class, then at the product of two points `a` and `b` the Mumford family is the product
+of its values at `a` and at `b`. -/
 theorem mumfordPicardMap_app_mul {L : InvertibleSheaf G.left}
-    (hL : LineBundleClass.CubeLaw (LineBundleClass.mk L)) {T : Over S} (a b : T ⟶ G) :
+    (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a b : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨a * b⟩ =
       ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) *
@@ -228,12 +229,12 @@ theorem mumfordPicardMap_app_mul {L : InvertibleSheaf G.left}
   refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
     LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd, comp_mul,
-    hL.pairing_mul_left]
+    LineBundleClass.pairing_mul_left_of_cubeClass_eq_one hL]
 
-/-- If the class of `L` satisfies the cube law on a group scheme `G`, then the Mumford family sends
+/-- If the class of `L` has trivial cube class on a group scheme `G`, then the Mumford family sends
 the inverse of a point to the inverse of its value. -/
 theorem mumfordPicardMap_app_inv {G : Over S} [GrpObj G] {L : InvertibleSheaf G.left}
-    (hL : LineBundleClass.CubeLaw (LineBundleClass.mk L)) {T : Over S} (a : T ⟶ G) :
+    (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨(a⁻¹ : T ⟶ G)⟩ =
       ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T))⁻¹ := by
@@ -241,11 +242,11 @@ theorem mumfordPicardMap_app_inv {G : Over S} [GrpObj G] {L : InvertibleSheaf G.
   rw [inv_mul_cancel, mumfordPicardMap_app_one] at h
   exact eq_inv_of_mul_eq_one_left h.symm
 
-/-- If the class of `L` satisfies the cube law on a group scheme `G`, then translating `L` by a
+/-- If the class of `L` has trivial cube class on a group scheme `G`, then translating `L` by a
 section `a` of `G` does not change its Mumford family: `φ_{t_a^*L} = φ_L`, where `t_a` is the left
 translation `g ↦ a g`. -/
 theorem mumfordPicardMap_pullback_leftTranslation {G : Over S} [GrpObj G]
-    {L : InvertibleSheaf G.left} (hL : LineBundleClass.CubeLaw (LineBundleClass.mk L))
+    {L : InvertibleSheaf G.left} (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1)
     (a : 𝟙_ (Over S) ⟶ G) :
     mumfordPicardMap ((InvertibleSheaf.pullback (leftTranslation a).hom.left).obj L) =
       mumfordPicardMap L := by
