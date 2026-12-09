@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
 import Mathlib.Analysis.Calculus.DerivativeTest
-import TauCeti.Dynamics.Flow.FixedLevel
 
 /-!
 # Stable and unstable sets of the critical points of a function of the height
