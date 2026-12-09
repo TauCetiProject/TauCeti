@@ -43,7 +43,7 @@ theorem coe_phase {f : X → ℂ} (hf : Measurable f) :
     NormedSpace.normalize_eq_div_norm (𝕜 := ℂ) (f x)
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
-@[simp] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
+@[simp↓] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     ‖phase hf x‖ = if f x = 0 then 0 else 1 := by
   simpa only [coe_phase] using NormedSpace.norm_normalize_eq_ite (f x)
 
