@@ -395,32 +395,11 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     (contDiff_uncurry_positiveEndHamiltonian hHs) hx).of_le le_self_add
   refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
   filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
-  have hw := contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
-  -- continuous linear map.
-  have hξ' : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      (√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (1, 0) +
-          ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-            z).2.1 +
-        (J z (preglueEnd q x u v R z + continuousValue p hρ ξ z)).toLinearMap.toContinuousLinearMap
-          ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1) +
-            ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-              z).2.2) +
-        ω.floerConformalZerothOrder cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
-          (preglueEnd q x u v R z + continuousValue p hρ ξ z) = 0 :=
-    hξ.mono fun z hz ↦ by rwa [LinearMap.coe_toContinuousLinearMap']
   -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
-  refine ⟨fun z ↦ preglueEnd q x u v R z + continuousValue p hρ ξ z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hℓ hJℓ hKsℓ hKtℓ hw
-      (.of_forall fun z ↦ hJ2 z _) hξ',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt hℓ hJℓ
-      hKsℓ hKtℓ hw (.of_forall fun z ↦ hJ2 z _) hξ' hz, fun z ↦ ?_⟩
-  rw [add_sub_cancel_left, mul_assoc]
-  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
-        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
-    _ ≤ _ := by gcongr
+  obtain ⟨w, hwℓ, hwF, hwn⟩ :=
+    exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal hρ hp hpt hℓ hJℓ hKsℓ
+      hKtℓ (contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1) hξn hξ
+  exact ⟨w, hwℓ, hwF, fun z ↦ (hwn z).trans_eq (mul_assoc _ _ _).symm⟩
 
 end SymplecticForm
 
