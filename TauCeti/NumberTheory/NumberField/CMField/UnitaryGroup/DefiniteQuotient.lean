@@ -208,14 +208,16 @@ theorem exists_isCompact_rationalPoints_mul_eq_univ (V : FramedHermitianSpace E 
 instance compactSpace_quotient_rationalPoints (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
     CompactSpace (adelicUnitaryGroup E (1 : ι → ℤˣ) ⧸ V.rationalPoints) := by
   obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_rationalPoints_mul_eq_univ
-  exact V.rationalPoints.compactSpace_quotient_of_isCompact_mul_eq_univ hC hΓC
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
+  simpa only [_root_.mul_inv_rev, inv_coe_set, Set.inv_univ] using congrArg (·⁻¹) hΓC
 
 /-- **Compactness of the finite definite quotient.** For a space `V` of signs `(1, …, 1)`, the
 coset space `G_f ⧸ Γ_{V,f}` is compact. -/
 instance compactSpace_quotient_finiteRationalPoints (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
     CompactSpace (finiteAdelicUnitaryGroup E ι ⧸ V.finiteRationalPoints) := by
   obtain ⟨C, hC, hΓC⟩ := V.exists_isCompact_finiteRationalPoints_mul_eq_univ
-  exact V.finiteRationalPoints.compactSpace_quotient_of_isCompact_mul_eq_univ hC hΓC
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
+  simpa only [_root_.mul_inv_rev, inv_coe_set, Set.inv_univ] using congrArg (·⁻¹) hΓC
 
 /-- **Finiteness of classes for definite spaces.** For a space `V` of signs `(1, …, 1)` and a
 compact open subgroup `K` of `G_f`, the pair `(Γ_{V,f}, K)` has finite type: there are finitely

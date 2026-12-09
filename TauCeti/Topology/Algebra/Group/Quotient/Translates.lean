@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Compact coset spaces from compact translates
 
-Let `Γ` be a subgroup of a topological group `G`. If the left `Γ`-translates of a compact set `C`
-cover `G`, then `C⁻¹` meets every left coset of `Γ`, so `G ⧸ Γ` is the image of the compact set
-`C⁻¹` under the continuous projection and is compact
-(`Subgroup.compactSpace_quotient_of_isCompact_mul_eq_univ`). No discreteness of `Γ` or local
-compactness of `G` is needed.
+Let `Γ` be a subgroup of a group `G` with a topology. If the right `Γ`-translates of a compact set
+`K` cover `G`, then `K` meets every orbit of the right action of `Γ` on `G`, whose orbit space is
+`G ⧸ Γ`, so `G ⧸ Γ` is compact (`QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`). This is
+`TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` for that action. No continuity of
+the group operations, discreteness of `Γ` or local compactness of `G` is needed.
 -/
 
 public section
@@ -23,18 +23,19 @@ public section
 open Set
 open scoped Pointwise
 
-namespace Subgroup
+namespace QuotientGroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- If the left `Γ`-translates of a compact set `C` cover `G`, then `G ⧸ Γ` is compact: it is the
-image of `C⁻¹`. -/
-theorem compactSpace_quotient_of_isCompact_mul_eq_univ (Γ : Subgroup G) {C : Set G}
-    (hC : IsCompact C) (hΓC : (Γ : Set G) * C = univ) : CompactSpace (G ⧸ Γ) := by
-  have hCΓ : C⁻¹ * (Γ : Set G) = univ := by
-    have hinv := congrArg (fun S : Set G ↦ S⁻¹) hΓC
-    simpa only [mul_inv_rev, inv_coe_set, inv_univ] using hinv
-  have himage := QuotientGroup.image_mk_eq_univ_iff.mpr hCΓ
-  exact isCompact_univ_iff.mp (himage ▸ hC.inv.image QuotientGroup.continuous_mk)
+/-- If the right `Γ`-translates of a compact set `K` cover `G`, then `G ⧸ Γ` is compact. -/
+@[to_additive /-- If the `Γ`-translates of a compact set `K` cover `G`, then `G ⧸ Γ` is
+compact. -/]
+theorem compactSpace_of_isCompact_mul_eq_univ {Γ : Subgroup G} {K : Set G} (hK : IsCompact K)
+    (hKΓ : K * (Γ : Set G) = univ) : CompactSpace (G ⧸ Γ) := by
+  -- `G ⧸ Γ` is by definition the orbit space of the right action of `Γ`, that is of `Γ.op`.
+  refine TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact (G := Γ.op) hK fun x ↦ ?_
+  obtain ⟨k, hk, γ, hγ, rfl⟩ := hKΓ.ge (mem_univ x)
+  refine ⟨⟨MulOpposite.op γ⁻¹, Subgroup.mem_op.2 (Γ.inv_mem hγ)⟩, ?_⟩
+  rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_right]
 
-end Subgroup
+end QuotientGroup

@@ -94,7 +94,8 @@ theorem compactSpace_quotient_of_finite_doubleCoset
     (Γ K : Subgroup G) (hK : IsCompact (K : Set G))
     [Finite (DoubleCoset.Quotient (Γ : Set G) K)] : CompactSpace (G ⧸ Γ) := by
   obtain ⟨C, hC, hΓC⟩ := exists_isCompact_mul_eq_univ_of_finite_doubleCoset Γ K hK
-  exact Γ.compactSpace_quotient_of_isCompact_mul_eq_univ hC hΓC
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv ?_
+  simpa only [mul_inv_rev, inv_coe_set, inv_univ] using congrArg (·⁻¹) hΓC
 
 /-- A discrete subgroup has finite stabilizers at every compact level. -/
 theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology Γ]
