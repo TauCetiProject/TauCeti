@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The orthogonal Lie algebra `so(3)` and the cross product
@@ -346,7 +346,7 @@ theorem soThreeDualEquiv_mem_range_coadjointTangentMap_iff {n : Fin 3 → K} (hn
     rw [finrank_fin_fun] at h
     omega
   have hm := SetLike.ext_iff.mp (Submodule.eq_of_le_of_finrank_eq hle (hT.trans hP.symm)) m
-  rwa [hT_def, Submodule.mem_comap, LinearEquiv.coe_coe, LinearMap.mem_ker,
+  rwa [hT_def, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearMap.mem_ker,
     dotProductEquiv_apply_apply] at hm
 
 end Coadjoint

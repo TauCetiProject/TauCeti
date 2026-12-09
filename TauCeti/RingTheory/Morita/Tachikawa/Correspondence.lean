@@ -115,8 +115,18 @@ theorem exists_moritaEquivalence_functor_obj_iso_of_algEquiv_end
   obtain ⟨F, ⟨I⟩⟩ := exists_moritaEquivalence_moduleEnd_of_comp_eq_id R hrs hrs'
   -- `A ≅ Module.End Γ M` and `Module.End Γ Y ≅ A'`, by the double centralizer property.
   let α := algEquivEndEndOfIsGenerator A M.obj R
-  let β := (e.toAlgHom.moduleEndRestrictScalarsAlgEquiv e.surjective M'.obj).trans
+  let β₀ := (e.toAlgHom.moduleEndRestrictScalarsAlgEquiv e.surjective M'.obj).trans
     (algEquivEndEndOfIsGenerator A' M'.obj R).symm
+  -- `β₀` is linear for the `R`-action `LinearMap.instSMul` on endomorphisms, while
+  -- `MoritaEquivalence.ofAlgEquiv` wants the `R`-algebra action, so it is rebuilt from its ring
+  -- isomorphism.
+  let β := AlgEquiv.ofCommutes (R := R) (A₁ := Module.End (Module.End A M.obj) Y) (A₂ := A')
+    (@AlgEquiv.toRingEquiv _ _ _ _ _ _ _ _ _ β₀) fun r ↦
+      calc β₀ (algebraMap R (Module.End (Module.End A M.obj) Y) r)
+          = β₀ (r • 1) :=
+            congrArg β₀ (Algebra.algebraMap_eq_smul_one (A := Module.End (Module.End A M.obj) Y) r)
+        _ = r • β₀ 1 := map_smul β₀ r 1
+        _ = algebraMap R A' r := by rw [map_one, Algebra.algebraMap_eq_smul_one]
   have I₁ : (MoritaEquivalence.ofAlgEquiv α).eqv.functor.obj M.obj ≅ ModuleCat.of _ M.obj :=
     RingHom.restrictScalarsIsoOfAddEquiv _ (AddEquiv.refl _)
       fun φ x ↦ algEquivEndEndOfIsGenerator_symm_smul R φ x

@@ -320,6 +320,10 @@ theorem mem_cellsOfCodimension {C : FinitePolyhedralComplex h} {k : ℕ} {P : Se
 noncomputable abbrev walls (C : FinitePolyhedralComplex h) : Finset (Set V) :=
   C.cellsOfCodimension 1
 
+/-- Every wall of a finite polyhedral complex is closed. -/
+theorem isClosed_wall (C : FinitePolyhedralComplex h) (P : C.walls) : IsClosed (P : Set V) :=
+  (C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1).isClosed
+
 /-- The joints of a complex are its cells of codimension two. -/
 noncomputable abbrev joints (C : FinitePolyhedralComplex h) : Finset (Set V) :=
   C.cellsOfCodimension 2

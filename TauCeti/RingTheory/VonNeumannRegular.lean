@@ -16,6 +16,7 @@ import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Jacobson.Radical
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
+import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
 import TauCeti.CategoryTheory.SingleObj
 import TauCeti.RingTheory.Semisimple.Regular
 
@@ -108,20 +109,12 @@ instance singleObj [IsVonNeumannRegularRing A] : IsVonNeumannRegularCategory (Si
 
 /-- The Jacobson radical of a von Neumann regular ring is zero. -/
 @[simp] theorem jacobson_eq_bot [IsVonNeumannRegularRing A] : Ring.jacobson A = ⊥ := by
-  let X := SingleObj.star A
-  let e : End X ≃+* A :=
-    { End.addEquiv with
-      map_mul' := fun f g ↦ SingleObj.comp_as_mul A g.asHom f.asHom }
   refine eq_bot_iff.mpr fun a ha ↦ (Submodule.mem_bot A).mpr ?_
-  let : RingHomSurjective e.symm.toRingHom := ⟨e.symm.surjective⟩
-  have ha' : e.symm a ∈ Ring.jacobson (End X) :=
-    Ring.le_comap_jacobson (f := e.symm.toRingHom) ha
-  have hr := mem_jacobsonRadical_self_iff_mem_jacobson.mpr ha'
-  rw [IsVonNeumannRegularCategory.jacobsonRadical_eq_bot, AddSubgroup.mem_bot] at hr
-  apply e.symm.injective
-  rw [map_zero]
-  apply End.ext
-  simpa only [End.zero_asHom] using hr
+  have hr :=
+    (mem_jacobsonRadical_singleObj_iff (X := SingleObj.star A) (Y := SingleObj.star A) a).mpr ha
+  -- The hom group of `SingleObj A` is `A` with its own addition, so the zero morphism is
+  -- definitionally `0 : A` and `hr : a = 0` in the hom group closes the goal `a = 0` in `A`.
+  rwa [IsVonNeumannRegularCategory.jacobsonRadical_eq_bot, AddSubgroup.mem_bot] at hr
 
 end IsVonNeumannRegularRing
 

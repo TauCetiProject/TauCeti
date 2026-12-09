@@ -10,9 +10,10 @@ import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
+import TauCeti.Analysis.Sobolev.BesselPotential.FractionalMultiplication
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
-import TauCeti.Analysis.Sobolev.BesselPotential.SupercriticalMultiplication
 
 /-!
 # Products of locally `H^{s,p}` functions
@@ -27,10 +28,14 @@ Let `a : E → A` and `b : E → B` be locally integrable functions with values 
 real spaces, read through their real components `ℓ ∘ a`, and let `g : E → A →L[ℝ] B →L[ℝ] ℝ` be a
 family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near `x` and those of
 `b` are `L^q` near `x`, then `y ↦ g y (a y) (b y)` is `L^r` near `x` for `1 / r = 1 / p + 1 / q`
-(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `n < p` and the
-components of `a` and `b` are `H^{k,p}` near `x` for an integer `k ≥ 1`, then so is
-`y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`): these spaces are
-algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`).
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `1 < p < ∞`,
+`s` is a real order with `s p > n` and the components of `a` and `b` are `H^{s,p}` near `x`, then
+so is `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul`):
+these spaces are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_complexBilin`). The
+same holds on the `L²` scale: if `n < 2 s` and the components of `a` and `b` are `H^s` near `x`,
+then so is `y ↦ g y (a y) (b y)`
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul`), since `H^s(E)` is an
+algebra for `s > n / 2` (`TemperedDistribution.MemSobolev.mul`).
 
 The products are stated for the regular distributions `Distribution.ofFun` of `volume`. Local
 regularity of `Distribution.ofFun` does not depend on the add Haar measure
@@ -42,6 +47,9 @@ and a frame, where the measure is the Haar measure of a fixed basis of the model
 
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Pure and Applied Mathematics 140,
   Academic Press, 2003, Theorem 4.39 (products).
+* M. E. Taylor, *Partial Differential Equations III: Nonlinear Equations*, 2nd ed., Applied
+  Mathematical Sciences 117, Springer, 2011, Chapter 13, Proposition 3.7 (the algebra `H^s(ℝⁿ)`,
+  `s > n / 2`).
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
   Lecture II, (5.1)–(5.8) (the bootstrap for nonlinear elliptic equations).
 -/
@@ -169,22 +177,40 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_zero {p q r : ℝ≥0∞} [Fact (1 ≤
   have h := (ContinuousLinearMap.mul ℝ ℂ).memLp_of_bilin r (Lp.memLp α) (Lp.memLp β)
   exact ⟨h.toLp _, h.coeFn_toLp, TemperedDistribution.memSobolev_zero_iff.2 ⟨_, rfl⟩⟩
 
-/-- **Products of locally `H^{k,p}` functions above the critical exponent.** Let `n < p`, where
-`n` is the dimension of `E`, `1 < p < ∞` and `k ≥ 1` an integer. If the real components of `a` and
-of `b` are `H^{k,p}` near `x`, then for a family `g` of bilinear forms smooth on `Ω` the function
-`y ↦ g y (a y) (b y)` is `H^{k,p}` near `x`. -/
-theorem isLocallyMemSobolevAt_ofFun_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    (hpn : (finrank ℝ E : ℝ≥0) < p) {k : ℕ} (hk : k ≠ 0) {a : E → A} {b : E → B}
+/-- **Products of locally `H^{s,p}` functions of real order above the critical exponent.** Let
+`1 < p < ∞` and let `s` be a real order with `s p > n`, where `n` is the dimension of `E`. If
+the real components of `a` and of `b` are `H^{s,p}` near `x`, then for a family `g` of bilinear
+forms smooth on `Ω` the function `y ↦ g y (a y) (b y)` is `H^{s,p}` near `x`. -/
+theorem isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p) {a : E → A} {b : E → B}
     {g : E → A →L[ℝ] B →L[ℝ] ℝ}
     (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω) (hg : ContDiffOn ℝ ∞ g Ω)
     (ha' : ∀ ℓ : A →L[ℝ] ℝ,
-      (ofFun Ω (fun y ↦ (ℓ (a y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x)
+      (ofFun Ω (fun y ↦ (ℓ (a y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x)
     (hb' : ∀ ℓ : B →L[ℝ] ℝ,
-      (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x) :
-    (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x :=
-  isLocallyMemSobolevAt_ofFun_bilin_of k.cast_nonneg
-    (fun α β hα hβ ↦ hα.exists_memSobolev_bilin hp hpn hk (ContinuousLinearMap.mul ℝ ℂ) hβ)
+      (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x) :
+    (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x :=
+  isLocallyMemSobolevAt_ofFun_bilin_of (TauCeti.pos_of_finrank_lt_mul p.coe_nonneg hsp).le
+    (fun α β hα hβ ↦
+      hα.exists_memSobolev_complexBilin hp hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
     (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
     ha hb hg ha' hb'
+
+/-- **Products of locally `H^s` functions above half the dimension.** Let `n < 2 s`, where `n` is
+the dimension of `E`, for a real order `s`. If the real components of `a` and of `b` are `H^s`
+near `x`, then for a family `g` of bilinear forms smooth on `Ω` the function
+`y ↦ g y (a y) (b y)` is `H^s` near `x`: `H^s(E)` is an algebra for `s > n / 2`
+(`TemperedDistribution.MemSobolev.mul`). -/
+theorem isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul (hs : finrank ℝ E < 2 * s)
+    {a : E → A} {b : E → B} {g : E → A →L[ℝ] B →L[ℝ] ℝ}
+    (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω) (hg : ContDiffOn ℝ ∞ g Ω)
+    (ha' : ∀ ℓ : A →L[ℝ] ℝ,
+      (ofFun Ω (fun y ↦ (ℓ (a y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s 2 x)
+    (hb' : ∀ ℓ : B →L[ℝ] ℝ,
+      (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s 2 x) :
+    (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s 2 x :=
+  isLocallyMemSobolevAt_ofFun_bilin_of (TauCeti.nonneg_of_finrank_lt_two_mul hs)
+    (fun _ β hα hβ ↦ ⟨_, (hα.memLp_mul hs β).coeFn_toLp, hα.mul hs hβ⟩)
+    (fun φ _ _ hw hv ↦ hv ▸ hw.smulLeftCLM φ) ha hb hg ha' hb'
 
 end Distribution

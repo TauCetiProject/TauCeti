@@ -11,11 +11,19 @@ public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Closed annuli in proper metric spaces
+# Closed and rescaled annuli
+
+In any metric space, `rescaledClosedAnnulus` selects points whose distance from the center,
+divided by a positive scale `L`, lies between the given radii. The metric on
+`RescaledClosedAnnulus` also divides the original distance by `L`
+(`dist_rescaledClosedAnnulus`). This is the source space in
+`TauCeti.Topology.MetricSpace.AsymptoticCone.Annulus`.
 
 The closed annulus `{z | a ≤ dist z c ∧ dist z c ≤ b}` about `c` is compact in a proper space
 (`Metric.isCompact_annulus`), and likewise when it is written with the norm. Shrinking the radii
-gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`), an annulus of inner radius `a > 0`
+gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`); in particular
+`a ≤ ‖z - c‖ ≤ b` lies in `a / 2 ≤ ‖z - c‖ ≤ 3b / 2` for radii of any sign
+(`TauCeti.setOf_le_norm_sub_le_subset_half_three_halves`). An annulus of inner radius `a > 0`
 and outer radius `b < R` about `c` lies in the punctured ball of radius `R`
 (`TauCeti.setOf_le_norm_sub_le_subset_ball_sdiff_singleton`), and a closed ball about `z` of
 radius `ρ` lies in the annulus about `c` with radii `‖z - c‖ ∓ ρ`
@@ -26,7 +34,11 @@ a closed set `S` as soon as its inner sphere goes into an open set `O ⊇ S` and
 radius `ρ ≤ b`, mapping the annulus `a ≤ ‖z - c‖ ≤ ρ` into `O` forces mapping it into `S`
 (`TauCeti.mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo`). This is an induction on the outer
 radius: at the smallest radius of a point mapped outside `O`, every point inside is mapped into
-`S`, and so is that point, as a limit along its ray.
+`S`, and so is that point, as a limit along its ray. A variant keeps an annulus inside a chart,
+measuring closeness through a map `ψ` continuous on an open set `s`: if the inner sphere goes near
+`y₀`, and every annulus mapped into the piece of `s` over `closedBall y₀ r` has image within
+`r / 4` of a point `p` mapped near `y₀`, then the whole annulus is mapped into the piece over
+`closedBall y₀ (3 r / 8)` (`TauCeti.mapsTo_setOf_le_norm_sub_le_of_norm_sub_le`).
 -/
 
 public section
@@ -47,6 +59,44 @@ end Metric
 
 namespace TauCeti
 
+section Rescaled
+
+variable {X : Type*} [MetricSpace X] {p : X}
+
+/-- The closed source annulus with radii `a, b` after rescaling distances by `1 / L`.
+For positive `L`, its radii in the original metric are `a * L` and `b * L`. -/
+def rescaledClosedAnnulus (p : X) (L a b : ℝ) : Set X :=
+  {x | a ≤ dist p x / L ∧ dist p x / L ≤ b}
+
+/-- Membership in the source annulus is determined by the rescaled radius. -/
+@[simp] theorem mem_rescaledClosedAnnulus {L a b : ℝ} {x : X} :
+    x ∈ rescaledClosedAnnulus p L a b ↔ a ≤ dist p x / L ∧ dist p x / L ≤ b := Iff.rfl
+
+/-- The closed source annulus equipped with distances divided by the positive scale `L`. -/
+@[ext] structure RescaledClosedAnnulus (p : X) (L : ℝ) (_ : 0 < L) (a b : ℝ) where
+  /-- The underlying source point. -/
+  val : X
+  /-- The underlying point belongs to the closed annulus. -/
+  property : val ∈ rescaledClosedAnnulus p L a b
+
+noncomputable instance {L a b : ℝ} (hL : 0 < L) :
+    MetricSpace (RescaledClosedAnnulus p L hL a b) where
+  dist x y := dist x.val y.val / L
+  dist_self x := by rw [dist_self, zero_div]
+  dist_comm x y := by rw [dist_comm x.val y.val]
+  dist_triangle x y z := by
+    rw [← add_div]
+    exact div_le_div_of_nonneg_right (dist_triangle _ _ _) hL.le
+  eq_of_dist_eq_zero h := by
+    apply RescaledClosedAnnulus.ext
+    exact dist_eq_zero.mp ((div_eq_zero_iff.mp h).resolve_right hL.ne')
+
+/-- Distance on the rescaled source annulus is the original distance divided by the scale. -/
+@[simp] theorem dist_rescaledClosedAnnulus {L a b : ℝ} {hL : 0 < L}
+    (x y : RescaledClosedAnnulus p L hL a b) : dist x y = dist x.val y.val / L := rfl
+
+end Rescaled
+
 /-- A closed annulus written with the norm is compact in a proper seminormed group. -/
 theorem isCompact_setOf_le_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]
     (c : E) (a b : ℝ) : IsCompact {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
@@ -58,6 +108,13 @@ theorem setOf_le_norm_sub_le_subset {E : Type*} [SeminormedAddCommGroup E] {c : 
     {a b r₁ r₂ : ℝ} (h₁ : a ≤ r₁) (h₂ : r₂ ≤ b) :
     {z : E | r₁ ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ r₂} ⊆ {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} :=
   fun _ hz ↦ ⟨h₁.trans hz.1, hz.2.trans h₂⟩
+
+/-- The closed annulus `a ≤ ‖z - c‖ ≤ b` lies in the annulus `a / 2 ≤ ‖z - c‖ ≤ 3b / 2`, whatever
+the signs of `a` and `b`. -/
+theorem setOf_le_norm_sub_le_subset_half_three_halves {E : Type*} [SeminormedAddCommGroup E]
+    (c : E) (a b : ℝ) :
+    {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} ⊆ {z : E | a / 2 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ 3 * b / 2} :=
+  fun z hz ↦ ⟨by linarith [hz.1, norm_nonneg (z - c)], by linarith [hz.2, norm_nonneg (z - c)]⟩
 
 /-- The closed annulus `a ≤ ‖z - c‖ ≤ b` with `0 < a` and `b < R` lies in the punctured ball
 `ball c R \ {c}`. -/
@@ -130,5 +187,36 @@ theorem mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo {E X : Type*} [NormedAddCom
     filter_upwards [hrad] with t ht
     exact hlow _ ht.1 ht.2
   exact hz₁.2 (hSO hfz₁)
+
+/-- **Localization of an annulus.** Let `s ⊆ X` be open and `ψ : X → W` continuous on `s`, with the
+piece `s ∩ ψ⁻¹ (closedBall y₀ (3 r / 8))` closed, `r > 0`, and let `f` be continuous on the closed
+annulus `a ≤ ‖z - c‖ ≤ b`, `a ≥ 0`. Suppose that `f` maps a point `p` into
+`s ∩ ψ⁻¹ (ball y₀ (r / 8))` and the inner sphere `‖z - c‖ = a` into `s ∩ ψ⁻¹ (ball y₀ (r / 4))`,
+and that whenever an annulus `a ≤ ‖z - c‖ ≤ ρ`, `ρ ≤ b`, is mapped into `s ∩ ψ⁻¹ (closedBall y₀ r)`,
+its points have images under `ψ ∘ f` within `r / 4` of that of `p`. Then `f` maps the whole annulus
+into `s ∩ ψ⁻¹ (closedBall y₀ (3 r / 8))`. -/
+theorem mapsTo_setOf_le_norm_sub_le_of_norm_sub_le {E X W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ProperSpace E] [TopologicalSpace X] [SeminormedAddCommGroup W] {s : Set X}
+    (hs : IsOpen s) {ψ : X → W} (hψ : ContinuousOn ψ s) {y₀ : W} {r : ℝ} (hr : 0 < r)
+    (hS : IsClosed (s ∩ ψ ⁻¹' closedBall y₀ (3 * r / 8))) {f : E → X} {c p : E} {a b : ℝ}
+    (ha : 0 ≤ a) (hf : ContinuousOn f {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b})
+    (hfp : f p ∈ s ∩ ψ ⁻¹' ball y₀ (r / 8))
+    (hsph : ∀ z, ‖z - c‖ = a → f z ∈ s ∩ ψ ⁻¹' ball y₀ (r / 4))
+    (hstep : ∀ ρ ≤ b, MapsTo f {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ ρ} (s ∩ ψ ⁻¹' closedBall y₀ r) →
+      ∀ z ∈ {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ ρ}, ‖ψ (f z) - ψ (f p)‖ ≤ r / 4) :
+    MapsTo f {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} (s ∩ ψ ⁻¹' closedBall y₀ (3 * r / 8)) := by
+  refine mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo (O := s ∩ ψ ⁻¹' ball y₀ (r / 2)) ha
+    (hψ.isOpen_inter_preimage hs isOpen_ball) hS
+    (fun x hx ↦ ⟨hx.1, closedBall_subset_ball (by linarith) hx.2⟩) hf
+    (fun z hz ↦ ⟨(hsph z hz).1, ball_subset_ball (by linarith) (hsph z hz).2⟩)
+    fun ρ hρ hmaps z hz ↦ ?_
+  have hd := hstep ρ hρ (fun x hx ↦ ⟨(hmaps hx).1,
+    (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))) (hmaps hx).2⟩) z hz
+  have h2 : ‖ψ (f p) - y₀‖ < r / 8 := mem_ball_iff_norm.1 hfp.2
+  refine ⟨(hmaps hz).1, ?_⟩
+  rw [mem_preimage, mem_closedBall_iff_norm]
+  calc ‖ψ (f z) - y₀‖ ≤ ‖ψ (f z) - ψ (f p)‖ + ‖ψ (f p) - y₀‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ 3 * r / 8 := by linarith
 
 end TauCeti

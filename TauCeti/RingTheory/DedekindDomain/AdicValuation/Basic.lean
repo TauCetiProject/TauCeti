@@ -52,6 +52,8 @@ by the class-group interface and the multiplicative value can be read off from o
   at `v`, as a valuation subring of `K`, consists of the fractions `a / s` with `s ∉ v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_injective`: a place is determined
   by its localization, as a valuation subring of `K`.
+* `IsDedekindDomain.HeightOneSpectrum.isCenteredAt_valuationSubring`: the valuation ring of `K`
+  at `v` is centred at `v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_maximalIdeal_valuationSubring_iff`: an
   element of `R` lies in `v` exactly when its image in the valuation ring of `K` at `v` lies in
   the maximal ideal.
@@ -70,6 +72,10 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_eq_exp_neg_of_intValuation_map_eq`: if `π` has
   valuation `exp (-1)` at `v` and the image of `x` has at a prime `w` above `v` the `N`-th power of
   the valuation of the image of `π`, then `x` has valuation `exp (-N)` at `v`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_algebraMap_eq_one_iff_of_liesOver` and its
+  variants `_le_one_` and `_lt_one_`: an element of the fraction field of `A` has valuation `1`
+  (at most `1`, less than `1`) at a prime `w` above `v` exactly when it does at `v`, because
+  Mathlib's `valuation_liesOver` scales the valuation at `v` by the power `e(w | v) > 0`.
 * `IsDedekindDomain.HeightOneSpectrum.ne_zero_of_span_singleton_eq_pow`: a generator of a power
   of a height one prime is nonzero.
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_eq_exp_neg_of_span_singleton_eq_pow` and
@@ -283,6 +289,15 @@ theorem algebraMap_mem_maximalIdeal_valuationSubring_iff (v : HeightOneSpectrum 
   rw [Valuation.mem_maximalIdeal_iff, ← ValuationSubring.algebraMap_apply,
     ← IsScalarTower.algebraMap_apply, v.valuation_lt_one_iff_mem]
 
+/-- The valuation ring of `K` at `v` is centred at `v`: it contains `R`, and an element of `R`
+is a nonunit of it exactly when it lies in `v`. -/
+theorem isCenteredAt_valuationSubring (v : HeightOneSpectrum R) :
+    (v.valuation K).valuationSubring.IsCenteredAt v.asIdeal :=
+  ⟨v.valuation_le_one, fun r ↦ by
+    rw [ValuationSubring.mem_nonunits_iff,
+      ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one]
+    exact v.valuation_lt_one_iff_mem r⟩
+
 variable (v : HeightOneSpectrum R)
 
 /-- The valuation ring at `v` is a localization at `v.asIdeal`, for any algebra structure
@@ -293,12 +308,11 @@ instance isLocalization_valuationSubring
     [IsScalarTower R (v.valuation K).valuationSubring K] :
     IsLocalization.AtPrime (v.valuation K).valuationSubring v.asIdeal := by
   let e : valuationSubringAtPrime K v ≃ₐ[R] (v.valuation K).valuationSubring :=
-    { RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
-        (v.valuationSubringAtPrime_eq_valuationSubring (K := K))) with
-      commutes' := fun r ↦ by
-        apply Subtype.ext
-        exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
-          (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r) }
+    AlgEquiv.ofCommutes (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (v.valuationSubringAtPrime_eq_valuationSubring (K := K)))) fun r ↦ by
+      apply Subtype.ext
+      exact (IsScalarTower.algebraMap_apply R (valuationSubringAtPrime K v) K r).symm.trans
+        (IsScalarTower.algebraMap_apply R (v.valuation K).valuationSubring K r)
   exact IsLocalization.isLocalization_of_algEquiv v.asIdeal.primeCompl e
 
 /-- Any valuation subring equal to the adic valuation ring at `v` is a localization at
@@ -440,6 +454,50 @@ theorem intValuation_eq_exp_neg_of_intValuation_map_eq {v : HeightOneSpectrum A}
   refine (pow_left_inj₀ zero_le zero_le he).1 ?_
   rw [h1, hval, ← h2, ← pow_mul, mul_comm, pow_mul]
   simp [← WithZero.exp_nsmul]
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+section LiesOver
+
+variable {A B : Type*} [CommRing A] [IsDedekindDomain A] [CommRing B] [IsDedekindDomain B]
+  [Algebra A B] {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra A K]
+  [IsFractionRing A K] [Algebra A L] [IsScalarTower A K L] [Algebra B L] [IsFractionRing B L]
+  [IsScalarTower A B L] (v : HeightOneSpectrum A) (w : HeightOneSpectrum B)
+  [w.asIdeal.LiesOver v.asIdeal]
+
+/-- An element of `K` has valuation at most `1` at a prime `w` of `B` above the prime `v` of `A`
+exactly when it has valuation at most `1` at `v`. -/
+theorem valuation_algebraMap_le_one_iff_of_liesOver (x : K) :
+    w.valuation L (algebraMap K L x) ≤ 1 ↔ v.valuation K x ≤ 1 := by
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
+  rw [← valuation_liesOver L v w,
+    pow_le_one_iff_of_nonneg zero_le
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
+
+/-- An element of `K` has valuation `1` at a prime `w` of `B` above the prime `v` of `A`
+exactly when it has valuation `1` at `v`. -/
+theorem valuation_algebraMap_eq_one_iff_of_liesOver (x : K) :
+    w.valuation L (algebraMap K L x) = 1 ↔ v.valuation K x = 1 := by
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
+  rw [← valuation_liesOver L v w,
+    pow_eq_one_iff_of_nonneg zero_le
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
+
+/-- An element of `K` has valuation less than `1` at a prime `w` of `B` above the prime `v` of
+`A` exactly when it has valuation less than `1` at `v`. -/
+theorem valuation_algebraMap_lt_one_iff_of_liesOver (x : K) :
+    w.valuation L (algebraMap K L x) < 1 ↔ v.valuation K x < 1 := by
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
+  rw [← valuation_liesOver L v w,
+    pow_lt_one_iff_of_nonneg zero_le
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
+
+end LiesOver
 
 end IsDedekindDomain.HeightOneSpectrum
 

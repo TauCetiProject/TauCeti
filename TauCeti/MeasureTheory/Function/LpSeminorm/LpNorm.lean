@@ -22,6 +22,10 @@ the `lpNorm` form of Mathlib's `MeasureTheory.eLpNorm_le_mul_eLpNorm_of_ae_le_mu
 multiplication by a bounded measurable coefficient, as for the lower-order terms of a
 differential operator.
 
+A pointwise bound `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` by functions dominated by `f` bounds the `Lᵖ` norm by
+a sum for `1 ≤ p`, `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`
+(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`).
+
 Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
@@ -48,6 +52,9 @@ Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹`
   `eLpNorm f 1 μ ≤ eLpNorm g 1 μ` to `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ` when `g` is integrable.
 * `MeasureTheory.integral_norm_lt_of_eLpNorm_one_lt_ofReal` — transfers
   `eLpNorm f 1 μ < ENNReal.ofReal η` to `∫ x, ‖f x‖ ∂μ < η` with no extra hypotheses.
+
+An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
+`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
 
 public section
@@ -72,6 +79,30 @@ theorem lpNorm_le_mul_lpNorm_of_ae_le_mul {f : α → F} {g : α → G} {c : ℝ
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hg.eLpNorm_ne_top)
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf h p)
 
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
+`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
+`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
+`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+`Lᵖ(μ)`, its norm is `0`. -/
+theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
+    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+    lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ := by
+  by_cases hf : MemLp f p μ
+  · have hgm (i : ι) (hi : i ∈ s) : MemLp (g i) p μ := hf.of_le (hg i hi) (hgf i hi)
+    calc lpNorm f p μ ≤ 1 * lpNorm (∑ i ∈ s, fun x ↦ ‖g i x‖) p μ :=
+          lpNorm_le_mul_lpNorm_of_ae_le_mul hf.aestronglyMeasurable
+            (memLp_finsetSum' _ fun i hi ↦ (hgm i hi).norm) <| hfg.mono fun x hx ↦ by
+              rwa [one_mul, Finset.sum_apply,
+                Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+      _ ≤ ∑ i ∈ s, lpNorm (fun x ↦ ‖g i x‖) p μ := by
+          rw [one_mul]
+          exact lpNorm_sum_le (fun i hi ↦ (hgm i hi).norm) hp
+      _ = ∑ i ∈ s, lpNorm (g i) p μ :=
+          Finset.sum_congr rfl fun i hi ↦ lpNorm_norm (hgm i hi).aestronglyMeasurable p
+  · rw [lpNorm_of_not_memLp hf]
+    exact Finset.sum_nonneg fun _ _ ↦ lpNorm_nonneg
+
 /-- If `g` is integrable and `eLpNorm f 1 μ ≤ eLpNorm g 1 μ`, then
 `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ`. No measurability hypothesis on `f` is needed: finiteness of
 `eLpNorm f 1 μ` follows from the inequality. -/
@@ -94,6 +125,14 @@ theorem integral_norm_lt_of_eLpNorm_one_lt_ofReal {f : α → F} {η : ℝ}
     aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_lt h)
   rw [← lpNorm_one_eq_integral_norm hf, ← toReal_eLpNorm]
   exact ENNReal.toReal_lt_of_lt_ofReal h
+
+/-- An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm of `g` by `max β 0`. The
+`max` is needed because `β` may be negative, which forces `μ = 0`. -/
+theorem toReal_eLpNorm_top_le_max_of_ae_bound {g : α → F} (hg : AEStronglyMeasurable g μ)
+    {β : ℝ} (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) : (eLpNorm g ⊤ μ).toReal ≤ max β 0 := by
+  rw [eLpNorm_exponent_top hg]
+  exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
+    ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
 /-- Scaling by a nonnegative real `c` multiplies `lpNorm` by `c`: the form of Mathlib's
 `MeasureTheory.lpNorm_const_smul` without the norm of the scalar. -/

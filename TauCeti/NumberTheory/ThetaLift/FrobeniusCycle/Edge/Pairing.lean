@@ -90,12 +90,8 @@ private theorem factorial_mul_letterRep (g : GL (Fin k) W) (α β : Exponent N k
         T.letterRep n (GeneralLinearGroup.transposeMulEquiv _ g).unop β α := by
   have := T.neZero
   simp only [T.letterRep_apply, T.twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
-    linearSubst_eq_aeval, T.letterMatrix_unop_transposeMulEquiv, ← blockDiagonal_transpose,
-    transpose_transpose]
-  have hrows (A : Matrix (Fin k × ZMod N) (Fin k × ZMod N) R) :
-      A.toMvPolynomial = fun i ↦ ∑ j, C (A i j) * X j :=
-    funext fun i ↦ by simp only [toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
-  simpa only [hrows, transpose_transpose] using
+    T.letterMatrix_unop_transposeMulEquiv, ← blockDiagonal_transpose, transpose_transpose]
+  simpa only [aeval_toMvPolynomial_eq_linearSubst, transpose_transpose] using
     (blockDiagonal fun s ↦ T.letterMatrix s g)ᵀ.factorial_mul_coeff_aeval_toMvPolynomial α.val β.val
 
 /-- The diagonal pairing with the prescribed prime power as clearing scalar exists over

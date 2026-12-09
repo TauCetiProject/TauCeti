@@ -53,6 +53,11 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
+* `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
+* `unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq` — every point of the unit interval is an
+  end of it or a value of the sigmoid.
+* `unitInterval.eq_zero_or_eq_one_or_exists_eq_symm_sigmoid` — every point of the unit interval
+  other than its end points is the reflection `1 - sigmoid s` of a value of the sigmoid.
 -/
 
 public section
@@ -202,3 +207,33 @@ theorem iteratedDeriv_succ_log_one_add_exp (n : ℕ) :
   rw [iteratedDeriv_succ', deriv_log_one_add_exp]
 
 end Real
+
+namespace unitInterval
+
+/-- The sigmoid into the unit interval is the real sigmoid. -/
+@[simp]
+theorem coe_sigmoid (x : ℝ) : (sigmoid x : ℝ) = Real.sigmoid x :=
+  rfl
+
+/-- Every point of the unit interval is one of its two ends or a value of the sigmoid. -/
+theorem eq_zero_or_eq_one_or_exists_sigmoid_eq (s : unitInterval) :
+    s = 0 ∨ s = 1 ∨ ∃ t, sigmoid t = s := by
+  rw [← Set.mem_range, range_sigmoid]
+  exact Set.eq_endpoints_or_mem_Ioo_of_mem_Icc ⟨nonneg', le_one'⟩
+
+/-- A point of the unit interval is an end point or the reflection `1 - sigmoid s` of the value of
+the sigmoid at some real `s`. -/
+theorem eq_zero_or_eq_one_or_exists_eq_symm_sigmoid (τ : I) :
+    τ = 0 ∨ τ = 1 ∨ ∃ s, τ = σ (sigmoid s) := by
+  rcases eq_or_ne τ 0 with rfl | h₀
+  · exact .inl rfl
+  rcases eq_or_ne τ 1 with rfl | h₁
+  · exact .inr (.inl rfl)
+  have hmem : σ τ ∈ Set.range sigmoid := by
+    rw [range_sigmoid]
+    exact ⟨unitInterval.pos_iff_ne_zero.2 (mt symm_eq_zero.1 h₁),
+      unitInterval.lt_one_iff_ne_one.2 (mt symm_eq_one.1 h₀)⟩
+  obtain ⟨s, hs⟩ := hmem
+  exact .inr (.inr ⟨s, by rw [hs, symm_symm]⟩)
+
+end unitInterval

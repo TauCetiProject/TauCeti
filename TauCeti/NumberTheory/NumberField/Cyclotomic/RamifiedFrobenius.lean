@@ -267,7 +267,8 @@ theorem smul_sub_pow_mem_radical_span_of_apply_eq_pow {L : Type*} [Field L] [Num
     rw [AlgEquiv.restrictNormal_apply, ← hτ, AlgEquiv.restrictNormalHom_apply]
   have hres' : σ ∈ {γ : Gal(E/ℚ) | ∀ y : 𝓞 E,
       Ideal.Quotient.mk P (γ • y) = Ideal.Quotient.mk P y ^ (p ^ i)} :=
-    hres ▸ ⟨galEquivZMod n L τ, hunit, by simpa only [MulEquiv.symm_apply_apply] using hrestrict⟩
+    hres ▸ ⟨galEquivZMod n L τ, hunit, by
+      simpa only [E.cyclotomicArtin_apply, MulEquiv.symm_apply_apply] using hrestrict⟩
   exact Ideal.Quotient.eq.mp ((hres' x).trans (map_pow _ _ _).symm)
 
 end IsCyclotomicExtension.Rat

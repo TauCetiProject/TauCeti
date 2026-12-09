@@ -30,6 +30,8 @@ reducedness nor smoothness is built into the category of commutative Hopf algebr
 
 ## Main declarations
 
+* `TauCeti.isReduced_of_smoothCommHopfAlgProperty`: a smooth commutative Hopf algebra over a
+  reduced ring, in particular over a field, is reduced.
 * `TauCeti.smoothCommHopfAlgProperty_of_geometricallyReduced`: a finite-type geometrically
   reduced commutative Hopf algebra over a field is smooth.
 * `TauCeti.geometricallyReducedCommHopfAlgProperty_of_smooth`: a smooth commutative Hopf algebra
@@ -58,6 +60,15 @@ open AlgebraicGeometry
 universe u v w
 
 noncomputable section
+
+/-- A smooth commutative Hopf algebra over a reduced ring, in particular over a field, is
+reduced. -/
+theorem isReduced_of_smoothCommHopfAlgProperty
+    {R : Type u} [CommRing R] [IsReduced R] {H : CommHopfAlgCat.{v} R}
+    (hH : smoothCommHopfAlgProperty R H) :
+    IsReduced H :=
+  let _ : Algebra.Smooth R H := (smoothCommHopfAlgProperty_iff H).mp hH
+  isReduced_of_smooth R H
 
 /-- **A smooth commutative Hopf algebra over a field is geometrically reduced.**
 

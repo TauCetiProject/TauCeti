@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Stabilizer
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Representations on functions and averaging with a cutoff function
@@ -21,7 +23,13 @@ the representation `Representation.funLeft ρ X`. For the trivial action on `A` 
 translation of functions on a `G`-space. Through `Finsupp.lift` it is isomorphic to
 `Representation.linHom (Representation.ofMulAction k G X) ρ`; the function model is the one on
 which a weight `c : X → k` acts pointwise. A function is invariant exactly when
-`φ (g • x) = ρ g (φ x)` for all `g` and `x` (`Representation.mem_invariants_funLeft_iff`).
+`φ (g • x) = ρ g (φ x)` for all `g` and `x` (`Representation.mem_invariants_funLeft_iff`): the
+invariant functions are the equivariant maps from `X` into `A`, or the sections of the bundle
+`X × A → X` that commute with the diagonal action. The value of an invariant function at `x` is
+fixed by the stabilizer of `x` (`Representation.stabilizer_le_stabilizer_apply`), and every vector
+fixed by the stabilizer is such a value (`Representation.map_proj_invariants_funLeft`). For
+`X = G ⧸ H` this is the set-level form of the identification of `Hom_G(k[G ⧸ H], A)` with the
+`H`-invariants of `A` (`TauCeti.quotientHomEquivInvariants`).
 
 A function `c : X → k` whose translates sum to one, `∑ᶠ g, c (g • x) = 1` for every `x`, such as
 a cutoff function of a proper action of a discrete group, replaces the normalized group sum of a
@@ -43,7 +51,15 @@ version of Higman's criterion up to `c`. Such weights are characterised in
 ## Main declarations
 
 * `Representation.funLeft ρ X`: the representation of `G` on `X → A`.
+* `Representation.funLeft_trivial_apply`: for the trivial representation on `A`, the translation
+  of functions.
 * `Representation.mem_invariants_funLeft_iff`: the invariant functions.
+* `Representation.le_stabilizer_funLeft_trivial_iff`: for the trivial action on the values, the
+  subgroups fixing a function are those under which it is invariant.
+* `Representation.funLeft_trivial_comp_apply_eq_self`: the same for one element, after
+  restriction along a group homomorphism.
+* `Representation.map_proj_invariants_funLeft`: the values at `x` of the invariant functions are
+  the invariants of the stabilizer of `x`.
 * `Representation.cutoffAverage`: the average of a function against a function `c` whose
   translates sum to one.
 * `Representation.isProj_cutoffAverage`: the cutoff average is a projection onto the invariants.
@@ -94,6 +110,29 @@ variable {X}
 @[simp]
 theorem funLeft_apply (g : G) (φ : X → A) (x : X) : ρ.funLeft X g φ x = ρ g (φ (g⁻¹ • x)) :=
   (rfl)
+
+/-- For the trivial representation on `A`, `Representation.funLeft` only translates the argument:
+`g • φ = φ ∘ (g⁻¹ • ·)`. -/
+theorem funLeft_trivial_apply (g : G) (φ : X → A) :
+    (trivial k G A).funLeft X g φ = fun x ↦ φ (g⁻¹ • x) :=
+  (rfl)
+
+variable (k) in
+/-- For the trivial action on the values, a subgroup `H` fixes `φ : X → A` under translation exactly
+when `φ` is `H`-invariant: `φ (h • x) = φ x` for all `h ∈ H` and `x`. -/
+theorem le_stabilizer_funLeft_trivial_iff {H : Subgroup G} {φ : X → A} :
+    H ≤ ((trivial k G A).funLeft X).stabilizer φ ↔ ∀ h ∈ H, ∀ x, φ (h • x) = φ x := by
+  refine ⟨fun hH h hh x ↦ ?_, fun hφ h hh ↦ mem_stabilizer.2 (funext fun x ↦ ?_)⟩
+  · simpa using congrFun (mem_stabilizer.1 (hH (inv_mem hh))) x
+  · simpa using hφ _ (inv_mem hh) x
+
+variable (k) in
+/-- For the trivial action on the values and a group homomorphism `f : H →* G`, the restriction of
+the translation representation along `f` fixes `φ : X → A` at every `h` with
+`φ (f h • x) = φ x` for all `x`. -/
+theorem funLeft_trivial_comp_apply_eq_self {H : Type*} [Group H] (f : H →* G) {h : H}
+    {φ : X → A} (hφ : ∀ x, φ (f h • x) = φ x) : ((trivial k G A).funLeft X).comp f h φ = φ :=
+  funext fun x ↦ by simpa using (hφ ((f h)⁻¹ • x)).symm
 
 end FunLeft
 
@@ -147,6 +186,39 @@ theorem mem_invariants_funLeft_iff {φ : X → A} :
   refine ⟨fun h g x ↦ ?_, fun h g x ↦ ?_⟩
   · simpa using (h g (g • x)).symm
   · rw [← h, smul_inv_smul]
+
+/-- The value at `x` of an invariant function is fixed by the stabilizer of `x`. -/
+theorem stabilizer_le_stabilizer_apply {φ : X → A} (hφ : φ ∈ (ρ.funLeft X).invariants) (x : X) :
+    MulAction.stabilizer G x ≤ ρ.stabilizer (φ x) := fun g hg ↦ by
+  rw [mem_stabilizer, ← (mem_invariants_funLeft_iff ρ).1 hφ, MulAction.mem_stabilizer_iff.1 hg]
+
+/-- The values at `x` of the invariant functions `X → A` are exactly the vectors fixed by the
+stabilizer of `x`. An invariant vector `w` is the value of the function sending `g • x` to
+`ρ g w` and vanishing off the orbit of `x`. -/
+theorem map_proj_invariants_funLeft (x : X) :
+    (ρ.funLeft X).invariants.map (LinearMap.proj x) =
+      invariants (ρ.comp (MulAction.stabilizer G x).subtype) := by
+  classical
+  ext w
+  refine ⟨?_, fun hw ↦ ?_⟩
+  · rintro ⟨φ, hφ, rfl⟩
+    exact mem_invariants_comp_subtype_iff.2 (stabilizer_le_stabilizer_apply ρ hφ x)
+  have hw' := mem_invariants_comp_subtype_iff.1 hw
+  have hfac : (fun g : G ↦ ρ g w).FactorsThrough (· • x) := fun g h hgh ↦ by
+    dsimp only at hgh ⊢
+    have : g⁻¹ * h ∈ MulAction.stabilizer G x := by
+      rw [MulAction.mem_stabilizer_iff, mul_smul, ← hgh, inv_smul_smul]
+    conv_lhs => rw [← mem_stabilizer.1 (hw' this)]
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+  let φ : X → A := extend (· • x) (fun g ↦ ρ g w) 0
+  have hφ (g : G) : φ (g • x) = ρ g w := hfac.extend_apply 0 g
+  refine ⟨φ, (mem_invariants_funLeft_iff ρ).2 fun h y ↦ ?_, by simpa using hφ 1⟩
+  by_cases hy : ∃ g : G, g • x = y
+  · obtain ⟨g, rfl⟩ := hy
+    rw [smul_smul, hφ, hφ, map_mul, mul_apply_eq_comp]
+  · have hy' : ¬∃ g : G, g • x = h • y := fun ⟨g, hg⟩ ↦
+      hy ⟨h⁻¹ * g, by rw [mul_smul, hg, inv_smul_smul]⟩
+    simp only [φ, extend_apply' _ _ _ hy, extend_apply' _ _ _ hy', Pi.zero_apply, map_zero]
 
 /-- **The cutoff average is a projection onto the invariants.** Its values are invariant
 functions, and it fixes every invariant function. -/

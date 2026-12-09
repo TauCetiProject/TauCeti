@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.ForgetGrading
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Equation
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 import TauCeti.Algebra.CharP.NegOnePow
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.Flip
 import TauCeti.LinearAlgebra.Multilinear.Homogeneous
 
@@ -36,7 +36,7 @@ Forgetting the grading is a functor: it sends the identity morphism to the ident
 (`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_id`) and composites to
 composites (`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_comp`). So the
 maps of box tensor products induced by morphisms of type `A` modules
-(`TauCeti.LowDimTopology.Bordered.TypeA.Basic`) apply to the morphisms of the graded theory.
+(`TauCeti.LowDimTopology.Bordered.TypeA.Hom`) apply to the morphisms of the graded theory.
 
 Homotopies forget in the same way. A homotopy `H` between `f` and `g`
 (`TauCeti.AInfinityRightModuleHom.Homotopy`) is a homotopy between the ungraded morphisms

@@ -85,8 +85,7 @@ theorem ncard_primesOver_under_eq_two_of_dyadic_of_odd_character
   obtain ⟨i, hcoset⟩ := Q.exists_mem_frobeniusCoset_of_mem_stabilizer (N := N)
     (Fact.out : p.Prime) E hstab
   obtain ⟨u, hu, hres⟩ := (MonoidHom.mem_frobeniusCoset_iff _ _).mp hcoset
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hres
+  rw [E.cyclotomicArtin_apply] at hres
   let σ := (galEquivZMod N L).symm u
   let c := (galEquivZMod N L).symm (-1)
   have hfix : c⁻¹ * σ ∈ E.fixingSubgroup := by

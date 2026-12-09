@@ -105,9 +105,9 @@ theorem exists_flag_of_le (I : LieIdeal K L) [LieRing.IsNilpotent I] [FiniteDime
   have hstep (T' : LieSubalgebra K L) (hT'I : T' ≤ I) (hlt : T' < I) :
       ∃ x ∈ (I : LieSubalgebra K L), x ∉ T' ∧ x ∈ T'.normalizer ∧
         LieSubalgebra.lieSpan K L (insert x (T' : Set L)) ≤ I := by
-    obtain ⟨y, hyI, hyT⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨y, hyI, hyT⟩ := exists_mem_notMem_of_lt hlt
     have hlt' : T'.toSubmodule < I.toSubmodule :=
-      IsConcreteLE.lt_iff_le_and_exists.mpr ⟨fun z hz ↦ hT'I hz, y, hyI, hyT⟩
+      lt_iff_le_and_exists_mem_notMem.mpr ⟨fun z hz ↦ hT'I hz, y, hyI, hyT⟩
     obtain ⟨x, hxI, hxT, hx⟩ := I.exists_mem_notMem_lie_mem_of_lt hlt'
     have hxnorm : x ∈ T'.normalizer := (T'.mem_normalizer_iff x).mpr fun y hy ↦ hx y (hT'I hy)
     exact ⟨x, hxI, hxT, hxnorm, LieSubalgebra.lieSpan_le.mpr (Set.insert_subset hxI hT'I)⟩

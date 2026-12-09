@@ -20,9 +20,11 @@ the special fibre. It is infinite when the reduced uniformizer action is zero. O
 the logarithm of the order of that action with base `Nat.card (ResidueField O)`.
 
 For finite residue cardinality `q`, the reduced uniformizer action has order `q ^ h` exactly
-when the formal module has height `h`. Any uniformizer gives the same height, and local base
-change and changes of formal coordinate preserve it. The order characterization also lets
-one compare heights under restriction of scalars by comparing the two uniformizer actions.
+when the formal module has height `h`, and then the reduced action of `π ^ m` has order
+`q ^ (h m)`; in particular it is nonzero. Any uniformizer gives the same height, and local base
+change and changes of formal coordinate preserve it. Finite height forces the residue field
+of `O` to be finite. The order characterization also lets one compare heights under
+restriction of scalars by comparing the two uniformizer actions.
 
 ## References
 
@@ -152,6 +154,24 @@ theorem height_eq_natCast_iff {π : O} (hπ : Irreducible π) {h : ℕ} :
     have heq : Nat.log 0 (0 ^ 0) = h ↔ 0 ^ 0 = (0 : ℕ) ^ h := by cases h <;> simp
     exact ENat.natCast_inj.trans (heq.trans ENat.natCast_inj.symm)
 
+/-- At finite height `h`, the reduction of `[π ^ m]` modulo the maximal ideal has order
+`q ^ (h m)`, where `q` is the residue cardinality of `O`. -/
+theorem order_map_residue_act_pow {π : O} (hπ : Irreducible π) {h : ℕ} (hρ : ρ.height = h)
+    (m : ℕ) : ((ρ.act (π ^ m)).toPowerSeries.map (residue R)).order =
+      (Nat.card (ResidueField O) ^ (h * m) : ℕ) := by
+  have hord := (ρ.height_eq_natCast_iff hπ).mp hρ
+  have hpow := ρ.specialFiber.order_act_pow π m
+  simp only [specialFiber_act, FormalGroupHom.map_toPowerSeries] at hord hpow
+  rw [hpow, hord, pow_mul]
+  norm_cast
+
+/-- At finite height, the reduction of `[π ^ m]` modulo the maximal ideal is nonzero. -/
+theorem map_residue_act_pow_ne_zero {π : O} (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
+    (ρ.act (π ^ m)).toPowerSeries.map (residue R) ≠ 0 := by
+  obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
+  rw [ne_eq, ← PowerSeries.order_eq_top, ρ.order_map_residue_act_pow hπ hh.symm m]
+  exact ENat.natCast_ne_top _
+
 /-- Base change along a local algebra map preserves formal-module height. -/
 @[simp]
 theorem height_map {S : Type*} [CommRing S] [IsLocalRing S] [Algebra O S]
@@ -207,11 +227,25 @@ theorem one_le_height [IsLocalHom (algebraMap O R)] : 1 ≤ ρ.height := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
   have hord := (ρ.height_eq_natCast_iff (h := 0) hπ).mp hz
   rw [specialFiber_act, FormalGroupHom.map_toPowerSeries, pow_zero, Nat.cast_one,
-    PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero
-    (by simp [(ρ.act π).zero_constantCoeff])] at hord
-  apply hord
+    PowerSeries.order_eq_one_iff] at hord
+  apply hord.1
   rw [PowerSeries.coeff_map, ρ.coeff_one_act, residue_eq_zero_iff]
   exact map_nonunit _ _ hπ.not_isUnit
+
+/-- A formal module of finite height over a local algebra of the scalar DVR `O` forces the residue
+field of `O` to be finite: with an infinite residue field the residue cardinality is zero, so the
+reduced uniformizer action would have order `0 ^ h = 0`, which its zero constant coefficient rules
+out. -/
+theorem finite_residueField_of_height_ne_top [IsLocalHom (algebraMap O R)] (hρ : ρ.height ≠ ⊤) :
+    Finite (ResidueField O) := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
+  obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
+  have hord := (ρ.height_eq_natCast_iff hπ).mp hh.symm
+  have h1 : 1 ≤ h := by exact_mod_cast hh ▸ ρ.one_le_height
+  refine Nat.finite_of_card_ne_zero fun h0 ↦ ?_
+  rw [h0, zero_pow (by omega), Nat.cast_zero] at hord
+  exact PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.mpr
+    (ρ.specialFiber.act π).zero_constantCoeff hord
 
 /-- The additive formal module has infinite height over a local algebra of the scalar DVR. -/
 @[simp]

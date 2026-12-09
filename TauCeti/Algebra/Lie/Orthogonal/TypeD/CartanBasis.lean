@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoot
 /-!
 # The simple-coroot basis of the split type-D Cartan
 
-The explicit type-D Chevalley generators use the Bourbaki simple roots as diagonal coordinates.
+The explicit type-D Chevalley generators use the simple roots as diagonal coordinates.
 Over a commutative ring with invertible two, these vectors form a basis of the diagonal Cartan.
 Their coordinates are prefix sums of the upper diagonal entries along the chain. At the two
 fork nodes they are half the upper diagonal total minus its last entry and half that total,
@@ -81,7 +81,8 @@ section InvertibleTwo
 
 variable {K : Type*} [CommRing K] [Invertible (2 : K)]
 
-/-- The Bourbaki simple coroots as a basis of the split type-`Dₙ` diagonal Cartan. -/
+/-- The simple coroots, numbered as in `CartanMatrix.D`, as a basis of the split type-`Dₙ`
+diagonal Cartan. -/
 noncomputable def typeDSimpleCorootBasis (n : ℕ) (hn : 4 ≤ n) :
     Module.Basis (Fin n) K (typeDDiagonalCartan K (Fin n)) :=
   (DynkinType.typeDSimpleRootBasis K n (by omega)).map typeDDiagonalEquiv
@@ -94,13 +95,14 @@ theorem coe_typeDSimpleCorootBasis_apply (n : ℕ) (hn : 4 ≤ n) (i : Fin n) :
   rw [typeDSimpleCorootBasis, Module.Basis.map_apply, DynkinType.typeDSimpleRootBasis_apply]
   exact (cartanGenerator_eq_typeDDiagonalEquiv n hn i).symm
 
-/-- Simple-coroot coordinates are prefix sums of the upper diagonal entries for `k < n - 2`.
-At the two fork nodes they are half that total minus its last entry and half that total. -/
+/-- Simple-coroot coordinates are prefix sums of the upper diagonal entries up to `k.rev` for
+`2 ≤ k`. At the two fork nodes `1` and `0` they are, respectively, half that total minus its last
+entry and half that total. -/
 theorem typeDSimpleCorootBasis_repr_apply (n : ℕ) (hn : 4 ≤ n)
     (A : typeDDiagonalCartan K (Fin n)) (k : Fin n) :
     (typeDSimpleCorootBasis (K := K) n hn).repr A k =
-      if (k : ℕ) + 2 < n then ∑ j ∈ Finset.Iic k, A.val.val (Sum.inl j) (Sum.inl j)
-      else if (k : ℕ) + 1 < n then
+      if 2 ≤ (k : ℕ) then ∑ j ∈ Finset.Iic k.rev, A.val.val (Sum.inl j) (Sum.inl j)
+      else if (k : ℕ) = 1 then
         ⅟ (2 : K) * (∑ j, A.val.val (Sum.inl j) (Sum.inl j)) -
           A.val.val (Sum.inl ⟨n - 1, by omega⟩) (Sum.inl ⟨n - 1, by omega⟩)
       else ⅟ (2 : K) * (∑ j, A.val.val (Sum.inl j) (Sum.inl j)) := by
