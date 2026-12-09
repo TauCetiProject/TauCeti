@@ -137,6 +137,7 @@ lemma pairing_pullback_hom (d : LineBundleClass S) (x y : T ⟶ G) :
 
 /-- Pairing the pullback of a class along a homomorphism of monoid objects `f : H ⟶ G` is pairing
 the class at the composite points: `⟨x, y⟩_{f^*c} = ⟨x ≫ f, y ≫ f⟩_c`. -/
+@[simp]
 lemma pairing_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
     (c : LineBundleClass G.left) (x y : T ⟶ H) :
     pairing (pullback f.left c) x y = pairing c (x ≫ f) (y ≫ f) := by

@@ -151,6 +151,8 @@ lemma cubeClass_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMo
     tensorHom_snd, tensorHom_fst_assoc]
 
 /-- A trivial cube class stays trivial under pullback along a homomorphism of monoid schemes. -/
+-- Rewrite before simp unfolds the underlying scheme of the triple product.
+@[simp↓]
 lemma cubeClass_pullback_eq_one_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
     {c : LineBundleClass G.left} (hc : cubeClass c = 1) :
     cubeClass (pullback f.left c) = 1 := by
