@@ -168,7 +168,10 @@ theorem hasSum_laurentQExpansion_natCast_sub (D : Γ.CuspDatum) (k : ℤ) (f : �
     D k f hq hq_norm]
   simp_rw [laurentQExpansion_coeff_natCast_sub]
   apply (hasSum_mul_zpow_natCast_sub_iff hq k).2
-  rw [mul_right_comm, zpow_neg, inv_mul_cancel₀ (zpow_ne_zero k hq), one_mul]
+  have hcancel : q ^ (-k) * twistedExtension D k f q * q ^ k = twistedExtension D k f q := by
+    rw [zpow_neg]
+    field_simp [zpow_ne_zero k hq]
+  rw [hcancel]
   exact hasSum_twistedQExpansion D k f hf hhol hbound hq_norm
 
 /-- Reindex a Laurent q-expansion supported in exponents at least `-k` by `n - k'`, for any
