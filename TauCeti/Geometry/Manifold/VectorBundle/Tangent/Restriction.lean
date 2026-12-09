@@ -25,7 +25,8 @@ sections restricted to open products and for restricted vector fields
 (`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). Likewise a field of linear maps between
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
-(`TauCeti.Manifold.contMDiff_pullback_codRestrict`). The coordinate comparison uses the
+(`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
+(`TauCeti.Manifold.contMDiff_pullback_comp_subtypeVal`). The coordinate comparison uses the
 inherited tangent charts and applies to arbitrary normed models, without completeness or
 finite-dimensionality assumptions.
 
@@ -140,6 +141,42 @@ theorem contMDiff_pullback_codRestrict {EQ HQ Q K K' : Type*} [NormedAddCommGrou
   refine contMDiffAt_tangentBundle_opens_iff.2 ?_
   rw [he]
   exact (hC.comp hid) p
+
+/-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
+along `i`, stays `C^n` when `i` and `j` are restricted to an open subset `U` of their source. -/
+theorem contMDiff_pullback_comp_subtypeVal {EQ HQ Q K K' : Type*} [NormedAddCommGroup EQ]
+    [NormedSpace 𝕜 EQ] [TopologicalSpace HQ] {J : ModelWithCorners 𝕜 EQ HQ} [TopologicalSpace Q]
+    [ChartedSpace HQ Q] {n : ℕ∞ω} {U : Opens Q}
+    [FunLike K Q M] [ContinuousMapClass K Q M] [FunLike K' U M] [ContinuousMapClass K' U M]
+    {i : K} (hi : ContMDiff J I n i) {i' : K'} (hi' : ContMDiff J I n i')
+    (hii' : ⇑i' = i ∘ Subtype.val) {j : Q → N} {j' : U → N} (hjj' : j' = j ∘ Subtype.val)
+    {C : ∀ q, TangentSpace I (i q) →L[𝕜] TangentSpace I' (j q)}
+    (hC : ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N))) :
+    ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) := by
+  -- The identity of the common fibres, from the bundle pulled back along `i'` to that along `i`.
+  have hid : ContMDiff (J.prod 𝓘(𝕜, E)) (J.prod 𝓘(𝕜, E)) n
+      (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)))) := by
+    refine (Bundle.Pullback.contMDiff_iff i hi).2
+      ⟨contMDiff_subtypeVal.comp (contMDiff_proj _), ?_⟩
+    have he : (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+        (⟨i' p.proj, p.snd⟩ : TangentBundle I M)) =
+        fun p ↦ (⟨i p.proj, p.snd⟩ : TangentBundle I M) := funext fun p ↦ by
+      rw [hii', Function.comp_apply]
+    have h := Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i' hi'
+    exact he ▸ h
+  have he : (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+      (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) =
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) ∘
+        fun p ↦ (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I))) :=
+    funext fun p ↦ by rw [Function.comp_apply, hjj', Function.comp_apply]
+  rw [he]
+  exact hC.comp hid
 
 end RestrictOpenSection
 
