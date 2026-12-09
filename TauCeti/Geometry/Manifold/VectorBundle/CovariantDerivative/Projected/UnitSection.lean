@@ -51,7 +51,10 @@ form vanishes. So the projected connection of the canonical connection makes `u�
 parallel (`CovariantDerivative.projected_unitSectionConnection_apply_self_eq_zero`,
 `CovariantDerivative.projected_unitSectionConnection_apply_apply_self_eq_zero`): on the canonical
 line, `A₀` is the trivial connection in the frame `u₀`. For the spin connection of `A₀ + 2 i b`,
-the twist `∇' + b ⊗ J` of the adapted connection `∇'`, the phase form of `u₀` is `b`, and
+the twist `∇' + b ⊗ J` of the adapted connection `∇'`, the phase form of `u₀` is `b`, so that
+`∇ᴾ u₀ = b ⊗ J u₀` and `∇ᴾ (J u₀) = -b ⊗ u₀`
+(`CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_self`,
+`CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_apply_self`), and
 
 `∇ᴾ (α u₀) = (dα + i b α) u₀ = (∇_b α) u₀`
 
@@ -310,15 +313,44 @@ theorem projected_unitSectionConnection_apply_apply_self_eq_zero (hcov : cov.IsM
     cov.phaseForm_unitSectionConnection J u (norm_apply_self_eq_one hJ hJJ hu₁ x)]
   simp
 
-omit [FiniteDimensional ℝ F] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
-  [IsContMDiffRiemannianBundle I 1 F V] in
-/-- The twist `∇' + b ⊗ J` of the adapted connection `∇'` still commutes with `J` on `u`. -/
-private theorem addOneForm_unitSectionConnection_apply_comm (b : SmoothForm I M ℝ 1)
+/-- **The twisted adapted connection on a unit section.** Let `∇'` be the connection adapted to a
+section `u` of unit vectors of a metric connection `∇`, and `∇'' = ∇' + b ⊗ J` its twist by a real
+one-form `b`. Then the projected connection of `∇''` on the line `ℂ u` has `∇''ᴾ_v u = b(v) J u`. -/
+theorem projected_addOneForm_unitSectionConnection_apply_self (hcov : cov.IsMetricCompatible)
+    (b : SmoothForm I M ℝ 1) (hJ : ∀ y (a b : V y), inner ℝ (J y a) b = -inner ℝ a (J y b))
+    (hJJ : ∀ y (a : V y), J y (J y a) = -a) (hu₁ : ∀ y, ‖u y‖ = 1)
+    (hP : ∀ y (s : V y), P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hPd : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hu : MDiffAt (T% u) x) (v : TangentSpace I x) :
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P u x v =
+      b.val x ![v] • J x (u x) := by
+  rw [projected_apply_self_of_apply_eq_inner_smul_add
+    ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hu₁ hP hPd hu,
+    cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
+      (norm_apply_self_eq_one hJ hJJ hu₁ x)]
+
+/-- **The twisted adapted connection on `J u`.** Under the hypotheses of
+`CovariantDerivative.projected_addOneForm_unitSectionConnection_apply_self`, if moreover
+`∇ (J u) = J ∇u` at `x`, then `∇''ᴾ_v (J u) = -b(v) u`. -/
+theorem projected_addOneForm_unitSectionConnection_apply_apply_self
+    (hcov : cov.IsMetricCompatible) (b : SmoothForm I M ℝ 1)
+    (hJ : ∀ y (a b : V y), inner ℝ (J y a) b = -inner ℝ a (J y b))
+    (hJJ : ∀ y (a : V y), J y (J y a) = -a) (hu₁ : ∀ y, ‖u y‖ = 1)
+    (hP : ∀ y (s : V y), P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hPd : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hu : MDiffAt (T% u) x) (hJu : MDiffAt (T% (fun y ↦ J y (u y))) x)
     (hcomm : ∀ v, cov (fun y ↦ J y (u y)) x v = J x (cov u x v)) (v : TangentSpace I x) :
-    (cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) (fun y ↦ J y (u y)) x v =
-      J x ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J) u x v) := by
-  rw [addOneForm_smulRightOneForm_apply, addOneForm_smulRightOneForm_apply,
-    cov.unitSectionConnection_apply_comm J u (hcomm v), map_add, map_smul]
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P
+        (fun y ↦ J y (u y)) x v =
+      -b.val x ![v] • u x := by
+  rw [projected_apply_apply_self_of_apply_eq_inner_smul_add
+    ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
+    hJu (fun w ↦ (cov.unitSectionConnection J u).addOneForm_smulRightOneForm_apply_comm b J
+      (cov.unitSectionConnection_apply_comm J u (hcomm w))),
+    cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
+      (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
 /-- **Taubes's projected connection on the canonical line.** Let `∇'` be the connection adapted
 to a section `u` of unit vectors of a metric connection `∇` with `∇ (J u) = J ∇u` at `x`, and
@@ -345,7 +377,8 @@ theorem projected_addOneForm_unitSectionConnection_smul_add_smul_apply
         (mvfderiv I g x v + f x * b.val x ![v]) • J x (u x) := by
   rw [projected_smul_add_smul_apply_of_apply_eq_inner_smul_add
     ((hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ) hJ hJJ hu₁ hP hPd hu
-    hJu (addOneForm_unitSectionConnection_apply_comm b hcomm) hf hg,
+    hJu (fun w ↦ (cov.unitSectionConnection J u).addOneForm_smulRightOneForm_apply_comm b J
+      (cov.unitSectionConnection_apply_comm J u (hcomm w))) hf hg,
     cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
       (norm_apply_self_eq_one hJ hJJ hu₁ x)]
 
@@ -452,22 +485,20 @@ theorem roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul
     ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)) hPs
   set C := ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm b J)).projected P
   set Y := RoughForm.metricDual b.val
-  have hcov'' := (hcov.unitSectionConnection J u hJ).addOneForm_smulRightOneForm b hJ
   have hJu : CMDiff ∞ (T% (fun y ↦ J y (u y))) := hJs.clm_bundle_apply hu
   have hud (y : M) : MDiffAt (T% u) y := hu.mdifferentiableAt (by simp)
   have hJud (y : M) : MDiffAt (T% (fun y ↦ J y (u y))) y := hJu.mdifferentiableAt (by simp)
   have hPd (y : M) := hPs.mdifferentiableAt (n := ∞) (by simp) (x := y)
-  have hb (y : M) := cov.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection J u b
-    (norm_apply_self_eq_one hJ hJJ hu₁ y)
   -- The frame `(u, J u)` rotates along `b♯`: `∇''ᴾ_v u = b(v) J u` and `∇''ᴾ_v (J u) = -b(v) u`.
   have hCu (y : M) (v : TangentSpace I y) : C u y v = inner ℝ (Y y) v • J y (u y) := by
-    rw [RoughForm.inner_metricDual, ← hb y v]
-    exact projected_apply_self_of_apply_eq_inner_smul_add hcov'' hJ hu₁ hP (hPd y) (hud y) v
+    rw [RoughForm.inner_metricDual]
+    exact projected_addOneForm_unitSectionConnection_apply_self hcov b hJ hJJ hu₁ hP (hPd y)
+      (hud y) v
   have hCJu (y : M) (v : TangentSpace I y) :
       C (fun y ↦ J y (u y)) y v = -(inner ℝ (Y y) v • u y) := by
-    rw [RoughForm.inner_metricDual, ← hb y v, ← neg_smul]
-    exact projected_apply_apply_self_of_apply_eq_inner_smul_add hcov'' hJ hJJ hu₁ hP (hPd y)
-      (hud y) (hJud y) (addOneForm_unitSectionConnection_apply_comm b (hcomm y)) v
+    rw [RoughForm.inner_metricDual, ← neg_smul]
+    exact projected_addOneForm_unitSectionConnection_apply_apply_self hcov b hJ hJJ hu₁ hP
+      (hPd y) (hud y) (hJud y) (hcomm y) v
   have hY : MDiffAt (T% Y) x := b.mdifferentiableAt_metricDual x
   have h₁ := C.roughLaplacian_eq_of_apply_eq_inner_smul hu (hJud x) hY hCu (hCJu x)
   have h₂ := C.roughLaplacian_eq_of_apply_eq_inner_smul (τ := -u) hJu
