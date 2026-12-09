@@ -150,9 +150,7 @@ theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj 
   refine hp.isChordless.append_of_forall_mem_support (A := {y | y ∈ p.support ∧ y ≠ v})
     (B := {w}) h.isChordless_toWalk (fun y hy z hz ↦ hz ▸ hn y hy.1 hy.2) (fun y hy ↦ ?_)
     (fun y hy ↦ ?_)
-  · by_cases hyv : y = v
-    · exact .inl (by simp [hyv])
-    · exact .inr ⟨hy, hyv⟩
+  · exact (eq_or_ne y v).imp (fun hyv ↦ by simp [hyv]) fun hyv ↦ ⟨hy, hyv⟩
   · simp only [support_cons, support_nil, List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl
     · exact .inl p.end_mem_support
@@ -167,6 +165,27 @@ def interior (p : G.Walk u v) : Set V :=
 @[simp]
 theorem mem_interior {p : G.Walk u v} : x ∈ p.interior ↔ x ∈ p.support ∧ x ≠ u ∧ x ≠ v :=
   Iff.rfl
+
+/-- A vertex of a walk is one of its two ends or lies in its interior. -/
+theorem mem_support_iff_eq_or_mem_interior {p : G.Walk u v} :
+    x ∈ p.support ↔ x = u ∨ x = v ∨ x ∈ p.interior := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hu : x = u
+    · exact .inl hu
+    by_cases hv : x = v
+    · exact .inr (.inl hv)
+    exact .inr (.inr ⟨h, hu, hv⟩)
+  · rintro (rfl | rfl | h)
+    exacts [p.start_mem_support, p.end_mem_support, h.1]
+
+/-- Two walks with the same ends are internally disjoint exactly when their interiors are
+disjoint. -/
+theorem internallyDisjoint_iff_disjoint_interior {p q : G.Walk u v} :
+    p.InternallyDisjoint q ↔ Disjoint p.interior q.interior := by
+  rw [internallyDisjoint_def, Set.disjoint_left]
+  refine ⟨fun h y hp hq ↦ (h y hp.1 hq.1).elim hp.2.1 hp.2.2, fun h y hp hq ↦ ?_⟩
+  by_contra! hne
+  exact h ⟨hp, hne⟩ ⟨hq, hne⟩
 
 @[simp]
 theorem interior_nil : (nil : G.Walk u u).interior = ∅ := by
@@ -264,17 +283,10 @@ theorem IsInducedPath.isHole_append_reverse {p q : G.Walk u v} (hp : p.IsInduced
   refine ⟨hd.isCycle_append_reverse hp.isPath hq.isPath hne, ?_, by simp; lia⟩
   · refine hp.isChordless.append_of_forall_mem_support (A := p.interior) (B := q.interior)
       hq.isChordless.reverse hpq (fun y hy ↦ ?_) (fun y hy ↦ ?_)
-    · by_cases hyu : y = u
-      · exact .inl (by simp [hyu])
-      by_cases hyv : y = v
-      · exact .inl (by simp [hyv])
-      exact .inr ⟨hy, hyu, hyv⟩
-    · rw [support_reverse, List.mem_reverse] at hy
-      by_cases hyu : y = u
-      · exact .inl (hyu ▸ p.start_mem_support)
-      by_cases hyv : y = v
-      · exact .inl (hyv ▸ p.end_mem_support)
-      exact .inr ⟨hy, hyu, hyv⟩
+    · obtain rfl | rfl | h := mem_support_iff_eq_or_mem_interior.1 hy
+      exacts [.inl (by simp), .inl (by simp), .inr h]
+    · obtain rfl | rfl | h := mem_support_iff_eq_or_mem_interior.1 hy
+      exacts [.inl (by simp), .inl (by simp), .inr (by simpa using h)]
 
 /-- **Closing up through a vertex.** A vertex `x` outside an induced path `p` of length at least
 two, adjacent to both ends of `p` and to no interior vertex of `p`, closes `p` up into a hole of
@@ -303,9 +315,8 @@ theorem IsInducedPath.isHole_concat_concat {p : G.Walk u v} (hp : p.IsInducedPat
   convert hp.isHole_append_reverse hq huv hadj ?_ ?_ using 1
   · rw [concat_eq_append, concat_eq_append, ← append_assoc]
     simp
-  · refine internallyDisjoint_def.2 fun y hyp hyq ↦ ?_
-    by_contra! h
-    exact hx (hqi y ⟨hyq, h.1, h.2⟩ ▸ hyp)
+  · exact internallyDisjoint_iff_disjoint_interior.2 <|
+      Set.disjoint_left.2 fun y hyp hyq ↦ hx (hqi y hyq ▸ hyp.1)
   · intro y hy z hz
     exact hqi z hz ▸ hn y hy
 
