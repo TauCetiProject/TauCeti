@@ -43,6 +43,8 @@ repeated. No infimum is taken, so no junk value appears in that case.
 
 * `TauCeti.walkWeight_eq_sum_arrows`: the weight of a walk is the sum of `w` over the list of
   arrows that it traverses.
+* `TauCeti.eq_add_walkWeight_of_forall_mem_arrows`: along a walk whose arrows `e` from `a` to
+  `b` all satisfy `y b = y a + w e`, the function `y` rises by the weight of the walk.
 * `TauCeti.isDist_top_iff` and `TauCeti.isDist_coe_iff`: the distance is `⊤` exactly when there
   is no walk, and a value `x : R` exactly when some shortest walk has weight `x`.
 * `TauCeti.IsDist.le_walkWeight`: the distance is at most the weight of every walk with the same
@@ -114,6 +116,19 @@ theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q
   | nil => simp
   | cons p e ih => simp only [walkWeight_cons, ArrowWalk.arrows_cons, List.map_append,
       List.sum_append, ih, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+
+/-- Along a walk all of whose arrows are tight for `y`, that is `y b = y a + w e` for each of its
+arrows `e` from `a` to `b`, the value of `y` rises by the weight of the walk. -/
+theorem eq_add_walkWeight_of_forall_mem_arrows {w : Assignment Q R} {y : V → WithTop R} {a b : V}
+    (p : ArrowWalk Q a b)
+    (hp : ∀ x ∈ p.arrows, y x.2.1 = y x.1 + (w x.2.2 : WithTop R)) :
+    y b = y a + ((walkWeight w p : R) : WithTop R) := by
+  induction p with
+  | nil => rw [walkWeight_nil, WithTop.coe_zero, add_zero]
+  | @cons c d p e ih =>
+    rw [ArrowWalk.arrows_cons] at hp
+    rw [hp ⟨c, d, e⟩ (by simp), ih fun x hx ↦ hp x (List.mem_append_left _ hx), walkWeight_cons,
+      WithTop.coe_add, add_assoc]
 
 /-- The weights of the paths ending at a given vertex, from any start, form a finite set when
 there are finitely many arrows. -/
