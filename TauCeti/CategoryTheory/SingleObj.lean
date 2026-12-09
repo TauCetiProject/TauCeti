@@ -29,7 +29,8 @@ products in the ring.
 
 * `CategoryTheory.SingleObj.mulOppositeEquiv M : SingleObj Mᵐᵒᵖ ≌ (SingleObj M)ᵒᵖ`, with the
   computation lemmas `mulOppositeEquiv_functor_obj`, `mulOppositeEquiv_functor_map`,
-  `mulOppositeEquiv_inverse_obj` and `mulOppositeEquiv_inverse_map`.
+  `mulOppositeEquiv_inverse_obj` and `mulOppositeEquiv_inverse_map`, and identity unit and counit
+  components.
 
 ## Main results
 
@@ -89,6 +90,30 @@ theorem mulOppositeEquiv_inverse_obj (X : (SingleObj M)ᵒᵖ) :
 @[simp]
 theorem mulOppositeEquiv_inverse_map {X Y : (SingleObj M)ᵒᵖ} (f : X ⟶ Y) :
     (mulOppositeEquiv M).inverse.map f = (MulOpposite.op f.unop : Mᵐᵒᵖ) :=
+  (rfl)
+
+/-- The unit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_unitIso_hom_app (X : SingleObj Mᵐᵒᵖ) :
+    (mulOppositeEquiv M).unitIso.hom.app X = 𝟙 X :=
+  (rfl)
+
+/-- The inverse unit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_unitIso_inv_app (X : SingleObj Mᵐᵒᵖ) :
+    (mulOppositeEquiv M).unitIso.inv.app X = 𝟙 X :=
+  (rfl)
+
+/-- The counit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_counitIso_hom_app (X : (SingleObj M)ᵒᵖ) :
+    (mulOppositeEquiv M).counitIso.hom.app X = 𝟙 X :=
+  (rfl)
+
+/-- The inverse counit of `mulOppositeEquiv M` is the identity. -/
+@[simp]
+theorem mulOppositeEquiv_counitIso_inv_app (X : (SingleObj M)ᵒᵖ) :
+    (mulOppositeEquiv M).counitIso.inv.app X = 𝟙 X :=
   (rfl)
 
 /-- **Composites of sequences in `SingleObj Mᵐᵒᵖ`.** The composite `c₀ ⟶ cₙ` of a sequence of
