@@ -12,7 +12,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
-# A map read in a chart of the maximal atlas
+# Maps read in charts
 
 Let `ψ` be a chart of the maximal `C^n` atlas of a manifold `M'` modelled on `E'`, and `P` a
 continuous linear map out of `E'`, for instance the projection onto a complement of the model
@@ -20,10 +20,16 @@ subspace of a slice chart, so that `P ∘ ψ` are normal coordinates of a subman
 a `C^n` map `F : N → M'`, the map `P ∘ ψ ∘ F` is `C^n` on the preimage of the source of `ψ`, with
 derivative `P ∘ dψ ∘ dF`.
 
+A map `Q` from a normed space into a `C¹` manifold, read in the extended chart centred at its value
+`Q z`, has ordinary derivative at `z` its manifold derivative, because that chart has derivative
+the identity at its centre.
+
 ## Main results
 
 * `TauCeti.contMDiffOn_and_hasMFDerivAt_chart_comp`: `P ∘ ψ ∘ F` is `C^n` on `F⁻¹ (source ψ)`,
   with derivative `P ∘ dψ ∘ dF`.
+* `HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq`: read in the extended chart centred at `Q z`,
+  a manifold derivative of `Q` at `z` is its ordinary derivative.
 -/
 
 public section
@@ -56,3 +62,17 @@ theorem contMDiffOn_and_hasMFDerivAt_chart_comp {EN : Type*} [NormedAddCommGroup
       (hF.mdifferentiableAt (by positivity)).hasMFDerivAt)⟩
 
 end TauCeti
+
+/-- Read in the extended chart centred at its value, a manifold derivative `L` of a map from a
+normed space is its ordinary derivative: the chart has derivative the identity at its centre.
+`HasMFDerivAt.hasFDerivAt_extChartAt_comp` reads the derivative in an arbitrary chart. -/
+theorem HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {Q : F → M} {z : F}
+    {α : M} {L : F →L[𝕜] TangentSpace I (Q z)} (hQ : HasMFDerivAt 𝓘(𝕜, F) I Q z L)
+    (hα : Q z = α) : HasFDerivAt (extChartAt I α ∘ Q) (L : F →L[𝕜] E) z := by
+  subst hα
+  have h := (mdifferentiableAt_extChartAt (mem_chart_source H (Q z))).hasMFDerivAt.comp z hQ
+  rw [mfderiv_extChartAt_self] at h
+  exact (hasMFDerivAt_iff_hasFDerivAt.1 h).congr_fderiv (ContinuousLinearMap.id_comp _)

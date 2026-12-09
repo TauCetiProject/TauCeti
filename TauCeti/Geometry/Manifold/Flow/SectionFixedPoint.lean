@@ -11,6 +11,8 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.NondegenerateOrbit
 import TauCeti.Geometry.Manifold.Flow.Parametric
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ProjKerAlong
 
 /-!
 # The closed-orbit equation on a transverse section
@@ -73,22 +75,7 @@ open scoped Manifold Topology ContDiff
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : E →L[ℝ] ℝ} {v : E}
-
-/-- The projection of `E` onto `ker ℓ` along a vector `v` with `ℓ v ≠ 0`. -/
-private def sectionProj (ℓ : E →L[ℝ] ℝ) (v : E) (hℓ : ℓ v ≠ 0) :
-    E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) :=
-  ℓ.projKerOfRightInverse (ContinuousLinearMap.toSpanSingleton ℝ ((ℓ v)⁻¹ • v))
-    fun c ↦ by simp [hℓ]
-
-private theorem sectionProj_apply_self (hℓ : ℓ v ≠ 0) : sectionProj ℓ v hℓ v = 0 := by
-  have h := ℓ.projKerOfRightInverse_comp_inv
-    (ContinuousLinearMap.toSpanSingleton ℝ ((ℓ v)⁻¹ • v)) (fun c ↦ by simp [hℓ]) (ℓ v)
-  rwa [ContinuousLinearMap.toSpanSingleton_apply, smul_smul, mul_inv_cancel₀ hℓ, one_smul] at h
-
-private theorem sectionProj_apply_mem (hℓ : ℓ v ≠ 0) (y : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) :
-    sectionProj ℓ v hℓ y = y :=
-  ℓ.projKerOfRightInverse_apply_idem _ _ y
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : E →L[ℝ] ℝ}
 
 variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I 1 M] {p : M}
@@ -96,6 +83,11 @@ variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [Topo
 /-- The function `x ↦ ℓ (φ x)` cutting out the section, with `φ` the extended chart at `p`. -/
 private def sectionFun (p : M) (ℓ : E →L[ℝ] ℝ) : M → ℝ :=
   fun x ↦ ℓ (extChartAt I p x)
+
+omit [IsManifold I 1 M] in
+private theorem sectionFun_apply (x : M) :
+    sectionFun (I := I) p ℓ x = ℓ (extChartAt I p x) :=
+  rfl
 
 private theorem contMDiffAt_sectionFun {x : M} (hx : x ∈ (extChartAt I p).source) :
     ContMDiffAt I 𝓘(ℝ) 1 (sectionFun (I := I) p ℓ) x :=
@@ -140,8 +132,20 @@ private def sectionEquation (V : Λ → (x : M) → TangentSpace I x) (p : M) (T
     extChartAt I p p - z.1)
 
 omit [IsManifold I 1 M] [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
+private theorem sectionPoint_def (y : E) :
+    sectionPoint (I := I) p y = (extChartAt I p).symm (extChartAt I p p + y) :=
+  rfl
+
+omit [IsManifold I 1 M] [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
 private theorem sectionPoint_zero : sectionPoint (I := I) p 0 = p := by
   simp [sectionPoint]
+
+private theorem sectionEquation_apply (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))
+    (y : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) (w : Λ) :
+    sectionEquation V p T₀ ℓ π (y, w) =
+      π (extChartAt I p (sectionReturn V p T₀ ℓ (w, sectionPoint (I := I) p y)).2 -
+        extChartAt I p p - y) :=
+  rfl
 
 variable (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
   (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
@@ -149,8 +153,7 @@ include hV
 
 private theorem sectionReturn_apply (w : Λ) (x : M) :
     sectionReturn V p T₀ ℓ (w, x) = (w, flowOf (V w) (sectionTime V p T₀ ℓ (w, x)) x) := by
-  rw [sectionReturn, flowTransition_apply, flowOf_verticalField (hV.apply_param w)]
-  rfl
+  rw [sectionReturn, sectionTime, flowTransition_apply, flowOf_verticalField (hV.apply_param w)]
 
 variable (hP : (T₀, p) ∈ flowDomain (V 0)) (hp : flowOf (V 0) T₀ p = p)
   (hℓ : ℓ (V 0 p) ≠ 0)
@@ -231,19 +234,6 @@ private theorem sectionEquation_zero_param (π : E →L[ℝ] LinearMap.ker (ℓ 
       π (extChartAt I p (flowOf (V w) (sectionTime V p T₀ ℓ (w, p)) p) - extChartAt I p p) := by
   simp [sectionEquation, sectionPoint_zero, sectionReturn_apply hV]
 
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] [FiniteDimensional ℝ Λ] hV in
-/-- A derivative at a point mapped to `p`, read in the extended chart at `p`: the chart has
-derivative the identity at `p`. -/
-private theorem hasFDerivAt_extChartAt_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : F → M} {a : F} {L : F →L[ℝ] TangentSpace I (f a)} (hf : HasMFDerivAt 𝓘(ℝ, F) I f a L)
-    (ha : f a = p) : HasFDerivAt (fun b ↦ extChartAt I p (f b)) (L : F →L[ℝ] E) a := by
-  subst ha
-  have h := (mdifferentiableAt_extChartAt (mem_chart_source H (f a))).hasMFDerivAt.comp a hf
-  rw [mfderiv_extChartAt_self] at h
-  refine (hasMFDerivAt_iff_hasFDerivAt.1 h).congr_fderiv ?_
-  ext u
-  rfl
-
 include hP hp in
 /-- **The flow from `p` read in the chart.** The map `(w, t) ↦ φ (Φ^{V w}_t(p))` is differentiable
 at `(0, T₀)`, with partial derivatives `D` in the parameter and `V 0 p` in the time; `d` and `v₀`
@@ -268,9 +258,9 @@ private theorem fderiv_chartFlow {D : Λ →L[ℝ] TangentSpace I (flowOf (V 0) 
   have hv₀ : (V 0 (flowOf (V 0) T₀ p) : E) = v₀ := by rw [hp, hv₀def]
   have hΨw : HasFDerivAt (fun w ↦ Ψ (w, T₀)) d 0 := by
     rw [hd]
-    exact hasFDerivAt_extChartAt_comp hD hp
+    exact hD.hasFDerivAt_extChartAt_comp_of_eq hp
   have hΨt : HasFDerivAt (fun t ↦ Ψ (0, t)) (ContinuousLinearMap.toSpanSingleton ℝ v₀) T₀ := by
-    have h := hasFDerivAt_extChartAt_comp
+    have h := HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq
       (mdifferentiableAt_flowOf (hV.apply_param 0) hP).hasMFDerivAt hp
     have hder : (mfderiv 𝓘(ℝ) I (fun s ↦ flowOf (V 0) s p) T₀ : ℝ →L[ℝ] E) =
         ContinuousLinearMap.toSpanSingleton ℝ v₀ := by
@@ -295,10 +285,10 @@ of `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multip
 private theorem fderiv_sectionEquation_zero_inr (hℓ : ℓ (V 0 p) ≠ 0)
     {D : Λ →L[ℝ] TangentSpace I (flowOf (V 0) T₀ p)}
     (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D) (w' : Λ) :
-    fderiv ℝ (sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ)) 0 (0, w') =
-      sectionProj ℓ (V 0 p) hℓ (D w') := by
+    fderiv ℝ (sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) 0 (0, w') =
+      ℓ.projKerAlong (V 0 p) hℓ (D w') := by
   obtain ⟨hVv, hT, hg, hgv⟩ := sectionData hV hP hp hℓ
-  set π := sectionProj ℓ (V 0 p) hℓ
+  set π := ℓ.projKerAlong (V 0 p) hℓ
   -- The hitting time `σ` of the points `(w, p)`.
   set σ : Λ → ℝ := fun w ↦ sectionTime V p T₀ ℓ (w, p)
   have hσ : DifferentiableAt ℝ σ 0 := by
@@ -334,7 +324,7 @@ private theorem fderiv_sectionEquation_zero_inr (hℓ : ℓ (V 0 p) ≠ 0)
   -- `π` kills the multiple of the field added by the change of the hitting time.
   have hπv : π v₀ = 0 := by
     rw [hv₀def]
-    exact sectionProj_apply_self hℓ
+    exact ℓ.projKerAlong_apply_self _ hℓ
   rw [h, hL, map_add, map_smul, hπv, smul_zero, add_zero]
   exact congrArg π (congrArg (· w') hd)
 
@@ -346,7 +336,7 @@ private theorem surjective_fderiv_sectionEquation (hℓ : ℓ (V 0 p) ≠ 0)
     (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D)
     (hDrange : LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V 0) T₀ p)) ⊔
       (ℝ ∙ V 0 (flowOf (V 0) T₀ p)) = ⊤) :
-    Surjective (fderiv ℝ (sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ)) 0) := by
+    Surjective (fderiv ℝ (sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) 0) := by
   intro k
   -- Write `k = D w' + c • V 0 p`.
   let T := TangentSpace I (flowOf (V 0) T₀ p)
@@ -360,11 +350,11 @@ private theorem surjective_fderiv_sectionEquation (hℓ : ℓ (V 0 p) ≠ 0)
   have hab' : (k : E) = d w' + c • v₀ := by
     rw [hd, hv₀def]
     exact hab.symm
-  have hπv : sectionProj ℓ (V 0 p) hℓ v₀ = 0 := by
+  have hπv : ℓ.projKerAlong (V 0 p) hℓ v₀ = 0 := by
     rw [hv₀def, hp]
-    exact sectionProj_apply_self hℓ
+    exact ℓ.projKerAlong_apply_self _ hℓ
   refine ⟨(0, w'), ?_⟩
-  rw [fderiv_sectionEquation_zero_inr hV hP hp hℓ hD, ← hd, ← sectionProj_apply_mem hℓ k, hab',
+  rw [fderiv_sectionEquation_zero_inr hV hP hp hℓ hD, ← hd, ← ℓ.projKerAlong_apply_mem _ hℓ k, hab',
     map_add, map_smul, hπv, smul_zero, add_zero]
   -- The two sides differ only in reading `d w'` in the model space or in the tangent space.
   rfl
@@ -404,12 +394,11 @@ private theorem eventually_sectionReturn (hℓ : ℓ (V 0 p) ≠ 0) :
     eventually_contMDiffAt_and_mvfderiv_apply_ne_zero hV.continuous.continuousAt hgp hgvp, hgerm,
     continuousAt_snd.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) p).mem_nhds
       (mem_extChartAt_source (I := I) p))] with ⟨w, x⟩ ⟨hdom, hlevel⟩ hretx ⟨hgx, hgvx⟩ hgermx hx
-  rw [flowOf_verticalField (hV.apply_param w), flowOf_verticalField_base hV hp] at hlevel
+  rw [flowOf_verticalField (hV.apply_param w), flowOf_verticalField_base hV hp, comp_apply,
+    comp_apply] at hlevel
   rw [sectionReturn_apply hV] at hretx
-  have hlevel' : sectionFun (I := I) p ℓ (flowOf (V w) (sectionTime V p T₀ ℓ (w, x)) x) =
-      sectionFun (I := I) p ℓ p := hlevel
-  exact ⟨hx, mem_flowDomain_verticalField_iff.1 hdom, hlevel', hretx, hgx, hgvx,
-    hgermx (by rw [hp]; exact hlevel')⟩
+  exact ⟨hx, mem_flowDomain_verticalField_iff.1 hdom, hlevel, hretx, hgx, hgvx,
+    hgermx (by rw [hp]; exact hlevel)⟩
 
 /-- **Zeros of the section equation are fixed points.** If `(y, w)` is a zero of the section
 equation and the trajectory of `x = φ⁻¹ (φ p + y)` reaches the section at its hitting time `τ` at a
@@ -421,26 +410,24 @@ private theorem flowOf_eq_of_sectionEquation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
     (hxsrc : x ∈ (extChartAt I p).source)
     (hlevel : sectionFun (I := I) p ℓ (flowOf (V w) τ x) = sectionFun (I := I) p ℓ p)
     (hretsrc : flowOf (V w) τ x ∈ (extChartAt I p).source)
-    (hS0 : sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ) (y, w) = 0) :
+    (hS0 : sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) (y, w) = 0) :
     flowOf (V w) τ x = x := by
   subst hx hτ
   set φ := extChartAt I p
-  set π := sectionProj ℓ (V 0 p) hℓ
+  set π := ℓ.projKerAlong (V 0 p) hℓ
   have hφx : φ (sectionPoint (I := I) p y) = φ p + y := φ.right_inv htgt
   set x := sectionPoint (I := I) p (y : E)
   set τ := sectionTime V p T₀ ℓ (w, x)
   have h0 : π (φ (flowOf (V w) τ x) - φ p - y) = 0 := by
-    have := hS0
-    simp only [sectionEquation, sectionReturn_apply hV] at this
-    exact this
+    rwa [sectionEquation_apply, sectionReturn_apply hV] at hS0
   -- The displacement lies in `ker ℓ`, where `π` is the identity.
   have hΔ : φ (flowOf (V w) τ x) - φ p - (y : E) ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
-    have hy : ℓ y = 0 := y.property
-    have hl : ℓ (φ (flowOf (V w) τ x)) = ℓ (φ p) := hlevel
-    refine LinearMap.mem_ker.2 ?_
-    change ℓ (φ (flowOf (V w) τ x) - φ p - y) = 0
-    rw [map_sub, map_sub, hl, hy, sub_self, sub_zero]
-  have h1 := sectionProj_apply_mem hℓ ⟨_, hΔ⟩
+    have hy := LinearMap.mem_ker.1 y.property
+    rw [ContinuousLinearMap.coe_coe] at hy
+    rw [sectionFun_apply, sectionFun_apply] at hlevel
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_sub, hlevel, hy, sub_self,
+      sub_zero]
+  have h1 := ℓ.projKerAlong_apply_mem _ hℓ ⟨_, hΔ⟩
   rw [h0] at h1
   have h2 : φ (flowOf (V w) τ x) = φ x := by
     rw [hφx]
@@ -480,16 +467,16 @@ private theorem fderiv_sectionEquation_inl_apply (hℓ : ℓ (V 0 p) ≠ 0)
     (hgvx : mvfderiv I (sectionFun (I := I) p ℓ) x (V w x) ≠ 0)
     (hgerm : (fun x' ↦ (sectionReturn V p T₀ ℓ (w, x')).2) =ᶠ[𝓝 x]
       flowTransition (V w) (sectionFun (I := I) p ℓ) τ x)
-    (hSdiff : DifferentiableAt ℝ (sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ)) (y, w))
+    (hSdiff : DifferentiableAt ℝ (sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) (y, w))
     (ξ : TangentSpace I x) (hAξ : ℓ (mfderiv I 𝓘(ℝ, E) (extChartAt I p) x ξ) = 0) :
-    (fderiv ℝ (sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ)) (y, w)).comp
+    (fderiv ℝ (sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) (y, w)).comp
         (ContinuousLinearMap.inl ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) Λ) ⟨_, hAξ⟩ =
-      sectionProj ℓ (V 0 p) hℓ (mfderiv I 𝓘(ℝ, E) (extChartAt I p) x
+      ℓ.projKerAlong (V 0 p) hℓ (mfderiv I 𝓘(ℝ, E) (extChartAt I p) x
         (mfderiv I I (flowTransition (V w) (sectionFun (I := I) p ℓ) τ x) x ξ) -
           mfderiv I 𝓘(ℝ, E) (extChartAt I p) x ξ) := by
   subst hx
   set φ := extChartAt I p
-  set π := sectionProj ℓ (V 0 p) hℓ
+  set π := ℓ.projKerAlong (V 0 p) hℓ
   set P := flowTransition (V w) (sectionFun (I := I) p ℓ) τ (sectionPoint (I := I) p y)
   set Ksub := (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)).subtypeL
   have hφx : φ (sectionPoint (I := I) p y) = φ p + y := φ.right_inv htgt
@@ -546,14 +533,14 @@ then the point `x = φ⁻¹ (φ p + y)` of the section returns to itself under `
 private theorem eventually_not_hasEigenvalue_returnDerivative_sectionPoint
     (hℓ : ℓ (V 0 p) ≠ 0) :
     ∀ᶠ z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ in 𝓝 0,
-      sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ) z = 0 →
-      Surjective ((fderiv ℝ (sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ)) z).comp
+      sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) z = 0 →
+      Surjective ((fderiv ℝ (sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)) z).comp
         (ContinuousLinearMap.inl ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) Λ)) →
       ¬(returnDerivative (V z.2) (sectionFun (I := I) p ℓ)
         (sectionTime V p T₀ ℓ (z.2, sectionPoint (I := I) p z.1))
           (sectionPoint (I := I) p z.1)).HasEigenvalue 1 := by
   set φ := extChartAt I p
-  set π := sectionProj ℓ (V 0 p) hℓ
+  set π := ℓ.projKerAlong (V 0 p) hℓ
   have hc : Tendsto (fun z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ ↦ φ p + (z.1 : E)) (𝓝 0)
       (𝓝 (φ p)) :=
     (continuous_const.add (continuous_subtypeVal.comp continuous_fst)).tendsto' _ _ (by simp)
@@ -591,68 +578,42 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_sectionPoint
   have hη0 := congrArg Subtype.val (hinj (hη'.trans (map_zero _).symm))
   exact (isInvertible_mfderiv_extChartAt hxsrc).injective (hη0.trans (map_zero _).symm)
 
-/-- The transition of the vertical field at time `0` to the section `{ℓ ∘ φ = ℓ (φ p)}`: it flows
-each `(w, z)` near `(0, p)` along `V w` into the section. -/
-private def sectionEntry (V : Λ → (x : M) → TangentSpace I x) (p : M) (ℓ : E →L[ℝ] ℝ) :
-    Λ × M → Λ × M :=
-  flowTransition (verticalField 𝓘(ℝ, Λ) V) (sectionFun (I := I) p ℓ ∘ Prod.snd) 0 (0, p)
-
-/-- The hitting time of `sectionEntry`. -/
-private def sectionEntryTime (V : Λ → (x : M) → TangentSpace I x) (p : M) (ℓ : E →L[ℝ] ℝ) :
-    Λ × M → ℝ :=
-  flowHittingTime (verticalField 𝓘(ℝ, Λ) V) (sectionFun (I := I) p ℓ ∘ Prod.snd) 0 (0, p)
-
-private theorem sectionEntry_apply (w : Λ) (z : M) :
-    sectionEntry V p ℓ (w, z) = (w, flowOf (V w) (sectionEntryTime V p ℓ (w, z)) z) := by
-  rw [sectionEntry, flowTransition_apply, flowOf_verticalField (hV.apply_param w)]
-  rfl
-
-/-- **Entering the section.** The time-`0` transition `R₀` to the section tends to `(0, p)` at
+/-- **Entering the section.** The return branches at time `0`, `R₀`, which flow each `(w, z)` near
+`(0, p)` along `V w` into the section, tend to `(0, p)` at
 `(0, p)`; near `(0, p)` the flow is defined at its hitting time and lands in the section; and the
 chart coordinate of the entry point, projected to `ker ℓ`, together with the parameter, tends to
 `0`. -/
 private theorem sectionEntry_facts (hℓ : ℓ (V 0 p) ≠ 0) :
-    Tendsto (sectionEntry V p ℓ) (𝓝 ((0 : Λ), p)) (𝓝 ((0 : Λ), p)) ∧
-      (∀ᶠ q : Λ × M in 𝓝 (0, p), (sectionEntryTime V p ℓ q, q.2) ∈ flowDomain (V q.1) ∧
-        sectionFun (I := I) p ℓ (sectionEntry V p ℓ q).2 = sectionFun (I := I) p ℓ p) ∧
-      Tendsto (fun q : Λ × M ↦ (sectionProj ℓ (V 0 p) hℓ
-        (extChartAt I p (sectionEntry V p ℓ q).2 - extChartAt I p p), q.1))
+    Tendsto (sectionReturn V p 0 ℓ) (𝓝 ((0 : Λ), p)) (𝓝 ((0 : Λ), p)) ∧
+      (∀ᶠ q : Λ × M in 𝓝 (0, p), (sectionTime V p 0 ℓ q, q.2) ∈ flowDomain (V q.1) ∧
+        sectionFun (I := I) p ℓ (sectionReturn V p 0 ℓ q).2 = sectionFun (I := I) p ℓ p) ∧
+      Tendsto (fun q : Λ × M ↦ (ℓ.projKerAlong (V 0 p) hℓ
+        (extChartAt I p (sectionReturn V p 0 ℓ q).2 - extChartAt I p p), q.1))
         (𝓝 ((0 : Λ), p)) (𝓝 0) := by
-  have hVv := contMDiff_verticalField hV
   have hflow0 : flowOf (verticalField 𝓘(ℝ, Λ) V) 0 ((0 : Λ), p) = ((0 : Λ), p) := flowOf_zero _ _
-  have hT0 : ((0 : ℝ), ((0 : Λ), p)) ∈ flowDomain (verticalField 𝓘(ℝ, Λ) V) :=
-    mem_flowDomain_zero (hVv _)
-  have hg0 : ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) 1 (sectionFun (I := I) p ℓ ∘ Prod.snd)
-      (flowOf (verticalField 𝓘(ℝ, Λ) V) 0 ((0 : Λ), p)) := by
-    rw [hflow0]
-    exact (contMDiffAt_sectionFun (mem_extChartAt_source p)).comp _ contMDiffAt_snd
-  have hgv0 : mvfderiv (𝓘(ℝ, Λ).prod I) (sectionFun (I := I) p ℓ ∘ Prod.snd)
-      (flowOf (verticalField 𝓘(ℝ, Λ) V) 0 ((0 : Λ), p))
-      (verticalField 𝓘(ℝ, Λ) V (flowOf (verticalField 𝓘(ℝ, Λ) V) 0 ((0 : Λ), p))) ≠ 0 := by
-    rw [hflow0]
-    exact mvfderiv_sectionFun_snd_ne_zero hℓ
-  have hR₀ : ContinuousAt (sectionEntry V p ℓ) ((0 : Λ), p) :=
+  obtain ⟨hVv, hT0, hg0, hgv0⟩ :=
+    sectionData (T₀ := 0) hV (mem_flowDomain_zero (hV.apply_param 0 p)) (flowOf_zero _ p) hℓ
+  have hR₀ : ContinuousAt (sectionReturn V p 0 ℓ) ((0 : Λ), p) :=
     continuousAt_flowTransition hVv hT0 hg0 hgv0
-  have hR₀p : sectionEntry V p ℓ ((0 : Λ), p) = ((0 : Λ), p) := by
-    rw [sectionEntry, flowTransition_self, hflow0]
-  have hR₀t : Tendsto (sectionEntry V p ℓ) (𝓝 ((0 : Λ), p)) (𝓝 ((0 : Λ), p)) := by
+  have hR₀p := sectionReturn_base (T₀ := 0) (ℓ := ℓ) hV (flowOf_zero _ p)
+  have hR₀t : Tendsto (sectionReturn V p 0 ℓ) (𝓝 ((0 : Λ), p)) (𝓝 ((0 : Λ), p)) := by
     have h := hR₀.tendsto
     rwa [hR₀p] at h
   refine ⟨hR₀t, ?_, ?_⟩
   · filter_upwards [eventually_flowHittingTime hVv hT0 hg0 hgv0] with ⟨w, z⟩ ⟨hdom, hlev⟩
     rw [flowOf_verticalField (hV.apply_param w), hflow0] at hlev
-    rw [sectionEntry_apply hV]
+    rw [sectionReturn_apply hV]
     exact ⟨mem_flowDomain_verticalField_iff.1 hdom, hlev⟩
-  · have h1 : ContinuousAt (fun q : Λ × M ↦ extChartAt I p (sectionEntry V p ℓ q).2)
+  · have h1 : ContinuousAt (fun q : Λ × M ↦ extChartAt I p (sectionReturn V p 0 ℓ q).2)
         ((0 : Λ), p) :=
       (continuousAt_extChartAt' (by rw [hR₀p]; exact mem_extChartAt_source p)).comp
         (continuousAt_snd.comp hR₀)
-    have hc : ContinuousAt (fun q : Λ × M ↦ (sectionProj ℓ (V 0 p) hℓ
-        (extChartAt I p (sectionEntry V p ℓ q).2 - extChartAt I p p), q.1)) ((0 : Λ), p) :=
-      ((sectionProj ℓ (V 0 p) hℓ).continuous.continuousAt.comp
+    have hc : ContinuousAt (fun q : Λ × M ↦ (ℓ.projKerAlong (V 0 p) hℓ
+        (extChartAt I p (sectionReturn V p 0 ℓ q).2 - extChartAt I p p), q.1)) ((0 : Λ), p) :=
+      ((ℓ.projKerAlong (V 0 p) hℓ).continuous.continuousAt.comp
         (h1.sub continuousAt_const)).prodMk continuousAt_fst
     have h := hc.tendsto
-    have hval : (sectionProj ℓ (V 0 p) hℓ (extChartAt I p (sectionEntry V p ℓ ((0 : Λ), p)).2 -
+    have hval : (ℓ.projKerAlong (V 0 p) hℓ (extChartAt I p (sectionReturn V p 0 ℓ ((0 : Λ), p)).2 -
         extChartAt I p p), ((0 : Λ), p).1) = 0 := by
       simp [hR₀p]
     rwa [hval] at h
@@ -670,17 +631,17 @@ private theorem eventually_exists_sectionEquation_eq_zero (hℓ : ℓ (V 0 p) �
       ∃ (y : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) (s : ℝ), (y, q.1) ∈ N ∧
         (s, q.2.2) ∈ flowDomain (V q.1) ∧ flowOf (V q.1) s q.2.2 = sectionPoint (I := I) p y ∧
         sectionTime V p T₀ ℓ (q.1, sectionPoint (I := I) p y) = q.2.1 ∧
-        sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ) (y, q.1) = 0 ∧
+        sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ) (y, q.1) = 0 ∧
         ContMDiffAt I 𝓘(ℝ) 1 (sectionFun (I := I) p ℓ) (sectionPoint (I := I) p y) ∧
         mvfderiv I (sectionFun (I := I) p ℓ) (sectionPoint (I := I) p y)
           (V q.1 (sectionPoint (I := I) p y)) ≠ 0 := by
   obtain ⟨hVv, hT, hg, hgv⟩ := sectionData hV hP hp hℓ
   obtain ⟨hR₀t, hentry, hΘ⟩ := sectionEntry_facts hV hℓ
   set φ := extChartAt I p
-  set π := sectionProj ℓ (V 0 p) hℓ
+  set π := ℓ.projKerAlong (V 0 p) hℓ
   have hpr : Tendsto (fun q : Λ × ℝ × M ↦ (q.1, q.2.2)) (𝓝 ((0 : Λ), T₀, p)) (𝓝 ((0 : Λ), p)) :=
     (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto' _ _ rfl
-  have hpr2 : Tendsto (fun q : Λ × ℝ × M ↦ (q.2.1, sectionEntry V p ℓ (q.1, q.2.2)))
+  have hpr2 : Tendsto (fun q : Λ × ℝ × M ↦ (q.2.1, sectionReturn V p 0 ℓ (q.1, q.2.2)))
       (𝓝 ((0 : Λ), T₀, p)) (𝓝 (T₀, ((0 : Λ), p))) :=
     ((continuous_fst.comp continuous_snd).tendsto' _ _ rfl).prodMk_nhds (hR₀t.comp hpr)
   filter_upwards [hpr.eventually (hentry.and ((hΘ.eventually hN).and
@@ -688,29 +649,26 @@ private theorem eventually_exists_sectionEquation_eq_zero (hℓ : ℓ (V 0 p) �
       hpr2.eventually (eventually_eq_flowHittingTime_iff hVv hT hg hgv)] with
     ⟨w, t, z⟩ ⟨⟨hdomz, hlev⟩, hNw, hfacts⟩ huniq htz hfz
   dsimp only at hdomz hlev hNw hfacts huniq htz hfz ⊢
-  rw [sectionEntry_apply hV] at hlev hNw hfacts huniq
+  rw [sectionReturn_apply (T₀ := 0) hV] at hlev hNw hfacts huniq
   -- The entry point `x` of the trajectory of `z` into the section, and its coordinate `y`.
-  set x := flowOf (V w) (sectionEntryTime V p ℓ (w, z)) z
+  set x := flowOf (V w) (sectionTime V p 0 ℓ (w, z)) z
   obtain ⟨hxsrc, -, -, -, hgx, hgvx, -⟩ := hfacts
   have hVw := hV.apply_param w
-  obtain ⟨-, hftx⟩ := flowOf_flowOf_of_flowOf_eq hVw (t := sectionEntryTime V p ℓ (w, z)) htz hfz
+  obtain ⟨-, hftx⟩ := flowOf_flowOf_of_flowOf_eq hVw (t := sectionTime V p 0 ℓ (w, z)) htz hfz
   have ht : t = sectionTime V p T₀ ℓ (w, x) := by
     refine huniq.1 ?_
     rw [flowOf_verticalField hVw, hftx, flowOf_verticalField_base hV hp]
     exact hlev
+  rw [sectionFun_apply, sectionFun_apply] at hlev
   have hyker : φ x - φ p ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
-    refine LinearMap.mem_ker.2 ?_
-    change ℓ (φ x - φ p) = 0
-    rw [map_sub, sub_eq_zero]
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
     exact hlev
   have hy : sectionPoint (I := I) p (φ x - φ p) = x := by
-    change φ.symm (φ p + (φ x - φ p)) = x
-    rw [add_sub_cancel, φ.left_inv hxsrc]
-  rw [sectionProj_apply_mem hℓ ⟨_, hyker⟩] at hNw
+    rw [sectionPoint_def, add_sub_cancel, φ.left_inv hxsrc]
+  rw [ℓ.projKerAlong_apply_mem _ hℓ ⟨_, hyker⟩] at hNw
   refine ⟨⟨_, hyker⟩, _, hNw, hdomz, hy.symm, by rw [hy, ht], ?_, by rwa [hy], by rwa [hy]⟩
-  change π (φ (sectionReturn V p T₀ ℓ (w, sectionPoint (I := I) p (φ x - φ p))).2 - φ p -
-    (φ x - φ p)) = 0
-  rw [hy, sectionReturn_apply hV, ← ht, hftx, sub_sub, add_sub_cancel, sub_self, map_zero]
+  rw [sectionEquation_apply, hy, sectionReturn_apply hV, ← ht, hftx, sub_sub, add_sub_cancel,
+    sub_self, map_zero]
 
 omit hV in
 /-- **Generic parameters make a closed orbit nondegenerate, for `C¹` families.** Let `V` be a `C¹`
@@ -741,7 +699,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
   obtain ⟨v, hv⟩ : ∃ v : E, v = V 0 p := ⟨_, rfl⟩
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) (x := v) (by rw [hv]; exact hp0)
   rw [hv] at hℓ
-  set S := sectionEquation V p T₀ ℓ (sectionProj ℓ (V 0 p) hℓ)
+  set S := sectionEquation V p T₀ ℓ (ℓ.projKerAlong (V 0 p) hℓ)
   -- Parametric transversality for the section equation.
   have hcont : ContDiffAt ℝ 1 S ((0 : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)), (0 : Λ)) := by
     rw [Prod.mk_zero_zero]
