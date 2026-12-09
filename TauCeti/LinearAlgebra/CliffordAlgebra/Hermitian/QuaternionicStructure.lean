@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.Analysis.InnerProductSpace.Conjugation
+import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
@@ -409,12 +410,9 @@ theorem quaternionicStructure_map_ι (v : V) (w : W) :
 /-- The quaternionic structure commutes with the action of every element of the Clifford
 algebra. -/
 theorem quaternionicStructure_map (x : CliffordAlgebra Q) (w : W) :
-    quaternionicStructure hQ ρ hρ (ρ x w) = ρ x (quaternionicStructure hQ ρ hρ w) := by
-  set j := quaternionicStructure hQ ρ hρ
-  induction x using CliffordAlgebra.induction generalizing w with
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one, map_real_smul j j.continuous]
-  | ι v => exact quaternionicStructure_map_ι hQ ρ hρ v w
-  | mul x y hx hy => rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hx, hy]
-  | add x y hx hy => rw [map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hx, hy]
+    quaternionicStructure hQ ρ hρ (ρ x w) = ρ x (quaternionicStructure hQ ρ hρ w) :=
+  map_apply_of_forall_ιₛₗ (fun r ↦ Complex.conj_ofReal r)
+    (U := (quaternionicStructure hQ ρ hρ).toLinearEquiv.toLinearMap)
+    (quaternionicStructure_map_ι hQ ρ hρ) x w
 
 end CliffordAlgebra
