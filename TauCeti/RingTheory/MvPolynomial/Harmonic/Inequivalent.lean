@@ -34,10 +34,6 @@ excludes an intertwining isomorphism.
 
 ## Main results
 
-* `MvPolynomial.X_add_C_mul_X_pow_mem_harmonicSubmodule`: if `a ^ 2 = -1`, then
-  `(X₀ + a X₁)^l` is harmonic.
-* `MvPolynomial.harmonicSubmodule_fin_two_eq_span`: over a field of characteristic zero with
-  `a ^ 2 = -1`, `H_l` in two variables is spanned by `(X₀ + a X₁)^l` and `(X₀ - a X₁)^l`.
 * `MvPolynomial.linearSubst_linearSubst_of_mem_harmonicSubmodule_fin_two`: the quadratic relation
   of the substitution along `!![c, s; -s, c]` on `H_l`.
 * `MvPolynomial.linearSubst_linearSubst_cos_sin_of_mem_harmonicSubmodule` and
@@ -61,82 +57,9 @@ open Matrix
 
 namespace MvPolynomial
 
-section CommRing
-
-variable {R : Type*} [CommRing R] {a : R}
-
-/-- For a square root `a` of `-1`, the power `(X₀ + a X₁)^l` of the isotropic linear form
-`X₀ + a X₁` is a harmonic homogeneous polynomial of degree `l` in two variables. -/
-theorem X_add_C_mul_X_pow_mem_harmonicSubmodule (ha : a ^ 2 = -1) (l : ℕ) :
-    (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ l ∈ harmonicSubmodule (Fin 2) R l := by
-  have h0 (n : ℕ) : pderiv 0 ((X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ (n + 1)) =
-      C (n + 1 : R) * (X 0 + C a * X 1) ^ n := by
-    simp [Derivation.leibniz_pow, pderiv_X, nsmul_eq_mul, mul_comm]
-  have h1 (n : ℕ) : pderiv 1 ((X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ (n + 1)) =
-      C ((n + 1 : R) * a) * (X 0 + C a * X 1) ^ n := by
-    simp [Derivation.leibniz_pow, pderiv_X, nsmul_eq_mul, mul_comm, mul_assoc]
-  refine mem_harmonicSubmodule_iff.2 ⟨?_, ?_⟩
-  · simpa using ((isHomogeneous_X R (0 : Fin 2)).add (isHomogeneous_C_mul_X a (1 : Fin 2))).pow l
-  rw [laplacian_apply, Fin.sum_univ_two]
-  rcases l with _ | _ | k
-  · simp
-  · simp
-  · rw [h0, h1, pderiv_C_mul, pderiv_C_mul, h0, h1]
-    have ha' : (C (1 + a ^ 2) : MvPolynomial (Fin 2) R) = 0 := by rw [ha, add_neg_cancel, map_zero]
-    simp only [map_add, map_mul, map_pow, map_one, map_natCast, Nat.cast_add, Nat.cast_one]
-      at ha' ⊢
-    linear_combination ((k + 1 + 1) * (k + 1) * (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) ^ k) *
-      ha'
-
-/-- For a square root `a` of `-1`, the substitution along `!![c, s; -s, c]` multiplies the
-isotropic linear form `X₀ + a X₁` by `c - a s`. -/
-theorem linearSubst_X_add_C_mul_X (ha : a ^ 2 = -1) (c s : R) :
-    linearSubst !![c, s; -s, c] (X 0 + C a * X 1 : MvPolynomial (Fin 2) R) =
-      C (c - a * s) * (X 0 + C a * X 1) := by
-  have ha' : (C (a ^ 2) : MvPolynomial (Fin 2) R) = -1 := by rw [ha, map_neg, map_one]
-  simp only [map_add, map_mul, linearSubst_X, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_neg, map_sub,
-    map_pow, algHom_C, algebraMap_eq] at ha' ⊢
-  linear_combination (C s * X 1 : MvPolynomial (Fin 2) R) * ha'
-
-end CommRing
-
 section Field
 
 variable {K : Type*} [Field K] [CharZero K] {a : K}
-
-/-- Over a field of characteristic zero with a square root `a` of `-1`, the harmonic homogeneous
-polynomials of degree `l` in two variables are spanned by `(X₀ + a X₁)^l` and `(X₀ - a X₁)^l`.
-For `l = 0` both generators are `1`. -/
-theorem harmonicSubmodule_fin_two_eq_span (ha : a ^ 2 = -1) (l : ℕ) :
-    harmonicSubmodule (Fin 2) K l =
-      Submodule.span K {(X 0 + C a * X 1) ^ l, (X 0 - C a * X 1) ^ l} := by
-  have hneg : (X 0 - C a * X 1 : MvPolynomial (Fin 2) K) = X 0 + C (-a) * X 1 := by
-    rw [map_neg, neg_mul, sub_eq_add_neg]
-  have hle : Submodule.span K {(X 0 + C a * X 1) ^ l, (X 0 - C a * X 1) ^ l} ≤
-      harmonicSubmodule (Fin 2) K l := by
-    refine Submodule.span_le.2 ?_
-    rintro p (rfl | rfl)
-    · exact X_add_C_mul_X_pow_mem_harmonicSubmodule ha l
-    · rw [hneg]
-      exact X_add_C_mul_X_pow_mem_harmonicSubmodule (by rw [neg_sq, ha]) l
-  refine (Submodule.eq_of_le_of_finrank_le hle ?_).symm
-  rcases eq_or_ne l 0 with rfl | hl
-  · rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Nat.multichoose_zero_right, pow_zero,
-      pow_zero, Set.pair_eq_singleton, finrank_span_singleton one_ne_zero]
-  rw [finrank_harmonicSubmodule_of_card_eq_two (Fintype.card_fin 2) hl,
-    ← Matrix.range_cons_cons_empty]
-  refine (finrank_span_eq_card (LinearIndependent.pair_iff.2 fun x y hxy ↦ ?_)).ge
-  -- Evaluate at the isotropic points `(1, a)` and `(1, -a)`, where one of the two forms vanishes.
-  have h1 := congrArg (eval ![1, a]) hxy
-  have h2 := congrArg (eval ![1, -a]) hxy
-  have ha1 : (1 : K) + a * a = 0 := by linear_combination ha
-  have ha2 : (1 : K) - a * a = 2 := by linear_combination -ha
-  simp only [smul_eq_C_mul, map_add, map_mul, map_pow, map_sub, eval_C, eval_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_zero, mul_neg,
-    sub_neg_eq_add, ← sub_eq_add_neg, ha1, ha2, zero_pow hl, mul_zero, zero_add, add_zero,
-    mul_eq_zero, pow_eq_zero_iff hl, OfNat.ofNat_ne_zero, or_false] at h1 h2
-  exact ⟨h2, h1⟩
 
 /-- Over a field of characteristic zero with a square root `a` of `-1`, the substitution `T`
 along `!![c, s; -s, c]` satisfies on the harmonic homogeneous polynomials of degree `l` in two
