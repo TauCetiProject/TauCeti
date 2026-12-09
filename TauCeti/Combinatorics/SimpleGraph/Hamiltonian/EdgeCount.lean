@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Extremal
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # An edge-count condition for Hamiltonicity
@@ -39,7 +40,7 @@ variable {m n : ℕ}
 /-- The edge count of Chvátal's extremal graph: the last `n - m` vertices form a clique,
 and the remaining `m` vertices each have `m` neighbours in that clique. -/
 @[simp]
-theorem chvatalGraph_card_edgeFinset (hmn : 2 * m < n) :
+theorem card_edgeFinset_chvatalGraph (hmn : 2 * m < n) :
     (chvatalGraph m n).edgeFinset.card = (n - m).choose 2 + m * m := by
   have hm : m ≤ n := by omega
   -- Relative to degree `n - m - 1`, the first block has a deficit of `n - 2 * m - 1`
@@ -58,21 +59,19 @@ theorem chvatalGraph_card_edgeFinset (hmn : 2 * m < n) :
       _ = _ := by
         simp [sum_add_distrib, sum_ite, Fin.card_filter_le_val_add, Nat.min_eq_right hm]
   rw [SimpleGraph.sum_degrees_eq_twice_card_edges] at hsum
-  have hchoose : 2 * (n - m).choose 2 = (n - m) * (n - m - 1) := by
-    simpa [Nat.descFactorial_succ, Nat.mul_comm] using
-      (Nat.descFactorial_eq_factorial_mul_choose (n - m) 2).symm
+  have hchoose (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
+    simpa using Nat.two_mul_choose_two_add_mul k 0
   have h₁ : n - m + m = n := by omega
   have h₂ : n - m - 1 + 1 = n - m := by omega
   have h₃ : n - 2 * m - 1 + 2 * m + 1 = n := by omega
-  nlinarith
+  nlinarith [hchoose (n - m)]
 
-private theorem chvatalGraph_edge_count_defect (hm : 1 ≤ m) (hmn : 2 * m < n) :
+private theorem card_edgeFinset_chvatalGraph_defect (hm : 1 ≤ m) (hmn : 2 * m < n) :
     2 * (chvatalGraph m n).edgeFinset.card + (m - 1) * (m - 2) +
       2 * (m - 1) * (n - 2 * m - 1) = 2 * ((n - 1).choose 2 + 1) := by
-  rw [chvatalGraph_card_edgeFinset hmn]
-  have hc (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
-    simpa [Nat.descFactorial_succ, Nat.mul_comm] using
-      (Nat.descFactorial_eq_factorial_mul_choose k 2).symm
+  rw [card_edgeFinset_chvatalGraph hmn]
+  have hchoose (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
+    simpa using Nat.two_mul_choose_two_add_mul k 0
   have h₁ : n - m + m = n := by omega
   have h₂ : n - m - 1 + 1 = n - m := by omega
   have h₃ : n - 1 + 1 = n := by omega
@@ -83,19 +82,19 @@ private theorem chvatalGraph_edge_count_defect (hm : 1 ≤ m) (hmn : 2 * m < n) 
   · subst m
     simp
   · have h₇ : m - 2 + 2 = m := by omega
-    nlinarith [hc (n - m), hc (n - 1)]
+    nlinarith [hchoose (n - m), hchoose (n - 1)]
 
 /-- No Chvátal extremal graph has more than `Nat.choose (n - 1) 2 + 1` edges. -/
-theorem chvatalGraph_card_edgeFinset_le (hm : 1 ≤ m) (hmn : 2 * m < n) :
+theorem card_edgeFinset_chvatalGraph_le (hm : 1 ≤ m) (hmn : 2 * m < n) :
     (chvatalGraph m n).edgeFinset.card ≤ (n - 1).choose 2 + 1 := by
-  have := chvatalGraph_edge_count_defect hm hmn
+  have := card_edgeFinset_chvatalGraph_defect hm hmn
   omega
 
 /-- The largest Chvátal extremal graphs are `C(1, n)` and the exceptional graph `C(2, 5)`. -/
-theorem chvatalGraph_card_edgeFinset_eq_iff (hm : 1 ≤ m) (hmn : 2 * m < n) :
+theorem card_edgeFinset_chvatalGraph_eq_iff (hm : 1 ≤ m) (hmn : 2 * m < n) :
     (chvatalGraph m n).edgeFinset.card = (n - 1).choose 2 + 1 ↔
       m = 1 ∨ m = 2 ∧ n = 5 := by
-  have h := chvatalGraph_edge_count_defect hm hmn
+  have h := card_edgeFinset_chvatalGraph_defect hm hmn
   constructor
   · intro he
     rw [he] at h
@@ -125,7 +124,7 @@ theorem card_edgeFinset_le_choose_add_one_of_not_isHamiltonian (hG : ¬G.IsHamil
       G.sum_degrees_eq_twice_card_edges,
       SimpleGraph.sum_degrees_eq_twice_card_edges] at hsum
     exact (Nat.le_of_mul_le_mul_left hsum (by decide)).trans
-      (chvatalGraph_card_edgeFinset_le hm hmn)
+      (card_edgeFinset_chvatalGraph_le hm hmn)
   · have hbound := G.card_edgeFinset_le_card_choose_two
     apply hbound.trans
     interval_cases Fintype.card V <;> decide
