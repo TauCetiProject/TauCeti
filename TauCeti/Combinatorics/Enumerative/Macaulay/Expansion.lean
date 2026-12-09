@@ -23,8 +23,10 @@ The operators `macaulayUpper` and `macaulayLower` are evaluated on any admissibl
 by `IsMacaulayExpansion.macaulayUpper_eq` and `IsMacaulayExpansion.macaulayLower_eq`.
 
 The classical binomial representation is described in V. Gasharov, *Hilbert functions and
-homogeneous generic forms II*, §2, displays (1)–(2), and G. Favacchio, *A numerical property of
-Hilbert functions and lex segment ideals*, §1. The proof uses Pascal's identity to bound a
+homogeneous generic forms II*, Compositio Math. 116 (1999), 167–172, §2, displays (1)–(2),
+and G. Favacchio, *A numerical property of Hilbert functions and lex segment ideals*,
+arXiv:1710.09358v3 (2018), §1. The greedy existence and tail-bound uniqueness argument follows
+the proof of Favacchio's Lemma 2.6, adapted to this normal form; Pascal's identity bounds a
 tail by the next binomial coefficient.
 -/
 
@@ -41,6 +43,9 @@ inductive IsMacaulayExpansion : ℕ → ℕ → List ℕ → Prop
       (hs : IsMacaulayExpansion d a s) (hlt : ∀ x ∈ s, x < m) :
       IsMacaulayExpansion (d + 1) (m.choose (d + 1) + a) (m :: s)
 
+private def macaulayTop (d a : ℕ) : ℕ :=
+  Nat.findGreatest (fun m => m.choose (d + 1) ≤ a) (a + d)
+
 /-- The greedy Macaulay coefficients. In positive degree choose the largest top entry whose
 binomial coefficient fits, subtract it, and continue in the preceding degree. Both degree
 zero and the expansion of zero return the empty list. -/
@@ -48,13 +53,17 @@ def macaulayCoeffs : ℕ → ℕ → List ℕ
   | 0, _ => []
   | d + 1, a =>
     if a = 0 then [] else
-      let m := Nat.findGreatest (fun m => m.choose (d + 1) ≤ a) (a + d)
-      m :: macaulayCoeffs d (a - m.choose (d + 1))
+      macaulayTop d a :: macaulayCoeffs d (a - (macaulayTop d a).choose (d + 1))
 
 @[simp] theorem macaulayCoeffs_zero_degree (a : ℕ) : macaulayCoeffs 0 a = [] := (rfl)
 
 @[simp] theorem macaulayCoeffs_zero (d : ℕ) : macaulayCoeffs d 0 = [] := by
   cases d <;> simp [macaulayCoeffs]
+
+private theorem macaulayCoeffs_succ_of_ne_zero {d a : ℕ} (ha : a ≠ 0) :
+    macaulayCoeffs (d + 1) a =
+      macaulayTop d a :: macaulayCoeffs d (a - (macaulayTop d a).choose (d + 1)) := by
+  rw [macaulayCoeffs, ite_eq_right ha]
 
 namespace IsMacaulayExpansion
 
@@ -156,6 +165,15 @@ theorem lt_choose {d a m : ℕ} {s : List ℕ} (h : IsMacaulayExpansion d a s)
     have hmono := Nat.choose_le_choose (d + 1) hbm
     omega
 
+/-- The represented number lies below the next binomial after its leading term. -/
+theorem lt_choose_succ {d a m : ℕ} {s : List ℕ}
+    (h : IsMacaulayExpansion (d + 1) a (m :: s)) : a < (m + 1).choose (d + 1) := by
+  cases h with
+  | cons hm hs hlt =>
+    have hrem := hs.lt_choose (Nat.le_of_succ_le hm) hlt
+    rw [Nat.choose_succ_succ']
+    omega
+
 /-- A nonempty expansion represents a positive number. -/
 theorem pos {d a m : ℕ} {s : List ℕ} (h : IsMacaulayExpansion d a (m :: s)) : 0 < a := by
   cases h with
@@ -176,8 +194,9 @@ theorem choose_le {d a x : ℕ} {s : List ℕ} (h : IsMacaulayExpansion d a s)
 end IsMacaulayExpansion
 
 private theorem greedy_spec {d a : ℕ} (ha : 0 < a) :
-    let m := Nat.findGreatest (fun m => m.choose (d + 1) ≤ a) (a + d)
-    d + 1 ≤ m ∧ m.choose (d + 1) ≤ a ∧ a < (m + 1).choose (d + 1) := by
+    d + 1 ≤ macaulayTop d a ∧ (macaulayTop d a).choose (d + 1) ≤ a ∧
+      a < (macaulayTop d a + 1).choose (d + 1) := by
+  unfold macaulayTop
   let m := Nat.findGreatest (fun m => m.choose (d + 1) ≤ a) (a + d)
   have hb : d + 1 ≤ a + d := by omega
   have hself : (d + 1).choose (d + 1) ≤ a := by simpa
@@ -206,21 +225,19 @@ theorem isMacaulayExpansion_macaulayCoeffs {d : ℕ} (hd : 0 < d) (a : ℕ) :
   | succ d ih =>
     by_cases ha : a = 0
     · subst a; simp
-    · let m := Nat.findGreatest (fun m => m.choose (d + 1) ≤ a) (a + d)
-      have hspec : d + 1 ≤ m ∧ m.choose (d + 1) ≤ a ∧
-          a < (m + 1).choose (d + 1) := greedy_spec (Nat.pos_of_ne_zero ha)
-      have hm : d + 1 ≤ m := hspec.1
-      have hle : m.choose (d + 1) ≤ a := hspec.2.1
-      have hnext : a < (m + 1).choose (d + 1) := hspec.2.2
+    · rw [macaulayCoeffs_succ_of_ne_zero ha]
+      obtain ⟨hm, hle, hnext⟩ := greedy_spec (d := d) (Nat.pos_of_ne_zero ha)
+      generalize macaulayTop d a = m at *
       have hrem : a - m.choose (d + 1) < m.choose d := by
         have hp := Nat.choose_succ_succ' m d
         omega
       have hs : IsMacaulayExpansion d (a - m.choose (d + 1))
           (macaulayCoeffs d (a - m.choose (d + 1))) := by
         cases d with
-        | zero => simp_all [Nat.choose_one_right]
+        | zero =>
+          simp only [macaulayCoeffs_zero_degree, IsMacaulayExpansion.nil_iff]
+          simpa using hrem
         | succ d => exact ih (by omega) _
-      rw [macaulayCoeffs, ite_eq_right ha]
       apply IsMacaulayExpansion.cons_iff.mpr
       refine ⟨hm, hle, hs, ?_⟩
       intro x hx
@@ -236,12 +253,10 @@ theorem IsMacaulayExpansion.eq_macaulayCoeffs {d a : ℕ} {s : List ℕ}
   | nil => simp
   | @cons d a m s hm hs hlt ih =>
     have hpos : 0 < m.choose (d + 1) + a := Nat.add_pos_left (Nat.choose_pos hm) _
-    let g := Nat.findGreatest (fun x => x.choose (d + 1) ≤ m.choose (d + 1) + a)
-      (m.choose (d + 1) + a + d)
-    have hg : d + 1 ≤ g ∧ g.choose (d + 1) ≤ m.choose (d + 1) + a ∧
-        m.choose (d + 1) + a < (g + 1).choose (d + 1) := greedy_spec hpos
-    have hrem := hs.lt_choose (show d ≤ m by omega) hlt
-    have hp := Nat.choose_succ_succ' m d
+    rw [macaulayCoeffs_succ_of_ne_zero (Nat.ne_of_gt hpos)]
+    obtain ⟨_, hle, hnext⟩ := greedy_spec (d := d) hpos
+    generalize macaulayTop d (m.choose (d + 1) + a) = g at *
+    have hbound := (IsMacaulayExpansion.cons hm hs hlt).lt_choose_succ
     have hmg : m = g := by
       rcases lt_trichotomy m g with h | h | h
       · have := Nat.choose_le_choose (d + 1) (show m + 1 ≤ g by omega)
@@ -249,8 +264,6 @@ theorem IsMacaulayExpansion.eq_macaulayCoeffs {d a : ℕ} {s : List ℕ}
       · exact h
       · have := Nat.choose_le_choose (d + 1) (show g + 1 ≤ m by omega)
         omega
-    dsimp only [g] at hmg
-    simp only [macaulayCoeffs, ite_eq_right (Nat.ne_of_gt hpos)]
     simpa only [← hmg, Nat.add_sub_cancel_left] using congrArg (m :: ·) ih
 
 /-- Existence and uniqueness of the Macaulay expansion in positive degree. -/
@@ -327,8 +340,7 @@ example : macaulayCoeffs 4 21 = [6, 4, 2, 1] := by decide
 
 example : macaulayCoeffs 3 7 = [4, 3] := by decide
 
-example : macaulayUpper 4 21 = 28 := by
-  simp [macaulayUpper, show macaulayCoeffs 4 21 = [6, 4, 2, 1] by decide, Nat.choose]
+example : macaulayUpper 4 21 = 28 := by decide
 
 example : macaulayLower 4 21 = 6 := by
   simp [macaulayLower, show macaulayCoeffs 4 21 = [6, 4, 2, 1] by decide]
