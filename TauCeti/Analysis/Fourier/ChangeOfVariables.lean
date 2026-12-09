@@ -62,7 +62,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   inverse Fourier transform.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
   Fourier transform by `c`.
-* `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`.
+* `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
+  `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
 * `Real.conj_fourier_apply`, `Real.conj_fourierInv_apply`: conjugating the Fourier transform of
   `v` gives the Fourier transform of `ξ ↦ conj (v (-ξ))`.
 * `Real.fourier_star_apply`: the Fourier transform of `star v` at `x` is the conjugate of that of
@@ -247,6 +248,17 @@ theorem fourier_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (w : E) :
     𝓕 (fun z ↦ f z • v) w = 𝓕 f w • v := by
   simp only [Real.fourier_eq, ← smul_assoc]
   exact integral_smul_const _ v
+
+/-- The Fourier transform of a finite sum `∑ i ∈ s, f i · • v i` of integrable scalar functions
+times constant vectors: `𝓕 (∑ i ∈ s, f i · • v i) w = ∑ i ∈ s, 𝓕 (f i) w • v i`. -/
+theorem fourier_sum_smul_const [CompleteSpace F] {ι : Type*} (s : Finset ι) {f : ι → E → ℂ}
+    (hf : ∀ i ∈ s, Integrable (f i)) (v : ι → F) (w : E) :
+    𝓕 (fun z ↦ ∑ i ∈ s, f i z • v i) w = ∑ i ∈ s, 𝓕 (f i) w • v i := by
+  simp only [Real.fourier_eq, Finset.smul_sum]
+  rw [integral_finsetSum s fun i hi ↦
+    (Real.fourierIntegral_convergent_iff w).2 ((hf i hi).smul_const (v i))]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Real.fourier_eq, fourier_smul_const, Real.fourier_eq]
 
 /-! ### Complex conjugation -/
 
