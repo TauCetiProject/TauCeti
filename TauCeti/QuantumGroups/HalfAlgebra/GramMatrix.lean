@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 
 /-!
@@ -21,7 +22,7 @@ equals the rank of the span of the images of those words in the half algebra.
 The skew deletion formula `freeRemove_prod_ofFn` gives orthogonality in different degrees.
 Together with `halfPairing_nondegenerate`, this lets the words detect vectors in their own degree.
 
-The permutation formula `freePairing_prod_ofFn_prod_ofFn` makes the Gram matrix commute
+The scalar-extension identity `freePairing_lift_ι_lift_ι` makes the Gram matrix commute
 with coefficient maps. The criterion `Matrix.rank_le_iff_forall_det_submatrix_eq_zero` then
 bounds the dimension after specialization by the dimension for a field-valued coefficient map
 whose kernel is contained in the kernel of the specialization.
@@ -62,21 +63,11 @@ coefficients entrywise. -/
 theorem map_halfWordGram {S : Type*} [CommSemiring S] (χ : I → I → R) (ν : I →₀ ℕ)
     (f : R →+* S) :
     (halfWordGram χ ν).map f = halfWordGram (fun i j => f (χ i j)) ν := by
-  classical
+  let : Algebra R S := f.toAlgebra
   ext u v
-  obtain ⟨u, hu⟩ := u
-  obtain ⟨v, hv⟩ := v
-  have hlen := (List.length_eq_degree_of_sum_map_single_one hu).trans
-    (List.length_eq_degree_of_sum_map_single_one hv).symm
-  let a : Fin u.length → I := u.get
-  let b : Fin u.length → I := v.get ∘ Fin.cast hlen
-  have ha : List.ofFn a = u := List.ofFn_get _
-  have hb : List.ofFn b = v := by
-    rw [List.ofFn_congr hlen]
-    simp [b]
-  simp only [Matrix.map_apply, halfWordGram_apply]
-  rw [← ha, ← hb]
-  simp only [List.map_ofFn, Function.comp_def, freePairing_prod_ofFn_prod_ofFn, map_sum, map_prod]
+  simpa only [Matrix.map_apply, halfWordGram_apply, RingHom.algebraMap_toAlgebra, map_list_prod,
+    List.map_map, Function.comp_def, lift_ι_apply] using
+    (freePairing_lift_ι_lift_ι S χ (u.val.map (ι R)).prod (v.val.map (ι R)).prod).symm
 
 section WordSpan
 
