@@ -299,6 +299,13 @@ noncomputable def diagramStageComodule {s : Finset D} {v : D} (hv : v ∈ s) :
     Comodule K (T.DiagramStage s) (T.obj v) :=
   Comodule.ofAlgebraAction (T.compatibleEndEval (S := (s : Set D)) ⟨v, hv⟩)
 
+/-- The stage comodule of `T v` is the comodule of the action of `End(T|s)` through its component
+at `v`, regarded over `End(T|s)^∨ = T.DiagramStage s`. -/
+theorem diagramStageComodule_eq {s : Finset D} {v : D} (hv : v ∈ s) :
+    T.diagramStageComodule hv =
+      Comodule.ofAlgebraAction (T.compatibleEndEval (S := (s : Set D)) ⟨v, hv⟩) :=
+  (rfl)
+
 /-- The stage comodules are compatible with the transition maps: corestricting the comodule of
 `T v` at the stage `s` along the transition map to a larger stage `t` gives its comodule at
 `t`. -/
