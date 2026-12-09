@@ -10,6 +10,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.HittingTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.CommuteTime
+public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
 
 /-!
 # Mean hitting times from voltages
@@ -18,7 +19,8 @@ Three small networks illustrate the hitting time identity `E_a τ_z = ∑ x, c x
 (`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum`), where `v` is the voltage of the unit
 current from `a` to `z`. The unit-path voltage is computed from an explicit potential through
 `TauCeti.ElectricalNetwork.apply_eq_add_div_effResistance_mul_voltage`, and the edge-with-loop
-voltage from its effective resistance through `TauCeti.ElectricalNetwork.effResistance_eq_div`.
+voltage from its effective resistance
+`TauCeti.Examples.ElectricalNetworkEscapeProbability.effResistance_loopEdge`.
 The voltage on the network with no edge is never computed: its weights vanish.
 
 * The unit path `0 — 1 — 2`: the voltage from `0` to `2` is `(2, 1, 0)` and the weights are
@@ -43,6 +45,8 @@ open MeasureTheory ProbabilityTheory
 namespace TauCeti.Examples.ElectricalNetworkHittingTime
 
 open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime
+open ElectricalNetworkEscapeProbability (loopEdge loopEdge_cond preconnected_loopEdge
+  effResistance_loopEdge)
 
 /-- The voltage of the unit current from `0` to `2` on the unit path is `(2, 1, 0)`. -/
 theorem voltage_unitPath : unitPath.voltage 0 2 = ![2, 1, 0] := by
@@ -64,38 +68,20 @@ theorem meanHittingTime_unitPath :
   simp [Fin.sum_univ_three, weight_def, unitPath_cond]
   norm_num
 
-/-- The unit edge `01` with a unit loop at `0`. -/
-noncomputable def edgeWithLoop : ElectricalNetwork (Fin 2) where
-  cond i j := ![![1, 1], ![1, 0]] i j
-  symm i j := by fin_cases i <;> fin_cases j <;> rfl
-  nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
-
-/-- The unit edge with a loop is preconnected. -/
-theorem edgeWithLoop_preconnected : edgeWithLoop.graph.Preconnected := by
-  have h01 : edgeWithLoop.graph.Adj 0 1 := by simp [edgeWithLoop]
-  intro x y
-  fin_cases x <;> fin_cases y
-  exacts [SimpleGraph.Reachable.refl _, h01.reachable, h01.symm.reachable,
-    SimpleGraph.Reachable.refl _]
-
 /-- The voltage of the unit current from `0` to `1` across the unit edge with a loop is `(1, 0)`:
 the loop carries no current. -/
-theorem voltage_edgeWithLoop : edgeWithLoop.voltage 0 1 = ![1, 0] := by
-  have hR : edgeWithLoop.effResistance 0 1 = 1 := by
-    rw [edgeWithLoop.effResistance_eq_div edgeWithLoop_preconnected (W := ![1, 0])
-      (fun x hx => by fin_cases x <;> simp at hx) (by simp)]
-    simp [edgeWithLoop]
+theorem voltage_loopEdge : loopEdge.voltage 0 1 = ![1, 0] := by
   funext x
   fin_cases x
-  · simpa [effResistance_def] using hR
+  · simpa [effResistance_def] using effResistance_loopEdge
   · simp
 
 /-- **A loop counts in the weight**: across the unit edge with a unit loop at `0`,
 `E_0 τ_1 = 2 · 1 + 1 · 0 = 2`. -/
-theorem meanHittingTime_edgeWithLoop :
-    edgeWithLoop.walk.meanHittingTime (Measure.dirac 0) {1} = 2 := by
-  rw [edgeWithLoop.meanHittingTime_walk_eq_sum edgeWithLoop_preconnected, voltage_edgeWithLoop]
-  simp [weight_def, edgeWithLoop]
+theorem meanHittingTime_loopEdge :
+    loopEdge.walk.meanHittingTime (Measure.dirac 0) {1} = 2 := by
+  rw [loopEdge.meanHittingTime_walk_eq_sum preconnected_loopEdge, voltage_loopEdge]
+  simp [weight_def, loopEdge_cond]
   norm_num
 
 /-- Two vertices with no edge. -/
