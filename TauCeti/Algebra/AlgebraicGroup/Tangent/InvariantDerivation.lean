@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ComoduleAlgebra
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Nilpotent
 
 /-!
@@ -63,6 +64,11 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   is invariant under a bialgebra isomorphism.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
   nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.commute_leftInvariantDerivation_iff`: two tangent vectors commute exactly
+  when their left-invariant derivations commute.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_add_eq_zero`: the sum of two commuting
+  tangent vectors with locally nilpotent left-invariant derivations has a locally nilpotent
+  left-invariant derivation.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_subcomodule` and
   `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent`: when `H`
   is projective over `R`, (local) nilpotence on finite subcomodules of `H` implies local nilpotence
@@ -217,6 +223,37 @@ theorem exists_iterate_leftInvariantDerivation_smul_eq_zero
     ∀ h, ∃ n, (leftInvariantDerivation (t • d))^[n] h = 0 := by
   simpa only [leftInvariantDerivation_smul] using
     (leftInvariantDerivation d).exists_iterate_smul_eq_zero hd t
+
+/-- **Two tangent vectors commute exactly when their left-invariant derivations commute**: the
+left-invariant extension is an injective homomorphism of Lie algebras. -/
+theorem commute_leftInvariantDerivation_iff {d e : Derivation R H (CounitAlgebra R H R)} :
+    Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e) ↔
+      ⁅d, e⁆ = 0 := by
+  have hlie (h : H) : leftInvariantDerivation ⁅d, e⁆ h =
+      leftInvariantDerivation d (leftInvariantDerivation e h) -
+        leftInvariantDerivation e (leftInvariantDerivation d h) := by
+    rw [LieHom.map_lie, Derivation.commutator_apply]
+  refine ⟨fun hDE => Derivation.ext fun h => ?_, fun hde => LinearMap.ext fun h => ?_⟩
+  · have hcomm := LinearMap.congr_fun hDE.eq h
+    simp only [mul_apply_eq_comp, Derivation.coeFn_coe] at hcomm
+    apply (CounitAlgebra.algEquivSelf R H R).injective
+    rw [← counit_leftInvariantDerivation, hlie, hcomm, sub_self, map_zero, _root_.zero_apply,
+      map_zero]
+  · have h0 := hlie h
+    rw [hde, map_zero, _root_.zero_apply] at h0
+    simpa only [mul_apply_eq_comp, Derivation.coeFn_coe] using sub_eq_zero.mp h0.symm
+
+/-- The sum of two tangent vectors with commuting locally nilpotent left-invariant derivations
+has a locally nilpotent left-invariant derivation. By `commute_leftInvariantDerivation_iff` the
+commutation hypothesis says that the bracket of the two tangent vectors vanishes. -/
+theorem exists_iterate_leftInvariantDerivation_add_eq_zero
+    {d e : Derivation R H (CounitAlgebra R H R)}
+    (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e))
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
+    (he : ∀ h, ∃ n, (leftInvariantDerivation e)^[n] h = 0) :
+    ∀ h, ∃ n, (leftInvariantDerivation (d + e))^[n] h = 0 := by
+  rw [map_add]
+  exact Derivation.exists_iterate_add_eq_zero_of_commute hde hd he
 
 end TauCeti.Bialgebra
 

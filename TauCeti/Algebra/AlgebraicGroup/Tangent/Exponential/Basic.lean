@@ -25,6 +25,8 @@ exp d = ε ∘ exp D : H →ₐ[R] R.
 The invariance `Δ ∘ D = (id ⊗ D) ∘ Δ` shows that `exp D` is right translation by this point:
 `exp D h = ∑ h₍₁₎ (exp d)(h₍₂₎)`. Thus the flow of the invariant vector field is the finite
 Taylor series, and its value at the identity is the exponential of the tangent vector.
+Consequently the product of two exponential points in the monoid of points is
+`exp d * exp e = ε ∘ exp D ∘ exp E`, whether or not `d` and `e` commute.
 
 ## Main declarations
 
@@ -34,6 +36,8 @@ Taylor series, and its value at the identity is the exponential of the tangent v
   point.
 * `TauCeti.Bialgebra.taylorExp_leftInvariantDerivation_apply`: the Taylor exponential of the
   invariant vector field is right translation by the exponential point.
+* `TauCeti.Bialgebra.toConv_expPoint_mul_toConv_expPoint`: the product of two exponential points
+  is `ε ∘ exp D ∘ exp E`.
 
 ## References
 
@@ -120,5 +124,21 @@ theorem taylorExp_leftInvariantDerivation_apply
     _ = tensorComponent (expPoint d hd).toLinearMap (Coalgebra.comul (R := R) h) := by
         rw [← 𝓡.eq, map_sum]
         simp only [tensorComponent_tmul, AlgHom.toLinearMap_apply]
+
+/-- **The product of two exponential points** is `ε ∘ exp D ∘ exp E`: the Taylor exponential of
+the second invariant vector field followed by the first exponential point. The two tangent
+vectors need not commute. -/
+theorem toConv_expPoint_mul_toConv_expPoint {d e : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
+    (he : ∀ h, ∃ n, (leftInvariantDerivation e)^[n] h = 0) :
+    WithConv.toConv (expPoint d hd) * WithConv.toConv (expPoint e he) =
+      WithConv.toConv ((expPoint d hd).comp ((leftInvariantDerivation e).taylorExp he)) := by
+  apply WithConv.ext
+  ext h
+  rw [WithConv.ofConv_toConv, AlgHom.comp_apply, taylorExp_leftInvariantDerivation_apply,
+    AlgHom.convMul_apply]
+  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
+  | tmul x y => simp [mul_comm]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end TauCeti.Bialgebra
