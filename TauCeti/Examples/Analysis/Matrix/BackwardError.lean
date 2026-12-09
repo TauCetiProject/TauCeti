@@ -53,14 +53,14 @@ example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 2) (Fin 2) ℝ
   have hf : ∀ i, (0 : ℝ) ≤ ![2, 1] i := fun i => by fin_cases i <;> norm_num
   have h := isLeast_componentwise_backwardError 1 ![(1 : ℝ), 1] ![2, 1] !![1, 0; 0, 1] ![2, 1]
     hE hf (fun i hi => by fin_cases i <;> norm_num [Fin.sum_univ_two] at hi)
-  convert h using 1
   have hval : ∀ i : Fin 2, ‖(![(2 : ℝ), 1] - (1 : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ ![1, 1]) i‖ /
       (∑ j, !![(1 : ℝ), 0; 0, 1] i j * ‖![(1 : ℝ), 1] j‖ + ![(2 : ℝ), 1] i) =
       ![1 / 3, 0] i := fun i => by
     fin_cases i <;> norm_num [Fin.sum_univ_two]
-  simp only [hval]
-  refine le_antisymm (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0) ?_
-  exact Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num)
+  have hv : (⨆ i, ![(1 / 3 : ℝ), 0] i) = 1 / 3 :=
+    le_antisymm (Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num))
+      (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0)
+  rwa [iSup_congr hval, hv] at h
 
 -- A zero row is allowed: `A = [[1, 0], [0, 0]]`, `y = (1, 1)`, `b = (2, 0)`, `E = |A|`, `f = |b|`.
 -- The denominators are `(3, 0)`, the residual is `(1, 0)`, and the least `ε` is `1/3`.
@@ -76,14 +76,14 @@ example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : Matrix (Fin 2) (Fin 2) ℝ
       fin_cases i
       · norm_num [Fin.sum_univ_two] at hi
       · norm_num [Fin.sum_univ_two, mulVec, dotProduct])
-  convert h using 1
   have hval : ∀ i : Fin 2, ‖(![(2 : ℝ), 0] - !![(1 : ℝ), 0; 0, 0] *ᵥ ![1, 1]) i‖ /
       (∑ j, !![(1 : ℝ), 0; 0, 0] i j * ‖![(1 : ℝ), 1] j‖ + ![(2 : ℝ), 0] i) =
       ![1 / 3, 0] i := fun i => by
     fin_cases i <;> norm_num [Fin.sum_univ_two, mulVec, dotProduct]
-  simp only [hval]
-  refine le_antisymm (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0) ?_
-  exact Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num)
+  have hv : (⨆ i, ![(1 / 3 : ℝ), 0] i) = 1 / 3 :=
+    le_antisymm (Real.iSup_le (fun i => by fin_cases i <;> norm_num) (by norm_num))
+      (le_ciSup (f := ![(1 / 3 : ℝ), 0]) (Set.finite_range _).bddAbove 0)
+  rwa [iSup_congr hval, hv] at h
 
 -- `hE` is needed: for `A = 0`, `y = 1`, `b = 1`, `E = -1`, `f = 2` the formula gives
 -- `1 / (-1 + 2) = 1`, but `‖ΔA 0 0‖ ≤ 1 * (-1)` is impossible, so `1` is not admissible.
