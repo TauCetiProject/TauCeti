@@ -39,7 +39,9 @@ The weak global dimension is bounded by the global dimension of `Mod C`
 (`TauCeti.ModCat.weakGlobalDimension_le_globalDimension`), hence, by the symmetry, also by that of
 `Mod Cᵒᵖ`, and by any uniform bound on the projective dimensions of finitely presented right
 modules (`TauCeti.ModCat.weakGlobalDimension_le_of_finitelyPresented_hasProjectiveDimensionLE`).
-It is at most `0` exactly when `C` is von Neumann regular
+An additive equivalence of essentially small preadditive categories preserves the weak global
+dimension (`CategoryTheory.Equivalence.weakGlobalDimension_eq`). It is at most `0` exactly when
+`C` is von Neumann regular
 (`TauCeti.isVonNeumannRegularCategory_tfae`), and it is at most `2` exactly when flat modules
 are closed under kernels (`TauCeti.ModCat.forall_flat_kernel_iff`), by dimension shifting along
 `0 → ker f → F → im f → 0` and `0 → im f → F' → coker f → 0`.
@@ -70,7 +72,7 @@ noncomputable section
 
 open CategoryTheory Limits Opposite
 
-universe v u
+universe v u u'
 
 namespace TauCeti.ModCat
 
@@ -213,6 +215,27 @@ theorem forall_flat_kernel_iff :
         0).1 hI)
 
 end TauCeti.ModCat
+
+namespace CategoryTheory.Equivalence
+
+open TauCeti.ModCat
+
+variable {S : Type u'} [Category.{v} S] [Preadditive S] [EssentiallySmall.{v} S]
+  {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+
+/-- An additive equivalence of essentially small preadditive categories preserves the weak global
+dimension. -/
+theorem weakGlobalDimension_eq (e : S ≌ C) [e.functor.Additive] :
+    weakGlobalDimension S = weakGlobalDimension C := by
+  refine le_antisymm ((weakGlobalDimension_le_iff S _).2 fun G ↦ ?_)
+    ((weakGlobalDimension_le_iff C _).2 fun F ↦ ?_)
+  · have h := flatDimension_eq_of_iso (e.restrictModCat.counitIso.app G)
+    rw [Functor.comp_obj, e.flatDimension_restrictModCat_functor_obj, Functor.id_obj] at h
+    exact h ▸ flatDimension_le_weakGlobalDimension _
+  · rw [← e.flatDimension_restrictModCat_functor_obj]
+    exact flatDimension_le_weakGlobalDimension _
+
+end CategoryTheory.Equivalence
 
 namespace TauCeti
 
