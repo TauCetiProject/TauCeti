@@ -7,17 +7,17 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 public import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Lagrangian complements
 
 Given a Lagrangian `L` in a finite-dimensional symplectic space, a complementary Lagrangian
 provides the second half of a polarization. Over every field,
-`LinearMap.BilinForm.IsAlt.exists_lagrangianComplement` obtains one from a symplectic basis
-extending a basis of `L`.
+`LinearMap.BilinForm.IsAlt.exists_lagrangianComplement` obtains one as the Lagrangian case of
+`LinearMap.BilinForm.IsAlt.exists_isCompl_orthogonal_le_orthogonal`, which takes the partners of a
+basis of `L` in a symplectic basis.
 
 When two is invertible, `LinearMap.BilinForm.lagrangianComplement` constructs a Lagrangian
 canonically from a specified vector-space complement `V`. The restricted perfect pairing
@@ -47,19 +47,9 @@ including in characteristic two. -/
 theorem IsAlt.exists_lagrangianComplement (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hL : L = B.orthogonal L) :
     ∃ Y : Submodule K W, IsCompl L Y ∧ Y = B.orthogonal Y := by
-  classical
-  let e := finBasis K L
-  obtain ⟨b, hb, he⟩ := hB.exists_basis_toMatrix_eq_J_inl_eq hnd e hL
-  let Y := span K (Set.range fun i ↦ b (Sum.inr i))
-  have hc : IsCompl L Y := by
-    simpa [Y, ← Set.range_comp, Function.comp_def, he] using
-      b.linearIndependent.isCompl_span_image b.span_eq Set.isCompl_range_inl_range_inr
-  -- The lower right block of the symplectic Gram matrix vanishes on the generators of Y.
-  refine ⟨Y, hc, eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc ?_⟩
-  intro y hy
-  refine mem_orthogonal_iff.mpr fun x hx ↦ apply_eq_zero_of_mem_span ?_ hx hy
-  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-  simpa [toMatrix_apply, Matrix.J] using congrFun (congrFun hb (.inr i)) (.inr j)
+  obtain ⟨Y, hc, hY⟩ := hB.exists_isCompl_orthogonal_le_orthogonal hnd hL.le
+  rw [← hL] at hc
+  exact ⟨Y, hc, eq_orthogonal_of_isCompl_of_le_orthogonal hnd hL hc hY⟩
 
 section Graph
 
@@ -77,7 +67,7 @@ def lagrangianCorrection : V →ₗ[K] L :=
 theorem apply_lagrangianCorrection (v w : V) :
     B (B.lagrangianCorrection hnd hL hc v) w = -(⅟(2 : K)) * B v w := by
   let := B.isPerfPair_domRestrict₁₂_of_isCompl_orthogonal hnd (hL.symm ▸ hc)
-  rw [lagrangianCorrection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [lagrangianCorrection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← domRestrict₁₂_apply B L V, apply_symm_toPerfPair_self]
   simp [restrict_apply]
 

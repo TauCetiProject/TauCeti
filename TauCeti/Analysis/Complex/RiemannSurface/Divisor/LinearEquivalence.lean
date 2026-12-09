@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Trivialization
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
+import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -63,6 +65,8 @@ isomorphism-invariance statements consumed by Riemann–Roch for `𝒪(K - D)` a
   `divisorSheafMeromorphicMul_comp_divisorSheafMapOfLE`: multiplication is additive in the
   multiplier, takes products to composites, is `c` times the inclusion for a constant `c`, and
   commutes with the inclusions of divisor sheaves.
+* `TauCeti.RiemannSurface.divisorSections.toChartGerm_divisorSheafMeromorphicMul`: on coordinate
+  germs, multiplication by `g` is multiplication by the coordinate germ of `g`.
 * `TauCeti.RiemannSurface.divisorSheafIsoOfPrincipalDivisorEq_hom_comp_divisorSheafMapOfLE`:
   multiplication by a nonzero `f` is the isomorphism `𝒪(D) ≅ 𝒪(D - (f))` followed by an
   inclusion.
@@ -335,6 +339,34 @@ theorem toMeromorphic_divisorSheafMeromorphicMul_hom_app_top {D E : WeilDivisor 
       g * divisorSections.toMeromorphic D (divisorSheafSectionsEquiv D ⊤ s) :=
   toMeromorphic_eq_mul_of_eventuallyEq _ (fun _ ↦ EventuallyEq.rfl) _ _
     (divisorSheafMeromorphicMul_hom_app_eventuallyEq g hg ⊤ s)
+
+/-- The coordinate germ of `divisorSheafMeromorphicMul g hg s` is the product of the coordinate
+germs of `g` and of `s`. -/
+@[simp]
+theorem divisorSections.toChartGerm_divisorSheafMeromorphicMul {D E : WeilDivisor X}
+    (g : MeromorphicFunction X)
+    (hg : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g) {U : Opens X}
+    (s : (divisorSheaf D).obj.obj (op U)) (x : U) :
+    divisorSections.toChartGerm E U x (divisorSheafSectionsEquiv E U
+        ((divisorSheafMeromorphicMul g hg).hom.app (op U) s)) =
+      MeromorphicFunction.toChartGerm x.val g *
+        divisorSections.toChartGerm D U x (divisorSheafSectionsEquiv D U s) := by
+  set t := divisorSheafSectionsEquiv D U s
+  have hm : MeromorphicAt (g.finitePart * Subtype.val.extend t.val 0) x.val :=
+    (g.meromorphicAt_finitePart x.val).mul (isDivisorSectionAt_extend t.property x).meromorphicAt
+  apply Subtype.ext
+  rw [Subring.coe_mul, divisorSections.coe_toChartGerm, divisorSections.coe_toChartGerm,
+    MeromorphicFunction.coe_toChartGerm, ← Germ.coe_mul]
+  apply Germ.coe_eq.2
+  filter_upwards [(tendsto_chartAt_symm_nhdsNE x.val).eventually
+      (nhdsWithin_le_nhds (U.isOpen.mem_nhds x.property)),
+    (tendsto_chartAt_symm_nhdsNE x.val).eventually (toDivisorSection_eventuallyEq E hm)]
+    with z hzU hz
+  rw [Function.comp_apply, Pi.mul_apply, Function.comp_apply, Function.comp_apply,
+    Subtype.val_injective.extend_apply _ _ (⟨_, hzU⟩ : U), divisorSheafMeromorphicMul_def,
+    divisorSheafGlobalMul_hom_app]
+  rw [toDivisorSection_apply] at hz
+  exact hz
 
 /-- **Additivity in the multiplier.** Multiplication by `g₁ + g₂` is the sum of the
 multiplications by `g₁` and by `g₂`. -/

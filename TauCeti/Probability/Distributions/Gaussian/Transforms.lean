@@ -15,6 +15,7 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -28,6 +29,8 @@ and computes the corresponding cumulant-generating function. It also computes th
 moment-generating function of a linear combination of independent real Gaussian variables, in
 particular of a linear form `y ⬝ᵥ g` of a vector `g` with independent Gaussian coordinates; this
 is the auxiliary Gaussian integral in the decoupling proof of the Hanson–Wright inequality.
+Since the moment-generating function determines the law, such a linear form is itself a real
+Gaussian variable.
 
 The general results require no norm on the source space. Almost everywhere measurability of
 the functional suffices; the default proof handles continuous functionals when open sets are
@@ -51,8 +54,8 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   directional
   functional of a multivariate Gaussian.
 * `TauCeti.Probability.map_inner_multivariateGaussian` identifies scalar linear projections.
-* `ProbabilityTheory.HasLaw.inner_multivariateGaussian` gives the corresponding `HasLaw` statement
-  for an inner-product projection of a multivariate Gaussian random vector.
+* `ProbabilityTheory.HasLaw.inner_multivariateGaussian_toEuclideanLin` gives the corresponding
+  `HasLaw` statement for an inner-product projection of a multivariate Gaussian random vector.
 * `TauCeti.Probability.mgf_inner_multivariateGaussian` gives the corresponding closed formula.
 * `TauCeti.Probability.cgf_inner_multivariateGaussian` gives its real logarithm, the quadratic
   polynomial determined by the directional mean and variance.
@@ -60,6 +63,10 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   of `∑ i ∈ s, y i * X i` for independent real Gaussian variables `X i`, and
   `TauCeti.Probability.mgf_dotProduct_pi_gaussianReal` specializes it to a linear form under a
   finite product of real Gaussian laws.
+* `TauCeti.Probability.map_dotProduct_pi_gaussianReal` identifies the law of that linear form as
+  the real Gaussian law with the corresponding mean and variance. For standard coordinates,
+  `TauCeti.Probability.map_sum_mul_pi_gaussianReal` writes it as the standard real Gaussian law
+  scaled by the Euclidean norm of the coefficients.
 * `TauCeti.Probability.integrable_exp_mul_sum_mul_gaussianReal` says that such a linear
   combination has finite exponential moments of every order, even without independence.
 * `TauCeti.Probability.integral_exp_int_mul_sin_gaussianReal` shows that the sine at frequency
@@ -225,6 +232,33 @@ theorem mgf_dotProduct_pi_gaussianReal {γ : Type*} [Fintype γ] (y μ : γ → 
   simpa only [dotProduct] using (hInd.restrict Finset.univ).mgf_sum_mul_gaussianReal
     (fun l _ ↦ (measurePreserving_eval (fun l ↦ gaussianReal (μ l) (v l)) l).hasLaw) y r
 
+/-- The law of a linear form `g ↦ y ⬝ᵥ g` under a finite product of real Gaussian laws
+`gaussianReal (μ l) (v l)`: a linear combination of independent Gaussian coordinates is Gaussian,
+with mean `y ⬝ᵥ μ` and variance `∑ l, v l * y l ^ 2`. -/
+theorem map_dotProduct_pi_gaussianReal {γ : Type*} [Fintype γ] (y μ : γ → ℝ) (v : γ → ℝ≥0) :
+    (Measure.pi fun l ↦ gaussianReal (μ l) (v l)).map (fun g ↦ y ⬝ᵥ g) =
+      gaussianReal (y ⬝ᵥ μ) (∑ l, v l * ‖y l‖₊ ^ 2) := by
+  -- Both laws have the same moment-generating function, finite on all of `ℝ`.
+  refine (TauCeti.Measure.ext_of_mgf (by simp) (Filter.Eventually.of_forall fun r ↦ ?_)).symm
+  rw [mgf_id_map (by fun_prop), mgf_dotProduct_pi_gaussianReal, mgf_id_gaussianReal]
+  push_cast
+  simp only [Real.norm_eq_abs, sq_abs]
+  ring_nf
+
+/-- A real linear combination of independent standard real Gaussian coordinates is a standard real
+Gaussian scaled by the Euclidean norm `√(∑ i, ‖a i‖ ^ 2)` of the coefficients. -/
+theorem map_sum_mul_pi_gaussianReal {γ : Type*} [Fintype γ] (a : γ → ℝ) :
+    (Measure.pi fun _ : γ ↦ gaussianReal 0 1).map (fun z ↦ ∑ i, a i * z i) =
+      (gaussianReal 0 1).map (fun z ↦ √(∑ i, ‖a i‖ ^ 2) * z) := by
+  have hsum : 0 ≤ ∑ i, a i ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have h := map_dotProduct_pi_gaussianReal a (fun _ ↦ 0) fun _ ↦ 1
+  simp only [dotProduct] at h
+  rw [h, gaussianReal_map_const_mul]
+  congr 1
+  · simp
+  · ext
+    simp [Real.sq_sqrt hsum]
+
 /-- The sine at frequency `2π` is orthogonal under the standard Gaussian law to every
 exponential with an integer exponent. -/
 theorem integral_exp_int_mul_sin_gaussianReal (n : ℤ) :
@@ -298,7 +332,7 @@ theorem mgf_inner_multivariateGaussian (m θ : EuclideanSpace ℝ ι)
       Real.exp (t * ⟪θ, m⟫ + t ^ 2 / 2 * ⟪θ, S.toEuclideanLin θ⟫) := by
   have hnonneg : 0 ≤ ⟪θ, S.toEuclideanLin θ⟫ := by
     simpa [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm] using hS.dotProduct_mulVec_nonneg θ.ofLp
+      Matrix.mulVecLin_apply, dotProduct_comm] using hS.dotProduct_mulVec_nonneg θ.ofLp
   rw [← mgf_id_map (by fun_prop), map_inner_multivariateGaussian m θ hS,
     mgf_id_gaussianReal, Real.coe_toNNReal _ hnonneg]
   ring_nf
@@ -321,7 +355,7 @@ namespace ProbabilityTheory
 
 /-- A directional inner-product projection of a multivariate Gaussian random vector has the
 corresponding scalar Gaussian law. -/
-theorem HasLaw.inner_multivariateGaussian {Ω ι : Type*} [MeasurableSpace Ω]
+theorem HasLaw.inner_multivariateGaussian_toEuclideanLin {Ω ι : Type*} [MeasurableSpace Ω]
     [Fintype ι] [DecidableEq ι] {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι}
     {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
     (hX : HasLaw X (multivariateGaussian m S) P) (hS : S.PosSemidef) (q : EuclideanSpace ℝ ι) :

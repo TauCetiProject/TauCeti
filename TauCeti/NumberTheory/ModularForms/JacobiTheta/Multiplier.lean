@@ -49,6 +49,7 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 * `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`, `TauCeti.jacobiTheta_two_mul_smul_of_mem_Gamma0`:
   Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
+* `TauCeti.norm_thetaAutomorphy_sq_of_mem_Gamma0`: its absolute value `|j(γ, z)|² = |c z + d|`.
 
 ## References
 
@@ -390,7 +391,7 @@ private theorem thetaAutomorphy_eq_of_mem_Gamma0_of_nonneg {γ : SL(2, ℤ)} (h�
     div_self (ModularForm.etaQuotient_ne_zero 4 thetaEtaExp z.im_pos), mul_one]
 
 /-- **Shimura's theta multiplier formula on `Γ₀(4)`** (Shimura (1973), (1.9)–(1.10); Iwaniec
-(1987), (2.1)): for every `γ = (a b; c d) ∈ Γ₀(4)` and `z ∈ ℍ`,
+(1987), §2, p. 388): for every `γ = (a b; c d) ∈ Γ₀(4)` and `z ∈ ℍ`,
 `j(γ, z) = θ(γ • z) / θ(z) = ε_d⁻¹ (c / d) √(c z + d)`, with the principal square root
 and the Kronecker symbol `TauCeti.kroneckerSym`. Holds for every sign of `c` and `d`. -/
 theorem thetaAutomorphy_eq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
@@ -453,5 +454,13 @@ theorem thetaAutomorphy_sq_eq_kroneckerSym_mul {γ : SL(2, ℤ)} (hγ : γ ∈ G
       (kroneckerSym (-1) (γ 1 1) : ℂ) * ((γ 1 0 : ℂ) * z + γ 1 1) := by
   rw [thetaAutomorphy_sq_of_mem_Gamma0 hγ z, ← kroneckerSym_neg_one_left_of_odd
     (CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ)]
+
+/-- **The absolute value of the theta multiplier** on `Γ₀(4)`: `|j(γ, z)|² = |c z + d|` for every
+`γ = (a b; c d) ∈ Γ₀(4)` and `z ∈ ℍ`, since `χ₄(d) = ±1` for the odd entry `d`. -/
+theorem norm_thetaAutomorphy_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :
+    ‖thetaAutomorphy γ z‖ ^ 2 = ‖(γ 1 0 : ℂ) * z + γ 1 1‖ := by
+  have hd := Int.odd_iff.mp (CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ)
+  rw [← norm_pow, thetaAutomorphy_sq_of_mem_Gamma0 hγ, norm_mul, ZMod.χ₄_int_eq_if_mod_four]
+  split_ifs <;> first | omega | simp
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.SupSeminorm
 
 import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RingTheory.Affinoid.MaximumModulus
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
@@ -28,10 +29,15 @@ unitCircle}` covers `Sp K⟨X⟩` set-theoretically without being strong-admissi
 
 * `TauCeti.StrongAdmissibleOpen.ltOne`: the strict sublevel open `{x ∈ Sp A : |f(x)| < 1}`.
 * `TauCeti.MvPowerSeries.openUnitDisc`, `TauCeti.MvPowerSeries.closedSubdisc`,
-  `TauCeti.MvPowerSeries.unitCircle`: the open unit disc, closed subdiscs, and unit circle.
+  `TauCeti.MvPowerSeries.closedUnitDiscAnnulus`, and `TauCeti.MvPowerSeries.unitCircle`:
+  the open unit disc, closed subdiscs, closed annuli, and the unit circle.
 
 ## Main results
 
+* `TauCeti.MvPowerSeries.closedSubdisc_union_closedUnitDiscAnnulus` and
+  `TauCeti.MvPowerSeries.closedSubdisc_inter_closedUnitDiscAnnulus`: the rational subdisc and
+  annulus cover the closed unit disc and meet on the circle at their common radius. The annulus uses
+  `TauCeti.AffinoidSubdomain.closedSuperlevel` for the coordinate `X`.
 * `TauCeti.StrongAdmissibleOpen.covers_ltOne_closedSublevelPow` and
   `TauCeti.MvPowerSeries.covers_openUnitDisc_closedSubdisc`: strong exhaustion by `{|f|ⁿ ≤ ‖ϖ‖}`.
 * `TauCeti.MvPowerSeries.exists_pointNorm_X_pow_eq_norm`,
@@ -40,7 +46,8 @@ unitCircle}` covers `Sp K⟨X⟩` set-theoretically without being strong-admissi
 
 ## References
 
-* [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert], §§9.1.2 and 9.1.4.
+* [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert],
+  Ch. 7 and §§9.1.2, 9.1.4.
 -/
 
 public section
@@ -184,6 +191,37 @@ theorem pointNorm_unitDiscCoord_le_one (x : MaximalSpectrum T₁) :
     pointNorm K x unitDiscCoord ≤ 1 :=
   (isAffinoidAlgebra_tate.pointNorm_le_supSeminorm x unitDiscCoord).trans
     (isAffinoidAlgebra_tate.isPowerBounded_iff_supSeminorm_le_one.mp (isPowerBounded_X 0))
+
+/-- The closed annulus with inner radius `‖ϖ‖` in the unit disc, represented by the rational
+domain `R(ϖ / X)` for `ϖ ≠ 0`. -/
+noncomputable def closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) : AffinoidSubdomain K T₁ :=
+  AffinoidSubdomain.closedSuperlevel isAffinoidAlgebra_tate unitDiscCoord hϖ
+
+/-- The classical points of `closedUnitDiscAnnulus hϖ` satisfy `‖ϖ‖ ≤ |X| ≤ 1`. -/
+@[simp]
+theorem coe_closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) =
+      {x | ‖ϖ‖ ≤ pointNorm K x unitDiscCoord ∧ pointNorm K x unitDiscCoord ≤ 1} := by
+  rw [closedUnitDiscAnnulus, AffinoidSubdomain.coe_closedSuperlevel]
+  ext x
+  exact ⟨fun hx ↦ ⟨hx, pointNorm_unitDiscCoord_le_one x⟩, And.left⟩
+
+/-- The rational subdisc `|X| ≤ ‖ϖ‖` and annulus `‖ϖ‖ ≤ |X| ≤ 1` cover the closed unit disc
+for any nonzero radius parameter `ϖ` [BGR, Ch. 7]. -/
+theorem closedSubdisc_union_closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSubdisc hϖ 1 : Set (MaximalSpectrum T₁)) ∪
+      (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) = Set.univ :=
+  AffinoidSubdomain.closedSublevelPow_one_union_closedSuperlevel
+    isAffinoidAlgebra_tate unitDiscCoord hϖ
+
+/-- The rational subdisc and annulus at a common nonzero radius meet on the circle
+`|X| = ‖ϖ‖` [BGR, Ch. 7]. -/
+theorem closedSubdisc_inter_closedUnitDiscAnnulus {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSubdisc hϖ 1 : Set (MaximalSpectrum T₁)) ∩
+      (closedUnitDiscAnnulus hϖ : Set (MaximalSpectrum T₁)) =
+      {x | pointNorm K x unitDiscCoord = ‖ϖ‖} :=
+  AffinoidSubdomain.closedSublevelPow_one_inter_closedSuperlevel
+    isAffinoidAlgebra_tate unitDiscCoord hϖ
 
 /-- The open unit disc and the unit circle are disjoint in `Sp K⟨X⟩`. -/
 theorem disjoint_openUnitDisc_unitCircle :

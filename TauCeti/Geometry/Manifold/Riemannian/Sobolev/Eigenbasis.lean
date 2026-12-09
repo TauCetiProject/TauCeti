@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenspace
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 
@@ -207,11 +208,8 @@ is the number of indices `i` with `μᵢ = ν`. -/
 theorem finrank_weakEigenspace_eq_ncard (hu : ∀ i, toLp (u i) = b i)
     (hμ : ∀ i, u i ∈ weakEigenspace I M (μ i)) (ν : ℝ) :
     finrank ℝ (weakEigenspace I M ν) = {i | μ i = ν}.ncard := by
-  have hb := b.orthonormal.linearIndependent
   rw [(LinearEquiv.ofInjective _ (toLp_domRestrict_weakEigenspace_injective ν)).finrank_eq,
-    LinearMap.range_domRestrict, map_toLp_weakEigenspace_eq_span b hu hμ,
-    finrank_span_set_eq_ncard (hb.linearIndepOn _).id_image]
-  exact ncard_image_of_injective _ hb.injective
+    LinearMap.range_domRestrict, map_toLp_weakEigenspace_eq_span b hu hμ, b.finrank_span_image]
 
 end HilbertBasis
 
@@ -356,7 +354,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **The eigenfunction expansion of the Laplacian on a closed manifold.** For a smooth metric,
 `L²(M)` has a Hilbert basis `b` each of whose vectors `x` is the class of a smooth function `u x`

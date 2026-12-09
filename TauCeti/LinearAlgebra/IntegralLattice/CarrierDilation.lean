@@ -38,7 +38,7 @@ noncomputable def carrierDilation (L : IntegralLattice V) (n : ℤ) (hn : n ≠ 
   rintro _ ⟨y, hy, rfl⟩
   have hxy := L.form_mem_one ⟨x, hx⟩ ⟨y, hy⟩
   have he (z : V) : e z = (n : ℚ) • z := LinearEquiv.smulOfNeZero_apply ..
-  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.coe_coe, he,
+  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.coe_toLinearMap, he,
     LinearMap.BilinForm.smul_left, LinearMap.BilinForm.smul_right] at *
   have h := (1 : Submodule ℤ ℚ).smul_mem (n * n) hxy
   convert h using 1; ring

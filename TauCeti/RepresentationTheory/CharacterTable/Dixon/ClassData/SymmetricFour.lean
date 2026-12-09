@@ -74,7 +74,8 @@ theorem rep_symmetricGroupFourClassData (i : Fin symmetricGroupFourClassData.num
 `1⁴`, `2·1²`, `2²`, `3·1`, `4`. -/
 theorem card_classFinset_symmetricGroupFourClassData :
     symmetricGroupFourClassData.classes.map Finset.card = [1, 6, 3, 8, 6] := by
-  decide
+  rw [ClassData.classes_eq_map_image]
+  decide +kernel
 
 /-- **The structure constants of the class algebra of `S₄`.**  The outer two indices select
 the factors and the innermost list gives the coefficients of the five class sums in their
@@ -91,6 +92,7 @@ theorem structureConstantTable_symmetricGroupFourClassData :
           [0, 4, 0, 0, 4]],
        [[0, 0, 0, 0, 1], [0, 0, 4, 3, 0], [0, 2, 0, 0, 1], [0, 4, 0, 0, 4],
           [6, 0, 2, 3, 0]]] := by
-  decide
+  rw [ClassData.structureConstantTable_eq_ofClasses, ClassData.classes_eq_map_image]
+  decide +kernel
 
 end TauCeti

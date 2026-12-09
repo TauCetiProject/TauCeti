@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Cech
 public import TauCeti.AlgebraicTopology.CechNerve
 public import TauCeti.CategoryTheory.Limits.FormalCoproducts.Cech
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 
 /-!
 # The augmented Čech complex of a presheaf
@@ -138,6 +139,22 @@ def cechXIso (n : ℕ) :
 lemma cechXIso_hom_π (n : ℕ) (a : Fin (n + 1) → ι) :
     (cechXIso U P n).hom ≫ Pi.π _ a = (Pi.π _ a : ((cechComplexFunctor U).obj P).X n ⟶ _) :=
   Category.id_comp _
+
+/-- In a concrete category whose forgetful functor preserves the products of the Čech complex, a
+Čech cochain is determined by its product coordinates. -/
+lemma cechComplexFunctor_obj_X_ext {FA : A → A → Type*} {CA : A → Type max w v'}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{max w v'} A FA] {n : ℕ}
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    {x y : ToType (((cechComplexFunctor U).obj P).X n)}
+    (h : ∀ a : Fin (n + 1) → ι,
+      Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a ((cechXIso U P n).hom x) =
+        Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          ((cechXIso U P n).hom y)) :
+    x = y :=
+  (ConcreteCategory.bijective_of_isIso (cechXIso U P n).hom).1 <|
+    (Concrete.productEquiv _).injective <| funext fun a ↦ by
+      rw [Concrete.productEquiv_apply_apply, Concrete.productEquiv_apply_apply, h a]
 
 /-! ### The Čech complex in degrees `0` and `1`
 
@@ -343,6 +360,15 @@ theorem cechComplexMap_f_π (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk 
     (cechComplexMap P φ).f n ≫ Pi.π _ a =
       Pi.π _ (φ.f ∘ a) ≫ P.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
   Pi.lift_comp_π _ _
+
+/-- `cechComplexMap_f_π` in the product coordinates `cechXIso`. -/
+@[reassoc]
+lemma cechComplexMap_f_comp_cechXIso_hom_π (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (n : ℕ) (a : Fin (n + 1) → ι) :
+    (cechComplexMap P φ).f n ≫ (cechXIso U P n).hom ≫ Pi.π _ a =
+      (cechXIso V P n).hom ≫ Pi.π _ (φ.f ∘ a) ≫ P.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
+  -- `cechXIso` is the identity
+  (_ ≫= Category.id_comp _).trans <| (cechComplexMap_f_π P φ n a).trans (Category.id_comp _).symm
 
 /-- The component `(cechComplexMap P φ).f n` is `P` applied to the map of `(n + 1)`-fold powers of
 formal coproducts induced by `φ`. -/

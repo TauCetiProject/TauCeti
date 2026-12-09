@@ -116,6 +116,12 @@ theorem certifiedOn_comp_iff {φ : Y → X} {T : Set Y} :
     CertifiedOn (f ∘ φ) T i ↔ CertifiedOn f (φ '' T) i := by
   simp [certifiedOn_iff]
 
+/-- If `f` maps `S` into the box `Set.Icc lo hi` of logits and the upper bound `hi j` of every
+other class lies below the lower bound `lo i`, then `f` is certified on `S` with class `i`. -/
+theorem certifiedOn_of_mapsTo_Icc {lo hi : ι → ℝ} (hf : MapsTo f S (Icc lo hi))
+    (h : ∀ j, j ≠ i → hi j < lo i) : CertifiedOn f S i :=
+  fun _ hx j hj => ((hf hx).2 j).trans_lt ((h j hj).trans_le ((hf hx).1 i))
+
 /-- A certificate on a ball of positive radius gives the prediction at its centre. -/
 theorem CertifiedOn.lt_of_ball [PseudoMetricSpace X] {x : X} {r : ℝ}
     (h : CertifiedOn f (ball x r) i) (hr : 0 < r) {j : ι} (hj : j ≠ i) : f x j < f x i :=
@@ -149,7 +155,7 @@ theorem certifiedOn_ball_iff_le_certifiedRadius {r : ℝ≥0} :
   refine ⟨fun h ↦ le_iSup₂ (f := fun (r : ℝ≥0) (_ : CertifiedOn f (ball x r) i) ↦ (r : ℝ≥0∞))
     r h, fun h y hy ↦ ?_⟩
   -- `y` lies in a certified ball whose radius exceeds `dist y x`.
-  have hlt : (nndist y x : ℝ≥0∞) < certifiedRadius f x i :=
+  have hlt : (nnDist y x : ℝ≥0∞) < certifiedRadius f x i :=
     lt_of_lt_of_le (by exact_mod_cast mem_ball.1 hy) h
   obtain ⟨r', hr'⟩ := lt_iSup_iff.1 hlt
   obtain ⟨hcert, hr'⟩ := lt_iSup_iff.1 hr'
@@ -158,9 +164,9 @@ theorem certifiedOn_ball_iff_le_certifiedRadius {r : ℝ≥0} :
 /-- The certified radius is `⊤` exactly when `f` is certified on the whole space. -/
 theorem certifiedRadius_eq_top_iff : certifiedRadius f x i = ⊤ ↔ CertifiedOn f univ i := by
   refine ⟨fun h y _ ↦ ?_, fun h ↦ ?_⟩
-  · refine (certifiedOn_ball_iff_le_certifiedRadius (r := nndist y x + 1).2 (h ▸ le_top)) y
+  · refine (certifiedOn_ball_iff_le_certifiedRadius (r := nnDist y x + 1).2 (h ▸ le_top)) y
       (mem_ball.2 ?_)
-    simp [← coe_nndist]
+    simp [← coe_nnDist]
   · refine eq_top_iff.2 (ENNReal.le_of_forall_nnreal_lt fun r _ ↦ ?_)
     exact certifiedOn_ball_iff_le_certifiedRadius.1 (h.mono (subset_univ _))
 

@@ -49,7 +49,7 @@ vector bundle of higher rank.
 * `TauCeti.HermitianBundle.instInvertibleDet`: the determinant of a hermitian vector bundle is an
   invertible module.
 * `TauCeti.HermitianMetric.isometryEquivExteriorPowerBaseChange`: the canonical comparison
-  `TauCeti.exteriorPower.equivBaseChange` preserves the Gram metrics after scalar extension.
+  `exteriorPower.baseChangeEquiv` preserves the Gram metrics after scalar extension.
 * `TauCeti.HermitianBundle.isometryEquivDetBaseChange`: the top-degree exterior-power comparison and
   `TauCeti.HermitianBundle.rank_baseChange` identify the determinant before and after base change.
   The formula `TauCeti.HermitianBundle.isometryEquivDetBaseChange_tmul_ιMulti` computes this
@@ -169,14 +169,35 @@ def exteriorPower (n : ℕ) : HermitianMetric K (⋀[𝓞 K]^n E) where
     h.fiberGram_self_pos σ ((Codomain.exteriorPowerEquiv σ E n).map_ne_zero_iff.mpr hu)
   form_conjugate_tmul σ x y := h.fiberGram_conjugate σ x y
 
+/-- The form of `⋀ⁿ h` is the Gram form of `h_σ` read through `Codomain.exteriorPowerEquiv`;
+this unfolds the definition of `exteriorPower`. -/
+private theorem exteriorPower_form_apply (σ : K →+* ℂ) {n : ℕ}
+    (u v : Codomain σ ⊗[𝓞 K] ⋀[𝓞 K]^n E) :
+    (h.exteriorPower n).form σ u v =
+      h.fiberGram σ n (Codomain.exteriorPowerEquiv σ E n u)
+        (Codomain.exteriorPowerEquiv σ E n v) :=
+  (rfl)
+
 /-- **The Gram-determinant formula**:
 `(⋀ⁿ h)_σ(x₁ ∧ ⋯ ∧ xₙ, y₁ ∧ ⋯ ∧ yₙ) = det (h_σ(xᵢ, yⱼ))`. -/
 @[simp]
 theorem exteriorPower_form_tmul_ιMulti (σ : K →+* ℂ) {n : ℕ} (x y : Fin n → E) :
     (h.exteriorPower n).form σ (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x)
         (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n y) =
-      (Matrix.of fun i j ↦ h.form σ (1 ⊗ₜ x i) (1 ⊗ₜ y j)).det :=
-  h.fiberGram_exteriorPowerEquiv_tmul_ιMulti σ x y
+      (Matrix.of fun i j ↦ h.form σ (1 ⊗ₜ x i) (1 ⊗ₜ y j)).det := by
+  rw [exteriorPower_form_apply, fiberGram_exteriorPowerEquiv_tmul_ιMulti]
+
+/-- The Gram-determinant formula on the whole complex fibre: for vectors `uᵢ, vⱼ` of the complex
+fibre of `E` at `σ`, the form of `⋀ⁿ h` on the elements of the complex fibre of `⋀ⁿ E`
+corresponding to `u₁ ∧ ⋯ ∧ uₙ` and `v₁ ∧ ⋯ ∧ vₙ` is `det (h_σ(uᵢ, vⱼ))`. -/
+theorem exteriorPower_form_exteriorPowerEquiv_symm_ιMulti (σ : K →+* ℂ) {n : ℕ}
+    (u v : Fin n → Codomain σ ⊗[𝓞 K] E) :
+    (h.exteriorPower n).form σ
+        ((Codomain.exteriorPowerEquiv σ E n).symm (exteriorPower.ιMulti ℂ n u))
+        ((Codomain.exteriorPowerEquiv σ E n).symm (exteriorPower.ιMulti ℂ n v)) =
+      (Matrix.of fun i j ↦ h.form σ (u i) (v j)).det := by
+  rw [exteriorPower_form_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
+    fiberGram_ιMulti_ιMulti]
 
 /-- The squared norm of `1 ⊗ (x₁ ∧ ⋯ ∧ xₙ)` is the Gram determinant `det (h_σ(xᵢ, xⱼ))`. -/
 theorem norm_exteriorPower_tmul_ιMulti_sq (σ : K →+* ℂ) {n : ℕ} (x : Fin n → E) :
@@ -266,7 +287,7 @@ variable {L : Type*} [Field L] [Algebra K L]
 equivalence is the canonical exterior-power comparison for scalar extension. -/
 def isometryEquivExteriorPowerBaseChange (n : ℕ) :
     IsometryEquiv ((h.exteriorPower n).baseChange (L := L)) (h.baseChange.exteriorPower n) where
-  toLinearEquiv := (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n (R := 𝓞 K) (M := E)).symm
+  toLinearEquiv := exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n
   form_tmul τ x y := by
     let W := ⋀[𝓞 K]^n E
     let v (a : Fin n → E) : Codomain τ ⊗[𝓞 L] (𝓞 L ⊗[𝓞 K] W) :=
@@ -275,12 +296,12 @@ def isometryEquivExteriorPowerBaseChange (n : ℕ) :
       have hw := span_one_tmul_eq_top (A := 𝓞 L) (exteriorPower.ιMulti_span (𝓞 K) n E)
       -- `Codomain τ` and `ℂ` act on the fibre by the same scalar action.
       exact span_one_tmul_eq_top (A := Codomain τ) hw
-    let e := (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n (R := 𝓞 K) (M := E)).symm
+    let e := exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n
     let f := (e.toLinearMap.baseChange (Codomain τ)).restrictScalars ℂ
     have he (a : Fin n → E) :
         e ((1 : 𝓞 L) ⊗ₜ exteriorPower.ιMulti (𝓞 K) n a) =
           exteriorPower.ιMulti (𝓞 L) n (fun i ↦ (1 : 𝓞 L) ⊗ₜ a i) :=
-      (TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti (𝓞 L) 1 a).trans (one_smul _ _)
+      (exteriorPower.baseChangeEquiv_tmul_ιMulti (1 : 𝓞 L) a).trans (one_smul _ _)
     have hform : (((h.baseChange.exteriorPower n).form τ).comp f).compl₂ f =
         ((h.exteriorPower n).baseChange (L := L)).form τ := by
       apply LinearMap.ext_on_range hspan
@@ -288,17 +309,17 @@ def isometryEquivExteriorPowerBaseChange (n : ℕ) :
       apply LinearMap.ext_on_range hspan
       intro b
       simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, v, f,
-        LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_coe, he,
+        LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, he,
         exteriorPower_form_tmul_ιMulti, baseChange_form_tmul_tmul, map_one, one_mul]
     have hxy := DFunLike.congr_fun (DFunLike.congr_fun hform (1 ⊗ₜ x)) (1 ⊗ₜ y)
     simpa only [f, e, LinearMap.compl₂_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.baseChange_tmul, LinearEquiv.coe_coe] using hxy
+      LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap] using hxy
 
 /-- The underlying linear equivalence is the scalar-extension comparison for exterior powers. -/
 @[simp]
 theorem toLinearEquiv_isometryEquivExteriorPowerBaseChange (n : ℕ) :
     (h.isometryEquivExteriorPowerBaseChange (L := L) n).toLinearEquiv =
-      (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n (R := 𝓞 K) (M := E)).symm :=
+      exteriorPower.baseChangeEquiv (𝓞 K) E (𝓞 L) n :=
   (rfl)
 
 /-- The exterior-power isometry sends a tensor of a wedge to the scaled wedge of the images. -/
@@ -306,7 +327,7 @@ theorem toLinearEquiv_isometryEquivExteriorPowerBaseChange (n : ℕ) :
 theorem isometryEquivExteriorPowerBaseChange_tmul_ιMulti (n : ℕ) (a : 𝓞 L) (x : Fin n → E) :
     h.isometryEquivExteriorPowerBaseChange n (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x) =
       a • exteriorPower.ιMulti (𝓞 L) n (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i) :=
-  TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti (𝓞 L) a x
+  exteriorPower.baseChangeEquiv_tmul_ιMulti a x
 
 end BaseChange
 
@@ -344,7 +365,7 @@ def exteriorPower (e : IsometryEquiv h h') (n : ℕ) :
     IsometryEquiv (h.exteriorPower n) (h'.exteriorPower n) where
   toLinearEquiv := e.toLinearEquiv.exteriorPower n
   form_tmul σ := form_tmul_map_eq_of_ιMulti _ σ fun a b ↦ by
-    simp only [LinearEquiv.coe_coe, LinearEquiv.exteriorPower_apply_ιMulti,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.exteriorPower_apply_ιMulti,
       exteriorPower_form_tmul_ιMulti, Function.comp_apply, coe_toLinearEquiv, form_tmul_map]
 
 /-- The induced exterior-power isometry has the usual exterior-power linear equivalence. -/

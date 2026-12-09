@@ -41,6 +41,8 @@ coordinate taking a nontorsion class to its positive divisibility.
 * `TauCeti.IsPrimitive.zsmul_left_injective`, `TauCeti.IsPrimitive.eq_of_pos_zsmul_eq`: integer
   multiples of a primitive vector have distinct multipliers, and primitive vectors with equal
   positive multiples coincide in a module with unique division.
+* `TauCeti.IsPrimitive.addOrderOf_eq_zero`, `TauCeti.IsPrimitive.relIndex_zmultiples_nsmul`: a
+  primitive vector has infinite order, and the multiples of `n • v` have index `n` in those of `v`.
 * `TauCeti.IsPrimitive.exists_pos_zsmul_of_nsmul_eq_zsmul`: cancellation of a natural multiple
   of a positive integer multiple of a primitive vector.
 * `LinearEquiv.isPrimitive_iff`: primitivity is invariant under integer-linear equivalences.
@@ -114,6 +116,16 @@ theorem IsPrimitive.zsmul_left_injective {v : M} (hv : IsPrimitive v) :
   obtain ⟨f, hf⟩ := hv
   intro a b h
   simpa only [map_zsmul, hf, zsmul_eq_mul, mul_one, Int.cast_id] using congrArg f h
+
+/-- A primitive vector has infinite additive order, even when the ambient module has torsion. -/
+theorem IsPrimitive.addOrderOf_eq_zero {v : M} (hv : IsPrimitive v) : addOrderOf v = 0 :=
+  addOrderOf_eq_zero_iff.2 (injective_zsmul_iff_not_isOfFinAddOrder.1 hv.zsmul_left_injective)
+
+/-- For a primitive vector `v`, the multiples of `n • v` have index `n` in the multiples of `v`. -/
+theorem IsPrimitive.relIndex_zmultiples_nsmul {v : M} (hv : IsPrimitive v) (n : ℕ) :
+    (AddSubgroup.zmultiples (n • v)).relIndex (AddSubgroup.zmultiples v) = n := by
+  rw [← natCast_zsmul, AddSubgroup.relIndex_zmultiples_zsmul, hv.addOrderOf_eq_zero]
+  simp
 
 /-- Primitive vectors with equal positive integer multiples are equal. -/
 theorem IsPrimitive.eq_of_pos_zsmul_eq [HasUniqueDiv M] {v w : M} (hv : IsPrimitive v)

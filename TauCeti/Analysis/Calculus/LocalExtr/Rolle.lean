@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Data.Finset.Max
 
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
+import Mathlib.Topology.Algebra.Order.UpperLower
+import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Rolle's theorem for finitely many zeros
@@ -18,17 +21,17 @@ Rolle's theorem places a zero of `f'` strictly between any two zeros of a functi
 continuous between them. Applied to consecutive points of a finite set `Z` of zeros of `f`, it
 gives a set of `#Z - 1` zeros of `f'` separating the points of `Z`
 (`TauCeti.exists_finset_deriv_eq_zero`).
-Iterating along a sequence of functions, each the derivative of the previous one, a finite set of
-zeros of `f` has at most `k` more points than some finite set of zeros of the `k`-th function
-(`TauCeti.exists_card_le_card_add_of_hasDerivAt`).
+Iterating along a sequence of functions on an interval, each the derivative of the previous one, a
+finite set of zeros of `f` has at most `k` more points than some finite set of zeros of the `k`-th
+function (`TauCeti.exists_card_le_card_add_of_hasDerivAt`).
 
 This is how one counts the real zeros of a function by repeatedly differentiating it, as in the
 zero estimate for real exponential polynomials `∑ pₖ(x) exp(γₖ x)`.
 
 Counting zeros with multiplicity, where a zero of `g` of multiplicity `μ` at `z` means that the
 derivatives of `g` of order `k < μ` vanish at `z`, Rolle's theorem lowers the total multiplicity by
-one with each derivative. So if `g` has zeros in `[a, b]` of total multiplicity `N + 1`, its `N`-th
-derivative within `[a, b]` vanishes somewhere in `[a, b]`
+one with each derivative. So if `g` has zeros in an interval `t` of total multiplicity more than
+`N`, its `N`-th derivative within `t` vanishes somewhere in `t`
 (`TauCeti.exists_iteratedDerivWithin_eq_zero`). This is the step behind the error formula of
 Hermite interpolation, where values and derivatives are prescribed at each node.
 
@@ -36,13 +39,13 @@ Hermite interpolation, where values and derivatives are prescribed at each node.
 
 * `TauCeti.exists_finset_deriv_eq_zero`: a nonempty finite set `Z` of zeros of `f`, continuous on
   `[min Z, max Z]`, is separated by a set of `#Z - 1` zeros of `deriv f`.
-* `TauCeti.exists_card_le_card_add_of_hasDerivAt`: if `F (n + 1)` is the derivative of `F n` for
-  `n < k`, a finite set `Z` of zeros of `F 0` gives a finite set `Z'` of zeros of `F k` with
-  `#Z ≤ #Z' + k`.
+* `TauCeti.exists_card_le_card_add_of_hasDerivAt`: on an interval `t`, if `F 0` is continuous and
+  `F (n + 1)` is the derivative of `F n` in the interior for `n < k`, a finite set `Z ⊆ t` of zeros
+  of `F 0` gives a finite set `Z' ⊆ t` of zeros of `F k` with `#Z ≤ #Z' + k`.
 * `TauCeti.exists_iteratedDerivWithin_eq_zero_of_continuousOn`,
   `TauCeti.exists_iteratedDerivWithin_eq_zero`: **Rolle's theorem with multiplicities.** If `g`
-  has zeros at distinct points of `[a, b]` with multiplicities adding up to `N + 1`, then its
-  `N`-th derivative within `[a, b]` vanishes at some point of `[a, b]`.
+  has zeros at distinct points of an interval `t` with multiplicities adding up to more than `N`,
+  then its `N`-th derivative within `t` vanishes at some point of `t`.
 
 ## References
 
@@ -102,64 +105,83 @@ theorem exists_finset_deriv_eq_zero {f : ℝ → ℝ} {Z : Finset ℝ} (hZ : Z.N
       · obtain ⟨z, hz, hxz, hzy⟩ := hsep x hx y hy hxy
         exact ⟨z, Or.inr hz, hxz, hzy⟩
 
-/-- **Iterated Rolle's theorem.** Let `F (n + 1)` be the derivative of `F n` for every `n < k`.
-Then every finite set `Z` of zeros of `F 0` has at most `k` more points than some finite set of
-zeros of `F k`. -/
-theorem exists_card_le_card_add_of_hasDerivAt {F : ℕ → ℝ → ℝ} {k : ℕ}
-    (hF : ∀ n < k, ∀ x, HasDerivAt (F n) (F (n + 1) x) x) {Z : Finset ℝ}
-    (hZ : ∀ x ∈ Z, F 0 x = 0) :
-    ∃ Z' : Finset ℝ, (∀ x ∈ Z', F k x = 0) ∧ #Z ≤ #Z' + k := by
+/-- **Iterated Rolle's theorem.** Let `t` be an interval of `ℝ` (an order-connected set), let
+`F 0` be continuous on `t`, and let `F (n + 1)` be the derivative of `F n` in the interior of `t`
+for every `n < k`. Then every finite set `Z ⊆ t` of zeros of `F 0` has at most `k` more points than
+some finite set `Z' ⊆ t` of zeros of `F k`. -/
+theorem exists_card_le_card_add_of_hasDerivAt {t : Set ℝ} [t.OrdConnected] {F : ℕ → ℝ → ℝ}
+    {k : ℕ} (hc : ContinuousOn (F 0) t)
+    (hF : ∀ n < k, ∀ x ∈ interior t, HasDerivAt (F n) (F (n + 1) x) x) {Z : Finset ℝ}
+    (hZt : ∀ x ∈ Z, x ∈ t) (hZ : ∀ x ∈ Z, F 0 x = 0) :
+    ∃ Z' : Finset ℝ, (∀ x ∈ Z', x ∈ t) ∧ (∀ x ∈ Z', F k x = 0) ∧ #Z ≤ #Z' + k := by
+  -- After the first derivative the zeros lie in the interior of `t`, where every `F n` with
+  -- `n < k` is differentiable, hence continuous.
+  suffices ∃ Z' : Finset ℝ, (∀ x ∈ Z', x ∈ t) ∧ (∀ x ∈ Z', F k x = 0) ∧ #Z ≤ #Z' + k ∧
+      (k ≠ 0 → ∀ x ∈ Z', x ∈ interior t) by
+    obtain ⟨Z', hZ't, hZ', hcard, -⟩ := this
+    exact ⟨Z', hZ't, hZ', hcard⟩
   induction k with
-  | zero => exact ⟨Z, hZ, le_rfl⟩
+  | zero => exact ⟨Z, hZt, hZ, le_rfl, absurd rfl⟩
   | succ k ih =>
-    obtain ⟨Z', hZ', hcard⟩ := ih fun n hn ↦ hF n (hn.trans k.lt_succ_self)
+    obtain ⟨Z', hZ't, hZ', hcard, hint⟩ := ih fun n hn ↦ hF n (hn.trans k.lt_succ_self)
     rcases Z'.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨∅, by simp, by simp only [card_empty, zero_add] at hcard; omega⟩
-    have hk := hF k k.lt_succ_self
-    obtain ⟨Z'', hcard', hderiv, -, -⟩ := exists_finset_deriv_eq_zero hne
-      (fun x _ ↦ (hk x).continuousAt.continuousWithinAt) hZ'
-    refine ⟨Z'', fun x hx ↦ (hk x).deriv ▸ hderiv x hx, ?_⟩
-    omega
+    · exact ⟨∅, by simp, by simp, by simp only [card_empty, zero_add] at hcard ⊢; omega, by simp⟩
+    have hcont : ContinuousOn (F k) (Set.Icc (Z'.min' hne) (Z'.max' hne)) := by
+      rcases eq_or_ne k 0 with rfl | hk
+      · exact hc.mono (Set.Icc_subset t (hZ't _ (Z'.min'_mem hne)) (hZ't _ (Z'.max'_mem hne)))
+      · have := (‹t.OrdConnected›.interior).out (hint hk _ (Z'.min'_mem hne))
+          (hint hk _ (Z'.max'_mem hne))
+        exact fun x hx ↦ (hF k k.lt_succ_self x (this hx)).continuousAt.continuousWithinAt
+    obtain ⟨Z'', hcard', hderiv, hbetween, -⟩ := exists_finset_deriv_eq_zero hne hcont hZ'
+    have hZ'' (x) (hx : x ∈ Z'') : x ∈ interior t := by
+      obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
+      exact mem_interior_iff_mem_nhds.mpr <|
+        ‹t.OrdConnected›.mem_nhds (hZ't y hy) (hZ't y' hy') hyx hxy'
+    refine ⟨Z'', fun x hx ↦ interior_subset (hZ'' x hx),
+      fun x hx ↦ (hF k k.lt_succ_self x (hZ'' x hx)).deriv ▸ hderiv x hx, by omega, fun _ ↦ hZ''⟩
 
 /-- One derivative of Rolle's theorem with multiplicities: if the `k`-th derivative of `g` within
-`[a, b]` is continuous on `[a, b]` and `g` has zeros at the points of `Z ⊆ [a, b]` of positive
+an order-connected set `t` is continuous on `t` and `g` has zeros at the points of `Z ⊆ t` of
 multiplicities `μ` for its derivatives from order `k` on, with total `T + 1`, then `g` has zeros
-in `[a, b]` of total multiplicity `T` for its derivatives from order `k + 1` on. -/
-private theorem exists_zeros_iteratedDerivWithin_succ {a b : ℝ} {g : ℝ → ℝ} {k T : ℕ}
-    (hc : ContinuousOn (iteratedDerivWithin k g (Set.Icc a b)) (Set.Icc a b)) {Z : Finset ℝ}
-    {μ : ℝ → ℕ} (hZ : ∀ x ∈ Z, x ∈ Set.Icc a b) (hμ : ∀ x ∈ Z, 0 < μ x)
-    (hsum : ∑ x ∈ Z, μ x = T + 1)
-    (hzero : ∀ x ∈ Z, ∀ j < μ x, iteratedDerivWithin (k + j) g (Set.Icc a b) x = 0) :
-    ∃ (Z' : Finset ℝ) (μ' : ℝ → ℕ), (∀ x ∈ Z', x ∈ Set.Icc a b) ∧ (∀ x ∈ Z', 0 < μ' x) ∧
+in `t` of positive multiplicities with total `T` for its derivatives from order `k + 1` on. -/
+private theorem exists_zeros_iteratedDerivWithin_succ {t : Set ℝ} [t.OrdConnected] {g : ℝ → ℝ}
+    {k T : ℕ} (hc : ContinuousOn (iteratedDerivWithin k g t) t) {Z : Finset ℝ}
+    {μ : ℝ → ℕ} (hZ : ∀ x ∈ Z, x ∈ t) (hsum : ∑ x ∈ Z, μ x = T + 1)
+    (hzero : ∀ x ∈ Z, ∀ j < μ x, iteratedDerivWithin (k + j) g t x = 0) :
+    ∃ (Z' : Finset ℝ) (μ' : ℝ → ℕ), (∀ x ∈ Z', x ∈ t) ∧ (∀ x ∈ Z', 0 < μ' x) ∧
       ∑ x ∈ Z', μ' x = T ∧
-      ∀ x ∈ Z', ∀ j < μ' x, iteratedDerivWithin (k + 1 + j) g (Set.Icc a b) x = 0 := by
+      ∀ x ∈ Z', ∀ j < μ' x, iteratedDerivWithin (k + 1 + j) g t x = 0 := by
   classical
+  -- Points of multiplicity `0` carry no condition, so drop them.
+  wlog hμ : ∀ x ∈ Z, 0 < μ x generalizing Z
+  · refine this (Z := {x ∈ Z | 0 < μ x}) (fun x hx ↦ hZ x (mem_filter.mp hx).1) ?_
+      (fun x hx ↦ hzero x (mem_filter.mp hx).1) fun x hx ↦ (mem_filter.mp hx).2
+    rwa [sum_filter_of_ne fun _ _ h ↦ Nat.pos_of_ne_zero h]
   have hne : Z.Nonempty := nonempty_of_sum_ne_zero (by rw [hsum]; exact T.succ_ne_zero)
   -- Rolle's theorem places the zeros `Z₁` of the next derivative in the gaps of `Z`.
   obtain ⟨Z₁, hcard, hderiv, hbetween, hsep⟩ := exists_finset_deriv_eq_zero hne
-    (hc.mono (Set.Icc_subset_Icc (hZ _ (Z.min'_mem hne)).1 (hZ _ (Z.max'_mem hne)).2))
+    (hc.mono (Set.Icc_subset t (hZ _ (Z.min'_mem hne)) (hZ _ (Z.max'_mem hne))))
     fun x hx ↦ by simpa using hzero x hx 0 (hμ x hx)
   -- `Z₁` has fewer points than `Z` and meets every gap of `Z`, so it misses `Z`.
   have hdisj : Disjoint Z₁ Z := Finset.sdiff_eq_self_iff_disjoint.mp <|
     eq_of_subset_of_card_le sdiff_subset <| by
       have := card_le_sdiff_of_interleaved (s := Z) fun x hx y hy hxy _ ↦ hsep x hx y hy hxy
       omega
-  have hZ₁ (x) (hx : x ∈ Z₁) : x ∈ Set.Ioo a b := by
+  have hZ₁ (x) (hx : x ∈ Z₁) : t ∈ nhds x := by
     obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
-    exact ⟨(hZ y hy).1.trans_lt hyx, hxy'.trans_le (hZ y' hy').2⟩
+    exact ‹t.OrdConnected›.mem_nhds (hZ y hy) (hZ y' hy') hyx hxy'
   have hnotZ₁ (x) (hx : x ∈ Z) : x ∉ Z₁ := fun h ↦ disjoint_left.mp hdisj h hx
   -- The new zeros: those of `Z₁`, simple, and those of `Z` with their multiplicity lowered.
   refine ⟨Z₁ ∪ {x ∈ Z | 1 < μ x}, fun x ↦ if x ∈ Z₁ then 1 else μ x - 1, ?_, ?_, ?_, ?_⟩
   · intro x hx
     rcases mem_union.mp hx with hx | hx
-    · exact Set.Ioo_subset_Icc_self (hZ₁ x hx)
+    · exact mem_of_mem_nhds (hZ₁ x hx)
     · exact hZ x (mem_filter.mp hx).1
   · intro x hx
     dsimp only
     split_ifs with h
     · exact one_pos
-    · have := (mem_filter.mp ((mem_union.mp hx).resolve_left h)).2
-      omega
+    · exact Nat.sub_pos_of_lt (mem_filter.mp ((mem_union.mp hx).resolve_left h)).2
   · dsimp only
     rw [sum_union (hdisj.mono_right (filter_subset _ _))]
     have h₁ : ∑ x ∈ Z₁, (if x ∈ Z₁ then 1 else μ x - 1) = #Z₁ := by
@@ -177,23 +199,21 @@ private theorem exists_zeros_iteratedDerivWithin_succ {a b : ℝ} {g : ℝ → �
     dsimp only at hj
     split_ifs at hj with h
     · obtain rfl : j = 0 := by omega
-      rw [add_zero, iteratedDerivWithin_succ,
-        derivWithin_of_mem_nhds (Icc_mem_nhds (hZ₁ x h).1 (hZ₁ x h).2)]
+      rw [add_zero, iteratedDerivWithin_succ, derivWithin_of_mem_nhds (hZ₁ x h)]
       exact hderiv x h
     · rw [show k + 1 + j = k + (j + 1) by omega]
       exact hzero x (mem_filter.mp ((mem_union.mp hx).resolve_left h)).1 _ (by omega)
 
-/-- **Rolle's theorem with multiplicities.** Let the derivatives within `[a, b]` of a function
-`g : ℝ → ℝ` of order `k < N` be continuous on `[a, b]`, and let `g` have zeros at distinct points
-`z i` of `[a, b]` of multiplicities `μ i`: the derivatives within `[a, b]` of order `k < μ i` vanish
-at `z i`. If the multiplicities add up to `N + 1`, then the `N`-th derivative of `g` within
-`[a, b]` vanishes at some point of `[a, b]`. -/
-theorem exists_iteratedDerivWithin_eq_zero_of_continuousOn {a b : ℝ} {N : ℕ} {g : ℝ → ℝ}
-    (hg : ∀ k < N, ContinuousOn (iteratedDerivWithin k g (Set.Icc a b)) (Set.Icc a b)) {ι : Type*}
-    {s : Finset ι} {z : ι → ℝ} (hz : Set.InjOn z s) (hzab : ∀ i ∈ s, z i ∈ Set.Icc a b) (μ : ι → ℕ)
-    (hμ : ∑ i ∈ s, μ i = N + 1)
-    (hzero : ∀ i ∈ s, ∀ k < μ i, iteratedDerivWithin k g (Set.Icc a b) (z i) = 0) :
-    ∃ ξ ∈ Set.Icc a b, iteratedDerivWithin N g (Set.Icc a b) ξ = 0 := by
+/-- **Rolle's theorem with multiplicities.** Let `t` be an interval of `ℝ` (an order-connected
+set), let the derivatives within `t` of a function `g : ℝ → ℝ` of order `k < N` be continuous on
+`t`, and let `g` have zeros at distinct points `z i` of `t` of multiplicities `μ i`: the derivatives
+within `t` of order `k < μ i` vanish at `z i`. If the multiplicities add up to more than `N`, then
+the `N`-th derivative of `g` within `t` vanishes at some point of `t`. -/
+theorem exists_iteratedDerivWithin_eq_zero_of_continuousOn {t : Set ℝ} [t.OrdConnected] {N : ℕ}
+    {g : ℝ → ℝ} (hg : ∀ k < N, ContinuousOn (iteratedDerivWithin k g t) t) {ι : Type*}
+    {s : Finset ι} {z : ι → ℝ} (hz : Set.InjOn z s) (hzt : ∀ i ∈ s, z i ∈ t) (μ : ι → ℕ)
+    (hμ : N < ∑ i ∈ s, μ i) (hzero : ∀ i ∈ s, ∀ k < μ i, iteratedDerivWithin k g t (z i) = 0) :
+    ∃ ξ ∈ t, iteratedDerivWithin N g t ξ = 0 := by
   classical
   -- Index the zeros by their points, keeping those of positive multiplicity, and lower the total
   -- multiplicity by one with each derivative.
@@ -201,41 +221,43 @@ theorem exists_iteratedDerivWithin_eq_zero_of_continuousOn {a b : ℝ} {N : ℕ}
   have hν (i) (hi : i ∈ s) : ν (z i) = μ i :=
     sum_eq_single_of_mem i (mem_filter.mpr ⟨hi, rfl⟩) fun j hj hji ↦
       absurd (hz (mem_filter.mp hj).1 hi (mem_filter.mp hj).2) hji
-  have key (k : ℕ) (hk : k ≤ N) : ∃ (Z : Finset ℝ) (ν' : ℝ → ℕ), (∀ x ∈ Z, x ∈ Set.Icc a b) ∧
-      (∀ x ∈ Z, 0 < ν' x) ∧ ∑ x ∈ Z, ν' x = N - k + 1 ∧
-      ∀ x ∈ Z, ∀ j < ν' x, iteratedDerivWithin (k + j) g (Set.Icc a b) x = 0 := by
+  have key (k : ℕ) (hk : k ≤ N) : ∃ (Z : Finset ℝ) (ν' : ℝ → ℕ), (∀ x ∈ Z, x ∈ t) ∧
+      (∀ x ∈ Z, 0 < ν' x) ∧ N - k < ∑ x ∈ Z, ν' x ∧
+      ∀ x ∈ Z, ∀ j < ν' x, iteratedDerivWithin (k + j) g t x = 0 := by
     induction k with
     | zero =>
       refine ⟨{x ∈ s.image z | 0 < ν x}, ν, ?_, fun x hx ↦ (mem_filter.mp hx).2, ?_, ?_⟩
       · simp only [mem_filter, Finset.mem_image]
         rintro _ ⟨⟨i, hi, rfl⟩, -⟩
-        exact hzab i hi
-      · rw [sum_filter_of_ne fun _ _ h ↦ Nat.pos_of_ne_zero h,
-          sum_fiberwise_of_maps_to fun i hi ↦ mem_image_of_mem z hi, hμ, Nat.sub_zero]
+        exact hzt i hi
+      · rwa [sum_filter_of_ne fun _ _ h ↦ Nat.pos_of_ne_zero h,
+          sum_fiberwise_of_maps_to fun i hi ↦ mem_image_of_mem z hi, Nat.sub_zero]
       · simp only [mem_filter, Finset.mem_image, zero_add]
         rintro _ ⟨⟨i, hi, rfl⟩, -⟩ j hj
         exact hzero i hi j (hν i hi ▸ hj)
     | succ k ih =>
-      obtain ⟨Z, ν', hZ, hpos, hsum, hzero'⟩ := ih (by omega)
-      exact exists_zeros_iteratedDerivWithin_succ (hg k (by omega)) hZ hpos
-        (hsum.trans (by omega)) hzero'
+      obtain ⟨Z, ν', hZ, -, hsum, hzero'⟩ := ih (by omega)
+      obtain ⟨Z₁, ν₁, hZ₁, hpos₁, hsum₁, hzero₁⟩ := exists_zeros_iteratedDerivWithin_succ
+        (hg k (by omega)) hZ (Nat.sub_add_cancel (by omega)).symm hzero'
+      exact ⟨Z₁, ν₁, hZ₁, hpos₁, by omega, hzero₁⟩
   obtain ⟨Z, ν', hZ, hpos, hsum, hzero'⟩ := key N le_rfl
-  obtain ⟨x, hx⟩ : Z.Nonempty := nonempty_of_sum_ne_zero (by rw [hsum]; omega)
+  obtain ⟨x, hx⟩ : Z.Nonempty := nonempty_of_sum_ne_zero (f := ν') (by omega)
   exact ⟨x, hZ x hx, by simpa using hzero' x hx 0 (hpos x hx)⟩
 
-/-- **Rolle's theorem with multiplicities.** Let `g : ℝ → ℝ` be `N` times continuously
-differentiable on `[a, b]`, with zeros at distinct points `z i` of `[a, b]` of multiplicities `μ i`:
-the derivatives within `[a, b]` of order `k < μ i` vanish at `z i`. If the multiplicities add up to
-`N + 1`, then the `N`-th derivative of `g` within `[a, b]` vanishes at some point of `[a, b]`. -/
-theorem exists_iteratedDerivWithin_eq_zero {a b : ℝ} {N : ℕ} {g : ℝ → ℝ}
-    (hg : ContDiffOn ℝ N g (Set.Icc a b)) {ι : Type*} {s : Finset ι} {z : ι → ℝ}
-    (hz : Set.InjOn z s) (hzab : ∀ i ∈ s, z i ∈ Set.Icc a b) (μ : ι → ℕ)
-    (hμ : ∑ i ∈ s, μ i = N + 1)
-    (hzero : ∀ i ∈ s, ∀ k < μ i, iteratedDerivWithin k g (Set.Icc a b) (z i) = 0) :
-    ∃ ξ ∈ Set.Icc a b, iteratedDerivWithin N g (Set.Icc a b) ξ = 0 := by
-  refine exists_iteratedDerivWithin_eq_zero_of_continuousOn (fun k hk ↦ ?_) hz hzab μ hμ hzero
-  rcases lt_or_ge a b with hab | hba
-  · exact hg.continuousOn_iteratedDerivWithin (by exact_mod_cast hk.le) (uniqueDiffOn_Icc hab)
-  · exact (Set.subsingleton_Icc_of_ge hba).continuousOn _
+/-- **Rolle's theorem with multiplicities.** Let `t` be an interval of `ℝ` (an order-connected
+set), and let `g : ℝ → ℝ` be `N` times continuously differentiable on `t`, with zeros at distinct
+points `z i` of `t` of multiplicities `μ i`: the derivatives within `t` of order `k < μ i` vanish at
+`z i`. If the multiplicities add up to more than `N`, then the `N`-th derivative of `g` within `t`
+vanishes at some point of `t`. -/
+theorem exists_iteratedDerivWithin_eq_zero {t : Set ℝ} [t.OrdConnected] {N : ℕ} {g : ℝ → ℝ}
+    (hg : ContDiffOn ℝ N g t) {ι : Type*} {s : Finset ι} {z : ι → ℝ}
+    (hz : Set.InjOn z s) (hzt : ∀ i ∈ s, z i ∈ t) (μ : ι → ℕ) (hμ : N < ∑ i ∈ s, μ i)
+    (hzero : ∀ i ∈ s, ∀ k < μ i, iteratedDerivWithin k g t (z i) = 0) :
+    ∃ ξ ∈ t, iteratedDerivWithin N g t ξ = 0 := by
+  refine exists_iteratedDerivWithin_eq_zero_of_continuousOn (fun k hk ↦ ?_) hz hzt μ hμ hzero
+  rcases t.subsingleton_or_nontrivial with ht | ⟨a, ha, b, hb, hab⟩
+  · exact ht.continuousOn _
+  · exact hg.continuousOn_iteratedDerivWithin (by exact_mod_cast hk.le)
+      (‹t.OrdConnected›.isPreconnected.uniqueDiffOn ha hb hab)
 
 end TauCeti

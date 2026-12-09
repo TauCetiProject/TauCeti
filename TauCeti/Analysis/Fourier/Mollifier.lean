@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Fourier.FourierTransform
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 
 /-!
@@ -23,6 +25,12 @@ nonnegative functions of integral one, concentrating at `0` tend to one at every
 Fourier picture, they approximate the point mass. For the normalized bump functions
 `ContDiffBump.normed` this is `ContDiffBump.tendsto_fourier_normed`, and their Fourier transforms
 are bounded by one (`ContDiffBump.norm_fourier_normed_le`).
+
+Without any support condition, the Fourier and inverse Fourier transforms of the dilations
+`η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable kernel `η` tend to `∫ η` at every point as `δ → 0⁺`
+(`MeasureTheory.Integrable.tendsto_fourier_comp_inv_smul` and
+`MeasureTheory.Integrable.tendsto_fourierInv_comp_inv_smul`): the transform of `η_δ` at `x` is the
+transform of `η` at `δ • x`, which tends to its value `∫ η` at `0`.
 -/
 
 public section
@@ -111,3 +119,32 @@ theorem tendsto_fourier_normed {ι : Type*} {l : Filter ι} {σ : ι → ContDif
     exact tendsto_const_nhds
 
 end ContDiffBump
+
+namespace MeasureTheory.Integrable
+
+open Module
+
+variable {D F : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D] [NormedAddCommGroup F] [NormedSpace ℂ F] {η : D → F}
+
+/-- The Fourier transforms of the dilations `η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable kernel
+converge pointwise to `∫ η` as `δ → 0⁺`. -/
+theorem tendsto_fourier_comp_inv_smul (hη : Integrable η) (x : D) :
+    Tendsto (fun δ : ℝ ↦ 𝓕 (fun ξ ↦ (δ ^ finrank ℝ D)⁻¹ • η (δ⁻¹ • ξ)) x)
+      (𝓝[>] 0) (𝓝 (∫ ξ, η ξ)) := by
+  -- For `δ > 0`, the transform of `η_δ` at `x` is the transform of `η` at `δ • x`.
+  have h : Tendsto (fun δ : ℝ ↦ 𝓕 η (δ • x)) (𝓝[>] 0) (𝓝 (𝓕 η ((0 : ℝ) • x))) :=
+    ((hη.continuous_fourier.comp (continuous_id.smul continuous_const)).tendsto 0).mono_left
+      nhdsWithin_le_nhds
+  rw [zero_smul, Real.fourier_apply_zero] at h
+  exact h.congr' (eventually_nhdsWithin_of_forall fun δ hδ ↦
+    (TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul η hδ x).symm)
+
+/-- The inverse Fourier transforms of the dilations `η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable kernel
+converge pointwise to `∫ η` as `δ → 0⁺`. -/
+theorem tendsto_fourierInv_comp_inv_smul (hη : Integrable η) (x : D) :
+    Tendsto (fun δ : ℝ ↦ 𝓕⁻ (fun ξ ↦ (δ ^ finrank ℝ D)⁻¹ • η (δ⁻¹ • ξ)) x)
+      (𝓝[>] 0) (𝓝 (∫ ξ, η ξ)) := by
+  simpa only [Real.fourierInv_eq_fourier_neg] using hη.tendsto_fourier_comp_inv_smul (-x)
+
+end MeasureTheory.Integrable

@@ -10,8 +10,10 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Local
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
@@ -57,7 +59,9 @@ coefficients of order at most `k` maps distributions `B^s_{p,q}` near `x` to dis
 for cut-off distributions. Since the Littlewood–Paley
 blocks commute with complex conjugation, so does local Besov regularity
 (`Distribution.isLocallyMemBesovAt_conj_iff`), and the real part of a distribution `B^s_{p,q}` near
-`x` is `B^s_{p,q}` near `x` (`Distribution.IsLocallyMemBesovAt.re`).
+`x` is `B^s_{p,q}` near `x` (`Distribution.IsLocallyMemBesovAt.re`). For a regular distribution
+the notion does not depend on the add Haar measure defining it
+(`Distribution.isLocallyMemBesovAt_ofFun_iff_volume`).
 
 Every distribution has finite order on this scale: for `1 < p ≤ ∞` and `q ≠ 0`, every cut-off
 distribution `ψ T` lies in some `B^s_{p,q}` (`Distribution.exists_memBesov_cutoffTempered`). This is
@@ -152,6 +156,15 @@ theorem isLocallyMemBesovAt_smul_iff {c : ℂ} (hc : c ≠ 0) :
 theorem isLocallyMemBesovAt_neg_iff :
     (-T).IsLocallyMemBesovAt φ s p q x ↔ T.IsLocallyMemBesovAt φ s p q x := by
   rw [← neg_one_smul ℂ T, isLocallyMemBesovAt_smul_iff (neg_ne_zero.2 one_ne_zero)]
+
+/-- Local `B^s_{p,q}` regularity of a regular distribution does not depend on the add Haar measure
+defining it. -/
+theorem isLocallyMemBesovAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℂ} :
+    (ofFun Ω f μ ⊤).IsLocallyMemBesovAt φ s p q x ↔
+      (ofFun Ω f volume ⊤).IsLocallyMemBesovAt φ s p q x := by
+  rw [ofFun_addHaar_eq_smul f μ volume, ← Complex.coe_smul]
+  exact isLocallyMemBesovAt_smul_iff <| Complex.ofReal_ne_zero.2 <| NNReal.coe_ne_zero.2
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
 
 /-- The sum of two distributions `B^s_{p,q}` near `x` is `B^s_{p,q}` near `x`. -/
 theorem IsLocallyMemBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemBesovAt φ s p q x)

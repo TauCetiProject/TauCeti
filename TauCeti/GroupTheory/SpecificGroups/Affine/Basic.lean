@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import TauCeti.GroupTheory.SemidirectProduct
+public import TauCeti.GroupTheory.SemidirectProduct.Action
 public import TauCeti.GroupTheory.TrivialIntersection
 
 /-!
@@ -28,8 +29,14 @@ elements are Frobenius groups; their Frobenius kernels are identified in
 
 * `TauCeti.affineAction`: multiplication by a unit on the additive group of a ring.
 * `TauCeti.AffineGroup`: the semidirect product `F ⋊ Fˣ` for this action, acting faithfully on
-  `F` by affine maps (`TauCeti.AffineGroup.smul_def`).
-* `TauCeti.AffineGroup.map`: the homomorphism of affine groups induced by a ring homomorphism.
+  `F` by affine maps (`TauCeti.AffineGroup.smul_def`). This is the action of a semidirect product
+  on its normal factor, transported from `Multiplicative F` to `F`
+  (`TauCeti.AffineGroup.toAdd_smul`).
+* `TauCeti.AffineGroup.smul_sub_smul`: an affine map multiplies differences by its linear part.
+* `TauCeti.AffineGroup.smul_eq_self_iff` and `TauCeti.AffineGroup.existsUnique_smul_eq_self`:
+  over a division ring, an element with nontrivial linear part has exactly one fixed point.
+* `TauCeti.AffineGroup.map`: the homomorphism of affine groups induced by a ring homomorphism;
+  it sends the dilation by `a` to the dilation by `f a` (`TauCeti.AffineGroup.map_inr`).
 * `TauCeti.affineTranslationSubgroup` and `TauCeti.affineLinearSubgroup`: the two canonical
   factors.
 * `TauCeti.AffineGroup.toAdd_mul_mul_inv_left` and `TauCeti.AffineGroup.mul_mul_inv_right`: over
@@ -90,6 +97,15 @@ instance {F : Type*} [Ring F] : MulAction (AffineGroup F) F where
   one_smul x := by simp [AffineGroup.smul_def]
   mul_smul g h x := by simp [AffineGroup.smul_def, mul_add, mul_assoc, add_assoc]
 
+open scoped SemidirectProduct.AffineAction in
+/-- The action of the affine group on `F` is its action as a semidirect product on its normal
+factor `Multiplicative F` (the scoped instance of `SemidirectProduct.AffineAction`), read through
+`Multiplicative.toAdd`. -/
+@[simp]
+theorem AffineGroup.toAdd_smul {F : Type*} [Ring F] (g : AffineGroup F) (x : Multiplicative F) :
+    (g • x).toAdd = g • x.toAdd := by
+  simp [AffineGroup.smul_def, SemidirectProduct.smul_def]
+
 /-- The affine group acts faithfully on its ring: an affine map is determined by its values at
 `0` and `1`. -/
 instance {F : Type*} [Ring F] : FaithfulSMul (AffineGroup F) F where
@@ -121,6 +137,13 @@ theorem AffineGroup.coe_map_right {F E : Type*} [Ring F] [Ring E] (f : F →+* E
     (g : AffineGroup F) : ((AffineGroup.map f g).right : E) = f g.right :=
   (rfl)
 
+/-- `AffineGroup.map f` sends the dilation by a unit `a` to the dilation by its image. -/
+@[simp]
+theorem AffineGroup.map_inr {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (a : Fˣ) :
+    AffineGroup.map f (SemidirectProduct.inr a) =
+      SemidirectProduct.inr (Units.map (f : F →* E) a) :=
+  SemidirectProduct.map_inr _ _ _ a
+
 /-- The homomorphism of affine groups induced by an injective ring homomorphism is injective. -/
 theorem AffineGroup.map_injective {F E : Type*} [Ring F] [Ring E] {f : F →+* E}
     (hf : Function.Injective f) : Function.Injective (AffineGroup.map f) := by
@@ -133,6 +156,25 @@ theorem AffineGroup.map_injective {F E : Type*} [Ring F] [Ring E] {f : F →+* E
 theorem AffineGroup.map_smul {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (g : AffineGroup F)
     (x : F) : AffineGroup.map f g • f x = f (g • x) := by
   simp [AffineGroup.smul_def]
+
+/-- An affine map multiplies differences by its linear part: `g • x - g • y = a (x - y)`. -/
+theorem AffineGroup.smul_sub_smul {F : Type*} [Ring F] (g : AffineGroup F) (x y : F) :
+    g • x - g • y = (g.right : F) * (x - y) := by
+  rw [AffineGroup.smul_def, AffineGroup.smul_def, mul_sub, add_sub_add_left_eq_sub]
+
+/-- An affine map with nontrivial linear part `a` fixes exactly the point `(1 - a)⁻¹ b`. -/
+theorem AffineGroup.smul_eq_self_iff {F : Type*} [DivisionRing F] {g : AffineGroup F}
+    (hg : g.right ≠ 1) {x : F} : g • x = x ↔ x = (1 - (g.right : F))⁻¹ * g.left.toAdd := by
+  have h1 : 1 - (g.right : F) ≠ 0 :=
+    sub_ne_zero.mpr fun h => hg (Units.ext h.symm)
+  rw [AffineGroup.smul_def, eq_inv_mul_iff_mul_eq₀ h1, sub_mul, one_mul, sub_eq_iff_eq_add,
+    eq_comm]
+
+/-- An affine map with nontrivial linear part has exactly one fixed point. -/
+theorem AffineGroup.existsUnique_smul_eq_self {F : Type*} [DivisionRing F] {g : AffineGroup F}
+    (hg : g.right ≠ 1) : ∃! x : F, g • x = x :=
+  ⟨_, (AffineGroup.smul_eq_self_iff hg).mpr rfl,
+    fun _ hx => (AffineGroup.smul_eq_self_iff hg).mp hx⟩
 
 /-- **The conjugation formula, translation part.** Over a commutative ring, conjugating `(b, v)`
 by `(a, u)` gives the translation part `u b + (1 - v) a`. -/

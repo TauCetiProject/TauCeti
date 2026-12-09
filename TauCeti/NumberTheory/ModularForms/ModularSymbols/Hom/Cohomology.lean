@@ -60,6 +60,7 @@ live in `Type` here.
 * `TauCeti.ModularSymbol.toH1_comp_bsymbRes`: `δ ∘ res = 0`.
 * `TauCeti.ModularSymbol.range_bsymbRes_eq_ker_toH1`: exactness of
   `BSymb_Γ(V) → Symb_Γ(V) → H¹(Γ, V)`, the image of `res` is the kernel of `δ`.
+* `TauCeti.ModularSymbol.cuspStabilizer_smul_eq_map_conj`: `Γ_{γ c} = γ Γ_c γ⁻¹`.
 * `TauCeti.ModularSymbol.resNatTrans_app_toH1_eq_zero`: `δ(φ)` vanishes on every cusp stabiliser.
 * `TauCeti.ModularSymbol.mem_range_toH1_iff`: exactness at `H¹(Γ, V)`, a class is in the image of
   `δ` iff it restricts to zero on every cusp stabiliser.
@@ -206,6 +207,14 @@ def cuspStabilizer (Γ : Subgroup SL(2, ℤ)) (c : OnePoint ℚ) : Subgroup Γ :
 theorem mem_cuspStabilizer_iff {c : OnePoint ℚ} {γ : Γ} :
     γ ∈ cuspStabilizer Γ c ↔ mapGL ℚ (γ : SL(2, ℤ)) • c = c :=
   Iff.rfl
+
+/-- The stabiliser of the cusp `γ c` is the conjugate `γ Γ_c γ⁻¹` of the stabiliser of `c`. -/
+theorem cuspStabilizer_smul_eq_map_conj (γ : Γ) (c : OnePoint ℚ) :
+    cuspStabilizer Γ (mapGL ℚ (γ : SL(2, ℤ)) • c) =
+      (cuspStabilizer Γ c).map (MulAut.conj γ).toMonoidHom := by
+  ext η
+  rw [Subgroup.mem_map_equiv]
+  simp [mul_smul, inv_smul_eq_iff]
 
 variable {ρ : Representation R Γ V}
 

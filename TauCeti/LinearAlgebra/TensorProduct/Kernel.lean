@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
@@ -39,9 +40,13 @@ where flatness of the cokernel is its torsion-freeness.
   intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
+* `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
+  commutes with preimages of submodules under linear maps.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
   the kernel of a surjection is finite if the extended source is finite and the extended target is
   finitely presented.
+* `LinearMap.finite_ker_baseChange`: over a field, the kernel of a scalar-extended linear map from
+  a finite-dimensional space is finitely generated over any coefficient algebra.
 
 ## References
 
@@ -105,6 +110,16 @@ theorem finite_tensorProduct_ker {S : Type*} [Ring S] [Algebra R S] [Module.Flat
   have : Module.Finite S ((ker f).baseChange S) := Module.Finite.iff_fg.mpr hfg
   exact Module.Finite.equiv (Submodule.toBaseChange.toLinearEquiv S (ker f)).symm
 
+/-- Over a field, the kernel of a scalar-extended linear map from a finite-dimensional space is
+finitely generated over any coefficient algebra. -/
+theorem finite_ker_baseChange {F A M N : Type*} [Field F] [Ring A] [Algebra F A]
+    [AddCommGroup M] [Module F M] [Module.Finite F M] [AddCommGroup N] [Module F N]
+    (f : M →ₗ[F] N) : Module.Finite A (ker (f.baseChange A)) := by
+  let _ : Module.Free F (N ⧸ range f) := Module.Free.of_divisionRing F _
+  let _ : Module.Flat F (N ⧸ range f) := Module.Flat.of_free
+  rw [ker_baseChange_of_flat_quotient_range A f, Submodule.baseChange]
+  exact Module.Finite.range ((ker f).subtype.baseChange A)
+
 end LinearMap
 
 namespace Submodule
@@ -129,5 +144,16 @@ theorem baseChange_inf_of_flat [Module.Flat R A] :
     (M₁ ⊓ M₂).baseChange A = M₁.baseChange A ⊓ M₂.baseChange A := by
   rw [← ker_baseChange_mkQ_prod_mkQ, LinearMap.ker_baseChange_of_flat, LinearMap.ker_prod,
     ker_mkQ, ker_mkQ]
+
+/-- Flat base change commutes with the preimage of a submodule under a linear map. -/
+@[simp]
+theorem baseChange_comap_of_flat {N : Type*} [AddCommGroup N] [Module R N] [Module.Flat R A]
+    (Q : Submodule R N) (f : M →ₗ[R] N) :
+    (Q.comap f).baseChange A = (Q.baseChange A).comap (f.baseChange A) := by
+  -- A preimage is the kernel of the composite with the quotient map.
+  have hQ : LinearMap.ker (Q.mkQ.baseChange A) = Q.baseChange A := by
+    rw [LinearMap.ker_baseChange_of_surjective A _ Q.mkQ_surjective, ker_mkQ]
+  rw [← hQ, ← LinearMap.ker_comp, ← LinearMap.baseChange_comp, LinearMap.ker_baseChange_of_flat,
+    LinearMap.ker_comp, ker_mkQ]
 
 end Submodule

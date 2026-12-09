@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.MeasureTheory.Group.OrbitCutoff.Correlation
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+import TauCeti.MeasureTheory.Group.OrbitCutoff.TranslatedCutoff
 import TauCeti.MeasureTheory.Measure.WithDensity.Fibre
 
 /-!
-# Translated-cutoff correlations for the Bessel identity block
+# Translated-cutoff correlations of functions with a common phase
 
-An abstract product unfolding computes the sum of translated-cutoff correlations of two
-functions with a common unit phase as the fibre mass times their quotient Gram entry.
-For the intended Bessel identity-block application, the phase is trivial on the class
-lattice, the fibre mass is its covolume in the unipotent direction, and orthonormality
-specializes the Gram entry to a Kronecker delta.
+Under a product unfolding with constant cutoff fibre mass, the translated-cutoff
+correlations of two functions with a common unit phase sum to the fibre mass times
+their Gram entry. The phase cancels along the fibres and is trivial on the counting subgroup.
 
-The amplitude normalization is that of `New.Filling.amplitudeSum_besselS_one_eq_ite` in
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/AmplitudeSums.lean).
+This is the analytic unfolding step toward `New.Filling.amplitudeSum_besselS_one_eq_ite` in
+[lsernau/grh-lean][short-proof].
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/AmplitudeSums.lean
 -/
 
 public section
@@ -27,7 +28,7 @@ public section
 open MeasureTheory Measure
 open scoped ENNReal NNReal
 
-namespace TauCeti.Bessel
+namespace MeasureTheory.MeasurePreserving
 
 /-- Under a product unfolding of `μ` from `m × ν`, suppose the counting cutoff `β` for `Γ`
 has constant fibre mass `c` along the `H`-action. For two functions `u` and `v` with the same
@@ -68,8 +69,12 @@ theorem hasSum_integral_mul_star_inv_smul {H X : Type*} [Group H] [MeasurableSpa
   have hlattice (g : Γ) (x : X) : v (g⁻¹ • x) = v x := by
     simpa only [Subgroup.smul_def, hχ _ (g⁻¹).property, Circle.coe_one, one_mul] using
       hv (g⁻¹ : Γ) x
-  have : MeasurableConstSMul Γ X := ⟨fun g ↦
-    hunfold.measurable.comp (measurable_id.prodMk (measurable_const (a := (g : H))))⟩
+  -- The unfolding is the action map with its arguments swapped. Mathlib then supplies
+  -- the measurability of constant translations by elements of the subgroup.
+  have : MeasurableSMul₂ H X := by
+    refine ⟨?_⟩
+    unfold Function.uncurry
+    exact hunfold.measurable.comp measurable_swap
   simpa only [hlattice, F, hFval] using hβ.hasSum_integral_mul_inv_smul hFint
 
-end TauCeti.Bessel
+end MeasureTheory.MeasurePreserving

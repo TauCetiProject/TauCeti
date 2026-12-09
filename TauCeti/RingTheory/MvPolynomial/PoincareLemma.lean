@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Rat
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -34,8 +35,6 @@ up to constants follows from `MvPolynomial.pderiv.ext` (in `TauCeti.Algebra.MvPo
 
 ## Main results
 
-* `MvPolynomial.homogeneousComponent_pderiv`: partial differentiation lowers homogeneous
-  components by one degree.
 * `MvPolynomial.pderiv_sum_X_mul_of_isHomogeneous`: if `Pⱼ` is homogeneous of degree `d` and
   `∂ⱼ Pᵢ = ∂ᵢ Pⱼ` for all `i`, then `∂ⱼ (∑ᵢ Xᵢ Pᵢ) = (d + 1) Pⱼ`.
 * `MvPolynomial.exists_isHomogeneous_pderiv_eq`: homogeneous polynomial Poincaré lemma over a
@@ -64,14 +63,6 @@ open Finset
 section CommSemiring
 
 variable {R σ : Type*} [CommSemiring R]
-
-/-- The degree-`d` homogeneous component of a partial derivative is the partial derivative of the
-degree-`d + 1` homogeneous component. -/
-theorem homogeneousComponent_pderiv (d : ℕ) (i : σ) (φ : MvPolynomial σ R) :
-    homogeneousComponent d (pderiv i φ) = pderiv i (homogeneousComponent (d + 1) φ) := by
-  ext m
-  simp only [coeff_homogeneousComponent, coeff_pderiv, map_add, Finsupp.degree_single,
-    Nat.add_right_cancel_iff, ite_mul, zero_mul]
 
 /-- If `Pⱼ` is homogeneous of degree `d` and `∂ⱼ Pᵢ = ∂ᵢ Pⱼ` for all `i`, then
 `∂ⱼ (∑ᵢ Xᵢ Pᵢ) = (d + 1) Pⱼ`. -/

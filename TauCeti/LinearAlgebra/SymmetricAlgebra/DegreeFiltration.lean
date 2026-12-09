@@ -31,6 +31,8 @@ equivalence does so in both directions (`TauCeti.SymmetricAlgebra.map_mem_wordFi
   most `k` exactly when its homogeneous components above `k` vanish.
 * `TauCeti.SymmetricAlgebra.disjoint_homogeneousSubmodule_wordFiltrationPrevious`: the homogeneous
   elements of degree `n` meet the elements of degree below `n` only in zero.
+* `TauCeti.SymmetricAlgebra.coe_decompose_eq_of_sub_mem_wordFiltrationPrevious`: an element equal
+  to a homogeneous `p` of degree `n` up to lower degree has degree-`n` component `p`.
 * `TauCeti.SymmetricAlgebra.map_mem_wordFiltration`,
   `TauCeti.SymmetricAlgebra.map_mem_wordFiltration_iff`: induced maps preserve degrees.
 -/
@@ -109,5 +111,28 @@ theorem map_mem_wordFiltration_iff (e : M ≃ₗ[R] N) {n : ℕ} {p : _root_.Sym
   simpa [← AlgHom.comp_apply, _root_.SymmetricAlgebra.map_comp_map] using this
 
 end Map
+
+section Ring
+
+variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- **The leading term of an element is read off from its degree-`n` component**: if `x` agrees with
+the homogeneous element `p` of degree `n` up to degree below `n`, then the degree-`n` homogeneous
+component of `x` is `p`. -/
+theorem coe_decompose_eq_of_sub_mem_wordFiltrationPrevious {n : ℕ}
+    {x p : _root_.SymmetricAlgebra R M} (hp : p ∈ homogeneousSubmodule R M n)
+    (hx : x - p ∈ wordFiltrationPrevious (_root_.SymmetricAlgebra.ι R M) n) :
+    (DirectSum.decompose (homogeneousSubmodule R M) x n : _root_.SymmetricAlgebra R M) = p := by
+  cases n with
+  | zero =>
+      rw [wordFiltrationPrevious_zero, Submodule.mem_bot, sub_eq_zero] at hx
+      rw [hx, DirectSum.decompose_of_mem_same _ hp]
+  | succ k =>
+      rw [wordFiltrationPrevious_succ] at hx
+      have h := coe_decompose_eq_zero_of_mem_wordFiltration (Nat.lt_succ_self k) hx
+      rwa [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+        DirectSum.decompose_of_mem_same _ hp, sub_eq_zero] at h
+
+end Ring
 
 end TauCeti.SymmetricAlgebra

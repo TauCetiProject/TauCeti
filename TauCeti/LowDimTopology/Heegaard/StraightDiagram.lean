@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.Topology.Instances.AddCircle.Real
+public import TauCeti.LowDimTopology.Heegaard.CurveSystem
 public import TauCeti.Topology.Instances.AddCircle.StraightCircle
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.Data.ZMod.IntCast
@@ -51,14 +52,14 @@ These are statements about classes in `ℤ² / ⟨u, v⟩` only. Informally, thr
 of `ℤ² / ⟨u, v⟩` with `H₁` of the represented manifold and Ozsváth and Szabó's correspondence
 between `ε` and spin^c structures, they say that distinct generators lie in distinct spin^c
 structures, so that no Whitney disc joins two of them, and that each spin^c structure carries
-exactly one generator; neither the identification nor the correspondence is formalized here.
+exactly one generator; the correspondence is not formalized here.
 
 These are the geometric counterparts, for these diagrams, of the statements about the incidence
 data `TauCeti.HeegaardRegionSystem.lensSpace` proved in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram`; the two diagrams are compared in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.StraightDiagram`. The identification of `ℤ² / ⟨u, v⟩`
-with the first homology of the represented three-manifold, by the Mayer–Vietoris sequence, is not
-formalized here.
+with the first homology of the represented three-manifold, by the Mayer–Vietoris sequence, is made
+for `u = (1, 0)` and `v = (q, p)` in `TauCeti.LowDimTopology.Heegaard.DehnFilling.Diagram`.
 
 For the lens space diagram, `u = (1, 0)` and `v = (q, p)` with `p ≠ 0` coprime to `q`,
 `ℤ² / ⟨u, v⟩` is `ℤ/p` through the second coordinate (`TauCeti.lensQuotientEquiv`). The
@@ -73,6 +74,12 @@ moving it by `1 / p` along `β` reaches `x_{j + q}`, with no intersection point 
 worked out at the end: in the second, the generator `y = [(1/3, 0)]` has
 `ε(0, y) = 2` and `ε(y, 0) = 1` in `ℤ/3` (`TauCeti.lensQuotientEquiv_straightDiagramEpsilon_three`).
 
+The two straight circles, parametrized by `TauCeti.straightCircleHom`, also form a system of circles
+`TauCeti.straightCurveSystem` in the sense of `TauCeti.LowDimTopology.Heegaard.CurveSystem`, from
+which the intersection data of the diagram are extracted; its generators are counted by the same
+determinant (`TauCeti.card_generator_straightCurveSystem`), so the two examples have one and three
+generators.
+
 ## Main definitions
 
 * `TauCeti.straightDiagramGenerators`: the intersection points of the straight circles.
@@ -80,6 +87,7 @@ worked out at the end: in the second, the generator `y = [(1/3, 0)]` has
 * `TauCeti.lensQuotientEquiv`: `ℤ² / ⟨(1, 0), (q, p)⟩ ≃ ℤ/p`.
 * `TauCeti.lensSpaceTorusPoint`, `TauCeti.lensSpaceTorusPointEquiv`: the intersection points
   `x_j = [(j / p, 0)]` of the lens space diagram.
+* `TauCeti.straightCurveSystem`: the straight circles as a system of circles.
 
 ## Main results
 
@@ -91,6 +99,8 @@ worked out at the end: in the second, the generator `y = [(1/3, 0)]` has
   is additive and sorts the generators bijectively into the classes of `ℤ² / ⟨u, v⟩`.
 * `TauCeti.lensQuotientEquiv_straightDiagramEpsilon_lensSpaceTorusPointEquiv`: in the lens space
   diagram, `ε(x_a, x_b) = -q⁻¹ (b - a)` in `ℤ/p`.
+* `TauCeti.card_generator_straightCurveSystem`: the intersection data extracted from the straight
+  circles have `|u₀ v₁ - u₁ v₀|` generators.
 
 ## References
 
@@ -464,5 +474,81 @@ theorem lensQuotientEquiv_straightDiagramEpsilon_three
   simp only [Matrix.cons_val_one, Matrix.cons_val_zero, Pi.neg_apply, Int.cast_neg, Int.cast_one,
     neg_neg]
   decide
+
+/-! ### The straight diagram as a system of circles -/
+
+section CurveSystem
+
+variable {u v}
+
+/-- The generators of the straight diagram are the common points of the two straight circles. -/
+theorem coe_straightDiagramGenerators :
+    (straightDiagramGenerators u v : Set (UnitAddTorus (Fin 2))) =
+      Set.range (straightCircleHom UnitAddCircle u) ∩
+        Set.range (straightCircleHom UnitAddCircle v) := by
+  ext x
+  simp only [SetLike.mem_coe, mem_straightDiagramGenerators_iff, Set.mem_inter_iff,
+    Set.mem_range]
+
+/-- The genus-one diagram on `T²` whose attaching circles are the straight circles of primitive,
+non-parallel directions `u` and `v`, parametrized by `TauCeti.straightCircleHom`, as a system of
+circles. Its intersection data are extracted by
+`TauCeti.HeegaardCurveSystem.toHeegaardIntersectionSystem`. -/
+def straightCurveSystem (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) :
+    HeegaardCurveSystem 1 UnitAddCircle (UnitAddTorus (Fin 2)) where
+  alpha := ⟨fun _ => straightCircleHom UnitAddCircle u, fun _ => straightCircleHom_injective hu,
+    Subsingleton.pairwise⟩
+  beta := ⟨fun _ => straightCircleHom UnitAddCircle v, fun _ => straightCircleHom_injective hv,
+    Subsingleton.pairwise⟩
+  finite_inter _ _ := by
+    rw [← coe_straightDiagramGenerators]
+    have : Finite (straightDiagramGenerators u v) := Nat.finite_of_card_ne_zero <| by
+      rw [natCard_straightDiagramGenerators hu hv]
+      exact Int.natAbs_ne_zero.2 hdet
+    exact Set.toFinite _
+
+/-- The `α`-circle of `TauCeti.straightCurveSystem` is the straight circle of direction `u`. -/
+@[simp]
+theorem straightCurveSystem_alpha_curve (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) (i : Fin 1) :
+    (straightCurveSystem hu hv hdet).alpha.curve i = straightCircleHom UnitAddCircle u :=
+  (rfl)
+
+/-- The `β`-circle of `TauCeti.straightCurveSystem` is the straight circle of direction `v`. -/
+@[simp]
+theorem straightCurveSystem_beta_curve (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) (j : Fin 1) :
+    (straightCurveSystem hu hv hdet).beta.curve j = straightCircleHom UnitAddCircle v :=
+  (rfl)
+
+/-- **The straight diagram has `|u₀ v₁ - u₁ v₀|` generators**, counted through the intersection
+data extracted from its circles. -/
+theorem card_generator_straightCurveSystem (hu : IsCoprime (u 0) (u 1))
+    (hv : IsCoprime (v 0) (v 1)) (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) :
+    Fintype.card (straightCurveSystem hu hv hdet).toHeegaardIntersectionSystem.Generator =
+      (u 0 * v 1 - u 1 * v 0).natAbs := by
+  rw [HeegaardCurveSystem.card_generator, Matrix.permanent_unique, Matrix.of_apply]
+  simp only [straightCurveSystem_alpha_curve, straightCurveSystem_beta_curve]
+  rw [← coe_straightDiagramGenerators, SetLike.coe_sort_coe,
+    natCard_straightDiagramGenerators hu hv]
+
+/-- The diagram of `S³` drawn with straight circles of directions `(1, 0)` and `(0, 1)` has a single
+generator. -/
+theorem card_generator_straightCurveSystem_sphere :
+    Fintype.card (straightCurveSystem (u := ![1, 0]) (v := ![0, 1]) (by simp [isCoprime_one_left])
+      (by simp [isCoprime_one_right]) (by simp)).toHeegaardIntersectionSystem.Generator = 1 := by
+  rw [card_generator_straightCurveSystem]
+  simp
+
+/-- The diagram of `L(3, 1)` drawn with straight circles of directions `(1, 0)` and `(1, 3)` has
+three generators. -/
+theorem card_generator_straightCurveSystem_three :
+    Fintype.card (straightCurveSystem (u := ![1, 0]) (v := ![1, 3]) (by simp [isCoprime_one_left])
+      (by simp [isCoprime_one_left]) (by simp)).toHeegaardIntersectionSystem.Generator = 3 := by
+  rw [card_generator_straightCurveSystem]
+  simp
+
+end CurveSystem
 
 end TauCeti

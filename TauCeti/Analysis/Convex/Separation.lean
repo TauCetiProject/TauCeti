@@ -34,7 +34,10 @@ In finite dimension, every point `x ∉ interior C` outside the interior of a no
 supporting hyperplane (Rockafellar's Theorem 11.6). When `interior C` is nonempty this comes from
 separating `x` from `interior C`, and when `interior C` is empty `affineSpan ℝ C` is a proper
 closed affine subspace whose orthogonal complement supplies a nonzero normal, along which every
-point of `closure C` has the same height.
+point of `closure C` has the same height. The same holds with a nonzero continuous linear
+functional in place of a nonzero normal in any finite-dimensional real Hausdorff topological
+vector space (`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean
+model.
 
 A point `x` outside the intrinsic interior of a nonempty convex set `C` even admits a
 *nontrivial* such hyperplane, one that does not contain `C`: it separates `{x}` and `C` properly
@@ -64,6 +67,13 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   `c ∈ C`.
 * `Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`: the same with a
   continuous linear functional, in a finite-dimensional real Hausdorff topological vector space.
+* `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
+  interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
+  space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
+* `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub`: finitely many points of a
+  set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
+  convex hull of `A` uniformly: in every direction `η` one of them lies at height at least
+  `κ * ‖η‖` above `t`, for a fixed `κ > 0`.
 
 ## References
 
@@ -71,6 +81,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   and 11.6.
 * J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
+
+`TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub` is adapted from
+`CKSD/Inference/ExponentialFamilyMLE.lean` in the lean-CKSD project,
+https://github.com/bjbraams/lean-CKSD.
 -/
 
 public section
@@ -214,3 +228,85 @@ theorem Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInte
   refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun c' hc' => ?_, c, hc, ?_⟩
   · simpa [real_inner_comm] using hle _ (mem_image_of_mem e hc')
   · simpa [real_inner_comm] using hlt
+
+/-- **A hyperplane through a point off the interior, by a continuous linear functional.** At a
+point `x` outside the interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff
+topological vector space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all
+`c ∈ C`. -/
+theorem Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior {V : Type*}
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V] {C : Set V}
+    (hC : Convex ℝ C) (hCne : C.Nonempty) {x : V} (hxi : x ∉ interior C) :
+    ∃ l : StrongDual ℝ V, l ≠ 0 ∧ ∀ c ∈ C, l c ≤ l x := by
+  -- transport `C` to a Euclidean space and pull back the inner-product normal
+  let e : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  have hxi' : e x ∉ interior (e '' C) := by
+    rw [← e.coe_toHomeomorph, ← e.toHomeomorph.image_interior]
+    rintro ⟨z, hz, hze⟩
+    exact hxi (e.injective hze ▸ hz)
+  obtain ⟨y, hy0, hle⟩ :=
+    (hC.linear_image e.toLinearMap).exists_ne_zero_forall_closure_inner_sub_nonpos
+      (hCne.image e) hxi'
+  refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun hl => hy0 ?_, fun c hc => ?_⟩
+  · simpa using congrArg (fun l : StrongDual ℝ V => l (e.symm y)) hl
+  · have := hle _ (subset_closure (mem_image_of_mem e hc))
+    simp only [inner_sub_left, sub_nonpos] at this
+    simpa [real_inner_comm] using this
+
+/-- **Finitely many points of a set surround an interior point of its convex hull.** If `t` lies
+in the interior of the convex hull of a set `A` in a finite-dimensional real inner product space,
+then there are a finite set `F ⊆ A` and `κ > 0` such that in every direction `η` some `y ∈ F` lies
+at height at least `κ * ‖η‖` above `t`, that is `κ * ‖η‖ ≤ ⟪η, y - t⟫`. -/
+theorem TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Set E} {t : E}
+    (ht : t ∈ interior (convexHull ℝ A)) :
+    ∃ F : Finset E, ↑F ⊆ A ∧ ∃ κ > 0, ∀ η : E, ∃ y ∈ F, κ * ‖η‖ ≤ ⟪η, y - t⟫ := by
+  classical
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 ht)
+  set d := Module.finrank ℝ E
+  let b := stdOrthonormalBasis ℝ E
+  -- `t` and the points `t ± (ε / 2) • b i` lie in the convex hull of `A`
+  let z : Option (Fin d × Bool) → E := fun p ↦ p.elim t fun q ↦
+    t + ((if q.2 then 1 else -1) * (ε / 2)) • b q.1
+  have hz (p : Option (Fin d × Bool)) : z p ∈ convexHull ℝ A := by
+    rcases p with _ | ⟨i, s⟩
+    · exact interior_subset ht
+    refine hball ?_
+    rw [Metric.mem_ball, dist_eq_norm]
+    cases s <;> simp [z, norm_smul, b.orthonormal.1 i, abs_of_pos hε, hε]
+  have hG (p : Option (Fin d × Bool)) :
+      ∃ G : Finset E, ↑G ⊆ A ∧ z p ∈ convexHull ℝ (G : Set E) := by
+    simpa [convexHull_eq_union_convexHull_finite_subsets A] using hz p
+  choose G hGA hzG using hG
+  refine ⟨Finset.univ.biUnion G, by simpa using hGA, ε / 2 / (d + 1), by positivity, fun η ↦ ?_⟩
+  -- in direction `η`, each `z p` is at most as high as some point of `F`
+  have hgo (p : Option (Fin d × Bool)) :
+      ∃ y ∈ Finset.univ.biUnion G, ⟪η, z p - t⟫ ≤ ⟪η, y - t⟫ := by
+    obtain ⟨y, hy, hle⟩ := ((innerSL ℝ η).toLinearMap.convexOn convex_univ)
+      |>.exists_ge_of_mem_convexHull (subset_univ _) (hzG p)
+    refine ⟨y, Finset.mem_biUnion.2 ⟨p, Finset.mem_univ _, hy⟩, ?_⟩
+    simpa [inner_sub_right] using hle
+  have hnorm : ‖η‖ ≤ ∑ i, |⟪b i, η⟫| := by
+    conv_lhs => rw [← b.sum_repr' η]
+    refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_eq_abs]
+  rcases isEmpty_or_nonempty (Fin d) with hd | hd
+  · obtain ⟨y, hy, hle⟩ := hgo none
+    refine ⟨y, hy, ?_⟩
+    simpa [z, le_antisymm (by simpa using hnorm) (norm_nonneg η)] using hle
+  obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ (fun i ↦ |⟪b i, η⟫|)
+    Finset.univ_nonempty
+  have hsum : ‖η‖ ≤ (d + 1) * |⟪b j, η⟫| := by
+    have h := hnorm.trans (Finset.sum_le_card_nsmul _ _ _ fun i hi ↦ hj i hi)
+    simp only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+    nlinarith [abs_nonneg ⟪b j, η⟫]
+  obtain ⟨y, hy, hle⟩ := hgo (some (j, decide (0 ≤ ⟪b j, η⟫)))
+  refine ⟨y, hy, le_trans ?_ hle⟩
+  have hzt : ⟪η, z (some (j, decide (0 ≤ ⟪b j, η⟫))) - t⟫ = ε / 2 * |⟪b j, η⟫| := by
+    simp only [z, Option.elim_some, add_sub_cancel_left, inner_smul_right, real_inner_comm η]
+    rcases le_or_gt 0 ⟪η, b j⟫ with h | h
+    · simp [h, abs_of_nonneg h]
+    · simp [h.not_ge, abs_of_neg h]
+  rw [hzt, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  nlinarith

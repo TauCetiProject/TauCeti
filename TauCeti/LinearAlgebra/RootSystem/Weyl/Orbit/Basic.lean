@@ -111,6 +111,17 @@ theorem _root_.RootPairing.reflectionPerm_reflectionPerm_of_pairing_eq_neg_one {
     map_smul, RootPairing.pairing_same, hji]
   module
 
+/-- If `⟨αⱼ, αᵢ∨⟩ = -1`, the reflection of `αⱼ` in `αᵢ` is `αⱼ + αᵢ`. -/
+theorem _root_.RootPairing.root_reflectionPerm_of_pairing_eq_neg_one {i j : ι}
+    (h : P.pairing j i = -1) : P.root (P.reflectionPerm i j) = P.root j + P.root i := by
+  simp [RootPairing.reflection_apply_root, h, sub_eq_add_neg]
+
+/-- If `⟨αᵢ, αⱼ∨⟩ = -1`, the coroot of `sᵢ αⱼ` is `αⱼ∨ + αᵢ∨`. -/
+theorem _root_.RootPairing.coroot'_reflectionPerm_of_pairing_eq_neg_one {i j : ι}
+    (h : P.pairing i j = -1) : P.coroot' (P.reflectionPerm i j) = P.coroot' j + P.coroot' i := by
+  ext x
+  simp [RootPairing.coreflection_apply_coroot, h, sub_eq_add_neg]
+
 /-- **In a simply laced irreducible root system the Weyl group is transitive on the roots.** Stated
 on root indices: any root index `i` is carried to any other `j` by some Weyl-group element.
 
