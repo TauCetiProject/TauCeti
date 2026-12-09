@@ -97,6 +97,9 @@ section SMul
 
 variable [SMul 𝕜 M] [SMul 𝕜 N] {s t : Set M}
 
+theorem _root_.SubMulAction.isConic (p : SubMulAction 𝕜 M) : IsConic 𝕜 (p : Set M) :=
+  fun c _ _ hx ↦ p.smul_mem c hx
+
 variable (𝕜 M) in
 @[simp]
 theorem isConic_univ : IsConic 𝕜 (univ : Set M) :=
@@ -231,9 +234,6 @@ variable [Semiring 𝕜] [PartialOrder 𝕜]
 theorem _root_.ConvexCone.isConic [AddCommMonoid M] [SMul 𝕜 M] (C : ConvexCone 𝕜 M) :
     IsConic 𝕜 (C : Set M) :=
   fun _ hc _ hx ↦ C.smul_mem hc hx
-
-theorem _root_.SubMulAction.isConic [SMul 𝕜 M] (p : SubMulAction 𝕜 M) : IsConic 𝕜 (p : Set M) :=
-  fun c _ _ hx ↦ p.smul_mem c hx
 
 theorem _root_.Submodule.isConic [AddCommMonoid M] [Module 𝕜 M] (p : Submodule 𝕜 M) :
     IsConic 𝕜 (p : Set M) :=
