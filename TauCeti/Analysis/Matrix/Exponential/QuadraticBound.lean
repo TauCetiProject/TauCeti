@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
@@ -81,13 +80,9 @@ Euclidean operator norm. -/
 theorem IsHermitian.norm_exp_le {A : Matrix n n 𝕜} (hA : A.IsHermitian) {r : ℝ}
     (hr : ∀ x ∈ spectrum ℝ A, x ≤ r) : ‖NormedSpace.exp A‖ ≤ Real.exp r := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hsp : spectrum ℝ (NormedSpace.exp A) = Real.exp '' spectrum ℝ A := by
-    rw [← CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint, cfc_map_spectrum Real.exp A]
-  rw [hA.exp.l2_opNorm_eq_norm_eigenvalues, pi_norm_le_iff_of_nonneg (Real.exp_pos r).le]
-  intro i
-  obtain ⟨x, hx, hxi⟩ := hsp.subset
-    (hA.exp.spectrum_real_eq_range_eigenvalues ▸ Set.mem_range_self i)
-  rw [← hxi, Real.norm_of_nonneg (Real.exp_pos x).le]
+  rw [← CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint]
+  refine norm_cfc_le (Real.exp_pos r).le fun x hx ↦ ?_
+  rw [Real.norm_of_nonneg (Real.exp_pos x).le]
   exact Real.exp_le_exp.2 (hr x hx)
 
 end Matrix

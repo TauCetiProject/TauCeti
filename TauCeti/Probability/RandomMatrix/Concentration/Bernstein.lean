@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Ord
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.QuadraticBound
 import TauCeti.Analysis.Matrix.Exponential.Trace
-import TauCeti.MeasureTheory.Integral.Bochner.Matrix
+import TauCeti.Probability.RandomMatrix.Integrability
 
 /-!
 # The matrix Bernstein inequality
@@ -40,20 +40,16 @@ As in the master tail bound, `λ_max(Y) ≥ t` is written as the existence of an
 
 ## Main results
 
-* `TauCeti.Probability.integral_mul_self_nonneg`: `E X²` is positive semidefinite.
-* `TauCeti.Probability.integrable_of_integrable_mul_self`,
-  `TauCeti.Probability.integrable_exp_smul_of_spectrum_le`: integrability of `X` from that of
-  `X²`, and of `exp (θ X)` for eigenvalues bounded above.
-* `TauCeti.Probability.integral_exp_smul_le_one_add_smul`,
-  `TauCeti.Probability.cfc_log_integral_exp_smul_le_smul`: the Bernstein bounds on the matrix
-  moment and cumulant generating functions.
+* `MeasureTheory.AEStronglyMeasurable.integral_exp_smul_le_one_add_smul`,
+  `MeasureTheory.AEStronglyMeasurable.cfc_log_integral_exp_smul_le_smul`: the Bernstein bounds on
+  the matrix moment and cumulant generating functions.
 * `ProbabilityTheory.iIndepFun.measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero`:
   the tail bound for the largest eigenvalue in Laplace-transform form, for every admissible `θ`.
 * `ProbabilityTheory.iIndepFun.measureReal_exists_le_mem_spectrum_sum_le_bernstein`: the matrix
   Bernstein inequality for the largest eigenvalue.
 * `ProbabilityTheory.iIndepFun.measureReal_le_norm_sum_le_bernstein`: the Hermitian matrix
   Bernstein inequality for the operator norm.
-* `TauCeti.Probability.matrix_bernstein`: the same for finitely many everywhere bounded
+* `MeasureTheory.Measure.matrix_bernstein`: the same for finitely many everywhere bounded
   measurable matrices, with entrywise expectations.
 
 ## References
@@ -71,43 +67,9 @@ open scoped ComplexOrder MatrixOrder ENNReal Matrix.Norms.L2Operator
 
 variable {Ω ι n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype n] [DecidableEq n]
 
-namespace TauCeti.Probability
+namespace MeasureTheory.AEStronglyMeasurable
 
 variable {X : Ω → Matrix n n ℂ}
-
-/-- A random Hermitian matrix with integrable square is integrable. -/
-theorem integrable_of_integrable_mul_self [IsFiniteMeasure μ] (hXm : AEStronglyMeasurable X μ)
-    (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) (hX2 : Integrable (fun ω ↦ X ω * X ω) μ) :
-    Integrable X μ := by
-  refine ((integrable_const (1 : ℝ)).add hX2.norm).mono' hXm ?_
-  filter_upwards [hX] with ω hω
-  have h := hω.isSelfAdjoint.norm_mul_self
-  simp only [Pi.add_apply]
-  nlinarith [norm_nonneg (X ω)]
-
-/-- The second moment `E X²` of a random Hermitian matrix is positive semidefinite. -/
-theorem integral_mul_self_nonneg (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) :
-    0 ≤ ∫ ω, X ω * X ω ∂μ := by
-  refine integral_nonneg_of_ae (hX.mono fun ω hω ↦ ?_)
-  have h := Matrix.posSemidef_conjTranspose_mul_self (X ω)
-  rw [hω.eq] at h
-  exact Matrix.nonneg_iff_posSemidef.2 h
-
-/-- A random Hermitian matrix `X` with eigenvalues at most `b` almost surely has an integrable
-exponential `exp (θ X)` for every `0 ≤ θ`, under a finite measure: `‖exp (θ X)‖ ≤ e^{θ b}`. -/
-theorem integrable_exp_smul_of_spectrum_le [IsFiniteMeasure μ] (hXm : AEStronglyMeasurable X μ)
-    (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) {b θ : ℝ}
-    (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hθ : 0 ≤ θ) :
-    Integrable (fun ω ↦ NormedSpace.exp (θ • X ω)) μ := by
-  let +nondep : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℝ _
-  refine (integrable_const (Real.exp (θ * b))).mono'
-    ((NormedSpace.exp_continuous.comp (continuous_const_smul θ)).comp_aestronglyMeasurable hXm) ?_
-  filter_upwards [hX, hXb] with ω hω hωb
-  have hsa : IsSelfAdjoint (θ • X ω) := (IsSelfAdjoint.all θ).smul hω.isSelfAdjoint
-  refine (Matrix.isHermitian_iff_isSelfAdjoint.2 hsa).norm_exp_le
-    ((le_algebraMap_iff_spectrum_le hsa).1 ?_)
-  rw [Algebra.algebraMap_eq_smul_one, mul_smul, ← Algebra.algebraMap_eq_smul_one]
-  exact smul_le_smul_of_nonneg_left (le_algebraMap_of_spectrum_le hωb hω.isSelfAdjoint) hθ
 
 /-- **The Bernstein moment generating function bound** (Tropp 2012, Lemma 6.7). For a random
 Hermitian matrix `X` with mean zero, integrable square and eigenvalues at most `b` almost surely,
@@ -167,7 +129,7 @@ theorem cfc_log_integral_exp_smul_le_smul [IsProbabilityMeasure μ] (hXm : AEStr
           hB.one_add_le_exp) (hpos.of_le hone)
     _ = _ := hB.cfc_log_exp
 
-end TauCeti.Probability
+end MeasureTheory.AEStronglyMeasurable
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -193,8 +155,8 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iI
   have hle : ∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • X i ω) ∂μ) ≤
       algebraMap ℝ (Matrix n n ℂ) (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2) := by
     rw [Algebra.algebraMap_eq_smul_one, mul_smul]
-    refine (Finset.sum_le_sum fun i _ ↦ TauCeti.Probability.cfc_log_integral_exp_smul_le_smul
-      (hXs i) (hX i) (hX2 i) (hmean i) (hXb i) hb hθ.le hθb).trans ?_
+    refine (Finset.sum_le_sum fun i _ ↦ (hXs i).cfc_log_integral_exp_smul_le_smul
+      (hX i) (hX2 i) (hmean i) (hXb i) hb hθ.le hθb).trans ?_
     rw [← Finset.smul_sum]
     exact smul_le_smul_of_nonneg_left hσ hk
   have hsa : (∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • X i ω) ∂μ)).IsHermitian :=
@@ -211,7 +173,7 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iI
     ring
   rw [hexp, ← htr]
   exact (hind.measureReal_exists_le_mem_spectrum_sum_le hXm hX hθ (fun i ↦
-    TauCeti.Probability.integrable_exp_smul_of_spectrum_le (hXs i) (hX i) (hXb i) hθ.le)
+    (hXs i).integrable_exp_smul_of_spectrum_le (hX i) (hXb i) hθ.le)
     s t).trans
     (mul_le_mul_of_nonneg_left (hsa.re_trace_exp_le_of_le hle) (Real.exp_pos _).le)
 
@@ -247,10 +209,11 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_bernstein (hind : iIndepFun X 
     congr 2
     field_simp
     ring
-  rcases (add_nonneg hσ0 (by positivity : 0 ≤ b * t / 3)).eq_or_lt with h0 | hpos
+  have hbt : 0 ≤ b * t / 3 := by positivity
+  rcases (add_nonneg hσ0 hbt).eq_or_lt with h0 | hpos
   · -- Degenerate denominator: the right-hand side is `card n`.
     rw [← h0, mul_zero, div_zero, Real.exp_zero, mul_one]
-    refine (key zero_lt_one (by linarith [show 0 ≤ b * t / 3 by positivity])).trans
+    refine (key zero_lt_one (by linarith)).trans
       (mul_le_of_le_one_right (Nat.cast_nonneg _) (Real.exp_le_one_iff.2 ?_))
     have : 0 < 2 * (1 + b * t / 3) := by positivity
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg t)) this.le
@@ -291,7 +254,7 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
   -- The second moment is at most its norm times the identity.
   have hV : IsSelfAdjoint (∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ) :=
     isSelfAdjoint_sum s fun i _ ↦ IsSelfAdjoint.of_nonneg
-      (TauCeti.Probability.integral_mul_self_nonneg (hX i))
+      (MeasureTheory.integral_mul_self_nonneg (hX i))
   have hσ : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤
       ‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ • (1 : Matrix n n ℂ) := by
     rw [← Algebra.algebraMap_eq_smul_one]
@@ -326,7 +289,7 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
 
 end ProbabilityTheory.iIndepFun
 
-namespace TauCeti.Probability
+namespace MeasureTheory.Measure
 
 /-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.4 applied to `±Xₖ`), with
 entrywise expectations. For independent measurable random Hermitian `d × d` matrices `Xₖ` with
@@ -360,4 +323,4 @@ theorem matrix_bernstein {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsP
   rw [hV, neg_div, div_div, ← neg_div]
   simpa using h
 
-end TauCeti.Probability
+end MeasureTheory.Measure
