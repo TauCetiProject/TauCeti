@@ -22,14 +22,14 @@ adjacent pieces to agree there to order `n - mult i`: their difference is divisi
 `C^(n - 1)`, multiplicity `n + 1` imposes no condition, and multiplicity `0` asks the two pieces to
 coincide.
 
-The main result is the dimension count `n + 1 + ∑ i, mult i` of Schumaker. It comes from an
-explicit parametrization: a spline is determined by its first piece `p`, of degree at most `n`,
-and by the quotients `q i` of its jumps `s (i + 1) - s i` by `(X - x (i + 1)) ^ (n + 1 - mult i)`,
-which have degree less than `mult i`; conversely every such `p` and `q` give the spline whose
-`j`-th piece is `p + ∑_{i < j} (X - x (i + 1)) ^ (n + 1 - mult i) * q i`. For real increasing
-breakpoints this is the representation of a spline by truncated powers. The breakpoints need not
-be distinct or increasing for the count, and the coefficients may lie in any nontrivial
-commutative ring.
+The main result is the dimension count `n + 1 + ∑ i, mult i` of Schumaker, for multiplicities
+`mult i ≤ n + 1`. It comes from an explicit parametrization: a spline is determined by its first
+piece `p`, of degree at most `n`, and by the quotients `q i` of its jumps `s (i + 1) - s i` by
+`(X - x (i + 1)) ^ (n + 1 - mult i)`, which have degree less than `mult i`; conversely every such
+`p` and `q` give the spline whose `j`-th piece is
+`p + ∑_{i < j} (X - x (i + 1)) ^ (n + 1 - mult i) * q i`. For real increasing breakpoints this is
+the representation of a spline by truncated powers. The breakpoints need not be distinct or
+increasing for the count, and the coefficients may lie in any nontrivial commutative ring.
 
 The B-splines of a knot sequence with these multiplicities form another basis of the spline space
 (the Curry–Schoenberg theorem); its proof compares their number with the dimension computed here.
@@ -45,7 +45,8 @@ The B-splines of a knot sequence with these multiplicities form another basis of
 ## Main statements
 
 * `TauCeti.mem_splineSpace`: the membership criterion.
-* `TauCeti.finrank_splineSpace`: the spline space has dimension `n + 1 + ∑ i, mult i`.
+* `TauCeti.finrank_splineSpace`: for `mult i ≤ n + 1`, the spline space has dimension
+  `n + 1 + ∑ i, mult i`.
 
 ## References
 
