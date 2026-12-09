@@ -31,7 +31,10 @@ file computes the double commutator with multiplication by functions,
 so `(1/2!) [[∇*∇, f], f] = -|df|²_g`. When `∇ᵀ` is the Levi-Civita connection, it also proves
 the Leibniz rule `∇*∇(f σ) = f ∇*∇ σ - 2 ∇_{grad f} σ - (Δ f) σ`, where `Δ = div ∘ grad` is
 `TauCeti.Manifold.laplaceBeltrami`. For the canonical flat connection on the trivial line bundle
-this gives `∇*∇ f = -Δ f`.
+this gives `∇*∇ f = -Δ f`. A section whose covariant derivative has rank one,
+`∇_v σ = ⟪B, v⟫ τ` for a vector field `B` and a section `τ`, has
+`∇*∇ σ = -(div B) τ - ∇_B τ`; this computes the rough Laplacian on a line with a unitary frame,
+where the connection is `d + i b` for a real one-form `b`.
 
 The trace is the metric trace `LinearMap.BilinMap.metricTrace` of the vector-valued bilinear map
 `∇²σ`, its contraction against the canonical covariant tensor, so the definition involves no choice
@@ -48,14 +51,16 @@ of basis.
   multiplication by two functions is `-2 ⟪grad f, grad g⟫ σ`.
 * `CovariantDerivative.roughLaplacian_smul`: the Leibniz rule for the rough Laplacian of the
   Levi-Civita second covariant derivative.
+* `CovariantDerivative.roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul`: if
+  `∇σ = ⟪B, ·⟫ ⊗ τ`, then `∇*∇ σ = -(div B) τ - ∇_B τ`.
+* `CovariantDerivative.roughLaplacian_eq_of_apply_eq_inner_smul`: for smooth sections rotated into
+  each other along a vector field `Y`, `∇σ = ⟪Y, ·⟫ τ` and `∇τ = -⟪Y, ·⟫ σ`, the rough Laplacian is
+  `∇*∇ σ = ‖Y‖² σ - (div Y) τ`.
 * `CovariantDerivative.roughLaplacian_trivial`: on the trivial line bundle, `∇*∇ f = -Δ f`.
 * `CovariantDerivative.roughLaplacian_eq_neg_laplaceBeltrami_sub_add`: the rough Laplacian of a
   smooth connection `∇` on the trivial line, `∇*∇ f = -Δ f - 2 ω(grad f) + f ∇*∇ 1` for `ω = ∇ 1`.
 * `CovariantDerivative.roughLaplacian_trivialAddInner`: the rough Laplacian of the connection
   `d + ⟪Y, ·⟫`, `∇*∇ f = -Δ f - 2 df(Y) - (div Y + ‖Y‖²) f`.
-* `CovariantDerivative.roughLaplacian_eq_of_apply_eq_inner_smul`: for smooth sections rotated into
-  each other along a vector field `Y`, `∇σ = ⟪Y, ·⟫ τ` and `∇τ = -⟪Y, ·⟫ σ`, the rough Laplacian is
-  `∇*∇ σ = ‖Y‖² σ - (div Y) τ`.
 
 ## References
 
@@ -256,6 +261,71 @@ theorem roughLaplacian_smul (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hσ : CMDiff ∞
     smul_neg]
   module
 
+/-- If `∇_v σ = ⟪Y, v⟫ τ`, then, with the Levi-Civita connection on the tangent bundle, the
+diagonal second covariant derivative is `∇²σ(e, e) = ⟪∇_e Y, e⟫ τ + ⟪Y, e⟫ ∇_e τ`. -/
+private theorem secondCovariantDerivative_apply_self_of_apply_eq_inner_smul
+    (hσ : CMDiff ∞ (T% σ)) {τ : Π y : M, V y} {Y : Π y : M, TangentSpace I y} {x : M}
+    (hτ : MDiffAt (T% τ) x) (hY : MDiffAt (T% Y) x)
+    (hσY : ∀ y v, cov σ y v = ⟪Y y, v⟫ • τ y) (e : TangentSpace I x) :
+    cov.secondCovariantDerivative (leviCivitaConnection I M) σ x e e =
+      ⟪leviCivitaConnection I M Y x e, e⟫ • τ x + ⟪Y x, e⟫ • cov τ x e := by
+  obtain ⟨W, hW, hWx⟩ := exists_contMDiff_section_eq I E ∞ e
+  have hWd : MDiffAt (T% W) x := hW.mdifferentiable (by simp) x
+  have hS := cov.secondCovariantDerivative_apply (leviCivitaConnection I M) hσ x hW e
+  -- The section `y ↦ ∇_{W y} σ` is `⟪Y, W⟫ τ`.
+  have hfun : (fun y ↦ cov σ y (W y)) = (fun y ↦ ⟪Y y, W y⟫) • τ := by
+    funext y
+    simp only [hσY, Pi.smul_apply']
+  have hφd : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ ⟪Y y, W y⟫) x :=
+    MDifferentiableAt.inner_bundle (F := E) (E := fun y : M ↦ TangentSpace I y) hY hWd
+  have hLC := (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq
+    (FiberBundle.extend E e) hY hWd
+  simp only [FiberBundle.extend_apply_self] at hLC
+  rw [hfun, cov.isCovariantDerivativeOnUniv.leibniz_apply hτ hφd, hσY] at hS
+  rw [hWx] at hS hLC
+  rw [hS, hLC]
+  module
+
+/-- **The rough Laplacian of a section with a derivative of rank one.** With the Levi-Civita
+connection on the tangent bundle, if `∇_v σ = ⟪B, v⟫ τ` for every tangent vector `v`, where the
+vector field `B` and the section `τ` are differentiable at `x`, then
+`∇*∇ σ = -(div B) τ - ∇_B τ` at `x`. -/
+theorem roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul (hσ : CMDiff ∞ (T% σ))
+    {B : Π y : M, TangentSpace I y} {τ : Π y : M, V y} {x : M} (hB : MDiffAt (T% B) x)
+    (hτ : MDiffAt (T% τ) x) (h : ∀ y v, cov σ y v = ⟪B y, v⟫ • τ y) :
+    cov.roughLaplacian (leviCivitaConnection I M) σ x =
+      -TauCeti.Manifold.divergence I B x • τ x - cov τ x (B x) := by
+  set covT := leviCivitaConnection I M
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  -- Each diagonal term is `∇²σ(eᵢ, eᵢ) = ⟪∇_{eᵢ} B, eᵢ⟫ τ + ⟪B, eᵢ⟫ ∇_{eᵢ} τ`.
+  have hterm (i) : cov.secondCovariantDerivative covT σ x (b i) (b i) =
+      ⟪covT B x (b i), b i⟫ • τ x + ⟪B x, b i⟫ • cov τ x (b i) :=
+    cov.secondCovariantDerivative_apply_self_of_apply_eq_inner_smul hσ hτ hB h (b i)
+  rw [roughLaplacian_eq_sum cov covT _ x b, TauCeti.Manifold.divergence_eq_sum_inner I _ x b]
+  -- `∑ᵢ ⟪B, eᵢ⟫ ∇_{eᵢ} τ = ∇_B τ`, by expanding `B` in the basis.
+  have hB' : ∑ i, ⟪B x, b i⟫ • cov τ x (b i) = cov τ x (B x) := by
+    conv_rhs => rw [← b.sum_repr' (B x)]
+    simp only [map_sum, map_smul, real_inner_comm (b _) (B x)]
+  simp only [hterm, Finset.sum_add_distrib, ← Finset.sum_smul, hB', covT]
+  module
+
+/-- **The rough Laplacian of a rotating pair of sections.** Let `σ` and `τ` be smooth sections
+which the connection rotates into each other along a vector field `Y`,
+
+`∇_v σ = ⟪Y, v⟫ τ`,   `∇_v τ = -⟪Y, v⟫ σ`,
+
+as `u` and `J u` do on a complex line with the connection `d + i ⟪Y, ·⟫` in the frame `u`. Then,
+with the Levi-Civita connection on the tangent bundle, `∇*∇ σ = ‖Y‖² σ - (div Y) τ`. -/
+theorem roughLaplacian_eq_of_apply_eq_inner_smul (hσ : CMDiff ∞ (T% σ))
+    {τ : Π y : M, V y} {Y : Π y : M, TangentSpace I y} {x : M} (hτ : MDiffAt (T% τ) x)
+    (hY : MDiffAt (T% Y) x)
+    (hσY : ∀ y v, cov σ y v = ⟪Y y, v⟫ • τ y) (hτY : ∀ v, cov τ x v = -(⟪Y x, v⟫ • σ x)) :
+    cov.roughLaplacian (leviCivitaConnection I M) σ x =
+      ‖Y x‖ ^ 2 • σ x - TauCeti.Manifold.divergence I Y x • τ x := by
+  rw [roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul cov hσ hY hτ hσY, hτY,
+    real_inner_self_eq_norm_sq]
+  module
+
 /-- **The rough Laplacian of a function.** For the canonical flat connection on the trivial line
 bundle and the Levi-Civita connection on the tangent bundle, the rough Laplacian of a smooth
 function is minus its Laplace–Beltrami operator: `∇*∇ f = -Δ f`. -/
@@ -306,37 +376,6 @@ theorem roughLaplacian_eq_neg_laplaceBeltrami_sub_add
 
 end LeviCivita
 
-section InnerSmul
-
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {τ : Π y : M, V y} {Y : Π y : M, TangentSpace I y}
-
-/-- If `∇_v σ = ⟪Y, v⟫ τ`, then, with the Levi-Civita connection on the tangent bundle, the
-diagonal second covariant derivative is `∇²σ(e, e) = ⟪∇_e Y, e⟫ τ + ⟪Y, e⟫ ∇_e τ`. -/
-private theorem secondCovariantDerivative_apply_self_of_apply_eq_inner_smul
-    (hσ : CMDiff ∞ (T% σ)) {x : M} (hτ : MDiffAt (T% τ) x) (hY : MDiffAt (T% Y) x)
-    (hσY : ∀ y v, cov σ y v = ⟪Y y, v⟫ • τ y) (e : TangentSpace I x) :
-    cov.secondCovariantDerivative (leviCivitaConnection I M) σ x e e =
-      ⟪leviCivitaConnection I M Y x e, e⟫ • τ x + ⟪Y x, e⟫ • cov τ x e := by
-  obtain ⟨W, hW, hWx⟩ := exists_contMDiff_section_eq I E ∞ e
-  have hWd : MDiffAt (T% W) x := hW.mdifferentiable (by simp) x
-  have hS := cov.secondCovariantDerivative_apply (leviCivitaConnection I M) hσ x hW e
-  -- The section `y ↦ ∇_{W y} σ` is `⟪Y, W⟫ τ`.
-  have hfun : (fun y ↦ cov σ y (W y)) = (fun y ↦ ⟪Y y, W y⟫) • τ := by
-    funext y
-    simp only [hσY, Pi.smul_apply']
-  have hφd : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ ⟪Y y, W y⟫) x :=
-    MDifferentiableAt.inner_bundle (F := E) (E := fun y : M ↦ TangentSpace I y) hY hWd
-  have hLC := (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq
-    (FiberBundle.extend E e) hY hWd
-  simp only [FiberBundle.extend_apply_self] at hLC
-  rw [hfun, cov.isCovariantDerivativeOnUniv.leibniz_apply hτ hφd, hσY] at hS
-  rw [hWx] at hS hLC
-  rw [hS, hLC]
-  module
-
-end InnerSmul
-
 section TrivialAddInner
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -347,23 +386,16 @@ theorem roughLaplacian_trivialAddInner_one (Y : Cₛ^∞⟮I; E, (TangentSpace I
     (trivialAddInner (Y : Π x : M, TangentSpace I x)).roughLaplacian
         (leviCivitaConnection I M) (1 : M → ℝ) x =
       -(TauCeti.Manifold.divergence I Y x + ⟪Y x, Y x⟫) := by
-  set cov := trivialAddInner (Y : Π x : M, TangentSpace I x)
-  set covT := leviCivitaConnection I M
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have hYd : MDiffAt (T% (Y : Π x : M, TangentSpace I x)) x :=
     (Y.contMDiff x).mdifferentiableAt (by simp)
-  -- Each diagonal term is `∇²1(eᵢ, eᵢ) = ⟪∇_{eᵢ} Y, eᵢ⟫ + ⟪Y, eᵢ⟫²`.
-  have hterm (i) : cov.secondCovariantDerivative covT (1 : M → ℝ) x (b i) (b i) =
-      ⟪covT Y x (b i), b i⟫ + ⟪Y x, b i⟫ ^ 2 := by
-    rw [secondCovariantDerivative_apply_self_of_apply_eq_inner_smul cov (σ := (1 : M → ℝ))
-      (τ := (1 : M → ℝ)) (Trivial.contMDiff_mk_const 1) (Trivial.mdifferentiableAt_mk_const 1) hYd
-      (fun y v ↦ by simp only [cov, trivialAddInner_one, innerSL_apply_apply, Pi.one_apply,
-        smul_eq_mul, mul_one]) (b i)]
-    simp only [cov, covT, trivialAddInner_one, innerSL_apply_apply, Pi.one_apply, smul_eq_mul,
-      mul_one, sq]
-  rw [roughLaplacian_eq_sum cov covT _ x b, TauCeti.Manifold.divergence_eq_sum_inner I _ x b,
-    real_inner_self_eq_norm_sq, ← b.sum_sq_inner_right (Y x)]
-  simp only [hterm, Finset.sum_add_distrib, real_inner_comm (b _) (Y x), covT]
+  have h1 := Trivial.contMDiff_mk_const (I := I) (B := M) (n := ∞) (1 : ℝ)
+  -- `∇_v 1 = ⟪Y, v⟫ • 1`, a derivative of rank one.
+  rw [roughLaplacian_eq_neg_divergence_smul_sub_of_apply_eq_inner_smul _ (σ := (1 : M → ℝ)) h1
+    (τ := (1 : M → ℝ)) hYd (h1.mdifferentiableAt (by simp)) fun y v ↦ by
+      rw [trivialAddInner_one, innerSL_apply_apply, Pi.one_apply, smul_eq_mul, mul_one],
+    trivialAddInner_one, innerSL_apply_apply]
+  simp only [Pi.one_apply, smul_eq_mul, mul_one]
+  ring
 
 /-- **The rough Laplacian of `d + ⟪Y, ·⟫`.** With the Levi-Civita connection on the tangent bundle,
 `∇*∇ f = -Δ f - 2 df(Y) - (div Y + ‖Y‖²) f` for every smooth function `f`. -/
@@ -378,36 +410,5 @@ theorem roughLaplacian_trivialAddInner (Y : Cₛ^∞⟮I; E, (TangentSpace I : M
   ring
 
 end TrivialAddInner
-
-section RotatingPair
-
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {τ : Π y : M, V y} {Y : Π y : M, TangentSpace I y}
-
-/-- **The rough Laplacian of a rotating pair of sections.** Let `σ` and `τ` be smooth sections
-which the connection rotates into each other along a vector field `Y`,
-
-`∇_v σ = ⟪Y, v⟫ τ`,   `∇_v τ = -⟪Y, v⟫ σ`,
-
-as `u` and `J u` do on a complex line with the connection `d + i ⟪Y, ·⟫` in the frame `u`. Then,
-with the Levi-Civita connection on the tangent bundle, `∇*∇ σ = ‖Y‖² σ - (div Y) τ`. -/
-theorem roughLaplacian_eq_of_apply_eq_inner_smul (hσ : CMDiff ∞ (T% σ)) {x : M}
-    (hτ : MDiffAt (T% τ) x) (hY : MDiffAt (T% Y) x)
-    (hσY : ∀ y v, cov σ y v = ⟪Y y, v⟫ • τ y) (hτY : ∀ v, cov τ x v = -(⟪Y x, v⟫ • σ x)) :
-    cov.roughLaplacian (leviCivitaConnection I M) σ x =
-      ‖Y x‖ ^ 2 • σ x - TauCeti.Manifold.divergence I Y x • τ x := by
-  set covT := leviCivitaConnection I M
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  -- Each diagonal term is `∇²σ(eᵢ, eᵢ) = ⟪∇_{eᵢ} Y, eᵢ⟫ τ - ⟪Y, eᵢ⟫² σ`.
-  have hterm (i) : cov.secondCovariantDerivative covT σ x (b i) (b i) =
-      ⟪covT Y x (b i), b i⟫ • τ x - ⟪Y x, b i⟫ ^ 2 • σ x := by
-    rw [secondCovariantDerivative_apply_self_of_apply_eq_inner_smul cov hσ hτ hY hσY, hτY]
-    module
-  rw [roughLaplacian_eq_sum cov covT _ x b, TauCeti.Manifold.divergence_eq_sum_inner I _ x b,
-    ← b.sum_sq_inner_right (Y x)]
-  simp only [hterm, Finset.sum_sub_distrib, ← Finset.sum_smul, real_inner_comm (b _) (Y x), covT]
-  module
-
-end RotatingPair
 
 end CovariantDerivative
