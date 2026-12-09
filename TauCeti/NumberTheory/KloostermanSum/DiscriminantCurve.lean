@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.SeparableComp
+public import TauCeti.FieldTheory.Separable.Comp
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -25,21 +26,6 @@ namespace TauCeti
 
 variable {F : Type*} [Field F] [NeZero (2 : F)]
 
-/-- Solving for the unit coordinate from a square root of the discriminant. -/
-private theorem discrimRoot_quadratic (a b : Fˣ) (t z : F)
-    (hz : z ^ 2 = t ^ 2 - 4 * (a : F) * b) :
-    let x := (t + z) / (2 * (a : F))
-    (a : F) * (x * x) + (-t) * x + b = 0 := by
-  dsimp
-  field_simp
-  linear_combination hz
-
-private theorem discrimRoot_ne_zero (a b : Fˣ) (t z : F)
-    (hz : z ^ 2 = t ^ 2 - 4 * (a : F) * b) : (t + z) / (2 * (a : F)) ≠ 0 := by
-  intro h
-  have he := discrimRoot_quadratic a b t z hz
-  simp [h] at he
-
 /-- Over a field of characteristic different from two, the two-pole curve with simple
 poles is isomorphic on affine points to its discriminant double cover. The function
 on the other coordinate is arbitrary. -/
@@ -49,16 +35,22 @@ def unitMulAddDivEquivSqEqSqSubMul {Y : Type*} (a b : Fˣ) (h : Y → F) :
   toFun p := ⟨(p.val.2, 2 * (a : F) * p.val.1 - h p.val.2), by
     obtain ⟨⟨x, y⟩, hx⟩ := p
     dsimp at hx ⊢
-    rw [hx]
-    field_simp
-    ring⟩
+    have he : (a : F) * (x * x) + (-h y) * x + b = 0 := by
+      rw [hx]
+      field_simp
+      ring
+    simpa only [discrim, neg_sq, sub_eq_add_neg] using (discrim_eq_sq_of_quadratic_eq_zero he).symm⟩
   invFun p :=
     let x := (h p.val.1 + p.val.2) / (2 * (a : F))
-    let hx : x ≠ 0 := discrimRoot_ne_zero a b (h p.val.1) p.val.2 p.property
+    have hd : discrim (a : F) (-h p.val.1) (b : F) = p.val.2 * p.val.2 := by
+      simpa only [discrim, neg_sq, ← sq] using p.property.symm
+    have he : (a : F) * (x * x) + (-h p.val.1) * x + b = 0 :=
+      (quadratic_eq_zero_iff a.ne_zero hd x).2 (Or.inl (by simp only [neg_neg, x]))
+    have hx : x ≠ 0 := by
+      intro hx
+      simp [hx] at he
     ⟨(Units.mk0 x hx, p.val.1), by
       simp only [Units.val_mk0]
-      have he : (a : F) * (x * x) + (-h p.val.1) * x + b = 0 :=
-        discrimRoot_quadratic a b (h p.val.1) p.val.2 p.property
       field_simp [hx]
       linear_combination -he⟩
   left_inv p := by
@@ -102,8 +94,7 @@ theorem separable_X_pow_sub_X_sq_sub_C (a b : Fˣ) {q : ℕ} (hq : (q : F) = 0) 
   have hfour : (4 : F) ≠ 0 := by
     rw [show (4 : F) = 2 * 2 by norm_num1]
     exact mul_ne_zero (NeZero.ne _) (NeZero.ne _)
-  have hs := separable_X_pow_sub_C (n := 2) (4 * (a : F) * b) (NeZero.ne (2 : F))
+  exact separable_X_pow_sub_X_pow_sub_C (NeZero.ne (2 : F)) hq
     (mul_ne_zero (mul_ne_zero hfour a.ne_zero) b.ne_zero)
-  simpa using hs.comp_X_pow_sub_X_of_natCast_eq_zero hq
 
 end TauCeti

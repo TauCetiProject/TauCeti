@@ -34,4 +34,10 @@ theorem Separable.comp_X_pow_sub_X_of_natCast_eq_zero {R : Type*} [CommRing R]
   rw [hf.comp_iff_isCoprime_derivative]
   simpa [derivative_X_pow, hq] using (isCoprime_one_right (x := f.comp (X ^ q - X))).neg_right
 
+/-- In characteristic dividing `q`, the equation `(X^q - X)^n = c` is separable whenever
+`c` and the image of `n` in the field are nonzero. -/
+theorem separable_X_pow_sub_X_pow_sub_C {F : Type*} [Field F] {n q : ℕ} (hn : (n : F) ≠ 0)
+    (hq : (q : F) = 0) {c : F} (hc : c ≠ 0) : (((X ^ q - X) ^ n - C c) : F[X]).Separable := by
+  simpa using (separable_X_pow_sub_C c hn hc).comp_X_pow_sub_X_of_natCast_eq_zero hq
+
 end Polynomial
