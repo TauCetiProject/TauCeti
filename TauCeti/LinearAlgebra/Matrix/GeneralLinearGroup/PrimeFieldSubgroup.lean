@@ -58,6 +58,13 @@ variable {p : ℕ} [Fact p.Prime]
 
 namespace Subgroup
 
+/-- If `x` fixes `v`, then the conjugate `A * x * A⁻¹` fixes `A v`. -/
+private theorem mulVec_conj_mulVec_eq {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {x : GL n R} {v : n → R} (h : (x : Matrix n n R) *ᵥ v = v) (A : GL n R) :
+    ((A * x * A⁻¹ : GL n R) : Matrix n n R) *ᵥ ((A : Matrix n n R) *ᵥ v) =
+      (A : Matrix n n R) *ᵥ v := by
+  rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel_right, Units.val_mul, ← mulVec_mulVec, h]
+
 /-- An element `x` of order `p` of `GL₂(𝔽_p)` fixing the `i`-th column of `Q` is conjugate by `Q`
 to a nontrivial transvection at `(i, j)`. -/
 private theorem exists_inv_mul_mul_eq_toGL_transvection {x Q : GL (Fin 2) (ZMod p)}
@@ -70,26 +77,24 @@ private theorem exists_inv_mul_mul_eq_toGL_transvection {x Q : GL (Fin 2) (ZMod 
   -- `x` is unipotent, hence so is its conjugate `M`.
   have hM1 : M - 1 = ((Q⁻¹ : GL (Fin 2) (ZMod p)) : Matrix (Fin 2) (Fin 2) (ZMod p)) *
       ((x : Matrix (Fin 2) (Fin 2) (ZMod p)) - 1) * Q := by
-    rw [hMdef, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one, Units.inv_mul]
+    simp [hMdef, mul_sub, sub_mul]
   have hM2 : (M - 1) ^ 2 = 0 := by
     have hx2 : ((x : Matrix (Fin 2) (Fin 2) (ZMod p)) - 1) ^ 2 = 0 := by
       simpa using GeneralLinearGroup.sub_one_pow_card_eq_zero_of_orderOf_eq hx
     rw [hM1, Units.conj_pow', hx2, mul_zero, zero_mul]
   have hMi : M *ᵥ Pi.single i 1 = Pi.single i 1 := by
-    rw [hMdef, Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hfix,
-      mulVec_mulVec, Units.inv_mul, one_mulVec]
+    simpa [hMdef, mulVec_mulVec, mul_assoc, -coe_units_inv, -mulVec_single] using
+      mulVec_conj_mulVec_eq hfix Q⁻¹
   have hMt := eq_transvection_of_sub_one_sq_eq_zero hM2 hij hMi
   have hMeq : Q⁻¹ * x * Q =
       SpecialLinearGroup.toGL (SpecialLinearGroup.transvection hij (M i j)) := by
+    -- `SpecialLinearGroup.transvection hij c` is by definition `Matrix.transvection i j c`.
     ext : 1
-    rw [SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.transvection_coe, ← hMdef,
-      ← transvection]
     exact hMt
   refine ⟨M i j, fun hc ↦ ?_, hMeq⟩
   -- A trivial transvection would make `x = 1`, of order `1 ≠ p`.
-  rw [hc, SpecialLinearGroup.transvection_coeff_zero, map_one, mul_assoc, inv_mul_eq_one,
-    eq_comm, mul_eq_right] at hMeq
-  rw [hMeq, orderOf_one] at hx
+  have hx1 : x = 1 := by simpa [hc, mul_assoc, inv_mul_eq_iff_eq_mul] using hMeq
+  rw [hx1, orderOf_one] at hx
   exact (Fact.out : p.Prime).one_lt.ne hx
 
 /-- **Serre's criterion for containing `SL₂(𝔽_p)`.** A subgroup `H` of `GL₂(𝔽_p)` containing two
@@ -168,10 +173,7 @@ theorem range_toGL_le_range_or_hasInvariantLine (ρ : G →* GL (Fin 2) (ZMod p)
     have ha' : a • u = (ρ x : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ u := by simpa using ha
     rw [← ha']
     exact Submodule.smul_mem _ a (Submodule.mem_span_singleton_self u)
-  · have hinv : (((ρ x)⁻¹ : GL (Fin 2) (ZMod p)) : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ
-        ((ρ x : Matrix (Fin 2) (Fin 2) (ZMod p)) *ᵥ u) = u := by
-      rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
-    rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hinv, hu]
+  · exact Subgroup.mulVec_conj_mulVec_eq hu (ρ x)
 
 /-- If `p` divides the order of the image of `ρ : G →* GL₂(𝔽_p)` and that image is not solvable,
 then it contains `SL₂(𝔽_p)`. -/
