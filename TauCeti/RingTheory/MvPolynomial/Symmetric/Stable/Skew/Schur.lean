@@ -1,0 +1,211 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LittlewoodRichardson
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MurnaghanNakayama
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
+
+/-!
+# Skew Schur functions
+
+For Young diagrams `μ` and `λ` of any sizes, the **skew Schur function** in the ring `Λ_R` of
+symmetric functions is `s_(λ/μ) = s_μ^⊥ s_λ`, the image of the Schur function `s_λ` under the
+skewing operator of `s_μ`, the adjoint of multiplication by `s_μ` for the Hall inner product. So
+`s_(λ/μ)` is characterized by `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩` for every `f`; its Schur coordinates
+are the coefficients `⟨s_λ, s_μ s_ν⟩` of `s_λ` in the products `s_μ s_ν`, which by the
+Littlewood–Richardson rule are the Littlewood–Richardson coefficients `c^λ_(μν)`. Following the
+convention for skew shapes, the inner diagram `μ` is the first argument. These are the functions
+in the coproduct formula `Δ s_λ = ∑_μ s_μ ⊗ s_(λ/μ)`.
+
+The skew Schur function vanishes unless `μ ≤ λ`, and it is homogeneous of degree `|λ| - |μ|`. It
+is `s_λ` when `μ` is empty and `1` when `μ = λ`, and `ω s_(λ/μ) = s_(λᵗ/μᵗ)`.
+
+The adjoints of the two Pieri rules read off which Schur functions appear when skewing by `h_r`
+and by `e_r`: `h_r^⊥ s_λ` is the sum of the `s_ν` over the diagrams `ν` such that `λ/ν` is a
+horizontal strip of `r` cells, and `e_r^⊥ s_λ` is the same sum over vertical strips. Likewise the
+adjoint of the Murnaghan–Nakayama rule gives `p_r^⊥ s_λ = ∑ (-1)^(ht(λ/ν)) s_ν` over the `ν` such
+that `λ/ν` is a rim hook of `r` cells.
+
+## Main definitions
+
+* `TauCeti.SymmetricFunction.skewSchur R μ λ`: the skew Schur function `s_(λ/μ) = s_μ^⊥ s_λ`.
+
+## Main results
+
+* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`.
+* `TauCeti.SymmetricFunction.skewSchur_eq_sum`,
+  `TauCeti.SymmetricFunction.skewSchur_eq_sum_natCard_lrTableau`: for `n + |μ| = |λ|`,
+  `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
+* `TauCeti.SymmetricFunction.skewSchur_apply_eq_zero`: `s_(λ/μ)` is homogeneous of degree
+  `|λ| - |μ|`.
+* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`: `s_(λ/μ) = 0` unless `μ ≤ λ`.
+* `TauCeti.SymmetricFunction.skewSchur_bot`, `TauCeti.SymmetricFunction.skewSchur_self`:
+  `s_(λ/∅) = s_λ` and `s_(λ/λ) = 1`.
+* `TauCeti.SymmetricFunction.omega_skewSchur`: `ω s_(λ/μ) = s_(λᵗ/μᵗ)`.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableSchur`,
+  `TauCeti.SymmetricFunction.skew_of_stableEsymm_apply_of_stableSchur`: **the adjoint Pieri
+  rules**, `h_r^⊥ s_λ = ∑ s_ν` over horizontal strips and `e_r^⊥ s_λ = ∑ s_ν` over vertical
+  strips.
+* `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_of_stableSchur`: **the adjoint
+  Murnaghan–Nakayama rule** `p_r^⊥ s_λ = ∑ (-1)^(ht(λ/ν)) s_ν` over rim hooks.
+
+## References
+
+* [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
+  Section 5: skew Schur functions, defined by `⟨s_(λ/μ), s_ν⟩ = ⟨s_λ, s_μ s_ν⟩`, their vanishing
+  unless `μ ⊂ λ` and `ω s_(λ/μ) = s_(λ'/μ')`; Example 3: `s_(λ/μ) = s_μ^⊥ s_λ`.
+* D. Grinberg, V. Reiner, *Hopf algebras in combinatorics*, Section 2.8: skewing operators, the
+  skew Schur functions as `s_μ^⊥ s_λ` and the adjoint Pieri rules.
+* R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Section 7.15 and Theorem A1.3.3: the
+  Littlewood–Richardson coefficients of skew Schur functions.
+-/
+
+public section
+
+open DirectSum YoungDiagram
+
+namespace TauCeti.SymmetricFunction
+
+variable {R : Type*} [CommRing R]
+
+variable (R) in
+/-- **The skew Schur function** `s_(λ/μ) = s_μ^⊥ s_λ` of the inner diagram `μ` and the outer
+diagram `λ`, in that argument order: the image of the Schur function `s_λ` under the skewing
+operator of `s_μ`, where `s_λ` is the Schur function of the shape partition of `λ` in degree
+`|λ|`. The diagrams may be of any sizes; `s_(λ/μ)` vanishes unless `μ ≤ λ`
+(`TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`). -/
+noncomputable def skewSchur (inner outer : YoungDiagram) : SymmetricFunction R :=
+  skew R (of _ inner.card (stableSchur R (shapePartition inner)))
+    (of _ outer.card (stableSchur R (shapePartition outer)))
+
+/-- The skew Schur function `s_(λ/μ)` is `s_μ^⊥ s_λ`. -/
+theorem skewSchur_def (inner outer : YoungDiagram) :
+    skewSchur R inner outer =
+      skew R (of _ inner.card (stableSchur R (shapePartition inner)))
+        (of _ outer.card (stableSchur R (shapePartition outer))) :=
+  (rfl)
+
+/-- The skew Schur function of the diagrams of two partitions is the skewing operator of the
+Schur function of the inner partition applied to that of the outer partition. -/
+theorem skewSchur_ofPartition {m n : ℕ} (ν : m.Partition) (μ : n.Partition) :
+    skewSchur R (ofPartition ν) (ofPartition μ) =
+      skew R (of _ m (stableSchur R ν)) (of _ n (stableSchur R μ)) := by
+  rw [skewSchur_def, of_stableSchur_shapePartition_ofPartition,
+    of_stableSchur_shapePartition_ofPartition]
+
+/-- **The skew Schur function is adjoint to multiplication**: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`. -/
+@[simp]
+theorem hallInner_skewSchur (inner outer : YoungDiagram) (f : SymmetricFunction R) :
+    hallInner R (skewSchur R inner outer) f =
+      hallInner R (of _ outer.card (stableSchur R (shapePartition outer)))
+        (of _ inner.card (stableSchur R (shapePartition inner)) * f) :=
+  hallInner_skew _ _ _
+
+/-- **The Schur expansion of a skew Schur function**: if `n + |μ| = |λ|`, then
+`s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν`, the sum running over the partitions `ν` of `n`. -/
+theorem skewSchur_eq_sum {inner outer : YoungDiagram} {n : ℕ} (h : n + inner.card = outer.card) :
+    skewSchur R inner outer =
+      ∑ ν : n.Partition,
+        hallInner R (of _ outer.card (stableSchur R (shapePartition outer)))
+            (of _ inner.card (stableSchur R (shapePartition inner)) *
+              of _ n (stableSchur R ν)) •
+          of _ n (stableSchur R ν) :=
+  skew_of_apply_of_eq_sum _ _ h
+
+/-- **The skew Schur function `s_(λ/μ)` is homogeneous of degree `|λ| - |μ|`**: its component in
+degree `k` vanishes unless `k + |μ| = |λ|`. In particular `s_(λ/μ) = 0` when `|λ| < |μ|`. -/
+theorem skewSchur_apply_eq_zero {inner outer : YoungDiagram} {k : ℕ}
+    (h : k + inner.card ≠ outer.card) : skewSchur R inner outer k = 0 :=
+  skew_of_of_apply_eq_zero _ _ h
+
+/-- **The Littlewood–Richardson expansion of a skew Schur function**: if `n + |μ| = |λ|`, then
+`s_(λ/μ) = ∑_ν c^λ_(μν) s_ν`, the sum running over the partitions `ν` of `n`, with the
+Littlewood–Richardson coefficient `c^λ_(μν) = Nat.card (LRTableau μ λ ν)`. -/
+theorem skewSchur_eq_sum_natCard_lrTableau {inner outer : YoungDiagram} {n : ℕ}
+    (h : n + inner.card = outer.card) :
+    skewSchur R inner outer =
+      ∑ ν : n.Partition, Nat.card (LRTableau inner outer (ofPartition ν)) •
+        of _ n (stableSchur R ν) := by
+  rw [skewSchur_eq_sum h]
+  refine Finset.sum_congr rfl fun ν _ => ?_
+  have hd : outer.card = inner.card + (ofPartition ν).card := by rw [card_ofPartition]; omega
+  rw [← Nat.cast_smul_eq_nsmul R, ← of_stableSchur_shapePartition_ofPartition ν,
+    of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau,
+    ← of_stableSchur_toPartition outer hd]
+  simp_rw [← Nat.cast_smul_eq_nsmul R]
+  rw [hallInner_of_stableSchur_sum_smul, ite_eq_left (Finset.mem_univ _), ofPartition_toPartition]
+
+/-- **A skew Schur function vanishes unless the inner diagram is contained in the outer one**:
+`s_(λ/μ) = 0` when `μ ≰ λ`, even when `|μ| ≤ |λ|`. -/
+theorem skewSchur_eq_zero_of_not_le {inner outer : YoungDiagram} (h : ¬inner ≤ outer) :
+    skewSchur R inner outer = 0 := by
+  by_cases hc : inner.card ≤ outer.card
+  · rw [skewSchur_eq_sum_natCard_lrTableau (Nat.sub_add_cancel hc)]
+    refine Finset.sum_eq_zero fun ν _ => ?_
+    -- A Littlewood–Richardson tableau of shape `λ/μ` exists only when `μ ≤ λ`.
+    have : IsEmpty (LRTableau inner outer (ofPartition ν)) := ⟨fun T => h T.val.le⟩
+    rw [Nat.card_of_isEmpty, zero_smul]
+  · exact DirectSum.ext fun k => by rw [skewSchur_apply_eq_zero (by omega), DirectSum.zero_apply]
+
+/-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
+@[simp]
+theorem skewSchur_bot (outer : YoungDiagram) :
+    skewSchur R ⊥ outer = of _ outer.card (stableSchur R (shapePartition outer)) := by
+  rw [skewSchur_def, of_stableSchur_shapePartition_bot, map_one, one_apply_eq_self]
+
+/-- **A diagram skewed by itself**: `s_(λ/λ) = 1`. -/
+@[simp]
+theorem skewSchur_self (outer : YoungDiagram) : skewSchur R outer outer = 1 := by
+  rw [skewSchur_eq_sum (zero_add _), Fintype.sum_unique, stableSchur_eq_stableSymmetricOne]
+  simp
+
+/-- **`ω s_(λ/μ) = s_(λᵗ/μᵗ)`**: the involution `ω` sends a skew Schur function to the skew Schur
+function of the transposed diagrams. -/
+@[simp]
+theorem omega_skewSchur (inner outer : YoungDiagram) :
+    omega R (skewSchur R inner outer) = skewSchur R inner.transpose outer.transpose := by
+  rw [skewSchur_def, omega_skew_apply, omega_of_stableSchur_shapePartition,
+    omega_of_stableSchur_shapePartition, skewSchur_def]
+
+open scoped Classical in
+/-- **The adjoint Pieri rule**: for a partition `μ` of `n + r`, `h_r^⊥ s_μ = ∑_ν s_ν`, the sum
+running over the partitions `ν` of `n` whose diagram is contained in that of `μ` with a horizontal
+strip as complement. -/
+theorem skew_of_stableHsymm_apply_of_stableSchur {n r : ℕ} (μ : (n + r).Partition) :
+    skew R (of _ r (stableHsymm R r)) (of _ (n + r) (stableSchur R μ)) =
+      ∑ ν : n.Partition with (ofPartition μ).InterlacedBy (ofPartition ν),
+        of _ n (stableSchur R ν) := by
+  simp_rw [skew_of_apply_of_eq_sum _ _ rfl, of_stableHsymm_mul_of_stableSchur,
+    hallInner_of_stableSchur_sum, Finset.mem_filter, Finset.mem_univ, true_and, ite_smul,
+    one_smul, zero_smul, Finset.sum_filter]
+
+open scoped Classical in
+/-- **The adjoint dual Pieri rule**: for a partition `μ` of `n + r`, `e_r^⊥ s_μ = ∑_ν s_ν`, the
+sum running over the partitions `ν` of `n` whose diagram is contained in that of `μ` with a
+vertical strip as complement. -/
+theorem skew_of_stableEsymm_apply_of_stableSchur {n r : ℕ} (μ : (n + r).Partition) :
+    skew R (of _ r (stableEsymm R r)) (of _ (n + r) (stableSchur R μ)) =
+      ∑ ν : n.Partition with (ofPartition μ).IsVerticalStrip (ofPartition ν),
+        of _ n (stableSchur R ν) := by
+  simp_rw [skew_of_apply_of_eq_sum _ _ rfl, of_stableEsymm_mul_of_stableSchur,
+    hallInner_of_stableSchur_sum, Finset.mem_filter, Finset.mem_univ, true_and, ite_smul,
+    one_smul, zero_smul, Finset.sum_filter]
+
+open scoped Classical in
+/-- **The adjoint Murnaghan–Nakayama rule**: for a partition `μ` of `n + r` with `r ≠ 0`,
+`p_r^⊥ s_μ = ∑_ν (-1)^(ht(μ/ν)) s_ν`, the sum running over the partitions `ν` of `n` whose diagram
+is contained in that of `μ` with a rim hook as complement. -/
+theorem skew_of_stablePsum_apply_of_stableSchur {n r : ℕ} (hr : r ≠ 0) (μ : (n + r).Partition) :
+    skew R (of _ r (stablePsum R hr)) (of _ (n + r) (stableSchur R μ)) =
+      ∑ ν : n.Partition with (ofPartition μ).IsRimHook (ofPartition ν),
+        (-1 : R) ^ (ofPartition μ).rimHookHeight (ofPartition ν) • of _ n (stableSchur R ν) := by
+  simp_rw [skew_of_apply_of_eq_sum _ _ rfl, of_stablePsum_mul_of_stableSchur,
+    hallInner_of_stableSchur_sum_smul, Finset.mem_filter, Finset.mem_univ, true_and, ite_smul,
+    zero_smul, Finset.sum_filter]
+
+end TauCeti.SymmetricFunction
