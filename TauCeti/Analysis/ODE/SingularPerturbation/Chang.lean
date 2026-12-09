@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Analysis.Calculus.ImplicitFunction.RegularPerturbation
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -45,7 +45,8 @@ equations are solved for `ε` of both signs near `0`.
   satisfies `ε v' = (D + ε L B) v`.
 * `TauCeti.hasDerivAt_add_smul_apply_of_chang`: if moreover `H` solves Chang's equation,
   `u = x + ε H v` satisfies `u' = (A - B L) u`.
-* `TauCeti.exists_hasStrictDerivAt_riccati`, `TauCeti.exists_hasStrictDerivAt_chang`: the
+* `ContinuousLinearMap.exists_hasStrictDerivAt_riccati`,
+  `ContinuousLinearMap.exists_hasStrictDerivAt_chang`: the
   solutions `L(ε)` and `H(ε)` near `ε = 0`, strictly differentiable at `0`, for an invertible
   `D : F ≃L[ℝ] F`.
 * `TauCeti.exists_riccati_solution`, `TauCeti.chang_decoupling`: the same on an interval
@@ -64,10 +65,10 @@ public section
 open Filter Set
 open scoped Topology
 
-namespace TauCeti
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+namespace TauCeti
 
 /-! ### The decoupled equations -/
 
@@ -109,36 +110,11 @@ theorem hasDerivAt_add_smul_apply_of_chang {A : E →L[ℝ] E} {B : F →L[ℝ] 
   linear_combination (norm := skip) -h
   match_scalars <;> field_simp <;> ring
 
-/-! ### Solving the two equations -/
+end TauCeti
 
-/-- A regular perturbation of an invertible linear equation: if `T : X ≃L[ℝ] Y` and `R` is
-strictly differentiable at `(0, x₀)`, the equation `T x + ε R(ε, x) = T x₀` has a solution
-`x = φ ε` for `ε` near `0`, with `φ 0 = x₀` and `φ' 0 = -T⁻¹ (R (0, x₀))`. -/
-private theorem exists_hasStrictDerivAt_apply_add_smul_eq {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [CompleteSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [CompleteSpace Y] (T : X ≃L[ℝ] Y) {R : ℝ × X → Y} {R' : ℝ × X →L[ℝ] Y} {x₀ : X}
-    (hR : HasStrictFDerivAt R R' (0, x₀)) :
-    ∃ φ : ℝ → X, φ 0 = x₀ ∧ HasStrictDerivAt φ (-T.symm (R (0, x₀))) 0 ∧
-      ∀ᶠ ε in 𝓝 (0 : ℝ), T (φ ε) + ε • R (ε, φ ε) = T x₀ := by
-  have hG : HasStrictFDerivAt (fun p : ℝ × X ↦ T p.2 + p.1 • R p)
-      ((T : X →L[ℝ] Y) ∘L ContinuousLinearMap.snd ℝ ℝ X +
-        ((0 : ℝ) • R' + (ContinuousLinearMap.fst ℝ ℝ X).smulRight (R (0, x₀)))) (0, x₀) :=
-    (T.hasStrictFDerivAt.comp _ hasStrictFDerivAt_snd).add (hasStrictFDerivAt_fst.smul hR)
-  have hinr : ((T : X →L[ℝ] Y) ∘L ContinuousLinearMap.snd ℝ ℝ X +
-      ((0 : ℝ) • R' + (ContinuousLinearMap.fst ℝ ℝ X).smulRight (R (0, x₀)))) ∘L
-        ContinuousLinearMap.inr ℝ ℝ X = T := by
-    ext x
-    simp
-  have hinv := ContinuousLinearMap.isInvertible_equiv (f := T)
-  rw [← hinr] at hinv
-  refine ⟨hG.implicitFunctionOfProdDomain hinv, ?_, ?_, ?_⟩
-  · exact (hG.eventually_apply_eq_iff_implicitFunctionOfProdDomain hinv).self_of_nhds.mp rfl
-  · have h := (hG.hasStrictFDerivAt_implicitFunctionOfProdDomain hinv).hasStrictDerivAt
-    rw [hinr, ContinuousLinearMap.inverse_equiv] at h
-    convert h using 1
-    simp
-  · filter_upwards [hG.eventually_apply_implicitFunctionOfProdDomain hinv] with ε hε
-    simpa using hε
+namespace ContinuousLinearMap
+
+/-! ### Solving the two equations -/
 
 /-- **The Riccati equation.** For `D : F ≃L[ℝ] F`, the equation
 `D L - ε L A + ε L B L - C = 0` has a solution `L ε` for `ε` near `0`, with `L 0 = D⁻¹ C` and
@@ -153,8 +129,9 @@ theorem exists_hasStrictDerivAt_riccati [CompleteSpace F] (A : E →L[ℝ] E) (B
       (0, (D.symm : F →L[ℝ] F) ∘L C) := hasStrictFDerivAt_snd
   have hR := (hsnd.clm_comp ((hasStrictFDerivAt_const (𝕜 := ℝ) A _).sub
     ((hasStrictFDerivAt_const (𝕜 := ℝ) B _).clm_comp hsnd))).neg
-  obtain ⟨L, hL0, hL', hL⟩ := exists_hasStrictDerivAt_apply_add_smul_eq
-    ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D) hR
+  obtain ⟨L, hL0, hL', hL⟩ :=
+    ContinuousLinearEquiv.exists_hasStrictDerivAt_apply_add_smul_eq
+      ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D) hR
   have hC : (D : F →L[ℝ] F) ∘L ((D.symm : F →L[ℝ] F) ∘L C) = C := by
     ext v
     simp
@@ -162,8 +139,11 @@ theorem exists_hasStrictDerivAt_riccati [CompleteSpace F] (A : E →L[ℝ] E) (B
   · convert hL' using 1
     rw [hL0, ← map_neg]
     exact congrArg _ (neg_neg _).symm
-  · change (D : F →L[ℝ] F) ∘L L ε + ε • -(L ε ∘L (A - B ∘L L ε)) =
-      (D : F →L[ℝ] F) ∘L ((D.symm : F →L[ℝ] F) ∘L C) at hε
+  · have hT (M : E →L[ℝ] F) :
+        ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D) M = (D : F →L[ℝ] F) ∘L M := by
+      ext v
+      simp
+    simp only [hT, Pi.neg_apply, Pi.sub_apply] at hε
     rw [hC, ContinuousLinearMap.comp_sub] at hε
     rw [sub_eq_zero, ← hε]
     module
@@ -191,8 +171,9 @@ theorem exists_hasStrictDerivAt_chang [CompleteSpace E] [CompleteSpace F] (A : E
   have hR := (hsnd.clm_comp (hLp.clm_comp (hasStrictFDerivAt_const (𝕜 := ℝ) B _))).neg.add
     (((hasStrictFDerivAt_const (𝕜 := ℝ) A _).sub
       ((hasStrictFDerivAt_const (𝕜 := ℝ) B _).clm_comp hLp)).clm_comp hsnd)
-  obtain ⟨H, hH0, hH', hH⟩ := exists_hasStrictDerivAt_apply_add_smul_eq
-    ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans (ContinuousLinearEquiv.neg ℝ)) hR
+  obtain ⟨H, hH0, hH', hH⟩ :=
+    ContinuousLinearEquiv.exists_hasStrictDerivAt_apply_add_smul_eq
+      ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans (ContinuousLinearEquiv.neg ℝ)) hR
   have hB : -(-(B ∘L (D.symm : F →L[ℝ] F)) ∘L (D : F →L[ℝ] F)) = B := by
     ext v
     simp
@@ -206,12 +187,19 @@ theorem exists_hasStrictDerivAt_chang [CompleteSpace E] [CompleteSpace F] (A : E
     rfl
   · filter_upwards [hL, hH] with ε hLε hHε
     refine ⟨hLε, ?_⟩
-    change -(H ε ∘L (D : F →L[ℝ] F)) + ε • (-(H ε ∘L L ε ∘L B) + (A - B ∘L L ε) ∘L H ε) =
-      -(-(B ∘L (D.symm : F →L[ℝ] F)) ∘L (D : F →L[ℝ] F)) at hHε
+    have hT (M : F →L[ℝ] E) : ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans
+        (ContinuousLinearEquiv.neg ℝ)) M = -(M ∘L (D : F →L[ℝ] F)) := by
+      ext v
+      simp
+    simp only [hT, Pi.add_apply, Pi.neg_apply, Pi.sub_apply, ContinuousLinearMap.neg_comp] at hHε
     rw [hB] at hHε
     rw [sub_eq_zero, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul]
     refine Eq.trans ?_ hHε
     module
+
+end ContinuousLinearMap
+
+namespace TauCeti
 
 /-! ### The headline forms -/
 
@@ -224,7 +212,7 @@ theorem exists_riccati_solution [CompleteSpace F] {A : E →L[ℝ] E} {B : F →
       HasDerivAt L (D.inverse ∘L L 0 ∘L (A - B ∘L L 0)) 0 ∧
       ∀ ε ∈ Ioo (-ε₀) ε₀, D ∘L L ε - ε • (L ε ∘L A) + ε • (L ε ∘L B ∘L L ε) - C = 0 := by
   obtain ⟨u, rfl⟩ := hD
-  obtain ⟨L, hL0, hL', hL⟩ := exists_hasStrictDerivAt_riccati A B C
+  obtain ⟨L, hL0, hL', hL⟩ := A.exists_hasStrictDerivAt_riccati B C
     (ContinuousLinearEquiv.ofUnit u)
   obtain ⟨ε₀, hε₀, h⟩ := Metric.eventually_nhds_iff.mp hL
   have hinv : (u : F →L[ℝ] F).inverse = ((ContinuousLinearEquiv.ofUnit u).symm : F →L[ℝ] F) :=
@@ -254,7 +242,7 @@ theorem chang_decoupling [CompleteSpace E] [CompleteSpace F] {A : E →L[ℝ] E}
             HasDerivAt (fun s => y s + L ε (x s))
               (ε⁻¹ • (D + ε • (L ε ∘L B)) (y t + L ε (x t))) t := by
   obtain ⟨u, rfl⟩ := hD
-  obtain ⟨L, H, hL0, hH0, hL', hH', hLH⟩ := exists_hasStrictDerivAt_chang A B C
+  obtain ⟨L, H, hL0, hH0, hL', hH', hLH⟩ := A.exists_hasStrictDerivAt_chang B C
     (ContinuousLinearEquiv.ofUnit u)
   obtain ⟨ε₀, hε₀, h⟩ := Metric.eventually_nhds_iff.mp hLH
   have hinv : (u : F →L[ℝ] F).inverse = ((ContinuousLinearEquiv.ofUnit u).symm : F →L[ℝ] F) :=
