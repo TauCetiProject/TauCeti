@@ -27,17 +27,20 @@ Shulman's Definition 6.15 additionally imposes those compatibility conditions.
   extensionality (`ext`, `ext'`, `hext`) and the induced category structure on
   `PrelaxDoubleFunctor D E`.
 * `TauCeti.PrelaxTightTrans.whiskerLeft`, `TauCeti.PrelaxTightTrans.whiskerRight`, and
-  `TauCeti.PrelaxTightTrans.hcomp`: whiskering, horizontal composition, horizontal unitality
+  `TauCeti.PrelaxTightTrans.hcomp`: whiskering, horizontal composition, identity preservation
   (`id_hcomp_id`), the interchange law (`whisker_exchange`, `hcomp_comp`), and whiskering unit
   and associativity laws with explicit `eqToHom` endpoint transports (`id_whiskerLeft`,
   `whiskerRight_id`, `comp_whiskerLeft`, `whiskerRight_comp`, `whisker_assoc`).
-* `TauCeti.PrelaxTightTrans.toLooseArrowNatTrans` and
-  `TauCeti.PrelaxDoubleFunctor.toLooseArrowFunctor`: the induced natural transformation between
-  the functors on `LooseArrow D ⥤ LooseArrow E`.
-* `TauCeti.PrelaxTightTrans.isIso_iff` and
-  `TauCeti.PrelaxTightTrans.isIso_iff_isIso_toLooseArrowNatTrans`:
-  a tight transformation is an isomorphism iff every tight component `τ.app a` is an isomorphism
-  and every loose component `τ.appLoose m` is an invertible cell (`IsIsoCell`).
+* `TauCeti.PrelaxTightTrans.toLooseArrowNatTrans`: the induced natural transformation
+  `F.mapLooseArrow ⟶ G.mapLooseArrow` on categories of loose arrows, compatible with identities,
+  composition, whiskering, and horizontal composition.
+* `TauCeti.PrelaxDoubleFunctor.toLooseArrowFunctor`: the functor
+  `PrelaxDoubleFunctor D E ⥤ (LooseArrow D ⥤ LooseArrow E)`, which is faithful
+  (`toLooseArrowFunctor_faithful`) and reflects isomorphisms
+  (`toLooseArrowFunctor_reflectsIsomorphisms`).
+* `TauCeti.PrelaxTightTrans.isIso_iff`: a prelax tight transformation is an isomorphism iff every
+  tight component `τ.app a` is an isomorphism and every loose component `τ.appLoose m` is an
+  invertible cell (`IsIsoCell`).
 
 ## References
 
@@ -232,10 +235,14 @@ theorem eqToHom_app {F G : PrelaxDoubleFunctor D E} (h : F = G) (a : D) :
   subst h
   rfl
 
+/-- Precomposing a prelax tight transformation with `eqToHom` leaves its loose component cells
+unchanged up to `HEq`. -/
 theorem eqToHom_comp_appLoose_heq {F F' G : PrelaxDoubleFunctor D E} (h : F = F') (τ : F' ⟶ G)
     {a b : D} (m : Loose a b) : HEq ((eqToHom h ≫ τ).appLoose m) (τ.appLoose m) := by
   cases h; rw [eqToHom_refl, Category.id_comp]
 
+/-- Postcomposing a prelax tight transformation with `eqToHom` leaves its loose component cells
+unchanged up to `HEq`. -/
 theorem comp_eqToHom_appLoose_heq {F G G' : PrelaxDoubleFunctor D E} (τ : F ⟶ G) (h : G = G')
     {a b : D} (m : Loose a b) : HEq ((τ ≫ eqToHom h).appLoose m) (τ.appLoose m) := by
   cases h; rw [eqToHom_refl, Category.comp_id]
@@ -396,6 +403,8 @@ theorem whisker_exchange {F G : PrelaxDoubleFunctor D E} {H K : PrelaxDoubleFunc
       (σ.appLoose (G.mapLoose m)) rfl rfl (σ.naturality _) (σ.naturality _)).trans
       (heq_of_eq (σ.naturality_cell (τ.appLoose m)))
 
+/-- Horizontal composition sends two identity prelax tight transformations to the identity
+transformation of the composite functor. -/
 @[simp]
 theorem id_hcomp_id (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :
     hcomp (𝟙 F) (𝟙 G) = 𝟙 (F.comp G) := by
@@ -511,6 +520,8 @@ theorem comp_toLooseArrowNatTrans {F G H : PrelaxDoubleFunctor D E} (τ : F ⟶ 
   · rfl
   · exact Cell.cast_rfl _
 
+/-- The induced natural transformation on loose arrows commutes with left whiskering after
+transporting both endpoints along `PrelaxDoubleFunctor.comp_mapLooseArrow`. -/
 @[simp]
 theorem whiskerLeft_toLooseArrowNatTrans (F : PrelaxDoubleFunctor D E)
     {G H : PrelaxDoubleFunctor E K} (τ : G ⟶ H) :
@@ -523,6 +534,8 @@ theorem whiskerLeft_toLooseArrowNatTrans (F : PrelaxDoubleFunctor D E)
     CategoryTheory.eqToHom_app]
   exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
 
+/-- The induced natural transformation on loose arrows commutes with right whiskering after
+transporting both endpoints along `PrelaxDoubleFunctor.comp_mapLooseArrow`. -/
 @[simp]
 theorem whiskerRight_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
     (H : PrelaxDoubleFunctor E K) :
@@ -534,6 +547,19 @@ theorem whiskerRight_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : 
   rw [NatTrans.comp_app, NatTrans.comp_app, CategoryTheory.eqToHom_app,
     CategoryTheory.eqToHom_app]
   exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The induced natural transformation on loose arrows commutes with horizontal composition after
+transporting both endpoints along `PrelaxDoubleFunctor.comp_mapLooseArrow`. -/
+@[simp]
+theorem hcomp_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E}
+    {H I : PrelaxDoubleFunctor E K} (τ : F ⟶ G) (σ : H ⟶ I) :
+    (hcomp τ σ).toLooseArrowNatTrans =
+      eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow F H) ≫
+        NatTrans.hcomp τ.toLooseArrowNatTrans σ.toLooseArrowNatTrans ≫
+          eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow G I).symm := by
+  rw [hcomp_def, comp_toLooseArrowNatTrans, whiskerRight_toLooseArrowNatTrans,
+    whiskerLeft_toLooseArrowNatTrans, Functor.NatTrans.hcomp_eq_whiskerRight_comp_whiskerLeft]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 @[simp]
 theorem toLooseArrowNatTrans_whiskerRight_src {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
@@ -615,10 +641,13 @@ theorem congr_appLoose {F G : PrelaxDoubleFunctor D E} {τ σ : F ⟶ G}
   LooseArrow.cell_cast_eq_of_eq
     (congrArg (fun η : F ⟶ G => η.toLooseArrowNatTrans.app ⟨a, b, m⟩) h)
 
+/-- Every tight component of an isomorphism of prelax tight transformations is an isomorphism. -/
 instance isIso_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] (a : D) :
     IsIso (τ.app a) :=
   inferInstanceAs (IsIso (((PrelaxDoubleFunctor.toTightFunctor D E).map τ).app a))
 
+/-- The tight component of the inverse of a prelax tight transformation equals the inverse of its
+tight component. -/
 @[simp]
 theorem inv_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] (a : D) :
     (inv τ).app a = inv (τ.app a) := by
@@ -626,12 +655,16 @@ theorem inv_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] (a : D
   rw [NatIso.isIso_inv_app] at h
   exact h
 
+/-- Every loose component cell of an isomorphism of prelax tight transformations is invertible. -/
 instance isIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
     {a b : D} (m : Loose a b) : IsIsoCell (τ.appLoose m) := by
   have : IsIso (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩) :=
     NatIso.isIso_app_of_isIso ((PrelaxDoubleFunctor.toLooseArrowFunctor D E).map τ) ⟨a, b, m⟩
   exact LooseArrow.isIsoCell_cell (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩)
 
+/-- The loose component cell of `inv τ`, transported along `inv_app τ a` and `inv_app τ b` from
+tight frames `(inv τ).app a` and `(inv τ).app b` to `inv (τ.app a)` and `inv (τ.app b)`, equals
+`invCell (τ.appLoose m)`. -/
 @[simp]
 theorem inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
     {a b : D} (m : Loose a b) :
@@ -650,27 +683,6 @@ theorem inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso 
     hcell).trans hcast
   rw [Cell.cast_cast] at h
   exact h
-
-/-- Vertical composition of `τ.appLoose m` with the frame-transported inverse component cell
-`((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)` equals `cellId (F.mapLoose m)`. -/
-theorem vcomp_appLoose_inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
-    {a b : D} (m : Loose a b) :
-    vcomp (τ.appLoose m) (((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b))
-        (IsIso.hom_inv_id (τ.app a)) (IsIso.hom_inv_id (τ.app b)) =
-      cellId (F.mapLoose m) := by
-  rw [inv_appLoose_cast τ m]
-  exact vcomp_invCell (τ.appLoose m)
-
-/-- Vertical composition of the frame-transported inverse component cell
-`((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)` with `τ.appLoose m` equals
-`cellId (G.mapLoose m)`. -/
-theorem vcomp_inv_appLoose_cast_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
-    {a b : D} (m : Loose a b) :
-    vcomp (((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)) (τ.appLoose m)
-        (IsIso.inv_hom_id (τ.app a)) (IsIso.inv_hom_id (τ.app b)) =
-      cellId (G.mapLoose m) := by
-  rw [inv_appLoose_cast τ m]
-  exact invCell_vcomp (τ.appLoose m)
 
 /-- Construct the componentwise inverse of a prelax tight transformation whose tight components
 are isomorphisms and whose loose components are invertible cells. -/
@@ -735,23 +747,6 @@ theorem isIso_iff {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
   ⟨fun _ => ⟨fun _ => inferInstance, fun _ => inferInstance⟩,
     fun ⟨_, _⟩ => isIso_of_isIso_app_of_isIsoCell_appLoose τ⟩
 
-/-- A prelax tight transformation is an isomorphism iff its induced natural transformation on
-categories of loose arrows is an isomorphism. -/
-theorem isIso_iff_isIso_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
-    IsIso τ ↔ IsIso τ.toLooseArrowNatTrans := by
-  constructor
-  · intro _
-    exact (PrelaxDoubleFunctor.toLooseArrowFunctor D E).map_isIso τ
-  · intro _
-    have htight : ∀ a : D, IsIso (τ.app a) := fun a =>
-      ((LooseArrow.isIso_iff (τ.toLooseArrowNatTrans.app ⟨a, a, looseId a⟩)).mp
-        inferInstance).1
-    have hcell : ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) := by
-      intro a b m
-      exact ((LooseArrow.isIso_iff (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩)).mp
-        inferInstance).2.2
-    exact isIso_of_isIso_app_of_isIsoCell_appLoose τ
-
 end Iso
 
 end PrelaxTightTrans
@@ -765,7 +760,15 @@ variable (D : Type u₁) [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
 isomorphism if its induced natural transformation on loose arrows is an isomorphism. -/
 instance toLooseArrowFunctor_reflectsIsomorphisms :
     (toLooseArrowFunctor D E).ReflectsIsomorphisms where
-  reflects τ _ := (PrelaxTightTrans.isIso_iff_isIso_toLooseArrowNatTrans τ).mpr ‹_›
+  reflects {F G} τ h := by
+    have : IsIso τ.toLooseArrowNatTrans := h
+    have htight : ∀ a : D, IsIso (τ.app a) := fun a =>
+      ((LooseArrow.isIso_iff (τ.toLooseArrowNatTrans.app ⟨a, a, looseId a⟩)).mp
+        inferInstance).1
+    have hcell : ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) := fun {a b} m =>
+      ((LooseArrow.isIso_iff (τ.toLooseArrowNatTrans.app ⟨a, b, m⟩)).mp
+        inferInstance).2.2
+    exact PrelaxTightTrans.isIso_of_isIso_app_of_isIsoCell_appLoose τ
 
 end PrelaxDoubleFunctor
 
