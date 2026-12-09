@@ -199,11 +199,8 @@ private theorem chartTriv_baseSet (i : Fin A.n) :
   rw [chartTriv, Trivialization.transModelFiber_baseSet, frameTriv,
     IsSubbundleFrameOn.trivialization_baseSet]
 
-private local instance instIsLinearRealChartTriv (i : Fin A.n) : (chartTriv A i).IsLinear ℝ where
-  linear b hb := by
-    have h := (chartTriv A i).linear ℂ hb
-    exact ⟨h.map_add, fun r v ↦ by
-      simpa only [algebraMap_smul] using h.map_smul (algebraMap ℝ ℂ r) v⟩
+private local instance instIsLinearRealChartTriv (i : Fin A.n) : (chartTriv A i).IsLinear ℝ :=
+  Trivialization.isLinear_restrictScalars ℝ ℂ (chartTriv A i)
 
 /-- **The reading of a `(0,1)`-form in `chartTriv A i`** at the point read at `y` in chart `i` is
 `b₀⁻¹` times the value at `1` of its reading in chart `i`. -/
